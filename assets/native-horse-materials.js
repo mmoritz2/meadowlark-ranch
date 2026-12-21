@@ -2,7 +2,7 @@
  * before fantasy artwork or saved dyes are applied. Source textures, UVs, rig,
  * original position/normal/UV/skin arrays and tack materials remain unchanged.
  * A cached rest-position appearance attribute anchors short coat fibers. */
-import {applyHorseCoatSurface,naturalPointStrength} from './horse-coat-surface.js?v=coat-surface-1';
+import {applyHorseCoatSurface,naturalPointStrength,HORSE_COAT_LOOK} from './horse-coat-surface.js?v=coat-surface-1';
 import {applyHorseEyeSurface} from './horse-eye-surface.js?v=eye-surface-1';
 import {applyHorseHairSurface} from './horse-hair-surface.js?v=hair-surface-1';
 export const NATIVE_HORSE_MATERIAL_VERSION='native-surface-8';
@@ -158,21 +158,21 @@ function eyeCentres(THREE,rig){
 export function finishNativeHorseSurfaces({THREE,rig,enabled=true}={}){
  if(!enabled||!THREE||!rig?.nativeMaterialPolish||!rig.skin)return null;
  const rest=rig.skin.geometry.attributes.nativeCoatRest,fantasy=rig.fantasyAppearance;let hair=0;
- if(rest&&fantasy&&!fantasy.dragon)applyHorseCoatSurface({THREE,material:rig.skin.material,geometry:rig.skin.geometry,rest,look:{dust:.12,dapple:.08}});
- rig.scene.updateMatrixWorld(true);
+ if(rest&&fantasy&&!fantasy.dragon)applyHorseCoatSurface({THREE,material:rig.skin.material,geometry:rig.skin.geometry,rest,look:{dust:.10,dapple:.03,soft:0}});
+ rig.scene.updateMatrixWorld(true);const eyes=eyeCentres(THREE,rig);
  rig.scene.traverse(mesh=>{
   if(!mesh.isSkinnedMesh||mesh===rig.skin||mesh.geometry.attributes.position.count!==rig.profile.hairVertexCount&&!mesh.userData.nativeEquestrianGroom&&!mesh.userData.nativeFjordCrest)return;
-  for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material])if(finishNativeHairMesh({THREE,rig,mesh,material,rest}))hair++;
+  for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material])if(finishNativeHairMesh({THREE,rig,mesh,material,rest,eyes}))hair++;
  });
  return {hair};
 }
-export function finishNativeHairMesh({THREE,rig,scene=rig?.scene,skin=rig?.skin,mesh,material=mesh?.material,rest=skin?.geometry.attributes.nativeCoatRest}={}){
+export function finishNativeHairMesh({THREE,rig,scene=rig?.scene,skin=rig?.skin,mesh,material=mesh?.material,rest=skin?.geometry.attributes.nativeCoatRest,eyes}={}){
  if(!rest||!material?.isMeshPhysicalMaterial)return false;const finish=NATIVE_HORSE_MATERIAL_FINISH.hair;
  material.roughness=Math.min(material.roughness,finish.roughness+.06);material.specularIntensity=finish.specularIntensity;material.envMapIntensity=finish.envMapIntensity;material.anisotropy=finish.anisotropy;
- return !!applyHorseHairSurface({THREE,material,mesh,body:skin,frame:scene,bodyRest:rest});
+ return !!applyHorseHairSurface({THREE,material,mesh,body:skin,frame:scene,bodyRest:rest,eyes,along:mesh.userData.nativeFjordCrest?'u':'v'});
 }
 /** Called with the horse's current colours whenever they change. */
 export function setNativeHorsePoints({THREE,rig,body,mane,mark}={}){
  const u=rig?.horseCoat?.uniforms;if(!u||!body||!mane)return 0;const on=rig.fantasyAppearance||mark==='points'?0:naturalPointStrength(THREE,body,mane)*.92;
- u.hcPoints.value=on;u.hcPointColor.value.set(mane).lerp(new THREE.Color('#1b1410'),.5);return on;
+ u.hcDapple.value=mark==='dapple'?.13:HORSE_COAT_LOOK.dapple;u.hcPoints.value=on;u.hcPointColor.value.set(mane).lerp(new THREE.Color('#1b1410'),.5);return on;
 }

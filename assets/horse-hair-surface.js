@@ -13,9 +13,9 @@ function restOf(THREE,mesh,frame){
  for(let i=0;i<a.count;i++){if(mesh.isSkinnedMesh)mesh.getVertexPosition(i,p);else p.fromBufferAttribute(a,i);p.applyMatrix4(m).toArray(out,i*3);}return out;
 }
 const median=list=>list.length?list.sort((p,q)=>p-q)[list.length>>1]:1;
-export function prepareHorseHairSurface({THREE,mesh,body,frame,bodyRest}={}){
+export function prepareHorseHairSurface({THREE,mesh,body,frame,bodyRest,eyes=[],along='v'}={}){
  const geometry=mesh?.geometry,a=geometry?.attributes;if(!THREE||!a?.uv||!a.normal||!geometry.index||!frame)return null;if(prepared.has(geometry))return prepared.get(geometry);
- const n=a.position.count,P=restOf(THREE,mesh,frame),B=bodyRest?.array||(body?restOf(THREE,body,frame):new Float32Array(0)),BN=body?.geometry.attributes.normal.array,ix=geometry.index.array;
+ const V=along==='u'?'getX':'getY',U=along==='u'?'getY':'getX',n=a.position.count,P=restOf(THREE,mesh,frame),B=bodyRest?.array||(body?restOf(THREE,body,frame):new Float32Array(0)),BN=body?.geometry.attributes.normal.array,ix=geometry.index.array;
  const cell=.04,grid=new Map(),key=(x,y,z)=>(x+512)*1048576+(y+512)*1024+z+512,at=v=>Math.floor(v/cell);
  for(let i=0;i<B.length;i+=3){const k=key(at(B[i]),at(B[i+1]),at(B[i+2]));if(grid.has(k))grid.get(k).push(i);else grid.set(k,[i]);}
  // Away from the body hair is a hanging column (a tail): use its own axis.
@@ -36,26 +36,29 @@ export function prepareHorseHairSurface({THREE,mesh,body,frame,bodyRest}={}){
  const parent=Int32Array.from({length:n},(_,i)=>i),find=i=>{while(parent[i]!==i)i=parent[i]=parent[parent[i]];return i;},perU=[],perV=[];
  for(let i=0;i<ix.length;i+=3){
   const p=ix[i],q=ix[i+1],r=ix[i+2],root=find(p);parent[find(q)]=root;parent[find(r)]=root;if(i%21)continue;
-  const u1=a.uv.getX(q)-a.uv.getX(p),v1=a.uv.getY(q)-a.uv.getY(p),u2=a.uv.getX(r)-a.uv.getX(p),v2=a.uv.getY(r)-a.uv.getY(p),det=u1*v2-u2*v1;if(Math.abs(det)<1e-12)continue;
-  let U=0,V=0;for(let k=0;k<3;k++){const e1=P[q*3+k]-P[p*3+k],e2=P[r*3+k]-P[p*3+k];U+=((e1*v2-e2*v1)/det)**2;V+=((e2*u1-e1*u2)/det)**2;}perU.push(Math.sqrt(U));perV.push(Math.sqrt(V));
+  const u1=a.uv[U](q)-a.uv[U](p),v1=a.uv[V](q)-a.uv[V](p),u2=a.uv[U](r)-a.uv[U](p),v2=a.uv[V](r)-a.uv[V](p),det=u1*v2-u2*v1;if(Math.abs(det)<1e-12)continue;
+  let du=0,dv=0;for(let k=0;k<3;k++){const e1=P[q*3+k]-P[p*3+k],e2=P[r*3+k]-P[p*3+k];du+=((e1*v2-e2*v1)/det)**2;dv+=((e2*u1-e1*u2)/det)**2;}perU.push(Math.sqrt(du));perV.push(Math.sqrt(dv));
  }
  const cards=new Map();for(let i=0;i<n;i++){const k=find(i);if(cards.has(k))cards.get(k).push(i);else cards.set(k,[i]);}
  const mass=new Int8Array(n*4),lay=new Uint8Array(n*4);let number=1;
  for(const ids of cards.values()){
-  let lo=9,hi=-9;for(const i of ids){const v=a.uv.getY(i);lo=Math.min(lo,v);hi=Math.max(hi,v);}
-  const range=hi-lo||1e-6,ends=[[0,0,0],[0,0,0]];for(const i of ids){const t=(a.uv.getY(i)-lo)/range,e=t<.12?ends[0]:t>.88?ends[1]:null;if(e){e[0]+=P[i*3+1];e[1]+=gap[i];e[2]++;}}
+  let lo=9,hi=-9;for(const i of ids){const v=a.uv[V](i);lo=Math.min(lo,v);hi=Math.max(hi,v);}
+  const range=hi-lo||1e-6,ends=[[0,0,0],[0,0,0]];for(const i of ids){const t=(a.uv[V](i)-lo)/range,e=t<.12?ends[0]:t>.88?ends[1]:null;if(e){e[0]+=P[i*3+1];e[1]+=gap[i];e[2]++;}}
   for(const e of ends)if(e[2]){e[0]/=e[2];e[1]/=e[2];}
   // The root is the end on the skin; failing that, hair hangs from its top.
   const flip=Math.abs(ends[0][1]-ends[1][1])>.02?ends[0][1]>ends[1][1]:ends[0][0]<ends[1][0],h=Math.sin(number++*127.1)*43758.5453,hash=h-Math.floor(h);
+  const lash=ids.length<400&&eyes.some(e=>ids.every(i=>Math.hypot(P[i*3]-e[0],P[i*3+1]-e[1],P[i*3+2]-e[2])<.058))?255:0;
   for(const i of ids){
-   let t=(a.uv.getY(i)-lo)/range;if(flip)t=1-t;const o=i*4,j=i*3,c=[a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i)],side=c[0]*outward[j]+c[1]*outward[j+1]+c[2]*outward[j+2]<0?-.45:.45,v=[0,1,2].map(k=>outward[j+k]*.70+c[k]*side),l=Math.hypot(...v)||1;
-   for(let k=0;k<3;k++)mass[o+k]=Math.round(v[k]/l*127);mass[o+3]=Math.round((hash*2-1)*127);lay[o]=Math.round(clamp(t,0,1)*255);lay[o+1]=Math.round(deep[i]*255);
+   let t=(a.uv[V](i)-lo)/range;if(flip)t=1-t;
+   // A crest is one closed roll of hair: both sides grow from its underside.
+   if(along==='u')t=.5+.5*Math.sin(a.uv.getX(i)*Math.PI*2);const o=i*4,j=i*3,c=[a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i)],side=c[0]*outward[j]+c[1]*outward[j+1]+c[2]*outward[j+2]<0?-.45:.45,v=[0,1,2].map(k=>outward[j+k]*.70+c[k]*side),l=Math.hypot(...v)||1;
+   for(let k=0;k<3;k++)mass[o+k]=Math.round(v[k]/l*127);mass[o+3]=Math.round((hash*2-1)*127);lay[o]=Math.round(clamp(t,0,1)*255);lay[o+1]=Math.round((along==='u'?clamp(.30+.85*t,0,1):deep[i])*255);lay[o+2]=lash;
   }
  }
  geometry.setAttribute('hairMass',new THREE.BufferAttribute(mass,4,true));geometry.setAttribute('hairLay',new THREE.BufferAttribute(lay,4,true));
  const report={vertices:n,cards:cards.size,metresPerU:median(perU),metresPerV:median(perV)};prepared.set(geometry,report);return report;
 }
-const FRAGMENT_PARS=`uniform sampler2D hhStrands;uniform vec2 hhGrain,hhMapSize;uniform float hcDetail,hhGloss;varying vec4 hhMass;varying vec2 hhLay;
+const FRAGMENT_PARS=`uniform sampler2D hhStrands;uniform vec2 hhGrain,hhMapSize;uniform float hcDetail,hhGloss;varying vec4 hhMass;varying vec3 hhLay;
 `;
 const ALPHA=`#ifdef USE_MAP
  {
@@ -75,27 +78,30 @@ const SURFACE=`
  float hhShade=mix(.42,1.12,hhDepth)*mix(.74,1.14,smoothstep(0.0,.55,hhLay.x));
  diffuseColor.rgb*=exp2(hhTone*vec3(1.0,1.10,1.22))*hhShade*1.22;
  diffuseColor.rgb+=vec3(.0105,.0092,.0082)*hhShade;
+ // Lashes are dark on a horse of any colour.
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.015,.011),step(.5,hhLay.z));
 `;
 /** Lay the hair shading over a lit material, after any dye hooks already on it. */
-export function applyHorseHairSurface({THREE,material,mesh,body,frame,bodyRest,gloss=1}={}){
- if(!THREE||!material?.map||material.customProgramCacheKey().includes(HORSE_HAIR_SURFACE_VERSION))return false;const report=prepareHorseHairSurface({THREE,mesh,body,frame,bodyRest});if(!report)return false;
- const image=material.map.image,uniforms={hhStrands:{value:horseCoatPictures(THREE).strands},hhGrain:{value:new THREE.Vector2(clamp(report.metresPerU/.085,.5,60),clamp(report.metresPerV/.42,.2,30))},hhMapSize:{value:new THREE.Vector2(image?.width||1024,image?.height||1024)},hhGloss:{value:gloss},hcDetail:horseCoatDetail};
+export function applyHorseHairSurface({THREE,material,mesh,body,frame,bodyRest,gloss=1,eyes,along='v'}={}){
+ if(!THREE||!material||material.customProgramCacheKey().includes(HORSE_HAIR_SURFACE_VERSION))return false;const report=prepareHorseHairSurface({THREE,mesh,body,frame,bodyRest,eyes,along});if(!report)return false;
+ const image=material.map?.image,raw=!material.map,uniforms={hhStrands:{value:horseCoatPictures(THREE).strands},hhGrain:{value:new THREE.Vector2(clamp(report.metresPerU/.085,.5,60),clamp(report.metresPerV/.42,.2,30))},hhMapSize:{value:new THREE.Vector2(image?.width||1024,image?.height||1024)},hhGloss:{value:gloss},hcDetail:horseCoatDetail};
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  const hook=function(shader,...rest){
   previous?.call(this,shader,...rest);Object.assign(shader.uniforms,uniforms);
-  shader.vertexShader='attribute vec4 hairMass,hairLay;varying vec4 hhMass;varying vec2 hhLay;\n'+shader.vertexShader
+  shader.vertexShader='attribute vec4 hairMass,hairLay;varying vec4 hhMass;varying vec3 hhLay;'+(raw?'varying vec2 hhRaw;':'')+'\n'+shader.vertexShader
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=hairMass.xyz;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nhhMass=hairMass;hhLay=hairLay.xy;');
-  shader.fragmentShader=FRAGMENT_PARS+shader.fragmentShader
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nhhMass=hairMass;hhLay=hairLay.xyz;'+(raw?'hhRaw=uv;':''));
+  const coord=(raw?'hhRaw':'vMapUv')+(along==='u'?'.yx':''),surface=SURFACE.replace('vMapUv*hhGrain',coord+(along==='u'?'*hhGrain.xy':'*hhGrain')),across=along==='u'?'tbn[1]':'tbn[0]';
+  shader.fragmentShader=(raw?'varying vec2 hhRaw;\n':'')+FRAGMENT_PARS+shader.fragmentShader
    .replace('#include <alphatest_fragment>',ALPHA)
-   .replace('#include <roughnessmap_fragment>',SURFACE+`#include <roughnessmap_fragment>
+   .replace('#include <roughnessmap_fragment>',surface+`#include <roughnessmap_fragment>
  roughnessFactor=clamp(roughnessFactor-(hhFine.a-.5)*.16-(hhLock.b-.47)*.22,.24,.95);`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  {
   // Both faces of a card belong to one mass of hair: do not flip the back.
   normal=normalize(vNormal);
   #ifdef USE_ANISOTROPY
-   vec3 hhAcross=normalize(tbn[0]-normal*dot(tbn[0],normal)+vec3(1.0e-6)),hhDown=normalize(cross(normal,hhAcross));
+   vec3 hhAcross=normalize(${across}-normal*dot(${across},normal)+vec3(1.0e-6)),hhDown=normalize(cross(normal,hhAcross));
    // Strands stand proud of each other and rise and dip, which breaks the
    // shine into the ragged band real hair shows.
    normal=normalize(normal+hhAcross*((hhFine.r-.502)*1.25+(hhLock.r-.502)*.95)+hhDown*((hhFine.g-.502)*.55+(hhLock.b-.47)*.50+hhMass.w*.10));
@@ -112,5 +118,5 @@ export function applyHorseHairSurface({THREE,material,mesh,body,frame,bodyRest,g
   float hhInside=mix(.55,1.0,hhDepth);reflectedLight.indirectDiffuse*=hhInside;reflectedLight.indirectSpecular*=hhInside*hhInside;
  }`);
  };
- material.onBeforeCompile=hook;material.customProgramCacheKey=()=>key+'|'+HORSE_HAIR_SURFACE_VERSION;material.userData.horseHairSurface=HORSE_HAIR_SURFACE_VERSION;material.needsUpdate=true;return report;
+ material.onBeforeCompile=hook;material.customProgramCacheKey=()=>key+'|'+HORSE_HAIR_SURFACE_VERSION+(along==='u'?'-u':'')+(raw?'-raw':'');material.userData.horseHairSurface=HORSE_HAIR_SURFACE_VERSION;material.needsUpdate=true;return report;
 }

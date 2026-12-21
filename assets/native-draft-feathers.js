@@ -193,6 +193,14 @@ export function createNativeDraftFeathers({THREE,scene,skin,profile}={}){
  if(fantasy){const mane=profile.nativeRosterAppearance?.mane||profile.nativeRosterColors?.mane;if(mane)color.set(mane).lerp(new THREE.Color('#e6e0d4'),.42);}
  const material=once(new THREE.MeshStandardMaterial({name:'Native draft silky feather',map:texture,color,
   side:THREE.DoubleSide,alphaTest:restrained?.32:.25,alphaToCoverage:!restrained,roughness:restrained?.82:.88,metalness:0,depthWrite:true}));
+ // Shaded roots, darker gaps between locks and a little ground stain at the hem.
+ material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+  #ifdef USE_MAP
+   float dfDown=clamp(vMapUv.y,0.0,1.0),dfBody=smoothstep(.25,.95,sampledDiffuseColor.a),dfTone=dot(sampledDiffuseColor.rgb,vec3(.3333));
+   diffuseColor.rgb*=mix(.78,1.0,smoothstep(.02,.36,dfDown))*mix(.76,1.0,dfBody)*mix(.72,1.06,smoothstep(.45,.95,dfTone));
+   diffuseColor.rgb*=mix(vec3(1.02,.985,.93),vec3(.86,.76,.62),smoothstep(.62,1.0,dfDown)*.55);
+  #endif`);};
+ material.customProgramCacheKey=()=>'native-draft-feather-depth-1';
  const meshes=[],segments=7,strandsPerLeg=restrained?96:vanner?150:foundation==='clyde'?144:138;
  const frontLocks=restrained?18:24,layerLocks=(strandsPerLeg-frontLocks)/2;
  for(let leg=0;leg<anchors.length;leg++){

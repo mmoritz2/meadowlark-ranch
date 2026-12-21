@@ -118,7 +118,7 @@ export function prepareHorseCoatSurface({THREE,geometry,rest,eyes}={}){
 const VERTEX_PARS=`attribute vec3 HC_REST;attribute vec4 coatFlow,coatForm,coatRelief;
 uniform float hcMuscle;varying vec3 hcRest;varying vec4 hcFlow,hcForm;varying float hcInner;
 `;
-const FRAGMENT_PARS=`uniform sampler2D hcStrands,hcPattern;uniform float hcDetail,hcHeight,hcDapple,hcDust,hcFiber;uniform vec3 hcDustColor,hcPointColor;uniform float hcPoints;
+const FRAGMENT_PARS=`uniform sampler2D hcStrands,hcPattern;uniform float hcDetail,hcHeight,hcDapple,hcDust,hcFiber;uniform vec3 hcDustColor,hcPointColor;uniform float hcPoints,hcSoft;
 varying vec3 hcRest;varying vec4 hcFlow,hcForm;varying float hcInner;
 vec3 hcDx,hcDy;
 // One plane, one hair scale: strands turn in eight fixed steps with a short
@@ -170,6 +170,8 @@ const SURFACE=`
  // Sun-tipped hair pales and warms; hair in shadow keeps deeper pigment.
  vec3 hcTint=exp2(hcShade*vec3(1.05,1.22,1.42));
  diffuseColor.rgb*=mix(vec3(1.0),hcTint,1.0-hcInner);
+ // Every hair also throws back a little plain light, so no coat is neon.
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))),hcSoft*(1.0-hcInner));
  // Pigmented hair drinks light between the strands; white hair does not.
  float hcTop=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));
  diffuseColor.rgb*=1.0-.20*clamp((hcTop-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))/max(hcTop,.001)*1.5,0.0,1.0);
@@ -204,13 +206,13 @@ const NORMALS=`#include <normal_fragment_maps>
    tbn=mat3(normalize(cross(lay,normal)),lay,normal);
   #endif
  }`;
-export const HORSE_COAT_LOOK=Object.freeze({muscle:.85,dapple:.16,dust:.30,fiber:1,dustColor:'#8d7455'});
+export const HORSE_COAT_LOOK=Object.freeze({muscle:.85,soft:.13,dapple:.055,dust:.30,fiber:1,dustColor:'#8d7455'});
 /** Lay the coat over any lit material, keeping hooks that are already there. */
 export function applyHorseCoatSurface({THREE,material,geometry,rest,restName='nativeCoatRest',look={},eyes}={}){
  // The key survives chaining but not a plain clone, exactly like the hook.
  if(!THREE||!material||material.customProgramCacheKey().includes(HORSE_COAT_SURFACE_VERSION))return false;
  const report=prepareHorseCoatSurface({THREE,geometry,rest,eyes});if(!report)return false;
- const set=horseCoatPictures(THREE),chosen={...HORSE_COAT_LOOK,...look},uniforms={hcStrands:{value:set.strands},hcPattern:{value:set.pattern},hcDetail:horseCoatDetail,hcHeight:{value:report.heightM},hcMuscle:{value:chosen.muscle},hcDapple:{value:chosen.dapple},hcDust:{value:chosen.dust},hcFiber:{value:chosen.fiber},hcDustColor:{value:new THREE.Color(chosen.dustColor)},hcPoints:{value:0},hcPointColor:{value:new THREE.Color('#1b1410')}};
+ const set=horseCoatPictures(THREE),chosen={...HORSE_COAT_LOOK,...look},uniforms={hcStrands:{value:set.strands},hcPattern:{value:set.pattern},hcDetail:horseCoatDetail,hcHeight:{value:report.heightM},hcMuscle:{value:chosen.muscle},hcDapple:{value:chosen.dapple},hcDust:{value:chosen.dust},hcFiber:{value:chosen.fiber},hcDustColor:{value:new THREE.Color(chosen.dustColor)},hcPoints:{value:0},hcSoft:{value:chosen.soft},hcPointColor:{value:new THREE.Color('#1b1410')}};
  const previous=material.onBeforeCompile,previousKey=material.customProgramCacheKey();
  const hook=function(shader,...rest){
   previous?.call(this,shader,...rest);Object.assign(shader.uniforms,uniforms);
