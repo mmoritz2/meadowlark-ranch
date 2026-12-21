@@ -9,7 +9,7 @@ export const NATIVE_HORSE_MATERIAL_VERSION='native-surface-8';
 export const NATIVE_HORSE_MATERIAL_FINISH=Object.freeze({
  body:Object.freeze({roughness:.52,specularIntensity:.72,envMapIntensity:.58,metalness:0,sheen:.12,sheenRoughness:.62,sheenColor:'#f0e7d8',anisotropy:.60}),
  hair:Object.freeze({roughness:.46,specularIntensity:.62,envMapIntensity:.48,metalness:0,anisotropy:.82,alphaCutoff:.18,darkLift:.26}),
- eye:Object.freeze({roughness:.42,specularIntensity:.25,envMapIntensity:.55,metalness:0,clearcoat:1,clearcoatRoughness:.045,color:'#6a4a2e'}),
+ eye:Object.freeze({roughness:.42,specularIntensity:.25,envMapIntensity:.38,metalness:0,clearcoat:1,clearcoatRoughness:.045,color:'#6a4a2e'}),
 });
 // A shared neutral atlas separates painted anatomy from coat pigment. Lift its
 // middle shadows, not near-black nostrils/hooves, and compress the deepest coat

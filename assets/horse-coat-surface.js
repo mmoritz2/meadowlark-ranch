@@ -172,6 +172,8 @@ const SURFACE=`
  diffuseColor.rgb*=mix(vec3(1.0),hcTint,1.0-hcInner);
  // Every hair also throws back a little plain light, so no coat is neon.
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))),hcSoft*(1.0-hcInner));
+ // Black hair swallows light: keep the darkest coats truly dark.
+ float hcBlack=1.0-smoothstep(.008,.05,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));diffuseColor.rgb*=1.0-.42*hcBlack*(1.0-hcInner);
  // Pigmented hair drinks light between the strands; white hair does not.
  float hcTop=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));
  diffuseColor.rgb*=1.0-.20*clamp((hcTop-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))/max(hcTop,.001)*1.5,0.0,1.0);
@@ -219,7 +221,11 @@ export function applyHorseCoatSurface({THREE,material,geometry,rest,restName='na
   shader.vertexShader=VERTEX_PARS.replaceAll('HC_REST',restName)+shader.vertexShader
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal+coatRelief.xyz*hcMuscle*(1.0-coatRelief.w));')
    .replace('#include <begin_vertex>',`#include <begin_vertex>\nhcRest=${restName};hcFlow=coatFlow;hcForm=coatForm;hcInner=coatRelief.w;`);
-  shader.fragmentShader=FRAGMENT_PARS+shader.fragmentShader.replace('#include <roughnessmap_fragment>',SURFACE+ROUGHNESS).replace('#include <normal_fragment_maps>',NORMALS);
+  shader.fragmentShader=FRAGMENT_PARS+shader.fragmentShader.replace('#include <roughnessmap_fragment>',SURFACE+ROUGHNESS).replace('#include <normal_fragment_maps>',NORMALS)
+   .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
+#ifdef USE_SHEEN
+ material.sheenColor*=1.0-.75*hcBlack;
+#endif`);
  };
  material.onBeforeCompile=hook;material.customProgramCacheKey=()=>previousKey+'|'+HORSE_COAT_SURFACE_VERSION;material.userData.horseCoatSurface=HORSE_COAT_SURFACE_VERSION;material.needsUpdate=true;
  return {uniforms,report};

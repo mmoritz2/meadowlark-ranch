@@ -70,12 +70,12 @@ float heNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mi
  {
   // Soft patch of open sky in the tear film. It uses the scene's own sky
   // light, so the eye goes quiet at night and never glows.
-  vec3 heUp=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz),heKey=normalize(heUp*.62+heV*.80+vec3(.30,0.0,0.0)),heMirror=reflect(-heV,normal);vec3 heSky=vec3(0.0);
+  vec3 heUp=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz),heKey=normalize(heUp*.36+heV*.92+vec3(.20,0.0,0.0)),heMirror=reflect(-heV,normal);vec3 heSky=vec3(0.0);
   #if NUM_HEMI_LIGHTS>0
    heSky=hemisphereLights[0].skyColor;
   #endif
-  float heSoft=fwidth(dot(heMirror,heKey))+.012,heGlint=smoothstep(.962-heSoft,.962+heSoft,dot(heMirror,heKey))+.035*smoothstep(-.05,.75,dot(heMirror,heUp));
-  outgoingLight+=heSky*heGlint*.42*(1.0-.85*heLid)*smoothstep(.05,.35,dot(normal,heV));
+  float heSoft=fwidth(dot(heMirror,heKey))+.012,heGlint=smoothstep(.972-heSoft,.972+heSoft,dot(heMirror,heKey))+.018*smoothstep(-.05,.75,dot(heMirror,heUp));
+  outgoingLight+=heSky*heGlint*.95*(1.0-.35*heLid)*smoothstep(.05,.35,dot(normal,heV));
  }
 #include <opaque_fragment>`);
  };
