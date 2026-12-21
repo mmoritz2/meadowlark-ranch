@@ -29,3 +29,5 @@ Character study 107 reduces the eyes and eyelids as a complete native unit, adju
 Game adaptation109: approved younger facial proportions108; original Rain mesh weight transfer into the existing humanoid animation rig, optimized geometry and portable texture compression, fitted wardrobe and source-mesh hairstyles.
 
 Rain110 modifications: balanced head placement, smooth neck geometry and skinning, collar fitting, explicit UV seam stitching, and character-specific standing and movement posture. Face and hair shapes retained.
+
+Finish112: rain-surface112.bin (baked open-sky, thinness and crease values) and rain-strands112.bin (hair and brow strand directions) are measured from this mesh by tools/asset-gen/bake-rain-surface.mjs and bake-rain-strands.mjs. Skin, eye, hair, brow, cloth and leather are shaded in the game; face geometry unchanged. The ponytail mesh is posed at the nape under a helmet and wound into a bun for that hairstyle.

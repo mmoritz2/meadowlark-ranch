@@ -20,7 +20,7 @@ export function attachRainSurface(T,scene,[surface,strands]=[]){
   return out;};
  const light=read(surface,4,(o,n)=>new Uint8Array(surface,o,n*4)),comb=read(strands,12,(o,n)=>{const v=new DataView(strands,o,n*12),a=new Int16Array(n*4),t=new Int8Array(n*4);for(let i=0;i<n;i++)for(let k=0;k<4;k++){a[i*4+k]=v.getInt16(i*12+k*2,true);t[i*4+k]=v.getInt8(i*12+8+k);}return[a,t];});
  let measured=0;
- scene.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,n=g.attributes.position.count;let a=light.get(m.name);
+ scene.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,n=g.attributes.position.count;let a=light.get(m.name.replace(/^Rain[_-]/,''));
   if(a?.length===n*4)measured++;else{a=new Uint8Array(n*4);for(let i=0;i<n;i++)a.set([255,255,0,255],i*4);}
   g.setAttribute('rainSurface',new T.BufferAttribute(a,4,true));
   if(/hair_(main|ponytail|strand)|eyebrows/.test(m.name)){const c=comb.get(m.name),ok=c?.[0].length===n*4;g.setAttribute('rainStrand',new T.BufferAttribute(ok?c[0]:new Int16Array(n*4).fill(8000),4,true));g.setAttribute('rainAlong',new T.BufferAttribute(ok?c[1]:Int8Array.from({length:n*4},(_,i)=>i%4===1?-127:0),4,true));}
@@ -98,26 +98,33 @@ ${SKIN_LIGHT}`);
  {float away=max(length(dFdx(vRainBind)),length(dFdy(vRainBind)));
   float mottle=rnNoise3(vRainBind*85.)+.5*rnNoise3(vRainBind*230.)-.75;
   diffuseColor.rgb*=1.+mottle*vec3(.075,.10,.09);
-  diffuseColor.rgb*=mix(vec3(1.),vec3(1.05,.93,.90),vRainSurface.z);
+  
   float shine=${head?'smoothstep(.035,.0,abs(vRainBind.x))*(smoothstep(1.765,1.785,vRainBind.y)+smoothstep(.070,.082,vRainBind.z)*smoothstep(1.735,1.715,vRainBind.y))':'0.'};
   float grain=1.-smoothstep(.00025,.0009,away);
   float pores=grain>0.?rnNoise3(vRainBind*1700.)*.6+rnNoise3(vRainBind*900.)*.4:.5;
   roughnessFactor=mix(.60,.47,saturate(shine))+(pores-.5)*.12*grain;roughnessFactor=mix(roughnessFactor,.36,rnLip);
   rnPore=(pores-.5)*.00005*grain*(1.-.5*rnLip);}`);
  swap(shader,'fragmentShader','#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\nfloat rnPore=0.;');
+ // The ragged lower edge of the head's neck hung out over the back of a collar: draw it in behind the collar.
+ if(head){swap(shader,'vertexShader','#include <common>','#include <common>\nuniform float uRainSourceOutfit;');swap(shader,'vertexShader','#include <begin_vertex>','#include <begin_vertex>\ntransformed.xz+=(vec2(0.,-.045)-position.xz)*.17*(1.-uRainSourceOutfit)*(1.-smoothstep(1.572,1.600,position.y))*smoothstep(-.050,-.080,position.z);');}
  swap(shader,'fragmentShader','#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  if(abs(rnPore)>0.)normal=rnBump(normal,vViewPosition,rnPore);
  // Skin crushed in the bend of an elbow or knuckle turns inside out: light it as the skin around it.
  {vec3 toEye=normalize(vViewPosition),flat1=cross(dFdx(vViewPosition),dFdy(vViewPosition));float size=dot(flat1,flat1),bent=size>1e-24?dot(flat1/sqrt(size),normal):1.;normal=normalize(mix(normal,toEye,.8*smoothstep(.55,.25,bent)));}`);
  swap(shader,'fragmentShader','#include <lights_physical_fragment>',`#include <lights_physical_fragment>
  material.specularColor=vec3(.030);
- float rnOpen=mix(vRainSurface.x,vRainSurface.y,uRainSourceOutfit);rnThin=vRainSurface.z*vRainSurface.z;
+ // Head and body overlap down her neck, and what is buried there was measured as dark and thin. It has few
+ // points as well, so the shade showed as torn edges: the neck keeps a gentle, even one instead.
+ float rnNape=smoothstep(.0,-.035,vRainBind.z)*.055,rnNeck=(1.-smoothstep(1.600+rnNape,1.645+rnNape,vRainBind.y))*(1.-smoothstep(.17,.23,abs(vRainBind.x)));
+ float rnOpen=mix(vRainSurface.x,mix(vRainSurface.y,max(vRainSurface.y,.62),rnNeck),uRainSourceOutfit),rnCave=mix(vRainSurface.w,max(vRainSurface.w,.72),rnNeck);
+ float rnLid=smoothstep(.070,.060,abs(vRainBind.x))*smoothstep(1.700,1.712,vRainBind.y)*smoothstep(1.772,1.758,vRainBind.y)*smoothstep(.0,.02,vRainBind.z);
+ rnOpen=mix(rnOpen,max(rnOpen,.62),rnNeck);rnThin=vRainSurface.z*vRainSurface.z*(1.-.88*rnLid)*(1.-rnNeck);
  ${head?`{vec3 rnHead=(uRainHeadInverse*vec4(vRainBind,1.)).xyz;${SUN_LOCAL}rnShade=rnHelmetShade(rnHead,rnSun);rnOpen*=rnHelmetSky(rnHead);}`:''}
- rnShade*=mix(.45,1.,smoothstep(.10,.55,vRainSurface.w))*mix(.62,1.,smoothstep(.05,.55,rnOpen));`);
+ rnShade*=mix(.45,1.,smoothstep(.10,.55,rnCave))*mix(.62,1.,smoothstep(.05,.55,rnOpen));`);
  swap(shader,'fragmentShader','#include <aomap_fragment>',`#include <aomap_fragment>
  {float open=mix(.16,1.,rnOpen);vec3 bounce=pow(vec3(open),vec3(.84,1.0,1.06));
   reflectedLight.indirectDiffuse*=bounce*vec3(1.02,.99,.975);
-  reflectedLight.indirectSpecular*=open*open*mix(.5,1.,vRainSurface.w);}`);
+  reflectedLight.indirectSpecular*=open*open*mix(.5,1.,rnCave);}`);
 }
 export const RAIN_SKIN_TINT=`
  vec3 paint=diffuseColor.rgb/vec3(${RAIN_PAINT.skin.join(',')});rnLip=smoothstep(2.7,4.2,diffuseColor.r/max(diffuseColor.g,.001));
