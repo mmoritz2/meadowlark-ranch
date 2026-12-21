@@ -660,8 +660,8 @@ body.touch #stickZone{display:block}
   "./assets/features/world.js?v=hollowpeak-connected-runtime-1": "./assets/features/world.js?v=fixed-world-fences-1",
   "./assets/features/world.js": "./assets/features/world.js?v=fixed-world-fences-1",
   "./assets/features/course-guide.js?v=riding-foundation-1-formal-approach-resume-1-loon-lake-4": "./assets/features/course-guide.js?v=ownedwater-camera-1",
-  "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=vibrant-daylight-palette-1",
-  "./assets/features/look-grade.js?v=b20261001b": "./assets/features/look-grade.js?v=vibrant-daylight-palette-4",
+  "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=sun-and-air-3",
+  "./assets/features/look-grade.js?v=b20261001b": "./assets/features/look-grade.js?v=natural-print-3",
   "./assets/features/bond-personality-emotes.js?v=physical-ride-1": "./assets/features/bond-personality-emotes.js?v=physical-ride-1-finite-campfire-1",
   "./assets/breed-models.js?v=horse-realism-20261020a": "./assets/breed-models.js?v=horse-realism-20261020a-shared-native-palette-1",
   "./assets/native-flowing-groom.js?v=horse-realism-20261020a-native-riding-locks-1": "./assets/native-flowing-groom.js?v=ground-role-skip-1",
@@ -753,7 +753,7 @@ import {createMountedSteering} from './assets/mounted-steering.mjs?v=riding-foun
 import {sampleMountedSeat,mountedHorseBank} from './assets/horse-riding-pose.mjs?v=riding-foundation-1';
 import {renderPixelRatio} from './assets/render-budget.js?v=riding-stability-1';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {createPastoralSky} from './assets/pastoral-sky.js?v=estate-arrival-sky-1';
+import {createPastoralSky} from './assets/pastoral-sky.js?v=sun-and-air-3';
 import {installBackdrop,tuneFoliage,loadFoliageAtlas} from './assets/world-art.js?v=far-northern-ridges-1';
 import {makeNaturalPine,makeNaturalTree,makeNaturalShrub,plantNaturalShrubs} from './assets/vegetation.js?v=grounded-woodland-snow-1';
 import {hasMeadowCover,hasSeedMeadowCover} from './assets/meadow-biomes.js?v=dry-foothills-1';
@@ -805,8 +805,9 @@ import {buildArrivalGateway} from './assets/arrival-gateway.mjs?v=estate-arrival
 import {installRanchArrivalLandscape} from './assets/ranch-arrival-landscape.mjs?v=estate-stalls-1';
 import {createRanchBuilderArt} from './assets/ranch-builder-art.js?v=estate-stalls-1';
 import {createRanchPaintedTimber} from './assets/ranch-painted-timber.mjs?v=fixed-painted-boards-1';
-import {createWorldFinish} from './assets/world-rendering.js?v=world-presentations-1';
+import {createWorldFinish} from './assets/world-rendering.js?v=sun-and-air-1';
 import {createWorldShadows} from './assets/world-shadows.js?v=sun-cascade-2';
+import {createWorldAmbient} from './assets/world-ambient.js?v=clock-ambient-1';
 import {protectBloomInput} from './assets/render-safety.js';
 import {createScreenAntialias} from './assets/screen-antialias.js';
 import {createForageArt} from './assets/forage-art.js?v=leafy-orchard-1';
@@ -2745,48 +2746,14 @@ renderer.xr.addEventListener('sessionend',()=>{
  document.body.appendChild(b);
 }
 
-const SKY_P={turbidity:2.3,rayleigh:3.5,mieCoefficient:0.003,mieDirectionalG:0.78};
 const sunDir=new THREE.Vector3().setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-26),THREE.MathUtils.degToRad(35));
-function setSky(skyObj){
- const u=skyObj.material.uniforms;
- for(const k in SKY_P)u[k].value=SKY_P[k];
- u.sunPosition.value.copy(sunDir);
-}
-/* The Sky shader outputs ~1.6-2.1 scene-linear luminance. ACES desaturates everything
-   above ~1.0 on its path to white, so a physically correct blue sky was being rendered as
-   a flat grey studio backdrop — the single biggest reason the game read as product
-   photography rather than outdoors. Scale it into the range ACES keeps colour in. */
-const SKY_SCALE=0.30;
-function dimSky(o){o.material.onBeforeCompile=sh=>{
- sh.fragmentShader=sh.fragmentShader.replace(/gl_FragColor\s*=\s*vec4\(\s*retColor/,
-  'gl_FragColor = vec4( retColor * '+SKY_SCALE.toFixed(2));};o.material.needsUpdate=true;}
 const sky=new Sky();
 sky.scale.setScalar(450000);
-setSky(sky);dimSky(sky);
 sky.material.dispose();
 sky.material=createPastoralSky(THREE);
 scene.add(sky);
-const pmrem=new THREE.PMREMGenerator(renderer);
-/* PBR ambient comes from a PMREM'd sky — bake one per time-of-day band and swap */
-const envMaps={};let curEnv='day';
-{
- const es=new THREE.Scene();
- const esky=new Sky();
- esky.scale.setScalar(1000);
- setSky(esky);dimSky(esky);
- es.add(esky);
- /* A ground in the bake, so downward-facing surfaces receive warm bounce instead of sky.
-    Without it every shaded underside samples blue sky and reads as if it is floating. */
- {const gd=new THREE.Mesh(new THREE.SphereGeometry(400,12,8,0,Math.PI*2,Math.PI/2,Math.PI/2),
-   new THREE.MeshBasicMaterial({color:0x30352c,side:THREE.BackSide}));
-  gd.position.y=-1; es.add(gd);}
- const eu=esky.material.uniforms;
- for(const[k,e]of[['day',30],['golden',7],['night',-14]]){
-  eu.sunPosition.value.setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-e),THREE.MathUtils.degToRad(120));
-  envMaps[k]=pmrem.fromScene(es,0.04).texture;
- }
- scene.environment=envMaps.day;
-}
+/* PBR ambient follows the clock; world-atmosphere.js supplies its colours. */
+G.ambient=createWorldAmbient({THREE,renderer,scene});
 /* Warm directional light defines the horse; sky and ground fill keep coats readable
    under trees. The sky environment supplies the remaining broad reflections. */
 const hemi=new THREE.HemisphereLight(0xc6d9ed,0x898467,1.05);
@@ -2803,7 +2770,7 @@ const composer=new EffectComposer(renderer);
 for(const rt of [composer.renderTarget1,composer.renderTarget2])rt.samples=Math.min(2,renderer.capabilities.maxSamples);
 composer.setPixelRatio(renderer.getPixelRatio());
 composer.addPass(new RenderPass(scene,camera));
-const worldFinish=createWorldFinish({composer,camera});
+const worldFinish=G.worldFinish=createWorldFinish({composer,camera});
 const bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.045,0.85,0.72);
 protectBloomInput(bloomPass);
 composer.addPass(bloomPass);
@@ -15058,8 +15025,6 @@ function tick(stepSeconds){
  sunOff.copy(elev>-3?sunDir:_moonDir).multiplyScalar(95);
  if(elev>-3)sun.color.copy(C_SUN_HIGH).lerp(C_SUN_LOW,lowSun);
  else sun.color.copy(C_MOON);
- const envKey=elev>14?'day':(elev>-3?'golden':'night');
- if(envKey!==curEnv){curEnv=envKey;scene.environment=envMaps[envKey];}
  stars.material.opacity=nightNow*(weather.mode==='rain'?0.25:0.92);
  stars.visible=stars.material.opacity>0.02;
  if(stars.visible)stars.rotation.y+=dt*0.004;
