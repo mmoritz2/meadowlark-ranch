@@ -97,6 +97,7 @@ function plumage(){
 
 export const WING_PALETTES={
  // shoulder coverts, secondaries, primaries, the tip, and the glow only magic plumage has
+ griffin:{cov:'#9a6a30',sec:'#a97a3c',prim:'#6e4b26',tip:'#38261a',sheen:'#ffe0aa'},
  white:{cov:'#cdc8c2',sec:'#dad6d1',prim:'#d2cecb',tip:'#aca7a9',sheen:'#ffffff'},
  fire:{cov:'#4a140c',sec:'#9c3412',prim:'#b9591a',tip:'#dc9c40',glow:'#ff5a14',g:.055,sheen:'#ffb070'},
  aurora:{cov:'#1f4a45',sec:'#3f7f74',prim:'#6fae9d',tip:'#c4e6d6',glow:'#4fe0b0',g:.030,sheen:'#b8ffe4'},

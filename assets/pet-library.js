@@ -372,7 +372,7 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
     else if(o.phased&&o.phased.includes(s)&&o.phase!=null){a.timeScale=0;a.time=(((o.phase%1)+1)%1)*dur(s);}
     else a.timeScale=(o.speed&&o.speed[s]!=null?o.speed[s]:1)*(m.speed||1);
     if(weights[s]>bw){bw=weights[s];best=s;}}
-   mixer.update(dt);for(const m of standing)m.morphTargetInfluences[0]=Math.min(1,Math.max(0,3-5*(weights.sit||0)));if(finish){clock+=dt;finish.tick(clock);}
+   mixer.update(dt);for(const m of standing)m.morphTargetInfluences[0]=Math.min(1,Math.max(0,3-5*(weights.sit||0)));if(finish){clock+=dt;finish.tick(clock,dt,weights,actions);}
    /* (owl lane) the clips' pose of the look bones, kept to start the next frame from: three.js writes a track only
       when its value changes, so a head the clips hold still was left at the bind pose the line above restores (the
       owl's head snapped forward whenever its idle held a turn) */
@@ -393,7 +393,7 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
   function fade(a){a=Math.max(0,Math.min(1,+a||0));if(a===shown)return;shown=a;for(const m of materials)m.opacity=a;root.visible=a>0.004;model.traverse(o=>{if(o.isMesh)o.castShadow=a>0.5&&e.castShadow!==false;});}
   function info(){return {key:asset.key,state:lastState,clips:Object.assign({},asset.src),dims:asset.dims,scale:+asset.scale.toFixed(4),yaw:+asset.yaw.toFixed(3),...asset.stats,materials:materials.length,restOnly:asset.restOnly,morphFrames:asset.morphFrames,ears:E?E.sides.length:0,shown:+shown.toFixed(2),
    gait:BG?BG.info():null,weights:Object.fromEntries(Object.entries(weights).filter(([,v])=>v>0.01).map(([k,v])=>[k,+v.toFixed(2)])),strides:Object.fromEntries(Object.keys(asset.meta).map(s=>[s,+(stride(s)||0).toFixed(3)]))};}
-  function dispose(){mixer.stopAllAction();mixer.uncacheRoot(model);for(const s of skins)if(s.skeleton)s.skeleton.dispose();for(const m of materials)m.dispose();if(root.parent)root.parent.remove(root);}
+  function dispose(){if(finish&&finish.dispose)finish.dispose();mixer.stopAllAction();mixer.uncacheRoot(model);for(const s of skins)if(s.skeleton)s.skeleton.dispose();for(const m of materials)m.dispose();if(root.parent)root.parent.remove(root);}
   return {root,model,body,mixer,actions,weights,materials,dims:asset.dims,clips:asset.src,asset,has,pick,dur,hz,stride,update,look,fade,info,dispose,gait:BG,restOnly:asset.restOnly,get shown(){return shown;},get state(){return lastState;},bones:{head,neck}};
  }
  return {ready,has,entry,load,instantiate,get manifest(){return manifest;},base};

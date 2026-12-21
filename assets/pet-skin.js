@@ -10,6 +10,7 @@
  * Positions are in the mesh's rest space, so everything stays put on a moving animal. One shader patch per
  * material: no extra meshes, textures or draw calls. */
 import {dressEuropeanDragon,dressDragonEyes} from './dragon-skin.js?v=creatures-1';
+import {gryphlingWings,gryphlingPaint} from './pet-gryphling.js?v=creatures-1';
 const AXIS={'+x':[1,0,0],'-x':[-1,0,0],'+y':[0,1,0],'-y':[0,-1,0],'+z':[0,0,1],'-z':[0,0,-1]};
 const HELPERS=`
 float pkH(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
@@ -47,7 +48,7 @@ const COATS={
   float cream=max(smoothstep(.05,-.6,pn.y),smoothstep(.90,1.0,pk.x+.03*(pkNoise(pm*30.0)-.5)));vec3 warm=mix(vec3(.205,.098,.042),vec3(.36,.195,.092),pkNoise(pm*vec3(16.0,42.0,42.0)));
   warm=mix(warm,vec3(.115,.056,.028),back*(1.0-head)*.5);vec3 coat=mix(warm,vec3(.64,.54,.41),cream*.9);
   float moss=back*body*smoothstep(.46,.70,pkNoise(pm*11.0));coat=mix(coat,vec3(.115,.145,.042),moss*.55);
-  float sd=pkSpots(pm*vec3(15.0,17.0,17.0)),spot=(1.0-smoothstep(.20,.30,sd))*body*smoothstep(-.25,.2,pn.y)*smoothstep(.02,.10,pk.x);
+  float sd=pkSpots(pm*vec3(19.0,21.0,21.0)),spot=(1.0-smoothstep(.36,.46,sd))*body*smoothstep(-.25,.2,pn.y)*smoothstep(.02,.10,pk.x);
   coat=mix(coat,vec3(.78,.74,.62),spot*.92);coat*=.35+1.05*smoothstep(.0,.62,l0);
   c=mix(coat,c,smoothstep(.16,.05,l0));e+=vec3(.42,.95,.46)*spot*.085;`,
  /* glimmer fox: silver over slate, dark stockings and ears, frost caught in the guard hairs */
@@ -58,11 +59,17 @@ const COATS={
   vec3 sp=pm*260.0;float g=pkH(floor(sp)),fr=1.0-smoothstep(.0,.30,length(fract(sp)-.5)),vis=1.0-smoothstep(.5,1.2,max(fwidth(sp.y),fwidth(sp.z)));
   e+=vec3(.55,.75,1.0)*step(.985,g)*fr*vis*back*.55;`,
  /* cinder chick: burnt down over live coals */
- ember:`float back=smoothstep(-.35,.75,pn.y+.35*(pk.y-.5)),t=clamp(back*.8+.35*(pkNoise(pm*34.0)-.5),0.0,1.0);
-  vec3 coal=mix(vec3(.70,.30,.055),vec3(.40,.085,.016),smoothstep(.0,.5,t));coal=mix(coal,vec3(.050,.024,.018),smoothstep(.45,.95,t));
+ ember:`float back=smoothstep(-.35,.75,pn.y+.35*(pk.y-.5)),t=clamp(back*.98+.42*(pkNoise(pm*34.0)-.5),0.0,1.0);
+  vec3 coal=mix(vec3(.70,.30,.055),vec3(.40,.085,.016),smoothstep(.0,.5,t));coal=mix(coal,vec3(.050,.024,.018),smoothstep(.38,.80,t));
   float leg=smoothstep(.30,.27,pk.y);c=mix(coal*(.45+.85*l0),c*vec3(.55,.36,.28),leg);
   float seam=1.0-abs(2.0*pkNoise(pm*vec3(30.0,58.0,58.0)+vec3(0.0,-pkT*.10,0.0))-1.0);seam=smoothstep(.80,.985,seam);
-  e+=vec3(1.0,.27,.035)*seam*(1.0-leg)*(.26+.10*sin(pkT*2.3+pm.y*40.0))*smoothstep(.95,.35,t);`,
+  e+=vec3(1.0,.27,.035)*seam*(1.0-leg)*(.17+.06*sin(pkT*2.3+pm.y*40.0))*smoothstep(1.0,.55,t)*smoothstep(.12,.45,t);`,
+ /* lion cub: tawny gold, paler below, a few faint spots, the photographed patches almost gone */
+ lion:`float back=smoothstep(-.45,.75,pn.y);vec3 gold=mix(vec3(.68,.45,.19),vec3(.47,.245,.065),back)*(.86+.28*pkNoise(pm*vec3(9.0,30.0,30.0)));
+  float sp=smoothstep(.36,.24,pkSpots(pm*vec3(13.0,17.0,17.0)))*back;gold*=1.0-.26*sp;gold=mix(gold,vec3(.24,.13,.05),smoothstep(.10,.03,pk.x)*.8);c=gold*(.72+.42*smoothstep(.05,.75,l0));c=mix(c,vec3(.80,.74,.62),smoothstep(.60,.72,pk.y)*smoothstep(.70,.80,pk.x));`,
+ /* a duckling's down: buttery, never lacquered; the dark cap, eye stripe and back stay brown */
+ duck:`float yel=smoothstep(.10,.34,max(c.r,c.g)-c.b),lum=dot(c,vec3(.3,.6,.1));vec3 down=mix(vec3(.44,.25,.045),vec3(.76,.50,.105),smoothstep(.10,.62,lum));down=mix(down,vec3(.80,.60,.24),smoothstep(.1,-.8,pn.y)*.5);
+  down*=.86+.26*pkNoise(pm*vec3(26.0,60.0,60.0));vec3 dark=mix(vec3(.050,.036,.022),vec3(.150,.105,.055),smoothstep(.0,.25,lum));c=mix(dark,down,yel*smoothstep(.06,.26,lum));rg=.92;`,
  /* canyon wyvern: sun-bleached hide, dark back, thin wing skin */
  canyon:`float back=smoothstep(-.1,.8,pn.y)*(1.0-smoothstep(.16,.26,pk.z)),wing=smoothstep(.16,.26,pk.z);
   float cold=smoothstep(.0,.05,c.b-c.r);c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.7,.4,.3),cold*wing);
@@ -73,6 +80,7 @@ const COATS={
 };
 export function petFinish(THREE,{model,materials,skin,height}){
  if(!skin)return null;
+ if(skin.wings==='griffin'){const {wings,...rest}=skin,w=gryphlingWings(THREE,model);const a=petFinish(THREE,{model,materials,skin:rest,height});gryphlingPaint(materials);return {tick(t,dt,W,A){a?.tick(t);if(W)w?.tick(dt,t,W,A);},dispose(){w?.dispose();}};}
  if(skin.also){const {also,...own}=skin,a=petFinish(THREE,{model,materials,skin:own,height}),b=petFinish(THREE,{model,materials,skin:also,height});return {tick(t){a?.tick(t);b?.tick(t);}};}
  if(skin.coat==='dragon'){   // the Emberling is the ranch's European Dragon in small: the same skin
   let mesh=null;model.traverse(o=>{if(o.isSkinnedMesh&&o.material.name==='Low_Poly_Bake')mesh=o;});if(!mesh)return null;
@@ -103,7 +111,7 @@ export function petFinish(THREE,{model,materials,skin,height}){
  {vec3 pk=vec3((dot(vPk,pkF)-pkBox.x)/pkBox.y,(dot(vPk,pkU)-pkBox.z)/pkBox.w,abs(dot(vPk,pkL))/pkHalf),pm=vec3(dot(vPk,pkF),dot(vPk,pkU)-pkBox.z,dot(vPk,pkL))*pkM,pn=normalize(vec3(dot(vPkN,pkF),dot(vPkN,pkU),dot(vPkN,pkL)));
   vec3 c=diffuseColor.rgb,e=vec3(0.0);float l0=pkL0,rg=roughnessFactor;
   ${coat}
-  pkStrand=pkHair(pm,640.0)+.6*pkHair(pm*1.0+3.1,300.0);c*=1.0+pkStrand*pkHairK*1.15;
+  float pkFront=smoothstep(.45,.8,abs(pn.x));pkStrand=mix(pkHair(pm,640.0)+.6*pkHair(pm+3.1,300.0),pkHair(pm.yxz,640.0)+.6*pkHair(pm.yxz+3.1,300.0),pkFront);c*=1.0+pkStrand*pkHairK*1.15;
   ${eyes?`for(int i=0;i<2;i++){vec3 d=vPk-pkAt[i];float dep=dot(d,pkTo[i]);if(abs(dep)>pkR*2.2)continue;vec3 ex=normalize(cross(pkU,pkTo[i])),ey=cross(pkTo[i],ex);vec2 q=vec2(dot(d,ex),dot(d,ey))/pkR;float r=length(q*vec2(.92,1.06));if(r>1.75)continue;
    float a=atan(q.y,q.x),fib=.62+.38*pkNoise(vec3(cos(a)*7.0,sin(a)*7.0,r*4.0))+.22*pkNoise(vec3(cos(a)*22.0,sin(a)*22.0,r*2.0));
    vec3 ic=mix(pkIris*1.25,pkIris*.35,smoothstep(.25,.95,r))*fib;ic=mix(ic,vec3(.006,.005,.005),smoothstep(.74,.92,r));float pr=${shape};ic=mix(ic,vec3(.002),1.0-smoothstep(pkPupil*.86,pkPupil,pr));

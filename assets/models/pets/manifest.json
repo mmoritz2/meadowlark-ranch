@@ -282,7 +282,27 @@
    "game": {"skim": 3.6, "skimHold": 0.4, "turn": 16, "realGait": {"run": [1.0, 1.8], "rateHi": 3.5, "hzHi": 12}, "glow": [0.05, 1.2]},
    "clips": {"idle": "bird.idle", "walk": {"name": "bird.waddle"}, "run": {"name": "bird.run"}, "fly": {"name": "bird.fly"}, "glide": "bird.glide", "takeoff": {"name": "bird.takeoff", "rootMotion": "keep"}, "land": {"name": "bird.land", "rootMotion": "keep"}},
    "bones": {"head": "ab_head", "neck": "ab_neck2"},
-   "materials": {"roughness": 0.95, "envMapIntensity": 0.45}
+   "materials": {"roughness": 0.95, "envMapIntensity": 0.45},
+   "skin": {"coat": "duck", "forward": "+x", "up": "+y", "hair": 0.7, "on": ["duckling-down", "duck-wing"]}
+  },
+  "gryphling": {
+   "base": "cat",
+   "title": "Gryphling (griffin cub)",
+   "credit": "Body adapted from \"Bicolor Cat\" by kenchoo (https://sketchfab.com/kenchoo), after \"Fripouille\" by guillaume.bolis, CC BY 4.0 (its head removed, recoloured as a lion cub, tail tufted, a flight clip added); the eagle head, ruff and wings are original work for Meadowlark Ranch.",
+   "fit": {"groundOffset": 0, "yawDeg": 0},
+   "autorig": {"template": "gryphling"},
+   "clips": {"idle": "Animation", "fly": {"name": "Fly", "glideAt": 0.22}},
+   "tint": {"deep": "#2a1a0e", "dark": "#9a8f80", "mid": "#b8ada0", "light": "#d8d0c6"},
+   "tintSkip": ["material", "gryph-head", "gryph-ruff"],
+   "materials": {"roughness": 0.85, "envMapIntensity": 0.5, "byName": {"cat_diffuse": {"sheen": 0.35, "sheenRoughness": 0.6, "sheenColor": "#ffe2b0"}}},
+   "skin": {"wings": "griffin", "coat": "lion", "forward": "+z", "up": "+y", "hair": 0.42, "on": ["cat_diffuse"],
+    "also": {"coat": "plain", "forward": "+z", "up": "+y", "hair": 0, "on": ["gryph-head"], "eyes": {"at": [[0.035, 0.0065, 0.031], [-0.035, 0.0065, 0.031]], "to": [[0.78, 0.02, 0.62], [-0.78, 0.02, 0.62]], "r": 0.0098, "iris": "#e8920e", "size": 0.5, "open": 0.86, "glow": 0.04}}}
+  },
+  "cinderchick": {
+   "base": "chick",
+   "title": "Cinder Chick",
+   "autorig": {"down": {"yellow": "#c98a4a", "sheen": 0.5, "sheenRoughness": 0.55, "sheenColor": "#ff9a50", "fuzz": 0.3, "roughness": 0.92, "keep": {"belowY": 0.27, "beak": [0, 6.4, 4.1, 0.08]}, "shells": {"n": 4, "len": 0.017, "density": 300, "droop": 0.5, "far": 7}}},
+   "skin": {"coat": "ember", "forward": "+z", "up": "+y", "hair": 0.5}
   },
   "chick": {
    "available": true,
