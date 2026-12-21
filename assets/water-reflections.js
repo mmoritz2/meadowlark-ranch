@@ -11,7 +11,7 @@ export function createWaterReflections({scene,renderer,camera,material,levelAt,q
   const mirror=new THREE.PerspectiveCamera(),textureMatrix=reflection.matrix.value;
   const direction=new THREE.Vector3(),up=new THREE.Vector3(),plane=new THREE.Plane();
   const clip=new THREE.Vector4(),corner=new THREE.Vector4(),normal=new THREE.Vector3(0,1,0);
-  let last=-Infinity,lastLevel=Infinity;
+  let last=-Infinity,lastLevel=Infinity,ticks=0,lastTick=-99,share=0;
   const hidden=[];
   const viewProjection=new THREE.Matrix4(),frustum=new THREE.Frustum(),waterBounds=new WeakMap();
   const state={renders:0,active:false,visible:false,invisibleSkips:0};
@@ -45,25 +45,53 @@ export function createWaterReflections({scene,renderer,camera,material,levelAt,q
     return bounds.some(b=>b.max.y>=level-.65&&b.min.y<=level+.65&&b.distanceToPoint(camera.position)<=110.05&&frustum.intersectsBox(b));
   }
 
+  // Water and labels are found once in a while, not by two walks per refresh.
+  let waters=[],labels=[],listed=-Infinity;
+  const isWater=m=>!!(m?.userData.waterTime||m?.userData.reflection);
+  function list(now){
+    if(now-listed<900&&now>=listed)return;
+    listed=now;waters=[];labels=[];
+    scene.traverse(o=>{
+      if(!o.isMesh&&!o.isSprite)return;
+      const mats=Array.isArray(o.material)?o.material:[o.material];
+      if(mats.some(isWater)){if(o.isMesh)waters.push(o);else labels.push(o);}
+      else if(omitFromReflection(o)||mats.some(m=>m?.name==='World | floating label'))labels.push(o);
+    });
+  }
+  // Rough share of the screen a stretch of water fills. A ditch far away does not
+  // justify drawing the world a second time; the sky reflection fades in instead.
+  function screenShare(o){
+    const c=waterBounds.get(o);if(!c)return 1;
+    const focal=1/Math.tan(camera.fov*Math.PI/360);let sum=0;
+    for(const b of c.world){
+      if(!frustum.intersectsBox(b))continue;
+      const d=Math.max(1,b.distanceToPoint(camera.position)),rise=Math.min(1,Math.max(.05,Math.abs(camera.position.y-b.max.y)/d));
+      sum+=(b.max.x-b.min.x)*(b.max.z-b.min.z)*rise*focal*focal/(d*d*4*camera.aspect);if(sum>.2)break;
+    }
+    return sum;
+  }
+
   return {
     state,
     update(now=performance.now()) {
+      ticks++;
       const water=levelAt(camera.position.x,camera.position.z);
       const active=quality()==='high'&&!renderer.xr.isPresenting&&water.distance<48&&camera.position.y>water.level+.08;
       state.active=active;reflection.amount.value=active?1:0;
       if(!active)return;
-      if(now-last<(water.refreshIntervalMs||66)&&Math.abs(lastLevel-water.level)<.04)return;
+      // Never more than every third frame, however slowly the frames arrive.
+      reflection.amount.value=share;
+      if((now-last<(water.refreshIntervalMs||66)||ticks-lastTick<3)&&Math.abs(lastLevel-water.level)<.04)return;
       camera.updateMatrixWorld();viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(viewProjection);
-      let visibleWater=false;
-      // Clones lose non-enumerable reflection metadata but retain waterTime;
-      // both forms use the original shared shader/uniform closure.
-      scene.traverse(o=>{
-        if(visibleWater||!o.isMesh||!o.visible)return;
-        const mats=Array.isArray(o.material)?o.material:[o.material];
-        if(mats.some(m=>m?.userData.waterTime||m?.userData.reflection)&&waterCanContribute(o,water.level))visibleWater=true;
-      });
+      list(now);let visibleWater=false,covers=0;
+      for(const o of waters){
+        if(!o.visible||!o.parent||!waterCanContribute(o,water.level))continue;
+        visibleWater=true;covers+=screenShare(o);
+      }
+      const fade=Math.max(0,Math.min(1,(covers-.004)/.008));share=reflection.amount.value=fade*fade*(3-2*fade);
+      if(visibleWater&&share===0){last=now;lastTick=ticks;lastLevel=water.level;state.visible=false;return;}
       state.visible=visibleWater;if(!visibleWater){state.invisibleSkips++;return;}
-      last=now;lastLevel=water.level;
+      last=now;lastTick=ticks;lastLevel=water.level;
       reflection.level.value=water.level;
       camera.updateMatrixWorld();camera.getWorldDirection(direction);
       mirror.position.copy(camera.position);mirror.position.y=2*water.level-camera.position.y;
@@ -84,11 +112,8 @@ export function createWaterReflections({scene,renderer,camera,material,levelAt,q
       mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert();
       // Hide water skins to avoid attachment feedback, and omit floating UI labels.
       hidden.length=0;
-      scene.traverse(o=>{
-        if(!o.visible||(!o.isMesh&&!o.isSprite))return;
-        const mats=Array.isArray(o.material)?o.material:[o.material];
-        if(omitFromReflection(o)||mats.some(m=>m.userData.waterTime||m.userData.reflection||m.name==='World | floating label')) {hidden.push(o);o.visible=false;}
-      });
+      for(const o of waters)if(o.visible){hidden.push(o);o.visible=false;}
+      for(const o of labels)if(o.visible){hidden.push(o);o.visible=false;}
       const previousTarget=renderer.getRenderTarget(),shadowUpdate=renderer.shadowMap.autoUpdate;
       const callback=scene.onBeforeRender,xr=renderer.xr.enabled,selfMask=renderer.cullSelfMask,treeMask=renderer.cullTreeMask;
       try {

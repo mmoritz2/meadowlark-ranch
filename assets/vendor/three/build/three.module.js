@@ -7180,8 +7180,17 @@ function clearSubtreeState( object ) {
 
 		o.cullState &= ~ ( 2 | 8 | 32 | 128 | 256 );
 		o.cullSphere = null;
+		o.resting = false;
 
 	}
+
+}
+
+// Nothing below a resting object has moved for a while (world-render-batches).
+// The renderer looks at it again every fourth frame instead of every frame.
+function wake( object ) {
+
+	for ( let o = object; o !== null && o.resting === true; o = o.parent ) o.resting = false;
 
 }
 
@@ -7270,6 +7279,11 @@ class Object3D extends EventDispatcher {
 		this.cullState = 0;
 		this.cullSphere = null;
 		this.renderRecord = null;
+		this.renderView = null; // stand-in geometry/instances for camera passes
+		this.resting = false;
+		this.restVersion = -1;
+		this.restCount = 0;
+		this.restVisible = true;
 
 		this.layers = new Layers();
 		this.visible = true;
@@ -7775,6 +7789,9 @@ class Object3D extends EventDispatcher {
 
 	updateMatrixWorld( force ) {
 
+		if ( this.resting === true && Object3D.restClock !== 0 && force !== true && this.matrixWorldNeedsUpdate === false &&
+			( ( this.id + Object3D.restClock ) & 3 ) !== 0 && ( this.parent === null || this._parentWorldVersion === this.parent.worldVersion ) ) return;
+
 		if ( this.matrixAutoUpdate ) this.refreshMatrix();
 
 		if ( this.matrixWorldNeedsUpdate || force || ( this.parent !== null && this._parentWorldVersion !== this.parent.worldVersion ) ) {
@@ -7792,6 +7809,7 @@ class Object3D extends EventDispatcher {
 
 			this.matrixWorldNeedsUpdate = false;
 			this.worldVersion ++;
+			if ( this.resting === true ) wake( this );
 
 			// An object drawn by a shared batch or a cached shadow map just moved.
 			if ( this.cullState !== 0 && Object3D.onStillMoved !== null ) Object3D.onStillMoved( this );
@@ -7843,6 +7861,7 @@ class Object3D extends EventDispatcher {
 
 				this._parentWorldVersion = this.parent.worldVersion;
 				this.worldVersion ++;
+				if ( this.resting === true ) wake( this );
 				if ( this.cullState !== 0 && Object3D.onStillMoved !== null ) Object3D.onStillMoved( this );
 
 			}
@@ -8223,6 +8242,8 @@ Object3D.DEFAULT_UP = /*@__PURE__*/ new Vector3( 0, 1, 0 );
 Object3D.DEFAULT_MATRIX_AUTO_UPDATE = true;
 Object3D.DEFAULT_MATRIX_WORLD_AUTO_UPDATE = true;
 Object3D.onStillMoved = null;
+Object3D.restFrame = 0; // advanced once per game tick by world-render-batches
+Object3D.restClock = 0; // non-zero only while the renderer refreshes a scene
 
 const _v0$1 = /*@__PURE__*/ new Vector3();
 const _v1$3 = /*@__PURE__*/ new Vector3();
@@ -18130,11 +18151,13 @@ function WebGLObjects( gl, geometries, attributes, info ) {
 
 	let updateMap = new WeakMap();
 
-	function update( object ) {
+	// original: the shadow pass always submits the source, never its render view.
+	function update( object, original ) {
 
 		const frame = info.render.frame;
+		const view = original !== true && object.renderView !== null && object.renderView.active ? object.renderView : null;
 
-		const geometry = object.geometry;
+		const geometry = view !== null ? view.geometry : object.geometry;
 		const buffergeometry = geometries.get( object, geometry );
 
 		// Update once per frame
@@ -18155,7 +18178,17 @@ function WebGLObjects( gl, geometries, attributes, info ) {
 
 			}
 
-			if ( updateMap.get( object ) !== frame ) {
+			if ( view !== null ) {
+
+				if ( updateMap.get( view ) !== frame ) {
+
+					attributes.update( view.instanceMatrix, gl.ARRAY_BUFFER );
+					if ( view.instanceColor !== null ) attributes.update( view.instanceColor, gl.ARRAY_BUFFER );
+					updateMap.set( view, frame );
+
+				}
+
+			} else if ( updateMap.get( object ) !== frame ) {
 
 				attributes.update( object.instanceMatrix, gl.ARRAY_BUFFER );
 
@@ -18177,7 +18210,7 @@ function WebGLObjects( gl, geometries, attributes, info ) {
 
 			if ( updateMap.get( skeleton ) !== frame ) {
 
-				skeleton.update();
+				skeleton.refresh();
 
 				updateMap.set( skeleton, frame );
 
@@ -22743,7 +22776,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 				object.modelViewMatrix.multiplyMatrices( shadowCamera.matrixWorldInverse, object.matrixWorld );
 
-				const geometry = _objects.update( object );
+				const geometry = _objects.update( object, true );
 				const material = object.material;
 
 				if ( Array.isArray( material ) ) {
@@ -29386,7 +29419,10 @@ class WebGLRenderer {
 
 			//
 
-			bindingStates.setup( object, material, program, geometry, index );
+			const view = scene !== _emptyScene && object.renderView !== null && object.renderView.active ? object.renderView : null;
+			const instanced = view !== null && view.isInstancedMesh ? view : object;
+
+			bindingStates.setup( instanced, material, program, geometry, index );
 
 			let attribute;
 			let renderer = bufferRenderer;
@@ -29447,7 +29483,11 @@ class WebGLRenderer {
 
 			}
 
-			if ( object.multiRange ) {
+			if ( view !== null && view.ranges ) {
+
+				renderer.renderMultiDraw( view.ranges.starts, view.ranges.counts, view.ranges.count );
+
+			} else if ( object.multiRange ) {
 
 				const ranges = object.multiRange.passes[ scene === _emptyScene ? 1 : 0 ];
 				renderer.renderMultiDraw( ranges.starts, ranges.counts, ranges.count );
@@ -29458,7 +29498,7 @@ class WebGLRenderer {
 
 			} else if ( object.isInstancedMesh ) {
 
-				renderer.renderInstances( drawStart, drawCount, object.count );
+				renderer.renderInstances( drawStart, drawCount, instanced.count );
 
 			} else if ( geometry.isInstancedBufferGeometry ) {
 
@@ -29703,7 +29743,12 @@ class WebGLRenderer {
 
 			// update scene graph
 
-			if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();
+			if ( scene.matrixWorldAutoUpdate === true ) {
+
+				Object3D.restClock = Object3D.restFrame;
+				try { scene.updateMatrixWorld(); } finally { Object3D.restClock = 0; }
+
+			}
 
 			// update camera matrices and frustum
 
@@ -29846,6 +29891,8 @@ class WebGLRenderer {
 			// Meadowlark: skip bits and subtree bounds from world-render-batches.
 			const cullState = object.cullState;
 
+			// Shown again after moving while hidden: place it before it is drawn.
+			if ( object.resting === true && object.restVisible === false ) object.updateWorldMatrix( true, true );
 			if ( cullState !== 0 && ( cullState & _this.cullTreeMask ) !== 0 ) return;
 			if ( object.cullSphere !== null && _frustum.intersectsSphere( object.cullSphere ) === false ) return;
 
@@ -29895,7 +29942,11 @@ class WebGLRenderer {
 
 				} else if ( object.isMesh || object.isLine || object.isPoints ) {
 
-					if ( object.multiRange ? object.multiRange.select( 0, _frustum, camera ) : ( ! object.frustumCulled || _frustum.intersectsObject( object ) ) ) {
+					const view = object.renderView;
+
+					if ( view !== null ) view.select( _frustum, camera );
+
+					if ( object.multiRange ? object.multiRange.select( 0, _frustum, camera ) : ( view !== null && view.active ) ? view.count > 0 : ( ! object.frustumCulled || _frustum.intersectsObject( object ) ) ) {
 
 						const geometry = objects.update( object );
 						const material = object.material;
@@ -32352,6 +32403,8 @@ class SkinnedMesh extends Mesh {
 
 	bind( skeleton, bindMatrix ) {
 
+		this.bindVersion = - 1;
+
 		this.skeleton = skeleton;
 
 		if ( bindMatrix === undefined ) {
@@ -32409,7 +32462,12 @@ class SkinnedMesh extends Mesh {
 
 		if ( this.bindMode === AttachedBindMode ) {
 
-			this.bindMatrixInverse.copy( this.matrixWorld ).invert();
+			if ( this.bindVersion !== this.worldVersion ) {
+
+				this.bindVersion = this.worldVersion;
+				this.bindMatrixInverse.copy( this.matrixWorld ).invert();
+
+			}
 
 		} else if ( this.bindMode === DetachedBindMode ) {
 
@@ -32509,6 +32567,7 @@ class Skeleton {
 		this.bones = bones.slice( 0 );
 		this.boneInverses = boneInverses;
 		this.boneMatrices = null;
+		this.poseVersion = - 1;
 
 		this.boneTexture = null;
 
@@ -32552,6 +32611,8 @@ class Skeleton {
 	}
 
 	calculateInverses() {
+
+		this.poseVersion = - 1;
 
 		this.boneInverses.length = 0;
 
@@ -32614,7 +32675,27 @@ class Skeleton {
 
 	}
 
+	// Rebuild and upload the palette only when a bone moved since the last frame.
+	refresh() {
+
+		const bones = this.bones;
+		let version = bones.length;
+
+		for ( let i = 0, il = bones.length; i < il; i ++ ) if ( bones[ i ] ) version += bones[ i ].worldVersion;
+
+		if ( version === this.poseVersion && this.poseMatrices === this.boneMatrices && this.poseBones === bones && this.poseInverses === this.boneInverses ) return;
+
+		this.update();
+		this.poseVersion = version;
+		this.poseMatrices = this.boneMatrices;
+		this.poseBones = bones;
+		this.poseInverses = this.boneInverses;
+
+	}
+
 	update() {
+
+		this.poseVersion = - 1;
 
 		const bones = this.bones;
 		const boneInverses = this.boneInverses;

@@ -10,6 +10,10 @@
 //  2. Still shadow casters go into a cached depth map (see world-shadows.js);
 //     only things that move are drawn into the shadow map every frame.
 //  3. Objects smaller than a pixel in the view are left out of it.
+//  4. People and animals are culled as a whole, by a sphere that follows them.
+//  5. Fields of instances and large meshes draw only their visible part
+//     (world-render-views.mjs).
+//  6. Subtrees at rest are marked, so the renderer rechecks their matrices less often.
 //
 // Every source mesh stays in the scene graph, untouched, as the owner of picking,
 // collision, visibility and gameplay. As soon as one moves, hides or changes
@@ -20,22 +24,26 @@
 //  16 still caster      32 nothing below casts and moves
 //  64 skip in mirror   128 skip whole subtree in mirror
 // 256 nothing below is a still caster
-const SELF=1,TREE=2,NOCAST=4,NOCAST_TREE=8,STILL=16,STILL_TREE=32,MIRROR=64,MIRROR_TREE=128,MOVING_TREE=256;
+import {createWorldRenderViews} from './world-render-views.mjs?v=world-render-views-1';
+import {setRenderDetail,clearRenderDetail} from './render-detail.mjs?v=render-detail-1';
+const SELF=1,TREE=2,NOCAST=4,NOCAST_TREE=8,STILL=16,STILL_TREE=32,MIRROR=64,MIRROR_TREE=128,MOVING_TREE=256,REST=512;
 const OWN=SELF|NOCAST|STILL|MIRROR,TREES=TREE|NOCAST_TREE|STILL_TREE|MIRROR_TREE|MOVING_TREE;
 const MAPS=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','bumpMap','alphaMap','lightMap','displacementMap'];
 
 export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=()=>'high',changingMaterials=()=>[],excluded=()=>false}){
- const CELL=40,STILL_CYCLES=3,MAX_TRIANGLES=14000,COLOR_SCALE=4;
+ const CELL=40,STILL_CYCLES=3,REST_CYCLES=3,MAX_TRIANGLES=14000,COLOR_SCALE=4;
  const hooks=['onBeforeRender','onAfterRender','onBeforeShadow','onAfterShadow','raycast','updateMatrixWorld','updateWorldMatrix','updateMatrix'];
  const group=new T.Group();group.name='World render batches';group.userData.collisionIgnore=true;group.userData.worldRenderBatches=true;
  scene.add(group);
- const live=new Set(),classes=new Map(),signatures=new Map(),near=[];
+ const aims=new WeakSet(),actors=new Map(),live=new Set(),classes=new Map(),signatures=new Map(),near=[];
+ scene.traverse(o=>{if(o.isLight&&o.target)aims.add(o.target);});
  const state={enabled:true,members:0,classes:0,cycle:0,ejected:0,rebuilt:0,still:0,small:0,building:0,shadow:{map:null,refresh:true,renders:0,dirty:true,last:0}};
  const plainCompile=T.Material.prototype.onBeforeCompile,plainKey=T.Material.prototype.customProgramCacheKey;
  const eye=new T.Vector3(),lastEye=new T.Vector3(1e9,0,0),sphere=new T.Sphere(),m3=new T.Matrix3();
  let focal=800,nodes=0,cursor=0,job=null,queue=[],changing=0;
  const TIERS={high:{pixel:.9,shadow:1.6,mirror:2.4},medium:{pixel:1.4,shadow:2.4,mirror:3},low:{pixel:2.6,shadow:4,mirror:4}};
- let tier=TIERS.high;
+ let tier=TIERS.high,viewBudget=0;
+ const views=createWorldRenderViews({THREE:T,camera,renderer,pixel:()=>tier.pixel*.5});
 
  /* ---------- what may be baked ---------- */
  const ownHook=o=>hooks.some(k=>Object.prototype.hasOwnProperty.call(o,k));
@@ -244,20 +252,25 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  };
 
  /* ---------- the walk ---------- */
- const nothing=TREES;
+ const nothing=TREES|REST;
  function visit(o,visible){
   nodes++;
-  if(o===group)return nothing&~MOVING_TREE&~TREE&~NOCAST_TREE&~MIRROR_TREE;
+  if(o===group)return STILL_TREE;
   visible=visible&&o.visible;
   let below=nothing;
   const children=o.children;for(let i=0;i<children.length;i++)below&=visit(children[i],visible);
-  if(o.isLight||o.isCamera||o.isLOD){o.cullState&=~TREES;return 0;}
+  if(o.restVersion===o.worldVersion){if(o.restCount<REST_CYCLES){o.restCount++;below&=~REST;}}
+  else{o.restVersion=o.worldVersion;o.restCount=0;below&=~REST;}
+  o.restVisible=o.visible;
+  if(o.isLight||o.isCamera||o.isLOD){o.cullState&=~TREES;o.resting=false;return 0;}
+  if(!o.matrixWorldAutoUpdate||aims.has(o))below&=~REST;
   if(o.isMesh||o.isSprite||o.isLine||o.isPoints){
    if(o.layers.mask!==0)below&=self(o,visible);
    else o.cullState&=~OWN;
   }
-  const own=o.cullState&OWN;
-  if(o.cullState!==(own|below))o.cullState=own|below;
+  const own=o.cullState&OWN,trees=below&TREES;
+  if(o.cullState!==(own|trees))o.cullState=own|trees;
+  o.resting=(below&REST)!==0;
   return below;
  }
  function self(o,visible){
@@ -276,6 +289,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   if(r.shown!==visible){r.shown=visible;if(r.still>=STILL_CYCLES)state.shadow.dirty=true;still=false;}
   if(r.entry&&!valid(r.entry))eject(r.entry);
   if(r.moves){still=false;if(r.entry)eject(r.entry);}
+  if(o.isSkinnedMesh&&visible)enrol(o,r);
   if(still)r.still++;else if(!r.entry){r.still=0;}
   let bits=0;
   const casts=o.castShadow&&!excluded(o);
@@ -287,21 +301,87 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
      else if(r.material!==o.material||(r.tries=(r.tries||0)+1)%8===0){r.material=o.material;const found=describe(o);if(found)enlist(o,r,found);}
     }
     // Apparent size decides whether the object reaches the view at all.
-    const size=o.frustumCulled&&!r.moves?reach(o,r):-1;
+    const size=o.isSkinnedMesh?partSize(o,r):o.frustumCulled&&!r.moves?reach(o,r):-1;
     if(size>=0){if(size<tier.pixel)bits|=SELF;if(size<tier.mirror)bits|=MIRROR;if(size<tier.shadow)bits|=NOCAST;}
    }
    if(casts&&r.still>=STILL_CYCLES){bits|=STILL;}
+  }
+  if(visible&&!r.moves&&!o.renderView&&!r.entry&&r.viewed!==o.geometry&&viewBudget>0){
+   // Rows may stream with the rider, so instances need not be still; a mesh must.
+   if(o.isInstancedMesh){if(o.count){r.viewed=o.geometry;if(views.considerInstances(o))viewBudget--;}}
+   else if(o.isMesh&&o.constructor===T.Mesh&&r.still>=STILL_CYCLES){r.viewed=o.geometry;if(views.considerCells(o))viewBudget-=4;}
   }
   const before=o.cullState&OWN;
   if(before!==bits){
    if((before^bits)&STILL||bits&STILL&&(before^bits)&NOCAST)state.shadow.dirty=true;
    o.cullState=o.cullState&~OWN|bits;
   }
-  let tree=0;
+  let tree=REST;
   if(bits&SELF)tree|=TREE;if(bits&(SELF|MIRROR))tree|=MIRROR_TREE;
   if(!o.castShadow||bits&NOCAST)tree|=NOCAST_TREE|STILL_TREE|MOVING_TREE;
   else if(bits&STILL)tree|=STILL_TREE;else tree|=MOVING_TREE;
   return tree;
+ }
+ /* ---------- people and animals ---------- */
+ // Skinned meshes have no useful bounds of their own, so the engine drew every
+ // horse and rider in the world every frame, behind the camera or not. An actor
+ // is the outermost group that still has a body-sized reach.
+ const at=new T.Vector3(),origin=new T.Vector3();let actorTurn=0;
+ function extent(root){
+  origin.setFromMatrixPosition(root.matrixWorld);let far=0;
+  const scan=o=>{
+   if(o.isPoints||o.isLine||o.isInstancedMesh||o.isLight&&!o.isPointLight&&!o.isSpotLight)return false;
+   if(!o.visible)return true;
+   at.setFromMatrixPosition(o.matrixWorld);let more=0;
+   if(o.isSkinnedMesh)more=0;
+   else if(o.isMesh){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();at.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);more=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();}
+   else if(o.isSprite)more=Math.hypot(o.scale.x,o.scale.y);
+   if(!(more<40))return false;
+   if(!o.isSkinnedMesh)far=Math.max(far,at.distanceTo(origin)+more);
+   for(const c of o.children)if(!scan(c))return false;
+   return far<14;
+  };
+  return scan(root)?far+.9:Infinity; // flesh, hair and cloth outside the bones
+ }
+ function enrol(o,r){
+  if(r.actor&&actors.get(r.actor.root)===r.actor&&r.actorParent===o.parent)return;
+  let root=o;while(root.parent&&root.parent!==scene)root=root.parent;
+  if(!root.parent)return;
+  // A scene-level group may hold a whole paddock: step down to the animal.
+  let actor=actors.get(root),reach=actor?actor.reach:extent(root);
+  while(!actor&&reach===Infinity&&root!==o){let next=o;while(next.parent!==root)next=next.parent;root=next;actor=actors.get(root);reach=actor?actor.reach:extent(root);}
+  if(!actor){
+   if(reach===Infinity)return;
+   actor={root,reach,sphere:new T.Sphere(new T.Vector3(),reach),shown:true,distance:0,phase:actors.size,part:0};
+   actors.set(root,actor);setRenderDetail(root,actor);
+  }
+  r.actor=actor;r.actorParent=o.parent;
+ }
+ const actorFrustum=new T.Frustum(),viewProjection=new T.Matrix4();
+ function follow(){
+  viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);actorFrustum.setFromProjectionMatrix(viewProjection);
+  let i=0;const turn=actorTurn++%Math.max(1,actors.size);
+  for(const [root,a] of actors){
+   if(!root.parent){root.cullSphere=null;clearRenderDetail(root);actors.delete(root);continue;}
+   if(i++===turn){const now=extent(root);if(now===Infinity){root.cullSphere=null;clearRenderDetail(root);actors.delete(root);continue;}a.reach=Math.max(now,a.reach*.97);}
+   // Position now, not last frame's matrix: a rider may just have been moved.
+   if(root.parent===scene&&root.matrixAutoUpdate)a.sphere.center.copy(root.position);
+   else{at.copy(root.position);a.sphere.center.copy(at.applyMatrix4(root.parent.matrixWorld));}
+   a.sphere.radius=a.reach+.5;a.distance=Math.max(0,a.sphere.center.distanceTo(eye)-a.reach);
+   a.shown=root.visible&&actorFrustum.intersectsSphere(a.sphere);root.cullSphere=a.sphere;
+  }
+ }
+ // Size on screen of one part of an actor (an eye, a buckle), from its posed vertices.
+ function partSize(o,r){
+  const a=r.actor;if(!a||!o.skeleton)return -1;
+  if(r.radius<0||!Number.isFinite(r.radius)){
+   const p=o.geometry.attributes.position;if(!p?.array||!p.count)return -1;
+   let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;const step=Math.max(1,Math.floor(p.count/40));
+   for(let i=0;i<p.count;i+=step){o.getVertexPosition(i,at).applyMatrix4(o.matrixWorld);x0=Math.min(x0,at.x);y0=Math.min(y0,at.y);z0=Math.min(z0,at.z);x1=Math.max(x1,at.x);y1=Math.max(y1,at.y);z1=Math.max(z1,at.z);}
+   r.radius=Math.hypot(x1-x0,y1-y0,z1-z0)*.65+.004;
+   if(!Number.isFinite(r.radius)||r.radius>20){r.radius=-1;return -1;}
+  }
+  return r.radius*focal/Math.max(.1,a.distance);
  }
  // Apparent radius in pixels of one object (for instances: of the largest one).
  function reach(o,r){
@@ -365,12 +445,14 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   tier=TIERS[quality()]||TIERS.high;
   camera.updateMatrixWorld();eye.setFromMatrixPosition(camera.matrixWorld);
   focal=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
+  viewBudget=covered?24:4;
   const jumped=eye.distanceToSquared(lastEye)>400;lastEye.copy(eye);
   const cycle=state.cycle;
   if(jumped){cursor=0;while(!walk(1e9));}
   else walk(covered?4000:700);
   if(cycle!==state.cycle)for(const c of queue){c.waited++;c.settled=c.size===c.members.size||c.waited>8;c.size=c.members.size;}
   for(const e of near)if(!e.dead&&!valid(e))eject(e);
+  follow();T.Object3D.restFrame=T.Object3D.restFrame%1e9+1;
   build(milliseconds);
   state.classes=classes.size;state.building=queue.length+(job?1:0);
   const s=state.shadow,now=performance.now();
@@ -382,11 +464,12 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   state.enabled=!!on;
   if(!on){
    for(const cls of classes.values()){for(const e of cls.members)eject(e);for(const mesh of cls.meshes){mesh.removeFromParent();mesh.geometry.dispose();}}
+   for(const root of actors.keys()){root.cullSphere=null;clearRenderDetail(root);}actors.clear();views.clear();T.Object3D.restFrame=0;
    classes.clear();queue=[];job=null;near.length=0;state.members=0;
-   scene.traverse(o=>{if(o!==group){o.cullState=0;if(o.renderRecord){o.renderRecord.strikes=0;o.renderRecord.still=0;o.renderRecord.entry=null;o.renderRecord.material=null;}}});
+   scene.traverse(o=>{if(o!==group){o.cullState=0;o.resting=false;if(o.renderRecord){o.renderRecord.strikes=0;o.renderRecord.still=0;o.renderRecord.entry=null;o.renderRecord.material=null;o.renderRecord.viewed=null;}}});
   }
   state.shadow.dirty=true;
  }
- function inspect(){let triangles=0,verts=0,meshes=0;for(const c of classes.values())if(c.built){triangles+=c.built.triangles;verts+=c.built.verts;meshes++;}return {...state,shadow:state.shadow.renders,meshes,triangles,verts,near:near.length,live:live.size};}
+ function inspect(){let triangles=0,verts=0,meshes=0;for(const c of classes.values())if(c.built){triangles+=c.built.triangles;verts+=c.built.verts;meshes++;}return {...state,shadow:state.shadow.renders,meshes,triangles,verts,near:near.length,live:live.size,actors:actors.size,views:{...views.state}};}
  return {state,group,update,flush,setEnabled,inspect,classes};
 }

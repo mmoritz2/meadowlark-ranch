@@ -1,8 +1,8 @@
 import {createNativeHorseMotion,nativeHorseSpeedLimits} from './native-horse-motion.js?v=runaway-native-lod-1';
-import {nativeGroomFacade,disposeMountedRig} from './game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1';
+import {nativeGroomFacade,disposeMountedRig} from './game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-fast1';
 import {configureNativeCustomization} from './native-horse-customization.js?v=world-presentations-1';
 import {worldHorseCanDress} from './world-horse-lifecycle.mjs?v=ranch-actors-2';
-import {withHorseVisualRandom,worldHorseWantsFull,morphPackedBytes} from './world-horse-lod.mjs?v=runaway-native-lod-1';
+import {withHorseVisualRandom,worldHorseWantsFull,morphPackedBytes} from './world-horse-lod.mjs?v=runaway-native-lod-1-fast1';
 
 // Explicit three-owner visual approximation. Gameplay and its random stream stay
 // in the original host. Private preparation never drains the live groom queues.

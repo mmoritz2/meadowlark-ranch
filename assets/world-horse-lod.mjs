@@ -1,5 +1,5 @@
 import {createNativeHorseMotion} from './native-horse-motion.js?v=equestrian-style-20261012-native-riding-locks-1';
-import {disposeMountedRig} from './game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1';
+import {disposeMountedRig} from './game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-fast1';
 import {configureNativeCustomization} from './native-horse-customization.js?v=world-presentations-1';
 import {worldHorseCanDress} from './world-horse-lifecycle.mjs?v=ranch-actors-2';
 export const WORLD_HORSE_LOD_VERSION='native-world-pose-1';
@@ -13,7 +13,12 @@ export function withHorseVisualRandom(seed,fn){
 }
 const cloneMaterial=m=>{const copy=m.clone();copy.onBeforeCompile=m.onBeforeCompile;copy.customProgramCacheKey=m.customProgramCacheKey;return copy;};
 export function morphPackedBytes(count,targets,maxTextureSize=16384){const width=Math.min(count*2,maxTextureSize),height=Math.ceil(count*2/width);return width*height*4*4*targets;}
+const templateBytes=new WeakMap(); // asked again every tick while the cache is full
 export function estimateWorldHorseTemplateBytes(asset,maxTextureSize=16384,targets=6){
+ const known=templateBytes.get(asset),key=maxTextureSize+'|'+targets;if(known?.key===key&&known.scene===asset.scene)return known.bytes;
+ const bytes=measureWorldHorseTemplateBytes(asset,maxTextureSize,targets);templateBytes.set(asset,{key,scene:asset.scene,bytes});return bytes;
+}
+function measureWorldHorseTemplateBytes(asset,maxTextureSize,targets){
  let base=0,morph=0,packed=0;asset.scene.traverse(mesh=>{if(!mesh.isSkinnedMesh||[asset.profile.tackVertexCount,5092].includes(mesh.geometry.attributes.position.count))return;const g=mesh.geometry,n=g.attributes.position.count;for(const [name,a]of Object.entries(g.attributes))if(!['skinIndex','skinWeight'].includes(name))base+=a.array.byteLength;base+=g.index?.array.byteLength||0;if(n===asset.profile.hairVertexCount&&!g.attributes.nativeTailDye)base+=n*4;morph+=n*3*4*2*targets;packed+=morphPackedBytes(n,targets,maxTextureSize);});return 2*base+2*morph+2*packed;
 }
 const safeTemplateAsset=asset=>asset?.profile?.nativeKind==='horse'&&asset.profile.family!=='fantasy'&&!asset.profile.nativeVariant?.groom?.uprightCrest&&!asset.profile.nativeVariant?.groom?.equestrian;
