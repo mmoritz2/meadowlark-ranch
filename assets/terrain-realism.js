@@ -134,7 +134,7 @@ export function createTerrainSurface({THREE, renderer, grass, bump, managedAt=()
     t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.NoColorSpace;
     t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());uniforms.soilDetail.value=t;
   });
-  for(const [key,path] of [['terrainSoil','./assets/textures/dry-ground/sandy_gravel_02_diff_1k.jpg'],['terrainSnow','./assets/textures/cold/snow_02_diff_2k.webp']]){
+  for(const [key,path] of [['terrainSoil','./assets/textures/dry-ground/sandy_gravel_02_diff_1k.jpg'],['terrainSnow','./assets/textures/ground/snow_diff.webp']]){
     const t=loader.load(path);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;uniforms[key]={value:t};
   }
   const material = new THREE.MeshStandardMaterial({map:grass,vertexColors:true,roughness:.96,bumpMap:bump,bumpScale:.045});
