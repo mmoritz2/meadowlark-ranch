@@ -172,7 +172,7 @@ test('partial and repeated refunds reverse only the cumulative amount',t=>{
   refund(100);assert.equal(s.wallet(user.id).gems,26);refund(100);refund(50);assert.equal(s.wallet(user.id).gems,26);
   refund(299);assert.equal(s.wallet(user.id).gems,0);
 });
-test('a paid look is listed for its own account only, once, and stops when it is refunded or on hold',async t=>{
+test('a paid look is listed for its own account only, once, and stops when it is refunded',async t=>{
   const {s,user}=fixture(t),order=paid(s,user,'look_winter');
   const other=s.authenticate(s.register({username:'rider_two',password}).session);
   assert.deepEqual(s.account(user).looks,[],'an unpaid order gives nothing');

@@ -23,6 +23,7 @@ export function install(G){
  const kit=createBoutiqueKit({THREE,anisotropy:8}),decor=registerBoutiqueDecor({art,kit});
  const scene=G.scene||W.scene,player=G.horse.player;
  const trails=createBoutiqueTrails({THREE,scene,kit,groundH:W.groundH}),frames=createBoutiqueFrames({kit}),wear=createBoutiqueWear({THREE,kit,G});
+ const TACKY=slot=>slot==='pad'||slot==='bridle',gearOf=(h,slot)=>(h.gear&&h.gear[slot])||'';
  const byKind=k=>BOUTIQUE.filter(i=>i.kind===k),toast=m=>G.toast(m);
  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  S.ensure(s=>{const b=s.boutique=s.boutique||{};b.own=b.own||{};b.wear=b.wear||{};s.accInv=s.accInv||{};});
@@ -36,10 +37,15 @@ export function install(G){
  if(HS){
   for(const i of byKind('horse'))G.mastery.ACC.push({id:i.id,slot:i.slot,lbl:i.name,desc:i.desc,...(i.gems?{g:i.gems}:{c:i.coins}),col:i.col,col2:i.col2,boutique:true});
   const accessory=HS.accessory;
-  HS.accessory=(def,rig,mount)=>{if(!def||!def.boutique)return accessory(def,rig,mount);
+  HS.accessory=(def,rig,mount)=>{if(!def||!def.boutique)return accessory(def,rig,mount);if(TACKY(def.slot))return null;   // drawn by the game's own tack
    try{return wear.horse(boutiqueItem(def.id),rig,mount,{hairMeshes:()=>HS.hairMeshes(rig,mount),prepare:HS.prepareGeometry});}
    catch(e){console.warn('boutique horse wear',def.id,e);return null;}};
  }
+
+ /* a pad or bridle from this shelf is worn over whatever the saddle room put on. It remembers which piece
+    that was: pick a different one there and the new one shows, so nothing a player equips is ever hidden */
+ const tackOn=(h,slot)=>!!(h&&h.acc&&h.acc[slot]&&((h.accGear&&h.accGear[slot])||'')===gearOf(h,slot)),pieces=new Map(),retack=()=>{if(G.tackCollectionModels)G.tackCollectionModels.refresh();};
+ function dressTack(h,out){for(const slot of['pad','bridle']){if(!tackOn(h,slot))continue;const i=boutiqueItem(h.acc[slot]);if(!i||!i.design)continue;let p=pieces.get(i.id);if(!p){p=Object.freeze({id:i.id,slot,name:i.name,visualOnly:true,design:i.design});pieces.set(i.id,p);}out[slot]=p;}return out;}
 
  /* ---- owning and using ---- */
  const fresh=()=>S.fresh()||{},rideIdx=()=>G.horse.rideIdx();
@@ -47,18 +53,18 @@ export function install(G){
  const count=(i,s)=>i.kind==='decor'?(s.decor||[]).filter(d=>d.t===i.id).length:i.kind==='building'?Object.values((s.land&&s.land.b)||{}).filter(b=>b.t===i.id).length:0;
  function owned(id,s=fresh()){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='decor'||i.kind==='building')return count(i,s)>0;if(i.kind==='horse')return !!(s.accInv&&s.accInv[id]);return !!(s.boutique&&s.boutique.own[id])||paidFor(id);}
  const outfitOn=(i,s)=>{const r=s.rider||{};return Object.keys(i.look).every(k=>String(r[k]||'').toLowerCase()===String(i.look[k]).toLowerCase());};
- function worn(id,s=fresh()){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='horse'){const h=(s.horses||[])[rideIdx()];return !!(h&&h.acc&&h.acc[i.slot]===id);}if(i.kind==='outfit')return outfitOn(i,s);const k=wearSlot(i);return !!(k&&s.boutique&&s.boutique.wear[k]===id);}
+ function worn(id,s=fresh()){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='horse'){const h=(s.horses||[])[rideIdx()];return !!(h&&h.acc&&h.acc[i.slot]===id)&&(!TACKY(i.slot)||tackOn(h,i.slot));}if(i.kind==='outfit')return outfitOn(i,s);const k=wearSlot(i);return !!(k&&s.boutique&&s.boutique.wear[k]===id);}
  /* sample bundles bought in the test store come back as verified rights, never from the save */
  let looks=[];const paidFor=id=>looks.some(l=>PRODUCTS[l]&&PRODUCTS[l].items&&PRODUCTS[l].items.includes(id));
  G.on('commerceAccount',a=>{if(!a)return;looks=a.wallet&&a.wallet.held?[]:(a.looks||[]).slice();const s=fresh(),gone=Object.values((s.boutique||{wear:{}}).wear).filter(id=>!owned(id,s));if(gone.length)gone.forEach(off);});
- function buy(id,quiet){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='decor'||i.kind==='building')return place(id);if(i.kind==='horse')return G.mastery.buyAcc(id);
+ function buy(id,quiet){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='decor'||i.kind==='building')return place(id);if(i.kind==='horse'){const ok=G.mastery.buyAcc(id);if(ok&&TACKY(i.slot))use(id,true);return ok;}
   let ok=false,msg='';S.sync(s=>{s.boutique=s.boutique||{own:{},wear:{}};if(s.boutique.own[id]){msg='You already have the '+i.name+'.';return;}if(i.gems){if((s.gems||0)<i.gems){msg='You have '+(s.gems||0)+' of the '+i.gems+' 💎 for this.';return;}s.gems-=i.gems;}else{if((s.coins||0)<i.coins){msg='You have '+(s.coins||0).toLocaleString('en-US')+' of the '+i.coins.toLocaleString('en-US')+' 🪙 for this.';return;}s.coins-=i.coins;}s.boutique.own[id]=Date.now();ok=true;});
   if(ok){M.refreshWallet();G.sCoin();use(id,true);msg=i.name+' is yours.';}if(!quiet||!ok)toast(msg);return ok;}
- function use(id,quiet){const i=boutiqueItem(id);if(!i||!owned(id))return false;if(i.kind==='horse')return G.mastery.wearAcc(i.slot,id);
+ function use(id,quiet){const i=boutiqueItem(id);if(!i||!owned(id))return false;if(i.kind==='horse'){const ok=G.mastery.wearAcc(i.slot,id);if(ok&&TACKY(i.slot)){let g='';S.sync(s=>{const h=s.horses[rideIdx()];g=gearOf(h,i.slot);h.accGear={...h.accGear,[i.slot]:g};});const live=G.horse.ridden();if(live)live.accGear={...live.accGear,[i.slot]:g};retack();}return ok;}
   if(i.kind==='outfit'){S.sync(s=>{s.rider=s.rider||{};if(!BOUTIQUE.some(o=>o.kind==='outfit'&&outfitOn(o,s)))s.boutique.before={outfit:s.rider.outfit||'riding',shirt:s.rider.shirt||null,pants:s.rider.pants||null,boots:s.rider.boots||null,helmet:s.rider.helmet||null};Object.assign(s.rider,i.look);});dress();}
   else{const k=wearSlot(i);if(!k)return false;S.sync(s=>{s.boutique.wear[k]=id;});apply();}
   if(!quiet){G.sChime&&G.sChime();toast(i.name+' on.');}return true;}
- function off(id){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='horse')return G.mastery.wearAcc(i.slot,'off');if(i.kind==='outfit'){S.sync(s=>{Object.assign(s.rider,s.boutique.before||{outfit:'riding',shirt:null,pants:null,boots:null,helmet:null});});dress();return true;}const k=wearSlot(i);S.sync(s=>{if(s.boutique&&s.boutique.wear[k]===id)delete s.boutique.wear[k];});apply();return true;}
+ function off(id){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='horse'){const ok=G.mastery.wearAcc(i.slot,'off');if(TACKY(i.slot))retack();return ok;}if(i.kind==='outfit'){S.sync(s=>{Object.assign(s.rider,s.boutique.before||{outfit:'riding',shirt:null,pants:null,boots:null,helmet:null});});dress();return true;}const k=wearSlot(i);S.sync(s=>{if(s.boutique&&s.boutique.wear[k]===id)delete s.boutique.wear[k];});apply();return true;}
  function dress(){const R=player.rider,s=fresh();if(G.wardrobe&&R&&!G.wardrobe.applyRiderLook(R,G.wardrobe.fitOf(s)))G.horse.reloadHorses();gearKey='';}
  function place(id){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='building'){G.hidePanels&&G.hidePanels();U.openBuild();toast('Pick one of your plots under Land, then choose '+i.name+'.');return true;}G.ranchSys.startPlace(id);return G.ranchSys.build.type===id;}
 
@@ -103,7 +109,7 @@ export function install(G){
   else if(op==='buy'){const i=boutiqueItem(id);if(!i)return;const go=()=>{if(buy(id))U.rerender&&U.rerender('shop');};if((i.coins||0)>=1500||(i.gems||0)>=10)U.confirm({title:'Buy '+i.name+'?',body:'This uses '+priceTxt(i)+' of what you have earned.',yes:'Buy',onYes:go});else go();return;}
   else if(op==='use')use(id);else if(op==='off')off(id);
   U.rerender&&U.rerender('shop');});
- G.on('boot',()=>{apply();});G.on('state',o=>{o.boutique={own:Object.keys((fresh().boutique||{own:{}}).own),wear:{...on},trail:trails.live()};});
+ G.on('boot',()=>{apply();retack();});G.on('state',o=>{o.boutique={own:Object.keys((fresh().boutique||{own:{}}).own),wear:{...on},trail:trails.live()};});
  G.on('attachTack',()=>{gearKey='';});G.on('rebuild',()=>{gearKey='';});
- G.boutique={items:BOUTIQUE,cats:BOUTIQUE_CATS,item:boutiqueItem,owned,worn,buy,use,off,place,row,apply,render,open:c=>{if(c)cat=c;U.openShop('boutique');},wear,trails,frames,kit,decor};
+ G.boutique={dress:dressTack,items:BOUTIQUE,cats:BOUTIQUE_CATS,item:boutiqueItem,owned,worn,buy,use,off,place,row,apply,render,open:c=>{if(c)cat=c;U.openShop('boutique');},wear,trails,frames,kit,decor};
 }

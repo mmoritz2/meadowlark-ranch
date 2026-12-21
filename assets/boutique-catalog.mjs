@@ -18,6 +18,7 @@
    The arithmetic behind the prices is in docs/new-arrivals.md. */
 const C=(id,kind,cat,name,desc,rarity,price,more={})=>Object.freeze({id,kind,cat,name,desc,rarity,...(typeof price==='string'?{gems:parseInt(price,10)}:{coins:price}),pic:'assets/boutique/'+id+'.webp',...more});
 const H={holiday:true};
+const tack=(leather,cloth,metal,accent,pattern,trim,ornament,profile)=>Object.freeze({leather,cloth,metal,accent,lining:'#e2d9c6',pattern,trim,ornament,profile,variant:0});
 export const BOUTIQUE_CATS=Object.freeze([
  ['all','Everything'],['holiday','Winter holiday'],['horse','Horse wear'],['rider','Rider'],['lights','Lanterns & lights'],['garden','Yard & garden'],
  ['buildings','Buildings'],['pets','Pets'],['jumps','Jump sets'],['magic','Magic trails'],['photo','Photo frames'],
@@ -95,6 +96,19 @@ export const BOUTIQUE=Object.freeze([
  C('bq_neck_roses','horse','horse','Winner\'s rose garland','A thick garland of roses, the kind laid over a champion.','Epic',1600,{slot:'neck',make:'rosegarland',col:'#97383f',col2:'#4d6845'}),
  C('bq_neck_bells','horse','horse','Jingle-bell collar','A wide leather strap of polished brass bells.','Rare',520,{slot:'neck',make:'bells',col:'#5b2f24',col2:'#d0ab5a',...H}),
  C('bq_brow_flowers','horse','horse','Flower crown','Small roses and leaves across the forehead.','Uncommon',360,{slot:'brow',make:'crown',col:'#e2c3c6',col2:'#dbb85e'}),
+ /* ---- saddle pads and bridles: the look of the tack only. The saddle room's own piece stays on
+    underneath with its bonus, and choosing another one there shows that one again. ---- */
+ C('bq_pad_show','horse','horse','Cream show pad','Diamond-quilted cream with a fine navy edge.','Common',260,{slot:'pad',make:'tack',design:tack('#2f3a4c','#e4dcc8','#b9a273','#33466a','quilt','piping','none','square')}),
+ C('bq_pad_forest','horse','horse','Forest quilted pad','Moss green quilting, double bound.','Common',280,{slot:'pad',make:'tack',design:tack('#3c3226','#566a4b','#a99a6c','#c8b88c','quilt','double','leaf','round')}),
+ C('bq_pad_harvest','horse','horse','Harvest swallowtail pad','Warm wheat cloth cut to two long points.','Uncommon',380,{slot:'pad',make:'tack',design:tack('#5a3a24','#a87a44','#b8965a','#e2cd98','herringbone','braid','wheat','swallowtail')}),
+ C('bq_pad_heather','horse','horse','Heather trail pad','Soft purple weave with thistle corners.','Uncommon',420,{slot:'pad',make:'tack',design:tack('#40343f','#83728f','#a8a08a','#cdbfd4','lattice','piping','thistle','shield')}),
+ C('bq_pad_midnight','horse','horse','Midnight scalloped pad','Deep blue with stars and an old-gold edge.','Rare',680,{slot:'pad',make:'tack',design:tack('#1f2433','#2c3a5c','#c2a052','#d9c382','quilt','scallop','star','scallop')}),
+ C('bq_pad_berry','horse','horse','Winter berry pad','Berry red wool with a snowflake in each corner.','Uncommon',420,{slot:'pad',make:'tack',design:tack('#3a2420','#83343a','#c8bda0','#e9e0cb','lattice','braid','snowflake','square'),...H}),
+ C('bq_bridle_dark','horse','horse','Dark show bridle','Nearly black leather with quiet silver fittings.','Common',320,{slot:'bridle',make:'tack',design:tack('#2a2019','#d8cfba','#b5b2a8','#8b6f52','plain','piping','none','classic')}),
+ C('bq_bridle_plaited','horse','horse','Plaited chestnut bridle','Warm chestnut leather, plaited by hand.','Uncommon',420,{slot:'bridle',make:'tack',design:tack('#7a4628','#d9c7a2','#b8975a','#c08a55','plain','braid','none','plaited')}),
+ C('bq_bridle_rose','horse','horse','Rose browband bridle','A little rose worked into the browband.','Uncommon',480,{slot:'bridle',make:'tack',design:tack('#4c3026','#c99a9c','#c4a77c','#c98a90','scroll','piping','rose','browband')}),
+ C('bq_bridle_crown','horse','horse','Gilded crown bridle','Dark leather under a small gold crown.','Epic',1500,{slot:'bridle',make:'tack',design:tack('#35231a','#d9c28a','#c9a045','#e0c77e','scroll','studded','laurel','crown')}),
+ C('bq_bridle_frost','horse','horse','Frosted bridle','Slate leather with silver snowflakes.','Rare',620,{slot:'bridle',make:'tack',design:tack('#454d5a','#b9c8d2','#cfd6da','#dfe8ec','lattice','piping','snowflake','crescent'),...H}),
  C('bq_brow_antlers','horse','horse','Reindeer antlers','Soft felt antlers on a red band.','Uncommon',300,{slot:'brow',make:'antlers',col:'#8a6242',col2:'#8e2c30',...H}),
  /* ---- rider ---- */
  C('bq_fit_harvest','outfit','rider','Harvest field outfit','Orchard checks in wheat and rust, with brown boots.','Uncommon',480,{look:{outfit:'orchard',shirt:'#9c5a34',pants:'#5a4a36',boots:'#4a2f1e',helmet:'#4d3a2a'}}),

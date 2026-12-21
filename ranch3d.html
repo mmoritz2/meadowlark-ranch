@@ -6315,7 +6315,7 @@ function collectionPieces(h,remoteIds=null){
   const legacy=item&&!('catalogId' in item)&&!item.paidProduct&&!item.paidEntitlementId&&!item.paidAccountId&&slot!=='shoes';
   const id=remoteIds?.[slot]||item?.catalogId||(legacy?'tc_classicwestern_'+slot:null),piece=typeof id==='string'?getTackPiece(id):null;
   if(piece?.slot===slot&&(!piece.premiumProduct||remoteIds||G.paidTack?.authorized(item)))out[slot]=piece;
- }return out;
+ }return remoteIds?out:G.boutique?.dress?.(h,out)||out;   // a pad or bridle from New arrivals changes the look, never the bonus
 }
 // Only the current local native-horse hero gets the original basic visual kit.
 // Store, herd, remote packets and inventory resolution retain their old policy.

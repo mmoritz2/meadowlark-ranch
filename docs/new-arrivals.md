@@ -1,6 +1,6 @@
 # New arrivals
 
-111 things to buy with coins and gems earned by playing. One data file, `assets/boutique-catalog.mjs`, holds
+122 things to buy with coins and gems earned by playing. One data file, `assets/boutique-catalog.mjs`, holds
 every item (id, name, one line, picture, rarity, price, shelf). The shop, the test store's sample looks and any
 later iPhone build read the same file.
 
@@ -10,6 +10,7 @@ later iPhone build read the same file.
 | Shelf, buying, saving, wearing | `assets/features/boutique.js` |
 | Decorations, buildings, arena fences | `assets/boutique-decor.js` (drawn with `assets/boutique-kit.js`) |
 | Rugs, wraps, plaits, hat covers, collars | `assets/boutique-wear.js` |
+| Saddle pads and bridles | colours in the item list, drawn by the game's own fitted tack |
 | Riding trails, photo frames | `assets/boutique-trails.js`, `assets/boutique-frames.js` |
 | Pictures of the items | `assets/boutique/<id>.webp`, photographed from the real models |
 | Check that every item is real | `tools/qa-boutique.cjs` |
@@ -30,7 +31,7 @@ What the game pays today, read from the code:
 | Photo quest / wildlife in the picture | 60 to 120 / 25 coins | `ranch3d.html` |
 | Gem income the game aims for | about 18 gems a day | `ECON.gemsPerDay` in `account-economy.js` |
 
-**First ten minutes.** 150 + 100 + 100 + 150 + 20 clean jumps x 10 = **700 coins**. 72 of the 107 coin items cost
+**First ten minutes.** 150 + 100 + 100 + 150 + 20 clean jumps x 10 = **700 coins**. 82 of the 118 coin items cost
 700 or less, and 15 cost 150 or less, so a first session can buy a collar (90), a lantern (120), an instant photo
 frame (60) and polo wraps (180), 450 in all, with 250 left.
 
@@ -52,12 +53,13 @@ measured play.
 them and a day and a half for the Moonlight trail. At the game's own exchange (1 gem gives 260 coins) 12 gems are
 worth 3,120 coins and 24 are worth 6,240, so they sit with the other dreams.
 
-**Everything together** is 106,210 coins and 62 gems: about 30 hours at 3,500 coins an hour. It is a wish list, not a
+**Everything together** is 111,990 coins and 62 gems: about 32 hours at 3,500 coins an hour. It is a wish list, not a
 to-do list.
 
 ## Rules the shelf keeps
 
-- Nothing on it changes how a horse rides, jumps or scores.
+- Nothing on it changes how a horse rides, jumps or scores. A pad or bridle from this shelf only changes the look:
+  the saddle room's piece keeps its bonus underneath, and choosing another one there shows that one again.
 - No timers, no "last chance", no random boxes. Holiday pieces stay on sale all year.
 - When there are not enough coins it says how many you have, and that is all.
 - Dear items (1,500 coins or 10 gems and up) ask once before they are bought.

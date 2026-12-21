@@ -26,6 +26,7 @@ const HELPERS=()=>{
  const hex=c=>'#'+c.getHexString();
  /* how each sort of thing is looked for */
  async function seen(id){const i=B.item(id);
+  if(i.slot==='pad'||i.slot==='bridle'){for(let n=0;n<60;n++){step(2);const rig=G.horse.RIG(),o=rig.collectionTack&&rig.collectionTack.group.getObjectByName('Collection '+i.slot);if(o&&rig.collectionPieces&&rig.collectionPieces[i.slot]&&rig.collectionPieces[i.slot].id===id)return pixels([o]);await wait(100);}return 0;}
   if(i.kind==='horse'){for(let n=0;n<30;n++){step(2);const l=inScene(o=>o.userData.item===id);if(l.length)return pixels(l);await wait(100);}return 0;}
   if(i.kind==='gear'){step(16);return pixels(B.wear.worn());}
   if(i.kind==='collar'){for(let n=0;n<60;n++){step(16);const c=B.wear.collar();if(c&&c.parent)return pixels([c]);await wait(150);}return 0;}
@@ -84,7 +85,7 @@ const HELPERS=()=>{
  check('all of them can be seen (changed pixels, smallest first)',bad.seen.length===0,bad.seen.length?bad.seen:Object.entries(px).sort((a,b)=>a[1]-b[1]).slice(0,6));
 
  /* ---- dress everything at once, reload, and find it all again from the save alone ---- */
- const set=['bq_rug_stars','bq_polo_berry','bq_mane_roses','bq_tail_bow','bq_neck_bells','bq_brow_flowers','bq_cover_bobble','bq_scarf_candy','bq_back_cape','bq_trail_gold','bq_frame_oak','bq_collar_star','bq_jump_candy','bq_fit_snow'];
+ const set=['bq_pad_midnight','bq_bridle_crown','bq_rug_stars','bq_polo_berry','bq_mane_roses','bq_tail_bow','bq_neck_bells','bq_brow_flowers','bq_cover_bobble','bq_scarf_candy','bq_back_cape','bq_trail_gold','bq_frame_oak','bq_collar_star','bq_jump_candy','bq_fit_snow'];
  const before=await page.evaluate(async set=>{const {G,B,wearSlots,step}=__bq;wearSlots();for(const id of set)B.use(id,true);step(4);await __bq.wait(1500);const s=G.save.fresh();return{coins:s.coins,gems:s.gems,worn:set.filter(id=>!B.worn(id,s))};},set);
  check('a whole look can be worn at once',before.worn.length===0,before.worn);
  await page.goto(base+'/ranch3d.html?qa=boutique&again='+Date.now(),{waitUntil:'load',timeout:240000});
@@ -98,6 +99,8 @@ const HELPERS=()=>{
  /* ---- taking off, and looking after small screens and calm eyes ---- */
  const offs=await page.evaluate(async()=>{const {G,B,step,wait}=__bq;const list=['bq_rug_quilt','bq_cover_star','bq_trail_leaves','bq_jump_ocean','bq_frame_film','bq_collar_bell'];for(const id of list)B.use(id,true);step(16);await wait(300);for(const id of list)B.off(id);step(16);await wait(300);const left=[];G.scene.traverse(o=>{if(o.userData.item==='bq_rug_quilt'||o.userData.bqFence)left.push(o.name);});const src=document.createElement('canvas');src.width=src.height=8;return{left,gear:B.wear.worn().length,trail:B.trails.kind(),frame:G.photoFrame(src)===src,still:list.filter(id=>!B.owned(id))};});
  check('everything comes off again and stays yours',offs.left.length===0&&offs.gear===0&&!offs.trail&&offs.frame&&offs.still.length===0,offs);
+ const tack=await page.evaluate(()=>{const {G,B}=__bq;B.use('bq_pad_forest',true);const on=B.worn('bq_pad_forest'),stat=JSON.stringify(G.save.fresh().horses[G.horse.rideIdx()].gear||{});G.save.sync(s=>{const h=s.horses[G.horse.rideIdx()];s.tack=s.tack||[];s.tack.push({id:'qa_pad',catalogId:'tc_moonpetal_pad',slot:'pad',rarity:'Common',bonus:{jump:1},primary:'jump',lvl:1});h.gear={...h.gear,pad:'qa_pad'};});G.horse.refreshTack();const p=G.horse.RIG().collectionPieces.pad;return{on,stat,after:B.worn('bq_pad_forest'),shows:p&&p.id};});
+ check('a pad from this shelf changes only the look, and gives way when a saddle-room pad is chosen',tack.on&&!tack.after&&tack.shows==='tc_moonpetal_pad',tack);
  await page.setViewportSize({width:844,height:390});
  const ui=await page.evaluate(()=>{const {B}=__bq;B.open('all');const btns=[...document.querySelectorAll('.bq-root button')].map(b=>b.getBoundingClientRect()),rows=[...document.querySelectorAll('[data-bq]')];return{rows:rows.length,small:btns.filter(r=>r.height<43.5||r.width<43.5).length,noName:[...document.querySelectorAll('.bq-root button')].filter(b=>!(b.getAttribute('aria-label')||b.textContent).trim()).length,wide:document.documentElement.scrollWidth>innerWidth+1};});
  check('phone size: every row is there, every button is at least 44 px',ui.rows===BOUTIQUE.length&&ui.small===0&&ui.noName===0&&!ui.wide,ui);
