@@ -2,7 +2,7 @@
  * Prepared geometry/textures are cached; each actor owns its skeleton and
  * materials. Actor axes: +Z forward, +Y up. */
 import {fillOutTail,fillOutMane} from './horse-hair-volume.js';
-import {applyNativeHorseMaterials} from './native-horse-materials.js?v=horse-realism-20261020a';
+import {applyNativeHorseMaterials,finishNativeHorseSurfaces} from './native-horse-materials.js?v=horse-surface-1';
 import {applyNativeFjordGroom,prepareNativeFjordCrest} from './native-fjord-groom.js?v=fjord-brushed-crest-4';
 import {applyNativeEquestrianGroom,prepareNativeEquestrianGroom} from './native-equestrian-groom.js?v=horse-realism-20261020a';
 import {NATIVE_BREED_PROFILES,nativeBreedProfile} from './native-breed-profiles.js?v=dragon-acting-1';
@@ -133,6 +133,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
     if(asset.profile.nativeRoster){inst.nativeFantasy=createNativeHorseFantasy({THREE,inst,key:inst.key});inst.fantasyAppearance=inst.nativeFantasy?.appearance;}
     inst.nativeFjordGroom=applyNativeFjordGroom({THREE,rig:inst});
     inst.nativeEquestrianGroom=applyNativeEquestrianGroom({THREE,rig:inst});
+    finishNativeHorseSurfaces({THREE,rig:inst,enabled:materialPolish});
     return inst;
   }
   function mountPoint(asset,point){if(!Array.isArray(point))return null;if(Array.isArray(point[0]))point=point[0];if(point.length!==3||!point.every(Number.isFinite))return null;return new THREE.Vector3(point[0]*asset.fitScale,point[1]*asset.fitScale+asset.fitY,point[2]*asset.fitScale);}

@@ -10,3 +10,8 @@ export function registerStudioHorsePreviews(lib){
  for(const row of [...registerNewBreedPreviews(lib),...registerRosterPreviews(lib),...registerClubHorsePreviews(lib),...registerMarketHorsePreviews(lib),...EXPANSION_HORSE_BREEDS]){rows.set(row[0],row);if(row[7]?.body)lib.alias(row[0],row[7].body,row);}
  return rows;
 }
+/** The ranch keeps its first rows inside ranch3d.html; read them from there. */
+export async function ranchRows(){
+ const page=await (await fetch('../../ranch3d.html')).text(),at=page.indexOf('const BREEDS3=['),end=page.indexOf('\n];',at);
+ return at<0||end<0?[]:Function('return ['+page.slice(at+15,end)+'\n]')();
+}

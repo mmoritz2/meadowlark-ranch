@@ -1,4 +1,4 @@
-import {withNativeRidingResources} from './native-riding-groom.mjs?v=native-riding-locks-1';
+import {withNativeRidingResources} from './native-riding-groom.mjs?v=horse-surface-1';
 /* Actor-private native hair volume and motion. The source skin, clips, bones,
  * bind matrices, dye attributes and material/shader references remain intact. */
 const owned=new WeakMap();

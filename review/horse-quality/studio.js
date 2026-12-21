@@ -12,11 +12,11 @@ import {Sky} from 'three/addons/objects/Sky.js';
 import {createWorldFinish} from '../../assets/world-rendering.js';
 import {protectBloomInput} from '../../assets/render-safety.js';
 import {createScreenAntialias} from '../../assets/screen-antialias.js';
-import {registerStudioHorsePreviews} from './studio-roster.js';
-import {createBreedLibrary} from '../../assets/breed-models.js?v=horse-realism-20261020a';
+import {registerStudioHorsePreviews,ranchRows} from './studio-roster.js';
+import {createBreedLibrary} from '../../assets/breed-models.js?v=horse-surface-1';
 import {initGameHero,tickGameHero,disposeMountedRig,finishNativeHorseGrooms} from '../../assets/game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1';
-import {configureNativeCustomization} from '../../assets/native-horse-customization.js?v=world-presentations-1';
-import {createTackCollection} from '../../assets/tack-collection-models.js?v=tack-store-live-20261007';
+import {configureNativeCustomization} from '../../assets/native-horse-customization.js?v=horse-surface-1';
+import {createTackCollection} from '../../assets/tack-collection-models.js?v=horse-surface-1';
 import {TACK_PIECES,TACK_COLLECTIONS} from '../../assets/tack-collection.mjs?v=native-tack-optional-20261007';
 import {withBasicRidingTack} from '../../assets/basic-riding-tack.mjs?v=starter-tack-2';
 
@@ -61,7 +61,7 @@ async function load(key,{horse={},tack='basic',pieces=null,foal=false,speed=0,ti
  return {key,name:rig.profile.name,withers:rig.profile.withersM,calls:null};
 }
 const basic=()=>{const p=withBasicRidingTack({},{});return p;};
-const VIEW={side:[[4.6,1.5,.1],[0,1.15,.05],40],close:[[2.6,1.7,1.6],[0,1.45,.9],35],eye:[[1.05,1.98,1.62],[.08,1.86,1.28],24],head:[[1.5,1.95,2.2],[0,1.75,1.15],30],rear:[[3.2,1.7,-3],[0,1.1,-.5],36],mane:[[1.9,2.1,.9],[0,1.65,.65],30],leg:[[1.7,.7,1.5],[.1,.45,.45],30],barrel:[[2.0,1.35,-.4],[.2,1.25,-.35],28],tack:[[2.2,1.8,.4],[.1,1.35,-.05],32],front:[[.6,1.7,4.4],[0,1.25,.3],38],far:[[10,2.4,9],[0,1.1,0],40]};
+const VIEW={side:[[4.6,1.5,.1],[0,1.15,.05],40],close:[[2.6,1.7,1.6],[0,1.45,.9],35],eye:[[1.05,1.98,1.62],[.08,1.86,1.28],24],iris:[[.46,1.90,1.44],[.066,1.832,1.137],11],head:[[1.5,1.95,2.2],[0,1.75,1.15],30],rear:[[3.2,1.7,-3],[0,1.1,-.5],36],mane:[[1.9,2.1,.9],[0,1.65,.65],30],leg:[[1.7,.7,1.5],[.1,.45,.45],30],barrel:[[2.0,1.35,-.4],[.2,1.25,-.35],28],tack:[[2.2,1.8,.4],[.1,1.35,-.05],32],front:[[.6,1.7,4.4],[0,1.25,.3],38],far:[[10,2.4,9],[0,1.1,0],40]};
 function shot(view='side',{day=.42,az=null,scale=null,raw=false,k=null}={}){
  setDay(day,az);const s=scale??(cur?cur.mount.scale.x*(cur.rig.profile.withersM||1.64)/1.64:1);const [p,t,f]=Array.isArray(view)?view:VIEW[view];
  camera.fov=f;camera.updateProjectionMatrix();camera.position.set(...p).multiplyScalar(s);camera.lookAt(t[0]*s,t[1]*s,t[2]*s);camera.updateMatrixWorld();
@@ -69,4 +69,4 @@ function shot(view='side',{day=.42,az=null,scale=null,raw=false,k=null}={}){
  return {calls:renderer.info.render.calls,tris:renderer.info.render.triangles,errors:errors.splice(0)};
 }
 window.__S={THREE,scene,camera,renderer,composer,finish,sun,hemi,floor,lib,rows,load,shot,setDay,VIEW,errors,TACK_COLLECTIONS,TACK_PIECES,get cur(){return cur;},tick(speed,dt,n=1){for(let i=0;i<n;i++){tickGameHero(cur.rig,speed,dt,0);finishNativeHorseGrooms();}cur.kit?.update(dt,{bareback:false,wild:false,reinsMode:'resting'});}};
-lib.manifestReady.then(()=>{window.__ready=true;});
+Promise.all([lib.manifestReady,ranchRows().then(list=>{for(const row of list)if(!rows.has(row[0]))rows.set(row[0],row);})]).then(()=>{window.__ready=true;});
