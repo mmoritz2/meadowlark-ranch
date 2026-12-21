@@ -439,13 +439,19 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
     const sand=material('riding sand','#b1a187',.97);sand.map=tex('assets/textures/pastoral/arena_albedo.jpg',true);sand.normalMap=tex('assets/textures/pastoral/arena_normal.jpg');sand.normalScale=new T.Vector2(.22,.22);sand.userData.metres=4;b.cylinder(4.83,4.83,.06,sand,0,.012,0,null,64);for(const x of[-2,2]){b.cylinder(.025,.20,.52,yellow,x,.28,0);b.box(.48,.035,.48,rubber,x,.025,0);}
    }break;
    case 'well':stoneCourses(b,.72,.86);b.torus(.72,.095,stone,0,.88,0,[Math.PI/2,0,0]);b.cylinder(.57,.57,.02,water,0,.28,0);for(const x of[-.91,.91])b.box(.15,2.22,.15,aged,x,1.07,0);for(const s of[-1,1])b.box(2.2,.10,.86,roof,0,2.21,s*.35,[s*-.38,0,0]);b.cylinder(.065,.065,1.92,oak,0,1.65,0,[0,0,Math.PI/2]);b.tube([[0,1.67,0],[0,1.15,0],[0,.58,0]],.012,cloth);b.cylinder(.17,.13,.24,steel,.34,1.52,0);b.torus(.14,.012,iron,.34,1.70,0);break;
-   default:return null;
+   default:{const more=extra.get(type);if(!more)return null;more.make(b);const built=b.finish();return more.after?more.after(built):built;}
   }
   const root=b.finish();return type==='grandstand'?dressGrandstand(root):['shelter','stall'].includes(type)?dressShelter(root,type):root;
  }
  function key(type){return type==='sign'?type+':'+getRanchName():type;}
  function copy(type,ghost){const k=key(type);let src=templates.get(k);if(!src){src=createTemplate(type);if(!src)return null;templates.set(k,src);}const dresser=type==='grandstand'?dressGrandstand:['shelter','stall'].includes(type)?dressShelter:null;const out=dresser?dresser.clone(src):src.clone(true);if(ghost)out.userData.collisionIgnore=true;out.traverse(o=>{if(!o.isMesh)return;if(o.userData.builderBillboard)o.onBeforeRender=function(renderer,scene,camera){const here=this.getWorldPosition(new T.Vector3()),cam=camera.getWorldPosition(new T.Vector3());this.lookAt(cam.x,here.y,cam.z);this.updateWorldMatrix(false,false);};o.castShadow=!ghost&&!o.material.transparent&&!o.userData.builderBillboard;o.receiveShadow=true;if(ghost){const convert=m=>{if(!ghosts.has(m)){const c=(o.geometry.userData.estateGrandstandResident||o.geometry.userData.estateShelterResident)?dresser.isolated(()=>m.clone()):m.clone();c.transparent=true;c.opacity=Math.min(m.opacity,.48);c.depthWrite=false;c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;ghosts.set(m,c);}return ghosts.get(m);};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);}});return out;}
- function create(type,ghost=false){const out=copy(type,ghost);if(!out)return null;if(!state.loaded)state.ready.then(()=>{const replacement=copy(type,ghost);out.clear();for(const child of [...replacement.children])out.add(child);out.userData={...replacement.userData};});return out;}
+ /* Other packages add their own pieces with extend(): make(model) builds one from the same joinery, materials
+    and scans as everything here, and `needs` lists GLB files that are fetched the first time one is placed; `after` may tidy the finished model. */
+ const extra=new Map(),extraLoads=new Map();
+ function extend(type,make,needs=[],after=null){extra.set(type,{make,needs,after,full:!needs.length});}
+ function loadExtra({id,url}){if(scans.has(id))return Promise.resolve();if(!extraLoads.has(id))extraLoads.set(id,gltf.loadAsync(url).then(data=>{data.scene.traverse(o=>{if(!o.isMesh)return;o.geometry.userData.builderScan=true;for(const m of(Array.isArray(o.material)?o.material:[o.material])){m.envMapIntensity=.65;for(const map of[m.map,m.normalMap,m.roughnessMap])if(map)map.anisotropy=Math.min(8,anisotropy);}});scans.set(id,data.scene);state.models.push(id);}).catch(e=>{state.errors.push(id+': '+e.message);}));return extraLoads.get(id);}
+ function fillExtra(type,ghost,out){const e=extra.get(type);if(!e||e.full)return null;return Promise.all(e.needs.map(loadExtra)).then(()=>{if(!e.full){e.full=true;templates.delete(key(type));}const next=copy(type,ghost);out.clear();for(const child of[...next.children])out.add(child);out.userData={...next.userData};return out;});}
+ function create(type,ghost=false){const out=copy(type,ghost);if(!out)return null;if(extra.has(type))out.userData.filled=fillExtra(type,ghost,out);if(!state.loaded)state.ready.then(()=>{const replacement=copy(type,ghost);out.clear();for(const child of [...replacement.children])out.add(child);out.userData={...replacement.userData};});return out;}
  const sources={
   wine_barrel_01:'builder/wine_barrel_01',wooden_picnic_table:'builder/wooden_picnic_table',planter_box_01:'builder/planter_box_01',wooden_lantern_01:'builder/wooden_lantern_01',tree_stump_01:'builder/tree_stump_01',flower_gazania:'builder/flower_gazania',wild_rooibos_bush:'builder/wild_rooibos_bush',
   tree_small_02:'realism/tree_small_02',pine_sapling_small:'realism/pine_sapling_small',rock_moss_set_01:'realism/rock_moss_set_01',
@@ -471,5 +477,6 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
  state.ready=modelLoad.ready;
  state.startLoading=()=>modelLoad.start();
  if(!deferModels)state.startLoading();
- return Object.assign(state,{create,materials:{oak,aged,iron,steel,stone,cloth,leather,water},templates});
+ const kit={T,Model,scan,lamp,flowers,boards,basin,hay,fabric,wheel,tree,pumpkin,fence,shelter,tex,material,mats:{oak,aged,paint,iron,steel,brass,stone,mortar,soil,leather,cloth,red,blue,leaf,petal,yellow,straw,snow,bronze,rubber,water,glass,glow,roof}};
+ return Object.assign(state,{create,extend,kit,materials:{oak,aged,iron,steel,stone,cloth,leather,water},templates});
 }
