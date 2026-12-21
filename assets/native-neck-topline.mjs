@@ -4,10 +4,10 @@
  * gentle arch. It is one smooth displacement of space, so the body, mane, reins and bridle all
  * move together; bones, skin weights, topology, UVs, the withers and the head stay as authored.
  * Everything is measured from the body in rest pose, so no breed needs its own numbers. */
-export const NECK_TOPLINE_VERSION='neck-topline-2';
+export const NECK_TOPLINE_VERSION='neck-topline-3';
 /* Arch above the straight line from withers to poll, as a share of that line's length.
  * Baroque and draught breeds keep a prouder, still hump-free, crest. */
-const ARCH={default:.026,fjord:.046,shire:.046,clyde:.046,percheron:.046,vanner:.048,lipiz:.048,black:.052,morgan:.040,haflinger:.036,akhal:.012,thoro:.014,marwari:.020};
+const ARCH={default:.018,fjord:.034,shire:.034,clyde:.034,percheron:.034,vanner:.036,lipiz:.036,black:.040,morgan:.030,haflinger:.024,akhal:.008,thoro:.010,marwari:.014};
 const BINS=160,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>{x=clamp(x,0,1);return x*x*x*(x*(6*x-15)+10);};
 /* The real top edge: the highest point where any triangle edge crosses each slice. Loose
  * vertices alone miss slices that have none near the midline, which prints a dent. */
@@ -31,14 +31,15 @@ export function neckToplineField(position,index,breed='default'){
  if(!(rise>p.H*.05))return null;
  const chord=Math.hypot(span,rise),arch=(ARCH[breed]??ARCH.default)*chord*chord/span,soft=chord*.012;
  const drop=z=>{const u=(z-withers)/span;if(u<=0||u>=1)return 0;
-  const line=yw+rise*u+arch*Math.sin(Math.PI*Math.pow(u,1.2)),over=p.top(z)-line;
+  /* Fullest in the upper third, with the slight hollow riding horses have before the withers. */
+  const line=yw+rise*u+arch*(Math.sin(Math.PI*Math.pow(u,1.9))-.55*Math.sin(Math.PI*Math.pow(1-u,2.4))),over=p.top(z)-line;
   /* A rounded corner, not a hard clip, where the eased line leaves the authored one. */
   return .5*(over+Math.sqrt(over*over+soft*soft))*smooth(u/.22)*smooth((1-u)/.12);};
  const N=128,table=new Float64Array(N+1);for(let i=0;i<=N;i++)table[i]=drop(withers+span*i/N);
  for(let pass=0;pass<24;pass++){const t=table.slice();for(let i=1;i<N;i++)table[i]=(t[i-1]+2*t[i]+t[i+1])/4;}
  const max=Math.max(...table);if(max<p.H*.004)return null;
  const amount=z=>{const u=(z-withers)/span*N;if(u<=0||u>=N)return 0;const k=Math.floor(u);return table[k]+(table[k+1]-table[k])*(u-k);};
- const depth=p.H*.24;                        // the shift fades out towards the underline
+ const depth=clamp(max*4.8,p.H*.24,p.H*.33); // fades out towards the underline; bigger changes spread further
  const shift=(y,z)=>{const a=amount(z);return a?-a*smooth((y-(p.top(z)-depth))/depth):0;};
  return {shift,max,height:p.H,withers,poll,top:p.top};
 }
