@@ -1,5 +1,6 @@
 import {createEquineFantasyCoat,createEquineWingLibrary,EQUINE_FANTASY_APPEARANCE,fantasyThemes} from './equine-fantasy.js?v=artist-breeds-1';
 import {createEmberFriesian} from './ember-friesian.js?v=ember-friesian-1';
+import {paintFantasyCoat,dressFantasyHair,FANTASY_PAINT} from './fantasy-coat-paint.js?v=creatures-1';
 import {createClubPrizeHorse,CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=club-prize-horses-1';
 
 // Fantasy adornments fit the cloned native horse, leaving its skin bindings,
@@ -55,22 +56,23 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
  }else if(config.clubPrize){
   clubPrize=createClubPrizeHorse({THREE,inst,id:config.clubPrize});material=clubPrize.material;
  }else if(config.theme){
-  material=createEquineFantasyCoat(THREE,original,config.theme,!!config.dragon);
-  if(config.dragon){
+  material=createEquineFantasyCoat(THREE,original,config.theme,!!config.dragon,{neutral:inst.nativeNeutralCoat,withers:Number(inst.profile.withersM)||1.6});
+  if(config.dragon&&!material.userData.fantasyPaint){
    // This horse's UV islands cover less of the atlas than the older body did.
    // Keep the reused scale pattern fine enough to read as skin texture.
    const compile=material.onBeforeCompile,keyOf=material.customProgramCacheKey;
-   material.onBeforeCompile=shader=>{compile(shader);shader.fragmentShader=shader.fragmentShader.replace('vec2(52.0,34.0)','vec2(156.0,102.0)');};
+   material.onBeforeCompile=function(shader,renderer){compile.call(this,shader,renderer);shader.fragmentShader=shader.fragmentShader.replace('vec2(52.0,34.0)','vec2(156.0,102.0)');};
    material.customProgramCacheKey=()=>keyOf.call(material)+'_native_uv';
   }
   skin.material=material;inst.materials?.push(material);
  }else if(config.body){
   material=original.clone();material.name='NativeFantasyPearl_'+key;
   if(inst.nativeNeutralCoat)material.map=inst.nativeNeutralCoat;
-  material.color.set(config.body);material.roughness=.52;material.metalness=.035;
+  paintFantasyCoat(THREE,material,original,'pearl',{withers:Number(inst.profile.withersM)||1.6,tint:config.body});
   skin.material=material;inst.materials?.push(material);
  }
- const tintedHair=new Set(),hairRest=[];
+ const tintedHair=new Set(),hairRest=[],paintKey=material.userData.fantasyPaint||null;
+ if(paintKey&&!skin.geometry.boundingBox)skin.geometry.computeBoundingBox();
  scene.traverse(mesh=>{
   if(ember||clubPrize)return;
   if(!mesh.isSkinnedMesh||mesh===skin||mesh.geometry.attributes.position.count!==inst.profile.hairVertexCount&&!mesh.userData.nativeEquestrianGroom)return;
@@ -78,8 +80,12 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
    if(tintedHair.has(m))continue;tintedHair.add(m);
    hairRest.push({material:m,color:m.color.clone(),roughness:m.roughness});
    if(config.mane)m.color.set(config.mane);m.roughness=Math.max(.38,m.roughness||.5);m.needsUpdate=true;
+   if(paintKey)hairRest[hairRest.length-1].undo=dressFantasyHair(THREE,m,{type:paintKey,box:skin.geometry.boundingBox});
   }
  });
+ // A magical horse looks back with its own iris colour, still through the wet natural eye.
+ const iris=FANTASY_PAINT[paintKey]?.eye,eyeRest=[];
+ if(iris)for(const m of inst.materials||[])if(m.name==='M_Eye'){eyeRest.push({material:m,color:m.color.clone()});m.color.set(iris);}
  const appearance={...config,material,ember,clubPrize,update(time,dt,state){material.userData.update?.(time);ember?.update(dt,state);clubPrize?.update(dt,state);}};
  let pair=null,wingMount=null,horn=null;
  if(config.wings&&spine){
@@ -152,7 +158,8 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
    wingLibrary.poseWings(pair,openness,beat,time);
   },
   dispose(){if(disposed)return;disposed=true;wingLibrary?.disposePair(pair);wingMount?.removeFromParent();horn?.removeFromParent();for(const o of extras)o.removeFromParent();for(const g of geometry)g.dispose();for(const m of materials)m.dispose();
-   for(const entry of hairRest){entry.material.color.copy(entry.color);entry.material.roughness=entry.roughness;}
+   for(const entry of hairRest){entry.material.color.copy(entry.color);entry.material.roughness=entry.roughness;entry.undo?.();}
+   for(const entry of eyeRest)entry.material.color.copy(entry.color);
    ember?.dispose();clubPrize?.dispose();
    if(!ember&&!clubPrize&&material!==original){if(skin.material===material)skin.material=original;material.dispose();const i=inst.materials?.indexOf(material);if(i>=0)inst.materials.splice(i,1);}
   },

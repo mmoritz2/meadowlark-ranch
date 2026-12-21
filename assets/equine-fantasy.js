@@ -1,4 +1,5 @@
 // Shared fantasy horse artwork, extracted from the ranch renderer.
+import {fantasyPaint,paintFantasyCoat} from './fantasy-coat-paint.js?v=creatures-1';
 const FANTASY_CFG={
  fire:  {ramp:['#2a0c04','#d23a10','#ffd24a'], glow:0.85, rough:0.82},
  galaxy:{ramp:['#0a0818','#3a2a72','#caa8ff'], glow:0.8,  rough:0.78},
@@ -56,9 +57,18 @@ export function registerFantasyTheme(key,cfg,fx,appearance){
  if(appearance&&appearance.key)EQUINE_FANTASY_APPEARANCE[appearance.key]=Object.assign({theme:key},appearance,{key:undefined});
  return true;
 }
+/* Overlapping plates in rest space, for a horse that inherited a dragon's hide. */
+const SCALES_REST=`
+ {vec2 s=vec2(P.z,P.y+abs(P.x)*.9)*vec2(46.0,40.0);float row=floor(s.y);s.x+=mod(row,2.0)*.5;
+  vec2 f=fract(s)-.5;float d=length(vec2(f.x,f.y*1.28)),seam=smoothstep(.30,.47,d);
+  float fine=1.0-smoothstep(.25,.8,px*46.0);
+  float lip=1.0-smoothstep(0.0,.30,length(vec2(f.x,(f.y+.20)*1.5)));
+  diffuseColor.rgb*=mix(1.0,mix(1.14,.50,seam),fine);diffuseColor.rgb+=lip*.05*D*fine;glow*=mix(1.0,.55,seam*fine);}`;
 export function registerFantasyAppearance(key,appearance){if(key&&appearance)EQUINE_FANTASY_APPEARANCE[key]=appearance;return EQUINE_FANTASY_APPEARANCE[key];}
 export function fantasyThemes(){return Object.keys(FANTASY_CFG);}
-export function createEquineFantasyCoat(THREE, baseMat, type, scaly=false){
+/* options: neutral (the horse's pigment-free anatomy atlas) and withers (metres). A theme with a
+   painted coat in fantasy-coat-paint.js uses it; any other registered theme still runs its own fx. */
+export function createEquineFantasyCoat(THREE, baseMat, type, scaly=false, options={}){
  const cfg=FANTASY_CFG[type]||FANTASY_CFG.galaxy;
  const fx=FANTASY_FX[type]||FANTASY_FX.galaxy;
  const m=baseMat.clone(); m.color.set(0xffffff); m.roughness=cfg.rough; m.metalness=0;
@@ -66,8 +76,12 @@ export function createEquineFantasyCoat(THREE, baseMat, type, scaly=false){
  const time={value:0};
  m.name='EquineFantasy_'+type+(scaly?'_scales':'');
  m.userData.update=t=>{time.value=t;};
- m.customProgramCacheKey=()=>m.name;
- m.onBeforeCompile=sh=>{
+ if(options.neutral)m.map=options.neutral;
+ if(fantasyPaint(type))return paintFantasyCoat(THREE,m,baseMat,type,{withers:options.withers,time,after:scaly?SCALES_REST:''});
+ const before=baseMat.onBeforeCompile,beforeKey=baseMat.customProgramCacheKey.call(baseMat);
+ m.customProgramCacheKey=()=>m.name+'|'+beforeKey;
+ m.onBeforeCompile=function(sh,renderer){
+  before?.call(this,sh,renderer);
   sh.uniforms.uC0={value:C0};sh.uniforms.uC1={value:C1};sh.uniforms.uC2={value:C2};
   sh.uniforms.uGlow={value:cfg.glow};sh.uniforms.uTime=time;
   sh.fragmentShader='uniform vec3 uC0;uniform vec3 uC1;uniform vec3 uC2;uniform float uGlow;uniform float uTime;\n'+
