@@ -172,6 +172,23 @@ test('partial and repeated refunds reverse only the cumulative amount',t=>{
   refund(100);assert.equal(s.wallet(user.id).gems,26);refund(100);refund(50);assert.equal(s.wallet(user.id).gems,26);
   refund(299);assert.equal(s.wallet(user.id).gems,0);
 });
+test('a paid look is listed for its own account only, once, and stops when it is refunded or on hold',async t=>{
+  const {s,user}=fixture(t),order=paid(s,user,'look_winter');
+  const other=s.authenticate(s.register({username:'rider_two',password}).session);
+  assert.deepEqual(s.account(user).looks,[],'an unpaid order gives nothing');
+  event(s,'checkout.session.completed',order).send();event(s,'checkout.session.completed',order).send();
+  assert.deepEqual(s.account(user).looks,['look_winter']);assert.deepEqual(s.account(other).looks,[]);
+  assert.equal(s.wallet(user.id).gems,0);assert.equal(s.wallet(user.id).vipUntil,0,'a look gives no gems and no VIP');
+  await assert.rejects(s.checkout(user.id,{product:'look_winter',requestId:randomUUID()}),code(409));
+  event(s,'charge.refunded',{payment_intent:order.payment_intent,amount_refunded:299}).send();
+  assert.deepEqual(s.account(user).looks,[]);
+});
+test('sample looks are cosmetic, priced exactly, and say everything that is inside',async()=>{
+  const {PRODUCTS}=await import('./catalog.mjs'),{boutiqueItem}=await import('../assets/boutique-catalog.mjs');
+  const looks=Object.values(PRODUCTS).filter(p=>p.items);assert.equal(looks.length,3);
+  for(const p of looks){assert.equal(p.gems+p.days,0);assert.ok(Number.isInteger(p.cents)&&p.cents>=99&&p.cents<=499);assert.equal(p.about.length,p.items.length);
+    for(const id of p.items){const i=boutiqueItem(id);assert.ok(i,id);assert.ok(i.coins||i.gems,'also sold for coins or gems');assert.ok(p.about.includes(i.name));assert.ok(['outfit','gear','trail','frame','collar','jumps'].includes(i.kind));}}
+});
 test('refund arriving before fulfillment is not lost',t=>{
   const {s,user}=fixture(t),session=paid(s,user);
   event(s,'charge.refunded',{payment_intent:session.payment_intent,amount_refunded:299}).send();

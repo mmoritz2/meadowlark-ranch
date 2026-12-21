@@ -43,7 +43,17 @@ const fs=require('node:fs');
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('starRanchFable_v1')).ranchName),'Changed ranch');
     console.log('PASS registration, recovery code, cloud backup, restore and undo');
     await page.getByRole('tab',{name:'Gems',exact:true}).click();
-    await page.getByRole('button',{name:'$2.99 · Test checkout',exact:true}).click();
+    // Every real-money button stops at the grown-up check first: a wrong answer and "Not now" buy nothing.
+    const answerGate=async()=>{const [a,b]=(await page.locator('#grown-up-gate label').textContent()).match(/\d+/g).map(Number);await page.locator('#gate-answer').fill(String(a*b));await page.locator('#grown-up-gate').getByRole('button',{name:'Continue',exact:true}).click();};
+    const buy=page.locator('[data-product="gems_40"]');
+    await buy.click();await page.locator('#grown-up-gate').waitFor();
+    assert.match(await page.locator('#gate-what').textContent(),/Pocket of gems costs \$2\.99 in real money/);
+    await page.locator('#gate-answer').fill('1');await page.locator('#grown-up-gate').getByRole('button',{name:'Continue',exact:true}).click();
+    await page.locator('#grown-up-gate').getByText('That is not it.').waitFor();
+    await page.locator('#grown-up-gate').getByRole('button',{name:'Not now',exact:true}).click();
+    await page.locator('#message').filter({hasText:'Nothing was bought.'}).waitFor();
+    assert.equal(checkout,undefined,'no checkout is created before a grown-up answers');assert.match(page.url(),/store\.html/);
+    await buy.click();await answerGate();
     await page.waitForURL('https://checkout.stripe.com/**');
     await page.goto(service.origin+'/store.html?checkout=success&session_id=cs_test_browser_fixture');
     await page.locator('#balance').filter({hasText:/^40$/}).waitFor();

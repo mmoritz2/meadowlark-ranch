@@ -132,7 +132,13 @@ export class Commerce {
     const save = this.one('SELECT revision,updated FROM saves WHERE user_id=?', user.id);
     return {user, wallet: this.wallet(user.id), cloud: save || {revision: 0, updated: null},
       history: this.all('SELECT delta,reason,created FROM ledger WHERE user_id=? ORDER BY id DESC LIMIT 30', user.id),
-      orders: this.all('SELECT product,cents,currency,created,fulfilled,refunded FROM orders WHERE user_id=? ORDER BY created DESC LIMIT 20', user.id)};
+      orders: this.all('SELECT product,cents,currency,created,fulfilled,refunded FROM orders WHERE user_id=? ORDER BY created DESC LIMIT 20', user.id),
+      looks: this.looks(user.id)};
+  }
+  // Paid looks belong to the account while they are delivered and not refunded.
+  looks(userId) {
+    return this.all('SELECT DISTINCT product FROM orders WHERE user_id=? AND fulfilled IS NOT NULL AND refunded=0', userId)
+      .map(o => o.product).filter(id => PRODUCTS[id]?.items);
   }
   catalog() {
     return {mode: 'test', checkoutEnabled: !!((this.stripeKey || this.stripeTransport) && this.webhookSecret),
@@ -172,6 +178,7 @@ export class Commerce {
       let o = this.one('SELECT * FROM orders WHERE user_id=? AND request_id=?', userId, body.requestId);
       if (o) {if (o.product !== body.product) fail(409, 'This request was already used.'); return o;}
       const p = PRODUCTS[body.product], id = randomUUID();
+      if (p.items && this.looks(userId).includes(body.product)) fail(409, 'This look is already yours.');
       this.run('INSERT INTO orders(id,user_id,request_id,product,cents,currency,gems,days,created) VALUES(?,?,?,?,?,?,?,?,?)', id, userId, body.requestId, body.product, p.cents, 'usd', p.gems, p.days, this.now());
       return this.one('SELECT * FROM orders WHERE id=?', id);
     });
