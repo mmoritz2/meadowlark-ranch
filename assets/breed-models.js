@@ -9,6 +9,7 @@ import {NATIVE_BREED_PROFILES,nativeBreedProfile} from './native-breed-profiles.
 import {nativeRosterProfiles,applyNativeRosterShape} from './native-roster.js?v=draft-collar-1';
 import {createNativeHorseFantasy} from './native-horse-fantasy.js?v=equestrian-style-20261012';
 import {dragonProfiles,dragonProfile,configureDragonAppearance,attachDragonBreath} from './dragon-roster.js?v=dragon-roster-1';
+import {loadElderShape,applyElderShape} from './elder-dragon.js?v=creatures-1';
 export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   const base=new URL('./models/artist-breeds/',import.meta.url),pending=new Map(),ready=new Map(),files=new Map();
   let manifest=null,revision='';
@@ -90,9 +91,11 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
       if(spec.motionFile){const mu=new URL(spec.motionFile,import.meta.url);mu.searchParams.set('build',spec.motionSha256);if(residentOnly&&!files.has(mu.href))return null;motion=gltfFile(mu);}
       // Independent files start together. Preparation still uses a private clone
       // and the same shape, coat, then motion ordering as every approved breed.
-      pending.set(key,Promise.all([source,roster,motion]).then(([source,roster,extra])=>construct(()=>{
+      const shape=spec.dragonShapeFile?loadElderShape(new URL(spec.dragonShapeFile,import.meta.url)):null;
+      pending.set(key,Promise.all([source,roster,motion,shape]).then(([source,roster,extra,elder])=>construct(()=>{
         let g={...source,scene:spec.nativeKind==='horse'?cloneSharedNativeHorse(source.scene):clone(source.scene)};
         if(roster){g.nativeNeutralCoat=bodyIn(g.scene,spec)?.material.map;const [binary,coat]=roster;applyNativeRosterShape({THREE,gltf:g,spec,binary,coat});prepareNativeFjordCrest({THREE,gltf:g,spec,binary});prepareNativeEquestrianGroom({THREE,gltf:g,spec,binary});}
+        if(elder)applyElderShape(THREE,bodyIn(g.scene,spec),elder);
         if(extra){const replaced=new Set(extra.animations.map(c=>c.name));g={...g,animations:[...g.animations.filter(c=>!replaced.has(c.name)),...extra.animations]};}
         return spec.nativeBreed?prepareNative(g,key,spec):prepare(g,key,spec);
       })).catch(e=>{pending.delete(key);throw e;}));

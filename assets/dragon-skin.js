@@ -53,7 +53,7 @@ export function dragonPalette(THREE,body,accent,look={}){
 export function dressEuropeanDragon(THREE,rig,material,{colors,look={}}){
  zones(THREE,rig.skin);
  const u={};for(const k of ['body','back','belly','accent','membrane','light','horn','glow'])u[k]={value:new THREE.Color()};
- u.scales={value:scaleTexture(THREE)};u.tile={value:look.tile||11};u.scute={value:look.scute||3.1};u.relief={value:look.relief||.85};u.time={value:0};
+ u.scales={value:scaleTexture(THREE)};u.tile={value:look.tile||11};u.scute={value:look.scute||3.1};u.relief={value:look.relief||.85};u.elder={value:rig.profile?.dragonShapeFile?1:0};
  material.map&&(material.map.anisotropy=Math.max(4,material.map.anisotropy||1));
  material.color.set(0xffffff);material.metalness=0;material.roughness=1;material.opacity=1;material.transparent=false;material.depthWrite=true;material.envMapIntensity=.9;
  material.userData.dragonSkin=u;
@@ -61,7 +61,7 @@ export function dressEuropeanDragon(THREE,rig,material,{colors,look={}}){
  material.onBeforeCompile=shader=>{
   for(const k in u)shader.uniforms['ds_'+k]=u[k];
   shader.vertexShader='attribute vec4 dsZone;varying vec4 vDs;varying vec3 vDsP;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDs=dsZone;vDsP=position;');
-  shader.fragmentShader=`uniform vec3 ds_body,ds_back,ds_belly,ds_accent,ds_membrane,ds_light,ds_horn,ds_glow;uniform sampler2D ds_scales;uniform float ds_tile,ds_scute,ds_relief;varying vec4 vDs;varying vec3 vDsP;
+  shader.fragmentShader=`uniform vec3 ds_body,ds_back,ds_belly,ds_accent,ds_membrane,ds_light,ds_horn,ds_glow;uniform sampler2D ds_scales;uniform float ds_tile,ds_scute,ds_relief,ds_elder;varying vec4 vDs;varying vec3 vDsP;
 `+NOISE+shader.fragmentShader
   .replace('#include <map_fragment>',`#include <map_fragment>
  vec3 dsC=diffuseColor.rgb;float dsL=dot(dsC,vec3(.2126,.7152,.0722));
@@ -74,6 +74,7 @@ export function dressEuropeanDragon(THREE,rig,material,{colors,look={}}){
  if(dsWing>.5&&!gl_FrontFacing)discard;
  // The creator painted horn a flat beige and scale tips violet; the wing skin is the only green.
  float dsHorn=smoothstep(.042,.064,dsL)*smoothstep(.004,.010,dsC.g-dsC.b)*(1.0-dsWing);
+ float dsLong=ds_elder*step(.17,vMapUv.x)*step(vMapUv.x,.205)*step(.604,vMapUv.y)*step(vMapUv.y,.652);dsHorn=max(dsHorn,dsLong);
  float dsTip=smoothstep(.006,.05,dsC.b-dsC.g)*smoothstep(.03,.16,dsL)*(1.0-dsWing);
  float dsSheet=dsWing*smoothstep(.020,.046,dsL);
  float dsBack=smoothstep(.05,.85,-vDs.x),dsBelly=smoothstep(.40,.66,vDs.x+(dsN(vDsP*7.0)-.5)*.10)*(1.0-dsWing)*(1.0-dsHorn);
@@ -89,6 +90,10 @@ export function dressEuropeanDragon(THREE,rig,material,{colors,look={}}){
  dsHide=mix(dsHide,dsUnder,dsBelly);
  // Horn darkens to its root and carries fine growth lines.
  vec3 dsHornC=ds_horn*mix(.16,.74,smoothstep(.052,.125,dsL))*(.70+.42*dsN(vDsP*vec3(16.0,5.0,16.0)))*(.86+.24*dsN(vDsP*vec3(46.0,46.0,46.0)));
+ // The elder build's long horns: rings close together at the root, a paler worn tip.
+ float dsUp=clamp((vMapUv.y-.605)/.045,0.0,1.0);
+ float dsRing=sin(pow(dsUp,.72)*88.0+dsN(vDsP*5.0)*2.4)*(1.0-smoothstep(.55,.85,dsUp));
+ dsHornC=mix(dsHornC,ds_horn*mix(.30,1.25,pow(dsUp,1.4))*(1.0+dsRing*.30)*(.82+.30*dsN(vDsP*vec3(20.0,20.0,20.0))),dsLong);
  dsHide=mix(dsHide,dsHornC,dsHorn);
  // Wing skin: blood close to the surface along the painted veins, thin and even between them.
  float dsBlood=smoothstep(-.014,.024,dsC.r-dsC.g),dsThin=clamp(dsL/.072,.35,1.25);
@@ -106,7 +111,7 @@ export function dressEuropeanDragon(THREE,rig,material,{colors,look={}}){
   .replace('#include <normal_fragment_maps>',`
 #ifdef USE_NORMALMAP_TANGENTSPACE
  vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.0-1.0;
- mapN.xy*=1.0+.5*(1.0-dsWing);
+ mapN.xy*=(1.0+.5*(1.0-dsWing))*(1.0-.85*dsLong);
  mapN.xy+=(dsS.rg*2.0-1.0)*ds_relief*(1.0-dsHorn)*(1.0-dsBelly*.62)*mix(1.0,.16,dsSheet);
  mapN.xy*=normalScale;normal=normalize(tbn*mapN);
 #endif
@@ -123,7 +128,7 @@ export function dressEuropeanDragon(THREE,rig,material,{colors,look={}}){
  #if NUM_DIR_LIGHTS > 0
  {float through=max(0.0,-dot(normal,directionalLights[0].direction));
   // Sun behind the wing: warm light through thin skin, stopped by the veins and fingers.
-  outgoingLight+=ds_light*directionalLights[0].color*pow(through,.8)*dsSheet*mix(1.0,.45,dsVein)*mix(1.0,.72,dsBlood)*dsThin*.105;}
+  outgoingLight+=ds_light*directionalLights[0].color*pow(through,.8)*dsSheet*mix(1.0,.45,dsVein)*mix(1.0,.72,dsBlood)*dsThin*.105*clamp(.35+dot(ds_membrane,vec3(.2126,.7152,.0722))*7.0,.35,1.0);}
  #endif
 #include <opaque_fragment>`);
  };
@@ -147,12 +152,12 @@ export function dressDragonEyes(THREE,rig,color){
  vec2 deQ=vec2(dot(deD,deSide),dot(deD,deUp));float deF=dot(deD,deLook),deR=length(deQ),deA=atan(deQ.y,deQ.x);
  float deIn=smoothstep(.0,.2,deF);
  float deFib=.55+.45*dsN(vec3(cos(deA)*9.0,sin(deA)*9.0,deR*5.0))+.25*dsN(vec3(cos(deA)*26.0,sin(deA)*26.0,deR*3.0));
- vec3 deCol=mix(deIris*1.45,deIris*.42,smoothstep(.18,.72,deR))*deFib;
+ vec3 deCol=mix(deIris*1.05,deIris*.30,smoothstep(.18,.72,deR))*deFib;
  deCol=mix(deCol,vec3(.012,.009,.008),smoothstep(.66,.80,deR));
  float deSlit=1.0-smoothstep(.055,.085,abs(deQ.x)/(max(.0,1.0-pow(abs(deQ.y)/.60,1.6))+.02));
  deCol=mix(deCol,vec3(.002),deSlit*step(abs(deQ.y),.60));
  diffuseColor.rgb=mix(vec3(.012,.009,.008),deCol,deIn);`)
-    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=deCol*deIn*.10;');
+    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=deCol*deIn*.07;');
   };
   material.customProgramCacheKey=()=>'dragon-eye-1';
   const old=mesh.material;mesh.material=material;const i=rig.materials?.indexOf(old);if(i>=0)rig.materials[i]=material;else rig.materials?.push(material);done.push(material);
