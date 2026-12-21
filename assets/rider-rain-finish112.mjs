@@ -34,7 +34,7 @@ float rnHash3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p
 float rnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnHash(i),rnHash(i+vec2(1,0)),f.x),mix(rnHash(i+vec2(0,1)),rnHash(i+vec2(1,1)),f.x),f.y);}
 float rnNoise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(rnHash3(i),rnHash3(i+vec3(1,0,0)),f.x),mix(rnHash3(i+vec3(0,1,0)),rnHash3(i+vec3(1,1,0)),f.x),f.y),mix(mix(rnHash3(i+vec3(0,0,1)),rnHash3(i+vec3(1,0,1)),f.x),mix(rnHash3(i+vec3(0,1,1)),rnHash3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 // Bend a normal by a height in metres, from screen derivatives.
-vec3 rnBump(vec3 n,vec3 eye,float h){vec3 sx=dFdx(-eye),sy=dFdy(-eye),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
+vec3 rnBump(vec3 n,vec3 eye,float h){vec3 sx=dFdx(-eye),sy=dFdy(-eye),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);vec3 b=abs(det)*n-g;float l=dot(b,b);return l>1e-24&&l<1e12?b/sqrt(l):n;}   // a triangle folded flat has no slope
 `;
 /* The world shadow map covers 200 metres, so a texel is about as wide as her wrist: read straight, it puts
    ragged blotches on a face. Reading it from a step towards the sun keeps the shade of trees, roofs and the
@@ -105,20 +105,23 @@ ${SKIN_LIGHT}`);
   roughnessFactor=mix(.60,.47,saturate(shine))+(pores-.5)*.12*grain;roughnessFactor=mix(roughnessFactor,.36,rnLip);
   rnPore=(pores-.5)*.00005*grain*(1.-.5*rnLip);}`);
  swap(shader,'fragmentShader','#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\nfloat rnPore=0.;');
- swap(shader,'fragmentShader','#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(abs(rnPore)>0.)normal=rnBump(normal,vViewPosition,rnPore);');
+ swap(shader,'fragmentShader','#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ if(abs(rnPore)>0.)normal=rnBump(normal,vViewPosition,rnPore);
+ // Skin crushed in the bend of an elbow or knuckle turns inside out: light it as the skin around it.
+ {vec3 toEye=normalize(vViewPosition),flat1=cross(dFdx(vViewPosition),dFdy(vViewPosition));float size=dot(flat1,flat1),bent=size>1e-24?dot(flat1/sqrt(size),normal):1.;normal=normalize(mix(normal,toEye,.8*smoothstep(.55,.25,bent)));}`);
  swap(shader,'fragmentShader','#include <lights_physical_fragment>',`#include <lights_physical_fragment>
  material.specularColor=vec3(.030);
  float rnOpen=mix(vRainSurface.x,vRainSurface.y,uRainSourceOutfit);rnThin=vRainSurface.z*vRainSurface.z;
  ${head?`{vec3 rnHead=(uRainHeadInverse*vec4(vRainBind,1.)).xyz;${SUN_LOCAL}rnShade=rnHelmetShade(rnHead,rnSun);rnOpen*=rnHelmetSky(rnHead);}`:''}
  rnShade*=mix(.45,1.,smoothstep(.10,.55,vRainSurface.w))*mix(.62,1.,smoothstep(.05,.55,rnOpen));`);
  swap(shader,'fragmentShader','#include <aomap_fragment>',`#include <aomap_fragment>
- {float open=mix(.16,1.,rnOpen);vec3 bounce=pow(vec3(open),vec3(.74,1.0,1.10));
-  reflectedLight.indirectDiffuse*=bounce*vec3(1.05,.985,.955);
+ {float open=mix(.16,1.,rnOpen);vec3 bounce=pow(vec3(open),vec3(.84,1.0,1.06));
+  reflectedLight.indirectDiffuse*=bounce*vec3(1.02,.99,.975);
   reflectedLight.indirectSpecular*=open*open*mix(.5,1.,vRainSurface.w);}`);
 }
 export const RAIN_SKIN_TINT=`
  vec3 paint=diffuseColor.rgb/vec3(${RAIN_PAINT.skin.join(',')});rnLip=smoothstep(2.7,4.2,diffuseColor.r/max(diffuseColor.g,.001));
- vec3 own=vec3(.300,.152,.080),chosen=uRainDye*vec3(.74,.72,.70);
+ vec3 own=vec3(.288,.154,.090),chosen=uRainDye*vec3(.72,.72,.73);
  // Freckles, lips and flushed cheeks stay as proportions of whatever tone she has.
  vec3 tone=mix(own,chosen,uRainDyeEnabled);float fair=dot(tone,vec3(.2126,.7152,.0722));
  paint=pow(max(paint,vec3(.002)),vec3(mix(1.,.80,smoothstep(.15,.45,fair))));
@@ -139,7 +142,7 @@ export function finishEyes(T,material,shader,state,rimGLSL){
   vec3 hit=p-c+ray*clamp(t,0.,.006);vec2 q=vec2(dot(hit,X),dot(hit,Y))/${EYE.iris};float rr=length(q),flat1=length(vec2(dot(p-c,X),dot(p-c,Y)))/${EYE.iris},front=step(0.,dot(d,axis)),ang=atan(q.y,q.x);
   float edge=fwidth(rr)*.9+.02;rnIris=(1.-smoothstep(1.-edge,1.+edge,rr))*front;
   float fibre=rnNoise(vec2(ang*13.,rr*2.2))*.55+rnNoise(vec2(ang*34.,rr*4.+7.))*.45,ruff=smoothstep(.62,.44,rr+(fibre-.5)*.10);
-  vec3 col=mix(vec3(.070,.031,.012),uRainEye,uRainEyeEnabled);float lum=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(lum),col,.80)*.50+.003;
+  vec3 col=mix(vec3(.070,.031,.012),uRainEye,uRainEyeEnabled);float lum=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(lum),col,.96)*.50+.002;
   vec3 iris=col*(.42+1.35*fibre);iris=mix(iris,iris*vec3(1.55,1.12,.72)+.004,ruff*.75);
   iris*=mix(1.,.16,smoothstep(.76,1.,rr));                          // the dark ring at its edge
   iris*=mix(.55,1.5,smoothstep(-.9,.9,-q.y));                       // light falls in from above and gathers below
@@ -160,12 +163,12 @@ export function finishEyes(T,material,shader,state,rimGLSL){
  {float lid=smoothstep(.10,.80,vRainSurface.w),open=mix(.30,1.,lid)*mix(.55,1.,rnHelmetSky((uRainHeadInverse*vec4(vRainBind,1.)).xyz));vec3 bounce=pow(vec3(open),vec3(.80,1.,1.06));
   reflectedLight.directDiffuse*=mix(.35,1.,rnShade);reflectedLight.directSpecular*=rnShade;reflectedLight.indirectDiffuse*=bounce;reflectedLight.indirectSpecular*=open;
   #ifdef USE_CLEARCOAT
-   clearcoatSpecularDirect*=mix(.25,1.,rnShade);clearcoatSpecularIndirect*=mix(.35,1.,lid);
+   clearcoatSpecularDirect*=mix(.25,1.,rnShade);clearcoatSpecularIndirect*=mix(.12,.40,lid);
   #endif
   // The bright sky above her, mirrored in the wet of the eye: one clear window high on the iris and a faint one below.
   vec3 look=reflect(-normalize(vViewPosition),normal);
   float glint=smoothstep(.955,.975,dot(look,normalize(vec3(-.40,.55,.73)))),fill=smoothstep(.93,.985,dot(look,normalize(vec3(.34,-.36,.87))));
-  reflectedLight.directSpecular+=irradiance*RECIPROCAL_PI*(glint*2.1+fill*.22)*lid;
+  reflectedLight.directSpecular+=irradiance*RECIPROCAL_PI*(glint*2.1+fill*.10)*lid;
  }`);
  material.clearcoat=1;material.clearcoatRoughness=.045;material.roughness=.5;material.vertexColors=false;
 }
@@ -227,7 +230,7 @@ export function finishBrows(shader,uniforms){
   float across=u.x*dir.y-u.y*dir.x,along=dot(u,dir),hair=rnNoise(vec2(across*3000.,along*190.)),hair2=rnNoise(vec2(across*5600.+40.,along*260.));
   float body=smoothstep(.00010,.00100,vRainStrand.z)*(1.-.45*smoothstep(.55,1.05,out1))*mix(.62,1.,smoothstep(-.02,.25,out1)),cover=body*1.12-(hair*.62+hair2*.38);
   if(cover<.02)discard;
-  vec3 own=vec3(.046,.027,.0165),dyed=uRainDye*.55+vec3(.004),skin=mix(vec3(.300,.152,.080),uRainSkin*vec3(.74,.72,.70),uRainSkinOn)*.86;
+  vec3 own=vec3(.046,.027,.0165),dyed=uRainDye*.55+vec3(.004),skin=mix(vec3(.288,.154,.090),uRainSkin*vec3(.72,.72,.73),uRainSkinOn)*.86;
   // A brow is mostly the skin between its hairs: edges and gaps take the skin's own colour.
   diffuseColor.rgb=mix(skin,mix(own,dyed,uRainDyeEnabled)*(.62+.76*hair2),smoothstep(.02,.34,cover)*.90);}`);
  swap(shader,'fragmentShader','#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=.70;');
@@ -266,7 +269,8 @@ void RE_Direct_RainCloth(const in IncidentLight directLight,const in vec3 p,cons
 #undef RE_Direct
 #define RE_Direct RE_Direct_RainCloth`;
 /** Cloth for her own clothes (baked=true) and for every garment of the wardrobe. */
-export function finishCloth(shader,{baked=false,weave=0,fold=1,bind='vRainBind',open='1.',indirect=true}={}){
+export function finishCloth(shader,{baked=false,tuck='',weave=0,fold=1,bind='vRainBind',open='1.',indirect=true}={}){
+ if(tuck)swap(shader,'vertexShader','#include <begin_vertex>','#include <begin_vertex>\ntransformed-=normal*'+tuck+';');
  if(baked)surfaceVertex(shader,.10);else{
   swap(shader,'vertexShader','#include <common>','#include <common>\nvarying vec3 vRnCloth;');swap(shader,'vertexShader','#include <begin_vertex>','#include <begin_vertex>\nvRnCloth=position;');swap(shader,'vertexShader','#include <shadowmap_vertex>',offsetShadow(.10));bind='vRnCloth';
   open='mix(.42,1.,smoothstep(.015,.10,abs(vRnCloth.x)+max(0.,vRnCloth.y-.90)*2.5))*mix(.60,1.,smoothstep(.0,.075,length(vec2(abs(vRnCloth.x)-.175,vRnCloth.y-1.335))))';
@@ -349,7 +353,7 @@ export function finishGarment(mesh,leather=false,waistShows=false){
   // The breeches run up inside the top. Folded over a jump they came out through the small of the back, so
   // the part that is tucked in is drawn a little slimmer. Under a short polo the waistband shows, so it keeps its shape.
   const tuck=/Tailored_Legs/.test(mesh.name)?(waistShows?'.016*smoothstep(1.180,1.206,position.y)':'.020*smoothstep(.985,1.075,position.y)'):'';
-  m.onBeforeCompile=shader=>{previous.call(m,shader);if(tuck)swap(shader,'vertexShader','#include <begin_vertex>','#include <begin_vertex>\ntransformed-=normal*'+tuck+';');leather?finishLeather(shader):finishCloth(shader,{weave,fold});};
+  m.onBeforeCompile=shader=>{previous.call(m,shader);leather?finishLeather(shader):finishCloth(shader,{weave,fold,tuck});};
   m.customProgramCacheKey=()=>key+(leather?'-rain-leather112':'-rain-cloth112-'+weave+'-'+fold+(tuck?'-tuck'+(waistShows?'-shown':''):''));m.needsUpdate=true;done++;}
  return done;
 }

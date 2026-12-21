@@ -72,7 +72,7 @@ function sourceDye(T,material,kind,uniforms,state){
    else if(kind==='hair')finishHair(shader,state);
    else if(kind==='eyebrows')finishBrows(shader,uniforms);
    else if(kind==='shoes')finishLeather(shader);
-   else finishCloth(shader,{baked:true,weave:kind==='jeans'?1:0,fold:kind==='jeans'?.55:kind==='top'?.95:.2});
+   else finishCloth(shader,{baked:true,tuck:kind==='jeans'?'.012*smoothstep(1.030,1.058,position.y)':'',weave:kind==='jeans'?1:0,fold:kind==='jeans'?.55:kind==='top'?.95:.2});
   };
   m.customProgramCacheKey=()=>previousKey+'-rain112-'+kind+(kind==='hair'?'-helmet-rim1':'');m.needsUpdate=true;
  }
@@ -205,6 +205,8 @@ export function installRain109(T,rig,initialLook={},lifecycle){
   for(const m of rig.boots||[])m.visible=!state.sourceOutfit;
   for(const name of['top','jeans','shoes','scarf'])if(parts.has(name))parts.get(name).visible=state.sourceOutfit;
   for(const m of rig.outfit?.meshes||[])finishGarment(m,false,!!rig.connectedWardrobe?.polo99Selected);for(const m of rig.boots||[])finishGarment(m,true);
+  // Her mouth never opens, so nothing behind her lips needs drawing.
+  for(const name of['gums_lower','gums_upper','tongue'])if(parts.has(name))parts.get(name).visible=false;
   hair.apply(look.hairStyle,rig.u.uHelmet.value>.5);
   rig.helmet.updateMatrix();state.helmetUniforms.objectInverse.value.copy(rig.helmet.matrix).invert();
   fit.apply();state.sleeveMask.measure();updateColors();state.updateSoleContacts();
