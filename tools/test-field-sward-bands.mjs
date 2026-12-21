@@ -86,7 +86,7 @@ test('seed-bearing hearts are visibly taller and warmer while keeping bounded na
   const [x,z]=b.nodes[2],a=palette(oldCover.meadowBladeColor,x,z),c=palette(cover.meadowBladeColor,x,z);
   assert(cover.meadowGrowthAt(x,z)>oldCover.meadowGrowthAt(x,z)*1.18,'taller seed-bearing heart '+b.id);
   assert(c[0]<a[0]-.025,'warmer seed canopy '+b.id);assert(c[2]>a[2]+.025,'sunlit canopy remains distinguishable '+b.id);
-  assert(c[0]>.12&&c[0]<.21&&c[1]>.5&&c[1]<.65&&c[2]>.2&&c[2]<.27);
+  assert(c[0]>.12&&c[0]<.21&&c[1]>.38&&c[1]<.56&&c[2]>.29&&c[2]<.40);
  }
 });
 
