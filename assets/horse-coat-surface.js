@@ -206,7 +206,7 @@ const NORMALS=`#include <normal_fragment_maps>
    tbn=mat3(normalize(cross(lay,normal)),lay,normal);
   #endif
  }`;
-export const HORSE_COAT_LOOK=Object.freeze({muscle:.85,soft:.13,dapple:.055,dust:.30,fiber:1,dustColor:'#8d7455'});
+export const HORSE_COAT_LOOK=Object.freeze({muscle:.85,soft:.06,dapple:.055,dust:.30,fiber:1,dustColor:'#8d7455'});
 /** Lay the coat over any lit material, keeping hooks that are already there. */
 export function applyHorseCoatSurface({THREE,material,geometry,rest,restName='nativeCoatRest',look={},eyes}={}){
  // The key survives chaining but not a plain clone, exactly like the hook.

@@ -231,7 +231,7 @@ const load=relative=>import(pathToFileURL(path.join(root,relative)).href);
  const dyed=configureNativeCustomization({THREE,rig:fjord,horse:{...fjordHorse,colors:{...fjordHorse.colors,mane:'#c89463'}},defaults:fjordRow});
  const dyedMaterial=dyed.hair[0].materials[0],dyedShader=makeShader();dyedMaterial.onBeforeCompile(dyedShader);
  check(dyedShader.uniforms.fjManeOverride===dyedMaterial.userData.nativeRosterHair.nrManeOn&&dyedShader.uniforms.fjManeOverride.value===1,'manual mane dye uses the same live uniform to disable natural stripe');
- check(dyedShader.uniforms.nrMane.value.equals(new THREE.Color('#c89463'))&&dyedMaterial.customProgramCacheKey().includes('fjord-brushed-crest-4')&&dyedMaterial.customProgramCacheKey().includes('native-roster-saved-hair'),'exact player dye and both shader cache identities survive composition');
+ check(dyedShader.uniforms.nrMane.value.equals(new THREE.Color('#c89463'))&&dyedMaterial.customProgramCacheKey().includes('fjord-brushed-crest-5')&&dyedMaterial.customProgramCacheKey().includes('native-roster-saved-hair'),'exact player dye and both shader cache identities survive composition');
  configureNativeCustomization({THREE,rig:fjord,horse:fjordHorse,defaults:fjordRow});
  check(dyedShader.uniforms.fjManeOverride.value===0,'restoring default mane immediately restores natural two-tone without recompile');
  const countBefore=hairMesh.geometry.attributes.nativeFjordCard,hookBefore=fjordM.M_Hair.onBeforeCompile;applyNativeFjordGroom({THREE,rig:fjord});

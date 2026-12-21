@@ -7,8 +7,8 @@ import {applyHorseEyeSurface} from './horse-eye-surface.js?v=eye-surface-1';
 import {applyHorseHairSurface} from './horse-hair-surface.js?v=hair-surface-1';
 export const NATIVE_HORSE_MATERIAL_VERSION='native-surface-8';
 export const NATIVE_HORSE_MATERIAL_FINISH=Object.freeze({
- body:Object.freeze({roughness:.52,specularIntensity:.80,envMapIntensity:.70,metalness:0,sheen:.16,sheenRoughness:.62,sheenColor:'#f0e7d8',anisotropy:.60}),
- hair:Object.freeze({roughness:.46,specularIntensity:1,envMapIntensity:.80,metalness:0,anisotropy:.82,alphaCutoff:.18,darkLift:.40}),
+ body:Object.freeze({roughness:.52,specularIntensity:.72,envMapIntensity:.58,metalness:0,sheen:.12,sheenRoughness:.62,sheenColor:'#f0e7d8',anisotropy:.60}),
+ hair:Object.freeze({roughness:.46,specularIntensity:.62,envMapIntensity:.48,metalness:0,anisotropy:.82,alphaCutoff:.18,darkLift:.26}),
  eye:Object.freeze({roughness:.42,specularIntensity:.25,envMapIntensity:.55,metalness:0,clearcoat:1,clearcoatRoughness:.045,color:'#6a4a2e'}),
 });
 // A shared neutral atlas separates painted anatomy from coat pigment. Lift its

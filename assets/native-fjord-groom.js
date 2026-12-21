@@ -14,16 +14,17 @@ export function fjordCardColorMask(vertexCount,cards){
  return mask;
 }
 
-/** Let the underside of the roll down into the neck so no daylight shows under it. */
+/** How far each underside vertex reaches down into the neck, so no daylight
+ * shows below the roll. The authored positions themselves stay untouched. */
 function seatCrest(geometry){
  const {position:p,uv}=geometry.attributes,rows=new Map();
  for(let i=0;i<p.count;i++){const k=uv.getY(i).toFixed(4),row=rows.get(k)||{};const u=uv.getX(i);if(Math.abs(u-.25)<.022)row.top=i;if(Math.abs(u-.75)<.022)row.under=i;rows.set(k,row);}
- const move=[];
+ const seat=new Float32Array(p.count*3);
  for(let i=0;i<p.count;i++){
   const row=rows.get(uv.getY(i).toFixed(4)),low=-Math.sin(uv.getX(i)*Math.PI*2);if(low<=0||row?.top===undefined||row.under===undefined)continue;
-  const k=.42*low;move.push([i,(p.getX(row.under)-p.getX(row.top))*k,(p.getY(row.under)-p.getY(row.top))*k,(p.getZ(row.under)-p.getZ(row.top))*k]);
+  const k=.42*low;seat.set([(p.getX(row.under)-p.getX(row.top))*k,(p.getY(row.under)-p.getY(row.top))*k,(p.getZ(row.under)-p.getZ(row.top))*k],i*3);
  }
- for(const [i,x,y,z] of move)p.setXYZ(i,p.getX(i)+x,p.getY(i)+y,p.getZ(i)+z);
+ return seat;
 }
 
 /** Read the compact added surface on the original, unchanged hair skeleton. */
@@ -46,7 +47,7 @@ export function prepareNativeFjordCrest({THREE,gltf,spec,binary}={}){
  for(const [attribute,field,Type,size] of [['position','position',Float32Array,3],['normal','normal',Float32Array,3],['uv','uv',Float32Array,2],['skinIndex','skinIndex',Uint16Array,4],['skinWeight','skinWeight',Float32Array,4],['nativeFjordOuter','outer',Float32Array,1],['nativeFjordSourceVertex','sourceVertex',Uint16Array,1]])geometry.setAttribute(attribute,read(field,Type,size));
  geometry.setIndex(read('index',Uint16Array,1));
  if(geometry.index.array.some(i=>i>=shell.vertexCount)||geometry.attributes.skinIndex.array.some(i=>i>=hair.skeleton.bones.length))throw Error('Native Fjord crest index out of bounds');
- seatCrest(geometry);
+ geometry.setAttribute('nativeFjordSeat',new THREE.BufferAttribute(seatCrest(geometry),3));
  geometry.computeBoundingBox();geometry.computeBoundingSphere();
  const original=Array.isArray(hair.material)?hair.material[0]:hair.material,material=original.clone();
  material.name='M_FjordCrest';material.map=null;material.alphaMap=null;material.alphaTest=0;material.alphaToCoverage=false;material.transparent=false;material.depthWrite=true;
@@ -96,7 +97,7 @@ export function applyNativeFjordGroom({THREE,rig}={}){
    };
    material.onBeforeCompile=function(shader){
     previous?.call(this,shader);Object.assign(shader.uniforms,state);
-    shader.vertexShader='attribute float nativeFjordOuter;varying float fjCrestBlend;varying vec2 fjCrestUv;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfjCrestBlend=nativeFjordOuter;fjCrestUv=uv;');
+    shader.vertexShader='attribute vec3 nativeFjordSeat;attribute float nativeFjordOuter;varying float fjCrestBlend;varying vec2 fjCrestUv;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=nativeFjordSeat;fjCrestBlend=nativeFjordOuter;fjCrestUv=uv;');
     shader.fragmentShader='uniform vec3 fjCrestCenter,fjCrestOuter,fjCrestDye;uniform float fjCrestNatural;varying float fjCrestBlend;varying vec2 fjCrestUv;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
      vec3 fjCoat=mix(fjCrestDye,mix(fjCrestCenter,fjCrestOuter,clamp(fjCrestBlend,0.,1.)),fjCrestNatural);
      float fjAcross=fjCrestUv.y*225.;
