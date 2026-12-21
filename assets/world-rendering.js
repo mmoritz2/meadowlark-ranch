@@ -97,12 +97,17 @@ export function createWorldFinish({composer, camera}) {
         vec2 screenRadius=vec2(projection[0][0],projection[1][1])*worldRadius/max(-p.z,.1)*.5;
         screenRadius=min(screenRadius,vec2(90.0)/resolution);
         float occlusion=0.0;
-        // Fixed symmetric disk: no temporal noise, so slow riding and photo mode
-        // do not shimmer. Samples outside the image never clamp to a false wall.
+        // Four neighbouring pixels take interleaved quarters of one long spiral
+        // and share their answer below: 48 samples for the price of 12, with no
+        // noise and no ghost outlines around a leg. Nothing changes with time,
+        // so slow riding and photo mode do not shimmer. Samples outside the
+        // image never clamp to a false wall.
+        vec2 cell=mod(floor(gl_FragCoord.xy),2.0);
+        float quarter=(cell.x+cell.y*2.0+.5)*.25;
         for(int i=0;i<12;i++){
           if(i>=sampleCount)break;
-          float f=(float(i)+.5)/float(sampleCount);
-          float a=float(i)*2.39996323;
+          float f=(float(i)+quarter)/float(sampleCount);
+          float a=(float(i)+quarter)*2.39996323*4.0;
           vec2 uv=vUv+vec2(cos(a),sin(a))*sqrt(f)*screenRadius;
           if(uv.x<=0.0||uv.y<=0.0||uv.x>=1.0||uv.y>=1.0)continue;
           float sd=texture2D(tDepth,uv).x;
@@ -113,11 +118,15 @@ export function createWorldFinish({composer, camera}) {
           float falloff=1.0-smoothstep(worldRadius*.20,worldRadius*1.7,d);
           occlusion+=horizon*falloff;
         }
-        float ao=1.0-clamp(occlusion/float(sampleCount)*strength*3.4,0.0,.34);
+        float open=1.0-clamp(occlusion/float(sampleCount)*strength*4.2,0.0,.46);
+        float ao=clamp(open-dFdx(open)*(cell.x-.5)-dFdy(open)*(cell.y-.5),.5,1.0);
         ao=mix(1.0,ao,1.0-smoothstep(65.0,150.0,-p.z));
-        // Slightly warm bounce in contact shade, leaving emissive windows intact.
-        float emissive=1.0-smoothstep(1.8,4.0,max(source.r,max(source.g,source.b)));
-        vec3 shade=mix(vec3(1.0),vec3(ao,ao*.992+.008,ao*.975+.025),emissive);
+        // Contact shade belongs to skylight: full in the open shade, lighter on
+        // a surface the sun is striking, and none on lamps and lit windows.
+        float light=max(source.r,max(source.g,source.b));
+        float skylit=(1.0-.55*smoothstep(.25,.9,light))*(1.0-smoothstep(1.8,4.0,light));
+        // Slightly warm, because what little light arrives has bounced.
+        vec3 shade=mix(vec3(1.0),vec3(ao*.985+.015,ao,ao*.985+.015),skylit);
         if(receiverCoverage<1.0)shade=mix(vec3(1.0),shade,receiverCoverage);
         gl_FragColor=vec4(source.rgb*shade+air,outputAlpha);
       }`,
