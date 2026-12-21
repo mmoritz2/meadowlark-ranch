@@ -584,8 +584,12 @@ body.se-riding-flight #seRidePace,body.se-riding-foot #seRidePace{display:none}
   b.style.setProperty('background-image',svgFn(icon),'important'); root.appendChild(b); return b; };
  /* the big diamond is jump — held, not tapped, so a buffered press reads exactly like Space */
  const jumpB=act('seJump','jump',diamondSvg,'Jump (Space)');
- const press=e=>{ e.preventDefault(); key('Space',true); };
- const lift=()=>key('Space',false);
+ // The game reads the key once a frame. A quick tap can start and end between two frames, so the
+ // press stays down until two frames have seen it; a longer hold is let go at once, as before.
+ let jumpDown=false,jumpUp=false,jumpFrames=0;
+ const lift=()=>{ if(!jumpDown)return; if(jumpFrames<2){jumpUp=true;return;} jumpDown=jumpUp=false; key('Space',false); };
+ const press=e=>{ e.preventDefault(); jumpDown=true; jumpUp=false; jumpFrames=0; key('Space',true); };
+ G.on('tick',()=>{ if(jumpDown&&jumpFrames<2&&++jumpFrames===2&&jumpUp)lift(); });
  jumpB.addEventListener('pointerdown',press); jumpB.addEventListener('pointerup',lift); jumpB.addEventListener('pointerleave',lift); jumpB.addEventListener('pointercancel',lift);
  act('seWhistle','whistle',k=>roundSvg(k,1.25),'Whistle for your horse').onclick=()=>{ try{ G.ui.dispatch('bpe:whistle'); }catch(e){} };
  act('seEmote','emote',k=>roundSvg(k,1.2),'Emotes').onclick=()=>{ try{ G.ui.open('emotePanel'); }catch(e){} };

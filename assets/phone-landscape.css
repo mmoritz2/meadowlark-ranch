@@ -1,0 +1,65 @@
+/* Phones held sideways: keep words and buttons clear of the camera cut-out and the rounded corners.
+   env() is 0 on computers and tablets without a cut-out, so nothing here moves anything on those.
+   Backgrounds still reach the edges of the glass; only the content steps in.
+   6px is given back because the inset iOS reports is wider than the cut-out itself. */
+:root{--cut-l:max(0px,calc(env(safe-area-inset-left,0px) - 6px));--cut-r:max(0px,calc(env(safe-area-inset-right,0px) - 6px))}
+
+/* Whole-screen views built from absolute parts: the view itself steps in and paints its own side strips. */
+body :is(#seHs,#seJy,#seEv,#seOv,#seChar){left:var(--cut-l)!important;right:var(--cut-r)!important;width:auto!important;box-shadow:calc(-1*var(--cut-l)) 0 0 0 #213f36,var(--cut-r) 0 0 0 #213f36}
+
+/* Framed panels (Build, Settings, Inbox, Leaderboards...): top bar, side tabs and page. */
+body .se-strip#seFrameTop{padding-left:max(16px,var(--cut-l));padding-right:max(16px,var(--cut-r))}
+body .se-fr.se-fr{padding-left:var(--cut-l)!important;padding-right:var(--cut-r)!important}
+body .se-fr.se-fr-tabs{padding-left:calc(var(--sef-side) + var(--cut-l))!important}
+body .se-fr .mk-panel-body>.crow.se-tabcol{width:calc(var(--sef-side) + var(--cut-l))!important;padding-left:calc(6px + var(--cut-l))!important}
+
+/* Market top bar. Its department list and shelves are below, from the width where the list is a side column. */
+body #seMkTop{padding-left:max(24px,var(--cut-l));padding-right:max(24px,var(--cut-r))}
+
+/* The ranch journal and small dialogs. */
+body #seMenu.se-main{padding-left:max(10px,var(--cut-l));padding-right:max(10px,var(--cut-r))}
+
+/* Loading screen. */
+#load{padding-left:max(27px,calc(env(safe-area-inset-left,0px) + 12px));padding-right:max(27px,calc(env(safe-area-inset-right,0px) + 12px))}
+
+@media(min-width:761px){
+ body #shopPanel.se-mk>.crow.se-mk-side{width:calc(var(--market-side,210px) + var(--cut-l));padding-left:calc(12px + var(--cut-l))!important}
+ body #shopPanel.se-mk{padding-left:calc(var(--market-side,210px) + 28px + var(--cut-l))!important;padding-right:calc(28px + var(--cut-r))!important}
+}
+@media(max-height:540px) and (min-width:600px){
+ body #tackStallDialog{right:max(12px,var(--cut-r))}
+}
+@media(max-height:570px) and (min-width:651px){
+ #load{padding-left:max(34px,calc(env(safe-area-inset-left,0px) + 12px));padding-right:max(34px,calc(env(safe-area-inset-right,0px) + 12px))}
+ #load .intro-top{right:max(32px,calc(env(safe-area-inset-right,0px) + 10px))}
+ /* The three short lines share one row here; a hidden line break leaves no space between them. */
+ #load .intro-story{white-space:normal;max-width:min(520px,62vw)}
+ #load .intro-story br{display:inline}
+ #load .intro-eyebrow{font-size:10px}#load .intro-bottom{font-size:9px}#load .intro-location{font-size:11px}
+}
+
+/* Riding Events on a phone: the card fills the space that is really there, arrows sit at its sides.
+   (The route strip was meant to be hidden at this height; its own rule was the stronger one.) */
+@media(min-width:761px) and (max-height:480px){
+ body #seEv .sev-stage{top:calc(var(--sef-top) + 74px);bottom:74px}
+ body #seEv .sev-card{width:min(560px,60vw);height:100%;aspect-ratio:auto;grid-template-columns:1fr}
+ body #seEv .sev-card .sev-tk{display:none}
+ body #seEv .sev-info{border-radius:13px}
+ body #seEv .sev-head{min-height:0;padding:9px 16px}
+ body #seEv .sev-name{font-size:22px;margin-top:0}
+ body #seEv .sev-progress{padding-top:8px;padding-bottom:8px}
+ body #seEv .sev-foot{min-height:38px;padding-top:7px;padding-bottom:7px}
+ body #seEv .sev-arrow{bottom:calc(50% - 22px)}
+ body #seEv .sev-arrow.l{left:14px;right:auto}
+ body #seEv .sev-arrow.r{right:14px;left:auto}
+ body #seEv .sev-count{display:none}
+ body #seEv .sev-promo{width:min(420px,calc(100% - 410px))}
+
+ /* Horse Overview: one row for personality, so RIDE stays on the screen. */
+ body #seOv .sv-traits h4{display:none}
+ body #seOv .sv-tc{flex-direction:row;width:auto;height:auto;min-width:0;min-height:0;padding:6px 12px;gap:6px}
+ body #seOv .sv-tc::before,body #seOv .sv-tc::after{display:none}
+ body #seOv .sv-tc span{width:auto;height:auto;font-size:18px;background:none}
+ body #seOv .sv-go{margin-top:8px}
+ body #seOv .sv-more{margin-top:6px}
+}

@@ -502,6 +502,7 @@ body.touch #stickZone{display:block}
 </style>
 <link rel="preload" as="image" href="assets/ranch-intro.webp">
 <link rel="stylesheet" href="assets/ranch-intro.css?v=welcome-1">
+<link rel="stylesheet" href="assets/phone-landscape.css?v=1">
 </head>
 <body>
 <section id="load" aria-label="Welcome to Meadowlark Ranch" aria-busy="true">
@@ -515,7 +516,7 @@ body.touch #stickZone{display:block}
    <div class="intro-status"><span id="loadTitle">Saddling up</span><span class="intro-pulse" aria-hidden="true"><i></i><i></i><i></i></span></div>
    <div id="loadbar" role="progressbar" aria-label="Loading your ranch"><i></i></div>
    <div id="loadpct" role="status">Loading the world…</div>
-   <div id="loadHelp" hidden></div><button id="loadRetry" hidden>Retry loading <span aria-hidden="true">↗</span></button>
+   <div id="loadHelp" hidden></div><button id="loadRetry" hidden>Retry loading <span aria-hidden="true">↗&#xFE0E;</span></button>
   </div>
  </div>
  <div class="intro-bottom"><span>YOUR STORY STARTS IN THE SADDLE</span><span class="intro-location"><i></i> The home pasture · Kestrel Basin</span></div>
@@ -751,7 +752,7 @@ import {initGameHero,artistGroomFacade,heroGroomFacade,startGameHeroJump,tickGam
 import {createNativeRiderBridge,createNativeTackModes} from './assets/native-rider.js?v=mount-frame-reins-20261008';
 import {createMountedSteering} from './assets/mounted-steering.mjs?v=riding-foundation-1';
 import {sampleMountedSeat,mountedHorseBank} from './assets/horse-riding-pose.mjs?v=riding-foundation-1';
-import {renderPixelRatio} from './assets/render-budget.js?v=riding-stability-1';
+import {renderPixelRatio} from './assets/render-budget.js?v=phone-sharp-1';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createPastoralSky} from './assets/pastoral-sky.js?v=estate-arrival-sky-1';
 import {installBackdrop,tuneFoliage,loadFoliageAtlas} from './assets/world-art.js?v=far-northern-ridges-1';
@@ -822,7 +823,7 @@ import {createRiderLibrary} from './assets/rider-model.js?v=rain-character111-20
 import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.mjs?v=starter-tack-2';
 import {createTackCollection} from './assets/tack-collection-models.js?v=native-nonempty-tack-groups-1';
 import {getTackPiece} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=render-batches-1-rain-character111-20261024';
+import {FEATURES} from './assets/features/index.js?v=render-batches-1-rain-character111-20261024-phone-1';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=runaway-native-lod-1';
@@ -14594,6 +14595,7 @@ function tick(stepSeconds){
  const rl=runawayLabel(),postAction=G.clubPostRelay?.context()||G.cottonwoodPost?.context();
  $('ctx').style.display=(postAction?.inReach||nearNPC||nearThing||rl)?'block':'none';
  if(postAction?.inReach)$('ctx').textContent=postAction.label+' (E)';else if(nearNPC)$('ctx').textContent='💬 Talk to '+nearNPC.def.name+' (E)'; else if(nearThing)$('ctx').textContent=thingLabel(nearThing); else if(rl)$('ctx').textContent=rl;
+ if($('ctx').style.display==='block'&&document.body.classList.contains('touch'))$('ctx').textContent=$('ctx').textContent.replace(/ \([A-Z]\)$/,'');   // no key to press on a phone
  const giver=m?(NPC_DEFS.find(x=>x.id===(m.npc||'wren'))||NPC_DEFS[0]):null;
  $('questTrack').textContent=G.run('questPill',m)||(m?
   ('📜 '+(m.ch?m.ch+' · ':'')+m.label+(missionDone()?' ✅ → tell '+giver.name.replace('Grandpa ','').replace('Farmer ','').replace('Sheriff ','')+'!':(m.goal>1?' ('+Math.floor(storyProg)+'/'+m.goal+')':''))):

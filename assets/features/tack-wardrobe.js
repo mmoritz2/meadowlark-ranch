@@ -219,7 +219,7 @@ export function install(G){
   document.head.appendChild(st);
  }
  const chRoot=document.createElement('div'); chRoot.id='seChar'; chRoot.setAttribute('role','dialog'); chRoot.setAttribute('aria-label','Your rider');
- chRoot.innerHTML='<div class="ch-top"><button class="ch-circ" data-ch="back" title="Back">↩</button><div class="ch-title">🧑 Character</div><div class="ch-sp"></div>'
+ chRoot.innerHTML='<div class="ch-top"><button class="ch-circ" data-ch="back" title="Back">↩\uFE0E</button><div class="ch-title">🧑 Character</div><div class="ch-sp"></div>'
   +'<div class="ch-pill" title="Dust"><b>✨</b><span id="chDust">0</span></div><div class="ch-pill" title="Coins"><b>🪙</b><span id="chCoins">0</span></div>'
   +'<button class="ch-circ" data-ch="close" title="Close">✕</button></div>'
   +'<div class="ch-stage" id="chStage">'
