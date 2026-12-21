@@ -660,7 +660,8 @@ body.touch #stickZone{display:block}
   "./assets/features/world.js?v=hollowpeak-connected-runtime-1": "./assets/features/world.js?v=fixed-world-fences-1",
   "./assets/features/world.js": "./assets/features/world.js?v=fixed-world-fences-1",
   "./assets/features/course-guide.js?v=riding-foundation-1-formal-approach-resume-1-loon-lake-4": "./assets/features/course-guide.js?v=ownedwater-camera-1",
-  "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=sun-and-air-3",
+  "./assets/features/course-engine.js?v=programme-club-regroup-1": "./assets/features/course-engine.js?v=calm-start-pads-1",
+  "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=sun-and-air-5",
   "./assets/features/look-grade.js?v=b20261001b": "./assets/features/look-grade.js?v=natural-print-3",
   "./assets/features/bond-personality-emotes.js?v=physical-ride-1": "./assets/features/bond-personality-emotes.js?v=physical-ride-1-finite-campfire-1",
   "./assets/breed-models.js?v=horse-realism-20261020a": "./assets/breed-models.js?v=horse-realism-20261020a-shared-native-palette-1",
@@ -753,7 +754,7 @@ import {createMountedSteering} from './assets/mounted-steering.mjs?v=riding-foun
 import {sampleMountedSeat,mountedHorseBank} from './assets/horse-riding-pose.mjs?v=riding-foundation-1';
 import {renderPixelRatio} from './assets/render-budget.js?v=riding-stability-1';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {createPastoralSky} from './assets/pastoral-sky.js?v=sun-and-air-3';
+import {createPastoralSky} from './assets/pastoral-sky.js?v=sun-and-air-4';
 import {installBackdrop,tuneFoliage,loadFoliageAtlas} from './assets/world-art.js?v=far-northern-ridges-1';
 import {makeNaturalPine,makeNaturalTree,makeNaturalShrub,plantNaturalShrubs} from './assets/vegetation.js?v=grounded-woodland-snow-1';
 import {hasMeadowCover,hasSeedMeadowCover} from './assets/meadow-biomes.js?v=dry-foothills-1';
@@ -805,9 +806,10 @@ import {buildArrivalGateway} from './assets/arrival-gateway.mjs?v=estate-arrival
 import {installRanchArrivalLandscape} from './assets/ranch-arrival-landscape.mjs?v=estate-stalls-1';
 import {createRanchBuilderArt} from './assets/ranch-builder-art.js?v=estate-stalls-1';
 import {createRanchPaintedTimber} from './assets/ranch-painted-timber.mjs?v=fixed-painted-boards-1';
-import {createWorldFinish} from './assets/world-rendering.js?v=sun-and-air-2';
+import {createWorldFinish} from './assets/world-rendering.js?v=sun-and-air-3';
 import {createWorldShadows} from './assets/world-shadows.js?v=sun-cascade-2';
 import {createWorldAmbient} from './assets/world-ambient.js?v=clock-ambient-1';
+import {createRainStreaks} from './assets/rain-streaks.js?v=soft-rain-1';
 import {protectBloomInput} from './assets/render-safety.js';
 import {createScreenAntialias} from './assets/screen-antialias.js';
 import {createForageArt} from './assets/forage-art.js?v=leafy-orchard-1';
@@ -2781,12 +2783,7 @@ let dayT=0.34;
 const weather={mode:'clear',timer:90+Math.random()*120};
 window._weather=weather;
 window._setDay=v=>{dayT=((v%1)+1)%1;};   // debug/photo helper: 0=midnight 0.5=noon
-const rain=new THREE.InstancedMesh(new THREE.BoxGeometry(0.012,0.55,0.012),
- new THREE.MeshBasicMaterial({color:0xaac8e0,transparent:true,opacity:0.5}),400);
-rain.visible=false;rain.frustumCulled=false;
-scene.add(rain);
-const rainDrops=[];
-for(let i=0;i<400;i++)rainDrops.push({y:Math.random()*22,ox:(Math.random()-0.5)*44,oz:(Math.random()-0.5)*44});
+const rainStreaks=createRainStreaks({THREE,scene}),rain=rainStreaks.mesh;
 const rainbow=new THREE.Group();
 ['#ff5d5d','#ffa94d','#ffe066','#69db7c','#4dabf7'].forEach((c,i)=>{
  const tor=new THREE.Mesh(new THREE.TorusGeometry(34-i*0.9,0.45,6,40,Math.PI),
@@ -15073,17 +15070,7 @@ function tick(stepSeconds){
  scene.fog.color.lerp(_fogCol,Math.min(1,dt*1.5));
  const fogD=(weather.mode==='rain'?0.0052:0.00165);   // layered haze separates woodland and distant ridges
  scene.fog.density+=(fogD-scene.fog.density)*Math.min(1,dt*0.8);
- if(rain.visible){
-  const m4w=new THREE.Matrix4();
-  for(let i=0;i<rainDrops.length;i++){
-   const drop=rainDrops[i];
-   drop.y-=dt*17;
-   if(drop.y<0)drop.y=20+Math.random()*4;
-   m4w.makeTranslation(player.pos.x+drop.ox,drop.y,player.pos.z+drop.oz);
-   rain.setMatrixAt(i,m4w);
-  }
-  rain.instanceMatrix.needsUpdate=true;
- }
+ if(rain.visible)rainStreaks.update(t,.12+.88*dayF);
  // One final lighting state is shared by the main and water reflection cameras.
  G.run('lighting',dt,t);
  worldShadows.update(player.pos,sunOff,lowSun);

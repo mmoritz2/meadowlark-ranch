@@ -93,8 +93,11 @@ export function createPastoralSky(THREE) {
       void main(){
         vec3 d=normalize(vDirection);
         float h=pow(max(d.y,0.0),0.54);
-        vec3 sky=mix(horizon,zenith,smoothstep(0.0,0.80,h));
-        sky=mix(sky,dusk,golden*pow(1.0-h,3.0)*0.72);
+        // Low sun: the warm band hugs the horizon, widest toward the sun, so
+        // blue still shows from the saddle.
+        float toSun=dot(d,normalize(sunPosition))*.5+.5;
+        vec3 sky=mix(horizon,zenith,smoothstep(0.0,mix(0.80,0.56,golden),h));
+        sky=mix(sky,dusk,golden*pow(1.0-h,3.0)*mix(.35,.85,toSun*toSun));
         float daylight=smoothstep(0.0,0.55,day);
         sky=mix(mix(darkHorizon,darkTop,h),sky,daylight);
         vec3 sd=normalize(sunPosition);

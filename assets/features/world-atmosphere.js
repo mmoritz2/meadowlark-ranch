@@ -73,7 +73,7 @@ export function install(G){
     white with only a trace of warmth left in it. Two ramps because the morning is cooler. */
  const C=h=>new THREE.Color(h);
  const SUN_DAWN=[[-6,'#8fa6d6'],[-1,'#ff8a63'],[3,'#ffa06a'],[8,'#ffbf86'],[16,'#ffdcb2'],[34,'#fff0d8']];
- const SUN_DUSK=[[-6,'#8fa6d6'],[-1,'#ff7238'],[3,'#ff9648'],[8,'#ffb264'],[16,'#ffd49c'],[34,'#ffeed2']];
+ const SUN_DUSK=[[-6,'#8fa6d6'],[-1,'#ff8a52'],[3,'#ffac70'],[8,'#ffc68e'],[16,'#ffdcb0'],[34,'#ffeed2']];
  /* Two horizons, because the two ends of the day are not the same colour. Dawn is rose over
     cold ground and its band is narrow; dusk is amber over ground that has had the sun on it
     all day and runs much further up the sky. Sharing one ramp was why the after-shots of dawn
@@ -106,7 +106,7 @@ export function install(G){
     bounce goes warm. */
  const C_HEMI_DAWN=C('#93abd4'),C_HEMI_GOLD=C('#a3b8e0'),C_HEMI_NOON=C('#a9c8f2'),C_HEMI_RAIN=C('#c6d2de'),C_HEMI_NIGHT=C('#5a6d95');
  const C_GRND_DAWN=C('#6a6354'),C_GRND_GOLD=C('#a87a4c'),C_GRND_NOON=C('#8a8560'),C_GRND_RAIN=C('#6d7260'),C_GRND_NIGHT=C('#2e3640');
- const C_NIGHT_TOP=C('#0e172e'),C_NIGHT_HOR=C('#324566'),C_FOG_NIGHT=C('#0f1c33'),C_FOG_RAIN=C('#a3b3bd'),WHITE=C('#ffffff');
+ const C_NIGHT_TOP=C('#0e172e'),C_NIGHT_HOR=C('#324566'),C_FOG_NIGHT=C('#080e19'),C_FOG_RAIN=C('#a3b3bd'),WHITE=C('#ffffff');
  // Moonlit riding needs light on the shaded legs and ground, while the sky stays dark.
  const C_RIDE_MOON=C('#c0d2f4'),C_RIDE_SKY=C('#8399c4'),C_RIDE_BOUNCE=C('#4e5c74');
  /* Strength of the light by hour. key: sun or moon. fill: open sky on shade.
@@ -114,9 +114,9 @@ export function install(G){
     the dark. bloom: lamps and a low sun flare more than noon does. */
  const LIGHT=A.light={
   noon:{key:4.50,fill:1.12,air:.10,eye:1.32,bloom:1.0},
-  low :{key:5.30,fill:1.16,air:.42,eye:1.30,bloom:1.6},
+  low :{key:5.30,fill:1.34,air:.42,eye:1.30,bloom:1.6},
   rain:{key:0.95,fill:1.80,air:0,eye:1.26,bloom:1.0},
-  night:{key:1.60,fill:1.45,air:.04,eye:1.55,bloom:1.6},
+  night:{key:1.60,fill:1.70,air:.04,eye:1.55,bloom:1.6},
  };
 
  /* ================= 4. cloud shadows ================= */
@@ -415,7 +415,7 @@ export function install(G){
    +REG.marsh*(0.16+0.34*K.dawn+0.14*K.dusk)*(1-K.day*0.45)
    +REG.snow*0.10*(1-K.day*0.4),0,0.52);
   mistM.visible=mistOp>0.012;
-  mistMat.opacity=mistOp*0.62;
+  mistMat.opacity=mistOp*0.62*(1-.6*sstep(K.night,0,.55)); // moonlit turf is brighter than unlit fog: thin it, or it lies there as dark puddles
   if(mistM.visible){
    if(Math.hypot(px-mistX,pz-mistZ)>18)seatMist(px,pz);
    for(let i=0;i<MIST_N;i++){
@@ -591,7 +591,7 @@ export function install(G){
   }
   // Unlit ground sheets need the same sky tint as the surrounding haze.
   // White basic materials otherwise glow over dark water and moonlit grass.
-  mistMat.color.copy(_hor).lerp(_zen,.18).multiplyScalar(.35+.65*K.day);
+  mistMat.color.copy(_hor).lerp(_zen,.18).multiplyScalar(.17+.83*K.day);
   for(const material of mistMaterials)if(material!==mistMat)material.color.copy(mistMat.color);
   /* -- sky. The shader mixes its dusk colour in by the golden uniform and only near the
      horizon, so both the colour and the amount are ours to set; the built-in value is a

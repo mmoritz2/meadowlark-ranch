@@ -119,7 +119,9 @@ export function createWorldFinish({composer, camera}) {
           occlusion+=horizon*falloff;
         }
         float open=1.0-clamp(occlusion/float(sampleCount)*strength*4.2,0.0,.46);
-        float ao=clamp(open-dFdx(open)*(cell.x-.5)-dFdy(open)*(cell.y-.5),.5,1.0);
+        // Across, then down: one step would leave a checkerboard.
+        open-=dFdx(open)*(cell.x-.5);
+        float ao=clamp(open-dFdy(open)*(cell.y-.5),.5,1.0);
         ao=mix(1.0,ao,1.0-smoothstep(65.0,150.0,-p.z));
         // Contact shade belongs to skylight: full in the open shade, lighter on
         // a surface the sun is striking, and none on lamps and lit windows.
