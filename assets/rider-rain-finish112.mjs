@@ -236,7 +236,7 @@ export function finishBrows(shader,uniforms){
 /* Folds live where a body puts them: round the elbow and under the arm, above the waistband, behind the
    knee and across the lap. Everything is in the bind pose, so a fold stays on its piece of cloth. */
 export const RAIN_FOLD_GLSL=`
-float rnRidge(float n){n=1.-abs(n*2.-1.);return n*n;}
+float rnRidge(float n){n=1.-abs(n*2.-1.);return n*n*(3.-2.*n)*n;}
 float rnFold(vec3 p){
  float ax=abs(p.x),sleeve=smoothstep(.165,.215,ax)*smoothstep(1.24,1.30,p.y),leg=1.-smoothstep(.93,1.0,p.y),h=0.;
  vec3 warp=vec3(rnNoise3(p*9.),rnNoise3(p*9.+17.),rnNoise3(p*9.+31.))-.5;
@@ -341,11 +341,14 @@ export function finishWebbing(material){
 /* ---- wardrobe ----------------------------------------------------------------------------------- */
 const finished=new WeakSet();
 /** Give one wardrobe garment or boot its cloth or leather. Safe to call again: each material is done once. */
-export function finishGarment(mesh,leather=false){
+export function finishGarment(mesh,leather=false,waistShows=false){
  const list=Array.isArray(mesh.material)?mesh.material:[mesh.material];let done=0;
  for(const m of list){if(!m?.isMeshStandardMaterial||finished.has(m)||m.metalness>.4)continue;finished.add(m);
   const previous=m.onBeforeCompile,key=m.customProgramCacheKey(),knit=/Knit|Cardigan|Sweater/i.test(mesh.name),weave=knit?2:/Legs|Denim/i.test(mesh.name)?1:0,fold=/Legs/.test(mesh.name)?.60:/Body|Shell/.test(mesh.name)?.85:.18;
-  m.onBeforeCompile=shader=>{previous.call(m,shader);leather?finishLeather(shader):finishCloth(shader,{weave,fold});};
-  m.customProgramCacheKey=()=>key+(leather?'-rain-leather112':'-rain-cloth112-'+weave+'-'+fold);m.needsUpdate=true;done++;}
+  // The breeches run up inside the top. Folded over a jump they came out through the small of the back, so
+  // the part that is tucked in is drawn a little slimmer. Under a short polo the waistband shows, so it keeps its shape.
+  const tuck=/Tailored_Legs/.test(mesh.name)?(waistShows?'.016*smoothstep(1.180,1.206,position.y)':'.020*smoothstep(.985,1.075,position.y)'):'';
+  m.onBeforeCompile=shader=>{previous.call(m,shader);if(tuck)swap(shader,'vertexShader','#include <begin_vertex>','#include <begin_vertex>\ntransformed-=normal*'+tuck+';');leather?finishLeather(shader):finishCloth(shader,{weave,fold});};
+  m.customProgramCacheKey=()=>key+(leather?'-rain-leather112':'-rain-cloth112-'+weave+'-'+fold+(tuck?'-tuck'+(waistShows?'-shown':''):''));m.needsUpdate=true;done++;}
  return done;
 }

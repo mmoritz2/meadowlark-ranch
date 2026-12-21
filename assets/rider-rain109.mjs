@@ -204,7 +204,7 @@ export function installRain109(T,rig,initialLook={},lifecycle){
   for(const m of rig.outfit?.meshes||[])m.visible=!state.sourceOutfit;
   for(const m of rig.boots||[])m.visible=!state.sourceOutfit;
   for(const name of['top','jeans','shoes','scarf'])if(parts.has(name))parts.get(name).visible=state.sourceOutfit;
-  for(const m of rig.outfit?.meshes||[])finishGarment(m);for(const m of rig.boots||[])finishGarment(m,true);
+  for(const m of rig.outfit?.meshes||[])finishGarment(m,false,!!rig.connectedWardrobe?.polo99Selected);for(const m of rig.boots||[])finishGarment(m,true);
   hair.apply(look.hairStyle,rig.u.uHelmet.value>.5);
   rig.helmet.updateMatrix();state.helmetUniforms.objectInverse.value.copy(rig.helmet.matrix).invert();
   fit.apply();state.sleeveMask.measure();updateColors();state.updateSoleContacts();
