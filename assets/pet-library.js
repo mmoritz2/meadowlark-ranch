@@ -42,6 +42,7 @@ const GAIT_OFF={walk:[0.25,0.75,0,0.5],trot:[0,0.5,0.5,0],run:[0,0.06,0.5,0.56]}
    case and punctuation are dropped ("R_hip_jnt" finds "R_hip_jnt.14_012") */
 function boneFinder(obj){const bones=[];obj.traverse(o=>{if(o.isBone)bones.push(o);});
  return n=>{if(!n)return null;const k=norm(n);let best=null,bl=1e9;for(const b of bones){if(b.name===n)return b;const m=norm(b.name);if(m===k)return b;if(k&&m.startsWith(k)&&m.length<bl){best=b;bl=m.length;}}return best;};}
+import {petFinish} from './pet-skin.js?v=creatures-1';
 export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestURL=new URL('./models/pets/manifest.json',import.meta.url),patch=null,warn=(...a)=>console.warn(...a),construct=null}){
  manifestURL=new URL(manifestURL,import.meta.url);
  const base=new URL('./',manifestURL),files=new Map(),assets=new Map();
@@ -338,6 +339,8 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
   const skins=[];let body=null;
   model.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);if(o.isSkinnedMesh){skins.push(o);if(!body||o.geometry.attributes.position.count>body.geometry.attributes.position.count)body=o;}}});
   let earMesh=null;if(E)model.traverse(o=>{if(!earMesh&&o.isMesh&&o.name===E.mesh)earMesh=o;});
+  const standing=[];model.traverse(o=>{if(o.userData.standShape&&o.morphTargetInfluences)standing.push(o);});   // the sitting scans' shape on their feet
+  const finish=petFinish(THREE,{model,materials,skin:e.skin,height:asset.dims.h});let clock=0;   // hair, skin and living eyes ("skin" in an entry)
   const earAnchor=()=>{if(!earMesh)return;for(let i=0;i<E.sides.length;i++){const sd=E.sides[i],v=EU.uEarNow.value[i];earMesh.getVertexPosition(sd.anchor,v);v.sub(sd.anchorRest).add(sd.base);}};   // the root moves as the anchor vertex moves
   const mixer=new THREE.AnimationMixer(model),actions={},weights={};
   for(const s in asset.clips){const a=mixer.clipAction(asset.clips[s]);if(ONCE.has(s)){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;}a.enabled=true;a.setEffectiveWeight(0);a.play();actions[s]=a;weights[s]=0;}
@@ -369,7 +372,7 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
     else if(o.phased&&o.phased.includes(s)&&o.phase!=null){a.timeScale=0;a.time=(((o.phase%1)+1)%1)*dur(s);}
     else a.timeScale=(o.speed&&o.speed[s]!=null?o.speed[s]:1)*(m.speed||1);
     if(weights[s]>bw){bw=weights[s];best=s;}}
-   mixer.update(dt);
+   mixer.update(dt);for(const m of standing)m.morphTargetInfluences[0]=Math.min(1,Math.max(0,3-5*(weights.sit||0)));if(finish){clock+=dt;finish.tick(clock);}
    /* (owl lane) the clips' pose of the look bones, kept to start the next frame from: three.js writes a track only
       when its value changes, so a head the clips hold still was left at the bind pose the line above restores (the
       owl's head snapped forward whenever its idle held a turn) */
