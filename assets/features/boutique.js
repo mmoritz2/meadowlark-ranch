@@ -1,0 +1,109 @@
+/* Feature package 'boutique' — New arrivals: 111 things to buy with coins and gems earned in play.
+   The list is assets/boutique-catalog.mjs (shared data, no code). This file only connects each kind of
+   item to the system that already owns that part of the game:
+     decor     -> G.tables.DECOR_CAT + the Build panel's own placing, moving and refunds
+     building  -> G.ranch.BUILDINGS on the land plots
+     horse     -> G.mastery.ACC (owned in s.accInv, worn per horse in h.acc, seen by club mates)
+     outfit    -> s.rider, through the wardrobe
+     gear, collar, trail, frame, jumps -> s.boutique, drawn by the modules imported below
+   Nothing here is random, timed or sold for real money, and nothing changes how fast a horse is.
+   G.boutique = {items, cats, item, owned, worn, price, buy, use, off, place, row, wear}. */
+import {BOUTIQUE,BOUTIQUE_CATS,boutiqueItem,inBoutiqueCat,wearSlot} from '../boutique-catalog.mjs?v=boutique-1';
+import {PRODUCTS} from '../store-catalog.mjs';
+import {createBoutiqueKit} from '../boutique-kit.js?v=boutique-1';
+import {registerBoutiqueDecor} from '../boutique-decor.js?v=boutique-1';
+import {createBoutiqueWear} from '../boutique-wear.js?v=boutique-1';
+import {createBoutiqueTrails} from '../boutique-trails.js?v=boutique-1';
+import {createBoutiqueFrames} from '../boutique-frames.js?v=boutique-1';
+
+export const id='boutique';
+const RAR={Common:['#9a8770','#5c4c3a'],Uncommon:['#5fa86b','#2e6b39'],Rare:['#4a8fd4','#215a92'],Epic:['#9a6ae0','#5f3aa0'],Legendary:['#e0a93c','#8a6110']};
+export function install(G){
+ const THREE=G.THREE,W=G.world,S=G.save,M=G.money,T=G.tables,U=G.ui,art=W.ranchBuilderArt;
+ const kit=createBoutiqueKit({THREE,anisotropy:8}),decor=registerBoutiqueDecor({art,kit});
+ const scene=G.scene||W.scene,player=G.horse.player;
+ const trails=createBoutiqueTrails({THREE,scene,kit,groundH:W.groundH}),frames=createBoutiqueFrames({kit}),wear=createBoutiqueWear({THREE,kit,G});
+ const byKind=k=>BOUTIQUE.filter(i=>i.kind===k),toast=m=>G.toast(m);
+ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ S.ensure(s=>{const b=s.boutique=s.boutique||{};b.own=b.own||{};b.wear=b.wear||{};s.accInv=s.accInv||{};});
+
+ /* ---- hand each kind to the system that runs it ---- */
+ const ICON={lights:'🏮',garden:'🌷',pets:'🐾',holiday:'🎄',buildings:'🏡'};
+ const money=i=>i.gems?{gems:i.gems}:{price:i.coins};
+ for(const i of byKind('decor'))T.DECOR_CAT[i.id]={label:i.name,emoji:ICON[i.cat]||'🪵',cat:i.cat==='garden'?'garden':i.cat==='pets'?'stable':'yard',...money(i),r:i.r,...(i.flat?{flat:true}:{}),boutique:true,blurb:i.desc,mk(){}};
+ if(G.ranch&&G.ranch.BUILDINGS)for(const i of byKind('building'))G.ranch.BUILDINGS[i.id]={label:i.name,emoji:ICON.buildings,price:i.coins,pts:i.pts,r:0,precise:true,blurb:i.desc,boutique:true,mk:()=>art.create(i.id)};
+ const HS=G.mastery&&G.mastery.HS;
+ if(HS){
+  for(const i of byKind('horse'))G.mastery.ACC.push({id:i.id,slot:i.slot,lbl:i.name,desc:i.desc,...(i.gems?{g:i.gems}:{c:i.coins}),col:i.col,col2:i.col2,boutique:true});
+  const accessory=HS.accessory;
+  HS.accessory=(def,rig,mount)=>{if(!def||!def.boutique)return accessory(def,rig,mount);
+   try{return wear.horse(boutiqueItem(def.id),rig,mount,{hairMeshes:()=>HS.hairMeshes(rig,mount),prepare:HS.prepareGeometry});}
+   catch(e){console.warn('boutique horse wear',def.id,e);return null;}};
+ }
+
+ /* ---- owning and using ---- */
+ const fresh=()=>S.fresh()||{},rideIdx=()=>G.horse.rideIdx();
+ const priceTxt=i=>i.gems?i.gems+' 💎':i.coins.toLocaleString('en-US')+' 🪙';
+ const count=(i,s)=>i.kind==='decor'?(s.decor||[]).filter(d=>d.t===i.id).length:i.kind==='building'?Object.values((s.land&&s.land.b)||{}).filter(b=>b.t===i.id).length:0;
+ function owned(id,s=fresh()){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='decor'||i.kind==='building')return count(i,s)>0;if(i.kind==='horse')return !!(s.accInv&&s.accInv[id]);return !!(s.boutique&&s.boutique.own[id])||paidFor(id);}
+ const outfitOn=(i,s)=>{const r=s.rider||{};return Object.keys(i.look).every(k=>String(r[k]||'').toLowerCase()===String(i.look[k]).toLowerCase());};
+ function worn(id,s=fresh()){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='horse'){const h=(s.horses||[])[rideIdx()];return !!(h&&h.acc&&h.acc[i.slot]===id);}if(i.kind==='outfit')return outfitOn(i,s);const k=wearSlot(i);return !!(k&&s.boutique&&s.boutique.wear[k]===id);}
+ /* sample bundles bought in the test store come back as verified rights, never from the save */
+ let looks=[];const paidFor=id=>looks.some(l=>PRODUCTS[l]&&PRODUCTS[l].items&&PRODUCTS[l].items.includes(id));
+ G.on('commerceAccount',a=>{if(!a)return;looks=a.wallet&&a.wallet.held?[]:(a.looks||[]).slice();const s=fresh(),gone=Object.values((s.boutique||{wear:{}}).wear).filter(id=>!owned(id,s));if(gone.length)gone.forEach(off);});
+ function buy(id,quiet){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='decor'||i.kind==='building')return place(id);if(i.kind==='horse')return G.mastery.buyAcc(id);
+  let ok=false,msg='';S.sync(s=>{s.boutique=s.boutique||{own:{},wear:{}};if(s.boutique.own[id]){msg='You already have the '+i.name+'.';return;}if(i.gems){if((s.gems||0)<i.gems){msg='You have '+(s.gems||0)+' of the '+i.gems+' 💎 for this.';return;}s.gems-=i.gems;}else{if((s.coins||0)<i.coins){msg='You have '+(s.coins||0).toLocaleString('en-US')+' of the '+i.coins.toLocaleString('en-US')+' 🪙 for this.';return;}s.coins-=i.coins;}s.boutique.own[id]=Date.now();ok=true;});
+  if(ok){M.refreshWallet();G.sCoin();use(id,true);msg=i.name+' is yours.';}if(!quiet||!ok)toast(msg);return ok;}
+ function use(id,quiet){const i=boutiqueItem(id);if(!i||!owned(id))return false;if(i.kind==='horse')return G.mastery.wearAcc(i.slot,id);
+  if(i.kind==='outfit'){S.sync(s=>{s.rider=s.rider||{};if(!BOUTIQUE.some(o=>o.kind==='outfit'&&outfitOn(o,s)))s.boutique.before={outfit:s.rider.outfit||'riding',shirt:s.rider.shirt||null,pants:s.rider.pants||null,boots:s.rider.boots||null,helmet:s.rider.helmet||null};Object.assign(s.rider,i.look);});dress();}
+  else{const k=wearSlot(i);if(!k)return false;S.sync(s=>{s.boutique.wear[k]=id;});apply();}
+  if(!quiet){G.sChime&&G.sChime();toast(i.name+' on.');}return true;}
+ function off(id){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='horse')return G.mastery.wearAcc(i.slot,'off');if(i.kind==='outfit'){S.sync(s=>{Object.assign(s.rider,s.boutique.before||{outfit:'riding',shirt:null,pants:null,boots:null,helmet:null});});dress();return true;}const k=wearSlot(i);S.sync(s=>{if(s.boutique&&s.boutique.wear[k]===id)delete s.boutique.wear[k];});apply();return true;}
+ function dress(){const R=player.rider,s=fresh();if(G.wardrobe&&R&&!G.wardrobe.applyRiderLook(R,G.wardrobe.fitOf(s)))G.horse.reloadHorses();gearKey='';}
+ function place(id){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='building'){G.hidePanels&&G.hidePanels();U.openBuild();toast('Pick one of your plots under Land, then choose '+i.name+'.');return true;}G.ranchSys.startPlace(id);return G.ranchSys.build.type===id;}
+
+ /* ---- arena fences ---- */
+ const fenceSets=new Map();
+ function skinFence(g,type){for(const o of g.children)if(o.userData.bqFence)o.removeFromParent();for(const o of g.children)if(o.userData.bqHid){o.visible=true;delete o.userData.bqHid;}if(!type)return;for(const o of g.children)if(!o.isSprite&&o.visible){o.visible=false;o.userData.bqHid=true;}const f=art.create(type);if(f){f.userData.bqFence=type;f.name='Arena fence '+type;g.add(f);}}
+ function applyFences(type){const list=(G.course&&G.course.practiceJumps)||[];for(const j of list)if(j.g&&fenceSets.get(j.g)!==type){fenceSets.set(j.g,type);skinFence(j.g,type);}}
+ G.on('courseStart',c=>{const type=(fresh().boutique||{wear:{}}).wear.jumps;if(!type||!c||c.race||c.dressage)return;for(const j of c.jumps||[])if(j.g&&!j.ring)skinFence(j.g,type);});
+
+ /* ---- putting everything that is on, on ---- */
+ let on={},gearKey='',petKey='';
+ function apply(){on={...((fresh().boutique||{}).wear||{})};trails.set(boutiqueItem(on.trail)?.make||null);applyFences(on.jumps||null);gearKey='';petKey='';slow=1;}
+ G.photoFrame=src=>{const i=boutiqueItem(on.frame);if(!i)return src;const s=fresh(),d=new Date();const out=frames.compose(src,i.make,{ranch:s.ranchName||'Meadowlark Ranch',date:d.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})});showPrint(out,i);return out;};
+ let printT=0;
+ function showPrint(cv,i){const now=performance.now();if(now-printT<1500)return;printT=now;let el=document.getElementById('bqPrint');if(!el){el=document.createElement('div');el.id='bqPrint';el.setAttribute('aria-hidden','true');el.style.cssText='position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:60;pointer-events:none;transform:translate(-50%,12px);opacity:0;transition:opacity .3s,transform .3s;filter:drop-shadow(0 8px 18px rgba(20,12,6,.45))';document.body.appendChild(el);}
+  const c=document.createElement('canvas');c.width=Math.min(640,cv.width);c.height=Math.round(c.width*cv.height/cv.width);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);c.style.cssText='display:block;width:min(38vw,320px);height:auto;border-radius:3px';el.replaceChildren(c);const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;if(calm)el.style.transition='none';requestAnimationFrame(()=>{el.style.opacity='1';el.style.transform='translate(-50%,0)';});clearTimeout(showPrint.t);showPrint.t=setTimeout(()=>{el.style.opacity='0';el.style.transform=calm?'translate(-50%,0)':'translate(-50%,12px)';},3400);void i;}
+ const calmQ=matchMedia('(prefers-reduced-motion: reduce)');let slow=0;
+ const pos={x:0,y:0,z:0,heading:0,speed:0,riding:true},smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+ G.on('tick',(dt,t)=>{
+  pos.x=player.pos.x;pos.z=player.pos.z;pos.y=W.groundH(pos.x,pos.z)+(player.y||0);pos.heading=player.heading;pos.speed=player.speed;pos.riding=!player.onFoot;
+  trails.tick(dt,t,pos,G.camera||G.cam&&G.cam.camera,calmQ.matches);
+  slow+=dt;if(slow>.4){slow=0;const d=G.time.dayT(),elev=-12+66*(.5-.5*Math.cos(d*Math.PI*2));decor.setNight(1-smooth(-4,14,elev));
+   const R=player.rider;try{gearKey=wear.rider(R,on,gearKey);}catch(e){if(!wear.warned){wear.warned=1;console.warn('boutique rider gear',e);}}
+   try{petKey=wear.pet(G.pets&&G.pets.comp&&G.pets.comp(),on.collar,petKey);}catch(e){if(!wear.warnedPet){wear.warnedPet=1;console.warn('boutique collar',e);}}}
+  if(!calmQ.matches)animate(dt,t);
+ });
+ /* sails, water and flames that are standing near enough to see */
+ let sails=[],sailT=0;
+ function animate(dt,t){sailT-=dt;if(sailT<0){sailT=2;sails=[];const b=(fresh().land||{}).b||{};if(Object.values(b).some(x=>x.t==='bq_windmill'))scene.traverse(o=>{if(o.name==='Boutique | turning sails')sails.push(o);});}for(const o of sails)o.rotation.z+=dt*.55;decor.materials.flame.emissiveIntensity=1.7+.5*Math.sin(t*9.1)+.35*Math.sin(t*23.7);wear.tick(dt,t);}
+
+ /* ---- the shop shelf ---- */
+ let cat='all';
+ function row(i,s){const have=owned(i.id,s),w=worn(i.id,s),n=count(i,s),rar=RAR[i.rarity],can=i.gems?(s.gems||0)>=i.gems:(s.coins||0)>=i.coins,place1=i.kind==='decor'||i.kind==='building';
+  const verb=place1?(i.kind==='building'?'Build':'Place'):'Buy',b=(op,txt,cls='',label='')=>'<button type="button" class="'+cls+'" data-fx="bq:'+op+':'+i.id+'"'+(label?' aria-label="'+esc(label)+'"':'')+'>'+txt+'</button>';
+  const act=have&&!place1?(w?b('off','Take off','',(i.kind==='trail'||i.kind==='frame'||i.kind==='jumps'?'Turn off ':'Take off ')+i.name):b('use',{outfit:'Wear',gear:'Wear',horse:'Put on',collar:'Put on'}[i.kind]||'Use','claimBtn','Use '+i.name)):b(place1?'place':'buy',(place1?verb+' · ':'')+priceTxt(i),can?'claimBtn':'',verb+' '+i.name+' for '+(i.gems?i.gems+' gems':i.coins+' coins'));
+  return '<div class="evrow s2-row'+(have?' done':'')+(!have&&!can?' s2-cant':'')+'" data-s2="1" data-s2rar="'+i.rarity+'" data-bq="'+i.id+'" style="--rar:'+rar[0]+';--rar-ink:'+rar[1]+'"><span class="mk-thumb"><img class="mk-thumb-img" src="'+i.pic+'" alt="" loading="lazy" decoding="async" width="128" height="128"></span><div class="s2-copy"><div class="s2-title"><b>'+esc(i.name)+'</b><span class="s2-rar">'+i.rarity+'</span></div><div class="s2-meta">'+esc(i.desc)+(n?' · '+n+' on your ranch':w?' · On now':have?' · Yours':'')+'</div></div><div class="s2-trail"><div class="s2-trail-row">'+act+'</div></div></div>';}
+ function render(s){const list=BOUTIQUE.filter(i=>inBoutiqueCat(i,cat)),mine=BOUTIQUE.filter(i=>owned(i.id,s)).length;
+  return '<section class="bq-root" aria-label="New arrivals"><p class="sub" style="font-size:12.5px;margin:0 0 6px">'+BOUTIQUE.length+' new things, all bought with coins and gems you earn by playing. Everything stays on sale, holiday pieces too. You have '+mine+'.</p><div class="crow bq-cats" role="group" aria-label="Shelves" style="gap:6px;flex-wrap:wrap">'+BOUTIQUE_CATS.map(([k,l])=>'<button type="button" class="tabbtn'+(cat===k?' on':'')+'" aria-pressed="'+(cat===k)+'" style="min-height:44px" data-fx="bq:cat:'+k+'">'+l+'</button>').join('')+'</div>'+list.map(i=>row(i,s)).join('')+'</section>';}
+ U.shopTab({id:'boutique',label:'🎁 New arrivals',pos:1,render});
+ U.action('bq',a=>{const op=a[0],id=a[1];if(op==='cat'){cat=BOUTIQUE_CATS.some(c=>c[0]===id)?id:'all';}
+  else if(op==='place'){place(id);return;}
+  else if(op==='buy'){const i=boutiqueItem(id);if(!i)return;const go=()=>{if(buy(id))U.rerender&&U.rerender('shop');};if((i.coins||0)>=1500||(i.gems||0)>=10)U.confirm({title:'Buy '+i.name+'?',body:'This uses '+priceTxt(i)+' of what you have earned.',yes:'Buy',onYes:go});else go();return;}
+  else if(op==='use')use(id);else if(op==='off')off(id);
+  U.rerender&&U.rerender('shop');});
+ G.on('boot',()=>{apply();});G.on('state',o=>{o.boutique={own:Object.keys((fresh().boutique||{own:{}}).own),wear:{...on},trail:trails.live()};});
+ G.on('attachTack',()=>{gearKey='';});G.on('rebuild',()=>{gearKey='';});
+ G.boutique={items:BOUTIQUE,cats:BOUTIQUE_CATS,item:boutiqueItem,owned,worn,buy,use,off,place,row,apply,render,open:c=>{if(c)cat=c;U.openShop('boutique');},wear,trails,frames,kit,decor};
+}

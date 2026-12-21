@@ -198,14 +198,16 @@ export function install(G){
   else if(t==='house'){ g.add(A.buildCottage({variant:Math.abs(Math.round(sl.x+sl.z))%4})); }
   else if(t==='shed'){ g.add(A.buildOutbuilding({width:3.2,depth:2.6,height:2.4,animatedDoorOpening:{width:.9,height:1.7}})); }
   else if(['paddock','ring','well'].includes(t)){ g.add(W.ranchBuilderArt.create(t)); }
+  else if(def.mk){ const m=def.mk(); if(m)g.add(m); }   // buildings added by other packages bring their own model
   g.position.set(sl.x,W.groundH(sl.x,sl.z),sl.z); g.rotation.y=ry;
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   const sp=G.nameSprite(def.emoji+' '+def.label); sp.position.y=(g.children[0]&&g.children[0].userData.architecture&&g.children[0].userData.architecture.suggestedLabelY)||3.2; g.add(sp);
   scene.add(g); W.followCamera.register(g);
   if(def.r){rec.coll={x:sl.x,z:sl.z,r:def.r,building:sid};W.colliders.push(rec.coll);}
+  if(def.precise&&W.solidWorld){rec.solid=true;W.solidWorld.register(g,{primitives:true});}
   return rec;
  }
- function disposeBuilding(sid){const b=built[sid];if(!b)return;scene.remove(b.g);if(b.coll){const i=W.colliders.indexOf(b.coll);if(i>=0)W.colliders.splice(i,1);}delete built[sid];}
+ function disposeBuilding(sid){const b=built[sid];if(!b)return;scene.remove(b.g);if(b.solid)W.solidWorld.unregister(b.g);if(b.coll){const i=W.colliders.indexOf(b.coll);if(i>=0)W.colliders.splice(i,1);}delete built[sid];}
  function syncBuildings(){const s=S.fresh();if(!s)return;const want=(s.land&&s.land.b)||{};
   for(const sid in built)if(!want[sid]||want[sid].t!==built[sid].t)disposeBuilding(sid);
   for(const sid in want){if(built[sid]||!SLOTS[sid]||!BUILDINGS[want[sid].t])continue;const rec=buildMesh(sid,want[sid].t);if(rec){rec.t=want[sid].t;built[sid]=rec;}}
