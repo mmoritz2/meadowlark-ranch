@@ -70,29 +70,30 @@ const SUN_LOCAL=`vec3 rnSun=vec3(0.,1.,0.);
 #endif
 `;
 
-/* ---- skin -------------------------------------------------------------------------------------- */
-export function finishSkin(shader,state,kind,rimGLSL){
- surfaceVertex(shader,.34);
- const head=kind==='head';if(head)helmetUniforms(shader,state);
- swap(shader,'fragmentShader','#include <common>','#include <common>\nvarying vec4 vRainSurface;\n'+RAIN_NOISE_GLSL+(head?HEAD_DECL(rimGLSL):''));
- swap(shader,'fragmentShader','#include <lights_physical_pars_fragment>',`#include <lights_physical_pars_fragment>
-float rnShade=1.,rnThin=0.,rnLip=0.;
+const SKIN_LIGHT=`float rnShade=1.,rnThin=0.,rnLip=0.;
 void RE_Direct_RainSkin(const in IncidentLight directLight,const in vec3 p,const in vec3 n,const in vec3 v,const in vec3 cn,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){
  float ndl=dot(n,directLight.direction),ndv=saturate(dot(n,v));vec3 light=directLight.color*rnShade;
  // Red travels furthest under skin, so the edge of the light goes warm before it goes dark.
  vec3 wrap=vec3(.30,.13,.08),soft=clamp((ndl+wrap)/(1.+wrap),0.,1.);soft*=soft*(1.45-.45*soft);
  soft=mix(soft,vec3(saturate(ndl)),.35);
  reflectedLight.directDiffuse+=soft*light*BRDF_Lambert(material.diffuseColor);
- PhysicalMaterial oil=material;oil.roughness=max(.16,material.roughness*.52);
+ PhysicalMaterial oil=material;oil.roughness=max(.24,material.roughness*.62);
  float nl=saturate(ndl);
- reflectedLight.directSpecular+=nl*light*(.72*BRDF_GGX(directLight.direction,v,n,material)+mix(.16,.42,rnLip)*BRDF_GGX(directLight.direction,v,n,oil));
+ reflectedLight.directSpecular+=nl*light*(.66*BRDF_GGX(directLight.direction,v,n,material)+mix(.11,.42,rnLip)*BRDF_GGX(directLight.direction,v,n,oil));
  // Ears, nostrils and fingers let the sun through.
  float through=pow(saturate(dot(v,-normalize(directLight.direction+n*.45))),2.5)*.9+.10*saturate(.4-ndl);
  reflectedLight.directDiffuse+=directLight.color*rnThin*through*vec3(.95,.20,.075)*sqrt(material.diffuseColor)*.32;
  reflectedLight.directDiffuse+=light*saturate(ndl+.45)*pow(1.-ndv,4.)*material.diffuseColor*.05;
 }
 #undef RE_Direct
-#define RE_Direct RE_Direct_RainSkin`);
+#define RE_Direct RE_Direct_RainSkin`;
+/* ---- skin -------------------------------------------------------------------------------------- */
+export function finishSkin(shader,state,kind,rimGLSL){
+ surfaceVertex(shader,.34);
+ const head=kind==='head';if(head)helmetUniforms(shader,state);
+ swap(shader,'fragmentShader','#include <common>','#include <common>\nvarying vec4 vRainSurface;\n'+RAIN_NOISE_GLSL+(head?HEAD_DECL(rimGLSL):''));
+ swap(shader,'fragmentShader','#include <lights_physical_pars_fragment>',`#include <lights_physical_pars_fragment>
+${SKIN_LIGHT}`);
  swap(shader,'fragmentShader','#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  {float away=max(length(dFdx(vRainBind)),length(dFdy(vRainBind)));
   float mottle=rnNoise3(vRainBind*85.)+.5*rnNoise3(vRainBind*230.)-.75;
@@ -351,4 +352,19 @@ export function finishGarment(mesh,leather=false,waistShows=false){
   m.onBeforeCompile=shader=>{previous.call(m,shader);if(tuck)swap(shader,'vertexShader','#include <begin_vertex>','#include <begin_vertex>\ntransformed-=normal*'+tuck+';');leather?finishLeather(shader):finishCloth(shader,{weave,fold});};
   m.customProgramCacheKey=()=>key+(leather?'-rain-leather112':'-rain-cloth112-'+weave+'-'+fold+(tuck?'-tuck'+(waistShows?'-shown':''):''));m.needsUpdate=true;done++;}
  return done;
+}
+
+/* ---- the other rider ----------------------------------------------------------------------------- */
+/** The male rider keeps his own head, hair and shaders. He gets the same skin light, cloth, leather and
+    helmet; there is no baked light for his mesh. Run before the world receiver adds its hooks. */
+const LEGACY_RIM=`float rainHelmetRim(float th,float cy){float a=abs(th)/3.14159265;return a<.28?cy+.041-.028*(a/.28):a<.62?cy+.013-.053*((a-.28)/.34):cy-.040-.020*((a-.62)/.38);}\n`;
+export function finishLegacyRider(T,rig){
+ if(rig.kit?.body!=='m'||rig.finish112)return rig;
+ for(const m of new Set([rig.body?.material,rig.face?.material]))if(m?.isMeshStandardMaterial){const previous=m.onBeforeCompile,key=m.customProgramCacheKey();
+  m.onBeforeCompile=shader=>{previous.call(m,shader);swap(shader,'fragmentShader',/totalDiffuse=mix\(totalDiffuse,rider98Pigment\*rider98Soft,([\d.]+)\);/,'totalDiffuse=mix(totalDiffuse,rider98Pigment*rider98Soft,.22);');swap(shader,'fragmentShader','#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>\n'+SKIN_LIGHT);};
+  m.customProgramCacheKey=()=>key+'-skin112';m.needsUpdate=true;}
+ const dress=()=>{for(const m of rig.outfit?.meshes||[])finishGarment(m,false,!!rig.connectedWardrobe?.polo99Selected);for(const m of rig.boots||[])finishGarment(m,true);};
+ const outfit=rig.setOutfit;rig.setOutfit=(...args)=>{const result=outfit.apply(rig,args);dress();return result;};dress();
+ const hat=rig.kit.helmetGeo,cap=rig.helmet?.children.find(m=>m.geometry===hat?.shell)?.material;if(cap)finishHelmet(T,cap,hat,{rim:LEGACY_RIM});
+ rig.finish112={source:'shared rider finish'};return rig;
 }
