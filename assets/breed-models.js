@@ -7,6 +7,7 @@ import {applyNativeFjordGroom,prepareNativeFjordCrest} from './native-fjord-groo
 import {applyNativeEquestrianGroom,prepareNativeEquestrianGroom} from './native-equestrian-groom.js?v=horse-realism-20261020a';
 import {NATIVE_BREED_PROFILES,nativeBreedProfile} from './native-breed-profiles.js?v=dragon-acting-1';
 import {nativeRosterProfiles,applyNativeRosterShape} from './native-roster.js?v=draft-collar-1';
+import {easeNativeNeck} from './native-neck-topline.mjs?v=neck-topline-2';
 import {createNativeHorseFantasy} from './native-horse-fantasy.js?v=equestrian-style-20261012';
 import {dragonProfiles,dragonProfile,configureDragonAppearance,attachDragonBreath} from './dragon-roster.js?v=dragon-roster-1';
 export function createBreedLibrary({THREE, GLTFLoader, clone}) {
@@ -93,6 +94,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
       pending.set(key,Promise.all([source,roster,motion]).then(([source,roster,extra])=>construct(()=>{
         let g={...source,scene:spec.nativeKind==='horse'?cloneSharedNativeHorse(source.scene):clone(source.scene)};
         if(roster){g.nativeNeutralCoat=bodyIn(g.scene,spec)?.material.map;const [binary,coat]=roster;applyNativeRosterShape({THREE,gltf:g,spec,binary,coat});prepareNativeFjordCrest({THREE,gltf:g,spec,binary});prepareNativeEquestrianGroom({THREE,gltf:g,spec,binary});}
+        easeNativeNeck({THREE,gltf:g,spec});
         if(extra){const replaced=new Set(extra.animations.map(c=>c.name));g={...g,animations:[...g.animations.filter(c=>!replaced.has(c.name)),...extra.animations]};}
         return spec.nativeBreed?prepareNative(g,key,spec):prepare(g,key,spec);
       })).catch(e=>{pending.delete(key);throw e;}));
