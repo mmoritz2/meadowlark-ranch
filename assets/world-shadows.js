@@ -1,14 +1,15 @@
 // One terrain-following sun shadow map. Lower quality reduces resolution and
 // coverage; it does not remove the shadows that give the landscape its depth.
+const NORMAL_BIAS_TEXELS=1.5;
 export function createWorldShadows({THREE,renderer,light,heightAt}) {
   const presets={low:{map:1024,radius:52},medium:{map:2048,radius:76},high:{map:4096,radius:100}};
-  const state={tier:'high',mapSize:0,span:0,ground:0};
+  const state={tier:'high',mapSize:0,span:0,normalBias:0,ground:0};
   let preset=presets.high;
   const centre=new THREE.Vector3(),direction=new THREE.Vector3(),right=new THREE.Vector3(),vertical=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
   const camera=light.shadow.camera;
   light.castShadow=true;
   camera.near=1;camera.far=380;
-  light.shadow.bias=-.000035;light.shadow.normalBias=.022;
+  light.shadow.bias=-.000035;
   function setQuality(tier){
     state.tier=tier;preset=presets[tier]||presets.high;
     const size=Math.min(preset.map,renderer.capabilities.maxTextureSize);
@@ -23,7 +24,13 @@ export function createWorldShadows({THREE,renderer,light,heightAt}) {
     if(Math.abs(camera.right-radius)>.001){
       camera.left=camera.bottom=-radius;camera.right=camera.top=radius;camera.updateProjectionMatrix();
     }
-    state.span=radius*2;state.ground=heightAt(position.x,position.z);
+    state.span=radius*2;
+    // Soft filtering compares a receiver with neighbouring texels. Without an
+    // offset of about one and a half of them a curved flank shadows itself in
+    // contour stripes. A texel is 5 cm on High and 10 cm on Low, so the offset
+    // is measured in texels rather than fixed in metres.
+    light.shadow.normalBias=state.normalBias=state.span/state.mapSize*NORMAL_BIAS_TEXELS;
+    state.ground=heightAt(position.x,position.z);
     centre.set(position.x,state.ground,position.z);direction.copy(sunDirection).normalize();
     right.crossVectors(up,direction).normalize();vertical.crossVectors(direction,right).normalize();
     // Snap in light space, so a small camera movement does not slide the shadow
