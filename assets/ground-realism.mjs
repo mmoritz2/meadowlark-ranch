@@ -1,9 +1,9 @@
-import {createGroundField,GROUND_FIELD} from './ground-field.mjs?v=ground-field-1';
+import {createGroundField,GROUND_FIELD} from './ground-field.mjs?v=ground-field-3';
 // Composes the final riding ground on top of terrain-realism.js: natural turf
 // colour, tracks and waterlines drawn by the ground itself, woodland floor,
 // gathered snow and arena footing. The four photographed layers live in two
 // texture arrays, so all of this costs three samplers and frees five.
-export const GROUND_REALISM='ground-realism-1';
+export const GROUND_REALISM='ground-realism-2';
 export const GROUND_LAYERS=Object.freeze({trail:0,sand:1,pebbles:2,woodland:3,metres:Object.freeze([2.4,2.1,2.0,2.2])});
 const Q=GROUND_FIELD,f=v=>Number.isInteger(v)?v+'.0':String(v);
 
@@ -12,6 +12,7 @@ const HEADER=`
       uniform highp sampler2DArray groundLayers;
       uniform highp sampler2DArray groundRelief;
       uniform float groundReady;
+      uniform vec3 groundSnowPad;
 `;
 export const LAYER_GLSL=`
       // Two turned copies of one scan, traded by slow noise: no visible repeat.
@@ -26,7 +27,7 @@ export const LAYER_GLSL=`
       }
 `;
 const FIELDS=`
-      float gPathD=${f(Q.pathHigh)},gShoreD=${f(Q.shoreHigh)},gTread=0.0,gHollow=0.0,gFine=.5,gBare=0.0,gRough=.95;
+      float gPathD=${f(Q.pathHigh)},gShoreD=${f(Q.shoreHigh)},gTread=0.0,gHollow=0.0,gFine=.5,gBare=0.0,gRough=.95,gPool=0.0;
       vec2 gSlope=vec2(0.0);
       #ifndef OUTER_LANDSCAPE
         if(groundReady>.5){
@@ -63,7 +64,7 @@ const FINAL=`
         float gYard=smoothstep(.30,.86,gTread*1.05+(gFine-.5)*.65+(stand-.5)*.45);
         float gWant=max(max(gCore,gScuff),gYard);
         gWant=smoothstep(.24,.76,gWant+(gSoilHigh-gSward)*1.3*gWant*(1.0-gWant));
-        float gCrown=(1.0-smoothstep(-1.62,-1.18,gPathD))*smoothstep(.44,.66,tNoise(p*.34+vec2(5.0,71.0))*.55+gFine*.45);
+        float gCrown=(1.0-smoothstep(-1.62,-1.18,gPathD))*smoothstep(-2.7,-2.2,gPathD)*smoothstep(.44,.66,tNoise(p*.34+vec2(5.0,71.0))*.55+gFine*.45);
         gWant*=1.0-gCrown*.72*(1.0-gCold)*(1.0-canyon);
         if(gWant>.003){
           float gRut=(gPathD+1.02)/.34;gRut=exp(-gRut*gRut);
@@ -80,6 +81,9 @@ const FINAL=`
             gDirt=mix(gDirt*vec3(.72,.80,.88),snowTex*vec3(.80,.86,.94),gPack*.86);
           }
           surface=mix(surface,gDirt,gWant);
+          // Rain stands in the ruts and hollows of bare ground.
+          gPool=wetWeather*gWant*(1.0-gCold)*(1.0-smoothstep(.04,.13,grade))*smoothstep(.50,.62,tNoise(p*.47+vec2(23.0,5.0))*.62+gFine*.16+gRut*.12+clamp(gHollow,0.0,1.0)*.20);
+          surface*=mix(vec3(1.0),vec3(.40,.41,.42),gPool);
           gSlope=gSoilSlope*(1.0-gCold*.6);gRough=.94;gBare=gWant;
         }
         // Waterline: silt under the surface, dark wet mud and washed stones,
@@ -109,7 +113,7 @@ const FINAL=`
 const NORMAL=`
       #if !defined(OUTER_LANDSCAPE)&&!defined(CHEAP_GROUND)
         if(gBare>.003&&upClose>.005){
-          vec3 gFacing=normalize(wn+vec3(gSlope.x,0.0,gSlope.y)*.95*upClose);
+          vec3 gFacing=normalize(wn+vec3(gSlope.x,0.0,gSlope.y)*.95*upClose*(1.0-gPool));
           normal=normalize(mix(normal,normalize(mat3(viewMatrix)*gFacing),gBare));
         }
       #endif
@@ -130,11 +134,20 @@ export function patchGroundRealism(shader){
    '      float wet  = max(1.0-smoothstep(1.0,3.4,riverDistance),(1.0-smoothstep(0.5,2.0,streamDistance))*streamLive);'+FIELDS],
   ['      float amber  = 1.0-smoothstep(86.0,132.0,',`      #ifndef OUTER_LANDSCAPE
         // Snow gathers or it does not: thin even cover never looks like snow.
-        if(groundReady>.5)snow=smoothstep(.20,.60,snow+((stand-.5)*.62+(grain-.5)*.34+(gFine-.5)*.16)*4.0*snow*(1.0-snow));
+        if(groundReady>.5){
+          // The village snowfield lies over the low ground again, broken by
+          // scoured crowns, thin under trees, and ragged where it melts out.
+          float gWinter=1.0-smoothstep(54.0,122.0,length(p-vec2(-160.0,-210.0))+ecoA*.45);
+          float gField=gWinter*(.70-.34*canopy+.30*gHollow)*(1.0-smoothstep(.34,.70,grade));
+          snow=max(snow,gField);
+          snow=smoothstep(.20,.60,snow+((stand-.5)*.62+(grain-.5)*.34+(gFine-.5)*.16)*4.0*snow*(1.0-snow));
+          thawLitter*=1.0-snow;
+        }
       #endif
       float amber  = 1.0-smoothstep(86.0,132.0,`],
   ['      float frostPowderAmount=mix(',`      #ifndef OUTER_LANDSCAPE
-        if(groundReady>.5)frostDeposit=smoothstep(.13,.46,frostDeposit+((stand-.5)*.55+(grain-.5)*.32+(gFine-.5)*.16)*(.30+2.4*frostDeposit*(1.0-frostDeposit)));
+        frostDeposit=max(frostDeposit,1.0-smoothstep(groundSnowPad.z-2.5,groundSnowPad.z+3.0,distance(p,groundSnowPad.xy)+(edgeHi-.5)*4.0));
+        if(groundReady>.5)frostDeposit=smoothstep(.09,.38,frostDeposit+((stand-.5)*.55+(grain-.5)*.32+(gFine-.5)*.16)*(.30+2.4*frostDeposit*(1.0-frostDeposit)));
       #endif
       float frostPowderAmount=mix(`],
   ['      if(canopy>0.003) surface = mix(turf, earth*(0.78+0.26*stand), canopy*0.60);',
@@ -152,7 +165,7 @@ export function patchGroundRealism(shader){
   ['        if(rocky>.1)groundARM=mix(groundARM,texture2D(stoneARM,rockUVy).rgb,rocky);','        if(rocky>.1)groundARM=mix(groundARM,vec3(.90,.84,0.0),rocky);'],
   ['vec3 groundARM=texture2D(meadowARM,uv).rgb;','vec3 groundARM=vec3(.93,.92,0.0);'],
   [meso,meso+NORMAL],
-  ['        roughnessFactor=mix(roughnessFactor,.97,snow);\n','        roughnessFactor=mix(roughnessFactor,.97,snow);\n        roughnessFactor=mix(roughnessFactor,gRough,gBare*(1.0-rainWet*.6));\n'],
+  ['        roughnessFactor=mix(roughnessFactor,.97,snow);\n','        roughnessFactor=mix(roughnessFactor,.97,snow);\n        roughnessFactor=mix(roughnessFactor,gRough,gBare*(1.0-rainWet*.6));\n        roughnessFactor=mix(roughnessFactor,.06,gPool);\n'],
  ];
  let fragment=shader.fragmentShader;const missing=[];
  for(const[anchor,replacement]of edits){if(fragment.split(anchor).length!==2){missing.push(anchor.trim().slice(0,70));continue;}fragment=fragment.replace(anchor,()=>replacement);}
@@ -169,19 +182,22 @@ async function pixels(url,width,height){
  return new Uint8Array(context.getImageData(0,0,width,height).data.buffer);
 }
 
-export function installGroundRealism({THREE,renderer,material,routes,heights,segments,heightAt,waters}){
+export function installGroundRealism({THREE,renderer,material,routes,courts=[],heights,segments,heightAt,waters}){
  // Texture ids come from Math.random; the seeded world must not notice them.
  const ambient=Math.random;let uuid=0;Math.random=()=>(uuid=(uuid+.6180339887)%1);
  try{
-  const field=createGroundField({THREE,heights,segments,heightAt,waters});field.setRoutes(routes);
+  const field=createGroundField({THREE,heights,segments,heightAt,waters});field.setRoutes([...routes,...courts]);
   const array=(size,srgb)=>{
    const t=new THREE.DataArrayTexture(new Uint8Array(4*4),1,1,4);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;
    t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;
    t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;t.userData.size=size;return t;
   };
   const layers=array(1024,true),relief=array(512,false),ready={value:0};
-  const uniforms={groundField:{value:field.texture},groundLayers:{value:layers},groundRelief:{value:relief},groundReady:ready};
-  const state={profile:GROUND_REALISM,field,uniforms,installed:null,errors:[],ready:null};
+  const uniforms={groundField:{value:field.texture},groundLayers:{value:layers},groundRelief:{value:relief},groundReady:ready,groundSnowPad:{value:new THREE.Vector3(1e5,1e5,0)}};
+  const state={profile:GROUND_REALISM,field,uniforms,installed:null,errors:[],ready:null,
+   setSnowPad(x,z,r){uniforms.groundSnowPad.value.set(x,z,r);},
+   // Where hooves and boots pass every day: round buildings, gates, troughs.
+   treadAround(solids,busy=[]){field.setTread([...solids.filter(c=>c.r>1.6&&!c.landform&&!c.plant&&!c.decor).map(c=>({x:c.x,z:c.z,r:c.r+.2,spread:1.7,strength:.62})),...busy]);}};
   state.ready=Promise.all([[layers,'ground_albedo'],[relief,'ground_relief']].map(async([texture,name])=>{
    const size=texture.userData.size,data=await pixels(`./assets/textures/ground/${name}.webp`,size,size*4);
    texture.dispose();texture.image={data,width:size,height:size,depth:4};texture.needsUpdate=true;
@@ -194,7 +210,7 @@ export function installGroundRealism({THREE,renderer,material,routes,heights,seg
   material.customProgramCacheKey=()=>key()+'|'+GROUND_REALISM;
   const setPaths=material.userData.setPaths;
   Object.defineProperty(material.userData,'groundRealism',{value:state,enumerable:false,configurable:true});
-  material.userData.setPaths=(lines,width=2.9,strength=1)=>{setPaths(lines,width,strength);field.setRoutes((lines||[]).map(l=>Array.isArray(l)?{pts:l,width}:{pts:l.pts,width:l.width??l.w??width}).filter(r=>r.pts?.length>1));};
+  material.userData.setPaths=(lines,width=2.9,strength=1)=>{setPaths(lines,width,strength);field.setRoutes([...(lines||[]).map(l=>Array.isArray(l)?{pts:l,width}:{pts:l.pts,width:l.width??l.w??width}).filter(r=>r.pts?.length>1),...courts]);};
   material.needsUpdate=true;return state;
  }finally{Math.random=ambient;}
 }

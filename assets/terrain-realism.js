@@ -666,9 +666,30 @@ export function createTerrainSurface({THREE, renderer, grass, bump, managedAt=()
   return {material, setTrees, setPaths};
 }
 
+const WATER_WAVES=`
+vec3 waveField(vec2 q){
+  vec2 i=floor(q),f=fract(q),u=f*f*(3.0-2.0*f),du=6.0*f*(1.0-f);
+  vec4 h=vec4(0.0);
+  for(int k=0;k<4;k++){vec3 s=fract(vec3((i+vec2(mod(float(k),2.0),floor(float(k)*.5))).xyx)*.1031);s+=dot(s,s.yzx+33.33);h[k]=fract((s.x+s.y)*s.z);}
+  return vec3(mix(mix(h.x,h.y,u.x),mix(h.z,h.w,u.x),u.y),mix(h.y-h.x,h.w-h.z,u.y)*du.x,mix(h.z-h.x,h.w-h.y,u.x)*du.y);
+}
+vec2 waveSlope(vec2 q,float t,float near){
+  const mat2 turn=mat2(.8,.6,-.6,.8);
+  vec2 slope=waveField(q*.40+vec2(t*.07,-t*.05)).yz*.024;
+  slope+=(waveField(turn*q*1.07+vec2(-t*.15,t*.11)).yz*turn)*.024;
+  if(near>.01){
+    vec2 r=turn*(turn*q);
+    slope+=near*((waveField(r*2.9+vec2(t*.31,t*.22)).yz*turn)*turn)*.024;
+    slope+=near*waveField(q.yx*6.7+vec2(-t*.52,t*.44)).zy*.014;
+  }
+  return slope;
+}
+`;
 export function createRiverMaterial({THREE, map}) {
   const time={value:0};
   const reflection={map:{value:null},matrix:{value:new THREE.Matrix4()},amount:{value:0},level:{value:0}};
+  // Distance to the real waterline (ground-field.mjs), bound once it exists.
+  const shoreline={map:{value:null},ready:{value:0}};
   const material=new THREE.MeshPhysicalMaterial({map,color:0x285b52,roughness:.095,metalness:0,
     ior:1.333,clearcoat:.72,clearcoatRoughness:.13,side:THREE.DoubleSide,transparent:true,opacity:.94,depthWrite:false});
   material.envMapIntensity=1.15;
@@ -677,26 +698,44 @@ export function createRiverMaterial({THREE, map}) {
     sh.uniforms.waterReflection=reflection.map;sh.uniforms.waterReflectionMatrix=reflection.matrix;
     sh.uniforms.waterReflectionAmount=reflection.amount;
     sh.uniforms.waterReflectionLevel=reflection.level;
+    sh.uniforms.waterShore=shoreline.map;sh.uniforms.waterShoreReady=shoreline.ready;
     sh.vertexShader='varying vec3 waterWorld; varying vec2 waterBankUV;\n'+sh.vertexShader;
     sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       waterWorld=(modelMatrix*vec4(position,1.0)).xyz;waterBankUV=uv;`);
-    sh.fragmentShader='varying vec3 waterWorld; varying vec2 waterBankUV; uniform float waterTime; uniform sampler2D waterReflection; uniform mat4 waterReflectionMatrix; uniform float waterReflectionAmount,waterReflectionLevel;\n'+sh.fragmentShader;
+    sh.fragmentShader='varying vec3 waterWorld; varying vec2 waterBankUV; uniform float waterTime; uniform sampler2D waterReflection; uniform mat4 waterReflectionMatrix; uniform float waterReflectionAmount,waterReflectionLevel; uniform sampler2D waterShore; uniform float waterShoreReady;\n'+WATER_WAVES+sh.fragmentShader;
     sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`
-      // Two advecting wave fields produce moving specular reflections at real world scale.
       float wx=waterWorld.x, wz=waterWorld.z, wt=waterTime;
-      float rip=sin(wx*2.7+wz*1.4-wt*1.8)*sin(wx*.7-wz*3.2-wt*.85);
-      float swell=sin(wx*.48+wz*.63-wt*.55);
+      // Metres in from the waterline where it is known; other pools keep
+      // their own depth colouring from vertices or bank coordinates.
+      float inShore=-12.0;
+      if(waterShoreReady>.5)inShore=4.0-texture2D(waterShore,(waterWorld.xz+500.0)/1000.0).g*16.0;
+      float shoreKnown=smoothstep(-2.6,-1.6,inShore);
       float fresnel=pow(1.0-abs(dot(normalize(cameraPosition-waterWorld),vec3(0,1,0))),4.0);
+      // Uneven drifting tone; other waterways build on this exact line.
+      float rip=waveField(waterWorld.xz*1.9+vec2(wt*.22,-wt*.15)).x*2.0-1.0;
+      float swell=waveField(waterWorld.xz*.31+vec2(-wt*.05,wt*.07)).x*2.0-1.0;
       diffuseColor.rgb*=.86+rip*.025+swell*.035;
       diffuseColor.a*=mix(.72,1.0,fresnel);
-      ${fade?`float bankDepth=smoothstep(0.0,.32,min(waterBankUV.y,1.0-waterBankUV.y));
+      if(shoreKnown>.001){
+        // Clear shallows show the stones; the bed fades into dark, green depth.
+        float shelf=smoothstep(.05,3.2,inShore+(waveField(waterWorld.xz*.6).x-.5)*.7);
+        vec3 deepWater=mix(vec3(.105,.112,.062),vec3(.018,.046,.041),shelf);
+        float body=smoothstep(-.12,.38,inShore)*mix(.30,.95,shelf)*mix(.86,1.0,fresnel);
+        // A thin broken lap of froth where ripples die on the bank.
+        float lap=smoothstep(.62,.80,waveField(waterWorld.xz*2.3+vec2(wt*.11,-wt*.07)).x+.22*sin(wt*.7+waterWorld.x*.9))
+          *smoothstep(-.10,.06,inShore)*(1.0-smoothstep(.10,.42,inShore));
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(deepWater,vec3(.62,.66,.62),lap*.40),shoreKnown);
+        diffuseColor.a=mix(diffuseColor.a,max(body,lap*.34),shoreKnown);
+      }
+      ${fade?`float bankDepth=mix(smoothstep(0.0,.32,min(waterBankUV.y,1.0-waterBankUV.y)),1.0,shoreKnown);
       diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.28,1.13,.85),diffuseColor.rgb,bankDepth);
       diffuseColor.a*=mix(.45,1.0,bankDepth);`:''}
     `);
     sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       float micro=1.0-smoothstep(16.0,85.0,length(vViewPosition));
-      float dx=.032*cos(wx*.48+wz*.63-wt*.55)+micro*(.045*cos(wx*2.7+wz*1.4-wt*1.8)+.025*cos(wx*6.7-wz*3.1+wt*2.1));
-      float dz=.024*cos(wx*.48+wz*.63-wt*.55)+micro*(.038*cos(wx*1.2+wz*4.1-wt*1.3)+.018*sin(wx*4.3+wz*7.1-wt*2.4));
+      // Drifting noise, not sine trains: crossed sines drew the regular stripes.
+      vec2 waves=waveSlope(waterWorld.xz,wt,micro);
+      float dx=waves.x,dz=waves.y;
       normal=normalize(mat3(viewMatrix)*vec3(-dx,1.0,-dz));
     `);
     sh.fragmentShader=sh.fragmentShader.replace('#include <clearcoat_normal_fragment_maps>',`#include <clearcoat_normal_fragment_maps>
@@ -724,6 +763,7 @@ export function createRiverMaterial({THREE, map}) {
   // Uniform objects cannot go in userData: Material.clone JSON-serializes it.
   // Share the live reflection through the shader closure and a non-enumerable key.
   Object.defineProperty(material.userData,'reflection',{value:reflection});
-  material.customProgramCacheKey=()=> 'ripple-water-v4-clear-reflection';
+  Object.defineProperty(material.userData,'shoreline',{value:shoreline});
+  material.customProgramCacheKey=()=> 'ripple-water-v5-shoreline';
   return material;
 }

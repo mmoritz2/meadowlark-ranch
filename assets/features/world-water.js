@@ -458,6 +458,7 @@ export function install(G){
    opacity:0.74,roughness:0.94,metalness:0,side:THREE.DoubleSide,depthWrite:false,
    polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   const m=band(rows,4,apronMat,'Water | riverbank '+(sgn<0?'north':'south'));
+  m.visible=false;   // conformed bank kept for diagnostics; the terrain draws mud and shingle at the true waterline
   m.renderOrder=1;
   (P.aprons=P.aprons||[]).push(m);
   P.riverBankSurfaces=P.riverBankSurfaces||[];P.riverBankSurfaces.push(conformRiverBankGeometry({THREE,mesh:m,groundHeight:groundH}));dressRiverBankMaterial(apronMat,scene.getObjectByName('Pasture terrain')?.material.userData.riverSoil);
@@ -483,12 +484,15 @@ export function install(G){
   }
   P.fordBar=band(rows,5,new THREE.MeshStandardMaterial({map:gravelTex,vertexColors:true,roughness:0.86,
    metalness:0,side:THREE.DoubleSide}),'Water | ford bar');
+  // The horse walks the real river bed, so a sheet at chest height read as a flat
+  // board. The stones of the bar are drawn by the ground, seen through clear water.
+  {const ground=scene.getObjectByName('Pasture terrain')?.material?.userData?.groundRealism;if(ground){P.fordBar.visible=false;ground.field.setShallows(FORD_X,zc,8.5);}}
   /* broken water over the bar: the surface riffles wherever it shallows */
   const fr=[];
   for(let x=FORD_X-8;x<=FORD_X+8;x+=1){
    const z0=riverZ(x), l=riverLevel(x)+0.035, t=Math.abs(x-FORD_X)/8;
    const a=(1-t*t)*0.9, h=[a*0.5,a*0.5,a*0.5];
-   fr.push({u:x*0.5,p:[[x,l,z0-4.4],[x,l,z0],[x,l,z0+4.4]],c:[h,[a,a,a],h]});
+   fr.push({u:x*0.5,p:[[x,l,z0-4.4],[x,l,z0],[x,l,z0+4.4]],c:[[0,0,0],[a,a,a],[0,0,0]]});
   }
   const riffleMat=new THREE.MeshBasicMaterial({map:scroll(whiteTex.clone(),0.10,0),transparent:true,
    opacity:0.42,depthWrite:false,side:THREE.DoubleSide,vertexColors:true,blending:THREE.AdditiveBlending});
@@ -834,7 +838,7 @@ export function install(G){
     roughness:0.93,metalness:0,side:THREE.DoubleSide,depthWrite:false,
     polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
    P.lakeShore=band(rows,4,sm,'Water | Loon Lake shore');
-   P.lakeShore.renderOrder=1;
+   P.lakeShore.renderOrder=1;P.lakeShore.visible=false;   // drawn by the terrain at the true waterline
   }
   /* Reed beds on the north and west margins, where nobody fishes from. Seventy of them at full
      height ringed the whole pond and you could not see the water for the reeds — on a lake four

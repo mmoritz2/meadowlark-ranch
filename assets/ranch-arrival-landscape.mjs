@@ -30,6 +30,12 @@ export function arrivalCourtAt(z){
 }
 const segDist=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);};
 function inCourt(x,z,margin=0){if(z<20.55-margin||z>46+margin)return false;const c=arrivalCourtAt(clamp(z,20.55,46));return Math.abs(x-c.x)<c.half+margin;}
+// The court is one more stretch of the ground's own track surface, as wide as
+// the approach is at each step, so gravel, verge and lawn blend as they do elsewhere.
+export function arrivalGroundRoutes(){
+ const pts=[],halves=[];for(let z=20.6;z<=46.01;z+=.85){const c=arrivalCourtAt(z);pts.push([c.x,z]);halves.push(c.half-.35);}
+ return[{pts,halves},{pts:[[-24.6,-27.15],[-11.2,-27.15]],halves:[4.1,4.1]},{pts:[[-17.4,-10.6],[-17.4,-8.2]],halves:[1.9,1.9]}];
+}
 function inYard(x,z,margin=0){return x>-29-margin&&x< -7+margin&&z> -32-margin&&z< -22.4+margin;}
 export function arrivalPlantingReason(G,x,z,r=.55,height=1){
  const W=G.world;
@@ -212,8 +218,12 @@ export function installRanchArrivalLandscape(G){
  for(let x=-28.3,i=0;x< -7.5;x+=.36,i++)for(const z of[-31.8,-22.55])stones.push({x,z,w:.32,d:.26,yaw:(hash(i,z)-.5)*.04,shade:hash(i,z)});
  // Barn front: restrained flat paving stays away from the existing practice wing.
  for(let z=-11.12,row=0;z< -7.7;z+=.34,row++)for(let x=-19.3,col=0;x< -15.5;x+=.36,col++)if(Math.hypot(x+13,z+10)>2.6)stones.push({x,z,w:.325,d:.295,yaw:(hash(row,col)-.5)*.028,shade:hash(col+21,row)});
+ // A wall texture tiled flat over the drive read as wire mesh, and its kerb as a
+ // black strip in the rain. The terrain now lays this court (arrivalGroundRoutes).
+ if(!terrain?.material?.userData?.groundRealism){
  add('Arrival | flowing limestone court',surfaceGeometry(T,G,quads),surfaceMat);
  add('Arrival | fitted ground-level stone edging',settGeometry(T,G,stones),stoneMat);
+ }
  const turfRows=[];for(let z=-43;z<43;z+=.78)for(let x=-51;x<44;x+=.78){const rx=x+(hash(x,z)-.5)*.55,rz=z+(hash(z,x)-.5)*.55,w=arrivalLawnAt(rx,rz);if(!turfClear(G,rx,rz)||hash(rx+3,rz)>w*.95)continue;turfRows.push({x:rx,z:rz,y:W.groundH(rx,rz),scale:.84+hash(rx,rz+11)*.30,yaw:hash(rx+31,rz)*TAU});}
  if(turfRows.length>3800){const stride=turfRows.length/3800,selected=Array.from({length:3800},(_,i)=>turfRows[Math.floor(i*stride)]);turfRows.splice(0,turfRows.length,...selected);}
  const turfGeo=shortTurfGeometry(T),turfMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,envMapIntensity:.4});turfMat.name='Arrival | clipped living turf';ownedGeometry.push(turfGeo);ownedMaterials.push(turfMat);
