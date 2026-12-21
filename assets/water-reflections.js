@@ -90,13 +90,13 @@ export function createWaterReflections({scene,renderer,camera,material,levelAt,q
         if(omitFromReflection(o)||mats.some(m=>m.userData.waterTime||m.userData.reflection||m.name==='World | floating label')) {hidden.push(o);o.visible=false;}
       });
       const previousTarget=renderer.getRenderTarget(),shadowUpdate=renderer.shadowMap.autoUpdate;
-      const callback=scene.onBeforeRender,xr=renderer.xr.enabled;
+      const callback=scene.onBeforeRender,xr=renderer.xr.enabled,selfMask=renderer.cullSelfMask,treeMask=renderer.cullTreeMask;
       try {
-        renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;scene.onBeforeRender=()=>{};
+        renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;renderer.cullSelfMask=selfMask|64;renderer.cullTreeMask=treeMask|128;scene.onBeforeRender=()=>{};
         renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,mirror);state.renders++;
       } finally {
         for(const o of hidden)o.visible=true;
-        scene.onBeforeRender=callback;renderer.shadowMap.autoUpdate=shadowUpdate;renderer.xr.enabled=xr;
+        scene.onBeforeRender=callback;renderer.shadowMap.autoUpdate=shadowUpdate;renderer.cullSelfMask=selfMask;renderer.cullTreeMask=treeMask;renderer.xr.enabled=xr;
         renderer.setRenderTarget(previousTarget);
       }
     },

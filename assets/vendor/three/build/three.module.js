@@ -7173,6 +7173,18 @@ const _zAxis = /*@__PURE__*/ new Vector3( 0, 0, 1 );
 const _addedEvent = { type: 'added' };
 const _removedEvent = { type: 'removed' };
 
+// A new child may draw or cast: its ancestors can no longer be skipped whole.
+function clearSubtreeState( object ) {
+
+	for ( let o = object; o !== null; o = o.parent ) {
+
+		o.cullState &= ~ ( 2 | 8 | 32 | 128 | 256 );
+		o.cullSphere = null;
+
+	}
+
+}
+
 class Object3D extends EventDispatcher {
 
 	constructor() {
@@ -7249,6 +7261,15 @@ class Object3D extends EventDispatcher {
 
 		this.matrixWorldAutoUpdate = Object3D.DEFAULT_MATRIX_WORLD_AUTO_UPDATE; // checked by the renderer
 		this.matrixWorldNeedsUpdate = false;
+
+		// Meadowlark: last composed local transform, a counter that moves whenever
+		// matrixWorld moves, and the render skip bits owned by world-render-batches.
+		this._composed = null;
+		this._parentWorldVersion = - 1;
+		this.worldVersion = 0;
+		this.cullState = 0;
+		this.cullSphere = null;
+		this.renderRecord = null;
 
 		this.layers = new Layers();
 		this.visible = true;
@@ -7485,7 +7506,9 @@ class Object3D extends EventDispatcher {
 			}
 
 			object.parent = this;
+			object.matrixWorldNeedsUpdate = true;
 			this.children.push( object );
+			clearSubtreeState( this );
 
 			object.dispatchEvent( _addedEvent );
 
@@ -7711,17 +7734,50 @@ class Object3D extends EventDispatcher {
 
 	updateMatrix() {
 
-		this.matrix.compose( this.position, this.quaternion, this.scale );
+		const p = this.position, q = this.quaternion, s = this.scale, c = this._composed;
+
+		this.matrix.compose( p, q, s );
+
+		if ( c === null ) {
+
+			this._composed = [ p.x, p.y, p.z, q._x, q._y, q._z, q._w, s.x, s.y, s.z ];
+
+		} else {
+
+			c[ 0 ] = p.x; c[ 1 ] = p.y; c[ 2 ] = p.z;
+			c[ 3 ] = q._x; c[ 4 ] = q._y; c[ 5 ] = q._z; c[ 6 ] = q._w;
+			c[ 7 ] = s.x; c[ 8 ] = s.y; c[ 9 ] = s.z;
+
+		}
 
 		this.matrixWorldNeedsUpdate = true;
 
 	}
 
+	// Compose only a transform that moved. Nearly all of the ranch is standing still.
+	refreshMatrix() {
+
+		const c = this._composed;
+
+		if ( c !== null ) {
+
+			const p = this.position, q = this.quaternion, s = this.scale;
+
+			if ( c[ 0 ] === p.x && c[ 1 ] === p.y && c[ 2 ] === p.z &&
+				c[ 3 ] === q._x && c[ 4 ] === q._y && c[ 5 ] === q._z && c[ 6 ] === q._w &&
+				c[ 7 ] === s.x && c[ 8 ] === s.y && c[ 9 ] === s.z ) return;
+
+		}
+
+		this.updateMatrix();
+
+	}
+
 	updateMatrixWorld( force ) {
 
-		if ( this.matrixAutoUpdate ) this.updateMatrix();
+		if ( this.matrixAutoUpdate ) this.refreshMatrix();
 
-		if ( this.matrixWorldNeedsUpdate || force ) {
+		if ( this.matrixWorldNeedsUpdate || force || ( this.parent !== null && this._parentWorldVersion !== this.parent.worldVersion ) ) {
 
 			if ( this.parent === null ) {
 
@@ -7730,10 +7786,15 @@ class Object3D extends EventDispatcher {
 			} else {
 
 				this.matrixWorld.multiplyMatrices( this.parent.matrixWorld, this.matrix );
+				this._parentWorldVersion = this.parent.worldVersion;
 
 			}
 
 			this.matrixWorldNeedsUpdate = false;
+			this.worldVersion ++;
+
+			// An object drawn by a shared batch or a cached shadow map just moved.
+			if ( this.cullState !== 0 && Object3D.onStillMoved !== null ) Object3D.onStillMoved( this );
 
 			force = true;
 
@@ -7767,15 +7828,24 @@ class Object3D extends EventDispatcher {
 
 		}
 
-		if ( this.matrixAutoUpdate ) this.updateMatrix();
+		if ( this.matrixAutoUpdate ) this.refreshMatrix();
 
 		if ( this.parent === null ) {
 
 			this.matrixWorld.copy( this.matrix );
+			if ( this.matrixWorldNeedsUpdate ) this.worldVersion ++;
 
 		} else {
 
 			this.matrixWorld.multiplyMatrices( this.parent.matrixWorld, this.matrix );
+
+			if ( this.matrixWorldNeedsUpdate || this._parentWorldVersion !== this.parent.worldVersion ) {
+
+				this._parentWorldVersion = this.parent.worldVersion;
+				this.worldVersion ++;
+				if ( this.cullState !== 0 && Object3D.onStillMoved !== null ) Object3D.onStillMoved( this );
+
+			}
 
 		}
 
@@ -8152,6 +8222,7 @@ class Object3D extends EventDispatcher {
 Object3D.DEFAULT_UP = /*@__PURE__*/ new Vector3( 0, 1, 0 );
 Object3D.DEFAULT_MATRIX_AUTO_UPDATE = true;
 Object3D.DEFAULT_MATRIX_WORLD_AUTO_UPDATE = true;
+Object3D.onStillMoved = null;
 
 const _v0$1 = /*@__PURE__*/ new Vector3();
 const _v1$3 = /*@__PURE__*/ new Vector3();
@@ -22266,6 +22337,9 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 	let _frustum = new Frustum();
 
+	// Meadowlark: 0 draws every caster, 1 only the still ones, 2 only the rest.
+	let _casterPass = 0;
+
 	const _shadowMapSize = new Vector2(),
 		_viewportSize = new Vector2(),
 
@@ -22404,6 +22478,16 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 			}
 
+			const cache = shadow.stillCasters;
+
+			if ( cache && this.type !== VSMShadowMap && shadow.getViewportCount() === 1 && shadowFrameExtents.x === 1 ) {
+
+				renderCachedShadow( shadow, cache, light, scene, camera, this.type );
+				shadow.needsUpdate = false;
+				continue;
+
+			}
+
 			_renderer.setRenderTarget( shadow.map );
 			_renderer.clear();
 
@@ -22449,6 +22533,65 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 		_renderer.setRenderTarget( currentRenderTarget, activeCubeFace, activeMipmapLevel );
 
 	};
+
+	// The standing world is drawn into its own depth map only when it, the light or
+	// the covered ground changed. Every frame starts from a copy of that map and
+	// adds the casters that move, so horses and riders keep a live shadow.
+	function renderCachedShadow( shadow, cache, light, scene, camera, type ) {
+
+		const width = _shadowMapSize.x, height = _shadowMapSize.y;
+
+		if ( cache.map !== null && ( cache.map.width !== width || cache.map.height !== height ) ) {
+
+			cache.map.dispose();
+			cache.map = null;
+
+		}
+
+		if ( cache.map === null ) {
+
+			cache.map = new WebGLRenderTarget( width, height, { minFilter: NearestFilter, magFilter: NearestFilter } );
+			cache.map.texture.name = 'Still shadow casters';
+			cache.refresh = true;
+
+		}
+
+		_viewport.set( 0, 0, width, height );
+		shadow.updateMatrices( light, 0 );
+		_frustum = shadow.getFrustum();
+
+		if ( cache.refresh === true ) {
+
+			cache.refresh = false;
+			cache.renders ++;
+
+			_renderer.setRenderTarget( cache.map );
+			_renderer.clear();
+			_renderer.state.viewport( _viewport );
+			_casterPass = 1;
+			renderObject( scene, camera, shadow.camera, light, type );
+
+		}
+
+		const gl = _renderer.getContext(), state = _renderer.state;
+
+		_renderer.setRenderTarget( shadow.map );
+
+		const from = _renderer.properties.get( cache.map ).__webglFramebuffer;
+		const to = _renderer.properties.get( shadow.map ).__webglFramebuffer;
+
+		state.bindFramebuffer( gl.READ_FRAMEBUFFER, from );
+		state.bindFramebuffer( gl.DRAW_FRAMEBUFFER, to );
+		gl.blitFramebuffer( 0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST );
+		state.bindFramebuffer( gl.READ_FRAMEBUFFER, null );
+		state.bindFramebuffer( gl.FRAMEBUFFER, to );
+
+		state.viewport( _viewport );
+		_casterPass = 2;
+		renderObject( scene, camera, shadow.camera, light, type );
+		_casterPass = 0;
+
+	}
 
 	function VSMPass( shadow, camera ) {
 
@@ -22582,11 +22725,21 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 		if ( object.visible === false ) return;
 
-		const visible = object.layers.test( camera.layers );
+		// Meadowlark: 4/8 never cast (self, whole subtree); 16 a still caster;
+		// 32 nothing below moves; 256 nothing below stands still.
+		const cullState = object.cullState;
+
+		if ( ( cullState & 8 ) !== 0 ) return;
+		if ( _casterPass === 2 && ( cullState & 32 ) !== 0 ) return;
+		if ( _casterPass === 1 && ( cullState & 256 ) !== 0 ) return;
+		if ( object.cullSphere !== null && _frustum.intersectsSphere( object.cullSphere ) === false ) return;
+
+		const visible = object.layers.test( camera.layers ) && ( cullState & 4 ) === 0 &&
+			( _casterPass === 0 || ( ( cullState & 16 ) !== 0 ) === ( _casterPass === 1 ) );
 
 		if ( visible && ( object.isMesh || object.isLine || object.isPoints ) ) {
 
-			if ( ( object.castShadow || ( object.receiveShadow && type === VSMShadowMap ) ) && ( ! object.frustumCulled || _frustum.intersectsObject( object ) ) ) {
+			if ( ( object.castShadow || ( object.receiveShadow && type === VSMShadowMap ) ) && ( object.multiRange ? object.multiRange.select( 1, _frustum, camera ) : ( ! object.frustumCulled || _frustum.intersectsObject( object ) ) ) ) {
 
 				object.modelViewMatrix.multiplyMatrices( shadowCamera.matrixWorldInverse, object.matrixWorld );
 
@@ -28529,6 +28682,11 @@ class WebGLRenderer {
 
 		this.sortObjects = true;
 
+		// Meadowlark: which cullState bits this view honours (1/2 = self/subtree;
+		// the water mirror adds 64/128, see water-reflections.js).
+		this.cullSelfMask = 1;
+		this.cullTreeMask = 2;
+
 		// user-defined clipping
 
 		this.clippingPlanes = [];
@@ -29289,7 +29447,12 @@ class WebGLRenderer {
 
 			}
 
-			if ( object.isBatchedMesh ) {
+			if ( object.multiRange ) {
+
+				const ranges = object.multiRange.passes[ scene === _emptyScene ? 1 : 0 ];
+				renderer.renderMultiDraw( ranges.starts, ranges.counts, ranges.count );
+
+			} else if ( object.isBatchedMesh ) {
 
 				renderer.renderMultiDraw( object._multiDrawStarts, object._multiDrawCounts, object._multiDrawCount );
 
@@ -29680,7 +29843,13 @@ class WebGLRenderer {
 
 			if ( object.visible === false ) return;
 
-			const visible = object.layers.test( camera.layers );
+			// Meadowlark: skip bits and subtree bounds from world-render-batches.
+			const cullState = object.cullState;
+
+			if ( cullState !== 0 && ( cullState & _this.cullTreeMask ) !== 0 ) return;
+			if ( object.cullSphere !== null && _frustum.intersectsSphere( object.cullSphere ) === false ) return;
+
+			const visible = object.layers.test( camera.layers ) && ( cullState & _this.cullSelfMask ) === 0;
 
 			if ( visible ) {
 
@@ -29726,7 +29895,7 @@ class WebGLRenderer {
 
 				} else if ( object.isMesh || object.isLine || object.isPoints ) {
 
-					if ( ! object.frustumCulled || _frustum.intersectsObject( object ) ) {
+					if ( object.multiRange ? object.multiRange.select( 0, _frustum, camera ) : ( ! object.frustumCulled || _frustum.intersectsObject( object ) ) ) {
 
 						const geometry = objects.update( object );
 						const material = object.material;
