@@ -147,6 +147,8 @@ export function patchGroundRealism(shader){
       float amber  = 1.0-smoothstep(86.0,132.0,`],
   ['      float frostPowderAmount=mix(',`      #ifndef OUTER_LANDSCAPE
         frostDeposit=max(frostDeposit,1.0-smoothstep(groundSnowPad.z-2.5,groundSnowPad.z+3.0,distance(p,groundSnowPad.xy)+(edgeHi-.5)*4.0));
+        // Broad windswept snowfields between the bare, resinous floors of the pines.
+        if(groundReady>.5)frostDeposit=max(frostDeposit,frostFloor.z*mix(.02,.46,smoothstep(.36,.60,tNoise(p*.052+vec2(7.0,29.0))*.72+stand*.28)));
         if(groundReady>.5)frostDeposit=smoothstep(.09,.38,frostDeposit+((stand-.5)*.55+(grain-.5)*.32+(gFine-.5)*.16)*(.30+2.4*frostDeposit*(1.0-frostDeposit)));
       #endif
       float frostPowderAmount=mix(`],

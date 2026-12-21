@@ -5,9 +5,11 @@ import {pastoralSourceRows,respondPastoralGrassMatrix,respondPastoralGrassColor}
 import {createGrassFamilyGeometry,GRASS_FAMILIES} from './grass-families.mjs?v=grass-ribbon-5-fine-pasture-1';
 // Three original meadow forms share stable source roots and the existing grass budget.
 // Resident CC0 Poly Haven grass_medium_02 specimens; source material/maps remain owned by ranch-world-details.
-export const MIXED_SWARD = Object.freeze({high:96,medium:48,low:0,radius:18,partingRadius:1.75,fadeZeroRadius:39.48,retireRadius:40.98,sourceTriangles:40,sourceGeometryBytes:3056,richTriangles:70,maxTriangleRatio:1.20,variantTriangles:Object.freeze([450,649,595,633,626]),variantVertices:Object.freeze([432,716,614,743,710]),assetSha256:'357008b2584a93e6db0709faadac7b41745843dbffc38b09b230b4f3bb514902'});
+export const MIXED_SWARD = Object.freeze({high:96,medium:48,low:0,radius:18,partingRadius:1.75,fadeZeroRadius:39.48,retireRadius:40.98,sourceTriangles:40,sourceGeometryBytes:3056,richTriangles:70,maxTriangleRatio:1.20,fullFrom:17,fullTo:29,variantTriangles:Object.freeze([450,649,595,633,626]),variantVertices:Object.freeze([432,716,614,743,710]),assetSha256:'357008b2584a93e6db0709faadac7b41745843dbffc38b09b230b4f3bb514902'});
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const now=()=>globalThis.performance?.now()??Date.now();
+// Each root keeps the full 70-triangle form inside its own distance (17-29 m) and
+// the 40-triangle tuft beyond, so there is no line where detail changes.
 export function swardHash(x,z,salt=0){let h=(Math.imul(Math.round(x*1000),374761393)^Math.imul(Math.round(z*1000),668265263)^Math.imul(salt+1,1274126177))|0;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296;}
 export function swardPatchAt(x,z){const a=x/5.7,b=z/5.7,ix=Math.floor(a),iz=Math.floor(b),f=a-ix,g=b-iz,u=f*f*(3-2*f),v=g*g*(3-2*g);const h=(i,j)=>swardHash(i,j,11);const q=(h(ix,iz)*(1-u)+h(ix+1,iz)*u)*(1-v)+(h(ix,iz+1)*(1-u)+h(ix+1,iz+1)*u)*v;return clamp((q-.28)/.43,0,1);}
 
@@ -23,7 +25,7 @@ export function swardFamilyAt(x,z){
 export function prepareSwardRows(cells,{canBasal=()=>true,cellCache=new WeakMap()}={}){
  const start=now(),rows=[];let classified=0,reused=0,index=0;
  for(let cellIndex=0;cellIndex<cells.length;cellIndex++){const c=cells[cellIndex];if(!Number.isInteger(c.count)||c.count<0||c.count*16>c.matrices.length||c.count*3>c.colors.length)throw Error('Invalid source cell count');let cached=cellCache.get(c);
-  if(!cached||cached.version!==c.version||cached.count!==c.count){const list=[],pastoral=pastoralSourceRows(c);for(let row=0;row<c.count;row++){const o=row*16,x=c.matrices[o+12],y=c.matrices[o+13],z=c.matrices[o+14];if(!Number.isFinite(x+y+z))throw Error('Nonfinite source root');const warm=!!canBasal(x,z),basal=warm&&swardHash(x,z,19)<.75,variant=Math.min(4,Math.floor(swardHash(x,z,2)*5)),scaleY=Math.hypot(c.matrices[o+4],c.matrices[o+5],c.matrices[o+6]);list.push({cellIndex,row,x,y,z,richEligible:basal,basal,family:basal?swardFamilyAt(x,z):0,grazed:basal&&selectsGrazedSward(x,z,swardHash(x,z,37),pastoral.cuts[row]),pastoralCut:pastoral.cuts[row],pastoralCap:pastoral.caps[row],variant,height:(.32+.20*swardHash(x,z,3))*clamp(scaleY,.65,1.25),accent:null,accentCandidate:basal&&swardHash(x,z,1)<.045*swardPatchAt(x,z)});classified++;}cached={version:c.version,count:c.count,rows:list};cellCache.set(c,cached);}else reused+=cached.count;
+  if(!cached||cached.version!==c.version||cached.count!==c.count){const list=[],pastoral=pastoralSourceRows(c);for(let row=0;row<c.count;row++){const o=row*16,x=c.matrices[o+12],y=c.matrices[o+13],z=c.matrices[o+14];if(!Number.isFinite(x+y+z))throw Error('Nonfinite source root');const warm=!!canBasal(x,z),basal=warm&&swardHash(x,z,19)<.75,fullReach=MIXED_SWARD.fullFrom+(MIXED_SWARD.fullTo-MIXED_SWARD.fullFrom)*swardHash(x,z,41),variant=Math.min(4,Math.floor(swardHash(x,z,2)*5)),scaleY=Math.hypot(c.matrices[o+4],c.matrices[o+5],c.matrices[o+6]);list.push({cellIndex,row,x,y,z,richEligible:basal,fullReach2:fullReach*fullReach,basal,family:basal?swardFamilyAt(x,z):0,grazed:basal&&selectsGrazedSward(x,z,swardHash(x,z,37),pastoral.cuts[row]),pastoralCut:pastoral.cuts[row],pastoralCap:pastoral.caps[row],variant,height:(.32+.20*swardHash(x,z,3))*clamp(scaleY,.65,1.25),accent:null,accentCandidate:basal&&swardHash(x,z,1)<.045*swardPatchAt(x,z)});classified++;}cached={version:c.version,count:c.count,rows:list};cellCache.set(c,cached);}else reused+=cached.count;
   for(const r of cached.rows){r.sourceIndex=index++;rows.push(r);}
  }
  return {rows,classifiedRoots:classified,reusedRoots:reused,eligibilityMs:now()-start};
@@ -34,7 +36,7 @@ export function planMixedSward(cells,{x,z,quality='high',vr=false,canBasal=()=>t
  if(!Number.isFinite(x)||!Number.isFinite(z))throw Error('Finite sward centre required');
  const meta=metadata||prepareSwardRows(cells,{canBasal}),rows=meta.rows,outer=[],candidates=[];let accentChecks=0;
  const active=!vr&&['high','medium'].includes(quality);
- for(const r of rows){const d2=(r.x-x)**2+(r.z-z)**2;r.d2=d2;r.basal=active&&r.richEligible;r.triangles=r.basal?MIXED_SWARD.richTriangles:MIXED_SWARD.sourceTriangles;if(!vr&&d2>=MIXED_SWARD.retireRadius**2)outer.push(r);
+ for(const r of rows){const d2=(r.x-x)**2+(r.z-z)**2;r.d2=d2;r.basal=active&&r.richEligible&&d2<=r.fullReach2;r.triangles=r.basal?MIXED_SWARD.richTriangles:MIXED_SWARD.sourceTriangles;if(!vr&&d2>=MIXED_SWARD.retireRadius**2)outer.push(r);
   if(active&&r.basal&&r.accentCandidate&&d2>=MIXED_SWARD.partingRadius**2&&d2<=MIXED_SWARD.radius**2){accentChecks++;if(canAccent(r.x,r.z,.65))candidates.push({...r,triangles:MIXED_SWARD.variantTriangles[r.variant]});}
  }
  const cap=active?(MIXED_SWARD[quality]??0):0;outer.sort((a,b)=>b.d2-a.d2||a.sourceIndex-b.sourceIndex);candidates.sort((a,b)=>a.d2-b.d2||a.sourceIndex-b.sourceIndex);
@@ -42,7 +44,8 @@ export function planMixedSward(cells,{x,z,quality='high',vr=false,canBasal=()=>t
  let richTriangles=rows.reduce((n,r)=>n+r.triangles,0),scanTriangles=0;const scans=[];
  const available=Math.max(0,budgetMaxTriangles-richTriangles+outer.reduce((n,r)=>n+r.triangles,0));
  for(const c of candidates){if(scans.length===cap)break;if(scanTriangles+c.triangles>available)continue;scans.push(c);scanTriangles+=c.triangles;}
- let needed=Math.max(0,richTriangles+scanTriangles-budgetMaxTriangles),retiredTriangles=0;const retired=[];for(const r of outer){if(retiredTriangles>=needed)break;retired.push(r);retiredTriangles+=r.triangles;}
+ // Every root past the fade radius is already shrunk to nothing, so none is submitted.
+ let needed=Math.max(0,richTriangles+scanTriangles-budgetMaxTriangles),retiredTriangles=0;const retired=[];for(const r of active?outer:[]){retired.push(r);retiredTriangles+=r.triangles;}
  const retiredSet=new Set(retired.map(r=>r.sourceIndex));let fallbackRoots=0;
  // If a narrow eligible window lacks enough invisible rows, keep source tall tufts rather than erase visible grass.
  if(retiredTriangles<needed){for(const r of rows.filter(r=>r.basal&&!retiredSet.has(r.sourceIndex)).sort((a,b)=>b.d2-a.d2)){r.basal=false;r.triangles=MIXED_SWARD.sourceTriangles;richTriangles-=MIXED_SWARD.richTriangles-MIXED_SWARD.sourceTriangles;fallbackRoots++;if(richTriangles+scanTriangles-retiredTriangles<=budgetMaxTriangles)break;}}

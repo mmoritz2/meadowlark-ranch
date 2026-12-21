@@ -1,4 +1,4 @@
-import {createMiddlePastureRenderView} from './middle-pasture-render-view.mjs?v=middle-point-rows-1';
+import {createMiddlePastureRenderView} from './middle-pasture-render-view.mjs?v=natural-ground-1';
 import {hollowpeakThawFloorAt,respondHollowpeakThawMatrix,respondHollowpeakThawColor} from './hollowpeak-thaw-floor.mjs?v=hollowpeak-thaw-floor-1';
 import {ranchTurfHeightAt,ranchTurfReachAt} from './ranch-grounds.mjs?v=ranch-actors-2';
 import {respondChalkGrassMatrix} from './chalk-grazing.mjs?v=chalk-grazing-1';
@@ -211,6 +211,6 @@ export function createMeadowDistance({THREE,scene,canGrow,heightAt,managedAt,low
       }
     }
     mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
-    if(pointRowView){if(!renderView)renderView=createMiddlePastureRenderView({THREE,legacy:mesh,geometries,enabled:true});else renderView.refresh();}
+    if(pointRowView){if(!renderView)renderView=createMiddlePastureRenderView({THREE,legacy:mesh,geometries,enabled:true});renderView.refresh({x0:cx*CELL,z0:cz*CELL,x1:(cx+1)*CELL,z1:(cz+1)*CELL,reach:102.2});}
   }};
 }

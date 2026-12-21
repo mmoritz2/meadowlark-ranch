@@ -552,7 +552,7 @@ export function createTerrainSurface({THREE, renderer, grass, bump, managedAt=()
           float exposedStone=smoothstep(.10,.42,grade+rough*.20)*.44+.14;
           vec3 frostHeath=mix(earth*vec3(.91,.96,.91),rock*vec3(.89,.95,1.00),exposedStone);
           frostHeath*=.92+.14*stand;
-          vec3 frostPowder=snowTex*vec3(.90,.95,1.00)*(.94+.10*macro);
+          vec3 frostPowder=snowTex*vec3(.98,.94,1.05)*(.94+.10*macro);
           vec3 frostSurface=mix(frostHeath,frostPowder,frostDeposit);
           // Keep the already authored packed core and soft route shoulder.
           vec3 frostPackedSurface=mix(earth*vec3(.83,.88,.86),frostPowder*.85,.30);
@@ -749,6 +749,13 @@ export function createRiverMaterial({THREE, map}) {
         float edge=smoothstep(0.0,.06,reflectionUV.x)*smoothstep(0.0,.06,reflectionUV.y)
           *(1.0-smoothstep(.94,1.0,reflectionUV.x))*(1.0-smoothstep(.94,1.0,reflectionUV.y));
         vec3 reflected=texture2D(waterReflection,clamp(reflectionUV,0.0,1.0)).rgb;
+        if(shoreKnown>.01){
+          // Ripples smear a mirror image mostly towards the viewer; the small
+          // reflection map alone showed its own pixels on calm water.
+          vec2 calm=projected.xy/max(projected.w,.001)+vec2(dx*.20,dz*.34);vec3 smear=vec3(0.0);
+          for(int k=0;k<5;k++){float s=float(k)-2.0;smear+=texture2D(waterReflection,clamp(calm+vec2(s*.0011*(1.0-2.0*mod(float(k),2.0)),s*.0042),0.0,1.0)).rgb;}
+          reflected=mix(reflected,smear*.2,shoreKnown);
+        }
         float localReflection=(1.0-smoothstep(.12,.65,abs(waterWorld.y-waterReflectionLevel)))
           *(1.0-smoothstep(55.0,110.0,length(cameraPosition-waterWorld)));
         outgoingLight=mix(outgoingLight,reflected,edge*(.28+.58*fresnel)*localReflection);

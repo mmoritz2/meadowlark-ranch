@@ -9,7 +9,7 @@ import {ranchProgress} from '../ranch-progress.mjs?v=ranch-progress-1';
    🏆 Qualify (ribbons, the Championship, the builder chapter) — with a book that arrives with each
    new season. Missions insert before an index once per save (s.mig tags), so an old save keeps
    its place. Nothing here runs at import time; everything happens inside install(G). */
-import {dressQuestBoard} from '../quest-board-art.mjs?v=quest-board-1';
+import {dressQuestBoard} from '../quest-board-art.mjs?v=quest-board-2';
 import {stepStoryFillyNavigation} from '../story-filly-navigation.mjs?v=filly-obstacles-1';
 import {fallsAllowsHorse} from '../falls-landscape.js?v=hollowpeak-cascades-1-connected-landforms-1';
 

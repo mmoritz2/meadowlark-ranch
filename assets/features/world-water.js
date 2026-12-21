@@ -1,3 +1,5 @@
+import {riverStone} from '../river-stone.mjs?v=river-stone-1';
+import {lilyPadGeometry} from '../pond-lilies.mjs?v=pond-lilies-2';
 import {buildLoonLakeLandscape,replaceLoonLakeGeometry,retargetLoonLakeScatter,reconcileLoonLakeDecor,seatLoonLakePunt} from '../loon-lake-art.mjs?v=loon-lake-4';
 import {remodelRibbonFallsCliff} from '../ribbon-falls-landform.mjs?v=ribbon-falls-2';
 import {installFerryBankApproach} from '../ferry-bank-approach.mjs?v=ferry-bank-approach-2';
@@ -378,6 +380,7 @@ export function install(G){
    side:THREE.DoubleSide}),'Water | river bed');
   P.bed.material.map.repeat.set(1,1);
   P.riverBedSurface=conformRiverBankGeometry({THREE,mesh:P.bed,groundHeight:W.terrainH,full:true,offsetM:.008,worldUV:true});dressRiverBankMaterial(P.bed.material,scene.getObjectByName('Pasture terrain')?.material.userData.riverSoil);
+  if(scene.getObjectByName('Pasture terrain')?.material?.userData?.groundRealism)P.bed.visible=false;   // the terrain under it now carries the mud, shingle and silt
  }
  /* With a bed underneath worth seeing, the surface can stop being paint. The ribbon was 97%
     opaque, which is why it read as a strip of vinyl rather than as water lying in a channel.
@@ -499,6 +502,7 @@ export function install(G){
   riffleMat.map.repeat.set(9,1.4);
   P.fordRiffle=band(fr,3,riffleMat,'Water | ford riffle');
   P.fordRiffle.renderOrder=3;
+  if(!P.fordBar.visible)P.fordRiffle.visible=false;   // its stretched streaks lay over clear water like a grid
   /* the loose gravel of the bar, and the big stones you would actually step on */
   for(let i=0;i<34;i++){
    const x=FORD_X+rr(-8,8), z=riverZ(x)+rr(-5.6,5.6), s=rr(0.16,0.52);
@@ -901,10 +905,10 @@ export function install(G){
    for(let i=0;i<26;i++){
     const a=rr(-1.1,1.6), off=rr(0.8,3.6);
     const x=LK.x+Math.cos(a)*off, z=LK.z+Math.sin(a)*off, s=rr(0.16,0.34);
-    pads.push({x,y:surf+0.014,z,sx:s,sy:s,sz:s,rx:-Math.PI/2,ry:rnd()*6.28,c:0xffffff,cm:rr(0.78,1.15)});
+    pads.push({x,y:surf+0.014,z,sx:s,sy:s,sz:s,rx:-Math.PI/2,rz:rnd()*6.28,c:0xffffff,cm:rr(0.78,1.15)});   // spun about its own axis: turning it about the pole stood pads on edge
    }
-   instance(new THREE.CircleGeometry(1,14,0.2,Math.PI*2-0.4),
-    new THREE.MeshStandardMaterial({color:0x44803c,roughness:0.7,metalness:0,side:THREE.DoubleSide}),
+   instance(lilyPadGeometry(THREE,1),
+    new THREE.MeshStandardMaterial({color:0x4f7038,vertexColors:true,roughness:0.55,metalness:0,side:THREE.DoubleSide}),
     pads,'Water | extra lilies',false);
   }
  }
@@ -1046,7 +1050,8 @@ export function install(G){
   for(let i=reeds.length-1;i>=0;i--){p.set(reeds[i].x,reeds[i].y,reeds[i].z).applyMatrix4(inv);if(Math.abs(p.x)<1.05&&Math.abs(p.z)<2.75)reeds.splice(i,1);}}
  P.reedMesh=instance(reedGeo,reedMat,reeds,'Water | bank reeds',false);
  P.rootMesh=instance(rootGeo,rootMat,roots,'Water | undercut roots',false);
- P.boulderMeshes=boulderProtos.map((p,i)=>instance(p.g,p.mat,boulderRows[i],'Water | boulders '+i,true)).filter(Boolean).length;
+ const washed=new Map(),wash=m=>{if(!washed.has(m))washed.set(m,riverStone(THREE,m));return washed.get(m);};
+ P.boulderMeshes=boulderProtos.map((p,i)=>instance(p.g,wash(p.mat),boulderRows[i],'Water | boulders '+i,true)).filter(Boolean).length;
  P.counts={pebbles:pebbles.length,reeds:reeds.length,roots:roots.length,
            boulders:boulderRows.reduce((a,r)=>a+r.length,0),scrolls:scrolls.length};
 
