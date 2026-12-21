@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Rider studio</title>
+<style>html,body{margin:0;background:#9fb4c8;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../assets/vendor/three/build/three.module.js","three/addons/":"../assets/vendor/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+/* Rider studio: the production rider under the game's own light, shadow map, contact pass, bloom, tone
+   map and antialiasing, without loading the ranch. Everything is driven from the console (or a script):
+     await studio.build({outfit,hairStyle,skin,...})   studio.pose('seat'|'idle'|'walk'|'jog'|'sprint'|'jump'|'air',{t,lean,rise,look})
+     studio.time('day'|'golden'|'night'|'shade')        studio.cam([x,y,z],[tx,ty,tz],fov)     studio.frame()
+   Dev tool only. */
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {clone} from 'three/addons/utils/SkeletonUtils.js';
+import {Sky} from 'three/addons/objects/Sky.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {createWorldFinish} from '../assets/world-rendering.js';
+import {createWorldShadows} from '../assets/world-shadows.js';
+import {createScreenAntialias} from '../assets/screen-antialias.js';
+import {protectBloomInput} from '../assets/render-safety.js';
+const ranch=await(await fetch('../ranch3d.html')).text(),stamp=ranch.match(/assets\/rider-model\.js(\?v=[\w-]+)/)[1];
+const {createRiderLibrary}=await import('../assets/rider-model.js'+stamp);
+const RJ=(0,eval)('('+ranch.match(/const RJ=(\{[\s\S]*?\n\});/)[1]+')');
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.info.autoReset=false;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,5000);
+const pmrem=new THREE.PMREMGenerator(renderer),env={},V=(...a)=>new THREE.Vector3(...a),rad=THREE.MathUtils.degToRad;
+{const es=new THREE.Scene(),sky=new Sky(),u=sky.material.uniforms;sky.scale.setScalar(1000);Object.assign(u.turbidity,{value:2.3});u.rayleigh.value=3.5;u.mieCoefficient.value=.003;u.mieDirectionalG.value=.78;
+ sky.material.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace(/gl_FragColor\s*=\s*vec4\(\s*retColor/,'gl_FragColor = vec4( retColor * 0.30');};es.add(sky);
+ const gd=new THREE.Mesh(new THREE.SphereGeometry(400,12,8,0,Math.PI*2,Math.PI/2,Math.PI/2),new THREE.MeshBasicMaterial({color:0x30352c,side:THREE.BackSide}));gd.position.y=-1;es.add(gd);
+ for(const[k,e]of[['day',30],['golden',7],['night',-14]]){u.sunPosition.value.setFromSphericalCoords(1,rad(90-e),rad(120));env[k]=pmrem.fromScene(es,.04).texture;}}
+const hemi=new THREE.HemisphereLight(0xe2e6dc,0x8c9160,1.62),sun=new THREE.DirectionalLight(0xfff0d2,2.65);scene.add(hemi,sun,sun.target);
+const shadows=createWorldShadows({THREE,renderer,light:sun,heightAt:()=>0});
+const ground=new THREE.Mesh(new THREE.CircleGeometry(60,64),new THREE.MeshStandardMaterial({color:0x5c7038,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const shade=new THREE.Mesh(new THREE.BoxGeometry(30,.2,30),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));shade.position.y=12;shade.castShadow=true;shade.visible=false;scene.add(shade);
+const composer=new EffectComposer(renderer);for(const rt of[composer.renderTarget1,composer.renderTarget2])rt.samples=2;
+composer.addPass(new RenderPass(scene,camera));const finish=createWorldFinish({composer,camera}),bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.045,.85,.72);protectBloomInput(bloom);composer.addPass(bloom);composer.addPass(new OutputPass());createScreenAntialias(composer);
+composer.setSize(innerWidth,innerHeight);
+const lib=createRiderLibrary({THREE,GLTFLoader,clone,RJ}),sunDir=V();
+const studio=window.studio={THREE,scene,camera,renderer,composer,lib,sun,hemi,ground,finish,R:null,rig:null,fit:{},
+ time(name='day',az=40){const T={day:[50,2.65,'#fff0d2',1.62,'#e2e6dc','#8c9160','day','#8fb6d8'],shade:[50,2.65,'#fff0d2',1.62,'#e2e6dc','#8c9160','day','#8fb6d8'],golden:[7,1.87,'#ffb56e',1.2,'#a4b0bc','#676f51','golden','#d9b48f'],night:[-12,.88,'#b9cdf2',.82,'#65789c','#39443e','night','#141c2e']}[name],elev=Math.abs(T[0])||1;
+  sunDir.setFromSphericalCoords(1,rad(90-elev),rad(az));sun.intensity=T[1];sun.color.set(T[2]);hemi.intensity=T[3];hemi.color.set(T[4]);hemi.groundColor.set(T[5]);scene.environment=env[T[6]];scene.background=new THREE.Color(T[7]);shade.visible=name==='shade';shade.position.set(sunDir.x*14,12,sunDir.z*14);shadows.update(V(),sunDir,name==='golden'?1:0);},
+ async build(fit={}){studio.fit={shirt:'#3d4a6e',pants:'#cfc6ae',boots:null,helmet:'#2e2e38',skin:null,hair:null,hairStyle:'ponytail',outfit:'riding',eyes:'brown',body:'f',...fit};
+  const kit=await lib.kit(studio.fit.body);if(studio.R){scene.remove(studio.R.g);studio.R._dispose();}
+  const R=studio.R={g:new THREE.Group(),fitG:new THREE.Group(),handL:new THREE.Object3D(),handR:new THREE.Object3D(),pose:{lean:.05,side:0,head:0,rise:0,spread:.16}};R.g.add(R.fitG);
+  R._rest=()=>{for(const b of R.sk.list){b.quaternion.set(0,0,0,1);b.position.copy(b.userData.rest);}};
+  R._seat=(lean,side,look,rise,spread)=>{const B=R.sk.by;B.hips.rotation.set(lean*.5,0,side*.45);B.spine.rotation.set(lean*.3,0,side*.3);B.chest.rotation.set(lean*.16,0,side*.2);B.neck.rotation.set(-.105-lean*.4,-look*.35,-side*.3);B.head.rotation.set(-.065-lean*.22,-look*.55,-side*.25);B.hips.position.y=B.hips.userData.rest.y+(rise||0);
+   const a=spread*1.7;B.thighR.rotation.set(.6,a,0);B.thighL.rotation.set(.6,-a,0);B.shinR.rotation.set(-.7,0,0);B.shinL.rotation.set(-.7,0,0);B.footR.rotation.set(-.52,0,0);B.footL.rotation.set(-.52,0,0);};
+  studio.rig=lib.build(kit,studio.fit);lib.adoptRider(R,studio.rig,{fit:{s:.94,dy:-.077,dz:-.089}});scene.add(R.g);await new Promise(r=>setTimeout(r,60));studio.pose('idle');return studio.meshes();},
+ look(fit){Object.assign(studio.fit,fit);studio.R.setLook(studio.fit);return studio.fit;},
+ pose(name='idle',o={}){const R=studio.R;R.g.position.set(0,0,0);if(name==='seat'){Object.assign(R.pose,{lean:.05,side:0,head:0,rise:0,spread:.16},o);R._apply();R.g.position.set(0,1.05,0);R.g.updateMatrixWorld(true);return;}
+  const sp={idle:0,walk:1.35,jog:3.1,sprint:5.6,air:0,jump:0}[name]??0;for(let i=0;i<Math.max(1,Math.round((o.t||.4)/.05));i++)R.locomote(.05,{speed:sp,air:name==='air'?1:undefined,land:name==='jump'?o.land??.3:undefined,look:o.look});R.g.updateMatrixWorld(true);},
+ cam(p,t,f){camera.position.set(...p);camera.fov=f||32;camera.lookAt(...t);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);},
+ /* a portrait camera round the head bone: angle in degrees from the front, distance and height in metres */
+ face(angle=20,d=.75,f=26,dy=.0){const h=studio.rig.bones.Head.getWorldPosition(V());h.y+=.075;const a=rad(angle);studio.cam([h.x+Math.sin(a)*d,h.y+dy,h.z+Math.cos(a)*d],[h.x,h.y,h.z+.02],f);},
+ frame(){renderer.info.reset();composer.render();return{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};},
+ meshes(){const out=[];studio.R.g.traverse(m=>{if(!m.isMesh)return;let v=true;for(let q=m;q&&q!==scene;q=q.parent)v=v&&q.visible;if(v)out.push([m.name,(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,m.castShadow?'c':'',m.receiveShadow?'r':''].join(' '));});return out;}};
+studio.time('day');addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+await studio.build(Object.fromEntries(new URLSearchParams(location.search)));studio.cam([1.4,1.4,3],[0,.95,0],32);studio.frame();window.studioReady=true;
+</script></body></html>

@@ -6670,7 +6670,7 @@ function attachNativeTack(){
  }
  TACK.saddle.visible=horse&&!h?.bareback&&!!ridingVisualPieces(h).saddle;
  const rider=player.rider;
- if(rider?.g){rider._setHero?.(true);rider.g.visible=true;rider.g.traverse(o=>{if(o.isMesh)o.visible=true;});
+ if(rider?.g){rider._setHero?.(true);rider.g.visible=true;   // the rider rig owns which of her own meshes show: blanket re-showing drew every hidden body and outfit at once
   const seat=riderSeat();rider.g.position.set(seat.x||0,seat.y,seat.z);rider.g.scale.setScalar(1/(player.mesh.scale.x||1));rider._handHome=null;}
  G.run('attachTack',h);syncCollectionTack(RIG,player.mesh,h);
 }
@@ -6696,7 +6696,6 @@ function attachTack(){   // idempotent: places whatever has loaded so far onto t
  if(player.rider&&player.rider.g){                       // articulated procedural rider sits the saddle
   player.rider._setHero?.(!!(RIG.profile?.hero||RIG.profile?.artistBreed));
   player.rider.g.visible=true;
-  player.rider.g.traverse(o=>{if(o.isMesh)o.visible=true;});
   const seat=riderSeat();player.rider.g.position.set(seat.x||0,seat.y,seat.z);player.rider.g.scale.setScalar(1/player.mesh.scale.x);
   player.rider._handHome=null;   // a different horse means a different place to hold the reins
  }
