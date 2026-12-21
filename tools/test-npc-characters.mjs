@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
+import {existsSync,readFileSync} from 'node:fs';
 import {createNPCCharacters,npcAppearance,npcUpdateInterval} from '../assets/npc-characters.js';
+import {RESIDENT_CAST,castFor} from '../assets/resident-cast.js';
 const settle=()=>new Promise(r=>setTimeout(r,0));
 function fixture(options={}){
  const calls={kit:0,build:0,dispose:0,outfits:[]},kit={seat:{relax:new Map()}},entries=[];
@@ -34,6 +36,21 @@ test('no assets load before horse ready; one nearest NPC builds at a time and pr
 test('asset failure retains original character and avoids a retry every frame',async()=>{
  const f=fixture({reject:true}),n=f.add('wren');f.update();await settle();
  for(let i=0;i<5;i++)f.update();await settle();assert.equal(f.calls.kit,1);assert.equal(n.fallback.visible,true);assert.equal(n.tag.visible,true);assert.deepEqual(f.system.stats().failed,['wren']);
+});
+test('resident bodies come first, follow distance, and fall back to the wardrobe body for one person only',async()=>{
+ const details=[],built=[],residents={async build(def){
+  if(def.id==='june')throw Error('offline');built.push(def.id);const root=new THREE.Group(),bones={neck_01:new THREE.Bone(),Head:new THREE.Bone()},actions={};root.add(bones.neck_01,bones.Head);
+  return {root,bones,actions,walkSpeed:1,action(n){return actions[n]??={time:0,timeScale:1,setEffectiveWeight(w){this.weight=w;return this;},getClip(){return {duration:3};}};},mixer:{update(){}},setDetail(d){details.push(d);},dispose(){}};}};
+ const f=fixture({residents}),a=f.add('wren',3),b=f.add('june',6);f.update();await settle();f.update();await settle();f.update();
+ assert.deepEqual(built,['wren']);assert.equal(f.calls.build,1);assert.ok(f.system.get('wren')&&f.system.get('june'));assert.deepEqual(f.system.stats().failed,[]);
+ assert.equal(a.fallback.visible,false);assert.equal(b.fallback.visible,false);assert.equal(details.at(-1),3);
+ f.player.x=30;f.update();assert.equal(details.at(-1),27);f.system.dispose();
+});
+test('every resident in the world has a look, a body and textures on disk; strangers borrow one',()=>{
+ const defs=JSON.parse(readFileSync(new URL('./asset-gen/npc-distance-definitions.json',import.meta.url))),dir=new URL('../assets/models/residents/',import.meta.url);
+ assert.equal(defs.length,40);assert.equal(new Set(defs.map(d=>castFor(d).look)).size,40);
+ for(const d of defs){const c=RESIDENT_CAST[d.id];assert.ok(c,d.id);for(const f of [c.avatar+'.glb',c.avatar+'-nr.webp',c.look+'.webp','motion-'+c.body+'.bin'])assert.ok(existsSync(new URL(f,dir)),f);assert.equal(npcAppearance(d).resident,c.look);}
+ assert.ok(castFor({id:'somebody-new'}).avatar);assert.deepEqual(castFor({id:'somebody-new'}),castFor({id:'somebody-new'}));
 });
 test('bounded cached characters can replace a distant NPC without changing quest entries',async()=>{
  const f=fixture({limit:1}),a=f.add('wren',2),b=f.add('june',40);f.update();await settle();assert.ok(f.system.get('wren'));

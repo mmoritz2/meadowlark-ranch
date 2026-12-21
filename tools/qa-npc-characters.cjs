@@ -5,13 +5,13 @@ const rj=fs.readFileSync(path.resolve(__dirname,'../ranch3d.html'),'utf8').match
 (async()=>{const browser=await QA.chromium.launch({headless:true,args:QA.gpuArgs(['--mute-audio'])});try{
  const page=await browser.newPage({viewport:{width:1200,height:800}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{const u=new URL(route.request().url());return u.origin===new URL(QA.BASE).origin?route.continue():route.abort();});
- await page.route('**/__npc_qa.html',r=>r.fulfill({contentType:'text/html',body:`<!doctype html><meta charset=utf-8><script type="importmap">{"imports":{"three":"/assets/vendor/three/build/three.module.js","three/addons/":"/assets/vendor/three/examples/jsm/"}}</script><style>body{margin:0;padding:16px;background:#dedbd1;color:#29392f;font:15px system-ui}.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.card{text-align:center}img{width:100%}</style><h2>Meadowlark residents · existing character library</h2><div class=grid></div><script>window.RJ=${rj}</script>`}));
+ await page.route('**/__npc_qa.html',r=>r.fulfill({contentType:'text/html',body:`<!doctype html><meta charset=utf-8><script type="importmap">{"imports":{"three":"/assets/vendor/three/build/three.module.js","three/addons/":"/assets/vendor/three/examples/jsm/"}}</script><style>body{margin:0;padding:16px;background:#dedbd1;color:#29392f;font:15px system-ui}.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.card{text-align:center}img{width:100%}</style><h2>Meadowlark residents</h2><div class=grid></div><script>window.RJ=${rj}</script>`}));
  await page.goto(QA.BASE+'/__npc_qa.html');
  const result=await page.evaluate(async()=>{
   const THREE=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'),{clone}=await import('three/addons/utils/SkeletonUtils.js');
-  const {createRiderLibrary}=await import('/assets/rider-model.js'),{createNPCCharacters}=await import('/assets/npc-characters.js?v=npc-characters-1');
+  const {createRiderLibrary}=await import('/assets/rider-model.js'),{createNPCCharacters}=await import('/assets/npc-characters.js?v=npc-characters-1'),{createResidentLibrary}=await import('/assets/resident-library.js');
   const library=createRiderLibrary({THREE,GLTFLoader,clone,RJ:window.RJ}),warnings=[];
-  const system=createNPCCharacters({THREE,riderLibrary:library,onError:(m,e)=>warnings.push(m+':'+e.message)});
+  const system=createNPCCharacters({THREE,riderLibrary:library,residents:createResidentLibrary({THREE,GLTFLoader,clone}),onError:(m,e)=>warnings.push(m+':'+e.message)});
   const ids=['wren','june','ada','otto','bea','ilse'],entries=ids.map((id,i)=>{const g=new THREE.Group();g.position.x=i*3;const placeholder=new THREE.Group(),tag=new THREE.Sprite();tag.visible=false;g.add(placeholder,tag);return {def:{id},g,placeholder,tag};});
   const player={x:7.5,z:4},step=(dt=.05,talkingId=null)=>system.update(dt,{entries,player,ready:true,talkingId});
   const scene=new THREE.Scene();scene.background=new THREE.Color('#dedbd1');for(const e of entries)scene.add(e.g);
@@ -44,14 +44,14 @@ const rj=fs.readFileSync(path.resolve(__dirname,'../ranch3d.html'),'utf8').match
    for(let i=0;i<20;i++)step(.05,e.def.id);
    cam.position.set(e.g.position.x+1.2,1.45,2.25);cam.lookAt(e.g.position.x,1.30,0);renderer.render(scene,cam);
    if(['wren','june'].includes(e.def.id))images.push({id:e.def.id+'-talking',img:renderer.domElement.toDataURL('image/png')});
-   checks.push({id:e.def.id,...sample(e),lowestFoot:lowest,highestFoot:highest,walkLow,walkHigh,visualSoleOffset:system.get(e.def.id).root.position.y,headRange:Math.max(...heads.map(q=>q[1]))-Math.min(...heads.map(q=>q[1])),placeholderHidden:!e.placeholder.visible,rootUnchanged:e.g.position.x===ids.indexOf(e.def.id)*3&&e.g.position.y===0});
+   checks.push({id:e.def.id,...sample(e),lowestFoot:lowest,highestFoot:highest,walkLow,walkHigh,visualSoleOffset:system.get(e.def.id).root.position.y,headRange:Math.max(...heads.map(q=>q[1]))-Math.min(...heads.map(q=>q[1])),resident:system.get(e.def.id).resident?.look||null,placeholderHidden:!e.placeholder.visible,rootUnchanged:e.g.position.x===ids.indexOf(e.def.id)*3&&e.g.position.y===0});
    for(const other of entries)other.g.visible=true;
   }
   const drawCalls=renderer.info.render.calls;system.dispose();renderer.dispose();return {checks,images,warnings,drawCalls};
  });
  await page.screenshot({path:path.join(out,'residents.png'),fullPage:true});for(const {id,img}of result.images)fs.writeFileSync(path.join(out,id+'.png'),Buffer.from(img.split(',')[1],'base64'));delete result.images;
  result.errors=errors;fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(result,null,2));
- assert.deepEqual(errors,[]);assert.deepEqual(result.warnings,[]);assert.ok(result.checks.every(c=>c.finite&&Number.isFinite(c.minFootY)&&c.footVertices>0&&c.placeholderHidden&&c.rootUnchanged));
+ assert.deepEqual(errors,[]);assert.deepEqual(result.warnings,[]);assert.ok(result.checks.every(c=>c.finite&&Number.isFinite(c.minFootY)&&c.footVertices>0&&c.resident===c.id&&c.placeholderHidden&&c.rootUnchanged));
  assert.ok(result.checks.every(c=>c.lowestFoot>-.005&&c.highestFoot<.035&&c.walkLow>-.005&&c.walkHigh<.035),'Native idle/talk feet stay close to ground');
  console.log(JSON.stringify(result,null,2));
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
