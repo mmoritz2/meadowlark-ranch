@@ -1,18 +1,19 @@
 /* Dragon identities stay in the save; only their rendered body changes. Both
  * creator rigs retain their skin weights, texture detail, clips and credits. */
+import {dressEuropeanDragon,dressDragonEyes} from './dragon-skin.js?v=creatures-1';
 export const DRAGON_VARIANTS=Object.freeze({
- frostdrake:  {name:'Frostwing Dragon', model:'european-dragon',theme:'ice',body:'#9fc8d7',accent:'#e5f3f3'},
- emberdrake:  {name:'Emberflight Dragon',model:'european-dragon',theme:'fire',body:'#8b3021',accent:'#ed974d'},
- amethyst:    {name:'Amethyst Dragon',model:'european-dragon',theme:'galaxy',body:'#69508f',accent:'#c8a7dd'},
+ frostdrake:  {name:'Frostwing Dragon', model:'european-dragon',theme:'ice',body:'#9fc8d7',accent:'#e5f3f3',look:{back:'#2f4653',belly:'#8f9da0',membrane:'#5d8496',light:'#8fc4dc',horn:'#7f98a3',eye:'#7fd0ee',glow:'#0a2c3a'}},
+ emberdrake:  {name:'Emberflight Dragon',model:'european-dragon',theme:'fire',body:'#8b3021',accent:'#ed974d',look:{back:'#120807',light:'#d2542a',eye:'#ffab3c',glow:'#5a1402'}},
+ amethyst:    {name:'Amethyst Dragon',model:'european-dragon',theme:'galaxy',body:'#69508f',accent:'#c8a7dd',look:{back:'#17121f',membrane:'#4a3560',light:'#a468c8',eye:'#d59bff',glow:'#200a34'}},
  stormdrake:  {name:'Storm Dragon',model:'black-dragon-native',theme:'shadow',body:'#343142',accent:'#8b7bac'},
- verdant:     {name:'Verdant Dragon',model:'european-dragon',theme:'aurora',body:'#276e61',accent:'#94b99b'},
- glimmerdrake:{name:'Glimmerflight Dragon',model:'european-dragon',theme:'glimmer',body:'#987438',accent:'#e5cb82'},
- thorndrake:  {name:'Thornflight Dragon',model:'european-dragon',theme:'thorn',body:'#446335',accent:'#9daa61'},
- tidedrake:   {name:'Tideflight Dragon',model:'european-dragon',theme:'tide',body:'#276982',accent:'#8fcbd2'},
+ verdant:     {name:'Verdant Dragon',model:'european-dragon',theme:'aurora',body:'#276e61',accent:'#94b99b',look:{back:'#0b1a17',belly:'#7d8160',membrane:'#2a5a45',light:'#7fb464',eye:'#d8c04a'}},
+ glimmerdrake:{name:'Glimmerflight Dragon',model:'european-dragon',theme:'glimmer',body:'#987438',accent:'#e5cb82',look:{back:'#2b1c0b',membrane:'#6d4d22',light:'#dc9a48',eye:'#ffd45e',glow:'#2c1a03'}},
+ thorndrake:  {name:'Thornflight Dragon',model:'european-dragon',theme:'thorn',body:'#446335',accent:'#9daa61',look:{back:'#141a0d',belly:'#837a55',membrane:'#4e5a2b',light:'#a4b04a',eye:'#e2a62c'}},
+ tidedrake:   {name:'Tideflight Dragon',model:'european-dragon',theme:'tide',body:'#276982',accent:'#8fcbd2',look:{back:'#0a1d28',belly:'#8b9a95',membrane:'#22586c',light:'#4fb0b8',eye:'#8ff0e0',glow:'#032128'}},
  gloomdrake:  {name:'Gloomflight Dragon',model:'black-dragon-native',theme:'gloom',body:'#38283f',accent:'#957ab0'},
  ancientdrake:{name:'Elder Dragon',model:'black-dragon-native',scale:1.14,theme:'eclipse',body:'#2d2829',accent:'#b97645'},
- blossomdrake:{name:'Blossom Dragon',model:'european-dragon',theme:'petal',body:'#914c65',accent:'#e0b2bc'},
- heliosdrake: {name:'Helios Dragon',model:'european-dragon',theme:'solar',body:'#a05c2a',accent:'#f2cd83'},
+ blossomdrake:{name:'Blossom Dragon',model:'european-dragon',theme:'petal',body:'#914c65',accent:'#e0b2bc',look:{back:'#2e141c',belly:'#a08a83',membrane:'#85455a',light:'#e08a92',eye:'#ffc6b0'}},
+ heliosdrake: {name:'Helios Dragon',model:'european-dragon',theme:'solar',body:'#a05c2a',accent:'#f2cd83',look:{back:'#341a08',belly:'#9a7d50',membrane:'#94531f',light:'#f0a23c',eye:'#ffe27a',glow:'#3c1c02'}},
  polarisdrake:{name:'Polaris Dragon',model:'black-dragon-native',theme:'moonlit',body:'#344e70',accent:'#c0d8eb'}
 });
 export const DRAGON_ELEMENTS={fire:'fire',ice:'ice',aurora:'water',galaxy:'arcane',shadow:'shadow',tide:'water',thorn:'water',glimmer:'fire',gloom:'shadow',moonlit:'arcane',petal:'water',solar:'fire'};
@@ -38,12 +39,17 @@ export function configureDragonAppearance(THREE,rig,horse,defaults){
  const body=custom(horse?.colors?.body,base.body)?horse.colors.body:variant.body;
  const accent=custom(horse?.colors?.mane,base.mane)?horse.colors.mane:variant.accent;
  for(const material of rig.materials||[]){
-  const palette=material.userData.dragonPalette;if(palette){palette.body.value.set(body);palette.accent.value.set(accent);continue;}
+  const palette=material.userData.dragonPalette;if(palette){palette.body.value.set(body);palette.accent.value.set(accent);palette.skin?.set(body,accent);continue;}
   // Keep teeth and eyes in the creator's materials. The skin and membrane retain
   // their original albedo variation, normals, roughness maps and UVs.
   if(!['Low_Poly_Bake','Game_dragon','Game_dragon.001'].includes(material.name))continue;
   const uniforms={body:{value:new THREE.Color(body)},accent:{value:new THREE.Color(accent)},membrane:{value:material.name==='Game_dragon'?.72:0}};
-  material.userData.dragonPalette=uniforms;material.color.set(0xffffff);
+  material.userData.dragonPalette=uniforms;
+  if(material.name==='Low_Poly_Bake'&&rig.skin?.material===material){
+   dressDragonEyes(THREE,rig,accent);uniforms.skin=dressEuropeanDragon(THREE,rig,material,{colors:{body,accent},look:variant.look});
+   continue;
+  }
+  material.color.set(0xffffff);
   material.opacity=1;material.transparent=false;material.depthWrite=true;
   material.metalness=Math.min(material.metalness,.08);material.roughness=Math.max(material.roughness,.62);
   if('transmission'in material)material.transmission=0;
