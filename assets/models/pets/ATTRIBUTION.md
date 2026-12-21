@@ -7,9 +7,8 @@ their Meadowlark Ranch adaptations. The list of models the game loads is
 Meadowlark Ranch authored the changes described below. The downloaded originals
 are kept unchanged outside the published files.
 
-One model is in the game so far: the Animated Fox, used for the fox, the fennec
-and the glimmer fox. Every other pet is drawn by the game itself
-(assets/features/pet-models.js), with no third-party art.
+Every pet now has a real body. The drawn pets of assets/features/pet-models.js
+stay only as the stand-in shown while a model loads, or if one fails to load.
 
 | Pet | Original asset | Creator | License | Verified public provenance |
 | --- | --- | --- | --- | --- |
@@ -296,6 +295,25 @@ Meadowlark Ranch's bird rig, scaled) for Meadowlark Ranch.
 Original download: baby_chick_rebuilt.glb, 4,233,108 bytes, sha256
 68634ab89d8b2c572b6e3afd533b2459070b9c0f279e6a99b40c3e0ca3ea197f (kept unchanged
 outside the published files).
+
+### The Gryphling (made from cat.glb) and the Cinder Chick (made from chick.glb)
+
+No new download: both start from a CC BY 4.0 file already credited above, and carry
+its credit and licence.
+
+- Gryphling: the Bicolor Cat's body, legs and tail by kenchoo (after "Fripouille" by
+  guillaume.bout, see the kitten above), its head removed and replaced with an eagle's
+  head sculpted in code, with a ruff of separate feathers, ear and tail tufts, a pair
+  of feathered wings and a flying clip, all authored by Meadowlark Ranch
+  (`assets/pet-gryphling.js`, `assets/feathered-wings.js`).
+- Cinder Chick: Baby Chick Rebuilt by kenchoo (after "Animated Chick" by FourthGreen),
+  its down repainted from charcoal to ember, with a crest of small flames on its head.
+
+### Coats and eyes (all pets with a `skin` block)
+
+The coats, the eyes and the fox's standing legs are drawn at load by code written for
+Meadowlark Ranch (`assets/pet-skin.js`, `assets/pet-standing.js`). No texture or model
+was added for them, and the .glb files are unchanged.
 
 ## Restrictions
 
