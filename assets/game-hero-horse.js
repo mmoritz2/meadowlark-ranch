@@ -1,3 +1,4 @@
+import {dueForDetail} from './render-detail.mjs?v=render-detail-1';
 import {createNativeRidingGroom} from './native-riding-groom.mjs?v=horse-surface-1';
 import {createArtistMotion,ARTIST_GAITS} from './artist-horse-motion.js?v=gaits-2';
 import {finishHeroCoat} from './hero-horse-coat.js?v=hero-ranch-1';
@@ -8,10 +9,13 @@ export {getNativeHorseCapabilities} from './native-horse-motion.js?v=riding-foun
 import {finishNativeHorseGrooms as finishNativeSourceGrooms} from './native-horse-motion.js?v=riding-foundation-1-equestrian-style-20261012-native-riding-locks-1';
 
 // Feather inertia samples the final leg pose after actor travel and terrain fit.
-const pendingNativeFeatherGrooms=new Map();
+const pendingNativeFeatherGrooms=new Map();let groomTick=0;
 export function finishNativeHorseGrooms(){
-  finishNativeSourceGrooms();
-  for(const [feathers,frame] of pendingNativeFeatherGrooms){pendingNativeFeatherGrooms.delete(feathers);feathers.update(frame.dt,frame.state);}
+  finishNativeSourceGrooms();groomTick++;
+  for(const [feathers,frame] of pendingNativeFeatherGrooms){
+    // Hair on a distant horse moves on fewer ticks, and not at all off screen.
+    if(frame.root&&!dueForDetail(frame.root,groomTick)){frame.dt=Math.min(frame.dt,.18);continue;}
+    pendingNativeFeatherGrooms.delete(feathers);feathers.update(frame.dt,frame.state);}
 }
 import {captureNativeActionSeat} from './native-action-runtime.mjs?v=horse-actions-20261009';
 import {createNativeDraftFeathers} from './native-draft-feathers.js?v=horse-surface-1';
@@ -146,7 +150,7 @@ export function nativeGroomFacade({THREE,scene,skin,mount,profile,deferUpdate=fa
       if(!deferUpdate){secondary.update(dt,state);return;}
       if(!Number.isFinite(dt)||dt<0)return;
       const frame=pendingNativeFeatherGrooms.get(secondary);
-      if(frame){frame.dt+=dt;frame.state=state;}else pendingNativeFeatherGrooms.set(secondary,{dt,state});
+      if(frame){frame.dt+=dt;frame.state=state;}else pendingNativeFeatherGrooms.set(secondary,{dt,state,root});
     },
     reset(){if(deferUpdate&&secondary)pendingNativeFeatherGrooms.delete(secondary);secondary?.reset();},
     dispose(){if(deferUpdate&&secondary)pendingNativeFeatherGrooms.delete(secondary);secondary?.dispose();},
