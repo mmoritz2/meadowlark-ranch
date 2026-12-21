@@ -5,7 +5,7 @@
 import {RESIDENT_CAST,castFor} from './resident-cast.js?v=residents-1';
 import {createResidentProps} from './resident-props.js?v=residents-1';
 import {enableOpaqueFoliageCoverage,patchFoliageCoverage} from './tree-impostors.js?v=canopy-lighting-1';
-const DETAIL=[8,20,42];                                    // metres at which levels 1, 2 and 3 take over
+const DETAIL=[9,30,55];                                    // metres at which levels 1, 2 and 3 take over
 const SMILE=[['MouthCorner',.0042,-.0012,.0028],['Cheek',.0016,.0006,.0004],['EyeBlinkBottom',.0006,0,0],['InnerEyebrow',.0014,0,.0004]];   // bone, up, forward, outward in metres
 export const residentDetail=(distance,scale=1)=>{let i=0;while(i<DETAIL.length&&distance*scale>DETAIL[i])i++;return i;};
 
@@ -111,7 +111,7 @@ export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1
    /* The world turns head and neck toward the rider after each step. Give the mixer its own pose back
       first, or a held key would let those turns add up. */
    const steered=[bones.Neck,bones.Head].map(b=>[b,b.quaternion.clone()]);
-   const rig={root,bones,resident:cast,scale:cast.scale||1,walkSpeed:source.walkSpeed,level:0,
+   const rig={root,bones,kit:{body:cast.body},resident:cast,scale:cast.scale||1,walkSpeed:source.walkSpeed,level:0,
     action(name){if(!actions[name]){const a=mixer.clipAction(source.clips[name]);a.play();a.setEffectiveWeight(0);actions[name]=a;}return actions[name];},
     mixer:{update(dt){for(const [b,q] of steered)b.quaternion.copy(q);mixer.update(dt);for(const [b,q] of steered)q.copy(b.quaternion);}},
     setDetail(distance){const i=residentDetail(distance,1/Math.max(.35,textureScale())**.5);rig.level=i;geometry.setDrawRange(...source.lods[i]);worn.setDetail(i);},

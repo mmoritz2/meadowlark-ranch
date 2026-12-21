@@ -83,8 +83,8 @@ export function createResidentProps(THREE){
  function dress(cast,source,bones){
   const worn=[],slug=cast.avatar;
   if(cast.hat){const [kind,a,b]=cast.hat,fit=headFit(source.hat),make=kind==='flat'?flatCap:kind==='knit'?beanie:brimmed;
-   const g=cached([slug,...cast.hat].join('|'),()=>make(fit,a,b));worn.push([hang(new THREE.Mesh(g,material(kind==='flat'?'felt':kind)),bones.Head,source,'Resident hat'),3]);}
-  if(cast.neck){const w=source.world.get('Neck').elements,x=w[12],y=w[13],z=w[14];const g=cached([slug,'scarf',...cast.neck].join('|'),()=>scarf([x,y+.012,z+.022,.071,.078],cast.neck[0]));worn.push([hang(new THREE.Mesh(g,material('knit')),bones.Neck,source,'Resident scarf'),3]);}
+   const g=cached([slug,...cast.hat].join('|'),()=>make(fit,a,b));worn.push([hang(new THREE.Mesh(g,material(kind==='flat'?'felt':kind)),bones.Head,source,'Resident hat'),4]);}
+  if(cast.neck){const w=source.world.get('Neck').elements,x=w[12],y=w[13],z=w[14];const g=cached([slug,'scarf',...cast.neck].join('|'),()=>scarf([x,y+.012,z+.022,.071,.078],cast.neck[0]));worn.push([hang(new THREE.Mesh(g,material('knit')),bones.Neck,source,'Resident scarf'),4]);}
   if(cast.badge){
    const p=source.mesh.geometry.attributes.position,n=source.mesh.geometry.attributes.normal;let best=-1,z=-9;const x0=.088,y0=source.world.get('Neck').elements[13]-.165;
    for(let i=0;i<p.count;i++)if(Math.hypot(p.getX(i)-x0,p.getY(i)-y0)<.03&&p.getZ(i)>z){z=p.getZ(i);best=i;}

@@ -8,7 +8,7 @@
     },
     {
       "file": "assets/resident-library.js",
-      "sha256": "ff62967739ee66ef9de92f7684423c5dc8e9acf8ef3ed2fb35bb60724e6e2d6f"
+      "sha256": "e14685be9b1d37ebe7b38429c7afcbc2f641af0ee5eacf8493f3ce1422cb85fc"
     },
     {
       "file": "assets/resident-cast.js",
@@ -16,7 +16,7 @@
     },
     {
       "file": "assets/resident-props.js",
-      "sha256": "ed189962daabc0fe354e09a9831a47fe18ab6bd21dba60f31ef1ec25cc2fcbe7"
+      "sha256": "b0763f47c12091a2289679cc3f9ac61c4225f3dee476ad463af244a0bfca617d"
     },
     {
       "file": "tools/asset-gen/residents/residents.json",
