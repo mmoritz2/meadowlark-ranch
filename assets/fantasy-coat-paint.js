@@ -122,7 +122,7 @@ export const FANTASY_PAINT={
   coat+=vec3(.5)*glint;
   glow=vec3(.42,.70,.92)*(rime*.030+fres*.045)+vec3(.80,.92,1.0)*glint*.55;`},
  /* Deep spruce-silver with a metallic coat; curtains of northern light pass slowly down its sides. */
- aurora:{gain:.42,rough:.38,metal:.20,sheen:['#a8f0d4',.17],skin:'#14201f',eye:'#6fae92',hair:[.42,1.08,.050],paint:`
+ aurora:{gain:.33,rough:.38,metal:.20,sheen:['#a8f0d4',.17],skin:'#14201f',eye:'#6fae92',hair:[.42,1.08,.050],paint:`
   coat=mix(vec3(.040,.108,.098),vec3(.160,.330,.285),smoothstep(.50,1.55,q.y));
   coat=mix(coat,vec3(.018,.048,.046),points*.85);
   float shift=pow(1.0-ndv,1.4);
@@ -243,6 +243,28 @@ export const FANTASY_PAINT={
   float ray=pow(.5+.5*sin(P.z*4.2+P.y*2.0-uTime*.22),10.0)*trunk;
   coat+=vec3(.20,.13,.06)*ray*.4;
   glow=vec3(1.0,.58,.28)*(ray*.045+smoothstep(1.40,1.68,q.y)*.022);`},
+ /* Sea-worn glass: jade under a satin bloom, pale where the tide has polished it. */
+ seaglass:{gain:.50,rough:.36,metal:.05,sheen:['#c8f0de',.20],skin:'#1c2a28',eye:'#7fae98',hair:[.55,1.06,.012],paint:`
+  coat=mix(vec3(.050,.150,.140),vec3(.215,.400,.345),smoothstep(.50,1.50,q.y));
+  float worn=smoothstep(.40,.68,fcF(P*vec3(4.0,5.0,3.4)+2.0));
+  coat=mix(coat,vec3(.430,.600,.520),worn*trunk*.45);
+  float dp=fcDap(P+.02*fcN(P*9.0),15.0);
+  coat*=1.0-.22*smoothstep(.40,.76,dp)*trunk*smoothstep(.3,.6,fcN(P*2.8));
+  coat=mix(coat,vec3(.022,.066,.066),points*.70);
+  float foam=smoothstep(.55,.67,fcF(P*vec3(20.0,16.0,20.0)))*(1.0-smoothstep(.12,.40,q.y));
+  coat=mix(coat,vec3(.66,.78,.72),foam*.55);
+  glow=vec3(.42,.86,.70)*fres*.030;`},
+ /* Plum velvet with a constellation worked into it in gold thread. */
+ starweave:{gain:.46,rough:.48,metal:.03,sheen:['#c9a2c8',.16],skin:'#120d16',eye:'#a8783a',hair:[.60,1.06,.012],paint:`
+  coat=mix(vec3(.016,.010,.022),vec3(.062,.036,.072),smoothstep(.55,1.5,q.y));
+  float sash=q.y-1.24-.16*sin(q.z*3.6+.6)-.10*(fcN(P*2.2)-.5);
+  float drift=exp(-pow(sash/.17,2.0))*smoothstep(.70,1.0,q.y);
+  vec2 a=fcStar(P,15.0,.48,.030,.105,px),b=fcStar(P+3.1,36.0,.70,.06,.13,px);
+  float tw=.74+.26*sin(uTime*(.6+a.y)+a.y*40.0);
+  float gold=a.x*tw*(.35+.65*drift)+b.x*(.10+.75*drift)*.6;
+  coat=mix(coat,coat*vec3(1.6,1.25,1.2)+vec3(.030,.016,.010),drift*.6);
+  coat+=vec3(.62,.38,.15)*gold*.9;
+  glow=vec3(1.0,.62,.24)*gold*.34;`},
  /* Unicorn and Pegasus: an ordinary white horse seen on a very good day. White hair over grey skin,
     a little warmth on the barrel, cool shade underneath, and pearl only at a glancing angle. */
  pearl:{gain:.80,rough:.46,metal:.02,sheen:['#fbf4ff',.18],skin:'#4a4348',hair:[.70,1.05,.010],paint:`

@@ -1,5 +1,6 @@
 // Shared fantasy horse artwork, extracted from the ranch renderer.
 import {fantasyPaint,paintFantasyCoat} from './fantasy-coat-paint.js?v=creatures-1';
+import {createFeatheredWings} from './feathered-wings.js?v=creatures-1';
 const FANTASY_CFG={
  fire:  {ramp:['#2a0c04','#d23a10','#ffd24a'], glow:0.85, rough:0.82},
  galaxy:{ramp:['#0a0818','#3a2a72','#caa8ff'], glow:0.8,  rough:0.78},
@@ -114,92 +115,14 @@ export function createEquineFantasyCoat(THREE, baseMat, type, scaly=false, optio
 }
 
 export function createEquineWingLibrary(THREE, {camera, sun}) {
+ const feathers=createFeatheredWings(THREE);
  let seed=19088743;
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-const featherTex=(()=>{
- const cv=document.createElement('canvas'); cv.width=128; cv.height=256; const c=cv.getContext('2d');
- const hw=t=>60*(0.24+0.78*Math.sin(Math.PI*Math.pow(t,0.55)));   // narrow quill, full belly, fine tip
- const X=(t,sd)=>64+sd*hw(t), Y=t=>254-t*252;
- c.clearRect(0,0,128,256);
- c.beginPath(); c.moveTo(X(0,-1),Y(0));
- for(let i=1;i<=48;i++){const t=i/48; c.lineTo(X(t,-1),Y(t));}
- for(let i=48;i>=0;i--){const t=i/48; c.lineTo(X(t,1),Y(t));}
- c.closePath();
- const g=c.createLinearGradient(0,254,0,2);
- g.addColorStop(0,'#cbd6e6'); g.addColorStop(0.4,'#eef4fc'); g.addColorStop(1,'#ffffff');
- c.fillStyle=g; c.fill();
- c.lineWidth=1; c.lineCap='round';                                 // barbs, leaving the shaft toward the tip
- for(let i=0;i<170;i++){
-  const t=0.02+random()*0.95, w=hw(t), sd=random()<0.5?-1:1;
-  c.strokeStyle=random()<0.42?'rgba(146,161,184,0.45)':'rgba(255,255,255,0.7)';
-  c.beginPath(); c.moveTo(64+sd*w*0.05,Y(t));
-  c.lineTo(64+sd*w*(0.7+random()*0.34),Y(Math.min(1,t+0.05+random()*0.05))); c.stroke();
- }
- c.strokeStyle='rgba(255,255,255,0.92)'; c.lineWidth=3.0;          // the shaft
- c.beginPath(); c.moveTo(64,Y(0)); c.lineTo(64,Y(0.96)); c.stroke();
- c.strokeStyle='rgba(118,132,156,0.30)'; c.lineWidth=1.1;
- c.beginPath(); c.moveTo(65.4,Y(0)); c.lineTo(64.9,Y(0.94)); c.stroke();
- c.globalCompositeOperation='destination-out'; c.lineWidth=2.4; c.strokeStyle='#000';
- for(let i=0;i<6;i++){                                             // the splits a real vane opens
-  const t=0.5+random()*0.45, sd=random()<0.5?-1:1, w=hw(t);
-  c.beginPath(); c.moveTo(64+sd*w*0.42,Y(t)); c.lineTo(64+sd*w*1.04,Y(Math.min(1,t+0.04))); c.stroke();
- }
- c.globalCompositeOperation='source-over';
- const tx=new THREE.CanvasTexture(cv); tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=8; return tx;
-})();
-/* One feather: a card that runs 0->1 along +X, cambered along its length and cupped across
-   it, so it catches the light from every angle instead of reading as a flat blade. */
-const FEATHER_GEO=(()=>{
- const SEG=5, pos=[],uvs=[],idx=[];
- const hw=t=>0.5*(0.24+0.78*Math.sin(Math.PI*Math.pow(t,0.55)));
- for(let i=0;i<=SEG;i++){
-  const t=i/SEG, w=hw(t), droop=-0.15*t*t, cup=0.22*w;
-  pos.push(t,droop,-w,  t,droop+cup,0,  t,droop,w);
-  uvs.push(0,t, 0.5,t, 1,t);
- }
- for(let i=0;i<SEG;i++){const q=i*3,r=q+3;
-  idx.push(q,r,q+1, q+1,r,r+1, q+1,r+1,q+2, q+2,r+1,r+2);}
- const g=new THREE.BufferGeometry();
- g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
- g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
- g.setIndex(idx); g.computeVertexNormals();
- return g;
-})();
-const WING={S:{arm:0.50,fore:0.55,hand:0.38},rows:[],nF:0,nC:0};
-(()=>{
- const D=Math.PI/180;
- // name, segment, count, t along the segment, sweep back from its axis (deg), length, width,
- // lift off the wing plane, shift forward, how much the feather trails the beat, material
- const RAW=[
-  ['prim','hand',13, 0.02,1.00,  78,30, 0.70,1.12, 0.235, 0.000, 0.000, 1.00, 0],
-  ['sec' ,'fore',13, 0.04,1.00,  88,80, 0.92,0.70, 0.225, 0.010,-0.012, 0.62, 0],
-  ['tert','arm' , 6, 0.16,1.00,  98,90, 0.44,0.80, 0.210, 0.018,-0.024, 0.40, 0],
-  ['gcov','fore',13, 0.02,0.97,  84,76, 0.50,0.38, 0.180, 0.052, 0.024, 0.30, 1],
-  ['mcov','fore',12, 0.02,0.93,  78,70, 0.34,0.26, 0.155, 0.095, 0.048, 0.18, 1],
-  ['lcov','fore',10, 0.04,0.88,  72,62, 0.23,0.17, 0.128, 0.130, 0.070, 0.10, 1],
-  ['scov','arm' ,10, 0.02,0.96, 104,92, 0.42,0.28, 0.190, 0.046, 0.000, 0.16, 1],
-  ['alu' ,'hand', 4, 0.00,0.13,  34,20, 0.26,0.19, 0.145, 0.072, 0.034, 0.28, 1],
- ];
- let k=0;
- for(const R of RAW){
-  const [name,seg,cnt,t0,t1,s0,s1,l0,l1,wid,lift,fwd,flex,mat]=R;
-  for(let i=0;i<cnt;i++){
-   const u=cnt===1?0:i/(cnt-1);
-   const jit=((k*2654435761)%997)/997-0.5;                    // a little scatter, the same every load
-   WING.rows.push({seg,t:t0+(t1-t0)*u,sweep:(s0+(s1-s0)*u)*D,len:l0+(l1-l0)*u,
-    wid,lift,fwd,flex,mat,jit,
-    slot:name==='prim'?Math.max(0,(u-0.35)/0.65):0,      // the outer primaries are the ones that open
-    shade:name==='prim'||name==='sec'||name==='tert'?1:0.80-0.10*(name==='mcov')-0.16*(name==='lcov')});
-   if(mat)WING.nC++; else WING.nF++;
-   k++;
-  }
- }
-})();
+const WING={S:{arm:0.50,fore:0.55,hand:0.38}};
 const _wA=new THREE.Matrix4(),_wB=new THREE.Matrix4(),_wC=new THREE.Matrix4(),
       _wT=new THREE.Matrix4(),_wM=new THREE.Matrix4();
-/* A feather held up to the sun lights up: the sun behind the wing shines through the vane,
-   which is most of what makes real feathers look like feathers rather than white card. The
-   term is a straight back-light — how much the surface faces away from the sun — fed the
+/* A membrane held up to the sun lights up: the sun behind the wing shines through the skin.
+   The term is a straight back-light — how much the surface faces away from the sun — fed the
    sun's direction in view space, which poseWings refreshes each frame. */
 function featherGlow(m,strength){
  const u={uSunV:{value:new THREE.Vector3(0,0,1)},uGlow:{value:strength}};
@@ -220,17 +143,14 @@ const _sunW=new THREE.Vector3(),_sunV=new THREE.Vector3();
    phase of the wingbeat, 0..1. Both wings of a pair share one set of instance matrices —
    the pivots are mirrored, so a wing does the same thing in its own frame. */
 function poseWings(pair,open,beat,t){
- if(!pair||!pair.length||!(pair[0].userData.inst||pair[0].userData.mem))return;
+ if(!pair||!pair.length)return;
+ if(pair[0].userData.kind==='feather'){feathers.pose(pair,open,beat,t);return;}
+ if(!pair[0].userData.mem)return;
  const S=WING.S, o=Math.max(0,Math.min(1,open)), L=(a,b)=>a+(b-a)*o;
  const ph=(beat||0)*Math.PI*2;
  const f=Math.sin(ph+0.42*Math.sin(ph));      // +1 at the top of the beat, -1 at the bottom
  const fv=Math.cos(ph+0.42*Math.sin(ph));     // how fast it is moving, for the feathers' trail
  const A=o*o;                                 // only an opened wing beats
- /* Both ends of `open` were solved for rather than guessed, against what the feathers
-    themselves end up doing: at rest every feather has to trail backward along the flank and
-    miss the rider's leg, and the tips have to land near the croup; open, the wing reaches
-    2.15 m from the withers with nothing dipping below the barrel. Everything between is the
-    two interpolated, which stays smooth because no joint travels the long way round. */
  const up=Math.max(0,f)*A;                    // the recovery stroke half-folds the wing again
  /* A dragon stows its wings differently from a bird. The membrane hangs in the wing's own
     plane, so a shut wing has to be rolled a full quarter turn — anything less and the sheet
@@ -261,22 +181,7 @@ function poseWings(pair,open,beat,t){
   _sunW.copy(sun.position).normalize(); _sunV.copy(_sunW).transformDirection(camera.matrixWorldInverse);
   const lit=Math.max(0,Math.min(1,(sun.intensity-0.6)/4.0));   // nothing shines through a wing at midnight
   for(const m of mt) if(m.userData.u){ m.userData.u.uSunV.value.copy(_sunV); m.userData.u.uGlow.value=m.userData.glowBase*lit; }}
- if(pair[0].userData.kind==='dragon'){ dragonWingGeo(pair,_wA,_wB,_wC,f,up,t,o); return; }
- const inst=pair[0].userData.inst, aF=inst[0], aC=inst[1];
- let iF=0,iC=0;
- for(const r of WING.rows){
-  _wM.copy(segM[r.seg]);
-  _wT.makeTranslation(r.t*segL[r.seg], r.lift*(0.35+0.65*o), r.fwd*o);
-  _wM.multiply(_wT);
-  _wT.makeRotationY(r.sweep); _wM.multiply(_wT);
-  const flut=Math.sin(t*19.0+r.jit*41.0)*0.028*Math.abs(fv)*A*r.flex;   // the tips shiver in the fast part of the beat
-  _wT.makeRotationZ(-0.05+trail*r.flex+r.jit*0.06+flut); _wM.multiply(_wT);
-  if(r.slot){ _wT.makeRotationX(up*r.slot*0.95); _wM.multiply(_wT); }    // the primaries open like fingers on the way up
-  _wT.makeScale(r.len*(0.94+r.jit*0.10), r.len, r.wid);
-  _wM.multiply(_wT);
-  if(r.mat){_wM.toArray(aC.array,(iC++)*16);} else {_wM.toArray(aF.array,(iF++)*16);}
- }
- aF.needsUpdate=true; aC.needsUpdate=true;
+ dragonWingGeo(pair,_wA,_wB,_wC,f,up,t,o);
 }
 /* ===== Dragon wing =====
    The same three folding segments as the pegasus, but skin instead of feathers: four long
@@ -427,40 +332,7 @@ function dragonWingGeo(pair,mA,mB,mC,f,up,t,open){
  for(let i=0;i<F;i++)rib(_dwri,_dtip[i],0.024,0.005);
  bp.needsUpdate=true; bg.computeVertexNormals();
 }
-function buildPegasusWings(){
- const aF=new THREE.InstancedBufferAttribute(new Float32Array(WING.nF*16),16).setUsage(THREE.DynamicDrawUsage);
- const aC=new THREE.InstancedBufferAttribute(new Float32Array(WING.nC*16),16).setUsage(THREE.DynamicDrawUsage);
- const mF=new THREE.MeshStandardMaterial({map:featherTex,alphaTest:0.34,side:THREE.DoubleSide,
-  roughness:0.50,metalness:0,color:0xffffff,emissive:0x000000});
- const mC=new THREE.MeshStandardMaterial({map:featherTex,alphaTest:0.34,side:THREE.DoubleSide,
-  roughness:0.62,metalness:0,color:0xdae3f0,emissive:0x000000});
- mF.envMapIntensity=0.8; mC.envMapIntensity=0.7;
- [mF,mC].forEach((m,k)=>featherGlow(m,k?0.5:0.85));
- const cF=new THREE.InstancedBufferAttribute(new Float32Array(WING.nF*3),3);
- const cC=new THREE.InstancedBufferAttribute(new Float32Array(WING.nC*3),3);
- {let iF=0,iC=0; const col=new THREE.Color();
-  for(const r of WING.rows){
-   const v=(0.90+Math.abs(r.jit)*0.20)*r.shade;             // no two alike, and the under-rows sit in shade
-   col.setRGB(v,v*0.995,v*0.985+0.012);
-   if(r.mat)col.toArray(cC.array,(iC++)*3); else col.toArray(cF.array,(iF++)*3);
-  }}
- const mk=sgn=>{
-  const piv=new THREE.Group();
-  piv.scale.set(sgn*0.72,0.72,0.72);                         // the left wing is the right one mirrored
-  const iF=new THREE.InstancedMesh(FEATHER_GEO,mF,WING.nF);
-  const iC=new THREE.InstancedMesh(FEATHER_GEO,mC,WING.nC);
-  iF.instanceMatrix=aF; iC.instanceMatrix=aC;
-  iF.instanceColor=cF; iC.instanceColor=cC;
-  iF.frustumCulled=false; iC.frustumCulled=false;
-  iF.castShadow=true; iC.castShadow=true;
-  piv.add(iF,iC);
-  piv.userData={sgn,mats:[mF,mC],inst:[aF,aC],open:0.05,beat:0};
-  return piv;
- };
- const pair=[mk(-1),mk(1)];
- poseWings(pair,0.03,0,0);
- return pair;
-}
+const buildPegasusWings=()=>feathers.build();
 const DRAGON_TINT={
  ice:   {web:'#8fe4ff',root:'#1d4f6e',bone:'#183848',glow:'#bff0ff',head:'#3f86ad',ridge:'#cdeeff'},
  fire:  {web:'#ff8a3a',root:'#5e1a06',bone:'#2a0e05',glow:'#ffb04a',head:'#8e2a08',ridge:'#ffd24a'},
@@ -475,31 +347,22 @@ function tintDragonWing(piv,type){
  mt[0].color.set('#ffffff'); mt[0].emissive.set(th.glow); mt[0].emissiveIntensity=0.10;
  mt[1].color.set(th.bone); mt[1].emissive.set(th.glow); mt[1].emissiveIntensity=0.06;
 }
-const WING_TINT={
- fire:  {a:'#ffc24a',b:'#c2330c',e:'#ff5a1e',ei:0.42},
- galaxy:{a:'#c4a6ff',b:'#3a2780',e:'#7a4ad8',ei:0.40},
- shadow:{a:'#5a4488',b:'#140c26',e:'#6a3ad0',ei:0.30},   // darker/smokier so wings don't outshine the shadow body
- ice:   {a:'#cdeeff',b:'#4fb0dc',e:'#7fd8f5',ei:0.45},
- aurora:{a:'#7dffc0',b:'#2a8fc8',e:'#3ce0a0',ei:0.48},
-};
-function tintWingMats(piv,type){   // tint one wing's two feather materials to a mythic theme
+function tintWingMats(piv,type){   // dress one wing of a pair to a mythic theme
  if(piv&&piv.userData.kind==='dragon'){ tintDragonWing(piv,type); return; }
- const t=WING_TINT[type]; if(!t||!piv) return; const mt=piv.userData.mats; if(!mt) return;
- const ca=new THREE.Color(t.a),cb=new THREE.Color(t.b),ce=new THREE.Color(t.e);
- mt[0].color.copy(ca); mt[0].emissive.copy(ce); mt[0].emissiveIntensity=t.ei;     mt[0].roughness=0.62; mt[0].needsUpdate=true;
- mt[1].color.copy(cb); mt[1].emissive.copy(ce); mt[1].emissiveIntensity=t.ei*0.5; mt[1].roughness=0.72; mt[1].needsUpdate=true;
+ feathers.tint(piv,type,FANTASY_CFG[type]?.ramp);
 }
 
  function disposePair(pair) {
+  if(pair?.[0]?.userData.kind==='feather'){feathers.disposePair(pair);return;}
   const geos=new Set(), mats=new Set();
   for(const wing of pair||[]) {
    wing.removeFromParent();
-   wing.traverse(o=>{if(o.isMesh){if(o.geometry!==FEATHER_GEO)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});
+   wing.traverse(o=>{if(o.isMesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});
   }
   for(const g of geos)g.dispose();for(const m of mats)m.dispose();
  }
  return {buildPegasusWings,buildDragonWings,poseWings,tintWingMats,disposePair,
-   dispose(){FEATHER_GEO.dispose();featherTex.dispose();dragonWebTex.dispose();}};
+   dispose(){feathers.dispose();dragonWebTex.dispose();}};
 }
 
 // The roster's fantasy colours are applied after cloning a physical breed.

@@ -1,4 +1,5 @@
 import {createEquineFantasyCoat,createEquineWingLibrary,EQUINE_FANTASY_APPEARANCE,fantasyThemes} from './equine-fantasy.js?v=artist-breeds-1';
+import {createUnicornHorn} from './unicorn-horn.js?v=creatures-1';
 import {createEmberFriesian} from './ember-friesian.js?v=ember-friesian-1';
 import {paintFantasyCoat,dressFantasyHair,FANTASY_PAINT} from './fantasy-coat-paint.js?v=creatures-1';
 import {createClubPrizeHorse,CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=club-prize-horses-1';
@@ -97,11 +98,20 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
   wingMount.position.set(0,seat.y-withers*.075,at.z+withers*.035);
   wingMount.scale.setScalar(withers/1.52);
   for(const wing of pair){wingMount.add(wing);wing.position.set(wing.userData.sgn*.23,0,0);wingLibrary.tintWingMats(wing,config.theme);}
+  if(!config.dragon){
+   // Feathered wings grow from the shoulder blade: beside the withers, ahead of the saddle flap and
+   // above the rider's knee, seated on this horse's own width.
+   wingMount.position.set(0,withers*.885,at.z+withers*.085);
+   let half=0;const p=new THREE.Vector3(),positions=skin.geometry.attributes.position;skin.skeleton.update();
+   for(let i=0;i<positions.count;i+=2){skin.getVertexPosition(i,p);p.applyMatrix4(skin.matrixWorld);scene.worldToLocal(p);if(Math.abs(p.y-wingMount.position.y)<withers*.03&&Math.abs(p.z-wingMount.position.z)<withers*.05)half=Math.max(half,Math.abs(p.x));}
+   half=Math.max(withers*.09,Math.min(withers*.17,half||withers*.125));
+   for(const wing of pair)wing.position.set(wing.userData.sgn*(half-withers*.012)/wingMount.scale.x,0,0);
+  }
   scene.add(wingMount);scene.updateWorldMatrix(true,true);spine.attach(wingMount);
  }
  if(config.horn&&!config.dragon&&head){
   const poll=pointOf(bone('head_end_027')||head),at=poll.clone();
-  at.x=0;at.y-=withers*.072;
+  at.x=0;at.y-=withers*.080;
   // Fit the horn base to the actual front surface of this clone's forehead,
   // not to the joint pivot inside the skull. Sample only a narrow central strip
   // at the chosen forehead height; mane and tack are separate meshes.
@@ -112,15 +122,10 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
    skin.getVertexPosition(i,p);p.applyMatrix4(skin.matrixWorld);scene.worldToLocal(p);
    if(Math.abs(p.x)<withers*.035&&Math.abs(p.y-at.y)<withers*.025&&p.z>poll.z&&p.z<poll.z+withers*.33&&p.z>front){front=p.z;bestY=p.y;}
   }
-  at.z=Number.isFinite(front)?front-.004:poll.z+withers*.09;at.y=bestY;
-  const length=withers*.205,radius=withers*.022;
-  const mat=new THREE.MeshStandardMaterial({color:config.theme?'#d9c1ff':'#f1ddaf',roughness:.35,metalness:.25});materials.push(mat);
-  horn=new THREE.Group();horn.name='NativeUnicornHorn';horn.position.copy(at);horn.rotation.x=Math.PI*.20;
-  const coneGeo=new THREE.ConeGeometry(radius,length,24);geometry.push(coneGeo);
-  const cone=new THREE.Mesh(coneGeo,mat);cone.position.y=length*.5;horn.add(cone);
-  class Spiral extends THREE.Curve{getPoint(t,target=new THREE.Vector3()){const r=radius*(1-t)*1.025,a=t*Math.PI*12;return target.set(Math.cos(a)*r,t*length,Math.sin(a)*r);}}
-  const spiralGeo=new THREE.TubeGeometry(new Spiral(),128,radius*.115,6,false);geometry.push(spiralGeo);horn.add(new THREE.Mesh(spiralGeo,mat));
-  horn.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  at.z=Number.isFinite(front)?front-withers*.017:poll.z+withers*.09;at.y=bestY;
+  const tusk=createUnicornHorn(THREE,{length:withers*.232,radius:withers*.0172,tint:config.theme?config.mane:null});
+  geometry.push(tusk.geometry);materials.push(tusk.material);
+  horn=new THREE.Group();horn.name='NativeUnicornHorn';horn.position.copy(at);horn.rotation.x=Math.PI*.25;horn.add(tusk.mesh);
   scene.add(horn);scene.updateWorldMatrix(true,true);head.attach(horn);
  }
  if(config.dragon&&head){
