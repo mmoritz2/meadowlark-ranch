@@ -82,8 +82,8 @@ const FINAL=`
           }
           surface=mix(surface,gDirt,gWant);
           // Rain stands in the ruts and hollows of bare ground.
-          gPool=wetWeather*gWant*(1.0-gCold)*(1.0-smoothstep(.04,.13,grade))*smoothstep(.50,.62,tNoise(p*.47+vec2(23.0,5.0))*.62+gFine*.16+gRut*.12+clamp(gHollow,0.0,1.0)*.20);
-          surface*=mix(vec3(1.0),vec3(.40,.41,.42),gPool);
+          gPool=wetWeather*gWant*(1.0-gCold)*(1.0-smoothstep(.04,.13,grade))*smoothstep(.45,.55,tNoise(p*.47+vec2(23.0,5.0))*.62+gFine*.16+gRut*.12+clamp(gHollow,0.0,1.0)*.20);
+          surface*=mix(vec3(1.0),vec3(.34,.35,.37),gPool);
           gSlope=gSoilSlope*(1.0-gCold*.6);gRough=.94;gBare=gWant;
         }
         // Waterline: silt under the surface, dark wet mud and washed stones,

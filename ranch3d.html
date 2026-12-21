@@ -791,7 +791,7 @@ import {installRiparian} from './assets/riparian.js?v=river-ecotone-1';
 import {createOuterLandscape} from './assets/outer-landscape.js?v=northern-watershed-2';
 import {hollowpeakSnowAttribute} from './assets/hollowpeak-snow.mjs?v=cold-landscape-1';
 import {createTerrainSurface,createRiverMaterial} from './assets/terrain-realism.js?v=natural-ground-5';
-import {installGroundRealism,dressArenaFooting} from './assets/ground-realism.mjs?v=natural-ground-5';
+import {installGroundRealism,dressArenaFooting} from './assets/ground-realism.mjs?v=natural-ground-6';
 import {installTurfCarpet} from './assets/turf-carpet.mjs?v=turf-carpet-2';
 import {dressTurtle} from './assets/pond-turtle.mjs?v=pond-turtle-1';
 import {lilyPadGeometry,lilyFlowerGeometry} from './assets/pond-lilies.mjs?v=pond-lilies-2';
@@ -4000,6 +4000,14 @@ function contactShadow(parent){
  const m=new THREE.Mesh(new THREE.CircleGeometry(1,20),
   new THREE.MeshBasicMaterial({map:contactTex,transparent:true,depthWrite:false,
    blending:THREE.MultiplyBlending,toneMapped:false}));   // multiplied onto what is already drawn: tone mapping turned its white rim grey, a hard dark disc whenever bloom was off (Low graphics)
+ // A flat disc on sloping ground: draw it as if a hand's breadth nearer, so the slope no longer cuts it off in a straight line.
+ m.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+  {vec4 lift=projectionMatrix*vec4(mvPosition.xyz*(1.0-.24/max(1.0,length(mvPosition.xyz))),1.0);gl_Position.z=lift.z/lift.w*gl_Position.w;}`);};
+ m.material.customProgramCacheKey=()=>'contact-shadow-slope-1';
+ m.onBeforeRender=(_r,_s,cam)=>{const e=m.matrixWorld.elements,c=cam.matrixWorld.elements,x=e[12],z=e[14];   // and lay it along the slope itself when it is near
+  if((x-c[12])**2+(z-c[14])**2>900||Math.abs(e[13]-groundH(x,z))>.35)return;
+  const hx=(groundH(x+.6,z)-groundH(x-.6,z))/1.2,hz=(groundH(x,z+.6)-groundH(x,z-.6))/1.2;
+  e[1]=hx*e[0]+hz*e[2];e[5]=hx*e[4]+hz*e[6];};
  m.rotation.x=-Math.PI/2;
  m.scale.set(1.12,0.70,1);        // sits under the barrel, where the sky is occluded
  m.position.y=0.02;
