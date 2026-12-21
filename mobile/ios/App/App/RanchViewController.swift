@@ -9,4 +9,10 @@ class RanchViewController: CAPBridgeViewController {
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
 
     override var prefersStatusBarHidden: Bool { true }
+
+    /// Menus move keyboard focus by themselves. Without this, opening one could pop
+    /// up the keyboard or a list picker that nobody touched.
+    override func capacitorDidLoad() {
+        webView?.capacitor.setKeyboardShouldRequireUserInteraction(true)
+    }
 }

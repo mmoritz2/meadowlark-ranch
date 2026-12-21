@@ -2,6 +2,7 @@ import {readFile,readdir,lstat,access} from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {isExcluded} from './asset-exclusions.mjs';
 
 export const fileHash=bytes=>createHash('sha256').update(bytes).digest('hex');
 export function sourcePath(root,relative){
@@ -27,7 +28,7 @@ export function currentRevision(root){return execFileSync('git',['rev-parse','HE
 export async function runtimeSourcePaths(root,spec){
  if(!spec||![spec.roots,spec.rootFiles,spec.reviewFiles,spec.excludedExtensions].every(Array.isArray))throw Error('Invalid native runtime asset specification');
  const files=new Set(['ranch3d.html']);
- for(const directory of spec.roots)for(const file of await walk(root,directory,p=>!spec.excludedExtensions.includes(path.posix.extname(p))))files.add(file);
+ for(const directory of spec.roots)for(const file of await walk(root,directory,p=>!spec.excludedExtensions.includes(path.posix.extname(p))&&!isExcluded(spec,p)))files.add(file);
  for(const file of spec.rootFiles){sourcePath(root,file);files.add(file);}
  for(const item of spec.reviewFiles){sourcePath(root,item.path);files.add(item.path);}
  return [...files].sort();
@@ -38,7 +39,8 @@ export async function runtimeSourcePaths(root,spec){
 // stage too; no environment override or executable outside these packages is read.
 export async function buildSourcePaths(root){
  const mandatory=['mobile/package.json','mobile/package-lock.json','mobile/runtime-assets.json','mobile/release-status.json',
-  'mobile/capacitor.config.json','mobile/scripts/stage.mjs','mobile/scripts/bundle-freshness.mjs'];
+  'mobile/capacitor.config.json','mobile/scripts/stage.mjs','mobile/scripts/bundle-freshness.mjs',
+  'mobile/scripts/asset-exclusions.mjs','mobile/scripts/native-edition.mjs'];
  const files=new Set([...mandatory,...await walk(root,'mobile/src')]);
  for(const optional of ['mobile/tsconfig.json','tsconfig.json'])if(await existing(sourcePath(root,optional)))files.add(optional);
  const pkg=JSON.parse(await readFile(sourcePath(root,'mobile/package.json'),'utf8'));

@@ -32,7 +32,7 @@ body #seMenu.se-main{padding-left:max(10px,var(--cut-l));padding-right:max(10px,
 @media(max-height:570px) and (min-width:651px){
  #load{padding-left:max(34px,calc(env(safe-area-inset-left,0px) + 12px));padding-right:max(34px,calc(env(safe-area-inset-right,0px) + 12px))}
  #load .intro-top{right:max(32px,calc(env(safe-area-inset-right,0px) + 10px))}
- /* The three short lines share one row here; a hidden line break leaves no space between them. */
+ /* Hiding the line breaks here ran the three short lines together with no space between them. */
  #load .intro-story{white-space:normal;max-width:min(520px,62vw)}
  #load .intro-story br{display:inline}
  #load .intro-eyebrow{font-size:10px}#load .intro-bottom{font-size:9px}#load .intro-location{font-size:11px}

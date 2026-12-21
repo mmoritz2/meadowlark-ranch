@@ -29,6 +29,8 @@ async function fixture(t){
   'mobile/src/save-confirmation.mjs':'export const confirmGameSave=()=>{};',
   'mobile/scripts/stage.mjs':'capture actual build inputs; inject awaitConfirmedFresh;',
   'mobile/scripts/bundle-freshness.mjs':'production validator fixture input',
+  'mobile/scripts/asset-exclusions.mjs':'exclusion fixture input',
+  'mobile/scripts/native-edition.mjs':'native edition fixture input',
   'mobile/package.json':JSON.stringify({dependencies:{'fixture-cap':'1.0.0'},devDependencies:{esbuild:'0.28.2'}}),
   'mobile/package-lock.json':JSON.stringify({lockfileVersion:3,packages:{}}),
   'mobile/capacitor.config.json':JSON.stringify({webDir:'www'}),
