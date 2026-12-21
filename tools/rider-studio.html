@@ -26,7 +26,7 @@ const {createRiderLibrary}=await import('../assets/rider-model.js'+stamp);
 const RJ=(0,eval)('('+ranch.match(/const RJ=(\{[\s\S]*?\n\});/)[1]+')');
 const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.info.autoReset=false;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.info.autoReset=false;
 document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,5000);
 const pmrem=new THREE.PMREMGenerator(renderer),env={},V=(...a)=>new THREE.Vector3(...a),rad=THREE.MathUtils.degToRad;
@@ -43,7 +43,7 @@ composer.addPass(new RenderPass(scene,camera));const finish=createWorldFinish({c
 composer.setSize(innerWidth,innerHeight);
 const lib=createRiderLibrary({THREE,GLTFLoader,clone,RJ}),sunDir=V();
 const studio=window.studio={THREE,scene,camera,renderer,composer,lib,sun,hemi,ground,finish,R:null,rig:null,fit:{},
- time(name='day',az=40){const T={day:[50,2.65,'#fff0d2',1.62,'#e2e6dc','#8c9160','day','#8fb6d8'],shade:[50,2.65,'#fff0d2',1.62,'#e2e6dc','#8c9160','day','#8fb6d8'],golden:[7,1.87,'#ffb56e',1.2,'#a4b0bc','#676f51','golden','#d9b48f'],night:[-12,.88,'#b9cdf2',.82,'#65789c','#39443e','night','#141c2e']}[name],elev=Math.abs(T[0])||1;
+ time(name='day',az=40){const T={day:[50,3.35,'#fff4e3',.94,'#c3d8ef','#8d8868','day','#8fb6d8'],shade:[50,3.35,'#fff4e3',.94,'#c3d8ef','#8d8868','day','#8fb6d8'],golden:[7,1.87,'#ffb56e',1.2,'#a4b0bc','#676f51','golden','#d9b48f'],night:[-12,.88,'#b9cdf2',.82,'#65789c','#39443e','night','#141c2e']}[name],elev=Math.abs(T[0])||1;
   sunDir.setFromSphericalCoords(1,rad(90-elev),rad(az));sun.intensity=T[1];sun.color.set(T[2]);hemi.intensity=T[3];hemi.color.set(T[4]);hemi.groundColor.set(T[5]);scene.environment=env[T[6]];scene.background=new THREE.Color(T[7]);shade.visible=name==='shade';shade.position.set(sunDir.x*14,12,sunDir.z*14);shadows.update(V(),sunDir,name==='golden'?1:0);},
  async build(fit={}){studio.fit={shirt:'#3d4a6e',pants:'#cfc6ae',boots:null,helmet:'#2e2e38',skin:null,hair:null,hairStyle:'ponytail',outfit:'riding',eyes:'brown',body:'f',...fit};
   const kit=await lib.kit(studio.fit.body);if(studio.R){scene.remove(studio.R.g);studio.R._dispose();}
