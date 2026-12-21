@@ -339,7 +339,6 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
   const skins=[];let body=null;
   model.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);if(o.isSkinnedMesh){skins.push(o);if(!body||o.geometry.attributes.position.count>body.geometry.attributes.position.count)body=o;}}});
   let earMesh=null;if(E)model.traverse(o=>{if(!earMesh&&o.isMesh&&o.name===E.mesh)earMesh=o;});
-  const standing=[];model.traverse(o=>{if(o.userData.standShape&&o.morphTargetInfluences)standing.push(o);});   // the sitting scans' shape on their feet
   const finish=petFinish(THREE,{model,materials,skin:e.skin,height:asset.dims.h});let clock=0;   // hair, skin and living eyes ("skin" in an entry)
   const earAnchor=()=>{if(!earMesh)return;for(let i=0;i<E.sides.length;i++){const sd=E.sides[i],v=EU.uEarNow.value[i];earMesh.getVertexPosition(sd.anchor,v);v.sub(sd.anchorRest).add(sd.base);}};   // the root moves as the anchor vertex moves
   const mixer=new THREE.AnimationMixer(model),actions={},weights={};
@@ -372,7 +371,7 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
     else if(o.phased&&o.phased.includes(s)&&o.phase!=null){a.timeScale=0;a.time=(((o.phase%1)+1)%1)*dur(s);}
     else a.timeScale=(o.speed&&o.speed[s]!=null?o.speed[s]:1)*(m.speed||1);
     if(weights[s]>bw){bw=weights[s];best=s;}}
-   mixer.update(dt);for(const m of standing)m.morphTargetInfluences[0]=Math.min(1,Math.max(0,3-5*(weights.sit||0)));if(finish){clock+=dt;finish.tick(clock,dt,weights,actions);}
+   mixer.update(dt);if(finish){clock+=dt;finish.tick(clock,dt,weights,actions);}
    /* (owl lane) the clips' pose of the look bones, kept to start the next frame from: three.js writes a track only
       when its value changes, so a head the clips hold still was left at the bind pose the line above restores (the
       owl's head snapped forward whenever its idle held a turn) */

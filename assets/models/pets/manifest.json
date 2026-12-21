@@ -116,46 +116,26 @@
    "materials": {"envMapIntensity": 0.5, "byName": {"Goat_lp": {"roughness": 0.9, "sheen": 0.35, "sheenRoughness": 0.6, "sheenColor": "#fff8ee"}}}
   },
   "fox": {
-   "available": true,
-   "file": "fox.glb",
-   "bytes": 3503256,
-   "sha256": "45c3487e105990002ce985a570a430ea4ccb20069ad5edf29ec3af4db00ef421",
-   "title": "Animated Fox",
-   "license": "CC-BY-4.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-   "creator": "igor-lir",
-   "creatorUrl": "https://sketchfab.com/igor-lir",
-   "sourceUrl": "https://sketchfab.com/3d-models/animated-fox-f49753fad99c47b69bdfe80907c7e4f9",
-   "credit": "\"Animated Fox\" by igor-lir (https://sketchfab.com/igor-lir), CC BY 4.0, adapted (given a skeleton, stood up and walked by Meadowlark Ranch's autorig, scaled, recoloured) for Meadowlark Ranch.",
-   "source": {"file": "animated_fox.glb", "bytes": 17523344, "sha256": "7dc77a9962b9946bcfbc1d994782c55290ae220af75487c6ef881be2200e33f8", "downloaded": "2026-09-30"},
-   "restrictions": [],
-   "fit": {"height": 0.52, "yawDeg": 90, "groundOffset": 0},
-   "autorig": {"template": "quadruped", "forward": [-1, 0, 0], "neck": {"deg": 18}, "head": {"deg": -10}, "tail": {"deg": -14}, "hipK": 0.93, "shoulderK": 0.94,
-    "radii": {"thigh": 0.27, "shank": 0.055},
-    "standShape": {"paw": 0.6, "relax": 160, "tailHold": 0.82, "scale": {"shank": 1.45, "knee": 2.5}, "tail": [0.30, 0.34, 0.46, 0.50, 0.42, 0.12]},
-    "joints": {"hips": [0.05, -1.4, 0], "spine": [-0.55, -0.45, 0], "chest": [-1.1, 0.45, 0], "neck": [-1.5, 1.45, 0], "head": [-1.75, 2.7, 0], "nose": [-3.5, 3.1, 0],
-               "shoulderL": [-1.2, 0.0, 0.4], "elbowL": [-1.45, -0.75, 0.45], "wristL": [-1.9, -2.1, 0.47], "toeL": [-2.5, -2.5, 0.5],
-               "hipL": [0.2, -1.1, 0.45], "kneeL": [-0.8, -1.45, 0.6], "hockL": [0.4, -2.35, 0.55], "toeHL": [-0.85, -2.5, 0.5],
-               "tail1": [0.65, -2.2, 0], "tail2": [1.5, -2.35, 0], "tail3": [2.35, -2.45, 0], "tailTip": [3.25, -2.5, 0]}},
-   "clips": {"idle": "autorig.idle", "walk": "autorig.walk", "trot": "autorig.trot", "run": "autorig.run", "sit": "autorig.sit"},
-   "bones": {"head": "ar_head", "neck": "ar_neck"},
-   "materials": {"roughness": 0.82, "sheen": 0.45, "sheenRoughness": 0.55, "sheenColor": "#ffe6c8", "envMapIntensity": 0.5},
-   "skin": {"coat": "plain", "forward": "-x", "up": "+y", "hair": 0.45, "eyes": {"at": [[-2.455, 3.253, 0.568], [-2.449, 3.236, -0.564]], "to": [[-0.42, 0.14, 0.9], [-0.42, 0.14, -0.9]], "r": 0.122, "iris": "#a8661a", "pupil": "slit", "size": 0.5, "open": 0.7}}
+   "base": "dog",
+   "title": "Animated Dog Shiba Inu",
+   "credit": "Body adapted from \"Animated Dog Shiba Inu\" by quander (https://sketchfab.com/quander), CC BY 4.0 (muzzle, ears, legs and trunk reshaped into a fox, tail grown into a brush, coat and eyes repainted, walked by the game's bone gait) for Meadowlark Ranch.",
+   "autorig": {"template": "fox"},
+   "tint": null,
+   "materials": {"sheenColor": "#ffdcb8", "sheen": 0.3},
+   "skin": {"coat": "redfox", "forward": "+z", "up": "+y", "hair": 0.5, "eyes": {"at": [[5.45, 70.15, 53.1], [-5.45, 70.15, 53.1]], "to": [[0.42, 0.04, 0.9], [-0.42, 0.04, 0.9]], "r": 1.8, "iris": "#c8791c", "pupil": "slit", "size": 0.46, "open": 1}}
   },
   "fennec": {
    "base": "fox",
-   "fit": {"height": 0.5, "yawDeg": 90, "groundOffset": 0},
-   "autorig": {"ears": {"scale": 1.85, "radius": 0.3, "splayDeg": 24, "sides": [{"base": [-1.55, 3.62, 0.3], "tip": [-1.52, 4.21, 0.245]}, {"base": [-1.55, 3.62, -0.3], "tip": [-1.52, 4.21, -0.245]}]}},
-   "tint": {"dark": "#8a6238", "mid": "#e4c28a", "light": "#fcf4e2"},
+   "autorig": {"template": "fox", "ear": 2.25, "earW": 1.0, "muzzle": 0.34, "tailLen": 1.35},
+   "boneGait": {"cadence": 1.3},
    "materials": {"sheenColor": "#fff1d8"},
-   "skin": {"eyes": {"at": [[-2.455, 3.253, 0.568], [-2.449, 3.236, -0.564]], "to": [[-0.42, 0.14, 0.9], [-0.42, 0.14, -0.9]], "r": 0.142, "iris": "#3a200e", "pupil": "round", "size": 0.6, "open": 0.86}}
+   "skin": {"coat": "fennec", "eyes": {"at": [[5.45, 70.15, 53.1], [-5.45, 70.15, 53.1]], "to": [[0.42, 0.04, 0.9], [-0.42, 0.04, 0.9]], "r": 1.8, "iris": "#4a2814", "pupil": "round", "size": 0.52, "open": 1}}
   },
   "glimmerfox": {
    "base": "fox",
-   "fit": {"height": 0.56, "yawDeg": 90, "groundOffset": 0},
-   "tint": {"deep": "#101218", "dark": "#59637c", "mid": "#aab4c8", "light": "#f6f8fc", "emissive": "#000000", "emissiveIntensity": 0},
+   "autorig": {"template": "fox", "ear": 1.55, "brush": 1.18, "tailLen": 1.75},
    "materials": {"sheenColor": "#d8f4ff"},
-   "skin": {"coat": "moon", "hair": 0.7, "eyes": {"at": [[-2.455, 3.253, 0.568], [-2.449, 3.236, -0.564]], "to": [[-0.42, 0.14, 0.9], [-0.42, 0.14, -0.9]], "r": 0.13, "iris": "#6fb4ea", "pupil": "slit", "size": 0.5, "open": 0.74, "glow": 0.18}}
+   "skin": {"coat": "silverfox", "hair": 0.6, "eyes": {"at": [[5.45, 70.15, 53.1], [-5.45, 70.15, 53.1]], "to": [[0.42, 0.04, 0.9], [-0.42, 0.04, 0.9]], "r": 1.8, "iris": "#6fb4ea", "pupil": "slit", "size": 0.46, "open": 1, "glow": 0.16}}
   },
   "lamb": {
    "available": true,
@@ -296,7 +276,7 @@
    "tintSkip": ["material", "gryph-head", "gryph-ruff"],
    "materials": {"roughness": 0.85, "envMapIntensity": 0.5, "byName": {"cat_diffuse": {"sheen": 0.35, "sheenRoughness": 0.6, "sheenColor": "#ffe2b0"}}},
    "skin": {"wings": "griffin", "coat": "lion", "forward": "+z", "up": "+y", "hair": 0.42, "on": ["cat_diffuse"],
-    "also": {"coat": "plain", "forward": "+z", "up": "+y", "hair": 0, "on": ["gryph-head"], "eyes": {"at": [[0.035, 0.0065, 0.031], [-0.035, 0.0065, 0.031]], "to": [[0.78, 0.02, 0.62], [-0.78, 0.02, 0.62]], "r": 0.0098, "iris": "#e8920e", "size": 0.5, "open": 0.86, "glow": 0.04}}}
+    "also": {"coat": "plain", "forward": "+z", "up": "+y", "hair": 0, "on": ["gryph-head"], "eyes": {"at": [[0.035, 0.0065, 0.031], [-0.035, 0.0065, 0.031]], "to": [[0.78, 0.02, 0.62], [-0.78, 0.02, 0.62]], "r": 0.0098, "iris": "#d8860f", "size": 0.46, "open": 0.66, "glow": 0.03}}}
   },
   "cinderchick": {
    "base": "chick",
@@ -360,6 +340,7 @@
    "source": {"file": "fawn_a1.glb", "bytes": 20392576, "sha256": "967be65a9ad8a2578caef196020c7c4f0c88db2c6f9e8c56c69dad9061278638", "downloaded": "2026-09-30"},
    "restrictions": [],
    "fit": {"height": 0.72, "groundOffset": 0},
+   "boneScale": {"bip001_head_011": 0.76},
    "clips": {"idle": "Idle", "walk": {"name": "Walk", "strideM": 0.25}, "trot": {"name": "Run", "strideM": 1.35}, "run": {"name": "Run", "strideM": 1.35}, "swim": {"name": "Swim", "strideM": 0.5}},
    "materials": {"roughness": 0.85, "sheen": 0.4, "sheenRoughness": 0.6, "sheenColor": "#e8ffe0", "envMapIntensity": 0.5, "byName": {"Fawn_Body_A1": {"alphaTest": 0.5}}},
    "skin": {"coat": "fawn", "forward": "-y", "up": "+z", "hair": 0.6, "on": ["Fawn_Body_A1"],

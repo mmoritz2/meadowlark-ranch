@@ -1,7 +1,7 @@
 # Realistic pet models
 
 `manifest.json` lists the realistic model for each pet key. It lists the fox,
-the fennec and the glimmer fox (all three from `fox.glb`, the Animated Fox), the
+the fennec and the glimmer fox (all three from `shiba.glb`, reshaped), the
 dog and the corgi (both from `shiba.glb`), the cat, the piglet and the goat (these
 five walked by the bone-driven gait described below), and every other pet; a key it
 did not list would be drawn by `assets/features/pet-models.js`. When an entry has a file,
@@ -217,19 +217,21 @@ hare, how well its paws hold the grass in the game beside a walking and a gallop
 eyes with an iris, a pupil and a highlight. It adds no draw call and no texture. It runs
 once per pet, not once per file, because `Material.clone()` drops `onBeforeCompile`.
 
-    "skin": {"coat": "rabbit", "forward": "z", "up": "y", "on": ["Fur"],
-             "eyes": {"at": [x, y, z], "to": [x, y, z], "r": 0.01, "iris": "#6b4a1e",
-                      "pupil": "round", "size": 0.5, "open": 1, "glow": 0}}
+    "skin": {"coat": "plain", "forward": "-x", "up": "+y", "hair": 0.45,
+             "eyes": {"at": [[x, y, z], [x, y, z]], "to": [[x, y, z], [x, y, z]], "r": 0.12,
+                      "iris": "#a8661a", "pupil": "slit", "size": 0.5, "open": 0.7}}
 
 - `coat`: `plain`, `rabbit`, `snow`, `pig`, `fawn`, `moon`, `ember`, `canyon`, `sheep`,
   `lion`, `duck`, or `dragon` (the big dragons' scales, for the Emberling).
 - `on`: the materials it applies to; `also`: a second skin for another material;
   `wings: "griffin"` hangs the Gryphling's wings; `pupil`: `round`, `slit` or `bar`.
-- `forward`/`up` name the file's own axes; points are in the file's bind space.
+- `forward`/`up` name the file's own axes; `at` is the middle of each eye and `to` the way
+  it looks, in the file's bind space; `glow` lights the iris a little.
 
-`"standShape"` (inside the fox's `autorig`) stands the sitting fox scan up: one morph
-target relaxes the haunches, gives it hind legs below the knee and fills the brush. It
-fades out as the sit clip fades in (`assets/pet-standing.js`).
+`"autorig": {"template": "fox"}` (`assets/pet-fox.js`) reshapes the Shiba into the fox,
+the fennec and the glimmer fox: `ear`, `earW`, `muzzle`, `slim`, `brush`, `tailLen`, and the
+tail's pose standing and sitting (`tailStand`, `tailSit`, `tailWrap`, radians per bone).
+Its coats are `redfox`, `fennec` and `silverfox`.
 
 `"autorig": {"template": "gryphling"}` builds the Gryphling from the cat
 (`assets/pet-gryphling.js`).

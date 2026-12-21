@@ -26,4 +26,7 @@ if(!RESTRICTED_BLACK_DRAGON_ON)PROFILES['black-dragon-native']={...PROFILES['eur
  dragonShapeFile:'./models/horse-imports/dragon-skin/elder-shape.bin',coat:'Black dragon',description:'Elder dragon with swept horns, a spined back, articulated wings, walk, run, takeoff, hovering flight, landing and fire breath.',
  dragonSkin:{body:'#2b2a30',accent:'#77718a',look:{back:'#08080a',belly:'#6d675f',membrane:'#4a3040',light:'#a0475a',horn:'#4d473f',eye:'#f0a63a'}}};
 export const NATIVE_BREED_PROFILES=Object.freeze(PROFILES);
+/* Menu portraits: with the restricted model off, the five dragons that wore it show pictures of the elder build. */
+const ELDER_PORTRAITS=new Set(['black-dragon-native','stormdrake','gloomdrake','ancientdrake','polarisdrake']);
+export const breedPortrait=file=>!RESTRICTED_BLACK_DRAGON_ON&&ELDER_PORTRAITS.has(file)?'elder-'+file:file;
 export function nativeBreedProfile(key){return NATIVE_BREED_PROFILES[key]||null;}

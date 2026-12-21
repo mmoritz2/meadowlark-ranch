@@ -11,6 +11,7 @@
  * material: no extra meshes, textures or draw calls. */
 import {dressEuropeanDragon,dressDragonEyes} from './dragon-skin.js?v=creatures-1';
 import {gryphlingWings,gryphlingPaint} from './pet-gryphling.js?v=creatures-1';
+import {FOX_COATS} from './pet-fox.js?v=creatures-1';
 const AXIS={'+x':[1,0,0],'-x':[-1,0,0],'+y':[0,1,0],'-y':[0,-1,0],'+z':[0,0,1],'-z':[0,0,-1]};
 const HELPERS=`
 float pkH(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
@@ -27,6 +28,7 @@ float pkSpots(vec3 p){vec3 i=floor(p),f=fract(p);float d=9.0;for(int x=-1;x<=1;x
 /* pk: x 0 tail..1 nose, y 0 feet..1 top, z 0 middle..1 side. pm: the same axes in metres. pn: the rest normal.
    l0: brightness of the creator's own texture; c: the colour so far; e: light of its own; rg: roughness. */
 const COATS={
+ ...FOX_COATS,
  plain:'',
  /* wild rabbit: ticked fawn over the back, white below, a pale ring round the eye */
  rabbit:`float back=smoothstep(-.10,.62,pn.y+.18*(pkNoise(pm*14.0)-.5));
@@ -48,8 +50,9 @@ const COATS={
   float cream=max(smoothstep(.05,-.6,pn.y),smoothstep(.90,1.0,pk.x+.03*(pkNoise(pm*30.0)-.5)));vec3 warm=mix(vec3(.205,.098,.042),vec3(.36,.195,.092),pkNoise(pm*vec3(16.0,42.0,42.0)));
   warm=mix(warm,vec3(.115,.056,.028),back*(1.0-head)*.5);vec3 coat=mix(warm,vec3(.64,.54,.41),cream*.9);
   float moss=back*body*smoothstep(.46,.70,pkNoise(pm*11.0));coat=mix(coat,vec3(.115,.145,.042),moss*.55);
-  float sd=pkSpots(pm*vec3(19.0,21.0,21.0)),spot=(1.0-smoothstep(.36,.46,sd))*body*smoothstep(-.25,.2,pn.y)*smoothstep(.02,.10,pk.x);
-  coat=mix(coat,vec3(.78,.74,.62),spot*.92);coat*=.35+1.05*smoothstep(.0,.62,l0);
+  float hr=pkNoise(pm*vec3(60.0,330.0,330.0))-.5,sd=pkSpots(pm*vec3(23.0,27.0,27.0)+.5*(pkNoise(pm*60.0)-.5)),spot=(1.0-smoothstep(.24,.44,sd+hr*.26))*body*smoothstep(-.25,.2,pn.y)*smoothstep(.02,.10,pk.x);
+  coat=mix(coat,vec3(.66,.57,.44),spot*.82);coat*=.35+1.05*smoothstep(.0,.62,l0);
+  coat=mix(coat,vec3(.020,.015,.013),smoothstep(.972,.986,pk.x)*(1.0-smoothstep(.10,.17,pk.z)));
   c=mix(coat,c,smoothstep(.16,.05,l0));e+=vec3(.42,.95,.46)*spot*.085;`,
  /* glimmer fox: silver over slate, dark stockings and ears, frost caught in the guard hairs */
  moon:`float back=smoothstep(-.2,.7,pn.y),sock=smoothstep(.34,.12,pk.y)*(1.0-smoothstep(.80,.9,pk.x)),tip=smoothstep(.90,.99,pk.y);
@@ -93,18 +96,18 @@ export function petFinish(THREE,{model,materials,skin,height}){
  const E=skin.eyes,at=E?E.at.map(v=>new THREE.Vector3(...v)):[],to=E?at.map((v,i)=>new THREE.Vector3(...(E.to?.[i]||L.clone().multiplyScalar(Math.sign(v.dot(L))||1).addScaledVector(F,.5).toArray())).normalize()):[];while(at.length<2){at.push(new THREE.Vector3(1e6,1e6,1e6));to.push(new THREE.Vector3(1,0,0));}
  const uniforms={pkF:{value:F},pkU:{value:U},pkL:{value:L},pkBox:{value:box},pkHalf:{value:half},pkM:{value:metre},pkT:{value:0},pkHairK:{value:skin.hair??.6},pkThinC:{value:new THREE.Color(skin.light||'#b8522e')},
   pkAt:{value:at},pkTo:{value:to},pkR:{value:E?.r||0},pkIris:{value:new THREE.Color(E?.iris||'#3a2412')},pkPupil:{value:E?.size??.55},pkGlow:{value:E?.glow||0},pkOpen:{value:E?.open??.95}};
- const coat=COATS[skin.coat]??'',eyes=!!E,shape={slit:'abs(q.x)/max(.02,.62*sqrt(max(0.0,1.0-q.y*q.y/.62)))*1.9',bar:'length(vec2(q.x*.74,q.y*1.9))'}[E?.pupil]||'r';
+ const coat=COATS[skin.coat]??'',eyes=!!E,part=!!g.attributes.aPk,shape={slit:'abs(q.x)/max(.02,.62*sqrt(max(0.0,1.0-q.y*q.y/.62)))*1.9',bar:'length(vec2(q.x*.74,q.y*1.9))'}[E?.pupil]||'r';
  for(const m of materials){
   if(skin.on&&!skin.on.includes(m.name)||!m.isMeshStandardMaterial)continue;
   const prev=m.onBeforeCompile,key0=Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey')?m.customProgramCacheKey.bind(m):()=>'';
   m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);Object.assign(sh.uniforms,uniforms);
-   sh.vertexShader=`varying vec3 vPk;varying vec3 vPkN;${eyes?'uniform vec3 pkAt[2],pkTo[2],pkU;varying vec3 vPkX;varying vec3 vPkY;':''}\n`+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPk=position;vPkN=normal;').replace('#include <project_vertex>',`#include <project_vertex>
+   sh.vertexShader=`varying vec3 vPk;varying vec3 vPkN;${part?'attribute vec2 aPk;varying vec2 vPkA;':''}${eyes?'uniform vec3 pkAt[2],pkTo[2],pkU;varying vec3 vPkX;varying vec3 vPkY;':''}\n`+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPk=position;vPkN=normal;'+(part?'vPkA=aPk;':'')).replace('#include <project_vertex>',`#include <project_vertex>
    ${eyes?`{int i=distance(position,pkAt[0])<distance(position,pkAt[1])?0:1;vec3 ex=normalize(cross(pkU,pkTo[i])),ey=cross(pkTo[i],ex);
     #ifdef USE_SKINNING
      ex=(skinMatrix*vec4(ex,0.0)).xyz;ey=(skinMatrix*vec4(ey,0.0)).xyz;
     #endif
     vPkX=normalize((modelViewMatrix*vec4(ex,0.0)).xyz);vPkY=normalize((modelViewMatrix*vec4(ey,0.0)).xyz);}`:''}`);
-   sh.fragmentShader=`varying vec3 vPk;varying vec3 vPkN;uniform vec3 pkF,pkU,pkL,pkIris,pkThinC;uniform vec4 pkBox;uniform float pkHalf,pkM,pkT,pkHairK,pkR,pkPupil,pkGlow,pkOpen;${eyes?'uniform vec3 pkAt[2],pkTo[2];varying vec3 vPkX;varying vec3 vPkY;':''}\n`+HELPERS+sh.fragmentShader
+   sh.fragmentShader=`varying vec3 vPk;varying vec3 vPkN;${part?'varying vec2 vPkA;':''}uniform vec3 pkF,pkU,pkL,pkIris,pkThinC;uniform vec4 pkBox;uniform float pkHalf,pkM,pkT,pkHairK,pkR,pkPupil,pkGlow,pkOpen;${eyes?'uniform vec3 pkAt[2],pkTo[2];varying vec3 vPkX;varying vec3 vPkY;':''}\n`+HELPERS+sh.fragmentShader
     .replace('#include <map_fragment>','#include <map_fragment>\nfloat pkL0=sqrt(max(0.0,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))));')
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  vec3 pkE=vec3(0.0);float pkThin=0.0,pkStrand=0.0,pkEyeK=0.0;vec2 pkQ=vec2(0.0);
@@ -118,7 +121,8 @@ export function petFinish(THREE,{model,materials,skin,height}){
    // lids: an almond cut out of the ball, shaded under the upper one, with a dark waterline round it
    float gap=pkOpen*(1.0-pow(min(1.0,abs(q.x)/1.10),2.4)),in0=gap-abs(q.y+.04),aa=max(.05,fwidth(q.y)*1.5);
    float k=min(1.0-smoothstep(1.0-aa,1.0+aa,r),smoothstep(-aa,aa,in0));ic*=mix(.30,1.0,smoothstep(.0,.42,gap-q.y));
-   float lid=smoothstep(1.7,1.0,r)*smoothstep(-.62,-.02,in0);c*=mix(1.0,.24,lid*lid);
+   ${part?'k=(1.0-smoothstep(.96,1.04,r))*smoothstep(-.35,-.65,vPkA.x);':''}
+   float lid=smoothstep(1.7,1.0,r)*smoothstep(-.62,-.02,in0);c*=mix(1.0,.24,lid*lid${part?'*0.0':''});
    c=mix(c,ic,k);rg=mix(rg,.09,k);pkEyeK=max(pkEyeK,k);pkQ=k>0.0?q:pkQ;pkStrand*=1.0-k;
    // the sky caught in the wet of the eye
    float hl=(1.0-smoothstep(.10,.20,length(q-vec2(-.26,.40))))+.35*(1.0-smoothstep(.05,.11,length(q-vec2(.30,-.32))));e=mix(e,vec3(hl)*.38+ic*pkGlow,k);}`:''}

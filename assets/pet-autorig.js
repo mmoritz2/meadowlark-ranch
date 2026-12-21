@@ -57,8 +57,8 @@ const GAITS={
   walk:{T:0.72,off:{hL:0,fL:0.22,hR:0.5,fR:0.72},duty:0.66,stride:0.78,lift:0.11,bob:0.012,sway:0.014,pitch:0.01,flex:0.025,tailSwing:0.12,neckBob:0.035,crouch:0.045},
   trot:{T:0.4,off:{hL:0,fR:0,hR:0.5,fL:0.5},duty:0.46,stride:1.7,lift:0.16,bob:0.02,sway:0.008,pitch:0,flex:0.03,tailSwing:0.08,neckBob:0.04,crouch:0.02,backF:0.05},
   run:{T:0.32,off:{hL:0,hR:0.06,fL:0.48,fR:0.56},duty:0.3,stride:3.0,lift:0.22,bob:0.035,sway:0,pitch:0.03,flex:0.07,tailSwing:0.06,neckBob:0.05,crouch:0.015,backF:0.1}}};
-import {standingShape} from './pet-standing.js?v=creatures-1';
 export function autorig({THREE,scene,animations,entry,key,options}){
+ if(options&&options.template==='fox')return import('./pet-fox.js?v=creatures-1').then(M=>M.foxBody({THREE,scene,animations,options}));
  if(options&&options.template==='gryphling')return import('./pet-gryphling.js?v=creatures-1').then(M=>M.gryphlingBody({THREE,scene,animations,options}));
  /* ---- bird template (owl lane): a bird is rigged, winged and given its flight clips by assets/pet-bird-rig.js ---- */
  if(options&&options.template==='bird')return import('./pet-bird-rig.js'+new URL(import.meta.url).search).then(M=>(M.birdRig||M.default)({THREE,scene,animations,entry,key,options}));
@@ -431,8 +431,6 @@ export function autorig({THREE,scene,animations,entry,key,options}){
   t.dir.neck=rot(rot(neckDir,U,0.12*Math.sin(TAU*ph)),Rt,-0.03*br);t.dir.head=rot(rot(headDir,U,0.15*Math.sin(TAU*ph-0.4)),Rt,0.05*Math.sin(TAU*ph*2+1));
   for(let k=1;k<=3;k++)t.dir['tail'+k]=rot(tailDir(k),U,0.12*Math.sin(TAU*ph-k*0.6)*k);
   return {root:t.root,dir:t.dir,legs};}
- /* standShape:{...} : a scan caught sitting gets its own shape for when it is on its feet (pet-standing.js) */
- if(O.standShape&&!standing)standingShape({THREE,meshes,names:BONES.map(b=>b[0]),rest,pose:idlePose(0),solve,LEGS,cfg:O.standShape,toB,Hs,cB,sideL});
  /* the bind pose itself, breathing (a model that sits in its bind pose sits like this) */
  function bindPose(ph){const TAU=Math.PI*2,br=Math.sin(TAU*ph*2);const dir={chest:rot(restDir('chest'),Rt,-0.015*br),neck:rot(restDir('neck'),U,0.1*Math.sin(TAU*ph)),head:rot(rot(restDir('head'),U,0.14*Math.sin(TAU*ph-0.5)),Rt,0.04*br+deg(O.sitHeadTilt!=null?+O.sitHeadTilt:-18))};   // the head a little lower than the bind's, so looking up at the rider stays natural
   for(let k=1;k<=3;k++)dir['tail'+k]=rot(restDir('tail'+k),U,0.06*Math.sin(TAU*ph-k*0.6)*k);return {root:rest.root.clone(),dir};}

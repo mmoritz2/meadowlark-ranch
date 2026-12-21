@@ -186,7 +186,7 @@ const HOME={x:-100,z:400,h:Math.PI};
     the feet are on the grass (not sunk, not floating), the body is the pet's size and faces the way it goes,
     and it is not in its bind pose ---------------------------------------------------------------------- */
  stage('bone-walked pets');
- for(const k of ['dog','corgi','cat','piglet','goat']){
+ for(const k of ['dog','corgi','fox','fennec','glimmerfox','cat','piglet','goat']){
   const sK=await activate(k);
   if(sK.state!=='ready'){check(k+': the bone-walked model loads',false,sK);continue;}
   const r=await page.evaluate((k)=>{const Q=window.__PL,G=Q.G,p=Q.p,c=Q.comp(),R=c.parts.real,I=R.inst,T=G.THREE,S=c.parts.spec,g=c.parts.group,out={};
