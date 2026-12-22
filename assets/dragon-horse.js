@@ -78,7 +78,7 @@ export function createDragonHorse({THREE,inst}={}){
  {const m=carrier(c.breath.bone,c.breath.from),o=new THREE.Vector3(...c.breath.origin),t=new THREE.Vector3(...c.breath.direction).multiplyScalar(.2).add(o).applyMatrix4(m);o.applyMatrix4(m);inst.nativeBreath={bone:bone(c.breath.bone),origin:o,direction:t.sub(o).normalize()};}
  // How far the camera is, asked of the picture itself: no list of cameras to keep.
  const eye=new THREE.Vector3(),here=new THREE.Vector3();let distance=0;skin.onBeforeRender=(renderer,scene,camera)=>{distance=eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(here.setFromMatrixPosition(skin.matrixWorld));};
- const legs=flightLegs(THREE,{root:inst.nativeRoot,clip:inst.animations?.find(a=>a.name===inst.profile.nativeJump?.clip)});let aloft=0;
+ const clip=n=>inst.animations?.find(a=>a.name===n),legs=flightBody(THREE,{root:inst.nativeRoot,jump:clip(inst.profile.nativeJump?.clip),gallop:clip(inst.profile.nativeGaits?.gallopLeft?.clip)});let aloft=0;
  let time=Math.abs(hashOf(inst.scene.uuid))%97,open=false,openness=0,beat=.2,amp=0,glide=0,flare=0,ride=0,heat=0,show=0,since=0,altitude=0,climb=0,level='full',disposed=false,rest=0;const pose={};
  const appearance={dragonHorse:true,material:hide.hide,wings:true,update(){}};
  const controller={pair:wings.pair,horn:null,wingMount:mount,extras:[armour],appearance,armour,hide,wings,signature:'dragon-horse',
@@ -105,18 +105,23 @@ export function createDragonHorse({THREE,inst}={}){
  };
  controller.update(0,{});inst.nativeCanFly=true;return controller;
 }
-/* Legs in the air: the forelegs folded under the chest, the hind legs drawn out behind, both taken from the moment
- * of this horse's own jump when they are so. It is laid over whatever clip plays and taken off again exactly, because
- * the animation system does not write a joint again that did not change. */
-export function flightLegs(THREE,{root,clip,fore=.50,hind=.38}={}){
- const list=[];if(!root||!clip)return null;
- for(const track of clip.tracks){const dot=track.name.lastIndexOf('.'),name=track.name.slice(0,dot),kind=track.name.slice(dot+1),front=/^(upperarm|lowerarm|hand|fingers)_/.test(name),back=/^(upperleg|lowerleg|foot|toes)_/.test(name);if(!front&&!back||kind!=='quaternion'&&kind!=='position')continue;
-  const bone=root.getObjectByName(name);if(!bone)continue;const v=track.createInterpolant().evaluate(front?fore:hind),q=kind==='quaternion';
-  list.push({bone,kind,front,side:/_r(_|$)/.test(name)?1:-1,thigh:/^upper(arm|leg)_[lr]_\d+$/.test(name),to:q?new THREE.Quaternion().fromArray(v):new THREE.Vector3().fromArray(v),was:q?new THREE.Quaternion():new THREE.Vector3(),set:q?new THREE.Quaternion():new THREE.Vector3(),on:false});}
- const swing=new THREE.Quaternion(),axis=new THREE.Vector3(1,0,0);
+/* The body in the air: forelegs folded under the chest as in this horse's own jump, hind legs drawn out behind as at
+ * the end of a gallop stride, the tail streaming. It is laid over whatever clip plays and taken off again exactly,
+ * because the animation system does not write a joint again that did not change. */
+export function flightBody(THREE,{root,jump,gallop}={}){
+ const list=[];if(!root||!jump||!gallop)return null;root.updateWorldMatrix(true,true);
+ const lateral=bone=>new THREE.Vector3(1,0,0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
+ const entry=(bone,kind,to,o)=>{const q=kind==='quaternion';list.push({bone,kind,to:to&&(q?new THREE.Quaternion().fromArray(to):new THREE.Vector3().fromArray(to)),was:q?new THREE.Quaternion():new THREE.Vector3(),set:q?new THREE.Quaternion():new THREE.Vector3(),on:false,axis:o?lateral(bone):null,...o});};
+ for(const [clip,part] of [[jump,/^(upperarm|lowerarm|hand|fingers)_/],[gallop,/^(upperleg|lowerleg|foot|toes)_/]])for(const track of clip.tracks){
+  const dot=track.name.lastIndexOf('.'),name=track.name.slice(0,dot),kind=track.name.slice(dot+1);if(!part.test(name)||kind!=='quaternion'&&kind!=='position')continue;const bone=root.getObjectByName(name);if(!bone)continue;
+  const right=/_r(_|$)/.test(name),front=clip===jump,at=front?.42:right?.355:.475,top=kind==='quaternion'&&/^upper(arm|leg)_[lr]_\d+$/.test(name);
+  entry(bone,kind,track.createInterpolant().evaluate(at*clip.duration),top?{turn:front?(right?-.10:.06):(right?.62:.40),sway:front?.05:.07,shift:right?.9:-.5}:null);}
+ for(const [name,turn] of [['tail_01_0367',.34],['tail_02_0368',.30],['tail_03_0369',.24]]){const bone=root.getObjectByName(name);if(bone)entry(bone,'quaternion',null,{turn,sway:.07,shift:turn*9});}
+ const extra=new THREE.Quaternion();
  return {count:list.length,update(w,time,stroke){
   for(const e of list){const now=e.bone[e.kind];if(!(e.on&&now.equals(e.set)))e.was.copy(now);else now.copy(e.was);e.on=w>.001;if(!e.on)continue;
-   if(e.kind==='position')now.lerp(e.to,w);else{now.slerp(e.to,w);if(e.thigh)now.multiply(swing.setFromAxisAngle(axis,w*(.045*Math.sin(time*1.7+e.side*.9)+.05*stroke)*(e.front?.8:1)));}e.set.copy(now);}
+   if(e.to)e.kind==='position'?now.lerp(e.to,w):now.slerp(e.to,w);
+   if(e.turn!=null)now.premultiply(extra.setFromAxisAngle(e.axis,w*(e.turn+e.sway*Math.sin(time*1.7+e.shift)+.05*stroke)));e.set.copy(now);}
  }};
 }
 function hashOf(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}

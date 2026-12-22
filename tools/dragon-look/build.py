@@ -95,7 +95,9 @@ def export(K, log=print):
     for q_, w in Y.scale.items():
         if not isinstance(q_, str) and w < Y.k * .45: inner |= (Y.lab == q_) & (P[:, 1] > .3) & (P[:, 2] > 0)
     # zone: 0 = the dark of the back and the lower legs, 1 = the main colour of the flanks; skin inside the mouth is marked by a zone of its own
-    y, z = P[:, 1], P[:, 2]; l = b.head(P); zone = 1 - .95 * ss(.30, .95, N[:, 1]) * ss(1.0, 1.3, y) * (l[:, 0] < .02) - ss(.70, .26, y) * .9 - .45 * ss(.42, .56, l[:, 0]) * (np.abs(l[:, 1]) < .2) * (y > 1.5); zone = np.clip(zone, 0, 1)
+    y, z = P[:, 1], P[:, 2]; l = b.head(P); from scipy.spatial import cKDTree as KT
+    crest = KT(K['L']['crest']).query(P)[0]; eye = np.minimum(*(np.linalg.norm(P - b.J[k], axis=1) for k in ('eye_l_059', 'eye_r_063'))); face = np.exp(-(np.linalg.norm(P - b.head0, axis=1) / .62) ** 6)
+    zone = 1 - .98 * ss(.10, .90, N[:, 1]) * ss(1.0, 1.3, y) * (l[:, 0] < .02) - .85 * ss(.20, .045, crest) * (z > .30) - ss(.95, .34, y) * .95 - .75 * ss(.36, .56, l[:, 0]) * face - .95 * ss(.075, .040, eye) - .40 * ss(.02, .10, l[:, 2]) * face * ss(.02, .10, l[:, 0]); zone = np.clip(zone, 0, 1)
     body = dict(uv=put(np.round(np.clip(Y.uv, 0, 1) * 65535), '<u2'), part=put(np.stack([np.where(inner, 6, 0), byte(zone), byte(K['hoof']), byte(sky)], 1), 'u1'))
     # the armour: every vertex follows its own fixed mix of joints, like the hair of a horse
     armour = {}

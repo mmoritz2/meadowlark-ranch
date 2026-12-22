@@ -37,10 +37,12 @@ class Layout:
         for c in names:
             q = uv0[lab == c]; k = np.sqrt(area[c] / max(uva[c], 1e-9)) if area[c] > 1e-5 else 0.; places[c] = q * k      # metres
         fold = uv0[lab == head][:, 1]; line = np.median(uv0[(lab == head) & (np.abs(mid) < .0015)][:, 1]); k = np.sqrt(area[head] / uva[head]); places[head] = np.c_[uv0[lab == head][:, 0] * k, np.abs(fold - line) * k * np.where((fold > line) == (np.median(mid[lab == head][fold > line]) > 0), 1, 1)]
+        self.opposite(body, head, T[tl == head], places, lab, head, mid)
         for c, d in twin.items():
             a, b = uv0[lab == c], uv0[lab == d]; m = np.array([1, -1.]); t = b.mean(0) - (a * m).mean(0); tree = cKDTree(b)
             for _ in range(30): q = a * m + t; dist, j = tree.query(q); good = dist < np.quantile(dist, .8) + 1e-9; t = t + (b[j] - q)[good].mean(0)
-            q = a * m + t; dist, j = tree.query(q); kd = np.sqrt(area[d] / uva[d]); q = np.where((dist < .004)[:, None], b[j], q); log(f'chart {c} on {d}: off by {np.median(dist) * kd * 1000:.1f} mm in the middle, {dist.max() * kd * 1000:.1f} at most'); places[c] = q * kd
+            q = a * m + t; dist, j = tree.query(q); kd = np.sqrt(area[d] / uva[d]); q = np.where((dist < .004)[:, None], b[j], q); bad = dist.max() * kd > .02; log(f'chart {c} on {d}: off by {np.median(dist) * kd * 1000:.1f} mm in the middle, {dist.max() * kd * 1000:.1f} at most' + (', placed by its shape' if bad else '')); places[c] = q * kd
+            if bad: self.opposite(body, c, T[tl == d], places, lab, d, mid)
         # what gets packed: every chart that is not somebody's twin
         items = []
         for c in names:
@@ -57,6 +59,16 @@ class Layout:
         put = {q['key']: q['put'] for q in items}
         for c, d in twin.items(): self.uv[lab == c] = put[d](places[c])
         self.scale = {q['key']: self.k * q['w'] for q in items}
+
+    def opposite(self, body, c, left, places, lab, d, mid):
+        """Right-hand points of chart c get the picture of the point that lies opposite on chart d of the left."""
+        if c == d: left = left[mid[left].mean(1) > 0]
+        P, N = body.skin, body.normal; r = np.random.default_rng(5); t = r.integers(0, len(left), 60000); u = r.random((60000, 2)); f = u.sum(1) > 1; u[f] = 1 - u[f]; w = np.c_[1 - u.sum(1), u]; q = np.einsum('nk,nkj->nj', w, P[left[t]]); n = np.einsum('nk,nkj->nj', w, N[left[t]]); tree = cKDTree(q)
+        ids = np.nonzero(lab == c)[0]; go = (mid[ids] < 0) if c == d else np.ones(len(ids), bool); ids = ids[go]; m = np.array([1, -1, 1.])
+        if c == d: a = body.from_head(body.head(P[ids]) * m); an = (N[ids] @ body.face.T * m) @ body.face
+        else: a = (P[ids] - P[ids].mean(0)) * [-1, 1, 1] + P[lab == d].mean(0); an = N[ids] * [-1, 1, 1]
+        dist, k = tree.query(a, k=24); dist = dist + .05 * (np.einsum('nkj,nj->nk', n[k], an) < .2); best = k[np.arange(len(a)), dist.argmin(1)]; V = left[t[best]]; A, B, C = (P[V[:, i]] for i in range(3)); e1, e2, e = B - A, C - A, a - A; d11, d12, d22, x1, x2 = (e1 * e1).sum(1), (e1 * e2).sum(1), (e2 * e2).sum(1), (e * e1).sum(1), (e * e2).sum(1); det = np.maximum(d11 * d22 - d12 ** 2, 1e-18); v = np.clip((d22 * x1 - d12 * x2) / det, 0, 1); z = np.clip((d11 * x2 - d12 * x1) / det, 0, 1); over = np.maximum(v + z, 1); v, z = v / over, z / over
+        at = np.full(len(lab), -1); at[np.nonzero(lab == d)[0]] = np.arange((lab == d).sum()); L = places[d][at[V]]; places[c][go] = L[:, 0] * (1 - v - z)[:, None] + L[:, 1] * v[:, None] + L[:, 2] * z[:, None]
 
     def pack(self, items, log):
         lo, hi, best = .05, .9, None

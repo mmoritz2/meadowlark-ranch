@@ -28,7 +28,7 @@ const rollZ=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return [v[0]*c-v[1]*s,v[0]
 const pitchX=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return [v[0],v[1]*c-v[2]*s,v[1]*s+v[2]*c];};
 
 /* How thick the arm is: at s (0 shoulder, 1 elbow, 2 wrist), in the plane of the wing and across it. */
-const ARM=[[-.10,.105,.040],[0,.118,.066],[.24,.112,.080],[.58,.078,.062],[.86,.056,.052],[1.0,.060,.057],[1.13,.073,.062],[1.38,.068,.057],[1.70,.049,.044],[1.90,.043,.040],[2.00,.054,.050],[2.07,.045,.042],[2.12,.026,.024]];
+const ARM=[[-.10,.120,.044],[0,.138,.070],[.24,.132,.086],[.58,.096,.068],[.86,.074,.057],[1.0,.080,.062],[1.13,.104,.070],[1.38,.106,.068],[1.70,.080,.055],[1.90,.066,.048],[2.00,.074,.055],[2.07,.060,.047],[2.12,.034,.028]];
 const short=s=>s>1.9?1.9+(s-1.9)*.62:s;                                      // the palm is a knuckle, not a sausage
 const table=(T,x,c)=>{if(x<=T[0][0])return T[0][c];for(let i=1;i<T.length;i++)if(x<=T[i][0]){const a=T[i-1],b=T[i],u=(x-a[0])/(b[0]-a[0]);return mix(a[c],b[c],u*u*(3-2*u)*.5+u*.5);}return T[T.length-1][c];};
 const DETAIL={near:{arm:30,around:14,finger:12,ring:7,across:11,along:12,spikes:true},middle:{arm:18,around:9,finger:7,ring:5,across:6,along:7,spikes:true},far:{arm:9,around:6,finger:4,ring:3,across:3,along:4,spikes:false}};
@@ -53,14 +53,14 @@ export function leatherWingShape(detail='near'){
   const c=cross(sub([bound[at+1][3],bound[at+1][4],bound[at+1][5]],[bound[at][3],bound[at][4],bound[at][5]]),T0),out=[bound[at][3]-root[0],bound[at][4]-root[1],bound[at][5]-root[2]];ring(rows+1,cols,at,dot(c,out)<0);
  };
  // Frame: a = in the plane of the wing toward its front edge, b = the upper face, c = along the bone.
- cone(0,1.985,[.026,.014,0],[.182,.066,.070],[-.010,-.044,.074],.0300,.80,detail==='far'?3:9,detail==='far'?4:9,WING_KIND.horn,.62);   // the thumb
+ cone(0,1.985,[.026,.014,0],[.214,.060,.078],[-.012,-.048,.086],.0380,.80,detail==='far'?3:9,detail==='far'?4:9,WING_KIND.horn,.62);   // the thumb
  if(d.spikes){
   cone(0,1.0,[-.028,.018,-.008],[-.085,.052,-.115],[0,0,-.02],.020,.75,5,7,WING_KIND.horn,.18);                                             // the elbow's spur
-  for(let i=0;i<13;i++){const s=1.07+i*.066,r=table(ARM,s,1),big=.75+.45*Math.sin(Math.PI*(i+.5)/13);cone(0,s,[r*.80,r*.22,-.012],[r*.98+.012*big,r*.30+.010,.030*big],[0,0,.006],.0125*big,.62,3,6,WING_KIND.spike,.07*i);}
+  for(let i=0;i<13;i++){const s=1.07+i*.066,r=table(ARM,s,1),big=1.25+.75*Math.sin(Math.PI*(i+.5)/13);cone(0,s,[r*.80,r*.22,-.012],[r*.98+.012*big,r*.30+.010,.030*big],[0,0,.006],.0125*big,.62,3,6,WING_KIND.spike,.07*i);}
   for(let i=0;i<7;i++){const s=.30+i*.088,r=table(ARM,s,2);cone(0,s,[.010,r*.86,-.016],[.010,r+.012,.030],[0,0,.006],.0125,.62,3,6,WING_KIND.spike,.09*i+.4);}
  }
  for(let f=0;f<4;f++){                                                        // the fingers, with their joints and bare tips
-  const at=n,r0=[.0270,.0250,.0235,.0215][f];for(let r=0;r<d.finger;r++){const v=r/(d.finger-1),knot=.0045*(Math.exp(-(((v-.36)/.035)**2))+Math.exp(-(((v-.68)/.035)**2))),R=r0*Math.pow(1-v*.985,.62)+knot+.0008;for(let c=0;c<d.ring;c++){const th=c/d.ring*TAU;point(v>.955?WING_KIND.horn:WING_KIND.spike,v>.955?.9:.10+.72*v,c/d.ring,.4+.11*f,-1,-1);solid(1+f,v,Math.cos(th)*R*.92,Math.sin(th)*R*1.12,0,Math.cos(th),Math.sin(th),0);}}
+  const at=n,r0=[.0460,.0300,.0265,.0240][f];for(let r=0;r<d.finger;r++){const v=r/(d.finger-1),knot=.0045*(Math.exp(-(((v-.36)/.035)**2))+Math.exp(-(((v-.68)/.035)**2))),R=r0*Math.pow(1-v*.985,f?.62:.80)+knot+.0008;for(let c=0;c<d.ring;c++){const th=c/d.ring*TAU;point(v>.955?WING_KIND.horn:WING_KIND.spike,v>.955?.9:.10+.72*v,c/d.ring,.4+.11*f,-1,-1);solid(1+f,v,Math.cos(th)*R*.92,Math.sin(th)*R*1.12,0,Math.cos(th),Math.sin(th),0);}}
   ring(d.finger,d.ring,at);
  }
  /* The skin. Sheet 0..2 lie between neighbouring fingers, 3 between the last finger and the arm, 4 in the bend in

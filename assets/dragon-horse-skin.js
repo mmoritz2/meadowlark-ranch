@@ -10,9 +10,9 @@ float dhN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mi
 /* Our own colours. main: flanks and neck; dark: back, legs, hands; accent: plates, hooves and the tips of spines;
    web: skin of wings, crest and fan; glow: the light that comes through it; horn/root: tips and roots of the horns. */
 export const DRAGON_HORSE_PALETTES=Object.freeze({
- emberdrake:{main:'#5c1613',dark:'#17100f',accent:'#a45f2c',web:'#9a3b10',glow:'#ff5312',horn:'#8d8172',root:'#1d1513',eye:'#ffa42e',mouth:'#4a1714'},
- verdant:{main:'#215c4c',dark:'#0c1c1a',accent:'#8f8c63',web:'#5a7f38',glow:'#a4d84e',horn:'#93805f',root:'#241c13',eye:'#d9bb3e',mouth:'#3d2524'},
- frostdrake:{main:'#7596ae',dark:'#263b4a',accent:'#c3d3da',web:'#4f8db4',glow:'#7fd4ff',horn:'#c3d6de',root:'#3f5c6a',eye:'#74d2f4',mouth:'#39323f'},
+ emberdrake:{main:'#541410',dark:'#151011',accent:'#a86a3c',web:'#6e210b',glow:'#ff5a16',horn:'#8f8272',root:'#191313',eye:'#f08a1c',mouth:'#4a1714'},
+ verdant:{main:'#1b4d40',dark:'#0b1817',accent:'#94885a',web:'#3f5f26',glow:'#a4d84e',horn:'#a08c68',root:'#241c13',eye:'#d9bb3e',mouth:'#3d2524'},
+ frostdrake:{main:'#6b8ca4',dark:'#21333f',accent:'#c3d3da',web:'#3c7596',glow:'#7fd4ff',horn:'#c3d6de',root:'#3f5c6a',eye:'#6fd0f4',mouth:'#39323f'},
 });
 const PARS=`uniform vec3 dhMain,dhDark,dhAccent,dhWeb,dhGlow,dhHorn,dhRoot,dhMouth;uniform sampler2D dhMask,dhVeins;uniform float dhTime,dhHeat,dhFold,dhFrost;varying vec4 vDh;varying vec3 vDhRest;
 `+NOISE+`vec3 dhBump(vec3 n,float h,float fd){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1)*fd;vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
@@ -20,52 +20,58 @@ const PARS=`uniform vec3 dhMain,dhDark,dhAccent,dhWeb,dhGlow,dhHorn,dhRoot,dhMou
 const COLOUR=`
  float dhK=floor(vDh.x+.5),dhRough=.5,dhMetal=0.0,dhHigh=0.0,dhThin=0.0,dhAo=1.0,dhEdge=1.0;vec3 dhC,dhLight=vec3(0.0);
  vec3 dhQ=vDhRest;                                                           // resting place in metres
- float dhNear=1.0-smoothstep(3.0,9.0,length(vViewPosition));
+ // How much skin one dot of the screen covers: grain finer than that is left out, or it would sparkle.
+ float dhPx=length(fwidth(vViewPosition)),dhFine=1.0-smoothstep(.0005,.0016,dhPx),dhMid=1.0-smoothstep(.0018,.0060,dhPx);
  if(dhK<.5){                                                                 // scales
-  float zone=vDh.y,hoof=smoothstep(.35,.65,vDh.z);dhAo=mix(.38,1.0,vDh.w);
+  float zone=vDh.y,hoof=smoothstep(.35,.65,vDh.z);dhAo=mix(.34,1.0,vDh.w);
   vec3 m=texture2D(dhMask,vNormalMapUv).rgb;dhEdge=texture2D(normalMap,vNormalMapUv).b;float tone=m.r;
-  float patch_=dhN(dhQ*5.2)*.62+dhN(dhQ*13.0)*.38,z2=clamp(zone+(tone-.5)*.42+(patch_-.5)*.85,0.0,1.0);
-  vec3 hide=mix(dhDark,dhMain,smoothstep(.10,.92,z2))*mix(.62,1.42,tone);
+  float patch_=dhN(dhQ*4.6)*.62+dhN(dhQ*12.0)*.38,z2=clamp(zone*1.06-.10+(tone-.5)*.55+(patch_-.5)*1.05,0.0,1.0);
+  vec3 hide=mix(dhDark,dhMain,smoothstep(.12,.95,z2))*mix(.55,1.50,tone*tone*.6+tone*.4);
   // The free end of a scale is worn: a thin warmer lip, brightest where the hide shows its main colour.
   float lip=smoothstep(.02,.20,dhEdge)*(1.0-smoothstep(.24,.56,dhEdge))*smoothstep(.45,.92,m.g);
-  hide=mix(hide,mix(hide*1.9,dhAccent*.62,.50),lip*(.22+.40*zone));
-  hide*=mix(.09,1.0,smoothstep(.0,.24,dhEdge));
-  dhRough=mix(.80,mix(.40,.50,tone),smoothstep(.06,.55,dhEdge));
+  hide=mix(hide,mix(hide*2.0,dhAccent*.55,.55),lip*(.16+.42*z2));
+  hide*=mix(.07,1.0,smoothstep(.0,.26,dhEdge));
+  dhRough=mix(.82,mix(.36,.50,tone),smoothstep(.06,.55,dhEdge));
+  // A little of the fire inside shows in the gaps of the chest and throat while it breathes.
+  dhLight=dhGlow*(1.0-smoothstep(.0,.16,dhEdge))*zone*dhHeat*.30*smoothstep(1.85,2.25,dhQ.z);
   // Hooves: horn in the accent colour with rings of growth.
   float ring=dhQ.y*260.0+dhN(vec3(dhQ.xz*22.0,1.0))*2.4,worn=dhN(vec3(dhQ.x*190.0,dhQ.y*14.0,dhQ.z*190.0));
-  vec3 horny=dhAccent*mix(.42,1.0,smoothstep(.0,.085,dhQ.y))*(.80+.26*worn)*(.93+.07*sin(ring));
-  dhC=mix(hide,horny,hoof);dhRough=mix(dhRough,.36+.12*worn,hoof);dhHigh=(sin(ring)*.00028+worn*.0004)*hoof;dhEdge=mix(dhEdge,1.0,hoof);dhMetal=.10*hoof;
+  vec3 horny=dhAccent*mix(.40,.95,smoothstep(.0,.085,dhQ.y))*(.80+.26*worn)*(.93+.07*sin(ring));
+  dhC=mix(hide,horny,hoof);dhRough=mix(dhRough,.34+.12*worn,hoof);dhHigh=(sin(ring)*.00028+worn*.0004)*hoof*dhMid;dhEdge=mix(dhEdge,1.0,hoof);dhMetal=.18*hoof;
  }else if(dhK<1.5){                                                          // horn
-  float t=vDh.y,a=vDh.z*6.2832,grain=dhN(vec3(cos(a)*7.0,sin(a)*7.0,t*5.0+vDh.w*9.0)),fine=dhN(vec3(cos(a)*24.0,sin(a)*24.0,t*9.0));
-  dhC=mix(dhRoot,dhHorn,smoothstep(.10,.98,t+(grain-.5)*.30))*(.66+.40*grain+.16*fine);
-  dhC*=mix(.50,1.0,smoothstep(.0,.05,t));dhRough=mix(.52,.30,t)+.10*fine;dhHigh=fine*.0006+grain*.0008;dhAo=mix(.45,1.0,smoothstep(.0,.10,t));
+  float t=vDh.y,a=vDh.z*6.2832,grain=dhN(vec3(cos(a)*5.0,sin(a)*5.0,t*5.0+vDh.w*9.0)),fine=mix(.5,dhN(vec3(cos(a)*15.0,sin(a)*15.0,t*9.0)),dhMid);
+  dhC=mix(dhRoot,dhHorn,smoothstep(.22,1.0,t+(grain-.5)*.30))*(.66+.40*grain+.16*fine);
+  dhC*=mix(.50,1.0,smoothstep(.0,.05,t));dhRough=mix(.46,.30,t)+.10*fine;dhHigh=fine*.0005*dhMid+grain*.0008;dhAo=mix(.45,1.0,smoothstep(.0,.10,t));
  }else if(dhK<2.5||dhK>4.5&&dhK<5.5){                                        // plates and the shields of the coronet
-  float t=vDh.y,s=vDh.z*2.0-1.0,bow=t+.10*s*s,rib=bow*46.0+dhN(vec3(s*3.0,t*4.0,vDh.w*19.0))*3.0;
-  float scuff=dhN(vec3(s*9.0+vDh.w*31.0,t*24.0,vDh.w*7.0)),fine=dhN(vec3(s*40.0,t*90.0,vDh.w*11.0)),lip=smoothstep(.80,.97,t);
-  dhC=dhAccent*mix(.30,1.0,smoothstep(.0,.62,t))*(.70+.44*scuff)*(.94+.06*sin(rib))*mix(1.0,.72,smoothstep(.55,1.0,abs(s)))*mix(.80,1.18,fract(vDh.w*7.31));
-  dhC=mix(dhC,dhAccent*1.45,lip*(.25+.35*scuff));dhRough=mix(.50,.30,lip)+.14*scuff;dhMetal=.32;dhHigh=sin(rib)*.00026+scuff*.0007+fine*.0002;dhAo=mix(.25,1.0,smoothstep(.0,.34,t));
-  dhLight=dhGlow*(1.0-smoothstep(.0,.20,t))*dhHeat*1.4;                       // fire below shows between them
+  float t=vDh.y,s=vDh.z*2.0-1.0,bow=t+.10*s*s,own=fract(vDh.w*7.31);
+  float broad=dhN(vec3(s*2.2+own*31.0,t*2.6,own*7.0)),pit=mix(.5,dhN(vec3(s*17.0,t*13.0,own*11.0)),dhMid),scratch=mix(.5,dhN(vec3(s*60.0,t*9.0,own*17.0)),dhFine),ring=bow*15.0+broad*2.2;
+  float lip=smoothstep(.76,.95,t),side=smoothstep(.62,1.0,abs(s)),keel=exp(-s*s*38.0);
+  dhC=dhAccent*mix(.16,1.0,smoothstep(.02,.66,t))*(.62+.58*broad)*mix(.90,1.0,pit)*mix(1.0,.50,side)*mix(.78,1.16,own)*(.965+.035*sin(ring));
+  dhC=mix(dhC,dhDark*2.2+dhAccent*.12,smoothstep(.62,.30,t)*.35);dhC=mix(dhC,dhAccent*1.55+.02,lip*(.35+.45*broad)*(1.0-side*.6));
+  dhRough=mix(.46,.29,max(lip,keel*.6))+.10*pit+.08*scratch;dhMetal=.62;dhHigh=(sin(ring)*.00018+pit*.0007)*dhMid+broad*.0016+scratch*.00010*dhFine;dhAo=mix(.20,1.0,smoothstep(.0,.36,t));
+  dhLight=dhGlow*(1.0-smoothstep(.0,.26,t))*dhHeat*1.6;                      // fire below shows between them
  }else if(dhK<3.5){                                                          // skin between bones
-  float t=vDh.y,s=vDh.z,ed=min(s,1.0-s)*2.0;vec3 v=texture2D(dhVeins,vec2(s,t*.98+.01)).rgb;float vein=v.g*(1.0-.55*t);
-  float body=smoothstep(.0,.62,ed),far=smoothstep(.04,.80,t),blotch=dhN(vec3(s*5.0,t*7.0,vDh.w*23.0));
-  dhThin=body*mix(.25,1.0,far)*(1.0-.62*vein);
-  dhC=mix(dhDark*1.5,dhWeb,mix(.12,1.0,body)*mix(.30,1.0,far))*(.70+.55*blotch)*(1.0-.52*vein);
-  float hem=smoothstep(.955,.985,t);dhC=mix(dhC,dhDark*1.6+dhAccent*.12,hem*.8);dhThin*=1.0-hem*.7;
-  dhRough=.50+.16*v.b-.10*vein;dhHigh=(v.r*.0017+v.b*.0004)*mix(.4,1.0,dhNear)+dhFold*sin(s*18.85+blotch*1.2)*.0022*smoothstep(.10,.5,t);dhAo=mix(.55,1.0,far);
-  dhLight=dhGlow*dhThin*(.045+.030*sin(dhTime*1.3+t*4.0+vDh.w*6.0)+.20*dhHeat);
+  float t=vDh.y,s=vDh.z,ed=min(s,1.0-s)*2.0;vec3 v=texture2D(dhVeins,vec2(s,t*.98+.01)).rgb;float vein=v.g*(1.0-.55*t)*mix(.35,1.0,dhMid);
+  float blotch=dhN(vec3(s*4.0,t*6.0,vDh.w*23.0)),fleck=dhN(vec3(s*13.0,t*17.0,vDh.w*41.0)),body=smoothstep(.0,.85,ed+(blotch-.5)*.35),far=smoothstep(.03,.85,t+(blotch-.5)*.2);
+  dhThin=body*mix(.22,1.0,far)*(1.0-.65*vein)*(.72+.45*fleck);
+  // Leather: near the bones it is as dark as the hide, in the middle the ember colour comes through.
+  dhC=mix(dhDark*1.25,dhWeb,mix(.05,1.0,body)*mix(.25,1.0,far))*(.62+.46*blotch+.26*fleck)*(1.0-.55*vein);
+  float hem=smoothstep(.95,.985,t);dhC=mix(dhC,dhDark*1.5+dhAccent*.10,hem*.85);dhThin*=1.0-hem*.8;
+  dhRough=.56+.12*v.b-.12*vein;dhHigh=(v.r*.0013+fleck*.0009)*dhMid+dhFold*sin(s*18.85+blotch*1.2)*.0022*smoothstep(.10,.5,t);dhAo=mix(.45,1.0,far*body);
+  dhLight=dhGlow*dhThin*dhThin*(.085+.030*sin(dhTime*1.3+t*4.0+vDh.w*6.0)+.30*dhHeat);
  }else if(dhK<4.5){                                                          // spines and rays: dark at the root, the accent at the point
-  float t=vDh.y,a=vDh.z*6.2832,grain=dhN(vec3(cos(a)*6.0,sin(a)*6.0,t*7.0+vDh.w*13.0));
-  dhC=mix(dhDark*1.25,dhAccent,smoothstep(.30,1.0,t+(grain-.5)*.35))*(.72+.45*grain);dhRough=.46-.14*t;dhHigh=grain*.0006;dhAo=mix(.5,1.0,smoothstep(.0,.25,t));dhMetal=.12*t;
+  float t=vDh.y,a=vDh.z*6.2832,grain=dhN(vec3(cos(a)*3.0,sin(a)*3.0,t*7.0+vDh.w*13.0));
+  dhC=mix(dhDark*1.25,dhAccent,smoothstep(.42,1.0,t+(grain-.5)*.35))*(.72+.45*grain);dhRough=.44-.12*t;dhHigh=grain*.0006;dhAo=mix(.5,1.0,smoothstep(.0,.25,t));dhMetal=.25*t;
  }else{                                                                      // inside the mouth
   float wet=dhN(dhQ*60.0);dhC=dhMouth*(.6+.7*wet);dhRough=.26;dhHigh=wet*.0006;dhAo=.55;dhLight=dhGlow*dhHeat*.9;
  }
- // Hoar frost lies on the upper sides of an ice dragon.
  diffuseColor.rgb=dhC;`;
 function wire(shader,uniforms,skinned){
  Object.assign(shader.uniforms,uniforms);
  shader.vertexShader='attribute vec4 dhPart;varying vec4 vDh;varying vec3 vDhRest;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  vDh=vec4(dhPart.x,dhPart.yzw/255.0);vDhRest=position${skinned?'*.01':''};`);
- shader.fragmentShader=PARS+shader.fragmentShader
+ shader.fragmentShader=shader.fragmentShader
+  .replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\n'+PARS)
   .replace('#include <map_fragment>',COLOUR)
   .replace('#include <roughnessmap_fragment>',`float dhDots=max(length(dFdx(vNormalMapUv)),length(dFdy(vNormalMapUv)))*2048.0,dhFar=dhK<.5?smoothstep(1.6,9.0,dhDots):0.0;
  float roughnessFactor=clamp(dhRough+.14*dhFar,.05,1.0);`)
@@ -76,7 +82,7 @@ function wire(shader,uniforms,skinned){
   vec2 lean=(texture2D(normalMap,vNormalMapUv).xy*2.0-1.0)*normalScale*(1.0-.45*dhFar);
   normal=normalize(tbn*vec3(lean,sqrt(max(.05,1.0-min(.95,dot(lean,lean))))));
   // Close to the eye a scale is not glass: fine lines of growth and old scratches.
-  float px=dhDots;if(px<.55)normal=dhBump(normal,(dhN(vec3(vNormalMapUv*vec2(2600.0,2600.0),3.0))*.00016+dhN(vec3(vNormalMapUv*900.0,7.0))*.00030)*(1.0-smoothstep(.25,.55,px)),faceDirection);
+  float px=dhDots;if(px<.55)normal=dhBump(normal,(dhN(vec3(vNormalMapUv*2200.0,3.0))*.00012+dhN(vec3(vNormalMapUv*800.0,7.0))*.00026)*(1.0-smoothstep(.20,.50,px)),faceDirection);
  }else
 #endif
  normal=dhBump(normal,dhHigh,faceDirection);
@@ -96,7 +102,7 @@ function wire(shader,uniforms,skinned){
 export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
  const u={dhTime:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth'])u['dh'+k]={value:new THREE.Color()};
- const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.15,1.15);m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-1-'+skinned;return m;};
+ const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.15,1.15);m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-2-'+skinned;return m;};
  const hide=make('Body',true),wing=make('Wing',false);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:.8});
  eye.onBeforeCompile=shader=>{
@@ -104,13 +110,13 @@ export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
   shader.vertexShader='attribute vec4 dhLook;varying vec3 vLook;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLook=dhLook.xyz*1.5;');
   shader.fragmentShader='uniform vec3 deIris;uniform float deHeat;varying vec3 vLook;\n'+NOISE+shader.fragmentShader.replace('#include <map_fragment>',`
  vec2 q=vLook.xy;float front=smoothstep(.0,.25,vLook.z),r=length(q),a=atan(q.y,q.x);
- float fib=.50+.55*dhN(vec3(cos(a)*8.0,sin(a)*8.0,r*5.0))+.35*dhN(vec3(cos(a)*27.0,sin(a)*27.0,r*3.0));
- vec3 iris=mix(deIris*1.15,deIris*.26,smoothstep(.10,.78,r))*fib;iris=mix(iris,vec3(.010,.007,.006),smoothstep(.74,.90,r));
+ float fib=.42+.42*dhN(vec3(cos(a)*8.0,sin(a)*8.0,r*5.0))+.22*dhN(vec3(cos(a)*23.0,sin(a)*23.0,r*3.0));
+ vec3 iris=mix(deIris*.90,deIris*vec3(.34,.16,.12),smoothstep(.16,.62,r))*fib;iris=mix(iris,vec3(.010,.007,.006),smoothstep(.62,.80,r));
  float slit=1.0-smoothstep(.05,.085,abs(q.x)/(sqrt(max(.0,1.0-pow(abs(q.y)/.62,2.0)))+.02));iris=mix(iris,vec3(.0015),slit*step(abs(q.y),.62));
  vec3 glowing=iris*front*(1.0-slit)*(1.0-smoothstep(.55,.80,r));diffuseColor.rgb=mix(vec3(.010,.007,.006),iris,front);`)
-   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=glowing*(.10+.5*deHeat);');
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=glowing*(.16+.9*deHeat);');
  };
- eye.customProgramCacheKey=()=>'dragon-horse-eye-1';
+ eye.customProgramCacheKey=()=>'dragon-horse-eye-2';
  const c=new THREE.Color(),hsl={};
  function tint(p=palette,custom={}){
   for(const k of ['main','dark','accent','web','glow','horn','root','mouth'])u['dh'+k[0].toUpperCase()+k.slice(1)].value.set(p[k]);eyeLight.value.set(p.eye);
