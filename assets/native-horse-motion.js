@@ -1,4 +1,5 @@
 import {createNativeHorseCarriage,CARRIAGE_SHARE} from './native-horse-look.mjs?v=pegasus-3';
+import {createNativeHorseFlight} from './native-horse-flight.mjs?v=pegasus-1';
 import {createNativeHorseExpression} from './native-horse-expression.mjs?v=horse-expression-1';
 import {createNativeHorseIdle} from './native-horse-idle.mjs?v=horse-polish-20261008';
 import {createNativeGroomLayer} from './native-groom-layer.mjs?v=kept-pieces-1';
@@ -215,6 +216,8 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
  const supportedActions=Object.freeze(Object.keys(actionRecords));
  const expression=createNativeHorseExpression({THREE,root,profile});
  const carriage=createNativeHorseCarriage({THREE,root,profile});
+ // A proud breed that can fly folds and trails its legs in the air instead of trotting on nothing.
+ const flight=profile.nativeLook?.proud?createNativeHorseFlight({THREE,root,clips:sourceClips}):null;
  const actionByClip=new Map(Object.values(actionRecords).map(record=>[record.clip,record]));
  // Use the original default values through the same bindings as the source
  // clips. This is a static rest target, not a fabricated creator idle clip.
@@ -243,7 +246,7 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
  const releaseTerminalLocals=holdNativeTerminalLocals({THREE,profile,rest,bindings});
  function assertLive(){if(disposed)throw new Error('Native motion disposed');}
  function stopAction(action){action.stop();active.delete(action);if(transientActions.delete(action))mixer.uncacheAction(action.getClip(),root);}
- function restore(){pendingGroomDt=null;expression?.reset();carriage?.reset();hoofFlex?.reset();groomInertia?.reset();mixer.stopAllAction();for(const action of transientActions)mixer.uncacheAction(action.getClip(),root);transientActions.clear();active.clear();transition=null;actionType=null;recoveringAction=null;for(const[o,p,q,s]of rest){o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);}root.updateMatrixWorld(true);}
+ function restore(){pendingGroomDt=null;expression?.reset();carriage?.reset();flight?.reset();hoofFlex?.reset();groomInertia?.reset();mixer.stopAllAction();for(const action of transientActions)mixer.uncacheAction(action.getClip(),root);transientActions.clear();active.clear();transition=null;actionType=null;recoveringAction=null;for(const[o,p,q,s]of rest){o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);}root.updateMatrixWorld(true);}
  function phaseOf(action){const duration=action?.getClip().duration;return action?.loop===THREE.LoopOnce?Math.min(1,action.time/duration):duration?((action.time/duration)%1+1)%1:0;}
  function alignedPhase(previous,next){
   const phase=phaseOf(actions[previous]);
@@ -303,7 +306,7 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
    for(const[action,start]of transition.start){const weight=start+(action===transition.target?1-start:-start)*s;action.setEffectiveWeight(weight);active.set(action,weight);}
   }
   // Mixer time is wall time. Each gait's own time scale controls its playback.
-  finishGroomPose();groomInertia?.beforePose();expression?.beforePose();hoofFlex?.beforePose();carriage?.beforePose();mixer.update(dt);carriage?.afterPose(carriageShare());root.updateMatrixWorld(true);hoofFlex?.afterPose(active);
+  finishGroomPose();groomInertia?.beforePose();expression?.beforePose();hoofFlex?.beforePose();flight?.beforePose();carriage?.beforePose();mixer.update(dt);carriage?.afterPose(carriageShare());flight?.afterPose();root.updateMatrixWorld(true);hoofFlex?.afterPose(active);
   if(expression){
    const standWeight=active.get(actions.stand)||0;let actionWeight=0,groundedWeight=0;
    for(const [action,weight]of active){const record=actionByClip.get(action.getClip().name);if(record){actionWeight+=weight;if(record.dismountedOnly)groundedWeight+=weight;}}
@@ -323,7 +326,7 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
  // Explicit approximate far-visual handoff: seek one cyclic source action at
  // dt0, never replay a long interval or advance gameplay. Springs are reseeded.
  function rebaseVisualLoop(next,phase,nextSpeed=0){assertLive();if(!['walk','stand','rest'].includes(next)||!actions[next]||!Number.isFinite(phase)||!Number.isFinite(nextSpeed)||nextSpeed<0)return false;restore();mode=key=next;speedMps=nextSpeed;const target=actions[next];target.reset().setEffectiveWeight(1).play();target.time=((phase%1)+1)%1*target.getClip().duration;active.set(target,1);groomInertia?.beforePose();mixer.update(0);carriage?.afterPose(carriageShare());root.updateMatrixWorld(true);groomInertia?.afterPose(0);return true;}
- return {set,update,reset,rebaseVisualLoop,get transitioning(){return !!transition;},snapshot,hasAmbientIdle:!!ambientIdle,gaits,availableModes,supportedModes:availableModes,supportedActions,supportsAction,actionDescriptor,startAction,cancelAction,mixer,groomInertia,expression,hoofFlex,finishGroomPose,get action(){return actionSnapshot();},get blocksTravel(){return !!recoveringAction;},get mode(){return mode;},get state(){return snapshot();},get clip(){return sourceClips[key]?.name||null;},get time(){return sourceClips[key]?actions[key]?.time||0:0;},setTurn(v){turn=Math.max(-1,Math.min(1,Number(v)||0));},dispose(){if(disposed)return;pendingHorseGrooms.delete(finishGroomPose);expression?.dispose();hoofFlex?.dispose();groomInertia?.dispose();releaseTerminalLocals();restore();mixer.uncacheRoot(root);disposed=true;}};
+ return {set,update,reset,rebaseVisualLoop,get transitioning(){return !!transition;},snapshot,hasAmbientIdle:!!ambientIdle,gaits,availableModes,supportedModes:availableModes,supportedActions,supportsAction,actionDescriptor,startAction,cancelAction,mixer,groomInertia,expression,hoofFlex,flight,...(flight?{setFlight:flight.fly}:{}),finishGroomPose,get action(){return actionSnapshot();},get blocksTravel(){return !!recoveringAction;},get mode(){return mode;},get state(){return snapshot();},get clip(){return sourceClips[key]?.name||null;},get time(){return sourceClips[key]?actions[key]?.time||0:0;},setTurn(v){turn=Math.max(-1,Math.min(1,Number(v)||0));},dispose(){if(disposed)return;pendingHorseGrooms.delete(finishGroomPose);expression?.dispose();hoofFlex?.dispose();groomInertia?.dispose();releaseTerminalLocals();restore();mixer.uncacheRoot(root);disposed=true;}};
 
 }
 
@@ -421,8 +424,11 @@ export function tickNativeHorse(rig,speed,dt,turn=0){
  // landing. Physics stays airborne until contact; a low hover keeps flapping.
  const landingApproach=!!(rig.nativeFlying&&gaits.fly&&rig.profile.nativeLandingBlendHeightM&&rig.nativeLanding&&Number.isFinite(rig.nativeAltitude)&&rig.nativeAltitude<=rig.profile.nativeLandingBlendHeightM);
  rig.nativeLandingPose=landingApproach;
+ // Off the ground the body is still and only the legs swim; ground gaits come back a hand's breadth above it.
+ const swimming=!!(motion.setFlight&&rig.nativeFlying&&!gaits.fly);
+ motion.setFlight?.({flying:swimming,altitudeM:rig.nativeAltitude||0,landing:!!rig.nativeLanding,speedMps:actual},dt);
  if(rig.nativeFlying&&gaits.fly&&!landingApproach){gait='fly';record=gaits.fly;}
- else if(actual>.02||turningInPlace){
+ else if(!swimming&&(actual>.02||turningInPlace)){
   const ground=Object.entries(gaits).filter(([key])=>key!=='fly'&&!key.endsWith('Right')).sort((a,b)=>a[1].nominalSpeedMps-b[1].nominalSpeedMps);
   const paceFactor=cap.paced?(rig.nativePaceFactor||1):1;
   let chosen=turningInPlace?ground.find(([key])=>key==='walk'):ground.find(([key])=>actual<=cap.gaitSpeeds[key]*paceFactor+1e-7)||ground.at(-1);

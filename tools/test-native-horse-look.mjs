@@ -78,3 +78,16 @@ test('the pegasus borrows a body and still gets its own look; other fantasy hors
  const own=nativeLookProfile(spec,looks,'pegasus');assert.ok(own.nativeLook.frame);assert.equal(own.fitScale,looks.breeds.pegasus.fitScale);assert.equal(own.nativeVariant.id,'sport');
  for(const id of ['unicorn','alicorn','aurora','phoenix','hanover'])assert.equal(nativeLookProfile({...spec,id},looks,id),null);
 });
+test('in the air the forelegs fold, the hind legs trail, and the landing puts them back',async()=>{
+ const {createNativeHorseFlight}=await import('../assets/native-horse-flight.mjs'),{loadNativeHorseFixture}=await import('./native-flight-fixture.mjs'),{root,clips,bone}=loadNativeHorseFixture();
+ const flight=createNativeHorseFlight({THREE,root,clips});assert.ok(flight,'the source horse has every joint and clip it needs');assert.equal(createNativeHorseFlight({THREE,root,clips:{jump:clips.jump}}),null);
+ const at=n=>{root.updateMatrixWorld(true);return bone(n).getWorldPosition(new THREE.Vector3());},stand=new Map();root.traverse(o=>stand.set(o,[o.quaternion.clone(),o.position.clone()]));
+ const same=label=>{for(const [o,[q,p]]of stand){assert.ok(Math.abs(q.dot(o.quaternion))>(1-1e-7)*q.length()*o.quaternion.length(),label+' '+o.name);assert.ok(p.distanceTo(o.position)<1e-9,label+' '+o.name);}};
+ const step=(o,n=1,dt=1/30)=>{for(let i=0;i<n;i++){flight.beforePose();same('nothing is left behind');flight.fly(o,dt);flight.afterPose();}};
+ step({flying:false},10);same('on the ground it touches nothing');const fore=at('fingers_02_l').y,hind=at('toes_02_l').z,rump=at('pelvis').z;
+ step({flying:true,altitudeM:.5,speedMps:6},14);const gathered=at('toes_02_l').z;
+ step({flying:true,altitudeM:9,speedMps:9},120);const trailing=at('toes_02_l').z;assert.ok(at('fingers_02_l').y>fore+.12,'forelegs are drawn up');assert.ok(trailing<gathered-.25&&trailing<hind-.12&&trailing<rump,'hind legs gather first, then stream out behind');
+ // The paddle is slow and small: no leg jumps from one picture to the next.
+ let last=['fingers_02_l','fingers_02_r','toes_02_l','toes_02_r'].map(at),most=0;for(let i=0;i<120;i++){step({flying:true,altitudeM:9,speedMps:9},1,1/60);const now=['fingers_02_l','fingers_02_r','toes_02_l','toes_02_r'].map(at);now.forEach((p,k)=>{most=Math.max(most,p.distanceTo(last[k])*60);});last=now;}assert.ok(most>.05&&most<2.2,'paddle speed '+most);
+ for(let h=2.4;h>0;h-=.06)step({flying:true,altitudeM:h,landing:true,speedMps:2});assert.ok(Math.abs(at('fingers_02_l').y-fore)<.10,'he reaches for the ground');step({flying:false},20);flight.beforePose();same('he stands as before');
+});
