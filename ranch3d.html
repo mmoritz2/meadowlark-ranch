@@ -14200,12 +14200,12 @@ function tickWorld(stepSeconds){
       seconds used to produce exactly one jump, because the latch that stops auto-repeat
       also stopped everything else. RIDE.noJump still bars the whole path, buffer and all,
       so a spectator or a trail passenger never leaves the ground. */
-   {const jp=!!(keys.Space||touch.jump)&&!RIDE.noJump;
+   {const jp=!!(keys.Space||touch.jump||RIDE.askJump&&!winged)&&!RIDE.noJump;
     if(jp&&!RIG.heroJumpHeld)RIG.heroJumpWant=0.5; else if(RIG.heroJumpWant>0)RIG.heroJumpWant=Math.max(0,RIG.heroJumpWant-dt);
     RIG.heroJumpHeld=jp;
     if(RIG.heroJumpAge===null&&!RIDE.noJump&&(RIG.heroJumpWant>0||jp)){RIG.heroJumpWant=0;if(winged)setFlying(true);else{startGameHeroJump(RIG);sJump();}}}
   }
-  if(!RIG.heroMotion&&(keys.Space||touch.jump)&&!RIDE.noJump&&player.y<=0){
+  if(!RIG.heroMotion&&(keys.Space||touch.jump||RIDE.askJump&&!winged)&&!RIDE.noJump&&player.y<=0){
    if(winged){setFlying(true);}
    else{player.vy=(abil==='leap'?11.7:9.2)*jpMul;player.speed=Math.min(13.5,player.speed+0.8);sJump();}
   }

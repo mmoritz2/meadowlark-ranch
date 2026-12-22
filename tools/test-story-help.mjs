@@ -83,7 +83,7 @@ test('every ride of the story has a tale of its own, in the horse\'s name',()=>{
  for(const m of [M.clean,M.round,M.ribbons,M.wild,M.kestrel])assert(taleOf(m).length>60,m.type);
 });
 test('the seams in the game are there',()=>{
- const r=read('ranch3d.html');assert.match(r,/touch\.jump\)\|\|!!RIDE\.askJump&&!nativeCap\.canFly/);assert.match(r,/G\.run\('railClipped'\)/);assert.match(r,/c\.helped!=='easy'&&/);assert.match(r,/storyHelp\?\.dlgHtml/);
+ const r=read('ranch3d.html');assert.match(r,/touch\.jump\)\|\|!!RIDE\.askJump&&!nativeCap\.canFly/);assert.equal(r.match(/touch\.jump\|\|RIDE\.askJump&&!winged/g)?.length,2,'every way a horse jumps hears it');assert.match(r,/G\.run\('railClipped'\)/);assert.match(r,/c\.helped!=='easy'&&/);assert.match(r,/storyHelp\?\.dlgHtml/);
  assert.match(read('assets/features/course-engine.js'),/storyHelp\?\.allows\?\.\(ev\)/);assert.match(read('assets/features/events-pvp.js'),/ev\.champ&&!G\.storyHelp\?\.allows/);assert.match(read('assets/features/se-events.js'),/G\.run\('eventPage',ev\)/);assert.match(read('assets/features/world.js'),/G\.run\('wildSpooked',m\)/);
  assert.doesNotMatch(read('assets/features/story-help.js'),/localStorage|gems|coins/);
 });
