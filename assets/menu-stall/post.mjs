@@ -62,7 +62,7 @@ void main(){vec4 c=texture2D(tIn,u);vec4 b=texture2D(tDof,u);float k=smoothstep(
  vec2 q=(u-.5)*vec2(1.,.82);float v=smoothstep(.95,.22,length(q)*1.28);o*=mix(.52,1.,v)*(1.-.16*dim);
  /* a calm dark side for the words: the room itself is in shade there, this only deepens it */
  float left=smoothstep(.36,.02,u.x)*max(shade,0.);float rgt=max(-shade,0.);o*=1.-rgt*(.72*smoothstep(.50,.78,u.x)*smoothstep(1.15,.55,u.y)+.45*smoothstep(.26,.0,u.y)*smoothstep(.7,.3,u.x));o*=1.-.62*left;o*=1.-.38*smoothstep(.24,0.,u.y)*max(shade,0.)*smoothstep(.55,1.,u.x);
- o=aces(o);o=mix(vec3(dot(o,vec3(.25,.65,.10))),o,1.04);o=pow(o,vec3(1./2.2));o+=(h(u*vec2(917.,613.)+fract(time))-.5)*.018*(1.-.5*dot(o,vec3(.333)));gl_FragColor=vec4(o*fade,1.);}`;
+ o=aces(o);o=max(mix(vec3(dot(o,vec3(.25,.65,.10))),o,1.04),0.);o=pow(o,vec3(1./2.2));o+=(h(u*vec2(917.,613.)+fract(time))-.5)*.018*(1.-.5*dot(o,vec3(.333)));gl_FragColor=vec4(o*fade,1.);}`;
 
 export function createPost(renderer,{samples=4,sunSize=2048}={}){
  const hf={type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,generateMipmaps:false};

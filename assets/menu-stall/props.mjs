@@ -17,8 +17,8 @@ export function takeTack(actor){
   const authored=!slot&&/^M_Saddle/.test(mats[0]?.name||'');if(!slot&&!authored)return;
   const g=m.geometry,n=g.attributes.position.count,ix=g.index.array,p=new Float32Array(n*3);for(let i=0;i<n;i++){m.getVertexPosition(i,v);v.applyMatrix4(m.matrixWorld).applyMatrix4(inv);v.toArray(p,i*3);}
   /* what each vertex belongs to: a named piece of a collection, or a loose part of the horse's own Western set */
-  const kind=new Array(n).fill(null);
-  if(slot){const parts=m.userData.partRanges;if(parts)for(const q of parts){const k=NOT_ON_A_RACK.test(q.name)?null:slot;for(let i=q.start;i<q.start+q.count;i++)kind[i]=k;}else if(!NOT_ON_A_RACK.test(m.name))kind.fill(slot);}
+  const kind=new Array(n).fill(null),hangs=new Uint8Array(n);
+  if(slot){const parts=m.userData.partRanges;if(parts)for(const q of parts){const k=NOT_ON_A_RACK.test(q.name)?null:slot;const h=/stirrup/i.test(q.name);for(let i=q.start;i<q.start+q.count;i++){kind[i]=k;if(h)hangs[i]=1;}}else if(!NOT_ON_A_RACK.test(m.name))kind.fill(slot);}
   else{const par=new Int32Array(n).map((_,i)=>i),f=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;},key=new Map();
    for(let i=0;i<n;i++){const k=Math.round(p[i*3]*2e3)+','+Math.round(p[i*3+1]*2e3)+','+Math.round(p[i*3+2]*2e3);if(key.has(k))par[f(i)]=f(key.get(k));else key.set(k,i);}
    for(let i=0;i<ix.length;i+=3){par[f(ix[i])]=f(ix[i+1]);par[f(ix[i+1])]=f(ix[i+2]);}
@@ -28,16 +28,16 @@ export function takeTack(actor){
   const groups=g.groups.length&&mats.length>1?g.groups:[{start:0,count:ix.length,materialIndex:0}];
   for(const gr of groups){const mat=mats[gr.materialIndex]||mats[0];if(!mat||mat.visible===false)continue;
    for(const what of['saddle','bridle']){const id=[];for(let i=gr.start;i<gr.start+gr.count;i+=3)if(kind[ix[i]]===what)id.push(ix[i],ix[i+1],ix[i+2]);if(!id.length)continue;
-    const map=new Map(),pos=[],jx=[],keep={uv:2,tackCut:4,tackRest:3},ex={};for(const k in keep)if(g.attributes[k])ex[k]=[];
-    for(const i of id){let k=map.get(i);if(k===undefined){map.set(i,k=map.size);pos.push(p[i*3],p[i*3+1],p[i*3+2]);for(const e in ex)for(let c=0;c<keep[e];c++)ex[e].push(g.attributes[e].getComponent(i,c));}jx.push(k);}
-    const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));for(const e in ex)q.setAttribute(e,new THREE.Float32BufferAttribute(ex[e],keep[e]));q.setIndex(jx);q.computeVertexNormals();out[what].push({geometry:q,mat});}}});
+    const map=new Map(),pos=[],loose=[],jx=[],keep={uv:2,tackCut:4,tackRest:3},ex={};for(const k in keep)if(g.attributes[k])ex[k]=[];
+    for(const i of id){let k=map.get(i);if(k===undefined){map.set(i,k=map.size);pos.push(p[i*3],p[i*3+1],p[i*3+2]);loose.push(hangs[i]);for(const e in ex)for(let c=0;c<keep[e];c++)ex[e].push(g.attributes[e].getComponent(i,c));}jx.push(k);}
+    const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));for(const e in ex)q.setAttribute(e,new THREE.Float32BufferAttribute(ex[e],keep[e]));q.setIndex(jx);q.computeVertexNormals();q.userData.loose=loose;out[what].push({geometry:q,mat});}}});
  return out;
 }
 function tackMesh(parts,like){const G=new THREE.Group(),box=new THREE.Box3();for(const {geometry} of parts){geometry.computeBoundingBox();box.union(geometry.boundingBox);}
  const c=like(box);for(const {geometry,mat} of parts){geometry.translate(-c.x,-c.y,-c.z);const m=new THREE.Mesh(geometry,ownCopy(mat));m.castShadow=m.receiveShadow=true;G.add(m);}
  G.userData.free=()=>{G.removeFromParent();for(const m of G.children){m.geometry.dispose();m.material.dispose();}};return G;}
 /* the arm the saddle sits on: where its pin stands on the wall, how far it is swung toward the door, and the wooden roof on top */
-const RACK={x:.40,z:.078,turn:.94,len:.90,roof:.60,top:.098,pitch:.40,seat:.60};
+const RACK={x:.36,z:.078,turn:.74,len:.94,roof:.62,top:.098,pitch:.40,seat:.57};
 /* A saddle on a horse is spread by the horse. Off it, the flaps, the pad and the stirrups hang straight down, and the arch
    under the seat comes to rest on the ridge of the rack: this finds that arch, and lets everything below it drop. */
 function settle(parts){
@@ -47,15 +47,31 @@ function settle(parts){
  let y=Math.min(low[0],low[1]);if(y>1e8)y=box.max.y-.2;
  let lift=0;for(let b=0;b<7;b++)if(low[b]<1e8){const x=(b+.5)*W;lift=Math.max(lift,y-low[b]-x*Math.tan(RACK.pitch));}
  const X0=.125,K=.36;for(const {geometry:g} of parts){const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),a=Math.abs(x);if(a<=X0)continue;const o=a-X0,s=Math.min(1,o/.05);p.setX(i,Math.sign(x)*(X0+o*(1-(1-K)*s)));p.setY(i,p.getY(i)-o*(1-K)*.42*s);}p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();}
- return {y,z,lift:Math.min(.05,lift)};
+ /* stirrups swing back under the rider's leg; without a rider they hang plumb */
+ for(const s of[-1,1]){const each=f=>{for(const {geometry:g} of parts){const l=g.userData.loose,p=g.attributes.position;if(l)for(let i=0;i<p.count;i++)if(l[i]&&p.getX(i)*s>0)f(p,i);}};let hi=-1e9,lo=1e9;each((p,i)=>{hi=Math.max(hi,p.getY(i));lo=Math.min(lo,p.getY(i));});if(hi-lo<.1)continue;
+  let a=0,na=0,b=0,nb=0;each((p,i)=>{const q=(p.getY(i)-lo)/(hi-lo);if(q>.8){a+=p.getZ(i);na++;}else if(q<.2){b+=p.getZ(i);nb++;}});if(!na||!nb)continue;const k=(a/na-b/nb)/.8;each((p,i)=>p.setZ(i,p.getZ(i)+k*Math.max(0,.9-(p.getY(i)-lo)/(hi-lo))));}
+ let edge=1e9,out=0;for(const {geometry:g} of parts){const p=g.attributes.position,l=g.userData.loose;for(let i=0;i<p.count;i++)if(!l?.[i]&&Math.abs(p.getZ(i)-z)<.10&&p.getX(i)<-.08&&p.getY(i)<edge){edge=p.getY(i);out=p.getX(i);}g.computeVertexNormals();}
+ return {y,z,lift:Math.min(.05,lift),edge,out};
 }
+const BRIDLE={x:.57,y:.62,r:.088};
+/* the girth, let down on the near side */
+function girth(M,s,x,y){const b=new Builder(M,'girth'),l=.27;b.add(strap([[x,y+.10,0],[x+.003,y-.05,0],[x-.002,y-l*.7,.002],[x,y-l,.004]],.062,.006,{up:V(1,0,0),n:30}),'leather',{},[.46,.29,.21]);
+ for(const e of[-.016,.016])b.add(strap([[x,y-l+.05,e],[x-.004,y-l-.02,e+.002],[x,y-l-.052,e+.003]],.016,.004,{up:V(1,0,0),n:12}),'leather',{},[.62,.42,.32]);
+ for(const e of[-.016,.016])b.add(tube([[x-.007,y-l-.036,e-.010],[x-.007,y-l-.066,e-.010],[x-.007,y-l-.066,e+.014],[x-.007,y-l-.036,e+.014]],.0022,{closed:true,seg:8,n:28}),'brass');
+ for(const m of b.build().children.slice()){m.material=ownCopy(m.material);s.add(m);}}
 /* hang this horse's saddle and bridle by the door; a horse without them leaves a folded blanket on the arm */
 export function hangTack(things,actor){
  const T=things.tack;for(const k of['saddle','bridle']){T[k]?.userData.free();T[k]=null;}
  const parts=actor?takeTack(actor):{saddle:[],bridle:[]};
  if(parts.saddle.length){const under=settle(parts.saddle),s=tackMesh(parts.saddle,()=>V(0,under.y,under.z)),k=.92;
+  if(under.edge<1e8)girth(T.M,s,under.out+.014,under.edge-under.y);
   s.scale.setScalar(k);s.rotation.y=Math.PI-RACK.turn;const d=RACK.seat;s.position.set(RACK.x-Math.sin(RACK.turn)*d,RACK.top-.003+under.lift*k,RACK.z+Math.cos(RACK.turn)*d);T.group.add(s);T.saddle=s;}
- if(parts.bridle.length){const s=tackMesh(parts.bridle,b=>V((b.min.x+b.max.x)/2,b.max.y-.02,(b.min.z+b.max.z)/2));s.rotation.set(.42,-.30,.03,'YXZ');s.position.set(.57,.63,.10);T.group.add(s);T.bridle=s;}
+ if(parts.bridle.length){
+  /* the headpiece lies over the round bracket, and the rest hangs straight down from it, flat against the wall */
+  let top=-1e9,n=0;const c=V(),m=V();for(const {geometry:g} of parts.bridle){const p=g.attributes.position;for(let i=0;i<p.count;i++)top=Math.max(top,p.getY(i));}
+  let k=0;for(const {geometry:g} of parts.bridle){const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);m.x+=p.getX(i);m.y+=y;m.z+=p.getZ(i);n++;if(y>top-.022){c.x+=p.getX(i);c.z+=p.getZ(i);k++;}}}
+  c.multiplyScalar(1/k);m.multiplyScalar(1/n);c.x=m.x;c.y=top-.008;
+  const s=tackMesh(parts.bridle,()=>c),G=new THREE.Group();s.rotation.x=Math.atan2(m.z-c.z,c.y-m.y);s.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(s);G.add(s);G.scale.set(1,1,Math.min(1,Math.max(.3,.050/Math.max(.01,-b.min.z))));G.position.set(BRIDLE.x,BRIDLE.y,.058);G.rotation.z=.015;G.userData.free=()=>{G.removeFromParent();s.userData.free();};T.group.add(G);T.bridle=G;}
  T.rug.visible=!T.saddle;T.strap.visible=!T.bridle;return T;
 }
 
@@ -97,24 +113,28 @@ export function* thingSteps({scene,M,strawMat,blade}){
   b.add(new THREE.PlaneGeometry(w+.004,h+.004),'photo',{p:[0,0,.006]});b.add(new THREE.PlaneGeometry(w,h),'glass',{p:[0,0,.012]});},{p:[0,0,.02],s:[.33,.33,.07]});
  /* Friends and Club: show ribbons on a peg rail */
  make('club',{p:[.17,2.085,Z]},b=>{b.add(board(.62,.055,.026,{r,ch:.005}),'wood',{p:[0,.0,.017]},[1.0,.78,.62]);
-  [[-.21,'#1f4f9c','#f3ecdf',.30],[-.02,'#a81f27','#f3ecdf',.10],[.19,'#c99216','#f6f0e4',-.08]].forEach(([x,c,c2,q],i)=>b.at({p:[x,-.045-(i===1?.02:0),.030],r:[0,0,q*.12]},()=>rosette(b,{c,c2,r:i===1?.074:.062,tails:i===1?.19:.16})));},{p:[0,-.1,.04],s:[.66,.36,.1]});
+  [[-.21,'#1f4f9c','#f3ecdf',.30],[-.02,'#a81f27','#f3ecdf',.10],[.19,'#c99216','#f6f0e4',-.08]].forEach(([x,c,c2,q],i)=>b.at({p:[x,-.045-(i===1?.02:0),.030],r:[0,0,q*.12]},()=>{const R=i===1?.074:.062;rosette(b,{c,c2,r:R,tails:i===1?.19:.16});for(const s of[-1,1])b.add(strap([[s*.011,R*.7,.004],[s*.007,R+.012,.006],[0,R+.030,.010]],.007,.0012,{n:14}),'satin',{},c);b.add(new THREE.SphereGeometry(.0085,14,10),'brass',{p:[0,R+.030,.012],s:[1,1,.7]});b.add(new THREE.CylinderGeometry(.0028,.0028,.03,8),'brass',{p:[0,R+.030,-.002],r:[HALF,0,0]});}));},{p:[0,-.1,.04],s:[.66,.36,.1]});
  /* Tack and Wardrobe: the saddle on its arm, the bridle on its hook */
 yield;
  const tack=make('tack',{p:[-.24,1.10,Z]},b=>{
   /* a swinging saddle rack: an oak plate bolted to the boards, an iron pin, and a strong arm on a strut that comes out under the saddle */
   const oak=[1.55,1.28,1.05],iron=(q,w,h,d,rr=.004)=>b.add(rbox(w,h,d,rr),'iron',{p:q});
-  b.add(board(.58,.17,.042,{r,ch:.008}),'wood',{p:[RACK.x,-.07,.021],r:[0,0,HALF]},oak);
-  for(const x of[-.055,.055])for(const y of[.18,-.32]){iron([RACK.x+x,y,.044],.036,.036,.006,.002);b.add(new THREE.SphereGeometry(.0125,14,10),'iron',{p:[RACK.x+x,y,.047],s:[1,1,.62]});}
-  iron([RACK.x,.035,.049],.13,.062,.012);iron([RACK.x,-.245,.049],.13,.062,.012);b.add(tube([[RACK.x,-.30,RACK.z],[RACK.x,-.1,RACK.z],[RACK.x,.10,RACK.z]],.0135,{seg:14}),'iron');b.add(new THREE.SphereGeometry(.019,14,10),'iron',{p:[RACK.x,.103,RACK.z]});
-  for(const y of[.035,-.245])b.add(lathe([[.0135,-.031],[.026,-.031],[.029,-.026],[.029,.026],[.026,.031],[.0135,.031]],{seg:22}),'iron',{p:[RACK.x,y,RACK.z]});
+  b.add(board(.86,.17,.042,{r,ch:.008}),'wood',{p:[RACK.x,-.20,.021],r:[0,0,HALF]},oak);
+  for(const x of[-.055,.055])for(const y of[.18,-.20,-.58]){iron([RACK.x+x,y,.044],.036,.036,.006,.002);b.add(new THREE.SphereGeometry(.0125,14,10),'iron',{p:[RACK.x+x,y,.047],s:[1,1,.62]});}
+  iron([RACK.x,.035,.049],.13,.062,.012);iron([RACK.x,-.47,.049],.13,.062,.012);b.add(tube([[RACK.x,-.52,RACK.z],[RACK.x,-.2,RACK.z],[RACK.x,.10,RACK.z]],.0135,{seg:14}),'iron');b.add(new THREE.SphereGeometry(.019,14,10),'iron',{p:[RACK.x,.103,RACK.z]});
+  for(const y of[.035,-.47])b.add(lathe([[.0135,-.031],[.026,-.031],[.029,-.026],[.029,.026],[.026,.031],[.0135,.031]],{seg:22}),'iron',{p:[RACK.x,y,RACK.z]});
   b.at({p:[RACK.x,0,RACK.z],r:[0,-RACK.turn,0]},()=>{
    b.add(board(RACK.len-.03,.092,.074,{r,ch:.010}),'wood',{p:[0,.004,RACK.len/2+.015],r:[0,-HALF,0]},oak);
    for(const x of[-1,1])iron([x*.0405,.004,.085],.007,.060,.15);iron([0,.053,.10],.088,.007,.05);for(const z of[.05,.13])for(const x of[-1,1])b.add(new THREE.SphereGeometry(.009,12,8),'iron',{p:[x*.045,.004,z],s:[.6,1,1]});
-   {const y0=-.235,z0=.03,y1=-.045,z1=.50,l=Math.hypot(y1-y0,z1-z0),a=Math.atan2(y1-y0,z1-z0);b.add(board(l,.066,.058,{r,ch:.009}),'wood',{p:[0,(y0+y1)/2,(z0+z1)/2],r:[0,-HALF,a],order:'YXZ'},oak);}
+   {const y0=-.465,z0=.03,y1=-.045,z1=.66,l=Math.hypot(y1-y0,z1-z0),a=Math.atan2(y1-y0,z1-z0);b.add(board(l,.066,.058,{r,ch:.009}),'wood',{p:[0,(y0+y1)/2,(z0+z1)/2],r:[0,-HALF,a],order:'YXZ'},oak);}
    /* the roof the saddle sits on, and the round nose at its end */
    for(const s of[-1,1])b.add(board(RACK.roof,.118,.020,{r,ch:.006}),'wood',{p:[s*.052,RACK.top-.011-.052*Math.tan(RACK.pitch),RACK.len-RACK.roof/2+.01],r:[HALF-s*RACK.pitch,-HALF,0],order:'YXZ'},oak);
    const q=new THREE.Shape();q.moveTo(-.115,-.055);q.lineTo(.115,-.055);q.lineTo(.118,.040);q.quadraticCurveTo(.085,.105,0,.128);q.quadraticCurveTo(-.085,.105,-.118,.040);q.closePath();b.add(new THREE.ExtrudeGeometry(q,{depth:.024,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,bevelSegments:3,curveSegments:18}),'wood',{p:[0,0,RACK.len+.012]},oak);});
-  b.at({p:[.57,.62,.0]},()=>hook(b));},{p:[-.10,-.02,.40],s:[.80,.62,.62]});
+  
+  /* a round bridle bracket: a slice of oak on a plate, so that the headpiece keeps its shape */
+  b.add(board(.20,.062,.020,{r,ch:.005}),'wood',{p:[BRIDLE.x,BRIDLE.y-BRIDLE.r-.018,.010]},oak);for(const x of[-.08,.08]){b.add(new THREE.SphereGeometry(.0085,12,8),'iron',{p:[BRIDLE.x+x,BRIDLE.y-BRIDLE.r-.018,.021],s:[1,1,.6]});}
+  {const q=new THREE.Shape(),R=BRIDLE.r;q.moveTo(-R,-.004);q.absarc(0,0,R,Math.PI,0,true);q.lineTo(R,-.004);q.closePath();b.add(new THREE.ExtrudeGeometry(q,{depth:.070,bevelEnabled:true,bevelSize:.004,bevelThickness:.004,bevelSegments:2,curveSegments:26}),'wood',{p:[BRIDLE.x,BRIDLE.y-R-.006,.010]},oak);}},{p:[-.10,-.02,.40],s:[.80,.62,.62]});
+ tack.M=M;
  {const c=new Builder(M,'headstall');for(const [x,w,h2,z] of[[0,.055,.60,.085],[.012,.035,.50,.075]])c.add(strap([[.57+x-.012,.655,z],[.57+x-w,.48,z-.03],[.57+x-w*1.3,.655-h2*.7,z-.055],[.57+x-w*.5,.655-h2,z-.05],[.57+x+w*.6,.655-h2*.98,z-.05],[.57+x+w*1.3,.655-h2*.65,z-.055],[.57+x+w*.9,.48,z-.03],[.57+x+.012,.655,z]],.013,.0032,{n:64}),'leather',{},[.62,.42,.32]);tack.strap=c.build();tack.group.add(tack.strap);}
  {const c=new Builder(M,'rug');c.at({p:[RACK.x,0,RACK.z],r:[0,-RACK.turn,0]},()=>{for(const [w,y,l] of[[.52,.004,.34],[.49,.016,.30]])c.add(sheet((u,v)=>{const a=(u-.5)*2,k=Math.abs(a),e=Math.min(1,k/.24)*(.122+y),drop=Math.max(0,k-.24)*l*1.25;return V(-Math.sign(a)*(e+.006*Math.sin(v*17+k*5)*k),RACK.top+y-e*Math.tan(RACK.pitch)*.96-drop,RACK.seat+(v-.5)*w+.004*Math.sin(u*23));},48,24),'linen',{uv:[3,3]},w>.5?'#d9c39a':'#8f3a30');});tack.rug=c.build();tack.group.add(tack.rug);}
  {const q=tack.pick.clone();q.geometry=new THREE.BoxGeometry(.24,.74,.12);q.position.set(.57,.34,.08);tack.group.add(q);q.updateMatrixWorld(true);tack.pick2=q;}
@@ -169,7 +189,7 @@ export function buildNest(M,h){
 }
 /* the pet's place in the straw: an empty blanket until there is somebody to lie on it */
 export function buildBlanket(M,{at,strawH}){
- const b=new Builder(M,'blanket');b.add(sheet((u,v)=>{const x=(u-.5)*.72,z=(v-.5)*.56,e=Math.max(Math.abs(u-.5),Math.abs(v-.5))*2;return V(x+.012*Math.sin(v*11),strawH(at.x+x,at.z+z)+.035+.012*Math.sin(u*9+v*4)+.016*Math.sin(v*13-u*6)*e-.03*Math.pow(e,8),z+.012*Math.sin(u*13));},36,28),'linen',{uv:[4,3]},'#8d3b31');
- b.add(sheet((u,v)=>{const x=(u-.5)*.73,z=(v<.5?-.215:.215)+(v%.5-.25)*.10;return V(x+.012*Math.sin((z/.56+.5)*11),strawH(at.x+x,at.z+z)+.041+.012*Math.sin(u*9+(z/.56+.5)*4)+.016*Math.sin((z/.56+.5)*13-u*6)*.8,z+.012*Math.sin(u*13));},36,3),'linen',{uv:[4,.6]},'#e6d7b4');
+ const b=new Builder(M,'blanket');b.add(sheet((u,v)=>{const x=(u-.5)*.72,z=(v-.5)*.56,e=Math.max(Math.abs(u-.5),Math.abs(v-.5))*2;return V(x+.012*Math.sin(v*11),strawH(at.x+x,at.z+z)+.035+.012*Math.sin(u*9+v*4)+.016*Math.sin(v*13-u*6)*e-.03*Math.pow(e,8),z+.012*Math.sin(u*13));},36,28),'linen',{uv:[4,3]},[.66,.115,.085]);
+ for(const s of[-1,1])b.add(sheet((u,v)=>{const x=(u-.5)*.725,z=s*.195+(v-.5)*.052;return V(x+.012*Math.sin((z/.56+.5)*11),strawH(at.x+x,at.z+z)+.041+.012*Math.sin(u*9+(z/.56+.5)*4)+.016*Math.sin((z/.56+.5)*13-u*6)*Math.max(Math.abs(u-.5)*2,.70),z+.012*Math.sin(u*13));},36,4),'linen',{uv:[4,.4]},[1.20,.90,.52]);
  const g=b.build({cast:false});g.position.set(at.x,0,at.z);g.rotation.y=.22;return g;
 }

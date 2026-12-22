@@ -30,7 +30,6 @@ const PLACES=[
 ];
 /* these happen out on the ranch, or right where you are: there is no screen to come back from */
 const NO_SCREEN=new Set(['ranch','whistle','emotes','photo','extra','muteBtn','tacksummon']);
-const RARITY_STARS={};
 
 export function install(G){
  const $=x=>document.getElementById(x),menu=$('seMenu'),HUD=G.seHud,F=G.seFrame,H=G.seHorses;
@@ -207,11 +206,11 @@ export function install(G){
  const anyOpen=()=>!!G.input?.blocked?.()||['se-screen-open','se-market-open','se-ov-open','se-char-open'].some(c=>document.body.classList.contains(c))||!!document.querySelector('#tackStallDialog[open],dialog[open]');
  const elsewhere=()=>['se-course','freecam','posing','summoning'].some(c=>document.body.classList.contains(c))||!!G.photoPause||!!G.tackSummon?.ceremony?.active||!!$('load');
  function leaving(k){
-  if(!st.on)return;const p=G.horse.player,h=ridden();trip=NO_SCREEN.has(k)?null:{k,view:st.view,sel:st.list[st.sel]?.id,x:p?.pos.x,z:p?.pos.z,ridden:h&&h.id,way:JSON.stringify(HUD.wayTarget?.()||null),t:performance.now(),seen:0,quiet:0,last:null,course:!!G.course?.get?.()};
+  if(!st.on)return;const p=G.horse.player,h=ridden();trip=NO_SCREEN.has(k)?null:{k,view:st.view,sel:st.list[st.sel]?.id,x:p?.pos.x,z:p?.pos.z,ridden:h&&h.id,t:performance.now(),seen:0,quiet:0,last:null,course:!!G.course?.get?.()};
   if(k==='fitting')try{sessionStorage.setItem('mlrStall','1');}catch(e){}
   if(trip)cover(true);}
  function cover(on){document.body.classList.toggle('stall-ground',on);G.stallCover=on?'screens':st.on?'menu':null;}
- function drop(){trip=null;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!trip&&!st.on)cover(false);}));G.stallCover=null;}
+ function drop(){trip=null;if(!st.on)stage?.stop();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!trip&&!st.on)cover(false);}));G.stallCover=null;}
  const CLOSER=/^(\s*[×✕✖↩‹←x]\s*)$|\b(close|back|done|cancel|not now|leave|exit|ok|okay|later|got it|keep looking)\b/i;
  function heard(e){if(!trip||!trip.seen)return;
   if(e.type==='keydown'){trip.last=e.key==='Enter'||e.key===' '?trip.last:'close';if(e.key==='Escape')trip.last='close';return;}
@@ -223,7 +222,7 @@ export function install(G){
   if(anyOpen()){trip.seen=trip.seen||now;trip.quiet=0;return;}
   if(!trip.seen){if(now-trip.t>2500)drop();return;}
   trip.quiet=trip.quiet||now;if(now-trip.quiet<110)return;
-  const t=trip,p=G.horse.player,h=ridden(),still=!elsewhere()&&(!p||Math.hypot(p.pos.x-t.x,p.pos.z-t.z)<3)&&JSON.stringify(HUD.wayTarget?.()||null)===t.way&&!!G.course?.get?.()===t.course&&!G.dialogue?.active;
+  const t=trip,p=G.horse.player,h=ridden(),still=!elsewhere()&&(!p||Math.hypot(p.pos.x-t.x,p.pos.z-t.z)<3)&&!!G.course?.get?.()===t.course&&!G.dialogue?.active;
   if(!still||t.last!=='close'){drop();return;}               // the game put the screen away itself: it wants you out on the ranch
   trip=null;st.want={view:t.view==='more'?'more':t.view,sel:t.sel,k:t.k};HUD.open();},45);
 
@@ -233,7 +232,7 @@ export function install(G){
   M.refresh();show(w&&VIEWS.includes(w.view)?w.view:'stall');root.classList.toggle('back',!!w);paintStill();paintStall();if(st.view==='aisle')paintAisle();
   wake();
   const word=PLACES.find(p=>p.tiles?.includes(w?.k)||p.id===w?.k)?.id,b=st.view==='stall'?q('.st-menu [data-st-go="'+(word||'ride')+'"]'):st.view==='aisle'?q('[data-st-act="'+(w.k==='care'||w.k==='details'?w.k:'main')+'"]'):M.tile(w?.k)||closeX;b?.focus({preventScroll:true});}
- function closed(){st.on=false;st.busy=false;root.classList.remove('flying');hoverWord(null);if(stage)stage.stop();alive(false);if(!trip)G.stallCover=null;}
+ function closed(){st.on=false;st.busy=false;root.classList.remove('flying');hoverWord(null);if(stage)stage.stop(!!trip);alive(false);if(!trip)G.stallCover=null;}
  menu.addEventListener('menuopen',opened);menu.addEventListener('menuclose',closed);
  new MutationObserver(()=>{if(st.on)badges();}).observe($('seTiles'),{subtree:true,childList:true,characterData:true});
  let mq=0;addEventListener('resize',()=>{clearTimeout(mq);mq=setTimeout(()=>{if(st.on){paintStall();if(st.view==='aisle')paintAisle();}},120);});

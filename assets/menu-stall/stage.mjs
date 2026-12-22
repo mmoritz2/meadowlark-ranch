@@ -189,7 +189,7 @@ export async function createStage(canvas,env){
   S.shade+=(S.shadeTo-S.shade)*(1-Math.exp(-dt*3));S.fade+=(S.fadeTo-S.fade)*(1-Math.exp(-dt*16));
   S.nuzzle=Math.max(0,S.nuzzle-dt);const nz=Math.sin(Math.min(1,S.nuzzle/2.6)*Math.PI);if(me&&S.view==='stall')me.look.bow=.56+.16*nz+clamp((me.tall-TALL)*1.5,0,.75)*.5;
   /* mostly the horse watches you; now and then something outside is more interesting */
-  const wander=Math.sin(S.time*.23)+Math.sin(S.time*.117+1)>1.35&&!S.nuzzle&&!S.flying&&!S.still;away2.set(camera.position.x+4,1.5,-3.6);
+  const wander=Math.sin(S.time*.23-1.9)+Math.sin(S.time*.117-1)>1.35&&!S.nuzzle&&!S.flying&&!S.still;away2.set(camera.position.x+4,1.5,-3.6);
   stable.update(dt,S.time,a=>{if(a===me&&S.view==='stall'){a.look.weight=wander?.34:S.hover&&S.hover!=='me'?1:.66;return wander?away:camera.position;}const mine=at(S.v)?.id===a.id;a.look.weight=mine?.62:.45;return !mine&&Math.sin(S.time*.19+a.phase)>.45?away2:camera.position;},snap);
   /* tack is fitted a moment after the horse: when more of it has come, the rack gets it too */
   if((S.look=(S.look||0)+dt)>.4){S.look=0;for(const a of actors.values())if(a.holder.visible&&a.adopt()&&a===me)hangTack(things,me);}
@@ -213,7 +213,8 @@ export async function createStage(canvas,env){
  function start(){if(S.running)return;S.running=true;S.avg=16;S.slow=0;S.floor=50;S.fade=S.fadeTo=1;resize();last=performance.now();}
  /* go() after start(): the first picture is drawn at once, so that nothing blinks */
  function go(){step(.016,true);cancelAnimationFrame(raf);raf=requestAnimationFrame(t=>{last=t;frame(t);});}
- function stop(){S.running=false;cancelAnimationFrame(raf);loading++;if(S.flying)S.flying=null;setHover(null);S.hl=0;S.keep=null;post.free();renderer.setSize(2,2,false);for(const a of [...actors.values()])if(a!==me){actors.delete(a.id);a.free();}for(const m of[plates,nests]){for(const q of m.values()){q.removeFromParent();q.userData.free();}m.clear();}}
+ /* keep: only a screen has opened over the menu and the same horses will be wanted again in a moment */
+ function stop(keep){S.running=false;cancelAnimationFrame(raf);loading++;if(S.flying)S.flying=null;setHover(null);S.hl=0;S.keep=null;post.free();renderer.setSize(2,2,false);if(keep===true)return;for(const a of [...actors.values()])if(a!==me){actors.delete(a.id);a.free();}for(const m of[plates,nests]){for(const q of m.values()){q.removeFromParent();q.userData.free();}m.clear();}}
  /* everything drawn once out of sight, small, a piece at a time, so that the first opening is as quick as the tenth */
  async function warmUp(){row.visible=end.visible=true;scene.updateMatrixWorld(true);
   const seen=new Set(),meshes=[];scene.traverse(o=>{if(!o.isMesh&&!o.isPoints)return;for(const m of[].concat(o.material)){const id=m.uuid+(o.isSkinnedMesh?'s':'')+(o.isInstancedMesh?'i':'');if(!seen.has(id)){seen.add(id);meshes.push(o);break;}}});
