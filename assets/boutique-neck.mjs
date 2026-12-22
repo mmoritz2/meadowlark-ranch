@@ -22,7 +22,7 @@ export function neckCut(tri,c,d,x,y,{bins=48,min=0,max=1,loose=false}={}){
  if(!best||best.mean>max)return null;
  /* a low cut can meet two bodies, the neck and the hump of the back behind it: with more skin beyond the loop
     on the throat side (the way x points), the loop is not the neck */
- {const all=rays(seg,bins);let n=0,more=0;for(let k=0;k<bins;k++)if(Math.cos(k/bins*TAU)>.35){n++;if(all[k]>best.R[k]*1.2&&all[k]<best.R[k]*4)more++;}best.under=more/n;}
+ {const all=rays(seg,bins);let n=0,more=0;for(let k=0;k<bins;k++)if(Math.cos(k/bins*TAU)>.35){n++;if(all[k]>best.R[k]*1.2&&all[k]<best.R[k]*5)more++;}best.under=more/n;}
  const R=best.R;for(let k=0;k<bins;k++)if(!R[k]){let a=1;while(!R[(k-a+bins)%bins])a++;let b=1;while(!R[(k+b)%bins])b++;R[k]=(R[(k-a+bins)%bins]*b+R[(k+b)%bins]*a)/(a+b);}
  return best;}
 /* the strap round an outline: its convex hull, as distances along the same rays, and its length */
