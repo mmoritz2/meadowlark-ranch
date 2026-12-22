@@ -34,8 +34,10 @@ export function npcAppearance(def={}){
 }
 export function npcUpdateInterval(distance,talking=false){return talking?1/30:distance<18?1/30:distance<38?1/15:1/6;}
 
-export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,keepRadius=85,distantCharacters=null,onError=console.warn}){
- const records=new Map();let pending=null,disposed=false,clock=0;
+export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,keepRadius=85,distantCharacters=null,spread=false,keep=0,onError=console.warn}){
+ const records=new Map(),away=[];let pending=null,disposed=false,clock=0,turn=null;
+ // With spread, a person is built in one frame and attached and first drawn in the next, instead of both in one long frame.
+ const nextUpdate=()=>new Promise(resolve=>{turn=resolve;});
  const axis=new THREE.Vector3(),q=new THREE.Quaternion(),worldQ=new THREE.Quaternion(),parentQ=new THREE.Quaternion();
  const groundSupport=createGroundSupport(THREE),parentInverse=new THREE.Matrix4(),soleToParent=new THREE.Matrix4();
  // Connected wardrobe boots live outside outfit.meshes. Keep their exact
@@ -80,10 +82,25 @@ export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,
   const near=r.distance<=28;if(r.shadowed===near)return;r.shadowed=near;
   for(const {mesh,castShadow} of r.shadowMeshes||[])mesh.castShadow=near&&castShadow;
  }
+ function discard(rig){
+  const skeletons=new Set();rig.root.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skeletons.add(o.skeleton);});
+  rig.root.removeFromParent();rig.dispose();for(const s of skeletons)s.dispose();
+ }
+ function comeBack(r){
+  const {rig,soles,shadowMeshes}=r.away;away.splice(away.indexOf(r),1);r.away=null;
+  r.rig=rig;r.soles=soles;r.shadowMeshes=shadowMeshes;r.shadowed=undefined;rig.root.visible=true;
+  r.entry.g.add(rig.root);pose(r,.001,false,null);updateShadows(r);
+  for(const child of r.fallback)child.visible=false;
+  if(r.distant)r.distant.root.visible=false;
+ }
  function release(r){
   if(!r.rig)return;
-  const skeletons=new Set();r.rig.root.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skeletons.add(o.skeleton);});
-  r.rig.root.removeFromParent();r.rig.dispose();for(const s of skeletons)s.dispose();r.rig=null;r.soles=null;r.shadowMeshes=null;r.shadowed=undefined;
+  // The last few people left behind stay dressed: riding back to them costs nothing.
+  if(keep>0&&!disposed){
+   const {rig,soles,shadowMeshes}=r;rig.root.removeFromParent();r.away={rig,soles,shadowMeshes};away.push(r);
+   if(away.length>keep){const old=away.shift();discard(old.away.rig);old.away=null;}
+  }else discard(r.rig);
+  r.rig=null;r.soles=null;r.shadowMeshes=null;r.shadowed=undefined;
   for(const child of r.fallback)child.visible=!r.distant?.ready;
   if(r.distant?.ready)r.distant.root.visible=r.distance<r.distant.range;
  }
@@ -116,14 +133,15 @@ export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,
    // Native kits still require their asynchronous imported outfit source.
    if(!kit.connectedWardrobe)await riderLibrary.outfitFor(kit,r.fit.outfit);
    if(disposed||r.distance>keepRadius)return;
-   const rig=riderLibrary.build(kit,r.fit);r.rig=rig;
+   const rig=riderLibrary.build(kit,r.fit);
    rig.root.name='npc-character-'+r.entry.def.id;rig.root.scale.setScalar(r.fit.scale);
    const idle=rig.action('idle'),talk=rig.action('talk'),walk=rig.action('walk');
    if(!idle||!talk||!walk)throw new Error('NPC requires the existing idle, talk and walk clips');
    for(const a of [idle,talk,walk])a.time=r.phase*a.getClip().duration;
    // Cached clothing promises attach in the next microtask; never reveal a bare intermediary.
-   await Promise.resolve();
-   if(disposed){release(r);return;}
+   // Their far figure stays in place until then.
+   await Promise.resolve();if(spread)await nextUpdate();r.rig=rig;
+   if(disposed||r.distance>keepRadius){release(r);return;}
    r.entry.g.add(rig.root);pose(r,.001,false,null);
    r.soles=soleMeshes(rig);groundSoles(r);rig.updateHairMass?.();
    r.shadowMeshes=[];rig.root.traverse(mesh=>{if(mesh.isMesh)r.shadowMeshes.push({mesh,castShadow:mesh.castShadow});});updateShadows(r);
@@ -133,6 +151,7 @@ export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,
   finally{pending=null;}
  }
  function update(dt,{entries=[],player,ready=false,talkingId=null}={}){
+  if(turn){const go=turn;turn=null;go();}
   if(disposed||!player)return;
   dt=clamp(Number.isFinite(dt)?dt:0,0,.25);clock+=dt;
   for(const entry of entries)register(entry);
@@ -159,11 +178,11 @@ export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,
   distantCharacters?.endFrame();
   if(ready&&!pending&&best){
    if(active>=limit&&furthest&&furthest.distance>best.distance+12){release(furthest);active--;}
-   if(active<limit)void build(best);
+   if(active<limit){if(best.away)comeBack(best);else void build(best);}
   }
  }
  return {update,hasModel:id=>{const r=[...records.values()].find(r=>r.entry.def.id===id);return !!(r?.rig||r?.distant?.ready);},get:id=>[...records.values()].find(r=>r.entry.def.id===id)?.rig||null,
   stats:()=>({registered:records.size,active:[...records.values()].filter(r=>r.rig).length,pending:pending?.entry.def.id||null,
    failed:[...records.values()].filter(r=>r.failed).map(r=>r.entry.def.id),distance:distantCharacters?.stats()||null}),
-  dispose(){disposed=true;for(const r of records.values()){release(r);r.distant?.dispose();}records.clear();distantCharacters?.dispose();}};
+  dispose(){disposed=true;if(turn){const go=turn;turn=null;go();}for(const r of away.splice(0)){discard(r.away.rig);r.away=null;}for(const r of records.values()){release(r);r.distant?.dispose();}records.clear();distantCharacters?.dispose();}};
 }

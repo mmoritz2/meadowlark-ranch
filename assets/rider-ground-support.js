@@ -31,6 +31,14 @@ function hullBoundary(points) {
  for(let i=0;i<n;i++)for(const f of faces){const distance=dot(f.v,points[i])-f.t;if(distance>eps)return {points,reason:'outside-hull'};if(distance>=-eps)retained.add(i);}
  return {points:points.filter((_,i)=>retained.has(i)),reason:'hull',faces:faces.map(f=>f.ids.map(i=>points[i][3]))};
 }
+// Everyone wearing the same boots has a copy of the same geometry. The hulls of the first
+// pair are kept with a copy of the numbers they came from; equal numbers share them.
+const KEPT=16,kept=[];
+const same=(a,b)=>{if(!a||!b||a.constructor!==b.constructor||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;};
+function sources(g){
+ const {position,skinIndex,skinWeight}=g.attributes,list=[position,skinIndex,skinWeight];
+ return list.some(a=>!a||a.isInterleavedBufferAttribute||a.normalized)?null:{arrays:[g.index?.array||new Uint16Array(0),...list.map(a=>a.array)],sizes:list.map(a=>a.itemSize).join()+!!g.index};
+}
 export function createGroundSupport(THREE) {
  const cache=new WeakMap(), point=new THREE.Vector3(), composite=new THREE.Matrix4(), boneMatrix=new THREE.Matrix4();
  const affine=m=>{const e=m.elements;return e[3]===0&&e[7]===0&&e[11]===0&&Number.isFinite(e[15])&&e[15]!==0;};
@@ -38,12 +46,16 @@ export function createGroundSupport(THREE) {
  function prepare(mesh){
   const g=mesh.geometry,s=stamp(g);let state=cache.get(g);if(state&&s.every((x,i)=>x===state.stamp[i]))return state;
   const p=g.attributes.position,ix=g.attributes.skinIndex,w=g.attributes.skinWeight;
+  const from=sources(g),twin=from&&kept.find(k=>k.sizes===from.sizes&&k.arrays.every((a,i)=>same(a,from.arrays[i])));
+  if(twin){state={stamp:s,used:twin.used,groups:twin.groups,boneIds:twin.boneIds,boneRows:new Map(twin.boneIds.map(i=>[i,new Float64Array(4)]))};cache.set(g,state);return state;}
   const used=g.index?[...new Set(g.index.array)]:Array.from({length:p.count},(_,i)=>i),map=new Map();
   if(!ix||!w){state={stamp:s,used,groups:null};cache.set(g,state);return state;}
   for(const i of used){const indices=[ix.getX(i),ix.getY(i),ix.getZ(i),ix.getW(i)],weights=[w.getX(i),w.getY(i),w.getZ(i),w.getW(i)],key=indices.join(',')+';'+weights.join(',');let group=map.get(key);if(!group){group={indices,weights,points:[],unique:new Set()};map.set(key,group);}const v=[p.getX(i),p.getY(i),p.getZ(i),i],position=v.slice(0,3).join(',');if(!group.unique.has(position)){group.unique.add(position);group.points.push(v);}}
   const groups=[...map.values()],boneIds=new Set();
   for(const group of groups){const h=hullBoundary(group.points);group.allIds=group.points.map(v=>v[3]);group.points=h.points;group.reason=h.reason;group.faces=h.faces;delete group.unique;for(let i=0;i<4;i++)if(group.weights[i]!==0)boneIds.add(group.indices[i]);}
-  state={stamp:s,used,groups,boneIds:[...boneIds],boneRows:new Map([...boneIds].map(i=>[i,new Float64Array(4)]))};cache.set(g,state);return state;
+  state={stamp:s,used,groups,boneIds:[...boneIds],boneRows:new Map([...boneIds].map(i=>[i,new Float64Array(4)]))};cache.set(g,state);
+  if(from){kept.push({arrays:from.arrays.map(a=>a.slice()),sizes:from.sizes,used,groups,boneIds:state.boneIds});if(kept.length>KEPT)kept.shift();}
+  return state;
  }
  function fallback(mesh,toFloor,state){let low=Infinity;for(const i of state.used){mesh.getVertexPosition(i,point).applyMatrix4(toFloor);low=Math.min(low,point.y);}return low;}
  function minimum(mesh,toFloor){

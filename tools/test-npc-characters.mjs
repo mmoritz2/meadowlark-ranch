@@ -17,6 +17,16 @@ function fixture(options={}){
  return {system,calls,entries,add,update,player};
 }
 
+test('spread keeps the far figure until the next update, and a person who left comes back without a new build',async()=>{
+ const f=fixture({spread:true,keep:1}),a=f.add('wren',3),b=f.add('june',400),c=f.add('ada',800);
+ f.update();await settle();assert.equal(f.calls.build,1);assert.equal(f.system.get('wren'),null);assert.equal(a.fallback.visible,true);
+ f.update();await settle();const rig=f.system.get('wren');assert.ok(rig);assert.equal(rig.root.parent,a.e.g);assert.equal(a.fallback.visible,false);
+ const leave=async x=>{f.player.x=x;for(let i=0;i<36;i++)f.update();await settle();f.update();await settle();};
+ await leave(400);assert.equal(f.system.get('wren'),null);assert.equal(a.fallback.visible,true);assert.equal(rig.root.parent,null);assert.equal(f.calls.dispose,0);assert.ok(f.system.get('june'));
+ await leave(3);assert.equal(f.system.get('wren'),rig);assert.equal(rig.root.parent,a.e.g);assert.equal(f.calls.build,2);assert.equal(a.fallback.visible,false);
+ await leave(800);assert.equal(f.calls.dispose,1);assert.equal(f.calls.build,3);assert.ok(f.system.get('ada'));
+ f.system.dispose();assert.equal(f.calls.dispose,3);assert.equal(c.fallback.visible,true);
+});
 test('known NPCs have stable, distinct existing wardrobe recipes and no riding helmet',()=>{
  const a=npcAppearance({id:'wren'}),b=npcAppearance({id:'june'});
  assert.equal(a.body,'m');assert.equal(a.hairStyle,'beard');assert.notEqual(a.outfit,b.outfit);assert.equal(a.helmet,'none');
