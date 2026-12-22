@@ -5,8 +5,8 @@
  "dependsOn": "WildMesh 3D horse mesh, skeleton, weights, eyes and tack, CC BY-NC 4.0 (to be replaced; every dragon part is placed by landmarks and can be drawn again on another horse body)",
  "sourceSha256": "b188f5ea0c985c673c678daebf5e36daa1147a18693cec15ecc1bca439740a07",
  "file": "./models/dragon-look/dragon-horse.bin",
- "sha256": "cb8ee5dff8c25db1d6b3571d27bf6913d126cee7efdf460deef06f247588844d",
- "byteLength": 1909992,
+ "sha256": "876e8e0181538a9739099abf51895aa5e6033a561e7cb954f58c9d67482606da",
+ "byteLength": 1899368,
  "meshes": [
   {
    "meshIndex": 0,
@@ -97,13 +97,13 @@
  "eyes": {
   "meshIndex": 1,
   "look": {
-   "byteOffset": 1893768,
+   "byteOffset": 1883144,
    "count": 8112
   }
  },
  "armour": {
   "all": {
-   "vertexCount": 11632,
+   "vertexCount": 11416,
    "min": [
     -24.89340468613669,
     4.801924900466788,
@@ -116,35 +116,35 @@
    ],
    "position": {
     "byteOffset": 603468,
-    "count": 34896
+    "count": 34248
    },
    "normal": {
-    "byteOffset": 673260,
-    "count": 46528
+    "byteOffset": 671964,
+    "count": 45664
    },
    "uv": {
-    "byteOffset": 719788,
-    "count": 23264
+    "byteOffset": 717628,
+    "count": 22832
    },
    "part": {
-    "byteOffset": 766316,
-    "count": 46528
+    "byteOffset": 763292,
+    "count": 45664
    },
    "joints": {
-    "byteOffset": 812844,
-    "count": 46528
+    "byteOffset": 808956,
+    "count": 45664
    },
    "weights": {
-    "byteOffset": 905900,
-    "count": 46528
+    "byteOffset": 900284,
+    "count": 45664
    },
    "index": {
-    "byteOffset": 952428,
-    "count": 50472
+    "byteOffset": 945948,
+    "count": 49632
    },
    "far": {
-    "byteOffset": 1053372,
-    "count": 13272
+    "byteOffset": 1045212,
+    "count": 12039
    }
   },
   "crest:fork": {
@@ -160,35 +160,35 @@
     106.04196837114522
    ],
    "position": {
-    "byteOffset": 1079916,
+    "byteOffset": 1069292,
     "count": 12903
    },
    "normal": {
-    "byteOffset": 1105724,
+    "byteOffset": 1095100,
     "count": 17204
    },
    "uv": {
-    "byteOffset": 1122928,
+    "byteOffset": 1112304,
     "count": 8602
    },
    "part": {
-    "byteOffset": 1140132,
+    "byteOffset": 1129508,
     "count": 17204
    },
    "joints": {
-    "byteOffset": 1157336,
+    "byteOffset": 1146712,
     "count": 17204
    },
    "weights": {
-    "byteOffset": 1191744,
+    "byteOffset": 1181120,
     "count": 17204
    },
    "index": {
-    "byteOffset": 1208948,
+    "byteOffset": 1198324,
     "count": 17766
    },
    "far": {
-    "byteOffset": 1244480,
+    "byteOffset": 1233856,
     "count": 2706
    }
   },
@@ -205,35 +205,35 @@
     106.04196837114522
    ],
    "position": {
-    "byteOffset": 1249892,
+    "byteOffset": 1239268,
     "count": 16008
    },
    "normal": {
-    "byteOffset": 1281908,
+    "byteOffset": 1271284,
     "count": 21344
    },
    "uv": {
-    "byteOffset": 1303252,
+    "byteOffset": 1292628,
     "count": 10672
    },
    "part": {
-    "byteOffset": 1324596,
+    "byteOffset": 1313972,
     "count": 21344
    },
    "joints": {
-    "byteOffset": 1345940,
+    "byteOffset": 1335316,
     "count": 21344
    },
    "weights": {
-    "byteOffset": 1388628,
+    "byteOffset": 1378004,
     "count": 21344
    },
    "index": {
-    "byteOffset": 1409972,
+    "byteOffset": 1399348,
     "count": 22032
    },
    "far": {
-    "byteOffset": 1454036,
+    "byteOffset": 1443412,
     "count": 2529
    }
   },
@@ -250,35 +250,35 @@
     106.04196837114522
    ],
    "position": {
-    "byteOffset": 1459096,
+    "byteOffset": 1448472,
     "count": 14973
    },
    "normal": {
-    "byteOffset": 1489044,
+    "byteOffset": 1478420,
     "count": 19964
    },
    "uv": {
-    "byteOffset": 1509008,
+    "byteOffset": 1498384,
     "count": 9982
    },
    "part": {
-    "byteOffset": 1528972,
+    "byteOffset": 1518348,
     "count": 19964
    },
    "joints": {
-    "byteOffset": 1548936,
+    "byteOffset": 1538312,
     "count": 19964
    },
    "weights": {
-    "byteOffset": 1588864,
+    "byteOffset": 1578240,
     "count": 19964
    },
    "index": {
-    "byteOffset": 1608828,
+    "byteOffset": 1598204,
     "count": 20610
    },
    "far": {
-    "byteOffset": 1650048,
+    "byteOffset": 1639424,
     "count": 2676
    }
   },
@@ -295,35 +295,35 @@
     115.0421300621351
    ],
    "position": {
-    "byteOffset": 1655400,
+    "byteOffset": 1644776,
     "count": 5718
    },
    "normal": {
-    "byteOffset": 1666836,
+    "byteOffset": 1656212,
     "count": 7624
    },
    "uv": {
-    "byteOffset": 1674460,
+    "byteOffset": 1663836,
     "count": 3812
    },
    "part": {
-    "byteOffset": 1682084,
+    "byteOffset": 1671460,
     "count": 7624
    },
    "joints": {
-    "byteOffset": 1689708,
+    "byteOffset": 1679084,
     "count": 7624
    },
    "weights": {
-    "byteOffset": 1704956,
+    "byteOffset": 1694332,
     "count": 7624
    },
    "index": {
-    "byteOffset": 1712580,
+    "byteOffset": 1701956,
     "count": 9648
    },
    "far": {
-    "byteOffset": 1731876,
+    "byteOffset": 1721252,
     "count": 1470
    }
   },
@@ -340,35 +340,35 @@
     115.0421300621351
    ],
    "position": {
-    "byteOffset": 1734816,
+    "byteOffset": 1724192,
     "count": 6438
    },
    "normal": {
-    "byteOffset": 1747692,
+    "byteOffset": 1737068,
     "count": 8584
    },
    "uv": {
-    "byteOffset": 1756276,
+    "byteOffset": 1745652,
     "count": 4292
    },
    "part": {
-    "byteOffset": 1764860,
+    "byteOffset": 1754236,
     "count": 8584
    },
    "joints": {
-    "byteOffset": 1773444,
+    "byteOffset": 1762820,
     "count": 8584
    },
    "weights": {
-    "byteOffset": 1790612,
+    "byteOffset": 1779988,
     "count": 8584
    },
    "index": {
-    "byteOffset": 1799196,
+    "byteOffset": 1788572,
     "count": 11088
    },
    "far": {
-    "byteOffset": 1821372,
+    "byteOffset": 1810748,
     "count": 1596
    }
   },
@@ -385,35 +385,35 @@
     115.0421300621351
    ],
    "position": {
-    "byteOffset": 1824564,
+    "byteOffset": 1813940,
     "count": 4992
    },
    "normal": {
-    "byteOffset": 1834548,
+    "byteOffset": 1823924,
     "count": 6656
    },
    "uv": {
-    "byteOffset": 1841204,
+    "byteOffset": 1830580,
     "count": 3328
    },
    "part": {
-    "byteOffset": 1847860,
+    "byteOffset": 1837236,
     "count": 6656
    },
    "joints": {
-    "byteOffset": 1854516,
+    "byteOffset": 1843892,
     "count": 6656
    },
    "weights": {
-    "byteOffset": 1867828,
+    "byteOffset": 1857204,
     "count": 6656
    },
    "index": {
-    "byteOffset": 1874484,
+    "byteOffset": 1863860,
     "count": 8280
    },
    "far": {
-    "byteOffset": 1891044,
+    "byteOffset": 1880420,
     "count": 1362
    }
   }

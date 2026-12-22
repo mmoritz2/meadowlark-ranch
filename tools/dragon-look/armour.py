@@ -154,8 +154,8 @@ class Armour:
 
     def plates(self):
         """Broad shields down the throat and chest to the girth: each lies over the next."""
-        self.group = 'all'; L, at = self.L['throat'], self.L['throatAt']; end = at[np.argmax((L[:, 1] < 1.05) & (L[:, 2] < .19))]; count = 19; s = np.linspace(.050, end, count + 1); s = .05 + (s - .05) * (1 + .10 * ((s - .05) / (end - .05)) - .10); step = np.diff(s)
-        half = lambda q: np.interp(q, [0, .10, .30, .52, .66, .76, .86, 1], [.046, .070, .100, .134, .142, .088, .066, .060])
+        self.group = 'all'; L, at = self.L['throat'], self.L['throatAt']; end = at[np.argmax((L[:, 1] < 1.02) & (L[:, 2] < .72))]; count = 17; s = np.linspace(.050, end, count + 1); s = .05 + (s - .05) * (1 + .10 * ((s - .05) / (end - .05)) - .10); step = np.diff(s)
+        half = lambda q: np.interp(q, [0, .12, .36, .62, .78, .90, 1], [.046, .070, .100, .134, .140, .118, .070])
         for k in range(count):
             u = (s[k] - s[0]) / (end - s[0]); w = half(u); long = step[k] * 1.42; rows, cols = 6, 11; q = np.linspace(-1, 1, cols); P = np.zeros((rows, cols, 3)); N = np.zeros_like(P); H = np.zeros((rows, cols))
             for r in range(rows):
