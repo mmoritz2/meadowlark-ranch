@@ -304,7 +304,7 @@ export function install(G){
    {k:'foal',t:'Breeding',s:'Pair horses and raise foals',g:2,big:true,source:'breedBtn',go:clickId('breedBtn')},
    {k:'style',t:'Horse style',s:'Coats, grooming and tack',g:2,source:'styleBtn',go:clickId('styleBtn')},
    {k:'collection',t:'Breed collection',s:'Discover every breed and coat',g:2,source:'catalogBtn',go:clickId('catalogBtn')},
-   {k:'studio',t:'Breed studio',s:'Explore horse designs',g:2,source:'breedStudioBtn',go:clickId('breedStudioBtn')},
+   {k:'studio',t:'Breed studio',s:'Explore horse designs',g:2,source:'breedStudioBtn',tab:true,go:clickId('breedStudioBtn')},
    {k:'whistle',t:'Call your horse',s:'Bring your horse to you',g:1,source:'whistleBtn',go:clickId('whistleBtn')},
    {k:'season',t:'Season pass',s:'Progress and seasonal rewards',g:3,go:()=>{G.hidePanels();G.ui.openLB();document.querySelector('#lbPanel [data-lbtab="pass"]')?.click();}},
    {k:'treasure',t:'Treasures',s:'Hidden finds around the valley',g:3,need:()=>!!G.treasures,go:()=>G.run('seTreasures')},
@@ -317,7 +317,7 @@ export function install(G){
    {k:'emotes',t:'Horse actions',s:'Horse tricks and rider gestures',g:1,source:'emoteBtn',go:clickId('emoteBtn')},
    {k:'account',icon:'market',t:'Ranch store',s:G.commerce?.isStaticStore?'Tack pictures, gems and VIP · online preview':'Tack sets, gems, VIP and your account',g:1,need:()=>!!G.commerce,go:()=>G.ui.dispatch('store')},
    {k:'photo',t:'Photo mode',s:'Capture a moment on the trail',g:1,source:'poseBtn',go:clickId('poseBtn')},
-   {k:'graphics',t:'Graphics',s:'Adjust detail and performance',g:4,source:'qualBtn',go:clickId('qualBtn')},
+   {k:'graphics',t:'Graphics',s:'Adjust detail and performance',g:4,source:'qualBtn',go:()=>{clickId('settingsBtn')();setTimeout(()=>G.ui.dispatch('acct:stab:gfx'),30);}},
    {k:'settings',t:'Settings',s:'Sound, controls and preferences',g:4,source:'settingsBtn',go:clickId('settingsBtn')},
   ];
   const HANDLED=new Set(MAIN.map(m=>m.source).filter(Boolean).concat(['muteBtn']));
@@ -336,7 +336,7 @@ export function install(G){
     const have=(!m.source||!!source)&&(!m.need||m.need())&&(!source||(!source.hidden&&source.style.display!=='none'));
     let b=tiles.querySelector(':scope>[data-sem-main="'+m.k+'"]');
     if(!b&&have){b=document.createElement('button');b.type='button';b.dataset.semMain=m.k;b.dataset.semT=m.t;b.dataset.semS=m.s;content(b,m.icon||m.k,m.t,m.s);
-     b.onclick=()=>{closeForAction(m.k);m.go();};tiles.insertBefore(b,empty);}
+     b.onclick=()=>{if(!m.tab)closeForAction(m.k);m.go();};tiles.insertBefore(b,empty);}
     if(!b)return;
     b.dataset.have=have?'1':'';
     place(b,m.g,n,have&&(search?(m.t+' '+m.s).toLowerCase().includes(search):!m.big));

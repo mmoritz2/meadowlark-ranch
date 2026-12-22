@@ -12,7 +12,9 @@
    The room itself is assets/menu-stall/stage.mjs, a small 3D picture with its own renderer, fetched and made
    ready after the ranch has loaded. On Low, on a weak graphics chip, or when anything in it fails, a photograph of the
    same stall stands behind the same words. */
-import {icon} from '../menu-stall/icons.mjs';
+import {icon} from '../menu-stall/icons.mjs?v=stall-menu-1';
+/* what the player last pressed, heard before any screen can keep the key to itself (the wardrobe and Horse Overview do) */
+let ears=null;for(const k of['pointerdown','click','keydown'])addEventListener(k,e=>ears?.(e),true);
 export const id='stall-menu';
 
 /* the big words: what they press, and what they say when you point at the thing that stands for them */
@@ -29,7 +31,7 @@ const PLACES=[
  {id:'more',t:'More',tag:''},
 ];
 /* these happen out on the ranch, or right where you are: there is no screen to come back from */
-const NO_SCREEN=new Set(['ranch','whistle','emotes','photo','extra','muteBtn','tacksummon']);
+const NO_SCREEN=new Set(['whistle','emotes','chat','photo','extra','muteBtn','tacksummon']);
 
 export function install(G){
  const $=x=>document.getElementById(x),menu=$('seMenu'),HUD=G.seHud,F=G.seFrame,H=G.seHorses;
@@ -81,7 +83,10 @@ export function install(G){
  function badges(){for(const p of PLACES){const b=q('.st-menu [data-st-go="'+p.id+'"] .st-n');if(b)count(b,p.id==='more'?add(M.items.map(m=>m.k).filter(k=>!BIG.has(k)&&k!=='inbox')):p.tiles?add(p.tiles.filter(k=>BIG.has(k))):'');}
   count(q('.st-purse .st-n'),M.badge('inbox'));}
  const partOfDay=()=>{let t=.3;try{t=G.time.dayT();}catch(e){}return t<.22||t>=.86?'night':t<.46?'morning':t<.68?'afternoon':'evening';};
- function paintStall(){const s=S(),h=ridden();$('stCoins').textContent=num(s.coins);$('stGems').textContent=num(s.gems);
+ function purse(){const s=S();$('stCoins').textContent=num(s.coins);$('stGems').textContent=num(s.gems);
+  /* a rich rider on a narrow phone: the coins are worth more than the name of the game */
+  const w=q('.st-word'),a=w.querySelector('b').getBoundingClientRect(),b=q('.st-purse').getBoundingClientRect();if(a.width&&b.width)w.style.visibility=a.right+8>b.left&&a.bottom>b.top&&a.top<b.bottom?'hidden':'';}
+ function paintStall(){const h=ridden();purse();
   $('stRide').textContent=G.course?.get?.()?'Back to your course':G.onFoot?.on?'Back to your walk':'Into the '+partOfDay();
   const r=h&&H.row(h.id);q('.st-who').hidden=!r;if(r){fit($('stWho'),r.name,.92);$('stHearts').innerHTML=heart(r.hearts);$('stHearts').setAttribute('aria-label',r.bond+', '+r.hearts+' of 5 hearts');$('stLine').textContent=r.variant||r.breed;$('stLine').textContent+=', level '+r.level;}
   for(const p of PLACES){const b=q('.st-menu [data-st-go="'+p.id+'"]');if(b&&p.tiles)b.closest('li,nav').hidden=!p.tiles.some(k=>M.has(k));}
@@ -171,7 +176,7 @@ export function install(G){
   show('aisle');paintStill();paintAisle();q('[data-st-act="main"]').focus({preventScroll:true});}
  async function toStall(){if(st.busy)return;const from=st.view;if(from==='aisle'&&stage&&st.live){st.busy=true;root.classList.add('flying');const w=stage.walkToStall();await Promise.race([w,wait(calm()?0:850)]);st.busy=false;if(!st.on)return;}
   show('stall');paintStill();paintStall();const b=q('.st-menu [data-st-go="'+(from==='aisle'?'horses':'more')+'"]');b?.focus({preventScroll:true});if(stage?.S.hover)stage.setHover(null);}
- function toMore(){M.refresh();show('more');stage?.setHover(null);closeX.focus({preventScroll:true});}
+ function toMore(){M.refresh();show('more');sheet.querySelector('.sem-body').scrollTop=0;stage?.setHover(null);closeX.focus({preventScroll:true});}
  function walk(i){const n=st.list.length;if(st.view!=='aisle'||n<2)return;i=((i%n)+n)%n;if(i===st.sel)return;st.sel=i;paintAisle();stage&&st.live&&stage.select(i);}
  /* one step back; false when there is nowhere to go back to, and the menu itself closes */
  function back(){if(st.busy)return true;if(st.view==='more'){const s=menu.querySelector('.sem-search');if(s&&s.value){s.value='';s.oninput?.();s.focus();return true;}toStall();return true;}if(st.view==='aisle'){toStall();return true;}return false;}
@@ -209,8 +214,8 @@ export function install(G){
  const elsewhere=()=>['se-course','freecam','posing','summoning'].some(c=>document.body.classList.contains(c))||!!G.photoPause||!!G.tackSummon?.ceremony?.active||!!$('load');
  function leaving(k){
   if(!st.on)return;const p=G.horse.player,h=ridden();trip=NO_SCREEN.has(k)?null:{k,view:st.view,sel:st.list[st.sel]?.id,x:p?.pos.x,z:p?.pos.z,ridden:h&&h.id,t:performance.now(),seen:0,quiet:0,last:null,course:!!G.course?.get?.()};
-  if(k==='fitting')try{sessionStorage.setItem('mlrStall','1');}catch(e){}
-  if(trip)cover(true);}
+  if(k==='fitting'||k==='account')try{sessionStorage.setItem('mlrStall','1');}catch(e){}
+  if(trip&&k!=='ranch')cover(true);}                        // building goes on out on the ranch: that stays in sight behind its panel
  function cover(on){document.body.classList.toggle('stall-ground',on);G.stallCover=on?'screens':st.on?'menu':null;}
  function drop(){trip=null;if(!st.on)stage?.stop();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!trip&&!st.on)cover(false);}));G.stallCover=null;}
  const CLOSER=/^(\s*[×✕✖↩‹←x]\s*)$|\b(close|back|done|cancel|not now|leave|exit|ok|okay|later|got it|keep looking)\b/i;
@@ -219,7 +224,7 @@ export function install(G){
   const b=e.target.closest?.('button,a,[role="button"],[data-act],[data-st],[data-fx]');
   if(!b){trip.last='close';return;}                         // a click beside a panel puts it away
   trip.last=b.matches('.x,.se-x,.fclose,[data-close],[data-se="close"]')||CLOSER.test((b.getAttribute('aria-label')||'')+' '+(b.title||'')+' '+(b.textContent||'').trim().slice(0,40))?'close':'act';}
- addEventListener('pointerdown',heard,true);addEventListener('click',heard,true);addEventListener('keydown',heard,true);
+ ears=heard;
  setInterval(()=>{if(st.on&&!menu.classList.contains('on')){closed();return;}if(!trip)return;const now=performance.now();
   if(anyOpen()){trip.seen=trip.seen||now;trip.quiet=0;return;}
   if(!trip.seen){if(now-trip.t>2500)drop();return;}
@@ -238,7 +243,7 @@ export function install(G){
  menu.addEventListener('menuopen',opened);menu.addEventListener('menuclose',closed);
  new MutationObserver(()=>{if(st.on)badges();}).observe($('seTiles'),{subtree:true,childList:true,characterData:true});
  let mq=0;addEventListener('resize',()=>{clearTimeout(mq);mq=setTimeout(()=>{if(st.on){paintStall();if(st.view==='aisle')paintAisle();}},120);});
- G.on?.('wallet',()=>{if(st.on){const s=S();$('stCoins').textContent=num(s.coins);$('stGems').textContent=num(s.gems);}});
+ G.on?.('wallet',()=>{if(st.on)purse();});
  show('stall');menu.classList.add('st-menu-on');
 
  /* made ready quietly once the ranch is up and has settled */

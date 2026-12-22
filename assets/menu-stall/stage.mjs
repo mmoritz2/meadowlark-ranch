@@ -185,7 +185,7 @@ export async function createStage(canvas,env){
  /* ---- every frame ------------------------------------------------------------------------------------------ */
  let last=0,n=0,raf=0;const away=V(-1.0,1.5,-2.2),away2=V();
  function step(dt,snap){S.time+=dt;const k4=1-Math.exp(-dt*4);
-  if(S.flying){const f=S.flying;f.t+=dt;const k=Math.min(1,f.t/f.dur);if(k>=1)f.done();else f.step(k);}
+  if(S.flying){const f=S.flying;f.t+=Math.max(dt,Math.min(S.raw||0,.16));const k=Math.min(1,f.t/f.dur);if(k>=1)f.done();else f.step(k);}
   if(S.dirty)arrange();
   S.cx+=(S.mx-S.cx)*k4;S.cy+=(S.my-S.cy)*k4;const amp=env.calm()?0:S.view==='aisle'||S.flying?.5:1;
   fwd.copy(pose.t).sub(pose.p).normalize();right.crossVectors(fwd,up).normalize();const br=env.calm()?0:Math.sin(S.time*1.25)*.004;
@@ -214,7 +214,7 @@ export async function createStage(canvas,env){
  /* a slower computer gets a slightly softer picture before it gets a jerky one; if even that crawls, the still picture takes over */
  function pace(ms){if(S.hold||document.hidden||ms>400||S.time<1.5)return;S.floor=Math.min(S.floor+.02,ms);S.avg+=(ms-S.avg)*.04;const bad=S.avg>20&&S.avg>S.floor*1.35;S.slow=clamp(S.slow+(bad?ms:-ms),0,4000);
   if(S.slow>1800&&S.q>.62){S.q=Math.max(.62,S.q*.85);S.slow=0;resize();}else if(S.slow>3500&&S.avg>62){stop();env.tooSlow();}}
- function frame(now){if(!S.running)return;raf=requestAnimationFrame(frame);const ms=now-last;last=now;if(S.hold)return;pace(ms);try{step(clamp(ms/1000,.001,.05));S.err=0;}catch(e){if(!S.err++)console.warn('stall picture',e);if(S.err>8){stop();env.lost();}}}
+ function frame(now){if(!S.running)return;raf=requestAnimationFrame(frame);const ms=now-last;last=now;if(S.hold)return;pace(ms);S.raw=ms/1000;try{step(clamp(ms/1000,.001,.05));S.err=0;}catch(e){if(!S.err++)console.warn('stall picture',e);if(S.err>8){stop();env.lost();}}}
  function start(){if(S.running)return;S.running=true;S.avg=16;S.slow=0;S.floor=50;S.fade=S.fadeTo=1;resize();last=performance.now();}
  /* go() after start(): the first picture is drawn at once, so that nothing blinks */
  function go(){step(.016,true);cancelAnimationFrame(raf);raf=requestAnimationFrame(t=>{last=t;frame(t);});}
