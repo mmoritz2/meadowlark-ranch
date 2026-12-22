@@ -21,7 +21,7 @@ test('lazy paired atlases, deferred reveal, eviction and return do not leave sta
 }));
 test('missing files fail once and appearance mismatch never loads a different identity',()=>fixture(async({system,create,calls})=>{
  const a=create('wren');a.h.update(.1,{distance:30,show:true});await settle();for(let i=0;i<5;i++)a.h.update(.1,{distance:30,show:true});await settle();assert.equal(calls.length,2);assert.equal(a.h.ready,false);assert.deepEqual(system.stats().failed,['wren']);
- const e={def:{id:'june'},g:new T.Group()},h=system.create(e,{...npcAppearance(e.def),shirt:'#000000'});h.update(.1,{distance:30,show:true});assert.deepEqual(system.stats().mismatched,['june']);assert.equal(calls.length,2);
+ const e={def:{id:'june'},g:new T.Group()},h=system.create(e,{...npcAppearance(e.def),resident:'someone-else'});h.update(.1,{distance:30,show:true});assert.deepEqual(system.stats().mismatched,['june']);assert.equal(calls.length,2);
 },{fail:true}));
 test('walking views choose both phases and resting residents use the standing row',()=>fixture(async({system})=>{
  const meta=manifest.entries.find(e=>e.poses===3),entry={def:{id:meta.id},g:new T.Group()},h=system.create(entry,meta.appearance);h.update(.1,{distance:70,show:true,speed:1.3});await settle();h.update(.1,{distance:70,show:true,speed:1.3});

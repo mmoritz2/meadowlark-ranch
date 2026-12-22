@@ -4,13 +4,13 @@ Forty resident identities, baked from the same dressed characters used by the ne
 
 ## Source and attribution
 
-The source bodies, outfit meshes and animations are Quaternius Universal Base Characters, Modular Character Outfits - Fantasy, and Universal Animation Library, using the free Standard versions already shipped in `../rider/`. They were released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/); see [the source notice](../rider/LICENSE.txt) and [Quaternius](https://quaternius.com). The updated heads derive from [Blender Studio Human Base Meshes](https://www.blender.org/download/demo-files/#assets), credited to Julien Kaspar / Blender Studio and community contributors, also CC0. Their original provenance is in `../rider/stylized-heads-provenance.json`. Clothing treatments, hair, face materials and resident appearance recipes come from this project's existing rider modules. No Star Equestrian assets are included.
+The bodies, clothes, faces and motion are the residents in `../residents/`, adapted from the Microsoft Rocketbox Avatar Library, Copyright (c) 2020 Microsoft, under the MIT License; see [the full notice](../residents/ATTRIBUTION.md). Hats, scarves, the badge and the clothing dyes are original to this project. No Star Equestrian assets are included.
 
 `manifest.json` records the source file hashes, each appearance recipe, dimensions, poses, PNG sizes and SHA-256 hashes. The eighty PNGs are loaded by proximity rather than all at startup. A recipe mismatch retains the original fallback instead of displaying an incorrect resident.
 
 ## Representation
 
-Each identity has eight horizontal views in 64 x 128 pixel tiles. Nineteen stationary residents use one standing pose; twenty-one roaming residents also use two opposite walking phases. The atlases contain unlit albedo and posed world-space normals, allowing daylight, night, fog and weather to light the distant figures. Walking phases are simplified distance animation; nearby residents still use their full skeletons and native animations.
+Each identity has eight horizontal views in 64 x 128 pixel tiles. Nineteen stationary residents use one standing pose; twenty-one roaming residents also use two opposite walking phases. The atlases contain unlit albedo and posed world-space normals, allowing daylight, night, fog and weather to light the distant figures. Walking phases are simplified distance animation; nearby residents still use their full skeletons and motion-captured animation.
 
 One resident uses one camera-facing quad, two triangles and one draw call. The current render radius is 150 metres. Full characters retain the existing limit of twelve, 55 metre build radius and 85 metre keep radius. Distant views do not cast shadows. They are intentionally low resolution for distant use; a detached camera very close to a resident far from the player can reveal that limitation.
 

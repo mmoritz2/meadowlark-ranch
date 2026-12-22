@@ -1,4 +1,4 @@
-import {RAIN_HAIR_STYLES,rainHairId,withRainCharacter} from './rider-rain109.mjs?v=rain-finish112-1';
+import {RAIN_HAIR_STYLES,rainHairId,withRainCharacter} from './rider-rain109.mjs?v=riding-boots-1';
 import {finishLegacyRider} from './rider-rain-finish112.mjs?v=rain-finish112-1';
 import {installHair99} from './rider-hair99.mjs?v=character-foundation99-20261021';
 import {installLong98} from './rider-long98.js?v=character-redesign98-20261020';

@@ -656,9 +656,9 @@ body.touch #stickZone{display:block}
   "./assets/features/world-quarters.js?v=regional-landmarks-1-mill-pond-2-frostpine-village-4-final-environment-1": "./assets/features/world-quarters.js?v=natural-ground-4",
   "./assets/features/world-quarters.js?v=hollowpeak-connected-runtime-1": "./assets/features/world-quarters.js?v=natural-ground-4",
   "./assets/regional-cover-composition.mjs?v=regional-cover-2": "./assets/regional-cover-composition.mjs?v=amberwood-worked-clearing-1",
-  "./assets/features/world.js?v=earned-region-1-coyote-macroform-5-barleyfold-farm-wall-1-connected-landforms-1-loon-lake-4": "./assets/features/world.js?v=fixed-world-fences-1",
-  "./assets/features/world.js?v=hollowpeak-connected-runtime-1": "./assets/features/world.js?v=fixed-world-fences-1",
-  "./assets/features/world.js": "./assets/features/world.js?v=fixed-world-fences-1",
+  "./assets/features/world.js?v=earned-region-1-coyote-macroform-5-barleyfold-farm-wall-1-connected-landforms-1-loon-lake-4": "./assets/features/world.js?v=leather-plate-1",
+  "./assets/features/world.js?v=hollowpeak-connected-runtime-1": "./assets/features/world.js?v=leather-plate-1",
+  "./assets/features/world.js": "./assets/features/world.js?v=leather-plate-1",
   "./assets/features/course-guide.js?v=riding-foundation-1-formal-approach-resume-1-loon-lake-4": "./assets/features/course-guide.js?v=ownedwater-camera-1",
   "./assets/features/course-engine.js?v=programme-club-regroup-1": "./assets/features/course-engine.js?v=calm-start-pads-1",
   "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=sun-and-air-6",
@@ -676,7 +676,7 @@ body.touch #stickZone{display:block}
   "./assets/native-horse-motion.js": "./assets/native-horse-motion.js?v=gestures-ahead-1",
   "./assets/native-horse-motion.js?v=runaway-native-lod-1-horse-surface-1": "./assets/native-horse-motion.js?v=gestures-ahead-1",
   "./assets/breed-models.js?v=horse-surface-1": "./assets/breed-models.js?v=gestures-ahead-1",
-  "./assets/tack-collection-models.js?v=horse-surface-1": "./assets/tack-collection-models.js?v=kept-pieces-1",
+  "./assets/tack-collection-models.js?v=horse-surface-1": "./assets/tack-collection-models.js?v=boot-iron-1",
   "./assets/rider-ground-support.js?v=rider-fit74-20261010": "./assets/rider-ground-support.js?v=shared-boots-1",
   "./assets/world-horse-lod.mjs?v=horse-surface-1-fast1": "./assets/world-horse-lod.mjs?v=one-by-one-1",
   "./assets/pasture-lighting.mjs?v=grass-volume-1": "./assets/pasture-lighting.mjs?v=natural-ground-1",
@@ -743,8 +743,10 @@ import {createRidingInput} from './assets/riding-input.js?v=ranch-life-1';
 import {ridingTravelCredit} from './assets/riding-distance.mjs?v=physical-ride-1';
 import {createRibbonAward,recordRibbonAward,verifiedRibbonAward} from './assets/ribbon-awards.mjs?v=final-ribbon-1';
 import {createTravelMap} from './assets/travel-map.js?v=travel-map-resize-2';
-import {createNPCCharacters} from './assets/npc-characters.js?v=people-two-frames-2';
-import {createNPCImpostors} from './assets/npc-impostors.js?v=resident-distance-1';
+import {createNPCCharacters} from './assets/npc-characters.js?v=residents-3';
+import {createNPCImpostors} from './assets/npc-impostors.js?v=residents-1';
+import {createResidentLibrary} from './assets/resident-library.js?v=residents-1';
+import {paintNamePlate} from './assets/name-plate.mjs?v=leather-plate-1';
 import {partitionStaticInstances} from './assets/spatial-instances.js';
 import {tackPieceStats,tackStatTotals,tackRidingPerformance,formatTackStat} from './assets/tack-stats.js?v=tack-stats-1';
 import {configureDragonAppearance,dragonBreathElement,dragonBreathPose,DRAGON_ELEMENTS as ELEM_OF} from './assets/dragon-roster.js?v=dragon-roster-1';
@@ -836,12 +838,12 @@ import {installGroundStoneRenderView} from './assets/ground-stone-render-view.mj
 import {installWorldPhotoscans} from './assets/world-photoscans.js?v=character-foundation99-20261021-fast1';
 import {installOchreArch} from './assets/ochre-static-arch.mjs?v=ochre-static-arch-1';
 import {createWaterReflections} from './assets/water-reflections.js?v=still-casters-1-fast2';
-import {createRiderLibrary} from './assets/rider-model.js?v=rain-finish112-1';
+import {createRiderLibrary} from './assets/rider-model.js?v=riding-boots-1';
 import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.mjs?v=starter-tack-2';
 import {createTackCollection} from './assets/tack-collection-models.js?v=horse-surface-1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=natural-ground-5-rider1';
+import {FEATURES} from './assets/features/index.js?v=natural-ground-5-people1';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -8540,16 +8542,9 @@ function nameSprite(text){
     quietly cutting "MEADOWLARK ARENA" down to "MEADOWLARK". */
  const cv=document.createElement('canvas');cv.width=512;cv.height=128;
  const c=cv.getContext('2d');
- /* Readable, not washed out. Measured on screen the tags came out at about 2.9:1: brown #4a3526 on
-    a 88% white pill turned into rgb(142,111,83) on grey. Three things did it. The canvas texture had
-    no colour space, so its sRGB colours were read as linear and lifted a second time on the way
-    out; the sprite went through tone mapping, which greys white; and the pill was see-through. So
-    the texture is sRGB, the material skips tone mapping, the pill is solid with a thin rim to hold
-    its edge against a bright sky, and the words are near-black with a light outline. */
- c.fillStyle='#fffdf7';
- c.beginPath();c.roundRect(56,12,400,104,44);c.fill();
- c.lineWidth=4;c.strokeStyle='#7a6248';c.stroke();
- c.textAlign='center';
+ /* Readable, not washed out: the canvas texture is sRGB (read as linear, its colours were lifted a
+    second time on the way out), the material skips tone mapping, and the plate is solid. The plate
+    itself is drawn in assets/name-plate.mjs, dark leather so it also holds its shape over snow. */
  /* Shrink to fit rather than clip. A fixed size overflowed the plate for anything as long
     as "MEADOWLARK ARENA", and the canvas edge cut it mid-word. */
  /* and never cut a word in half: 22 characters made "Silverbirch · pace-setter" read "Silverbirch · pace-" */
@@ -8557,8 +8552,7 @@ function nameSprite(text){
  let fs=56;
  c.font='700 '+fs+'px "Trebuchet MS",sans-serif';
  while(c.measureText(label).width>384&&fs>22){fs-=2;c.font='700 '+fs+'px "Trebuchet MS",sans-serif';}
- c.lineJoin='round';c.lineWidth=Math.max(5,fs*0.16);c.strokeStyle='#fffdf7';c.strokeText(label,256,68+fs*0.34);
- c.fillStyle='#1b140e';c.fillText(label,256,68+fs*0.34);
+ paintNamePlate(c,label,{x:56,width:400,size:fs,centre:256,baseline:68+fs*0.34});
  const tx=new THREE.CanvasTexture(cv);
  tx.colorSpace=THREE.SRGBColorSpace;
  tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false;
@@ -8718,7 +8712,7 @@ for(const s of [1,-1]){ const S=s>0?'R':'L';
    where the sculpt's was and her seat on the saddle: measured, the lowest point of the seat and the back
    of it land where the sculpt's did (15 cm under the origin, 19 cm behind), at 0.94 of her 1.77 m. */
 const RIDER_LIB=createRiderLibrary({THREE,GLTFLoader,clone:skeletonClone,RJ});
-const npcCharacters=createNPCCharacters({THREE,riderLibrary:RIDER_LIB,spread:true,keep:8,distantCharacters:createNPCImpostors({THREE})});
+const npcCharacters=createNPCCharacters({THREE,riderLibrary:RIDER_LIB,spread:true,keep:8,residents:createResidentLibrary({THREE,GLTFLoader,clone:skeletonClone,textureScale:()=>quality==='high'?1:quality==='medium'?.6:.5}),distantCharacters:createNPCImpostors({THREE})});
 const RIDER_UBC={ok:null};   // null loading, true ready, false failed (the sculpt stands in)
 const UBC_FIT={f:{s:0.94,dy:-0.077,dz:-0.089},m:{s:0.94,dy:-0.082,dz:-0.091}};
 if(/[?&]oldrider\b/.test(location.search)){RIDER_UBC.ok=false;loadSculptRider();}

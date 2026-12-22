@@ -1,8 +1,11 @@
-/* Nearby townspeople reuse the game's CC0 Quaternius rider bodies, clothes and native clips.
+/* Nearby townspeople are the photographed residents in resident-library.js. If one cannot load, the
+   game's CC0 Quaternius rider bodies, clothes and native clips stand in for that person.
    This helper never changes the interactable root, quest data, labels or collision geometry. */
 import {renderDetail} from './render-detail.mjs?v=render-detail-1';
 import {createGroundSupport} from './rider-ground-support.js?v=rider-fit74-20261010';
+import {castFor} from './resident-cast.js?v=residents-1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const STAND_IN=8;                                         // seconds without a model before the plain stand-in figure is shown
 export const npcAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
 const NAMED={
@@ -30,11 +33,12 @@ export function npcAppearance(def={}){
   hair:['#382a22','#71513a','#b49c72','#8a4b30','#aaa398'][n%5],
   skin:['#d9a780','#ae7958','#956347','#e1b496','#bd8966'][n%5],
   eyes:['brown','hazel','green','grey'][n%4],shirt:def.shirt||'#718472',pants:['#4b5b6b','#625548','#49484e'][n%3],scale:.98+(n%6)*.01};
- return {...fallback,...NAMED[def.id],helmet:'none',boots:'#49382b',eyewear:'none',earrings:'none',neckwear:'none'};
+ const cast=castFor(def);
+ return {...fallback,...NAMED[def.id],resident:cast.look,revision:cast.revision,scale:cast.scale||1,helmet:'none',boots:'#49382b',eyewear:'none',earrings:'none',neckwear:'none'};
 }
 export function npcUpdateInterval(distance,talking=false){return talking?1/30:distance<18?1/30:distance<38?1/15:1/6;}
 
-export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,keepRadius=85,distantCharacters=null,spread=false,keep=0,onError=console.warn}){
+export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,buildRadius=55,keepRadius=85,distantCharacters=null,spread=false,keep=0,onError=console.warn}){
  const records=new Map(),away=[];let pending=null,disposed=false,clock=0,turn=null;
  // With spread, a person is built in one frame and attached and first drawn in the next, instead of both in one long frame.
  const nextUpdate=()=>new Promise(resolve=>{turn=resolve;});
@@ -75,7 +79,7 @@ export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,
   if(!entry?.g||entry.def?.rider||records.has(entry))return;
   const r={entry,fit:npcAppearance(entry.def),fallback:entry.g.children.filter(c=>!c.isSprite),rig:null,
    failed:false,phase:(hash(entry.def.id)%1000)/1000,elapsed:0,talk:0,turn:0,distance:Infinity,
-   lastX:entry.g.position.x,lastZ:entry.g.position.z,speed:0,lastSeen:clock};
+   lastX:entry.g.position.x,lastZ:entry.g.position.z,speed:0,lastSeen:clock,missing:0};
   r.distant=distantCharacters?.create(entry,r.fit)||null;records.set(entry,r);
  }
  function updateShadows(r){
@@ -101,7 +105,7 @@ export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,
    if(away.length>keep){const old=away.shift();discard(old.away.rig);old.away=null;}
   }else discard(r.rig);
   r.rig=null;r.soles=null;r.shadowMeshes=null;r.shadowed=undefined;
-  for(const child of r.fallback)child.visible=!r.distant?.ready;
+  for(const child of r.fallback)child.visible=(!residents||r.failed)&&!r.distant?.ready;
   if(r.distant?.ready)r.distant.root.visible=r.distance<r.distant.range;
  }
  function pose(r,dt,talking,player){
@@ -110,7 +114,7 @@ export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,
   const movement=clamp(r.speed/.65,0,1),tw=r.talk*(1-movement);
   rig.action('idle').setEffectiveWeight((1-movement)-tw);
   rig.action('talk')?.setEffectiveWeight(tw);
-  const walk=rig.action('walk');if(walk){walk.setEffectiveWeight(movement);walk.timeScale=clamp(r.speed/1.3,.55,1.5);}
+  const walk=rig.action('walk');if(walk){walk.setEffectiveWeight(movement);walk.timeScale=clamp(r.speed/(rig.walkSpeed?rig.walkSpeed*r.fit.scale:1.3),.55,1.5);}
   rig.mixer.update(dt);
   const g=r.entry.g,desired=player?npcAngle(Math.atan2(player.x-g.position.x,player.z-g.position.z)-g.rotation.y):0;
   // Walking folk retain their path heading. Only a stationary speaker turns their whole body.
@@ -128,16 +132,22 @@ export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,
  async function build(r){
   pending=r;
   try{
-   const kit=await riderLibrary.kit(r.fit.body);
-   // Connected wardrobe factories construct the chosen outfit in build().
-   // Native kits still require their asynchronous imported outfit source.
-   if(!kit.connectedWardrobe)await riderLibrary.outfitFor(kit,r.fit.outfit);
-   if(disposed||r.distance>keepRadius)return;
-   const rig=riderLibrary.build(kit,r.fit);
+   let rig=null;
+   if(residents)try{rig=await residents.build(r.entry.def);}catch(error){onError('Resident model unavailable; using the wardrobe body for '+r.entry.def.id,error);}
+   if(rig&&(disposed||r.distance>keepRadius)){discard(rig);return;}
+   if(!rig){
+    const kit=await riderLibrary.kit(r.fit.body);
+    // Connected wardrobe factories construct the chosen outfit in build().
+    // Native kits still require their asynchronous imported outfit source.
+    if(!kit.connectedWardrobe)await riderLibrary.outfitFor(kit,r.fit.outfit);
+    if(disposed||r.distance>keepRadius)return;
+    rig=riderLibrary.build(kit,r.fit);
+   }
    rig.root.name='npc-character-'+r.entry.def.id;rig.root.scale.setScalar(r.fit.scale);
    const idle=rig.action('idle'),talk=rig.action('talk'),walk=rig.action('walk');
    if(!idle||!talk||!walk)throw new Error('NPC requires the existing idle, talk and walk clips');
    for(const a of [idle,talk,walk])a.time=r.phase*a.getClip().duration;
+   idle.timeScale=.94+r.phase*.12;rig.setDetail?.(r.distance);
    // Cached clothing promises attach in the next microtask; never reveal a bare intermediary.
    // Their far figure stays in place until then.
    await Promise.resolve();if(spread)await nextUpdate();r.rig=rig;
@@ -164,7 +174,7 @@ export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,
    if(r.distance<keepRadius)r.lastSeen=clock;
    if(r.rig&&r.distance>keepRadius&&clock-r.lastSeen>3)release(r);
    if(r.rig){
-    updateShadows(r);active++;if(!furthest||r.distance>furthest.distance)furthest=r;
+    updateShadows(r);r.rig.setDetail?.(r.distance);active++;if(!furthest||r.distance>furthest.distance)furthest=r;
     r.rig.root.visible=r.entry.g.visible&&r.distance<keepRadius;
     r.elapsed+=dt;const talking=talkingId===r.entry.def.id;
     if(r.distance<keepRadius&&r.elapsed>=(!talking&&renderDetail(r.rig.root)?.shown===false?1/6:npcUpdateInterval(r.distance,talking))){
@@ -173,7 +183,11 @@ export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,
    }else if(ready&&!r.failed&&r!==pending&&r.distance<buildRadius&&(!best||r.distance<best.distance))best=r;
    const nativeVisible=!!r.rig&&r.rig.root.visible;
    r.distant?.update(dt,{distance:ready?r.distance:Infinity,show:!nativeVisible,speed:r.speed});
-   for(const child of r.fallback)child.visible=!nativeVisible&&!r.distant?.ready&&(!r.distant||r.distance<r.distant.range);
+   const missing=!nativeVisible&&!r.distant?.ready&&(!r.distant||r.distance<r.distant.range);
+   // After a warp a person needs a moment to load. Nobody is better than a toy in their place: the
+   // plain figure steps in only when their own model has failed, or is taking far too long.
+   r.missing=missing?r.missing+dt:0;
+   for(const child of r.fallback)child.visible=missing&&(!residents||r.failed||r.missing>STAND_IN);
   }
   distantCharacters?.endFrame();
   if(ready&&!pending&&best){
