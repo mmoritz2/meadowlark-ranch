@@ -75,6 +75,8 @@ export function createDragonHorse({THREE,inst}={}){
  const carrier=(name,from)=>{const i=skeleton.bones.indexOf(bone(name));if(i<0)throw Error('Dragon joint missing: '+name);return new THREE.Matrix4().fromArray(from).premultiply(skin.bindMatrix).premultiply(skeleton.boneInverses[i]);};
  // The horse's own saddle: with it on, the shut wing lies further out even when nobody rides.
  const saddles=[];inst.scene.traverse(o=>{if(o.isSkinnedMesh&&/Saddle/.test(o.material?.name||''))saddles.push(o);});const seen=o=>{for(let p=o;p;p=p.parent){if(!p.visible)return false;if(p===inst.scene)break;}return true;};
+ // A saddle from the shop is a model of its own beside the horse. It can be changed at any time, so look again now and then.
+ let shop=null,shopAge=9;const saddled=dt=>{if((shopAge+=dt)>.5){shopAge=0;let top=inst.scene;while(top.parent&&!top.parent.isScene)top=top.parent;shop=top.getObjectByName('Collection saddle')||null;}for(let p=shop;p;p=p.parent)if(!p.visible)return saddles.some(seen);return !!shop||saddles.some(seen);};
  const wings=buildLeatherWings(THREE,{material:hide.wing,chart:c.armChart}),mount=wings.group;mount.name='NativeFantasyWings';mount.matrixAutoUpdate=false;mount.matrix.copy(carrier(c.wing.bone,c.wing.from));bone(c.wing.bone).add(mount);
  {const m=carrier(c.breath.bone,c.breath.from),o=new THREE.Vector3(...c.breath.origin),t=new THREE.Vector3(...c.breath.direction).multiplyScalar(.2).add(o).applyMatrix4(m);o.applyMatrix4(m);inst.nativeBreath={bone:bone(c.breath.bone),origin:o,direction:t.sub(o).normalize()};}
  // How far the camera is, asked of the picture itself: no list of cameras to keep.
@@ -94,7 +96,7 @@ export function createDragonHorse({THREE,inst}={}){
    const want=flying?1:open?.9:show>0?.62:rearing?.55:jump?.30:0;openness=dt>0?ease(openness,want,dt,want>openness?(flying?5.5:4):2.6):want;if(openness<.002&&!want)openness=0;
    // Strong strokes to leave the ground and to climb; long glides once there is speed and height.
    since=flying?since+dt:0;const work=flying?clamp01(1-since/2.4)+clamp01(climb/3)+clamp01(1-speed/9)*.7+(landing?.5:0):0,soar=flying&&since>2.6&&speed>7&&climb<1.2&&!landing?clamp01(.5+.9*Math.sin(time*.42+1.1)+.4*Math.sin(time*.23)):0;
-   glide=ease(glide,soar,dt,1.6);amp=ease(amp,flying?.52+.40*clamp01(work):open||rearing||show>0?.20:0,dt,3.5);flare=ease(flare,landing?1:0,dt,2.6);const room=ridden||saddles.some(seen)?1:0;ride=dt>0?ease(ride,room,dt,3):room;
+   glide=ease(glide,soar,dt,1.6);amp=ease(amp,flying?.52+.40*clamp01(work):open||rearing||show>0?.20:0,dt,3.5);flare=ease(flare,landing?1:0,dt,2.6);const room=ridden||saddled(dt)?1:0;ride=dt>0?ease(ride,room,dt,3):room;
    beat=(beat+dt*(flying?.92+.42*clamp01(work):openness>.05?.55:0))%1;heat=Math.max(0,heat-dt*1.7);
    aloft=dt>0?ease(aloft,flying&&!(landing&&high<1.6)?1:0,dt,3.2):aloft;if(aloft<.001&&!flying)aloft=0;legs?.update(aloft*aloft*(3-2*aloft),time,Math.sin(beat*6.2832)*amp);
    const far=distance>34,middle=distance>13;if((far?'simple':'full')!==level){level=far?'simple':'full';armour.geometry=parts.armour[level];}wings.use(distance>55?'far':middle?'middle':'near');
