@@ -2,11 +2,13 @@
  * Prepared geometry/textures are cached; each actor owns its skeleton and
  * materials. Actor axes: +Z forward, +Y up. */
 import {fillOutTail,fillOutMane} from './horse-hair-volume.js';
-import {applyNativeHorseMaterials} from './native-horse-materials.js?v=horse-realism-20261020a';
-import {applyNativeFjordGroom,prepareNativeFjordCrest} from './native-fjord-groom.js?v=fjord-brushed-crest-4';
+import {applyNativeHorseMaterials,finishNativeHorseSurfaces} from './native-horse-materials.js?v=horse-surface-1';
+import {prepareNativeHorseActionClips} from './native-horse-actions.mjs?v=gestures-ahead-1';
+import {applyNativeFjordGroom,prepareNativeFjordCrest} from './native-fjord-groom.js?v=fjord-brushed-crest-5';
 import {applyNativeEquestrianGroom,prepareNativeEquestrianGroom} from './native-equestrian-groom.js?v=horse-realism-20261020a';
 import {NATIVE_BREED_PROFILES,nativeBreedProfile} from './native-breed-profiles.js?v=dragon-acting-1';
 import {nativeRosterProfiles,applyNativeRosterShape} from './native-roster.js?v=draft-collar-1';
+import {easeNativeNeck} from './native-neck-topline.mjs?v=neck-topline-3';
 import {createNativeHorseFantasy} from './native-horse-fantasy.js?v=equestrian-style-20261012';
 import {dragonProfiles,dragonProfile,configureDragonAppearance,attachDragonBreath} from './dragon-roster.js?v=dragon-roster-1';
 export function createBreedLibrary({THREE, GLTFLoader, clone}) {
@@ -66,6 +68,16 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
     scene.traverse(o=>{if(o.isSkinnedMesh&&o!==skin&&(o.name===spec.hairMesh||o.parent?.name===spec.hairMesh||/strand|groom/i.test(o.name))){fillOutTail(THREE,o);fillOutMane(THREE,o,skin);}});
     const asset={key,scene,skin,profile:authored,fitScale,fitY,baseMat:skin.material,animations:gltf.animations||[]};ready.set(key,asset);return asset;
   }
+  // The gestures of a new horse are fitted here, a little per frame, so that it does
+  // not hold the game up when it is first dressed. Behind the loading picture it may take longer steps.
+  async function fitGestures(asset){
+    if(asset.profile.nativeKind==='horse'){
+      const root=asset.scene.children[0]?.children[0],covered=()=>typeof document!=='undefined'&&!!document.getElementById('load');
+      try{const step=prepareNativeHorseActionClips({THREE,root,profile:asset.profile});while(!step(covered()?120:4))await new Promise(r=>setTimeout(r,covered()?0:16));}
+      catch(error){console.warn('Horse gestures were not prepared ahead',asset.key,error);}
+    }
+    return asset;
+  }
   function gltfFile(url){
     if(!files.has(url.href))files.set(url.href,loader.loadAsync(url.href).catch(e=>{files.delete(url.href);throw e;}));
     return files.get(url.href);
@@ -93,9 +105,10 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
       pending.set(key,Promise.all([source,roster,motion]).then(([source,roster,extra])=>construct(()=>{
         let g={...source,scene:spec.nativeKind==='horse'?cloneSharedNativeHorse(source.scene):clone(source.scene)};
         if(roster){g.nativeNeutralCoat=bodyIn(g.scene,spec)?.material.map;const [binary,coat]=roster;applyNativeRosterShape({THREE,gltf:g,spec,binary,coat});prepareNativeFjordCrest({THREE,gltf:g,spec,binary});prepareNativeEquestrianGroom({THREE,gltf:g,spec,binary});}
+        easeNativeNeck({THREE,gltf:g,spec});
         if(extra){const replaced=new Set(extra.animations.map(c=>c.name));g={...g,animations:[...g.animations.filter(c=>!replaced.has(c.name)),...extra.animations]};}
         return spec.nativeBreed?prepareNative(g,key,spec):prepare(g,key,spec);
-      })).catch(e=>{pending.delete(key);throw e;}));
+      })).then(asset=>fitGestures(asset)).catch(e=>{pending.delete(key);throw e;}));
     }
     return pending.get(key);
   }
@@ -133,6 +146,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
     if(asset.profile.nativeRoster){inst.nativeFantasy=createNativeHorseFantasy({THREE,inst,key:inst.key});inst.fantasyAppearance=inst.nativeFantasy?.appearance;}
     inst.nativeFjordGroom=applyNativeFjordGroom({THREE,rig:inst});
     inst.nativeEquestrianGroom=applyNativeEquestrianGroom({THREE,rig:inst});
+    finishNativeHorseSurfaces({THREE,rig:inst,enabled:materialPolish});
     return inst;
   }
   function mountPoint(asset,point){if(!Array.isArray(point))return null;if(Array.isArray(point[0]))point=point[0];if(point.length!==3||!point.every(Number.isFinite))return null;return new THREE.Vector3(point[0]*asset.fitScale,point[1]*asset.fitScale+asset.fitY,point[2]*asset.fitScale);}

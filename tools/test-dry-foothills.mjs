@@ -39,7 +39,7 @@ function oldGrowth(x,z){
 function oldPalette(x,z,variation){
  const patch=oldPatch(x/18+8.7,z/18-3.1);
  const dry=Math.max(0,Math.min(1,(oldPatch(x/24-7.4,z/24+6.8)-.42)*3.5))*(1-meadowGrazingAt(x,z)*.85);
- return [.225+patch*.029-dry*.075,.55+variation*.08-dry*.08,.15+variation*.035+dry*.055];
+ return [.226+patch*.024-dry*.072,.43+variation*.07-dry*.05,.262+variation*.050+dry*.070];
 }
 function paletteAt(x,z,variation=.5){
  const color={hsl:null,setHSL(...values){this.hsl=values;return this;}};

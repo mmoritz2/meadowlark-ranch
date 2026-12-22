@@ -93,7 +93,13 @@ export function createMownCourseTurfPlanner({canRoot,heightAt,colorAt,courseDist
   return{rows,quality,vr:false,capacity,triangles:rows.length*24,sourceFills:fills-before,windowCellX:cx,windowCellZ:cz,
    instanceBytes:MOWN_COURSE_TURF.highCapacity*19*4,sourceRows:rows.length,sourceCandidatesPerCell:480,scope:'All admitted private rows within the toroidal window; fixed ordinal Low/Medium subsets, no global RNG or original cover edits'};
  }
- return{plan,invalidate:()=>{invalidated++;lastCellX=lastCellZ=null;},stats:()=>({fills,generation:invalidated,lastCellX,lastCellZ,slotCount:slots.filter(Boolean).length})};
+ // Fill at most a few cells of a window ahead of its plan; how many are still missing?
+ function prepare(x,z,budget){
+  const cx=Math.floor(x/6)-7,cz=Math.floor(z/6)-7;let missing=0;
+  for(let j=0;j<14;j++)for(let i=0;i<14;i++){const ci=cx+i,cj=cz+j,slot=slots[slotAt(ci,cj)];if(slot&&slot.cellX===ci&&slot.cellZ===cj&&slot.generation===invalidated)continue;if(budget-->0)fill(ci,cj);else missing++;}
+  return missing;
+ }
+ return{plan,prepare,invalidate:()=>{invalidated++;lastCellX=lastCellZ=null;},stats:()=>({fills,generation:invalidated,lastCellX,lastCellZ,slotCount:slots.filter(Boolean).length})};
 }
 
 export function createMownCourseTurfMesh(T,material){return constructVisual(()=>{
@@ -133,6 +139,8 @@ export function installCourseTurf(G){
   const quality=G.gfx.get(),vr=!!G.renderer?.xr?.isPresenting,cx=Math.floor(x/6),cz=Math.floor(z/6);
   if(!force&&!dirty&&cx===lastCellX&&cz===lastCellZ&&quality===lastQuality&&vr===lastVR)return state.stats;
   try{
+   // One step into the next cell: its new edge is forty metres off and can wait a few frames.
+   if(!force&&!dirty&&quality===lastQuality&&vr===lastVR&&!vr&&Math.abs(cx-lastCellX)<=1&&Math.abs(cz-lastCellZ)<=1&&state.planner.prepare(x,z,1)>0)return state.stats;
    const plan=state.planner.plan(x,z,{quality,vr}),packed=packMownCourseTurf(state.mesh,plan);state.rows=plan.rows;
    state.stats={...packed,quality,vr,sourceFills:plan.sourceFills,capacity:plan.capacity,footprint:.34,innerHalfWidth:1.6,sourceCandidatesPerCell:480,privateRows:true,addedTextures:0,addedMaterials:0};
    lastCellX=cx;lastCellZ=cz;lastQuality=quality;lastVR=vr;dirty=false;return state.stats;

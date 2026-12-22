@@ -103,7 +103,7 @@ export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1
    const id=def.id+'|'+slug,geometry=wrapper(id,source),material=skin(map,nr,def.id);
    mesh.geometry=geometry;mesh.material=material;mesh.name='Resident_Body';mesh.castShadow=true;mesh.receiveShadow=true;mesh.boundingSphere=bounds.clone();
    /* An undrawn copy of the shoe soles lets the ground solver stay exact and cheap. */
-   const soleGeometry=wrapper(id+'|sole',source);if(!soleGeometry.userData.sole){soleGeometry.setIndex(source.sole);soleGeometry.userData.sole=true;}
+   const soleGeometry=wrapper(slug+'|sole',source);if(!soleGeometry.userData.sole){soleGeometry.setIndex(source.sole);soleGeometry.userData.sole=true;}
    const sole=new THREE.SkinnedMesh(soleGeometry,soleMaterial);sole.name='Resident_Sole_Support';sole.userData.riderSurfaceRole='footwear';sole.boundingSphere=bounds.clone();sole.castShadow=false;
    mesh.parent.add(sole);sole.position.copy(mesh.position);sole.quaternion.copy(mesh.quaternion);sole.scale.copy(mesh.scale);sole.bind(mesh.skeleton,mesh.bindMatrix);
    const worn=props.dress(cast,source,bones),mixer=new THREE.AnimationMixer(root),actions={};

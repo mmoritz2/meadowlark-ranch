@@ -9,6 +9,7 @@ import {ranchProgress} from '../ranch-progress.mjs?v=ranch-progress-1';
    🏆 Qualify (ribbons, the Championship, the builder chapter) — with a book that arrives with each
    new season. Missions insert before an index once per save (s.mig tags), so an old save keeps
    its place. Nothing here runs at import time; everything happens inside install(G). */
+import {dressQuestBoard} from '../quest-board-art.mjs?v=quest-board-2';
 import {stepStoryFillyNavigation} from '../story-filly-navigation.mjs?v=filly-obstacles-1';
 import {fallsAllowsHorse} from '../falls-landscape.js?v=hollowpeak-cascades-1-connected-landforms-1';
 
@@ -686,7 +687,7 @@ export function install(G){
  },summary=>notifySideProgress(summary?.updates));
  function openSideTab(){try{G.ui.openQuests();}catch(e){}const b=document.querySelector('[data-q="tab:side"]');if(b)b.click();}
  /* a notice board by the arena that opens the side-quest log */
- {const g=new THREE.Group(); const x=5,z=-3; for(const bx of[-0.6,0.6])W.box(0.1,1.9,0.1,'#5a3d22',bx,0.95,0,g); W.box(1.7,1.0,0.08,'#e9dcc0',0,1.6,0,g); W.box(1.9,0.12,0.16,'#8a6745',0,2.15,0,g); const sp=G.nameSprite('📌 Quest board'); sp.position.y=2.6; g.add(sp); g.position.set(x,W.groundH(x,z),z); g.rotation.y=Math.PI*0.15; g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ {const g=new THREE.Group(); const x=5,z=-3; for(const bx of[-0.6,0.6])W.box(0.1,1.9,0.1,'#5a3d22',bx,0.95,0,g); W.box(1.7,1.0,0.08,'#e9dcc0',0,1.6,0,g); W.box(1.9,0.12,0.16,'#8a6745',0,2.15,0,g); dressQuestBoard(THREE,g); const sp=G.nameSprite('📌 Quest board'); sp.position.y=2.6; g.add(sp); g.position.set(x,W.groundH(x,z),z); g.rotation.y=Math.PI*0.15; g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   W.addThing({kind:'sqboard',id:'board',g,x,z,reach:3.4,label:()=>'📌 Quest board (E)',use:()=>openSideTab()});}
 
  /* ---------- dailies: six a day, five new templates ---------- */

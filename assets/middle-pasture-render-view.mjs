@@ -16,7 +16,11 @@ export function createMiddlePastureRenderView({THREE:T,legacy,geometries,enabled
  }
  function onSourceDispose(){release('source disposed','disposed');}
  function dispose(){return release('disposed','disposed');}
- function refresh(){
+ // Rows further than the fade radius from every point of the rider's cell are
+ // already shrunk to nothing by the shader; they need not be submitted at all.
+ let lastNear=null;
+ function refresh(near=lastNear){
+  lastNear=near;
   if(closed||!view)return false;
   try{
    if(!ownedGeometry(legacy.geometry)||legacy.material!==material||legacy.instanceMatrix!==sourceMatrix||legacy.instanceColor!==sourceColor||legacy.count!==capacity||legacy.layers.mask!==0||view.parent!==legacy||legacy.morphTexture||legacy.frustumCulled!==false||legacy.castShadow!==false||legacy.receiveShadow!==true||hooks.some(k=>legacy[k]!==T.Object3D.prototype[k]))return release('source changed');
@@ -30,6 +34,7 @@ export function createMiddlePastureRenderView({THREE:T,legacy,geometries,enabled
     if(a[o+3]!==0||a[o+7]!==0||a[o+11]!==0||a[o+15]!==1)return release('nonaffine source row');
     // Keep every nonpoint row, including singular rows and shader fade bands.
     if(a[o]===0&&a[o+1]===0&&a[o+2]===0&&a[o+4]===0&&a[o+5]===0&&a[o+6]===0&&a[o+8]===0&&a[o+9]===0&&a[o+10]===0)continue;
+    if(near){const dx=Math.max(near.x0-a[o+12],0,a[o+12]-near.x1),dz=Math.max(near.z0-a[o+14],0,a[o+14]-near.z1);if(dx*dx+dz*dz>near.reach*near.reach)continue;}
     out.set(a.subarray(o,o+16),count*16);colors.set(c.subarray(i*3,i*3+3),count*3);state.sourceIndices[count++]=i;
    }
    view.geometry=legacy.geometry;view.renderOrder=legacy.renderOrder;

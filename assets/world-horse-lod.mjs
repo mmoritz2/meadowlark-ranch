@@ -1,6 +1,6 @@
 import {createNativeHorseMotion} from './native-horse-motion.js?v=equestrian-style-20261012-native-riding-locks-1';
-import {disposeMountedRig} from './game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1';
-import {configureNativeCustomization} from './native-horse-customization.js?v=world-presentations-1';
+import {disposeMountedRig} from './game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-fast1';
+import {configureNativeCustomization} from './native-horse-customization.js?v=horse-surface-1';
 import {worldHorseCanDress} from './world-horse-lifecycle.mjs?v=ranch-actors-2';
 export const WORLD_HORSE_LOD_VERSION='native-world-pose-1';
 let visualEpoch=0;
@@ -13,7 +13,12 @@ export function withHorseVisualRandom(seed,fn){
 }
 const cloneMaterial=m=>{const copy=m.clone();copy.onBeforeCompile=m.onBeforeCompile;copy.customProgramCacheKey=m.customProgramCacheKey;return copy;};
 export function morphPackedBytes(count,targets,maxTextureSize=16384){const width=Math.min(count*2,maxTextureSize),height=Math.ceil(count*2/width);return width*height*4*4*targets;}
+const templateBytes=new WeakMap(); // asked again every tick while the cache is full
 export function estimateWorldHorseTemplateBytes(asset,maxTextureSize=16384,targets=6){
+ const known=templateBytes.get(asset),key=maxTextureSize+'|'+targets;if(known?.key===key&&known.scene===asset.scene)return known.bytes;
+ const bytes=measureWorldHorseTemplateBytes(asset,maxTextureSize,targets);templateBytes.set(asset,{key,scene:asset.scene,bytes});return bytes;
+}
+function measureWorldHorseTemplateBytes(asset,maxTextureSize,targets){
  let base=0,morph=0,packed=0;asset.scene.traverse(mesh=>{if(!mesh.isSkinnedMesh||[asset.profile.tackVertexCount,5092].includes(mesh.geometry.attributes.position.count))return;const g=mesh.geometry,n=g.attributes.position.count;for(const [name,a]of Object.entries(g.attributes))if(!['skinIndex','skinWeight'].includes(name))base+=a.array.byteLength;base+=g.index?.array.byteLength||0;if(n===asset.profile.hairVertexCount&&!g.attributes.nativeTailDye)base+=n*4;morph+=n*3*4*2*targets;packed+=morphPackedBytes(n,targets,maxTextureSize);});return 2*base+2*morph+2*packed;
 }
 const safeTemplateAsset=asset=>asset?.profile?.nativeKind==='horse'&&asset.profile.family!=='fantasy'&&!asset.profile.nativeVariant?.groom?.uprightCrest&&!asset.profile.nativeVariant?.groom?.equestrian;
@@ -82,7 +87,7 @@ export function warmWorldHorsePoses({THREE,renderer,template}){
  });
 }
 export function createWorldHorseLOD({THREE,models,instantiate,renderer,camera,player,fullDress,fullTick,undress,getFallback,getDefinition,budgetBytes=64*1024*1024,maxEntries=2}){
- const external=new Map(),cache=new Map(),actors=new Map(),pending=new Map(),modelPending=new Map(),failures=new Map();let reservedBytes=0,bakeCount=0,evictions=0,rejected=0,lastBuildMs=0;
+ const external=new Map(),cache=new Map(),actors=new Map(),pending=new Map(),modelPending=new Map(),failures=new Map();let reservedBytes=0,bakeCount=0,evictions=0,rejected=0,lastBuildMs=0,lastFullAt=-Infinity;
  const api={update,release,fullReady,resumeFull,loadFull,supportsBreed,stats,reserveExternal,estimateTemplateBytes:(asset,targets=6)=>estimateWorldHorseTemplateBytes(asset,renderer.capabilities.maxTextureSize,targets),actors:()=>Array.from(actors.values()).map(s=>({ent:s.ent,group:s.parts.group,representation:s.mode,requestedBreed:s.breed,template:s.entry?.template.key||null,standIn:!!s.entry&&s.entry.template.key!==models.resolve(s.breed)}))};
  function supportsBreed(breed){const profile=models.profile?.(breed)||models.get(breed)?.profile;return profile?.nativeKind==='horse'&&profile.family!=='fantasy';}
  const cacheKey=asset=>asset.key+'|'+asset.profile.nativeVariant?.sha256+'|'+asset.profile.file+'|'+WORLD_HORSE_LOD_VERSION;
@@ -122,7 +127,10 @@ export function createWorldHorseLOD({THREE,models,instantiate,renderer,camera,pl
   let state=actors.get(ent);if(state&&state.parts!==parts){release(ent);state=null;}if(!state){state={ent,parts,colors,opts,breed:opts.breed||parts.group.userData.breed||'bay',mode:ent.rig?'full':'waiting',phase:(Number(ent.phase)||0)/TAU%1,clock:0,walkMix:Math.abs(speed)>.2?1:0,grazeMix:0,entry:null,group:null,materials:[],request:null};actors.set(ent,state);ent.worldHorseLOD=state;}state.colors=colors;state.opts=opts;state.lastSpeed=speed;state.lastGraze=graze;
   const position=ent.pos||parts.group.position,distance=Math.hypot(position.x-player.pos.x,position.z-player.pos.z),cameraDistance=Math.hypot(position.x-camera.position.x,position.z-camera.position.z),projectedHeight=2.1/(Math.max(1,cameraDistance)*Math.tan(camera.fov*Math.PI/360))*renderer.domElement.height/2;
   const wantsFull=worldHorseWantsFull(state.mode,{distance,projectedHeight,interacting:!!opts.interacting});state.wantsFull=wantsFull;
-  if(wantsFull){constructFull(ent,parts,colors,opts);if(ent.rig){fullReady(ent);state.mode='full';fullTick(ent,speed,dt,t,graze);return;}}
+  // Dressing a horse in full takes a frame of its own. When several come within reach together,
+  // those still well away keep their far figure a moment longer and follow one by one.
+  const waitsTurn=wantsFull&&state.mode==='far'&&!!state.group&&!opts.interacting&&distance>25&&performance.now()-lastFullAt<150;
+  if(wantsFull&&!waitsTurn){const undressed=!ent.rig;constructFull(ent,parts,colors,opts);if(ent.rig){if(undressed)lastFullAt=performance.now();fullReady(ent);state.mode='full';fullTick(ent,speed,dt,t,graze);return;}}
   const own=models.get(state.breed),fallback=getFallback?.(),asset=safeTemplateAsset(own)?own:safeTemplateAsset(fallback)?fallback:null;if(asset){
    let entry=request(asset)||state.entry;if(!entry&&cache.size)entry=cache.values().next().value;if(entry&&(!state.group||state.entry!==entry)&&!wantsFull)createFar(state,entry);
    if(!models.get(state.breed)&&models.loadVisual&&!state.request&&performance.now()>(state.retryAt||0)&&cache.size+pending.size+modelPending.size<maxEntries){const token={parts};state.request=token;const load=models.loadVisual(state.breed,fn=>withHorseVisualRandom('load|'+state.breed,fn));modelPending.set(state.breed,load);load.then(()=>{if(actors.get(ent)===state&&state.request===token){state.request=null;state.retryAt=performance.now()+6000;}},()=>{if(actors.get(ent)===state&&state.request===token){state.request=null;state.retryAt=performance.now()+6000;}}).finally(()=>modelPending.delete(state.breed));}

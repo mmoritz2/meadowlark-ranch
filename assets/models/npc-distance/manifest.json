@@ -4,11 +4,11 @@
   "sources": [
     {
       "file": "assets/npc-characters.js",
-      "sha256": "4630a0b380b1d7e475d04240d294061131e37ac7d0d962fa143275882c8631e3"
+      "sha256": "5e7c0349ce4818e150ad23b548d6c683ea1fc59a258ffe3672a2e7d994f3f2cc"
     },
     {
       "file": "assets/resident-library.js",
-      "sha256": "e14685be9b1d37ebe7b38429c7afcbc2f641af0ee5eacf8493f3ce1422cb85fc"
+      "sha256": "6e38c6120add8f3a13a835631526ff4b349ae0fc450aca114326057c77e1f160"
     },
     {
       "file": "assets/resident-cast.js",
@@ -108,8 +108,8 @@
       "files": {
         "albedo": {
           "file": "ada-albedo.png",
-          "bytes": 33892,
-          "sha256": "593a33557a09a32090c39a9097590100f7bab14a5dbedb6fe56c56c642ea0a8d"
+          "bytes": 33837,
+          "sha256": "bb6ad5167828fb4800bb41944507527a24d5e1a4352a306de7264ce708ec0d38"
         },
         "normals": {
           "file": "ada-normals.png",
@@ -194,8 +194,8 @@
       "files": {
         "albedo": {
           "file": "bea-albedo.png",
-          "bytes": 35412,
-          "sha256": "6863ccdc5040a8455f162e124c16732df19a5162b3a56ab1f47270f5b91e8a7d"
+          "bytes": 35352,
+          "sha256": "ae3e66727270fbd533828043f67c7666cad28eee7d9f11b3de3d11d35e491807"
         },
         "normals": {
           "file": "bea-normals.png",
@@ -366,8 +366,8 @@
       "files": {
         "albedo": {
           "file": "rosa-albedo.png",
-          "bytes": 35908,
-          "sha256": "4767bad966076852a4fa0b908dc571522c851cb9d163f5eaea8967e381490119"
+          "bytes": 35800,
+          "sha256": "233b8c4761b0d21d8c5133682d6296239926e492befaf61f8eaeb62ecf18760e"
         },
         "normals": {
           "file": "rosa-normals.png",
@@ -452,8 +452,8 @@
       "files": {
         "albedo": {
           "file": "nell-albedo.png",
-          "bytes": 36546,
-          "sha256": "e3781363c3b4531d3ad8049eaf99ca7239420d4f0159a3a414a2b58d377ae1ce"
+          "bytes": 36346,
+          "sha256": "9d7869e76222249a55f03c42cd43dda30aa8e58ddfa36a3237c28beb4d06480d"
         },
         "normals": {
           "file": "nell-normals.png",
@@ -882,8 +882,8 @@
       "files": {
         "albedo": {
           "file": "cw_rosa-albedo.png",
-          "bytes": 107068,
-          "sha256": "3e4d6a5be38a46df7073f7f680eb4e390c24b5606d054f3ba432d8cea1c1d29e"
+          "bytes": 106995,
+          "sha256": "8ee8f704022fbcfb990a0ba48d09b5950316aa9da0665e250ca6b373e567680d"
         },
         "normals": {
           "file": "cw_rosa-normals.png",
@@ -1742,8 +1742,8 @@
       "files": {
         "albedo": {
           "file": "qo_juno-albedo.png",
-          "bytes": 111898,
-          "sha256": "a82626c1f6427ed0126b79d4d144203ea68c3ffc945a2e5a984efe71a72d7a18"
+          "bytes": 111823,
+          "sha256": "8b630713e3c9fa0ae2453fbdb34f67c81822b4efbabce3a01c68e21f6104ad39"
         },
         "normals": {
           "file": "qo_juno-normals.png",
