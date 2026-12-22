@@ -509,6 +509,282 @@
     1.672470331871723
    ],
    "triangles": 25236
+  },
+  "pegasus": {
+   "id": "pegasus",
+   "file": "./models/horse-look/pegasus.bin",
+   "sha256": "8d04360054d5aab9059c1256fea67e743fd22cd0506114dabbbb117f619e67bb",
+   "byteLength": 1475544,
+   "meshes": [
+    {
+     "meshIndex": 0,
+     "name": "Horse.001_M_Body_0",
+     "vertexCount": 16159,
+     "positionDelta": {
+      "byteOffset": 0,
+      "count": 48477,
+      "scale": 0.00023528017502933771
+     },
+     "normalDelta": {
+      "byteOffset": 96956,
+      "count": 48477,
+      "scale": 5.961216852462763e-05
+     }
+    },
+    {
+     "meshIndex": 1,
+     "name": "Horse.001_M_Eye_0",
+     "vertexCount": 2028,
+     "positionDelta": {
+      "byteOffset": 193912,
+      "count": 6084,
+      "scale": 4.324079026978815e-05
+     },
+     "normalDelta": {
+      "byteOffset": 206080,
+      "count": 6084,
+      "scale": 4.001542077137584e-06
+     }
+    },
+    {
+     "meshIndex": 3,
+     "name": "Horse.001_M_Saddle2_0",
+     "vertexCount": 13895,
+     "positionDelta": {
+      "byteOffset": 218248,
+      "count": 41685,
+      "scale": 0.0004282028865013581
+     },
+     "normalDelta": {
+      "byteOffset": 301620,
+      "count": 41685,
+      "scale": 6.0724944574448196e-05
+     }
+    },
+    {
+     "meshIndex": 4,
+     "name": "Horse.001_M_Saddle1_0",
+     "vertexCount": 5092,
+     "positionDelta": {
+      "byteOffset": 384992,
+      "count": 15276,
+      "scale": 0.00012048921947581716
+     },
+     "normalDelta": {
+      "byteOffset": 415544,
+      "count": 15276,
+      "scale": 1.6864563710530427e-05
+     }
+    }
+   ],
+   "skin": {
+    "meshIndex": 0,
+    "vertices": {
+     "byteOffset": 446096,
+     "count": 1561
+    },
+    "joints": {
+     "byteOffset": 449220,
+     "count": 6244
+    },
+    "weights": {
+     "byteOffset": 461708,
+     "count": 6244
+    }
+   },
+   "groom": {
+    "meshIndex": 2,
+    "name": "Horse.001_M_Hair_0",
+    "vertexCount": 23514,
+    "min": [
+     -24.338677323422655,
+     -0.8672563566125989,
+     -129.42321648960757
+    ],
+    "max": [
+     24.295570845838668,
+     211.92259386468663,
+     132.85895039178118
+    ],
+    "position": {
+     "byteOffset": 474196,
+     "count": 70542
+    },
+    "normal": {
+     "byteOffset": 615280,
+     "count": 70542
+    },
+    "across": {
+     "byteOffset": 756364,
+     "count": 94056
+    },
+    "uv": {
+     "byteOffset": 850420,
+     "count": 47028
+    },
+    "joints": {
+     "byteOffset": 944476,
+     "count": 94056
+    },
+    "weights": {
+     "byteOffset": 1132588,
+     "count": 94056
+    },
+    "index": {
+     "byteOffset": 1320700,
+     "count": 74058
+    },
+    "locks": {
+     "byteOffset": 1468816,
+     "count": 3364
+    },
+    "lash": [
+     22830,
+     684
+    ]
+   },
+   "coat": {
+    "file": "./models/horse-look/pegasus-coat.webp",
+    "sha256": "074b9cda8aaa1d2016546b1561618c3eb1d20baf925a0dfeb88493447d1d31d0",
+    "hairColorLinear": [
+     0.52,
+     0.515,
+     0.515
+    ]
+   },
+   "relief": {
+    "file": "./models/horse-look/pegasus-relief.webp",
+    "sha256": "cf4999a65d807e161319f474313f259d751228a02df483efb133c573224fac01"
+   },
+   "carriage": {
+    "neck_01_014": 14,
+    "neck_02_015": 8,
+    "neck_03_016": 1,
+    "neck_04_017": -6,
+    "neck_05_018": -10,
+    "head_019": -16
+   },
+   "finish": {
+    "roughness": 0.4,
+    "specularIntensity": 0.95,
+    "envMapIntensity": 0.62,
+    "sheen": 0.1,
+    "fiber": 0.3
+   },
+   "sourceSeat": [
+    6.225790382362317e-09,
+    1.7382362538166982,
+    1.6713461300829986
+   ],
+   "triangles": 24686,
+   "frame": {
+    "pelvis_08": [
+     1.499566,
+     0.0,
+     -0.0
+    ],
+    "spine_01_09": [
+     -0.523048,
+     -0.103047,
+     -0.01055
+    ],
+    "spine_02_010": [
+     -0.839636,
+     -0.1051,
+     -0.011445
+    ],
+    "spine_03_011": [
+     -0.666774,
+     -0.078394,
+     0.012115
+    ],
+    "spine_04_012": [
+     -0.753374,
+     -0.056453,
+     0.005899
+    ],
+    "neckOff_01_013": [
+     -0.189742,
+     -0.017377,
+     0.008384
+    ],
+    "neck_01_014": [
+     0.009792,
+     0.016662,
+     -0.001787
+    ],
+    "neck_02_015": [
+     0.591647,
+     0.118131,
+     -0.018868
+    ],
+    "neck_03_016": [
+     0.717692,
+     -0.2781,
+     -0.020716
+    ],
+    "neck_04_017": [
+     0.460877,
+     -0.067459,
+     -0.01656
+    ],
+    "neck_05_018": [
+     0.366322,
+     -0.03596,
+     -0.010032
+    ],
+    "head_019": [
+     0.088235,
+     0.022773,
+     0.000952
+    ],
+    "clavicle_l_0203": [
+     -0.188837,
+     -0.013382,
+     0.008008
+    ],
+    "upperarm_l_0204": [
+     0.001263,
+     -0.004835,
+     -0.001939
+    ],
+    "clavicle_r_0269": [
+     -0.191116,
+     -0.016308,
+     0.008342
+    ],
+    "upperarm_r_0270": [
+     -0.000462,
+     0.001533,
+     0.00034
+    ],
+    "fingers_01_r_0273": [
+     0.003847,
+     -0.018274,
+     -0.003157
+    ],
+    "fingers_02_r_0274": [
+     0.009129,
+     0.016049,
+     0.004221
+    ],
+    "tail_01_0367": [
+     0.000416,
+     0.000124,
+     1.2e-05
+    ],
+    "upperleg_l_0405": [
+     0.000416,
+     0.000124,
+     1.2e-05
+    ],
+    "upperleg_r_0474": [
+     0.000416,
+     0.000124,
+     1.2e-05
+    ]
+   },
+   "fitScale": 0.94578
   }
  },
  "strands": {

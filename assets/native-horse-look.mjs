@@ -4,19 +4,21 @@
  * horse. Vertex counts, skeleton, clips and tack stay what they were, so everything that
  * rides on a horse keeps working. Horses that only borrow a breed's body (the fantasy
  * ones) keep the body they had: a look belongs to the breed's own key. */
-export const NATIVE_HORSE_LOOK_VERSION='horse-look-2';
+export const NATIVE_HORSE_LOOK_VERSION='horse-look-3';
 const ROLES=['mane','forelock','tail','lash'];
 export const nativeLookCatalog=()=>fetch(new URL('./models/horse-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
 
+/** One breed's profile with the hand-shaped records in place of the plain ones. */
+export function nativeLookProfile(spec,looks,key=spec?.id){
+ const look=looks?.breeds?.[key];if(!look||!spec?.nativeRoster||!spec.nativeVariant)return null;
+ return {...spec,...(look.fitScale?{fitScale:look.fitScale}:{}),nativeSourceSeat:look.sourceSeat,nativeNeutralCoatFile:looks.neutral.file,
+  nativeVariant:{...spec.nativeVariant,file:look.file,sha256:look.sha256,byteLength:look.byteLength,meshes:look.meshes,coat:look.coat,sourceSeat:look.sourceSeat,groom:null},
+  nativeLook:{version:NATIVE_HORSE_LOOK_VERSION,relief:look.relief,strands:looks.strands,neutral:looks.neutral,groom:look.groom,skin:look.skin,carriage:look.carriage,finish:look.finish,frame:look.frame||null}};
+}
 /** Swap the shape, coat and hair records of the breeds that have a look. Returns the plain ones by key. */
 export function nativeLookProfiles(breeds,looks){
  const plain=new Map();
- for(const [key,look]of Object.entries(looks?.breeds||{})){
-  const spec=breeds[key];if(!spec?.nativeRoster||!spec.nativeVariant)continue;plain.set(key,spec);
-  breeds[key]={...spec,nativeSourceSeat:look.sourceSeat,nativeNeutralCoatFile:looks.neutral.file,
-   nativeVariant:{...spec.nativeVariant,file:look.file,sha256:look.sha256,byteLength:look.byteLength,meshes:look.meshes,coat:look.coat,sourceSeat:look.sourceSeat,groom:null},
-   nativeLook:{version:NATIVE_HORSE_LOOK_VERSION,relief:look.relief,strands:looks.strands,neutral:looks.neutral,groom:look.groom,skin:look.skin,carriage:look.carriage,finish:look.finish}};
- }
+ for(const key of Object.keys(looks?.breeds||{})){const spec=breeds[key],next=nativeLookProfile(spec,looks,key);if(next){plain.set(key,spec);breeds[key]=next;}}
  return plain;
 }
 /** The two extra pictures: skin relief for this breed and the shared strand picture. */
@@ -56,6 +58,19 @@ export function applyNativeHorseLook({THREE,gltf,spec,binary,pictures}){
  hair.geometry=groomGeometry(THREE,look.groom,binary);
  const material=(Array.isArray(hair.material)?hair.material[0]:hair.material).clone();material.map=strands;material.color.fromArray(spec.nativeVariant.coat.hairColorLinear);material.needsUpdate=true;
  hair.material=Array.isArray(hair.material)?hair.material.map(()=>material):material;return {body,hair};
+}
+/** The breed's own bone lengths: longer or shorter legs, back and neck. Joint angles are untouched,
+ * so every clip still fits; clips that also move a joint move it from its new place. */
+export function applyNativeHorseFrame({THREE,gltf,spec}){
+ const frame=spec?.nativeLook?.frame;if(!frame)return gltf;
+ for(const [name,d]of Object.entries(frame)){const bone=gltf.scene.getObjectByName(name);if(!bone?.isBone)throw Error('Horse frame joint missing: '+name);bone.position.x+=d[0];bone.position.y+=d[1];bone.position.z+=d[2];}
+ gltf.scene.updateMatrixWorld(true);
+ const animations=(gltf.animations||[]).map(clip=>{
+  if(!clip.tracks.some(t=>t.name.endsWith('.position')&&frame[t.name.slice(0,-9)]))return clip;
+  const next=new THREE.AnimationClip(clip.name,clip.duration,clip.tracks.map(t=>{const d=t.name.endsWith('.position')&&frame[t.name.slice(0,-9)];if(!d)return t;const own=t.clone();own.values=Float32Array.from(own.values,(v,i)=>v+d[i%3]);return own;}),clip.blendMode);
+  next.userData=clip.userData;next.uuid=clip.uuid;return next;
+ });
+ return {...gltf,animations};
 }
 
 const D=Math.PI/180,smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};

@@ -64,6 +64,8 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
  const withers=Math.max(.65,(Number(inst.profile.withersM)||1.65)/Math.abs(scene.scale.y||1));
  const original=skin.material,materials=[],geometry=[],extras=[];
  let material=original,ember=null,clubPrize=null;
+ // A horse with a hand-shaped look of its own wears its own painted coat and hair, unless a magical coat was chosen.
+ const ownCoat=!!inst.profile.nativeLook&&!config.theme;
  if(config.ember){
   ember=createEmberFriesian({THREE,inst});material=ember.material;
  }else if(config.clubPrize){
@@ -78,7 +80,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
    material.customProgramCacheKey=()=>keyOf.call(material)+'_native_uv';
   }
   skin.material=material;inst.materials?.push(material);
- }else if(config.body){
+ }else if(config.body&&!ownCoat){
   material=original.clone();material.name='NativeFantasyPearl_'+key;
   if(inst.nativeNeutralCoat)material.map=inst.nativeNeutralCoat;
   paintFantasyCoat(THREE,material,original,'pearl',{withers:Number(inst.profile.withersM)||1.6,tint:config.body});
@@ -92,6 +94,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
   for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
    if(tintedHair.has(m))continue;tintedHair.add(m);
    hairRest.push({material:m,color:m.color.clone(),roughness:m.roughness});
+   if(ownCoat)continue;
    if(config.mane)m.color.set(config.mane);m.roughness=Math.max(.38,m.roughness||.5);m.needsUpdate=true;
    if(paintKey)hairRest[hairRest.length-1].undo=dressFantasyHair(THREE,m,{type:paintKey,box:skin.geometry.boundingBox});
   }

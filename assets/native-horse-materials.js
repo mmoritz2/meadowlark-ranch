@@ -124,7 +124,7 @@ export function applyNativeHorseMaterials({THREE,rig,enabled=true}={}){
     if(legMask)counts.legCoatVertices=legMask.vertices;
     if(softenNativeCoat(material,rig.nativeNeutralCoat,legMask))counts.softCoat++;
     // A hand-shaped breed brings its own muscle relief, coat depth and gloss.
-    const look=rig.profile.nativeLook;if(look){const f=look.finish;for(const k of ['roughness','specularIntensity','envMapIntensity','sheen'])if(Number.isFinite(f[k]))material[k]=f[k];}
+    const look=rig.profile.nativeLook;if(look){const f=look.finish;for(const k of ['roughness','specularIntensity','envMapIntensity','sheen','metalness'])if(Number.isFinite(f[k]))material[k]=f[k];}
     const rest=prepareCoatRestPosition(THREE,rig,mesh);
     if(rest&&(rig.horseCoat=applyHorseCoatSurface({THREE,material,geometry:mesh.geometry,rest:rest.attribute,eyes:eyeCentres(THREE,rig),look:look?{painted:true,muscle:0,dust:.12,soft:0,fiber:look.finish.fiber??.8}:{}})))counts.coatFiberVertices+=rest.vertices;
    }else if(role==='hair'){

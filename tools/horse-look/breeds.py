@@ -52,6 +52,20 @@ BREEDS = {
                    forelock=dict(locks=110, length=.31, rows=9, depth=.009, wave=.004, pitch=.18, width=.017, part=.35),
                    tail=dict(end=.27, rows=18, wide=.102, shape=(.40, .76, 1.04, 1.10, 1.0, .80, .56), hanks=11, wave=.027, pitch=.46, width=.048, ragged=.20, dock=.15))),
 
+    # Pegasus: the horse of the legends. A baroque body, short in the back and deep in the chest, a high
+    # arched neck, clean dry bone, a small noble head with large dark eyes, and hair to its knees.
+    'pegasus': dict(
+        withers=1.68, frame=dict(legs=1.0, neck=1.03, back=-.03), carriage=[14, 8, 1, -6, -10, -16], arch=(51, -2, .45, .48), poll=.008,
+        back=dict(withers=.0, dip=.0, loin=.005), neck=dict(under=(1.06, 1.08, .98), side=(1.10, 1.22, 1.08)),
+        chest=dict(deep=.042, wide=1.12), barrel=dict(wide=1.11, deep=.032, tuck=.010), quarters=dict(wide=1.12, round=.020, back=.006, slope=-.016), dock=-.012,
+        legs=dict(arm=1.14, knee=1.06, cannon=1.04, fetlock=1.05, hoof=1.03, gaskin=1.20, hock=1.06),
+        head=dict(size=.955, length=.985, width=.98, jowl=1.04, muzzle=.92, dish=-.004, brow=.002, ears=.86, eye=1.22),
+        muscle=dict(tone=1.0, dry=.50, veins=.50, ribs=0., joints=.9), relief=1.04,
+        groom=dict(mane=dict(locks=250, length=.76, rows=15, left=.72, lift=.45, cap=.018, pad=.385, depth=.036, wave=.024, pitch=.36, width=.050, ragged=.24, start=.398, shape=(.24, .66, 1, .96, .74)),
+                   forelock=dict(locks=115, length=.46, rows=10, depth=.015, wave=.012, pitch=.27, width=.019, part=.55),
+                   tail=dict(carry=.20, end=.09, rows=17, wide=.126, shape=(.40, .78, 1.06, 1.14, 1.06, .88, .60), hanks=13, wave=.038, pitch=.46, width=.054, ragged=.26, dock=.125),
+                   feather=dict(locks=300, low=.105, high=.26, length=.105, rows=4, width=.017))),
+
     # --- riding and sport breeds --------------------------------------------------------------
     # Quarter Horse: low, wide and massive behind, a short clean neck set low, a short wedge of a head.
     'bay': dict(
@@ -282,6 +296,7 @@ BREEDS = {
 SATIN = dict(roughness=.43, specularIntensity=.88, envMapIntensity=.72, sheen=.03, fiber=.34)
 BLACK_POINTS = ('#3a1f12', '#17110f', 1., 0.)
 COAT = {
+    'pegasus': dict(coat=dict(kind='pearl', body='#dedad5', shade='#c3bdb7', hollow='#8d847d', skin='#4b4446', crest='#bdb9b6', seed=77), hair=(.52, .515, .515), finish=dict(roughness=.40, specularIntensity=.95, envMapIntensity=.62, sheen=.10, fiber=.30)),
     'bay': dict(coat=dict(body='#6d3b1f', top=('#34190d', .82), under=('#95613c', .95), dapple=(.062, .20), points=BLACK_POINTS, face=('#5f331c', .4), crest='#17110f'), hair=(.0125, .0090, .0076)),
     'thoro': dict(coat=dict(body='#4b2413', top=('#1e0f0a', .95), under=('#7b4728', .85), dapple=(.056, .26), points=('#2a1510', '#120e0d', 1., .10), face=('#3c1d11', .5), crest='#140f0d', star=(.170, .002, .032, .019), seed=13), hair=(.0112, .0084, .0074), finish=dict(SATIN, roughness=.40, specularIntensity=.95, envMapIntensity=.80)),
     'sport': dict(coat=dict(body='#231918', top=('#110e0f', .9), under=('#3f2a1f', .85), dapple=(.062, .22), points=('#171212', '#0f0d0d', .9, .14), mealy=('#5a3d28', .30), crest='#120f0f', light=(1., 1.06, 1.10), hoof=('#1d1917', '#3a322c'), seed=5), hair=(.0108, .0088, .0082), finish=dict(SATIN, roughness=.41, specularIntensity=.80, envMapIntensity=.80, fiber=.32)),

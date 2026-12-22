@@ -230,7 +230,20 @@ def flat_grey(s, pts, height, sky, k):
     return finish(s, c, height, sky, '#241f1d', '#4f453d', ao=.72, crease=.24, mane=k.get('crest'))
 
 
-KINDS = {'natural': natural, 'grey': flat_grey}
+def pearl(s, pts, height, sky, k):
+    """A white horse in fine condition: warm white, never flat, with soft grey where the skin shows through
+    the short hair (muzzle, eyes, knees, hocks) and warm shade in the hollows instead of black."""
+    N = s.noise; one = np.ones((len(s.r), 1)); broad = N(s.r, .42, 2); fine = N(s.r, .08, 3); low = height * 1000
+    c = mix(tone(k['body']) * one, tone(k['shade']), np.clip(.22 + .40 * broad + .34 * s.quarter * (1 - s.back) + .20 * s.shoulder + .20 * s.belly - .25 * s.back - .30 * s.head - .18 * s.neck, 0, .85))
+    d = dapples(s, pts, .066, k.get('seed', 7)); c *= (1 + k.get('dapple', .07) * (d - .5) * np.clip(s.trunk + .4 * s.neck, 0, 1) * (1 - .6 * s.back))[:, None]; c *= (1 + .045 * fine)[:, None]
+    shade = np.clip(1.15 * (1 - np.clip(sky, 0, 1)) ** 1.2 + .30 * s.fold.clip(0, 1) + .26 * np.clip(-low / 4, 0, 1.3) * (1 - .5 * s.leg), 0, .92); c = mix(c, tone(k['hollow']), shade)
+    joint = np.exp(-((s.y - s.knee) / .105) ** 2); fade = 1 - smooth(-.35, .30, s.y - s.knee + .06 * s.ripple + .12 * N(s.r, .15, 2)); c = mix(c, tone('#7d7673'), np.clip(fade * (.30 * joint + .16 + .10 * fine) + .22 * s.pastern, 0, .55))
+    a = s.along + .016 * s.ripple; c = mix(c, tone('#a39b96'), .45 * s.head * smooth(.25, .42, a)); c = mix(c, tone('#7a7170'), .75 * s.head * smooth(.36, .47, a)); c = mix(c, tone(k['skin']), .90 * s.head * smooth(.41, .52, a)); c = mix(c, tone('#1f1a1b'), .7 * s.muzzle * (1 - smooth(.012, .036, s.nostril)))
+    c = mix(c, tone('#8b8380'), .48 * s.socket); c = mix(c, tone('#1d191a'), .93 * s.lids); c = mix(c, tone('#a49d98'), .40 * s.ear)
+    return finish(s, c, height, sky, '#3a332e', '#6e6257', ao=.10, crease=.07, mane=k.get('crest'))
+
+
+KINDS = {'natural': natural, 'grey': flat_grey, 'pearl': pearl}
 def paint(key, breed, *a): return COATS[key](*a) if key in COATS else KINDS[breed['coat'].get('kind', 'natural')](*a, breed['coat'])
 
 

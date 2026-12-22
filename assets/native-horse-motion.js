@@ -1,4 +1,4 @@
-import {createNativeHorseCarriage,CARRIAGE_SHARE} from './native-horse-look.mjs?v=horse-look-2';
+import {createNativeHorseCarriage,CARRIAGE_SHARE} from './native-horse-look.mjs?v=pegasus-1';
 import {createNativeHorseExpression} from './native-horse-expression.mjs?v=horse-expression-1';
 import {createNativeHorseIdle} from './native-horse-idle.mjs?v=horse-polish-20261008';
 import {createNativeGroomLayer} from './native-groom-layer.mjs?v=kept-pieces-1';
