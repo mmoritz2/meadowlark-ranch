@@ -334,6 +334,7 @@ export function install(G){
  function dlgHead(def){return '<b>'+def.icon+' '+esc(def.name)+'</b>';}
  const chLine=m=>m.ch?'<div style="font-size:11px;color:#8c7a63;letter-spacing:.04em">📖 '+esc(m.ch)+(m.track?' · '+(m.track==='search'?'🔎 Search':'🏆 Qualify'):'')+'</div>':'';
  const txt=t=>{const s=fresh();return String(t==null?'':t).replace(/\{name\}/g,esc((s.story&&s.story.name)||'the grey mare'));};
+ const helping=def=>{const x=G.storyHelp?.dlgHtml?.(def);return x?'<br>'+x:'';};   // after three tries (story-help.js)
  function closeBtn(lbl){return '<button id="dlgBtn">'+esc(lbl||'On it!')+'</button>';}
  G.on('dlgMission',(def,m,d)=>{
   const s=fresh(); const p=prog();
@@ -367,7 +368,7 @@ export function install(G){
   }
   if(m.type==='ribbons'){
    const n=ribbonCount(s,m.disc||'any'); if(n!==p)Q.questEvt('ribbons',0);
-   d.innerHTML=dlgHead(def)+chLine(m)+'<p>'+txt(m.text)+'</p><span style="color:#8c7a63;font-size:13px">🎀 '+esc(m.label)+' ('+Math.min(m.goal,n)+'/'+m.goal+')</span><br><br><button id="dlgBtn">On it!</button><button data-fx="open:eventsPanel" style="margin-left:6px">🏆 Events</button>';
+   d.innerHTML=dlgHead(def)+chLine(m)+'<p>'+txt(m.text)+'</p><span style="color:#8c7a63;font-size:13px">🎀 '+esc(m.label)+' ('+Math.min(m.goal,n)+'/'+m.goal+')</span><br><br><button id="dlgBtn">On it!</button><button data-fx="open:eventsPanel" style="margin-left:6px">🏆 Events</button>'+helping(def);
    d.style.display='block'; G.ui.bindFx(d); $('dlgBtn').onclick=()=>{d.style.display='none';}; return true;
   }
   if(m.type==='build'||m.type==='build2'||m.type==='ranchlvl'){
@@ -389,7 +390,7 @@ export function install(G){
   if(m.type==='roundup'||m.type==='side'||STORY_BRIDGE.has(m.type)){
    if(m.type==='roundup')Q.questEvt('roundup',0);
    const pp=prog();
-   d.innerHTML=dlgHead(def)+chLine(m)+'<p>'+txt(m.text)+'</p><span style="color:#8c7a63;font-size:13px">📜 '+txt(m.label)+(m.goal>1?' ('+Math.floor(pp)+'/'+m.goal+')':'')+'</span><br><br>'+closeBtn('On it!')+(m.type==='roundup'?'<button data-fx="open:eventsPanel" style="margin-left:6px">🏆 Events</button>':'');
+   d.innerHTML=dlgHead(def)+chLine(m)+'<p>'+txt(m.text)+'</p><span style="color:#8c7a63;font-size:13px">📜 '+txt(m.label)+(m.goal>1?' ('+Math.floor(pp)+'/'+m.goal+')':'')+'</span><br><br>'+closeBtn('On it!')+(m.type==='roundup'?'<button data-fx="open:eventsPanel" style="margin-left:6px">🏆 Events</button>':'')+helping(def);
    d.style.display='block'; G.ui.bindFx(d); $('dlgBtn').onclick=()=>{d.style.display='none';}; return true;
   }
   return false;

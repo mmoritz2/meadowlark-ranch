@@ -908,8 +908,8 @@ export function install(G){
     m.parts.group.visible=true;
     const wd=hyp(player.pos.x,player.pos.z,m.pos.x,m.pos.z);
     if(m.fedT>0)m.fedT-=dt;
-    const tolerant=m.follow?9:4.5;
-    if(!paused&&!m.taming&&wd<14&&sp>tolerant&&!P.veh)m.flee=2.5;
+    const tolerant=G.storyHelp?.calmWild?.()?99:m.follow?9:4.5;
+    if(!paused&&!m.taming&&wd<14&&sp>tolerant&&!P.veh){if(!(m.flee>0))G.run('wildSpooked',m);m.flee=2.5;}
     let gait='walk',amp=0.4,mv=0;
     if((m.follow||m.taming)&&paused){m.phase+=dt*1.2;amp=.05;
     }else if(m.flee>0){

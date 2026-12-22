@@ -491,7 +491,7 @@ export function install(G){
  /* entry: tickets for a challenge race, the championship lock */
  G.on('courseGate',(ev)=>{
   const h=ridden();
-  if(ev.champ){
+  if(ev.champ&&!G.storyHelp?.allows?.(ev)){
    const s=G.save.fresh()||{}, q=champQualified(s);
    if(!q.ok){toast('🔒 The Final takes qualified riders only — '+q.n+'/'+CHAMP_VENUES.length+' venues signed off.');return true;}
   }

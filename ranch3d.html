@@ -660,7 +660,7 @@ body.touch #stickZone{display:block}
   "./assets/features/world.js?v=hollowpeak-connected-runtime-1": "./assets/features/world.js?v=repairs-1",
   "./assets/features/world.js": "./assets/features/world.js?v=repairs-1",
   "./assets/features/course-guide.js?v=riding-foundation-1-formal-approach-resume-1-loon-lake-4": "./assets/features/course-guide.js?v=ownedwater-camera-1",
-  "./assets/features/course-engine.js?v=programme-club-regroup-1": "./assets/features/course-engine.js?v=calm-start-pads-1",
+  "./assets/features/course-engine.js?v=programme-club-regroup-1": "./assets/features/course-engine.js?v=repairs-1",
   "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=sun-and-air-6",
   "./assets/features/look-grade.js?v=b20261001b": "./assets/features/look-grade.js?v=natural-print-3",
   "./assets/features/bond-personality-emotes.js?v=physical-ride-1": "./assets/features/bond-personality-emotes.js?v=repairs-1",
@@ -9706,7 +9706,7 @@ function finishCourse(){
  let newBest=false;
  syncSave(s=>{
   s.bestTimes=s.bestTimes||{};
-  if(!s.bestTimes[ev.id]||finishTime<s.bestTimes[ev.id]){s.bestTimes[ev.id]=+finishTime.toFixed(1);newBest=true;}
+  if(c.helped!=='easy'&&(!s.bestTimes[ev.id]||finishTime<s.bestTimes[ev.id])){s.bestTimes[ev.id]=+finishTime.toFixed(1);newBest=true;}
  });
  if(newBest&&!ev.rush){toast('⏱️ New personal best on '+ev.name+'!');publishMyBoards();}
  questEvt('event',ev.id);
@@ -13399,7 +13399,7 @@ function openDlg(){
   const r=m.reward;
   d.innerHTML=head+(talkNow&&!m.handoff?(m.ch?'<div style="font-size:11px;color:#8c7a63;letter-spacing:.04em">'+m.ch+'</div>':'')+'<p>'+storyText(m.text)+'</p><p>Here — this is for you: <b>'+rewardLabel(r)+'</b></p>':'<p>Wonderful work! Here — you earned it: <b>'+rewardLabel(r)+'</b></p>')+'<button id="dlgBtn">Claim ✨</button>';
  }else if(mine){
-  d.innerHTML=head+(m.ch?'<div style="font-size:11px;color:#8c7a63;letter-spacing:.04em">📖 '+m.ch+'</div>':'')+'<p>'+storyText(m.text)+'</p><span style="color:#8c7a63;font-size:13px">📜 '+storyText(m.label)+(m.goal>1?' ('+Math.floor(storyProg)+'/'+m.goal+')':'')+'</span><br><br><button id="dlgBtn">On it!</button>';
+  d.innerHTML=head+(m.ch?'<div style="font-size:11px;color:#8c7a63;letter-spacing:.04em">📖 '+m.ch+'</div>':'')+'<p>'+storyText(m.text)+'</p><span style="color:#8c7a63;font-size:13px">📜 '+storyText(m.label)+(m.goal>1?' ('+Math.floor(storyProg)+'/'+m.goal+')':'')+'</span><br><br>'+(G.storyHelp?.dlgHtml?.(def)||'')+'<button id="dlgBtn">On it!</button>';
  }else{
   const g=NPC_DEFS.find(x=>x.id===giver)||NPC_DEFS[0];
   d.innerHTML=head+'<p>'+(talkNow&&!m.handoff?storyText(m.text):def.idle)+'</p><span style="color:#8c7a63;font-size:13px">📜 '+storyText(m.label)+' — '+(missionDone()?'tell '+npcShort(g):'ask '+npcShort(g)+' about it')+'</span><br><br>'+extra+roleBtn+'<button id="dlgBtn">🐴</button>';
@@ -14181,7 +14181,7 @@ function tickWorld(stepSeconds){
  }else{
   if(player.parts)player.parts.wingFly=false;
   if(nativeCap?.native){
-   const rawPressed=!!(keys.Space||touch.jump),pressed=rawPressed&&!RIDE.noJump;
+   const rawPressed=!!(keys.Space||touch.jump)||!!RIDE.askJump&&!nativeCap.canFly,pressed=rawPressed&&!RIDE.noJump;
    if(nativeCap.canFly){nativeJumpInput.reset();if(pressed&&!RIG.heroJumpHeld)setFlying(true);}
    else if(nativeCap.canJump){
     if(nativeJumpInput.update({pressed:rawPressed,blocked:RIDE.noJump,dt,mountKey:String(myHorses[rideIdx]?.id)+'|'+RIG.modelKey,canStart:RIG.heroMotion?.mode!=='jump'&&player.y<=.01})&&startGameHeroJump(RIG,{heightScale:Math.max(.8,Math.min(1.5,jpMul/.968))})){
@@ -14621,7 +14621,7 @@ function tickWorld(stepSeconds){
     questEvt('cleanjump',1);
     dailyEvt('cleanjump',1);
    }else if(Math.abs(player.speed)>1){
-    sThud();player.speed*=0.45;toast('💥 Oops — clipped the rails!');
+    sThud();player.speed*=0.45;toast('💥 Oops — clipped the rails!');G.run('railClipped');
    }
   }
   j.prevSide=Math.abs(across)>0.05?side:j.prevSide;

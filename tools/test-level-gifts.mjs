@@ -76,6 +76,6 @@ test('the running braid lies on the crest and bends with the neck',()=>{
 });
 test('the game carries the package, and the braid is open to a horse that was given it',()=>{
  const read=f=>fs.readFileSync(new URL('../assets/'+f,import.meta.url),'utf8');
- assert.match(read('features/index.js'),/trainingDrills,levelGifts\]/);assert.match(read('features/mastery-style.js'),/gifted=\(h,part,d\)=>part==='mane'&&d\.id==='braid'&&!!h\.lvGift\?\.\[35\]/);
+ assert.match(read('features/index.js'),/trainingDrills,levelGifts[,\]]/);assert.match(read('features/mastery-style.js'),/gifted=\(h,part,d\)=>part==='mane'&&d\.id==='braid'&&!!h\.lvGift\?\.\[35\]/);
  assert.doesNotMatch(read('features/level-gifts.js'),/localStorage/);
 });

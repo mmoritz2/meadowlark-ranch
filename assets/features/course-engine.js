@@ -95,6 +95,7 @@ export function install(G){
  const breedMod=h=>BREED_RIDE_MODS[(h&&h.breed)||'']||{};
  function eventOk(ev,h){
   h=h||ridden(); if(!h)return {ok:false,missing:[]};
+  if(G.storyHelp?.allows?.(ev))return {ok:true,missing:[]};   // a helping hand in the story: every horse may start this one ride
   const lvl=h.level||1, missing=[];
   if(lvl<ev.lvl)missing.push(['level',ev.lvl,lvl]);
   if(ev.req){ const stats=G.xp.effStats(h); for(const k in ev.req){const have=stats[k]||0; if(have<ev.req[k])missing.push([k,ev.req[k],have]);} }
