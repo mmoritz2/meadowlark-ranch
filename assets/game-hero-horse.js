@@ -75,7 +75,7 @@ export function startGameHeroJump(rig,options){
 const JUMP_GATHER_RATE=2.4,JUMP_LAND_RATE=1.6,JUMP_RELEASE=1.18,JUMP_GRACE=0.35;
 function jumpClockRate(age){return age<.38?JUMP_GATHER_RATE:age<1.16?1:JUMP_LAND_RATE;}
 export function tickGameHero(rig,speed,dt,turn=0){
-  if(rig.profile?.nativeBreed||rig.profile?.referenceMotion){if(rig.profile.referenceMotion){rig.artistClock=(rig.artistClock||0)+dt;rig.skin.material.userData.update?.(rig.artistClock);}const state=tickNativeHorse(rig,speed,dt,turn);rig.nativeFantasy?.update(dt,{...state,flying:!!rig.nativeFlying});(rig.groom||rig.hair)?.update?.(dt,rig.profile.nativeBreed?state:{...state,speedMps:speed});return state;}
+  if(rig.profile?.nativeBreed||rig.profile?.referenceMotion){if(rig.profile.referenceMotion){rig.artistClock=(rig.artistClock||0)+dt;rig.skin.material.userData.update?.(rig.artistClock);}const state=tickNativeHorse(rig,speed,dt,turn);rig.nativeFantasy?.update(dt,{...state,flying:!!rig.nativeFlying,speedMps:speed,altitude:rig.nativeAltitude,landing:!!rig.nativeLanding,ridden:!!rig.nativeRidden,indoors:!!rig.nativeIndoors});(rig.groom||rig.hair)?.update?.(dt,rig.profile.nativeBreed?state:{...state,speedMps:speed});return state;}
   const motion=rig.heroMotion;if(!motion)return null;
   rig.artistClock=(rig.artistClock||0)+dt;rig.skin.material.userData.update?.(rig.artistClock);
   let rate=1;

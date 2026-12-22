@@ -663,9 +663,10 @@ body.touch #stickZone{display:block}
   "./assets/features/course-engine.js?v=programme-club-regroup-1": "./assets/features/course-engine.js?v=calm-start-pads-1",
   "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=sun-and-air-6",
   "./assets/features/look-grade.js?v=b20261001b": "./assets/features/look-grade.js?v=natural-print-3",
-  "./assets/features/bond-personality-emotes.js?v=physical-ride-1": "./assets/features/bond-personality-emotes.js?v=physical-ride-1-finite-campfire-1",
-  "./assets/equine-fantasy.js?v=artist-breeds-1": "./assets/equine-fantasy.js?v=creatures-1",
-  "./assets/native-horse-fantasy.js?v=equestrian-style-20261012": "./assets/native-horse-fantasy.js?v=creatures-1",
+  "./assets/features/bond-personality-emotes.js?v=physical-ride-1": "./assets/features/bond-personality-emotes.js?v=physical-ride-1-finite-campfire-1-proud-wings-1",
+  "./assets/pet-gryphling.js?v=creatures-1": "./assets/pet-gryphling.js?v=proud-wings-1",
+  "./assets/equine-fantasy.js?v=artist-breeds-1": "./assets/equine-fantasy.js?v=proud-wings-1",
+  "./assets/native-horse-fantasy.js?v=equestrian-style-20261012": "./assets/native-horse-fantasy.js?v=proud-wings-1",
   "./assets/dragon-roster.js?v=dragon-roster-1": "./assets/dragon-roster.js?v=creatures-1",
   "./assets/native-breed-profiles.js?v=dragon-acting-1": "./assets/native-breed-profiles.js?v=creatures-1",
   "./assets/pet-library.js?v=pl4": "./assets/pet-library.js?v=creatures-1",
@@ -676,8 +677,8 @@ body.touch #stickZone{display:block}
   "./assets/native-flowing-groom.js?v=horse-realism-20261020a-native-riding-locks-1": "./assets/native-flowing-groom.js?v=ground-role-skip-1-horse-surface-1-fast1",
   "./assets/native-flowing-groom.js?v=active-normal-work-1": "./assets/native-flowing-groom.js?v=ground-role-skip-1-horse-surface-1-fast1",
   "./assets/native-flowing-groom.js": "./assets/native-flowing-groom.js?v=ground-role-skip-1-horse-surface-1-fast1",
-  "./assets/game-hero-horse.js?v=riding-foundation-1-horse-realism-20261020a-native-riding-locks-1-draft-legs-20261021-fast1": "./assets/game-hero-horse.js?v=riding-foundation-1-horse-realism-20261020a-native-riding-locks-1-draft-legs-20261021-ground-role-skip-1-horse-surface-1-fast1",
-  "./assets/game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-fast1": "./assets/game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-ground-role-skip-1-horse-surface-1-fast1",
+  "./assets/game-hero-horse.js?v=riding-foundation-1-horse-realism-20261020a-native-riding-locks-1-draft-legs-20261021-fast1": "./assets/game-hero-horse.js?v=riding-foundation-1-horse-realism-20261020a-native-riding-locks-1-draft-legs-20261021-ground-role-skip-1-horse-surface-1-fast1-proud-wings-1",
+  "./assets/game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-fast1": "./assets/game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-ground-role-skip-1-horse-surface-1-fast1-proud-wings-1",
   "./assets/native-rider.js?v=mount-frame-reins-20261008": "./assets/native-rider.js?v=mount-frame-reins-20261008-single-subtree-1",
   "./assets/native-horse-motion.js?v=riding-foundation-1-equestrian-style-20261012-native-riding-locks-1": "./assets/native-horse-motion.js?v=gestures-ahead-1",
   "./assets/native-horse-motion.js?v=equestrian-style-20261012-native-riding-locks-1": "./assets/native-horse-motion.js?v=gestures-ahead-1",
@@ -5636,7 +5637,15 @@ function placeWorldHorseRider(ent,bob=0){
   ent.rider.g.position.set(contact.x,contact.y+(bareback?.09:.11)/scale,contact.z-.02/scale);
  }else ent.rider.g.position.set(0,seat.y+.18+bob,seat.z+.02);
 }
-function tickRig(ent,sp,dt,t,graze){ const r=ent.rig; if(!r)return; if(r.heroMotion){dt=animationStep(r,dt);if(dt===null)return;tickGameHero(r,sp,dt);if(r.profile?.nativeBreed){updateCollectionTack(r,dt);return;}if(r.saddle)r.saddle.position.copy(breedSeat(r));if(r.bridle)r.bridle.userData.follow(r.headBone||r.bones[6],r.bones,r.restQ,r.scene,r.scene.parent);fitArtistFeatures(r,r.parts,true);updateCollectionTack(r,dt);return;} r.phase+=rigPhaseStep(sp,true,dt,ent.parts?.group.scale.x||1); poseRigBones(r.bones,r.phase,sp,true,0,t,dt,graze||0,r); r.hair?.update?.(t,sp);updateCollectionTack(r,dt); }
+/* One of her winged horses sees her coming: the wings come up half open, once each visit. */
+const _greetAt=new THREE.Vector3();
+function wingGreeting(ent,r){
+ if(!r.nativeFantasy?.life||!r.collectionHorse)return;
+ r.nativeIndoors=barnHorses.includes(ent);ent.parts.group.getWorldPosition(_greetAt);
+ const d=Math.hypot(_greetAt.x-player.pos.x,_greetAt.z-player.pos.z);
+ if(d<4.2&&!r.wingNear){r.wingNear=true;r.nativeFantasy.greet({indoors:r.nativeIndoors});}else if(d>7.5)r.wingNear=false;
+}
+function tickRig(ent,sp,dt,t,graze){ const r=ent.rig; if(!r)return; if(r.heroMotion){dt=animationStep(r,dt);if(dt===null)return;wingGreeting(ent,r);tickGameHero(r,sp,dt);if(r.profile?.nativeBreed){updateCollectionTack(r,dt);return;}if(r.saddle)r.saddle.position.copy(breedSeat(r));if(r.bridle)r.bridle.userData.follow(r.headBone||r.bones[6],r.bones,r.restQ,r.scene,r.scene.parent);fitArtistFeatures(r,r.parts,true);updateCollectionTack(r,dt);return;} r.phase+=rigPhaseStep(sp,true,dt,ent.parts?.group.scale.x||1); poseRigBones(r.bones,r.phase,sp,true,0,t,dt,graze||0,r); r.hair?.update?.(t,sp);updateCollectionTack(r,dt); }
 function fitArtistFeatures(rig,parts,animated=false){
  if(rig.profile?.nativeBreed)return;
  if(!rig.profile?.artistBreed||!parts)return;
@@ -5825,7 +5834,7 @@ function rigPhaseStep(sp,grounded,dt,scale=1){
 function driveRig(sp,grounded,t,dt){
  if(!RIG.ready||RIG.attachedTo!==player.mesh)return;
  if(RIG.heroMotion){
-  if(RIG.profile?.nativeBreed||RIG.profile?.referenceMotion){RIG.nativeReverse=player.speed<-.02&&!player.flying;RIG.nativeFlying=!!player.flying;RIG.nativeLanding=!!player.flying&&(!!player.landing||player.flyAlt<=.001);RIG.nativeAltitude=player.y||0;}
+  if(RIG.profile?.nativeBreed||RIG.profile?.referenceMotion){RIG.nativeReverse=player.speed<-.02&&!player.flying;RIG.nativeFlying=!!player.flying;RIG.nativeLanding=!!player.flying&&(!!player.landing||player.flyAlt<=.001);RIG.nativeAltitude=player.y||0;RIG.nativeRidden=!player.onFoot&&!!player.rider?.g?.visible;}
   const state=tickGameHero(RIG,sp,dt,player.turnSm||0);
   if(RIG.profile?.nativeBreed)syncNativeActionEmote(RIG);
   if(!player.flying){if(RIG.heroJumpAge!==null){player.y=Math.max(0,(RIG.profile?.nativeBreed||RIG.profile?.referenceMotion)?RIG.heroJumpExtra:state.bodyLiftM+RIG.heroJumpExtra);player.vy=0;}else{player.y=0;player.vy=0;}}
@@ -11784,7 +11793,7 @@ function netTick(dt,t){
   }
   if(r.rig){
    // the good horse: same gait code the player's mount runs
-   if(r.rig.heroMotion){r.rig.nativeReverse=!!r.reverse&&!r.fly;r.rig.nativeFlying=!!r.fly;r.rig.nativeLanding=!!r.landRequested;r.rig.nativeAltitude=r.y||0;tickGameHero(r.rig,r.sp,dt);if(r.rig.profile?.nativeBreed){const bare=r.rig.profile.nativeKind==='horse'&&(r.bareback||!r.rig.collectionPieces?.saddle),seat=(bare?r.rig.nativeRider?.barebackSeatLocal?.():null)||gameHeroSeat(r.rig,r.parts.group);r.rider.g.position.set(seat.x,seat.y+(bare?.09:.11),seat.z-.02);}else{if(r.rig.saddle)r.rig.saddle.position.copy(breedSeat(r.rig));fitArtistFeatures(r.rig,r.parts,true);}}
+   if(r.rig.heroMotion){r.rig.nativeReverse=!!r.reverse&&!r.fly;r.rig.nativeFlying=!!r.fly;r.rig.nativeLanding=!!r.landRequested;r.rig.nativeAltitude=r.y||0;r.rig.nativeRidden=!!r.rider?.g;tickGameHero(r.rig,r.sp,dt);if(r.rig.profile?.nativeBreed){const bare=r.rig.profile.nativeKind==='horse'&&(r.bareback||!r.rig.collectionPieces?.saddle),seat=(bare?r.rig.nativeRider?.barebackSeatLocal?.():null)||gameHeroSeat(r.rig,r.parts.group);r.rider.g.position.set(seat.x,seat.y+(bare?.09:.11),seat.z-.02);}else{if(r.rig.saddle)r.rig.saddle.position.copy(breedSeat(r.rig));fitArtistFeatures(r.rig,r.parts,true);}}
    else{r.rig.phase+=rigPhaseStep(r.sp,true,dt,r.parts.group.scale.x);poseRigBones(r.rig.bones,r.rig.phase,r.sp,true,0,t,dt,0,r.rig);r.rig.hair?.update?.(t,r.sp);}
    if(r.bridle)r.bridle.userData.follow(r.rig.headBone||r.rig.bones[6],r.rig.bones,r.rig.restQ,r.rig.scene,r.parts.group);updateCollectionTack(r.rig,dt);
   }
