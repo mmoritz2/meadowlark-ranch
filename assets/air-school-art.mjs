@@ -41,7 +41,7 @@ void main(){float d=texture2D(uMap,vU).r;if(d*vA<.004)discard;float e=texture2D(
  vec3 sun=soft(uSun),c=mix(uSky*.95+uGround*.12,sun*.78+uSky*.62,lit)+sun*vG*.30*(1.-d);
  c+=vec3(1.,.93,.80)*(.05+.13*uNight)*vS*d;                                    // its own light on its own cloud
  c/=1.+max(max(c.r,max(c.g,c.b))-.75,0.)*.8;                                   // cloud, never a flame
- c=mix(c,uHaze,hazeAt(vD)*.45);gl_FragColor=vec4(c,clamp(d*vA,0.,1.)*mix(.42,.72,vS));`+OUT+'}';
+ c=mix(c,uHaze,hazeAt(vD)*.45);float g=texture2D(uMap,fract(vU*vec2(1.9,1.3)+.23)).r,near=1.-smoothstep(5.,26.,vD);d*=mix(1.,.30+1.1*g,near*.75);gl_FragColor=vec4(c,clamp(d*vA,0.,1.)*mix(.40,.68,vS)*mix(1.,.72,near));`+OUT+'}';
 const LINE_V=LIT+RINGV+`uniform vec2 uView;varying float vC,vA,vD,vT,vB,vW;
 void main(){int i=int(position.z+.5);vec4 c=uC[i],s=uS[i];float r=uR[i].x+s.z*1.5,a=position.x;vec3 side=vec3(cos(c.w),0.,-sin(c.w)),out1=side*cos(a)+vec3(0.,1.,0.)*sin(a),tang=-side*sin(a)+vec3(0.,1.,0.)*cos(a);
  vec3 p=c.xyz+out1*r,to=cameraPosition-p;float d=length(to);vec3 w=normalize(cross(tang,to/d)+out1*.02);if(dot(w,out1)<0.)w=-w;
@@ -55,8 +55,8 @@ void main(){float x=abs(vC),q=vC*max(4.6,min(vW*.16,13.)),core=exp(-q*q);
  vec3 tint=1.+(at(-.17,.12)*vec3(.10,-.10,-.26)+at(.05,.13)*vec3(.04,.05,-.10)+at(.26,.17)*vec3(-.20,-.03,.12))*(1.-.4*uNight);
  vec3 lamp=(soft(uSun)*.42+uSky*.70)*(1.-uNight)+vec3(.92,.88,.78)*(.42+.18*uNight);
  vec3 c=lamp*tint*(1.+.45*vB*core+glint*vB*.7);float o=(vC-.08);
- float light=clamp(core*(.30+.45*vB)*run+exp(-o*o*9.)*(1.-x)*(.14+.34*vB)+glint*vB*.25*core,0.,1.);
- float dark=at(-.46,.25)*(1.-x)*(.40+.45*vB)*(1.-.7*uNight)*(1.-light),a=light+dark;
+ float far=smoothstep(6.,34.,vD),light=clamp(core*(.22+.36*vB+.16*vB*far)*run+exp(-o*o*mix(16.,9.,far))*(1.-x)*(.09+.17*vB+.18*vB*far)+glint*vB*.25*core,0.,1.);
+ float dark=at(-.46,.25)*(1.-x)*(.40+.45*vB)*(1.-.7*uNight)*(1.-light)*(.12+.88*far),a=light+dark;
  c=(c*light+(uSky*.24+uGround*.08)*dark)/max(a,.0001);
  a*=vA*(1.-hazeAt(vD)*.30);gl_FragColor=vec4(c,clamp(a,0.,1.));`+OUT+'}';
 const DRIFT_V=LIT+`uniform vec2 uView;uniform vec3 uP[4];uniform float uWay;attribute vec4 aL;attribute vec4 aS;attribute vec4 aM;varying vec2 vU;varying float vA,vD,vF;
@@ -86,8 +86,8 @@ const PLACE_F=LIT+FOG+`uniform float uOn;varying float vC,vD,vT;void main(){floa
 const FOOT_V='attribute vec3 aF;varying vec3 vF;varying float vD;void main(){vF=aF;vec4 v=viewMatrix*vec4(position,1.);vD=-v.z;gl_Position=projectionMatrix*v;gl_Position.z-=.0005*gl_Position.w;}';
 const FOOT_F=LIT+FOG+`varying vec3 vF;varying float vD;float h1(float n){return fract(sin(n*91.7)*4375.5);}float streak(float x,float n){x*=n;float i=floor(x),f=fract(x);return mix(h1(i),h1(mod(i+1.,n)),f*f*(3.-2.*f));}
 void main(){float r=length(vF.xy),a=atan(vF.x,vF.y);if(r>1.)discard;float edge=smoothstep(1.,.72,r)*smoothstep(.04,.20,r),s;vec3 c;float al;
- if(vF.z<.5){float w=a/6.2832+.55*log(r+.08)+uTime*.004;s=streak(fract(w),46.)*.6+streak(fract(w),113.)*.4;c=(uSun*.55+uSky*.5)*mix(vec3(.30,.34,.14),vec3(.86,.84,.56),s);al=edge*mix(.10,.50,s)*(1.-.4*uNight);}
- else{s=.5+.5*sin(r*34.-uTime*1.6);c=uSky*1.1+uSun*.45;al=edge*.20*s*s;}
+ if(vF.z<.5){float k=floor(r*7.),q=fract(r*7.),w=a/6.2832+.10*log(r+.08)+h1(k+3.)+uTime*.004*(1.2-r);s=streak(fract(w),52.)*(.35+.65*streak(fract(w*2.),23.))*smoothstep(0.,.3,q)*smoothstep(1.,.6,q);c=(soft(uSun)*.42+uSky*.45)*mix(vec3(.40,.45,.20),vec3(.80,.80,.52),s);al=edge*mix(.02,.30,s)*(1.-.4*uNight);}
+ else{s=.5+.5*sin(r*26.-uTime*1.6);c=uSky*1.0+soft(uSun)*.35;al=edge*.12*s*s*s;}
  gl_FragColor=vec4(mix(c,uHaze,hazeAt(vD)),al);`+OUT+'}';
 
 /* ---- everything together ---------------------------------------------------------------------------------- */
@@ -100,7 +100,7 @@ export function createAirArt(G,{calm=false,ground,surface}={}){
  const mesh=(name,geometry,material,order)=>{keep(geometry);const m=new THREE.Mesh(geometry,material);m.name='Flying school | '+name;m.frustumCulled=false;m.castShadow=m.receiveShadow=false;m.renderOrder=order;m.visible=false;group.add(m);return m;};
  const quad=()=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0]),3));g.setIndex([0,1,2,0,2,3]);return g;};
  const lights=()=>{const S=scene.children;return{sun:S.find(o=>o.isDirectionalLight),hemi:S.find(o=>o.isHemisphereLight)};};let L=lights();
- let clouds=null,lines=null,drift=null,birds=null,foot=null,spot=null,placeRing=null,pole=null,ribbon=null,rings=[],lifts=[],land=null,way=0,time=0,night=0,puff=null,bits=null;
+ let probe=null,landY=0,clouds=null,lines=null,drift=null,birds=null,foot=null,spot=null,placeRing=null,pole=null,ribbon=null,rings=[],lifts=[],land=null,way=0,time=0,night=0,puff=null,bits=null;
  const state=[];                                                                     // per ring: alive, bright, gone
 
  function setRings(list){
@@ -133,7 +133,7 @@ export function createAirArt(G,{calm=false,ground,surface}={}){
   birds=mesh('birds in the warm wind',b,mat(BIRD_V,BIRD_F,{},{transparent:false,depthWrite:true}),0);birds.visible=true;
  }
  function setLand(l){
-  land=l;for(const m of[placeRing,pole,ribbon])if(m){group.remove(m);m.geometry.dispose();}placeRing=pole=ribbon=null;if(!l)return;
+  land=l;for(const m of[placeRing,pole,ribbon])if(m){group.remove(m);m.geometry.dispose();}placeRing=pole=ribbon=null;if(!l)return;landY=surface(l.x,l.z);
   const n=84,pos=[],uv=[],a=[],out=[],idx=[];for(let k=0;k<=n;k++){const q=k/n*Math.PI*2,x=l.x+Math.sin(q)*l.r,z=l.z+Math.cos(q)*l.r,y=surface(x,z)+.30,o=pos.length/3;for(const s of[-1,1]){pos.push(x,y,z);uv.push(0,s);a.push(q);out.push(Math.sin(q),0,Math.cos(q));}if(k<n)idx.push(o,o+1,o+2,o+1,o+3,o+2);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(uv),2));g.setAttribute('a',new THREE.BufferAttribute(new Float32Array(a),1));g.setAttribute('aOut',new THREE.BufferAttribute(new Float32Array(out),3));g.setIndex(idx);
   placeRing=mesh('the place to land',g,mat(PLACE_V,PLACE_F,{uOn:{value:.45}}),20);placeRing.visible=true;
@@ -148,7 +148,10 @@ export function createAirArt(G,{calm=false,ground,surface}={}){
   spot=mesh('the spot below you',g,mat(SPOT_V,SPOT_F,{uShape:{value:new V3(.6,.4,.4)}}),19);}
  function setSpot(on,x=0,z=0,height=0){
   if(!on){if(spot)spot.visible=false;return;}if(!spot)makeSpot();spot.visible=true;const p=spot.geometry.attributes.position,u=spot.geometry.attributes.uv,R=1.55+Math.min(1.5,height*.05);
-  for(let i=0;i<p.count;i++){const X=x+u.getX(i)*R,Z=z+u.getY(i)*R;p.setXYZ(i,X,surface(X,Z)+.14,Z);}p.needsUpdate=true;
+  // The shape of the ground from nine probes, asked again only after a short way: asking the land is the dear part.
+  const E=R+.7;if(!probe||Math.max(Math.abs(x-probe.x),Math.abs(z-probe.z))>.6||Math.abs(E-probe.E)>.3){probe={x,z,E,y:[]};for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)probe.y.push(surface(x+i*E,z+j*E));}
+  const at=(X,Z)=>{const a=clamp((X-probe.x)/probe.E+1,0,2),b=clamp((Z-probe.z)/probe.E+1,0,2),i=Math.min(1,a|0),j=Math.min(1,b|0),y=probe.y,k=j*3+i;return mix(mix(y[k],y[k+1],a-i),mix(y[k+3],y[k+4],a-i),b-j);};
+  for(let i=0;i<p.count;i++){const X=x+u.getX(i)*R,Z=z+u.getY(i)*R;p.setXYZ(i,X,at(X,Z)+.16,Z);}p.needsUpdate=true;
   const near=clamp(1-height/14);spot.material.uniforms.uShape.value.set(mix(.74,.46,near),mix(.20,.46,near),mix(.55,.30,near));
  }
  function light(){
@@ -165,7 +168,7 @@ export function createAirArt(G,{calm=false,ground,surface}={}){
   rings.forEach((r,i)=>{const s=state[i],q=run?.rings?.[i],hit=!!q?.hit;let bright=q?(q===next?1:q===after?.34:q.past?.30:.12):1;
    if(moving&&i===0){uC.value[0].set(moving.x,moving.y,moving.z,moving.yaw);bright=moving.bright??1;}
    s.alive+=((hit?1:q&&q!==next&&q!==after&&!q.past?.42:q?.past?.62:1)-s.alive)*(1-Math.exp(-2.4*dt));s.bright+=(bright-s.bright)*(1-Math.exp(-3*dt));if(hit)s.gone=Math.min(1,s.gone+dt/(calm?.5:.95));uS.value[i].set(s.gone>=1?0:s.alive,s.bright+(hit?.6*(1-s.gone):0),calm?s.gone*.25:s.gone,0);if(calm&&hit)uS.value[i].x*=1-s.gone;});
-  if(drift){const m=drift.material.uniforms,to=next?{x:next.x,y:next.y,z:next.z,yaw:next.yaw}:land?{x:land.x,y:surface(land.x,land.z)+1,z:land.z,yaw:null}:null;let want=showWay&&to&&player?1:0;
+  if(drift){const m=drift.material.uniforms,to=next?{x:next.x,y:next.y,z:next.z,yaw:next.yaw}:land?{x:land.x,y:landY+1,z:land.z,yaw:null}:null;let want=showWay&&to&&player?1:0;
    if(want){const d=Math.hypot(to.x-player.x,to.z-player.z);if(d<7)want=0;const P=m.uP.value,k=Math.min(d*.42,16);P[0].set(player.x+Math.sin(player.heading)*2.6,player.y+.7,player.z+Math.cos(player.heading)*2.6);P[1].set(player.x+Math.sin(player.heading)*(2.6+k),player.y+.8,player.z+Math.cos(player.heading)*(2.6+k));P[3].set(to.x,to.y,to.z);
     if(to.yaw!=null){const s=Math.sign((to.x-player.x)*Math.sin(to.yaw)+(to.z-player.z)*Math.cos(to.yaw))||1;P[2].set(to.x-Math.sin(to.yaw)*k*s,to.y,to.z-Math.cos(to.yaw)*k*s);}else P[2].set(mix(player.x,to.x,.7),mix(player.y,to.y,.5)+1,mix(player.z,to.z,.7));}
    way+=(want-way)*(1-Math.exp(-3*dt));m.uWay.value=way;drift.visible=way>.02||lifts.length>0;}

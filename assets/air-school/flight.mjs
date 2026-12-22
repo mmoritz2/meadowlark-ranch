@@ -130,8 +130,9 @@ export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
   if(f&&f.phase==='down')end('landed');
  }
  function end(reason){const g=f;if(!g||g.ended)return;g.ended=true;const done=reason==='landed',r={done,reason,score:g.result||null};
-  if(g.spec.stay&&done){hud?.result(g);}else close();
-  try{g.spec.onEnd?.(r);}catch(e){console.error('air school onEnd',e);}}
+  const stay=g.spec.stay&&done;if(!stay)close();
+  try{g.spec.onEnd?.(r);}catch(e){console.error('air school onEnd',e);}          // the pay first, so that the card can tell it
+  if(stay&&f===g)hud?.result(g);}
  function close(){if(!f)return;const g=f;f=null;g.art.dispose();g.herd?.flock.dispose?.();hud?.end();press.beat=press.down=press.dive=false;}
  /* Stop flying: she comes down where she is, gently, by the game's own way. */
  function stop(reason='stopped'){

@@ -21,7 +21,7 @@ export function createHud(G,{flights,onStop,onAgain,onNext,onDone,name=()=>'',hi
  .air-card h2{margin:0 0 4px;font-size:27px;line-height:1.2;letter-spacing:-.01em}.air-card p{margin:6px 0;font-size:17px;line-height:1.45;color:#4b6155}.air-feathers{display:flex;justify-content:center;gap:12px;margin:10px 0 4px}.air-feathers svg{width:54px;height:66px}
  .air-ribbon{display:inline-flex;align-items:center;gap:8px;margin:6px 0 2px;padding:7px 14px;border-radius:12px;background:#f2ead0;font-size:16px;font-weight:800}.air-ribbon i{width:15px;height:22px;border-radius:3px 3px 8px 8px;box-shadow:inset 0 0 0 1px #0002}
  .air-buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}.air-card .first{background:#275b43;border-color:#275b43;color:#fffced}
- body.air-school #tJump,body.air-school #tGal,body.air-school #tTrick,body.air-school #touch,body.air-school #seJump,body.air-school #jumpBtn,body.air-school #galBtn,body.air-school #flyBtn,body.air-school #breathBtn,body.air-school #seEmote,body.air-school #seWhistle,body.air-school #photoBtn,body.air-school #seMount,body.air-school #seGoal,body.air-school #questTrack,body.air-school #seWay,body.air-school #hint,body.air-school #ctx{display:none!important}
+ body.air-school #tJump,body.air-school #tGal,body.air-school #tTrick,body.air-school #touch,body.air-school #seJump,body.air-school #jumpBtn,body.air-school #galBtn,body.air-school #flyBtn,body.air-school #breathBtn,body.air-school #seEmote,body.air-school #seWhistle,body.air-school #photoBtn,body.air-school #seMount,body.air-school #seGoal,body.air-school #questTrack,body.air-school #seWay,body.air-school #hint,body.air-school #ctx,body.air-card-open #seRidePace,body.air-school #rushQuick{display:none!important}
  body.se-screen-open .air-chip,body.se-screen-open .air-say,body.se-screen-open .air-hold,body.se-screen-open .air-arrow,body.se-screen-open .air-card,body.se-screen-open .air-stop.lone,body.freecam .air-chip,body.freecam .air-say,body.freecam .air-hold,body.freecam .air-arrow,body.freecam .air-card,body.posing .air-chip,body.posing .air-say,body.posing .air-hold,body.posing .air-arrow{display:none!important}
  @media(max-height:500px){.air-chip{top:calc(8px + env(safe-area-inset-top));padding:6px 7px 6px 14px}.air-chip b{font-size:15px}.air-chip span{font-size:13px}.air-say{top:calc(66px + env(safe-area-inset-top));font-size:16px;padding:7px 14px}.air-card{bottom:calc(8px + env(safe-area-inset-bottom));padding:12px 18px 14px}.air-card h2{font-size:22px}.air-card p{font-size:15px;margin:3px 0}.air-feathers{margin:4px 0}.air-feathers svg{width:40px;height:50px}.air-buttons{margin-top:8px}#airWings{width:108px;height:108px}#airDown{width:80px;height:80px;right:calc(138px + env(safe-area-inset-right))}}
  @media(max-width:560px){.air-chip{gap:9px;padding-left:13px}.air-dots{display:none}.air-stop{padding:9px 12px}}
@@ -33,7 +33,7 @@ export function createHud(G,{flights,onStop,onAgain,onNext,onDone,name=()=>'',hi
  const wings=make('button','air-hold',wingArt+'Wings'),downB=make('button','air-hold',downArt+'Down');wings.id='airWings';downB.id='airDown';wings.type=downB.type='button';
  const arrow=make('div','air-arrow','<svg viewBox="0 0 60 60" width="58" height="58" aria-hidden="true"><circle cx="30" cy="30" r="24" fill="#fffbf0e8"/><path d="M19 36 30 20l11 16-11-5Z" fill="#c98f2d" stroke="#8a5f17" stroke-width="1.5" stroke-linejoin="round"/></svg>'),spin=arrow.firstChild;
  const card=make('section','air-card');card.setAttribute('role','dialog');card.setAttribute('aria-label','After the flight');
- const press=()=>flights().press;let f=null,quiet=false,sayT=0,last='',V=null;
+ const press=()=>flights().press;let tut=null,f=null,quiet=false,sayT=0,last='',V=null;
  for(const [b,key] of [[wings,'beat'],[downB,'down']]){
   const set=on=>{press()[key]=on;b.classList.toggle('on',on);};
   b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(_){ }set(true);});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>set(false));
@@ -46,7 +46,7 @@ export function createHud(G,{flights,onStop,onAgain,onNext,onDone,name=()=>'',hi
  const title=chip.querySelector('b'),line=chip.querySelector('span'),dots=chip.querySelector('.air-dots');
  function tell(text,seconds=4.2){if(quiet||!text)return;say.textContent=text;say.hidden=false;sayT=seconds;}
  return{
-  begin(flight){f=flight;quiet=!!f.spec.quiet;last='';sayT=0;say.hidden=card.hidden=arrow.hidden=true;document.body.classList.add('air-school');
+  begin(flight){f=flight;if(tut===null)tut=globalThis._flyTut||0;globalThis._flyTut=1;document.body.classList.remove('air-card-open');quiet=!!f.spec.quiet;last='';sayT=0;say.hidden=card.hidden=arrow.hidden=true;document.body.classList.add('air-school');
    if(quiet){chip.hidden=true;stopB.classList.add('lone');document.body.appendChild(stopB);}else{stopB.classList.remove('lone');chip.appendChild(stopB);chip.hidden=false;}
    wings.hidden=downB.hidden=!thumbs();downB.hidden=true;title.textContent=name(f);dots.innerHTML=f.herd?'':f.run.rings.map(()=>'<i></i>').join('');
    if(!quiet)tell(thumbs()?'Hold Wings to take off.':'Hold Space to take off.',99);},
@@ -66,8 +66,8 @@ export function createHud(G,{flights,onStop,onAgain,onNext,onDone,name=()=>'',hi
    arrow.hidden=false;arrow.style.transform='translate('+(w/2+X*k).toFixed(0)+'px,'+(h/2-Y*k).toFixed(0)+'px)';spin.style.transform='rotate('+(a*180/Math.PI).toFixed(0)+'deg)';},
   result(flight,extra={}){const s=flight.result,x={...extra,...flight.paid};chip.hidden=true;
    card.innerHTML='<h2>'+esc(s.feathers===3?'What a flight!':s.feathers===2?'Lovely flying.':'Safe and sound.')+'</h2><div class="air-feathers" role="img" aria-label="'+s.feathers+' of 3 feathers">'+[0,1,2].map(i=>featherSvg(i<s.feathers)).join('')+'</div><p>'+esc(s.line)+'</p><p>'+(flight.herd?'In your place '+s.rings+' of '+s.of+' beats':s.rings===s.of?'All '+s.of+' rings':s.rings+' of '+s.of+' rings')+(x.coins?' &middot; +'+x.coins+' coins':'')+'</p>'+(x.ribbon?'<div class="air-ribbon"><i style="background:'+ribbonColour(x.ribbon)+'"></i>A '+esc(x.ribbon)+' ribbon for this flight</div>':'')+'<div class="air-buttons"><button type="button" class="first" data-air="again">Again</button>'+(x.next?'<button type="button" data-air="next">Next: '+esc(x.next)+'</button>':'')+'<button type="button" data-air="done">Done</button></div>';
-   card.hidden=false;},
-  end(){f=null;document.body.classList.remove('air-school');for(const e of[chip,say,wings,downB,arrow,card])e.hidden=true;if(stopB.classList.contains('lone')){stopB.classList.remove('lone');chip.appendChild(stopB);}press().beat=press().down=false;wings.classList.remove('on');downB.classList.remove('on');},
+   card.hidden=false;document.body.classList.add('air-card-open');},
+  end(){f=null;if(tut!==null){globalThis._flyTut=tut;tut=null;}document.body.classList.remove('air-school','air-card-open');for(const e of[chip,say,wings,downB,arrow,card])e.hidden=true;if(stopB.classList.contains('lone')){stopB.classList.remove('lone');chip.appendChild(stopB);}press().beat=press().down=false;wings.classList.remove('on');downB.classList.remove('on');},
   get card(){return!card.hidden;}
  };
 }
