@@ -306,6 +306,21 @@ The coats and the eyes are drawn at load by code written for Meadowlark Ranch
 (`assets/pet-skin.js`). No texture or model
 was added for them, and the .glb files are unchanged.
 
+### The wild animals of the island (no new files)
+
+The wild animals reuse the files above, reshaped and recoloured at load by code
+written for Meadowlark Ranch (`assets/wild-animals.mjs`, `assets/wild-doe.js`,
+`assets/pet-fox.js`, `assets/pet-skin.js`). The credit lines above cover them:
+
+- cottontail rabbit: "Arctic Hare" (snowhare.glb), Carnegie Museum of Natural
+  History (CMP Innovation Studio), CC BY 4.0
+- doe and fawn: "Fawn_A1" (mossfawn.glb), Assets_Animated, CC BY 4.0
+- sheep: "Animated Sheep" (lamb.glb), igor-lir, CC BY 4.0
+- coyote: "Animated Dog Shiba Inu" (shiba.glb), quander, CC BY 4.0
+
+The hens, mallards, bluebirds, butterflies and trout are original Meadowlark
+Ranch models built in code (`assets/wild-birds.mjs`, `assets/small-life.mjs`).
+
 ## Restrictions
 
 - Noncommercial sources are flagged with `"restrictions": ["noncommercial"]` in

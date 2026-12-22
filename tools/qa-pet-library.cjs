@@ -71,10 +71,12 @@ const HOME={x:-100,z:400,h:Math.PI};
  const activate=async k=>{await page.evaluate(([k,H])=>{const Q=window.__PL,G=Q.G;G.hidePanels();G.save.sync(s=>{s.petList=Array.from(new Set([...(s.petList||[]),k]));});Q.reset(H.x,H.z,H.h);if(G.pets.active()!==k)G.pets.setActive(k);else G.pets.rebuild();window.advanceTime(50);},[k,HOME]);return settle();};
 
  /* ---- 1. make() stays drawn and synchronous -------------------------------------------------------- */
+ /* the wild animals and the goats load their own bodies while the game starts: only what make() asks for counts here */
+ await page.waitForFunction(()=>(window.__features.world?.wildAnimals?.status||'ready')!=='loading',null,{timeout:120000});await page.waitForTimeout(500);const beforeMake=requests.length;
  const M=await page.evaluate(()=>{const G=window.__features,out={handles:!!(G.petModels.real&&G.petModels.loadReal&&G.petModels.useManifest&&'debugFail' in G.petModels),installed:G.installed.includes('pet-models')};
   out.made=G.pets.PETS3.map(r=>{const P=G.pets.make(r.key);return {k:r.key,drawn:!!(P.body&&P.bodyPivot.visible),real:P.real===undefined};});return out;});
  await page.waitForTimeout(300);
- const glbAfterMake=requests.filter(u=>/\.glb/.test(u));
+ const glbAfterMake=requests.slice(beforeMake).filter(u=>/\.glb/.test(u));
  check('pet-models installed with the real-body handles (real, loadReal, useManifest, debugFail)',M.installed&&M.handles,M);
  check('make() builds all fifteen (or more) drawn pets synchronously and fetches no model',M.made.length>=15&&M.made.every(m=>m.drawn&&m.real)&&glbAfterMake.length===0,{glb:glbAfterMake});
 
