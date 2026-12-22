@@ -116,7 +116,7 @@ export function install(G){
   noon:{key:4.50,fill:1.12,air:.10,eye:1.32,bloom:1.0},
   low :{key:5.30,fill:1.34,air:.42,eye:1.30,bloom:1.6},
   rain:{key:0.95,fill:1.80,air:0,eye:1.26,bloom:1.0},
-  night:{key:1.60,fill:1.70,air:.04,eye:1.55,bloom:1.6},
+  night:{key:2.20,fill:3.50,air:.04,eye:2.10,bloom:1.6},
  };
 
  /* ================= 4. cloud shadows ================= */
