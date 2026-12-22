@@ -13,7 +13,8 @@
 //  4. People and animals are culled as a whole, by a sphere that follows them.
 //  5. Fields of instances and large meshes draw only their visible part
 //     (world-render-views.mjs).
-//  6. Subtrees at rest are marked, so the renderer rechecks their matrices less often.
+//  6. Cells of the same plant are drawn together (world-instance-pools.mjs).
+//  7. Subtrees at rest are marked, so the renderer rechecks their matrices less often.
 //
 // Every source mesh stays in the scene graph, untouched, as the owner of picking,
 // collision, visibility and gameplay. As soon as one moves, hides or changes
@@ -24,7 +25,8 @@
 //  16 still caster      32 nothing below casts and moves
 //  64 skip in mirror   128 skip whole subtree in mirror
 // 256 nothing below is a still caster
-import {createWorldRenderViews} from './world-render-views.mjs?v=world-render-views-1';
+import {createWorldRenderViews} from './world-render-views.mjs?v=world-render-views-2';
+import {createWorldInstancePools} from './world-instance-pools.mjs?v=world-instance-pools-1';
 import {setRenderDetail,clearRenderDetail} from './render-detail.mjs?v=render-detail-1';
 const SELF=1,TREE=2,NOCAST=4,NOCAST_TREE=8,STILL=16,STILL_TREE=32,MIRROR=64,MIRROR_TREE=128,MOVING_TREE=256,REST=512;
 const OWN=SELF|NOCAST|STILL|MIRROR,TREES=TREE|NOCAST_TREE|STILL_TREE|MIRROR_TREE|MOVING_TREE;
@@ -44,6 +46,8 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  const TIERS={high:{pixel:.9,shadow:1.6,mirror:2.4},medium:{pixel:1.4,shadow:2.4,mirror:3},low:{pixel:2.6,shadow:4,mirror:4}};
  let tier=TIERS.high,viewBudget=0;
  const views=createWorldRenderViews({THREE:T,camera,renderer,pixel:()=>tier.pixel*.5});
+ const pools=createWorldInstancePools({THREE:T,group,camera,renderer,views,pixel:()=>tier.pixel*.5,
+  hidden:o=>{o.cullState|=SELF|MIRROR;if(o.renderView)views.drop(o.renderView);},release:o=>{o.cullState&=~(SELF|MIRROR);markParents(o);}});
 
  /* ---------- what may be baked ---------- */
  const ownHook=o=>hooks.some(k=>Object.prototype.hasOwnProperty.call(o,k));
@@ -254,6 +258,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  T.Object3D.onDetached=root=>{
   if(!state.enabled||root===group)return;
   root.traverse(o=>{const r=o.renderRecord;if(!r)return;
+   if(r.pool)pools.eject(o);
    if(r.entry){eject(r.entry);r.strikes--;}
    else if(o.cullState&STILL){o.cullState&=~STILL;r.still=0;markParents(o);state.shadow.dirty=true;}});
  };
@@ -312,8 +317,10 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
     if(size>=0){if(size<tier.pixel)bits|=SELF;if(size<tier.mirror)bits|=MIRROR;if(size<tier.shadow)bits|=NOCAST;}
    }
    if(casts&&r.still>=STILL_CYCLES){bits|=STILL;}
+   if(o.isInstancedMesh&&!r.pool&&!r.moves&&!r.unpooled&&r.pooledAs!==o.geometry&&o.count&&state.enabled){r.pooledAs=o.geometry;pools.consider(o,r);}
+   if(r.pooled)bits|=SELF|MIRROR;
   }
-  if(visible&&!r.moves&&!o.renderView&&!r.entry&&r.viewed!==o.geometry&&viewBudget>0){
+  if(visible&&!r.moves&&!o.renderView&&!r.entry&&!r.pooled&&r.viewed!==o.geometry&&viewBudget>0){
    // Rows may stream with the rider, so instances need not be still; a mesh must.
    if(o.isInstancedMesh){if(o.count){r.viewed=o.geometry;if(views.considerInstances(o))viewBudget--;}}
    else if(o.isMesh&&o.constructor===T.Mesh&&r.still>=STILL_CYCLES){r.viewed=o.geometry;if(views.considerCells(o))viewBudget-=4;}
@@ -366,6 +373,8 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
    actors.set(root,actor);setRenderDetail(root,actor);
   }
   r.actor=actor;r.actorParent=o.parent;
+  for(let p=o.parent;p&&p!==actor.root.parent;p=p.parent)p.sweep=true;
+  for(let p=o.skeleton.bones[0];p&&p!==scene&&p!==actor.root.parent;p=p.parent)p.sweep=true;
  }
  const actorFrustum=new T.Frustum(),viewProjection=new T.Matrix4();
  function follow(){
@@ -424,6 +433,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   return false;
  }
  function endCycle(){
+  pools.settle();
   const now=changingMaterials();if(now.length!==changing){changing=now.length;for(const row of now)live.add(row.mat||row);}
   const used=new Set();for(const cls of classes.values())for(const e of cls.members)if(!e.dead)used.add(e.material);
   for(const [m,s] of signatures){
@@ -471,6 +481,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   else walk(covered?4000:700);
   if(cycle!==state.cycle)for(const c of queue){c.waited++;c.settled=c.size===c.members.size||c.waited>8;c.size=c.members.size;}
   for(const e of near)if(!e.dead&&!valid(e))eject(e);
+  pools.check();
   follow();T.Object3D.restFrame=T.Object3D.restFrame%1e9+1;
   build(milliseconds);
   state.classes=classes.size;state.building=queue.length+(job?1:0);
@@ -485,12 +496,12 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   state.enabled=!!on;
   if(!on){
    for(const cls of classes.values()){for(const e of cls.members)eject(e);for(const mesh of cls.meshes){mesh.removeFromParent();mesh.geometry.dispose();}}
-   for(const root of actors.keys()){root.cullSphere=null;root.asleep=false;clearRenderDetail(root);}actors.clear();views.clear();T.Object3D.restFrame=0;
+   for(const root of actors.keys()){root.cullSphere=null;root.asleep=false;clearRenderDetail(root);}actors.clear();pools.clear();views.clear();T.Object3D.restFrame=0;
    classes.clear();queue=[];job=null;near.length=0;state.members=0;
-   scene.traverse(o=>{if(o!==group){o.cullState=0;o.resting=false;if(o.renderRecord){o.renderRecord.strikes=0;o.renderRecord.still=0;o.renderRecord.entry=null;o.renderRecord.material=null;o.renderRecord.viewed=null;}}});
+   scene.traverse(o=>{if(o!==group){o.cullState=0;o.resting=false;if(o.renderRecord){o.renderRecord.strikes=0;o.renderRecord.still=0;o.renderRecord.entry=null;o.renderRecord.material=null;o.renderRecord.viewed=null;o.renderRecord.pooledAs=null;}}});
   }
   state.shadow.dirty=true;
  }
- function inspect(){let triangles=0,verts=0,meshes=0;for(const c of classes.values())if(c.built){triangles+=c.built.triangles;verts+=c.built.verts;meshes++;}return {...state,shadow:state.shadow.renders,meshes,triangles,verts,near:near.length,actors:actors.size,views:{...views.state}};}
+ function inspect(){let triangles=0,verts=0,meshes=0;for(const c of classes.values())if(c.built){triangles+=c.built.triangles;verts+=c.built.verts;meshes++;}return {...state,shadow:state.shadow.renders,meshes,triangles,verts,near:near.length,actors:actors.size,views:{...views.state},pools:{...pools.state}};}
  return {state,group,update,flush,setEnabled,restore,inspect,classes};
 }

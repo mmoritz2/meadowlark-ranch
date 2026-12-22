@@ -7181,6 +7181,7 @@ function clearSubtreeState( object ) {
 		o.cullState &= ~ ( 2 | 8 | 32 | 128 | 256 );
 		o.cullSphere = null;
 		o.asleep = false;
+		o.flat = null;
 		o.resting = false;
 
 	}
@@ -7206,6 +7207,13 @@ function wake( object ) {
 }
 
 const _placed = /*@__PURE__*/ new Matrix4();
+
+// Objects that refresh in a way of their own (cameras, helpers) are asked to do so.
+function sweeps( object ) {
+
+	return object.updateMatrixWorld === Object3D.prototype.updateMatrixWorld || object.isSkinnedMesh === true && object.updateMatrixWorld === SkinnedMesh.prototype.updateMatrixWorld;
+
+}
 
 class Object3D extends EventDispatcher {
 
@@ -7293,6 +7301,10 @@ class Object3D extends EventDispatcher {
 		this.cullSphere = null;
 
 		this.lastProgram = 0; // id of the shader it was last drawn with, for the draw order
+
+		// sweep: refresh everything below from one flat list, see sweepBelow().
+		this.sweep = false;
+		this.flat = null;
 
 		// asleep: out of sight, set by world-render-batches; staleBelow: its parts are not placed yet.
 		this.asleep = false;
@@ -7575,6 +7587,7 @@ class Object3D extends EventDispatcher {
 
 			object.parent = null;
 			this.children.splice( index, 1 );
+			for ( let o = this; o !== null; o = o.parent ) o.flat = null;
 
 			// Its copy in a shared batch or a cached shadow map has to go with it.
 			if ( Object3D.onDetached !== null ) Object3D.onDetached( object );
@@ -7850,6 +7863,8 @@ class Object3D extends EventDispatcher {
 
 		this.staleBelow = false;
 
+		if ( this.sweep === true ) return this.sweepBelow( force );
+
 		// update children
 
 		const children = this.children;
@@ -7863,6 +7878,66 @@ class Object3D extends EventDispatcher {
 				child.updateMatrixWorld( force );
 
 			}
+
+		}
+
+	}
+
+	// A horse has seven hundred bones and is refreshed a dozen times per frame, after
+	// each layer of its pose. Its nodes are kept in one list, parents first, and gone
+	// through in a loop; the list is made again when anything is added or removed.
+	sweepBelow( force ) {
+
+		if ( this.flat === null ) {
+
+			const nodes = [], ends = [], gather = parent => {
+
+				for ( const child of parent.children ) {
+
+					const at = nodes.length;
+					nodes.push( child ); ends.push( 0 );
+					if ( sweeps( child ) ) gather( child );
+					ends[ at ] = nodes.length;
+
+				}
+
+			};
+
+			gather( this );
+			this.flat = { nodes, ends };
+
+		}
+
+		const nodes = this.flat.nodes, ends = this.flat.ends, clock = Object3D.restClock;
+
+		for ( let i = 0, l = nodes.length; i < l; ) {
+
+			const o = nodes[ i ], parent = o.parent;
+
+			if ( o.matrixWorldAutoUpdate === false && force !== true || clock !== 0 && ( o.visible === false && o.worldVersion !== 0 && ( ( o.id + clock ) & 15 ) !== 0 ||
+				o.resting === true && o.matrixWorldNeedsUpdate === false && ( ( o.id + clock ) & 3 ) !== 0 && parent.resting !== true && o._parentWorldVersion === parent.worldVersion ) ) {
+
+				i = ends[ i ];
+				continue;
+
+			}
+
+			if ( ends[ i ] === i + 1 && sweeps( o ) === false ) {
+
+				o.updateMatrixWorld( force );
+				i ++;
+				continue;
+
+			}
+
+			if ( o.matrixAutoUpdate === true ) o.refreshMatrix();
+			if ( o.matrixWorldNeedsUpdate === true || o._parentWorldVersion !== parent.worldVersion ) o.placeInWorld();
+			else if ( force === true && o.matrixAutoUpdate === false ) o.replaceInWorld();
+
+			o.staleBelow = false;
+			if ( o.isSkinnedMesh === true ) o.followBind();
+
+			i ++;
 
 		}
 
@@ -32503,12 +32578,19 @@ class SkinnedMesh extends Mesh {
 
 		const positionAttribute = geometry.getAttribute( 'position' );
 
-		for ( let i = 0; i < positionAttribute.count; i ++ ) {
+		// The sphere is taken once, from whatever pose the figure happens to have, and
+		// only orders and culls it: an even sample of a dense body with some room to
+		// spare is as good, and does not hold up the frame it first appears in.
+		const step = Math.max( 1, Math.floor( positionAttribute.count / 400 ) );
+
+		for ( let i = 0; i < positionAttribute.count; i += step ) {
 
 			this.getVertexPosition( i, _vertex );
 			this.boundingSphere.expandByPoint( _vertex );
 
 		}
+
+		if ( step > 1 ) this.boundingSphere.radius *= 1.05;
 
 	}
 
@@ -32632,6 +32714,11 @@ class SkinnedMesh extends Mesh {
 	updateMatrixWorld( force ) {
 
 		super.updateMatrixWorld( force );
+		this.followBind();
+
+	}
+
+	followBind() {
 
 		if ( this.bindMode === AttachedBindMode ) {
 
@@ -50761,6 +50848,7 @@ class AnimationMixer extends EventDispatcher {
 		this._nActiveBindings = 0;
 
 		this._bindingsByRootAndName = {}; // inside: Map< name, PropertyMixer >
+		this._bindingCounts = new Map(); // how many names each of them holds
 
 
 		this._controlInterpolants = []; // same game as above
@@ -50981,6 +51069,7 @@ class AnimationMixer extends EventDispatcher {
 
 		}
 
+		if ( ( trackName in bindingByName ) === false ) this._bindingCounts.set( bindingByName, ( this._bindingCounts.get( bindingByName ) || 0 ) + 1 );
 		bindingByName[ trackName ] = binding;
 
 		binding._cacheIndex = bindings.length;
@@ -51004,9 +51093,13 @@ class AnimationMixer extends EventDispatcher {
 		bindings[ cacheIndex ] = lastInactiveBinding;
 		bindings.pop();
 
+		// Counted, because listing the remaining names for every one of a horse's two
+		// thousand tracks took a quarter of a second when a distant copy was let go.
+		const left = this._bindingCounts.get( bindingByName ) - ( trackName in bindingByName ? 1 : 0 );
+		this._bindingCounts.set( bindingByName, left );
 		delete bindingByName[ trackName ];
 
-		if ( Object.keys( bindingByName ).length === 0 ) {
+		if ( left === 0 ) {
 
 			delete bindingsByRoot[ rootUuid ];
 

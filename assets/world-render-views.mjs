@@ -33,6 +33,7 @@ export function createWorldRenderViews({THREE:T,camera,renderer,pixel=()=>.45}){
   const a=yaw+wedge.half,b=yaw-wedge.half; // inward normals of the two edges
   wedge.lx=-Math.cos(a);wedge.lz=Math.sin(a);wedge.rx=Math.cos(b);wedge.rz=-Math.sin(b);
  }
+ const aimOnce=()=>{if(!wedge.serial||frame!==renderer.info.render.frame){frame=renderer.info.render.frame;aim();}};
  function instances(mesh){
   const source=mesh.geometry,capacity=mesh.instanceMatrix.count,matrix=new T.InstancedBufferAttribute(new Float32Array(capacity*16),16);matrix.setUsage(T.DynamicDrawUsage);
   const view={isInstancedMesh:true,active:false,count:0,geometry:shareGeometry(source,source.index),instanceMatrix:matrix,instanceColor:null,ranges:null,mesh,source,kind:'instances',
@@ -43,7 +44,7 @@ export function createWorldRenderViews({THREE:T,camera,renderer,pixel=()=>.45}){
    if(from!==camera){if(!(renderer.cullSelfMask&64))view.active=false;return;} // the mirror looks the same way
    const color=mesh.instanceColor;
    if(mesh.geometry!==source||mesh.instanceMatrix.count!==capacity||!mesh.instanceMatrix.array||color&&(color.itemSize!==3||!color.array)){drop(view);return;}
-   if(!wedge.serial||frame!==renderer.info.render.frame){frame=renderer.info.render.frame;aim();}
+   aimOnce();
    const changed=view.version!==mesh.instanceMatrix.version||view.rows!==mesh.count||color&&view.colors!==color.version;
    if(view.serial===wedge.serial&&!changed)return;
    view.serial=wedge.serial;view.geometry.drawRange=source.drawRange;
@@ -112,7 +113,7 @@ export function createWorldRenderViews({THREE:T,camera,renderer,pixel=()=>.45}){
  function drop(view){view.active=false;views.delete(view);if(view.mesh.renderView===view)view.mesh.renderView=null;state[view.kind==='cells'?'meshes':'instanced']--;view.dispose();}
  function adopt(mesh,view){if(!view)return false;mesh.renderView=view;views.add(view);state[view.kind==='cells'?'meshes':'instanced']++;return true;}
  return {
-  state,drop,
+  state,drop,wedge,aimOnce,
   considerInstances(mesh){
    const g=mesh.geometry,a=mesh.instanceMatrix;if(mesh.renderView||!a?.array||a.count<6||Object.keys(g.morphAttributes).length||g.isInstancedBufferGeometry)return false;
    if((g.index?g.index.count:g.attributes.position.count)/3*a.count<12000||mesh.instanceColor&&mesh.instanceColor.itemSize!==3)return false;
