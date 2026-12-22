@@ -187,7 +187,7 @@ export const WING_PALETTES={
  // small feathers on the arm, secondaries, primaries, the tips; tip2 carries a second colour out along the hand;
  // pearl: how little of the ground's colour shows on the underside
  griffin:{cov:'#9a6a30',sec:'#a97a3c',prim:'#6e4b26',tip:'#38261a',sheen:'#ffe0aa'},
- white:{pearl:1,coat:'#d3d2d1',cov:'#b3b0ad',sec:'#cbc7c2',prim:'#d0ccc7',tip:'#dedbd6',sheen:'#ffffff'},
+ white:{pearl:1,coat:'#d3d2d1',cov:'#bcb9b6',sec:'#cbc7c2',prim:'#d0ccc7',tip:'#dedbd6',sheen:'#ffffff'},
  fire:{coat:'#5a2412',cov:'#33100a',sec:'#7c220c',prim:'#a83a10',tip:'#e8862c',glow:'#ff5a14',g:.34,flow:[5,.55,.75],ember:1,sheen:'#ffb070'},
  aurora:{cov:'#173c40',sec:'#2f7c74',prim:'#4aa694',tip:'#a8f0cf',tip2:'#8f86e6',glow:'#3fe0a8',glow2:'#6a5cff',g:.11,flow:[4,.35,.65],sheen:'#b8ffe4'},
  galaxy:{cov:'#14142c',sec:'#262350',prim:'#4a4384',tip:'#b0a6de',tip2:'#7fa6e8',glow:'#7a6ae0',g:.07,flow:[3,.3,.5],sheen:'#a8a0ff'},
@@ -454,7 +454,7 @@ export function createFeatheredWings(THREE){
   if(P.pearl&&u.coat){const h=new THREE.Color(u.coat),l=3/(h.r+h.g+h.b);for(const x of [cov,coat,pale]){x.r*=h.r*l;x.g*=h.g*l;x.b*=h.b*l;}}
   kinds.forEach((rows,kind)=>{rows.forEach((r,i)=>{
    if(!kind)c.copy(sec).lerp(prim,smooth(.35,.75,r.span));
-   else if(r.body)c.copy(cov).lerp(coat,smooth(.30,1.0,r.fluff+r.j2*.22)).multiplyScalar(.79);
+   else if(r.body)c.copy(cov).lerp(coat,smooth(.30,1.0,r.fluff+r.j2*.22)).multiplyScalar(.77);
    else c.copy(cov).lerp(sec,Math.pow(r.c,2.1)).lerp(prim,.35*smooth(.6,1,r.span)*r.c);
    // The first scales of the arm still have something of the coat.
    if(kind&&!r.body&&!r.under)c.lerp(coat,.30*(1-smooth(.20,.95,r.s+r.j2*.16))*(1-r.c));
