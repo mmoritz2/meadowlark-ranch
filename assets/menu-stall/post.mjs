@@ -1,6 +1,7 @@
 /* The camera of the stall menu: contact shadows, a dusty sunbeam, a soft lens, a little bloom, film colours.
  * Everything here belongs to this screen alone; the game's own composer is not touched. */
 import * as THREE from 'three';
+import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 
 const VS='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const COMMON=`precision highp float;varying vec2 u;
@@ -36,7 +37,9 @@ void main(){vec3 c=min(texture2D(tScene,u).rgb,vec3(7.));float z=lin(rawD(u));
  vec3 e=max(max(texture2D(tScene,u+vec2(px.x,0.)).rgb,texture2D(tScene,u-vec2(px.x,0.)).rgb),max(texture2D(tScene,u+vec2(0.,px.y)).rgb,texture2D(tScene,u-vec2(0.,px.y)).rgb));c=min(c,e*1.12+.02);
  vec2 h=px*2.;vec2 b=vec2(0.);float w=0.;for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec3 q=texture2D(tAF,u+(vec2(float(x),float(y))-.5)*h*.9).rgb;float ww=1./(.02+abs(q.b-z));b+=q.rg*ww;w+=ww;}b/=w;
  float l=dot(c,vec3(.3,.6,.1));float a=mix(b.r,1.,smoothstep(1.2,5.,l));c*=pow(vec3(a),vec3(.92,1.,1.1));c+=fogCol*b.g;
- float coc=clamp(lens*(z-focus)/z,-14.,14.);gl_FragColor=vec4(c,coc);}`;
+ /* the outline of a sharp thing stays sharp: a pixel beside it is as little blurred as the thing itself, so its smooth edge survives */
+ float n=min(min(lin(rawD(u+vec2(px.x,0.))),lin(rawD(u-vec2(px.x,0.)))),min(lin(rawD(u+vec2(0.,px.y))),lin(rawD(u-vec2(0.,px.y)))));
+ float coc=clamp(lens*(z-focus)/z,-14.,14.),cn=clamp(lens*(n-focus)/n,-14.,14.);if(n<z&&abs(cn)<abs(coc))coc=cn;gl_FragColor=vec4(c,coc);}`;
 const DOF=`precision highp float;varying vec2 u;uniform sampler2D tIn;uniform vec2 px;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 void main(){vec4 c=texture2D(tIn,u);float me=abs(c.a);vec3 s=c.rgb;float w=1.,cov=me;float rot=ign(gl_FragCoord.xy)*6.2831;const float M=14.;
@@ -61,7 +64,7 @@ void main(){vec4 c=texture2D(tIn,u);vec4 b=texture2D(tDof,u);float k=smoothstep(
  float left=smoothstep(.36,.02,u.x)*max(shade,0.);float rgt=max(-shade,0.);o*=1.-rgt*(.72*smoothstep(.50,.78,u.x)*smoothstep(1.15,.55,u.y)+.45*smoothstep(.26,.0,u.y)*smoothstep(.7,.3,u.x));o*=1.-.62*left;o*=1.-.38*smoothstep(.24,0.,u.y)*max(shade,0.)*smoothstep(.55,1.,u.x);
  o=aces(o);o=mix(vec3(dot(o,vec3(.25,.65,.10))),o,1.04);o=pow(o,vec3(1./2.2));o+=(h(u*vec2(917.,613.)+fract(time))-.5)*.018*(1.-.5*dot(o,vec3(.333)));gl_FragColor=vec4(o*fade,1.);}`;
 
-export function createPost(renderer,{samples=4}={}){
+export function createPost(renderer,{samples=4,sunSize=2048}={}){
  const hf={type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,generateMipmaps:false};
  const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,2,0,0,2],2));
  const tri=new THREE.Mesh(geo);tri.frustumCulled=false;const S=new THREE.Scene();S.add(tri);
@@ -70,18 +73,22 @@ export function createPost(renderer,{samples=4}={}){
  const m={af:mk(AO_FOG,{...base(),tSun:{value:null},sunM:{value:new THREE.Matrix4()},projM:{value:new THREE.Matrix4()},cam:{value:new THREE.Vector3()},sunDir:{value:new THREE.Vector3()},time:{value:0},dust:{value:.3},wall:{value:-5.3}}),
   blur:mk(BLUR,{...base(),tIn:{value:null},dir:{value:new THREE.Vector2()}}),comp:mk(COMP,{...base(),tScene:{value:null},tAF:{value:null},fogCol:{value:new THREE.Color(1,.78,.5)},focus:{value:1.6},lens:{value:4.5}}),
   dof:mk(DOF,{tIn:{value:null},px:{value:new THREE.Vector2()}}),down:mk(DOWN,{tIn:{value:null},px:{value:new THREE.Vector2()},th:{value:0}}),up:mk(UP,{tIn:{value:null},tLow:{value:null},px:{value:new THREE.Vector2()}}),
-  final:mk(FINAL,{tIn:{value:null},tDof:{value:null},tBloom:{value:null},px:{value:new THREE.Vector2()},exposure:{value:1},time:{value:0},fade:{value:1},shade:{value:1},dim:{value:0}})};
+  final:mk(FINAL,{tIn:{value:null},tDof:{value:null},tBloom:{value:null},px:{value:new THREE.Vector2()},exposure:{value:1},time:{value:0},fade:{value:1},shade:{value:1},dim:{value:0}}),
+  /* last of all the outlines: what the samples and the soft shadows left in steps is smoothed on the finished picture */
+  edge:new THREE.ShaderMaterial({vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:FXAAShader.fragmentShader,uniforms:{tDiffuse:{value:null},resolution:{value:new THREE.Vector2()}},depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.NoBlending})};
  let R=null,W=0,H=0;const sun={rt:null,cam:null};
- function resize(w,h){if(w===W&&h===H)return;W=w;H=h;if(R){R.scene.depthTexture.dispose();for(const k of['scene','af','ab','comp','dof'])R[k].dispose();R.mips.forEach(t=>t.dispose());R.ups.forEach(t=>t.dispose());}
+ /* the pictures in between are given back whenever the menu is closed */
+ function free(){if(!R)return;R.scene.depthTexture.dispose();for(const k of['scene','af','ab','comp','dof','out'])R[k].dispose();R.mips.forEach(t=>t.dispose());R.ups.forEach(t=>t.dispose());R=null;W=H=0;}
+ function resize(w,h){if(w===W&&h===H)return;free();W=w;H=h;
   const hw=Math.ceil(w/2),hh=Math.ceil(h/2),rt=(a,b,o={})=>new THREE.WebGLRenderTarget(a,b,{...hf,...o});
   const dt=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);dt.minFilter=dt.magFilter=THREE.NearestFilter;
-  R={scene:rt(w,h,{depthBuffer:true,samples,depthTexture:dt}),af:rt(hw,hh),ab:rt(hw,hh),comp:rt(w,h),dof:rt(hw,hh),mips:[],ups:[]};
+  R={scene:rt(w,h,{depthBuffer:true,samples,depthTexture:dt}),af:rt(hw,hh),ab:rt(hw,hh),comp:rt(w,h),dof:rt(hw,hh),out:rt(w,h,{type:THREE.UnsignedByteType}),mips:[],ups:[]};
   let a=hw,b=hh;for(let i=0;i<6;i++){a=Math.max(2,a>>1);b=Math.max(2,b>>1);R.mips.push(rt(a,b));if(i<5)R.ups.push(rt(a,b));}}
  function pass(mat,target){tri.material=mat;renderer.setRenderTarget(target);renderer.render(S,cam);}
  /* what the sun can see of the building, drawn once: the beam is cut out by the real door and roof */
  function bakeSun(scene,dir,center,half,depth){const c=new THREE.OrthographicCamera(-half[0],half[0],half[1],-half[1],0,depth);c.position.copy(center).addScaledVector(dir,-depth/2);c.lookAt(center);c.updateMatrixWorld();
-  const n=2048;const dt=new THREE.DepthTexture(n,n,THREE.UnsignedIntType);sun.rt=new THREE.WebGLRenderTarget(n,n,{depthBuffer:true,depthTexture:dt,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
-  const o=scene.overrideMaterial;scene.overrideMaterial=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});const old=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(sun.rt);renderer.clear();renderer.render(scene,c);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=old;scene.overrideMaterial=o;
+  const n=sunSize;const dt=new THREE.DepthTexture(n,n,THREE.UnsignedIntType);sun.rt=new THREE.WebGLRenderTarget(n,n,{depthBuffer:true,depthTexture:dt,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+  const o=scene.overrideMaterial;const flat=scene.overrideMaterial=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});const old=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(sun.rt);renderer.clear();renderer.render(scene,c);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=old;scene.overrideMaterial=o;flat.dispose();
   m.af.uniforms.tSun.value=dt;m.af.uniforms.sunM.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);m.af.uniforms.sunDir.value.copy(dir);sun.matrix=m.af.uniforms.sunM.value;sun.depth=dt;return sun;}
  function render(scene,camera,o){
   const hw=R.af.width,hh=R.af.height;renderer.setRenderTarget(R.scene);renderer.clear();renderer.render(scene,camera);
@@ -92,7 +99,7 @@ export function createPost(renderer,{samples=4}={}){
   q=m.dof.uniforms;q.tIn.value=R.comp.texture;q.px.value.set(1/W,1/H);pass(m.dof,R.dof);
   let src=R.comp.texture,sw=W,sh=H;q=m.down.uniforms;for(let i=0;i<R.mips.length;i++){q.tIn.value=src;q.px.value.set(1/sw,1/sh);q.th.value=i?0:.9;pass(m.down,R.mips[i]);src=R.mips[i].texture;sw=R.mips[i].width;sh=R.mips[i].height;}
   let low=R.mips.at(-1);q=m.up.uniforms;for(let i=R.ups.length-1;i>=0;i--){q.tIn.value=R.mips[i].texture;q.tLow.value=low.texture;q.px.value.set(1/low.width,1/low.height);pass(m.up,R.ups[i]);low=R.ups[i];}
-  q=m.final.uniforms;q.tIn.value=R.comp.texture;q.tDof.value=R.dof.texture;q.tBloom.value=R.ups[0].texture;q.exposure.value=o.exposure;q.time.value=o.time;q.fade.value=o.fade;q.shade.value=o.shade;q.dim.value=o.dim||0;pass(m.final,null);
+  q=m.final.uniforms;q.tIn.value=R.comp.texture;q.tDof.value=R.dof.texture;q.tBloom.value=R.ups[0].texture;q.exposure.value=o.exposure;q.time.value=o.time;q.fade.value=o.fade;q.shade.value=o.shade;q.dim.value=o.dim||0;pass(m.final,R.out);m.edge.uniforms.tDiffuse.value=R.out.texture;m.edge.uniforms.resolution.value.set(1/W,1/H);pass(m.edge,null);
  }
- return {resize,render,bakeSun,sun,m,get targets(){return R;}};
+ return {resize,render,bakeSun,free,sun,m,get targets(){return R;}};
 }

@@ -30,8 +30,8 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
  await page.goto(url,{waitUntil:'load',timeout:120000});
  await page.waitForFunction(()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_game_to_text());return s.graphics&&s.graphics.horseReady&&!s.graphics.horseLoading;}catch(e){return false;}})(),null,{timeout:180000,polling:250});
  await page.evaluate(()=>{const G=window.__features;G.save.sync(s=>{s.coins=4321;s.gems=55;});G.money.refreshWallet();});
- /* 1. Open the visible Market destination through the main menu. */
- await page.click('#seMenuBtn');await page.click('#seTiles [data-sem-main="market"]'); await page.waitForTimeout(500);
+ /* 1. Open the visible Shop word of the stall, the main menu. */
+ await page.click('#seMenuBtn');await page.click('#stall [data-st-go="shop"]');await page.waitForFunction(()=>document.body.classList.contains('se-market-open'),null,{timeout:20000}); await page.waitForTimeout(500);
  const a=await page.evaluate(()=>{
   const P=document.getElementById('shopPanel'),r=P.getBoundingClientRect(),top=document.getElementById('seMkTop');
   const side=P.querySelector('.se-mk-side'),btns=[...P.querySelectorAll('.se-mk-side [data-shoptab]')].filter(b=>b.dataset.shoptab!=='close');
@@ -90,8 +90,10 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
  await page.click('#seMkTop [data-mt="close"]'); await page.waitForTimeout(300);
  const d=await page.evaluate(()=>({shop:document.getElementById('shopPanel').style.display,cls:document.getElementById('shopPanel').classList.contains('se-mk'),body:document.body.classList.contains('se-market-open')}));
  check('the close button shuts it and takes the full-screen classes away',d.shop==='none'&&!d.cls&&!d.body,d);
- /* 6. The main menu's visible Rider destination still opens Character. */
- await page.click('#seMenuBtn');
+ /* 6. Closing it came back to the stall; the visible Rider destination under More still opens Character. */
+ await page.waitForFunction(()=>document.getElementById('seMenu').classList.contains('on'),null,{timeout:4000}).catch(()=>{});
+ check('closing the Market comes back to the stall',await page.evaluate(()=>window.__features.stallMenu.state().on));
+ await page.click('#stall [data-st-go="more"]');
  const rider=page.locator('#seTiles [data-sem-main="character"]');
  const visible=await rider.isVisible();await rider.click();
  await page.waitForFunction(()=>document.getElementById('seChar')?.classList.contains('on'));

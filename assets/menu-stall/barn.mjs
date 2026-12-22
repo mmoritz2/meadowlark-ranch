@@ -1,8 +1,11 @@
-/* The barn: the player's own stall, the aisle in front of it, and a row of four stalls across the aisle. */
+/* The barn: the player's own stall, the aisle in front of it, and a row of stalls across the aisle.
+ * The row repeats every two stalls (4.8 m, posts on the seams), so the walk past any number of horses never
+ * needs more barn than this: after a step the whole picture slips back by one repeat and nobody can tell. */
 import * as THREE from 'three';
 import {V,rng,board,rbox,tube,lathe,Builder,sheet} from './kit.mjs';
 
-export const L={XL:-2.1,XR:2.5,ZF:-2.1,ZB:-5.3,ZR:2.6,DOOR:[-1.72,-.66],DOORH:2.3,OPEN:[-4.2,-.95],OPENH:3.0,ROW:[1.5,3.9,6.3,8.7],W:2.4,END:-7.2,FAR:12.2};
+export const L={XL:-2.1,XR:2.5,ZF:-2.1,ZB:-5.3,ZR:2.6,DOOR:[-1.72,-.66],DOORH:2.3,OPEN:[-4.2,-.95],OPENH:3.0,W:2.4,END:-7.2,SEAM:2.7,TWO:4.8,PAIRS:4,FAR:13};
+export const slotX=p=>1.5+p*L.W;
 export const SUN=V(1.7,-.52,2.6).normalize();
 const warm=(r,k=1)=>{const a=.86+r()*.34;return [1.72*a*k,(1.50+r()*.08)*a*k,(1.25+r()*.12)*a*k];};       // the grey boards, warmed by age and lamplight
 
@@ -41,61 +44,71 @@ function stallFront(b,r,cx,k){                                                  
  wall(b,r,{x0:z-2.7,x1:z,y1:2.1,z:cx-w,ry:Math.PI/2,k:.8});b.add(board(w*2,2.8,.03,{r,seg:2}),'wood',{p:[cx,3.52,z-1.35],r:[Math.PI/2,0,0]},[.7,.6,.5]);
 }
 
-export function buildBarn(M){
- const r=rng(71),b=new Builder(M,'barn');const {XL,XR,ZF,ZB,ZR}=L,[d0,d1]=L.DOOR,H=2.44;
+/* Built a little at a time: whoever builds it decides when to go on, so the game never waits for a barn. */
+export function* barnSteps(M){
+ const r=rng(71),b=new Builder(M,'barn');const {XL,XR,ZF,ZB,ZR,SEAM}=L,[d0,d1]=L.DOOR,H=2.44;
  /* own stall ------------------------------------------------ */
  wall(b,r,{x0:XL,x1:d0-.06,y1:H,z:ZF});
  wall(b,r,{x0:d1+.06,x1:.62,y1:H,z:ZF});
  wall(b,r,{x0:.62,x1:XR,y1:1.32,z:ZF});b.add(board(XR-.62,.09,.08,{r}),'wood',{p:[(XR+.62)/2,1.355,ZF]},warm(r));bars(b,.66,XR,1.4,2.36,ZF);
  for(const x of[d0,d1,.62,XR])post(b,r,x,ZF+.015,x===.62?2.44:2.6,.13);
  beam(b,r,[XL-.1,2.52,ZF+.01],[XR+.1,2.52,ZF+.01],.16,.16);
- beam(b,r,[d0,2.36,ZF+.02],[d1,2.36,ZF+.02],.13,.12);
+ beam(b,r,[d0,2.36,ZF+.02],[d1,2.36,ZF+.02],.13,.12);yield;
  wall(b,r,{x0:ZF,x1:ZR,y1:2.7,z:XL,ry:Math.PI/2,k:.92});
  for(const z of[-1.0,1.4]){b.add(board(2.7,.12,.09,{r,ch:.012}),'wood',{p:[XL+.05,1.35,z],r:[0,Math.PI/2,Math.PI/2],order:'YXZ'},warm(r,.85));}
  wall(b,r,{x0:ZF,x1:ZR,y1:1.5,z:XR,ry:-Math.PI/2,k:.86});for(let z=ZF+.12;z<ZR;z+=.115)b.add(new THREE.CylinderGeometry(.0085,.0085,.96,8,1,true),'iron',{p:[XR,1.98,z]});
- wall(b,r,{x0:XL,x1:XR,y1:2.7,z:ZR,k:.8});
+ wall(b,r,{x0:XL,x1:XR,y1:2.7,z:ZR,k:.8});yield;
  /* the stall door, swung open against the left wall */
  b.at({p:[d0-.015,.09,ZF+.09],r:[0,-1.86,0]},()=>halfDoor(b,r,d1-d0-.06,1.2,.95));
  for(const y of[.42,1.0])b.add(new THREE.CylinderGeometry(.012,.012,.07,10),'iron',{p:[d0-.01,y,ZF+.09]});
  b.add(rbox(d1-d0,.05,.16,.014),'wood',{p:[(d0+d1)/2,.02,ZF],uv:[.45,.06,.2,.33]},warm(r,1.1));                       // worn sill
  /* near side of the aisle, left and right of the stall */
  wall(b,r,{x0:L.END,x1:XL,y1:H,z:ZF-.02,k:.9});for(const x of[L.END,-4.6,XL-.02])post(b,r,x,ZF,2.9,.14);
- for(const [a,c] of[[XR,4.9],[4.9,7.3],[7.3,9.7],[9.7,L.FAR]]){wall(b,r,{x0:a,x1:c,y1:1.32,z:ZF-.01,k:.95});b.add(board(c-a,.09,.08,{r}),'wood',{p:[(a+c)/2,1.355,ZF-.01]},warm(r,.9));bars(b,a,c,1.4,2.36,ZF);post(b,r,c,ZF,2.9,.14);wall(b,r,{x0:a,x1:c,y1:2.6,z:ZF+2.6,k:.5});}
- beam(b,r,[L.END,2.5,ZF-.01],[XL,2.5,ZF-.01],.15);beam(b,r,[XR,2.5,ZF-.01],[L.FAR,2.5,ZF-.01],.15);
+ wall(b,r,{x0:XR,x1:SEAM,y1:1.32,z:ZF-.01,k:.95});post(b,r,SEAM,ZF,2.9,.14);yield;
+ beam(b,r,[L.END,2.5,ZF-.01],[XL,2.5,ZF-.01],.15);beam(b,r,[XR,2.5,ZF-.01],[SEAM,2.5,ZF-.01],.15);
  /* far side */
  wall(b,r,{x0:L.OPEN[1]+.08,x1:.3,y1:2.9,z:ZB});wall(b,r,{x0:L.END,x1:L.OPEN[0]-.08,y1:2.9,z:ZB});
  for(const x of L.OPEN)post(b,r,x,ZB,3.1,.17);beam(b,r,[L.OPEN[0]-.2,3.08,ZB],[L.OPEN[1]+.2,3.08,ZB],.17,.2);
- wall(b,r,{x0:L.END,x1:L.FAR,y0:3.2,y1:3.7,z:ZB});
- for(const x of L.ROW)stallFront(b,r,x,1);post(b,r,L.ROW.at(-1)+1.2,ZB,3,.14);
- wall(b,r,{x0:ZB-2.7,x1:ZB,y1:2.6,z:L.ROW.at(-1)+1.2,ry:Math.PI/2,k:.8});
- beam(b,r,[.2,3.0,ZB],[L.FAR,3.0,ZB],.16,.16);wall(b,r,{x0:L.ROW.at(-1)+1.2,x1:L.FAR,y1:3,z:ZB,k:.9});
- /* the two ends of the aisle: open to the ranch on the left, boards on the right */
+ wall(b,r,{x0:L.END,x1:SEAM,y0:3.2,y1:3.7,z:ZB});yield;
+ stallFront(b,r,slotX(0),1);beam(b,r,[.2,3.0,ZB],[SEAM,3.0,ZB],.16,.16);yield;
+ /* the left end of the aisle, open to the yard */
  for(const z of[ZB+.35,ZF-.35])post(b,r,L.END,z,2.9,.17);beam(b,r,[L.END,2.86,ZB],[L.END,2.86,ZF],.17,.2);
  wall(b,r,{x0:ZB,x1:ZB+.35,y1:3.6,z:L.END,ry:Math.PI/2});wall(b,r,{x0:ZF-.35,x1:ZF,y1:3.6,z:L.END,ry:Math.PI/2});wall(b,r,{x0:ZB,x1:ZF,y0:2.95,y1:3.6,z:L.END,ry:Math.PI/2});
- wall(b,r,{x0:ZB,x1:ZF,y1:3.6,z:L.FAR,ry:-Math.PI/2});
  /* roof of the aisle: beams and boards, with a hayloft feel */
- for(const x of[-5.9,-3.3,-.8,.3,2.7,5.1,7.5,9.9])beam(b,r,[x,3.2,ZB-.1],[x,3.2,ZF+.1],.15,.2);
- for(let i=0;i<9;i++)beam(b,r,[L.END,3.34,ZB+.2+i*.375],[L.FAR,3.34,ZB+.2+i*.375],.35,.03);
+ for(const x of[-5.9,-3.3,-.8,.3])beam(b,r,[x,3.2,ZB-.1],[x,3.2,ZF+.1],.15,.2);
+ for(let i=0;i<9;i++)beam(b,r,[L.END,3.34,ZB+.2+i*.375],[SEAM,3.34,ZB+.2+i*.375],.35,.03);
  for(let i=0;i<13;i++)beam(b,r,[XL-.2,2.95,ZF+.2+i*.375],[XR+.2,2.95,ZF+.2+i*.375],.36,.03);                        // ceiling over the stall
- for(const z of[-.6,1.2])beam(b,r,[XL,2.84,z],[XR,2.84,z],.13,.17);
- const g=b.build();
+ for(const z of[-.6,1.2])beam(b,r,[XL,2.84,z],[XR,2.84,z],.13,.17);yield;
+ const own=yield* b.steps();
  /* floors --------------------------------------------------- */
- const f=new Builder(M,'floor');
- const aisle=new THREE.PlaneGeometry(L.FAR-L.END,3.3,60,10);aisle.rotateX(-Math.PI/2);{const p=aisle.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,(Math.sin(p.getX(i)*2.1)+Math.sin(p.getZ(i)*3.7+p.getX(i)))*.008);aisle.computeVertexNormals();}
- f.add(aisle,'dirt',{p:[(L.FAR+L.END)/2,0,(ZF+ZB)/2],uv:[11,2]},[1.05,.80,.56]);
+ const f=new Builder(M,'floor'),ground=(x0,x1)=>{const w=x1-x0,g=new THREE.PlaneGeometry(w,3.3,Math.round(w*3.2),10);g.rotateX(-Math.PI/2);const p=g.attributes.position,uv=g.attributes.uv,k=Math.PI*2/L.TWO;
+  for(let i=0;i<p.count;i++){const x=p.getX(i)+(x0+x1)/2,z=p.getZ(i);p.setY(i,(Math.sin(x*k*2)+Math.sin(z*3.7+x*k))*.008);uv.setXY(i,(x-SEAM)/L.TWO*3,z/1.6);}g.computeVertexNormals();return g;};
+ f.add(ground(L.END,SEAM),'dirt',{p:[(L.END+SEAM)/2,0,(ZF+ZB)/2]},[1.05,.80,.56]);
  const out=new THREE.PlaneGeometry(26,9);out.rotateX(-Math.PI/2);f.add(out,'dirt',{p:[-4,-.03,ZB-4.5],uv:[13,4.5]},[1.0,.95,.55]);
  const out2=new THREE.PlaneGeometry(9,14);out2.rotateX(-Math.PI/2);f.add(out2,'dirt',{p:[L.END-4.5,-.03,-3.7],uv:[4.5,7]},[1.0,.92,.55]);
- g.add(f.build({cast:false}));
- return g;
+ own.add(f.build({cast:false}));yield;
+ /* two stalls of the row, and the same two again and again ---- */
+ const c=new Builder(M,'row'),a0=SEAM,a1=SEAM+L.TWO,mid=(a0+a1)/2;
+ stallFront(c,r,slotX(1),1);yield;stallFront(c,r,slotX(2),1);yield;
+ for(const [p,q] of[[a0,mid],[mid,a1]]){wall(c,r,{x0:p,x1:q,y1:1.32,z:ZF-.01,k:.95});c.add(board(q-p,.09,.08,{r}),'wood',{p:[(p+q)/2,1.355,ZF-.01]},warm(r,.9));bars(c,p,q,1.4,2.36,ZF);post(c,r,q,ZF,2.9,.14);wall(c,r,{x0:p,x1:q,y1:2.6,z:ZF+2.6,k:.5});}yield;
+ beam(c,r,[a0,2.5,ZF-.01],[a1,2.5,ZF-.01],.15);wall(c,r,{x0:a0,x1:a1,y0:3.2,y1:3.7,z:ZB});beam(c,r,[a0,3.0,ZB],[a1,3.0,ZB],.16,.16);
+ for(const x of[a0,mid])beam(c,r,[x,3.2,ZB-.1],[x,3.2,ZF+.1],.15,.2);
+ for(let i=0;i<9;i++)beam(c,r,[a0,3.34,ZB+.2+i*.375],[a1,3.34,ZB+.2+i*.375],.35,.03);
+ const pair=yield* c.steps();{const g=new Builder(M,'row-floor');g.add(ground(a0,a1),'dirt',{p:[(a0+a1)/2,0,(ZF+ZB)/2]},[1.05,.80,.56]);pair.add(g.build({cast:false}));}
+ const row=new THREE.Group();row.name='row';row.add(pair);for(let i=1;i<L.PAIRS;i++){const q=pair.clone();q.position.x=i*L.TWO;row.add(q);}yield;
+ /* the end of the aisle always stays the same way off */
+ const e=new Builder(M,'end');wall(e,r,{x0:ZB,x1:ZF,y1:3.6,z:0,ry:-Math.PI/2,k:.8,nails:false});const end=e.build();
+ return {own,row,end};
 }
 
-/* The ranch beyond the doors: photographs taken inside the real game, at the size they were taken, so the
- * ground runs on from the door sill. Kept bright, because outside is brighter than a barn. */
+/* The ranch beyond the door: a photograph taken inside the real game, of just the piece one can see from here and
+ * with more than a screen's worth of detail in it. The ground runs on from the door sill. Kept bright, because
+ * outside is brighter than a barn. VIEW is the piece of the picture plane it covers, in metres. */
+export const VIEW={z:-6.15,x:[-5.6,-.2],y:[-.4,3.6]};
 export function buildView(loadTex){
- const G=new THREE.Group();G.name='ranch-view';
- const mk=(file,w,h,gain,uvs)=>{const t=loadTex(file,{srgb:true,repeat:false,flipY:true});const m=new THREE.ShaderMaterial({uniforms:{t:{value:t},g:{value:gain},r:{value:new THREE.Vector4(...uvs)}},vertexShader:'varying vec2 u;uniform vec4 r;void main(){u=r.xy+uv*r.zw;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'varying vec2 u;uniform sampler2D t;uniform float g;void main(){vec3 c=texture2D(t,u).rgb;c=c/(1.03-.72*c);c=mix(c,vec3(1.,.86,.62)*dot(c,vec3(.3,.6,.1)),.16);gl_FragColor=vec4(c*g,1.);}'});m.name='ranch-view';const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.castShadow=q.receiveShadow=false;G.add(q);return q;};
- const D=7.95,h=2*D*Math.tan(29*Math.PI/180),w=h*16/9,x0=-2.65-w/2,cut=(.15-x0)/w,a=mk('menu-stall/img/view-door.webp',w*cut,h,1.6,[0,0,cut,1]);a.position.set(x0+w*cut/2,1.5,1.8-D);a.name='view-door';
- const c=mk('menu-stall/img/view-aisle.webp',11*16/9,11,1.7,[0,0,1,1]);c.rotation.y=Math.PI/2;c.position.set(L.END-7,1.6,-3.9);c.name='view-aisle';
- return G;
+ const t=loadTex('menu-stall/img/view-door.webp',{srgb:true,repeat:false,flipY:true});
+ const m=new THREE.ShaderMaterial({uniforms:{t:{value:t},g:{value:1.6}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec2 u;uniform sampler2D t;uniform float g;void main(){vec3 c=texture2D(t,u).rgb;c=c/(1.03-.72*c);c=mix(c,vec3(1.,.86,.62)*dot(c,vec3(.3,.6,.1)),.10);gl_FragColor=vec4(c*g,1.);}'});m.name='ranch-view';
+ const q=new THREE.Mesh(new THREE.PlaneGeometry(VIEW.x[1]-VIEW.x[0],VIEW.y[1]-VIEW.y[0]),m);q.position.set((VIEW.x[0]+VIEW.x[1])/2,(VIEW.y[0]+VIEW.y[1])/2,VIEW.z);q.name='view-door';q.castShadow=q.receiveShadow=false;
+ return q;
 }

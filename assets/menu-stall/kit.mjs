@@ -24,17 +24,17 @@ function grime(m,{floor=.55,dust=.35}={}){
   s.fragmentShader=grimeHead+`float bH(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.7);return fract(p.x*p.y*95.43);}
 float bN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bH(i),bH(i+vec2(1,0)),f.x),mix(bH(i+vec2(0,1)),bH(i+vec2(1,1)),f.x),f.y);}
 `+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
- {vec2 q=vec2(vBarnP.x+vBarnP.z,vBarnP.y);float n=bN(q*vec2(2.3,3.1))*.6+bN(q*vec2(9.,11.))*.4;
- float low=1.-smoothstep(.05,1.15,vBarnP.y+n*.5-.25);diffuseColor.rgb*=mix(1.,${(1-floor).toFixed(3)},low);
+ {vec3 bP=vec3(mod(vBarnP.x+2.1,4.8)-2.1,vBarnP.yz);vec2 q=vec2(bP.x+bP.z,bP.y);float n=bN(q*vec2(2.3,3.1))*.6+bN(q*vec2(9.,11.))*.4;
+ float low=1.-smoothstep(.05,1.15,bP.y+n*.5-.25);diffuseColor.rgb*=mix(1.,${(1-floor).toFixed(3)},low);
  diffuseColor.rgb*=.80+.36*n;
- float up=smoothstep(.55,.95,vBarnN.y)*(.45+.55*bN(vBarnP.xz*14.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.27,.15),up*${dust.toFixed(3)});}`);
+ float up=smoothstep(.55,.95,vBarnN.y)*(.45+.55*bN(bP.xz*14.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.27,.15),up*${dust.toFixed(3)});}`);
  };
  m.customProgramCacheKey=()=>'stall-grime-'+floor+'-'+dust;return m;
 }
 /* trodden earth: the woodland ground with its leaves' colour taken out, swept paler down the middle */
 function earth(m){m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vBarnP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBarnP=(modelMatrix*vec4(transformed,1.)).xyz;');
   s.fragmentShader='varying vec3 vBarnP;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
- {float l=dot(diffuseColor.rgb,vec3(.35,.55,.1));vec3 far=texture2D(map,vMapUv*.31).rgb;float b=dot(far,vec3(.35,.55,.1));diffuseColor.rgb=vec3(1.18,1.0,.80)*(.075+l*.55)*(.65+b*2.2);
+ {float l=dot(diffuseColor.rgb,vec3(.35,.55,.1));vec3 far=texture2D(map,vMapUv/3.).rgb;float b=dot(far,vec3(.35,.55,.1));diffuseColor.rgb=vec3(1.18,1.0,.80)*(.075+l*.55)*(.65+b*2.2);
  float mid=smoothstep(1.5,.2,abs(vBarnP.z+3.7));diffuseColor.rgb*=vBarnP.z>-5.35&&vBarnP.x>-7.3?mix(.7,1.12,mid):1.;if(vBarnP.z<-5.4||vBarnP.x<-7.3)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.17,.05),.55);}`);};
  m.customProgramCacheKey=()=>'stall-earth';return m;}
 export function createMaterials(){
@@ -48,7 +48,7 @@ export function createMaterials(){
   wood:grime(std({normalScale:N(1.5),color:0xffffff,metalness:0},T.planks)),
   pine:grime(std({normalScale:N(.9),color:0xffffff,metalness:0},T.pine),{floor:.2,dust:.12}),
   leather:std({normalScale:N(.7),color:0xffffff,metalness:0,envMapIntensity:1.2},T.leather),
-  linen:std({normalScale:N(.8),color:0xffffff},T.linen),
+  linen:std({normalScale:N(.8),color:0xffffff,side:THREE.DoubleSide},T.linen),
   brass:std({color:0xa67c3e,metalness:1,roughness:.36,envMapIntensity:1.7}),
   gold:std({color:0xe6b656,metalness:1,roughness:.3,envMapIntensity:2.2}),
   iron:std({color:0x4a4744,metalness:.85,roughness:.56,envMapIntensity:1.1}),
@@ -116,8 +116,9 @@ export class Builder{
   if(q.index.array instanceof Uint16Array)q.setIndex(new THREE.BufferAttribute(new Uint32Array(q.index.array),1));
   q.applyMatrix4(m);if(!this.parts.has(mat))this.parts.set(mat,[]);this.parts.get(mat).push(q);return this;
  }
- build({cast=true,receive=true}={}){const G=new THREE.Group();G.name=this.name;
-  for(const [k,list] of this.parts){const g=mergeGeometries(list,false);if(!g)throw new Error('merge '+k);const mat=typeof k==='string'?this.M[k]:k;const m=new THREE.Mesh(g,mat);m.name=this.name+'-'+(typeof k==='string'?k:'own');m.castShadow=cast&&!mat.transparent;m.receiveShadow=receive;G.add(m);list.length=0;}
+ build(o){const w=this.steps(o);let q;while(!(q=w.next()).done);return q.value;}
+ *steps({cast=true,receive=true}={}){const G=new THREE.Group();G.name=this.name;
+  for(const [k,list] of this.parts){yield;const g=mergeGeometries(list,false);if(!g)throw new Error('merge '+k);const mat=typeof k==='string'?this.M[k]:k;const m=new THREE.Mesh(g,mat);m.name=this.name+'-'+(typeof k==='string'?k:'own');m.castShadow=cast&&!mat.transparent;m.receiveShadow=receive;G.add(m);list.length=0;}
   this.parts.clear();return G;}
 }
 const _q=new THREE.Quaternion(),_e=new THREE.Euler();

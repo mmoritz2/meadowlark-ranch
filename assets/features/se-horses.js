@@ -496,7 +496,7 @@ export function install(G){
  const msheet=()=>document.body.classList.toggle('shs-msheet',!!st.modal&&(innerWidth<=760||innerHeight<560));   // a phone's sheet or a short screen's modal: toasts go to the top, off its rows
  function openModal(kind,title,body){ st.modal=kind; root.classList.add('m'); msheet();
   modal.innerHTML='<h3>'+esc(title)+'</h3><button class="se-circ shs-mini x" data-shs="mclose" title="Close" aria-label="Close">'+K.line('close','#fff',2.8)+'</button>'+body; }
- function closeModal(){ st.modal=null; root.classList.remove('m'); modal.innerHTML=''; msheet(); }
+ function closeModal(){ if(st.petsOnly&&st.modal==='pets'){st.petsOnly=false;st.modal=null;root.classList.remove('m');modal.innerHTML='';msheet();setTimeout(closeAll,0);return;} st.petsOnly=false; st.modal=null; root.classList.remove('m'); modal.innerHTML=''; msheet(); }
  function petPic(k){ try{if(G.petArt&&typeof G.petArt.svg==='function'){const v=String(G.petArt.svg(k,30)||'');if(/^\s*<svg[\s>]/i.test(v)&&!/<script|on\w+=/i.test(v))return v;}}catch(e){} return K.line('paw','#f1ecff',2.1); }
  function petsModal(){
   const s=S(), L=s.petList||[]; let act=null; try{act=G.pets&&G.pets.active?G.pets.active():s.activePet;}catch(e){}
@@ -652,6 +652,34 @@ export function install(G){
   sections:[...root.querySelectorAll('.shs-sec[data-breed]')].map(x=>({breed:x.dataset.breed,M:+((x.querySelector('.shs-shield')||{dataset:{}}).dataset.m||0),max:x.querySelectorAll('.shs-node,.shs-shield').length,cards:x.querySelectorAll('.shs-card[data-hid]').length})),
   favs:root.querySelectorAll('.shs-sec.fav .shs-card[data-hid]').length,cards:root.querySelectorAll('.shs-sec[data-breed] .shs-card[data-hid]').length,
   portraits:{done:PORT.done,cached:PORT.cache.size,failed:PORT.fail.size,busy:!!PORT.job,off:portraitsOff(),ms:PORT.ms.slice(-12),log:PORT.log.slice()}};});
- G.seHorses={open(){if(st.on)return;if(K.isOpen(P()))G.hidePanels();G.ui.openStable();},close(){if(st.on)G.hidePanels();},
+ /* The stall menu's barn aisle asks for the same things as the drawer above, one horse at a time. A screen
+    opened from there closes back to the aisle, so none of these leaves a way back to this list. */
+ function row(id){ const s=S(), i=idxOf(s,id); if(i<0)return null;
+  const h=s.horses[i], ri=G.horse.rideIdx(), state=stateOf(h,i,ri), egg=isEgg(h), foal=isFoal(h), v=variantOf(h);
+  const tier=((T.BREEDS3.find(b=>b[0]===h.breed)||[])[2])||'', {chips,hint}=chipsOf(h,i,s,ri);
+  return {id:h.id,index:i,horse:h,state,name:nx(h.name).trim()||'Horse',breed:label(h.breed),variant:v,sex:sexOf(h),tier,stars:starsOf(h),level:h.level||1,
+   hearts:clamp(Math.round((h.bond||0)/20),0,5),bond:BOND[Math.min(5,Math.floor((h.bond||0)/20))],
+   where:state==='ridden'?'With you':h.hitch?'At a post':h.out?'In the pasture':'In the barn',along:s.companion===h.id,needsCare:!egg&&lowNeeds(h),
+   note:egg?'Warmed '+(h.eggWarm||0)+' of '+EGGW()+', hatches in '+hrs(EGGMS()-(Date.now()-(h.eggLaid||h.born||Date.now())))+' hours'
+    :foal?'Grows up in '+hrs(864e5-(Date.now()-(h.born||Date.now())))+' hours, or at level 3':'',
+   can:Object.fromEntries(chips.map(c=>[c.k,{on:!!c.on,label:c.l,title:c.t}])),hint,picture:()=>egg?EGG(h):breedPicture(h)}; }
+ function act(id,key){
+  try{G.ui.renderStable();}catch(e){}
+  const s=S(), i=idxOf(s,id); if(i<0)return false; const h=s.horses[i], state=stateOf(h,i,G.horse.rideIdx());
+  if(key==='ride')return state==='ridden'||state==='adult'&&via('[data-st="ride:'+i+'"]');
+  if(key==='fav'){toggleFav(id);return true;}
+  if(key==='follow')return via('[data-st="eq:'+i+'"]');
+  if(key==='warm')return via('[data-fx="breed:warm"]');
+  if(key==='rename')return via('[data-st="rn:'+i+'"]');
+  if(key==='out')return via('[data-st="out:'+i+'"]');
+  if(key==='whistle')return via('[data-fx="bpe:whistleHorse:'+h.id+'"]');
+  if(key==='sheet'||key==='tree'||state==='egg'||state==='foal'){const w=key==='tree'?'tree':'sheet';K.setBack(w+'Panel',null);if(!via('[data-fx="breed:'+w+':'+i+'"]'))G.ui.dispatch('breed:'+w+':'+i);return true;}
+  if(key==='details'||key==='care'){st.away=null;
+   if(i!==G.horse.rideIdx()){const sel=$('horseSel');if(sel&&sel.onchange){sel.value=String(i);sel.onchange();}}
+   G.seCare.open(key==='care'?'feeding':'horse');return true;}
+  return false;
+ }
+ function pets(){ if(!K.isOpen(P())){K.setBack('stablePanel',null);G.ui.openStable();} setTimeout(()=>{st.petsOnly=true;petsModal();},0); }   // who follows you, and nothing else: closing it closes this screen
+ G.seHorses={row,act,pets,refresh:()=>{try{G.ui.renderStable();}catch(e){}},open(){if(st.on)return;if(K.isOpen(P()))G.hidePanels();G.ui.openStable();},close(){if(st.on)G.hidePanels();},
   select:id=>select(id,{scroll:true}),paint,portrait:id=>{const h=(S().horses||[]).find(x=>x.id===id);return h?(PORT.cache.get(lookKey(h))||null):null;},state:st};
 }

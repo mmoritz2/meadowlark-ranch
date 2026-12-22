@@ -147,31 +147,9 @@ body.se-hud #flyBtn.se-act,body.se-hud #breathBtn.se-act{width:60px!important;he
  font-size:0!important;border:0!important;box-shadow:none!important;border-radius:50%!important;padding:0!important}
 body.se-hud #flyBtn.se-act{bottom:calc(150px + env(safe-area-inset-bottom))}
 body.se-hud #breathBtn.se-act{bottom:calc(222px + env(safe-area-inset-bottom))}
-/* ☰ opens the game's main menu: a sheet of parchment tiles under a purple bar */
-#seMenu{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:60;background:rgba(8,6,20,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+/* ☰ opens the game's main menu: your horse's stall (stall-menu.js, menu-stall/stall.css) */
+#seMenu{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:60;background:#120c07}
 #seMenu.on{display:flex}
-#seMenu .se-sheet{width:min(940px,94vw);max-height:88vh;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;
- box-shadow:0 18px 60px rgba(0,0,0,.55);background:#2b1f57}
-#seMenu .se-bar{display:flex;align-items:center;gap:12px;padding:10px 14px;background:linear-gradient(180deg,#5c3fa8,#3e2a82);border-bottom:2px solid #c9a24a}
-#seMenu .se-bar b{font:900 19px/1 Nunito,system-ui,sans-serif;color:#fff;letter-spacing:.3px}
-#seMenu .se-bar small{font:700 12px/1 Nunito,system-ui,sans-serif;color:#d9ccff}
-#seMenu .se-x{margin-left:auto;width:38px;height:38px;border-radius:50%;border:2px solid #fff;background:#3b2a77;color:#fff;font:900 18px/1 system-ui;cursor:pointer}
-#seMenu .se-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:16px;overflow:auto;
- background:linear-gradient(180deg,#3a2877,#2a1d5a)}
-#seMenu .se-tiles>button{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:118px!important;min-height:0!important;width:auto!important;
- padding:10px 8px!important;border-radius:10px!important;border:2px solid #c9a86a!important;cursor:pointer;
- background:linear-gradient(180deg,#f6ecd3,#e7d6b1)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 3px 0 #9c7b43!important;
- color:#5a3b17!important;font:900 42px/1 Nunito,system-ui,sans-serif!important;text-align:center}
-/* the bare emoji is the tile's picture; the label under it is set small, in caps */
-#seMenu .se-tiles>button .mk-dk-lbl,#seMenu .se-tiles>button[data-se-lbl]::after{display:block!important;font:900 14.5px/1.15 Nunito,system-ui,sans-serif!important;
- text-transform:uppercase;letter-spacing:.35px;color:#5a3b17;white-space:normal}
-#seMenu .se-tiles>button[data-se-lbl]::after{content:attr(data-se-lbl)!important;position:static!important}
-#seMenu .se-tiles>button:hover{background:linear-gradient(180deg,#fff6df,#efe0bd)!important}
-#seMenu .se-tiles>button.mk-dk-raw{font-size:0!important}
-#seMenu .se-tiles>button.mk-dk-raw::before{content:attr(data-mk-glyph)!important;font-size:34px!important;line-height:1!important;display:block!important}
-#seMenu .se-tiles>button.mk-dk-raw::after{content:attr(data-mk-label)!important;font:900 15px/1.1 Nunito,system-ui,sans-serif!important;display:block!important;position:static!important}
-#seMenu .se-tiles>button .pip,#seMenu .se-tiles>button .badge{position:absolute!important;top:6px!important;right:6px!important;min-width:20px;height:20px;border-radius:10px;
- background:#e0332f!important;color:#fff!important;border:1.5px solid #fff!important;font:900 11px/17px Nunito,system-ui,sans-serif!important}
 #seMenu .se-tiles>button[style*="display: none"],#seMenu .se-tiles>button[style*="display:none"]{display:none!important}
 /* riding an event: the reference keeps the view clear — the course readout, the map, the stick and the jump button, and
    nothing else. The menus, the market, the wallet, the quest line and the side buttons step out of the way, and
@@ -415,6 +393,7 @@ body.se-riding-flight #seRidePace,body.se-riding-foot #seRidePace{display:none}
   document.body.classList.remove('se-menu-open');
   menuBtn.setAttribute('aria-expanded','false');
   restoreBackground();
+  menu.dispatchEvent(new Event('menuclose'));
   if(restoreFocus){const target=menuFocus?.isConnected&&!menuFocus.closest('[inert]')&&menuFocus.checkVisibility()?menuFocus:menuBtn;target.focus({preventScroll:true});}
  }
  function openMenu(){
@@ -429,6 +408,7 @@ body.se-riding-flight #seRidePace,body.se-riding-foot #seRidePace{display:none}
   menu.classList.add('on');document.body.classList.add('se-menu-open');
   menuBtn.setAttribute('aria-expanded','true');
   menu.focus({preventScroll:true});
+  menu.dispatchEvent(new Event('menuopen'));   // the stall (stall-menu.js) paints itself and picks the first word
  }
  menuBtn.onclick=()=>menu.classList.contains('on')?closeMenu():openMenu();
  menu.querySelector('.se-x').onclick=()=>closeMenu();

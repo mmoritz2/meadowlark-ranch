@@ -1,0 +1,20 @@
+/* The other screens in the light of the stall: the same lettering, cream and gold, on the dark wood of the same barn.
+   Only grounds, frames and letters are set here; what each screen shows, and where, stays in its own stylesheet. */
+:root{--stall-wood:linear-gradient(180deg,rgba(24,14,8,.62),rgba(20,12,6,.74)),url(img/wood.webp) center/900px;--stall-bar:linear-gradient(180deg,rgba(38,24,14,.72),rgba(24,14,8,.88)),url(img/wood.webp) center top/900px;--stall-line:rgba(223,194,127,.38);
+ --menu-forest:#3b2819;--menu-gold:#e9c674}
+/* bars along the top and sides are planks of the same barn */
+:is(.se-strip,#seFrameTop,#seMkTop,#seOv .sv-top,#seChar .ch-top){background:var(--stall-bar)!important;border-bottom:1px solid var(--stall-line)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#clubHubPanel.club-menu .ch-top{background:var(--stall-bar)!important;border-bottom:1px solid var(--stall-line)!important}
+.se-fr .mk-panel-body>.crow.se-tabcol{background:var(--stall-bar)!important;border-right:1px solid var(--stall-line)!important}
+/* the ground of a whole screen */
+#shopPanel.se-mk{background:var(--stall-wood)!important;background-attachment:fixed!important;scrollbar-color:#a48f79 transparent}
+#seChar{background:var(--stall-wood)!important}
+#clubHubPanel.club-menu{background:var(--stall-wood)!important}
+/* names are written, everything else is set calmly */
+:is(.se-strip .se-ttl b,#seChar .ch-title,#seOv .sv-top b,#clubHubPanel.club-menu .ch-top h1,#seHs .shs-h,.se-h){font-family:"Stix",Georgia,serif!important;font-style:italic;font-weight:400!important;letter-spacing:-.005em!important;text-transform:none!important}
+/* the shop: cream labels on wood in the list of departments, cream cards on the shelves */
+#shopPanel.se-mk>.crow.se-mk-side{background:rgba(20,12,6,.42)!important;border-right:1px solid var(--stall-line)}
+#shopPanel.se-mk>.se-mk-side>button::after{color:#efe6d3}#shopPanel.se-mk>.se-mk-side>button:hover{background:rgba(255,248,232,.10)!important}
+#shopPanel.se-mk>.se-mk-side>button.on{background:rgba(255,248,232,.12)!important;box-shadow:inset 3px 0 0 var(--menu-gold)!important}#shopPanel.se-mk>.se-mk-side>button.on::after{color:var(--menu-gold)}
+#shopPanel.se-mk>.se-mk-side>button.se-mk-gh{color:#fffaf0!important}#shopPanel.se-mk>.se-mk-side>button.se-mk-gh:hover{background:rgba(255,248,232,.10)!important}#shopPanel.se-mk>.se-mk-side>button.se-mk-gh::after{color:var(--menu-gold)}
+#shopPanel.se-mk .se-mk-heading h1{color:#fcf9f1;font-style:italic;font-weight:400}#shopPanel.se-mk :is(.se-mk-crumb,.se-mk-results){color:#e6dac3}

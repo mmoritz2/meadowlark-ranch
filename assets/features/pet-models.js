@@ -1651,6 +1651,8 @@ export function install(G){
  Object.defineProperty(G.petModels,'debugFail',{get:()=>REAL.fail,set:v=>{REAL.fail=v||null;},enumerable:true});
  G.petModels.real=c=>{const R=c&&c.parts&&c.parts.real;return R?{state:R.state,clip:R.clip||null,err:R.err||null,info:R.inst&&R.state==='ready'?R.inst.info():null}:{state:c&&c.parts?'none':null,clip:null};};
  G.petModels.loadReal=k=>realLoad(k).then(a=>a?{key:a.key,dims:a.dims,clips:a.src,stats:a.stats}:null);
+/* one more of a pet's real body, for a picture of its own (the stall menu); whoever asks puts it away with dispose() */
+ G.petModels.realInstance=k=>realLoad(k).then(a=>a?realLib().then(lib=>lib.instantiate(a)):null);
  G.petModels.useManifest=u=>{REAL.url=u?new URL(u,location.href):new URL('../models/pets/manifest.json',import.meta.url);REAL.manifest=null;REAL.mf=null;REAL.lib=null;return realManifest().then(m=>Object.keys(m.pets||{}));};
  G.petModels.realList=()=>realManifest().then(m=>Object.keys(m.pets||{}).filter(realWanted));
  /* a package's own species (pet-fantasy.js): addSpecies(key, sheet) with the same fields as SPECIES, plus

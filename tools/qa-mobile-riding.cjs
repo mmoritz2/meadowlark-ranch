@@ -41,7 +41,7 @@ const report={context:{width:844,height:390,hasTouch:true,isMobile:true},errors:
  await page.locator('#seStop').focus();await page.keyboard.down('Space');await step(300);report.keyboardStop=await read();assert(report.keyboardStop.braking&&report.keyboardStop.mode!=='jump'&&report.keyboardStop.y===0);await page.keyboard.up('Space');await page.keyboard.press('Tab');await page.evaluate(()=>__features.riding.releaseAll());
  await touch('touchStart',[[1,96,298]]);await touch('touchMove',[[1,96,240]]);await page.evaluate(()=>{__features.riding.brake(true);__features.riding.releaseAll();});assert(await page.evaluate(()=>!_touch.go&&!_touch.back&&!_touch.analog&&!__features.riding.state().braking&&!__features.world.camOrbit.dragging));await touch('touchEnd',[]);
  await touch('touchStart',[[2,96,298]]);await touch('touchMove',[[2,96,240]]);assert(await page.evaluate(()=>_touch.go));await touch('touchEnd',[]);
- await page.locator('#seMenuBtn').tap();await page.locator('#seTiles [aria-label="Sprint"]').tap();assert(await page.evaluate(()=>_touch.spr&&__features.riding.state().selected==='gallop'));await page.evaluate(()=>__features.riding.releaseAll());
+ await page.locator('#seMenuBtn').tap();await page.locator('#stall [data-st-go="more"]').tap();await page.locator('#seTiles [aria-label="Sprint"]').tap();assert(await page.evaluate(()=>_touch.spr&&__features.riding.state().selected==='gallop'));await page.evaluate(()=>__features.riding.releaseAll());
  report.guidance=await page.evaluate(async()=>{
   const G=__features,Q=G.quest,idx=Q.storyIdx(),original=Q.STORY[idx],track=document.getElementById('questTrack'),result={};
   const set=(type,extra={})=>{Q.STORY[idx]={type,goal:999,label:'Riding test task',npc:'wren',...extra};advanceTime(350);};
