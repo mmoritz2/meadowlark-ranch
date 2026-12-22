@@ -131,7 +131,7 @@ function plumage(){
  const rows=[];let k=0;
  const add=(kind,s,o)=>{
   const j=((k*2654435761)%997)/997-.5,j2=((k++*1597334677)%991)/991-.5,c=o.c??1,bo=frameAt('open',s).b,jit=kind?j*7:j*1.6;
-  const r={kind,s,j,j2,c,chord:0,lift:0,len:.3,wid:.1,op:0,wrap:0,under:0,rho:.10,flex:0,load:0,sick:0,emarg:0,open:0,late:0,span:s/3,shade:1,lod:0,row:0,deep:0,body:0,v:0,th:0,fluff:0,
+  const r={kind,s,j,j2,c,chord:0,lift:0,len:.3,wid:.1,op:0,wrap:0,under:0,rho:.10,flex:0,load:0,sick:0,emarg:0,open:0,late:0,span:s/3,shade:1,lod:0,row:0,deep:0,body:0,slim:.30*smooth(.12,.55,s)*(1-smooth(.90,1.30,s)),v:0,th:0,fluff:0,
    aO:(OPEN(s)*(kind?mix(.55,1,c):1)-Math.atan2(bo[2],bo[0])/D2R+jit+(o.turn||0))*D2R,...o};
   if(!r.body){r.F=shut(r,'fold');r.R=shut(r,'ride');r.up=r.F.up;}rows.push(r);
  };
@@ -271,7 +271,7 @@ export function createFeatheredWings(THREE){
   ROOT[1]+=M.breath*.007*shut+.035*up*k;
   arm(S,ROOT,LEN,Q);
   // At a gallop the fan stays open; its tips stream back instead (sweep, below).
-  const fan=1+(.045*M.breath+.05*M.bob)*shut-.05*run,mid=4*k*(1-k),kc=mix(SHUT.chord,1,k),kl=mix(SHUT.lift,1,k),lodCount=lod>2?half:u.nC,wide=lod>2?1.55:1;
+  const fan=1+(.045*M.breath+.05*M.bob)*shut-.05*run,mid=4*k*(1-k),kc=mix(SHUT.chord,1,k),kl=mix(SHUT.lift,1,k),stout=k+(1-k)*.62*ride,lodCount=lod>2?half:u.nC,wide=lod>2?1.55:1;
   // -- the feathers
   for(let kind=0;kind<2;kind++){
    const rows=kinds[kind],A=u.inst[kind].array,X=u.flex[kind].array,n=kind?lodCount:rows.length;
@@ -280,7 +280,7 @@ export function createFeatheredWings(THREE){
     if(r.body){
      if(!u.shoulder){len=1e-5;px=py=pz=0;dx=1;dy=dz=0;nx=0;ny=1;nz=0;}
      else{
-      sleeve(P0,r.v,r.th,k);sleeve(P1,r.v+.12,r.th,k);px=P0[0];py=P0[1];pz=P0[2];nx=P0[3];ny=P0[4];nz=P0[5];
+      sleeve(P0,r.v,r.th,stout);sleeve(P1,r.v+.12,r.th,stout);px=P0[0];py=P0[1];pz=P0[2];nx=P0[3];ny=P0[4];nz=P0[5];
       const op=-.012+.010*r.j2+M.ruffle*.03;dx=P1[0]-px+nx*op;dy=P1[1]-py+ny*op;dz=P1[2]-pz+nz*op;
      }
     }else{
@@ -294,7 +294,8 @@ export function createFeatheredWings(THREE){
      if(M.ruffle){const wv=Math.max(0,1-Math.abs(r.s/3-M.wave)*3.2)*M.ruffle;op+=wv*(kind?.34:.05)*(.6+.4*Math.sin(t*31+r.j*40));ang+=wv*r.j2*(kind?.5:.16);}
      const ca=Math.cos(ang),sa=Math.sin(ang);
      dx=Tx*ca+bx*sa+Nx*op;dy=Ty*ca+by*sa+Ny*op;dz=Tz*ca+bz*sa+Nz*op;
-     const ch=-(r.chord+(kind?r.j*.012:0))*kc,li=r.lift*kl-(1-kk)*(kind?r.under?SHUT.lining:0:SHUT.sink+SHUT.deep*r.deep)+(kind?r.under?-mid*.022*smooth(.3,.6,r.c):0:mid*(.012-.002*r.deep));
+     // Reaching out over the rider's knee the upper arm shows all round: strong at the shoulder, slim toward the elbow.
+     const slim=1-r.slim*ride,ch=-(r.chord+(kind?r.j*.012:0))*kc*slim,li=r.lift*kl*slim-(1-kk)*(kind?r.under?SHUT.lining:0:SHUT.sink+SHUT.deep*r.deep)+(kind?r.under?-mid*.022*smooth(.3,.6,r.c):0:mid*(.012-.002*r.deep));
      px=S[p]*w+S[q]*v+Tx*ch+Nx*li;py=S[p+1]*w+S[q+1]*v+Ty*ch+Ny*li;pz=S[p+2]*w+S[q+2]*v+Tz*ch+Nz*li;
      if(r.under){nx=-Nx;ny=-Ny;nz=-Nz;}else{nx=Nx-Tx*r.wrap;ny=Ny-Ty*r.wrap;nz=Nz-Tz*r.wrap;}
      len*=mix(mix(r.F.long,r.R.long,ride),1,kk);if(up&&r.s<(r.under?.95:.62)){const v=1-up*(r.under?smooth(.95,.62,r.s):.46*(1-r.s/.62));len*=v;if(r.under)wid*=Math.max(.01,v);}
