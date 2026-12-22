@@ -346,9 +346,9 @@ export function createFeatheredWings(THREE){
      const slim=mix(r.flat,1,kk)*(1-r.slim*ride)*(1-.62*(1-ride)*(1-kk)*(1-smooth(.24,.80,r.s))),ch=-(r.chord+(kind?r.j*.012:0)+(kind&&!r.under&&r.s<1?.030*ride*(1-kk)*smooth(.62,.90,r.c)*smooth(1,.75,r.s):0))*kc*slim;let li=r.lift*kl*slim-(1-kk)*(kind?r.under?mix(SHUT.lining,-.014,ride):0:SHUT.sink+SHUT.deep*r.deep)+(kind?r.under?-mid*.022*smooth(.3,.6,r.c)-kk*r.low:0:mid*(.012-.002*r.deep)+(r.s<.98?.034*ride*smooth(.15,.55,r.s):0))+(r.s<1.2?.058*(1-ride)*(1-k)*(kind?smooth(1.02,.40,r.s):smooth(1.2,.5,r.s)):0);if(r.under&&up&&r.s<.97)li*=1-up*(1-k)*smooth(.97,.70,r.s);
      px=S[p]*w+S[q]*v+Tx*ch+Nx*li;py=S[p+1]*w+S[q+1]*v+Ty*ch+Ny*li;pz=S[p+2]*w+S[q+2]*v+Tz*ch+Nz*li;
      if(r.under){nx=-Nx;ny=-Ny;nz=-Nz;}else{const wr=r.wrap>1?mix(1.25,r.wrap,kk):r.wrap;nx=Nx-Tx*wr;ny=Ny-Ty*wr;nz=Nz-Tz*wr;}
-     len*=mix(mix(r.F.long,r.R.long,ride),r.lenO,kk);full=mix(r.full[0],r.full[1],kk);wid*=mix(r.wide*(r.bare<1?mix(r.bare,1,ride):1),1,kk);if(up&&r.s<.98){
+     len*=mix(mix(r.F.long,r.R.long,ride),r.lenO,kk);full=mix(r.full[0],r.full[1],kk);wid*=mix(r.wide*(r.bare<1?mix(r.bare,1,ride):1),1,kk);if(up&&r.s<(r.row===8?1.34:.98)){
       // Over the rider's leg there is no room for the lining, and for the tertials only when the wing is open.
-      const v=r.under?1-up*(1-over)*smooth(.97,.66,r.s):kind?1-up*.46*Math.max(0,1-r.s/.62):1-Math.max(ride*mix(.62,.97,smooth(1,.75,r.s)),up*.58*Math.max(0,1-r.s/.66));len*=v;if(r.under||!kind)wid*=Math.max(.01,r.under?v:.35+.65*v);
+      const v=r.under?1-up*(1-over)*Math.max(smooth(.97,.66,r.s),r.row===8?.9*shut*smooth(1.34,1.16,r.s):0):kind?1-up*.46*Math.max(0,1-r.s/.62):1-Math.max(ride*mix(.62,.97,smooth(1,.75,r.s)),up*.58*Math.max(0,1-r.s/.66));len*=v;if(r.under||!kind)wid*=Math.max(.01,r.under?v:.35+.65*v);
      }
      // Those that run along the arm there end at the elbow, or they stand out behind it like spikes.
      if(kind&&ride&&r.s<1&&!r.under){const q=ride*(1-kk);len=mix(len,Math.min(len,.045+.31*(1-r.s)),q);wid*=1-.56*q*smooth(1,.7,r.s)*clamp01(r.wid*12-1);}
