@@ -109,8 +109,9 @@ function plumage(){
  for(let i=0;i<10;i++){const u=i/9,out=smooth(.25,1,u);add(0,2.05+.92*Math.pow(u,.96),{len:PLEN[i],wid:.262-.052*u,chord:-.015,lift:-.012-.0042*i,op:-.02,rho:.12,flex:-.075,load:.10+.13*out,sick:.055+.075*out,emarg:smooth(.30,.62,u),open:.62,late:.10*u,span:.62+.38*u,shade:1});}
  for(let i=0;i<14;i++){const u=i/13;add(0,1.02+.98*u,{len:.90+.24*u,lenF:mix(.56,.86,u),wid:.232,chord:-.015,lift:.004-.0012*i,op:-.03,rho:.12,flex:-.070,load:.06,sick:.035,open:.42,span:.34+.28*u,shade:.985});}
  for(let i=0;i<7;i++){const u=i/6;add(0,.36+.60*u,{len:.62+.25*u,lenF:mix(.50,.56,u),wid:.215,chord:-.01,lift:.020-.0022*i,op:-.03,rho:.12,flex:-.06,load:.03,sick:.03,open:.20,span:.12+.2*u,shade:.97});}
- // Coverts, row upon row, each shorter and nearer the leading edge.
- const cover=(n,s0,s1,o,len)=>{for(let i=0;i<n;i++){const u=(i+.5)/n,s=mix(s0,s1,u);add(1,s,{...o,len:len(s),lod:i%2,lift:(o.lift||0)+(i%2)*.003,span:s/3});}};
+ // Coverts, row upon row, each shorter and nearer the leading edge. Shut, the wing turns a corner at the wrist;
+ // the ones that stand on it are a little shorter, or they would stick out.
+ const cover=(n,s0,s1,o,len)=>{for(let i=0;i<n;i++){const u=(i+.5)/n,s=mix(s0,s1,u);add(1,s,{...o,len:len(s),lenF:(o.lenF||1)*(1-.17*o.c*Math.exp(-(((s-2)/.20)**2))),lod:i%2,lift:(o.lift||0)+(i%2)*.003,span:s/3});}};
  const tipward=(a,b,c)=>through([[0,a],[1.2,b],[2,b],[3,c]]);
  cover(34,.22,2.96,{wid:.178,chord:-.012,lift:.020,op:-.055,c:.96,rho:.09,flex:-.09,load:.03,shade:1,lenF:.95},through([[0,.40],[1.2,.47],[2,.56],[2.6,.60],[3,.46]]));
  cover(36,.17,2.95,{wid:.158,chord:.004,lift:.029,op:-.065,c:.88,rho:.085,flex:-.095,shade:1},through([[0,.33],[1.2,.385],[2,.47],[2.6,.49],[3,.36]]));
@@ -260,7 +261,7 @@ export function createFeatheredWings(THREE){
  {float ft=position.x;transformed.z*=1.0-.30*fwFixed.y*smoothstep(.40,.60,ft);transformed.y+=fwFlex*ft*ft;transformed.z+=fwFixed.x*ft*ft;}`;
  const HEAD='attribute float fwFlex;attribute vec4 fwFixed;\n';
  function material(kind){
-  const a=assets(),mat=new THREE.MeshPhysicalMaterial({name:kind?'Feathers_coverts':'Feathers_flight',map:a.map,normalMap:a.normal,normalScale:new THREE.Vector2(.8,.8),side:THREE.DoubleSide,roughness:.78,metalness:0,envMapIntensity:.7,sheen:.10,sheenRoughness:.5,emissive:0x000000});
+  const a=assets(),mat=new THREE.MeshPhysicalMaterial({name:kind?'Feathers_coverts':'Feathers_flight',map:a.map,normalMap:a.normal,normalScale:new THREE.Vector2(.8,.8),side:THREE.DoubleSide,roughness:.78,metalness:0,envMapIntensity:.85,sheen:.10,sheenRoughness:.5,emissive:0x000000});
   const col=()=>({value:new THREE.Color('#fff')}),u=mat.userData.feather={fwTip:col(),fwTip2:col(),fwGlow:{value:new THREE.Color(0)},fwGlow2:{value:new THREE.Color(0)},fwFlow:{value:new THREE.Vector4(0,0,0,0)},fwKind:{value:kind},fwTime:{value:0}};
   mat.onBeforeCompile=sh=>{
    Object.assign(sh.uniforms,u);
@@ -298,13 +299,17 @@ export function createFeatheredWings(THREE){
  // Thin vanes pass the sun through; the light comes from the scene's own sun, so there is none at night.
  #if NUM_DIR_LIGHTS > 0
   float fwBack=max(0.0,-dot(normal,directionalLights[0].direction));
-  outgoingLight+=diffuseColor.rgb*(vec3(1.0,.93,.80)*directionalLights[0].color)*(pow(fwBack,1.3)*mix(.30,.17,fwKind)*smoothstep(.10,.60,fwT)*(1.0-.55*exp(-pow(vFw.z/.03,2.0))));
+  outgoingLight+=diffuseColor.rgb*mix(directionalLights[0].color,vec3(dot(directionalLights[0].color,vec3(.3,.5,.2))),.35)*(pow(fwBack,1.3)*mix(.24,.17,fwKind)*mix(.34,1.0,smoothstep(.10,.60,fwT))*(1.0-.55*exp(-pow(vFw.z/.03,2.0))));
+ #endif
+ // So does the daylight above: without it the underside would show only the colour of the ground.
+ #if NUM_HEMI_LIGHTS > 0
+  outgoingLight+=diffuseColor.rgb*(dot(hemisphereLights[0].skyColor,vec3(.38,.36,.26))*RECIPROCAL_PI*.85*smoothstep(-.35,.9,-dot(normal,hemisphereLights[0].direction)));
  #endif
  {float w=1.0-fwFlow.z*(.5+.5*sin(fwT*fwFlow.x+vFw.y*7.0+vFw.x*2.0-fwTime*fwFlow.y*6.283)),r=mix(smoothstep(.25,1.0,fwT),pow(fwT,5.0),fwFlow.w);
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-4';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-5';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;
