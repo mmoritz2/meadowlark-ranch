@@ -18357,6 +18357,7 @@ const emptyTexture = /*@__PURE__*/ new Texture();
 
 const emptyShadowTexture = /*@__PURE__*/ new DepthTexture( 1, 1 );
 emptyShadowTexture.compareFunction = LessEqualCompare;
+emptyShadowTexture.needsUpdate = true; // give it storage, or a depth sampler is left without a depth texture
 
 const emptyArrayTexture = /*@__PURE__*/ new DataArrayTexture();
 const empty3dTexture = /*@__PURE__*/ new Data3DTexture();
@@ -19117,9 +19118,11 @@ function setValueT1Array( gl, v, textures ) {
 
 	}
 
+	const emptyTexture2D = ( this.type === gl.SAMPLER_2D_SHADOW ) ? emptyShadowTexture : emptyTexture;
+
 	for ( let i = 0; i !== n; ++ i ) {
 
-		textures.setTexture2D( v[ i ] || emptyTexture, units[ i ] );
+		textures.setTexture2D( v[ i ] || emptyTexture2D, units[ i ] );
 
 	}
 
@@ -21828,7 +21831,8 @@ function WebGLLights( extensions, capabilities ) {
 			const intensity = light.intensity;
 			const distance = light.distance;
 
-			const shadowMap = ( light.shadow && light.shadow.map ) ? light.shadow.map.texture : null;
+			let shadowMap = ( light.shadow && light.shadow.map ) ? light.shadow.map.texture : null;
+			if ( shadowMap !== null && light.shadow.map.depthTexture && light.shadow.map.depthTexture.compareFunction !== null ) shadowMap = light.shadow.map.depthTexture;
 
 			if ( light.isAmbientLight ) {
 
@@ -22378,6 +22382,20 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 	// Meadowlark: 0 draws every caster, 1 only the still ones, 2 only the rest.
 	let _casterPass = 0;
+
+	// Depth textures that the graphics chip compares and blends by itself, four texels
+	// a read. Shaders on the page must then read directional soft shadows through a
+	// sampler2DShadow (assets/world-shadow-filter.js), and nothing writes colour.
+	let _compares = false;
+
+	function comparePars( width, height ) {
+
+		const depthTexture = new DepthTexture( width, height, UnsignedIntType );
+		depthTexture.compareFunction = LessEqualCompare;
+		depthTexture.minFilter = depthTexture.magFilter = LinearFilter;
+		return { minFilter: NearestFilter, magFilter: NearestFilter, format: RedFormat, depthTexture };
+
+	}
 	const _pictureFrustum = new Frustum(), _pictureMatrix = new Matrix4(), _lightWay = new Vector3(), _lightFrom = new Vector3(), _swept = new Sphere();
 
 	// Can the shadow of an actor outside the picture still fall into it? Its sphere
@@ -22451,6 +22469,8 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 	this.autoUpdate = true;
 	this.needsUpdate = false;
 
+	this.compare = false;
+
 	this.type = PCFShadowMap;
 	let _previousType = this.type;
 
@@ -22522,11 +22542,13 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 			}
 
+			_compares = scope.compare === true && light.isDirectionalLight === true && this.type === PCFSoftShadowMap;
+
 			const freshMap = shadow.map === null || toVSM === true || fromVSM === true;
 
 			if ( freshMap ) {
 
-				const pars = ( this.type !== VSMShadowMap ) ? { minFilter: NearestFilter, magFilter: NearestFilter } : {};
+				const pars = _compares ? comparePars( _shadowMapSize.x, _shadowMapSize.y ) : ( this.type !== VSMShadowMap ) ? { minFilter: NearestFilter, magFilter: NearestFilter } : {};
 
 				if ( shadow.map !== null ) {
 
@@ -22588,6 +22610,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 		}
 
 		_previousType = this.type;
+		_state.buffers.color.setMask( true );
 
 		scope.needsUpdate = false;
 
@@ -22626,7 +22649,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 			if ( cache.map === null ) {
 
-				cache.map = new WebGLRenderTarget( width, height, { minFilter: NearestFilter, magFilter: NearestFilter } );
+				cache.map = new WebGLRenderTarget( width, height, _compares ? comparePars( width, height ) : { minFilter: NearestFilter, magFilter: NearestFilter } );
 				cache.map.texture.name = 'Still shadow casters';
 				lost = true;
 
@@ -22674,7 +22697,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 				if ( part.live === false ) continue;
 
 				const v = part.viewport, x = v.x, y = v.y, right = v.x + v.z, top = v.y + v.w;
-				gl.blitFramebuffer( x, y, right, top, x, y, right, top, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST );
+				gl.blitFramebuffer( x, y, right, top, x, y, right, top, _compares ? gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST );
 
 			}
 
@@ -22793,6 +22816,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 		result.visible = material.visible;
 		result.wireframe = material.wireframe;
+		result.colorWrite = _compares === false;
 
 		if ( type === VSMShadowMap ) {
 

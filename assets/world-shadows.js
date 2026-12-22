@@ -1,4 +1,4 @@
-import {installWorldShadowFilter,packShadowOffset,SHADOW_OFFSET_LIMIT} from './world-shadow-filter.js?v=sun-parts-1';
+import {installWorldShadowFilter,packShadowOffset,SHADOW_OFFSET_LIMIT} from './world-shadow-filter.js?v=sun-parts-5';
 // Two terrain-following sun shadow maps in one texture. The near one follows the
 // rider at 2 cm a texel, so hooves, tack and fence rails keep a contact shadow; the
 // wide one gives the landscape its depth. Lower quality reduces resolution and
@@ -18,7 +18,7 @@ const PRESETS={
   high:{cell:2048,radius:100,wideEvery:3,hold:9,nearHold:2.6},
 };
 export function createWorldShadows({THREE,renderer,light,heightAt}) {
-  installWorldShadowFilter(THREE,CASCADE_RATIO);
+  installWorldShadowFilter(THREE,renderer,CASCADE_RATIO);
   const state={tier:'high',mapSize:0,cell:0,span:0,nearSpan:0,normalBias:0,ground:0,wideDraws:0,nearDraws:0,wideStills:0,nearStills:0};
   let preset=PRESETS.high,sinceWide=0;
   const shadow=light.shadow,part=camera=>({camera,frustum:new THREE.Frustum(),viewport:new THREE.Vector4(),still:true,live:true});
