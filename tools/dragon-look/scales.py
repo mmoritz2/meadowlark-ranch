@@ -103,6 +103,7 @@ def skin_plan(b, S, L):
     lf = np.interp(y, [.10, .20, .45, .62, .80, 1.0, 1.2], [.0095, .0105, .0125, .0135, .018, .023, .030]); size = size * (1 - leg) + np.minimum(size, lf) * leg
     fs = np.interp(l[:, 0], [.02, .16, .30, .42, .50, .60], [.0150, .0125, .0125, .0095, .0065, .0055]) + .006 * smoothstep(.05, .11, np.abs(l[:, 1])) * smoothstep(.02, -.06, l[:, 2]) * (l[:, 0] < .36); eye = b.head(J['eye_l_059']) * [1, 1, 1]; de = np.linalg.norm(np.c_[l[:, 0], np.abs(l[:, 1]), l[:, 2]] - eye, axis=1); fs = np.minimum(fs, np.interp(de, [.022, .035, .07], [.0042, .0065, .015])); size = size * (1 - fw) + fs * fw; size = size * (1 - up) + .0085 * up
     for _ in range(6): size = _spread(size, b.I, len(P))
+    size = size * (1 - up) + .0078 * up
     way = np.stack([_spread(way[:, k], b.I, len(P), 3) for k in range(3)], 1); return unit(way), size
 
 

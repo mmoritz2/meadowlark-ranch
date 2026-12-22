@@ -60,8 +60,8 @@ export function leatherWingShape(detail='near'){
   for(let i=0;i<7;i++){const s=.30+i*.088,r=table(ARM,s,2);cone(0,s,[.010,r*.86,-.016],[.010,r+.012,.030],[0,0,.006],.0125,.62,3,6,WING_KIND.spike,.09*i+.4);}
  }
  for(let f=0;f<4;f++){                                                        // the fingers, with their joints and bare tips
-  const at=n,r0=[.0460,.0300,.0265,.0240][f];for(let r=0;r<d.finger;r++){const v=r/(d.finger-1),knot=.0045*(Math.exp(-(((v-.36)/.035)**2))+Math.exp(-(((v-.68)/.035)**2))),R=r0*Math.pow(1-v*.985,f?.62:.80)+knot+.0008;for(let c=0;c<d.ring;c++){const th=c/d.ring*TAU;point(v>.955?WING_KIND.horn:WING_KIND.spike,v>.955?.9:.10+.72*v,c/d.ring,.4+.11*f,-1,-1);solid(1+f,v,Math.cos(th)*R*.92,Math.sin(th)*R*1.12,0,Math.cos(th),Math.sin(th),0);}}
-  ring(d.finger,d.ring,at);
+  const r0=[.0460,.0300,.0265,.0240][f],last=d.finger-1,ring_=(r,claw)=>{const v=r/last,knot=.0045*(Math.exp(-(((v-.36)/.035)**2))+Math.exp(-(((v-.68)/.035)**2))),R=r0*Math.pow(1-v*.985,f?.62:.80)+knot+.0008;for(let c=0;c<d.ring;c++){const th=c/d.ring*TAU;point(claw?WING_KIND.horn:WING_KIND.spike,claw?(r===last?1:.35):.10+.72*v,c/d.ring,.4+.11*f,-1,-1);solid(1+f,v,Math.cos(th)*R*.92,Math.sin(th)*R*1.12,0,Math.cos(th),Math.sin(th),0);}};
+  let at=n;for(let r=0;r<last;r++)ring_(r,false);ring(last,d.ring,at);at=n;ring_(last-1,true);ring_(last,true);ring(2,d.ring,at);   // the claw has points of its own: what it is made of may not blend
  }
  /* The skin. Sheet 0..2 lie between neighbouring fingers, 3 between the last finger and the arm, 4 in the bend in
     front of the elbow. Each has an upper and a lower face and a closed rim. */
@@ -117,7 +117,8 @@ export function leatherWingShape(detail='near'){
     let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const ln=(Math.sqrt(x*x+y*y+z*z)||1)*(Q===4?-1:1);x/=ln;y/=ln;z/=ln;if(!Number.isFinite(x)||x*face1[0]+y*face1[1]+z*face1[2]<-.2&&spread>.5){x=face1[0];y=face1[1];z=face1[2];}
     // Shut: the skin hangs in between the fingers in folds. Open: the air fills it from below.
     const mid=Math.sin(Math.PI*u),fold=1-spread,near=Math.min(1,v*6),dp=mix(deep0,deep1,v),pl=fold>0?fold*Math.sin(u*Math.PI*(Q===3?4:3))*Math.sin(Math.PI*Math.min(1,v*1.25))*.008:0,fill=mid*Math.sin(Math.PI*Math.min(1,.12+v*.80))*(Q===3?1.5:Q===4?.35:1),wave=fl?fl*Math.sin(ft*17+u*5+Q*1.7-v*4)*v*v*mid*.022:0,sink=fold*(.5*dp*near-.010*(1-v)-.002),h=-sag*fill+pl+wave-sink,th=(Q===4?.5:1)*dp*(.35+.65*near)*.5*(fold>0?mix(1,.72+.28*Math.abs(Math.sin(u*Math.PI*3)),fold):1),g=i*3,a=(top+i)*3,b=(low+i)*3,X=grid[g]+x*h,Y=grid[g+1]+y*h,Z=grid[g+2]+z*h;
-    P[a]=X+x*th;P[a+1]=Y+y*th;P[a+2]=Z+z*th;P[b]=X-x*th;P[b+1]=Y-y*th;P[b+2]=Z-z*th;
+    const under=th*(1-2*Math.min(1,mid*3.4));                                 // both faces meet along a finger, or light would show through
+    P[a]=X+x*th;P[a+1]=Y+y*th;P[a+2]=Z+z*th;P[b]=X+x*under;P[b+1]=Y+y*under;P[b+2]=Z+z*under;
    }
    // Normals from the finished sheet; the lower face looks the other way.
    for(let side=0;side<2;side++){const b=side?low:top,sg=(side?-1:1)*(Q===4?-1:1);for(let r=0;r<R;r++)for(let c=0;c<C;c++){const rr=Math.max(1,r),i=(b+rr*C+Math.max(0,c-1))*3,e=(b+rr*C+Math.min(C-1,c+1))*3,f=(b+(rr-1)*C+c)*3,h=(b+Math.min(R-1,rr+1)*C+c)*3,ex=P[e]-P[i],ey=P[e+1]-P[i+1],ez=P[e+2]-P[i+2],vx=P[h]-P[f],vy=P[h+1]-P[f+1],vz=P[h+2]-P[f+2],x=(ey*vz-ez*vy)*sg,y=(ez*vx-ex*vz)*sg,z=(ex*vy-ey*vx)*sg,l=1/(Math.sqrt(x*x+y*y+z*z)||1),m=(b+r*C+c)*3;N[m]=x*l;N[m+1]=y*l;N[m+2]=z*l;}}

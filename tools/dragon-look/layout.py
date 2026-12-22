@@ -41,7 +41,7 @@ class Layout:
         for c, d in twin.items():
             a, b = uv0[lab == c], uv0[lab == d]; m = np.array([1, -1.]); t = b.mean(0) - (a * m).mean(0); tree = cKDTree(b)
             for _ in range(30): q = a * m + t; dist, j = tree.query(q); good = dist < np.quantile(dist, .8) + 1e-9; t = t + (b[j] - q)[good].mean(0)
-            q = a * m + t; dist, j = tree.query(q); kd = np.sqrt(area[d] / uva[d]); q = np.where((dist < .004)[:, None], b[j], q); bad = dist.max() * kd > .02; log(f'chart {c} on {d}: off by {np.median(dist) * kd * 1000:.1f} mm in the middle, {dist.max() * kd * 1000:.1f} at most' + (', placed by its shape' if bad else '')); places[c] = q * kd
+            q = a * m + t; dist, j = tree.query(q); kd = np.sqrt(area[d] / uva[d]); q = np.where((dist < .004)[:, None], b[j], q); bad = dist.max() * kd > .014; log(f'chart {c} on {d}: off by {np.median(dist) * kd * 1000:.1f} mm in the middle, {dist.max() * kd * 1000:.1f} at most' + (', placed by its shape' if bad else '')); places[c] = q * kd
             if bad: self.opposite(body, c, T[tl == d], places, lab, d, mid)
         # what gets packed: every chart that is not somebody's twin
         items = []
@@ -108,6 +108,7 @@ def dense(c, P, H, part, body):
     """How closely a region is drawn, against the trunk."""
     if part > 0: return .30
     l = body.head(P).mean(0); y = P[:, 1].mean()
+    if min(np.linalg.norm(P.mean(0) - body.J[k]) for k in ('ear_01_l_051', 'ear_02_l_052', 'ear_01_r_055', 'ear_02_r_056')) < .075 and len(P) > 200: return 1.35
     if abs(l[1]) < .14 and -.02 < l[0] < .66 and abs(l[2]) < .20: return 1.70 if np.ptp(body.head(P)[:, 1]) > .16 else .40
     if y > 2.05: return 1.5
     if P[:, 2].mean() < -.95 and y > 1.3: return .2
