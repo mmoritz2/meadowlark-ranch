@@ -49,7 +49,7 @@ export function createMaterials(){
   pine:grime(std({normalScale:N(.9),color:0xffffff,metalness:0},T.pine),{floor:.2,dust:.12}),
   leather:std({normalScale:N(.7),color:0xffffff,metalness:0,envMapIntensity:1.2},T.leather),
   linen:std({normalScale:N(.8),color:0xffffff},T.linen),
-  brass:std({color:0xc89a4c,metalness:1,roughness:.42,envMapIntensity:2.2}),
+  brass:std({color:0xa67c3e,metalness:1,roughness:.36,envMapIntensity:1.7}),
   gold:std({color:0xe6b656,metalness:1,roughness:.3,envMapIntensity:2.2}),
   iron:std({color:0x4a4744,metalness:.85,roughness:.56,envMapIntensity:1.1}),
   rubber:std({color:0x15130f,roughness:.75}),

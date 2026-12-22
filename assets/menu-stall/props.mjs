@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {V,rng,board,rbox,tube,lathe,sheet,strap,Builder,tex} from './kit.mjs';
 import {strawH,L} from './barn.mjs';
-import {strawField} from './straw.mjs';
+import {strawMaterial,strawField} from './straw.mjs';
 
 const HALF=Math.PI/2;
 /* ---- the saddle and bridle are the game's own Western tack, taken off the horse part by part --------- */
@@ -83,11 +83,11 @@ export function buildThings({scene,M,actor,strawMat,blade}){
  /* Journey: the leather journal on a bale of straw */
  const bale=new Builder(M,'bale');const bx=-.92,bz=-1.0,by=strawH(bx,bz)-.03;
  M.twine=new THREE.MeshStandardMaterial({color:0x8d3f2c,roughness:.9});
- bale.add(rbox(.90,.40,.44,.045,3),'bale',{p:[0,.20,0]});for(const z of[-.12,.12])bale.add(tube([[-.455,.0,z],[-.458,.2,z],[-.44,.395,z],[0,.406,z],[.44,.395,z],[.458,.2,z],[.455,0,z]],.0028,{seg:5,n:60}),'twine');
+ bale.add(rbox(.90,.40,.44,.045,3),'bale',{p:[0,.20,0]},[.50,.44,.36]);for(const z of[-.12,.12])bale.add(tube([[-.455,.0,z],[-.458,.2,z],[-.44,.395,z],[0,.406,z],[.44,.395,z],[.458,.2,z],[.455,0,z]],.0028,{seg:5,n:60}),'twine');
  const bg=bale.build();bg.position.set(bx,by,bz);bg.rotation.y=.34;scene.add(bg);bg.updateMatrixWorld(true);
- {const w=.90,h=.40,d=.44;const field=strawField(3400,(i,q)=>{const f=q(),e=()=>q()-.5;let p,yaw=q()*6.283,pitch=0,roll=q()*6;const flat=q()<.75;
-   if(f<.46){p=V(e()*w*.97,h+.002+q()*.006,e()*d*.97);yaw=flat?e()*1.1:yaw;pitch=e()*.30;}else if(f<.80){p=V(e()*w*.98,q()*h*.98,d/2+.001+q()*.006);yaw=e()*.35;pitch=flat?e()*.8:e()*2.6;}else if(f<.92){p=V((q()<.5?-1:1)*(w/2+.002),q()*h*.98,e()*d*.97);yaw=HALF+e()*.4;pitch=e()*1.6;}else{p=V(e()*w,h*(.93+q()*.1),d/2*(.9+q()*.12));pitch=e()*1.5;}
-   return {p,yaw,pitch,roll,len:.05+q()*q()*.20,w:.0026+q()*.0024,k:.78};},strawMat,blade,{seed:21,cast:false});bg.add(field);things.bale=bg;}
+ {const w=.90,h=.40,d=.44,size=q=>({len:.05+q()*q()*.20,w:.0026+q()*.0024}),e=q=>q()-.5;
+  bg.add(strawField(1900,(i,q)=>{const flat=q()<.75,rim=q()<.14;return rim?{p:V(e(q)*w,h*(.96+q()*.06),d/2*(.9+q()*.1)),yaw:q()*6.283,pitch:e(q)*1.1,roll:q()*6,k:.62,...size(q)}:{p:V(e(q)*w*.97,h+.002+q()*.006,e(q)*d*.97),yaw:flat?e(q)*1.1:q()*6.283,pitch:e(q)*.30,roll:q()*6,k:.84,...size(q)};},strawMat,blade,{seed:21}));
+  bg.add(strawField(2300,(i,q)=>{const front=q()<.68,y=q()*h*.98,k=.42+.42*y/h+q()*.22;return front?{p:V(e(q)*w*.98,y,d/2+.001+q()*.006),yaw:e(q)*.35,pitch:e(q)*(q()<.75?.5:2.2),roll:q()*6,k,...size(q)}:{p:V((q()<.5?-1:1)*(w/2+.002),y,e(q)*d*.97),yaw:HALF+e(q)*.4,pitch:e(q)*1.4,roll:q()*6,k,...size(q)};},strawMaterial({packed:true}),blade,{seed:22}));things.bale=bg;}
  const top=by+.415;
  make('journey',{p:[bx+.15,top,bz+.02],r:[.02,.62,.0]},b=>{const w=.19,h=.25,d=.036;
   b.add(rbox(w-.012,d-.008,h-.014,.002),'paper',{p:[.002,d/2+.001,0]},'#e2d3b0');for(const y of[.0015,d+.0015])b.add(rbox(w,.0055,h,.0025,2),'leather',{p:[0,y+.001,0],uv:[2.4,2.4]},[1.0,.62,.46]);b.add(rbox(.012,d+.006,h,.005,3),'leather',{p:[-w/2+.001,d/2+.002,0],uv:[2.4,2.4]},[.95,.58,.42]);
@@ -101,11 +101,11 @@ export function buildThings({scene,M,actor,strawMat,blade}){
 
 /* a brass plate with the horse's name cut into it, screwed to the stall door */
 export function doorPlate(M,name,x,z){
- const c=document.createElement('canvas');c.width=1024;c.height=256;const q=c.getContext('2d');q.fillStyle='#c99a4a';q.fillRect(0,0,1024,256);for(let i=0;i<900;i++){q.fillStyle=`rgba(${i%2?255:60},${i%2?230:40},${i%2?170:10},${.02+Math.random()*.05})`;q.fillRect(Math.random()*1024,Math.random()*256,60+Math.random()*300,1);}
+ const c=document.createElement('canvas');c.width=1024;c.height=256;const q=c.getContext('2d');q.fillStyle='#b78a48';q.fillRect(0,0,1024,256);{const g=q.createRadialGradient(512,128,90,512,128,560);g.addColorStop(0,'rgba(235,205,140,.55)');g.addColorStop(.6,'rgba(150,108,52,.25)');g.addColorStop(1,'rgba(52,32,12,.85)');q.fillStyle=g;q.fillRect(0,0,1024,256);}for(let i=0;i<900;i++){q.fillStyle=`rgba(${i%2?255:60},${i%2?230:40},${i%2?170:10},${.02+Math.random()*.05})`;q.fillRect(Math.random()*1024,Math.random()*256,60+Math.random()*300,1);}
  q.strokeStyle='#5d3f16';q.lineWidth=5;q.strokeRect(26,26,972,204);q.textAlign='center';q.textBaseline='middle';const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
  const write=()=>{q.font='italic 500 150px Stix, Georgia, serif';let k=150;while(q.measureText(name).width>860&&k>60)q.font=`italic 500 ${k-=8}px Stix, Georgia, serif`;q.fillStyle='rgba(255,226,160,.8)';q.fillText(name,514,137);q.fillStyle='#3b2408';q.fillText(name,511,132);t.needsUpdate=true;};
  (document.fonts?document.fonts.load('italic 500 150px Stix'):Promise.resolve()).then(write,write);
- const G=new THREE.Group(),m=new THREE.Mesh(rbox(.42,.105,.006,.003),new THREE.MeshStandardMaterial({color:0xc99a4a,metalness:1,roughness:.4,envMapIntensity:2}));const f=new THREE.Mesh(new THREE.PlaneGeometry(.412,.098),new THREE.MeshStandardMaterial({map:t,metalness:.75,roughness:.42,envMapIntensity:2}));f.position.z=.0035;G.add(m,f);
+ const G=new THREE.Group(),m=new THREE.Mesh(rbox(.42,.105,.006,.003),new THREE.MeshStandardMaterial({color:0x8f6a35,metalness:1,roughness:.38,envMapIntensity:1.5}));const f=new THREE.Mesh(new THREE.PlaneGeometry(.412,.098),new THREE.MeshStandardMaterial({map:t,metalness:.92,roughness:.33,envMapIntensity:1.7}));f.position.z=.0035;G.add(m,f);
  for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.SphereGeometry(.006,10,8),M.iron);b.position.set(s*.192,0,.004);b.scale.z=.5;G.add(b);}
  G.position.set(x,.80,z);G.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});G.name='plate-'+name;return G;
 }

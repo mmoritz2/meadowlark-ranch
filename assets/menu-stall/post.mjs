@@ -51,7 +51,7 @@ void main(){vec3 c=s(vec2(0.))*.25+(s(vec2(1.,1.))+s(vec2(-1.,1.))+s(vec2(1.,-1.
 const UP=`precision highp float;varying vec2 u;uniform sampler2D tIn,tLow;uniform vec2 px;
 void main(){vec3 l=vec3(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)l+=texture2D(tLow,u+vec2(float(x),float(y))*px).rgb*(x==0?2.:1.)*(y==0?2.:1.);gl_FragColor=vec4(texture2D(tIn,u).rgb+l/16.*.92,1.);}`;
 const FINAL=`precision highp float;varying vec2 u;uniform sampler2D tIn,tDof,tBloom;uniform vec2 px;uniform float exposure,time,fade,shade,dim;
-vec3 rrt(vec3 v){vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.4329510)+.238081;return a/b;}
+vec3 rrt(vec3 v){vec3 a=v*(v+.0245786),b=v*(.983729*v+.4329510)+.238081;return a/b;}
 vec3 aces(vec3 c){const mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);return clamp(B*rrt(A*(c*exposure/.6)),0.,1.);}
 float h(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
 void main(){vec4 c=texture2D(tIn,u);vec4 b=texture2D(tDof,u);float k=smoothstep(.55,1.9,max(abs(c.a),b.a));vec3 o=mix(c.rgb,b.rgb,k);

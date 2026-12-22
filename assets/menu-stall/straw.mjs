@@ -9,18 +9,19 @@ export function bladeGeometry(seg=2){                      // a split straw: a s
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);return g;
 }
 /* x is scaled by the length of the straw, y and z by its thickness */
-export function strawMaterial(sunDir){
+/* packed: straw on the upright side of a bale; it faces you, and no light comes through it */
+export function strawMaterial({packed=false}={}){
  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.62,side:THREE.DoubleSide,envMapIntensity:.7});m.name='stall-straw';
- m.onBeforeCompile=s=>{s.uniforms.uSunDir={value:sunDir};
+ m.onBeforeCompile=s=>{
   s.vertexShader='attribute vec3 iTint;varying vec3 vTint;varying float vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vTint=iTint;vT=uv.x;');
   s.fragmentShader='varying vec3 vTint;varying float vT;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=vTint*(.82+.3*sin(vT*9.+vTint.x*40.)*.3+.18*vT);')
-   .replace('#include <normal_fragment_begin>','vec3 normal=normalize(normalize(vNormal)*(gl_FrontFacing?1.:-1.)+1.1*(viewMatrix*vec4(0.,1.,0.,0.)).xyz);vec3 nonPerturbedNormal=normal;float faceDirection=1.;')
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+   .replace('#include <normal_fragment_begin>',packed?'vec3 normal=normalize(normalize(vNormal)*(gl_FrontFacing?1.:-1.)*.7+normalize(vViewPosition));vec3 nonPerturbedNormal=normal;float faceDirection=1.;':'vec3 normal=normalize(normalize(vNormal)*(gl_FrontFacing?1.:-1.)+1.1*(viewMatrix*vec4(0.,1.,0.,0.)).xyz);vec3 nonPerturbedNormal=normal;float faceDirection=1.;')
+   .replace('#include <lights_fragment_end>',packed?'#include <lights_fragment_end>':`#include <lights_fragment_end>
  #if NUM_DIR_LIGHTS>0
   /* after the light loop, directLight is still the sun with its shadow: straw glows when it is lit from behind */
   reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.86,.6)*directLight.color*.22*pow(saturate(dot(-normalize(vViewPosition),directLight.direction)*.5+.5),2.);
  #endif`);};
- m.customProgramCacheKey=()=>'stall-straw-2';return m;
+ m.customProgramCacheKey=()=>'stall-straw-2'+packed;return m;
 }
 const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler();
 /* place(i,r) -> {p,yaw,pitch,roll,len,w} or null */
