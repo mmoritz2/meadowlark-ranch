@@ -83,11 +83,11 @@ const COATS={
  /* a duckling's down: buttery, never lacquered; the dark cap, eye stripe and back stay brown */
  duck:`float yel=smoothstep(.10,.34,max(c.r,c.g)-c.b),lum=dot(c,vec3(.3,.6,.1));vec3 down=mix(vec3(.44,.25,.045),vec3(.76,.50,.105),smoothstep(.10,.62,lum));down=mix(down,vec3(.80,.60,.24),smoothstep(.1,-.8,pn.y)*.5);
   down*=.86+.26*pkNoise(pm*vec3(26.0,60.0,60.0));vec3 dark=mix(vec3(.050,.036,.022),vec3(.150,.105,.055),smoothstep(.0,.25,lum));c=mix(dark,down,yel*smoothstep(.06,.26,lum));rg=.92;`,
- /* canyon wyvern: sun-bleached hide, dark back, thin wing skin */
+ /* canyon wyvern: sun-bleached hide, dark back, thin wing skin (its roughness map is empty beside the torn edges: that must not become a mirror) */
  canyon:`float back=smoothstep(-.1,.8,pn.y)*(1.0-smoothstep(.16,.26,pk.z)),wing=smoothstep(.16,.26,pk.z);
   float cold=smoothstep(.0,.05,c.b-c.r);c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.7,.4,.3),cold*wing);
   vec3 hide=pow(max(c,0.0),vec3(.74))*vec3(1.42,1.20,.92);hide=mix(hide,hide*vec3(.42,.36,.34),back*.6);hide=mix(hide,hide*1.25+vec3(.06,.045,.025),smoothstep(.1,-.7,pn.y)*(1.0-wing)*.8);
-  vec3 skin=pow(max(c,0.0),vec3(.70))*vec3(1.75,.95,.72);c=mix(hide,skin,wing);pkThin=wing*smoothstep(.0,.05,l0);`,
+  vec3 skin=pow(max(c,0.0),vec3(.70))*vec3(1.75,.95,.72);c=mix(hide,skin,wing);pkThin=wing*smoothstep(.0,.05,l0);rg=max(rg,.55);`,
  /* a photographed sheep: no ear tag, softer blacks */
  sheep:`float tag=smoothstep(.55,.35,c.b/max(.001,c.g))*smoothstep(.06,.14,c.g);c=mix(c,vec3(.15,.105,.075),tag);`,
 };
