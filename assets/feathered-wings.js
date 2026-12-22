@@ -107,7 +107,7 @@ const REACH={
  ride:{tips:[[.10,1.48,-1.46],[.095,1.405,-1.59],[.09,1.325,-1.70],[.086,1.24,-1.785],[.084,1.155,-1.875],[.088,1.07,-1.79],[.096,.985,-1.705],[.106,.905,-1.62],[.125,.822,-1.534]],
   mid:[[.35,1.27,-1.12],[.42,.92,-.72]],covert:[[0,8],[.7,8],[1,6],[1.25,3],[1.5,-1],[2,-10],[2.3,-9],[3,-8]]},
 };
-const SHUT={chord:.78,lift:1.10,sink:.014,deep:.0035,lining:0,press:{fold:.05,ride:.12}};   // how close to the bone everything lies in a shut wing; press: how firmly the big coverts lie on the long feathers
+const SHUT={chord:.78,lift:1.10,sink:.014,deep:.0035,lining:0,press:{fold:-.02,ride:.12}};   // how close to the bone everything lies in a shut wing; press: how firmly the big coverts lie on the long feathers
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const l=Math.hypot(...a);return a.map(v=>v/l);};
 /* How a long feather is bent in a shut wing: in toward the horse, and in its own plane back into the fan, the high ones
    down and the low ones up. up: how steeply it rises. */
@@ -163,7 +163,7 @@ function plumage(){
  const PLEN=[1.16,1.215,1.27,1.32,1.37,1.41,1.43,1.415,1.34,1.20],
   // Open, the wing is deepest at the body and narrows all the way to the tip: how long each is then.
   POPEN=[.83,.90,.98,1.07,1.17,1.27,1.35,1.38,1.33,1.20],PTIP=[3,3.5,4,4.5,5,5.5,6,6.5,7,8];
- for(let i=0;i<10;i++){const u=i/9,out=smooth(.25,1,u),behind=PTIP[i]%1;add(0,2.05+.92*Math.pow(u,.96),{tip:PTIP[i],reach:behind?.87:1,len:PLEN[i],wid:.240-.034*u,chord:-.015,lift:-.016-.0038*i,op:-.050+.030*smooth(0,.55,u),rho:.18,flex:-.075,load:.10+.13*out,sick:.050+.060*out,emarg:smooth(.30,.62,u),open:.62,deep:i,turn:.26+.24*out,full:[0,.85-.35*u],lenO:POPEN[i]/PLEN[i],late:.10*u,span:.62+.38*u,shade:1});}
+ for(let i=0;i<10;i++){const u=i/9,out=smooth(.25,1,u),behind=PTIP[i]%1;add(0,2.05+.92*Math.pow(u,.96),{tip:PTIP[i],reach:behind?.87:1,len:PLEN[i],wid:.240-.034*u,chord:-.015,lift:-.016-.0038*i,op:-.050+.030*smooth(0,.55,u),rho:.18,flex:-.075,load:.10+.13*out,sick:.050+.060*out,emarg:smooth(.30,.62,u),open:.40,deep:i,turn:.26+.24*out,full:[0,.85-.35*u],lenO:POPEN[i]/PLEN[i],late:.10*u,span:.62+.38*u,shade:1});}
  for(let i=0;i<14;i++){const u=i/13;add(0,1.02+.98*u,{...(i<6?{tip:i/2,reach:i%2?.87:1,hug:i?i<4?1.25:1:.75}:{mid:(i-6)/7,reach:[1,.92,1.04,.95,1.03,.90,1.02,.96][i-6]}),len:.78+.36*u,wid:.222,chord:-.015,lift:.004-.0012*i,op:-.03,rho:.18,flex:-.070,load:.06,sick:.035,open:.42,turn:.05,lenO:(.87-.05*u)*(1+.045*(((i*7)%5)/2-1))/(.78+.36*u),span:.34+.28*u,shade:.985});}
  for(let i=0;i<7;i++){const u=i/6;add(0,.36+.60*u,{hug:.12,lenF:mix(.42,.60,u),len:.56+.19*u,wid:.196,chord:-.01,lift:.020-.0022*i,op:-.03,rho:.18,flex:-.06,load:.03,sick:.03,open:.20,lenO:(.60+.27*Math.sin(Math.min(1,u*1.25)*1.571))/(.56+.19*u),span:.12+.2*u,shade:.97});}
  // Coverts, row upon row, each shorter and nearer the leading edge.
@@ -276,9 +276,10 @@ export function createFeatheredWings(THREE){
   // Showing off, a horse lifts the shut wing off her side and lets it come a third of the way open.
   const M=m||CALM,show=clamp01(M.show)*(1-o),ajar=o+(1-o)*.32*show,k=smooth(0,1,ajar),up=clamp01(M.ride),snug=clamp01(M.snug||0)*(1-k),amp=(m?M.amp:1)*o*o,ride=clamp01(M.ride)*(1-k),run=clamp01(M.run)*(1-k)*(1-show),shut=1-k,room=M.room??1;
   // Out of sight a pair is brought up to date now and then; a shut wing that is truly still, not at all.
-  const lod=u.lod;u.tick=(u.tick+1)|0;
+  const lod=u.lod,since=t-u.when,give=since>0&&since<.2?9*since:9;u.tick=(u.tick+1)|0;
   if(!m&&o<.004&&u.still===lod)return;u.still=!m&&o<.004?lod:-1;
   if(m&&u.tick-u.seen>4&&u.tick%8)return;
+  u.when=t;
   // -- the arm. The shoulder lifts first, then the elbow opens, then the wrist.
   for(let i=0;i<3;i++){
    const kk=smooth(0,1,clamp01(ajar*1.24-.12*i)),a=POSE.fold,b=POSE.ride,d=POSE.open;
@@ -358,7 +359,8 @@ export function createFeatheredWings(THREE){
      // Open, the fingers turn their faces with the hand: outer edge up while it is level or raised, down when it hangs, so
      // that from beside the horse, too, one sees feathers and not needles.
      // (Not all at the same moment, or the whole hand would vanish for a blink when it passes level.)
-     const face=kind||r.s<1?0:smooth(-.02,.30,Nx-.45*(r.span-.8))*2-1;
+     // They take a tenth of a second or two over it, as something does that the air holds.
+     let face=0;if(!kind&&r.s>=1){face=smooth(-.06,.34,Nx-.45*(r.span-.8))*2-1;face=u.face[i]+=Math.max(-give,Math.min(give,face-u.face[i]));}
      rho+=(kind?0:(1-kk)*.12*ride)-face*((lifting[2]+M.flare*k*.35)*r.open+4*kk*(1-kk)*.42*smooth(1.6,2.1,r.s));
      // Shut, each long feather turns its face a little on the way to the tip and curves back into the fan: the high
      // ones down, the low ones up. Speed bends them farther.
@@ -482,7 +484,7 @@ export function createFeatheredWings(THREE){
   // Outlines and fixed numbers are shared; only the bend of each feather belongs to this pair.
   const geos=a.shape.map(level=>level.map((g,i)=>{const o=new THREE.BufferGeometry();for(const n of ['position','normal','uv','fwEdge'])o.setAttribute(n,g.attributes[n]);o.setIndex(g.index);o.setAttribute('fwFixed',a.fixed[i]);o.setAttribute('fwFlex',flex[i]);return o;}));
   // A wearer without a shoulder to show gets none of its down.
-  const data={kind:'feather',mats,inst,flex,colors,geos,shoulder:!!shoulder,coat:coat||null,uniforms:mats.map(x=>x.userData.feather),nC:covert.length,lod:1,tick:0,seen:0,still:-1};
+  const data={kind:'feather',mats,inst,flex,colors,geos,shoulder:!!shoulder,coat:coat||null,uniforms:mats.map(x=>x.userData.feather),nC:covert.length,lod:1,tick:0,seen:0,still:-1,when:-9,face:new Float32Array(flight.length)};
   const eye=new THREE.Vector3(),here=new THREE.Vector3(),centre=new THREE.Vector3(.95,.25,-.65);
   const look=(renderer,scene,camera)=>{if(!camera?.isPerspectiveCamera||camera.isArrayCamera)return;data.seen=data.tick;
    const d=eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(here.setFromMatrixPosition(pair[0].matrixWorld))*Math.tan(camera.fov*.00873)/.36,want=data.lod;                 // the game's own view, 8 m behind the horse, is 11
