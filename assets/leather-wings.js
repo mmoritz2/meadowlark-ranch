@@ -86,7 +86,9 @@ export function leatherWingShape(detail='near'){
   const face=unit(swing(swing(POSE.fold.face,POSE.ride.face,ride),A.face,oe));
   dir[0]=rollZ(dir[0],a[0]);dir[1]=rollZ(dir[1],a[1]);const face0=rollZ(face,mix(a[0],a[1],.5)),face1=rollZ(face,a[2]);for(let j=2;j<6;j++)dir[j]=rollZ(dir[j],mix(a[2],a[3],(j-2)/3*0+.5));
   if(pose.pitch)for(let j=0;j<6;j++)dir[j]=pitchX(dir[j],pose.pitch*(j<2?.5:1));
-  const S=[0,1,2].map(k=>mix(mix(POSE.fold.root[k],POSE.ride.root[k],ride),A.root[k],os)),E=[0,1,2].map(k=>S[k]+dir[0][k]*L[0]),W=[0,1,2].map(k=>E[k]+dir[1][k]*L[1]);
+  // A rider's knee lies right behind the joint: the open arm starts a hand further forward and leans away from it.
+  const lead=ride*os;if(lead>0)dir[0]=unit([dir[0][0],dir[0][1],dir[0][2]+.20*lead]);
+  const S=[0,1,2].map(k=>mix(mix(POSE.fold.root[k],POSE.ride.root[k],ride),A.root[k]+(k===2?.075*ride:0),os)),E=[0,1,2].map(k=>S[k]+dir[0][k]*L[0]),W=[0,1,2].map(k=>E[k]+dir[1][k]*L[1]);
   for(let k=0;k<3;k++){info.wrist[k]=W[k];info.elbow[k]=E[k];info.tip[k]=W[k]+dir[2][k]*L[2];}
   // The arm's line, rounded at the elbow; over a saddle's edge it bows out a little.
   const spot=(s,k)=>s<=1?S[k]+dir[0][k]*L[0]*s:s<=2?E[k]+dir[1][k]*L[1]*(s-1):W[k]+dir[1][k]*L[1]*(s-2),H=.17,out=(1-os)*(1-ride)*.055;
