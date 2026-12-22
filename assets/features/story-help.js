@@ -15,6 +15,7 @@
 export const id='story-help';
 export const TRIES=3;
 const RIDES=new Set(['event','ribbons','roundup','cleanjump','tame','kestrel']);
+export const COUNTED=['roundup','ribbons'];
 export const isRide=m=>!!m&&RIDES.has(m.type);
 const discOf=ev=>ev?.race?'race':ev?.dressage?'dressage':'jump';
 /* Is this event the ride the story asks for now? */
@@ -64,7 +65,8 @@ export function install(G){
  const kind=()=>{const m=open();return m?helpOf(story(),m):null;};
  const allows=ev=>{const m=open();return !!m&&isStoryRide(m,ev)&&helpOf(story(),m)==='easy';};
  const TOLD=Symbol('the ride was told');let telling=false,pending=false;
- { const count=Q.types.roundup;if(count)Q.types.roundup=(m,val,p)=>val===TOLD?m.goal:count(m,val,p); }
+ // these two are counted from what was really won, whatever the event says, so the told ride needs a word of its own
+ for(const type of COUNTED){const count=Q.types[type];if(count)Q.types[type]=(m,val,p)=>val===TOLD?m.goal:count(m,val,p);}
 
  /* ---- tries ---- */
  function missed(m=open()){
@@ -154,7 +156,7 @@ export function install(G){
   const m=open();if(!isRide(m)){G.hidePanels();return;}telling=false;G.hidePanels();
   S.sync(s=>{if(!s.story)return;s.story.told=(s.story.told||[]).filter(x=>x!==m.label).concat(m.label).slice(-30);});
   if(m.type==='kestrel'){if(!G.wild.get()?.wb?.kestrel){G.wild.despawnWild(true);G.wild.spawnKestrel();}G.wild.tameWild3();return;}
-  Q.questEvt(m.type,m.type==='event'?m.ev:m.type==='roundup'?TOLD:m.goal);
+  Q.questEvt(m.type,m.type==='event'?m.ev:COUNTED.includes(m.type)?TOLD:m.goal);
  }
  G.ui.action('story-help',a=>{
   const k=a[0],m=open();if(k==='open'){show();return;}

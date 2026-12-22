@@ -15,7 +15,7 @@ function game(story,{ok=true}={}){
  const hooks=new Map(),actions={},panels={},log=[],el=()=>({style:{},textContent:'',set innerHTML(v){}});
  globalThis.document={createElement:el,head:{appendChild(){}},body:{classList:{contains:()=>false}},getElementById:()=>null};
  let save={horses:[{name:'Bramble',level:3}],story:{idx:0,prog:0}},course=null,shown=null;
- const Q={STORY:story,NPC_DEFS:[{id:'wren',name:'Grandpa Wren',icon:'👴'},{id:'ada',name:'Ada',icon:'👩'},{id:'ilse',name:'Ilse',icon:'🧣'}],types:{roundup:()=>save.rounded||0},storyIdx:()=>save.story.idx,storyProg:()=>save.story.prog,
+ const Q={STORY:story,NPC_DEFS:[{id:'wren',name:'Grandpa Wren',icon:'👴'},{id:'ada',name:'Ada',icon:'👩'},{id:'ilse',name:'Ilse',icon:'🧣'}],types:{roundup:()=>save.rounded||0,ribbons:()=>save.won||0},storyIdx:()=>save.story.idx,storyProg:()=>save.story.prog,
   questEvt(type,val){const m=story[save.story.idx];if(!m||m.type!==type||save.story.prog>=m.goal)return;log.push(['quest',type]);const c=Q.types[type];save.story.prog=Math.min(m.goal,c?c(m,val,save.story.prog):type==='event'?(val===m.ev?m.goal:save.story.prog):save.story.prog+(typeof val==='number'?val:1));}};
  const G={THREE:{},save:{fresh:()=>JSON.parse(JSON.stringify(save)),sync:fn=>{const s=JSON.parse(JSON.stringify(save));fn(s);save=s;}},quest:Q,$:()=>null,toast:t=>log.push(['toast',t]),hidePanels(){shown=null;},riding:{releaseAll(){}},
   horse:{player:{pos:{x:0,z:0},y:0,speed:0,heading:0},ridden:()=>save.horses[0]},tables:{EVENTS3:[race,jump,final]},world:{practiceJumps:[{x:0,z:10,rotY:0,g:{visible:true}}]},
@@ -67,6 +67,7 @@ test('the help belongs to one mission and ends with it',()=>{
 });
 test('told: the tale is heard, the mission is done, and the reward is left to the giver',()=>{
  for(const m of [M.dash,M.ribbons,M.clean,M.round,M.wild]){const g=game([m,M.talk]);g.press('told');assert(g.page().includes('And the story goes on'));assert.equal(g.save.story.prog,0,'hearing it changes nothing yet');g.press('goon');assert.equal(g.save.story.prog,m.goal,m.type);assert.equal(g.save.story.idx,0,'the giver still pays and moves the story on');assert.deepEqual(g.save.story.told,[m.label]);g.press('goon');assert.equal(g.log.filter(x=>x[0]==='quest').length,1,'once');}
+ const own=new Set([...read('assets/features/story-quests.js').matchAll(/\bQT\.(\w+)=/g)].map(m=>m[1])),rides=['event','ribbons','roundup','cleanjump','tame','kestrel'];assert.deepEqual(rides.filter(t=>own.has(t)).sort(),[...help.COUNTED].sort(),'every ride that is counted in a way of its own is known here');
  const k=game([M.kestrel]);k.press('told');k.press('goon');assert.deepEqual(k.log.filter(x=>x[0]==='tamed'),[['tamed',true]],'the Silver Kestrel really comes home');assert.equal(k.save.story.prog,1);
 });
 test('taming: a horse that runs off is a try; the calmer one does not run',()=>{
