@@ -395,7 +395,7 @@ export function getNativeHorseCapabilities(rig){
  // its travel ceiling instead of silently flattening every strong tack set.
  limits.maxSpeedMps*=statFactor;
  limits.gaitMaxSpeeds=Object.fromEntries(Object.entries(limits.gaitMaxSpeeds).map(([k,v])=>[k,v*statFactor]));
- return {native:true,nativeKind:profile.nativeKind,...limits,flightMaxSpeedMps:(referenceFlight?13:profile.nativeTravelSpeeds?.fly??(profile.nativeGaits?.fly?.nominalSpeedMps||0)*Math.abs(scale))*statFactor,nominalMaxSpeedMps:profile.nativeMaxSpeedMps,worldScale:Math.abs(scale),supportedModes:rig.heroMotion?.availableModes||['rest','stand',...Object.keys(profile.nativeGaits||{})],canJump:!!profile.nativeJump,canGallop:!!profile.nativeGaits?.gallopLeft,canFly:!!profile.nativeCanFly||referenceFlight,speedBasis:profile.nativeKind==='horse'?'Gameplay travel with bounded collected animation cadence; not contact-matched':profile.nativeSpeedBasis||'Configured source animation travel reference'};
+ return {native:true,nativeKind:profile.nativeKind,...limits,flightMaxSpeedMps:(referenceFlight?profile.nativeFlySpeedMps||13:profile.nativeTravelSpeeds?.fly??(profile.nativeGaits?.fly?.nominalSpeedMps||0)*Math.abs(scale))*statFactor,nominalMaxSpeedMps:profile.nativeMaxSpeedMps,worldScale:Math.abs(scale),supportedModes:rig.heroMotion?.availableModes||['rest','stand',...Object.keys(profile.nativeGaits||{})],canJump:!!profile.nativeJump,canGallop:!!profile.nativeGaits?.gallopLeft,canFly:!!profile.nativeCanFly||referenceFlight,softLanding:limits.dragonTravel||!!profile.nativeSoftLanding,speedBasis:profile.nativeKind==='horse'?'Gameplay travel with bounded collected animation cadence; not contact-matched':profile.nativeSpeedBasis||'Configured source animation travel reference'};
 }
 
 export function tickNativeHorse(rig,speed,dt,turn=0){
@@ -438,6 +438,8 @@ export function tickNativeHorse(rig,speed,dt,turn=0){
  if(record){const key=gait==='canter'||gait==='gallop'?gait+'Left':gait;rate=(cap.paced||cap.dragonTravel)&&gait!=='fly'?actual/cap.gaitSpeeds[key]*cap.gaitRates[key]:actual/(record.nominalSpeedMps*cap.worldScale);}
  if(turningInPlace)rate=.40+.30*Math.min(1,Math.abs(turn));
  if(gait==='fly')rate=cap.dragonTravel?(rig.profile.nativeFlightRate||1)*(1+.12*actual/Math.max(1,cap.flightMaxSpeedMps)):Math.max(.1,Math.min(1,rate||1));else rate=Math.min(cap.cadenceLimit,Math.max(0,rate));
+ // In the air a horse-shaped dragon does not gallop on nothing: its wings carry it and its legs trail (dragon-horse.js).
+ if(rig.nativeFlying&&!gaits.fly&&rig.profile.dragonLook){gait='stand';rate=1;}
  motion.set(gait,{lead,speedMps:actual});motion.setTurn(turn);motion.update(dt,{rate,direction:reversing?-1:1});
  // The original long wing fingers sweep below the feet during some blends.
  // Keep the measured clearance envelope above the actor's ground plane. This

@@ -108,7 +108,7 @@ function prepareHair(THREE,rig){
 
 /** defaults may be the existing BREEDS3 row; the save remains unchanged. */
 export function configureNativeCustomization({THREE,rig,horse,defaults}={}){
- if(!rig?.profile?.nativeRoster||!rig.skin||!horse)return null;
+ if(!rig?.profile?.nativeRoster||rig.profile.dragonLook||!rig.skin||!horse)return null;
  const profile=rig.profile,row=Array.isArray(defaults)?defaults:null;
  const colors=row?{body:row[5],mane:row[7]?.maneCol||row[6]}:profile.nativeRosterColors||{};
  const marks=row?.[7]||profile.nativeRosterMarks||{};

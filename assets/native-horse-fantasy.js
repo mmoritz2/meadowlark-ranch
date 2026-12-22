@@ -2,6 +2,7 @@ import {createEquineFantasyCoat,createEquineWingLibrary,EQUINE_FANTASY_APPEARANC
 import {createUnicornHorn} from './unicorn-horn.js?v=creatures-1';
 import {createEmberFriesian} from './ember-friesian.js?v=ember-friesian-1';
 import {paintFantasyCoat,dressFantasyHair,FANTASY_PAINT} from './fantasy-coat-paint.js?v=creatures-1';
+import {createDragonHorse} from './dragon-horse.js?v=dragon-horse-1';
 import {createClubPrizeHorse,CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=club-prize-horses-1';
 
 // Fantasy adornments fit the cloned native horse, leaving its skin bindings,
@@ -38,6 +39,7 @@ function defaultWings(THREE){
 }
 
 export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,appearanceOverride}={}){
+ if(THREE&&inst?.profile?.dragonLook)return createDragonHorse({THREE,inst});   // scales, armour and wings of their own
  if(!THREE||!inst?.profile?.nativeRoster||inst.profile.nativeKind!=='horse')return null;
  const config=appearanceFor(inst.profile,key,appearanceOverride);
  if(!config.body&&!config.theme&&!config.horn&&!config.wings&&!config.dragon&&!config.ember&&!config.clubPrize)return null;
@@ -176,6 +178,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
 // Called before saved dyes/markings are reapplied. A foal can inherit a horn
 // independently of its breed, and explicit false means that trait is absent.
 export function syncNativeHorseFantasy({THREE,rig,horse}={}){
+ if(rig?.profile?.dragonLook){rig.nativeCanFly=true;return rig.nativeFantasy||null;}
  if(!rig?.profile?.nativeRoster||rig.profile.nativeKind!=='horse'||!horse)return rig?.nativeFantasy||null;
  const key=rig.key||rig.modelKey||rig.profile.id,overrides={};
  for(const trait of ['horn','wings','dragon'])if(horse[trait]!==undefined)overrides[trait]=!!horse[trait];

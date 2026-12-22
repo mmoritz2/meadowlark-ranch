@@ -1,0 +1,127 @@
+/* Horse-shaped dragons: the proud horse's body and stance under scales, plates, horns, crest, wings and a tail of
+ * their own (made by tools/dragon-look). They keep a horse's skeleton, gaits, gestures, saddle and bridle, and add
+ * flight and breath. Names, prices, colours and saves are what they were.
+ *
+ * ONE SWITCH: with HORSE_SHAPED_DRAGONS false, or ?olddragon=1 in the address, these dragons wear the creators'
+ * lizard bodies again. The other ten dragons always do. */
+import {createDragonHide,DRAGON_HORSE_PALETTES} from './dragon-horse-skin.js?v=dragon-horse-1';
+import {buildLeatherWings} from './leather-wings.js?v=dragon-horse-1';
+export const HORSE_SHAPED_DRAGONS=true;
+export const DRAGON_HORSE_KEYS=Object.freeze(['emberdrake','verdant','frostdrake']);
+const old=typeof location!=='undefined'&&/[?&]olddragon=1\b/.test(location.search||'');
+let state=null;
+export const dragonHorseCatalog=()=>!HORSE_SHAPED_DRAGONS||old?Promise.resolve(null):fetch(new URL('./models/dragon-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+/** Told once by the breed library: the horse they are built on and the catalogue of their own parts. */
+export function useDragonHorses(base,catalog){state=base?.nativeRoster&&catalog?.schemaVersion===1?{base,catalog}:null;return !!state;}
+/** The profile of a horse-shaped dragon, or null when this dragon keeps its old body. */
+export function dragonHorseProfile(key,row,variant){
+ if(!state||!DRAGON_HORSE_KEYS.includes(key)||!variant)return null;const {base,catalog:c}=state;
+ return {...base,id:key,name:row?.[1]||variant.name,label:row?.[1]||variant.name,family:'dragon',nativeKind:'horse',nativeDragon:false,nativeRoster:true,nativeRosterAlias:false,
+  nativeRosterAppearance:{},nativeRosterColors:null,nativeSourceSeat:c.sourceSeat,nativeNeutralCoatFile:null,
+  nativeVariant:{...base.nativeVariant,id:'dragon-horse',file:c.file,sha256:c.sha256,byteLength:c.byteLength,meshes:c.meshes,coat:{},sourceSeat:c.sourceSeat,groom:null,tackAttachment:null},
+  nativeLook:{version:'dragon-horse-1',carriage:c.carriage,skin:c.skin,finish:{}},
+  dragonLook:{key,parts:['all',...c.dragons[key]],catalog:c},dragonVariant:{...variant,model:'horse-shaped'},dragonBaseModel:'horse-shaped',dragonDefaultColors:row?{body:row[5],mane:row[6]}:null,
+  nativeFlySpeedMps:20,nativeSoftLanding:true,nativeBreath:c.breath,coat:variant.theme,
+  description:'Horse-shaped dragon with scales, plates, horns and folding leather wings: walks, trots, canters, gallops, jumps, flies, lands and breathes its element.',
+  sourceBasis:'Scales, plates, horns, crest, wings and tail are original work for this game, fitted to the WildMesh 3D horse body and skeleton.'};
+}
+
+/* ---- loading -------------------------------------------------------------------------------------- */
+export function loadDragonHorseFiles({THREE,spec,manager,binaries,pictures}){
+ const v=spec.nativeVariant,u=new URL(v.file,import.meta.url);u.searchParams.set('build',v.sha256);
+ if(!binaries.has(u.href))binaries.set(u.href,fetch(u).then(r=>{if(!r.ok)throw Error('Dragon shape HTTP '+r.status);return r.arrayBuffer();}).catch(e=>{binaries.delete(u.href);throw e;}));
+ const get=(row,name,setup)=>{const p=new URL(row.file,import.meta.url);p.searchParams.set('build',row.sha256);if(!pictures.has(p.href))pictures.set(p.href,new THREE.TextureLoader(manager).loadAsync(p.href).then(t=>{t.name=name;t.flipY=false;setup?.(t);return t;}).catch(e=>{pictures.delete(p.href);throw e;}));return pictures.get(p.href);};
+ const P=spec.dragonLook.catalog.pictures,sharp=t=>{t.anisotropy=4;};
+ return Promise.all([binaries.get(u.href),null,Promise.all([get(P.relief,'Dragon scale relief',sharp),get(P.mask,'Dragon scale tones',sharp),get(P.web,'Dragon wing veins',t=>{t.anisotropy=4;t.wrapS=THREE.MirroredRepeatWrapping;})]).then(([relief,mask,web])=>({relief,mask,web}))]);
+}
+const reader=binary=>(Type,r)=>new Type(binary,r.byteOffset,r.count);
+/** After the shape has been laid on the horse: the dragon's picture places, what each point is, no hair. */
+export function applyDragonHorseLook({THREE,gltf,spec,binary,pictures}){
+ const c=spec.dragonLook.catalog,read=reader(binary),meshes=[];gltf.scene.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o);});
+ const by=count=>meshes.find(m=>m.geometry.attributes.position.count===count),body=by(spec.bodyVertexCount),hair=by(spec.hairVertexCount),eyes=by(c.meshes.find(m=>m.meshIndex===c.eyes.meshIndex).vertexCount);
+ if(!body||!hair||!eyes)throw Error('Dragon body topology mismatch: '+spec.id);
+ const g=body.geometry;g.setAttribute('uv',new THREE.BufferAttribute(read(Uint16Array,c.body.uv).slice(),2,true));g.setAttribute('dhPart',new THREE.BufferAttribute(read(Uint8Array,c.body.part).slice(),4));
+ {const ids=read(Uint16Array,c.skin.vertices),j=read(Uint16Array,c.skin.joints),w=read(Uint16Array,c.skin.weights),J=g.attributes.skinIndex.array.slice(),old=g.attributes.skinWeight,W=new Float32Array(old.count*4);
+  for(let i=0;i<W.length;i++)W[i]=old.getComponent(i>>2,i&3);
+  for(let i=0;i<ids.length;i++){let s=0;for(let k=0;k<4;k++)s+=w[i*4+k];for(let k=0;k<4;k++){J[ids[i]*4+k]=j[i*4+k];W[ids[i]*4+k]=w[i*4+k]/(s||1);}}
+  g.setAttribute('skinIndex',new THREE.BufferAttribute(J,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(W,4));}
+ eyes.geometry.setAttribute('dhLook',new THREE.BufferAttribute(read(Int16Array,c.eyes.look).slice(),4,true));
+ // The horse's mane, tail and lashes stay in the skeleton's list of meshes but have nothing to draw.
+ const bald=hair.geometry.clone();bald.setIndex(new THREE.BufferAttribute(new Uint16Array(3),1));bald.clearGroups();hair.geometry=bald;hair.visible=false;hair.userData.dragonBald=true;
+ gltf.dragonParts={pictures,armour:armourGeometry(THREE,c,spec.dragonLook.parts,read)};return body;
+}
+function armourGeometry(THREE,c,parts,read){
+ const rows=parts.map(k=>c.armour[k]);if(rows.some(r=>!r))throw Error('Dragon part missing');
+ const n=rows.reduce((a,r)=>a+r.vertexCount,0),total=k=>rows.reduce((a,r)=>a+r[k].count,0),p=new Float32Array(n*3),nor=new Int8Array(n*4),uv=new Uint16Array(n*2),part=new Uint8Array(n*4),J=new Uint16Array(n*4),W=new Uint8Array(n*4),near=new Uint16Array(total('index')),far=new Uint16Array(total('far'));let v=0,i=0,f=0;
+ for(const r of rows){const q=read(Uint16Array,r.position);for(let k=0;k<q.length;k++)p[v*3+k]=r.min[k%3]+(r.max[k%3]-r.min[k%3])*q[k]/65535;nor.set(read(Int8Array,r.normal),v*4);uv.set(read(Uint16Array,r.uv),v*2);part.set(read(Uint8Array,r.part),v*4);J.set(read(Uint16Array,r.joints),v*4);
+  const w=read(Uint8Array,r.weights);for(let a=0;a<r.vertexCount;a++){let s=0;for(let k=0;k<4;k++)s+=w[a*4+k];W[(v+a)*4]=w[a*4]+(255-s);for(let k=1;k<4;k++)W[(v+a)*4+k]=w[a*4+k];}
+  for(const x of read(Uint16Array,r.index))near[i++]=x+v;for(const x of read(Uint16Array,r.far))far[f++]=x+v;v+=r.vertexCount;}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,4,true));g.setAttribute('uv',new THREE.BufferAttribute(uv,2,true));g.setAttribute('dhPart',new THREE.BufferAttribute(part,4));g.setAttribute('skinIndex',new THREE.BufferAttribute(J,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(W,4,true));
+ g.setIndex(new THREE.BufferAttribute(near,1));g.computeBoundingBox();g.computeBoundingSphere();
+ // The same points with only the big parts, for a dragon far away. Both belong to the prepared breed and are shared.
+ const simple=new THREE.BufferGeometry();for(const [k,a] of Object.entries(g.attributes))simple.setAttribute(k,a);simple.setIndex(new THREE.BufferAttribute(far,1));simple.boundingBox=g.boundingBox;simple.boundingSphere=g.boundingSphere;return {full:g,simple};
+}
+
+/* ---- one living dragon ------------------------------------------------------------------------------ */
+const clamp01=v=>v<0?0:v>1?1:v,ease=(a,b,dt,r)=>a+(b-a)*(1-Math.exp(-dt*r));
+/** Same shape as the controller of the winged horses, so everything that asks for wings finds them. */
+export function createDragonHorse({THREE,inst}={}){
+ const look=inst?.profile?.dragonLook;if(!look||inst.nativeFantasy)return inst?.nativeFantasy||null;const parts=inst.dragonParts;if(!parts)throw Error('Dragon parts were not prepared');
+ const c=look.catalog,skin=inst.skin,skeleton=skin.skeleton,hide=createDragonHide(THREE,{palette:DRAGON_HORSE_PALETTES[look.key],pictures:parts.pictures,name:'Dragon_'+look.key+'_'}),bone=n=>skeleton.bones.find(b=>b.name===n);
+ const oldBody=skin.material;skin.material=hide.hide;inst.baseMat=hide.hide;
+ let eyes=null;inst.scene.traverse(o=>{if(o.isSkinnedMesh&&o.geometry.attributes.dhLook)eyes=o;});const oldEye=eyes?.material;if(eyes)eyes.material=hide.eye;
+ for(const m of [oldBody,oldEye]){const i=inst.materials?.indexOf(m);if(i>=0)inst.materials.splice(i,1);}
+ const armour=new THREE.SkinnedMesh(parts.armour.full,hide.hide);armour.name='DragonArmour';armour.userData.dragonArmour=true;armour.castShadow=armour.receiveShadow=true;armour.frustumCulled=false;armour.position.copy(skin.position);armour.quaternion.copy(skin.quaternion);armour.scale.copy(skin.scale);skin.parent.add(armour);armour.bind(skeleton,skin.bindMatrix);
+ // Wings and breath are fixed to one joint each; the catalogue gives their places on the standing dragon.
+ const carrier=(name,from)=>{const i=skeleton.bones.indexOf(bone(name));if(i<0)throw Error('Dragon joint missing: '+name);return new THREE.Matrix4().fromArray(from).premultiply(skin.bindMatrix).premultiply(skeleton.boneInverses[i]);};
+ const wings=buildLeatherWings(THREE,{material:hide.wing,chart:c.armChart}),mount=wings.group;mount.name='NativeFantasyWings';mount.matrixAutoUpdate=false;mount.matrix.copy(carrier(c.wing.bone,c.wing.from));bone(c.wing.bone).add(mount);
+ {const m=carrier(c.breath.bone,c.breath.from),o=new THREE.Vector3(...c.breath.origin),t=new THREE.Vector3(...c.breath.direction).multiplyScalar(.2).add(o).applyMatrix4(m);o.applyMatrix4(m);inst.nativeBreath={bone:bone(c.breath.bone),origin:o,direction:t.sub(o).normalize()};}
+ // How far the camera is, asked of the picture itself: no list of cameras to keep.
+ const eye=new THREE.Vector3(),here=new THREE.Vector3();let distance=0;skin.onBeforeRender=(renderer,scene,camera)=>{distance=eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(here.setFromMatrixPosition(skin.matrixWorld));};
+ const legs=flightLegs(THREE,{root:inst.nativeRoot,clip:inst.animations?.find(a=>a.name===inst.profile.nativeJump?.clip)});let aloft=0;
+ let time=Math.abs(hashOf(inst.scene.uuid))%97,open=false,openness=0,beat=.2,amp=0,glide=0,flare=0,ride=0,heat=0,show=0,since=0,altitude=0,climb=0,level='full',disposed=false,rest=0;const pose={};
+ const appearance={dragonHorse:true,material:hide.hide,wings:true,update(){}};
+ const controller={pair:wings.pair,horn:null,wingMount:mount,extras:[armour],appearance,armour,hide,wings,signature:'dragon-horse',
+  legs,get open(){return open;},get openness(){return openness;},get beat(){return beat;},get level(){return level;},get triangles(){return armour.geometry.index.count/3+wings.triangles;},
+  toggle(){open=!open;},setOpen(v){open=!!v;},setHeat(v){heat=Math.max(heat,clamp01(v));},show(seconds=1.6){show=seconds;},
+  tint(custom){hide.tint(DRAGON_HORSE_PALETTES[look.key],custom);},
+  update(dt,s={}){
+   if(disposed)return;dt=Math.min(.25,Math.max(0,Number(dt)||0));time+=dt;show=Math.max(0,show-dt);
+   const flying=!!s.flying,speed=Math.abs(s.speedMps||0),ridden=s.ridden??!!inst.nativeRidden,high=Number(s.altitude??inst.nativeAltitude)||0,jump=s.gait==='jump'&&s.grounded===false;
+   climb=dt>0?ease(climb,Math.max(-6,Math.min(6,(high-altitude)/dt)),dt,4):climb;altitude=high;
+   const landing=!!(s.landing??inst.nativeLanding)&&flying&&high<5,rearing=s.action?.type==='rear'||s.gait==='rear';
+   const want=flying?1:open?.9:show>0?.62:rearing?.55:jump?.30:0;openness=dt>0?ease(openness,want,dt,want>openness?(flying?5.5:4):2.6):want;if(openness<.002&&!want)openness=0;
+   // Strong strokes to leave the ground and to climb; long glides once there is speed and height.
+   since=flying?since+dt:0;const work=flying?clamp01(1-since/2.4)+clamp01(climb/3)+clamp01(1-speed/9)*.7+(landing?.5:0):0,soar=flying&&since>2.6&&speed>7&&climb<1.2&&!landing?clamp01(.5+.9*Math.sin(time*.42+1.1)+.4*Math.sin(time*.23)):0;
+   glide=ease(glide,soar,dt,1.6);amp=ease(amp,flying?.52+.40*clamp01(work):open||rearing||show>0?.20:0,dt,3.5);flare=ease(flare,landing?1:0,dt,2.6);ride=dt>0?ease(ride,ridden?1:0,dt,3):ridden?1:0;
+   beat=(beat+dt*(flying?.92+.42*clamp01(work):openness>.05?.55:0))%1;heat=Math.max(0,heat-dt*1.7);
+   aloft=dt>0?ease(aloft,flying&&!(landing&&high<1.6)?1:0,dt,3.2):aloft;if(aloft<.001&&!flying)aloft=0;legs?.update(aloft*aloft*(3-2*aloft),time,Math.sin(beat*6.2832)*amp);
+   const far=distance>34,middle=distance>13;if((far?'simple':'full')!==level){level=far?'simple':'full';armour.geometry=parts.armour[level];}wings.use(distance>55?'far':middle?'middle':'near');
+   // Shut wings breathe a little; far away nobody can see it.
+   rest+=dt;const still=openness<.01,breath=still?.006+.006*Math.sin(time*1.15):0;if(!still||rest>(far?1:.05)){rest=0;Object.assign(pose,{open:openness+breath,beat,amp,glide,flare,ride,time});wings.update(pose);}
+   const u=hide.uniforms;u.dhTime.value=time%600;u.dhHeat.value=heat;u.dhFold.value=1-Math.min(1,openness*1.6);
+  },
+  dispose(){if(disposed)return;disposed=true;wings.dispose();armour.removeFromParent();skin.onBeforeRender=()=>{};hide.dispose();},
+ };
+ controller.update(0,{});inst.nativeCanFly=true;return controller;
+}
+/* Legs in the air: the forelegs folded under the chest, the hind legs drawn out behind, both taken from the moment
+ * of this horse's own jump when they are so. It is laid over whatever clip plays and taken off again exactly, because
+ * the animation system does not write a joint again that did not change. */
+export function flightLegs(THREE,{root,clip,fore=.50,hind=.38}={}){
+ const list=[];if(!root||!clip)return null;
+ for(const track of clip.tracks){const dot=track.name.lastIndexOf('.'),name=track.name.slice(0,dot),kind=track.name.slice(dot+1),front=/^(upperarm|lowerarm|hand|fingers)_/.test(name),back=/^(upperleg|lowerleg|foot|toes)_/.test(name);if(!front&&!back||kind!=='quaternion'&&kind!=='position')continue;
+  const bone=root.getObjectByName(name);if(!bone)continue;const v=track.createInterpolant().evaluate(front?fore:hind),q=kind==='quaternion';
+  list.push({bone,kind,front,side:/_r(_|$)/.test(name)?1:-1,thigh:/^upper(arm|leg)_[lr]_\d+$/.test(name),to:q?new THREE.Quaternion().fromArray(v):new THREE.Vector3().fromArray(v),was:q?new THREE.Quaternion():new THREE.Vector3(),set:q?new THREE.Quaternion():new THREE.Vector3(),on:false});}
+ const swing=new THREE.Quaternion(),axis=new THREE.Vector3(1,0,0);
+ return {count:list.length,update(w,time,stroke){
+  for(const e of list){const now=e.bone[e.kind];if(!(e.on&&now.equals(e.set)))e.was.copy(now);else now.copy(e.was);e.on=w>.001;if(!e.on)continue;
+   if(e.kind==='position')now.lerp(e.to,w);else{now.slerp(e.to,w);if(e.thigh)now.multiply(swing.setFromAxisAngle(axis,w*(.045*Math.sin(time*1.7+e.side*.9)+.05*stroke)*(e.front?.8:1)));}e.set.copy(now);}
+ }};
+}
+function hashOf(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
+/** The player's own colours, exactly as the save keeps them. */
+export function configureDragonHorse(THREE,rig,horse,defaults){
+ const control=rig?.nativeFantasy;if(!rig?.profile?.dragonLook||!control?.tint)return false;const base=rig.profile.dragonDefaultColors||{body:defaults?.[5],mane:defaults?.[6]};
+ const custom=(v,o)=>v&&o&&new THREE.Color(v).getHex()!==new THREE.Color(o).getHex()?v:null;control.tint({body:custom(horse?.colors?.body,base.body),accent:custom(horse?.colors?.mane,base.mane)});return true;
+}
