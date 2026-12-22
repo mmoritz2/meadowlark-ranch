@@ -174,7 +174,10 @@ export function install(G){
  function frameShot(job){ const ps=PS, THREE=G.THREE, parts=job.ent.parts, ent=job.ent; ps.scene.updateMatrixWorld(true);
   let head=null,neck=null;
   if(ent.rig){const B=ent.rig.bones||[];const hb=B.find(b=>b.name==='head'),nb=B.find(b=>b.name==='neckupper');
-   if(hb){hb.getWorldPosition(ps.v);head=ps.v.clone();} if(nb){nb.getWorldPosition(ps.n);neck=ps.n.clone();}}
+   if(hb){hb.getWorldPosition(ps.v);head=ps.v.clone();} if(nb){nb.getWorldPosition(ps.n);neck=ps.n.clone();}
+   /* the newer bodies name their bones differently (head_019, neck_01 and so on): the same place on the neck, measured from the head by the animal's size */
+   if(!head||!neck){const necks=B.filter(b=>/neck/i.test(b.name)),low=necks[0],hd=ent.rig.headBone||B.find(b=>/^head/i.test(b.name))||B.find(b=>/head/i.test(b.name))||necks.at(-1);   // a dragon's head hangs on its last neck bone
+    if(hd&&low&&hd!==low){head=hd.getWorldPosition(ps.v).clone();neck=low.getWorldPosition(ps.n).clone();const size=Math.max(.3,head.y/1.85);neck.sub(head).setLength(.36*size).add(head);}else head=neck=null;}}
   if(!head||!neck){const bx=new THREE.Box3().setFromObject(parts.group);head=new THREE.Vector3(0,bx.max.y-0.3,bx.max.z-0.3);neck=head.clone().add(new THREE.Vector3(0,-0.25,-0.25));}
   const k=Math.max(0.2,head.distanceTo(neck)/0.36);            // about 0.86-1.06 for a grown horse, 0.38 for a foal: foals and ponies framed the same way
   const horn=!!job.h.horn, at=head.clone().lerp(neck,0.55); at.y+=(horn?0.08:-0.02)*k;   // a horned head sits lower, a touch further off: the horn's tip clear of the top edge and the level crest

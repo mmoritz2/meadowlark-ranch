@@ -411,6 +411,7 @@ body.se-riding-flight #seRidePace,body.se-riding-foot #seRidePace{display:none}
   menu.dispatchEvent(new Event('menuopen'));   // the stall (stall-menu.js) paints itself and picks the first word
  }
  menuBtn.onclick=()=>menu.classList.contains('on')?closeMenu():openMenu();
+ menuBtn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')e.stopPropagation();});   // the button's own keys, not the chat's or the horse's
  menu.querySelector('.se-x').onclick=()=>closeMenu();
  menu.addEventListener('click',e=>{if(e.target===menu)closeMenu();});
  menu.addEventListener('keydown',e=>{

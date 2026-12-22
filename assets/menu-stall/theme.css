@@ -46,3 +46,11 @@
 :root:root .se-fr .mk-panel-body{background:rgba(247,241,227,.985)!important}
 :root:root .se-fr .setTabs>button.on{background:#4a3423!important;color:#fffaf0!important;border-color:#4a3423!important}
 :root:root :is(.se-fr,#seChar,#seHs,#seOv,#seEv,#shopPanel,#clubHubPanel) input:is([type=range],[type=checkbox],[type=radio]){accent-color:#a9793a}
+:root:root #clubHubPanel.club-menu .ch-content:not(:has(.ch-welcome-grid)){margin:22px auto!important;width:calc(100% - 44px)!important;max-width:1240px;height:auto!important;min-height:calc(100% - 44px);box-sizing:border-box;border-radius:12px;background:#f2ebdd!important}
+:root:root #clubHubPanel.club-menu .ch-page-title h1{font-family:"Stix",Georgia,serif!important;font-style:italic;font-weight:400!important;text-transform:none!important;letter-spacing:0!important}
+:root:root #clubHubPanel.club-menu .ch-content:has(.ch-welcome-grid) .ch-page-title :is(h1,span){color:var(--menu-cream,#f5f0e4)!important}
+@media (max-width:860px),(max-height:500px){
+ :root:root #clubHubPanel.club-menu .ch-content:not(:has(.ch-welcome-grid)){margin:8px auto!important;width:calc(100% - 16px)!important;min-height:calc(100% - 16px)}
+}
+:root:root #seOv .sv-bond .lb :is(span,small){color:#a63d63!important;opacity:1!important}
+:root:root #bigmapWrap .tm-shortcut{color:#6f5b46!important}

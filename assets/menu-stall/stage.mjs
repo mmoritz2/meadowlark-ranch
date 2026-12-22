@@ -32,7 +32,7 @@ export async function createStage(canvas,env){
  const door=spot(0xd6e4ff,9,1.35,0),key=spot(0xffe8cd,34,.95,soft?512:1024),glow=spot(0xffd09a,0,.5,0),lamp=new THREE.PointLight(0xffa45a,5,9,2);scene.add(lamp);
  /* the same four lamps serve both places; only where they hang changes, so nothing has to be compiled again */
  const STALL={sun:[0,1,-1.2,5.2],door:[[-1.19,1.55,-2.25],[-.35,.75,.6],9,1.35],key:[[-1.6,2.55,2.2],[.4,1.1,-1.2],34,.95],lamp:[[1.6,2.0,-3.9],4.5]};
- const aisleLight=x=>({sun:[x*.6,1,-3.6,7.2],door:[[x-3.5,1.9,-4.9],[x+.6,1.35,-4.3],62,.5],key:[[x-1.5,2.85,-2.45],[x+.25,1.4,-5.1],34,.85],lamp:[[x+2.4,2.6,-3.5],6]});
+ const aisleLight=x=>({sun:[x*.6,1,-3.6,7.2],door:[[x-3.5,1.9,-4.9],[x+.6,1.35,-4.3],62,.5],key:[[x-1.5,2.85,-2.45],[x+.25,1.4,-5.1],24,.85],lamp:[[x+2.4,2.6,-3.5],6]});
  function light(r){sun.target.position.set(r.sun[0],r.sun[1],r.sun[2]);sun.position.copy(sun.target.position).addScaledVector(SUN,-13);const c=sun.shadow.camera;c.left=-r.sun[3];c.right=r.sun[3];c.updateProjectionMatrix();
   for(const [l,q] of[[door,r.door],[key,r.key]]){l.position.set(...q[0]);l.target.position.set(...q[1]);l.intensity=q[2];l.angle=q[3];}lamp.position.set(...r.lamp[0]);lamp.intensity=r.lamp[1];lamp.userData.k=r.lamp[1];sun.shadow.needsUpdate=key.shadow.needsUpdate=true;}
  sun.shadow.autoUpdate=key.shadow.autoUpdate=false;light(STALL);
@@ -76,7 +76,7 @@ export async function createStage(canvas,env){
  const AISLE=p=>{const x=slotX(p);return {phone:{p:V(x-1.95,1.62,-3.15),t:V(x+2.2,1.26,-5.05),fov:42},tall:{p:V(x-1.55,1.66,-2.85),t:V(x+.62,.66,-5.2),fov:58},wide:{p:V(x-2.0,1.62,-3.0),t:V(x+2.2,1.14,-4.86),fov:46}}[shape()];};
  /* where you lean to look at one thing before its screen opens */
  const CLOSE={map:()=>({p:V(-.42,1.62,-.98),t:V(-.33,1.55,-2.1)}),tack:()=>({p:V(-.52,1.50,-.36),t:V(-.27,1.14,-1.74)}),shop:()=>({p:V(-.30,1.22,-.55),t:V(.26,.42,-1.75)}),journey:()=>({p:V(-.86,1.12,-.18),t:V(-.78,.40,-1.0)}),club:()=>({p:V(-.02,1.98,-1.02),t:V(.14,1.93,-2.1)}),breeding:()=>({p:V(-.46,1.96,-1.12),t:V(-.42,1.97,-2.1)}),pets:()=>({p:V(-.36,.98,.12),t:V(PET.x,.42,PET.z)}),ride:()=>({p:V(-1.19,1.60,-1.55),t:V(-1.95,1.45,-6)})};
- const S={view:'stall',time:0,mx:0,my:0,cx:0,cy:0,focus:1.7,lens:2.2,lensTo:2.2,shade:1,shadeTo:1,fade:1,fadeTo:1,q:1,slow:0,avg:16,floor:50,dust:.08,hover:null,lit:null,hl:0,nuzzle:0,flying:null,running:false,herd:[],sel:0,v:0,base:-1,dirty:true,err:0};
+ const S={view:'stall',time:0,mx:0,my:0,cx:0,cy:0,focus:1.7,lens:2.2,lensTo:2.2,shade:1,shadeTo:1,fade:1,fadeTo:1,q:1,slow:0,avg:16,floor:50,dust:.08,hover:null,lit:null,hl:0,nuzzle:0,flying:null,running:false,herd:[],sel:0,v:0,base:-1,dirty:true,err:0,back:0,calm:0};
  const pose={...HOME()};const right=V(),up=V(0,1,0),fwd=V(),aim=V(),tmp=V(),eye=V();
  function fly(points,dur,on,done){if(env.calm())dur=.001;const P=[pose.p.clone(),...points.map(q=>q.p)],T=[pose.t.clone(),...points.map(q=>q.t)],last=points.at(-1),f0=pose.fov;
   const cp=new THREE.CatmullRomCurve3(P,false,'centripetal'),ct=new THREE.CatmullRomCurve3(T,false,'centripetal');setHover(null);S.flying?.done?.();
@@ -215,9 +215,11 @@ export async function createStage(canvas,env){
  function place(){const tag=env.tag;if(!tag||!S.hover||S.view!=='stall')return;const w=S.hover==='me'?headAt().add(V(.62,-.10,.1)):things[S.hover]?.at;if(!w)return;tmp.copy(w).project(camera);const tw=tag.offsetWidth,th=tag.offsetHeight;const x=clamp((tmp.x*.5+.5)*innerWidth,tw/2+16,innerWidth-tw/2-16),y=clamp((.5-tmp.y*.5)*innerHeight+th*(LOW[S.hover]??.55),10,innerHeight-th-10);tag.style.transform=`translate(${(x-tw/2).toFixed(1)}px,${y.toFixed(1)}px)`;}
  /* a slower computer gets a slightly softer picture before it gets a jerky one; if even that crawls, the still picture takes over */
  function pace(ms){if(S.hold||document.hidden||ms>400||S.time<1.5)return;S.floor=Math.min(S.floor+.02,ms);S.avg+=(ms-S.avg)*.04;const bad=S.avg>20&&S.avg>S.floor*1.35;S.slow=clamp(S.slow+(bad?ms:-ms),0,4000);
-  if(S.slow>1800&&S.q>.62){S.q=Math.max(.62,S.q*.85);S.slow=0;resize();}else if(S.slow>3500&&S.avg>62){stop();env.tooSlow();}}
+  if(S.slow>1800&&S.q>.62){S.q=Math.max(.62,S.q*.85);S.slow=0;resize();}else if(S.slow>3500&&S.avg>62){stop();env.tooSlow();}
+  /* a busy moment passes: after five calm seconds the picture gets its sharpness back, twice at most */
+  S.calm=S.avg<18?(S.calm||0)+ms:0;if(S.calm>5000&&S.q<1&&S.back<2){S.back++;S.calm=0;S.q=Math.min(1,S.q/.85);resize();}}
  function frame(now){if(!S.running)return;raf=requestAnimationFrame(frame);const ms=now-last;last=now;if(S.hold)return;pace(ms);S.raw=ms/1000;try{step(clamp(ms/1000,.001,.05));S.err=0;}catch(e){if(!S.err++)console.warn('stall picture',e);if(S.err>8){stop();env.lost();}}}
- function start(){if(S.running)return;S.running=true;S.avg=16;S.slow=0;S.floor=50;S.fade=S.fadeTo=1;resize();last=performance.now();}
+ function start(){if(S.running)return;S.running=true;S.back=S.calm=0;S.avg=16;S.slow=0;S.floor=50;S.fade=S.fadeTo=1;resize();last=performance.now();}
  /* go() after start(): the first picture is drawn at once, so that nothing blinks */
  function go(){step(.016,true);cancelAnimationFrame(raf);raf=requestAnimationFrame(t=>{last=t;frame(t);});}
  /* keep: only a screen has opened over the menu and the same horses will be wanted again in a moment */
