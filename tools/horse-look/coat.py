@@ -244,7 +244,8 @@ def pearl(s, pts, height, sky, k):
     joint = np.exp(-((s.y - s.knee) / .105) ** 2); fade = 1 - smooth(-.35, .30, s.y - s.knee + .06 * s.ripple + .12 * N(s.r, .15, 2)); c = mix(c, tone('#7d7673'), np.clip(fade * (.30 * joint + .16 + .10 * fine) + .22 * s.pastern, 0, .55))
     a = s.along + .016 * s.ripple; c = mix(c, tone('#a39b96'), .45 * s.head * smooth(.25, .42, a)); c = mix(c, tone('#7a7170'), .75 * s.head * smooth(.36, .47, a)); c = mix(c, tone(k['skin']), .90 * s.head * smooth(.41, .52, a)); c = mix(c, tone('#1f1a1b'), .7 * s.muzzle * (1 - smooth(.012, .036, s.nostril)))
     c = mix(c, tone('#8b8380'), .48 * s.socket); c = mix(c, tone('#1d191a'), .93 * s.lids); c = mix(c, tone('#8f8782'), .62 * s.ear * (.55 + .45 * np.clip(1 - sky, 0, 1)))
-    return finish(s, c, height, sky, '#3a332e', '#6e6257', ao=.10, crease=.07, mane=k.get('crest'))
+    c = finish(s, c, height, sky, '#3a332e', '#6e6257', ao=.10, crease=.07, mane=k.get('crest')); bare = np.exp(-((s.r[:, 2] + .91) / .09) ** 4) * np.exp(-((s.r[:, 1] - 1.40) / .16) ** 4) * (1 - smooth(.06, .11, np.abs(s.r[:, 0])))
+    return mix(c, tone('#a59d96'), .80 * bare)      # the dock and the skin below it: light, so no dark hole shows where the tail lifts
 
 
 KINDS = {'natural': natural, 'grey': flat_grey, 'pearl': pearl}

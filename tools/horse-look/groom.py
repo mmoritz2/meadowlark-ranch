@@ -126,7 +126,7 @@ def comb(H, B, breed, budget, seed=21):
         beat, reach = rng.uniform(0, 2 * np.pi, len(mid)), rng.uniform(1 - m.get('uneven', .3), 1.06, len(mid))
     length = m['length'] * np.interp(s, [0, .15, .5, .85, 1], m['shape']) * rng.uniform(1 - m['ragged'], 1.04, N) * (1 - .22 * (1 - layer) * (m['ragged'] > .1))
     if hank is not None: length = length * reach[hank]
-    first = up * (m['lift'] * rng.uniform(.5, 1., N) * (.15 + .85 * smooth(0, .30, s)))[:, None] + np.stack([side * (.95 + .3 * rng.random(N)), np.zeros(N), np.zeros(N)], 1) + tang * rng.normal(0, .07, N)[:, None]
+    first = up * (m['lift'] * rng.uniform(.5, 1., N) * (.15 + .85 * smooth(0, .30, s)) * (1 - m.get('flat', 0) * smooth(.45, .85, s)))[:, None] + np.stack([side * (.95 + .3 * rng.random(N)), np.zeros(N), np.zeros(N)], 1) + tang * rng.normal(0, .07, N)[:, None]
     # nothing may reach back under the saddle: each lock has its own line in front of the pad
     pad = np.minimum(m['pad'] + here + .11 * rng.random(N) ** 1.3 * smooth(.05, .35, s), root[:, 2] - .012); order = np.arange(N) % 2 == 0
     # the front of the neck, the throat and the cheek stay free: locks from the upper neck run back along it, not down over the jaw
@@ -137,7 +137,7 @@ def comb(H, B, breed, budget, seed=21):
         out = p.copy(); out[:, [2, 1]] += crest.up[i] * (np.maximum(deep - most, 0) * ease_)[:, None]; return out
     for cols, pick in ((3, order), (2, ~order)):
         k = np.where(pick)[0]; rows = m['rows'] + (3 if cols == 2 else 0)
-        fine = rows * 3 - 2; L = hang(S, root[k], first[k], length[k], fine, .003 + layer[k] * m['depth'], np.tile([0, -.15, m.get('sweep', .10)], (len(k), 1)) + np.stack([side[k] * .5, k * 0 - .3, k * 0 + .15], 1) * (1 - smooth(.02, .30, s[k]))[:, None], weight=.62 / 1.6, keep=.74, back=pad[k], side=side[k], sub=1, guide=(lambda p, k=k: behind(p, k)) if m.get('free') else None)
+        fine = rows * 3 - 2; L = hang(S, root[k], first[k], length[k], fine, .003 + layer[k] * m['depth'] * (1 - m.get('flat', 0) * smooth(.45, .85, s[k])), np.tile([0, -.15, m.get('sweep', .10)], (len(k), 1)) + np.stack([side[k] * .5, k * 0 - .3, k * 0 + .15], 1) * (1 - smooth(.02, .30, s[k]))[:, None], weight=.62 / 1.6, keep=.74, back=pad[k], side=side[k], sub=1, guide=(lambda p, k=k: behind(p, k)) if m.get('free') else None)
         # points sit closer together near the root, where a lock has to bend over the ridge of the neck
         g_ = (np.linspace(0, 1, rows) ** 1.5) * (fine - 1); lo = np.minimum(g_.astype(int), fine - 2); fr = (g_ - lo)[None, :, None]; L = L[:, lo] * (1 - fr) + L[:, lo + 1] * fr
         # a lock caught on the ridge would run along it like a wire: give it its neighbour's fall instead

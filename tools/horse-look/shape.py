@@ -92,8 +92,10 @@ class Field:
             free = 1 - self.head_weight(r); q_ = q_ * free + n['throat'] * np.maximum(-h, 0) * smooth(.30, .84, t) * free * w
         # the whole crest follows one drawn arch, fading to nothing at the middle of the neck
         rise = np.interp(t, self.arch_t, self.arch); k = np.clip(h / np.interp(t, self.arch_t, self.arch_h), 0, 1.15); q_ = q_ + rise * k * k * (2 - k * .9) / 1.1 * smooth(1.50, 1.62, y + .35 * smooth(.2, .6, t))
+        fine = n.get('slim', 0) * smooth(.42, .80, t) * (1 - self.head_weight(r)) * w if n.get('slim') else 0      # slimmer towards the head, from crest, throat and both sides
+        q_ = q_ - fine * np.where(h > 0, h * .9, h * 1.5)
         q[:, 1] += q_ * dy; q[:, 2] += q_ * dz
-        q[:, 0] += w * (prof(n['side'], t) - 1) * x * (1 - .25 * smooth(.10, .2, h))
+        q[:, 0] += w * (prof(n['side'], t) - 1) * x * (1 - .25 * smooth(.10, .2, h)) - fine * x
         # --- trunk ------------------------------------------------------------
         k = b.get('back', {}); top = smooth(1.42, 1.64, y)     # withers, the dip behind them, the loin
         q[:, 1] += top * (k.get('withers', 0) * g(z, .24, .17) * (1 - smooth(.0, .30, t)) - k.get('dip', 0) * g(z, -.12, .20) + k.get('loin', 0) * g(z, -.38, .16))
