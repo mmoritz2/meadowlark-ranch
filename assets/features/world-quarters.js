@@ -1,6 +1,7 @@
 import {createAmberwoodLeafGeometry,seatAmberwoodLeafLitter} from '../amberwood-leaf-litter.mjs?v=amberwood-worked-clearing-1';
 import {installMillPond,waitForMillPondImages} from '../mill-pond.mjs?v=mill-pond-2-final-environment-1';
-import {createFrostpineVillageArt,frostpineBakeBudget,frostpinePrivateResources} from '../frostpine-village.mjs?v=frostpine-village-4';
+import {createSnowDrifts} from '../snow-drifts.mjs?v=snow-drifts-3';
+import {createFrostpineVillageArt,frostpineBakeBudget,frostpinePrivateResources} from '../frostpine-village.mjs?v=natural-ground-3';
 import {createRegionalWorkshopArt} from '../regional-workshops.mjs?v=ochre-windmill-camera-1';
 import {createOchreTowerCameraAdmission} from '../ochre-tower-camera.mjs?v=ochre-windmill-camera-1';
 import {applyQuarterSurface,setQuarterPrimitiveUV} from '../quarter-surfaces.mjs?v=quarter-surfaces-2';
@@ -914,7 +915,13 @@ vQMistUV=uv;
   for(let i=0;i<54;i++){const a=rr(0,6.28),d=rr(12,64),x=F.cx+Math.cos(a)*d,z=F.cz+Math.sin(a)*d;
    if(Math.hypot(x,z)>452)continue;
    drifts.push({x,y:groundH(x,z)-0.3,z,sx:rr(2.4,6.5),sy:rr(0.32,0.6),sz:rr(1.0,2.2),ry:rr(0,6.28),c:i%3?'#eef4f8':'#e4edf2'});}
-  scatter(G_LUMP,WHITE,drifts,false,220);
+  {const ground=scene.getObjectByName('Pasture terrain')?.material?.userData;
+   if(ground?.groundRealism){
+    for(let k=0;k<4;k++)Math.random();   // the scatter mesh this replaces took one id from the seeded stream
+    const laid=createSnowDrifts({THREE,rows:drifts.map((d,i)=>({...d,sx:d.sx*1.15,sz:d.sz*1.5,sy:d.sy*.62,tone:i%3?1:.96})),heightAt:groundH,map:ground.snowSurface?.color?.value||null});
+    scene.add(own(laid));P.draws++;fade(laid,F.cx,F.cz,300);
+    ground.groundRealism.setSnowPad(tat[0],tat[1],15);
+   }else scatter(G_LUMP,WHITE,drifts,false,220);}
   {const cg=new THREE.Group();
    for(let i=0;i<6;i++){const p0=F.at(-16+i*7,26-i*9),cy0=groundH(p0[0],p0[1]);
     for(let k=0;k<5;k++)lp(cg,k===4?SNOW:STONE,p0[0],cy0+0.2+k*0.3,p0[1],0.46-k*0.065,0.2,0.46-k*0.065);}

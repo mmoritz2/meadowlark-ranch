@@ -72,8 +72,8 @@ export function install(G){
     deep orange, six degrees up is the golden hour proper, and by thirty degrees the light is
     white with only a trace of warmth left in it. Two ramps because the morning is cooler. */
  const C=h=>new THREE.Color(h);
- const SUN_DAWN=[[-6,'#7d90bd'],[-1,'#e8794f'],[3,'#ffa477'],[8,'#ffc99b'],[16,'#ffe8cf'],[34,'#fff4e3']];
- const SUN_DUSK=[[-6,'#7d90bd'],[-1,'#ff6a2e'],[3,'#ff8c3e'],[8,'#ffb060'],[16,'#ffdcaf'],[34,'#fff1df']];
+ const SUN_DAWN=[[-6,'#8fa6d6'],[-1,'#ff8a63'],[3,'#ffa06a'],[8,'#ffbf86'],[16,'#ffdcb2'],[34,'#fff0d8']];
+ const SUN_DUSK=[[-6,'#8fa6d6'],[-1,'#ff8a52'],[3,'#ffac70'],[8,'#ffc68e'],[16,'#ffdcb0'],[34,'#ffeed2']];
  /* Two horizons, because the two ends of the day are not the same colour. Dawn is rose over
     cold ground and its band is narrow; dusk is amber over ground that has had the sun on it
     all day and runs much further up the sky. Sharing one ramp was why the after-shots of dawn
@@ -81,12 +81,12 @@ export function install(G){
  /* A clear cyan daytime sky keeps the open meadow light without washing it
     grey. Dawn and dusk retain their distinct warm horizon ramps, and the same
     palette supplies the haze between the distant ridges. */
- const HOR_DAWN=[[-8,'#1c2740'],[-1,'#cf90a0'],[4,'#e7b3ae'],[12,'#cdd6de'],[26,'#96c3df'],[50,'#a2cce5']];
- const HOR_DUSK=[[-8,'#1c2740'],[-1,'#e09071'],[4,'#eebd93'],[12,'#d2d7cf'],[26,'#96c3df'],[50,'#a2cce5']];
- const ZEN_DAWN=[[-8,'#0a1024'],[-1,'#334478'],[4,'#42639e'],[14,'#4c9ad6'],[34,'#347fb8'],[54,'#3e91c7']];
- const ZEN_DUSK=[[-8,'#0a1024'],[-1,'#2a4d7e'],[4,'#31659c'],[14,'#4c9ad6'],[34,'#347fb8'],[54,'#3e91c7']];
- const GLOW_DAWN=[[-4,'#5b4a68'],[0,'#ffa295'],[6,'#ffbda8'],[16,'#e8cdb4']];
- const GLOW_DUSK=[[-4,'#5f3c52'],[0,'#ff7a35'],[6,'#ff9c4e'],[16,'#f0c898']];
+ const HOR_DAWN=[[-8,'#22345c'],[-1,'#d692a0'],[4,'#f2bfae'],[12,'#d8dce0'],[26,'#b4d3e6'],[50,'#b9d6e8']];
+ const HOR_DUSK=[[-8,'#22345c'],[-1,'#ec8f66'],[4,'#ffc389'],[12,'#e6d9c4'],[26,'#b4d3e6'],[50,'#b9d6e8']];
+ const ZEN_DAWN=[[-8,'#0d1a3c'],[-1,'#41528a'],[4,'#567bb0'],[14,'#4a88c4'],[34,'#3478bc'],[54,'#3274b8']];
+ const ZEN_DUSK=[[-8,'#0d1a3c'],[-1,'#3d5488'],[4,'#4e78ac'],[14,'#4a88c4'],[34,'#3478bc'],[54,'#3274b8']];
+ const GLOW_DAWN=[[-4,'#6a5684'],[0,'#ff9f90'],[6,'#ffc0a0'],[16,'#ffe2bc']];
+ const GLOW_DUSK=[[-4,'#704a6a'],[0,'#ff7a35'],[6,'#ffa352'],[16,'#ffd7a0']];
  /* Built once. A ramp is walked with two comparisons and one lerp per frame, which is the
     whole point of pre-resolving the hex strings here instead of parsing them in the loop. */
  const bake=r=>r.map(e=>[e[0],C(e[1])]);
@@ -104,11 +104,20 @@ export function install(G){
     first pass warmed the fill to match the key and the result was a single peach wash with no
     colour left in it, so the sky half of the hemisphere light stays cool and only the ground
     bounce goes warm. */
- const C_HEMI_DAWN=C('#93abd4'),C_HEMI_GOLD=C('#a9bcdc'),C_HEMI_NOON=C('#c3d8ef'),C_HEMI_NIGHT=C('#5a6d95');
- const C_GRND_DAWN=C('#6a6354'),C_GRND_GOLD=C('#9a6f45'),C_GRND_NOON=C('#8d8868'),C_GRND_NIGHT=C('#2e3640');
- const C_NIGHT_TOP=C('#05091a'),C_NIGHT_HOR=C('#19294a'),WHITE=C('#ffffff');
+ const C_HEMI_DAWN=C('#93abd4'),C_HEMI_GOLD=C('#a3b8e0'),C_HEMI_NOON=C('#a9c8f2'),C_HEMI_RAIN=C('#c6d2de'),C_HEMI_NIGHT=C('#5a6d95');
+ const C_GRND_DAWN=C('#6a6354'),C_GRND_GOLD=C('#a87a4c'),C_GRND_NOON=C('#8a8560'),C_GRND_RAIN=C('#6d7260'),C_GRND_NIGHT=C('#2e3640');
+ const C_NIGHT_TOP=C('#0e172e'),C_NIGHT_HOR=C('#324566'),C_FOG_NIGHT=C('#080e19'),C_FOG_RAIN=C('#a3b3bd'),WHITE=C('#ffffff');
  // Moonlit riding needs light on the shaded legs and ground, while the sky stays dark.
- const C_RIDE_MOON=C('#a7bce0'),C_RIDE_SKY=C('#8196bc'),C_RIDE_BOUNCE=C('#58667b');
+ const C_RIDE_MOON=C('#c0d2f4'),C_RIDE_SKY=C('#8399c4'),C_RIDE_BOUNCE=C('#4e5c74');
+ /* Strength of the light by hour. key: sun or moon. fill: open sky on shade.
+    air: sunlight caught in the haze. eye: exposure, because an eye opens up in
+    the dark. bloom: lamps and a low sun flare more than noon does. */
+ const LIGHT=A.light={
+  noon:{key:4.50,fill:1.12,air:.10,eye:1.32,bloom:1.0},
+  low :{key:5.30,fill:1.34,air:.42,eye:1.30,bloom:1.6},
+  rain:{key:0.95,fill:1.80,air:0,eye:1.26,bloom:1.0},
+  night:{key:2.20,fill:3.50,air:.04,eye:2.10,bloom:1.6},
+ };
 
  /* ================= 4. cloud shadows ================= */
  /* The same field is evaluated on the GPU for the pattern on the turf and on the CPU for the
@@ -298,7 +307,7 @@ export function install(G){
     const a=Math.random()*Math.PI*2,y=Math.random()*2-1,rr=Math.sqrt(1-y*y);
     v.set(Math.cos(a)*rr,y,Math.sin(a)*rr);
    }
-   if(v.y<0.02)v.y=0.02+Math.random()*0.10;    // nothing below the horizon: it would show through the terrain's edge
+   v.y=0.02+Math.abs(v.y);    // mirror the lower half up: piling it on the horizon drew a dense row of stars above the hills
    v.normalize().multiplyScalar(2500);
    starPos[i*3]=v.x;starPos[i*3+1]=v.y;starPos[i*3+2]=v.z;
    /* Magnitudes distributed the way a real sky is — mostly faint, a few that carry it. */
@@ -406,7 +415,7 @@ export function install(G){
    +REG.marsh*(0.16+0.34*K.dawn+0.14*K.dusk)*(1-K.day*0.45)
    +REG.snow*0.10*(1-K.day*0.4),0,0.52);
   mistM.visible=mistOp>0.012;
-  mistMat.opacity=mistOp*0.62;
+  mistMat.opacity=mistOp*0.62*(1-.6*sstep(K.night,0,.55)); // moonlit turf is brighter than unlit fog: thin it, or it lies there as dark puddles
   if(mistM.visible){
    if(Math.hypot(px-mistX,pz-mistZ)>18)seatMist(px,pz);
    for(let i=0;i<MIST_N;i++){
@@ -493,7 +502,7 @@ export function install(G){
   /* 0.15, not the 0.52 this started at: additive over a sky this dark, half opacity was a
      white wedge you could not look past. It should be something you notice on the second
      glance, not the brightest thing in the frame. */
-  wayM.visible=nightSky>0.05;wayMat.uniforms.uOp.value=nightSky*0.15;
+  wayM.visible=nightSky>0.05;wayMat.uniforms.uOp.value=nightSky*0.060;
   if(wayM.visible)wayM.position.copy(camera.position);
   if(shoot.t>=0){
    shoot.t+=dt;
@@ -527,7 +536,7 @@ export function install(G){
     light outright. Lerping the light itself would fight ranch3d's own lerp toward its own
     target, and the two together settle somewhere between the two palettes — most of this
     grade would simply never arrive. */
- const SM={key:2.6,fill:1.1,fogD:0.00125,vale:1};
+ const SM={key:2.6,fill:1.1,fogD:0.00125,vale:1,eye:1,air:0};
  const _fogSm=C('#b8d8e9');
  let previousDay=null;
  G.on('lighting',elapsed=>{
@@ -549,31 +558,29 @@ export function install(G){
   ramp(_zen ,R_ZEN_DAWN,e);ramp(_tmp ,R_ZEN_DUSK,e);_zen.lerp(_tmp,pm);
   ramp(_glow,R_GLOW_DAWN,e);ramp(_glow2,R_GLOW_DUSK,e);_glow.lerp(_glow2,pm);
 
-  /* -- key light. The old grade gave golden hour a key of 1.9 against a fill of 1.0, which is
-     why a seven-degree sun produced a picture with no shadows in it. The ratio is the whole
-     effect: push the key at the horizon hours and pull the fill down to meet it. -- */
+  /* -- key light. Strong and warm against a cool sky fill: that ratio is what
+     gives a shape its light side and its shade. A shower takes the sun away and
+     leaves a bright, soft sky. -- */
+  const low=K.horizon*(1-K.night),mixed=name=>lerp(lerp(lerp(LIGHT.noon[name],LIGHT.low[name],low),LIGHT.rain[name],rain),LIGHT.night[name],nightReadability);
   if(sun){
-   const keyDay=lerp(2.90,3.35,sstep(e,10,40));
-   const key=(rain?1.25:lerp(keyDay,3.85,K.horizon))*(1-K.night*0.72)+0.80*K.night;
-   SM.key+=(key-SM.key)*blend(3.5);
+   SM.key+=(mixed('key')*lerp(.80,1,sstep(e,-1,6)+K.night)-SM.key)*blend(3.5);
    sun.intensity=SM.key*(0.74+0.26*(A.cloud||1));   // a cloud passing over dims the world, not only the turf
-   sun.color.copy(_sun).lerp(C_RIDE_MOON,nightReadability);
+   sun.color.copy(_sun).lerp(WHITE,rain*.6).lerp(C_RIDE_MOON,nightReadability);
    // Shadow coverage is owned by the terrain-following quality controller.
-
   }
-  /* -- fill. Warm at dusk, cold at dawn, and never the same grey it used to be. -- */
+  /* -- fill. Cool in the day, because the sky that lights the shade is blue. -- */
   if(hemi){
    const h=K.horizon;
-   _tmp.copy(C_HEMI_NOON).lerp(C_HEMI_GOLD,h*pm).lerp(C_HEMI_DAWN,h*K.morning);
+   _tmp.copy(C_HEMI_NOON).lerp(C_HEMI_GOLD,h*pm).lerp(C_HEMI_DAWN,h*K.morning).lerp(C_HEMI_RAIN,rain);
    hemi.color.copy(C_HEMI_NIGHT).lerp(_tmp,K.day).lerp(C_RIDE_SKY,nightReadability);
-   _tmp.copy(C_GRND_NOON).lerp(C_GRND_GOLD,h*pm).lerp(C_GRND_DAWN,h*K.morning);
+   _tmp.copy(C_GRND_NOON).lerp(C_GRND_GOLD,h*pm).lerp(C_GRND_DAWN,h*K.morning).lerp(C_GRND_RAIN,rain);
    hemi.groundColor.copy(C_GRND_NIGHT).lerp(_tmp,K.day).lerp(C_RIDE_BOUNCE,nightReadability);
-   /* The floor matters more than it looks: below about 0.7 the near grass at dawn goes to a
-      murky olive and the whole quarter reads as underexposed rather than as early. */
-   const fill=rain?1.05:lerp(.94,0.66,K.horizon)*K.day+0.78*(1-K.day);
-   SM.fill+=(fill-SM.fill)*blend(3.5);
+   SM.fill+=(mixed('fill')-SM.fill)*blend(3.5);
    hemi.intensity=SM.fill;
   }
+  SM.eye+=(mixed('eye')-SM.eye)*blend(1.6);
+  SM.air+=(mixed('air')-SM.air)*blend(1.6);
+  G.look?.hour?.(SM.eye,mixed('bloom'),nightReadability);
   /* The valley mist ranch3d already had is the loudest thing in the golden-hour frame: flat
      white at opacity 0.30, laid across the whole middle distance. Its own tick writes that
      opacity a couple of hundred lines above here, so this is the only place the number can be
@@ -584,7 +591,7 @@ export function install(G){
   }
   // Unlit ground sheets need the same sky tint as the surrounding haze.
   // White basic materials otherwise glow over dark water and moonlit grass.
-  mistMat.color.copy(_hor).lerp(_zen,.18).multiplyScalar(.35+.65*K.day);
+  mistMat.color.copy(_hor).lerp(_zen,.18).multiplyScalar(.17+.83*K.day);
   for(const material of mistMaterials)if(material!==mistMat)material.color.copy(mistMat.color);
   /* -- sky. The shader mixes its dusk colour in by the golden uniform and only near the
      horizon, so both the colour and the amount are ours to set; the built-in value is a
@@ -593,7 +600,8 @@ export function install(G){
    SU.zenith.value.copy(_zen);
    SU.horizon.value.copy(_hor);
    SU.dusk.value.copy(_glow);
-   SU.golden.value=Math.max(SU.golden.value,K.horizon*(0.55+0.45*(1-K.morning)));
+   SU.golden.value=Math.max(SU.golden.value,K.horizon*(0.70+0.30*(1-K.morning)));
+   SU.gain.value=1/SM.eye;           // the sky keeps its own colour as the eye opens
    SU.darkTop.value.copy(C_NIGHT_TOP);
    SU.darkHorizon.value.copy(C_NIGHT_HOR);
   }
@@ -603,9 +611,10 @@ export function install(G){
      toward the zenith is the aerial perspective — far things go blue, not merely pale. -- */
   if(scene.fog){
    _fog.copy(_hor).lerp(_zen,0.24+0.06*pasturePaletteDay*(1-Math.max(REG.marsh,REG.snow,REG.badland,REG.amber)));
-   if(K.horizon>0.02)_fog.lerp(_glow,K.horizon*0.34);
+   if(K.horizon>0.02)_fog.lerp(_glow,K.horizon*0.30);
    const lum=lerp(0.13,1.0,sstep(e,-6,8));
-   _fog.multiplyScalar(lum*(rain?0.80:1));
+   _fog.lerp(C_FOG_RAIN,rain*.8).multiplyScalar(lum/SM.eye);
+   _fog.lerp(C_FOG_NIGHT,nightReadability);
    A.desertHaze=REG.badland*sstep(e,22,44)*(1-rain);
    _fog.lerp(_tmp.setHex(0xd6ba93).multiplyScalar(lum),A.desertHaze*.16);
    if(REG.snow>0.02)_fog.lerp(_tmp.setHex(0xdfe8f0).lerp(C_NIGHT_HOR,1-K.day).multiplyScalar(lum),REG.snow*0.45);
@@ -613,7 +622,7 @@ export function install(G){
    scene.fog.color.copy(_fogSm);
    /* Clear air keeps nearby subjects crisp and softens the distant ridges.
       Smaller dusk/dawn additions retain the horizon through warm light. */
-   let d=rain?0.0052:0.00145+0.00035*K.horizon+0.00040*K.dawn+0.00018*K.night;
+   let d=rain?0.0042:0.00145+0.00035*K.horizon+0.00040*K.dawn+0.00018*K.night;
    d+=REG.marsh*0.00110*(1-K.day*0.4)+REG.snow*0.00075+REG.amber*0.00030-REG.badland*0.00022+A.desertHaze*0.00050;
    SM.fogD+=(Math.max(0.0006,d)-SM.fogD)*blend(1.1);
    /* Not in VR. ranch3d pulls the fog right in to 0.0075 on entering VR (ranch3d.html:2359) so
@@ -623,6 +632,25 @@ export function install(G){
       colour above still applies, because tinting the fog costs nothing; only the distance is left
       to the game. */
    if(!(renderer.xr&&renderer.xr.isPresenting))scene.fog.density=SM.fogD;
+  }
+  /* -- light bounced around by sky and ground, and sunlight caught in the air.
+     Both read the palette above, so they can never disagree with the sky. -- */
+  if(G.ambient&&sun){
+   const w=G.ambient.wanted;
+   w.zenith.copy(_zen).lerp(C_FOG_RAIN,rain*.8).lerp(C_NIGHT_TOP,nightReadability);
+   w.horizon.copy(_hor).lerp(C_FOG_RAIN,rain*.8).lerp(C_NIGHT_HOR,nightReadability);
+   w.ground.copy(hemi?hemi.groundColor:C_GRND_NOON).multiplyScalar(.42);
+   w.glow.copy(_glow).lerp(C_RIDE_MOON,nightReadability);
+   w.glowAmount=lerp(.35,1.1,low)*(1-rain)*(1-nightReadability*.7);
+   w.level=lerp(lerp(.95,1.0,rain),1.0,nightReadability);
+   w.sun.copy(sun.position).sub(sun.target.position).normalize();
+   G.ambient.update(elapsed,reset);
+  }
+  if(G.worldFinish?.air&&sun){
+   const air=G.worldFinish.air;
+   air.color.copy(sun.color).lerp(_glow,K.horizon*.5);
+   air.sun.copy(sun.position).sub(sun.target.position).normalize();
+   air.amount=SM.air;air.density=scene.fog?scene.fog.density:.0015;
   }
  });
 

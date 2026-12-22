@@ -1,129 +1,60 @@
-/* World presentation. Preserve material detail and directional light, with a
-   vivid daylight finish in the existing display-space grade. The base/night
-   table and the shadow, floor and chroma guards remain unchanged. */
+/* World presentation: exposure, tone curve and the final colour print.
+   The light itself belongs to world-atmosphere.js; this package never touches
+   it. A flat saturation boost used to run here in daylight and it was what
+   turned grass neon and sand orange, so colour is now controlled by what it is:
+   sky may be rich, while foliage and earth have a ceiling on their purity. */
 export const id='look-grade';
 
 const DEF={
  on:true,
- tone:'aces', exposure:1.0,
- // Preserve the atmosphere's sun/sky ratio so geometry retains its modelling.
- shift:0, fillGain:1, keyGain:1,
- skySat:1, gndSat:1, gndWarm:0, sunSat:1,
- lift:.12, liftKnee:.35, gamma:1,
- contrast:1.04, pivot:.44,
- sat:.97, vib:.04, cap:.48,
- lo:.03, hi:.16,
- warm:.004, split:.005, tint:.006,
- mix:1, bloom:.035,
+ tone:'aces', exposure:1,
+ sat:1.06,           // overall
+ sky:.14,            // extra richness, blue sky and water only
+ leafRed:.36,        // how far red may fall below green in foliage
+ leafBlue:.66,       // how far blue may fall below green in foliage
+ earth:.68,          // how far blue may fall below red in soil, coats and leaves
+ contrast:1.09, pivot:.40,
+ lift:.10,           // opens deep shade a little, keeps black black
+ warm:.012, cool:.014,
+ vignette:.05,
+ mix:1, bloom:.04,
 };
 
-/* The grade, in display space, applied after OutputPass has tone-mapped and sRGB-encoded.
-   Display space is deliberate: the metric is measured on these exact numbers, a lift here is
-   a lift a player can see rather than a lift of the bottom four thousandths of a linear
-   signal, and ACES has already done its damage by this point so this is where the damage is.
-   The ordering is the ordering a colourist uses — open the shadows, set the midtone, set the
-   contrast, and only then put the colour back, because saturating before lifting saturates
-   noise in the shade and saturating before contrast fights the contrast. */
+/* Applied in display space, after OutputPass has tone-mapped and encoded. */
 const FRAG=`
 uniform sampler2D tDiffuse;
-uniform float uLift,uKnee,uGamma,uContrast,uPivot,uSat,uVib,uCap,uWarm,uSplit,uTint,uMix,uLo,uHi;
+uniform float uSat,uSky,uLeafRed,uLeafBlue,uEarth,uContrast,uPivot,uLift,uWarm,uCool,uVignette,uNight,uMix;
 varying vec2 vUv;
 const vec3 LUMA=vec3(0.2126,0.7152,0.0722);
+/* A ceiling with a shoulder: natural colours pass unchanged, only what is
+   purer than any real leaf or soil bends over. */
+float ceiling(float v,float k){float q=v/k;q*=q;return v/sqrt(sqrt(1.0+q*q));}
 void main(){
  vec4 tex=texture2D(tDiffuse,vUv);
- vec3 src=clamp(tex.rgb,0.0,1.0);
- vec3 c=src;
- /* 0. A floor guard. Below uLo this pixel gets no grade at all and above uHi it gets all of
-       it, which keeps true black true black: no washed-out shadows, and no hue dragged out of
-       what is really just the quantisation floor, where a one-bit difference between channels
-       would otherwise come back as a fully saturated colour. The window is deliberately
-       NARROW — 0.03 to 0.16. A wide one was tried first, up to 0.42, on the theory that it
-       would also tame the night; it did not need taming (see the commit message: the night
-       came out deeper and better, and the alarming saturation number at midnight is a deep
-       blue at value 0.13, where the statistic means nothing), and all the wide window did was
-       switch the grade off across the daytime shade, which is the half of the world this
-       package exists to rescue. It put the value spread back up from 0.21 to 0.31. */
- float lit=smoothstep(uLo,uHi,dot(c,LUMA));
- /* 1. Open the shade, and do it by MULTIPLYING rather than by adding. Adding a constant to
-       three channels is what a lift normally is, and it is wrong here for a reason worth
-       writing down: saturation is (max-min)/max, so adding the same number to every channel
-       drags every shadow toward grey — it would have bought value at the direct cost of the
-       other half of the target. A gain is scale-invariant, so it leaves hue and saturation
-       exactly where they were and only moves brightness. It is also the more honest picture
-       of what is happening: there is more light in the shade, not fog in it.
-       The weight is one in black and zero by uKnee, so the sunlit half of the frame does not
-       move at all. */
- float l=dot(c,LUMA);
- c*=1.0+uLift*(1.0-smoothstep(0.0,uKnee,l))*lit;
- /* 2. Midtone. */
- c=pow(max(c,0.0),vec3(1.0/uGamma));
- /* 3. Contrast about a pivot below middle grey, so it firms up the picture without dragging
-       the shadows back down to where step 1 found them. */
- /* Contrast, but held off the floor. Raising contrast is how the frame gets its modelling
-       back — the reference is high-key AND strongly modelled, and a grade that buys saturation
-       by flattening value spread has traded away the half that makes a horse look round. But
-       contrast about a pivot drags everything below the pivot DOWN, and at night most of the
-       frame already is. Measured before this guard: the share of a horse close-up below value
-       0.06 went from 45% to 79% — the animal became a silhouette. So the contrast fades out as
-       a pixel approaches black, which keeps the modelling in the lit half and leaves the night
-       where it was. */
- /* The fade has to start well above black. Contrast about a 0.44 pivot pushes anything darker
-       than the pivot DOWN, and it does it per channel, so a night pixel at (0.09,0.08,0.12)
-       lands at (0.013,0.001,0.05) — saturation 0.98 purely as an artefact of the arithmetic,
-       and a horse that was a dim shape is now a silhouette. Fading contrast out below a quarter
-       brightness leaves the night as the renderer drew it, which is what it should be: this
-       grade exists to rescue washed-out DAYLIGHT, and the night was never the complaint. */
- {float cw=smoothstep(0.08,0.30,dot(c,LUMA));
-  c=clamp(mix(c,(c-uPivot)*uContrast+uPivot,cw),0.0,1.0);}
- /* 4. Colour. uSat is flat; uVib is weighted by the SQUARE of how little colour a pixel
-       already has, and by saturation rather than by chroma. Chroma is the obvious measure and
-       it is useless here: chroma is S*V, and the washed-out meadow and the near-black wood
-       both sit at about 0.15 of it, so a chroma-weighted vibrance cannot tell them apart. By
-       saturation they are 0.24 and 0.45, which is the difference that matters — the pale
-       sand, pale sky and bleached grass get the whole push and the wood, which is already
-       vivid, keeps its colour instead of turning into a poster. */
- float l2=dot(c,LUMA);
- float mx=max(c.r,max(c.g,c.b));
- float sat0=mx>0.0001?(mx-min(c.r,min(c.g,c.b)))/mx:0.0;
- float pale=(1.0-sat0)*(1.0-sat0);   // 'flat' is a reserved interpolation qualifier in GLSL ES 3.00 and will not compile
- /* Saturation has to answer to how much LIGHT there is, not merely to the floor guard.
-       Saturation is (max-min)/max, so the same colour boost applied to a dark pixel raises the
-       statistic enormously while doing almost nothing a player can see: measured across eleven
-       cameras, night went from 0.574 to 0.916 against a reference that sits at 0.495, and golden
-       hour to 0.657. The reference is not a hyper-saturated night; it is a bright game. So the
-       boost fades in with brightness and the dark half of the day keeps the colour it had. */
- float slit=lit*smoothstep(0.06,0.32,l2);
- vec3 d=(c-vec3(l2))*(1.0+(uSat-1.0+uVib*pale)*slit);
- /* A ceiling on how far from grey any one pixel may end up. Without it the vibrance found the
-    tree bark — dull brown, and therefore 'pale' by the test above — and, with the shadow gain
-    having already brightened it, turned every branch in the valley fluorescent coral. The
-    metric was delighted; the picture was a disgrace. This is the guard rail that lets the
-    boost be strong enough for the grass and the sky without that happening.
-    The curve is m/(1+(m/cap)^4)^(1/4): flat identity while a pixel is well inside the ceiling
-    — a half-ceiling colour loses 1.5% and nothing else — and it bends over only in the last
-    stretch. The obvious 1-exp(-m/cap) is NOT that; it starts compressing at zero and takes a
-    third off the grass on its way past, which is how the first attempt at this managed to
-    drop mean saturation by 0.14 while claiming to be a ceiling. */
- float m=max(abs(d.r),max(abs(d.g),abs(d.b)));
- float q=m/uCap; q=q*q; q=q*q;                   // (m/cap)^4 without a pow
- if(m>0.0001)d*=inversesqrt(sqrt(1.0+q));
- c=vec3(l2)+d;
- /* 5. A whisper of split tone: warm into the light, cool into the shade. It is what the
-       reference does — sunlit clay reads orange, shadow reads blue — and it costs two mads. */
- float sh=1.0-smoothstep(0.15,0.65,l2);
- c.r+=uWarm*l2-uSplit*sh*0.6;
- c.b-=uWarm*l2*0.8-uSplit*sh;
- /* 6. And the green axis, which is here for one specific fault. This world's ambient after
-       the sun is down is already slightly green — the bare arena floor measures six points
-       more green than red at dusk with the grade switched off entirely — and step 4's whole
-       purpose is to find pale pixels and give them their colour back, so it found that and
-       tripled it, to twenty-three points, which is a mint-green riding arena. The cast is not
-       ours to fix at the source; the hemisphere colours and the environment bake belong to
-       ranch3d.html. So it is corrected where it shows. Weighted by 'pale' as well as by
-       shadow, because a colour cast is by definition a tint on things that ought to be
-       neutral: the sand loses the green and the grass three feet away, which is meant to be
-       green, keeps all of it. */
- c.g-=uTint*sh*pale;
+ vec3 src=clamp(tex.rgb,0.0,1.0),c=src;
+ float l=dot(c,LUMA),top=max(c.r,max(c.g,c.b));
+ float lit=smoothstep(.02,.16,l);
+ /* Colour. */
+ float blue=smoothstep(.05,.24,(c.b-max(c.r,c.g))/max(top,.001))*smoothstep(.12,.36,l);
+ c=max(vec3(l)+(c-l)*(1.0+(uSat-1.0+uSky*blue*(1.0-uNight))*lit),0.0);
+ float g=max(c.g,.0001),leaf=smoothstep(0.0,.06,(c.g-max(c.r,c.b))/g);
+ vec3 plant=vec3(c.g*(1.0-ceiling(max(0.0,(c.g-c.r)/g),uLeafRed)),c.g,c.g*(1.0-ceiling(max(0.0,(c.g-c.b)/g),uLeafBlue)));
+ c=mix(c,plant,leaf);
+ float r=max(c.r,.0001),earth=smoothstep(0.0,.05,(c.r-c.g)/r)*step(c.b,c.g);
+ c.b=mix(c.b,c.r*(1.0-ceiling(max(0.0,(c.r-c.b)/r),uEarth)),earth);
+ c*=l/max(dot(c,LUMA),.0001);          /* colour only: brightness stays put */
+ /* Moonlight is too dim for colour vision: everything drifts toward one cool
+    silver, except lamps and lit windows, which are bright and warm. */
+ c=mix(c,l*vec3(.80,.97,1.38),.50*uNight*(1.0-smoothstep(.45,.8,l))*(1.0-smoothstep(.10,.40,c.r-c.b)));
+ /* Shade opens by a gain, which keeps its hue, and contrast fades out before
+    black, so a dark horse at night keeps its shape. */
+ c*=1.0+uLift*(1.0-smoothstep(0.0,.34,l))*lit;
+ c=mix(c,(c-uPivot)*uContrast+uPivot,smoothstep(.06,.30,l));
+ /* Warm light, cool shade: a whisper of what sun and sky do outdoors. */
+ float l2=dot(c,LUMA),shade=(1.0-smoothstep(.10,.50,l2))*smoothstep(.01,.12,l2);
+ c+=vec3(-.40,-.05,1.0)*uCool*shade+vec3(1.0,.35,-.75)*uWarm*smoothstep(.35,.90,l2);
+ vec2 v=vUv-.5;
+ c*=1.0-uVignette*smoothstep(.22,.95,dot(v,v)*2.0);
  gl_FragColor=vec4(clamp(mix(src,c,uMix),0.0,1.0),tex.a);
 }`;
 
@@ -138,64 +69,9 @@ export function install(G){
  const P=Object.assign({},DEF);
  G.look={params:P};
 
- /* ---- 1. the lights ---------------------------------------------------------------------
-    The day cycle at ranch3d.html:13519 writes sun.intensity, hemi.intensity and all three
-    light colours every single frame, and it does it AFTER G.run('tick') at :13253 — so a
-    package that sets a light in the tick hook is overwritten before the frame is drawn. The
-    only place downstream of the cycle that a package can reach is the draw itself. So the
-    grade borrows the lights for the length of one render and hands them straight back: the
-    cycle keeps ownership of the numbers and never sees ours, the renderer only ever sees
-    ours, and dawn, dusk, night and rain keep every bit of their shape because we scale what
-    the cycle decided rather than replacing it.
-
-    And the scaling is a REDISTRIBUTION, not a boost, which matters more than it sounds. The
-    obvious fix for black shade is to multiply the hemisphere fill by two and be done. Do that
-    and midnight is lit like an overcast afternoon: the cycle settles the fill at 0.82 after
-    dark against a moon of 0.88, so a flat multiplier lands on the night with its full weight
-    and there is no night left. Moving a fraction of the key into the fill instead leaves the
-    sum of the two exactly as the cycle set it at every hour — noon, golden, dusk, moonlight,
-    rain — so the day keeps its whole shape and only the ratio of hard light to soft changes,
-    which is the one thing actually wrong with it. At noon that turns 2.65 against 1.24 into
-    1.46 against 2.43: SE's open, shadowless-looking shade, out of the same light budget. */
- let sun=null,hemi=null;
- scene.traverse(o=>{
-  if(o.isDirectionalLight&&o.castShadow&&!sun)sun=o;
-  if(o.isHemisphereLight&&!hemi)hemi=o;
- });
- const C={sky:new THREE.Color(),gnd:new THREE.Color(),sun:new THREE.Color()};
- /* Pull a colour away from its own grey. Saturation in the HSL sense, done on the colour
-    object in place, because this runs twice a frame and must not allocate. */
- const punch=(col,k)=>{const g=col.r*0.2126+col.g*0.7152+col.b*0.0722;
-  col.setRGB(g+(col.r-g)*k,g+(col.g-g)*k,g+(col.b-g)*k);
-  col.r=Math.min(1,Math.max(0,col.r));col.g=Math.min(1,Math.max(0,col.g));col.b=Math.min(1,Math.max(0,col.b));};
-
  const rawRender=renderer.render.bind(renderer);
- let borrowed=false;
- let hI=0,sI=0;
- renderer.render=function(sc,cam){
-  /* Only the game's own scene, and only once: the composer's own passes come back through
-     here with a full-screen quad for a scene, and clubs-boards.js:541 renders a portrait of a
-     horse into a little scene of its own. Neither wants the world's lights touched. */
-  if(!P.on||borrowed||sc!==scene||!hemi||!sun)return rawRender(sc,cam);
-  borrowed=true;
-  hI=hemi.intensity; sI=sun.intensity;
-  C.sky.copy(hemi.color); C.gnd.copy(hemi.groundColor); C.sun.copy(sun.color);
-  const moved=sI*P.shift;
-  hemi.intensity=(hI+moved)*P.fillGain; sun.intensity=(sI-moved)*P.keyGain;
-  punch(hemi.color,P.skySat);
-  punch(hemi.groundColor,P.gndSat);
-  hemi.groundColor.r=Math.min(1,hemi.groundColor.r*(1+P.gndWarm));
-  hemi.groundColor.b=Math.max(0,hemi.groundColor.b*(1-P.gndWarm));
-  punch(sun.color,P.sunSat);
-  try{ rawRender(sc,cam); }
-  finally{
-   hemi.intensity=hI; sun.intensity=sI;
-   hemi.color.copy(C.sky); hemi.groundColor.copy(C.gnd); sun.color.copy(C.sun);
-   borrowed=false;
-  }
- };
 
- /* ---- 2. tone mapping -------------------------------------------------------------------
+ /* ---- 1. tone mapping -------------------------------------------------------------------
     Changing this recompiles every material once, which is why it happens here at install and
     not on a toggle. CustomToneMapping is deliberately not on the menu: OutputShader.js has no
     branch for it, so on the composer path a custom curve would silently apply NO tone mapping
@@ -205,13 +81,14 @@ export function install(G){
  /* What the page shipped with, kept so that turning the grade off really does give back the
     plain render rather than half of it. */
  const TONE0=renderer.toneMapping, EXP0=renderer.toneMappingExposure;
+ let expose=1,glow=1;                     // what the hour asks for, on top of the table
  const applyTone=()=>{
   const t=P.on?TONES[P.tone]:TONE0;
   if(t!==undefined&&renderer.toneMapping!==t)renderer.toneMapping=t;
-  renderer.toneMappingExposure=P.on?P.exposure:EXP0;
+  renderer.toneMappingExposure=(P.on?P.exposure:EXP0)*expose;
  };
 
- /* ---- 3. the grade pass -----------------------------------------------------------------
+ /* ---- 2. the grade pass -----------------------------------------------------------------
     Appended LAST, after OutputPass, and that order is the whole point. Bloom is a lens
     effect and belongs where it already is: in scene-linear light, before the tone map, so it
     blooms on real highlight energy rather than on display values. The grade is the opposite —
@@ -224,8 +101,7 @@ export function install(G){
  let pass=null,gradeMat=null;
  if(composer&&composer.addPass){
   const mat=gradeMat=new THREE.ShaderMaterial({
-   uniforms:{tDiffuse:{value:null},uLift:{value:0},uKnee:{value:0.4},uGamma:{value:1},uContrast:{value:1},
-    uPivot:{value:0.44},uSat:{value:1},uVib:{value:0},uCap:{value:1},uWarm:{value:0},uSplit:{value:0},uTint:{value:0},uMix:{value:1},uLo:{value:0.03},uHi:{value:0.16}},
+   uniforms:Object.fromEntries([['tDiffuse',{value:null}],...['uSat','uSky','uLeafRed','uLeafBlue','uEarth','uContrast','uPivot','uLift','uWarm','uCool','uVignette','uNight','uMix'].map(k=>[k,{value:0}])]),
    vertexShader:VERT,fragmentShader:FRAG,depthWrite:false,depthTest:false});
   /* One triangle, not two: it covers the viewport with no seam down the diagonal and one
      fewer vertex to transform. Same trick three's own FullScreenQuad plays. */
@@ -249,7 +125,7 @@ export function install(G){
   composer.addPass(pass);
  }
 
- /* Bloom is already in the chain at a very shy 0.045. It is not on the contract by name, so
+ /* Bloom is already in the chain at a very shy strength. It is not on the contract by name, so
     find it by the shape of it rather than by an index that another package could shift. */
  let bloomPass=null;
  if(composer&&composer.passes)for(const p of composer.passes)
@@ -259,48 +135,26 @@ export function install(G){
  /* One place, and only one, that copies the table onto the renderer and the GPU. Everything
     that changes a parameter — install, the settings toggle, a QA sweep — ends up here, so
     there is no way for the picture and the table to disagree. */
- // Bounded daylight colour uses the existing pass and guards. The base table
- // remains the night/user setting; daylight adds colour and a little contrast.
- const syncDayPalette=(u,elevation)=>{
-  const day=THREE.MathUtils.smoothstep(elevation,16,32);
-  u.uSat.value=day>0?P.sat+.33*day:P.sat;
-  u.uVib.value=day>0?P.vib+.35*day:P.vib;
-  u.uLift.value=day>0?P.lift+.06*day:P.lift;
-  u.uContrast.value=day>0?P.contrast+.025*day:P.contrast;
- };
  const sync=()=>{
   applyTone();
   if(pass)pass.enabled=!!P.on;
   if(gradeMat){const u=gradeMat.uniforms;
-   u.uKnee.value=P.liftKnee; u.uGamma.value=P.gamma;
-   /* Off at night, and this is a scene fact rather than a per-pixel guess. Four passes of
-      per-pixel gating failed to stop this grade crushing the night: fading contrast out of the
-      shadows helped a little, widening the floor guard made it WORSE, because the guard also
-      gates the lift and the lift was the one part holding night pixels up. The grade exists to
-      rescue washed-out DAYLIGHT — the complaint was a ranch yard at 0.188 saturation, never a
-      midnight — so when the sun is down it simply stops, and the night is exactly what the
-      renderer drew. Measured on horse close-ups at midnight, where a rider has to be able to see
-      their own horse: crushed-to-black went 69% ungraded to 88% graded before this. */
-   const d=G.time?.dayT?.()??.5;
-   const elevation=-12+66*(.5-.5*Math.cos(d*Math.PI*2));
-   u.uMix.value=P.mix*THREE.MathUtils.smoothstep(elevation,0,14);
-   u.uContrast.value=P.contrast; u.uPivot.value=P.pivot;
-   syncDayPalette(u,elevation); u.uCap.value=P.cap;
-   u.uWarm.value=P.warm; u.uSplit.value=P.split; u.uTint.value=P.tint;   // uMix is set above, gated by daylight
-   u.uLo.value=P.lo; u.uHi.value=P.hi;}
-  if(bloomPass)bloomPass.strength=P.on?P.bloom:bloomWas;
+   u.uSat.value=P.sat;u.uSky.value=P.sky;u.uLeafRed.value=P.leafRed;u.uLeafBlue.value=P.leafBlue;u.uEarth.value=P.earth;
+   u.uContrast.value=P.contrast;u.uPivot.value=P.pivot;u.uLift.value=P.lift;u.uWarm.value=P.warm;u.uCool.value=P.cool;
+   u.uVignette.value=P.vignette;u.uMix.value=P.mix;}
+  if(bloomPass)bloomPass.strength=(P.on?P.bloom:bloomWas)*glow;
  };
  sync();
- // The sun moves continuously; the grade must follow it after boot as well.
- G.on('tick',()=>{
-  if(!gradeMat)return;
-  const d=G.time?.dayT?.()??.5;
-  const elevation=-12+66*(.5-.5*Math.cos(d*Math.PI*2));
-  syncDayPalette(gradeMat.uniforms,elevation);
-  gradeMat.uniforms.uMix.value=P.mix*THREE.MathUtils.smoothstep(elevation,0,14);
- });
+ /* The atmosphere sets these with the hour: eyes open at night, and lamps and
+    low sun bloom more than noon does. They apply with the grade on or off. */
+ G.look.hour=(exposure,bloom=1,night=0)=>{
+  if(gradeMat)gradeMat.uniforms.uNight.value=night;
+  if(expose===exposure&&glow===bloom)return;
+  expose=exposure;glow=bloom;applyTone();
+  if(bloomPass)bloomPass.strength=(P.on?P.bloom:bloomWas)*glow;
+ };
 
- /* ---- 4. the player's way out -----------------------------------------------------------
+ /* ---- 3. the player's way out -----------------------------------------------------------
     On by default, and behind the Graphics tab the settings screen already has rather than a
     new piece of chrome. account-economy.js owns that panel and this package may not edit it,
     so the row is spliced into the html the panel already returns — G.ui.defs is on the

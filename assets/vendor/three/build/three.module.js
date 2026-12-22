@@ -18485,6 +18485,7 @@ const emptyTexture = /*@__PURE__*/ new Texture();
 
 const emptyShadowTexture = /*@__PURE__*/ new DepthTexture( 1, 1 );
 emptyShadowTexture.compareFunction = LessEqualCompare;
+emptyShadowTexture.needsUpdate = true; // give it storage, or a depth sampler is left without a depth texture
 
 const emptyArrayTexture = /*@__PURE__*/ new DataArrayTexture();
 const empty3dTexture = /*@__PURE__*/ new Data3DTexture();
@@ -19245,9 +19246,11 @@ function setValueT1Array( gl, v, textures ) {
 
 	}
 
+	const emptyTexture2D = ( this.type === gl.SAMPLER_2D_SHADOW ) ? emptyShadowTexture : emptyTexture;
+
 	for ( let i = 0; i !== n; ++ i ) {
 
-		textures.setTexture2D( v[ i ] || emptyTexture, units[ i ] );
+		textures.setTexture2D( v[ i ] || emptyTexture2D, units[ i ] );
 
 	}
 
@@ -21965,7 +21968,8 @@ function WebGLLights( extensions, capabilities ) {
 			const intensity = light.intensity;
 			const distance = light.distance;
 
-			const shadowMap = ( light.shadow && light.shadow.map ) ? light.shadow.map.texture : null;
+			let shadowMap = ( light.shadow && light.shadow.map ) ? light.shadow.map.texture : null;
+			if ( shadowMap !== null && light.shadow.map.depthTexture && light.shadow.map.depthTexture.compareFunction !== null ) shadowMap = light.shadow.map.depthTexture;
 
 			if ( light.isAmbientLight ) {
 
@@ -22515,6 +22519,20 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 	// Meadowlark: 0 draws every caster, 1 only the still ones, 2 only the rest.
 	let _casterPass = 0;
+
+	// Depth textures that the graphics chip compares and blends by itself, four texels
+	// a read. Shaders on the page must then read directional soft shadows through a
+	// sampler2DShadow (assets/world-shadow-filter.js), and nothing writes colour.
+	let _compares = false;
+
+	function comparePars( width, height ) {
+
+		const depthTexture = new DepthTexture( width, height, UnsignedIntType );
+		depthTexture.compareFunction = LessEqualCompare;
+		depthTexture.minFilter = depthTexture.magFilter = LinearFilter;
+		return { minFilter: NearestFilter, magFilter: NearestFilter, format: RedFormat, depthTexture };
+
+	}
 	const _pictureFrustum = new Frustum(), _pictureMatrix = new Matrix4(), _lightWay = new Vector3(), _lightFrom = new Vector3(), _swept = new Sphere();
 
 	// Can the shadow of an actor outside the picture still fall into it? Its sphere
@@ -22588,6 +22606,8 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 	this.autoUpdate = true;
 	this.needsUpdate = false;
 
+	this.compare = false;
+
 	this.type = PCFShadowMap;
 	let _previousType = this.type;
 
@@ -22659,9 +22679,13 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 			}
 
-			if ( shadow.map === null || toVSM === true || fromVSM === true ) {
+			_compares = scope.compare === true && light.isDirectionalLight === true && this.type === PCFSoftShadowMap;
 
-				const pars = ( this.type !== VSMShadowMap ) ? { minFilter: NearestFilter, magFilter: NearestFilter } : {};
+			const freshMap = shadow.map === null || toVSM === true || fromVSM === true;
+
+			if ( freshMap ) {
+
+				const pars = _compares ? comparePars( _shadowMapSize.x, _shadowMapSize.y ) : ( this.type !== VSMShadowMap ) ? { minFilter: NearestFilter, magFilter: NearestFilter } : {};
 
 				if ( shadow.map !== null ) {
 
@@ -22676,11 +22700,9 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 			}
 
-			const cache = shadow.stillCasters;
+			if ( shadow.parts && this.type !== VSMShadowMap ) {
 
-			if ( cache && this.type !== VSMShadowMap && shadow.getViewportCount() === 1 && shadowFrameExtents.x === 1 ) {
-
-				renderCachedShadow( shadow, cache, light, scene, camera, this.type );
+				renderShadowParts( shadow, light, scene, camera, this.type, freshMap );
 				shadow.needsUpdate = false;
 				continue;
 
@@ -22725,6 +22747,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 		}
 
 		_previousType = this.type;
+		_state.buffers.color.setMask( true );
 
 		scope.needsUpdate = false;
 
@@ -22732,64 +22755,110 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 	};
 
-	// The standing world is drawn into its own depth map only when it, the light or
-	// the covered ground changed. Every frame starts from a copy of that map and
-	// adds the casters that move, so horses and riders keep a live shadow.
-	function renderCachedShadow( shadow, cache, light, scene, camera, type ) {
+	function openPart( part ) {
 
-		const width = _shadowMapSize.x, height = _shadowMapSize.y;
+		_renderer.state.viewport( part.viewport );
+		_renderer.state.scissor( part.viewport );
+		_renderer.state.setScissorTest( true );
+		_frustum = part.frustum;
 
-		if ( cache.map !== null && ( cache.map.width !== width || cache.map.height !== height ) ) {
+	}
 
-			cache.map.dispose();
-			cache.map = null;
+	// One light with several maps side by side in one texture; the light says which
+	// of them this frame needs and where they look (assets/world-shadows.js). The
+	// standing world is drawn into a second texture of the same layout only when it,
+	// the light or the covered ground changed. A frame starts from a copy of those
+	// parts and adds the casters that move, so horses and riders keep a live shadow.
+	function renderShadowParts( shadow, light, scene, camera, type, freshMap ) {
 
-		}
+		const width = _shadowMapSize.x, height = _shadowMapSize.y, state = _renderer.state;
+		const cache = shadow.stillCasters || null;
+		let lost = freshMap, changed = false;
 
-		if ( cache.map === null ) {
+		if ( cache !== null ) {
 
-			cache.map = new WebGLRenderTarget( width, height, { minFilter: NearestFilter, magFilter: NearestFilter } );
-			cache.map.texture.name = 'Still shadow casters';
-			cache.refresh = true;
+			if ( cache.map !== null && ( cache.map.width !== width || cache.map.height !== height ) ) {
 
-		}
+				cache.map.dispose();
+				cache.map = null;
 
-		_viewport.set( 0, 0, width, height );
-		shadow.updateMatrices( light, 0 );
-		_frustum = shadow.getFrustum();
+			}
 
-		if ( cache.refresh === true ) {
+			if ( cache.map === null ) {
 
+				cache.map = new WebGLRenderTarget( width, height, _compares ? comparePars( width, height ) : { minFilter: NearestFilter, magFilter: NearestFilter } );
+				cache.map.texture.name = 'Still shadow casters';
+				lost = true;
+
+			}
+
+			changed = cache.refresh === true;
 			cache.refresh = false;
-			cache.renders ++;
-
-			_renderer.setRenderTarget( cache.map );
-			_renderer.clear();
-			_renderer.state.viewport( _viewport );
-			_casterPass = 1;
-			renderObject( scene, camera, shadow.camera, light, type );
 
 		}
 
-		const gl = _renderer.getContext(), state = _renderer.state;
+		const parts = shadow.parts.plan( camera, changed, lost );
 
-		_renderer.setRenderTarget( shadow.map );
+		if ( cache !== null ) {
 
-		const from = _renderer.properties.get( cache.map ).__webglFramebuffer;
-		const to = _renderer.properties.get( shadow.map ).__webglFramebuffer;
+			let open = false;
 
-		state.bindFramebuffer( gl.READ_FRAMEBUFFER, from );
-		state.bindFramebuffer( gl.DRAW_FRAMEBUFFER, to );
-		gl.blitFramebuffer( 0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST );
-		state.bindFramebuffer( gl.READ_FRAMEBUFFER, null );
-		state.bindFramebuffer( gl.FRAMEBUFFER, to );
+			for ( const part of parts ) {
 
-		state.viewport( _viewport );
+				if ( part.live === false || part.still === false ) continue;
+
+				if ( open === false ) _renderer.setRenderTarget( cache.map );
+				open = true;
+
+				openPart( part );
+				_renderer.clear();
+				_casterPass = 1;
+				renderObject( scene, camera, part.camera, light, type );
+				part.still = false;
+				cache.renders ++;
+
+			}
+
+			_renderer.setRenderTarget( shadow.map );
+
+			const gl = _renderer.getContext();
+			const from = _renderer.properties.get( cache.map ).__webglFramebuffer;
+			const to = _renderer.properties.get( shadow.map ).__webglFramebuffer;
+
+			state.setScissorTest( false );
+			state.bindFramebuffer( gl.READ_FRAMEBUFFER, from );
+			state.bindFramebuffer( gl.DRAW_FRAMEBUFFER, to );
+
+			for ( const part of parts ) {
+
+				if ( part.live === false ) continue;
+
+				const v = part.viewport, x = v.x, y = v.y, right = v.x + v.z, top = v.y + v.w;
+				gl.blitFramebuffer( x, y, right, top, x, y, right, top, _compares ? gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST );
+
+			}
+
+			state.bindFramebuffer( gl.READ_FRAMEBUFFER, null );
+			state.bindFramebuffer( gl.FRAMEBUFFER, to );
+
+		} else _renderer.setRenderTarget( shadow.map );
+
 		_pictureFrustum.setFromProjectionMatrix( _pictureMatrix.multiplyMatrices( camera.projectionMatrix, camera.matrixWorldInverse ) );
 		_lightWay.setFromMatrixPosition( light.target.matrixWorld ).sub( _lightFrom.setFromMatrixPosition( light.matrixWorld ) ).normalize();
-		_casterPass = 2;
-		renderObject( scene, camera, shadow.camera, light, type );
+
+		for ( const part of parts ) {
+
+			if ( part.live === false ) continue;
+
+			openPart( part );
+			if ( cache === null ) _renderer.clear();
+			_casterPass = cache === null ? 0 : 2;
+			renderObject( scene, camera, part.camera, light, type );
+
+		}
+
 		_casterPass = 0;
+		state.setScissorTest( false );
 
 	}
 
@@ -22959,6 +23028,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 						if ( groupMaterial && groupMaterial.visible ) {
 
 							const depthMaterial = getDepthMaterial( object, groupMaterial, light, type );
+							depthMaterial.colorWrite = _compares === false;
 
 							object.onBeforeShadow( _renderer, object, camera, shadowCamera, geometry, depthMaterial, group );
 
@@ -22973,6 +23043,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 				} else if ( material.visible ) {
 
 					const depthMaterial = getDepthMaterial( object, material, light, type );
+					depthMaterial.colorWrite = _compares === false;
 
 					object.onBeforeShadow( _renderer, object, camera, shadowCamera, geometry, depthMaterial, null );
 
