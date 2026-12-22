@@ -55,9 +55,9 @@ function featherShape(THREE,seg,narrow,broad,covert){
    beside the chest, and back once more along the lower edge. */
 const POSES={
  open:{at:[[0,.03,.04],[.61,.20,-.07],[1.355,.335,.17],[1.82,.31,.03]],up:[[-.30,1,-.10],[-.14,1,-.10],[.02,1,-.06]]},
- fold:{at:[[-.01,.035,-.02],[.175,.175,-.72],[.365,-.285,.145],[.275,-.335,-.27]],up:[[1,.60,.20],[1,.42,-.05],[1,.10,-.04]]},
+ fold:{at:[[.01,.045,-.02],[.200,.195,-.70],[.225,-.285,.145],[.300,-.345,-.25]],up:[[1,.60,.20],[1,.42,-.05],[1,.10,-.04]]},
  // Somebody in the saddle: the elbow goes out in front of the knee, and the rest hangs outside the leg like a cloak.
- ride:{at:[[0,-.02,.07],[.455,.03,-.28],[.415,-.31,.17],[.375,-.425,-.23]],up:[[.62,.70,.40],[1,.30,-.12],[1,-.05,-.12]]},
+ ride:{at:[[0,-.01,.07],[.345,-.03,-.25],[.305,-.33,.19],[.305,-.425,-.22]],up:[[.62,.70,.40],[1,.30,-.12],[1,-.05,-.12]]},
 };
 for(const p of Object.values(POSES)){p.root=p.at[0];p.bone=[0,1,2].map(i=>p.at[i+1].map((v,k)=>v-p.at[i][k]));p.len=p.bone.map(b=>Math.hypot(...b));}
 const NS=43,WAVE=[0,.34,.80];                         // stations; how far each bone trails the shoulder in a beat
@@ -100,12 +100,12 @@ function arm(out,root,len,q){
    sweeping line from above the croup round to the belly, and a second, shorter step of them in the middle. */
 const METRES=([x,y,z])=>[(x-.168)/1.105,(y-1.488)/1.105,(z-.363)/1.105];
 const REACH={
- fold:{tips:[[.40,2.21,-1.18],[.42,2.10,-1.40],[.43,1.96,-1.56],[.44,1.80,-1.68],[.445,1.64,-1.75],[.45,1.48,-1.785],[.45,1.33,-1.78],[.45,1.19,-1.73],[.45,1.07,-1.63],[.44,.975,-1.47]],
-  mid:[[.455,1.56,-1.20],[.515,1.05,-.70]],covert:[[0,12],[.7,20],[1,35],[1.25,21],[1.5,9],[2,-5],[2.3,-4],[3,-2]]},
- ride:{tips:[[.42,1.68,-1.12],[.435,1.62,-1.32],[.45,1.53,-1.48],[.46,1.42,-1.60],[.47,1.30,-1.67],[.47,1.17,-1.70],[.47,1.04,-1.69],[.47,.92,-1.64],[.47,.81,-1.53],[.46,.71,-1.38]],
-  mid:[[.555,1.25,-1.15],[.575,.80,-.65]],covert:[[0,8],[.7,8],[1,6],[1.25,3],[1.5,-1],[2,-15],[2.3,-15],[3,-12]]},
+ fold:{tips:[[0.332,2.21,-1.18],[0.347,2.10,-1.40],[0.362,1.96,-1.57],[0.377,1.80,-1.70],[0.392,1.64,-1.78],[0.402,1.48,-1.82],[0.412,1.33,-1.81],[0.417,1.19,-1.76],[0.422,1.07,-1.65],[0.422,.975,-1.48]],
+  mid:[[0.422,1.56,-1.20],[0.472,1.05,-.70]],covert:[[0,12],[.7,20],[1,35],[1.25,21],[1.5,9],[2,-5],[2.3,-4],[3,-2]]},
+ ride:{tips:[[0.302,1.66,-1.14],[0.307,1.60,-1.35],[0.312,1.51,-1.52],[0.317,1.40,-1.64],[0.322,1.28,-1.71],[0.327,1.15,-1.74],[0.332,1.02,-1.72],[0.337,.90,-1.66],[0.342,.79,-1.54],[0.347,.70,-1.38]],
+  mid:[[0.422,1.24,-1.15],[0.472,.80,-.65]],covert:[[0,8],[.7,8],[1,6],[1.25,3],[1.5,-1],[2,-15],[2.3,-15],[3,-12]]},
 };
-const SHUT={chord:.75,lift:1.05,sink:.014,deep:.0035,lining:.030,press:{fold:.05,ride:.12}};   // how close to the bone everything lies in a shut wing; press: how firmly the big coverts lie on the long feathers
+const SHUT={chord:.78,lift:1.10,sink:.014,deep:.0035,lining:.030,press:{fold:.05,ride:.12}};   // how close to the bone everything lies in a shut wing; press: how firmly the big coverts lie on the long feathers
 function plumage(){
  const st={};for(const k of Object.keys(POSE))st[k]=arm(new Float32Array(NS*STATION),POSE[k].root,POSE[k].len,POSE[k].q);
  const frameAt=(k,s)=>{const f=Math.min(2.999,Math.max(0,s))/3*(NS-1),i=Math.floor(f),u=f-i,a=st[k],[px,py,pz,bx,by,bz,nx,ny,nz]=[0,1,2,3,4,5,6,7,8].map(j=>mix(a[i*STATION+j],a[(i+1)*STATION+j],u));return {p:[px,py,pz],b:[bx,by,bz],n:[nx,ny,nz],t:[ny*bz-nz*by,nz*bx-nx*bz,nx*by-ny*bx]};};
@@ -122,7 +122,7 @@ function plumage(){
    const list=r.mid!==undefined?T.mid:T.tips,at=r.mid!==undefined?r.mid:r.tip,i=Math.min(list.length-2,Math.floor(at)),to=list[i].map((v,n)=>mix(v,list[i+1][n],at-i));
    d=to.map((v,n)=>v-root[n]);let far=Math.hypot(...d);d=d.map(v=>v/far);far*=r.reach??1;const own=r.len*1.08;if(far>own){slide=far-own;long=1.08;}else long=far/r.len;
   }else{
-   const up=mix(slope(k,r.s),T.covert(r.s),r.c)*D2R,y=Math.sin(up),z=-Math.cos(up);d=[mix(-(y*f.n[1]+z*f.n[2])/Math.max(.35,f.n[0]),k==='ride'?-.13:-.05,smooth(.35,.95,r.s)*(1-smooth(1.1,1.5,r.s))),y,z];const l=Math.hypot(...d);d=d.map(v=>v/l);out=r.op-(r.under?0:SHUT.press[k]*smooth(.70,.96,r.c)*smooth(.9,1.3,r.s));slide=(r.draw||0)*smooth(1.15,1.75,r.s);long*=1+slide;
+   const up=mix(slope(k,r.s),T.covert(r.s),r.c)*D2R,y=Math.sin(up),z=-Math.cos(up);d=[mix(-(y*f.n[1]+z*f.n[2])/Math.max(.35,f.n[0]),k==='ride'?-.03:-.05,smooth(.35,.95,r.s)*(1-smooth(1.1,1.5,r.s))),y,z];d[0]=mix(d[0],0,smooth(1.5,2.3,r.s)*smooth(.35,.9,r.c));const l=Math.hypot(...d);d=d.map(v=>v/l);out=r.op-(r.under?0:SHUT.press[k]*smooth(.70,.96,r.c)*smooth(.9,1.3,r.s));slide=(r.draw||0)*smooth(1.15,1.75,r.s);long*=1+slide;
   }
   const t=dot(d,f.t),b=dot(d,f.b);return {a:Math.atan2(b,t)+(r.kind?r.j*7*D2R:0),op:dot(d,f.n)/Math.hypot(t,b)+out,slide,long,up:Math.atan2(d[1],Math.hypot(d[0],d[2]))};
  }
@@ -131,37 +131,37 @@ function plumage(){
  const rows=[];let k=0;
  const add=(kind,s,o)=>{
   const j=((k*2654435761)%997)/997-.5,j2=((k++*1597334677)%991)/991-.5,c=o.c??1,bo=frameAt('open',s).b,jit=kind?j*7:j*1.6;
-  const r={kind,s,j,j2,c,chord:0,lift:0,len:.3,wid:.1,op:0,wrap:0,under:0,rho:.10,flex:0,load:0,sick:0,emarg:0,open:0,late:0,span:s/3,shade:1,lod:0,row:0,deep:0,body:0,slim:.30*smooth(.12,.55,s)*(1-smooth(.90,1.30,s)),v:0,th:0,fluff:0,
+  const r={kind,s,j,j2,c,chord:0,lift:0,len:.3,wid:.1,op:0,wrap:0,under:0,rho:.10,flex:0,load:0,sick:0,emarg:0,open:0,late:0,span:s/3,shade:1,lod:0,row:0,deep:0,body:0,slim:.14*smooth(.12,.55,s)*(1-smooth(.90,1.30,s)),v:0,th:0,fluff:0,
    aO:(OPEN(s)*(kind?mix(.55,1,c):1)-Math.atan2(bo[2],bo[0])/D2R+jit+(o.turn||0))*D2R,...o};
   if(!r.body){r.F=shut(r,'fold');r.R=shut(r,'ride');r.up=r.F.up;}rows.push(r);
  };
  // Flight feathers: ten on the hand, fourteen on the forearm, seven at the elbow. Shut, ten of them make the outline
  // and the others lie a step shorter between; the outer ones of the forearm make the step in the middle.
- const PLEN=[1.16,1.22,1.28,1.33,1.37,1.39,1.39,1.36,1.28,1.14],PTIP=[3.5,4,4.5,5,5.5,6,6.5,7,8,9];
- for(let i=0;i<10;i++){const u=i/9,out=smooth(.25,1,u),behind=PTIP[i]%1;add(0,2.05+.92*Math.pow(u,.96),{tip:PTIP[i],reach:behind?.87:1,len:PLEN[i],wid:.186-.030*u,chord:-.015,lift:-.012-.0042*i,op:-.02,rho:.18,flex:-.075,load:.10+.13*out,sick:.050+.060*out,emarg:smooth(.30,.62,u),open:.62,deep:i,late:.10*u,span:.62+.38*u,shade:1});}
- for(let i=0;i<14;i++){const u=i/13;add(0,1.02+.98*u,{...(i<7?{tip:i/2,reach:i%2?.87:1}:{mid:(i-7)/6}),len:.80+.30*u,wid:.170,chord:-.015,lift:.004-.0012*i,op:-.03,rho:.18,flex:-.070,load:.06,sick:.035,open:.42,span:.34+.28*u,shade:.985});}
- for(let i=0;i<7;i++){const u=i/6;add(0,.36+.60*u,{lenF:mix(.42,.60,u),len:.60+.20*u,wid:.165,chord:-.01,lift:.020-.0022*i,op:-.03,rho:.18,flex:-.06,load:.03,sick:.03,open:.20,span:.12+.2*u,shade:.97});}
+ const PLEN=[1.22,1.28,1.34,1.39,1.43,1.45,1.45,1.42,1.34,1.20],PTIP=[3.5,4,4.5,5,5.5,6,6.5,7,8,9];
+ for(let i=0;i<10;i++){const u=i/9,out=smooth(.25,1,u),behind=PTIP[i]%1;add(0,2.05+.92*Math.pow(u,.96),{tip:PTIP[i],reach:behind?.87:1,len:PLEN[i],wid:.240-.034*u,chord:-.015,lift:-.012-.0042*i,op:-.02,rho:.18,flex:-.075,load:.10+.13*out,sick:.050+.060*out,emarg:smooth(.30,.62,u),open:.62,deep:i,late:.10*u,span:.62+.38*u,shade:1});}
+ for(let i=0;i<14;i++){const u=i/13;add(0,1.02+.98*u,{...(i<7?{tip:i/2,reach:i%2?.87:1}:{mid:(i-7)/6}),len:.78+.36*u,wid:.222,chord:-.015,lift:.004-.0012*i,op:-.03,rho:.18,flex:-.070,load:.06,sick:.035,open:.42,span:.34+.28*u,shade:.985});}
+ for(let i=0;i<7;i++){const u=i/6;add(0,.36+.60*u,{lenF:mix(.42,.60,u),len:.64+.22*u,wid:.196,chord:-.01,lift:.020-.0022*i,op:-.03,rho:.18,flex:-.06,load:.03,sick:.03,open:.20,span:.12+.2*u,shade:.97});}
  // Coverts, row upon row, each shorter and nearer the leading edge.
  // The small ones stand closer round the corners of elbow and wrist, where a shut wing turns; and every second one of
  // the big rows draws back a little when it is shut, so that the rest can be seen for what they are.
  const crowd=s=>1+1.3*Math.exp(-(((s-2.02)/.20)**2))+.5*Math.exp(-(((s-1)/.18)**2));
  let row=0;const cover=(n,s0,s1,o,len)=>{const at=row++,step=(s1-s0)/400,tight=o.under?0:smooth(.95,.55,o.c);let all=0;for(let q=0;q<400;q++)all+=mix(1,crowd(s0+(q+.5)*step),tight);
-  let q=0,sum=0;for(let i=0;i<n;i++){const want=(i+.5)/n*all;while(q<400){const w=mix(1,crowd(s0+(q+.5)*step),tight);if(sum+w>want)break;sum+=w;q++;}const s=s0+(q+.5)*step,elbow=Math.exp(-(((s-1)/.22)**2)),thin=1-.75*smooth(2.35,2.95,s);   // the hand runs out to a point
-   add(1,s,{...o,chord:o.chord>0?o.chord*thin:o.chord,lift:o.lift*mix(thin,1,.35),wid:o.wid*mix(thin,1,.55),len:len(s),lenF:(o.lenF??1)*(1+.35*elbow*smooth(.5,.8,o.c))*(o.c>.7&&!o.under&&i%2?.74:1),lod:i%2,span:s/3,row:at});}};
+  let q=0,sum=0;for(let i=0;i<n;i++){const want=(i+.5)/n*all;while(q<400){const w=mix(1,crowd(s0+(q+.5)*step),tight);if(sum+w>want)break;sum+=w;q++;}const s=s0+(q+.5)*step,elbow=Math.exp(-(((s-1)/.22)**2)),thin=1-.75*smooth(2.35,2.95,s),body=mix(1.32,.74,smooth(.4,2.9,s));   // the hand runs out to a point
+   add(1,s,{...o,chord:o.chord>0?o.chord*thin:o.chord,lift:o.lift*mix(thin,1,.35)*body,wid:o.wid*mix(thin,1,.55),len:len(s),lenF:(o.lenF??1)*(1+.35*elbow*smooth(.5,.8,o.c))*(o.c>.7&&!o.under&&i%2?.74:1),lod:i%2,span:s/3,row:at});}};
  const tipward=(a,b,c)=>through([[0,a],[1.2,b],[2,b],[3,c]]);
- cover(36,.30,2.96,{draw:.30,wid:.128,chord:-.012,lift:.022,op:-.050,c:.96,emarg:.8,rho:.13,flex:-.09,load:.03,shade:1},through([[0,.36],[1.2,.43],[2,.52],[2.6,.55],[3,.42]]));
- cover(38,.27,2.95,{draw:.15,wid:.112,chord:.002,lift:.037,op:-.062,c:.90,emarg:.6,rho:.125,flex:-.095,shade:1},through([[0,.28],[1.2,.325],[2,.40],[2.6,.41],[3,.31]]));
- cover(42,.24,2.94,{draw:.05,wid:.096,chord:.018,lift:.048,op:-.074,c:.80,emarg:.3,rho:.12,flex:-.10,shade:1},through([[0,.205],[1.2,.235],[2,.29],[2.6,.28],[3,.20]]));
- cover(47,.21,2.93,{wid:.084,chord:.036,lift:.054,op:-.085,c:.62,rho:.11,flex:-.11,shade:.985},through([[0,.145],[1.2,.160],[2,.195],[2.6,.180],[3,.13]]));
- cover(54,.19,2.92,{wid:.064,chord:.054,lift:.052,op:-.06,c:.42,rho:.09,flex:-.12,shade:.97},tipward(.088,.102,.080));
- cover(62,.18,2.91,{wid:.054,chord:.069,lift:.043,op:.02,c:.24,rho:.07,flex:-.13,wrap:.35,shade:.955},tipward(.068,.076,.062));
+ cover(28,.30,2.95,{draw:.24,wid:.176,chord:-.012,lift:.026,op:-.040,c:.96,emarg:.8,rho:.13,flex:-.09,load:.03,shade:1},through([[0,.40],[1.2,.50],[2,.62],[2.6,.64],[3,.48]]));
+ cover(32,.27,2.94,{draw:.12,wid:.140,chord:.004,lift:.046,op:-.055,c:.90,emarg:.6,rho:.125,flex:-.095,shade:1},through([[0,.30],[1.2,.36],[2,.45],[2.6,.45],[3,.34]]));
+ cover(39,.24,2.93,{draw:.04,wid:.104,chord:.021,lift:.063,op:-.070,c:.80,emarg:.3,rho:.12,flex:-.10,shade:1},through([[0,.205],[1.2,.240],[2,.30],[2.6,.29],[3,.21]]));
+ cover(47,.21,2.92,{wid:.082,chord:.039,lift:.073,op:-.085,c:.62,rho:.11,flex:-.11,shade:.985},through([[0,.145],[1.2,.160],[2,.195],[2.6,.180],[3,.13]]));
+ cover(54,.19,2.91,{wid:.064,chord:.058,lift:.073,op:-.06,c:.42,rho:.09,flex:-.12,shade:.97},tipward(.088,.102,.080));
+ cover(62,.18,2.90,{wid:.054,chord:.076,lift:.061,op:.02,c:.24,rho:.07,flex:-.13,wrap:.35,shade:.955},tipward(.068,.076,.062));
  // The marginals turn over the leading edge, which gives the wing its rounded front.
- cover(64,.17,2.90,{wid:.051,chord:.081,lift:.023,op:.07,c:.10,wrap:.95,rho:.05,flex:-.13,shade:.98},tipward(.062,.066,.056));
- cover(58,.17,2.89,{wid:.053,chord:.083,lift:-.002,op:-.04,c:.05,wrap:2.1,rho:.05,flex:-.10,shade:1.0},tipward(.062,.066,.056));
+ cover(64,.17,2.89,{wid:.053,chord:.091,lift:.036,op:.07,c:.10,wrap:.95,rho:.05,flex:-.13,shade:.98},tipward(.062,.066,.056));
+ cover(58,.17,2.88,{wid:.055,chord:.093,lift:.002,op:-.04,c:.05,wrap:2.1,rho:.05,flex:-.10,shade:1.0},tipward(.062,.066,.056));
  // The lining underneath, longest first.
- cover(26,.32,2.92,{wid:.150,chord:-.010,lift:-.030,op:.050,c:.92,under:1,lenF:.75,rho:-.08,flex:.05,shade:1.12},tipward(.31,.37,.28));
- cover(30,.26,2.90,{wid:.106,chord:.026,lift:-.036,op:.035,c:.65,under:1,lenF:.85,rho:-.07,flex:.06,shade:1.32},tipward(.19,.21,.14));
- cover(35,.20,2.88,{wid:.072,chord:.078,lift:-.018,op:-.22,c:.30,under:1,rho:-.05,flex:.06,shade:.88},tipward(.115,.12,.085));
+ cover(26,.32,2.92,{wid:.150,chord:-.010,lift:-.030,op:.050,c:.92,under:1,lenF:.75,rho:-.08,flex:.05,shade:1.06},tipward(.33,.40,.30));
+ cover(30,.26,2.90,{wid:.106,chord:.026,lift:-.036,op:.035,c:.65,under:1,lenF:.85,rho:-.07,flex:.06,shade:1.02},tipward(.19,.21,.14));
+ cover(35,.20,2.88,{wid:.072,chord:.078,lift:-.018,op:-.22,c:.30,under:1,rho:-.05,flex:.06,shade:1.0},tipward(.115,.12,.085));
  // Alula: the little thumb on the wrist.
  for(let i=0;i<4;i++)add(1,2.03+.035*i,{len:.25-.032*i,wid:.046-.003*i,chord:.056+.007*i,lift:.045+.004*i,c:.25,turn:16+5*i,rho:.05,flex:-.08,shade:.99});
  // The shoulder: rows of down round the muscle that carries the arm.
@@ -206,7 +206,7 @@ export function createFeatheredWings(THREE){
   // Within arm's reach; the usual view; across a field; far. A feather keeps its rounded outline and gives up its curve.
   const shape=[[18,3,8],[12,2,6],[8,2,4],[4,1,3]].map(([long,across,small])=>[featherShape(THREE,long,across,across,false),featherShape(THREE,small,Math.min(2,across),Math.min(2,across),true)]);
   // sickle, notch, seed and place along the wing never change, so every pair reads the same numbers
-  const fixed=kinds.map(rows=>{const a=new Float32Array(rows.length*4);rows.forEach((r,i)=>a.set([-r.sick*r.len/r.wid,r.emarg,r.j+.5,r.span],i*4));return new THREE.InstancedBufferAttribute(a,4);});
+  const fixed=kinds.map(rows=>{const a=new Float32Array(rows.length*4);rows.forEach((r,i)=>a.set([-r.sick*r.len/r.wid,r.emarg,r.j+.5+(r.under?2:0),r.span],i*4));return new THREE.InstancedBufferAttribute(a,4);});
   shared={shape,fixed,map:texel(236,235,231),normal:texel(128,128,255),blank:true};
   // The painted sheets arrive on their own time; until then the feathers are plain.
   if(typeof createImageBitmap==='function'&&typeof fetch==='function'){
@@ -295,17 +295,20 @@ export function createFeatheredWings(THREE){
      const ca=Math.cos(ang),sa=Math.sin(ang);
      dx=Tx*ca+bx*sa+Nx*op;dy=Ty*ca+by*sa+Ny*op;dz=Tz*ca+bz*sa+Nz*op;
      // Reaching out over the rider's knee the upper arm shows all round: strong at the shoulder, slim toward the elbow.
-     const slim=1-r.slim*ride,ch=-(r.chord+(kind?r.j*.012:0))*kc*slim,li=r.lift*kl*slim-(1-kk)*(kind?r.under?SHUT.lining:0:SHUT.sink+SHUT.deep*r.deep)+(kind?r.under?-mid*.022*smooth(.3,.6,r.c):0:mid*(.012-.002*r.deep));
+     const slim=1-r.slim*ride,ch=-(r.chord+(kind?r.j*.012:0))*kc*slim;let li=r.lift*kl*slim-(1-kk)*(kind?r.under?SHUT.lining:0:SHUT.sink+SHUT.deep*r.deep)+(kind?r.under?-mid*.022*smooth(.3,.6,r.c):0:mid*(.012-.002*r.deep)+(r.s<.98?.034*ride:0));if(r.under&&up&&r.s<.97)li*=1-up*(1-k)*smooth(.97,.70,r.s);
      px=S[p]*w+S[q]*v+Tx*ch+Nx*li;py=S[p+1]*w+S[q+1]*v+Ty*ch+Ny*li;pz=S[p+2]*w+S[q+2]*v+Tz*ch+Nz*li;
      if(r.under){nx=-Nx;ny=-Ny;nz=-Nz;}else{nx=Nx-Tx*r.wrap;ny=Ny-Ty*r.wrap;nz=Nz-Tz*r.wrap;}
-     len*=mix(mix(r.F.long,r.R.long,ride),1,kk);if(up&&r.s<(r.under?.95:.62)){const v=1-up*(r.under?smooth(.95,.62,r.s):.46*(1-r.s/.62));len*=v;if(r.under)wid*=Math.max(.01,v);}
+     len*=mix(mix(r.F.long,r.R.long,ride),1,kk);if(up&&r.s<.98){
+      // Over the rider's leg there is no room for the lining, and for the tertials only when the wing is open.
+      const v=r.under?1-up*smooth(.97,.66,r.s):kind?1-up*.46*Math.max(0,1-r.s/.62):1-Math.max(ride*.62,up*.58*Math.max(0,1-r.s/.66));len*=v;if(r.under||!kind)wid*=Math.max(.01,r.under?v:.35+.65*v);
+     }
      // A long feather that reaches for the outline is drawn out from under the rows above it.
      slide=mix(r.F.slide,r.R.slide,ride)*(1-kk)*(1-(kind?0:.10*snug));
      rho+=lifting[2]*r.open+M.flare*k*r.open*.35+(kind?0:(1-kk)*.12);
      // Shut, each long feather turns its face a little on the way to the tip and curves back into the fan: the high
      // ones down, the low ones up. Speed bends them farther.
      if(!kind){const high=smooth(-.15,.55,r.up)*2-1;sweep=(1-kk)*((high>0?.11:.05)*high+.02*r.j2+run*(.07*Math.max(0,high)+.016*Math.sin(t*11+r.s*5)));twist=(1-kk)*(.22+.06*r.j);len*=1+r.j*.05*(1-kk);}
-     flex+=r.load*(drop[2]*1.25-lifting[1]*.75+(M.glide*.62+M.flare*.5)*k)+(kind?0:Math.sin(t*(9+r.j*5)+r.j2*30)*.010*(M.speed*k+run*.8));
+     flex+=r.load*(drop[2]*1.25-lifting[1]*.75+(M.glide*.62+M.flare*.5)*k)-(kind?0:(1-kk)*mix(.032,.020,ride))+(kind?0:Math.sin(t*(9+r.j*5)+r.j2*30)*.010*(M.speed*k+run*.8));
     }
     let l=1/Math.sqrt(dx*dx+dy*dy+dz*dz);dx*=l;dy*=l;dz*=l;if(slide){px+=dx*slide;py+=dy*slide;pz+=dz*slide;}
     let wx=dy*nz-dz*ny,wy=dz*nx-dx*nz,wz=dx*ny-dy*nx;l=1/Math.sqrt(wx*wx+wy*wy+wz*wz);wx*=l;wy*=l;wz*=l;
@@ -336,6 +339,7 @@ export function createFeatheredWings(THREE){
    sh.fragmentShader='uniform vec3 fwTip,fwTip2,fwGlow,fwGlow2;uniform vec4 fwFlow;uniform float fwKind,fwTime,fwPearl,fwShut;varying vec4 vFw;\n'+sh.fragmentShader
     .replace('#include <color_fragment>',`#include <color_fragment>
  float fwT=vMapUv.y,fwA=abs(vFw.z),fwL=dot(texture2D(map,vMapUv).rgb,vec3(.333));
+ float fwUnder=step(1.75,vFw.x);                    // the lining under the wing
  float fwDown=step(vFw.y,-.5);                      // down has no shaft to speak of, and no hard shade
  vec3 fwEnd=mix(fwTip,fwTip2,smoothstep(.55,1.0,vFw.y));
  // The long feathers run to their own colour at the tip, the small ones only toward it.
@@ -364,7 +368,7 @@ export function createFeatheredWings(THREE){
  float fwCover=smoothstep(.06,.50,-vFw.z)*(1.0-smoothstep(.50,.98,fwT)*.75);
  // (Seen from below nothing lies over the long feathers, so there it is only half as deep.)
  float fwLow=gl_FrontFacing?0.0:1.0-fwKind;
- diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57)+.26*fwLow,vec3(.47,.46,.50),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02+.16*fwShut,.30,fwKind),mix(.44+.24*fwShut,.95,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.62,.60,.62),vec3(.86,.85,.86),max(fwKind,.7*fwLow)),fwCover);
+ diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57)+.26*fwLow,mix(vec3(.47,.46,.50),vec3(.80,.80,.82),fwUnder),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02+.16*fwShut,.30,fwKind),mix(.44+.24*fwShut,.95,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.62,.60,.62),vec3(.86,.85,.86),max(fwKind,.7*fwLow)),fwCover);
  // Small feathers carry a paler hem, which is what draws the rows apart.
  diffuseColor.rgb*=1.0+fwKind*(1.0-fwDown)*(.16*smoothstep(.74,1.0,max(fwT,fwE*.96))-.05);
  // The shaft, warmer and a little darker than the vane it carries.
@@ -394,7 +398,7 @@ export function createFeatheredWings(THREE){
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-13';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-14';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;
@@ -437,7 +441,7 @@ export function createFeatheredWings(THREE){
    else c.copy(cov).lerp(sec,Math.pow(r.c,2.1)).lerp(prim,.35*smooth(.6,1,r.span)*r.c);
    // The first scales of the arm still have something of the coat.
    if(kind&&!r.body&&!r.under)c.lerp(coat,.62*(1-smooth(.16,.62,r.s+r.j2*.12))*(1-r.c));
-   if(r.under&&P.pearl)c.lerp(pale,.55*P.pearl);
+   if(r.under&&P.pearl)c.lerp(pale,(.18+.62*r.c)*P.pearl);
    c.multiplyScalar(r.shade*(1+r.j*(kind?.13:.05)));c.toArray(u.colors[kind].array,3*i);
   });u.colors[kind].needsUpdate=true;});
   u.mats.forEach((mat,i)=>{const f=mat.userData.feather,g=P.glow?P.g:0,w=P.flow||[0,0,0];f.fwTip.value.set(P.tip);f.fwTip2.value.set(P.tip2||P.tip);f.fwGlow.value.set(P.glow||'#000').multiplyScalar(g);f.fwGlow2.value.set(P.glow2||P.glow||'#000').multiplyScalar(g);f.fwFlow.value.set(w[0],w[1],w[2],P.ember?1:0);f.fwPearl.value=P.pearl||0;mat.sheenColor.set(P.sheen||'#fff');});
