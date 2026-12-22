@@ -114,7 +114,6 @@ export function install(G){
   return ranchProgress(s,T.DECOR_CAT,T.RANCH_LEVELS,G.ranch?.extraPts?.(s)||0).level;}
  function storyPct(){const m=cur();if(!STORY.length)return 0;return Math.min(100,Math.round(100*(idx()+(m?Math.min(1,prog()/m.goal):0))/STORY.length));}
  const chapterOf=m=>m.ch||(m.book||'The Home Meadow');
- function daysUntil(t){return Math.max(0,Math.ceil((t-nowMs())/864e5));}
 
  /* ---------- naming: a #dlg dialogue instead of prompt(), with dice and, for the starter, coats ---------- */
  function randName(){const s=fresh();const used=new Set((s.horses||[]).map(h=>h.name));const pool=T.NAMES3.filter(n=>!used.has(n));const p=pool.length?pool:T.NAMES3;return p[Math.floor(Math.random()*p.length)];}
@@ -243,11 +242,10 @@ export function install(G){
  for(const m of STORY){const e=ENRICH[m.label];if(e&&!m._enriched){m._enriched=1;m.reward=Object.assign({},m.reward||{},e,{c:(m.reward&&m.reward.c)||0,g:((m.reward&&m.reward.g)||0)+(e.g||0)});}}
  M.rewardKind('pts',(s,v)=>{s.builderBonus=(s.builderBonus||0)+v;},v=>v+'🏗️ builder pts');
 
- /* ---------- the books that arrive with the seasons (story cadence) ---------- */
- const sn=G.time.seasonNow(); const seasonStart=sn.start, seasonEnd=sn.end;
+ /* ---------- the later books of the story ---------- */
  const B3='The Runaway Summer', B4='Frost on the Falls';
  const STORY_BOOKS=[
-  {id:'b3',title:B3,releaseAt:seasonStart,missions:[
+  {id:'b3',title:B3,missions:[
    {ch:'The Runaway Summer',npc:'wren',track:'qualify',label:'Pen 5 runaways in a Roundup',type:'roundup',goal:5,reward:{c:400,g:2,xp:80},text:'Half of Otto\'s youngstock has broken out and is loose in the pasture. Start a Runaway Roundup from the 🏆 Events board and pen five of them — that is what the {name} search taught you: patience.'},
    {ch:'The Runaway Summer',npc:'wren',track:'search',label:'Who opened the pen?',type:'clues',goal:4,clues:[{npc:'otto',text:'The latch was lifted, not broken. Lifted from the outside — by something tall enough to reach over.'},{npc:'theo',text:'I heard hooves on the road at midnight, one horse, going fast, then coming back slower. Like it had fetched something.'},{npc:'rook',text:'Grey shape on the far shore that same night, with a string of youngsters behind it. Led them straight to the water, cool as you like.'}],options:['A horse thief from over the ridge','{name} — leading the youngsters to water','Old Rook, sleepwalking'],answer:1,wrong:'Lifted from outside, one fast horse fetching something, a grey shape leading youngsters to the shore…',reward:{c:300,g:2,xp:60},text:'Somebody opened that pen on purpose. Otto, Theo and Old Rook all saw something that night — ask them, then tell me who you think it was.'},
    {ch:'The Runaway Summer',npc:'june',track:'qualify',label:'Finish 3 side quests',type:'side',goal:3,reward:{c:350,g:2,sp:15},text:'Everybody in the Basin has a job that wants doing and nobody to do it. Pick up three of their side quests — ask anyone with a 📌 — and see them through.'},
@@ -259,7 +257,7 @@ export function install(G){
    {ch:'The Runaway Summer',npc:'wren',track:'qualify',label:'Earn 10 more ribbons',type:'ribbons',disc:'any',goal:10,reward:{c:600,g:3,sp:20,xp:150},text:'Ten more ribbons, kiddo — I want the Basin to know that whoever brings her home earned the right.'},
    {ch:'The Runaway Summer',npc:'wren',track:'search',label:'Tell Grandpa Wren what you found',type:'talk',talk:'wren',goal:1,reward:{c:800,g:5,xp:200,gear:'Epic'},text:'Golden shoes, a grey shape at the water, youngsters led to safety. She is alive and she is looking after this valley. When the frost comes she will go up to the Falls — and so will we.'},
   ]},
-  {id:'b4',title:B4,releaseAt:seasonEnd,missions:[
+  {id:'b4',title:B4,missions:[
    {ch:'Frost on the Falls',npc:'tamsin',track:'search',label:'Ride to Hollowpeak Falls',type:'visit',x:-150,z:-222,r:14,goal:1,reward:{c:250,items:{truffle:2}},text:'The frost is on the Falls and there are hoofprints in the spray. Ride up and find me at the pool.'},
    {ch:'Frost on the Falls',npc:'tamsin',track:'search',label:'Photograph 3 wild animals near the Falls',type:'wildphoto',goal:3,reward:{c:350,g:2,xp:80},text:'Everything that winters here comes to the pool. Photograph three animals and you will see her tracks among theirs.'},
    {ch:'Frost on the Falls',npc:'ilse',track:'qualify',label:'Land 8 clean jumps',type:'cleanjump',goal:8,reward:{c:400,g:2,sxp:{jump:25}},text:'Snowdrifts jump like fences and land like nothing at all. Eight clean jumps, so I know you can follow her over the drifts.'},
@@ -268,30 +266,23 @@ export function install(G){
    {ch:'Frost on the Falls',npc:'wren',track:'search',label:'Tell Grandpa Wren',type:'talk',talk:'wren',goal:1,reward:{c:1000,g:6,xp:250,sp:40,gear:'Legendary'},text:'Feeding the ridge herd through the winter, all these years. Your grandmother would have laughed till she cried. Spring, kiddo — spring, and we go up for her.'},
   ]},
  ];
- let releasedBooks=0;
- function releaseBooks(quiet){
-  let added=0;
-  for(const b of STORY_BOOKS){
-   if(b.added)continue;
-   if(b.releaseAt>nowMs())break;   // books arrive in order
-   for(const m of b.missions)m.book=b.title;
-   Q.story.append(b.missions); b.added=true; releasedBooks++; added++;
-   if(!quiet)try{toast('📖 New chapter: '+b.title+' — see Grandpa Wren');}catch(e){}
-  }
-  return added;
- }
- releaseBooks(true);
- const nextBook=()=>STORY_BOOKS.find(b=>!b.added)||null;
- G.on('interval30',()=>{releaseBooks(false);});
- G.on('storyEpilogue',()=>{const b=nextBook();if(!b)return null;return 'Two books of the story are behind you, and the next is on its way: <b>'+esc(b.title)+'</b> arrives with the new season in '+daysUntil(b.releaseAt)+' day'+(daysUntil(b.releaseAt)===1?'':'s')+'. Until then — ride free, kiddo.';});
+ /* Every book is there from the first day. The story is one road, so a book opens by itself the
+    moment the one before it is finished, and never on a date somebody could wait for in vain. */
+ for(const b of STORY_BOOKS){for(const m of b.missions)m.book=b.title;Q.story.append(b.missions);}
+ const bookStart=b=>STORY.indexOf(b.missions[0]);
+ const nextBook=()=>STORY_BOOKS.find(b=>bookStart(b)>idx())||null;                     // the next book she has not reached yet
+ const bookBefore=b=>chapterOf(STORY[Math.max(0,bookStart(b)-1)]);
+ const bookOpens=b=>'opens as soon as '+bookBefore(b)+' is finished';
+ G.on('storyEpilogue',()=>'So that is where she went, every winter: up to the Falls, to feed the ridge herd. Your grandmother would have laughed till she cried. '
+  +'You have ridden every page of this story, kiddo. The Basin is yours now. Ride free! 🏆');
 
  /* Achievements follow the new mission count instead of hard-coded goals, and they are worked out
     a second time on 'boot', because we are only the eighth package to install and the ones behind
     us braid missions in as well — breeding splices its foal tutorial in at index 7, which shunts
     every later mission down one. Pinning the goals at install time left 'Grandpa Wren's pride' one
     short of the truth, so it popped the moment you accepted the Championship Final instead of when
-    you won it, and 'The Silver Kestrel' likewise. Books released later only ever append, so the
-    end of installFeatures is the last moment an index can move. */
+    you won it, and 'The Silver Kestrel' likewise. The end of installFeatures is the last
+    moment an index can move. */
  function syncAchGoals(){
   const a8=ACHS.find(a=>a.id==='story8'), b2=ACHS.find(a=>a.id==='book2');
   const i8=STORY.findIndex(m=>m.type==='event'&&m.ev==='w2'), i2=STORY.findIndex(m=>m.ch==='The Silver Kestrel'&&m.type==='talk');
@@ -749,9 +740,8 @@ export function install(G){
    else html+='<div class="qrow" style="font-size:12px;opacity:.7"><span class="qico">🔒</span><span class="qmain">'+lbl+(q.type==='ribbons'?' <span style="font-size:10px;color:#8c7a63">🎀 '+q.goal+' '+(DISC_LBL[q.disc||'any']||'')+'ribbons</span>':'')+'</span><span style="font-size:11px;color:#b8a888">'+esc(giver)+'</span>'+trackChip(q.track)+'</div>';
   });
   html+='</details>';
-  if(!m)html+='<div class="qrow done"><span class="qico">🏆</span><span class="qmain"><b>Every chapter so far is done.</b></span></div>';
-  if(nb)html+='<div class="qrow" style="background:#f4f7ff"><span class="qico">📅</span><span class="qmain"><b>Next chapter: '+esc(nb.title)+'</b><span style="font-size:11px;color:#8c7a63;font-weight:600">arrives with the new season in '+daysUntil(nb.releaseAt)+' day'+(daysUntil(nb.releaseAt)===1?'':'s')+' · '+nb.missions.length+' missions</span></span></div>';
-  else html+='<div style="font-size:11px;color:#8c7a63">A new book of the story arrives with every season.</div>';
+  if(!m)html+='<div class="qrow done"><span class="qico">🏆</span><span class="qmain"><b>You have ridden every chapter of the story.</b></span></div>';
+  if(nb)html+='<div class="qrow" style="background:#f4f7ff"><span class="qico">📖</span><span class="qmain"><b>Next book: '+esc(nb.title)+'</b><span style="font-size:11px;color:#8c7a63;font-weight:600">'+esc(bookOpens(nb))+' · '+nb.missions.length+' missions</span></span></div>';
   return html;
  }});
  U.questTab({id:'side',label:'📌 Side',pos:1,render(s){
@@ -776,7 +766,7 @@ export function install(G){
   pillT+=dt; const sig=i+':'+prog()+':'+STORY.length; if(pillT>0.25||!pillTxt||sig!==pillSig){pillT=0;pillSig=sig;
    let s2;
    if(m){const giver=npcShort(giverOf(m));const done=prog()>=m.goal;s2=storyPct()+'% · '+(m.ch?txt(m.ch)+' · ':'')+txt(m.label)+(done?' ✅ → tell '+giver+'!':(m.goal>1?' ('+Math.floor(prog())+'/'+m.goal+')':''));}
-   else {const nb=nextBook();s2=storyPct()+'% · '+(nb?'📅 Next chapter, '+nb.title+', in '+daysUntil(nb.releaseAt)+' day'+(daysUntil(nb.releaseAt)===1?'':'s'):'Story complete! 🏆');}
+   else s2=storyPct()+'% · Story complete! 🏆';
    pillTxt=G.storyGuidance?.pill(m,fresh(),prog())||'📜 '+s2;
   }
   if(pend.gallop>0){pend.t+=dt;if(pend.gallop>=25||pend.t>2){sideEvt('gallop',pend.gallop);pend.gallop=0;pend.t=0;}}
@@ -786,11 +776,11 @@ export function install(G){
    flushPendingName();}
  });
  G.on('questPill',()=>pillTxt);
- G.on('state',o=>{const s=fresh();o.story=Object.assign(o.story||{},{pct:storyPct(),era:s.story&&s.story.era,name:s.story&&s.story.name,available:STORY.length,book:cur()?chapterOf(cur()):null,type:cur()?cur().type:null,books:releasedBooks,side:{active:activeCount(s),done:s.side?s.side.n:0,total:SIDEQ.length},daily:Q.todayDaily().length,npcs:NPC_DEFS.length});});
+ G.on('state',o=>{const s=fresh();o.story=Object.assign(o.story||{},{pct:storyPct(),era:s.story&&s.story.era,name:s.story&&s.story.name,available:STORY.length,book:cur()?chapterOf(cur()):null,type:cur()?cur().type:null,books:STORY_BOOKS.filter(b=>bookStart(b)<=idx()).length,side:{active:activeCount(s),done:s.side?s.side.n:0,total:SIDEQ.length},daily:Q.todayDaily().length,npcs:NPC_DEFS.length});});
  G.on('boot',s=>{
   if(s&&s.story&&s.story.era!==2&&idx()<PRO_N)try{toast('🌧️ Prologue: The Spring Flood — talk to Grandpa Wren by the barn.');}catch(e){}
   for(const q of ['ribbons','ranchlvl','build2'])if(cur()&&cur().type===q)Q.questEvt(q,0);
  });
  /* what QA reads through window.__features */
- G.storyQuests={STORY_BOOKS,SIDEQ,SIDE_BY,STARTER_COATS,PRO_N,storyPct,ribbonCount,sideEvt,takeSide,turnInSide,sideAvailable,nameDialog,startCine,cine,releaseBooks,nextBook,openStarterNaming,stall:()=>stall,foal:()=>foal,ROSTER,RIDERS,DAILY_N:6};
+ G.storyQuests={STORY_BOOKS,SIDEQ,SIDE_BY,STARTER_COATS,PRO_N,storyPct,ribbonCount,sideEvt,takeSide,turnInSide,sideAvailable,nameDialog,startCine,cine,nextBook,bookOpens,openStarterNaming,stall:()=>stall,foal:()=>foal,ROSTER,RIDERS,DAILY_N:6};
 }
