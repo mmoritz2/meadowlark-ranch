@@ -48,7 +48,7 @@ export function installRainHelmet109(T,rig,{head,eyes}){
  }
  const strapMaterial=new T.MeshStandardMaterial({color:0x201d1b,roughness:.72,metalness:.02});
  // Flat webbing, 11 mm wide, lying on the cheek: each edge is laid on the face on its own, then a buckle under the jaw.
- const strapP=[],strapU=[],strapI=[],path=new T.CatmullRomCurve3(samples,false,'centripetal'),steps=112,lay=(q,lift)=>{const dir=q.clone().sub(center),length=dir.length();dir.normalize();const hit=surface.cast(center.clone().addScaledVector(dir,.4),dir.clone().negate(),null,.4),min=hit?center.distanceTo(hit.point)+lift:length;return center.clone().addScaledVector(dir,Math.max(length-.0030+lift,min));};
+ const strapP=[],strapU=[],strapI=[],path=new T.CatmullRomCurve3(samples,false,'centripetal'),steps=64,lay=(q,lift)=>{const dir=q.clone().sub(center),length=dir.length();dir.normalize();const hit=surface.cast(center.clone().addScaledVector(dir,.4),dir.clone().negate(),null,.4),min=hit?center.distanceTo(hit.point)+lift:length;return center.clone().addScaledVector(dir,Math.max(length-.0030+lift,min));};
  let along=0,last=null;const half=.0055,ring=[[-1,.0008],[-.86,.0026],[0,.0030],[.86,.0026],[1,.0008]];
  for(let i=0;i<=steps;i++){const q=path.getPointAt(i/steps),tangent=path.getTangentAt(i/steps),out=q.clone().sub(center).normalize(),side=V().crossVectors(tangent,out).normalize();if(last)along+=q.distanceTo(last);last=q;
   for(const[k,lift]of ring){strapP.push(...lay(q.clone().addScaledVector(side,k*half),lift).toArray());strapU.push((k*.5+.5)*half*2,along);}}
