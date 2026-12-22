@@ -27,6 +27,12 @@ hair next to the dock. `finish['bounce']` lets the light through a white coat an
 A new breed is one more entry in `BREEDS` and `COAT`. Lengths are metres on the source
 horse (1.79 m at the withers); the game scales the finished horse to `withers`.
 
+**In the air and on the shaded side.** `assets/native-horse-flight.mjs` holds the legs of a proud breed that flies: no new
+clip, only poses out of his own jump and gallop (folded forelegs, trailing hind legs, a slow paddle, gathered at the
+take-off, reaching at the landing). It runs only where `nativeLook.proud` is set and `rig.nativeFlying` is true. In
+ranch3d.html such a horse glides down to land, as the dragon does. `neck.gullet` draws the underside of the neck and ends
+the head's weight at the crease behind the jaw. A coat and mane with `bounce` lose most of the blue of the sky in shade.
+
 ## Moving to another body
 
 The body underneath is still the WildMesh horse: its mesh, UVs, skeleton, skin weights,
