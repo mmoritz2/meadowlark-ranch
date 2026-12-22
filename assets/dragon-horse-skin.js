@@ -28,11 +28,13 @@ const COLOUR=`
   float zone=vDh.y,hoof=smoothstep(.35,.65,vDh.z);dhAo=mix(.34,1.0,vDh.w);
   vec3 m=texture2D(dhMask,vNormalMapUv).rgb;dhEdge=texture2D(normalMap,vNormalMapUv).b;float tone=m.r;
   float patch_=dhN(dhQ*4.6)*.62+dhN(dhQ*12.0)*.38,z2=clamp(zone*1.06-.10+(tone-.5)*.55+(patch_-.5)*1.05,0.0,1.0);
-  vec3 hide=mix(dhDark,dhMain,smoothstep(.12,.95,z2))*mix(.55,1.50,tone*tone*.6+tone*.4);
+  // On a pale hide neighbouring scales differ less and the gaps are deep colour, not black, or it would look like mosaic.
+  float pale=smoothstep(.10,.28,dot(dhMain,vec3(.3333)));
+  vec3 hide=mix(dhDark,dhMain,smoothstep(.12,.95,z2))*mix(mix(.55,.80,pale),mix(1.50,1.20,pale),tone*tone*.6+tone*.4);
   // The free end of a scale is worn: a thin warmer lip, brightest where the hide shows its main colour.
   float lip=smoothstep(.02,.20,dhEdge)*(1.0-smoothstep(.24,.56,dhEdge))*smoothstep(.45,.92,m.g);
   hide=mix(hide,mix(hide*2.0,dhAccent*.55,.55),lip*(.16+.42*z2));
-  hide*=mix(.07,1.0,smoothstep(.0,.26,dhEdge));
+  hide=mix(mix(hide*.07,dhDark*.42,pale),hide,smoothstep(.0,mix(.26,.20,pale),dhEdge));
   dhRough=mix(.82,mix(.36,.50,tone),smoothstep(.06,.55,dhEdge));
   // A little of the fire inside shows in the gaps of the chest and throat while it breathes.
   dhLight=dhGlow*(1.0-smoothstep(.0,.16,dhEdge))*zone*dhHeat*.30*smoothstep(1.85,2.25,dhQ.z);
@@ -107,7 +109,7 @@ function wire(shader,uniforms,skinned){
 export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
  const u={dhTime:{value:0},dhBlink:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth'])u['dh'+k]={value:new THREE.Color()};
- const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.15,1.15);m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-7-'+skinned;return m;};
+ const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.15,1.15);m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-8-'+skinned;return m;};
  const hide=make('Body',true),wing=make('Wing',false);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{
