@@ -58,6 +58,9 @@ const GAITS={
   trot:{T:0.4,off:{hL:0,fR:0,hR:0.5,fL:0.5},duty:0.46,stride:1.7,lift:0.16,bob:0.02,sway:0.008,pitch:0,flex:0.03,tailSwing:0.08,neckBob:0.04,crouch:0.02,backF:0.05},
   run:{T:0.32,off:{hL:0,hR:0.06,fL:0.48,fR:0.56},duty:0.3,stride:3.0,lift:0.22,bob:0.035,sway:0,pitch:0.03,flex:0.07,tailSwing:0.06,neckBob:0.05,crouch:0.015,backF:0.1}}};
 export function autorig({THREE,scene,animations,entry,key,options}){
+ if(options&&options.template==='fox')return import('./pet-fox.js?v=creatures-1').then(M=>M.foxBody({THREE,scene,animations,options}));
+ if(options&&options.template==='doe')return import('./wild-doe.js?v=creatures-1').then(M=>M.doeBody({THREE,scene,animations,options}));
+ if(options&&options.template==='gryphling')return import('./pet-gryphling.js?v=creatures-1').then(M=>M.gryphlingBody({THREE,scene,animations,options}));
  /* ---- bird template (owl lane): a bird is rigged, winged and given its flight clips by assets/pet-bird-rig.js ---- */
  if(options&&options.template==='bird')return import('./pet-bird-rig.js'+new URL(import.meta.url).search).then(M=>(M.birdRig||M.default)({THREE,scene,animations,entry,key,options}));
  /* ---- end bird template ---- */

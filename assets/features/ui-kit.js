@@ -20,10 +20,11 @@
       the leading 🐴 in a horse row for the real portrait wherever a breed key is discoverable
       from the row's own data attributes (data-buyh → BREEDS3, data-st/data-mktsell → the
       save's horses).  Every step is wrapped: a panel that does not match is left alone. */
+import {breedPortrait} from '../native-breed-profiles.js?v=dragon-acting-1';
 export const id='uikit';
 export function install(G){
  const S=G.save, T=G.tables||{};
- const DIR='assets/breed-thumbnails/', VER='?v=horse-art-20261009b';
+ const DIR='assets/breed-thumbnails/', VER='?v=creatures-1';
  const EMOJI_FALLBACK='🐴';
 
  /* ================= 0. baseline css =================
@@ -146,7 +147,7 @@ export function install(G){
       +'<i class="mk-thumb-fb" aria-hidden="true">'+glyph+'</i>';
     if(!file)return head+'</span>';
     return head+'<img class="mk-thumb-img" loading="lazy" decoding="async" alt="'+esc(o.alt||'')+'"'
-      +' src="'+DIR+encodeURIComponent(file)+'.webp'+VER+'" onerror="this.remove()">'
+      +' src="'+DIR+encodeURIComponent(breedPortrait(file))+'.webp'+VER+'" onerror="this.remove()">'
       +'</span>';
    }catch(e){
     return '<span class="mk-thumb mk-rar-common"><i class="mk-thumb-fb">'+EMOJI_FALLBACK+'</i></span>';

@@ -45,7 +45,8 @@ export function bakeWorldHorsePoses({THREE,asset,instantiate,maxTextureSize=1638
   try{
    const rows=sources.map(mesh=>{
     const geometry=new THREE.BufferGeometry();geometries.push(geometry);
-    for(const [name,attribute]of Object.entries(mesh.geometry.attributes))if(!['skinIndex','skinWeight'].includes(name))geometry.setAttribute(name,attribute.clone());
+    // Strand directions belong to the moving skin; a posed far horse works its own out.
+    for(const [name,attribute]of Object.entries(mesh.geometry.attributes))if(!['skinIndex','skinWeight','tangent'].includes(name))geometry.setAttribute(name,attribute.clone());
     const hairMask=maskHair(THREE,mesh,rig.profile);if(hairMask)geometry.setAttribute('nativeTailDye',hairMask);
     if(mesh.geometry.index)geometry.setIndex(mesh.geometry.index.clone());geometry.groups=mesh.geometry.groups.map(g=>({...g}));geometry.morphTargetsRelative=false;
     geometry.morphAttributes={position:[],normal:[]};

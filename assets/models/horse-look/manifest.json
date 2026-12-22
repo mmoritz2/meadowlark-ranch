@@ -1,0 +1,522 @@
+{
+ "schemaVersion": 1,
+ "tool": "tools/horse-look/build.py",
+ "source": "model.glb",
+ "sourceSha256": "b188f5ea0c985c673c678daebf5e36daa1147a18693cec15ecc1bca439740a07",
+ "original": "Shape, relief, coat and hair: original work for this game",
+ "dependsOn": "WildMesh 3D horse mesh, UVs, skeleton, weights, eyes and tack, CC BY-NC 4.0",
+ "breeds": {
+  "black": {
+   "id": "black",
+   "file": "./models/horse-look/black.bin",
+   "sha256": "811b7989760b6eda7408e94be96109ec7a03d46ca524f86fa160b57ec1981c21",
+   "byteLength": 1473208,
+   "meshes": [
+    {
+     "meshIndex": 0,
+     "name": "Horse.001_M_Body_0",
+     "vertexCount": 16159,
+     "positionDelta": {
+      "byteOffset": 0,
+      "count": 48477,
+      "scale": 0.00016510472639962918
+     },
+     "normalDelta": {
+      "byteOffset": 96956,
+      "count": 48477,
+      "scale": 6.0227485967528654e-05
+     }
+    },
+    {
+     "meshIndex": 1,
+     "name": "Horse.001_M_Eye_0",
+     "vertexCount": 2028,
+     "positionDelta": {
+      "byteOffset": 193912,
+      "count": 6084,
+      "scale": 5.310094743350975e-05
+     },
+     "normalDelta": {
+      "byteOffset": 206080,
+      "count": 6084,
+      "scale": 5.393471910242125e-06
+     }
+    },
+    {
+     "meshIndex": 3,
+     "name": "Horse.001_M_Saddle2_0",
+     "vertexCount": 13895,
+     "positionDelta": {
+      "byteOffset": 218248,
+      "count": 41685,
+      "scale": 0.00035602006997529625
+     },
+     "normalDelta": {
+      "byteOffset": 301620,
+      "count": 41685,
+      "scale": 6.050443558039179e-05
+     }
+    },
+    {
+     "meshIndex": 4,
+     "name": "Horse.001_M_Saddle1_0",
+     "vertexCount": 5092,
+     "positionDelta": {
+      "byteOffset": 384992,
+      "count": 15276,
+      "scale": 0.00016157680499003906
+     },
+     "normalDelta": {
+      "byteOffset": 415544,
+      "count": 15276,
+      "scale": 1.4176073881341474e-05
+     }
+    }
+   ],
+   "skin": {
+    "meshIndex": 0,
+    "vertices": {
+     "byteOffset": 446096,
+     "count": 1561
+    },
+    "joints": {
+     "byteOffset": 449220,
+     "count": 6244
+    },
+    "weights": {
+     "byteOffset": 461708,
+     "count": 6244
+    }
+   },
+   "groom": {
+    "meshIndex": 2,
+    "name": "Horse.001_M_Hair_0",
+    "vertexCount": 23514,
+    "min": [
+     -23.37322891504339,
+     -7.322666385736416,
+     -125.22751657285853
+    ],
+    "max": [
+     26.704358535040555,
+     212.29801492554094,
+     131.88162351750896
+    ],
+    "position": {
+     "byteOffset": 474196,
+     "count": 70542
+    },
+    "normal": {
+     "byteOffset": 615280,
+     "count": 70542
+    },
+    "across": {
+     "byteOffset": 756364,
+     "count": 94056
+    },
+    "uv": {
+     "byteOffset": 850420,
+     "count": 47028
+    },
+    "joints": {
+     "byteOffset": 944476,
+     "count": 94056
+    },
+    "weights": {
+     "byteOffset": 1132588,
+     "count": 94056
+    },
+    "index": {
+     "byteOffset": 1320700,
+     "count": 72174
+    },
+    "locks": {
+     "byteOffset": 1465048,
+     "count": 4080
+    },
+    "lash": [
+     22830,
+     684
+    ]
+   },
+   "coat": {
+    "file": "./models/horse-look/black-coat.webp",
+    "sha256": "ddffeef29dfa37f8b270e4ecebfb61db6d701bec833dc56b3d6926fa9aee64a8",
+    "hairColorLinear": [
+     0.0104,
+     0.0088,
+     0.0085
+    ]
+   },
+   "relief": {
+    "file": "./models/horse-look/black-relief.webp",
+    "sha256": "87cd363b36e3c51b33aa9a7db3268b7b0afd3a70f3060e90f1b98fb0bedcb508"
+   },
+   "carriage": {
+    "neck_01_014": 13,
+    "neck_02_015": 7,
+    "neck_03_016": 0,
+    "neck_04_017": -7,
+    "neck_05_018": -9,
+    "head_019": -15
+   },
+   "finish": {
+    "roughness": 0.41,
+    "specularIntensity": 0.78,
+    "envMapIntensity": 0.8,
+    "sheen": 0.03,
+    "fiber": 0.32
+   },
+   "sourceSeat": [
+    6.225790382362317e-09,
+    1.7400618905889385,
+    1.6723847258381928
+   ],
+   "triangles": 24058
+  },
+  "grey": {
+   "id": "grey",
+   "file": "./models/horse-look/grey.bin",
+   "sha256": "4eec1922211e49f514dc4121f6c12c252e02a4478c740121591a7b95d44a6cf3",
+   "byteLength": 1478648,
+   "meshes": [
+    {
+     "meshIndex": 0,
+     "name": "Horse.001_M_Body_0",
+     "vertexCount": 16159,
+     "positionDelta": {
+      "byteOffset": 0,
+      "count": 48477,
+      "scale": 0.00011803849638168749
+     },
+     "normalDelta": {
+      "byteOffset": 96956,
+      "count": 48477,
+      "scale": 5.9515471269728356e-05
+     }
+    },
+    {
+     "meshIndex": 1,
+     "name": "Horse.001_M_Eye_0",
+     "vertexCount": 2028,
+     "positionDelta": {
+      "byteOffset": 193912,
+      "count": 6084,
+      "scale": 2.520298846515139e-05
+     },
+     "normalDelta": {
+      "byteOffset": 206080,
+      "count": 6084,
+      "scale": 3.3737553505878254e-06
+     }
+    },
+    {
+     "meshIndex": 3,
+     "name": "Horse.001_M_Saddle2_0",
+     "vertexCount": 13895,
+     "positionDelta": {
+      "byteOffset": 218248,
+      "count": 41685,
+      "scale": 0.0002637363839547629
+     },
+     "normalDelta": {
+      "byteOffset": 301620,
+      "count": 41685,
+      "scale": 6.045740167374965e-05
+     }
+    },
+    {
+     "meshIndex": 4,
+     "name": "Horse.001_M_Saddle1_0",
+     "vertexCount": 5092,
+     "positionDelta": {
+      "byteOffset": 384992,
+      "count": 15276,
+      "scale": 0.0001198626276521093
+     },
+     "normalDelta": {
+      "byteOffset": 415544,
+      "count": 15276,
+      "scale": 1.097434068908335e-05
+     }
+    }
+   ],
+   "skin": {
+    "meshIndex": 0,
+    "vertices": {
+     "byteOffset": 446096,
+     "count": 1561
+    },
+    "joints": {
+     "byteOffset": 449220,
+     "count": 6244
+    },
+    "weights": {
+     "byteOffset": 461708,
+     "count": 6244
+    }
+   },
+   "groom": {
+    "meshIndex": 2,
+    "name": "Horse.001_M_Hair_0",
+    "vertexCount": 23514,
+    "min": [
+     -19.634634058094534,
+     22.744151361038384,
+     -123.14888696266921
+    ],
+    "max": [
+     21.99923921614636,
+     212.19262388121,
+     130.66759471864543
+    ],
+    "position": {
+     "byteOffset": 474196,
+     "count": 70542
+    },
+    "normal": {
+     "byteOffset": 615280,
+     "count": 70542
+    },
+    "across": {
+     "byteOffset": 756364,
+     "count": 94056
+    },
+    "uv": {
+     "byteOffset": 850420,
+     "count": 47028
+    },
+    "joints": {
+     "byteOffset": 944476,
+     "count": 94056
+    },
+    "weights": {
+     "byteOffset": 1132588,
+     "count": 94056
+    },
+    "index": {
+     "byteOffset": 1320700,
+     "count": 76482
+    },
+    "locks": {
+     "byteOffset": 1473664,
+     "count": 2492
+    },
+    "lash": [
+     22830,
+     684
+    ]
+   },
+   "coat": {
+    "file": "./models/horse-look/grey-coat.webp",
+    "sha256": "185fd9cf64df778da503facb0a2820b7dc2eaf091aabcee9775d83599f807832",
+    "hairColorLinear": [
+     0.232,
+     0.232,
+     0.236
+    ]
+   },
+   "relief": {
+    "file": "./models/horse-look/grey-relief.webp",
+    "sha256": "44bc9230238a27a72c7e5f7b14f70931c1392899718916890d55281c1bb3c4ab"
+   },
+   "carriage": {
+    "neck_01_014": 11,
+    "neck_02_015": 6,
+    "neck_03_016": 1,
+    "neck_04_017": -6,
+    "neck_05_018": -7,
+    "head_019": -12
+   },
+   "finish": {
+    "roughness": 0.42,
+    "specularIntensity": 0.9,
+    "envMapIntensity": 0.66,
+    "sheen": 0.04,
+    "fiber": 0.36
+   },
+   "sourceSeat": [
+    6.225790382362317e-09,
+    1.7401146046988714,
+    1.672326300181688
+   ],
+   "triangles": 25494
+  },
+  "bay-sporthorse": {
+   "id": "bay-sporthorse",
+   "file": "./models/horse-look/bay-sporthorse.bin",
+   "sha256": "0d65c567fd7be7e80b5feec316ffb14a197bd795b151e0abb8d9d47eaf4a91c0",
+   "byteLength": 1477748,
+   "meshes": [
+    {
+     "meshIndex": 0,
+     "name": "Horse.001_M_Body_0",
+     "vertexCount": 16159,
+     "positionDelta": {
+      "byteOffset": 0,
+      "count": 48477,
+      "scale": 8.069664790801755e-05
+     },
+     "normalDelta": {
+      "byteOffset": 96956,
+      "count": 48477,
+      "scale": 5.622352939143969e-05
+     }
+    },
+    {
+     "meshIndex": 1,
+     "name": "Horse.001_M_Eye_0",
+     "vertexCount": 2028,
+     "positionDelta": {
+      "byteOffset": 193912,
+      "count": 6084,
+      "scale": 1.684203703673767e-05
+     },
+     "normalDelta": {
+      "byteOffset": 206080,
+      "count": 6084,
+      "scale": 1.7300397982255184e-06
+     }
+    },
+    {
+     "meshIndex": 3,
+     "name": "Horse.001_M_Saddle2_0",
+     "vertexCount": 13895,
+     "positionDelta": {
+      "byteOffset": 218248,
+      "count": 41685,
+      "scale": 7.85324356789454e-05
+     },
+     "normalDelta": {
+      "byteOffset": 301620,
+      "count": 41685,
+      "scale": 5.941016189036074e-05
+     }
+    },
+    {
+     "meshIndex": 4,
+     "name": "Horse.001_M_Saddle1_0",
+     "vertexCount": 5092,
+     "positionDelta": {
+      "byteOffset": 384992,
+      "count": 15276,
+      "scale": 3.87468031034248e-05
+     },
+     "normalDelta": {
+      "byteOffset": 415544,
+      "count": 15276,
+      "scale": 7.620697172669974e-06
+     }
+    }
+   ],
+   "skin": {
+    "meshIndex": 0,
+    "vertices": {
+     "byteOffset": 446096,
+     "count": 1561
+    },
+    "joints": {
+     "byteOffset": 449220,
+     "count": 6244
+    },
+    "weights": {
+     "byteOffset": 461708,
+     "count": 6244
+    }
+   },
+   "groom": {
+    "meshIndex": 2,
+    "name": "Horse.001_M_Hair_0",
+    "vertexCount": 23514,
+    "min": [
+     -15.809503992739184,
+     34.407428120882095,
+     -123.1541750355345
+    ],
+    "max": [
+     16.686662314312823,
+     211.76081233901382,
+     125.78512444384478
+    ],
+    "position": {
+     "byteOffset": 474196,
+     "count": 70542
+    },
+    "normal": {
+     "byteOffset": 615280,
+     "count": 70542
+    },
+    "across": {
+     "byteOffset": 756364,
+     "count": 94056
+    },
+    "uv": {
+     "byteOffset": 850420,
+     "count": 47028
+    },
+    "joints": {
+     "byteOffset": 944476,
+     "count": 94056
+    },
+    "weights": {
+     "byteOffset": 1132588,
+     "count": 94056
+    },
+    "index": {
+     "byteOffset": 1320700,
+     "count": 75708
+    },
+    "locks": {
+     "byteOffset": 1472116,
+     "count": 2816
+    },
+    "lash": [
+     22830,
+     684
+    ]
+   },
+   "coat": {
+    "file": "./models/horse-look/bay-sporthorse-coat.webp",
+    "sha256": "37b756393d9ec9a895e252ba313076d9dc929f986f441c2bc4a1f8cea6cc2ccd",
+    "hairColorLinear": [
+     0.0125,
+     0.009,
+     0.0076
+    ]
+   },
+   "relief": {
+    "file": "./models/horse-look/bay-sporthorse-relief.webp",
+    "sha256": "bcfd0ce32986d32a101247ae683e595af7d8c13ac7b3bc887b6203578b0351b2"
+   },
+   "carriage": {
+    "neck_01_014": 6,
+    "neck_02_015": 4,
+    "neck_03_016": 1,
+    "neck_04_017": -3,
+    "neck_05_018": -4,
+    "head_019": -7
+   },
+   "finish": {
+    "roughness": 0.44,
+    "specularIntensity": 0.86,
+    "envMapIntensity": 0.68,
+    "sheen": 0.03,
+    "fiber": 0.34
+   },
+   "sourceSeat": [
+    6.225790382362317e-09,
+    1.7399765522127202,
+    1.672470331871723
+   ],
+   "triangles": 25236
+  }
+ },
+ "strands": {
+  "file": "./models/horse-look/strands.webp",
+  "sha256": "9e1c07c3847d2f389433f0599e088f7fcfbb320c9d840cd1bc467879594cae7c"
+ },
+ "neutral": {
+  "file": "./models/horse-look/neutral.webp",
+  "sha256": "f91708df3fa4375e3aedd635bfa93d36f3434d878e6553fac85b9523d8751304"
+ }
+}

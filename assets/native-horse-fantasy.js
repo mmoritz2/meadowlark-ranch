@@ -1,5 +1,7 @@
 import {createEquineFantasyCoat,createEquineWingLibrary,EQUINE_FANTASY_APPEARANCE,fantasyThemes} from './equine-fantasy.js?v=artist-breeds-1';
+import {createUnicornHorn} from './unicorn-horn.js?v=creatures-1';
 import {createEmberFriesian} from './ember-friesian.js?v=ember-friesian-1';
+import {paintFantasyCoat,dressFantasyHair,FANTASY_PAINT} from './fantasy-coat-paint.js?v=creatures-1';
 import {createClubPrizeHorse,CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=club-prize-horses-1';
 
 // Fantasy adornments fit the cloned native horse, leaving its skin bindings,
@@ -55,22 +57,23 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
  }else if(config.clubPrize){
   clubPrize=createClubPrizeHorse({THREE,inst,id:config.clubPrize});material=clubPrize.material;
  }else if(config.theme){
-  material=createEquineFantasyCoat(THREE,original,config.theme,!!config.dragon);
-  if(config.dragon){
+  material=createEquineFantasyCoat(THREE,original,config.theme,!!config.dragon,{neutral:inst.nativeNeutralCoat,withers:Number(inst.profile.withersM)||1.6});
+  if(config.dragon&&!material.userData.fantasyPaint){
    // This horse's UV islands cover less of the atlas than the older body did.
    // Keep the reused scale pattern fine enough to read as skin texture.
    const compile=material.onBeforeCompile,keyOf=material.customProgramCacheKey;
-   material.onBeforeCompile=shader=>{compile(shader);shader.fragmentShader=shader.fragmentShader.replace('vec2(52.0,34.0)','vec2(156.0,102.0)');};
+   material.onBeforeCompile=function(shader,renderer){compile.call(this,shader,renderer);shader.fragmentShader=shader.fragmentShader.replace('vec2(52.0,34.0)','vec2(156.0,102.0)');};
    material.customProgramCacheKey=()=>keyOf.call(material)+'_native_uv';
   }
   skin.material=material;inst.materials?.push(material);
  }else if(config.body){
   material=original.clone();material.name='NativeFantasyPearl_'+key;
   if(inst.nativeNeutralCoat)material.map=inst.nativeNeutralCoat;
-  material.color.set(config.body);material.roughness=.52;material.metalness=.035;
+  paintFantasyCoat(THREE,material,original,'pearl',{withers:Number(inst.profile.withersM)||1.6,tint:config.body});
   skin.material=material;inst.materials?.push(material);
  }
- const tintedHair=new Set(),hairRest=[];
+ const tintedHair=new Set(),hairRest=[],paintKey=material.userData.fantasyPaint||null;
+ if(paintKey&&!skin.geometry.boundingBox)skin.geometry.computeBoundingBox();
  scene.traverse(mesh=>{
   if(ember||clubPrize)return;
   if(!mesh.isSkinnedMesh||mesh===skin||mesh.geometry.attributes.position.count!==inst.profile.hairVertexCount&&!mesh.userData.nativeEquestrianGroom)return;
@@ -78,8 +81,12 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
    if(tintedHair.has(m))continue;tintedHair.add(m);
    hairRest.push({material:m,color:m.color.clone(),roughness:m.roughness});
    if(config.mane)m.color.set(config.mane);m.roughness=Math.max(.38,m.roughness||.5);m.needsUpdate=true;
+   if(paintKey)hairRest[hairRest.length-1].undo=dressFantasyHair(THREE,m,{type:paintKey,box:skin.geometry.boundingBox});
   }
  });
+ // A magical horse looks back with its own iris colour, still through the wet natural eye.
+ const iris=FANTASY_PAINT[paintKey]?.eye,eyeRest=[];
+ if(iris)for(const m of inst.materials||[])if(m.name==='M_Eye'){eyeRest.push({material:m,color:m.color.clone()});m.color.set(iris);}
  const appearance={...config,material,ember,clubPrize,update(time,dt,state){material.userData.update?.(time);ember?.update(dt,state);clubPrize?.update(dt,state);}};
  let pair=null,wingMount=null,horn=null;
  if(config.wings&&spine){
@@ -91,11 +98,20 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
   wingMount.position.set(0,seat.y-withers*.075,at.z+withers*.035);
   wingMount.scale.setScalar(withers/1.52);
   for(const wing of pair){wingMount.add(wing);wing.position.set(wing.userData.sgn*.23,0,0);wingLibrary.tintWingMats(wing,config.theme);}
+  if(!config.dragon){
+   // Feathered wings grow from the shoulder blade: beside the withers, ahead of the saddle flap and
+   // above the rider's knee, seated on this horse's own width.
+   wingMount.position.set(0,withers*.885,at.z+withers*.085);
+   let half=0;const p=new THREE.Vector3(),positions=skin.geometry.attributes.position;skin.skeleton.update();
+   for(let i=0;i<positions.count;i+=2){skin.getVertexPosition(i,p);p.applyMatrix4(skin.matrixWorld);scene.worldToLocal(p);if(Math.abs(p.y-wingMount.position.y)<withers*.03&&Math.abs(p.z-wingMount.position.z)<withers*.05)half=Math.max(half,Math.abs(p.x));}
+   half=Math.max(withers*.09,Math.min(withers*.17,half||withers*.125));
+   for(const wing of pair)wing.position.set(wing.userData.sgn*(half-withers*.012)/wingMount.scale.x,0,0);
+  }
   scene.add(wingMount);scene.updateWorldMatrix(true,true);spine.attach(wingMount);
  }
  if(config.horn&&!config.dragon&&head){
   const poll=pointOf(bone('head_end_027')||head),at=poll.clone();
-  at.x=0;at.y-=withers*.072;
+  at.x=0;at.y-=withers*.080;
   // Fit the horn base to the actual front surface of this clone's forehead,
   // not to the joint pivot inside the skull. Sample only a narrow central strip
   // at the chosen forehead height; mane and tack are separate meshes.
@@ -106,15 +122,10 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
    skin.getVertexPosition(i,p);p.applyMatrix4(skin.matrixWorld);scene.worldToLocal(p);
    if(Math.abs(p.x)<withers*.035&&Math.abs(p.y-at.y)<withers*.025&&p.z>poll.z&&p.z<poll.z+withers*.33&&p.z>front){front=p.z;bestY=p.y;}
   }
-  at.z=Number.isFinite(front)?front-.004:poll.z+withers*.09;at.y=bestY;
-  const length=withers*.205,radius=withers*.022;
-  const mat=new THREE.MeshStandardMaterial({color:config.theme?'#d9c1ff':'#f1ddaf',roughness:.35,metalness:.25});materials.push(mat);
-  horn=new THREE.Group();horn.name='NativeUnicornHorn';horn.position.copy(at);horn.rotation.x=Math.PI*.20;
-  const coneGeo=new THREE.ConeGeometry(radius,length,24);geometry.push(coneGeo);
-  const cone=new THREE.Mesh(coneGeo,mat);cone.position.y=length*.5;horn.add(cone);
-  class Spiral extends THREE.Curve{getPoint(t,target=new THREE.Vector3()){const r=radius*(1-t)*1.025,a=t*Math.PI*12;return target.set(Math.cos(a)*r,t*length,Math.sin(a)*r);}}
-  const spiralGeo=new THREE.TubeGeometry(new Spiral(),128,radius*.115,6,false);geometry.push(spiralGeo);horn.add(new THREE.Mesh(spiralGeo,mat));
-  horn.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  at.z=Number.isFinite(front)?front-withers*.017:poll.z+withers*.09;at.y=bestY;
+  const tusk=createUnicornHorn(THREE,{length:withers*.232,radius:withers*.0172,tint:config.theme?config.mane:null});
+  geometry.push(tusk.geometry);materials.push(tusk.material);
+  horn=new THREE.Group();horn.name='NativeUnicornHorn';horn.position.copy(at);horn.rotation.x=Math.PI*.25;horn.add(tusk.mesh);
   scene.add(horn);scene.updateWorldMatrix(true,true);head.attach(horn);
  }
  if(config.dragon&&head){
@@ -152,7 +163,8 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
    wingLibrary.poseWings(pair,openness,beat,time);
   },
   dispose(){if(disposed)return;disposed=true;wingLibrary?.disposePair(pair);wingMount?.removeFromParent();horn?.removeFromParent();for(const o of extras)o.removeFromParent();for(const g of geometry)g.dispose();for(const m of materials)m.dispose();
-   for(const entry of hairRest){entry.material.color.copy(entry.color);entry.material.roughness=entry.roughness;}
+   for(const entry of hairRest){entry.material.color.copy(entry.color);entry.material.roughness=entry.roughness;entry.undo?.();}
+   for(const entry of eyeRest)entry.material.color.copy(entry.color);
    ember?.dispose();clubPrize?.dispose();
    if(!ember&&!clubPrize&&material!==original){if(skin.material===material)skin.material=original;material.dispose();const i=inst.materials?.indexOf(material);if(i>=0)inst.materials.splice(i,1);}
   },
