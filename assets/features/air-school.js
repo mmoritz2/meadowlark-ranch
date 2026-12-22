@@ -67,7 +67,8 @@ export function install(G){
  G.on('tick',(dt,t)=>{if(F?.busy())F.tick(dt,t);tile();});
  const gate=what=>{if(what==='flight'||!active())return;G.toast('You are flying. Land first, or press Stop flying.');return true;};
  G.on('activityGate',gate);G.on('courseGate',gate);G.on('travelGate',()=>gate('travel'));
- G.on('key',e=>{if(e.code==='KeyF'&&F?.flight){if(e.repeat)return true;if(F.flight.phase==='air'){F.landNow();return true;}}});
+ G.on('escape',()=>{if(hud?.card){F.close();return true;}});
+ G.on('key',e=>{if(hud?.card&&e.code==='Enter'&&!e.repeat){again();return true;}if(e.code==='KeyF'&&F?.flight){if(e.repeat)return true;if(F.flight.phase==='air'){F.landNow();return true;}}});
  $('flyBtn')?.addEventListener('click',e=>{if(F?.flight?.phase==='air'&&P.flying){e.stopImmediatePropagation();e.preventDefault();F.landNow();}},true);
  G.on('state',o=>{const a=F?.view();o.airSchool=a?{kind:a.kind,id:a.id,phase:a.phase,ring:a.ring,rings:a.rings,alt:a.alt,score:a.score}:null;});
  // One tile in the menu, once there are wings in the stable.

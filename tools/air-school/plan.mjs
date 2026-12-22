@@ -36,6 +36,7 @@ const passed=(f,land)=>f.done&&f.hits===f.of&&f.off<=land.r&&f.landing.soft;
 export function settleRings(course,grade,fly,rounds=60){
  let rings=plan(course,grade).rings.map(([x,y,z,yaw])=>({x,y,z,yaw,r:grade.r,wish:y}));const land=landFor(course.land,grade),lifts=course.lifts.map(l=>({...l,y:floor(l.x,l.z)}));let best=null;
  for(let n=0;n<=rounds;n++){
+  rings=rings.map(r=>({...r,x:+r.x.toFixed(1),z:+r.z.toFixed(1),yaw:+Math.atan2(Math.sin(r.yaw),Math.cos(r.yaw)).toFixed(3)})).map(r=>({...r,y:Math.ceil(Math.max(r.y,lowestY(r.x,r.z,r.yaw,r.r)+.02)*10-1e-6)/10}));
   const sum=rings.map(()=>({n:0,x:0,y:0,z:0,sx:0,cz:0}));let bad=0;const flown={};
   for(const [name,o] of Object.entries(RIDERS)){
    let last=null;const near=rings.map(()=>null);let k=0;
@@ -48,7 +49,7 @@ export function settleRings(course,grade,fly,rounds=60){
   if(!bad)break;
   rings=rings.map((r,i)=>{const s=sum[i];if(!s.n)return r;const k=.35,yaw=r.yaw+Math.atan2(Math.sin(Math.atan2(s.sx,s.cz)-r.yaw),Math.cos(Math.atan2(s.sx,s.cz)-r.yaw))*k,x=r.x+(s.x/s.n-r.x)*k,z=r.z+(s.z/s.n-r.z)*k,y=Math.max(Math.min(r.y+(s.y/s.n-r.y)*k*.6,r.wish+3),lowestY(x,z,yaw,r.r)+.05);return{...r,x,y,z,yaw};});
  }
- const out=best.rings.map(r=>{const x=+r.x.toFixed(1),z=+r.z.toFixed(1),yaw=+Math.atan2(Math.sin(r.yaw),Math.cos(r.yaw)).toFixed(3);return[x,Math.ceil(Math.max(r.y,lowestY(x,z,yaw,r.r)+.02)*10)/10,z,yaw];});
+ const out=best.rings.map(r=>[r.x,r.y,r.z,r.yaw]);
  return{rings:out,bad:best.bad,round:best.round};
 }
 if(process.argv[1]&&import.meta.url.endsWith(process.argv[1].split('/').pop())){
