@@ -88,12 +88,12 @@ def finish(s, c, height, sky, hoof, hoof_pale, mouth='#5d3f3c', ao=.55, crease=.
 
 
 def friesian(s, pts, height, sky):
-    N = s.noise; c = tone('#110e0f') * np.ones((len(s.r), 1)); broad = N(s.r, .45, 2); fine = N(s.r, .10, 3)
-    c = mix(c, tone('#080809'), np.clip(.45 * s.back + .55 * s.leg + .45 * s.head + .3 * s.neck, 0, .85))
-    c = mix(c, tone('#1f1512'), np.clip(.55 * s.fold + .42 * s.belly + .22 * s.quarter * (1 - s.back) + .28 * broad, 0, .6))     # sun-warmed flank and elbow
+    N = s.noise; c = tone('#1c1718') * np.ones((len(s.r), 1)); broad = N(s.r, .45, 2); fine = N(s.r, .10, 3)
+    c = mix(c, tone('#110e0f'), np.clip(.45 * s.back + .55 * s.leg + .45 * s.head + .3 * s.neck, 0, .85))
+    c = mix(c, tone('#2c1d18'), np.clip(.55 * s.fold + .42 * s.belly + .22 * s.quarter * (1 - s.back) + .28 * broad, 0, .6))     # sun-warmed flank and elbow
     c *= (1 + .16 * fine + .10 * broad)[:, None]
     d = dapples(s, pts, .062, 5); c *= (1 + .16 * (d - .5) * s.trunk * (1 - s.fold.clip(0, 1)))[:, None]     # bloom of a fit horse
-    c = mix(c, tone('#141012'), .85 * s.muzzle); c = mix(c, tone('#2b2021'), .55 * s.muzzle * (1 - smooth(.012, .034, s.nostril))); c = mix(c, tone('#0b0909'), .8 * s.lids); c = mix(c, tone('#100d0d'), .6 * s.ear)
+    c = mix(c, tone('#1c1618'), .85 * s.muzzle); c = mix(c, tone('#2b2021'), .55 * s.muzzle * (1 - smooth(.012, .034, s.nostril))); c = mix(c, tone('#100d0d'), .8 * s.lids); c = mix(c, tone('#171213'), .6 * s.ear)
     return finish(s, c, height, sky, '#1d1917', '#3a322c', crease=.14)
 
 
@@ -121,6 +121,7 @@ def bay(s, pts, height, sky):
     c = mix(c, tone('#5b3019'), .35 * s.head * smooth(.0, .06, s.out)); points = np.clip(1.15 * s.leg + .10 * fine, 0, 1)
     c = mix(c, tone('#3a1f12'), .7 * smooth(.02, .45, points)); c = mix(c, tone('#17110f'), .95 * smooth(.22, .95, points)); c = mix(c, tone('#1a1412'), .55 * s.ear * smooth(2.16, 2.21, s.y))
     c = mix(c, tone('#a3714a'), .30 * s.muzzle * (1 - smooth(.30, .44, s.along)) + .25 * s.socket); c = mix(c, tone('#2a1d19'), .93 * smooth(.05, 1., s.muzzle)); c = mix(c, tone('#120d0c'), .7 * s.muzzle * (1 - smooth(.012, .036, s.nostril))); c = mix(c, tone('#181110'), .92 * s.lids)
+    c = c * np.array([.98, 1.27, 1.36])     # the game's sunlight is warm: a true brown bay, not a cherry red one
     return finish(s, c, height, sky, '#231c18', '#4a3b2f', ao=.55, crease=.12, mane='#17110f')
 
 

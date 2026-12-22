@@ -126,11 +126,11 @@
    },
    "coat": {
     "file": "./models/horse-look/black-coat.webp",
-    "sha256": "4d01afc843e354939c8a04d0edd096eff76a222e3e5a557fea92f0b17d2faffd",
+    "sha256": "f3b88e494a19683de4a4e93f0f33147239823d8a05ded974b62d130a3cb34f90",
     "hairColorLinear": [
-     0.0082,
-     0.0072,
-     0.0072
+     0.0104,
+     0.0088,
+     0.0085
     ]
    },
    "relief": {
@@ -146,10 +146,10 @@
     "head_019": -15
    },
    "finish": {
-    "roughness": 0.39,
-    "specularIntensity": 0.94,
-    "envMapIntensity": 0.74,
-    "sheen": 0.02,
+    "roughness": 0.41,
+    "specularIntensity": 0.78,
+    "envMapIntensity": 0.8,
+    "sheen": 0.03,
     "fiber": 0.32
    },
    "sourceSeat": [
@@ -432,7 +432,7 @@
    },
    "coat": {
     "file": "./models/horse-look/bay-sporthorse-coat.webp",
-    "sha256": "291eba3f02959e20b4910c8086f4b91330ecba5f49b3081b79dadb0839d4b043",
+    "sha256": "fcbcc8677d36f5534d622a2fe30d8d8906633df2ff60529c1bf281758bc0621f",
     "hairColorLinear": [
      0.0125,
      0.009,
@@ -452,8 +452,8 @@
     "head_019": -7
    },
    "finish": {
-    "roughness": 0.38,
-    "specularIntensity": 0.96,
+    "roughness": 0.405,
+    "specularIntensity": 0.86,
     "envMapIntensity": 0.68,
     "sheen": 0.03,
     "fiber": 0.34
