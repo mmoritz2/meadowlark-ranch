@@ -13,6 +13,8 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
 
 /* runs inside the page: helpers shared by the first visit and the visit after the reload */
 const HELPERS=()=>{
+ /* things at rest are drawn from the game's shared batches, where hiding one shows nothing for a while: measured one by one here */
+ if(window.__features.renderBatches)window.__features.renderBatches.setEnabled(false);
  const G=window.__features,T=G.THREE,B=G.boutique,R=G.ranchSys,W=480,H=300,rt=new T.WebGLRenderTarget(W,H),cam=new T.PerspectiveCamera(40,W/H,.05,400),p1=new Uint8Array(W*H*4),p2=new Uint8Array(W*H*4);
  const wait=ms=>new Promise(r=>setTimeout(r,ms)),step=n=>{for(let i=0;i<n;i++)advanceTime(33);};
  const draw=buf=>{const old=G.renderer.getRenderTarget();G.renderer.setRenderTarget(rt);G.renderer.clear();G.renderer.render(G.scene,cam);G.renderer.setRenderTarget(old);G.renderer.readRenderTargetPixels(rt,0,0,W,H,buf);};
@@ -29,7 +31,7 @@ const HELPERS=()=>{
   if(i.slot==='pad'||i.slot==='bridle'){for(let n=0;n<60;n++){step(2);const rig=G.horse.RIG(),o=rig.collectionTack&&rig.collectionTack.group.getObjectByName('Collection '+i.slot);if(o&&rig.collectionPieces&&rig.collectionPieces[i.slot]&&rig.collectionPieces[i.slot].id===id)return pixels([o]);await wait(100);}return 0;}
   if(i.kind==='horse'){for(let n=0;n<30;n++){step(2);const l=inScene(o=>o.userData.item===id);if(l.length)return pixels(l);await wait(100);}return 0;}
   if(i.kind==='gear'){step(16);return pixels(B.wear.worn());}
-  if(i.kind==='collar'){for(let n=0;n<60;n++){step(16);const c=B.wear.collar();if(c&&c.parent)return pixels([c]);await wait(150);}return 0;}
+  if(i.kind==='collar'){for(let n=0;n<160;n++){const r=G.pets.comp()?.parts?.real;if(r&&r.state==='ready'||r&&r.state==='failed')break;step(4);await wait(150);}for(let n=0;n<60;n++){step(16);const c=B.wear.collar();if(c&&c.parent&&shown(c))return pixels([c]);await wait(150);}return 0;}
   if(i.kind==='trail'){const p=G.horse.player,o={x:p.pos.x,y:p.mesh.position.y,z:p.pos.z,heading:p.heading,speed:7,riding:true};for(let n=0;n<70;n++)B.trails.tick(.05,n*.05,o,G.camera,false);return pixels([B.trails.mesh()]);}
   if(i.kind==='jumps'){const j=G.course.practiceJumps.filter(j=>j.g);if(!j.length||!j.every(j=>j.g.children.some(o=>o.userData.bqFence===id)))return 0;return pixels(j[0].g.children.filter(o=>o.userData.bqFence===id));}
   if(i.kind==='frame'){G.composer.render();const src=document.createElement('canvas');src.width=480;src.height=270;src.getContext('2d').drawImage(G.renderer.domElement,0,0,480,270);const a=src.getContext('2d').getImageData(0,0,480,270).data,out=G.photoFrame(src);if(out===src)return 0;const b=out.getContext('2d').getImageData(0,0,480,270).data;let n=0;for(let k=0;k<a.length;k+=4)if(Math.abs(a[k]-b[k])+Math.abs(a[k+1]-b[k+1])+Math.abs(a[k+2]-b[k+2])>12)n++;return n;}
@@ -53,7 +55,7 @@ const HELPERS=()=>{
 
  browser=await chromium.launch({headless:true,args:['--disable-background-timer-throttling',QA.ANGLE,'--enable-gpu-rasterization','--ignore-gpu-blocklist']});
  const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
- page.on('pageerror',e=>errors.push('PAGEERROR '+e.message));page.on('console',m=>{if(m.type()==='error'&&!/status of 404/.test(m.text()))errors.push(m.text());});page.on('dialog',d=>{d.dismiss().catch(()=>{});});
+ page.on('pageerror',e=>errors.push('PAGEERROR '+e.message));page.on('console',m=>{if(m.type()==='error'&&!/status of 404/.test(m.text()))errors.push(m.text());});let sayYes=true;const asked=[];page.on('dialog',d=>{const buy=/^Buy .+\?/.test(d.message());if(buy)asked.push(d.message().split('\n')[0]);(buy&&sayYes?d.accept():d.dismiss()).catch(()=>{});});
  await page.goto(base+'/ranch3d.html?qa=boutique&fresh='+Date.now(),{waitUntil:'load',timeout:240000});
  await page.waitForFunction(READY,null,{timeout:300000,polling:250});
  await page.evaluate(HELPERS);
@@ -64,6 +66,9 @@ const HELPERS=()=>{
 
  /* ---- buy every one with the button in the shop, then look at it ---- */
  await page.evaluate(()=>{const {G}=__bq;G.save.sync(s=>{s.coins=400000;s.gems=2000;s.petList=[...(s.petList||[]),'dog'];});G.money.refreshWallet();G.pets.setActive('dog');for(const id of['l1','l2','l3','l4','l5'])G.ranch.buyLand(id);});
+ /* a big one asks first, and no means no */
+ sayYes=false;const no=await page.evaluate(()=>{const {G,B}=__bq,m=()=>{const s=G.save.fresh();return[s.coins,s.gems];},a=m();B.open('all');document.querySelector('[data-bq="bq_bridle_crown"] button').click();document.querySelector('[data-bq="bq_trail_moon"] button').click();const b=m();G.hidePanels();return{a,b,own:[B.owned('bq_bridle_crown'),B.owned('bq_trail_moon')]};});sayYes=true;
+ check('the dearest things ask first, and "no" buys nothing',asked.length===2&&no.a.join()===no.b.join()&&!no.own.some(Boolean),{asked,...no});
  const plots=await page.evaluate(()=>__bq.G.save.fresh().land),bad={price:[],save:[],seen:[]},px={};
  let plot=0;const slots=['l1','l2','l3','l4','l5'];
  for(const i of BOUTIQUE){
@@ -101,8 +106,11 @@ const HELPERS=()=>{
  check('everything comes off again and stays yours',offs.left.length===0&&offs.gear===0&&!offs.trail&&offs.frame&&offs.still.length===0,offs);
  const tack=await page.evaluate(()=>{const {G,B}=__bq;B.use('bq_pad_forest',true);const on=B.worn('bq_pad_forest'),stat=JSON.stringify(G.save.fresh().horses[G.horse.rideIdx()].gear||{});G.save.sync(s=>{const h=s.horses[G.horse.rideIdx()];s.tack=s.tack||[];s.tack.push({id:'qa_pad',catalogId:'tc_moonpetal_pad',slot:'pad',rarity:'Common',bonus:{jump:1},primary:'jump',lvl:1});h.gear={...h.gear,pad:'qa_pad'};});G.horse.refreshTack();const p=G.horse.RIG().collectionPieces.pad;return{on,stat,after:B.worn('bq_pad_forest'),shows:p&&p.id};});
  check('a pad from this shelf changes only the look, and gives way when a saddle-room pad is chosen',tack.on&&!tack.after&&tack.shows==='tc_moonpetal_pad',tack);
+ /* the shelf answers: categories change it, and a bought thing changes its own button at once */
+ const shelf=await page.evaluate(async()=>{const {G,B}=__bq,w=()=>__bq.wait(60),n=()=>document.querySelectorAll('#shopPanel [data-bq]').length,out={};B.open('all');out.all=n();const bad=[];for(const [k,l] of B.cats){const b=[...document.querySelectorAll('.bq-cats button')].find(b=>b.textContent===l);b.click();await w();const on=document.querySelector('.bq-cats .on');if(!on||on.textContent!==l||!n()||(k!=='all'&&n()>=out.all))bad.push([l,n()]);}out.bad=bad;B.off('bq_cover_star');B.open('rider');const p=document.getElementById('shopPanel');p.scrollTop=200;const y=p.scrollTop,row=()=>document.querySelector('[data-bq="bq_cover_star"] button');out.was=row().textContent;row().click();await w();out.now=row().textContent;out.kept=Math.abs(p.scrollTop-y)<2;G.hidePanels();return out;});
+ check('the shelf buttons change the shelf, and a row changes as soon as it is used',shelf.bad.length===0&&shelf.was==='Wear'&&shelf.now==='Take off'&&shelf.kept,shelf);
  await page.setViewportSize({width:844,height:390});
- const ui=await page.evaluate(()=>{const {B}=__bq;B.open('all');const btns=[...document.querySelectorAll('.bq-root button')].map(b=>b.getBoundingClientRect()),rows=[...document.querySelectorAll('[data-bq]')];return{rows:rows.length,small:btns.filter(r=>r.height<43.5||r.width<43.5).length,noName:[...document.querySelectorAll('.bq-root button')].filter(b=>!(b.getAttribute('aria-label')||b.textContent).trim()).length,wide:document.documentElement.scrollWidth>innerWidth+1};});
+ const ui=await page.evaluate(()=>{const {B}=__bq;B.open('all');const btns=[...document.querySelectorAll('.bq-root button,[data-bq] button')].map(b=>b.getBoundingClientRect()),rows=[...document.querySelectorAll('[data-bq]')];return{rows:rows.length,small:btns.filter(r=>r.height<43.5||r.width<43.5).length,noName:[...document.querySelectorAll('.bq-root button,[data-bq] button')].filter(b=>!(b.getAttribute('aria-label')||b.textContent).trim()).length,wide:document.documentElement.scrollWidth>innerWidth+1};});
  check('phone size: every row is there, every button is at least 44 px',ui.rows===BOUTIQUE.length&&ui.small===0&&ui.noName===0&&!ui.wide,ui);
  check('no page errors',errors.length===0,errors.slice(0,6));
  void plots;await browser.close();const bads=checks.filter(c=>!c).length;console.log(bads?bads+' FAILED of '+checks.length:'All '+checks.length+' checks passed for '+BOUTIQUE.length+' items.');process.exit(bads?1:0);
