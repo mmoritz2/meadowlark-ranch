@@ -9,7 +9,7 @@
   "black": {
    "id": "black",
    "file": "./models/horse-look/black.bin",
-   "sha256": "9ba4cbff02978ce8c5fd144a9889ffe391f280091c539455cee76c4c8da56e4c",
+   "sha256": "34e85279174b1e37633ade73c4bed52372532b4838255d766eb2788c2c1acdaa",
    "byteLength": 1446792,
    "meshes": [
     {
@@ -84,8 +84,8 @@
     ],
     "max": [
      33.02582622134166,
-     211.22724517581196,
-     136.02982972185015
+     212.22469411741673,
+     135.32699321052047
     ],
     "position": {
      "byteOffset": 446096,
@@ -162,7 +162,7 @@
   "grey": {
    "id": "grey",
    "file": "./models/horse-look/grey.bin",
-   "sha256": "a8bba638bacb5255f50fb4d6f840c5d38004e8153f3788549083b19018c1321d",
+   "sha256": "57e30db2cf91e2c009487ddfc4f098b34f1af88ee3d973ae137275b8ad329e7b",
    "byteLength": 1450732,
    "meshes": [
     {
@@ -237,8 +237,8 @@
     ],
     "max": [
      29.068468354335522,
-     211.47459066054998,
-     131.89848563531362
+     211.58298278039325,
+     131.58051909382837
     ],
     "position": {
      "byteOffset": 446096,
@@ -315,7 +315,7 @@
   "bay-sporthorse": {
    "id": "bay-sporthorse",
    "file": "./models/horse-look/bay-sporthorse.bin",
-   "sha256": "65dda502359d6bb1bf9f283af8241582c7742270abfcd044be8c8eb75f0ac945",
+   "sha256": "b2fff0622f7738bda09a895c293b12e4b43ddd764582bc7f509e94832bab9696",
    "byteLength": 1450456,
    "meshes": [
     {
@@ -390,8 +390,8 @@
     ],
     "max": [
      16.744664032518916,
-     211.5139046384015,
-     128.35130098150847
+     211.77349670913262,
+     127.43184152230307
     ],
     "position": {
      "byteOffset": 446096,
@@ -468,7 +468,7 @@
  },
  "strands": {
   "file": "./models/horse-look/strands.webp",
-  "sha256": "6c0032e8bcd683b2d67725da6d2271276e637c1b8ad4df6f79d07385f97f409e"
+  "sha256": "e22ba1a250eb8d5e34563f4ba553e1bf1091e8ef4962c2de906b47e870c661e9"
  },
  "neutral": {
   "file": "./models/horse-look/neutral.webp",

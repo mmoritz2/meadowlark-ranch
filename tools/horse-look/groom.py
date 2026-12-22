@@ -41,7 +41,7 @@ class Surface:
         q = B['tack']; d, i = self.tree.query(q); h = ((q - self.p[i]) * self.n[i]).sum(1); on = (q[:, 1] > 1.75) & (q[:, 2] > .80) & (h > 0) & (h < .035); self.strap = (cKDTree(q[on]), h[on])
     def push(self, q, off):
         """Keep points at least `off` outside the skin."""
-        d, i = self.tree.query(q, workers=-1); h = ((q - self.p[i]) * self.n[i]).sum(1); near = d < .12; e, k = self.strap[0].query(q, distance_upper_bound=.022, workers=-1); hit = np.isfinite(e); off = np.where(hit, np.maximum(off, self.strap[1][np.where(hit, k, 0)] + .007), off); return q + self.n[i] * np.where(near, np.maximum(off - h, 0), 0)[:, None], self.n[i], d
+        d, i = self.tree.query(q, workers=-1); h = ((q - self.p[i]) * self.n[i]).sum(1); near = d < .12; e, k = self.strap[0].query(q, distance_upper_bound=.030, workers=-1); hit = np.isfinite(e); off = np.where(hit, np.maximum(off, self.strap[1][np.where(hit, k, 0)] + .012), off); return q + self.n[i] * np.where(near, np.maximum(off - h, 0), 0)[:, None], self.n[i], d
 
 
 def hang(S, root, first, length, rows, off, comb, weight=.42, keep=.62, sub=3):
@@ -52,6 +52,18 @@ def hang(S, root, first, length, rows, off, comb, weight=.42, keep=.62, sub=3):
         q, _, _ = S.push(q, off * min(1, .25 + s * 3)); step = q - p; v = unit(step + 1e-9); p = p + v * ds; p, _, _ = S.push(p, off * min(1, .2 + s * 3))
         if (k + 1) % sub == 0: out.append(p.copy())
     return np.stack(out, 1)
+
+
+def clear(line, points, gap, rise):
+    """Trim locks that would hang over an eye: they stop a little above it."""
+    t = np.linspace(0, 1, line.shape[1])
+    for j in range(len(line)):
+        fine = np.stack([np.interp(np.linspace(0, 1, 80), t, line[j, :, c]) for c in range(3)], 1); end = 80
+        for e in points:
+            hit = np.where((np.linalg.norm(fine - e, axis=1) < gap) | ((np.abs(fine[:, 0] - e[0]) < gap * .8) & (np.abs(fine[:, 2] - e[2]) < gap * 1.5) & (fine[:, 1] < e[1] + rise)))[0]
+            if len(hit): end = min(end, max(hit[0], 14))
+        if end < 80: line[j] = np.stack([np.interp(t * (end - 1) / 79, np.linspace(0, 1, 80), fine[:, c]) for c in range(3)], 1)
+    return line
 
 
 def ease(line, times=2):
@@ -87,7 +99,7 @@ def comb(H, B, breed, budget, seed=21):
     # --- forelock ----------------------------------------------------------------
     f = g['forelock']; N = f['locks']; F = B['field']; up = F.face1[2]; lat = F.face1[1]; fwd = F.face1[0]; poll = (J['ear_01_l_051'] + J['ear_01_r_055']) / 2; spread = rng.uniform(-1, 1, N); back = rng.random(N); fan = np.sign(spread + 1e-3) * np.abs(spread) ** .8 + rng.normal(0, .30, N)
     q = poll + lat * (spread * .030)[:, None] - fwd * (.030 * back - .012)[:, None] + up * .05; _, i = S.tree.query(q); root = S.p[i] - S.n[i] * .003; length = f['length'] * rng.uniform(.60, 1.05, N) * (1 - .52 * np.clip(np.abs(fan), 0, 1.3) ** 1.6 * rng.uniform(.5, 1.1, N)); layer = rng.random(N)
-    first = fwd * .8 + up * .50 + lat * (fan * .75)[:, None]; rows = f['rows']; L = ease(hang(S, root, first, length, rows, .004 + layer * f['depth'], np.tile(fwd * .5, (N, 1)) + lat * (fan * f['part'] * 1.5)[:, None], keep=.7)); L = wave(L, np.repeat(np.tile(lat, (N, 1))[:, None], rows, 1), np.full(N, f['wave']) * rng.uniform(.5, 1.2, N), np.full(N, f['pitch']), spread * 2.2, length)
+    first = fwd * .8 + up * .50 + lat * (fan * .75)[:, None]; rows = f['rows']; L = ease(hang(S, root, first, length, rows, .004 + layer * f['depth'], np.tile(fwd * .5, (N, 1)) + lat * (fan * f['part'] * 1.5)[:, None], keep=.7)); L = wave(L, np.repeat(np.tile(lat, (N, 1))[:, None], rows, 1), np.full(N, f['wave']) * rng.uniform(.5, 1.2, N), np.full(N, f['pitch']), spread * 2.2, length); L = clear(L, [J['eye_l_059'], J['eye_r_063']], .050, .036)
     for j in range(N): C.lock(L[j], np.repeat(lat[None], rows, 0), f['width'] * (.7 + .5 * rng.random()) * (1 - .35 * min(1, abs(fan[j]))) * prof(np.linspace(0, 1, rows)), strip(rng.integers(2, 8) if abs(fan[j]) > .55 else rng.integers(0, 6), rng.random() < .5), 'forelock', 2)
     # --- tail ----------------------------------------------------------------------
     t = g['tail']; tail = [J[k] for k in ('tail_01_0367', 'tail_02_0368', 'tail_03_0369', 'tail_04_0370', 'tail_05_0371')]; shift = np.array([0, breed['dock'], -breed['quarters']['back']]); dock = np.array(tail) * [1, 1, 1] + shift; 
@@ -124,11 +136,11 @@ def strands(size=2048, seed=5):
         for j in order:
             x0 = (j + rng.uniform(.1, .9)) / n * .84 + .08; c = clumps[np.abs(clumps - x0).argmin()]; end = rng.uniform(.70, 1.0) if rng.random() < .75 else rng.uniform(.38, .8); t = np.linspace(0, end, 40)
             pull = .62 * (t ** 1.8); sway = .012 * np.sin(t * rng.uniform(5, 9) + rng.uniform(0, 6)) * t; x = (x0 * (1 - pull) + c * pull + sway) * w; pts = np.stack([x, t * (H_ - 1)], 1)
-            tone = np.clip(.62 + .20 * rng.normal() * .8, .22, 1); thick = max(1, int(round(ss * rng.choice([1, 1.5, 2], p=[.35, .4, .25])))); 
+            tone = np.clip(.70 + .10 * rng.normal(), .42, 1); thick = max(1, int(round(ss * rng.choice([1, 1.5, 2], p=[.35, .4, .25])))); 
             for a in range(39):
                 fade = min(1, (end - t[a]) / .16); 
                 if fade < .25 and thick > 1: thick = 1
                 q = (np.round(pts[a] * 8).astype(int).tolist(), np.round(pts[a + 1] * 8).astype(int).tolist()); cv2.line(L, tuple(q[0]), tuple(q[1]), float(tone), thick, cv2.LINE_AA, 3); cv2.line(A, tuple(q[0]), tuple(q[1]), float(.35 + .65 * fade), thick, cv2.LINE_AA, 3)
-        if k < 5: core = np.clip(1.15 - np.abs(np.linspace(-1, 1, w))[None] ** 2 * 1.35, 0, 1) * np.clip(1.35 - np.linspace(0, 1, H_)[:, None] * [1.75, 1.85, 1.95, 2.1, 2.3][k], 0, .92); L = np.where(A > .05, L, .40); A = np.maximum(A, core)
+        if k < 5: core = np.clip(1.15 - np.abs(np.linspace(-1, 1, w))[None] ** 2 * 1.35, 0, 1) * np.clip(1.35 - np.linspace(0, 1, H_)[:, None] * [1.75, 1.85, 1.95, 2.1, 2.3][k], 0, .92); L = np.where(A > .05, L, .52); A = np.maximum(A, core)
         light[:, k * w:(k + 1) * w] = np.where(A > .02, L, .55); cover[:, k * w:(k + 1) * w] = A
     f = lambda v: cv2.resize(v, (size, size), interpolation=cv2.INTER_AREA); a = f(cover); l = f(light * np.maximum(cover, .02)) / np.maximum(f(np.maximum(cover, .02)), 1e-4); return np.clip(l, 0, 1), np.clip(a, 0, 1)
