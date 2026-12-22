@@ -179,8 +179,9 @@ def comb(H, B, breed, budget, seed=21):
         x, z = np.cos(phi[j]) * ring[j], np.sin(phi[j]) * ring[j]; b = ((hx - x) ** 2 + (hz - z) ** 2).argmin(); tip = reach[b] * (1 - .16 * rng.random() ** 1.5); u = np.linspace(0, 1, rows) ** .92; v = v0 + (tip - v0) * u; c = at(v); r = full(v); pull = .10 + .42 * smooth(.25, 1., v)
         o = np.stack([(x + (hx[b] - x) * pull) * r, np.zeros(rows), (z + (hz[b] - z) * pull) * r * .92], 1)
         a = 2 * np.pi * v * D[-1] / t['pitch']; grow = smooth(.08, .42, v) * (1 - .25 * smooth(.8, 1, v)); o += np.stack([np.sin(a + beat[b]) * swing[b] * grow, np.zeros(rows), np.cos(a * .83 + beat[b] * 1.7) * swing[b] * .8 * grow], 1); o += np.stack([np.sin(a * 1.9 + j), np.zeros(rows), np.cos(a * 1.7 + j * 2)], 1) * .0045 * grow[:, None]
-        o[:, 2] += .060 * np.clip(z + .25, 0, 1) * smooth(.01, .08, v) * (1 - smooth(.20, .42, v))     # the inner hair lies against the quarters: no daylight under the dock
-        blend = smooth(0, .24, v - v0)[:, None]; l = c + (root - c0) * (1 - blend) + o * blend; free, _, _ = S.push(l, .004); l = np.where(np.linspace(0, 1, rows)[:, None] > .02, free, l)
+        blend = smooth(0, .24, v - v0)[:, None]; l = c + (root - c0) * (1 - blend) + o * blend
+        l[:, 2] += .062 * np.clip(z + .35, 0, 1) * smooth(.025, .085, root[1] - l[:, 1]) * (1 - smooth(.18, .42, v))     # the inner hair lies against the quarters: no daylight under the dock
+        free, _, _ = S.push(l, .004); l = np.where(np.linspace(0, 1, rows)[:, None] > .02, free, l)
         ac = np.array([-np.sin(phi[j]), 0, np.cos(phi[j]) * .80]); low = v0 < .05; C.lock(l, np.repeat(ac[None], rows, 0), t['width'] * (.75 + .5 * rng.random()) * prof(np.linspace(0, 1, rows)) * np.interp(v, [0, .08, .2], [.62, .85, 1]), strip(rng.integers(0, 5) if ring[j] < .75 else rng.integers(1, 7), rng.random() < .5), 'tail', cols, .08 if cols == 3 else 0)
     # --- feather ---------------------------------------------------------------------
     if g.get('feather'):

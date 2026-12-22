@@ -9,7 +9,7 @@
   "black": {
    "id": "black",
    "file": "./models/horse-look/black.bin",
-   "sha256": "01c5bae94b7c1c24eb6c535c18593b129bc5aad338f2c135aaa22c9b7b1cbf40",
+   "sha256": "811b7989760b6eda7408e94be96109ec7a03d46ca524f86fa160b57ec1981c21",
    "byteLength": 1473208,
    "meshes": [
     {
@@ -177,7 +177,7 @@
   "grey": {
    "id": "grey",
    "file": "./models/horse-look/grey.bin",
-   "sha256": "bd0d0d94732a850d22308ee0ecbef866aed1b661bf3eb8580662113f922b1215",
+   "sha256": "4eec1922211e49f514dc4121f6c12c252e02a4478c740121591a7b95d44a6cf3",
    "byteLength": 1478648,
    "meshes": [
     {
@@ -309,7 +309,7 @@
    },
    "coat": {
     "file": "./models/horse-look/grey-coat.webp",
-    "sha256": "0b71d4e8906eb84f895a01e9d23546f433432be0a147ea62fc1c2f39e207af97",
+    "sha256": "185fd9cf64df778da503facb0a2820b7dc2eaf091aabcee9775d83599f807832",
     "hairColorLinear": [
      0.232,
      0.232,
@@ -345,7 +345,7 @@
   "bay-sporthorse": {
    "id": "bay-sporthorse",
    "file": "./models/horse-look/bay-sporthorse.bin",
-   "sha256": "ac9f196ca96be2173f16383667e9349ab4fdd63282726451761b3a19e67ae12e",
+   "sha256": "0d65c567fd7be7e80b5feec316ffb14a197bd795b151e0abb8d9d47eaf4a91c0",
    "byteLength": 1477748,
    "meshes": [
     {
@@ -434,7 +434,7 @@
      -123.1541750355345
     ],
     "max": [
-     16.68672777619272,
+     16.686662314312823,
      211.76081233901382,
      125.78512444384478
     ],
@@ -477,7 +477,7 @@
    },
    "coat": {
     "file": "./models/horse-look/bay-sporthorse-coat.webp",
-    "sha256": "b8b2af763e3830663023deeeda833cb33a96bac7f3e0a15ece6091d778325aa3",
+    "sha256": "37b756393d9ec9a895e252ba313076d9dc929f986f441c2bc4a1f8cea6cc2ccd",
     "hairColorLinear": [
      0.0125,
      0.009,

@@ -118,7 +118,7 @@ export function applyHorseHairSurface({THREE,material,mesh,body,frame,bodyRest,g
    reflectedLight.directDiffuse+=hhC*material.diffuseColor*hhThrough*.55*hhGloss;
   #endif
   float hhInside=mix(.55,1.0,hhDepth);reflectedLight.indirectDiffuse*=hhInside;reflectedLight.indirectSpecular*=hhInside*hhInside;
- }`);
+${drawn?'  // The sky does not shine into hair that hangs in the shade, and dark hair does not turn it white.\n  {vec3 hhD=material.diffuseColor;float hhTop=max(hhD.r,max(hhD.g,hhD.b));reflectedLight.indirectSpecular*=mix(vec3(1.0),hhD/max(hhTop,.004),.4)*mix(.18,1.0,smoothstep(-.5,.45,dot(normal,viewMatrix[1].xyz)))*mix(.55,1.0,smoothstep(.01,.16,hhTop));reflectedLight.directSpecular*=mix(.62,1.0,smoothstep(.01,.16,hhTop));}\n':''} }`);
  };
  material.onBeforeCompile=hook;material.customProgramCacheKey=()=>key+'|'+HORSE_HAIR_SURFACE_VERSION+(along==='u'?'-u':'')+(raw?'-raw':'')+(drawn?'-drawn':'');material.userData.horseHairSurface=HORSE_HAIR_SURFACE_VERSION;material.needsUpdate=true;return report;
 }

@@ -61,7 +61,7 @@ class Skin:
         self.shoulder = smooth(.12, .32, z) * (1 - smooth(.62, .80, z)) * smooth(1.0, 1.15, y) * (1 - smooth(1.55, 1.72, y))
         self.neck = smooth(.52, .72, z) * smooth(1.35, 1.55, y) * (1 - self.head)
         ridge = np.array(field.b['topline']); middle = np.abs(field.off_middle(r)); self.crest = (1 - smooth(.026, .062, middle)) * smooth(.10, .50, n[:, 1]) * smooth(.36, .50, z) * (y > np.interp(z, ridge[:, 0], ridge[:, 1]) - .30) * (1 - smooth(1.09, 1.15, z))
-        self.dock = smooth(.915, .975, -z) * smooth(1.36, 1.41, y) * (1 - smooth(.050, .075, self.x)) * np.where(y > 1.40, 1, 0)
+        self.dock = smooth(.885, .935, -z) * smooth(1.36, 1.41, y) * (1 - smooth(.050, .075, self.x)) * np.where(y > 1.40, 1, 0)
         self.medial = smooth(.1, .7, -np.sign(x) * n[:, 0]) * (y < 1.25) * (self.x < .30)
         soft = .03 * N(r, .12, 2); self.fold = (1 - smooth(.0, .24, np.hypot(z - .33, y - 1.05) + soft)) + (1 - smooth(.0, .26, np.hypot(z + .40, y - 1.20) + soft))
 
