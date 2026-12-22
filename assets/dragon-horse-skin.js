@@ -10,7 +10,7 @@ float dhN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mi
 /* Our own colours. main: flanks and neck; dark: back, legs, hands; accent: plates, hooves and the tips of spines;
    web: skin of wings, crest and fan; glow: the light that comes through it; horn/root: tips and roots of the horns. */
 export const DRAGON_HORSE_PALETTES=Object.freeze({
- emberdrake:{main:'#541410',dark:'#151011',accent:'#a86a3c',web:'#9c3509',glow:'#ff6a1a',horn:'#8f8272',root:'#191313',eye:'#f08a1c',mouth:'#4a1714'},
+ emberdrake:{main:'#601f0d',dark:'#151011',accent:'#a86a3c',web:'#b04a0c',glow:'#ff7c1c',horn:'#8f8272',root:'#191313',eye:'#f08a1c',mouth:'#4a1714'},
  verdant:{main:'#1b4d40',dark:'#0b1817',accent:'#94885a',web:'#3f5f26',glow:'#a4d84e',horn:'#a08c68',root:'#241c13',eye:'#d9bb3e',mouth:'#3d2524'},
  frostdrake:{main:'#66899f',dark:'#2f4756',accent:'#c3d3da',web:'#3c7596',glow:'#7fd4ff',horn:'#c3d6de',root:'#3f5c6a',eye:'#6fd0f4',mouth:'#39323f'},
 });
@@ -58,9 +58,10 @@ const COLOUR=`
   dhThin=body*mix(.22,1.0,far)*(1.0-.65*vein)*(.72+.45*fleck);
   // Leather: near the bones it is as dark as the hide, in the middle the ember colour comes through.
   dhC=mix(dhDark*1.25,dhWeb,mix(.05,1.0,body)*mix(.25,1.0,far))*(.62+.46*blotch+.26*fleck)*(1.0-.55*vein);
+  dhC=mix(dhC,dhGlow*.60*(1.0-.5*vein),dhThin*dhThin*.62);                   // thinnest skin, warmest colour
   float hem=smoothstep(.95,.985,t);dhC=mix(dhC,dhDark*1.5+dhAccent*.10,hem*.85);dhThin*=1.0-hem*.8;
   dhRough=.56+.12*v.b-.12*vein;float fine=dhKeep(vec3(s*40.0,t*40.0,0.0));dhHigh=v.r*.0013*fine+fleck*.0010+dhFold*sin(s*18.85+blotch*1.2)*.0022*smoothstep(.10,.5,t)*dhKeep(vec3(s*6.0));dhAo=mix(.45,1.0,far*body);
-  dhLight=dhGlow*dhThin*dhThin*(.17+.030*sin(dhTime*1.3+t*4.0+vDh.w*6.0)+.30*dhHeat);
+  dhLight=dhGlow*dhThin*dhThin*(.25+.030*sin(dhTime*1.3+t*4.0+vDh.w*6.0)+.30*dhHeat);
  }else if(dhK<4.5){                                                          // spines and rays: dark at the root, the accent at the point
   float t=vDh.y,a=vDh.z*6.2832,grain=dhG(vec3(cos(a)*2.0,sin(a)*2.0,t*7.0+vDh.w*13.0));
   dhC=mix(dhDark*1.35,dhAccent,smoothstep(.56,1.06,t+(grain-.5)*.30))*(.72+.45*grain);dhRough=.44-.12*t;dhHigh=grain*.0006;dhAo=mix(.5,1.0,smoothstep(.0,.25,t));dhMetal=.25*t;
@@ -106,7 +107,7 @@ function wire(shader,uniforms,skinned){
 export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
  const u={dhTime:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth'])u['dh'+k]={value:new THREE.Color()};
- const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.15,1.15);m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-4-'+skinned;return m;};
+ const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.15,1.15);m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-5-'+skinned;return m;};
  const hide=make('Body',true),wing=make('Wing',false);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{
