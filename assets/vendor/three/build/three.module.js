@@ -22816,7 +22816,6 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 		result.visible = material.visible;
 		result.wireframe = material.wireframe;
-		result.colorWrite = _compares === false;
 
 		if ( type === VSMShadowMap ) {
 
@@ -22891,6 +22890,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 						if ( groupMaterial && groupMaterial.visible ) {
 
 							const depthMaterial = getDepthMaterial( object, groupMaterial, light, type );
+							depthMaterial.colorWrite = _compares === false;
 
 							object.onBeforeShadow( _renderer, object, camera, shadowCamera, geometry, depthMaterial, group );
 
@@ -22905,6 +22905,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 				} else if ( material.visible ) {
 
 					const depthMaterial = getDepthMaterial( object, material, light, type );
+					depthMaterial.colorWrite = _compares === false;
 
 					object.onBeforeShadow( _renderer, object, camera, shadowCamera, geometry, depthMaterial, null );
 
