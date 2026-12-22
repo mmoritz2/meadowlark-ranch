@@ -7,7 +7,7 @@ const TAU=Math.PI*2,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v;
 export function createGifts({G,lamp,shared}){
  const T=G.THREE,H=G.horse,P=H.player;let rec=null,shine=null,mats=null,cold=null,worn=null,bell=null,loading=null,clock=0;
  const has=g=>!!rec?.gifts?.[g]&&rec.wear?.[g]!==false;
- async function ready(){if(mats)return;loading||=Art.loadArt(T).then(maps=>{mats=Art.createFeastMaterials(T,maps);cold=mats.make({swing:false,instanced:false});cold.userData.lit={value:new T.Vector4(0,0,99,0)};mats.plain.userData.lit.value.set(1,.4,99,0);shine=createGlow(T,{max:2,uTime:mats.uTime});shine.mesh.name='Wreath Road saddle lantern shine';shine.mesh.visible=false;G.scene.add(shine.mesh);});return loading;}
+ async function ready(){if(mats)return;loading||=Art.loadArt(T).then(maps=>{mats=Art.createFeastMaterials(T,maps);cold=mats.make({swing:false,instanced:false,lamps:true});cold.userData.lit={value:new T.Vector4(0,0,99,0)};mats.plain.userData.lit.value.set(1,.4,99,0);shine=createGlow(T,{max:2,uTime:mats.uTime});shine.mesh.name='Wreath Road saddle lantern shine';shine.mesh.visible=false;G.scene.add(shine.mesh);});return loading;}
  /* the body as it stands now, in the horse's own frame */
  function measure(rig){
   const root=rig.scene,skin=rig.skin,bones=skin.skeleton.bones;root.updateWorldMatrix(true,true);skin.skeleton.update();const inv=root.matrixWorld.clone().invert(),toRoot=inv.clone().multiply(skin.matrixWorld),n=skin.geometry.attributes.position.count,pts=new Float32Array(n*3),p=new T.Vector3();

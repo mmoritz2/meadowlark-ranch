@@ -5,7 +5,7 @@ const hyp=Math.hypot,esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&l
 export async function dressValley({G,feast,open}){
  const T=G.THREE,W=G.world,P=G.horse.player,{land,stretches,Art,mats,group,words,ui}=feast,ground=W.groundH,breathe=()=>new Promise(r=>setTimeout(r,0));
  /* a free place as close as possible to a wish */
- const spot=(x,z,clear=1.2,far=12)=>{for(let r=0;r<=far;r+=.7)for(let a=0;a<(r?12:1);a++){const px=x+Math.cos(a*Math.PI/6)*r,pz=z+Math.sin(a*Math.PI/6)*r;if(land.room(px,pz,{own:clear+1})>=.6&&[0,1,2,3].every(k=>land.room(px+Math.cos(k*Math.PI/2)*clear,pz+Math.sin(k*Math.PI/2)*clear)>0))return [px,pz];}return null;};
+ const spot=(x,z,clear=1.2,far=12)=>{for(let r=0;r<=far;r+=.7)for(let a=0;a<(r?12:1);a++){const px=x+Math.cos(a*Math.PI/6)*r,pz=z+Math.sin(a*Math.PI/6)*r;if(land.room(px,pz,{own:clear+1})>=.6&&feast.posts.every(p=>hyp(p.x-px,p.z-pz)>clear+1.9)&&[0,1,2,3].every(k=>land.room(px+Math.cos(k*Math.PI/2)*clear,pz+Math.sin(k*Math.PI/2)*clear)>0))return [px,pz];}return null;};
  const solid=(geometry,x,z,rot,name)=>{const m=new T.Mesh(geometry,mats.plain);m.name=name;m.position.set(x,ground(x,z),z);m.rotation.y=rot;m.castShadow=true;m.receiveShadow=true;group.add(m);return m;};
  /* ---- the sledge ---- */
  const wish=land.sledge||[7,-26.5],at=spot(wish[0],wish[1],1.5)||wish,pile=new Art.Pile();Art.buildSledge(pile);await breathe();

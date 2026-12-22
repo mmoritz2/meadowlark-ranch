@@ -61,5 +61,5 @@ export function nextPost(rider,posts,rec,id){
  let best=open[0],bs=1e9;for(const i of open){const p=posts[i],score=Math.hypot(p[0]-rider.x,p[1]-rider.z)+i*6;if(score<bs){bs=score;best=i;}}return best;
 }
 /* Dusk deepens with every light: from the last glow in the west to a blue evening. */
-export function duskFor(stretchIndex,share){return .846+.030*Math.min(1,share)+.004*Math.min(4,stretchIndex);}
+export function duskFor(stretchIndex,share){return .872+.016*Math.min(1,share)+.002*Math.min(4,stretchIndex);}
 export function arrow(rider,post){const dx=post[0]-rider.x,dz=post[1]-rider.z,want=Math.atan2(dx,dz);let a=want-rider.heading;while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return {turn:a,distance:Math.hypot(dx,dz)};}

@@ -28,5 +28,5 @@ export function survey(G){
  const open=(x,z)=>{if(arena(x,z)||wet(x,z))return 0;let g=1;for(const c of W.colliders||[]){const d=hyp(c.x-x,c.z-z)-c.r;if(d<1.2)return 0;g=Math.min(g,.4+d*.12);}for(const t of trees){const d=hyp(t.x-x,t.z-z);if(d<1.8)return 0;g=Math.min(g,.4+d*.1);}for(const w of W.walls||[]){const dx=w.x2-w.x1,dz=w.z2-w.z1,t=Math.max(0,Math.min(1,((x-w.x1)*dx+(z-w.z1)*dz)/(dx*dx+dz*dz||1)));if(hyp(w.x1+dx*t-x,w.z1+dz*t-z)<1.5)return 0;}return g;};
  // where the road comes down to the ranch; if that is built over, beside another lit road
  let meadow=null;for(const [id,back] of [['pines',true],['home',false],['home',true],['barley',true]]){const L=back?[...lines[id]].reverse():lines[id];meadow=findMeadow(L,{open,heightAt:H});if(meadow)break;}
- return {lines,stretches,room,open,meadow,height:H,sledge:[6.5,-26.5],firs:[[-7,-27,4.6],[45,-58,5],[206,-104,5],[-160,-206,4.6]]};
+ return {lines,stretches,room,open,meadow,height:H,sledge:[12.5,-26.6],firs:[[-7,-27,4.6],[45,-58,5],[206,-104,5],[-160,-206,4.6]]};
 }

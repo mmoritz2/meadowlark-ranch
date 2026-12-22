@@ -205,7 +205,10 @@ const SWING=`
 `;
 export function createFeastMaterials(T,{colour,relief}){
  const uTime={value:0},uWarm={value:new T.Color(1,.52,.18)},uDark={value:1};
- function make({swing,instanced,self=1}){
+ // The flame in the middle lights its own wreath in the shader below. A real light so close would
+ // burn the picture out, so the wreath leaves the real ones alone (lamps: it takes them).
+ const unlit=T.ShaderChunk.lights_fragment_begin.replaceAll('NUM_POINT_LIGHTS > 0','NUM_POINT_LIGHTS > 999');
+ function make({swing,instanced,self=1,lamps=false}){
   const m=new T.MeshStandardMaterial({map:colour,normalMap:relief,vertexColors:true,alphaTest:.42,side:T.DoubleSide,roughness:1,metalness:0});m.normalScale.set(.9,.9);
   m.name='Wreath Road '+(swing?'hanging':'standing');m.shadowSide=T.DoubleSide;
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uTime,uWarm,uDark});
@@ -217,6 +220,7 @@ export function createFeastMaterials(T,{colour,relief}){
     .replace('#include <color_fragment>',`#include <color_fragment>
  float wrLum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.86,.93),clamp(vSurf.w*(.25+2.6*wrLum),0.,.92));`)
+    .replace('#include <lights_fragment_begin>',lamps?'#include <lights_fragment_begin>':unlit)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=vSurf.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vSurf.y;')
     .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
  {
@@ -228,7 +232,7 @@ export function createFeastMaterials(T,{colour,relief}){
   totalEmissiveRadiance+=diffuseColor.rgb*uWarm*(1.-vSurf.y*.35)*lamp*fl*1.75*step(vSurf.z,.01)*uDark;
   totalEmissiveRadiance+=diffuseColor.rgb*vSurf.z*fl;
  }`);};
-  m.customProgramCacheKey=()=>'wreath-road-1-'+(swing?'s':'')+(instanced?'i':'')+self;return m;
+  m.customProgramCacheKey=()=>'wreath-road-1-'+(swing?'s':'')+(instanced?'i':'')+(lamps?'l':'')+self;return m;
  }
  const SWING_IF=s=>s?SWING:'';
  const standing=make({swing:false,instanced:true,self:'post'}),hanging=make({swing:true,instanced:true});

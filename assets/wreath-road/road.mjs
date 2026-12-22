@@ -35,7 +35,8 @@ export function roadLines({ground=[],roads={}}={}){
   barley:G([53,-57],[214,-105]),
   pines:join(G([2,-31],[-30,-58]),[[foot[0],foot[1]]],piece(fell,foot,[-74,-104])),
   peak:piece(fell,[-76,-106],top),
-  falls:join([[top[0],top[1]]],[[snow[0][0],snow[0][1]]]),
+  // on past the village, round the pool, to where the water can be seen coming down
+  falls:join([[top[0],top[1]]],piece(snow,snow[0],[-185,-235])),
  };
  for(const k in lines)lines[k]=even(lines[k]);return lines;
 }
