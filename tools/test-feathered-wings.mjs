@@ -13,7 +13,7 @@ function feathers(kind){const a=right.children[kind].instanceMatrix.array,out=[]
 function hold(open,beat,m){for(let i=0;i<4;i++){right.userData.seen=left.userData.seen=left.userData.tick;wings.pose(pair,open,beat,1.3,{...CALM,...m});}return [feathers(0),feathers(1)];}
 const all=([a,b])=>[...a,...b].flat();
 /* the points of the long feathers where they really are, with every bend and turn the feather has */
-const points=()=>{const m=right.children[0],A=m.instanceMatrix.array,X=right.userData.flex[0].array,F=m.geometry.attributes.fwFixed.array;return wings.rows.flight.map((r,i)=>{const e=i*16,y=X[i*3],z=F[i*4]+X[i*3+1];return [0,1,2].map(k=>A[e+12+k]+A[e+k]+A[e+4+k]*y+A[e+8+k]*z);});};
+const points=()=>{const m=right.children[0],A=m.instanceMatrix.array,X=right.userData.flex[0].array,F=m.geometry.attributes.fwFixed.array;return wings.rows.flight.map((r,i)=>{const e=i*16,y=X[i*4],z=F[i*4]+X[i*4+1];return [0,1,2].map(k=>A[e+12+k]+A[e+k]+A[e+4+k]*y+A[e+8+k]*z);});};
 const degrees=([p,t])=>Math.atan2(t[1]-p[1],-(t[2]-p[2]))*57.2958;
 
 test('a pair is four draw calls and shares its feathers',()=>{
@@ -65,7 +65,7 @@ test('the wings leave the rider her legs, arms and reins',()=>{
  const poses=[['at rest',0,0,{ride:1}],['breathing out',0,0,{ride:1,breath:-1}],['at a gallop',0,0,{ride:1,run:1,bob:1}],['pleased',0,0,{ride:1,show:.34}],['gliding',1,0,{ride:1,glide:1}],['landing',1,.3,{ride:1,flare:1,amp:.6}]];
  for(const o of [.15,.3,.5,.7,.85])poses.push(['opening '+o,o,0,{ride:1,amp:.8}]);for(let b=0;b<1;b+=.125)poses.push(['stroke '+b,1,b,{ride:1,amp:1}]);
  for(const [name,open,beat,m] of poses){hold(open,beat,m);for(const kind of [0,1]){const mesh=right.children[kind],A=mesh.instanceMatrix.array,bend=right.userData.flex[kind].array;
-  for(let i=0;i<mesh.count;i++){const e=i*16;for(const t of [.05,.25,.45,.65,.85,1])for(const w of [-.55,-.25,0,.3]){const [over,curve,turn]=bend.subarray(i*3,i*3+3),q=w*Math.min(1,(1-t)*3+.2),y=over*t*t,c=Math.cos(turn*t),s=Math.sin(turn*t),p=[0,1,2].map(k=>A[e+12+k]+A[e+k]*t+A[e+4+k]*(y-q*s)+A[e+8+k]*(q*c+curve*t*t));
+  for(let i=0;i<mesh.count;i++){const e=i*16;for(const t of [.05,.25,.45,.65,.85,1])for(const w of [-.55,-.25,0,.3]){const [over,curve,turn]=bend.subarray(i*4,i*4+3),q=w*Math.min(1,(1-t)*3+.2),y=over*t*t,c=Math.cos(turn*t),s=Math.sin(turn*t),p=[0,1,2].map(k=>A[e+12+k]+A[e+k]*t+A[e+4+k]*(y-q*s)+A[e+8+k]*(q*c+curve*t*t));
    for(const [limb,a,b,r] of limbs){const d=off(p,a,b)-r;assert.ok(d>-.028,name+': '+(kind?'covert ':'flight feather ')+i+' cuts the '+limb+' by '+(-d*110).toFixed(1)+' cm');}}}}}
 });
 test('every palette is complete',()=>{for(const [name,p] of Object.entries(WING_PALETTES)){for(const k of ['cov','sec','prim','tip'])assert.match(p[k],/^#[0-9a-f]{6}$/i,name+'.'+k);wings.tint(left,name);assert.ok(left.userData.colors.every(c=>c.array.every(Number.isFinite)));}});
@@ -84,6 +84,33 @@ test('take-off, cruise and landing are one movement',()=>{
  run(m,WING_PACE.foldS+.1,{grounded:true},follow);assert.ok(m.pose.open<.01,'folded');
  // six metres of tip travel in half a stroke at the very most: a jump would be far more in one frame
  assert.ok(fastest<.34,'fastest tip in one frame '+fastest);
+});
+/* How broad each hand feather looks from beside the horse, at .65 of its length: the part of its width that is seen there. */
+const seenFromBeside=()=>{const m=right.children[0],A=m.instanceMatrix.array,X=right.userData.flex[0].array;return wings.rows.flight.slice(0,10).map((r,i)=>{const e=i*16,a=X[i*4+2]*.65,c=Math.cos(a),q=Math.sin(a),w=[1,2].map(k=>A[e+4+k]*-q+A[e+8+k]*c),l=[A[e+1],A[e+2]],n=Math.hypot(...l)||1;return Math.abs(w[0]*l[1]-w[1]*l[0])/n*.89;});};
+test('opening and closing, the hand is a covered sheet, never a bundle of needles, and no feather flips over',()=>{
+ const m=createWingMotion({seed:.4});let height=0,last=null,turn=0,t0=0;const phase={};
+ const follow=name=>p=>{right.userData.seen=left.userData.seen=left.userData.tick;wings.pose(pair,p.open,p.beat,t0+=1/60,p);
+  const w=seenFromBeside().reduce((a,b)=>a+b)/10,q=phase[name]||(phase[name]={n:0,thin:0,run:0,most:0});q.n++;if(w<.05){q.thin++;q.most=Math.max(q.most,++q.run);}else q.run=0;
+  const A=right.children[0].instanceMatrix.array,X=right.userData.flex[0].array,now=[];for(let i=0;i<10;i++){const e=i*16,a=X[i*4+2]*.65,y=new THREE.Vector3(A[e+4],A[e+5],A[e+6]).normalize(),z=new THREE.Vector3(A[e+8],A[e+9],A[e+10]).normalize();now.push(y.multiplyScalar(Math.cos(a)).addScaledVector(z,Math.sin(a)));}
+  if(last)now.forEach((v,i)=>{turn=Math.max(turn,v.angleTo(last[i])*57.3);});last=now;};
+ run(m,3,{grounded:true},p=>{right.userData.seen=left.userData.seen=left.userData.tick;wings.pose(pair,p.open,p.beat,t0+=1/60,p);});
+ run(m,WING_PACE.openS+.1,t=>({ridden:true,flying:true,grounded:false,speedMps:8,altitude:height=t*2}),follow('opening'));
+ run(m,20,t=>({ridden:true,flying:true,grounded:false,speedMps:9,altitude:height=Math.min(8,1.5+t*2)}),follow('cruise'));
+ run(m,5,t=>({ridden:true,flying:true,grounded:false,speedMps:5,landing:true,altitude:height=Math.max(.05,8-t*2)}),follow('landing'));
+ run(m,WING_PACE.foldS+.1,{ridden:true,grounded:true},follow('closing'));
+ console.log('frames in which the hand is seen edge on: '+Object.entries(phase).map(([k,q])=>`${k} ${q.thin} of ${q.n}, at most ${q.most} together`).join('; ')+'; a feather turns at most '+turn.toFixed(1)+' degrees in one frame');
+ // It has to pass through edge on when it turns over between the strokes; what it must not do is stay there.
+ for(const k of ['opening','closing'])assert.ok(phase[k].most<=9,k+': edge on for '+phase[k].most+' frames');assert.ok(turn<16,'a feather turns '+turn+' degrees in one frame');
+});
+test('open, the wing is deepest beside the horse and grows narrow toward its tip',()=>{
+ const [f]=hold(1,0,{glide:1}),reach=Math.max(...f.map(q=>q[1][0])),wide=[];
+ for(const at of [.30,.45,.60,.75,.90]){let front=-9,back=9;for(const [p,t] of f)for(let j=0;j<=40;j++){const v=j/40,x=p[0]+(t[0]-p[0])*v,z=p[2]+(t[2]-p[2])*v;if(Math.abs(x/reach-at)<.05){front=Math.max(front,z);back=Math.min(back,z);}}wide.push((front-back)/reach);}
+ console.log('depth from body to tip, in lengths of the wing: '+wide.map(v=>v.toFixed(2)).join(' '));
+ assert.ok(wide[0]>.24&&wide[0]<.38,'beside the horse '+wide[0]);assert.ok(wide[2]<wide[0]*1.10,'no wider at the hand');for(let i=3;i<wide.length;i++)assert.ok(wide[i]<wide[i-1]*.97,'narrows at '+i+': '+wide);
+});
+test('with a rider up the arm goes down in one line over the knee, not out like a shelf',()=>{
+ hold(0,0,{ride:1});const a=alongArm(.1,.3),b=alongArm(.55,.75),c=alongArm(.93,1.07),slope=Math.atan2(a[1]-c[1],c[0]-a[0])*57.3;console.log('ridden, the upper arm goes down at '+slope.toFixed(0)+' degrees');
+ assert.ok(a[1]>b[1]&&b[1]>c[1],'down all the way');assert.ok(slope>14,'slope '+slope);assert.ok(c[0]<.42,'elbow in '+c[0]);
 });
 test('somebody the horse likes is greeted once, and less broadly in a stall',()=>{
  const m=createWingMotion({seed:.2});run(m,3,{grounded:true});assert.equal(m.greet(),true);assert.equal(m.greet(),false);let most=0;run(m,4,{grounded:true},p=>{most=Math.max(most,p.show);});assert.ok(most>.9);
