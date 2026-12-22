@@ -8908,7 +8908,7 @@ function refreshBarn(){
   const parts=makeHorse({colors:hh.colors,horn:hh.horn,wings:hh.wings,dragon:hh.dragon,
    coat:hh.coat,tack:null,seed:hh.id||(k+3),breed:hh.breed});
   parts.group.scale.setScalar(horseScale(hh));
-  parts.group.position.set(BARN_ROW.x-0.1,groundH(BARN_ROW.x,z),z);
+  parts.group.position.set(BARN_ROW.x-(hh.wings&&!hh.dragon?0.9:0.1),groundH(BARN_ROW.x,z),z);   // wings need the depth of the stall
   parts.group.rotation.y=-Math.PI/2;                        // looking out of the stall
   scene.add(parts.group);
   barnHorses.push({parts,idx,phase:Math.random()*6,z});

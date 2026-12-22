@@ -178,14 +178,14 @@ export function createFeatheredWings(THREE){
   return shared;
  }
  const Q=[[0,0,0,1],[0,0,0,1],[0,0,0,1]],q0=[0,0,0,1],q1=[0,0,0,1],LEN=[0,0,0],ROOT=[0,0,0],S=new Float32Array(NS*STATION),S0=arm(new Float32Array(NS*STATION),POSE.fold.root,POSE.fold.len,POSE.fold.q);
- const CALM={ride:0,run:0,show:0,amp:1,glide:0,flare:0,breath:0,bob:0,ruffle:0,wave:0,bank:0,speed:0};
+ const CALM={ride:0,run:0,show:0,amp:1,glide:0,flare:0,breath:0,bob:0,ruffle:0,wave:0,bank:0,speed:0,snug:0};
  const drop=[0,0,0],lifting=[0,0,0];
 
  /* open: 0 shut, 1 spread. beat: 0..1, 0 at the top of the stroke, going down first. m: what else the wing is
     doing (see wing-motion.mjs); without it the wings simply open and beat. */
  function pose(pair,open,beat,time,m){
   const u=pair[0].userData,o=clamp01(open),k=smooth(0,1,o),t=time||0;
-  const M=m||CALM,up=clamp01(M.ride),amp=(m?M.amp:1)*o*o,ride=clamp01(M.ride)*(1-k),show=clamp01(M.show)*(1-k),run=clamp01(M.run)*(1-k)*(1-show),shut=1-k;
+  const M=m||CALM,up=clamp01(M.ride),snug=clamp01(M.snug||0)*(1-k),amp=(m?M.amp:1)*o*o,ride=clamp01(M.ride)*(1-k),show=clamp01(M.show)*(1-k),run=clamp01(M.run)*(1-k)*(1-show),shut=1-k;
   // Out of sight a pair is brought up to date now and then; a shut wing that is truly still, not at all.
   const lod=u.lod;u.tick=(u.tick+1)|0;
   if(!m&&o<.004&&u.still===lod)return;u.still=!m&&o<.004?lod:-1;
@@ -195,6 +195,7 @@ export function createFeatheredWings(THREE){
    const kk=smooth(0,1,clamp01(o*1.24-.12*i)),a=POSE.fold,b=POSE.ride,c=POSE.show,d=POSE.open,sh=smooth(0,1,clamp01(show*1.2-.1*i));
    slerp(q0,a.q[i],b.q[i],ride);slerp(q0,q0,c.q[i],sh);slerp(Q[i],q0,d.q[i],kk);
    LEN[i]=mix(mix(mix(a.len[i],b.len[i],ride),c.len[i],sh),d.len[i],kk);
+   if(snug)LEN[i]*=1-.12*snug;                                  // between the walls of a stall
    if(!i)for(let n=0;n<3;n++)ROOT[n]=mix(mix(mix(a.root[n],b.root[n],ride),c.root[n],sh),d.root[n],kk);
    // Half way the elbow comes up and out, so the wing unrolls over the shoulder instead of through it.
    const arch=Math.sin(Math.PI*kk)*[.42,.50,.42][i]+Math.sin(Math.PI*sh)*.10;
@@ -232,16 +233,16 @@ export function createFeatheredWings(THREE){
      const bx=S[p+3]*w+S[q+3]*v,by=S[p+4]*w+S[q+4]*v,bz=S[p+5]*w+S[q+5]*v,Nx=S[p+6]*w+S[q+6]*v,Ny=S[p+7]*w+S[q+7]*v,Nz=S[p+8]*w+S[q+8]*v;
      const Tx=Ny*bz-Nz*by,Ty=Nz*bx-Nx*bz,Tz=Nx*by-Ny*bx;                        // toward the trailing edge
      const ko=r.late?smooth(0,1,clamp01((k-r.late)/(1-r.late))):k,kk=ko+(1-ko)*show*.42;
-     let ang=mix(mix(r.aF,r.aR,ride),r.aO,kk)+(1-kk)*r.up*(1-fan)*(kind?.6:1)+(1-kk)*sink;
+     let ang=mix(mix(r.aF,r.aR,ride),r.aO,kk)+(1-kk)*r.up*(1-fan)*(kind?.6:1)+(1-kk)*sink-(snug?snug*(.05+.34*smooth(.9,-.4,r.up))*(kind?r.c:1):0);
      // Fingers part on the way up and under the brake; shut, the top of the fan leans off the croup.
-     let op=r.op+(1-kk)*(kind?r.under?0:.03+r.c*(.05+.30*smooth(-.4,.9,r.up)):.04+.30*smooth(-.4,.9,r.up))+lifting[2]*r.open*-.10+(up&&r.s<1?.13*up*kk*(1-r.s):0);
+     let op=r.op+(1-kk)*(kind?r.under?-.05:.03+r.c*(.05+.30*smooth(-.4,.9,r.up)):.04+.30*smooth(-.4,.9,r.up))+lifting[2]*r.open*-.10+(up&&r.s<1?.13*up*kk*(1-r.s):0);
      if(M.ruffle){const wv=Math.max(0,1-Math.abs(r.s/3-M.wave)*3.2)*M.ruffle;op+=wv*(kind?.34:.05)*(.6+.4*Math.sin(t*31+r.j*40));ang+=wv*r.j2*(kind?.5:.16);}
      const ca=Math.cos(ang),sa=Math.sin(ang);
      dx=Tx*ca+bx*sa+Nx*op;dy=Ty*ca+by*sa+Ny*op;dz=Tz*ca+bz*sa+Nz*op;
-     const ch=-(r.chord+(kind?r.j*.012:0))*kc,li=r.lift*kl-(kind?0:(1-kk)*.022);
+     const ch=-(r.chord+(kind?r.j*.012:0))*kc,li=r.lift*kl-(kind?r.under?(1-kk)*.052*smooth(0,.95,r.span):0:(1-kk)*.022);
      px=S[p]*w+S[q]*v+Tx*ch+Nx*li;py=S[p+1]*w+S[q+1]*v+Ty*ch+Ny*li;pz=S[p+2]*w+S[q+2]*v+Tz*ch+Nz*li;
      if(r.under){nx=-Nx;ny=-Ny;nz=-Nz;}else{nx=Nx-Tx*r.wrap;ny=Ny-Ty*r.wrap;nz=Nz-Tz*r.wrap;}
-     len*=mix(r.lenF,1,kk);if(up&&r.s<.55)len*=1-(r.under?.80:.46)*up*(1-r.s/.55);
+     len*=mix(r.lenF,1,kk)*(1-(kind?.06:.13)*snug);if(up&&r.s<.55)len*=1-(r.under?.80:.46)*up*(1-r.s/.55);
      rho+=lifting[2]*r.open+M.flare*k*r.open*.35+(kind?0:(1-kk)*.05);
      flex+=r.load*(drop[2]*1.25-lifting[1]*.75+(M.glide*.62+M.flare*.5)*k)+(kind?0:Math.sin(t*(9+r.j*5)+r.j2*30)*.010*(M.speed*k+run*.8));
     }
@@ -289,7 +290,9 @@ export function createFeatheredWings(THREE){
   diffuseColor.rgb*=1.0-mix(.34,.24,fwKind)*(1.0-fwDown)*step(mix(.30,.42,fwKind),h.y)*side*o*(1.0-smoothstep(g*.5,g+fwW,abs(fwQ-mix(.34,.90,h.y*.6+h.x*.4))))*clamp(g/(fwW+1e-5),0.0,1.0);}
  // What the neighbours cover lies in their shade: the root, and the edge of the broad vane.
  float fwCover=smoothstep(.06,.50,-vFw.z)*(1.0-smoothstep(.50,.98,fwT)*.75);
- diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57),vec3(.66,.65,.67),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02,.18,fwKind),mix(.44,.94,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.62,.60,.62),vec3(.86,.85,.86),fwKind),fwCover);
+ // (Seen from below nothing lies over the long feathers, so there it is only half as deep.)
+ float fwLow=gl_FrontFacing?0.0:1.0-fwKind;
+ diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57)+.26*fwLow,vec3(.66,.65,.67),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02,.18,fwKind),mix(.44,.94,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.62,.60,.62),vec3(.86,.85,.86),max(fwKind,.7*fwLow)),fwCover);
  // Small feathers carry a paler hem, which is what draws the rows apart.
  diffuseColor.rgb*=1.0+fwKind*(1.0-fwDown)*(.16*smoothstep(.74,1.0,max(fwT,fwE*.96))-.05);
  // The shaft, warmer and a little darker than the vane it carries.
@@ -309,7 +312,7 @@ export function createFeatheredWings(THREE){
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-5';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-6';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;
