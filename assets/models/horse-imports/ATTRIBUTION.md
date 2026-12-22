@@ -146,3 +146,22 @@ variant. The Black Dragon derivatives retain the source noncommercial restrictio
 Existing custom Black Dragon movement clips and European Dragon movement clips
 are reused without modifying the skeleton or skin weights. Breath emitters follow
 the animated head in each original rig.
+
+
+### Dragon skin and the elder build
+
+`dragon-skin/dragon-scales.webp` (180 KB) is original work made for this game by
+`tools/dragon-elder/scales.py`; nothing was downloaded for it.
+
+`dragon-skin/elder-shape.bin` (218 KB) is a derivative of European Dragon by
+Regina Cachoa, CC BY 4.0. It stores only the changes made by
+`tools/dragon-elder/sculpt.py`: a heavier body and limbs, taller back spines,
+longer claws, and two long swept horns in place of the antlers. The creator's file
+is unchanged and supplies the mesh, skeleton, weights, clips and textures.
+
+**Switching off the noncommercial Black Dragon.** In `assets/native-breed-profiles.js`
+set `USE_RESTRICTED_BLACK_DRAGON` to `false`. The Black, Storm, Gloomflight, Elder and
+Polaris dragons then use the elder build, no file by 3DHaupt is requested, and
+saves keep their dragons. Before a commercial release also delete
+`horse-imports/black-dragon/`, `dragon-motions/black-dragon-motion.*` and the five
+old pictures in `assets/breed-thumbnails/` that show it.

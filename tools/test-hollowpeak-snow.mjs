@@ -68,7 +68,7 @@ test('actual Standard terrain shader uses the shared field once before powder an
  assert.deepEqual(surface.material.defaultAttributeValues.hollowSnow,[-1],'other shared material users keep baseline snow');
  assert(f.includes('#ifndef OUTER_LANDSCAPE\n        // HOLLOWPEAK_SNOW_DEPOSITS_V1'));
  assert.equal(paths.length,10);assert.equal(paths.filter(p=>p.includes('snow')).length,1);
- assert.equal(Object.keys(shader.uniforms).length,14,'existing terrain uniform ownership is unchanged');
+ assert.equal(Object.keys(shader.uniforms).length,15,'existing terrain uniform ownership is unchanged');
  assert(surface.material.customProgramCacheKey().includes(HOLLOWPEAK_SNOW_PROFILE));
  assert.equal(surface.material.transparent,false);assert.equal(surface.material.depthWrite,true);
  assert.equal((f.match(/float snow=/g)||[]).length,1);

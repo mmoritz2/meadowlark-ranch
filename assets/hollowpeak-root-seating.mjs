@@ -21,7 +21,8 @@ export function fitHollowpeakTreeRoots(tree,heightAt){
   samples++;minimum=Math.min(minimum,gap);if(gap>maximum){maximum=gap;worst={part:part.name,index:i,point:[wx,y,wz],ground};}
  }}
  if(maximum<=EXPOSED)return null;
- const sinkM=maximum+EMBED;
- if(sinkM>MAX_SINK)throw Error('Actual Hollowpeak root foot exceeds one metre seating bound');
- return {profile:HOLLOWPEAK_ROOT_SEATING_PROFILE,reason:'exposed-source-wood-foot-in-Hollowpeak-macroshape',bandM:BAND,samples,sinkM,originalY:e[13],fittedY:e[13]-sinkM,maxBeforeM:maximum,minBeforeM:minimum,maxAfterM:-EMBED,minAfterM:minimum-sinkM,sourceWoodBottomY:low,worst};
+ // Seeds are random. One tree on a ledge used to throw here, and the whole world
+ // then kept its placeholder trees. Seat it as deep as allowed and carry on.
+ const sinkM=Math.min(maximum+EMBED,MAX_SINK);
+ return {profile:HOLLOWPEAK_ROOT_SEATING_PROFILE,reason:'exposed-source-wood-foot-in-Hollowpeak-macroshape',bandM:BAND,samples,sinkM,originalY:e[13],fittedY:e[13]-sinkM,maxBeforeM:maximum,minBeforeM:minimum,maxAfterM:maximum-sinkM,minAfterM:minimum-sinkM,sourceWoodBottomY:low,worst};
 }

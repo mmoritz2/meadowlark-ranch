@@ -34,7 +34,7 @@ export function installPastureLighting(material,{seed=false,daylight=null}={}){
     #endif`);
    shader.fragmentShader='uniform float pasturePigmentDay;varying float pastureLivingPigment;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     // Same daylight/rain owner as the turf; retain leaf normals and root shade.
-    diffuseColor.rgb*=mix(vec3(1.0),vec3(.83,1.12,1.12),clamp(pasturePigmentDay,0.0,1.0)*pastureLivingPigment);`);
+    diffuseColor.rgb*=mix(vec3(1.0),vec3(.99,1.05,.95),clamp(pasturePigmentDay,0.0,1.0)*pastureLivingPigment);`);
   }
   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_pars_fragment>',`#include <lights_physical_pars_fragment>
    void RE_Direct_Pasture(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){
@@ -53,7 +53,7 @@ export function installPastureLighting(material,{seed=false,daylight=null}={}){
    reflectedLight.indirectDiffuse*=pastureSkyVisibility;
    reflectedLight.indirectSpecular*=pastureSkyVisibility;`);
  };
- material.customProgramCacheKey=()=>cache()+'-pasture-thin-leaf-2-'+(seed?'seed':'leaf')+'-day-pigment-1-'+!!daylight;
+ material.customProgramCacheKey=()=>cache()+'-pasture-thin-leaf-2-'+(seed?'seed':'leaf')+'-day-pigment-2-'+!!daylight;
  material.userData.pastureLighting={version:2,seed,daylight,...PASTURE_LIGHT_VISIBILITY};
  material.needsUpdate=true;
  return material;

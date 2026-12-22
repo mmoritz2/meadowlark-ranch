@@ -17,7 +17,8 @@
     10. Golden horseshoes pay XP (inline).
     11. Fishing at four waters with species by spot, a rod and bobber, fish to sell or barter. */
 import {makeNaturalTree} from '../vegetation.js?v=ranch-life-1';
-import {installHollowpeakGoats} from '../hollowpeak-wildlife.mjs?v=hollowpeak-wildlife-1';
+import {installHollowpeakGoats} from '../hollowpeak-wildlife.mjs?v=creatures-1';
+import {installWildAnimals} from '../wild-animals.mjs?v=creatures-1';
 
 export const id='stats-progression';
 
@@ -331,23 +332,12 @@ export function install(G){
  W.mapMarkers.push({x:68,z:-52,glyph:'🍎',label:'🍎 Cottonwood orchard',kind:'forage',item:'apple'},{x:40,z:32,glyph:'🍯',kind:'forage',item:'honey'},{x:203,z:-90,glyph:'🌽',kind:'forage',item:'corn'},{x:-30,z:-58,glyph:'🫐',kind:'forage',item:'berries'},{x:-228,z:142,glyph:'🌵',kind:'forage',item:'pricklypear'},{x:-160,z:-210,glyph:'🪴',kind:'forage',item:'snowmoss'});
  /* wildlife by region: coyotes on the canyon floor, goats on the Hollowpeak scree */
  if(W.CRITTER_DEFS&&!W.CRITTER_DEFS.coyote){
-  W.CRITTER_DEFS.coyote={size:0.9,gait:'walk4',speed:1.9,fleeR:11,fleeSpeed:9.5,dusky:true,detail:3,spook:true,
-   body:[{x:0,y:0.52,z:0,r:0.2,sz:1.35,sy:0.85,c:'#b9a07a'},{x:0,y:0.53,z:-0.2,r:0.17,c:'#a8916c'},{x:0,y:0.46,z:0,r:0.15,sz:1.2,c:'#e2d4b4'},
-    {x:0,y:0.6,z:0.24,r:0.14,c:'#b9a07a'},{x:0,y:0.72,z:0.36,r:0.1,sz:1.4,c:'#b9a07a'},{x:0,y:0.7,z:0.5,r:0.05,c:'#3a2e24'},
-    {x:-0.08,y:0.84,z:0.3,r:0.045,sy:1.9,c:'#a8916c'},{x:0.08,y:0.84,z:0.3,r:0.045,sy:1.9,c:'#a8916c'}],
-   eyes:[[-0.055,0.76,0.44],[0.055,0.76,0.44]],eyeR:0.018,
-   tail:{x:0,y:0.5,z:-0.42,r:0.07,c:'#8a7658'},
-   legs:{n:4,len:0.42,r:0.028,c:'#a8916c',pts:[[-0.09,0.15],[0.09,0.15],[-0.09,-0.16],[0.09,-0.16]]}};
-  W.CRITTER_DEFS.goat={size:0.95,gait:'walk4',speed:1.3,fleeR:8,fleeSpeed:7.5,detail:3,spook:true,
-   body:[{x:0,y:0.56,z:0,r:0.21,sz:1.25,sy:0.9,c:'#ece6d8'},{x:0,y:0.58,z:-0.18,r:0.18,c:'#e2dccc'},{x:0,y:0.68,z:0.26,r:0.12,sy:1.3,c:'#ece6d8'},
-    {x:0,y:0.86,z:0.36,r:0.1,c:'#ece6d8'},{x:0,y:0.82,z:0.48,r:0.05,c:'#c9bfae'},
-    {x:-0.07,y:1.0,z:0.3,r:0.03,sy:2.4,c:'#5a4a3a'},{x:0.07,y:1.0,z:0.3,r:0.03,sy:2.4,c:'#5a4a3a'},{x:0,y:0.66,z:0.5,r:0.04,sy:1.6,c:'#e2dccc'}],
-   eyes:[[-0.06,0.88,0.42],[0.06,0.88,0.42]],eyeR:0.02,
-   tail:{x:0,y:0.6,z:-0.36,r:0.05,c:'#e2dccc'},
-   legs:{n:4,len:0.5,r:0.03,c:'#5a4a3a',pts:[[-0.1,0.16],[0.1,0.16],[-0.1,-0.16],[0.1,-0.16]]}};
+  W.CRITTER_DEFS.coyote={size:1,gait:'walk4',speed:1.5,fleeR:11,fleeSpeed:9.5,dusky:true,spook:true};
+  W.CRITTER_DEFS.goat={size:1,gait:'walk4',speed:1.3,fleeR:8,fleeSpeed:7.5,spook:true};
   try{for(let i=0;i<3;i++)W.spawnCritter('coyote',-214,146,36);for(let i=0;i<3;i++)W.spawnCritter('goat',-168,-206,30);}catch(e){console.error('critters',e);}
  }
  try{W.hollowpeakGoats=installHollowpeakGoats({THREE,W,camera:G.camera,getQuality:()=>G.gfx.get()});}catch(error){console.warn('Hollowpeak goat models: '+error.message);}
+ try{W.wildAnimals=installWildAnimals({THREE,W,camera:G.camera,getQuality:()=>G.gfx.get(),paved:(x,z)=>G.villageCourts?.contains(x,z)});}catch(error){console.warn('Wild animals: '+error.message);}
  let spookCd=0, spookT=0;
  G.on('ride',(RIDE,dt)=>{
   spookCd=Math.max(0,spookCd-dt);

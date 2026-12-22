@@ -38,7 +38,21 @@ export function cotton76ShirtFinish(T,kit,garment,data,{color='#a78269',trim='#8
 
 
 // One sewn collar surface: native neckline seam, smooth supported stand and joined turned leaves.
-function cottonCollar(T,garment,data,{color}){
+// Its shape depends only on the shirt it is sewn to, so each shirt sews it once.
+const sewn=new WeakMap();
+function cottonCollar(T,garment,data,options){
+ const shirt=garment.geometry,at=shirt.attributes.position.array,ix=shirt.index?.array||null,same=(a,b)=>a===b||!!a&&!!b&&a.length===b.length&&a.every((v,i)=>v===b[i]);
+ let list=sewn.get(data);if(!list)sewn.set(data,list=[]);
+ const old=list.find(e=>same(e.at,at)&&same(e.ix,ix));
+ if(old){
+  const pieces=[{name:old.name,geometry:old.geometry.clone(),material:new T.MeshStandardMaterial({color:options.color,roughness:.9,metalness:0,side:T.DoubleSide}),skeleton:garment.skeleton,bindMatrix:garment.bindMatrix}];
+  pieces.collarEvidence={...old.evidence};return pieces;
+ }
+ const pieces=sewCottonCollar(T,garment,data,options);
+ if(pieces.length===1){list.push({at:at.slice(),ix:ix&&ix.slice(),name:pieces[0].name,geometry:pieces[0].geometry.clone(),evidence:{...pieces.collarEvidence}});if(list.length>4)list.shift();}
+ return pieces;
+}
+function sewCottonCollar(T,garment,data,{color}){
  const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),get=['getX','getY','getZ','getW'],parent=garment.geometry.clone();parent.computeVertexNormals();
  const a=parent.attributes,point=id=>({p:V().fromBufferAttribute(a.position,id),joints:get.map(k=>a.skinIndex[k](id)),weights:get.map(k=>a.skinWeight[k](id))}),neck=data.boundaryLoops.find(l=>l.label==='neck').ids,roots=neck.map(point),center=roots.reduce((p,q)=>p.add(q.p),V()).divideScalar(roots.length),front=roots.filter(q=>q.p.z>center.z).sort((p,q)=>Math.abs(p.p.x)-Math.abs(q.p.x))[0].p,TAU=Math.PI*2,angle=p=>(Math.atan2(p.z-center.z,p.x-center.x)+TAU)%TAU;
  const field=(samples,p)=>{const weights=new Map();for(const[q,f]of samples)q.joints.forEach((j,k)=>weights.set(j,(weights.get(j)||0)+q.weights[k]*f));const entries=[...weights].filter(q=>q[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,4),sum=entries.reduce((s,q)=>s+q[1],0)||1;while(entries.length<4)entries.push([0,0]);return{p,joints:entries.map(q=>q[0]),weights:entries.map(q=>q[1]/sum)};},mix=(a,b,t,p)=>field([[a,1-t],[b,t]],p),ordered=roots.map(q=>({...q,theta:angle(q.p)})).sort((a,b)=>a.theta-b.theta),delta=(a,b)=>((a-b+Math.PI*3)%TAU)-Math.PI;

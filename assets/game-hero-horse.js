@@ -1,4 +1,5 @@
-import {createNativeRidingGroom} from './native-riding-groom.mjs?v=native-riding-locks-1';
+import {dueForDetail} from './render-detail.mjs?v=render-detail-1';
+import {createNativeRidingGroom} from './native-riding-groom.mjs?v=horse-surface-1';
 import {createArtistMotion,ARTIST_GAITS} from './artist-horse-motion.js?v=gaits-2';
 import {finishHeroCoat} from './hero-horse-coat.js?v=hero-ranch-1';
 import {createHeroHorseGroom} from './hero-horse-groom.js?v=hero-ranch-1';
@@ -8,13 +9,16 @@ export {getNativeHorseCapabilities} from './native-horse-motion.js?v=riding-foun
 import {finishNativeHorseGrooms as finishNativeSourceGrooms} from './native-horse-motion.js?v=riding-foundation-1-equestrian-style-20261012-native-riding-locks-1';
 
 // Feather inertia samples the final leg pose after actor travel and terrain fit.
-const pendingNativeFeatherGrooms=new Map();
+const pendingNativeFeatherGrooms=new Map();let groomTick=0;
 export function finishNativeHorseGrooms(){
-  finishNativeSourceGrooms();
-  for(const [feathers,frame] of pendingNativeFeatherGrooms){pendingNativeFeatherGrooms.delete(feathers);feathers.update(frame.dt,frame.state);}
+  finishNativeSourceGrooms();groomTick++;
+  for(const [feathers,frame] of pendingNativeFeatherGrooms){
+    // Hair on a distant horse moves on fewer ticks, and not at all off screen.
+    if(frame.root&&!dueForDetail(frame.root,groomTick)){frame.dt=Math.min(frame.dt,.18);continue;}
+    pendingNativeFeatherGrooms.delete(feathers);feathers.update(frame.dt,frame.state);}
 }
 import {captureNativeActionSeat} from './native-action-runtime.mjs?v=horse-actions-20261009';
-import {createNativeDraftFeathers} from './native-draft-feathers.js?v=horse-realism-20261020a-draft-legs-20261021';
+import {createNativeDraftFeathers} from './native-draft-feathers.js?v=horse-surface-1';
 import {createNativeFlowingGroom} from './native-flowing-groom.js?v=horse-realism-20261020a-native-riding-locks-1';
 
 // Adapts the approved raw-space hero to the ranch's +Z-forward mount space.
@@ -121,7 +125,7 @@ export function tickGameHero(rig,speed,dt,turn=0){
   return state;
 }
 export function gameHeroSeat(rig,mount){
-  if(rig.profile?.nativeBreed&&rig.nativeSeatFollower&&mount){rig.scene.updateWorldMatrix(true,true);return mount.worldToLocal(rig.nativeSeatFollower.getWorldPosition(rig.heroSeat||mount.position.clone().set(0,0,0)));}
+  if(rig.profile?.nativeBreed&&rig.nativeSeatFollower&&mount){rig.scene.updateWorldMatrix(true,false);rig.scene.updateMatrixWorld();return mount.worldToLocal(rig.nativeSeatFollower.getWorldPosition(rig.heroSeat||mount.position.clone().set(0,0,0)));}
   if(!rig.heroMotion||!mount)return null;
   const v=rig.heroSeat,skin=rig.skin,bone=rig.profile.artistBreed?rig.bones.find(b=>b.name==='spine'):rig.bones[2],index=rig.bones.indexOf(bone),a=rig.profile.anchors.saddle[0];
   rig.scene.updateWorldMatrix(true,true);
@@ -138,7 +142,7 @@ export function nativeGroomFacade({THREE,scene,skin,mount,profile,deferUpdate=fa
   const flowing=createNativeFlowingGroom({THREE,scene:root,skin,profile,skipAirborneGroundChecks:true});
   for(const mesh of flowing?.meshes||[])if(!meshes.includes(mesh))meshes.push(mesh);
   const feathers=createNativeDraftFeathers({THREE,scene:root,skin,profile});if(feathers)meshes.push(...feathers.meshes);
-  const secondary=flowing||feathers?{disposed:false,update(dt,state){root.updateWorldMatrix(true,false);root.updateMatrixWorld(true);flowing?.update(dt,state,{finalizedPose:true});feathers?.update(dt,state);},reset(){flowing?.reset();feathers?.reset();},dispose(){if(this.disposed)return;this.disposed=true;flowing?.dispose();riding?.dispose();feathers?.dispose();}}:null;
+  const secondary=flowing||feathers?{disposed:false,update(dt,state){root.updateWorldMatrix(true,false);root.updateMatrixWorld(true);flowing?.update(dt,state,{finalizedPose:true,easyNormals:true});feathers?.update(dt,state);},reset(){flowing?.reset();feathers?.reset();},dispose(){if(this.disposed)return;this.disposed=true;flowing?.dispose();riding?.dispose();feathers?.dispose();}}:null;
   const group={get visible(){return meshes.some(m=>m.visible);},set visible(v){for(const mesh of meshes)mesh.visible=v;}};
   return {mane:group,tail:group,meshes,feathers,flowing,setColors(options){feathers?.setColors(options);},
     update(dt,state){
@@ -146,7 +150,7 @@ export function nativeGroomFacade({THREE,scene,skin,mount,profile,deferUpdate=fa
       if(!deferUpdate){secondary.update(dt,state);return;}
       if(!Number.isFinite(dt)||dt<0)return;
       const frame=pendingNativeFeatherGrooms.get(secondary);
-      if(frame){frame.dt+=dt;frame.state=state;}else pendingNativeFeatherGrooms.set(secondary,{dt,state});
+      if(frame){frame.dt+=dt;frame.state=state;}else pendingNativeFeatherGrooms.set(secondary,{dt,state,root});
     },
     reset(){if(deferUpdate&&secondary)pendingNativeFeatherGrooms.delete(secondary);secondary?.reset();},
     dispose(){if(deferUpdate&&secondary)pendingNativeFeatherGrooms.delete(secondary);secondary?.dispose();},

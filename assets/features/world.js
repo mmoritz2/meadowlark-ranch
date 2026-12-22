@@ -14,6 +14,7 @@ import {COTTONWOOD_PLOTS} from '../cottonwood-layout.js?v=village-gardens-1';
    Nothing runs at import time. */
 import {guardFloatingLabel} from '../label-visibility.js?v=camera-safe-label-1-wild-actor-label-1';
 import {configureWildActorLabel,WILD_ACTOR_LABEL_ROLE} from '../wild-actor-labels.mjs?v=wild-actor-label-1';
+import {paintNamePlate} from '../name-plate.mjs?v=leather-plate-1';
 import {fallsAllowsHorse} from '../falls-landscape.js?v=hollowpeak-cascades-1-connected-landforms-1';
 import {OASIS,createOasisPalms,createOasisBank,createOasisWater} from '../oasis-art.js?v=living-oasis-1';
 export const id='world';
@@ -189,15 +190,10 @@ export function install(G){
   let w=c.measureText(s).width;
   while(w>860&&fs>30){fs-=2;c.font='700 '+fs+'px "Trebuchet MS",sans-serif';w=c.measureText(s).width;}   // something very long shrinks to fit instead of running off the end
   cv.height=128;cv.width=Math.max(256,Math.ceil((w+120)/8)*8);   // setting width resets the context, so the font is set again below
-  /* Readable through the colour grade: the plate measured 2.9:1 on screen (brown on a grey pill). The texture carried no
-     colour space, so its sRGB colours were brightened a second time on the way out, tone mapping greyed the white, and the
-     pill was see-through. sRGB texture, no tone mapping, a solid pill with a thin rim, near-black words with a light
-     outline: the same recipe as ranch3d.html's nameSprite, so a plate hung here matches one hung there. */
-  c.fillStyle='#fffdf7';c.beginPath();c.roundRect(10,12,cv.width-20,104,44);c.fill();
-  c.lineWidth=4;c.strokeStyle='#7a6248';c.stroke();
-  c.font='700 '+fs+'px "Trebuchet MS",sans-serif';c.textAlign='center';
-  c.lineJoin='round';c.lineWidth=Math.max(5,fs*0.16);c.strokeStyle='#fffdf7';c.strokeText(s,cv.width/2,68+fs*0.34);
-  c.fillStyle='#1b140e';c.fillText(s,cv.width/2,68+fs*0.34);
+  /* Readable through the colour grade: an sRGB texture, no tone mapping and a solid plate. The drawing itself is shared
+     with ranch3d.html's nameSprite (name-plate.mjs), so a plate hung here matches one hung there. */
+  c.font='700 '+fs+'px "Trebuchet MS",sans-serif';
+  paintNamePlate(c,s,{x:10,width:cv.width-20,size:fs,centre:cv.width/2,baseline:68+fs*0.34});
   const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false;
   try{tx.anisotropy=G.renderer.capabilities.getMaxAnisotropy();}catch(e){}
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({name:'World | floating label',map:tx,transparent:true,depthWrite:false,toneMapped:false}));
@@ -667,10 +663,24 @@ export function install(G){
     it finds, integrate, then push out of anything it is inside. The foal, the pet and a wild
     horse that has decided to follow all go through it. */
  function segDist(px,pz,w){const dx=w.x2-w.x1,dz=w.z2-w.z1,l2=dx*dx+dz*dz;let t=l2>0?((px-w.x1)*dx+(pz-w.z1)*dz)/l2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(w.x1+dx*t),pz-(w.z1+dz*t));}
- function blocked(x,z,pad){if(!fallsAllowsHorse(x,z))return {x,z,r:pad+.5};for(const c of W.colliders){if(hyp(x,z,c.x,c.z)<c.r+pad)return c;}for(const w of W.walls){if(segDist(x,z,w)<pad)return w;}return null;}
+ /* What stands near a spot, kept for half a second: every loose horse asked about every
+    post and wall in the world on every frame. The order of both lists is kept. */
+ const NEAR_CELL=8,NEAR_PAD=4,nearby=new Map();
+ function around(x,z){
+  const ix=Math.floor(x/NEAR_CELL),iz=Math.floor(z/NEAR_CELL),key=ix*65536+iz,now=performance.now(),was=nearby.get(key);
+  if(was&&now<was.until&&was.colliders===W.colliders&&was.walls===W.walls&&was.nc===W.colliders.length&&was.nw===W.walls.length)return was;
+  if(nearby.size>600)nearby.clear();
+  const cx=(ix+.5)*NEAR_CELL,cz=(iz+.5)*NEAR_CELL,reach=NEAR_CELL*.7072+NEAR_PAD;
+  const row={until:now+500,colliders:W.colliders,walls:W.walls,nc:W.colliders.length,nw:W.walls.length,c:[],w:[]};
+  for(const c of W.colliders)if(!(hyp(cx,cz,c.x,c.z)>=c.r+reach))row.c.push(c);
+  for(const w of W.walls)if(!(segDist(cx,cz,w)>=reach))row.w.push(w);
+  nearby.set(key,row);return row;
+ }
+ function blocked(x,z,pad){if(!fallsAllowsHorse(x,z))return {x,z,r:pad+.5};const near=pad<=2?around(x,z):null;for(const c of near?near.c:W.colliders){if(hyp(x,z,c.x,c.z)<c.r+pad)return c;}for(const w of near?near.w:W.walls){if(segDist(x,z,w)<pad)return w;}return null;}
  function pushOut(a,pad){
-  for(const c of W.colliders){const ox=a.pos.x-c.x,oz=a.pos.z-c.z,d=Math.hypot(ox,oz),rad=c.r+pad;if(d<rad){if(d<0.02){a.pos.x=c.x+rad;}else{a.pos.x=c.x+ox/d*rad;a.pos.z=c.z+oz/d*rad;}}}
-  for(const w of W.walls){const dx=w.x2-w.x1,dz=w.z2-w.z1,l2=dx*dx+dz*dz;let t=l2>0?((a.pos.x-w.x1)*dx+(a.pos.z-w.z1)*dz)/l2:0;t=Math.max(0,Math.min(1,t));const qx=w.x1+dx*t,qz=w.z1+dz*t;const d=Math.hypot(a.pos.x-qx,a.pos.z-qz);if(d<pad&&d>0.001){a.pos.x=qx+(a.pos.x-qx)/d*pad;a.pos.z=qz+(a.pos.z-qz)/d*pad;}}
+  const near=pad<=2?around(a.pos.x,a.pos.z):null;
+  for(const c of near?near.c:W.colliders){const ox=a.pos.x-c.x,oz=a.pos.z-c.z,d=Math.hypot(ox,oz),rad=c.r+pad;if(d<rad){if(d<0.02){a.pos.x=c.x+rad;}else{a.pos.x=c.x+ox/d*rad;a.pos.z=c.z+oz/d*rad;}}}
+  for(const w of near?near.w:W.walls){const dx=w.x2-w.x1,dz=w.z2-w.z1,l2=dx*dx+dz*dz;let t=l2>0?((a.pos.x-w.x1)*dx+(a.pos.z-w.z1)*dz)/l2:0;t=Math.max(0,Math.min(1,t));const qx=w.x1+dx*t,qz=w.z1+dz*t;const d=Math.hypot(a.pos.x-qx,a.pos.z-qz);if(d<pad&&d>0.001){a.pos.x=qx+(a.pos.x-qx)/d*pad;a.pos.z=qz+(a.pos.z-qz)/d*pad;}}
  }
  /* Nudge a heading away from whatever the whisker touches; returns the adjusted heading. */
  function avoid(a,heading,look){
@@ -752,7 +762,7 @@ export function install(G){
   return m;
  }
  for(const herd of WILD_HERDS){const list=[];for(let i=0;i<herd.n;i++)list.push(spawnMember(herd,i));P.herds.push({def:herd,members:list,respawn:[]});}
- function wildBlocked(){return !!G.input?.blocked?.()||document.hidden||!!G.cam?.isFree?.()||document.body.classList.contains('posing')||!!G.course.get()||!!G.course.drillActive?.()||!!G.trail?.ride||!!G.rescueRide?.snapshot?.().active||!!G.roundup?.state?.().active||!!P.veh||!!player.flying||(player.y||0)>.2;}
+ function wildBlocked(){return !!G.input?.blocked?.()||document.hidden||!!G.cam?.isFree?.()||document.body.classList.contains('posing')||!!G.course.get()||!!G.course.drillActive?.()||!!G.trail?.ride||!!G.rescueRide?.snapshot?.().active||!!(G.roundup?.isActive?G.roundup.isActive():G.roundup?.state?.().active)||!!P.veh||!!player.flying||(player.y||0)>.2;}
  function wildInteraction(m){return wildTamingInteraction({trust:m?.taming?100:effTrust(m),distance:hyp(player.pos.x,player.pos.z,m.pos.x,m.pos.z),speed:player.speed,blocked:wildBlocked(),flee:m.flee>0});}
  function useWildMember(m){
   if(!P.herds.some(h=>h.members.includes(m)))return false;
@@ -1066,7 +1076,7 @@ export function install(G){
     which you steer by from the far end of the school, so it keeps its range and only loses the
     near end. Everything eases in and out; a plate that pops is as distracting as the clutter. */
  function labelAlpha(d,wide){
-  if(wide)return d<2.6?0:d<5.4?(d-2.6)/2.8:d<18?1:d<30?1-(d-18)/12:0;
+  if(wide)return d<2.6?0:d<5.4?(d-2.6)/2.8:d<24?1:d<30?1-(d-24)/6:0;   // solid until it is nearly gone: a half-faded name cannot be read on snow
   return d<1.5?0:d<3?(d-1.5)/1.5:d<52?1:d<72?1-(d-52)/20:0;
  }
  /* Sprites ignore lighting, so the game dims the ones it made by hand after dark; ours are not

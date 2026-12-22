@@ -161,7 +161,14 @@ export function install(G){
  let pendingNotice=null;
  let clubDirOpen=false;                                      // the 'Find a club' drawer in 🌐 Club
  function record(s){s=s||S.fresh()||{};return s.clubRecords?.[s.ridingClub]||null;}
- function identity(s){s=s||S.fresh()||{};const r=record(s),m=cleanClubMeta(r?.meta||s.clubMeta);return {code:s.ridingClub||'',...m,pendingJoin:!!r?.pendingJoin&&!m.founder,canCreate:!m.founder&&!r?.pendingJoin};}
+ // Several club screens ask this every frame; without a save given, it is read again only when the saved text has changed.
+ let identityText=null,identityKept=null;
+ function identity(s){
+  if(s)return readIdentity(s);
+  const text=S.raw?.()??null;if(text!==null&&text===identityText)return {...identityKept};
+  const found=readIdentity();identityText=text;identityKept={...found};return found;
+ }
+ function readIdentity(s){s=s||S.fresh()||{};const r=record(s),m=cleanClubMeta(r?.meta||s.clubMeta);return {code:s.ridingClub||'',...m,pendingJoin:!!r?.pendingJoin&&!m.founder,canCreate:!m.founder&&!r?.pendingJoin};}
  function meta(s){return identity(s);}
  function clubName(s){return identity(s).name;}
  function isLeader(s){const m=identity(s);return !!m.founder&&(m.founderId?m.founderId===N.net.id:m.founder===N.myName());}

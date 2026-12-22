@@ -1,10 +1,10 @@
 # Realistic pet models
 
 `manifest.json` lists the realistic model for each pet key. It lists the fox,
-the fennec and the glimmer fox (all three from `fox.glb`, the Animated Fox), the
+the fennec and the glimmer fox (all three from `shiba.glb`, reshaped), the
 dog and the corgi (both from `shiba.glb`), the cat, the piglet and the goat (these
-five walked by the bone-driven gait described below), among others; every pet it
-does not list is drawn by `assets/features/pet-models.js`. When an entry has a file,
+five walked by the bone-driven gait described below), and every other pet; a key it
+did not list would be drawn by `assets/features/pet-models.js`. When an entry has a file,
 `assets/pet-library.js` loads it the first time that pet moves, and the drawn pet
 stays on screen until the model is ready, and for good if it fails.
 
@@ -209,6 +209,32 @@ only 5.6 m/s, and its planted paws slid about half the body's speed). `tools/qa-
 checks its build (low and long, short legs, arched back), its tail chain and its sit as well
 as the checks every autorigged pet gets, among them, for every autorigged pet that is not a
 hare, how well its paws hold the grass in the game beside a walking and a galloping horse.
+
+## Coats and eyes (`"skin"`)
+
+`assets/pet-skin.js` finishes a loaded model: a coat laid out in the animal's rest pose
+(so it does not follow a scan's texture seams), strands of hair in the light, and wet
+eyes with an iris, a pupil and a highlight. It adds no draw call and no texture. It runs
+once per pet, not once per file, because `Material.clone()` drops `onBeforeCompile`.
+
+    "skin": {"coat": "plain", "forward": "-x", "up": "+y", "hair": 0.45,
+             "eyes": {"at": [[x, y, z], [x, y, z]], "to": [[x, y, z], [x, y, z]], "r": 0.12,
+                      "iris": "#a8661a", "pupil": "slit", "size": 0.5, "open": 0.7}}
+
+- `coat`: `plain`, `rabbit`, `snow`, `pig`, `fawn`, `moon`, `ember`, `canyon`, `sheep`,
+  `lion`, `duck`, or `dragon` (the big dragons' scales, for the Emberling).
+- `on`: the materials it applies to; `also`: a second skin for another material;
+  `wings: "griffin"` hangs the Gryphling's wings; `pupil`: `round`, `slit` or `bar`.
+- `forward`/`up` name the file's own axes; `at` is the middle of each eye and `to` the way
+  it looks, in the file's bind space; `glow` lights the iris a little.
+
+`"autorig": {"template": "fox"}` (`assets/pet-fox.js`) reshapes the Shiba into the fox,
+the fennec and the glimmer fox: `ear`, `earW`, `muzzle`, `slim`, `brush`, `tailLen`, and the
+tail's pose standing and sitting (`tailStand`, `tailSit`, `tailWrap`, radians per bone).
+Its coats are `redfox`, `fennec` and `silverfox`.
+
+`"autorig": {"template": "gryphling"}` builds the Gryphling from the cat
+(`assets/pet-gryphling.js`).
 
 ## Birds (`"autorig": {"template": "bird"}`), the owl
 

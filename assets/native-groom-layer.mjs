@@ -1,4 +1,4 @@
-import {verifyNativeRidingGroom} from './native-riding-groom.mjs?v=native-riding-locks-1';
+import {verifyNativeRidingGroom} from './native-riding-groom.mjs?v=horse-surface-1';
 // Hair-only inertial response on the verified native WildMesh skin.
 import {createFrameGroomInertia} from './frame-inertia.mjs?v=native-secondary-1';
 import {NATIVE_GROOM_PROFILE_IDS,NATIVE_GROOM_HIERARCHY,NATIVE_GROOM_AUDIT} from './native-groom-controls.mjs?v=native-secondary-1';
@@ -59,6 +59,11 @@ function verifiedEquestrianGroom(mesh,hair,profile){
  return true;
 }
 
+// Horses of one breed share their geometry. Its weights are read through once per set of
+// arrays and bone order; only a pass is remembered, and changed arrays are read again.
+const sound=new WeakMap();
+function weightsKnown(geometry,J,W,isHair,names){const e=sound.get(geometry);return !!e&&e.j===J&&e.w===W&&e.ja===J.array&&e.wa===W.array&&e.jv===J.version&&e.wv===W.version&&e.isHair===isHair&&e.names===names;}
+
 /** One-time, fail-closed verification of the original skin and optional crest. */
 export function validateNativeGroomRig(rig){
  try{
@@ -84,6 +89,7 @@ export function validateNativeGroomRig(rig){
    // These verified assets use one complete four-influence set. Fail closed on new sets.
    if(!J||!W||J.itemSize!==4||W.itemSize!==4||J.count!==W.count||W.count!==attrs.position.count||Object.keys(attrs).some(k=>/^(skinIndex|skinWeight|joints_|weights_)/i.test(k)&&k!=='skinIndex'&&k!=='skinWeight'))return {eligible:false,reason:'Unverified source influence attributes'};
    const isHair=attrs.position.count===23514||crests.includes(mesh)||locks.includes(mesh);
+   const names=bones.map(b=>b.name).join('|');if(weightsKnown(mesh.geometry,J,W,isHair,names))continue;
    for(let i=0;i<W.count;i++)for(let c=0;c<4;c++){
     const weight=W.getComponent(i,c),index=J.getComponent(i,c);
     if(!Number.isFinite(weight)||weight<0||!Number.isInteger(index)||index<0||index>=bones.length)return {eligible:false,reason:'Invalid source skin influence'};
@@ -91,6 +97,7 @@ export function validateNativeGroomRig(rig){
      for(let b=bones[index];b;b=b.parent)if(safe.has(b.name))return {eligible:false,reason:'Non-hair-weighted control or descendant'};
     }
    }
+   sound.set(mesh.geometry,{j:J,w:W,ja:J.array,wa:W.array,jv:J.version,wv:W.version,isHair,names});
   }
   for(const spec of NATIVE_GROOM_AUDIT.controls)if(!boneMap[spec.name]||boneMap[spec.name].parent?.name!==spec.parent)return {eligible:false,reason:'Missing audited groom control'};
   return {eligible:true,reason:locks.length?'Verified WildMesh677 skin and donor-bound equestrian locks':crests.length?'Verified WildMesh677 skin and donor-bound Fjord crest':'Verified WildMesh677 original skin',root,boneMap,controls:58};

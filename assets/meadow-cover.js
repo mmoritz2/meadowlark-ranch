@@ -1,4 +1,4 @@
-import {createMiddlePastureRenderView} from './middle-pasture-render-view.mjs?v=middle-point-rows-1';
+import {createMiddlePastureRenderView} from './middle-pasture-render-view.mjs?v=natural-ground-1';
 import {hollowpeakThawFloorAt,respondHollowpeakThawMatrix,respondHollowpeakThawColor} from './hollowpeak-thaw-floor.mjs?v=hollowpeak-thaw-floor-1';
 import {ranchTurfHeightAt,ranchTurfReachAt} from './ranch-grounds.mjs?v=ranch-actors-2';
 import {respondChalkGrassMatrix} from './chalk-grazing.mjs?v=chalk-grazing-1';
@@ -125,23 +125,25 @@ export function meadowBladeColor(color,x,z,variation=.5){
   const patch=fieldPatch(x/18+8.7,z/18-3.1);
   const dry=Math.max(0,Math.min(1,(fieldPatch(x/24-7.4,z/24+6.8)-.42)*3.5))*(1-meadowGrazingAt(x,z)*.85);
   const arid=coyoteCoverDryWeight(x,z);
-  const h=.225+patch*.029-dry*.075-arid*.105,s=.55+variation*.08-dry*.08-arid*.11,l=.15+variation*.035+dry*.055+arid*.07;
+  // Living blades sit just above the turf's own albedo (near sRGB 95,115,60);
+  // the old near-black saturated greens only worked under a neon multiplier.
+  const h=.226+patch*.024-dry*.072-arid*.100,s=.43+variation*.07-dry*.05-arid*.09,l=.262+variation*.050+dry*.070+arid*.075;
   const band=fieldSwardAt(x,z);
   let hh=h,ss=s,ll=l;
   if(band.cover>0){
     // Preserve the original margin arithmetic and floating-point operation order.
     const ripe=band.seed/band.cover,w=band.cover;
     hh=h+(.208-ripe*.082-h)*w;
-    ss=s+(.57+variation*.045-ripe*.025-s)*w;
-    ll=l+(.202+ripe*.034+variation*.025-l)*w;
+    ss=s+(.45+variation*.045-ripe*.025-s)*w;
+    ll=l+(.315+ripe*.045+variation*.030-l)*w;
   }
   const pasture=northPastureAt(x,z);
   // Most recycled grass rows are outside this authored field. No per-row
   // closure or temporary HSL object is allocated on their unchanged path.
   if(pasture.cut===0&&pasture.uncut===0)return color.setHSL(hh,ss,ll);
   const cut=pasture.cut,uncut=pasture.uncut;
-  hh+=(.247-hh)*cut;ss+=(.61-ss)*cut;ll+=(.151+variation*.025-ll)*cut;
-  hh+=(.207-hh)*uncut;ss+=(.59-ss)*uncut;ll+=(.185+variation*.028-ll)*uncut;
+  hh+=(.241-hh)*cut;ss+=(.45-ss)*cut;ll+=(.262+variation*.030-ll)*cut;
+  hh+=(.207-hh)*uncut;ss+=(.46-ss)*uncut;ll+=(.300+variation*.035-ll)*uncut;
   return color.setHSL(hh,ss,ll);
 }
 
@@ -209,6 +211,6 @@ export function createMeadowDistance({THREE,scene,canGrow,heightAt,managedAt,low
       }
     }
     mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
-    if(pointRowView){if(!renderView)renderView=createMiddlePastureRenderView({THREE,legacy:mesh,geometries,enabled:true});else renderView.refresh();}
+    if(pointRowView){if(!renderView)renderView=createMiddlePastureRenderView({THREE,legacy:mesh,geometries,enabled:true});renderView.refresh({x0:cx*CELL,z0:cz*CELL,x1:(cx+1)*CELL,z1:(cz+1)*CELL,reach:102.2});}
   }};
 }

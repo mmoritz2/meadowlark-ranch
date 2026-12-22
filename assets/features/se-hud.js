@@ -720,8 +720,10 @@ body.se-riding-flight #seRidePace,body.se-riding-foot #seRidePace{display:none}
   }catch(e){ return null; }
  }
  const _wv=new G.THREE.Vector3();
+ let wayAt=0,wayHeld=null;   // the save is read for this, so four times a second is plenty
  function tickWay(){
-  const tg=wayTarget(), cam=G.camera, p=G.horse&&G.horse.player;
+  const wayNow=performance.now();if(wayNow-wayAt>250){wayAt=wayNow;wayHeld=wayTarget();}
+  const tg=wayHeld, cam=G.camera, p=G.horse&&G.horse.player;
   let show=!!(tg&&cam&&p)&&!(G.course&&G.course.get&&G.course.get())&&!menu.classList.contains('on');
   if(show){
    const d=Math.hypot(tg.position.x-p.pos.x,tg.position.z-p.pos.z);

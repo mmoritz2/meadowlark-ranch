@@ -75,7 +75,7 @@ test('snow keeps its single resident texture slot beside the current soil and gr
  assert.equal(paths.length,11,'One existing packed soil surface loads after synchronous construction');
  assert.equal(paths.filter(p=>p.endsWith('sandy_gravel_02_surface.png')).length,1);
  assert.equal(paths.filter(p=>p.includes('snow')).length,1);
- assert.equal(shader.uniforms.terrainSnow.value.name,'./assets/textures/cold/snow_02_diff_2k.webp');
+ assert.equal(shader.uniforms.terrainSnow.value.name,'./assets/textures/ground/snow_diff.webp');
  assert.equal(shader.uniforms.terrainSnow.value.colorSpace,T.SRGBColorSpace);assert.equal(shader.uniforms.terrainSnow.value.wrapS,T.RepeatWrapping);
  assert.deepEqual(Object.keys(shader.uniforms).sort(),['terrainRock','terrainForest','forestMask','meadowDetail','stoneDetail','litterDetail','meadowARM','stoneARM','litterARM','wetWeather','soilDetail','soilReady','terrainSoil','terrainSnow'].sort());
  assert.equal(m.map,grass);assert.equal(m.bumpMap,bump);assert.equal(m.transparent,false);assert.equal(m.depthWrite,true);

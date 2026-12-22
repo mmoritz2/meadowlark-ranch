@@ -6,8 +6,9 @@
    also have a real animal's body in assets/models/pets/manifest.json (the European Dragon by Regina Cachoa,
    Fawn_A1 by Assets_Animated and the Prowler Dragon Variant Rig by DM-913, all CC BY 4.0, credited in
    assets/models/pets/ATTRIBUTION.md; the wyvern's flight and idle were animated here); the drawn body here
-   is what shows while that model loads, and for good if it cannot be used. The Cinder Chick is drawn only:
-   the game's own chick in flame-coloured down, with a crest and tail plumes of flame; so is the Gryphling.
+   is what shows while that model loads, and for good if it cannot be used. The Cinder Chick is the game's
+   own scanned chick in burnt down over live coals; the Gryphling is the scanned cat's body as a lion cub
+   with an eagle's head, ruff and layered wings of its own (assets/pet-gryphling.js).
 
    The effects are laid on the pet's root, so they stay with the real body when it takes over:
      · Emberling: a warm glow under the throat and belly, a sneeze now and then when it sniffs (a puff of
@@ -104,9 +105,8 @@ export function install(G){
   PM.addSpecies('wyvern',W);}
 
  /* ================================================================ Gryphling ================== */
- /* a griffin cub, drawn: an eagle's white head and hooked beak, a lion cub's golden body and tufted tail,
-    feathered wings; golden dust when it takes off. (The realistic Cragle body is not in yet: its file has
-    no walk.) */
+ /* a griffin cub: an eagle's white head and hooked beak, a lion cub's golden body and tufted tail, feathered
+    wings; golden dust when it takes off. The drawn body shows until the real one has loaded. */
  const GG='#c9a24a',GB='#f0dca0',GW='#f6f0e2',GD='#8a6424';
  PM.addSpecies('gryphling',{kind:'quad',h:.6,len:.56,w:.28,piv:.3,K:.045,cadence:1.25,
   body:mirror([[0,.30,.10,.115,1,.95,1.1,GG],[0,.31,-.10,.115,1,.95,1.05,GG],[0,.40,.17,.075,1,1.15,1,GW],[0,.2,.04,.11,1,.6,1.7,GB,1],[0,.37,.2,.075,1.05,1,.9,GW,1]]),
@@ -156,7 +156,7 @@ export function install(G){
    if(on&&!E.spine){const B=[];R.inst.model.traverse(b=>{if(b.isBone&&/spine|pelvis/i.test(b.name)&&!/end/i.test(b.name))B.push(b);});E.spine=B.length?B:null;}
    for(let i=0;i<E.spots.length;i++){const s=E.spots[i];if(!on||!E.spine){s.visible=false;continue;}s.visible=true;
     const b=E.spine[Math.min(E.spine.length-1,Math.floor(i/2)%E.spine.length)];b.getWorldPosition(_v);P.group.worldToLocal(_v);
-    s.position.set(_v.x+(i%2?.045:-.045),_v.y+.075,_v.z+(i>3?-.05:0));s.material.opacity=.42+.18*Math.sin(t*1.4+i*1.9);}
+    s.position.set(_v.x+(i%2?.045:-.045),_v.y+.075,_v.z+(i>3?-.05:0));s.material.opacity=.10+.06*Math.sin(t*1.4+i*1.9);}   // a breath of light: the real coat has its own dapples
   },
  });
 
@@ -176,10 +176,13 @@ export function install(G){
    for(const [a,c,h] of [[0,'#ff5a14',.11],[-.35,'#ff9a1a',.09],[.35,'#ff9a1a',.09]]){const m=K.mesh(K.CONE,fm(c),tail,0,0,0,.02,h,.012);m.rotation.set(-2.2,0,a);}
    if(P.extra.halo)P.extra.halo.visible=false;   // the big shared halo reads as an orange haze round a small bird: a small warm glow instead
    const glow=glowSprite('#ff7a2a',.2,.36,.32);glow.position.set(0,.22,0);root.add(own(P,glow));P.extra.fireGlow=glow;
-   const tr=points(40,.05,true);attachWorld(P,tr);P.extra.trail=tr;P.extra.burst=points(16,.05,false);root.add(own(P,P.extra.burst.o));};
+   const tr=points(40,.05,true);attachWorld(P,tr);P.extra.trail=tr;P.extra.burst=points(16,.05,false);root.add(own(P,P.extra.burst.o));
+   /* the real chick's crest: three small tongues of flame that stand on its own head bone */
+   P.extra.flames=[['#ff5a14',.050,.115],['#ff9a2a',.036,.085],['#ffe08a',.020,.050]].map(([c,w,h])=>{const f=glowSprite(c,0,w,h);root.add(own(P,f));return f;});};
   S.fx=(P,c,st,dt,t,o)=>{const E=P.extra;
    if(E.crest){const k=1+.12*Math.sin(t*17)+.08*Math.sin(t*29);E.crest.scale.set(1,k,1);}
    if(E.plumes)E.plumes.rotation.x=.08*Math.sin(t*9);
+   {const on=realOn(P);if(on){headWorld(P,_v);P.group.worldToLocal(_v);}E.flames.forEach((f,i)=>{f.visible=on;if(!on)return;const k=1+.16*Math.sin(t*(15+i*5)+i)+.10*Math.sin(t*(27+i*3));f.scale.y=[.115,.085,.050][i]*k;f.position.set(_v.x+.006*Math.sin(t*9+i),_v.y+(S.crestY||.105)+f.scale.y*.36,_v.z-.012);f.material.opacity=[.42,.5,.55][i]*(.85+.15*Math.sin(t*21+i*2));});}
    if(E.fireGlow)E.fireGlow.material.opacity=.16+.06*Math.sin(t*5.3);
    const tr=E.trail;if(tr){if(!tr.o.parent&&P.group.parent&&G.scene)G.scene.add(tr.o);
     if(o.flying){E.trT=(E.trT||0)-dt;if(E.trT<=0){E.trT=.05;_v.set((Math.random()-.5)*.06,.18,-.14).applyMatrix4(P.group.matrixWorld);spawn(tr,_v.x,_v.y,_v.z,(Math.random()-.5)*.15,-.05,(Math.random()-.5)*.15,.5+Math.random()*.4,new THREE.Color(Math.random()<.5?'#ff6a1a':'#ffd040'));}}

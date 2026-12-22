@@ -1,5 +1,6 @@
 /* Saved appearance on the realistic horse. Skinning, clip curves, source geometry
  * and Western tack are untouched; every modified material belongs to one actor. */
+import {setNativeHorsePoints} from './native-horse-materials.js?v=horse-surface-1';
 const MARKS={none:0,dapple:1,appaloosa:2,pinto:3,roan:4,points:5,leopard:6,sooty:7,dun:8,metal:9};
 const MARKS2={none:0,blaze:1,snip:2,socks:3,stockings:4,star:5};
 const neutralMaps=new Map();
@@ -155,6 +156,8 @@ export function configureNativeCustomization({THREE,rig,horse,defaults}={}){
   u.nrTail.value.set(tailCustom?horse.tailCol:validColor(horse.colors?.mane)?horse.colors.mane:colors.mane||'#332214');
   u.nrManeOn.value=maneCustom?1:0;u.nrTailOn.value=tailTint?1:0;
  }
+ const natural=v=>validColor(v)?v:null;
+ setNativeHorsePoints({THREE,rig,body:natural(horse.colors?.body)||colors.body,mane:natural(horse.colors?.mane)||colors.mane,mark:horse.mark??marks.mark});
  state.applied={body:!!neutral,mark:neutral?(horse.mark??marks.mark??'none'):'authored',mark2:horse.mark2||null,mane:maneCustom,tail:tailTint};
  return state;
 }
