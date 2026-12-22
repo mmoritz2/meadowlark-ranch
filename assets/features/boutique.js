@@ -29,9 +29,9 @@ export function install(G){
 
  /* ---- hand each kind to the system that runs it ---- */
  const ICON={lights:'🏮',garden:'🌷',pets:'🐾',holiday:'🎄',buildings:'🏡'};
- const money=i=>i.gems?{gems:i.gems}:{price:i.coins};
+ const money=i=>i.gems?{gems:i.gems}:{price:i.coins},built=new Set();   // built: my buildings that are standing
  for(const i of byKind('decor'))T.DECOR_CAT[i.id]={label:i.name,emoji:ICON[i.cat]||'🪵',cat:i.cat==='garden'?'garden':i.cat==='pets'?'stable':'yard',...money(i),r:i.r,...(i.flat?{flat:true}:{}),boutique:true,blurb:i.desc,mk(){}};
- if(G.ranch&&G.ranch.BUILDINGS)for(const i of byKind('building'))G.ranch.BUILDINGS[i.id]={label:i.name,emoji:ICON.buildings,price:i.coins,pts:i.pts,r:0,precise:true,blurb:i.desc,boutique:true,mk:()=>art.create(i.id)};
+ if(G.ranch&&G.ranch.BUILDINGS)for(const i of byKind('building'))G.ranch.BUILDINGS[i.id]={label:i.name,emoji:ICON.buildings,price:i.coins,pts:i.pts,r:0,precise:true,blurb:i.desc,boutique:true,mk:()=>{const m=art.create(i.id);if(m)built.add(m);return m;}};
  const HS=G.mastery&&G.mastery.HS;
  if(HS){
   for(const i of byKind('horse'))G.mastery.ACC.push({id:i.id,slot:i.slot,lbl:i.name,desc:i.desc,...(i.gems?{g:i.gems}:{c:i.coins}),col:i.col,col2:i.col2,boutique:true});
@@ -77,19 +77,21 @@ export function install(G){
  let printT=0;
  function showPrint(cv,i){const now=performance.now();if(now-printT<1500)return;printT=now;let el=document.getElementById('bqPrint');if(!el){el=document.createElement('div');el.id='bqPrint';el.setAttribute('aria-hidden','true');el.style.cssText='position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:60;pointer-events:none;transform:translate(-50%,12px);opacity:0;transition:opacity .3s,transform .3s;filter:drop-shadow(0 8px 18px rgba(20,12,6,.45))';document.body.appendChild(el);}
   const c=document.createElement('canvas');c.width=Math.min(640,cv.width);c.height=Math.round(c.width*cv.height/cv.width);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);c.style.cssText='display:block;width:min(38vw,320px);height:auto;border-radius:3px';el.replaceChildren(c);const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;if(calm)el.style.transition='none';requestAnimationFrame(()=>{el.style.opacity='1';el.style.transform='translate(-50%,0)';});clearTimeout(showPrint.t);showPrint.t=setTimeout(()=>{el.style.opacity='0';el.style.transform=calm?'translate(-50%,0)':'translate(-50%,12px)';},3400);void i;}
- const calmQ=matchMedia('(prefers-reduced-motion: reduce)');let slow=0;
+ const calmQ=matchMedia('(prefers-reduced-motion: reduce)');let slow=0,laps=0;
  const pos={x:0,y:0,z:0,heading:0,speed:0,riding:true},smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
  G.on('tick',(dt,t)=>{
   pos.x=player.pos.x;pos.z=player.pos.z;pos.y=W.groundH(pos.x,pos.z)+(player.y||0);pos.heading=player.heading;pos.speed=player.speed;pos.riding=!player.onFoot;
   trails.tick(dt,t,pos,G.camera||G.cam&&G.cam.camera,calmQ.matches);
-  slow+=dt;if(slow>.4){slow=0;const d=G.time.dayT(),elev=-12+66*(.5-.5*Math.cos(d*Math.PI*2));decor.setNight(1-smooth(-4,14,elev));
+  slow+=dt;if(slow>.4){slow=0;const d=G.time.dayT(),elev=-12+66*(.5-.5*Math.cos(d*Math.PI*2));decor.setNight(1-smooth(-4,14,elev));if(++laps%5===0)layLight();
    const R=player.rider;try{gearKey=wear.rider(R,on,gearKey);}catch(e){if(!wear.warned){wear.warned=1;console.warn('boutique rider gear',e);}}
    try{petKey=wear.pet(G.pets&&G.pets.comp&&G.pets.comp(),on.collar,petKey);}catch(e){if(!wear.warnedPet){wear.warnedPet=1;console.warn('boutique collar',e);}}}
   if(!calmQ.matches)animate(dt,t);
  });
+ /* lamplight follows the ground under each piece, and under a piece that was just moved */
+ function layLight(){for(const o of(G.ranchSys&&G.ranchSys.decorObjs)||[])if(o.g&&boutiqueItem(o.d.t))decor.drape(o.g,W.groundH);for(const m of built){if(m.parent&&m.parent.parent)decor.drape(m,W.groundH);else if(m.parent)built.delete(m);}}
  /* sails, water and flames that are standing near enough to see */
  let sails=[],sailT=0;
- function animate(dt,t){sailT-=dt;if(sailT<0){sailT=2;sails=[];const b=(fresh().land||{}).b||{};if(Object.values(b).some(x=>x.t==='bq_windmill'))scene.traverse(o=>{if(o.name==='Boutique | turning sails')sails.push(o);});}for(const o of sails)o.rotation.z+=dt*.55;decor.materials.flame.emissiveIntensity=1.7+.5*Math.sin(t*9.1)+.35*Math.sin(t*23.7);wear.tick(dt,t);}
+ function animate(dt,t){sailT-=dt;if(sailT<0){sailT=2;sails=[];const b=(fresh().land||{}).b||{};if(Object.values(b).some(x=>x.t==='bq_windmill'))scene.traverse(o=>{if(o.name==='Boutique | turning sails')sails.push(o);});}for(const o of sails)o.rotation.z+=dt*.55;decor.materials.flame.uniforms.time.value=t;wear.tick(dt,t);}
 
  /* ---- the shop shelf ---- */
  let cat='all';
