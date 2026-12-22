@@ -216,7 +216,10 @@ export function install(G){
   const cam=G.camera, m=player.mesh, sc=m.scale.x||1;
   if(player.rider&&player.rider.g&&player.rider.g.visible)player.rider.g.visible=false;
   const bob=Math.sin((player.phase||0)*2)*0.03*Math.min(1,sp/4);
-  FP.eye.set(m.position.x+Math.sin(player.heading)*0.35*sc,m.position.y+2.15*sc+bob,m.position.z+Math.cos(player.heading)*0.35*sc);
+  // Aloft on a winged horse the rider sits back a little, and both wings beat into the edges of the view.
+  FP.air=(FP.air||0)+((player.flying&&rig()?.nativeFantasy?.pair?1:0)-(FP.air||0))*Math.min(1,dt*1.8);
+  const fore=(0.35-0.90*FP.air)*sc;
+  FP.eye.set(m.position.x+Math.sin(player.heading)*fore,m.position.y+(2.15+0.10*FP.air)*sc+bob,m.position.z+Math.cos(player.heading)*fore);
   cam.position.lerp(FP.eye,1-Math.exp(-28*dt));
   if(!FP.drag&&Math.abs(player.speed)>0.5){FP.yaw+=(0-FP.yaw)*Math.min(1,dt*1.5);}
   const yaw=player.heading+FP.yaw;

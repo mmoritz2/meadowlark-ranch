@@ -360,10 +360,13 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  // horse and rider in the world every frame, behind the camera or not. An actor
  // is the outermost group that still has a body-sized reach.
  const at=new T.Vector3(),origin=new T.Vector3();let actorTurn=0;
+ let wide=0;                                              // how far the last extent() reached with its wings
  function extent(root){
   if(root.staleBelow)root.updateMatrixWorld();
-  origin.setFromMatrixPosition(root.matrixWorld);let far=0;
+  origin.setFromMatrixPosition(root.matrixWorld);let far=0;wide=0;
   const scan=o=>{
+   // Wings are part of the animal: they count for where it can be seen, not for how near it is.
+   if(o.isInstancedMesh&&o.userData.actorPart&&o.boundingSphere){if(o.visible)wide=Math.max(wide,at.copy(o.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(origin)+o.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis());return true;}
    if(o.isPoints||o.isLine||o.isInstancedMesh||o.isLight)return false; // skipping a light would recompile every lit material
    if(!o.visible)return true;
    at.setFromMatrixPosition(o.matrixWorld);let more=0;
@@ -386,7 +389,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   while(!actor&&reach===Infinity&&root!==o){let next=o;while(next.parent!==root)next=next.parent;root=next;actor=actors.get(root);reach=actor?actor.reach:extent(root);}
   if(!actor){
    if(reach===Infinity)return;
-   actor={root,reach,sphere:new T.Sphere(new T.Vector3(),reach),shown:true,distance:0,phase:actors.size,part:0};
+   actor={root,reach,wide,sphere:new T.Sphere(new T.Vector3(),reach),shown:true,distance:0,phase:actors.size,part:0};
    actors.set(root,actor);setRenderDetail(root,actor);
   }
   r.actor=actor;r.actorParent=o.parent;
@@ -399,11 +402,11 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   let i=0;const turn=actorTurn++%Math.max(1,actors.size);
   for(const [root,a] of actors){
    if(!root.parent){root.cullSphere=null;root.asleep=false;clearRenderDetail(root);actors.delete(root);continue;}
-   if(i++===turn){const now=extent(root);if(now===Infinity){root.cullSphere=null;root.asleep=false;clearRenderDetail(root);actors.delete(root);continue;}a.reach=Math.max(now,a.reach*.97);}
+   if(i++===turn){const now=extent(root);if(now===Infinity){root.cullSphere=null;root.asleep=false;clearRenderDetail(root);actors.delete(root);continue;}a.reach=Math.max(now,a.reach*.97);a.wide=wide;}
    // Position now, not last frame's matrix: a rider may just have been moved.
    if(root.parent===scene&&root.matrixAutoUpdate)a.sphere.center.copy(root.position);
    else{at.copy(root.position);a.sphere.center.copy(at.applyMatrix4(root.parent.matrixWorld));}
-   a.sphere.radius=a.reach+.5;a.distance=Math.max(0,a.sphere.center.distanceTo(eye)-a.reach);
+   a.sphere.radius=Math.max(a.reach,a.wide)+.5;a.distance=Math.max(0,a.sphere.center.distanceTo(eye)-a.reach);
    a.shown=root.visible&&actorFrustum.intersectsSphere(a.sphere);root.cullSphere=a.sphere;
    // Out of sight its parts are placed every eighth frame, or when a shadow or a reflection needs them.
    root.asleep=!a.shown&&(T.Object3D.restFrame+a.phase&7)!==0;

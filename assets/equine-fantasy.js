@@ -1,6 +1,6 @@
 // Shared fantasy horse artwork, extracted from the ranch renderer.
 import {fantasyPaint,paintFantasyCoat} from './fantasy-coat-paint.js?v=creatures-1';
-import {createFeatheredWings} from './feathered-wings.js?v=creatures-1';
+import {createFeatheredWings} from './feathered-wings.js?v=bird-wings-1';
 const FANTASY_CFG={
  fire:  {ramp:['#2a0c04','#d23a10','#ffd24a'], glow:0.85, rough:0.82},
  galaxy:{ramp:['#0a0818','#3a2a72','#caa8ff'], glow:0.8,  rough:0.78},
@@ -142,9 +142,9 @@ const _sunW=new THREE.Vector3(),_sunV=new THREE.Vector3();
 /* Pose one horse's pair of wings. open: 0 folded along the barrel, 1 spread. beat: the
    phase of the wingbeat, 0..1. Both wings of a pair share one set of instance matrices —
    the pivots are mirrored, so a wing does the same thing in its own frame. */
-function poseWings(pair,open,beat,t){
+function poseWings(pair,open,beat,t,motion){
  if(!pair||!pair.length)return;
- if(pair[0].userData.kind==='feather'){feathers.pose(pair,open,beat,t);return;}
+ if(pair[0].userData.kind==='feather'){feathers.pose(pair,open,beat,t,motion);return;}
  if(!pair[0].userData.mem)return;
  const S=WING.S, o=Math.max(0,Math.min(1,open)), L=(a,b)=>a+(b-a)*o;
  const ph=(beat||0)*Math.PI*2;
@@ -332,7 +332,7 @@ function dragonWingGeo(pair,mA,mB,mC,f,up,t,open){
  for(let i=0;i<F;i++)rib(_dwri,_dtip[i],0.024,0.005);
  bp.needsUpdate=true; bg.computeVertexNormals();
 }
-const buildPegasusWings=()=>feathers.build();
+const buildPegasusWings=options=>feathers.build(options);
 const DRAGON_TINT={
  ice:   {web:'#8fe4ff',root:'#1d4f6e',bone:'#183848',glow:'#bff0ff',head:'#3f86ad',ridge:'#cdeeff'},
  fire:  {web:'#ff8a3a',root:'#5e1a06',bone:'#2a0e05',glow:'#ffb04a',head:'#8e2a08',ridge:'#ffd24a'},

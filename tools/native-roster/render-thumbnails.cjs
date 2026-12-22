@@ -26,20 +26,26 @@ window.nativeRosterThumbnail=async key=>{
  }
  paused=true;controls.autoRotate=false;controls.resetMotion();motion?.set('rest');motion?.update(0);accessories?.update(0);
  ring.visible=false;scene.fog=null;renderer.setPixelRatio(1);renderer.setSize(640,480);
- camera.aspect=640/480;camera.updateProjectionMatrix();headView=false;
- const bounds=breedStudioInspect().bounds;
- controls.target.fromArray(bounds.min).add(new THREE.Vector3().fromArray(bounds.max)).multiplyScalar(.5);
+ camera.clearViewOffset();camera.aspect=640/480;camera.updateProjectionMatrix();headView=false;draw();
+ // Every point that is drawn. A feather is one shape used many times, so each is measured where it stands.
+ const point=new THREE.Vector3(),place=new THREE.Matrix4(),box=new THREE.Box3(),bounds=new THREE.Box3();
+ const visit=use=>horse.traverse(mesh=>{if(!mesh.isMesh||!mesh.visible)return;const positions=mesh.geometry.attributes.position;
+  if(mesh.isInstancedMesh){box.setFromBufferAttribute(positions);
+   for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,place);place.premultiply(mesh.matrixWorld);
+    for(let c=0;c<8;c++)use(point.set(c&1?box.max.x:box.min.x,c&2?box.max.y:box.min.y,c&4?box.max.z:box.min.z).applyMatrix4(place));}
+   return;}
+  for(let i=0;i<positions.count;i++)use(mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld));
+ });
+ horse.updateMatrixWorld(true);visit(p=>bounds.expandByPoint(p));bounds.getCenter(controls.target);
  const direction=new THREE.Vector3(-.84,.12,.55).normalize();
  const right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),direction).normalize();
- const up=new THREE.Vector3().crossVectors(direction,right),point=new THREE.Vector3();
+ const up=new THREE.Vector3().crossVectors(direction,right);
  const tanV=Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));let distance=1.4;
- horse.updateMatrixWorld(true);
- horse.traverse(mesh=>{if(!mesh.isMesh||!mesh.visible)return;const positions=mesh.geometry.attributes.position;
-  for(let i=0;i<positions.count;i++){mesh.getVertexPosition(i,point);point.applyMatrix4(mesh.matrixWorld).sub(controls.target);
-   const depth=point.dot(direction);distance=Math.max(distance,depth+Math.abs(point.dot(right))/(tanV*camera.aspect*.88),depth+Math.abs(point.dot(up))/(tanV*.86));}
- });
+ visit(p=>{p.sub(controls.target);const depth=p.dot(direction);distance=Math.max(distance,depth+Math.abs(p.dot(right))/(tanV*camera.aspect*.88),depth+Math.abs(p.dot(up))/(tanV*.86));});
  controls.minDistance=.1;controls.maxDistance=distance*2;camera.position.copy(controls.target).addScaledVector(direction,distance*1.025);camera.lookAt(controls.target);draw();
- const geometry=breedStudioInspect(),state=JSON.parse(render_game_to_text());
+ const geometry=breedStudioInspect(),screen=new THREE.Box3();camera.updateMatrixWorld();visit(p=>screen.expandByPoint(p.project(camera)));
+ geometry.projected={left:screen.min.x,right:screen.max.x,top:screen.max.y,bottom:screen.min.y};
+ const state=JSON.parse(render_game_to_text());
  const blob=await new Promise(resolve=>renderer.domElement.toBlob(resolve,'image/webp',.93));
  if(!blob||blob.type!=='image/webp')throw Error('WebP rendering unavailable');
  return{geometry,state,bytes:Array.from(new Uint8Array(await blob.arrayBuffer()))};
@@ -61,7 +67,7 @@ window.nativeRosterThumbnail=async key=>{
   for(const key of keys){
    const r=await page.evaluate(key=>nativeRosterThumbnail(key),key),g=r.geometry,p=g.projected;
    assert(g.finite,key+' nonfinite');assert(g.bones>=677,key+' missing full native rig');
-   assert(p.left>=-1.01&&p.right<=1.01&&p.top<=1.01&&p.bottom>=-1.01,key+' cropped');
+   assert(p.left>=-1.01&&p.right<=1.01&&p.top<=1.01&&p.bottom>=-1.01,key+' cropped '+JSON.stringify(p));
    const data=Buffer.from(r.bytes);fs.writeFileSync(path.join(out,key+'.webp'),data);
    records.push({key,sha256:hash(data),bytes:data.length,bones:g.bones,vertices:g.vertices,projectedBounds:p,asset:r.state.asset});
    console.log(JSON.stringify({key,bones:g.bones,bytes:data.length}));
