@@ -30,7 +30,7 @@ function vane(t,side,covert){
  return a*b*(side>0?.36:.64);
 }
 function featherShape(THREE,seg,narrow,broad,covert){
- const pos=[],uv=[],idx=[],n=narrow+broad+1;
+ const pos=[],uv=[],edge=[],idx=[],n=narrow+broad+1;                         // edge: 0 on the shaft, 1 on the outline
  for(let i=0;i<seg;i++){
   // Spend the rows where the outline turns, toward the tip.
   const u=i/seg,t=1-Math.pow(1-u,covert?2:2.1);
@@ -38,12 +38,12 @@ function featherShape(THREE,seg,narrow,broad,covert){
    const side=j<0?-1:1,f=j<0?-j/broad:j/narrow,w=f*vane(t,side,covert);
    // Both vanes fall away from the shaft, the narrow one more steeply.
    pos.push(t,.03-(covert?.15:side>0?.26:.22)*Math.pow(w,1.4),side*w);
-   uv.push((covert?.75:.25)-side*w*.24/.62,.006+t*.988);
+   uv.push((covert?.75:.25)-side*w*.24/.62,.006+t*.988);edge.push(f);
   }
  }
- pos.push(1,.03,0);uv.push(covert?.75:.25,.994);                             // the tip is one point
+ pos.push(1,.03,0);uv.push(covert?.75:.25,.994);edge.push(.75);                             // the tip is one point
  for(let i=0;i<seg;i++)for(let j=0;j<n-1;j++){const a=i*n+j,b=a+n;if(i===seg-1)idx.push(a,a+1,seg*n);else idx.push(a,a+1,b,a+1,b+1,b);}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('fwEdge',new THREE.Float32BufferAttribute(edge,1));g.setIndex(idx);g.computeVertexNormals();return g;
 }
 
 /* ---- the arm ----------------------------------------------------------------------------------- */
@@ -120,7 +120,7 @@ function plumage(){
    const list=r.mid!==undefined?T.mid:T.tips,at=r.mid!==undefined?r.mid:r.tip,i=Math.min(list.length-2,Math.floor(at)),to=list[i].map((v,n)=>mix(v,list[i+1][n],at-i));
    d=to.map((v,n)=>v-root[n]);let far=Math.hypot(...d);d=d.map(v=>v/far);far*=r.reach??1;const own=r.len*1.08;if(far>own){slide=far-own;long=1.08;}else long=far/r.len;
   }else{
-   const up=mix(slope(k,r.s),T.covert(r.s),r.c)*D2R,y=Math.sin(up),z=-Math.cos(up);d=[mix(-(y*f.n[1]+z*f.n[2])/Math.max(.35,f.n[0]),k==='ride'?-.13:-.05,smooth(.35,.95,r.s)*(1-smooth(1.1,1.5,r.s))),y,z];const l=Math.hypot(...d);d=d.map(v=>v/l);out=r.op;
+   const up=mix(slope(k,r.s),T.covert(r.s),r.c)*D2R,y=Math.sin(up),z=-Math.cos(up);d=[mix(-(y*f.n[1]+z*f.n[2])/Math.max(.35,f.n[0]),k==='ride'?-.13:-.05,smooth(.35,.95,r.s)*(1-smooth(1.1,1.5,r.s))),y,z];const l=Math.hypot(...d);d=d.map(v=>v/l);out=r.op;slide=(r.draw||0)*smooth(1.15,1.75,r.s);long*=1+slide;
   }
   const t=dot(d,f.t),b=dot(d,f.b);return {a:Math.atan2(b,t)+(r.kind?r.j*7*D2R:0),op:dot(d,f.n)/Math.hypot(t,b)+out,slide,long,up:Math.atan2(d[1],Math.hypot(d[0],d[2]))};
  }
@@ -147,9 +147,9 @@ function plumage(){
   let q=0,sum=0;for(let i=0;i<n;i++){const want=(i+.5)/n*all;while(q<400){const w=mix(1,crowd(s0+(q+.5)*step),tight);if(sum+w>want)break;sum+=w;q++;}const s=s0+(q+.5)*step,elbow=Math.exp(-(((s-1)/.22)**2)),thin=1-.75*smooth(2.35,2.95,s);   // the hand runs out to a point
    add(1,s,{...o,chord:o.chord>0?o.chord*thin:o.chord,lift:o.lift*mix(thin,1,.35),wid:o.wid*mix(thin,1,.55),len:len(s),lenF:(o.lenF??1)*(1+.35*elbow*smooth(.5,.8,o.c))*(o.c>.7&&!o.under&&i%2?.74:1),lod:i%2,span:s/3,row:at});}};
  const tipward=(a,b,c)=>through([[0,a],[1.2,b],[2,b],[3,c]]);
- cover(36,.30,2.96,{wid:.146,chord:-.012,lift:.022,op:-.050,c:.96,emarg:.8,rho:.13,flex:-.09,load:.03,shade:1},through([[0,.36],[1.2,.43],[2,.52],[2.6,.55],[3,.42]]));
- cover(38,.27,2.95,{wid:.126,chord:.002,lift:.037,op:-.062,c:.90,emarg:.6,rho:.125,flex:-.095,shade:1},through([[0,.28],[1.2,.325],[2,.40],[2.6,.41],[3,.31]]));
- cover(42,.24,2.94,{wid:.106,chord:.018,lift:.048,op:-.074,c:.80,emarg:.3,rho:.12,flex:-.10,shade:1},through([[0,.205],[1.2,.235],[2,.29],[2.6,.28],[3,.20]]));
+ cover(36,.30,2.96,{draw:.30,wid:.128,chord:-.012,lift:.022,op:-.050,c:.96,emarg:.8,rho:.13,flex:-.09,load:.03,shade:1},through([[0,.36],[1.2,.43],[2,.52],[2.6,.55],[3,.42]]));
+ cover(38,.27,2.95,{draw:.15,wid:.112,chord:.002,lift:.037,op:-.062,c:.90,emarg:.6,rho:.125,flex:-.095,shade:1},through([[0,.28],[1.2,.325],[2,.40],[2.6,.41],[3,.31]]));
+ cover(42,.24,2.94,{draw:.05,wid:.096,chord:.018,lift:.048,op:-.074,c:.80,emarg:.3,rho:.12,flex:-.10,shade:1},through([[0,.205],[1.2,.235],[2,.29],[2.6,.28],[3,.20]]));
  cover(47,.21,2.93,{wid:.084,chord:.036,lift:.054,op:-.085,c:.62,rho:.11,flex:-.11,shade:.985},through([[0,.145],[1.2,.160],[2,.195],[2.6,.180],[3,.13]]));
  cover(54,.19,2.92,{wid:.064,chord:.054,lift:.052,op:-.06,c:.42,rho:.09,flex:-.12,shade:.97},tipward(.105,.108,.084));
  cover(62,.18,2.91,{wid:.054,chord:.069,lift:.043,op:.02,c:.24,rho:.07,flex:-.13,wrap:.35,shade:.955},tipward(.082,.082,.066));
@@ -325,12 +325,12 @@ export function createFeatheredWings(THREE){
   const col=()=>({value:new THREE.Color('#fff')}),u=mat.userData.feather={fwTip:col(),fwTip2:col(),fwGlow:{value:new THREE.Color(0)},fwGlow2:{value:new THREE.Color(0)},fwFlow:{value:new THREE.Vector4(0,0,0,0)},fwKind:{value:kind},fwPearl:{value:0},fwTime:{value:0}};
   mat.onBeforeCompile=sh=>{
    Object.assign(sh.uniforms,u);
-   sh.vertexShader=HEAD+'varying vec3 vFw;\n'+sh.vertexShader
+   sh.vertexShader=HEAD+'attribute float fwEdge;varying vec4 vFw;\n'+sh.vertexShader
     .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
  {float fa=fwFlex.z*position.x,fc=cos(fa),fs=sin(fa);objectNormal.x-=fwFlex.z*(objectNormal.z*position.y-objectNormal.y*position.z);objectNormal.yz=vec2(fc*objectNormal.y-fs*objectNormal.z,fs*objectNormal.y+fc*objectNormal.z);
- objectNormal.x-=2.0*position.x*(fwFlex.x*objectNormal.y+(fwFixed.x+fwFlex.y)*objectNormal.z);}vFw=vec3(fwFixed.z,fwFixed.w,position.z);`)
+ objectNormal.x-=2.0*position.x*(fwFlex.x*objectNormal.y+(fwFixed.x+fwFlex.y)*objectNormal.z);}vFw=vec4(fwFixed.z,fwFixed.w,position.z,fwEdge);`)
     .replace('#include <begin_vertex>',BEND);
-   sh.fragmentShader='uniform vec3 fwTip,fwTip2,fwGlow,fwGlow2;uniform vec4 fwFlow;uniform float fwKind,fwTime,fwPearl;varying vec3 vFw;\n'+sh.fragmentShader
+   sh.fragmentShader='uniform vec3 fwTip,fwTip2,fwGlow,fwGlow2;uniform vec4 fwFlow;uniform float fwKind,fwTime,fwPearl;varying vec4 vFw;\n'+sh.fragmentShader
     .replace('#include <color_fragment>',`#include <color_fragment>
  float fwT=vMapUv.y,fwA=abs(vFw.z),fwL=dot(texture2D(map,vMapUv).rgb,vec3(.333));
  float fwDown=step(vFw.y,-.5);                      // down has no shaft to speak of, and no hard shade
@@ -345,6 +345,11 @@ export function createFeatheredWings(THREE){
   float a=mix(k.x,k.y,f*f*(3.0-2.0*f));diffuseColor.rgb*=1.0+mix(.20,.19,fwKind)*(a-.60)*(1.0-smoothstep(.30,.95,fwW*n))*smoothstep(.01,.09,fwA);
   n*=3.1;q=fwQ*n+vFw.x*90.0+(vFw.z>0.0?9.0:0.0);i=floor(q);f=fract(q);k=fract(sin(vec2(i,i+1.0)*78.233)*43758.5453);a=mix(k.x,k.y,f*f*(3.0-2.0*f));
   diffuseColor.rgb*=1.0+mix(.19,.12,fwKind)*(1.0-fwDown)*(a-.55)*(1.0-smoothstep(.35,1.0,fwW*n))*smoothstep(.008,.05,fwA);}
+ // The outline is not cut with scissors: the barbs end unevenly, in a fine saw that leans toward the tip, with a deeper
+ // nick here and there. Far off it is as good as smooth, so there it is left out.
+ {float n=mix(64.0,26.0,fwKind),q=fwQ*n+vFw.x*31.0+(vFw.z>0.0?7.0:0.0),i=floor(q),h=fract(sin(i*12.9898+vFw.x*78.233)*43758.5453),near=1.0-smoothstep(.35,1.1,fwW*n);
+  float bite=mix(.075,.045,fwKind)*(.35+h)*(1.0-fract(q))+step(.90,h)*mix(.22,.10,fwKind)*(1.0-fract(q));
+  if(fwDown<.5&&fwT>.12&&vFw.w>1.0-bite*near)discard;}
  // Where a few barbs have let go of each other, in other places on every feather.
  float fwE=fwA/(vFw.z>0.0?.36:mix(.64,.52,fwKind));
  for(int i=0;i<3;i++){vec2 h=fract(sin(vec2(vFw.x*91.7+float(i)*17.3,vFw.x*57.1+float(i)*31.9))*vec2(4375.85,2917.31));
@@ -386,7 +391,7 @@ export function createFeatheredWings(THREE){
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-10';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-11';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;
@@ -399,7 +404,7 @@ export function createFeatheredWings(THREE){
   const a=assets(),mats=[material(0),material(1)],dyn=(n,w)=>{const b=new THREE.InstancedBufferAttribute(new Float32Array(n*w),w);b.setUsage(THREE.DynamicDrawUsage);return b;};
   const inst=kinds.map(r=>dyn(r.length,16)),flex=kinds.map(r=>dyn(r.length,3)),colors=kinds.map(r=>new THREE.InstancedBufferAttribute(new Float32Array(r.length*3),3));
   // Outlines and fixed numbers are shared; only the bend of each feather belongs to this pair.
-  const geos=a.shape.map(level=>level.map((g,i)=>{const o=new THREE.BufferGeometry();for(const n of ['position','normal','uv'])o.setAttribute(n,g.attributes[n]);o.setIndex(g.index);o.setAttribute('fwFixed',a.fixed[i]);o.setAttribute('fwFlex',flex[i]);return o;}));
+  const geos=a.shape.map(level=>level.map((g,i)=>{const o=new THREE.BufferGeometry();for(const n of ['position','normal','uv','fwEdge'])o.setAttribute(n,g.attributes[n]);o.setIndex(g.index);o.setAttribute('fwFixed',a.fixed[i]);o.setAttribute('fwFlex',flex[i]);return o;}));
   // A wearer without a shoulder to show gets none of its down.
   const data={kind:'feather',mats,inst,flex,colors,geos,shoulder:!!shoulder,coat:coat||null,uniforms:mats.map(x=>x.userData.feather),nC:covert.length,lod:1,tick:0,seen:0,still:-1};
   const eye=new THREE.Vector3(),here=new THREE.Vector3(),centre=new THREE.Vector3(.95,.25,-.65);
