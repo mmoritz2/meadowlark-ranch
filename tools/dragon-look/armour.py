@@ -219,7 +219,7 @@ class Armour:
                     if not len(hit): continue
                     p = hit[0]; _, n, _ = self.S.nearest(p); w = self.skin_weight(p, .02); self.scale(p, n[0], -UP + d * .1, 0.050, .0225, .0080, w, k * .39 + front * .1, kind=SPIKE, rows=5, cols=5, point=.45, sink=.002)
                 for k, (y, long) in enumerate([(.172, .080), (.215, .112), (.262, .092), (.305, .060)]):
-                    ring = P[np.abs(P[:, 1] - y) < .025]; cc = np.array([(ring[:, 0].min() + ring[:, 0].max()) / 2, y, (ring[:, 2].min() + ring[:, 2].max()) / 2]); hit = self.S.ray(cc + BACK * .25, -BACK); p = hit[0]; _, n, _ = self.S.nearest(p); self.spike(p, BACK + UP * .25, UP * .9 + BACK * .55, long, .0155, self.skin_weight(p, .02), k * .31, flat=.62, bend=.62, sink=1.5, rows=8)
+                    ring = P[np.abs(P[:, 1] - y) < .025]; cc = np.array([(ring[:, 0].min() + ring[:, 0].max()) / 2, y, (ring[:, 2].min() + ring[:, 2].max()) / 2]); hit = self.S.ray(cc + BACK * .25, -BACK); p = hit[0]; _, n, _ = self.S.nearest(p); self.spike(p, BACK + UP * .25, UP * .9 + BACK * .55, long, .0155, self.skin_weight(p, .02), k * .31, flat=.62, bend=.40, sink=1.0, rows=8)
 
     def build(self):
         for q in ('lyre', 'fork', 'lance'): self.horns(q); self.crest(q)
