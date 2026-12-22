@@ -8,6 +8,9 @@ Original to this game: the scales, plates, horns, jaw frill, crests, spines, tai
 modelled by our own programs. No photograph, texture or model of another game was used, and nothing from
 the two creators' lizard dragons.
 
+The menu pictures `assets/breed-thumbnails/horse-emberdrake.webp`, `horse-verdant.webp` and
+`horse-frostdrake.webp` are photographs of these three models, saddle and bridle included.
+
 Sizes: relief 2048, mask 1024, wing veins 512, shared by all three dragons.
 
 Not original: the first part of the `.bin` file is offsets to, and skin weights smoothed from, the horse by
