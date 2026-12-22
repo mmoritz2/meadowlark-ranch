@@ -44,12 +44,12 @@ export function createHud(G,{flights,onStop,onAgain,onNext,onDone,name=()=>'',hi
  const thumbs=()=>document.body.classList.contains('touch')||matchMedia('(pointer:coarse)').matches;
  card.addEventListener('click',e=>{const a=e.target.closest('[data-air]')?.dataset.air;if(a==='again')onAgain();else if(a==='next')onNext();else if(a==='done')onDone();});
  const title=chip.querySelector('b'),line=chip.querySelector('span'),dots=chip.querySelector('.air-dots');
- function tell(text,seconds=4.2){if(quiet||!text)return;say.textContent=text;say.hidden=false;sayT=seconds;}
+ function tell(text,seconds=4.2){if(quiet||!text)return;say.textContent=thumbs()?text:text.replace(/\b(Hold|Tap) Wings\b/g,'$1 Space');say.hidden=false;sayT=seconds;}
  return{
   begin(flight){f=flight;if(tut===null)tut=globalThis._flyTut||0;globalThis._flyTut=1;document.body.classList.remove('air-card-open');quiet=!!f.spec.quiet;last='';sayT=0;say.hidden=card.hidden=arrow.hidden=true;document.body.classList.add('air-school');
    if(quiet){chip.hidden=true;stopB.classList.add('lone');document.body.appendChild(stopB);}else{stopB.classList.remove('lone');chip.appendChild(stopB);chip.hidden=false;}
    wings.hidden=downB.hidden=!thumbs();downB.hidden=true;title.textContent=name(f);dots.innerHTML=f.herd?'':f.run.rings.map(()=>'<i></i>').join('');
-   if(!quiet)tell(thumbs()?'Hold Wings to take off.':'Hold Space to take off.',99);},
+   if(!quiet)tell('Hold Wings to take off.',99);},
   phase(p,flight){if(!f)return;if(p==='air'){say.hidden=true;sayT=0;downB.hidden=!thumbs();if(!f.told){f.told=1;tell(hint(f),6);}else if(flight.downOn)tell('Coming down. Tap Wings to stay up.',3);}
    if(p==='down'){wings.hidden=downB.hidden=arrow.hidden=say.hidden=true;press().beat=press().down=false;}},
   say:tell,

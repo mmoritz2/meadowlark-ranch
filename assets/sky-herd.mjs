@@ -86,7 +86,7 @@ void main(){vec3 v=normalize(cameraPosition-vW),f=normalize(cross(dFdx(vW),dFdy(
  #include <colorspace_fragment>
 }`;
 /* The beat: the arm comes down first, the hand follows; on the way up the wing folds a little and the feathers open. */
-const WING_V=COMMON+`attribute float side;attribute float along;attribute float back;attribute vec3 iBody;varying vec3 vC;
+const WING_V=COMMON+`attribute float side;attribute float along;attribute float back;attribute vec3 iBody;varying vec3 vC,vS;
 void main(){vec3 p=position;float beat=iB.z*6.2832,amp=iB.w,u=along,x=abs(p.x);
  float arm=(.16+.55*amp*sin(beat)-.05*amp),hand=.62*amp*sin(beat-1.05)+.10;
  float inner=min(x,1.95),outer=max(x-1.95,0.),fold=amp*max(cos(beat),0.)*.42;
@@ -94,12 +94,12 @@ void main(){vec3 p=position;float beat=iB.z*6.2832,amp=iB.w,u=along,x=abs(p.x);
  float y=p.y*cos(arm);p.x=side*(q.x+.02);p.y=q.y+y+sin(beat*1.+2.4)*0.+sin(iB.z*6.2832+2.4)*.13*amp;
  p.y+=back*back*(.10*(1.-amp)+.22*amp*cos(beat+.5))*(.4+u);                   // the feathers give way to the air
  p.z-=fold*outer*.55+.05*u;
- vK=back;vT=u;vC=iBody;vec3 w=turnIn(p)+iA.xyz;vW=w;float an=mix(arm,a2,smoothstep(1.55,2.4,x));vN=turnIn(normalize(vec3(-side*sin(an),cos(an),(back-.35)*.42)));vec4 m=viewMatrix*vec4(w,1.);vD=-m.z;gl_Position=projectionMatrix*m;}`;
-const WING_F=LIGHT+`varying vec3 vN,vW,vC;varying float vD,vK,vT;
+ vK=back;vT=u;vC=iBody;vec3 w=turnIn(p)+iA.xyz;vW=w;float an=mix(arm,a2,smoothstep(1.55,2.4,x));vN=turnIn(normalize(vec3(-side*sin(an),cos(an),(back-.35)*.42)));vS=turnIn(vec3(side*cos(an),sin(an),0.));vec4 m=viewMatrix*vec4(w,1.);vD=-m.z;gl_Position=projectionMatrix*m;}`;
+const WING_F=LIGHT+`varying vec3 vN,vW,vC,vS;varying float vD,vK,vT;
 void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(vN);if(dot(n,v)<0.)n=-n;
  // three rows of feathers, each lying on the next; the lines fade away before they could flicker
  float r=vK<.26?0.:vK<.52?1.:2.,q=(vK-(r<.5?0.:r<1.5?.26:.52))/(r<.5?.26:r<1.5?.26:.48),k=vT*(r<.5?46.:r<1.5?36.:27.)+r*.5,a=abs(fract(k)-.5)*2.,seen=1.-smoothstep(.25,.9,fwidth(k)),tip=smoothstep(.62,1.,vT);
- float edge=smoothstep(.70,1.,a)*.20*seen+smoothstep(.82,1.,q+.16*a)*.20*step(r,1.5);vec3 base=vC*(1.-edge)*mix(1.,.82,tip*vK);n=normalize(n+vec3(0.,0.,0.)+(fract(k)-.5)*.22*seen*normalize(cross(n,vec3(0.,1.,.01))));
+ float edge=smoothstep(.70,1.,a)*.20*seen+smoothstep(.82,1.,q+.16*a)*.20*step(r,1.5);vec3 base=vC*(1.-edge)*mix(1.,.82,tip*vK);n=normalize(n+(fract(k)-.5)*.22*seen*vS);
  gl_FragColor=vec4(herdLight(base,n,v,.62*smoothstep(.15,.8,vK),vD),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
