@@ -1,0 +1,65 @@
+/* The wings of a foal who is still growing them. The bones, the way they fold and the way they beat are the grown
+ * pegasus's (feathered-wings.js); here every feather is only cut to the age of its wearer: at first grey down with
+ * the points of a few quills in it, then short first feathers with down left on the shoulder, then long ones, a
+ * little too big for her. Either wing may do something else than the other. */
+import {createFeatheredWings} from './feathered-wings.js?v=bird-wings-1';
+const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
+/* flight, big, small: how long the long feathers, the big coverts and the small ones are against a grown wing's;
+   wide: the same for how broad; down: how much of the plumage is still down, from the shoulder outwards;
+   loose: how untidily it lies. Colours run from the down to the feather tips. */
+export const TALE_PLUMAGE=Object.freeze({
+ down:Object.freeze({flight:.24,big:.50,small:1.35,wide:[.42,.60,.92],down:1,loose:1,fluff:'#76716f',cov:'#6a6664',feather:'#7d7876',tip:'#96918d'}),
+ first:Object.freeze({flight:.56,big:.72,small:1.15,wide:[.80,.95,1.12],down:.52,loose:.55,fluff:'#918d8b',cov:'#8a8786',feather:'#a19e9d',tip:'#c4c1bf'}),
+ long:Object.freeze({flight:.94,big:.95,small:1.02,wide:[.96,1,1.02],down:.20,loose:.25,fluff:'#a5a2a1',cov:'#a3a1a1',feather:'#bdbbba',tip:'#dad8d6'}),
+});
+const libraries=new WeakMap();
+const library=THREE=>{let l=libraries.get(THREE);if(!l)libraries.set(THREE,l=createFeatheredWings(THREE));return l;};
+/* What one feather keeps of its grown length and width. Worked out once for each age. */
+const cuts=new Map();
+function cut(name,rows){
+ if(cuts.has(name))return cuts.get(name);const P=TALE_PLUMAGE[name],out=[rows.flight,rows.covert].map((list,kind)=>list.map((r,i)=>{
+  const h=((i*7919+13)%997)/997,h2=((i*5171+7)%991)/991,big=kind?smooth(.55,.92,r.c):1,body=!!r.body;
+  let long=!kind?P.flight*mix(1-.22*P.loose,1+.10*P.loose,h):body?mix(1,1.10,P.down):mix(P.small,P.big,big)*mix(1-.20*P.loose,1+.16*P.loose,h),wide=!kind?P.wide[0]:body?1.05:mix(P.wide[2],P.wide[1],big);
+  // The down goes first from the hand, last from the shoulder.
+  const downy=body||kind&&(1-r.span*.75-big*.35+h2*.22)<=P.down*1.35-.12+(P.down>=1?9:0)?1:0;
+  // At the elbow the coverts stay long enough to close the wing, or it would fall into two halves.
+  if(kind&&!body&&!r.under)long*=1+.75*P.down*big*(1-smooth(.95,1.75,r.s));else if(kind&&r.under)long*=mix(1,.7,P.down);
+  return {long,wide,downy,tilt:(h2-.5)*.85*P.loose*(kind?1:.2),lift:(h-.30)*.26*P.loose*(kind&&!r.under?1:.2)};
+ }));cuts.set(name,out);return out;
+}
+export function createTaleFoalWings({THREE,plumage='down',coat='#8f8b89'}){
+ const lib=library(THREE),P=TALE_PLUMAGE[plumage],rows=[lib.rows.flight,lib.rows.covert],C=cut(plumage,lib.rows),group=new THREE.Group();group.name='Tale foal wings';
+ let disposed=false;
+ function make(){
+  const pair=lib.build({shoulder:true,coat}),u=pair[0].userData;
+  // Down has no shaft and no hard shade; the feather shader reads that from a number below nothing.
+  const fixed=rows.map((list,kind)=>{const from=u.geos[0][kind].getAttribute('fwFixed'),a=from.array.slice();list.forEach((r,i)=>{const c=C[kind][i];a[i*4]*=c.long/c.wide;if(c.downy){a[i*4+1]=0;a[i*4+3]=-1;}else a[i*4+1]*=1-P.down*.7;});return new THREE.InstancedBufferAttribute(a,4);});
+  for(const level of u.geos)level.forEach((g,kind)=>g.setAttribute('fwFixed',fixed[kind]));
+  const col=k=>new THREE.Color(P[k]),fluff=col('fluff'),cov=col('cov'),feather=col('feather'),tip=col('tip'),mine=new THREE.Color(coat),c=new THREE.Color();
+  rows.forEach((list,kind)=>{list.forEach((r,i)=>{const h=((i*3571+5)%983)/983-.5;
+    if(C[kind][i].downy)c.copy(fluff).lerp(mine,r.body?.75:.45*(1-r.span)).multiplyScalar(1+h*.22);else c.copy(cov).lerp(feather,kind?Math.pow(r.c,1.6):1).multiplyScalar(1+h*(kind?.15:.07));
+    c.toArray(u.colors[kind].array,i*3);});u.colors[kind].needsUpdate=true;});
+  for(const m of u.mats){const f=m.userData.feather;f.fwTip.value.copy(tip);f.fwTip2.value.copy(tip);f.fwPearl.value=.5;m.roughness=.92;m.sheen=mix(.12,.40,P.down);m.sheenColor.set('#d9d4d0');m.envMapIntensity=.7;}
+  return {pair,u,seen:-1};
+ }
+ const both=make();let alone=null;
+ for(const w of both.pair)group.add(w);
+ function trim(set){
+  const u=set.u,v=u.inst[1].version;if(v===set.seen)return;set.seen=v;
+  for(let kind=0;kind<2;kind++){const A=u.inst[kind].array,X=u.flex[kind].array,list=C[kind];
+   for(let i=0;i<list.length;i++){const k=list[i],e=i*16,a=k.long,b=k.wide,r=a/b;
+    // The feather is laid a little aside and a little up before it is cut, so that down lies like down.
+    if(k.tilt||k.lift){const lx=A[e],ly=A[e+1],lz=A[e+2],L=Math.hypot(lx,ly,lz)||1,W=Math.hypot(A[e+8],A[e+9],A[e+10])||1,s=k.tilt*L/W,n=k.lift*L/W;A[e]+=A[e+8]*s+A[e+4]*n;A[e+1]+=A[e+9]*s+A[e+5]*n;A[e+2]+=A[e+10]*s+A[e+6]*n;}
+    A[e]*=a;A[e+1]*=a;A[e+2]*=a;for(let q=4;q<11;q++)if(q!==7)A[e+q]*=b;X[i*3]*=r;X[i*3+1]*=r;}
+  }
+ }
+ const poseOne=(set,open,beat,t,m)=>{lib.pose(set.pair,open,beat,t,m);trim(set);};
+ return {group,plumage,get pairs(){return alone?[both,alone]:[both];},
+  /* left and right: {open,beat,motion}. While they agree one set of feathers serves both sides. */
+  pose(left,right,t){if(disposed)return;const same=!right||right===left||Math.abs(right.open-left.open)<.002&&Math.abs((right.motion?.show||0)-(left.motion?.show||0))<.002&&right.beat===left.beat;
+   if(!same&&!alone){alone=make();for(const w of alone.pair)group.add(w);}
+   if(alone){both.pair[1].visible=same;alone.pair[0].visible=false;alone.pair[1].visible=!same;}
+   poseOne(both,left.open,left.beat,t,left.motion);if(!same)poseOne(alone,right.open,right.beat,t,right.motion);},
+  get ready(){return lib.ready;},
+  dispose(){if(disposed)return;disposed=true;lib.disposePair(both.pair);if(alone)lib.disposePair(alone.pair);group.removeFromParent();}};
+}
