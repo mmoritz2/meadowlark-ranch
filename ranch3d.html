@@ -664,7 +664,7 @@ body.touch #stickZone{display:block}
   "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=sun-and-air-6",
   "./assets/features/look-grade.js?v=b20261001b": "./assets/features/look-grade.js?v=natural-print-3",
   "./assets/features/bond-personality-emotes.js?v=physical-ride-1": "./assets/features/bond-personality-emotes.js?v=physical-ride-1-finite-campfire-1",
-  "./assets/breed-models.js?v=horse-realism-20261020a": "./assets/breed-models.js?v=gestures-ahead-1",
+  "./assets/breed-models.js?v=horse-realism-20261020a": "./assets/breed-models.js?v=gestures-ahead-2",
   "./assets/native-flowing-groom.js?v=horse-realism-20261020a-native-riding-locks-1": "./assets/native-flowing-groom.js?v=ground-role-skip-1-horse-surface-1-fast1",
   "./assets/native-flowing-groom.js?v=active-normal-work-1": "./assets/native-flowing-groom.js?v=ground-role-skip-1-horse-surface-1-fast1",
   "./assets/native-flowing-groom.js": "./assets/native-flowing-groom.js?v=ground-role-skip-1-horse-surface-1-fast1",
@@ -675,7 +675,7 @@ body.touch #stickZone{display:block}
   "./assets/native-horse-motion.js?v=equestrian-style-20261012-native-riding-locks-1": "./assets/native-horse-motion.js?v=gestures-ahead-1",
   "./assets/native-horse-motion.js": "./assets/native-horse-motion.js?v=gestures-ahead-1",
   "./assets/native-horse-motion.js?v=runaway-native-lod-1-horse-surface-1": "./assets/native-horse-motion.js?v=gestures-ahead-1",
-  "./assets/breed-models.js?v=horse-surface-1": "./assets/breed-models.js?v=gestures-ahead-1",
+  "./assets/breed-models.js?v=horse-surface-1": "./assets/breed-models.js?v=gestures-ahead-2",
   "./assets/tack-collection-models.js?v=horse-surface-1": "./assets/tack-collection-models.js?v=boot-iron-1",
   "./assets/rider-ground-support.js?v=rider-fit74-20261010": "./assets/rider-ground-support.js?v=shared-boots-1",
   "./assets/world-horse-lod.mjs?v=horse-surface-1-fast1": "./assets/world-horse-lod.mjs?v=one-by-one-1",
@@ -2894,6 +2894,10 @@ for(let i=0;i<FIREFLY_N;i++){
 let useBloom=true,grassInst=null,cloudList=null,seedTreeInsts=null;
 let groundMat=null,biomeOverlays=[];   // reached by the VR quality path
 let quality=(save&&save.quality)||'high';
+/* Until the December 2026 speed work, the watchdog below stepped most machines down and the lower
+   tier was saved for good. Give everyone who did not choose their tier by hand one fresh start on High. */
+const GFX_START=2;
+if(save&&(save.gfxStart||0)<GFX_START){const restore=!save.qualityLocked;if(restore)quality='high';syncSave(x=>{x.gfxStart=GFX_START;if(restore)x.quality='high';});}
 const QUAL_LABEL={low:'🎚️ Graphics: Low — smoothest',medium:'🎚️ Graphics: Medium',high:'🎚️ Graphics: High — prettiest'};
 function applyQuality(q){
  quality=q;
@@ -2919,19 +2923,25 @@ G.gfx={apply:applyQuality,get:()=>quality,bloom:()=>useBloom,setBloom(b){useBloo
 /* Frame-time watchdog. A machine that cannot hold the tier it started on gets stepped down
    one tier at a time, with a toast, and the choice sticks for next time. Judged on real
    frame intervals over two-second windows, so a display that simply refreshes slowly
-   (Remote Desktop at 32 Hz, a 30 Hz TV) never trips it; only frames past 45 ms do. A tier
-   the player picked by hand is left alone. */
-let fwLast=0,fwAcc=0,fwN=0,fwBad=0,fwNext=14;
+   (Remote Desktop at 32 Hz, a 30 Hz TV) never trips it; only frames past 45 ms do, and only
+   when most frames are that slow: a few long pauses while new things load are no reason to
+   take the good graphics away, since a lower tier has the same pauses. A tier
+   the player picked by hand is left alone. A lowered tier is not for ever: when a whole visit
+   runs well with room to spare, the next visit starts one tier higher. It waits for the next
+   visit because half of what a tier means (grass, props, cast) is decided while loading. */
+let fwLast=0,fwAcc=0,fwN=0,fwSlow=0,fwBad=0,fwGood=0,fwLowered=false,fwNext=14;
 function frameWatch(t){
  const now=performance.now(); const raw=fwLast?now-fwLast:0; fwLast=now;
  if(t<fwNext||!raw||raw>500||renderer.xr.isPresenting||document.hidden)return;
- fwAcc+=raw; fwN++; if(fwAcc<2000)return;
- const avg=fwAcc/fwN; fwAcc=0; fwN=0;
- fwBad=avg>45?fwBad+1:0; if(fwBad<2)return;
+ fwAcc+=raw; fwN++; if(raw>45)fwSlow++; if(fwAcc<2000)return;
+ const avg=fwAcc/fwN,mostlySlow=fwSlow>fwN*.6; fwAcc=0; fwN=0; fwSlow=0;
+ fwBad=mostlySlow?fwBad+1:0; fwGood=avg<26?fwGood+1:0;
+ if(fwGood===15&&!fwLowered&&quality!=='high'){const sv=freshSave();if(sv&&!sv.qualityLocked){const up=quality==='low'?'medium':'high';syncSave(x=>{x.quality=up;});}}
+ if(fwBad<4)return;
  fwBad=0; fwNext=t+20;
  const sv=freshSave(); if(sv&&sv.qualityLocked)return;
  const next=quality==='high'?'medium':quality==='medium'?'low':null; if(!next)return;
- applyQuality(next); syncSave(x=>{x.quality=next;});
+ fwLowered=true;applyQuality(next); syncSave(x=>{x.quality=next;});
  try{toast('🎚️ Graphics set to '+(next==='medium'?'Medium':'Low')+' for a smoother ride · tap 🎚️ to change');}catch(e){}
 }
 $('qualBtn').onclick=()=>{
@@ -6276,7 +6286,12 @@ async function requestPlayerBreed(breed){
  const ticket=++breedRequest;HORSE_ARRIVAL.begin(ticket);RIG.requestedBreed=breed;RIG.loadingBreed=true;
  window.GameLoading?.stage('Loading your horse…');
  try{
- const asset=await BREED_MODELS.load(breed);
+ let asset;
+ // One lost request must not end the visit: a file that did not arrive is asked for again.
+ for(let attempt=1;;attempt++){
+  try{asset=await BREED_MODELS.load(breed);break;}
+  catch(error){if(attempt>=4||ticket!==breedRequest)throw error;console.warn('Horse files did not arrive, trying again',attempt,error);await new Promise(r=>setTimeout(r,attempt*900));}
+ }
  if(ticket!==breedRequest)return;
  const inst=instantiateArtistBreed(asset);
  disposeCollectionTack(RIG);
