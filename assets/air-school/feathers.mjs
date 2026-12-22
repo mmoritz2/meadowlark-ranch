@@ -1,0 +1,3 @@
+/* Our own small feather and the three ribbon colours. */
+export const ribbonColour=k=>({white:'#f4f1e6',blue:'#4d7fae',gold:'#dba637'}[k]||'#ddd');
+export const featherSvg=on=>'<svg viewBox="0 0 54 66" aria-hidden="true"><path d="M27 62C24 50 12 42 13 26 14 13 23 6 31 3c7 8 12 17 9 29-2 9-9 15-13 30Z" fill="'+(on?'#f7e7bf':'none')+'" stroke="'+(on?'#b98527':'#cdc5a8')+'" stroke-width="2.4" stroke-linejoin="round"'+(on?'':' stroke-dasharray="4 5"')+'/>'+(on?'<path d="M27 62c-1-18 0-36 4-55M28 47c-4-3-8-5-11-9M28 38c-4-3-8-6-12-10M29 28c-3-3-6-5-9-8M28 47c4-3 7-5 10-10M29 36c4-2 7-5 10-9M30 25c3-2 5-4 7-7" fill="none" stroke="#b98527" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>':'')+'</svg>';
