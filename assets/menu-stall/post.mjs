@@ -48,13 +48,13 @@ void main(){vec3 c=s(vec2(0.))*.25+(s(vec2(1.,1.))+s(vec2(-1.,1.))+s(vec2(1.,-1.
  if(th>0.){float l=max(c.r,max(c.g,c.b));c*=max(0.,l-th)/max(l,.001);}gl_FragColor=vec4(c,1.);}`;
 const UP=`precision highp float;varying vec2 u;uniform sampler2D tIn,tLow;uniform vec2 px;
 void main(){vec3 l=vec3(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)l+=texture2D(tLow,u+vec2(float(x),float(y))*px).rgb*(x==0?2.:1.)*(y==0?2.:1.);gl_FragColor=vec4(texture2D(tIn,u).rgb+l/16.*.92,1.);}`;
-const FINAL=`precision highp float;varying vec2 u;uniform sampler2D tIn,tDof,tBloom;uniform vec2 px;uniform float exposure,time,fade,shade,wide;
+const FINAL=`precision highp float;varying vec2 u;uniform sampler2D tIn,tDof,tBloom;uniform vec2 px;uniform float exposure,time,fade,shade,dim;
 vec3 rrt(vec3 v){vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.4329510)+.238081;return a/b;}
 vec3 aces(vec3 c){const mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);return clamp(B*rrt(A*(c*exposure/.6)),0.,1.);}
 float h(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
 void main(){vec4 c=texture2D(tIn,u);vec4 b=texture2D(tDof,u);float k=smoothstep(.55,1.9,max(abs(c.a),b.a));vec3 o=mix(c.rgb,b.rgb,k);
  o+=texture2D(tBloom,u).rgb*.075;
- vec2 q=(u-.5)*vec2(1.,.82);float v=smoothstep(.95,.22,length(q)*1.28);o*=mix(.52,1.,v);
+ vec2 q=(u-.5)*vec2(1.,.82);float v=smoothstep(.95,.22,length(q)*1.28);o*=mix(.52,1.,v)*(1.-.16*dim);
  /* a calm dark side for the words: the room itself is in shade there, this only deepens it */
  float left=smoothstep(.36,.02,u.x)*shade;o*=1.-.62*left;o*=1.-.38*smoothstep(.24,0.,u.y)*shade*smoothstep(.55,1.,u.x);
  o=aces(o);o=mix(vec3(dot(o,vec3(.25,.65,.10))),o,1.04);o=pow(o,vec3(1./2.2));o+=(h(u*vec2(917.,613.)+fract(time))-.5)*.018*(1.-.5*dot(o,vec3(.333)));gl_FragColor=vec4(o*fade,1.);}`;
@@ -68,7 +68,7 @@ export function createPost(renderer,{samples=4}={}){
  const m={af:mk(AO_FOG,{...base(),tSun:{value:null},sunM:{value:new THREE.Matrix4()},projM:{value:new THREE.Matrix4()},cam:{value:new THREE.Vector3()},sunDir:{value:new THREE.Vector3()},time:{value:0},dust:{value:.3},wall:{value:-5.3}}),
   blur:mk(BLUR,{...base(),tIn:{value:null},dir:{value:new THREE.Vector2()}}),comp:mk(COMP,{...base(),tScene:{value:null},tAF:{value:null},fogCol:{value:new THREE.Color(1,.78,.5)},focus:{value:1.6},lens:{value:4.5}}),
   dof:mk(DOF,{tIn:{value:null},px:{value:new THREE.Vector2()}}),down:mk(DOWN,{tIn:{value:null},px:{value:new THREE.Vector2()},th:{value:0}}),up:mk(UP,{tIn:{value:null},tLow:{value:null},px:{value:new THREE.Vector2()}}),
-  final:mk(FINAL,{tIn:{value:null},tDof:{value:null},tBloom:{value:null},px:{value:new THREE.Vector2()},exposure:{value:1},time:{value:0},fade:{value:1},shade:{value:1},wide:{value:1}})};
+  final:mk(FINAL,{tIn:{value:null},tDof:{value:null},tBloom:{value:null},px:{value:new THREE.Vector2()},exposure:{value:1},time:{value:0},fade:{value:1},shade:{value:1},dim:{value:0}})};
  let R=null,W=0,H=0;const sun={rt:null,cam:null};
  function resize(w,h){if(w===W&&h===H)return;W=w;H=h;if(R){R.scene.depthTexture.dispose();for(const k of['scene','af','ab','comp','dof'])R[k].dispose();R.mips.forEach(t=>t.dispose());R.ups.forEach(t=>t.dispose());}
   const hw=Math.ceil(w/2),hh=Math.ceil(h/2),rt=(a,b,o={})=>new THREE.WebGLRenderTarget(a,b,{...hf,...o});
@@ -90,7 +90,7 @@ export function createPost(renderer,{samples=4}={}){
   q=m.dof.uniforms;q.tIn.value=R.comp.texture;q.px.value.set(1/W,1/H);pass(m.dof,R.dof);
   let src=R.comp.texture,sw=W,sh=H;q=m.down.uniforms;for(let i=0;i<R.mips.length;i++){q.tIn.value=src;q.px.value.set(1/sw,1/sh);q.th.value=i?0:.9;pass(m.down,R.mips[i]);src=R.mips[i].texture;sw=R.mips[i].width;sh=R.mips[i].height;}
   let low=R.mips.at(-1);q=m.up.uniforms;for(let i=R.ups.length-1;i>=0;i--){q.tIn.value=R.mips[i].texture;q.tLow.value=low.texture;q.px.value.set(1/low.width,1/low.height);pass(m.up,R.ups[i]);low=R.ups[i];}
-  q=m.final.uniforms;q.tIn.value=R.comp.texture;q.tDof.value=R.dof.texture;q.tBloom.value=R.ups[0].texture;q.exposure.value=o.exposure;q.time.value=o.time;q.fade.value=o.fade;q.shade.value=o.shade;pass(m.final,null);
+  q=m.final.uniforms;q.tIn.value=R.comp.texture;q.tDof.value=R.dof.texture;q.tBloom.value=R.ups[0].texture;q.exposure.value=o.exposure;q.time.value=o.time;q.fade.value=o.fade;q.shade.value=o.shade;q.dim.value=o.dim||0;pass(m.final,null);
  }
  return {resize,render,bakeSun,sun,m,get targets(){return R;}};
 }

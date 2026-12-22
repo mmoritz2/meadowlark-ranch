@@ -65,7 +65,7 @@ export async function createStable(){
    if(target){act.head.updateWorldMatrix(true,false);a.setFromMatrixPosition(act.head.matrixWorld);b.copy(target).sub(a);let yaw=Math.atan2(b.x,b.z)-h;yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));L.ty=Math.max(-1.25,Math.min(1.25,yaw))*L.weight;L.tp=Math.max(-.3,Math.min(.35,-Math.atan2(b.y,Math.hypot(b.x,b.z))))*.4;}
    const k=1-Math.exp(-dt*1.9);L.yaw+=(L.ty-L.yaw)*k;L.pitch+=(L.tp-L.pitch)*k;
    const sway=Math.sin(time*.43+act.phase)*.035+Math.sin(time*.91+act.phase*2)*.014,nod=Math.sin(time*.61+act.phase)*.022;
-   right.set(Math.cos(h),0,-Math.sin(h));const list=[...act.neck,act.head];list.forEach((bn,i)=>turn(bn,(L.yaw+sway)*(i===5?.26:W[i]*.74),(L.pitch+nod)*(i===5?.3:W[i]*.7)+(L.bow||0)*(i<3?.34:i===5?-.5:0),right));}
+   right.set(Math.cos(h),0,-Math.sin(h));const list=[...act.neck,act.head];list.forEach((bn,i)=>turn(bn,(L.yaw+sway)*(i===5?.26:W[i]*.74),(L.pitch+nod)*(i===5?.3:W[i]*.7)+(L.bow||0)*(i<3?.36:i===3?-.1:i===4?-.25:-.62),right));}
   act.mount.updateMatrixWorld(true);
  }
  function update(dt,time,targetOf){for(const act of list){if(!act.mount.visible)continue;act.acc+=dt;if(act.every>1&&(act.skip=(act.skip+1)%act.every)!==0)continue;tick(act,Math.min(.1,act.acc),time,targetOf(act));act.acc=0;}

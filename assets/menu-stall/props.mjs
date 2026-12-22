@@ -33,6 +33,16 @@ function rosette(b,{c,c2,r=.062,tails=.17}){
  tail(-r*.18,-r*.5,c,.008,tails);tail(r*.18,r*.5,c,.007,tails*.94);tail(0,0,c2,.012,tails*.8);
 }
 function hook(b,mat='brass'){b.add(rbox(.05,.09,.008,.003),mat);b.add(tube([[0,.012,0],[0,.012,.045],[0,.0,.075],[0,.022,.095],[0,.045,.098]],.0065,{seg:10}),mat);b.add(new THREE.SphereGeometry(.0105,14,10),mat,{p:[0,.05,.098]});for(const y of[-.03,.032])b.add(new THREE.SphereGeometry(.0045,8,6),'iron',{p:[0,y,.004],s:[1,1,.5]});}
+function mapPrint(){const N=1024,c=document.createElement('canvas');c.width=N;c.height=N;const x=c.getContext('2d');x.fillStyle='#c9a86d';x.fillRect(0,0,N,N);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
+ const im=new Image();im.src=new URL('./img/map.webp',import.meta.url).href;im.onload=()=>{
+  x.filter='contrast(1.45) saturate(1.7) brightness(.86) sepia(.22)';x.drawImage(im,0,0,N,N);x.filter='none';
+  x.globalCompositeOperation='multiply';const g=x.createRadialGradient(N/2,N/2,N*.30,N/2,N/2,N*.74);g.addColorStop(0,'#fff3d6');g.addColorStop(.7,'#ecd3a0');g.addColorStop(1,'#a97c42');x.fillStyle=g;x.fillRect(0,0,N,N);
+  for(let i=0;i<9;i++){const a=.07+.03*(i%3);x.fillStyle=`rgba(120,78,34,${a})`;x.beginPath();x.ellipse((i*397)%N,(i*271)%N,60+i*14,48+i*9,i,0,7);x.fill();}
+  x.globalCompositeOperation='source-over';x.strokeStyle='#5b3a1c';x.lineWidth=7;x.strokeRect(34,34,N-68,N-68);x.lineWidth=2;x.strokeRect(46,46,N-92,N-92);
+  x.setLineDash([16,13]);x.lineWidth=7;x.strokeStyle='#8c2a20';x.beginPath();x.moveTo(514,512);x.bezierCurveTo(430,440,390,380,350,296);x.stroke();x.beginPath();x.moveTo(514,512);x.bezierCurveTo(620,470,700,420,740,404);x.stroke();x.setLineDash([]);
+  x.fillStyle='#8c2a20';for(const [a,b] of[[350,296],[740,404]]){x.beginPath();x.arc(a,b,11,0,7);x.fill();}
+  x.save();x.translate(850,850);x.fillStyle='#5b3a1c';for(let i=0;i<8;i++){x.rotate(Math.PI/4);const l=i%2?46:82;x.beginPath();x.moveTo(0,-l);x.lineTo(11,-11);x.lineTo(0,0);x.fill();x.globalAlpha=.45;x.beginPath();x.moveTo(0,-l);x.lineTo(-11,-11);x.lineTo(0,0);x.fill();x.globalAlpha=1;}x.beginPath();x.lineWidth=3;x.strokeStyle='#5b3a1c';x.arc(0,0,58,0,7);x.stroke();x.restore();
+  const say=()=>{x.fillStyle='#4a2d14';x.textAlign='center';x.font='600 56px Stix, Georgia, serif';x.fillText('Meadowlark Ranch',N/2,122);t.needsUpdate=true;};say();document.fonts?.load('600 56px Stix').then(()=>0,()=>0);t.needsUpdate=true;};return t;}
 const nailAt=(b,x,y,z)=>{b.add(new THREE.SphereGeometry(.0085,12,8),'brass',{p:[x,y,z+.003],s:[1,1,.55]});};
 
 export function buildThings({scene,M,actor,strawMat,blade}){
@@ -41,7 +51,7 @@ export function buildThings({scene,M,actor,strawMat,blade}){
   const m=new THREE.Mesh(new THREE.BoxGeometry(...pick.s),new THREE.MeshBasicMaterial());m.position.set(...pick.p);m.visible=false;m.name='pick-'+id;g.add(m);m.userData.id=id;things[id]={id,group:g,pick:m,at:V()};m.updateMatrixWorld(true);m.getWorldPosition(things[id].at);return things[id];};
  const Z=L.ZF+.016;
  /* World Map: the game's own map, printed on old paper and pinned to the boards */
- const mapMat=new THREE.MeshStandardMaterial({map:tex('menu-stall/img/map.webp',{srgb:true,repeat:false,flipY:true}),roughness:.82,side:THREE.DoubleSide,color:0xf0dcb8});M.mapArt=mapMat;
+ M.mapArt=new THREE.MeshStandardMaterial({map:mapPrint(),roughness:.82,side:THREE.DoubleSide,color:0xffffff});
  make('map',{p:[-.33,1.60,Z],r:[0,0,.022]},b=>{const w=.52,h=.47;
   b.add(sheet((u,v)=>{const x=(u-.5)*w,y=(v-.5)*h,e=Math.pow(Math.abs(u-.5)*2,6)*.006,curl=Math.pow(1-v,5)*(.012+.022*Math.pow(u,3)),fold=.0035*Math.abs(((u*4)%1)-.5)+.003*Math.abs(((v*3)%1)-.5);const rag=(Math.sin(v*37)+Math.sin(v*91+2))*.0012*Math.pow(Math.abs(u-.5)*2,30)*Math.sign(u-.5);return V(x+rag,y+(Math.sin(u*43)+Math.sin(u*87))*.0012*Math.pow(Math.abs(v-.5)*2,30),.006+e+curl+fold);},52,44),'mapArt');
   for(const [x,y] of[[-.235,.21],[.235,.212],[-.232,-.205]])nailAt(b,x,y,.012);},{p:[0,0,.03],s:[.54,.5,.08]});
@@ -57,9 +67,9 @@ export function buildThings({scene,M,actor,strawMat,blade}){
  const tack=make('tack',{p:[-.24,1.10,Z]},b=>{
   b.add(board(.13,.30,.03,{r,ch:.006}),'wood',{p:[0,-.06,.012]},[1.3,1.1,.95]);b.add(board(.56,.085,.085,{r,ch:.014}),'wood',{p:[0,0,.30],r:[0,HALF,0]},[1.35,1.15,1.0]);for(const s of[-1,1])b.add(board(.50,.10,.022,{r}),'wood',{p:[s*.075,.03,.31],r:[s*.62,HALF,0],order:'YXZ'},[1.35,1.15,1.0]);
   b.add(board(.34,.05,.04,{r}),'wood',{p:[0,-.12,.15],r:[-.72,HALF,0],order:'ZYX'},[1.2,1.0,.9]);
-  b.at({p:[.60,.80,.0]},()=>hook(b));},{p:[.16,.12,.24],s:[.95,.95,.5]});
+  b.at({p:[.50,.72,.0]},()=>hook(b));},{p:[.16,.12,.24],s:[.95,.95,.5]});
  if(parts&&parts.saddle.length){const s=tackMesh(parts.saddle,V(0,1.36,0));s.rotation.set(0,HALF*1.0+.42,0);s.position.set(.02,-.02,.33);s.scale.setScalar(.92);tack.group.add(s);tack.saddle=s;}
- if(parts&&parts.bridle.length){const s=tackMesh(parts.bridle,V(-.03,1.93,1.03));s.rotation.set(.55,-.75,0,'YXZ');s.position.set(.60,.80,.07);tack.group.add(s);tack.bridle=s;}
+ if(parts&&parts.bridle.length){const s=tackMesh(parts.bridle,V(-.03,1.93,1.03));s.rotation.set(.55,-.75,0,'YXZ');s.position.set(.50,.72,.07);tack.group.add(s);tack.bridle=s;}
  /* Shop: the feed trunk with a wrapped parcel on it */
  const paper='#b98a57',ty=strawH(.32,-1.7)-.05;
  make('shop',{p:[.30,ty,-1.70],r:[0,-.10,0]},b=>{const w=.74,h=.40,d=.40;
@@ -71,11 +81,11 @@ export function buildThings({scene,M,actor,strawMat,blade}){
    for(const s of[-1,1])b.add(sheet((u,v)=>{const a=u*Math.PI*2;return V(s*(.004+.052*(1-Math.cos(a))*.5+.004),.153+.026*Math.sin(a)*(1-.2*u)+.012*(1-Math.cos(a))*.5,(v-.5)*.024*(1+.3*Math.sin(a)));},26,3),'satin',{r:[0,s*.25,0]},'#a92f37');b.add(rbox(.022,.016,.022,.005),'satin',{p:[0,.158,0]},'#9c2a32');
    for(const s of[-1,1])b.add(sheet((u,v)=>V(s*(.008+.07*v),.154-.0*v+.012*Math.sin(v*4),.012+.05*v+(u-.5)*.022),3,12),'satin',{},'#a92f37');});},{p:[0,.28,0],s:[.8,.62,.5]});
  /* Journey: the leather journal on a bale of straw */
- const bale=new Builder(M,'bale');const bx=-.88,bz=-.52,by=strawH(bx,bz)-.03;
- M.bale=new THREE.MeshStandardMaterial({color:0x9a7436,roughness:1});M.twine=new THREE.MeshStandardMaterial({color:0x8d3f2c,roughness:.9});
+ const bale=new Builder(M,'bale');const bx=-.92,bz=-1.0,by=strawH(bx,bz)-.03;
+ M.twine=new THREE.MeshStandardMaterial({color:0x8d3f2c,roughness:.9});
  bale.add(rbox(.90,.40,.44,.045,3),'bale',{p:[0,.20,0]});for(const z of[-.12,.12])bale.add(tube([[-.455,.0,z],[-.458,.2,z],[-.44,.395,z],[0,.406,z],[.44,.395,z],[.458,.2,z],[.455,0,z]],.0028,{seg:5,n:60}),'twine');
  const bg=bale.build();bg.position.set(bx,by,bz);bg.rotation.y=.34;scene.add(bg);bg.updateMatrixWorld(true);
- {const w=.90,h=.40,d=.44;const field=strawField(7600,(i,q)=>{const f=q(),e=()=>q()-.5;let p,yaw=q()*6.283,pitch=0,roll=q()*6;const flat=q()<.75;
+ {const w=.90,h=.40,d=.44;const field=strawField(4200,(i,q)=>{const f=q(),e=()=>q()-.5;let p,yaw=q()*6.283,pitch=0,roll=q()*6;const flat=q()<.75;
    if(f<.46){p=V(e()*w*.97,h+.002+q()*.006,e()*d*.97);yaw=flat?e()*1.1:yaw;pitch=e()*.30;}else if(f<.80){p=V(e()*w*.98,q()*h*.98,d/2+.001+q()*.006);yaw=e()*.35;pitch=flat?e()*.8:e()*2.6;}else if(f<.92){p=V((q()<.5?-1:1)*(w/2+.002),q()*h*.98,e()*d*.97);yaw=HALF+e()*.4;pitch=e()*1.6;}else{p=V(e()*w,h*(.93+q()*.1),d/2*(.9+q()*.12));pitch=e()*1.5;}
    return {p,yaw,pitch,roll,len:.05+q()*q()*.20,w:.0030+q()*.0030,k:.95};},strawMat,blade,{seed:21,cast:false});bg.add(field);things.bale=bg;}
  const top=by+.415;
@@ -87,4 +97,24 @@ export function buildThings({scene,M,actor,strawMat,blade}){
   b.add(strap([[w/2-.03,d+.008,.02],[w/2+.002,d+.006,.02],[w/2+.006,d/2,.02],[w/2+.002,.0,.02]],.018,.003,{up:V(0,0,1)}),'leather',{},[.7,.42,.3]);b.add(rbox(.016,.005,.026,.002),'brass',{p:[w/2-.028,d+.011,.02]});
   b.add(sheet((u,v)=>V(-.02+(u-.5)*.009,d*.6-.0*v-.012*v*v,h/2-.004+.055*v),2,10),'satin',{},'#9c2a32');},{p:[0,.03,0],s:[.26,.12,.32]});
  return things;
+}
+
+/* a brass plate with the horse's name cut into it, screwed to the stall door */
+export function doorPlate(M,name,x,z){
+ const c=document.createElement('canvas');c.width=1024;c.height=256;const q=c.getContext('2d');q.fillStyle='#c99a4a';q.fillRect(0,0,1024,256);for(let i=0;i<900;i++){q.fillStyle=`rgba(${i%2?255:60},${i%2?230:40},${i%2?170:10},${.02+Math.random()*.05})`;q.fillRect(Math.random()*1024,Math.random()*256,60+Math.random()*300,1);}
+ q.strokeStyle='#5d3f16';q.lineWidth=5;q.strokeRect(26,26,972,204);q.textAlign='center';q.textBaseline='middle';const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
+ const write=()=>{q.font='italic 500 150px Stix, Georgia, serif';let k=150;while(q.measureText(name).width>860&&k>60)q.font=`italic 500 ${k-=8}px Stix, Georgia, serif`;q.fillStyle='rgba(255,226,160,.8)';q.fillText(name,514,137);q.fillStyle='#3b2408';q.fillText(name,511,132);t.needsUpdate=true;};
+ (document.fonts?document.fonts.load('italic 500 150px Stix'):Promise.resolve()).then(write,write);
+ const G=new THREE.Group(),m=new THREE.Mesh(rbox(.42,.105,.006,.003),new THREE.MeshStandardMaterial({color:0xc99a4a,metalness:1,roughness:.4,envMapIntensity:2}));const f=new THREE.Mesh(new THREE.PlaneGeometry(.412,.098),new THREE.MeshStandardMaterial({map:t,metalness:.75,roughness:.42,envMapIntensity:2}));f.position.z=.0035;G.add(m,f);
+ for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.SphereGeometry(.006,10,8),M.iron);b.position.set(s*.192,0,.004);b.scale.z=.5;G.add(b);}
+ G.position.set(x,.80,z);G.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});G.name='plate-'+name;return G;
+}
+/* the pet in the straw: the game's own puppy model, sitting */
+export async function buildPet({scene,at,strawH}){
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');const g=await new GLTFLoader().loadAsync(new URL('../models/pets/shiba.glb',import.meta.url).href);
+ const o=g.scene;o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o),k=.50/(b.max.y-b.min.y);const G=new THREE.Group();G.add(o);o.scale.multiplyScalar(k);G.position.set(at.x,strawH(at.x,at.z)-b.min.y*k-.02,at.z);G.rotation.y=.25;G.name='pet';
+ o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;m.frustumCulled=false;}});scene.add(G);
+ const mix=new THREE.AnimationMixer(o),clip=g.animations.find(a=>/sit/.test(a.name))||g.animations[0];if(clip)mix.clipAction(clip).play();
+ const p=new THREE.Mesh(new THREE.BoxGeometry(.34,.55,.40),new THREE.MeshBasicMaterial());p.position.set(at.x,G.position.y+.27,at.z);p.visible=false;scene.add(p);p.updateMatrixWorld(true);
+ return {id:'pets',group:G,pick:p,at:V(at.x,G.position.y+.30,at.z),tick:dt=>mix.update(dt)};
 }

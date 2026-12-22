@@ -12,13 +12,13 @@ export function strawH(x,z){const w=Math.max(0,Math.min(1,1-Math.min(x-L.XL,L.XR
  const n=Math.sin(x*3.1+z*1.7)*.5+Math.sin(x*1.3-z*2.9+1.7)*.5+Math.sin(x*6.7+z*5.1)*.22;
  return Math.max(.012,.10+.13*w*w+.10*f*f+.026*n-doorway*.13);}
 
-function wall(b,r,{x0,x1,y0=0,y1,z,ry=0,h=.165,t=.026,gap=.0012,skip,k=1}){       // horizontal boards on a vertical plane
+function wall(b,r,{x0,x1,y0=0,y1,z,ry=0,h=.165,t=.026,gap=.0012,skip,k=1,nails=k>.9}){       // horizontal boards on a vertical plane
  const n=Math.round((y1-y0)/h),hh=(y1-y0)/n,len=x1-x0;
  for(let i=0;i<n;i++){const y=y0+hh*(i+.5);if(skip&&skip(y))continue;const split=len>2.4&&r()<.8?.3+r()*.4:0,parts=split?[[0,split],[split,1]]:[[0,1]];
-  for(const [a,c] of parts){const l=(c-a)*len-.004,cx=x0+len*(a+c)/2;b.add(board(l,hh-gap-(r()<.16?.002+r()*.006:r()*.0008),t,{r}),'wood',ry?{p:[z+(r()-.5)*.004,y,cx],r:[0,ry,(r()-.5)*.002]}:{p:[cx,y,z+(r()-.5)*.004],r:[0,0,(r()-.5)*.003]},warm(r,k));
-   for(const e of[-1,1])for(const q of[-.25,.25]){const nx=cx+e*(l/2-.05),ny=y+q*hh;nail(b,ry?[z+Math.sign(ry)*t/2,ny,nx]:[nx,ny,z+t/2],ry);}}}
+  for(const [a,c] of parts){const l=(c-a)*len-.004,cx=x0+len*(a+c)/2;b.add(board(l,hh-gap-(r()<.09?.002+r()*.004:r()*.0008),t,{r}),'wood',ry?{p:[z+(r()-.5)*.004,y,cx],r:[0,ry,(r()-.5)*.002]}:{p:[cx,y,z+(r()-.5)*.004],r:[0,0,(r()-.5)*.003]},warm(r,k));
+   if(nails)for(const e of[-1,1])for(const q of[-.25,.25]){const nx=cx+e*(l/2-.05),ny=y+q*hh;nail(b,ry?[z+Math.sign(ry)*(t/2+.0045),ny,nx]:[nx,ny,z+t/2+.0045],ry);}}}
 }
-const nail=(b,p,ry=0)=>b.add(new THREE.CylinderGeometry(.0042,.0042,.003,7),'iron',{p,r:ry?[0,0,Math.PI/2]:[Math.PI/2,0,0]},0xffffff,.8);
+const nail=(b,p,ry=0)=>b.add(new THREE.CircleGeometry(.0044,6),'iron',{p,r:ry?[0,ry,0]:[0,0,0]},0xffffff,.8);
 const post=(b,r,x,z,h=2.6,s=.13,y0=0)=>b.add(board(h,s,s,{r,ch:.012,warp:.004,tile:2.6}),'wood',{p:[x,y0+h/2,z],r:[0,0,Math.PI/2]},warm(r,.84));
 const beam=(b,r,a,c,s=.16,h=s)=>{const A=V(...a),C=V(...c),d=C.clone().sub(A),l=d.length();const m=new THREE.Matrix4().compose(A.add(C).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(V(1,0,0),d.normalize()),V(1,1,1));b.add(board(l,h,s,{r,ch:.012,warp:.006,tile:2.6}),'wood',m,warm(r,.8));};
 function bars(b,x0,x1,y0,y1,z){const n=Math.round((x1-x0)/.105);for(let i=1;i<n;i++){const x=x0+(x1-x0)*i/n;b.add(new THREE.CylinderGeometry(.0085,.0085,y1-y0,8,1,true),'iron',{p:[x,(y0+y1)/2,z]});}}
@@ -95,7 +95,7 @@ export function buildView(loadTex){
  const G=new THREE.Group();G.name='ranch-view';
  const mk=(file,w,h,gain,uvs)=>{const t=loadTex(file,{srgb:true,repeat:false,flipY:true});const m=new THREE.ShaderMaterial({uniforms:{t:{value:t},g:{value:gain},r:{value:new THREE.Vector4(...uvs)}},vertexShader:'varying vec2 u;uniform vec4 r;void main(){u=r.xy+uv*r.zw;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'varying vec2 u;uniform sampler2D t;uniform float g;void main(){vec3 c=texture2D(t,u).rgb;c=c/(1.03-.72*c);c=mix(c,vec3(1.,.86,.62)*dot(c,vec3(.3,.6,.1)),.16);gl_FragColor=vec4(c*g,1.);}'});m.name='ranch-view';const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.castShadow=q.receiveShadow=false;G.add(q);return q;};
- const D=9.4,h=2*D*Math.tan(29*Math.PI/180),a=mk('menu-stall/img/view-door.webp',h*16/9,h,2.3,[0,0,1,1]);a.position.set(-3.1,1.55,1.8-D);a.name='view-door';
- const c=mk('menu-stall/img/view-aisle.webp',11*16/9,11,2.5,[0,0,1,1]);c.rotation.y=Math.PI/2;c.position.set(L.END-7,1.6,-3.9);c.name='view-aisle';
+ const D=9.4,h=2*D*Math.tan(29*Math.PI/180),w=h*16/9,x0=-3.1-w/2,cut=(.15-x0)/w,a=mk('menu-stall/img/view-door.webp',w*cut,h,1.35,[0,0,cut,1]);a.position.set(x0+w*cut/2,1.55,1.8-D);a.name='view-door';
+ const c=mk('menu-stall/img/view-aisle.webp',11*16/9,11,1.7,[0,0,1,1]);c.rotation.y=Math.PI/2;c.position.set(L.END-7,1.6,-3.9);c.name='view-aisle';
  return G;
 }
