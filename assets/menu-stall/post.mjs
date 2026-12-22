@@ -17,11 +17,11 @@ float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 float ao(vec3 P,vec3 N,float R,float rot){float s=0.;float pr=R*projM[1][1]*.5/max(.2,-P.z);
  for(int i=0;i<11;i++){float a=(float(i)+.5)/11.;float r=pr*a;float t=a*6.2831853*3.+rot;vec2 o=vec2(cos(t)*projM[0][0]/projM[1][1],sin(t))*r;
   vec2 q=u+o;float d=rawD(q);vec3 v=vpos(q,d)-P;float vv=dot(v,v),vn=dot(v,N);float f=max(0.,R*R-vv);s+=f*f*f*max(0.,(vn-.004-.007*-P.z)/(vv+.0009));}
- return pow(clamp(1.-s*5./(pow(R,6.)*11.)*R*.62,.06,1.),1.15);}
+ return pow(clamp(1.-s*5./(pow(R,6.)*11.)*R*.62,0.,1.),1.15)*.78+.22;}
 void main(){float d=rawD(u);vec3 P=vpos(u,d);float z=-P.z;
  vec3 pr=vpos(u+vec2(px.x,0.),rawD(u+vec2(px.x,0.))),pl=vpos(u-vec2(px.x,0.),rawD(u-vec2(px.x,0.))),pu=vpos(u+vec2(0.,px.y),rawD(u+vec2(0.,px.y))),pd=vpos(u-vec2(0.,px.y),rawD(u-vec2(0.,px.y)));
  vec3 dx=abs(pr.z-P.z)<abs(P.z-pl.z)?pr-P:P-pl,dy=abs(pu.z-P.z)<abs(P.z-pd.z)?pu-P:P-pd;vec3 N=normalize(cross(dx,dy));
- float j=ign(gl_FragCoord.xy);float a=1.;if(z<11.)a=ao(P,N,.42,j*6.2831)*mix(1.,ao(P,N,.09,j*6.2831+2.),.75);
+ float j=ign(gl_FragCoord.xy);float a=1.;if(z<11.)a=ao(P,N,.42,j*6.2831)*mix(1.,ao(P,N,.09,j*6.2831+2.),.7);a=max(a,.24);
  vec3 W=(vInv*vec4(P,1.)).xyz,D=W-cam;float len=length(D);D/=len;len=min(len,12.);float st=len/26.,f=0.;
  float c=dot(D,-sunDir);float ph=.10+.90*pow(max(0.,(1.-.45)/pow(1.+.45*.45-2.*.45*c,.9)),1.4)*.55;
  for(int i=0;i<26;i++){vec3 p=cam+D*st*(float(i)+j);if(p.z<wall)continue;vec4 q=sunM*vec4(p,1.);vec3 s=q.xyz*.5+.5;float lit=s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.?step(s.z-.0022,texture2D(tSun,s.xy).r):0.;
@@ -31,7 +31,9 @@ const BLUR=COMMON+`uniform sampler2D tIn;uniform vec2 dir;
 void main(){vec4 c=texture2D(tIn,u);float z=c.b;vec2 s=c.rg*.22;float w=.22,wf=.22;for(int i=1;i<=4;i++){float k=exp(-float(i*i)/9.);for(int e=-1;e<=1;e+=2){vec4 q=texture2D(tIn,u+dir*px*float(i*e));float ww=k*.2*max(0.,1.-abs(q.b-z)/(.05+z*.03));s.r+=q.r*ww;w+=ww;s.g+=q.g*k*.2;wf+=k*.2;}}
  gl_FragColor=vec4(s.r/w,s.g/wf,z,1.);}`;
 const COMP=COMMON+`uniform sampler2D tScene,tAF;uniform vec3 fogCol;uniform float focus,lens;
-void main(){vec3 c=min(texture2D(tScene,u).rgb,vec3(24.));float z=lin(rawD(u));
+void main(){vec3 c=min(texture2D(tScene,u).rgb,vec3(7.));float z=lin(rawD(u));
+ /* a lone bright pixel is a glint too small to be real: no brighter than its neighbours */
+ vec3 e=max(max(texture2D(tScene,u+vec2(px.x,0.)).rgb,texture2D(tScene,u-vec2(px.x,0.)).rgb),max(texture2D(tScene,u+vec2(0.,px.y)).rgb,texture2D(tScene,u-vec2(0.,px.y)).rgb));c=min(c,e*1.12+.02);
  vec2 h=px*2.;vec2 b=vec2(0.);float w=0.;for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec3 q=texture2D(tAF,u+(vec2(float(x),float(y))-.5)*h*.9).rgb;float ww=1./(.02+abs(q.b-z));b+=q.rg*ww;w+=ww;}b/=w;
  float l=dot(c,vec3(.3,.6,.1));float a=mix(b.r,1.,smoothstep(1.2,5.,l));c*=pow(vec3(a),vec3(.92,1.,1.1));c+=fogCol*b.g;
  float coc=clamp(lens*(z-focus)/z,-14.,14.);gl_FragColor=vec4(c,coc);}`;
@@ -56,7 +58,7 @@ void main(){vec4 c=texture2D(tIn,u);vec4 b=texture2D(tDof,u);float k=smoothstep(
  o+=texture2D(tBloom,u).rgb*.075;
  vec2 q=(u-.5)*vec2(1.,.82);float v=smoothstep(.95,.22,length(q)*1.28);o*=mix(.52,1.,v)*(1.-.16*dim);
  /* a calm dark side for the words: the room itself is in shade there, this only deepens it */
- float left=smoothstep(.36,.02,u.x)*shade;o*=1.-.62*left;o*=1.-.38*smoothstep(.24,0.,u.y)*shade*smoothstep(.55,1.,u.x);
+ float left=smoothstep(.36,.02,u.x)*max(shade,0.);float rgt=max(-shade,0.);o*=1.-rgt*(.72*smoothstep(.50,.78,u.x)*smoothstep(1.15,.55,u.y)+.45*smoothstep(.26,.0,u.y)*smoothstep(.7,.3,u.x));o*=1.-.62*left;o*=1.-.38*smoothstep(.24,0.,u.y)*max(shade,0.)*smoothstep(.55,1.,u.x);
  o=aces(o);o=mix(vec3(dot(o,vec3(.25,.65,.10))),o,1.04);o=pow(o,vec3(1./2.2));o+=(h(u*vec2(917.,613.)+fract(time))-.5)*.018*(1.-.5*dot(o,vec3(.333)));gl_FragColor=vec4(o*fade,1.);}`;
 
 export function createPost(renderer,{samples=4}={}){

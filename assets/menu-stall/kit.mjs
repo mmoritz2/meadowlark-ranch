@@ -31,6 +31,12 @@ float bN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bH(i)
  };
  m.customProgramCacheKey=()=>'stall-grime-'+floor+'-'+dust;return m;
 }
+/* trodden earth: the woodland ground with its leaves' colour taken out, swept paler down the middle */
+function earth(m){m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vBarnP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBarnP=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.fragmentShader='varying vec3 vBarnP;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ {float l=dot(diffuseColor.rgb,vec3(.35,.55,.1));vec3 far=texture2D(map,vMapUv*.31).rgb;float b=dot(far,vec3(.35,.55,.1));diffuseColor.rgb=vec3(1.18,1.0,.80)*(.075+l*.55)*(.65+b*2.2);
+ float mid=smoothstep(1.5,.2,abs(vBarnP.z+3.7));diffuseColor.rgb*=vBarnP.z>-5.35&&vBarnP.x>-7.3?mix(.7,1.12,mid):1.;if(vBarnP.z<-5.4||vBarnP.x<-7.3)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.17,.05),.55);}`);};
+ m.customProgramCacheKey=()=>'stall-earth';return m;}
 export function createMaterials(){
  const T={};
  const set=(n,p)=>({map:tex(`textures/builder/${p}_diff.webp`,{srgb:true}),normalMap:tex(`textures/builder/${p}_nor_gl.webp`),arm:tex(`textures/builder/${p}_arm.webp`)});
@@ -50,7 +56,7 @@ export function createMaterials(){
   satin:new THREE.MeshPhysicalMaterial({vertexColors:true,color:0xffffff,roughness:.55,sheen:1,sheenRoughness:.35,sheenColor:new THREE.Color(.5,.5,.5),side:THREE.DoubleSide}),
   paper:std({color:0xffffff,roughness:.86,side:THREE.DoubleSide}),
   glass:new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.06,transparent:true,opacity:.10,envMapIntensity:2.2,depthWrite:false}),
-  dirt:std({color:0xffffff,roughness:1,normalScale:N(1)},T.floor),
+  dirt:earth(std({color:0xffffff,roughness:1,normalScale:N(.8)},T.floor)),
  };
  for(const [k,m] of Object.entries(M))m.name='stall-'+k;
  return {M,T};

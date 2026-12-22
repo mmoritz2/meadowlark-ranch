@@ -37,8 +37,8 @@ function stallFront(b,r,cx,k){                                                  
  beam(b,r,[cx-w,2.4,z],[cx+w,2.4,z],.10,.13);
  b.at({p:[cx-d,.05,z+.02]},()=>halfDoor(b,r,d*2,1.12,k));
  b.at({p:[cx+d+.02,.98,z+.075]},()=>{b.add(rbox(.05,.11,.008,.002),'iron');b.add(tube([[-.02,.0,.006],[-.02,.0,.03],[-.12,.0,.03],[-.13,-.012,.03]],.006),'iron');});
- wall(b,r,{x0:cx-w,x1:cx+w,y1:2.6,z:z-2.7,k:.8});                                                         // back wall
- wall(b,r,{x0:z-2.7,x1:z,y1:2.1,z:cx-w,ry:Math.PI/2,k:.8});
+ wall(b,r,{x0:cx-w,x1:cx+w,y1:3.5,z:z-2.7,k:.7});                                                         // back wall
+ wall(b,r,{x0:z-2.7,x1:z,y1:2.1,z:cx-w,ry:Math.PI/2,k:.8});b.add(board(w*2,2.8,.03,{r,seg:2}),'wood',{p:[cx,3.52,z-1.35],r:[Math.PI/2,0,0]},[.7,.6,.5]);
 }
 
 export function buildBarn(M){
@@ -95,7 +95,7 @@ export function buildView(loadTex){
  const G=new THREE.Group();G.name='ranch-view';
  const mk=(file,w,h,gain,uvs)=>{const t=loadTex(file,{srgb:true,repeat:false,flipY:true});const m=new THREE.ShaderMaterial({uniforms:{t:{value:t},g:{value:gain},r:{value:new THREE.Vector4(...uvs)}},vertexShader:'varying vec2 u;uniform vec4 r;void main(){u=r.xy+uv*r.zw;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'varying vec2 u;uniform sampler2D t;uniform float g;void main(){vec3 c=texture2D(t,u).rgb;c=c/(1.03-.72*c);c=mix(c,vec3(1.,.86,.62)*dot(c,vec3(.3,.6,.1)),.16);gl_FragColor=vec4(c*g,1.);}'});m.name='ranch-view';const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.castShadow=q.receiveShadow=false;G.add(q);return q;};
- const D=9.4,h=2*D*Math.tan(29*Math.PI/180),w=h*16/9,x0=-3.1-w/2,cut=(.15-x0)/w,a=mk('menu-stall/img/view-door.webp',w*cut,h,1.35,[0,0,cut,1]);a.position.set(x0+w*cut/2,1.55,1.8-D);a.name='view-door';
+ const D=7.95,h=2*D*Math.tan(29*Math.PI/180),w=h*16/9,x0=-2.65-w/2,cut=(.15-x0)/w,a=mk('menu-stall/img/view-door.webp',w*cut,h,1.6,[0,0,cut,1]);a.position.set(x0+w*cut/2,1.5,1.8-D);a.name='view-door';
  const c=mk('menu-stall/img/view-aisle.webp',11*16/9,11,1.7,[0,0,1,1]);c.rotation.y=Math.PI/2;c.position.set(L.END-7,1.6,-3.9);c.name='view-aisle';
  return G;
 }

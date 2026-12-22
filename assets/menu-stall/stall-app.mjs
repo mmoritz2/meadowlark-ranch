@@ -22,7 +22,7 @@ const door=spot(0xd6e4ff,9,1.35,0),key=spot(0xffe8cd,34,.95,1024),glow=spot(0xff
 /* the same four lamps serve both views; only their places change, so nothing has to be compiled again */
 const RIGS={
  stall:{sun:[0,1,-1.2,5.2],door:[[-1.19,1.55,-2.25],[-.35,.75,.6],9,1.35],key:[[-1.6,2.55,2.2],[.4,1.1,-1.2],34,.95],lamp:[[1.6,2.5,-3.9],6]},
- aisle:x=>({sun:[x*.6,1,-3.6,7.2],door:[[-2.0,1.9,-4.9],[x+.6,1.35,-4.3],60+14*x,.62],key:[[x-1.5,2.85,-2.45],[x+.25,1.4,-5.1],34,.85],lamp:[[x+2.3,2.6,-3.7],10]}),
+ aisle:x=>({sun:[x*.6,1,-3.6,7.2],door:[[-2.0,1.9,-4.9],[x+.6,1.35,-4.3],44+12*x,.5],key:[[x-1.5,2.85,-2.45],[x+.25,1.4,-5.1],34,.85],lamp:[[x+2.4,2.6,-3.5],6]}),
 };
 function light(r){sun.target.position.set(r.sun[0],r.sun[1],r.sun[2]);sun.position.copy(sun.target.position).addScaledVector(SUN,-13);const c=sun.shadow.camera;c.left=-r.sun[3];c.right=r.sun[3];c.updateProjectionMatrix();
  for(const [l,q] of[[door,r.door],[key,r.key]]){l.position.set(...q[0]);l.target.position.set(...q[1]);l.intensity=q[2];l.angle=q[3];}lamp.position.set(...r.lamp[0]);lamp.intensity=r.lamp[1];sun.shadow.needsUpdate=key.shadow.needsUpdate=true;}
@@ -33,11 +33,11 @@ sun.shadow.autoUpdate=key.shadow.autoUpdate=false;light(RIGS.stall);
  const g=new THREE.PMREMGenerator(renderer);scene.environment=g.fromScene(s,.03,.1,20).texture;g.dispose();}
 
 const post=createPost(renderer);
-const S={ready:false,time:0,mx:0,my:0,cx:0,cy:0,fade:1,focus:1.7,focusTo:1.7,lens:3.4,exposure:1.2,shade:1,dust:.12,view:'stall',hover:null,hl:0,sel:0,flying:null,nuzzle:0};
+const S={ready:false,time:0,mx:0,my:0,cx:0,cy:0,fade:1,focus:1.7,focusTo:1.7,lens:3.4,exposure:1.2,shade:1,shadeTo:1,dust:.08,view:'stall',hover:null,hl:0,sel:0,flying:null,nuzzle:0};
 const stable=await createStable(),save=readSave(stable.rows),herd=(save?save.horses:SAMPLE).slice(0,4);
 const me=await stable.add(herd[0]);scene.add(me.mount);
 [].concat(...[me].map(a=>a)).forEach(trim);
-function trim(a){a.mount.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))if(m.name==='M_Body')m.side=THREE.FrontSide;});}       // nobody sees the inside of a horse; half the shading work
+function trim(a){a.mount.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material)){if(m.name==='M_Body'&&!params.has('two'))m.side=THREE.FrontSide;else if(m.name==='M_Hair'){m.specularIntensity=.22;m.envMapIntensity=.3;}else if(/Saddle|rein/i.test(m.name||'')){m.color.setRGB(.60,.47,.40);m.roughness=.62;}}});}       // nobody sees the inside of a horse; half the shading work
 function standInStall(){me.mount.position.set(1.05,.10,-.50);me.mount.rotation.y=Math.atan2(-.9,.42);me.look.bow=.56;me.mount.visible=true;}
 function standInRow(a,i){a.mount.position.set(L.ROW[i],.05,L.ZB-.80);a.mount.rotation.y=(i%2?-.06:-.14);a.look.bow=.34+.10*(i%2);}
 standInStall();
@@ -56,6 +56,15 @@ pickBox('ride',[-1.19,1.15,L.ZF-.02],[1.0,2.2,.05],[-1.19,1.35,L.ZF]);pickBox('h
 await texturesReady();
 view.visible=false;me.mount.visible=false;post.bakeSun(scene,SUN,V(-.4,1.4,-2.6),[8,3.6],26);view.visible=true;me.mount.visible=true;
 
+/* dust: a few hundred specks that only show where the sun finds them */
+const motes=(()=>{const N=520,r=rng(4),p=new Float32Array(N*3),q=new Float32Array(N);for(let i=0;i<N;i++){p[i*3]=-2+r()*4.6;p[i*3+1]=r()*2.3;p[i*3+2]=-5.2+r()*6.2;q[i]=r();}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('seed',new THREE.BufferAttribute(q,1));
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{t:{value:0},h:{value:900},tSun:{value:post.sun.depth},sunM:{value:post.sun.matrix}},
+  vertexShader:`attribute float seed;uniform float t,h;uniform sampler2D tSun;uniform mat4 sunM;varying float a;void main(){float s=seed*6.283;vec3 p=position+vec3(sin(t*.11+s*3.)*.22+sin(t*.31+s)*.05,sin(t*.07+s*5.)*.18+sin(t*.23+s*2.)*.04,cos(t*.09+s*7.)*.22);
+   vec4 q=sunM*vec4(p,1.);vec3 c=q.xyz*.5+.5;float lit=step(c.z-.002,texture2D(tSun,c.xy).r);vec4 v=viewMatrix*vec4(p,1.);float z=-v.z;a=lit*(.35+.65*fract(seed*17.))*smoothstep(.35,.9,z)*(.7+.3*sin(t*1.7+s*9.));float sz=(.0032+.0045*fract(seed*31.))*h*1.18/z;a*=min(1.,sz*sz/3.);gl_PointSize=max(1.5,sz);gl_Position=projectionMatrix*v;}`,
+  fragmentShader:'varying float a;void main(){vec2 d=gl_PointCoord-.5;float k=smoothstep(.5,.1,length(d));gl_FragColor=vec4(vec3(1.,.80,.52)*a*k*1.5,1.);}'});
+ const o=new THREE.Points(g,m);o.frustumCulled=false;o.name='motes';o.renderOrder=5;scene.add(o);return o;})();
+
 /* ---- words --------------------------------------------------------------------------------------------- */
 const TEXT={ride:['Ride','Out to the ranch','The ride starts out there.'],horses:['My Horses','Walk down the aisle',''],shop:['Shop','Something new on the trunk','The shop opens here.'],tack:['Tack & Wardrobe','Saddles, bridles and your own clothes','Tack and your rider\u2019s clothes open here.'],journey:['Journey','Your story so far','Your goals and story open here.'],
  map:['World Map','Where shall we go?','The big map opens here.'],club:['Friends & Club','Ribbons you won together','Friends, clubs and shows open here.'],breeding:['Breeding','A foal of your own','Breeding opens here.'],pets:['Pets','Someone wants to play','Your pets open here.'],me:[herd[0].name,'Give a pat','']};
@@ -70,8 +79,8 @@ function card(){const h=herd[S.sel];$('cStars').innerHTML='<svg viewBox="0 0 24 
  const n=$('cName');n.style.fontSize='';const w=n.scrollWidth,max=n.parentElement.clientWidth;if(w>max)n.style.fontSize=parseFloat(getComputedStyle(n).fontSize)*max/w*.98+'px';[...$('names').children].forEach((b,i)=>b.classList.toggle('on',i===S.sel));}
 
 /* ---- the camera ------------------------------------------------------------------------------------------ */
-const HOME=()=>phone()?{p:V(-.48,1.60,1.55),t:V(-.40,1.10,-2.4),fov:42}:{p:V(-.5,1.58,1.8),t:V(-.5,.98,-2.4),fov:46};
-const AISLE=i=>{const x=L.ROW[i];return phone()?{p:V(x-1.75,1.62,-3.25),t:V(x+2.2,1.22,-4.75),fov:44}:{p:V(x-1.78,1.62,-3.15),t:V(x+2.2,1.14,-4.60),fov:46};};
+const HOME=()=>phone()?{p:V(-.52,1.62,1.62),t:V(-.84,1.22,-2.4),fov:43}:{p:V(-.5,1.60,1.8),t:V(-.5,1.10,-2.4),fov:46};
+const AISLE=i=>{const x=L.ROW[i];return phone()?{p:V(x-1.95,1.62,-3.15),t:V(x+2.2,1.26,-5.05),fov:42}:{p:V(x-2.0,1.62,-3.0),t:V(x+2.2,1.14,-4.86),fov:46};};
 /* where the camera goes to look at one thing: near enough to touch */
 const CLOSE={map:()=>({p:V(-.42,1.62,-.98),t:V(-.33,1.55,-2.1)}),tack:()=>({p:V(-.62,1.50,-.62),t:V(-.16,1.17,-1.9)}),shop:()=>({p:V(-.30,1.22,-.55),t:V(.26,.42,-1.75)}),journey:()=>({p:V(-.86,1.12,-.18),t:V(-.78,.40,-1.0)}),club:()=>({p:V(-.02,1.98,-1.02),t:V(.14,1.93,-2.1)}),breeding:()=>({p:V(-.46,1.96,-1.12),t:V(-.42,1.97,-2.1)}),pets:()=>({p:V(-.36,.98,.12),t:things.pets?things.pets.at.clone():V(-.2,.3,-1)}),ride:()=>({p:V(-1.19,1.60,-1.55),t:V(-1.95,1.45,-6)})};
 const pose={...HOME()};const right=V(),up=V(0,1,0),fwd=V(),aim=V(),tmp=V();
@@ -85,8 +94,8 @@ function focusOn(p){S.focusTo=Math.max(.5,camera.position.distanceTo(p));}
 function goHome(){const from=S.view;closeMore();if(from==='more'){show('stall');return;}
  if(from==='aisle'){const h=HOME();fly([{p:V(-1.1,1.6,-3.2),t:V(-1.2,1.4,-1.0)},{p:V(-1.15,1.6,-2.2),t:V(-.6,1.2,.6)},{p:V(-1.0,1.6,-.4),t:V(.3,1.3,-.9)},{p:h.p,t:h.t,fov:h.fov}].map(q=>q),2.6,()=>show('stall'));S.flying.on=k=>{if(k>.36&&!S.flying.moved){S.flying.moved=true;enterStall();}};return;}
  fly([HOME()],1.1,()=>show('stall'));}
-function enterStall(){S.inStall.forEach(m=>m.visible=true);light(RIGS.stall);standInStall();S.shade=1;for(const a of stable.list)if(a!==me){a.every=3;a.mount.visible=a.row===1;}me.every=1;}
-function enterAisle(){S.inStall.forEach(m=>m.visible=false);light(RIGS.aisle(L.ROW[S.sel]));me.row=0;standInRow(me,0);S.shade=0;for(const a of stable.list){a.mount.visible=true;a.every=a.row===S.sel?1:2;}}
+function enterStall(){S.inStall.forEach(m=>m.visible=true);light(RIGS.stall);standInStall();S.shadeTo=1;for(const a of stable.list)if(a!==me){a.every=3;a.mount.visible=a.row===1;}me.every=1;}
+function enterAisle(){S.inStall.forEach(m=>m.visible=false);light(RIGS.aisle(L.ROW[S.sel]));me.row=0;standInRow(me,0);S.shadeTo=-1;for(const a of stable.list){a.mount.visible=true;a.every=a.row===S.sel?1:2;}}
 async function openHorses(){await loadRow();if(S.view==='aisle')return;S.sel=0;card();const a=AISLE(0);fly([{p:V(-1.05,1.6,.1),t:V(-1.3,1.45,-3)},{p:V(-1.18,1.6,-2.15),t:V(-1.7,1.5,-5.4)},{p:V(-.95,1.6,-3.0),t:V(1.2,1.4,-5.0)},{p:a.p,t:a.t,fov:a.fov}],2.8,()=>show('aisle'));S.flying.on=k=>{if(k>.52&&!S.flying.moved){S.flying.moved=true;enterAisle();}};}
 function select(i){i=(i+herd.length)%herd.length;if(i===S.sel||S.flying)return;S.sel=i;card();const a=AISLE(i);const from={...RIGS.aisle(L.ROW[S.sel])};fly([a],1.25,()=>show('aisle'),{hide:false});S.flying.on=()=>{};light(from);for(const b of stable.list)b.every=b.row===i?1:2;}
 let rowLoading=null;
@@ -115,7 +124,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.view!=='stall'&&!
 for(const b of document.querySelectorAll('.menu [data-go]')){const id=b.dataset.go;const on=()=>{if(S.view==='stall'&&!S.flying&&things[id])setHover(id);},off=()=>{if(S.hover===id)setHover(null);};b.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')on();});b.addEventListener('pointerleave',off);b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))on();});b.addEventListener('blur',off);}
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),horseBox=new THREE.Box3();
 function pick(x,y){ndc.set(x/innerWidth*2-1,1-y/innerHeight*2);ray.setFromCamera(ndc,camera);
- const list=[];for(const t of Object.values(things))if(t.pick){t.pick.visible=true;const h=ray.intersectObject(t.pick,false)[0];t.pick.visible=false;if(h)list.push([h.distance,t.id]);}
+ const list=[];for(const t of Object.values(things))for(const m of[t.pick,t.pick2])if(m){m.visible=true;const h=ray.intersectObject(m,false)[0];m.visible=false;if(h)list.push([h.distance,t.id]);}
  const h=headAt();horseBox.setFromCenterAndSize(h.add(V(-.14,-.16,.12)),V(.42,.62,.46));const q=ray.ray.intersectBox(horseBox,V());if(q)list.push([q.distanceTo(ray.ray.origin),'me']);
  list.sort((a,b)=>a[0]-b[0]);return list.length?list[0][1]:null;}
 let drag=null;
@@ -137,18 +146,19 @@ function step(dt){S.time+=dt;const k4=1-Math.exp(-dt*4);
  S.cx+=(S.mx-S.cx)*k4;S.cy+=(S.my-S.cy)*k4;const amp=S.view==='aisle'||S.flying?.5:S.view==='thing'?.35:1;
  fwd.copy(pose.t).sub(pose.p).normalize();right.crossVectors(fwd,up).normalize();const br=calm?0:Math.sin(S.time*1.25)*.004;
  camera.position.copy(pose.p).addScaledVector(right,S.cx*.07*amp).addScaledVector(up,-S.cy*.035*amp+br);aim.copy(pose.t).addScaledVector(right,S.cx*.30*amp).addScaledVector(up,-S.cy*.14*amp);camera.lookAt(aim);camera.fov=pose.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+ S.shade+=(S.shadeTo-S.shade)*(1-Math.exp(-dt*2.5));
  S.nuzzle=Math.max(0,S.nuzzle-dt);const nz=Math.sin(Math.min(1,S.nuzzle/2.6)*Math.PI);if(S.view!=='aisle'&&!(S.flying&&S.flying.moved))me.look.bow=.56+.16*nz;
  /* mostly the horse watches you; now and then something outside is more interesting */
  const wander=Math.sin(S.time*.23)+Math.sin(S.time*.117+1)>1.35&&!S.nuzzle&&!S.flying&&!S.still;
- stable.update(dt,S.time,a=>{if(a===me&&S.view!=='aisle'){a.look.weight=wander?.6:1;return wander?away:camera.position;}const w=Math.sin(S.time*.19+a.phase)>.45&&a.row!==S.sel;a.look.weight=a.row===S.sel?.62:.45;return w?away:camera.position;});
- if(petTick)petTick(dt);
+ stable.update(dt,S.time,a=>{if(a===me&&S.view!=='aisle'){a.look.weight=wander?.42:1;return wander?away:camera.position;}const w=Math.sin(S.time*.19+a.phase)>.45&&a.row!==S.sel;a.look.weight=a.row===S.sel?.62:.45;return w?away:camera.position;});
+ if(petTick)petTick(dt);motes.material.uniforms.t.value=S.time;motes.material.uniforms.h.value=renderer.domElement.height;
  /* focus: the thing you point at, else the horse in front of you */
  let ft=S.focusTo;const act=S.view==='aisle'?stable.list.find(a=>(a.row||0)===S.sel):me;if(S.flying?.goal)ft=camera.position.distanceTo(S.flying.goal);else if(S.view==='thing'&&S.back==='stall'&&S.lit&&things[S.lit])ft=camera.position.distanceTo(things[S.lit].at);else if(!ft&&act){eye.setFromMatrixPosition(act.head.matrixWorld);ft=eye.distanceTo(camera.position)-.08;}
  S.focus+=((ft||1.7)-S.focus)*(1-Math.exp(-dt*(S.focusTo?7:5)));
  /* the soft light on the thing you point at */
  const on=(S.hover&&S.hover!=='me')||(S.view==='thing'&&S.back==='stall'&&S.lit)?1:0;S.hl+=(on-S.hl)*(1-Math.exp(-dt*6));
- if(S.lit&&things[S.lit]){const a=things[S.lit].at;tmp.copy(camera.position).sub(a).setLength(1.15);glow.position.copy(a).add(tmp).add(V(-.15,.55,0));glow.target.position.copy(a);glow.target.updateMatrixWorld();const big=S.lit==='ride'||S.lit==='horses';glow.intensity=big?0:7.5*S.hl;view.children[0].material.uniforms.g.value=1.35*(1+.25*(S.lit==='ride'?S.hl:0));S.dustNow=S.dust*(1+.5*(S.lit==='ride'?S.hl:0));lamp.intensity=(S.view==='aisle'?9:6)*(1+1.6*(S.lit==='horses'?S.hl:0));}
- if(tag.classList.contains('on')&&S.hover){const w=S.hover==='me'?headAt():things[S.hover].at;tmp.copy(w).project(camera);const tw=tag.offsetWidth,th=tag.offsetHeight;let x=(tmp.x*.5+.5)*innerWidth,y=(.5-tmp.y*.5)*innerHeight;const lo={ride:.5,horses:-.9,journey:-1.9,shop:-2.0,pets:-1.9,me:.9}[S.hover]??.55;y+=th*lo;x=clamp(x,tw/2+16,innerWidth-tw/2-16);y=clamp(y,10,innerHeight-th-10);tag.style.transform=`translate(${(x-tw/2).toFixed(1)}px,${y.toFixed(1)}px)`;}
+ if(S.lit&&things[S.lit]){const a=things[S.lit].at;tmp.copy(camera.position).sub(a).setLength(1.15);glow.position.copy(a).add(tmp).add(V(-.15,.55,0));glow.target.position.copy(a);glow.target.updateMatrixWorld();const big=S.lit==='ride'||S.lit==='horses';glow.intensity=big?0:7.5*S.hl;view.children[0].material.uniforms.g.value=1.6*(1+.25*(S.lit==='ride'?S.hl:0));S.dustNow=S.dust*(1+.5*(S.lit==='ride'?S.hl:0));lamp.intensity=(S.view==='aisle'?9:6)*(1+1.6*(S.lit==='horses'?S.hl:0));}
+ if(tag.classList.contains('on')&&S.hover){const w=S.hover==='me'?headAt():things[S.hover].at;tmp.copy(w).project(camera);const tw=tag.offsetWidth,th=tag.offsetHeight;let x=(tmp.x*.5+.5)*innerWidth,y=(.5-tmp.y*.5)*innerHeight;const lo={ride:.5,horses:-.9,journey:-1.7,shop:-2.0,pets:-1.9,me:.9,tack:.95,map:.85,club:.35,breeding:.75}[S.hover]??.55;y+=th*lo;x=clamp(x,tw/2+16,innerWidth-tw/2-16);y=clamp(y,10,innerHeight-th-10);tag.style.transform=`translate(${(x-tw/2).toFixed(1)}px,${y.toFixed(1)}px)`;}
  {const k=n++%4;if(k===0)sun.shadow.needsUpdate=true;else if(k===2)key.shadow.needsUpdate=true;}          // the horses only breathe here: the two shadows take turns
  renderer.info.reset();post.render(scene,camera,{time:S.time,focus:S.focus,lens:S.lens,exposure:S.exposure,dust:S.dustNow||S.dust,fade:S.fade,shade:S.shade,dim:S.hl*(S.view==='stall'?1:.6)});}
 let petTick=null;
