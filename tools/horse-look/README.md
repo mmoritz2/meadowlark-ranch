@@ -19,6 +19,11 @@ others.
 | `horse_source.py` | reads the horse underneath; stretches its bones |
 | `build.py` | writes the files |
 
+A breed with `proud=True` keeps its high neck in every gait (`createNativeHorseCarriage`): one bow from
+ears to withers, never a hump. `muscle=dict(soft={...})` turns single muscles down by name, `neck=dict(slim=)`
+thins the neck towards the poll, `barrel=dict(flank=)` fills the flank, and `tail=dict(beside=)` roots
+hair next to the dock. `finish['bounce']` lets the light through a white coat and mane.
+
 A new breed is one more entry in `BREEDS` and `COAT`. Lengths are metres on the source
 horse (1.79 m at the withers); the game scales the finished horse to `withers`.
 
