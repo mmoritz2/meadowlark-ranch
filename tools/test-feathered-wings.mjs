@@ -85,6 +85,33 @@ test('take-off, cruise and landing are one movement',()=>{
  // six metres of tip travel in half a stroke at the very most: a jump would be far more in one frame
  assert.ok(fastest<.34,'fastest tip in one frame '+fastest);
 });
+/* How broad each hand feather looks from beside the horse, at .65 of its length: the part of its width that is seen there. */
+const seenFromBeside=()=>{const m=right.children[0],A=m.instanceMatrix.array,X=right.userData.flex[0].array;return wings.rows.flight.slice(0,10).map((r,i)=>{const e=i*16,a=X[i*4+2]*.65,c=Math.cos(a),q=Math.sin(a),w=[1,2].map(k=>A[e+4+k]*-q+A[e+8+k]*c),l=[A[e+1],A[e+2]],n=Math.hypot(...l)||1;return Math.abs(w[0]*l[1]-w[1]*l[0])/n*.89;});};
+test('opening and closing, the hand is a covered sheet, never a bundle of needles, and no feather flips over',()=>{
+ const m=createWingMotion({seed:.4});let height=0,last=null,turn=0,t0=0;const phase={};
+ const follow=name=>p=>{right.userData.seen=left.userData.seen=left.userData.tick;wings.pose(pair,p.open,p.beat,t0+=1/60,p);
+  const w=seenFromBeside().reduce((a,b)=>a+b)/10,q=phase[name]||(phase[name]={n:0,thin:0,run:0,most:0});q.n++;if(w<.05){q.thin++;q.most=Math.max(q.most,++q.run);}else q.run=0;
+  const A=right.children[0].instanceMatrix.array,X=right.userData.flex[0].array,now=[];for(let i=0;i<10;i++){const e=i*16,a=X[i*4+2]*.65,y=new THREE.Vector3(A[e+4],A[e+5],A[e+6]).normalize(),z=new THREE.Vector3(A[e+8],A[e+9],A[e+10]).normalize();now.push(y.multiplyScalar(Math.cos(a)).addScaledVector(z,Math.sin(a)));}
+  if(last)now.forEach((v,i)=>{turn=Math.max(turn,v.angleTo(last[i])*57.3);});last=now;};
+ run(m,3,{grounded:true},p=>{right.userData.seen=left.userData.seen=left.userData.tick;wings.pose(pair,p.open,p.beat,t0+=1/60,p);});
+ run(m,WING_PACE.openS+.1,t=>({ridden:true,flying:true,grounded:false,speedMps:8,altitude:height=t*2}),follow('opening'));
+ run(m,20,t=>({ridden:true,flying:true,grounded:false,speedMps:9,altitude:height=Math.min(8,1.5+t*2)}),follow('cruise'));
+ run(m,5,t=>({ridden:true,flying:true,grounded:false,speedMps:5,landing:true,altitude:height=Math.max(.05,8-t*2)}),follow('landing'));
+ run(m,WING_PACE.foldS+.1,{ridden:true,grounded:true},follow('closing'));
+ console.log('frames in which the hand is seen edge on: '+Object.entries(phase).map(([k,q])=>`${k} ${q.thin} of ${q.n}, at most ${q.most} together`).join('; ')+'; a feather turns at most '+turn.toFixed(1)+' degrees in one frame');
+ // It has to pass through edge on when it turns over between the strokes; what it must not do is stay there.
+ for(const k of ['opening','closing'])assert.ok(phase[k].most<=9,k+': edge on for '+phase[k].most+' frames');assert.ok(turn<16,'a feather turns '+turn+' degrees in one frame');
+});
+test('open, the wing is deepest beside the horse and grows narrow toward its tip',()=>{
+ const [f]=hold(1,0,{glide:1}),reach=Math.max(...f.map(q=>q[1][0])),wide=[];
+ for(const at of [.30,.45,.60,.75,.90]){let front=-9,back=9;for(const [p,t] of f)for(let j=0;j<=40;j++){const v=j/40,x=p[0]+(t[0]-p[0])*v,z=p[2]+(t[2]-p[2])*v;if(Math.abs(x/reach-at)<.05){front=Math.max(front,z);back=Math.min(back,z);}}wide.push((front-back)/reach);}
+ console.log('depth from body to tip, in lengths of the wing: '+wide.map(v=>v.toFixed(2)).join(' '));
+ assert.ok(wide[0]>.24&&wide[0]<.38,'beside the horse '+wide[0]);assert.ok(wide[2]<wide[0]*1.10,'no wider at the hand');for(let i=3;i<wide.length;i++)assert.ok(wide[i]<wide[i-1]*.97,'narrows at '+i+': '+wide);
+});
+test('with a rider up the arm goes down in one line over the knee, not out like a shelf',()=>{
+ hold(0,0,{ride:1});const a=alongArm(.1,.3),b=alongArm(.55,.75),c=alongArm(.93,1.07),slope=Math.atan2(a[1]-c[1],c[0]-a[0])*57.3;console.log('ridden, the upper arm goes down at '+slope.toFixed(0)+' degrees');
+ assert.ok(a[1]>b[1]&&b[1]>c[1],'down all the way');assert.ok(slope>14,'slope '+slope);assert.ok(c[0]<.42,'elbow in '+c[0]);
+});
 test('somebody the horse likes is greeted once, and less broadly in a stall',()=>{
  const m=createWingMotion({seed:.2});run(m,3,{grounded:true});assert.equal(m.greet(),true);assert.equal(m.greet(),false);let most=0;run(m,4,{grounded:true},p=>{most=Math.max(most,p.show);});assert.ok(most>.9);
  const n=createWingMotion({seed:.2});run(n,3,{grounded:true});n.greet({indoors:true});most=0;run(n,4,{grounded:true},p=>{most=Math.max(most,p.show);});assert.ok(most>.2&&most<.45,'in the stall '+most);
