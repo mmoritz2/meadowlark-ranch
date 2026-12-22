@@ -67,7 +67,7 @@ export function createFoalRig({THREE,frame,inst}){
  function readSamples(){for(const s of samples)for(const i of s.inf){(i.v||=V()).copy(i.p).applyMatrix4(m.multiplyMatrices(i.bone.matrixWorld,i.inverse)).applyMatrix4(inv);}}
  const under=(j,D)=>{j.D.copy(D);j.P.copy(j.p0).sub(j.parent.p0).applyQuaternion(j.parent.D).add(j.parent.P);return j;};
  // -- how a leg lies folded: where each part points, down and forward, in the frame of her body
- const FOLD={F:[[-.31,.20],[-.20,-.27],[-.12,.436],[.02,-.363],[.02,-.118]],H:[[-.24,.36],[.02,-.385],[.02,.429],[0,.108]],R:[[-.22,.30],[-.17,-.24],[-.11,.44],[-.055,.42],[-.02,.12]]};
+ const FOLD={F:[[-.31,.20],[-.20,-.27],[-.12,.436],[.02,-.363],[.02,-.118]],H:[[-.24,.36],[.02,-.385],[.02,.429],[0,.108]],R:[[-.22,.30],[-.17,-.24],[-.11,.44],[-.125,.41],[-.05,.115]]};
  // half way out the knee is lifted, so that the hoof swings through under it and not through the ground
  const MID=[[-.20,.30],[-.10,-.22],[.33,.32],[-.36,.03],[-.12,-.04]],swing=(from,mid,to,t,out)=>{const A=r=>Math.atan2(r[1],-r[0]),a=A(from),near=(x,y)=>{let d=y-x;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return x+d;},b=near(a,A(mid)),c=near(b,A(to)),l=Math.hypot(...from),u=t<.5?t*2:t*2-1,e=u*u*(3-2*u),w=mix(u,e,.35),g=t<.5?mix(a,b,w):mix(b,c,w);out[0]=-Math.cos(g)*l;out[1]=Math.sin(g)*l;return out;},row2=[0,0];
  const pointed=(a,b,y,z,out)=>{v1.copy(b).sub(a);const n=v1.length();v1.divideScalar(n||1);v2.set(v1.x*.6,y,z).normalize();return out.setFromUnitVectors(v1,v2);};
@@ -85,9 +85,12 @@ export function createFoalRig({THREE,frame,inst}){
   v3.lerp(carried,1-plant);let room=1;if(L.floor>-50){const low=plant>0?Math.min(L.goal.y,L.floor+L.height):L.floor+L.height;v3.y=Math.max(v3.y,mix(L.floor+L.height,low,plant));room=clamp((v3.y-L.floor-L.height)/(.11*size));}L.room=room;const G=L.at||=V();G.copy(v3);
   const w=v3.sub(S).applyQuaternion(q2.copy(D0).invert()),base=v2.copy(c[4].p0).sub(c[0].p0);
   const side=clamp(Math.atan2(w.x,Math.max(.12*size,-w.y))-Math.atan2(base.x,-base.y),-.6,.6)*clamp(-w.y/(.18*size));
-  const ty=w.y*Math.cos(side)-w.x*Math.sin(side),tz=w.z;
+  let ty=w.y*Math.cos(side)-w.x*Math.sin(side),tz=w.z;
   let full=0;for(let i=0;i<4;i++){seg[i].y=c[i+1].p0.y-c[i].p0.y;seg[i].z=c[i+1].p0.z-c[i].p0.z;full+=Math.hypot(seg[i].y,seg[i].z);}
-  const by=base.y,bz=base.z,far=Math.hypot(ty,tz),close=clamp(1-far/Math.hypot(by,bz),0,.75),phi=L.phi,W=WEIGHT[kind],lo=LOW[kind],hi=HIGH[kind],bias=front?[-.55*close,-1.15*close,2.7*close,.35*close]:[-1.15*close,1.75*close,-1.9*close,.55*close];
+  const lo=LOW[kind],hi=HIGH[kind];if(!L.most){const len=(b,c,d)=>{let y=0,z=0,a=0;[0,b,c,d].forEach((q,i)=>{a+=q;y+=seg[i].y*Math.cos(a)-seg[i].z*Math.sin(a);z+=seg[i].y*Math.sin(a)+seg[i].z*Math.cos(a);});return Math.hypot(y,z);};let m=0;for(let b=0;b<=6;b++)for(let c=0;c<=6;c++)for(let d=0;d<=6;d++)m=Math.max(m,len(mix(Math.max(-.5,lo[1]),Math.min(.5,hi[1]),b/6),mix(Math.max(-.5,lo[2]),Math.min(.5,hi[2]),c/6),mix(-.4,.4,d/6)));L.most=m;}
+  // farther than she can stretch: as far as she can, in that direction
+  const wish=Math.hypot(ty,tz),short=wish>L.most*.996?1-L.most*.996/wish:0,ly=ty*short,lz=tz*short;ty-=ly;tz-=lz;
+  const by=base.y,bz=base.z,far=Math.hypot(ty,tz),close=clamp(1-far/Math.hypot(by,bz),0,.75),phi=L.phi,W=WEIGHT[kind],bias=front?[-.55*close,-1.15*close,2.7*close,.35*close]:[-1.15*close,1.75*close,-1.9*close,.55*close];
   for(let i=0;i<4;i++)phi[i]=bias[i];
   let ey=0,ez=0;const P=[[0,0],[0,0],[0,0],[0,0],[0,0]];
   for(let it=0;it<18;it++){
@@ -97,7 +100,11 @@ export function createFoalRig({THREE,frame,inst}){
    const det=Math.max(1e-9,aa*bb-ab*ab),pull=it<9?.35:0;let ry=ey,rz=ez;if(pull)for(let i=0;i<4;i++){const d=(bias[i]-phi[i])*pull;ry-=jy[i]*d;rz-=jz[i]*d;}
    const u=(bb*ry-ab*rz)/det,v=(aa*rz-ab*ry)/det;for(let i=0;i<4;i++){J[i]=W[i]*(jy[i]*u+jz[i]*v)+(pull?(bias[i]-phi[i])*pull:0);phi[i]=clamp(phi[i]+clamp(J[i],-.45,.45),lo[i],hi[i]);}
   }
-  L.error=Math.hypot(ey,ez);
+  // Nearly straight the joints have no say left. Then the whole leg turns until the hoof lies on the line to its goal, and only the length may be missing.
+  if(Math.hypot(ey,ez)>.0008*size)for(let k=0;k<3;k++){
+   let y=0,z=0,a=0;for(let i=0;i<4;i++){a+=phi[i];y+=seg[i].y*Math.cos(a)-seg[i].z*Math.sin(a);z+=seg[i].y*Math.sin(a)+seg[i].z*Math.cos(a);}
+   let d=Math.atan2(tz,-ty)-Math.atan2(z,-y);d=Math.atan2(Math.sin(d),Math.cos(d));phi[0]+=clamp(-d,-.7,.7);const C=Math.cos(-d),N=Math.sin(-d);ey=ty-(y*C-z*N);ez=tz-(y*N+z*C);if(Math.abs(d)<1e-4)break;}
+  L.error=Math.hypot(ey+ly,ez+lz);
   let a=0;const A=q2.copy(D0).multiply(q3.setFromAxisAngle(Z,side));const lean=L.lean||=Q();lean.copy(A);
   for(let i=0;i<4;i++){a+=phi[i];(c[i].T||=Q()).copy(lean).multiply(q3.setFromAxisAngle(X,a));}
   (c[4].T||=Q()).copy(D0).multiply(q3.setFromAxisAngle(X,tip+pose[AT[k+'tip']])).multiply(c[4].rest).multiply(q3.copy(c[4].q0).invert());
@@ -163,7 +170,7 @@ export function createFoalRig({THREE,frame,inst}){
   const deepNeck=pose[AT.neckLow]>.30||pose[AT.y]<-.10||ground>.001;if(deepNeck)readSamples();
   if(ground>.001){const floor=goals.floor||0,before=lift;for(let k=0;k<5;k++){const o=over(),y=Math.min(lowestOf(false),lowestOf(true)+(1-o)*.6*size)-floor-.002*size;if(y>=-.0015*size)break;lift-=y*ground;trunk(pose,lift);for(const f of FEET)solveLeg(legs[f],null,pose);api.touch=-y;}
    // what lifts her off the ground takes its time, or she would twitch
-   let up=lift-before;if(held!==null&&dt>0){const want=clamp((up-held)/Math.max(dt,.045),-2.2*size,1.9*size);pushing+=clamp(want-pushing,-26*size*dt,26*size*dt);up=held+pushing*dt;}else pushing=0;if(Math.abs(up-(lift-before))>1e-5){lift=before+up;trunk(pose,lift);for(const f of FEET)solveLeg(legs[f],null,pose);}held=up;}else held=null;
+   let up=lift-before;if(held!==null&&dt>0){const want=clamp((up-held)/Math.max(dt,.045),-2.2*size,1.9*size);pushing+=clamp(want-pushing,-26*size*dt,48*size*dt);up=held+pushing*dt;}else pushing=0;if(Math.abs(up-(lift-before))>1e-5){lift=before+up;trunk(pose,lift);for(const f of FEET)solveLeg(legs[f],null,pose);}held=up;}else held=null;
   // Her head lies on the ground, not in it: the neck gives way.
   {const was=gave,start=pose[AT.neckLow];gave=dt>0?Math.max(0,was-3.4*dt):0;if(gave>0){pose[AT.neckLow]-=gave;trunk(pose,lift);}
    if(deepNeck){const free=1-over();if(free>.01)for(let k=0;k<5;k++){const y=lowestOf(true)-(goals.floor||0)-.004*size;if(y>=-.0005)break;const len=Math.max(.2*size,head.P.distanceTo(low[1].P)),up=clamp(-y/len*1.15,0,.5)*free;pose[AT.neckLow]-=up;trunk(pose,lift);}}

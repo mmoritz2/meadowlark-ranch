@@ -5,9 +5,9 @@ import {configureNativeCustomization} from './native-horse-customization.js?v=ho
 import {loadTaleWool,growTaleWool} from './tale-foal-wool.mjs?v=tale-foal-1';
 import {createTaleFoalWings,wrapGrownWings} from './tale-foal-wings.mjs?v=tale-foal-1';
 export const TALE_STEPS=Object.freeze([
- Object.freeze({step:1,key:'tale-foal-1',look:'foal-1',withers:.96,wing:.45,plumage:'down',coat:'#726e6e'}),
- Object.freeze({step:2,key:'tale-foal-2',look:'foal-2',withers:1.12,wing:.54,plumage:'first',coat:'#8d8987'}),
- Object.freeze({step:3,key:'tale-foal-3',look:'foal-3',withers:1.38,wing:.92,plumage:'long',coat:'#a9a6a4'}),
+ Object.freeze({step:1,key:'tale-foal-1',look:'foal-1',withers:.96,wing:.45,plumage:'down',coat:'#7f7570'}),
+ Object.freeze({step:2,key:'tale-foal-2',look:'foal-2',withers:1.12,wing:.54,plumage:'first',coat:'#96908c'}),
+ Object.freeze({step:3,key:'tale-foal-3',look:'foal-3',withers:1.38,wing:.92,plumage:'long',coat:'#b0adaa'}),
 ]);
 const catalogs=new WeakMap(),woolRows=new Map(),woolReady=new Map();
 /** Tell the horse library about the foal. Nothing big is fetched here, only the list of her files. */
@@ -42,7 +42,7 @@ export function dressTaleFoal({THREE,inst,step}){
  const out=(half-local*.012)/scale,skin=sideOf(THREE,inst,mount,scale,out),wings=createTaleFoalWings({THREE,plumage:S.plumage,coat:S.coat,skin}),wool=growTaleWool({THREE,inst,wool:woolReady.get(S.key),withers:S.withers});softHair(inst);mount.add(wings.group);
  for(const set of wings.pairs)for(const w of set.pair)w.position.x=w.userData.sgn*out;
  scene.add(mount);scene.updateWorldMatrix(true,true);spine.attach(mount);
- return {wings,mount,half:half*Math.abs(scene.scale.y||1),hidden,step:S,wool,...coarser(THREE,inst,wings.group),dispose(){wool?.dispose();}};
+ const light=coarser(THREE,inst);return {wings,mount,half:half*Math.abs(scene.scale.y||1),hidden,step:S,wool,far:light.far,dispose(){light.drop();wool?.dispose();}};
 }
 /* How far out her side is at every height and length round the wing: a small grid measured on her own skin, in the wing's
  * own measure and seen from its shoulder (out). */
@@ -67,14 +67,16 @@ function coarseIndex(geometry){
  const out=[];for(let i=0;i<I.count;i+=3){const a=own[I.getX(i)],b=own[I.getX(i+1)],c=own[I.getX(i+2)];if(a!==b&&b!==c&&a!==c)out.push(a,b,c);}
  const index=new Uint32Array(out);coarse.set(geometry,index);return index;
 }
-function coarser(THREE,inst,wings){
+function coarser(THREE,inst){
  const skin=inst.skin,fine=skin.geometry;let light=null;const small=[];inst.scene.traverse(o=>{if(o.isSkinnedMesh&&o!==skin&&o.visible&&o.geometry.attributes.position.count===2028)small.push(o);});
  return {far(on){if(on&&!light){light=new THREE.BufferGeometry();for(const [k,a]of Object.entries(fine.attributes))light.setAttribute(k,a);light.setIndex(new THREE.BufferAttribute(coarseIndex(fine),1));light.boundingBox=fine.boundingBox;light.boundingSphere=fine.boundingSphere;}
-   skin.geometry=on?light:fine;for(const o of small)o.visible=!on;void wings;}};
+   skin.geometry=on?light:fine;for(const o of small)o.visible=!on;},
+  // the points belong to the shared body and stay
+  drop(){if(!light)return;skin.geometry=fine;for(const k of Object.keys(light.attributes))light.deleteAttribute(k);light.dispose();light=null;}};
 }
 /* The coat of a baby gives way to the coat of a grown horse, from the shoulders outwards, with a soft edge. */
 function babyCoat(THREE,inst){
- const u={taleShed:{value:1},taleBaby:{value:new THREE.Color('#a9a6a4')},taleBox:{value:new THREE.Vector4()}},g=inst.skin.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox;u.taleBox.value.set(b.min.y,b.max.y-b.min.y,b.min.z,b.max.z-b.min.z);
+ const u={taleShed:{value:1},taleBaby:{value:new THREE.Color('#b0adaa')},taleBox:{value:new THREE.Vector4()}},g=inst.skin.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox;u.taleBox.value.set(b.min.y,b.max.y-b.min.y,b.min.z,b.max.z-b.min.z);
  const done=new WeakSet();
  return {u,patch(m){if(!m||done.has(m))return;done.add(m);const before=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=function(shader,r){before?.call(this,shader,r);Object.assign(shader.uniforms,u);
    shader.vertexShader='varying vec3 taleAt;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntaleAt=position;');

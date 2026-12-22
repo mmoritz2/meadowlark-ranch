@@ -9,9 +9,9 @@ const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,smooth=(a,b,x)=>{c
    wide: the same for how broad; down: how much of the plumage is still down, from the shoulder outwards;
    loose: how untidily it lies. Colours run from the down to the feather tips. */
 export const TALE_PLUMAGE=Object.freeze({
- down:Object.freeze({flight:.24,big:.50,small:1.35,wide:[.42,.60,.92],down:1,loose:1,fluff:'#76716f',cov:'#6a6664',feather:'#7d7876',tip:'#96918d'}),
- first:Object.freeze({flight:.56,big:.72,small:1.15,wide:[.80,.95,1.12],down:.52,loose:.55,fluff:'#918d8b',cov:'#8a8786',feather:'#a19e9d',tip:'#c4c1bf'}),
- long:Object.freeze({flight:.94,big:.95,small:1.02,wide:[.96,1,1.02],down:.20,loose:.25,fluff:'#a5a2a1',cov:'#a3a1a1',feather:'#bdbbba',tip:'#dad8d6'}),
+ down:Object.freeze({flight:.24,big:.50,small:1.35,wide:[.42,.60,.92],down:1,loose:1,fluff:'#857b76',cov:'#766c67',feather:'#887e79',tip:'#a59b95'}),
+ first:Object.freeze({flight:.56,big:.72,small:1.15,wide:[.80,.95,1.12],down:.52,loose:.55,fluff:'#9b9591',cov:'#948e8a',feather:'#aca6a2',tip:'#cec9c5'}),
+ long:Object.freeze({flight:.94,big:.95,small:1.02,wide:[.96,1,1.02],down:.20,loose:.25,fluff:'#b3b0ad',cov:'#b0adab',feather:'#c6c3c0',tip:'#e2dfdc'}),
 });
 const libraries=new WeakMap();
 const library=THREE=>{let l=libraries.get(THREE);if(!l)libraries.set(THREE,l=createFeatheredWings(THREE));return l;};
