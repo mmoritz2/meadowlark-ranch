@@ -10,6 +10,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hash=value=>{let n=2166136261;for(const c of String(value))n=Math.imul(n^c.charCodeAt(0),16777619);return n>>>0;};
 export function tackDesignFingerprint(piece){return hash(JSON.stringify({slot:piece?.slot,...piece?.design})).toString(16);}
 
+// How the source tack falls into connected pieces depends on its geometry alone, and all
+// horses of a breed share that: worked out for the first horse, kept for the others.
+const reinPieces=new WeakMap(),tackPieces=new WeakMap();
 export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={},nativeVisibility}={}){
  if(!THREE||!rig?.skin?.isSkinnedMesh||!mount)throw new Error('Collection tack needs THREE, a skinned horse rig and its mount');
  const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),M=()=>new THREE.Matrix4();
@@ -22,9 +25,10 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   const mesh=rig.nativeContacts?.tack,g=mesh?.geometry,index=g?.index?.array;if(!nativeHorse||!index)return [];
   const saved=mesh.userData.nativeRestingReinIndices;if(Array.isArray(saved)&&saved.length===4920)return saved;
   if(g.attributes.position.count!==13895||index.length!==17194*3)return [];
+  const kept=reinPieces.get(g);if(kept?.index===index&&kept.version===g.index.version)return kept.out;
   const parent=Array.from({length:13895},(_,i)=>i),find=i=>{while(parent[i]!==i)i=parent[i]=parent[parent[i]];return i;};for(let i=0;i<index.length;i+=3){const r=find(index[i]);parent[find(index[i+1])]=r;parent[find(index[i+2])]=r;}
   const ids=new Map();for(let i=0;i<parent.length;i++){const root=find(i);if(!ids.has(root))ids.set(root,ids.size);}if(ids.size!==300)return [];
-  const hidden=new Set(DISPLAY_REIN_COMPONENTS),out=[];for(let i=0;i<index.length;i+=3)if(hidden.has(ids.get(find(index[i]))))out.push(index[i],index[i+1],index[i+2]);return out.length===4920?out:[];
+  const hidden=new Set(DISPLAY_REIN_COMPONENTS),out=[];for(let i=0;i<index.length;i+=3)if(hidden.has(ids.get(find(index[i]))))out.push(index[i],index[i+1],index[i+2]);const result=out.length===4920?out:[];reinPieces.set(g,{index,version:g.index.version,out:result});return result;
  }
  const nativeReinIndices=sourceReinIndices(),nativeReinVertices=new Set(nativeReinIndices);
  const source=rig.skin,geometry=source.geometry,position=geometry.attributes.position,skinIndex=geometry.attributes.skinIndex,skinWeight=geometry.attributes.skinWeight;
@@ -436,13 +440,9 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   restingReins=new THREE.SkinnedMesh(geo,material);restingReins.name='Resting leather reins';restingReins.bind(mesh.skeleton,mesh.bindMatrix);restingReins.bindMode=mesh.bindMode;restingReins.matrixAutoUpdate=false;restingReins.castShadow=true;restingReins.receiveShadow=true;restingReins.frustumCulled=false;nativeBatchSources.set(restingReins,mesh);restingReins.userData.sourceVertexIds=unique;restingReins.userData.restingReins=true;slotGroups.bridle.add(restingReins);batches.push(restingReins);
   stats.vertices+=unique.length;stats.triangles+=nativeReinIndices.length/3;stats.meshes++;stats.pieces.bridle.vertices+=unique.length;stats.pieces.bridle.triangles+=nativeReinIndices.length/3;stats.restingReins={triangles:nativeReinIndices.length/3,vertices:unique.length,mode:state.reinsMode};
  }
- // A native source has saddle, bridle and straps in combined meshes. Partition
- // only its current display index (after the rider's rein clone); preserve all
- // source vertices/weights and restore that exact geometry when this kit clears.
- function nativeFoundation(designs){
-  if(!nativeHorse)return;const found=[];rig.scene.traverse(o=>{if(o.isSkinnedMesh&&/^M_Saddle[12]$/.test(o.material?.name||''))found.push(o);});
-  stats.nativeFoundation={meshes:found.length,saddleTriangles:0,bridleTriangles:0};
-  for(const object of found){const original=object.geometry,material=object.material,g=original.clone(),ix=original.index?.array;if(!ix){g.dispose();continue;}
+ function splitTack(object,original,materialName,ix){
+   const weightsOf=original.attributes.skinWeight,indicesOf=original.attributes.skinIndex,reins=nativeReinIndices,bones=object.skeleton.bones.map(b=>b.name).join('|');
+   const kept=tackPieces.get(original);if(kept&&kept.ix===ix&&kept.version===original.index.version&&kept.weightsOf===weightsOf&&kept.indicesOf===indicesOf&&kept.materialName===materialName&&kept.bones===bones&&(kept.reins===reins||kept.reins.length===reins.length&&kept.reins.every((v,i)=>v===reins[i])))return kept.triangles;
    const count=original.attributes.position.count,parent=Array.from({length:count},(_,i)=>i),find=i=>{while(parent[i]!==i)i=parent[i]=parent[parent[i]];return i;};
    for(let i=0;i<ix.length;i+=3){const r=find(ix[i]);parent[find(ix[i+1])]=r;parent[find(ix[i+2])]=r;}
    const componentIds=new Map();for(let i=0;i<count;i++){const root=find(i);if(!componentIds.has(root))componentIds.set(root,componentIds.size);}
@@ -452,7 +452,17 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
    // bound perimeter. The smaller skirt, fenders and girth belong to saddle.
    // All native roster variants retain this exact 5092-vertex topology.
    const padParts=new Set([12,13,14,15,16,38,46,47,57,58,59,60]);
-   const triangles=[[],[],[],[],[]];for(let i=0;i<ix.length;i+=3){const root=find(ix[i]),score=scores.get(root);let slot=score[1]>score[0]?1:0;if(material.name==='M_Saddle1')slot=count===5092&&componentIds.size===65&&padParts.has(componentIds.get(root))?3:2;if(material.name==='M_Saddle2'&&nativeReinVertices.has(ix[i])&&nativeReinVertices.has(ix[i+1])&&nativeReinVertices.has(ix[i+2]))slot=4;triangles[slot].push(ix[i],ix[i+1],ix[i+2]);}
+   const triangles=[[],[],[],[],[]];for(let i=0;i<ix.length;i+=3){const root=find(ix[i]),score=scores.get(root);let slot=score[1]>score[0]?1:0;if(materialName==='M_Saddle1')slot=count===5092&&componentIds.size===65&&padParts.has(componentIds.get(root))?3:2;if(materialName==='M_Saddle2'&&nativeReinVertices.has(ix[i])&&nativeReinVertices.has(ix[i+1])&&nativeReinVertices.has(ix[i+2]))slot=4;triangles[slot].push(ix[i],ix[i+1],ix[i+2]);}
+   tackPieces.set(original,{ix,version:original.index.version,weightsOf,indicesOf,materialName,bones,reins,triangles});return triangles;
+ }
+ // A native source has saddle, bridle and straps in combined meshes. Partition
+ // only its current display index (after the rider's rein clone); preserve all
+ // source vertices/weights and restore that exact geometry when this kit clears.
+ function nativeFoundation(designs){
+  if(!nativeHorse)return;const found=[];rig.scene.traverse(o=>{if(o.isSkinnedMesh&&/^M_Saddle[12]$/.test(o.material?.name||''))found.push(o);});
+  stats.nativeFoundation={meshes:found.length,saddleTriangles:0,bridleTriangles:0};
+  for(const object of found){const original=object.geometry,material=object.material,g=original.clone(),ix=original.index?.array;if(!ix){g.dispose();continue;}
+   const triangles=splitTack(object,original,material.name,ix);
    const roles=['saddle','bridle','saddle','pad','sourceReins'],next=roles.map(()=>{const m=material.clone();resources.add(m);return m;});
    g.setIndex(triangles.flat());g.clearGroups();let offset=0;for(let i=0;i<roles.length;i++){if(triangles[i].length)g.addGroup(offset,triangles[i].length,i);offset+=triangles[i].length;}object.geometry=g;object.material=next;resources.add(g);
    const selected=roles.map(slot=>(designs[slot]?.design||designs[slot])?.nativeOriginal===true);

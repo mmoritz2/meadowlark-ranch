@@ -1,8 +1,8 @@
 import {createNativeHorseExpression} from './native-horse-expression.mjs?v=horse-expression-1';
 import {createNativeHorseIdle} from './native-horse-idle.mjs?v=horse-polish-20261008';
-import {createNativeGroomLayer} from './native-groom-layer.mjs?v=horse-surface-1';
+import {createNativeGroomLayer} from './native-groom-layer.mjs?v=kept-pieces-1';
 import {prepareNativeHoofFlex} from './native-hoof-flex.mjs?v=native-roster-1';
-import {createNativeHorseActionClips} from './native-horse-actions.mjs?v=horse-life-20261009';
+import {createNativeHorseActionClips} from './native-horse-actions.mjs?v=gestures-ahead-1';
 import {NATIVE_GROOM_AUDIT} from './native-groom-controls.mjs?v=native-secondary-1';
 import {NATIVE_HOOF_CONTROLS} from './native-hoof-controls.mjs?v=native-hoof-flex-2';
 

@@ -7182,6 +7182,7 @@ function clearSubtreeState( object ) {
 		o.cullSphere = null;
 		o.asleep = false;
 		o.flat = null;
+		o.names = null;
 		o.resting = false;
 
 	}
@@ -7305,6 +7306,7 @@ class Object3D extends EventDispatcher {
 		// sweep: refresh everything below from one flat list, see sweepBelow().
 		this.sweep = false;
 		this.flat = null;
+		this.names = null;
 
 		// asleep: out of sight, set by world-render-batches; staleBelow: its parts are not placed yet.
 		this.asleep = false;
@@ -7587,7 +7589,7 @@ class Object3D extends EventDispatcher {
 
 			object.parent = null;
 			this.children.splice( index, 1 );
-			for ( let o = this; o !== null; o = o.parent ) o.flat = null;
+			for ( let o = this; o !== null; o = o.parent ) o.flat = o.names = null;
 
 			// Its copy in a shared batch or a cached shadow map has to go with it.
 			if ( Object3D.onDetached !== null ) Object3D.onDetached( object );
@@ -49092,6 +49094,32 @@ class PropertyBinding {
 				return bone;
 
 			}
+
+		}
+
+		// A mixer looks up hundreds of tracks below the same root: keep the first node of
+		// every name until something below is added or removed.
+		if ( root.children && root.isObject3D === true ) {
+
+			if ( root.names === null ) {
+
+				const names = root.names = new Map(), gather = children => {
+
+					for ( const child of children ) {
+
+						if ( child.name !== '' && ! names.has( child.name ) ) names.set( child.name, child );
+						gather( child.children );
+
+					}
+
+				};
+
+				gather( root.children );
+
+			}
+
+			const known = root.names.get( nodeName );
+			if ( known !== undefined && known.name === nodeName ) return known;
 
 		}
 
