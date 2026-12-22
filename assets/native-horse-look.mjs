@@ -1,0 +1,80 @@
+/* The hand-shaped horses: carriage, muscle, coat and hair made for one breed at a time.
+ *
+ * tools/horse-look draws them; this file only lays the result on the prepared source
+ * horse. Vertex counts, skeleton, clips and tack stay what they were, so everything that
+ * rides on a horse keeps working. Horses that only borrow a breed's body (the fantasy
+ * ones) keep the body they had: a look belongs to the breed's own key. */
+export const NATIVE_HORSE_LOOK_VERSION='horse-look-2';
+const ROLES=['mane','forelock','tail','lash'];
+export const nativeLookCatalog=()=>fetch(new URL('./models/horse-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+
+/** Swap the shape, coat and hair records of the breeds that have a look. Returns the plain ones by key. */
+export function nativeLookProfiles(breeds,looks){
+ const plain=new Map();
+ for(const [key,look]of Object.entries(looks?.breeds||{})){
+  const spec=breeds[key];if(!spec?.nativeRoster||!spec.nativeVariant)continue;plain.set(key,spec);
+  breeds[key]={...spec,nativeSourceSeat:look.sourceSeat,nativeNeutralCoatFile:looks.neutral.file,
+   nativeVariant:{...spec.nativeVariant,file:look.file,sha256:look.sha256,byteLength:look.byteLength,meshes:look.meshes,coat:look.coat,sourceSeat:look.sourceSeat,groom:null},
+   nativeLook:{version:NATIVE_HORSE_LOOK_VERSION,relief:look.relief,strands:looks.strands,neutral:looks.neutral,groom:look.groom,skin:look.skin,carriage:look.carriage,finish:look.finish}};
+ }
+ return plain;
+}
+/** The two extra pictures: skin relief for this breed and the shared strand picture. */
+export function loadNativeLookPictures({THREE,look,manager,cache}){
+ const get=(row,name,setup)=>{const u=new URL(row.file,import.meta.url);u.searchParams.set('build',row.sha256);
+  if(!cache.has(u.href))cache.set(u.href,new THREE.TextureLoader(manager).loadAsync(u.href).then(t=>{t.name=name;t.flipY=false;setup(t);return t;}).catch(e=>{cache.delete(u.href);throw e;}));return cache.get(u.href);};
+ return Promise.all([get(look.relief,'Horse muscle relief',t=>{t.anisotropy=4;}),get(look.strands,'Horse hair locks',t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;})]);
+}
+function groomGeometry(THREE,groom,binary){
+ const read=(Type,r)=>new Type(binary,r.byteOffset,r.count),n=groom.vertexCount,q=read(Uint16Array,groom.position),nn=read(Int16Array,groom.normal),tt=read(Uint16Array,groom.uv),ww=read(Uint16Array,groom.weights);
+ const p=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),w=new Float32Array(n*4);
+ for(let i=0;i<n*3;i++){const c=i%3;p[i]=groom.min[c]+(groom.max[c]-groom.min[c])*q[i]/65535;nor[i]=nn[i]/32767;}
+ for(let i=0;i<n*2;i++)uv[i]=tt[i]/65535;
+ for(let i=0;i<n;i++){let s=0;for(let k=0;k<4;k++)s+=ww[i*4+k];for(let k=0;k<4;k++)w[i*4+k]=ww[i*4+k]/(s||1);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+ if(groom.across)g.setAttribute('tangent',new THREE.BufferAttribute(read(Int8Array,groom.across).slice(),4,true));
+ g.setAttribute('skinIndex',new THREE.BufferAttribute(read(Uint16Array,groom.joints).slice(),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(w,4));g.setIndex(new THREE.BufferAttribute(read(Uint16Array,groom.index).slice(),1));
+ // Where every lock is rooted and what it is, so the hair movement need not guess.
+ const locks=read(Uint16Array,groom.locks),rows=[];
+ for(let i=0;i<locks.length;i+=4){const [start,count,cols,role]=locks.subarray(i,i+4);rows.push({start,count,role:ROLES[role],root:start,roots:Array.from({length:cols},(_,k)=>start+k)});}
+ g.userData={nativeLookHair:true,nativeRidingSourceRoots:rows};g.computeBoundingBox();g.computeBoundingSphere();return g;
+}
+/** Softer joint weights where the neck meets the shoulder, so grazing folds instead of tearing. */
+function softenSkin(THREE,geometry,skin,binary){
+ const read=r=>new Uint16Array(binary,r.byteOffset,r.count),ids=read(skin.vertices),j=read(skin.joints),w=read(skin.weights),J=geometry.attributes.skinIndex.array.slice(),W=new Float32Array(geometry.attributes.skinWeight.count*4),old=geometry.attributes.skinWeight;
+ for(let i=0;i<W.length;i++)W[i]=old.getComponent(i>>2,i&3);
+ for(let i=0;i<ids.length;i++){let s=0;for(let k=0;k<4;k++)s+=w[i*4+k];for(let k=0;k<4;k++){J[ids[i]*4+k]=j[i*4+k];W[ids[i]*4+k]=w[i*4+k]/(s||1);}}
+ geometry.setAttribute('skinIndex',new THREE.BufferAttribute(J,4));geometry.setAttribute('skinWeight',new THREE.BufferAttribute(W,4));
+}
+/** After the breed's body, eyes and tack have been shaped: its own hair and its relief. */
+export function applyNativeHorseLook({THREE,gltf,spec,binary,pictures}){
+ const look=spec?.nativeLook;if(!look)return null;const [relief,strands]=pictures,meshes=[];gltf.scene.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o);});
+ const body=meshes.find(o=>o.geometry.attributes.position.count===spec.bodyVertexCount),hair=meshes.find(o=>o.geometry.attributes.position.count===spec.hairVertexCount);
+ if(!body||!hair||look.groom.vertexCount!==spec.hairVertexCount)throw Error('Horse look topology mismatch: '+spec.id);
+ if(look.skin&&body.geometry.attributes.skinIndex)softenSkin(THREE,body.geometry,look.skin,binary);
+ body.material.normalMap=relief;body.material.normalScale.set(1,1);body.material.needsUpdate=true;
+ hair.geometry=groomGeometry(THREE,look.groom,binary);
+ const material=(Array.isArray(hair.material)?hair.material[0]:hair.material).clone();material.map=strands;material.color.fromArray(spec.nativeVariant.coat.hairColorLinear);material.needsUpdate=true;
+ hair.material=Array.isArray(hair.material)?hair.material.map(()=>material):material;return {body,hair};
+}
+
+const D=Math.PI/180,smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+/* How much of the breed's own carriage each way of going keeps. Horses reach their neck
+ * forward to gallop and jump, and drop it completely to graze, drink or lie down. */
+export const CARRIAGE_SHARE=Object.freeze({rest:1,stand:1,walk:.92,trot:1,canterLeft:.92,canterRight:.92,gallopLeft:.62,gallopRight:.62,jump:.55,sit:.8});
+/** Holds the neck and head as the breed does, on top of any clip. Call beforePose ahead of
+ * the mixer and afterPose straight after it, before matrices are brought up to date. */
+export function createNativeHorseCarriage({THREE,root,profile}={}){
+ const turns=profile?.nativeLook?.carriage;if(!THREE||!root||!turns)return null;
+ root.updateWorldMatrix(true,true);const rootInverse=new THREE.Matrix4().copy(root.matrixWorld).invert(),rows=[];
+ for(const [name,degrees]of Object.entries(turns)){
+  const bone=root.getObjectByName(name);if(!bone?.isBone)return null;
+  // The horse's own side axis, seen from the joint at rest.
+  const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(new THREE.Matrix4().multiplyMatrices(rootInverse,bone.matrixWorld)));
+  rows.push({bone,axis:new THREE.Vector3(1,0,0).applyQuaternion(q.invert()).normalize(),angle:-degrees*D,mixed:new THREE.Quaternion()});
+ }
+ const turn=new THREE.Quaternion();let applied=false,share=1;
+ function beforePose(){if(!applied)return;for(const r of rows)r.bone.quaternion.copy(r.mixed);applied=false;}
+ function afterPose(amount=1){beforePose();share=smooth(amount);if(share<1e-4)return;for(const r of rows){r.mixed.copy(r.bone.quaternion);r.bone.quaternion.multiply(turn.setFromAxisAngle(r.axis,r.angle*share)).normalize();}applied=true;}
+ return {beforePose,afterPose,reset:beforePose,get share(){return applied?share:0;}};
+}
