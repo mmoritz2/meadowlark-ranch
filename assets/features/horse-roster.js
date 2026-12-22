@@ -516,7 +516,11 @@ export function install(G){
  /* the per-frame pass: body in the water, splashes, the glow, the egg, the acrobat */
  let splashes=null, glowLight=null, sunLight=null;
  function mkSplashes(){
-  const cv=document.createElement('canvas');cv.width=cv.height=32;const c=cv.getContext('2d');const g=c.createRadialGradient(16,16,2,16,16,16);g.addColorStop(0,'rgba(255,255,255,0.95)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,32,32);
+  const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d');
+  // Thrown drops over a thin mist, not one white ball: the ford's water is clear now.
+  const g=c.createRadialGradient(32,36,2,32,36,30);g.addColorStop(0,'rgba(235,243,246,0.20)');g.addColorStop(1,'rgba(235,243,246,0)');c.fillStyle=g;c.fillRect(0,0,64,64);
+  const h=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v);};
+  for(let i=0;i<46;i++){const a=h(i,1)*6.283,r=29*Math.pow(h(i,2),.75),s=.35+1.15*Math.pow(h(i,3),3);c.fillStyle='rgba(240,247,250,'+((.25+.55*h(i,4))*(1-r/36)).toFixed(2)+')';c.beginPath();c.ellipse(32+Math.cos(a)*r,36+Math.sin(a)*r*.9,s*.75,s*(1.1+1.4*h(i,5)),Math.cos(a)*.7,0,7);c.fill();}
   const tex=new THREE.CanvasTexture(cv);const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:0.85});
   splashes=[];for(let i=0;i<10;i++){const sp=new THREE.Sprite(mat);sp.visible=false;sp.scale.setScalar(0.35);G.scene.add(sp);splashes.push({sp,life:0,vy:0});}
  }
@@ -524,7 +528,7 @@ export function install(G){
   const p=player; if(!p.mesh)return;
   if(p.swim){
    p.mesh.position.y-=Math.min(0.7,(p.swimDepth||0)*0.55);
-   if(Math.abs(p.speed)>1){cur.splashT+=dt;if(cur.splashT>0.22){cur.splashT=0;if(!splashes)mkSplashes();const f=splashes.find(x=>x.life<=0);if(f){f.life=0.55;f.vy=1.6;f.sp.visible=true;f.sp.position.set(p.pos.x+(Math.random()-0.5)*0.9,p.mesh.position.y+0.5,p.pos.z+(Math.random()-0.5)*0.9);f.sp.scale.setScalar(0.3+Math.random()*0.3);}}}
+   if(Math.abs(p.speed)>1){cur.splashT+=dt;if(cur.splashT>0.22){cur.splashT=0;if(!splashes)mkSplashes();const f=splashes.find(x=>x.life<=0);if(f){f.life=0.55;f.vy=1.6;f.sp.visible=true;f.sp.position.set(p.pos.x+(Math.random()-0.5)*0.9,(G.onFoot?.waterAt?.(p.pos.x,p.pos.z)?.surface??p.mesh.position.y+0.5)+.1,p.pos.z+(Math.random()-0.5)*0.9);f.sp.scale.setScalar(0.45+Math.random()*0.35);}}}
   }
   if(splashes)for(const f of splashes){if(f.life<=0)continue;f.life-=dt;f.sp.position.y+=f.vy*dt;f.vy-=4*dt;f.sp.material.opacity=Math.max(0,f.life*1.5);if(f.life<=0)f.sp.visible=false;}
   /* a glowing horse lights the night */

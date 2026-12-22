@@ -275,7 +275,7 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
  const rigged=new Map();let autorigMod=null;
  function autorig(g,key,e,href){
   const rk=href+'|'+JSON.stringify(e.autorig);if(rigged.has(rk))return rigged.get(rk);
-  if(!autorigMod)autorigMod=import('./pet-autorig.js'+(revision?'?build='+revision:'')).catch(err=>{autorigMod=null;throw new Error('autorig module did not load ('+err.message+')');});
+  if(!autorigMod)autorigMod=import('./pet-autorig.js?v=creatures-1'+(revision?'&build='+revision:'')).catch(err=>{autorigMod=null;throw new Error('autorig module did not load ('+err.message+')');});
   const p=autorigMod.then(M=>{const fn=typeof M.autorig==='function'?M.autorig:typeof M.default==='function'?M.default:null;if(!fn)throw new Error('pet-autorig.js exports no autorig function');
    const copy={scene:clone(g.scene),animations:(g.animations||[]).map(c=>c.clone()),parser:g.parser,userData:Object.assign({},g.userData)};
    return Promise.resolve(fn({THREE,clone,gltf:copy,scene:copy.scene,animations:copy.animations,entry:e,key,options:e.autorig===true?{}:e.autorig})).then(r=>{

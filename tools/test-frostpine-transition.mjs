@@ -88,7 +88,7 @@ test('actual material factory preserves constructors, future RNG, texture identi
  const a=terrainHarness(oldSources['assets/terrain-realism.js']),b=terrainHarness(read('assets/terrain-realism.js'));
  assert.equal(a.allocations,b.allocations);assert.deepEqual(a.future,b.future);assert.deepEqual(a.paths,b.paths);assert.equal(a.textures.length,b.textures.length);assert.equal(a.out.material.type,b.out.material.type);
  for(let i=0;i<a.textures.length;i++){const x=a.textures[i],y=b.textures[i];for(const k of ['colorSpace','wrapS','wrapT','anisotropy'])assert.equal(x[k],y[k]);assert.deepEqual(x.repeat.toArray(),y.repeat.toArray());assert.deepEqual(x.offset.toArray(),y.offset.toArray());assert.deepEqual(x.matrix.toArray(),y.matrix.toArray());}
- const snow=b.out.material.userData.snowSurface.color;assert.equal(snow,b.sh.uniforms.terrainSnow);assert.equal(snow.value.userData.path,'./assets/textures/cold/snow_02_diff_2k.webp');assert.ok(b.sh.fragmentShader.includes(glsl));assert.ok(b.out.material.customProgramCacheKey().endsWith(profile));
+ const snow=b.out.material.userData.snowSurface.color;assert.equal(snow,b.sh.uniforms.terrainSnow);assert.equal(snow.value.userData.path,'./assets/textures/ground/snow_diff.webp');assert.ok(b.sh.fragmentShader.includes(glsl));assert.ok(b.out.material.customProgramCacheKey().endsWith(profile));
  stats.material={actualFactoryExecuted:true,textureIO:'resident THREE objects with a loader recorder; no GPU/network',textureAllocations:b.textures.length,globalConstructorRandomCalls:b.allocations,future24Exact:true,newTextures:0,newGeometry:0,newMeshes:0,borrowedMapTransformsUnchanged:true,profileKey:b.out.material.customProgramCacheKey()};
 });
 

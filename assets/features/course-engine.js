@@ -271,7 +271,7 @@ export function install(G){
  const disc=new THREE.CylinderGeometry(0.45,0.45,0.04,12);
  const lineMat=new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:0.45});
  const padGeo=new THREE.CylinderGeometry(1.4,1.4,0.08,16);
- const padMat=new THREE.MeshStandardMaterial({color:0x9be7ff,emissive:0x5ac8ff,emissiveIntensity:0.8,roughness:0.35});
+ const padMat=new THREE.MeshStandardMaterial({color:0x9be7ff,emissive:0x3fb4f5,emissiveIntensity:0.30,roughness:0.35});
  function makePad(x,z){const m=new THREE.Mesh(padGeo,padMat);m.position.set(x,W.groundH(x,z)+0.05,z);G.scene.add(m);return m;}
  function makeLogFence(x,z,rotY,fence){
   const g=new THREE.Group(); const mats=W.mats;

@@ -20,15 +20,29 @@ const LABELS={nuzzle:'Nuzzle',toss:'Head toss',graze:'Graze',rear:'Rear',bow:'Bo
 const DURATIONS={nuzzle:3.2,toss:2.4,graze:7.2,rear:3.8,bow:4.4,kick:2.9,liedown:8.4,paw:4.6,look:5.4};
 const DESCRIPTIONS={nuzzle:'A soft reach and an affectionate rub, then a relaxed return.',toss:'A quick lift and toss of the head.',graze:'Lower the muzzle to graze, chew, then lift back to rest.',rear:'Rock back, lift the forelegs, then settle onto all four feet.',bow:'Fold one foreleg into a quiet bow.',kick:'Glance back, tuck one hind leg, and give a single backward kick.',liedown:'Kneel, rest with quiet breathing, then rise forelegs first.',paw:'Two curious scrapes, then settle back onto all four feet.',look:'An unhurried glance to either side.'};
 
-export function createNativeHorseActionClips({THREE,root,profile}={}){
- const empty={clips:[],actions:{}};
+// Fitting nine gestures to one horse takes a quarter of a second. Each body is fitted
+// once; prepareNativeHorseActionClips does it a few milliseconds at a time ahead of
+// need, and whoever asks for the clips before that is over finishes the work.
+export function createNativeHorseActionClips(args){const job=openJob(args);return job.result||advance(job,Infinity);}
+export function prepareNativeHorseActionClips(args){const job=openJob(args);return milliseconds=>!!(job.result||advance(job,milliseconds));}
+function advance(job,milliseconds){
+ const end=performance.now()+milliseconds;
+ for(;;){const step=job.run.next();if(step.done){job.result=step.value;job.run=null;if(!job.result.clips.length)job.forget();return job.result;}if(performance.now()>=end)return null;}
+}
+function openJob({THREE,root,profile}={}){
+ const empty={result:{clips:[],actions:{}}};
  if(!THREE||!root||!profile?.nativeBreed||profile.nativeKind!=='horse')return empty;
  const objects=[];root.traverse(o=>objects.push(o));const byObject=new Map(objects.map((o,i)=>[o,i])),byName=new Map(objects.map((o,i)=>[o.name,i]));
  const required=[...BODY,...NECK,'head_019','jaw_020','tail_01_0367','tail_02_0368','tail_03_0369',...Object.values(NAMED).flat()];
  const body=objects.find(o=>o.isSkinnedMesh&&o.geometry?.attributes.position.count===16159);
  if(!body||body.skeleton?.bones.length!==677||required.some(n=>!byName.has(n)))return empty;
  const key=(profile.nativeRoster?'roster':profile.id)+'|'+required.map(n=>{const o=objects[byName.get(n)];return [...o.position.toArray(),...o.quaternion.toArray()].map(x=>x.toFixed(5)).join(',');}).join('|');
- let cached=cache.get(body.geometry);if(cached?.has(key))return cached.get(key);
+ let kept=cache.get(body.geometry);if(!kept)cache.set(body.geometry,kept=new Map());
+ if(!kept.has(key))kept.set(key,{result:null,run:author({THREE,objects,byObject,byName,required,body}),forget(){kept.delete(key);}});
+ return kept.get(key);
+}
+function* author({THREE,objects,byObject,byName,required,body}){
+ const empty={clips:[],actions:{}};
  const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion(),M=()=>new THREE.Matrix4();
  const parents=objects.map(o=>byObject.get(o.parent)??-1),restP=objects.map(o=>o.position.clone()),restQ=objects.map(o=>o.quaternion.clone()),scales=objects.map(o=>o.scale.clone());
  const localP=restP.map(p=>p.clone()),localQ=restQ.map(q=>q.clone()),matrices=objects.map(M),valid=new Uint8Array(objects.length),scratchV=V(),scratchScale=V();
@@ -46,13 +60,27 @@ export function createNativeHorseActionClips({THREE,root,profile}={}){
  function landmark(index,mesh=body){const attrs=mesh.geometry.attributes,p=V().fromBufferAttribute(attrs.position,index),influences=[];for(let c=0;c<4;c++){const weight=attrs.skinWeight.getComponent(index,c);if(weight>0){const j=attrs.skinIndex.getComponent(index,c);influences.push({i:byObject.get(mesh.skeleton.bones[j]),weight,p:p.clone().applyMatrix4(mesh.skeleton.boneInverses[j])});}}return {index,influences};}
  function skin(v,out=V()){out.set(0,0,0);for(const s of v.influences)out.addScaledVector(scratchV.copy(s.p).applyMatrix4(world(s.i)),s.weight);return out;}
  const all=Array.from({length:pos.count},(_,i)=>landmark(i)),standing=all.map(l=>skin(l)),floor=Math.min(...standing.map(p=>p.y));
- const headIndex=byName.get('head_019'),muzzleBones=new Set();
+ yield;const headIndex=byName.get('head_019'),muzzleBones=new Set();
  for(let i=0;i<objects.length;i++){let parent=i;while(parent>=0&&parent!==headIndex){if(/lip|jaw|nostril|mouth/i.test(objects[parent].name)){muzzleBones.add(i);break;}parent=parents[parent];}}
  const muzzle=all.filter(l=>l.influences.some(s=>s.weight>.25&&muzzleBones.has(s.i)));
- const muzzleFloor=()=>{let min=Infinity;for(const l of muzzle)min=Math.min(min,skin(l).y);return min;};
+ // The lowest point of a patch of skin. Only heights are asked for, some three million
+ // of them per horse, so the bones' height rows are applied to one flat list.
+ function lowest(list){
+  let n=0;for(const l of list)n+=l.influences.length;
+  const ends=new Uint32Array(list.length),bones=new Uint16Array(n),values=new Float64Array(n*4),slots=[],slot=new Map();let k=0;
+  list.forEach((l,i)=>{for(const s of l.influences){if(!slot.has(s.i)){slot.set(s.i,slots.length);slots.push(s.i);}bones[k]=slot.get(s.i);values.set([s.p.x,s.p.y,s.p.z,s.weight],k*4);k++;}ends[i]=k;});
+  const rows=new Float64Array(slots.length*4);
+  return()=>{
+   for(let b=0;b<slots.length;b++){const e=world(slots[b]).elements,o=b*4;rows[o]=e[1];rows[o+1]=e[5];rows[o+2]=e[9];rows[o+3]=e[13];}
+   let min=Infinity;
+   for(let i=0,j=0;i<ends.length;i++){let y=0;for(const end=ends[i];j<end;j++){const o=bones[j]*4,v=j*4;y+=(rows[o]*values[v]+rows[o+1]*values[v+1]+rows[o+2]*values[v+2]+rows[o+3])*values[v+3];}if(y<min)min=y;}
+   return min;
+  };
+ }
+ const muzzleFloor=lowest(muzzle);
  const pelvisRest=new THREE.Vector3().setFromMatrixPosition(restWorld[pelvis]),size=(pelvisRest.y-floor)/1.60;
  const clearance=all.slice();for(const mesh of objects.filter(o=>o.isSkinnedMesh&&[13895,5092,23514].includes(o.geometry.attributes.position.count)))for(let i=0;i<mesh.geometry.attributes.position.count;i++){const l=landmark(i,mesh);if(skin(l).y<floor+1.35*size)clearance.push(l);}
- const feet={};
+ yield;const bodyFloor=lowest(clearance),feet={};yield;
  for(const [name,names]of Object.entries(NAMED)){
   const ids=names.map(n=>byName.get(n)),marker=new THREE.Vector3().setFromMatrixPosition(restWorld[ids.at(-1)]);
   const candidates=standing.map((p,i)=>({p,i})).filter(({p})=>p.y<floor+.21*size&&Math.abs(p.x-marker.x)<.13*size&&Math.abs(p.z-marker.z)<.24*size);
@@ -177,18 +205,19 @@ export function createNativeHorseActionClips({THREE,root,profile}={}){
   }
   // The folded rest keeps the actual body skin clear of the ground; this
   // correction belongs to the pose's pelvis track, never the gameplay actor.
-  let groundCorrection=0;if(type==='liedown'&&p>0&&p<1){let minimum=Infinity;for(const l of clearance)minimum=Math.min(minimum,skin(l).y);groundCorrection=Math.max(0,floor+.001*size*e-minimum);if(groundCorrection){movePelvis(new THREE.Vector3(0,drop+groundCorrection,shift));minSole+=groundCorrection;for(const [name,rr]of Object.entries(footReport)){rr.minY+=groundCorrection;if(rr.support)maxError=Math.max(maxError,rr.error+groundCorrection);}}}
+  let groundCorrection=0;if(type==='liedown'&&p>0&&p<1){const minimum=bodyFloor();groundCorrection=Math.max(0,floor+.001*size*e-minimum);if(groundCorrection){movePelvis(new THREE.Vector3(0,drop+groundCorrection,shift));minSole+=groundCorrection;for(const [name,rr]of Object.entries(footReport)){rr.minY+=groundCorrection;if(rr.support)maxError=Math.max(maxError,rr.error+groundCorrection);}}}
   return {maxError,minSole,footReport,groundCorrection,grazeNeckReductionDeg,minMuzzleY};
  }
  const clips=[],actions={},diagnostics={source:'Original WildMesh677 one-shot authoring',floorY:floor,clips:{}};
  for(const [type,durationS]of Object.entries(DURATIONS)){
   poseSeeds={};useSeed=type==='bow'||type==='paw';const frames=Math.ceil(durationS*20),times=Array.from({length:frames+1},(_,i)=>i/frames*durationS),quaternions=new Map(changed.map(i=>[i,[]])),positions=[];let maxContactErrorM=0,minSoleY=Infinity,maxGroundCorrectionM=0,maxGrazeNeckReductionDeg=0,minMuzzleY=Infinity;const feetReport={};
   for(let k=0;k<=frames;k++){
+   yield;
    if(k===0||k===frames)reset();else {const r=pose(type,k/frames);maxContactErrorM=Math.max(maxContactErrorM,r.maxError);minSoleY=Math.min(minSoleY,r.minSole);maxGroundCorrectionM=Math.max(maxGroundCorrectionM,r.groundCorrection);maxGrazeNeckReductionDeg=Math.max(maxGrazeNeckReductionDeg,r.grazeNeckReductionDeg);if(r.minMuzzleY!==null)minMuzzleY=Math.min(minMuzzleY,r.minMuzzleY);for(const [name,rr]of Object.entries(r.footReport)){if(!feetReport[name]||rr.error>feetReport[name].error)feetReport[name]={...rr,phase:k/frames};}}
    for(const i of changed){const values=quaternions.get(i),q=localQ[i].clone();if(values.length&&q.dot(new THREE.Quaternion().fromArray(values,values.length-4))<0)q.set(-q.x,-q.y,-q.z,-q.w);values.push(...q.toArray());}positions.push(...localP[pelvis].toArray());
   }
   const name='Native Horse Action | '+LABELS[type],tracks=changed.map(i=>new THREE.QuaternionKeyframeTrack(objects[i].name+'.quaternion',times,quaternions.get(i)));
   tracks.push(new THREE.VectorKeyframeTrack('pelvis_08.position',times,positions));clips.push(new THREE.AnimationClip(name,durationS,tracks));actions[type]={clip:name,durationS,label:LABELS[type],description:DESCRIPTIONS[type],...(type==='liedown'?{dismountedOnly:true}:{})};diagnostics.clips[type]={maxContactErrorM:type==='liedown'?null:maxContactErrorM,contactBasis:type==='liedown'?'Body and low tack clearance; folded hooves are not support contacts':'Skinned sole support targets',minSoleY,frames:frames+1,maxGroundCorrectionM,...(type==='graze'?{maxGrazeNeckReductionDeg,minMuzzleY}:{}),feet:feetReport};
  }
- reset();const result={clips,actions,diagnostics};if(!cached){cached=new Map();cache.set(body.geometry,cached);}cached.set(key,result);return result;
+ reset();return {clips,actions,diagnostics};
 }

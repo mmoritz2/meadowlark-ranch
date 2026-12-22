@@ -1,3 +1,5 @@
+import {riverStone} from '../river-stone.mjs?v=river-stone-1';
+import {lilyPadGeometry} from '../pond-lilies.mjs?v=pond-lilies-2';
 import {buildLoonLakeLandscape,replaceLoonLakeGeometry,retargetLoonLakeScatter,reconcileLoonLakeDecor,seatLoonLakePunt} from '../loon-lake-art.mjs?v=loon-lake-4';
 import {remodelRibbonFallsCliff} from '../ribbon-falls-landform.mjs?v=ribbon-falls-2';
 import {installFerryBankApproach} from '../ferry-bank-approach.mjs?v=ferry-bank-approach-2';
@@ -378,6 +380,7 @@ export function install(G){
    side:THREE.DoubleSide}),'Water | river bed');
   P.bed.material.map.repeat.set(1,1);
   P.riverBedSurface=conformRiverBankGeometry({THREE,mesh:P.bed,groundHeight:W.terrainH,full:true,offsetM:.008,worldUV:true});dressRiverBankMaterial(P.bed.material,scene.getObjectByName('Pasture terrain')?.material.userData.riverSoil);
+  if(scene.getObjectByName('Pasture terrain')?.material?.userData?.groundRealism)P.bed.visible=false;   // the terrain under it now carries the mud, shingle and silt
  }
  /* With a bed underneath worth seeing, the surface can stop being paint. The ribbon was 97%
     opaque, which is why it read as a strip of vinyl rather than as water lying in a channel.
@@ -458,6 +461,7 @@ export function install(G){
    opacity:0.74,roughness:0.94,metalness:0,side:THREE.DoubleSide,depthWrite:false,
    polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   const m=band(rows,4,apronMat,'Water | riverbank '+(sgn<0?'north':'south'));
+  m.visible=false;   // conformed bank kept for diagnostics; the terrain draws mud and shingle at the true waterline
   m.renderOrder=1;
   (P.aprons=P.aprons||[]).push(m);
   P.riverBankSurfaces=P.riverBankSurfaces||[];P.riverBankSurfaces.push(conformRiverBankGeometry({THREE,mesh:m,groundHeight:groundH}));dressRiverBankMaterial(apronMat,scene.getObjectByName('Pasture terrain')?.material.userData.riverSoil);
@@ -483,18 +487,22 @@ export function install(G){
   }
   P.fordBar=band(rows,5,new THREE.MeshStandardMaterial({map:gravelTex,vertexColors:true,roughness:0.86,
    metalness:0,side:THREE.DoubleSide}),'Water | ford bar');
+  // The horse walks the real river bed, so a sheet at chest height read as a flat
+  // board. The stones of the bar are drawn by the ground, seen through clear water.
+  {const ground=scene.getObjectByName('Pasture terrain')?.material?.userData?.groundRealism;if(ground){P.fordBar.visible=false;ground.field.setShallows(FORD_X,zc,8.5);}}
   /* broken water over the bar: the surface riffles wherever it shallows */
   const fr=[];
   for(let x=FORD_X-8;x<=FORD_X+8;x+=1){
    const z0=riverZ(x), l=riverLevel(x)+0.035, t=Math.abs(x-FORD_X)/8;
    const a=(1-t*t)*0.9, h=[a*0.5,a*0.5,a*0.5];
-   fr.push({u:x*0.5,p:[[x,l,z0-4.4],[x,l,z0],[x,l,z0+4.4]],c:[h,[a,a,a],h]});
+   fr.push({u:x*0.5,p:[[x,l,z0-4.4],[x,l,z0],[x,l,z0+4.4]],c:[[0,0,0],[a,a,a],[0,0,0]]});
   }
   const riffleMat=new THREE.MeshBasicMaterial({map:scroll(whiteTex.clone(),0.10,0),transparent:true,
    opacity:0.42,depthWrite:false,side:THREE.DoubleSide,vertexColors:true,blending:THREE.AdditiveBlending});
   riffleMat.map.repeat.set(9,1.4);
   P.fordRiffle=band(fr,3,riffleMat,'Water | ford riffle');
   P.fordRiffle.renderOrder=3;
+  if(!P.fordBar.visible)P.fordRiffle.visible=false;   // its stretched streaks lay over clear water like a grid
   /* the loose gravel of the bar, and the big stones you would actually step on */
   for(let i=0;i<34;i++){
    const x=FORD_X+rr(-8,8), z=riverZ(x)+rr(-5.6,5.6), s=rr(0.16,0.52);
@@ -834,7 +842,7 @@ export function install(G){
     roughness:0.93,metalness:0,side:THREE.DoubleSide,depthWrite:false,
     polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
    P.lakeShore=band(rows,4,sm,'Water | Loon Lake shore');
-   P.lakeShore.renderOrder=1;
+   P.lakeShore.renderOrder=1;P.lakeShore.visible=false;   // drawn by the terrain at the true waterline
   }
   /* Reed beds on the north and west margins, where nobody fishes from. Seventy of them at full
      height ringed the whole pond and you could not see the water for the reeds — on a lake four
@@ -897,10 +905,10 @@ export function install(G){
    for(let i=0;i<26;i++){
     const a=rr(-1.1,1.6), off=rr(0.8,3.6);
     const x=LK.x+Math.cos(a)*off, z=LK.z+Math.sin(a)*off, s=rr(0.16,0.34);
-    pads.push({x,y:surf+0.014,z,sx:s,sy:s,sz:s,rx:-Math.PI/2,ry:rnd()*6.28,c:0xffffff,cm:rr(0.78,1.15)});
+    pads.push({x,y:surf+0.014,z,sx:s,sy:s,sz:s,rx:-Math.PI/2,rz:rnd()*6.28,c:0xffffff,cm:rr(0.78,1.15)});   // spun about its own axis: turning it about the pole stood pads on edge
    }
-   instance(new THREE.CircleGeometry(1,14,0.2,Math.PI*2-0.4),
-    new THREE.MeshStandardMaterial({color:0x44803c,roughness:0.7,metalness:0,side:THREE.DoubleSide}),
+   instance(lilyPadGeometry(THREE,1),
+    new THREE.MeshStandardMaterial({color:0x4f7038,vertexColors:true,roughness:0.55,metalness:0,side:THREE.DoubleSide}),
     pads,'Water | extra lilies',false);
   }
  }
@@ -1007,13 +1015,13 @@ export function install(G){
    const x=rr(-320,320), sgn=rnd()<0.5?-1:1, z=riverZ(x)+sgn*rr(6,26);
    if(!want(x,z))continue;
    const s=rr(0.6,2.6);
-   rows.push({x,y:groundH(x,z)+0.035,z,sx:s,sy:s*rr(0.6,1.3),sz:1,rx:-Math.PI/2,ry:rnd()*6.28});
+   rows.push({x,y:groundH(x,z)+0.035,z,sx:s,sy:s*rr(0.6,1.3),sz:1,rx:-Math.PI/2,rz:rnd()*6.28});
   }
   for(let i=0;i<26;i++){                                 // and in the churned ground at the ford
    const x=FORD_X+rr(-14,14), sgn=rnd()<0.5?-1:1, z=riverZ(x)+sgn*rr(6,15);
    if(!want(x,z))continue;
    const s=rr(0.5,1.7);
-   rows.push({x,y:groundH(x,z)+0.035,z,sx:s,sy:s*rr(0.6,1.2),sz:1,rx:-Math.PI/2,ry:rnd()*6.28});
+   rows.push({x,y:groundH(x,z)+0.035,z,sx:s,sy:s*rr(0.6,1.2),sz:1,rx:-Math.PI/2,rz:rnd()*6.28});
   }
   puddleMesh=instance(new THREE.CircleGeometry(1,14),waterSkin(null,0x6f8a92,0,{side:THREE.DoubleSide}),
    rows,'Water | puddles',false);
@@ -1042,7 +1050,8 @@ export function install(G){
   for(let i=reeds.length-1;i>=0;i--){p.set(reeds[i].x,reeds[i].y,reeds[i].z).applyMatrix4(inv);if(Math.abs(p.x)<1.05&&Math.abs(p.z)<2.75)reeds.splice(i,1);}}
  P.reedMesh=instance(reedGeo,reedMat,reeds,'Water | bank reeds',false);
  P.rootMesh=instance(rootGeo,rootMat,roots,'Water | undercut roots',false);
- P.boulderMeshes=boulderProtos.map((p,i)=>instance(p.g,p.mat,boulderRows[i],'Water | boulders '+i,true)).filter(Boolean).length;
+ const washed=new Map(),wash=m=>{if(!washed.has(m))washed.set(m,riverStone(THREE,m));return washed.get(m);};
+ P.boulderMeshes=boulderProtos.map((p,i)=>instance(p.g,wash(p.mat),boulderRows[i],'Water | boulders '+i,true)).filter(Boolean).length;
  P.counts={pebbles:pebbles.length,reeds:reeds.length,roots:roots.length,
            boulders:boulderRows.reduce((a,r)=>a+r.length,0),scrolls:scrolls.length};
 

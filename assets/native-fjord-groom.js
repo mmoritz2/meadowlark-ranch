@@ -1,6 +1,6 @@
 /* A small, continuously skinned Fjord crest. Original cards supply fine fringe,
  * while one rounded surface gives pale sides and an unbroken dark center. */
-const VERSION='fjord-brushed-crest-4';
+const VERSION='fjord-brushed-crest-5';
 export const FJORD_GROOM_COLORS=Object.freeze({center:'#342b20',outer:'#d6c69c'});
 
 export function fjordCardColorMask(vertexCount,cards){
@@ -12,6 +12,19 @@ export function fjordCardColorMask(vertexCount,cards){
   for(let i=start;i<start+count;i++){if(mask[i])return null;mask[i]=1+outer;}
  }
  return mask;
+}
+
+/** How far each underside vertex reaches down into the neck, so no daylight
+ * shows below the roll. The authored positions themselves stay untouched. */
+function seatCrest(geometry){
+ const {position:p,uv}=geometry.attributes,rows=new Map();
+ for(let i=0;i<p.count;i++){const k=uv.getY(i).toFixed(4),row=rows.get(k)||{};const u=uv.getX(i);if(Math.abs(u-.25)<.022)row.top=i;if(Math.abs(u-.75)<.022)row.under=i;rows.set(k,row);}
+ const seat=new Float32Array(p.count*3);
+ for(let i=0;i<p.count;i++){
+  const row=rows.get(uv.getY(i).toFixed(4)),low=-Math.sin(uv.getX(i)*Math.PI*2);if(low<=0||row?.top===undefined||row.under===undefined)continue;
+  const k=.42*low;seat.set([(p.getX(row.under)-p.getX(row.top))*k,(p.getY(row.under)-p.getY(row.top))*k,(p.getZ(row.under)-p.getZ(row.top))*k],i*3);
+ }
+ return seat;
 }
 
 /** Read the compact added surface on the original, unchanged hair skeleton. */
@@ -34,6 +47,7 @@ export function prepareNativeFjordCrest({THREE,gltf,spec,binary}={}){
  for(const [attribute,field,Type,size] of [['position','position',Float32Array,3],['normal','normal',Float32Array,3],['uv','uv',Float32Array,2],['skinIndex','skinIndex',Uint16Array,4],['skinWeight','skinWeight',Float32Array,4],['nativeFjordOuter','outer',Float32Array,1],['nativeFjordSourceVertex','sourceVertex',Uint16Array,1]])geometry.setAttribute(attribute,read(field,Type,size));
  geometry.setIndex(read('index',Uint16Array,1));
  if(geometry.index.array.some(i=>i>=shell.vertexCount)||geometry.attributes.skinIndex.array.some(i=>i>=hair.skeleton.bones.length))throw Error('Native Fjord crest index out of bounds');
+ geometry.setAttribute('nativeFjordSeat',new THREE.BufferAttribute(seatCrest(geometry),3));
  geometry.computeBoundingBox();geometry.computeBoundingSphere();
  const original=Array.isArray(hair.material)?hair.material[0]:hair.material,material=original.clone();
  material.name='M_FjordCrest';material.map=null;material.alphaMap=null;material.alphaTest=0;material.alphaToCoverage=false;material.transparent=false;material.depthWrite=true;
@@ -83,23 +97,23 @@ export function applyNativeFjordGroom({THREE,rig}={}){
    };
    material.onBeforeCompile=function(shader){
     previous?.call(this,shader);Object.assign(shader.uniforms,state);
-    shader.vertexShader='attribute float nativeFjordOuter;varying float fjCrestBlend;varying vec2 fjCrestUv;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfjCrestBlend=nativeFjordOuter;fjCrestUv=uv;');
+    shader.vertexShader='attribute vec3 nativeFjordSeat;attribute float nativeFjordOuter;varying float fjCrestBlend;varying vec2 fjCrestUv;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=nativeFjordSeat;fjCrestBlend=nativeFjordOuter;fjCrestUv=uv;');
     shader.fragmentShader='uniform vec3 fjCrestCenter,fjCrestOuter,fjCrestDye;uniform float fjCrestNatural;varying float fjCrestBlend;varying vec2 fjCrestUv;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
      vec3 fjCoat=mix(fjCrestDye,mix(fjCrestCenter,fjCrestOuter,clamp(fjCrestBlend,0.,1.)),fjCrestNatural);
      float fjAcross=fjCrestUv.y*225.;
      float fjPhase=fjAcross*6.283185+sin(fjCrestUv.x*12.56637)*.45;
      float fjFilter=1.-smoothstep(.65,1.35,fwidth(fjAcross));
-     float fjFiber=.77+.15*(.5+.5*sin(fjPhase))+.08*fract(sin(floor(fjAcross)*91.317)*43758.5453);
+     float fjFiber=.97+.03*sin(fjPhase);
      float fjLockAcross=fjCrestUv.y*45.;
      float fjLockPhase=fjLockAcross*6.283185+sin(fjCrestUv.x*6.283185)*.45;
      float fjLockFilter=1.-smoothstep(.7,1.4,fwidth(fjLockAcross));
      float fjLocks=.5+.3*sin(fjLockPhase)+.2*sin(fjCrestUv.y*53.*6.283185+sin(fjCrestUv.x*12.56637)*.3);
-     float fjBundleShade=mix(1.,.91+.12*fjLocks,fjLockFilter);
-     diffuseColor.rgb=fjCoat*mix(.88,fjFiber,fjFilter)*fjBundleShade;`);
+     float fjBundleShade=mix(1.,.97+.05*fjLocks,fjLockFilter);
+     diffuseColor.rgb=fjCoat*mix(.84,fjFiber*.86,fjFilter)*fjBundleShade;`);
     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
      vec3 fjFiberAxis=dFdx(vViewPosition)*dFdy(fjCrestUv.x)-dFdy(vViewPosition)*dFdx(fjCrestUv.x);
      float fjAxisLength=length(fjFiberAxis);
-     if(fjAxisLength>.000001){normal=normalize(normal+(fjFiberAxis/fjAxisLength)*(cos(fjPhase)*.16*fjFilter+cos(fjLockPhase)*.055*fjLockFilter));}`);
+     if(fjAxisLength>.000001){normal=normalize(normal+(fjFiberAxis/fjAxisLength)*(cos(fjLockPhase)*.02*fjLockFilter));}`);
    };
    material.customProgramCacheKey=()=>previousKey+'|'+VERSION+'-shell';material.userData.nativeFjordGroom=VERSION;material.userData.nativeFjordCrestUniforms=state;material.needsUpdate=true;
    const previousRender=crestMesh.onBeforeRender;crestMesh.onBeforeRender=function(...args){sync();previousRender?.apply(this,args);};sync();

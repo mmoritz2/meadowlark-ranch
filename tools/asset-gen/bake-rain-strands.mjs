@@ -1,0 +1,46 @@
+/* Strand directions for Rain's sculpted hair and brows: assets/models/rider/rain-strands112.bin
+   The sculpted locks carry no combing direction, so it is measured from their shape: hair runs along a
+   lock, where the surface curves least. The directions are smoothed over the surface, then two lengths are
+   fitted to them, across the strands (s) and along them (l), which gives a shader real strands to draw.
+   Per vertex, int16: s, l (metres/32767*.5), height above the skin (metres/32767*.05), second across value,
+   then int8 x4: the direction along the strand in the bind pose.
+   The ponytail and the loose curl are closed tubes, which cannot be laid flat without a tear. Theirs is an
+   angle round the middle of the lock instead: s and the second value are its cosine and sine, times the radius.
+   Run: node tools/asset-gen/bake-rain-strands.mjs */
+import fs from 'node:fs';import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('../../',import.meta.url)),glb=fs.readFileSync(root+'assets/models/rider/rain-f.glb'),jl=glb.readUInt32LE(12),j=JSON.parse(glb.subarray(20,20+jl)),bin=glb.subarray(28+jl);
+const acc=i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],n={SCALAR:1,VEC3:3}[a.type],C={5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType],o=(v.byteOffset||0)+(a.byteOffset||0),st=v.byteStride||n*C.BYTES_PER_ELEMENT,out=new C(a.count*n);for(let k=0;k<a.count;k++)out.set(new C(bin.buffer.slice(bin.byteOffset+o+k*st,bin.byteOffset+o+k*st+n*C.BYTES_PER_ELEMENT)),k*n);return out;};
+const mesh=name=>{const p=j.meshes.find(m=>m.name==='Rain_'+name).primitives[0];return{pos:acc(p.attributes.POSITION),nor:acc(p.attributes.NORMAL),idx:acc(p.indices)};};
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,s)=>a.map(v=>v*s),add=(a,b)=>a.map((v,k)=>v+b[k]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const l=Math.hypot(...a)||1;return mul(a,1/l);};
+const head=mesh('head'),HT=[];for(let i=0;i<head.idx.length;i+=3){const t=[0,1,2].map(k=>[...head.pos.subarray(head.idx[i+k]*3,head.idx[i+k]*3+3)]);t.c=mul(add(add(t[0],t[1]),t[2]),1/3);if(t.c[1]>1.62)HT.push(t);}
+const near=(p,t)=>{const[a,b,c]=t,ab=sub(b,a),ac=sub(c,a),ap=sub(p,a),d1=dot(ab,ap),d2=dot(ac,ap);if(d1<=0&&d2<=0)return a;const bp=sub(p,b),d3=dot(ab,bp),d4=dot(ac,bp);if(d3>=0&&d4<=d3)return b;const cp=sub(p,c),d5=dot(ab,cp),d6=dot(ac,cp);if(d6>=0&&d5<=d6)return c;const vc=d1*d4-d3*d2;if(vc<=0&&d1>=0&&d3<=0)return add(a,mul(ab,d1/(d1-d3)));const vb=d5*d2-d1*d6;if(vb<=0&&d2>=0&&d6<=0)return add(a,mul(ac,d2/(d2-d6)));const va=d3*d6-d5*d4;if(va<=0&&d4-d3>=0&&d5-d6>=0)return add(b,mul(sub(c,b),(d4-d3)/((d4-d3)+(d5-d6))));const q=1/(va+vb+vc);return add(a,add(mul(ab,vb*q),mul(ac,vc*q)));};
+const skin=p=>{let best=.05;for(const t of HT){const r=Math.hypot(...sub(t.c,p));if(r>best+.012)continue;const d=Math.hypot(...sub(near(p,t),p));if(d<best)best=d;}return best;};
+const names=['hair_main','hair_ponytail','hair_strand','eyebrows'],blocks=[];
+for(const name of names){const m=mesh(name),N=m.pos.length/3,key=new Map(),weld=new Uint32Array(N),P=[],M=[];
+ for(let i=0;i<N;i++){const p=[...m.pos.subarray(i*3,i*3+3)],k=p.map(v=>Math.round(v*5e4)).join();if(!key.has(k)){key.set(k,P.length);P.push(p);M.push([0,0,0]);}weld[i]=key.get(k);M[weld[i]]=add(M[weld[i]],[...m.nor.subarray(i*3,i*3+3)]);}
+ const n=P.length,adj=Array.from({length:n},()=>new Set());for(let i=0;i<m.idx.length;i+=3)for(let k=0;k<3;k++){const a=weld[m.idx[i+k]],b=weld[m.idx[i+(k+1)%3]];if(a!==b){adj[a].add(b);adj[b].add(a);}}
+ for(let i=0;i<n;i++)M[i]=unit(M[i]);const A=adj.map(s=>[...s]);
+ // least-curved direction, from the curvature of a two-ring round each point
+ let L=[],conf=[];for(let i=0;i<n;i++){const u=unit(cross(M[i],Math.abs(M[i][1])<.9?[0,1,0]:[1,0,0])),v=cross(M[i],u),ring=new Set(A[i]);for(const a of A[i])for(const b of A[a])ring.add(b);ring.delete(i);
+  const S=[[0,0,0],[0,0,0],[0,0,0]],R=[0,0,0];for(const q of ring){const e=sub(P[q],P[i]),l2=dot(e,e);if(l2<1e-12)continue;const x=dot(e,u),y=dot(e,v),k=dot(sub(M[q],M[i]),e)/l2,r=[x*x/l2,2*x*y/l2,y*y/l2];for(let a=0;a<3;a++){for(let b=0;b<3;b++)S[a][b]+=r[a]*r[b]+(a===b?1e-6:0);R[a]+=r[a]*k;}}
+  const D=(a,b,c,d,e,f,g,h,q)=>a*(e*q-f*h)-b*(d*q-f*g)+c*(d*h-e*g),det=D(...S.flat())||1e-9,sol=[0,1,2].map(c=>D(...S.map((r,ri)=>r.map((x,ci)=>ci===c?R[ri]:x)).flat())/det),[E,F,G]=sol,ang=.5*Math.atan2(2*F,E-G),k1=E*Math.cos(ang)**2+2*F*Math.cos(ang)*Math.sin(ang)+G*Math.sin(ang)**2,k2=E+G-k1,along=Math.abs(k1)<Math.abs(k2)?ang:ang+Math.PI/2;
+  L.push(add(mul(u,Math.cos(along)),mul(v,Math.sin(along))));conf.push(Math.min(1,Math.abs(Math.abs(k1)-Math.abs(k2))/120)+.01);}
+ const seed=L.map(t=>t.slice());for(let it=0;it<60;it++)L=L.map((t,i)=>{let s=mul(seed[i],dot(seed[i],t)*conf[i]*1.2);s=add(s,mul(t,.4));for(const q of A[i]){const o=L[q];s=add(s,mul(o,dot(o,t)*conf[q]*(q%1+1)));}s=sub(s,mul(M[i],dot(s,M[i])));return unit(s);});
+ // one orientation over each lock, strongest agreement first
+ const seen=new Uint8Array(n);let locks=0;for(let r=0;r<n;r++)if(!seen[r]){locks++;seen[r]=1;const heap=A[r].map(q=>[r,q]);while(heap.length){let b=0,bs=-1;for(let k=0;k<heap.length;k++){const s=Math.abs(dot(L[heap[k][0]],L[heap[k][1]]));if(s>bs){bs=s;b=k;}}const[a,q]=heap.splice(b,1)[0];if(seen[q])continue;seen[q]=1;if(dot(L[a],L[q])<0)L[q]=mul(L[q],-1);for(const w of A[q])if(!seen[w])heap.push([q,w]);}}
+ function tube(){const seen=new Uint8Array(n);across=new Array(n).fill(0);alongL=new Array(n).fill(0);for(let r=0;r<n;r++)if(!seen[r]){const part=[r];seen[r]=1;for(let k=0;k<part.length;k++)for(const q of A[part[k]])if(!seen[q]){seen[q]=1;part.push(q);}
+   if(part.length<40){for(const i of part){across[i]=.01;second[i]=0;}continue;}
+   // distance along the surface from the highest point of the lock
+   const root=part.reduce((a,b)=>P[b][1]>P[a][1]?b:a),dist=new Map(part.map(i=>[i,1e9])),open=new Set([root]);dist.set(root,0);while(open.size){let a=-1;for(const i of open)if(a<0||dist.get(i)<dist.get(a))a=i;open.delete(a);for(const q of A[a]){const d=dist.get(a)+Math.hypot(...sub(P[q],P[a]));if(d<dist.get(q)-1e-9){dist.set(q,d);open.add(q);}}}
+   const far=Math.max(...dist.values()),bins=Math.max(6,Math.round(far/.014)),mid=Array.from({length:bins+1},()=>[0,0,0,0]);for(const i of part){const t=dist.get(i)/far*bins,b=Math.min(bins-1,Math.floor(t)),f=t-b;for(const[k,w]of[[b,1-f],[b+1,f]]){for(let c=0;c<3;c++)mid[k][c]+=P[i][c]*w;mid[k][3]+=w;}}
+   let C=mid.map((m,k)=>m[3]?m.slice(0,3).map(v=>v/m[3]):null);C=C.map((c,k)=>c||C.find(Boolean));for(let it=0;it<3;it++)C=C.map((c,k)=>k&&k<bins?c.map((v,a)=>(C[k-1][a]+2*v+C[k+1][a])/4):c);
+   const T=C.map((c,k)=>unit(sub(C[Math.min(bins,k+1)],C[Math.max(0,k-1)]))),X=[];X[0]=unit(cross(T[0],Math.abs(T[0][0])<.9?[1,0,0]:[0,1,0]));for(let k=1;k<=bins;k++)X[k]=unit(sub(X[k-1],mul(T[k],dot(X[k-1],T[k]))));
+   let radius=0;for(const i of part){const t=dist.get(i)/far*bins,b=Math.min(bins-1,Math.floor(t)),f=t-b,c=add(mul(C[b],1-f),mul(C[b+1],f)),t3=unit(add(mul(T[b],1-f),mul(T[b+1],f))),x=unit(add(mul(X[b],1-f),mul(X[b+1],f))),y=cross(t3,x),d=sub(P[i],c),u=dot(d,x),v=dot(d,y),l=Math.hypot(u,v)||1;across[i]=u/l;second[i]=v/l;alongL[i]=dist.get(i);radius+=l;L[i]=unit(sub(t3,mul(M[i],dot(t3,M[i]))));}radius/=part.length;for(const i of part){across[i]*=radius;second[i]*=radius;}console.log(' lock',part.length,'length',far.toFixed(3),'mean radius',radius.toFixed(4));}}
+ const B=L.map((t,i)=>unit(cross(M[i],t))),fit=F=>{const s=new Float64Array(n);const g=A.map((r,i)=>r.map(q=>dot(sub(P[q],P[i]),mul(add(F[i],F[q]),.5))));for(let it=0;it<4000;it++)for(let i=0;i<n;i++){const r=A[i];if(!r.length)continue;let t=0;for(let k=0;k<r.length;k++)t+=s[r[k]]-g[i][k];s[i]+=((t/r.length)-s[i])*1.55;}let c=0;for(const v of s)c+=v;c/=n;return s.map(v=>v-c);};
+ let across=fit(B),alongL=fit(L),second=new Float64Array(n);if(name==='hair_ponytail'||name==='hair_strand')tube();const high=P.map(p=>skin(p)),buf=Buffer.alloc(N*12),q=(v,r)=>Math.max(-32767,Math.min(32767,Math.round(v/r*32767)));
+ for(let i=0;i<N;i++){const w=weld[i];buf.writeInt16LE(q(across[w],.5),i*12);buf.writeInt16LE(q(alongL[w],.5),i*12+2);buf.writeInt16LE(q(high[w],.05),i*12+4);buf.writeInt16LE(q(second[w],.5),i*12+6);for(let k=0;k<3;k++)buf.writeInt8(Math.round(L[w][k]*127),i*12+8+k);}
+ if(name==='hair_ponytail'||name==='hair_strand'){console.log(name,'tube radius',Math.max(...across.map((v,i)=>Math.hypot(v,second[i]))).toFixed(4));}
+ let bad=0,tot=0;for(let i=0;i<n;i++)for(const w of A[i]){const e=sub(P[w],P[i]),l=Math.hypot(...e);tot++;if(Math.abs((across[w]-across[i])-dot(e,B[i]))>l*.5)bad++;}
+ console.log(name,'vertices',N,'welded',n,'locks',locks,'s range',Math.min(...across).toFixed(3),Math.max(...across).toFixed(3),'poorly fitted edges',(bad/tot*100).toFixed(1)+'%','height',Math.min(...high).toFixed(4),Math.max(...high).toFixed(4));
+ const h=Buffer.alloc(28);h.write('Rain_'+name);h.writeUInt32LE(N,24);blocks.push(h,buf);}
+const h=Buffer.alloc(8);h.write('RSD1');h.writeUInt32LE(names.length,4);fs.writeFileSync(root+'assets/models/rider/rain-strands112.bin',Buffer.concat([h,...blocks]));console.log('bytes',fs.statSync(root+'assets/models/rider/rain-strands112.bin').size);
