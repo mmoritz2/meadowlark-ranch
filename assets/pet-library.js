@@ -206,6 +206,9 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
   scene.updateMatrixWorld(true);
   scene.traverse(o=>{if(!o.isMesh)return;meshes++;o.castShadow=e.castShadow!==false;o.receiveShadow=true;o.frustumCulled=false;(o.isSkinnedMesh?skins:plain).push(o);const g=o.geometry;tris+=(g.index?g.index.count:g.attributes.position.count)/3;});
   if(!meshes)throw new Error('pet model has no mesh: '+key);
+  /* some files weave the skin weights in with the positions (the chick); the renderer reads them bone by bone, so they get arrays of their own */
+  for(const s of skins)for(const n of ['skinIndex','skinWeight']){const a=s.geometry.attributes[n];if(!a||!a.isInterleavedBufferAttribute)continue;
+   const v=new a.data.array.constructor(a.count*a.itemSize);for(let i=0;i<a.count;i++)for(let k=0;k<a.itemSize;k++)v[i*a.itemSize+k]=a.data.array[i*a.data.stride+a.offset+k];s.geometry.setAttribute(n,new THREE.BufferAttribute(v,a.itemSize,a.normalized));}
   const all=gltf.animations||[],clips={},meta={},nodes=motionNodes(scene,skins),src={};
   for(const s of STATES.concat(Object.keys(e.clips||{}).filter(k=>!STATES.includes(k)))){
    let c0=e.clips&&e.clips[s];if(c0==null)continue;const c=typeof c0==='string'?{name:c0}:c0;

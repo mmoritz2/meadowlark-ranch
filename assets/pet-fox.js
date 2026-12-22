@@ -89,6 +89,8 @@ export function foxCoat({back,side,white,sock,ear,tip=white,sockUp=1,extra=''}){
 export const FOX_COATS={
  redfox:foxCoat({back:[.330,.088,.018],side:[.520,.190,.050],white:[.82,.76,.67],sock:[.022,.013,.010],ear:[.026,.016,.012]}),
  fennec:foxCoat({back:[.520,.335,.165],side:[.660,.470,.270],white:[.80,.74,.64],sock:[.60,.45,.28],ear:[.50,.34,.19],tip:[.055,.036,.026]}),
+ /* coyote: grizzled sand and grey, a rusty ear and leg, a black-tipped brush */
+ coyote:foxCoat({back:[.150,.118,.088],side:[.345,.262,.178],white:[.62,.555,.455],sock:[.330,.205,.115],ear:[.290,.160,.080],tip:[.028,.024,.022]}),
  silverfox:foxCoat({back:[.115,.150,.260],side:[.430,.490,.620],white:[.80,.84,.91],sock:[.032,.042,.090],ear:[.045,.058,.120],tip:[.86,.90,.96],
   extra:`vec3 sp=p*1.9;float gl=pkH(floor(sp)),fk=1.0-smoothstep(.0,.30,length(fract(sp)-.5)),vis=1.0-smoothstep(.5,1.2,max(fwidth(sp.y),fwidth(sp.z)));e+=vec3(.55,.75,1.0)*step(.985,gl)*fk*vis*up*.55;`}),
 };
