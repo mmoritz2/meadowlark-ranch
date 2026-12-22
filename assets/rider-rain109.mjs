@@ -18,7 +18,12 @@ const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3
 const partName=mesh=>mesh.name.replace(/^Rain[_-]/i,'').replace(/^GEO-rain-/,'').replace(/-(evaluated|preview)$/,'');
 const shortOutfits=new Set(['polo','sportpolo','breton','daisytee']);
 const noSleeveOutfits=new Set([]);
+const measuredNecks=new WeakMap();
 function measureNeckMask110(T,model,fallbackY){
+ let m=measuredNecks.get(model);if(!m||m.fallbackY!==fallbackY)measuredNecks.set(model,m={fallbackY,neck:readNeckMask110(T,model,fallbackY)});
+ const n=m.neck;return {...n,bounds:n.bounds.map(b=>b.slice()),uniform:{value:n.uniform.value.clone()},height:{value:n.minY}};
+}
+function readNeckMask110(T,model,fallbackY){
  let head,body;model.scene.traverse(m=>{if(!m.isMesh)return;const n=partName(m);if(n==='head')head=m.geometry.attributes.position;if(n==='body')body=m.geometry.attributes.position;});
  if(!head||!body)throw Error('Rain neck-mask measurements require head and body');
  const key=(p,i)=>[p.getX(i),p.getY(i),p.getZ(i)].map(x=>Math.round(x*10000)).join(':'),headKeys=new Set();
