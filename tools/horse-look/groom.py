@@ -117,7 +117,15 @@ def comb(H, B, breed, budget, seed=21):
     s = np.concatenate([a[0][0] for a in parts_]); layer = np.concatenate([a[0][1] for a in parts_]); side = np.concatenate([np.full(len(a[0][0]), a[1]) for a in parts_]); at, tang, up = crest.at(s)
     # the parting itself: every lock starts beyond it on the far side and crosses over, the under coat nearest
     q = at + np.stack([-side * (.019 - .020 * layer), np.full(N, .02), np.zeros(N)], 1); _, i = S.tree.query(q); soft = smooth(.0, .20, s); root = S.p[i] - S.n[i] * (.003 + .006 * (1 - soft))[:, None]
+    hank = None
+    if m.get('hanks'):
+        # neighbours fall together in uneven hanks, each with its own length, wave and point
+        hank = np.zeros(N, int); mid = []
+        for sgn in (1, -1):
+            k = np.where(side == sgn)[0]; h = max(3, int(round(m['hanks'] * len(k) / N))); c = (np.arange(h) + .5 + rng.uniform(-.38, .38, h)) / h; hank[k] = np.abs(s[k][:, None] - c).argmin(1) + len(mid); mid += list(c)
+        beat, reach = rng.uniform(0, 2 * np.pi, len(mid)), rng.uniform(1 - m.get('uneven', .3), 1.06, len(mid))
     length = m['length'] * np.interp(s, [0, .15, .5, .85, 1], m['shape']) * rng.uniform(1 - m['ragged'], 1.04, N) * (1 - .22 * (1 - layer) * (m['ragged'] > .1))
+    if hank is not None: length = length * reach[hank]
     first = up * (m['lift'] * rng.uniform(.5, 1., N) * (.15 + .85 * smooth(0, .30, s)))[:, None] + np.stack([side * (.95 + .3 * rng.random(N)), np.zeros(N), np.zeros(N)], 1) + tang * rng.normal(0, .07, N)[:, None]
     # nothing may reach back under the saddle: each lock has its own line in front of the pad
     pad = np.minimum(m['pad'] + here + .11 * rng.random(N) ** 1.3 * smooth(.05, .35, s), root[:, 2] - .012); order = np.arange(N) % 2 == 0
@@ -130,8 +138,12 @@ def comb(H, B, breed, budget, seed=21):
         run = np.abs((unit(L[:, -1] - L[:, 0]) * tang[k]).sum(1)) > .62 + .3 * (1 - smooth(.04, .22, s[k])); caught = np.where(run | ((L[:, -1, 0] - at[k, 0]) * side[k] < min(.035, m['length'] * .15)))[0]; free_ = np.setdiff1d(np.arange(len(k)), caught)
         for c in caught if len(free_) else ():
             near = np.argsort(np.abs(s[k] - s[k[c]]) + 9. * (side[k] != side[k[c]])); near = near[~np.isin(near, caught)][0]; L[c] = S.push((L[near] - L[near, 0] + root[k[c]]), .003 + layer[k[c]] * m['depth'] * np.linspace(0, 1, rows))[0]; L[c, 0] = root[k[c]]
-        L = ease(L)
-        a = np.repeat(tang[k][:, None], rows, 1); L = wave(L, a, m['wave'] * rng.uniform(.6, 1.25, len(k)), rng.uniform(.9, 1.15, len(k)) * m['pitch'], noise(s[k], 26, 1.) * 1.7 + layer[k] * 1.1, length[k])
+        L = ease(L); phase = noise(s[k], 26, 1.) * 1.7 + layer[k] * 1.1
+        if hank is not None:
+            t = smooth(.18, 1., np.linspace(0, 1, rows)); phase = beat[hank[k]] + layer[k] * .8 + rng.uniform(-.35, .35, len(k))
+            for b in np.unique(hank[k]):
+                e = hank[k] == b; along = unit(tang[k][e].mean(0)); q = (L[e] * along).sum(2); L[e] += along * ((q.mean(0) - q) * (m.get('gather', .5) * t)[None] * rng.uniform(.6, 1.1, (e.sum(), 1)))[..., None]
+        a = np.repeat(tang[k][:, None], rows, 1); L = wave(L, a, m['wave'] * rng.uniform(.6, 1.25, len(k)), rng.uniform(.9, 1.15, len(k)) * m['pitch'], phase, length[k])
         L = L + np.stack([side[k][:, None] * np.linspace(0, 1, rows)[None] * layer[k][:, None] * .012, np.zeros((len(k), rows)), np.zeros((len(k), rows))], 2)
         L[:, 1:, 2] = np.maximum(L[:, 1:, 2], pad[k][:, None]); L = crest.lay(L); out = S.push(L[:, 1:].reshape(-1, 3), .0022)[0].reshape(L[:, 1:].shape); L[:, 1:] = out; L[:, 1:3] = S.push(L[:, 1:3].reshape(-1, 3), np.repeat(.0012 + .0033 * soft[k], 2))[0].reshape(L[:, 1:3].shape)
         # ribbons lie flat on the neck, never on edge
@@ -192,7 +204,7 @@ def comb(H, B, breed, budget, seed=21):
         e = g['feather']; y = S.p[:, 1]; low = np.where((y > e['low']) & (y < e['high']) & (S.n[:, 1] < .75))[0]; limb = B['field'].limbs; r = []
         for sgn in (1, -1):
             for front in (1, 0):
-                L = limb[(sgn, front)]; L = L + B['field'].move(L) if breed.get('frame') else L; k = low[(np.sign(S.p[low, 0]) == sgn) & ((S.p[low, 2] > 0) == bool(front))]; rear = np.interp(S.p[k, 1], L[:, 1], L[:, 2]) - S.p[k, 2]; w = np.clip(.25 + rear / .03, .04, 1) * np.interp(S.p[k, 1], [e['low'], e['low'] + .05, e['high']], [1, 1, .25]); r.append(rng.choice(k, e['locks'] // 4, replace=False, p=w / w.sum()))
+                L = limb[(sgn, front)]; L = L + B['field'].move(L) if breed.get('frame') else L; k = low[(np.sign(S.p[low, 0]) == sgn) & ((S.p[low, 2] > 0) == bool(front))]; rear = np.interp(S.p[k, 1], L[:, 1], L[:, 2]) - S.p[k, 2]; w = np.clip((.25 if not e.get('behind') else -.55) + rear / .03, .04 if not e.get('behind') else 1e-4, 1) * np.interp(S.p[k, 1], [e['low'], e['low'] + .05, e['high']], [1, 1, .25]); r.append(rng.choice(k, e['locks'] // 4, replace=False, p=w / w.sum()))
         r = np.concatenate(r); N = len(r); rear = np.clip(-S.n[r, 2], 0, 1); length = e['length'] * (.62 + .5 * rear) * rng.uniform(.82, 1.1, N); rows = e['rows']; L = ease(hang(S, S.p[r] - S.n[r] * .002, S.n[r] * .45 + np.array([0, -.9, -.20]), length, rows, .004 + rng.random(N) * .016, S.n[r] * .32 + [0, 0, -.12], keep=.66)); ac = unit(np.cross(S.n[r], [0, 1., 0])); L = wave(L, np.repeat(ac[:, None], rows, 1), np.full(N, .003), np.full(N, .16), S.p[r, 1] * 30 + S.n[r, 0] * 2, length)
         for j in range(N): C.lock(L[j], np.repeat(ac[j][None], rows, 0), e['width'] * (.7 + .6 * rng.random()) * old(np.linspace(0, 1, rows)), strip(rng.integers(1, 6), rng.random() < .5, .012 + .30 * rng.random()), 'feather', 2)
     return C, S

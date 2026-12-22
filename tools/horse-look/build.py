@@ -100,6 +100,11 @@ def webp(path, rgb, size=None, **k):
     Image.fromarray(np.clip(rgb * 255 + .5, 0, 255).astype(np.uint8)).save(path, 'WEBP', **k); return dict(file='./models/horse-look/' + path.name, sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 
+def groove(B, r, n):
+    """How much a point lies below (-) or above (+) the muscle around it, in millimetres: lines and broad forms."""
+    R, k = B['relief'], B['relief_scale'] * 1000; return (R.height(r, n) - R.height(r, n, .022)) * k, (R.height(r, n, .011) - R.height(r, n, .075)) * k
+
+
 def make(H, key, atlas, parts, neutral=False):
     breed = BREEDS[key]; B = shape.build(H, breed); B['breed'] = breed; m = H.meshes[BODY]; blob = bytearray(); records = []
     def put(a, kind):
@@ -117,7 +122,7 @@ def make(H, key, atlas, parts, neutral=False):
                    uv=put(np.round(h['uv'] * 65535), '<u2'), joints=put(h['joints'], '<u2'), weights=put(np.round(h['weights'] * 65535), '<u2'), index=put(h['index'], '<u2'), locks=put(np.array([[l['start'], l['count'], l['cols'], ('mane', 'forelock', 'tail', 'lash').index(l['role'])] for l in h['locks']]), '<u2'), lash=h['lash'])
     (OUT / f'{key}.bin').write_bytes(blob)
     r, n, base, seen, want, height = bake.relief_normal(atlas, B); tangent = bake.tangent_map(atlas, B['skin'], seen, want); pic = atlas.picture(tangent)
-    sky = np.clip(atlas.at(bake.sky_light(B['skin'], B['normal'], B['skin'], m['indices'], 90, 900)), 0, 1); s = coat.Skin(r, n, B['field'], H.rest['joints'], parts[m['indices'][atlas.tri, 0]]); pts = r[np.random.default_rng(1).permutation(len(r))[:90000]]
+    sky = np.clip(atlas.at(bake.sky_light(B['skin'], B['normal'], B['skin'], m['indices'], 90, 900)), 0, 1); s = coat.Skin(r, n, B['field'], H.rest['joints'], parts[m['indices'][atlas.tri, 0]]); pts = r[np.random.default_rng(1).permutation(len(r))[:90000]]; s.groove = groove(B, r, n)
     relief = webp(OUT / f'{key}-relief.webp', pic * .5 + .5, quality=93, method=6); paint = webp(OUT / f'{key}-coat.webp', coat.enc(atlas.picture(coat.paint(key, breed, s, pts, height, sky))), COAT, quality=88, method=6)
     if neutral: webp(OUT / 'neutral.webp', coat.enc(atlas.picture(coat.neutral(s, pts, height, sky))), COAT, quality=86, method=6)
     seat = B['seat'] - TRANSLATION
