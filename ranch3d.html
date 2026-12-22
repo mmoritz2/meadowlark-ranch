@@ -2892,6 +2892,10 @@ for(let i=0;i<FIREFLY_N;i++){
 let useBloom=true,grassInst=null,cloudList=null,seedTreeInsts=null;
 let groundMat=null,biomeOverlays=[];   // reached by the VR quality path
 let quality=(save&&save.quality)||'high';
+/* Until the December 2026 speed work, the watchdog below stepped most machines down and the lower
+   tier was saved for good. Give everyone who did not choose their tier by hand one fresh start on High. */
+const GFX_START=2;
+if(save&&(save.gfxStart||0)<GFX_START){const restore=!save.qualityLocked;if(restore)quality='high';syncSave(x=>{x.gfxStart=GFX_START;if(restore)x.quality='high';});}
 const QUAL_LABEL={low:'🎚️ Graphics: Low — smoothest',medium:'🎚️ Graphics: Medium',high:'🎚️ Graphics: High — prettiest'};
 function applyQuality(q){
  quality=q;
@@ -2918,18 +2922,22 @@ G.gfx={apply:applyQuality,get:()=>quality,bloom:()=>useBloom,setBloom(b){useBloo
    one tier at a time, with a toast, and the choice sticks for next time. Judged on real
    frame intervals over two-second windows, so a display that simply refreshes slowly
    (Remote Desktop at 32 Hz, a 30 Hz TV) never trips it; only frames past 45 ms do. A tier
-   the player picked by hand is left alone. */
-let fwLast=0,fwAcc=0,fwN=0,fwBad=0,fwNext=14;
+   the player picked by hand is left alone. A lowered tier is not for ever: when a whole visit
+   runs well with room to spare, the next visit starts one tier higher. It waits for the next
+   visit because half of what a tier means (grass, props, cast) is decided while loading. */
+let fwLast=0,fwAcc=0,fwN=0,fwBad=0,fwGood=0,fwLowered=false,fwNext=14;
 function frameWatch(t){
  const now=performance.now(); const raw=fwLast?now-fwLast:0; fwLast=now;
  if(t<fwNext||!raw||raw>500||renderer.xr.isPresenting||document.hidden)return;
  fwAcc+=raw; fwN++; if(fwAcc<2000)return;
  const avg=fwAcc/fwN; fwAcc=0; fwN=0;
- fwBad=avg>45?fwBad+1:0; if(fwBad<2)return;
+ fwBad=avg>45?fwBad+1:0; fwGood=avg<26?fwGood+1:0;
+ if(fwGood===15&&!fwLowered&&quality!=='high'){const sv=freshSave();if(sv&&!sv.qualityLocked){const up=quality==='low'?'medium':'high';syncSave(x=>{x.quality=up;});}}
+ if(fwBad<2)return;
  fwBad=0; fwNext=t+20;
  const sv=freshSave(); if(sv&&sv.qualityLocked)return;
  const next=quality==='high'?'medium':quality==='medium'?'low':null; if(!next)return;
- applyQuality(next); syncSave(x=>{x.quality=next;});
+ fwLowered=true;applyQuality(next); syncSave(x=>{x.quality=next;});
  try{toast('🎚️ Graphics set to '+(next==='medium'?'Medium':'Low')+' for a smoother ride · tap 🎚️ to change');}catch(e){}
 }
 $('qualBtn').onclick=()=>{
