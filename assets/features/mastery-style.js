@@ -483,7 +483,7 @@ export function install(G){
   if(op==='mane'||op==='tail')setHair(op,a[1]);
   else if(op==='ribbon')setRibbon(a[1]);
   else if(op==='dye')setDye(a[1],a[2]);
-  else if(op==='buy')buyAcc(a[1]);
+  else if(op==='buy'){const d=accDef(a[1]);G.askGems(d&&!G.save.fresh()?.accInv?.[a[1]]?d.g||0:0,d?'The '+d.lbl:'',()=>buyAcc(a[1]));}
   else if(op==='wear')wearAcc(a[1],a[2]);
   else if(op==='off')wearAcc(a[1],null);
   else if(op==='fx')setFx(a[1],a[2]);

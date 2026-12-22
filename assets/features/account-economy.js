@@ -94,7 +94,7 @@ export function install(G){
 
  /* =============================== 3. Helpers =============================== */
  function isVIP(s){return G.money.isVIP(s);}
- function ranchPts(s){return (s.decor||[]).reduce((a,d)=>a+((T.DECOR_CAT[d.t]||{}).pts||0),0);}
+ function ranchPts(s){return (s.decor||[]).concat(s.decorShed||[]).reduce((a,d)=>a+((T.DECOR_CAT[d.t]||{}).pts||0),0);}
  function prestigeParts(s){const m=s.mastery||{};let ms=0;for(const k in m)ms+=Math.min(10,m[k]||0);return {ranch:ranchPts(s),rib:3*(s.ribbonTotal||0),mast:10*ms,troph:25*Object.keys(s.trophies||{}).length,extra:(s.prestige&&s.prestige.pts)||0};}
  function prestigePts(s){const p=prestigeParts(s);return p.ranch+p.rib+p.mast+p.troph+p.extra;}
  function prestigeLevel(s){const p=prestigePts(s);let l=1;for(let i=1;i<P_LEVELS.length;i++)if(p>=P_LEVELS[i])l=i+1;return l;}
@@ -414,8 +414,8 @@ export function install(G){
   else if(op==='reset'){U.confirm({title:'Start a brand-new ranch?',body:'This erases the ranch saved in THIS browser. Export it first if you want it back.',onYes(){try{localStorage.removeItem(S.KEY);}catch(e){}location.replace(location.pathname);}});}
   else if(op==='welcome'){welcomeClaim(+arg);}
   else if(op==='stake'){S.sync(s=>{const have=(s.tix&&typeof s.tix.n==='number')?s.tix.n:(s.tickets||0);if(s.stake)s.stake=false;else if(have>0)s.stake=true;else toast('No race tickets — one comes with each daily gift, or trade gems for one.');});U.openEvents();U.openEvents();}
-  else if(op==='gem'){buyGem(arg);}
-  else if(op==='pbuy'){buyPrestige(arg);}
+  else if(op==='gem'){const it=GEM_SHOP.find(x=>x.id===arg);if(it)G.askGems(it.g,it.label,()=>buyGem(arg));}
+  else if(op==='pbuy'){const it=PRESTIGE_SHOP.find(x=>x.id===arg);if(it)G.askGems(it.g||0,it.label,()=>buyPrestige(arg));}
   else if(op==='title'){S.sync(s=>{s.prestige.title=arg==='auto'?'':arg;});U.renderLB();}
  });
  bindChat(null,liveMap.chat);

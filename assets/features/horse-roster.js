@@ -855,7 +855,7 @@ export function install(G){
   const [what,val]=args;
   if(what==='tab'){catTab=val;G.ui.rerender('catalogPanel');return;}
   if(what==='stars'){shopStars=+val||0;if($('shopPanel').style.display==='flex')G.ui.openShop('horses');else G.ui.rerender('catalogPanel');return;}
-  if(what==='call'){seasonCall();return;}
+  if(what==='call'){G.askGems(SEASON_CALL_GEMS,'One Season Call',seasonCall);return;}
   if(what==='coat'||what==='mark2'){
    let msg='',ok=false;
    G.save.sync(s=>{const h=s.horses[G.horse.rideIdx()];if(!h){msg='No horse to groom.';return;}

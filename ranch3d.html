@@ -1225,7 +1225,7 @@ const DECOR_CAT={
 const RANCH_LEVELS=[0,60,160,320,560,900];
 const RANCH_PERKS={2:'Every feeding, brushing, petting and drink gives +1 bond',3:'Horses earn 10% more XP',4:'Forage grows back 30% sooner',5:'Every feeding, brushing, petting and drink gives +2 bond',6:'Horses earn 25% more XP'};
 function decorPts(c){if(!c)return 0;return c.pts!=null?c.pts:Math.max(1,Math.round((c.price||0)/10+(c.gems||0)*3));}   // points follow the price unless a piece says otherwise
-function ranchPts(s){return (s.decor||[]).reduce((a,d)=>a+decorPts(DECOR_CAT[d.t]),0)+(s.builderBonus||0)+((G.ranch&&G.ranch.extraPts)?G.ranch.extraPts(s):0);}   // builderBonus: points the builder quests pay; extraPts: land buildings (ranch package)
+function ranchPts(s){return (s.decor||[]).concat(s.decorShed||[]).reduce((a,d)=>a+decorPts(DECOR_CAT[d.t]),0)+(s.builderBonus||0)+((G.ranch&&G.ranch.extraPts)?G.ranch.extraPts(s):0);}   // builderBonus: points the builder quests pay; extraPts: land buildings (ranch package)
 function ranchLevel(s){const p=ranchPts(s);let l=1;for(let i=1;i<RANCH_LEVELS.length;i++)if(p>=RANCH_LEVELS[i])l=i+1;return l;}
 let _ranchLvlCache=1;
 function ranchMul(k){const L=_ranchLvlCache; let m=1; if(k==='xp')m=L>=6?1.25:L>=3?1.10:1; else if(k==='forage')m=L>=4?0.7:1; if(G.ranch&&G.ranch.mul)m*=G.ranch.mul(k,L); return m;}   // 'stall' and 'board' (stars), decor sets and the home ranch perk come from the ranch package
@@ -10476,8 +10476,9 @@ function placeAt(x,z){
   mv.d.x=nx;mv.d.z=nz;mv.d.ry=ry; mv.g.position.set(nx,groundH(nx,nz),nz); mv.g.rotation.y=ry; mv.g.visible=true; solidWorld.register(mv.g,{primitives:true});if(mv.coll){mv.coll.x=nx;mv.coll.z=nz;}
   build.moving=null; endBuild(); sChime(); toast(c.emoji+' '+c.label+' moved'); return true;
  }
- let ok=false,d=null,sp=0;
+ let ok=false,d=null,sp=0,kept=null;
  syncSave(sv=>{ sv.decor=sv.decor||[]; if(sv.decor.length>=2000){toast('That is two thousand pieces — even this valley has to stop somewhere!');return;}
+  kept=G.ranchShed?.take(sv,t); if(kept){d={id:kept.id,t,x:+x.toFixed(2),z:+z.toFixed(2),ry:+build.rot.toFixed(3)};sv.decor.push(d);ok=true;return;}   // a piece out of the shed is hers already: free, and no points a second time (ranch-shed.js)
   if(c.gems){ if((sv.gems||0)<c.gems){toast('Not enough gems — '+c.gems+'💎');return;} sv.gems-=c.gems; }
   else if(sv.coins<c.price){toast('Not enough coins — '+c.price+'🪙');return;} else sv.coins-=c.price;
   d={id:Math.random().toString(36).slice(2,8),t,x:+x.toFixed(2),z:+z.toFixed(2),ry:+build.rot.toFixed(3)}; sv.decor.push(d);
@@ -10485,9 +10486,10 @@ function placeAt(x,z){
   addSP(sv,sp,'build'); sv.stats=sv.stats||{}; sv.stats.decorGems=(sv.stats.decorGems||0)+(c.gems||0); sv.stats.decorSpend=(sv.stats.decorSpend||0)+(c.gems?0:c.price||0); ok=true; });
  if(!ok)return false;
  spawnDecor(d); refreshWallet(); sCoin();
- const sv=freshSave(); const L=ranchLevel(sv); if(L>_ranchLvlCache){_ranchLvlCache=L;sGem();toast('🏗️ Ranch level '+L+'! '+(RANCH_PERKS[L]||''));} else toast(c.emoji+' '+c.label+' placed · '+ranchPts(sv)+' builder points · +'+sp+' ⭐');
- passAdd(2); statBump('built',1); G.run('decorPlaced',d,c);
- questEvt('build',t); questEvt('ranchlvl',0); dailyEvt('build',1);   // the builder questline and the build daily
+ const sv=freshSave(); const L=ranchLevel(sv); if(L>_ranchLvlCache){_ranchLvlCache=L;sGem();toast('🏗️ Ranch level '+L+'! '+(RANCH_PERKS[L]||''));} else toast(c.emoji+' '+c.label+' placed · '+ranchPts(sv)+' builder points'+(kept?'':' · +'+sp+' ⭐'));
+ if(!kept){passAdd(2); statBump('built',1);} G.run('decorPlaced',d,c,!!kept);
+ questEvt('build',t); questEvt('ranchlvl',0); if(!kept)dailyEvt('build',1);   // the builder questline and the build daily
+ if(c.gems||kept&&!G.ranchShed.count(t))endBuild();   // the last one out of the shed, or one paid with gems: the next would cost again without a question
  return true;
 }
 function pickDecor(cx,cy){
@@ -10497,9 +10499,9 @@ function pickDecor(cx,cy){
  return o;
 }
 function removeAt(cx,cy){ const o=pickDecor(cx,cy); if(!o)return false; removeDecor(o); return true; }
+function liftDecor(o){solidWorld.unregister(o.g);scene.remove(o.g);const ci=colliders.indexOf(o.coll);if(ci>=0)colliders.splice(ci,1);decorObjs.splice(decorObjs.indexOf(o),1);}   // out of the world; the save is the caller's
 function removeDecor(o){
- const c=DECOR_CAT[o.d.t]; solidWorld.unregister(o.g);scene.remove(o.g); const ci=colliders.indexOf(o.coll); if(ci>=0)colliders.splice(ci,1);
- decorObjs.splice(decorObjs.indexOf(o),1);
+ const c=DECOR_CAT[o.d.t]; liftDecor(o);
  const back=c.gems?Math.floor(c.gems/2):Math.floor(c.price/2);
  syncSave(sv=>{ sv.decor=(sv.decor||[]).filter(d=>d.id!==o.d.id); if(c.gems)sv.gems=(sv.gems||0)+back; else sv.coins+=back; for(const h of sv.horses)if(h.hitch===o.d.id)h.hitch=null; });
  refreshWallet(); _ranchLvlCache=ranchLevel(freshSave()); toast('🧹 Removed · +'+back+(c.gems?'💎':'🪙')+' back'); G.run('decorRemoved',o.d,c);
@@ -12403,7 +12405,7 @@ function renderLB(){
   b.onclick=()=>{ claimPassTier(+b.dataset.gold,true); };
  });
  p.querySelectorAll('[data-vip]').forEach(b=>{
-  b.onclick=()=>{ if(buyVIP(+b.dataset.vip)){openLB();openLB();} else toast('Not enough gems yet — ride events and trails to earn them.'); };
+  const pl=VIP_PLANS[+b.dataset.vip]; b.onclick=()=>G.askGems(pl.g,pl.d+' days of VIP',()=>{ if(buyVIP(+b.dataset.vip)){openLB();openLB();} else toast('Not enough gems yet — ride events and trails to earn them.'); });
  });
  publishMyBoards();
 }
@@ -15273,7 +15275,7 @@ function installFeatures(){
   pets:{PETS3,cfg:petCfg,make:makePet,comp:()=>petComp,active:()=>activePet,setActive:setActivePet,buy:buyPet,rebuild:rebuildPet},
   key:keyOf,
  });
- G.ranchSys={BARN_ROW,PAST,buildBarnRow,refreshBarn,resetBarn,barnHorses:()=>barnHorses,disposeHorseEnt,tickRig,animateHorse,GAITS,horseScale,decorObjs,build,spawnDecor,decorOk,startPlace,startMove,startMoveMode,startRemove,endBuild,removeDecor,pickDecor,decorPts,ranchPts,ranchLevel,ranchMul,
+ G.ranchSys={BARN_ROW,PAST,buildBarnRow,refreshBarn,resetBarn,barnHorses:()=>barnHorses,disposeHorseEnt,tickRig,animateHorse,GAITS,horseScale,decorObjs,build,spawnDecor,decorOk,startPlace,startMove,startMoveMode,startRemove,endBuild,liftDecor,removeDecor,pickDecor,decorPts,ranchPts,ranchLevel,ranchMul,
   level:()=>_ranchLvlCache,refreshLevel(){_ranchLvlCache=ranchLevel(freshSave()||{});return _ranchLvlCache;},party:()=>party,startParty,boardStalls,boardRate,rebuildDecor,tackAct,tackIdx,sel:()=>sel,removeAt,placeAt,setRideIdx(i){rideIdx=i;sel.value=String(i);}};   // the ranch package's seam (assets/features/ranch.js)
  try{KEYMAP_USER=(freshSave()||{}).keymap||{};}catch(e){}
  /* Panel hotkeys from the key map (remappable later through s.keymap). */

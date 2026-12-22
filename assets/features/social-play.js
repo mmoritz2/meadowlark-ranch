@@ -117,7 +117,7 @@ export function install(G){
  function regionName(x,z){const rg=W.regionAt(x==null?H.player.pos.x:x,z==null?H.player.pos.z:z);return rg?rg.name:'🌾 Kestrel Basin';}
  function online(){return !!(N.net.client&&N.net.client.connected);}
  function inCommons(){return N.net.club===COMMONS;}
- function ranchPts(s){let n=0;for(const d of (s.decor||[])){const c=T.DECOR_CAT[d.t];if(c)n+=c.pts||0;}return n;}
+ function ranchPts(s){let n=0;for(const d of (s.decor||[]).concat(s.decorShed||[])){const c=T.DECOR_CAT[d.t];if(c)n+=c.pts||0;}return n;}
  function isBlocked(s,name){return !!(s&&s.blocked&&s.blocked[name]);}
  function isMuted(s,name){return isBlocked(s,name)||!!(s&&s.tempMute&&s.tempMute[name]>now());}
  function friendsOf(s){return Object.keys(s.friends||{});}

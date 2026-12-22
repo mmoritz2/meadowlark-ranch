@@ -131,10 +131,11 @@ export function install(G){
  for(const k in NEW)if(!DC[k])DC[k]=NEW[k];
 
  /* ================= 4. points, sets, stars, multipliers ================= */
- function uniqueDecorTypes(s){return new Set((s.decor||[]).map(d=>d.t)).size;}
- function setsDone(s){const have=new Set((s.decor||[]).map(d=>d.t));return Object.keys(DECOR_SETS).filter(k=>DECOR_SETS[k].pieces.every(p=>have.has(p)));}
+ const mine=s=>(s.decor||[]).concat(s.decorShed||[]);   // standing or in the shed: hers either way (ranch-shed.js)
+ function uniqueDecorTypes(s){return new Set(mine(s).map(d=>d.t)).size;}
+ function setsDone(s){const have=new Set(mine(s).map(d=>d.t));return Object.keys(DECOR_SETS).filter(k=>DECOR_SETS[k].pieces.every(p=>have.has(p)));}
  function decorSetsDone(s){return setsDone(s).length;}
- function setProgress(s,k){const have=new Set((s.decor||[]).map(d=>d.t));return DECOR_SETS[k].pieces.filter(p=>have.has(p)).length;}
+ function setProgress(s,k){const have=new Set(mine(s).map(d=>d.t));return DECOR_SETS[k].pieces.filter(p=>have.has(p)).length;}
  function homeId(s){return (s&&s.ranches&&s.ranches.home)||'meadowlark';}
  function ranchOf(idv){return RANCHES.find(r=>r.id===idv)||RANCHES[0];}
  function homeRanch(s){return ranchOf(homeId(s));}
@@ -313,7 +314,7 @@ export function install(G){
   html+=keys.map(t=>{const c=DC[t];const have=sv.decor.filter(d=>d.t===t).length;const st=c.set&&DECOR_SETS[c.set];return '<div class="evrow">'+c.emoji+' <b>'+c.label+'</b><span style="font-size:11px">'+priceTxt(c)+' · '+R.decorPts(c)+' pts'+(st?' · '+st.label:'')+(c.season?' · '+({bloom:'🌸',sun:'☀️',ember:'🍂',frost:'❄️'}[c.season]||'')+' '+c.season:'')+(have?' · placed ×'+have:'')+'</span><button data-fx="ranch:place:'+t+'">Place</button></div>';}).join('');
   if(!keys.length)html+='<div style="font-size:12px;color:#b8a888">Nothing in this shelf right now.</div>';
   if(buildCat==='all'||buildCat==='sets'||buildCat==='seasonal'){ html+='<div style="font-size:12px;color:#8c7a63;margin-top:4px">🧩 Sets — place every piece for the bonus</div>'+Object.keys(DECOR_SETS).map(k=>{const d=DECOR_SETS[k],n=setProgress(sv,k),done=n>=d.pieces.length;return '<div class="evrow'+(done?' done':'')+'"><b>'+d.label+'</b><span>'+n+'/'+d.pieces.length+' · '+d.text+'</span>'+(done?'<span style="flex:none">✅</span>':'')+'</div>';}).join(''); }
-  html+='<div class="crow" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button data-fx="ranch:move">✋ Move a piece</button><button data-fx="ranch:remove">🧹 Remove a piece</button><span style="font-size:11px;color:#8c7a63">'+sv.decor.length+' pieces · '+(document.body.classList.contains('touch')?'Turn / Fine rotate':'R/Q turn, Shift for fine turns')+' · walls snap end to end</span></div>';
+  html+='<div class="crow" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button data-fx="ranch:move">✋ Move a piece</button><button data-fx="ranch:remove">🧹 Remove a piece</button><span style="font-size:11px;color:#8c7a63">'+sv.decor.length+' pieces · '+(document.body.classList.contains('touch')?'Turn / Fine rotate':'R/Q turn, Shift for fine turns')+' · walls snap end to end</span>'+(G.ranchShed?.buttons(sv)||'')+'</div>';
   return html;
  }
  function landTab(sv){
@@ -356,7 +357,7 @@ export function install(G){
  G.ui.action('ranch',(a,el)=>{
   const op=a[0];
   if(op==='cat'){buildCat=a[1]||'all';reopenBuild();}
-  else if(op==='place'){R.startPlace(a[1]);}
+  else if(op==='place'){const c=DC[a[1]];if(c)G.askGems(G.ranchShed.count(a[1])?0:c.gems||0,'The '+c.label.toLowerCase(),()=>R.startPlace(a[1]));}
   else if(op==='move'){R.startMoveMode();}
   else if(op==='remove'){R.startRemove();}
   else if(op==='build'){G.hidePanels();G.ui.openBuild();}
@@ -409,7 +410,7 @@ export function install(G){
   if(!G.quest.DAILYQ.some(q=>q.type===row.type))G.quest.addDaily(row);
  W.addBoard({k:'ranchpts',g:'ranch',label:'Builder points',rate:6,val:s=>ranchPts(s)});
  W.addBoard({k:'decorGems',g:'ranch',label:'Gems spent on decor',rate:0.6,val:s=>(s.stats&&s.stats.decorGems)||0});
- G.on('decorPlaced',(d,c)=>{ refreshCaches(); if(c.cat==='indoor')G.quest.dailyEvt('furnish',1); if(c.set&&DECOR_SETS[c.set]&&setProgress(S.fresh()||{},c.set)===DECOR_SETS[c.set].pieces.length){G.sGem();toast('🧩 '+DECOR_SETS[c.set].label+' complete — '+DECOR_SETS[c.set].text+'!');} });
+ G.on('decorPlaced',(d,c,kept)=>{ refreshCaches(); if(kept)return; if(c.cat==='indoor')G.quest.dailyEvt('furnish',1); if(c.set&&DECOR_SETS[c.set]&&setProgress(S.fresh()||{},c.set)===DECOR_SETS[c.set].pieces.length){G.sGem();toast('🧩 '+DECOR_SETS[c.set].label+' complete — '+DECOR_SETS[c.set].text+'!');} });
  G.on('decorRemoved',(d,c)=>{ refreshCaches(); if(d.t==='post')rebuildStanding(); });
  G.on('rebuild',()=>{ rebuildStanding(); });
  G.on('state',o=>{ const s=S.fresh()||{}; o.ranch={home:homeId(s),owned:(s.ranches&&s.ranches.owned)||[],pts:ranchPts(s),level:R.ranchLevel(s),stars:ranchStars(s),barnCap:barnCap(s),pasture:API.pastureBase(s),land:{owned:((s.land&&s.land.owned)||[]).length,buildings:buildingCount(s)},sets:setsDone(s),party:R.party()?{t:Math.round(R.party().t),x:R.party().x,z:R.party().z,priv:!!R.party().priv,game:R.party().game||null}:null,pieces:Object.keys(DC).length}; });
