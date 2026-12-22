@@ -94,10 +94,10 @@ export function growTaleWool({THREE,inst,wool,withers}){
   for(let q=0;q<L.idx.length;q++)idx[k*L.idx.length+q]=L.idx[q]+k*V;}
  const tg=new THREE.BufferGeometry();for(const [name,array,size]of [['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3],['twSeed',seed,1],['skinIndex',si,4],['skinWeight',sw,4]])tg.setAttribute(name,new THREE.BufferAttribute(array,size));tg.setIndex(new THREE.BufferAttribute(idx,1));tg.boundingSphere=g.boundingSphere;tg.boundingBox=g.boundingBox;
  const tm=plumeMaterial(THREE,{vertexColors:true,name:'Tale tufts'}),tufts=new THREE.SkinnedMesh(tg,tm);tufts.name='Tale tufts';tufts.bind(skin.skeleton,skin.bindMatrix);tufts.bindMode=skin.bindMode;tufts.frustumCulled=skin.frustumCulled;tufts.castShadow=false;tufts.receiveShadow=true;tufts.position.copy(skin.position);tufts.quaternion.copy(skin.quaternion);tufts.scale.copy(skin.scale);tufts.matrixAutoUpdate=skin.matrixAutoUpdate;tufts.matrix.copy(skin.matrix);(skin.parent||inst.scene).add(tufts);group.push(tufts);
- let layers=8;const full=uni.twLong.value;
+ const many=withers<1?[8,6,4,2]:[6,4,3,2];let layers=many[0];const full=uni.twLong.value;
  return {mesh,tufts,metre,get layers(){return layers;},
   /** d: how far away she is for the eye, in metres at the usual field of view */
-  distance(d){const want=d<4.5?8:d<7?6:d<11?4:d<19?2:0;layers=want;mesh.visible=want>0;if(want){g.instanceCount=want;uni.twCount.value=want;uni.twLong.value=full*(1-smooth(13,19,d));}tufts.visible=d<30;},
+  distance(d){const want=d<4.5?many[0]:d<7?many[1]:d<11?many[2]:d<19?many[3]:0;layers=want;mesh.visible=want>0;if(want){g.instanceCount=want;uni.twCount.value=want;uni.twLong.value=full*(1-smooth(13,19,d));}tufts.visible=d<30;},
   dispose(){for(const o of group)o.removeFromParent();
    // the skin's own points belong to every horse of this shape: they are let go, not thrown away
    for(const k of ['position','normal','skinIndex','skinWeight'])g.deleteAttribute(k);g.dispose();tg.dispose();m.dispose();tm.dispose();}};

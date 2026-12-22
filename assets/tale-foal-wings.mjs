@@ -49,6 +49,8 @@ export function createTaleFoalWings({THREE,plumage='down',coat='#8f8b89',skin=nu
     c.toArray(u.colors[kind].array,i*3);});u.colors[kind].needsUpdate=true;});
   if(down)for(const m of u.mats)m.visible=false;
   for(const m of u.mats){const f=m.userData.feather;f.fwTip.value.copy(tip);f.fwTip2.value.copy(tip);f.fwPearl.value=.5;m.roughness=.92;m.sheen=mix(.12,.40,P.down);m.sheenColor.set('#d9d4d0');m.envMapIntensity=.7;}
+  // Her feathers are shorter than a grown wing's, so each may be cut from one sheet less.
+  if(!down)for(let i=0;i<u.geos.length-1;i++)u.geos[i]=[u.geos[i][0],u.geos[Math.min(i+1,2)][1]];
   if(down){
    for(let i=0;i<u.geos.length;i++)u.geos[i]=[u.geos[i][0],down.geometry];
    for(const w of pair){const [flight,cover]=w.children;flight.visible=false;cover.geometry=down.geometry;cover.material=down.material;cover.customDepthMaterial=down.depth;cover.count=half;cover.onBeforeRender=()=>{u.seen=u.tick;};}
