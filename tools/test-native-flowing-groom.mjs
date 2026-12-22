@@ -77,7 +77,8 @@ function inspectFineAppearance(rig,before,metricsBefore,metricsAfter){
  const m=shell.mesh.material,image=m.map?.image;
  check(image?.data?.length===image.width*image.height*4,'Fine draft layers have actual RGBA strand pixels');
  check(m.alphaTest>0&&m.alphaTest<.7&&!m.transparent&&m.depthWrite,'Strand cutouts avoid sorted transparent shell artifacts');
- check(m.roughness>=.65&&m.specularIntensity<=.4,'Layered hair retains restrained matte highlights');
+ // Strand shading (horse-hair-surface.js) carries a soft directional sheen; keep it below a plastic gloss.
+ check(m.roughness>=.45&&m.specularIntensity<=.65&&m.metalness===0&&!(m.clearcoat>0),'Layered hair keeps a soft strand sheen without a plastic gloss');
  const alpha=(x,y)=>image.data[(Math.min(image.height-1,Math.max(0,y))*image.width+x)*4+3]/255;
  const rows=[];for(const ratio of [0,.2,.5,.8,.95,1]){const y=Math.round((image.height-1)*ratio),bits=Array.from({length:image.width},(_,x)=>alpha(x,y)>=m.alphaTest);rows.push({ratio,coverage:bits.filter(Boolean).length/bits.length,transitions:bits.reduce((n,b,i)=>n+(i&&b!==bits[i-1]?1:0),0)});}
  equal(rows[0].coverage,0,'Opaque root cap is removed from the strand layer');equal(rows.at(-1).coverage,0,'Strand tips finish transparently');

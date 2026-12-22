@@ -51,8 +51,8 @@ export function install(G){
  marker.name='Roundup approach position';marker.rotation.x=-Math.PI/2;marker.visible=false;G.scene.add(marker);
  const focus=new THREE.Mesh(new THREE.RingGeometry(1.3,1.42,40),new THREE.MeshBasicMaterial({color:0xe3c977,transparent:true,opacity:.68,depthWrite:false,side:THREE.DoubleSide}));
  focus.name='Horse to guide home';focus.rotation.x=-Math.PI/2;focus.visible=false;G.scene.add(focus);
- const mini={x:0,z:0,col:'#efcd72',r:3,hidden:()=>{const s=round.state();return !s.active||!s.target;}};G.world.miniMarkers.push(mini);
- const home=round.state().pen;G.world.miniMarkers.push({x:home.x,z:home.z,col:'#8bc67c',r:4,hidden:()=>!round.state().active});
+ const mini={x:0,z:0,col:'#efcd72',r:3,hidden:()=>{if(round.isActive&&!round.isActive())return true;const s=round.state();return !s.active||!s.target;}};G.world.miniMarkers.push(mini);
+ const home=round.state().pen;G.world.miniMarkers.push({x:home.x,z:home.z,col:'#8bc67c',r:4,hidden:()=>!(round.isActive?round.isActive():round.state().active)});
  G.on('courseGate',()=>{if(round.state().active){G.toast(round.state().pending?'Save your roundup result before starting an event.':'Finish or leave your roundup before starting an event.');return true;}});
  G.on('emoteGate',()=>{if(round.state().active){G.toast('Bring the herd home first.');return true;}});
  G.on('roundupStart',()=>{clearTimeout(timer);receipt=null;penNotice=null;G.hidePanels();G.seFrame?.settle();paint();});
