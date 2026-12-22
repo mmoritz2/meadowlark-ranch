@@ -220,7 +220,9 @@ export function install(G){
    const k=key(i+di,j+dj); let a=GRID.get(k); if(!a)GRID.set(k,a=[]); a.push([ti,pi]);
   }
  }));
+ let lastX=NaN,lastZ=NaN,lastD=0;   // the same blade of grass asks more than once
  function trackDist(x,z,roadId){
+  if(!roadId&&x===lastX&&z===lastZ)return lastD;
   const a=GRID.get(key(Math.floor(x/CELL),Math.floor(z/CELL)));
   if(!a)return 1e9;
   let best=1e9;
@@ -230,7 +232,8 @@ export function install(G){
    const t=Math.max(0,Math.min(1,((x-b[0])*dx+(z-b[1])*dz)/(dx*dx+dz*dz||1)));
    const d=(b[0]+dx*t-x)**2+(b[1]+dz*t-z)**2;if(d<best)best=d;
   }
-  return Math.sqrt(best);
+  best=Math.sqrt(best);if(!roadId){lastX=x;lastZ=z;lastD=best;}
+  return best;
  }
  P.trackDist=trackDist;
  // Publish the sampler before mask redraw calls managedGrass through woodland skirts.

@@ -1,4 +1,4 @@
-import {createMiddlePastureRenderView} from './middle-pasture-render-view.mjs?v=natural-ground-1';
+import {createMiddlePastureRenderView} from './middle-pasture-render-view.mjs?v=fast-cover-1';
 import {hollowpeakThawFloorAt,respondHollowpeakThawMatrix,respondHollowpeakThawColor} from './hollowpeak-thaw-floor.mjs?v=hollowpeak-thaw-floor-1';
 import {ranchTurfHeightAt,ranchTurfReachAt} from './ranch-grounds.mjs?v=ranch-actors-2';
 import {respondChalkGrassMatrix} from './chalk-grazing.mjs?v=chalk-grazing-1';
@@ -112,23 +112,26 @@ function fieldPatch(x,z){
   const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);
   return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
 }
+// Growth and colour ask the same maps about the same blade: each keeps its last answer.
+const last=f=>{let x=NaN,z=NaN,v;return (a,b)=>{if(a!==x||b!==z){v=f(a,b);x=a;z=b;}return v;};};
+const grazingAt=last(meadowGrazingAt),bandAt=last(fieldSwardAt),aridAt=last(coyoteCoverDryWeight),pastureAt=last(northPastureAt);
 export function meadowGrowthAt(x,z){
   const stand=.65*fieldPatch(x/11+3.4,z/11-8.2)+.35*fieldPatch(x/29-5.1,z/29+2.7);
   const grazed=meadowSwardGrazingAt(x,z);
-  const band=fieldSwardAt(x,z).cover;
-  return ((.42+stand*.95)*(1-grazed)+(.23+stand*.33)*grazed)*(1-coyoteCoverDryWeight(x,z)*.38)*(1+FIELD_SWARD_HEIGHT_BOOST*band)*(1+northPastureAt(x,z).uncut*.20);
+  const band=bandAt(x,z).cover;
+  return ((.42+stand*.95)*(1-grazed)+(.23+stand*.33)*grazed)*(1-aridAt(x,z)*.38)*(1+FIELD_SWARD_HEIGHT_BOOST*band)*(1+pastureAt(x,z).uncut*.20);
 }
 
 // One palette for the near leaves, distant sward and old seed layer. Separate
 // green and golden stands give fields variation without random colour speckles.
 export function meadowBladeColor(color,x,z,variation=.5){
   const patch=fieldPatch(x/18+8.7,z/18-3.1);
-  const dry=Math.max(0,Math.min(1,(fieldPatch(x/24-7.4,z/24+6.8)-.42)*3.5))*(1-meadowGrazingAt(x,z)*.85);
-  const arid=coyoteCoverDryWeight(x,z);
+  const dry=Math.max(0,Math.min(1,(fieldPatch(x/24-7.4,z/24+6.8)-.42)*3.5))*(1-grazingAt(x,z)*.85);
+  const arid=aridAt(x,z);
   // Living blades sit just above the turf's own albedo (near sRGB 95,115,60);
   // the old near-black saturated greens only worked under a neon multiplier.
   const h=.226+patch*.024-dry*.072-arid*.100,s=.43+variation*.07-dry*.05-arid*.09,l=.262+variation*.050+dry*.070+arid*.075;
-  const band=fieldSwardAt(x,z);
+  const band=bandAt(x,z);
   let hh=h,ss=s,ll=l;
   if(band.cover>0){
     // Preserve the original margin arithmetic and floating-point operation order.
@@ -137,7 +140,7 @@ export function meadowBladeColor(color,x,z,variation=.5){
     ss=s+(.45+variation*.045-ripe*.025-s)*w;
     ll=l+(.315+ripe*.045+variation*.030-l)*w;
   }
-  const pasture=northPastureAt(x,z);
+  const pasture=pastureAt(x,z);
   // Most recycled grass rows are outside this authored field. No per-row
   // closure or temporary HSL object is allocated on their unchanged path.
   if(pasture.cut===0&&pasture.uncut===0)return color.setHSL(hh,ss,ll);
@@ -189,28 +192,50 @@ export function createMeadowDistance({THREE,scene,canGrow,heightAt,managedAt,low
   const mesh=new THREE.InstancedMesh(geo,mat,W*W*K);mesh.name='Middle distance pasture';
   mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);
   const slots=new Array(W*W),matrix=new THREE.Matrix4(),pos=new THREE.Vector3(),scale=new THREE.Vector3(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),color=new THREE.Color();
-  let cx=Infinity,cz=Infinity,geometryKey=getQuality(),renderView=null;
-  return {mesh,get renderView(){return renderView;},invalidate(){cx=cz=Infinity;slots.fill(undefined);},tick(time,x,z){
+  let cx=Infinity,cz=Infinity,geometryKey=getQuality(),renderView=null,queue=[],waited=0,sown=[];
+  // A slot keeps the rows of the cell it last held, at that cell's own place and
+  // out of sight, until its new cell is sown; its key always says which it is.
+  function sow(ix,iz,slot){
+    slots[slot]=ix+','+iz;
+    for(let k=0;k<K;k++){
+      const a=hash(ix*137+k*11,iz*73+k*31),b=hash(ix*59+k*23,iz*151+k*7),c=hash(ix+k*19,iz-k*17);
+      const px=(ix+a)*CELL,pz=(iz+b)*CELL,id=slot*K+k;
+      pos.set(px,0,pz);q.setFromAxisAngle(up,c*Math.PI);
+      const ochreCover=ochreCoverAt(px,pz,c);
+      if(canGrow(px,pz)&&(!ochreCover||ochreCover.keep)){const trim=1-.67*managedAt(px,pz),growth=meadowGrowthAt(px,pz),spread=(2.1+c*.6)*(.55+.45*growth)*ranchTurfReachAt(px,pz);pos.y=heightAt(px,pz)-.03;scale.set(spread,trim*growth*(.9+b*.2)*ranchTurfHeightAt(px,pz),spread);}
+      else scale.setScalar(0);
+      matrix.compose(pos,q,scale);respondChalkGrassMatrix(matrix.elements,0,mesh.geometry,heightAt);respondPastoralGrassMatrix(matrix.elements,0,mesh.geometry,heightAt);
+      const thawFloor=terrainHeightAt&&px<=0&&pz<=-50?hollowpeakThawFloorAt(px,pz,terrainHeightAt):null;respondHollowpeakThawMatrix(matrix.elements,0,mesh.geometry,heightAt,thawFloor);shortenOchreTuft(matrix.elements,0,mesh.geometry,ochreCover);
+      const rows=mesh.instanceMatrix.array,e=matrix.elements;for(let i=0,o=id*16;i<16;i++)rows[o+i]=e[i];
+      meadowBladeColor(color,px,pz,c);respondPastoralGrassColor(color,px,pz);tintOchreTuft(color,ochreCover);respondHollowpeakThawColor(color,thawFloor);mesh.setColorAt(id,color);
+    }
+  }
+  function send(all){
+    if(!all&&!renderView?.mesh)for(const slot of sown){mesh.instanceMatrix.addUpdateRange(slot*K*16,K*16);mesh.instanceColor.addUpdateRange(slot*K*3,K*3);}
+    else{mesh.instanceMatrix.clearUpdateRanges?.();mesh.instanceColor.clearUpdateRanges?.();}
+    mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;sown.length=0;waited=0;
+    if(pointRowView){if(!renderView)renderView=createMiddlePastureRenderView({THREE,legacy:mesh,geometries,enabled:true});renderView.refresh({x0:cx*CELL,z0:cz*CELL,x1:(cx+1)*CELL,z1:(cz+1)*CELL,reach:102.2});}
+  }
+  return {mesh,get renderView(){return renderView;},get waiting(){return queue.length;},invalidate(){cx=cz=Infinity;slots.fill(undefined);},tick(time,x,z){
     const nextGeometryKey=getQuality();mesh.geometry=geometries[nextGeometryKey]||geometries.high;
     if(nextGeometryKey!==geometryKey){geometryKey=nextGeometryKey;cx=cz=Infinity;slots.fill(undefined);}
     uniforms.fieldTime.value=time;uniforms.fieldRider.value.set(x,z);
-    const nx=Math.floor(x/CELL),nz=Math.floor(z/CELL);if(nx===cx&&nz===cz)return;cx=nx;cz=nz;
-    for(let dz=-W/2;dz<W/2;dz++)for(let dx=-W/2;dx<W/2;dx++){
-      const ix=cx+dx,iz=cz+dz,slot=((ix%W+W)%W)+((iz%W+W)%W)*W,key=ix+','+iz;
-      if(slots[slot]===key)continue;slots[slot]=key;
-      for(let k=0;k<K;k++){
-        const a=hash(ix*137+k*11,iz*73+k*31),b=hash(ix*59+k*23,iz*151+k*7),c=hash(ix+k*19,iz-k*17);
-        const px=(ix+a)*CELL,pz=(iz+b)*CELL,id=slot*K+k;
-        pos.set(px,0,pz);q.setFromAxisAngle(up,c*Math.PI);
-        const ochreCover=ochreCoverAt(px,pz,c);
-        if(canGrow(px,pz)&&(!ochreCover||ochreCover.keep)){const trim=1-.67*managedAt(px,pz),growth=meadowGrowthAt(px,pz),spread=(2.1+c*.6)*(.55+.45*growth)*ranchTurfReachAt(px,pz);pos.y=heightAt(px,pz)-.03;scale.set(spread,trim*growth*(.9+b*.2)*ranchTurfHeightAt(px,pz),spread);}
-        else scale.setScalar(0);
-        matrix.compose(pos,q,scale);respondChalkGrassMatrix(matrix.elements,0,mesh.geometry,heightAt);respondPastoralGrassMatrix(matrix.elements,0,mesh.geometry,heightAt);
-        const thawFloor=terrainHeightAt?hollowpeakThawFloorAt(px,pz,terrainHeightAt):null;respondHollowpeakThawMatrix(matrix.elements,0,mesh.geometry,heightAt,thawFloor);shortenOchreTuft(matrix.elements,0,mesh.geometry,ochreCover);
-        mesh.setMatrixAt(id,matrix);meadowBladeColor(color,px,pz,c);respondPastoralGrassColor(color,px,pz);tintOchreTuft(color,ochreCover);respondHollowpeakThawColor(color,thawFloor);mesh.setColorAt(id,color);
+    const nx=Math.floor(x/CELL),nz=Math.floor(z/CELL);
+    if(nx!==cx||nz!==cz){
+      const jump=!(Math.abs(nx-cx)<=3&&Math.abs(nz-cz)<=3);cx=nx;cz=nz;queue.length=0;
+      for(let dz=-W/2;dz<W/2;dz++)for(let dx=-W/2;dx<W/2;dx++){
+        const ix=cx+dx,iz=cz+dz,slot=((ix%W+W)%W)+((iz%W+W)%W)*W;
+        if(slots[slot]===ix+','+iz)continue;
+        if(jump)sow(ix,iz,slot);else queue.push([ix,iz,slot,Math.hypot((ix+.5)*CELL-x,(iz+.5)*CELL-z)]);
       }
+      if(jump){send(true);return;}
+      queue.sort((a,b)=>b[3]-a[3]);
     }
-    mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
-    if(pointRowView){if(!renderView)renderView=createMiddlePastureRenderView({THREE,legacy:mesh,geometries,enabled:true});renderView.refresh({x0:cx*CELL,z0:cz*CELL,x1:(cx+1)*CELL,z1:(cz+1)*CELL,reach:102.2});}
+    if(!queue.length)return;
+    // A new row is sown a few cells a frame, the nearest first, and shown when it
+    // is complete or after six frames, whichever comes first.
+    const until=globalThis.performance.now()+1.4;
+    for(let n=0;n<3&&queue.length;n++){const [ix,iz,slot]=queue.pop();sow(ix,iz,slot);sown.push(slot);if(globalThis.performance.now()>=until)break;}
+    if(!queue.length||++waited>=6)send(false);
   }};
 }

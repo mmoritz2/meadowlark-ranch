@@ -645,10 +645,10 @@ body.touch #stickZone{display:block}
   "./assets/features/stats-progression.js?v=leafy-orchard-1": "./assets/features/stats-progression.js?v=hollowpeak-wildlife-1",
   "./assets/cold-woodland.mjs?v=cold-woodland-1-final-environment-1": "./assets/cold-woodland.mjs?v=hollowpeak-thaw-floor-1",
   "./assets/meadow-biomes.js?v=dry-foothills-1": "./assets/meadow-biomes.js?v=hollowpeak-thaw-floor-1",
-  "./assets/meadow-cover.js?v=grass-ribbon-5-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/meadow-cover.js?v=natural-ground-2",
-  "./assets/meadow-cover.js?v=vibrant-countryside-2": "./assets/meadow-cover.js?v=natural-ground-2",
-  "./assets/meadow-cover.js": "./assets/meadow-cover.js?v=natural-ground-2",
-  "./assets/mixed-sward.mjs?v=grass-ribbon-5-commons-landscape-1-grazed-natural-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/mixed-sward.mjs?v=natural-ground-3",
+  "./assets/meadow-cover.js?v=grass-ribbon-5-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/meadow-cover.js?v=fast-cover-1",
+  "./assets/meadow-cover.js?v=vibrant-countryside-2": "./assets/meadow-cover.js?v=fast-cover-1",
+  "./assets/meadow-cover.js": "./assets/meadow-cover.js?v=fast-cover-1",
+  "./assets/mixed-sward.mjs?v=grass-ribbon-5-commons-landscape-1-grazed-natural-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/mixed-sward.mjs?v=fast-cover-1",
   "./assets/features/world-flora.js?v=coyote-macroform-5-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-loon-lake-4-final-environment-1": "./assets/features/world-flora.js?v=desert-plant-cells-1",
   "./assets/features/world-flora.js?v=hollowpeak-connected-runtime-1-ocotillo-bank-culling-1": "./assets/features/world-flora.js?v=desert-plant-cells-1",
   "./assets/features/world-flora.js?v=hollowpeak-connected-runtime-1-agave-bank-culling-1": "./assets/features/world-flora.js?v=desert-plant-cells-1",
@@ -714,8 +714,8 @@ body.touch #stickZone{display:block}
   "./assets/features/course-clear.js": "./assets/features/course-clear.js?v=natural-ground-1",
   "./assets/features/course-clear.js?v=render-batches-1": "./assets/features/course-clear.js?v=natural-ground-1",
   "./assets/features/course-clear.js?v=render-batches-2": "./assets/features/course-clear.js?v=natural-ground-1",
-  "./assets/features/world-paths.js?v=skyline-fieldstone-1-fieldstone-walls-4-route-ground-2-loon-lake-4": "./assets/features/world-paths.js?v=natural-ground-1",
-  "./assets/features/world-paths.js?v=character-foundation99-20261021": "./assets/features/world-paths.js?v=natural-ground-1",
+  "./assets/features/world-paths.js?v=skyline-fieldstone-1-fieldstone-walls-4-route-ground-2-loon-lake-4": "./assets/features/world-paths.js?v=fast-cover-1",
+  "./assets/features/world-paths.js?v=character-foundation99-20261021": "./assets/features/world-paths.js?v=fast-cover-1",
   "./assets/island-medium-canopy.mjs?v=island-medium-canopy-1-countryside-vista-1": "./assets/island-medium-canopy.mjs?v=hollowpeak-connected-runtime-1",
   "./assets/deadwood-art.js?v=weathered-deadwood-1": "./assets/deadwood-art.js?v=hollowpeak-connected-runtime-1",
   "./assets/vegetation.js?v=ranch-life-snow-1": "./assets/vegetation.js?v=ranch-life-snow-1-hollowpeak-owned-ecology-1",
@@ -1690,6 +1690,7 @@ const _PSEG=(()=>{                                                   // flattene
  return out;
 })();
 function pathDist(x,z){
+ if(x===pathDist.x&&z===pathDist.z)return pathDist.d; // asked several times about one blade of grass
  let best=1e9;
  for(const s of _PSEG){
   if(x<s.lo||x>s.hi||z<s.zlo||z>s.zhi)continue;                      // cheap reject first
@@ -1705,7 +1706,7 @@ function pathDist(x,z){
   const edge=Math.hypot(Math.max(0,Math.abs(lx)-q.halfX),Math.max(0,q.minZ-lz,lz-q.maxZ));
   distance=Math.min(distance,edge===0?0:edge+2.3);
  }
- return distance;
+ pathDist.x=x;pathDist.z=z;return pathDist.d=distance;
 }
 // Sample the collision surface from the same triangles used by the visible terrain.
 const TERRAIN_SEGMENTS=512, TERRAIN_STEP=1000/TERRAIN_SEGMENTS;
@@ -3441,8 +3442,11 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
   if(loonLake.containsWater(x,z,.9)||oasisContainsWater(x,z,.7))return false; // lake and oasis
   // Fine short turf joins the trail's feathered shoulder in ordinary meadow.
   // Flowers, tall clutter, existing path cores and event lanes keep their clear strip.
-  const trackClearance=shortVerge&&biomeAt(x,z)==='meadow'&&coldWoodlandWeights(x,z).weight<=.08&&coyoteCoverDryWeight(x,z)<.35?2.6:3.4;
-  if(!trackEdge&&(pathDist(x,z)<PATH_W*.92||G.worldPaths?.trackDist(x,z)<trackClearance))return false;
+  if(!trackEdge){
+   if(pathDist(x,z)<PATH_W*.92)return false;
+   const track=G.worldPaths?.trackDist(x,z);
+   if(track<2.6||track<3.4&&!(shortVerge&&biomeAt(x,z)==='meadow'&&coldWoodlandWeights(x,z).weight<=.08&&coyoteCoverDryWeight(x,z)<.35))return false;
+  }
   if(G.quartersPkg?.pondContains(x,z))return false;
   if(G.quartersPkg?.willowmereArt?.excludesPlants(x,z))return false;
   if(window.__chalkCut?.(x,z))return false;
@@ -3489,6 +3493,9 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
  const dryFernTint=new THREE.Color(CLUT.desert.fern),dryRockTint=new THREE.Color(CLUT.desert.rock);
  const FLC=[new THREE.Color('#ffffff'),new THREE.Color('#fff1a8'),new THREE.Color('#f7b7d2'),new THREE.Color('#cdb8f2'),new THREE.Color('#ffffff')];
  let cx0=1e9,cz0=1e9;
+ const keep=(to,o)=>{const e=m4.elements;for(let i=0;i<16;i++)to[o+i]=e[i];};
+ // Snow only ever thaws in the north-west; elsewhere the question is not asked.
+ const thawAt=(x,z)=>x>0||z>-50?null:hollowpeakThawFloorAt(x,z,terrainH);
  const fillCell=(ci,cj,slot)=>{
   const bx=ci*NG_CELL,bz=cj*NG_CELL,grassCell=grassCells[slot];grassCell.count=0;grassCell.version=(grassCell.version||0)+1;
   for(let k=0;k<NG_K;k++){
@@ -3496,11 +3503,11 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
    const x=bx+h1*NG_CELL, z=bz+h2*NG_CELL;
    if(!okGrass(x,z,true))continue;
    const ochreCover=ochreCoverAt(x,z,h4);if(ochreCover&&!ochreCover.keep)continue;
-   const sz=.90+h3*.35,trim=.98-.64*managedGrass(x,z),growth=meadowGrowthAt(x,z),spread=.55+.45*growth,winterCover=coldPastureCover(x,z,terrainH),thawFloor=hollowpeakThawFloorAt(x,z,terrainH);
+   const sz=.90+h3*.35,trim=.98-.64*managedGrass(x,z),growth=meadowGrowthAt(x,z),spread=.55+.45*growth,winterCover=coldPastureCover(x,z,terrainH),thawFloor=thawAt(x,z);
    const turfReach=ranchTurfReachAt(x,z);
    e.set(0,h4*Math.PI,(h3-0.5)*0.10); q.setFromEuler(e); sc.set(sz*spread*turfReach,(.9+h1*.2)*trim*growth*ranchTurfHeightAt(x,z),sz*spread*turfReach);
    if(winterCover<1)sc.multiplyScalar(.55+.45*winterCover);
-   v.set(x,groundH(x,z)-0.02,z); m4.compose(v,q,sc);respondHollowpeakThawMatrix(m4.elements,0,near.geometry,groundH,thawFloor);shortenOchreTuft(m4.elements,0,near.geometry,ochreCover);m4.toArray(grassCell.matrices,grassCell.count*16);
+   v.set(x,groundH(x,z)-0.02,z); m4.compose(v,q,sc);respondHollowpeakThawMatrix(m4.elements,0,near.geometry,groundH,thawFloor);shortenOchreTuft(m4.elements,0,near.geometry,ochreCover);keep(grassCell.matrices,grassCell.count*16);
    meadowBladeColor(bcol,x,z,h4);tintOchreTuft(bcol,ochreCover);if(winterCover<1&&!thawFloor)bcol.lerp(winterGrassTint,(1-winterCover)*.85);respondHollowpeakThawColor(bcol,thawFloor);bcol.toArray(grassCell.colors,grassCell.count*3);grassCell.count++;
   }
   for(let k=0;k<NG_F;k++){
@@ -3565,24 +3572,36 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
    bcol.set(CLUT[B].rock).lerp(dryRockTint,dry).offsetHSL(0,(h2-0.5)*0.05,(h1-0.5)*0.16); rock.setColorAt(id,bcol);
   }
  };
- let growing=[];
+ let growing=[],unsent=0,planted=false,plantedWhole=-1,grassSpent=0,grassStarted=0;
+ // A cell that is waiting for its new place is empty, never still planted with the old one.
+ const emptyCell=slot=>{
+  for(const cell of [grassCells[slot],lupinCells[slot],reedCells[slot]])cell.count=0;
+  grassCells[slot].version=(grassCells[slot].version||0)+1;
+  for(const [im,n] of [[flow,NG_F],[fern,NG_FR],[rock,NG_RK]])for(let o=slot*n*16;o<(slot+1)*n*16;o+=16)im.instanceMatrix.array.fill(0,o,o+11);
+ };
+ const slotOf=(ci,cj)=>((ci%NG_W)+NG_W)%NG_W+NG_W*(((cj%NG_W)+NG_W)%NG_W);
  const update=(px,pz)=>{
   const ci0=Math.floor(px/NG_CELL)-NG_W/2, cj0=Math.floor(pz/NG_CELL)-NG_W/2;
   if(ci0===cx0&&cj0===cz0&&!growing.length)return;
-  let leap=Math.abs(ci0-cx0)>1||Math.abs(cj0-cz0)>1;
+  const leap=Math.abs(ci0-cx0)>4||Math.abs(cj0-cz0)>4;   // fast travel or a fresh start: plant it all at once
   if(ci0!==cx0||cj0!==cz0){
-   if(growing.length)leap=true;   // riding faster than it grows: catch up now rather than fall behind
    const late=new Set(growing.map(c=>c[0]+','+c[1]));growing=[];
    for(let j=0;j<NG_W;j++)for(let i=0;i<NG_W;i++){
     const ci=ci0+i,cj=cj0+j;
     if(ci>=cx0&&ci<cx0+NG_W&&cj>=cz0&&cj<cz0+NG_W&&!late.has(ci+','+cj))continue;   // still inside: its slot is untouched
-    growing.push([ci,cj]);
+    growing.push([ci,cj]);if(!leap)emptyCell(slotOf(ci,cj));
    }
    cx0=ci0;cz0=cj0;
+   const far=([ci,cj])=>Math.hypot((ci+.5)*NG_CELL-px,(cj+.5)*NG_CELL-pz);
+   if(!leap)growing.sort((a,b)=>far(b)-far(a));   // the nearest is planted first
   }
-  // A new row of cells begins where the grass has faded out, so it can grow over a few frames.
-  for(let n=leap?growing.length:3;n>0&&growing.length;n--){const [ci,cj]=growing.pop();fillCell(ci,cj,((ci%NG_W)+NG_W)%NG_W+NG_W*(((cj%NG_W)+NG_W)%NG_W));}
-  if(growing.length)return;
+  // A new row of cells begins where the grass has faded out, so it can grow over a few frames,
+  // with a little more time for each frame the further she has outrun it.
+  const until=leap?Infinity:Math.max(performance.now()+.4,grassStarted+Math.min(2.2,1+growing.length*.04));
+  while(growing.length){const [ci,cj]=growing.pop();fillCell(ci,cj,slotOf(ci,cj));planted=true;if(performance.now()>=until)break;}
+  // Finished cells are shown every sixth frame at the latest, even while others still grow.
+  if(growing.length&&++unsent<6||!planted)return;
+  unsent=0;planted=false;
   // Once the mixed sward runs it fills this draw itself, from the same cells.
   grassDrawCount=0;const owned=swardSource.owned;if(!owned){near.instanceMatrix.array.fill(0);near.instanceColor.array.fill(0);}
   for(const cell of grassCells){
@@ -3607,12 +3626,12 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
    reed.instanceColor.array.set(cell.colors.subarray(0,cell.count*3),liveReeds*3);liveReeds+=cell.count;
   }
   reed.count=liveReeds;
-  grassSourceVersion++;
+  grassSourceVersion++;if(leap)plantedWhole=grassSourceVersion;
   for(const im of[near,flow,fern,reed,rock,lupin]){if(im===near&&owned)continue;im.instanceMatrix.needsUpdate=true; if(im.instanceColor)im.instanceColor.needsUpdate=true;}
   nearGrass?.groundStoneRenderView?.refresh();
  };
  let swardAccentColliders=null;
- const swardSource={cells:grassCells,key:()=>grassSourceVersion,busy:()=>growing.length>0,vr:()=>grassVR,
+ const swardSource={cells:grassCells,key:()=>grassSourceVersion,busy:()=>growing.length>0||planted,planted:()=>plantedWhole,spent:()=>grassSpent,vr:()=>grassVR,
   canCourseTurf:(x,z,r)=>{
    if(!Number.isFinite(x+z+r)||!(r>0&&r<=.5))return false;
    if(pathDist(x,z)<PATH_W*.92+r||(G.worldPaths?.trackDist(x,z)??Infinity)<2.6+r)return false;
@@ -3636,7 +3655,7 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
    if(G.world.walls.some(w=>{const dx=w.x2-w.x1,dz=w.z2-w.z1,t=THREE.MathUtils.clamp(((x-w.x1)*dx+(z-w.z1)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-w.x1-t*dx,z-w.z1-t*dz)<r+.20;}))return false;
    const y=groundH(x,z);return [[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>Math.abs(groundH(x+dx,z+dz)-y)<.08);
   }};
- nearGrass={near,flow,fern,reed,rock,lupin,meadowDistance,swardSource,invalidate:()=>{cx0=cz0=1e9;meadowDistance.invalidate();},tick:(t,px,pz)=>{meadowDistance.tick(t,px,pz);nearU.uTime.value=t;nearU.uPlayer.value.set(px,0,pz);update(px,pz);},
+ nearGrass={near,flow,fern,reed,rock,lupin,meadowDistance,swardSource,invalidate:()=>{cx0=cz0=1e9;meadowDistance.invalidate();},tick:(t,px,pz)=>{grassStarted=performance.now();meadowDistance.tick(t,px,pz);nearU.uTime.value=t;nearU.uPlayer.value.set(px,0,pz);update(px,pz);grassSpent=performance.now()-grassStarted;},
   setVR:on=>{grassVR=on;meadowDistance.mesh.visible=!on;near.count=on?Math.floor(grassDrawCount*.5):grassDrawCount;}};
  update(0,0);
  const flowerGeo=new THREE.IcosahedronGeometry(0.025,1);
