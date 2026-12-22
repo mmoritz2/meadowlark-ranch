@@ -458,7 +458,9 @@ export function createFeatheredWings(THREE){
  // Thin vanes pass the sun through; the light comes from the scene's own sun, so there is none at night.
  #if NUM_DIR_LIGHTS > 0
   float fwBack=max(0.0,-dot(normal,directionalLights[0].direction));
-  outgoingLight+=diffuseColor.rgb*mix(directionalLights[0].color,vec3(dot(directionalLights[0].color,vec3(.3,.5,.2))),.35+.45*fwPearl)*(pow(fwBack,1.3)*mix(.24,.22-.05*fwShut,fwKind)*(1.0+1.9*fwDown*fwKind)*mix(.34,1.0,smoothstep(.10,.60,fwT))*(1.0-.55*exp(-pow(vFw.z/.03,2.0))));
+  outgoingLight+=diffuseColor.rgb*mix(directionalLights[0].color,vec3(dot(directionalLights[0].color,vec3(.3,.5,.2))),.35+.45*fwPearl)*(pow(fwBack,1.3)*mix(.24,.22-.05*fwShut,fwKind)*mix(.34,1.0,smoothstep(.10,.60,fwT))*(1.0-.55*exp(-pow(vFw.z/.03,2.0))));
+  // Down is loose: light goes round it, so that one standing edge on to the sun is not a dark flake.
+  {float d=dot(normal,directionalLights[0].direction);outgoingLight+=diffuseColor.rgb*directionalLights[0].color*fwKind*(1.0-smoothstep(-.60,-.05,vFw.y))*.42*(max(0.0,(d+.75)/1.75)-max(0.0,d));}
  #endif
  // So does the daylight above: without it the underside would show only the colour of the ground.
  #if NUM_HEMI_LIGHTS > 0
@@ -468,7 +470,7 @@ export function createFeatheredWings(THREE){
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-24';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-25';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;
