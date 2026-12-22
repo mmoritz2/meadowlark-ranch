@@ -70,6 +70,11 @@ const HELPERS=()=>{
  /* a big one asks first, and no means no */
  sayYes=false;const no=await page.evaluate(()=>{const {G,B}=__bq,m=()=>{const s=G.save.fresh();return[s.coins,s.gems];},a=m();B.open('all');document.querySelector('[data-bq="bq_bridle_crown"] button').click();document.querySelector('[data-bq="bq_trail_moon"] button').click();const b=m();G.hidePanels();return{a,b,own:[B.owned('bq_bridle_crown'),B.owned('bq_trail_moon')]};});sayYes=true;
  check('the dearest things ask first, and "no" buys nothing',asked.length===2&&no.a.join()===no.b.join()&&!no.own.some(Boolean),{asked,...no});
+ /* a model lost on the way: nothing is sold that cannot be shown, and the piece comes by itself when the file does */
+ if(!only.length){let open=false,tries=0;const lose=r=>{if(open)return r.fallback();tries++;return r.abort();};await page.route('**/horse_statue_01.glb*',lose);
+  const lost=await page.evaluate(async()=>{const {G,B,R}=__bq,A=G.world.ranchBuilderArt,m=()=>{const s=G.save.fresh();return[s.coins,s.gems].join();},a=m(),at=k=>[-62+(k%20)*6.2,62+Math.floor(k/20)*6.2];let k=0;while(R.decorOk('bq_horse_statue',...at(k)))k++;R.startPlace('bq_horse_statue');const first=R.placeAt(...at(k));for(let n=0;n<100&&A.status('bq_horse_statue')!=='lost';n++)await __bq.wait(100);const second=R.placeAt(...at(k));R.endBuild();B.place('bq_horse_statue');await __bq.wait(600);R.endBuild();return{first,second,state:A.status('bq_horse_statue'),paid:a!==m(),stands:R.decorObjs.some(o=>o.d.t==='bq_horse_statue')};});
+  open=true;const back=await page.evaluate(async()=>{const A=__bq.G.world.ranchBuilderArt,t=performance.now();for(let n=0;n<450&&A.status('bq_horse_statue')!=='ready';n++)await __bq.wait(100);return{state:A.status('bq_horse_statue'),secs:Math.round((performance.now()-t)/100)/10};});
+  check('a statue whose file is lost is not sold, and nothing is paid',!lost.first&&!lost.second&&lost.state==='lost'&&!lost.paid&&!lost.stands&&tries>1,{...lost,tries});check('and the file is fetched again by itself, without a reload',back.state==='ready',back);}
  const plots=await page.evaluate(()=>__bq.G.save.fresh().land),bad={price:[],save:[],seen:[]},px={};
  let plot=0;const slots=['l1','l2','l3','l4','l5'];
  for(const i of BOUTIQUE){
@@ -79,7 +84,7 @@ const HELPERS=()=>{
    if(i.kind==='outfit'){step(2);riderShot(p1);}
    if(i.kind==='building'){G.hidePanels();const ok=G.ranch.placeBuilding(sid,i.id);if(!ok)return{why:'would not build',sid};}
    else{btn.click();const yes=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Buy'&&b.getClientRects().length&&!b.closest('[data-bq]'));if(yes)yes.click();
-    if(i.kind==='decor'){let done=false;for(let k=0;k<260&&!done;k++){const x=-62+(k%20)*6.2,z=62+Math.floor(k/20)*6.2;if(R.decorOk(i.id,x,z))continue;R.startPlace(i.id);R.build.rot=0;done=R.placeAt(x,z);}R.endBuild();if(!done)return{why:'no room'};}}
+    if(i.kind==='decor'){for(let k=0;k<200&&G.world.ranchBuilderArt.status(i.id)!=='ready';k++)await __bq.wait(100);let done=false;for(let k=0;k<260&&!done;k++){const x=-62+(k%20)*6.2,z=62+Math.floor(k/20)*6.2;if(R.decorOk(i.id,x,z))continue;R.startPlace(i.id);R.build.rot=0;done=R.placeAt(x,z);}R.endBuild();if(!done)return{why:'no room'};}}
    G.hidePanels();const m1=money(),s=G.save.fresh(),have=B.owned(i.id,s),paid=[m0[0]-m1[0],m0[1]-m1[1]];let v=await seen(i.id);if(i.kind==='outfit'&&v){await __bq.wait(60);step(1);riderShot(p2);v=diff();}
    return{label,paid,have,on:['decor','building'].includes(i.kind)||B.worn(i.id,s),v};},{i,sid:i.kind==='building'?slots[plot++]:null});
   px[i.id]=r.v;const want=i.gems?[0,i.gems]:[i.coins,0];

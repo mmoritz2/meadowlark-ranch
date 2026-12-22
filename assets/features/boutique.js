@@ -10,10 +10,11 @@
    G.boutique = {items, cats, item, owned, worn, price, buy, use, off, place, row, wear}. */
 import {BOUTIQUE,BOUTIQUE_CATS,boutiqueItem,inBoutiqueCat,wearSlot} from '../boutique-catalog.mjs?v=boutique-1';
 import {createBoutiqueKit} from '../boutique-kit.js?v=boutique-1';
-import {registerBoutiqueDecor} from '../boutique-decor.js?v=boutique-1';
+import {registerBoutiqueDecor} from '../boutique-decor.js?v=boutique-2';
 import {createBoutiqueWear} from '../boutique-wear.js?v=boutique-1';
 import {createBoutiqueTrails} from '../boutique-trails.js?v=boutique-1';
 import {createBoutiqueFrames} from '../boutique-frames.js?v=boutique-1';
+import {createKeepAsking,again} from '../keep-asking.mjs?v=kept-1';
 
 export const id='boutique';
 const RAR={Common:['#9a8770','#5c4c3a'],Uncommon:['#5fa86b','#2e6b39'],Rare:['#4a8fd4','#215a92'],Epic:['#9a6ae0','#5f3aa0'],Legendary:['#e0a93c','#8a6110']};
@@ -62,7 +63,19 @@ export function install(G){
   if(!quiet){G.sChime&&G.sChime();toast(i.name+' on.');}return true;}
  function off(id){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='horse'){const ok=G.mastery.wearAcc(i.slot,'off');if(TACKY(i.slot))retack();return ok;}if(i.kind==='outfit'){S.sync(s=>{Object.assign(s.rider,s.boutique.before||{outfit:'riding',shirt:null,pants:null,boots:null,helmet:null});});dress();return true;}const k=wearSlot(i);S.sync(s=>{if(s.boutique&&s.boutique.wear[k]===id)delete s.boutique.wear[k];});apply();return true;}
  function dress(){if(G.wardrobe)G.wardrobe.applyLocal();gearKey='';}   // through the wardrobe, which otherwise puts its remembered look straight back
- function place(id){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='building'){G.hidePanels&&G.hidePanels();U.openBuild();toast('Pick one of your plots under Land, then choose '+i.name+'.');return true;}G.ranchSys.startPlace(id);return G.ranchSys.build.type===id;}
+ /* Some pieces are scanned models that are fetched the first time they are wanted. Nothing is paid for a piece that
+    cannot be shown: a lost file is asked for again on the press, and if it still does not come the player is told so
+    (the ranch builder's own Place button and placeAt() keep to the same rule). */
+ const sorry=i=>toast('The '+i.name+' could not be fetched just now, so nothing was paid. Check the internet and try again in a little while.');
+ function begin(id){G.ranchSys.startPlace(id);return G.ranchSys.build.type===id;}
+ function place(id){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='building'){G.hidePanels&&G.hidePanels();U.openBuild();toast('Pick one of your plots under Land, then choose '+i.name+'.');return true;}
+  if(art.status(id)==='lost'){toast('Asking for the '+i.name+' again.');art.fetch(id).then(ok=>{if(!ok)sorry(i);else if(!G.ranchSys.build.type)begin(id);});return false;}
+  const ok=begin(id);if(ok&&art.status(id)!=='ready')art.fetch(id).then(here=>{const b=G.ranchSys.build;if(here||b.type!==id||b.moving)return;G.ranchSys.endBuild();sorry(i);});return ok;}
+ /* a model that arrives after its piece was put down: the thing you bump into and the light on the grass change with it */
+ art.onFill((g,type,ghost)=>{if(ghost)return;const o=((G.ranchSys&&G.ranchSys.decorObjs)||[]).find(o=>o.g===g);
+  if(o&&!(T.DECOR_CAT[type]||{}).flat&&W.solidWorld){const n=W.solidWorld.register(g,{primitives:true});if(o.coll)o.coll.precise=n>0;}
+  if(built.has(g)&&g.parent&&W.solidWorld)W.solidWorld.register(g.parent,{primitives:true});
+  if(boutiqueItem(type))decor.drape(g,W.groundH);});
 
  /* ---- arena fences ---- */
  const fenceSets=new Map();
@@ -94,11 +107,17 @@ export function install(G){
  function animate(dt,t){sailT-=dt;if(sailT<0){sailT=2;sails=[];const b=(fresh().land||{}).b||{};if(Object.values(b).some(x=>x.t==='bq_windmill'))scene.traverse(o=>{if(o.name==='Boutique | turning sails')sails.push(o);});}for(const o of sails)o.rotation.z+=dt*.55;decor.materials.flame.uniforms.time.value=t;wear.tick(dt,t);}
 
  /* ---- the shop shelf ---- */
+ /* a picture that is lost on the way: a tied parcel stands in its place, and the picture slips in when it comes */
+ const PARCEL='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#e9dfc9"/><path d="M14 26h36v24a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill="#cbb48c"/><path d="M11 19h42v8H11z" fill="#d9c49d"/><path d="M29 19h6v34h-6z" fill="#8a3a3a"/><path d="M32 19c-3-8-13-9-13-4 0 4 8 4 13 4zm0 0c3-8 13-9 13-4 0 4-8 4-13 4z" fill="none" stroke="#8a3a3a" stroke-width="3"/></svg>')+'")';
+ const asker=createKeepAsking(),pics=new Map(),picOf=i=>pics.get(i.pic)?.value||i.pic;
+ document.addEventListener('error',e=>{const im=e.target,pic=im&&im.dataset&&im.dataset.bqPic;if(!pic)return;im.style.visibility='hidden';const box=im.parentElement;if(box)box.style.setProperty('background',PARCEL+' center/cover','important');
+  if(pics.has(pic))return;const job=asker.ask(n=>n===1?Promise.reject(new Error('the shelf did not get it')):new Promise((yes,no)=>{const t=new Image(),src=again(pic,n);t.onload=()=>yes(src);t.onerror=()=>no(new Error('did not arrive'));t.src=src;}));pics.set(pic,job);
+  job.here.then(src=>{for(const q of document.querySelectorAll('img[data-bq-pic="'+pic+'"]')){q.style.visibility='';q.src=src;if(q.parentElement)q.parentElement.style.removeProperty('background');}});},true);
  let cat='all';
  function row(i,s){const have=owned(i.id,s),w=worn(i.id,s),n=count(i,s),rar=RAR[i.rarity],can=i.gems?(s.gems||0)>=i.gems:(s.coins||0)>=i.coins,place1=i.kind==='decor'||i.kind==='building';
   const verb=place1?(i.kind==='building'?'Build':'Place'):'Buy',b=(op,txt,cls='',label='')=>'<button type="button" style="min-height:44px" class="'+cls+'" data-fx="bq:'+op+':'+i.id+'"'+(label?' aria-label="'+esc(label)+'"':'')+'>'+txt+'</button>';
   const act=have&&!place1?(w?b('off','Take off','',(i.kind==='trail'||i.kind==='frame'||i.kind==='jumps'?'Turn off ':'Take off ')+i.name):b('use',{outfit:'Wear',gear:'Wear',horse:'Put on',collar:'Put on'}[i.kind]||'Use','claimBtn','Use '+i.name)):b(place1?'place':'buy',(place1?verb+' · ':'')+priceTxt(i),can?'claimBtn':'',verb+' '+i.name+' for '+(i.gems?i.gems+' gems':i.coins+' coins'));
-  return '<div class="evrow s2-row'+(have?' done':'')+(!have&&!can?' s2-cant':'')+'" data-s2="1" data-s2rar="'+i.rarity+'" data-bq="'+i.id+'" style="--rar:'+rar[0]+';--rar-ink:'+rar[1]+'"><span class="mk-thumb" style="aspect-ratio:1"><img class="mk-thumb-img" src="'+i.pic+'" alt="" loading="lazy" decoding="async" width="128" height="128"></span><div class="s2-copy"><div class="s2-title"><b>'+esc(i.name)+'</b><span class="s2-rar">'+i.rarity+'</span></div><div class="s2-meta">'+esc(i.desc)+(n?' · '+n+' on your ranch':w?' · On now':have?' · Yours':'')+'</div></div><div class="s2-trail"><div class="s2-trail-row">'+act+'</div></div></div>';}
+  return '<div class="evrow s2-row'+(have?' done':'')+(!have&&!can?' s2-cant':'')+'" data-s2="1" data-s2rar="'+i.rarity+'" data-bq="'+i.id+'" style="--rar:'+rar[0]+';--rar-ink:'+rar[1]+'"><span class="mk-thumb" style="aspect-ratio:1"><img class="mk-thumb-img" data-bq-pic="'+i.pic+'" src="'+picOf(i)+'" alt="" loading="lazy" decoding="async" width="128" height="128"></span><div class="s2-copy"><div class="s2-title"><b>'+esc(i.name)+'</b><span class="s2-rar">'+i.rarity+'</span></div><div class="s2-meta">'+esc(i.desc)+(n?' · '+n+' on your ranch':w?' · On now':have?' · Yours':'')+'</div></div><div class="s2-trail"><div class="s2-trail-row">'+act+'</div></div></div>';}
  function render(s){const list=BOUTIQUE.filter(i=>inBoutiqueCat(i,cat)),mine=BOUTIQUE.filter(i=>owned(i.id,s)).length;
   return '<section class="bq-root" aria-label="New arrivals" style="grid-column:1/-1"><p class="sub" style="font-size:12.5px;margin:0 0 6px">'+BOUTIQUE.length+' new things, all bought with coins and gems you earn by playing. Everything stays on sale, holiday pieces too. You have '+mine+'.</p><div class="crow bq-cats" role="group" aria-label="Shelves" style="gap:6px;flex-wrap:wrap">'+BOUTIQUE_CATS.map(([k,l])=>'<button type="button" class="tabbtn'+(cat===k?' on':'')+'" aria-pressed="'+(cat===k)+'" style="min-height:44px" data-fx="bq:cat:'+k+'">'+l+'</button>').join('')+'</div></section>'+list.map(i=>row(i,s)).join('');}   // the rows stand in the panel itself, where the market lays them out as picture cards
  U.shopTab({id:'boutique',label:'🎁 New arrivals',pos:1,render});

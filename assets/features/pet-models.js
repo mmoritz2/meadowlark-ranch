@@ -49,6 +49,7 @@
    A pet comp gains .airborne (a bird off the ground: world.js leaves it alone), .alt (metres above its
    own ground), .framed (it keeps itself in the picture, so no camera push-out), .place() and .st.
    Nothing runs at import time. */
+import {createKeepAsking,again} from '../keep-asking.mjs?v=kept-1';
 export const id='pet-models';
 export function install(G){
  const THREE=G.THREE, W=G.world, H=G.horse;
@@ -1441,12 +1442,14 @@ export function install(G){
     the same group, and its clips are driven from the same speed, gait phase and flight state.
     Nothing is fetched until a pet first moves, and nothing at all for a pet the manifest does not
     list, so a pet without a model costs one small JSON read per session. A failed load only warns. */
- const REAL={url:null,manifest:null,mf:null,lib:null,fail:null};
+ const REAL={url:null,manifest:null,mf:null,lib:null,fail:null,again:0};
  function realURL(){if(REAL.url)return REAL.url;let u=new URL('../models/pets/manifest.json',import.meta.url);
   try{const q=new URLSearchParams(location.search).get('petManifest');if(q){const v=new URL(q,location.href);if(v.origin===location.origin)u=v;}}catch(e){}   // a same-origin test manifest, for QA and for looking at a model before it ships
   return REAL.url=u;}
- function realManifest(){if(!REAL.mf)REAL.mf=fetch(realURL(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
-  .catch(e=>{console.warn('pet models: no model list ('+e.message+'), the drawn pets stay');return {pets:{}};}).then(m=>REAL.manifest=m&&m.pets?m:{pets:{}});return REAL.mf;}
+ /* whatever a pet's body needs is asked for until it has come (keep-asking.mjs); the drawn pet stands in meanwhile */
+ const asker=createKeepAsking();
+ function realManifest(){if(!REAL.mf){const u=realURL(),mf=REAL.mf=asker.ask(n=>fetch(again(String(u),n),{cache:'no-store'}).then(r=>{if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+  .catch(e=>{if(n===1)console.warn('pet models: no model list yet ('+e.message+'), the drawn pets stay until it comes');throw e;})).here.then(m=>{const list=m&&m.pets?m:{pets:{}};if(REAL.mf===mf)REAL.manifest=list;return list;});}return REAL.mf;}
  function realWanted(k){const P=REAL.manifest&&REAL.manifest.pets||{};let e=P[k],n=0;while(e&&e.base&&n++<4){const b=P[e.base];if(!b)return false;e=Object.assign({},b,e,{base:b.base});}return !!(e&&e.available!==false&&e.file);}
  /* the pet rim and the market's pair glow on a real material too, laid over whatever it already does */
  function rimReal(m,e){if(!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial))return m;const L=(+(e&&e.lift)||0).toFixed(3),prev=m.onBeforeCompile,k0=Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey')?m.customProgramCacheKey.bind(m):()=>'';
@@ -1455,8 +1458,8 @@ export function install(G){
   m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);sh.uniforms.uPetGlow=PETGLOW;sh.fragmentShader='uniform vec3 uPetGlow;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',
    '{vec3 pV=normalize(vViewPosition);float pF=pow(1.0-clamp(dot(normal,pV),0.0,1.0),2.4);outgoingLight+=mix(diffuseColor.rgb,vec3(1.0,0.97,0.90),0.5)*pF*0.22+diffuseColor.rgb*'+L+'+uPetGlow*('+gA+'+pF*'+gB+');}\n#include <opaque_fragment>');};
   m.customProgramCacheKey=()=>k0()+'|petRealRim'+L+'|'+gA+'|'+gB;m.userData.petGlow=true;return m;}
- function realLib(){if(!REAL.lib){REAL.lib=Promise.all([import('../pet-library.js?v=pl4'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')])
-   .then(([L,GL,SU])=>L.createPetLibrary({THREE,GLTFLoader:GL.GLTFLoader,clone:SU.clone,manifest:REAL.manifest,manifestURL:realURL(),patch:rimReal}));REAL.lib.catch(e=>console.warn('pet models: the model loader did not start ('+e.message+')'));}
+ function realLib(){if(!REAL.lib){const lib=REAL.lib=Promise.all([import('../pet-library.js?v=pl4'+(REAL.again?'&again='+REAL.again:'')),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')])
+   .then(([L,GL,SU])=>L.createPetLibrary({THREE,GLTFLoader:GL.GLTFLoader,clone:SU.clone,manifest:REAL.manifest,manifestURL:realURL(),patch:rimReal}));lib.catch(e=>{console.warn('pet models: the model loader did not start ('+e.message+')');REAL.again=(REAL.again||0)+1;if(REAL.lib===lib)REAL.lib=null;});}
   return REAL.lib;}
  function realLoad(key){const S=SPECIES[key];return realManifest().then(()=>{if(!realWanted(key))return null;if(REAL.fail===key)throw new Error('debugFail');
   return realLib().then(lib=>lib.load(key,{height:S?S.h*(S.grow||1):0.5,mustFly:!!(S&&S.wings)}));});}
@@ -1467,8 +1470,11 @@ export function install(G){
   if(R===undefined||R===null){R=P.real={state:'check',t:0};
    if(!P.group.userData.realHook){P.group.userData.realHook=true;P.group.addEventListener('removed',()=>{const r=P.real;P.real=null;if(r){r.dead=true;if(r.inst)r.inst.dispose();if(r.spec0)P.spec=r.spec0;}P.bodyPivot.visible=true;});}}   // the host never disposes a pet: this frees its skeleton and materials; shared geometry and textures stay cached
   if(R.state==='check'){if(!REAL.manifest){realManifest();return;}if(!realWanted(P.key)){R.state='none';return;}
-   R.state='loading';realLoad(P.key).then(asset=>{if(R.dead)return;if(!asset){R.state='none';return;}realLib().then(lib=>{if(R.dead)return;try{R.inst=lib.instantiate(asset);R.state='swap';R.t=0;}catch(e){R.state='failed';R.err=e.message;console.warn('pet models: '+P.key+' model could not be set up ('+e.message+'), the drawn pet stays');}});})
-    .catch(e=>{if(R.dead)return;R.state='failed';R.err=String(e&&e.message||e);console.warn('pet models: '+P.key+' model did not load ('+R.err+'), the drawn pet stays');});return;}
+   /* "failed" is what it is called while the drawn pet stands in, not the end of it: a lost file is asked for again and
+      the real body then comes in by itself. Only a file that is here and broken is left alone (undefined, below). */
+   R.state='loading';asker.ask(()=>R.dead?null:realLoad(P.key).catch(e=>{if(R.dead)return null;R.state='failed';R.err=String(e&&e.message||e);if(!R.told){R.told=true;console.warn('pet models: '+P.key+' model did not load ('+R.err+'), the drawn pet stays until it does');}
+     if(/^autorig failed|^no realistic model|not available yet/.test(R.err))return undefined;throw e;}))
+    .here.then(asset=>{if(R.dead||asset===undefined)return;if(!asset){R.state='none';return;}return realLib().then(lib=>{if(R.dead)return;try{R.inst=lib.instantiate(asset);R.state='swap';R.err=null;R.t=0;}catch(e){R.state='failed';R.err=e.message;console.warn('pet models: '+P.key+' model could not be set up ('+e.message+'), the drawn pet stays');}});}).catch(()=>{});return;}
   if(R.state==='swap'){R.t+=dt;const S=P.spec,g=P.group.position;
    if(R.inst.restOnly||R.t>2||!(inView(g.x,g.y+S.h*0.5,g.z,0.1)))realSwap(P,R);else return;}   // a resting-only body comes in unseen anyway: it dissolves in when the pet next settles
   if(R.state==='ready')driveReal(c,st,P,R,dt);

@@ -3,13 +3,14 @@
    (tools/asset-gen/bake-rain-surface.mjs, -strands and -layers); without them she still draws, plainer.
    Nothing here adds a draw call, a light or a texture. Every colour is a mix of the source paint and the
    wardrobe's chosen colour, measured against the paint's own average, so a swatch looks like its swatch. */
+import {askAgain,again} from './keep-asking.mjs?v=kept-1';
 
 /* Linear averages of the source paint, measured from rain-f.glb's own images. */
 export const RAIN_PAINT={skin:[.262,.140,.066],hair:.0135,top:.565,jeans:.060,shoes:.21};
 const EYE={x:.0333,y:1.7299,z:.0253,radius:.0201,iris:.0078};
 
 export function rainSurfaceLoader(base){
- const get=(name,magic)=>fetch(new URL(name,base)).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&new DataView(b).getUint32(0,false)===magic?b:null).catch(()=>null);
+ const get=(name,magic)=>askAgain(n=>fetch(new URL(again(name,n),base)).then(r=>{if(!r.ok&&r.status!==404)throw new Error('HTTP '+r.status);return r;})).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&new DataView(b).getUint32(0,false)===magic?b:null).catch(()=>null);
  return()=>Promise.all([get('./models/rider/rain-surface112.bin?v=rain-surface112-1',0x52534631),get('./models/rider/rain-strands112.bin?v=rain-strands112-1',0x52534431),get('./models/rider/rain-layers112.bin?v=rain-layers112-2',0x524c5931)]);
 }
 /** Put the baked bytes on the shared source geometry, once for every rider. */

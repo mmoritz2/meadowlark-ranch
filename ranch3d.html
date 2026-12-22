@@ -668,8 +668,9 @@ body.touch #stickZone{display:block}
   "./assets/native-horse-fantasy.js?v=equestrian-style-20261012": "./assets/native-horse-fantasy.js?v=creatures-1",
   "./assets/dragon-roster.js?v=dragon-roster-1": "./assets/dragon-roster.js?v=creatures-1",
   "./assets/native-breed-profiles.js?v=dragon-acting-1": "./assets/native-breed-profiles.js?v=creatures-1",
-  "./assets/pet-library.js?v=pl4": "./assets/pet-library.js?v=creatures-1",
-  "./assets/pet-library.js?v=hollowpeak-wildlife-1": "./assets/pet-library.js?v=creatures-1",
+  "./assets/pet-library.js?v=pl4": "./assets/pet-library.js?v=creatures-1-kept-1",
+  "./assets/pet-library.js?v=creatures-1": "./assets/pet-library.js?v=creatures-1-kept-1",
+  "./assets/pet-library.js?v=hollowpeak-wildlife-1": "./assets/pet-library.js?v=creatures-1-kept-1",
   "./assets/features/pet-fantasy.js?v=b20261001b": "./assets/features/pet-fantasy.js?v=creatures-1",
   "./assets/features/ui-kit.js?v=horse-art-20261009b": "./assets/features/ui-kit.js?v=creatures-1",
   "./assets/breed-models.js?v=horse-realism-20261020a": "./assets/breed-models.js?v=gestures-ahead-2-creatures-2-horse-look-2",
@@ -691,7 +692,11 @@ body.touch #stickZone{display:block}
   "./assets/pastoral-daylight-display.mjs": "./assets/pastoral-daylight-display.mjs?v=vibrant-blue-sky-1",
   "./assets/rider-head-surface.js?v=character-polish-20261009": "./assets/rider-head-surface.js?v=kept-surfaces-1",
   "./assets/rider-cotton-shirt-finish.js?v=cotton-twin79d-20261012": "./assets/rider-cotton-shirt-finish.js?v=kept-surfaces-1",
-  "./assets/rider-rain109.mjs?v=rain-character111-20261024": "./assets/rider-rain109.mjs?v=kept-surfaces-2",
+  "./assets/rider-rain109.mjs?v=rain-character111-20261024": "./assets/rider-rain109.mjs?v=riding-boots-1-kept-1",
+  "./assets/rider-rain109.mjs?v=riding-boots-1": "./assets/rider-rain109.mjs?v=riding-boots-1-kept-1",
+  "./assets/rider-rain-finish112.mjs?v=rain-finish112-1": "./assets/rider-rain-finish112.mjs?v=rain-finish112-1-kept-1",
+  "./assets/rider-model-base.js?v=character-foundation99-20261021": "./assets/rider-model-base.js?v=character-foundation99-20261021-kept-1",
+  "./assets/rider-wardrobe.js?v=character-foundation99-20261021": "./assets/rider-wardrobe.js?v=character-foundation99-20261021-kept-1",
   "./assets/horse-coat-surface.js?v=coat-surface-1": "./assets/horse-coat-surface.js?v=coat-surface-1-horse-look-2",
   "./assets/horse-hair-surface.js?v=hair-surface-1": "./assets/horse-hair-surface.js?v=hair-surface-1-horse-look-2","./assets/horse-eye-surface.js?v=eye-surface-1": "./assets/horse-eye-surface.js?v=eye-surface-1-horse-look-2",
   "./assets/native-horse-materials.js?v=horse-surface-1": "./assets/native-horse-materials.js?v=horse-surface-1-horse-look-2",
@@ -829,7 +834,7 @@ import {installEstateOutbuildings} from './assets/estate-outbuildings.mjs?v=esta
 import {installEstateOpenStalls} from './assets/estate-open-stalls.mjs?v=estate-stalls-1';
 import {buildArrivalGateway} from './assets/arrival-gateway.mjs?v=estate-arrival-1';
 import {installRanchArrivalLandscape,arrivalGroundRoutes} from './assets/ranch-arrival-landscape.mjs?v=natural-ground-1';
-import {createRanchBuilderArt} from './assets/ranch-builder-art.js?v=boutique-1';
+import {createRanchBuilderArt} from './assets/ranch-builder-art.js?v=boutique-1-kept-1';
 import {createRanchPaintedTimber} from './assets/ranch-painted-timber.mjs?v=fixed-painted-boards-1';
 import {createWorldFinish} from './assets/world-rendering.js?v=sun-and-air-4';
 import {createWorldShadows} from './assets/world-shadows.js?v=sun-parts-6';
@@ -855,7 +860,7 @@ import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.
 import {createTackCollection} from './assets/tack-collection-models.js?v=horse-surface-1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=boutique-2';
+import {FEATURES} from './assets/features/index.js?v=boutique-3';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -8571,7 +8576,9 @@ const RIDER_UBC={ok:null};   // null loading, true ready, false failed (the scul
 const UBC_FIT={f:{s:0.94,dy:-0.077,dz:-0.089},m:{s:0.94,dy:-0.082,dz:-0.091}};
 if(/[?&]oldrider\b/.test(location.search)){RIDER_UBC.ok=false;loadSculptRider();}
 else RIDER_LIB.kit('f').then(()=>{RIDER_UBC.ok=true;const p=RIDER_MESH.pending.splice(0);p.forEach(f=>f());})
- .catch(e=>{console.warn('rider model failed to load; the old rider stands in',e);RIDER_UBC.ok=false;loadSculptRider();});
+ .catch(e=>{console.warn('rider model failed to load; the old rider stands in',e);RIDER_UBC.ok=false;loadSculptRider();
+  // She is asked for again, and takes the saddle back when she comes: not in the middle of a round.
+  const back=()=>RIDER_UBC.ok||RIDER_LIB.kit('f').then(function seat(){if(RIDER_UBC.ok)return;if(course||!G.horse){setTimeout(seat,3000);return;}RIDER_UBC.ok=true;G.horse.reloadHorses();},()=>setTimeout(back,30000));addEventListener('online',()=>{if(!RIDER_UBC.ok)back();},{once:true});setTimeout(back,15000);});
 /* The sculpt came holding a loop of rein of its own — a slab of geometry hanging between
    her fists and her thigh that reads as a smear of mud from every angle. The game hangs
    real reins off her hands, so the sculpted one was only ever in the way. */
@@ -10486,6 +10493,8 @@ function placeAt(x,z){
   mv.d.x=nx;mv.d.z=nz;mv.d.ry=ry; mv.g.position.set(nx,groundH(nx,nz),nz); mv.g.rotation.y=ry; mv.g.visible=true; solidWorld.register(mv.g,{primitives:true});if(mv.coll){mv.coll.x=nx;mv.coll.z=nz;}
   build.moving=null; endBuild(); sChime(); toast(c.emoji+' '+c.label+' moved'); return true;
  }
+ /* a piece whose model has not arrived is not sold: no coins until it can be seen (keep-asking.mjs goes on asking) */
+ const there=ranchBuilderArt.status(t); if(there!=='ready'){ ranchBuilderArt.fetch(t); toast(there==='lost'?'The '+c.label+' could not be fetched just now, so nothing was paid. Check the internet and try again in a little while.':'The '+c.label+' is still on its way. Nothing was paid; tap again in a moment.'); return false; }
  let ok=false,d=null,sp=0;
  syncSave(sv=>{ sv.decor=sv.decor||[]; if(sv.decor.length>=2000){toast('That is two thousand pieces — even this valley has to stop somewhere!');return;}
   if(c.gems){ if((sv.gems||0)<c.gems){toast('Not enough gems — '+c.gems+'💎');return;} sv.gems-=c.gems; }

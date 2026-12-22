@@ -1,3 +1,4 @@
+import {askAgain,again} from './keep-asking.mjs?v=kept-1';
 import {coatHemDisplacement} from './rider-coat-cutaway.js?v=tailored-coats69-20261010';
 import {installClothingPose39} from './rider-clothing-pose.js?v=rider-fit74-20261010';
 import {createTextilePanels} from './rider-textile-surface.js?v=character-polish-20261009';
@@ -47,7 +48,7 @@ export function createRiderLibrary(options){
  const T=options.THREE,base=createBase(options),ready=new Map(),pending=new Map(),textileByKit=new WeakMap(),get=['getX','getY','getZ','getW'];
  const V=()=>new T.Vector3();
  const connectedVersion=key=>/^(garment99|breeches99)-[fm]$/.test(key)?'garment99-20261021':key==='cotton76-f'||key==='cotton76-m'?'cotton-twin79d-20261012':key==='pants-f'||key==='pants-m'?'breeches75-20261010':'character-polish-20261009';
- const json=async key=>options.connectedData?.[key]??await(await fetch(new URL('./models/rider/connected/'+key+'.json?v='+connectedVersion(key),import.meta.url))).json();
+ const json=async key=>options.connectedData?.[key]??await askAgain(async n=>{const r=await fetch(n>1?new URL(again('./models/rider/connected/'+key+'.json?v='+connectedVersion(key),n),import.meta.url):new URL('./models/rider/connected/'+key+'.json?v='+connectedVersion(key),import.meta.url));if(r.ok===false)throw new Error('HTTP '+r.status+' '+key);return r.json();});
  const fromSource=(data,positions,source)=>{
   const g=new T.BufferGeometry(),joints=[],weights=[];let maxSourceDelta=0;
   for(let i=0;i<data.sourceVertexProvenance.length;i++){
@@ -79,7 +80,7 @@ export function createRiderLibrary(options){
    for(const name of ['hairClothSurface','hairWeightSurface']){const cache=k[name];if(cache){(cache.surface||cache).dispose?.();delete k[name];}}
    k.hairGarmentEnvelope={geometry:shirtGeometry,skeleton:k.skin.skeleton,bindMatrix:k.skin.bindMatrix,representatives:['connected wardrobe full sleeve envelope'],bounds:shirtGeometry.boundingBox.clone(),buildMs:0};
    k.connectedWardrobe={shirt,mask,pants,pantsMask,boots,shirtGeometry,pantsGeometry,bootGeometry,short,cotton76,cotton76Geometry,garment99,garment99Geometry,breeches99,breeches99Geometry,polo99};ready.set(sex,k);return k;
-  })();pending.set(sex,task);return task;
+  })();pending.set(sex,task);task.catch(()=>{if(pending.get(sex)===task)pending.delete(sex);});return task;
  }
  function addPattern(material,rig,recipe){
   let panels=textileByKit.get(rig.kit);if(!panels){panels=createTextilePanels(T,rig.kit);textileByKit.set(rig.kit,panels);}
