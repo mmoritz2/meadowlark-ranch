@@ -198,12 +198,14 @@ def comb(H, B, breed, budget, seed=21):
     N = len(plan); down, _ = even(N, rng, .5); phi = (np.arange(N) * 2.39996323 + rng.uniform(-.3, .3, N)) % (2 * np.pi); ring = np.sqrt((np.arange(N) * .7548776662 + .3) % 1 * .90 + .10)
     for j, (cols, rows) in enumerate(plan):
         # rooted on the dock, all the way down it, a little under the skin
-        v0 = down[j] ** 1.15 * t['dock']; c0 = at(v0) + np.array([0, .004, 1.]) * t.get('cover', 0) * max(0, 1 - down[j] / .30); out = np.array([np.cos(phi[j]) * .030, .022 + .012 * np.sin(phi[j] * .5), np.sin(phi[j]) * .012]); _, i = bed.query(c0 + out); i = stump[i]; root = S.p[i] - S.n[i] * .006
+        v0 = down[j] ** 1.15 * t['dock']; c0 = at(v0) + np.array([0, .004, 1.]) * t.get('cover', 0) * max(0, 1 - down[j] / (.30 if abs(np.cos(phi[j])) < .55 or not t.get('beside') else .75)); out = np.array([np.cos(phi[j]) * (.030 + t.get('beside', 0) * max(0, 1 - down[j] / .5)), .022 + .012 * np.sin(phi[j] * .5), np.sin(phi[j]) * .012]); aim = c0 + out
+        if t.get('beside') and j % 6 == 2: aim = dock[0] + np.array([(1 if j % 12 == 2 else -1) * (t['beside'] + .022 * rng.random()), -.012 - .040 * rng.random(), .020 - .030 * rng.random()])      # a few start on the skin beside the dock and lie over the hollow there
+        _, i = bed.query(aim); i = stump[i]; root = S.p[i] - S.n[i] * .006
         x, z = np.cos(phi[j]) * ring[j], np.sin(phi[j]) * ring[j]; b = ((hx - x) ** 2 + (hz - z) ** 2).argmin(); tip = reach[b] * (1 - .16 * rng.random() ** 1.5); u = np.linspace(0, 1, rows) ** .92; v = v0 + (tip - v0) * u; c = at(v); r = full(v); pull = .10 + .42 * smooth(.25, 1., v)
         o = np.stack([(x + (hx[b] - x) * pull) * r, np.zeros(rows), (z + (hz[b] - z) * pull) * r * .92], 1)
         a = 2 * np.pi * v * D[-1] / t['pitch']; grow = smooth(.08, .42, v) * (1 - .25 * smooth(.8, 1, v)); o += np.stack([np.sin(a + beat[b]) * swing[b] * grow, np.zeros(rows), np.cos(a * .83 + beat[b] * 1.7) * swing[b] * .8 * grow], 1); o += np.stack([np.sin(a * 1.9 + j), np.zeros(rows), np.cos(a * 1.7 + j * 2)], 1) * .0045 * grow[:, None]
         blend = smooth(0, .24, v - v0)[:, None]; l = c + (root - c0) * (1 - blend) + o * blend
-        l[:, 2] += .062 * np.clip(z + .35, 0, 1) * smooth(.025, .085, root[1] - l[:, 1]) * (1 - smooth(.18, .42, v))     # the inner hair lies against the quarters: no daylight under the dock
+        l[:, 2] += .062 * np.clip(z + .35, 0, 1) * (1 - (.8 * abs(x) if t.get('beside') else 0)) * smooth(.025, .085, root[1] - l[:, 1]) * (1 - smooth(.18, .42, v))     # the inner hair lies against the quarters: no daylight under the dock
         free, _, _ = S.push(l, .004); l = np.where(np.linspace(0, 1, rows)[:, None] > .02, free, l)
         ac = np.array([-np.sin(phi[j]), 0, np.cos(phi[j]) * .80]); low = v0 < .05; C.lock(l, np.repeat(ac[None], rows, 0), t['width'] * (.75 + .5 * rng.random()) * prof(np.linspace(0, 1, rows)) * np.interp(v, [0, .08, .2], [.62, .85, 1]), strip(rng.integers(0, 5) if ring[j] < .75 else rng.integers(1, 7), rng.random() < .5), 'tail', cols, .08 if cols == 3 else 0)
     # --- feather ---------------------------------------------------------------------

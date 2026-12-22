@@ -198,16 +198,18 @@ def _bundle(shape, names, rise, width):
     s = np.clip(d / width, 0, 1); return cv2.GaussianBlur((rise * s * (2 - s)).astype(np.float32), (0, 0), .010 * S)
 
 
-def paint(tone=1.0, dry=1.0, veins=1.0, ribs=1.0, joints=1.0, breast=1.0):
+def paint(tone=1.0, dry=1.0, veins=1.0, ribs=1.0, joints=1.0, breast=1.0, soft=None):
     """Height in millimetres on the side and front canvases.
     tone: how much the muscles stand out; dry: how sharply they part; veins; ribs;
-    breast: how far the two breast muscles stand out in front."""
+    breast: how far the two breast muscles stand out in front;
+    soft: single muscles or furrows by name, 1 as drawn, 0 gone."""
+    soft = soft or {}
     side, front = np.zeros((H, W), np.float32), np.zeros((FH, FW), np.float32)
     grain_s, grain_f = np.zeros_like(side), np.zeros_like(front)
     share = {n: (keep, rise) for names, rise, _, keep in BUNDLES for n in names}; swell = np.zeros_like(side); part = np.zeros_like(side)
     for names, rise, width, _ in BUNDLES: swell = np.maximum(swell, _bundle(side.shape, names, rise, width))
     for i, (name, (rise, width, pts)) in enumerate(SIDE.items()):
-        m = _pillow(side.shape, to_side(curve(pts, True)), rise, width)
+        m = _pillow(side.shape, to_side(curve(pts, True)), rise * soft.get(name, 1), width)
         if name in share: part = np.maximum(part, m / rise * share[name][0]); m = m * 0
         side = np.maximum(side, m)
         if name in FIBRE:
@@ -217,7 +219,7 @@ def paint(tone=1.0, dry=1.0, veins=1.0, ribs=1.0, joints=1.0, breast=1.0):
     lines = np.zeros_like(side)
     for name, (h, w, pts) in SIDE_LINES.items():
         k = joints if any(q in name for q in ('knee', 'hock', 'cannon', 'flexor', 'extensor', 'sesamoid', 'pisiform', 'achilles')) else dry
-        lines += _line(side.shape, dense(to_side(curve(pts, False)), 1.5), h * k, w)
+        lines += _line(side.shape, dense(to_side(curve(pts, False)), 1.5), h * k * soft.get(name, 1), w)
     side += lines
     if ribs:
         z = np.linspace(Z0, Z1, W, endpoint=False)[None, :]; y = np.linspace(Y1, Y0, H, endpoint=False)[:, None]

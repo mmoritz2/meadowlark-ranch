@@ -513,7 +513,7 @@
   "pegasus": {
    "id": "pegasus",
    "file": "./models/horse-look/pegasus.bin",
-   "sha256": "052d44d81138aadbcdb796ace7259854c0c3850ad87b77d39e69084f86e3ecda",
+   "sha256": "085a58ef6ea4aad2df2ae8faf705b2f7477db60fc62eea2349cf21f9b520f040",
    "byteLength": 1469968,
    "meshes": [
     {
@@ -568,7 +568,7 @@
      "positionDelta": {
       "byteOffset": 384992,
       "count": 15276,
-      "scale": 0.00015165714028812072
+      "scale": 0.00017831135270442012
      },
      "normalDelta": {
       "byteOffset": 415544,
@@ -597,14 +597,14 @@
     "name": "Horse.001_M_Hair_0",
     "vertexCount": 23514,
     "min": [
-     -34.42180825040808,
-     -0.2599137465163108,
-     -134.82430300497595
+     -34.42034161093453,
+     -0.12844379472725762,
+     -134.72351675460322
     ],
     "max": [
-     33.19747167877151,
-     212.93156610661117,
-     135.11045983768867
+     33.221566575092005,
+     213.1821105653642,
+     135.316032644041
     ],
     "position": {
      "byteOffset": 474196,
@@ -645,7 +645,7 @@
    },
    "coat": {
     "file": "./models/horse-look/pegasus-coat.webp",
-    "sha256": "abf019d20f0a4894043ee1135d06e2867ab3bc948876e58f49a0a5baf41ba90d",
+    "sha256": "961d3b36fad29984105fb6e9f869b3e6abd376508613beb57e6a7d54e0ffaf99",
     "hairColorLinear": [
      1.1,
      1.05,
@@ -654,7 +654,7 @@
    },
    "relief": {
     "file": "./models/horse-look/pegasus-relief.webp",
-    "sha256": "509fe9e356b942476c13ea54f5cac92ad95c1b57d0c736b4e1c13e73df306139"
+    "sha256": "30a344841449bf6582f7c943655b44afff76359e88c9c4044634d4d79811ca84"
    },
    "carriage": {
     "neck_01_014": 7,

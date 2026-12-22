@@ -111,6 +111,7 @@ class Field:
         q[:, 0] += ribs * (b['barrel']['wide'] - 1) * x
         q[:, 1] -= b['barrel']['deep'] * smooth(-.56, -.24, z) * (1 - smooth(.12, .42, z)) * (1 - smooth(1.08, 1.42, y)) * smooth(.86, 1.0, y)
         q[:, 1] += b['barrel'].get('tuck', 0) * smooth(-.10, -.42, z) * (1 - smooth(-.52, -.66, z)) * (1 - smooth(1.05, 1.36, y)) * smooth(.86, 1.0, y)     # a drawn-up flank
+        q[:, 0] += b['barrel'].get('flank', 0) * side * g(z, -.315, .10) * smooth(1.02, 1.22, y) * (1 - smooth(1.58, 1.74, y)) * smooth(.04, .15, np.abs(x))     # a filled flank: barrel and hip run into each other
         hind = smooth(.30, .52, -z) * smooth(1.0, 1.16, y); k = b['quarters']
         q[:, 0] += hind * (k['wide'] - 1) * x * (1 - .5 * smooth(1.60, 1.70, y))
         q[:, 1] += k['round'] * g(z, -.62, .22) * smooth(1.48, 1.66, y)
