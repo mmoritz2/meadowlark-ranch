@@ -272,7 +272,7 @@ export function createFeatheredWings(THREE){
      if(r.under){nx=-Nx;ny=-Ny;nz=-Nz;}else{nx=Nx-Tx*r.wrap;ny=Ny-Ty*r.wrap;nz=Nz-Tz*r.wrap;}
      len*=mix(r.lenF,1,kk)*(1-(kind?.06:.13)*snug);if(up&&r.s<.55)len*=1-(r.under?.95:.46)*up*(1-r.s/.55);
      // Shut, nothing of the lining hangs out below the wrist.
-     if(r.under&&r.s>1.5)len*=1-(1-kk)*(.30+.45*ride)*smooth(1.5,2.3,r.s);
+     if(r.under){const v=1-(1-kk)*Math.max(.95*ride*smooth(.45,.95,r.s),.30*smooth(1.0,1.9,r.s));len*=v;wid*=.25+.75*v;}
      rho+=lifting[2]*r.open+M.flare*k*r.open*.35+(kind?0:(1-kk)*.12);
      // Shut, each long feather turns its face a little on the way to the tip and curves back into the fan: the high
      // ones down, the low ones up. Speed bends them farther.
@@ -311,7 +311,7 @@ export function createFeatheredWings(THREE){
  float fwDown=step(vFw.y,-.5);                      // down has no shaft to speak of, and no hard shade
  vec3 fwEnd=mix(fwTip,fwTip2,smoothstep(.55,1.0,vFw.y));
  // The long feathers run to their own colour at the tip, the small ones only toward it.
- diffuseColor.rgb=mix(diffuseColor.rgb,fwEnd*fwL,mix(smoothstep(.30,1.0,fwT),smoothstep(.35,1.0,fwT)*.22,fwKind));
+ diffuseColor.rgb=mix(diffuseColor.rgb,fwEnd*fwL,mix(smoothstep(.30,1.0,fwT)*mix(.30,1.0,smoothstep(.12,.55,vFw.y)),smoothstep(.35,1.0,fwT)*.22,fwKind));
  // Barbs, fine enough to need no picture: they fade out before they could shimmer.
  float fwQ=fwT-mix(.165,.30,fwKind)*pow(fwA+1e-4,1.18),fwW=fwidth(fwQ),fwN=mix(330.0,150.0,fwKind);
  diffuseColor.rgb*=1.0-.09*(.5+.5*sin(fwQ*fwN*6.283+3.0*sin(fwQ*41.0+vFw.x*9.0)))*(1.0-smoothstep(.12,.34,fwW*fwN))*smoothstep(.012,.05,fwA);
@@ -338,16 +338,20 @@ export function createFeatheredWings(THREE){
  float fwS=mix(.0125,.010,fwKind)*(1.2-1.05*fwT);
  diffuseColor.rgb*=1.0-vec3(.20,.24,.30)*exp(-pow(fwA/(fwS*2.0+1e-4),2.0))*(1.0-fwKind*.6)*(1.0-fwDown)*(1.0-smoothstep(.70,.96,fwT))*(1.0-smoothstep(fwS*3.0,fwS*9.0,fwidth(vFw.z)));`)
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+ // The sun that only grazes the underside would pick out single feathers there, so it comes in gently.
+ #if NUM_DIR_LIGHTS > 0
+  if(!gl_FrontFacing)reflectedLight.directDiffuse*=mix(.16,1.0,smoothstep(.12,.70,dot(normal,directionalLights[0].direction)));
+ #endif
  // A pale wing is pearl grey underneath, whatever lies below: what the ground throws up loses most of its colour there.
  #if NUM_HEMI_LIGHTS > 0
   {float low=fwPearl*smoothstep(.45,-.35,dot(normal,hemisphereLights[0].direction));vec3 a=reflectedLight.indirectDiffuse;
-   reflectedLight.indirectDiffuse=mix(a,dot(a,vec3(.30,.55,.15))*vec3(1.16,1.20,1.28),.86*low);}
+   reflectedLight.indirectDiffuse=mix(a,dot(a,vec3(.30,.55,.15))*vec3(1.14,1.21,1.38),.92*low)+low*.24*hemisphereLights[0].skyColor*BRDF_Lambert(diffuseColor.rgb);}
  #endif`)
     .replace('#include <opaque_fragment>',`
  // Thin vanes pass the sun through; the light comes from the scene's own sun, so there is none at night.
  #if NUM_DIR_LIGHTS > 0
   float fwBack=max(0.0,-dot(normal,directionalLights[0].direction));
-  outgoingLight+=diffuseColor.rgb*mix(directionalLights[0].color,vec3(dot(directionalLights[0].color,vec3(.3,.5,.2))),.35)*(pow(fwBack,1.3)*mix(.24,.17,fwKind)*mix(.34,1.0,smoothstep(.10,.60,fwT))*(1.0-.55*exp(-pow(vFw.z/.03,2.0))));
+  outgoingLight+=diffuseColor.rgb*mix(directionalLights[0].color,vec3(dot(directionalLights[0].color,vec3(.3,.5,.2))),.35+.45*fwPearl)*(pow(fwBack,1.3)*mix(.24,.17,fwKind)*mix(.34,1.0,smoothstep(.10,.60,fwT))*(1.0-.55*exp(-pow(vFw.z/.03,2.0))));
  #endif
  // So does the daylight above: without it the underside would show only the colour of the ground.
  #if NUM_HEMI_LIGHTS > 0
@@ -357,7 +361,7 @@ export function createFeatheredWings(THREE){
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-8';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-10';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;
@@ -395,11 +399,12 @@ export function createFeatheredWings(THREE){
   const u=pivot?.userData;if(u?.kind!=='feather'||u.sgn>0)return;                 // the pair shares its colours: the left wing tints both
   let P=WING_PALETTES[type||'white'];
   if(!P){const c=(ramp||['#444','#999','#eee']).map(v=>new THREE.Color(v)),mx=(a,b,t)=>'#'+a.clone().lerp(b,t).getHexString();P={cov:mx(c[0],c[1],.35),sec:mx(c[0],c[1],.75),prim:mx(c[1],c[2],.25),tip:mx(c[1],c[2],.75),glow:'#'+c[1].getHexString(),g:.03,sheen:'#'+c[2].getHexString()};}
-  const cov=new THREE.Color(P.cov),sec=new THREE.Color(P.sec),prim=new THREE.Color(P.prim),coat=new THREE.Color(P.coat||u.coat||P.cov),c=new THREE.Color();
+  const cov=new THREE.Color(P.cov),sec=new THREE.Color(P.sec),prim=new THREE.Color(P.prim),coat=new THREE.Color(P.coat||u.coat||P.cov),pale=new THREE.Color('#d3d6de'),c=new THREE.Color();
   kinds.forEach((rows,kind)=>{rows.forEach((r,i)=>{
    if(!kind)c.copy(sec).lerp(prim,smooth(.35,.75,r.span));
    else if(r.body)c.copy(cov).lerp(sec,.65).lerp(coat,smooth(.05,.80,r.fluff));
    else c.copy(cov).lerp(sec,Math.pow(r.c,2.1)).lerp(prim,.35*smooth(.6,1,r.span)*r.c);
+   if(r.under&&P.pearl)c.lerp(pale,.55*P.pearl);
    c.multiplyScalar(r.shade*(1+r.j*(kind?.13:.05)));c.toArray(u.colors[kind].array,3*i);
   });u.colors[kind].needsUpdate=true;});
   u.mats.forEach((mat,i)=>{const f=mat.userData.feather,g=P.glow?P.g:0,w=P.flow||[0,0,0];f.fwTip.value.set(P.tip);f.fwTip2.value.set(P.tip2||P.tip);f.fwGlow.value.set(P.glow||'#000').multiplyScalar(g);f.fwGlow2.value.set(P.glow2||P.glow||'#000').multiplyScalar(g);f.fwFlow.value.set(w[0],w[1],w[2],P.ember?1:0);f.fwPearl.value=P.pearl||0;mat.sheenColor.set(P.sheen||'#fff');});
