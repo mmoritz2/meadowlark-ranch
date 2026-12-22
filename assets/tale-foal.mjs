@@ -61,7 +61,7 @@ export function createTaleFoal(G,{step=1,coat=null,scarf=null,x=0,z=0,heading=0,
   const m=dress.mount;for(const [n,side]of [['wingL',1],['wingR',-1]]){v.set(side*dress.half,0,0);m.getWorldPosition(v);v.applyMatrix4(fig.frame.matrixWorld.clone().invert());v.x=side*(dress.half||.12*s);at(n,'spine_04_012',v.clone());}
   at('scarf','neck_01_014',j('neck_01_014').lerp(j('neck_03_016'),.3));
  }
- function wear(id){cloth?.dispose();cloth=null;const c=TALE_SCARVES.find(s=>s.id===id);if(c&&fig){fig.rig.restore();cloth=createTaleScarf({THREE,inst:fig.inst,frame:fig.frame,withers:spec.withers,color:c.col});}}
+ function wear(id){cloth?.dispose();cloth=null;const c=TALE_SCARVES.find(s=>s.id===id);if(c&&fig){fig.rig.restore();cloth=createTaleScarf({THREE,inst:fig.inst,frame:fig.frame,withers:spec.withers,color:c.col,wool:dress?.wool?(spec.withers<1?.013:spec.withers<1.2?.010:.006):0});}}
  // ---- keeping clear
  const near=[];let nearAt=-9;
  function others(){                                        // posts, trees and people round her, looked up a few times a second

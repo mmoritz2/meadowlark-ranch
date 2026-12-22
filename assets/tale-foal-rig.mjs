@@ -16,7 +16,7 @@ const LIDS=[['uppereyelid_l_086','lowereyelid_l_089','eye_l_059'],['uppereyelid_
 /* body: x y z move her, pitch yaw roll turn her about the middle of her back; arch bend twist run through the spine.
    neckLow and neckHigh are the two halves of the neck, head is the head against the world (level 1) or the neck.
    ground: 1 = nothing of her may sink into the ground, she is lifted until it does not. */
-const BODY=['x','y','z','pitch','yaw','roll','arch','bend','twist','neckLow','neckHigh','neckYaw','neckRoll','head','headYaw','headRoll','jaw','ears','earsOut','tail','tailSide','lids','ground','breath'];
+const BODY=['x','y','z','pitch','yaw','roll','arch','bend','twist','neckLow','neckHigh','neckYaw','neckRoll','head','headYaw','headRoll','jaw','ears','earsOut','tail','tailSide','lids','ground','sit','breath'];
 /* a leg: x y z move the hoof from where it would stand, tip lifts the heel; plant 1 = it stays on its place on the
    ground, 0 = it goes where the body goes; fold lays the leg together under her, reach lays it out in front. */
 const LEG=['x','y','z','tip','plant','fold','reach'];
@@ -63,7 +63,8 @@ export function createFoalRig({THREE,frame,inst}){
   return api;
  }
  const HEADY=new Set(['head_019','jaw_020','ear_01_l_051','ear_01_r_055',...NECK_HIGH]);
- const lowestOf=heady=>{let min=1e9,at=null;for(const s of samples){if(s.heady!==heady)continue;let y=0,w=0;for(const i of s.inf){if(!i.joint)continue;v1.copy(i.v).sub(i.joint.p0).applyQuaternion(i.joint.D);y+=(i.joint.P.y+v1.y)*i.w;w+=i.w;}y/=w||1;if(y<min){min=y;at=s;}}(heady?partHead:partBody).name=at?.part;return min;};
+ const BACK=new Set(['pelvis_08',...['HL','HR'].flatMap(f=>legs[f].chain.slice(0,4).map(j=>j.name)),...['HL','HR'].map(f=>legs[f].top?.name)]);
+ const lowestOf=(heady,behind=false)=>{let min=1e9,at=null;for(const s of samples){if(s.heady!==heady||behind&&!BACK.has(s.part))continue;let y=0,w=0;for(const i of s.inf){if(!i.joint)continue;v1.copy(i.v).sub(i.joint.p0).applyQuaternion(i.joint.D);y+=(i.joint.P.y+v1.y)*i.w;w+=i.w;}y/=w||1;if(y<min){min=y;at=s;}}(heady?partHead:partBody).name=at?.part;return min;};
  function readSamples(){for(const s of samples)for(const i of s.inf){(i.v||=V()).copy(i.p).applyMatrix4(m.multiplyMatrices(i.bone.matrixWorld,i.inverse)).applyMatrix4(inv);}}
  const under=(j,D)=>{j.D.copy(D);j.P.copy(j.p0).sub(j.parent.p0).applyQuaternion(j.parent.D).add(j.parent.P);return j;};
  // -- how a leg lies folded: where each part points, down and forward, in the frame of her body
@@ -112,7 +113,9 @@ export function createFoalRig({THREE,frame,inst}){
   if(fold>0||reach>0){
    const list=FOLD[kind],off=front?1:0,all=clamp(fold+reach),out=reach/Math.max(1e-6,fold+reach);
    for(let i=0;i<5;i++){const next=i<4?c[i+1].p0:v3.copy(c[4].p0).add(L.toe),row=list[Math.min(list.length-1,i+off)],far=front?FOLD.R[Math.min(4,i+1)]:[-.12,.42];swing(row,front?MID[Math.min(4,i+1)]:[mix(row[0],far[0],.5)-.06,mix(row[1],far[1],.5)],far,out,row2);
-    const F=pointed(c[i].p0,next,row2[0],row2[1],L.f||=Q());c[i].T.slerp(q2.copy(trunk.D).multiply(F),all);}
+    const F=pointed(c[i].p0,next,row2[0],row2[1],L.f||=Q());
+    // folded under her on the ground the hind legs lie flat, even while her forehand rises
+    const base=q2.copy(trunk.D);if(!front&&pose[AT.sit]>0)base.slerp(ONE,.8*pose[AT.sit]*(1-over()));c[i].T.slerp(base.multiply(F),all);}
    if(all>.02)for(let i=0;i<5;i++)c[i].T.normalize();
   }
   // No joint snaps over: between lying, reaching and standing a leg takes the time a leg takes.
@@ -168,6 +171,8 @@ export function createFoalRig({THREE,frame,inst}){
   if(lift)trunk(pose,lift);if(aim&&aim.weight>.001)aimAt(pose,aim.point,aim.weight,lift);for(const f of FEET)solveLeg(legs[f],null,pose);
   const ground=pose[AT.ground];api.touch=0;
   const deepNeck=pose[AT.neckLow]>.30||pose[AT.y]<-.10||ground>.001;if(deepNeck)readSamples();
+  // Sitting, her hindquarters rest on the ground, whatever her forelegs do.
+  const sit=pose[AT.sit]*(1-over());if(sit>.001){const was=lift;for(let k=0;k<4;k++){const y=lowestOf(false,true)-(goals.floor||0)-.002*size;if(Math.abs(y)<.0015*size)break;lift-=y;trunk(pose,lift);for(const f of ['HL','HR'])solveLeg(legs[f],null,pose);}lift=mix(was,lift,sit);trunk(pose,lift);for(const f of FEET)solveLeg(legs[f],null,pose);}
   if(ground>.001){const floor=goals.floor||0,before=lift;for(let k=0;k<5;k++){const o=over(),y=Math.min(lowestOf(false),lowestOf(true)+(1-o)*.6*size)-floor-.002*size;if(y>=-.0015*size)break;lift-=y*ground;trunk(pose,lift);for(const f of FEET)solveLeg(legs[f],null,pose);api.touch=-y;}
    // what lifts her off the ground takes its time, or she would twitch
    let up=lift-before;if(held!==null&&dt>0){const want=clamp((up-held)/Math.max(dt,.045),-2.2*size,1.9*size);pushing+=clamp(want-pushing,-26*size*dt,48*size*dt);up=held+pushing*dt;}else pushing=0;if(Math.abs(up-(lift-before))>1e-5){lift=before+up;trunk(pose,lift);for(const f of FEET)solveLeg(legs[f],null,pose);}held=up;}else held=null;
@@ -185,6 +190,6 @@ export function createFoalRig({THREE,frame,inst}){
  /** Before the clips move on, everything is put back the way they left it. */
  function restore(){if(!applied)return;for(const j of joints){j.bone.quaternion.copy(j.lq);j.bone.position.copy(j.lp);}for(const l of lids){l.upper.quaternion.copy(l.uq);l.lower.quaternion.copy(l.lq);}applied=false;}
  const toeOf=(f,out=V())=>{const L=legs[f];return out.copy(L.toe).applyQuaternion(L.chain[4].D.clone().multiply(L.chain[4].q0).multiply(L.chain[4].rest.clone().invert())).add(L.chain[4].P);};
- const api={toeOf,measure,read,apply,restore,legs,joints,samples,lidAngle:.9,touch:0,get size(){return size;},joint:n=>byName.get(n)||null,/* where things are while she only stands */stands:(n,out=V())=>out.copy(n==='muzzle'?muzzle:byName.get(n).p0),at:(n,out=V())=>out.copy(byName.get(n).P),errors:()=>FEET.map(f=>legs[f].error),muzzleNow,lowest:()=>{readSamples();return {body:lowestOf(false),head:lowestOf(true),bodyPart:partBody.name,headPart:partHead.name};}};
+ const api={toeOf,measure,read,apply,restore,legs,joints,samples,lidAngle:.9,touch:0,get size(){return size;},joint:n=>byName.get(n)||null,/* where things are while she only stands */stands:(n,out=V())=>out.copy(n==='muzzle'?muzzle:byName.get(n).p0),at:(n,out=V())=>out.copy(byName.get(n).P),errors:()=>FEET.map(f=>legs[f].error),muzzleNow,behind:()=>{readSamples();return lowestOf(false,true);},lowest:()=>{readSamples();return {body:lowestOf(false),head:lowestOf(true),bodyPart:partBody.name,headPart:partHead.name};}};
  return api;
 }

@@ -60,34 +60,35 @@ export function downPlumes(THREE,seeds){
  return {geometry:g,material,depth,dispose(){g.dispose();material.dispose();depth.dispose();}};
 }
 /** Wool and tufts for one horse. withers: her height in the game, in metres. */
-export function growTaleWool({THREE,inst,wool,withers}){
+export function growTaleWool({THREE,inst,wool,withers,tone=[1,1,1]}){
  if(!wool)return null;const {row,points,index,at,how}=wool,skin=inst.skin,src=skin.geometry,P=src.attributes.position;if(P.count!==row.vertexCount)throw Error('The wool belongs to another skin');
  // The mesh keeps its own measure; how many metres is one of its units?
  const a=new THREE.Vector3(),b=new THREE.Vector3(),u=new THREE.Vector3(),v=new THREE.Vector3();skin.skeleton.update();let far=0;for(let i=0,j=Math.floor(P.count/2);i<400;i++){const p=(i*37)%P.count,q=(j+i*53)%P.count;u.fromBufferAttribute(P,p);v.fromBufferAttribute(P,q);const raw=u.distanceTo(v);skin.getVertexPosition(p,a).applyMatrix4(skin.matrixWorld);skin.getVertexPosition(q,b).applyMatrix4(skin.matrixWorld);if(raw>1e-6)far+=a.distanceTo(b)/raw/400;}
  const metre=1/far,group=[],pic=paint(THREE);
  // --- the layers
  const g=new THREE.InstancedBufferGeometry();for(const k of ['position','normal','skinIndex','skinWeight'])g.setAttribute(k,src.attributes[k]);g.setAttribute('taleWool',new THREE.BufferAttribute(points,4,true));g.setIndex(new THREE.BufferAttribute(index,1));g.boundingSphere=src.boundingSphere||(src.computeBoundingSphere(),src.boundingSphere);g.boundingBox=src.boundingBox;g.instanceCount=8;
- const uni={twLong:{value:row.length*metre},twCount:{value:8},twGrain:{value:1/(.150*withers/.96*metre)},twPic:{value:pic.wool},twTime:{value:0}};
- const m=new THREE.MeshPhysicalMaterial({name:'Tale wool',roughness:1,metalness:0,specularIntensity:.10,envMapIntensity:.62,sheen:.60,sheenRoughness:.85,sheenColor:new THREE.Color('#d8cfc8')});
+ const uni={twLong:{value:row.length*metre},twCount:{value:8},twGrain:{value:1/(.102*withers/.96*metre)},twTone:{value:new THREE.Color().setRGB(...tone)},twPic:{value:pic.wool},twTime:{value:0}};
+ const m=new THREE.MeshPhysicalMaterial({name:'Tale wool',roughness:1,metalness:0,specularIntensity:.10,envMapIntensity:.62,sheen:.34,sheenRoughness:.80,sheenColor:new THREE.Color('#a8a4a2')});
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,uni);
   sh.vertexShader='attribute vec4 taleWool;uniform float twLong,twCount;varying vec3 vTwAt,vTwN;varying vec4 vTwCol;varying float vTwH;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  {float h=1.0-float(gl_InstanceID)/twCount,L=taleWool.x*twLong;vec3 comb=vec3(0.0,-.55,-1.0);comb-=normal*dot(comb,normal);
   transformed+=(normal*h*(1.0-.22*h)+comb*(.62*h*h))*L;vTwH=h;vTwAt=position;vTwN=normal;vTwCol=vec4(taleWool.yzw,taleWool.x);}`);
-  sh.fragmentShader='uniform sampler2D twPic;uniform float twGrain;varying vec3 vTwAt,vTwN;varying vec4 vTwCol;varying float vTwH;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  sh.fragmentShader='uniform sampler2D twPic;uniform float twGrain,twCount;uniform vec3 twTone;varying vec3 vTwAt,vTwN;varying vec4 vTwCol;varying float vTwH;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  if(vTwCol.a<.035)discard;
  vec3 twA=abs(vTwN);vec2 twQ=(twA.x>=twA.y&&twA.x>=twA.z?vTwAt.zy:twA.y>=twA.z?vTwAt.xz+.31:vTwAt.xy+.57)*twGrain;
  vec4 twSlow=texture2D(twPic,twQ*.31+.13);twQ+=(twSlow.ba-.5)*(.030+.050*vTwH);                 // every tuft leans its own way, more so at its ends
  vec4 twHair=texture2D(twPic,twQ);float twTall=twHair.r*(.70+.62*twSlow.b);
- if(twTall<vTwH*.86)discard;
- diffuseColor.rgb=pow(vTwCol.rgb,vec3(2.2))*mix(.60,1.17,smoothstep(.05,1.0,vTwH))*(.90+.20*twHair.g)*(.93+.14*twSlow.a);`);};
- m.customProgramCacheKey=()=>'tale-wool-3';
+ // the lowest layer is closed, so that few layers do not leave islands of bare skin
+ if(twTall<(vTwH*twCount-1.0)/max(1.0,twCount-1.0)*.86)discard;float twDeep=smoothstep(2.0,8.0,twCount);
+ diffuseColor.rgb=pow(vTwCol.rgb,vec3(2.2))*twTone*mix(mix(.92,.62,twDeep),mix(1.02,1.16,twDeep),smoothstep(.05,1.0,vTwH))*(1.0+mix(.10,.24,twDeep)*(twHair.g-.5))*(.93+.14*twSlow.a);`);};
+ m.customProgramCacheKey=()=>'tale-wool-4';
  const mesh=new THREE.SkinnedMesh(g,m);mesh.name='Tale wool';mesh.bind(skin.skeleton,skin.bindMatrix);mesh.bindMode=skin.bindMode;mesh.frustumCulled=skin.frustumCulled;mesh.castShadow=false;mesh.receiveShadow=true;mesh.position.copy(skin.position);mesh.quaternion.copy(skin.quaternion);mesh.scale.copy(skin.scale);mesh.matrixAutoUpdate=skin.matrixAutoUpdate;mesh.matrix.copy(skin.matrix);if(skin.boundingSphere)mesh.boundingSphere=skin.boundingSphere;(skin.parent||inst.scene).add(mesh);group.push(mesh);
  // --- the tufts, every one a plume that moves with the skin it grows on
  const L=leaf(THREE,3),N=at.length,V=L.pos.length/3,pos=new Float32Array(N*V*3),nor=new Float32Array(N*V*3),uv=new Float32Array(N*V*2),col=new Float32Array(N*V*3),seed=new Float32Array(N*V),si=new Uint16Array(N*V*4),sw=new Float32Array(N*V*4),idx=new Uint32Array(N*L.idx.length),n=new THREE.Vector3(),d=new THREE.Vector3(),w=new THREE.Vector3(),up=new THREE.Vector3(),c=new THREE.Color(),rnd=random(99),NOR=src.attributes.normal,SI=src.attributes.skinIndex,SW=src.attributes.skinWeight;
  for(let k=0;k<N;k++){const i=at[k],long=how[k*2]/255*row.tuft*metre,kind=how[k*2+1];n.fromBufferAttribute(NOR,i).normalize();u.fromBufferAttribute(P,i);
   // it lies the way the coat lies: back and down, over a hoof only down; the down at the wing runs back into it
   d.set((rnd()-.5)*.5,kind===2?-1:kind===1?-.30+(rnd()-.5)*.55:-.62+(rnd()-.5)*.4,kind===2?-.12:-1).addScaledVector(n,-d.dot(n)).normalize().addScaledVector(n,kind===1?.16:kind===2?.30:.24+.18*rnd()).normalize();w.crossVectors(d,n).normalize();up.crossVectors(w,d).normalize();
-  const wide=long*(kind===1?.78:kind===2?.42:.55)*(.8+.4*rnd()),s=rnd(),shade=(.94+.12*rnd());c.setRGB(points[i*4+1]/255,points[i*4+2]/255,points[i*4+3]/255,THREE.SRGBColorSpace).multiplyScalar(shade);
+  const wide=long*(kind===1?.78:kind===2?.42:.55)*(.8+.4*rnd()),s=rnd(),shade=(.94+.12*rnd());c.setRGB(points[i*4+1]/255,points[i*4+2]/255,points[i*4+3]/255,THREE.SRGBColorSpace).multiplyScalar(shade);c.r*=tone[0];c.g*=tone[1];c.b*=tone[2];
   for(let q=0;q<V;q++){const o=k*V+q,x=L.pos[q*3]*long,y=L.pos[q*3+1]*wide-.0015*metre,z=L.pos[q*3+2]*wide;pos[o*3]=u.x+d.x*x+up.x*y+w.x*z;pos[o*3+1]=u.y+d.y*x+up.y*y+w.y*z;pos[o*3+2]=u.z+d.z*x+up.z*y+w.z*z;
    // lit like the skin below it, with only a little of its own roundness
    const X=L.nor[q*3],Y=L.nor[q*3+1],Z=L.nor[q*3+2];v.copy(n).multiplyScalar(1.4).addScaledVector(d,X*.5).addScaledVector(up,Y*.5).addScaledVector(w,Z*.45).normalize().toArray(nor,o*3);uv[o*2]=L.uv[q*2];uv[o*2+1]=L.uv[q*2+1];c.toArray(col,o*3);seed[o]=s;for(let e=0;e<4;e++){si[o*4+e]=SI.getComponent(i,e);sw[o*4+e]=SW.getComponent(i,e);}}

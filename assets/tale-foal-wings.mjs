@@ -32,7 +32,7 @@ function cut(name,rows){
 }
 /* skin(y,z): how far out the horse's side is there, in the measure of the wing, seen from its own shoulder. Shut, every
    feather is laid on it, one row over the other, so that the wing rests on her ribs as on a bird's. */
-export function createTaleFoalWings({THREE,plumage='down',coat='#8f8b89',skin=null}){
+export function createTaleFoalWings({THREE,plumage='down',coat='#8f8b89',skin=null,tone=[1,1,1]}){
  const lib=library(THREE),P=TALE_PLUMAGE[plumage],rows=[lib.rows.flight,lib.rows.covert],C=cut(plumage,lib.rows),group=new THREE.Group();group.name='Tale foal wings';
  const down=plumage==='down'?downPlumes(THREE,lib.rows.covert.length):null,half=lib.rows.covert.filter(r=>!r.lod).length;
  // how high each one lies over the skin when the wing is shut
@@ -43,7 +43,7 @@ export function createTaleFoalWings({THREE,plumage='down',coat='#8f8b89',skin=nu
   // Down has no shaft and no hard shade; the feather shader reads that from a number below nothing.
   const fixed=rows.map((list,kind)=>{const from=u.geos[0][kind].getAttribute('fwFixed'),a=from.array.slice();list.forEach((r,i)=>{const c=C[kind][i];a[i*4]*=c.long/c.wide;if(c.downy){a[i*4+1]=0;a[i*4+3]=-1;}else a[i*4+1]*=1-P.down*.7;});return new THREE.InstancedBufferAttribute(a,4);});
   for(const level of u.geos)level.forEach((g,kind)=>g.setAttribute('fwFixed',fixed[kind]));
-  const col=k=>new THREE.Color(P[k]),fluff=col('fluff'),cov=col('cov'),feather=col('feather'),tip=col('tip'),mine=new THREE.Color(coat),c=new THREE.Color();
+  const dim=c=>{c.r*=tone[0];c.g*=tone[1];c.b*=tone[2];return c;},col=k=>dim(new THREE.Color(P[k])),fluff=col('fluff'),cov=col('cov'),feather=col('feather'),tip=col('tip'),mine=dim(new THREE.Color(coat)),c=new THREE.Color();
   rows.forEach((list,kind)=>{list.forEach((r,i)=>{const h=((i*3571+5)%983)/983-.5;
     if(C[kind][i].downy)c.copy(fluff).lerp(mine,r.body?.75:.45*(1-r.span)).multiplyScalar(1+h*.22);else c.copy(cov).lerp(feather,kind?Math.pow(r.c,1.6):1).multiplyScalar(1+h*(kind?.15:.07));
     c.toArray(u.colors[kind].array,i*3);});u.colors[kind].needsUpdate=true;});

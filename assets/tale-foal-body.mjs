@@ -5,9 +5,9 @@ import {configureNativeCustomization} from './native-horse-customization.js?v=ho
 import {loadTaleWool,growTaleWool} from './tale-foal-wool.mjs?v=tale-foal-1';
 import {createTaleFoalWings,wrapGrownWings} from './tale-foal-wings.mjs?v=tale-foal-1';
 export const TALE_STEPS=Object.freeze([
- Object.freeze({step:1,key:'tale-foal-1',look:'foal-1',withers:.96,wing:.45,plumage:'down',coat:'#7f7570'}),
- Object.freeze({step:2,key:'tale-foal-2',look:'foal-2',withers:1.12,wing:.54,plumage:'first',coat:'#96908c'}),
- Object.freeze({step:3,key:'tale-foal-3',look:'foal-3',withers:1.38,wing:.92,plumage:'long',coat:'#b0adaa'}),
+ Object.freeze({step:1,key:'tale-foal-1',look:'foal-1',withers:.96,wing:.45,plumage:'down',coat:'#7f7570',tone:Object.freeze([.60,.615,.65])}),
+ Object.freeze({step:2,key:'tale-foal-2',look:'foal-2',withers:1.12,wing:.54,plumage:'first',coat:'#96908c',tone:Object.freeze([.74,.75,.78])}),
+ Object.freeze({step:3,key:'tale-foal-3',look:'foal-3',withers:1.38,wing:.92,plumage:'long',coat:'#b0adaa',tone:Object.freeze([.88,.885,.905])}),
 ]);
 const catalogs=new WeakMap(),woolRows=new Map(),woolReady=new Map();
 /** Tell the horse library about the foal. Nothing big is fetched here, only the list of her files. */
@@ -31,7 +31,7 @@ const boneOf=(inst,name)=>inst.bones.find(b=>b.name===name);
 export function dressTaleFoal({THREE,inst,step}){
  const S=TALE_STEPS[step-1],scene=inst.scene,hidden=[];
  scene.traverse(o=>{if(o.isSkinnedMesh&&[13895,5092].includes(o.geometry.attributes.position.count)){o.visible=false;hidden.push(o);}});
- const hide=inst.skin.material;if('sheen'in hide){hide.sheen=.6;hide.sheenRoughness=.85;hide.sheenColor.set('#d8cfc8');hide.roughness=.97;hide.specularIntensity=.14;}
+ const hide=inst.skin.material;hide.color.setRGB(...S.tone);if('sheen'in hide){hide.sheen=.34;hide.sheenRoughness=.80;hide.sheenColor.set('#a8a4a2');hide.roughness=.97;hide.specularIntensity=.14;}
  scene.updateWorldMatrix(true,true);
  const local=S.withers/Math.abs(scene.scale.y||1),spine=boneOf(inst,'spine_04_012'),at=scene.worldToLocal(spine.getWorldPosition(new THREE.Vector3())),mount=new THREE.Group();mount.name='Tale foal wing mount';
  mount.position.set(0,local*.915,at.z+local*.035);
@@ -39,7 +39,7 @@ export function dressTaleFoal({THREE,inst,step}){
  // How broad she is there, measured on her own skin.
  const p=new THREE.Vector3(),q=inst.skin.geometry.attributes.position,into=scene.matrixWorld.clone().invert().multiply(inst.skin.matrixWorld);let half=0;inst.skin.skeleton.update();
  for(let i=0;i<q.count;i++){inst.skin.getVertexPosition(i,p).applyMatrix4(into);if(p.x>half&&Math.abs(p.y-mount.position.y)<.05&&Math.abs(p.z-mount.position.z)<.09)half=p.x;}
- const out=(half-local*.012)/scale,skin=sideOf(THREE,inst,mount,scale,out),wings=createTaleFoalWings({THREE,plumage:S.plumage,coat:S.coat,skin}),wool=growTaleWool({THREE,inst,wool:woolReady.get(S.key),withers:S.withers});softHair(inst);mount.add(wings.group);
+ const out=(half-local*.012)/scale,skin=sideOf(THREE,inst,mount,scale,out),wings=createTaleFoalWings({THREE,plumage:S.plumage,coat:S.coat,skin,tone:S.tone}),wool=growTaleWool({THREE,inst,wool:woolReady.get(S.key),withers:S.withers,tone:S.tone});softHair(inst,S.tone);mount.add(wings.group);
  for(const set of wings.pairs)for(const w of set.pair)w.position.x=w.userData.sgn*out;
  scene.add(mount);scene.updateWorldMatrix(true,true);spine.attach(mount);
  const light=coarser(THREE,inst);return {wings,mount,half:half*Math.abs(scene.scale.y||1),hidden,step:S,wool,far:light.far,dispose(){light.drop();wool?.dispose();}};
@@ -54,9 +54,12 @@ function sideOf(THREE,inst,mount,scale,out){
  return (y,z)=>{const a=Math.max(0,Math.min(NY-1.001,(y-Y0)/D)),b=Math.max(0,Math.min(NZ-1.001,(z-Z0)/D)),j=a|0,k=b|0,u=a-j,v=b-k,n=j*NZ+k;return (x[n]*(1-v)+x[n+1]*v)*(1-u)+(x[n+NZ]*(1-v)+x[n+NZ+1]*v)*u-out;};
 }
 /* Baby hair does not shine, and it is paler toward its ends. */
-function softHair(inst){
- inst.scene.traverse(o=>{if(!o.isSkinnedMesh||o===inst.skin||!o.geometry.userData.nativeLookHair)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.userData.taleSoft)continue;m.userData.taleSoft=true;m.roughness=.95;m.specularIntensity=.22;m.envMapIntensity=.55;m.anisotropy=.15;m.sheen=.4;m.sheenRoughness=.8;m.sheenColor?.set('#d8cfc8');const before=m.onBeforeCompile,key=m.customProgramCacheKey();
-  m.onBeforeCompile=function(sh,r){before?.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <alphamap_fragment>','diffuseColor.rgb*=mix(.86,1.62,smoothstep(.30,.98,vMapUv.y));\n#include <alphamap_fragment>');};m.customProgramCacheKey=()=>key+'|tale-soft-1';m.needsUpdate=true;}});
+function softHair(inst,tone){
+ const box=inst.skin.geometry.boundingBox||(inst.skin.geometry.computeBoundingBox(),inst.skin.geometry.boundingBox),low=box.min.y,tall=box.max.y-low,leg={value:{x:low+tall*.09,y:low+tall*.17}};
+ inst.scene.traverse(o=>{if(!o.isSkinnedMesh||o===inst.skin||!o.geometry.userData.nativeLookHair)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.userData.taleSoft)continue;m.userData.taleSoft=true;m.roughness=.95;m.specularIntensity=.22;m.envMapIntensity=.55;m.anisotropy=.15;m.sheen=.4;m.sheenRoughness=.8;m.sheenColor?.set('#c4bfbb');m.color.multiplyScalar((tone[0]+1)*.5);const before=m.onBeforeCompile,key=m.customProgramCacheKey();
+  m.onBeforeCompile=function(sh,r){before?.call(this,sh,r);sh.uniforms.taleLeg=leg;sh.vertexShader='varying float vTaleY;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTaleY=position.y;');
+   // over the hooves it is as dark as her legs
+   sh.fragmentShader='uniform vec2 taleLeg;varying float vTaleY;\n'+sh.fragmentShader.replace('#include <alphamap_fragment>','float taleUp=smoothstep(taleLeg.x,taleLeg.y,vTaleY);diffuseColor.rgb*=mix(mix(.42,.62,vMapUv.y),mix(.86,1.62,smoothstep(.30,.98,vMapUv.y)),taleUp);\n#include <alphamap_fragment>');};m.customProgramCacheKey=()=>key+'|tale-soft-2';m.needsUpdate=true;}});
 }
 /* The coarse skin for far away: the same points and bones, only fewer triangles between them. Points that lie in the
  * same small box of the resting body are taken together, so no new shape has to be loaded. */

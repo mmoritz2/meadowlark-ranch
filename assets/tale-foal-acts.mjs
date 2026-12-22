@@ -17,7 +17,7 @@ const hump=(t,a,b,c,d)=>smooth((t-a)/(b-a))*(1-smooth((t-c)/(d-c)));
 function down(e,{roll=7,side=1}={}){
  // The chest sinks over standing feet until the knees are down, then the hocks bend and she lets herself fall the last bit.
  const kneel=smooth(e/.42),front=smooth((e-.20)/.26),hind=smooth((e-.44)/.40),settle=smooth((e-.42)/.46);
- return {y:-.33*kneel-.41*settle,z:-.05*kneel*(1-settle),pitch:24*kneel*(1-settle)+1.5*settle,roll:side*roll*smooth((e-.60)/.40),ground:clamp(e*6),neckLow:-14*kneel*(1-settle)+4*settle,neckHigh:-4*kneel,head:4*kneel*(1-settle)-3*settle,tail:-6*settle,tailSide:10*side*settle,front:{fold:front,z:-.05*kneel},hind:{fold:hind,z:.10*kneel*(1-hind)}};
+ return {y:-.33*kneel-.41*settle,z:-.05*kneel*(1-settle),pitch:24*kneel*(1-settle)+1.5*settle,roll:side*roll*smooth((e-.60)/.40),ground:clamp(e*6),sit:smooth((e-.80)/.20),neckLow:-14*kneel*(1-settle)+4*settle,neckHigh:-4*kneel,head:4*kneel*(1-settle)-3*settle,tail:-6*settle,tailSide:10*side*settle,front:{fold:front,z:-.05*kneel},hind:{fold:hind,z:.10*kneel*(1-hind)}};
 }
 const over=(a,b)=>{const o={...a};for(const [k,v]of Object.entries(b))o[k]=typeof v==='object'&&v&&!Array.isArray(v)&&typeof o[k]==='object'?{...o[k],...v}:v;return o;};
 /* front and hind mean both feet of the pair. */
@@ -28,11 +28,11 @@ const blend=(a,b,k)=>{const o={};for(const q of new Set([...Object.keys(a),...Ob
 function gettingUp(u,{side=1,tries=1}={}){
  const t=u+(tries?0:2.3);                      // without the failed try she begins at the second one
  const push=key(t,[[0,0],[.75,0],[1.45,1],[1.62,.92],[2.05,.08],[2.45,.10],[3.15,1],[9,1]]),reach=key(t,[[0,0],[.70,1],[9,1]])*(1-smooth((t-2.55)/.75)),stand=key(t,[[0,0],[3.05,0],[3.95,1],[9,1]]),sway=hump(t,3.2,3.8,4.5,5.7),plant=smooth((push-.15)/.55);
- const free=1-stand,out=1-smooth((t-3.35)/.25);
+ const free=1-stand,out1=smooth(t/.34),forth=t<.10?0:1,out=1-smooth((t-3.35)/.25);
  // The forehooves are set down well in front of her; then she comes forward over them and takes her first steps.
- return {travel:.17*smooth((t-2.75)/1.0),stance:out>0?{FL:{z:.27*out+(side>0?.04:0)*out,x:.055},FR:{z:.27*out+(side>0?0:.04)*out,x:.055}}:sway>.1?{FL:{x:.03},FR:{x:.03},HL:{x:.05},HR:{x:.05}}:null,y:-.72*free+.30*push*free-.05*sway,z:.05*reach*free,pitch:-24*push*free+9*hump(t,3.0,3.45,3.6,4.1),roll:side*7*free*(1-push)+sin(t*7.3)*4.6*sway,bend:sin(t*5.1)*3*sway,ground:clamp(free*4),
+ return {travel:.34*smooth((t-2.70)/1.05),stance:out>0?{FL:{z:(.50*forth-.06*(1-forth)+(side>0?.05:0))*out,x:.055},FR:{z:(.50*forth-.06*(1-forth)+(side>0?0:.05))*out,x:.055}}:sway>.1?{FL:{x:.03},FR:{x:.03},HL:{x:.05},HR:{x:.05}}:null,y:-.72*free+.30*push*free-.05*sway,z:.05*reach*free,pitch:-24*push*free+9*hump(t,3.0,3.45,3.6,4.1),roll:side*7*free*(1-push)+sin(t*7.3)*4.6*sway,bend:sin(t*5.1)*3*sway,ground:clamp(free*4),sit:1-smooth((t-2.62)/.50),
   neckLow:-6*free-12*push*free+10*hump(t,2.9,3.35,3.6,4.2),neckHigh:-8*push*free,head:8*push*free,headYaw:sin(t*3.1)*4*sway,ears:14*push*free,earsOut:18*sway,tail:22*push,tailSide:sin(t*6)*14*sway,
-  front:{fold:clamp(1-reach-push,0,1)*free,reach:reach*free*(1-push*.95),plant:Math.max(stand,plant),x:.03*sway},hind:{fold:free,plant:stand,x:.06*sway,z:-.05*sway+.05*free}};
+  front:{fold:(1-out1)*free,plant:Math.max(stand,plant,out1),x:.03*sway},hind:{fold:free,plant:stand,x:.06*sway,z:-.05*sway+.05*free}};
 }
 /* The acts. s: how long. pause: where it waits when it is to be held. top: may be laid over lying down.
    run(t,c) with t in seconds; c {side,at,size,seed,held}. Beside the pose it may say:
@@ -65,7 +65,7 @@ export const ACTS=Object.freeze({
   // over her nose and once round, then a moment of wondering, then up again
   const go=smooth((t-.18)/1.17),turn=360*key(t,[[0,0],[.14,.01],[.62,.34],[1.00,.74],[1.38,1],[9,1]]),rolling=hump(t,.12,.34,1.05,1.36),lie=key(t,[[0,0],[1.0,0],[1.32,1],[9,1]]),up=t-2.15;
   const dazed=hump(t,1.3,1.5,2.0,2.4);
-  const rolled=(()=>({travel:1.12*go,pitch:turn,y:-.62*smooth(t/.45)-.12*lie,ground:1,arch:9*rolling,neckLow:62*rolling+4*lie,neckHigh:24*rolling,head:30*rolling+sin(t*9)*3*dazed,neckRoll:sin(t*8)*6*dazed,legs:{plant:0},front:{plant:0,fold:clamp(.62*rolling+lie*.25),reach:lie*.75,x:.02},hind:{plant:0,fold:clamp(.55*rolling+lie),x:.03*rolling},ears:18*rolling+22*dazed,earsOut:30*dazed,lids:.8*rolling+.2*dazed,tail:30*rolling,wing:{open:.30*rolling,show:.4*lie},cue:t>.5&&t<.6?'thump':null}))();if(up<=0)return rolled;
+  const rolled=(()=>({travel:1.12*go,pitch:turn,y:-.62*smooth(t/.45)-.12*lie,ground:1,sit:lie,arch:9*rolling,neckLow:62*rolling+4*lie,neckHigh:24*rolling,head:30*rolling+sin(t*9)*3*dazed,neckRoll:sin(t*8)*6*dazed,legs:{plant:0},front:{plant:0,fold:clamp(.62*rolling+lie),x:.02},hind:{plant:0,fold:clamp(.55*rolling+lie),x:.03*rolling},ears:18*rolling+22*dazed,earsOut:30*dazed,lids:.8*rolling+.2*dazed,tail:30*rolling,wing:{open:.30*rolling,show:.4*lie},cue:t>.5&&t<.6?'thump':null}))();if(up<=0)return rolled;
   // and up again: out of the pose she came to lie in
   const o=gettingUp(up,{side:c.side,tries:0}),k=smooth(up/.55),q=blend({...rolled,pitch:0,front:{...rolled.front,plant:0},hind:{...rolled.hind,plant:0},legs:undefined},{...o,travel:1.12+o.travel},k);delete q.legs;
   return {...q,wing:{show:.4*(1-smooth((up-.3)/1.2)),ruffle:hump(up,1.4,1.7,2.2,2.7)},cue:null};}},
