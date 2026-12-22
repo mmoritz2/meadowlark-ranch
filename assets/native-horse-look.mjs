@@ -13,7 +13,7 @@ export function nativeLookProfile(spec,looks,key=spec?.id){
  const look=looks?.breeds?.[key];if(!look||!spec?.nativeRoster||!spec.nativeVariant)return null;
  return {...spec,...(look.fitScale?{fitScale:look.fitScale}:{}),nativeSourceSeat:look.sourceSeat,nativeNeutralCoatFile:looks.neutral.file,
   nativeVariant:{...spec.nativeVariant,file:look.file,sha256:look.sha256,byteLength:look.byteLength,meshes:look.meshes,coat:look.coat,sourceSeat:look.sourceSeat,groom:null},
-  nativeLook:{version:NATIVE_HORSE_LOOK_VERSION,relief:look.relief,strands:looks.strands,neutral:looks.neutral,groom:look.groom,skin:look.skin,carriage:look.carriage,finish:look.finish,frame:look.frame||null}};
+  nativeLook:{version:NATIVE_HORSE_LOOK_VERSION,relief:look.relief,strands:looks.strands,neutral:looks.neutral,groom:look.groom,skin:look.skin,carriage:look.carriage,proud:!!look.proud,finish:look.finish,frame:look.frame||null}};
 }
 /** Swap the shape, coat and hair records of the breeds that have a look. Returns the plain ones by key. */
 export function nativeLookProfiles(breeds,looks){
@@ -78,7 +78,9 @@ const D=Math.PI/180,smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
  * forward to gallop and jump, and drop it completely to graze, drink or lie down. */
 export const CARRIAGE_SHARE=Object.freeze({rest:1,stand:1,walk:.92,trot:1,canterLeft:.92,canterRight:.92,gallopLeft:.62,gallopRight:.62,jump:.55,sit:.8});
 /** Holds the neck and head as the breed does, on top of any clip. Call beforePose ahead of
- * the mixer and afterPose straight after it, before matrices are brought up to date. */
+ * the mixer and afterPose straight after it, before matrices are brought up to date.
+ * A proud breed keeps the base of its neck up at the gallop too and opens its throat there, so its
+ * crest stays one bow and its cheek free of the neck. */
 export function createNativeHorseCarriage({THREE,root,profile}={}){
  const turns=profile?.nativeLook?.carriage;if(!THREE||!root||!turns)return null;
  root.updateWorldMatrix(true,true);const rootInverse=new THREE.Matrix4().copy(root.matrixWorld).invert(),rows=[];
@@ -86,10 +88,10 @@ export function createNativeHorseCarriage({THREE,root,profile}={}){
   const bone=root.getObjectByName(name);if(!bone?.isBone)return null;
   // The horse's own side axis, seen from the joint at rest.
   const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(new THREE.Matrix4().multiplyMatrices(rootInverse,bone.matrixWorld)));
-  rows.push({bone,axis:new THREE.Vector3(1,0,0).applyQuaternion(q.invert()).normalize(),angle:-degrees*D,mixed:new THREE.Quaternion()});
+  rows.push({bone,keep:profile.nativeLook.proud?degrees>0?1:2:0,axis:new THREE.Vector3(1,0,0).applyQuaternion(q.invert()).normalize(),angle:-degrees*D,mixed:new THREE.Quaternion()});
  }
  const turn=new THREE.Quaternion();let applied=false,share=1;
  function beforePose(){if(!applied)return;for(const r of rows)r.bone.quaternion.copy(r.mixed);applied=false;}
- function afterPose(amount=1){beforePose();share=smooth(amount);if(share<1e-4)return;for(const r of rows){r.mixed.copy(r.bone.quaternion);r.bone.quaternion.multiply(turn.setFromAxisAngle(r.axis,r.angle*share)).normalize();}applied=true;}
+ function afterPose(amount=1){beforePose();share=smooth(amount);if(share<1e-4)return;const high=smooth(amount/.6);for(const r of rows){r.mixed.copy(r.bone.quaternion);r.bone.quaternion.multiply(turn.setFromAxisAngle(r.axis,r.angle*(r.keep===1?high:r.keep===2?share*share:share))).normalize();}applied=true;}
  return {beforePose,afterPose,reset:beforePose,get share(){return applied?share:0;}};
 }

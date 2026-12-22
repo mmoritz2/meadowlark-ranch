@@ -1,6 +1,7 @@
 """What makes each horse itself. Lengths in metres, angles in degrees, scales as factors.
 
 carriage: how the neck and head are carried (turn at each joint, base first, + lifts).
+proud: keeps the lift at the base of the neck at the gallop and over a jump too.
 neck: ventral/side thickness at base, middle and throat. topline: the single clean arch from
 withers to poll as the horse stands, (z, y); the crest is raised or lowered to lie on it.
 
@@ -57,7 +58,7 @@ BREEDS = {
     # Pegasus: the horse of the legends. A baroque body, short in the back and deep in the chest, a high
     # arched neck, clean dry bone, a small noble head with large dark eyes, and hair to its knees.
     'pegasus': dict(
-        withers=1.68, frame=dict(legs=1.01, neck=1.28, back=-.095), carriage=[7, 11, 8, -7, -13, -14], arch=(49, -2, .42, .45), poll=.006,
+        proud=True, withers=1.68, frame=dict(legs=1.01, neck=1.28, back=-.095), carriage=[7, 11, 8, -7, -13, -14], arch=(49, -2, .42, .45), poll=.006,
         back=dict(withers=.028, dip=.0, loin=.006), neck=dict(under=(1.06, .90, .90), side=(1.14, 1.05, .86), throat=.95, slim=.105),
         chest=dict(deep=.055, wide=1.15, prow=.045, shoulder=.022), barrel=dict(wide=1.12, deep=.038, tuck=.014), quarters=dict(wide=1.13, round=.019, back=.004, slope=-.005, full=.026, ham=.018), dock=-.010,
         legs=dict(arm=1.18, knee=1.07, cannon=1.04, fetlock=1.06, hoof=1.05, gaskin=1.24, hock=1.07),

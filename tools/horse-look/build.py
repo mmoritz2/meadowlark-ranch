@@ -126,7 +126,7 @@ def make(H, key, atlas, parts, neutral=False):
     relief = webp(OUT / f'{key}-relief.webp', pic * .5 + .5, quality=93, method=6); paint = webp(OUT / f'{key}-coat.webp', coat.enc(atlas.picture(coat.paint(key, breed, s, pts, height, sky))), COAT, quality=95 if breed['coat'].get('kind') == 'pearl' else 88, method=6)
     if neutral: webp(OUT / 'neutral.webp', coat.enc(atlas.picture(coat.neutral(s, pts, height, sky))), COAT, quality=86, method=6)
     seat = B['seat'] - TRANSLATION
-    row = dict(id=key, file=f'./models/horse-look/{key}.bin', sha256=hashlib.sha256(blob).hexdigest(), byteLength=len(blob), meshes=records, skin=skin, groom=groomed, coat=dict(paint, hairColorLinear=list(breed.get('hair') or HAIR[key])), relief=relief, carriage=dict(zip(CARRIAGE, breed['carriage'])), finish=breed.get('finish') or FINISH[key], sourceSeat=seat.tolist(), triangles=int(len(h['index'])))
+    row = dict(id=key, file=f'./models/horse-look/{key}.bin', sha256=hashlib.sha256(blob).hexdigest(), byteLength=len(blob), meshes=records, skin=skin, groom=groomed, coat=dict(paint, hairColorLinear=list(breed.get('hair') or HAIR[key])), relief=relief, carriage=dict(zip(CARRIAGE, breed['carriage'])), finish=breed.get('finish') or FINISH[key], sourceSeat=seat.tolist(), triangles=int(len(h['index'])), **(dict(proud=True) if breed.get('proud') else {}))
     if breed.get('frame'):
         # bone lengths, and the size in the game: the withers stand where the breed's own height says
         z = H.rest['parts'][BODY]['p'][:, 2]; row.update(frame={k: [round(float(v), 6) for v in d] for k, d in B['field'].frame.offsets.items()}, fitScale=round(float(breed['withers'] / (B['skin'][(z > .22) & (z < .32), 1].max() + .045)), 6))
