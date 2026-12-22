@@ -21,7 +21,7 @@ function curve(P){
 }
 /** The whole way, worked out before she leaves the ground: every STEP metres a place, a height and a speed. */
 export function planFoalFlight({path,speed=8,heading=null,startSpeed=null,ground=null,size=1}={}){
- const STEP=.12,A=FOAL_AIR,P=(path||[]).filter(p=>p&&[p.x,p.y,p.z].every(Number.isFinite)).filter((p,i,a)=>!i||Math.hypot(p.x-a[i-1].x,p.y-a[i-1].y,p.z-a[i-1].z)>.05).map(p=>({...p}));
+ const STEP=.12,A=FOAL_AIR,P=(path||[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)).map((p,i,a)=>{if(Number.isFinite(p.y))return p;const g=ground?.(p.x,p.z);return {...p,y:(Number.isFinite(g)?g:0)+(p.end==='land'||!i?0:3)};}).filter((p,i,a)=>!i||Math.hypot(p.x-a[i-1].x,p.y-a[i-1].y,p.z-a[i-1].z)>.05).map(p=>({...p}));
  if(P.length<2)return null;
  const last=P.at(-1),land=(path.at(-1)||last).end==='land';if(land&&ground){const g=ground(last.x,last.z);if(Number.isFinite(g))last.y=g;}
  const d01=Math.hypot(P[1].x-P[0].x,P[1].z-P[0].z),first=Number.isFinite(heading)?{x:P[0].x-Math.sin(heading)*d01*.7,y:P[0].y,z:P[0].z-Math.cos(heading)*d01*.7}:null,line=curve(P);

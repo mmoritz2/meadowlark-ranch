@@ -63,3 +63,13 @@ export function createTaleFoalWings({THREE,plumage='down',coat='#8f8b89'}){
   get ready(){return lib.ready;},
   dispose(){if(disposed)return;disposed=true;lib.disposePair(both.pair);if(alone)lib.disposePair(alone.pair);group.removeFromParent();}};
 }
+/** The grown wings as they are, only that either one may open alone. */
+export function wrapGrownWings({THREE,fantasy}){
+ const pair=fantasy?.pair;if(!pair)return null;const lib=library(THREE);let alone=null,gone=false;
+ return {plumage:'grown',group:fantasy.wingMount,get pairs(){return alone?[pair,alone]:[pair];},get ready(){return lib.ready;},
+  pose(left,right,t){if(gone)return;const same=!right||right===left||Math.abs(right.open-left.open)<.002&&Math.abs((right.motion?.show||0)-(left.motion?.show||0))<.002&&right.beat===left.beat;
+   if(!same&&!alone){alone=lib.build({shoulder:true,coat:fantasy.appearance?.body||null});alone.forEach((w,i)=>{w.position.copy(pair[i].position);fantasy.wingMount.add(w);});}
+   if(alone){pair[1].visible=same;alone[0].visible=false;alone[1].visible=!same;}
+   lib.pose(pair,left.open,left.beat,t,left.motion);if(!same)lib.pose(alone,right.open,right.beat,t,right.motion);},
+  dispose(){if(gone)return;gone=true;if(alone){lib.disposePair(alone);for(const w of alone)w.removeFromParent();}}};
+}

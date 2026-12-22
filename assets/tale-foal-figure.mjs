@@ -29,19 +29,19 @@ export function createFoalFigure({THREE,inst,withers=.96,ground=()=>0,wings=null
  function update(dt,s){
   dt=clamp(Number(dt)||0,0,.1);clock+=dt;old.copy(pos);pos.set(s.x,s.y,s.z);const turnRate=s.turnRate||0;heading=s.heading;
   for(const k of ['fear','joy','tired']){mood[k]=clamp(s.mood?.[k]||0);feel[k]=ease(feel[k],mood[k],1.6,dt);}
-  const act=s.act||null,air=s.air||null,speed=s.speed||0,moving=!air&&speed>.06,flat=!air&&!(act&&act.air);
+  const act=s.act||null,air=s.air||null,speed=s.speed||0,moving=!air&&speed>.06,flat=!air;
   // -- the clip of the moment and its rhythm
-  const quick=1-.12*heavy;pace=moving?paceFor(speed,withers,pace?.name):null;if(pace)pace.rate*=1;
-  const gait=air?(air.phase==='run'?'canter':'stand'):pace?pace.name:Math.abs(turnRate)>.25&&steps.busy?'stand':'stand';motion.set(gait);
+  const quick=1-.12*heavy;pace=moving?paceFor(speed,withers,pace?.name):null;if(pace&&heavy)pace.rate*=.96;
+  const gait=pace?pace.name:'stand';motion.set(gait);
   const rec=inst.profile.nativeGaits[gait]||inst.profile.nativeGaits[gait+'Left'];
   frame.position.set(0,0,0);group.position.copy(pos);group.rotation.set(0,heading,0);
   // The ground under her fore and hind feet tips her a little.
   const sn=Math.sin(heading),cs=Math.cos(heading),reach=.24*withers;if(flat&&s.level!==1){const a=ground(pos.x+sn*reach,pos.z+cs*reach),b=ground(pos.x-sn*reach*1.2,pos.z-cs*reach*1.2);slope=ease(slope,clamp(Math.atan2(a-b,reach*2.2),-.5,.5),7,dt);}else slope=ease(slope,0,3,dt);
   frame.rotation.x=-slope*.72;group.updateWorldMatrix(true,true);
-  rig.restore();motion.setTurn(clamp(turnRate/1.6,-1,1));motion.update(dt,{rate:rec&&pace?pace.rate*rec.durationS:rec&&air?1.1:quick});
+  rig.restore();motion.setTurn(clamp(turnRate/1.6,-1,1));motion.update(dt,{rate:rec&&pace?pace.rate*rec.durationS:quick});
   // -- where the hooves are
   const vx=sn*speed,vz=cs*speed;
-  if(air&&air.phase!=='run'){airborne=true;touchdown=0;}
+  if(air){airborne=true;touchdown=0;}
   else if(airborne){airborne=false;for(const f of LEGS){v.copy(rig.legs[f].at||neutral[f]);frame.localToWorld(v);steps.settle(f,v.x,v.z);}}
   if(!airborne)touchdown+=dt;
   // A hoof that is off the ground in this act comes down where she is by then, not where it left.
@@ -53,7 +53,6 @@ export function createFoalFigure({THREE,inst,withers=.96,ground=()=>0,wings=null
   if(s.over?.pose)for(const k of TOP)want[AT[k]]+=s.over.pose[AT[k]];
   if(air){const tuck=air.legs||0,hang=1-tuck,o=degrees({pitch:-air.pitch*57.3,roll:air.bank*57.3,yaw:0,neckLow:4*air.glide-6*air.flare,neckHigh:-2,head:-3,ears:10+8*clamp(air.speed/8),tail:16+10*air.glide,tailSide:-air.bank*14,arch:-2*air.glide,front:{plant:0,fold:.80*tuck,z:.05*hang+.05*air.flare,y:.03*air.flare},hind:{plant:0,fold:.26*tuck,z:-.15*tuck-.03+.09*air.flare,y:.05*tuck}});
    const loose=Math.sin(clock*2.3)*.5+Math.sin(clock*3.9)*.5;o[AT['FL.z']]+=.012*loose;o[AT['HR.z']]+=.02*loose;o[AT['HL.z']]-=.02*loose;
-   if(air.phase==='run'){for(const f of LEGS){o[AT[f+'.plant']]=1;o[AT[f+'.fold']]=0;o[AT[f+'.z']]=0;o[AT[f+'.y']]=0;}}
    const body=['pitch','roll','tail','tailSide','arch'];if(act?.pose){for(const k of body)want[AT[k]]+=o[AT[k]];}else for(let i=0;i<want.length;i++)want[i]=o[i]+(s.over&&TOP.includes(POSE[i])?s.over.pose[i]:0);}
   if(blend<1){blend=Math.min(1,blend+dt/blendS);const k=smooth(blend);for(let i=0;i<shown.length;i++)shown[i]=mix(from[i],want[i],k);}else shown.set(want);
   own.set(shown);const busy=act?1:0,alive=1-clamp((shown[AT['FL.fold']]+shown[AT['HL.fold']]))*.5,f=feel.fear,j=feel.joy,q=feel.tired;
@@ -77,13 +76,13 @@ export function createFoalFigure({THREE,inst,withers=.96,ground=()=>0,wings=null
  }
  const blink=t=>{const b=t%5.7;let x=0;for(const a of [1.3,3.9,4.25]){const u=b-a;if(u>0&&u<.24)x=Math.max(x,u<.08?smooth(u/.08):1-smooth((u-.10)/.14));}return x;};
  function poseWings(dt,s,act,air,speed){
-  const small=clamp((1.68-withers)/.72),pace2=1+.75*small,flying=!!air&&air.phase!=='run',m=wing.update(dt*pace2,{flying,grounded:!flying,speedMps:speed*(1+.6*small),altitude:flying?Math.max(0,air.above??3):0,landing:!!air&&air.flare>.35,phase01:motion.state.phase01}),a=act?.wing||{},b=s.over?.wing||{},g=s.wings||{};
+  const small=clamp((1.68-withers)/.72),pace2=1+.75*small,flying=!!air,m=wing.update(dt*pace2,{flying,grounded:!flying,speedMps:speed*(1+.6*small),altitude:flying?Math.max(0,air.above??3):0,landing:!!air&&air.flare>.35,phase01:motion.state.phase01}),a=act?.wing||{},b=s.over?.wing||{},g=s.wings||{};
   const mods=Object.assign({},b,a);
   // In the air the flight says how hard she works; the beat itself is the wing's own.
   if(flying){m.amp=mix(m.amp,.30+.80*air.work,.75)*(1-.92*air.glide);m.glide=air.glide;m.flare=Math.max(m.flare,air.flare);m.bank=air.bank;}
   const forced=Number.isFinite(g.open)?g.open:mods.open??null;wingOpen=forced===null?ease(wingOpen,0,5,dt):ease(wingOpen,forced,mods.quick?14:7,dt);
   const beating=Math.max(Number.isFinite(g.beat)?g.beat:0,mods.flap||0);flap=ease(flap,beating,9,dt);if(flap>.01)flapAt=(flapAt+dt*mix(.9,2.5+1.4*small,flap))%1;
-  const hang=clamp(Math.max(mods.hang||0,g.hang||0)),run=!!air&&air.phase==='run'?.55*(1-clamp((air.ran||0))):0;
+  const hang=clamp(Math.max(mods.hang||0,g.hang||0)),run=clamp(s.wingsOut||0);
   for(const [side,o]of [[1,left],[-1,right]]){
    const mine=!g.side||g.side===side||!Number.isFinite(g.open)?1:0,cover=s.cover&&s.cover.side===side?s.cover.weight:0,open=Math.max(m.open,(mine?wingOpen:mods.open?wingOpen:0),run,cover*.86);
    o.open=clamp(open);o.beat=flap>.03?flapAt:m.beat;o.motion=Object.assign(o.motion,m,{amp:Math.max(m.amp*(flying?1:o.open>.05?m.amp>0?1:0:0),flap*1.05,(mods.fan||0)*.16),show:Math.max(m.show,mods.show||0),ruffle:Math.max(m.ruffle,mods.ruffle||0),snug:Math.max(m.snug,mods.snug||0),glide:Math.max(m.glide,hang*.0),wave:mods.ruffle?(clock*.8)%1:m.wave,room:1});

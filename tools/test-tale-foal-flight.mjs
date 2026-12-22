@@ -34,6 +34,8 @@ assert(leaned/bends>.93,'leans into the bend: '+leaned/bends);
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;assert(mean(beatUp)>.45&&mean(beatDown)<.18,'beats up, glides down '+mean(beatUp)+' '+mean(beatDown));
 // times on the points are kept, roughly: she may be late in a bend, never early
 {const f=planFoalFlight({path:[{x:0,y:3,z:0,t:0},{x:0,y:4,z:30,t:6},{x:0,y:4,z:60,t:12}],speed:9,heading:0,startSpeed:5});assert(f.timed===2&&Math.abs(f.seconds-12)<1.2,'times '+f.seconds);}
+// a point without a height: the ground for a landing, a little above it on the way
+{const f=planFoalFlight({path:[{x:0,y:2,z:0},{x:5,z:15},{x:0,z:30,end:'land'}],ground:hills});assert(Math.hypot(f.end.x,f.end.z-30)<.01&&Math.abs(f.end.y-hills(0,30))<.01,'lands on a point without a height');}
 assert.equal(createFoalFlight({path:[{x:0,y:0,z:0}]}),null,'one point is no path');assert.equal(createFoalFlight({}),null);
 // by hand: an hour of nonsense, never under the ground, never a jerk
 {let low=1e9,p=null,jump=0;const s=createFoalSteering({x:0,y:4,z:0,ground:hills});for(let i=0;i<60*600;i++){const turn=Math.sin(i*.011)*1.6*(i%700<350?1:-1),lift=i%900<450?-3:Math.cos(i*.02);const o=s.step(1/60,{turn,lift});low=Math.min(low,o.y-hills(o.x,o.z));if(p)jump=Math.max(jump,Math.hypot(o.x-p.x,o.y-p.y,o.z-p.z)-Math.max(o.speed,p.speed)/60);p={...o};}assert(low>.8,'keeps off the ground '+low);assert(jump<.1,'jump '+jump);}

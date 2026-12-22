@@ -54,7 +54,8 @@ class FoalField(shape.Field):
     def neckmap(self, r):
         f = self.f['neck']; t, h = self.neck_coords(r); axis = self.root0 + t[:, None] * self.len0 * self.tan0          # (z, y) on the grown horse's straight neck line
         root = self.trunk(np.array([[0, self.root0[1], self.root0[0]]]))[0]; a = np.radians(f['rise']); c, s = np.cos(a), np.sin(a); tan = np.array([self.tan0[0] * c - self.tan0[1] * s, self.tan0[0] * s + self.tan0[1] * c]); up = np.array([-tan[1], tan[0]])
-        g = np.interp(t, [-.2, 0, .3, .75, 1.1], [1.02, .98, 1, .96, 1.0]) * f['thick']; q = r.copy(); n = np.array([root[2], root[1]]) + (t * self.len0 * f['long'])[:, None] * tan + (h * g)[:, None] * up
+        top = f.get('top', 1.); bow = f.get('arch', 0.) * self.len0 * f['long'] * np.sin(np.pi * np.clip(t, 0, 1)) ** 1.2          # growing up, the neck begins to round itself and gets slim behind the jaw
+        g = np.interp(t, [-.2, 0, .3, .75, .95, 1.1], [1.02, .98, 1, .96 * top, .98 * (1 + top) / 2, 1.0]) * f['thick']; q = r.copy(); n = np.array([root[2], root[1]]) + (t * self.len0 * f['long'])[:, None] * tan + (h * g + bow)[:, None] * up
         q[:, 0] = r[:, 0] * f['wide']; q[:, 1], q[:, 2] = n[:, 1], n[:, 0]; self.neck_turn = (tan, up); return q
 
     def headmap(self, r):

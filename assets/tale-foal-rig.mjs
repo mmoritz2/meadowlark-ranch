@@ -165,6 +165,6 @@ export function createFoalRig({THREE,frame,inst}){
  /** Before the clips move on, everything is put back the way they left it. */
  function restore(){if(!applied)return;for(const j of joints){j.bone.quaternion.copy(j.lq);j.bone.position.copy(j.lp);}for(const l of lids){l.upper.quaternion.copy(l.uq);l.lower.quaternion.copy(l.lq);}applied=false;}
  const toeOf=(f,out=V())=>{const L=legs[f];return out.copy(L.toe).applyQuaternion(L.chain[4].D.clone().multiply(L.chain[4].q0).multiply(L.chain[4].rest.clone().invert())).add(L.chain[4].P);};
- const api={toeOf,measure,read,apply,restore,legs,joints,samples,lidAngle:.9,touch:0,get size(){return size;},joint:n=>byName.get(n)||null,at:(n,out=V())=>out.copy(byName.get(n).P),errors:()=>FEET.map(f=>legs[f].error),muzzleNow,lowest:()=>{readSamples();return {body:lowestOf(false),head:lowestOf(true),bodyPart:partBody.name,headPart:partHead.name};}};
+ const api={toeOf,measure,read,apply,restore,legs,joints,samples,lidAngle:.9,touch:0,get size(){return size;},joint:n=>byName.get(n)||null,/* where things are while she only stands */stands:(n,out=V())=>out.copy(n==='muzzle'?muzzle:byName.get(n).p0),at:(n,out=V())=>out.copy(byName.get(n).P),errors:()=>FEET.map(f=>legs[f].error),muzzleNow,lowest:()=>{readSamples();return {body:lowestOf(false),head:lowestOf(true),bodyPart:partBody.name,headPart:partHead.name};}};
  return api;
 }
