@@ -4,15 +4,15 @@
   "sources": [
     {
       "file": "assets/npc-characters.js",
-      "sha256": "5e7c0349ce4818e150ad23b548d6c683ea1fc59a258ffe3672a2e7d994f3f2cc"
+      "sha256": "2904ba8ff26a8f3e20b6e514d6a88f3437c2da0270b0ac6a9a87cc24d969c72c"
     },
     {
       "file": "assets/resident-library.js",
-      "sha256": "6e38c6120add8f3a13a835631526ff4b349ae0fc450aca114326057c77e1f160"
+      "sha256": "234413ab0db7d223f9a23d1755a1368a6247a9e37376da146a722431a6bde467"
     },
     {
       "file": "assets/resident-cast.js",
-      "sha256": "1148dabe76f60b80d56b936e03cb684374274d36de3de8e64837f81ebbd1099a"
+      "sha256": "85d7f91fd8b2e9a15b2d8e467cbdbe5a9cef1455791ecbee348f311a4a021de6"
     },
     {
       "file": "assets/resident-props.js",
@@ -20,7 +20,7 @@
     },
     {
       "file": "tools/asset-gen/residents/residents.json",
-      "sha256": "465b291824c01ee80f6f0b8755687cfda3e72cb2b28b37c55b626eb3bf30b579"
+      "sha256": "e538d422dac074fb577c607d8dbad1417d7b0d6e3560da4fb796e33378b22f8e"
     },
     {
       "file": "assets/models/residents/motion-f.bin",
@@ -88,7 +88,7 @@
         "pants": "#485e6c",
         "scale": 0.99,
         "resident": "ada",
-        "revision": "e21a3837",
+        "revision": "17f0d586",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -108,8 +108,8 @@
       "files": {
         "albedo": {
           "file": "ada-albedo.png",
-          "bytes": 33837,
-          "sha256": "bb6ad5167828fb4800bb41944507527a24d5e1a4352a306de7264ce708ec0d38"
+          "bytes": 33434,
+          "sha256": "2ea8e489a8b685022688d3d4c2ab1aa38c588756e7f46299463c5b6c744bdabb"
         },
         "normals": {
           "file": "ada-normals.png",
@@ -174,7 +174,7 @@
         "pants": "#3f4145",
         "scale": 1.02,
         "resident": "bea",
-        "revision": "e9aa9878",
+        "revision": "62a811e3",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -194,8 +194,8 @@
       "files": {
         "albedo": {
           "file": "bea-albedo.png",
-          "bytes": 35352,
-          "sha256": "ae3e66727270fbd533828043f67c7666cad28eee7d9f11b3de3d11d35e491807"
+          "bytes": 36317,
+          "sha256": "7c2f1f5925e0739f0578c70b1a3bd924d7f6cfa0ec95bb9a3f7dea13bb32aa57"
         },
         "normals": {
           "file": "bea-normals.png",
@@ -217,7 +217,7 @@
         "pants": "#50566c",
         "scale": 1,
         "resident": "ilse",
-        "revision": "122bba35",
+        "revision": "b0111fe2",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -237,8 +237,8 @@
       "files": {
         "albedo": {
           "file": "ilse-albedo.png",
-          "bytes": 36274,
-          "sha256": "46c3fc2834eabce58a16749b23e9768585e53701cf5a49c709a5e985c400e302"
+          "bytes": 36149,
+          "sha256": "a6141246bde4b5a35efc3ecc29123af0e45f9fbaf0cfc9318b32f0ea8bc35416"
         },
         "normals": {
           "file": "ilse-normals.png",
@@ -260,7 +260,7 @@
         "pants": "#4b5b6b",
         "scale": 1,
         "resident": "posy",
-        "revision": "189ed49e",
+        "revision": "d164e00c",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -280,8 +280,8 @@
       "files": {
         "albedo": {
           "file": "posy-albedo.png",
-          "bytes": 35798,
-          "sha256": "3625355eff04fda1fae82c2292311bdd97d8159ab5fd0df791bb71c01f305012"
+          "bytes": 35588,
+          "sha256": "177984dafa2188c0c72edb4c8799abe1919c5add2c25bd00de92fafc0a67679b"
         },
         "normals": {
           "file": "posy-normals.png",
@@ -303,7 +303,7 @@
         "pants": "#625548",
         "scale": 1,
         "resident": "hollis",
-        "revision": "603ed9ca",
+        "revision": "07be8812",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -323,8 +323,8 @@
       "files": {
         "albedo": {
           "file": "hollis-albedo.png",
-          "bytes": 39972,
-          "sha256": "fbba85dbf0516b35abf3d3545fe208ec064a5fd975bce4d5ce705707e535cfac"
+          "bytes": 40285,
+          "sha256": "aaf0020bd73f948502839ebdc8be98667f847e52148c99201ae08d38f3469f49"
         },
         "normals": {
           "file": "hollis-normals.png",
@@ -346,7 +346,7 @@
         "pants": "#4b5b6b",
         "scale": 1,
         "resident": "rosa",
-        "revision": "28ecc79f",
+        "revision": "ccc9d638",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -366,8 +366,8 @@
       "files": {
         "albedo": {
           "file": "rosa-albedo.png",
-          "bytes": 35800,
-          "sha256": "233b8c4761b0d21d8c5133682d6296239926e492befaf61f8eaeb62ecf18760e"
+          "bytes": 35964,
+          "sha256": "b4e2482897e3f15181c8f2ed4dbb5e11b06cbaaeabc05adb9c63d4aa3b0d12d1"
         },
         "normals": {
           "file": "rosa-normals.png",
@@ -389,7 +389,7 @@
         "pants": "#49484e",
         "scale": 1,
         "resident": "tomas",
-        "revision": "131647ae",
+        "revision": "3a1c3da1",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -409,8 +409,8 @@
       "files": {
         "albedo": {
           "file": "tomas-albedo.png",
-          "bytes": 41354,
-          "sha256": "7ee30e11c7b7981114029ba22f3c007ba5e5b848712c872e6096bc60448de74c"
+          "bytes": 40891,
+          "sha256": "b769831f081482e3c4711dab271dcb8bc3690a304643c92710ccf6e429397796"
         },
         "normals": {
           "file": "tomas-normals.png",
@@ -432,7 +432,7 @@
         "pants": "#625548",
         "scale": 1,
         "resident": "nell",
-        "revision": "e2bf1b8c",
+        "revision": "7c96fd4d",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -452,8 +452,8 @@
       "files": {
         "albedo": {
           "file": "nell-albedo.png",
-          "bytes": 36346,
-          "sha256": "9d7869e76222249a55f03c42cd43dda30aa8e58ddfa36a3237c28beb4d06480d"
+          "bytes": 36197,
+          "sha256": "7f1b4b1000adae77b6d16b4441346a4478583d03155ea7eba3ed29f9bf8cc9d7"
         },
         "normals": {
           "file": "nell-normals.png",
@@ -475,7 +475,7 @@
         "pants": "#514a3f",
         "scale": 0.99,
         "resident": "saddler",
-        "revision": "f013adec",
+        "revision": "0bcbd914",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -495,13 +495,13 @@
       "files": {
         "albedo": {
           "file": "saddler-albedo.png",
-          "bytes": 38838,
-          "sha256": "1e3717b2f5e1851ea74e0c4f671a37e3253ad0f147a515f96fa24aec2ebee523"
+          "bytes": 39680,
+          "sha256": "cdb6781a39723cd024d085d47f0f9f896baf9ea925a1f5ee2a473f01028880cd"
         },
         "normals": {
           "file": "saddler-normals.png",
-          "bytes": 44025,
-          "sha256": "23c9786e118229dc2c9d951c82f724b60c068dfebca33a400003fca1568f7676"
+          "bytes": 44454,
+          "sha256": "8528f1c9ec9862dc2b9fb14d7d07b9d64a32deb447ebe10d1e7df948f6df266a"
         }
       }
     },
@@ -518,7 +518,7 @@
         "pants": "#534e55",
         "scale": 0.97,
         "resident": "june",
-        "revision": "d2f1f57b",
+        "revision": "0b4c9bf7",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -538,13 +538,13 @@
       "files": {
         "albedo": {
           "file": "june-albedo.png",
-          "bytes": 31551,
-          "sha256": "5436ade2ccda9923c9690559e5b1028f32576f8eb9b58f26acab3fd2461ea302"
+          "bytes": 30982,
+          "sha256": "39bd5eba36492ea0e2afb146838e77fee42e6fd94c3d5f4f557cf298fcd3056c"
         },
         "normals": {
           "file": "june-normals.png",
-          "bytes": 37365,
-          "sha256": "03f58bcbef049ab7134a9e86425edb30812e37085b5effe455bb2a6b1b52ba30"
+          "bytes": 35914,
+          "sha256": "949f2421b7a5a66f408002d1f6f79f32d955e7a50f6b9c23ad876c1d53067953"
         }
       }
     },
@@ -647,7 +647,7 @@
         "pants": "#4c5260",
         "scale": 0.98,
         "resident": "rook",
-        "revision": "91e97f27",
+        "revision": "5a6bb294",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -667,8 +667,8 @@
       "files": {
         "albedo": {
           "file": "rook-albedo.png",
-          "bytes": 36203,
-          "sha256": "cd634db7202c4ed82e62f88a4621d44853179db5bdd2466042fbe86acb15c6df"
+          "bytes": 36340,
+          "sha256": "5f2562f7c9945dd59520c6f2e3b926a36e9261e3900c0219734b97868fee9166"
         },
         "normals": {
           "file": "rook-normals.png",
@@ -690,7 +690,7 @@
         "pants": "#536148",
         "scale": 1,
         "resident": "tamsin",
-        "revision": "6b568b54",
+        "revision": "3d96ab0d",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -710,8 +710,8 @@
       "files": {
         "albedo": {
           "file": "tamsin-albedo.png",
-          "bytes": 32824,
-          "sha256": "c55373bf140a1ed87ae7feee13f4f5b56b785740dddace7a5e6ed7597ac4123f"
+          "bytes": 32653,
+          "sha256": "b795bd68f1cde11e86f3255618164e25a5fbc815e0b48b491de7cdea794102b4"
         },
         "normals": {
           "file": "tamsin-normals.png",
@@ -731,9 +731,9 @@
         "eyes": "olive",
         "shirt": "#746785",
         "pants": "#4d4559",
-        "scale": 1,
+        "scale": 1.01,
         "resident": "stallkeep",
-        "revision": "ed581b14",
+        "revision": "375fe608",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -753,13 +753,13 @@
       "files": {
         "albedo": {
           "file": "stallkeep-albedo.png",
-          "bytes": 33026,
-          "sha256": "161924fdaf916b18c6b2cb3f36f6dc09c7990363fedb5f19dadac0bce55e9343"
+          "bytes": 39565,
+          "sha256": "9bee58e57e510f022c0d245c17b9b8abf27607d844707d762b0392e3ed47a67e"
         },
         "normals": {
           "file": "stallkeep-normals.png",
-          "bytes": 37949,
-          "sha256": "43b8dc848b8721cd7bd4107d5fd50d0582cc78573534613265059dc497924551"
+          "bytes": 44953,
+          "sha256": "03e10c88d6d4aebc0508d9f14571866ee9601f80d59ca7636076afa9ebd84199"
         }
       }
     },
@@ -774,9 +774,9 @@
         "eyes": "hazel",
         "shirt": "#b49b60",
         "pants": "#5e6957",
-        "scale": 1,
+        "scale": 0.99,
         "resident": "marta",
-        "revision": "12891e26",
+        "revision": "e6374ec3",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -796,13 +796,13 @@
       "files": {
         "albedo": {
           "file": "marta-albedo.png",
-          "bytes": 32876,
-          "sha256": "8f20e0232ab09087b356200462cd478521f241afd1db57a5f17236226ab6f41a"
+          "bytes": 31711,
+          "sha256": "c4e82f9de651a6074435bc93331a7549d7f3e9914d89746970f9b7e203274ca8"
         },
         "normals": {
           "file": "marta-normals.png",
-          "bytes": 38482,
-          "sha256": "cc01847c89a9c7cc958d2fe57634e2653b9a83e8fb39febb19468aeb688ef8f3"
+          "bytes": 37476,
+          "sha256": "307e04f5c342ec5f44496dd1ed4c293c1f2b2d5ce443e8aab292d81989a01c9a"
         }
       }
     },
@@ -819,7 +819,7 @@
         "pants": "#625548",
         "scale": 1,
         "resident": "cw_pim",
-        "revision": "b63d28c2",
+        "revision": "95388cca",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -839,8 +839,8 @@
       "files": {
         "albedo": {
           "file": "cw_pim-albedo.png",
-          "bytes": 116000,
-          "sha256": "b52050dc8401f008384e9b79b255a7c1dff7014aaca2baa8bc1d2d511725473e"
+          "bytes": 115256,
+          "sha256": "c5354ed31cd5862365e299ac3ee135e9866f7d1e833515b99824fb8c5fb33ba1"
         },
         "normals": {
           "file": "cw_pim-normals.png",
@@ -862,7 +862,7 @@
         "pants": "#49484e",
         "scale": 1,
         "resident": "cw_rosa",
-        "revision": "96c1688b",
+        "revision": "897dfe20",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -882,13 +882,13 @@
       "files": {
         "albedo": {
           "file": "cw_rosa-albedo.png",
-          "bytes": 106995,
-          "sha256": "8ee8f704022fbcfb990a0ba48d09b5950316aa9da0665e250ca6b373e567680d"
+          "bytes": 105345,
+          "sha256": "901741a8193a29355950298065ec3a14fd4b96f2b1cf53687e0d365187cf8e31"
         },
         "normals": {
           "file": "cw_rosa-normals.png",
-          "bytes": 118209,
-          "sha256": "979492e02ee7976064b327bb696dcb0055ad97e04d3fa281306333d74895aa1b"
+          "bytes": 116534,
+          "sha256": "fc89a5b9517e50e3220daffec5fc5da80612fd89dae1b90dabbb99730720f304"
         }
       }
     },
@@ -905,7 +905,7 @@
         "pants": "#4d525b",
         "scale": 0.97,
         "resident": "cw_ned",
-        "revision": "0740444a",
+        "revision": "8742f5c5",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -925,8 +925,8 @@
       "files": {
         "albedo": {
           "file": "cw_ned-albedo.png",
-          "bytes": 114365,
-          "sha256": "908beb647adf4a86de5aab629b2e85ab281ad9a4e26883f58c53615b180fc0a4"
+          "bytes": 114414,
+          "sha256": "f57c9a57e30eb53b96347890458d3b608bbcb8c380a7bdd206a9b6a0d23358d6"
         },
         "normals": {
           "file": "cw_ned-normals.png",
@@ -948,7 +948,7 @@
         "pants": "#625548",
         "scale": 1,
         "resident": "bf_hanne",
-        "revision": "934728ae",
+        "revision": "3976c850",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -968,13 +968,13 @@
       "files": {
         "albedo": {
           "file": "bf_hanne-albedo.png",
-          "bytes": 107799,
-          "sha256": "8ebdf18791935432af935b1f3effc28002907e40236162654b53c9c01cdf4b26"
+          "bytes": 109582,
+          "sha256": "1a9db93295d02116a6b0778ade4c68e727b63536c5ca549fe0bb16b96a0e126c"
         },
         "normals": {
           "file": "bf_hanne-normals.png",
-          "bytes": 123466,
-          "sha256": "d6a249d8be5f7feab770ef4b46314e878ecb91807f1b879f46f5f76e78f93bb0"
+          "bytes": 119148,
+          "sha256": "c2f029f695ee6c159d21c19f933614fb78117951a60c3c4bef8141eaa23f465f"
         }
       }
     },
@@ -991,7 +991,7 @@
         "pants": "#4b5b6b",
         "scale": 0.99,
         "resident": "bf_kip",
-        "revision": "eeac7959",
+        "revision": "5365ec06",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1011,8 +1011,8 @@
       "files": {
         "albedo": {
           "file": "bf_kip-albedo.png",
-          "bytes": 126050,
-          "sha256": "4e4bc917d282bf223d31e8376a97477c2f07be567df649af883b3eb0862185ba"
+          "bytes": 126289,
+          "sha256": "25820cfb86cd93efe35a90061db80004b34a7e7b323f1c4a04af94624a207e4a"
         },
         "normals": {
           "file": "bf_kip-normals.png",
@@ -1077,7 +1077,7 @@
         "pants": "#49484e",
         "scale": 1,
         "resident": "cc_dusty",
-        "revision": "e541db95",
+        "revision": "ec7f0a33",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1097,8 +1097,8 @@
       "files": {
         "albedo": {
           "file": "cc_dusty-albedo.png",
-          "bytes": 128562,
-          "sha256": "df666514f1c22fd781308866aff92ed3ffe5a49c096e5a7b048dcb39832180a7"
+          "bytes": 125703,
+          "sha256": "5eb94c8a74274e3c237ddd0ad728a7d54ef69eb4cfcde39febf7740d289636c5"
         },
         "normals": {
           "file": "cc_dusty-normals.png",
@@ -1120,7 +1120,7 @@
         "pants": "#625548",
         "scale": 1,
         "resident": "cc_sol",
-        "revision": "5220e8f2",
+        "revision": "5dfaf471",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1140,8 +1140,8 @@
       "files": {
         "albedo": {
           "file": "cc_sol-albedo.png",
-          "bytes": 130232,
-          "sha256": "8c00ca53130f39da47804e0d724bcedfd67388f8007f40bfa73986da13cc0f63"
+          "bytes": 130079,
+          "sha256": "61631ec523e3ee163e517f2d6b390a357ae8bdde40a8b6683ded3f9160aba9c6"
         },
         "normals": {
           "file": "cc_sol-normals.png",
@@ -1163,7 +1163,7 @@
         "pants": "#465366",
         "scale": 1.02,
         "resident": "hp_bjorn",
-        "revision": "5066ce6e",
+        "revision": "5084b35e",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1183,8 +1183,8 @@
       "files": {
         "albedo": {
           "file": "hp_bjorn-albedo.png",
-          "bytes": 136909,
-          "sha256": "f0c428f8428176a349b543eb75bafe96eb8609f1abc693aedb1f94e9ed5e965e"
+          "bytes": 136690,
+          "sha256": "b889bf446cb43d10923b7f1c5a3432801e48375e92a94f53ff07b96a877551b6"
         },
         "normals": {
           "file": "hp_bjorn-normals.png",
@@ -1206,7 +1206,7 @@
         "pants": "#4b5b6b",
         "scale": 1,
         "resident": "almanac",
-        "revision": "06c94a25",
+        "revision": "df43ea1c",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1226,8 +1226,8 @@
       "files": {
         "albedo": {
           "file": "almanac-albedo.png",
-          "bytes": 40414,
-          "sha256": "ab9a08d4214607bc5278d2aee03bc302364003f9d0697eec1a0d81e0a69821ca"
+          "bytes": 40591,
+          "sha256": "9517e0742fe2fb495708d0e7808f924969317f6f5ff4bc00e7b2566efacb19d1"
         },
         "normals": {
           "file": "almanac-normals.png",
@@ -1249,7 +1249,7 @@
         "pants": "#625548",
         "scale": 1,
         "resident": "qa_mattis",
-        "revision": "4fe62969",
+        "revision": "56f8eac4",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1269,8 +1269,8 @@
       "files": {
         "albedo": {
           "file": "qa_mattis-albedo.png",
-          "bytes": 132127,
-          "sha256": "94aeee0f23f02e61a879b53958da5724335b4235a609aa44c4f8bb9c887741b9"
+          "bytes": 131647,
+          "sha256": "10d5c0e46036adc36deb0158e8fa4aa8a7cd998f434aa93eb158ccf6121b8f47"
         },
         "normals": {
           "file": "qa_mattis-normals.png",
@@ -1292,7 +1292,7 @@
         "pants": "#49484e",
         "scale": 1,
         "resident": "qa_ruda",
-        "revision": "38854544",
+        "revision": "3c33542a",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1312,8 +1312,8 @@
       "files": {
         "albedo": {
           "file": "qa_ruda-albedo.png",
-          "bytes": 99995,
-          "sha256": "624737e65df40cfe30c72af2c5ab74935c3210194b6ae2c209443827595ea0e5"
+          "bytes": 99342,
+          "sha256": "35551935b25ceab6732f50423a92389d17188bde89041fead7d41b6f327642da"
         },
         "normals": {
           "file": "qa_ruda-normals.png",
@@ -1335,7 +1335,7 @@
         "pants": "#4b5b6b",
         "scale": 1,
         "resident": "qa_sten",
-        "revision": "8d4ca40c",
+        "revision": "8a7835de",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1355,8 +1355,8 @@
       "files": {
         "albedo": {
           "file": "qa_sten-albedo.png",
-          "bytes": 127282,
-          "sha256": "b932534ddb41fcfd242fa40f912880a524737c97a218816f145ce7308fda1ac4"
+          "bytes": 127002,
+          "sha256": "e402ed16c3f6830dee06aaa7cb6bbb865da9e67dcc8c231c09eb60a6df4065ec"
         },
         "normals": {
           "file": "qa_sten-normals.png",
@@ -1378,7 +1378,7 @@
         "pants": "#625548",
         "scale": 1,
         "resident": "qw_teiko",
-        "revision": "e21409c2",
+        "revision": "8a389133",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1398,8 +1398,8 @@
       "files": {
         "albedo": {
           "file": "qw_teiko-albedo.png",
-          "bytes": 117025,
-          "sha256": "99217a3801f25d91966795155ea37915524dcb89f2f18bfc8bdba12bd518d2d0"
+          "bytes": 117329,
+          "sha256": "3993387f7a5ead10ad6739615bb454c722d01af1c5b74bfa0fee20796c355bd8"
         },
         "normals": {
           "file": "qw_teiko-normals.png",
@@ -1421,7 +1421,7 @@
         "pants": "#49484e",
         "scale": 1.01,
         "resident": "qw_bram",
-        "revision": "9cc263fa",
+        "revision": "47dd77bb",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1441,8 +1441,8 @@
       "files": {
         "albedo": {
           "file": "qw_bram-albedo.png",
-          "bytes": 122643,
-          "sha256": "5da94bf03c6b7ef84c4e9d38f96e9edaecd14493ffa8a9ebcc219a6713b5916c"
+          "bytes": 121867,
+          "sha256": "0b102f68ecd353347b9d5f48ecd4f7ac740df3cfbf0512aa9f58e154ec5283be"
         },
         "normals": {
           "file": "qw_bram-normals.png",
@@ -1507,7 +1507,7 @@
         "pants": "#4b5b6b",
         "scale": 1.02,
         "resident": "qf_ivar",
-        "revision": "3ff004ac",
+        "revision": "5d12c068",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1527,8 +1527,8 @@
       "files": {
         "albedo": {
           "file": "qf_ivar-albedo.png",
-          "bytes": 128525,
-          "sha256": "7d254201116139b8181ac5696b2f365908920ee06f3449660445a372210c1d66"
+          "bytes": 127547,
+          "sha256": "2b31fb8a14f582c9c5eb04e0d7695cd555ec3caaa4156b1fd5826d3e23e1d8c3"
         },
         "normals": {
           "file": "qf_ivar-normals.png",
@@ -1550,7 +1550,7 @@
         "pants": "#625548",
         "scale": 1,
         "resident": "qf_sanna",
-        "revision": "622e025a",
+        "revision": "51e74dfd",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1570,8 +1570,8 @@
       "files": {
         "albedo": {
           "file": "qf_sanna-albedo.png",
-          "bytes": 110602,
-          "sha256": "fccb15fd88cca2846ed645ddf201c7d22b309ad444dcfce0fe8370622596c92a"
+          "bytes": 110880,
+          "sha256": "bc21fec7e339010043a5efa8b2d6990f8cdfe5e3ee9437b8b1d95b28dc8ef52d"
         },
         "normals": {
           "file": "qf_sanna-normals.png",
@@ -1593,7 +1593,7 @@
         "pants": "#625548",
         "scale": 0.96,
         "resident": "qf_ebbe",
-        "revision": "3d62c2cf",
+        "revision": "8e2e7171",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1613,8 +1613,8 @@
       "files": {
         "albedo": {
           "file": "qf_ebbe-albedo.png",
-          "bytes": 107214,
-          "sha256": "9af5efc687a83532b4a10b79e79a9503b8c155fda3e04436e322aac3095a9efe"
+          "bytes": 105443,
+          "sha256": "608f26f94477b5495163811cb520f24f7ac6a864d875bc116784c69dd7e745ea"
         },
         "normals": {
           "file": "qf_ebbe-normals.png",
@@ -1636,7 +1636,7 @@
         "pants": "#49484e",
         "scale": 1,
         "resident": "qo_hollis",
-        "revision": "7e8ac23c",
+        "revision": "98259d3e",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1656,8 +1656,8 @@
       "files": {
         "albedo": {
           "file": "qo_hollis-albedo.png",
-          "bytes": 117542,
-          "sha256": "45a33fc03c2316b248c51b53e49e6a07a9fa724bdbfe53fbef6d32e9ac7dae0d"
+          "bytes": 116198,
+          "sha256": "f72d9becf72c44de4012f67d4f114d1a86a47bc66ca4222414bf807a6590331b"
         },
         "normals": {
           "file": "qo_hollis-normals.png",
@@ -1679,7 +1679,7 @@
         "pants": "#49484e",
         "scale": 1,
         "resident": "qo_perrin",
-        "revision": "26f4d1b3",
+        "revision": "ae0b4de4",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1699,8 +1699,8 @@
       "files": {
         "albedo": {
           "file": "qo_perrin-albedo.png",
-          "bytes": 124361,
-          "sha256": "3ddcd05614c0e1592472bc6aed750a5d724d0582ea2aea7feb1a64057c3e1aa5"
+          "bytes": 124329,
+          "sha256": "5e0e9497c4e1990d6d564af92258c0b141ff78ff244f3364ad41a84b90434da7"
         },
         "normals": {
           "file": "qo_perrin-normals.png",
@@ -1722,7 +1722,7 @@
         "pants": "#625548",
         "scale": 1,
         "resident": "qo_juno",
-        "revision": "bc2443d4",
+        "revision": "cd54fd2a",
         "helmet": "none",
         "boots": "#49382b",
         "eyewear": "none",
@@ -1742,8 +1742,8 @@
       "files": {
         "albedo": {
           "file": "qo_juno-albedo.png",
-          "bytes": 111823,
-          "sha256": "8b630713e3c9fa0ae2453fbdb34f67c81822b4efbabce3a01c68e21f6104ad39"
+          "bytes": 111146,
+          "sha256": "77467fbce72b25b9498db6c43958bcfd82709d9d1c05ca80708febc85de8f8db"
         },
         "normals": {
           "file": "qo_juno-normals.png",

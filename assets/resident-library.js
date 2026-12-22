@@ -2,8 +2,8 @@
    Meshes, textures and motion come from the Microsoft Rocketbox Avatar Library (MIT); see
    models/residents/ATTRIBUTION.md. One person is one draw call and one texture pair. Four detail
    levels live in a single index buffer, so walking away from somebody only moves a draw range. */
-import {RESIDENT_CAST,castFor} from './resident-cast.js?v=residents-1';
-import {createResidentProps} from './resident-props.js?v=residents-1';
+import {RESIDENT_CAST,castFor} from './resident-cast.js?v=residents-2';
+import {createResidentProps} from './resident-props.js?v=residents-2';
 import {enableOpaqueFoliageCoverage,patchFoliageCoverage} from './tree-impostors.js?v=canopy-lighting-1';
 const DETAIL=[9,30,55];                                    // metres at which levels 1, 2 and 3 take over
 const SMILE=[['MouthCorner',.0042,-.0012,.0028],['Cheek',.0016,.0006,.0004],['EyeBlinkBottom',.0006,0,0],['InnerEyebrow',.0014,0,.0004]];   // bone, up, forward, outward in metres
@@ -32,7 +32,7 @@ export function bindMotion(THREE,motion,rest,ratio){
  return clips;
 }
 
-export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1,base=new URL('./models/residents/',import.meta.url),stamp='residents-1'}){
+export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1,base=new URL('./models/residents/',import.meta.url),stamp='residents-2'}){
  const avatars=new Map(),motions=new Map(),textures=new Map(),wrappers=new Map(),props=createResidentProps(THREE);
  const url=file=>new URL(file+'?v='+stamp,base).href,loader=new GLTFLoader(),images=new THREE.TextureLoader();
  const once=(map,key,make)=>{let p=map.get(key);if(!p){p=make();map.set(key,p);p.catch(()=>map.delete(key));}return p;};
@@ -84,6 +84,9 @@ export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1
     float roughnessFactor=roughness*residentSurface.z;`)
     .replace('#include <normal_fragment_maps>',`vec2 residentXY=(residentSurface.xy*2.0-1.0)*normalScale;
     normal=normalize(tbn*vec3(residentXY,sqrt(max(.05,1.0-dot(residentXY,residentXY)))));`)
+    /* A blue of almost 1 marks hair: strands trap the sky's glare that would turn black hair grey. */
+    .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
+    float residentHair=smoothstep(.95,.98,residentSurface.z);material.specularColor*=1.0-.75*residentHair;material.specularF90*=1.0-.6*residentHair;`)
     /* Light bleeds a little way through skin: lift the shaded edge toward warm red, only on skin tones. */
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     #if NUM_DIR_LIGHTS>0
@@ -93,7 +96,7 @@ export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1
     #endif`);
    patchFoliageCoverage(sh,renderer);
   };
-  m.customProgramCacheKey=()=>'resident-skin-1';return m;
+  m.customProgramCacheKey=()=>'resident-skin-2';return m;
  }
  async function build(def){
   const cast=castFor(def),slug=cast.avatar,colour=borrow(cast.look+'.webp',true),surface=borrow(slug+'-nr.webp',false);

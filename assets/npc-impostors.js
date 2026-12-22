@@ -7,7 +7,7 @@ export function createNPCImpostors({THREE:T,maxBytes=20*1024*1024,range=150,onEr
  let manifest=null,loading=0,disposed=false,stamp=0,peakBytes=0;
  const fields=['body','resident','revision','scale'];
  const geometry=new T.PlaneGeometry(1.35,2.2);geometry.translate(0,1.045,0);
- const ready=fetch(new URL('manifest.json?v=residents-1',base)).then(r=>{if(!r.ok)throw Error('NPC view manifest '+r.status);return r.json();}).then(data=>{if(disposed)return;manifest=new Map(data.entries.map(e=>[e.id,e]));for(const h of handles)request(h);return data;}).catch(e=>{failed.add('manifest');onError('Distant resident views unavailable',e);});
+ const ready=fetch(new URL('manifest.json?v=residents-2',base)).then(r=>{if(!r.ok)throw Error('NPC view manifest '+r.status);return r.json();}).then(data=>{if(disposed)return;manifest=new Map(data.entries.map(e=>[e.id,e]));for(const h of handles)request(h);return data;}).catch(e=>{failed.add('manifest');onError('Distant resident views unavailable',e);});
  function material(item,pose){
   const m=new T.MeshStandardMaterial({name:'Resident distance | '+item.meta.id,map:item.albedo,alphaTest:.45,side:T.DoubleSide,roughness:1,envMapIntensity:.4});enableOpaqueFoliageCoverage(T,m);
   m.onBeforeCompile=(sh,renderer)=>{

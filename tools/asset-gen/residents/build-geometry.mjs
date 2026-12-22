@@ -1,7 +1,11 @@
 /* Turn the chosen Microsoft Rocketbox avatars (MIT) into one small, single-material GLB each.
    Head, body, hair and glasses share one atlas, so a resident is one draw call. The index holds four
    detail levels over a single vertex buffer; the runtime only moves the draw range.
-   node build-geometry.mjs AVATAR_DIR OUT_DIR   (needs three and meshoptimizer; see README.md) */
+   mixes.json adds avatars put together from two others. 'base' gives the skeleton; 'head' gives only head
+   and hair, 'top' also the upper clothes, so the base keeps hands, trousers and boots. The borrowed part
+   moves bone by bone onto the base's skeleton. 'shape' moulds the face; every Rocketbox head shares one
+   face layout, so its landmarks are texture places.
+   node build-geometry.mjs AVATAR_DIR OUT_DIR [Avatar_Name ...]   (needs three and meshoptimizer; see README.md) */
 import fs from 'node:fs';
 import path from 'node:path';
 globalThis.window=globalThis;globalThis.self=globalThis;
@@ -9,23 +13,50 @@ globalThis.document={createElementNS:()=>({addEventListener(){},removeEventListe
 console.warn=()=>{};
 const THREE=await import('three'),{FBXLoader}=await import('three/addons/loaders/FBXLoader.js'),{MeshoptSimplifier:MS}=await import('meshoptimizer');
 await MS.ready;MS.useExperimentalFeatures=true;
-const [,,SRC,OUT]=process.argv;fs.mkdirSync(OUT,{recursive:true});
+const [,,SRC,OUT,...ONLY]=process.argv,MIXES=JSON.parse(fs.readFileSync(new URL('mixes.json',import.meta.url)));fs.mkdirSync(OUT,{recursive:true});
 /* Atlas cells in pixels of a 2560 x 1024 sheet, inset by the 8 px gutter build-textures.py replicates. */
 export const ATLAS={w:2560,h:1024,cells:{head:[8,8,1008,1008],body:[1032,8,1008,1008],opacity:[2056,8,496,496],glasses:[2056,520,496,496]}};
 const wrap=v=>v>1.0001?v-1:v<-.0001?v+1:Math.min(1,Math.max(0,v));
 const report=[];
-for(const id of fs.readdirSync(SRC).filter(d=>/_\d\d$/.test(d)).sort()){
+const clean=n=>n.replace(/^Bip0\d_?/,'')||'Root';
+function source(id){
  const buf=fs.readFileSync(path.join(SRC,id,id+'.fbx')),root=new FBXLoader().parse(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.length),'');
- root.updateMatrixWorld(true);let mesh;root.traverse(n=>{if(n.isSkinnedMesh)mesh=n;});
- const g=mesh.geometry,mats=[].concat(mesh.material).map(m=>m.name.replace(/^[a-z]+\d+_/,'')),skinned=mesh.skeleton.bones,bones=[];root.traverse(b=>{if(b.isBone)bones.push(b);});   // the source skin lists only weighted bones; keep the whole chain
- const clean=n=>n.replace(/^Bip0\d_?/,'')||'Root',keep=bones.map((b,i)=>i).filter(i=>!/Footsteps|Nub/.test(bones[i].name)),place=new Map(keep.map((b,i)=>[bones[b],i])),slot={get:i=>place.get(skinned[i])};
- const pos=g.attributes.position,nor=g.attributes.normal,uv=g.attributes.uv,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
- const p=new THREE.Vector3(),n=new THREE.Vector3(),nm=new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
+ root.updateMatrixWorld(true);let mesh;root.traverse(n=>{if(n.isSkinnedMesh)mesh=n;});const bones=[];root.traverse(b=>{if(b.isBone)bones.push(b);});return {root,mesh,bones};
+}
+/* The hands, trousers and boots of a body sheet: the same places build-textures.py takes from the base avatar. */
+const lower=(u,v)=>(u<.306||u>.694)&&(v<.281||v>.5)&&!(u>.29&&u<.36&&v>.9);
+/* Soft pushes around places on the shared face layout: [u, v, radius, outward, up, forward], the last three in
+   millimetres. A place beside the middle line moves both halves of the face. */
+function mould(shape,p,u,v){
+ for(const [cu,cv,r,out,up,fwd] of shape)for(const side of cu===.5?[0]:[-1,1]){
+  const d=Math.hypot(u-(.5+side*(cu-.5)),v-cv)/r;if(d>2.2)continue;const w=Math.exp(-d*d*1.6)*.001;
+  if(side)p.x+=Math.sign(p.x)*out*w;p.y+=up*w;p.z+=fwd*w;
+ }
+}
+const jobs=[...fs.readdirSync(SRC).filter(d=>/_\d\d$/.test(d)&&fs.existsSync(path.join(SRC,d,d+'.fbx'))),...Object.keys(MIXES)].filter(d=>!ONLY.length||ONLY.includes(d)).sort();
+for(const id of jobs){
+ const mix=MIXES[id],main=source(mix?mix.base:id),other=mix&&source(mix.top||mix.head),{mesh,bones}=main;
+ /* Which part of a mixed avatar comes from the base. */
+ const mine=(kind,u,v)=>kind==='body'&&(!!mix.head||lower(u,v));
+ if(mix){   // the eyes, lids, jaw and brows keep the pivots they were made with
+  const by=new Map(other.bones.map(b=>[clean(b.name),b]));for(const b of bones){let up=b.parent;while(up&&clean(up.name)!=='Head')up=up.parent;const o=up&&by.get(clean(b.name));if(o){b.position.copy(o.position);b.quaternion.copy(o.quaternion);}}
+  main.root.updateMatrixWorld(true);
+ }
+ const keep=bones.map((b,i)=>i).filter(i=>!/Footsteps|Nub/.test(bones[i].name)),place=new Map(keep.map((b,i)=>[clean(bones[b].name),i]));   // the source skin lists only weighted bones; keep the whole chain
+ const p=new THREE.Vector3(),n=new THREE.Vector3();
  const verts=new Map(),P=[],N=[],U=[],J=[],W=[],parts={head:[],body:[],opacity:[],glasses:[]};
+ for(const [from,want] of mix?[[main,true],[other,false]]:[[main,null]]){
+ const g=from.mesh.geometry,mats=[].concat(from.mesh.material).map(m=>m.name.replace(/^[a-z]+\d+_/,'')),skinned=from.mesh.skeleton.bones,slot={get:i=>place.get(clean(skinned[i].name))};
+ const pos=g.attributes.position,nor=g.attributes.normal,uv=g.attributes.uv,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,nm=new THREE.Matrix3().getNormalMatrix(from.mesh.matrixWorld);
+ /* How each of the top avatar's bones sits on the base skeleton. The face moves as one piece with the head. */
+ const carry=want===false?skinned.map(b=>{let o=b;while(o&&!/^(Head|Neck|Spine\d?|Pelvis|[LR]_(Clavicle|UpperArm|Forearm|Hand|Thigh|Calf))$/.test(clean(o.name)))o=o.parent;const t=o&&main.bones.find(x=>clean(x.name)===clean(o.name));return t?new THREE.Matrix4().multiplyMatrices(t.matrixWorld,new THREE.Matrix4().copy(o.matrixWorld).invert()):new THREE.Matrix4();}):null;
+ const q0=new THREE.Vector3(),q1=new THREE.Vector3(),carried=(v,i,normal)=>{q1.set(0,0,0);let s=0;for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w){q0.copy(v);normal?q0.transformDirection(carry[si.getComponent(i,k)]):q0.applyMatrix4(carry[si.getComponent(i,k)]);q1.addScaledVector(q0,w);s+=w;}}return v.copy(q1).multiplyScalar(1/s);};
  for(const gr of g.groups){
   const kind=mats[gr.materialIndex],cell=ATLAS.cells[kind];if(!cell)throw Error(id+' unknown material '+kind);
   for(let i=gr.start;i<gr.start+gr.count;i++){
-   p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld).multiplyScalar(.01);n.fromBufferAttribute(nor,i).applyMatrix3(nm).normalize();
+   if(mix){const a=i-(i-gr.start)%3;let cu=0,cv=0;for(let k=0;k<3;k++){cu+=wrap(uv.getX(a+k))/3;cv+=(1-wrap(uv.getY(a+k)))/3;}if(mine(kind,cu,cv)!==want)continue;}
+   p.fromBufferAttribute(pos,i).applyMatrix4(from.mesh.matrixWorld);n.fromBufferAttribute(nor,i).applyMatrix3(nm).normalize();if(carry){carried(p,i,false);carried(n,i,true).normalize();}p.multiplyScalar(.01);
+   if(mix?.shape&&kind==='head')mould(mix.shape,p,wrap(uv.getX(i)),1-wrap(uv.getY(i)));
    const u=(cell[0]+wrap(uv.getX(i))*cell[2])/ATLAS.w,v=(cell[1]+(1-wrap(uv.getY(i)))*cell[3])/ATLAS.h;
    let j=[0,1,2,3].map(k=>[slot.get(si.getComponent(i,k)),sw.getComponent(i,k)]).filter(a=>a[0]!==undefined&&a[1]>.004).sort((a,b)=>b[1]-a[1]);
    const total=j.reduce((s,a)=>s+a[1],0)||1;j=j.map(a=>[a[0],Math.round(a[1]/total*255)]);if(!j.length)j=[[0,255]];j[0][1]+=255-j.reduce((s,a)=>s+a[1],0);while(j.length<4)j.push([0,0]);
@@ -33,6 +64,7 @@ for(const id of fs.readdirSync(SRC).filter(d=>/_\d\d$/.test(d)).sort()){
    let q=verts.get(key);if(q===undefined){q=P.length/3;verts.set(key,q);P.push(p.x,p.y,p.z);N.push(n.x,n.y,n.z);U.push(u,v);J.push(...j.map(a=>a[0]));W.push(...j.map(a=>a[1]));}
    parts[kind].push(q);
   }
+ }
  }
  /* The mouth cavity, tongue and eye sockets are only ever seen in a close conversation. */
  const mouth=q=>{const u=U[q*2]*ATLAS.w-8,v=U[q*2+1]*ATLAS.h-8;return u<.18*1008&&v>.62*1008;};
