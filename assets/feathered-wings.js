@@ -166,8 +166,8 @@ function plumage(){
  for(let i=0;i<4;i++)add(1,2.03+.035*i,{len:.25-.032*i,wid:.046-.003*i,chord:.056+.007*i,lift:.045+.004*i,c:.25,turn:16+5*i,rho:.05,flex:-.08,shade:.99});
  // The shoulder: rows of down round the muscle that carries the arm.
  for(let v=0;v<SLEEVE.rows;v++)for(let i=0;i<SLEEVE.round;i++){
-  const u=v/(SLEEVE.rows-1);
-  add(1,.05,{body:1,v:u,th:(i+(v%2)*.5)/SLEEVE.round*TAU,len:mix(.112,.088,u),wid:mix(.070,.054,u),lift:0,lenF:1,c:0,rho:.02,flex:-.05,fluff:1-u,span:-1,shade:1,lod:(i+v)%2,row:-1});
+  const u=v/(SLEEVE.rows-1),h=Math.sin(v*12.9898+i*78.233)*43758.5453,a=h-Math.floor(h)-.5,b=h*7.13-Math.floor(h*7.13)-.5;
+  add(1,.05,{body:1,v:u+(v?a*.13:0),th:(i+(v%2)*.5+b*.45)/SLEEVE.round*TAU,len:mix(.112,.088,u),wid:mix(.070,.054,u),lift:0,lenF:1,c:0,rho:.02,flex:-.05,fluff:1-u,span:-1,shade:1,lod:(i+v)%2,row:-1});
  }
  // From far off half the small feathers will do, so those come first; and first among them the few big rows whose
  // shadow is the shadow of them all.
@@ -316,7 +316,7 @@ export function createFeatheredWings(THREE){
    }
    u.inst[kind].needsUpdate=true;u.flex[kind].needsUpdate=true;
   }
-  for(const f of u.uniforms)f.fwTime.value=t;
+  for(const f of u.uniforms){f.fwTime.value=t;f.fwShut.value=shut;}
  }
  // fwFlex: how far the feather bends off its plane, how far it curves in it, and how far it has turned by the tip.
  const BEND=`#include <begin_vertex>
@@ -324,7 +324,7 @@ export function createFeatheredWings(THREE){
  const HEAD='attribute vec3 fwFlex;attribute vec4 fwFixed;\n';
  function material(kind){
   const a=assets(),mat=new THREE.MeshPhysicalMaterial({name:kind?'Feathers_coverts':'Feathers_flight',map:a.map,normalMap:a.normal,normalScale:new THREE.Vector2(.8,.8),side:THREE.DoubleSide,roughness:.78,metalness:0,envMapIntensity:.85,sheen:.10,sheenRoughness:.5,emissive:0x000000});
-  const col=()=>({value:new THREE.Color('#fff')}),u=mat.userData.feather={fwTip:col(),fwTip2:col(),fwGlow:{value:new THREE.Color(0)},fwGlow2:{value:new THREE.Color(0)},fwFlow:{value:new THREE.Vector4(0,0,0,0)},fwKind:{value:kind},fwPearl:{value:0},fwTime:{value:0}};
+  const col=()=>({value:new THREE.Color('#fff')}),u=mat.userData.feather={fwTip:col(),fwTip2:col(),fwGlow:{value:new THREE.Color(0)},fwGlow2:{value:new THREE.Color(0)},fwFlow:{value:new THREE.Vector4(0,0,0,0)},fwKind:{value:kind},fwPearl:{value:0},fwShut:{value:0},fwTime:{value:0}};
   mat.onBeforeCompile=sh=>{
    Object.assign(sh.uniforms,u);
    sh.vertexShader=HEAD+'attribute float fwEdge;varying vec4 vFw;\n'+sh.vertexShader
@@ -332,7 +332,7 @@ export function createFeatheredWings(THREE){
  {float fa=fwFlex.z*position.x,fc=cos(fa),fs=sin(fa);objectNormal.x-=fwFlex.z*(objectNormal.z*position.y-objectNormal.y*position.z);objectNormal.yz=vec2(fc*objectNormal.y-fs*objectNormal.z,fs*objectNormal.y+fc*objectNormal.z);
  objectNormal.x-=2.0*position.x*(fwFlex.x*objectNormal.y+(fwFixed.x+fwFlex.y)*objectNormal.z);}vFw=vec4(fwFixed.z,fwFixed.w,position.z,fwEdge);`)
     .replace('#include <begin_vertex>',BEND);
-   sh.fragmentShader='uniform vec3 fwTip,fwTip2,fwGlow,fwGlow2;uniform vec4 fwFlow;uniform float fwKind,fwTime,fwPearl;varying vec4 vFw;\n'+sh.fragmentShader
+   sh.fragmentShader='uniform vec3 fwTip,fwTip2,fwGlow,fwGlow2;uniform vec4 fwFlow;uniform float fwKind,fwTime,fwPearl,fwShut;varying vec4 vFw;\n'+sh.fragmentShader
     .replace('#include <color_fragment>',`#include <color_fragment>
  float fwT=vMapUv.y,fwA=abs(vFw.z),fwL=dot(texture2D(map,vMapUv).rgb,vec3(.333));
  float fwDown=step(vFw.y,-.5);                      // down has no shaft to speak of, and no hard shade
@@ -363,7 +363,7 @@ export function createFeatheredWings(THREE){
  float fwCover=smoothstep(.06,.50,-vFw.z)*(1.0-smoothstep(.50,.98,fwT)*.75);
  // (Seen from below nothing lies over the long feathers, so there it is only half as deep.)
  float fwLow=gl_FrontFacing?0.0:1.0-fwKind;
- diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57)+.26*fwLow,vec3(.47,.46,.50),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02,.30,fwKind),mix(.44,.95,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.62,.60,.62),vec3(.86,.85,.86),max(fwKind,.7*fwLow)),fwCover);
+ diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57)+.26*fwLow,vec3(.47,.46,.50),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02+.16*fwShut,.30,fwKind),mix(.44+.24*fwShut,.95,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.62,.60,.62),vec3(.86,.85,.86),max(fwKind,.7*fwLow)),fwCover);
  // Small feathers carry a paler hem, which is what draws the rows apart.
  diffuseColor.rgb*=1.0+fwKind*(1.0-fwDown)*(.16*smoothstep(.74,1.0,max(fwT,fwE*.96))-.05);
  // The shaft, warmer and a little darker than the vane it carries.
@@ -393,7 +393,7 @@ export function createFeatheredWings(THREE){
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-12';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-13';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;
@@ -432,8 +432,10 @@ export function createFeatheredWings(THREE){
   const cov=new THREE.Color(P.cov),sec=new THREE.Color(P.sec),prim=new THREE.Color(P.prim),coat=new THREE.Color(P.coat||u.coat||P.cov),pale=new THREE.Color('#d3d6de'),c=new THREE.Color();
   kinds.forEach((rows,kind)=>{rows.forEach((r,i)=>{
    if(!kind)c.copy(sec).lerp(prim,smooth(.35,.75,r.span));
-   else if(r.body)c.copy(cov).lerp(sec,.10+.30*r.fluff).lerp(coat,smooth(.12,.95,r.fluff));
+   else if(r.body)c.copy(cov).lerp(coat,smooth(.22,.86,r.fluff+r.j2*.22));
    else c.copy(cov).lerp(sec,Math.pow(r.c,2.1)).lerp(prim,.35*smooth(.6,1,r.span)*r.c);
+   // The first scales of the arm still have something of the coat.
+   if(kind&&!r.body&&!r.under)c.lerp(coat,.62*(1-smooth(.16,.62,r.s+r.j2*.12))*(1-r.c));
    if(r.under&&P.pearl)c.lerp(pale,.55*P.pearl);
    c.multiplyScalar(r.shade*(1+r.j*(kind?.13:.05)));c.toArray(u.colors[kind].array,3*i);
   });u.colors[kind].needsUpdate=true;});
