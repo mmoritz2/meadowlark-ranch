@@ -100,7 +100,7 @@ function arm(out,root,len,q){
    sweeping line from above the croup round to the belly, and a second, shorter step of them in the middle. */
 const METRES=([x,y,z])=>[(x-.168)/1.105,(y-1.488)/1.105,(z-.363)/1.105];
 const REACH={
- fold:{tips:[[0.400,1.52,-0.98],[0.405,1.46,-1.24],[0.410,1.395,-1.45],[0.415,1.325,-1.61],[0.420,1.25,-1.73],[0.425,1.17,-1.79],[0.430,1.09,-1.8],[0.435,1.01,-1.75],[0.440,0.93,-1.64],[0.445,0.86,-1.47]],
+ fold:{tips:[[0.400,1.52,-0.98],[0.402,1.46,-1.24],[0.404,1.395,-1.45],[0.406,1.325,-1.61],[0.408,1.25,-1.73],[0.408,1.17,-1.79],[0.408,1.09,-1.8],[0.410,1.01,-1.75],[0.412,0.93,-1.64],[0.415,0.86,-1.47]],
   mid:[[0.454,1.32,-.98],[0.494,.985,-.62]],covert:[[0,-2],[.7,-2],[1,-3],[1.25,-4],[1.5,-6],[2,-10],[2.3,-10],[3,-8]]},
  ride:{tips:[[.345,1.590,-1.12],[.350,1.535,-1.33],[.355,1.465,-1.50],[.360,1.380,-1.62],[.365,1.285,-1.70],[.370,1.185,-1.735],[.380,1.075,-1.72],[.386,.965,-1.66],[.392,.855,-1.54],[.398,.755,-1.38]],
   mid:[[0.422,1.24,-1.15],[0.472,.80,-.65]],covert:[[0,8],[.7,8],[1,6],[1.25,3],[1.5,-1],[2,-15],[2.3,-15],[3,-12]]},
@@ -369,10 +369,12 @@ export function createFeatheredWings(THREE){
   diffuseColor.rgb*=1.0-mix(.34,.24,fwKind)*(1.0-fwDown)*step(mix(.30,.42,fwKind),h.y)*side*o*(1.0-smoothstep(g*.5,g+fwW,abs(fwQ-mix(.34,.90,h.y*.6+h.x*.4))))*clamp(g/(fwW+1e-5),0.0,1.0);}
  // What the neighbours cover lies in their shade: the root, and the edge of the broad vane.
  float fwCover=smoothstep(.06,.50,-vFw.z)*(1.0-smoothstep(.50,.98,fwT)*.75);
- // (Seen from below nothing lies over the long feathers, so there it is only half as deep.)
+ // (Seen from below nothing lies over their roots, so those are only half as dark there.)
  float fwLow=gl_FrontFacing?0.0:1.0-fwKind;
  diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57)+.26*fwLow,mix(vec3(.47,.46,.50),vec3(.80,.80,.82),fwUnder),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02+.16*fwShut,.30,fwKind),mix(.44+.24*fwShut,.95,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.55,.53,.555),vec3(.86,.85,.86),max(fwKind,.12*fwLow)),fwCover);
  // Small feathers carry a paler hem, which is what draws the rows apart.
+ // Closed, only the narrow vane of a long feather shows, and the one above it lays its shade along the shaft.
+ diffuseColor.rgb*=1.0-vec3(.34,.33,.29)*fwShut*(1.0-fwKind)*smoothstep(-.14,.0,vFw.z)*(1.0-smoothstep(.02,.27,vFw.z))*smoothstep(.20,.50,fwT)*(1.0-.5*smoothstep(.80,1.0,fwT));
  diffuseColor.rgb*=1.0+fwKind*(1.0-fwDown)*(.16*smoothstep(.74,1.0,max(fwT,fwE*.96))-.05);
  // The shaft, warmer and a little darker than the vane it carries.
  float fwS=mix(.0125,.010,fwKind)*(1.2-1.05*fwT);
@@ -401,7 +403,7 @@ export function createFeatheredWings(THREE){
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-16';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-17';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;
@@ -442,7 +444,7 @@ export function createFeatheredWings(THREE){
   if(P.pearl&&u.coat){const h=new THREE.Color(u.coat),l=3/(h.r+h.g+h.b);for(const x of [cov,coat,pale]){x.r*=h.r*l;x.g*=h.g*l;x.b*=h.b*l;}}
   kinds.forEach((rows,kind)=>{rows.forEach((r,i)=>{
    if(!kind)c.copy(sec).lerp(prim,smooth(.35,.75,r.span));
-   else if(r.body)c.copy(cov).lerp(coat,smooth(.30,1.0,r.fluff+r.j2*.22));
+   else if(r.body)c.copy(cov).lerp(coat,smooth(.30,1.0,r.fluff+r.j2*.22)).multiplyScalar(.79);
    else c.copy(cov).lerp(sec,Math.pow(r.c,2.1)).lerp(prim,.35*smooth(.6,1,r.span)*r.c);
    // The first scales of the arm still have something of the coat.
    if(kind&&!r.body&&!r.under)c.lerp(coat,.60*(1-smooth(.20,.95,r.s+r.j2*.16))*(1-r.c));
