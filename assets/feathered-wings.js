@@ -265,7 +265,7 @@ export function createFeatheredWings(THREE){
   const deep=.040*(1-smooth(-.05,.30,v));
   o[0]=at(0)-deep+(bx+.45*Math.abs(bz))*before+Fx*y+Nx*z;o[1]=at(1)+by*before+Fy*y+Ny*z;o[2]=at(2)+bz*before+Fz*y+Nz*z;
   // Above and before the joint the horse grows narrow toward withers and neck, and the down goes in with her.
-  const x0=o[0];o[0]-=(1-smooth(.10,.65,v))*(1.15*Math.max(0,o[1]-ROOT[1])+.55*Math.max(0,o[2]-ROOT[2]));o[6]=Math.max(smooth(.030,.075,x0-o[0]),smooth(-.045,-.085,o[0]));o[0]=Math.max(o[0],-.10);
+  const x0=o[0];o[0]-=(1-smooth(.10,.65,v))*(1.15*Math.max(0,o[1]-ROOT[1])+.55*Math.max(0,o[2]-ROOT[2]));o[6]=Math.max(smooth(.040,.058,x0-o[0]),smooth(-.050,-.066,o[0]));o[0]=Math.max(o[0],-.10);
   const u=c/l,x=q2/n,h=1/Math.hypot(u,x);o[3]=(Fx*u+Nx*x)*h;o[4]=(Fy*u+Ny*x)*h;o[5]=(Fz*u+Nz*x)*h;
  }
 
@@ -329,7 +329,7 @@ export function createFeatheredWings(THREE){
       // Open, they turn little by little toward the rear edge, the way the first small feathers of the arm lie.
       if(k>.01){const bx=S[at],by=S[at+1],bz=S[at+2],Ux=S[at+3],Uy=S[at+4],Uz=S[at+5];let tx=bz*Uy-by*Uz,ty=bx*Uz-bz*Ux,tz=by*Ux-bx*Uy;const q=tx*nx+ty*ny+tz*nz;tx-=q*nx;ty-=q*ny;tz-=q*nz;const w=k*.50*smooth(.15,1,r.v)*Math.min(1,Math.hypot(tx,ty,tz)*1.2),h=far/Math.max(.2,Math.hypot(tx,ty,tz));dx=mix(dx,tx*h,w);dy=mix(dy,ty*h,w);dz=mix(dz,tz*h,w);}
       // What lies deep under the skin stays small, so that no tip comes out over the withers.
-      const under=1-.997*P0[6];len*=(1-.35*r.v*up*(1-k))*under;wid*=under;
+      const under=1-.997*P0[6];len*=(1-.35*r.v*up*(1-k))*(1+.22*k)*under;wid*=(1+.42*k)*under;
      }
     }else{
      const f=r.s*(NS-1)/3,a=Math.min(NS-2,f|0),v=f-a,w=1-v,p=a*STATION,q=p+STATION;
@@ -468,7 +468,7 @@ export function createFeatheredWings(THREE){
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-22';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-23';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;
@@ -511,10 +511,10 @@ export function createFeatheredWings(THREE){
   if(P.pearl&&u.coat){const h=new THREE.Color(u.coat),l=3/(h.r+h.g+h.b);for(const x of [cov,coat,pale]){x.r*=h.r*l;x.g*=h.g*l;x.b*=h.b*l;}}
   kinds.forEach((rows,kind)=>{rows.forEach((r,i)=>{
    if(!kind)c.copy(sec).lerp(prim,smooth(.35,.75,r.span));
-   else if(r.body)c.copy(cov).lerp(coat,smooth(.10,.95,r.fluff+r.j2*.22)).multiplyScalar(mix(.95,.80,r.fluff));
+   else if(r.body)c.copy(cov).lerp(coat,smooth(.10,.95,r.fluff+r.j2*.22)).multiplyScalar(.80);
    else c.copy(cov).lerp(sec,Math.pow(r.c,2.1)).lerp(prim,.35*smooth(.6,1,r.span)*r.c);
    // The first scales of the arm still have something of the coat.
-   if(kind&&!r.body&&!r.under)c.lerp(coat,.55*(1-smooth(.20,1.05,r.s+r.j2*.16))*(1-.8*r.c));
+   if(kind&&!r.body&&!r.under){const q=1-smooth(.10,1.15,r.s+r.j2*.30);c.lerp(coat,.55*q*(1-.8*r.c)).multiplyScalar(1+.20*q*(1-r.c));}
    if(P.pearl&&(r.under||r.row===7))c.lerp(pale,(r.under?.30+.52*r.c:.34)*P.pearl);
    // The down below the shoulder passes over into the lining.
    if(P.pearl&&r.body)c.lerp(pale,.7*r.v*smooth(.2,-.6,Math.sin(r.th))*P.pearl);
