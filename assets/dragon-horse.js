@@ -80,10 +80,10 @@ export function createDragonHorse({THREE,inst}={}){
  // How far the camera is, asked of the picture itself: no list of cameras to keep.
  const eye=new THREE.Vector3(),here=new THREE.Vector3();let distance=0;skin.onBeforeRender=(renderer,scene,camera)=>{distance=eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(here.setFromMatrixPosition(skin.matrixWorld));};
  const clip=n=>inst.animations?.find(a=>a.name===n),legs=flightBody(THREE,{root:inst.nativeRoot,jump:clip(inst.profile.nativeJump?.clip),gallop:clip(inst.profile.nativeGaits?.gallopLeft?.clip)});let aloft=0;
- let time=Math.abs(hashOf(inst.scene.uuid))%97,open=false,openness=0,beat=.2,amp=0,glide=0,flare=0,ride=0,heat=0,show=0,since=0,altitude=0,climb=0,level='full',disposed=false,rest=0;const pose={};
+ let time=Math.abs(hashOf(inst.scene.uuid))%97,open=false,openness=0,beat=.2,amp=0,glide=0,flare=0,ride=0,heat=0,show=0,since=0,altitude=0,climb=0,level='full',disposed=false,rest=0,blink=1.5;const pose={};
  const appearance={dragonHorse:true,material:hide.hide,wings:true,update(){}};
  const controller={pair:wings.pair,horn:null,wingMount:mount,extras:[armour],appearance,armour,hide,wings,signature:'dragon-horse',
-  legs,get open(){return open;},get openness(){return openness;},get beat(){return beat;},get level(){return level;},get triangles(){return armour.geometry.index.count/3+wings.triangles;},
+  legs,get open(){return open;},get openness(){return openness;},get beat(){return beat;},get level(){return level;},get blink(){return hide.uniforms.dhBlink.value;},get triangles(){return armour.geometry.index.count/3+wings.triangles;},
   toggle(){open=!open;},setOpen(v){open=!!v;},setHeat(v){heat=Math.max(heat,clamp01(v));},show(seconds=1.6){show=seconds;},
   tint(custom){hide.tint(DRAGON_HORSE_PALETTES[look.key],custom);},
   update(dt,s={}){
@@ -100,7 +100,9 @@ export function createDragonHorse({THREE,inst}={}){
    const far=distance>34,middle=distance>13;if((far?'simple':'full')!==level){level=far?'simple':'full';armour.geometry=parts.armour[level];}wings.use(distance>55?'far':middle?'middle':'near');
    // Shut wings breathe a little; far away nobody can see it.
    rest+=dt;const still=openness<.01,breath=still?.006+.006*Math.sin(time*1.15):0;if(!still||rest>(far?1:.05)){rest=0;Object.assign(pose,{open:openness+breath,beat,amp,glide,flare,ride,time});wings.update(pose);}
-   const u=hide.uniforms;u.dhTime.value=time%600;u.dhHeat.value=heat;u.dhFold.value=1-Math.min(1,openness*1.6);
+   // Shut in a twelfth of a second, open again a little slower; now and then twice.
+   blink-=dt;if(blink<-.24)blink=Math.random()<.18?.12:2.2+Math.random()*4.6;const b=-blink;
+   const u=hide.uniforms;u.dhBlink.value=b<=0?0:b<.08?b/.08:b<.11?1:Math.max(0,1-(b-.11)/.13);u.dhTime.value=time%600;u.dhHeat.value=heat;u.dhFold.value=1-Math.min(1,openness*1.6);
   },
   dispose(){if(disposed)return;disposed=true;wings.dispose();armour.removeFromParent();skin.onBeforeRender=()=>{};hide.dispose();},
  };

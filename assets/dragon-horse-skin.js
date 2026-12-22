@@ -10,7 +10,7 @@ float dhN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mi
 /* Our own colours. main: flanks and neck; dark: back, legs, hands; accent: plates, hooves and the tips of spines;
    web: skin of wings, crest and fan; glow: the light that comes through it; horn/root: tips and roots of the horns. */
 export const DRAGON_HORSE_PALETTES=Object.freeze({
- emberdrake:{main:'#601f0d',dark:'#151011',accent:'#a86a3c',web:'#b04a0c',glow:'#ff7c1c',horn:'#8f8272',root:'#191313',eye:'#f08a1c',mouth:'#4a1714'},
+ emberdrake:{main:'#66240c',dark:'#151011',accent:'#a86a3c',web:'#b04a0c',glow:'#ff7c1c',horn:'#8f8272',root:'#191313',eye:'#f08a1c',mouth:'#4a1714'},
  verdant:{main:'#1b4d40',dark:'#0b1817',accent:'#94885a',web:'#3f5f26',glow:'#a4d84e',horn:'#a08c68',root:'#241c13',eye:'#d9bb3e',mouth:'#3d2524'},
  frostdrake:{main:'#66899f',dark:'#2f4756',accent:'#c3d3da',web:'#3c7596',glow:'#7fd4ff',horn:'#c3d6de',root:'#3f5c6a',eye:'#6fd0f4',mouth:'#39323f'},
 });
@@ -61,7 +61,7 @@ const COLOUR=`
   dhC=mix(dhC,dhGlow*.60*(1.0-.5*vein),dhThin*dhThin*.62);                   // thinnest skin, warmest colour
   float hem=smoothstep(.95,.985,t);dhC=mix(dhC,dhDark*1.5+dhAccent*.10,hem*.85);dhThin*=1.0-hem*.8;
   dhRough=.56+.12*v.b-.12*vein;float fine=dhKeep(vec3(s*40.0,t*40.0,0.0));dhHigh=v.r*.0013*fine+fleck*.0010+dhFold*sin(s*18.85+blotch*1.2)*.0022*smoothstep(.10,.5,t)*dhKeep(vec3(s*6.0));dhAo=mix(.45,1.0,far*body);
-  dhLight=dhGlow*dhThin*dhThin*(.25+.030*sin(dhTime*1.3+t*4.0+vDh.w*6.0)+.30*dhHeat);
+  dhLight=dhGlow*dhThin*dhThin*(.36+.030*sin(dhTime*1.3+t*4.0+vDh.w*6.0)+.30*dhHeat);
  }else if(dhK<4.5){                                                          // spines and rays: dark at the root, the accent at the point
   float t=vDh.y,a=vDh.z*6.2832,grain=dhG(vec3(cos(a)*2.0,sin(a)*2.0,t*7.0+vDh.w*13.0));
   dhC=mix(dhDark*1.35,dhAccent,smoothstep(.56,1.06,t+(grain-.5)*.30))*(.72+.45*grain);dhRough=.44-.12*t;dhHigh=grain*.0006;dhAo=mix(.5,1.0,smoothstep(.0,.25,t));dhMetal=.25*t;
@@ -105,23 +105,29 @@ function wire(shader,uniforms,skinned){
 }
 /* pictures: {relief, mask, web}. Returns the two materials and their shared colours. */
 export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
- const u={dhTime:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
+ const u={dhTime:{value:0},dhBlink:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth'])u['dh'+k]={value:new THREE.Color()};
- const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.15,1.15);m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-5-'+skinned;return m;};
+ const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.15,1.15);m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-6-'+skinned;return m;};
  const hide=make('Body',true),wing=make('Wing',false);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{deIris:eyeLight,deHeat:u.dhHeat});
+  Object.assign(shader.uniforms,{deIris:eyeLight,deHeat:u.dhHeat,deBlink:u.dhBlink,deMain:u.dhMain,deDark:u.dhDark});
   shader.vertexShader='attribute vec4 dhLook;varying vec3 vLook;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLook=dhLook.xyz*1.5;');
-  shader.fragmentShader='uniform vec3 deIris;uniform float deHeat;varying vec3 vLook;\n'+NOISE+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.fragmentShader='uniform vec3 deIris,deMain,deDark;uniform float deHeat,deBlink;varying vec3 vLook;\n'+NOISE+shader.fragmentShader.replace('#include <map_fragment>',`
  vec2 q=vLook.xy;float front=smoothstep(.0,.25,vLook.z),r=length(q),a=atan(q.y,q.x);
  float fib=.42+.42*dhN(vec3(cos(a)*8.0,sin(a)*8.0,r*5.0))+.22*dhN(vec3(cos(a)*23.0,sin(a)*23.0,r*3.0));
  vec3 iris=mix(deIris*.90,deIris*vec3(.34,.16,.12),smoothstep(.16,.62,r))*fib;iris=mix(iris,vec3(.010,.007,.006),smoothstep(.62,.80,r));
  float slit=1.0-smoothstep(.05,.085,abs(q.x)/(sqrt(max(.0,1.0-pow(abs(q.y)/.62,2.0)))+.02));iris=mix(iris,vec3(.0015),slit*step(abs(q.y),.62));
- vec3 glowing=iris*front*(1.0-slit)*(1.0-smoothstep(.55,.80,r));diffuseColor.rgb=mix(vec3(.010,.007,.006),iris,front);`)
+ vec3 glowing=iris*front*(1.0-slit)*(1.0-smoothstep(.55,.80,r));diffuseColor.rgb=mix(vec3(.010,.007,.006),iris,front);
+ // A lid of fine scales closes over the ball from above and, a little, from below. It needs no joints, so any horse can blink it.
+ float seam=-.22+.10*q.x*q.x,up=q.y-mix(1.35,seam,deBlink),down=mix(-1.35,seam,deBlink)-q.y,lid=deBlink<.004?0.0:smoothstep(-.02,.02,max(up,down));
+ float rows=q.y*9.0+3.0*q.x*q.x,cellx=q.x*9.0+.5*mod(floor(rows),2.0),grain=.55+.45*smoothstep(.0,.35,1.0-length(vec2(fract(cellx)-.5,fract(rows)-.6)*vec2(1.5,1.2)));
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(deDark*1.7,deMain,.30)*grain*mix(.35,1.0,smoothstep(.0,.16,max(up,down))),lid);glowing*=1.0-lid;`)
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.52,lid);')
+   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.clearcoat*=1.0-lid*.9;')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=glowing*(.16+.9*deHeat);');
  };
- eye.customProgramCacheKey=()=>'dragon-horse-eye-3';
+ eye.customProgramCacheKey=()=>'dragon-horse-eye-4';
  const c=new THREE.Color(),hsl={};
  function tint(p=palette,custom={}){
   for(const k of ['main','dark','accent','web','glow','horn','root','mouth'])u['dh'+k[0].toUpperCase()+k.slice(1)].value.set(p[k]);eyeLight.value.set(p.eye);
