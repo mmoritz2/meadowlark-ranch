@@ -61,7 +61,7 @@ BREEDS = {
         back=dict(withers=.028, dip=.0, loin=.006), neck=dict(under=(1.06, .90, .90), side=(1.14, 1.05, .86), throat=.95, slim=.105),
         chest=dict(deep=.055, wide=1.15, prow=.045, shoulder=.022), barrel=dict(wide=1.12, deep=.038, tuck=.014), quarters=dict(wide=1.13, round=.019, back=.004, slope=-.005, full=.026, ham=.018), dock=-.010,
         legs=dict(arm=1.18, knee=1.07, cannon=1.04, fetlock=1.06, hoof=1.05, gaskin=1.24, hock=1.07),
-        head=dict(size=.955, length=.985, width=.98, jowl=1.04, muzzle=.92, dish=-.004, brow=.002, ears=.86, eye=1.22),
+        head=dict(size=1.015, length=.985, width=.98, jowl=1.04, muzzle=.92, dish=-.004, brow=.002, ears=.86, eye=1.22),
         muscle=dict(tone=1.12, dry=.40, veins=.0, ribs=0., joints=.55, breast=.42), relief=1.0,
         groom=dict(mane=dict(locks=214, length=1.72, rows=16, left=.72, lift=.13, cap=.004, pad=.372, depth=.038, wave=.036, pitch=.58, width=.058, ragged=.30, start=.352, shape=(.25, .48, .94, 1, .96), hanks=22, uneven=.46, gather=.74, free=(.150, .245), top=.040, flat=.60),
                    forelock=dict(locks=100, length=.48, rows=10, depth=.014, wave=.014, pitch=.27, width=.020, part=.55),
