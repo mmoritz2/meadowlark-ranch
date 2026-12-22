@@ -1,8 +1,9 @@
 /* The flower meadow. Close to her every bloom is a small shape of its own on a stem;
    further off a drift is a few upright sprays, and beyond that the ground holds the
    colour (ground.mjs). All three read the same drifts from land.mjs. */
-import {hash,bloomAt,onLand,biomeWeights} from './land.mjs?v=larkgate-1';
+import {hash,bloomAt,onLand,inset,biomeWeights} from './land.mjs?v=larkgate-1';
 import {BLOOMS,bloomKind} from './tile.mjs?v=larkgate-1';
+import {veil} from './opening.mjs?v=larkgate-1';
 const quiet=(seed,build)=>{const r=Math.random;let s=seed|0;Math.random=()=>{s=(Math.imul(s,1664525)+1013904223)|0;return (s>>>0)/4294967296;};try{return build();}finally{Math.random=r;}};
 // One handful of open flowers: seven blooms of uneven height, some leaves at the foot.
 function handful(T){
@@ -64,7 +65,7 @@ class Field{
   if(!this.queue.length||++this.waited>=8)this.send();
  }
 }
-export function createFlowers({THREE:T,parent,groundAt}){
+export function createFlowers({THREE:T,parent,groundAt,shown}){
  return quiet(0x51ab3e11,()=>{
   const uniforms={flowerTime:{value:0},flowerRider:{value:new T.Vector2()}},m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),s=new T.Vector3();
   const shape=(mat,inner,outer,sway,start=0)=>{
@@ -87,8 +88,9 @@ export function createFlowers({THREE:T,parent,groundAt}){
     sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
     if(mat.map)sh.fragmentShader='varying float vPetal;varying float vDrift;varying vec3 vBloomColor;\n'+sh.fragmentShader.replace('#include <map_fragment>',`vec4 fInk=texture2D(map,vMapUv,-1.1);diffuseColor.a*=fInk.a;
      float fPetal=smoothstep(.30,.60,fInk.r);diffuseColor.rgb=mix(vec3(.13,.22,.055),vBloomColor*(.55+.5*fInk.r),fPetal*(1.0-.62*vDrift));`).replace('#include <color_fragment>','');
+    veil(sh,shown);
    };
-   mat.customProgramCacheKey=()=>'larkgate-flowers-4-'+inner+'-'+start+'-'+!!mat.map;return mat;
+   mat.customProgramCacheKey=()=>'larkgate-flowers-5-'+inner+'-'+start+'-'+!!mat.map;return mat;
   };
   const near=shape(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.82}),34,50,.15);near.name='Larkgate Valley | flowers';near.envMapIntensity=.6;
   const far=shape(new T.MeshStandardMaterial({map:spray(T),alphaTest:.42,side:T.DoubleSide,roughness:.95}),62,108,.05,24);far.name='Larkgate Valley | far flowers';far.envMapIntensity=.6;
@@ -101,7 +103,8 @@ export function createFlowers({THREE:T,parent,groundAt}){
    tilt.setFromUnitVectors(up,slope);if(follow<1)tilt.slerp(level,1-follow);
    for(let k=0;k<per;k++){
     const h1=hash(ix*71+k*7,iz*37+k*3,salt),h2=hash(ix*17+k*11,iz*59+k*5,salt+1),h3=hash(ix*5+k,iz*7+k*13,salt+2),x=(ix+h1)*cell,z=(iz+h2)*cell;
-    if(!onLand(x,z,0)&&!(x>300&&z>200))continue;const b=bloomAt(x,z);if(h3>thresholdOf(b.cover))continue;
+    // Inside the old border stand the houses of Willowmere: none there.
+    if(!onLand(x,z,0)&&!(x>300&&z>200&&x*x+z*z>456*456&&inset(x,z)>0))continue;const b=bloomAt(x,z);if(h3>thresholdOf(b.cover))continue;
     const h4=hash(k*29+iz,ix*3+k*17,salt+3),size=sizeOf(h4)*(.72+.4*b.cover);e.set((h1-.5)*.14,h4*6.283,(h2-.5)*.14);q.setFromEuler(e).premultiply(tilt);v.set(x,groundAt(x,z)-.03,z);s.set(size,size*(.85+.35*h1),size);m.compose(v,q,s);m.toArray(r.matrix,r.count*16);
     // Most of a drift is one colour; its neighbours stray into it.
     const stray=h4>.80?(h4-.9)*2.4:(h1-.5)*.07;color(r.color,r.count*3,b.kind+stray,h2);r.count++;

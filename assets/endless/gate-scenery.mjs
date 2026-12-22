@@ -1,7 +1,10 @@
 /* The old hills in the gap. A second version of the outer ring and of the two nearer
    ridges leaves the gap's triangles out and shares every vertex with the first, so only
-   an index is added. One version is drawn at a time: at home nothing costs more. */
+   an index is added. One version is drawn at a time: at home nothing costs more. What was
+   left out is a piece of its own, drawn only for the seconds in which one turns into the other. */
 import {GATE,inset} from './land.mjs?v=larkgate-1';
+import {copyMaterial} from './ground.mjs?v=larkgate-1';
+import {veiled} from './opening.mjs?v=larkgate-1';
 const TURN=6.283185307179586;
 export function readRing(ring){
  // The two cuts are columns of the ring: every vertex on them lies on one straight ray.
@@ -44,12 +47,16 @@ function meadowLight(m){
  m.onBeforeCompile=function(sh,renderer){made.call(this,sh,renderer);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(mat3(viewMatrix)*vec3(0.0,1.0,0.0)*.8+vNormal*.3);');};
  m.customProgramCacheKey=()=>key.call(m)+':meadow-light';m.needsUpdate=true;return true;
 }
-export function createGateScenery({THREE:T,scene,ring}){
- const swaps=[],twin=(mesh,gone)=>{
+export function createGateScenery({THREE:T,scene,ring,shown}){
+ const leaving=new Map(),old=m=>{if(!leaving.has(m))leaving.set(m,veiled(copyMaterial,m,shown,true));return leaving.get(m);};
+ const swaps=[],parts=[],twin=(mesh,gone)=>{
   const open=new T.Mesh(without(T,mesh.geometry,gone),mesh.material);open.name=mesh.name+' | open gate';
   open.position.copy(mesh.position);open.quaternion.copy(mesh.quaternion);open.scale.copy(mesh.scale);open.matrixAutoUpdate=mesh.matrixAutoUpdate;open.updateMatrix();
   open.castShadow=mesh.castShadow;open.receiveShadow=mesh.receiveShadow;open.frustumCulled=mesh.frustumCulled;open.renderOrder=mesh.renderOrder;open.userData={...mesh.userData,larkgate:true};
-  open.visible=false;(mesh.parent||scene).add(open);swaps.push([mesh,open]);return open;
+  open.visible=false;(mesh.parent||scene).add(open);swaps.push([mesh,open]);
+  const part=new T.Mesh(without(T,mesh.geometry,(x,z)=>!gone(x,z)),old(mesh.material));part.name=mesh.name+' | leaving';
+  part.position.copy(mesh.position);part.quaternion.copy(mesh.quaternion);part.scale.copy(mesh.scale);part.matrixAutoUpdate=mesh.matrixAutoUpdate;part.updateMatrix();
+  part.castShadow=false;part.receiveShadow=mesh.receiveShadow;part.renderOrder=mesh.renderOrder;part.userData={larkgate:true};part.visible=false;(mesh.parent||scene).add(part);parts.push(part);
  };
  twin(ring,(x,z)=>x>0&&z>0&&inset(x,z)>0);
  /* The ridges stand in 512 columns of their own. Theirs are cut just outside the ring's
@@ -68,10 +75,16 @@ export function createGateScenery({THREE:T,scene,ring}){
    if(!gone.length)continue;
    for(const [a,w] of [[m,16],[c,3]]){if(!a)continue;const old=a.array.slice(0,n*w);order.concat(gone).forEach((i,k)=>a.array.set(old.subarray(i*w,i*w+w),k*w));a.needsUpdate=true;}
    rows.push({mesh,all:n,kept:order.length});
+   const part=new T.InstancedMesh(mesh.geometry,old(mesh.material),gone.length);part.name=mesh.name+' | leaving';
+   part.instanceMatrix.array.set(m.array.subarray(order.length*16,n*16));if(c)part.instanceColor=new T.InstancedBufferAttribute(c.array.slice(order.length*3,n*3),3);
+   part.castShadow=false;part.receiveShadow=mesh.receiveShadow;part.matrixAutoUpdate=mesh.matrixAutoUpdate;part.matrix.copy(mesh.matrix);part.position.copy(mesh.position);part.quaternion.copy(mesh.quaternion);part.scale.copy(mesh.scale);part.userData={larkgate:true};
+   part.computeBoundingSphere();part.visible=false;(mesh.parent||scene).add(part);parts.push(part);
   }
  }
- const state={open:false,swaps,rows,gather,
-  set(open){
+ const state={open:false,swaps,rows,parts,gather,
+  /** between: the old hills are still partly there. */
+  set(open,between=false){
+   for(const part of parts)part.visible=between;if(state.open===open)return;
    state.open=open;for(const [shut,wide] of swaps){shut.visible=!open;wide.visible=open;}
    for(const r of rows){r.mesh.count=open?r.kept:r.all;r.mesh.instanceMatrix.needsUpdate=true;}
   }};

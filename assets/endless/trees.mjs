@@ -3,16 +3,23 @@
    Both places share one budget: home chooses first, the valley spends what is left. */
 import {along} from './land.mjs?v=larkgate-1';
 import {copyMaterial} from './ground.mjs?v=larkgate-1';
+import {veil} from './opening.mjs?v=larkgate-1';
 export const KINDS=Object.freeze(['mature-pine','pine-0','pine-1','pine-2','canopy-broadleaf','upright-broadleaf','mature-leaf-broadleaf']);
 // Whole crowns seen from afar hide much of their light from each other. This goes into the picture's own
 // colour: a tree's own tint is read as leaf pigment, and a grey one would paint the needles grey.
 const VIEW=Object.freeze([[.55,.66,.58],[.62,.73,.66],[.62,.73,.66],[.62,.73,.66],[.92,.92,.92],[.92,.92,.92],[.92,.92,.92]]);
+/* Round its leaves the picture of a tree is black. From afar a point of the screen takes in leaf and
+   gap together, and every tuft would wear a dark outline: the black is taken out again here. */
+function clearEdges(sh){sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ #ifdef USE_FOG
+  diffuseColor.rgb/=mix(1.0,clamp(diffuseColor.a*1.12,.36,1.0),smoothstep(36.0,120.0,vFogDepth));
+ #endif`);}
 /* The scanned stones were made to be knee high. At eight metres their picture is coarse, so
    near the eye the ranch's rock photograph is laid over it from three sides, twice as fine again. */
-function closeStone(base,rock){
+function closeStone(base,rock,shown){
  const m=copyMaterial(base),made=base.onBeforeCompile,key=base.customProgramCacheKey;m.name=base.name+' | close';
  m.onBeforeCompile=(sh,renderer)=>{
-  made?.call(base,sh,renderer);if(!rock.map||!rock.relief)return;sh.uniforms.closeRock=rock.map;sh.uniforms.closeRelief=rock.relief;
+  made?.call(base,sh,renderer);veil(sh,shown);if(!rock.map||!rock.relief)return;sh.uniforms.closeRock=rock.map;sh.uniforms.closeRelief=rock.relief;
   sh.vertexShader='varying vec3 vStoneAt;varying vec3 vStoneFace;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vStoneAt=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;vStoneFace=mat3(instanceMatrix)*objectNormal;');
   sh.fragmentShader='uniform sampler2D closeRock;uniform sampler2D closeRelief;vec3 stoneLean=vec3(0.0);varying vec3 vStoneAt;varying vec3 vStoneFace;float stoneGrain=1.0;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
    float stoneNear=1.0-smoothstep(14.0,52.0,distance(vStoneAt,cameraPosition));
@@ -34,10 +41,10 @@ function closeStone(base,rock){
     normal=normalize(normal+mat3(viewMatrix)*stoneLean*.95);
    }`);
  };
- m.customProgramCacheKey=()=>(key?key.call(base):'')+'|close-stone-3';return m;
+ m.customProgramCacheKey=()=>(key?key.call(base):'')+'|close-stone-4';return m;
 }
 const NEAR=26,CELL=24,UP=[0,1,0],band=(x,z)=>{const u=along(x,z);return u<950?0:u<1120?1:u<1290?2:3;};
-export function createValleyTrees({THREE:T,G,parent,photoscans,groundAt,outerFog,rock}){
+export function createValleyTrees({THREE:T,G,parent,photoscans,groundAt,outerFog,rock,shown}){
  const kinds=KINDS.map(key=>photoscans.treeSources.find(s=>s.key===key)),hazed=new Map();
  const trees=[],grid=new Map(),banks=[],pools=[],q=new T.Quaternion(),up=new T.Vector3(...UP),v=new T.Vector3(),s=new T.Vector3(),m=new T.Matrix4(),white=new T.Color(1,1,1),none=new T.Matrix4().makeScale(0,0,0);
  const put=(map,x,z,item)=>{const k=Math.floor(x/CELL)*4096+Math.floor(z/CELL);let a=map.get(k);if(!a)map.set(k,a=[]);a.push(item);};
@@ -56,15 +63,25 @@ export function createValleyTrees({THREE:T,G,parent,photoscans,groundAt,outerFog
    trees.push(t);put(grid,x,z,t);
   }
  }
+ /** How trees of a kind look from afar. */
+ function viewOf(kind){
+  const source=kinds[kind];if(hazed.has(source))return hazed.get(source);
+  const base=source.card.mat,mat=copyMaterial(base);mat.color.multiply(new T.Color().setRGB(...VIEW[kind],T.LinearSRGBColorSpace));mat.name=base.name;
+  mat.onBeforeCompile=(shader,renderer)=>{base.onBeforeCompile(shader,renderer);outerFog(shader);clearEdges(shader);veil(shader,shown);};mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-outer-haze-veil-clear-edges-1';hazed.set(source,mat);return mat;
+ }
+ /** One of everything made here, before there is any of it: what can be seen from afar, then what is only close by. */
+ function looks(pieces){
+  const like=(geometry,material,more)=>({isInstancedMesh:true,castShadow:true,geometry,material,...more});
+  return [...kinds.map((s,kind)=>like(s.card.geo,viewOf(kind),{instanceColor:true,customDepthMaterial:s.card.mat.userData.scanDepth})),
+   ...pieces.stones.map(p=>like(p.geo,closeOf(p.mat),{receiveShadow:true,near:true})),
+   ...kinds.flatMap(s=>s.parts.map(p=>like(p.geo,p.mat,{instanceColor:true,customDepthMaterial:p.mat.userData.scanDepth,receiveShadow:true,first:false}))),
+   ...[...pieces.stones,pieces.log].map(p=>like(p.geo,p.mat,{receiveShadow:true,near:true,first:false}))];
+ }
  function* finish(){
   const groups=new Map();for(const t of trees){const k=t.kind*4+band(t.x,t.z);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t);}
   for(const [k,list] of [...groups].sort((a,b)=>a[0]-b[0]))for(let from=0;from<list.length;from+=1500){
-   const part=list.slice(from,from+1500),card=kinds[k>>2].card,source=kinds[k>>2];
-   if(!hazed.has(source)){
-    const base=card.mat,mat=copyMaterial(base);mat.color.multiply(new T.Color().setRGB(...VIEW[k>>2],T.LinearSRGBColorSpace));mat.name=base.name;
-    mat.onBeforeCompile=(shader,renderer)=>{base.onBeforeCompile(shader,renderer);outerFog(shader);};mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-outer-haze';hazed.set(source,mat);
-   }
-   const mesh=new T.InstancedMesh(card.geo,hazed.get(source),part.length);mesh.name='Larkgate Valley | '+KINDS[k>>2]+' views';mesh.customDepthMaterial=card.mat.userData.scanDepth;
+   const part=list.slice(from,from+1500),card=kinds[k>>2].card;
+   const mesh=new T.InstancedMesh(card.geo,viewOf(k>>2),part.length);mesh.name='Larkgate Valley | '+KINDS[k>>2]+' views';mesh.customDepthMaterial=card.mat.userData.scanDepth;
    mesh.castShadow=true;mesh.receiveShadow=false;
    part.forEach((t,i)=>{t.bank=mesh;t.row=i;mesh.setMatrixAt(i,t.matrix);mesh.setColorAt(i,t.tint);});mesh.computeBoundingSphere();parent.add(mesh);banks.push(mesh);yield;
   }
@@ -111,13 +128,14 @@ export function createValleyTrees({THREE:T,G,parent,photoscans,groundAt,outerFog
   if(changed){state.near=chosen.size;state.triangles=triangles;state.rebuilds++;}
  }
  /* ---- stones and fallen trunks ---- */
- const stones=[],stoneGrid=new Map(),rockBanks=[],strewn=[];let stoneX=1e9,stoneZ=1e9;
+ const stones=[],close=new Map(),stoneGrid=new Map(),rockBanks=[],strewn=[];let stoneX=1e9,stoneZ=1e9;
  function addStones(rows,group){for(let i=0;i<rows.length;i+=7)stones.push({x:rows[i],y:rows[i+1],z:rows[i+2],size:rows[i+3],yaw:rows[i+4],kind:rows[i+5],sink:rows[i+6],group});}
  const logs=[];
  function addLogs(rows){for(let i=0;i<rows.length;i+=6)logs.push({x:rows[i],y:rows[i+1],z:rows[i+2],length:rows[i+3],yaw:rows[i+4],tip:rows[i+5]});}
  function bank(piece,count,name){const mesh=new T.InstancedMesh(piece.geo,piece.mat,count);mesh.name='Larkgate Valley | '+name;mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);rockBanks.push(mesh);return mesh;}
+ const closeOf=mat=>{if(!close.has(mat))close.set(mat,closeStone(mat,rock,shown));return close.get(mat);};
  function* finishStones(pieces){
-  const by=new Map(),close=new Map();let seated=0;
+  const by=new Map();let seated=0;
   for(const r of stones){
    const piece=pieces.stones[Math.floor(r.kind)%pieces.stones.length],b=piece.bounds,wide=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),scale=r.size/wide;
    q.setFromAxisAngle(up,r.yaw);s.setScalar(scale);v.set(r.x,r.y-b.min.y*scale-r.sink*(r.group==='strewn'?r.size*.9:1),r.z);
@@ -128,7 +146,7 @@ export function createValleyTrees({THREE:T,G,parent,photoscans,groundAt,outerFog
    if(++seated%60===0)yield;
   }
   for(const [piece,[great,small]] of by){
-   if(great.length){if(!close.has(piece.mat))close.set(piece.mat,closeStone(piece.mat,rock));const mesh=bank({geo:piece.geo,mat:close.get(piece.mat)},great.length,'gate stones');great.forEach((r,i)=>mesh.setMatrixAt(i,r.matrix));mesh.computeBoundingSphere();}
+   if(great.length){const mesh=bank({geo:piece.geo,mat:closeOf(piece.mat)},great.length,'gate stones');great.forEach((r,i)=>mesh.setMatrixAt(i,r.matrix));mesh.computeBoundingSphere();}
    // The small ones are drawn only as far as they can be made out.
    if(small.length){const mesh=bank(piece,small.length,'stones');mesh.count=0;mesh.visible=false;strewn.push({mesh,rows:small});}
    yield;
@@ -164,5 +182,5 @@ export function createValleyTrees({THREE:T,G,parent,photoscans,groundAt,outerFog
   for(const t of around(stoneGrid,x,z,8,eye)){if(y>t.top+.2)continue;const d=Math.hypot(x-t.x,z-t.z),r=t.radius*1.15+.3;if(d<r)worst=Math.max(worst,r-d);}
   return worst;
  }
- return {state,materials:()=>hazed.values(),add,finish,addStones,addLogs,finishStones,update,solid,crownAt,stones,grid};
+ return {state,looks,add,finish,addStones,addLogs,finishStones,update,solid,crownAt,stones,grid};
 }

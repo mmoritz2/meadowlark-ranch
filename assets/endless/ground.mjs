@@ -2,6 +2,7 @@
    are lit, wetted and hazed alike. Where the land is truly new it lays more over it:
    photographed needles and moss under the pines, the worn way, and flower colour that
    is still seen where the flowers themselves are too small to draw. */
+import {GATE} from './land.mjs?v=larkgate-1';
 const LAYER=`
       void valleyLayer(vec2 q,float metres,float layer,float blend,float near,out vec3 tone,out vec2 slope,out float high){
         vec2 a=q/metres,b=mat2(.788,-.616,.616,.788)*q/(metres*1.31)+vec2(.37,.61);
@@ -15,8 +16,19 @@ const LAYER=`
         }
       }
 `;
+const g=v=>v.toFixed(5),[AX,AZ,BX,BZ]=[...GATE.a,...GATE.b].map((v,i)=>v/Math.hypot(...(i<2?GATE.a:GATE.b)));
+// Metres inside the two straight cuts, as land.mjs counts them.
+const BORDERS=`min(${g(AX)}*p.y-${g(AZ)}*p.x,${g(BZ)}*p.x-${g(BX)}*p.y)`;
 const LAY=`
       vec2 valleySlope=vec2(0.0);float valleyBare=0.0;
+      // Past the last blades that are drawn the meadow keeps its tussocks, hollows and dry heads.
+      float vAway=distance(terrainPosition,cameraPosition);
+      float vSwath=smoothstep(62.0,112.0,vAway)*smoothstep(0.0,24.0,max(p.x,p.y)-500.0)*smoothstep(0.0,64.0,${BORDERS})*(1.0-vValley.y);
+      if(vSwath>.01){
+        float vClump=tNoise(p*.23+vec2(11.0,2.0)),vTuft=(tNoise(p*.9+vec2(3.1,7.7))-.5)*1.1*(1.0-smoothstep(150.0,340.0,vAway))+(vClump-.5)*.9+(tNoise(p*.061+vec2(5.0,23.0))-.5)*.5;
+        surface*=1.0+clamp(vTuft,-.55,.55)*.60*vSwath;
+        surface*=mix(vec3(1.0),vec3(1.13,1.0,.74),smoothstep(.08,.42,vTuft+(vClump-.5)*.5)*.6*vSwath);
+      }
       if(vValley.x>.004||vValley.z<.74){
         float vSight=distance(terrainPosition,cameraPosition),vNear=1.0-smoothstep(28.0,90.0,vSight);
         float vFine=tNoise(p*1.9+17.0),vTurn=smoothstep(.32,.68,tNoise(p*.27+vec2(2.7,14.9)));
@@ -75,7 +87,7 @@ const LAY=`
       diffuseColor.rgb*=surface;`;
 /** A material's copy() writes everything in its userData out as text, whole pictures included: a tenth of a second. */
 export function copyMaterial(base){const own=base.userData;base.userData={};try{const m=base.clone();m.userData={...own};return m;}finally{base.userData=own;}}
-export const GROUND_KEY='|larkgate-ground-4';
+export const GROUND_KEY='|larkgate-ground-5';
 export function createValleyGround({THREE:T,ring,ringHook,ringKey,uniforms}){
  const m=copyMaterial(ring);m.name='Larkgate Valley | ground';m.defines={...ring.defines};m.userData={larkgate:true};m.defaultAttributeValues={...ring.defaultAttributeValues};
  m.bumpMap=null;m.bumpScale=0;m.vertexColors=true;
