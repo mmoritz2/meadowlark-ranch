@@ -250,6 +250,10 @@ export function applyHorseCoatSurface({THREE,material,geometry,rest,restName='na
 #ifdef HC_BOUNCE
  // A white coat hands light on from hair to hair: its shade is soft and warm, not the plain blue of the sky.
  reflectedLight.indirectDiffuse*=hcBounce;
+ #if NUM_DIR_LIGHTS>0
+ // Its own white mane and tail let part of the sun through, so their shadow on it is soft, never a dark hole.
+ {vec3 hcSun=max(dot(normal,directionalLights[0].direction),0.0)*directionalLights[0].color*material.diffuseColor*RECIPROCAL_PI;reflectedLight.directDiffuse+=max(hcSun-reflectedLight.directDiffuse,vec3(0.0))*.26;}
+ #endif
 #endif`);
  };
  material.onBeforeCompile=hook;material.customProgramCacheKey=()=>previousKey+'|'+HORSE_COAT_SURFACE_VERSION+(chosen.painted?'|painted':'')+(chosen.bounce?'|bounce':'');material.userData.horseCoatSurface=HORSE_COAT_SURFACE_VERSION;material.needsUpdate=true;
