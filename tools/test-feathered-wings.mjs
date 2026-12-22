@@ -36,7 +36,7 @@ const alongArm=(a,b)=>{const A=right.children[1].instanceMatrix.array,p=[0,0,0];
    resting bird's: back and a little down, one over the other, and nothing of the wing above the line of her back. */
 for(const [name,m,low,top,bottom] of [['shut',{},-.62,[-16,4],[-22,-4]],['shut with a rider up',{ride:1},-.90,[2,22],[-28,-4]],['at a gallop',{ride:1,run:1,bob:1},-.95,[2,24],[-28,-3]],['at a gallop, nobody up',{run:1,bob:-1},-.72,[-18,6],[-24,-3]]])test(name+', the arm is a Z and ten long feathers stream from it past the tail',()=>{
  const [f,c]=hold(0,0,m),upper=alongArm(.2,.4),elbow=alongArm(.93,1.07),wrist=alongArm(1.93,2.07),hand=alongArm(2.6,2.9);
- assert.ok(elbow[2]<upper[2]-.15,'the upper arm goes back');assert.ok(wrist[2]>elbow[2]+.30,'the forearm comes forward again '+(wrist[2]-elbow[2]));assert.ok(wrist[1]<elbow[1]-.25,'and down');assert.ok(hand[2]<wrist[2]-.18,'the hand goes back');
+ assert.ok(elbow[2]<upper[2]-.15,'the upper arm goes back '+(elbow[2]-upper[2]));assert.ok(wrist[2]>elbow[2]+.30,'the forearm comes forward again '+(wrist[2]-elbow[2]));assert.ok(wrist[1]<elbow[1]-.25,'and down');assert.ok(hand[2]<wrist[2]-.18,'the hand goes back');
  // The wrist is the front of the whole wing, beside the chest and well clear of it, level with the point of the shoulder.
  const front=Math.max(...f.flat().map(p=>p[2]));assert.ok(front<wrist[2]+.09,'nothing long stands before the wrist: '+(front-wrist[2]));assert.ok(wrist[2]>.02,'beside the chest '+wrist[2]);assert.ok(wrist[0]>.24,'clear of it '+wrist[0]);assert.ok(wrist[1]<-.18&&wrist[1]>-.45,'at the height of the shoulder point '+wrist[1]);
  // Ten feathers make the outline, from top to bottom, each apart from the next at the tip.
