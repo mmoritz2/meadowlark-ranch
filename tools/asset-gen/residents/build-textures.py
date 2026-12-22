@@ -110,6 +110,12 @@ def plain_shirt(L):  # weave the printed picture on this shirt back into bare cl
     base=np.stack([gaussian_filter(L[...,c]*keep,40)/(gaussian_filter(keep*1.,40)+1e-9) for c in range(3)],-1)
     cloth=np.roll(L,int(.385*n),0);weave=cloth-np.stack([gaussian_filter(cloth[...,c],22) for c in range(3)],-1)
     return L*(1-w[...,None])+(base+weave)*w[...,None]
+def patch(L,rect,dx):  # cover a small printed or sewn mark with the cloth beside it
+    n=L.shape[0];w=gaussian_filter(rects(n,[rect])*1.,2)[...,None];return L*(1-w)+np.roll(L,int(dx*n),1)*w
+def unmarked(a,L):  # no slogans, pictures or maker's tabs on anyone's clothes
+    if a=='Female_Adult_08':return plain_shirt(L)
+    if a=='Female_Child_01':return patch(patch(L,(.571,.709,.609,.737),.05),(.856,.639,.881,.664),.032)
+    return L
 def head_paint(a,name,target,L):
     n=L.shape[0];x,y=grid(n);sk=skin(L)
     if name=='neckline':   # a plain tee under an open collar: ribbed edge, seam, soft folds
@@ -135,7 +141,7 @@ for rid,r in RECIPES.items():
     if ONLY and rid not in ONLY and r['avatar'] not in ONLY:continue
     a=r['avatar'];slug=a.lower().replace('_','-')
     head,body=load(a,'head_color',1008),load(a,'body_color',1008);op=load(a,'opacity_color',496);gl=load(a,'glasses_opacity_color',496)
-    hl,bl=lab(head[...,:3]),lab(body[...,:3]);bl=plain_shirt(bl) if a=='Female_Adult_08' else bl;b0=bl
+    hl,bl=lab(head[...,:3]),lab(body[...,:3]);bl=unmarked(a,bl);b0=bl
     for name,target in r['ops']:
         if name in HAIR or name.startswith('beard'):hl,op=head_op(a,name,target,hl,op)
         elif name in('neckline','clean'):hl=head_paint(a,name,target,hl);bl=dye(bl,gaussian_filter(ss(.1,.4,gaussian_filter(rects(1008,[(.40,.36,.60,.66)])*skin(b0),1.5)),1.),target,k=.25,c=.12) if name=='neckline' else bl

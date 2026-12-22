@@ -13,7 +13,7 @@ Everything in this folder is adapted from the **Microsoft Rocketbox Avatar Libra
 ## What Meadowlark changed
 
 - `<avatar>.glb`: head, body, hair and glasses joined into one mesh on one texture sheet, with four detail levels; the source skeleton and bone weights are kept.
-- `<resident>.webp`: that person's colour sheet. The source photographs are re-dyed region by region (shirt, trousers, coat, hair and so on) so no two residents dress alike.
+- `<resident>.webp`: that person's colour sheet. The source photographs are re-dyed region by region (shirt, trousers, coat, hair and so on) so no two residents dress alike. A shirt picture, a shirt slogan and a jeans tab from the photographed clothes are painted out.
 - `<avatar>-nr.webp`: surface normal (red, green) and roughness (blue) from the source normal and gloss maps.
 - `motion-f.bin`, `motion-m.bin`: idle, talk and walk motion capture, trimmed to the keys that matter.
 - Hats, caps, scarves and the sheriff star are original geometry in `assets/resident-props.js`.

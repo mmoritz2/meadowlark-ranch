@@ -1054,8 +1054,8 @@
       "files": {
         "albedo": {
           "file": "bf_lotte-albedo.png",
-          "bytes": 75720,
-          "sha256": "224bcbcb0db3ae7ff7c12b7e8d6e45d32d3a9b7ab075b2ef6a0099d292125220"
+          "bytes": 75816,
+          "sha256": "2589505fafea85f45705950f53c77a7e0cd35fcfbd4a33f912f75a2173b7e0f6"
         },
         "normals": {
           "file": "bf_lotte-normals.png",
@@ -1484,8 +1484,8 @@
       "files": {
         "albedo": {
           "file": "qw_nel-albedo.png",
-          "bytes": 73599,
-          "sha256": "1a2d25e0b90709c869fc64fa8bfd23f9aba95865355ea78084147514c14aac59"
+          "bytes": 73536,
+          "sha256": "19b8d9b5897c47477dc69a432c02b580110d23677738127ea7037db4720b5f9f"
         },
         "normals": {
           "file": "qw_nel-normals.png",
