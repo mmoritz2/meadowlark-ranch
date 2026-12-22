@@ -91,7 +91,9 @@ export async function createStage(canvas,env){
   const act=await stable.build(h,{ridden,still});if(!act)return null;if(old)old.free();const now=actors.get(h.id);if(now&&now!==old){act.free();return now;}
   act.holder.visible=false;scene.add(act.holder);act.used=S.time;actors.set(h.id,act);act.ridden=ridden;warm(act);return act;}
  /* the first look at a new horse must not stop the picture: its drawing recipes are made ready before it steps in */
- function warm(act){act.ready=false;const v=act.holder.visible;act.holder.visible=true;let p;try{p=renderer.compileAsync(act.holder,camera,scene);}catch(e){p=Promise.resolve();}act.holder.visible=v;Promise.race([p,new Promise(r=>setTimeout(r,1200))]).then(()=>{act.ready=true;S.dirty=true;},()=>{act.ready=true;S.dirty=true;});}
+ /* three.js's own compileAsync trips over a material that is let go while it waits (a pet or horse swapped quickly) */
+ function compiled(o){const left=renderer.compile(o,camera,scene);return new Promise(done=>{const look=()=>{for(const m of left){const p=renderer.properties.get(m).currentProgram;if(!p||!p.program||p.isReady())left.delete(m);}if(left.size)setTimeout(look,12);else done();};setTimeout(look,4);});}
+ function warm(act){act.ready=false;const v=act.holder.visible;act.holder.visible=true;let p;try{p=compiled(act.holder);}catch(e){p=Promise.resolve();}act.holder.visible=v;Promise.race([p,new Promise(r=>setTimeout(r,1200))]).then(()=>{act.ready=true;S.dirty=true;},()=>{act.ready=true;S.dirty=true;});}
  function standInStall(a){const back=clamp((a.tall-TALL)*1.5,0,.75);a.holder.position.set(1.17+back*.35,.10,-.50-back);a.holder.rotation.y=Math.atan2(-.9,.42);a.holder.scale.setScalar(a.tall>2.7?2.7/a.tall:1);a.look.bow=.56+back*.5;a.every=1;if(shape()==='tall'){a.holder.position.x-=.02;}}
  function standInRow(a,p){const small=a.tall<1.55;a.holder.scale.setScalar(a.tall>2.25?2.25/a.tall:1);a.holder.position.set(slotX(p),small?.26:.05,L.ZB-(small?.62:.80));a.holder.rotation.y=(mod(p,2)?-.06:-.14);a.look.bow=small?.06:.34+.10*mod(p,2);}
  const roll=()=>S.herd.length>4,at=v=>roll()?S.herd[mod(v,S.herd.length)]:S.herd[v]||null;
@@ -137,7 +139,7 @@ export async function createStage(canvas,env){
   if(!made||petKey!==k)return;
   const g=new THREE.Group();g.name='pet';g.add(made.root);made.root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;}});const size=Math.min(clamp(.50/made.h,.8,1.25),Math.max(.5,.95/(made.wide||.5)));g.scale.setScalar(size);g.position.set(PET.x,strawH(PET.x,PET.z)+.034,PET.z);g.rotation.y=made.sits?.72:.42;scene.add(g);
   pet={group:g,tick:made.tick,free(){g.removeFromParent();made.free();}};things.pets.at.y=g.position.y+Math.min(.5,made.h*size)*.7;blanket.visible=true;S.dirty=true;
-  try{renderer.compileAsync(g,camera,scene).catch(()=>{});}catch(e){}}
+  try{compiled(g);}catch(e){}}
 
  /* ---- walking about --------------------------------------------------------------------------------------- */
  const setHover=id=>{if(id===S.hover)return;S.hover=id;canvas.style.cursor=id?'pointer':'';if(id&&id!=='me')S.lit=id;env.hover(id);};
@@ -223,7 +225,7 @@ export async function createStage(canvas,env){
  /* everything drawn once out of sight, small, a piece at a time, so that the first opening is as quick as the tenth */
  async function warmUp(){row.visible=end.visible=true;scene.updateMatrixWorld(true);
   const seen=new Set(),meshes=[];scene.traverse(o=>{if(!o.isMesh&&!o.isPoints)return;for(const m of[].concat(o.material)){const id=m.uuid+(o.isSkinnedMesh?'s':'')+(o.isInstancedMesh?'i':'');if(!seen.has(id)){seen.add(id);meshes.push(o);break;}}});
-  for(const m of meshes){const v=m.visible;m.visible=true;try{await Promise.race([renderer.compileAsync(m,camera,scene),new Promise(r=>setTimeout(r,900))]);}catch(e){}m.visible=v;await pause();}
+  for(const m of meshes){const v=m.visible;m.visible=true;try{await Promise.race([compiled(m),new Promise(r=>setTimeout(r,900))]);}catch(e){}m.visible=v;await pause();}
   const texs=new Set();scene.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))for(const q in m){const t=m[q];if(t&&t.isTexture&&!t.isRenderTargetTexture&&t.image)texs.add(t);}});for(const t of texs){try{renderer.initTexture(t);}catch(e){}await pause();}
   const run=S.running;if(run)return;const w=160,h=90;renderer.setSize(w,h,false);post.resize(w,h);camera.aspect=16/9;S.view='stall';settle(HOME());arrange();
   camera.position.copy(pose.p);camera.lookAt(pose.t);camera.fov=pose.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
