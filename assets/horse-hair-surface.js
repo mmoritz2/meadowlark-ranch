@@ -135,6 +135,7 @@ export function applyHorseHairSurface({THREE,material,mesh,body,frame,bodyRest,g
   float hhInside=mix(.55,1.0,hhDepth);reflectedLight.indirectDiffuse*=hhInside;reflectedLight.indirectSpecular*=hhInside*hhInside;
   #ifdef HH_PALE
   reflectedLight.indirectDiffuse*=hhBounce;
+  {vec3 hhSky=reflectedLight.indirectDiffuse/max(material.diffuseColor,vec3(.001));reflectedLight.indirectDiffuse=mix(hhSky,vec3(dot(hhSky,vec3(.2126,.7152,.0722))),.62)*material.diffuseColor;}
   #if NUM_DIR_LIGHTS>0
   {vec3 hhSun=max(dot(normal,hhL),0.0)*hhC*material.diffuseColor*RECIPROCAL_PI;reflectedLight.directDiffuse+=max(hhSun-reflectedLight.directDiffuse,vec3(0.0))*.26;}
   #endif
