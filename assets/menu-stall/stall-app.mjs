@@ -33,7 +33,7 @@ sun.shadow.autoUpdate=key.shadow.autoUpdate=false;light(RIGS.stall);
  const g=new THREE.PMREMGenerator(renderer);scene.environment=g.fromScene(s,.03,.1,20).texture;g.dispose();}
 
 const post=createPost(renderer);
-const S={tall:null,ready:false,time:0,mx:0,my:0,cx:0,cy:0,fade:1,focus:1.7,focusTo:1.7,lens:3.4,exposure:1.2,shade:1,shadeTo:1,q:1,slow:0,dust:.08,dustNow:.08,view:'stall',hover:null,hl:0,sel:0,flying:null,nuzzle:0};
+const S={tall:null,ready:false,time:0,mx:0,my:0,cx:0,cy:0,fade:1,focus:1.7,focusTo:1.7,lens:3.4,exposure:1.2,shade:1,shadeTo:1,q:1,slow:0,avg:16,dust:.08,dustNow:.08,view:'stall',hover:null,hl:0,sel:0,flying:null,nuzzle:0};
 const stable=await createStable(),save=readSave(stable.rows),herd=(save?save.horses:SAMPLE).slice(0,4);
 const me=await stable.add(herd[0]);scene.add(me.mount);
 [].concat(...[me].map(a=>a)).forEach(trim);
@@ -169,6 +169,6 @@ let petTick=null;
 buildPet({scene,THREE,at:V(-.18,0,-1.18),strawH}).then(p=>{things.pets=p;petTick=p.tick;}).catch(e=>console.warn('pet',e.message));
 window.__stall={THREE,scene,camera,renderer,M,barn,view,post,S,L,SUN,lights:{sun,door,key,glow,lamp},stable,me,things,step,pose,fly,open,setHover,goHome,select,loadRow,HOME,AISLE,ready:false};
 /* a slower computer gets a slightly softer picture before it gets a jerky one: after two seconds of slow frames, draw fewer pixels */
-function pace(ms){if(params.has('qa')||S.hold||document.hidden||!S.ready||ms>250)return;S.slow=clamp(S.slow+(ms>21?ms:-ms*.6),0,4000);if(S.slow>2000&&S.q>.62){S.q=Math.max(.62,S.q*.87);S.slow=0;resize();}}
+function pace(ms){if(params.has('qa')||S.hold||document.hidden||!S.ready||ms>250)return;S.avg+=(ms-S.avg)*.04;S.slow=clamp(S.slow+(S.time>3&&S.avg>20?ms:-ms),0,4000);if(S.slow>2000&&S.q>.62){S.q=Math.max(.62,S.q*.87);S.slow=0;resize();}}
 function frame(now){pace(now-last);const dt=Math.min(.05,(now-last)/1000||.016);last=now;if(!S.hold)step(dt);requestAnimationFrame(frame);}
 measure();requestAnimationFrame(t=>{last=t;frame(t);requestAnimationFrame(()=>{S.ready=true;document.body.classList.remove('loading');window.__stall.ready=true;setTimeout(loadRow,900);});});
