@@ -28,13 +28,13 @@ export function buildHerdBody(){
   for(let r=0;r<ring.length-1;r++)for(let i=0;i<n;i++){const j=(i+1)%n,a=ring[r][i],b=ring[r][j],c=ring[r+1][i],d=ring[r+1][j];tri(a,c,b);tri(b,c,d);}
   if(end)for(const [r,flip] of [[0,false],[ring.length-1,true]]){const c={p:rows[r].slice(0,3),k:kind,t:rows[r][6]||0};for(let i=0;i<n;i++){const a=ring[r][i],b=ring[r][(i+1)%n];flip?tri(c,b,a):tri(c,a,b);}}
  }
- loft([[0,-.38,-1.17,.09,.16],[0,-.31,-1.03,.27,.34],[0,-.30,-.74,.345,.42],[0,-.37,-.38,.29,.36],[0,-.45,-.02,.31,.385],[0,-.43,.28,.29,.44],[0,-.35,.50,.24,.43,.25],[0,-.24,.66,.15,.33,.5]],12,0);
+ loft([[0,-.35,-1.17,.09,.14],[0,-.33,-1.05,.25,.31],[0,-.345,-.76,.335,.395],[0,-.375,-.38,.30,.375],[0,-.425,-.02,.31,.405],[0,-.43,.28,.29,.44],[0,-.365,.50,.24,.425,.25],[0,-.25,.66,.15,.33,.5]],12,0);
  // The neck rises with a little arch, deep where it leaves the chest, slim behind the jaw, open at the throat.
- loft([[0,-.24,.44,.18,.40,.62],[0,.07,.72,.13,.31,.80],[0,.36,.95,.10,.235,.92],[0,.60,1.14,.085,.185,.86],[0,.74,1.31,.088,.15,.35]],9,6,false);
- loft([[0,.76,1.26,.075,.13,.1],[0,.73,1.40,.108,.155,-.22],[0,.58,1.57,.084,.115,-.58],[0,.41,1.72,.062,.080,-.70],[0,.32,1.80,.056,.060,-.72]],7,6);
- for(const s of[-1,1]){const e=(x,y,z)=>({p:[s*x,y,z],k:6,t:0});tri(e(.025,.87,1.28),e(.09,.85,1.26),e(.065,1.05,1.29));tri(e(.09,.85,1.26),e(.03,.87,1.20),e(.065,1.05,1.29));tri(e(.03,.87,1.20),e(.025,.87,1.28),e(.065,1.05,1.29));}
+ loft([[0,-.24,.44,.18,.40,.62],[0,.08,.70,.138,.31,.86],[0,.39,.90,.106,.235,1.02],[0,.66,1.05,.088,.185,.95],[0,.83,1.19,.083,.155,.58],[0,.87,1.33,.086,.14,.2]],9,6,false);
+ loft([[0,.86,1.26,.070,.12,.1],[0,.84,1.41,.106,.155,-.22],[0,.70,1.57,.086,.118,-.58],[0,.54,1.71,.062,.084,-.72],[0,.44,1.80,.058,.068,-.70],[0,.39,1.845,.036,.040,-.6]],9,6);
+ for(const s of[-1,1]){const e=(x,y,z)=>({p:[s*x,y,z],k:6,t:0});tri(e(.025,.98,1.30),e(.09,.96,1.28),e(.068,1.17,1.32));tri(e(.09,.96,1.28),e(.03,.98,1.21),e(.068,1.17,1.32));tri(e(.03,.98,1.21),e(.025,.98,1.30),e(.068,1.17,1.32));}
  // The mane: a soft, thick crest that falls to one side.
- {const m=[[0,.10,.40],[0,.36,.66],[0,.62,.88],[0,.83,1.08],[0,.90,1.30]].map(([x,y,z],i)=>[{p:[.01,y+.07,z-.03],k:6,t:2},{p:[.17,y-.30+.03*i,z-.02],k:6,t:2},{p:[-.07,y-.05,z-.17],k:6,t:2.2}]);for(let i=0;i<4;i++)for(let j=0;j<3;j++){const a=m[i][j],b=m[i][(j+1)%3],c=m[i+1][j],d=m[i+1][(j+1)%3];tri(a,b,c);tri(b,d,c);}}
+ {const m=[[0,.06,.24],[0,.27,.46],[0,.51,.69],[0,.77,.90],[0,.95,1.11],[0,1.0,1.33]].map(([x,y,z],i)=>[{p:[.01,y+.07,z-.03],k:6,t:2},{p:[.165-.012*i,y-.31+.03*i,z+.02],k:6,t:2},{p:[-.07,y-.05,z-.17],k:6,t:2.2}]);for(let i=0;i<5;i++)for(let j=0;j<3;j++){const a=m[i][j],b=m[i][(j+1)%3],c=m[i+1][j],d=m[i+1][(j+1)%3];tri(a,b,c);tri(b,d,c);}}
  // The legs of a horse in the air: the front ones folded and reaching, the hind ones trailing. Feathered hooves.
  for(const s of[-1,1]){
   const w=s*.15;
@@ -48,7 +48,7 @@ export function buildHerdBody(){
 export function buildHerdWings(){
  const P=[],S=[],A=[],B=[];
  // front edge from the shoulder over the wrist to the tip, and how long the feathers are behind each point
- const row=[[.10,.02,.36,.78],[.55,.12,.50,1.02],[1.05,.17,.62,1.10],[1.55,.16,.66,1.12],[2.05,.12,.60,1.14],[2.50,.07,.46,.98]];
+ const row=[[.05,-.10,.36,.80],[.55,.12,.50,1.02],[1.05,.17,.62,1.10],[1.55,.16,.66,1.12],[2.05,.12,.60,1.14],[2.50,.07,.46,.98]];
  for(const s of[-1,1]){
   const at=(q,b,lift=0)=>({p:[s*q[0],q[1]-.05*b+lift,q[2]-q[3]*b],a:q[0]/3.9,b}),tri=(a,b,c)=>{const f=s>0?[a,c,b]:[a,b,c];for(const v of f){P.push(...v.p);S.push(s);A.push(v.a);B.push(v.b);}};
   for(let i=0;i<row.length-1;i++){const a=row[i],b=row[i+1];for(const [u,v] of [[0,.4],[.4,1]]){tri(at(a,u),at(a,v),at(b,u));tri(at(b,u),at(a,v),at(b,v));}
@@ -80,7 +80,7 @@ void main(){vec3 v=normalize(cameraPosition-vW),f=normalize(cross(dFdx(vW),dFdy(
  if(hair<.5&&vK>5.5)c*=mix(1.,.52,smoothstep(1.60,1.80,vP.z));                       // a soft dark nose
  if(hair<.5&&vK<.5)c*=mix(.80,1.,smoothstep(-.80,-.45,vP.y));
  if(vK>.5&&vK<4.5)c=mix(c,vec3(.10,.09,.085),smoothstep(.975,.995,vT));                 // hooves
- if(hair>.5)c*=.80+.20*sin(vP.x*46.+vP.y*31.+vP.z*22.);                               // strands
+ if(hair>.5){float g=vK>5.5?(vP.z+vP.y*.8)*58.:vP.x*95.+sin(vP.z*3.)*2.;float w=1.-smoothstep(.5,2.4,fwidth(g));c*=.90+w*(.06*sin(g)+.05*sin(g*2.7+1.));}                               // strands
  gl_FragColor=vec4(herdLight(c,n,v,hair*.35,vD),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -99,7 +99,7 @@ const WING_F=LIGHT+`varying vec3 vN,vW,vC,vS;varying float vD,vK,vT;
 void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(vN);if(dot(n,v)<0.)n=-n;
  // three rows of feathers, each lying on the next; the lines fade away before they could flicker
  float r=vK<.26?0.:vK<.52?1.:2.,q=(vK-(r<.5?0.:r<1.5?.26:.52))/(r<.5?.26:r<1.5?.26:.48),k=vT*(r<.5?46.:r<1.5?36.:27.)+r*.5,a=abs(fract(k)-.5)*2.,seen=1.-smoothstep(.25,.9,fwidth(k)),tip=smoothstep(.62,1.,vT);
- float edge=smoothstep(.70,1.,a)*.20*seen+smoothstep(.82,1.,q+.16*a)*.20*step(r,1.5);vec3 base=vC*(1.-edge)*mix(1.,.82,tip*vK);n=normalize(n+(fract(k)-.5)*.22*seen*vS);
+ float edge=smoothstep(.62,1.,a)*.15*seen+smoothstep(.82,1.,q+.16*a)*.20*step(r,1.5);vec3 base=vC*(1.-edge)*mix(1.,.82,tip*vK);n=normalize(n+(fract(k)-.5)*.14*seen*vS);
  gl_FragColor=vec4(herdLight(base,n,v,.62*smoothstep(.15,.8,vK),vD),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
