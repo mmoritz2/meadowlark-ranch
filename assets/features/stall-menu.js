@@ -100,7 +100,7 @@ export function install(G){
   $('stLevel').textContent=r.level;const hs=q('.st-facts .st-hearts');hs.innerHTML=heart(r.hearts);hs.setAttribute('aria-label',r.hearts+' of 5 hearts');$('stBond').textContent=r.bond;$('stWhere').textContent=r.where;
   const note=q('.st-note');note.hidden=!(r.note||r.needsCare);note.textContent=r.note||(r.needsCare?r.name+' would love some care.':'');
   const main=q('[data-st-act="main"]'),det=q('[data-st-act="details"]');
-  main.textContent=r.state==='foal'?(r.along?'Following you':'Take '+r.name+' along'):r.state==='egg'?'Warm the egg':'Ride '+r.name;main.setAttribute('aria-pressed',r.state==='foal'?String(r.along):'false');if(r.state!=='foal')main.removeAttribute('aria-pressed');
+  const short=r.name.length<=15;main.textContent=r.state==='foal'?(r.along?'Following you':'Take '+(short?r.name+' ':'')+'along'):r.state==='egg'?'Warm the egg':short?'Ride '+r.name:'Ride this horse';main.setAttribute('aria-pressed',r.state==='foal'?String(r.along):'false');if(r.state!=='foal')main.removeAttribute('aria-pressed');
   det.textContent=r.state==='foal'||r.state==='egg'?'Details':'Details & tack';
   const set=(k,has,on,label,why)=>{const b=q('.st-quick [data-st-act="'+k+'"]');b.hidden=!has;b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));b.lastElementChild.textContent=label;b.title=why||'';};
   set('fav',!!r.can.fav,r.can.fav?.on,'Favourite','Keep '+r.name+' near the front');set('whistle',!!r.can.whistle,r.can.whistle?.on,'Whistle','The horse your whistle calls');
@@ -191,9 +191,11 @@ export function install(G){
   if(e.key==='Escape'){if(back()){e.preventDefault();e.stopImmediatePropagation();}return;}
   if(e.target.matches?.('input'))return;
   const lr=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0,ud=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;
-  if(st.view==='aisle'&&lr&&!e.target.closest?.('.st-acts,.st-quick,.st-also')){e.preventDefault();walk(st.sel+lr);return;}
+  /* in the aisle left and right walk from horse to horse, up and down go through the buttons in reading order */
+  if(st.view==='aisle'&&lr){e.preventDefault();walk(st.sel+lr);return;}
   if(!lr&&!ud)return;
   const scope=st.view==='more'?[...sheet.querySelectorAll('button,input')]:qa(st.view==='stall'?'.st-menu button,.st-purse button,.st-swap':'.st-aisle button,.st-purse button'),list=scope.filter(b=>b.checkVisibility()&&!b.disabled&&!b.closest('[inert]'));
+  if(st.view==='aisle'){const l=list.filter(b=>!b.closest('.st-names')||b.dataset.stHorse===String(st.sel)),i=l.indexOf(document.activeElement),q=l[i<0?0:(i+ud+l.length)%l.length];e.preventDefault();q?.focus({preventScroll:true});return;}
   const from=document.activeElement&&menu.contains(document.activeElement)&&document.activeElement!==menu?document.activeElement.getBoundingClientRect():null;e.preventDefault();if(!from){list[0]?.focus();return;}
   /* the nearest button in that direction, the way the eye would go */
   const cx=from.left+from.width/2,cy=from.top+from.height/2;let best=null,bd=1e9;for(const b of list){if(b===document.activeElement)continue;const r=b.getBoundingClientRect(),dx=lr?(lr>0?r.left-from.left:from.left-r.left):Math.abs(r.left-from.left),dy=ud?(r.top+r.height/2-cy)*ud:Math.abs(r.top+r.height/2-cy);const ahead=lr?(r.left+r.width/2-cx)*lr:dy;if(ahead<4)continue;const d=lr?ahead+dy*3:ahead+dx*.8;if(d<bd){bd=d;best=b;}}

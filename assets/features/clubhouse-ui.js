@@ -1,6 +1,6 @@
-import {createClubHorseCollection} from '../club-horse-collection.js?v=club-horses-1';
-import {createClubRallyView} from '../club-rally-view.js?v=club-rally-1';
-import {createClubSocialView} from '../club-social-view.js?v=programme-club-regroup-1';
+import {createClubHorseCollection} from '../club-horse-collection.js?v=stall-menu-1';
+import {createClubRallyView} from '../club-rally-view.js?v=stall-menu-1';
+import {createClubSocialView} from '../club-social-view.js?v=stall-menu-1';
 /* Clubs: a readable clubhouse screen over the ranch. Artwork is Meadowlark's own; data, permissions,
  * rewards and applications are provided by the club packages.
  * Observed screen references: youtube.com/watch?v=Hz2yWsFRhx0 (clubs/rewards/points),

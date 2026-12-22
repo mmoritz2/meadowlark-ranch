@@ -16,7 +16,7 @@ export function tackPreviewURL(piece,horse,base=new URL('../../tack-studio.html'
  return url.href;
 }
 export function install(G){
- if(!document.getElementById('tackCollectionCSS')){const link=document.createElement('link');link.id='tackCollectionCSS';link.rel='stylesheet';link.href=new URL('../tack-collection.css?v=menus-polish-20261008',import.meta.url).href;document.head.appendChild(link);}
+ if(!document.getElementById('tackCollectionCSS')){const link=document.createElement('link');link.id='tackCollectionCSS';link.rel='stylesheet';link.href=new URL('../tack-collection.css?v=stall-menu-1',import.meta.url).href;document.head.appendChild(link);}
  const selectedTheme=new URLSearchParams(location.search).get('collection');
  const state={query:'',slot:'all',theme:TACK_COLLECTIONS.some(t=>t.id===selectedTheme)?selectedTheme:'all',owned:false,page:0,detail:null,horseId:null,message:'',filtersExpanded:false,classicExpanded:false};
  const studioURL=new URL('../../tack-studio.html',import.meta.url);

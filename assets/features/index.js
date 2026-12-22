@@ -1,8 +1,8 @@
 import * as jumpTraining from './jump-training.js?v=jump-clinic-1';
 import * as trainingDrills from './training-drills.js?v=horse-training-plan-1';
 import * as menuPolish from './menu-polish.js?v=stall-menu-1';
-import * as tackSummon from './tack-summon.js?v=pasture-passage-1';
-import * as tackCollection from './tack-collection.js?v=menus-polish-20261008';
+import * as tackSummon from './tack-summon.js?v=stall-menu-1';
+import * as tackCollection from './tack-collection.js?v=stall-menu-1';
 import * as paidTack from './paid-tack.js?v=tack-summon-20261007';
 /* ============================================================================================
    FEATURE MODULES — the registry, and the whole contract in one place.
@@ -219,7 +219,7 @@ import * as seMarket from './se-market.js?v=menus-polish-20261008';
 import * as treasures from './hidden-treasures.js?v=b20261001b';   // golden horseshoes on the rocks and in the water, for on-foot
 import * as courseClear from './course-clear.js?v=fine-meadows-1-mown-course-turf-4-loon-lake-4';   // a mown, cleared track on every event course; routes bent round what cannot be cleared
 import * as seFrame from './se-frame.js?v=stall-menu-1';   // every menu in one full-screen frame, the ☰ menu as a screen of parchment tiles, and the kit the rebuilt screens use
-import * as seEvents from './se-events.js?v=programme-club-regroup-1';
+import * as seEvents from './se-events.js?v=stall-menu-1';
 import * as seJourney from './se-journey.js?v=final-ribbon-1';   // My Journey as a hub of story and discipline cards, each with its picture and how far along you are
 import * as seHorses from './se-horses.js?v=stall-menu-1';   // My Horses as portrait cards: favourites, then each breed with its mastery track
 import * as stallMenu from './stall-menu.js?v=stall-menu-1';   // the main menu as your horse's stall, with My Horses in the barn aisle

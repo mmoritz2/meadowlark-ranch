@@ -3,7 +3,7 @@ import {CLUB_HORSE_REWARDS} from './club-horses.js?v=club-horses-1';
 export function createClubHorseCollection(G,{esc,button,fmt}){
  const colors={emberfriesian:'#e6ac65',moonveil:'#c7c9f5',stormglass:'#8fd9df',rosebloom:'#e4a5bb'};
  const stats=[['speed','Speed'],['stamina','Stamina'],['jump','Jump'],['accel','Accel.'],['agility','Agility']];
- const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='assets/club-horse-collection.css?v=club-horses-1';document.head.append(sheet);
+ const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='assets/club-horse-collection.css?v=stall-menu-1';document.head.append(sheet);
  return function collection(s){
   const owned=new Set((s.horses||[]).map(h=>h.breed)),count=CLUB_HORSE_REWARDS.filter(h=>owned.has(h.id)).length,tokens=Math.max(0,Math.floor(Number(s.clubHorseVoucher)||0));
   return '<section class="ch-horse-collection" aria-label="Club horse collection"><header class="ch-collection-intro"><div><span class="ch-eyebrow">CHAMPIONS COLLECTION · LEGENDARY</span><h2>Four legends. Your choice.</h2><p>One club horse token welcomes the horse you choose into your stable.</p></div><div class="ch-collection-totals"><span><b>'+count+' / 4</b> in your stable</span><span><b>'+fmt(tokens)+'</b> horse token'+(tokens===1?'':'s')+'</span></div></header><div class="ch-prize-grid">'+CLUB_HORSE_REWARDS.map(h=>{

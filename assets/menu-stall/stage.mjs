@@ -2,12 +2,12 @@
  * It never draws with the ranch's renderer and never borrows one of its materials. It knows nothing about menus either:
  * assets/features/stall-menu.js tells it what to show and is told what is pointed at. */
 import * as THREE from 'three';
-import {V,rng,createMaterials,texturesReady,tex} from './kit.mjs';
-import {barnSteps,buildView,strawH,slotX,L,SUN} from './barn.mjs';
-import {bladeGeometry,strawMaterial,strawField,bakeStraw} from './straw.mjs';
-import {createPost} from './post.mjs';
-import {createStable,lookOf} from './horses.mjs';
-import {thingSteps,hangTack,doorPlate,buildNest,buildBlanket} from './props.mjs';
+import {V,rng,createMaterials,texturesReady,tex} from './kit.mjs?v=stall-menu-1';
+import {barnSteps,buildView,strawH,slotX,L,SUN} from './barn.mjs?v=stall-menu-1';
+import {bladeGeometry,strawMaterial,strawField,bakeStraw} from './straw.mjs?v=stall-menu-1';
+import {createPost} from './post.mjs?v=stall-menu-1';
+import {createStable,lookOf} from './horses.mjs?v=stall-menu-1';
+import {thingSteps,hangTack,doorPlate,buildNest,buildBlanket} from './props.mjs?v=stall-menu-1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,mod=(a,n)=>((a%n)+n)%n;
 const TALL=1.94,PET=V(-.18,0,-1.18);
@@ -126,11 +126,16 @@ export async function createStage(canvas,env){
  async function setPet(k){if(k===petKey)return;petKey=k;if(pet){pet.free();pet=null;}blanket.visible=true;S.dirty=true;if(!k)return;
   let made=null;
   try{const inst=await G.petModels?.realInstance?.(k);if(inst){if(petKey!==k){inst.dispose();return;}const h=inst.dims?.h||inst.dims?.height||.5,sit=inst.has('sit')?'sit':inst.has('lie')?'lie':inst.pick('sit')||'idle';let t=0;inst.update(.01,{w:{[sit]:1},snap:true});
-    made={root:inst.root,h,sits:sit!=='idle',tick(dt,tm){t+=dt;inst.update(dt,{w:{[sit]:1}});tmp.copy(camera.position).sub(pet.group.position);let y=Math.atan2(tmp.x,tmp.z)-pet.group.rotation.y;y=Math.atan2(Math.sin(y),Math.cos(y));const w=Math.sin(tm*.31)>-.2?1:.25;pet.yaw=(pet.yaw||0)+(clamp(y,-.8,.8)*w-(pet.yaw||0))*(1-Math.exp(-dt*2.2));inst.look?.(pet.yaw,.10*w);},free(){inst.dispose();}};}}catch(e){console.warn('stall pet',k,e&&e.message);}
+    /* the dogs' sitting clip only folds the legs; leaned back as well, they really sit */
+    const seat=new THREE.Group();seat.add(inst.root);seat.rotation.x=sit==='sit'&&(k==='dog'||k==='corgi')?-.74:0;
+    /* the lowest point of the posed animal rests on the ground */
+    seat.updateMatrixWorld(true);const lie=new THREE.Box3();seat.traverse(o=>{if(!o.isMesh||!o.visible)return;o.skeleton?.update();const n=o.geometry.attributes.position.count,st=Math.max(1,Math.floor(n/1500));for(let i=0;i<n;i+=st)lie.expandByPoint(o.getVertexPosition(i,tmp).applyMatrix4(o.matrixWorld));});if(!lie.isEmpty())seat.position.set(-(lie.min.x+lie.max.x)/2,-lie.min.y,-(lie.min.z+lie.max.z)/2);
+    const wide=lie.isEmpty()?0:Math.max(lie.max.x-lie.min.x,lie.max.z-lie.min.z);
+    made={root:seat,h,wide,sits:sit!=='idle',tick(dt,tm){t+=dt;inst.update(dt,{w:{[sit]:1}});tmp.copy(camera.position).sub(pet.group.position);let y=Math.atan2(tmp.x,tmp.z)-pet.group.rotation.y;y=Math.atan2(Math.sin(y),Math.cos(y));const w=Math.sin(tm*.31)>-.2?1:.25;pet.yaw=(pet.yaw||0)+(clamp(y,-.8,.8)*w-(pet.yaw||0))*(1-Math.exp(-dt*2.2));inst.look?.(pet.yaw,.10*w);},free(){inst.dispose();}};}}catch(e){console.warn('stall pet',k,e&&e.message);}
   if(!made&&petKey===k)try{const P=G.petModels.make(k,G.pets.cfg(k)),copies=[];P.group.traverse(o=>{if(!o.isMesh)return;const one=m=>{const c=m.clone();if(Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'))c.onBeforeCompile=m.onBeforeCompile;if(Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey'))c.customProgramCacheKey=m.customProgramCacheKey;copies.push(c);return c;};o.material=Array.isArray(o.material)?o.material.map(one):one(o.material);});
     const box=new THREE.Box3().setFromObject(P.group);P.group.position.y-=box.min.y;made={root:P.group,h:box.max.y-box.min.y,sits:false,tick(){},free(){copies.forEach(c=>c.dispose());}};}catch(e){console.warn('stall pet',k,e&&e.message);}
   if(!made||petKey!==k)return;
-  const g=new THREE.Group();g.name='pet';g.add(made.root);made.root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;}});const size=clamp(.50/made.h,.8,1.25);g.scale.setScalar(size);g.position.set(PET.x,strawH(PET.x,PET.z)+.035,PET.z);g.rotation.y=.25;scene.add(g);
+  const g=new THREE.Group();g.name='pet';g.add(made.root);made.root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;}});const size=Math.min(clamp(.50/made.h,.8,1.25),Math.max(.5,.95/(made.wide||.5)));g.scale.setScalar(size);g.position.set(PET.x,strawH(PET.x,PET.z)+.034,PET.z);g.rotation.y=made.sits?.72:.42;scene.add(g);
   pet={group:g,tick:made.tick,free(){g.removeFromParent();made.free();}};things.pets.at.y=g.position.y+Math.min(.5,made.h*size)*.7;blanket.visible=true;S.dirty=true;
   try{renderer.compileAsync(g,camera,scene).catch(()=>{});}catch(e){}}
 

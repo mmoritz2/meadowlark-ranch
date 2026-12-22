@@ -238,7 +238,7 @@ export function install(G){
  /* ---- her little stage --------------------------------------------------------------- */
  function gradientTex(){
   const cv=document.createElement('canvas');cv.width=8;cv.height=256;const c=cv.getContext('2d');
-  const g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,'#293f36');g.addColorStop(0.55,'#879782');g.addColorStop(0.8,'#b2b9a2');g.addColorStop(1,'#44564b');
+  const g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,'#2b1c10');g.addColorStop(0.55,'#7d5f41');g.addColorStop(0.8,'#a88a63');g.addColorStop(1,'#3f2a1a');
   c.fillStyle=g;c.fillRect(0,0,8,256);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;
  }
  function buildStage(){
@@ -259,7 +259,7 @@ export function install(G){
   const portraitFill=new THREE.DirectionalLight(0xfff6ea,1.4);portraitFill.position.set(.8,1.8,2.2);sc.add(portraitFill);
   /* a pool of light on the floor, and her shadow in it */
   const fc=document.createElement('canvas');fc.width=fc.height=128;const f=fc.getContext('2d');const rg=f.createRadialGradient(64,64,4,64,64,64);
-  rg.addColorStop(0,'rgba(120,140,255,0.55)');rg.addColorStop(0.7,'rgba(70,80,200,0.18)');rg.addColorStop(1,'rgba(40,50,160,0)');f.fillStyle=rg;f.fillRect(0,0,128,128);
+  rg.addColorStop(0,'rgba(255,224,160,0.50)');rg.addColorStop(0.7,'rgba(214,160,92,0.18)');rg.addColorStop(1,'rgba(150,100,50,0)');f.fillStyle=rg;f.fillRect(0,0,128,128);
   const floorTex=new THREE.CanvasTexture(fc);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(1.25,48),new THREE.MeshBasicMaterial({map:floorTex,transparent:true,depthWrite:false}));floor.rotation.x=-Math.PI/2;sc.add(floor);
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(1.2,48),new THREE.ShadowMaterial({opacity:0.35}));shadow.rotation.x=-Math.PI/2;shadow.position.y=0.002;shadow.receiveShadow=true;sc.add(shadow);

@@ -1,9 +1,9 @@
 /* The real things in the stall that stand for the sections of the game. */
 import * as THREE from 'three';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {V,rng,board,rbox,tube,lathe,sheet,strap,Builder,tex} from './kit.mjs';
-import {strawH,L} from './barn.mjs';
-import {strawMaterial,strawField} from './straw.mjs';
+import {V,rng,board,rbox,tube,lathe,sheet,strap,Builder,tex} from './kit.mjs?v=stall-menu-1';
+import {strawH,L} from './barn.mjs?v=stall-menu-1';
+import {strawMaterial,strawField} from './straw.mjs?v=stall-menu-1';
 
 const HALF=Math.PI/2;
 /* ---- the saddle and bridle on the wall are the ones the horse wears, copied off it part by part -------- */
@@ -174,7 +174,7 @@ yield;
 export function doorPlate(M,name,x,z){
  const c=document.createElement('canvas');c.width=512;c.height=128;const q=c.getContext('2d');q.scale(.5,.5);q.fillStyle='#b78a48';q.fillRect(0,0,1024,256);{const g=q.createRadialGradient(512,128,90,512,128,560);g.addColorStop(0,'rgba(235,205,140,.55)');g.addColorStop(.6,'rgba(150,108,52,.25)');g.addColorStop(1,'rgba(52,32,12,.85)');q.fillStyle=g;q.fillRect(0,0,1024,256);}for(let i=0;i<900;i++){q.fillStyle=`rgba(${i%2?255:60},${i%2?230:40},${i%2?170:10},${.02+Math.random()*.05})`;q.fillRect(Math.random()*1024,Math.random()*256,60+Math.random()*300,1);}
  q.strokeStyle='#5d3f16';q.lineWidth=5;q.strokeRect(26,26,972,204);q.textAlign='center';q.textBaseline='middle';const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
- const write=()=>{q.font='italic 500 150px Stix, Georgia, serif';let k=150;while(q.measureText(name).width>860&&k>60)q.font=`italic 500 ${k-=8}px Stix, Georgia, serif`;q.fillStyle='rgba(255,226,160,.8)';q.fillText(name,514,137);q.fillStyle='#3b2408';q.fillText(name,511,132);t.needsUpdate=true;};
+ const write=()=>{q.font='italic 500 150px Stix, Georgia, serif';let k=150;while(q.measureText(name).width>880&&k>40)q.font=`italic 500 ${k-=8}px Stix, Georgia, serif`;q.fillStyle='rgba(255,226,160,.8)';q.fillText(name,514,137);q.fillStyle='#3b2408';q.fillText(name,511,132);t.needsUpdate=true;};
  (document.fonts?document.fonts.load('italic 500 150px Stix'):Promise.resolve()).then(write,write);
  const G=new THREE.Group(),m=new THREE.Mesh(rbox(.42,.105,.006,.003),new THREE.MeshStandardMaterial({color:0x8f6a35,metalness:1,roughness:.38,envMapIntensity:1.5}));const f=new THREE.Mesh(new THREE.PlaneGeometry(.412,.098),new THREE.MeshStandardMaterial({map:t,metalness:.92,roughness:.33,envMapIntensity:1.7}));f.position.z=.0035;G.add(m,f);
  for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.SphereGeometry(.006,10,8),M.iron);b.position.set(s*.192,0,.004);b.scale.z=.5;G.add(b);}

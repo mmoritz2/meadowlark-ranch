@@ -272,8 +272,8 @@ export function install(G){
   const sheet=menu.querySelector('.se-sheet'), bar0=menu.querySelector('.se-bar');
   const x=bar0.querySelector('.se-x'); x.textContent='Back to ranch'; x.setAttribute('aria-label','Back to ranch');
   let search='';
-  /* Everything that is not one of the big words in the stall, in four short columns; the search finds the rest too. */
-  const GROUPS=['Out on the ranch','Your horses','You','Together and settings'];
+  /* Everything that is not one of the big words in the stall, in four short columns; the search finds the rest too. The fifth list, what one does from the saddle, stands under the third. */
+  const GROUPS=['Out on the ranch','Your horses','You','Together and settings','From the saddle'];
   const controls=document.createElement('div');controls.className='sem-controls';
   const input=document.createElement('input');input.className='sem-search';input.type='search';input.placeholder='Find a menu…';input.setAttribute('aria-label','Find a menu');input.autocomplete='off';
   input.oninput=()=>{search=input.value.trim().toLowerCase();dressTiles();};
@@ -329,7 +329,7 @@ export function install(G){
    const badges=[...b.querySelectorAll(':scope>.pip,:scope>.badge')];b.replaceChildren(icon,label,description,arrow,...badges);b.setAttribute('aria-label',title);
   }
   function dressTiles(){
-   let count=0;const seen=[0,0,0,0];
+   let count=0;const seen=[0,0,0,0,0];
    const place=(b,g,n,show)=>{if(b.dataset.g!==String(g)){b.dataset.g=g;b.style.order=(g-1)*100+1+n;}b.hidden=!show;if(show){count++;seen[g-1]++;}};
    MAIN.forEach((m,n)=>{
     const source=m.source?$(m.source):null;
@@ -348,8 +348,8 @@ export function install(G){
     if(b.tagName!=='BUTTON'||b.dataset.semMain)continue;
     if(HANDLED.has(b.id)){b.classList.add('sem-util-tile');b.setAttribute('aria-hidden','true');b.tabIndex=-1;continue;}
     if(!b.dataset.semT){const title=(b.dataset.mkLabel||b.getAttribute('aria-label')||b.title||b.textContent||'More').replace(/\p{Extended_Pictographic}|️/gu,'').trim().split(/[—(,·]/)[0].trim();
-     b.dataset.semT=title;b.dataset.semS='More ranch options';content(b,'collection',title,'More ranch options');}
-    place(b,1,n++,!search||(b.dataset.semT+' '+b.dataset.semS).toLowerCase().includes(search));
+     const name=b.id==='rideModeBtn'?'Saddled or bareback':title;b.dataset.semT=name;b.dataset.semS='More ranch options';content(b,'collection',name,'More ranch options');}
+    place(b,5,n++,!search||(b.dataset.semT+' '+b.dataset.semS).toLowerCase().includes(search));
    }
    heads.forEach((h,i)=>h.hidden=!seen[i]);
    empty.hidden=!!count;
