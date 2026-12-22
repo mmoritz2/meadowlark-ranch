@@ -11,7 +11,8 @@
 
    Kept in the one save:  s.story.tries {k:label, n}   s.story.help {k:label, kind}   s.story.told [label]
    A try is counted when a story ride is left before the end, when its start is still shut for this
-   horse, when a wild horse of the story runs off, or after three clipped rails at a practice fence. */
+   horse, when a wild horse of the story runs off, when a roundup ends with no horse penned, or after three clipped
+   rails at a practice fence. */
 export const id='story-help';
 export const TRIES=3;
 const RIDES=new Set(['event','ribbons','roundup','cleanjump','tame','kestrel']);
@@ -113,7 +114,7 @@ export function install(G){
   if(across*toward>=0||Math.abs(toward)<.5)return false;   // riding away from it, or along it
   const gap=Math.abs(across)/Math.abs(toward);return Math.abs(along)<1.9&&gap<=v*.78+.15&&gap>.35;
  }
- let slow=0;
+ let slow=0,round=false,penned=0;
  G.on('tick',dt=>{
   const c=G.course.get();
   if(c!==watched){const old=watched;watched=c;if(old&&old.started&&old.t>2&&!finished.has(old)&&isStoryRide(open(),old.ev))missed();}
@@ -124,6 +125,7 @@ export function install(G){
   }else fled=false;
   if(m?.type!=='cleanjump')clips=0;
   slow+=dt;if(slow<.6)return;slow=0;
+  const herding=!!G.roundup?.isActive?.();if(herding!==round){if(round&&m?.type==='roundup'&&Q.storyProg()<=penned)missed(m);round=herding;penned=Q.storyProg();}
   if(pending&&calm()&&Math.abs(player.speed)<9){pending=false;if(open())show();}
  });
 

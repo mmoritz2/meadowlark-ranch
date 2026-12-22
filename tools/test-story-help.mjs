@@ -20,7 +20,7 @@ function game(story,{ok=true}={}){
  const G={THREE:{},save:{fresh:()=>JSON.parse(JSON.stringify(save)),sync:fn=>{const s=JSON.parse(JSON.stringify(save));fn(s);save=s;}},quest:Q,$:()=>null,toast:t=>log.push(['toast',t]),hidePanels(){shown=null;},riding:{releaseAll(){}},
   horse:{player:{pos:{x:0,z:0},y:0,speed:0,heading:0},ridden:()=>save.horses[0]},tables:{EVENTS3:[race,jump,final]},world:{practiceJumps:[{x:0,z:10,rotY:0,g:{visible:true}}]},
   course:{get:()=>course,startCourse(ev,di){if(G.run('courseGate',ev,di))return;course={ev,jumps:[{x:0,z:10,rotY:0,g:{scale:{y:1}},kind:'fence',refuseCd:0}],idx:0,started:false,t:0,ce:{timeAllowed:100}};G.run('courseStart',course);}},
-  roundup:{isActive:()=>false,start:m=>log.push(['roundup',m])},events:{champQualified:()=>({ok:false})},
+  roundup:{on:false,isActive(){return this.on;},start:m=>log.push(['roundup',m])},events:{champQualified:()=>({ok:false})},
   wild:{horse:null,t:0,get(){return this.horse;},trust(){return this.t;},setTrust(v){this.t=v;},despawnWild(){this.horse=null;},spawnKestrel(){this.horse={wb:{kestrel:true},flee:0};},tameWild3(){log.push(['tamed',!!this.horse?.wb.kestrel]);this.horse=null;Q.questEvt('kestrel',1);}},
   ui:{panel:d=>{panels[d.id]=d;},open:i=>{shown=i;},rerender(){},action:(k,f)=>{actions[k]=f;},openEvents(){log.push(['events']);}},
   on:(k,f)=>{if(!hooks.has(k))hooks.set(k,[]);hooks.get(k).push(f);},run:(k,...a)=>{for(const f of hooks.get(k)||[]){const r=f(...a);if(r)return r;}}};
@@ -77,6 +77,10 @@ test('taming: a horse that runs off is a try; the calmer one does not run',()=>{
 });
 test('clipped rails count by threes, and the page never comes up in the middle of a ride',()=>{
  const g=game([M.clean]);for(let i=0;i<8;i++)g.run('railClipped');assert.equal(g.save.story.tries.n,2);g.G.horse.player.speed=12;g.run('railClipped');g.tick(120);assert.equal(g.shown,null);g.G.horse.player.speed=2;g.tick(60);assert.equal(g.shown,'storyHelpPanel');
+});
+test('a roundup that pens no horse is a try, one that pens some is not',()=>{
+ const g=game([M.round]),go=n=>{g.G.roundup.on=true;g.tick(60);if(n){g.G.save.sync(s=>{s.rounded=(s.rounded||0)+n;});g.Q.questEvt('roundup',n);}g.G.roundup.on=false;g.tick(60);};
+ go(0);go(2);assert.equal(g.save.story.tries.n,1);assert.equal(g.save.story.prog,2);go(0);assert.equal(g.shown,null);go(0);assert.equal(g.shown,'storyHelpPanel');g.press('easy');assert(g.log.some(x=>x[0]==='roundup'&&x[1]==='beginner'));
 });
 test('every ride of the story has a tale of its own, in the horse\'s name',()=>{
  const src=read('ranch3d.html')+read('assets/features/story-quests.js'),evs=new Set([...src.matchAll(/type:'event',ev:'(\w+)',goal/g)].map(m=>m[1]).filter(e=>!['a1x'].includes(e)));
