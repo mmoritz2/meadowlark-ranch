@@ -98,9 +98,10 @@ export function leatherWingShape(detail='near'){
    for(let i=0;i<FS;i++){const k=((f+1)*SEG+i)*12,u=((f+1)*SEG+Math.min(FS-1,i+1))*12,w=((f+1)*SEG+Math.max(0,i-1))*12,T=unit([line[u]-line[w],line[u+1]-line[w+1],line[u+2]-line[w+2]]);frame(k,T,face1,[line[k],line[k+1],line[k+2]]);}
   }
   // The solid parts.
-  const q=[0,0,0],T=[0,0,0],U=[0,0,0],F=[0,0,0];
-  for(let i=0;i<NB;i++){const j=i*9,v=B[j]*3,l=B[j+1],s=B[j+2];at(l,s,q,0);at(l,s,T,3);at(l,s,U,6);at(l,s,F,9);const x=B[j+3],y=B[j+4],z=B[j+5],nx=B[j+6],ny=B[j+7],nz=B[j+8];let l2=0;
-   for(let k=0;k<3;k++){P[v+k]=q[k]+F[k]*x+U[k]*y+T[k]*z;const m=F[k]*nx+U[k]*ny+T[k]*nz;N[v+k]=m;l2+=m*m;}l2=1/Math.sqrt(l2||1);N[v]*=l2;N[v+1]*=l2;N[v+2]*=l2;}
+  for(let i=0;i<NB;i++){
+   const j=i*9,v=B[j]*3,l=B[j+1],s=B[j+2],f=l===0?clamp01((s+.10)/2.22)*(SEG-1):clamp01(s)*(FS-1),c=Math.min(l===0?SEG-2:FS-2,Math.floor(f)),u=f-c,a_=(l*SEG+c)*12,x=B[j+3],y=B[j+4],z=B[j+5],nx=B[j+6],ny=B[j+7],nz=B[j+8];let l2=0;
+   for(let k=0;k<3;k++){const m=a_+k,w=m+12,q=line[m]+(line[w]-line[m])*u,T=line[m+3]+(line[w+3]-line[m+3])*u,U=line[m+6]+(line[w+6]-line[m+6])*u,F=line[m+9]+(line[w+9]-line[m+9])*u;P[v+k]=q+F*x+U*y+T*z;const o_=F*nx+U*ny+T*nz;N[v+k]=o_;l2+=o_*o_;}
+   l2=1/Math.sqrt(l2||1);N[v]*=l2;N[v+1]*=l2;N[v+2]*=l2;}
   // The skin between them.
   const deep0=mix(mix(POSE.fold.deep[0],POSE.ride.deep[0],ride),A.deep[0],spread),deep1=mix(mix(POSE.fold.deep[1],POSE.ride.deep[1],ride),A.deep[1],spread),sag=mix(POSE.fold.sag,A.sag*(1+(pose.load||0)*.6),spread),scal=mix(POSE.fold.scallop,A.scallop,spread),reach=2-mix(1.0,1.90,smooth(.25,1,o)),a1=[0,0,0],a2=[0,0,0],fl=pose.flutter||0,ft=pose.time||0;
   for(const {q:Q,R,C,top,low,rim} of sheets){
@@ -112,14 +113,14 @@ export function leatherWingShape(detail='near'){
     const k=(r*C+c)*3;for(let j=0;j<3;j++)grid[k+j]=mix(a1[j],a2[j],u);
    }
    for(let r=0;r<R;r++)for(let c=0;c<C;c++){
-    const u=c/(C-1),v=r/(R-1),c0=Math.max(0,c-1),c1=Math.min(C-1,c+1),r0=Math.max(1,r)-1,r1=Math.min(R-1,Math.max(1,r)+1),g=(r_,c_,j)=>grid[(r_*C+c_)*3+j];
-    let ex=[0,1,2].map(j=>g(Math.max(1,r),c1,j)-g(Math.max(1,r),c0,j)),ev=[0,1,2].map(j=>g(r1,c,j)-g(r0,c,j)),nn=unit(cross(ex,ev));if(Q===4)nn=nn.map(x=>-x);if(!Number.isFinite(nn[0])||dot(nn,face1)<-.2&&spread>.5)nn=face1;
+    const u=c/(C-1),v=r/(R-1),i=r*C+c,rr=Math.max(1,r)*C,A0=(rr+Math.max(0,c-1))*3,A1=(rr+Math.min(C-1,c+1))*3,B0=((Math.max(1,r)-1)*C+c)*3,B1=(Math.min(R-1,Math.max(1,r)+1)*C+c)*3,ax=grid[A1]-grid[A0],ay=grid[A1+1]-grid[A0+1],az=grid[A1+2]-grid[A0+2],bx=grid[B1]-grid[B0],by=grid[B1+1]-grid[B0+1],bz=grid[B1+2]-grid[B0+2];
+    let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const ln=(Math.sqrt(x*x+y*y+z*z)||1)*(Q===4?-1:1);x/=ln;y/=ln;z/=ln;if(!Number.isFinite(x)||x*face1[0]+y*face1[1]+z*face1[2]<-.2&&spread>.5){x=face1[0];y=face1[1];z=face1[2];}
     // Shut: the skin hangs in between the fingers in folds. Open: the air fills it from below.
-    const mid=Math.sin(Math.PI*u),fold=(1-spread),pl=fold*Math.sin(u*Math.PI*(Q===3?4:3))*Math.sin(Math.PI*Math.min(1,v*1.25))*.008,fill=mid*Math.sin(Math.PI*Math.min(1,.12+v*.80))*(Q===3?1.5:Q===4?.35:1),wave=fl*Math.sin(ft*17+u*5+Q*1.7-v*4)*v*v*mid*.022,sink=fold*(.5*mix(deep0,deep1,v)*Math.min(1,v*6)-.010*(1-v)-.002),h=-sag*fill+pl+wave-sink,th=(Q===4?.5:1)*mix(deep0,deep1,v)*(.35+.65*Math.min(1,v*6))*.5*(fold>0?mix(1,.72+.28*Math.abs(Math.sin(u*Math.PI*3)),fold):1),i=r*C+c;
-    for(let j=0;j<3;j++){const p=g(r,c,j)+nn[j]*h;P[(top+i)*3+j]=p+nn[j]*th;P[(low+i)*3+j]=p-nn[j]*th;}
+    const mid=Math.sin(Math.PI*u),fold=1-spread,near=Math.min(1,v*6),dp=mix(deep0,deep1,v),pl=fold>0?fold*Math.sin(u*Math.PI*(Q===3?4:3))*Math.sin(Math.PI*Math.min(1,v*1.25))*.008:0,fill=mid*Math.sin(Math.PI*Math.min(1,.12+v*.80))*(Q===3?1.5:Q===4?.35:1),wave=fl?fl*Math.sin(ft*17+u*5+Q*1.7-v*4)*v*v*mid*.022:0,sink=fold*(.5*dp*near-.010*(1-v)-.002),h=-sag*fill+pl+wave-sink,th=(Q===4?.5:1)*dp*(.35+.65*near)*.5*(fold>0?mix(1,.72+.28*Math.abs(Math.sin(u*Math.PI*3)),fold):1),g=i*3,a=(top+i)*3,b=(low+i)*3,X=grid[g]+x*h,Y=grid[g+1]+y*h,Z=grid[g+2]+z*h;
+    P[a]=X+x*th;P[a+1]=Y+y*th;P[a+2]=Z+z*th;P[b]=X-x*th;P[b+1]=Y-y*th;P[b+2]=Z-z*th;
    }
    // Normals from the finished sheet; the lower face looks the other way.
-   for(let r=0;r<R;r++)for(let c=0;c<C;c++)for(const [b,s] of [[top,1],[low,-1]]){const rr=Math.max(1,r),i=(b+rr*C+Math.max(0,c-1))*3,e=(b+rr*C+Math.min(C-1,c+1))*3,f=(b+(rr-1)*C+c)*3,h=(b+Math.min(R-1,rr+1)*C+c)*3,ex=P[e]-P[i],ey=P[e+1]-P[i+1],ez=P[e+2]-P[i+2],vx=P[h]-P[f],vy=P[h+1]-P[f+1],vz=P[h+2]-P[f+2];let x=(ey*vz-ez*vy)*s,y=(ez*vx-ex*vz)*s,z=(ex*vy-ey*vx)*s;if(Q===4){x=-x;y=-y;z=-z;}const l=1/(Math.hypot(x,y,z)||1),m=(b+r*C+c)*3;N[m]=x*l;N[m+1]=y*l;N[m+2]=z*l;}
+   for(let side=0;side<2;side++){const b=side?low:top,sg=(side?-1:1)*(Q===4?-1:1);for(let r=0;r<R;r++)for(let c=0;c<C;c++){const rr=Math.max(1,r),i=(b+rr*C+Math.max(0,c-1))*3,e=(b+rr*C+Math.min(C-1,c+1))*3,f=(b+(rr-1)*C+c)*3,h=(b+Math.min(R-1,rr+1)*C+c)*3,ex=P[e]-P[i],ey=P[e+1]-P[i+1],ez=P[e+2]-P[i+2],vx=P[h]-P[f],vy=P[h+1]-P[f+1],vz=P[h+2]-P[f+2],x=(ey*vz-ez*vy)*sg,y=(ez*vx-ex*vz)*sg,z=(ex*vy-ey*vx)*sg,l=1/(Math.sqrt(x*x+y*y+z*z)||1),m=(b+r*C+c)*3;N[m]=x*l;N[m+1]=y*l;N[m+2]=z*l;}}
    for(let c=0;c<C;c++){const a_=(top+(R-1)*C+c)*3,b=(low+(R-1)*C+c)*3,p=(top+(R-2)*C+c)*3,m=(rim+c)*3,w=(rim+C+c)*3,o_=unit([P[a_]-P[p],P[a_+1]-P[p+1],P[a_+2]-P[p+2]]);for(let j=0;j<3;j++){P[m+j]=P[a_+j];P[w+j]=P[b+j];N[m+j]=N[w+j]=o_[j];}}
   }
   return info;
@@ -150,7 +151,7 @@ export function buildLeatherWings(THREE,{material,chart,name='DragonWings'}={}){
   g.setAttribute('position',p);g.setAttribute('normal',nn);g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('dhPart',new THREE.BufferAttribute(part,4));g.setIndex(new THREE.BufferAttribute(shape.index,1));
   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(1.1,1.5,-.2),3.4);g.boundingBox=new THREE.Box3(new THREE.Vector3(-1,-1,-2.6),new THREE.Vector3(3.6,4.4,2));return {shape,g,p,n:nn};
  };
- for(const sgn of [1,-1]){const m=new THREE.Mesh(new THREE.BufferGeometry(),material);m.name=name+(sgn>0?'Left':'Right');m.scale.x=sgn;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.userData.sgn=sgn;m.userData.dragonWing=true;group.add(m);pair.push(m);}
+ for(const sgn of [1,-1]){const m=new THREE.Mesh(new THREE.BufferGeometry(),material);m.name=name+(sgn>0?'Left':'Right');m.scale.x=sgn;m.castShadow=m.receiveShadow=true;m.userData.sgn=sgn;m.userData.dragonWing=true;group.add(m);pair.push(m);}
  const pose={},last={};let stale=true;
  function use(detail){if(detail===level&&current)return;level=detail;current=levels[detail]||(levels[detail]=make(detail));for(const m of pair)m.geometry=current.g;stale=true;}
  use('near');
