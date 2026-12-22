@@ -7,13 +7,13 @@
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,MAX=16;
 const OUT='\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n';
 const LIT='uniform vec3 uSunDir,uSun,uSky,uGround,uHaze;uniform float uFog,uTime,uNight;';
-const FOG='float hazeAt(float d){return 1.-exp(-uFog*uFog*d*d);}';
+const FOG='float hazeAt(float d){return 1.-exp(-uFog*uFog*d*d);}vec3 soft(vec3 c){return mix(vec3(dot(c,vec3(.30,.59,.11))),c,.38);}';
 
 /* ---- small pictures --------------------------------------------------------------------------------------- */
 function seeded(n){let r=n*7919+1;return()=>{r=r*48271%2147483647;return r/2147483647;};}
 function puffTexture(THREE){ // a wisp of cloud: soft lumps, frayed at the rim. r: how much cloud
  const N=128,d=new Uint8Array(N*N*4),h=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v);},n2=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y),u=x-ix,v=y-iy,a=u*u*(3-2*u),b=v*v*(3-2*v);return mix(mix(h(ix,iy),h(ix+1,iy),a),mix(h(ix,iy+1),h(ix+1,iy+1),a),b);},fbm=(x,y)=>{let s=0,w=.5;for(let i=0;i<5;i++){s+=n2(x,y)*w;x=x*2.03+7.1;y=y*2.03+3.7;w*=.5;}return s;};
- for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)/N*2-1,y=(j+.5)/N*2-1,r=Math.hypot(x*.82,y*1.12),f=fbm(x*2.3+5,y*2.6+9),v=clamp((1-r)*1.5+(f-.5)*2.1-.28),e=clamp((1-Math.hypot(x,y))*5),k=(j*N+i)*4;d[k]=d[k+1]=d[k+2]=255*clamp(v*v*(3-2*v)*e);d[k+3]=255;}
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)/N*2-1,y=(j+.5)/N*2-1,r=Math.hypot(x*.96,y*1.02),f=fbm(x*1.5+5,y*2.2+9),v=clamp((1-r)*1.25+(f-.5)*1.25-.20),e=clamp((1-Math.hypot(x,y))*2.2),k=(j*N+i)*4;d[k]=d[k+1]=d[k+2]=255*clamp(v*v*(3-2*v)*e);d[k+3]=255;}
  const t=new THREE.DataTexture(d,N,N);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;
 }
 function driftTexture(THREE){ // four small things that a warm wind carries: a dandelion seed, a golden leaf, a green leaf, a bit of down
@@ -29,30 +29,36 @@ function driftTexture(THREE){ // four small things that a warm wind carries: a d
 const RINGV=`uniform vec4 uC[${MAX}],uR[${MAX}],uS[${MAX}];`; // centre + yaw, (r, flat, -, -), (alive, bright, gone 0..1, warm)
 const CLOUD_V=LIT+RINGV+`attribute vec4 aP;attribute vec4 aQ;varying vec2 vU,vL;varying float vA,vD,vS,vG;
 void main(){int i=int(aP.x+.5);vec4 c=uC[i],s=uS[i];float r=uR[i].x,gone=s.z,a=aP.y+uTime*.035*(aP.z>.5?1.:.55);
- float R=r+.10+aQ.x*.42+gone*(1.6+aQ.y*2.2)+sin(uTime*.5+aP.y*5.)*.05;vec3 side=vec3(cos(c.w),0.,-sin(c.w)),fwd=vec3(sin(c.w),0.,cos(c.w));
+ float R=r+.14+aQ.x*.36+gone*(1.6+aQ.y*2.2)+sin(uTime*.5+aP.y*5.)*.05;vec3 side=vec3(cos(c.w),0.,-sin(c.w)),fwd=vec3(sin(c.w),0.,cos(c.w));
  vec3 p=c.xyz+(side*cos(a)+vec3(0.,1.,0.)*sin(a))*R+fwd*((aQ.y-.5)*.55+gone*aQ.z*1.6);
- vec4 v=viewMatrix*vec4(p,1.);float size=(.62+aQ.w*.75)*(1.+gone*.9)*mix(.82,1.12,clamp((r-2.5)/2.,0.,1.)),spin=aQ.z*6.283+uTime*.05*(aQ.x-.5);
+ vec4 v=viewMatrix*vec4(p,1.);float size=(.74+aQ.w*.62)*(1.+gone*.9)*mix(.82,1.12,clamp((r-2.5)/2.,0.,1.)),spin=aQ.z*6.283+uTime*.05*(aQ.x-.5);
  // lie along the ring, so the wisps read as one band
- vec4 q=viewMatrix*vec4((-side*sin(a)+vec3(0.,1.,0.)*cos(a)),0.);float along=atan(q.y,q.x)+(aQ.z-.5)*.7;vec2 k=position.xy*vec2(1.75,1.);float C=cos(along),S=sin(along);
+ vec4 q=viewMatrix*vec4((-side*sin(a)+vec3(0.,1.,0.)*cos(a)),0.);float along=atan(q.y,q.x)+(aQ.z-.5)*.22;vec2 k=position.xy*vec2(2.7,.86);float C=cos(along),S=sin(along);
  v.xy+=vec2(k.x*C-k.y*S,k.x*S+k.y*C)*size;vec3 L=(viewMatrix*vec4(uSunDir,0.)).xyz;vL=vec2(L.x*C+L.y*S,-L.x*S+L.y*C)/max(.35,length(L));vG=max(0.,-L.z);
  vU=position.xy+.5;vD=-v.z;vS=s.y;vA=s.x*(1.-gone)*(1.-gone)*smoothstep(1.,3.6,vD)*(.55+.45*aQ.y);if(s.x<.01)v.z=9.;gl_Position=projectionMatrix*v;}`;
 const CLOUD_F=LIT+FOG+`uniform sampler2D uMap;varying vec2 vU,vL;varying float vA,vD,vS,vG;
-void main(){float d=texture2D(uMap,vU).r;if(d*vA<.004)discard;float e=texture2D(uMap,vU+vL*.10).r;float lit=clamp(.50+(d-e)*1.9,0.,1.);
- vec3 shade=uSky*.92+uGround*.20,c=mix(shade,uSun*1.06+uSky*.55,lit)+uSun*vG*.55*(1.-d)*vec3(1.,.9,.75);
- c+=vec3(1.,.86,.60)*(.10+.32*uNight)*vS*d;                                    // its own light on its own cloud
- c=mix(c,uHaze,hazeAt(vD)*.55);gl_FragColor=vec4(c,clamp(d*vA,0.,1.)*mix(.50,.80,vS));`+OUT+'}';
+void main(){float d=texture2D(uMap,vU).r;if(d*vA<.004)discard;float e=texture2D(uMap,vU+vL*.10).r;float lit=clamp(.52+(d-e)*1.3,0.,1.);
+ vec3 sun=soft(uSun),c=mix(uSky*.95+uGround*.12,sun*.78+uSky*.62,lit)+sun*vG*.30*(1.-d);
+ c+=vec3(1.,.93,.80)*(.05+.13*uNight)*vS*d;                                    // its own light on its own cloud
+ c/=1.+max(max(c.r,max(c.g,c.b))-.75,0.)*.8;                                   // cloud, never a flame
+ c=mix(c,uHaze,hazeAt(vD)*.45);gl_FragColor=vec4(c,clamp(d*vA,0.,1.)*mix(.42,.72,vS));`+OUT+'}';
 const LINE_V=LIT+RINGV+`uniform vec2 uView;varying float vC,vA,vD,vT,vB,vW;
 void main(){int i=int(position.z+.5);vec4 c=uC[i],s=uS[i];float r=uR[i].x+s.z*1.5,a=position.x;vec3 side=vec3(cos(c.w),0.,-sin(c.w)),out1=side*cos(a)+vec3(0.,1.,0.)*sin(a),tang=-side*sin(a)+vec3(0.,1.,0.)*cos(a);
  vec3 p=c.xyz+out1*r,to=cameraPosition-p;float d=length(to);vec3 w=normalize(cross(tang,to/d)+out1*.02);if(dot(w,out1)<0.)w=-w;
- float px=d*uView.x,wide=max(.30+.16*s.y,px*7.);p+=w*position.y*wide;vW=wide/max(px,1e-5);vC=position.y;vT=a;vD=d;vB=s.y;vA=s.x*(1.-s.z)*smoothstep(.6,2.6,d);
+ float px=d*uView.x,wide=max(.58+.14*s.y,px*9.);p+=w*position.y*wide;vW=wide/max(px,1e-5);vC=position.y;vT=a;vD=d;vB=s.y;vA=s.x*(1.-s.z)*smoothstep(.6,2.6,d);
  vec4 v=viewMatrix*vec4(p,1.);if(s.x<.01)v.z=9.;gl_Position=projectionMatrix*v;}`;
 const LINE_F=LIT+FOG+`varying float vC,vA,vD,vT,vB,vW;
-void main(){float x=abs(vC),core=exp(-pow(x*max(3.2,min(vW*.16,11.)),2.)),halo=exp(-x*x*5.)*(1.-x);
+float at(float c,float w){float q=(vC-c)/w;return exp(-q*q);}
+void main(){float x=abs(vC),q=vC*max(4.6,min(vW*.16,13.)),core=exp(-q*q);
  float run=.72+.28*sin(vT*3.+uTime*.9)*sin(vT*5.-uTime*.6),glint=pow(.5+.5*sin(vT-uTime*.7),24.);
- // like the ring round the sun: a breath of red inside, a breath of blue outside
- vec3 tint=mix(vec3(1.,.82,.62),vec3(.84,.93,1.),smoothstep(-.35,.35,vC));vec3 lamp=(uSun*.55+uSky*.75)*(1.-uNight)+vec3(1.15,1.02,.78)*(.55+.45*uNight);
- vec3 c=lamp*mix(tint,vec3(1.,.985,.93),core)*(1.+.9*vB*core+glint*vB*1.2);float a=(core*mix(.42,.95,vB)*run+halo*mix(.07,.26,vB)+glint*vB*.35*core)*vA;
- a*=1.-hazeAt(vD)*.35;gl_FragColor=vec4(c,clamp(a,0.,1.));`+OUT+'}';
+ // like the ring round the sun: a breath of red inside, a breath of blue outside, and the darker air within it
+ vec3 tint=1.+(at(-.17,.12)*vec3(.10,-.10,-.26)+at(.05,.13)*vec3(.04,.05,-.10)+at(.26,.17)*vec3(-.20,-.03,.12))*(1.-.4*uNight);
+ vec3 lamp=(soft(uSun)*.42+uSky*.70)*(1.-uNight)+vec3(.92,.88,.78)*(.42+.18*uNight);
+ vec3 c=lamp*tint*(1.+.45*vB*core+glint*vB*.7);float o=(vC-.08);
+ float light=clamp(core*(.30+.45*vB)*run+exp(-o*o*9.)*(1.-x)*(.14+.34*vB)+glint*vB*.25*core,0.,1.);
+ float dark=at(-.46,.25)*(1.-x)*(.40+.45*vB)*(1.-.7*uNight)*(1.-light),a=light+dark;
+ c=(c*light+(uSky*.24+uGround*.08)*dark)/max(a,.0001);
+ a*=vA*(1.-hazeAt(vD)*.30);gl_FragColor=vec4(c,clamp(a,0.,1.));`+OUT+'}';
 const DRIFT_V=LIT+`uniform vec2 uView;uniform vec3 uP[4];uniform float uWay;attribute vec4 aL;attribute vec4 aS;attribute vec4 aM;varying vec2 vU;varying float vA,vD,vF;
 vec3 bez(float t){float u=1.-t;return uP[0]*u*u*u+uP[1]*3.*u*u*t+uP[2]*3.*u*t*t+uP[3]*t*t*t;}
 void main(){vec3 p;float alpha,size=aM.y,turn;
@@ -75,12 +81,12 @@ void main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW))),e=normalize(cameraPositio
 const SPOT_V='varying vec2 vU;varying float vD;void main(){vU=uv;vec4 v=viewMatrix*vec4(position,1.);vD=-v.z;gl_Position=projectionMatrix*v;gl_Position.z-=.0006*gl_Position.w;}';
 const SPOT_F='uniform vec3 uShape;uniform float uNight;varying vec2 vU;varying float vD;void main(){float r=length(vU);float dark=(1.-smoothstep(uShape.x*.35,uShape.x,r))*uShape.y,ring=smoothstep(.055,.0,abs(r-.80))*uShape.z;vec3 c=mix(vec3(.015,.02,.03),vec3(.95,.92,.80)*(1.-.55*uNight),ring/max(ring+dark,.001));gl_FragColor=vec4(c,clamp(dark+ring,0.,.85));'+OUT+'}';
 const PLACE_V=LIT+'uniform vec2 uView;attribute float a;attribute vec3 aOut;varying float vC,vD,vT;void main(){float d=length(cameraPosition-position),px=d*uView.x,w=max(.62,px*6.);vec3 p=position+aOut*uv.y*w+vec3(0.,uv.y*uv.y*.1,0.);vC=uv.y;vT=a;vD=d;vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_Position.z-=.0010*gl_Position.w;}';
-const PLACE_F=LIT+FOG+`uniform float uOn;varying float vC,vD,vT;void main(){float x=abs(vC),core=exp(-x*x*34.),halo=exp(-x*x*4.5)*(1.-x);float run=.75+.25*sin(vT*4.-uTime*.8);vec3 lamp=(uSun*.55+uSky*.75)*(1.-uNight)+vec3(1.15,1.02,.78)*(.55+.45*uNight);gl_FragColor=vec4(lamp*mix(vec3(1.,.86,.66),vec3(1.,.98,.90),core)*(1.+core*.8),clamp((core*.9*run+halo*.30)*uOn,0.,1.)*(1.-hazeAt(vD)*.3));`+OUT+'}';
+const PLACE_F=LIT+FOG+`uniform float uOn;varying float vC,vD,vT;void main(){float x=abs(vC),core=exp(-x*x*34.),halo=exp(-x*x*4.5)*(1.-x);float run=.75+.25*sin(vT*4.-uTime*.8);vec3 lamp=(soft(uSun)*.45+uSky*.72)*(1.-uNight)+vec3(.98,.90,.74)*(.45+.25*uNight);gl_FragColor=vec4(lamp*mix(vec3(1.,.90,.76),vec3(1.,.98,.92),core)*(1.+core*.45),clamp((core*.9*run+halo*.30)*uOn,0.,1.)*(1.-hazeAt(vD)*.3));`+OUT+'}';
 /* Where a warm wind leaves the ground the grass lies down in a slow whirl; on water it draws fine rings. */
 const FOOT_V='attribute vec3 aF;varying vec3 vF;varying float vD;void main(){vF=aF;vec4 v=viewMatrix*vec4(position,1.);vD=-v.z;gl_Position=projectionMatrix*v;gl_Position.z-=.0005*gl_Position.w;}';
-const FOOT_F=LIT+FOG+`varying vec3 vF;varying float vD;float h1(float n){return fract(sin(n*91.7)*4375.5);}float streak(float x){float i=floor(x),f=fract(x);return mix(h1(i),h1(i+1.),f*f*(3.-2.*f));}
+const FOOT_F=LIT+FOG+`varying vec3 vF;varying float vD;float h1(float n){return fract(sin(n*91.7)*4375.5);}float streak(float x,float n){x*=n;float i=floor(x),f=fract(x);return mix(h1(i),h1(mod(i+1.,n)),f*f*(3.-2.*f));}
 void main(){float r=length(vF.xy),a=atan(vF.x,vF.y);if(r>1.)discard;float edge=smoothstep(1.,.72,r)*smoothstep(.04,.20,r),s;vec3 c;float al;
- if(vF.z<.5){float w=a/6.2832+.55*log(r+.08)+uTime*.004;s=streak(fract(w)*46.)*.6+streak(fract(w)*113.+7.)*.4;c=(uSun*.55+uSky*.5)*mix(vec3(.30,.34,.14),vec3(.86,.84,.56),s);al=edge*mix(.10,.50,s)*(1.-.4*uNight);}
+ if(vF.z<.5){float w=a/6.2832+.55*log(r+.08)+uTime*.004;s=streak(fract(w),46.)*.6+streak(fract(w),113.)*.4;c=(uSun*.55+uSky*.5)*mix(vec3(.30,.34,.14),vec3(.86,.84,.56),s);al=edge*mix(.10,.50,s)*(1.-.4*uNight);}
  else{s=.5+.5*sin(r*34.-uTime*1.6);c=uSky*1.1+uSun*.45;al=edge*.20*s*s;}
  gl_FragColor=vec4(mix(c,uHaze,hazeAt(vD)),al);`+OUT+'}';
 
@@ -102,7 +108,7 @@ export function createAirArt(G,{calm=false,ground,surface}={}){
   for(let i=0;i<MAX;i++){const r=rings[i];uC.value[i].set(r?r.x:0,r?r.y:-900,r?r.z:0,r?r.yaw:0);uR.value[i].x=r?r.r:3;uS.value[i].set(0,0,0,0);state.push({on:r?1:0,bright:0,gone:0,alive:0});}
   if(clouds){group.remove(clouds);clouds.geometry.dispose();clouds=null;}if(lines){group.remove(lines);lines.geometry.dispose();lines=null;}
   if(!rings.length)return;puff=puff||keep(puffTexture(THREE));
-  const P=[],Q=[];rings.forEach((r,i)=>{const n=Math.round(r.r*7.4)+5;for(let k=0;k<n;k++){P.push(i,(k+R()*.9)/n*Math.PI*2,R(),0);Q.push(R(),R(),R(),R());}});
+  const P=[],Q=[];rings.forEach((r,i)=>{const n=Math.round(r.r*9)+8;for(let k=0;k<n;k++){P.push(i,(k+R()*.9)/n*Math.PI*2,R(),0);Q.push(R(),R(),R(),R());}});
   const g=quad();g.setAttribute('aP',new THREE.InstancedBufferAttribute(new Float32Array(P),4));g.setAttribute('aQ',new THREE.InstancedBufferAttribute(new Float32Array(Q),4));g.instanceCount=P.length/4;
   clouds=mesh('wisps of cloud',g,mat(CLOUD_V,CLOUD_F,{uC,uR,uS,uMap:{value:puff}}),21);
   const n=72,pos=[],idx=[];rings.forEach((r,i)=>{for(let k=0;k<=n;k++){const o=pos.length/3,a=k/n*Math.PI*2;pos.push(a,-1,i,a,1,i);if(k<n)idx.push(o,o+1,o+2,o+1,o+3,o+2);}});
