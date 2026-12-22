@@ -519,7 +519,8 @@ export function install(G){
   const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d');
   // Thrown drops over a thin mist, not one white ball: the ford's water is clear now.
   const g=c.createRadialGradient(32,36,2,32,36,30);g.addColorStop(0,'rgba(235,243,246,0.20)');g.addColorStop(1,'rgba(235,243,246,0)');c.fillStyle=g;c.fillRect(0,0,64,64);
-  for(let i=0;i<54;i++){const a=i*2.39996,r=27*Math.sqrt((i+.5)/54),s=.5+((i*37)%11)/11*1.3*(1-r/40);c.fillStyle='rgba(244,249,251,'+(.85-.5*r/27).toFixed(2)+')';c.beginPath();c.ellipse(32+Math.cos(a)*r,34+Math.sin(a)*r*.92,s*.8,s*1.25,Math.cos(a)*.5,0,7);c.fill();}
+  const h=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v);};
+  for(let i=0;i<46;i++){const a=h(i,1)*6.283,r=29*Math.pow(h(i,2),.75),s=.35+1.15*Math.pow(h(i,3),3);c.fillStyle='rgba(240,247,250,'+((.25+.55*h(i,4))*(1-r/36)).toFixed(2)+')';c.beginPath();c.ellipse(32+Math.cos(a)*r,36+Math.sin(a)*r*.9,s*.75,s*(1.1+1.4*h(i,5)),Math.cos(a)*.7,0,7);c.fill();}
   const tex=new THREE.CanvasTexture(cv);const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:0.85});
   splashes=[];for(let i=0;i<10;i++){const sp=new THREE.Sprite(mat);sp.visible=false;sp.scale.setScalar(0.35);G.scene.add(sp);splashes.push({sp,life:0,vy:0});}
  }

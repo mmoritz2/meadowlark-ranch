@@ -258,6 +258,17 @@ export function patchGroundRealism(shader){
           detailN=mix(detailN,vec3(-gSlope.x,gSlope.y,1.0),gLitter*(1.0-gBare));
 `],
   [meso,meso+NORMAL],
+  // Sunlit snow must stay below white or its grain and drifts burn away.
+  ['vec3 earth=vec3(0.0), rock=vec3(0.0), sand=vec3(0.0), snowTex=vec3(0.0);','vec3 earth=vec3(0.0), rock=vec3(0.0), sand=vec3(0.0), snowTex=vec3(0.0);float gSnow=.70;'],
+  ['snowTex=mix(vec3(.78),vec3(snowValue),.52);','snowTex=mix(vec3(.46),vec3(snowValue),.52);'],
+  ['snowTex=mix(vec3(.78),vec3(snowValue),.68);','gSnow=snowValue;snowTex=vec3(clamp(.53+(snowValue-.70)*1.7,.05,.9));'],
+  ['vec3 powderNormal=normalize(wn+vec3(-powderField.y,0.0,-powderField.z)*upClose);',`vec3 powderNormal=normalize(wn+vec3(-powderField.y,0.0,-powderField.z)*3.2*(.35+.65*upClose));
+          if(upClose>.02){
+            // The photographed crust as fine relief, from its own light and dark.
+            vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),n0=normalize(mat3(viewMatrix)*wn),r1=cross(sy,n0),r2=cross(n0,sx);
+            float det=dot(sx,r1);vec3 g=sign(det)*(dFdx(gSnow)*r1+dFdy(gSnow)*r2)*.034*upClose;
+            powderNormal=normalize(powderNormal+(vec4(normalize(abs(det)*n0-g),0.0)*viewMatrix).xyz-wn);
+          }`],
   ['        roughnessFactor=mix(roughnessFactor,.97,snow);\n','        roughnessFactor=mix(roughnessFactor,.97,snow);\n        roughnessFactor=mix(roughnessFactor,gRough,gBare*(1.0-rainWet*.6));\n        roughnessFactor=mix(roughnessFactor,.06,gPool);\n'],
  ];
  let fragment=shader.fragmentShader;const missing=[];
@@ -355,7 +366,7 @@ export function dressArenaFooting(material,uniforms){
     sandTone*=1.0+sin(rakeLine*52.0)*.030*rakeKeep;footSlope+=vec2(.82,.57)*cos(rakeLine*52.0)*.16*rakeKeep;
     footDamp=smoothstep(.50,.80,arrivalNoise(ap*.085+vec2(19.0,7.0))*.7+arrivalNoise(ap*.4)*.3)*.55+rail*.35;
     sandTone*=mix(vec3(1.0),vec3(.70,.67,.62),clamp(footDamp*(1.15-looseHigh*.5),0.0,1.0));
-    sandTone*=.93+.13*arrivalNoise(ap*.19+vec2(2.0,40.0));
+    sandTone*=vec3(.76,.725,.67)*(.93+.13*arrivalNoise(ap*.19+vec2(2.0,40.0)));
     diffuseColor.rgb=sandTone*mix(1.0,.90,smoothstep(.985,1.0,ar));
    }
    #include <roughnessmap_fragment>`);

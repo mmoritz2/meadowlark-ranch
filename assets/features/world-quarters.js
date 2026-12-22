@@ -1,6 +1,6 @@
 import {createAmberwoodLeafGeometry,seatAmberwoodLeafLitter} from '../amberwood-leaf-litter.mjs?v=amberwood-worked-clearing-1';
 import {installMillPond,waitForMillPondImages} from '../mill-pond.mjs?v=mill-pond-2-final-environment-1';
-import {createSnowDrifts} from '../snow-drifts.mjs?v=snow-drifts-2';
+import {createSnowDrifts} from '../snow-drifts.mjs?v=snow-drifts-3';
 import {createFrostpineVillageArt,frostpineBakeBudget,frostpinePrivateResources} from '../frostpine-village.mjs?v=natural-ground-3';
 import {createRegionalWorkshopArt} from '../regional-workshops.mjs?v=ochre-windmill-camera-1';
 import {createOchreTowerCameraAdmission} from '../ochre-tower-camera.mjs?v=ochre-windmill-camera-1';

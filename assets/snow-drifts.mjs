@@ -14,7 +14,7 @@ export function createSnowDrifts({THREE,rows,heightAt,map=null,around=18,rings=5
     const lee=lz/row.sz,crest=Math.max(0,1-r*r),lift=row.sy*crest*crest*(1+.42*lee*(1-r));
     const x=row.x+lx*co+lz*si,z=row.z-lx*si+lz*co;
     P.push(x,heightAt(x,z)+.015+lift,z);U.push(x/2.25,z/2.25);
-    const cover=Math.min(1,Math.max(0,(1-r)*2.6));C.push(tone*1.60,tone*1.64,tone*1.76,cover*cover*(3-2*cover));};
+    const cover=Math.min(1,Math.max(0,(1-r)*2.6));C.push(tone*1.30,tone*1.36,tone*1.45,cover*cover*(3-2*cover));};
    add(0,0);for(let k=1;k<=rings;k++)for(let j=0;j<around;j++)add(k/rings,j/around*Math.PI*2);
    for(let j=0;j<around;j++){const n=(j+1)%around;I.push(base,base+1+n,base+1+j);
     for(let k=0;k<rings-1;k++){const a=base+1+k*around+j,b=base+1+k*around+n,c=a+around,d=b+around;I.push(a,b,c,b,d,c);}}
