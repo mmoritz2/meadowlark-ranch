@@ -10,7 +10,7 @@ const EYE={x:.0333,y:1.7299,z:.0253,radius:.0201,iris:.0078};
 
 export function rainSurfaceLoader(base){
  const get=(name,magic)=>fetch(new URL(name,base)).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&new DataView(b).getUint32(0,false)===magic?b:null).catch(()=>null);
- return()=>Promise.all([get('./models/rider/rain-surface112.bin?v=rain-surface112-1',0x52534631),get('./models/rider/rain-strands112.bin?v=rain-strands112-1',0x52534431),get('./models/rider/rain-layers112.bin?v=rain-layers112-1',0x524c5931)]);
+ return()=>Promise.all([get('./models/rider/rain-surface112.bin?v=rain-surface112-1',0x52534631),get('./models/rider/rain-strands112.bin?v=rain-strands112-1',0x52534431),get('./models/rider/rain-layers112.bin?v=rain-layers112-2',0x524c5931)]);
 }
 /** Put the baked bytes on the shared source geometry, once for every rider. */
 export function attachRainSurface(T,scene,[surface,strands,layers]=[]){
