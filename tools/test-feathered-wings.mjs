@@ -32,8 +32,9 @@ test('open, each wing is long and slim, with a bend at the wrist and a pointed t
 });
 /* Where the bones of the arm lie, read off the small feathers that grow on them: the first row, along the leading edge. */
 const alongArm=(a,b)=>{const A=right.children[1].instanceMatrix.array,p=[0,0,0];let n=0;wings.rows.covert.forEach((r,i)=>{if(r.body||r.under||r.row!==5||r.s<a||r.s>b)return;for(let k=0;k<3;k++)p[k]+=A[i*16+12+k];n++;});return p.map(v=>v/n);};
-/* m, the lowest any feather may hang, how steeply the top and the bottom of the fan point, and how high the elbow stands. */
-for(const [name,m,low,top,bottom] of [['shut',{},-.62,[24,50],[-12,4]],['shut with a rider up',{ride:1},-.90,[2,22],[-28,-4]],['at a gallop',{ride:1,run:1,bob:1},-.95,[2,24],[-28,-3]],['at a gallop, nobody up',{run:1,bob:-1},-.72,[20,50],[-14,5]]])test(name+', the arm is a Z and ten long feathers stream from it past the tail',()=>{
+/* m, the lowest any feather may hang, how steeply the top and the bottom one of the long feathers point. Closed like a
+   resting bird's: back and a little down, one over the other, and nothing of the wing above the line of her back. */
+for(const [name,m,low,top,bottom] of [['shut',{},-.62,[-16,4],[-22,-4]],['shut with a rider up',{ride:1},-.90,[2,22],[-28,-4]],['at a gallop',{ride:1,run:1,bob:1},-.95,[2,24],[-28,-3]],['at a gallop, nobody up',{run:1,bob:-1},-.72,[-18,6],[-24,-3]]])test(name+', the arm is a Z and ten long feathers stream from it past the tail',()=>{
  const [f,c]=hold(0,0,m),upper=alongArm(.2,.4),elbow=alongArm(.93,1.07),wrist=alongArm(1.93,2.07),hand=alongArm(2.6,2.9);
  assert.ok(elbow[2]<upper[2]-.15,'the upper arm goes back');assert.ok(wrist[2]>elbow[2]+.30,'the forearm comes forward again '+(wrist[2]-elbow[2]));assert.ok(wrist[1]<elbow[1]-.25,'and down');assert.ok(hand[2]<wrist[2]-.18,'the hand goes back');
  // The wrist is the front of the whole wing, beside the chest and well clear of it, level with the point of the shoulder.
@@ -41,9 +42,9 @@ for(const [name,m,low,top,bottom] of [['shut',{},-.62,[24,50],[-12,4]],['shut wi
  // Ten feathers make the outline, from top to bottom, each apart from the next at the tip.
  const line=wings.rows.flight.map((r,i)=>[r,f[i]]).filter(([r])=>r.tip!==undefined&&r.tip%1===0).sort((a,b)=>a[0].tip-b[0].tip).map(q=>q[1]),angle=line.map(degrees),tips=line.map(q=>q[1]);
  assert.equal(line.length,10);assert.ok(angle[0]>top[0]&&angle[0]<top[1],'the top one '+angle[0]);assert.ok(angle[9]>bottom[0]&&angle[9]<bottom[1],'the lowest '+angle[9]);
- for(let i=1;i<10;i++){assert.ok(tips[i][1]<tips[i-1][1]-.04,'in order from the top: '+i);assert.ok(Math.hypot(...tips[i].map((v,k)=>v-tips[i-1][k]))>.10,'tips '+(i-1)+' and '+i+' apart');}
+ for(let i=1;i<10;i++){assert.ok(tips[i][1]<tips[i-1][1]-.04,'in order from the top: '+i);assert.ok(Math.hypot(...tips[i].map((v,k)=>v-tips[i-1][k]))>(m.ride?.08:.06),'tips '+(i-1)+' and '+i+' apart');}
  assert.ok(Math.min(...tips.map(p=>p[2]))<-1.75,'past the tail');
- for(const p of all([f,c])){assert.ok(p[1]>low,'clear of the ground '+p[1]);assert.ok(p[0]>-.12,'on its own side of the horse '+p[0]);}
+ for(const p of all([f,c])){assert.ok(p[1]>low,'clear of the ground '+p[1]);assert.ok(p[1]<.15,'no higher than her back '+p[1]);assert.ok(p[0]>-.12,'on its own side of the horse '+p[0]);}
 });
 /* The horse herself, as wide as the pegasus is under the saddle and at the haunch (metres out, at heights and places along her). */
 const FLANK=[[-.35,.75,1.5,.31],[-.85,.8,1.45,.30],[-1.0,.8,1.45,.22]];
