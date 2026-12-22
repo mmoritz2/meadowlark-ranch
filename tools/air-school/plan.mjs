@@ -29,7 +29,7 @@ export function plan(course,grade){
 }
 export const RIDERS=Object.freeze({keys:{keys:true},thumb:{keys:false},gentle:{keys:true,pace:.9,agility:.85},fast:{keys:false,pace:1.14,agility:1.2},slow8fps:{keys:false,dt:1/8}});
 /* The place to land is a little wider for beginners. */
-export const landFor=(land,grade)=>({...land,r:+(land.r*({easy:1.25,middle:1.1,hard:1}[grade.id]||1)).toFixed(1)});
+export const landFor=(land,grade)=>({...land,r:+(land.r*grade.land).toFixed(1)});
 const passed=(f,land)=>f.done&&f.hits===f.of&&f.off<=land.r&&f.landing.soft;
 /* A ring belongs where riders really come by. Every test rider flies the line; each ring moves a little to the middle
  * of their ways, and turns to face them, until all of them come through. Never lower than the things around allow. */

@@ -76,6 +76,13 @@ const SPOT_V='varying vec2 vU;varying float vD;void main(){vU=uv;vec4 v=viewMatr
 const SPOT_F='uniform vec3 uShape;uniform float uNight;varying vec2 vU;varying float vD;void main(){float r=length(vU);float dark=(1.-smoothstep(uShape.x*.35,uShape.x,r))*uShape.y,ring=smoothstep(.055,.0,abs(r-.80))*uShape.z;vec3 c=mix(vec3(.015,.02,.03),vec3(.95,.92,.80)*(1.-.55*uNight),ring/max(ring+dark,.001));gl_FragColor=vec4(c,clamp(dark+ring,0.,.85));'+OUT+'}';
 const PLACE_V=LIT+'uniform vec2 uView;attribute float a;attribute vec3 aOut;varying float vC,vD,vT;void main(){float d=length(cameraPosition-position),px=d*uView.x,w=max(.62,px*6.);vec3 p=position+aOut*uv.y*w+vec3(0.,uv.y*uv.y*.1,0.);vC=uv.y;vT=a;vD=d;vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_Position.z-=.0010*gl_Position.w;}';
 const PLACE_F=LIT+FOG+`uniform float uOn;varying float vC,vD,vT;void main(){float x=abs(vC),core=exp(-x*x*34.),halo=exp(-x*x*4.5)*(1.-x);float run=.75+.25*sin(vT*4.-uTime*.8);vec3 lamp=(uSun*.55+uSky*.75)*(1.-uNight)+vec3(1.15,1.02,.78)*(.55+.45*uNight);gl_FragColor=vec4(lamp*mix(vec3(1.,.86,.66),vec3(1.,.98,.90),core)*(1.+core*.8),clamp((core*.9*run+halo*.30)*uOn,0.,1.)*(1.-hazeAt(vD)*.3));`+OUT+'}';
+/* Where a warm wind leaves the ground the grass lies down in a slow whirl; on water it draws fine rings. */
+const FOOT_V='attribute vec3 aF;varying vec3 vF;varying float vD;void main(){vF=aF;vec4 v=viewMatrix*vec4(position,1.);vD=-v.z;gl_Position=projectionMatrix*v;gl_Position.z-=.0005*gl_Position.w;}';
+const FOOT_F=LIT+FOG+`varying vec3 vF;varying float vD;float h1(float n){return fract(sin(n*91.7)*4375.5);}float streak(float x){float i=floor(x),f=fract(x);return mix(h1(i),h1(i+1.),f*f*(3.-2.*f));}
+void main(){float r=length(vF.xy),a=atan(vF.x,vF.y);if(r>1.)discard;float edge=smoothstep(1.,.72,r)*smoothstep(.04,.20,r),s;vec3 c;float al;
+ if(vF.z<.5){float w=a/6.2832+.55*log(r+.08)+uTime*.004;s=streak(fract(w)*46.)*.6+streak(fract(w)*113.+7.)*.4;c=(uSun*.55+uSky*.5)*mix(vec3(.30,.34,.14),vec3(.86,.84,.56),s);al=edge*mix(.10,.50,s)*(1.-.4*uNight);}
+ else{s=.5+.5*sin(r*34.-uTime*1.6);c=uSky*1.1+uSun*.45;al=edge*.20*s*s;}
+ gl_FragColor=vec4(mix(c,uHaze,hazeAt(vD)),al);`+OUT+'}';
 
 /* ---- everything together ---------------------------------------------------------------------------------- */
 export function createAirArt(G,{calm=false,ground,surface}={}){
@@ -87,7 +94,7 @@ export function createAirArt(G,{calm=false,ground,surface}={}){
  const mesh=(name,geometry,material,order)=>{keep(geometry);const m=new THREE.Mesh(geometry,material);m.name='Flying school | '+name;m.frustumCulled=false;m.castShadow=m.receiveShadow=false;m.renderOrder=order;m.visible=false;group.add(m);return m;};
  const quad=()=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0]),3));g.setIndex([0,1,2,0,2,3]);return g;};
  const lights=()=>{const S=scene.children;return{sun:S.find(o=>o.isDirectionalLight),hemi:S.find(o=>o.isHemisphereLight)};};let L=lights();
- let clouds=null,lines=null,drift=null,birds=null,spot=null,placeRing=null,pole=null,ribbon=null,rings=[],lifts=[],land=null,way=0,time=0,night=0,puff=null,bits=null;
+ let clouds=null,lines=null,drift=null,birds=null,foot=null,spot=null,placeRing=null,pole=null,ribbon=null,rings=[],lifts=[],land=null,way=0,time=0,night=0,puff=null,bits=null;
  const state=[];                                                                     // per ring: alive, bright, gone
 
  function setRings(list){
@@ -102,13 +109,15 @@ export function createAirArt(G,{calm=false,ground,surface}={}){
   const l=new THREE.BufferGeometry();l.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));l.setIndex(idx);lines=mesh('rings of light',l,mat(LINE_V,LINE_F,{uC,uR,uS}),22);clouds.visible=lines.visible=true;
  }
  function setDrift(list){
-  lifts=list.slice(0,6);if(drift){group.remove(drift);drift.geometry.dispose();drift=null;}if(birds){group.remove(birds);birds.geometry.dispose();birds=null;}
+  lifts=list.slice(0,6);if(drift){group.remove(drift);drift.geometry.dispose();drift=null;}if(birds){group.remove(birds);birds.geometry.dispose();birds=null;}if(foot){group.remove(foot);foot.geometry.dispose();foot=null;}
   bits=bits||keep(driftTexture(THREE));const R=seeded(23),A=[],S=[],M=[];
   for(const l of lifts){const n=Math.round((calm?50:92)*clamp(l.r/8,.6,1.4)),h=l.h||40;for(let i=0;i<n;i++){const kind=[0,0,0,1,1,2,3][Math.floor(R()*7)];A.push(l.x,l.y,l.z,l.r);S.push(R(),(calm?.55:1)*(2.4+R()*2.2)/h,R(),R());M.push(kind,kind===0?.17+R()*.10:kind===3?.20:.15+R()*.12,0,h);}}
   for(let i=0;i<34;i++){A.push(0,0,0,0);S.push(i/34,0,R(),R());M.push(R()<.72?0:3,.12+R()*.07,1,0);}
   const g=quad();for(const [k,v] of [['aL',A],['aS',S],['aM',M]])g.setAttribute(k,new THREE.InstancedBufferAttribute(new Float32Array(v),4));g.instanceCount=A.length/4;
   drift=mesh('seeds and leaves on the wind',g,mat(DRIFT_V,DRIFT_F,{uMap:{value:bits},uP:{value:[new V3(),new V3(),new V3(),new V3()]},uWay:{value:0}}),23);drift.visible=true;
   if(!lifts.length)return;
+  {const pos=[],aF=[],idx=[],n=36;for(const l of lifts){const R0=l.r*.82,o=pos.length/3,wet=surface(l.x,l.z)>ground(l.x,l.z)+.05?1:0;for(let j=0;j<=5;j++)for(let i=0;i<=n;i++){const q=j/5,A=i/n*Math.PI*2,x=l.x+Math.sin(A)*R0*q,z=l.z+Math.cos(A)*R0*q;pos.push(x,surface(x,z)+.10,z);aF.push(Math.sin(A)*q,Math.cos(A)*q,wet);if(j<5&&i<n){const a=o+j*(n+1)+i;idx.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2);}}}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));g.setAttribute('aF',new THREE.BufferAttribute(new Float32Array(aF),3));g.setIndex(idx);foot=mesh('the grass lies in a circle',g,mat(FOOT_V,FOOT_F),18);foot.visible=true;}
   // A bird of our own that knows about warm winds: broad wings, fingers at the tips, a short fan of a tail.
   const p=[],w=[],t=(...v)=>{for(const q of v){p.push(q[0],q[1],q[2]);w.push(q[3]);}};
   t([0,.02,.34,0],[.07,0,.02,0],[-.07,0,.02,0]);t([.07,0,.02,0],[0,.03,-.30,0],[-.07,0,.02,0]);t([-.13,0,-.52,.6],[.13,0,-.52,.6],[0,.02,-.22,0]);

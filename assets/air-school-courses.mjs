@@ -16,7 +16,7 @@ export const COURSES=Object.freeze([
  {id:'river',name:'Along the River',place:'The river and the bridge',idea:'Stay low and follow the water under the willows.',tip:'Little beats. Do not climb too high.',
   start:{x:8,z:96,heading:-90*deg},land:{x:-2,z:162,r:7},lifts:[],path:[[-18,87,7.4],[-46,85,7.6],[-54,97,7.4],[-26,106,7.3],[0,120,7.4],[26,134,7.3],[54,148,7.6],[36,168,7.4]]},
  {id:'mare',name:'The White Mare',place:'The chalk hill',idea:'Ride the first warm winds and land on the hill.',tip:'Birds that circle show you a warm wind.',
-  start:{x:-24,z:196,heading:0},land:{x:-54,z:188,r:5},lifts:[{x:-112,z:206,r:9,h:36,power:5},{x:-72,z:142,r:9,h:36,power:5}],path:[[-40,214,10],[-78,222,15],[-116,212,21],[-132,180,24],[-110,144,24],[-66,136,24],[-24,148,20],[-10,182,16]]},
+  start:{x:-24,z:196,heading:0},land:{x:-54,z:188,r:6},lifts:[{x:-112,z:206,r:9,h:36,power:5},{x:-72,z:142,r:9,h:36,power:5}],path:[[-40,214,10],[-78,222,15],[-116,212,21],[-132,180,24],[-110,144,24],[-66,136,24],[-24,148,20],[-10,182,16]]},
  {id:'canyon',name:'Canyon Breath',place:'Coyote Canyon',idea:'Three warm winds and hardly a wing beat.',tip:'Circle in the seeds. They carry you up.',
   start:{x:-214,z:126,heading:-60*deg},land:{x:-235,z:212,r:7},lifts:[{x:-236,z:138,r:9,h:38,power:5.5},{x:-262,z:212,r:9,h:38,power:5.5},{x:-300,z:170,r:9,h:38,power:5.5}],path:[[-236,138,12],[-254,162,15],[-254,192,13],[-276,214,15],[-304,196,19],[-300,158,23],[-262,132,22],[-232,164,17]]},
  {id:'falls',name:'Falls Stair',place:'Hollowpeak Falls',idea:'Climb the stair of rings beside the falling water.',tip:'The spray blows upward. Let it lift you.',
@@ -30,5 +30,6 @@ export function ringsOf(id,grade='easy'){
  const row=RINGS[id]?.[grade];if(!row)return[];const r=gradeOf(grade).r;
  return row.map(([x,y,z,yaw])=>({x,y,z,yaw,r}));
 }
-export const flightOf=(id,grade='easy')=>{const c=courseOf(id);return c?{id,grade,kind:'fly',start:c.start,land:c.land,lifts:c.lifts,rings:ringsOf(id,grade),help:gradeOf(grade).help,herd:!!c.herd}:null;};
+export const landOf=(land,g)=>({...land,r:+(land.r*g.land).toFixed(1)});          // a little wider for beginners
+export const flightOf=(id,grade='easy')=>{const c=courseOf(id);return c?{id,grade,kind:'fly',start:c.start,land:landOf(c.land,gradeOf(grade)),lifts:c.lifts,rings:ringsOf(id,grade),help:gradeOf(grade).help,herd:!!c.herd}:null;};
 export {GRADES};

@@ -6,7 +6,7 @@ import {install} from '../assets/features/air-school.js';import {createSkyHerd} 
 async function school(o){const g=await fakeGame(o);install(g.G);await g.G.airSchool.ready();return{...g,g,A:g.G.airSchool};}
 /* The simple rider steers through the hooks and keys, like a player. */
 function rider(g,A,{late=12,keys=true}={}){const q=[];return()=>{const F=A.flights,f=F?.flight,k=g.keys;if(!f){k.wings=k.down=k.back=false;k.turn=0;return;}if(f.phase==='ready'){k.wings=true;return;}if(f.phase!=='air'){k.wings=k.down=false;k.turn=0;return;}
-  const n=F.view().next,L=f.land||{x:g.P.pos.x+Math.sin(g.P.heading)*30,z:g.P.pos.z+Math.cos(g.P.heading)*30,r:9},aim=n?{x:n.x,y:n.y,z:n.z}:{x:L.x,z:L.z,y:floor(L.x,L.z),land:true,r:L.r};q.push(decide({x:g.P.pos.x,z:g.P.pos.z,y:f.air.y,heading:g.P.heading,ground:floor(g.P.pos.x,g.P.pos.z),aim,kind:'fly',speed:g.P.speed,vy:f.air.vy},{keys}));const c=q.length>late?q.shift():q[0];k.turn=c.turn;k.wings=c.beat||f.air.time<.8;k.down=!k.wings&&(c.dive||c.down);k.back=c.back;};}
+  const n=F.view().next,L=f.land||{x:g.P.pos.x+Math.sin(g.P.heading)*30,z:g.P.pos.z+Math.cos(g.P.heading)*30,r:9},aim=n?{x:n.x,y:n.y-1.2,z:n.z}:{x:L.x,z:L.z,y:floor(L.x,L.z),land:true,r:L.r};q.push(decide({x:g.P.pos.x,z:g.P.pos.z,y:f.air.y,heading:g.P.heading,ground:floor(g.P.pos.x,g.P.pos.z),aim,kind:'fly',speed:g.P.speed,vy:f.air.vy},{keys}));const c=q.length>late?q.shift():q[0];k.turn=c.turn;k.wings=c.beat||f.air.time<.8;k.down=!k.wings&&(c.dive||c.down);k.back=c.back;};}
 const spec=o=>({id:'t',kind:'fly',rings:[{x:-60,z:-30,h:8,r:4,yaw:Math.PI},{x:-74,z:-52,h:10,r:4,yaw:-2.2}],lifts:[],land:{x:-85,z:18,r:9},quiet:true,...o});
 const put=(g,x,z,h=0)=>{g.P.pos.set(x,0,z);g.P.heading=h;g.P.y=0;g.P.flying=false;g.P.speed=0;};
 

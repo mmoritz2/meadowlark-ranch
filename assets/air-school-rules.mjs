@@ -17,9 +17,9 @@ export const AIR=Object.freeze({
  SOFT:2.2,          // a landing slower than this is soft
  STEP:1/60});
 export const GRADES=Object.freeze([
- Object.freeze({id:'easy',  label:'Easy',  r:4.2,help:1,  ribbon:'white',pay:{c:40,xp:15}}),
- Object.freeze({id:'middle',label:'Middle',r:3.4,help:.45,ribbon:'blue', pay:{c:60,xp:20}}),
- Object.freeze({id:'hard',  label:'Hard',  r:2.7,help:0,  ribbon:'gold', pay:{c:90,xp:30}})]);
+ Object.freeze({id:'easy',  label:'Easy',  r:4.2,land:1.25,help:1,  ribbon:'white',pay:{c:40,xp:15}}),
+ Object.freeze({id:'middle',label:'Middle',r:3.4,land:1.1, help:.45,ribbon:'blue', pay:{c:60,xp:20}}),
+ Object.freeze({id:'hard',  label:'Hard',  r:2.7,land:1,   help:0,  ribbon:'gold', pay:{c:90,xp:30}})]);
 export const gradeOf=id=>GRADES.find(g=>g.id===id)||GRADES[0];
 
 /* ---- the air ---------------------------------------------------------------------------------------------- */

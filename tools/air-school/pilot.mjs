@@ -24,7 +24,7 @@ export function decide(s,{keys=true}={}){
   if(d<aim.r*.8&&h<4&&Math.abs(off)>.9){q.turn=0;q.down=true;q.beat=false;}
   return q;
  }
- if(want>-.35+(vy>1?-.35:0))q.beat=true;else if(want<-2.05)q.dive=true;
+ if(want>.15+(vy>1?-.5:0))q.beat=true;else if(want<-2.05)q.dive=true;
  return q;
 }
 /* flight: {start:{x,z,heading}, rings, lifts, land, kind, help}. land: {ground(x,z)}. Gives back the whole story. */
@@ -32,7 +32,7 @@ export function fly(flight,{ground,dt=1/60,keys=true,pace=1,agility=1,late=.2,li
  const {start,rings=[],lifts=[],land=null,kind='fly',help=0}=flight,run=createRun({rings,land}),turn=createTurn();
  const p={x:start.x,z:start.z,heading:start.heading},a=createAir(ground(p.x,p.z),ground(p.x,p.z));let speed=6,t=0,q={kind},seen=[],line=[],lowest=99,rate=0;
  while(t<limit){
-  const next=run.next(),aim=next?{x:next.x,y:next.y,z:next.z}:{x:land.x,z:land.z,y:ground(land.x,land.z),land:true,r:land.r},g=ground(p.x,p.z);
+  const next=run.next(),aim=next?{x:next.x,y:next.y-1.2,z:next.z}:{x:land.x,z:land.z,y:ground(land.x,land.z),land:true,r:land.r},g=ground(p.x,p.z);
   seen.push({t,q:decide({x:p.x,z:p.z,y:a.y,heading:p.heading,ground:g,aim,kind,speed,vy:a.vy},{keys})});
   while(seen.length>1&&seen[1].t<=t-late)seen.shift();q=seen[0].q;
   if(a.time<.8)q={...q,beat:true,dive:false,down:false};
