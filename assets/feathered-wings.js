@@ -57,7 +57,7 @@ const POSES={
  open:{at:[[0,.03,.04],[.61,.20,-.07],[1.355,.335,.17],[1.82,.31,.03]],up:[[-.30,1,-.10],[-.14,1,-.10],[.02,1,-.06]]},
  fold:{at:[[-.01,.035,-.02],[.175,.175,-.72],[.365,-.285,.145],[.275,-.335,-.27]],up:[[1,.60,.20],[1,.42,-.05],[1,.10,-.04]]},
  // Somebody in the saddle: the elbow goes out in front of the knee, and the rest hangs outside the leg like a cloak.
- ride:{at:[[0,-.02,.07],[.50,.03,-.33],[.44,-.31,.17],[.385,-.425,-.23]],up:[[.62,.70,.40],[1,.30,-.12],[1,-.05,-.12]]},
+ ride:{at:[[0,-.02,.07],[.455,.03,-.28],[.415,-.31,.17],[.375,-.425,-.23]],up:[[.62,.70,.40],[1,.30,-.12],[1,-.05,-.12]]},
 };
 for(const p of Object.values(POSES)){p.root=p.at[0];p.bone=[0,1,2].map(i=>p.at[i+1].map((v,k)=>v-p.at[i][k]));p.len=p.bone.map(b=>Math.hypot(...b));}
 const NS=43,WAVE=[0,.34,.80];                         // stations; how far each bone trails the shoulder in a beat
@@ -105,7 +105,7 @@ const REACH={
  ride:{tips:[[.42,1.68,-1.12],[.435,1.62,-1.32],[.45,1.53,-1.48],[.46,1.42,-1.60],[.47,1.30,-1.67],[.47,1.17,-1.70],[.47,1.04,-1.69],[.47,.92,-1.64],[.47,.81,-1.53],[.46,.71,-1.38]],
   mid:[[.555,1.25,-1.15],[.575,.80,-.65]],covert:[[0,8],[.7,8],[1,6],[1.25,3],[1.5,-1],[2,-15],[2.3,-15],[3,-12]]},
 };
-const SHUT={chord:.75,lift:1.05,sink:.014,deep:.0035,lining:.030};   // how close to the bone everything lies in a shut wing
+const SHUT={chord:.75,lift:1.05,sink:.014,deep:.0035,lining:.030,press:{fold:.05,ride:.12}};   // how close to the bone everything lies in a shut wing; press: how firmly the big coverts lie on the long feathers
 function plumage(){
  const st={};for(const k of Object.keys(POSE))st[k]=arm(new Float32Array(NS*STATION),POSE[k].root,POSE[k].len,POSE[k].q);
  const frameAt=(k,s)=>{const f=Math.min(2.999,Math.max(0,s))/3*(NS-1),i=Math.floor(f),u=f-i,a=st[k],[px,py,pz,bx,by,bz,nx,ny,nz]=[0,1,2,3,4,5,6,7,8].map(j=>mix(a[i*STATION+j],a[(i+1)*STATION+j],u));return {p:[px,py,pz],b:[bx,by,bz],n:[nx,ny,nz],t:[ny*bz-nz*by,nz*bx-nx*bz,nx*by-ny*bx]};};
@@ -122,7 +122,7 @@ function plumage(){
    const list=r.mid!==undefined?T.mid:T.tips,at=r.mid!==undefined?r.mid:r.tip,i=Math.min(list.length-2,Math.floor(at)),to=list[i].map((v,n)=>mix(v,list[i+1][n],at-i));
    d=to.map((v,n)=>v-root[n]);let far=Math.hypot(...d);d=d.map(v=>v/far);far*=r.reach??1;const own=r.len*1.08;if(far>own){slide=far-own;long=1.08;}else long=far/r.len;
   }else{
-   const up=mix(slope(k,r.s),T.covert(r.s),r.c)*D2R,y=Math.sin(up),z=-Math.cos(up);d=[mix(-(y*f.n[1]+z*f.n[2])/Math.max(.35,f.n[0]),k==='ride'?-.13:-.05,smooth(.35,.95,r.s)*(1-smooth(1.1,1.5,r.s))),y,z];const l=Math.hypot(...d);d=d.map(v=>v/l);out=r.op;slide=(r.draw||0)*smooth(1.15,1.75,r.s);long*=1+slide;
+   const up=mix(slope(k,r.s),T.covert(r.s),r.c)*D2R,y=Math.sin(up),z=-Math.cos(up);d=[mix(-(y*f.n[1]+z*f.n[2])/Math.max(.35,f.n[0]),k==='ride'?-.13:-.05,smooth(.35,.95,r.s)*(1-smooth(1.1,1.5,r.s))),y,z];const l=Math.hypot(...d);d=d.map(v=>v/l);out=r.op-(r.under?0:SHUT.press[k]*smooth(.70,.96,r.c)*smooth(.9,1.3,r.s));slide=(r.draw||0)*smooth(1.15,1.75,r.s);long*=1+slide;
   }
   const t=dot(d,f.t),b=dot(d,f.b);return {a:Math.atan2(b,t)+(r.kind?r.j*7*D2R:0),op:dot(d,f.n)/Math.hypot(t,b)+out,slide,long,up:Math.atan2(d[1],Math.hypot(d[0],d[2]))};
  }
@@ -160,8 +160,8 @@ function plumage(){
  cover(58,.17,2.89,{wid:.053,chord:.083,lift:-.002,op:-.04,c:.05,wrap:2.1,rho:.05,flex:-.10,shade:1.0},tipward(.062,.066,.056));
  // The lining underneath, longest first.
  cover(26,.32,2.92,{wid:.150,chord:-.010,lift:-.030,op:.050,c:.92,under:1,lenF:.75,rho:-.08,flex:.05,shade:1.12},tipward(.31,.37,.28));
- cover(30,.26,2.90,{wid:.106,chord:.026,lift:-.036,op:.035,c:.65,under:1,lenF:.85,rho:-.07,flex:.06,shade:1.10},tipward(.19,.21,.14));
- cover(35,.20,2.88,{wid:.072,chord:.078,lift:-.018,op:-.22,c:.30,under:1,rho:-.05,flex:.06,shade:1.08},tipward(.115,.12,.085));
+ cover(30,.26,2.90,{wid:.106,chord:.026,lift:-.036,op:.035,c:.65,under:1,lenF:.85,rho:-.07,flex:.06,shade:1.32},tipward(.19,.21,.14));
+ cover(35,.20,2.88,{wid:.072,chord:.078,lift:-.018,op:-.22,c:.30,under:1,rho:-.05,flex:.06,shade:.88},tipward(.115,.12,.085));
  // Alula: the little thumb on the wrist.
  for(let i=0;i<4;i++)add(1,2.03+.035*i,{len:.25-.032*i,wid:.046-.003*i,chord:.056+.007*i,lift:.045+.004*i,c:.25,turn:16+5*i,rho:.05,flex:-.08,shade:.99});
  // The shoulder: rows of down round the muscle that carries the arm.
@@ -259,7 +259,7 @@ export function createFeatheredWings(THREE){
    // -- the beat: the shoulder leads, the wrist follows, the fingers come last
    const ph=beat*TAU-WAVE[i],f=ph-.22*Math.sin(ph),down=Math.sin(f)*amp,high=Math.cos(f);drop[i]=Math.max(0,down);lifting[i]=Math.max(0,-down);
    // (Over a rider's knee the shoulder works less and stays higher.)
-   const swing=high*amp*(mix([.50,.62,.62][i],[.50,mix(.60,.86,room),mix(.60,1.12,room)][i],smooth(.3,-1,high))-(i?0:.21*up))+(i?0:.18*up*k)+[.10,.02,-.02][i]*M.glide*k+[.34,.30,.10][i]*M.flare*k+.10*amp;
+   const swing=high*amp*(mix([.50,.62,.62][i],[.50,mix(.60,.86,room),mix(.60,1.12,room)][i],smooth(.3,-1,high))-(i?0:.21*up))+(i?0:.18*up*k*(1-.75*M.glide))+[.10,.02,-.02][i]*M.glide*k-[.10,.12,.02][i]*M.glide*up*k+[.34,.30,.10][i]*M.flare*k+.10*amp;
    mul(Q[i],turn(q1,0,0,1,swing),Q[i]);
    const sweep=-(down*[.10,.13,.10][i]+M.flare*k*.16);if(sweep)mul(Q[i],turn(q1,0,1,0,sweep),Q[i]);
    // On the way up elbow and wrist give, which draws the wing in; the hand noses down when it pushes.
