@@ -20,14 +20,19 @@ function down(e,{roll=7,side=1}={}){
  return {y:-.33*kneel-.41*settle,z:-.05*kneel*(1-settle),pitch:24*kneel*(1-settle)+1.5*settle,roll:side*roll*smooth((e-.60)/.40),ground:clamp(e*6),neckLow:-14*kneel*(1-settle)+4*settle,neckHigh:-4*kneel,head:4*kneel*(1-settle)-3*settle,tail:-6*settle,tailSide:10*side*settle,front:{fold:front,z:-.05*kneel},hind:{fold:hind,z:.10*kneel*(1-hind)}};
 }
 const over=(a,b)=>{const o={...a};for(const [k,v]of Object.entries(b))o[k]=typeof v==='object'&&v&&!Array.isArray(v)&&typeof o[k]==='object'?{...o[k],...v}:v;return o;};
+/* front and hind mean both feet of the pair. */
+const both=s=>{if(!s||!s.front&&!s.hind)return s||null;const {front,hind,...own}=s;return {...(front?{FL:front,FR:front}:{}),...(hind?{HL:hind,HR:hind}:{}),...own};};
+/* From one pose into another, number by number. */
+const blend=(a,b,k)=>{const o={};for(const q of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[q],y=b[q];if(x&&typeof x==='object'||y&&typeof y==='object'){if(q==='wing'||q==='cue'||q==='stance')o[q]=k<.5?x:y;else o[q]=blend(x||{},y||{},k);}else if(typeof x==='string'||typeof y==='string')o[q]=k<.5?x:y;else o[q]=(x??0)+((y??0)-(x??0))*k;}return o;};
 /* Getting up the way foals do: front legs out first, half up, down again, then all at once and swaying. u in seconds. */
 function gettingUp(u,{side=1,tries=1}={}){
  const t=u+(tries?0:2.3);                      // without the failed try she begins at the second one
  const push=key(t,[[0,0],[.75,0],[1.45,1],[1.62,.92],[2.05,.08],[2.45,.10],[3.15,1],[9,1]]),reach=key(t,[[0,0],[.70,1],[9,1]])*(1-smooth((t-2.55)/.75)),stand=key(t,[[0,0],[3.05,0],[3.95,1],[9,1]]),sway=hump(t,3.2,3.8,4.5,5.7),plant=smooth((push-.15)/.55);
- const free=1-stand;
- return {y:-.72*free+.30*push*free-.05*sway,z:.05*reach*free,pitch:-24*push*free+9*hump(t,3.0,3.45,3.6,4.1),roll:side*7*free*(1-push)+sin(t*7.3)*4.6*sway,bend:sin(t*5.1)*3*sway,ground:clamp(free*4),
+ const free=1-stand,out=1-smooth((t-3.35)/.25);
+ // The forehooves are set down well in front of her; then she comes forward over them and takes her first steps.
+ return {travel:.17*smooth((t-2.75)/1.0),stance:out>0?{FL:{z:.27*out+(side>0?.04:0)*out,x:.055},FR:{z:.27*out+(side>0?0:.04)*out,x:.055}}:sway>.1?{FL:{x:.03},FR:{x:.03},HL:{x:.05},HR:{x:.05}}:null,y:-.72*free+.30*push*free-.05*sway,z:.05*reach*free,pitch:-24*push*free+9*hump(t,3.0,3.45,3.6,4.1),roll:side*7*free*(1-push)+sin(t*7.3)*4.6*sway,bend:sin(t*5.1)*3*sway,ground:clamp(free*4),
   neckLow:-6*free-12*push*free+10*hump(t,2.9,3.35,3.6,4.2),neckHigh:-8*push*free,head:8*push*free,headYaw:sin(t*3.1)*4*sway,ears:14*push*free,earsOut:18*sway,tail:22*push,tailSide:sin(t*6)*14*sway,
-  front:{fold:clamp(1-reach-push,0,1)*free,reach:reach*free*(1-push*.95),plant:Math.max(stand,plant),z:.10*(1-stand)+.03*sway,x:.055*Math.max(sway,push*free)},hind:{fold:free,plant:stand,x:.06*sway,z:-.05*sway+.05*free}};
+  front:{fold:clamp(1-reach-push,0,1)*free,reach:reach*free*(1-push*.95),plant:Math.max(stand,plant),x:.03*sway},hind:{fold:free,plant:stand,x:.06*sway,z:-.05*sway+.05*free}};
 }
 /* The acts. s: how long. pause: where it waits when it is to be held. top: may be laid over lying down.
    run(t,c) with t in seconds; c {side,at,size,seed,held}. Beside the pose it may say:
@@ -58,10 +63,12 @@ export const ACTS=Object.freeze({
  stumble:{s:1.7,run:(t,c)=>{const e=hump(t,.05,.34,.62,1.35),k=c.side>0?'FL':'FR',o=c.side>0?'FR':'FL';return {travel:.30*smooth((t-.1)/.9),y:-.115*e,pitch:15*e,roll:5*c.side*e,neckLow:-14*e+9*hump(t,.05,.2,.3,.5),neckHigh:-6*e,head:-9*e,ears:14*e,earsOut:12*e,tail:16*e,[k]:{y:.055*hump(t,.0,.16,.42,.7),tip:62*hump(t,.05,.22,.5,.85),z:-.10*hump(t,0,.2,.45,.85)},[o]:{z:.10*hump(t,.25,.45,.7,1.1),y:.03*hump(t,.22,.32,.4,.5)},wing:{show:.7*hump(t,.12,.34,.7,1.4)},cue:t>.1&&t<.2?'trip':null};}},
  tumble:{s:5.5,run:(t,c)=>{
   // over her nose and once round, then a moment of wondering, then up again
-  const go=smooth((t-.18)/1.17),turn=360*key(t,[[0,0],[.16,.02],[.55,.34],[.95,.74],[1.32,1],[9,1]]),rolling=hump(t,.12,.34,1.05,1.36),lie=key(t,[[0,0],[1.0,0],[1.32,1],[9,1]]),up=t-2.15;
-  if(up>0){const o=gettingUp(up,{side:c.side,tries:0});const k=smooth(up/.45);return over(o,{travel:1.12,neckLow:o.neckLow*k,wing:{show:.25*(1-smooth((up-.3)/1.2)),ruffle:hump(up,1.4,1.7,2.2,2.7)}});}
+  const go=smooth((t-.18)/1.17),turn=360*key(t,[[0,0],[.14,.01],[.62,.34],[1.00,.74],[1.38,1],[9,1]]),rolling=hump(t,.12,.34,1.05,1.36),lie=key(t,[[0,0],[1.0,0],[1.32,1],[9,1]]),up=t-2.15;
   const dazed=hump(t,1.3,1.5,2.0,2.4);
-  return {travel:1.12*go,pitch:turn,y:-.62*smooth(t/.45)-.12*lie,ground:1,arch:9*rolling,neckLow:62*rolling+4*lie,neckHigh:24*rolling,head:30*rolling+sin(t*9)*3*dazed,neckRoll:sin(t*8)*6*dazed,legs:{plant:0},front:{plant:0,fold:clamp(.62*rolling+lie*.25),reach:lie*.75,x:.02},hind:{plant:0,fold:clamp(.55*rolling+lie),x:.03*rolling},ears:18*rolling+22*dazed,earsOut:30*dazed,lids:.8*rolling+.2*dazed,tail:30*rolling,wing:{open:.30*rolling,show:.4*lie},cue:t>.5&&t<.6?'thump':null};}},
+  const rolled=(()=>({travel:1.12*go,pitch:turn,y:-.62*smooth(t/.45)-.12*lie,ground:1,arch:9*rolling,neckLow:62*rolling+4*lie,neckHigh:24*rolling,head:30*rolling+sin(t*9)*3*dazed,neckRoll:sin(t*8)*6*dazed,legs:{plant:0},front:{plant:0,fold:clamp(.62*rolling+lie*.25),reach:lie*.75,x:.02},hind:{plant:0,fold:clamp(.55*rolling+lie),x:.03*rolling},ears:18*rolling+22*dazed,earsOut:30*dazed,lids:.8*rolling+.2*dazed,tail:30*rolling,wing:{open:.30*rolling,show:.4*lie},cue:t>.5&&t<.6?'thump':null}))();if(up<=0)return rolled;
+  // and up again: out of the pose she came to lie in
+  const o=gettingUp(up,{side:c.side,tries:0}),k=smooth(up/.55),q=blend({...rolled,pitch:0,front:{...rolled.front,plant:0},hind:{...rolled.hind,plant:0},legs:undefined},{...o,travel:1.12+o.travel},k);delete q.legs;
+  return {...q,wing:{show:.4*(1-smooth((up-.3)/1.2)),ruffle:hump(up,1.4,1.7,2.2,2.7)},cue:null};}},
  hopUp:{s:1.35,run:(t,c)=>{const crouch=hump(t,0,.24,.30,.40),air=clamp((t-.34)/.46),fly=t>.34&&t<.80?1:0,land=hump(t,.78,.88,.95,1.3);return {travel:key(t,[[0,0],[.30,.04],[.86,.98],[1.35,1.02]])*(c.reach||.95),rise:.30*4*air*(1-air),y:-.105*crouch-.075*land,pitch:4*crouch-20*hump(t,.28,.42,.52,.70)+9*hump(t,.62,.76,.82,1.05),neckLow:8*crouch-9*hump(t,.3,.45,.55,.75)+6*land,head:-3*crouch,ears:-8,tail:26*hump(t,.3,.5,.8,1.2),front:{plant:t<.30?1:t<.40?1-smooth((t-.30)/.1):smooth((t-.72)/.08),fold:.42*hump(t,.32,.46,.60,.76)},hind:{plant:t<.36?1:t<.46?1-smooth((t-.36)/.1):smooth((t-.80)/.08),fold:.30*hump(t,.44,.56,.70,.82)},wing:{open:.60*hump(t,.2,.45,.8,1.25),flap:hump(t,.3,.4,.7,.9)},air:fly};}},
  hopDown:{s:1.25,run:(t,c)=>{const crouch=hump(t,0,.22,.28,.38),air=clamp((t-.30)/.42),land=hump(t,.70,.82,.92,1.22);return {travel:key(t,[[0,0],[.26,.04],[.78,.92],[1.25,.98]])*(c.reach||.9),rise:.14*4*air*(1-air),y:-.09*crouch-.10*land,pitch:9*crouch+5*hump(t,.3,.45,.7,.95),neckLow:12*crouch-8*hump(t,.35,.5,.7,1.0),head:3*crouch-4*land,ears:-6+10*land,tail:24*hump(t,.3,.5,.8,1.15),front:{plant:t<.26?1:t<.36?1-smooth((t-.26)/.1):smooth((t-.64)/.08),fold:.22*hump(t,.28,.42,.5,.64),z:.04*hump(t,.4,.6,.7,.9)},hind:{plant:t<.32?1:t<.42?1-smooth((t-.32)/.1):smooth((t-.74)/.08),fold:.28*hump(t,.40,.52,.62,.76)},wing:{open:.75*hump(t,.18,.42,.8,1.2),flap:.4*hump(t,.3,.4,.7,.9)}};}},
  flutter:{s:2.6,run:(t,c)=>{const crouch=hump(t,.1,.34,.40,.52),up=key(t,[[0,0],[.44,0],[.80,1],[1.15,.62],[1.45,.80],[1.95,0],[9,0]]),fly=smooth((t-.42)/.12)*(1-smooth((t-1.86)/.1)),land=hump(t,1.9,2.02,2.1,2.5);return {rise:.24*up,y:-.10*crouch-.08*land,pitch:(5*crouch-9*hump(t,.42,.6,1.5,1.9)),roll:sin(t*8.3)*3.2*fly,yaw:sin(t*3.7)*4*fly,neckLow:-7*fly+6*land,head:2*fly,ears:-6*fly+12*land,tail:26*fly,front:{plant:1-fly,fold:.38*fly,y:.0},hind:{plant:1-fly,fold:.16*fly,z:-.05*fly},wing:{open:hump(t,.12,.4,1.95,2.5),flap:hump(t,.34,.44,1.8,2.0),quick:1},cue:fly>.5?'flap':null};}},
@@ -82,6 +89,6 @@ export function createAct(name,{hold=false,side=1,at=null,size=1,seed=7,held=nul
    t+=dt;let o;
    if(A.held){if(phase==='in'){deep=Math.min(1,deep+dt/A.into);if(deep>=1)phase='hold';}else if(phase==='out'){deep=Math.max(0,deep-dt/A.out);if(deep<=0)phase='done';}o=A.hold(deep,t,c);}
    else{if(phase==='in'&&hold&&t>=pauseAt){t=pauseAt;phase='hold';}if(phase==='hold'){waited+=dt;t=pauseAt;}if(t>=A.s){t=A.s;phase='done';}else if(phase==='out')phase='out';o=A.run(t+(phase==='hold'?sin(waited*1.5)*.05:0),c);}
-   return {pose:degrees(o),travel:o.travel||0,rise:o.rise||0,aim:o.aim||0,wing:o.wing||null,stance:o.stance||null,cue:o.cue||null,air:!!o.air,keeps};}};
+   return {pose:degrees(o),travel:o.travel||0,rise:o.rise||0,aim:o.aim||0,wing:o.wing||null,stance:both(o.stance),cue:o.cue||null,air:!!o.air,keeps};}};
 }
 export {pack,blankPose,POSE};

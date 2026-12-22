@@ -68,6 +68,8 @@ export function createFoalRig({THREE,frame,inst}){
  const under=(j,D)=>{j.D.copy(D);j.P.copy(j.p0).sub(j.parent.p0).applyQuaternion(j.parent.D).add(j.parent.P);return j;};
  // -- how a leg lies folded: where each part points, down and forward, in the frame of her body
  const FOLD={F:[[-.31,.20],[-.20,-.27],[-.12,.436],[.02,-.363],[.02,-.118]],H:[[-.24,.36],[.02,-.385],[.02,.429],[0,.108]],R:[[-.22,.30],[-.17,-.24],[-.11,.44],[-.055,.42],[-.02,.12]]};
+ // half way out the knee is lifted, so that the hoof swings through under it and not through the ground
+ const MID=[[-.20,.30],[-.10,-.22],[.33,.32],[-.36,.03],[-.12,-.04]],swing=(from,mid,to,t,out)=>{const A=r=>Math.atan2(r[1],-r[0]),a=A(from),near=(x,y)=>{let d=y-x;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return x+d;},b=near(a,A(mid)),c=near(b,A(to)),l=Math.hypot(...from),u=t<.5?t*2:t*2-1,e=u*u*(3-2*u),w=mix(u,e,.35),g=t<.5?mix(a,b,w):mix(b,c,w);out[0]=-Math.cos(g)*l;out[1]=Math.sin(g)*l;return out;},row2=[0,0];
  const pointed=(a,b,y,z,out)=>{v1.copy(b).sub(a);const n=v1.length();v1.divideScalar(n||1);v2.set(v1.x*.6,y,z).normalize();return out.setFromUnitVectors(v1,v2);};
  const seg=[0,1,2,3].map(()=>({y:0,z:0})),J=[0,0,0,0],WEIGHT={F:[.55,1,1.1,.45],H:[.7,1,1,.45]},LOW={F:[-1.0,-1.25,-.12,-.75],H:[-1.1,-.35,-1.45,-.7]},HIGH={F:[.7,.85,2.45,1.5],H:[.85,1.5,.35,1.2]};
  /* One leg, in the plane it swings in: the four joints turn as little as they can, and the way a horse's would. */
@@ -80,7 +82,7 @@ export function createFoalRig({THREE,frame,inst}){
   // where the hoof is to be
   const tip=L.tip;v3.copy(L.goal);
   const carried=v2.copy(c[4].p0).sub(c[0].p0);carried.x+=pose[AT[k+'x']]*size*L.side;carried.y+=pose[AT[k+'y']]*size;carried.z+=pose[AT[k+'z']]*size;carried.applyQuaternion(trunk.D).add(S);
-  v3.lerp(carried,1-plant);if(plant>0&&L.floor>-50)v3.y=Math.max(v3.y,Math.min(L.goal.y,L.floor+L.height));const G=L.at||=V();G.copy(v3);
+  v3.lerp(carried,1-plant);let room=1;if(L.floor>-50){const low=plant>0?Math.min(L.goal.y,L.floor+L.height):L.floor+L.height;v3.y=Math.max(v3.y,mix(L.floor+L.height,low,plant));room=clamp((v3.y-L.floor-L.height)/(.11*size));}L.room=room;const G=L.at||=V();G.copy(v3);
   const w=v3.sub(S).applyQuaternion(q2.copy(D0).invert()),base=v2.copy(c[4].p0).sub(c[0].p0);
   const side=clamp(Math.atan2(w.x,Math.max(.12*size,-w.y))-Math.atan2(base.x,-base.y),-.6,.6)*clamp(-w.y/(.18*size));
   const ty=w.y*Math.cos(side)-w.x*Math.sin(side),tz=w.z;
@@ -99,27 +101,32 @@ export function createFoalRig({THREE,frame,inst}){
   let a=0;const A=q2.copy(D0).multiply(q3.setFromAxisAngle(Z,side));const lean=L.lean||=Q();lean.copy(A);
   for(let i=0;i<4;i++){a+=phi[i];(c[i].T||=Q()).copy(lean).multiply(q3.setFromAxisAngle(X,a));}
   (c[4].T||=Q()).copy(D0).multiply(q3.setFromAxisAngle(X,tip+pose[AT[k+'tip']])).multiply(c[4].rest).multiply(q3.copy(c[4].q0).invert());
-  if(plant<1)c[4].T.slerp(q2.copy(c[3].T).multiply(turn(q3,.25)),(1-plant)*.8);
+  if(plant<1)c[4].T.slerp(q2.copy(c[3].T).multiply(turn(q3,.25)),(1-plant)*.8*L.room);
   if(fold>0||reach>0){
    const list=FOLD[kind],off=front?1:0,all=clamp(fold+reach),out=reach/Math.max(1e-6,fold+reach);
-   for(let i=0;i<5;i++){const next=i<4?c[i+1].p0:v3.copy(c[4].p0).add(L.toe),row=list[Math.min(list.length-1,i+off)],far=front?FOLD.R[Math.min(4,i+1)]:[-.12,.42];
-    const F=pointed(c[i].p0,next,mix(row[0],far[0],out),mix(row[1],far[1],out),L.f||=Q());c[i].T.slerp(q2.copy(trunk.D).multiply(F),all);}
+   for(let i=0;i<5;i++){const next=i<4?c[i+1].p0:v3.copy(c[4].p0).add(L.toe),row=list[Math.min(list.length-1,i+off)],far=front?FOLD.R[Math.min(4,i+1)]:[-.12,.42];swing(row,front?MID[Math.min(4,i+1)]:[mix(row[0],far[0],.5)-.06,mix(row[1],far[1],.5)],far,out,row2);
+    const F=pointed(c[i].p0,next,row2[0],row2[1],L.f||=Q());c[i].T.slerp(q2.copy(trunk.D).multiply(F),all);}
    if(all>.02)for(let i=0;i<5;i++)c[i].T.normalize();
   }
+  // No joint snaps over: between lying, reaching and standing a leg takes the time a leg takes.
+  const loose=Math.max(1-plant,clamp((fold+reach)*8));L.loose=loose;
+  if(L.was&&step>0&&loose>.02){const most=mix(40,15,loose)*step;for(let i=0;i<5;i++){const now=q2.copy(trunk.D).invert().multiply(c[i].T),turned=now.angleTo(L.was[i]);if(turned>most)c[i].T.copy(trunk.D).multiply(q3.copy(L.was[i]).slerp(now,most/turned));}}
   for(let i=0;i<5;i++){if(i)under(c[i],c[i].T);else{c[0].D.copy(c[0].T);}}
  }
- const tilted=()=>1-2*(chest.D.x**2+chest.D.z**2)<.5;
+ const remember=()=>{for(const f of FEET){const L=legs[f],D=q2.copy((L.front?chest:pelvis).D).invert(),w=L.was||=[Q(),Q(),Q(),Q(),Q()];for(let i=0;i<5;i++)w[i].copy(D).multiply(L.chain[i].T);}};
+ // how far she is turned over: 0 on her feet or lying, 1 upside down
+ const over=()=>{const t=clamp((.78-(1-2*(chest.D.x**2+chest.D.z**2)))/.6);return t*t*(3-2*t);};
  function trunk(pose,lift){
   const g=k=>pose[AT[k]],mid=v3.copy(pelvis.p0).add(chest.p0).multiplyScalar(.5);mid.y+=.02*size;
   turn(pelvis.D,g('pitch'),g('yaw'),g('roll'));pelvis.P.copy(pelvis.p0).sub(mid).applyQuaternion(pelvis.D).add(mid);pelvis.P.x+=g('x')*size;pelvis.P.y+=g('y')*size+lift;pelvis.P.z+=g('z')*size;
   spine.forEach((j,i)=>{const t=(i+1)/4;under(j,q1.copy(pelvis.D).multiply(turn(q2,g('arch')*t,g('bend')*t,g('twist')*t)));});
   const breath=g('breath');
   // The neck begins from the chest, but gives way to the level of the world, the way a horse carries it.
-  const flat=turn(q3,0,Math.atan2(2*(chest.D.w*chest.D.y+chest.D.x*chest.D.z),1-2*(chest.D.y**2+chest.D.x**2)),0),from=(neckBase||=Q()).copy(chest.D);const tilt=1-2*(chest.D.x**2+chest.D.z**2);if(tilt>.35)from.slerp(flat,.45);
+  const flat=turn(q3,0,Math.atan2(2*(chest.D.w*chest.D.y+chest.D.x*chest.D.z),1-2*(chest.D.y**2+chest.D.x**2)),0),from=(neckBase||=Q()).copy(chest.D);const tilt=clamp((1-2*(chest.D.x**2+chest.D.z**2)-.05)/.6),level=tilt*tilt*(3-2*tilt);from.slerp(flat,.45*level);
   low.forEach((j,i)=>{const t=(i+1)/3,b=i===0?.45:t;under(j,q1.copy(chest.D).slerp(from,t).multiply(turn(q2,g('neckLow')*b,g('neckYaw')*.48*t,g('neckRoll')*.4*t)));});
   high.forEach((j,i)=>{const t=(i+1)/3;under(j,q1.copy(from).multiply(turn(q2,g('neckLow')+g('neckHigh')*t,g('neckYaw')*(.48+.52*t),g('neckRoll')*(.4+.6*t))));});
   // the head keeps its own level, wherever the neck goes
-  const headBase=(headFrom||=Q()).copy(from);if(tilt>.35)headBase.slerp(flat,.7);
+  const headBase=(headFrom||=Q()).copy(from);headBase.slerp(flat,.7*level);
   under(head,q1.copy(headBase).multiply(turn(q2,g('head'),g('neckYaw')+g('headYaw'),g('neckRoll')*.8+g('headRoll'))));
   under(jaw,q1.copy(head.D).multiply(turn(q2,g('jaw'),0,0)));
   ears.forEach((j,i)=>{const s=i?-1:1;under(j,q1.copy(head.D).multiply(turn(q2,-g('ears'),0,-s*g('earsOut'))));});
@@ -140,9 +147,10 @@ export function createFoalRig({THREE,frame,inst}){
    REACH.forEach(([k,lo,hi],n)=>{const i=AT[k];pose[i]=clamp(pose[i]+clamp(W[n]*(G[n][0]*x[0]+G[n][1]*x[1]+G[n][2]*x[2]),-.4,.4),lo,hi);});}
   REACH.forEach(([k],n)=>{pose[AT[k]]=mix(start[n],pose[AT[k]],weight);});trunk(pose,lift);api.reached=muzzleNow(here).distanceTo(point);
  }
- let neckBase=null,headFrom=null,sink=0;
+ let neckBase=null,headFrom=null,sink=0,held=null,gave=0,step=0,pushing=0;
  /** goals: for each foot where its hoof is to stand, in her own frame, and how far the heel is up. */
  function apply(pose,goals,dt=0,aim=null){
+  step=dt;
   for(const f of FEET){const L=legs[f],g=goals[f];L.tip=g.tip||0;L.floor=(goals.floor||0)>-50?g.y:-99;const k=f+'.';v1.set(g.x+pose[AT[k+'x']]*size*L.side,g.y+pose[AT[k+'y']]*size,g.z+pose[AT[k+'z']]*size);const t=L.tip+pose[AT[k+'tip']];
    // a lifted heel turns about the toe
    L.goal.copy(v1).add(v2.copy(L.toe).multiplyScalar(-1).applyAxisAngle(X,t)).add(v2.set(0,0,L.toe.z));}
@@ -152,10 +160,15 @@ export function createFoalRig({THREE,frame,inst}){
   sink=Math.max(need,dt>0?mix(sink,need,1-Math.exp(-9*dt)):need);let lift=-Math.max(sink,0);
   if(lift)trunk(pose,lift);if(aim&&aim.weight>.001)aimAt(pose,aim.point,aim.weight,lift);for(const f of FEET)solveLeg(legs[f],null,pose);
   const ground=pose[AT.ground];api.touch=0;
-  const deepNeck=pose[AT.neckLow]>.55||pose[AT.y]<-.2;if(ground>.001||deepNeck)readSamples();
-  if(ground>.001){const floor=goals.floor||0;for(let k=0;k<4;k++){const y=(tilted()?Math.min(lowestOf(true),lowestOf(false)):lowestOf(false))-floor-.002*size;if(y>=-.0015*size)break;lift-=y*ground;trunk(pose,lift);for(const f of FEET)solveLeg(legs[f],null,pose);api.touch=-y;}}
+  const deepNeck=pose[AT.neckLow]>.30||pose[AT.y]<-.10||ground>.001;if(deepNeck)readSamples();
+  if(ground>.001){const floor=goals.floor||0,before=lift;for(let k=0;k<5;k++){const o=over(),y=Math.min(lowestOf(false),lowestOf(true)+(1-o)*.6*size)-floor-.002*size;if(y>=-.0015*size)break;lift-=y*ground;trunk(pose,lift);for(const f of FEET)solveLeg(legs[f],null,pose);api.touch=-y;}
+   // what lifts her off the ground takes its time, or she would twitch
+   let up=lift-before;if(held!==null&&dt>0){const want=clamp((up-held)/Math.max(dt,.045),-2.2*size,1.9*size);pushing+=clamp(want-pushing,-26*size*dt,26*size*dt);up=held+pushing*dt;}else pushing=0;if(Math.abs(up-(lift-before))>1e-5){lift=before+up;trunk(pose,lift);for(const f of FEET)solveLeg(legs[f],null,pose);}held=up;}else held=null;
   // Her head lies on the ground, not in it: the neck gives way.
-  if(deepNeck&&!(tilted()))for(let k=0;k<4;k++){const y=lowestOf(true)-(goals.floor||0)-.004*size;if(y>=-.0005)break;const len=Math.max(.2*size,head.P.distanceTo(low[1].P)),up=clamp(-y/len*1.15,0,.5);pose[AT.neckLow]-=up;trunk(pose,lift);}
+  {const was=gave,start=pose[AT.neckLow];gave=dt>0?Math.max(0,was-3.4*dt):0;if(gave>0){pose[AT.neckLow]-=gave;trunk(pose,lift);}
+   if(deepNeck){const free=1-over();if(free>.01)for(let k=0;k<5;k++){const y=lowestOf(true)-(goals.floor||0)-.004*size;if(y>=-.0005)break;const len=Math.max(.2*size,head.P.distanceTo(low[1].P)),up=clamp(-y/len*1.15,0,.5)*free;pose[AT.neckLow]-=up;trunk(pose,lift);}}
+   gave=clamp(start-pose[AT.neckLow],0,1.6);if(gave<.004)gave=0;}
+  remember();
   // into the bones
   for(const j of joints){const b=j.bone;q1.copy(j.parent&&j.parent.bone===b.parent?j.parent.D:j.parent?j.parent.D:ONE).multiply(j.qp).invert();b.quaternion.copy(q1.multiply(q2.copy(j.D).multiply(j.q0))).normalize();}
   m.multiplyMatrices(inv,pelvis.bone.parent.matrixWorld).invert();pelvis.bone.position.copy(v1.copy(pelvis.P).applyMatrix4(m));

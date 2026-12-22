@@ -81,6 +81,8 @@ class FoalField(shape.Field):
             e = self.h.rest['joints'][bone]; c = self.headmap(e[None])[0]; v = np.linalg.norm(r - e, axis=1); k = 1 - smooth(.024, .070, v); q += (k * (self.f['head']['eye'] - 1))[:, None] * (q - c)
         for bone in ('ear_01_l_051', 'ear_01_r_055'):
             e = self.h.rest['joints'][bone]; c = self.headmap(e[None])[0]; k = smooth(.0, .04, (r - e) @ np.array([0, .9, .1])) * (1 - smooth(.10, .17, np.linalg.norm(r - e - np.array([0, .07, 0]), axis=1))) * (np.sign(r[:, 0] + .035) == np.sign(e[0] + .035)); q += (k * (self.f['head']['ears'] / (self.f['head']['long'] * H / .665) - 1))[:, None] * (q - c)
+        # the muscle that will carry the wing: a soft swelling behind the shoulder blade, high on the side
+        e = self.h.rest['joints']['spine_04_012']; at = self.trunk(e[None])[0]; dy, dz = q[:, 1] - .872 * H, q[:, 2] - at[2] - .010 * H; q[:, 0] += np.sign(x) * self.f.get('blade', 0) * smooth(.035, .10, np.abs(x)) * np.exp(-(dy / .115) ** 2 - (np.where(dz > 0, dz / .12, dz / .24)) ** 2) * (1 - n[:, 0]) * (1 - g[:, 0])
         return q - r
 
     def shift(self, z, y=1.7): return self.move(np.array([[0, y, z]]))[0]

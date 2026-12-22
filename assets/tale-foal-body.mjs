@@ -2,31 +2,36 @@
  * no saddle) and given her wings. The shapes are drawn by tools/foal-look; skeleton and clips are the good horses'. */
 import {nativeLookProfile} from './native-horse-look.mjs?v=pegasus-1';
 import {configureNativeCustomization} from './native-horse-customization.js?v=horse-surface-1';
+import {loadTaleWool,growTaleWool} from './tale-foal-wool.mjs?v=tale-foal-1';
 import {createTaleFoalWings,wrapGrownWings} from './tale-foal-wings.mjs?v=tale-foal-1';
 export const TALE_STEPS=Object.freeze([
  Object.freeze({step:1,key:'tale-foal-1',look:'foal-1',withers:.96,wing:.45,plumage:'down',coat:'#726e6e'}),
  Object.freeze({step:2,key:'tale-foal-2',look:'foal-2',withers:1.12,wing:.54,plumage:'first',coat:'#8d8987'}),
  Object.freeze({step:3,key:'tale-foal-3',look:'foal-3',withers:1.38,wing:.92,plumage:'long',coat:'#a9a6a4'}),
 ]);
-const catalogs=new WeakMap();
+const catalogs=new WeakMap(),woolRows=new Map(),woolReady=new Map();
 /** Tell the horse library about the foal. Nothing big is fetched here, only the list of her files. */
 export function registerTaleFoals(library){
  if(!catalogs.has(library))catalogs.set(library,(async()=>{
   await library.manifestReady;const r=await fetch(new URL('./models/tale-foal/manifest.json?v=tale-foal-1',import.meta.url));if(!r.ok)throw Error('Foal list HTTP '+r.status);const looks=await r.json(),breeds=library.manifest.breeds,base=breeds.pegasus;
   if(!base?.nativeLook)throw Error('The foal needs the pegasus body');
-  for(const s of TALE_STEPS){if(!looks.breeds[s.look]||breeds[s.key])continue;
+  for(const s of TALE_STEPS){if(!looks.breeds[s.look])continue;woolRows.set(s.key,looks.breeds[s.look].wool||null);if(breeds[s.key])continue;
    const row=nativeLookProfile(base,{breeds:looks.breeds,strands:base.nativeLook.strands,neutral:base.nativeLook.neutral},s.look);
    breeds[s.key]={...row,id:s.key,name:'The little one',label:'The little one',family:'Tale',withersM:s.withers,nativeRosterAppearance:{wings:false},nativeRosterColors:null,nativeRosterAlias:false};}
   return looks;
  })().catch(e=>{catalogs.delete(library);throw e;}));
  return catalogs.get(library);
 }
+/** Her body and her wool, ready to be put together. */
+export async function loadTaleBody(library,step){
+ await registerTaleFoals(library);const key=TALE_STEPS[step-1].key,[asset,wool]=await Promise.all([library.load(key),loadTaleWool(woolRows.get(key)).catch(e=>{console.warn('She is smooth today',e);return null;})]);woolReady.set(key,wool);return asset;
+}
 const boneOf=(inst,name)=>inst.bones.find(b=>b.name===name);
 /** Undress her, soften her coat and put on her wings. */
 export function dressTaleFoal({THREE,inst,step}){
  const S=TALE_STEPS[step-1],scene=inst.scene,hidden=[];
  scene.traverse(o=>{if(o.isSkinnedMesh&&[13895,5092].includes(o.geometry.attributes.position.count)){o.visible=false;hidden.push(o);}});
- const wool=inst.skin.material;if('sheen'in wool){wool.sheen=.65;wool.sheenRoughness=.78;wool.sheenColor.set('#cfc8c2');wool.roughness=.95;}
+ const hide=inst.skin.material;if('sheen'in hide){hide.sheen=.6;hide.sheenRoughness=.85;hide.sheenColor.set('#d8cfc8');hide.roughness=.97;hide.specularIntensity=.14;}
  scene.updateWorldMatrix(true,true);
  const local=S.withers/Math.abs(scene.scale.y||1),spine=boneOf(inst,'spine_04_012'),at=scene.worldToLocal(spine.getWorldPosition(new THREE.Vector3())),mount=new THREE.Group();mount.name='Tale foal wing mount';
  mount.position.set(0,local*.915,at.z+local*.035);
@@ -34,10 +39,24 @@ export function dressTaleFoal({THREE,inst,step}){
  // How broad she is there, measured on her own skin.
  const p=new THREE.Vector3(),q=inst.skin.geometry.attributes.position,into=scene.matrixWorld.clone().invert().multiply(inst.skin.matrixWorld);let half=0;inst.skin.skeleton.update();
  for(let i=0;i<q.count;i++){inst.skin.getVertexPosition(i,p).applyMatrix4(into);if(p.x>half&&Math.abs(p.y-mount.position.y)<.05&&Math.abs(p.z-mount.position.z)<.09)half=p.x;}
- const wings=createTaleFoalWings({THREE,plumage:S.plumage,coat:S.coat});mount.add(wings.group);
- for(const set of wings.pairs)for(const w of set.pair)w.position.x=w.userData.sgn*(half-local*.012)/scale;
+ const out=(half-local*.012)/scale,skin=sideOf(THREE,inst,mount,scale,out),wings=createTaleFoalWings({THREE,plumage:S.plumage,coat:S.coat,skin}),wool=growTaleWool({THREE,inst,wool:woolReady.get(S.key),withers:S.withers});softHair(inst);mount.add(wings.group);
+ for(const set of wings.pairs)for(const w of set.pair)w.position.x=w.userData.sgn*out;
  scene.add(mount);scene.updateWorldMatrix(true,true);spine.attach(mount);
- return {wings,mount,half:half*Math.abs(scene.scale.y||1),hidden,step:S,...coarser(THREE,inst,wings.group),dispose(){}};
+ return {wings,mount,half:half*Math.abs(scene.scale.y||1),hidden,step:S,wool,...coarser(THREE,inst,wings.group),dispose(){wool?.dispose();}};
+}
+/* How far out her side is at every height and length round the wing: a small grid measured on her own skin, in the wing's
+ * own measure and seen from its shoulder (out). */
+function sideOf(THREE,inst,mount,scale,out){
+ const Y0=-1.15,Z0=-2.3,D=.055,NY=31,NZ=56,x=new Float32Array(NY*NZ).fill(-1),p=new THREE.Vector3(),q=inst.skin.geometry.attributes.position,into=inst.scene.matrixWorld.clone().invert().multiply(inst.skin.matrixWorld);
+ for(let i=0;i<q.count;i++){inst.skin.getVertexPosition(i,p).applyMatrix4(into).sub(mount.position).divideScalar(scale);const y=(p.y-Y0)/D,z=(p.z-Z0)/D;if(y<0||z<0||y>NY-1||z>NZ-1)continue;const a=Math.abs(p.x);for(const j of [Math.floor(y),Math.ceil(y)])for(const k of [Math.floor(z),Math.ceil(z)]){const n=j*NZ+k;if(a>x[n])x[n]=a;}}
+ for(let pass=0;pass<40;pass++){let open=0;const old=x.slice();for(let j=0;j<NY;j++)for(let k=0;k<NZ;k++){const n=j*NZ+k;if(old[n]>=0)continue;let sum=0,w=0;for(const [a,b]of [[1,0],[-1,0],[0,1],[0,-1]]){const J=j+a,K=k+b;if(J>=0&&J<NY&&K>=0&&K<NZ&&old[J*NZ+K]>=0){sum+=old[J*NZ+K];w++;}}if(w)x[n]=sum/w;else open++;}if(!open)break;}
+ for(let pass=0;pass<2;pass++){const old=x.slice();for(let j=1;j<NY-1;j++)for(let k=1;k<NZ-1;k++){const n=j*NZ+k;x[n]=Math.max(old[n]*.98,(old[n]*4+(old[n-1]+old[n+1]+old[n-NZ]+old[n+NZ])*1.5+(old[n-NZ-1]+old[n-NZ+1]+old[n+NZ-1]+old[n+NZ+1])*.5)/12);}}
+ return (y,z)=>{const a=Math.max(0,Math.min(NY-1.001,(y-Y0)/D)),b=Math.max(0,Math.min(NZ-1.001,(z-Z0)/D)),j=a|0,k=b|0,u=a-j,v=b-k,n=j*NZ+k;return (x[n]*(1-v)+x[n+1]*v)*(1-u)+(x[n+NZ]*(1-v)+x[n+NZ+1]*v)*u-out;};
+}
+/* Baby hair does not shine, and it is paler toward its ends. */
+function softHair(inst){
+ inst.scene.traverse(o=>{if(!o.isSkinnedMesh||o===inst.skin||!o.geometry.userData.nativeLookHair)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.userData.taleSoft)continue;m.userData.taleSoft=true;m.roughness=.95;m.specularIntensity=.22;m.envMapIntensity=.55;m.anisotropy=.15;m.sheen=.4;m.sheenRoughness=.8;m.sheenColor?.set('#d8cfc8');const before=m.onBeforeCompile,key=m.customProgramCacheKey();
+  m.onBeforeCompile=function(sh,r){before?.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <alphamap_fragment>','diffuseColor.rgb*=mix(.86,1.62,smoothstep(.30,.98,vMapUv.y));\n#include <alphamap_fragment>');};m.customProgramCacheKey=()=>key+'|tale-soft-1';m.needsUpdate=true;}});
 }
 /* The coarse skin for far away: the same points and bones, only fewer triangles between them. Points that lie in the
  * same small box of the resting body are taken together, so no new shape has to be loaded. */

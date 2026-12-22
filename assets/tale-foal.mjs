@@ -6,7 +6,7 @@
  *
  * She is the good horses' body and bones made small (tale-foal-body, -rig, -steps), with a pair of growing wings
  * (tale-foal-wings), and does what is written in tale-foal-acts and tale-foal-flight. Step 4 is the game's own pegasus. */
-import {TALE_STEPS,registerTaleFoals,dressTaleFoal,dressGrownFoal} from './tale-foal-body.mjs?v=tale-foal-1';
+import {loadTaleBody,dressTaleFoal,dressGrownFoal} from './tale-foal-body.mjs?v=tale-foal-1';
 import {createFoalFigure} from './tale-foal-figure.mjs?v=tale-foal-1';
 import {createAct,ACTS,ACT_NAMES,LYING} from './tale-foal-acts.mjs?v=tale-foal-1';
 import {createFoalFlight,createFoalSteering,turnTo} from './tale-foal-flight.mjs?v=tale-foal-1';
@@ -24,7 +24,7 @@ export const TALE_COATS=Object.freeze([
 export function taleHorseTraits(coatId){const c=TALE_COATS.find(c=>c.id===coatId)||TALE_COATS[0];return {breed:'pegasus',colors:{body:c.body,mane:c.mane},mark:c.mark,markCol:c.markCol,wings:true,ability:'fly'};}
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ease=(v,to,rate,dt)=>v+(to-v)*(1-Math.exp(-rate*dt)),finite=(...n)=>n.every(Number.isFinite);
 const specOf=step=>FOAL_STEPS[Math.max(1,Math.min(4,Math.round(step)||1))-1];
-async function bodyFor(G,step){const lib=G.horse.breedModels;if(step<4)await registerTaleFoals(lib);return lib.load(specOf(step).key);}
+async function bodyFor(G,step){const lib=G.horse.breedModels;return step<4?loadTaleBody(lib,step):lib.load(specOf(step).key);}
 /** true when a step can be shown without a wait. */
 export function preloadTaleFoal(G,step){return bodyFor(G,step).then(a=>!!a,e=>{console.warn('Tale foal body',step,e);return false;});}
 
@@ -54,7 +54,7 @@ export function createTaleFoal(G,{step=1,coat=null,scarf=null,x=0,z=0,heading=0,
  /* The seven places others hold on to ride along on her bones. */
  function fit(){
   const rig=fig.rig,at=(name,bone,p)=>{const b=fig.inst.bones.find(b=>b.name===bone);if(!b)return;const o=anchors[name];o.position.copy(p).applyMatrix4(fig.frame.matrixWorld);root.updateWorldMatrix(true,false);b.updateWorldMatrix(true,false);b.worldToLocal(o.position);b.add(o);o.quaternion.identity();};
-  const s=spec.withers,j=n=>rig.stands(n);fig.frame.updateWorldMatrix(true,true);fig.inst.skin.skeleton.update();const top=(zAt,w=.05)=>{const q=fig.inst.skin.geometry.attributes.position,inv=fig.frame.matrixWorld.clone().invert();let y=0;for(let i=0;i<q.count;i+=2){fig.inst.skin.getVertexPosition(i,v).applyMatrix4(fig.inst.skin.matrixWorld).applyMatrix4(inv);if(Math.abs(v.z-zAt)<w*s&&Math.abs(v.x)<.04*s&&v.y>y)y=v.y;}return new THREE.Vector3(0,y,zAt);};
+  const s=spec.withers,j=n=>rig.stands(n);root.updateMatrixWorld(true);fig.inst.skin.skeleton.update();const top=(zAt,w=.05)=>{const q=fig.inst.skin.geometry.attributes.position,inv=fig.frame.matrixWorld.clone().invert();let y=0;for(let i=0;i<q.count;i+=2){fig.inst.skin.getVertexPosition(i,v).applyMatrix4(fig.inst.skin.matrixWorld).applyMatrix4(inv);if(Math.abs(v.z-zAt)<w*s&&Math.abs(v.x)<.04*s&&v.y>y)y=v.y;}return new THREE.Vector3(0,y,zAt);};
   const chest=j('spine_04_012'),back=j('spine_02_010');const nose=rig.stands('muzzle');at('muzzle','head_019',nose.clone());
   const head=j('head_019');at('forehead','head_019',head.clone().lerp(nose,.30).add(new THREE.Vector3(0,.075*s,.045*s)));
   at('withers','spine_04_012',top(chest.z-.02*s));at('back','spine_02_010',top(back.z));
@@ -147,7 +147,7 @@ export function createTaleFoal(G,{step=1,coat=null,scarf=null,x=0,z=0,heading=0,
    coverWeight=ease(coverWeight,coverAt?1:0,2.6,dt);
    root.position.set(0,0,0);if(!fig||!shown){pend=0;return;}
    // ---- far away she needs less of the machine
-   const cam=G.camera?.position,d=cam?Math.hypot(cam.x-pos.x,cam.y-pos.y,cam.z-pos.z):0;pend+=dt;skip++;const every=d>140?4:d>70?2:1;distance(d);if(skip%every&&d>70)return;
+   const cam=G.camera?.position,d=cam?Math.hypot(cam.x-pos.x,cam.y-pos.y,cam.z-pos.z):0;pend+=dt;skip++;dress.wool?.distance(d*(cam?Math.tan((G.camera.fov||50)*.00873)/.466:1));const every=d>140?4:d>70?2:1;distance(d);if(skip%every&&d>70)return;
    const step2=pend;pend=0;
    const spin=dt>0?clamp(turnTo(oldFace,face)/dt,-4,4):0;void old;
    fig.update(step2,{x:pos.x,y:pos.y+(held?.lift||0),z:pos.z,heading:face,speed:air?speed:speed,turnRate:spin,air,act,over:top,look:lookPoint,lookWeight,mood,wings:wingWish,aimAt:(over||held)?.at||null,cover:coverWeight>.01?{side:coverSide,weight:coverWeight}:null,wingsOut});

@@ -14,7 +14,7 @@ function knit(THREE){
 /** Fits it to her own neck. inst: the finished horse; frame: the group she stands in; withers: her height. */
 export function createTaleScarf({THREE,inst,frame,withers,color='#3f72a8'}){
  const bone=n=>inst.bones.find(b=>b.name===n),carrier=bone('neck_01_014'),above=bone('neck_03_016');if(!carrier||!above)return null;
- frame.updateWorldMatrix(true,true);const inv=frame.matrixWorld.clone().invert(),V=()=>new THREE.Vector3(),a=carrier.getWorldPosition(V()).applyMatrix4(inv),b=above.getWorldPosition(V()).applyMatrix4(inv);
+ frame.updateWorldMatrix(true,false);frame.updateMatrixWorld(true);const inv=frame.matrixWorld.clone().invert(),V=()=>new THREE.Vector3(),a=carrier.getWorldPosition(V()).applyMatrix4(inv),b=above.getWorldPosition(V()).applyMatrix4(inv);
  // the ring lies across the root of the neck, a little lower in front, where a scarf slides to
  const axis=b.clone().sub(a).normalize(),centre=a.clone().lerp(b,.30);axis.applyAxisAngle(new THREE.Vector3(1,0,0),-.30);
  const side=new THREE.Vector3(1,0,0),front=side.clone().cross(axis).normalize().negate();side.copy(axis).cross(front).normalize();
