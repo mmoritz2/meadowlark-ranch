@@ -1,0 +1,64 @@
+/* The winged horses' wings, without a browser: how big they are, how they are held when shut, that they leave the
+ * rider and the ground alone, and that they never jump. Lengths are the wing's own; one is a metre on a horse who
+ * stands 1.52 at the withers, and the wing hangs 1.35 above the ground. */
+import assert from 'node:assert/strict';
+import * as THREE from '../assets/vendor/three/build/three.module.js';
+import {createFeatheredWings,WING_PALETTES} from '../assets/feathered-wings.js';
+import {createWingMotion,WING_PACE} from '../assets/wing-motion.mjs';
+
+const HANG=1.52*.885,wings=createFeatheredWings(THREE),pair=wings.build(),[left,right]=pair,CALM={ride:0,run:0,show:0,amp:0,glide:0,flare:0,breath:0,bob:0,ruffle:0,wave:0,bank:0,speed:0};
+const done=[];const test=(name,f)=>{f();done.push(name);};
+/* every feather as [root, tip], flight feathers first */
+function feathers(kind){const a=right.children[kind].instanceMatrix.array,out=[];for(let i=0;i<right.children[kind].count;i++){const e=i*16;out.push([[a[e+12],a[e+13],a[e+14]],[a[e+12]+a[e],a[e+13]+a[e+1],a[e+14]+a[e+2]]]);}return out;}
+function hold(open,beat,m){for(let i=0;i<4;i++){right.userData.seen=left.userData.seen=left.userData.tick;wings.pose(pair,open,beat,1.3,{...CALM,...m});}return [feathers(0),feathers(1)];}
+const all=([a,b])=>[...a,...b].flat();
+const degrees=([p,t])=>Math.atan2(t[1]-p[1],-(t[2]-p[2]))*57.2958;
+
+test('a pair is four draw calls and shares its feathers',()=>{
+ assert.equal(pair.reduce((n,w)=>n+w.children.length,0),4);assert.ok(left.children.every(m=>m.isInstancedMesh));
+ for(const i of [0,1])assert.equal(left.children[i].instanceMatrix,right.children[i].instanceMatrix);
+ assert.equal(left.scale.x,-1);assert.ok(wings.count>400&&wings.count<620,'feathers '+wings.count);
+});
+test('open, each wing is longer than the horse and deep at the arm',()=>{
+ const [f,c]=hold(1,0,{glide:1}),pts=all([f,c]),reach=Math.max(...pts.map(p=>Math.hypot(p[0],p[1])));
+ assert.ok(reach>2.55,'reach '+reach);
+ const arm=f.slice(10,24).map(([p,t])=>Math.abs(t[2]-p[2]));assert.ok(Math.min(...arm)>.72,'depth '+Math.min(...arm));
+ const tips=f.slice(4,10).map(q=>q[1]);for(let i=1;i<tips.length;i++)assert.ok(Math.hypot(...tips[i].map((v,k)=>v-tips[i-1][k]))>.10,'fingers apart');
+});
+for(const [name,m,low] of [['shut',{},-.80],['shut with a rider up',{ride:1},-.95]])test(name+', the wing is proud: a fan from above the croup to the belly, never flat',()=>{
+ const [f,c]=hold(0,0,m),fan=f.slice(0,10),up=fan.map(degrees),tips=fan.map(q=>q[1]);
+ assert.ok(up[0]>42,'top feather points up: '+up[0]);assert.ok(up[9]<2,'lowest about level: '+up[9]);
+ for(let i=1;i<10;i++)assert.ok(up[i-1]-up[i]>3.5,'feathers '+(i-1)+' and '+i+' stand apart');
+ assert.ok(Math.max(...tips.map(p=>p[1]))>.62,'above the croup');assert.ok(Math.min(...tips.map(p=>p[2]))<-2.0,'past the tail');
+ for(const p of all([f,c])){assert.ok(p[1]>low&&p[1]>-HANG+.3,'clear of the ground '+p[1]);assert.ok(p[0]>-.24,'on its own side of the horse '+p[0]);}
+});
+test('nothing touches the ground or the other wing at any point of the stroke',()=>{
+ for(let b=0;b<1;b+=.05)for(const m of [{amp:1},{amp:1,flare:1},{amp:.6,glide:.5}]){const low=Math.min(...all(hold(1,b,m)).map(p=>p[1]));assert.ok(low>-1.9,'stroke '+b.toFixed(2)+' reaches '+low);assert.ok(Math.min(...all(hold(1,b,m)).map(p=>p[0]))>-.30,'crosses over at '+b.toFixed(2));}
+});
+test('every palette is complete',()=>{for(const [name,p] of Object.entries(WING_PALETTES)){for(const k of ['cov','sec','prim','tip'])assert.match(p[k],/^#[0-9a-f]{6}$/i,name+'.'+k);wings.tint(left,name);assert.ok(left.userData.colors.every(c=>c.array.every(Number.isFinite)));}});
+
+const run=(m,seconds,state,each)=>{for(let i=0;i<seconds*60;i++)each?.(m.update(1/60,typeof state==='function'?state(i/60):state),i/60);};
+test('take-off, cruise and landing are one movement',()=>{
+ const m=createWingMotion({seed:.4});let last=null,fastest=0,height=0;const seen={glide:0,beat:0,flare:0};
+ const follow=p=>{right.userData.seen=left.userData.seen=left.userData.tick;wings.pose(pair,p.open,p.beat,0,p);const now=feathers(0).slice(0,10).map(q=>q[1]);
+  for(const v of now.flat())assert.ok(Number.isFinite(v));if(last)now.forEach((q,i)=>{fastest=Math.max(fastest,Math.hypot(q[0]-last[i][0],q[1]-last[i][1],q[2]-last[i][2]));});last=now;
+  if(p.glide>.9)seen.glide++;if(p.amp>.6)seen.beat++;if(p.flare>.6)seen.flare++;};
+ run(m,3,{grounded:true},follow);
+ run(m,WING_PACE.openS+.1,t=>({flying:true,grounded:false,speedMps:8,altitude:height=t*2}),follow);assert.ok(m.pose.open>.99,'open '+m.pose.open);
+ run(m,30,t=>({flying:true,grounded:false,speedMps:9,altitude:height=Math.min(8,1.5+t*2)}),follow);
+ assert.ok(seen.glide>200,'glides');assert.ok(seen.beat>200,'beats');
+ run(m,5,t=>({flying:true,grounded:false,speedMps:5,landing:true,altitude:height=Math.max(.05,8-t*2)}),follow);assert.ok(seen.flare>20,'flares before the ground');
+ run(m,WING_PACE.foldS+.1,{grounded:true},follow);assert.ok(m.pose.open<.01,'folded');
+ // six metres of tip travel in half a stroke at the very most: a jump would be far more in one frame
+ assert.ok(fastest<.34,'fastest tip in one frame '+fastest);
+});
+test('somebody the horse likes is greeted once, and less broadly in a stall',()=>{
+ const m=createWingMotion({seed:.2});run(m,3,{grounded:true});assert.equal(m.greet(),true);assert.equal(m.greet(),false);let most=0;run(m,4,{grounded:true},p=>{most=Math.max(most,p.show);});assert.ok(most>.9);
+ const n=createWingMotion({seed:.2});run(n,3,{grounded:true});n.greet({indoors:true});most=0;run(n,4,{grounded:true},p=>{most=Math.max(most,p.show);});assert.ok(most>.2&&most<.45,'in the stall '+most);
+});
+test('a pair costs little to move',()=>{
+ const m=createWingMotion({seed:.7}),times=[];run(m,30,{flying:true,grounded:false,speedMps:8,altitude:6},p=>{right.userData.seen=left.userData.seen=left.userData.tick;const a=performance.now();wings.pose(pair,p.open,p.beat,1,p);times.push(performance.now()-a);});
+ times.sort((a,b)=>a-b);const mid=times[times.length>>1];console.log('pose: '+mid.toFixed(3)+' ms');assert.ok(mid<.6,'median '+mid);
+});
+wings.disposePair(pair);wings.dispose();
+console.log(done.length+' wing checks passed');
