@@ -121,7 +121,7 @@ def bay(s, pts, height, sky):
     d = dapples(s, pts, .060, 9); c *= (1 + .24 * (d - .45) * s.trunk * (1 - .7 * s.back))[:, None]; c *= (1 + .11 * fine)[:, None]
     c = mix(c, tone('#5b3019'), .35 * s.head * smooth(.0, .06, s.out)); points = np.clip(1.15 * s.leg + .10 * fine, 0, 1)
     c = mix(c, tone('#3a1f12'), .7 * smooth(.02, .45, points)); c = mix(c, tone('#17110f'), .95 * smooth(.22, .95, points)); c = mix(c, tone('#1a1412'), .55 * s.ear * smooth(2.16, 2.21, s.y))
-    c = mix(c, tone('#a3714a'), .30 * s.muzzle * (1 - smooth(.30, .44, s.along)) + .25 * s.socket); c = mix(c, tone('#2a1d19'), .93 * smooth(.05, 1., s.muzzle)); c = mix(c, tone('#120d0c'), .7 * s.muzzle * (1 - smooth(.012, .036, s.nostril))); c = mix(c, tone('#181110'), .92 * s.lids)
+    c = mix(c, tone('#a3714a'), .30 * s.muzzle * (1 - smooth(.30, .44, s.along))); c = mix(c, tone('#7a4527'), .30 * s.socket); c = mix(c, tone('#2a1d19'), .93 * smooth(.05, 1., s.muzzle)); c = mix(c, tone('#120d0c'), .7 * s.muzzle * (1 - smooth(.012, .036, s.nostril))); c = mix(c, tone('#181110'), .92 * s.lids)
     c = c * np.array([.98, 1.27, 1.36])     # the game's sunlight is warm: a true brown bay, not a cherry red one
     return finish(s, c, height, sky, '#231c18', '#4a3b2f', ao=.55, crease=.12, mane='#17110f')
 

@@ -44,14 +44,16 @@ class Surface:
         d, i = self.tree.query(q, workers=-1); h = ((q - self.p[i]) * self.n[i]).sum(1); near = d < .12; e, k = self.strap[0].query(q, distance_upper_bound=.030, workers=-1); hit = np.isfinite(e); off = np.where(hit, np.maximum(off, self.strap[1][np.where(hit, k, 0)] + .012), off); return q + self.n[i] * np.where(near, np.maximum(off - h, 0), 0)[:, None], self.n[i], d
 
 
-def hang(S, root, first, length, rows, off, comb, weight=.42, keep=.62, sub=3, back=None, guide=None):
+def hang(S, root, first, length, rows, off, comb, weight=.42, keep=.62, sub=3, back=None, guide=None, side=None):
     """Let locks fall from their roots over the body. All arrays run over locks."""
     n = len(root); p = root.copy(); v = unit(first); out = [p.copy()]; ds = (length / ((rows - 1) * sub))[:, None]
     for k in range((rows - 1) * sub):
         s = k / ((rows - 1) * sub); v = unit(v * keep + np.array([0, -1., 0]) * weight * (.35 + s) + comb * (1 - s) * .3); q = p + v * ds
         q, _, _ = S.push(q, off * min(1, .25 + s * 3)); step = q - p; v = unit(step + 1e-9); p = p + v * ds; p, _, _ = S.push(p, off * min(1, .2 + s * 3))
         if guide is not None: p = guide(p)
-        if back is not None: p[:, 2] = np.maximum(p[:, 2], np.minimum(back, root[:, 2]))
+        if back is not None:
+            # held in front of the saddle: slide out and down the shoulder, never up the neck
+            held = p[:, 2] < back; p[:, 2] = np.maximum(p[:, 2], back); d, i = S.tree.query(p); m = S.n[i].copy(); need = np.maximum(off * min(1, .2 + s * 3) - ((p - S.p[i]) * m).sum(1), 0); go = np.stack([side, side * 0 - .15, side * 0], 1); go /= np.linalg.norm(go, axis=1, keepdims=True); p = p + go * (held * need / np.maximum((go * m).sum(1), .35))[:, None]
         if (k + 1) % sub == 0: out.append(p.copy())
     return np.stack(out, 1)
 
@@ -118,10 +120,10 @@ def comb(H, B, breed, budget, seed=21):
     length = m['length'] * np.interp(s, [0, .15, .5, .85, 1], m['shape']) * rng.uniform(1 - m['ragged'], 1.04, N) * (1 - .22 * (1 - layer) * (m['ragged'] > .1))
     first = up * (m['lift'] * rng.uniform(.5, 1., N) * (.15 + .85 * smooth(0, .30, s)))[:, None] + np.stack([side * (.95 + .3 * rng.random(N)), np.zeros(N), np.zeros(N)], 1) + tang * rng.normal(0, .07, N)[:, None]
     # nothing may reach back under the saddle: each lock has its own line in front of the pad
-    pad = m['pad'] + .11 * rng.random(N) ** 1.3; order = np.arange(N) % 2 == 0
+    pad = np.minimum(m['pad'] + .11 * rng.random(N) ** 1.3 * smooth(.05, .35, s), root[:, 2] - .012); order = np.arange(N) % 2 == 0
     for cols, pick in ((3, order), (2, ~order)):
         k = np.where(pick)[0]; rows = m['rows'] + (3 if cols == 2 else 0)
-        fine = rows * 3 - 2; L = hang(S, root[k], first[k], length[k], fine, .003 + layer[k] * m['depth'], np.tile([0, -.15, m.get('sweep', .10)], (len(k), 1)) + np.stack([k * 0, k * 0, .9 * (1 - smooth(.02, .30, s[k]))], 1), weight=.62 / 1.6, keep=.74, back=pad[k], sub=1)
+        fine = rows * 3 - 2; L = hang(S, root[k], first[k], length[k], fine, .003 + layer[k] * m['depth'], np.tile([0, -.15, m.get('sweep', .10)], (len(k), 1)) + np.stack([side[k] * .5, k * 0 - .3, k * 0 + .15], 1) * (1 - smooth(.02, .30, s[k]))[:, None], weight=.62 / 1.6, keep=.74, back=pad[k], side=side[k], sub=1)
         # points sit closer together near the root, where a lock has to bend over the ridge of the neck
         g_ = (np.linspace(0, 1, rows) ** 1.5) * (fine - 1); lo = np.minimum(g_.astype(int), fine - 2); fr = (g_ - lo)[None, :, None]; L = L[:, lo] * (1 - fr) + L[:, lo + 1] * fr
         # a lock caught on the ridge would run along it like a wire: give it its neighbour's fall instead
@@ -131,7 +133,7 @@ def comb(H, B, breed, budget, seed=21):
         L = ease(L)
         a = np.repeat(tang[k][:, None], rows, 1); L = wave(L, a, m['wave'] * rng.uniform(.6, 1.25, len(k)), rng.uniform(.9, 1.15, len(k)) * m['pitch'], noise(s[k], 26, 1.) * 1.7 + layer[k] * 1.1, length[k])
         L = L + np.stack([side[k][:, None] * np.linspace(0, 1, rows)[None] * layer[k][:, None] * .012, np.zeros((len(k), rows)), np.zeros((len(k), rows))], 2)
-        L[:, 1:, 2] = np.maximum(L[:, 1:, 2], np.minimum(pad[k][:, None], root[k][:, None, 2])); L = crest.lay(L); out = S.push(L[:, 1:].reshape(-1, 3), .0022)[0].reshape(L[:, 1:].shape); L[:, 1:] = out; L[:, 1:3] = S.push(L[:, 1:3].reshape(-1, 3), np.repeat(.0012 + .0033 * soft[k], 2))[0].reshape(L[:, 1:3].shape)
+        L[:, 1:, 2] = np.maximum(L[:, 1:, 2], pad[k][:, None]); L = crest.lay(L); out = S.push(L[:, 1:].reshape(-1, 3), .0022)[0].reshape(L[:, 1:].shape); L[:, 1:] = out; L[:, 1:3] = S.push(L[:, 1:3].reshape(-1, 3), np.repeat(.0012 + .0033 * soft[k], 2))[0].reshape(L[:, 1:3].shape)
         # ribbons lie flat on the neck, never on edge
         n = S.n[S.tree.query(L.reshape(-1, 3), workers=-1)[1]].reshape(L.shape); n = unit(n + np.stack([side[k] * .35, k * 0 + .1, k * 0], 1)[:, None]); n = ease(n, 4); flat = np.cross(n, np.gradient(L, axis=1)); flat *= np.where((flat * tang[k][:, None]).sum(2, keepdims=True) < 0, -1, 1); flat = ease(unit(flat + tang[k][:, None] * .15), 2)
         for j, e in enumerate(k):
@@ -143,21 +145,22 @@ def comb(H, B, breed, budget, seed=21):
     u, over = even(N, rng, .45); u = 2 * u - 1; _, i = ground.query(np.c_[.030 - .062 * over, u * .032 * (1 - .45 * over)]); i = bed[i]; root = S.p[i] - S.n[i] * .006
     bunch = np.array([-.92, -.50, -.10, .30, .74]) + rng.uniform(-.06, .06, 5); near = np.abs(u[:, None] - bunch).argmin(1); fan = u * (1 - f['part'] * .35) + np.sign(u) * f['part'] * .30 + rng.normal(0, .05, N)
     length = f['length'] * (.70 + .34 * over) * rng.uniform(.80, 1.06, N) * (1 - .42 * np.abs(u) ** 1.5) * np.array([.86, 1.02, .90, 1.05, .92])[near]
+    edge = np.abs(u); room = rng.uniform(.72, 1.30, N); fan = fan * (1 + rng.uniform(-.55, .50, N) * smooth(.45, .9, edge)); length = length * (1 - rng.uniform(0, .45, N) * smooth(.55, 1., edge))
     def between(p):
         """Pass between the ears: spread out only once the hair is in front of them."""
-        a = (p - poll) @ fwd; b = (p - poll) @ lat; lim = np.interp(a, [.02, .06, .10], [.036, .050, .20]); return p + lat * (np.clip(b, -lim, lim) - b)[:, None]
+        a = (p - poll) @ fwd; b = (p - poll) @ lat; lim = np.interp(a, [.02, .06, .10], [.036, .050, .20]) * room; return p + lat * (lim * np.tanh(b / lim) - b)[:, None]
     L = hang(S, root, fwd * .9 + S.n[i] * (.16 + .20 * over)[:, None] + lat * (fan * .55)[:, None], length, rows, .0035 + over * f['depth'], np.tile(fwd * .5, (N, 1)) + lat * (fan * .95)[:, None], keep=.7, guide=between); L = ease(L)
     # neighbours draw together towards their tips and end in points, as real locks do
     t = np.linspace(0, 1, rows); 
     for b in range(5):
         k = near == b
-        if k.sum() > 1: c = L[k].mean(0); L[k] += lat * (((c - L[k]) @ lat) * (.62 * smooth(.25, 1., t))[None])[..., None]
+        if k.sum() > 1: c = L[k].mean(0); L[k] += lat * (((c - L[k]) @ lat) * (.62 * smooth(.25, 1., t))[None] * (1 - .55 * smooth(.5, .9, edge[k]))[:, None])[..., None]
     L = wave(L, np.repeat(np.tile(lat, (N, 1))[:, None], rows, 1), np.full(N, f['wave']) * rng.uniform(.5, 1.2, N), np.full(N, f['pitch']), bunch[near] * 5 + u, length); L = clear(L, [J['eye_l_059'], J['eye_r_063']], .050, .036)
-    for j in range(N): C.lock(L[j], np.repeat(lat[None], rows, 0), f['width'] * (.75 + .5 * rng.random()) * np.interp(t, *ROOTED), strip(rng.integers(5, 8) if over[j] > .62 else rng.integers(2, 6), rng.random() < .5), 'forelock', 2)
+    for j in range(N): C.lock(L[j], np.repeat(lat[None], rows, 0), f['width'] * (.75 + .5 * rng.random()) * (1 - .30 * smooth(.6, .9, edge[j])) * np.interp(t, *ROOTED), strip(rng.integers(5, 8) if over[j] > .62 or edge[j] > .72 else rng.integers(2, 6), rng.random() < .5), 'forelock', 2)
     # --- tail ----------------------------------------------------------------------
     t = g['tail']; shift = np.array([0, breed['dock'], -breed['quarters']['back']]); dock = np.array([J[k] for k in ('tail_01_0367', 'tail_02_0368', 'tail_03_0369')]) + shift; x0 = dock[0, 0]; end = t['end']; from scipy.ndimage import gaussian_filter1d; from anatomy import curve
     # out over the dock, then down in one long bow, with a slow sway of its own
-    path = np.array([dock[0] + [0, .016, .010], dock[1] + [0, .008, -.004], [x0, 1.370, -1.066], [x0 + .008, 1.20, -1.078], [x0 + .012, 1.0, -1.070], [x0, .72, -1.050], [x0 - .010, .45, -1.044], [x0 - .004, end, -1.070]])
+    path = np.array([dock[0] + [0, .016, .010], dock[1] + [0, .008, -.004], [x0, 1.370, -1.040], [x0 + .008, 1.20, -1.036], [x0 + .012, 1.0, -1.026], [x0, .72, -1.024], [x0 - .010, .45, -1.034], [x0 - .004, end, -1.070]])
     main = np.stack([np.interp(np.linspace(0, 1, 161), np.linspace(0, 1, len(c)), c) for c in curve(path, False, 40).T], 1); main = gaussian_filter1d(main, 4, axis=0, mode='nearest'); D = np.r_[0, np.cumsum(np.linalg.norm(np.diff(main, axis=0), axis=1))]; at = lambda v: np.stack([np.interp(v, D / D[-1], main[:, c]) for c in range(3)], -1)
     stump = np.where((np.linalg.norm(S.p - main[np.linspace(0, 40, 81).astype(int)][:, None], axis=2).min(0) < .062) & (S.p[:, 2] < dock[0, 2] + .012) & (S.p[:, 1] > dock[2, 1] - .02) & (np.abs(S.p[:, 0] - x0) < .062))[0]; bed = cKDTree(S.p[stump])
     # hair hangs in a few heavy hanks, each with its own wave and its own length
@@ -176,6 +179,7 @@ def comb(H, B, breed, budget, seed=21):
         x, z = np.cos(phi[j]) * ring[j], np.sin(phi[j]) * ring[j]; b = ((hx - x) ** 2 + (hz - z) ** 2).argmin(); tip = reach[b] * (1 - .16 * rng.random() ** 1.5); u = np.linspace(0, 1, rows) ** .92; v = v0 + (tip - v0) * u; c = at(v); r = full(v); pull = .10 + .42 * smooth(.25, 1., v)
         o = np.stack([(x + (hx[b] - x) * pull) * r, np.zeros(rows), (z + (hz[b] - z) * pull) * r * .92], 1)
         a = 2 * np.pi * v * D[-1] / t['pitch']; grow = smooth(.08, .42, v) * (1 - .25 * smooth(.8, 1, v)); o += np.stack([np.sin(a + beat[b]) * swing[b] * grow, np.zeros(rows), np.cos(a * .83 + beat[b] * 1.7) * swing[b] * .8 * grow], 1); o += np.stack([np.sin(a * 1.9 + j), np.zeros(rows), np.cos(a * 1.7 + j * 2)], 1) * .0045 * grow[:, None]
+        o[:, 2] += .060 * np.clip(z + .25, 0, 1) * smooth(.01, .08, v) * (1 - smooth(.20, .42, v))     # the inner hair lies against the quarters: no daylight under the dock
         blend = smooth(0, .24, v - v0)[:, None]; l = c + (root - c0) * (1 - blend) + o * blend; free, _, _ = S.push(l, .004); l = np.where(np.linspace(0, 1, rows)[:, None] > .02, free, l)
         ac = np.array([-np.sin(phi[j]), 0, np.cos(phi[j]) * .80]); low = v0 < .05; C.lock(l, np.repeat(ac[None], rows, 0), t['width'] * (.75 + .5 * rng.random()) * prof(np.linspace(0, 1, rows)) * np.interp(v, [0, .08, .2], [.62, .85, 1]), strip(rng.integers(0, 5) if ring[j] < .75 else rng.integers(1, 7), rng.random() < .5), 'tail', cols, .08 if cols == 3 else 0)
     # --- feather ---------------------------------------------------------------------

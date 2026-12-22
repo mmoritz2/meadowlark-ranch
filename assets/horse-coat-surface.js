@@ -241,6 +241,11 @@ export function applyHorseCoatSurface({THREE,material,geometry,rest,restName='na
    .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
 #ifdef USE_SHEEN
  material.sheenColor*=1.0-.75*hcBlack;
+#endif`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+#ifdef HC_PAINTED
+ // Hair lying on a body is no mirror: skin that turns away or hangs down does not show the sky,
+ // and light that has been through a coloured coat comes back in that colour.
+ reflectedLight.indirectSpecular*=mix(vec3(1.0),diffuseColor.rgb/max(hcTop,.004),.45)*mix(.16,1.0,smoothstep(-.5,.45,dot(normal,viewMatrix[1].xyz)))*mix(.28,1.0,smoothstep(.04,.60,dot(normal,normalize(vViewPosition))));
 #endif`);
  };
  material.onBeforeCompile=hook;material.customProgramCacheKey=()=>previousKey+'|'+HORSE_COAT_SURFACE_VERSION+(chosen.painted?'|painted':'');material.userData.horseCoatSurface=HORSE_COAT_SURFACE_VERSION;material.needsUpdate=true;
