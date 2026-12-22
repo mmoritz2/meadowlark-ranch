@@ -142,7 +142,7 @@ function plumage(){
 export const WING_PALETTES={
  // small feathers on the arm, secondaries, primaries, the tips; tip2 carries a second colour out along the hand
  griffin:{cov:'#9a6a30',sec:'#a97a3c',prim:'#6e4b26',tip:'#38261a',sheen:'#ffe0aa'},
- white:{coat:'#b2b2bc',cov:'#929198',sec:'#c9c5c0',prim:'#dad6d0',tip:'#ebe8e3',sheen:'#ffffff'},
+ white:{coat:'#b2b2bc',cov:'#97949a',sec:'#c2bdb7',prim:'#cfcac4',tip:'#dedad4',sheen:'#ffffff'},
  fire:{coat:'#5a2412',cov:'#33100a',sec:'#7c220c',prim:'#a83a10',tip:'#e8862c',glow:'#ff5a14',g:.34,flow:[5,.55,.75],ember:1,sheen:'#ffb070'},
  aurora:{cov:'#173c40',sec:'#2f7c74',prim:'#4aa694',tip:'#a8f0cf',tip2:'#8f86e6',glow:'#3fe0a8',glow2:'#6a5cff',g:.11,flow:[4,.35,.65],sheen:'#b8ffe4'},
  galaxy:{cov:'#14142c',sec:'#262350',prim:'#4a4384',tip:'#b0a6de',tip2:'#7fa6e8',glow:'#7a6ae0',g:.07,flow:[3,.3,.5],sheen:'#a8a0ff'},
@@ -184,7 +184,7 @@ export function createFeatheredWings(THREE){
     doing (see wing-motion.mjs); without it the wings simply open and beat. */
  function pose(pair,open,beat,time,m){
   const u=pair[0].userData,o=clamp01(open),k=smooth(0,1,o),t=time||0;
-  const M=m||CALM,amp=(m?M.amp:1)*o*o,ride=clamp01(M.ride)*(1-k),show=clamp01(M.show)*(1-k),run=clamp01(M.run)*(1-k)*(1-show),shut=1-k;
+  const M=m||CALM,up=clamp01(M.ride),amp=(m?M.amp:1)*o*o,ride=clamp01(M.ride)*(1-k),show=clamp01(M.show)*(1-k),run=clamp01(M.run)*(1-k)*(1-show),shut=1-k;
   // Out of sight a pair is brought up to date now and then; a shut wing that is truly still, not at all.
   const lod=u.lod;u.tick=(u.tick+1)|0;
   if(!m&&o<.004&&u.still===lod)return;u.still=!m&&o<.004?lod:-1;
@@ -200,7 +200,8 @@ export function createFeatheredWings(THREE){
    if(arch>.001)mul(Q[i],turn(q1,0,0,1,arch),Q[i]);
    // -- the beat: the shoulder leads, the wrist follows, the fingers come last
    const ph=beat*TAU-WAVE[i],f=ph-.22*Math.sin(ph),down=Math.sin(f)*amp;drop[i]=Math.max(0,down);lifting[i]=Math.max(0,-down);
-   const swing=Math.cos(f)*amp*[.50,.64,.66][i]+[.10,.02,-.02][i]*M.glide*k+[.34,.30,.10][i]*M.flare*k+.10*amp;
+   // (Over a rider's knee the shoulder works less and stays higher.)
+   const swing=Math.cos(f)*amp*([.50,.64,.66][i]-(i?0:.21*up))+(i?0:.18*up*k)+[.10,.02,-.02][i]*M.glide*k+[.34,.30,.10][i]*M.flare*k+.10*amp;
    mul(Q[i],turn(q1,0,0,1,swing),Q[i]);
    const sweep=-(down*[.10,.13,.10][i]+M.flare*k*.16);if(sweep)mul(Q[i],turn(q1,0,1,0,sweep),Q[i]);
    // On the way up elbow and wrist give, which draws the wing in; the hand noses down when it pushes.
@@ -209,7 +210,7 @@ export function createFeatheredWings(THREE){
    // Standing: the wing rides on the breath, and at a gallop it draws in and gives with the stride.
    if(shut>.001){const lift=(M.breath*.022+M.bob*.030+M.ruffle*.05*Math.sin(t*9+i))*shut;mul(Q[i],turn(q1,0,0,1,lift),Q[i]);if(run)mul(Q[i],turn(q1,1,0,0,[-.10,-.05,-.12][i]*run),Q[i]);}
   }
-  ROOT[1]+=M.breath*.007*shut;
+  ROOT[1]+=M.breath*.007*shut+.035*up*k;
   arm(S,ROOT,LEN,Q);
   const fan=1+(.045*M.breath+.05*M.bob)*shut-.42*run,sink=run*.05,kc=mix(.80,1,Math.max(k,show)),kl=mix(1.22,1,k),lodCount=[u.nC,half,half][lod],wide=lod?1.55:1;
   // -- the feathers
@@ -223,7 +224,7 @@ export function createFeatheredWings(THREE){
      const q=w*w*.86,a=Math.round(r.late*4)*STATION;
      px=mix(g[0]+r.lift*g[3],S[a],q);py=mix(r.by+r.lift*g[4],S[a+1]+(r.by+.02)*.55,q);pz=mix(r.bz+r.lift*g[5],S[a+2]+(r.bz-.02)*.8,q);
      nx=mix(g[3],S[a+6],q*.8);ny=mix(g[4],S[a+7],q*.8);nz=mix(g[5],S[a+8],q*.8);
-     len*=g[6]*(1+.7*q);wid*=1+.35*q;dy=-.45+.42*r.late+r.j2*.30;dz=-1;dx=-(ny*dy+nz*dz)/Math.max(.45,nx);                     // along the skin, down and back
+     len*=g[6]*(1+.7*q)*(1-.75*up*smooth(.09,-.02,r.bz));wid*=1+.35*q;dy=-.45+.42*r.late+r.j2*.30;dz=-1;dx=-(ny*dy+nz*dz)/Math.max(.45,nx);                     // along the skin, down and back
      l0=Math.hypot(dx,1,dy)*(.24-.10*r.late);dx+=nx*l0+.35*w;dy+=ny*l0;dz+=nz*l0;
     }else{
      const f=r.s*(NS-1)/3,a=Math.min(NS-2,f|0),v=f-a,w=1-v,p=a*STATION,q=p+STATION;
@@ -232,14 +233,14 @@ export function createFeatheredWings(THREE){
      const ko=r.late?smooth(0,1,clamp01((k-r.late)/(1-r.late))):k,kk=ko+(1-ko)*show*.42;
      let ang=mix(mix(r.aF,r.aR,ride),r.aO,kk)+(1-kk)*r.up*(1-fan)*(kind?.6:1)+(1-kk)*sink;
      // Fingers part on the way up and under the brake; shut, the top of the fan leans off the croup.
-     let op=r.op+(1-kk)*(kind?r.under?0:.03+r.c*(.05+.30*smooth(-.4,.9,r.up)):.04+.30*smooth(-.4,.9,r.up))+lifting[2]*r.open*-.10;
+     let op=r.op+(1-kk)*(kind?r.under?0:.03+r.c*(.05+.30*smooth(-.4,.9,r.up)):.04+.30*smooth(-.4,.9,r.up))+lifting[2]*r.open*-.10+(up&&r.s<1?.13*up*kk*(1-r.s):0);
      if(M.ruffle){const wv=Math.max(0,1-Math.abs(r.s/3-M.wave)*3.2)*M.ruffle;op+=wv*(kind?.34:.05)*(.6+.4*Math.sin(t*31+r.j*40));ang+=wv*r.j2*(kind?.5:.16);}
      const ca=Math.cos(ang),sa=Math.sin(ang);
      dx=Tx*ca+bx*sa+Nx*op;dy=Ty*ca+by*sa+Ny*op;dz=Tz*ca+bz*sa+Nz*op;
      const ch=-(r.chord+(kind?r.j*.012:0))*kc,li=r.lift*kl-(kind?0:(1-kk)*.022);
      px=S[p]*w+S[q]*v+Tx*ch+Nx*li;py=S[p+1]*w+S[q+1]*v+Ty*ch+Ny*li;pz=S[p+2]*w+S[q+2]*v+Tz*ch+Nz*li;
      if(r.under){nx=-Nx;ny=-Ny;nz=-Nz;}else{nx=Nx-Tx*r.wrap;ny=Ny-Ty*r.wrap;nz=Nz-Tz*r.wrap;}
-     len*=mix(r.lenF,1,kk);
+     len*=mix(r.lenF,1,kk);if(up&&r.s<.55)len*=1-(r.under?.80:.46)*up*(1-r.s/.55);
      rho+=lifting[2]*r.open+M.flare*k*r.open*.35+(kind?0:(1-kk)*.05);
      flex+=r.load*(drop[2]*1.25-lifting[1]*.75+(M.glide*.62+M.flare*.5)*k)+(kind?0:Math.sin(t*(9+r.j*5)+r.j2*30)*.010*(M.speed*k+run*.8));
     }
@@ -259,7 +260,7 @@ export function createFeatheredWings(THREE){
  {float ft=position.x;transformed.z*=1.0-.30*fwFixed.y*smoothstep(.40,.60,ft);transformed.y+=fwFlex*ft*ft;transformed.z+=fwFixed.x*ft*ft;}`;
  const HEAD='attribute float fwFlex;attribute vec4 fwFixed;\n';
  function material(kind){
-  const a=assets(),mat=new THREE.MeshPhysicalMaterial({name:kind?'Feathers_coverts':'Feathers_flight',map:a.map,normalMap:a.normal,normalScale:new THREE.Vector2(.8,.8),side:THREE.DoubleSide,roughness:.66,metalness:0,sheen:.20,sheenRoughness:.45,emissive:0x000000});
+  const a=assets(),mat=new THREE.MeshPhysicalMaterial({name:kind?'Feathers_coverts':'Feathers_flight',map:a.map,normalMap:a.normal,normalScale:new THREE.Vector2(.8,.8),side:THREE.DoubleSide,roughness:.78,metalness:0,envMapIntensity:.7,sheen:.10,sheenRoughness:.5,emissive:0x000000});
   const col=()=>({value:new THREE.Color('#fff')}),u=mat.userData.feather={fwTip:col(),fwTip2:col(),fwGlow:{value:new THREE.Color(0)},fwGlow2:{value:new THREE.Color(0)},fwFlow:{value:new THREE.Vector4(0,0,0,0)},fwKind:{value:kind},fwTime:{value:0}};
   mat.onBeforeCompile=sh=>{
    Object.assign(sh.uniforms,u);
@@ -276,7 +277,7 @@ export function createFeatheredWings(THREE){
  diffuseColor.rgb=mix(diffuseColor.rgb,fwEnd*fwL,mix(smoothstep(.30,1.0,fwT),smoothstep(.35,1.0,fwT)*.22,fwKind));
  // Barbs, fine enough to need no picture: they fade out before they could shimmer.
  float fwQ=fwT-mix(.165,.30,fwKind)*pow(fwA+1e-4,1.18),fwW=fwidth(fwQ),fwN=mix(330.0,150.0,fwKind);
- diffuseColor.rgb*=1.0-.13*(.5+.5*sin(fwQ*fwN*6.283))*(1.0-smoothstep(.18,.55,fwW*fwN))*smoothstep(.012,.05,fwA);
+ diffuseColor.rgb*=1.0-.09*(.5+.5*sin(fwQ*fwN*6.283+3.0*sin(fwQ*41.0+vFw.x*9.0)))*(1.0-smoothstep(.12,.34,fwW*fwN))*smoothstep(.012,.05,fwA);
  // The barbs lie together in locks of uneven tone, and that is what the eye finds from a few steps away.
  {float n=mix(64.0,26.0,fwKind),q=fwQ*n+vFw.x*40.0+(vFw.z>0.0?17.0:0.0),i=floor(q),f=fract(q);vec2 k=fract(sin(vec2(i,i+1.0)*12.9898)*43758.5453);
   float a=mix(k.x,k.y,f*f*(3.0-2.0*f));diffuseColor.rgb*=1.0+mix(.12,.17,fwKind)*(a-.62)*(1.0-smoothstep(.25,.8,fwW*n))*smoothstep(.01,.09,fwA);}
@@ -287,7 +288,7 @@ export function createFeatheredWings(THREE){
   diffuseColor.rgb*=1.0-mix(.34,.24,fwKind)*(1.0-fwDown)*step(mix(.30,.42,fwKind),h.y)*side*o*(1.0-smoothstep(g*.5,g+fwW,abs(fwQ-mix(.34,.90,h.y*.6+h.x*.4))))*clamp(g/(fwW+1e-5),0.0,1.0);}
  // What the neighbours cover lies in their shade: the root, and the edge of the broad vane.
  float fwCover=smoothstep(.06,.50,-vFw.z)*(1.0-smoothstep(.50,.98,fwT)*.75);
- diffuseColor.rgb*=mix(mix(mix(vec3(.42,.40,.42),vec3(.56,.55,.57),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02,.18,fwKind),mix(.44,.94,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.62,.60,.62),vec3(.86,.85,.86),fwKind),fwCover);
+ diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57),vec3(.66,.65,.67),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02,.18,fwKind),mix(.44,.94,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.62,.60,.62),vec3(.86,.85,.86),fwKind),fwCover);
  // Small feathers carry a paler hem, which is what draws the rows apart.
  diffuseColor.rgb*=1.0+fwKind*(1.0-fwDown)*(.16*smoothstep(.74,1.0,max(fwT,fwE*.96))-.05);
  // The shaft, warmer and a little darker than the vane it carries.
@@ -303,7 +304,7 @@ export function createFeatheredWings(THREE){
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-3';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-4';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;
@@ -327,7 +328,7 @@ export function createFeatheredWings(THREE){
    const level=d<(want>0?11:13)?0:d<(want>1?30:34)?1:2;if(level!==want)data.next=level;};
   const make=sgn=>{
    const pivot=new THREE.Group();pivot.scale.set(sgn,1,1);
-   for(const i of [0,1]){const mesh=new THREE.InstancedMesh(geos[0][i],mats[i],kinds[i].length);mesh.instanceMatrix=inst[i];mesh.instanceColor=colors[i];mesh.boundingSphere=new THREE.Sphere(centre,3.1);mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=shadowMaterial();mesh.name=i?'WingCoverts':'WingFlightFeathers';if(!i)mesh.onBeforeRender=look;pivot.add(mesh);}
+   for(const i of [0,1]){const mesh=new THREE.InstancedMesh(geos[0][i],mats[i],kinds[i].length);mesh.instanceMatrix=inst[i];mesh.instanceColor=colors[i];mesh.boundingSphere=new THREE.Sphere(centre,3.1);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.actorPart=true;mesh.customDepthMaterial=shadowMaterial();mesh.name=i?'WingCoverts':'WingFlightFeathers';if(!i)mesh.onBeforeRender=look;pivot.add(mesh);}
    pivot.userData=sgn<0?Object.assign(data,{sgn}):{...data,sgn};return pivot;
   };
   const pair=[make(-1),make(1)];tint(pair[0],null);pose(pair,0,0,0);return pair;

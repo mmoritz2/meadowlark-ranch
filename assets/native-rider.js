@@ -278,7 +278,9 @@ export function createNativeRiderBridge({THREE,scene,mount,rig,rider,saddleProxy
     assertLive();
     if(!enabled||!reinsWanted||!rider?.sk){if(reins)reins.group.visible=false;return null;}
     prepareReins();
-    reins.group.visible=true;reins.update();return true;
+    // The ribbons hang in the scene, not on the horse: when she is not drawn they must not hang on alone.
+    let drawn=true;for(let o=mount;o&&drawn;o=o.parent)drawn=o.visible;
+    reins.group.visible=drawn;if(drawn)reins.update();return true;
   }
   function setMode(value){assertLive();if(!tackModes.setMode(value))return false;enabled=value!=='wild';if(reins)reins.group.visible=enabled&&reinsWanted;return true;}
   function setTackVisible(value){

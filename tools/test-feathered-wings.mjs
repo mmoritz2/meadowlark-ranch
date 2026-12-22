@@ -35,6 +35,17 @@ for(const [name,m,low] of [['shut',{},-.80],['shut with a rider up',{ride:1},-.9
 test('nothing touches the ground or the other wing at any point of the stroke',()=>{
  for(let b=0;b<1;b+=.05)for(const m of [{amp:1},{amp:1,flare:1},{amp:.6,glide:.5}]){const low=Math.min(...all(hold(1,b,m)).map(p=>p[1]));assert.ok(low>-1.9,'stroke '+b.toFixed(2)+' reaches '+low);assert.ok(Math.min(...all(hold(1,b,m)).map(p=>p[0]))>-.30,'crosses over at '+b.toFixed(2));}
 });
+/* The mounted rider on a pegasus, as measured in the game (metres, in the horse's frame), against the vanes. */
+const into=p=>[p[0]-.167,p[1]-1.488,p[2]-.363].map(v=>v/1.105),body={hip:[.099,1.669,-.115],knee:[.336,1.467,.177],foot:[.343,.993,.088],pelvis:[.002,1.658,-.109],chest:[.004,1.995,-.06],shoulder:[.143,2.123,-.072],elbow:[.153,1.912,.02],hand:[.11,1.899,.25]};
+const limbs=[['thigh','hip','knee',.075],['shin','knee','foot',.055],['trunk','pelvis','chest',.13],['upper arm','shoulder','elbow',.045],['forearm','elbow','hand',.04]].map(([n,a,b,r])=>[n,into(body[a]),into(body[b]),r/1.105]);
+const off=(p,a,b)=>{const d=b.map((v,i)=>v-a[i]),t=Math.max(0,Math.min(1,d.reduce((s,v,i)=>s+(p[i]-a[i])*v,0)/d.reduce((s,v)=>s+v*v,0)));return Math.hypot(...p.map((v,i)=>v-a[i]-d[i]*t));};
+test('the wings leave the rider her legs, arms and reins',()=>{
+ const poses=[['at rest',0,0,{ride:1}],['breathing out',0,0,{ride:1,breath:-1}],['at a gallop',0,0,{ride:1,run:1,bob:1}],['pleased',0,0,{ride:1,show:.34}],['gliding',1,0,{ride:1,glide:1}],['landing',1,.3,{ride:1,flare:1,amp:.6}]];
+ for(const o of [.15,.3,.5,.7,.85])poses.push(['opening '+o,o,0,{ride:1,amp:.8}]);for(let b=0;b<1;b+=.125)poses.push(['stroke '+b,1,b,{ride:1,amp:1}]);
+ for(const [name,open,beat,m] of poses){hold(open,beat,m);for(const kind of [0,1]){const mesh=right.children[kind],A=mesh.instanceMatrix.array,bend=right.userData.flex[kind].array;
+  for(let i=0;i<mesh.count;i++){const e=i*16;for(const t of [.05,.25,.45,.65,.85,1])for(const w of [-.55,-.25,0,.3]){const q=w*Math.min(1,(1-t)*3+.2),y=bend[i]*t*t,p=[0,1,2].map(k=>A[e+12+k]+A[e+k]*t+A[e+4+k]*y+A[e+8+k]*q);
+   for(const [limb,a,b,r] of limbs){const d=off(p,a,b)-r;assert.ok(d>-.028,name+': '+(kind?'covert ':'flight feather ')+i+' cuts the '+limb+' by '+(-d*110).toFixed(1)+' cm');}}}}}
+});
 test('every palette is complete',()=>{for(const [name,p] of Object.entries(WING_PALETTES)){for(const k of ['cov','sec','prim','tip'])assert.match(p[k],/^#[0-9a-f]{6}$/i,name+'.'+k);wings.tint(left,name);assert.ok(left.userData.colors.every(c=>c.array.every(Number.isFinite)));}});
 
 const run=(m,seconds,state,each)=>{for(let i=0;i<seconds*60;i++)each?.(m.update(1/60,typeof state==='function'?state(i/60):state),i/60);};
