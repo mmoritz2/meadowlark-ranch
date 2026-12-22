@@ -55,7 +55,7 @@ function featherShape(THREE,seg,narrow,broad,covert){
    beside the chest, and back once more along the lower edge. */
 const POSES={
  open:{at:[[0,.03,.04],[.61,.20,-.07],[1.355,.335,.17],[1.82,.31,.03]],up:[[-.30,1,-.10],[-.14,1,-.10],[.02,1,-.06]]},
- fold:{at:[[.01,.045,-.02],[.200,.195,-.70],[.225,-.285,.145],[.300,-.345,-.25]],up:[[1,.60,.20],[1,.42,-.05],[1,.10,-.04]]},
+ fold:{at:[[.01,.045,-.02],[.200,.195,-.70],[.237,-.285,.145],[.316,-.345,-.25]],up:[[1,.60,.20],[1,.42,-.05],[1,.10,-.04]]},
  // Somebody in the saddle: the elbow goes out in front of the knee, and the rest hangs outside the leg like a cloak.
  ride:{at:[[0,-.01,.07],[.345,-.03,-.25],[.305,-.33,.19],[.305,-.425,-.22]],up:[[.62,.70,.40],[1,.30,-.12],[1,-.05,-.12]]},
 };
@@ -102,7 +102,7 @@ const METRES=([x,y,z])=>[(x-.168)/1.105,(y-1.488)/1.105,(z-.363)/1.105];
 const REACH={
  fold:{tips:[[0.332,2.21,-1.18],[0.347,2.10,-1.40],[0.362,1.96,-1.57],[0.377,1.80,-1.70],[0.392,1.64,-1.78],[0.402,1.48,-1.82],[0.412,1.33,-1.81],[0.417,1.19,-1.76],[0.422,1.07,-1.65],[0.422,.975,-1.48]],
   mid:[[0.422,1.56,-1.20],[0.472,1.05,-.70]],covert:[[0,12],[.7,20],[1,35],[1.25,21],[1.5,9],[2,-5],[2.3,-4],[3,-2]]},
- ride:{tips:[[0.302,1.66,-1.14],[0.307,1.60,-1.35],[0.312,1.51,-1.52],[0.317,1.40,-1.64],[0.322,1.28,-1.71],[0.327,1.15,-1.74],[0.332,1.02,-1.72],[0.337,.90,-1.66],[0.342,.79,-1.54],[0.347,.70,-1.38]],
+ ride:{tips:[[0.302,1.66,-1.14],[0.307,1.60,-1.35],[0.312,1.51,-1.52],[0.317,1.40,-1.64],[0.322,1.28,-1.71],[0.327,1.15,-1.74],[0.340,1.02,-1.72],[0.348,.90,-1.66],[0.355,.79,-1.54],[0.362,.70,-1.38]],
   mid:[[0.422,1.24,-1.15],[0.472,.80,-.65]],covert:[[0,8],[.7,8],[1,6],[1.25,3],[1.5,-1],[2,-15],[2.3,-15],[3,-12]]},
 };
 const SHUT={chord:.78,lift:1.10,sink:.014,deep:.0035,lining:.030,press:{fold:.05,ride:.12}};   // how close to the bone everything lies in a shut wing; press: how firmly the big coverts lie on the long feathers
@@ -295,7 +295,7 @@ export function createFeatheredWings(THREE){
      const ca=Math.cos(ang),sa=Math.sin(ang);
      dx=Tx*ca+bx*sa+Nx*op;dy=Ty*ca+by*sa+Ny*op;dz=Tz*ca+bz*sa+Nz*op;
      // Reaching out over the rider's knee the upper arm shows all round: strong at the shoulder, slim toward the elbow.
-     const slim=1-r.slim*ride,ch=-(r.chord+(kind?r.j*.012:0))*kc*slim;let li=r.lift*kl*slim-(1-kk)*(kind?r.under?SHUT.lining:0:SHUT.sink+SHUT.deep*r.deep)+(kind?r.under?-mid*.022*smooth(.3,.6,r.c):0:mid*(.012-.002*r.deep)+(r.s<.98?.034*ride:0));if(r.under&&up&&r.s<.97)li*=1-up*(1-k)*smooth(.97,.70,r.s);
+     const slim=1-r.slim*ride,ch=-(r.chord+(kind?r.j*.012:0))*kc*slim;let li=r.lift*kl*slim-(1-kk)*(kind?r.under?SHUT.lining:0:SHUT.sink+SHUT.deep*r.deep)+(kind?r.under?-mid*.022*smooth(.3,.6,r.c):0:mid*(.012-.002*r.deep)+(r.s<.98?.034*ride:0))+(r.s<.55?.034*(1-ride)*(1-k)*smooth(.55,.36,r.s):0);if(r.under&&up&&r.s<.97)li*=1-up*(1-k)*smooth(.97,.70,r.s);
      px=S[p]*w+S[q]*v+Tx*ch+Nx*li;py=S[p+1]*w+S[q+1]*v+Ty*ch+Ny*li;pz=S[p+2]*w+S[q+2]*v+Tz*ch+Nz*li;
      if(r.under){nx=-Nx;ny=-Ny;nz=-Nz;}else{nx=Nx-Tx*r.wrap;ny=Ny-Ty*r.wrap;nz=Nz-Tz*r.wrap;}
      len*=mix(mix(r.F.long,r.R.long,ride),1,kk);if(up&&r.s<.98){
