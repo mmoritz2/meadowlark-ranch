@@ -5,10 +5,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const files=new Set(['store.html','assets/store.js','assets/store.css','assets/commerce-client.js','assets/store-catalog.mjs','assets/features/commerce.js','assets/store-tack.mjs','assets/tack-collection.mjs','assets/tack-collection-art.mjs','assets/premium-tack.mjs','assets/paid-tack-access.mjs','assets/boutique-catalog.mjs','assets/grown-up-gate.mjs']);
+const files=new Set(['store.html','assets/store.js','assets/store.css','assets/commerce-client.js','assets/store-catalog.mjs','assets/features/commerce.js','assets/store-tack.mjs','assets/tack-collection.mjs','assets/tack-collection-art.mjs','assets/premium-tack.mjs','assets/paid-tack-access.mjs','assets/grown-up-gate.mjs']);
 (async()=>{
   const {PRODUCTS}=await import('../server/catalog.mjs');
-  for(const product of Object.values(PRODUCTS))if(product.items)files.add('assets/boutique/'+product.items[0]+'.webp');
   const browser=await chromium.launch({headless:true,...(process.env.QA_BROWSER?{executablePath:process.env.QA_BROWSER}:{}),args:[ANGLE,'--ignore-gpu-blocklist']});
   try {
     for(const prefix of ['/meadowlark-ranch/','/']){
@@ -23,7 +22,7 @@ const files=new Set(['store.html','assets/store.js','assets/store.css','assets/c
           unexpected.push(url.href);return route.abort();
         }
         if(relative==='fixture.html'||relative==='ranch3d.html')return route.fulfill({contentType:'text/html',body:'<!doctype html><html><body><h1>Isolated ranch fixture</h1></body></html>'});
-        const contentType=relative.endsWith('.html')?'text/html':relative.endsWith('.css')?'text/css':relative.endsWith('.webp')?'image/webp':'text/javascript';
+        const contentType=relative.endsWith('.html')?'text/html':relative.endsWith('.css')?'text/css':'text/javascript';
         return route.fulfill({contentType,body:fs.readFileSync(path.join(root,relative))});
       });
       await page.goto(base+'store.html?checkout=success&session_id=cs_test_fixture');
@@ -38,7 +37,6 @@ const files=new Set(['store.html','assets/store.js','assets/store.css','assets/c
         assert.equal(await card.count(),1);
         assert.match(await card.locator('.price').textContent(),new RegExp('\\$'+(product.cents/100).toFixed(2).replace('.','\\.')));
         assert.equal(await card.locator('button').count(),0);
-        if(product.about)assert.deepEqual(await card.locator('li').allTextContents(),product.about,'a look says everything that is inside');
       }
       assert.doesNotMatch(await page.locator('body').innerText(),/Sign in|cloud backup|test cards|Test checkout|Create an account/i);
       await page.getByRole('tab',{name:'Gems',exact:true}).focus();

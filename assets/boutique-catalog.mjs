@@ -1,7 +1,7 @@
 /* New arrivals: everything the boutique sells, in one shared data file.
    No code, no account data and no payment connection lives here, so the game, the web store and a
-   future iPhone app can all read the same list. Prices are coins or gems EARNED IN PLAY; the sample
-   real-money bundles are in store-catalog.mjs and only ever repeat items that coins can also buy.
+   future iPhone app can all read the same list. Prices are coins or gems EARNED IN PLAY.
+   Nothing here has a real-money price, and no real-money product contains any of it.
 
    Every row: id, kind, cat (shelf), name, desc (one line), rarity, coins or gems, pic (a photo of the
    real model), and `holiday:true` for the winter collection, which stays on sale all year.
@@ -39,7 +39,7 @@ export const BOUTIQUE=Object.freeze([
  C('bq_cat_statue','decor','garden','Stone cat','A sleepy stone cat for the doorstep.','Common',160,{r:.3}),
  C('bq_herb_pots','decor','garden','Herb pots','Clay pots of mint, thyme and lavender.','Common',140,{r:.5}),
  C('bq_mounting_block','decor','garden','Mounting block','Three solid oak steps for getting on a tall horse.','Common',150,{r:.6}),
- C('bq_painted_bench','decor','garden','Painted bench','A sun-faded blue bench for watching the horses.','Common',190,{r:.7}),
+ C('bq_painted_bench','decor','garden','Painted bench','A well-worn barn-red bench for watching the horses.','Common',190,{r:.7}),
  C('bq_bird_bath','decor','garden','Bird bath','A carved stone bowl, filled to the brim.','Uncommon',240,{r:.45}),
  C('bq_rocking_chair','decor','garden','Porch rocking chair','Somewhere to sit when the chores are done.','Uncommon',280,{r:.55}),
  C('bq_saddle_rack','decor','garden','Saddle rack','A saddle, a folded blanket and a coiled rope on an oak stand.','Uncommon',320,{r:.6}),

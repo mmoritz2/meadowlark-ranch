@@ -1,8 +1,8 @@
 # New arrivals
 
 122 things to buy with coins and gems earned by playing. One data file, `assets/boutique-catalog.mjs`, holds
-every item (id, name, one line, picture, rarity, price, shelf). The shop, the test store's sample looks and any
-later iPhone build read the same file.
+every item (id, name, one line, picture, rarity, price, shelf). The shop and any later iPhone build
+read the same file.
 
 | Part | File |
 | --- | --- |
@@ -66,12 +66,9 @@ to-do list.
 
 ## Real money
 
-Only the test store has real-money prices, and it still takes test keys only. Live payments need an adult to set
-them up; nothing here does that. `assets/store-catalog.mjs` now also lists three sample looks ($1.99, $2.99, $2.99),
-each with every piece inside named. The pieces can all be earned with coins and gems instead. Every real-money button in
-the store opens the grown-up check in `assets/grown-up-gate.mjs` first: it names the thing, its price and what is
-inside, asks a multiplication question every time, and "Not now" is always there. A paid look belongs to the
-account while the order is delivered and not refunded; the game asks the server and never writes it into the save.
+Nothing on this shelf has a real-money price, and no product in the test store contains any of it. The test store
+itself (`store.html`) is unchanged and still takes test keys only; the one addition is that each of its real-money
+buttons now opens the grown-up check in `assets/grown-up-gate.mjs` first.
 
-For an iPhone build, the products can use the same ids (`look_meadow`, `look_starlight`, `look_winter`) in Apple's
-own purchase system, which is what the App Store requires, with the same check in front.
+Four items cost gems. The test store lists sample gem packs, so if real payments are ever switched on, those four
+could be reached with bought gems. Give them coin prices first if that is not wanted.

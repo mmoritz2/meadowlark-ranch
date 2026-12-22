@@ -101,8 +101,8 @@ function fixtureDOM(){
   check(purchases.length===2&&purchases[1].body.requestId===requestId,'a later explicit purchase retries the same request, preventing duplicate order creation');
   check(f.navigations.length===1&&new URL(f.navigations[0]).origin==='https://checkout.stripe.com','only an explicit successful checkout navigates to Stripe');
  }
- const child=await localStore(null,false);child.ctrl.buyProduct('tack_starlight');child.ctrl.buyProduct('gems_40');await child.settle();child.ctrl.buyProduct('look_winter');await child.settle();
- check(child.asked.length===2&&child.asked[0].price==='$3.99'&&child.asked[1].contents.length===7,'the grown-up check shows the exact price and what is inside, one at a time');
+ const child=await localStore(null,false);child.ctrl.buyProduct('tack_starlight');await child.settle();child.ctrl.buyProduct('gems_40');await child.settle();
+ check(child.asked.length===2&&child.asked[0].price==='$3.99'&&child.asked[1].price==='$2.99','the grown-up check shows the exact price every time');
  check(!child.calls.some(c=>c.path==='checkout')&&child.navigations.length===0&&child.ctrl.checkoutRequests.size===0,'without a right answer no checkout is ever created');
  const rejected=await localStore(Object.assign(new Error('This account is on hold.'),{status:403}));
  rejected.ctrl.buyProduct('tack_starlight');await rejected.settle();

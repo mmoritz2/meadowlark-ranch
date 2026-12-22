@@ -29,15 +29,10 @@ and a Stripe webhook there. Never publish a local computer address, a secret
 key, or a public tunnel as the payment backend. The current implementation
 continues to reject real payments until the launch work below is completed.
 
-## Sample looks and the grown-up check
+## The grown-up check
 
-`assets/store-catalog.mjs` also lists three sample looks ($1.99, $2.99, $2.99). A look is a named list of ids from
-`assets/boutique-catalog.mjs`; every piece in it can also be earned with coins or gems, and none of it changes how a
-horse rides. Once the test order is delivered and not refunded, the account response lists the look under `looks`,
-and the game lets the player wear those pieces. Ownership is never written into the ranch save.
-
-Every real-money button opens `assets/grown-up-gate.mjs` before any checkout is created. It names the product, the
-exact price and what is inside, and asks a multiplication question each time. Closing it, "Not now" or three wrong
+Every real-money button opens `assets/grown-up-gate.mjs` before any checkout is created. It names the product and
+its exact price, and asks a multiplication question each time. Closing it, "Not now" or three wrong
 answers buy nothing. The check slows a child down; it does not identify an adult, so a live launch still needs the
 payment provider's and the App Store's own family controls.
 

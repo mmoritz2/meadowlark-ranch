@@ -69,10 +69,10 @@ function buyProduct(id){
   if(isStaticStore)return;
   const p=allProducts().find(p=>p.id===id);if(!p)return;
   if(!account){showAuth('login',p.tack?'tack':p.days?'vip':'gems');return;}
-  if(!catalog.checkoutEnabled||account.wallet.held||(p.tack&&account.tack?.some(t=>t.product===id))||account.looks?.includes(id))return;
+  if(!catalog.checkoutEnabled||account.wallet.held||(p.tack&&account.tack?.some(t=>t.product===id)))return;
   run(async()=>{
     // Real money is a grown-up's decision: ask every time, before any checkout is created.
-    if(!await askGrownUp({name:p.name,price:money(p.cents),contents:p.about||(p.tack?[p.tack.pieceIds.length+' tack pieces']:[])})){message('Nothing was bought.');return;}
+    if(!await askGrownUp({name:p.name,price:money(p.cents),contents:p.tack?[p.tack.pieceIds.length+' tack pieces']:[]})){message('Nothing was bought.');return;}
     if(!checkoutRequests.has(id))checkoutRequests.set(id,crypto.randomUUID());
     try{const result=await api('checkout',{product:id,requestId:checkoutRequests.get(id)});const url=new URL(result.url);if(url.origin!=='https://checkout.stripe.com')throw Error('Unexpected checkout address.');location.assign(url.href);}
     catch(error){if(error.status===409)checkoutRequests.delete(id);throw error;}
@@ -85,16 +85,14 @@ function buildCards() {
   catalog.products.forEach((p, i) => {
     const card=node('article',undefined,'product'+(p.days?' vip':''));
     const art=node('div',undefined,'product-illustration'); art.setAttribute('aria-hidden','true');
-    if(p.items){const pic=node('img');pic.src='assets/boutique/'+p.items[0]+'.webp';pic.alt='';pic.width=96;pic.height=96;pic.style.borderRadius='12px';art.append(pic);} else if(p.days) art.append(node('span','♛','crown')); else for(let n=0;n<=Math.min(i,2);n++) art.append(node('span',undefined,'gem'));
-    const amount=node('div',String(p.gems || p.days || p.items.length)+' ','amount'); amount.append(node('span',p.items?'pieces':p.days?'days of VIP':'gems'));
+    if(p.days) art.append(node('span','♛','crown')); else for(let n=0;n<=Math.min(i,2);n++) art.append(node('span',undefined,'gem'));
+    const amount=node('div',String(p.gems || p.days)+' ','amount'); amount.append(node('span',p.days?'days of VIP':'gems'));
     const buy=isStaticStore?node('p','Available at launch','product-coming-soon'):node('button');
     if (!isStaticStore) {
     buy.dataset.product=p.id;
     buy.addEventListener('click',()=>buyProduct(p.id));
     }
-    card.append(art,node('h3',p.name),amount,node('p',money(p.cents)+' USD · sample price','price'));
-    if(p.about){const list=node('ul');list.setAttribute('aria-label','What is inside');for(const line of p.about)list.append(node('li',line));card.append(list);}
-    card.append(buy);
+    card.append(art,node('h3',p.name),amount,node('p',money(p.cents)+' USD · sample price','price'),buy);
     $(p.days?'vip-products':'products').append(card);
   });
   if (isStaticStore) return;
@@ -137,9 +135,8 @@ function render() {
   buildCards(); $('checkout-note').hidden = catalog.checkoutEnabled;
   for (const buy of document.querySelectorAll('[data-product]')) {
     const p=catalog.products.find(item=>item.id===buy.dataset.product);
-    const owned=!!account?.looks?.includes(p.id);
-    buy.textContent=owned?'Yours':!account?'Sign in to buy':!catalog.checkoutEnabled?'Checkout coming soon':money(p.cents)+' · Test checkout';
-    buy.disabled=working || owned || (!!account && (!catalog.checkoutEnabled || account.wallet.held));
+    buy.textContent=!account?'Sign in to buy':!catalog.checkoutEnabled?'Checkout coming soon':money(p.cents)+' · Test checkout';
+    buy.disabled=working || (!!account && (!catalog.checkoutEnabled || account.wallet.held));
   }
   for (const button of document.querySelectorAll('[data-reward]')) {
     const r=catalog.rewards.find(item=>item.id===button.dataset.reward), balance=account?.wallet.gems || 0;

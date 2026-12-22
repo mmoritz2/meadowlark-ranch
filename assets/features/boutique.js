@@ -1,4 +1,4 @@
-/* Feature package 'boutique' — New arrivals: 111 things to buy with coins and gems earned in play.
+/* Feature package 'boutique' — New arrivals: 122 things to buy with coins and gems earned in play.
    The list is assets/boutique-catalog.mjs (shared data, no code). This file only connects each kind of
    item to the system that already owns that part of the game:
      decor     -> G.tables.DECOR_CAT + the Build panel's own placing, moving and refunds
@@ -9,7 +9,6 @@
    Nothing here is random, timed or sold for real money, and nothing changes how fast a horse is.
    G.boutique = {items, cats, item, owned, worn, price, buy, use, off, place, row, wear}. */
 import {BOUTIQUE,BOUTIQUE_CATS,boutiqueItem,inBoutiqueCat,wearSlot} from '../boutique-catalog.mjs?v=boutique-1';
-import {PRODUCTS} from '../store-catalog.mjs';
 import {createBoutiqueKit} from '../boutique-kit.js?v=boutique-1';
 import {registerBoutiqueDecor} from '../boutique-decor.js?v=boutique-1';
 import {createBoutiqueWear} from '../boutique-wear.js?v=boutique-1';
@@ -51,12 +50,9 @@ export function install(G){
  const fresh=()=>S.fresh()||{},rideIdx=()=>G.horse.rideIdx();
  const priceTxt=i=>i.gems?i.gems+' 💎':i.coins.toLocaleString('en-US')+' 🪙';
  const count=(i,s)=>i.kind==='decor'?(s.decor||[]).filter(d=>d.t===i.id).length:i.kind==='building'?Object.values((s.land&&s.land.b)||{}).filter(b=>b.t===i.id).length:0;
- function owned(id,s=fresh()){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='decor'||i.kind==='building')return count(i,s)>0;if(i.kind==='horse')return !!(s.accInv&&s.accInv[id]);return !!(s.boutique&&s.boutique.own[id])||paidFor(id);}
+ function owned(id,s=fresh()){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='decor'||i.kind==='building')return count(i,s)>0;if(i.kind==='horse')return !!(s.accInv&&s.accInv[id]);return !!(s.boutique&&s.boutique.own[id]);}
  const outfitOn=(i,s)=>{const r=s.rider||{};return Object.keys(i.look).every(k=>String(r[k]||'').toLowerCase()===String(i.look[k]).toLowerCase());};
  function worn(id,s=fresh()){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='horse'){const h=(s.horses||[])[rideIdx()];return !!(h&&h.acc&&h.acc[i.slot]===id)&&(!TACKY(i.slot)||tackOn(h,i.slot));}if(i.kind==='outfit')return outfitOn(i,s);const k=wearSlot(i);return !!(k&&s.boutique&&s.boutique.wear[k]===id);}
- /* sample bundles bought in the test store come back as verified rights, never from the save */
- let looks=[];const paidFor=id=>looks.some(l=>PRODUCTS[l]&&PRODUCTS[l].items&&PRODUCTS[l].items.includes(id));
- G.on('commerceAccount',a=>{if(!a)return;looks=a.wallet&&a.wallet.held?[]:(a.looks||[]).slice();const s=fresh(),gone=Object.values((s.boutique||{wear:{}}).wear).filter(id=>!owned(id,s));if(gone.length)gone.forEach(off);});
  function buy(id,quiet){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='decor'||i.kind==='building')return place(id);if(i.kind==='horse'){const ok=G.mastery.buyAcc(id);if(ok&&TACKY(i.slot))use(id,true);return ok;}
   let ok=false,msg='';S.sync(s=>{s.boutique=s.boutique||{own:{},wear:{}};if(s.boutique.own[id]){msg='You already have the '+i.name+'.';return;}if(i.gems){if((s.gems||0)<i.gems){msg='You have '+(s.gems||0)+' of the '+i.gems+' 💎 for this.';return;}s.gems-=i.gems;}else{if((s.coins||0)<i.coins){msg='You have '+(s.coins||0).toLocaleString('en-US')+' of the '+i.coins.toLocaleString('en-US')+' 🪙 for this.';return;}s.coins-=i.coins;}s.boutique.own[id]=Date.now();ok=true;});
   if(ok){M.refreshWallet();G.sCoin();use(id,true);msg=i.name+' is yours.';}if(!quiet||!ok)toast(msg);return ok;}
