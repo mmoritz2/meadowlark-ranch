@@ -25,6 +25,7 @@
    writes no pass tier, no shop tab and no season store — those belong to 'seasons'.  Season
    tokens are only ever minted through payReward, so the carry-over rule stays in one place.
    Nothing runs at import time. */
+import {swapShelf,oldSeasonOfRow} from '../season-calendar.mjs?v=real-seasons-1';
 export const id='season-quests';
 
 /* The four houses. Each is a place that already exists in the valley with somebody already
@@ -115,9 +116,10 @@ export function install(G){
  const houseOf=id=>HOUSES.find(h=>h.id===id)||null;
  /* seasonNow() allocates, and the save ensure below runs on every read and every write, so
     the season key is cached and refreshed at the three moments it can possibly change. */
- let SKEY='', SDEF=T.SEASONS[0]||{id:'bloom',name:'Season',emoji:'🌸',tint:'#f2a0c8'}, SN=null;
- function refreshSeason(){ try{ SN=G.time.seasonNow(); SKEY=SN.key; SDEF=SN.def||SDEF; }catch(e){} return SN; }
+ let SKEY='', SDEF=T.SEASONS[0]||{id:'bloom',name:'Season',emoji:'🌸',tint:'#f2a0c8'}, SN=null, RKEY='';
+ function refreshSeason(){ try{ SN=G.time.seasonNow(); SKEY=SN.key; RKEY=SN.row.key; SDEF=SN.def||SDEF; }catch(e){} return SN; }
  refreshSeason();
+ let TOLD=SKEY;                                                      // the season whose book was last announced
  const book=()=>BOOKS[SDEF.id]||BOOKS.bloom;
  /* What the per-frame code needs to know without reading the save every frame: the minimap
     loop asks whether a post is yours on every draw, and dailyEvt fires for every stride of a
@@ -127,16 +129,34 @@ export function install(G){
   if(id==='lbPanel')U.renderLB(); else if(id==='questPanel')U.renderQuests(); else U.rerender(id); }catch(e){} };
 
  /* ---------- save shape ----------------------------------------------------------------
-    Both subtrees are per season and both are cleared by comparing keys rather than by
-    listening for the roll, because a player who was away for the whole of a season never
-    sees 'seasonRoll' fire at all — they simply come back to a different key. */
+    The pledge belongs to the 28-day row of prizes, whose points it counts, and the book to the
+    season. Both are found by comparing keys rather than by listening for the roll, because a
+    player who was away the whole time simply comes back to a different key. Neither is wiped:
+    the old pledge and the old book wait on a shelf, so a clock that is set back finds them, and
+    a book that was not finished goes on where it stopped when its season comes round again. */
+ const newBook=()=>({key:SKEY,sid:SDEF.id,idx:0,prog:0,claimed:{},unlocked:false,met:false});
+ const bookLen=sid=>(BOOKS[sid]||BOOKS.bloom).entries.length;
  S.ensure(s=>{
-  s.house=s.house||{id:null,key:SKEY,pts:0,seen:0,posts:{}};
-  if(s.house.key!==SKEY)s.house={id:null,key:SKEY,pts:0,seen:0,posts:{}};
+  const row=(s.pass&&s.pass.key)||RKEY;
+  s.house=s.house||{id:null,key:row,pts:0,seen:0,posts:{}};
+  if(s.house.key!==row){
+   s.house=swapShelf(s.houseRows=s.houseRows||{},s.house.key,s.house.id?s.house:null,row,40)||{id:null,pts:0,seen:0,posts:{}};
+   s.house.key=row;
+  }
   s.house.posts=s.house.posts||{};
-  s.seasonQ=s.seasonQ||{key:SKEY,idx:0,prog:0,claimed:{},unlocked:false,met:false};
-  if(s.seasonQ.key!==SKEY)s.seasonQ={key:SKEY,idx:0,prog:0,claimed:{},unlocked:false,met:false};
+  s.seasonQ=s.seasonQ||newBook();
+  if(s.seasonQ.key!==SKEY)turnBook(s);
+  s.seasonQ.sid=s.seasonQ.sid||SDEF.id;
  });
+ function turnBook(s){
+  const q=s.seasonQ, was=q.sid||oldSeasonOfRow(q.key), shelf=s.books=s.books||{}, closed=s.booksClosed=s.booksClosed||{};
+  if((q.idx||0)>=bookLen(was))closed[q.key]=1;
+  else if(q.idx||q.prog)shelf[was]=Object.assign({},q,{sid:was});
+  const back=shelf[SDEF.id];
+  if(closed[SKEY])s.seasonQ=Object.assign(newBook(),{idx:bookLen(SDEF.id),unlocked:true,met:true});       // this year's book is closed already
+  else if(back){delete shelf[SDEF.id];s.seasonQ=Object.assign({},back,{key:SKEY});}
+  else s.seasonQ=newBook();
+ }
 
  /* ---------- houses: points, the pledge, the standing ---------------------------------- */
  /* passAdd has no hook of its own, so house points are a watermark diff against the season
@@ -159,7 +179,7 @@ export function install(G){
       which is the whole reason anybody pledges at all. */
    s.house.id=h.id; s.house.pts=(s.pass&&s.pass.pts)||0; s.house.seen=s.house.pts; ok=true;
   });
-  if(already){ toast('🛡️ You already ride for '+(houseOf(already)||{}).name+' this season. It settles at the turn.'); return false; }
+  if(already){ toast('🛡️ You already ride for '+(houseOf(already)||{}).name+' now. You can choose anew when the next row of prizes begins.'); return false; }
   if(!ok)return false;
   CUR.house=h.id; try{G.sChime();}catch(e){}
   toast('🛡️ Pledged to '+h.name+' — '+h.emoji+' '+h.motto);
@@ -173,7 +193,7 @@ export function install(G){
  const REMOTE={};                                   // club mates who published a house over chat, name -> {h,p,at}
  function standings(s){
   s=s||fresh();
-  const day=Math.max(1,(SN&&SN.day)||1);
+  const day=Math.max(1,(SN&&SN.row&&SN.row.day)||1);
   const rows=HOUSES.map(h=>({h,pts:0,riders:[]}));
   const at=hid=>rows.find(r=>r.h.id===hid);
   for(const [nm,str] of (T.NEIGHBOURS||[])){
@@ -331,6 +351,9 @@ export function install(G){
  function notifyBookProgress(updates){
   for(const entry of updates||[])if(entry.completed)toast('🗓️ '+entry.label+' — done. Wick keeps the almanac west of the ranch yard.');
  }
+ /* The unfinished books on the shelf, said out loud so nobody thinks the work is gone. */
+ function waiting(s){ const l=Object.keys((s&&s.books)||{}).filter(k=>BOOKS[k]&&k!==SDEF.id); if(!l.length)return '';
+  return ' '+l.map(k=>'<b>'+esc(BOOKS[k].title)+'</b> is waiting too: Wick keeps your place until the '+esc((T.SEASONS.find(d=>d.id===k)||{}).name||'right season')+' comes round.').join(' '); }
  function flushQ(){
   if(pend<=0||CUR.done)return false;
   const n=pend;pend=0;let update=null;
@@ -363,7 +386,7 @@ export function install(G){
   S.sync(s=>{ if(G.trainingProgress?.pending?.()===true)return; const c=B.entries[s.seasonQ.idx||0]; if(!c||(s.seasonQ.prog||0)<c.goal)return;
    const r=Object.assign({},c.reward); M.payReward(s,r); paid=r;
    s.seasonQ.claimed[String(s.seasonQ.idx||0)]=1; s.seasonQ.idx=(s.seasonQ.idx||0)+1; s.seasonQ.prog=0;
-   if(s.seasonQ.idx>=B.entries.length&&!s.seasonQ.unlocked){ s.seasonQ.unlocked=true; opened=true; }
+   if(s.seasonQ.idx>=B.entries.length){ (s.booksClosed=s.booksClosed||{})[SKEY]=1; if(!s.seasonQ.unlocked){ s.seasonQ.unlocked=true; opened=true; } }
    credit(s); });
   if(!paid)return false;
   syncCur(); M.refreshWallet(); try{G.sGem();}catch(e){}
@@ -381,6 +404,9 @@ export function install(G){
    try{ G.hunts.setOpen(B.unlock,true); }catch(e){ console.error('hunt unlock '+B.unlock,e); }
   }
  }
+ /* A book closed earlier this season keeps its lanterns lit after the game was shut and opened. */
+ function openHunt(s){ const st=bookState(s); if(!st.B.unlock||!G.hunts||typeof G.hunts.setOpen!=='function')return;
+  if(!!G.hunts.isOpen(st.B.unlock)!==st.done)try{ G.hunts.setOpen(st.B.unlock,st.done,true); }catch(e){} }
  function bookDialogue(s){
   const st=bookState(s), B=st.B;
   let h='<div style="font-size:11px;color:#8c7a63;letter-spacing:.04em">📖 '+esc(B.emoji+' '+B.title)+' · '+esc(SDEF.name)+'</div>';
@@ -403,7 +429,7 @@ export function install(G){
   s=s||fresh();
   const R=G.horse&&G.horse.roster; if(!R||!R.seasonInfo||!SN)return [];
   const out=[], owned=new Set((s.horses||[]).map(h=>h.breed));
-  for(let n=Math.max(0,SN.n-3);n<SN.n;n++){
+  for(let n=SN.n-3;n<SN.n;n++){
    let I=null; try{I=R.seasonInfo(n);}catch(e){continue;}
    const key=I&&I.horses&&I.horses.banner; if(!key||out.some(o=>o.key===key))continue;
    out.push({key,n,def:I.def,label:(G.horse.breedLabel?G.horse.breedLabel(key):key),have:owned.has(key)});
@@ -441,8 +467,8 @@ export function install(G){
   s=fresh();
   const mine=myHouse(s), rows=standings(s), me=mine?rows.find(r=>r.h.id===mine.id):null;
   let h='<div class="passCard"><div class="ph"><b>🛡️ The four houses · '+esc(SDEF.emoji+' '+SDEF.name)+'</b>'
-   +'<span style="font-size:11px;color:#8c7a63">'+(SN?'day '+SN.day+' · '+SN.daysLeft+' day'+(SN.daysLeft===1?'':'s')+' to the count':'')+'</span></div>'
-   +'<div class="sub">Pledge to one house for the season. Every point you put on the season pass is your house\'s as well as yours, and the post out by your village pays its own riders '+POST_TOK+'🎟️ a day. The pledge clears when the season turns and you may swap then — not before.</div></div>';
+   +'<span style="font-size:11px;color:#8c7a63">'+(SN?'day '+SN.row.day+' of 28 · '+SN.row.daysLeft+' day'+(SN.row.daysLeft===1?'':'s')+' to the count':'')+'</span></div>'
+   +'<div class="sub">Pledge to one house for this row of prizes. Every point you put on the season pass is your house\'s as well as yours, and the post out by your village pays its own riders '+POST_TOK+'🎟️ a day. The pledge clears when the next row begins and you may swap then — not before.</div></div>';
   if(mine){
    h+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">'+esc(mine.emoji+' '+mine.name)+' · '+(me?'#'+me.rank+' of 4':'')+'</b>'
     +'<span style="width:100%;font-size:11.5px;color:#6b5a45">'+esc(mine.blurb)+'</span>'
@@ -450,14 +476,14 @@ export function install(G){
     +'<span class="bE">🎟️ post at '+esc(mine.town)+'</span>'
     +'<span class="bE">'+((s.house.posts||{})[mine.id]===G.time.dateKey()?'✅ collected today':'▫️ post not collected')+'</span></div>';
   }else{
-   h+='<div class="bGroup">Pledge for '+esc(SDEF.name)+'</div>';
+   h+='<div class="bGroup">Pledge to a house</div>';
    h+=HOUSES.map(x=>'<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">'+esc(x.emoji+' '+x.name)+'</b>'
     +'<span style="width:100%;font-size:11.5px;color:#6b5a45">'+esc(x.blurb)+'</span>'
     +'<span style="font-size:11px;color:#8c7a63">'+esc(x.town)+'</span>'
     +'<button class="claimBtn" data-fx="house:pledge:'+x.id+'">Ride for '+esc(x.name.replace('House ',''))+'</button></div>').join('');
   }
   h+='<div class="bGroup">The standing</div>'
-   +'<div style="font-size:11px;color:#8c7a63;margin-bottom:3px">The valley\'s own ranches are counted in — they pledge too, and their allegiance does not move from one season to the next. Club mates appear while they are riding.</div>';
+   +'<div style="font-size:11px;color:#8c7a63;margin-bottom:3px">The valley\'s own ranches are counted in — they pledge too, and their allegiance never moves. Club mates appear while they are riding.</div>';
   h+=rows.map((r,i)=>'<div class="clubRow'+(r.me?' me':'')+'">'+medal(i)+' <b>'+esc(r.h.emoji+' '+r.h.name)+'</b>'
    +'<span style="margin-left:auto;font-weight:700">'+(r.pts>=10000?(Math.round(r.pts/100)/10)+'k':r.pts)+'</span>'
    +'<span style="flex-basis:100%;font-size:11px;color:#8c7a63">'+esc(r.riders.slice(0,4).join(', '))+(r.riders.length>4?' +'+(r.riders.length-4)+' more':'')+'</span></div>').join('');
@@ -475,7 +501,8 @@ export function install(G){
   let h='<div class="passCard"><div class="ph"><b>'+esc(B.emoji+' '+B.title)+'</b>'
    +'<span style="font-size:11px;color:#8c7a63">'+esc(SDEF.name)+(SN?' · '+SN.daysLeft+' day'+(SN.daysLeft===1?'':'s')+' left':'')+'</span></div>'
    +'<div class="sub">'+esc(st.done?B.done:B.open)+'</div>'
-   +'<div class="sub" style="margin-top:4px">Wick keeps the almanac at the ranch, west of the yard. Four entries a season; the book starts again when the season turns.</div></div>';
+   +'<div class="sub" style="margin-top:4px">Wick keeps the almanac at the ranch, west of the yard. Four entries a season; the book starts again when its season comes round next year.'
+   +waiting(s)+'</div></div>';
   h+=B.entries.map((c,i)=>{
    const done=i<st.i, open=i===st.i, prog=open?Math.min(st.prog,c.goal):done?c.goal:0;
    return '<div class="qrow'+(done?' claimed':open&&prog>=c.goal?' done':'')+'"><span class="qico">'+(done?'✅':open?'🗓️':'🔒')+'</span>'
@@ -486,8 +513,8 @@ export function install(G){
     +(open&&prog>=c.goal?'<button class="claimBtn" data-fx="house:entry">Turn in</button>':'<span style="font-size:11px;color:#b8a888">'+esc(M.rewardLabel(c.reward)||'')+'</span>')+'</div>';
   }).join('');
   h+='<div class="bGroup">Your house</div>';
-  h+=mine?'<div class="evrow"><b>'+esc(mine.emoji+' '+mine.name)+'</b><span>'+Math.round((s.house&&s.house.pts)||0)+' house points this season</span><button data-fx="house:lb">🛡️ Standing</button></div>'
-        :'<div class="evrow"><span>No pledge yet — four houses are taking riders for '+esc(SDEF.name)+'.</span><button class="claimBtn" data-fx="house:lb">🛡️ Pledge</button></div>';
+  h+=mine?'<div class="evrow"><b>'+esc(mine.emoji+' '+mine.name)+'</b><span>'+Math.round((s.house&&s.house.pts)||0)+' house points in this row</span><button data-fx="house:lb">🛡️ Standing</button></div>'
+        :'<div class="evrow"><span>No pledge yet — four houses are taking riders.</span><button class="claimBtn" data-fx="house:lb">🛡️ Pledge</button></div>';
   /* Encores and the banner: both of these are other packages' machinery, read and reported. */
   h+='<div class="bGroup">Back this season</div>';
   if(bs){
@@ -526,19 +553,18 @@ export function install(G){
     reads the result off the finish and pays its own points for it. */
  G.on('courseFinish',(o)=>{ try{ if(!o||!o.ev||o.ev.id!=='gt')return; const n=GAUNTLET_HOUSE*Math.max(1,o.stars||1);
    let got=0; S.sync(s=>{ got=bonus(s,n); }); if(got)toast('🛡️ +'+got+' house points from the gauntlet.'); }catch(e){} });
- G.on('seasonRoll',(s,prev,next)=>{
-  refreshSeason();
-  /* The engine has already replaced s.pass; both subtrees start over with it so the new
-     season opens on an empty book and an unpledged rider. */
-  s.house={id:null,key:next||SKEY,pts:0,seen:(s.pass&&s.pass.pts)||0,posts:{}};
-  s.seasonQ={key:next||SKEY,idx:0,prog:0,claimed:{},unlocked:false,met:false};
-  CUR.house=null; pend=0; syncCur(s);
-  if(s.story?.era===2)setTimeout(()=>{ try{ const B=BOOKS[SDEF.id]||BOOKS.bloom; toast('🗓️ '+B.emoji+' '+B.title+' — Wick is at the ranch with a fresh page.'); }catch(e){} },3400);
+ G.on('seasonRoll',()=>{
+  /* Which pledge and which book are open is worked out by the save's own ensure (above), so all
+     that is left here is to look again and to say so when the book changed. */
+  refreshSeason(); const s=fresh();
+  CUR.house=(s.house&&s.house.id)||null; pend=0; syncCur(s); openHunt(s);
+  const turned=TOLD!==SKEY; TOLD=SKEY;
+  if(turned&&s.story?.era===2)setTimeout(()=>{ try{ const B=BOOKS[SDEF.id]||BOOKS.bloom; toast('🗓️ '+B.emoji+' '+B.title+' — Wick is at the ranch with a fresh page.'); }catch(e){} },3400);
  });
  G.on('boot',()=>{
   refreshSeason();
   S.sync(s=>{ credit(s); CUR.house=(s.house&&s.house.id)||null; syncCur(s); });
-  announceEncores();
+  openHunt(fresh()); announceEncores();
  });
  G.on('state',o=>{
   const s=fresh(), st=bookState(s), rows=standings(s), mine=s.house&&s.house.id;
@@ -572,5 +598,5 @@ export function install(G){
   bonus:n=>{let g=0;S.sync(s=>{g=bonus(s,n);});return g;},
   book,bookState,claimEntry,entryAt,entries,finish:finishBook,
   posts:POSTS,collectPost,wick:()=>wick,encores,bannerRow,bannerState,publishHouse,remotes:REMOTE,
-  season:()=>({key:SKEY,def:SDEF,n:SN?SN.n:0,day:SN?SN.day:1})};
+  season:()=>({key:SKEY,row:RKEY,def:SDEF,n:SN?SN.n:0,day:SN?SN.day:1})};
 }

@@ -56,7 +56,8 @@ import * as paidTack from './paid-tack.js?v=tack-summon-20261007';
      G.net    {SOCIAL, net, remotes, lbData, myName, isFriend, publish(topic,obj,opts),
                subscribe(topic), sendChat(text,extra), onMessage(topic,payloadStr), publishMyBoards,
                openProfile, chatMsg, showBubble, netConnect, topic(t), subs}
-     G.time   {seasonNow, weekKey, isoWeekKey(t), dateKey(t), marketDay, calMonth}
+     G.time   {seasonNow, passSeason(s), seasonByNumber(n), south, weekKey, isoWeekKey(t), dateKey(t), marketDay, calMonth}
+              the season follows the real date; seasonNow().row is the 28-day row of prizes
      G.course {get(), startCourse, cancelCourse, finishCourse, finishDressage, awardRibbons,
                judgeJump, weeklyFeatured, startDressage, startDrill, startRoundup, ARENA_LETTERS,
                DRESSAGE_TESTS, eventPar(ev), kinds{}}
@@ -90,7 +91,8 @@ import * as paidTack from './paid-tack.js?v=tack-summon-20261007';
      'ribbons'     (RB0)                  mutate RB0.rib (acc/lineOff/refusals default 0)
      'careAct'     (k,s,h)                an unknown care action (return true if handled)
      'dlg'         (def,s) -> html        extra html in an NPC's idle dialogue
-     'seasonRoll'  (s,prevKey,newKey)     'weekRoll' (s)      'passClaim' (sv,r,i,gold)
+     'seasonRoll'  (s,oldRow,newRow)      'weekRoll' (s)      'passClaim' (sv,r,i,gold)
+                   a new season or a new row of prizes; s is a copy to read, the save is written already
      'rebuild' ()  'attachTack' (h)  'coat' (h)   'grantHorse' (s,h,opts)   'foal' (s,foal,a,b,opts)
      'boot'        (s,BOOT_INFO)          end of installFeatures (BOOT_INFO={rolled,wkClosed})
      'state'       (o)                    render_game_to_text — APPEND keys only
@@ -174,13 +176,13 @@ import * as storyGuidance from './story-guidance.js?v=horse-training-plan-1-loon
 import * as screenInput from './screen-input.js?v=menus-publish-20261005';
 import * as missionReceipt from './mission-receipt.js?v=ranch-life-1';
 import * as dialogueFocus from './dialogue-focus.js?v=wild-bond-1';
-import * as account from './account-economy.js?v=living-oasis-1';
+import * as account from './account-economy.js?v=repairs-1';
 import * as commerce from './commerce.js?v=tack-summon-20261007';
 import * as petModels from './pet-models.js?v=b20261001b-loon-lake-4';   // each pet its own animal, walked where the camera sees it, the winged ones flying with you; portraits for the menus
 import * as market from './market-summon-keys-pets.js?v=tack-ceremony-20261007';
 import * as breeding from './breeding.js?v=final-ribbon-1';
 import * as ranch from './ranch.js?v=ranch-life-2';
-import * as world from './world.js?v=leather-plate-1';
+import * as world from './world.js?v=repairs-1';
 import * as clubs from './clubs-boards.js?v=identity-kept-1';
 import * as social from './social-play.js?v=riding-foundation-1-offline-expeditions-1';
 import * as clubActivities from './club-activities.js?v=club-rally-1';
@@ -190,11 +192,11 @@ import * as clubHerd from './club-herd.js?v=club-post-relay-1';
 import * as clubHerdUI from './club-herd-ui.js?v=club-herd-2';
 import * as clubFriends from './club-friends.js?v=club-rally-1';
 import * as clubChat from './club-chat.js?v=club-together-1';
-import * as seasons from './seasons.js?v=roundup-finish-1';
-import * as seasonHunts from './season-hunts.js?v=world-presentations-1-loon-lake-4';
-import * as seasonQuests from './season-quests.js?v=horse-training-plan-1';
-import * as ev2disc from './events2-disciplines.js?v=programme-club-regroup-1-loon-lake-4';
-import * as ev2ladder from './events2-ladder.js?v=programme-club-regroup-1';
+import * as seasons from './seasons.js?v=repairs-1';
+import * as seasonHunts from './season-hunts.js?v=repairs-1';
+import * as seasonQuests from './season-quests.js?v=repairs-1';
+import * as ev2disc from './events2-disciplines.js?v=repairs-1';
+import * as ev2ladder from './events2-ladder.js?v=repairs-1';
 import * as courseGuide from './course-guide.js?v=riding-foundation-1-formal-approach-resume-1-loon-lake-4';
 import * as wVistas from './world-vistas.js?v=coyote-macroform-5-landmark-stonework-1-standing-stones-1-hollowpeak-shore-2-connected-landforms-1-loon-lake-4-chalk-scour-1-keep-climbing-vines-1';
 import * as wFlora from './world-flora.js?v=coyote-macroform-5-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-loon-lake-4-final-environment-1';

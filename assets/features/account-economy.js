@@ -40,15 +40,15 @@ export function install(G){
   {v:'2026.08.28',icon:'🎫',title:'Race tickets and double stakes',
    body:'One race ticket a day with the daily gift. Spend it in 🏆 Events to double the coins on your next round — and a gem on top.'},
   {v:'2026.08.21',icon:'✨',title:'Double-gem weekends',
-   body:'The second and fourth weekend of every season pays double gems on everything you earn. The next one is listed under 📰 News and on the season pass.'},
+   body:'The second and fourth weekend of every row of prizes pays double gems on everything you earn. The next one is listed under 📰 News and on the season pass.'},
   {v:'2026.08.14',icon:'🎁',title:'A welcome week for new riders',
    body:'Seven days of gifts for a new ranch: coins, gems, keys and three pieces of tack. Find it in 📜 Quests → Welcome.'},
  ];
- /* Double-gem weekends: season days 13/14 and 27/28. SEASON_EPOCH is a Monday, so these are
-    the Saturday and Sunday of the second and fourth week. */
+ /* Double-gem weekends: days 13/14 and 27/28 of the 28-day reward row. A row begins on a Monday,
+    so these are the Saturday and Sunday of its second and fourth week. */
  const BONUS_DAYS=[13,14,27,28];
- function gemMul(t){const sn=G.time.seasonNow(t);return BONUS_DAYS.includes(sn.day)?2:1;}
- function nextBonus(t){const now=t||Date.now();const sn=G.time.seasonNow(now);for(const d of BONUS_DAYS){const st=sn.start+(d-1)*864e5;if(st+864e5>now)return st;}return sn.end+(BONUS_DAYS[0]-1)*864e5;}
+ function gemMul(t){const sn=G.time.seasonNow(t).row;return BONUS_DAYS.includes(sn.day)?2:1;}
+ function nextBonus(t){const now=t||Date.now();const sn=G.time.seasonNow(now).row;for(const d of BONUS_DAYS){const st=sn.start+(d-1)*864e5;if(st+864e5>now)return st;}return sn.end+(BONUS_DAYS[0]-1)*864e5;}
  /* Income tuning targets. Generosity is deliberately above a paid game's baseline. */
  const ECON={gemsPerDay:18,keyGems:8};
  /* The gem exchange — the sinks a premium currency is for, rescaled to this economy. */
@@ -158,9 +158,9 @@ export function install(G){
  /* News */
  function newsItems(s){
   const out=[]; const sn=G.time.seasonNow();
-  out.push({id:'season-'+sn.key,icon:sn.def.emoji,t:sn.start,title:sn.def.name+' — day '+sn.day,body:sn.def.desc+' '+sn.daysLeft+' days left in the season.'});
+  out.push({id:'season-'+sn.key,icon:sn.def.emoji,t:sn.start,title:sn.def.name,body:sn.def.desc+' It lasts until '+new Date(sn.end-1).toLocaleDateString(undefined,{month:'long',day:'numeric'})+', the same as outside your window.'});
   try{const f=G.course.weeklyFeatured();if(f&&f.length)out.push({id:'feat-'+G.time.weekKey(),icon:'🏆',t:Date.now()-864e5,title:'Featured this week: '+f.map(e=>e.name).join(', '),body:'Featured events pay half again on coins and ribbons count double toward the weekly tiers.'});}catch(e){}
-  const nb=nextBonus(); out.push({id:'x2-'+new Date(nb).toDateString(),icon:'✨',t:nb-3*864e5,title:gemMul()>1?'Double-gem weekend is ON':'Next double-gem weekend: '+new Date(nb).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}),body:'Every gem earned on the second and fourth weekend of a season counts twice — dailies, events, chests, the daily gift, all of it.'});
+  const nb=nextBonus(); out.push({id:'x2-'+new Date(nb).toDateString(),icon:'✨',t:nb-3*864e5,title:gemMul()>1?'Double-gem weekend is ON':'Next double-gem weekend: '+new Date(nb).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}),body:'Every gem earned on the second and fourth weekend of a row of prizes counts twice — dailies, events, chests, the daily gift, all of it.'});
   if(s.cal&&s.cal.m===G.time.calMonth())out.push({id:'cal-'+s.cal.m,icon:'🗓️',t:Date.now()-2*864e5,title:'Month calendar: day '+(s.cal.i||0)+' of 28 open',body:'A gift a day for turning up; the big ones on days 7, 14, 21 and 28. Collect in 🏅 → Week.'});
   for(const n of NEWS)out.push({id:'news-'+n.v,icon:n.icon,t:Date.parse(n.v.replace(/\./g,'-')),title:n.title,body:n.body,v:n.v,reward:n.reward});
   out.sort((a,b)=>(b.t||0)-(a.t||0));
@@ -361,7 +361,8 @@ export function install(G){
     const q=Q?Q.get():(s.quality||'high');
     h+='<div class="setRow"><span class="lbl">Quality<span class="sub">Low is smoothest, High is prettiest</span></span>'+['low','medium','high'].map(k=>'<button data-fx="acct:quality:'+k+'" class="'+(q===k?'claimBtn':'')+'">'+k[0].toUpperCase()+k.slice(1)+'</button>').join('')+'</div>'
      +'<div class="setRow"><span class="lbl">Glow (bloom)<span class="sub">Sunlight through the dust; off on Low</span></span><button data-fx="acct:bloom">'+(Q&&Q.bloom()?'✨ On — turn off':'Off — turn on')+'</button></div>'
-     +'<div class="setRow"><span class="lbl">Auto-adjust<span class="sub">Step down a tier when the frame rate drops</span></span><button data-fx="acct:autoq">'+(s.qualityLocked?'Off — turn on':'✅ On — keep my choice')+'</button></div>';
+     +'<div class="setRow"><span class="lbl">Auto-adjust<span class="sub">Step down a tier when the frame rate drops</span></span><button data-fx="acct:autoq">'+(s.qualityLocked?'Off — turn on':'✅ On — keep my choice')+'</button></div>'
+     +'<div class="setRow"><span class="lbl">Seasons<span class="sub">The same as outside your window. Which half of the world do you live in?</span></span>'+[[0,'Northern half'],[1,'Southern half']].map(([v,l])=>'<button data-fx="sn:south:'+v+'" class="'+(!!s.south===!!v?'claimBtn':'')+'">'+l+'</button>').join('')+'</div>';
    }else if(setTab==='controls'){
     h+='<span style="font-size:11px;color:#8c7a63">Tap Remap, then press the key you want. Panel keys change at once; the rest apply on your next visit. Riding keys are fixed.</span>';
     h+=Object.keys(KEY_LABELS).map(k=>{const code=liveMap[k]||'';const def=code===T.KEYMAP[k];return '<div class="setRow"><span class="lbl">'+KEY_LABELS[k]+'</span><kbd>'+esc(String(code).replace(/^Key|^Digit/,'').replace('ShiftLeft','Shift').replace('Enter','↵'))+'</kbd><button data-fx="acct:remap:'+k+'" '+(pendingRemap===k?'class="claimBtn"':'')+'>'+(pendingRemap===k?'Press a key…':'Remap')+'</button>'+(def?'':'<button data-fx="acct:unmap:'+k+'" title="Back to default">↺</button>')+'</div>';}).join('');
@@ -527,7 +528,7 @@ export function install(G){
    +'<div class="crow" style="gap:5px;flex-wrap:wrap;margin-top:4px">'+(chips.length?chips.join(''):'<span class="bE">none yet this week</span>')+'</div>'
    +'<div class="sub" style="margin-top:5px">A horse level is worth twice the new level; a stat rise, the value reached; a daily quest 10 and the umbrella 40; forage 1–4 by rarity (shop food none); a tack level, one per rarity star; a ribbon, one each (four a race); every 10💎 spent, one.</div></div>';
  });
- U.passRow(s=>{const nb=nextBonus();return '<div class="evrow">✨ <b>Double-gem weekend</b><span>'+(gemMul()>1?'on now — every gem counts twice':'next on '+new Date(nb).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+' (season days 13–14 and 27–28)')+'</span></div>';});
+ U.passRow(s=>{const nb=nextBonus();return '<div class="evrow">✨ <b>Double-gem weekend</b><span>'+(gemMul()>1?'on now — every gem counts twice':'next on '+new Date(nb).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+' (the second and fourth weekend of a row)')+'</span></div>';});
 
  /* ---- 5i. Quests: the welcome week --------------------------------------------------- */
  (function(){

@@ -391,7 +391,7 @@ export function install(G){
   if(src==='breed'){const r=VARIANT_RECIPES.find(x=>x.child===b[0]);return '💞 Bred from '+(r?esc(r.hint):'a rare pairing');}
   return SRC_LABEL[src]||src;}
  function seasonHorses(sid){return NEW_BREEDS.filter(r=>r[7].season===sid).reduce((o,r)=>{o[r[7].role]=r[0];return o;},{});}
- function seasonInfo(n){const now=G.time.seasonNow();const k=n==null?now.n:n;const d=T.SEASONS[k%T.SEASONS.length];const start=now.start+(k-now.n)*28*864e5;return {n:k,key:'S'+k,def:d,start,end:start+28*864e5,horses:seasonHorses(d.id)};}
+ function seasonInfo(n){const Y=G.time.seasonByNumber(n==null?G.time.seasonNow().n:n);return {n:Y.n,key:Y.key,def:T.SEASONS.find(d=>d.id===Y.id),start:Y.start,end:Y.end,horses:seasonHorses(Y.id)};}   // seasons of the real year (assets/season-calendar.mjs)
 
  /* Exclusives: one copy per (horse, period). Other packages call this from their own claims. */
  function grantExclusive(s,key,period,why){
@@ -404,8 +404,16 @@ export function install(G){
   return h;
  }
  function grantSeasonHorse(s,role){
-  const now=G.time.seasonNow(), SH=seasonHorses(now.def.id), key=SH[role]; if(!key)return null;
-  return grantExclusive(s,key,now.key,'🎟️ '+now.def.name+' '+role+' horse');
+  /* The horse of the season this row of prizes belongs to. A season has more than one row, so when
+     that horse is here already the tier brings one from another season that is not, and a rider who
+     has them all gets gems instead: a tier that says "horse" never pays nothing. */
+  const R=G.time.passSeason(s), why='🎟️ '+R.def.name+' '+role+' horse';
+  const have=k=>s.horses.some(x=>x.breed===k)||Object.keys((s.roster&&s.roster.exclusives)||{}).some(t=>t.startsWith(k+':'));
+  const all=T.SEASONS.map(d=>d.id), at=all.indexOf(R.id), list=all.slice(at).concat(all.slice(0,at)).map(id=>seasonHorses(id)[role]).filter(Boolean);
+  const key=list.find(k=>!have(k));
+  if(key)return grantExclusive(s,key,R.period,why);
+  G.money.payReward(s,{g:10}); s.inbox=s.inbox||[]; s.inbox.push({t:Date.now(),kind:'gift',text:'🎟️ You already have every '+role+' horse of the four seasons. Here are 10💎 instead.'});
+  return null;
  }
 
  /* ---- 4. save shape -------------------------------------------------------------------- */
@@ -742,7 +750,7 @@ export function install(G){
  });
  function seasonCall(){
   const now=G.time.seasonNow(), SH=seasonHorses(now.def.id); if(!SH.banner){toast('No banner horse this season.');return;}
-  const past=[]; for(let n=Math.max(0,now.n-3);n<now.n;n++){const I=seasonInfo(n);if(I.horses.banner&&past.indexOf(I.horses.banner)<0)past.push(I.horses.banner);}
+  const past=[]; for(let n=now.n-3;n<now.n;n++){const I=seasonInfo(n);if(I.horses.banner&&past.indexOf(I.horses.banner)<0)past.push(I.horses.banner);}
   let msg='',ok=false,key=null;
   G.save.sync(s=>{
    if((s.gems||0)<SEASON_CALL_GEMS){msg='A Season Call costs '+SEASON_CALL_GEMS+'💎 — gems come from events and quests.';return;}
@@ -828,7 +836,7 @@ export function install(G){
    html+='<div style="font-size:11px;color:#8c7a63;margin-top:6px">Breeding is in the 🛍️ Shop → 💞 Breed tab; both parents need 60+ bond.</div>';
   }else{
    const now=G.time.seasonNow(), SH=seasonHorses(now.def.id), pity=(s.roster&&s.roster.seasonPity)||0, claimed=(s.roster&&s.roster.exclusives)||{};
-   html+='<div style="font-size:12px;margin:4px 0">'+now.def.emoji+' <b>'+esc(now.def.name)+'</b> · day '+now.day+' of 28 · three horses every season, earned in play, and a limited one that comes back another year.</div>';
+   html+='<div style="font-size:12px;margin:4px 0">'+now.def.emoji+' <b>'+esc(now.def.name)+'</b> · until '+new Date(now.end-1).toLocaleDateString(undefined,{month:'long',day:'numeric'})+' · three horses every season, earned in play, and a limited one that comes back another year.</div>';
    for(const role of ['pass','deluxe','banner']){const k=SH[role],b=k&&byKey(k);if(!b)continue;const got=Object.keys(claimed).some(x=>x.startsWith(k+':'))||s.horses.some(x=>x.breed===k);
     html+='<div class="evrow'+(got?' done':'')+'">'+icoOf(b)+' <b>'+esc(b[1])+'</b>'+badgeOf(b)+'<span><span style="color:#d9a520;letter-spacing:-2px">'+STAR.repeat(starsOfBreed(b))+'</span> '+({pass:'🎟️ free track · tier 30',deluxe:'🎟️ gold track · tier 20',banner:'✨ Season Call · '+SEASON_CALL_GEMS+'💎'}[role])+(b[7].traits?' · '+b[7].traits.map(t=>TRAITS[t]?TRAITS[t].icon+' '+TRAITS[t].label:t).join(', '):'')+(got?' · yours':'')+'</span>'
      +(role==='banner'?'<button data-fx="roster:call"'+((s.gems||0)<SEASON_CALL_GEMS?' disabled':'')+'>'+SEASON_CALL_GEMS+' 💎</button>':'')+'</div>';}
@@ -836,7 +844,7 @@ export function install(G){
    html+='<div style="font-size:12px;color:#8c7a63;margin:8px 0 2px">🗓️ Release calendar</div>';
    for(let n=now.n;n<now.n+4;n++){const I=seasonInfo(n);const d=new Date(I.start);
     html+='<div class="evrow'+(n===now.n?' done':'')+'">'+I.def.emoji+' <b>'+esc(I.def.name)+'</b><span>'+d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+['pass','deluxe','banner'].map(r=>{const b=byKey(I.horses[r]);return b?esc(b[1]):'';}).filter(Boolean).join(' · ')+'</span></div>';}
-   const ret=[];for(let n=Math.max(0,now.n-3);n<now.n;n++){const I=seasonInfo(n);if(I.horses.banner)ret.push(I.horses.banner);}
+   const ret=[];for(let n=now.n-3;n<now.n;n++){const I=seasonInfo(n);if(I.horses.banner)ret.push(I.horses.banner);}
    html+='<div style="font-size:11px;color:#8c7a63;margin-top:4px">Returning this season: '+(ret.length?ret.map(k=>esc(byKey(k)[1])).join(', '):'none yet — the first season\'s banner horse returns next season')+'</div>';
   }
   return html;

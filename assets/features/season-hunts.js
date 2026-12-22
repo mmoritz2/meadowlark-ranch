@@ -27,6 +27,7 @@
    Everything here is findable with no menu open: map pins per quarter, minimap sparks at sixty
    metres, a physical board you press E at, hoofprints in the dirt, and a toast when you are
    close. The Hunts tab is a summary of what the world is already telling you. */
+import {swapShelf} from '../season-calendar.mjs?v=real-seasons-1';
 export const id='season-hunts';
 export function install(G){
  const THREE=G.THREE, scene=G.scene, $=G.$;
@@ -42,15 +43,17 @@ export function install(G){
  function hash32(str){let h=0x811c9dc5|0;str=String(str);for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193);}return Math.abs(h)||1;}
  function lcg(seed){let k=hash32(seed);return()=>((k=(k*1103515245+12345)%2147483647)/2147483647);}
  const P={}; G.hunts=P;                                   // this package's live state, for QA and for its two siblings
- const season=()=>{try{return G.time.seasonNow();}catch(e){return {n:0,key:'S0',day:1,def:(T.SEASONS&&T.SEASONS[0])||{id:'bloom'}};}};
+ const season=()=>{try{return G.time.seasonNow();}catch(e){return {n:0,key:'S0',day:1,end:0,def:(T.SEASONS&&T.SEASONS[0])||{id:'bloom'}};}};
  const seasonId=()=>{const d=season().def;return d?d.id:'bloom';};
 
  /* ================= save ================= */
- /* s.hunt.seed stamps which season+week the finds belong to. The reset decision lives in
-    refresh(), not here: an ensure runs on every read and must never decide anything. */
+ /* s.hunt.seed stamps which week the finds belong to. The reset decision lives in refresh(), not
+    here: an ensure runs on every read and must never decide anything. Older saves carry the row's
+    key in front of the week; only the week counts now. */
  S.ensure(s=>{
   s.hunt=s.hunt||{seed:'',got:{},done:{},sets:0};
   s.hunt.got=s.hunt.got||{}; s.hunt.done=s.hunt.done||{};
+  if(String(s.hunt.seed).indexOf('|')>=0)s.hunt.seed=String(s.hunt.seed).split('|').pop();
   s.bounty=s.bounty||{key:'',done:[],home:0,kept:0};
   s.bounty.done=s.bounty.done||[];
  });
@@ -113,9 +116,11 @@ export function install(G){
  /* Deliberately not the built-in 'coll' path: that hard-codes COLL_SETS and writes s.sets. A
     hunt owns its own save, its own reward ladder and its own week. */
  const HUNTS=[];
- const huntSeed=def=>def.id+'|'+season().key+'|'+G.time.isoWeekKey();
- const weekStamp=()=>season().key+'|'+G.time.isoWeekKey();
- const shouldLive=h=>h.def.season===seasonId()&&(h.def.gated?!!P.open[h.def.id]:true);
+ const huntSeed=def=>def.id+'|'+G.time.isoWeekKey();
+ const weekStamp=()=>G.time.isoWeekKey();
+ /* A hunt somebody has begun stays out until Monday, also when its season ends on a Wednesday. */
+ const begun=h=>!!h.begun;
+ const shouldLive=h=>(h.def.season===seasonId()&&(h.def.gated?!!P.open[h.def.id]:true))||begun(h);
  function makeHunt(def){
   const h={def,items:[],live:false,built:false,geo:null,mat:null};
   /* One map pin per zone, no exact spot and no label: it says WHICH quarter to ride to, which is
@@ -195,6 +200,7 @@ export function install(G){
   const def=h.def;
   it.got=true; it.reach=0.01; if(it.g)it.g.visible=false;   // left in things: splicing mid-tickThings is how you drop a frame
   let cnt=0,all=false,extra=null;
+  h.begun=true;
   S.sync(s=>{
    const got=gotList(s,def);
    if(got.indexOf(it.i)<0)got.push(it.i);
@@ -218,8 +224,16 @@ export function install(G){
   if(!force&&stamp===laidFor&&HUNTS.every(h=>h.live===shouldLive(h)))return;
   if(stamp!==laidFor||force){
    laidFor=stamp;
-   S.sync(s=>{if(s.hunt.seed!==stamp){s.hunt.seed=stamp;s.hunt.got={};s.hunt.done={};}});
-   for(const h of HUNTS)if(h.live)clearHunt(h);
+   /* The finds of the old week go on a shelf: a clock set forward and back finds them again, so
+      nothing is paid twice and nobody has to look for the same egg twice. */
+   let mine={};
+   S.sync(s=>{const H=s.hunt;
+    if(H.seed!==stamp){
+     const some=Object.keys(H.got).some(k=>(H.got[k]||[]).length), back=swapShelf(H.weeks=H.weeks||{},H.seed,some?{g:H.got,d:H.done}:null,stamp);
+     H.seed=stamp;H.got=(back&&back.g)||{};H.done=(back&&back.d)||{};
+    }
+    mine=H.got;});
+   for(const h of HUNTS){const n=(mine[h.def.id]||[]).length;h.begun=n>0&&n<h.def.n;if(h.live)clearHunt(h);}
   }
   for(const h of HUNTS){
    const want=shouldLive(h);
@@ -229,8 +243,8 @@ export function install(G){
  }
  /* The seam with season-quests: it owns the festival questline, this owns the lanterns, and the
     only thing that crosses is a boolean. Neither of us reads the other's save. */
- P.setOpen=(id,on)=>{const h=byId(id);if(!h)return false;P.open[id]=!!on;refresh();
-  if(on&&h.live)toast(h.def.glyph+' '+h.def.opened);
+ P.setOpen=(id,on,quiet)=>{const h=byId(id);if(!h)return false;P.open[id]=!!on;refresh();
+  if(on&&h.live&&!quiet)toast(h.def.glyph+' '+h.def.opened);
   return h.live;};
  P.isOpen=id=>!!P.open[id];
  P.items=id=>{const h=byId(id);return h?h.items.slice():[];};
@@ -573,10 +587,10 @@ export function install(G){
   const row=(ico,title,pct,right,sub)=>'<div class="qrow'+(pct>=100?' claimed':'')+'"><span class="qico">'+ico+'</span><span class="qmain"><b>'+title+'</b>'
    +(sub?'<span style="font-size:11px;color:#8c7a63;font-weight:600">'+sub+'</span>':'')
    +'<span class="qbar"><span class="qfill" style="width:'+Math.max(0,Math.min(100,pct))+'%"></span></span></span><span style="font-size:11px;color:#8c7a63">'+right+'</span></div>';
-  let html='<span style="font-size:12px;color:#8c7a63">'+(def.emoji||'')+' '+(def.name||'')+' · day '+S0.day+' of 28. Hidden pieces move every Monday and are in the same places for everyone in your club. Press M — every quarter with something still in it carries a pin.</span>';
+  let html='<span style="font-size:12px;color:#8c7a63">'+(def.emoji||'')+' '+(def.name||'')+' · until '+new Date(S0.end-1).toLocaleDateString(undefined,{month:'long',day:'numeric'})+'. Hidden pieces move every Monday and are in the same places for everyone in your club. Press M — every quarter with something still in it carries a pin.</span>';
   for(const h of HUNTS){
    const d=h.def, got=((s.hunt&&s.hunt.got&&s.hunt.got[d.id])||[]).length;
-   const mine=d.season===seasonId(), locked=d.gated&&!P.open[d.id];
+   const mine=d.season===seasonId()||begun(h), locked=d.gated&&!P.open[d.id]&&!begun(h);
    const zones=h.live?ZONES.filter(z=>h.items.some(it=>it.zone===z.id&&!it.got)).map(z=>z.label.split(' ').slice(1).join(' ')).join(' · '):'';
    html+=row(d.glyph,d.label,mine?got/d.n*100:0,
     mine?(locked?'🔒':got+'/'+d.n):'out of season',

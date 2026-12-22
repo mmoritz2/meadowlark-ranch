@@ -704,7 +704,7 @@ export function install(G){
  /* The game tells you for ten levels that you are working toward the Basin Championship and then
     hands you a slightly richer jumping round with nothing at the end of it. The Final gets a
     standings table, a season, and a title that is written down and can be defended. */
- function seasonKey(){ try{const sn=G.time.seasonNow();return (sn&&sn.def&&sn.def.id||'season')+'-'+new Date().getFullYear();}catch(e){return 'season';} }
+ function seasonKey(){ try{return G.time.seasonNow().key;}catch(e){return 'season';} }   // 'frost-2026' runs on through January and February
  function finalStandings(myScore){
   const k=seasonKey();
   const rows=T.NEIGHBOURS.map(([nm,str])=>({n:nm,v:+clamp(0.58+0.36*hash('champ'+k+nm)*Math.min(1.25,str),0,0.99).toFixed(3)}));
