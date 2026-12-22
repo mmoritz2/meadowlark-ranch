@@ -404,6 +404,15 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
     #endif`);};copy.customProgramCacheKey=()=> 'collection-neutral-leather-v2';copy.userData.collectionNeutralLeather=true;}
    resources.add(copy);return copy;}
  function overrideMaterial(object,d,slot){if(!object)return;object.traverse(o=>{if(!o.isMesh)return;const original=o.material,old=Array.isArray(original)?original:[original];if(slot==='saddle'&&old.includes(tack.saddle?.userData.mats?.pad))return;const next=old.map(mat=>styledMaterial(mat,d));o.material=Array.isArray(original)?next:next[0];overrides.push({object:o,original,next,colors:next.map(m=>m.color.clone()),roughness:next.map(m=>m.roughness),slot});});}
+ // A long loose mane (geometry.userData.nativeReinOverMane) falls over the resting rein: from the shoulder upwards the
+ // rein is sorted a hand's breadth further from the eye, so no short end of it shows between the locks.
+ function underLongMane(material){
+  let long=false;rig.scene?.traverse(o=>{long=long||Number(o.geometry?.userData?.nativeReinOverMane)>0;});if(!long)return material;
+  const own=material.clone(),before=material.onBeforeCompile,key=material.customProgramCacheKey?.()||'';resources.add(own);
+  own.onBeforeCompile=function(shader,renderer){before?.call(this,shader,renderer);shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ {vec4 trUnder=projectionMatrix*vec4(mvPosition.xyz*(1.0+.09*smoothstep(.35,.42,uv.y)/max(length(mvPosition.xyz),.2)),1.0);gl_Position.z=trUnder.z/trUnder.w*gl_Position.w;}`);};
+  own.customProgramCacheKey=()=>key+'|rein-under-mane';return own;
+ }
  // Basic resting reins are original rounded ribbons around actual coat
  // sections. Only bit/contact weights come from the hidden native guide;
  // no source tack positions, indices, UVs, maps or display mesh are copied.
@@ -429,7 +438,7 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
    }
   }
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);
-  withWeights(p=>{for(let i=0;i<nativeBits.length;i++)if(p.distanceTo(nativeBits[i])<.018)return nativeBitWeights[i];return null;},()=>{restingReins=skinGeo(geo,material,'bridle','Basic draped leather reins');});
+  withWeights(p=>{for(let i=0;i<nativeBits.length;i++)if(p.distanceTo(nativeBits[i])<.018)return nativeBitWeights[i];return null;},()=>{restingReins=skinGeo(geo,underLongMane(material),'bridle','Basic draped leather reins');});
   restingReins.userData.originalBasicReins={widthM:width,segments:count,paths};
   stats.pieces.bridle.vertices+=vertices.length/3;stats.pieces.bridle.triangles+=indices.length/3;stats.restingReins={triangles:indices.length/3,vertices:vertices.length/3,mode:state.reinsMode,originalBasic:true};
  }
