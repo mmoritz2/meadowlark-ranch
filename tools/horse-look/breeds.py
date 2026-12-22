@@ -9,6 +9,8 @@ Later breeds also have:
 frame: bone lengths against the source horse (legs and neck as factors, back in metres).
 arch, instead of topline: slope of the crest at the withers and at the poll in degrees, and how
 far each of the two directions reaches along it; poll lifts or lowers its end.
+neck.gullet: the underside as a drawn line (how deep the hollow, at what height, how far it reaches,
+how full the neck stands above the breast), in metres; the head then ends at the crease behind the jaw.
 back: withers, dip behind them and loin, in metres; quarters.slope: + level croup, - falling one;
 quarters.point: the point of the buttock; barrel.tuck: how far the flank is drawn up.
 head: size of the whole head, dish (- dished) and nose (+ convex), brow, curl of the ear tips.
@@ -59,7 +61,7 @@ BREEDS = {
     # arched neck, clean dry bone, a small noble head with large dark eyes, and hair to its knees.
     'pegasus': dict(
         proud=True, withers=1.68, frame=dict(legs=1.01, neck=1.28, back=-.095), carriage=[7, 11, 8, -7, -13, -14], arch=(49, -2, .42, .45), poll=.006,
-        back=dict(withers=.028, dip=.0, loin=.006), neck=dict(under=(1.06, .90, .90), side=(1.14, 1.05, .86), throat=.95, slim=.105),
+        back=dict(withers=.028, dip=.0, loin=.006), neck=dict(under=(1.06, .90, .90), side=(1.14, 1.05, .86), throat=.20, slim=.105, gullet=(.055, 1.70, .24, .028)),
         chest=dict(deep=.055, wide=1.15, prow=.045, shoulder=.022), barrel=dict(wide=1.12, deep=.038, tuck=.014, flank=.034), quarters=dict(wide=1.13, round=.019, back=.004, slope=-.005, full=.026, ham=.018), dock=-.010,
         legs=dict(arm=1.18, knee=1.07, cannon=1.04, fetlock=1.06, hoof=1.05, gaskin=1.24, hock=1.07),
         head=dict(size=1.015, length=.985, width=.98, jowl=1.04, muzzle=.92, dish=-.004, brow=.002, ears=.86, eye=1.22),

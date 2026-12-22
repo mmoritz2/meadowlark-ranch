@@ -96,6 +96,10 @@ class Field:
         q_ = q_ - fine * np.where(h > 0, h * .9, h * 1.5)
         q[:, 1] += q_ * dy; q[:, 2] += q_ * dz
         q[:, 0] += w * (prof(n['side'], t) - 1) * x * (1 - .25 * smooth(.10, .2, h)) - fine * x
+        if n.get('gullet'):
+            # the underside is drawn as well, by height above the ground: hollow below the jaw, full again above the breast
+            deep, at, reach, full = n['gullet']; Y = p[:, 1]; u = (p[:, 2] - np.interp(Y, *self.front) + .30) / .30
+            q[:, 2] -= smooth(0, 1, u) * (1 - self.head_weight(r)) * smooth(.30, .46, z) * (deep * g(Y, at, reach) - full * g(Y, 1.30, .17))
         # --- trunk ------------------------------------------------------------
         k = b.get('back', {}); top = smooth(1.42, 1.64, y)     # withers, the dip behind them, the loin
         q[:, 1] += top * (k.get('withers', 0) * g(z, .24, .17) * (1 - smooth(.0, .30, t)) - k.get('dip', 0) * g(z, -.12, .20) + k.get('loin', 0) * g(z, -.38, .16))
@@ -168,6 +172,10 @@ class Field:
                 rows = np.array(rows); rows[:, [0, 2]] = np.stack([np.convolve(np.pad(rows[:, k], 1, 'edge'), [.25, .5, .25], 'valid') for k in (0, 2)], 1)
                 self.limbs[(s, front)] = rows
         self.draw_arch(body_r)
+        if self.b['neck'].get('gullet'):
+            # the front edge of the neck as it is carried, from the breast to the throat
+            c = self.carried['parts'][BODY]['p']; m = (self.head_weight(body_r) < .25) & (np.abs(body_r[:, 0]) < .10) & (c[:, 1] > 1.0) & (c[:, 2] > .4); Y = np.arange(1.05, c[m, 1].max(), .03)
+            Z = np.array([c[m, 2][np.abs(c[m, 1] - v) < .035].max(initial=0) for v in Y]); ok = Z > 0; Y, Z = Y[ok], Z[ok]; self.front = Y, np.convolve(np.pad(Z, 2, 'edge'), [.1, .2, .4, .2, .1], 'valid')
         op = self.carried['operators'][self.h.index['head_019']] @ np.linalg.inv(self.h.rest['operators'][self.h.index['head_019']])
         self.face1 = self.face0 @ op[:3, :3].T
         self.ear_dir = {}
@@ -181,7 +189,11 @@ class Field:
 
     def head_weight(self, r):
         l = (r - self.head0) @ self.face0.T
-        return smooth(-.02, .10, l[:, 0] + .35 * np.maximum(0, l[:, 2]) + .0) * (r[:, 2] > .8)
+        w = smooth(-.02, .10, l[:, 0] + .35 * np.maximum(0, l[:, 2]) + .0) * (r[:, 2] > .8)
+        if self.b['neck'].get('gullet'):
+            # the head ends at the crease behind the jaw: the skin over the windpipe below it belongs to the neck and bends with it
+            crease = np.interp(r[:, 1], [1.50, 1.765, 2.0], [1.08, .985, 1.005]); w = w * (1 - (1 - smooth(-.070, .004, r[:, 2] - crease)) * (1 - smooth(1.94, 2.08, r[:, 1])))
+        return w
 
 
 def stance(horse):
@@ -271,6 +283,7 @@ def build(horse, breed):
     F = Field(horse, breed); body = horse.meshes[BODY]; r = [q['p'] for q in horse.rest['parts']]; F.prepare(r[BODY])
     base = [F.warp(r[i], F.carried['parts'][i]['p']) for i in range(5)]
     x, y, z = r[BODY].T; fold = np.exp(-(((z - .66) / .17) ** 2 + ((y - 1.40) / .19) ** 2) ** 2); base[BODY] = relax(horse, base[BODY], fold, 26)
+    if breed['neck'].get('gullet'): base[BODY] = relax(horse, base[BODY], np.exp(-(((z - .94) / .085) ** 2 + ((y - 1.70) / .10) ** 2) ** 2) * (1 - .7 * F.head_weight(r[BODY])), 14)     # one soft bend from the jaw into the windpipe
     neck = (z > .30) & (z < 1.03) & (y > 1.10) & (parts(horse) == 0)
     if breed.get('frame'): base[BODY] = untangle(horse, base[BODY], neck)
     n0 = smooth_normals(r[BODY], body['indices'], horse.share); nb = smooth_normals(base[BODY], body['indices'], horse.share)
