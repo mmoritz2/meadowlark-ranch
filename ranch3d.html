@@ -648,7 +648,7 @@ body.touch #stickZone{display:block}
   "./assets/meadow-cover.js?v=grass-ribbon-5-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/meadow-cover.js?v=middle-point-rows-1",
   "./assets/meadow-cover.js?v=vibrant-countryside-2": "./assets/meadow-cover.js?v=middle-point-rows-1",
   "./assets/meadow-cover.js": "./assets/meadow-cover.js?v=middle-point-rows-1",
-  "./assets/mixed-sward.mjs?v=grass-ribbon-5-commons-landscape-1-grazed-natural-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/mixed-sward.mjs?v=hollowpeak-thaw-floor-1",
+  "./assets/mixed-sward.mjs?v=grass-ribbon-5-commons-landscape-1-grazed-natural-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/mixed-sward.mjs?v=finished-rows-1",
   "./assets/features/world-flora.js?v=coyote-macroform-5-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-loon-lake-4-final-environment-1": "./assets/features/world-flora.js?v=desert-plant-cells-1",
   "./assets/features/world-flora.js?v=hollowpeak-connected-runtime-1-ocotillo-bank-culling-1": "./assets/features/world-flora.js?v=desert-plant-cells-1",
   "./assets/features/world-flora.js?v=hollowpeak-connected-runtime-1-agave-bank-culling-1": "./assets/features/world-flora.js?v=desert-plant-cells-1",
@@ -675,8 +675,8 @@ body.touch #stickZone{display:block}
   "./assets/native-horse-motion.js": "./assets/native-horse-motion.js?v=runaway-native-lod-1-horse-surface-1",
   "./assets/pasture-lighting.mjs?v=grass-volume-1": "./assets/pasture-lighting.mjs?v=vibrant-countryside-2",
   "./assets/pastoral-daylight-display.mjs": "./assets/pastoral-daylight-display.mjs?v=vibrant-blue-sky-1",
-  "three": "./assets/vendor/three/build/three.module.js?v=still-world-2",
-  "./assets/vendor/three/build/three.module.js": "./assets/vendor/three/build/three.module.js?v=still-world-2",
+  "three": "./assets/vendor/three/build/three.module.js?v=still-world-3",
+  "./assets/vendor/three/build/three.module.js": "./assets/vendor/three/build/three.module.js?v=still-world-3",
   "three/addons/": "./assets/vendor/three/examples/jsm/",
   "./assets/tree-impostors.js?v=opaque-foliage-1": "./assets/tree-impostors.js?v=vibrant-leaf-light-1",
   "./assets/tree-impostors.js?v=canopy-lighting-1": "./assets/tree-impostors.js?v=vibrant-leaf-light-1",
@@ -807,7 +807,7 @@ import {createRanchBuilderArt} from './assets/ranch-builder-art.js?v=estate-stal
 import {createRanchPaintedTimber} from './assets/ranch-painted-timber.mjs?v=fixed-painted-boards-1';
 import {createWorldFinish} from './assets/world-rendering.js?v=contact-soft-1';
 import {createWorldShadows} from './assets/world-shadows.js?v=still-casters-1-fast1';
-import {createWorldRenderBatches} from './assets/world-render-batches.mjs?v=world-render-batches-2';
+import {createWorldRenderBatches} from './assets/world-render-batches.mjs?v=world-render-batches-3';
 import {animationStep} from './assets/render-detail.mjs?v=render-detail-1';
 import {protectBloomInput} from './assets/render-safety.js';
 import {createScreenAntialias} from './assets/screen-antialias.js';
@@ -3577,14 +3577,18 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
    fillCell(ci,cj,((ci%NG_W)+NG_W)%NG_W+NG_W*(((cj%NG_W)+NG_W)%NG_W));
   }
   cx0=ci0;cz0=cj0;
-  grassDrawCount=0;near.instanceMatrix.array.fill(0);near.instanceColor.array.fill(0);
+  // Once the mixed sward runs it fills this draw itself, from the same cells.
+  grassDrawCount=0;const owned=swardSource.owned;if(!owned){near.instanceMatrix.array.fill(0);near.instanceColor.array.fill(0);}
   for(const cell of grassCells){
+   if(owned){grassDrawCount+=cell.count;continue;}
    near.instanceMatrix.array.set(cell.matrices.subarray(0,cell.count*16),grassDrawCount*16);
    near.instanceColor.array.set(cell.colors.subarray(0,cell.count*3),grassDrawCount*3);grassDrawCount+=cell.count;
   }
-  applyChalkGrassMesh(near,groundH,grassDrawCount);
-  applyPastoralSourceMesh(near,grassCells,groundH,grassDrawCount);
-  near.count=grassVR?Math.floor(grassDrawCount*.5):grassDrawCount;
+  if(!owned){
+   applyChalkGrassMesh(near,groundH,grassDrawCount);
+   applyPastoralSourceMesh(near,grassCells,groundH,grassDrawCount);
+   near.count=grassVR?Math.floor(grassDrawCount*.5):grassDrawCount;
+  }
   let liveFlowers=0;
   for(const cell of lupinCells){
    lupin.instanceMatrix.array.set(cell.matrices.subarray(0,cell.count*16),liveFlowers*16);
@@ -3598,7 +3602,7 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
   }
   reed.count=liveReeds;
   grassSourceVersion++;
-  for(const im of[near,flow,fern,reed,rock,lupin]){im.instanceMatrix.needsUpdate=true; if(im.instanceColor)im.instanceColor.needsUpdate=true;}
+  for(const im of[near,flow,fern,reed,rock,lupin]){if(im===near&&owned)continue;im.instanceMatrix.needsUpdate=true; if(im.instanceColor)im.instanceColor.needsUpdate=true;}
   nearGrass?.groundStoneRenderView?.refresh();
  };
  let swardAccentColliders=null;

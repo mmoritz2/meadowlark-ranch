@@ -337,6 +337,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  // is the outermost group that still has a body-sized reach.
  const at=new T.Vector3(),origin=new T.Vector3();let actorTurn=0;
  function extent(root){
+  if(root.staleBelow)root.updateMatrixWorld();
   origin.setFromMatrixPosition(root.matrixWorld);let far=0;
   const scan=o=>{
    if(o.isPoints||o.isLine||o.isInstancedMesh||o.isLight)return false; // skipping a light would recompile every lit material
@@ -371,19 +372,22 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);actorFrustum.setFromProjectionMatrix(viewProjection);
   let i=0;const turn=actorTurn++%Math.max(1,actors.size);
   for(const [root,a] of actors){
-   if(!root.parent){root.cullSphere=null;clearRenderDetail(root);actors.delete(root);continue;}
-   if(i++===turn){const now=extent(root);if(now===Infinity){root.cullSphere=null;clearRenderDetail(root);actors.delete(root);continue;}a.reach=Math.max(now,a.reach*.97);}
+   if(!root.parent){root.cullSphere=null;root.asleep=false;clearRenderDetail(root);actors.delete(root);continue;}
+   if(i++===turn){const now=extent(root);if(now===Infinity){root.cullSphere=null;root.asleep=false;clearRenderDetail(root);actors.delete(root);continue;}a.reach=Math.max(now,a.reach*.97);}
    // Position now, not last frame's matrix: a rider may just have been moved.
    if(root.parent===scene&&root.matrixAutoUpdate)a.sphere.center.copy(root.position);
    else{at.copy(root.position);a.sphere.center.copy(at.applyMatrix4(root.parent.matrixWorld));}
    a.sphere.radius=a.reach+.5;a.distance=Math.max(0,a.sphere.center.distanceTo(eye)-a.reach);
    a.shown=root.visible&&actorFrustum.intersectsSphere(a.sphere);root.cullSphere=a.sphere;
+   // Out of sight its parts are placed every eighth frame, or when a shadow or a reflection needs them.
+   root.asleep=!a.shown&&(T.Object3D.restFrame+a.phase&7)!==0;
   }
  }
  // Size on screen of one part of an actor (an eye, a buckle), from its posed vertices.
  function partSize(o,r){
   const a=r.actor;if(!a||!o.skeleton)return -1;
   if(r.radius<0||!Number.isFinite(r.radius)){
+   if(a.root.staleBelow)a.root.updateMatrixWorld();
    const p=o.geometry.attributes.position;if(!p?.array||!p.count)return -1;
    let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;const step=Math.max(1,Math.floor(p.count/40));
    for(let i=0;i<p.count;i+=step){o.getVertexPosition(i,at).applyMatrix4(o.matrixWorld);x0=Math.min(x0,at.x);y0=Math.min(y0,at.y);z0=Math.min(z0,at.z);x1=Math.max(x1,at.x);y1=Math.max(y1,at.y);z1=Math.max(z1,at.z);}
@@ -481,7 +485,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   state.enabled=!!on;
   if(!on){
    for(const cls of classes.values()){for(const e of cls.members)eject(e);for(const mesh of cls.meshes){mesh.removeFromParent();mesh.geometry.dispose();}}
-   for(const root of actors.keys()){root.cullSphere=null;clearRenderDetail(root);}actors.clear();views.clear();T.Object3D.restFrame=0;
+   for(const root of actors.keys()){root.cullSphere=null;root.asleep=false;clearRenderDetail(root);}actors.clear();views.clear();T.Object3D.restFrame=0;
    classes.clear();queue=[];job=null;near.length=0;state.members=0;
    scene.traverse(o=>{if(o!==group){o.cullState=0;o.resting=false;if(o.renderRecord){o.renderRecord.strikes=0;o.renderRecord.still=0;o.renderRecord.entry=null;o.renderRecord.material=null;o.renderRecord.viewed=null;}}});
   }

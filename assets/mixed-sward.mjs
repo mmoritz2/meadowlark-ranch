@@ -1,7 +1,7 @@
 import {hollowpeakThawFloorAt,respondHollowpeakThawMatrix} from './hollowpeak-thaw-floor.mjs?v=hollowpeak-thaw-floor-1';
 import {createGrazedSwardGeometry,createLowGrazedSwardGeometry,selectsGrazedSward,GRAZED_SWARD} from './grazed-sward.mjs?v=grass-ribbon-5-commons-landscape-1-grazed-natural-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1';
-import {respondChalkGrassMatrix} from './chalk-grazing.mjs?v=chalk-grazing-1';
-import {pastoralSourceRows,respondPastoralGrassMatrix,respondPastoralGrassColor} from './pastoral-cover.mjs?v=pastoral-cover-1-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-final-environment-1';
+import {respondChalkGrassMatrix,getChalkGrazingField} from './chalk-grazing.mjs?v=chalk-grazing-1';
+import {pastoralSourceRows,respondPastoralGrassMatrix,respondPastoralGrassColor,getPastoralCoverRevision} from './pastoral-cover.mjs?v=pastoral-cover-1-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-final-environment-1';
 import {createGrassFamilyGeometry,GRASS_FAMILIES} from './grass-families.mjs?v=grass-ribbon-5-fine-pasture-1';
 // Three original meadow forms share stable source roots and the existing grass budget.
 // Resident CC0 Poly Haven grass_medium_02 specimens; source material/maps remain owned by ranch-world-details.
@@ -71,9 +71,33 @@ export function installMixedSward(G,{assetUrl='./assets/models/world/grass_mediu
  const geometryBytes=()=>ownedGeometries.reduce((n,g)=>n+(g.index?.array.byteLength||0)+Object.values(g.attributes).reduce((s,a)=>s+a.array.byteLength,0),0);
  const instanceBytes=()=>[...state.basalMeshes,...state.meshes].reduce((n,m)=>n+m.instanceMatrix.array.byteLength+(m.instanceColor?.array.byteLength||0),0);
  // Only the drawn prefix is uploaded; unused capacity cannot contribute vertices.
+ // A root bends to the grazing, field and thaw maps once for each form it is drawn
+ // with. The finished row is kept until its cell is refilled, so the refill that
+ // follows the rider every metre or so is a plain copy.
+ const finished=new WeakMap();
+ function finishedCell(c,geometry){
+  let forms=finished.get(c);if(!forms)finished.set(c,forms=new Map());
+  const field=getChalkGrazingField(),revision=getPastoralCoverRevision();let f=forms.get(geometry);
+  if(!f||f.version!==c.version||f.count!==c.count||f.revision!==revision||f.field!==field){
+   if(!f||f.done.length<c.count)f={matrices:new Float32Array(c.matrices.length),colors:new Float32Array(c.colors.length),done:new Uint8Array(c.matrices.length/16)};else f.done.fill(0);
+   f.version=c.version;f.count=c.count;f.revision=revision;f.field=field;forms.set(geometry,f);
+  }
+  return f;
+ }
+ function finish(f,r,c,geometry){
+  const k=r.row,o=k*16,m=f.matrices;for(let i=0;i<16;i++)m[o+i]=c.matrices[o+i];
+  respondChalkGrassMatrix(m,o,geometry,W.groundH);respondPastoralGrassMatrix(m,o,geometry,W.groundH,0,0,0,r.pastoralCut===undefined?null:{cut:r.pastoralCut,cap:r.pastoralCap});respondHollowpeakThawMatrix(m,o,geometry,W.groundH,hollowpeakThawFloorAt(m[o+12],m[o+14],W.terrainH));
+  for(let i=0;i<3;i++)f.colors[k*3+i]=c.colors[k*3+i];
+  respondPastoralGrassColor(f.colors,c.matrices[o+12],c.matrices[o+14],k*3);f.done[k]=1;
+ }
  function copy(rows,mesh,colors=true){
-  const dst=mesh.instanceMatrix.array;
-  for(let i=0;i<rows.length;i++){const r=rows[i],c=source.cells[r.cellIndex];dst.set(c.matrices.subarray(r.row*16,r.row*16+16),i*16);respondChalkGrassMatrix(dst,i*16,mesh.geometry,W.groundH);respondPastoralGrassMatrix(dst,i*16,mesh.geometry,W.groundH,0,0,0,r.pastoralCut===undefined?null:{cut:r.pastoralCut,cap:r.pastoralCap});respondHollowpeakThawMatrix(dst,i*16,mesh.geometry,W.groundH,hollowpeakThawFloorAt(dst[i*16+12],dst[i*16+14],W.terrainH));if(colors){mesh.instanceColor.array.set(c.colors.subarray(r.row*3,r.row*3+3),i*3);respondPastoralGrassColor(mesh.instanceColor.array,c.matrices[r.row*16+12],c.matrices[r.row*16+14],i*3);}}
+  const dst=mesh.instanceMatrix.array,tint=colors?mesh.instanceColor.array:null,geometry=mesh.geometry;let cell=-1,f=null;
+  for(let i=0;i<rows.length;i++){
+   const r=rows[i];if(r.cellIndex!==cell){cell=r.cellIndex;f=finishedCell(source.cells[cell],geometry);}
+   if(f.done[r.row]===0)finish(f,r,source.cells[cell],geometry);
+   const m=f.matrices,o=r.row*16,d=i*16;for(let k=0;k<16;k++)dst[d+k]=m[o+k];
+   if(tint){const q=r.row*3,e=i*3;tint[e]=f.colors[q];tint[e+1]=f.colors[q+1];tint[e+2]=f.colors[q+2];}
+  }
   mesh.count=rows.length;
   for(const [attribute,width] of [[mesh.instanceMatrix,16],...(colors?[[mesh.instanceColor,3]]:[])]){
    attribute.clearUpdateRanges();
@@ -130,8 +154,8 @@ export function installMixedSward(G,{assetUrl='./assets/models/world/grass_mediu
   lastKey=key;lastX=x;lastZ=z;lastQuality=quality;lastVR=vr;
  }
  const onTick=(dt,t)=>{try{const p=G.horse.player.pos;tick(t,p.x,p.z);}catch(error){state.errors.push(error.message);state.dispose();console.warn('Mixed sward returned to original cover',error);}};
- state.dispose=()=>{if(state.disposed)return;state.disposed=true;G.off('tick',onTick);if(state.basal)restore();for(const mesh of state.basalMeshes){scene.remove(mesh);mesh.dispose();}for(const mesh of state.meshes){scene.remove(mesh);mesh.dispose();}for(const geo of ownedGeometries)geo.dispose();state.basalMeshes.length=0;state.meshes.length=0;state.sources.length=0;ownedGeometries.length=0;cachedMetadata=null;lowRows=null;lowRowsKey=null;fullGrazedGeometry=null;lowGrazedGeometry=null;for(const cell of source.cells)cellCache.delete(cell);state.basal=null;};
- state.tick=tick;state.refreshEligibility=()=>{cachedKey=null;cachedMetadata=null;lowRowsKey=null;lowRows=null;for(const cell of source.cells)cellCache.delete(cell);};
+ state.dispose=()=>{if(state.disposed)return;state.disposed=true;G.off('tick',onTick);if(state.basal)restore();for(const mesh of state.basalMeshes){scene.remove(mesh);mesh.dispose();}for(const mesh of state.meshes){scene.remove(mesh);mesh.dispose();}for(const geo of ownedGeometries)geo.dispose();state.basalMeshes.length=0;state.meshes.length=0;state.sources.length=0;ownedGeometries.length=0;cachedMetadata=null;lowRows=null;lowRowsKey=null;fullGrazedGeometry=null;lowGrazedGeometry=null;for(const cell of source.cells){cellCache.delete(cell);finished.delete(cell);}state.basal=null;source.owned=false;};
+ state.tick=tick;state.refreshEligibility=()=>{cachedKey=null;cachedMetadata=null;lowRowsKey=null;lowRows=null;for(const cell of source.cells){cellCache.delete(cell);finished.delete(cell);}};
  state.ready=(async()=>{
   // The source clocks/placements finish before ANY new Three resource UUID is allocated.
   await Promise.all([G.photoscans?.ready,G.worldDetails?.ready,G.undergrowth?.ready,W.ranchBuilderArt?.ready,G.quartersPkg?.saplingsReady,G.worldPkg?.oasisReady,G.worldPaths?.roadsideReady]);if(state.disposed)return state;
@@ -153,7 +177,7 @@ export function installMixedSward(G,{assetUrl='./assets/models/world/grass_mediu
   {const random=Math.random;let seed=0x6c6f7731;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};try{lowGrazedGeometry=createLowGrazedSwardGeometry(T,fullGrazedGeometry);}finally{Math.random=random;}}
   if(lowGrazedGeometry.index.count/3!==MIXED_SWARD.sourceTriangles||originalNear.geometry.index.count/3!==MIXED_SWARD.sourceTriangles)throw Error('Low turf must retain the original40-triangle root budget');
   ownedGeometries.push(lowGrazedGeometry);
-  G.on('tick',onTick);const p=G.horse.player.pos;tick(0,p.x,p.z,true);return state;
+  G.on('tick',onTick);const p=G.horse.player.pos;tick(0,p.x,p.z,true);source.owned=true;return state;
  })().catch(error=>{state.errors.push(error.message);state.dispose();console.warn('Mixed sward prototype unavailable',error);return state;});
  return state;
 }

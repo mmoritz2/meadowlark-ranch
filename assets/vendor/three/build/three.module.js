@@ -7180,9 +7180,20 @@ function clearSubtreeState( object ) {
 
 		o.cullState &= ~ ( 2 | 8 | 32 | 128 | 256 );
 		o.cullSphere = null;
+		o.asleep = false;
 		o.resting = false;
 
 	}
+
+}
+
+// Place the parts of an actor whose refresh was put off while it was out of sight.
+function freshen( object ) {
+
+	const clock = Object3D.restClock;
+	Object3D.restClock = 0;
+	object.updateMatrixWorld();
+	Object3D.restClock = clock;
 
 }
 
@@ -7193,6 +7204,8 @@ function wake( object ) {
 	for ( let o = object; o !== null && o.resting === true; o = o.parent ) o.resting = false;
 
 }
+
+const _placed = /*@__PURE__*/ new Matrix4();
 
 class Object3D extends EventDispatcher {
 
@@ -7278,6 +7291,12 @@ class Object3D extends EventDispatcher {
 		this.worldVersion = 0;
 		this.cullState = 0;
 		this.cullSphere = null;
+
+		this.lastProgram = 0; // id of the shader it was last drawn with, for the draw order
+
+		// asleep: out of sight, set by world-render-batches; staleBelow: its parts are not placed yet.
+		this.asleep = false;
+		this.staleBelow = false;
 		this.renderRecord = null;
 		this.renderView = null; // stand-in geometry/instances for camera passes
 		this.resting = false;
@@ -7792,6 +7811,20 @@ class Object3D extends EventDispatcher {
 
 	updateMatrixWorld( force ) {
 
+		// While the renderer refreshes a scene, a hidden branch is not drawn, so it is
+		// looked at every sixteenth frame. Version numbers bring it up to date on the
+		// first frame it is shown, whatever moved above it in the meantime.
+		if ( this.visible === false && Object3D.restClock !== 0 && Object3D.insideHidden === false && this.worldVersion !== 0 ) {
+
+			if ( ( ( this.id + Object3D.restClock ) & 15 ) !== 0 ) return;
+
+			Object3D.insideHidden = true;
+			this.updateMatrixWorld( force );
+			Object3D.insideHidden = false;
+			return;
+
+		}
+
 		// Only the topmost resting object waits its turn: a lid inside a resting chest
 		// is looked at whenever the chest is, or its own turn would never line up.
 		if ( this.resting === true && Object3D.restClock !== 0 && force !== true && this.matrixWorldNeedsUpdate === false &&
@@ -7799,29 +7832,23 @@ class Object3D extends EventDispatcher {
 
 		if ( this.matrixAutoUpdate ) this.refreshMatrix();
 
-		if ( this.matrixWorldNeedsUpdate || force || ( this.parent !== null && this._parentWorldVersion !== this.parent.worldVersion ) ) {
+		if ( this.matrixWorldNeedsUpdate || ( this.parent !== null && this._parentWorldVersion !== this.parent.worldVersion ) ) {
 
-			if ( this.parent === null ) {
-
-				this.matrixWorld.copy( this.matrix );
-
-			} else {
-
-				this.matrixWorld.multiplyMatrices( this.parent.matrixWorld, this.matrix );
-				this._parentWorldVersion = this.parent.worldVersion;
-
-			}
-
-			this.matrixWorldNeedsUpdate = false;
-			this.worldVersion ++;
-			if ( this.resting === true ) wake( this );
-
-			// An object drawn by a shared batch or a cached shadow map just moved.
-			if ( this.cullState !== 0 && Object3D.onStillMoved !== null ) Object3D.onStillMoved( this );
-
+			this.placeInWorld();
 			force = true;
 
+		} else if ( force === true && ( this.matrixAutoUpdate === false || this.parent === null ) ) this.replaceInWorld();
+
+		// A person or horse nobody can see: its parts are placed when it is next drawn
+		// (projectObject and the shadow pass call freshen).
+		if ( this.asleep === true && Object3D.restClock !== 0 ) {
+
+			this.staleBelow = true;
+			return;
+
 		}
+
+		this.staleBelow = false;
 
 		// update children
 
@@ -7841,6 +7868,41 @@ class Object3D extends EventDispatcher {
 
 	}
 
+	placeInWorld() {
+
+		if ( this.parent === null ) {
+
+			this.matrixWorld.copy( this.matrix );
+
+		} else {
+
+			this.matrixWorld.multiplyMatrices( this.parent.matrixWorld, this.matrix );
+			this._parentWorldVersion = this.parent.worldVersion;
+
+		}
+
+		this.matrixWorldNeedsUpdate = false;
+		this.worldVersion ++;
+		if ( this.resting === true ) wake( this );
+
+		// An object drawn by a shared batch or a cached shadow map just moved.
+		if ( this.cullState !== 0 && Object3D.onStillMoved !== null ) Object3D.onStillMoved( this );
+
+	}
+
+	// A caller that forces an update may have written the local matrix by hand. Any
+	// other object is known to be in place: neither it nor its parent has changed.
+	replaceInWorld() {
+
+		const e = this.matrixWorld.elements;
+
+		if ( this.parent === null ) _placed.copy( this.matrix ); else _placed.multiplyMatrices( this.parent.matrixWorld, this.matrix );
+
+		const p = _placed.elements;
+		for ( let i = 0; i < 16; i ++ ) if ( e[ i ] !== p[ i ] ) return this.placeInWorld();
+
+	}
+
 	updateWorldMatrix( updateParents, updateChildren ) {
 
 		const parent = this.parent;
@@ -7853,25 +7915,8 @@ class Object3D extends EventDispatcher {
 
 		if ( this.matrixAutoUpdate ) this.refreshMatrix();
 
-		if ( this.parent === null ) {
-
-			this.matrixWorld.copy( this.matrix );
-			if ( this.matrixWorldNeedsUpdate ) this.worldVersion ++;
-
-		} else {
-
-			this.matrixWorld.multiplyMatrices( this.parent.matrixWorld, this.matrix );
-
-			if ( this.matrixWorldNeedsUpdate || this._parentWorldVersion !== this.parent.worldVersion ) {
-
-				this._parentWorldVersion = this.parent.worldVersion;
-				this.worldVersion ++;
-				if ( this.resting === true ) wake( this );
-				if ( this.cullState !== 0 && Object3D.onStillMoved !== null ) Object3D.onStillMoved( this );
-
-			}
-
-		}
+		if ( this.matrixWorldNeedsUpdate || ( parent !== null && this._parentWorldVersion !== parent.worldVersion ) ) this.placeInWorld();
+		else if ( this.matrixAutoUpdate === false || parent === null ) this.replaceInWorld();
 
 		// update children
 
@@ -8250,6 +8295,7 @@ Object3D.onStillMoved = null;
 Object3D.onDetached = null;
 Object3D.restFrame = 0; // advanced once per game tick by world-render-batches
 Object3D.restClock = 0; // non-zero only while the renderer refreshes a scene
+Object3D.insideHidden = false; // true while that refresh is below a hidden object
 
 const _v0$1 = /*@__PURE__*/ new Vector3();
 const _v1$3 = /*@__PURE__*/ new Vector3();
@@ -9223,6 +9269,8 @@ class Material extends EventDispatcher {
 
 		this.name = '';
 		this.type = 'Material';
+
+		this.lastProgram = 0; // id of the shader it was last drawn with, for the draw order
 
 		this.blending = NormalBlending;
 		this.side = FrontSide;
@@ -18212,9 +18260,11 @@ function WebGLObjects( gl, geometries, attributes, info ) {
 
 		if ( object.isSkinnedMesh ) {
 
-			const skeleton = object.skeleton;
+			// One palette for every garment on the same bones, holding only the bones
+			// that some drawn vertex follows.
+			const skeleton = object.skeleton.leader();
 
-			if ( updateMap.get( skeleton ) !== frame ) {
+			if ( skeleton.enlist( object ) === true || updateMap.get( skeleton ) !== frame ) {
 
 				skeleton.refresh();
 
@@ -21367,6 +21417,10 @@ function painterSortStable( a, b ) {
 
 		return a.renderOrder - b.renderOrder;
 
+	} else if ( a.program !== b.program ) {
+
+		return a.program - b.program;
+
 	} else if ( a.material.id !== b.material.id ) {
 
 		return a.material.id - b.material.id;
@@ -21439,7 +21493,8 @@ function WebGLRenderList() {
 				groupOrder: groupOrder,
 				renderOrder: object.renderOrder,
 				z: z,
-				group: group
+				group: group,
+				program: 0
 			};
 
 			renderItems[ renderItemsIndex ] = renderItem;
@@ -21456,6 +21511,10 @@ function WebGLRenderList() {
 			renderItem.group = group;
 
 		}
+
+		// Surfaces that fill the depth buffer may be drawn in any order, so they go by
+		// shader program (as of their last draw). Decals that do not come after them.
+		renderItem.program = material.depthWrite === true && material.depthTest === true ? ( group === null ? object.lastProgram : material.lastProgram ) : 1e9;
 
 		renderItemsIndex ++;
 
@@ -22796,6 +22855,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 		if ( _casterPass === 2 && ( cullState & 32 ) !== 0 ) return;
 		if ( _casterPass === 1 && ( cullState & 256 ) !== 0 ) return;
 		if ( object.cullSphere !== null && ( _frustum.intersectsSphere( object.cullSphere ) === false || _casterPass === 2 && shadowInPicture( object.cullSphere ) === false ) ) return;
+		if ( object.staleBelow === true ) freshen( object );
 
 		const visible = object.layers.test( camera.layers ) && ( cullState & 4 ) === 0 &&
 			( _casterPass === 0 || ( ( cullState & 16 ) !== 0 ) === ( _casterPass === 1 ) );
@@ -29776,6 +29836,7 @@ class WebGLRenderer {
 			if ( scene.matrixWorldAutoUpdate === true ) {
 
 				Object3D.restClock = Object3D.restFrame;
+				Object3D.insideHidden = false;
 				try { scene.updateMatrixWorld(); } finally { Object3D.restClock = 0; }
 
 			}
@@ -29925,6 +29986,7 @@ class WebGLRenderer {
 			if ( object.resting === true && object.restVisible === false ) object.updateWorldMatrix( true, true );
 			if ( cullState !== 0 && ( cullState & _this.cullTreeMask ) !== 0 ) return;
 			if ( object.cullSphere !== null && _frustum.intersectsSphere( object.cullSphere ) === false ) return;
+			if ( object.staleBelow === true ) freshen( object );
 
 			const visible = object.layers.test( camera.layers ) && ( cullState & _this.cullSelfMask ) === 0;
 
@@ -30212,13 +30274,8 @@ class WebGLRenderer {
 
 			if ( material.transparent === true && material.side === DoubleSide && material.forceSinglePass === false ) {
 
-				material.side = BackSide;
-				material.needsUpdate = true;
-				_this.renderBufferDirect( camera, scene, geometry, material, object, group );
-
-				material.side = FrontSide;
-				material.needsUpdate = true;
-				_this.renderBufferDirect( camera, scene, geometry, material, object, group );
+				renderSide( BackSide, camera, scene, geometry, material, object, group );
+				renderSide( FrontSide, camera, scene, geometry, material, object, group );
 
 				material.side = DoubleSide;
 
@@ -30232,6 +30289,35 @@ class WebGLRenderer {
 
 		}
 
+		// Each side has its own program; getProgram remembers both.
+		function renderSide( side, camera, scene, geometry, material, object, group ) {
+
+			material.side = side;
+			properties.get( material ).__version = - 1;
+			_this.renderBufferDirect( camera, scene, geometry, material, object, group );
+
+		}
+
+		// Everything about a draw, apart from the material's own settings, that decides which
+		// program it needs. One material is often shared by plain, instanced, tinted and skinned
+		// objects; working out all of its parameters again at every change was a slow lookup.
+		function variantKey( material, object ) {
+
+			const geometry = object.geometry, attributes = geometry.attributes, morphs = geometry.morphAttributes;
+			const morph = morphs.position || morphs.normal || morphs.color;
+
+			return ( object.isInstancedMesh === true ? ( object.instanceColor !== null ? 3 : 1 ) : 0 ) +
+				( object.isSkinnedMesh === true ? 4 : 0 ) + ( object.isBatchedMesh === true ? 8 : 0 ) +
+				( attributes.color && attributes.color.itemSize === 4 ? 16 : 0 ) + ( attributes.tangent ? 32 : 0 ) +
+				( attributes.uv1 ? 64 : 0 ) + ( attributes.uv2 ? 128 : 0 ) + ( attributes.uv3 ? 256 : 0 ) +
+				( object.isPoints === true ? ( attributes.uv ? 1536 : 512 ) : 0 ) +
+				( morphs.position ? 2048 : 0 ) + ( morphs.normal ? 4096 : 0 ) + ( morphs.color ? 8192 : 0 ) + material.side * 16384 +
+				( material.transparent === true ? 65536 : 0 ) + ( material.alphaTest > 0 ? 131072 : 0 ) + ( material.map ? 262144 : 0 ) +
+				( material.alphaMap ? 524288 : 0 ) + ( material.normalMap ? 1048576 : 0 ) + ( material.vertexColors === true ? 2097152 : 0 ) +
+				( morph !== undefined ? morph.length * 4194304 : 0 ) + ( material.displacementMap ? 4294967296 : 0 ) + ( material.emissiveMap ? 8589934592 : 0 );
+
+		}
+
 		function getProgram( material, scene, object ) {
 
 			if ( scene.isScene !== true ) scene = _emptyScene; // scene could be a Mesh, Line, Points, ...
@@ -30242,6 +30328,50 @@ class WebGLRenderer {
 			const shadowsArray = currentRenderState.state.shadowsArray;
 
 			const lightsStateVersion = lights.state.version;
+
+			const environment = material.isMeshStandardMaterial ? scene.environment : null;
+			const envMap = ( material.isMeshStandardMaterial ? cubeuvmaps : cubemaps ).get( material.envMap || environment );
+			const target = _currentRenderTarget === null || _currentRenderTarget.isXRRenderTarget === true ? _currentRenderTarget : _emptyScene;
+			const key = variantKey( material, object );
+
+			let variants = materialProperties.variants;
+			if ( variants === undefined ) variants = materialProperties.variants = new Map();
+			const kept = variants.get( key );
+
+			if ( kept !== undefined && kept.version === material.version && kept.lights === lightsStateVersion && kept.shadows === shadowsArray.length &&
+				kept.shadowType === _this.shadowMap.type && kept.shadowOn === _this.shadowMap.enabled &&
+				kept.fog === scene.fog && kept.environment === environment && kept.envMap === envMap && kept.target === target &&
+				kept.toneMapping === _this.toneMapping && kept.outputColorSpace === _this.outputColorSpace &&
+				kept.planes === clipping.numPlanes && kept.crossed === clipping.numIntersection && kept.uniforms === materialProperties.uniforms ) {
+
+				materialProperties.environment = environment;
+				materialProperties.fog = scene.fog;
+				materialProperties.envMap = envMap;
+				materialProperties.lightsStateVersion = lightsStateVersion;
+				updateCommonMaterialProperties( material, kept.parameters );
+
+				if ( materialProperties.currentProgram !== kept.program ) {
+
+					materialProperties.currentProgram = kept.program;
+					materialProperties.uniformsList = kept.uniformsList;
+
+				} else if ( materialProperties.uniformsList === null ) materialProperties.uniformsList = kept.uniformsList;
+
+				return kept.program;
+
+			}
+
+			const keep = ( parameters, program ) => {
+
+				variants.set( key, { version: material.version, lights: lightsStateVersion, shadows: shadowsArray.length, shadowType: _this.shadowMap.type, shadowOn: _this.shadowMap.enabled,
+					fog: scene.fog, environment, envMap, target, toneMapping: _this.toneMapping, outputColorSpace: _this.outputColorSpace,
+					planes: clipping.numPlanes, crossed: clipping.numIntersection, uniforms: materialProperties.uniforms, program, uniformsList: getUniformList( materialProperties ),
+					parameters: { outputColorSpace: parameters.outputColorSpace, batching: parameters.batching, instancing: parameters.instancing, instancingColor: parameters.instancingColor,
+						skinning: parameters.skinning, morphTargets: parameters.morphTargets, morphNormals: parameters.morphNormals, morphColors: parameters.morphColors,
+						morphTargetsCount: parameters.morphTargetsCount, numClippingPlanes: parameters.numClippingPlanes, numClipIntersection: parameters.numClipIntersection,
+						vertexAlphas: parameters.vertexAlphas, vertexTangents: parameters.vertexTangents, toneMapping: parameters.toneMapping } } );
+
+			};
 
 			const parameters = programCache.getParameters( material, lights.state, shadowsArray, scene, object );
 			const programCacheKey = programCache.getProgramCacheKey( parameters );
@@ -30274,6 +30404,7 @@ class WebGLRenderer {
 				if ( materialProperties.currentProgram === program && materialProperties.lightsStateVersion === lightsStateVersion ) {
 
 					updateCommonMaterialProperties( material, parameters );
+					if ( settled( program ) ) keep( parameters, program );
 
 					return program;
 
@@ -30339,8 +30470,16 @@ class WebGLRenderer {
 
 			materialProperties.currentProgram = program;
 			materialProperties.uniformsList = null;
+			if ( settled( program ) ) keep( parameters, program );
 
 			return program;
+
+		}
+
+		// A program that has been drawn with; asking a new one for its uniforms would wait for the driver.
+		function settled( program ) {
+
+			return program.used === true;
 
 		}
 
@@ -30533,12 +30672,16 @@ class WebGLRenderer {
 			if ( needsProgramChange === true ) {
 
 				program = getProgram( material, scene, object );
+				if ( scene !== _emptyScene ) material.lastProgram = program.id;
 
 			}
 
 			let refreshProgram = false;
 			let refreshMaterial = false;
 			let refreshLights = false;
+
+			program.used = true;
+			if ( scene !== _emptyScene ) object.lastProgram = program.id;
 
 			const p_uniforms = program.getUniforms(),
 				m_uniforms = materialProperties.uniforms;
@@ -30618,7 +30761,7 @@ class WebGLRenderer {
 				p_uniforms.setOptional( _gl, object, 'bindMatrix' );
 				p_uniforms.setOptional( _gl, object, 'bindMatrixInverse' );
 
-				const skeleton = object.skeleton;
+				const skeleton = object.skeleton ? object.skeleton.leader() : null;
 
 				if ( skeleton ) {
 
@@ -32588,6 +32731,9 @@ class DataTexture extends Texture {
 const _offsetMatrix = /*@__PURE__*/ new Matrix4();
 const _identityMatrix$1 = /*@__PURE__*/ new Matrix4();
 
+// Skeletons by their first bone, so that equal ones can find each other.
+const _palettes = /*@__PURE__*/ new WeakMap();
+
 class Skeleton {
 
 	constructor( bones = [], boneInverses = [] ) {
@@ -32601,7 +32747,150 @@ class Skeleton {
 
 		this.boneTexture = null;
 
+		// Render palette: see leader(), enlist() and refresh().
+		this.used = null;
+		this.usedList = null;
+		this.readers = null;
+		this.flat = null;
+		this.flatFrom = null;
+		this.lead = null;
+		this.leadBones = null;
+		this.leadInverses = null;
+		this.leadSerial = 0;
+		this.serial = 0;
+		this.retired = false;
+
 		this.init();
+
+	}
+
+	// The first live skeleton with exactly these bones and inverses; often itself.
+	// Each piece of clothing brings its own, and one uploaded palette serves them all.
+	leader() {
+
+		let lead = this.lead;
+
+		if ( lead === null || this.leadBones !== this.bones || this.leadInverses !== this.boneInverses || lead.retired === true || this.leadSerial !== this.serial + lead.serial ) lead = this.elect();
+
+		// Code that reads a garment's palette on the CPU keeps finding the live values.
+		if ( lead !== this && this.boneMatrices !== lead.boneMatrices ) this.boneMatrices = lead.boneMatrices;
+
+		return lead;
+
+	}
+
+	elect() {
+
+		const bones = this.bones, inverses = this.boneInverses, first = bones[ 0 ];
+		let lead = this;
+
+		this.retired = false;
+
+		if ( first && ! Object.prototype.hasOwnProperty.call( this, 'update' ) && ! Object.prototype.hasOwnProperty.call( this, 'refresh' ) ) {
+
+			let list = _palettes.get( first );
+			if ( list === undefined ) _palettes.set( first, list = [] );
+
+			search: for ( const other of list ) {
+
+				if ( other === this || other.lead !== other || other.bones.length !== bones.length || other.boneInverses.length !== inverses.length ) continue;
+
+				for ( let i = 0, il = bones.length; i < il; i ++ ) if ( other.bones[ i ] !== bones[ i ] ) continue search;
+				for ( let i = 0, il = bones.length; i < il; i ++ ) if ( other.boneInverses[ i ] !== inverses[ i ] && ! other.boneInverses[ i ].equals( inverses[ i ] ) ) continue search;
+
+				lead = other;
+				break;
+
+			}
+
+			const at = list.indexOf( this );
+			if ( lead === this ) { if ( at < 0 ) list.push( this ); } else if ( at >= 0 ) list.splice( at, 1 );
+
+		}
+
+		// A follower that becomes a leader needs a palette of its own again.
+		if ( lead === this && this.lead !== null && this.lead !== this && this.boneTexture === null ) this.boneMatrices = new Float32Array( bones.length * 16 );
+
+		this.lead = lead;
+		this.leadBones = bones;
+		this.leadInverses = inverses;
+		this.leadSerial = this.serial + lead.serial;
+		this.poseVersion = - 1;
+
+		return lead;
+
+	}
+
+	// Note which bones the vertices of a drawn mesh follow. True when there are new ones.
+	enlist( mesh ) {
+
+		const attributes = mesh.geometry.attributes, index = attributes.skinIndex, weight = attributes.skinWeight;
+
+		if ( mesh.paletteOwner === this && mesh.paletteIndex === index && index !== undefined && mesh.paletteVersion === index.version + weight.version && this.used !== null && this.used.length === this.bones.length ) return false;
+
+		const count = this.bones.length;
+
+		if ( this.used === null || this.used.length !== count ) {
+
+			this.used = new Uint8Array( count );
+			this.usedList = [];
+			this.readers = new WeakMap();
+
+		}
+
+		const known = index !== undefined && weight !== undefined && ( index.isInterleavedBufferAttribute ? index.data.array : index.array ) && ( weight.isInterleavedBufferAttribute ? weight.data.array : weight.array );
+
+		mesh.paletteOwner = this;
+		mesh.paletteIndex = index;
+		mesh.paletteVersion = known ? index.version + weight.version : 0;
+
+		if ( known && this.readers.get( index ) === mesh.paletteVersion ) return false;
+
+		const used = this.used, before = this.usedList.length;
+
+		if ( known ) {
+
+			this.readers.set( index, mesh.paletteVersion );
+
+			for ( let i = 0, il = index.count; i < il; i ++ ) for ( let k = 0; k < 4; k ++ ) if ( weight.getComponent( i, k ) !== 0 ) used[ index.getComponent( i, k ) ] = 1;
+
+		} else used.fill( 1 );
+
+		const list = [];
+		for ( let i = 0; i < count; i ++ ) if ( used[ i ] === 1 && this.bones[ i ] ) list.push( i );
+		this.usedList = list;
+
+		if ( list.length === before ) return false;
+
+		this.poseVersion = - 1;
+		return true;
+
+	}
+
+	// The upper three rows of every inverse, or null when one of them is not affine.
+	flatInverses() {
+
+		if ( this.flatFrom === this.boneInverses && this.flat !== null ) return this.flat;
+
+		const inverses = this.boneInverses, flat = new Float64Array( inverses.length * 12 );
+
+		for ( let i = 0, il = inverses.length; i < il; i ++ ) {
+
+			const e = inverses[ i ].elements, o = i * 12;
+
+			if ( e[ 3 ] !== 0 || e[ 7 ] !== 0 || e[ 11 ] !== 0 || e[ 15 ] !== 1 ) return null;
+
+			flat[ o ] = e[ 0 ]; flat[ o + 1 ] = e[ 1 ]; flat[ o + 2 ] = e[ 2 ];
+			flat[ o + 3 ] = e[ 4 ]; flat[ o + 4 ] = e[ 5 ]; flat[ o + 5 ] = e[ 6 ];
+			flat[ o + 6 ] = e[ 8 ]; flat[ o + 7 ] = e[ 9 ]; flat[ o + 8 ] = e[ 10 ];
+			flat[ o + 9 ] = e[ 12 ]; flat[ o + 10 ] = e[ 13 ]; flat[ o + 11 ] = e[ 14 ];
+
+		}
+
+		this.flat = flat;
+		this.flatFrom = inverses;
+
+		return flat;
 
 	}
 
@@ -32643,6 +32932,8 @@ class Skeleton {
 	calculateInverses() {
 
 		this.poseVersion = - 1;
+		this.flatFrom = null;
+		this.serial ++;
 
 		this.boneInverses.length = 0;
 
@@ -32708,18 +32999,47 @@ class Skeleton {
 	// Rebuild and upload the palette only when a bone moved since the last frame.
 	refresh() {
 
-		const bones = this.bones;
+		const bones = this.bones, list = this.usedList;
 		let version = bones.length;
 
-		for ( let i = 0, il = bones.length; i < il; i ++ ) if ( bones[ i ] ) version += bones[ i ].worldVersion;
+		if ( list !== null ) for ( let i = 0, il = list.length; i < il; i ++ ) version += bones[ list[ i ] ].worldVersion;
+		else for ( let i = 0, il = bones.length; i < il; i ++ ) if ( bones[ i ] ) version += bones[ i ].worldVersion;
 
 		if ( version === this.poseVersion && this.poseMatrices === this.boneMatrices && this.poseBones === bones && this.poseInverses === this.boneInverses ) return;
 
-		this.update();
+		const flat = list !== null ? this.flatInverses() : null;
+
+		if ( flat !== null ) this.updateUsed( list, flat ); else this.update();
+
 		this.poseVersion = version;
 		this.poseMatrices = this.boneMatrices;
 		this.poseBones = bones;
 		this.poseInverses = this.boneInverses;
+
+	}
+
+	// The same products as update(), for the bones in use and without the constant row.
+	updateUsed( list, flat ) {
+
+		const bones = this.bones, out = this.boneMatrices;
+
+		for ( let n = 0, nl = list.length; n < nl; n ++ ) {
+
+			const i = list[ n ], m = bones[ i ].matrixWorld.elements, q = i * 12, o = i * 16;
+			const m0 = m[ 0 ], m1 = m[ 1 ], m2 = m[ 2 ], m4 = m[ 4 ], m5 = m[ 5 ], m6 = m[ 6 ], m8 = m[ 8 ], m9 = m[ 9 ], m10 = m[ 10 ];
+			let x = flat[ q ], y = flat[ q + 1 ], z = flat[ q + 2 ];
+
+			out[ o ] = m0 * x + m4 * y + m8 * z; out[ o + 1 ] = m1 * x + m5 * y + m9 * z; out[ o + 2 ] = m2 * x + m6 * y + m10 * z; out[ o + 3 ] = 0;
+			x = flat[ q + 3 ]; y = flat[ q + 4 ]; z = flat[ q + 5 ];
+			out[ o + 4 ] = m0 * x + m4 * y + m8 * z; out[ o + 5 ] = m1 * x + m5 * y + m9 * z; out[ o + 6 ] = m2 * x + m6 * y + m10 * z; out[ o + 7 ] = 0;
+			x = flat[ q + 6 ]; y = flat[ q + 7 ]; z = flat[ q + 8 ];
+			out[ o + 8 ] = m0 * x + m4 * y + m8 * z; out[ o + 9 ] = m1 * x + m5 * y + m9 * z; out[ o + 10 ] = m2 * x + m6 * y + m10 * z; out[ o + 11 ] = 0;
+			x = flat[ q + 9 ]; y = flat[ q + 10 ]; z = flat[ q + 11 ];
+			out[ o + 12 ] = m0 * x + m4 * y + m8 * z + m[ 12 ]; out[ o + 13 ] = m1 * x + m5 * y + m9 * z + m[ 13 ]; out[ o + 14 ] = m2 * x + m6 * y + m10 * z + m[ 14 ]; out[ o + 15 ] = 1;
+
+		}
+
+		if ( this.boneTexture !== null ) this.boneTexture.needsUpdate = true;
 
 	}
 
@@ -32804,6 +33124,12 @@ class Skeleton {
 	}
 
 	dispose( ) {
+
+		const list = this.bones[ 0 ] ? _palettes.get( this.bones[ 0 ] ) : undefined;
+		const at = list !== undefined ? list.indexOf( this ) : - 1;
+		if ( at >= 0 ) list.splice( at, 1 );
+		this.retired = true;
+		if ( this.lead === this ) this.lead = null;
 
 		if ( this.boneTexture !== null ) {
 
