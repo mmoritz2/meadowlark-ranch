@@ -2,10 +2,10 @@
  * no saddle) and given her wings. The shapes are drawn by tools/foal-look; skeleton and clips are the good horses'. */
 import {nativeLookProfile} from './native-horse-look.mjs?v=pegasus-1';
 import {configureNativeCustomization} from './native-horse-customization.js?v=horse-surface-1';
-import {loadTaleWool,growTaleWool} from './tale-foal-wool.mjs?v=tale-foal-1';
+import {loadTaleWool,growTaleWool,calmLight} from './tale-foal-wool.mjs?v=tale-foal-1';
 import {createTaleFoalWings,wrapGrownWings} from './tale-foal-wings.mjs?v=tale-foal-1';
 export const TALE_STEPS=Object.freeze([
- Object.freeze({step:1,key:'tale-foal-1',look:'foal-1',withers:.96,wing:.45,plumage:'down',coat:'#7f7570',tone:Object.freeze([.775,.80,.85])}),
+ Object.freeze({step:1,key:'tale-foal-1',look:'foal-1',withers:.96,wing:.45,plumage:'down',coat:'#7f7570',tone:Object.freeze([.80,.805,.825])}),
  Object.freeze({step:2,key:'tale-foal-2',look:'foal-2',withers:1.12,wing:.54,plumage:'first',coat:'#96908c',tone:Object.freeze([.86,.875,.905])}),
  Object.freeze({step:3,key:'tale-foal-3',look:'foal-3',withers:1.38,wing:.92,plumage:'long',coat:'#b0adaa',tone:Object.freeze([.91,.915,.93])}),
 ]);
@@ -31,7 +31,7 @@ const boneOf=(inst,name)=>inst.bones.find(b=>b.name===name);
 export function dressTaleFoal({THREE,inst,step}){
  const S=TALE_STEPS[step-1],scene=inst.scene,hidden=[];
  scene.traverse(o=>{if(o.isSkinnedMesh&&[13895,5092].includes(o.geometry.attributes.position.count)){o.visible=false;hidden.push(o);}});
- const hide=inst.skin.material;hide.color.setRGB(...S.tone);if('sheen'in hide){hide.sheen=.34;hide.sheenRoughness=.80;hide.sheenColor.set('#a8a4a2');hide.roughness=.97;hide.specularIntensity=.14;}
+ const hide=inst.skin.material;hide.color.setRGB(...S.tone);if('sheen'in hide){hide.sheen=.34;hide.sheenRoughness=.80;hide.sheenColor.set('#a8a4a2');hide.roughness=.97;hide.specularIntensity=.14;}calmLight(hide);
  scene.updateWorldMatrix(true,true);
  const local=S.withers/Math.abs(scene.scale.y||1),spine=boneOf(inst,'spine_04_012'),at=scene.worldToLocal(spine.getWorldPosition(new THREE.Vector3())),mount=new THREE.Group();mount.name='Tale foal wing mount';
  mount.position.set(0,local*.915,at.z+local*.035);
@@ -59,7 +59,7 @@ function softHair(inst,tone){
  inst.scene.traverse(o=>{if(!o.isSkinnedMesh||o===inst.skin||!o.geometry.userData.nativeLookHair)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.userData.taleSoft)continue;m.userData.taleSoft=true;m.roughness=.95;m.specularIntensity=.22;m.envMapIntensity=.55;m.anisotropy=.15;m.sheen=.4;m.sheenRoughness=.8;m.sheenColor?.set('#c4bfbb');m.color.multiplyScalar((tone[0]+1)*.5);const before=m.onBeforeCompile,key=m.customProgramCacheKey();
   m.onBeforeCompile=function(sh,r){before?.call(this,sh,r);sh.uniforms.taleLeg=leg;sh.vertexShader='varying float vTaleY;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTaleY=position.y;');
    // over the hooves it is as dark as her legs
-   sh.fragmentShader='uniform vec2 taleLeg;varying float vTaleY;\n'+sh.fragmentShader.replace('#include <alphamap_fragment>','float taleUp=smoothstep(taleLeg.x,taleLeg.y,vTaleY);diffuseColor.rgb*=mix(mix(.42,.62,vMapUv.y),mix(.86,1.62,smoothstep(.30,.98,vMapUv.y)),taleUp);\n#include <alphamap_fragment>');};m.customProgramCacheKey=()=>key+'|tale-soft-2';m.needsUpdate=true;}});
+   sh.fragmentShader='uniform vec2 taleLeg;varying float vTaleY;\n'+sh.fragmentShader.replace('#include <alphamap_fragment>','float taleUp=smoothstep(taleLeg.x,taleLeg.y,vTaleY);diffuseColor.rgb*=mix(mix(.42,.62,vMapUv.y),mix(.86,1.62,smoothstep(.30,.98,vMapUv.y)),taleUp);\n#include <alphamap_fragment>');};m.customProgramCacheKey=()=>key+'|tale-soft-2';calmLight(m);}});
 }
 /* The coarse skin for far away: the same points and bones, only fewer triangles between them. Points that lie in the
  * same small box of the resting body are taken together, so no new shape has to be loaded. */
@@ -84,10 +84,11 @@ function babyCoat(THREE,inst){
  return {u,patch(m){if(!m||done.has(m))return;done.add(m);const before=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=function(shader,r){before?.call(this,shader,r);Object.assign(shader.uniforms,u);
    shader.vertexShader='varying vec3 taleAt;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntaleAt=position;');
    shader.fragmentShader='uniform float taleShed;uniform vec3 taleBaby;uniform vec4 taleBox;varying vec3 taleAt;\nfloat taleHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float taleNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(taleHash(i),taleHash(i+vec3(1,0,0)),f.x),mix(taleHash(i+vec3(0,1,0)),taleHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(taleHash(i+vec3(0,0,1)),taleHash(i+vec3(1,0,1)),f.x),mix(taleHash(i+vec3(0,1,1)),taleHash(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'+shader.fragmentShader.replace('#include <alphamap_fragment>',`
-    if(taleShed<.999){float ty=(taleAt.y-taleBox.x)/taleBox.y,tz=(taleAt.z-taleBox.z)/taleBox.w,away=clamp(length(vec2((tz-.62)*1.1,(ty-.66)*.95)),0.,1.),n=taleNoise(taleAt*(9./taleBox.y))*.16+taleNoise(taleAt*(38./taleBox.y))*.07;
-     float grown=smoothstep(-.05,.05,taleShed*1.30-.10-away-n),shade=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 baby=taleBaby*mix(.72,1.08,clamp(shade*1.1,0.,1.))*mix(.58,1.,smoothstep(.10,.42,ty));diffuseColor.rgb=mix(mix(baby,diffuseColor.rgb,step(shade,.018)),diffuseColor.rgb,grown);}
+    if(taleShed<.999){float ty=(taleAt.y-taleBox.x)/taleBox.y,tz=(taleAt.z-taleBox.z)/taleBox.w,away=clamp(length(vec2((tz-.62)*1.1,(ty-.66)*.95)),0.,1.),n=taleNoise(taleAt*(9./taleBox.y))*.16+taleNoise(taleAt*(38./taleBox.y))*.07,hair=taleNoise(taleAt*vec3(420.,130.,110.)/taleBox.y);
+     // tuft by tuft, the way a foal sheds: single hairs of the new coat come first
+     float grown=smoothstep(-.13,.13,taleShed*1.46-.18-away-n+(hair-.5)*.30),shade=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 baby=taleBaby*mix(.72,1.08,clamp(shade*1.1,0.,1.))*mix(.58,1.,smoothstep(.10,.42,ty));diffuseColor.rgb=mix(mix(baby,diffuseColor.rgb,step(shade,.018)),diffuseColor.rgb,grown);}
     #include <alphamap_fragment>`);};
-   m.customProgramCacheKey=()=>key+'|tale-shed-1';m.needsUpdate=true;}};
+   m.customProgramCacheKey=()=>key+'|tale-shed-2';m.needsUpdate=true;}};
 }
 /** Step 4 is the game's own pegasus: she only leaves her saddle off, and may still wear the last of her baby coat. */
 export function dressGrownFoal({THREE,inst,traits=null}){

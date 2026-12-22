@@ -19,7 +19,7 @@ def down(s, pts, height, sky, k):
     c = mix(c, tone(k['pale']), np.clip(.80 * s.belly + .50 * s.fold + .60 * s.medial * (1 - s.leg) + .22 * s.head * (1 - s.muzzle), 0, .85))
     leg = 1 - smooth(-.22, .34, s.y - s.knee + .07 * s.ripple + .10 * N(s.r, .15, 2)); c = mix(c, tone(k['legs']), k.get('dark', .9) * leg)
     c = mix(c, tone(k['pale']), .72 * s.socket * (1 - s.lids)); c = mix(c, tone(k['pale']), k.get('band', .16) * s.head * smooth(.22, .36, s.along) * (1 - smooth(.36, .48, s.along)))
-    c = mix(c, tone(k['skin']), .84 * smooth(.02, 1.05, s.muzzle + s.head * (.16 * N(s.r * np.array([1, .4, .5]), .0055, 2) + .14 * N(s.r + 9, .030, 2) + .30 * smooth(.27, .40, s.along)) * smooth(.0, .25, s.muzzle + .4 * smooth(.27, .40, s.along)) * (1 - s.lids))); c = mix(c, tone('#1b1718'), .7 * s.muzzle * (1 - smooth(.012, .034, s.nostril))); c = mix(c, tone('#1d191b'), .93 * s.lids); c = mix(c, tone(k['deep']), .45 * s.ear)
+    c = mix(c, tone(k['skin']), .84 * smooth(.02, 1.05, s.muzzle + s.head * (.16 * N(s.r * np.array([1, .4, .5]), .0055, 2) + .14 * N(s.r + 9, .030, 2) + .40 * smooth(.20, .41, s.along + .030 * N(s.r + 3, .018, 2))) * smooth(.0, .30, s.muzzle + .4 * smooth(.21, .40, s.along)) * (1 - s.lids))); c = mix(c, tone('#1b1718'), .7 * s.muzzle * (1 - smooth(.012, .034, s.nostril))); c = mix(c, tone('#1d191b'), .93 * s.lids); c = mix(c, tone(k['deep']), .45 * s.ear)
     # wool, not satin: soft tufts of lighter and darker hair everywhere but on the bare skin
     bare = np.clip(s.muzzle + s.lids, 0, 1); c = c * (1 + (1 - bare) * (k.get('wool', .10) * wool + .06 * fine))[:, None]
     m = feather_mark(s) * k.get('mark', .95); c = mix(c, tone('#cfccc9') * (1 + .10 * wool)[:, None], m)

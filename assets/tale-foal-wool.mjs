@@ -11,6 +11,14 @@ export function loadTaleWool(row){
  const p=fetch(url).then(r=>{if(!r.ok)throw Error('Foal wool HTTP '+r.status);return r.arrayBuffer();}).then(b=>{if(b.byteLength!==row.byteLength)throw Error('Foal wool is not whole');const n=row.vertexCount*4,t=row.triangles*6,k=row.tufts;return {row,points:new Uint8Array(b,0,n),index:new Uint16Array(b,n,row.triangles*3),at:new Uint16Array(b,n+t,k),how:new Uint8Array(b,n+t+k*2,k*2)};});
  files.set(row.file,p);p.catch(()=>files.delete(row.file));return p;
 }
+/** Grey wool takes the blue of the whole sky when she stands in the shade, and she would look like a blue horse. The light that
+ * comes from all round is made calmer and a little fuller on her, as it is inside real down; the sun and the dusk stay as they are. */
+export function calmLight(material){
+ if(!material||material.userData.taleCalm)return material;material.userData.taleCalm=true;const before=material.onBeforeCompile,key=material.customProgramCacheKey();
+ material.onBeforeCompile=function(sh,r){before?.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <aomap_fragment>',`{float taleL=dot(reflectedLight.indirectDiffuse,vec3(.30,.55,.15));reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,vec3(1.06,1.0,.945)*taleL,.74)*1.72;}
+#include <aomap_fragment>`);};
+ material.customProgramCacheKey=()=>key+'|tale-calm-2';material.needsUpdate=true;return material;
+}
 /* ---- two small pictures, painted once ----------------------------------------------------------- */
 const pictures=new WeakMap();
 function paint(THREE){
@@ -51,7 +59,7 @@ function plumeMaterial(THREE,{vertexColors=false,name}){
   sh.fragmentShader='varying float vTwAlong;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>'+PLUME_SHADE)
    // both sides of a plume are lit like the coat it lies on: thin hair has no back
    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n if(!gl_FrontFacing)normal=normalize(mix(-normal,normal,.72));');};
- m.customProgramCacheKey=()=>'tale-plume-3';return m;
+ m.customProgramCacheKey=()=>'tale-plume-3';return calmLight(m);
 }
 /** Down in place of the small feathers of a wing (assets/feathered-wings.js lays them, this draws them). */
 export function downPlumes(THREE,seeds){
@@ -83,7 +91,7 @@ export function growTaleWool({THREE,inst,wool,withers,tone=[1,1,1]}){
  // the lowest layer is closed, so that few layers do not leave islands of bare skin
  if(twTall<(vTwH*twCount-1.0)/max(1.0,twCount-1.0)*.86)discard;float twDeep=smoothstep(2.0,8.0,twCount);
  diffuseColor.rgb=pow(vTwCol.rgb,vec3(2.2))*twTone*mix(mix(.92,.62,twDeep),mix(1.02,1.16,twDeep),smoothstep(.05,1.0,vTwH))*(1.0+mix(.10,.24,twDeep)*(1.0-.55*twShort)*(twHair.g-.5))*(.93+.14*twSlow.a);`);};
- m.customProgramCacheKey=()=>'tale-wool-5';
+ m.customProgramCacheKey=()=>'tale-wool-5';calmLight(m);
  const mesh=new THREE.SkinnedMesh(g,m);mesh.name='Tale wool';mesh.bind(skin.skeleton,skin.bindMatrix);mesh.bindMode=skin.bindMode;mesh.frustumCulled=skin.frustumCulled;mesh.castShadow=false;mesh.receiveShadow=true;mesh.position.copy(skin.position);mesh.quaternion.copy(skin.quaternion);mesh.scale.copy(skin.scale);mesh.matrixAutoUpdate=skin.matrixAutoUpdate;mesh.matrix.copy(skin.matrix);if(skin.boundingSphere)mesh.boundingSphere=skin.boundingSphere;(skin.parent||inst.scene).add(mesh);group.push(mesh);
  // --- the tufts, every one a plume that moves with the skin it grows on
  const L=leaf(THREE,3),N=at.length,V=L.pos.length/3,pos=new Float32Array(N*V*3),nor=new Float32Array(N*V*3),uv=new Float32Array(N*V*2),col=new Float32Array(N*V*3),seed=new Float32Array(N*V),si=new Uint16Array(N*V*4),sw=new Float32Array(N*V*4),idx=new Uint32Array(N*L.idx.length),n=new THREE.Vector3(),d=new THREE.Vector3(),w=new THREE.Vector3(),up=new THREE.Vector3(),c=new THREE.Color(),rnd=random(99),NOR=src.attributes.normal,SI=src.attributes.skinIndex,SW=src.attributes.skinWeight;

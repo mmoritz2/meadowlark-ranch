@@ -33,7 +33,7 @@ def wool(H, B, key, breed, out):
     m = H.meshes[BODY]; r = H.rest['parts'][BODY]; s = coat.Skin(r['p'], r['n'], B['field'], H.rest['joints'], B['parts']); N = s.noise; q = B['skin']; nq = B['normal']; full, tuft = LENGTH[key]
     L = .60 + .40 * s.belly + .22 * s.quarter * (1 - s.back) + .25 * smooth(.45, .62, s.z) * smooth(1.0, 1.2, s.y) * (1 - s.head) * (1 - smooth(-.1, .5, r['n'][:, 1])) + .16 * N(s.r, .14, 2)
     cheek = s.head * smooth(.02, .12, s.along) * (1 - smooth(.24, .34, s.along)) * (1 - smooth(-.02, .06, s.out)); face = .30 + .42 * cheek
-    L = L * (1 - s.head) + face * s.head; L *= 1 - s.head * smooth(.31, .47, s.along); back = smooth(-.01, .05, s.rear)
+    L = L * (1 - s.head) + face * s.head; L *= 1 - s.head * smooth(.31, .48, s.along + .040 * N(s.r, .016, 2)); back = smooth(-.01, .05, s.rear)
     leg = np.where(s.fore, .24, .26) + .30 * back; L = L * (1 - s.leg) + leg * s.leg; L += .28 * s.pastern * s.leg * (.4 + .6 * back)
     L = L * (1 - .45 * s.ear); L *= 1 - .45 * np.clip(s.crest + s.dock, 0, 1); L *= smooth(.021, .043, s.eye) * (s.part == 0) * smooth(.000, .016, s.y - s.crown); L = np.clip(L, 0, 1)
     L = np.where(s.head * (s.nostril < .06) > 0, 0, L)

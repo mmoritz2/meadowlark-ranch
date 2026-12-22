@@ -11,13 +11,13 @@ face: the part below the eye; dome: how round the forehead stands out; eye: how 
 STEPS = {
     'foal-1': dict(withers=.96, levels=dict(hoof=.050, fetlock=.128, knee=.405, hock=.468, elbow=.640, stifle=.655, back=.985, croup=1.012), length=.735, wide=.70, legs=.80, joint=1.02, hoof=.80,
                    neck=dict(long=.70, thick=.66, wide=.66, rise=7), head=dict(long=.378, face=.745, dome=.034, eye=1.44, muzzle=.745, jaw=.86, wide=.96, ears=1.02), belly=.0, tuck=.020, hip=.80, soft=30,
-                   mane=.092, tail=.30, fluff=1.0, tuft=.066, lash=1.55, blade=.020),
+                   mane=.092, tail=.30, fluff=1.0, tuft=.066, lash=1.10, blade=.020),
     'foal-2': dict(withers=1.12, levels=dict(hoof=.049, fetlock=.124, knee=.388, hock=.450, elbow=.622, stifle=.640, back=.985, croup=1.014), length=.80, wide=.755, legs=.82, joint=1.0, hoof=.84,
                    neck=dict(long=.78, thick=.70, wide=.68, rise=7, arch=.012, top=.97), head=dict(long=.376, face=.84, dome=.022, eye=1.33, muzzle=.79, jaw=.86, wide=.96, ears=1.02), belly=.0, tuck=.022, hip=.84, soft=30,
-                   mane=.125, tail=.42, fluff=.90, tuft=.088, fall=.45, lash=1.45, blade=.022),
+                   mane=.125, tail=.42, fluff=.90, tuft=.088, fall=.45, lash=1.08, blade=.022),
     'foal-3': dict(withers=1.38, levels=dict(hoof=.048, fetlock=.120, knee=.362, hock=.424, elbow=.594, stifle=.616, back=.984, croup=1.022), length=.89, wide=.82, legs=.85, joint=.98, hoof=.90,
                    neck=dict(long=.90, thick=.76, wide=.72, rise=7, arch=.050, top=.90), head=dict(long=.382, face=.95, dome=.008, eye=1.22, muzzle=.86, jaw=.88, wide=.97, ears=.99), belly=.0, tuck=.028, hip=.90, soft=30,
-                   mane=.20, tail=.62, fluff=.62, tuft=.115, fall=1., lash=1.30, blade=.022),
+                   mane=.20, tail=.62, fluff=.62, tuft=.115, fall=1., lash=1.04, blade=.022),
 }
 
 FINISH = dict(roughness=.92, specularIntensity=.22, envMapIntensity=.62, sheen=.55, fiber=.20)

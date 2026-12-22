@@ -3,7 +3,7 @@
  * the points of a few quills in it, then short first feathers with down left on the shoulder, then long ones, a
  * little too big for her. Either wing may do something else than the other. */
 import {createFeatheredWings} from './feathered-wings.js?v=bird-wings-1';
-import {downPlumes} from './tale-foal-wool.mjs?v=tale-foal-1';
+import {downPlumes,calmLight} from './tale-foal-wool.mjs?v=tale-foal-1';
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 /* flight, big, small: how long the long feathers, the big coverts and the small ones are against a grown wing's;
    wide: the same for how broad; down: how much of the plumage is still down, from the shoulder outwards;
@@ -48,7 +48,7 @@ export function createTaleFoalWings({THREE,plumage='down',coat='#8f8b89',skin=nu
     if(C[kind][i].downy)c.copy(fluff).lerp(mine,r.body?.75:.45*(1-r.span)).multiplyScalar(1+h*.22);else c.copy(cov).lerp(feather,kind?Math.pow(r.c,1.6):1).multiplyScalar(1+h*(kind?.15:.07));
     c.toArray(u.colors[kind].array,i*3);});u.colors[kind].needsUpdate=true;});
   if(down)for(const m of u.mats)m.visible=false;
-  for(const m of u.mats){const f=m.userData.feather;f.fwTip.value.copy(tip);f.fwTip2.value.copy(tip);f.fwPearl.value=.5;m.roughness=.92;m.sheen=mix(.12,.40,P.down);m.sheenColor.set('#d9d4d0');m.envMapIntensity=.7;}
+  for(const m of u.mats){const f=m.userData.feather;f.fwTip.value.copy(tip);f.fwTip2.value.copy(tip);f.fwPearl.value=.5;m.roughness=.92;m.sheen=mix(.12,.40,P.down);m.sheenColor.set('#d9d4d0');m.envMapIntensity=.7;calmLight(m);}
   // Her feathers are shorter than a grown wing's, so each may be cut from one sheet less.
   if(!down)for(let i=0;i<u.geos.length-1;i++)u.geos[i]=[u.geos[i][0],u.geos[Math.min(i+1,2)][1]];
   if(down){
@@ -79,9 +79,10 @@ export function createTaleFoalWings({THREE,plumage='down',coat='#8f8b89',skin=nu
  return {group,plumage,get pairs(){return alone?[both,alone]:[both];},
   /* left and right: {open,beat,motion}. While they agree one set of feathers serves both sides. */
   pose(left,right,t){if(disposed)return;const same=!right||right===left||Math.abs(right.open-left.open)<.002&&Math.abs((right.motion?.show||0)-(left.motion?.show||0))<.002&&right.beat===left.beat;
-   if(!same&&!alone){alone=make();for(const w of alone.pair)group.add(w);}
+   if(!same&&!alone){alone=make();alone.pair.forEach((w,i)=>{w.position.copy(both.pair[i].position);group.add(w);});}
    if(alone){both.pair[1].visible=same;alone.pair[0].visible=false;alone.pair[1].visible=!same;}
-   poseOne(both,left.open,left.beat,t,left.motion);if(!same)poseOne(alone,right.open,right.beat,t,right.motion);},
+   // the first wing of a pair is the one at her right side
+   const first=same?left:right;poseOne(both,first.open,first.beat,t,first.motion);if(!same)poseOne(alone,left.open,left.beat,t,left.motion);},
   get ready(){return lib.ready;},
   dispose(){if(disposed)return;disposed=true;lib.disposePair(both.pair);if(alone)lib.disposePair(alone.pair);down?.dispose();group.removeFromParent();}};
 }
@@ -92,6 +93,6 @@ export function wrapGrownWings({THREE,fantasy}){
   pose(left,right,t){if(gone)return;const same=!right||right===left||Math.abs(right.open-left.open)<.002&&Math.abs((right.motion?.show||0)-(left.motion?.show||0))<.002&&right.beat===left.beat;
    if(!same&&!alone){alone=lib.build({shoulder:true,coat:fantasy.appearance?.body||null});alone.forEach((w,i)=>{w.position.copy(pair[i].position);fantasy.wingMount.add(w);});}
    if(alone){pair[1].visible=same;alone[0].visible=false;alone[1].visible=!same;}
-   lib.pose(pair,left.open,left.beat,t,left.motion);if(!same)lib.pose(alone,right.open,right.beat,t,right.motion);},
+   const first=same?left:right;lib.pose(pair,first.open,first.beat,t,first.motion);if(!same)lib.pose(alone,left.open,left.beat,t,left.motion);},
   dispose(){if(gone)return;gone=true;if(alone){lib.disposePair(alone);for(const w of alone)w.removeFromParent();}}};
 }
