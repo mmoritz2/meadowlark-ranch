@@ -15,7 +15,10 @@ let browser;
  const destinations=new Function('G','clickId','location',frame.slice(start,end)+'return MAIN;')(menuGame,()=>()=>{},{assign:url=>routes.push(url)});
  for(const key of ['tack','fitting','account']){const entry=destinations.find(d=>d.k===key);assert.ok(entry?.need(),'menu destination available: '+key);entry.go();}
  assert.deepEqual(routes,['tackcollection','tack-studio.html','store']);
- assert.equal(destinations.filter(d=>d.groups.includes('home')).length,6,'home menu stays compact');
+ /* the stall's ten words are the compact menu now; everything else stands under More, each in one of its columns */
+ assert.deepEqual(destinations.filter(d=>!(d.g>=1&&d.g<=5)).map(d=>d.k),[],'every destination has its column');
+ const stall=fs.readFileSync(path.join(root,'assets/features/stall-menu.js'),'utf8'),words=new Function(stall.slice(stall.indexOf('const PLACES=['),stall.indexOf('/* these happen out on the ranch'))+'return PLACES;')();
+ assert.equal(words.length,10,'the main menu stays compact');for(const w of words)for(const k of w.tiles||[])assert.ok(destinations.some(d=>d.k===k),'the word '+w.t+' still leads to '+k);
  assert.match(destinations.find(d=>d.k==='tack').s,/127/);assert.match(destinations.find(d=>d.k==='account').s,/preview/);
  console.log('PASS main menu routes to all tack, the 3D fitting room, and static-preview Ranch store');
  browser=await chromium.launch({headless:true});
