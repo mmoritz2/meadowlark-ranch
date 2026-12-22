@@ -15,9 +15,9 @@ BREEDS = {
         head=dict(length=.965, width=1.03, jowl=1.05, muzzle=1.02, dish=-.004, ears=.86, eye=1.12),
         muscle=dict(tone=1.0, dry=.35, veins=.45, ribs=0., joints=.8), relief=.90,
         groom=dict(mane=dict(locks=250, length=.72, rows=15, left=.66, lift=.70, depth=.040, wave=.021, pitch=.31, width=.046, ragged=.24, start=.30),
-                   forelock=dict(locks=40, length=.42, rows=11, depth=.020, wave=.012, pitch=.27, width=.028, part=.55),
+                   forelock=dict(locks=52, length=.44, rows=10, depth=.020, wave=.012, pitch=.27, width=.028, part=.55),
                    tail=dict(end=.10, rows=17, wide=.112, full=1.0, wave=.018, pitch=.42, width=.050, ragged=.32, dock=.22),
-                   feather=dict(locks=360, low=.085, high=.34, length=.150, rows=4, width=.021))),
+                   feather=dict(locks=520, low=.105, high=.33, length=.165, rows=4, width=.019))),
     # Noble Iberian: arched neck, a little convex long face, round croup, low-set tail.
     'grey': dict(
         carriage=[11, 6, 1, -6, -7, -12], withers=1.60,
@@ -28,7 +28,7 @@ BREEDS = {
         head=dict(length=1.0, width=.98, jowl=1.02, muzzle=.98, dish=.007, ears=.93, eye=1.12),
         muscle=dict(tone=1.0, dry=.62, veins=.8, ribs=.15, joints=.95), relief=.95,
         groom=dict(mane=dict(locks=280, length=.54, rows=13, left=.72, lift=.60, depth=.030, wave=.014, pitch=.30, width=.040, ragged=.20, start=.32),
-                   forelock=dict(locks=38, length=.36, rows=10, depth=.012, wave=.008, pitch=.26, width=.026, part=.45),
+                   forelock=dict(locks=50, length=.38, rows=10, depth=.012, wave=.008, pitch=.26, width=.026, part=.45),
                    tail=dict(end=.20, rows=17, wide=.098, full=1.0, wave=.013, pitch=.42, width=.046, ragged=.28, dock=.18))),
     # Lean, athletic, long sloping shoulder, dry defined muscle.
     'bay-sporthorse': dict(
@@ -40,6 +40,6 @@ BREEDS = {
         head=dict(length=.985, width=.98, jowl=1.0, muzzle=.97, dish=-.002, ears=.94, eye=1.10),
         muscle=dict(tone=1.0, dry=.9, veins=1.0, ribs=.4, joints=1.), relief=1.0,
         groom=dict(mane=dict(locks=320, length=.270, rows=9, left=.90, lift=.42, depth=.018, wave=.005, pitch=.26, width=.036, ragged=.13, start=.36, shape=(.7, .92, 1, .95, .8)),
-                   forelock=dict(locks=38, length=.29, rows=9, depth=.010, wave=.003, pitch=.18, width=.026, part=.30),
-                   tail=dict(end=.30, rows=18, wide=.092, full=.96, wave=.009, pitch=.44, width=.044, ragged=.17, dock=.20))),
+                   forelock=dict(locks=48, length=.31, rows=9, depth=.010, wave=.003, pitch=.18, width=.026, part=.30),
+                   tail=dict(end=.30, rows=18, wide=.094, full=1.0, wave=.013, pitch=.44, width=.044, ragged=.25, dock=.20))),
 }

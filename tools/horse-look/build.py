@@ -19,8 +19,8 @@ import bake, coat, groom, shape
 OUT = ROOT / 'assets/models/horse-look'
 SIZE = 2048
 HAIR = {'black': (.0082, .0072, .0072), 'grey': (.232, .232, .236), 'bay-sporthorse': (.0125, .0090, .0076)}
-FINISH = {'black': dict(roughness=.41, specularIntensity=.92, envMapIntensity=.66, sheen=.02, fiber=.32), 'grey': dict(roughness=.52, specularIntensity=.62, envMapIntensity=.54, sheen=.10, fiber=.5),
-          'bay-sporthorse': dict(roughness=.45, specularIntensity=.82, envMapIntensity=.60, sheen=.06, fiber=.42)}
+FINISH = {'black': dict(roughness=.39, specularIntensity=.94, envMapIntensity=.74, sheen=.02, fiber=.32), 'grey': dict(roughness=.42, specularIntensity=.90, envMapIntensity=.66, sheen=.04, fiber=.36),
+          'bay-sporthorse': dict(roughness=.38, specularIntensity=.96, envMapIntensity=.68, sheen=.03, fiber=.34)}
 
 
 def islands(indices, count):

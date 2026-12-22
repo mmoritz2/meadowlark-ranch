@@ -183,15 +183,32 @@ FIBRE = {'triceps long': 118, 'triceps lateral': 125, 'biceps femoris': 62, 'bic
          'pectoral': 60, 'radial extensor': 82, 'long extensor': 52, 'vastus': 60, 'deltoid': 128, 'biceps': 110}
 
 
+# Muscles that lie side by side under one skin: they share a broad swell and part only faintly.
+BUNDLES = [(('biceps femoris', 'biceps femoris rear', 'semitendinosus', 'semimembranosus'), 11.0, 105, 2.6),
+           (('radial extensor', 'digital extensor', 'ulnaris', 'flexor'), 8.0, 52, 1.6)]
+
+
+def _bundle(shape, names, rise, width):
+    m = np.zeros(shape, np.uint8)
+    for n in names: cv2.fillPoly(m, [np.round(to_side(curve(SIDE[n][2], True))).astype(np.int32)], 255)
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (61, 61)); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, k); d = cv2.distanceTransform(m, cv2.DIST_L2, 5) / S * 1000
+    s = np.clip(d / width, 0, 1); return cv2.GaussianBlur((rise * s * (2 - s)).astype(np.float32), (0, 0), .010 * S)
+
+
 def paint(tone=1.0, dry=1.0, veins=1.0, ribs=1.0, joints=1.0):
     """Height in millimetres on the side and front canvases.
     tone: how much the muscles stand out; dry: how sharply they part; veins; ribs."""
     side, front = np.zeros((H, W), np.float32), np.zeros((FH, FW), np.float32)
     grain_s, grain_f = np.zeros_like(side), np.zeros_like(front)
+    share = {n: (keep, rise) for names, rise, _, keep in BUNDLES for n in names}; swell = np.zeros_like(side); part = np.zeros_like(side)
+    for names, rise, width, _ in BUNDLES: swell = np.maximum(swell, _bundle(side.shape, names, rise, width))
     for i, (name, (rise, width, pts)) in enumerate(SIDE.items()):
-        m = _pillow(side.shape, to_side(curve(pts, True)), rise, width); side = np.maximum(side, m)
+        m = _pillow(side.shape, to_side(curve(pts, True)), rise, width)
+        if name in share: part = np.maximum(part, m / rise * share[name][0]); m = m * 0
+        side = np.maximum(side, m)
         if name in FIBRE:
-            k = np.clip(m / rise, 0, 1); grain_s = np.where(k > .02, np.maximum(-9, _fibres(side.shape, 11 + i, FIBRE[name], 95, 3.2) * k), grain_s) if grain_s.any() else _fibres(side.shape, 11 + i, FIBRE[name], 95, 3.2) * k
+            k = np.clip(m / max(rise, 1e-3), 0, 1); grain_s = np.where(k > .02, np.maximum(-9, _fibres(side.shape, 11 + i, FIBRE[name], 95, 3.2) * k), grain_s) if grain_s.any() else _fibres(side.shape, 11 + i, FIBRE[name], 95, 3.2) * k
+    side = np.maximum(side, swell + cv2.GaussianBlur(part, (0, 0), .008 * S))
     side = cv2.GaussianBlur(side, (0, 0), (12.5 - 6.0 * dry) / 1000 * S) * tone + cv2.GaussianBlur(grain_s, (0, 0), 1.2) * .15 * dry
     lines = np.zeros_like(side)
     for name, (h, w, pts) in SIDE_LINES.items():

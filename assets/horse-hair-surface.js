@@ -86,7 +86,7 @@ const SURFACE=`
 /** Lay the hair shading over a lit material, after any dye hooks already on it. */
 export function applyHorseHairSurface({THREE,material,mesh,body,frame,bodyRest,gloss=1,eyes,along='v'}={}){
  if(!THREE||!material||material.customProgramCacheKey().includes(HORSE_HAIR_SURFACE_VERSION))return false;const report=prepareHorseHairSurface({THREE,mesh,body,frame,bodyRest,eyes,along});if(!report)return false;
- const image=material.map?.image,raw=!material.map,uniforms={hhStrands:{value:horseCoatPictures(THREE).strands},hhGrain:{value:new THREE.Vector2(clamp(report.metresPerU/.085,.5,60),clamp(report.metresPerV/.42,.2,30))},hhMapSize:{value:new THREE.Vector2(image?.width||1024,image?.height||1024)},hhGloss:{value:gloss},hcDetail:horseCoatDetail};
+ const image=material.map?.image,raw=!material.map,drawn=!!mesh.geometry.userData.nativeLookHair,uniforms={hhStrands:{value:horseCoatPictures(THREE).strands},hhGrain:{value:new THREE.Vector2(clamp(report.metresPerU/.085,.5,60),clamp(report.metresPerV/.42,.2,30))},hhMapSize:{value:new THREE.Vector2(image?.width||1024,image?.height||1024)},hhGloss:{value:gloss},hcDetail:horseCoatDetail};
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  const hook=function(shader,...rest){
   previous?.call(this,shader,...rest);Object.assign(shader.uniforms,uniforms);
@@ -101,7 +101,7 @@ export function applyHorseHairSurface({THREE,material,mesh,body,frame,bodyRest,g
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  {
   // Both faces of a card belong to one mass of hair: do not flip the back.
-  normal=normalize(vNormal);
+  normal=normalize(vNormal);${drawn?'\n  // Hair seen from behind still shows its near side, not a mirror of the sky.\n  {vec3 hhEye=normalize(vViewPosition);normal=normalize(normal+hhEye*max(0.0,.16-dot(normal,hhEye)));}':''}
   #ifdef USE_ANISOTROPY
    vec3 hhAcross=normalize(${across}-normal*dot(${across},normal)+vec3(1.0e-6)),hhDown=normalize(cross(normal,hhAcross));
    // Strands stand proud of each other and rise and dip, which breaks the
@@ -120,5 +120,5 @@ export function applyHorseHairSurface({THREE,material,mesh,body,frame,bodyRest,g
   float hhInside=mix(.55,1.0,hhDepth);reflectedLight.indirectDiffuse*=hhInside;reflectedLight.indirectSpecular*=hhInside*hhInside;
  }`);
  };
- material.onBeforeCompile=hook;material.customProgramCacheKey=()=>key+'|'+HORSE_HAIR_SURFACE_VERSION+(along==='u'?'-u':'')+(raw?'-raw':'');material.userData.horseHairSurface=HORSE_HAIR_SURFACE_VERSION;material.needsUpdate=true;return report;
+ material.onBeforeCompile=hook;material.customProgramCacheKey=()=>key+'|'+HORSE_HAIR_SURFACE_VERSION+(along==='u'?'-u':'')+(raw?'-raw':'')+(drawn?'-drawn':'');material.userData.horseHairSurface=HORSE_HAIR_SURFACE_VERSION;material.needsUpdate=true;return report;
 }

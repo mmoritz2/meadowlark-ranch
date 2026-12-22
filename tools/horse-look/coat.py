@@ -60,6 +60,7 @@ class Skin:
         self.quarter = smooth(.35, .60, -z) * smooth(1.05, 1.20, y)
         self.shoulder = smooth(.12, .32, z) * (1 - smooth(.62, .80, z)) * smooth(1.0, 1.15, y) * (1 - smooth(1.55, 1.72, y))
         self.neck = smooth(.52, .72, z) * smooth(1.35, 1.55, y) * (1 - self.head)
+        ridge = np.array(field.b['topline']); self.crest = (1 - smooth(.012, .034, self.x)) * smooth(.30, .75, n[:, 1]) * smooth(.36, .50, z) * (y > np.interp(z, ridge[:, 0], ridge[:, 1]) - .30) * (1 - smooth(1.02, 1.06, z))
         self.medial = smooth(.1, .7, -np.sign(x) * n[:, 0]) * (y < 1.25) * (self.x < .30)
         self.fold = (1 - smooth(.02, .10, np.hypot(z - .33, y - 1.06))) + (1 - smooth(.02, .12, np.hypot(z + .40, y - 1.22)))
 
@@ -74,11 +75,12 @@ def dapples(s, pts, size, seed):
     return np.clip(total * (1 + .35 * N(s.r, .20)), 0, 1)
 
 
-def finish(s, c, height, sky, hoof, hoof_pale, mouth='#5d3f3c', ao=.55, crease=.10):
+def finish(s, c, height, sky, hoof, hoof_pale, mouth='#5d3f3c', ao=.55, crease=.10, mane=None):
     """Shared last layer: bare skin, horn, folds and the light that reaches them."""
     N = s.noise; low = height * 1000
+    if mane: c = mix(c, tone(mane), .9 * s.crest)     # roots of the mane, so no bare parting shows
     c = c * (1 - ao * (1 - np.clip(sky, 0, 1)) ** 1.15)[:, None]
-    c = c * np.clip(1 + crease * np.clip(low / 4, -1.4, .8), .72, 1.12)[:, None]
+    c = c * np.clip(1 + crease * (1 - .65 * s.leg) * np.clip(low / 4, -1.4, .8), .72, 1.12)[:, None]
     horn = mix(tone(hoof)[None] * np.ones((len(c), 1)), tone(hoof_pale), np.clip(.35 + .9 * N(np.c_[s.r[:, 0] * 9, s.r[:, 1] * .8, s.r[:, 2] * 9], .06, 2) + .5 * smooth(.0, .07, s.y), 0, 1))
     c = mix(c, horn * (1 - .35 * (1 - np.clip(sky, 0, 1)))[:, None], s.hoof); c = c * (1 - .35 * np.exp(-((s.y - s.crown) / .005) ** 2) * (s.y < .16))[:, None]
     m = tone(mouth) * np.ones((len(c), 1)); m = mix(m, tone('#7d5450'), (s.part == 3) * 1.); teeth = smooth(.44, .47, s.along) * smooth(.1, .5, s.n[:, 2]) * ((s.part == 1) | (s.part == 2)); m = mix(m, tone('#b9a988'), teeth)
@@ -99,27 +101,27 @@ def andalusian(s, pts, height, sky):
     N = s.noise; one = np.ones((len(s.r), 1)); broad = N(s.r, .40, 2); fine = N(s.r, .07, 3)
     # how far each part has greyed out: face and belly first, quarters and legs last
     grey = np.clip(.42 + .50 * s.head + .16 * s.neck + .26 * s.belly + .10 * s.back - .26 * s.quarter * (1 - s.back) - .20 * s.shoulder + .24 * broad, 0, 1)
-    ground = mix(tone('#4d5257') * one, tone('#8f9296'), grey); isle = mix(tone('#979a9e') * one, tone('#c3c4c4'), grey)
+    ground = mix(tone('#4e4f51') * one, tone('#8a8a8c'), grey); isle = mix(tone('#949596') * one, tone('#bababa'), grey)
     d = np.clip(1.25 * dapples(s, pts, .078, 7), 0, 1); where = np.clip(1.1 * s.trunk + .55 * s.shoulder + .62 * s.neck, 0, 1) * (1 - .85 * s.leg) * (1 - .5 * s.back)
-    plain = mix(tone('#73777d') * one, tone('#c2c2c1'), np.clip(grey + .10, 0, 1))
+    plain = mix(tone('#707174') * one, tone('#b7b6b5'), np.clip(grey + .10, 0, 1))
     c = mix(plain, mix(ground, isle, np.clip(d + .10 * fine, 0, 1)), where)
-    c = mix(c, tone('#3b3e43'), np.clip(s.leg * (.80 + .25 * fine), 0, .90)); c = mix(c, tone('#222226'), np.clip(1.1 * s.leg * np.exp(-((s.y - s.knee) / .13) ** 2) + .5 * s.pastern * s.leg, 0, .7))
+    fade = 1 - smooth(-.42, .66, s.y - s.knee + .07 * s.ripple + .16 * N(s.r, .17, 2)); c = mix(c, tone('#3d3d40'), np.clip(fade * (.92 + .25 * fine), 0, .90)); c = mix(c, tone('#26262a'), np.clip(.7 * fade * np.exp(-((s.y - s.knee) / .13) ** 2) + .5 * s.pastern * s.leg, 0, .7))
     c = mix(c, tone('#6f747b'), .45 * s.fold.clip(0, 1)); c *= (1 + .12 * fine)[:, None]
     flea = smooth(.60, .85, N(s.r, .011) + .22 * broad); c = mix(c, tone('#7b7570'), .30 * flea * (s.head * .8 + s.neck * .6) * (1 - s.muzzle))
     c = mix(c, tone('#8b8e93'), .40 * s.head * smooth(.24, .40, s.along)); c = mix(c, tone('#3e3b3e'), .92 * s.muzzle); c = mix(c, tone('#211d1f'), .7 * s.muzzle * (1 - smooth(.012, .036, s.nostril))); c = mix(c, tone('#5f4746'), .20 * s.muzzle * smooth(.0, .6, N(s.r, .03, 2)))
     c = mix(c, tone('#7b7d82'), .55 * s.socket); c = mix(c, tone('#1d1a1c'), .92 * s.lids); c = mix(c, tone('#74767b'), .45 * s.ear)
-    return finish(s, c, height, sky, '#241f1d', '#4f453d', ao=.62, crease=.13)
+    return finish(s, c, height, sky, '#241f1d', '#4f453d', ao=.62, crease=.13, mane='#57575a')
 
 
 def bay(s, pts, height, sky):
-    N = s.noise; broad = N(s.r, .45, 2); fine = N(s.r, .09, 3); c = tone('#673a22') * np.ones((len(s.r), 1))
-    c = mix(c, tone('#40210f'), np.clip(.70 * s.back + .28 * s.neck * smooth(1.6, 1.95, s.y) + .22 * s.quarter * smooth(1.35, 1.6, s.y) + .34 * broad, 0, .85))
-    c = mix(c, tone('#96643b'), np.clip(.60 * s.belly + .65 * s.fold + .38 * s.medial * (1 - s.leg) + .12 * s.shoulder - .2 * broad, 0, .8))
+    N = s.noise; broad = N(s.r, .45, 2); fine = N(s.r, .09, 3); c = tone('#62341c') * np.ones((len(s.r), 1))
+    high = smooth(1.12, 1.62, s.y + .05 * broad) * (1 - s.head); c = mix(c, tone('#2f160b'), np.clip(.62 * s.back + .34 * high * s.trunk + .42 * s.neck * smooth(1.72, 2.0, s.y) + .20 * broad, 0, .85))
+    c = mix(c, tone('#a06a3a'), np.clip(.62 * s.belly + .70 * s.fold + .38 * s.medial * (1 - s.leg) + .12 * s.shoulder - .2 * broad, 0, .8))
     d = dapples(s, pts, .060, 9); c *= (1 + .24 * (d - .45) * s.trunk * (1 - .7 * s.back))[:, None]; c *= (1 + .11 * fine)[:, None]
     c = mix(c, tone('#5b3019'), .35 * s.head * smooth(.0, .06, s.out)); points = np.clip(1.15 * s.leg + .10 * fine, 0, 1)
     c = mix(c, tone('#3a1f12'), .7 * smooth(.02, .45, points)); c = mix(c, tone('#17110f'), .95 * smooth(.22, .95, points)); c = mix(c, tone('#1a1412'), .55 * s.ear * smooth(2.16, 2.21, s.y))
     c = mix(c, tone('#a3714a'), .30 * s.muzzle * (1 - smooth(.30, .44, s.along)) + .25 * s.socket); c = mix(c, tone('#2a1d19'), .93 * smooth(.05, 1., s.muzzle)); c = mix(c, tone('#120d0c'), .7 * s.muzzle * (1 - smooth(.012, .036, s.nostril))); c = mix(c, tone('#181110'), .92 * s.lids)
-    return finish(s, c, height, sky, '#231c18', '#4a3b2f', ao=.55, crease=.12)
+    return finish(s, c, height, sky, '#231c18', '#4a3b2f', ao=.55, crease=.12, mane='#17110f')
 
 
 def neutral(s, pts, height, sky):
