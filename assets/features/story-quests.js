@@ -200,7 +200,7 @@ export function install(G){
  const BUILDER=[
   {ch:'Build It Back Up Again',track:'qualify',npc:'wren',label:'Place 3 fence sections',type:'build',item:'fence',goal:3,reward:{c:150,pts:12},text:'The ranch has gone to seed while you were away. Open 🏗️ Build and put up three fence sections wherever the pasture wants them — I will pay you builder points for every one.'},
   {ch:'Build It Back Up Again',track:'qualify',npc:'wren',label:'Place a lantern post and a water trough',type:'build2',goal:2,reward:{c:200,pts:20,items:{hay:3}},text:'Good fencing. Now something for the evenings: a lantern post, and a water trough so the horses stop drinking from the river. Both are in the Build catalogue.'},
-  {ch:'Build It Back Up Again',track:'qualify',npc:'wren',label:'Reach ranch level 2',type:'ranchlvl',goal:2,reward:{c:250,g:1,pts:20},text:'Builder points add up to a ranch level, and the level does real things — slower hunger, faster XP. Keep placing pieces until Meadowlark reaches level 2.'},
+  {ch:'Build It Back Up Again',track:'qualify',npc:'wren',label:'Reach ranch level 2',type:'ranchlvl',goal:2,reward:{c:250,g:1,pts:20},text:'Builder points add up to a ranch level, and the level does real things: a closer bond from every bit of care, faster XP. Keep placing pieces until Meadowlark reaches level 2.'},
   {ch:'Build It Back Up Again',track:'qualify',npc:'wren',label:'Brave Builder: place 10 pieces',type:'build',goal:10,reward:{c:400,g:2,pts:30,xp:60},text:'Your grandmother built this place with her own hands. Ten more pieces, any you like, and it will look like a ranch again. Brave builder!'},
  ];
  // Preserve mission identity, saved progress and chapter order for existing riders.

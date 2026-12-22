@@ -39,7 +39,7 @@ export function performHorsePanelAction(G,type){
 const PERS_DEFAULT={feed:1,water:1,groom:1,pet:1,ride:1,ribbon:1,whistleLv:1,exhaust:'slow',exhaustEmote:'toss',fearless:false,spookMul:1,spookShort:false,recover:1};
 const PERS_FILL={
  energetic:{ride:1.5,feed:1.3,ribbon:1,whistleLv:0,exhaust:'balk',exhaustEmote:'toss',fearless:false,recover:1.15,
-  desc:'quick off the mark and eats like a horse; bonds on the trail, blows hard when spent, comes to any whistle'},
+  desc:'quick off the mark and loves to run; bonds on the trail, blows hard when spent, comes to any whistle'},
  relaxed:{groom:2,ride:1,ribbon:1,whistleLv:0,exhaust:'slow',fearless:true,recover:1,
   desc:'calm and steady; loves a grooming, never spooks, comes to any whistle'},
  social:{pet:2,feed:1.5,ride:1,ribbon:0.5,whistleLv:0,exhaust:'slow',fearless:false,

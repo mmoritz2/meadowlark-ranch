@@ -663,7 +663,7 @@ body.touch #stickZone{display:block}
   "./assets/features/course-engine.js?v=programme-club-regroup-1": "./assets/features/course-engine.js?v=calm-start-pads-1",
   "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=sun-and-air-6",
   "./assets/features/look-grade.js?v=b20261001b": "./assets/features/look-grade.js?v=natural-print-3",
-  "./assets/features/bond-personality-emotes.js?v=physical-ride-1": "./assets/features/bond-personality-emotes.js?v=physical-ride-1-finite-campfire-1",
+  "./assets/features/bond-personality-emotes.js?v=physical-ride-1": "./assets/features/bond-personality-emotes.js?v=repairs-1",
   "./assets/equine-fantasy.js?v=artist-breeds-1": "./assets/equine-fantasy.js?v=creatures-1",
   "./assets/native-horse-fantasy.js?v=equestrian-style-20261012": "./assets/native-horse-fantasy.js?v=creatures-1",
   "./assets/dragon-roster.js?v=dragon-roster-1": "./assets/dragon-roster.js?v=creatures-1",
@@ -987,15 +987,15 @@ const BOOT_INFO={rolled:null,wkClosed:null};
    is capped by the horse's level, so a young horse cannot be force-fed to greatness, and by a
    ceiling the breed's tier sets. Levelling up still nudges a random stat, as it always did. */
 /* Personalities. Six temperaments, one per horse for life, that show in how it rides and
-   how it bonds: an energetic horse is quick off the mark and eats like a horse, a social one
+   how it bonds: an energetic horse is quick off the mark and loves to run, a social one
    bonds over petting, an aloof one is slow to trust and then runs its heart out, a
    challenging one is awkward until the bond is there. Mastery is per breed: each horse of
    a breed you have ever owned raises it, to ten, and the levels unlock things to wear and
    do: tail colours, browband studs, a sparkle trail at the gallop, a stable badge,
    bareback riding, and a little more XP. */
 const PERS={
- energetic:{emoji:'⚡',label:'Energetic',desc:'quick off the mark, and eats like a horse',ac:1.08,decay:1.15,neck:0.03},
- relaxed:{emoji:'😌',label:'Relaxed',desc:'calm and steady; frets less, loves a grooming',decay:0.88,groom:2,neck:-0.06},
+ energetic:{emoji:'⚡',label:'Energetic',desc:'quick off the mark, and loves to run',ac:1.08,neck:0.03},
+ relaxed:{emoji:'😌',label:'Relaxed',desc:'calm and steady; frets less, loves a grooming',groom:2,neck:-0.06},
  social:{emoji:'💞',label:'Social',desc:'bonds fast over petting and treats',pet:2,feed:1.5},
  alert:{emoji:'👀',label:'Alert',desc:'notices everything and turns a shade sharper',ag:1.06,neck:0.06},
  aloof:{emoji:'🌫️',label:'Aloof',desc:'slow to trust, but a bonded aloof horse runs its heart out',bondLow:0.6,spBond:1.06},
@@ -1004,7 +1004,6 @@ const PERS={
 const PERS_KEYS=Object.keys(PERS);
 function persMul(h){const p=h&&PERS[h.pers]; if(!p)return {sp:1,ac:1,ag:1};
  return {sp:(p.spBond&&(h.bond||0)>=80?p.spBond:1), ac:p.ac||1, ag:(p.ag||1)*(p.agLow&&(h.bond||0)<50?p.agLow:1)*(p.agHigh&&(h.bond||0)>=80?p.agHigh:1)};}
-function persDecay(h){const p=h&&PERS[h.pers];return p&&p.decay?p.decay:1;}
 /* ---- seasons, the pass, and VIP ------------------------------------------------------
    All of this lives up here for the same reason the ranch block below does: the offline
    decay and daily-gift pass runs while the module is still evaluating and reads every one
@@ -1224,12 +1223,15 @@ const DECOR_CAT={
  stall:{label:'Stable stall',emoji:'🏠',price:450,pts:40,r:2.2},
 };
 const RANCH_LEVELS=[0,60,160,320,560,900];
-const RANCH_PERKS={2:'Horses get hungry and thirsty 15% slower',3:'Horses earn 10% more XP',4:'Forage grows back 30% sooner',5:'Horses get hungry and thirsty 30% slower',6:'Horses earn 25% more XP'};
+const RANCH_PERKS={2:'Every feeding, brushing, petting and drink gives +1 bond',3:'Horses earn 10% more XP',4:'Forage grows back 30% sooner',5:'Every feeding, brushing, petting and drink gives +2 bond',6:'Horses earn 25% more XP'};
 function decorPts(c){if(!c)return 0;return c.pts!=null?c.pts:Math.max(1,Math.round((c.price||0)/10+(c.gems||0)*3));}   // points follow the price unless a piece says otherwise
 function ranchPts(s){return (s.decor||[]).reduce((a,d)=>a+decorPts(DECOR_CAT[d.t]),0)+(s.builderBonus||0)+((G.ranch&&G.ranch.extraPts)?G.ranch.extraPts(s):0);}   // builderBonus: points the builder quests pay; extraPts: land buildings (ranch package)
 function ranchLevel(s){const p=ranchPts(s);let l=1;for(let i=1;i<RANCH_LEVELS.length;i++)if(p>=RANCH_LEVELS[i])l=i+1;return l;}
 let _ranchLvlCache=1;
-function ranchMul(k){const L=_ranchLvlCache; let m=1; if(k==='decay')m=L>=5?0.7:L>=2?0.85:1; else if(k==='xp')m=L>=6?1.25:L>=3?1.10:1; else if(k==='forage')m=L>=4?0.7:1; if(G.ranch&&G.ranch.mul)m*=G.ranch.mul(k,L); return m;}   // 'stall' and 'board' (stars), decor sets and the home ranch perk come from the ranch package
+function ranchMul(k){const L=_ranchLvlCache; let m=1; if(k==='xp')m=L>=6?1.25:L>=3?1.10:1; else if(k==='forage')m=L>=4?0.7:1; if(G.ranch&&G.ranch.mul)m*=G.ranch.mul(k,L); return m;}   // 'stall' and 'board' (stars), decor sets and the home ranch perk come from the ranch package
+/* What the ranch adds each time a horse is cared for. Whole points of bond, so the number in the perk list is the number on the button. */
+const CARE_BOND=L=>L>=5?2:L>=2?1:0;
+function careBond(kind){return ['feed','groom','pet','water'].includes(kind)?CARE_BOND(_ranchLvlCache)+((G.ranch&&G.ranch.careBond)?G.ranch.careBond(kind):0):0;}
 /* ---- the ranch as a business ---------------------------------------------------------
    Everything you earned until now came from you doing something. A ranch should also earn
    while you are not there: riders from the valley board their horses in your spare stalls,
@@ -1263,7 +1265,7 @@ function logEarn(s,amount){
  }
  s.earn.t+=amount;
 }
-function bondGain(h,x,kind){const p=h&&PERS[h.pers]; let m=1; if(p&&p[kind])m*=p[kind]; if(p&&p.bondLow&&(h.bond||0)<60)m*=p.bondLow; return Math.max(0,Math.round(x*m));}
+function bondGain(h,x,kind){const p=h&&PERS[h.pers]; let m=1; if(p&&p[kind])m*=p[kind]; if(p&&p.bondLow&&(h.bond||0)<60)m*=p.bondLow; return Math.max(0,Math.round(x*m))+(x>0?careBond(kind):0);}
 const MASTERY_UNLOCKS={2:'Tail colours',4:'Browband stud colours',6:'Sparkle trail at the gallop',8:'Stable badge 🎖️',9:'Bareback riding',10:'+10% XP for this breed'};
 const TAIL_COLS=[['#f4e6c5','Flaxen'],['#151515','Black'],['#d8dde3','Silver'],['#8a4a25','Chestnut'],['#e8b4c8','Rose'],['#3b6fd6','Lake blue']];
 const STUD_COLS=[['#d8b24a','Gold'],['#d9dde3','Silver'],['#e8a0b8','Rose'],['#7fd0e8','Ice']];
@@ -1435,18 +1437,12 @@ _ranchLvlCache=ranchLevel(save);   // the real level, so being away decays at th
 {myHorses.forEach(ensureStats);runEnsures(save);save.tack=save.tack||[];if(save.keys==null)save.keys=1;try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}   // older saves: five stats, a tack locker, a welcome key, and every shared field the feature modules expect (ensureCore)
 tackInv=save.tack||[];
 let rideIdx=Math.max(0,myHorses.findIndex(h=>h.id===save.ridingHorseId));
-// the 3D world now owns the ranch: needs decay (even while away) & the daily gift
+// the 3D world owns the ranch: what happened while you were away & the daily gift
 /* Horses no longer get hungry, thirsty, dirty or bored: the owner asked for no chores. Nothing decays, and every
    horse starts each session full, clean and happy. Feeding still trains stats and builds bond; grooming, water
    and petting still build bond and count for the quests that ask for them. */
-const DECAY3={hunger:0,thirst:0,clean:0,happy:0};
 for(const h of save.horses){h.needs={hunger:100,thirst:100,clean:100,happy:100};}
 {
- const sec=Math.min(24*3600,(Date.now()-(save.lastSeen||Date.now()))/1000);
- if(sec>60){
-  for(const h of save.horses)
-   for(const k in DECAY3)h.needs[k]=Math.max(15,h.needs[k]-DECAY3[k]*sec*ranchMul('decay')*persDecay(h));
- }
  const rolled=seasonRoll(save); BOOT_INFO.rolled=rolled;
  const wkClosed=weekRoll(save); BOOT_INFO.wkClosed=wkClosed;
  if(wkClosed)setTimeout(()=>{try{toast('📅 Your week is in — collect your wages in the 🏅 panel.');}catch(e){}},3200);
@@ -1472,8 +1468,6 @@ setInterval(()=>{
  let grewName=null;
  try{
   const s=JSON.parse(localStorage.getItem(SAVE_KEY));
-  for(const h of s.horses)
-   for(const k in DECAY3)h.needs[k]=Math.max(0,h.needs[k]-DECAY3[k]*30*ranchMul('decay')*persDecay(h));
   // foals grow up: 24 real hours, or sooner if trained to level 3
   for(const h of s.horses){
    if(!h.foal)continue;
@@ -8849,7 +8843,7 @@ function updateRein(mesh,handObj,bitObj){
 const player={mesh:null,parts:null,rider:null,pos:new THREE.Vector3(-7,0,10),heading:Math.PI,speed:0,vy:0,y:0,phase:0,amp:0,lastStep:0,alt:false,earT:2,earA:0};
 WORLD_HORSE_LOD=createWorldHorseLOD({THREE,models:BREED_MODELS,instantiate:instantiateArtistBreed,renderer,camera,player,fullDress:dressWithRig,fullTick:tickRig,undress:undressRig,getFallback:()=>BREED_MODELS.get('grey')||(RIG.profile?.nativeKind==='horse'?BREED_MODELS.get(RIG.modelKey):null),getDefinition:breed=>BREEDS3.find(row=>row[0]===breed)});
 if(RUNAWAY_LOD_ENABLED)RUNAWAY_LOD=createRunawayNativeLOD({THREE,models:BREED_MODELS,instantiate:instantiateArtistBreed,worldLOD:WORLD_HORSE_LOD,renderer,camera,player,enabled:true,getDefinition:breed=>BREEDS3.find(row=>row[0]===breed),realScene:scene,colorTarget:()=>useBloom?composer.readBuffer:null,ownersReady:()=>G.world.daylightSkyReady,fullDress:dressWithRig,fullTick:tickRig,isCovered:()=>!!document.getElementById('load'),viewSafe:()=>quality!=='high'&&!renderer.xr.isPresenting&&!posing&&!G.photoPause&&!freeCam&&!G.social?.spectate&&!G.social?.tour,colors:[{body:'#9c4f23',mane:'#6e3617'},{body:'#b9bec6',mane:'#787f8a'},{body:'#3a3530',mane:'#1d1a17'}]});
-let nearMount=-1,mountHintT=0,lowNeedT=0;
+let nearMount=-1,mountHintT=0;
 let herd=[];
 /* ===== The barn row =========================================================
    Turning a horse out to the pasture made it appear in the field; bringing it IN made it
@@ -10400,8 +10394,8 @@ uiAction('rerender',a=>{if(a[0])uiRender(a[0]);});
    are the generated props already in the world (hay bales, troughs, barrels, boulders,
    stumps) reused from their loaded geometry; the rest are built here. What you place is
    solid to the horses, saved, and rebuilt when you come back. Every piece is worth builder
-   points, and points raise the ranch level, which does real things: horses get hungry more
-   slowly, XP comes faster, forage grows back sooner. Nothing here costs anything but coins. */
+   points, and points raise the ranch level, which does real things: care brings more bond,
+   XP comes faster, forage grows back sooner. Nothing here costs anything but coins. */
 const decorObjs=[];   // {d, g, coll}
 function buildDecorMesh(t,forGhost){
  const detailed=ranchBuilderArt.create(t,forGhost); if(detailed)return detailed;
@@ -14450,18 +14444,6 @@ function tickWorld(stepSeconds){
    toast('Press E to ride '+myHorses[nearMount].name+' 🐴');
   }
  }
- if(t-lowNeedT>120){
-  lowNeedT=t-90;
-  const s5=freshSave();
-  const h5=s5&&s5.horses[rideIdx];
-  if(h5){
-   const n5=h5.needs;
-   if(n5.hunger<25||n5.thirst<25||n5.clean<20){
-    lowNeedT=t;
-    toast('🐴 '+h5.name+(n5.hunger<25?' is hungry':n5.thirst<25?' is thirsty':' needs a grooming')+' — open 🐴 Care!');
-   }
-  }
- }
  /* story missions & NPC */
  const m=STORY[storyIdx];
  nearNPC=null; let ndb=3.5;
@@ -14498,7 +14480,7 @@ function tickWorld(stepSeconds){
     if(h){h.needs.thirst=100;h.needs.happy=Math.min(100,h.needs.happy+5);}
    });
    sSplash();
-   toast('💧 '+myHorses[rideIdx].name+' drinks deeply — thirst restored!');
+   toast('💧 '+myHorses[rideIdx].name+' drinks deeply and blows at the water.');
   }
  }else if(drinkT>0&&(!nearWater||sp>=0.4)){drinkT=0;}
  /* wild horse */
