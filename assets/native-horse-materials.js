@@ -123,8 +123,10 @@ export function applyNativeHorseMaterials({THREE,rig,enabled=true}={}){
     const legMask=rig.nativeNeutralCoat?draftLegCoatMask(THREE,rig,mesh):null;
     if(legMask)counts.legCoatVertices=legMask.vertices;
     if(softenNativeCoat(material,rig.nativeNeutralCoat,legMask))counts.softCoat++;
+    // A hand-shaped breed brings its own muscle relief, coat depth and gloss.
+    const look=rig.profile.nativeLook;if(look){const f=look.finish;for(const k of ['roughness','specularIntensity','envMapIntensity','sheen'])if(Number.isFinite(f[k]))material[k]=f[k];}
     const rest=prepareCoatRestPosition(THREE,rig,mesh);
-    if(rest&&(rig.horseCoat=applyHorseCoatSurface({THREE,material,geometry:mesh.geometry,rest:rest.attribute,eyes:eyeCentres(THREE,rig)})))counts.coatFiberVertices+=rest.vertices;
+    if(rest&&(rig.horseCoat=applyHorseCoatSurface({THREE,material,geometry:mesh.geometry,rest:rest.attribute,eyes:eyeCentres(THREE,rig),look:look?{painted:true,muscle:0,dust:.12,soft:0,fiber:look.finish.fiber??.8}:{}})))counts.coatFiberVertices+=rest.vertices;
    }else if(role==='hair'){
     // Lift only naturally dark source pigment, without flattening the hair map.
     // Saved mane/tail dyes run later and keep their exact selected colors.
@@ -136,7 +138,7 @@ export function applyNativeHorseMaterials({THREE,rig,enabled=true}={}){
     // The shared atlas is a silver-blue iris that reads as a brown swirl when
     // tinted. Draw a horse's own eye instead: iris fibres, level pupil, tears.
     material.color.set(finish.color);material.clearcoat=finish.clearcoat;material.clearcoatRoughness=finish.clearcoatRoughness;
-    applyHorseEyeSurface({THREE,material,geometry:mesh.geometry});
+    applyHorseEyeSurface({THREE,material,geometry:mesh.geometry,calm:!!rig.profile?.nativeLook});
    }
    // Surface properties survive clone(). The coat hook chains prior artwork
    // and is itself chained by saved-color/marking customization.
@@ -173,6 +175,6 @@ export function finishNativeHairMesh({THREE,rig,scene=rig?.scene,skin=rig?.skin,
 }
 /** Called with the horse's current colours whenever they change. */
 export function setNativeHorsePoints({THREE,rig,body,mane,mark}={}){
- const u=rig?.horseCoat?.uniforms;if(!u||!body||!mane)return 0;const on=rig.fantasyAppearance||mark==='points'?0:naturalPointStrength(THREE,body,mane)*.92;
+ const u=rig?.horseCoat?.uniforms;if(!u||!body||!mane)return 0;const on=rig.fantasyAppearance||mark==='points'||rig.profile?.nativeLook&&!rig.nativeCustomization?.neutral?0:naturalPointStrength(THREE,body,mane)*.92;
  u.hcDapple.value=mark==='dapple'?.13:HORSE_COAT_LOOK.dapple;u.hcPoints.value=on;u.hcPointColor.value.set(mane).lerp(new THREE.Color('#1b1410'),.5);return on;
 }

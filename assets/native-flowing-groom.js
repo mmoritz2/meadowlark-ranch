@@ -143,8 +143,8 @@ export function createNativeFlowingGroom({THREE,scene,skin,profile,skipAirborneG
    if(!roots.length)roots.push(root);let rx=0,ry=0,rz=0;for(const i of roots){rx+=raw[i*3];ry+=raw[i*3+1];rz+=raw[i*3+2];}rx/=roots.length;ry/=roots.length;rz/=roots.length;
    if(shell&&!riding)shapeLayeredLock(raw,ids,uv,role,k);
    const rootSet=new Set(roots),height=Math.max(.01,ry-minY),fineDraft=!shell&&!!shellMeta,
-    length=riding?0:role==='tail'?Math.min(.24,Math.max(0,(minY-9)/height)):shell?.08:role==='forelock'?(fineDraft?.8:.08):fineDraft?1.25:.24,
-    width=shell?0:role==='tail'?.32:role==='forelock'?.15:fineDraft?.35:.22;
+    drawn=!!g.userData.nativeLookHair,length=riding||drawn?0:role==='tail'?Math.min(.24,Math.max(0,(minY-9)/height)):shell?.08:role==='forelock'?(fineDraft?.8:.08):fineDraft?1.25:.24,
+    width=shell||drawn?0:role==='tail'?.32:role==='forelock'?.15:fineDraft?.35:.22;
    const group={ids,part,root,roots,weights:[],gain:.93+.14*((((riding?.flowLockOffset||0)+k)*37%101)/100)};
    for(const i of ids){const n=i*3,t=rootSet.has(i)?0:shell?clamp(riding?lockT(i):uv.getY(i),0,1):clamp((ry-raw[n+1])/height,0,1),w=t*t*(.8+.2*t);weights[i]=w;parts[i]=part;group.weights.push(w);
     // Preserve the whole root ring; broaden a lock gradually, without moving

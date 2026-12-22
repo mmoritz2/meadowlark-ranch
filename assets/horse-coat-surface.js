@@ -152,7 +152,11 @@ const SURFACE=`
   for(int i=0;i<3;i++){
    float w=i==0?q.x:i==1?q.y:q.z;w=smoothstep(.06,.60,w);if(w<=0.0)continue;
    vec3 u=i==0?vec3(0.,0.,1.):vec3(1.,0.,0.),v=i==1?vec3(0.,0.,1.):vec3(0.,1.,0.);
+   #ifdef HC_PAINTED
+   hcMark+=vec4(.5,.5,.5,1.0)*w;
+   #else
    hcMarks(u,v,w,hcMark,hcVein);
+   #endif
    if(hcDetail>1.5&&hcFineK>.01&&hcHair>.01){vec3 s=vec3(0.0);vec2 t=vec2(0.0);hcComb(u,v,way,.17,w,s,t);hcSlope+=s*hcFineK*.62;hcTone+=t*hcFineK*vec2(.46,1.0);}
    if(hcLockK>.01&&hcHair>.01){vec3 s=vec3(0.0);vec2 t=vec2(0.0);hcComb(u,v,way,.92,w,s,t);hcSlope+=s*hcLockK*.26;hcTone+=t*hcLockK*vec2(.26,.5);}
   }
@@ -165,7 +169,12 @@ const SURFACE=`
  float hcLeg=1.0-smoothstep(.10,.34,hcY);
  // Veins stand up where the skin is thin: belly line, shoulder, cheek, legs.
  float hcVeined=mix(.18,1.0,max(max(hcLeg*.8,hcTrunk*(1.0-smoothstep(.46,.60,hcY))),smoothstep(.12,.30,hcRest.z/hcHeight)*.8));
+ #ifdef HC_PAINTED
+ // Colour, depth, dapples and bare skin are already in the breed's own picture.
+ float hcShade=0.0;
+ #else
  float hcShade=(hcMark.y-.5)*.20+(hcMark.z-.5)*.26+(hcMark.x-.42)*hcDapple*hcTrunk+clamp(hcFlow.w,-1.0,1.0)*(hcFlow.w<0.0?.30:.13);
+ #endif
  hcShade+=hcTone.x*1.35*hcHair;
  // Sun-tipped hair pales and warms; hair in shadow keeps deeper pigment.
  vec3 hcTint=exp2(hcShade*vec3(1.05,1.22,1.42));
@@ -173,20 +182,27 @@ const SURFACE=`
  // Every hair also throws back a little plain light, so no coat is neon.
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))),hcSoft*(1.0-hcInner));
  // Black hair swallows light: keep the darkest coats truly dark.
- float hcBlack=1.0-smoothstep(.008,.05,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));diffuseColor.rgb*=1.0-.42*hcBlack*(1.0-hcInner);
+ float hcBlack=1.0-smoothstep(.008,.05,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
+ #ifndef HC_PAINTED
+ diffuseColor.rgb*=1.0-.42*hcBlack*(1.0-hcInner);
+ #endif
  // Pigmented hair drinks light between the strands; white hair does not.
  float hcTop=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));
  diffuseColor.rgb*=1.0-.20*clamp((hcTop-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))/max(hcTop,.001)*1.5,0.0,1.0);
  // Lower legs run darker; black-maned natural coats get true black points.
  // White socks and pinto legs stay white.
  float hcLower=(1.0-smoothstep(.13,.31,hcY+(hcMark.y-.5)*.07+(hcMark.z-.5)*.05))*(1.0-hcInner)*(1.0-smoothstep(.62,.80,min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b))/max(max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),.001))*smoothstep(.20,.40,hcLuma));
+ #ifndef HC_PAINTED
  diffuseColor.rgb*=1.0-.20*hcLower;
+ #endif
  diffuseColor.rgb=mix(diffuseColor.rgb,hcPointColor*(.75+.9*hcMark.y)*exp2(hcTone.x*1.5),hcLower*hcPoints);
  // Dry paddock dust clings to the lower legs and hoof, never evenly.
  float hcDirt=((1.0-smoothstep(.03,.17,hcY))*(.10+.90*smoothstep(.40,.72,hcMark.y+(hcMark.z-.5)*.4))+hcHoof*.35*hcMark.z)*hcDust*(1.0-hcInner);
  diffuseColor.rgb=mix(diffuseColor.rgb,hcDustColor*(.75+.5*hcMark.z)*(1.0+hcTone.x),hcDirt);
  // Fine-haired muzzle: soft grey-dark skin showing through.
+ #ifndef HC_PAINTED
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.040,.031,.028)+diffuseColor.rgb*.34,hcSkin*.62);
+ #endif
  // Hoof horn grows in faint rings.
  float hcRing=sin(hcRest.y*690.0+hcMark.y*9.0+hcMark.z*7.0)*(1.0-smoothstep(.0008,.003,hcPx));
  diffuseColor.rgb*=1.0+hcHoof*(.028*hcRing+(hcMark.z-.5)*.45);
@@ -221,13 +237,13 @@ export function applyHorseCoatSurface({THREE,material,geometry,rest,restName='na
   shader.vertexShader=VERTEX_PARS.replaceAll('HC_REST',restName)+shader.vertexShader
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal+coatRelief.xyz*hcMuscle*(1.0-coatRelief.w));')
    .replace('#include <begin_vertex>',`#include <begin_vertex>\nhcRest=${restName};hcFlow=coatFlow;hcForm=coatForm;hcInner=coatRelief.w;`);
-  shader.fragmentShader=FRAGMENT_PARS+shader.fragmentShader.replace('#include <roughnessmap_fragment>',SURFACE+ROUGHNESS).replace('#include <normal_fragment_maps>',NORMALS)
+  shader.fragmentShader=(chosen.painted?'#define HC_PAINTED\n':'')+FRAGMENT_PARS+shader.fragmentShader.replace('#include <roughnessmap_fragment>',SURFACE+ROUGHNESS).replace('#include <normal_fragment_maps>',NORMALS)
    .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
 #ifdef USE_SHEEN
  material.sheenColor*=1.0-.75*hcBlack;
 #endif`);
  };
- material.onBeforeCompile=hook;material.customProgramCacheKey=()=>previousKey+'|'+HORSE_COAT_SURFACE_VERSION;material.userData.horseCoatSurface=HORSE_COAT_SURFACE_VERSION;material.needsUpdate=true;
+ material.onBeforeCompile=hook;material.customProgramCacheKey=()=>previousKey+'|'+HORSE_COAT_SURFACE_VERSION+(chosen.painted?'|painted':'');material.userData.horseCoatSurface=HORSE_COAT_SURFACE_VERSION;material.needsUpdate=true;
  return {uniforms,report};
 }
 /** Bay, buckskin and dun horses have black legs below the knee. True only for

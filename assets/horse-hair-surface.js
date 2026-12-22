@@ -39,6 +39,8 @@ export function prepareHorseHairSurface({THREE,mesh,body,frame,bodyRest,eyes=[],
   const u1=a.uv[U](q)-a.uv[U](p),v1=a.uv[V](q)-a.uv[V](p),u2=a.uv[U](r)-a.uv[U](p),v2=a.uv[V](r)-a.uv[V](p),det=u1*v2-u2*v1;if(Math.abs(det)<1e-12)continue;
   let du=0,dv=0;for(let k=0;k<3;k++){const e1=P[q*3+k]-P[p*3+k],e2=P[r*3+k]-P[p*3+k];du+=((e1*v2-e2*v1)/det)**2;dv+=((e2*u1-e1*u2)/det)**2;}perU.push(Math.sqrt(du));perV.push(Math.sqrt(dv));
  }
+ // Hand-laid locks lie flush in layers: keep them one mass, not a pile of tiles.
+ const drawn=!!geometry.userData.nativeLookHair,tilt=drawn?.22:.45,spread=drawn?.45:1;
  const cards=new Map();for(let i=0;i<n;i++){const k=find(i);if(cards.has(k))cards.get(k).push(i);else cards.set(k,[i]);}
  const mass=new Int8Array(n*4),lay=new Uint8Array(n*4);let number=1;
  for(const ids of cards.values()){
@@ -51,8 +53,8 @@ export function prepareHorseHairSurface({THREE,mesh,body,frame,bodyRest,eyes=[],
   for(const i of ids){
    let t=(a.uv[V](i)-lo)/range;if(flip)t=1-t;
    // A crest is one closed roll of hair: both sides grow from its underside.
-   if(along==='u')t=.5+.5*Math.sin(a.uv.getX(i)*Math.PI*2);const o=i*4,j=i*3,c=[a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i)],side=c[0]*outward[j]+c[1]*outward[j+1]+c[2]*outward[j+2]<0?-.45:.45,v=[0,1,2].map(k=>outward[j+k]*.70+c[k]*side),l=Math.hypot(...v)||1;
-   for(let k=0;k<3;k++)mass[o+k]=Math.round(v[k]/l*127);mass[o+3]=Math.round((hash*2-1)*127);lay[o]=Math.round(clamp(t,0,1)*255);lay[o+1]=Math.round((along==='u'?clamp(.30+.85*t,0,1):deep[i])*255);lay[o+2]=lash;
+   if(along==='u')t=.5+.5*Math.sin(a.uv.getX(i)*Math.PI*2);const o=i*4,j=i*3,c=[a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i)],side=c[0]*outward[j]+c[1]*outward[j+1]+c[2]*outward[j+2]<0?-tilt:tilt,v=[0,1,2].map(k=>outward[j+k]*.70+c[k]*side),l=Math.hypot(...v)||1;
+   for(let k=0;k<3;k++)mass[o+k]=Math.round(v[k]/l*127);mass[o+3]=Math.round((hash*2-1)*spread*127);lay[o]=Math.round(clamp(t,0,1)*255);lay[o+1]=Math.round((along==='u'?clamp(.30+.85*t,0,1):drawn?.45+.55*deep[i]:deep[i])*255);lay[o+2]=lash;
   }
  }
  geometry.setAttribute('hairMass',new THREE.BufferAttribute(mass,4,true));geometry.setAttribute('hairLay',new THREE.BufferAttribute(lay,4,true));

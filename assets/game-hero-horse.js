@@ -137,7 +137,7 @@ export function gameHeroSeat(rig,mount){
 export function nativeGroomFacade({THREE,scene,skin,mount,profile,deferUpdate=false}={}){
   let root=scene||skin;if(!scene)while(root?.parent&&root.parent!==mount)root=root.parent;
   const meshes=[];root?.traverse(o=>{if(o.isSkinnedMesh&&(o.userData.nativeFjordCrest||o.userData.nativeEquestrianGroom||profile?.hairVertexCount&&o.geometry.attributes.position.count===profile.hairVertexCount))meshes.push(o);});
-  const riding=createNativeRidingGroom({THREE,scene:root,skin,profile});
+  const riding=profile?.nativeLook?null:createNativeRidingGroom({THREE,scene:root,skin,profile});
   if(riding&&!meshes.includes(riding.mesh))meshes.push(riding.mesh);
   const flowing=createNativeFlowingGroom({THREE,scene:root,skin,profile,skipAirborneGroundChecks:true});
   for(const mesh of flowing?.meshes||[])if(!meshes.includes(mesh))meshes.push(mesh);

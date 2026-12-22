@@ -33,7 +33,7 @@ export function prepareHorseEyeSurface({THREE,geometry}={}){
  }
  geometry.setAttribute('eyeDirection',new THREE.BufferAttribute(data,4,true));const report={eyes:frames.length,centres:frames.map(f=>f.centre.toArray())};prepared.set(geometry,report);return report;
 }
-export function applyHorseEyeSurface({THREE,material,geometry}={}){
+export function applyHorseEyeSurface({THREE,material,geometry,calm=false}={}){
  if(!THREE||!material||material.customProgramCacheKey().includes(HORSE_EYE_SURFACE_VERSION))return false;const report=prepareHorseEyeSurface({THREE,geometry});if(!report)return false;
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  const hook=function(shader,...rest){
@@ -64,7 +64,7 @@ float heNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mi
  diffuseColor.rgb=mix(diffuseColor.rgb,heWhite,smoothstep(1.02,1.16,heR));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0035,.0045,.0070),hePupil);
  // The upper lid and its lashes shade the ball beneath them.
- float heLid=smoothstep(.16,.60,heD.y);diffuseColor.rgb*=1.0-.72*heLid;`)
+ float heLid=smoothstep(.16,.60,heD.y);diffuseColor.rgb*=1.0-.72*heLid;${calm?'heLid=max(heLid,smoothstep(.30,.62,-heD.y));':''}`)
   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=1.0-.80*heLid;\n#endif')
   .replace('#include <opaque_fragment>',`
  {
@@ -79,5 +79,5 @@ float heNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mi
  }
 #include <opaque_fragment>`);
  };
- material.onBeforeCompile=hook;material.customProgramCacheKey=()=>key+'|'+HORSE_EYE_SURFACE_VERSION;material.userData.horseEyeSurface=HORSE_EYE_SURFACE_VERSION;material.needsUpdate=true;return report;
+ material.onBeforeCompile=hook;material.customProgramCacheKey=()=>key+'|'+HORSE_EYE_SURFACE_VERSION+(calm?'|calm':'');material.userData.horseEyeSurface=HORSE_EYE_SURFACE_VERSION;material.needsUpdate=true;return report;
 }
