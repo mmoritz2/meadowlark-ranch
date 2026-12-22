@@ -1,14 +1,13 @@
 /* The flying school: rings of light, warm winds, soft landings. For every horse and dragon with wings.
  * This file only holds the doors; the air, the pictures and the eight flights are fetched when somebody asks for them. */
 export const id='air-school';
-const V='air-school-1';
 export function install(G){
- const $=id=>document.getElementById(id),P=G.horse.player;let kit=null,loading=null,page=null,hud=null,F=null,current=null,ours=false;
- const load=()=>kit?Promise.resolve(kit):loading||(loading=Promise.all([import('../air-school-rules.mjs?v='+V),import('../air-school-courses.mjs?v='+V),import('../air-school/flight.mjs?v='+V),import('../air-school/hud.mjs?v='+V),import('../sky-herd.mjs?v='+V)]).then(([rules,courses,flight,h,sky])=>{
+ const $=G.$,P=G.horse.player;let kit=null,loading=null,page=null,hud=null,F=null,current=null,ours=false;
+ const load=()=>kit?Promise.resolve(kit):loading||(loading=Promise.all([import('../air-school-rules.mjs?v=air-school-1'),import('../air-school-courses.mjs?v=air-school-1'),import('../air-school/flight.mjs?v=air-school-1'),import('../air-school/hud.mjs?v=air-school-1'),import('../sky-herd.mjs?v=air-school-1'),import('../air-school/bodies.mjs?v=air-school-1')]).then(([rules,courses,flight,h,sky,bodies])=>{
   F=flight.createFlights(G,{calmMotion:calm,taught,hud:{begin:f=>hud.begin(f),phase:(p,f)=>hud.phase(p,f),say:t=>hud.say(t),update:(...a)=>hud.update(...a),result:f=>hud.result(f),end:()=>hud.end()}});
   hud=h.createHud(G,{flights:()=>F,onStop:()=>stop('stopped'),onAgain:()=>again(),onNext:()=>{const n=nextOf(current?.id);F.close();if(n)start(n.id,current.grade);},onDone:()=>F.close(),
    name:f=>f.kind==='course'?courses.courseOf(f.id)?.name||'Flying school':'Flying school',hint:(f,short)=>short?'Whenever you are ready':f.kind==='course'?courses.courseOf(f.id)?.tip||'':'Hold Wings to climb. Let go and she glides.'});
-  api.COURSES=courses.COURSES;return kit={rules,courses,sky,flight};}).catch(e=>{loading=null;console.error('air school',e);G.toast('The flying school did not open. Please try again.');throw e;}));
+  api.COURSES=courses.COURSES;return kit={rules,courses,sky,flight,bodies};}).catch(e=>{loading=null;console.error('air school',e);G.toast('The flying school did not open. Please try again.');throw e;}));
  const calm=()=>!!(G.save.fresh()?.a11y?.motion)||matchMedia('(prefers-reduced-motion: reduce)').matches;
  G.save.ensure(s=>{const a=s.airSchool&&typeof s.airSchool==='object'?s.airSchool:(s.airSchool={});a.v=a.v||1;a.best=a.best||{};a.taught=a.taught||{glide:0,lift:0,land:0};});
  const taughtNow={};function taught(k){if(taughtNow[k])return;taughtNow[k]=1;if(!G.save.fresh()?.airSchool?.taught?.[k])G.save.sync(s=>{s.airSchool.taught[k]=1;});}
@@ -37,7 +36,7 @@ export function install(G){
   if(!kit){load().then(()=>start(cid,grade)).catch(()=>{});return true;}
   const plan=kit.courses.flightOf(cid,grade),no=plan?F.view()&&F.view().phase==='air'?'Land first.':why(cid):'There is no such flight.';if(no){G.toast(no);return false;}
   F.close();G.hidePanels();G.riding?.releaseAll();const s=plan.start;P.pos.set(s.x,0,s.z);P.heading=s.heading;P.speed=0;P.y=0;P.vy=0;P.flying=false;P.landing=false;P.stam=1;G.followCam?.reset?.();current={id:cid,grade};
-  const herd=plan.herd?kit.flight.createHerdFlight(G,kit.sky,plan):null;
+  const herd=plan.herd?kit.flight.createHerdFlight(G,kit.sky,plan,{nearBody:kit.bodies.nearBodies(G)}):null;
   F.begin({kind:'course',id:cid,grade,mode:'fly',rings:plan.herd?[]:plan.rings,lifts:plan.lifts,land:plan.land,help:plan.help,herd,stay:true,onEnd:r=>{if(r.done)finish(r);}});return true;
  }
  const again=()=>{const c=current;F.close();if(c)start(c.id,c.grade);};
@@ -59,7 +58,7 @@ export function install(G){
  }
  const active=()=>{const v=F?.view();if(!v||v.phase==='down'&&F.flight?.ended)return null;const{kind,ring,rings,t,alt,gliding,landed}=v;return{kind,id:v.id,ring,rings,t,alt,gliding,landed};};
 
- const api=G.airSchool={COURSES:[],open(){load().then(async k=>{if(!page)page=(await import('../air-school/page.mjs?v='+V)).createPage(G,{why,start,ready:()=>!active()});page.open();}).catch(()=>{});return true;},
+ const api=G.airSchool={COURSES:[],open(){load().then(async k=>{if(!page)page=(await import('../air-school/page.mjs?v=air-school-1')).createPage(G,{why,start,ready:()=>!active()});page.open();}).catch(()=>{});return true;},
   ready:()=>load().then(()=>true),why,start,lesson,active,stop,
   lifts:{add(l){let r=null,gone=false;const go=()=>{if(!gone)r=F.lifts.add(l);};if(kit)go();else load().then(go).catch(()=>{});return{remove(){gone=true;r?.remove();}};},at:(x,z,y)=>F?F.lifts.at(x,z,y):0},
   shadow:{show(on){if(kit)F.shadow(on);else if(on)load().then(()=>F.shadow(true)).catch(()=>{});}},score:l=>kit?kit.rules.score(l):null,inspect:()=>F?{...F.view(),art:F.art(),press:F.press}:null,get kit(){return kit;},get flights(){return F;}};

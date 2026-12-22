@@ -51,7 +51,7 @@ export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
   if(f.phase==='down'){f.trot-=dt;if(f.trot>0)R.target=Math.max(R.target,2.6*clamp(f.trot));if(f.spec.kind==='course')R.noJump=true;return;}
   if(f.phase!=='air')return;
   const hold=paused(),a=f.air,q=f.aim;R.noJump=true;R.jumpMul=0;R.drain=0;
-  const c=P.climbInput||0,keyBeat=R.jump||c>0,keyDive=!R.jump&&c<0;
+  const c=P.climbInput||0,keyBeat=!!R.jump,keyDive=!R.jump&&c<0;
   q.kind=f.mode;q.beat=!hold&&(press.beat||keyBeat);q.back=!hold&&!!R.back&&!R.fwd;if(q.beat)f.downOn=false;
   // One button for down: high up on the way to a ring it is a dive, near the ground and at the end a calm way down.
   const want=!hold&&!q.beat&&(press.down||press.dive||keyDive),tall=a.y-a.ground;q.dive=want&&tall>6&&(!!f.run.next()||!!f.herd&&f.herd.n<HERD.need||tall>14);q.down=!hold&&!q.beat&&!q.dive&&(want||f.downOn);
