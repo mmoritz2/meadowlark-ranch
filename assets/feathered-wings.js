@@ -1,17 +1,19 @@
-/* Feathered wings for the winged horses: big, layered, and proud when they are shut.
+/* Feathered wings for the winged horses, built and folded like a bird's.
  *
  * Laid out like a bird's: humerus, forearm and hand; ten primaries on the hand, fourteen secondaries on the
  * forearm, tertials at the elbow, and over their roots the greater, median and lesser coverts, the marginals that
- * turn round the leading edge and a lining below. A sleeve of down over the shoulder muscle carries the plumage out of the horse's coat.
+ * turn round the leading edge and a lining below. Down round the shoulder muscle carries the plumage out of the
+ * horse's coat.
  *
- * Shut, the wing is held the way a swan holds his when he shows off, never laid flat: the arm dips behind the neck
- * and sweeps back along the barrel to a wrist beside the saddle, and from there the long feathers stand out behind
- * like an open hand, from well above the croup down to the belly line. With somebody in the saddle the same arm
- * rises over the thigh and arches down again to the wrist (`ride`).
+ * Shut, the arm is a Z: back from the withers to an elbow behind the saddle, forward and down again to the wrist
+ * beside the chest, and from there the hand and all the long feathers sweep back past the tail. The rows show in
+ * steps, tiny scales on the arm and then longer and longer coverts. With somebody in the saddle the same Z stands off
+ * round the leg and hangs outside it like a cloak (`ride`).
  *
- * The arm is a smooth curve of 31 stations and every feather hangs on it by one number, s: 0 the shoulder, 1 the
- * elbow, 2 the wrist, 3 the fingertip. A pose is three bones; the feathers keep their own angles in the plane of
- * the wing, so opening is one rolling movement and not a cross-fade.
+ * The arm is a smooth curve of 43 stations and every feather hangs on it by one number, s: 0 the shoulder, 1 the
+ * elbow, 2 the wrist, 3 the fingertip. A pose is three bones, blended at their joints: the wing opens like a hinge at
+ * shoulder, elbow and wrist. Shut, each long feather aims at its own place on the outline (REACH); open, it keeps its
+ * angle in the plane of the wing.
  *
  * Every feather is one instance of two small meshes, so a pair of wings is four draw calls. Both wings share one
  * set of instances; the left pivot is mirrored. */
@@ -24,7 +26,7 @@ const through=pts=>x=>{if(x<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length
 /* Half width of the vane at t (0 quill, 1 tip). +1 is the narrow vane that cuts the air, -1 the broad one behind
    the shaft, which the next feather in covers. */
 function vane(t,side,covert){
- if(covert){const a=smooth(-.34,.40,t),b=t>.46?Math.pow(Math.max(0,1-Math.pow((t-.46)/.54,2.2)),.62):1;return a*b*.52;}
+ if(covert){const a=smooth(-.34,.40,t),b=t>.42?Math.pow(Math.max(0,1-Math.pow((t-.42)/.58,2.1)),.80):1;return a*b*.53;}
  // Full from a quarter of the way, then one long taper into a point, like the head of a lance.
  const a=.10+.90*smooth(.015,.22,t),from=side>0?.36:.44,b=t>from?Math.pow(Math.max(0,1-Math.pow((t-from)/(1-from),side>0?2.0:2.3)),.86):1;
  return a*b*(side>0?.36:.64);
@@ -151,21 +153,21 @@ function plumage(){
  cover(38,.27,2.95,{draw:.15,wid:.112,chord:.002,lift:.037,op:-.062,c:.90,emarg:.6,rho:.125,flex:-.095,shade:1},through([[0,.28],[1.2,.325],[2,.40],[2.6,.41],[3,.31]]));
  cover(42,.24,2.94,{draw:.05,wid:.096,chord:.018,lift:.048,op:-.074,c:.80,emarg:.3,rho:.12,flex:-.10,shade:1},through([[0,.205],[1.2,.235],[2,.29],[2.6,.28],[3,.20]]));
  cover(47,.21,2.93,{wid:.084,chord:.036,lift:.054,op:-.085,c:.62,rho:.11,flex:-.11,shade:.985},through([[0,.145],[1.2,.160],[2,.195],[2.6,.180],[3,.13]]));
- cover(54,.19,2.92,{wid:.064,chord:.054,lift:.052,op:-.06,c:.42,rho:.09,flex:-.12,shade:.97},tipward(.105,.108,.084));
- cover(62,.18,2.91,{wid:.054,chord:.069,lift:.043,op:.02,c:.24,rho:.07,flex:-.13,wrap:.35,shade:.955},tipward(.082,.082,.066));
+ cover(54,.19,2.92,{wid:.064,chord:.054,lift:.052,op:-.06,c:.42,rho:.09,flex:-.12,shade:.97},tipward(.088,.102,.080));
+ cover(62,.18,2.91,{wid:.054,chord:.069,lift:.043,op:.02,c:.24,rho:.07,flex:-.13,wrap:.35,shade:.955},tipward(.068,.076,.062));
  // The marginals turn over the leading edge, which gives the wing its rounded front.
- cover(64,.17,2.90,{wid:.051,chord:.081,lift:.023,op:.07,c:.10,wrap:.95,rho:.05,flex:-.13,shade:.98},tipward(.074,.073,.060));
- cover(58,.17,2.89,{wid:.053,chord:.083,lift:-.002,op:-.04,c:.05,wrap:2.1,rho:.05,flex:-.10,shade:1.0},tipward(.074,.073,.060));
+ cover(64,.17,2.90,{wid:.051,chord:.081,lift:.023,op:.07,c:.10,wrap:.95,rho:.05,flex:-.13,shade:.98},tipward(.062,.066,.056));
+ cover(58,.17,2.89,{wid:.053,chord:.083,lift:-.002,op:-.04,c:.05,wrap:2.1,rho:.05,flex:-.10,shade:1.0},tipward(.062,.066,.056));
  // The lining underneath, longest first.
  cover(26,.32,2.92,{wid:.150,chord:-.010,lift:-.030,op:.050,c:.92,under:1,lenF:.75,rho:-.08,flex:.05,shade:1.12},tipward(.31,.37,.28));
  cover(30,.26,2.90,{wid:.106,chord:.026,lift:-.036,op:.035,c:.65,under:1,lenF:.85,rho:-.07,flex:.06,shade:1.10},tipward(.19,.21,.14));
  cover(35,.20,2.88,{wid:.072,chord:.078,lift:-.018,op:-.22,c:.30,under:1,rho:-.05,flex:.06,shade:1.08},tipward(.115,.12,.085));
  // Alula: the little thumb on the wrist.
- for(let i=0;i<4;i++)add(1,2.03+.035*i,{len:.24-.028*i,lenF:.7,wid:.064,chord:.056+.006*i,lift:.046+.006*i,c:.25,turn:16+5*i,rho:.05,flex:-.08,shade:.99});
+ for(let i=0;i<4;i++)add(1,2.03+.035*i,{len:.25-.032*i,wid:.046-.003*i,chord:.056+.007*i,lift:.045+.004*i,c:.25,turn:16+5*i,rho:.05,flex:-.08,shade:.99});
  // The shoulder: rows of down round the muscle that carries the arm.
  for(let v=0;v<SLEEVE.rows;v++)for(let i=0;i<SLEEVE.round;i++){
   const u=v/(SLEEVE.rows-1);
-  add(1,.05,{body:1,v:u,th:(i+(v%2)*.5)/SLEEVE.round*TAU,len:mix(.120,.105,u),wid:mix(.074,.062,u),lift:0,lenF:1,c:0,rho:.02,flex:-.05,fluff:1-u,span:-1,shade:1,lod:(i+v)%2,row:-1});
+  add(1,.05,{body:1,v:u,th:(i+(v%2)*.5)/SLEEVE.round*TAU,len:mix(.112,.088,u),wid:mix(.070,.054,u),lift:0,lenF:1,c:0,rho:.02,flex:-.05,fluff:1-u,span:-1,shade:1,lod:(i+v)%2,row:-1});
  }
  // From far off half the small feathers will do, so those come first; and first among them the few big rows whose
  // shadow is the shadow of them all.
@@ -176,13 +178,13 @@ function plumage(){
 /* The muscle of the shoulder: a spindle round the root of the upper arm, which begins inside the horse and tapers into
    the plumage. from, to: where along the arm (a little of it lies before the joint); l, n: how thick it is there,
    along the wing and across it; fore: how far it lies toward the leading edge. */
-const SLEEVE={rows:9,round:12,from:-.20,to:.35,l:.064,n:.044,fore:.016};
+const SLEEVE={rows:11,round:13,from:-.20,to:.35,l:.064,n:.044,fore:.016};
 
 export const WING_PALETTES={
  // small feathers on the arm, secondaries, primaries, the tips; tip2 carries a second colour out along the hand;
  // pearl: how little of the ground's colour shows on the underside
  griffin:{cov:'#9a6a30',sec:'#a97a3c',prim:'#6e4b26',tip:'#38261a',sheen:'#ffe0aa'},
- white:{pearl:1,coat:'#d6d7dc',cov:'#9d9ba2',sec:'#c2bdb7',prim:'#cfcac4',tip:'#dedad4',sheen:'#ffffff'},
+ white:{pearl:1,coat:'#d6d7dc',cov:'#84838d',sec:'#c2bdb7',prim:'#cfcac4',tip:'#dedad4',sheen:'#ffffff'},
  fire:{coat:'#5a2412',cov:'#33100a',sec:'#7c220c',prim:'#a83a10',tip:'#e8862c',glow:'#ff5a14',g:.34,flow:[5,.55,.75],ember:1,sheen:'#ffb070'},
  aurora:{cov:'#173c40',sec:'#2f7c74',prim:'#4aa694',tip:'#a8f0cf',tip2:'#8f86e6',glow:'#3fe0a8',glow2:'#6a5cff',g:.11,flow:[4,.35,.65],sheen:'#b8ffe4'},
  galaxy:{cov:'#14142c',sec:'#262350',prim:'#4a4384',tip:'#b0a6de',tip2:'#7fa6e8',glow:'#7a6ae0',g:.07,flow:[3,.3,.5],sheen:'#a8a0ff'},
@@ -347,8 +349,8 @@ export function createFeatheredWings(THREE){
   diffuseColor.rgb*=1.0+mix(.19,.12,fwKind)*(1.0-fwDown)*(a-.55)*(1.0-smoothstep(.35,1.0,fwW*n))*smoothstep(.008,.05,fwA);}
  // The outline is not cut with scissors: the barbs end unevenly, in a fine saw that leans toward the tip, with a deeper
  // nick here and there. Far off it is as good as smooth, so there it is left out.
- {float n=mix(64.0,26.0,fwKind),q=fwQ*n+vFw.x*31.0+(vFw.z>0.0?7.0:0.0),i=floor(q),h=fract(sin(i*12.9898+vFw.x*78.233)*43758.5453),near=1.0-smoothstep(.35,1.1,fwW*n);
-  float bite=mix(.075,.045,fwKind)*(.35+h)*(1.0-fract(q))+step(.90,h)*mix(.22,.10,fwKind)*(1.0-fract(q));
+ {float n=mix(78.0,34.0,fwKind),q=fwQ*n+2.0*sin(fwQ*23.0+vFw.x*50.0)+vFw.x*31.0+(vFw.z>0.0?7.0:0.0),i=floor(q),h=fract(sin(i*12.9898+vFw.x*78.233)*43758.5453),near=1.0-smoothstep(.35,1.1,fwW*n);
+  float bite=mix(.070,.022,fwKind)*(.12+h*h)*(1.0-fract(q))+step(.93,h)*mix(.20,.05,fwKind)*(1.0-fract(q));
   if(fwDown<.5&&fwT>.12&&vFw.w>1.0-bite*near)discard;}
  // Where a few barbs have let go of each other, in other places on every feather.
  float fwE=fwA/(vFw.z>0.0?.36:mix(.64,.52,fwKind));
@@ -361,7 +363,7 @@ export function createFeatheredWings(THREE){
  float fwCover=smoothstep(.06,.50,-vFw.z)*(1.0-smoothstep(.50,.98,fwT)*.75);
  // (Seen from below nothing lies over the long feathers, so there it is only half as deep.)
  float fwLow=gl_FrontFacing?0.0:1.0-fwKind;
- diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57)+.26*fwLow,vec3(.66,.65,.67),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02,.18,fwKind),mix(.44,.94,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.62,.60,.62),vec3(.86,.85,.86),max(fwKind,.7*fwLow)),fwCover);
+ diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57)+.26*fwLow,vec3(.47,.46,.50),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02,.30,fwKind),mix(.44,.95,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.62,.60,.62),vec3(.86,.85,.86),max(fwKind,.7*fwLow)),fwCover);
  // Small feathers carry a paler hem, which is what draws the rows apart.
  diffuseColor.rgb*=1.0+fwKind*(1.0-fwDown)*(.16*smoothstep(.74,1.0,max(fwT,fwE*.96))-.05);
  // The shaft, warmer and a little darker than the vane it carries.
@@ -391,7 +393,7 @@ export function createFeatheredWings(THREE){
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-11';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-12';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;
@@ -430,7 +432,7 @@ export function createFeatheredWings(THREE){
   const cov=new THREE.Color(P.cov),sec=new THREE.Color(P.sec),prim=new THREE.Color(P.prim),coat=new THREE.Color(P.coat||u.coat||P.cov),pale=new THREE.Color('#d3d6de'),c=new THREE.Color();
   kinds.forEach((rows,kind)=>{rows.forEach((r,i)=>{
    if(!kind)c.copy(sec).lerp(prim,smooth(.35,.75,r.span));
-   else if(r.body)c.copy(cov).lerp(sec,.65).lerp(coat,smooth(.05,.80,r.fluff));
+   else if(r.body)c.copy(cov).lerp(sec,.10+.30*r.fluff).lerp(coat,smooth(.12,.95,r.fluff));
    else c.copy(cov).lerp(sec,Math.pow(r.c,2.1)).lerp(prim,.35*smooth(.6,1,r.span)*r.c);
    if(r.under&&P.pearl)c.lerp(pale,.55*P.pearl);
    c.multiplyScalar(r.shade*(1+r.j*(kind?.13:.05)));c.toArray(u.colors[kind].array,3*i);

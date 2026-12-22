@@ -3,7 +3,7 @@ import {createUnicornHorn} from './unicorn-horn.js?v=creatures-1';
 import {createEmberFriesian} from './ember-friesian.js?v=ember-friesian-1';
 import {paintFantasyCoat,dressFantasyHair,FANTASY_PAINT} from './fantasy-coat-paint.js?v=creatures-1';
 import {createClubPrizeHorse,CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=club-prize-horses-1';
-import {createWingMotion} from './wing-motion.mjs?v=proud-wings-2';
+import {createWingMotion} from './wing-motion.mjs?v=bird-wings-1';
 
 // Fantasy adornments fit the cloned native horse, leaving its skin bindings,
 // gait tracks, groom bones and Western tack intact. Creator dragons do not use
@@ -38,23 +38,15 @@ function defaultWings(THREE){
  return library;
 }
 
-/* The side of a horse around its shoulder blade, for the down that has to lie on it: how far out the skin is at a
-   height and a place along the body, and which way it faces. Every horse of a breed has the same shoulder, so it is
-   measured once. */
+/* How far out the side of a horse is at the shoulder blade, where the wing leaves it. Every horse of a breed has the
+   same shoulder, so it is measured once. */
 const shoulders=new WeakMap();
-function shoulderOf(THREE,inst,origin,scale){
+function halfWidthAt(THREE,inst,origin,scale){
  const {skin,scene}=inst,positions=skin.geometry.attributes.position,known=shoulders.get(positions.array);
- if(known&&known.scale===scale)return known;
- const p=new THREE.Vector3(),near=[],R=.42*scale;skin.skeleton.update();let half=0;
- const into=scene.matrixWorld.clone().invert().multiply(skin.matrixWorld);
- for(let i=0;i<positions.count;i++){
-  skin.getVertexPosition(i,p).applyMatrix4(into);const y=(p.y-origin.y)/scale,z=(p.z-origin.z)/scale;
-  if(p.x<=0||Math.abs(y)>R||Math.abs(z)>R)continue;near.push(p.x/scale,y,z);if(Math.abs(y)<.035&&Math.abs(z)<.055)half=Math.max(half,p.x);
- }
- const out=(y,z)=>{let top=0,sum=0,w=0;for(let i=0;i<near.length;i+=3){const d=(near[i+1]-y)**2+(near[i+2]-z)**2;if(d<.0036)top=Math.max(top,near[i]);}
-  for(let i=0;i<near.length;i+=3){const d=(near[i+1]-y)**2+(near[i+2]-z)**2;if(d>.0064||near[i]<top-.05)continue;const k=Math.exp(-d*900);sum+=near[i]*k;w+=k;}return w>1e-6?sum/w:0;};
- const made={scale,half,at:new Map(),skin(y,z,pivot){const key=y.toFixed(3)+z.toFixed(3);let a=made.at.get(key);if(!a){const x=out(y,z),dy=(out(y+.03,z)-out(y-.03,z))/.06,dz=(out(y,z+.03)-out(y,z-.03))/.06,l=Math.hypot(1,dy,dz);a=[x,1/l,-dy/l,-dz/l];made.at.set(key,a);}return a[0]?[a[0]-pivot,a[1],a[2],a[3]]:null;}};
- shoulders.set(positions.array,made);return made;
+ if(known&&known.scale===scale)return known.half;
+ const p=new THREE.Vector3(),into=scene.matrixWorld.clone().invert().multiply(skin.matrixWorld);let half=0;skin.skeleton.update();
+ for(let i=0;i<positions.count;i++){skin.getVertexPosition(i,p).applyMatrix4(into);if(p.x>half&&Math.abs(p.y-origin.y)<.035*scale&&Math.abs(p.z-origin.z)<.055*scale)half=p.x;}
+ shoulders.set(positions.array,{scale,half});return half;
 }
 
 export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,appearanceOverride}={}){
@@ -119,11 +111,11 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
   wingMount.scale.setScalar(withers/1.52);
   if(config.dragon){pair=wingLibrary.buildDragonWings();for(const wing of pair)wing.position.set(wing.userData.sgn*.23,0,0);}
   else{
-   // Feathered wings grow from the shoulder blade, ahead of the saddle flap and the rider's knee,
-   // out of down that lies on this horse's own skin.
+   // Feathered wings grow from the shoulder blade, ahead of the saddle flap and the rider's knee; the down on the
+   // muscle that carries them has the colour of this horse's own coat.
    wingMount.position.set(0,withers*.885,at.z+withers*.085);
-   const scale=wingMount.scale.x,side=shoulderOf(THREE,inst,wingMount.position,scale),half=Math.max(withers*.09,Math.min(withers*.17,side.half||withers*.125)),out=(half-withers*.012)/scale;
-   pair=wingLibrary.buildPegasusWings({skin:(y,z)=>side.skin(y,z,out),coat:config.body||null});
+   const scale=wingMount.scale.x,half=Math.max(withers*.09,Math.min(withers*.17,halfWidthAt(THREE,inst,wingMount.position,scale)||withers*.125)),out=(half-withers*.012)/scale;
+   pair=wingLibrary.buildPegasusWings({shoulder:true,coat:config.body||null});
    for(const wing of pair)wing.position.set(wing.userData.sgn*out,0,0);
   }
   for(const wing of pair){wingMount.add(wing);wingLibrary.tintWingMats(wing,config.theme);}
