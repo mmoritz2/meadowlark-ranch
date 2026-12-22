@@ -8,10 +8,10 @@
      gear, collar, trail, frame, jumps -> s.boutique, drawn by the modules imported below
    Nothing here is random, timed or sold for real money, and nothing changes how fast a horse is.
    G.boutique = {items, cats, item, owned, worn, price, buy, use, off, place, row, wear}. */
-import {BOUTIQUE,BOUTIQUE_CATS,boutiqueItem,inBoutiqueCat,wearSlot} from '../boutique-catalog.mjs?v=boutique-1';
+import {BOUTIQUE,BOUTIQUE_CATS,boutiqueItem,inBoutiqueCat,wearSlot} from '../boutique-catalog.mjs?v=boutique-2';
 import {createBoutiqueKit} from '../boutique-kit.js?v=boutique-1';
 import {registerBoutiqueDecor} from '../boutique-decor.js?v=boutique-2';
-import {createBoutiqueWear} from '../boutique-wear.js?v=boutique-2';
+import {createBoutiqueWear} from '../boutique-wear.js?v=boutique-3';
 import {createBoutiqueTrails} from '../boutique-trails.js?v=boutique-1';
 import {createBoutiqueFrames} from '../boutique-frames.js?v=boutique-1';
 import {createKeepAsking,again} from '../keep-asking.mjs?v=kept-1';
@@ -30,12 +30,12 @@ export function install(G){
 
  /* ---- hand each kind to the system that runs it ---- */
  const ICON={lights:'🏮',garden:'🌷',pets:'🐾',holiday:'🎄',buildings:'🏡'};
- const money=i=>i.gems?{gems:i.gems}:{price:i.coins},built=new Set();   // built: my buildings that are standing
+ const money=i=>i.gems?{price:i.coins,gems:i.gems,pts:Math.round(i.coins/10)}:{price:i.coins},built=new Set();   // built: my buildings that are standing
  for(const i of byKind('decor'))T.DECOR_CAT[i.id]={label:i.name,emoji:ICON[i.cat]||'🪵',cat:i.cat==='garden'?'garden':i.cat==='pets'?'stable':'yard',...money(i),r:i.r,...(i.flat?{flat:true}:{}),boutique:true,blurb:i.desc,mk(){}};
  if(G.ranch&&G.ranch.BUILDINGS)for(const i of byKind('building'))G.ranch.BUILDINGS[i.id]={label:i.name,emoji:ICON.buildings,price:i.coins,pts:i.pts,r:0,precise:true,blurb:i.desc,boutique:true,mk:()=>{const m=art.create(i.id);if(m)built.add(m);return m;}};
  const HS=G.mastery&&G.mastery.HS;
  if(HS){
-  for(const i of byKind('horse'))G.mastery.ACC.push({id:i.id,slot:i.slot,lbl:i.name,desc:i.desc,...(i.gems?{g:i.gems}:{c:i.coins}),col:i.col,col2:i.col2,boutique:true});
+  for(const i of byKind('horse'))G.mastery.ACC.push({id:i.id,slot:i.slot,lbl:i.name,desc:i.desc,c:i.coins,col:i.col,col2:i.col2,boutique:true});
   const accessory=HS.accessory;
   HS.accessory=(def,rig,mount)=>{if(!def||!def.boutique)return accessory(def,rig,mount);if(TACKY(def.slot))return null;   // drawn by the game's own tack
    try{return wear.horse(boutiqueItem(def.id),rig,mount,{hairMeshes:()=>HS.hairMeshes(rig,mount),prepare:HS.prepareGeometry});}
@@ -49,13 +49,15 @@ export function install(G){
 
  /* ---- owning and using ---- */
  const fresh=()=>S.fresh()||{},rideIdx=()=>G.horse.rideIdx();
- const priceTxt=i=>i.gems?i.gems+' 💎':i.coins.toLocaleString('en-US')+' 🪙';
+ /* everything has a coin price; a few also have one in gems, and the player picks. pay is 'gems' or nothing.
+    On the shelf the coin button leads and the gem one stays quiet, so nobody is steered to the gems */
+ const inGems=(i,pay)=>pay==='gems'&&i.gems>0,priceTxt=(i,pay)=>inGems(i,pay)?i.gems+' 💎':i.coins.toLocaleString('en-US')+' 🪙';
  const count=(i,s)=>i.kind==='decor'?(s.decor||[]).filter(d=>d.t===i.id).length:i.kind==='building'?Object.values((s.land&&s.land.b)||{}).filter(b=>b.t===i.id).length:0;
  function owned(id,s=fresh()){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='decor'||i.kind==='building')return count(i,s)>0;if(i.kind==='horse')return !!(s.accInv&&s.accInv[id]);return !!(s.boutique&&s.boutique.own[id]);}
  const outfitOn=(i,s)=>{const r=s.rider||{};return Object.keys(i.look).every(k=>String(r[k]||'').toLowerCase()===String(i.look[k]).toLowerCase());};
  function worn(id,s=fresh()){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='horse'){const h=(s.horses||[])[rideIdx()];return !!(h&&h.acc&&h.acc[i.slot]===id)&&(!TACKY(i.slot)||tackOn(h,i.slot));}if(i.kind==='outfit')return outfitOn(i,s);const k=wearSlot(i);return !!(k&&s.boutique&&s.boutique.wear[k]===id);}
- function buy(id,quiet){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='decor'||i.kind==='building')return place(id);if(i.kind==='horse'){const ok=G.mastery.buyAcc(id);if(ok&&TACKY(i.slot))use(id,true);return ok;}
-  let ok=false,msg='';S.sync(s=>{s.boutique=s.boutique||{own:{},wear:{}};if(s.boutique.own[id]){msg='You already have the '+i.name+'.';return;}if(i.gems){if((s.gems||0)<i.gems){msg='You have '+(s.gems||0)+' of the '+i.gems+' 💎 for this.';return;}s.gems-=i.gems;}else{if((s.coins||0)<i.coins){msg='You have '+(s.coins||0).toLocaleString('en-US')+' of the '+i.coins.toLocaleString('en-US')+' 🪙 for this.';return;}s.coins-=i.coins;}s.boutique.own[id]=Date.now();ok=true;});
+ function buy(id,quiet,pay){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='decor'||i.kind==='building')return place(id,pay);if(i.kind==='horse'){const ok=G.mastery.buyAcc(id);if(ok&&TACKY(i.slot))use(id,true);return ok;}
+  let ok=false,msg='';S.sync(s=>{s.boutique=s.boutique||{own:{},wear:{}};if(s.boutique.own[id]){msg='You already have the '+i.name+'.';return;}if(inGems(i,pay)){if((s.gems||0)<i.gems){msg='You have '+(s.gems||0)+' of the '+i.gems+' 💎 for this.';return;}s.gems-=i.gems;}else{if((s.coins||0)<i.coins){msg='You have '+(s.coins||0).toLocaleString('en-US')+' of the '+i.coins.toLocaleString('en-US')+' 🪙 for this.';return;}s.coins-=i.coins;}s.boutique.own[id]=Date.now();ok=true;});
   if(ok){M.refreshWallet();G.sCoin();use(id,true);msg=i.name+' is yours.';}if(!quiet||!ok)toast(msg);return ok;}
  function use(id,quiet){const i=boutiqueItem(id);if(!i||!owned(id))return false;if(i.kind==='horse'){const ok=G.mastery.wearAcc(i.slot,id);if(ok&&TACKY(i.slot)){let g='';S.sync(s=>{const h=s.horses[rideIdx()];g=gearOf(h,i.slot);h.accGear={...h.accGear,[i.slot]:g};});const live=G.horse.ridden();if(live)live.accGear={...live.accGear,[i.slot]:g};retack();}return ok;}
   if(i.kind==='outfit'){S.sync(s=>{s.rider=s.rider||{};if(!BOUTIQUE.some(o=>o.kind==='outfit'&&outfitOn(o,s)))s.boutique.before={outfit:s.rider.outfit||'riding',shirt:s.rider.shirt||null,pants:s.rider.pants||null,boots:s.rider.boots||null,helmet:s.rider.helmet||null};Object.assign(s.rider,i.look);});dress();}
@@ -67,10 +69,10 @@ export function install(G){
     cannot be shown: a lost file is asked for again on the press, and if it still does not come the player is told so
     (the ranch builder's own Place button and placeAt() keep to the same rule). */
  const sorry=i=>toast('The '+i.name+' could not be fetched just now, so nothing was paid. Check the internet and try again in a little while.');
- function begin(id){G.ranchSys.startPlace(id);return G.ranchSys.build.type===id;}
- function place(id){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='building'){G.hidePanels&&G.hidePanels();U.openBuild();toast('Pick one of your plots under Land, then choose '+i.name+'.');return true;}
-  if(art.status(id)==='lost'){toast('Asking for the '+i.name+' again.');art.fetch(id).then(ok=>{if(!ok)sorry(i);else if(!G.ranchSys.build.type)begin(id);});return false;}
-  const ok=begin(id);if(ok&&art.status(id)!=='ready')art.fetch(id).then(here=>{const b=G.ranchSys.build;if(here||b.type!==id||b.moving)return;G.ranchSys.endBuild();sorry(i);});return ok;}
+ function begin(id,pay){G.ranchSys.startPlace(id,inGems(boutiqueItem(id),pay)?'gems':'');return G.ranchSys.build.type===id;}
+ function place(id,pay){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='building'){G.hidePanels&&G.hidePanels();U.openBuild();toast('Pick one of your plots under Land, then choose '+i.name+'.');return true;}
+  if(art.status(id)==='lost'){toast('Asking for the '+i.name+' again.');art.fetch(id).then(ok=>{if(!ok)sorry(i);else if(!G.ranchSys.build.type)begin(id,pay);});return false;}
+  const ok=begin(id,pay);if(ok&&art.status(id)!=='ready')art.fetch(id).then(here=>{const b=G.ranchSys.build;if(here||b.type!==id||b.moving)return;G.ranchSys.endBuild();sorry(i);});return ok;}
  /* a model that arrives after its piece was put down: the thing you bump into and the light on the grass change with it */
  art.onFill((g,type,ghost)=>{if(ghost)return;const o=((G.ranchSys&&G.ranchSys.decorObjs)||[]).find(o=>o.g===g);
   if(o&&!(T.DECOR_CAT[type]||{}).flat&&W.solidWorld){const n=W.solidWorld.register(g,{primitives:true});if(o.coll)o.coll.precise=n>0;}
@@ -114,18 +116,18 @@ export function install(G){
   if(pics.has(pic))return;const job=asker.ask(n=>n===1?Promise.reject(new Error('the shelf did not get it')):new Promise((yes,no)=>{const t=new Image(),src=again(pic,n);t.onload=()=>yes(src);t.onerror=()=>no(new Error('did not arrive'));t.src=src;}));pics.set(pic,job);
   job.here.then(src=>{for(const q of document.querySelectorAll('img[data-bq-pic="'+pic+'"]')){q.style.visibility='';q.src=src;if(q.parentElement)q.parentElement.style.removeProperty('background');}});},true);
  let cat='all';
- function row(i,s){const have=owned(i.id,s),w=worn(i.id,s),n=count(i,s),rar=RAR[i.rarity],can=i.gems?(s.gems||0)>=i.gems:(s.coins||0)>=i.coins,place1=i.kind==='decor'||i.kind==='building';
-  const verb=place1?(i.kind==='building'?'Build':'Place'):'Buy',b=(op,txt,cls='',label='')=>'<button type="button" style="min-height:44px" class="'+cls+'" data-fx="bq:'+op+':'+i.id+'"'+(label?' aria-label="'+esc(label)+'"':'')+'>'+txt+'</button>';
-  const act=have&&!place1?(w?b('off','Take off','',(i.kind==='trail'||i.kind==='frame'||i.kind==='jumps'?'Turn off ':'Take off ')+i.name):b('use',{outfit:'Wear',gear:'Wear',horse:'Put on',collar:'Put on'}[i.kind]||'Use','claimBtn','Use '+i.name)):b(place1?'place':'buy',(place1?verb+' · ':'')+priceTxt(i),can?'claimBtn':'',verb+' '+i.name+' for '+(i.gems?i.gems+' gems':i.coins+' coins'));
+ function row(i,s){const have=owned(i.id,s),w=worn(i.id,s),n=count(i,s),rar=RAR[i.rarity],coinsDo=(s.coins||0)>=i.coins,can=coinsDo||(!!i.gems&&(s.gems||0)>=i.gems),place1=i.kind==='decor'||i.kind==='building';
+  const verb=place1?(i.kind==='building'?'Build':'Place'):'Buy',b=(op,txt,cls='',label='',pay='')=>'<button type="button" style="min-height:44px'+(pay?';background:transparent!important;color:#28443a!important;border:1px solid #b9c7b0!important;box-shadow:none!important':'')+'" class="'+cls+'" data-fx="bq:'+op+':'+i.id+(pay&&':'+pay)+'"'+(label?' aria-label="'+esc(label)+'"':'')+'>'+txt+'</button>';
+  const act=have&&!place1?(w?b('off','Take off','',(i.kind==='trail'||i.kind==='frame'||i.kind==='jumps'?'Turn off ':'Take off ')+i.name):b('use',{outfit:'Wear',gear:'Wear',horse:'Put on',collar:'Put on'}[i.kind]||'Use','claimBtn','Use '+i.name)):b(place1?'place':'buy',(place1?verb+' · ':'')+priceTxt(i),coinsDo?'claimBtn':'',verb+' '+i.name+' for '+i.coins+' coins')+(i.gems?b(place1?'place':'buy','or '+priceTxt(i,'gems'),'',verb+' '+i.name+' for '+i.gems+' gems','gems'):'');
   return '<div class="evrow s2-row'+(have?' done':'')+(!have&&!can?' s2-cant':'')+'" data-s2="1" data-s2rar="'+i.rarity+'" data-bq="'+i.id+'" style="--rar:'+rar[0]+';--rar-ink:'+rar[1]+'"><span class="mk-thumb" style="aspect-ratio:1"><img class="mk-thumb-img" data-bq-pic="'+i.pic+'" src="'+picOf(i)+'" alt="" loading="lazy" decoding="async" width="128" height="128"></span><div class="s2-copy"><div class="s2-title"><b>'+esc(i.name)+'</b><span class="s2-rar">'+i.rarity+'</span></div><div class="s2-meta">'+esc(i.desc)+(n?' · '+n+' on your ranch':w?' · On now':have?' · Yours':'')+'</div></div><div class="s2-trail"><div class="s2-trail-row">'+act+'</div></div></div>';}
  function render(s){const list=BOUTIQUE.filter(i=>inBoutiqueCat(i,cat)),mine=BOUTIQUE.filter(i=>owned(i.id,s)).length;
-  return '<section class="bq-root" aria-label="New arrivals" style="grid-column:1/-1"><p class="sub" style="font-size:12.5px;margin:0 0 6px">'+BOUTIQUE.length+' new things, all bought with coins and gems you earn by playing. Everything stays on sale, holiday pieces too. You have '+mine+'.</p><div class="crow bq-cats" role="group" aria-label="Shelves" style="gap:6px;flex-wrap:wrap">'+BOUTIQUE_CATS.map(([k,l])=>'<button type="button" class="tabbtn'+(cat===k?' on':'')+'" aria-pressed="'+(cat===k)+'" style="min-height:44px" data-fx="bq:cat:'+k+'">'+l+'</button>').join('')+'</div></section>'+list.map(i=>row(i,s)).join('');}   // the rows stand in the panel itself, where the market lays them out as picture cards
+  return '<section class="bq-root" aria-label="New arrivals" style="grid-column:1/-1"><p class="sub" style="font-size:12.5px;margin:0 0 6px">'+BOUTIQUE.length+' new things, and every one can be bought with coins you earn by playing. Everything stays on sale, holiday pieces too. You have '+mine+'.</p><div class="crow bq-cats" role="group" aria-label="Shelves" style="gap:6px;flex-wrap:wrap">'+BOUTIQUE_CATS.map(([k,l])=>'<button type="button" class="tabbtn'+(cat===k?' on':'')+'" aria-pressed="'+(cat===k)+'" style="min-height:44px" data-fx="bq:cat:'+k+'">'+l+'</button>').join('')+'</div></section>'+list.map(i=>row(i,s)).join('');}   // the rows stand in the panel itself, where the market lays them out as picture cards
  U.shopTab({id:'boutique',label:'🎁 New arrivals',pos:1,render});
  /* draw the shelf again after a press: the same place in the list, and the keyboard still on the same row */
  function redraw(id){const p=document.getElementById('shopPanel');if(!p||p.style.display==='none')return;const y=p.scrollTop;U.openShop('boutique');p.scrollTop=id?y:0;const b=p.querySelector(id?'[data-bq="'+id+'"] button':'.bq-cats .on');if(b)b.focus({preventScroll:true});}
- U.action('bq',a=>{const op=a[0],id=a[1];if(op==='cat'){cat=BOUTIQUE_CATS.some(c=>c[0]===id)?id:'all';}
-  else if(op==='place'){place(id);return;}
-  else if(op==='buy'){const i=boutiqueItem(id);if(!i)return;const go=()=>{if(buy(id))redraw(id);};if((i.coins||0)>=1500||(i.gems||0)>=10)U.confirm({title:'Buy '+i.name+'?',body:'This uses '+priceTxt(i)+' of what you have earned.',yes:'Buy',onYes:go});else go();return;}
+ U.action('bq',a=>{const op=a[0],id=a[1],pay=a[2];if(op==='cat'){cat=BOUTIQUE_CATS.some(c=>c[0]===id)?id:'all';}
+  else if(op==='place'){place(id,pay);return;}
+  else if(op==='buy'){const i=boutiqueItem(id);if(!i)return;const go=()=>{if(buy(id,false,pay))redraw(id);};if(inGems(i,pay)?i.gems>=10:i.coins>=1500)U.confirm({title:'Buy '+i.name+'?',body:'This uses '+priceTxt(i,pay)+' of what you have earned.',yes:'Buy',onYes:go});else go();return;}
   else if(op==='use')use(id);else if(op==='off')off(id);
   redraw(op==='cat'?null:id);});
  G.on('boot',()=>{apply();retack();});G.on('state',o=>{o.boutique={own:Object.keys((fresh().boutique||{own:{}}).own),wear:{...on},trail:trails.live()};});

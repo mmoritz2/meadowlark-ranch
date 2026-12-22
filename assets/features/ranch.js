@@ -294,7 +294,7 @@ export function install(G){
  /* ================= 8. panels ================= */
  let buildCat='all';
  const meter=(pts,L)=>{const lo=LV[L-1]||0,hi=LV[L];const f=hi?Math.max(0,Math.min(1,(pts-lo)/(hi-lo))):1;return '<div class="crow" style="gap:8px;align-items:center"><span style="font-size:12px;font-weight:700;flex:none">🧱 '+pts+' pts</span><div class="cbar"><div style="width:'+Math.round(f*100)+'%;height:100%;background:linear-gradient(90deg,#a9d67f,#5f9d3e)"></div></div><span style="font-size:11px;color:#8c7a63;flex:none">'+(hi?'Lv '+(L+1)+' at '+hi:'max level')+'</span></div>';};
- const priceTxt=c=>c.gems?c.gems+'💎':(c.price||0)+'🪙';
+ const priceTxt=c=>c.gems&&!c.price?c.gems+'💎':(c.price||0)+'🪙';   // a piece with both prices is placed for coins from here
  function seasonId(){try{return G.time.seasonNow().def.id;}catch(e){return 'bloom';}}
  function partyLine(s){const pts=ranchPts(s);return pts>=PARTY_PTS?'🎉 Ranch party: ready ✅ — throw one from 🌐 Club':'🎉 Public ranch party: needs '+(PARTY_PTS-pts)+' more builder points ('+pts+'/'+PARTY_PTS+') · private parties are always open';}
  function piecesTab(sv){

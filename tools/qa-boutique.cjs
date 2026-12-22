@@ -50,19 +50,19 @@ const HELPERS=()=>{
  /* ---- the shared data file ---- */
  const noPic=BOUTIQUE.filter(i=>{try{return fs.statSync(path.join(ROOT,i.pic)).size<900;}catch(e){return true;}}).map(i=>i.id);
  check('at least 60 new items, every id once',BOUTIQUE.length>=60&&new Set(BOUTIQUE.map(i=>i.id)).size===BOUTIQUE.length,BOUTIQUE.length);
- check('each has a name, a one-line description, a rarity, a category and exactly one price',BOUTIQUE.every(i=>i.name&&i.desc&&i.desc.length<=140&&/^(Common|Uncommon|Rare|Epic|Legendary)$/.test(i.rarity)&&i.cat&&(i.coins>0)!==(i.gems>0)),BOUTIQUE.filter(i=>!i.desc||i.desc.length>140).map(i=>i.id));
+ check('each has a name, a one-line description, a rarity, a category and a price in coins, so nothing needs gems',BOUTIQUE.every(i=>i.name&&i.desc&&i.desc.length<=140&&/^(Common|Uncommon|Rare|Epic|Legendary)$/.test(i.rarity)&&i.cat&&i.coins>0&&(i.gems===undefined||i.gems>0)),BOUTIQUE.filter(i=>!i.desc||i.desc.length>140||!(i.coins>0)).map(i=>i.id));
  check('each has its own picture file',noPic.length===0,noPic);
  check('something for the first ten minutes and a few big dreams',BOUTIQUE.filter(i=>i.coins&&i.coins<=150).length>=10&&BOUTIQUE.filter(i=>i.coins>=7000).length>=3,{under150:BOUTIQUE.filter(i=>i.coins&&i.coins<=150).length,over7000:BOUTIQUE.filter(i=>i.coins>=7000).length});
 
  browser=await chromium.launch({headless:true,args:['--disable-background-timer-throttling',QA.ANGLE,'--enable-gpu-rasterization','--ignore-gpu-blocklist']});
  const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
- page.on('pageerror',e=>errors.push('PAGEERROR '+e.message));page.on('console',m=>{if(m.type()==='error'&&!/status of 404/.test(m.text()))errors.push(m.text());});let sayYes=true;const asked=[];page.on('dialog',d=>{const buy=/^Buy .+\?/.test(d.message());if(buy)asked.push(d.message().split('\n')[0]);(buy&&sayYes?d.accept():d.dismiss()).catch(()=>{});});
+ page.on('pageerror',e=>errors.push('PAGEERROR '+e.message));page.on('console',m=>{if(m.type()==='error'&&!/status of 404/.test(m.text())&&!((m.location().url||'').includes('horse_statue_01.glb')&&/ERR_FAILED/.test(m.text())))errors.push(m.text());   /* the statue file is lost on purpose below */});let sayYes=true;const asked=[];page.on('dialog',d=>{const buy=/^Buy .+\?/.test(d.message());if(buy)asked.push(d.message().split('\n')[0]);(buy&&sayYes?d.accept():d.dismiss()).catch(()=>{});});
  await page.goto(base+'/ranch3d.html?qa=boutique&fresh='+Date.now(),{waitUntil:'load',timeout:240000});
  await page.waitForFunction(READY,null,{timeout:300000,polling:250});
  await page.evaluate(HELPERS);
 
  /* ---- nothing is free, nothing is forced ---- */
- const poor=await page.evaluate(()=>{const {G,B}=__bq;G.save.sync(s=>{s.coins=50;s.gems=0;});const c=B.buy('bq_collar_leather',true),g=B.buy('bq_trail_moon',true),u=B.use('bq_trail_moon',true),s=G.save.fresh();return{c,g,u,coins:s.coins,own:Object.keys((s.boutique||{own:{}}).own)};});
+ const poor=await page.evaluate(()=>{const {G,B}=__bq;G.save.sync(s=>{s.coins=50;s.gems=0;});const c=B.buy('bq_collar_leather',true),g=B.buy('bq_trail_moon',true)||B.buy('bq_trail_moon',true,'gems'),u=B.use('bq_trail_moon',true),s=G.save.fresh();return{c,g,u,coins:s.coins,own:Object.keys((s.boutique||{own:{}}).own)};});
  check('too few coins or gems buys nothing and takes nothing',!poor.c&&!poor.g&&!poor.u&&poor.coins===50&&poor.own.length===0,poor);
 
  /* ---- buy every one with the button in the shop, then look at it ---- */
@@ -87,13 +87,22 @@ const HELPERS=()=>{
     if(i.kind==='decor'){for(let k=0;k<200&&G.world.ranchBuilderArt.status(i.id)!=='ready';k++)await __bq.wait(100);let done=false;for(let k=0;k<260&&!done;k++){const x=-62+(k%20)*6.2,z=62+Math.floor(k/20)*6.2;if(R.decorOk(i.id,x,z))continue;R.startPlace(i.id);R.build.rot=0;done=R.placeAt(x,z);}R.endBuild();if(!done)return{why:'no room'};}}
    G.hidePanels();const m1=money(),s=G.save.fresh(),have=B.owned(i.id,s),paid=[m0[0]-m1[0],m0[1]-m1[1]];let v=await seen(i.id);if(i.kind==='outfit'&&v){await __bq.wait(60);step(1);riderShot(p2);v=diff();}
    return{label,paid,have,on:['decor','building'].includes(i.kind)||B.worn(i.id,s),v};},{i,sid:i.kind==='building'?slots[plot++]:null});
-  px[i.id]=r.v;const want=i.gems?[0,i.gems]:[i.coins,0];
-  if(!r.paid||r.paid[0]!==want[0]||r.paid[1]!==want[1]||!r.label.includes(String(i.gems||i.coins)))bad.price.push([i.id,r]);
+  px[i.id]=r.v;const want=[i.coins,0];
+  if(!r.paid||r.paid[0]!==want[0]||r.paid[1]!==want[1]||!r.label.includes(i.coins+' coins'))bad.price.push([i.id,r]);
   if(!r.have||!r.on)bad.save.push([i.id,r]);if(!(r.v>=25))bad.seen.push([i.id,r]);
  }
  check('all '+BOUTIQUE.length+' are bought from their own button for exactly the price shown',bad.price.length===0,bad.price);
  check('all of them are in the save and in use straight away',bad.save.length===0,bad.save);
  check('all of them can be seen (changed pixels, smallest first)',bad.seen.length===0,bad.seen.length?bad.seen:Object.entries(px).sort((a,b)=>a[1]-b[1]).slice(0,6));
+
+ /* ---- the few that also have a price in gems: the second button takes gems and no coins ---- */
+ const dual=BOUTIQUE.filter(i=>i.gems);if(dual.length){const wrong=await page.evaluate(async list=>{const {G,B,R}=__bq,m=()=>{const s=G.save.fresh();return[s.coins,s.gems];},wrong=[];
+  for(const i of list){if(i.kind!=='decor')G.save.sync(s=>{delete s.boutique.own[i.id];delete s.boutique.wear[i.kind];});B.open('all');const btn=document.querySelectorAll('[data-bq="'+i.id+'"] button')[1];if(!btn||!(btn.getAttribute('aria-label')||'').includes(i.gems+' gems')){wrong.push([i.id,'no gem button']);continue;}const a=m();btn.click();
+   const yes=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Buy'&&b.getClientRects().length&&!b.closest('[data-bq]'));if(yes)yes.click();let back=0;
+   if(i.kind==='decor'){let done=false;for(let k=0;k<260&&!done;k++){const x=-62+(k%20)*6.2,z=62+Math.floor(k/20)*6.2;if(!R.decorOk(i.id,x,z))done=R.placeAt(x,z);}R.endBuild();}
+   const b=m();if(a[0]!==b[0]||a[1]-b[1]!==i.gems||!B.owned(i.id))wrong.push([i.id,a,b]);
+   if(i.kind==='decor'){R.removeDecor(R.decorObjs.filter(o=>o.d.t===i.id).pop());const c=m();if(c[0]!==b[0]||c[1]-b[1]!==Math.floor(i.gems/2))wrong.push([i.id,'handed back',b,c]);}}
+  G.hidePanels();return wrong;},dual.map(i=>({id:i.id,kind:i.kind,gems:i.gems})));check('the '+dual.length+' with a second price in gems take gems and no coins from their second button',wrong.length===0,wrong);}
 
  /* ---- dress everything at once, reload, and find it all again from the save alone ---- */
  const set=['bq_pad_midnight','bq_bridle_crown','bq_rug_stars','bq_polo_berry','bq_mane_roses','bq_tail_bow','bq_neck_bells','bq_brow_flowers','bq_cover_bobble','bq_scarf_candy','bq_back_cape','bq_trail_gold','bq_frame_oak','bq_collar_star','bq_jump_candy','bq_fit_snow'];

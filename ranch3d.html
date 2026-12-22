@@ -860,7 +860,7 @@ import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.
 import {createTackCollection} from './assets/tack-collection-models.js?v=horse-surface-1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=boutique-3';
+import {FEATURES} from './assets/features/index.js?v=boutique-4';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -1233,6 +1233,7 @@ const DECOR_CAT={
 };
 const RANCH_LEVELS=[0,60,160,320,560,900];
 const RANCH_PERKS={2:'Horses get hungry and thirsty 15% slower',3:'Horses earn 10% more XP',4:'Forage grows back 30% sooner',5:'Horses get hungry and thirsty 30% slower',6:'Horses earn 25% more XP'};
+const decorGems=(c,pay)=>c.gems&&(!c.price||pay==='gems')?c.gems:0;   // a piece with both prices costs coins unless gems were chosen for it
 function decorPts(c){if(!c)return 0;return c.pts!=null?c.pts:Math.max(1,Math.round((c.price||0)/10+(c.gems||0)*3));}   // points follow the price unless a piece says otherwise
 function ranchPts(s){return (s.decor||[]).reduce((a,d)=>a+decorPts(DECOR_CAT[d.t]),0)+(s.builderBonus||0)+((G.ranch&&G.ranch.extraPts)?G.ranch.extraPts(s):0);}   // builderBonus: points the builder quests pay; extraPts: land buildings (ranch package)
 function ranchLevel(s){const p=ranchPts(s);let l=1;for(let i=1;i<RANCH_LEVELS.length;i++)if(p>=RANCH_LEVELS[i])l=i+1;return l;}
@@ -10466,11 +10467,11 @@ function groundPoint(cx,cy){
  return _bpt;
 }
 function buildHud(msg,bad){const h=$('buildHud'); h.style.display=msg?'block':'none'; h.classList.toggle('bad',!!bad); if(msg)h.innerHTML=msg;}
-function startPlace(t){
+function startPlace(t,pay){
  endBuild(); const c=DECOR_CAT[t]; if(!c)return;
  const g=buildDecorMesh(t,true); if(!g){toast('That piece is still loading — try again in a moment.');return;}
- build.type=t; build.ghost=g; build.rot=0; g.visible=false; scene.add(g); hidePanels();
- buildHud(c.emoji+' Placing <b>'+c.label+'</b> · '+(c.gems?c.gems+'💎':c.price+'🪙')+' · '+(document.body.classList.contains('touch')?'tap ground outside the arena · Turn / Fine rotate · Done finishes':'click ground outside the arena · R / Q turn (Shift: fine) · Esc done')+'<button data-bh="rot">↻</button><button data-bh="rotf" title="Fine turn">↻°</button><button data-bh="done">Done</button>');
+ build.type=t; build.pay=pay||''; build.ghost=g; build.rot=0; g.visible=false; scene.add(g); hidePanels();
+ buildHud(c.emoji+' Placing <b>'+c.label+'</b> · '+(decorGems(c,pay)?c.gems+'💎':c.price+'🪙')+' · '+(document.body.classList.contains('touch')?'tap ground outside the arena · Turn / Fine rotate · Done finishes':'click ground outside the arena · R / Q turn (Shift: fine) · Esc done')+'<button data-bh="rot">↻</button><button data-bh="rotf" title="Fine turn">↻°</button><button data-bh="done">Done</button>');
  $('buildHud').querySelectorAll('[data-bh]').forEach(b=>{b.onclick=e=>{e.stopPropagation(); if(b.dataset.bh==='rot')build.rot+=Math.PI/4; else if(b.dataset.bh==='rotf')build.rot+=Math.PI/16; else endBuild(); if(build.ghost)build.ghost.rotation.y=build.rot;};});
 }
 /* Pick a placed piece up again: it becomes the ghost, and setting it down costs nothing. */
@@ -10495,13 +10496,13 @@ function placeAt(x,z){
  }
  /* a piece whose model has not arrived is not sold: no coins until it can be seen (keep-asking.mjs goes on asking) */
  const there=ranchBuilderArt.status(t); if(there!=='ready'){ ranchBuilderArt.fetch(t); toast(there==='lost'?'The '+c.label+' could not be fetched just now, so nothing was paid. Check the internet and try again in a little while.':'The '+c.label+' is still on its way. Nothing was paid; tap again in a moment.'); return false; }
- let ok=false,d=null,sp=0;
+ let ok=false,d=null,sp=0; const gems=decorGems(c,build.pay);
  syncSave(sv=>{ sv.decor=sv.decor||[]; if(sv.decor.length>=2000){toast('That is two thousand pieces — even this valley has to stop somewhere!');return;}
-  if(c.gems){ if((sv.gems||0)<c.gems){toast('Not enough gems — '+c.gems+'💎');return;} sv.gems-=c.gems; }
+  if(gems){ if((sv.gems||0)<gems){toast('Not enough gems — '+gems+'💎');return;} sv.gems-=gems; }
   else if(sv.coins<c.price){toast('Not enough coins — '+c.price+'🪙');return;} else sv.coins-=c.price;
-  d={id:Math.random().toString(36).slice(2,8),t,x:+x.toFixed(2),z:+z.toFixed(2),ry:+build.rot.toFixed(3)}; sv.decor.push(d);
-  sp=Math.ceil(decorPts(c)/2)+(c.gems?Math.max(1,Math.floor(c.gems/10)):0);   // half the builder points, and a Star Point per 10 gems of premium decor
-  addSP(sv,sp,'build'); sv.stats=sv.stats||{}; sv.stats.decorGems=(sv.stats.decorGems||0)+(c.gems||0); sv.stats.decorSpend=(sv.stats.decorSpend||0)+(c.gems?0:c.price||0); ok=true; });
+  d={id:Math.random().toString(36).slice(2,8),t,x:+x.toFixed(2),z:+z.toFixed(2),ry:+build.rot.toFixed(3)}; if(gems&&c.price)d.pay='gems'; sv.decor.push(d);
+  sp=Math.ceil(decorPts(c)/2)+(gems?Math.max(1,Math.floor(gems/10)):0);   // half the builder points, and a Star Point per 10 gems of premium decor
+  addSP(sv,sp,'build'); sv.stats=sv.stats||{}; sv.stats.decorGems=(sv.stats.decorGems||0)+gems; sv.stats.decorSpend=(sv.stats.decorSpend||0)+(gems?0:c.price||0); ok=true; });
  if(!ok)return false;
  spawnDecor(d); refreshWallet(); sCoin();
  const sv=freshSave(); const L=ranchLevel(sv); if(L>_ranchLvlCache){_ranchLvlCache=L;sGem();toast('🏗️ Ranch level '+L+'! '+(RANCH_PERKS[L]||''));} else toast(c.emoji+' '+c.label+' placed · '+ranchPts(sv)+' builder points · +'+sp+' ⭐');
@@ -10519,9 +10520,9 @@ function removeAt(cx,cy){ const o=pickDecor(cx,cy); if(!o)return false; removeDe
 function removeDecor(o){
  const c=DECOR_CAT[o.d.t]; solidWorld.unregister(o.g);scene.remove(o.g); const ci=colliders.indexOf(o.coll); if(ci>=0)colliders.splice(ci,1);
  decorObjs.splice(decorObjs.indexOf(o),1);
- const back=c.gems?Math.floor(c.gems/2):Math.floor(c.price/2);
- syncSave(sv=>{ sv.decor=(sv.decor||[]).filter(d=>d.id!==o.d.id); if(c.gems)sv.gems=(sv.gems||0)+back; else sv.coins+=back; for(const h of sv.horses)if(h.hitch===o.d.id)h.hitch=null; });
- refreshWallet(); _ranchLvlCache=ranchLevel(freshSave()); toast('🧹 Removed · +'+back+(c.gems?'💎':'🪙')+' back'); G.run('decorRemoved',o.d,c);
+ const gems=decorGems(c,o.d.pay),back=Math.floor((gems||c.price)/2);   // half of what was paid, in what it was paid with
+ syncSave(sv=>{ sv.decor=(sv.decor||[]).filter(d=>d.id!==o.d.id); if(gems)sv.gems=(sv.gems||0)+back; else sv.coins+=back; for(const h of sv.horses)if(h.hitch===o.d.id)h.hitch=null; });
+ refreshWallet(); _ranchLvlCache=ranchLevel(freshSave()); toast('🧹 Removed · +'+back+(gems?'💎':'🪙')+' back'); G.run('decorRemoved',o.d,c);
 }
 function openBuild(){
  const p=$('buildPanel'); if(p.style.display==='flex'){p.style.display='none';return;}

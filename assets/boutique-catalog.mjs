@@ -3,7 +3,8 @@
    future iPhone app can all read the same list. Prices are coins or gems EARNED IN PLAY.
    Nothing here has a real-money price, and no real-money product contains any of it.
 
-   Every row: id, kind, cat (shelf), name, desc (one line), rarity, coins or gems, pic (a photo of the
+   Every row: id, kind, cat (shelf), name, desc (one line), rarity, coins (a few also have a price in
+   gems, [coins, gems]: the player picks which to pay, and nothing needs gems), pic (a photo of the
    real model), and `holiday:true` for the winter collection, which stays on sale all year.
    kind says how it is owned and used:
      decor     placed on the ranch, any number of times     save.decor[]
@@ -16,7 +17,7 @@
      frame     printed round your photos                    save.boutique.own / wear.frame
      collar    worn by your pets                            save.boutique.own / wear.collar
    The arithmetic behind the prices is in docs/new-arrivals.md. */
-const C=(id,kind,cat,name,desc,rarity,price,more={})=>Object.freeze({id,kind,cat,name,desc,rarity,...(typeof price==='string'?{gems:parseInt(price,10)}:{coins:price}),pic:'assets/boutique/'+id+'.webp',...more});
+const C=(id,kind,cat,name,desc,rarity,price,more={})=>Object.freeze({id,kind,cat,name,desc,rarity,...(Array.isArray(price)?{coins:price[0],gems:price[1]}:{coins:price}),pic:'assets/boutique/'+id+'.webp',...more});
 const H={holiday:true};
 const tack=(leather,cloth,metal,accent,pattern,trim,ornament,profile)=>Object.freeze({leather,cloth,metal,accent,lining:'#e2d9c6',pattern,trim,ornament,profile,variant:0});
 export const BOUTIQUE_CATS=Object.freeze([
@@ -133,7 +134,7 @@ export const BOUTIQUE=Object.freeze([
  C('bq_jump_roses','jumps','jumps','Rose garden fences','White rails over a hedge full of roses.','Rare',1100,{make:'roses'}),
  C('bq_jump_ocean','jumps','jumps','Ocean wave fences','Carved wave planks in three blues with rope and shells.','Rare',1300,{make:'ocean'}),
  C('bq_jump_brick','jumps','jumps','Old wall fences','A mossy stone wall with a coping you can knock.','Rare',1500,{make:'brick'}),
- C('bq_jump_moon','jumps','jumps','Moon and star fences','Crescent-moon uprights with brass stars on midnight rails.','Epic','12',{make:'moon'}),
+ C('bq_jump_moon','jumps','jumps','Moon and star fences','Crescent-moon uprights with brass stars on midnight rails.','Epic',[3100,12],{make:'moon'}),
  C('bq_jump_candy','jumps','jumps','Candy-cane fences','Striped poles, evergreen garlands and wrapped presents.','Rare',1200,{make:'candy',...H}),
  /* ---- trails ---- */
  C('bq_trail_petals','trail','magic','Rose petal trail','Petals lift off the ground and settle behind you.','Rare',900,{make:'petals'}),
@@ -141,8 +142,8 @@ export const BOUTIQUE=Object.freeze([
  C('bq_trail_fluff','trail','magic','Dandelion trail','Seed heads drift up and float away.','Rare',1100,{make:'fluff'}),
  C('bq_trail_fireflies','trail','magic','Firefly trail','A few warm lights follow you, brighter at dusk.','Epic',1800,{make:'fireflies'}),
  C('bq_trail_gold','trail','magic','Gold dust trail','Fine golden dust that catches the sun.','Epic',2400,{make:'gold'}),
- C('bq_trail_butterfly','trail','magic','Butterfly trail','Small meadow butterflies flutter along beside you.','Epic','14',{make:'butterflies'}),
- C('bq_trail_moon','trail','magic','Moonlight trail','Cool silver sparkles that linger like moonlight on water.','Legendary','24',{make:'moon'}),
+ C('bq_trail_butterfly','trail','magic','Butterfly trail','Small meadow butterflies flutter along beside you.','Epic',[3600,14],{make:'butterflies'}),
+ C('bq_trail_moon','trail','magic','Moonlight trail','Cool silver sparkles that linger like moonlight on water.','Legendary',[6200,24],{make:'moon'}),
  C('bq_trail_snow','trail','magic','Snowfall trail','Big soft flakes swirl up from every stride.','Rare',1200,{make:'snow',...H}),
  /* ---- photo frames ---- */
  C('bq_frame_instant','frame','photo','Instant photo','A plain white print with room for the date.','Common',60,{make:'instant'}),
@@ -161,7 +162,7 @@ export const BOUTIQUE=Object.freeze([
  C('bq_holiday_tree','decor','holiday','Decorated fir','A tall fir with glass baubles, lights and a brass star.','Epic',1800,{r:.95,...H}),
  C('bq_cocoa_cart','decor','holiday','Hot cocoa cart','A little cart with a striped roof, mugs and a steaming urn.','Epic',2200,{r:1.2,...H}),
  C('bq_sleigh','decor','holiday','Gift sleigh','A red painted sleigh full of presents.','Epic',2600,{r:1.3,...H}),
- C('bq_snow_pony','decor','holiday','Snow pony','A pony sculpted out of packed snow. It never melts.','Epic','12',{r:.7,...H}),
+ C('bq_snow_pony','decor','holiday','Snow pony','A pony sculpted out of packed snow. It never melts.','Epic',[3100,12],{r:.7,...H}),
 ]);
 const byId=new Map(BOUTIQUE.map(i=>[i.id,i]));
 export const boutiqueItem=id=>byId.get(id)||null;

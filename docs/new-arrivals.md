@@ -1,6 +1,6 @@
 # New arrivals
 
-122 things to buy with coins and gems earned by playing. One data file, `assets/boutique-catalog.mjs`, holds
+122 things to buy with coins earned by playing. Four of them can be paid for in gems instead, if the player likes. One data file, `assets/boutique-catalog.mjs`, holds
 every item (id, name, one line, picture, rarity, price, shelf). The shop and any later iPhone build
 read the same file.
 
@@ -32,7 +32,7 @@ What the game pays today, read from the code:
 | Photo quest / wildlife in the picture | 60 to 120 / 25 coins | `ranch3d.html` |
 | Gem income the game aims for | about 18 gems a day | `ECON.gemsPerDay` in `account-economy.js` |
 
-**First ten minutes.** 150 + 100 + 100 + 150 + 20 clean jumps x 10 = **700 coins**. 82 of the 118 coin items cost
+**First ten minutes.** 150 + 100 + 100 + 150 + 20 clean jumps x 10 = **700 coins**. 82 of the 122 cost
 700 or less, and 15 cost 150 or less, so a first session can buy a collar (90), a lantern (120), an instant photo
 frame (60) and polo wraps (180), 450 in all, with 250 left.
 
@@ -50,11 +50,14 @@ measured play.
 | 7,500 | working windmill | about 6 hours | about 2 hours |
 | 9,000 to 11,000 | grand horse statue, treehouse, winter lodge | 7 to 8.5 hours | about 3 hours |
 
-**Gem items.** Four things cost gems: 12, 12, 14 and 24. At about 18 gems a day that is less than a day for three of
-them and a day and a half for the Moonlight trail. At the game's own exchange (1 gem gives 260 coins) 12 gems are
-worth 3,120 coins and 24 are worth 6,240, so they sit with the other dreams.
+**Two prices.** Nothing needs gems. Four things have a second price in gems, and the player picks which to pay:
+moon and star fences and snow pony 3,100 coins or 12 gems, butterfly trail 3,600 or 14, Moonlight trail 6,200 or 24.
+That is the game's own exchange (1 gem gives 260 coins) rounded down, so neither price is a trap: about an hour of play
+for a level 10 rider for the first three and under two hours for the Moonlight trail, or 2.5 and 5 hours for a new
+rider. In gems, at about 18 a day, less than a day for three of them and a day and a half for the Moonlight trail. A
+snow pony taken away again gives back half of what was paid, in the same money.
 
-**Everything together** is 111,990 coins and 62 gems: about 32 hours at 3,500 coins an hour. It is a wish list, not a
+**Everything together** is 127,990 coins: about 37 hours at 3,500 coins an hour. It is a wish list, not a
 to-do list.
 
 ## Rules the shelf keeps
@@ -71,5 +74,5 @@ Nothing on this shelf has a real-money price, and no product in the test store c
 itself (`store.html`) is unchanged and still takes test keys only; the one addition is that each of its real-money
 buttons now opens the grown-up check in `assets/grown-up-gate.mjs` first.
 
-Four items cost gems. The test store lists sample gem packs, so if real payments are ever switched on, those four
-could be reached with bought gems. Give them coin prices first if that is not wanted.
+Everything has a coin price, so everything can be had by playing. The test store lists sample gem packs: if real
+payments are ever switched on, the four pieces with a second price in gems could also be reached with bought gems.
