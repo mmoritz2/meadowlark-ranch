@@ -60,3 +60,16 @@ test('wings are solid, folded low beside the saddle, and never broken',()=>{
  w.use('near');for(const ride of [0,1]){w.update({open:0,ride,beat:0,amp:0,glide:0,flare:0,time:0});const p=w.pair[0].geometry.attributes.position;let low=9,out=0,seat=9;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);low=Math.min(low,y);out=Math.max(out,x);if(y>1.62&&z>-.45&&z<.10)seat=Math.min(seat,x);}assert.ok(low>.45,'clear of the ground '+low);assert.ok(out<.80,'close to the body '+out);assert.ok(seat>.20,'nobody sits on a wing '+seat);}
  w.dispose();
 });
+
+test('wings leave room for the leg of a rider: folded, opening, and through the whole stroke',()=>{
+ // The left leg in the saddle as measured in the game: hip, knee, calf, ankle, toe, with half its thickness.
+ const leg=[[.20,1.60,.02,.085],[.335,1.43,.275,.068],[.325,1.15,.17,.056],[.35,.97,.13,.046],[.385,.925,.30,.042]];
+ const gap=(x,y,z)=>{let best=9;for(let a=0;a<4;a++){const A=leg[a],B=leg[a+1],d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],t=Math.max(0,Math.min(1,((x-A[0])*d[0]+(y-A[1])*d[1]+(z-A[2])*d[2])/(d[0]**2+d[1]**2+d[2]**2)));best=Math.min(best,Math.hypot(x-A[0]-d[0]*t,y-A[1]-d[1]*t,z-A[2]-d[2]*t)-(A[3]+(B[3]-A[3])*t));}return best;};
+ for(const detail of ['near','middle']){
+  const s=leatherWingShape(detail),P=new Float32Array(s.count*3),N=new Float32Array(s.count*3),worst=m=>{s.solve(leatherWingPose({ride:1,...m}),P,N);let w=9;for(let i=0;i<s.index.length;i+=3){const [a,b,c]=[0,1,2].map(k=>s.index[i+k]*3);for(const [p,q,r] of [[1,0,0],[0,1,0],[0,0,1],[1/3,1/3,1/3],[.5,.5,0],[0,.5,.5],[.5,0,.5]])w=Math.min(w,gap(...[0,1,2].map(k=>P[a+k]*p+P[b+k]*q+P[c+k]*r)));}return w;};
+  assert(worst({open:0})>.008,`${detail} folded ${worst({open:0})}`);
+  for(let o=.1;o<1;o+=.1)assert(worst({open:o,amp:.7,beat:0})>-.006,`${detail} opening ${o.toFixed(1)}`);
+  for(let b=0;b<1;b+=.05)assert(worst({open:1,amp:.92,beat:b})>-.008,`${detail} stroke ${b.toFixed(2)}`);
+  assert(worst({open:1,glide:1})>.02,`${detail} glide`);
+ }
+});
