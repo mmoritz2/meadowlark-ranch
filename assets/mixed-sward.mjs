@@ -110,6 +110,7 @@ export function installMixedSward(G,{assetUrl='./assets/models/world/grass_mediu
  }
  function restore(){const rows=[];for(let c=0;c<source.cells.length;c++)for(let i=0;i<source.cells[c].count;i++)rows.push({cellIndex:c,row:i});if(source.vr())rows.length=Math.floor(rows.length*.5);copy(rows,originalNear);}
  function tick(t,x,z,force=false){if(state.disposed||!state.basal)return;const key=source.key(),quality=G.gfx.get(),vr=source.vr(),active=!vr&&['high','medium'].includes(quality);
+  if(!force&&lastKey!==null&&source.busy?.())return; // a new row of cells is still growing
   if(!force&&key===lastKey&&quality===lastQuality&&vr===lastVR&&(!active||Math.hypot(x-lastX,z-lastZ)<1.25))return;
   // Low/VR use the original source draw; no per-root biome or accent planning.
   if(!vr&&quality==='low'){

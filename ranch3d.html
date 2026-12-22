@@ -648,7 +648,7 @@ body.touch #stickZone{display:block}
   "./assets/meadow-cover.js?v=grass-ribbon-5-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/meadow-cover.js?v=middle-point-rows-1",
   "./assets/meadow-cover.js?v=vibrant-countryside-2": "./assets/meadow-cover.js?v=middle-point-rows-1",
   "./assets/meadow-cover.js": "./assets/meadow-cover.js?v=middle-point-rows-1",
-  "./assets/mixed-sward.mjs?v=grass-ribbon-5-commons-landscape-1-grazed-natural-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/mixed-sward.mjs?v=finished-rows-1",
+  "./assets/mixed-sward.mjs?v=grass-ribbon-5-commons-landscape-1-grazed-natural-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/mixed-sward.mjs?v=finished-rows-2",
   "./assets/features/world-flora.js?v=coyote-macroform-5-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-loon-lake-4-final-environment-1": "./assets/features/world-flora.js?v=desert-plant-cells-1",
   "./assets/features/world-flora.js?v=hollowpeak-connected-runtime-1-ocotillo-bank-culling-1": "./assets/features/world-flora.js?v=desert-plant-cells-1",
   "./assets/features/world-flora.js?v=hollowpeak-connected-runtime-1-agave-bank-culling-1": "./assets/features/world-flora.js?v=desert-plant-cells-1",
@@ -767,7 +767,7 @@ import {configureRiverBanks,riverBankTerrainHeight,legacyRiverBankHeight} from '
 import {createLoonLakeRuntime,loonLakeTerrainHeight,legacyLoonLakeTerrainHeight,loonLakeContainsWater,loonLakeDryPoint} from './assets/loon-lake.mjs?v=loon-lake-4';
 import {installUndergrowth} from './assets/undergrowth.js?v=hollowpeak-cascades-1-connected-landforms-1';
 import {installMixedSward} from './assets/mixed-sward.mjs?v=grass-ribbon-5-commons-landscape-1-grazed-natural-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1';
-import {installCourseTurf} from './assets/course-turf.mjs?v=mown-course-turf-4';
+import {installCourseTurf} from './assets/course-turf.mjs?v=mown-course-turf-5';
 import {installPastureLighting} from './assets/pasture-lighting.mjs?v=grass-volume-1';
 import {createReedGeometry} from './assets/reed-beds.js?v=pasture-ribbons-1';
 import {createGrassTuftGeometry,createLupinGeometry,createMeadowDistance,meadowBladeColor,meadowGrowthAt} from './assets/meadow-cover.js?v=grass-ribbon-5-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1';
@@ -828,7 +828,7 @@ import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.
 import {createTackCollection} from './assets/tack-collection-models.js?v=horse-surface-1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=render-batches-1-rain-character111-20261024';
+import {FEATURES} from './assets/features/index.js?v=identity-kept-1';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -3571,15 +3571,23 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
    bcol.set(CLUT[B].rock).lerp(dryRockTint,dry).offsetHSL(0,(h2-0.5)*0.05,(h1-0.5)*0.16); rock.setColorAt(id,bcol);
   }
  };
+ let growing=[];
  const update=(px,pz)=>{
   const ci0=Math.floor(px/NG_CELL)-NG_W/2, cj0=Math.floor(pz/NG_CELL)-NG_W/2;
-  if(ci0===cx0&&cj0===cz0)return;
-  for(let j=0;j<NG_W;j++)for(let i=0;i<NG_W;i++){
-   const ci=ci0+i,cj=cj0+j;
-   if(ci>=cx0&&ci<cx0+NG_W&&cj>=cz0&&cj<cz0+NG_W)continue;   // still inside: its slot is untouched
-   fillCell(ci,cj,((ci%NG_W)+NG_W)%NG_W+NG_W*(((cj%NG_W)+NG_W)%NG_W));
+  if(ci0===cx0&&cj0===cz0&&!growing.length)return;
+  const leap=Math.abs(ci0-cx0)>1||Math.abs(cj0-cz0)>1;
+  if(ci0!==cx0||cj0!==cz0){
+   const late=new Set(growing.map(c=>c[0]+','+c[1]));growing=[];
+   for(let j=0;j<NG_W;j++)for(let i=0;i<NG_W;i++){
+    const ci=ci0+i,cj=cj0+j;
+    if(ci>=cx0&&ci<cx0+NG_W&&cj>=cz0&&cj<cz0+NG_W&&!late.has(ci+','+cj))continue;   // still inside: its slot is untouched
+    growing.push([ci,cj]);
+   }
+   cx0=ci0;cz0=cj0;
   }
-  cx0=ci0;cz0=cj0;
+  // A new row of cells begins where the grass has faded out, so it can grow over a few frames.
+  for(let n=leap?growing.length:3;n>0&&growing.length;n--){const [ci,cj]=growing.pop();fillCell(ci,cj,((ci%NG_W)+NG_W)%NG_W+NG_W*(((cj%NG_W)+NG_W)%NG_W));}
+  if(growing.length)return;
   // Once the mixed sward runs it fills this draw itself, from the same cells.
   grassDrawCount=0;const owned=swardSource.owned;if(!owned){near.instanceMatrix.array.fill(0);near.instanceColor.array.fill(0);}
   for(const cell of grassCells){
@@ -3609,7 +3617,7 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
   nearGrass?.groundStoneRenderView?.refresh();
  };
  let swardAccentColliders=null;
- const swardSource={cells:grassCells,key:()=>grassSourceVersion,vr:()=>grassVR,
+ const swardSource={cells:grassCells,key:()=>grassSourceVersion,busy:()=>growing.length>0,vr:()=>grassVR,
   canCourseTurf:(x,z,r)=>{
    if(!Number.isFinite(x+z+r)||!(r>0&&r<=.5))return false;
    if(pathDist(x,z)<PATH_W*.92+r||(G.worldPaths?.trackDist(x,z)??Infinity)<2.6+r)return false;
@@ -15393,7 +15401,7 @@ function installFeatures(){
   input:{reset:resetGameInput,blocked:gameInputBlocked},
   riding:{releaseAll:releaseAllRidingControls,selectGait:selectRidingGait,shiftGait:shiftRidingGait,brake:on=>ridingInput.brake(on),lock:(reason,on)=>ridingInput.lock(reason,on),state(){const st=ridingInput.state(),mode=RIG.heroMotion?.mode?.replace(/(Left|Right)$/,'');return {...st,dragon:dragonPaces(),sprint:!!touch.spr,speed:player.speed,actual:player.flying?'fly':player.onFoot?'on foot':player.speed<-.05?'reverse':Math.abs(player.speed)<.1?'halt':mode&&mode!=='rest'&&mode!=='stand'?mode:st.requested};}},
   $,toast,hidePanels,openDlg,nameSprite,beep,sChime,sGem,sNeigh,sCoin,
-  save:{KEY:SAVE_KEY,fresh:freshSave,sync:syncSave,ensure(fn){SAVE_ENSURES.push(fn);return fn;},ensureHorse(fn){HORSE_ENSURES.push(fn);return fn;},
+  save:{KEY:SAVE_KEY,fresh:freshSave,raw:()=>{try{return localStorage.getItem(SAVE_KEY);}catch(e){return null;}},sync:syncSave,ensure(fn){SAVE_ENSURES.push(fn);return fn;},ensureHorse(fn){HORSE_ENSURES.push(fn);return fn;},
    flag(s,name){s.flags=s.flags||{};if(s.flags[name])return false;s.flags[name]=1;return true;},build:BUILD,boot:BOOT_INFO},
   money:{addCoins,addGems,addKeys,grantGems,payReward,rewardLabel,rewardKind,refreshWallet,statBump,logEarn,isVIP},
   xp:{addXp3D,applyXp,grantStatXp,addSP,passAdd,passAmount,masteryOf,masteryBreed,statCeil,statCap,statNeed,effStats,statBreakdown,ensureStats,trainXp,MAX_LEVEL},
