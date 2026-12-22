@@ -10,9 +10,9 @@ float dhN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mi
 /* Our own colours. main: flanks and neck; dark: back, legs, hands; accent: plates, hooves and the tips of spines;
    web: skin of wings, crest and fan; glow: the light that comes through it; horn/root: tips and roots of the horns. */
 export const DRAGON_HORSE_PALETTES=Object.freeze({
- emberdrake:{main:'#66240c',dark:'#151011',accent:'#a86a3c',web:'#b04a0c',glow:'#ff7c1c',horn:'#8f8272',root:'#191313',eye:'#f08a1c',mouth:'#4a1714'},
- verdant:{main:'#1b4d40',dark:'#0b1817',accent:'#94885a',web:'#3f5f26',glow:'#a4d84e',horn:'#a08c68',root:'#241c13',eye:'#d9bb3e',mouth:'#3d2524'},
- frostdrake:{main:'#66899f',dark:'#2f4756',accent:'#c3d3da',web:'#3c7596',glow:'#7fd4ff',horn:'#c3d6de',root:'#3f5c6a',eye:'#6fd0f4',mouth:'#39323f'},
+ emberdrake:{main:'#6a280b',dark:'#151011',accent:'#a86a3c',web:'#b04a0c',glow:'#ff7c1c',horn:'#8f8272',root:'#191313',eye:'#f08a1c',mouth:'#4a1714'},
+ verdant:{main:'#1b4d40',dark:'#0b1817',accent:'#94885a',web:'#4c5a1c',glow:'#a3b040',horn:'#a08c68',root:'#241c13',eye:'#d9bb3e',mouth:'#3d2524'},
+ frostdrake:{main:'#7f949f',dark:'#4b6472',accent:'#c3d3da',web:'#3c7596',glow:'#7fd4ff',horn:'#c3d6de',root:'#3f5c6a',eye:'#6fd0f4',mouth:'#39323f'},
 });
 const PARS=`uniform vec3 dhMain,dhDark,dhAccent,dhWeb,dhGlow,dhHorn,dhRoot,dhMouth;uniform sampler2D dhMask,dhVeins;uniform float dhTime,dhHeat,dhFold,dhFrost;varying vec4 vDh;varying vec3 vDhRest;
 `+NOISE+`float dhKeep(vec3 q){vec3 w=fwidth(q);return 1.0-smoothstep(.07,.24,max(w.x,max(w.y,w.z)));}                       // grain is left out before a grain is smaller than a few dots
@@ -41,9 +41,9 @@ const COLOUR=`
   vec3 horny=dhAccent*mix(.40,.95,smoothstep(.0,.085,dhQ.y))*(.80+.26*worn)*(.93+.07*sin(ring));
   dhC=mix(hide,horny,hoof);dhRough=mix(dhRough,.34+.12*worn,hoof);dhHigh=(sin(ring)*.00028+worn*.0004)*hoof*dhMid;dhEdge=mix(dhEdge,1.0,hoof);dhMetal=.18*hoof;
  }else if(dhK<1.5){                                                          // horn
-  float t=vDh.y,a=vDh.z*6.2832,grain=dhG(vec3(cos(a)*3.0,sin(a)*3.0,t*6.0+vDh.w*9.0)),fine=dhG(vec3(cos(a)*11.0,sin(a)*11.0,t*14.0));
-  dhC=mix(dhRoot,dhHorn,smoothstep(.22,1.0,t+(grain-.5)*.30))*(.66+.40*grain+.16*fine);
-  dhC*=mix(.50,1.0,smoothstep(.0,.05,t));dhRough=mix(.46,.30,t)+.10*fine;dhHigh=fine*.0004+grain*.0009;dhAo=mix(.45,1.0,smoothstep(.0,.10,t));
+  float t=vDh.y,a=vDh.z*6.2832,grain=dhG(vec3(cos(a)*3.0,sin(a)*3.0,t*6.0+vDh.w*9.0)),fine=dhG(vec3(cos(a)*11.0,sin(a)*11.0,t*14.0)),fibre=dhG(vec3(cos(a)*30.0,sin(a)*30.0,t*7.0+vDh.w*5.0)),flaw=dhG(vec3(cos(a)*5.0,sin(a)*5.0,t*46.0));
+  dhC=mix(dhRoot,dhHorn,smoothstep(.22,1.0,t+(grain-.5)*.30))*(.60+.40*grain+.16*fine)*(.62+.62*fibre)*(.84+.30*flaw);
+  dhC*=mix(.50,1.0,smoothstep(.0,.05,t));dhRough=mix(.54,.38,t)+.12*fine+.10*(1.0-fibre);dhHigh=fine*.0004+grain*.0009+fibre*.00055+flaw*.00045;dhAo=mix(.45,1.0,smoothstep(.0,.10,t));
  }else if(dhK<2.5||dhK>4.5&&dhK<5.5){                                        // plates and the shields of the coronet
   float t=vDh.y,s=vDh.z*2.0-1.0,bow=t+.10*s*s,own=fract(vDh.w*7.31);
   float broad=dhN(vec3(s*2.2+own*31.0,t*2.6,own*7.0)),pit=dhG(vec3(s*17.0,t*13.0,own*11.0)),scratch=dhG(vec3(s*60.0,t*9.0,own*17.0)),ring=bow*15.0+broad*2.2;
@@ -107,7 +107,7 @@ function wire(shader,uniforms,skinned){
 export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
  const u={dhTime:{value:0},dhBlink:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth'])u['dh'+k]={value:new THREE.Color()};
- const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.15,1.15);m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-6-'+skinned;return m;};
+ const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.15,1.15);m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-7-'+skinned;return m;};
  const hide=make('Body',true),wing=make('Wing',false);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{
@@ -122,12 +122,12 @@ export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
  // A lid of fine scales closes over the ball from above and, a little, from below. It needs no joints, so any horse can blink it.
  float seam=-.22+.10*q.x*q.x,up=q.y-mix(1.35,seam,deBlink),down=mix(-1.35,seam,deBlink)-q.y,lid=deBlink<.004?0.0:smoothstep(-.02,.02,max(up,down));
  float rows=q.y*9.0+3.0*q.x*q.x,cellx=q.x*9.0+.5*mod(floor(rows),2.0),grain=.55+.45*smoothstep(.0,.35,1.0-length(vec2(fract(cellx)-.5,fract(rows)-.6)*vec2(1.5,1.2)));
- diffuseColor.rgb=mix(diffuseColor.rgb,mix(deDark*1.7,deMain,.30)*grain*mix(.35,1.0,smoothstep(.0,.16,max(up,down))),lid);glowing*=1.0-lid;`)
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(deDark*1.5,deMain,.10)*grain*mix(.35,1.0,smoothstep(.0,.16,max(up,down))),lid);glowing*=1.0-lid;`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.52,lid);')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.clearcoat*=1.0-lid*.9;')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=glowing*(.16+.9*deHeat);');
  };
- eye.customProgramCacheKey=()=>'dragon-horse-eye-4';
+ eye.customProgramCacheKey=()=>'dragon-horse-eye-5';
  const c=new THREE.Color(),hsl={};
  function tint(p=palette,custom={}){
   for(const k of ['main','dark','accent','web','glow','horn','root','mouth'])u['dh'+k[0].toUpperCase()+k.slice(1)].value.set(p[k]);eyeLight.value.set(p.eye);
