@@ -178,7 +178,7 @@ def comb(H, B, breed, budget, seed=21):
         c = t['carry']; a, b = dock[0], dock[1]; back = b[2]; far = back - .075 * c; low = a[1] - end; at_ = lambda f, dx, dz: [x0 + dx, a[1] - low * f, far + dz]
         path = np.array([a + [0, .016 + .012 * c, .010], b + [0, .008 + .075 * c, -.004 - .006 * c], [x0, a[1] - .182 + .140 * c, back - .038 - .080 * c], at_(.29, .008, -.032 - .026 * c), at_(.43, .012, -.022 - .004 * c), at_(.64, .0, -.018 + .018 * c), at_(.84, -.010, -.026 + .028 * c), [x0 - .004, end, far - .055 + .02 * c]])
     main = np.stack([np.interp(np.linspace(0, 1, 161), np.linspace(0, 1, len(c)), c) for c in curve(path, False, 40).T], 1); main = gaussian_filter1d(main, 4, axis=0, mode='nearest'); D = np.r_[0, np.cumsum(np.linalg.norm(np.diff(main, axis=0), axis=1))]; at = lambda v: np.stack([np.interp(v, D / D[-1], main[:, c]) for c in range(3)], -1)
-    stump = np.where((np.linalg.norm(S.p - main[np.linspace(0, 40, 81).astype(int)][:, None], axis=2).min(0) < .062) & (S.p[:, 2] < dock[0, 2] + .012) & (S.p[:, 1] > dock[2, 1] - .02) & (np.abs(S.p[:, 0] - x0) < .062))[0]; bed = cKDTree(S.p[stump])
+    stump = np.where((np.linalg.norm(S.p - main[np.linspace(0, 40, 81).astype(int)][:, None], axis=2).min(0) < .062 + t.get('cover', 0) * .8) & (S.p[:, 2] < dock[0, 2] + .012 + t.get('cover', 0)) & (S.p[:, 1] > dock[2, 1] - .02) & (np.abs(S.p[:, 0] - x0) < .062))[0]; bed = cKDTree(S.p[stump])
     # hair hangs in a few heavy hanks, each with its own wave and its own length
     H_ = t['hanks']; turn = (np.arange(H_) + rng.uniform(-.25, .25, H_)) / H_ * 2 * np.pi; hub = np.where(np.arange(H_) % 3 == 2, .38, .80); beat = rng.uniform(0, 2 * np.pi, H_); swing = t['wave'] * rng.uniform(.7, 1.25, H_); reach = 1 - t['ragged'] * rng.random(H_); hx, hz = np.cos(turn) * hub, np.sin(turn) * hub
     full = PchipInterpolator([0, .07, .18, .36, .56, .80, 1], np.array(t['shape']) * t['wide'])
@@ -191,7 +191,7 @@ def comb(H, B, breed, budget, seed=21):
     N = len(plan); down, _ = even(N, rng, .5); phi = (np.arange(N) * 2.39996323 + rng.uniform(-.3, .3, N)) % (2 * np.pi); ring = np.sqrt((np.arange(N) * .7548776662 + .3) % 1 * .90 + .10)
     for j, (cols, rows) in enumerate(plan):
         # rooted on the dock, all the way down it, a little under the skin
-        v0 = down[j] ** 1.15 * t['dock']; c0 = at(v0); out = np.array([np.cos(phi[j]) * .030, .022 + .012 * np.sin(phi[j] * .5), np.sin(phi[j]) * .012]); _, i = bed.query(c0 + out); i = stump[i]; root = S.p[i] - S.n[i] * .006
+        v0 = down[j] ** 1.15 * t['dock']; c0 = at(v0) + np.array([0, .004, 1.]) * t.get('cover', 0) * max(0, 1 - down[j] / .30); out = np.array([np.cos(phi[j]) * .030, .022 + .012 * np.sin(phi[j] * .5), np.sin(phi[j]) * .012]); _, i = bed.query(c0 + out); i = stump[i]; root = S.p[i] - S.n[i] * .006
         x, z = np.cos(phi[j]) * ring[j], np.sin(phi[j]) * ring[j]; b = ((hx - x) ** 2 + (hz - z) ** 2).argmin(); tip = reach[b] * (1 - .16 * rng.random() ** 1.5); u = np.linspace(0, 1, rows) ** .92; v = v0 + (tip - v0) * u; c = at(v); r = full(v); pull = .10 + .42 * smooth(.25, 1., v)
         o = np.stack([(x + (hx[b] - x) * pull) * r, np.zeros(rows), (z + (hz[b] - z) * pull) * r * .92], 1)
         a = 2 * np.pi * v * D[-1] / t['pitch']; grow = smooth(.08, .42, v) * (1 - .25 * smooth(.8, 1, v)); o += np.stack([np.sin(a + beat[b]) * swing[b] * grow, np.zeros(rows), np.cos(a * .83 + beat[b] * 1.7) * swing[b] * .8 * grow], 1); o += np.stack([np.sin(a * 1.9 + j), np.zeros(rows), np.cos(a * 1.7 + j * 2)], 1) * .0045 * grow[:, None]
@@ -204,9 +204,17 @@ def comb(H, B, breed, budget, seed=21):
         e = g['feather']; y = S.p[:, 1]; low = np.where((y > e['low']) & (y < e['high']) & (S.n[:, 1] < .75))[0]; limb = B['field'].limbs; r = []
         for sgn in (1, -1):
             for front in (1, 0):
-                L = limb[(sgn, front)]; L = L + B['field'].move(L) if breed.get('frame') else L; k = low[(np.sign(S.p[low, 0]) == sgn) & ((S.p[low, 2] > 0) == bool(front))]; rear = np.interp(S.p[k, 1], L[:, 1], L[:, 2]) - S.p[k, 2]; w = np.clip((.25 if not e.get('behind') else -.55) + rear / .03, .04 if not e.get('behind') else 1e-4, 1) * np.interp(S.p[k, 1], [e['low'], e['low'] + .05, e['high']], [1, 1, .25]); r.append(rng.choice(k, e['locks'] // 4, replace=False, p=w / w.sum()))
-        r = np.concatenate(r); N = len(r); rear = np.clip(-S.n[r, 2], 0, 1); length = e['length'] * (.62 + .5 * rear) * rng.uniform(.82, 1.1, N); rows = e['rows']; L = ease(hang(S, S.p[r] - S.n[r] * .002, S.n[r] * .45 + np.array([0, -.9, -.20]), length, rows, .004 + rng.random(N) * .016, S.n[r] * .32 + [0, 0, -.12], keep=.66)); ac = unit(np.cross(S.n[r], [0, 1., 0])); L = wave(L, np.repeat(ac[:, None], rows, 1), np.full(N, .003), np.full(N, .16), S.p[r, 1] * 30 + S.n[r, 0] * 2, length)
-        for j in range(N): C.lock(L[j], np.repeat(ac[j][None], rows, 0), e['width'] * (.7 + .6 * rng.random()) * old(np.linspace(0, 1, rows)), strip(rng.integers(1, 6), rng.random() < .5, .012 + .30 * rng.random()), 'feather', 2)
+                L = limb[(sgn, front)]; L = L + B['field'].move(L) if breed.get('frame') else L; k = low[(np.sign(S.p[low, 0]) == sgn) & ((S.p[low, 2] > 0) == bool(front))]; rear = np.interp(S.p[k, 1], L[:, 1], L[:, 2]) - S.p[k, 2]; w = np.clip(.25 + rear / .03, .04, 1) * np.interp(S.p[k, 1], [e['low'], e['low'] + .05, e['high']], [1, 1, .25]) if not e.get('silk') else np.clip(.22 + rear / .040, .0, 1) ** 1.3 * np.interp(S.p[k, 1], [e['low'], .125, .19, .27, e['high']], [.55, .9, 1, .55, .10]) + 1e-6; r.append(rng.choice(k, e['locks'] // 4, replace=False, p=w / w.sum()))
+        r = np.concatenate(r); N = len(r); rear = np.clip(-S.n[r, 2], 0, 1); length = e['length'] * (.62 + .5 * rear) * rng.uniform(.82, 1.1, N); rows = e['rows']; L = ease(hang(S, S.p[r] - S.n[r] * .002, S.n[r] * .45 + np.array([0, -.9, -.20]), length, rows, .004 + rng.random(N) * .016, S.n[r] * .32 + [0, 0, -.12], keep=.66)); ac = unit(np.cross(S.n[r], [0, 1., 0]))
+        if e.get('silk'):
+            # long soft hair: short high on the cannon, long and full at the fetlock, falling in fine locks over the hoof
+            h_ = S.p[r, 1]; deep = rng.random(N); length = e['length'] * np.interp(h_, [.10, .14, .20, .28, e['high']], [.50, .80, 1, .86, .62]) * rng.uniform(.66, 1.12, N) * (.72 + .28 * rear); full = np.interp(h_, [.10, .20, .30, e['high']], [.7, 1, .7, .3])
+            L = ease(hang(S, S.p[r] - S.n[r] * .003, S.n[r] * (.30 + .45 * deep * full)[:, None] + np.array([0, -.9, -.12]), length, rows * 3 - 2, .003 + deep * .026 * full, S.n[r] * (.16 + .42 * deep * full)[:, None] + [0, -.1, -.10], keep=.72, sub=1), 3)[:, ::3]
+            bunch_ = np.round((S.p[r, 0] * 1.0 + h_ * .5) / .016) + np.sign(S.p[r, 0]) * 50 + (S.p[r, 2] > 0) * 500
+            for b in np.unique(bunch_): k = bunch_ == b; c_ = L[k].mean(0); L[k] += (c_ - L[k]) * np.array([1, 0, 1]) * (.42 * smooth(.35, 1., np.linspace(0, 1, rows)))[None, :, None]
+            L = wave(L, np.repeat(ac[:, None], rows, 1), np.full(N, .0045), np.full(N, .11), bunch_ * 1.7, length); L[..., 1] = np.maximum(L[..., 1], .010 + .012 * deep[:, None])
+        else: L = wave(L, np.repeat(ac[:, None], rows, 1), np.full(N, .003), np.full(N, .16), S.p[r, 1] * 30 + S.n[r, 0] * 2, length)
+        for j in range(N): C.lock(L[j], np.repeat(ac[j][None], rows, 0), e['width'] * (.7 + .6 * rng.random()) * (old if not e.get('silk') else prof)(np.linspace(0, 1, rows)), strip(rng.integers(1, 6), rng.random() < .5, .012 + .30 * rng.random()) if not e.get('silk') else strip(rng.integers(5, 8), rng.random() < .5, .16 + .30 * rng.random(), rng.uniform(.93, .99)), 'feather', 2)
     return C, S
 
 

@@ -198,9 +198,10 @@ def _bundle(shape, names, rise, width):
     s = np.clip(d / width, 0, 1); return cv2.GaussianBlur((rise * s * (2 - s)).astype(np.float32), (0, 0), .010 * S)
 
 
-def paint(tone=1.0, dry=1.0, veins=1.0, ribs=1.0, joints=1.0):
+def paint(tone=1.0, dry=1.0, veins=1.0, ribs=1.0, joints=1.0, breast=1.0):
     """Height in millimetres on the side and front canvases.
-    tone: how much the muscles stand out; dry: how sharply they part; veins; ribs."""
+    tone: how much the muscles stand out; dry: how sharply they part; veins; ribs;
+    breast: how far the two breast muscles stand out in front."""
     side, front = np.zeros((H, W), np.float32), np.zeros((FH, FW), np.float32)
     grain_s, grain_f = np.zeros_like(side), np.zeros_like(front)
     share = {n: (keep, rise) for names, rise, _, keep in BUNDLES for n in names}; swell = np.zeros_like(side); part = np.zeros_like(side)
@@ -230,10 +231,10 @@ def paint(tone=1.0, dry=1.0, veins=1.0, ribs=1.0, joints=1.0):
         vein = np.maximum(vein, _line(side.shape, p + np.stack([-d[:, 1], d[:, 0]], 1) * (wander * np.sin(np.pi * t))[:, None], h, w))
     side += vein * veins
     for i, (name, (rise, width, pts)) in enumerate(FRONT.items()):
-        for s in (1, -1): front = np.maximum(front, _pillow(front.shape, to_front(curve(np.asarray(pts) * [s, 1], True)), rise, width))
-    front = cv2.GaussianBlur(front, (0, 0), (15 - 5.0 * dry) / 1000 * S) * tone
+        for s in (1, -1): front = np.maximum(front, _pillow(front.shape, to_front(curve(np.asarray(pts) * [s, 1], True)), rise * (breast if 'pectoral' in name else 1), width))
+    front = cv2.GaussianBlur(front, (0, 0), (15 - 5.0 * dry + 12 * (1 - breast)) / 1000 * S) * tone
     for name, (h, w, pts) in FRONT_LINES.items():
-        for s in ((1, -1) if name != 'breast furrow' else (1,)): front += _line(front.shape, dense(to_front(curve(np.asarray(pts) * [s, 1], False)), 1.5), h * dry, w)
+        for s in ((1, -1) if name != 'breast furrow' else (1,)): front += _line(front.shape, dense(to_front(curve(np.asarray(pts) * [s, 1], False)), 1.5), h * dry * breast, w * (2 - breast))
     return side, front
 
 

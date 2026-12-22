@@ -90,6 +90,9 @@ const SURFACE=`
  #endif
  // Roots sit in shade, tips bleach a little; the hue stays the chosen one.
  float hhShade=mix(.42,1.12,hhDepth)*mix(.74,1.14,smoothstep(0.0,.55,hhLay.x));
+ #ifdef HH_PALE
+ hhShade=mix(hhShade,.72+.34*hhDepth,.8*hhCalm);
+ #endif
  diffuseColor.rgb*=exp2(hhTone*vec3(1.0,1.10,1.22))*hhShade*1.22;
  diffuseColor.rgb+=vec3(.0062,.0052,.0045)*hhShade;
  // Lashes are dark on a horse of any colour.

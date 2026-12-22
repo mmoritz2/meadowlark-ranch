@@ -99,6 +99,9 @@ class Field:
         q[:, 0] += chest * (b['chest']['wide'] - 1) * x
         q[:, 2] += b['chest']['deep'] * chest * smooth(.55, .74, z) * g(y, 1.24, .17)
         q[:, 1] -= b['chest']['deep'] * .5 * chest * g(y, 1.05, .12) * (1 - smooth(.13, .20, np.abs(x)) * .9)
+        # a chest that comes forward like a prow, from the breast up into the base of the neck, and a big rounded shoulder
+        q[:, 2] += b['chest'].get('prow', 0) * smooth(.56, .76, z) * g(y, 1.34, .13) * (1 - smooth(.16, .27, np.abs(x)) * .8) * (1 - smooth(1.50, 1.66, y))
+        q[:, 0] += b['chest'].get('shoulder', 0) * side * g(z, .50, .15) * g(y, 1.24, .15) * smooth(.08, .17, np.abs(x))
         ribs = smooth(-.52, -.12, z) * (1 - smooth(.22, .48, z)) * trunk * (1 - smooth(1.52, 1.68, y))
         q[:, 0] += ribs * (b['barrel']['wide'] - 1) * x
         q[:, 1] -= b['barrel']['deep'] * smooth(-.56, -.24, z) * (1 - smooth(.12, .42, z)) * (1 - smooth(1.08, 1.42, y)) * smooth(.86, 1.0, y)
@@ -109,6 +112,8 @@ class Field:
         q[:, 2] -= k['back'] * smooth(.80, .95, -z) * g(y, 1.30, .22)
         q[:, 1] += k.get('slope', 0) * smooth(.46, .95, -z) * smooth(1.28, 1.52, y)      # + a level croup, - a falling one
         q[:, 2] -= k.get('point', 0) * g(y, 1.42, .16) * smooth(.74, .92, -z)            # the point of the buttock
+        q[:, 2] -= k.get('full', 0) * g(y, 1.24, .17) * smooth(.66, .90, -z)                   # full, rounded hams behind the thigh
+        q[:, 0] += k.get('ham', 0) * side * g(y, 1.20, .15) * g(z, -.68, .15) * smooth(.06, .16, np.abs(x))
         q[:, 1] += b['dock'] * smooth(.76, .95, -z) * smooth(1.40, 1.55, y)
         # --- legs -------------------------------------------------------------
         L = b['legs']; J = self.h.rest['joints']

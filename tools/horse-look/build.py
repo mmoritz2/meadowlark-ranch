@@ -14,7 +14,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from horse_source import *
-from breeds import BREEDS
+from breeds import BREEDS, READY
 import bake, coat, groom, shape
 
 OUT = ROOT / 'assets/models/horse-look'
@@ -102,7 +102,7 @@ def webp(path, rgb, size=None, **k):
 
 def groove(B, r, n):
     """How much a point lies below (-) or above (+) the muscle around it, in millimetres: lines and broad forms."""
-    R, k = B['relief'], B['relief_scale'] * 1000; return (R.height(r, n) - R.height(r, n, .022)) * k, (R.height(r, n, .011) - R.height(r, n, .075)) * k
+    R, k = B['relief'], B['relief_scale'] * 1000; return (R.height(r, n) - R.height(r, n, .022)) * k, (R.height(r, n, .022) - R.height(r, n, .090)) * k
 
 
 def make(H, key, atlas, parts, neutral=False):
@@ -154,4 +154,4 @@ def main(keys):
     save(man, path)
 
 
-if __name__ == '__main__': main(sys.argv[1:] or list(BREEDS))
+if __name__ == '__main__': main(sys.argv[1:] or [k for k in BREEDS if k in READY])
