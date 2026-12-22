@@ -96,7 +96,7 @@ export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,
  function release(r){
   if(!r.rig)return;
   // The last few people left behind stay dressed: riding back to them costs nothing.
-  if(keep>0&&!disposed){
+  if(keep>0&&!disposed&&r.soles&&r.shadowMeshes){
    const {rig,soles,shadowMeshes}=r;rig.root.removeFromParent();r.away={rig,soles,shadowMeshes};away.push(r);
    if(away.length>keep){const old=away.shift();discard(old.away.rig);old.away=null;}
   }else discard(r.rig);

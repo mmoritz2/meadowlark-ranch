@@ -683,8 +683,8 @@ body.touch #stickZone{display:block}
   "./assets/rider-head-surface.js?v=character-polish-20261009": "./assets/rider-head-surface.js?v=kept-surfaces-1",
   "./assets/rider-cotton-shirt-finish.js?v=cotton-twin79d-20261012": "./assets/rider-cotton-shirt-finish.js?v=kept-surfaces-1",
   "./assets/rider-rain109.mjs?v=rain-character111-20261024": "./assets/rider-rain109.mjs?v=kept-surfaces-1",
-  "three": "./assets/vendor/three/build/three.module.js?v=still-world-7",
-  "./assets/vendor/three/build/three.module.js": "./assets/vendor/three/build/three.module.js?v=still-world-7",
+  "three": "./assets/vendor/three/build/three.module.js?v=still-world-8",
+  "./assets/vendor/three/build/three.module.js": "./assets/vendor/three/build/three.module.js?v=still-world-8",
   "three/addons/": "./assets/vendor/three/examples/jsm/",
   "./assets/tree-impostors.js?v=opaque-foliage-1": "./assets/tree-impostors.js?v=vibrant-leaf-light-1",
   "./assets/tree-impostors.js?v=canopy-lighting-1": "./assets/tree-impostors.js?v=vibrant-leaf-light-1",
@@ -742,7 +742,7 @@ import {createRidingInput} from './assets/riding-input.js?v=ranch-life-1';
 import {ridingTravelCredit} from './assets/riding-distance.mjs?v=physical-ride-1';
 import {createRibbonAward,recordRibbonAward,verifiedRibbonAward} from './assets/ribbon-awards.mjs?v=final-ribbon-1';
 import {createTravelMap} from './assets/travel-map.js?v=travel-map-resize-2';
-import {createNPCCharacters} from './assets/npc-characters.js?v=people-two-frames-1';
+import {createNPCCharacters} from './assets/npc-characters.js?v=people-two-frames-2';
 import {createNPCImpostors} from './assets/npc-impostors.js?v=resident-distance-1';
 import {partitionStaticInstances} from './assets/spatial-instances.js';
 import {tackPieceStats,tackStatTotals,tackRidingPerformance,formatTackStat} from './assets/tack-stats.js?v=tack-stats-1';
@@ -3583,8 +3583,9 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
  const update=(px,pz)=>{
   const ci0=Math.floor(px/NG_CELL)-NG_W/2, cj0=Math.floor(pz/NG_CELL)-NG_W/2;
   if(ci0===cx0&&cj0===cz0&&!growing.length)return;
-  const leap=Math.abs(ci0-cx0)>1||Math.abs(cj0-cz0)>1;
+  let leap=Math.abs(ci0-cx0)>1||Math.abs(cj0-cz0)>1;
   if(ci0!==cx0||cj0!==cz0){
+   if(growing.length)leap=true;   // riding faster than it grows: catch up now rather than fall behind
    const late=new Set(growing.map(c=>c[0]+','+c[1]));growing=[];
    for(let j=0;j<NG_W;j++)for(let i=0;i<NG_W;i++){
     const ci=ci0+i,cj=cj0+j;
