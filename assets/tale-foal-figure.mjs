@@ -45,7 +45,7 @@ export function createFoalFigure({THREE,inst,withers=.96,ground=()=>0,wings=null
   else if(airborne){airborne=false;for(const f of LEGS){v.copy(rig.legs[f].at||neutral[f]);frame.localToWorld(v);steps.settle(f,v.x,v.z);}}
   if(!airborne)touchdown+=dt;
   // A hoof that is off the ground in this act comes down where she is by then, not where it left.
-  if(act?.pose)for(const f of LEGS)if(act.pose[AT[f+'.plant']]<.5){v.copy(neutral[f]);const q=act.stance?.[f];if(q){v.x+=(q.x||0)*withers*Math.sign(v.x);v.z+=(q.z||0)*withers;}frame.localToWorld(v);steps.settle(f,v.x,v.z);}
+  if(act?.pose)for(const f of LEGS)if(act.pose[AT[f+'.plant']]<.04){v.copy(neutral[f]);const q=act.stance?.[f];if(q){v.x+=(q.x||0)*withers*Math.sign(v.x);v.z+=(q.z||0)*withers;}frame.localToWorld(v);steps.settle(f,v.x,v.z);}
   steps.update(dt,{pos,heading,vx,vz,turnRate,pace:moving?pace:null,phase:motion.state.phase01,stance:act?.stance||null,quick:mix(1,1.5,feel.joy)});
   inv.copy(frame.matrixWorld).invert();for(const f of LEGS){const q=steps.feet[f];v.set(q.x,q.y,q.z).applyMatrix4(inv);const g=goals[f];g.x=v.x;g.y=v.y;g.z=v.z;g.tip=q.tip;g.hold=q.hold;}
   // -- the pose: what she is doing, over it what she does with her head, over it how she feels
