@@ -10,7 +10,7 @@ export const WING_PACE=Object.freeze({cruiseHz:.58,climbHz:.86,openS:.62,foldS:1
 
 export function createWingMotion({seed=.5}={}){
  let r=Math.floor(seed*2147483646)+1;const rnd=()=>{r=r*48271%2147483647;return r/2147483647;};
- const m={open:0,beat:0,ride:0,run:0,show:0,amp:0,glide:0,flare:0,breath:0,bob:0,ruffle:0,wave:0,bank:0,speed:0,snug:0};
+ const m={open:0,beat:0,ride:0,run:0,show:0,amp:0,glide:0,flare:0,breath:0,bob:0,ruffle:0,wave:0,bank:0,speed:0,snug:0,room:1};
  let time=rnd()*20,air=0,ground=9,altitude=null,rise=0,strokes=4,rest=0,act=null,landedFrom=false,next=3+rnd()*6,greeted=-60,held=false,phase=.98,effort=.6;
  const begin=(name,length,size=1)=>{act={name,t:0,length,size,from:m.show};};
  function update(dt,s={}){
@@ -21,6 +21,8 @@ export function createWingMotion({seed=.5}={}){
   if(aloft){if(!air&&flying){phase=.96;strokes=5;}air+=dt;ground=0;}else{air=0;ground+=dt;}
   m.ride=ease(m.ride,ridden?1:0,3.2,dt);m.snug=ease(m.snug,s.indoors?1:0,2.2,dt);m.speed=ease(m.speed,clamp(mps/12),3,dt);
   // -- opening is quick and folding takes its time; both start and end softly
+  // Close over the ground the down-beat is shallow; higher up there is room for all of it.
+  m.room=ease(m.room,Number.isFinite(s.altitude)?clamp((s.altitude-.4)/2.2):1,3,dt);
   const spread=flying||held?1:aloft?.86:0,rate=spread>m.open?1/WING_PACE.openS:1/WING_PACE.foldS;
   m.open=dt>0?m.open+clamp(spread-m.open,-rate*dt,rate*dt):spread;
   // -- in the air

@@ -6,7 +6,7 @@ import * as THREE from '../assets/vendor/three/build/three.module.js';
 import {createFeatheredWings,WING_PALETTES} from '../assets/feathered-wings.js';
 import {createWingMotion,WING_PACE} from '../assets/wing-motion.mjs';
 
-const HANG=1.52*.885,wings=createFeatheredWings(THREE),SHOULDER={skin:()=>[-.03,.98,.1,.05]},pair=wings.build(SHOULDER),[left,right]=pair,CALM={ride:0,run:0,show:0,amp:0,glide:0,flare:0,breath:0,bob:0,ruffle:0,wave:0,bank:0,speed:0};
+const HANG=1.52*.885,wings=createFeatheredWings(THREE),SHOULDER={shoulder:true},pair=wings.build(SHOULDER),[left,right]=pair,CALM={ride:0,run:0,show:0,amp:0,glide:0,flare:0,breath:0,bob:0,ruffle:0,wave:0,bank:0,speed:0};
 const done=[];const test=(name,f)=>{f();done.push(name);};
 /* every feather as [root, tip], flight feathers first */
 function feathers(kind){const a=right.children[kind].instanceMatrix.array,out=[];for(let i=0;i<right.children[kind].count;i++){const e=i*16;out.push([[a[e+12],a[e+13],a[e+14]],[a[e+12]+a[e],a[e+13]+a[e+1],a[e+14]+a[e+2]]]);}return out;}
@@ -17,20 +17,39 @@ const degrees=([p,t])=>Math.atan2(t[1]-p[1],-(t[2]-p[2]))*57.2958;
 test('a pair is four draw calls and shares its feathers',()=>{
  assert.equal(pair.reduce((n,w)=>n+w.children.length,0),4);assert.ok(left.children.every(m=>m.isInstancedMesh));
  for(const i of [0,1])assert.equal(left.children[i].instanceMatrix,right.children[i].instanceMatrix);
- assert.equal(left.scale.x,-1);assert.ok(wings.count>400&&wings.count<620,'feathers '+wings.count);
+ assert.equal(left.scale.x,-1);assert.ok(wings.count>400&&wings.count<680,'feathers '+wings.count);
 });
-test('open, each wing is longer than the horse and deep at the arm',()=>{
+/* The horse is 1.63 m from the point of the shoulder to the point of the buttock, which is 1.48 of the wing's own metres. */
+const HORSE=1.48;
+test('open, each wing is long and slim, with a bend at the wrist and a pointed tip',()=>{
  const [f,c]=hold(1,0,{glide:1}),pts=all([f,c]),reach=Math.max(...pts.map(p=>Math.hypot(p[0],p[1])));
- assert.ok(reach>2.55,'reach '+reach);
- const arm=f.slice(10,24).map(([p,t])=>Math.abs(t[2]-p[2]));assert.ok(Math.min(...arm)>.72,'depth '+Math.min(...arm));
+ assert.ok(reach>1.7*HORSE,'reach '+reach);
+ const arm=f.slice(10,24).map(([p,t])=>Math.abs(t[2]-p[2])),depth=Math.max(...arm)/reach;assert.ok(Math.min(...arm)>.68,'depth '+Math.min(...arm));assert.ok(depth>.25&&depth<.40,'depth against length '+depth);
+ // The wrist is the most forward place of the front edge, near the middle of it, and from there the hand goes back.
+ const front=f.slice(0,24).map(q=>q[0]),wrist=front.reduce((a,b)=>b[2]>a[2]?b:a),shoulder=f[30][0],tip=f.slice(0,10).map(q=>q[1]).reduce((a,b)=>b[0]>a[0]?b:a);
+ assert.ok(wrist[0]/tip[0]>.38&&wrist[0]/tip[0]<.56,'wrist at '+wrist[0]/tip[0]);assert.ok(wrist[2]>shoulder[2]+.10,'ahead of the shoulder');assert.ok(tip[2]<wrist[2]-.25,'the hand sweeps back');
  const tips=f.slice(4,10).map(q=>q[1]);for(let i=1;i<tips.length;i++)assert.ok(Math.hypot(...tips[i].map((v,k)=>v-tips[i-1][k]))>.10,'fingers apart');
 });
-for(const [name,m,low] of [['shut',{},-.80],['shut with a rider up',{ride:1},-.95],['at a gallop',{ride:1,run:1,bob:1},-.95],['at a gallop, nobody up',{run:1,bob:-1},-.95]])test(name+', the wing is proud: a fan from above the croup to the belly, never flat',()=>{
- const [f,c]=hold(0,0,m),fan=f.slice(0,10),up=fan.map(degrees),tips=fan.map(q=>q[1]);
- assert.ok(up[0]>42,'top feather points up: '+up[0]);assert.ok(up[9]<6,'lowest about level: '+up[9]);assert.ok(up[0]-up[9]>40,'a whole hand of feathers: '+(up[0]-up[9]));
- for(let i=1;i<10;i++)assert.ok(up[i-1]-up[i]>3.5,'feathers '+(i-1)+' and '+i+' stand apart');
- assert.ok(Math.max(...tips.map(p=>p[1]))>.62,'above the croup');assert.ok(Math.min(...tips.map(p=>p[2]))<-2.0,'past the tail');
- for(const p of all([f,c])){assert.ok(p[1]>low&&p[1]>-HANG+.3,'clear of the ground '+p[1]);assert.ok(p[0]>-.24,'on its own side of the horse '+p[0]);}
+/* Where the bones of the arm lie, read off the small feathers that grow on them: the first row, along the leading edge. */
+const alongArm=(a,b)=>{const A=right.children[1].instanceMatrix.array,p=[0,0,0];let n=0;wings.rows.covert.forEach((r,i)=>{if(r.body||r.under||r.row!==5||r.s<a||r.s>b)return;for(let k=0;k<3;k++)p[k]+=A[i*16+12+k];n++;});return p.map(v=>v/n);};
+/* m, the lowest any feather may hang, how steeply the top and the bottom of the fan point, and how high the elbow stands. */
+for(const [name,m,low,top,bottom] of [['shut',{},-.62,[24,50],[-12,4]],['shut with a rider up',{ride:1},-.90,[2,22],[-28,-4]],['at a gallop',{ride:1,run:1,bob:1},-.95,[2,24],[-28,-3]],['at a gallop, nobody up',{run:1,bob:-1},-.72,[20,50],[-14,5]]])test(name+', the arm is a Z and ten long feathers stream from it past the tail',()=>{
+ const [f,c]=hold(0,0,m),upper=alongArm(.2,.4),elbow=alongArm(.93,1.07),wrist=alongArm(1.93,2.07),hand=alongArm(2.6,2.9);
+ assert.ok(elbow[2]<upper[2]-.15,'the upper arm goes back');assert.ok(wrist[2]>elbow[2]+.30,'the forearm comes forward again '+(wrist[2]-elbow[2]));assert.ok(wrist[1]<elbow[1]-.25,'and down');assert.ok(hand[2]<wrist[2]-.18,'the hand goes back');
+ // The wrist is the front of the whole wing, beside the chest and well clear of it, level with the point of the shoulder.
+ const front=Math.max(...f.flat().map(p=>p[2]));assert.ok(front<wrist[2]+.09,'nothing long stands before the wrist: '+(front-wrist[2]));assert.ok(wrist[2]>.02,'beside the chest '+wrist[2]);assert.ok(wrist[0]>.24,'clear of it '+wrist[0]);assert.ok(wrist[1]<-.18&&wrist[1]>-.45,'at the height of the shoulder point '+wrist[1]);
+ // Ten feathers make the outline, from top to bottom, each apart from the next at the tip.
+ const line=wings.rows.flight.map((r,i)=>[r,f[i]]).filter(([r])=>r.tip!==undefined&&r.tip%1===0).sort((a,b)=>a[0].tip-b[0].tip).map(q=>q[1]),angle=line.map(degrees),tips=line.map(q=>q[1]);
+ assert.equal(line.length,10);assert.ok(angle[0]>top[0]&&angle[0]<top[1],'the top one '+angle[0]);assert.ok(angle[9]>bottom[0]&&angle[9]<bottom[1],'the lowest '+angle[9]);
+ for(let i=1;i<10;i++){assert.ok(tips[i][1]<tips[i-1][1]-.04,'in order from the top: '+i);assert.ok(Math.hypot(...tips[i].map((v,k)=>v-tips[i-1][k]))>.10,'tips '+(i-1)+' and '+i+' apart');}
+ assert.ok(Math.min(...tips.map(p=>p[2]))<-1.75,'past the tail');
+ for(const p of all([f,c])){assert.ok(p[1]>low,'clear of the ground '+p[1]);assert.ok(p[0]>-.12,'on its own side of the horse '+p[0]);}
+});
+/* The horse herself, as wide as the pegasus is under the saddle and at the haunch (metres out, at heights and places along her). */
+const FLANK=[[-.35,.75,1.5,.31],[-.85,.8,1.45,.30],[-1.0,.8,1.45,.22]];
+test('a shut wing lies outside the horse, her saddle cloth and her haunch',()=>{
+ for(const [name,m] of [['shut',{}],['ridden',{ride:1}],['gallop',{ride:1,run:1,bob:1}],['breathing out',{breath:-1}]]){hold(0,0,m);const mesh=right.children[0],A=mesh.instanceMatrix.array;
+  for(let i=0;i<24;i++){const e=i*16;for(const t of [.1,.4,.7,1]){const x=(A[e+12]+A[e]*t)*1.105+.167,y=(A[e+13]+A[e+1]*t)*1.105+1.488,z=(A[e+14]+A[e+2]*t)*1.105+.363;for(const [back,lo,hi,out] of FLANK)if(z>back&&z<.35&&y>lo&&y<hi)assert.ok(x>out,name+': long feather '+i+' runs into the horse at '+[x,y,z].map(v=>v.toFixed(2)));}}}
 });
 test('nothing touches the ground or the other wing at any point of the stroke',()=>{
  for(let b=0;b<1;b+=.05)for(const m of [{amp:1},{amp:1,flare:1},{amp:.6,glide:.5}]){const low=Math.min(...all(hold(1,b,m)).map(p=>p[1]));assert.ok(low>-1.9,'stroke '+b.toFixed(2)+' reaches '+low);assert.ok(Math.min(...all(hold(1,b,m)).map(p=>p[0]))>-.30,'crosses over at '+b.toFixed(2));}
