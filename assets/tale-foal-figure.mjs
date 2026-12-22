@@ -14,7 +14,7 @@ export function createFoalFigure({THREE,inst,withers=.96,ground=()=>0,wings=null
  const motion=createNativeHorseMotion({THREE,root:inst.nativeRoot,clips:inst.animations,profile:inst.profile});motion.set('rest');motion.update(.001);
  const rig=createFoalRig({THREE,frame,inst}).measure(withers),neutral=Object.fromEntries(LEGS.map(f=>[f,rig.legs[f].neutral.clone()])),steps=createFoalSteps({neutral,withers,ground}),wing=createWingMotion({seed:((seed*.6180339)%1+1)%1||.5});
  const pos=new THREE.Vector3(),old=new THREE.Vector3(),v=new THREE.Vector3(),w=new THREE.Vector3(),goals={FL:{},FR:{},HL:{},HR:{},floor:0},inv=new THREE.Matrix4();
- const shown=blankPose(),from=blankPose(),want=blankPose(),own=blankPose();let heading=0,blend=1,blendS=.35,pace=null,slope=0,clock=seed*3.1,last='',airborne=false,touchdown=9,breathAt=seed*.37%1,breath=0,lookYaw=0,lookPitch=0,lookWeight=0,wingOpen=0,tremble=0,flap=0;
+ const shown=blankPose(),from=blankPose(),want=blankPose(),own=blankPose();let heading=0,blend=1,blendS=.35,pace=null,slope=0,across=0,clock=seed*3.1,last='',airborne=false,touchdown=9,breathAt=seed*.37%1,breath=0,lookYaw=0,lookPitch=0,lookWeight=0,wingOpen=0,tremble=0,flap=0;
  const mood={fear:0,joy:0,tired:0},feel={fear:0,joy:0,tired:0},left={open:0,beat:0,motion:{}},right={open:0,beat:0,motion:{}};
  function place(x,y,z,h){pos.set(x,y,z);old.copy(pos);heading=h;group.position.copy(pos);group.rotation.set(0,h,0);frame.rotation.set(0,0,0);group.updateWorldMatrix(true,true);steps.place(pos,heading);shown.set(blankPose());blend=1;}
  /* a pose from a move that has just begun takes over from whatever was seen before */
@@ -37,7 +37,9 @@ export function createFoalFigure({THREE,inst,withers=.96,ground=()=>0,wings=null
   frame.position.set(0,0,0);group.position.copy(pos);group.rotation.set(0,heading,0);
   // The ground under her fore and hind feet tips her a little.
   const sn=Math.sin(heading),cs=Math.cos(heading),reach=.24*withers;if(flat&&s.level!==1){const a=ground(pos.x+sn*reach,pos.z+cs*reach),b=ground(pos.x-sn*reach*1.2,pos.z-cs*reach*1.2);slope=ease(slope,clamp(Math.atan2(a-b,reach*2.2),-.5,.5),7,dt);}else slope=ease(slope,0,3,dt);
-  frame.rotation.x=-slope*.72;group.updateWorldMatrix(true,true);
+  // Lying down she lies the way the bank goes, along it and across it; standing, her legs make up for it.
+  const lay=clamp(shown[AT.sit]);{const side=.20*withers,a=flat?ground(pos.x+cs*side,pos.z-sn*side):0,b=flat?ground(pos.x-cs*side,pos.z+sn*side):0;across=ease(across,flat?clamp(Math.atan2(a-b,side*2),-.45,.45):0,7,dt);}
+  frame.rotation.x=-slope*mix(.72,1,lay);frame.rotation.z=across*lay;group.updateWorldMatrix(true,true);
   rig.restore();motion.setTurn(clamp(turnRate/1.6,-1,1));motion.update(dt,{rate:rec&&pace?pace.rate*rec.durationS:quick});
   // -- where the hooves are
   const vx=sn*speed,vz=cs*speed;
