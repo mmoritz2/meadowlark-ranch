@@ -116,7 +116,7 @@ def comb(H, B, breed, budget, seed=21):
     m = g['mane']; poll = (J['ear_01_l_051'] + J['ear_01_r_055']) / 2; here = B['field'].shift(.4)[2] if breed.get('frame') else 0; crest = Crest(S, B['field'], m['start'] + here, poll[2] - m.get('top', .046), m['cap']); N = m['locks']; left = int(round(N * m['left'])); parts_ = [(even(k, rng), sgn) for k, sgn in ((left, 1), (N - left, -1))]
     s = np.concatenate([a[0][0] for a in parts_]); layer = np.concatenate([a[0][1] for a in parts_]); side = np.concatenate([np.full(len(a[0][0]), a[1]) for a in parts_]); at, tang, up = crest.at(s)
     # the parting itself: every lock starts beyond it on the far side and crosses over, the under coat nearest
-    q = at + np.stack([-side * (.019 - .020 * layer), np.full(N, .02), np.zeros(N)], 1); _, i = S.tree.query(q); soft = smooth(.0, .20, s); root = S.p[i] - S.n[i] * (.003 + .006 * (1 - soft))[:, None]
+    q = at + np.stack([-side * (.019 + m.get('over', 0) - .020 * layer), np.full(N, .02), np.zeros(N)], 1); _, i = S.tree.query(q); soft = smooth(.0, .20, s); root = S.p[i] - S.n[i] * (.003 + .006 * (1 - soft))[:, None]
     hank = None
     if m.get('hanks'):
         # neighbours fall together in uneven hanks, each with its own length, wave and point
@@ -137,7 +137,7 @@ def comb(H, B, breed, budget, seed=21):
         out = p.copy(); out[:, [2, 1]] += crest.up[i] * (np.maximum(deep - most, 0) * ease_)[:, None]; return out
     for cols, pick in ((3, order), (2, ~order)):
         k = np.where(pick)[0]; rows = m['rows'] + (3 if cols == 2 else 0)
-        fine = rows * 3 - 2; L = hang(S, root[k], first[k], length[k], fine, .003 + layer[k] * m['depth'] * (1 - m.get('flat', 0) * smooth(.45, .85, s[k])), np.tile([0, -.15, m.get('sweep', .10)], (len(k), 1)) + np.stack([side[k] * .5, k * 0 - .3, k * 0 + .15], 1) * (1 - smooth(.02, .30, s[k]))[:, None], weight=.62 / 1.6, keep=.74, back=pad[k], side=side[k], sub=1, guide=(lambda p, k=k: behind(p, k)) if m.get('free') else None)
+        fine = rows * 3 - 2; L = hang(S, root[k], first[k], length[k], fine, .003 + layer[k] * m['depth'] * (1 - m.get('flat', 0) * smooth(.45, .85, s[k])), np.stack([k * 0., k * 0. - .15, m.get('sweep', .10) - m.get('back', 0) * smooth(.55, .97, s[k])], 1) + np.stack([side[k] * .5, k * 0 - .3, k * 0 + .15], 1) * (1 - smooth(.02, .30, s[k]))[:, None], weight=.62 / 1.6, keep=.74, back=pad[k], side=side[k], sub=1, guide=(lambda p, k=k: behind(p, k)) if m.get('free') else None)
         # points sit closer together near the root, where a lock has to bend over the ridge of the neck
         g_ = (np.linspace(0, 1, rows) ** 1.5) * (fine - 1); lo = np.minimum(g_.astype(int), fine - 2); fr = (g_ - lo)[None, :, None]; L = L[:, lo] * (1 - fr) + L[:, lo + 1] * fr
         # a lock caught on the ridge would run along it like a wire: give it its neighbour's fall instead

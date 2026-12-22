@@ -513,7 +513,7 @@
   "pegasus": {
    "id": "pegasus",
    "file": "./models/horse-look/pegasus.bin",
-   "sha256": "63e566b893015afcb10ac05f85a62ab6b7f500f4a6c54d366ebea8defa1e0d08",
+   "sha256": "052d44d81138aadbcdb796ace7259854c0c3850ad87b77d39e69084f86e3ecda",
    "byteLength": 1469968,
    "meshes": [
     {
@@ -523,7 +523,7 @@
      "positionDelta": {
       "byteOffset": 0,
       "count": 48477,
-      "scale": 0.00031900528992566494
+      "scale": 0.00034493711846719473
      },
      "normalDelta": {
       "byteOffset": 96956,
@@ -538,12 +538,12 @@
      "positionDelta": {
       "byteOffset": 193912,
       "count": 6084,
-      "scale": 2.791939221487673e-05
+      "scale": 2.791939221081551e-05
      },
      "normalDelta": {
       "byteOffset": 206080,
       "count": 6084,
-      "scale": 6.32555355010627e-06
+      "scale": 6.325553844282992e-06
      }
     },
     {
@@ -553,7 +553,7 @@
      "positionDelta": {
       "byteOffset": 218248,
       "count": 41685,
-      "scale": 0.0003196650228111424
+      "scale": 0.0003566703795289372
      },
      "normalDelta": {
       "byteOffset": 301620,
@@ -568,12 +568,12 @@
      "positionDelta": {
       "byteOffset": 384992,
       "count": 15276,
-      "scale": 0.0001498517940384331
+      "scale": 0.00015165714028812072
      },
      "normalDelta": {
       "byteOffset": 415544,
       "count": 15276,
-      "scale": 1.2480705067332386e-05
+      "scale": 1.2482976010923169e-05
      }
     }
    ],
@@ -597,14 +597,14 @@
     "name": "Horse.001_M_Hair_0",
     "vertexCount": 23514,
     "min": [
-     -35.39275486355431,
-     -0.21959056102989621,
+     -34.42180825040808,
+     -0.2599137465163108,
      -134.82430300497595
     ],
     "max": [
-     33.78998346013182,
-     212.070936385495,
-     134.85102919957754
+     33.19747167877151,
+     212.93156610661117,
+     135.11045983768867
     ],
     "position": {
      "byteOffset": 474196,
@@ -645,7 +645,7 @@
    },
    "coat": {
     "file": "./models/horse-look/pegasus-coat.webp",
-    "sha256": "d2fef72a4a0892e81662b4da33aa39012ed88d8127ba9bcd6cff07deb182fe4e",
+    "sha256": "abf019d20f0a4894043ee1135d06e2867ab3bc948876e58f49a0a5baf41ba90d",
     "hairColorLinear": [
      1.1,
      1.05,
@@ -654,15 +654,15 @@
    },
    "relief": {
     "file": "./models/horse-look/pegasus-relief.webp",
-    "sha256": "ac8663308b4b5d309b959e9b0fe2c775f18a6e6e26ce4bb460e819792b574281"
+    "sha256": "509fe9e356b942476c13ea54f5cac92ad95c1b57d0c736b4e1c13e73df306139"
    },
    "carriage": {
-    "neck_01_014": 5,
-    "neck_02_015": 9,
+    "neck_01_014": 7,
+    "neck_02_015": 11,
     "neck_03_016": 8,
-    "neck_04_017": -4,
-    "neck_05_018": -11,
-    "head_019": -15
+    "neck_04_017": -7,
+    "neck_05_018": -13,
+    "head_019": -14
    },
    "finish": {
     "roughness": 0.38,
@@ -697,8 +697,8 @@
    },
    "sourceSeat": [
     6.225790382362317e-09,
-    1.7662302774494845,
-    1.6492134142190207
+    1.766239221551486,
+    1.6492038864908793
    ],
    "triangles": 23362,
    "frame": {
@@ -888,7 +888,7 @@
      -0.005508
     ]
    },
-   "fitScale": 0.91801
+   "fitScale": 0.918177
   }
  },
  "strands": {
