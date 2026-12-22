@@ -8,7 +8,7 @@ const line=(src,re)=>{const m=src.match(re);assert.ok(m,String(re));return m[0];
 const G={ranch:null};
 const C=new Function('G',line(core,/^const RANCH_PERKS=.*$/m)+'\nlet _ranchLvlCache=1;\n'+part(core,'const PERS={','const PERS_KEYS')+part(core,'const CARE_BOND=','/* ---- the ranch as a business')
  +line(core,/^function bondGain\(.*$/m)+'\nreturn {RANCH_PERKS,PERS,bondGain,CARE_BOND,level:n=>{_ranchLvlCache=n;}};')(G);
-const L=new Function('S','R','DC','PARTY','G','ranchStars',part(land,' const RANCHES=[',' const CATS=[')+line(land,/^ function setsDone\(.*$/m)
+const L=new Function('S','R','DC','PARTY','G','ranchStars',part(land,' const RANCHES=[',' const CATS=[')+line(land,/^ const mine=.*$/m)+'\n'+line(land,/^ function setsDone\(.*$/m)
  +' function homeId(s){return s.ranches.home;}\n'+line(land,/^ function ranchOf\(.*$/m)+'\n'+line(land,/^ function buildingsOf\(.*$/m)+'\n'
  +part(land," const C={stars:1",' const API={')+'return {RANCHES,BUILDINGS,DECOR_SETS,refreshCaches,careBond:kind=>C.care[kind]||0};')({fresh:()=>null},{refreshLevel(){}},{},0,{},()=>1);
 const horse=pers=>({pers,bond:80});
@@ -29,7 +29,7 @@ const farm=L.RANCHES.find(r=>r.id==='barleyfold');
 assert.equal(now({ranches:{home:'barleyfold'}},'feed'),said(farm.perkText));assert.equal(now({ranches:{home:'barleyfold'}},'groom'),0);assert.equal(now({},'feed'),0);
 assert.equal(now({land:{b:{l1:{t:'well'}}}},'water'),said(L.BUILDINGS.well.blurb));assert.equal(now({land:{b:{l1:{t:'well'},l2:{t:'well'}}}},'water'),1,'two wells help like one');assert.equal(now({land:{b:{l1:{t:'well'}}}},'pet'),0);
 const winter=L.DECOR_SETS.winter;
-assert.equal(now({decor:winter.pieces.map(t=>({t}))},'groom'),said(winter.text));assert.equal(now({decor:winter.pieces.slice(1).map(t=>({t}))},'groom'),0);
+assert.equal(now({decor:winter.pieces.map(t=>({t}))},'groom'),said(winter.text));assert.equal(now({decor:winter.pieces.slice(1).map(t=>({t}))},'groom'),0);assert.equal(now({decorShed:winter.pieces.map(t=>({t}))},'groom'),said(winter.text),'a set resting in the shed still counts');
 /* all of it together reaches the horse */
 L.refreshCaches(save({ranches:{home:'barleyfold'},land:{b:{b1:{t:'well'}}},decor:winter.pieces.map(t=>({t}))}));G.ranch={careBond:L.careBond};C.level(5);
 assert.equal(C.bondGain({bond:80},1,'water'),1+2+1);assert.equal(C.bondGain({bond:80},3,'groom'),3+2+1);assert.equal(C.bondGain({bond:80},2,'pet'),2+2);
