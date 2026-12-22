@@ -1,13 +1,20 @@
-/* The rider's finish: baked files fit her mesh, every patch still finds its place in three.js's own shaders,
+/* The rider's finish: baked files fit her mesh, cloth has no inside left to show through, arms bend smoothly, every patch still finds its place in three.js's own shaders,
    and nothing in the game shows her hidden parts again. Run: node tools/test-rider-finish112.mjs */
 import assert from 'node:assert/strict';import fs from 'node:fs';import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url)),read=p=>fs.readFileSync(root+p),three=pathToFileURL(root+'assets/vendor/three/build/three.module.js').href;
 const T=await import(three),F=await import('../assets/rider-rain-finish112.mjs');
 const ab=p=>{const b=read(p);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);};
 const glb=read('assets/models/rider/rain-f.glb'),jl=glb.readUInt32LE(12),j=JSON.parse(glb.subarray(20,20+jl)),scene=new T.Scene();
-for(const m of j.meshes){const n=j.accessors[m.primitives[0].attributes.POSITION].count,g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));const mesh=new T.Mesh(g);mesh.name=m.name;scene.add(mesh);}
-const got=F.attachRainSurface(T,scene,[ab('assets/models/rider/rain-surface112.bin'),ab('assets/models/rider/rain-strands112.bin')]);
+for(const m of j.meshes){const n=j.accessors[m.primitives[0].attributes.POSITION].count,g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setIndex(new T.BufferAttribute(new Uint32Array(j.accessors[m.primitives[0].indices].count),1));const mesh=new T.Mesh(g);mesh.name=m.name;scene.add(mesh);}
+const got=F.attachRainSurface(T,scene,[ab('assets/models/rider/rain-surface112.bin'),ab('assets/models/rider/rain-strands112.bin'),ab('assets/models/rider/rain-layers112.bin')]);
 assert.equal(got.measuredMeshes,17,'Baked light matches every one of her meshes');assert.equal(got.strandMeshes,4);
+const tris=n=>scene.children.find(m=>m.name==='Rain_'+n).geometry.index.count/3,made=n=>j.accessors[j.meshes.find(m=>m.name==='Rain_'+n).primitives[0].indices].count/3;
+assert(got.unseenTriangles>3000);assert(tris('top')<made('top')*.6,'The inside of the top is not drawn: it came through her back');for(const n of['head','shoes','eyes'])assert.equal(tris(n),made(n),n+' is drawn whole');
+{const names=['clavicle_l','upperarm_l','lowerarm_l','clavicle_r','upperarm_r','lowerarm_r'],n=60,p=new Float32Array(n*3),I=new Uint16Array(n*4),W=new Float32Array(n*4);for(let i=0;i<n;i++){const x=.08+i*.008;p.set([x,1.56,-.05],i*3);I.set([0,1,2,0],i*4);const u=Math.min(1,Math.max(0,(x-.10)/.06)),l=Math.min(1,Math.max(0,(x-.385)/.03));W.set([1-u,u*(1-l),u*l,0],i*4);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('skinIndex',new T.BufferAttribute(I,4));g.setAttribute('skinWeight',new T.BufferAttribute(W,4));const b=F.spreadArmBends(T,g,names,{shoulder:.147,elbow:.392});assert.equal(b.authored.skinWeight.array,W,'Sleeves keep the authored weights');
+ const weight=(set,i,bone)=>{let s=0;for(let k=0;k<4;k++)if(set.skinIndex.getComponent(i,k)===bone)s+=set.skinWeight.getComponent(i,k);return s;};
+ for(const set of[b.bare,b.short]){let last=0,step=0;for(let i=0;i<n;i++){const sum=weight(set,i,0)+weight(set,i,1)+weight(set,i,2);assert(Math.abs(sum-1)<1e-5,'Weights add up');const l=weight(set,i,2);assert(l>=last-1e-6,'The elbow turns one way');step=Math.max(step,l-last);last=l;}assert(step<.14,'The elbow bends over several centimetres');}
+ let last=1;for(let i=0;i<30;i++){const c=weight(b.bare,i,0);assert(c<=last+1e-6&&last-c<.09,'The shoulder bends over several centimetres');last=c;}}
 const plain=new T.Scene();plain.add(new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(9),3))));
 assert.equal(F.attachRainSurface(T,plain,[null,null]).measuredMeshes,0);assert.equal(plain.children[0].geometry.attributes.rainSurface.array[0],255,'Without the files she is drawn unshaded, not black');
 const lib=T.ShaderLib.physical,fresh=()=>({uniforms:{},vertexShader:lib.vertexShader,fragmentShader:lib.fragmentShader});
@@ -16,4 +23,4 @@ const run={skin:s=>F.finishSkin(s,state,'head',''),body:s=>F.finishSkin(s,state,
 const marks={skin:['RE_Direct_RainSkin','rnHelmetShade(rnHead','rnPore=(pores'],body:['RE_Direct_RainSkin','rnThin=vRainSurface.z'],eyes:['rnIris','clearcoatNormal=normal','glint'],hair:['RE_Direct_RainHair','rnFine=','rnOpenHair=mix'],brows:['if(cover<.02)discard'],cloth:['RE_Direct_RainCloth','rnCrease=rnFold(vRainBind)'],garment:['RE_Direct_RainCloth','rnCrease=rnFold(vRnCloth)'],leather:['rnHideCrease=ankle']};
 for(const[name,patch]of Object.entries(run)){const s=fresh();patch(s);for(const m of marks[name])assert(s.fragmentShader.includes(m),name+' lost '+m);assert(!/undefined|NaN/.test(s.fragmentShader+s.vertexShader),name+' has an unfilled value');}
 const page=read('ranch3d.html').toString();assert(!/rider\.g\.traverse\(o=>\{if\(o\.isMesh\)o\.visible=true/.test(page),'Attaching tack must not show the hidden body, old face and unworn clothes');
-console.log('PASS rider finish: 17 baked meshes, 4 combed meshes, 8 material patches, no blanket show');
+console.log('PASS rider finish: 17 baked meshes, 4 combed meshes, 8 material patches, '+got.unseenTriangles+' unseen triangles left out, smooth arm bends, no blanket show');

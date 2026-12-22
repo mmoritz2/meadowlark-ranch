@@ -2,7 +2,7 @@ import {createRainWardrobeFit111,createRainSleeveMask111} from './rider-rain-war
 import {createRiderLibrary as createWardrobe} from './rider-wardrobe.js?v=character-foundation99-20261021';
 import {prepareRainPosture111} from './rider-rain-posture111.mjs?v=rain-posture111-20261024';
 import {installRainAccessories109} from './rider-rain-accessories109.mjs?v=rain-character109-20261023';
-import {RAIN_PAINT,RAIN_SKIN_TINT,rainSurfaceLoader,attachRainSurface,finishSkin,finishEyes,finishHair,finishBrows,finishCloth,finishLeather,finishGarment,finishHelmet,finishWebbing} from './rider-rain-finish112.mjs?v=rain-finish112-1';
+import {RAIN_PAINT,RAIN_SKIN_TINT,rainSurfaceLoader,attachRainSurface,finishSkin,finishEyes,finishHair,finishBrows,finishCloth,finishLeather,finishGarment,finishHelmet,finishWebbing,spreadArmBends} from './rider-rain-finish112.mjs?v=rain-finish112-1';
 import {installRainHelmet109} from './rider-rain-helmet109.mjs?v=rain-finish112-1';
 
 // These are variations of Rain's authored hair pieces, with their fitted crown
@@ -174,9 +174,11 @@ export function installRain109(T,rig,initialLook={},lifecycle){
    const a=geometry.attributes,coverage=new Float32Array(a.position.count*2),names=rig.body.skeleton.bones.map(b=>b.name);let handVertices=0,armVertices=0;
    for(let i=0;i<a.position.count;i++){let hand=0,arm=0;for(let k=0;k<4;k++){const bone=names[a.skinIndex.getComponent(i,k)]||'',w=a.skinWeight.getComponent(i,k);if(/^(hand|index|middle|ring|pinky|thumb)_/.test(bone))hand+=w;if(/^(upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)_/.test(bone))arm+=w;}coverage[i*2]=hand;coverage[i*2+1]=arm;if(hand>.025)handVertices++;if(arm>.025)armVertices++;}
    geometry.setAttribute('rainArmCoverage',new T.BufferAttribute(coverage,2));state.skinCoverage={handVertices,armVertices,source:'canonical deform weights'};
+   const jointX=bone=>Math.abs(new T.Vector3().setFromMatrixPosition(rig.body.skeleton.boneInverses[names.indexOf(bone)].clone().invert()).applyMatrix4(bind.clone().invert()).x);
+   state.armBends=spreadArmBends(T,geometry,names,{shoulder:jointX('upperarm_l'),elbow:jointX('lowerarm_l')});
   }
   const mesh=new T.SkinnedMesh(geometry,material);mesh.name='Rain_'+name;mesh.bind(rig.body.skeleton,bind);mesh.frustumCulled=false;
-  mesh.castShadow=!['eyes','eye_dots','eyelashes','eyebrows','body','head'].includes(name);mesh.receiveShadow=!['eye_dots','eyelashes'].includes(name);mesh.userData.rain109=true;mesh.userData.rainPart=name;
+  mesh.castShadow=!['eyes','eye_dots','eyelashes','eyebrows'].includes(name);mesh.receiveShadow=!['eye_dots','eyelashes'].includes(name);mesh.userData.rain109=true;mesh.userData.rainPart=name;
   if(name==='body')mesh.onBeforeRender=()=>state.sleeveMask.update(mesh);
   if(name==='head'||name==='eyes')mesh.onBeforeRender=()=>state.helmetUniforms.headWorldInverse.value.copy(rig.bones.Head.matrixWorld).invert();
   if(name==='shoes')mesh.userData.riderSurfaceRole='footwear';
@@ -201,6 +203,7 @@ export function installRain109(T,rig,initialLook={},lifecycle){
   const cuff=shortOutfits.has(rig.outfitId)?.315:noSleeveOutfits.has(rig.outfitId)?.205:rig.kit.zones.cuffX-.012;state.armCuff.value=cuff;
   for(const m of[rig.body,rig.face,rig.eyes,rig.brows,oldHair])if(m)m.visible=false;
   rig.root.getObjectByName('rider-eyelashes')?.removeFromParent();
+  {const g=parts.get('body').geometry,bends=state.armBends,set=state.sourceOutfit?bends.bare:shortOutfits.has(rig.outfitId)||noSleeveOutfits.has(rig.outfitId)?bends.short:bends.authored;for(const k in set)if(g.attributes[k]!==set[k])g.setAttribute(k,set[k]);}
   for(const m of rig.outfit?.meshes||[])m.visible=!state.sourceOutfit;
   for(const m of rig.boots||[])m.visible=!state.sourceOutfit;
   for(const name of['top','jeans','shoes','scarf'])if(parts.has(name))parts.get(name).visible=state.sourceOutfit;

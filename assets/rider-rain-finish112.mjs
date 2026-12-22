@@ -1,6 +1,6 @@
 /* What Rain is made of: skin, eyes, hair, brows and cloth, lit by the ranch's own sun and sky.
-   Measured light and strand directions come from two small files baked from her mesh
-   (tools/asset-gen/bake-rain-surface.mjs and bake-rain-strands.mjs); without them she still draws, plainer.
+   Measured light, strand directions and never-seen triangles come from three small files baked from her mesh
+   (tools/asset-gen/bake-rain-surface.mjs, -strands and -layers); without them she still draws, plainer.
    Nothing here adds a draw call, a light or a texture. Every colour is a mix of the source paint and the
    wardrobe's chosen colour, measured against the paint's own average, so a swatch looks like its swatch. */
 
@@ -10,22 +10,26 @@ const EYE={x:.0333,y:1.7299,z:.0253,radius:.0201,iris:.0078};
 
 export function rainSurfaceLoader(base){
  const get=(name,magic)=>fetch(new URL(name,base)).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&new DataView(b).getUint32(0,false)===magic?b:null).catch(()=>null);
- return()=>Promise.all([get('./models/rider/rain-surface112.bin?v=rain-surface112-1',0x52534631),get('./models/rider/rain-strands112.bin?v=rain-strands112-1',0x52534431)]);
+ return()=>Promise.all([get('./models/rider/rain-surface112.bin?v=rain-surface112-1',0x52534631),get('./models/rider/rain-strands112.bin?v=rain-strands112-1',0x52534431),get('./models/rider/rain-layers112.bin?v=rain-layers112-1',0x524c5931)]);
 }
 /** Put the baked bytes on the shared source geometry, once for every rider. */
-export function attachRainSurface(T,scene,[surface,strands]=[]){
+export function attachRainSurface(T,scene,[surface,strands,layers]=[]){
  const read=(buffer,size,use)=>{const out=new Map();if(!buffer)return out;const v=new DataView(buffer);let o=8;const n=v.getUint32(4,true),step=size===4;
   const heads=[];if(step)for(let i=0;i<n;i++)heads.push(8+i*28);let data=8+n*28;
   for(let i=0;i<n;i++){const h=step?heads[i]:o;let name='';for(let k=0;k<24;k++){const c=v.getUint8(h+k);if(c)name+=String.fromCharCode(c);}const count=v.getUint32(h+24,true),at=step?data:o+28;out.set(name,use(at,count));if(step)data+=count*4;else o+=28+count*12;}
   return out;};
  const light=read(surface,4,(o,n)=>new Uint8Array(surface,o,n*4)),comb=read(strands,12,(o,n)=>{const v=new DataView(strands,o,n*12),a=new Int16Array(n*4),t=new Int8Array(n*4);for(let i=0;i<n;i++)for(let k=0;k<4;k++){a[i*4+k]=v.getInt16(i*12+k*2,true);t[i*4+k]=v.getInt8(i*12+8+k);}return[a,t];});
- let measured=0;
- scene.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,n=g.attributes.position.count;let a=light.get(m.name.replace(/^Rain[_-]/,''));
+ // The inside of her clothes, and the skin well under them, came through the outside when she moved: they are not drawn.
+ const unseen=new Map();if(layers){const v=new DataView(layers),n=v.getUint32(4,true);let data=8+n*28;for(let i=0;i<n;i++){const h=8+i*28;let name='';for(let k=0;k<24;k++){const c=v.getUint8(h+k);if(c)name+=String.fromCharCode(c);}const count=v.getUint32(h+24,true);unseen.set(name,[count,new Uint8Array(layers,data,Math.ceil(count/8))]);data+=Math.ceil(count/8);}}
+ let measured=0,trimmed=0;
+ scene.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,n=g.attributes.position.count,hide=unseen.get(m.name.replace(/^Rain[_-]/,''));
+  if(hide&&g.index?.count===hide[0]*3){const from=g.index.array,to=new from.constructor(from.length);let q=0;for(let t=0;t<hide[0];t++)if(!(hide[1][t>>3]>>(t&7)&1)){to[q++]=from[t*3];to[q++]=from[t*3+1];to[q++]=from[t*3+2];}trimmed+=hide[0]-q/3;g.setIndex(new T.BufferAttribute(to.slice(0,q),1));}
+ let a=light.get(m.name.replace(/^Rain[_-]/,''));
   if(a?.length===n*4)measured++;else{a=new Uint8Array(n*4);for(let i=0;i<n;i++)a.set([255,255,0,255],i*4);}
   g.setAttribute('rainSurface',new T.BufferAttribute(a,4,true));
   if(/hair_(main|ponytail|strand)|eyebrows/.test(m.name)){const c=comb.get(m.name),ok=c?.[0].length===n*4;g.setAttribute('rainStrand',new T.BufferAttribute(ok?c[0]:new Int16Array(n*4).fill(8000),4,true));g.setAttribute('rainAlong',new T.BufferAttribute(ok?c[1]:Int8Array.from({length:n*4},(_,i)=>i%4===1?-127:0),4,true));}
  });
- return{measuredMeshes:measured,strandMeshes:comb.size};
+ return{measuredMeshes:measured,strandMeshes:comb.size,unseenTriangles:trimmed};
 }
 
 export const RAIN_NOISE_GLSL=`
@@ -36,9 +40,9 @@ float rnNoise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix
 // Bend a normal by a height in metres, from screen derivatives.
 vec3 rnBump(vec3 n,vec3 eye,float h){vec3 sx=dFdx(-eye),sy=dFdy(-eye),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);vec3 b=abs(det)*n-g;float l=dot(b,b);return l>1e-24&&l<1e12?b/sqrt(l):n;}   // a triangle folded flat has no slope
 `;
-/* The world shadow map covers 200 metres, so a texel is about as wide as her wrist: read straight, it puts
-   ragged blotches on a face. Reading it from a step towards the sun keeps the shade of trees, roofs and the
-   horse, and leaves her own small shadows to the baked light and to the helmet test below. */
+/* A texel of the near shadow map is two centimetres, which is a nose: read straight, it puts ragged blotches on
+   a face. Reading it from a step towards the sun keeps the shade of trees, roofs and the horse, and leaves her
+   own small shadows to the baked light and to the helmet test below. */
 const offsetShadow=metres=>`#include <shadowmap_vertex>
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
  vDirectionalShadowCoord[0]=directionalShadowMatrix[0]*vec4(worldPosition.xyz-normalize(vec3(directionalShadowMatrix[0][0][2],directionalShadowMatrix[0][1][2],directionalShadowMatrix[0][2][2]))*${metres.toFixed(2)},1.0);
@@ -348,6 +352,29 @@ export function finishWebbing(material){
    diffuseColor.rgb*=mix(1.,.62+.76*rib,on);roughnessFactor=.80;}`);
  };
  material.customProgramCacheKey=()=>key+'-rain-webbing112';material.needsUpdate=true;
+}
+
+/* ---- bare arms ------------------------------------------------------------------------------------ */
+/** Her skin passed from shoulder to arm, and from upper to lower arm, within four centimetres: with the arms down
+    and the reins in hand the skin over the shoulder lay in hard folds, which is what the player sees from behind.
+    Spread over more of the arm it bends round. Only the weights change, and only where skin shows: a sleeve is cut
+    to the authored ones. bare: shoulder and elbow; short: the elbow below a short sleeve. */
+export function spreadArmBends(T,geometry,names,jointX){
+ const a=geometry.attributes,n=a.position.count,authored={skinIndex:a.skinIndex,skinWeight:a.skinWeight},set=()=>({skinIndex:new T.BufferAttribute(new Uint16Array(n*4),4),skinWeight:new T.BufferAttribute(new Float32Array(n*4),4)}),bare=set(),short=set(),ease=(lo,hi,x)=>{x=Math.min(1,Math.max(0,(x-lo)/(hi-lo)));return x*x*(3-2*x);};
+ let changed=0;
+ for(let i=0;i<n;i++){
+  const w=new Map(),store=to=>{const list=[...w].filter(q=>q[1]>1e-4).sort((p,q)=>q[1]-p[1]).slice(0,4),sum=list.reduce((t,q)=>t+q[1],0);list.forEach(([b,v],k)=>{to.skinIndex.array[i*4+k]=b;to.skinWeight.array[i*4+k]=v/sum;});};
+  for(let k=0;k<4;k++){const v=a.skinWeight.getComponent(i,k),b=a.skinIndex.getComponent(i,k);if(v>0)w.set(b,(w.get(b)||0)+v);}
+  const x=a.position.getX(i),y=a.position.getY(i),out=Math.abs(x),side=x<0?'_r':'_l',U=names.indexOf('upperarm'+side),L=names.indexOf('lowerarm'+side),C=names.indexOf('clavicle'+side),upper=w.get(U)||0,lower=w.get(L)||0;
+  if(y>1.3&&upper>0&&!lower&&out>.07&&out<jointX.shoulder+.15){
+   store(short);   // The top of the shoulder only: the armpit folds where it did.
+   const to=upper+(ease(-.075,.125,out-jointX.shoulder)-upper)*ease(-.03,.03,y-1.51),rest=1-upper;
+   if(rest>.001){for(const[b,v]of w)if(b!==U)w.set(b,v*(1-to)/rest);}else w.set(C,1-to);w.set(U,to);changed++;store(bare);continue;
+  }
+  if(upper+lower>.9&&Math.abs(out-jointX.elbow)<.09){const to=(upper+lower)*ease(-.055,.055,out-jointX.elbow);w.set(L,to);w.set(U,upper+lower-to);changed++;}
+  store(bare);store(short);
+ }
+ return{authored,bare,short,changed};
 }
 
 /* ---- wardrobe ----------------------------------------------------------------------------------- */
