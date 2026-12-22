@@ -17,7 +17,7 @@ const hump=(t,a,b,c,d)=>smooth((t-a)/(b-a))*(1-smooth((t-c)/(d-c)));
 function down(e,{roll=7,side=1}={}){
  // The chest sinks over standing feet until the knees are down, then the hocks bend and she lets herself fall the last bit.
  const kneel=smooth(e/.42),front=smooth((e-.20)/.26),hind=smooth((e-.44)/.40),settle=smooth((e-.42)/.46);
- return {y:-.33*kneel-.41*settle,z:-.05*kneel*(1-settle),pitch:24*kneel*(1-settle)+1.5*settle,roll:side*roll*smooth((e-.60)/.40),ground:clamp(e*6),sit:smooth((e-.80)/.20),neckLow:-14*kneel*(1-settle)+4*settle,neckHigh:-4*kneel,head:4*kneel*(1-settle)-3*settle,tail:-6*settle,tailSide:10*side*settle,front:{fold:front,z:-.05*kneel},hind:{fold:hind,z:.10*kneel*(1-hind)}};
+ return {y:-.33*kneel-.41*settle,z:-.05*kneel*(1-settle),pitch:24*kneel*(1-settle)-5.5*settle,roll:side*roll*smooth((e-.60)/.40),ground:clamp(e*6),sit:smooth((e-.80)/.20),neckLow:-14*kneel*(1-settle)+4*settle,neckHigh:-4*kneel,head:4*kneel*(1-settle)-3*settle,tail:-6*settle,tailSide:10*side*settle,front:{fold:front,z:-.05*kneel},hind:{fold:hind,z:.10*kneel*(1-hind)}};
 }
 const over=(a,b)=>{const o={...a};for(const [k,v]of Object.entries(b))o[k]=typeof v==='object'&&v&&!Array.isArray(v)&&typeof o[k]==='object'?{...o[k],...v}:v;return o;};
 /* front and hind mean both feet of the pair. */
@@ -30,7 +30,7 @@ function gettingUp(u,{side=1,tries=1}={}){
  const push=key(t,[[0,0],[.75,0],[1.45,1],[1.62,.92],[2.05,.08],[2.45,.10],[3.15,1],[9,1]]),reach=key(t,[[0,0],[.70,1],[9,1]])*(1-smooth((t-2.55)/.75)),stand=key(t,[[0,0],[3.05,0],[3.95,1],[9,1]]),sway=hump(t,3.2,3.8,4.5,5.7),plant=smooth((push-.15)/.55);
  const free=1-stand,out1=smooth(t/.34),forth=t<.10?0:1,out=1-smooth((t-3.35)/.25);
  // The forehooves are set down well in front of her; then she comes forward over them and takes her first steps.
- return {travel:.34*smooth((t-2.70)/1.05),stance:out>0?{FL:{z:(.50*forth-.06*(1-forth)+(side>0?.05:0))*out,x:.055},FR:{z:(.50*forth-.06*(1-forth)+(side>0?0:.05))*out,x:.055}}:sway>.1?{FL:{x:.03},FR:{x:.03},HL:{x:.05},HR:{x:.05}}:null,y:-.72*free+.30*push*free-.05*sway,z:.05*reach*free,pitch:-24*push*free+9*hump(t,3.0,3.45,3.6,4.1),roll:side*7*free*(1-push)+sin(t*7.3)*4.6*sway,bend:sin(t*5.1)*3*sway,ground:clamp(free*4),sit:1-smooth((t-2.62)/.50),
+ return {travel:.34*smooth((t-2.70)/1.05),stance:out>0?{FL:{z:(.50*forth-.06*(1-forth)+(side>0?.05:0))*out,x:.055},FR:{z:(.50*forth-.06*(1-forth)+(side>0?0:.05))*out,x:.055}}:sway>.1?{FL:{x:.03},FR:{x:.03},HL:{x:.05},HR:{x:.05}}:null,y:-.72*free+.30*push*free-.05*sway,z:.05*reach*free,pitch:-(11+14*push)*free+9*hump(t,3.0,3.45,3.6,4.1),roll:side*7*free*(1-push)+sin(t*7.3)*4.6*sway,bend:sin(t*5.1)*3*sway,ground:clamp(free*4),sit:1-smooth((t-2.62)/.50),
   neckLow:-6*free-12*push*free+10*hump(t,2.9,3.35,3.6,4.2),neckHigh:-8*push*free,head:8*push*free,headYaw:sin(t*3.1)*4*sway,ears:14*push*free,earsOut:18*sway,tail:22*push,tailSide:sin(t*6)*14*sway,
   front:{fold:(1-out1)*free,plant:Math.max(stand,plant,out1),x:.03*sway},hind:{fold:free,plant:stand,x:.06*sway,z:-.05*sway+.05*free}};
 }
@@ -42,7 +42,7 @@ export const ACTS=Object.freeze({
  // ---- held
  hide:{held:true,into:2.3,out:1.6,hold:(e,t,c)=>over(down(e,{side:c.side}),{y:-.72*smooth(e*1.05),bend:16*c.side*e,neckLow:64*smooth((e-.40)/.6),neckHigh:6*smooth((e-.4)/.6),neckYaw:52*c.side*smooth((e-.35)/.65),neckRoll:-14*c.side*e,head:-24*smooth((e-.4)/.6),headYaw:16*c.side*e,ears:34*e,earsOut:22*e,lids:.10*e,wing:{snug:e}})},
  lie:{held:true,into:2.3,out:1.6,hold:(e,t,c)=>over(down(e,{side:c.side}),{neckYaw:6*sin(t*.31)*e,headYaw:5*sin(t*.47+1)*e,ears:6*sin(t*.9)*e})},
- sleep:{held:true,into:3.0,out:2.2,hold:(e,t,c)=>{const n=smooth((e-.45)/.55),b=sin(t*TAU/5.2);return over(down(e,{side:c.side,roll:12}),{y:-.72*smooth(e*1.05)+.004*b*n,bend:9*c.side*n,neckLow:78*n+.7*b*n,neckHigh:2*n,neckYaw:30*c.side*n,neckRoll:-10*c.side*n,head:-40*n+.4*b*n,headYaw:8*c.side*n,ears:26*n,earsOut:30*n,lids:n,wing:{snug:.4*n}});}},
+ sleep:{held:true,into:3.0,out:2.2,hold:(e,t,c)=>{const n=smooth((e-.45)/.55),b=sin(t*TAU/5.2);return over(down(e,{side:c.side,roll:12}),{y:-.72*smooth(e*1.05)+.004*b*n,bend:20*c.side*n,neckLow:82*n+.7*b*n,neckHigh:16*n,neckYaw:108*c.side*n,neckRoll:-12*c.side*n,head:-34*n+.4*b*n,headYaw:26*c.side*n,ears:26*n,earsOut:30*n,lids:n,wing:{snug:.4*n}});}},
  restHead:{held:true,into:1.5,out:1.1,hold:(e,t,c)=>({neckLow:14*e,neckHigh:6*e,head:-6*e,ears:14*e,earsOut:16*e,lids:(.42+.10*sin(t*.7))*e,aim:.92*e,y:-.006*e+.004*sin(t*1.3)*e})},
  dryWings:{held:true,into:1.4,out:1.3,hold:(e,t,c)=>({neckLow:10*e,neckHigh:4*e,head:6*e,neckYaw:12*sin(t*.42)*e,ears:10*e,earsOut:14*e,y:-.012*e,tail:8*e,wing:{open:.62*e+.05*sin(t*1.7)*e,hang:.55*e,fan:e}})},
  bracedStand:{held:true,into:.55,out:.9,hold:(e,t,c)=>{const shake=sin(t*39)*.9+sin(t*53)*.5;return {y:-.055*e,z:-.02*e,neckLow:-13*e+.35*shake*e,neckHigh:-3*e,head:-7*e,roll:.35*shake*e,ears:20*e+8*sin(t*2.3)*e,earsOut:12*e,tail:-14*e,lids:-.2*e,stance:{FL:{x:.05*e,z:.06*e},FR:{x:.05*e,z:.05*e},HL:{x:.035*e,z:-.05*e},HR:{x:.035*e,z:-.04*e}},wing:{snug:.6*e}};}},

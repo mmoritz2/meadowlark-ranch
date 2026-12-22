@@ -63,11 +63,14 @@ export function createFoalRig({THREE,frame,inst}){
   return api;
  }
  const HEADY=new Set(['head_019','jaw_020','ear_01_l_051','ear_01_r_055',...NECK_HIGH]);
- const BACK=new Set(['pelvis_08',...['HL','HR'].flatMap(f=>legs[f].chain.slice(0,4).map(j=>j.name)),...['HL','HR'].map(f=>legs[f].top?.name)]);
- const lowestOf=(heady,behind=false)=>{let min=1e9,at=null;for(const s of samples){if(s.heady!==heady||behind&&!BACK.has(s.part))continue;let y=0,w=0;for(const i of s.inf){if(!i.joint)continue;v1.copy(i.v).sub(i.joint.p0).applyQuaternion(i.joint.D);y+=(i.joint.P.y+v1.y)*i.w;w+=i.w;}y/=w||1;if(y<min){min=y;at=s;}}(heady?partHead:partBody).name=at?.part;return min;};
+ const BACK=new Set(['pelvis_08',...['HL','HR'].flatMap(f=>legs[f].chain.slice(0,1).map(j=>j.name)),...['HL','HR'].map(f=>legs[f].top?.name)]);
+ const SHANK=new Set(['HL','HR'].flatMap(f=>legs[f].chain.slice(1).map(j=>j.name)));
+ // resting: 0..1, then the lower hind legs lay themselves down and do not carry her
+ const lowestOf=(heady,behind=false,resting=0)=>{let min=1e9,at=null;for(const s of samples){if(s.heady!==heady||behind&&!BACK.has(s.part))continue;let y=0,w=0;for(const i of s.inf){if(!i.joint)continue;v1.copy(i.v).sub(i.joint.p0).applyQuaternion(i.joint.D);y+=(i.joint.P.y+v1.y)*i.w;w+=i.w;}y/=w||1;if(resting&&SHANK.has(s.part))y+=resting*.5*size;if(y<min){min=y;at=s;}}(heady?partHead:partBody).name=at?.part;return min;};
  function readSamples(){for(const s of samples)for(const i of s.inf){(i.v||=V()).copy(i.p).applyMatrix4(m.multiplyMatrices(i.bone.matrixWorld,i.inverse)).applyMatrix4(inv);}}
  const under=(j,D)=>{j.D.copy(D);j.P.copy(j.p0).sub(j.parent.p0).applyQuaternion(j.parent.D).add(j.parent.P);return j;};
  // -- how a leg lies folded: where each part points, down and forward, in the frame of her body
+ let floorNow=0;const LAID=[0,.052,.042,.052,.044];
  const FOLD={F:[[-.31,.20],[-.20,-.27],[-.12,.436],[.02,-.363],[.02,-.118]],H:[[-.24,.36],[.02,-.385],[.02,.429],[0,.108]],R:[[-.22,.30],[-.17,-.24],[-.11,.44],[-.125,.41],[-.05,.115]]};
  // half way out the knee is lifted, so that the hoof swings through under it and not through the ground
  const MID=[[-.20,.30],[-.10,-.22],[.33,.32],[-.36,.03],[-.12,-.04]],swing=(from,mid,to,t,out)=>{const A=r=>Math.atan2(r[1],-r[0]),a=A(from),near=(x,y)=>{let d=y-x;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return x+d;},b=near(a,A(mid)),c=near(b,A(to)),l=Math.hypot(...from),u=t<.5?t*2:t*2-1,e=u*u*(3-2*u),w=mix(u,e,.35),g=t<.5?mix(a,b,w):mix(b,c,w);out[0]=-Math.cos(g)*l;out[1]=Math.sin(g)*l;return out;},row2=[0,0];
@@ -112,10 +115,13 @@ export function createFoalRig({THREE,frame,inst}){
   if(plant<1)c[4].T.slerp(q2.copy(c[3].T).multiply(turn(q3,.25)),(1-plant)*.8*L.room);
   if(fold>0||reach>0){
    const list=FOLD[kind],off=front?1:0,all=clamp(fold+reach),out=reach/Math.max(1e-6,fold+reach);
+   // lying or sitting, hock, fetlock and hoof rest on the grass and do not hang at her side
+   const rest=front?0:pose[AT.sit]*(1-over()),at=(L.at||=V()).copy(c[0].P),floor=floorNow;
    for(let i=0;i<5;i++){const next=i<4?c[i+1].p0:v3.copy(c[4].p0).add(L.toe),row=list[Math.min(list.length-1,i+off)],far=front?FOLD.R[Math.min(4,i+1)]:[-.12,.42];swing(row,front?MID[Math.min(4,i+1)]:[mix(row[0],far[0],.5)-.06,mix(row[1],far[1],.5)],far,out,row2);
+    if(rest>.001&&i){const long=(L.v||=V()).copy(next).sub(c[i].p0).length(),drop=clamp((floor+LAID[i]*size-at.y)/long,-.62,.30),was=Math.hypot(row2[0],row2[1])||1,y=mix(row2[0]/was,drop,rest);row2[1]=Math.sign(row2[1])*Math.sqrt(Math.max(.05,1-y*y));row2[0]=y;}
     const F=pointed(c[i].p0,next,row2[0],row2[1],L.f||=Q());
     // folded under her on the ground the hind legs lie flat, even while her forehand rises
-    const base=q2.copy(trunk.D);if(!front&&pose[AT.sit]>0)base.slerp(ONE,.8*pose[AT.sit]*(1-over()));c[i].T.slerp(base.multiply(F),all);}
+    const base=q2.copy(trunk.D);if(!front&&pose[AT.sit]>0)base.slerp(ONE,.8*pose[AT.sit]*(1-over()));c[i].T.slerp(base.multiply(F),all);if(rest>.001)at.add((L.v||=V()).copy(next).sub(c[i].p0).applyQuaternion(c[i].T));}
    if(all>.02)for(let i=0;i<5;i++)c[i].T.normalize();
   }
   // No joint snaps over: between lying, reaching and standing a leg takes the time a leg takes.
@@ -160,7 +166,7 @@ export function createFoalRig({THREE,frame,inst}){
  let neckBase=null,headFrom=null,sink=0,held=null,gave=0,step=0,pushing=0;
  /** goals: for each foot where its hoof is to stand, in her own frame, and how far the heel is up. */
  function apply(pose,goals,dt=0,aim=null){
-  step=dt;
+  step=dt;floorNow=goals.floor||0;
   for(const f of FEET){const L=legs[f],g=goals[f];L.tip=g.tip||0;L.floor=(goals.floor||0)>-50?g.y:-99;const k=f+'.';v1.set(g.x+pose[AT[k+'x']]*size*L.side,g.y+pose[AT[k+'y']]*size,g.z+pose[AT[k+'z']]*size);const t=L.tip+pose[AT[k+'tip']];
    // a lifted heel turns about the toe
    L.goal.copy(v1).add(v2.copy(L.toe).multiplyScalar(-1).applyAxisAngle(X,t)).add(v2.set(0,0,L.toe.z));}
@@ -173,7 +179,7 @@ export function createFoalRig({THREE,frame,inst}){
   const deepNeck=pose[AT.neckLow]>.30||pose[AT.y]<-.10||ground>.001;if(deepNeck)readSamples();
   // Sitting, her hindquarters rest on the ground, whatever her forelegs do.
   const sit=pose[AT.sit]*(1-over());if(sit>.001){const was=lift;for(let k=0;k<4;k++){const y=lowestOf(false,true)-(goals.floor||0)-.002*size;if(Math.abs(y)<.0015*size)break;lift-=y;trunk(pose,lift);for(const f of ['HL','HR'])solveLeg(legs[f],null,pose);}lift=mix(was,lift,sit);trunk(pose,lift);for(const f of FEET)solveLeg(legs[f],null,pose);}
-  if(ground>.001){const floor=goals.floor||0,before=lift;for(let k=0;k<5;k++){const o=over(),y=Math.min(lowestOf(false),lowestOf(true)+(1-o)*.6*size)-floor-.002*size;if(y>=-.0015*size)break;lift-=y*ground;trunk(pose,lift);for(const f of FEET)solveLeg(legs[f],null,pose);api.touch=-y;}
+  if(ground>.001){const floor=goals.floor||0,before=lift;for(let k=0;k<5;k++){const o=over(),y=Math.min(lowestOf(false,false,sit),lowestOf(true)+(1-o)*.6*size)-floor-.002*size;if(y>=-.0015*size)break;lift-=y*ground;trunk(pose,lift);for(const f of FEET)solveLeg(legs[f],null,pose);api.touch=-y;}
    // what lifts her off the ground takes its time, or she would twitch
    let up=lift-before;if(held!==null&&dt>0){const want=clamp((up-held)/Math.max(dt,.045),-2.2*size,1.9*size);pushing+=clamp(want-pushing,-26*size*dt,48*size*dt);up=held+pushing*dt;}else pushing=0;if(Math.abs(up-(lift-before))>1e-5){lift=before+up;trunk(pose,lift);for(const f of FEET)solveLeg(legs[f],null,pose);}held=up;}else held=null;
   // Her head lies on the ground, not in it: the neck gives way.

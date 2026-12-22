@@ -17,13 +17,18 @@ export function createTaleScarf({THREE,inst,frame,withers,color='#3f72a8',wool=0
  const bone=n=>inst.bones.find(b=>b.name===n),names=['neck_01_014','neck_02_015','neck_03_016','head_019'].map(bone);if(names.some(b=>!b))return null;
  frame.updateMatrixWorld(true);const inv=frame.matrixWorld.clone().invert(),V=()=>new THREE.Vector3(),[root,second,third,head]=names.map(b=>b.getWorldPosition(V()).applyMatrix4(inv));
  // the ring lies square to the neck, low down, so in front it is lower than behind
- const axis=head.clone().sub(root).normalize(),centre=second.clone().lerp(third,.12),side=new THREE.Vector3(1,0,0),front=side.clone().cross(axis).normalize();if(front.z<0)front.negate();side.copy(front).cross(axis).normalize();if(side.x<0)side.negate();
+ const axis=head.clone().sub(root).normalize(),centre=second.clone().lerp(third,.30),side=new THREE.Vector3(1,0,0),front=side.clone().cross(axis).normalize();if(front.z<0)front.negate();side.copy(front).cross(axis).normalize();if(side.x<0)side.negate();
  const skin=inst.skin,geo=skin.geometry,q=geo.attributes.position,SI=geo.attributes.skinIndex,SW=geo.attributes.skinWeight,p=V(),N=48,far=new Float32Array(N),mid=V(),near=[];skin.skeleton.update();
  for(let i=0;i<q.count;i++){skin.getVertexPosition(i,p).applyMatrix4(skin.matrixWorld).applyMatrix4(inv);p.sub(centre);const h=p.dot(axis);if(Math.abs(h)<.075*withers&&p.length()<.25*withers)near.push({i,x:p.dot(side),y:p.dot(front),h});}
- const ring=near.filter(n=>Math.abs(n.h)<.034*withers);if(ring.length<12)return null;
+ const ring=near.filter(n=>Math.abs(n.h)<.022*withers);if(ring.length<12)return null;
  let x0=9,x1=-9,y0=9,y1=-9;for(const n of ring){x0=Math.min(x0,n.x);x1=Math.max(x1,n.x);y0=Math.min(y0,n.y);y1=Math.max(y1,n.y);}mid.set((x0+x1)/2,(y0+y1)/2,0);
- for(const n of ring){const k=((Math.atan2(n.y-mid.y,n.x-mid.x)/TAU+1)%1)*N,r=Math.hypot(n.x-mid.x,n.y-mid.y);for(const j of [Math.floor(k),Math.ceil(k)])far[j%N]=Math.max(far[j%N],r);}
- for(let pass=0;pass<4;pass++){const old=far.slice();for(let i=0;i<N;i++){const l=old[(i+N-1)%N],r=old[(i+1)%N];far[i]=old[i]>.01?Math.max(old[i]*(pass?1:0),(l+old[i]*2+r)/4):Math.max(l,r);}}
+ // Cloth in a turn is pulled tight: it lies on the outermost places and bridges the hollows. That is the hull of the neck, taken at its lower edge, middle and upper edge.
+ const hullAt=h=>{const pts=near.filter(n=>Math.abs(n.h-h)<.016*withers).map(n=>[n.x,n.y]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(pts.length<8)return null;
+  const turn=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=list=>{const r=[];for(const q of list){while(r.length>1&&turn(r.at(-2),r.at(-1),q)<=0)r.pop();r.push(q);}r.pop();return r;},H=[...half(pts),...half([...pts].reverse())],out=new Float32Array(N);
+  for(let i=0;i<N;i++){const c=Math.cos(i/N*TAU),s=Math.sin(i/N*TAU);for(let k=0;k<H.length;k++){const [ax,ay]=H[k],[bx,by]=H[(k+1)%H.length],ex=bx-ax,ey=by-ay,den=c*ey-s*ex;if(Math.abs(den)<1e-9)continue;const px=ax-mid.x,py=ay-mid.y,t=(px*ey-py*ex)/den,u=(px*s-py*c)/den;if(t>0&&u>=-1e-6&&u<=1+1e-6)out[i]=Math.max(out[i],t);}}
+  for(let pass=0;pass<2;pass++){const old=out.slice();for(let i=0;i<N;i++)out[i]=Math.max(old[i],(old[(i+N-1)%N]+old[i]*2+old[(i+1)%N])/4);}return out;};
+ const span=.030*withers,hulls=[hullAt(-span),hullAt(0),hullAt(span)];hulls[1]||=hulls[0]||hulls[2];if(!hulls[1])return null;hulls[0]||=hulls[1];hulls[2]||=hulls[1];far.set(hulls[1]);
+ const wide3=(i,h)=>{const t=clamp(h/span,-1.25,1.25),o=t<0?hulls[0]:hulls[2];return mix(hulls[1][i%N],o[i%N],Math.abs(t));};
  // the skin a place hangs on: the nearest points of it, mixed
  const hang=(x,y,h)=>{const best=[];for(const n of near){const d=(n.x-x)**2+(n.y-y)**2+(n.h-h)**2;if(best.length<8||d<best[best.length-1].d){best.push({d,i:n.i});best.sort((a,b)=>a.d-b.d);if(best.length>8)best.pop();}}
   const sum=new Map();for(const b of best){const w=1/(b.d+1e-5*withers*withers);for(let e=0;e<4;e++){const v=SW.getComponent(b.i,e);if(v>0)sum.set(SI.getComponent(b.i,e),(sum.get(SI.getComponent(b.i,e))||0)+v*w);}}
@@ -32,8 +37,8 @@ export function createTaleScarf({THREE,inst,frame,withers,color='#3f72a8',wool=0
  const thick=.024*withers,wide=.056*withers,M=12,pos=[],uv=[],index=[],si=[],sw=[],m=M4(),put=(v,four)=>{p.copy(v).applyMatrix4(frame.matrixWorld).applyMatrix4(place(four,m).invert());pos.push(p.x,p.y,p.z);for(const [k,w]of four){si.push(k);sw.push(w);}},v=V();
  const spot=(x,y,h,out=V())=>out.copy(centre).addScaledVector(side,x).addScaledVector(front,y).addScaledVector(axis,h);
  // the turn round the neck: a soft flat tube, fuller where it folds
- for(let i=0;i<=N;i++){const t=(i%N)/N*TAU,r=far[i%N]+wool*.75+thick*.42,cx=mid.x+Math.cos(t)*r,cy=mid.y+Math.sin(t)*r,fold=1+.12*Math.sin(t*3+1)+.06*Math.sin(t*7),four=hang(cx,cy,0);
-  for(let j=0;j<=M;j++){const u=(j%M)/M*TAU,o=Math.sign(Math.cos(u))*Math.abs(Math.cos(u))**.8*thick*.62*fold,l=Math.sin(u)*wide*.62*fold+.008*withers*Math.sin(t*2);put(spot(cx+Math.cos(t)*o,cy+Math.sin(t)*o,l,v),four);uv.push(i/N*20,j/M*3.5);}}
+ for(let i=0;i<=N;i++){const t=(i%N)/N*TAU,r=far[i%N]+wool*.7+thick*.42,cx=mid.x+Math.cos(t)*r,cy=mid.y+Math.sin(t)*r,fold=1+.12*Math.sin(t*3+1)+.06*Math.sin(t*7),four=hang(cx,cy,0);
+  for(let j=0;j<=M;j++){const u=(j%M)/M*TAU,o=Math.sign(Math.cos(u))*Math.abs(Math.cos(u))**.8*thick*.62*fold,l=Math.sin(u)*wide*.62*fold+.008*withers*Math.sin(t*2),g=wide3(i,l)-hulls[1][i%N];put(spot(cx+Math.cos(t)*(o+g),cy+Math.sin(t)*(o+g),l,v),four);uv.push(i/N*20,j/M*3.5);}}
  for(let i=0;i<N;i++)for(let j=0;j<M;j++){const k=i*(M+1)+j;index.push(k,k+1,k+M+1,k+1,k+M+2,k+M+1);}
  // the knot, on her left in front; the ends hang from it
  const at=.125*TAU,r=far[Math.round(at/TAU*N)%N]+wool*.75+thick*1.0,kx=mid.x+Math.cos(at)*r,ky=mid.y+Math.sin(at)*r,knot=spot(kx,ky,-.004*withers),hold=hang(kx,ky,0);

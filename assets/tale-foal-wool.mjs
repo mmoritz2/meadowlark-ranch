@@ -71,17 +71,19 @@ export function growTaleWool({THREE,inst,wool,withers,tone=[1,1,1]}){
  const m=new THREE.MeshPhysicalMaterial({name:'Tale wool',roughness:1,metalness:0,specularIntensity:.10,envMapIntensity:.62,sheen:.34,sheenRoughness:.80,sheenColor:new THREE.Color('#a8a4a2')});
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,uni);
   sh.vertexShader='attribute vec4 taleWool;uniform float twLong,twCount;varying vec3 vTwAt,vTwN;varying vec4 vTwCol;varying float vTwH;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- {float h=1.0-float(gl_InstanceID)/twCount,L=taleWool.x*twLong;vec3 comb=vec3(0.0,-.55,-1.0);comb-=normal*dot(comb,normal);
-  transformed+=(normal*h*(1.0-.22*h)+comb*(.62*h*h))*L;vTwH=h;vTwAt=position;vTwN=normal;vTwCol=vec4(taleWool.yzw,taleWool.x);}`);
+ {float h=1.0-float(gl_InstanceID)/twCount,L=taleWool.x*twLong;h=mix(.20,1.0,h);vec3 comb=vec3(0.0,-.55,-1.0);comb-=normal*dot(comb,normal);
+  transformed+=(normal*h*(1.0-.22*h)+comb*(.62*h*h))*L;vTwH=1.0-float(gl_InstanceID)/twCount;vTwAt=position;vTwN=normal;vTwCol=vec4(taleWool.yzw,taleWool.x);}`);
   sh.fragmentShader='uniform sampler2D twPic;uniform float twGrain,twCount;uniform vec3 twTone;varying vec3 vTwAt,vTwN;varying vec4 vTwCol;varying float vTwH;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  if(vTwCol.a<.035)discard;
- vec3 twA=abs(vTwN);vec2 twQ=(twA.x>=twA.y&&twA.x>=twA.z?vTwAt.zy:twA.y>=twA.z?vTwAt.xz+.31:vTwAt.xy+.57)*twGrain;
+ // seen from above every tuft is long and thin, along the way the hair grows
+ vec3 twA=abs(vTwN);vec2 twQ=twA.x>=twA.y&&twA.x>=twA.z?vec2(dot(vTwAt.zy,vec2(-.876,-.482))*.50,dot(vTwAt.zy,vec2(.482,-.876))*1.18):twA.y>=twA.z?vec2(vTwAt.z*.50+.31,vTwAt.x*1.18):vec2(vTwAt.y*.50+.57,vTwAt.x*1.18);twQ*=twGrain;
  vec4 twSlow=texture2D(twPic,twQ*.31+.13);twQ+=(twSlow.ba-.5)*(.030+.050*vTwH);                 // every tuft leans its own way, more so at its ends
- vec4 twHair=texture2D(twPic,twQ);float twTall=twHair.r*(.70+.62*twSlow.b);
+ // short hair, as on her face, is finer hair
+ float twShort=1.0-smoothstep(.34,.62,vTwCol.a);vec4 twHair=mix(texture2D(twPic,twQ),texture2D(twPic,twQ*1.9+.37),twShort);float twTall=twHair.r*(.70+.62*twSlow.b);
  // the lowest layer is closed, so that few layers do not leave islands of bare skin
  if(twTall<(vTwH*twCount-1.0)/max(1.0,twCount-1.0)*.86)discard;float twDeep=smoothstep(2.0,8.0,twCount);
- diffuseColor.rgb=pow(vTwCol.rgb,vec3(2.2))*twTone*mix(mix(.92,.62,twDeep),mix(1.02,1.16,twDeep),smoothstep(.05,1.0,vTwH))*(1.0+mix(.10,.24,twDeep)*(twHair.g-.5))*(.93+.14*twSlow.a);`);};
- m.customProgramCacheKey=()=>'tale-wool-4';
+ diffuseColor.rgb=pow(vTwCol.rgb,vec3(2.2))*twTone*mix(mix(.92,.62,twDeep),mix(1.02,1.16,twDeep),smoothstep(.05,1.0,vTwH))*(1.0+mix(.10,.24,twDeep)*(1.0-.55*twShort)*(twHair.g-.5))*(.93+.14*twSlow.a);`);};
+ m.customProgramCacheKey=()=>'tale-wool-5';
  const mesh=new THREE.SkinnedMesh(g,m);mesh.name='Tale wool';mesh.bind(skin.skeleton,skin.bindMatrix);mesh.bindMode=skin.bindMode;mesh.frustumCulled=skin.frustumCulled;mesh.castShadow=false;mesh.receiveShadow=true;mesh.position.copy(skin.position);mesh.quaternion.copy(skin.quaternion);mesh.scale.copy(skin.scale);mesh.matrixAutoUpdate=skin.matrixAutoUpdate;mesh.matrix.copy(skin.matrix);if(skin.boundingSphere)mesh.boundingSphere=skin.boundingSphere;(skin.parent||inst.scene).add(mesh);group.push(mesh);
  // --- the tufts, every one a plume that moves with the skin it grows on
  const L=leaf(THREE,3),N=at.length,V=L.pos.length/3,pos=new Float32Array(N*V*3),nor=new Float32Array(N*V*3),uv=new Float32Array(N*V*2),col=new Float32Array(N*V*3),seed=new Float32Array(N*V),si=new Uint16Array(N*V*4),sw=new Float32Array(N*V*4),idx=new Uint32Array(N*L.idx.length),n=new THREE.Vector3(),d=new THREE.Vector3(),w=new THREE.Vector3(),up=new THREE.Vector3(),c=new THREE.Color(),rnd=random(99),NOR=src.attributes.normal,SI=src.attributes.skinIndex,SW=src.attributes.skinWeight;
