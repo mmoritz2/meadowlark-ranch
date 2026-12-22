@@ -15,7 +15,7 @@
    Owned by that package: edit only this file and the inline hot spots assigned to it
    (masteryOf, the mastery block of renderCare, riderSeat's bareback line, riderLegs' saddle
    test, grantStatXp's 'sxp' factor). See index.js for the contract. Nothing runs at import. */
-import {createHorseStyle} from '../horse-style.js?v=native-roster-1';
+import {createHorseStyle} from '../horse-style.js?v=repairs-1';
 export const id='mastery-style';
 export function install(G){
  const {THREE,$}=G, T=G.tables, player=G.horse.player;
@@ -240,7 +240,8 @@ export function install(G){
  /* --- applying a look to a rig ------------------------------------------------------ */
  /* LOOKS: WeakMap rig -> {key, decor[], acc[], fxAcc[]} */
  const LOOKS=new WeakMap();
- function lookKey(h,rig){ if(!h)return ''; return JSON.stringify([h.id,h.hair,h.fx,h.acc,h.horn,rig&&rig.skin&&rig.skin.uuid,(rig&&HS.hairMeshes(rig,null).length)||0]); }
+ function lookKey(h,rig){ if(!h)return ''; return JSON.stringify([h.id,h.hair,h.fx,h.acc,h.horn,rig&&rig.skin&&rig.skin.uuid,(rig&&HS.hairMeshes(rig,null).length)||0].concat(h.hair?.mane==='braid'?h.colors?.mane:[])); }
+ const maneTint=(rig,h)=>h.colors?.mane||rig.profile?.nativeRosterColors?.mane||(breedRow(h.breed)||[])[6]||'#4a3a2c';
  function applyLook(rig,mount,h,force){
   if(!rig||!rig.skin||!mount||!h)return null;
   const key=lookKey(h,rig); let L=LOOKS.get(rig);
@@ -254,7 +255,7 @@ export function install(G){
   if(fh){theme=fh.theme;mask=3;} else if(fm&&ft){theme=fm.theme;mask=3;} else if(fm){theme=fm.theme;mask=1;} else if(ft){theme=ft.theme;mask=2;}
   try{ L.hair=HS.hair(rig,mount,{maneLen:md.len,tailLen:td.len,fx:theme,fxMask:mask}); }catch(e){console.warn('hair style',e);}
   const rib=(h.hairCol&&h.hairCol.ribbon)||'#e8a0b8';
-  if(md.decor){const d=HS.decor(rig,mount,'mane',md.decor,md.decor==='ribbons'?rib:md.decor==='braid'?'#f2ece0':'#3a2a1a');if(d)L.decor.push(d);}
+  if(md.decor){const d=HS.decor(rig,mount,'mane',md.decor,md.decor==='ribbons'?rib:md.decor==='braid'?'#f2ece0':'#3a2a1a',maneTint(rig,h));if(d)L.decor.push(d);}
   if(td.decor){const d=HS.decor(rig,mount,'tail',td.decor,td.decor==='bow'?rib:td.decor==='knot'?'#3a2a1a':'#f2ece0');if(d)L.decor.push(d);}
   for(const slot in acc){ const def=accDef(acc[slot]); if(!def||def.slot!==slot)continue; const a=HS.accessory(def,rig,mount); if(a)L.acc.push(a); }
   const fmask=fx.mask&&fxDef(h.breed,fx.mask); if(fmask&&!acc.mask){const a=HS.accessory({slot:'mask',col:fmask.col,col2:fmask.col2,glow:fmask.glow},rig,mount);if(a)L.acc.push(a);}
@@ -375,9 +376,10 @@ export function install(G){
  /* ===== 6. Actions ==================================================================== */
  function mirror(){ const fs=fresh(); const hh=fs&&fs.horses[rideIdx()], mh=G.horse.myHorses[rideIdx()]; if(hh&&mh){mh.hair=hh.hair;mh.acc=hh.acc;mh.fx=hh.fx;mh.colors=hh.colors;mh.maneAppearance=hh.maneAppearance;mh.tailCol=hh.tailCol;mh.bareback=hh.bareback;mh.hairCol=hh.hairCol;} }
  function refreshLook(){ mirror(); try{G.horse.applyCoat();}catch(e){} try{G.horse.hairColour();}catch(e){} applyPlayerLook(true); }
+ const gifted=(h,part,d)=>part==='mane'&&d.id==='braid'&&!!h.lvGift?.[35];   // the gift of level 35 (level-gifts.js)
  function setHair(part,styleId){
   let msg=null; sync(s=>{ const h=s.horses[rideIdx()]; if(!h)return; const d=styleDef(part,styleId); const M=masteryOf(s,h.breed); const need=d.t===2?NEED.styleT2(h.breed):d.t===1?NEED.styleT1(h.breed):0;
-   if(M<need){msg='🔒 '+d.lbl+' needs '+breedLabel(h.breed)+' mastery '+need+'.';return;} h.hair=h.hair||{mane:'natural',tail:'natural'}; h.hair[part]=d.id; msg='💇 '+h.name+' wears a '+d.lbl.toLowerCase()+' '+part+'.'; });
+   if(M<need&&!gifted(h,part,d)){msg='🔒 '+d.lbl+' needs '+breedLabel(h.breed)+' mastery '+need+'.';return;} h.hair=h.hair||{mane:'natural',tail:'natural'}; h.hair[part]=d.id; msg='💇 '+h.name+' wears a '+d.lbl.toLowerCase()+' '+part+'.'; });
   const ok=!!msg&&!msg.startsWith('🔒'); if(ok){refreshLook();G.sChime();G.quest.dailyEvt('style',1);} if(msg)toast(msg); return ok;
  }
  function setDye(part,hex){
@@ -441,7 +443,7 @@ export function install(G){
    const t1=NEED.styleT1(h.breed), t2=NEED.styleT2(h.breed);
    x+='<div style="font-size:12px;color:#8c7a63">Mane and tail styles come with mastery: tier I at '+t1+', tier II at '+t2+'. Mix any mane with any tail and any dye.</div>';
    for(const [part,list] of [['mane',MANE],['tail',TAIL]]){
-    x+='<div class="crow" style="gap:4px;flex-wrap:wrap"><span class="lbl" style="font-size:11px">'+(part==='mane'?'💇 Mane':'🎀 Tail')+'</span>'+list.map(d=>{const need=d.t===2?t2:d.t===1?t1:0;const lock=M<need;return btn('style:'+part+':'+d.id,(lock?'🔒 ':'')+d.lbl,{on:hair[part]===d.id,dis:lock,title:lock?'Tier '+d.t+' — '+breedLabel(h.breed)+' mastery '+need:d.lbl});}).join('')+'</div>';
+    x+='<div class="crow" style="gap:4px;flex-wrap:wrap"><span class="lbl" style="font-size:11px">'+(part==='mane'?'💇 Mane':'🎀 Tail')+'</span>'+list.map(d=>{const need=d.t===2?t2:d.t===1?t1:0;const lock=M<need&&!gifted(h,part,d);return btn('style:'+part+':'+d.id,(lock?'🔒 ':'')+d.lbl,{on:hair[part]===d.id,dis:lock,title:lock?'Tier '+d.t+' — '+breedLabel(h.breed)+' mastery '+need:d.lbl});}).join('')+'</div>';
    }
    x+='<div class="crow" style="gap:4px;flex-wrap:wrap"><span class="lbl" style="font-size:11px">Ribbon</span>'+RIBBON_COLS.map(c=>btn('style:ribbon:'+c[0],dot(c[0]),{on:(h.hairCol&&h.hairCol.ribbon)===c[0],title:c[1]})).join('')+'<span style="font-size:11px;color:#8c7a63">for plaits and bows</span></div>';
   }else if(styleTab==='dye'){

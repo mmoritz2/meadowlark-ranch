@@ -182,7 +182,7 @@ export function install(G){
   riderPanel:['character','Your Rider'],stylePanel:['style','Horse Style'],treePanel:['studio','Bloodlines'],sheetPanel:['collection','Horse Sheet'],resultPanel:['podium','Event Card'],
   ev2CardPanel:['events','Class'],ev2ResultPanel:['podium','Results'],ev2SheetPanel:['events','Score Sheet'],
   /* More care… and Settings opened the old centred cream card with the whole live HUD still round it */
-  carePanel:['care','Horse Care'],settingsPanel:['gear','Settings']
+  carePanel:['care','Horse Care'],settingsPanel:['gear','Settings'],giftsPanel:['season','Level Gifts']
  };
  let current=null; const backTo={};
  const top=bar({icon:'journey',title:'',close:()=>closePanel(current),back:()=>goBack()}); top.id='seFrameTop'; document.body.appendChild(top);
