@@ -1459,7 +1459,7 @@ export function install(G){
    '{vec3 pV=normalize(vViewPosition);float pF=pow(1.0-clamp(dot(normal,pV),0.0,1.0),2.4);outgoingLight+=mix(diffuseColor.rgb,vec3(1.0,0.97,0.90),0.5)*pF*0.22+diffuseColor.rgb*'+L+'+uPetGlow*('+gA+'+pF*'+gB+');}\n#include <opaque_fragment>');};
   m.customProgramCacheKey=()=>k0()+'|petRealRim'+L+'|'+gA+'|'+gB;m.userData.petGlow=true;return m;}
  function realLib(){if(!REAL.lib){const lib=REAL.lib=Promise.all([import('../pet-library.js?v=pl4'+(REAL.again?'&again='+REAL.again:'')),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')])
-   .then(([L,GL,SU])=>L.createPetLibrary({THREE,GLTFLoader:GL.GLTFLoader,clone:SU.clone,manifest:REAL.manifest,manifestURL:realURL(),patch:rimReal}));lib.catch(e=>{console.warn('pet models: the model loader did not start ('+e.message+')');REAL.again=(REAL.again||0)+1;if(REAL.lib===lib)REAL.lib=null;});}
+   .then(([L,GL,SU])=>L.createPetLibrary({THREE,GLTFLoader:GL.GLTFLoader,clone:SU.clone,manifest:REAL.manifest,manifestURL:realURL(),patch:rimReal}));lib.then(l=>{REAL.now=l;}).catch(()=>{});lib.catch(e=>{console.warn('pet models: the model loader did not start ('+e.message+')');REAL.again=(REAL.again||0)+1;if(REAL.lib===lib)REAL.lib=null;});}
   return REAL.lib;}
  function realLoad(key){const S=SPECIES[key];return realManifest().then(()=>{if(!realWanted(key))return null;if(REAL.fail===key)throw new Error('debugFail');
   return realLib().then(lib=>lib.load(key,{height:S?S.h*(S.grow||1):0.5,mustFly:!!(S&&S.wings)}));});}
@@ -1638,7 +1638,9 @@ export function install(G){
     glowTex(): a soft round glow for sprites. debug: true keeps the last slot scores in comp.st.cands.
     standY/deckAt/hidden: what the follow reads, for QA. */
  const _gc=new THREE.Color();
- G.petModels={make,move,place:c=>{if(c&&c.parts&&c.parts.spec)place(c);},SPECIES,version:2,debug:false,
+ /* a second copy of a real body, full size and standing still, that nobody sees: for measuring it (boutique-wear.js) */
+ function standing(asset){if(!REAL.now||!asset)return null;const I=REAL.now.instantiate(asset);I.update(0,{w:{idle:1},snap:true});I.root.updateMatrixWorld(true);return I;}
+ G.petModels={standing,make,move,place:c=>{if(c&&c.parts&&c.parts.spec)place(c);},SPECIES,version:2,debug:false,
   kinds:()=>Object.fromEntries(Object.keys(SPECIES).map(k=>[k,SPECIES[k].kind])),
   flying:k=>!!(SPECIES[k]&&SPECIES[k].wings),
   glow:(amount,colour)=>{const a=clamp(+amount||0,0,1);if(a<0.002){PETGLOW.value.setRGB(0,0,0);return;}_gc.set(colour||'#8fe8ff');PETGLOW.value.copy(_gc).multiplyScalar(a*0.55);},

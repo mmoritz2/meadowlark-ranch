@@ -29,6 +29,12 @@ export function neckCut(tri,c,d,x,y,{bins=48,min=0,max=1,loose=false}={}){
 export function strapRound(R){const bins=R.length,p=[...R].map((r,k)=>[Math.cos(k/bins*TAU)*r,Math.sin(k/bins*TAU)*r]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]),half=list=>{const h=[];for(const q of list){while(h.length>1&&cross(h[h.length-1][0]-h[h.length-2][0],h[h.length-1][1]-h[h.length-2][1],q[0]-h[h.length-1][0],q[1]-h[h.length-1][1])<=0)h.pop();h.push(q);}h.pop();return h;};
  const H=[...half(p),...half([...p].reverse())],s=[];let len=0,u=0,v=0;H.forEach((a,i)=>{const b=H[(i+1)%H.length];s.push(a[0],a[1],b[0],b[1]);len+=Math.hypot(b[0]-a[0],b[1]-a[1]);u+=a[0];v+=a[1];});
  const out=rays(s,bins);for(let k=0;k<bins;k++)out[k]=Math.max(out[k],R[k]);return{R:out,len};}
+/* a neck is alike left and right (y points sideways): what stands out on one side only is an ear that lies back, or a wing */
+export function evenSides(R,give=1.12){const n=R.length;return R.map((r,k)=>Math.min(r,R[(n-k)%n]*give));}
+/* how far the neck itself lies to one side: the median of the midpoints between left and right, which a single ear does not move */
+export function sideMiddle(R){const n=R.length,l=[];for(let k=1;k<n/2;k++){const w=Math.sin(k/n*TAU);if(w>.35)l.push((R[k]-R[n-k])/2/w);}l.sort((a,b)=>a-b);return l[l.length>>1];}
+/* round off single points, for a strap has no corners; never below `floor`, if one is given */
+export function softRound(R,floor=null){const n=R.length;return R.map((r,k)=>Math.max(floor?floor[k]:0,(R[(k+n-2)%n]+2*R[(k+n-1)%n]+3*r+2*R[(k+1)%n]+R[(k+2)%n])/9));}
 /* middle of an outline, in the cut's own axes */
 export function outlineMiddle(R){let u=0,v=0,w=0;const n=R.length;for(let k=0;k<n;k++){const a=k/n*TAU,s=R[k]*R[k];u+=Math.cos(a)*R[k]*s;v+=Math.sin(a)*R[k]*s;w+=s;}return[u/w*2/3,v/w*2/3];}
 export const outlineAt=(R,t)=>{const n=R.length,f=((t/TAU)%1+1)%1*n,k=Math.floor(f)%n;return R[k]*(1-f+Math.floor(f))+R[(k+1)%n]*(f-Math.floor(f));};
