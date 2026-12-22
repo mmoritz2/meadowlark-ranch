@@ -5,7 +5,7 @@ export function nearBodies(G,{max=2,breeds=['pegasus']}={}){
  const H=G.horse,R=G.ranchSys;let made=0;
  const rows=G.tables.BREEDS3||[],own=H.ridden?.(),pick=i=>rows.find(b=>b[0]===breeds[i%breeds.length])||(own&&!own.dragon?rows.find(b=>b[0]===own.breed):null);
  return i=>{
-  if(made>=max||!R?.tickRig)return null;const row=pick(i);if(!row)return null;made++;
+  if(i>=max||made>=max||!R?.tickRig)return null;const row=pick(i);if(!row)return null;made++;
   const more=row[7]||{},colors=i===0||!own||own.dragon?{body:row[4]||'#eeeae2',mane:row[5]||'#ffffff'}:own.colors,ent={parts:H.makeHorse({colors,wings:true,coat:more.coat,horn:more.horn,tack:null,seed:71+i,breed:row[0]}),phase:i*2.1};
   const g=ent.parts.group;g.name='Sky herd | near '+i;g.rotation.order='YXZ';g.visible=false;G.scene.add(g);let on=false,last=0;
   const dress=()=>{try{H.dressWithRig(ent,ent.parts,colors,{breed:row[0],coat:more.coat,horn:more.horn,wings:true,seed:71+i,wild:true});}catch(e){console.warn('sky herd body',e);}};

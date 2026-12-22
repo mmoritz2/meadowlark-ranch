@@ -11,6 +11,14 @@ export const HERD_PLACES=Object.freeze([[0,0,0],[-5.4,-5.6,.5],[-9.6,6.2,-.8],[-
 export const FREE_PLACE=Object.freeze([-3.2,5.4,-.2]);
 const COATS=['#f3f1ec','#c9ccd1','#8c8f96','#e3d3b4','#6f6a68','#b78f66','#ded9d2'],HAIR=['#ffffff','#8d9097','#45474d','#f4ecdd','#26262b','#e9dcc3','#9a8f84'];
 
+/* Round shapes from few triangles: every corner looks the way its neighbours of the same part look together. */
+function softNormals(P,K){
+ const n=P.length/3,sum=new Map(),key=i=>K[i]+'|'+[0,1,2].map(k=>Math.round(P[i*3+k]*500)).join(','),N=new Float32Array(P.length);
+ for(let i=0;i<n;i+=3){const [a,b,c]=[i,i+1,i+2].map(q=>[P[q*3],P[q*3+1],P[q*3+2]]),u=[0,1,2].map(k=>b[k]-a[k]),v=[0,1,2].map(k=>c[k]-a[k]),f=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+  for(let q=i;q<i+3;q++){const k=key(q),m=sum.get(k)||[0,0,0];for(let j=0;j<3;j++)m[j]+=f[j];sum.set(k,m);}}
+ for(let i=0;i<n;i++){const m=sum.get(key(i)),l=Math.hypot(...m)||1;for(let j=0;j<3;j++)N[i*3+j]=m[j]/l;}return N;
+}
+
 /* ---- the shapes: +z ahead, y up, metres; the withers at 0 ------------------------------------------------- */
 export function buildHerdBody(){
  const P=[],K=[],T=[];const tri=(a,b,c)=>{P.push(...a.p,...b.p,...c.p);K.push(a.k,b.k,c.k);T.push(a.t,b.t,c.t);};
@@ -20,9 +28,9 @@ export function buildHerdBody(){
   for(let r=0;r<ring.length-1;r++)for(let i=0;i<n;i++){const j=(i+1)%n,a=ring[r][i],b=ring[r][j],c=ring[r+1][i],d=ring[r+1][j];tri(a,c,b);tri(b,c,d);}
   if(end)for(const [r,flip] of [[0,false],[ring.length-1,true]]){const c={p:rows[r].slice(0,3),k:kind,t:rows[r][6]||0};for(let i=0;i<n;i++){const a=ring[r][i],b=ring[r][(i+1)%n];flip?tri(c,b,a):tri(c,a,b);}}
  }
- loft([[0,-.34,-1.12,.10,.15],[0,-.31,-1.00,.26,.31],[0,-.34,-.68,.32,.37],[0,-.43,-.25,.30,.39],[0,-.44,.16,.30,.43],[0,-.36,.46,.25,.42,.25],[0,-.24,.64,.15,.33,.5]],9,0);
+ loft([[0,-.38,-1.17,.09,.16],[0,-.31,-1.03,.27,.34],[0,-.30,-.74,.345,.42],[0,-.37,-.38,.29,.36],[0,-.45,-.02,.31,.385],[0,-.43,.28,.29,.44],[0,-.35,.50,.24,.43,.25],[0,-.24,.66,.15,.33,.5]],12,0);
  // The neck rises with a little arch, deep where it leaves the chest, slim behind the jaw, open at the throat.
- loft([[0,-.24,.44,.18,.40,.62],[0,.07,.72,.13,.31,.80],[0,.36,.95,.10,.235,.92],[0,.60,1.14,.085,.185,.86],[0,.74,1.31,.088,.15,.35]],8,6,false);
+ loft([[0,-.24,.44,.18,.40,.62],[0,.07,.72,.13,.31,.80],[0,.36,.95,.10,.235,.92],[0,.60,1.14,.085,.185,.86],[0,.74,1.31,.088,.15,.35]],9,6,false);
  loft([[0,.76,1.26,.075,.13,.1],[0,.73,1.40,.108,.155,-.22],[0,.58,1.57,.084,.115,-.58],[0,.41,1.72,.062,.080,-.70],[0,.32,1.80,.056,.060,-.72]],7,6);
  for(const s of[-1,1]){const e=(x,y,z)=>({p:[s*x,y,z],k:6,t:0});tri(e(.025,.87,1.28),e(.09,.85,1.26),e(.065,1.05,1.29));tri(e(.09,.85,1.26),e(.03,.87,1.20),e(.065,1.05,1.29));tri(e(.03,.87,1.20),e(.025,.87,1.28),e(.065,1.05,1.29));}
  // The mane: a soft, thick crest that falls to one side.
@@ -30,11 +38,11 @@ export function buildHerdBody(){
  // The legs of a horse in the air: the front ones folded and reaching, the hind ones trailing. Feathered hooves.
  for(const s of[-1,1]){
   const w=s*.15;
-  loft([[w,-.56,.40,.105,.17,0,0],[w,-.92,.66,.074,.090,.3,.35],[w*.95,-1.12,.88,.064,.074,1,.6],[w*.95,-1.40,.75,.044,.052,-.3,.8],[w*.95,-1.60,.62,.090,.098,-.4,.95],[w*.95,-1.74,.57,.074,.074,-.4,1]],5,s<0?1:2);
-  loft([[w,-.52,-.80,.145,.25,0,0],[w,-.86,-.92,.092,.135,-.3,.3],[w,-1.04,-1.22,.060,.074,-1,.6],[w,-1.34,-1.44,.044,.052,-.6,.8],[w,-1.54,-1.60,.090,.098,-.6,.95],[w,-1.66,-1.71,.074,.070,-.7,1]],5,s<0?3:4);
+  loft([[w,-.50,.40,.125,.23,0,0],[w,-.92,.66,.074,.090,.3,.35],[w*.95,-1.12,.88,.064,.074,1,.6],[w*.95,-1.40,.75,.044,.052,-.3,.8],[w*.95,-1.60,.62,.090,.098,-.4,.95],[w*.95,-1.74,.57,.074,.074,-.4,1]],5,s<0?1:2);
+  loft([[w,-.40,-.80,.175,.32,.15,0],[w,-.84,-.86,.115,.185,-.3,.3],[w,-1.04,-1.22,.060,.074,-1,.6],[w,-1.34,-1.44,.044,.052,-.6,.8],[w,-1.54,-1.60,.090,.098,-.6,.95],[w,-1.66,-1.71,.074,.070,-.7,1]],5,s<0?3:4);
  }
  loft([[0,-.19,-1.02,.085,.10,1.1,2],[0,-.11,-1.34,.12,.125,1.35,2.3],[0,-.22,-1.78,.15,.15,1.2,2.6],[0,-.50,-2.24,.115,.12,1.0,2.9],[0,-.80,-2.62,.03,.03,1.0,3]],6,5);
- return{position:new Float32Array(P),kind:new Float32Array(K),along:new Float32Array(T),triangles:P.length/9};
+ return{position:new Float32Array(P),normal:softNormals(P,K),kind:new Float32Array(K),along:new Float32Array(T),triangles:P.length/9};
 }
 /* Two wings, spread. side: which wing; along: 0 at the shoulder .. 1 at the tip; back: 0 front edge .. 1 the feather ends. */
 export function buildHerdWings(){
@@ -59,16 +67,21 @@ vec3 herdLight(vec3 base,vec3 n,vec3 view,float thin,float depth){float s=dot(n,
  return mix(c,uHaze,1.-exp(-uFog*uFog*depth*depth));}`;
 const COMMON=`attribute vec4 iA;attribute vec4 iB;uniform float uTime;varying vec3 vN,vW;varying float vD,vK,vT;
 vec3 turnIn(vec3 p){float b=iB.y;p.xy=mat2(cos(b),sin(b),-sin(b),cos(b))*p.xy;float q=iB.x;p.yz=mat2(cos(q),sin(q),-sin(q),cos(q))*p.yz;float h=iA.w;return vec3(p.x*cos(h)+p.z*sin(h),p.y,-p.x*sin(h)+p.z*cos(h));}`;
-const BODY_V=COMMON+`attribute float kind;attribute float along;attribute vec3 iBody,iHair;varying vec3 vC;
-void main(){vec3 p=position;float beat=iB.z,amp=iB.w;p.y+=sin(beat*6.2832+2.4)*.13*amp;
+const BODY_V=COMMON+`attribute float kind;attribute float along;attribute vec3 iBody,iHair;varying vec3 vC,vP;
+void main(){vec3 p=position;vP=position;float beat=iB.z,amp=iB.w;p.y+=sin(beat*6.2832+2.4)*.13*amp;
  if(kind>.5&&kind<4.5){float s=sin(uTime*1.7+kind*1.9+iA.x)*.10*along;p.z+=s;p.y+=abs(s)*.4;}
  if(kind>4.5&&kind<5.5){float u=max(along-2.,0.);p.x+=sin(uTime*2.1-u*3.+iA.z)*.16*u;p.y+=sin(uTime*1.6-u*2.6)*.10*u;}
  if(kind>5.5){float u=clamp((p.y+.2)*.9,0.,1.);p.y+=sin(beat*6.2832+.9)*.07*amp*u;p.z+=cos(uTime*.7+iA.x)*.03*u;}
  vK=kind;vT=along;vC=along>1.5?iHair:iBody;if(kind>.5&&kind<4.5)vC=mix(iBody,iBody*.72,along);
  vec3 w=turnIn(p)+iA.xyz;vW=w;vN=turnIn(normal);vec4 m=viewMatrix*vec4(w,1.);vD=-m.z;gl_Position=projectionMatrix*m;}`;
-const BODY_F=LIGHT+`varying vec3 vN,vW,vC;varying float vD,vK,vT;
-void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(n,v)<0.)n=-n;n=normalize(mix(n,normalize(vN)*sign(dot(normalize(vN),v)+.0001),.35));
- gl_FragColor=vec4(herdLight(vC,n,v,vT>1.5?.35:0.,vD),1.);
+const BODY_F=LIGHT+`varying vec3 vN,vW,vC,vP;varying float vD,vK,vT;
+void main(){vec3 v=normalize(cameraPosition-vW),f=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(f,v)<0.)f=-f;vec3 n=normalize(vN);if(dot(n,v)<-.25)n=-n;n=normalize(mix(f,n,vT>1.5?.75:.96));
+ vec3 c=vC;float hair=step(1.5,vT);
+ if(hair<.5&&vK>5.5)c*=mix(1.,.52,smoothstep(1.60,1.80,vP.z));                       // a soft dark nose
+ if(hair<.5&&vK<.5)c*=mix(.80,1.,smoothstep(-.80,-.45,vP.y));
+ if(vK>.5&&vK<4.5)c=mix(c,vec3(.10,.09,.085),smoothstep(.975,.995,vT));                 // hooves
+ if(hair>.5)c*=.80+.20*sin(vP.x*46.+vP.y*31.+vP.z*22.);                               // strands
+ gl_FragColor=vec4(herdLight(c,n,v,hair*.35,vD),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
@@ -81,18 +94,20 @@ void main(){vec3 p=position;float beat=iB.z*6.2832,amp=iB.w,u=along,x=abs(p.x);
  float y=p.y*cos(arm);p.x=side*(q.x+.02);p.y=q.y+y+sin(beat*1.+2.4)*0.+sin(iB.z*6.2832+2.4)*.13*amp;
  p.y+=back*back*(.10*(1.-amp)+.22*amp*cos(beat+.5))*(.4+u);                   // the feathers give way to the air
  p.z-=fold*outer*.55+.05*u;
- vK=back;vT=u;vC=iBody;vec3 w=turnIn(p)+iA.xyz;vW=w;vN=turnIn(vec3(0.,1.,0.));vec4 m=viewMatrix*vec4(w,1.);vD=-m.z;gl_Position=projectionMatrix*m;}`;
+ vK=back;vT=u;vC=iBody;vec3 w=turnIn(p)+iA.xyz;vW=w;float an=mix(arm,a2,smoothstep(1.55,2.4,x));vN=turnIn(normalize(vec3(-side*sin(an),cos(an),(back-.35)*.42)));vec4 m=viewMatrix*vec4(w,1.);vD=-m.z;gl_Position=projectionMatrix*m;}`;
 const WING_F=LIGHT+`varying vec3 vN,vW,vC;varying float vD,vK,vT;
-void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(n,v)<0.)n=-n;
- float row=smoothstep(.02,.10,abs(vK-.42)),tip=smoothstep(.62,1.,vT);vec3 base=mix(vC*.80,vC,row)*mix(1.,.80,tip*vK);
+void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(vN);if(dot(n,v)<0.)n=-n;
+ // three rows of feathers, each lying on the next; the lines fade away before they could flicker
+ float r=vK<.26?0.:vK<.52?1.:2.,q=(vK-(r<.5?0.:r<1.5?.26:.52))/(r<.5?.26:r<1.5?.26:.48),k=vT*(r<.5?46.:r<1.5?36.:27.)+r*.5,a=abs(fract(k)-.5)*2.,seen=1.-smoothstep(.25,.9,fwidth(k)),tip=smoothstep(.62,1.,vT);
+ float edge=smoothstep(.70,1.,a)*.20*seen+smoothstep(.82,1.,q+.16*a)*.20*step(r,1.5);vec3 base=vC*(1.-edge)*mix(1.,.82,tip*vK);n=normalize(n+vec3(0.,0.,0.)+(fract(k)-.5)*.22*seen*normalize(cross(n,vec3(0.,1.,.01))));
  gl_FragColor=vec4(herdLight(base,n,v,.62*smoothstep(.15,.8,vK),vD),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
 
 /* ---- the herd --------------------------------------------------------------------------------------------- */
-export function createSkyHerd(G,{count=7,seed=3,nearBody=null}={}){
- const THREE=G.THREE,N=Math.max(1,Math.min(HERD_PLACES.length,count|0));
+export function createSkyHerd(G,{count=7,seed=3,nearBody=null,places=HERD_PLACES,freeAt=FREE_PLACE}={}){
+ const THREE=G.THREE,N=Math.max(1,Math.min(places.length,count|0));
  let r=(Math.abs(seed)|0)*7919+1;const rnd=()=>{r=r*48271%2147483647;return r/2147483647;};
  const birds=Array.from({length:N},(_,i)=>({i,x:0,y:0,z:0,h:0,pitch:0,bank:0,beat:rnd(),amp:.7,work:.5,strokes:2+Math.floor(rnd()*3),rest:rnd()*3,hz:.50+rnd()*.12,w1:rnd()*6.28,w2:rnd()*6.28,ready:false,near:null,scale:1}));
  let made=null,shown=true,path=null,follow=null,dip=null,time=0,speed=8,asked=false,disposed=false;
@@ -103,7 +118,7 @@ export function createSkyHerd(G,{count=7,seed=3,nearBody=null}={}){
   if(made||!THREE)return;asked=true;
   const inst=(n,s)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(N*s),s);a.setUsage(THREE.DynamicDrawUsage);return a;},iA=inst(N,4),iB=inst(N,4),col=list=>{const a=new Float32Array(N*3),c=new THREE.Color();for(let i=0;i<N;i++){c.set(list[i%list.length]);c.toArray(a,i*3);}return new THREE.InstancedBufferAttribute(a,3);};
   const iBody=col(COATS),iHair=col(HAIR),uniforms={uTime:{value:0},uSunDir:{value:new THREE.Vector3(.4,.7,.5).normalize()},uSun:{value:new THREE.Color(1.6,1.45,1.2)},uSky:{value:new THREE.Color(.55,.62,.75)},uGround:{value:new THREE.Color(.28,.28,.22)},uHaze:{value:new THREE.Color(.7,.8,.9)},uFog:{value:.00125}};
-  const geo=(d,extra)=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(d.position,3));for(const [k,v] of Object.entries(extra))g.setAttribute(k,new THREE.BufferAttribute(v,1));g.setAttribute('iA',iA);g.setAttribute('iB',iB);g.setAttribute('iBody',iBody);g.setAttribute('iHair',iHair);g.instanceCount=N;g.computeVertexNormals();return g;};
+  const geo=(d,extra)=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(d.position,3));for(const [k,v] of Object.entries(extra))g.setAttribute(k,new THREE.BufferAttribute(v,1));g.setAttribute('iA',iA);g.setAttribute('iB',iB);g.setAttribute('iBody',iBody);g.setAttribute('iHair',iHair);g.instanceCount=N;if(d.normal)g.setAttribute('normal',new THREE.BufferAttribute(d.normal,3));return g;};
   const b=buildHerdBody(),w=buildHerdWings(),mat=(v,f,side)=>new THREE.ShaderMaterial({vertexShader:v,fragmentShader:f,uniforms,side,toneMapped:true});
   const body=new THREE.Mesh(geo(b,{kind:b.kind,along:b.along}),mat(BODY_V,BODY_F,THREE.DoubleSide)),wing=new THREE.Mesh(geo(w,{side:w.side,along:w.along,back:w.back}),mat(WING_V,WING_F,THREE.DoubleSide));
   body.name='Sky herd | bodies';wing.name='Sky herd | wings';const group=new THREE.Group();group.name='Sky herd';
@@ -168,11 +183,11 @@ export function createSkyHerd(G,{count=7,seed=3,nearBody=null}={}){
    if(path){path.t+=dt;const p=path.at(Math.min(path.t,path.seconds));setLead(p.x,p.y,p.z,dt);if(path.t>=path.seconds){const p2=path;path=null;if(made)made.group.visible=false;for(const b of birds)stop(b);dip?.resolve('cancelled');dip=null;p2.resolve('done');return;}}
    else{const p=follow(time);if(p)setLead(p.x,p.y,p.z,dt,p.heading);}
    lay();
-   const f=place(FREE_PLACE);free.x=f.x;free.y=f.y;free.z=f.z;free.heading=f.h;
+   const f=place(freeAt);free.x=f.x;free.y=f.y;free.z=f.z;free.heading=f.h;
    let down=0;if(dip){dip.t+=dt;const u=dip.t/dip.seconds;down=ease(u/.42)*(1-ease((u-.58)/.42));if(u>=1){const d=dip;dip=null;d.resolve('done');}}
    const cam=G.camera?.position,near=[];
    for(const b of birds){
-    const s=HERD_PLACES[b.i],p=place(s,b.i?1:.25,b.w1,b.w2);
+    const s=places[b.i],p=place(s,b.i?1:.25,b.w1,b.w2);
     if(b.i===0&&dip&&down>0){p.x=mix(p.x,dip.point.x,down);p.y=mix(p.y,dip.point.y,down);p.z=mix(p.z,dip.point.z,down);}
     if(!b.ready){Object.assign(b,{x:p.x,y:p.y,z:p.z,h:p.h,ready:true});}
     const ox=b.x,oy=b.y,oz=b.z,k=1-Math.exp(-(b.i?2.6:9)*dt);b.x=mix(b.x,p.x,k);b.y=mix(b.y,p.y,k);b.z=mix(b.z,p.z,k);

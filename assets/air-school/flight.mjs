@@ -165,8 +165,10 @@ export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
 
 /* The flight with the herd: a white mare leads six others on a long loop over the valley. She never turns sharper
  * than a horse can, waits in a wide circle when you are far behind, and climbs away when you have flown with them. */
+/* With the herd you fly at the end, close to the white mare and one friend who are real horses; the other five go ahead. */
+const WITH=Object.freeze({places:[[-27.5,0,0],[-24,12.5,.7],[-13,-7.5,1.6],[-9,7,-.4],[-3.5,-1.5,1.9],[0,11.5,.6],[0,-10.5,-.3]],freeAt:[-31,5.6,-.2]});
 export function createHerdFlight(G,sky,plan,{nearBody=null}={}){
- const herd=sky.createSkyHerd(G,{count:7,seed:5,nearBody}),line=plan.rings.map(r=>[r.x,r.y,r.z]),n=line.length,at=u=>{const i=Math.floor(u),t=u-i,p=k=>line[((i+k)%n+n)%n];return[0,1,2].map(k=>.5*(2*p(0)[k]+(p(1)[k]-p(-1)[k])*t+(2*p(-1)[k]-5*p(0)[k]+4*p(1)[k]-p(2)[k])*t*t+(3*p(0)[k]-p(-1)[k]-3*p(1)[k]+p(2)[k])*t*t*t));};
+ const herd=sky.createSkyHerd(G,{count:7,seed:5,nearBody,...WITH}),line=plan.rings.map(r=>[r.x,r.y,r.z]),n=line.length,at=u=>{const i=Math.floor(u),t=u-i,p=k=>line[((i+k)%n+n)%n];return[0,1,2].map(k=>.5*(2*p(0)[k]+(p(1)[k]-p(-1)[k])*t+(2*p(-1)[k]-5*p(0)[k]+4*p(1)[k]-p(2)[k])*t*t+(3*p(0)[k]-p(-1)[k]-3*p(1)[k]+p(2)[k])*t*t*t));};
  const s=plan.start,wait={x:s.x+Math.sin(s.heading)*30,z:s.z+Math.cos(s.heading)*30},gy=G.world.groundH(wait.x,wait.z),L={x:wait.x+17,y:gy+15,z:wait.z,h:0,v:HERD.speed};let u=0,going=false,left=false,pace=1,ring=0,round=null,time=0;
  herd.follow(()=>({x:L.x,y:L.y,z:L.z,heading:L.h,speed:L.v}));
  return{start(){going=true;},pace(k){pace=k;},leave(){left=true;},
