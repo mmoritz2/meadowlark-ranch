@@ -7557,6 +7557,9 @@ class Object3D extends EventDispatcher {
 			object.parent = null;
 			this.children.splice( index, 1 );
 
+			// Its copy in a shared batch or a cached shadow map has to go with it.
+			if ( Object3D.onDetached !== null ) Object3D.onDetached( object );
+
 			object.dispatchEvent( _removedEvent );
 
 		}
@@ -7789,8 +7792,10 @@ class Object3D extends EventDispatcher {
 
 	updateMatrixWorld( force ) {
 
+		// Only the topmost resting object waits its turn: a lid inside a resting chest
+		// is looked at whenever the chest is, or its own turn would never line up.
 		if ( this.resting === true && Object3D.restClock !== 0 && force !== true && this.matrixWorldNeedsUpdate === false &&
-			( ( this.id + Object3D.restClock ) & 3 ) !== 0 && ( this.parent === null || this._parentWorldVersion === this.parent.worldVersion ) ) return;
+			( ( this.id + Object3D.restClock ) & 3 ) !== 0 && ( this.parent === null || this.parent.resting !== true && this._parentWorldVersion === this.parent.worldVersion ) ) return;
 
 		if ( this.matrixAutoUpdate ) this.refreshMatrix();
 
@@ -8242,6 +8247,7 @@ Object3D.DEFAULT_UP = /*@__PURE__*/ new Vector3( 0, 1, 0 );
 Object3D.DEFAULT_MATRIX_AUTO_UPDATE = true;
 Object3D.DEFAULT_MATRIX_WORLD_AUTO_UPDATE = true;
 Object3D.onStillMoved = null;
+Object3D.onDetached = null;
 Object3D.restFrame = 0; // advanced once per game tick by world-render-batches
 Object3D.restClock = 0; // non-zero only while the renderer refreshes a scene
 
@@ -22372,6 +22378,28 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 	// Meadowlark: 0 draws every caster, 1 only the still ones, 2 only the rest.
 	let _casterPass = 0;
+	const _pictureFrustum = new Frustum(), _pictureMatrix = new Matrix4(), _lightWay = new Vector3(), _lightFrom = new Vector3(), _swept = new Sphere();
+
+	// Can the shadow of an actor outside the picture still fall into it? Its sphere
+	// is slid along the light until well below its own feet.
+	function shadowInPicture( sphere ) {
+
+		if ( _pictureFrustum.intersectsSphere( sphere ) ) return true;
+		if ( _lightWay.y > - .08 ) return true;
+
+		const reach = Math.min( 110, ( sphere.radius * 2 + 16 ) / - _lightWay.y ), step = Math.max( 1.5, sphere.radius );
+		_swept.radius = sphere.radius * 1.3 + 1;
+
+		for ( let t = 0; t <= reach + step; t += step ) {
+
+			_swept.center.copy( sphere.center ).addScaledVector( _lightWay, t );
+			if ( _pictureFrustum.intersectsSphere( _swept ) ) return true;
+
+		}
+
+		return false;
+
+	}
 
 	const _shadowMapSize = new Vector2(),
 		_viewportSize = new Vector2(),
@@ -22620,6 +22648,8 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 		state.bindFramebuffer( gl.FRAMEBUFFER, to );
 
 		state.viewport( _viewport );
+		_pictureFrustum.setFromProjectionMatrix( _pictureMatrix.multiplyMatrices( camera.projectionMatrix, camera.matrixWorldInverse ) );
+		_lightWay.setFromMatrixPosition( light.target.matrixWorld ).sub( _lightFrom.setFromMatrixPosition( light.matrixWorld ) ).normalize();
 		_casterPass = 2;
 		renderObject( scene, camera, shadow.camera, light, type );
 		_casterPass = 0;
@@ -22765,7 +22795,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 		if ( ( cullState & 8 ) !== 0 ) return;
 		if ( _casterPass === 2 && ( cullState & 32 ) !== 0 ) return;
 		if ( _casterPass === 1 && ( cullState & 256 ) !== 0 ) return;
-		if ( object.cullSphere !== null && _frustum.intersectsSphere( object.cullSphere ) === false ) return;
+		if ( object.cullSphere !== null && ( _frustum.intersectsSphere( object.cullSphere ) === false || _casterPass === 2 && shadowInPicture( object.cullSphere ) === false ) ) return;
 
 		const visible = object.layers.test( camera.layers ) && ( cullState & 4 ) === 0 &&
 			( _casterPass === 0 || ( ( cullState & 16 ) !== 0 ) === ( _casterPass === 1 ) );

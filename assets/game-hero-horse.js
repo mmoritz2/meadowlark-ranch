@@ -125,7 +125,7 @@ export function tickGameHero(rig,speed,dt,turn=0){
   return state;
 }
 export function gameHeroSeat(rig,mount){
-  if(rig.profile?.nativeBreed&&rig.nativeSeatFollower&&mount){rig.scene.updateWorldMatrix(true,true);return mount.worldToLocal(rig.nativeSeatFollower.getWorldPosition(rig.heroSeat||mount.position.clone().set(0,0,0)));}
+  if(rig.profile?.nativeBreed&&rig.nativeSeatFollower&&mount){rig.scene.updateWorldMatrix(true,false);rig.scene.updateMatrixWorld();return mount.worldToLocal(rig.nativeSeatFollower.getWorldPosition(rig.heroSeat||mount.position.clone().set(0,0,0)));}
   if(!rig.heroMotion||!mount)return null;
   const v=rig.heroSeat,skin=rig.skin,bone=rig.profile.artistBreed?rig.bones.find(b=>b.name==='spine'):rig.bones[2],index=rig.bones.indexOf(bone),a=rig.profile.anchors.saddle[0];
   rig.scene.updateWorldMatrix(true,true);
@@ -142,7 +142,7 @@ export function nativeGroomFacade({THREE,scene,skin,mount,profile,deferUpdate=fa
   const flowing=createNativeFlowingGroom({THREE,scene:root,skin,profile,skipAirborneGroundChecks:true});
   for(const mesh of flowing?.meshes||[])if(!meshes.includes(mesh))meshes.push(mesh);
   const feathers=createNativeDraftFeathers({THREE,scene:root,skin,profile});if(feathers)meshes.push(...feathers.meshes);
-  const secondary=flowing||feathers?{disposed:false,update(dt,state){root.updateWorldMatrix(true,false);root.updateMatrixWorld(true);flowing?.update(dt,state,{finalizedPose:true});feathers?.update(dt,state);},reset(){flowing?.reset();feathers?.reset();},dispose(){if(this.disposed)return;this.disposed=true;flowing?.dispose();riding?.dispose();feathers?.dispose();}}:null;
+  const secondary=flowing||feathers?{disposed:false,update(dt,state){root.updateWorldMatrix(true,false);root.updateMatrixWorld(true);flowing?.update(dt,state,{finalizedPose:true,easyNormals:true});feathers?.update(dt,state);},reset(){flowing?.reset();feathers?.reset();},dispose(){if(this.disposed)return;this.disposed=true;flowing?.dispose();riding?.dispose();feathers?.dispose();}}:null;
   const group={get visible(){return meshes.some(m=>m.visible);},set visible(v){for(const mesh of meshes)mesh.visible=v;}};
   return {mane:group,tail:group,meshes,feathers,flowing,setColors(options){feathers?.setColors(options);},
     update(dt,state){

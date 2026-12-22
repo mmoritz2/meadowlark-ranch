@@ -75,6 +75,7 @@ export function createWaterReflections({scene,renderer,camera,material,levelAt,q
     state,
     update(now=performance.now()) {
       ticks++;
+      if(quality()!=='high'||renderer.xr.isPresenting){state.active=false;reflection.amount.value=0;return;}
       const water=levelAt(camera.position.x,camera.position.z);
       const active=quality()==='high'&&!renderer.xr.isPresenting&&water.distance<48&&camera.position.y>water.level+.08;
       state.active=active;reflection.amount.value=active?1:0;

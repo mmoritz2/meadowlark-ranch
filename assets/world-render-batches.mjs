@@ -35,7 +35,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  const hooks=['onBeforeRender','onAfterRender','onBeforeShadow','onAfterShadow','raycast','updateMatrixWorld','updateWorldMatrix','updateMatrix'];
  const group=new T.Group();group.name='World render batches';group.userData.collisionIgnore=true;group.userData.worldRenderBatches=true;
  scene.add(group);
- const aims=new WeakSet(),actors=new Map(),live=new Set(),classes=new Map(),signatures=new Map(),near=[];
+ const aims=new WeakSet(),actors=new Map(),live=new WeakSet(),classes=new Map(),signatures=new Map(),near=[];
  scene.traverse(o=>{if(o.isLight&&o.target)aims.add(o.target);});
  const state={enabled:true,members:0,classes:0,cycle:0,ejected:0,rebuilt:0,still:0,small:0,building:0,shadow:{map:null,refresh:true,renders:0,dirty:true,last:0}};
  const plainCompile=T.Material.prototype.onBeforeCompile,plainKey=T.Material.prototype.customProgramCacheKey;
@@ -251,6 +251,13 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   else if(o.cullState&STILL){o.cullState&=~STILL;markParents(o);state.shadow.dirty=true;}
  };
 
+ T.Object3D.onDetached=root=>{
+  if(!state.enabled||root===group)return;
+  root.traverse(o=>{const r=o.renderRecord;if(!r)return;
+   if(r.entry){eject(r.entry);r.strikes--;}
+   else if(o.cullState&STILL){o.cullState&=~STILL;r.still=0;markParents(o);state.shadow.dirty=true;}});
+ };
+
  /* ---------- the walk ---------- */
  const nothing=TREES|REST;
  function visit(o,visible){
@@ -314,6 +321,8 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   const before=o.cullState&OWN;
   if(before!==bits){
    if((before^bits)&STILL||bits&STILL&&(before^bits)&NOCAST)state.shadow.dirty=true;
+   // It leaves the live pass now, so the cached map must hold it now.
+   if(bits&STILL&&!(bits&NOCAST)&&!(before&STILL))state.shadow.refresh=true;
    o.cullState=o.cullState&~OWN|bits;
   }
   let tree=REST;
@@ -330,7 +339,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  function extent(root){
   origin.setFromMatrixPosition(root.matrixWorld);let far=0;
   const scan=o=>{
-   if(o.isPoints||o.isLine||o.isInstancedMesh||o.isLight&&!o.isPointLight&&!o.isSpotLight)return false;
+   if(o.isPoints||o.isLine||o.isInstancedMesh||o.isLight)return false; // skipping a light would recompile every lit material
    if(!o.visible)return true;
    at.setFromMatrixPosition(o.matrixWorld);let more=0;
    if(o.isSkinnedMesh)more=0;
@@ -412,7 +421,9 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  }
  function endCycle(){
   const now=changingMaterials();if(now.length!==changing){changing=now.length;for(const row of now)live.add(row.mat||row);}
+  const used=new Set();for(const cls of classes.values())for(const e of cls.members)if(!e.dead)used.add(e.material);
   for(const [m,s] of signatures){
+   if(!used.has(m)){signatures.delete(m);continue;}
    if(signature(m)===s)continue;
    signatures.delete(m);
    // A material that changes at run time (a window lit at dusk) keeps its identity.
@@ -420,7 +431,11 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
    for(const cls of classes.values())if(cls.bakes)for(const e of cls.members)if(e.material===m){eject(e);if(e.mesh.renderRecord)e.mesh.renderRecord.strikes=0;}
   }
   near.length=0;
-  for(const cls of classes.values())for(const e of cls.members)if(e.baked&&!e.dead&&e.center.distanceToSquared(eye)<(e.radius+24)**2)near.push(e);
+  for(const cls of classes.values())for(const e of cls.members){
+   if(e.dead)continue;
+   if(!inScene(e.mesh)){eject(e);continue;}
+   if(e.baked&&e.center.distanceToSquared(eye)<(e.radius+24)**2)near.push(e);
+  }
   // Rebuild a class once enough of it has gone.
   for(const cls of classes.values())if(!cls.queued&&cls.built){let dead=0;for(const c of cls.built.clusters)dead+=c.dead;if(dead>40&&dead>cls.built.list.length*.3){cls.queued=true;queue.push(cls);}}
  }
@@ -440,7 +455,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   return !job&&!queue.length;
  }
 
- function update({covered=false,milliseconds=covered?24:3}={}){
+ function update({covered=false,milliseconds=covered?24:2}={}){
   if(!state.enabled)return;
   tier=TIERS[quality()]||TIERS.high;
   camera.updateMatrixWorld();eye.setFromMatrixPosition(camera.matrixWorld);
@@ -456,8 +471,10 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   build(milliseconds);
   state.classes=classes.size;state.building=queue.length+(job?1:0);
   const s=state.shadow,now=performance.now();
-  if(s.dirty&&now-s.last>180){s.dirty=false;s.last=now;s.refresh=true;}
+  if(s.refresh||s.dirty&&now-s.last>180){s.dirty=false;s.last=now;s.refresh=true;}
  }
+ // A restored graphics context has none of the uploaded buffers, whose arrays are gone.
+ function restore(){if(!state.enabled)return;setEnabled(false);state.shadow.map=null;state.shadow.refresh=true;setEnabled(true);}
  // Bring every view up to date now: photographs, tests and scene jumps.
  function flush(){for(let i=0;i<STILL_CYCLES+8;i++){lastEye.set(1e9,0,0);update({milliseconds:0});build(400);}return inspect();}
  function setEnabled(on){
@@ -470,6 +487,6 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   }
   state.shadow.dirty=true;
  }
- function inspect(){let triangles=0,verts=0,meshes=0;for(const c of classes.values())if(c.built){triangles+=c.built.triangles;verts+=c.built.verts;meshes++;}return {...state,shadow:state.shadow.renders,meshes,triangles,verts,near:near.length,live:live.size,actors:actors.size,views:{...views.state}};}
- return {state,group,update,flush,setEnabled,inspect,classes};
+ function inspect(){let triangles=0,verts=0,meshes=0;for(const c of classes.values())if(c.built){triangles+=c.built.triangles;verts+=c.built.verts;meshes++;}return {...state,shadow:state.shadow.renders,meshes,triangles,verts,near:near.length,actors:actors.size,views:{...views.state}};}
+ return {state,group,update,flush,setEnabled,restore,inspect,classes};
 }

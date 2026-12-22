@@ -178,7 +178,7 @@ export function createNativeFlowingGroom({THREE,scene,skin,profile,skipAirborneG
    }}else{d.ready=true;d.tx=d.ty=d.tz=0;}
   d.px=x;d.py=y;d.pz=z;d.ux=ux;d.uy=uy;d.uz=uz;
  }
- function reset(){for(const d of drivers){d.ready=false;for(const k of ['vx','vy','vz','x','y','z','dx','dy','dz','tx','ty','tz','offset'])d[k]=0;}for(const r of records){r.g.attributes.position.array.set(r.rest);r.g.attributes.normal.array.set(r.normal);r.g.attributes.position.needsUpdate=true;r.g.attributes.normal.needsUpdate=true;}stats.maxTipOffsetM=stats.maneTipOffsetM=stats.tailTipOffsetM=0;visibleOffset=false;skinFrames.fill(0);}
+ function reset(){for(const d of drivers){d.ready=false;for(const k of ['vx','vy','vz','x','y','z','dx','dy','dz','tx','ty','tz','offset'])d[k]=0;}for(const r of records){for(const group of r.groups)group.nx=undefined;r.g.attributes.position.array.set(r.rest);r.g.attributes.normal.array.set(r.normal);r.g.attributes.position.needsUpdate=true;r.g.attributes.normal.needsUpdate=true;}stats.maxTipOffsetM=stats.maneTipOffsetM=stats.tailTipOffsetM=0;visibleOffset=false;skinFrames.fill(0);}
  function update(dt,state,options){
   if(controller.disposed||!Number.isFinite(dt)||dt<0)return;
   if(!options?.finalizedPose){scene.updateWorldMatrix(true,false);scene.updateMatrixWorld(true);}inverseScene.copy(scene.matrixWorld).invert();
@@ -194,7 +194,7 @@ export function createNativeFlowingGroom({THREE,scene,skin,profile,skipAirborneG
   const moving=drivers.some(d=>d.offset>1e-7);
   if(!poseChanged&&!moving&&!visibleOffset){stats.frames++;return;}
   visibleOffset=moving;
-  for(const r of records){const p=r.g.attributes.position.array,si=r.g.attributes.skinIndex,sw=r.g.attributes.skinWeight,skeleton=r.mesh.skeleton;
+  for(const r of records){let shifted=0;const corrected=stats.groundCorrections;const p=r.g.attributes.position.array,si=r.g.attributes.skinIndex,sw=r.g.attributes.skinWeight,skeleton=r.mesh.skeleton;
    if(r.groundRoles&&!groundRoleSourcesMatch(r.g,r.groundRoles))r.groundRoles=null;const groundRoles=r.groundRoles;
    if(groundRoles)resetGroundRoleBounds(groundRoles);else if(skipAirborneGroundChecks)groundSkipStats.unsupportedRecords++;
    for(const group of r.groups){const d=drivers[group.part],e=blend.elements;e.fill(0);for(let k=0;k<4;k++){const w=sw.array[group.root*4+k];if(!w)continue;const j=si.array[group.root*4+k];joint.multiplyMatrices(skeleton.bones[j].matrixWorld,skeleton.boneInverses[j]);for(let c=0;c<16;c++)e[c]+=joint.elements[c]*w;}
@@ -202,6 +202,7 @@ export function createNativeFlowingGroom({THREE,scene,skin,profile,skipAirborneG
     // scene-local spring in the authored skin frame, regardless of actor yaw.
     temp.multiplyMatrices(inverseScene,blend).multiply(r.mesh.bindMatrix);inverse.copy(temp).invert();const m=inverse.elements,gain=group.gain,dx=d.x*gain,dy=d.y*gain,dz=d.z*gain,x=m[0]*dx+m[4]*dy+m[8]*dz,y=m[1]*dx+m[5]*dy+m[9]*dz,z=m[2]*dx+m[6]*dy+m[10]*dz;
     if(groundRoles)extendGroundRoleBounds(groundRoles[group.part],x,y,z);
+    shifted=Math.max(shifted,Math.abs(x-(group.nx??1e3)),Math.abs(y-(group.ny??1e3)),Math.abs(z-(group.nz??1e3)));group.tx=x;group.ty=y;group.tz=z;
     for(let k=0;k<group.ids.length;k++){const id=group.ids[k],n=id*3,w=group.weights[k];p[n]=r.rest[n]+x*w;p[n+1]=r.rest[n+1]+y*w;p[n+2]=r.rest[n+2]+z*w;}
     const offset=d.offset*gain;stats.maxTipOffsetM=Math.max(stats.maxTipOffsetM,offset);if(group.part===2)stats.tailTipOffsetM=Math.max(stats.tailTipOffsetM,offset);else stats.maneTipOffsetM=Math.max(stats.maneTipOffsetM,offset);
    }
@@ -219,7 +220,14 @@ export function createNativeFlowingGroom({THREE,scene,skin,profile,skipAirborneG
      if(Math.abs(det)>1e-15){const lift=(.004-py)/det;p[n]+=(c*h-b*i)*lift;p[n+1]+=(a*i-c*g)*lift;p[n+2]+=(b*g-a*h)*lift;stats.groundCorrections++;visibleOffset=true;}
     }
    }
-   geometricNormals(r.g,r.scratch,r.normalWork);transferNormals(r.baseGeo,r.scratch,r.normal,r.g.attributes.normal.array,r.normalWork);r.g.attributes.position.needsUpdate=true;r.g.attributes.normal.needsUpdate=true;
+   r.g.attributes.position.needsUpdate=true;
+   // How light falls on a lock changes far more slowly than its place: in the game
+   // it is worked out again only once a lock has moved .2 mm, and at most every other
+   // tick below 2 cm (these offsets are centimetres).
+   const grounded=stats.groundCorrections!==corrected,wants=shifted>.02||grounded||r.wasGrounded;r.wasGrounded=grounded;
+   if(options?.easyNormals&&!r.owed){if(!wants)continue;if(shifted<2){r.owed=true;continue;}}
+   r.owed=false;for(const group of r.groups){group.nx=group.tx;group.ny=group.ty;group.nz=group.tz;}
+   geometricNormals(r.g,r.scratch,r.normalWork);transferNormals(r.baseGeo,r.scratch,r.normal,r.g.attributes.normal.array,r.normalWork);r.g.attributes.normal.needsUpdate=true;
   }
   stats.frames++;stats.finite=Number.isFinite(stats.maxTipOffsetM);
  }

@@ -73,7 +73,7 @@ export function installHollowpeakHydrology({G,FALLS,heights,waterTriangles,water
    const basinQueries=[DESIGN.pool,DESIGN.tarn].map(basin=>({basin,query:createHollowpeakDesign({heights,waterTriangles:waterTriangles.filter(t=>t.id===basin.id),finalFieldSHA256})}));
    // Query padding requests the nearest finite emitted face even off-surface;
    // it is used only as a distance search and never admits swimming there.
-   const reflectionPlanes=(x,z)=>basinQueries.map(({basin,query})=>({distance:query.waterFootprintAt(x,z,2000).distance??Infinity,level:basin.level,refreshIntervalMs:100}));
+   const reflectionPlanes=(x,z)=>basinQueries.map(({basin,query})=>({distance:query.waterFootprintAt(x,z,48).distance??Infinity,level:basin.level,refreshIntervalMs:100}));
    return {profile:'hollowpeak-connected-hydrology-1',root,queries,waterMeshes,shoreMesh,shoreGeometry,fall,effects,foam,flow,reflectionPlanes,contactIndex,beforeSurfaces,ledger,ownedResources,sourceShore:S,sourceBankMaterial:bankSource,field:heights,finalFieldSHA256,sourceWaterTriangles:waterTriangles,shoreOptics,impactOptics};
   });
  }catch(error){for(let i=0;i<exact.length;i++)exact[i][0].visible=oldVisibility[i];W.groundSurfaces.splice(0,W.groundSurfaces.length,...beforeSurfaces);L.ownedQueries=previousOwnedQueries;for(const o of created)o.removeFromParent();for(const r of ownedResources)r.dispose();W.waterfallArt.effectGroups.length=oldFactoryEffects;W.waterfallArt.mistMaterials.length=oldFactoryMists;throw error;}
