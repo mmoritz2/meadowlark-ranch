@@ -294,6 +294,8 @@ export function createFeatheredWings(THREE){
      let ang=mix(mix(r.F.a,r.R.a,ride),r.aO,kk)+(1-kk)*r.up*(1-fan)*(kind?.6:1);
      // Fingers part on the way up and under the brake.
      let op=mix(mix(r.F.op,r.R.op,ride),r.op,kk)+lifting[2]*r.open*-.10+(up&&r.s<1?.13*up*kk*(1-r.s):0);
+     // The big coverts just before the elbow lie down on the rows below them, or the uppermost stands out like a spike.
+     const press=kind&&ride&&!r.under&&r.s<.95&&r.len>.2?ride*(1-kk)*smooth(.25,.48,r.s)*smooth(.95,.70,r.s):0;if(press)op-=.13*press;
      if(M.ruffle){const wv=Math.max(0,1-Math.abs(r.s/3-M.wave)*3.2)*M.ruffle;op+=wv*(kind?.34:.05)*(.6+.4*Math.sin(t*31+r.j*40));ang+=wv*r.j2*(kind?.5:.16);}
      const ca=Math.cos(ang),sa=Math.sin(ang);
      dx=Tx*ca+bx*sa+Nx*op;dy=Ty*ca+by*sa+Ny*op;dz=Tz*ca+bz*sa+Nz*op;
@@ -305,6 +307,7 @@ export function createFeatheredWings(THREE){
       // Over the rider's leg there is no room for the lining, and for the tertials only when the wing is open.
       const v=r.under?1-up*smooth(.97,.66,r.s):kind?1-up*.46*Math.max(0,1-r.s/.62):1-Math.max(ride*.62,up*.58*Math.max(0,1-r.s/.66));len*=v;if(r.under||!kind)wid*=Math.max(.01,r.under?v:.35+.65*v);
      }
+     if(press)len*=1-.20*press;
      // A long feather that reaches for the outline is drawn out from under the rows above it.
      slide=mix(r.F.slide,r.R.slide,ride)*(1-kk)*(1-(kind?0:.10*snug));
      rho+=lifting[2]*r.open+M.flare*k*r.open*.35+(kind?0:(1-kk)*.12*ride);
@@ -409,7 +412,9 @@ export function createFeatheredWings(THREE){
  let depth=null;
  function shadowMaterial(){
   if(depth)return depth;depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
-  depth.onBeforeCompile=sh=>{sh.vertexShader=HEAD+sh.vertexShader.replace('#include <begin_vertex>',BEND);};depth.customProgramCacheKey=()=>'feathered-wing-shadow-3';return depth;
+  depth.onBeforeCompile=sh=>{sh.vertexShader=HEAD+sh.vertexShader.replace('#include <begin_vertex>',BEND)
+   // Two fingers farther from the light than it is: feathers lying on one another draw no blots, all else still falls in shade.
+   .replace('#include <project_vertex>','#include <project_vertex>\n mvPosition.z-=.03;gl_Position=projectionMatrix*mvPosition;');};depth.customProgramCacheKey=()=>'feathered-wing-shadow-4';return depth;
  }
  /* shoulder: the wearer has one, so the wing grows out of it; coat: its colour, for the down there. */
  function build({shoulder,coat}={}){
