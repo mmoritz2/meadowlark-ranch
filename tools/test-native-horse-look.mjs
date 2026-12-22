@@ -41,6 +41,15 @@ test('hair replacement keeps the exact topology and its own lock list',()=>{
   assert.equal(a.tangent.count,COUNTS[2]);assert.equal(hair.geometry.userData.nativeRidingSourceRoots.length,look.groom.locks.count/4);assert.ok(Array.from(a.position.array).every(Number.isFinite));
  }
 });
+test('shoulder skin gets its softer weights without touching the shared source',()=>{
+ for(const key of KEYS){const look=looks.breeds[key],bin=buffer(look),g=new THREE.BufferGeometry(),scene=new THREE.Group(),hg=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(COUNTS[0]*3),3));
+  const J=new THREE.BufferAttribute(new Uint16Array(COUNTS[0]*4),4),W=new THREE.BufferAttribute(new Float32Array(COUNTS[0]*4).map((_,i)=>i%4?0:1),4);g.setAttribute('skinIndex',J);g.setAttribute('skinWeight',W);hg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(COUNTS[2]*3),3));
+  scene.add(new THREE.SkinnedMesh(g,new THREE.MeshPhysicalMaterial()),new THREE.SkinnedMesh(hg,new THREE.MeshPhysicalMaterial()));
+  applyNativeHorseLook({THREE,gltf:{scene},spec:{id:key,bodyVertexCount:COUNTS[0],hairVertexCount:COUNTS[2],nativeVariant:look,nativeLook:look},binary:bin,pictures:[new THREE.Texture(),new THREE.Texture()]});
+  const ids=new Uint16Array(bin,look.skin.vertices.byteOffset,look.skin.vertices.count),w=g.attributes.skinWeight,j=g.attributes.skinIndex;assert.ok(ids.length>500&&ids.length<4000);assert.notEqual(w,W);assert.ok(W.array.every((v,i)=>v===(i%4?0:1)));
+  for(const i of ids){let s=0;for(let k=0;k<4;k++){s+=w.getComponent(i,k);assert.ok(j.getComponent(i,k)<677);}assert.ok(Math.abs(s-1)<1e-5);}
+ }
+});
 test('the carriage lies on top of a clip and leaves it exactly as it was',()=>{
  const root=new THREE.Group();let parent=root;const names=Object.keys(looks.breeds.black.carriage),bones=names.map((n,i)=>{const b=new THREE.Bone();b.name=n;b.position.y=.2;b.quaternion.setFromEuler(new THREE.Euler(.1*i,.05,.02*i));parent.add(b);parent=b;return b;});
  const carriage=createNativeHorseCarriage({THREE,root,profile:{nativeLook:{carriage:looks.breeds.black.carriage}}}),before=bones.map(b=>b.quaternion.clone()),tip=()=>{root.updateMatrixWorld(true);return bones.at(-1).getWorldPosition(new THREE.Vector3());},low=tip();

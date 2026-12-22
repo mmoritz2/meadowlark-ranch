@@ -4,7 +4,7 @@
  * horse. Vertex counts, skeleton, clips and tack stay what they were, so everything that
  * rides on a horse keeps working. Horses that only borrow a breed's body (the fantasy
  * ones) keep the body they had: a look belongs to the breed's own key. */
-export const NATIVE_HORSE_LOOK_VERSION='horse-look-1';
+export const NATIVE_HORSE_LOOK_VERSION='horse-look-2';
 const ROLES=['mane','forelock','tail','lash'];
 export const nativeLookCatalog=()=>fetch(new URL('./models/horse-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
 
@@ -15,7 +15,7 @@ export function nativeLookProfiles(breeds,looks){
   const spec=breeds[key];if(!spec?.nativeRoster||!spec.nativeVariant)continue;plain.set(key,spec);
   breeds[key]={...spec,nativeSourceSeat:look.sourceSeat,nativeNeutralCoatFile:looks.neutral.file,
    nativeVariant:{...spec.nativeVariant,file:look.file,sha256:look.sha256,byteLength:look.byteLength,meshes:look.meshes,coat:look.coat,sourceSeat:look.sourceSeat,groom:null},
-   nativeLook:{version:NATIVE_HORSE_LOOK_VERSION,relief:look.relief,strands:looks.strands,neutral:looks.neutral,groom:look.groom,carriage:look.carriage,finish:look.finish}};
+   nativeLook:{version:NATIVE_HORSE_LOOK_VERSION,relief:look.relief,strands:looks.strands,neutral:looks.neutral,groom:look.groom,skin:look.skin,carriage:look.carriage,finish:look.finish}};
  }
  return plain;
 }
@@ -39,11 +39,19 @@ function groomGeometry(THREE,groom,binary){
  for(let i=0;i<locks.length;i+=4){const [start,count,cols,role]=locks.subarray(i,i+4);rows.push({start,count,role:ROLES[role],root:start,roots:Array.from({length:cols},(_,k)=>start+k)});}
  g.userData={nativeLookHair:true,nativeRidingSourceRoots:rows};g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
+/** Softer joint weights where the neck meets the shoulder, so grazing folds instead of tearing. */
+function softenSkin(THREE,geometry,skin,binary){
+ const read=r=>new Uint16Array(binary,r.byteOffset,r.count),ids=read(skin.vertices),j=read(skin.joints),w=read(skin.weights),J=geometry.attributes.skinIndex.array.slice(),W=new Float32Array(geometry.attributes.skinWeight.count*4),old=geometry.attributes.skinWeight;
+ for(let i=0;i<W.length;i++)W[i]=old.getComponent(i>>2,i&3);
+ for(let i=0;i<ids.length;i++){let s=0;for(let k=0;k<4;k++)s+=w[i*4+k];for(let k=0;k<4;k++){J[ids[i]*4+k]=j[i*4+k];W[ids[i]*4+k]=w[i*4+k]/(s||1);}}
+ geometry.setAttribute('skinIndex',new THREE.BufferAttribute(J,4));geometry.setAttribute('skinWeight',new THREE.BufferAttribute(W,4));
+}
 /** After the breed's body, eyes and tack have been shaped: its own hair and its relief. */
 export function applyNativeHorseLook({THREE,gltf,spec,binary,pictures}){
  const look=spec?.nativeLook;if(!look)return null;const [relief,strands]=pictures,meshes=[];gltf.scene.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o);});
  const body=meshes.find(o=>o.geometry.attributes.position.count===spec.bodyVertexCount),hair=meshes.find(o=>o.geometry.attributes.position.count===spec.hairVertexCount);
  if(!body||!hair||look.groom.vertexCount!==spec.hairVertexCount)throw Error('Horse look topology mismatch: '+spec.id);
+ if(look.skin&&body.geometry.attributes.skinIndex)softenSkin(THREE,body.geometry,look.skin,binary);
  body.material.normalMap=relief;body.material.normalScale.set(1,1);body.material.needsUpdate=true;
  hair.geometry=groomGeometry(THREE,look.groom,binary);
  const material=(Array.isArray(hair.material)?hair.material[0]:hair.material).clone();material.map=strands;material.color.fromArray(spec.nativeVariant.coat.hairColorLinear);material.needsUpdate=true;

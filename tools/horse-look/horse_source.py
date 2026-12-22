@@ -7,6 +7,7 @@ and the landmarks in anatomy.py.
 from pathlib import Path
 import sys
 import numpy as np
+from scipy.sparse import coo_matrix, diags
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/asset-gen'))
@@ -55,6 +56,7 @@ class Horse:
                                     indices=glb.accessor(doc, self.binary, prim['indices']).astype(int).reshape(-1, 3)))
         self.rest = self.pose({})
         self.weld()
+        self.soften()
 
     def worlds(self, lift):
         """World matrices with the carriage joints turned about the horse's side axis."""
@@ -89,6 +91,22 @@ class Horse:
         _, self.welded = np.unique(np.round(p * 2e4).astype(np.int64), axis=0, return_inverse=True)
         self.welded = self.welded.reshape(-1)
         self.weld_count = self.welded.max() + 1
+
+    def soften(self, times=60):
+        """Let the neck, shoulder and withers skin share its joints over a wider stretch, so the
+        shoulder does not stand out as a sharp flap when the head goes down to graze."""
+        m = self.meshes[BODY]; p = self.rest['parts'][BODY]['p']; count = len(p); full = np.zeros((count, len(self.joints)))
+        np.add.at(full, (np.arange(count)[:, None], m['joints']), m['weights'])
+        tri = self.welded[m['indices']]; e = np.r_[tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]; e = np.r_[e, e[:, ::-1]]; n = self.weld_count
+        near = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)).tocsr(); near.data[:] = 1; near = diags(1 / np.maximum(np.asarray(near.sum(1)).ravel(), 1)) @ near
+        first = np.zeros(n, int); first[self.welded] = np.arange(count); y, z = p[first, 1], p[first, 2]
+        breast = np.exp(-(((z - .66) / .27) ** 2 + ((y - 1.38) / .36) ** 2) ** 2); withers = np.exp(-(((z - .40) / .26) ** 2 + ((y - 1.74) / .17) ** 2) ** 2)
+        amount = np.maximum(breast, withers); amount[amount < 1e-3] = 0; w = full[first]
+        for _ in range(times): w = w + amount[:, None] * .7 * (near @ w - w)
+        w = w[self.welded]; j = np.argsort(-w, 1)[:, :4]; q = np.take_along_axis(w, j, 1); q /= q.sum(1, keepdims=True)
+        self.softened = np.where(amount[self.welded] > 0)[0]; m['joints'] = m['joints'].copy(); m['weights'] = m['weights'].copy()
+        m['joints'][self.softened] = j[self.softened]; m['weights'][self.softened] = q[self.softened]
+        self.rest = self.pose({})
 
     def share(self, values):
         """Average a per-vertex body value over its welded copies."""

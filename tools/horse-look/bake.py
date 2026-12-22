@@ -39,7 +39,10 @@ def relief_normal(atlas, B, eps=.0011):
     """Where the skin really faces, against what the vertices already show."""
     r = atlas.at(B['rest'][0]); n = unit(atlas.at(B['rest_normal'])); base = unit(atlas.at(B['base_normal'])); seen = unit(atlas.at(B['normal']))
     ref = np.where(np.abs(n[:, 1:2]) < .8, [[0, 1., 0]], [[1., 0, 0]]); a = unit(np.cross(ref, n)); b = np.cross(n, a); R, k = B['relief'], B['relief_scale']
+    k = k * (atlas.at(R.inside.astype(float)) < .5)
     slope = [(R.height(r + e * eps, n) - R.height(r - e * eps, n)) * k / (2 * eps) for e in (a, b)]
+    # skin over muscle never turns sharper than about forty degrees: ease the steep edges
+    steep = np.hypot(*slope); ease = 1 / np.sqrt(1 + (steep / .85) ** 2); slope = [s * ease for s in slope]
     # carry the slope from the resting skin onto the carried one: turn by the change of normal
     axis = np.cross(n, base); c = (n * base).sum(1, keepdims=True); turn = lambda v: v * c + np.cross(axis, v) + axis * (axis * v).sum(1, keepdims=True) / (1 + c)
     want = unit(base - turn(a) * slope[0][:, None] - turn(b) * slope[1][:, None])
@@ -55,6 +58,8 @@ def tangent_map(atlas, skin, seen, want):
     s = 1 / np.sqrt(np.maximum(np.maximum((T * T).sum(1), (Bt * Bt).sum(1)), 1e-30))[:, None]; hand = np.sign((np.cross(e1, e2) * N).sum(1, keepdims=True)); hand[hand == 0] = 1
     T, Bt = T * s * hand, Bt * s * hand
     w = want / np.maximum((want * N).sum(1, keepdims=True), .25); d = w - N * (w * N).sum(1, keepdims=True)
+    # in a tight fold, as at the throat, the skin's own direction wins: never lean further than about 35 degrees
+    far = np.linalg.norm(d, axis=1, keepdims=True); d = d / (1 + (far / .7) ** 4) ** .25
     tt, bb, tb = (T * T).sum(1), (Bt * Bt).sum(1), (T * Bt).sum(1); det = np.maximum(tt * bb - tb * tb, 1e-4); x, y = (d * T).sum(1), (d * Bt).sum(1)
     m = np.stack([(bb * x - tb * y) / det, (tt * y - tb * x) / det, np.ones(len(x))], 1); m[:, :2] = np.clip(m[:, :2], -1.6, 1.6)
     return unit(m)

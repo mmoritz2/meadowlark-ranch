@@ -54,15 +54,16 @@ class Skin:
         self.pastern = 1 - smooth(.13, .24, y + .015 * ripple)
         near = np.stack([np.hypot(x - np.interp(y, L[:, 1], L[:, 0]), z - np.interp(y, L[:, 1], L[:, 2])) for L in field.limbs.values()], 1).argmin(1); limbs = list(field.limbs.values())
         toe = z - np.array([L[np.abs(L[:, 1] - .05).argmin(), 2] for L in limbs])[near]; self.crown = .092 - .22 * np.clip(toe + .02, -.08, .10); self.hoof = 1 - smooth(-.004, .004, y - self.crown)
-        self.back = smooth(.55, .95, n[:, 1]) * smooth(1.45, 1.62, y) * (z < 1.0)
-        self.belly = (1 - smooth(-.75, -.05, n[:, 1])) * smooth(.95, 1.05, y) * (z < .9)
+        self.back = smooth(.55, .95, n[:, 1]) * smooth(1.45, 1.62, y) * (1 - smooth(.72, 1.02, z))
+        self.belly = (1 - smooth(-.75, -.05, n[:, 1])) * smooth(.95, 1.05, y) * (1 - smooth(.55, .92, z))
         self.trunk = smooth(.98, 1.18, y) * (1 - smooth(.55, .85, z)) * (1 - self.head)
         self.quarter = smooth(.35, .60, -z) * smooth(1.05, 1.20, y)
         self.shoulder = smooth(.12, .32, z) * (1 - smooth(.62, .80, z)) * smooth(1.0, 1.15, y) * (1 - smooth(1.55, 1.72, y))
         self.neck = smooth(.52, .72, z) * smooth(1.35, 1.55, y) * (1 - self.head)
-        ridge = np.array(field.b['topline']); self.crest = (1 - smooth(.012, .034, self.x)) * smooth(.30, .75, n[:, 1]) * smooth(.36, .50, z) * (y > np.interp(z, ridge[:, 0], ridge[:, 1]) - .30) * (1 - smooth(1.02, 1.06, z))
+        ridge = np.array(field.b['topline']); middle = np.abs(field.off_middle(r)); self.crest = (1 - smooth(.026, .062, middle)) * smooth(.10, .50, n[:, 1]) * smooth(.36, .50, z) * (y > np.interp(z, ridge[:, 0], ridge[:, 1]) - .30) * (1 - smooth(1.09, 1.15, z))
+        self.dock = smooth(.915, .975, -z) * smooth(1.36, 1.41, y) * (1 - smooth(.050, .075, self.x)) * np.where(y > 1.40, 1, 0)
         self.medial = smooth(.1, .7, -np.sign(x) * n[:, 0]) * (y < 1.25) * (self.x < .30)
-        self.fold = (1 - smooth(.02, .10, np.hypot(z - .33, y - 1.06))) + (1 - smooth(.02, .12, np.hypot(z + .40, y - 1.22)))
+        soft = .03 * N(r, .12, 2); self.fold = (1 - smooth(.0, .24, np.hypot(z - .33, y - 1.05) + soft)) + (1 - smooth(.0, .26, np.hypot(z + .40, y - 1.20) + soft))
 
 
 def dapples(s, pts, size, seed):
@@ -78,7 +79,7 @@ def dapples(s, pts, size, seed):
 def finish(s, c, height, sky, hoof, hoof_pale, mouth='#5d3f3c', ao=.55, crease=.10, mane=None):
     """Shared last layer: bare skin, horn, folds and the light that reaches them."""
     N = s.noise; low = height * 1000
-    if mane: c = mix(c, tone(mane), .9 * s.crest)     # roots of the mane, so no bare parting shows
+    if mane: c = mix(c, tone(mane), .92 * np.maximum(s.crest, s.dock))     # roots of the mane and tail, so no bare skin shows between them
     c = c * (1 - ao * (1 - np.clip(sky, 0, 1)) ** 1.15)[:, None]
     c = c * np.clip(1 + crease * (1 - .65 * s.leg) * np.clip(low / 4, -1.4, .8), .72, 1.12)[:, None]
     horn = mix(tone(hoof)[None] * np.ones((len(c), 1)), tone(hoof_pale), np.clip(.35 + .9 * N(np.c_[s.r[:, 0] * 9, s.r[:, 1] * .8, s.r[:, 2] * 9], .06, 2) + .5 * smooth(.0, .07, s.y), 0, 1))
@@ -116,7 +117,7 @@ def andalusian(s, pts, height, sky):
 def bay(s, pts, height, sky):
     N = s.noise; broad = N(s.r, .45, 2); fine = N(s.r, .09, 3); c = tone('#62341c') * np.ones((len(s.r), 1))
     high = smooth(1.12, 1.62, s.y + .05 * broad) * (1 - s.head); c = mix(c, tone('#2f160b'), np.clip(.62 * s.back + .34 * high * s.trunk + .42 * s.neck * smooth(1.72, 2.0, s.y) + .20 * broad, 0, .85))
-    c = mix(c, tone('#a06a3a'), np.clip(.62 * s.belly + .70 * s.fold + .38 * s.medial * (1 - s.leg) + .12 * s.shoulder - .2 * broad, 0, .8))
+    c = mix(c, tone('#8a5334'), np.clip(.50 * s.belly + .42 * s.fold + .26 * s.medial * (1 - s.leg) + .10 * s.shoulder - .12 * broad, 0, .62))     # paler and softer underneath, still a red brown
     d = dapples(s, pts, .060, 9); c *= (1 + .24 * (d - .45) * s.trunk * (1 - .7 * s.back))[:, None]; c *= (1 + .11 * fine)[:, None]
     c = mix(c, tone('#5b3019'), .35 * s.head * smooth(.0, .06, s.out)); points = np.clip(1.15 * s.leg + .10 * fine, 0, 1)
     c = mix(c, tone('#3a1f12'), .7 * smooth(.02, .45, points)); c = mix(c, tone('#17110f'), .95 * smooth(.22, .95, points)); c = mix(c, tone('#1a1412'), .55 * s.ear * smooth(2.16, 2.21, s.y))

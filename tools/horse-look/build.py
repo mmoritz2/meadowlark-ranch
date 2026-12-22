@@ -7,6 +7,7 @@ pictures (bake.py, coat.py). Hair: locks (groom.py). Everything drawn here is or
 the mesh, its UVs, skeleton and skin weights still come from the source horse.
 """
 import hashlib, json, sys, time
+import cv2
 import numpy as np
 from PIL import Image
 from scipy.sparse import coo_matrix
@@ -17,10 +18,11 @@ from breeds import BREEDS
 import bake, coat, groom, shape
 
 OUT = ROOT / 'assets/models/horse-look'
-SIZE = 2048
+SIZE = 2048      # the relief: close up it carries the skin
+COAT = 1024      # the coat is soft colour only; a quarter of the memory looks the same
 HAIR = {'black': (.0104, .0088, .0085), 'grey': (.232, .232, .236), 'bay-sporthorse': (.0125, .0090, .0076)}
 FINISH = {'black': dict(roughness=.41, specularIntensity=.78, envMapIntensity=.80, sheen=.03, fiber=.32), 'grey': dict(roughness=.42, specularIntensity=.90, envMapIntensity=.66, sheen=.04, fiber=.36),
-          'bay-sporthorse': dict(roughness=.405, specularIntensity=.86, envMapIntensity=.68, sheen=.03, fiber=.34)}
+          'bay-sporthorse': dict(roughness=.44, specularIntensity=.86, envMapIntensity=.68, sheen=.03, fiber=.34)}
 
 
 def islands(indices, count):
@@ -76,7 +78,8 @@ def hair(H, B, breed):
     return dict(position=raw, normal=nr, across=across, uv=np.r_[G['uv'], luv], joints=J, weights=W, index=tri, locks=roots, lash=[C.count, len(ids)], standing=p, count=C.count), G
 
 
-def webp(path, rgb, **k):
+def webp(path, rgb, size=None, **k):
+    if size: rgb = cv2.resize(rgb.astype(np.float32), (size, size), interpolation=cv2.INTER_AREA)
     Image.fromarray(np.clip(rgb * 255 + .5, 0, 255).astype(np.uint8)).save(path, 'WEBP', **k); return dict(file='./models/horse-look/' + path.name, sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 
@@ -91,16 +94,17 @@ def make(H, key, atlas, parts, neutral=False):
         c = carried[i]; p = B['skin'] if i == BODY else follow(H, B, i) if i in (TACK, SADDLE) else B['base'][i]; n = B['normal'] if i == BODY else smooth_normals(H, i, p)
         raw, nr = to_raw(c['linear'], c['p'] - np.einsum('nij,nj->ni', c['linear'], H.meshes[i]['raw']), p, n)
         records.append(dict(meshIndex=i, name=H.meshes[i]['name'], vertexCount=len(p), positionDelta=packed(raw - H.meshes[i]['raw']), normalDelta=packed(nr - unit(H.meshes[i]['normal']))))
+    i = H.softened; skin = dict(meshIndex=BODY, vertices=put(i, '<u2'), joints=put(m['joints'][i], '<u2'), weights=put(np.round(m['weights'][i] * 65535), '<u2'))
     h, G = hair(H, B, breed); lo, hi = h['position'].min(0), h['position'].max(0)
     groomed = dict(meshIndex=HAIR_ID, name=H.meshes[HAIR_ID]['name'], vertexCount=groom.TOTAL, min=lo.tolist(), max=hi.tolist(), position=put(np.round((h['position'] - lo) / (hi - lo) * 65535), '<u2'), normal=put(np.round(h['normal'] * 32767), '<i2'), across=put(np.round(np.c_[h['across'], np.ones(groom.TOTAL)] * 127), '<i1'),
                    uv=put(np.round(h['uv'] * 65535), '<u2'), joints=put(h['joints'], '<u2'), weights=put(np.round(h['weights'] * 65535), '<u2'), index=put(h['index'], '<u2'), locks=put(np.array([[l['start'], l['count'], l['cols'], ('mane', 'forelock', 'tail', 'lash').index(l['role'])] for l in h['locks']]), '<u2'), lash=h['lash'])
     (OUT / f'{key}.bin').write_bytes(blob)
     r, n, base, seen, want, height = bake.relief_normal(atlas, B); tangent = bake.tangent_map(atlas, B['skin'], seen, want); pic = atlas.picture(tangent)
     sky = np.clip(atlas.at(bake.sky_light(B['skin'], B['normal'], B['skin'], m['indices'], 90, 900)), 0, 1); s = coat.Skin(r, n, B['field'], H.rest['joints'], parts[m['indices'][atlas.tri, 0]]); pts = r[np.random.default_rng(1).permutation(len(r))[:90000]]
-    relief = webp(OUT / f'{key}-relief.webp', pic * .5 + .5, quality=93, method=6); paint = webp(OUT / f'{key}-coat.webp', coat.enc(atlas.picture(coat.COATS[key](s, pts, height, sky))), quality=88, method=6)
-    if neutral: webp(OUT / 'neutral.webp', coat.enc(atlas.picture(coat.neutral(s, pts, height, sky))), quality=86, method=6)
+    relief = webp(OUT / f'{key}-relief.webp', pic * .5 + .5, quality=93, method=6); paint = webp(OUT / f'{key}-coat.webp', coat.enc(atlas.picture(coat.COATS[key](s, pts, height, sky))), COAT, quality=88, method=6)
+    if neutral: webp(OUT / 'neutral.webp', coat.enc(atlas.picture(coat.neutral(s, pts, height, sky))), COAT, quality=86, method=6)
     seat = B['seat'] - TRANSLATION
-    row = dict(id=key, file=f'./models/horse-look/{key}.bin', sha256=hashlib.sha256(blob).hexdigest(), byteLength=len(blob), meshes=records, groom=groomed, coat=dict(paint, hairColorLinear=list(HAIR[key])), relief=relief, carriage=dict(zip(CARRIAGE, breed['carriage'])), finish=FINISH[key], sourceSeat=seat.tolist(), triangles=int(len(h['index'])))
+    row = dict(id=key, file=f'./models/horse-look/{key}.bin', sha256=hashlib.sha256(blob).hexdigest(), byteLength=len(blob), meshes=records, skin=skin, groom=groomed, coat=dict(paint, hairColorLinear=list(HAIR[key])), relief=relief, carriage=dict(zip(CARRIAGE, breed['carriage'])), finish=FINISH[key], sourceSeat=seat.tolist(), triangles=int(len(h['index'])))
     B['groom'] = G; return row, B
 
 

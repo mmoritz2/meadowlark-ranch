@@ -4,6 +4,8 @@ Weights are read from the resting horse, displacements are applied to the horse 
 carried, so the same smooth field moves body, eyes, hair, saddle and seat together.
 """
 import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from horse_source import *
 import anatomy as A
 
@@ -125,6 +127,11 @@ class Field:
         for bone in ('ear_01_l_051', 'ear_01_r_055'):
             c = J[bone]; m = np.linalg.norm(body_r - c, axis=1) < .16; tip = body_r[m][body_r[m][:, 1].argmax()]; v = (tip - c) @ self.face0.T; self.ear_dir[bone] = v / np.linalg.norm(v)
 
+    def off_middle(self, r):
+        """Signed distance from the horse's own middle: the neck and head of a standing horse lean a little."""
+        J = self.h.rest['joints']; k = [(0., 0.)] + [(J[n][2], J[n][0]) for n in ('neck_01_014', 'neck_02_015', 'neck_04_017', 'neck_05_018')]
+        z, x = np.array(k).T; w = self.head_weight(r); return (r[:, 0] - np.interp(r[:, 2], z, x)) * (1 - w) + ((r - self.head0) @ self.face0[1]) * w
+
     def head_weight(self, r):
         l = (r - self.head0) @ self.face0.T
         return smooth(-.02, .10, l[:, 0] + .35 * np.maximum(0, l[:, 2]) + .0) * (r[:, 2] > .8)
@@ -141,6 +148,12 @@ def stance(horse):
     return out
 
 
+def parts(horse):
+    """Which connected piece of the body each vertex belongs to; 0 is the skin, the rest lies inside the mouth."""
+    I = horse.welded[horse.meshes[BODY]['indices']]; n = horse.weld_count
+    return connected_components(coo_matrix((np.ones(len(I) * 2), (np.r_[I[:, 0], I[:, 1]], np.r_[I[:, 1], I[:, 2]])), (n, n)), False)[1][horse.welded]
+
+
 class Relief:
     """Muscle height, in metres, at any point of the resting skin."""
     def __init__(self, horse, field, muscle):
@@ -149,18 +162,22 @@ class Relief:
         for front in (1, 0):
             L, R = field.limbs[(1, front)], field.limbs[(-1, front)]; y = L[:, 1]
             self.shift[front] = (y, L[:, 2] - np.interp(y, R[:, 1], R[:, 2]))
+        # the skin over the mouth's inside, tongue and teeth has no muscle under it
+        self.inside = parts(horse) > 0
 
     def canonical(self, p):
-        z, y = p[:, 2].copy(), p[:, 1]; right = p[:, 0] < 0
+        z, y = p[:, 2].copy(), p[:, 1]; right = self.field.off_middle(p) < 0
         for front in (1, 0):
             yy, dz = self.shift[front]; m = right & ((z > .05) if front else (z < -.25))
             fade = 1 - smooth(.98, 1.30, y[m]); z[m] += np.interp(y[m], yy, dz) * fade
         return z, y
 
     def height(self, p, n, blur=None):
-        side, front = self.canvas(blur); z, y = self.canonical(p); lateral = np.sign(p[:, 0]) * n[:, 0]
+        """Muscle height at skin points `p` facing `n`."""
+        side, front = self.canvas(blur); z, y = self.canonical(p); m = self.field.off_middle(p); lateral = np.sign(m) * n[:, 0]
         c = A.to_side(np.stack([z, y], 1)); s = A.sample(side, c[:, 0], c[:, 1])
         leg = 1 - smooth(.92, 1.06, y); ws = smooth(.02, .52, lateral); ws = ws * (1 - leg) + leg * (.55 + .45 * smooth(-.35, .35, lateral)) * smooth(.10, .45, np.abs(lateral))
+        ws = ws * smooth(.002, np.where(self.field.head_weight(p) > .5, .022, .060), np.abs(m))     # both sides melt into the middle line: no step where left meets right
         # the back and the crest are seen edge-on from the side
         fc = A.to_front(np.stack([p[:, 0], y], 1)); f = A.sample(front, fc[:, 0], fc[:, 1])
         wf = smooth(.30, .75, n[:, 2]) * smooth(.50, .62, z) * smooth(.93, 1.0, y) * (1 - smooth(1.42, 1.58, y))
@@ -196,7 +213,7 @@ def build(horse, breed):
     base = [F.warp(r[i], F.carried['parts'][i]['p']) for i in range(5)]
     x, y, z = r[BODY].T; fold = np.exp(-(((z - .66) / .17) ** 2 + ((y - 1.40) / .19) ** 2) ** 2); base[BODY] = relax(horse, base[BODY], fold, 26)
     n0 = smooth_normals(r[BODY], body['indices'], horse.share); nb = smooth_normals(base[BODY], body['indices'], horse.share)
-    R = Relief(horse, F, breed['muscle']); hgt = horse.share(R.height(r[BODY], n0, .011) * breed['relief'])
+    R = Relief(horse, F, breed['muscle']); hgt = horse.share(R.height(r[BODY], n0, .011) * breed['relief'] * ~R.inside)
     skin = base[BODY] + nb * hgt[:, None]
     out = dict(field=F, relief=R, rest=r, rest_normal=n0, base=base, base_normal=nb, height=hgt, skin=skin, normal=smooth_normals(skin, body['indices'], horse.share))
     out['relief_scale'] = breed['relief']; out['seat'] = F.warp(SEAT[None], SEAT[None])[0]
