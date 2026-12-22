@@ -38,7 +38,7 @@ const hemi=new THREE.HemisphereLight(0xe2e6dc,0x8c9160,1.62),sun=new THREE.Direc
 const shadows=createWorldShadows({THREE,renderer,light:sun,heightAt:()=>0});
 const ground=new THREE.Mesh(new THREE.CircleGeometry(60,64),new THREE.MeshStandardMaterial({color:0x5c7038,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const shade=new THREE.Mesh(new THREE.BoxGeometry(30,.2,30),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));shade.position.y=12;shade.castShadow=true;shade.visible=false;scene.add(shade);
-const composer=new EffectComposer(renderer);for(const rt of[composer.renderTarget1,composer.renderTarget2])rt.samples=2;
+const composer=new EffectComposer(renderer);for(const rt of[composer.renderTarget1,composer.renderTarget2])rt.samples=0;
 composer.addPass(new RenderPass(scene,camera));const finish=createWorldFinish({composer,camera}),bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.045,.85,.72);protectBloomInput(bloom);composer.addPass(bloom);composer.addPass(new OutputPass());createScreenAntialias(composer);
 composer.setSize(innerWidth,innerHeight);
 const lib=createRiderLibrary({THREE,GLTFLoader,clone,RJ}),sunDir=V();

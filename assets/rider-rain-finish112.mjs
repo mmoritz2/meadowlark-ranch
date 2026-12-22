@@ -98,7 +98,7 @@ ${SKIN_LIGHT}`);
  {float away=max(length(dFdx(vRainBind)),length(dFdy(vRainBind)));
   float mottle=rnNoise3(vRainBind*85.)+.5*rnNoise3(vRainBind*230.)-.75;
   diffuseColor.rgb*=1.+mottle*vec3(.075,.10,.09);
-  
+
   float shine=${head?'smoothstep(.035,.0,abs(vRainBind.x))*(smoothstep(1.765,1.785,vRainBind.y)+smoothstep(.070,.082,vRainBind.z)*smoothstep(1.735,1.715,vRainBind.y))':'0.'};
   float grain=1.-smoothstep(.00025,.0009,away);
   float pores=grain>0.?rnNoise3(vRainBind*1700.)*.6+rnNoise3(vRainBind*900.)*.4:.5;

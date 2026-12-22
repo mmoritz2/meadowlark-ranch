@@ -427,6 +427,7 @@ export function install(G){
      depthWrite off, and whichever goes last wins. The road goes first and the water covers it. */
   mesh.receiveShadow=true; mesh.castShadow=false; mesh.frustumCulled=true; mesh.renderOrder=-2;
   mesh.name='worldPathsSurface';
+  mesh.visible=false;   // surveyed strip kept for route diagnostics; the terrain draws the track (ground-realism.mjs)
   scene.add(mesh);
   P.surface=mesh; P.tris=draped.indices.length/3;
  }

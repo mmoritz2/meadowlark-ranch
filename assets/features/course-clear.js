@@ -81,6 +81,9 @@ export function install(G){
   instances.length=0; G.scene.updateMatrixWorld(true);
   G.scene.traverse(o=>{
    if(!o.isInstancedMesh||!o.count||!o.geometry||!o.visible)return;
+   // Arena and pasture rails: once batched, a 25 m board counted as a plant with a
+   // 12 m canopy and was cleared, leaving posts without rails round every paddock.
+   if(o.userData.fixedPaintedBoards)return;
    const nm=nameChain(o); if(/course|guide|chevron|marker|rain|firefl|mist|mote|drop|shoe|glint|cloud|bird|lil/i.test(nm)||onCharacter(o))return;
    if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
    const gr=(o.geometry.boundingSphere&&o.geometry.boundingSphere.radius)||0.5, ws=o.matrixWorld.getMaxScaleOnAxis()||1;

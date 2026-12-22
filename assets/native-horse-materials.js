@@ -2,11 +2,14 @@
  * before fantasy artwork or saved dyes are applied. Source textures, UVs, rig,
  * original position/normal/UV/skin arrays and tack materials remain unchanged.
  * A cached rest-position appearance attribute anchors short coat fibers. */
-export const NATIVE_HORSE_MATERIAL_VERSION='native-surface-7';
+import {applyHorseCoatSurface,naturalPointStrength,HORSE_COAT_LOOK} from './horse-coat-surface.js?v=coat-surface-1';
+import {applyHorseEyeSurface} from './horse-eye-surface.js?v=eye-surface-1';
+import {applyHorseHairSurface} from './horse-hair-surface.js?v=hair-surface-1';
+export const NATIVE_HORSE_MATERIAL_VERSION='native-surface-8';
 export const NATIVE_HORSE_MATERIAL_FINISH=Object.freeze({
- body:Object.freeze({roughness:.60,specularIntensity:.55,envMapIntensity:.70,metalness:0,sheen:.08,sheenRoughness:.86,sheenColor:'#f0e7d8'}),
- hair:Object.freeze({roughness:.58,specularIntensity:.52,envMapIntensity:.62,metalness:0,alphaCutoff:.18,darkLift:.40}),
- eye:Object.freeze({roughness:.12,specularIntensity:.55,envMapIntensity:.18,metalness:0,clearcoat:.25,clearcoatRoughness:.065,color:'#a57545'}),
+ body:Object.freeze({roughness:.52,specularIntensity:.72,envMapIntensity:.58,metalness:0,sheen:.12,sheenRoughness:.62,sheenColor:'#f0e7d8',anisotropy:.60}),
+ hair:Object.freeze({roughness:.46,specularIntensity:.62,envMapIntensity:.48,metalness:0,anisotropy:.82,alphaCutoff:.18,darkLift:.26}),
+ eye:Object.freeze({roughness:.42,specularIntensity:.25,envMapIntensity:.38,metalness:0,clearcoat:1,clearcoatRoughness:.045,color:'#6a4a2e'}),
 });
 // A shared neutral atlas separates painted anatomy from coat pigment. Lift its
 // middle shadows, not near-black nostrils/hooves, and compress the deepest coat
@@ -34,37 +37,6 @@ function prepareCoatRestPosition(THREE,rig,mesh){
  }
  const attribute=new THREE.BufferAttribute(values,3);geometry.setAttribute('nativeCoatRest',attribute);
  const report={vertices:a.position.count,attribute};coatRestPositions.set(geometry,report);return report;
-}
-function layerNativeCoatFibers(material,rest){
- if(!rest)return false;
- const previous=material.onBeforeCompile,previousKey=material.customProgramCacheKey();
- material.onBeforeCompile=function(shader){
-  previous?.call(this,shader);
-  shader.vertexShader='attribute vec3 nativeCoatRest;varying vec3 ncCoatRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nncCoatRest=nativeCoatRest;');
-  shader.fragmentShader=`varying vec3 ncCoatRest;
-float ncFiberHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float ncFiberNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(ncFiberHash(i),ncFiberHash(i+vec2(1,0)),f.x),mix(ncFiberHash(i+vec2(0,1)),ncFiberHash(i+vec2(1,1)),f.x),f.y);}
-`+shader.fragmentShader
-   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
- // Short, directionally laid hair follows rest anatomy while the horse moves.
- // Derivative filtering removes subpixel grain instead of sparkling at distance.
- float ncLegLay=1.0-smoothstep(.62,1.03,ncCoatRest.y);
- vec2 ncFiberUV=mix(vec2(ncCoatRest.y*610.0+ncCoatRest.x*120.0,ncCoatRest.z*82.0),vec2(ncCoatRest.x*540.0+ncCoatRest.z*320.0,ncCoatRest.y*88.0),ncLegLay);
- float ncFiberFilter=1.0-smoothstep(.35,1.35,max(length(dFdx(ncFiberUV)),length(dFdy(ncFiberUV))));
- float ncFiber=ncFiberNoise(ncFiberUV)*.75+ncFiberNoise(ncFiberUV*vec2(.47,.61)+17.0)*.25;
- float ncFur=smoothstep(.13,.24,ncCoatRest.y);
- roughnessFactor=clamp(roughnessFactor+(ncFiber-.5)*${NATIVE_COAT_REALISM.roughnessVariation.toFixed(4)}*ncFiberFilter*ncFur,.46,.82);`)
-   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
- // Micrometre-scale fiber relief changes only shading, never anatomy/normals
- // stored in the mesh. No procedural grooves or displaced silhouette.
- float ncHeight=(ncFiber-.5)*${NATIVE_COAT_REALISM.fiberHeightM.toFixed(8)}*ncFiberFilter*ncFur;
- vec3 ncDx=dFdx(-vViewPosition),ncDy=dFdy(-vViewPosition);
- vec3 ncR1=cross(ncDy,normal),ncR2=cross(normal,ncDx);
- float ncDet=dot(ncDx,ncR1);
- vec3 ncGrad=sign(ncDet)*(dFdx(ncHeight)*ncR1+dFdy(ncHeight)*ncR2);
- if(abs(ncDet)>1e-12)normal=normalize(abs(ncDet)*normal-ncGrad);`);
- };
- material.customProgramCacheKey=()=>previousKey+'|native-short-coat-1';return true;
 }
 const c2=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*t*(t*(6*t-15)+10);};
 function draftLegCoatMask(THREE,rig,mesh){
@@ -126,30 +98,6 @@ function softenNativeCoat(material,neutral,legMask){
  material.customProgramCacheKey=()=>previousKey+'|native-coat-satin-4'+(legMask?'|native-leg-coat-1':'');
  return true;
 }
-function finishNativeEye(material){
- if(!material.map)return;
- const previous=material.onBeforeCompile,previousKey=material.customProgramCacheKey();
- material.onBeforeCompile=function(shader){
-  previous?.call(this,shader);
-  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
- // The source atlas depicts a silver-blue iris. Use its fibers/pupil as
- // luminance, with restrained brown reflectance instead of a metallic ring.
- float neIrisL=clamp(dot(diffuseColor.rgb/max(diffuse,vec3(.0001)),vec3(.2126,.7152,.0722)),0.0,1.0);
- diffuseColor.rgb=diffuse*neIrisL*(.48+.16*neIrisL);`)
- .replace('#include <opaque_fragment>',`
- // A small soft reflection supplements the physical tear film. Its strength
- // follows the actual shaded eye, so it cannot become an unlit white dot in
- // shadow/night. Preserve the authored iris fibers and horizontal pupil.
- vec3 neView=normalize(vViewPosition);
- vec3 neHalf=normalize(neView+normalize(vec3(-.45,.65,1.0)));
- float neCatch=pow(max(0.0,dot(normal,neHalf)),80.0);
- neCatch*=smoothstep(.12,.6,dot(normal,neView));
- float neLit=clamp(dot(max(outgoingLight,vec3(0.0)),vec3(.2126,.7152,.0722)),0.0,1.0);
- outgoingLight+=vec3(1.0,.97,.90)*neCatch*min(.22,neLit*.36);
-#include <opaque_fragment>`);
- };
- material.customProgramCacheKey=()=>previousKey+'|native-eye-corneal-7';
-}
 export function nativeHorseMaterialRole(material){
  return material?.name==='M_Body'?'body':material?.name==='M_Hair'?'hair':material?.name==='M_Eye'?'eye':null;
 }
@@ -169,26 +117,26 @@ export function applyNativeHorseMaterials({THREE,rig,enabled=true}={}){
    material.envMapIntensity=finish.envMapIntensity;material.metalness=finish.metalness;
    if(role==='body'){
     material.sheen=finish.sheen;material.sheenRoughness=finish.sheenRoughness;material.sheenColor.set(finish.sheenColor);
+    material.anisotropy=finish.anisotropy;
     // Roster and saved aliases (including Belgian) already share the neutral
     // atlas. Raw colored originals retain pigment and receive the PBR finish.
     const legMask=rig.nativeNeutralCoat?draftLegCoatMask(THREE,rig,mesh):null;
     if(legMask)counts.legCoatVertices=legMask.vertices;
     if(softenNativeCoat(material,rig.nativeNeutralCoat,legMask))counts.softCoat++;
     const rest=prepareCoatRestPosition(THREE,rig,mesh);
-    if(layerNativeCoatFibers(material,rest))counts.coatFiberVertices+=rest.vertices;
+    if(rest&&(rig.horseCoat=applyHorseCoatSurface({THREE,material,geometry:mesh.geometry,rest:rest.attribute,eyes:eyeCentres(THREE,rig)})))counts.coatFiberVertices+=rest.vertices;
    }else if(role==='hair'){
     // Lift only naturally dark source pigment, without flattening the hair map.
     // Saved mane/tail dyes run later and keep their exact selected colors.
     const luminance=material.color.r*.2126+material.color.g*.7152+material.color.b*.0722;
     material.color.multiplyScalar(1+finish.darkLift*(1-Math.min(1,Math.max(0,luminance)/.25)));
+    material.anisotropy=finish.anisotropy;
     if(material.alphaTest>0){material.alphaTest=Math.min(material.alphaTest,finish.alphaCutoff);material.alphaToCoverage=true;}
    }else if(role==='eye'){
-    // The shared eye atlas is a pale silver iris, not a white sclera. A warm
-    // dark tint preserves its radial fibers and horizontal pupil; the small
-    // ring remains brown while a tiny corneal glint and the physical tear film
-    // provide readable highlights, without replacing the source pupil.
+    // The shared atlas is a silver-blue iris that reads as a brown swirl when
+    // tinted. Draw a horse's own eye instead: iris fibres, level pupil, tears.
     material.color.set(finish.color);material.clearcoat=finish.clearcoat;material.clearcoatRoughness=finish.clearcoatRoughness;
-    finishNativeEye(material);
+    applyHorseEyeSurface({THREE,material,geometry:mesh.geometry});
    }
    // Surface properties survive clone(). The coat hook chains prior artwork
    // and is itself chained by saved-color/marking customization.
@@ -196,4 +144,35 @@ export function applyNativeHorseMaterials({THREE,rig,enabled=true}={}){
   }
  });
  const summary={version:NATIVE_HORSE_MATERIAL_VERSION,...counts};rig.nativeMaterialPolish=summary;return summary;
+}
+/** Centres of both eyeballs on the resting horse, for the dark bare lid skin. */
+function eyeCentres(THREE,rig){
+ const out=[];rig.scene.traverse(mesh=>{if(!mesh.isSkinnedMesh||nativeHorseMaterialRole(Array.isArray(mesh.material)?mesh.material[0]:mesh.material)!=='eye')return;
+  const p=new THREE.Vector3(),toRest=new THREE.Matrix4().copy(rig.scene.matrixWorld).invert().multiply(mesh.matrixWorld),sum=[[0,0,0,0],[0,0,0,0]];
+  for(let i=0;i<mesh.geometry.attributes.position.count;i++){mesh.getVertexPosition(i,p).applyMatrix4(toRest);const s=sum[p.x>-.05?1:0];s[0]+=p.x;s[1]+=p.y;s[2]+=p.z;s[3]++;}
+  for(const s of sum)if(s[3])out.push([s[0]/s[3],s[1]/s[3],s[2]/s[3]]);});
+ return out;
+}
+/** Second pass, once fantasy artwork and grooms own their materials: every hair
+ * mesh gets strand shading, and artwork that replaced the coat gets hair again. */
+export function finishNativeHorseSurfaces({THREE,rig,enabled=true}={}){
+ if(!enabled||!THREE||!rig?.nativeMaterialPolish||!rig.skin)return null;
+ const rest=rig.skin.geometry.attributes.nativeCoatRest,fantasy=rig.fantasyAppearance;let hair=0;
+ if(rest&&fantasy&&!fantasy.dragon)applyHorseCoatSurface({THREE,material:rig.skin.material,geometry:rig.skin.geometry,rest,look:{dust:.10,dapple:.03,soft:0}});
+ rig.scene.updateMatrixWorld(true);const eyes=eyeCentres(THREE,rig);
+ rig.scene.traverse(mesh=>{
+  if(!mesh.isSkinnedMesh||mesh===rig.skin||mesh.geometry.attributes.position.count!==rig.profile.hairVertexCount&&!mesh.userData.nativeEquestrianGroom&&!mesh.userData.nativeFjordCrest)return;
+  for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material])if(finishNativeHairMesh({THREE,rig,mesh,material,rest,eyes}))hair++;
+ });
+ return {hair};
+}
+export function finishNativeHairMesh({THREE,rig,scene=rig?.scene,skin=rig?.skin,mesh,material=mesh?.material,rest=skin?.geometry.attributes.nativeCoatRest,eyes}={}){
+ if(!rest||!material?.isMeshPhysicalMaterial)return false;const finish=NATIVE_HORSE_MATERIAL_FINISH.hair;
+ material.roughness=Math.min(material.roughness,finish.roughness+.06);material.specularIntensity=finish.specularIntensity;material.envMapIntensity=finish.envMapIntensity;material.anisotropy=finish.anisotropy;
+ return !!applyHorseHairSurface({THREE,material,mesh,body:skin,frame:scene,bodyRest:rest,eyes,along:mesh.userData.nativeFjordCrest?'u':'v'});
+}
+/** Called with the horse's current colours whenever they change. */
+export function setNativeHorsePoints({THREE,rig,body,mane,mark}={}){
+ const u=rig?.horseCoat?.uniforms;if(!u||!body||!mane)return 0;const on=rig.fantasyAppearance||mark==='points'?0:naturalPointStrength(THREE,body,mane)*.92;
+ u.hcDapple.value=mark==='dapple'?.13:HORSE_COAT_LOOK.dapple;u.hcPoints.value=on;u.hcPointColor.value.set(mane).lerp(new THREE.Color('#1b1410'),.5);return on;
 }
