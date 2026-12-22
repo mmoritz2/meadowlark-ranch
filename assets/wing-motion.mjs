@@ -6,13 +6,13 @@
  * high and full and are never quite still: they ride on the breath, are shaken out and settled again, and open half
  * way when somebody the horse likes comes near. */
 const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,ease=(v,to,rate,dt)=>v+(to-v)*(1-Math.exp(-rate*dt)),bell=(t,up,hold,down)=>{const s=x=>{x=clamp(x);return x*x*(3-2*x);};return s(t/up)*(1-s((t-up-hold)/down));};
-export const WING_PACE=Object.freeze({cruiseHz:.58,climbHz:.86,openS:.62,foldS:1.55,greetS:3.6});
+export const WING_PACE=Object.freeze({cruiseHz:.58,climbHz:.86,openS:.62,foldS:1.55,greetS:3.6,yieldS:.95});
 
 export function createWingMotion({seed=.5}={}){
  let r=Math.floor(seed*2147483646)+1;const rnd=()=>{r=r*48271%2147483647;return r/2147483647;};
  const m={open:0,beat:0,ride:0,run:0,show:0,amp:0,glide:0,flare:0,breath:0,bob:0,ruffle:0,wave:0,bank:0,speed:0,snug:0};
  let time=rnd()*20,air=0,ground=9,altitude=null,rise=0,strokes=4,rest=0,act=null,landedFrom=false,next=3+rnd()*6,greeted=-60,held=false,phase=.98,effort=.6;
- const begin=(name,length,size=1)=>{act={name,t:0,length,size};};
+ const begin=(name,length,size=1)=>{act={name,t:0,length,size,from:m.show};};
  function update(dt,s={}){
   dt=clamp(Number(dt)||0,0,.1);time+=dt;
   const flying=!!s.flying,aloft=flying||s.grounded===false,mps=Math.abs(Number(s.speedMps)||0),ridden=!!s.ridden;
@@ -42,16 +42,18 @@ export function createWingMotion({seed=.5}={}){
   m.breath=Math.sin(time*TAU/4.4)*(1-.5*m.run);
   m.bob=ease(m.bob,aloft||mps<.35?0:Math.sin((Number(s.phase01)||0)*TAU*(mps>6?1:2))*(.35+.65*m.speed),14,dt);
   if(!act&&standing&&ground>2.2){next-=dt;if(next<=0){next=9+rnd()*12;const n=rnd();n<.50?begin('shuffle',1.5):n<.86?begin('ruffle',1.7):begin('stretch',WING_PACE.greetS,ridden||s.indoors?.30:.75);}}
-  if(!standing&&act&&act.name!=='settle')act.length=Math.min(act.length,act.t+.5);
+  // Called away in the middle of it, the horse lets the wings down in her own time.
+  if(!standing&&act&&act.name!=='settle'&&act.name!=='yield')begin('yield',WING_PACE.yieldS);
   // Down again, they are shaken into place once the fold is done.
   if(!aloft&&ground-dt<WING_PACE.foldS&&ground>=WING_PACE.foldS&&air===0&&landedFrom)begin('settle',1.2);
   landedFrom=aloft||landedFrom&&ground<WING_PACE.foldS;
   let show=0,ruffle=0;
-  if(act){act.t+=dt;const t=act.t,q=act.name;
-   if(q==='stretch')show=act.size*bell(t,1.15,1.05,1.4);
-   else if(q==='shuffle'){show=.13*bell(t,.35,.05,.7)+.05*bell(t-.75,.2,.05,.4);ruffle=.35*bell(t-.5,.2,.2,.5);m.wave=clamp(t/1.2);}
-   else if(q==='ruffle'){ruffle=bell(t,.25,.7,.6);m.wave=clamp((t-.1)/1.3);show=.05*bell(t,.3,.5,.6);}
-   else if(q==='settle'){ruffle=.6*bell(t,.2,.2,.7);m.wave=clamp(t);show=.08*bell(t,.25,0,.6);}
+  if(act){act.t+=dt;const t=act.t,q=act.name,rest=act.from*(1-bell(t,act.length,1,1));       // whatever was still held up when this began
+   if(q==='stretch')show=Math.max(rest,act.size*bell(t,1.15,1.05,1.4));
+   else if(q==='yield')show=rest;
+   else if(q==='shuffle'){show=Math.max(rest,.13*bell(t,.35,.05,.7)+.05*bell(t-.75,.2,.05,.4));ruffle=.35*bell(t-.5,.2,.2,.5);m.wave=clamp(t/1.2);}
+   else if(q==='ruffle'){ruffle=bell(t,.25,.7,.6);m.wave=clamp((t-.1)/1.3);show=Math.max(rest,.05*bell(t,.3,.5,.6));}
+   else if(q==='settle'){ruffle=.6*bell(t,.2,.2,.7);m.wave=clamp(t);show=Math.max(rest,.08*bell(t,.25,0,.6));}
    if(t>=act.length)act=null;}
   m.show=ease(m.show,show,16,dt);m.ruffle=ease(m.ruffle,ruffle,20,dt);
   return m;

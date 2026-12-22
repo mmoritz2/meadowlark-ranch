@@ -1,6 +1,6 @@
 // Shared fantasy horse artwork, extracted from the ranch renderer.
 import {fantasyPaint,paintFantasyCoat} from './fantasy-coat-paint.js?v=creatures-1';
-import {createFeatheredWings} from './feathered-wings.js?v=proud-wings-1';
+import {createFeatheredWings} from './feathered-wings.js?v=proud-wings-2';
 const FANTASY_CFG={
  fire:  {ramp:['#2a0c04','#d23a10','#ffd24a'], glow:0.85, rough:0.82},
  galaxy:{ramp:['#0a0818','#3a2a72','#caa8ff'], glow:0.8,  rough:0.78},

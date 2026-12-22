@@ -4,7 +4,7 @@
  * overhanging brows, hooked beak, cere, wet eyes), a ruff of separate feathers that rides on the neck's own skin
  * weights, ear tufts, and the same layered wings the winged horses have, in small.
  * gryphlingBody() builds it once, when the file loads; gryphlingWings() gives each cub its pair. */
-import {createFeatheredWings} from './feathered-wings.js?v=proud-wings-1';
+import {createFeatheredWings} from './feathered-wings.js?v=proud-wings-2';
 const clamp01=v=>v<0?0:v>1?1:v,ss=(a,b,x)=>{const t=clamp01((x-a)/(b-a));return t*t*(3-2*t);},hash=i=>{const s=Math.sin(i*127.1+11.7)*43758.5453;return s-Math.floor(s);};
 const HEAD=.050,WING=.27;   // the skull's radius and the wings' size, in the cat's own units (it stands .37 high)
 
