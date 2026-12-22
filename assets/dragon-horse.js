@@ -94,7 +94,7 @@ export function createDragonHorse({THREE,inst}={}){
    const want=flying?1:open?.9:show>0?.62:rearing?.55:jump?.30:0;openness=dt>0?ease(openness,want,dt,want>openness?(flying?5.5:4):2.6):want;if(openness<.002&&!want)openness=0;
    // Strong strokes to leave the ground and to climb; long glides once there is speed and height.
    since=flying?since+dt:0;const work=flying?clamp01(1-since/2.4)+clamp01(climb/3)+clamp01(1-speed/9)*.7+(landing?.5:0):0,soar=flying&&since>2.6&&speed>7&&climb<1.2&&!landing?clamp01(.5+.9*Math.sin(time*.42+1.1)+.4*Math.sin(time*.23)):0;
-   glide=ease(glide,soar,dt,1.6);amp=ease(amp,flying?.52+.40*clamp01(work):open||rearing||show>0?.20:0,dt,3.5);flare=ease(flare,landing?1:0,dt,2.6);const room=ridden||saddles.some(seen)?1:0;ride=dt>0?ease(ride,room,dt,3):room;
+   glide=ease(glide,soar,dt,1.6);amp=ease(amp,flying?.52+.40*clamp01(work):open||rearing||show>0?.20:0,dt,3.5);flare=ease(flare,landing?1:0,dt,2.6);const room=ridden?1:saddles.some(seen)?.6:0;ride=dt>0?ease(ride,room,dt,3):room;
    beat=(beat+dt*(flying?.92+.42*clamp01(work):openness>.05?.55:0))%1;heat=Math.max(0,heat-dt*1.7);
    aloft=dt>0?ease(aloft,flying&&!(landing&&high<1.6)?1:0,dt,3.2):aloft;if(aloft<.001&&!flying)aloft=0;legs?.update(aloft*aloft*(3-2*aloft),time,Math.sin(beat*6.2832)*amp);
    const far=distance>34,middle=distance>13;if((far?'simple':'full')!==level){level=far?'simple':'full';armour.geometry=parts.armour[level];}wings.use(distance>55?'far':middle?'middle':'near');
@@ -116,7 +116,7 @@ export function flightBody(THREE,{root,jump,gallop}={}){
  for(const [clip,part] of [[jump,/^(upperarm|lowerarm|hand|fingers)_/],[gallop,/^(upperleg|lowerleg|foot|toes)_/]])for(const track of clip.tracks){
   const dot=track.name.lastIndexOf('.'),name=track.name.slice(0,dot),kind=track.name.slice(dot+1);if(!part.test(name)||kind!=='quaternion'&&kind!=='position')continue;const bone=root.getObjectByName(name);if(!bone)continue;
   const right=/_r(_|$)/.test(name),front=clip===jump,at=front?.42:right?.355:.475,top=kind==='quaternion'&&/^upper(arm|leg)_[lr]_\d+$/.test(name);
-  entry(bone,kind,track.createInterpolant().evaluate(at*clip.duration),top?{turn:front?(right?-.10:.06):(right?.62:.40),sway:front?.05:.07,shift:right?.9:-.5}:null);}
+  entry(bone,kind,track.createInterpolant().evaluate(at*clip.duration),top?{turn:front?(right?-.10:.06):(right?.50:.31),sway:front?.05:.07,shift:right?.9:-.5}:null);}
  for(const [name,turn] of [['tail_01_0367',.34],['tail_02_0368',.30],['tail_03_0369',.24]]){const bone=root.getObjectByName(name);if(bone)entry(bone,'quaternion',null,{turn,sway:.07,shift:turn*9});}
  const extra=new THREE.Quaternion();
  return {count:list.length,update(w,time,stroke){

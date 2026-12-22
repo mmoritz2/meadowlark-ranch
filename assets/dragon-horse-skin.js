@@ -12,7 +12,7 @@ float dhN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mi
 export const DRAGON_HORSE_PALETTES=Object.freeze({
  emberdrake:{main:'#541410',dark:'#151011',accent:'#a86a3c',web:'#9c3509',glow:'#ff6a1a',horn:'#8f8272',root:'#191313',eye:'#f08a1c',mouth:'#4a1714'},
  verdant:{main:'#1b4d40',dark:'#0b1817',accent:'#94885a',web:'#3f5f26',glow:'#a4d84e',horn:'#a08c68',root:'#241c13',eye:'#d9bb3e',mouth:'#3d2524'},
- frostdrake:{main:'#6b8ca4',dark:'#21333f',accent:'#c3d3da',web:'#3c7596',glow:'#7fd4ff',horn:'#c3d6de',root:'#3f5c6a',eye:'#6fd0f4',mouth:'#39323f'},
+ frostdrake:{main:'#66899f',dark:'#2f4756',accent:'#c3d3da',web:'#3c7596',glow:'#7fd4ff',horn:'#c3d6de',root:'#3f5c6a',eye:'#6fd0f4',mouth:'#39323f'},
 });
 const PARS=`uniform vec3 dhMain,dhDark,dhAccent,dhWeb,dhGlow,dhHorn,dhRoot,dhMouth;uniform sampler2D dhMask,dhVeins;uniform float dhTime,dhHeat,dhFold,dhFrost;varying vec4 vDh;varying vec3 vDhRest;
 `+NOISE+`float dhKeep(vec3 q){vec3 w=fwidth(q);return 1.0-smoothstep(.07,.24,max(w.x,max(w.y,w.z)));}                       // grain is left out before a grain is smaller than a few dots
@@ -93,7 +93,8 @@ function wire(shader,uniforms,skinned){
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=dhLight;')
   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n if(dhK>2.5&&dhK<3.5){material.specularColor*=.55;material.specularF90=.16;}')   // leather does not mirror the sky at a flat angle
   .replace('#include <aomap_fragment>',`#include <aomap_fragment>
- reflectedLight.indirectDiffuse*=dhAo;reflectedLight.indirectSpecular*=dhAo*mix(.25,1.0,dhEdge);reflectedLight.directSpecular*=mix(.35,1.0,dhEdge);`)
+ reflectedLight.indirectDiffuse*=dhAo;reflectedLight.indirectSpecular*=dhAo*mix(.25,1.0,dhEdge);reflectedLight.directSpecular*=mix(.35,1.0,dhEdge);
+ if(dhK>2.5&&dhK<3.5){reflectedLight.indirectSpecular*=.35;reflectedLight.directSpecular*=.55;}`)
   .replace('#include <opaque_fragment>',`
  #if NUM_DIR_LIGHTS > 0
  if(dhThin>0.0){float through=max(0.0,-dot(normal,directionalLights[0].direction));                // the sun behind the skin
@@ -105,9 +106,9 @@ function wire(shader,uniforms,skinned){
 export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
  const u={dhTime:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth'])u['dh'+k]={value:new THREE.Color()};
- const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.15,1.15);m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-3-'+skinned;return m;};
+ const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.15,1.15);m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-4-'+skinned;return m;};
  const hide=make('Body',true),wing=make('Wing',false);
- const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:.8});
+ const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{deIris:eyeLight,deHeat:u.dhHeat});
   shader.vertexShader='attribute vec4 dhLook;varying vec3 vLook;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLook=dhLook.xyz*1.5;');
@@ -119,7 +120,7 @@ export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
  vec3 glowing=iris*front*(1.0-slit)*(1.0-smoothstep(.55,.80,r));diffuseColor.rgb=mix(vec3(.010,.007,.006),iris,front);`)
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=glowing*(.16+.9*deHeat);');
  };
- eye.customProgramCacheKey=()=>'dragon-horse-eye-2';
+ eye.customProgramCacheKey=()=>'dragon-horse-eye-3';
  const c=new THREE.Color(),hsl={};
  function tint(p=palette,custom={}){
   for(const k of ['main','dark','accent','web','glow','horn','root','mouth'])u['dh'+k[0].toUpperCase()+k.slice(1)].value.set(p[k]);eyeLight.value.set(p.eye);

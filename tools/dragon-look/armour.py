@@ -217,9 +217,9 @@ class Armour:
                 for k in range(count):
                     th = k / count * 2 * np.pi; d = np.array([np.sin(th), 0, np.cos(th)]); y = .083 - .012 * -np.cos(th) - .010; y = .100 - .020 * (1 - np.cos(th)) / 2 * 1.0 + .0; hit = self.S.ray(c + [0, y, 0] + d * .22, -d)
                     if not len(hit): continue
-                    p = hit[0]; _, n, _ = self.S.nearest(p); w = self.skin_weight(p, .02); self.scale(p, n[0], -UP + d * .2, 0.044, .0165, .0075, w, k * .39 + front * .1, kind=SHIELD, rows=5, cols=5, point=.7)
+                    p = hit[0]; _, n, _ = self.S.nearest(p); w = self.skin_weight(p, .02); self.scale(p, n[0], -UP + d * .1, 0.050, .0225, .0080, w, k * .39 + front * .1, kind=SPIKE, rows=5, cols=5, point=.45, sink=.002)
                 for k, (y, long) in enumerate([(.172, .080), (.215, .112), (.262, .092), (.305, .060)]):
-                    ring = P[np.abs(P[:, 1] - y) < .025]; cc = np.array([(ring[:, 0].min() + ring[:, 0].max()) / 2, y, (ring[:, 2].min() + ring[:, 2].max()) / 2]); hit = self.S.ray(cc + BACK * .25, -BACK); p = hit[0]; _, n, _ = self.S.nearest(p); self.spike(p, BACK + UP * .55, UP * .9 + BACK * .3, long, .0150, self.skin_weight(p, .02), k * .31, flat=.6, bend=.45)
+                    ring = P[np.abs(P[:, 1] - y) < .025]; cc = np.array([(ring[:, 0].min() + ring[:, 0].max()) / 2, y, (ring[:, 2].min() + ring[:, 2].max()) / 2]); hit = self.S.ray(cc + BACK * .25, -BACK); p = hit[0]; _, n, _ = self.S.nearest(p); self.spike(p, BACK + UP * .25, UP * .9 + BACK * .55, long, .0155, self.skin_weight(p, .02), k * .31, flat=.62, bend=.62, sink=1.5, rows=8)
 
     def build(self):
         for q in ('lyre', 'fork', 'lance'): self.horns(q); self.crest(q)
