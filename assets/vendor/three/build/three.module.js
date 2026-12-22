@@ -29706,6 +29706,48 @@ class WebGLRenderer {
 
 		}
 
+		// Programs for objects that have not been drawn yet (program-warmup.mjs). Only starts
+		// them: nothing here waits for the driver.
+		this.upcoming = null;
+
+		function startUpcoming( scene, camera, upcoming ) {
+
+			const end = performance.now() + upcoming.milliseconds;
+
+			do {
+
+				const object = upcoming.next();
+				if ( object === null ) break;
+				if ( object.layers.test( camera.layers ) === false ) continue;
+
+				const list = Array.isArray( object.material ) ? object.material : [ object.material ];
+
+				for ( const material of list ) {
+
+					if ( ! material || material.visible === false ) continue;
+
+					if ( material.transparent === true && material.side === DoubleSide && material.forceSinglePass === false ) {
+
+						material.side = BackSide;
+						getProgram( material, scene, object );
+						material.side = FrontSide;
+						getProgram( material, scene, object );
+						material.side = DoubleSide;
+
+					} else {
+
+						getProgram( material, scene, object );
+
+					}
+
+					properties.get( material ).__version = - 1;
+
+				}
+
+			} while ( performance.now() < end );
+
+		}
+
 		this.compile = function ( scene, camera, targetScene = null ) {
 
 			if ( targetScene === null ) targetScene = scene;
@@ -29983,6 +30025,7 @@ class WebGLRenderer {
 			// render scene
 
 			currentRenderState.setupLights( _this._useLegacyLights );
+			if ( _this.upcoming !== null && _this.upcoming.scene === scene && _this.upcoming.milliseconds > 0 ) startUpcoming( scene, camera, _this.upcoming );
 
 			if ( camera.isArrayCamera ) {
 
