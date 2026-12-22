@@ -61,7 +61,7 @@ export function install(G){
   else{const k=wearSlot(i);if(!k)return false;S.sync(s=>{s.boutique.wear[k]=id;});apply();}
   if(!quiet){G.sChime&&G.sChime();toast(i.name+' on.');}return true;}
  function off(id){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='horse'){const ok=G.mastery.wearAcc(i.slot,'off');if(TACKY(i.slot))retack();return ok;}if(i.kind==='outfit'){S.sync(s=>{Object.assign(s.rider,s.boutique.before||{outfit:'riding',shirt:null,pants:null,boots:null,helmet:null});});dress();return true;}const k=wearSlot(i);S.sync(s=>{if(s.boutique&&s.boutique.wear[k]===id)delete s.boutique.wear[k];});apply();return true;}
- function dress(){const R=player.rider,s=fresh();if(G.wardrobe&&R&&!G.wardrobe.applyRiderLook(R,G.wardrobe.fitOf(s)))G.horse.reloadHorses();gearKey='';}
+ function dress(){if(G.wardrobe)G.wardrobe.applyLocal();gearKey='';}   // through the wardrobe, which otherwise puts its remembered look straight back
  function place(id){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='building'){G.hidePanels&&G.hidePanels();U.openBuild();toast('Pick one of your plots under Land, then choose '+i.name+'.');return true;}G.ranchSys.startPlace(id);return G.ranchSys.build.type===id;}
 
  /* ---- arena fences ---- */

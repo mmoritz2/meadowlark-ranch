@@ -10,6 +10,7 @@ read the same file.
 | Shelf, buying, saving, wearing | `assets/features/boutique.js` |
 | Decorations, buildings, arena fences | `assets/boutique-decor.js` (drawn with `assets/boutique-kit.js`) |
 | Rugs, wraps, plaits, hat covers, collars | `assets/boutique-wear.js` |
+| Measuring a pet's neck for its collar | `assets/boutique-neck.mjs` (tested by `tools/test-boutique-neck.mjs`) |
 | Saddle pads and bridles | colours in the item list, drawn by the game's own fitted tack |
 | Riding trails, photo frames | `assets/boutique-trails.js`, `assets/boutique-frames.js` |
 | Pictures of the items | `assets/boutique/<id>.webp`, photographed from the real models |
