@@ -1,4 +1,4 @@
-import {verifyNativeRidingGroom} from './native-riding-groom.mjs?v=native-riding-locks-1';
+import {verifyNativeRidingGroom} from './native-riding-groom.mjs?v=horse-surface-1';
 // Hair-only inertial response on the verified native WildMesh skin.
 import {createFrameGroomInertia} from './frame-inertia.mjs?v=native-secondary-1';
 import {NATIVE_GROOM_PROFILE_IDS,NATIVE_GROOM_HIERARCHY,NATIVE_GROOM_AUDIT} from './native-groom-controls.mjs?v=native-secondary-1';

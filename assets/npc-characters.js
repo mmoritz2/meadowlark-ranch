@@ -1,5 +1,6 @@
 /* Nearby townspeople reuse the game's CC0 Quaternius rider bodies, clothes and native clips.
    This helper never changes the interactable root, quest data, labels or collision geometry. */
+import {renderDetail} from './render-detail.mjs?v=render-detail-1';
 import {createGroundSupport} from './rider-ground-support.js?v=rider-fit74-20261010';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const npcAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -147,7 +148,7 @@ export function createNPCCharacters({THREE,riderLibrary,limit=12,buildRadius=55,
     updateShadows(r);active++;if(!furthest||r.distance>furthest.distance)furthest=r;
     r.rig.root.visible=r.entry.g.visible&&r.distance<keepRadius;
     r.elapsed+=dt;const talking=talkingId===r.entry.def.id;
-    if(r.distance<keepRadius&&r.elapsed>=npcUpdateInterval(r.distance,talking)){
+    if(r.distance<keepRadius&&r.elapsed>=(!talking&&renderDetail(r.rig.root)?.shown===false?1/6:npcUpdateInterval(r.distance,talking))){
      pose(r,Math.min(r.elapsed,.25),talking,player);r.elapsed=0;
     }
    }else if(ready&&!r.failed&&r!==pending&&r.distance<buildRadius&&(!best||r.distance<best.distance))best=r;

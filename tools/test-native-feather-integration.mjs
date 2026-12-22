@@ -4,6 +4,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
+// The queue asks how closely an actor is watched. None is registered here, so
+// every horse counts as near and is updated on every tick, as before.
+import {dueForDetail} from '../assets/render-detail.mjs';
 
 const source=fs.readFileSync(new URL('../assets/game-hero-horse.js',import.meta.url),'utf8');
 function section(start,end){
@@ -20,8 +23,8 @@ const production=[
 ].join('\n');
 const events=[],created=[],createdFlowing=[],motionOptions=[];
 let finishSource=()=>{};
-const make=new Function('createNativeRidingGroom','createNativeDraftFeathers','createNativeFlowingGroom','finishNativeSourceGrooms','createNativeHorseMotion','captureNativeActionSeat','tickNativeHorse',production+'\nreturn {nativeGroomFacade,initGameHero,tickGameHero,disposeMountedRig,finishNativeHorseGrooms};');
-const api=make(
+const make=new Function('dueForDetail','createNativeRidingGroom','createNativeDraftFeathers','createNativeFlowingGroom','finishNativeSourceGrooms','createNativeHorseMotion','captureNativeActionSeat','tickNativeHorse',production+'\nreturn {nativeGroomFacade,initGameHero,tickGameHero,disposeMountedRig,finishNativeHorseGrooms};');
+const api=make(dueForDetail,
  ()=>null, // This queue spy keeps the separate riding geometry boundary inert.
  ({scene,profile})=>{
   if(profile?.noFeathers)return null;

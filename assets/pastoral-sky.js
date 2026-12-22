@@ -17,7 +17,7 @@ export function createPastoralSky(THREE) {
     uniforms: {
       cloudField:{value:cloudNoiseTexture},cloudSteps:{value:12},
       sunPosition: {value: new THREE.Vector3(0.4, 0.7, 0.3)},
-      day: {value: 1}, golden: {value: 0}, night: {value: 0}, rain: {value: 0}, time: {value: 0},
+      day: {value: 1}, golden: {value: 0}, night: {value: 0}, rain: {value: 0}, time: {value: 0}, gain: {value: 1},
       zenith: {value: color('#347fae')}, horizon: {value: color('#afd0e1')},
       dusk: {value: color('#edb18a')}, darkTop: {value: color('#09162e')},
       darkHorizon: {value: color('#253857')}
@@ -28,7 +28,7 @@ export function createPastoralSky(THREE) {
         gl_Position=p.xyww;}`,
     fragmentShader: `varying vec3 vDirection;
       uniform vec3 sunPosition,zenith,horizon,dusk,darkTop,darkHorizon;
-      uniform float day,golden,night,rain,time;uniform sampler2D cloudField;uniform int cloudSteps;
+      uniform float day,golden,night,rain,time;uniform float gain;uniform sampler2D cloudField;uniform int cloudSteps;
       // The cloud field is world-anchored, so the main and reflected camera see
       // the same sky. Smooth deterministic samples replace per-pixel ray jitter.
       vec2 fieldNoiseChannels(vec2 p){
@@ -83,7 +83,9 @@ export function createPastoralSky(THREE) {
         vec3 lit=highLayer?vec3(.82,.88,.93):mix(vec3(.62,.70,.79),vec3(.96,.97,.98),1.-body*.52);
         lit+=vec3(sideLight);
         lit+=mix(vec3(.07,.06,.04),vec3(.086,.042,.055),highLayer?.42:0.)*pow(max(dot(d,sd),0.),12.);
-        lit=mix(lit,lit*vec3(1.14,.83,.66),golden*.70);
+        // Low sun: clouds burn near it and turn mauve on the far side.
+        float facing=dot(d,sd)*.5+.5;
+        lit=mix(lit,lit*mix(vec3(.86,.72,.84),vec3(1.30,.80,.48),facing*facing),golden*.85);
         lit=mix(vec3(.008,.014,.027),lit,daylight);
         lit*=1.-rain*.28;
         return vec4(lit*alpha,alpha);
@@ -91,8 +93,11 @@ export function createPastoralSky(THREE) {
       void main(){
         vec3 d=normalize(vDirection);
         float h=pow(max(d.y,0.0),0.54);
-        vec3 sky=mix(horizon,zenith,smoothstep(0.0,0.80,h));
-        sky=mix(sky,dusk,golden*pow(1.0-h,3.0)*0.72);
+        // Low sun: the warm band hugs the horizon, widest toward the sun, so
+        // blue still shows from the saddle.
+        float toSun=dot(d,normalize(sunPosition))*.5+.5;
+        vec3 sky=mix(horizon,zenith,smoothstep(0.0,mix(0.80,0.56,golden),h));
+        sky=mix(sky,dusk,golden*pow(1.0-h,3.0)*mix(.35,.85,toSun*toSun));
         float daylight=smoothstep(0.0,0.55,day);
         sky=mix(mix(darkHorizon,darkTop,h),sky,daylight);
         vec3 sd=normalize(sunPosition);
@@ -106,9 +111,12 @@ export function createPastoralSky(THREE) {
         float sunDot=max(dot(d,normalize(sunPosition)),0.0);
         sky+=vec3(0.18,0.14,0.09)*pow(sunDot,18.0)*day*(1.0-rain)*(1.-cloud);
         sky=mix(sky,vec3(1.0,0.91,0.68),smoothstep(0.99976,0.99987,sunDot)*day*(1.0-rain)*(1.-cloud));
+        // Clear sky holds a deep, clean blue; cloud and haze stay neutral.
         float l=dot(sky,vec3(0.2126,0.7152,0.0722));
-        sky=mix(sky,vec3(l)*0.72,rain*0.62);
-        gl_FragColor=vec4(sky,1.0);
+        float blue=smoothstep(.10,.45,(sky.b-max(sky.r,sky.g))/max(sky.b,.001))*daylight*(1.-golden)*(1.-rain);
+        sky=max(mix(vec3(l),sky,1.+.20*blue),0.)*(1.-.12*blue);
+        sky=mix(sky,vec3(l)*0.80,rain*0.82);
+        gl_FragColor=vec4(sky*gain,1.0);
         #include <colorspace_fragment>
       }`
   });
