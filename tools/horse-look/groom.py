@@ -113,7 +113,7 @@ def comb(H, B, breed, budget, seed=21):
     g = breed['groom']; rng = np.random.default_rng(seed); S = Surface(B, H); C = Coil(); J = B['field'].carried['joints']; noise = lambda s, f, ph: np.sin(s * f + ph) * .6 + np.sin(s * f * 2.3 + ph * 1.7) * .4
     prof = lambda t: np.interp(t, *ROOTED); old = lambda t: np.interp(t, [0, .12, .3, .7, .88, 1], [.62, .86, 1, .96, .74, .30])
     # --- mane ------------------------------------------------------------------
-    m = g['mane']; poll = (J['ear_01_l_051'] + J['ear_01_r_055']) / 2; here = B['field'].shift(.4)[2] if breed.get('frame') else 0; crest = Crest(S, B['field'], m['start'] + here, poll[2] - .046, m['cap']); N = m['locks']; left = int(round(N * m['left'])); parts_ = [(even(k, rng), sgn) for k, sgn in ((left, 1), (N - left, -1))]
+    m = g['mane']; poll = (J['ear_01_l_051'] + J['ear_01_r_055']) / 2; here = B['field'].shift(.4)[2] if breed.get('frame') else 0; crest = Crest(S, B['field'], m['start'] + here, poll[2] - m.get('top', .046), m['cap']); N = m['locks']; left = int(round(N * m['left'])); parts_ = [(even(k, rng), sgn) for k, sgn in ((left, 1), (N - left, -1))]
     s = np.concatenate([a[0][0] for a in parts_]); layer = np.concatenate([a[0][1] for a in parts_]); side = np.concatenate([np.full(len(a[0][0]), a[1]) for a in parts_]); at, tang, up = crest.at(s)
     # the parting itself: every lock starts beyond it on the far side and crosses over, the under coat nearest
     q = at + np.stack([-side * (.019 - .020 * layer), np.full(N, .02), np.zeros(N)], 1); _, i = S.tree.query(q); soft = smooth(.0, .20, s); root = S.p[i] - S.n[i] * (.003 + .006 * (1 - soft))[:, None]
@@ -129,9 +129,15 @@ def comb(H, B, breed, budget, seed=21):
     first = up * (m['lift'] * rng.uniform(.5, 1., N) * (.15 + .85 * smooth(0, .30, s)))[:, None] + np.stack([side * (.95 + .3 * rng.random(N)), np.zeros(N), np.zeros(N)], 1) + tang * rng.normal(0, .07, N)[:, None]
     # nothing may reach back under the saddle: each lock has its own line in front of the pad
     pad = np.minimum(m['pad'] + here + .11 * rng.random(N) ** 1.3 * smooth(.05, .35, s), root[:, 2] - .012); order = np.arange(N) % 2 == 0
+    # the front of the neck, the throat and the cheek stay free: locks from the upper neck run back along it, not down over the jaw
+    room = np.interp(s, [0, .5, 1], [1, 1, .86]) * (rng.uniform(.52, 1.04, N) if hank is None else (rng.uniform(.62, 1.0, len(mid))[hank] * rng.uniform(.86, 1.08, N)))
+    if m.get('free'): first = first - tang * (.95 * smooth(.45, .95, s) * rng.uniform(.8, 1.1, N))[:, None]
+    def behind(p, k, ease_=.42):
+        r = p[:, [2, 1]] - np.c_[crest.z, crest.y][(i := crest.tree.query(p[:, [2, 1]])[1])]; along = crest.d[i] / crest.d[-1]; deep = -(r * crest.up[i]).sum(1); most = np.interp(along, [.30, .50, .70, 1], [.70, .34, m['free'][1], m['free'][0]]) * room[k]
+        out = p.copy(); out[:, [2, 1]] += crest.up[i] * (np.maximum(deep - most, 0) * ease_)[:, None]; return out
     for cols, pick in ((3, order), (2, ~order)):
         k = np.where(pick)[0]; rows = m['rows'] + (3 if cols == 2 else 0)
-        fine = rows * 3 - 2; L = hang(S, root[k], first[k], length[k], fine, .003 + layer[k] * m['depth'], np.tile([0, -.15, m.get('sweep', .10)], (len(k), 1)) + np.stack([side[k] * .5, k * 0 - .3, k * 0 + .15], 1) * (1 - smooth(.02, .30, s[k]))[:, None], weight=.62 / 1.6, keep=.74, back=pad[k], side=side[k], sub=1)
+        fine = rows * 3 - 2; L = hang(S, root[k], first[k], length[k], fine, .003 + layer[k] * m['depth'], np.tile([0, -.15, m.get('sweep', .10)], (len(k), 1)) + np.stack([side[k] * .5, k * 0 - .3, k * 0 + .15], 1) * (1 - smooth(.02, .30, s[k]))[:, None], weight=.62 / 1.6, keep=.74, back=pad[k], side=side[k], sub=1, guide=(lambda p, k=k: behind(p, k)) if m.get('free') else None)
         # points sit closer together near the root, where a lock has to bend over the ridge of the neck
         g_ = (np.linspace(0, 1, rows) ** 1.5) * (fine - 1); lo = np.minimum(g_.astype(int), fine - 2); fr = (g_ - lo)[None, :, None]; L = L[:, lo] * (1 - fr) + L[:, lo + 1] * fr
         # a lock caught on the ridge would run along it like a wire: give it its neighbour's fall instead
@@ -145,6 +151,7 @@ def comb(H, B, breed, budget, seed=21):
                 e = hank[k] == b; along = unit(tang[k][e].mean(0)); q = (L[e] * along).sum(2); L[e] += along * ((q.mean(0) - q) * (m.get('gather', .5) * t)[None] * rng.uniform(.6, 1.1, (e.sum(), 1)))[..., None]
         a = np.repeat(tang[k][:, None], rows, 1); L = wave(L, a, m['wave'] * rng.uniform(.6, 1.25, len(k)), rng.uniform(.9, 1.15, len(k)) * m['pitch'], phase, length[k])
         L = L + np.stack([side[k][:, None] * np.linspace(0, 1, rows)[None] * layer[k][:, None] * .012, np.zeros((len(k), rows)), np.zeros((len(k), rows))], 2)
+        if m.get('free'): L[:, 2:] = behind(L[:, 2:].reshape(-1, 3), np.repeat(k, rows - 2), .8).reshape(L[:, 2:].shape); L = ease(L)
         L[:, 1:, 2] = np.maximum(L[:, 1:, 2], pad[k][:, None]); L = crest.lay(L); out = S.push(L[:, 1:].reshape(-1, 3), .0022)[0].reshape(L[:, 1:].shape); L[:, 1:] = out; L[:, 1:3] = S.push(L[:, 1:3].reshape(-1, 3), np.repeat(.0012 + .0033 * soft[k], 2))[0].reshape(L[:, 1:3].shape)
         # ribbons lie flat on the neck, never on edge
         n = S.n[S.tree.query(L.reshape(-1, 3), workers=-1)[1]].reshape(L.shape); n = unit(n + np.stack([side[k] * .35, k * 0 + .1, k * 0], 1)[:, None]); n = ease(n, 4); flat = np.cross(n, np.gradient(L, axis=1)); flat *= np.where((flat * tang[k][:, None]).sum(2, keepdims=True) < 0, -1, 1); flat = ease(unit(flat + tang[k][:, None] * .15), 2)
@@ -204,7 +211,7 @@ def comb(H, B, breed, budget, seed=21):
         e = g['feather']; y = S.p[:, 1]; low = np.where((y > e['low']) & (y < e['high']) & (S.n[:, 1] < .75))[0]; limb = B['field'].limbs; r = []
         for sgn in (1, -1):
             for front in (1, 0):
-                L = limb[(sgn, front)]; L = L + B['field'].move(L) if breed.get('frame') else L; k = low[(np.sign(S.p[low, 0]) == sgn) & ((S.p[low, 2] > 0) == bool(front))]; rear = np.interp(S.p[k, 1], L[:, 1], L[:, 2]) - S.p[k, 2]; w = np.clip(.25 + rear / .03, .04, 1) * np.interp(S.p[k, 1], [e['low'], e['low'] + .05, e['high']], [1, 1, .25]) if not e.get('silk') else np.clip(.22 + rear / .040, .0, 1) ** 1.3 * np.interp(S.p[k, 1], [e['low'], .125, .19, .27, e['high']], [.55, .9, 1, .55, .10]) + 1e-6; r.append(rng.choice(k, e['locks'] // 4, replace=False, p=w / w.sum()))
+                L = limb[(sgn, front)]; L = L + B['field'].move(L) if breed.get('frame') else L; k = low[(np.sign(S.p[low, 0]) == sgn) & ((S.p[low, 2] > 0) == bool(front))]; rear = np.interp(S.p[k, 1], L[:, 1], L[:, 2]) - S.p[k, 2]; w = np.clip(.25 + rear / .03, .04, 1) * np.interp(S.p[k, 1], [e['low'], e['low'] + .05, e['high']], [1, 1, .25]) if not e.get('silk') else np.clip(.22 + rear / .040, .0, 1) ** 1.3 * np.interp(S.p[k, 1], [e['low'], .125, .19, .27, .38, e['high']], [.55, .9, 1, .62, .30, .08]) + 1e-6; r.append(rng.choice(k, e['locks'] // 4, replace=False, p=w / w.sum()))
         r = np.concatenate(r); N = len(r); rear = np.clip(-S.n[r, 2], 0, 1); length = e['length'] * (.62 + .5 * rear) * rng.uniform(.82, 1.1, N); rows = e['rows']; L = ease(hang(S, S.p[r] - S.n[r] * .002, S.n[r] * .45 + np.array([0, -.9, -.20]), length, rows, .004 + rng.random(N) * .016, S.n[r] * .32 + [0, 0, -.12], keep=.66)); ac = unit(np.cross(S.n[r], [0, 1., 0]))
         if e.get('silk'):
             # long soft hair: short high on the cannon, long and full at the fetlock, falling in fine locks over the hoof
@@ -214,7 +221,7 @@ def comb(H, B, breed, budget, seed=21):
             for b in np.unique(bunch_): k = bunch_ == b; c_ = L[k].mean(0); L[k] += (c_ - L[k]) * np.array([1, 0, 1]) * (.42 * smooth(.35, 1., np.linspace(0, 1, rows)))[None, :, None]
             L = wave(L, np.repeat(ac[:, None], rows, 1), np.full(N, .0045), np.full(N, .11), bunch_ * 1.7, length); L[..., 1] = np.maximum(L[..., 1], .010 + .012 * deep[:, None])
         else: L = wave(L, np.repeat(ac[:, None], rows, 1), np.full(N, .003), np.full(N, .16), S.p[r, 1] * 30 + S.n[r, 0] * 2, length)
-        for j in range(N): C.lock(L[j], np.repeat(ac[j][None], rows, 0), e['width'] * (.7 + .6 * rng.random()) * (old if not e.get('silk') else prof)(np.linspace(0, 1, rows)), strip(rng.integers(1, 6), rng.random() < .5, .012 + .30 * rng.random()) if not e.get('silk') else strip(rng.integers(5, 8), rng.random() < .5, .16 + .30 * rng.random(), rng.uniform(.93, .99)), 'feather', 2)
+        for j in range(N): C.lock(L[j], np.repeat(ac[j][None], rows, 0), e['width'] * (.7 + .6 * rng.random()) * (old if not e.get('silk') else lambda t: np.interp(t, [0, .25, .5, .8, 1], [.12, .62, 1, .95, .55]))(np.linspace(0, 1, rows)), strip(rng.integers(1, 6), rng.random() < .5, .012 + .30 * rng.random()) if not e.get('silk') else strip(rng.integers(5, 8), rng.random() < .5, .16 + .30 * rng.random(), rng.uniform(.93, .99)), 'feather', 2)
     return C, S
 
 

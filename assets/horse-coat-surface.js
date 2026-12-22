@@ -230,14 +230,14 @@ export function applyHorseCoatSurface({THREE,material,geometry,rest,restName='na
  // The key survives chaining but not a plain clone, exactly like the hook.
  if(!THREE||!material||material.customProgramCacheKey().includes(HORSE_COAT_SURFACE_VERSION))return false;
  const report=prepareHorseCoatSurface({THREE,geometry,rest,eyes});if(!report)return false;
- const set=horseCoatPictures(THREE),chosen={...HORSE_COAT_LOOK,...look},uniforms={hcStrands:{value:set.strands},hcPattern:{value:set.pattern},hcDetail:horseCoatDetail,hcHeight:{value:report.heightM},hcMuscle:{value:chosen.muscle},hcDapple:{value:chosen.dapple},hcDust:{value:chosen.dust},hcFiber:{value:chosen.fiber},hcDustColor:{value:new THREE.Color(chosen.dustColor)},hcPoints:{value:0},hcSoft:{value:chosen.soft},hcPointColor:{value:new THREE.Color('#1b1410')}};
+ const set=horseCoatPictures(THREE),chosen={...HORSE_COAT_LOOK,...look},uniforms={hcStrands:{value:set.strands},hcPattern:{value:set.pattern},hcDetail:horseCoatDetail,hcHeight:{value:report.heightM},hcMuscle:{value:chosen.muscle},hcDapple:{value:chosen.dapple},hcDust:{value:chosen.dust},hcFiber:{value:chosen.fiber},hcDustColor:{value:new THREE.Color(chosen.dustColor)},hcPoints:{value:0},hcSoft:{value:chosen.soft},hcPointColor:{value:new THREE.Color('#1b1410')},...(chosen.bounce?{hcBounce:{value:new THREE.Vector3().fromArray(chosen.bounce)}}:{})};
  const previous=material.onBeforeCompile,previousKey=material.customProgramCacheKey();
  const hook=function(shader,...rest){
   previous?.call(this,shader,...rest);Object.assign(shader.uniforms,uniforms);
   shader.vertexShader=VERTEX_PARS.replaceAll('HC_REST',restName)+shader.vertexShader
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal+coatRelief.xyz*hcMuscle*(1.0-coatRelief.w));')
    .replace('#include <begin_vertex>',`#include <begin_vertex>\nhcRest=${restName};hcFlow=coatFlow;hcForm=coatForm;hcInner=coatRelief.w;`);
-  shader.fragmentShader=(chosen.painted?'#define HC_PAINTED\n':'')+FRAGMENT_PARS+shader.fragmentShader.replace('#include <roughnessmap_fragment>',SURFACE+ROUGHNESS).replace('#include <normal_fragment_maps>',NORMALS)
+  shader.fragmentShader=(chosen.painted?'#define HC_PAINTED\n':'')+(chosen.bounce?'#define HC_BOUNCE\nuniform vec3 hcBounce;\n':'')+FRAGMENT_PARS+shader.fragmentShader.replace('#include <roughnessmap_fragment>',SURFACE+ROUGHNESS).replace('#include <normal_fragment_maps>',NORMALS)
    .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
 #ifdef USE_SHEEN
  material.sheenColor*=1.0-.75*hcBlack;
@@ -246,9 +246,13 @@ export function applyHorseCoatSurface({THREE,material,geometry,rest,restName='na
  // Hair lying on a body is no mirror: skin that turns away or hangs down does not show the sky,
  // and light that has been through a coloured coat comes back in that colour.
  reflectedLight.indirectSpecular*=mix(vec3(1.0),diffuseColor.rgb/max(hcTop,.004),.45)*mix(.16,1.0,smoothstep(-.5,.45,dot(normal,viewMatrix[1].xyz)))*mix(.28,1.0,smoothstep(.04,.60,dot(normal,normalize(vViewPosition))));
+#endif
+#ifdef HC_BOUNCE
+ // A white coat hands light on from hair to hair: its shade is soft and warm, not the plain blue of the sky.
+ reflectedLight.indirectDiffuse*=hcBounce;
 #endif`);
  };
- material.onBeforeCompile=hook;material.customProgramCacheKey=()=>previousKey+'|'+HORSE_COAT_SURFACE_VERSION+(chosen.painted?'|painted':'');material.userData.horseCoatSurface=HORSE_COAT_SURFACE_VERSION;material.needsUpdate=true;
+ material.onBeforeCompile=hook;material.customProgramCacheKey=()=>previousKey+'|'+HORSE_COAT_SURFACE_VERSION+(chosen.painted?'|painted':'')+(chosen.bounce?'|bounce':'');material.userData.horseCoatSurface=HORSE_COAT_SURFACE_VERSION;material.needsUpdate=true;
  return {uniforms,report};
 }
 /** Bay, buckskin and dun horses have black legs below the knee. True only for

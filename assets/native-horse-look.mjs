@@ -55,7 +55,7 @@ export function applyNativeHorseLook({THREE,gltf,spec,binary,pictures}){
  if(!body||!hair||look.groom.vertexCount!==spec.hairVertexCount)throw Error('Horse look topology mismatch: '+spec.id);
  if(look.skin&&body.geometry.attributes.skinIndex)softenSkin(THREE,body.geometry,look.skin,binary);
  body.material.normalMap=relief;body.material.normalScale.set(1,1);body.material.needsUpdate=true;
- hair.geometry=groomGeometry(THREE,look.groom,binary);
+ hair.geometry=groomGeometry(THREE,look.groom,binary);hair.geometry.userData.nativeReinOverMane=look.finish?.reinOver||0;
  const material=(Array.isArray(hair.material)?hair.material[0]:hair.material).clone();material.map=strands;material.color.fromArray(spec.nativeVariant.coat.hairColorLinear);material.needsUpdate=true;
  hair.material=Array.isArray(hair.material)?hair.material.map(()=>material):material;return {body,hair};
 }

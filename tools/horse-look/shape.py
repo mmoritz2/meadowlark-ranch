@@ -87,6 +87,9 @@ class Field:
         dz, dy = self.dorsal0
         c, s = np.cos(ang), np.sin(ang); dz, dy = c * dz - s * dy, s * dz + c * dy
         q_ = -(prof(n['under'], t) - 1) * np.maximum(-h, 0) * w
+        if n.get('throat'):
+            # a clean throat: the neck draws back behind the jaw and leaves it free, the head itself keeps its shape
+            free = 1 - self.head_weight(r); q_ = q_ * free + n['throat'] * np.maximum(-h, 0) * smooth(.30, .84, t) * free * w
         # the whole crest follows one drawn arch, fading to nothing at the middle of the neck
         rise = np.interp(t, self.arch_t, self.arch); k = np.clip(h / np.interp(t, self.arch_t, self.arch_h), 0, 1.15); q_ = q_ + rise * k * k * (2 - k * .9) / 1.1 * smooth(1.50, 1.62, y + .35 * smooth(.2, .6, t))
         q[:, 1] += q_ * dy; q[:, 2] += q_ * dz

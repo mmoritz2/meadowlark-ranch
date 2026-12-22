@@ -118,7 +118,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
    // muscle that carries them has the colour of this horse's own coat.
    wingMount.position.set(0,withers*.885,at.z+withers*.085);
    const scale=wingMount.scale.x,half=Math.max(withers*.09,Math.min(withers*.17,halfWidthAt(THREE,inst,wingMount.position,scale)||withers*.125)),out=(half-withers*.012)/scale;
-   pair=wingLibrary.buildPegasusWings({shoulder:true,coat:config.body||null});
+   pair=wingLibrary.buildPegasusWings({shoulder:true,coat:ownCoat&&inst.profile.nativeLook.finish?.tone||config.body||null});
    for(const wing of pair)wing.position.set(wing.userData.sgn*out,0,0);
   }
   for(const wing of pair){wingMount.add(wing);wingLibrary.tintWingMats(wing,config.theme);}
