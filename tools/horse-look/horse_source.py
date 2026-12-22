@@ -30,6 +30,10 @@ def unit(v):
     return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
 
+#: Joints that take part in a breed's own bone lengths; every other joint rides rigidly on its parent.
+FRAME = r'^(pelvis|spine|neck|neckOff|head|hips|clavicle|upperarm|lowerarm|hand|fingers_0[12]|upperleg|lowerleg|foot|toes_0[12]|tail)(_\d\d)*(_[lr])?_\d+$'
+
+
 def rot_x(degrees):
     """Lifts +Z towards +Y by the given angle."""
     a = np.radians(degrees); c, s = np.cos(a), np.sin(a)
@@ -84,6 +88,31 @@ class Horse:
             r['parts'].append(dict(linear=L, p=np.einsum('nij,nj->ni', q, np.c_[m['raw'], np.ones(len(m['raw']))])[:, :3] + TRANSLATION,
                                    n=unit(np.linalg.solve(L.transpose(0, 2, 1), m['normal'][..., None])[..., 0])))
         return r
+
+    def stretched(self, move):
+        """The same horse with other bone lengths. `move(points)` tells how far each resting point goes.
+        Joint angles, skin weights and inverse binds stay, so every clip still fits; `offsets` holds
+        what has to be added to a joint's own position in the game."""
+        import copy, re
+        h = copy.copy(self); h.local = list(self.local); h.offsets = {}; old, new = {}, {}; joint = set(self.joints)
+        def walk(i, store, local):
+            if i not in store: p = self.parent.get(i); store[i] = local[i] if p is None else walk(p, store, local) @ local[i]
+            return store[i]
+        def visit(i):
+            name = self.doc['nodes'][i].get('name', '')
+            if i in joint and re.match(FRAME, name):
+                at = walk(i, old, self.local)[:3, 3]; to = at + move((at + TRANSLATION)[None])[0]; p = self.parent[i]; m = self.local[i].copy()
+                m[:3, 3] = (np.linalg.inv(walk(p, new, h.local)) @ np.r_[to, 1])[:3]; d = m[:3, 3] - self.local[i][:3, 3]
+                if np.abs(d).max() > 2e-6: h.local[i] = m; h.offsets[name] = d
+            walk(i, new, h.local)
+            for c in self.doc['nodes'][i].get('children', []): visit(c)
+        for i in range(len(self.doc['nodes'])):
+            if i not in self.parent: visit(i)
+        op = h.worlds({}) @ self.inverse; h.meshes = []
+        for m, r in zip(self.meshes, self.rest['parts']):
+            q = np.einsum('nw,nwij->nij', m['weights'], op[m['joints']]); want = r['p'] + move(r['p']) - TRANSLATION - q[:, :3, 3]
+            h.meshes.append(dict(m, raw=np.linalg.solve(q[:, :3, :3], want[..., None])[..., 0]))
+        h.rest = h.pose({}); return h
 
     def weld(self):
         """Body vertices that sit on the same spot across texture seams share one id."""

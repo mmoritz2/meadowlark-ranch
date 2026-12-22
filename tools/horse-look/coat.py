@@ -60,7 +60,11 @@ class Skin:
         self.quarter = smooth(.35, .60, -z) * smooth(1.05, 1.20, y)
         self.shoulder = smooth(.12, .32, z) * (1 - smooth(.62, .80, z)) * smooth(1.0, 1.15, y) * (1 - smooth(1.55, 1.72, y))
         self.neck = smooth(.52, .72, z) * smooth(1.35, 1.55, y) * (1 - self.head)
-        ridge = np.array(field.b['topline']); middle = np.abs(field.off_middle(r)); self.crest = (1 - smooth(.026, .062, middle)) * smooth(.10, .50, n[:, 1]) * smooth(.36, .50, z) * (y > np.interp(z, ridge[:, 0], ridge[:, 1]) - .30) * (1 - smooth(1.09, 1.15, z))
+        middle = np.abs(field.off_middle(r))
+        if 'topline' in field.b: ridge = np.array(field.b['topline']); high = y > np.interp(z, ridge[:, 0], ridge[:, 1]) - .30
+        else: high = field.neck_coords(r)[1] > .03
+        self.crest = (1 - smooth(.026, .062, middle)) * smooth(.10, .50, n[:, 1]) * smooth(.36, .50, z) * high * (1 - smooth(1.09, 1.15, z))
+        self.limb, self.fore, self.rear = near, fore, -toe; self.front = n @ field.face0[2]; self.side = np.sign(field.off_middle(r)); self.head_across = f[:, 1]
         self.dock = smooth(.885, .935, -z) * smooth(1.36, 1.41, y) * (1 - smooth(.050, .075, self.x)) * np.where(y > 1.40, 1, 0)
         self.medial = smooth(.1, .7, -np.sign(x) * n[:, 0]) * (y < 1.25) * (self.x < .30)
         soft = .03 * N(r, .12, 2); self.fold = (1 - smooth(.0, .24, np.hypot(z - .33, y - 1.05) + soft)) + (1 - smooth(.0, .26, np.hypot(z + .40, y - 1.20) + soft))
@@ -132,6 +136,102 @@ def neutral(s, pts, height, sky):
     d = dapples(s, pts, .060, 11); c *= (1 + .09 * (d - .5) * s.trunk)[:, None]
     c = mix(c, tone('#4a4442'), .80 * s.muzzle); c = mix(c, tone('#2a2422'), .85 * s.lids); c = mix(c, tone('#251f1d'), .6 * s.muzzle * (1 - smooth(.012, .036, s.nostril)))
     return finish(s, c, height, sky, '#3a332e', '#6b5d50', ao=.55, crease=.12)
+
+
+def edge(s, d, soft=.004, rough=.010, cell=.030):
+    """1 inside a drawn border, 0 outside; hair crosses it a little, so it is never a ruled line."""
+    N = s.noise; return 1 - smooth(-soft, soft, d + rough * N(s.r, cell, 3) + rough * .45 * N(s.r, .006, 2))
+
+
+def white(s, k):
+    """White markings: how white each point is. Heights and sizes in metres on the source horse.
+    star=(along, across, half length, half width); blaze=(from, to, width above, width between eyes and nose, width at nose);
+    snip=(half width); socks=(left fore, left hind, right fore, right hind)."""
+    N = s.noise; m = np.zeros(len(s.r)); face = smooth(.20, .50, s.front) * s.head; a, x = s.along + .010 * N(s.r, .06, 2), s.head_across + .006 * N(s.r + 5, .05, 2)
+    if 'star' in k: c, o, h, w = k['star']; m = np.maximum(m, face * edge(s, (np.hypot((a - c) / h, (x - o) / (w * (1 - .35 * np.clip((a - c) / h, -1, 1)))) - 1) * w, .004, .005, .02))
+    if 'blaze' in k:
+        a0, a1, w0, w1, w2 = k['blaze']; w = np.interp(a, [a0, a0 + .05, .26, .34, a1], [w0 * .5, w0, w1, w1, w2]); m = np.maximum(m, face * edge(s, np.maximum(np.abs(x) - w, np.maximum(a0 - a, a - a1)), .004, .006, .025))
+    if 'snip' in k: m = np.maximum(m, face * edge(s, np.hypot((a - .47) / 1.6, x - .004) - k['snip'], .003, .005, .02))
+    if 'socks' in k:
+        h = np.asarray(k['socks'], float)[s.limb]; m = np.maximum(m, (s.y < .95) * edge(s, s.y - h - .10 * np.clip(s.rear, -.05, .05) * (h > .15), .006, .016, .05))
+    return m
+
+
+def natural(s, pts, height, sky, k):
+    """A solid coat as it grows on a horse: darker along the back, softer and paler below, dappled when
+    fit, with black points or without, white where it is marked. All colours come from breeds.py."""
+    N = s.noise; one = np.ones((len(s.r), 1)); broad = N(s.r, .45, 2); fine = N(s.r, .09, 3); c = tone(k['body']) * one
+    high = smooth(1.12, 1.62, s.y + .05 * broad) * (1 - s.head); t, a = k.get('top', (k['body'], 0)); c = mix(c, tone(t), np.clip(a * (.62 * s.back + .34 * high * s.trunk + .42 * s.neck * smooth(1.72, 2.0, s.y) + .20 * broad), 0, .88))
+    t, a = k.get('under', (k['body'], 0)); c = mix(c, tone(t), np.clip(a * (.50 * s.belly + .42 * s.fold + .26 * s.medial * (1 - s.leg) + .10 * s.shoulder - .12 * broad), 0, .75))
+    size, a = k.get('dapple', (.060, .24)); d = dapples(s, pts, size, k.get('seed', 9)); c *= (1 + a * (d - .45) * np.clip(s.trunk + .45 * s.neck, 0, 1) * (1 - .7 * s.back) * (1 - s.leg))[:, None]; c *= (1 + k.get('grain', .11) * fine)[:, None]
+    if 'face' in k: c = mix(c, tone(k['face'][0]), k['face'][1] * s.head * smooth(.0, .06, s.out + .02))
+    if 'legs' in k:       # a leg colour that melts in, without points
+        t, a, up = k['legs']; c = mix(c, tone(t), a * np.clip(1 - smooth(-.20, .45, s.y - s.knee - up + .09 * s.ripple + .08 * N(s.r, .16, 2)), 0, 1))
+    if 'points' in k:
+        mid, dark, a, up = k['points']; q = np.clip(1.15 * (1 - smooth(-.16, .40, s.y - s.knee - up + .09 * s.ripple + .10 * N(s.r, .16, 2))) + .10 * fine, 0, 1); c = mix(c, tone(mid), .75 * a * smooth(.02, .45, q)); c = mix(c, tone(dark), .96 * a * smooth(.22, .95, q)); c = mix(c, tone(dark), .65 * a * s.ear * smooth(2.15, 2.21, s.y))
+    if 'stripe' in k: t, a = k['stripe']; c = mix(c, tone(t), a * (1 - smooth(.012, .030, np.abs(s.r[:, 0] + .006 * N(s.r, .1)))) * s.back)          # the dun's line down the back
+    if 'mealy' in k: t, a = k['mealy']; c = mix(c, tone(t), a * np.clip(s.muzzle * (1 - smooth(.62, 1., s.muzzle)) * 2.2 + .55 * s.socket + .55 * s.fold + .35 * s.belly, 0, 1))
+    skin, a = k.get('muzzle', ('#2a1d19', .93)); c = mix(c, tone(skin), a * smooth(.05, 1., s.muzzle)); c = mix(c, tone('#120d0c'), .7 * a * s.muzzle * (1 - smooth(.012, .036, s.nostril))); c = mix(c, tone(k.get('lids', '#181110')), .92 * s.lids)
+    if 'patch' in k: c = patches(s, c, pts, k)
+    m = white(s, k)
+    if m.any(): c = bleach(s, c, m)
+    c = c * np.array(k.get('light', (.98, 1.20, 1.26))); horn = k.get('hoof', ('#231c18', '#4a3b2f')); pale = pale_hoof(s, k)
+    deep = k.get('crease', .13) + .11 * bool(k.get('patch')); out = finish(s, c, height, sky, *horn, ao=k.get('ao', .58), crease=deep, mane=k.get('crest'))
+    if pale is not None: h = finish(s, c, height, sky, '#7c6b56', '#a39279', ao=k.get('ao', .58), crease=deep, mane=k.get('crest')); out = mix(out, h, s.hoof * pale)
+    return out
+
+
+def bleach(s, c, m):
+    """White hair, a little grey in its depth, over pink skin at the lips, nostrils and lids."""
+    N = s.noise; w = tone('#a8a39d') * np.ones((len(s.r), 1)); w = mix(w, tone('#7c7976'), np.clip(.40 * s.fold + .30 * s.belly + .18 * N(s.r, .30, 2), 0, .5)); w *= (1 + .05 * N(s.r, .05, 3))[:, None]
+    pink = np.clip(.92 * smooth(.30, 1., s.muzzle) + .55 * s.lids + .5 * (1 - smooth(.004, .022, np.abs(s.y - s.crown))) * (s.y < .16), 0, 1); w = mix(w, tone('#a87a72'), pink * .72); w = mix(w, tone('#5b3b38'), .7 * s.muzzle * (1 - smooth(.010, .030, s.nostril))); return mix(c, w, m)
+
+
+def pale_hoof(s, k):
+    if 'socks' in k: return (np.asarray(k['socks'], float)[s.limb] > .12) * (1 - .35 * smooth(.0, .3, s.noise(np.c_[s.r[:, 0] * 9, s.r[:, 1] * .8, s.r[:, 2] * 9], .05, 2)))
+    if k.get('striped'): return smooth(-.12, .12, s.noise(np.c_[s.r[:, 0] * 9, s.r[:, 1] * .5, s.r[:, 2] * 9], .06, 2))
+
+
+def spots(s, pts, gap, size, seed, keep=1.):
+    """Dark spots of every size, none quite round, thicker in some places than in others: 1 inside."""
+    rng = np.random.default_rng(seed); N = s.noise; c = scatter(pts, gap, seed); full = np.clip(.95 + .9 * N(c + 3, .28, 2), .35, 1) * keep; c = c[rng.random(len(c)) < full]; c = c + rng.normal(0, gap * .16, c.shape) if not callable(gap) else c
+    small = np.where(c[:, 1] < .95, .66, 1) * np.where(c[:, 2] > 1.05, .60, 1); rad = size * small * np.exp(np.clip(rng.normal(-.10, .36, len(c)), -.9, .5)); q = s.r + np.stack([N(s.r + k * 3.1, .030, 3) for k in range(3)], 1) * .016
+    turn = rng.uniform(.62, 1, len(c)); d, i = cKDTree(c).query(q, k=4, workers=-1); v = q[:, None] - c[i]; far = np.sqrt((v[..., 0] ** 2 + v[..., 1] ** 2 * turn[i] ** 2 + v[..., 2] ** 2)); g = (far - rad[i]).min(1)
+    return 1 - smooth(-.0030, .0034, g + .0028 * N(s.r, .006, 2)), 1 - smooth(.0, .012, g)
+
+
+def patches(s, c, pts, k):
+    """Patterned coats: leopard and blanket (spots on white), and the broad patches of a Paint."""
+    N = s.noise; kind = k['patch']; ground = c
+    if kind == 'leopard':
+        w = bleach(s, c, np.ones(len(c))); mottled = np.clip(smooth(.05, .45, N(s.r, .020, 3) + .10) * np.clip(s.muzzle * 1.2 + s.lids + .5 * s.socket, 0, 1), 0, 1); w = mix(w, tone('#3c2f2d'), .80 * mottled)
+        a, halo = spots(s, pts, k['gap'], k['size'], k.get('seed', 3)); b, _ = spots(s, pts, k['gap'] * .55, k['size'] * .36, k.get('seed', 3) + 1, .45); w = mix(w, tone('#8f8a88'), .30 * halo * (1 - a)); return mix(w, tone(k['spot']), np.maximum(a, b) * .97)
+    if kind == 'blanket':
+        reach = s.z + .10 + .62 * np.maximum(0, 1.42 - s.y) + .10 * N(s.r, .22, 2) + .05 * N(s.r, .06, 3); low = 1.20 + .16 * N(s.r + 2, .24, 2) + .07 * N(s.r + 9, .07, 2) - .55 * np.maximum(0, -s.z - .55) - s.y
+        area = 1 - smooth(-.05, .05, np.maximum(reach + .10, low) + .055 * N(s.r, .008, 2)); a, halo = spots(s, pts, k['gap'], k['size'], k.get('seed', 3)); b, _ = spots(s, pts, k['gap'] * .5, k['size'] * .34, k.get('seed', 3) + 1, .5)
+        frost = .30 * smooth(.18, .50, N(s.r, .007, 2)) * (1 - smooth(.0, .42, reach)) * s.trunk; c = mix(c, tone('#b4aca4'), frost); w = bleach(s, c, np.ones(len(c))); return mix(c, mix(mix(w, ground * .8, .30 * halo), ground * .62, np.maximum(a, b)), area)
+    if kind == 'paint':
+        from anatomy import curve; import cv2
+        z = s.z + .030 * N(s.r, .16, 2) + .010 * N(s.r + 7, .035, 3); y = s.y + .030 * N(s.r + 11, .16, 2) + .010 * N(s.r + 19, .035, 3); S = 200; dark = np.full(len(c), 9.)
+        for name, side, line in k['shapes']:
+            q = curve(np.array(line, float), True); g = np.zeros((520, 640), np.uint8); cv2.fillPoly(g, [np.round((q + [1.4, .05]) * S).astype(np.int32)], 255); d = (cv2.distanceTransform(255 - g, cv2.DIST_L2, 5) - cv2.distanceTransform(g, cv2.DIST_L2, 5)) / S
+            from anatomy import sample; v = sample(d.astype(np.float32), (z + 1.4) * S, (y + .05) * S, cv2.INTER_LINEAR); dark = np.minimum(dark, np.where((s.side == side) | (side == 0), v, 9.))
+        m = smooth(-.0045, .0045, dark + .006 * N(s.r, .006, 2)); w = bleach(s, c, np.ones(len(c))); ring = np.exp(-(dark / .010) ** 2) * (1 - m); return mix(mix(c, tone('#8d7a70'), .22 * ring), w, m)
+    raise KeyError(kind)
+
+
+def flat_grey(s, pts, height, sky, k):
+    """A grey horse gone nearly white: skin shows dark through the short hair of face, joints and folds."""
+    N = s.noise; one = np.ones((len(s.r), 1)); broad = N(s.r, .40, 2); fine = N(s.r, .07, 3); c = mix(tone(k['body']) * one, tone(k['shade']), np.clip(.35 + .5 * broad + .35 * s.quarter * (1 - s.back) + .25 * s.shoulder - .3 * s.head - .25 * s.back, 0, 1))
+    d = dapples(s, pts, .072, k.get('seed', 7)); c *= (1 + k.get('dapple', .12) * (d - .5) * np.clip(s.trunk + .5 * s.neck, 0, 1) * (1 - s.back))[:, None]
+    fade = 1 - smooth(-.30, .30, s.y - s.knee + .06 * s.ripple + .10 * N(s.r, .15, 2)); c = mix(c, tone(k['legs']), np.clip(fade * (.55 + .25 * fine), 0, .8)); c = mix(c, tone('#77787c'), .40 * s.fold.clip(0, 1)); c *= (1 + .07 * fine)[:, None]
+    if k.get('flea'): c = mix(c, tone('#80685a'), k['flea'] * smooth(.52, .80, N(s.r, .010) + .25 * broad) * np.clip(s.head * .7 + s.neck + s.shoulder * .7 + .3 * s.trunk, 0, 1) * (1 - s.muzzle))
+    c = mix(c, tone('#7b7d82'), .40 * s.head * smooth(.26, .42, s.along)); c = mix(c, tone('#6a676b'), .75 * s.head * smooth(.30, .42, s.along + .014 * s.ripple)); c = mix(c, tone('#37333a'), .92 * smooth(.35, .50, s.along + .020 * s.ripple) * s.head); c = mix(c, tone('#1d191b'), .7 * s.muzzle * (1 - smooth(.012, .036, s.nostril))); c = mix(c, tone('#6c6d72'), .55 * s.socket); c = mix(c, tone('#1b181a'), .92 * s.lids); c = mix(c, tone('#85868a'), .40 * s.ear)
+    return finish(s, c, height, sky, '#241f1d', '#4f453d', ao=.72, crease=.24, mane=k.get('crest'))
+
+
+KINDS = {'natural': natural, 'grey': flat_grey}
+def paint(key, breed, *a): return COATS[key](*a) if key in COATS else KINDS[breed['coat'].get('kind', 'natural')](*a, breed['coat'])
 
 
 COATS = {'black': friesian, 'grey': andalusian, 'bay-sporthorse': bay}

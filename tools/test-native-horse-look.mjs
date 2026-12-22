@@ -7,14 +7,16 @@ import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
-import {nativeLookProfiles,createNativeHorseCarriage,applyNativeHorseLook,CARRIAGE_SHARE} from '../assets/native-horse-look.mjs';
+import {nativeLookProfiles,createNativeHorseCarriage,applyNativeHorseLook,applyNativeHorseFrame,nativeLookProfile,CARRIAGE_SHARE} from '../assets/native-horse-look.mjs';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),ASSETS=path.join(ROOT,'assets'),read=f=>fs.readFileSync(path.join(ASSETS,f)),looks=JSON.parse(read('models/horse-look/manifest.json'));
-const KEYS=['black','grey','bay-sporthorse'],COUNTS={0:16159,1:2028,2:23514,3:13895,4:5092},SOURCE_HAIR_TRIANGLES=26588,sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const FIRST=['black','grey','bay-sporthorse'],ROSTER=['bay','chestnut','palomino','thoro','sport','akhal','sunset','morgan','stock','knab','appaloosa','pinto','lipiz','marwari'],NATURAL=['hanover','lusitano','camargue','rockymtn','dutchwarmblood','tennesseewalker'],KEYS=[...FIRST,...ROSTER,...NATURAL],COUNTS={0:16159,1:2028,2:23514,3:13895,4:5092},SOURCE_HAIR_TRIANGLES=26588,sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const buffer=row=>{const b=read(row.file);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);};
 test('every file is the one the manifest names',()=>{
  assert.deepEqual(Object.keys(looks.breeds).sort(),[...KEYS].sort());let total=0;
- for(const row of [looks.strands,looks.neutral,...KEYS.flatMap(k=>[looks.breeds[k],looks.breeds[k].coat,looks.breeds[k].relief])]){const b=read(row.file);total+=b.length;assert.equal(sha(b),row.sha256,row.file);}
- assert.ok(total<8e6,'three horses stay under 8 MB, got '+total);
+ for(const row of [looks.strands,looks.neutral])assert.equal(sha(read(row.file)),row.sha256,row.file);
+ // Only the horses in view are fetched, so what counts is the size of one of them.
+ for(const k of KEYS){let one=0;for(const row of [looks.breeds[k],looks.breeds[k].coat,looks.breeds[k].relief]){const b=read(row.file);one+=b.length;assert.equal(sha(b),row.sha256,row.file);}assert.ok(one<2.4e6,k+' stays under 2.4 MB, got '+one);total+=one;}
+ assert.ok(total<44e6,'all of them together, got '+total);
 });
 test('vertex counts, triangles and weights fit the horse they are made for',()=>{
  for(const key of KEYS){const look=looks.breeds[key],bin=buffer(look),g=look.groom;
@@ -29,7 +31,7 @@ test('vertex counts, triangles and weights fit the horse they are made for',()=>
  }
 });
 test('only the breed itself gets its look',()=>{
- const breeds=Object.fromEntries(['black','grey','bay-sporthorse','fjord'].map(k=>[k,{id:k,nativeRoster:true,nativeVariant:{id:k,meshes:[],groom:{equestrian:true}},nativeSourceSeat:[0,0,0]}])),before={...breeds},plain=nativeLookProfiles(breeds,looks);
+ const breeds=Object.fromEntries([...KEYS,'fjord'].map(k=>[k,{id:k,nativeRoster:true,nativeVariant:{id:k,meshes:[],groom:{equestrian:true}},nativeSourceSeat:[0,0,0]}])),before={...breeds},plain=nativeLookProfiles(breeds,looks);
  for(const k of KEYS){assert.ok(breeds[k].nativeLook);assert.equal(breeds[k].nativeVariant.groom,null);assert.equal(plain.get(k),before[k]);assert.ok(!before[k].nativeLook);}
  assert.equal(breeds.fjord,before.fjord);assert.equal(nativeLookProfiles({},null).size,0);
 });
@@ -58,4 +60,20 @@ test('the carriage lies on top of a clip and leaves it exactly as it was',()=>{
  bones.forEach((b,i)=>assert.ok(b.quaternion.equals(before[i])));
  carriage.afterPose(0);assert.equal(carriage.share,0);bones.forEach((b,i)=>assert.ok(b.quaternion.equals(before[i])));
  for(const v of Object.values(CARRIAGE_SHARE))assert.ok(v>0&&v<=1);assert.equal(createNativeHorseCarriage({THREE,root,profile:{}}),null);
+});
+test('a breed with its own bone lengths moves joints and clips alike, and never the shared source',()=>{
+ for(const key of [...ROSTER,...NATURAL]){const look=looks.breeds[key];assert.ok(look.fitScale>.5&&look.fitScale<1.05,key);
+  for(const [name,d]of Object.entries(look.frame)){assert.ok(/^(pelvis|spine|neck|neckOff|head|hips|clavicle|upperarm|lowerarm|hand|fingers|upperleg|lowerleg|foot|toes|tail)/.test(name),name);assert.ok(d.length===3&&d.every(Number.isFinite));}
+  // Left and right legs change alike, so no horse goes lame.
+  for(const [name,d]of Object.entries(look.frame))if(/^(lowerarm|hand|lowerleg|foot)_l_/.test(name)){const twin=Object.keys(look.frame).find(n=>n.startsWith(name.replace(/_l_.*/,'_r_')));assert.ok(twin,name);assert.ok(Math.abs(Math.hypot(...d)-Math.hypot(...look.frame[twin]))<.012*Math.max(1,Math.hypot(...d)*100),key+' '+name);}
+ }
+ const name=Object.keys(looks.breeds.akhal.frame)[0],d=looks.breeds.akhal.frame[name],scene=new THREE.Group();for(const n of Object.keys(looks.breeds.akhal.frame)){const b=new THREE.Bone();b.name=n;b.position.set(1,2,3);scene.add(b);}
+ const track=new THREE.VectorKeyframeTrack(name+'.position',[0,1],[1,2,3,4,5,6]),still=new THREE.QuaternionKeyframeTrack(name+'.quaternion',[0],[0,0,0,1]),clip=new THREE.AnimationClip('Idle',1,[track,still]),plain=new THREE.AnimationClip('Turn',1,[still]);
+ const g=applyNativeHorseFrame({THREE,gltf:{scene,animations:[clip,plain]},spec:{nativeLook:{frame:looks.breeds.akhal.frame}}});
+ assert.ok(Math.abs(scene.getObjectByName(name).position.x-1-d[0])<1e-6);assert.ok(Math.abs(g.animations[0].tracks[0].values[4]-5-d[1])<1e-5);assert.equal(track.values[4],5);assert.equal(g.animations[0].tracks[1],still);assert.equal(g.animations[1],plain);
+ const same={scene,animations:[clip]};assert.equal(applyNativeHorseFrame({THREE,gltf:same,spec:{nativeLook:{frame:null}}}),same);
+});
+test('a natural breed that borrowed a body gets its own look, a fantasy one does not',()=>{
+ const spec={id:'hanover',nativeRoster:true,nativeRosterAlias:true,fitScale:.9,nativeVariant:{id:'thoro',meshes:[]}};
+ const own=nativeLookProfile(spec,looks,'hanover');assert.ok(own.nativeLook.frame);assert.equal(own.fitScale,looks.breeds.hanover.fitScale);assert.equal(own.nativeVariant.id,'thoro');assert.equal(nativeLookProfile({...spec,id:'pegasus'},looks,'pegasus'),null);
 });
