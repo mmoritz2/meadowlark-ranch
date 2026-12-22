@@ -18,7 +18,8 @@ export function createWingMotion({seed=.5}={}){
   const flying=!!s.flying,aloft=flying||s.grounded===false,mps=Math.abs(Number(s.speedMps)||0),ridden=!!s.ridden;
   // How fast it is going up or down is read off the height itself, whoever moves the horse.
   if(Number.isFinite(s.altitude)&&dt>0){if(altitude!==null)rise=ease(rise,clamp((s.altitude-altitude)/dt,-12,12),4,dt);altitude=s.altitude;}else if(!flying)rise=0;
-  if(aloft){if(!air&&flying){phase=.96;strokes=5;}air+=dt;ground=0;}else{air=0;ground+=dt;}
+  // They open on the way up, high over the back, and the first thing they do is strike down.
+  if(aloft){if(!air&&flying){phase=.76;strokes=5;}air+=dt;ground=0;}else{air=0;ground+=dt;}
   m.ride=ease(m.ride,ridden?1:0,3.2,dt);m.snug=ease(m.snug,s.indoors?1:0,2.2,dt);m.speed=ease(m.speed,clamp(mps/12),3,dt);
   // -- opening is quick and folding takes its time; both start and end softly
   // Close over the ground the down-beat is shallow; higher up there is room for all of it.

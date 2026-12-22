@@ -13,7 +13,7 @@ function feathers(kind){const a=right.children[kind].instanceMatrix.array,out=[]
 function hold(open,beat,m){for(let i=0;i<4;i++){right.userData.seen=left.userData.seen=left.userData.tick;wings.pose(pair,open,beat,1.3,{...CALM,...m});}return [feathers(0),feathers(1)];}
 const all=([a,b])=>[...a,...b].flat();
 /* the points of the long feathers where they really are, with every bend and turn the feather has */
-const points=()=>{const m=right.children[0],A=m.instanceMatrix.array,X=right.userData.flex[0].array,F=m.geometry.attributes.fwFixed.array;return wings.rows.flight.map((r,i)=>{const e=i*16,y=X[i*3],z=F[i*4]+X[i*3+1];return [0,1,2].map(k=>A[e+12+k]+A[e+k]+A[e+4+k]*y+A[e+8+k]*z);});};
+const points=()=>{const m=right.children[0],A=m.instanceMatrix.array,X=right.userData.flex[0].array,F=m.geometry.attributes.fwFixed.array;return wings.rows.flight.map((r,i)=>{const e=i*16,y=X[i*4],z=F[i*4]+X[i*4+1];return [0,1,2].map(k=>A[e+12+k]+A[e+k]+A[e+4+k]*y+A[e+8+k]*z);});};
 const degrees=([p,t])=>Math.atan2(t[1]-p[1],-(t[2]-p[2]))*57.2958;
 
 test('a pair is four draw calls and shares its feathers',()=>{
@@ -65,7 +65,7 @@ test('the wings leave the rider her legs, arms and reins',()=>{
  const poses=[['at rest',0,0,{ride:1}],['breathing out',0,0,{ride:1,breath:-1}],['at a gallop',0,0,{ride:1,run:1,bob:1}],['pleased',0,0,{ride:1,show:.34}],['gliding',1,0,{ride:1,glide:1}],['landing',1,.3,{ride:1,flare:1,amp:.6}]];
  for(const o of [.15,.3,.5,.7,.85])poses.push(['opening '+o,o,0,{ride:1,amp:.8}]);for(let b=0;b<1;b+=.125)poses.push(['stroke '+b,1,b,{ride:1,amp:1}]);
  for(const [name,open,beat,m] of poses){hold(open,beat,m);for(const kind of [0,1]){const mesh=right.children[kind],A=mesh.instanceMatrix.array,bend=right.userData.flex[kind].array;
-  for(let i=0;i<mesh.count;i++){const e=i*16;for(const t of [.05,.25,.45,.65,.85,1])for(const w of [-.55,-.25,0,.3]){const [over,curve,turn]=bend.subarray(i*3,i*3+3),q=w*Math.min(1,(1-t)*3+.2),y=over*t*t,c=Math.cos(turn*t),s=Math.sin(turn*t),p=[0,1,2].map(k=>A[e+12+k]+A[e+k]*t+A[e+4+k]*(y-q*s)+A[e+8+k]*(q*c+curve*t*t));
+  for(let i=0;i<mesh.count;i++){const e=i*16;for(const t of [.05,.25,.45,.65,.85,1])for(const w of [-.55,-.25,0,.3]){const [over,curve,turn]=bend.subarray(i*4,i*4+3),q=w*Math.min(1,(1-t)*3+.2),y=over*t*t,c=Math.cos(turn*t),s=Math.sin(turn*t),p=[0,1,2].map(k=>A[e+12+k]+A[e+k]*t+A[e+4+k]*(y-q*s)+A[e+8+k]*(q*c+curve*t*t));
    for(const [limb,a,b,r] of limbs){const d=off(p,a,b)-r;assert.ok(d>-.028,name+': '+(kind?'covert ':'flight feather ')+i+' cuts the '+limb+' by '+(-d*110).toFixed(1)+' cm');}}}}}
 });
 test('every palette is complete',()=>{for(const [name,p] of Object.entries(WING_PALETTES)){for(const k of ['cov','sec','prim','tip'])assert.match(p[k],/^#[0-9a-f]{6}$/i,name+'.'+k);wings.tint(left,name);assert.ok(left.userData.colors.every(c=>c.array.every(Number.isFinite)));}});
