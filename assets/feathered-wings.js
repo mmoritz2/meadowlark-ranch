@@ -250,7 +250,7 @@ export function createFeatheredWings(THREE){
  }
  const Q=[[0,0,0,1],[0,0,0,1],[0,0,0,1]],q0=[0,0,0,1],q1=[0,0,0,1],LEN=[0,0,0],ROOT=[0,0,0],S=new Float32Array(NS*STATION),R=[0,0,0,1];
  const CALM={ride:0,run:0,show:0,amp:1,glide:0,flare:0,breath:0,bob:0,ruffle:0,wave:0,bank:0,speed:0,snug:0};
- const drop=[0,0,0],lifting=[0,0,0],P0=[0,0,0],P1=[0,0,0];
+ const drop=[0,0,0],lifting=[0,0,0],P0=[0,0,0,0,0,0,0],P1=[0,0,0,0,0,0,0];
  /* A point on the muscle of the shoulder, v along it and th round it from the leading edge over the upper face, and
     (in the last three) which way its skin looks there. wide: how much it spreads where it leaves the horse;
     bud: how far it is laid back, when it swells slowly out of the skin. */
@@ -265,7 +265,7 @@ export function createFeatheredWings(THREE){
   const deep=.040*(1-smooth(-.05,.30,v));
   o[0]=at(0)-deep+(bx+.45*Math.abs(bz))*before+Fx*y+Nx*z;o[1]=at(1)+by*before+Fy*y+Ny*z;o[2]=at(2)+bz*before+Fz*y+Nz*z;
   // Above and before the joint the horse grows narrow toward withers and neck, and the down goes in with her.
-  o[0]-=(1-smooth(.10,.65,v))*(1.15*Math.max(0,o[1]-ROOT[1])+.55*Math.max(0,o[2]-ROOT[2]));o[0]=Math.max(o[0],-.10);
+  const x0=o[0];o[0]-=(1-smooth(.10,.65,v))*(1.15*Math.max(0,o[1]-ROOT[1])+.55*Math.max(0,o[2]-ROOT[2]));o[6]=Math.max(smooth(.030,.075,x0-o[0]),smooth(-.045,-.085,o[0]));o[0]=Math.max(o[0],-.10);
   const u=c/l,x=q2/n,h=1/Math.hypot(u,x);o[3]=(Fx*u+Nx*x)*h;o[4]=(Fy*u+Ny*x)*h;o[5]=(Fz*u+Nz*x)*h;
  }
 
@@ -328,7 +328,8 @@ export function createFeatheredWings(THREE){
       const at=Math.max(0,Math.min(NS-1,Math.round(Math.max(0,r.v*.4)*(NS-1)/3)))*STATION+3,far=Math.hypot(dx,dy,dz),flow=.60*smooth(.05,.55,r.v);dx=mix(dx,S[at]*far+nx*op,flow);dy=mix(dy,S[at+1]*far+ny*op,flow);dz=mix(dz,S[at+2]*far+nz*op,flow);
       // Open, they turn little by little toward the rear edge, the way the first small feathers of the arm lie.
       if(k>.01){const bx=S[at],by=S[at+1],bz=S[at+2],Ux=S[at+3],Uy=S[at+4],Uz=S[at+5];let tx=bz*Uy-by*Uz,ty=bx*Uz-bz*Ux,tz=by*Ux-bx*Uy;const q=tx*nx+ty*ny+tz*nz;tx-=q*nx;ty-=q*ny;tz-=q*nz;const w=k*.50*smooth(.15,1,r.v)*Math.min(1,Math.hypot(tx,ty,tz)*1.2),h=far/Math.max(.2,Math.hypot(tx,ty,tz));dx=mix(dx,tx*h,w);dy=mix(dy,ty*h,w);dz=mix(dz,tz*h,w);}
-      len*=1-.35*r.v*up*(1-k);
+      // What lies deep under the skin stays small, so that no tip comes out over the withers.
+      const under=1-.997*P0[6];len*=(1-.35*r.v*up*(1-k))*under;wid*=under;
      }
     }else{
      const f=r.s*(NS-1)/3,a=Math.min(NS-2,f|0),v=f-a,w=1-v,p=a*STATION,q=p+STATION;
@@ -435,7 +436,7 @@ export function createFeatheredWings(THREE){
  float fwCover=smoothstep(.06,.50,-vFw.z)*(1.0-smoothstep(.50,.98,fwT)*.75);
  // (Seen from below nothing lies over their roots, so those are only half as dark there.)
  float fwLow=gl_FrontFacing?0.0:1.0-fwKind;
- diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57)+.33*fwLow,mix(vec3(.47,.46,.50),vec3(.80,.80,.82),fwUnder),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02+.16*fwShut,.30,fwKind),mix(.44+.24*fwShut,.95,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.55,.53,.555),vec3(.86,.85,.86),max(fwKind,.12*fwLow)),fwCover);
+ diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57)+.33*fwLow,mix(vec3(.47,.46,.50),vec3(.80,.80,.82),fwUnder),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02+.16*fwShut,.34,fwKind),mix(.44+.24*fwShut,1.0,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.55,.53,.555),vec3(.86,.85,.86),max(fwKind,.12*fwLow)),fwCover);
  // Small feathers carry a paler hem, which is what draws the rows apart.
  // Closed, only the narrow vane of a long feather shows, and the one above it lays its shade along the shaft.
  diffuseColor.rgb*=1.0-vec3(.47,.46,.41)*fwShut*(1.0-fwKind)*smoothstep(-.14,.0,vFw.z)*(1.0-smoothstep(.02,.27,vFw.z))*smoothstep(.20,.50,fwT)*(1.0-.5*smoothstep(.80,1.0,fwT));
@@ -467,7 +468,7 @@ export function createFeatheredWings(THREE){
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-21';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-22';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;
