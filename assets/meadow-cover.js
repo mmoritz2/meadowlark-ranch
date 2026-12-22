@@ -8,6 +8,7 @@ import {northPastureAt} from './north-pasture.mjs?v=north-pasture-2';
 import {installPastureLighting} from './pasture-lighting.mjs?v=grass-volume-1';
 import {coyoteCoverDryWeight} from './biome-weights.mjs?v=dry-foothills-1';
 import {meadowGrazingAt,meadowSwardGrazingAt} from './pastoral-fields.mjs?v=hollowpeak-cascades-1-commons-landscape-1-connected-landforms-1';
+import {biomeWeights} from './endless/land.mjs?v=larkgate-1';
 import {fieldSwardAt,FIELD_SWARD_HEIGHT_BOOST} from './field-sward-bands.mjs?v=field-sward-bands-4';
 import {ochreCoverAt,shortenOchreTuft,tintOchreTuft} from './ochre-dry-cover.mjs?v=ochre-short-dry-cover-2';
 
@@ -114,7 +115,9 @@ function fieldPatch(x,z){
 }
 // Growth and colour ask the same maps about the same blade: each keeps its last answer.
 const last=f=>{let x=NaN,z=NaN,v;return (a,b)=>{if(a!==x||b!==z){v=f(a,b);x=a;z=b;}return v;};};
-const grazingAt=last(meadowGrazingAt),bandAt=last(fieldSwardAt),aridAt=last(coyoteCoverDryWeight),pastureAt=last(northPastureAt);
+// Past home's edge lies only Larkgate Valley: fresh, half ripe, and darker under its pines.
+const away=(x,z)=>x>500||z>500,woodAt=last((x,z)=>away(x,z)?biomeWeights(x,z).wood:0);
+const grazingAt=last((x,z)=>away(x,z)?.62:meadowGrazingAt(x,z)),bandAt=last(fieldSwardAt),aridAt=last((x,z)=>away(x,z)?0:coyoteCoverDryWeight(x,z)),pastureAt=last(northPastureAt);
 export function meadowGrowthAt(x,z){
   const stand=.65*fieldPatch(x/11+3.4,z/11-8.2)+.35*fieldPatch(x/29-5.1,z/29+2.7);
   const grazed=meadowSwardGrazingAt(x,z);
@@ -133,6 +136,7 @@ export function meadowBladeColor(color,x,z,variation=.5){
   const h=.226+patch*.024-dry*.072-arid*.100,s=.43+variation*.07-dry*.05-arid*.09,l=.262+variation*.050+dry*.070+arid*.075;
   const band=bandAt(x,z);
   let hh=h,ss=s,ll=l;
+  const wood=woodAt(x,z);if(wood>0){ll*=1-.30*wood;hh+=.022*wood;}
   if(band.cover>0){
     // Preserve the original margin arithmetic and floating-point operation order.
     const ripe=band.seed/band.cover,w=band.cover;
@@ -216,7 +220,9 @@ export function createMeadowDistance({THREE,scene,canGrow,heightAt,managedAt,low
     mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;sown.length=0;waited=0;
     if(pointRowView){if(!renderView)renderView=createMiddlePastureRenderView({THREE,legacy:mesh,geometries,enabled:true});renderView.refresh({x0:cx*CELL,z0:cz*CELL,x1:(cx+1)*CELL,z1:(cz+1)*CELL,reach:102.2});}
   }
-  return {mesh,get renderView(){return renderView;},get waiting(){return queue.length;},invalidate(){cx=cz=Infinity;slots.fill(undefined);},tick(time,x,z){
+  return {mesh,get renderView(){return renderView;},get waiting(){return queue.length;},invalidate(){cx=cz=Infinity;slots.fill(undefined);},
+  replant(test){for(let dz=-W/2;dz<W/2;dz++)for(let dx=-W/2;dx<W/2;dx++){const ix=cx+dx,iz=cz+dz,slot=((ix%W+W)%W)+((iz%W+W)%W)*W;if(slots[slot]===ix+','+iz&&test((ix+.5)*CELL,(iz+.5)*CELL)){slots[slot]=undefined;queue.push([ix,iz,slot,Math.hypot(dx+.5,dz+.5)*CELL]);}}},
+  tick(time,x,z){
     const nextGeometryKey=getQuality();mesh.geometry=geometries[nextGeometryKey]||geometries.high;
     if(nextGeometryKey!==geometryKey){geometryKey=nextGeometryKey;cx=cz=Infinity;slots.fill(undefined);}
     uniforms.fieldTime.value=time;uniforms.fieldRider.value.set(x,z);
