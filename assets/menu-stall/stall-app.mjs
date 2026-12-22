@@ -21,7 +21,7 @@ const spot=(c,i,angle,shadow)=>{const s=new THREE.SpotLight(c,i,0,angle,1,2);sce
 const door=spot(0xd6e4ff,9,1.35,0),key=spot(0xffe8cd,34,.95,1024),glow=spot(0xffd09a,0,.5,0),lamp=new THREE.PointLight(0xffa45a,5,9,2);scene.add(lamp);
 /* the same four lamps serve both views; only their places change, so nothing has to be compiled again */
 const RIGS={
- stall:{sun:[0,1,-1.2,5.2],door:[[-1.19,1.55,-2.25],[-.35,.75,.6],9,1.35],key:[[-1.6,2.55,2.2],[.4,1.1,-1.2],34,.95],lamp:[[1.6,2.5,-3.9],6]},
+ stall:{sun:[0,1,-1.2,5.2],door:[[-1.19,1.55,-2.25],[-.35,.75,.6],9,1.35],key:[[-1.6,2.55,2.2],[.4,1.1,-1.2],34,.95],lamp:[[1.6,2.0,-3.9],4.5]},
  aisle:x=>({sun:[x*.6,1,-3.6,7.2],door:[[-2.0,1.9,-4.9],[x+.6,1.35,-4.3],44+12*x,.5],key:[[x-1.5,2.85,-2.45],[x+.25,1.4,-5.1],34,.85],lamp:[[x+2.4,2.6,-3.5],6]}),
 };
 function light(r){sun.target.position.set(r.sun[0],r.sun[1],r.sun[2]);sun.position.copy(sun.target.position).addScaledVector(SUN,-13);const c=sun.shadow.camera;c.left=-r.sun[3];c.right=r.sun[3];c.updateProjectionMatrix();
@@ -33,12 +33,16 @@ sun.shadow.autoUpdate=key.shadow.autoUpdate=false;light(RIGS.stall);
  const g=new THREE.PMREMGenerator(renderer);scene.environment=g.fromScene(s,.03,.1,20).texture;g.dispose();}
 
 const post=createPost(renderer);
-const S={ready:false,time:0,mx:0,my:0,cx:0,cy:0,fade:1,focus:1.7,focusTo:1.7,lens:3.4,exposure:1.2,shade:1,shadeTo:1,dust:.08,view:'stall',hover:null,hl:0,sel:0,flying:null,nuzzle:0};
+const S={tall:null,ready:false,time:0,mx:0,my:0,cx:0,cy:0,fade:1,focus:1.7,focusTo:1.7,lens:3.4,exposure:1.2,shade:1,shadeTo:1,q:1,slow:0,dust:.08,dustNow:.08,view:'stall',hover:null,hl:0,sel:0,flying:null,nuzzle:0};
 const stable=await createStable(),save=readSave(stable.rows),herd=(save?save.horses:SAMPLE).slice(0,4);
 const me=await stable.add(herd[0]);scene.add(me.mount);
 [].concat(...[me].map(a=>a)).forEach(trim);
 function trim(a){a.mount.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material)){if(m.name==='M_Body'&&!params.has('two'))m.side=THREE.FrontSide;else if(m.name==='M_Hair'){m.specularIntensity=.22;m.envMapIntensity=.3;}else if(/Saddle|rein/i.test(m.name||'')){m.color.setRGB(.60,.47,.40);m.roughness=.62;}}});}       // nobody sees the inside of a horse; half the shading work
-function standInStall(){me.mount.position.set(1.05,.10,-.50);me.mount.rotation.y=Math.atan2(-.9,.42);me.look.bow=.56;me.mount.visible=true;}
+const TALL=1.94;
+function measure(){for(let i=0;i<50;i++)stable.update(.05,i*.05,()=>camera.position);me.mount.updateMatrixWorld(true);S.tall=new THREE.Vector3().setFromMatrixPosition(me.head.matrixWorld).y;standInStall();}
+function standInStall(){me.mount.position.set(1.05,.10,-.50);me.mount.rotation.y=Math.atan2(-.9,.42);me.look.bow=.28;me.mount.visible=true;
+ /* a tall horse, or a dragon, stands a little further back so that its head stays in the picture */
+ const back=S.tall?clamp((S.tall-TALL)*1.5,0,.75):0;me.mount.position.x+=back*.35;me.mount.position.z-=back;me.look.bow+=back*.5;}
 function standInRow(a,i){a.mount.position.set(L.ROW[i],.05,L.ZB-.80);a.mount.rotation.y=(i%2?-.06:-.14);a.look.bow=.34+.10*(i%2);}
 standInStall();
 
@@ -50,7 +54,7 @@ const blade=bladeGeometry(),strawMat=strawMaterial();
  const inStall=[];const own=m=>{inStall.push(m);scene.add(m);};own(strawField(15000,(i,r)=>{const x=L.XL+.03+r()*(L.XR-L.XL-.06),z=L.ZF+.02+Math.pow(r(),.9)*(L.ZR-L.ZF-1.2),pit=(r()-.5)*.7*(r()<.25?1.5:.55);return {p:V(x,strawH(x,z)+r()*.02+Math.abs(pit)*.03,z),yaw:r()*6.283,pitch:pit,roll:r()*6,len:.10+r()*r()*.30,w:.0034+r()*.0036};},strawMat,blade));
  own(strawField(2600,(i,r)=>{const x=L.XL+.1+r()*(L.XR-L.XL-.2),z=L.ZF+.05+r()*3.2;return {p:V(x,strawH(x,z)+.02+r()*.03,z),yaw:r()*6.283,pitch:(r()-.5)*1.5,roll:r()*6,len:.09+r()*.20,w:.0036+r()*.0036};},strawMat,blade,{seed:14,cast:true}));S.inStall=inStall;
  scene.add(strawField(5200,(i,r)=>{const x=-5+r()*16,edge=r()<.6,z=edge?(r()<.5?L.ZF-.05-r()*r()*.6:L.ZB+.05+r()*r()*.6):L.ZB+r()*3.2;return {p:V(x,.012+r()*.012,z),yaw:r()*6.283,pitch:(r()-.5)*.12,roll:r()*6,len:.07+r()*r()*.26,w:.003+r()*.003};},strawMat,blade,{seed:9}));}
-const things=buildThings({scene,M,actor:me,strawMat,blade});
+const things=buildThings({scene,M,actor:me.neck.length===5?me:null,strawMat,blade});
 const pickBox=(id,p,s,at)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(...s),new THREE.MeshBasicMaterial());m.position.set(...p);m.visible=false;m.userData.id=id;scene.add(m);m.updateMatrixWorld(true);things[id]={id,pick:m,at:V(...(at||p))};};
 pickBox('ride',[-1.19,1.15,L.ZF-.02],[1.0,2.2,.05],[-1.19,1.35,L.ZF]);pickBox('horses',[1.7,1.9,L.ZF-.05],[1.7,.95,.06],[1.9,2.0,L.ZF-2]);
 await texturesReady();
@@ -105,11 +109,11 @@ herd.forEach((h,i)=>scene.add(doorPlate(M,h.name,L.ROW[i],L.ZB+.075)));
 /* ---- choosing ---------------------------------------------------------------------------------------------- */
 const tag=$('tag');
 function setHover(id){if(id===S.hover)return;S.hover=id;document.querySelectorAll('.menu [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===id));canvas.style.cursor=id?'pointer':'';
- if(id&&TEXT[id]){tag.children[0].textContent=TEXT[id][0];tag.children[1].textContent=TEXT[id][1];const w=id==='me'?headAt():things[id].at;if(id!=='me'){S.lit=id;}focusOn(w);}else S.focusTo=null;tag.classList.toggle('on',!!id);}
+ if(id&&TEXT[id]){tag.children[0].textContent=TEXT[id][0];tag.children[1].textContent=TEXT[id][1];const w=id==='me'?headAt():things[id].at;if(id!=='me'){S.lit=id;}id==='ride'?S.focusTo=6.5:focusOn(w);}else S.focusTo=null;tag.classList.toggle('on',!!id);}
 const headAt=()=>tmp.setFromMatrixPosition(me.head.matrixWorld).clone();
 function open(id){if(S.flying)return;
  if(id==='horses')return openHorses();if(id==='more')return openMore();if(id==='me'){S.nuzzle=2.6;return;}
- if(CLOSE[id]&&things[id]&&S.view==='stall'){const c=CLOSE[id]();S.lit=id;fly([{...c,fov:HOME().fov-4}],1.15,()=>arrive(TEXT[id][0],TEXT[id][2]));S.flying.goal=things[id].at;return;}
+ if(CLOSE[id]&&things[id]&&S.view==='stall'){const c=CLOSE[id]();S.lit=id;fly([{...c,fov:HOME().fov-4}],1.15,()=>arrive(TEXT[id][0],TEXT[id][2]));S.flying.goal=id==='ride'?V(-1.2,1.3,-6):things[id].at;return;}
  arrive(TEXT[id]?.[0]||id,TEXT[id]?.[2]||'');}
 function arrive(name,line){$('arrive').children[0].textContent=name;$('arrive').children[1].textContent=line;S.back=S.view==='aisle'?'aisle':'stall';show('thing');}
 function openMore(){$('more').hidden=false;S.view='more';document.body.dataset.view='more';}
@@ -136,7 +140,7 @@ addEventListener('pointerup',e=>{if(e.pointerType!=='touch'||!drag)return;const 
 canvas.addEventListener('click',e=>{if(e.pointerType==='touch')e.stopPropagation();},true);
 let tilt0=null;addEventListener('deviceorientation',e=>{if(e.beta==null||drag)return;const land=(screen.orientation?.angle||90)>=180?-1:1,a=e.beta*land,b=e.gamma*land;tilt0=tilt0||[a,b];S.mx=clamp((a-tilt0[0])/22,-1,1);S.my=clamp((tilt0[1]-b)/26,-1,1);});
 
-function resize(){const w=innerWidth,h=innerHeight,k=clamp(Math.min(devicePixelRatio||1,phone()?2:1.5),1,Math.max(1,Math.sqrt(2.6e6/(w*h))));renderer.setSize(Math.round(w*k),Math.round(h*k),false);post.resize(Math.round(w*k),Math.round(h*k));camera.aspect=w/h;if(!S.flying&&S.ready){const q=S.view==='aisle'?AISLE(S.sel):HOME();if(S.view!=='thing'){pose.p.copy(q.p);pose.t.copy(q.t);pose.fov=q.fov;}}}
+function resize(){const w=innerWidth,h=innerHeight,k=S.q*clamp(Math.min(devicePixelRatio||1,phone()?2:1.5),1,Math.max(1,Math.sqrt(2.6e6/(w*h))));renderer.setSize(Math.round(w*k),Math.round(h*k),false);post.resize(Math.round(w*k),Math.round(h*k));camera.aspect=w/h;if(!S.flying&&S.ready){const q=S.view==='aisle'?AISLE(S.sel):HOME();if(S.view!=='thing'){pose.p.copy(q.p);pose.t.copy(q.t);pose.fov=q.fov;}}}
 addEventListener('resize',resize);resize();
 
 /* ---- every frame --------------------------------------------------------------------------------------------- */
@@ -150,19 +154,21 @@ function step(dt){S.time+=dt;const k4=1-Math.exp(-dt*4);
  S.nuzzle=Math.max(0,S.nuzzle-dt);const nz=Math.sin(Math.min(1,S.nuzzle/2.6)*Math.PI);if(S.view!=='aisle'&&!(S.flying&&S.flying.moved))me.look.bow=.56+.16*nz;
  /* mostly the horse watches you; now and then something outside is more interesting */
  const wander=Math.sin(S.time*.23)+Math.sin(S.time*.117+1)>1.35&&!S.nuzzle&&!S.flying&&!S.still;
- stable.update(dt,S.time,a=>{if(a===me&&S.view!=='aisle'){a.look.weight=wander?.42:1;return wander?away:camera.position;}const w=Math.sin(S.time*.19+a.phase)>.45&&a.row!==S.sel;a.look.weight=a.row===S.sel?.62:.45;return w?away:camera.position;});
+ stable.update(dt,S.time,a=>{if(a===me&&S.view!=='aisle'){a.look.weight=a===me&&S.view!=='aisle'?(wander?.34:S.hover&&S.hover!=='me'?1:.66):(wander?.42:1);return wander?away:camera.position;}const w=Math.sin(S.time*.19+a.phase)>.45&&a.row!==S.sel;a.look.weight=a.row===S.sel?.62:.45;return w?away:camera.position;});
  if(petTick)petTick(dt);motes.material.uniforms.t.value=S.time;motes.material.uniforms.h.value=renderer.domElement.height;
  /* focus: the thing you point at, else the horse in front of you */
- let ft=S.focusTo;const act=S.view==='aisle'?stable.list.find(a=>(a.row||0)===S.sel):me;if(S.flying?.goal)ft=camera.position.distanceTo(S.flying.goal);else if(S.view==='thing'&&S.back==='stall'&&S.lit&&things[S.lit])ft=camera.position.distanceTo(things[S.lit].at);else if(!ft&&act){eye.setFromMatrixPosition(act.head.matrixWorld);ft=eye.distanceTo(camera.position)-.08;}
+ let ft=S.focusTo;const act=S.view==='aisle'?stable.list.find(a=>(a.row||0)===S.sel):me;if(S.flying?.goal)ft=camera.position.distanceTo(S.flying.goal);else if(S.view==='thing'&&S.back==='stall'&&S.lit&&things[S.lit])ft=S.lit==='ride'?7:camera.position.distanceTo(things[S.lit].at);else if(!ft&&act){eye.setFromMatrixPosition(act.head.matrixWorld);ft=eye.distanceTo(camera.position)-.08;}
  S.focus+=((ft||1.7)-S.focus)*(1-Math.exp(-dt*(S.focusTo?7:5)));
  /* the soft light on the thing you point at */
  const on=(S.hover&&S.hover!=='me')||(S.view==='thing'&&S.back==='stall'&&S.lit)?1:0;S.hl+=(on-S.hl)*(1-Math.exp(-dt*6));
- if(S.lit&&things[S.lit]){const a=things[S.lit].at;tmp.copy(camera.position).sub(a).setLength(1.15);glow.position.copy(a).add(tmp).add(V(-.15,.55,0));glow.target.position.copy(a);glow.target.updateMatrixWorld();const big=S.lit==='ride'||S.lit==='horses';glow.intensity=big?0:7.5*S.hl;view.children[0].material.uniforms.g.value=1.6*(1+.25*(S.lit==='ride'?S.hl:0));S.dustNow=S.dust*(1+.5*(S.lit==='ride'?S.hl:0));lamp.intensity=(S.view==='aisle'?9:6)*(1+1.6*(S.lit==='horses'?S.hl:0));}
- if(tag.classList.contains('on')&&S.hover){const w=S.hover==='me'?headAt():things[S.hover].at;tmp.copy(w).project(camera);const tw=tag.offsetWidth,th=tag.offsetHeight;let x=(tmp.x*.5+.5)*innerWidth,y=(.5-tmp.y*.5)*innerHeight;const lo={ride:.5,horses:-.9,journey:-1.7,shop:-2.0,pets:-1.9,me:.9,tack:.95,map:.85,club:.35,breeding:.75}[S.hover]??.55;y+=th*lo;x=clamp(x,tw/2+16,innerWidth-tw/2-16);y=clamp(y,10,innerHeight-th-10);tag.style.transform=`translate(${(x-tw/2).toFixed(1)}px,${y.toFixed(1)}px)`;}
+ if(S.lit&&things[S.lit]){const a=things[S.lit].at;tmp.copy(camera.position).sub(a).setLength(1.15);glow.position.copy(a).add(tmp).add(V(-.15,.55,0));glow.target.position.copy(a);glow.target.updateMatrixWorld();const big=S.lit==='ride'||S.lit==='horses';glow.intensity=big?0:7.5*S.hl;view.children[0].material.uniforms.g.value=1.6*(1+.25*(S.lit==='ride'?S.hl:0));{const out=S.lit==='ride'&&(S.view==='thing'||S.flying?.goal);S.dustNow+=((out?.018:S.dust)-S.dustNow)*.06;}lamp.intensity=(S.view==='aisle'?6:4.5)*(1+1.6*(S.lit==='horses'?S.hl:0));}
+ if(tag.classList.contains('on')&&S.hover){const w=S.hover==='me'?headAt().add(V(.62,-.10,.1)):things[S.hover].at;tmp.copy(w).project(camera);const tw=tag.offsetWidth,th=tag.offsetHeight;let x=(tmp.x*.5+.5)*innerWidth,y=(.5-tmp.y*.5)*innerHeight;const lo={ride:.5,horses:-.9,journey:-1.7,shop:-2.0,pets:-1.9,me:.9,tack:.95,map:.85,club:.35,breeding:.75}[S.hover]??.55;y+=th*lo;x=clamp(x,tw/2+16,innerWidth-tw/2-16);y=clamp(y,10,innerHeight-th-10);tag.style.transform=`translate(${(x-tw/2).toFixed(1)}px,${y.toFixed(1)}px)`;}
  {const k=n++%4;if(k===0)sun.shadow.needsUpdate=true;else if(k===2)key.shadow.needsUpdate=true;}          // the horses only breathe here: the two shadows take turns
  renderer.info.reset();post.render(scene,camera,{time:S.time,focus:S.focus,lens:S.lens,exposure:S.exposure,dust:S.dustNow||S.dust,fade:S.fade,shade:S.shade,dim:S.hl*(S.view==='stall'?1:.6)});}
 let petTick=null;
 buildPet({scene,THREE,at:V(-.18,0,-1.18),strawH}).then(p=>{things.pets=p;petTick=p.tick;}).catch(e=>console.warn('pet',e.message));
 window.__stall={THREE,scene,camera,renderer,M,barn,view,post,S,L,SUN,lights:{sun,door,key,glow,lamp},stable,me,things,step,pose,fly,open,setHover,goHome,select,loadRow,HOME,AISLE,ready:false};
-function frame(now){const dt=Math.min(.05,(now-last)/1000||.016);last=now;if(!S.hold)step(dt);requestAnimationFrame(frame);}
-requestAnimationFrame(t=>{last=t;frame(t);requestAnimationFrame(()=>{S.ready=true;document.body.classList.remove('loading');window.__stall.ready=true;setTimeout(loadRow,900);});});
+/* a slower computer gets a slightly softer picture before it gets a jerky one: after two seconds of slow frames, draw fewer pixels */
+function pace(ms){if(params.has('qa')||S.hold||document.hidden||!S.ready||ms>250)return;S.slow=clamp(S.slow+(ms>21?ms:-ms*.6),0,4000);if(S.slow>2000&&S.q>.62){S.q=Math.max(.62,S.q*.87);S.slow=0;resize();}}
+function frame(now){pace(now-last);const dt=Math.min(.05,(now-last)/1000||.016);last=now;if(!S.hold)step(dt);requestAnimationFrame(frame);}
+measure();requestAnimationFrame(t=>{last=t;frame(t);requestAnimationFrame(()=>{S.ready=true;document.body.classList.remove('loading');window.__stall.ready=true;setTimeout(loadRow,900);});});

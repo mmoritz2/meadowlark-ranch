@@ -15,7 +15,7 @@ export function takeTack(actor){
   for(let i=0;i<n;i++){const k=Math.round(p[i*3]*2e3)+','+Math.round(p[i*3+1]*2e3)+','+Math.round(p[i*3+2]*2e3);if(key.has(k))par[f(i)]=f(key.get(k));else key.set(k,i);}
   for(let i=0;i<ix.length;i+=3){par[f(ix[i])]=f(ix[i+1]);par[f(ix[i+1])]=f(ix[i+2]);}
   const box=new Map();for(let i=0;i<n;i++){const r=f(i);let q=box.get(r);if(!q)box.set(r,q=new THREE.Box3());q.expandByPoint(v.fromArray(p,i*3));}
-  const kind=new Map();for(const [r,b] of box){const lo=b.min,hi=b.max;kind.set(r,lo.z>.93?'bridle':hi.z<.42&&!(lo.x<-.2&&hi.x>.2&&lo.y<1.0)?'saddle':null);}
+  const kind=new Map();for(const [r,b] of box){const lo=b.min,hi=b.max;kind.set(r,lo.z>.93?'bridle':hi.z<.42&&!(lo.x<-.2&&hi.x>.2&&lo.y<1.0)&&!(lo.y<1.1&&hi.x-lo.x<.26)?'saddle':null);}
   for(const what of['saddle','bridle']){const id=[];for(let i=0;i<ix.length;i+=3)if(kind.get(f(ix[i]))===what)id.push(ix[i],ix[i+1],ix[i+2]);if(!id.length)continue;
    const map=new Map(),pos=[],uv=[],jx=[];for(const i of id){let k=map.get(i);if(k===undefined){map.set(i,k=map.size);pos.push(p[i*3],p[i*3+1],p[i*3+2]);uv.push(g.attributes.uv.getX(i),g.attributes.uv.getY(i));}jx.push(k);}
    const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));q.setIndex(jx);q.computeVertexNormals();out[what].push({geometry:q,map:mat.map});}});
