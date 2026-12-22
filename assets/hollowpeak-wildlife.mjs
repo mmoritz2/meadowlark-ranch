@@ -67,7 +67,6 @@ export function installHollowpeakGoats({THREE:T,W,camera,getQuality=()=> 'high',
    if(disposed||!Number.isFinite(dt)||dt<0)return;
    camera.getWorldPosition(cameraPoint);
    const distanceLimit=renderDistance();
-   if(status==='waiting'){if(entries.some(e=>Math.hypot(cameraPoint.x-e.record.x,cameraPoint.z-e.record.z)<distanceLimit))beginLoad();return;}
    if(status!=='ready')return;
    construct(()=>{for(const e of entries){
     const c=e.record,I=e.instance;if(!I||!c.p.group.parent)continue;
@@ -83,6 +82,7 @@ export function installHollowpeakGoats({THREE:T,W,camera,getQuality=()=> 'high',
     e.elapsed=0;e.lastHeading=c.heading;
     const speed=Math.max(0,c.speed||0),move=Math.min(1,Math.max(speed/.55,Math.abs(turn)*.3)),run=Math.max(0,Math.min(1,(speed-2.8)/2.4));
     I.update(step,{w:{idle:1-move,walk:move*(1-run),run:move*run},mps:speed,turn,fade:.16});
+    if(level<2&&W.groundH){const x=Math.sin(c.heading)*.45,z=Math.cos(c.heading)*.45,t=Math.max(-.5,Math.min(.5,Math.atan2(W.groundH(c.x-x,c.z-z)-W.groundH(c.x+x,c.z+z),.9)));e.anchor.rotation.x+=(t-e.anchor.rotation.x)*Math.min(1,step*6);}   // all four feet on the slope
     // Existing native idle supplies body life; a small neck-only graze (nose down) does not move the actor.
     if(c.mode==='graze'&&speed<.05)I.look(0,-.42);
    }});
@@ -112,6 +112,6 @@ export function installHollowpeakGoats({THREE:T,W,camera,getQuality=()=> 'high',
   catch(failure){for(const e of entries)retire(e);releaseOnce();status='failed';error=String(failure?.message||failure);return handle;}
  },failure=>{releaseOnce();if(!disposed){status='failed';error=String(failure?.message||failure);}return handle;}).then(settleReady);
  }
- handle.update(0);
+ beginLoad();   // behind the loading picture: read on the first ride up the pass it stopped the game for a second
  return handle;
 }

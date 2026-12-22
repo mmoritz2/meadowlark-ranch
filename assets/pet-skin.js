@@ -36,7 +36,7 @@ const COATS={
   c=mix(c,fawn*(.45+.75*l0),back*.86*smoothstep(.02,.16,pk.y));c*=.92;`,
  /* the wild rabbit of the meadow: every hair banded dark and sandy, a rusty nape, a white scut and belly */
  cottontail:`float back=smoothstep(-.80,-.25,pn.y+.22*(pkNoise(pm*13.0)-.5)),tick=pkNoise(pm*vec3(170.0,420.0,420.0)),lay=pkNoise(pm*vec3(40.0,120.0,120.0));
-  vec3 fur=mix(vec3(.100,.071,.049),vec3(.320,.232,.146),smoothstep(.15,.85,tick*.65+lay*.35));fur=mix(fur,vec3(.330,.170,.072),smoothstep(.55,.68,pk.x)*smoothstep(.90,.76,pk.x)*smoothstep(.45,.70,pk.y)*.55);
+  vec3 fur=mix(vec3(.150,.108,.074),vec3(.300,.220,.140),smoothstep(.10,.90,tick*.6+lay*.4));fur=mix(fur,vec3(.330,.170,.072),smoothstep(.55,.68,pk.x)*smoothstep(.90,.76,pk.x)*smoothstep(.45,.70,pk.y)*.55);
   float white=max(1.0-back,smoothstep(.07,.03,pk.x)*smoothstep(.20,.32,pk.y));c=mix(fur*(.42+.95*l0),vec3(.60,.555,.48)*(.50+.62*l0),white);`,
  /* arctic hare: cool shadowed undercoat, warm where light comes through the ears */
  snow:`float under=smoothstep(.3,-.7,pn.y);c=mix(c,c*vec3(.74,.80,.90),under*.6);c*=.90+.12*pkNoise(pm*vec3(40.0,120.0,120.0));`,
@@ -62,8 +62,8 @@ const COATS={
  doe:`float back=smoothstep(-.30,.60,pn.y),head=smoothstep(.70,.80,pk.x),limb=smoothstep(.42,.30,pk.y);
   vec3 warm=mix(vec3(.150,.082,.043),vec3(.275,.165,.090),pkNoise(pm*vec3(12.0,34.0,34.0)));warm=mix(warm,vec3(.098,.066,.044),back*(1.0-head)*.62);warm=mix(warm,vec3(.135,.088,.056),limb*.55);
   float cream=max(smoothstep(-.10,-.72,pn.y)*(1.0-limb*.6),max(smoothstep(.945,.972,pk.x)*.75,smoothstep(.035,.0,pk.x)));vec3 coat=mix(warm,vec3(.58,.51,.42),cream*.82);coat=mix(coat,coat*vec3(.62,.56,.52),head*smoothstep(.35,.0,pk.z)*smoothstep(.945,.90,pk.x)*back);
-  coat*=.42+.92*smoothstep(.02,.62,l0);coat*=.88+.24*pkNoise(pm*vec3(50.0,260.0,260.0));coat=mix(coat,vec3(.020,.015,.013),smoothstep(.976,.988,pk.x)*(1.0-smoothstep(.10,.17,pk.z)));
-  c=mix(coat,c,smoothstep(.16,.05,l0)*(1.0-smoothstep(.90,.94,pk.x)));`,
+  coat*=.42+.92*smoothstep(.02,.62,max(l0,.40*smoothstep(.915,.945,pk.x)*smoothstep(.05,.10,pk.z)));coat*=.88+.24*pkNoise(pm*vec3(50.0,260.0,260.0));coat=mix(coat,vec3(.020,.015,.013),smoothstep(.976,.988,pk.x)*(1.0-smoothstep(.10,.17,pk.z)));
+  c=mix(coat,c*vec3(.55,.42,.34),smoothstep(.16,.05,l0)*(1.0-smoothstep(.90,.94,pk.x)));`,
  /* glimmer fox: silver over slate, dark stockings and ears, frost caught in the guard hairs */
  moon:`float back=smoothstep(-.2,.7,pn.y),sock=smoothstep(.34,.12,pk.y)*(1.0-smoothstep(.80,.9,pk.x)),tip=smoothstep(.90,.99,pk.y);
   float grain=.5+pkNoise(pm*vec3(30.0,150.0,150.0));vec3 silver=mix(vec3(.60,.66,.78),vec3(.20,.26,.42),back*.72)*mix(.72,1.12,grain-.5);

@@ -39,7 +39,7 @@ let seed=0x51ab7e3;
 function apart(run){const was=Math.random;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};try{return run();}finally{Math.random=was;}}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
-export function installWildAnimals({THREE:T,W,camera,getQuality=()=>'high',library=null}={}){
+export function installWildAnimals({THREE:T,W,camera,getQuality=()=>'high',library=null,paved=null}={}){
  if(!T||!W||!camera||!Array.isArray(W.critters))throw Error('Missing wild animal context');
  const counts={},entries=[],eyeAt=new T.Vector3(),frustum=new T.Frustum(),M=new T.Matrix4(),ball=new T.Sphere(),errors=[];let disposed=false,status='loading',clock=0;
  for(const c of W.critters){const K=KINDS[c.key];if(!K)continue;const n=counts[c.key]=(counts[c.key]||0)+1;
@@ -102,7 +102,8 @@ export function installWildAnimals({THREE:T,W,camera,getQuality=()=>'high',libra
     if(!frustum.intersectsSphere(ball)&&d>12)continue;
     if(e.wait<(level===0?0:level===1?.045:.12))continue;
     const step=Math.min(.25,e.wait);e.wait=0;e.drive(step,c);e.heading=c.heading;
-    if(e.K.gaits&&level<2&&W.groundH){const r=e.length*.35,x=Math.sin(c.heading)*r,z=Math.cos(c.heading)*r,t=clamp(Math.atan2(W.groundH(g.position.x-x,g.position.z-z)-W.groundH(g.position.x+x,g.position.z+z),2*r),-.5,.5);e.tilt+=(t-e.tilt)*Math.min(1,step*6);a.rotation.x=e.tilt;}
+    if(paved&&level<2)a.position.y=!c.fly&&!e.body.floats&&paved(g.position.x,g.position.z)?.055:0;   // the village cobbles are laid five centimetres over the ground
+    if(!e.K.bird&&level<2&&W.groundH){const r=e.length*.35,x=Math.sin(c.heading)*r,z=Math.cos(c.heading)*r,t=clamp(Math.atan2(W.groundH(g.position.x-x,g.position.z-z)-W.groundH(g.position.x+x,g.position.z+z),2*r),-.5,.5);e.tilt+=(t-e.tilt)*Math.min(1,step*6);a.rotation.x=e.tilt;}
    }});
   },
   dispose(){if(disposed)return;disposed=true;for(const e of entries){e.body?.dispose();e.anchor?.removeFromParent();}}

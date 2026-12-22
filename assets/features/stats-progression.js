@@ -337,7 +337,7 @@ export function install(G){
   try{for(let i=0;i<3;i++)W.spawnCritter('coyote',-214,146,36);for(let i=0;i<3;i++)W.spawnCritter('goat',-168,-206,30);}catch(e){console.error('critters',e);}
  }
  try{W.hollowpeakGoats=installHollowpeakGoats({THREE,W,camera:G.camera,getQuality:()=>G.gfx.get()});}catch(error){console.warn('Hollowpeak goat models: '+error.message);}
- try{W.wildAnimals=installWildAnimals({THREE,W,camera:G.camera,getQuality:()=>G.gfx.get()});}catch(error){console.warn('Wild animals: '+error.message);}
+ try{W.wildAnimals=installWildAnimals({THREE,W,camera:G.camera,getQuality:()=>G.gfx.get(),paved:(x,z)=>G.villageCourts?.contains(x,z)});}catch(error){console.warn('Wild animals: '+error.message);}
  let spookCd=0, spookT=0;
  G.on('ride',(RIDE,dt)=>{
   spookCd=Math.max(0,spookCd-dt);
