@@ -29,7 +29,7 @@ export function createWorldShadows({THREE,renderer,light,heightAt}) {
     // light until the rider or the sun has moved enough to matter, then redraw it.
     const still=light.shadow.stillCasters;
     if(still&&held.size===state.mapSize&&held.radius===radius&&Math.hypot(position.x-held.x,position.z-held.z)<preset.hold&&held.direction.dot(direction)>HOLD_TURN)return;
-    held.size=state.mapSize;held.radius=radius;held.x=position.x;held.z=position.z;held.direction.copy(direction);if(still)still.refresh=true;
+    held.size=state.mapSize;held.radius=radius;held.x=position.x;held.z=position.z;held.direction.copy(direction);if(still){still.refresh=true;still.area={centre,right,vertical,radius};}
     state.ground=heightAt(position.x,position.z);
     centre.set(position.x,state.ground,position.z);
     right.crossVectors(up,direction).normalize();vertical.crossVectors(direction,right).normalize();

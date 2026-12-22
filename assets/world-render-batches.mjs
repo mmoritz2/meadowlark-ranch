@@ -39,7 +39,19 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  scene.add(group);
  const aims=new WeakSet(),actors=new Map(),live=new WeakSet(),classes=new Map(),signatures=new Map(),near=[];
  scene.traverse(o=>{if(o.isLight&&o.target)aims.add(o.target);});
- const state={enabled:true,members:0,classes:0,cycle:0,ejected:0,rebuilt:0,still:0,small:0,building:0,shadow:{map:null,refresh:true,renders:0,dirty:true,last:0}};
+ const state={enabled:true,members:0,classes:0,cycle:0,ejected:0,rebuilt:0,still:0,small:0,building:0,shadow:{map:null,refresh:true,renders:0,dirty:true,last:0,area:null}};
+ // Something the cached shadow map holds has changed. The map covers a hundred metres
+ // around the rider: a hen that gets up beyond that changes nothing in it.
+ const spot=new T.Vector3(),place=new T.Matrix4();
+ function soil(centre,radius){
+  const a=state.shadow.area;
+  if(a&&centre&&radius<200){spot.copy(centre).sub(a.centre);if(Math.abs(spot.dot(a.right))>a.radius+radius+2||Math.abs(spot.dot(a.vertical))>a.radius+radius+2)return;}
+  state.shadow.dirty=true;
+ }
+ function soilAt(o,elements){
+  if(o.isInstancedMesh||!o.geometry.boundingSphere){state.shadow.dirty=true;return;}
+  sphere.copy(o.geometry.boundingSphere).applyMatrix4(place.fromArray(elements));soil(sphere.center,sphere.radius);
+ }
  const plainCompile=T.Material.prototype.onBeforeCompile,plainKey=T.Material.prototype.customProgramCacheKey;
  const eye=new T.Vector3(),lastEye=new T.Vector3(1e9,0,0),sphere=new T.Sphere(),m3=new T.Matrix3();
  let focal=800,nodes=0,cursor=0,job=null,queue=[],changing=0;
@@ -232,7 +244,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   const o=e.mesh;o.cullState&=~(SELF|NOCAST|STILL);markParents(o);
   if(e.baked&&e.cluster)e.cluster.dead++;
   if(o.renderRecord){o.renderRecord.entry=null;o.renderRecord.still=0;o.renderRecord.strikes++;}
-  state.shadow.dirty=true;
+  soil(e.center,e.radius);
  }
  function enlist(o,record,found){
   let cls=classes.get(found.key);
@@ -250,9 +262,10 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  const same=(a,b)=>{for(let i=0;i<16;i++)if(a[i]!==b[i])return false;return true;};
  T.Object3D.onStillMoved=o=>{
   const r=o.renderRecord;if(!r||!r.matrix||same(o.matrixWorld.elements,r.matrix))return;
+  const cached=!r.entry&&(o.cullState&STILL)!==0;if(cached){r.wander=Math.min(6,(r.wander||0)+1);soilAt(o,r.matrix);}
   r.matrix.set(o.matrixWorld.elements);r.still=0;
   if(r.entry)eject(r.entry);
-  else if(o.cullState&STILL){o.cullState&=~STILL;markParents(o);state.shadow.dirty=true;}
+  else if(cached){o.cullState&=~STILL;markParents(o);}
  };
 
  T.Object3D.onDetached=root=>{
@@ -298,7 +311,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   if(r.geometry!==o.geometry){r.geometry=o.geometry;r.shape=shape;r.radius=-1;r.never=false;still=false;}
   else if(r.shape!==shape){r.shape=shape;r.radius=-1;r.moves=true;still=false;}
   if(o.isInstancedMesh){const rows=o.instanceMatrix.version;if(r.rows!==rows||r.count!==o.count){r.rows=rows;r.count=o.count;r.radius=-1;still=false;}}
-  if(r.shown!==visible){r.shown=visible;if(r.still>=STILL_CYCLES)state.shadow.dirty=true;still=false;}
+  if(r.shown!==visible){r.shown=visible;if(r.still>=STILL_CYCLES&&o.castShadow)soilAt(o,o.matrixWorld.elements);still=false;}
   if(r.entry&&!valid(r.entry))eject(r.entry);
   if(r.moves){still=false;if(r.entry)eject(r.entry);}
   if(o.isSkinnedMesh&&visible)enrol(o,r);
@@ -316,7 +329,8 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
     const size=o.isSkinnedMesh?partSize(o,r):o.frustumCulled&&!r.moves?reach(o,r):-1;
     if(size>=0){if(size<tier.pixel)bits|=SELF;if(size<tier.mirror)bits|=MIRROR;if(size<tier.shadow)bits|=NOCAST;}
    }
-   if(casts&&r.still>=STILL_CYCLES){bits|=STILL;}
+   // An animal that grazes, walks on and grazes again is asked to rest longer each time.
+   if(casts&&r.still>=STILL_CYCLES<<(r.wander||0)){bits|=STILL;}
    if(o.isInstancedMesh&&!r.pool&&!r.moves&&!r.unpooled&&r.pooledAs!==o.geometry&&o.count&&state.enabled){r.pooledAs=o.geometry;pools.consider(o,r);}
    if(r.pooled)bits|=SELF|MIRROR;
   }
@@ -327,9 +341,12 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   }
   const before=o.cullState&OWN;
   if(before!==bits){
-   if((before^bits)&STILL||bits&STILL&&(before^bits)&NOCAST)state.shadow.dirty=true;
-   // It leaves the live pass now, so the cached map must hold it now.
-   if(bits&STILL&&!(bits&NOCAST)&&!(before&STILL))state.shadow.refresh=true;
+   if((before^bits)&STILL||bits&STILL&&(before^bits)&NOCAST){
+    const s=state.shadow,dirty=s.dirty;s.dirty=false;soilAt(o,o.matrixWorld.elements);
+    // It leaves the live pass now, so the cached map must hold it now.
+    if(s.dirty&&bits&STILL&&!(bits&NOCAST)&&!(before&STILL))s.refresh=true;
+    s.dirty||=dirty;
+   }
    o.cullState=o.cullState&~OWN|bits;
   }
   let tree=REST;

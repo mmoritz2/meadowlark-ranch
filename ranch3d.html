@@ -809,8 +809,8 @@ import {installRanchArrivalLandscape} from './assets/ranch-arrival-landscape.mjs
 import {createRanchBuilderArt} from './assets/ranch-builder-art.js?v=estate-stalls-1';
 import {createRanchPaintedTimber} from './assets/ranch-painted-timber.mjs?v=fixed-painted-boards-1';
 import {createWorldFinish} from './assets/world-rendering.js?v=contact-soft-1';
-import {createWorldShadows} from './assets/world-shadows.js?v=still-casters-1-fast1';
-import {createWorldRenderBatches} from './assets/world-render-batches.mjs?v=world-render-batches-5';
+import {createWorldShadows} from './assets/world-shadows.js?v=still-area-1';
+import {createWorldRenderBatches} from './assets/world-render-batches.mjs?v=world-render-batches-6';
 import {animationStep} from './assets/render-detail.mjs?v=render-detail-1';
 import {protectBloomInput} from './assets/render-safety.js';
 import {createScreenAntialias} from './assets/screen-antialias.js';
@@ -1517,6 +1517,7 @@ function toast(msg){
 
 /* ================= tiny sounds ================= */
 let AC=null;
+setTimeout(()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}},0);   // starting the audio system takes a fifth of a second: behind the loading picture, not at the first hoofbeat
 let SFX_VOL=(save&&save.sfxVol!=null)?Math.max(0,Math.min(1,+save.sfxVol||0)):1;   // master volume, set from ⚙️ Settings
 function beep(f0,f1,dur,type,vol,delay){
  if(muted||SFX_VOL<=0)return;
@@ -1750,6 +1751,7 @@ followCamera.register=root=>{registerCamera(root);solidWorld.register(root,{prim
 /* ================= renderer / scene / sky / light ================= */
 // The canvas itself is multisampled only in a headset, which draws straight into it.
 const renderer=new THREE.WebGLRenderer({antialias:/OculusBrowser|Quest|Pico/i.test(navigator.userAgent),preserveDrawingBuffer:true});
+renderer.debug.checkShaderErrors=location.search.includes('qa');   // asking for the logs makes the first sight of every material wait for its shader
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(renderPixelRatio(innerWidth,innerHeight,devicePixelRatio));
 renderer.shadowMap.enabled=true;
