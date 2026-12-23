@@ -235,8 +235,8 @@ export function install(G){
  }
  function doWhistle(){
   if(whistle.cd>0)return false;
-  sWhistle();
-  const s=G.save.fresh(); const a=whistleTarget(s);
+  if(G.foalTale?.whistle?.()){whistle.cd=4;return true;}                                   // the little one of the tale comes first
+  const s=G.save.fresh(); const a=whistleTarget(s); if(!(a&&G.foalTale?.hers?.(G.horse.myHorses[a.idx])))sWhistle();
   if(!a){whistle.cd=2;toast('🎵 Nobody in the pasture to call — turn a horse out in the 🐎 Stable');return false;}
   const h=G.horse.myHorses[a.idx],P=persOf(h);
   if(!persWhistleOk(h)){whistle.cd=4;a.earA=0.6;toast((P.emoji||'🐴')+' '+h.name+' flicks an ear and ignores you (bond Lv '+P.whistleLv+' needed)');return false;}

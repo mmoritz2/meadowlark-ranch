@@ -82,7 +82,7 @@ export const SCENES_B={
   async enter(C,step){
    const i=['follow','climb','mother','chalk','wait'].indexOf(step);C.sky.hold(LIGHT.night,.2);C.sound.bed(i<1?'':'hill');
    await C.dark(async()=>{const S=SCENES_B.hill;
-    if(i<1){const p=inStall(-.45,-.15),q=inStall(.5,.55);C.stall(true);C.props.strawHeap(STALL.x,STALL.z,1.25,.14,'bedding');const l=inStall(1.25,-1.05);C.props.lantern(l.x,l.z,C.ground(l.x,l.z)+1);const f=await bring(C,3,{x:q.x,z:q.z,heading:TURN-1.9});f.mood({fear:0,joy:.6});C.me.place(p.x,p.z,TURN);C.hands.set({lie:1},true);C.cam.to(view(()=>({...inStall(1.3,1.1),y:C.ground(STALL.x,STALL.z)+1.45}),()=>({...inStall(-.2,.05),y:C.ground(STALL.x,STALL.z)+.55}),52),0);return;}
+    if(i<1){const p=inStall(-.62,.25),q=inStall(.62,-.45);C.stall(true);C.props.strawHeap(STALL.x,STALL.z,1.25,.14,'bedding');const l=inStall(1.25,-1.05);C.props.lantern(l.x,l.z,C.ground(l.x,l.z)+1);const f=await bring(C,3,{x:q.x,z:q.z,heading:toward(q,p)});f.mood({fear:0,joy:.6});C.me.place(p.x,p.z,TURN);C.hands.set({lie:1},true);C.cam.to(view(()=>({...inStall(.35,2.75),y:C.ground(STALL.x,STALL.z)+1.6}),()=>({...inStall(.05,-.1),y:C.ground(STALL.x,STALL.z)+.72}),50),0);return;}
     S.lamp(C);if(i<2){const f=await bring(C,3,P.slope);f.mood({fear:0,joy:.5});C.me.place(P.slope.x+1.6,P.slope.z-1.2,toward(P.slope,P.knee));C.cam.drop();return;}
     await S.top(C,i);
    });
@@ -231,7 +231,7 @@ export const SCENES_B={
   /* From over the lake, down on the smooth water: first only what is in it. */
   water:C=>{const h=P.drink.heading,y=C.floor(...Object.values(from(P.drink,h,2.2,0)).filter((_,i)=>i!==1));return view(()=>from({...P.drink,y},h,4.1,-.55,1.30),()=>from({...P.drink,y},h,1.15,0,-.18),40,.006);},
   folded:C=>{const h=P.drink.heading;return view(()=>from({...P.drink,y:C.ground(P.drink.x,P.drink.z)},h,3.0,-1.5,1.25),()=>from({...P.drink,y:C.ground(P.drink.x,P.drink.z)},h,-.35,.2,1.05),44,.008);},
-  beside:C=>{const h=P.drink.heading;return view(()=>from({...P.drink,y:C.ground(P.drink.x,P.drink.z)},h,2.3,-2.4,1.65),()=>from({...P.drink,y:C.ground(P.drink.x,P.drink.z)},h,-1.45,.1,1.2),46,.01);},
+  beside:C=>{const h=P.drink.heading;return view(()=>from({...P.drink,y:C.ground(P.drink.x,P.drink.z)},h,-.35,-3.7,1.55),()=>from({...P.drink,y:C.ground(P.drink.x,P.drink.z)},h,-1.15,.05,1.2),46,.01);},
   async stand(C){const f=await bring(C,4,{x:P.stand.x,z:P.stand.z,heading:P.stand.heading+1.1});f.coatReveal(C.tale.coat||'moon',1);f.mood({fear:0,joy:.4});C.me.place(P.post.x,P.post.z,P.post.heading);f.look(C.head(),1);},
   shoulder(C){const f=C.foal,p=inStall(1.6,6.4),m=from({x:p.x,z:p.z},TURN+.25,.1,1.45);C.put(f,p.x,p.z,TURN+.25);C.me.place(m.x,m.z,Math.atan2(p.x-m.x,p.z-m.z));C.cam.to(pair(C,meAt(C),herAt(C),{back:4.6,up:1.4,look:1.0,side:1,fov:46}),0);},
   steps:{
@@ -253,7 +253,7 @@ export const SCENES_B={
    async turn(C){
     const f=C.foal,S=SCENES_B.back,h=P.drink.heading,D=P.drink;C.hands.set({kneel:1});f.cover({x:C.me.x,z:C.me.z});C.sound.feathers(2.4,.09);C.cam.to(S.folded(C),3.2);await C.wait(4.6);await C.tap('turn');f.cover(null);C.hands.set({});C.me.face(f.pos.x,f.pos.z);C.cam.to(view(()=>from({...D,y:C.ground(D.x,D.z)},h,.6,-3.1,1.5),()=>{const q=headOf(C,f),m=C.head();return {x:(q.x+m.x)/2,y:(q.y+m.y)/2-.2,z:(q.z+m.z)/2};},42),2);await C.wait(1.8);await C.tap('hand');C.hands.want('reach');await C.wait(.8);f.act('sniffHand',{at:C.hands.palm.position});C.sound.breathOut();await C.wait(2.6);C.say(W.back.nobody);await C.wait(4);C.hands.want('reach',0);f.act('restHead',{at:C.head()}).catch?.(()=>{});await C.wait(2.4);
     // the two old men, and the herd low over the lake
-    const r={x:27.2,z:27.4},w={x:29.4,z:30.6};C.person('rook',r.x,r.z,toward(r,{x:36,z:16}));C.person('wren',w.x,w.z,toward(w,{x:36,z:12}));C.herd.show(true);C.herd.pass({from:{x:120,y:46,z:-10},via:[{x:52,y:21,z:8},{x:30,y:17,z:12},{x:4,y:24,z:20}],to:{x:-120,y:52,z:10},seconds:19}).catch?.(()=>{});await C.wait(1);f.release();C.cam.to(view(()=>({x:28.4,y:C.ground(28.4,32.8)+1.6,z:33.2}),()=>{const l=C.herd.lead;return {x:C.mix(30.4,l.x,.3),y:C.mix(C.ground(29,28)+1.5,l.y,.32),z:C.mix(25.4,l.z,.3)};},50),1.8);await C.wait(3);C.sound.call({who:'mother',far:1});await C.wait(1.4);C.say(W.back.right);await C.wait(4.6);C.hush();
+    const r={x:27.2,z:27.4},w={x:29.4,z:30.6};C.person('rook',r.x,r.z,toward(r,{x:36,z:16}));C.person('wren',w.x,w.z,toward(w,{x:36,z:12}));C.herd.show(true);C.herd.pass({from:{x:120,y:46,z:-10},via:[{x:52,y:21,z:8},{x:30,y:17,z:12},{x:4,y:24,z:20}],to:{x:-120,y:52,z:10},seconds:19}).catch?.(()=>{});await C.wait(1);f.release();C.cam.to(view(()=>({x:28.4,y:C.ground(28.4,32.8)+1.6,z:33.2}),()=>{const l=C.herd.lead;return {x:C.mix(30.4,l.x,.3),y:C.mix(C.ground(29,28)+1.5,l.y,.27),z:C.mix(25.4,l.z,.3)};},56),1.8);await C.wait(3);C.sound.call({who:'mother',far:1});await C.wait(1.4);C.say(W.back.right);await C.wait(4.6);C.hush();
    },
    async coat(C){
     const f=C.foal,S=SCENES_B.back,b=C.props.brush(),hand=C.G.horse.player.rider?.rig?.bones?.hand_r;S.mirrorOff(C);if(E(f.pos,C.me)>2.6||C.hands.weights.kneel>.3)await C.dark(()=>S.shore(C,4));else C.cam.to(S.beside(C),1.8);f.coatReveal('moon',0);if(hand)C.props.carry(b,hand,C.V(0,-.06,.02));else b.visible=false;let n=0;const v=C.V();
@@ -261,7 +261,7 @@ export const SCENES_B={
     C.cam.to(view(()=>from({...P.drink,y:C.ground(P.drink.x,P.drink.z)},P.drink.heading,3.6,-1.4,1.5),()=>({x:f.pos.x,y:f.pos.y+1.15,z:f.pos.z}),46),1.8);C.say(W.back.coat,6);let id='moon';const dot={moon:'#f2f5fb',rain:'#b9bec6',night:'#2a2a3a'};C.ui.choose(COATS.map(k=>({id:k,label:NAMES.coats[k][0],sub:NAMES.coats[k][1],color:dot[k]})),k=>{id=k;f.coatReveal(k,1);},{keep:true,on:'moon'});C.hands.listen(true);C.ui.ask('next','tap');await C.until(()=>C.hands.tap());C.ui.ask(null);C.ui.choose(null);C.hands.listen(false);C.hush();C.flag({coat:id});f.coatReveal(id,1);f.act('nuzzle',{at:C.head()});await C.wait(2);
    },
    async name(C){
-    const f=C.foal;C.say(W.back.name);await C.wait(1.2);let name='';for(;;){let done=false;C.lock(true);(C.G.ui.nameDialog)({title:W.back.name[1],def:C.tale.name||'Lark',max:14,onDone:n=>{name=n||C.tale.name||'Lark';done=true;}});await C.until(()=>done);
+    const f=C.foal;C.say(W.back.name);await C.wait(1.2);let name='';for(;;){let done=false;C.lock(true);asking=true;(C.G.ui.nameDialog)({title:W.back.name[1],def:C.tale.name||'Lark',max:14,cancel:false,onDone:n=>{name=n||C.tale.name||'Lark';done=true;asking=false;}});await C.until(()=>done);
      // She comes into the stable here, once and for ever. Written, and read back.
      if(C.adopt({coat:C.tale.coat||'moon',name}))break;C.say(W.back.retry);await C.tap('again');}
     C.say(['',C.tale.name+'.'],3);f.act('call');C.sound.chime();f.mood({joy:1});await C.wait(3);C.hush();
@@ -290,6 +290,6 @@ export const SCENES_B={
     if(!landing&&(near>16||t>120)){landing=true;C.say(W.back.land,6);}return !!over;});
    C.ui.veil(null,0);C.api.secret=null;C.herd.show(false);await C.until(()=>!pl.flying,12);return over;
   },
-  leave(C){C.api.secret=null;SCENES_B.back.mirrorOff(C);C.foal.cover(null);C.G.airSchool?.stop?.('tale');}}
+  leave(C){C.api.secret=null;if(asking){asking=false;const d=globalThis.document?.getElementById?.('dlg');if(d)d.style.display='none';}SCENES_B.back.mirrorOff(C);C.foal.cover(null);C.G.airSchool?.stop?.('tale');}}
 };
-let S_mirror=null;
+let S_mirror=null,asking=false;

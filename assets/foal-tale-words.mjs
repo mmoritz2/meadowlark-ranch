@@ -3,6 +3,7 @@
 export const WHO=Object.freeze({rook:'Old Rook',wren:'Grandpa Wren',june:'Auntie June',you:'You'});
 export const WORDS=Object.freeze({
  open:['','Old Rook is waving from the lake.'],
+ after:['wren','She had the whole sky, kiddo. And she came to you.'],
  reeds:{foot:['rook','On foot, friend.'],shh:['rook','Shh. Something is breathing in my reeds.'],wind:['rook','It came in with the wind last night.'],print:['','A hoofprint. As small as a cup.'],blow:['','Breathe out. Let it fly.'],slow:['','Slowly.'],rustle:['','Shh. Wait for her breath.'],hello:['','Hello, little one.'],down:['rook','They came down for her. She looked, and she did not dare.'],leave:['you','Will they leave her?'],never:['rook','Never. They will pass every dawn until she comes.']},
  still:{sit:['','Sit down.'],breathe:['','Breathe with her.'],nothing:['','Now do nothing at all.'],moved:['','She stopped. Be still again.'],hand:['','Open your hand. Let her come.'],warm:['','She is so warm.']},
  home:{rope:['','No rope. Just walk.'],behind:['','She is behind you. Look.'],waits:['','She waits for you.'],between:['','Stand between her and the noise.'],wind:['','Stand in the wind for her.'],arms:['','Open your arms.'],saw:['','Did she just open a wing?'],door:['','The dark door. She will not go in.'],lie:['','Lie down in the straw. Shut your eyes.'],stall:['wren','That stall was waiting for somebody.'],cut:['wren','Your grandmother cut one for every foal. Your turn.']},

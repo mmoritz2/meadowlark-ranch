@@ -9,7 +9,7 @@ export function install(G){
  if(!G.THREE||!G.horse?.player||!G.world||!G.save)return;
  const player=G.horse.player,P=player.pos;
  G.save.ensure(s=>{if(!s.foalTale||typeof s.foalTale!=='object')s.foalTale=sanitizeTale(null);});
- let tale=sanitizeTale(G.save.fresh()?.foalTale),open=false,director=null,loading=null,slow=1.5,told=false,failed=0,passed=false,dark=true,mark=null,mini=null;
+ let tale=sanitizeTale(G.save.fresh()?.foalTale),open=false,director=null,loading=null,slow=1.5,told=false,failed=0,passed=false,proud=false,dark=true,mark=null,mini=null;
  const read=()=>{const s=G.save.fresh();if(s)tale=sanitizeTale(s.foalTale);return s;};
  /* Written and read back. The game swallows a full or closed storage without a word, so we look. */
  function change(f){
@@ -24,12 +24,14 @@ export function install(G){
  const load=()=>loading||(loading=import('../foal-tale-director.mjs?v=foal-tale-1').then(m=>{director=m.createDirector(G,{store,art:picture});director.warm();return director;}).catch(e=>{console.warn('foal tale',e);loading=null;failed++;return null;}));
  const start=()=>{const c=chapterOf(tale.ch);return c?PLACES[STARTS[c.id][0]]:null;};
  /* Which place matters now: the next chapter's, or wherever she lives. */
- const near=()=>{const p=director?.life.spot()||start(),q=start();return !!p&&(Math.hypot(P.x-p.x,P.z-p.z)<120||!!q&&Math.hypot(P.x-q.x,P.z-q.z)<120);};
+ const near=()=>{const p=director?.life.spot()||start()||PLACES.post,q=start();return !!p&&(Math.hypot(P.x-p.x,P.z-p.z)<120||!!q&&Math.hypot(P.x-q.x,P.z-q.z)<120);};
  const free=()=>{try{const c=document.body.classList;return !(c.contains('se-screen-open')||c.contains('se-ov-open')||G.dialogue?.active||G.course?.get?.()||document.getElementById('load'));}catch(e){return true;}};
  G.on('tick',dt=>{
   slow-=dt||0;if(slow>0)return;slow=1;if(!look()){return;}
   if(!mark&&!director){mark={x:0,z:0,glyph:'🪶',label:CARD.little,hidden:()=>dark};mini={x:0,z:0,col:'#fff1c9',r:4,hidden:()=>dark};G.world.mapMarkers?.push(mark);G.world.miniMarkers?.push(mini);}
   if(mark){const p=!director&&tale.ch<DONE?start():null;dark=!p;if(p){mark.x=mini.x=p.x;mark.z=mini.z=p.z;}}
+  // From then on Wren tells anybody who will listen.
+  if(tale.ch>=DONE&&tale.horseId!=null&&!proud){const w=G.quest?.NPC_DEFS?.find?.(d=>d.id==='wren');if(w){proud=true;w.idle=WORDS.after[1];}}
   if(!told&&tale.ch===1&&tale.step==='rook'&&free()){told=true;hint();}
   const day=G.time?.dayT?.();if(day>.15&&day<.18){if(!passed&&tale.ch>1&&Math.hypot(P.x,P.z)<190&&free()){passed=true;load().then(d=>d?.dawn());}}else passed=false;
   if(!director&&!loading&&failed<4&&(tale.ch<DONE||tale.notches)&&near())load();
@@ -54,7 +56,9 @@ export function install(G){
  function row(){const o=state();if(!o.open||o.ch<3||o.horseId!=null)return '';const b=(k,l)=>'<button class="se-cream" data-tale="'+k+'">'+l+'</button>';return '<div class="shs-coat"><b>'+CARD.little+'.</b><span>'+(o.where||CARD.stall)+'</span><span class="sp"></span>'+(o.ch===9&&o.step!=='high'||o.ch>10?'':b('find',CARD.find))+(o.scarf?b('scarf',CARD.scarf):'')+b('go',CARD.go)+'</div>';}
  globalThis.document?.addEventListener?.('click',e=>{const k=e.target?.closest?.('[data-tale]')?.dataset.tale;if(!k)return;e.stopPropagation();G.hidePanels?.();if(k==='find')find();else if(k==='go')go();else if(k==='scarf')load().then(d=>d?.scarves());},true);
  G.foalTale={state,card,sheet,row,picture,go,find,book,scarf,open:load,actor:()=>director?.foal||null,pause:()=>director?.leave('later'),snapshot:()=>({tale:{...tale},open,...(director?director.snapshot():{loaded:false})}),
-  whistle(){const d=director;if(!d||d.run||!d.foal?.shown||tale.ch<4||tale.ch>8&&tale.ch!==10)return false;if(Math.hypot(d.foal.pos.x-P.x,d.foal.pos.z-P.z)>90)return false;d.sound.call({who:'foal'});d.life.follow(true);return true;}};
+  whistle(){const d=director;if(!d||d.run||!d.foal?.shown||tale.ch<4||tale.ch>8&&tale.ch!==10)return false;if(Math.hypot(d.foal.pos.x-P.x,d.foal.pos.z-P.z)>90)return false;d.sound.call({who:'foal'});d.life.follow(true);return true;},
+  /** Grown up, she still answers with her own three notes. */
+  hers(h){if(!h||h.id!==tale.horseId||tale.horseId==null)return false;load().then(d=>d?.sound.call({who:'foal'}));return true;}};
  if(typeof location!=='undefined'&&/[?&]qa/.test(location.search))G.foalTale.qa={jump:(ch,step)=>{director?.leave('jump');change(()=>sanitizeTale({...sanitizeTale(null),opened:1,ch,step,scarf:ch>4?'blue':null,book:TALE.filter(c=>c.ch<ch).map(c=>c.ch)}));open=true;return load();},director:()=>director,store};
  G.on('state',o=>{const x=director?.snapshot();o.foalTale={ch:tale.ch,step:tale.step,with:!!x?.with,dist:x?.dist??null,where:x?.where??null,body:tale.body,running:x?.run?.id||null};});
 }

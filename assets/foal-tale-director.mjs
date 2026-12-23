@@ -173,8 +173,11 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   for(const p of people.values()){p.g.position.set(p.x,p.y,p.z);p.g.rotation.y=p.r;}people.clear();hush(false);C.stall(false);
   hands.reset();ui.clear();ui.scene(false);cam.free(reason==='done'?1.4:.7);me.clear();lock(false);sky.reset();sound.bed('');props.clear(r.ch);herd?.show(false);mother?.show(false);
   if(foal){foal.cover(null);foal.wings(null);foal.look(null);foal.mood({fear:0,joy:.2,tired:0});foal.anchorPoint=null;}
-  life.scene(false,{reason,ch:r.ch});
+  life.scene(false,{reason,ch:r.ch});keepsakes();
  }
+ // What stays at the old stall for good: the notches on the post, and one day her long feather. Out of sight, out of the picture.
+ function keepsakes(){const t=store.tale,p=PLACES.post,n=near(p,46)?notchesAt(t.ch,t.step):0;props.notches(n);props.postFeather(n>0&&(t.ch>12||t.ch===12&&t.step!=='hang'));}
+ let lookAgain=0;
  async function turnPage(ch){const c=chapterOf(ch);sound.chime();await new Promise(done=>ui.page({ch,title:c.title,line:c.line},done));offerAt=clock+.2;}
  let offerAt=0;
  function offer(){
@@ -207,8 +210,8 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
    else{const p=player.pos,jump=lastPos&&Math.hypot(p.x-lastPos.x,p.z-lastPos.z);if(jump>22)leave('travel');else if(!run.wide&&run.home&&Math.hypot(p.x-run.home.x,p.z-run.home.z)>run.range&&!near(startPlace()||run.home,run.range))leave('away');else if(SCENES[run.id].foot!==false&&!run.riding&&!player.onFoot&&run.t>1&&!SCENES[run.id].mounted?.(store.tale.step))leave('horse');}
    lastPos={x:player.pos.x,z:player.pos.z};
   }
-  if(!paused){tickWaits(dt);sky.update(dt);}if(run)hush(true);hands.boards=player.onFoot&&run?ground(player.pos.x,player.pos.z)-land(player.pos.x,player.pos.z):0;
-  life.update(dt,t);
+  if(!paused)tickWaits(dt);sky.update(paused?0:dt);if(run)hush(true);hands.boards=player.onFoot&&run?ground(player.pos.x,player.pos.z)-land(player.pos.x,player.pos.z):0;
+  life.update(dt,t);if(!run&&(lookAgain-=dt)<0){lookAgain=.7;keepsakes();}
   if(foal)foal.update(paused?0:dt,t);if(mother?.shown)mother.update(paused?0:dt,t);herd?.update(paused?0:dt,t);
   hands.pose(paused?0:dt,t);sound.update(dt);props.update(paused?0:dt,t,C);if(!paused)run?.each?.(dt,t);ui.update(dt);ui.way(wayTo||life.way(),W,G.camera,player.pos);offer();
  });
