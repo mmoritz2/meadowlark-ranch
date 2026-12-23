@@ -4,7 +4,7 @@
  * (dhPart.x) and where on it it lies. The scales come from two pictures (tools/dragon-look draws them): which way the
  * surface leans, how far a dot is from the edge of its scale, and a tone of its own for every scale. Horn, plates and
  * skin are worked out here, so they stay sharp however near the camera comes. */
-import {FIRE_PARS,fireTerm,fireUniforms} from './dragon-breath.js?v=dragon-horse-5';
+import {FIRE_PARS,fireTerm,fireUniforms} from './dragon-breath.js?v=dragon-horse-6';
 const NOISE=`float dhH(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float dhN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(dhH(i),dhH(i+vec3(1,0,0)),f.x),mix(dhH(i+vec3(0,1,0)),dhH(i+vec3(1,1,0)),f.x),f.y),mix(mix(dhH(i+vec3(0,0,1)),dhH(i+vec3(1,0,1)),f.x),mix(dhH(i+vec3(0,1,1)),dhH(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
@@ -93,7 +93,10 @@ const COLOUR=`
   float broad=dhN(vec3(c_*1.7,own*23.0)),blotch=dhN(vec3(c_.yx*5.5+7.0,own*61.0)),near=ed*.5*wide*(t*1.35+.10);                    // near: metres to the nearest bone
   vec2 q=vec2(mix(s,.5+(s-.5)*.60,dhFold),t*.98+.01);vec3 v=texture2D(dhVeins,q).rgb;float soft=texture2D(dhVeins,q,2.6).b,vein=v.g*(1.0-.45*t)*(1.0-.55*dhFold)*smoothstep(.0,.26,ed);
   float streak=dhG(vec3(s*62.0+broad*2.0,t*4.2,own*41.0)),hair=dhG(vec3(s*150.0+blotch*2.0,t*8.0,own*13.0)),pore=dhG(vec3(m*150.0,own*7.0)),cell=dhG(vec3(m*46.0,own*19.0));
-  float run=mix(near,ed*.16,dhFold)+(streak-.5)*mix(.085,.040,dhFold)+(blotch-.5)*mix(.060,.020,dhFold),bone=1.0-smoothstep(-.012,mix(.120,.050,dhFold),run);bone=max(bone,small*mix(.55,.97,dhFold));
+  float run=mix(near,ed*.16,dhFold)+(streak-.5)*mix(.085,.040,dhFold)+(blotch-.5)*mix(.060,.020,dhFold),bone=1.0-smoothstep(-.012,mix(.120,.050,dhFold),run),last=step(.60,own)*step(own,.80),rag=(streak-.5)*.12;
+  // Shut, the skin lies over elbow and forearm like a cloak and closes the bend: it stays blue there, and only at the wrist, the chest and the shoulder does the hide run out into it.
+  float cloak=small*(1.0-smoothstep(.10,.40,s+rag))*smoothstep(.20,.34,t)*(1.0-smoothstep(.60,.74,t))+last*smoothstep(.60,.95,s)*smoothstep(.12,.20,t)*(1.0-smoothstep(.40,.46,t));
+  bone=mix(max(bone,small*.55),max(bone*(1.0-cloak),max((1.0-small)*(1.0-smoothstep(.08,.24,t+rag)),small*max(max(1.0-smoothstep(.16,.34,t+rag),smoothstep(.66,.86,t+rag)),smoothstep(.60,.95,s+rag)))),dhFold);
   // The blood runs out of the bones in fine branching veins: long ones aslant toward the hem, short twigs between them.
   float side=own*17.0+step(.5,s)*5.0,twig=max(dhTwig(near,t*3.1,.125,1.25,.30,.0062,side),max(dhTwig(near,t*3.1,.060,.55,.15,.0042,side+3.0),.75*dhTwig(near,t*3.1,.034,-.35,.085,.0030,side+7.0)))*(1.0-small)*smoothstep(.02,.12,t)*(1.0-.55*dhFold);vein=max(vein,twig*.9);
   float hem=smoothstep(.955,.992,t+(streak-.5)*.018)*(1.0-small),far=smoothstep(.05,.95,t+(broad-.5)*.40);
@@ -104,15 +107,17 @@ const COLOUR=`
   // The storm in the spread wing: darkest in the middle of the panels where the cloud is thick, and greyer.
   float storm=dhStorm*(1.0-dhFold);skin=mix(skin,vec3(.94,.98,1.08)*dot(skin,vec3(.25,.60,.15)),storm*.75)*(1.0-storm*(.85+.75*smoothstep(.35,1.0,ed)*(1.0-.75*cloud)));
   float wrinkle=1.0-smoothstep(.0,.085,abs(dhG(vec3(m*30.0+vec2(blotch*3.0,broad*3.0),own*29.0))-.5)),creep=1.0-smoothstep(.0,.10,abs(dhG(vec3(m.x*17.0,m.y*34.0+blotch*2.0,own*53.0))-.5));wrinkle=max(wrinkle,creep*.8)*dhKeep(vec3(m*30.0,0.0));
-  skin*=mix(1.0,.86+.28*streak,.70)*(.95+.10*hair)*(1.0-.20*wrinkle);skin=mix(skin,skin*.62+hide*.16,smoothstep(.56,.86,hair*.55+streak*.45)*.32);                        // fine dark streaks
+  skin*=1.0-min(1.0,storm*3.0)*.26*last*smoothstep(.35,.80,s)*smoothstep(.35,.85,t);                                          // thick and dark as far as the hip
+  float nigh=1.0-smoothstep(.0012,.0050,dhPx),grain=dhG(vec3(m*210.0+vec2(blotch*2.0,0.0),own*3.0))*.6+dhG(vec3(m*95.0,own*47.0))*.4;                        // right before the rider's own eyes: pores and small creases instead of long smears
+  skin*=mix(1.0,.86+.28*streak,mix(.70,.38,nigh))*(.95+.10*hair)*(1.0-.20*wrinkle)*mix(1.0,.80+.40*grain,nigh);skin=mix(skin,skin*.62+hide*.16,smoothstep(.56,.86,hair*.55+streak*.45)*.32);                        // fine dark streaks
   dhC=mix(skin,hide,clamp(max(bone*.94,twig*.80)+vein*.30+hem*.92,0.0,1.0));dhC*=(1.0-.20*vein)*mix(.90,1.08,soft)*(.90+.18*pore);
   float pleat=.5+.5*sin((s*2.3+broad*.55+own*3.0+t*.35)*6.2832);pleat=mix(.62,pleat,smoothstep(.05,.30,ed)*(1.0-.55*smoothstep(.72,1.0,t)));
   // Shut: soft folds, broad panels, dark only where one tucks under the next, a little darker toward the wrist.
-  dhC*=mix(1.0,mix(mix(.50,1.04,smoothstep(.02,.66,t))*mix(.32,1.0,smoothstep(.0,.62,ed+(streak-.5)*.10))*mix(.66,1.08,pleat),.86,small),dhFold);
+  dhC*=mix(1.0,mix(mix(.62,1.04,smoothstep(.02,.50,t))*mix(.32,1.0,max(smoothstep(.0,.62,ed+(streak-.5)*.10),last*smoothstep(.60,.90,s)*(1.0-smoothstep(.40,.50,t))*.9))*mix(.66,1.08,pleat),1.75,small),dhFold);
   dhThin=(1.0-.86*bone)*(1.0-.60*vein)*(1.0-.85*hem)*(.72+.36*blotch)*(.80+.34*streak)*mix(.55,1.0,far)*(1.0-dhFold);
   float crease=sin(t*150.0+broad*9.0+s*14.0)*(1.0-smoothstep(.02,.22,near))*dhKeep(vec3(t*24.0,0.0,0.0));
-  dhRough=.60-.10*soft+.10*streak-.06*vein+.08*bone;dhHigh=(v.r*.0042+vein*.0038)*dhKeep(vec3(q*70.0,0.0))+streak*.0010+hair*.0004-wrinkle*.0011+cell*.0011+pore*.0004*dhMid+crease*.0007+pleat*.0085*dhFold+soft*.0130*(1.0-.60*dhFold)*smoothstep(.04,.35,t);
-  dhAo=mix(.58,1.0,smoothstep(.0,.30,t))*mix(.84,1.0,smoothstep(.0,.30,ed*(t+.15)));
+  dhRough=.60-.10*soft+.10*streak-.06*vein+.08*bone;dhHigh=(v.r*.0042+vein*.0038)*dhKeep(vec3(q*70.0,0.0))+streak*.0010+hair*.0004-wrinkle*.0011+cell*.0011+pore*.0004*dhMid+crease*.0007+(grain-.5)*.0016*nigh+pleat*.0085*dhFold+soft*.0130*(1.0-.60*dhFold)*smoothstep(.04,.35,t);
+  dhAo=mix(mix(.58,1.0,smoothstep(.0,.30,t))*mix(.84,1.0,smoothstep(.0,.30,ed*(t+.15))),1.0,small*dhFold);
   // The fire inside glows faintly where bone runs into skin and in the veins, and wakes when it breathes.
   float seam_=bone*(1.0-bone)*4.0*(1.0-hem);dhLight=dhEmber*(seam_*.30+vein*.8)*(1.0-.55*t)*(.020+.42*dhHeat)*(1.0-.6*dhFold);dhThru=mix(mix(dhWeb,dhGlow,.62),dhEmber*.75+dhMain*.4,smoothstep(.10,.75,bone+vein*.5));
  }else if(dhK>6.5){                                                          // scales that stand up by themselves: every one its own mixture of hide and shield
@@ -129,6 +134,12 @@ function wire(shader,uniforms,skinned){
  Object.assign(shader.uniforms,uniforms,fireUniforms);
  shader.vertexShader='attribute vec4 dhPart;varying vec4 vDh;varying vec3 vDhRest;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  vDh=vec4(dhPart.x,dhPart.yzw/255.0);vDhRest=position${skinned?'*.01':''};`);
+ // The skin of a wing is thinner than one dot of the sun's shadow picture: it would lie half in its own shadow, in rows of
+ // bright and dark dashes. It asks for its shadow a hand's breadth in front of its own face.
+ if(!skinned)shader.vertexShader=shader.vertexShader.replace('#include <shadowmap_vertex>',`#include <shadowmap_vertex>
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+ if(dhPart.x>8.5)vDirectionalShadowCoord[0]+=directionalShadowMatrix[0]*vec4(shadowWorldNormal*.055,0.0);
+#endif`);
  shader.fragmentShader=shader.fragmentShader
   .replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\n'+FIRE_PARS+PARS)
   .replace('#include <map_fragment>',COLOUR)
@@ -144,7 +155,12 @@ function wire(shader,uniforms,skinned){
   float px=dhDots;if(px<.55)normal=dhBump(normal,(dhN(vec3(vNormalMapUv*2200.0,3.0))*.00012+dhN(vec3(vNormalMapUv*800.0,7.0))*.00026)*(1.0-smoothstep(.20,.50,px)),faceDirection);
  }else
 #endif
- normal=dhBump(normal,dhHigh,faceDirection);
+ {vec3 plain=normal;normal=dhBump(normal,dhHigh,faceDirection);
+#if NUM_DIR_LIGHTS > 0
+ // Where a low sun only brushes the skin of a wing, or stands behind it, no crease may catch its light: that would be rows of bright stitches.
+ if(dhK>8.5){vec3 sun=directionalLights[0].direction;float lit=dot(plain,sun),over=dot(normal,sun)-lit-.16*smoothstep(-.02,.40,lit);if(over>0.0)normal=normalize(normal-sun*over);}
+#endif
+ }
  // A smoothed surface seen from behind its own horizon would mirror the sky.
  {vec3 toEye=normalize(vViewPosition);float facing=dot(normal,toEye);if(facing<.08)normal=normalize(normal+toEye*(.08-facing));}`)
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=dhLight;')
@@ -183,7 +199,7 @@ export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
  const u={dhTime:{value:0},dhBlink:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhWarm:{value:0},dhPale:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth','Hoof','Ember','Sheen'])u['dh'+k]={value:new THREE.Color()};
  const sail={...u,dhWeb:{value:new THREE.Color()},dhHem:{value:new THREE.Color()},dhGlow:{value:new THREE.Color()},dhStorm:{value:0}};u.dhHem=sail.dhHem;u.dhStorm=sail.dhStorm;     // the wings' own skin
- const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,skinned?u:sail,skinned);m.customProgramCacheKey=()=>'dragon-hide-25-'+skinned;return m;};
+ const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,skinned?u:sail,skinned);m.customProgramCacheKey=()=>'dragon-hide-26-'+skinned;return m;};
  const hide=make('Body',true),wing=make('Wing',false);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{

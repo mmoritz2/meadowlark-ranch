@@ -4,10 +4,10 @@
  *
  * ONE SWITCH, in dragon-horse-switch.js: with it off, or ?olddragon=1 in the address, these dragons wear the creators'
  * lizard bodies again. The other ten dragons always do. */
-import {HORSE_SHAPED_DRAGONS,HORSE_SHAPED_DRAGONS_ON,DRAGON_HORSE_KEYS} from './dragon-horse-switch.js?v=dragon-horse-5';
+import {HORSE_SHAPED_DRAGONS,HORSE_SHAPED_DRAGONS_ON,DRAGON_HORSE_KEYS} from './dragon-horse-switch.js?v=dragon-horse-6';
 export {HORSE_SHAPED_DRAGONS,DRAGON_HORSE_KEYS};
-import {createDragonHide,DRAGON_HORSE_PALETTES} from './dragon-horse-skin.js?v=dragon-horse-5';
-import {buildLeatherWings} from './leather-wings.js?v=dragon-horse-5';
+import {createDragonHide,DRAGON_HORSE_PALETTES} from './dragon-horse-skin.js?v=dragon-horse-6';
+import {buildLeatherWings} from './leather-wings.js?v=dragon-horse-6';
 let state=null;
 export const dragonHorseCatalog=()=>!HORSE_SHAPED_DRAGONS_ON?Promise.resolve(null):fetch(new URL('./models/dragon-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
 /** Told once by the breed library: the horse they are built on and the catalogue of their own parts. */
@@ -18,7 +18,7 @@ export function dragonHorseProfile(key,row,variant){
  return {...base,id:key,name:row?.[1]||variant.name,label:row?.[1]||variant.name,family:'dragon',nativeKind:'horse',nativeDragon:false,nativeRoster:true,nativeRosterAlias:false,
   nativeRosterAppearance:{},nativeRosterColors:null,nativeSourceSeat:c.sourceSeat,nativeNeutralCoatFile:null,
   nativeVariant:{...base.nativeVariant,id:'dragon-horse',file:c.file,sha256:c.sha256,byteLength:c.byteLength,meshes:c.meshes,coat:{},sourceSeat:c.sourceSeat,groom:null,tackAttachment:null},
-  nativeLook:{version:'dragon-horse-5',carriage:bearing(key,c.carriage),skin:c.skin,finish:{}},
+  nativeLook:{version:'dragon-horse-6',carriage:bearing(key,c.carriage),skin:c.skin,finish:{}},
   dragonLook:{key,parts:['all',...c.dragons[key]],catalog:c},dragonVariant:{...variant,model:'horse-shaped'},dragonBaseModel:'horse-shaped',dragonDefaultColors:row?{body:row[5],mane:row[6]}:null,
   tackFit:{browDrop:.10,crown:1.075},                                                  // the bridle lies round the horns: browband under their bony roots, crownpiece behind them
   nativeFlySpeedMps:20,nativeSoftLanding:true,nativeBreath:c.breath,coat:variant.theme,
@@ -92,10 +92,10 @@ export function createDragonHorse({THREE,inst}={}){
  const clip=n=>inst.animations?.find(a=>a.name===n),legs=flightBody(THREE,{root:inst.nativeRoot,jump:clip(inst.profile.nativeJump?.clip),gallop:clip(inst.profile.nativeGaits?.gallopLeft?.clip)});let aloft=0,gape=0;const head=headBody(THREE,inst.nativeRoot);
  // Standing, it looks about and now and then shakes its wings into place (not with a rider's leg before them).
  let turn=0,nod=0,wantTurn=0,wantNod=0,hold=1+Math.random()*3,settle=4+Math.random()*9,calm=0;
- let time=Math.abs(hashOf(inst.scene.uuid))%97,open=false,openness=0,beat=.2,amp=0,glide=0,flare=0,ride=0,leg=0,heat=0,show=0,since=0,altitude=0,climb=0,near=0,heave=0,level='full',disposed=false,rest=0,blink=1.5;const pose={};
+ let time=Math.abs(hashOf(inst.scene.uuid))%97,open=false,openness=0,beat=.2,amp=0,glide=0,flare=0,ride=0,leg=0,heat=0,show=0,since=0,own=0,altitude=0,climb=0,near=0,heave=0,level='full',disposed=false,rest=0,blink=1.5;const pose={};
  const appearance={dragonHorse:true,material:hide.hide,wings:true,update(){}};
  const controller={pair:wings.pair,horn:null,wingMount:mount,extras:[armour],appearance,armour,hide,wings,signature:'dragon-horse',
-  /* heave: how far the great beat lifts the whole animal (metres); airborne: 0..1, for the riding camera, which stands back a little for such wings */
+  /* heave: how far the great beat lifts the whole animal (metres); airborne: 0..1, for the riding camera, which comes closer then */
   get heave(){return heave;},get airborne(){return aloft;},get glide(){return glide;},
   legs,get open(){return open;},get openness(){return openness;},get beat(){return beat;},get level(){return level;},get gape(){return gape;},get blink(){return hide.uniforms.dhBlink.value;},get triangles(){return armour.geometry.index.count/3+wings.triangles;},
   glance(yaw=0,pitch=0,seconds=6){wantTurn=yaw;wantNod=pitch;hold=seconds;},toggle(){open=!open;},setOpen(v){open=!!v;},setHeat(v){heat=Math.max(heat,clamp01(v));},show(seconds=1.6){show=seconds;},
@@ -112,7 +112,7 @@ export function createDragonHorse({THREE,inst}={}){
    // Strong strokes to leave the ground and to climb; long glides once there is speed and height.
    if(flying&&since===0&&openness<.35)beat=.82;                                    // it leaves the ground with its wings going up, then throws itself off on the first great stroke
    since=flying?since+dt:0;const work=flying?clamp01(1-since/2.4)+clamp01(climb/3)+clamp01(1-speed/9)*.7+(landing?.5:0):0,soar=flying&&since>2.6&&speed>7&&climb<1.2&&!landing?clamp01(.5+.9*Math.sin(time*.42+1.1)+.4*Math.sin(time*.23)):0;
-   glide=ease(glide,soar,dt,1.6);amp=ease(amp,flying?(.80+.20*clamp01(work))*(s.ownEyes?.42:1):open||rearing||show>0?.16:0,dt,3.5);flare=ease(flare,landing?1:0,dt,2.6);ride=dt>0?ease(ride,room,dt,3):room;leg=dt>0?ease(leg,ridden?1:0,dt,3):ridden?1:0;
+   own=ease(own,flying&&s.ownEyes?1:0,dt,2.2);glide=ease(glide,soar,dt,1.6);amp=ease(amp,flying?(.80+.20*clamp01(work))*(s.ownEyes?.42:1):open||rearing||show>0?.16:0,dt,3.5);flare=ease(flare,landing?1:0,dt,2.6);ride=dt>0?ease(ride,room,dt,3):room;leg=dt>0?ease(leg,ridden?1:0,dt,3):ridden?1:0;
    // One great stroke takes about two seconds, a little less while it works. Near the ground, the wing stays above the grass.
    beat=(beat+dt*(flying?.44+.20*clamp01(work):openness>.05?.30:0))%1;near=ease(near,flying?1-clamp01((high-.6)/3.2):1,dt,3);heave=-.16*amp*(1-glide)*aloft*(1-.7*near)*Math.cos(beat*6.2832-.55);heat=Math.max(0,heat-dt*1.7);
    aloft=dt>0?ease(aloft,flying&&!(landing&&high<1.6)?1:0,dt,3.2):aloft;if(aloft<.001&&!flying)aloft=0;legs?.update(aloft*aloft*(3-2*aloft),time,Math.sin(beat*6.2832)*amp);
@@ -120,7 +120,7 @@ export function createDragonHorse({THREE,inst}={}){
    gape=dt>0?ease(gape,heat>.55?1:0,dt,heat>.55?13:5):gape;if(gape<.002)gape=0;head?.update(gape,time,calm*turn,calm*nod);
    const far=distance>34,middle=distance>13;if((far?'simple':'full')!==level){level=far?'simple':'full';armour.geometry=parts.armour[level];}wings.use(distance>55?'far':middle?'middle':'near');
    // Shut wings breathe a little; far away nobody can see it.
-   rest+=dt;const still=openness<.01,breath=still?.006+.006*Math.sin(time*1.15):0;if(!still||rest>(far?1:.05)){rest=0;Object.assign(pose,{open:openness+breath,beat,amp,glide,flare,ride,leg,near,time});wings.update(pose);}
+   rest+=dt;const still=openness<.01,breath=still?.006+.006*Math.sin(time*1.15):0;if(!still||rest>(far?1:.05)){rest=0;Object.assign(pose,{open:openness+breath,beat,amp,glide,flare,ride,leg,near,own,time});wings.update(pose);}
    // Shut in a twelfth of a second, open again a little slower; now and then twice.
    blink-=dt;if(blink<-.24)blink=Math.random()<.18?.12:2.2+Math.random()*4.6;const b=-blink;
    const u=hide.uniforms;u.dhBlink.value=b<=0?0:b<.08?b/.08:b<.11?1:Math.max(0,1-(b-.11)/.13);u.dhTime.value=time%600;u.dhHeat.value=heat;u.dhFold.value=1-Math.min(1,openness*1.6);
