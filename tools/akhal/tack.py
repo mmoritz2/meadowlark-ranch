@@ -17,8 +17,9 @@ def parts(frame, coat=True):
         d = dict(p=P, n=normals(P, T), i=T, uv=np.array(q['uv']).reshape(-1, 2) if q['uv'] else np.zeros((len(P), 2)), rgb=np.broadcast_to(np.clip(np.array(q['color'][:3]), 0, 1) ** (1 / 2.2), (2, 2, 3)).astype(np.float32), rough=.6, metal=q['metal'], two=True)
         if q['name'] == 'AkhalBody' and coat: rm = rd('rm'); d.update(rgb=rd('rgb'), normal=rd('normal'), rough=rm[..., 1], metal=rm[..., 2], two=False)
         if q['name'] == 'AkhalEyes': d.update(rgb=np.full((2, 2, 3), .06, np.float32), rough=.15)
-        if q['name'] in ('AkhalTail', 'AkhalLashes'):
-            im = cv2.imread(str(WORK / 'hair.png'), cv2.IMREAD_UNCHANGED).astype(np.float32) / 255; d.update(rgb=im[..., 2::-1], cut=(im[..., 3], .35))
+        if q['name'] == 'AkhalLashes': continue
+        if q['name'] in ('AkhalTail', 'AkhalMane'):
+            im = cv2.imread(str(WORK / 'strands.png'), cv2.IMREAD_UNCHANGED).astype(np.float32) / 255; d.update(rgb=im[..., 2::-1], cut=(im[..., 3], .35))
         out.append(d)
     return out
 

@@ -6,6 +6,7 @@ from PIL import Image
 from glb import Writer, skinned
 from horse import WORK, normals
 from thin import thin
+import carriage, locks, soft
 
 OUT = pathlib.Path(__file__).resolve().parents[2] / 'assets/models/akhal'
 qmul = lambda a, b: np.stack([a[..., 3] * b[..., 0] + a[..., 0] * b[..., 3] + a[..., 1] * b[..., 2] - a[..., 2] * b[..., 1], a[..., 3] * b[..., 1] - a[..., 0] * b[..., 2] + a[..., 1] * b[..., 3] + a[..., 2] * b[..., 0], a[..., 3] * b[..., 2] + a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0] + a[..., 2] * b[..., 3], a[..., 3] * b[..., 3] - a[..., 0] * b[..., 0] - a[..., 1] * b[..., 1] - a[..., 2] * b[..., 2]], -1)
@@ -54,6 +55,14 @@ def stride(g, name, frames, fix):
             if k == 'rotation': v /= np.linalg.norm(v, axis=1, keepdims=True)
         if k == 'rotation' and n in fix: v = qmul(np.repeat(fix[n][None], len(v), 0), v)
         out[(n, k)] = v
+    return out
+
+
+def carried(g, clip, moves):
+    """a movement with the neck set higher: the same small moves on top of every picture of it"""
+    out = dict(clip); base = lambda n, k: np.asarray(g.j['nodes'][n].get(k, dict(translation=[0, 0, 0], rotation=[0, 0, 0, 1])[k]), float); m = max(len(v) for v in clip.values())
+    for n, F in moves.items():
+        t = np.asarray(clip.get((n, 'translation'), np.repeat(base(n, 'translation')[None], m, 0)), float); q = np.asarray(clip.get((n, 'rotation'), np.repeat(base(n, 'rotation')[None], m, 0)), float); out[(n, 'translation')] = t @ F[:3, :3].T + F[:3, 3]; out[(n, 'rotation')] = qmul(np.repeat(carriage.quat(F[:3, :3])[None], len(q), 0), q)
     return out
 
 
@@ -110,8 +119,15 @@ def webp(im, quality, lossless=False): b = io.BytesIO(); Image.fromarray(im).sav
 def read(name): return cv2.imread(str(WORK / name), cv2.IMREAD_UNCHANGED)
 
 
+def settle(h, rest, up):
+    """the points as the bones want them, after the folds and nostrils are softer (seen on the maker's standing horse) and
+    the neck is set up and faired (seen on ours)"""
+    P, N = soft.soften(h, h.bones(rest)); M = np.einsum('nk,nkij->nij', h.W, h.bones(up)[h.J]); R, t = M[:, :3, :3], M[:, :3, 3]; unit = soft.unit
+    A = np.einsum('nij,nj->ni', R, P) + t; B = carriage.shape(A); n = unit(unit(np.einsum('nij,nj->ni', R, N)) + normals(B, h.T) - normals(A, h.T)); return np.einsum('nij,nj->ni', np.linalg.inv(R), B - t), unit(np.einsum('nij,nj->ni', np.swapaxes(R, 1, 2), n)), B, n
+
+
 def pack(h):
-    g = h.g; w = Writer(); rest = standing(g); fix = straighten(g, rest); rest = apply(fix, rest); names = {i: g.name(i) for i in range(len(g.j['nodes']))}; joints = h.joints; roots = [i for i in joints if g.par.get(i) not in joints]; number = {n: k for k, n in enumerate(joints)}; nodes = []
+    g = h.g; w = Writer(); rest = standing(g); fix = straighten(g, rest); rest = apply(fix, rest); level = rest; carry = lambda pace: carriage.turns(g, level, carriage.bends(carriage.PACES[pace]))[0]; rest = carriage.turns(g, level, carriage.bends(1))[1]; h.P, h.N, stood, stood_n = settle(h, level, rest); names = {i: g.name(i) for i in range(len(g.j['nodes']))}; joints = h.joints; roots = [i for i in joints if g.par.get(i) not in joints]; number = {n: k for k, n in enumerate(joints)}; nodes = []
     # ground: the lowest point of the standing horse lies on 0
     B = h.bones(rest); P, N = skinned(h.P, h.N, h.J, h.W, B); above = [np.linalg.multi_dot([np.eye(4), g.world(rest)[g.par[r]]]) if r in g.par else np.eye(4) for r in roots]; assert all(np.abs(a - np.eye(4)).max() < 1e-6 for a in above), 'the bones hang under a moved node'
     default = dict(translation=[0, 0, 0], rotation=[0, 0, 0, 1], scale=[1, 1, 1])
@@ -131,14 +147,14 @@ def pack(h):
     def mesh(name, attributes, T, material): meshes.append(dict(name=name, primitives=[dict(attributes=attributes, indices=index(T), material=material)])); counts[name] = len(T)
     # triangles in an order that is kind to the graphics chip: by piece, then along the body
     for name, k in (('AkhalBody', 'near'), ('AkhalBodyMiddle', 'middle'), ('AkhalBodyFar', 'far')): mesh(name, a, z[k], 0)
-    mesh('AkhalEyes', skin_mesh(e := eyes(h)), e['T'], 1); lash = h.parts['Horse_Eyelashes_Mesh']; tail = h.parts['Horse_Tail_Hair_Mesh']; mesh('AkhalLashes', skin_mesh(lash), lash['T'], 2); mesh('AkhalTail', skin_mesh(tail), tail['T'], 3); mesh('AkhalTongue', skin_mesh(t := tongue(h)), t['T'], 4)
+    mesh('AkhalEyes', skin_mesh(e := eyes(h)), e['T'], 1); lash = h.parts['Horse_Eyelashes_Mesh']; up = g.world(rest); at = {n: up[g.node(n)][:3, 3] for n in h.names}; tail = locks.home(locks.tail(h.names, at), B); mane = locks.home(locks.mane(stood, stood_n, h.J, h.W), B); mesh('AkhalLashes', skin_mesh(lash), lash['T'], 2); mesh('AkhalTail', skin_mesh(tail), tail['T'], 3); mesh('AkhalMane', skin_mesh(mane), mane['T'], 3); mesh('AkhalTongue', skin_mesh(t := tongue(h)), t['T'], 4)
     ib = g.get(g.j['skins'][0]['inverseBindMatrices']).reshape(-1, 16); skin = dict(joints=list(range(len(joints))), inverseBindMatrices=w.add(f32(ib), 'MAT4'), name='Akhal'); first = len(nodes)
     for i, m in enumerate(meshes): nodes.append(dict(name=m['name'], mesh=i, skin=0))
     images = []; textures = []
     def picture(data, name): images.append(dict(name=name, mimeType='image/webp', bufferView=w.raw(data))); textures.append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=len(images) - 1)))); return len(textures) - 1
-    rgb = read('coat-rgb.png')[..., ::-1]; nm = read('coat-normal.png')[..., ::-1]; rm = read('coat-rm.png')[..., ::-1]; dec = lambda i: cv2.imdecode(np.frombuffer(g.image(i), np.uint8), cv2.IMREAD_UNCHANGED); hair = dec(5); hair = cv2.cvtColor(cv2.resize(hair, (1024, 1024), interpolation=cv2.INTER_AREA), cv2.COLOR_BGRA2RGBA); tex = [picture(webp(rgb.copy(), 90), 'coat'), picture(webp(nm.copy(), 92), 'coat relief'), picture(webp(rm.copy(), 82), 'coat gloss and metal'), picture(webp(hair, 88), 'tail and lashes'), picture(webp(cv2.resize(dec(7)[..., 2::-1], (256, 256), interpolation=cv2.INTER_AREA).copy(), 80), 'tongue')]
+    flat = np.load(WORK / 'layout.npz'); rgb = soft.calm(read('coat-rgb.png')[..., ::-1].copy(), flat['T'], flat['uv'], flat['part']); nm = read('coat-normal.png')[..., ::-1]; rm = read('coat-rm.png')[..., ::-1]; dec = lambda i: cv2.imdecode(np.frombuffer(g.image(i), np.uint8), cv2.IMREAD_UNCHANGED); hair = dec(5); hair = cv2.cvtColor(cv2.resize(hair, (1024, 1024), interpolation=cv2.INTER_AREA), cv2.COLOR_BGRA2RGBA); tex = [picture(webp(rgb.copy(), 90), 'coat'), picture(webp(nm.copy(), 92), 'coat relief'), picture(webp(rm.copy(), 82), 'coat gloss and metal'), picture(webp(cv2.resize(hair, (256, 256), interpolation=cv2.INTER_AREA), 88), 'lashes'), picture(webp(cv2.resize(dec(7)[..., 2::-1], (256, 256), interpolation=cv2.INTER_AREA).copy(), 80), 'tongue'), picture(webp(strands := locks.picture(), 88), 'strands')]; cv2.imwrite(str(WORK / 'strands.png'), strands[..., [2, 1, 0, 3]])
     mat = lambda name, **k: dict(name=name, **k)
-    materials = [mat('AkhalCoat', pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[0]), metallicRoughnessTexture=dict(index=tex[2])), normalTexture=dict(index=tex[1])), mat('AkhalEye', pbrMetallicRoughness=dict(baseColorFactor=[.12, .06, .03, 1], metallicFactor=0, roughnessFactor=.3)), mat('AkhalLash', alphaMode='MASK', alphaCutoff=.3, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[3]), metallicFactor=0, roughnessFactor=.6)), mat('AkhalTailHair', alphaMode='MASK', alphaCutoff=.35, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[3]), metallicFactor=0, roughnessFactor=.62)), mat('AkhalTongueSkin', pbrMetallicRoughness=dict(baseColorFactor=[.35, .3, .3, 1], baseColorTexture=dict(index=tex[4]), metallicFactor=0, roughnessFactor=.4))]
+    materials = [mat('AkhalCoat', pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[0]), metallicRoughnessTexture=dict(index=tex[2])), normalTexture=dict(index=tex[1])), mat('AkhalEye', pbrMetallicRoughness=dict(baseColorFactor=[.12, .06, .03, 1], metallicFactor=0, roughnessFactor=.3)), mat('AkhalLash', alphaMode='MASK', alphaCutoff=.3, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[3]), metallicFactor=0, roughnessFactor=.6)), mat('AkhalTailHair', alphaMode='MASK', alphaCutoff=.35, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[5]), metallicFactor=0, roughnessFactor=.62)), mat('AkhalTongueSkin', pbrMetallicRoughness=dict(baseColorFactor=[.35, .3, .3, 1], baseColorTexture=dict(index=tex[4]), metallicFactor=0, roughnessFactor=.4))]
     def feet(tracks, frames, seconds):
         o = {}
         for f, n in (('FL', 'fore_hoof.L'), ('FR', 'fore_hoof.R'), ('HL', 'hind_hoof.L'), ('HR', 'hind_hoof.R')):
@@ -160,7 +176,7 @@ def pack(h):
             if key not in times: times[key] = w.add(f32(np.linspace(0, seconds, m)), 'SCALAR', bounds=True)
             s.append(dict(input=times[key], output=w.add(f32(v[[0, -1]] if still else v)), interpolation='LINEAR')); c.append(dict(sampler=len(s) - 1, target=dict(node=number[n], path=k)))
         clips.append(dict(name=name, samplers=s, channels=c))
-    trot, gallop = stride(g, 'Trot', 22, fix), stride(g, 'Run_Gallop', 15, fix); jump = leap(gallop, 1.1, 33, [(0, .10), (.22, .42), (.36, .76), (.70, 1.0), (.86, 1.33), (1.1, 1.62)]); still, _ = idle(g, rest); clip('Akhal Stand', still, 8.); clip('Akhal Trot', trot, 22 / 30); clip('Akhal Gallop', gallop, .5); clip('Akhal Jump', jump, 1.1)
+    trot = carried(g, stride(g, 'Trot', 22, fix), carry('trot')); run = stride(g, 'Run_Gallop', 15, fix); canter, gallop = carried(g, run, carry('canter')), carried(g, run, carry('gallop')); jump = leap(carried(g, run, carry('jump')), 1.1, 33, [(0, .10), (.22, .42), (.36, .76), (.70, 1.0), (.86, 1.33), (1.1, 1.62)]); still, _ = idle(g, rest); clip('Akhal Stand', still, 8.); clip('Akhal Trot', trot, 22 / 30); clip('Akhal Canter', canter, .5); clip('Akhal Gallop', gallop, .5); clip('Akhal Jump', jump, 1.1)
     OUT.mkdir(parents=True, exist_ok=True); path = OUT / 'akhal.glb'
     w.save(path, dict(asset=dict(version='2.0', generator='tools/akhal', copyright='Akhal-Teke Stallion - Rigged & Animated 3D Model by Animal Animator (animalanimator.com), CC BY 4.0, generated with AI; changed, see ATTRIBUTION.md'), extensionsUsed=['EXT_texture_webp', 'KHR_mesh_quantization'], extensionsRequired=['EXT_texture_webp', 'KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=[number[r] for r in roots] + list(range(first, len(nodes))))], nodes=nodes, meshes=meshes, skins=[skin], materials=materials, images=images, textures=textures, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], animations=clips))
     # numbers the game wants
