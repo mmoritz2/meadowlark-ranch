@@ -215,6 +215,42 @@ export const SCENES_A={
     await C.join(up||Promise.resolve(),6);f.wings({open:.3});C.me.face(f.pos.x,f.pos.z);C.cam.to(pair(C,meAt(C),herAt(C),{back:3.4,up:1.0,look:.75,fov:42,side:-1}),1.3);f.mood({joy:.8});C.say(W.arms.see);f.act('shake');await C.wait(3.6);f.wings(null);
    }
   }},
+ // ---------------------------------------------------------------- 6
+ bale:{near:10,range:60,at:()=>P.bales,
+  async enter(C,step){
+   const i=['you','bale','catch','beat1','beat2','note'].indexOf(step);C.sky.hold(LIGHT.day+.03,.2);
+   await C.dark(async()=>{const S=SCENES_A.bale;S.set(C);const f=await bring(C,2,{x:-52.9,z:-25.9,heading:2.0});f.mood({fear:.2,joy:.3});if(i<1)C.me.place(-52.7,-27.2,1.57);else S.mine(C);if(i>=2)S.up(C);C.cam.to(S.wide(C),0);});
+  },
+  set(C){const s=C.props.bale('small',P.small.x,P.small.z,.72,0),b=C.props.bale('big',P.big.x,P.big.z,1.18,0);C.props.strawHeap(P.heap.x,P.heap.z,1.75,.72);C.smallTop=s.userData.top;C.bigTop=b.userData.top;},
+  mine(C){C.me.place(P.heap.x+1.55,P.heap.z,-1.57);C.hands.lift(0);},
+  up(C){const f=C.foal;C.put(f,P.big.x,P.big.z,1.57);f.cancel();const y=C.ground(P.big.x,P.big.z)+C.bigTop;f.act('hopUp',{at:{x:P.big.x+.12,y,z:P.big.z}});f.mood({fear:.45});},
+  wide:C=>view(()=>({x:P.heap.x+1.6,y:C.ground(P.heap.x,P.heap.z)+1.35,z:P.heap.z+5.6}),()=>({x:P.heap.x-1.3,y:C.ground(P.heap.x,P.heap.z)+.75,z:P.heap.z}),46),
+  /* You hold your arms open; she makes up her mind; she jumps. beats: how often her wings come down on the way. */
+  async leap(C,beats=0){
+   const f=C.foal;C.hands.listen(true);C.ui.ask('arms','hold');let sure=0,stamp=0;await C.until(dt=>{const h=C.hands.hold;C.hands.want('arms',h?1:0);f.look(C.head(),1);if(h)sure+=dt;else if(sure>.4){sure=Math.max(.2,sure-dt*2);if((stamp-=dt)<0&&!f.acting){stamp=3;f.act('stamp');}}f.mood({fear:C.clamp(.5-sure*.16)});return sure>2.5&&!f.acting;});C.ui.ask(null);C.hands.listen(false);
+   const g=C.ground(P.heap.x,P.heap.z),to={x:P.heap.x+.55,z:P.heap.z},y0=f.pos.y,mid=(k,y)=>({x:C.mix(P.big.x,to.x,k),y,z:to.z});C.sound.wings(.10);const S=[[{x:f.pos.x,y:y0,z:f.pos.z},mid(.45,y0+.22),{...mid(1,g+.35),end:'land'}],[{x:f.pos.x,y:y0,z:f.pos.z},mid(.35,y0+.42),mid(.75,y0+.12),{...mid(1.1,g+.3),end:'land'}],[{x:f.pos.x,y:y0,z:f.pos.z},mid(.3,y0+.62),mid(.65,y0+.72),mid(1,y0+.2),{...mid(1.2,g+.3),end:'land'}]][beats];
+   const p=f.fly(S,{speed:beats?2.7:3.8,beat:beats?'auto':0});for(let i=0;i<beats;i++)C.wait(.35+i*.55).then(()=>{C.sound.wings(.17);C.say(i?W.bale.two:W.bale.one);}).catch(()=>{});await C.join(p,6);
+   C.props.get('heap')?.userData.squash();C.sound.straw(.18);C.props.puff('straw',{x:to.x,y:g+.5,z:to.z},{n:46,v:[.6,2.3,0],spread:1.7,r:.6});C.hands.want('arms',0);C.hands.want('shelter');f.look(C.head(),1);await C.wait(1.1);C.hands.want('shelter',0);f.act('shake');C.props.puff('straw',{x:f.pos.x,y:f.pos.y+.7,z:f.pos.z},{n:18,v:[0,1,0],spread:1.1,r:.3});await C.wait(2.0);
+  },
+  async again(C){const f=C.foal;f.walk({x:P.small.x-1.15,z:P.small.z+1.5,speed:3});await C.wait(2.4);await C.dark(()=>{SCENES_A.bale.mine(C);SCENES_A.bale.up(C);C.cam.to(SCENES_A.bale.wide(C),0);},{out:.3,into:.4});await C.wait(1);},
+  steps:{
+   async you(C){
+    const g=C.ground;C.say(W.bale.first);C.cam.to(view(()=>({x:P.big.x-1.6,y:g(P.big.x,P.big.z)+1.55,z:P.big.z+5.2}),()=>({x:P.big.x+.6,y:g(P.big.x,P.big.z)+.95,z:P.big.z}),46),1.2);
+    await C.tap('climb');await C.hop({x:P.small.x,z:P.small.z,y:C.smallTop},{s:.7,high:.3});C.sound.straw(.05);await C.tap('climb');await C.hop({x:P.big.x,z:P.big.z,y:C.bigTop},{s:.75,high:.35});C.sound.straw(.05);C.me.face(1.57);C.foal.look(C.head(),1);
+    C.hands.listen(true);C.ui.ask('arms','hold');let n=0;await C.until(dt=>{const h=C.hands.hold;C.hands.want('arms',h?1:0);n=h?n+dt:0;C.ui.fill(n/1.2);return n>1.2;});C.ui.ask(null);C.hands.listen(false);C.sound.gust(1.2,.05);
+    await C.hop({x:P.heap.x-.1,z:P.heap.z,y:.32},{s:.85,high:.75});C.hands.want('arms',0);C.hands.set({lie:1});C.props.get('heap').userData.squash();C.sound.straw(.22);C.props.puff('straw',{x:P.heap.x,y:g(P.heap.x,P.heap.z)+.6,z:P.heap.z},{n:80,v:[.5,3.0,0],spread:2.3,r:.8});C.foal.act('startle');await C.wait(2.4);C.hands.set({});C.hands.lift(0);
+   },
+   async bale(C){
+    const f=C.foal,g=C.ground;C.hush();await C.hop({x:P.heap.x+1.55,z:P.heap.z,y:0},{s:.6,high:.12});C.me.face(P.big.x,P.big.z);C.cam.to(view(()=>({x:P.small.x-2.2,y:g(P.small.x,P.small.z)+.95,z:P.small.z+3.6}),()=>({x:P.small.x-.1,y:g(P.small.x,P.small.z)+.62,z:P.small.z}),44),1.5);
+    f.walk({x:P.small.x-1.05,z:P.small.z,heading:1.57,speed:1.1});await C.until(()=>f.arrived,7);f.act('stamp',{side:1});await C.wait(1.9);f.look(C.head(),1);
+    await C.walk(P.small.x-.3,P.small.z+1.15,{speed:1.8,max:12});C.me.face(P.small.x,P.small.z);C.hands.want('reach');let pats=0;await C.hold('pat',{s:1.9,back:.2,each:(p,dt,h)=>{C.hands.want('reach',h?.7+.3*Math.abs(Math.sin(C.t*7)):.5);if(h&&Math.floor(p*5)>pats){pats=Math.floor(p*5);C.sound.straw(.05);C.props.puff('straw',{x:P.small.x,y:g(P.small.x,P.small.z)+C.smallTop,z:P.small.z+.2},{n:4,v:[0,.7,0],spread:.4,r:.1});}}});C.hands.want('reach',0);
+    await C.act('hopUp',{at:{x:P.small.x,y:g(P.small.x,P.small.z)+C.smallTop,z:P.small.z}});C.sound.straw(.06);await C.wait(.5);await C.act('hopUp',{at:{x:P.big.x+.12,y:g(P.big.x,P.big.z)+C.bigTop,z:P.big.z}});C.sound.straw(.06);f.mood({fear:.6});f.look({x:P.heap.x,y:g(P.heap.x,P.heap.z),z:P.heap.z},1);await C.wait(1.8);
+   },
+   async catch(C){const f=C.foal;if(C.distance({x:P.heap.x+1.55,z:P.heap.z},C.me)>.8)await C.walk(P.heap.x+1.55,P.heap.z,{speed:2.6,max:6});C.me.face(P.big.x,P.big.z);if(f.pos.y<C.ground(f.pos.x,f.pos.z)+.2)SCENES_A.bale.up(C);C.cam.to(SCENES_A.bale.wide(C),1.4);C.say(W.bale.hold);await SCENES_A.bale.leap(C,0);},
+   async beat1(C){await SCENES_A.bale.again(C);await SCENES_A.bale.leap(C,1);const q=P.fence;C.person('june',q.x,q.z,toward(q,P.heap));await C.wait(.3);},
+   async beat2(C){const q=P.fence;C.person('june',q.x,q.z,toward(q,P.heap));C.cam.to(view(()=>({x:P.heap.x+.4,y:C.ground(P.heap.x,P.heap.z)+1.5,z:P.heap.z-2.4}),()=>({x:q.x,y:C.ground(q.x,q.z)+1.25,z:q.z}),40),1.2);C.say(W.bale.hens);await C.wait(4.2);await SCENES_A.bale.again(C);await SCENES_A.bale.leap(C,2);},
+   async note(C){const f=C.foal;C.hush();C.cam.to(face(C,f,{away:1.7,side:-.9,up:.12,fov:36}),1.4);f.act('shake');await C.wait(2.2);C.oneNote=true;const p=C.act('call');await C.wait(.9);f.wings({open:.35});await p;C.oneNote=false;f.mood({fear:.4,joy:.6});f.look(C.head(),1);await C.wait(1.3);f.wings(null);C.say(W.bale.you);await C.wait(3.6);}
+  },leave(C){C.oneNote=false;C.hands.lift(0);}},
 };
 /* She has grown in the night, and stands beside the door post. */
 function outside(C){const f=C.foal;C.stall(true);C.me.place(P.post.x,P.post.z,P.post.heading);C.put(f,P.stand.x,P.stand.z,P.stand.heading+1.1);f.show(true);f.cancel();f.mood({fear:.05,joy:.4,tired:0});f.look(C.head(),1);const w=inStall(-2.1,3.3);C.person('wren',w.x,w.z,P.post.heading-.9);}
