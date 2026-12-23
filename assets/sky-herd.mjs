@@ -99,7 +99,7 @@ const WING_F=LIGHT+`varying vec3 vN,vW,vC,vS;varying float vD,vK,vT;
 void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(vN);if(dot(n,v)<0.)n=-n;
  // three rows of feathers, each lying on the next; the lines fade away before they could flicker
  float r=vK<.26?0.:vK<.52?1.:2.,q=(vK-(r<.5?0.:r<1.5?.26:.52))/(r<.5?.26:r<1.5?.26:.48),k=vT*(r<.5?46.:r<1.5?36.:27.)+r*.5,a=abs(fract(k)-.5)*2.,seen=1.-smoothstep(.25,.9,fwidth(k)),tip=smoothstep(.62,1.,vT);
- float edge=smoothstep(.62,1.,a)*.15*seen+smoothstep(.82,1.,q+.16*a)*.20*step(r,1.5);vec3 base=vC*(1.-edge)*mix(1.,.82,tip*vK);n=normalize(n+(fract(k)-.5)*.14*seen*vS);
+ float edge=smoothstep(.55,1.,a)*.09*seen+smoothstep(.70,1.,q+.16*a)*.13*step(r,1.5);vec3 base=vC*(1.-edge)*mix(1.,.82,tip*vK);n=normalize(n+(fract(k)-.5)*.14*seen*vS);
  gl_FragColor=vec4(herdLight(base,n,v,.62*smoothstep(.15,.8,vK),vD),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
