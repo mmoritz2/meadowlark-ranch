@@ -16,7 +16,7 @@ function neutralMap(THREE,profile){
 }
 const patternShader=`
 uniform vec3 nrCoat,nrMarkColor,nrMin,nrSize;
-uniform float nrRecolor,nrMark,nrMark2,nrSeed;
+uniform float nrRecolor,nrMark,nrMark2,nrSeed,nrTint,nrFeather;
 varying vec3 nrPosition;
 float nrHash(vec2 p){p=fract(p*vec2(127.1,311.7)+nrSeed);p+=dot(p,p+34.7);return fract(p.x*p.y*95.43);}
 float nrNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(nrHash(i),nrHash(i+vec2(1,0)),f.x),mix(nrHash(i+vec2(0,1)),nrHash(i+vec2(1,1)),f.x),f.y);}
@@ -32,12 +32,14 @@ float nrSpots(vec2 uv,float n,float density,float lo,float hi){
 const coatFragment=`
 vec3 nrRel=(nrPosition-nrMin)/max(nrSize,vec3(.001));
 float nrL=dot(diffuseColor.rgb,vec3(.299,.587,.114));
-float nrSkin=smoothstep(.035,.075,nrRel.y)*smoothstep(.002,.035,nrL);
+// The dye ends above the hoof. Under a long feather it runs down to the horn, which is the only dark thing there.
+float nrSkin=max(smoothstep(.035,.075,nrRel.y),nrFeather*smoothstep(.16,.30,nrL))*smoothstep(.002,.035,nrL);
 if(nrRecolor>.5){
  // Native neutral map is white: its luminance preserves the sculpted coat detail.
  vec3 nrDyed=nrCoat*clamp(nrL,0.0,1.0);
  diffuseColor.rgb=mix(diffuseColor.rgb,nrDyed,nrSkin);
 }
+diffuseColor.rgb*=nrTint;
 vec3 nrBefore=diffuseColor.rgb,nrBase=diffuseColor.rgb;
 float fl=nrRel.z,fh=nrRel.y,fw=abs(nrRel.x-.5)*2.0;
 if(nrMark>.5){
@@ -66,13 +68,13 @@ function makeBodyMaterial(THREE,rig,base,neutral){
  const material=base.clone(),previous=base.onBeforeCompile,previousKey=base.customProgramCacheKey();
  if(neutral){material.map=rig.nativeNeutralCoat||neutralMap(THREE,rig.profile);material.color.set(0xffffff);}
  const geometry=rig.skin.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();
- const state=uniforms({nrCoat:new THREE.Color(),nrMarkColor:new THREE.Color(),nrRecolor:neutral?1:0,nrMark:0,nrMark2:0,nrSeed:0,nrMin:geometry.boundingBox.min.clone(),nrSize:geometry.boundingBox.getSize(new THREE.Vector3())});
+ const state=uniforms({nrTint:1,nrCoat:new THREE.Color(),nrMarkColor:new THREE.Color(),nrRecolor:neutral?1:0,nrMark:0,nrMark2:0,nrSeed:0,nrFeather:rig.profile?.nativeLook?.proud?1:0,nrMin:geometry.boundingBox.min.clone(),nrSize:geometry.boundingBox.getSize(new THREE.Vector3())});
  material.onBeforeCompile=shader=>{
   previous?.call(material,shader);Object.assign(shader.uniforms,state);
   shader.vertexShader='varying vec3 nrPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nnrPosition=position;');
   shader.fragmentShader=patternShader+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+coatFragment);
  };
- material.customProgramCacheKey=()=>previousKey+'|native-roster-saved-coat-v1';material.needsUpdate=true;
+ material.customProgramCacheKey=()=>previousKey+'|native-roster-saved-coat-v3';material.needsUpdate=true;
  material.userData.nativeRosterCoat=state;return material;
 }
 function prepareHair(THREE,rig){
@@ -107,6 +109,15 @@ function prepareHair(THREE,rig){
 }
 
 /** defaults may be the existing BREEDS3 row; the save remains unchanged. */
+/* A pearl horse is painted as a whole: warm hollows, grey muzzle and knees, silver hair. The
+ * shades it is born with (a white rolled a little lighter or darker) keep that painting and
+ * only tint it; a dye with a colour of its own still goes over the neutral coat. */
+export function pearlShade(THREE,look,value,own){
+ if(!look?.finish?.tone||!validColor(value)||!validColor(own))return null;
+ const c=new THREE.Color(value),o=new THREE.Color(own),hi=Math.max(c.r,c.g,c.b),lo=Math.min(c.r,c.g,c.b);
+ if(lo<.40||(hi-lo)/hi>.22)return null;
+ const l=(c.r+c.g+c.b)/Math.max(.001,o.r+o.g+o.b);return Math.max(.80,Math.min(1.04,1+(l-1)*.5));
+}
 export function configureNativeCustomization({THREE,rig,horse,defaults}={}){
  if(!rig?.profile?.nativeRoster||!rig.skin||!horse)return null;
  const profile=rig.profile,row=Array.isArray(defaults)?defaults:null;
@@ -116,11 +127,13 @@ export function configureNativeCustomization({THREE,rig,horse,defaults}={}){
  // Feature-added natural breeds borrow a shape, not its original pigment. A
  // Suffolk on the Percheron foundation must still wear its own chestnut coat.
  const aliasAppearance=!!profile.nativeRosterAlias&&!horse.coat&&!rig.fantasyAppearance;
- const bodyCustom=aliasAppearance||validColor(horse.colors?.body)&&!equal(horse.colors.body,colors.body);
+ const pearl=aliasAppearance||horse.coat||rig.fantasyAppearance?.theme?null:pearlShade(THREE,profile.nativeLook,horse.colors?.body||colors.body,colors.body);
+ const bodyCustom=!pearl&&(aliasAppearance||validColor(horse.colors?.body)&&!equal(horse.colors.body,colors.body));
  const markCustom=horse.mark!=null&&horse.mark!==(marks.mark||'none');
  const markColorCustom=validColor(horse.markCol)&&!equal(horse.markCol,marks.markCol||'#f2ece0');
- const secondary=MARKS2[horse.mark2]||0,neutral=bodyCustom||markCustom||markColorCustom;
- const maneChanged=aliasAppearance||validColor(horse.colors?.mane)&&!equal(horse.colors.mane,colors.mane),tailCustom=validColor(horse.tailCol);
+ const secondary=MARKS2[horse.mark2]||0,neutral=bodyCustom||!pearl&&(markCustom||markColorCustom),pearlMark=!!pearl&&(markCustom||markColorCustom)&&!!MARKS[horse.mark??marks.mark],pearlTint=!!pearl&&Math.abs(pearl-1)>.004;
+ const pearlMane=pearlShade(THREE,profile.nativeLook,horse.colors?.mane||colors.mane,colors.mane)&&!aliasAppearance;
+ const maneChanged=!pearlMane&&(aliasAppearance||validColor(horse.colors?.mane)&&!equal(horse.colors.mane,colors.mane)),tailCustom=validColor(horse.tailCol);
  // A naturally varied Fjord keeps its authored two-tone crest. The provenance
  // must match the current saved pigment, so a later/imported dye never loses.
  const fjordMane=horse.breed==='fjord'&&profile.nativeVariant?.id==='fjord'&&!profile.nativeRosterAlias&&!horse.coat&&!rig.nativeFantasy&&!rig.fantasyAppearance;
@@ -137,15 +150,15 @@ export function configureNativeCustomization({THREE,rig,horse,defaults}={}){
  }
  const authored=rig.fantasyMaterial||rig.fantasyAppearance?.material||rig.baseMat;
  const base=neutral?rig.baseMat:authored;
- if(state.material&&(state.base!==base||state.neutral!==neutral||(!neutral&&!secondary))){
+ if(state.material&&(state.base!==base||state.neutral!==neutral||(!neutral&&!secondary&&!pearlMark&&!pearlTint))){
   if(rig.skin.material===state.material)rig.skin.material=authored;state.material.dispose();state.material=null;
  }
- if(neutral||secondary){
+ if(neutral||secondary||pearlMark||pearlTint){
   if(!state.material){state.material=makeBodyMaterial(THREE,rig,base,neutral);state.base=base;state.neutral=neutral;}
   const u=state.material.userData.nativeRosterCoat;
   u.nrCoat.value.set(validColor(horse.colors?.body)?horse.colors.body:colors.body||'#8a5a2b');
   u.nrMarkColor.value.set(validColor(horse.markCol)?horse.markCol:marks.markCol||'#f2ece0');
-  u.nrMark.value=neutral?(MARKS[horse.mark??marks.mark]||0):0;u.nrMark2.value=secondary;
+  u.nrMark.value=neutral||pearlMark?(MARKS[horse.mark??marks.mark]||0):0;u.nrMark2.value=secondary;u.nrTint.value=neutral?1:pearl||1;
   u.nrSeed.value=Array.from(String(horse.id||1)).reduce((n,c)=>(n*31+c.charCodeAt(0))%97,0);
   rig.skin.material=state.material;
  }else rig.skin.material=authored;
