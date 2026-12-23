@@ -71,10 +71,12 @@ const HOME={x:-100,z:400,h:Math.PI};
  const activate=async k=>{await page.evaluate(([k,H])=>{const Q=window.__PL,G=Q.G;G.hidePanels();G.save.sync(s=>{s.petList=Array.from(new Set([...(s.petList||[]),k]));});Q.reset(H.x,H.z,H.h);if(G.pets.active()!==k)G.pets.setActive(k);else G.pets.rebuild();window.advanceTime(50);},[k,HOME]);return settle();};
 
  /* ---- 1. make() stays drawn and synchronous -------------------------------------------------------- */
+ /* the wild animals and the goats load their own bodies while the game starts: only what make() asks for counts here */
+ await page.waitForFunction(()=>(window.__features.world?.wildAnimals?.status||'ready')!=='loading',null,{timeout:120000});await page.waitForTimeout(500);const beforeMake=requests.length;
  const M=await page.evaluate(()=>{const G=window.__features,out={handles:!!(G.petModels.real&&G.petModels.loadReal&&G.petModels.useManifest&&'debugFail' in G.petModels),installed:G.installed.includes('pet-models')};
   out.made=G.pets.PETS3.map(r=>{const P=G.pets.make(r.key);return {k:r.key,drawn:!!(P.body&&P.bodyPivot.visible),real:P.real===undefined};});return out;});
  await page.waitForTimeout(300);
- const glbAfterMake=requests.filter(u=>/\.glb/.test(u));
+ const glbAfterMake=requests.slice(beforeMake).filter(u=>/\.glb/.test(u));
  check('pet-models installed with the real-body handles (real, loadReal, useManifest, debugFail)',M.installed&&M.handles,M);
  check('make() builds all fifteen (or more) drawn pets synchronously and fetches no model',M.made.length>=15&&M.made.every(m=>m.drawn&&m.real)&&glbAfterMake.length===0,{glb:glbAfterMake});
 
@@ -176,17 +178,17 @@ const HOME={x:-100,z:400,h:Math.PI};
  check('the drawn portraits still draw for every pet',Pt);
  const before=requests.length;
  const Sh=await page.evaluate(async()=>{const G=window.__features,keys=await G.petModels.useManifest(null),list=await G.petModels.realList();return {keys,list};});
- const unlisted=['duck','chick','raccoon','bunny','owl','lamb','snowhare','gryphling','cinderchick'].find(k=>!Sh.list.includes(k))||'duck';
- const dS0=await activate(unlisted);await page.evaluate(()=>{for(let i=0;i<20;i++)window.advanceTime(100);});const dDog=await drawn();
+ const unlisted=['duck','chick','raccoon','bunny','owl','lamb','snowhare','gryphling','cinderchick'].find(k=>!Sh.list.includes(k))||null;   // null: every pet has a real body now (the Gryphling was the last drawn one)
+ const dS0=unlisted?await activate(unlisted):{state:'none'};await page.evaluate(()=>{for(let i=0;i<20;i++)window.advanceTime(100);});const dDog=unlisted?await drawn():{bodyVisible:true};
  check('the shipped manifest lists the fox family and the bone-walked dog, corgi, cat, piglet and goat, and a pet it does not list ('+unlisted+') stays drawn with no model fetched',
-  ['fennec','fox','glimmerfox','dog','corgi','cat','piglet','goat'].every(k=>Sh.list.includes(k))&&dS0.state==='none'&&dDog.bodyVisible&&!requests.slice(before).some(u=>/\.glb/.test(u))&&requests.slice(before).some(u=>/assets\/models\/pets\/manifest\.json/.test(u)),{Sh,dS0,after:requests.slice(before)});
+  ['fennec','fox','glimmerfox','dog','corgi','cat','piglet','goat'].every(k=>Sh.list.includes(k))&&dS0.state==='none'&&dDog.bodyVisible&&(!unlisted||!requests.slice(before).some(u=>/\.glb/.test(u)))&&requests.slice(before).some(u=>/assets\/models\/pets\/manifest\.json/.test(u)),{Sh,dS0,after:requests.slice(before)});
  /* ---- 8b. the bone-walked pets (a rigged model with no gait clips, walked by its own bones: pet-library.js
     boneGait): each loads, stands on its idle clip, and walks, trots and gallops with the gait; at a steady
     trot the planted feet stay put (they slip under 3% of the pet's speed), every foot reaches its point,
     the feet are on the grass (not sunk, not floating), the body is the pet's size and faces the way it goes,
     and it is not in its bind pose ---------------------------------------------------------------------- */
  stage('bone-walked pets');
- for(const k of ['dog','corgi','cat','piglet','goat']){
+ for(const k of ['dog','corgi','fox','fennec','glimmerfox','cat','piglet','goat']){
   const sK=await activate(k);
   if(sK.state!=='ready'){check(k+': the bone-walked model loads',false,sK);continue;}
   const r=await page.evaluate((k)=>{const Q=window.__PL,G=Q.G,p=Q.p,c=Q.comp(),R=c.parts.real,I=R.inst,T=G.THREE,S=c.parts.spec,g=c.parts.group,out={};

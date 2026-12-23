@@ -6,7 +6,7 @@
      1. data: the three species, portraits and PETS3 rows (name, rarity, where it comes from, a note, wings
         for the flyers) exist; each real model has its licence, creator and source in the manifest and a row
         in ATTRIBUTION.md, and its file is under 4 MB;
-     2. for each pet, following you: the right animal, in the scene; for the two with a real body, the real
+     2. for each pet, following you: the right animal, in the scene; each has a real body: the real
         body is what you see (loaded, the drawn one hidden), the right size (height within 10% of the
         manifest's), standing on the grass (its lowest point within a few centimetres of the ground: no
         sinking, no floating) while it stands, walks and gallops beside you, facing the way it goes (head in
@@ -27,7 +27,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {chromium}=QA;
 const checks=[];
 function check(name,ok,detail){checks.push({name,ok:!!ok,detail});console.log((ok?'PASS ':'FAIL ')+name+(detail!==undefined?' — '+JSON.stringify(detail):''));}
-const ALL=['emberling','mossfawn','cinderchick','wyvern','gryphling'],REAL=['emberling','mossfawn','wyvern'],FLY=['emberling','cinderchick','wyvern','gryphling'];
+const ALL=['emberling','mossfawn','cinderchick','wyvern','gryphling'],REAL=['emberling','mossfawn','cinderchick','wyvern','gryphling'],FLY=['emberling','cinderchick','wyvern','gryphling'];
 const ONLY=process.env.PETS?process.env.PETS.split(','):ALL, SHOTS=process.env.QA_SHOTS||'';
 if(SHOTS)fs.mkdirSync(SHOTS,{recursive:true});
 const t0=Date.now(), stage=s=>console.log('… '+s+' @'+((Date.now()-t0)/1000).toFixed(0)+'s');
@@ -40,7 +40,8 @@ const HOME={x:-100,z:400,h:Math.PI};
 /* ---- 1. data, from the files ----------------------------------------------------------------- */
 const man=JSON.parse(fs.readFileSync(path.join(ROOT,'assets/models/pets/manifest.json'),'utf8'));
 const attr=fs.readFileSync(path.join(ROOT,'assets/models/pets/ATTRIBUTION.md'),'utf8');
-for(const k of REAL){const e=man.pets[k];
+/* the Cinder Chick and the Gryphling build on another pet's file ("base"): the licence is that file's */
+for(const k of REAL){let e=man.pets[k];if(e&&e.base)e=Object.assign({},man.pets[e.base],e);
  const f=e&&e.file&&path.join(ROOT,'assets/models/pets',e.file),size=f&&fs.existsSync(f)?fs.statSync(f).size:0;
  check(k+': manifest entry with licence, creator and source, file present and under 4 MB',!!(e&&e.license&&e.licenseUrl&&e.creator&&e.creatorUrl&&e.sourceUrl&&e.credit&&size>0&&size<4*1048576&&size===e.bytes),{file:e&&e.file,bytes:size,license:e&&e.license});
  check(k+': credited in ATTRIBUTION.md',!!(e&&attr.includes(e.sourceUrl)&&attr.includes(e.file)),e&&e.sourceUrl);}
@@ -67,7 +68,7 @@ async function boot(page){
   function realProbe(c){const P=c.parts,R=P.real;if(!R||R.state!=='ready')return null;const I=R.inst;I.root.updateMatrixWorld(true);
    let lo=Infinity;I.root.traverse(o=>{if(o.isSkinnedMesh&&o.visible){const pa=o.geometry.attributes.position;for(let i=0;i<pa.count;i+=7){o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld);if(v.y<lo)lo=v.y;}}});
    const g=P.group.position,gy=G.petModels.standY?G.petModels.standY(g.x,g.z):G.world.groundH(g.x,g.z);
-   let face=null;const hb=I.bones.head||I.bones.neck;let tail=null;I.model.traverse(o=>{if(!tail&&o.isBone&&/tail/i.test(o.name))tail=o;});if(!tail)I.model.traverse(o=>{if(!tail&&o.isBone&&/pelvis|hips/i.test(o.name))tail=o;});
+   let face=null;const hb=I.bones.head||I.bones.neck;let tail=null;I.model.traverse(o=>{if(!tail&&o.isBone&&/tail/i.test(o.name))tail=o;});if(!tail)I.model.traverse(o=>{if(!tail&&o.isBone&&/pelvis|hips|^Root_M/i.test(o.name))tail=o;});   // the chick's skeleton has no tail: its root bone sits at the rump
    if(hb&&tail){hb.getWorldPosition(hv);tail.getWorldPosition(tv);const h=c.heading;face=+((hv.x-tv.x)*Math.sin(h)+(hv.z-tv.z)*Math.cos(h)).toFixed(3);}
    const info=I.info();return {lowest:+(lo-gy).toFixed(3),face,clip:info.state,weights:info.weights,dims:info.dims,shown:!P.bodyPivot.visible&&I.root.visible};}
   /* how much the game caps the stride cadence below what the pet's speed needs (0: the feet keep up) */
@@ -161,11 +162,11 @@ const shots=[];
    const f=moving.filter(o=>o.face!=null&&o.spd>0.5);
    check(k+': faces the way it goes (head in front of the tail)',f.length&&f.every(o=>o.face>0),f.map(o=>o.face).slice(0,12));
    const cl=moving.filter(o=>o.clip);
-   check(k+': moving plays its own gait clips (walk, trot, run, or fly when it flutters)',cl.length&&cl.every(o=>['walk','trot','run','fly','glide','idle','swim'].includes(o.clip))&&cl.some(o=>['walk','trot','run','fly'].includes(o.clip)),[...new Set(cl.map(o=>o.clip))]);
+   check(k+': moving plays its own gait clips (walk, trot, run, or fly when it flutters)',cl.length&&cl.every(o=>['walk','trot','run','fly','glide','idle','swim','takeoff','land'].includes(o.clip))&&cl.some(o=>['walk','trot','run','fly'].includes(o.clip)),[...new Set(cl.map(o=>o.clip))]);
    const sl=moving.map(o=>o.slip).filter(s=>s&&s.slip!=null);
    const bad=sl.filter(s=>s.slip>(s.spd>12?0.2:0.05));
    check(k+': the legs keep up with the ground on foot (the cadence the speed needs, up to 12 m/s; at a flat-out gallop above that, within 20%)',bad.length===0,{onFoot:sl.length,air:moving.filter(o=>o.slip&&o.slip.air).length,worst:sl.sort((a,b)=>b.slip-a.slip).slice(0,3)});
-   const d=last.dims;const want={emberling:0.7,mossfawn:0.72,wyvern:0.55}[k];
+   const d=last.dims;const want={emberling:0.7,mossfawn:0.72,wyvern:0.55,cinderchick:0.486,gryphling:0.6}[k];
    check(k+': the right size (height within 10% of '+want+' m)',d&&Math.abs(d.h-want)/want<0.1,d);
    if(k==='emberling'||k==='wyvern')check(k+': flutters low beside you on its Fly clip when its legs cannot keep up',moving.some(o=>o.skim>0.1&&o.clip==='fly'),moving.map(o=>[o.spd,o.skim,o.clip]).slice(-6));
   }else{
