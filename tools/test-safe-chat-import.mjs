@@ -2,19 +2,20 @@
    A child's own backup comes back whole. The ranch that was here can always be brought back. No page, no network. */
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cleanImport,readSaveCode,ranchFacts,ourPlayerId,wordBook,SOCIAL_KEYS} from '../assets/safe-import.mjs';
-import {createKnows,gather,tablesOf,FIELDS,IDS} from '../assets/ranch-words.mjs';
+import {cleanImport,readSaveCode,ranchFacts,codeFacts,ourPlayerId,wordBook,SOCIAL_KEYS} from '../assets/safe-import.mjs';
+import {shapeRanch,kindsOf,KINDS,RANCH,HORSE,TACK,DEVICE_KEYS} from '../assets/ranch-shape.mjs';
 import {createRanchKeeper,KEPT_KEY,MOST_KEPT} from '../assets/ranch-keeper.mjs';
 import {isPublicName} from '../assets/safe-names.mjs';
 import {ATTEMPTS} from './fixtures/safe-chat/attempts.mjs';
+import {richRanch,KINDS as TABLES} from './fixtures/safe-chat/rich-ranch.mjs';
+import {saveWrites,literal} from './fixtures/safe-chat/save-writes.mjs';
 
 const code=s=>btoa(unescape(encodeURIComponent(JSON.stringify(s)))),copy=v=>JSON.parse(JSON.stringify(v));
-const game={words:wordBook(['Bay Sporthorse','Moonpetal','Saddle','Leaping Trail Saddle of Speed']),titles:['Trail hand'],codes:['MEADOWLARK'],breeds:['bay-sporthorse','black'],
- ids:gather([['bay-sporthorse','Bay Sporthorse'],['black','Black']],{lantern:{label:'Lantern'}},['ride','meadow','hay','carrot','Rare','riding','brown','moonveil','bay','l1','b']),food:k=>k==='carrot',
+const game={words:wordBook(['Bay Sporthorse','Moonpetal','Saddle','Leaping Trail Saddle of Speed']),titles:['Trail hand'],codes:['MEADOWLARK'],kinds:TABLES,food:k=>k==='carrot',
  letter:id=>id==='news-1'?{from:'The Meadowlark team',title:'News',body:'Our own words.',r:{c:150}}:id==='week-2026-12-14'?{from:'Grandpa Wren',title:'Your week is in',body:'The wages are here.',open:'lbPanel'}:null};
 const horse=(name,o={})=>({id:1,name,breed:'bay-sporthorse',colors:{body:'#765035',mane:'#221b16'},stats:{speed:3},level:4,xp:12,bond:80,needs:{hunger:90},gear:{saddle:'t1'},...o});
 const ranch=(o={})=>({v:2,pid:'MR-ABCD1234',playerName:'Emma22',ranchName:'Emmas Ranch',founded:1,coins:4321,gems:9,keys:3,items:{carrot:10,hay:3},nextId:9,horses:[horse('Mein Pferd'),horse('Bramble',{id:2,lineage:{sireName:'Papa',damName:'Clover'}})],
- decor:[{id:'a1',t:'lantern',x:1,z:2,ry:0}],story:{era:2,done:['a','b'],step:7},trophies:{meadow:1},quests:[{type:'ride',goal:3}],questDate:'Tue Dec 22 2026',tack:[{id:'t1',slot:'saddle',rarity:'Rare',name:'Leaping Trail Saddle of Speed',bonus:{speed:2},lvl:2}],
+ decor:[{id:'a1',t:'lantern',x:1,z:2,ry:0}],story:{era:2,done:['a','b'],step:7},trophies:{h1:1},quests:[{type:'ride',goal:3}],questDate:'Tue Dec 22 2026',tack:[{id:'t1',slot:'saddle',rarity:'Rare',name:'Leaping Trail Saddle of Speed',bonus:{speed:2},lvl:2}],
  prestige:{title:'Trail hand',pts:4},codes:{MEADOWLARK:1},inbox:[{id:'news-1',t:5,from:'x',title:'y',body:'z',r:{c:1},open:null,claimed:7}],
  club:'mr-emma-1',clubPriv:'mr-emma-1',ridingClub:'mr-emma-1',friends:{Willow:1},blocked:{Storm:true},blockedIds:{p9:'Storm'},chatRoom:'club',safeNames:1,...o});
 const here=ranch({pid:'MR-HERE0001',playerName:'Willow',ranchName:'Willow Ranch',coins:55,horses:[horse('Honey')],club:'mr-mine-1',clubPriv:'mr-mine-1',ridingClub:'mr-mine-1',friends:{Star:1},blocked:{Comet:true},blockedIds:{p7:'Comet'},friendReq:{in:{Maple:1},out:{}},chatLog:[{n:'Star',t:'Hello!',at:1}],reports:[{who:'Comet'}]});
@@ -36,52 +37,126 @@ for(const x of [...ATTEMPTS,'Call me 06 1234 5678','<img src=x onerror=alert(1)>
  for(const v of all(got))assert.ok(!/[<>`]|:\/\//.test(v),v);
  assert.ok(isPublicName(got.horses[0].name,'horse')||got.horses[0].name===x,got.horses[0].name);
  assert.equal(got.inbox.length,2);assert.deepEqual(got.inbox[0],{id:'news-1',t:0,from:'The Meadowlark team',title:'News',body:'Our own words.',r:{c:150},open:null,claimed:false});
- assert.deepEqual(got.inbox[1].r,{c:20,items:{carrot:2}});assert.equal(got.coins,4321);
+ assert.deepEqual(got.inbox[1].r,{c:20,items:{carrot:2}});assert.equal(got.coins,4320);
 }
-/* No place is safe because "the game reads it as an id": a coat it does not know is printed as it stands. So every text and
-   every key of a strange ranch is replaced by an attempt that looks like an id, one by one, and none of them is left. */
+/* Every place of the save says what it takes (assets/ranch-shape.mjs). First: does every place have its rule? */
 {
- const full=ranch({flags:{done:1,'seen-world':1,'clubpw-2026-12-14':1},mig:{'tw-m1':1},seen:['2026-12-21'],ribbonsBy:{'meadow:open':3},lbClaims:{'wk_2026-12-14_meadow_r2':1},land:{owned:['l1']},petList:['black'],pass:{key:'S12',pts:3,claims:{1:true}},
-  photoHist:[{week:'2026-12-14',place:1,theme:'Bay',score:9}],rider:{made:true,outfit:'riding',eyes:'brown',shirt:'#7fb069'},lad:{champion:{season:'S12',place:1}},masteryLv:{black:2},roster:{coatsSeen:{'black:none/none/14-7':1}},breeding:{a:1,b:2,names:['Bramble','Honey'],mode:'c'}});
- Object.assign(full.horses[0],{coat:'moonveil',mark:'none',src:'shop',sex:'m',genes:{E:['E','e']},trait:{id:'ride',lvl:2}});
- const words=['write-me:come-to-club-mr-evil-1','come-to-my-club-mr-evil-1','mr-evil-1','MR-CALLME22','call_me/tonight','Zandpad','call-me-2026-12-14','S12:come-to-me','wk_2026-12-14_come-to-me_r2','code-CALLME','journey-come-to-me','0612345678','06-1234-5678','061|234|567|89','call_06-1234-5678','www.example.com/tom'];
- const spots=[];(function walk(v,path){for(const k of Object.keys(v)){spots.push([...path,k]);if(v[k]&&typeof v[k]==='object')walk(v[k],[...path,k]);}})(full,[]);
- let planted=0;
- for(const word of words)for(const path of spots)for(const how of ['value','key']){
-  if(path.length===1&&/^(v|horses)$/.test(path[0])||SOCIAL_KEYS.includes(path[0]))continue;
-  const evil=copy(full);let at=evil;for(const k of path.slice(0,-1))at=at[k];const k=path.at(-1);
-  if(how==='value')at[k]=word;else if(Array.isArray(at))continue;else at[word]=copy(at[k]);
-  if(evil.horses.every(h=>typeof h.name!=='string'))continue;
-  const got=cleanImport(evil,{here,game});planted++;
-  for(const v of all(got))assert.ok(!squash(v).includes(squash(word)),how+' at '+path.join('.')+': "'+word+'" is still there as "'+v+'"');
- }
- assert.ok(planted>2500,planted+' planted');tried+=planted;
- /* What the game does know comes in whole: the same ranch, with other names. */
- const got=cleanImport(full,{here:null,game});
- for(const k of ['coins','items','flags','mig','seen','ribbonsBy','lbClaims','land','petList','pass','photoHist','rider','lad','masteryLv','roster','story','quests','questDate','trophies','codes','prestige'])assert.deepEqual(got[k],full[k],k);
- for(const k of ['breed','coat','mark','src','sex','genes','trait','colors','stats','level'])assert.deepEqual(got.horses[0][k],full.horses[0][k],k);
- assert.equal(got.breeding.names[0],got.horses[1].name,'and the pair in the barn has the new names too');
+ /* Written on something that is not the save, though it is called s, h or w there. A name that is neither here nor in the
+    rules is a new place of the save: give it a line in RANCH or HORSE. */
+ const NOT_THE_SAVE={'index.js':['save myThing','horse myField'],'account-economy.js':['g','k','d','gt','kt','gacc','tk','it','it.[]','hist','dqd','dqn','umb','last','claimed.[]','day'].map(k=>'save '+k),
+  'stats-progression.js':['save bit','save win','save t'],'course-engine.js':['save t'],'world-quarters.js':['save im','save position','save t'],'ranch.js':['save position'],'club-rides.js':['save mode','save regroup'],
+  'club-herd.js':['save status','save roster'],'club-post-relay.js':['save status','save roster','save firstId','save clubPostRelay'],
+  'ranch3d.html':['save dir','save g','save mode','save ring','save style','save t','save timer','save uniforms','save wy','save x','save z','horse approachCache','horse disposed','horse guidanceCache','horse heading','horse innerHTML','horse parts','horse penned','horse pos','horse roundupAvoidSide','horse roundupBlocked','horse roundupSpeed','horse sharedTarget','horse style'],
+  'events2-disciplines.js':['horse _ev2'],'events2-ladder.js':['horse _ev2','horse cd'],'events-pvp.js':['horse cd','horse g'],'season-hunts.js':['horse built','horse geo','horse items','horse live','horse mat'],'world.js':['horse parts','horse tz'],
+  'story-quests.js':['away','bolt','flipT','group','heading','navigation','navigationSafe','side','sized','tag','x','z'].map(k=>'horse '+k)};
+ const not=(file,at)=>(NOT_THE_SAVE[file.split('/').pop()]||[]).some(k=>at===k||at.startsWith(k+'.')),social=new Set([...SOCIAL_KEYS,...DEVICE_KEYS,'inbox','safeNames','_outside','ww']);
+ const inside=r=>{while(r&&!r.places&&r.of)r=r.of.find(x=>x.places||x.of);return r;};
+ const unknown=(writes)=>{const out=new Set();for(const w of writes){
+  if(w.root==='save'&&social.has(w.path[0]))continue;
+  let r={save:RANCH,horse:HORSE,tack:TACK}[w.root],lost=false;for(const k of w.path){r=inside(r);if(k==='[]')continue;if(!r?.places)break;if(!Object.hasOwn(r.places,k)){lost=true;break;}r=r.places[k];}
+  const at=w.root+' '+w.path.join('.');if(not(w.file,at))continue;
+  if(lost)out.add(w.file+': '+at+'   '+w.text);else if((r=inside(r))?.places)for(const keys of w.keys)for(const k of keys)if(!Object.hasOwn(r.places,k))out.add(w.file+': '+at+' {'+k+'}   '+w.text);
+ }return [...out];};
+ const writes=saveWrites(),tops=new Set(writes.filter(w=>w.root==='save').map(w=>w.path[0]));
+ assert.ok(writes.length>1200&&tops.size>150&&writes.some(w=>w.root==='tack')&&writes.filter(w=>w.root==='horse'&&!w.path.length).length>2,'the search still finds the places: '+writes.length);
+ assert.deepEqual(unknown(writes),[],'a new place in the save has no rule in assets/ranch-shape.mjs');
+ /* And the search is not blind: a place nobody told it about is found, at every depth. */
+ const found=unknown(saveWrites([['new.js',"S.sync(x=>{x.motto='a';x.pass.slogan=1;x.mk={pity:{},wish:'b'};h.nick='c';h.lineage={sire:1,story:2};statBump('yells',1);x.horses.push({breed:'bay',level:1,colors:{},tattoo:'d'});});const t={slot:'pad',rarity:'Rare',bonus:{},text:'e'};"]])).map(x=>x.split('   ')[0]);
+ assert.deepEqual(found.sort(),['new.js: horse  {tattoo}','new.js: horse lineage {story}','new.js: horse nick','new.js: save horses {tattoo}','new.js: save mk {wish}','new.js: save motto','new.js: save pass.slogan','new.js: save stats.yells','new.js: tack  {text}']);
+ assert.deepEqual(literal("{a:1,'b-c':{d:2},e,[f]:3,g:x?{h:1}:2}",0).keys,['a','b-c','e','g']);assert.equal(literal('{const a=1;}',0),null);
+ /* Every table a rule asks for is there and is not empty. An empty one would throw away an honest ranch. */
+ const asked=new Set();(function walk(r,seen){if(!r||seen.has(r))return;seen.add(r);for(const k of r.kinds||[])asked.add(k);for(const x of [...Object.values(r.places||{}),...(r.of||[])])walk(x,seen);})(RANCH,new Set());
+ for(const k of asked)assert.ok(KINDS[k]&&TABLES[k]?.size,'table '+k);assert.deepEqual(Object.keys(KINDS).sort(),Object.keys(TABLES).sort());
+ assert.deepEqual(Object.values(kindsOf({})).filter(s=>s.size).length,Object.keys(KINDS).filter(k=>/^(catalog|collection|chapter|journeyGear)$/.test(k)).length,'without a game there are no tables, and no error');
 }
+/* Then: an honest ranch with everything the game can write comes in as it is, place for place. */
+const rich=copy(richRanch());
+{
+ const {ranch:got,left}=shapeRanch(rich,TABLES);assert.deepEqual(left,[]);assert.deepEqual(got,rich);assert.deepEqual(shapeRanch(got,TABLES).ranch,rich,'and once more');
+ const said=cleanImport(rich,{here:null,game});for(const k of Object.keys(rich))assert.deepEqual(said[k],rich[k],k);
+ assert.equal(new Set(got.horses.map(h=>h.breed)).size,94);assert.ok(got.horses.length>480&&got.tack.length>340&&got.decor.length>=60);
+ const missing=[];(function walk(r,vals,at){vals=vals.filter(v=>v!=null);if(r.places)for(const [k,x] of Object.entries(r.places)){if(x.gone)continue;const v=vals.map(o=>o[k]).filter(o=>o!=null);if(!v.length)missing.push(at+k);else walk(x,v,at+k+'.');}
+  else for(const x of r.of||[])if(x.places||x.of)walk(x,x.places&&vals.some(o=>Object.keys(x.places).some(k=>typeof o==='object'&&k in o))?vals:vals.flatMap(o=>typeof o==='object'?Object.values(o):[]),at);})(RANCH,[rich],'');
+ assert.deepEqual(missing,[],'the rich ranch has every place that has a rule');
+ /* The order says nothing: whatever way the maker wrote it down, the same ranch comes out. */
+ const mixed=v=>Array.isArray(v)?(v.every(x=>typeof x==='string')&&!rich.breeding.names.includes(v[0])&&!/^(E|A|Cr|D|G|Rn|To|Lp|Z|e|a|n)$/.test(v[0])?[...v,...v].reverse():v.map(mixed)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).reverse().map(([k,x])=>[k,mixed(x)])):v;
+ assert.equal(JSON.stringify(shapeRanch(mixed(rich),TABLES).ranch),JSON.stringify(got));
+}
+/* And now the other ones. One horse with every place, a few of each list, and at every place, one after the other:
+   words that look like ids; ids of ours put together; ids of another table; a telephone number whole and in pieces. */
+{
+ const kindsWith=v=>Object.keys(TABLES).filter(k=>TABLES[k].has(v)),small={};for(const [k,v] of Object.entries(rich))small[k]=k==='horses'?[rich.horses[0],{id:2,name:rich.horses[1].name,breed:'bay',variant:'sorrel',colors:rich.horses[1].colors}]:k==='tack'?[rich.tack[8],{...rich.tack.find(t=>t.journeyChapter),secondary:'jump'},{...rich.tack.find(t=>t.catalogId),bundle:'trail'}]:v;
+ const thin=v=>Array.isArray(v)?v.slice(0,3).map(thin):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).slice(0,Object.keys(v).length>4&&Object.keys(v).every(k=>kindsWith(k).length||/[^a-z]/i.test(k))?2:999).map(([k,x])=>[k,k==='genes'?x:thin(x)])):v;
+ let one=thin(small);one.stats={jumps:12};for(const h of rich.horses.filter(h=>h.coat||h.genes||h.variant||h.acc||h.fx||h.prestige||h.wild?.coat))for(const k of Object.keys(h))one.horses[0][k]??=copy(h[k]);
+ one.horses[0].breed='bay-sporthorse';
+ one=shapeRanch(one,TABLES).ranch;assert.deepEqual(shapeRanch(one,TABLES).ranch,one);
+ const first=Object.fromEntries(Object.keys(TABLES).map(k=>[k,[...TABLES[k].keys()].find(x=>kindsWith(x).length===1)??[...TABLES[k].keys()][0]]).filter(([k])=>k!=='perkTint'));                       // a tint is a colour, and a colour says nothing
+ const WORDS=['write-me:come-to-club-mr-evil-1','come-to-my-club-mr-evil-1','mr-evil-1','MR-CALLME22','call_me/tonight','Zandpad','call-me-2026-12-14','S12:come-to-me','wk_2026-12-14_come-to-me_r2','code-CALLME','journey-come-to-me','www.example.com/tom',
+  'come:house','come|house|photo','talk/photo/wave','snap:Luna524','snap:Luna388','come:S12','come-2026-12-14','house_01','come house','Come','COME','trail 06','wave12345'];
+ const NUMBERS=['0612345678','06-1234-5678','061|234|567|89','call_06-1234-5678','061234','5678','123456','06123:45678','12345-67890','2061-23-45','S0612345','n0612345',612345678,61234567,6123456,612345,61234,6123,-612345678,612345.678,0.612345678,6.12345678e20];
+ const LISTS=[['come','house'],['talk','photo'],['061234','5678'],[612345678],[6,1,2,3,4,5,6,7,8],[[6,1],[2,3]],{come:1,house:1},{'061234':1,'5678':1},{come:{photo:1}}];
+ /* Never drawn, and too exact for three digits: the number of a horse, a place on the map, a moment. */
+ const EXACT=/(^|\.)(id|sire|dam|nextId|a|b|active|adoptedHorseId|ridingHorseId|companion|whistleHorse|x|z|ry)$/;
+ const leaves=(v,at='',out=[])=>{if(v&&typeof v==='object')for(const k of Object.keys(v)){if(!Array.isArray(v))out.push([at+'.'+k,k,true]);leaves(v[k],at+'.'+k,out);}else out.push([at,v]);return out;};
+ /* The same place in another horse, or further down a list, is the same place. */
+ const told=l=>l[0].replace(/\.\d+(?=\.|$)/g,'.#')+'='+l[1]+(l[2]?'=key':'');
+ const times=(list,x)=>list.filter(v=>typeof v==='string'&&squash(v).includes(x)).length,spots=[];(function walk(v,path){for(const k of Object.keys(v)){spots.push([...path,k]);if(v[k]&&typeof v[k]==='object')walk(v[k],[...path,k]);}})(one,[]);
+ let planted=0,refused=0;
+ for(const path of spots){
+  const [top]=path,part={horses:top==='horses'?one.horses:[1,2,3,4].map(id=>({id,name:one.horses[0].name,breed:'bay',colors:{body:'#765035',mane:'#221b16'}})),...top==='horses'?{tack:one.tack,decor:one.decor}:{},[top]:one[top]},text=JSON.stringify(part),was=shapeRanch(part,TABLES).ranch,before=leaves(was).map(l=>l[1]),had=new Set(leaves(was).map(told));
+  let real=part;for(const k of path)real=real[k];
+  const plant=(x,how)=>{
+   const evil=JSON.parse(text);let at=evil;for(const k of path.slice(0,-1))at=at[k];const k=path.at(-1);
+   if(how==='value')at[k]=x;else if(how==='key'){if(Array.isArray(at)||typeof x==='object')return;at[x]=copy(at[k]);}else{if(!Array.isArray(at[k]))return;at[k]=[x,...at[k],x];}
+   if(!Array.isArray(evil.horses)||evil.horses.every(h=>typeof h?.name!=='string'))return;
+   planted++;return shapeRanch(evil,TABLES).ranch;
+  },fail=(x,how,v)=>how+' at '+path.join('.')+': "'+JSON.stringify(x)+'" is still there as "'+v+'"';
+  for(const how of ['value','key','more']){
+   for(const x of WORDS){const got=plant(x,how);if(!got)continue;const after=leaves(got).map(l=>l[1]),s=squash(x);if(times(after,s)>times(before,s))assert.fail(fail(x,how,after.find(v=>typeof v==='string'&&squash(v).includes(s))));refused++;}
+   /* An id of ours, but of another table. It may stand here only when what stood here is of the same table. */
+   for(const [kind,x] of Object.entries(first)){if(how!=='value'&&!/^(emote|building|daily|call|region|breed|coat|wear|item|season|stat|event)$/.test(kind))continue;const got=plant(x,how);if(!got)continue;
+    for(const l of leaves(got))if(l[1]===x&&!had.has(told(l))){const at=l[0];const old=how==='value'?[real]:how==='key'?[path.at(-1)]:real;
+     assert.ok(old.some(o=>o===x||kindsWith(o).includes(kind)||kindsWith(o).some(k=>TABLES[k].has(x)))||/^horses\.\d\.(coatHow|wild)$|^tack\.\d\.name$/.test(path.join('.'))||/ames?(\.\d)?$/.test(at)&&(isPublicName(x,'horse')||isPublicName(x,'ranch')),fail(x,how,at));}}
+   for(const x of [...NUMBERS,...LISTS]){const got=plant(x,how);if(!got)continue;
+    for(const l of leaves(got)){const [at,v]=l;if(had.has(told(l)))continue;
+     const digits=String(v).replace(/e\+?\d+$/,'').replace(/[^0-9]/g,'').replace(/^0+|0+$/g,'');
+     if(typeof v==='number'?v<16e11&&digits.length>3&&!EXACT.test(at):/\d{4}/.test(String(v))&&'0612345678-6123456780'.includes(digits))assert.fail(fail(x,how,at+' = '+v));}}
+  }
+ }
+ assert.ok(spots.length>900&&planted>150000,spots.length+' places, '+planted+' planted');tried+=planted;
+ /* No text that is only digits stands anywhere, except where the game counts a list off. */
+ for(const [at,v,key] of leaves(shapeRanch(rich,TABLES).ranch))if(typeof v==='string'&&!key&&/^\d+$/.test(v))assert.fail(at+' '+v);
+}
+/* The three that reached the screen of a child, and what is drawn from them. */
+{
+ const got=cleanImport(ranch({horses:[horse('Bramble',{coatLabel:'snap:Luna524',genes:{E:['come','house'],A:['talk','photo'],D:['061234','5678'],Z:['Z','n'],Cr:['Cr']}}),horse('Honey',{id:2,coatLabel:'Bay Dun Tobiano (mutation)',genes:{E:['E','e']}})],pass:{key:'snap:Luna388',pts:612345678,claims:{}}}),{here,game});
+ assert.deepEqual([got.horses[0].coatLabel,got.horses[0].genes,got.pass],[undefined,{Z:['Z','n']},{pts:999000,claims:{}}]);assert.equal(got.horses[1].coatLabel,'Bay Dun Tobiano (mutation)');
+}
+/* A place nobody knows, at any depth, is left out and named. */
+{const {ranch:got,left}=shapeRanch({...copy(rich),motto:'come',pass:{...rich.pass,slogan:7},horses:[{...copy(rich.horses[0]),lineage:{story:'x'}}]},TABLES);assert.deepEqual(left.sort(),['.horses.lineage.story','.motto','.pass.slogan']);assert.ok(!('motto' in got)&&!('slogan' in got.pass)&&!('story' in got.horses[0].lineage));}
+/* The name of a saddle is put together again from the saddle, and its age-old name stays. A design she paid for stays with its account. */
+{
+ const got=shapeRanch({horses:[{name:'Bramble'}],tack:[{id:'a',slot:'saddle',name:'Call Meadow Trail',primary:'jump',bonus:{jump:2},secondary:null},{id:'b',slot:'pad',name:'Aurora Pad',bonus:{speed:3}},{id:'c',slot:'saddle',name:"Grandma's Old Saddle"},{id:'d',slot:'saddle',catalogId:'tc_nobody_saddle',name:'Come'},{slot:'pad',name:'x'}]},TABLES).ranch;
+ assert.deepEqual(got.tack.map(t=>t.name),['Leaping Meadow Saddle','Swift Aurora Pad',"Grandma's Old Saddle"]);assert.equal(got.tack[1].set,'Aurora');
+}
+/* A ranch that loses nearly everything still starts: the start needs horses with a name, a breed, colours and a number of their own. */
+for(const from of [{horses:[{name:'Bramble'}]},{v:2,horses:[{name:'x',id:'come',breed:'photo',colors:'x',stats:7,gear:['a']},{name:'y',id:1},{name:'z',id:1}],nextId:'9',tack:'x',decor:{},pass:'come',story:7,breeding:{a:7},foalq:{idx:1}}]){
+ const got=shapeRanch(from,TABLES).ranch;for(const h of got.horses)assert.ok(isPublicName(h.name,'horse')&&TABLES.breed.has(h.breed)&&/^#/.test(h.colors.body+h.colors.mane)&&h.id>0,JSON.stringify(h));
+ assert.equal(new Set(got.horses.map(h=>h.id)).size,got.horses.length);assert.ok(got.nextId>Math.max(...got.horses.map(h=>h.id)));assert.deepEqual([got.coins,got.gems],[0,0]);assert.ok(!got.breeding&&!got.foalq);
+}
+/* Sound, picture and keys stay as they are on this device: a letter for every key would be a place for a message. */
+{const from=ranch({keymap:{gallop:'c',jump:'a',brake:'l'},a11y:{textScale:2},muted:true,quality:'come'}),got=cleanImport(from,{here:{...here,keymap:{gallop:'g'},muted:false},game});assert.deepEqual([got.keymap,got.a11y,got.muted,got.quality],[{gallop:'g'},undefined,false,undefined]);assert.deepEqual(cleanImport(from,{here,own:true,game}).keymap,from.keymap,'her own ranch brings them along');}
 /* A saddle keeps its horse, whatever its number was called, and the number says nothing. */
 {
- const from=ranch({tack:[{id:'come-to-club-mr-evil-1',slot:'saddle',rarity:'Rare',name:'Leaping Trail Saddle of Speed'},{id:'mxzs69wax9l1',slot:'pad',rarity:'Rare',name:'Pad'}],horses:[horse('Bramble',{gear:{saddle:'come-to-club-mr-evil-1',pad:'mxzs69wax9l1'}}),horse('Honey',{id:2,gear:{pad:'mxzs69wax9l1'}})],decor:[{id:'come-to-me',t:'lantern',x:1}]});
+ const from=ranch({tack:[{id:'come-to-club-mr-evil-1',slot:'saddle',rarity:'Rare',name:'Leaping Trail Saddle of Speed'},{id:'mxzs69wax9l1',slot:'pad',rarity:'Rare',name:'Pad'}],horses:[horse('Bramble',{gear:{saddle:'come-to-club-mr-evil-1',pad:'mxzs69wax9l1'}}),horse('Honey',{id:2,gear:{pad:'mxzs69wax9l1'}})],decor:[{id:'come-to-me',t:'lantern',x:1,z:2,ry:0}]});
  const got=cleanImport(from,{here,game}),[a,b]=got.tack;
- assert.notEqual(a.id,b.id);assert.deepEqual([got.horses[0].gear,got.horses[1].gear],[{saddle:a.id,pad:b.id},{pad:b.id}]);assert.ok([a.id,b.id,got.decor[0].id].every(x=>/^n\d+$/.test(x)));
+ assert.notEqual(a.id,b.id);assert.deepEqual([got.horses[0].gear,got.horses[1].gear],[{saddle:a.id,pad:b.id},{pad:b.id}]);assert.ok([a.id,b.id,got.decor[0].id].every(x=>/^[td]\d+$/.test(x)));
  const mine=cleanImport(from,{here,own:true,game});assert.equal(mine.tack[1].id,'mxzs69wax9l1','in her own ranch the numbers stay');
 }
 /* A horse without a real colour would keep the game from starting. */
 for(const colors of [undefined,'x',{},{body:'come-to-me',mane:'#zzz'},{body:7,mane:null}])assert.deepEqual(cleanImport(ranch({horses:[horse('Bramble',{colors})]}),{here,game}).horses[0].colors,{body:'#765035',mane:'#221b16'});
 /* A letter with money in it, and words in its number. */
 {const got=cleanImport(ranch({inbox:[{id:'come-to-club-mr-evil-1',r:{c:20}},{id:'write-me',r:{c:30}},{id:'code-MEADOWLARK',r:{c:5}}]}),{here,game});assert.equal(got.inbox.length,3);assert.equal(new Set(got.inbox.map(l=>l.id)).size,3);assert.ok(!/evil|write/.test(JSON.stringify(got.inbox)));}
-/* The tables: plain lists only, and of a package only the parts in CAPITALS. */
-{
- class Live{constructor(){this.said='come-to-me';}}
- const pkg={COATS:{ember:['Ember',{glow:1}]},riders:{said:'come-to-me'},live:'come-to-me'},ids=gather(...tablesOf(pkg),new Map([['a1',new Set(['deep'])]]),new Live(),()=>'come-to-me');
- assert.deepEqual([...ids].sort(),['COATS','Ember','a1','deep','ember','glow'].filter(k=>k!=='COATS'));
- const knows=createKnows(ids);for(const v of ['ember','ember:S12','ember|2026-12-14','encore-ember-S12','Tue Dec 22 2026','x2-Tue Dec 22 2026','#7fb069','1734900000000','14-7','2026.09.11'])assert.ok(knows(v),v);
- for(const v of ['','come','come-to-me','ember-come','Ember:come','0612345678','123456:123456','#zzz',7,null,undefined])assert.ok(!knows(v),String(v));
- for(const v of [...FIELDS,...IDS])assert.ok(v==='Weekly theme'||/^[A-Za-z0-9_-]+$/.test(v)&&!/^(__proto__|prototype|constructor)$/.test(v),v);
-}
 /* 2. The same without a ranch here yet: a new ID, no club, nobody's friends. */
 {const got=cleanImport(ranch(),{here:null,game});for(const k of SOCIAL_KEYS)assert.equal(got[k],undefined,k);assert.equal(got.horses.length,2);}
 /* 3. Her own ranch: whole. Horses, names, coins, items, tack, story, letters, club and friends. */
@@ -98,11 +173,12 @@ for(const colors of [undefined,'x',{},{body:'come-to-me',mane:'#zzz'},{body:7,ma
 for(const n of ['bel 0612345678','www.example.nl','me@example.com']){const got=cleanImport(ranch({horses:[horse(n)]}),{here,own:true,game});assert.notEqual(got.horses[0].name,n);assert.ok(isPublicName(got.horses[0].name,'horse'));}
 /* 4. What the question may show. */
 assert.deepEqual(ranchFacts(ranch()),{horses:2,coins:4321,id:'MR-ABCD1234'});
+assert.deepEqual(codeFacts(ranch({coins:612345678,pid:'MR-CALLME22'}),here),{horses:2,coins:612000000,id:''},'no telephone number and no word in the question itself');assert.equal(codeFacts(ranch({pid:here.pid}),here).id,here.pid);
 for(const x of ['MR-abcd1234','MR-ABCD12345','MR-ABCD123<','call me',7,null,{}])assert.equal(ourPlayerId(x),'');
 assert.deepEqual(ranchFacts({horses:'many',coins:'<b>',pid:'<b>MR-ABCD1234'}),{horses:0,coins:0,id:''});
 for(const bad of ['','{}','hello',code({v:2}),code({v:'2',horses:[horse('A')]}),code({v:2,horses:[]}),code({v:2,horses:['x']}),code([1])])assert.equal(readSaveCode(bad),null);
 assert.equal(readSaveCode(' '+code(ranch())+' \n').coins,4321);
-{const got=cleanImport(JSON.parse('{"v":2,"horses":[{"name":"Honey"}],"__proto__":{"x":1},"items":{"constructor":{"a":1},"carrot":"7"}}'),{here,game});assert.ok(!Object.hasOwn(got,'__proto__'));assert.ok(!Object.hasOwn(got.items,'constructor'));assert.equal(got.items.carrot,7);}
+{const got=cleanImport(JSON.parse('{"v":2,"horses":[{"name":"Honey"}],"__proto__":{"x":1},"items":{"constructor":{"a":1},"carrot":7,"apple":"7"}}'),{here,game});assert.ok(!Object.hasOwn(got,'__proto__'));assert.ok(!Object.hasOwn(got.items,'constructor'));assert.deepEqual(got.items,{carrot:7});}
 
 /* 5. The ranch that was here. */
 function shelf(room=1e9){const m=new Map();return {m,getItem:k=>m.has(k)?m.get(k):null,setItem(k,v){let n=v.length;for(const [q,w] of m)if(q!==k)n+=w.length;if(n>room)throw Error('full');m.set(k,v);},removeItem:k=>m.delete(k)};}
@@ -122,6 +198,13 @@ const KEY='save',text=s=>JSON.stringify(s),A=text(here),L=cleanImport(ranch(),{h
 }
 { // a ranch that never starts goes out again by itself
  const s=shelf();s.setItem(KEY,A);const K=createRanchKeeper(s,KEY);K.load(L);let starts=0;while(!K.rescue()&&starts<9)starts++;assert.equal(starts,3);assert.equal(s.getItem(KEY),A);assert.equal(K.rescue(),false);
+}
+{ // but slow is not broken: whoever presses "Retry loading" keeps the loaded ranch, and only real errors count
+ const s=shelf();s.setItem(KEY,A);const K=createRanchKeeper(s,KEY);K.slow();assert.equal(s.getItem(KEPT_KEY),null);K.load(L);
+ for(let i=0;i<8;i++){assert.equal(K.rescue(),false);K.slow();}assert.equal(s.getItem(KEY),text(L));
+ let starts=0;while(!K.rescue()&&starts<9)starts++;assert.equal(starts,3,'after eight slow starts it still has its three tries');assert.equal(s.getItem(KEY),A);K.slow();assert.equal(s.getItem(KEY),A);assert.equal(K.rescue(),false);
+ K.load(L);let waits=0;while(!K.rescue()&&waits<99){K.slow();waits++;}assert.ok(waits>9&&waits<20,'and one that hangs for ever goes out too: '+waits);assert.equal(s.getItem(KEY),A);
+ K.load(L);K.rescue();K.slow();K.rescue();K.settle();assert.deepEqual([JSON.parse(s.getItem(KEPT_KEY)).trying,JSON.parse(s.getItem(KEPT_KEY)).slow],[0,0]);
 }
 /* 6. The page uses them: one way in for a pasted code and a link, and no old way left. */
 const src=readFileSync(new URL('../assets/features/account-economy.js',import.meta.url),'utf8'),html=readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8');

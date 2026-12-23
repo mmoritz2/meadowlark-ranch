@@ -5,17 +5,18 @@
    trying. At most three are kept, and a ranch of the child's own never makes room for one from outside.
 
    And if a loaded ranch does not run at all, the one before comes back by itself: `settle` after a good start,
-   `rescue` before the save is read.
+   `rescue` before the save is read. A start that was only slow does not count (`slow`), but not without end: a ranch
+   that never gets ready and never says why goes out as well.
 
    store: {getItem,setItem,removeItem}. No page. Runs in node. */
-export const KEPT_KEY='starRanchFable_before_v1',MOST_KEPT=3,TRIES=3;
+export const KEPT_KEY='starRanchFable_before_v1',MOST_KEPT=3,TRIES=3,WAITS=12;
 const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const parse=t=>{try{return JSON.parse(t);}catch(e){return null;}};
 export function createRanchKeeper(store,saveKey,now=Date.now){
  function read(){
   let raw=null;try{raw=store.getItem(KEPT_KEY);}catch(e){}                       // a browser that keeps nothing has nothing put away
   const o=parse(raw),list=(Array.isArray(o?.list)?o.list:[]).filter(r=>isMap(r)&&typeof r.save==='string'&&Array.isArray(parse(r.save)?.horses));
-  return {list,trying:Number.isInteger(o?.trying)?o.trying:0,offered:!!o?.offered};
+  return {list,trying:Number.isInteger(o?.trying)?o.trying:0,slow:Number.isInteger(o?.slow)?o.slow:0,offered:!!o?.offered};
  }
  const write=o=>{store.setItem(KEPT_KEY,JSON.stringify(o));};
  const row=(text,s)=>({at:now(),horses:s.horses.length,coins:Math.max(0,Math.floor(+s.coins||0)),own:!s._outside,save:text});
@@ -40,7 +41,9 @@ export function createRanchKeeper(store,saveKey,now=Date.now){
   bringBack(i){const r=read().list[i];return r?swap(r.save,{taken:r.save}):false;},
   /* Once, after a ranch was loaded: is there something to bring back? */
   offer(){const o=read();if(o.offered||!o.list.length)return null;write({...o,offered:true});const r=o.list.at(-1);return {i:o.list.length-1,at:r.at,horses:r.horses,coins:r.coins};},
-  settle(){const o=read();if(o.trying)write({...o,trying:0});},
+  settle(){const o=read();if(o.trying)write({...o,trying:0,slow:0});},
+  /* The child did not wait for the end of this start, and nothing had gone wrong in it: take the count of rescue() back. */
+  slow(){const o=read();if(o.trying>1&&o.slow<WAITS)try{write({...o,trying:o.trying-1,slow:o.slow+1});}catch(e){}},
   /* Before the save is read. A loaded ranch that never got as far as settle() in three starts goes out again. */
   rescue(){
    const o=read();if(!o.trying)return false;

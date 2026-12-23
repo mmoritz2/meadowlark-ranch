@@ -7,9 +7,9 @@ function fixture(){
  let now=0,next,reloads=0;
  const nodes=Object.fromEntries(['load','loadTitle','loadpct','loadRetry','loadHelp'].map(id=>[id,{hidden:true,textContent:'',classList:new Set()}]));
  const document={visibilityState:'visible',getElementById:id=>nodes[id],addEventListener(){}};
- const window={};
+ const heard={},window={addEventListener:(kind,fn)=>{(heard[kind]??=[]).push(fn);}};
  vm.runInNewContext(source,{window,document,performance:{now:()=>now},location:{reload:()=>reloads++},setTimeout:fn=>{next=fn;}});
- return {window,document,nodes,advance(ms){for(let n=0;n<ms;n+=500){now+=500;const tick=next;next=null;tick?.();}},get reloads(){return reloads;}};
+ return {window,document,nodes,advance(ms){for(let n=0;n<ms;n+=500){now+=500;const tick=next;next=null;tick?.();}},get reloads(){return reloads;},hear(kind){for(const fn of heard[kind]||[])fn({});}};
 }
 test('slow imports remain loading, preserve their stage, and offer retry without claiming failure',()=>{
  const f=fixture();f.window.GameLoading.stage('Loading your horse…');f.advance(10000);
@@ -34,4 +34,10 @@ test('successful readiness clears obsolete slow-load advice and retry controls',
  f.window.GameLoading.ready();
  assert.equal(f.nodes.loadRetry.hidden,true);assert.equal(f.nodes.loadHelp.hidden,true);assert.equal(f.nodes.loadHelp.textContent,'');
  f.advance(60000);assert.equal(f.nodes.loadRetry.hidden,true);assert.equal(f.nodes.loadHelp.hidden,true);
+});
+test('leaving a slow start says so, and a real error does not pass for one',()=>{
+ for(const [what,slow] of [[()=>{},1],[f=>f.window.GameLoading.fail('No.'),0],[f=>f.hear('error'),0],[f=>f.hear('unhandledrejection'),0]]){
+  const f=fixture();let told=0;f.window.GameLoading.slow=()=>told++;f.advance(15000);what(f);f.nodes.loadRetry.onclick();f.hear('pagehide');assert.equal(told,slow);
+ }
+ const f=fixture();f.hear('pagehide');                                             // before the game has said what to do
 });

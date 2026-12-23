@@ -519,7 +519,7 @@ body.touch #stickZone{display:block}
  </div>
  <div class="intro-bottom"><span>YOUR STORY STARTS IN THE SADDLE</span><span class="intro-location"><i></i> The home pasture · Kestrel Basin</span></div>
 </section>
-<script src="assets/game-loading.js?v=mounted-curtain-2"></script>
+<script src="assets/game-loading.js?v=mounted-curtain-3"></script>
 <div id="hud">
  <div id="wallet" class="glass">
   <span class="w" title="Coins"><i>🪙</i><b id="coinEl">0</b></span>
@@ -857,7 +857,7 @@ import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.
 import {createTackCollection} from './assets/tack-collection-models.js?v=horse-surface-1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=safe-chat-4';
+import {FEATURES} from './assets/features/index.js?v=safe-chat-5';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -872,7 +872,7 @@ import {publicName,isPublicName,suggestName} from './assets/safe-names.mjs?v=saf
 import {createRiderNames,carryName} from './assets/rider-names.mjs?v=safe-chat-4';
 import {isClosedRoom} from './assets/club-code.mjs?v=safe-chat-3';
 import {createChatFeed} from './assets/chat-feed.mjs?v=safe-chat-3';
-import {createRanchKeeper} from './assets/ranch-keeper.mjs?v=safe-chat-3';
+import {createRanchKeeper} from './assets/ranch-keeper.mjs?v=safe-chat-5';
 import {installAskFirst,waitFor} from './assets/ask-first.mjs?v=safe-chat-3';
 import {phraseText} from './assets/phrases.mjs?v=safe-chat-2';
 import {sharedHerdRiders,sharedHerdPressure,validateSharedHerdSnapshot} from './assets/shared-herd-physics.mjs?v=shared-herd-2';
@@ -1436,7 +1436,7 @@ function statBreakdown(h,inventory=tackInv){
 }
 function effStats(h,inventory=tackInv){return h?statBreakdown(h,inventory).total:{};}
 function refreshTack(){const fs=freshSave();if(!fs)return;tackInv=fs.tack||[];for(const h of myHorses){const saved=fs.horses.find(it=>it.id===h.id);if(saved){h.gear=saved.gear||{};h.bareback=!!saved.bareback;}}G.tackCollectionModels?.refresh();}
-try{createRanchKeeper(localStorage,SAVE_KEY).rescue();}catch(e){}               // a loaded ranch that never started goes out again, the one before it comes back
+try{createRanchKeeper(localStorage,SAVE_KEY).rescue();if(window.GameLoading)window.GameLoading.slow=createRanchKeeper(localStorage,SAVE_KEY).slow;}catch(e){}               // a loaded ranch that never started goes out again, the one before it comes back
 try{save=JSON.parse(localStorage.getItem(SAVE_KEY));}catch(e){}
 if(!save||!save.horses||!save.horses.length){
  save=save&&save.horses?save:{v:2,ranchName:'Meadowlark Ranch',founded:Date.now(),coins:150,gems:3,items:{carrot:10,apple:2,hay:3},nextId:1,horses:[],decor:[],projects:{},trophies:{},wild:null,wildTrust:0,muted:false,lastSeen:Date.now(),lastDaily:'',questDate:'',quests:[],totalRaces:0,started:true};
@@ -15308,7 +15308,7 @@ function installFeatures(){
    STORY,DAILYQ,ACHS,NPC_DEFS,storyIdx:()=>storyIdx,storyProg:()=>storyProg,todayDaily,claimDaily,claimAch,saveStory,missionDone},
   tables:{EVENTS3,RACE_ROUTES,RACE_ITEMS,BREEDS3,TIER_BASE,FOODS3,FEED_TIER_LBL,SUPPS,PERS,PERS_KEYS,SEASONS,PASS_FREE,PASS_GOLD,VIP_PLANS,WAGE_TIERS,WEEK_TIERS,CALENDAR,
    DECOR_CAT,RANCH_LEVELS,RANCH_PERKS,TACK_SETS,RARITIES,GEAR_SLOTS,GEAR_NOUN,GEAR_ADJ,RAR_SELL,RAR_W,RAR_COL,SUMMON_TIERS,SUMMON_POOL,PETS3,BOARDS,MILES,NEIGHBOURS,WILD_BREEDS,
-   EMOTES,MASTERY_UNLOCKS,TAIL_COLS,STUD_COLS,DYE_HAIR,DYE_BODY,DYE_MARK,MARKS,STAT_KEYS,STAT_LBL,CHESTS,COLL_SETS,FT,REGIONS,TRAIL_STOPS,TACK_ROOM,NAMES3,GEAR_WORDS:[...Object.values(STAT_ADJ),...Object.values(STAT_OF),...TACK_STYLES,...TACK_PIECES.map(p=>p.name+' '+p.theme)],
+   EMOTES,MASTERY_UNLOCKS,TAIL_COLS,STUD_COLS,DYE_HAIR,DYE_BODY,DYE_MARK,MARKS,STAT_KEYS,STAT_LBL,CHESTS,COLL_SETS,FT,REGIONS,TRAIL_STOPS,TACK_ROOM,NAMES3,STAT_ADJ,STAT_OF,TACK_STYLES,GEAR_WORDS:[...Object.values(STAT_ADJ),...Object.values(STAT_OF),...TACK_STYLES,...TACK_PIECES.map(p=>p.name+' '+p.theme)],
    TRAITS,BREED_CEIL,HAIR_STYLES,KEYMAP,REWARD_KINDS,TIER_STARS,MARKS2,FANTASY_CFG,FANTASY_FX,FANTASY_COAT,COAT_BASE,DRAGON_TINT,WING_TINT,ELEM_OF},
   tackCollectionModels:{refresh:refreshCollectionTack,pieces:collectionPieces,sync:syncCollectionTack,update:updateCollectionTack},
   horse:{arrivalReady:HORSE_ARRIVAL.ready,myHorses,rideIdx:()=>rideIdx,ridden:()=>myHorses[rideIdx],RIG:()=>RIG,TACK:()=>TACK,player,herd:()=>herd,remotes,

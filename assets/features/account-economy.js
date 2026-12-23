@@ -6,9 +6,9 @@
    free version of a paid membership) with its shop and event bonus, and every Star Point source
    the club ladder promises. Everything runs inside install(G); nothing at import time.
    See assets/features/index.js for the contract this file is written against. */
-import {cleanImport,readSaveCode,ranchFacts,wordBook} from '../safe-import.mjs?v=safe-chat-4';
-import {gather,tablesOf} from '../ranch-words.mjs?v=safe-chat-4';
-import {createRanchKeeper} from '../ranch-keeper.mjs?v=safe-chat-3';
+import {cleanImport,readSaveCode,ranchFacts,codeFacts,wordBook} from '../safe-import.mjs?v=safe-chat-5';
+import {kindsOf} from '../ranch-shape.mjs?v=safe-chat-5';
+import {createRanchKeeper} from '../ranch-keeper.mjs?v=safe-chat-5';
 import {waitFor} from '../ask-first.mjs?v=safe-chat-3';
 export const id='account-economy';
 export function install(G){
@@ -201,13 +201,13 @@ export function install(G){
     (assets/ranch-keeper.mjs), so the child can always have it back. */
  const keeper=createRanchKeeper({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)},S.KEY);
  const has=r=>r.horses+(r.horses===1?' horse':' horses')+' and '+r.coins.toLocaleString('en-US')+(r.coins===1?' coin':' coins');
+ const TITLES=[...P_TITLES,...PRESTIGE_SHOP.filter(x=>x.kind==='title').map(x=>x.val)];
  /* Read at the moment of the import and not before: new breeds, tack, seasons and events join the tables while the game
     starts, and a breed that is missing here comes in as a plain bay. */
- const TABLES=()=>[T,G.quest?.types,G.quest?.story?.list(),...['quest','horse','course','pets','account','ranch','world','worldPkg','vistas','breeding','market','wardrobe','seasons','hunts','houses','storyQuests','events','events2','ladder','clubs','social','stats2','mastery','newBreeds','expansionHorses'].flatMap(k=>tablesOf(G[k])),G.net.words?.all()];
  const outside=()=>({
-  ids:gather(...TABLES()),
+  kinds:kindsOf(G),
   words:wordBook(T.NAMES3,Object.keys(T.TACK_SETS||{}),Object.values(T.GEAR_NOUN||{}),Object.values(T.GEAR_ADJ||{}),T.GEAR_WORDS||[],(T.BREEDS3||[]).map(b=>b[1])),
-  titles:[...P_TITLES,...PRESTIGE_SHOP.filter(x=>x.kind==='title').map(x=>x.val)],codes:Object.keys(GIFT_CODES),breeds:T.BREEDS3.map(b=>b[0]),food:k=>Object.hasOwn(T.FOODS3||{},k),
+  titles:TITLES,codes:Object.keys(GIFT_CODES),food:k=>Object.hasOwn(T.FOODS3||{},k),
   letter(id){
    const [,kind,rest]=/^(news|code|week)-(.+)$/.exec(id)||[],n=kind==='news'&&NEWS.find(x=>x.v===rest),c=kind==='code'&&Object.hasOwn(GIFT_CODES,rest)&&GIFT_CODES[rest];
    if(n)return {from:'The Meadowlark team',title:'📰 '+n.title,body:n.body,r:n.reward||null};
@@ -217,7 +217,7 @@ export function install(G){
  function importBlob(txt){
   const o=readSaveCode(txt);
   if(!o){toast('That is not a Meadowlark save.');return false;}
-  const it=ranchFacts(o);
+  const it=codeFacts(o,S.fresh());
   U.ask({title:'Load this ranch?',lines:[['This REPLACES the ranch on this device.'],'Here now: '+has(ranchFacts(S.fresh()))+'. In the code: '+has(it)+(it.id?', ID '+it.id:'')+'.',
     'Your ranch is put away first. You can bring it back in Settings, under Account.','Is this not your own ranch? Then do not tick the box: its horses get new names, and your own name, club and friends stay as they are.'],
    check:'This is my own ranch. Bring its names, my club and my friends too.',no:'No, keep my ranch',yes:'Yes, load it',onYes:own=>loadRanch(o,own)});
@@ -585,5 +585,5 @@ export function install(G){
 
  /* ---- 5j. QA / other packages ------------------------------------------------------ */
  G.inbox={push:inboxPush,claim:inboxClaim,unclaimed:inboxUnclaimed,ready:readyElsewhere,news:newsItems};
- G.account={redeemCode,GIFT_CODES,NEWS,gemMul,nextBonus,hasPerk,prestigeLevel,prestigePts,titleOf,eventMul,welcomeClaim,welcomeReady,exportBlob,importBlob,keeper,applyA11y,remapKey,buyGem,buyPrestige,walletWatch:()=>S.sync(s=>walletWatch(s)),GEM_SHOP,PRESTIGE_SHOP,P_LEVELS,P_PERKS,WELCOME,ECON,BONUS_DAYS};
+ G.account={redeemCode,GIFT_CODES,NEWS,gemMul,nextBonus,hasPerk,prestigeLevel,prestigePts,titleOf,eventMul,welcomeClaim,welcomeReady,exportBlob,importBlob,keeper,applyA11y,remapKey,buyGem,buyPrestige,walletWatch:()=>S.sync(s=>walletWatch(s)),GEM_SHOP,PRESTIGE_SHOP,TITLES,P_LEVELS,P_PERKS,WELCOME,ECON,BONUS_DAYS};
 }

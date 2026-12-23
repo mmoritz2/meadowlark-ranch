@@ -1,9 +1,13 @@
 /* Slow connections are still loading; only an actual failure displays an error. */
 (()=>{
  const get=id=>document.getElementById(id);
- let failed=false,finished=false,seen=0,last=performance.now();
+ let failed=false,finished=false,broken=false,seen=0,last=performance.now();
  const retry=get('loadRetry'),help=get('loadHelp');
  if(retry)retry.onclick=()=>location.reload();
+ /* Left before the end, by "Retry loading" or by closing the page. Only a real error counts against a ranch that was just
+    loaded (assets/ranch-keeper.mjs): a slow connection does not. */
+ for(const kind of ['error','unhandledrejection'])window.addEventListener?.(kind,()=>{broken=true;});
+ window.addEventListener?.('pagehide',()=>{if(!failed&&!broken)window.GameLoading.slow?.();});
  document.addEventListener('keydown',e=>{
   if(e.key!=='Tab'||!get('load'))return;
   e.preventDefault();if(retry&&!retry.hidden)retry.focus();

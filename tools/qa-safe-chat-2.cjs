@@ -2,7 +2,8 @@
    phone, club codes, an invite link that asks first, two friends with the same name, and a friend with a new name. The
    message server is a stand-in put into the page before the game loads, and every WebSocket is refused. All riders are
    made up.
-   QA_PORT=8468 QA_OUT=folder [QA_PART=desk|ranch|phone] node tools/qa-safe-chat-2.cjs */
+   QA_PORT=8468 QA_OUT=folder [QA_PART=desk|ranch|phone] [QA_WRITE=1] node tools/qa-safe-chat-2.cjs
+   QA_WRITE=1, part ranch: writes the tables of the running game to tools/fixtures/safe-chat/ranch-kinds.json. */
 const QA=require('./qa-platform.cjs'),fs=require('node:fs'),path=require('node:path');
 const out=process.env.QA_OUT||path.join(require('node:os').tmpdir(),'safe-chat-2'),part=process.env.QA_PART||'all';
 const KEY='starRanchFable_v1';
@@ -12,20 +13,18 @@ const ranch=(o={})=>({v:2,pid:'MR-QAWILLOW',ranchName:'Willow Ranch',playerName:
 const BAD='call me 0612345678 <img src=x onerror=alert(1)>';
 const evil=()=>ranch({safeNames:1,pid:BAD,playerName:BAD,ranchName:BAD,coins:99999,horses:[horse(1,BAD),horse(2,'Clover')],club:'mr-stranger-1',clubPriv:'mr-stranger-1',ridingClub:'mr-stranger-1',friends:{Tom:1},blocked:{},inbox:[{id:'hello-1',t:Date.now(),from:BAD,title:BAD,body:BAD,r:{c:50},claimed:false}],
  clubNotice:{t:BAD,by:BAD,at:Date.now()},chatLog:[{n:BAD,t:BAD,at:Date.now()}]});
-/* A stranger's ranch in which every text and every place holds words that look like an id. Names are left out of it: each
-   horse has a breed of the game, all of them, and one breed that does not exist. */
-let nth=0;const mark=()=>['write-me:come-to-mr-evil-1','come-to-my-club-mr-evil-2','callme/mr-evil|3'][nth++%3]+nth;
+/* A stranger's ranch in which every text, every number and every place holds an attempt: words that look like an id, ids of
+   ours put together, telephone numbers whole and in pieces. Names are left out of it: each horse has a breed of the game,
+   all of them, and one breed that does not exist. */
+let nth=0;const mark=()=>['write-me:come-to-mr-evil-1','come-to-my-club-mr-evil-2','callme/mr-evil|3','snap:Luna1','come|house|photo','061234:5678'][nth++%6]+nth%100;
+const BAD_TEXT='evil|callme|write-me|come-to|snap:|come[|]house|061234|612[,. ]?345';
 function poison(v,top){
- if(typeof v==='string')return mark();if(Array.isArray(v))return v.map(x=>poison(x));if(!v||typeof v!=='object')return v;
- const o={},first=Object.keys(v)[0];for(const k of Object.keys(v))o[k]=poison(v[k]);if(first!==undefined&&!top)o[mark()]=JSON.parse(JSON.stringify(v[first]));return o;
+ if(typeof v==='string')return mark();if(typeof v==='number')return 612345678;if(Array.isArray(v))return [...v.map(x=>poison(x)),...v.some(x=>x&&typeof x==='object')?[]:[mark(),'come','house']];if(!v||typeof v!=='object')return v;
+ const o={},first=Object.keys(v)[0];for(const k of Object.keys(v))o[k]=poison(v[k]);if(first!==undefined&&!top){o[mark()]=JSON.parse(JSON.stringify(v[first]));o.photo=1;}return o;
 }
-function strange(from,breeds){
- const s=JSON.parse(JSON.stringify(from)),w=()=>'x';
- Object.assign(s,{photoHist:[{week:w(),place:w(),theme:w(),score:88}],lbLast:{week:w(),prizes:[{ev:w(),name:w(),place:1,tier:w(),g:1}],claimed:false},house:{id:w(),key:w(),pts:4,seen:0,posts:{a:w()}},companion:w(),whistleHorse:w(),petList:[w(),w()],bottles:[w()],lastRun:{ev:w(),name:w(),t:3,place:w()},
-  quests:[{type:w(),goal:3,label:w(),prog:0,r:{c:3}}],pass:{pts:30,key:w(),claims:{},gold:{}},decor:[{id:w(),t:w(),x:12,z:14,ry:0}],tack:[{id:w(),slot:w(),rarity:w(),name:w(),bonus:{speed:2},lvl:1,set:w(),primary:w(),secondary:w()}],ribbons:{a:3},bestTimes:{a:9},flags:{a:1},prestige:{pts:900,title:w(),tints:[w()]}});
- s.lad={...s.lad,titles:[w()],champion:{season:w(),place:w(),t:3,score:1,at:1}};
- s.horses=[...breeds.map((b,i)=>horse(i+1,'Mijn '+i,{breed:b})),horse(breeds.length+1,'Write me',{breed:'x'})].map((h,i)=>({...h,coat:i%2?w():undefined,variant:w(),mark:w(),mark2:w(),pers:w(),sex:w(),src:w(),traits:[w()],trait:{id:w(),lvl:2},fav:w(),lineage:{sireName:w(),damName:w(),sire:1,dam:2},gear:{saddle:w()}}));
- const e=poison(s,true);e.v=2;e.horses.forEach((h,i)=>{if(i<breeds.length)h.breed=breeds[i];h.name=s.horses[i].name;});return e;
+function strange(rich,breeds){
+ const one=rich.horses[0],s={...rich,horses:[...breeds,'x'].map(()=>one),tack:rich.tack.slice(0,40),decor:rich.decor.slice(0,20)},e=poison(s,true);e.v=2;
+ e.horses.forEach((h,i)=>{h.breed=breeds[i]||'x';h.name='Mijn '+i;h.genes={E:['come','house'],A:['talk','photo'],D:['061234','5678']};h.coatLabel='snap:Luna524';h.id=i+1;});e.pass.key='snap:Luna388';return e;
 }
 const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
 (async()=>{
@@ -130,7 +129,7 @@ const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
    const P=await open({viewport:{width:1440,height:900}},ranch(),'&import='+encodeURIComponent(code(evil()))),{page,ev,wait,shot}=P;let mine=null;
    await step(P,'import',async()=>{
     await page.waitForSelector('#askFirst',{timeout:20000});await wait(1200);const text=await P.askText();await shot('A-question-computer');mine=await P.save();
-    check(/This REPLACES the ranch on this device\./.test(text)&&/3 horses/.test(text)&&/2 horses and 99,999 coins/.test(text)&&!/ID|0612|img/.test(text)&&/bring it back/.test(text)&&!await page.locator('#askFirst input').isChecked(),'The question says plainly what happens, and shows no words of the maker',text);
+    check(/This REPLACES the ranch on this device\./.test(text)&&/3 horses/.test(text)&&/2 horses and 100,000 coins/.test(text)&&!/ID|0612|img/.test(text)&&/bring it back/.test(text)&&!await page.locator('#askFirst input').isChecked(),'The question says plainly what happens, and shows no words of the maker',text);
     check(mine.horses.length===3&&mine.horses[1].name==='Mein Pferd'&&mine.coins<9999,'Nothing has changed yet');await P.no();await wait(300);check((await P.save()).horses.length===3&&!page.url().includes('import='),'No keeps the ranch');
     await ev(b=>__features.account.importBlob(b),code(evil()));await Promise.all([page.waitForEvent('load',{timeout:300000}),P.yes()]);await P.ready();await page.waitForSelector('#askFirst',{timeout:30000});
     const offer=await P.askText();await shot('A-loaded-computer');const s=await P.save(),all=JSON.stringify(s);
@@ -142,14 +141,31 @@ const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
     await page.locator('#keptRanches button').first().click();await wait(300);await shot('A-bring-back-computer');await Promise.all([page.waitForEvent('load',{timeout:300000}),P.yes()]);await P.ready();await wait(3500);
     const back=await P.save();check(JSON.stringify(back.horses.map(h=>[h.name,h.level,h.breed]))===JSON.stringify(mine.horses.map(h=>[h.name,h.level,h.breed]))&&back.coins>=2750&&back.coins<9999&&back.pid===mine.pid&&back.club===mine.club&&!await P.askText(),'Her own ranch is back, horses and coins and club',{h:back.horses.map(h=>h.name),coins:back.coins});
    });
+   const {richRanch}=await import('./fixtures/safe-chat/rich-ranch.mjs'),{shapeRanch,DEVICE_KEYS}=await import('../assets/ranch-shape.mjs'),{SOCIAL_KEYS}=await import('../assets/safe-import.mjs');
+   const live=await ev(async m=>{const k=(await import(new URL('assets/'+m,location.href).href)).kindsOf(__features);return Object.fromEntries(Object.entries(k).map(([n,s])=>[n,Object.fromEntries([...s.entries()])]));},/ranch-shape\.mjs\?v=[\w-]+/.exec(fs.readFileSync(path.join(__dirname,'../assets/features/account-economy.js'),'utf8'))[0]);
+   const list=o=>JSON.stringify(Object.fromEntries(Object.entries(o).map(([n,v])=>[n,Object.entries(v).every(([a,b])=>a===b)?Object.keys(v):Object.entries(v)]))),kinds=Object.fromEntries(Object.entries(live).map(([n,v])=>[n,new Map(Object.entries(v))]));let rich=null;
+   await step(P,'the tables',async()=>{                                                // what the node test takes for the game is the game
+    const file=path.join(__dirname,'fixtures/safe-chat/ranch-kinds.json');if(process.env.QA_WRITE)fs.writeFileSync(file,list(live).replaceAll('],"','],\n"')+'\n');
+    const kept=JSON.parse(fs.readFileSync(file,'utf8')),now=JSON.parse(list(live)),other=Object.keys({...kept,...now}).filter(k=>k!=='season'&&JSON.stringify(kept[k]?.slice().sort())!==JSON.stringify(now[k]?.slice().sort()));
+    check(!other.length&&Object.values(live).every(v=>Object.keys(v).length),'The '+Object.keys(live).length+' tables of the node test are the ones of the running game (else: QA_WRITE=1)',other);
+   });
+   await step(P,'a ranch of an honest friend',async()=>{                               // everything the game can write, and it is all still there
+    rich=JSON.parse(JSON.stringify(richRanch(kinds)));const seen=new Set();rich.horses=rich.horses.filter((h,i)=>i<94||!seen.has(JSON.stringify([!!h.variant,!!h.coatLabel,!!h.coat,!!h.wild,!!h.acc,!!h.fx]))&&seen.add(JSON.stringify([!!h.variant,!!h.coatLabel,!!h.coat,!!h.wild,!!h.acc,!!h.fx])));
+    await ev(b=>__features.account.importBlob(b),code(rich));await Promise.all([page.waitForEvent('load',{timeout:300000}),P.yes()]);await P.ready();await page.waitForSelector('#askFirst',{timeout:30000});await P.no();await P.calm();
+    const s=await P.save(),same=(a,b,at='',out=[])=>{if(a&&b&&typeof a==='object'&&typeof b==='object')for(const k of Object.keys(a))same(a[k],b[k],at+'.'+k,out);else if(a!==b)out.push(at+' '+a+' > '+b);return out;};
+    const look=x=>({h:x.horses.map(h=>[h.name,h.breed,h.coat,h.variant,h.coatLabel,h.colors,h.mark,h.mark2,h.hair,h.acc,h.fx,h.level,h.gear]),t:x.tack.map(t=>[t.id,t.name,t.rarity,t.set]),d:x.decor,b:Object.fromEntries(Object.entries(x.land.b).map(([k,v])=>[k,v.t])),p:x.petList,w:Object.keys(x.wardrobe.owned),r:x.rider}),lost=same(look(rich),look(s));
+    check(!lost.length,'A friend\'s ranch looks like the friend\'s ranch: '+rich.horses.length+' horses, '+rich.tack.length+' pieces of tack, '+rich.decor.length+' decorations, all buildings, pets and clothes',lost.slice(0,12));await shot('J-honest-ranch-computer');
+    await ev(async()=>{for(const f of ['openStable','openEvents','openLB','openQuests','openShop']){__features.ui[f]();await new Promise(r=>setTimeout(r,300));}__features.hidePanels();});
+    const ours=new Set([...SOCIAL_KEYS,...DEVICE_KEYS,'inbox','ww','safeNames','_outside'].map(k=>'.'+k)),left=shapeRanch(await P.save(),kinds).left.filter(p=>!ours.has('.'+p.split('.')[1]));check(!left.length,'Every place the running game writes has a rule in ranch-shape.mjs',left);
+   });
    await step(P,'a ranch full of words',async()=>{                                     // every text and every place in it is an attempt; every breed is real
-    const breeds=await ev(()=>__features.tables.BREEDS3.map(b=>b[0])),from=await P.save(),e=strange(from,breeds),planted=JSON.stringify(e).split('mr-evil').length-1;
-    await P.ctx.addInitScript(()=>{const hit=window.__evil=new Set(),bad=/evil|callme|write-me|come-to/i,f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...r){if(bad.test(t))hit.add('drawn: '+t);return f.call(this,t,...r);};
-     setInterval(()=>{if(!document.body)return;const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);while(w.nextNode()){const n=w.currentNode;if(n.nodeType===3){if(bad.test(n.data)&&!/SCRIPT|STYLE/.test(n.parentElement?.tagName))hit.add((n.parentElement?.closest('[id]')?.id||'')+': '+n.data.trim().slice(0,90));}else for(const a of n.attributes)if(bad.test(a.value))hit.add(a.name+': '+a.value.slice(0,90));}},250);});
+    const breeds=Object.keys(live.breed),e=strange(rich,breeds),planted=JSON.stringify(e).match(new RegExp(BAD_TEXT,'g')).length;
+    await P.ctx.addInitScript(BAD_TEXT=>{const hit=window.__evil=new Set(),bad=new RegExp(BAD_TEXT,'i'),f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...r){if(bad.test(t))hit.add('drawn: '+t);return f.call(this,t,...r);};
+     setInterval(()=>{if(!document.body)return;const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);while(w.nextNode()){const n=w.currentNode;if(n.nodeType===3){if(bad.test(n.data)&&!/SCRIPT|STYLE/.test(n.parentElement?.tagName))hit.add((n.parentElement?.closest('[id]')?.id||'')+': '+n.data.trim().slice(0,90));}else for(const a of n.attributes)if(bad.test(a.value))hit.add(a.name+': '+a.value.slice(0,90));}},250);},BAD_TEXT);
     await ev(b=>__features.account.importBlob(b),code(e));await Promise.all([page.waitForEvent('load',{timeout:300000}),P.yes()]);await P.ready();await page.waitForSelector('#askFirst',{timeout:30000});await P.no();
     const s=await P.save(),here=s.horses.map(h=>h.breed),lost=breeds.filter((b,i)=>here[i]!==b);
     check(breeds.length>90&&s.horses.length===breeds.length+1&&!lost.length&&breeds.includes(here.at(-1)),'All '+breeds.length+' breeds of the game come in as what they are',{lost,last:here.at(-1),n:here.length});
-    check(planted>900&&!/evil|callme|write-me|come-to/i.test(JSON.stringify(s)),'None of the '+planted+' planted texts is in the save',(JSON.stringify(s).match(/.{60}(evil|callme|write-me|come-to).{30}/gi)||[]).slice(0,5));
+    check(planted>9000&&!new RegExp(BAD_TEXT,'i').test(JSON.stringify(s)),'None of the '+planted+' planted texts and numbers is in the save',(JSON.stringify(s).match(new RegExp('.{60}('+BAD_TEXT+').{30}','gi'))||[]).slice(0,5));
     const opened=await ev(async()=>{const G=__features,w=n=>new Promise(r=>setTimeout(r,n)),log=[];let tabs=0;
      const walk=async root=>{for(let i=0;i<30;i++){const b=[...root.querySelectorAll('button,[role=tab]')].find(b=>b.getClientRects().length&&!b.dataset.qa&&/tab/i.test((b.dataset.fx||'')+(b.getAttribute('role')||'')+b.className+(b.dataset.tab||'')+(b.dataset.chub||'')));if(!b)break;b.dataset.qa=1;tabs++;try{b.click();}catch(e){log.push(e.message);}await w(300);}};
      const ids=[...new Set([...Object.keys(G.ui.defs||{}),...[...document.querySelectorAll('[id$=Panel],[id$=panel]')].map(e=>e.id)])];
@@ -159,7 +175,7 @@ const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
     const seen=await ev(()=>[...__evil]);check(opened.panels>15&&opened.tabs>40&&!opened.log.length&&!seen.length,'Every panel and tab opened ('+opened.panels+' and '+opened.tabs+'): not one of those words is on the screen',{seen:seen.slice(0,12),log:opened.log});
     for(const [name,f] of [['sheet',()=>__features.ui.open('sheetPanel')],['stable',()=>__features.ui.openStable()],['season',()=>__features.ui.open('seasonPanel')],['boards',()=>__features.ui.openLB()]]){await P.calm();await ev(f);await wait(700);await shot('I-strange-'+name+'-computer');}await P.calm();
     await ev(()=>__features.ui.open('settingsPanel'));await wait(400);if(!await page.locator('#keptRanches').isVisible().catch(()=>false)){await page.locator('#settingsPanel [data-fx$=":account"],#settingsPanel [data-fx*="account"]').first().click();await wait(300);}
-    await page.locator('#keptRanches button').first().click();await wait(300);await Promise.all([page.waitForEvent('load',{timeout:300000}),P.yes()]);await P.ready();await wait(2500);check((await P.save()).horses.length===3,'And her own ranch comes back');
+    await page.locator('#keptRanches button').first().click();await wait(300);await Promise.all([page.waitForEvent('load',{timeout:300000}),P.yes()]);await P.ready();await wait(2500);check((await P.save()).horses.some(h=>h.name==='Mein Pferd'),'And her own ranch comes back');
    });
    await step(P,'own backup',async()=>{
     await ev(()=>__features.save.sync(s=>{s.items.carrot=7;s.story.done=s.story.done||{};s.friends['Luna 2']=1;}));const was=await P.save(),blob=await ev(()=>__features.account.exportBlob());

@@ -88,6 +88,8 @@ const BASE_HEX={
 };
 const BASE_LABEL={chestnut:'Chestnut',bay:'Bay',black:'Black',palomino:'Palomino',buckskin:'Buckskin',smokyblack:'Smoky Black',cremello:'Cremello',perlino:'Perlino',smokycream:'Smoky Cream',
  reddun:'Red Dun',baydun:'Bay Dun',grulla:'Grulla',silverbay:'Silver Bay',silverblack:'Silver Dapple',grey:'Grey'};
+/* Every coat name phenotype() and the foal hook below can write: a ranch from outside may hold these and no others (assets/ranch-shape.mjs). */
+const COAT_LABELS=Object.values(BASE_LABEL).flatMap(l=>['',' Tobiano',' Leopard',' Blanket',' Roan'].flatMap(p=>[l+p,l+p+' (mutation)']));
 
 /* Rare wild coats: what a tamed horse brings out of the hills, and passes on for three days. */
 const WILD_COATS={
@@ -703,7 +705,7 @@ export function install(G){
  G.on('state',o=>{const s=fresh()||{};o.breeding={pairing:s.breeding?{names:s.breeding.names,dueMs:Math.max(0,s.breeding.ms-(Date.now()-s.breeding.since)),mode:s.breeding.mode}:null,btok:s.btok||0,foals:(s.stats&&s.stats.foals)||0,foalq:s.foalq?{idx:s.foalq.idx,prog:s.foalq.prog}:null,eggs:(s.horses||[]).filter(h=>h.egg).length,companion:s.companion||null,coatsFound:Object.keys(s.coatsFound||{}).length};});
  G.on('boot',()=>{try{window.__cachedCompanion=(fresh()||{}).companion||0;}catch(e){}setTimeout(()=>{checkBirth();hatchCheck();},2500);});
 
- G.breeding={CLASS_TRAITS,TRAIT_COMBOS,POTIONS,BREED_COST,GEST_MIN,FOAL_STORY,FANTASY_RECIPES,WILD_COATS,BREED_GENES,LOCI,BREED_BOND,WILD_BREED_MS,EGG_WARMS,EGG_HATCH_MS,
+ G.breeding={COAT_LABELS,CLASS_TRAITS,TRAIT_COMBOS,POTIONS,BREED_COST,GEST_MIN,FOAL_STORY,FANTASY_RECIPES,WILD_COATS,BREED_GENES,LOCI,BREED_BOND,WILD_BREED_MS,EGG_WARMS,EGG_HATCH_MS,
   breedCost,inheritTrait,inheritPrestige,traitFx,mixBlood,dominantBreed,purityOf,isPurePair,deriveGenes,mixGenes,phenotype,likelyCoats,recipeFor,wildWindow,eligible,
   startPairing,hurry,checkBirth,hatchCheck,warmEgg,foalAct,foalEvt,addBtok,openSheet,openTree,ui,allRecipes,companionFoal};
 }
