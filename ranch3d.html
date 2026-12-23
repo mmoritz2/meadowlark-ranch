@@ -709,8 +709,8 @@ body.touch #stickZone{display:block}
   "./assets/pasture-mesosurface.mjs?v=vibrant-daylight-palette-2": "./assets/pasture-mesosurface.mjs?v=natural-ground-1",
   "./assets/tree-impostors.js": "./assets/tree-impostors.js?v=vibrant-leaf-light-1",
   "./assets/tree-impostors.js?v=matched-tree-normals-1": "./assets/tree-impostors.js?v=vibrant-leaf-light-1",
-  "./assets/world-photoscans.js": "./assets/world-photoscans.js?v=larkgate-1",
-  "./assets/world-photoscans.js?v=farbank-procedural-landing-1-fast1": "./assets/world-photoscans.js?v=larkgate-1",
+  "./assets/world-photoscans.js": "./assets/world-photoscans.js?v=make-room-1",
+  "./assets/world-photoscans.js?v=farbank-procedural-landing-1-fast1": "./assets/world-photoscans.js?v=make-room-1",
   "./assets/falls-landscape.js?v=hollowpeak-cascades-1-connected-landforms-1": "./assets/falls-landscape.js?v=hollowpeak-rock-minerals-1",
   "./assets/falls-landscape.js?v=hollowpeak-upper-ridges-3": "./assets/falls-landscape.js?v=hollowpeak-rock-minerals-1",
   "./assets/waterfall-art.js?v=hollowpeak-cascades-1-connected-landforms-1": "./assets/waterfall-art.js?v=hollowpeak-lip-trajectory-1",
@@ -718,12 +718,13 @@ body.touch #stickZone{display:block}
   "./assets/hollowpeak-falling-water.mjs?v=hollowpeak-falling-water-2": "./assets/hollowpeak-falling-water.mjs?v=hollowpeak-falling-water-stranded-2",
   "./assets/hollowpeak-cataract.mjs?v=hollowpeak-cataract-1": "./assets/hollowpeak-cataract.mjs?v=hollowpeak-cataract-2",
   "./assets/hollowpeak-macroshape.mjs?v=hollowpeak-macroshape-1": "./assets/hollowpeak-macroshape.mjs?v=hollowpeak-eastern-headwall-2",
-  "./assets/world-photoscans.js?v=hollowpeak-upper-source-roots-1-fast1": "./assets/world-photoscans.js?v=larkgate-1",
-  "./assets/world-photoscans.js?v=character-foundation99-20261021-fast1": "./assets/world-photoscans.js?v=larkgate-1",
-  "./assets/world-photoscans.js?v=snowpeak-boulder-contact-1-fast1": "./assets/world-photoscans.js?v=larkgate-1",
+  "./assets/world-photoscans.js?v=hollowpeak-upper-source-roots-1-fast1": "./assets/world-photoscans.js?v=make-room-1",
+  "./assets/world-photoscans.js?v=character-foundation99-20261021-fast1": "./assets/world-photoscans.js?v=make-room-1",
+  "./assets/world-photoscans.js?v=snowpeak-boulder-contact-1-fast1": "./assets/world-photoscans.js?v=make-room-1",
   "./assets/ferry-bank-approach.mjs?v=ferry-bank-approach-2": "./assets/ferry-bank-approach.mjs?v=farbank-procedural-landing-1",
-  "./assets/hollowpeak-source-foot.mjs?v=hollowpeak-owned-ecology-1": "./assets/hollowpeak-source-foot.mjs?v=farbank-procedural-landing-1",
-  "./assets/world-photoscans.js?v=vibrant-living-materials-1-fast1": "./assets/world-photoscans.js?v=larkgate-1",
+  "./assets/hollowpeak-source-foot.mjs?v=hollowpeak-owned-ecology-1": "./assets/hollowpeak-source-foot.mjs?v=make-room-1",
+  "./assets/countryside-vista-owners.mjs?v=countryside-vista-1": "./assets/countryside-vista-owners.mjs?v=make-room-1",
+  "./assets/world-photoscans.js?v=vibrant-living-materials-1-fast1": "./assets/world-photoscans.js?v=make-room-1",
   "./assets/features/course-clear.js?v=fine-meadows-1-mown-course-turf-4-loon-lake-4": "./assets/features/course-clear.js?v=natural-ground-1",
   "./assets/features/course-clear.js?v=snowpeak-boulder-contact-1": "./assets/features/course-clear.js?v=natural-ground-1",
   "./assets/features/course-clear.js?v=path-stone-render-view-1": "./assets/features/course-clear.js?v=natural-ground-1",
@@ -735,7 +736,7 @@ body.touch #stickZone{display:block}
   "./assets/features/world-paths.js?v=character-foundation99-20261021": "./assets/features/world-paths.js?v=larkgate-1",
   "./assets/island-medium-canopy.mjs?v=island-medium-canopy-1-countryside-vista-1": "./assets/island-medium-canopy.mjs?v=hollowpeak-connected-runtime-1",
   "./assets/safe-wire.mjs?v=safe-chat-2": "./assets/safe-wire.mjs?v=shop-looks-1",
-  "./assets/deadwood-art.js?v=weathered-deadwood-1": "./assets/deadwood-art.js?v=hollowpeak-connected-runtime-1",
+  "./assets/deadwood-art.js?v=weathered-deadwood-1": "./assets/deadwood-art.js?v=make-room-1",
   "./assets/vegetation.js?v=ranch-life-snow-1": "./assets/vegetation.js?v=ranch-life-snow-1-hollowpeak-owned-ecology-1",
   "./assets/hollowpeak-hydrology.mjs": "./assets/hollowpeak-hydrology.mjs?v=hollowpeak-impact-current-1",
   "./assets/hollowpeak-shore-response.mjs?v=hollowpeak-shore-mineral-hem-1": "./assets/hollowpeak-shore-response.mjs?v=hollowpeak-shore-projection-1",
@@ -874,6 +875,7 @@ import {chooseRoundupApproach,chooseRoundupEscape,roundupPathClear} from './asse
 import {updateRoundupGuidance} from './assets/roundup-guidance.mjs?v=roundup-route-2';
 import {roundupPressure} from './assets/roundup-pressure.mjs?v=gentle-herd-1';
 import {createSafeWire,createWords,PUBLIC_ROOM} from './assets/safe-wire.mjs?v=shop-looks-1';
+import {createMakeRoom} from './assets/make-room.mjs?v=make-room-1';
 import {publicName,isPublicName,suggestName} from './assets/safe-names.mjs?v=safe-chat-2';
 import {phraseText} from './assets/phrases.mjs?v=safe-chat-2';
 import {sharedHerdRiders,sharedHerdPressure,validateSharedHerdSnapshot} from './assets/shared-herd-physics.mjs?v=shared-herd-2';
@@ -3507,6 +3509,7 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
   if(G.quartersPkg?.pondContains(x,z))return false;
   if(G.quartersPkg?.willowmereArt?.excludesPlants(x,z))return false;
   if(window.__chalkCut?.(x,z))return false;
+  if(G.makeRoom?.covers(x,z))return false;                 // nor through something bought
   if(window.__onCourse&&window.__onCourse(x,z,3.8))return false;   // nor on a course
   return true;};
  const meadowDistance=createMeadowDistance({THREE,scene,canGrow:(x,z)=>okGrass(x,z,true),heightAt:groundH,managedAt:managedGrass,low:quality==='low',getQuality:()=>quality,terrainHeightAt:terrainH,pointRowView:true});
@@ -3809,14 +3812,15 @@ function mergeStatics(){
    const geo=o.geometry; if(!geo.index||!geo.attributes.normal||!geo.attributes.uv)return;
    const c=geo.clone().applyMatrix4(o.matrixWorld);
    for(const k of Object.keys(c.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv'&&!(k==='color'&&o.material.vertexColors))c.deleteAttribute(k);
-   const e=byMat.get(o.material)||{list:[],cast:false,recv:false};
+   const e=byMat.get(o.material)||{list:[],cast:false,recv:false,n:0};
+   const count=c.attributes.position.count;g.userData.grove?.parts.push({e,from:e.n,count});e.n+=count;   // where this tree sits in the baked mesh
    e.list.push(c); e.cast=e.cast||o.castShadow; e.recv=e.recv||o.receiveShadow; byMat.set(o.material,e); meshes++;
   });
  }
  let draws=0;
  for(const [mat,e] of byMat){
   const merged=mergeGeometries(e.list,false); e.list.forEach(c=>c.dispose()); if(!merged)continue;
-  const m=new THREE.Mesh(merged,mat); m.name='static_merged'; m.castShadow=e.cast; m.receiveShadow=e.recv; scene.add(m); draws++;
+  const m=new THREE.Mesh(merged,mat); m.name='static_merged'; m.castShadow=e.cast; m.receiveShadow=e.recv; scene.add(m); draws++; e.mesh=m;
  }
  for(const g of STATIC_MERGE)if(g.parent&&!g.userData.undergrowthReplaceable)g.parent.remove(g);
  STATIC_MERGE.length=0;
@@ -4769,6 +4773,7 @@ function placeFoliage(name){
   if(name!=='bush'&&name!=='flowerbush'&&name!=='boulder'){scene.add(...partitionStaticInstances(THREE,inst));inst.dispose();}
   console.log('placed',list.length,'generated',name);
   if(typeof rebuildDecor==='function')rebuildDecor();   // decor made of this prop can appear now
+  G.makeRoom?.grown();
  },undefined,e=>console.warn(name+' load failed',e));
 }
 // Optional catalogue/prop loads begin after the selected horse is installed.
@@ -4831,6 +4836,7 @@ const rockTex=canvasTex(128,128,(c,w,h)=>{
 const rockMat=new THREE.MeshStandardMaterial({map:rockTex,roughness:0.95});
 rockMat.envMapIntensity=0.58;
 let snowpeakBoulderSource=null;
+const looseRocks=scannedRockTargets.map(mesh=>({mesh,x:mesh.position.x,z:mesh.position.z,collider:mesh.userData.scanPlacement.col}));   // rocks that make room for a bought piece
 for(let i=0;i<28;i++){
  const a=Math.random()*Math.PI*2,rr=34+Math.random()*270;
  const x=Math.cos(a)*rr,z=Math.sin(a)*rr;
@@ -4845,6 +4851,7 @@ for(let i=0;i<28;i++){
  scene.add(m);
  const sourceCircle=s>0.6?{x,z,r:s*1.05}:null;
  if(sourceCircle)colliders.push(sourceCircle);
+ looseRocks.push({mesh:m,x,z,collider:sourceCircle});
  if(i===3)snowpeakBoulderSource={index:i,seed:i+9201,mesh:m,collider:sourceCircle};
 }
 /* procedurally carved river, bridge, reeds & wheat field */
@@ -5204,12 +5211,13 @@ function placeRanchProp(type,x,z,ry=0,scale=1){
 for(const [x,z,ry]of[[81,-37,.15],[80,-35.5,-.3],[210,-103,.3],[212.5,-101,-.4]])placeRanchProp('haybale',x,z,ry,1.15);
 /* hidden golden horseshoes — now a daily hunt; see the 'golden horseshoe hunt' section */
 /* lush dressing: distant forest ring, tree groves & meadow bushes */
+const groveTrees=[];
 function cheapTree(x,z,s){
  if(cottonwoodReserved(x,z,3)||ranchPastureReserved(x,z,.55))return;
  const t=makeNaturalTree({THREE,scale:s*.7,seed:Math.abs((x*19+z*31)|0)});
  t.position.set(x,groundH(x,z),z);
  scene.add(t); STATIC_MERGE.push(t);
- colliders.push({x,z,r:.55});
+ const collider={x,z,r:.55};colliders.push(collider);groveTrees.push(t.userData.grove={x,z,y:t.position.y,collider,root:t,parts:[]});
 }
 for(let g=0;g<8;g++){
  const ga=Math.random()*Math.PI*2,grr=60+Math.random()*370;
@@ -10478,7 +10486,7 @@ function decorOk(t,x,z,skip){
  const c=DECOR_CAT[t]; if(!c)return 'Unknown piece'; const r=c.r;
  if(G.ranch&&G.ranch.decorOk){const v=G.ranch.decorOk(c,x,z,skip);if(v!==undefined)return v;}   // indoor rooms, walls and floors, land slots
  for(const o of decorObjs){ if(o===skip)continue; const oc=DECOR_CAT[o.d.t]||{r:0.3}; if(oc.flat||c.flat)continue; if(Math.hypot(o.d.x-x,o.d.z-z)<(r+oc.r)*0.85)return 'Overlaps another piece'; }
- for(const c of colliders){ if(c.decor)continue; if(Math.hypot(c.x-x,c.z-z)<c.r+r*0.6)return 'Something is in the way'; }
+ for(const c of colliders){ if(c.decor||G.makeRoom?.yields(c))continue; if(Math.hypot(c.x-x,c.z-z)<c.r+r*0.6)return 'Something is in the way'; }   // a tree or a rock steps aside instead (assets/make-room.mjs)
  return null;
 }
 function spawnDecor(d){
@@ -15347,6 +15355,7 @@ function installFeatures(){
  for(const [name,fn] of [['care',openCare],['shop',()=>openShop()],['events',openEvents],['stable',openStable],['quests',openQuests],['club',openOnline],['boards',openLB]]){
   const code=keyOf(name); if(code&&!PANEL_HOTKEYS[code])PANEL_HOTKEYS[code]=fn;
  }
+ G.makeRoom=createMakeRoom({G,rocks:looseRocks,groves:groveTrees});
  for(const f of FEATURES){
   try{ if(typeof f.install==='function')f.install(G); G.installed.push(f.id||'?'); }
   catch(e){ console.error('feature '+(f&&f.id),e); G.errors.push({id:f&&f.id,error:String(e&&e.message||e)}); }
@@ -15391,7 +15400,7 @@ ranchBuilderArt.ready.then(()=>queueMicrotask(()=>{
  for(const o of decorObjs){if(!DECOR_CAT[o.d.t].flat){const n=solidWorld.register(o.g,{primitives:true});o.coll.precise=n>0;}}
  solidWorld.refresh();solidWorld.registerParts(scene);
 }));
-G.world.hollowpeakRuntimeReady=finishHollowpeakRuntime({G,FALLS,runtime:hollowpeakRuntime}).then(async value=>{finalizeHollowpeakAnchorGrounding({G,runtime:value});G.photoscans?.installSnowpeakBoulderContact?.({source:snowpeakBoulderSource,runtime:value});await installOchreArch(G);if(G.world.ochreArch?.status==='applied'&&configureOchreCoverFrame(G.world.ochreArch.root?.matrixWorld?.elements))nearGrass?.invalidate();hollowpeakStartupReady=true;if(!USE_GEN_HORSE||(RIG.ready&&!RIG.loadingBreed&&RIG.attachedTo===player.mesh)){window.__setLoad?.(1,'ready!');requestLoadingCurtainRelease();}return value;}).catch(error=>{G.world.hollowpeakRuntimeError=error.message;console.error('Hollowpeak landscape could not finish',error);window.GameLoading?.fail('The mountain landscape could not finish loading.');return null;});
+G.world.hollowpeakRuntimeReady=finishHollowpeakRuntime({G,FALLS,runtime:hollowpeakRuntime}).then(async value=>{finalizeHollowpeakAnchorGrounding({G,runtime:value});G.photoscans?.installSnowpeakBoulderContact?.({source:snowpeakBoulderSource,runtime:value});await installOchreArch(G);if(G.world.ochreArch?.status==='applied'&&configureOchreCoverFrame(G.world.ochreArch.root?.matrixWorld?.elements))nearGrass?.invalidate();try{G.makeRoom.begin();}catch(e){console.error('make room',e);}hollowpeakStartupReady=true;if(!USE_GEN_HORSE||(RIG.ready&&!RIG.loadingBreed&&RIG.attachedTo===player.mesh)){window.__setLoad?.(1,'ready!');requestLoadingCurtainRelease();}return value;}).catch(error=>{G.world.hollowpeakRuntimeError=error.message;console.error('Hollowpeak landscape could not finish',error);window.GameLoading?.fail('The mountain landscape could not finish loading.');return null;});
 // Load the visible sky after world construction; the existing PMREM maps still light the ranch.
 G.world.daylightSkyReady=G.world.hollowpeakRuntimeReady.then(async runtime=>{
  if(!runtime)return null;

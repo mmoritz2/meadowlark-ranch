@@ -32,12 +32,12 @@ export function installDeadwoodArt(G,{bank,catalog,sources,snagOwners=[]}){
  });groups.push({variant:variant.id,level:level.level,triangles:level.triangles,records:at,meshes});}}
  const state={trees:records.length,nearTrees:0,triangles:0,budget:0,variants:variants.map(v=>({id:v.id,levels:v.levels.map(l=>({level:l.level,triangles:l.triangles}))})),records};
  let prior='';
- const update=()=>{
+ const update=again=>{
   const tier=G.gfx.get(),nearLimit=tier==='high'?24:tier==='medium'?12:0,range=tier==='high'?65:42;
   const dist=t=>(t.x-H.player.pos.x)**2+(t.z-H.player.pos.z)**2;
   const selected=new Set(records.filter(t=>dist(t)<(range+(t.near?6:0))**2).sort((a,b)=>dist(a)*(a.near?.72:1)-dist(b)*(b.near?.72:1)).slice(0,nearLimit));
   const key=tier+':'+[...selected].map(t=>t.index).sort((a,b)=>a-b).join(',')+':'+renderer.xr.isPresenting;
-  if(key===prior)return;prior=key;for(const t of records)t.near=selected.has(t);
+  if(key===prior&&again!==true)return;prior=key;for(const t of records)t.near=selected.has(t);
   // Original near/far selections still spend their original slots; no refill.
   let triangles=0;for(const g of groups){const visible=g.records.filter(t=>t.near===(g.level==='near')&&permitsHollowpeakMember(t));triangles+=visible.length*g.triangles;
    for(const mesh of g.meshes){visible.forEach((t,i)=>mesh.setMatrixAt(i,t.matrix));mesh.count=visible.length;mesh.visible=!!visible.length;mesh.castShadow=!renderer.xr.isPresenting;mesh.instanceMatrix.needsUpdate=true;if(mesh.count)mesh.computeBoundingSphere();}
