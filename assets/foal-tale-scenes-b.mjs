@@ -195,7 +195,7 @@ export const SCENES_B={
    async tilt(C){
     const f=C.foal,S=SCENES_B.edge,y=S.high(C),mid=from(P.edge,CREST,17,-1);if(!C.herd.flying)S.round(C);C.cam.to(S.sky(C),1);C.say(W.edge.tilt,6);C.hands.listen(true);C.ui.ask('arms','tilt');let t=0,rest=0,flown=0,beat=0;
     await C.until(dt=>{t+=dt;const h=C.hands.hold,x=h?C.hands.turn:0;C.hands.want('arms',h?1:0);C.hands.tiltTo(x);if(h){flown+=dt;rest=0;}else rest+=dt;const d=E(f.pos,mid),home=Math.atan2(mid.x-f.pos.x,mid.z-f.pos.z),out=C.clamp((d-7)/8),turn=C.clamp(C.wrap(home-f.heading)*1.3,-1,1)*out;f.steerFlight({turn:C.clamp(-C.hands.tilt*(1-out*.75)+turn+(h?0:.16),-1,1),lift:C.clamp((y+8.5-f.pos.y)*.3,-.6,.8)});if((beat-=dt)<0){beat=1.5;C.sound.wings(.05);}
-     return flown>11&&rest>1.6||flown>70||t>90;});
+     return flown>11&&rest>1.6||flown>30||t>75;});
     C.ui.ask(null);C.hands.listen(false);C.hands.want('arms',0);C.hands.tiltTo(0);C.hush();
     const q=from(me3(C),CREST,-.2,-2.9),a=C.wrap(f.heading),ax=f.pos.x,az=f.pos.z,far=E(f.pos,q);const g=C.ground(q.x,q.z);await C.join(f.fly([{x:ax,y:f.pos.y,z:az},{x:ax+Math.sin(a)*7,y:f.pos.y-.4,z:az+Math.cos(a)*7},...(far>16?[{...from(q,CREST,-15,-4),y:g+5.2}]:[{...from(q,CREST,-20,-9),y:g+6.6},{...from(q,CREST,-13,-2.5),y:g+4}]),{...from(q,CREST,-6,0),y:g+1.5},{x:q.x,y:g,z:q.z,end:'land'}],{speed:8.2}),22);
     if(E(f.pos,q)>4)f.walk({x:q.x,z:q.z,heading:CREST,speed:4});f.look(C.head(),1);f.mood({joy:1});C.cam.to(pair(C,meAt(C),herAt(C),{back:5,up:1.8,look:1.25,side:-1,fov:46}),1.8);await C.wait(1);f.act('stamp');await C.wait(1.8);f.act('shake');await C.wait(2.2);
