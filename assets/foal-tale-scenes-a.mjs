@@ -269,7 +269,7 @@ export const SCENES_A={
    async over(C){
     const f=C.foal,w=P.splashWater,y=C.floor(w.x,w.z);if(f.acting)f.cancel();f.act('stamp');await C.wait(1.5);
     // over your head and past you, three times as far as any foal can jump
-    C.cam.to(view(()=>({x:C.me.x-.4,y:y+.75,z:C.me.z+5.6}),()=>({x:C.me.x+.4,y:y+1.55,z:C.me.z}),58,.015),1.1);f.walk({x:46.4,z:9.2,speed:5});await C.wait(.75);C.sound.feathers(2.6,.17);f.mood({fear:0,joy:1});const a=f.pos;
+    C.cam.to(view(()=>({x:C.me.x-.4+C.clamp(f.pos.x-C.me.x,-7,2)*.4,y:y+.75,z:C.me.z+5.6}),()=>({x:C.mix(C.me.x+.2,f.pos.x,.5),y:y+1.2+.35*C.clamp(f.pos.y-y,0,3),z:C.me.z}),58,.015),1.1);f.walk({x:46.4,z:9.2,speed:5});await C.wait(.75);C.sound.feathers(2.6,.17);f.mood({fear:0,joy:1});const a=f.pos;
     await C.join(f.fly([{x:a.x,y:a.y,z:a.z},{x:44.2,y:C.ground(45,9)+1.5,z:9.4},{x:41.4,y:y+2.75,z:9.5},{x:38.6,y:y+1.7,z:9.7},{x:36.2,y:y-.1,z:9.9,end:'land'}],{speed:6.8}),8);C.sound.splash(1.3);C.props.puff('drop',{x:f.pos.x,y:y+.15,z:f.pos.z},{n:130,v:[-.8,3.8,0],spread:2.6,r:.7,size:1.6});for(let i=0;i<4;i++)C.props.ring(f.pos.x,f.pos.z,1.2+i*.8);C.me.face(f.pos.x,f.pos.z);await C.wait(1.5);f.look(C.head(),1);C.say(W.splash.forgot);C.cam.to(pair(C,meAt(C),herAt(C),{back:5.2,up:1.2,look:.7,fov:52,side:-1}),1.2);await C.wait(2.4);
     let n=0,k=1.5;await C.strokes('splash',{need:5,mode:'strokes',max:14,each:(p,dt,o)=>{n+=Math.abs(o.x);k-=dt;if(k<0){k=3.1;f.act('splash');C.sound.splash(.4);C.props.puff('drop',{x:f.pos.x+.5,y:y+.2,z:f.pos.z},{n:22,v:[2.8,2.2,0],spread:.9,r:.2});}if(n>.8){n=0;C.sound.splash(.5);C.props.puff('drop',{x:C.me.x-.5,y:y+.15,z:C.me.z},{n:26,v:[-3.2,2.6,0],spread:.9,r:.15,size:1.2});C.props.ring(C.me.x-.5,C.me.z,.8);}}});C.hush();
    },

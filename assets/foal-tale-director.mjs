@@ -33,14 +33,16 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  // ---- waiting: every wait is asked once a frame
  const wait=(token,check)=>new Promise((res,rej)=>{if(token.dead)return rej(new Left(token.dead));waits.add({token,check,res,rej});});
  /* While a scene runs nobody else stands in the picture and nobody wears a name plate. Afterwards all is as it was. */
- const hushed=new Map();
+ const hushed=new Map(),signs=[];let signsAt=-1e9;
  function hush(on){
-  if(!on){for(const [o,l]of hushed)l===null?o.visible=true:o.layers.mask=l;hushed.clear();return;}
+  if(!on){for(const [o,l]of hushed)l===null?o.visible=true:o.layers.mask=l;hushed.clear();signsAt=-1e9;return;}
   const p=player.pos,plate=g=>{for(const c of g?.children||[])if(c.isSprite&&!hushed.has(c)){hushed.set(c,c.layers.mask);c.layers.set(30);}},away=g=>{if(!g||!g.visible)return;if(!hushed.has(g))hushed.set(g,null);g.visible=false;};
   for(const n of W.npcList||[]){const g=n.g;if(!g)continue;const mine=people.has(n.def?.id),d=Math.hypot(g.position.x-p.x,g.position.z-p.z);if(mine||d<60)plate(g);if(!mine&&d<15&&!run.riding)away(g);}
   for(const t of W.things||[])if(t.kind==='bottle')away(t.g);
   // Her own horse waits a little out of the picture while the picture is being told.
   const wait=player.onFoot&&G.onFoot?.horse?.(),hg=wait?.group;if(hg){const close=cam.on&&Math.hypot(wait.x-p.x,wait.z-p.z)<14;if(close)away(hg);else if(hushed.get(hg)===null){hg.visible=true;hushed.delete(hg);}}
+  // The boards with names over houses and gates rest as well.
+  if(clock-signsAt>6||clock<signsAt){signsAt=clock;signs.length=0;G.scene?.traverse?.(o=>{if(o.isSprite&&o.material?.name==='World | floating label')signs.push(o);});for(const o of signs)if(!hushed.has(o)){hushed.set(o,o.layers.mask);o.layers.set(30);}}
   plate(G.storyQuests?.stall?.()?.g);away(G.storyQuests?.foal?.()?.group);
  }
  function tickWaits(dt){for(const w of [...waits]){if(w.token.dead){waits.delete(w);w.rej(new Left(w.token.dead));continue;}let v;try{v=w.check(dt);}catch(e){waits.delete(w);w.rej(e);continue;}if(v){waits.delete(w);w.res(v);}}}
