@@ -132,6 +132,33 @@ test('the usual view shows rounded feathers, all of them, also after looking fro
  // The shadow is drawn from the big rows alone.
  small.geometry=right.userData.geos[1][1];small.count=right.userData.nC;small.onBeforeShadow();assert.ok(small.count<right.userData.nC*.35,'small feathers in the shadow '+small.count);small.onAfterShadow();assert.equal(small.count,right.userData.nC);from(8.2);for(const w of pair)w.removeFromParent();
 });
+/* The rider's trunk and head as seen from beside her and from three quarters: how much the near wing leaves to be seen. */
+const HEAD=into([0,2.32,-.05]),SEEN=[];for(let i=0;i<=8;i++)for(const w of [-.09,0,.09]){const a=into(body.pelvis),t=i/8;SEEN.push([0,1,2].map(k=>a[k]+(HEAD[k]-a[k])*t+(k===2?w:0)));}
+function seen(az){
+ const V=[Math.sin(az),0,Math.cos(az)],U=[Math.cos(az),0,-Math.sin(az)],on=p=>[p[0]*U[0]+p[2]*U[2],p[1],p[0]*V[0]+p[2]*V[2]],hid=new Set(),mesh=right.children[0],A=mesh.instanceMatrix.array,X=right.userData.flex[0].array,at=(i,t,w)=>{const e=i*16,over=X[i*4]*t*t,z=w+X[i*4+1]*t*t;return on([0,1,2].map(k=>A[e+12+k]+A[e+k]*t+A[e+4+k]*over+A[e+8+k]*z));},S=SEEN.map(on);
+ for(let i=0;i<mesh.count;i++)for(let j=0;j<6;j++){const t=j/6,q=[at(i,t,-.5),at(i,t+1/6,-.5),at(i,t+1/6,.32),at(i,t,.32)];S.forEach((p,n)=>{if(q[0][2]<p[2])return;let a=0,b=0;for(let k=0;k<4;k++){const u=q[k],v=q[(k+1)%4],c=(v[0]-u[0])*(p[1]-u[1])-(v[1]-u[1])*(p[0]-u[0]);if(c>0)a++;else b++;}if(!a||!b)hid.add(n);});}
+ return 1-hid.size/S.length;}
+test('at take-off and landing the rider can be seen for most of the stroke: the wing goes up and back first, then out',()=>{
+ const m=createWingMotion({seed:.4}),got={off:[],on:[]};let high=0;const watch=k=>p=>{right.userData.seen=left.userData.seen=left.userData.tick;wings.pose(pair,p.open,p.beat,0,p);got[k].push([seen(1.4),seen(.85)]);high=Math.max(high,...feathers(0).slice(0,10).map(q=>q[1][1]));};
+ run(m,3,{grounded:true,ridden:true});run(m,2.2,t=>({ridden:true,flying:true,grounded:false,speedMps:8,altitude:t*2}),watch('off'));
+ run(m,3,{ridden:true,flying:true,grounded:false,speedMps:8,altitude:6});run(m,2.5,t=>({ridden:true,flying:true,grounded:false,landing:true,speedMps:5,altitude:Math.max(.02,6-t*2.4)}),watch('on'));run(m,1.6,{ridden:true,grounded:true,speedMps:3},watch('on'));
+ const share=(k,i)=>got[k].filter(q=>q[i]>=.5).length/got[k].length;console.log('rider at least half seen, from beside and from three quarters: taking off '+[0,1].map(i=>(share('off',i)*100).toFixed(0)+' %').join(' and ')+', landing '+[0,1].map(i=>(share('on',i)*100).toFixed(0)+' %').join(' and ')+'; the tips go up to '+high.toFixed(2));
+ for(const k of ['off','on']){assert.ok(share(k,0)>.55,k+' from beside '+share(k,0));assert.ok(share(k,1)>.85,k+' from three quarters '+share(k,1));}
+ assert.ok(high>.45,'and still a proud stroke '+high);
+});
+test('the little feathers that finish the front edge are gone before the wing folds',()=>{
+ const wide=()=>{const A=right.children[1].instanceMatrix.array;let w=0;wings.rows.covert.forEach((r,i)=>{if(r.ahead)w=Math.max(w,Math.hypot(A[i*16+8],A[i*16+9],A[i*16+10]));});return w;};
+ for(const m of [{},{ride:1}]){hold(1,0,m);assert.ok(wide()>.05,'there when it is open '+wide());for(const o of [.55,.4,.2,0]){hold(o,0,m);assert.ok(wide()<.012,'at '+o+' still '+wide().toFixed(3)+' wide');}}
+});
+test('the first frame after the camera jumps close shows every feather, already in its place',()=>{
+ const camera=new THREE.PerspectiveCamera(52,16/9,.1,900),scene=new THREE.Scene(),mount=new THREE.Group(),flight=right.children[0],small=right.children[1];scene.add(mount);mount.add(...pair);scene.updateMatrixWorld(true);
+ const frame=d=>{camera.position.set(0,1.5,-d);camera.lookAt(0,0,0);camera.updateMatrixWorld(true);const f=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));for(const w of pair)for(const mesh of w.children)mesh.renderView.select(f,camera);left.children[0].onBeforeRender(null,scene,camera);return [flight.geometry,small.geometry,small.count,small.instanceMatrix.array.slice()];};
+ const same=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<1e-5);
+ wings.pose(pair,0,0,0,CALM);frame(2.5);wings.pose(pair,0,0,0,CALM);const near=frame(2.5);
+ for(let i=0;i<3;i++){frame(70);wings.pose(pair,0,0,0,CALM);}const far=frame(70);assert.notEqual(far[0],near[0]);assert.ok(far[2]<near[2]);
+ const first=frame(2.5);assert.equal(first[0],near[0],'long feathers');assert.equal(first[1],near[1],'small feathers');assert.equal(first[2],near[2]);assert.ok(same(first[3],near[3]),'and none of them where it was left before');
+ for(const w of pair)w.removeFromParent();
+});
 test('a wearer without a shoulder to show has no down floating beside it',()=>{
  const down=w=>{const A=w[1].children[1].instanceMatrix.array;let n=0;wings.rows.covert.forEach((r,i)=>{if(r.body&&Math.hypot(A[i*16],A[i*16+1],A[i*16+2])>.05)n++;});return n;};
  hold(0,0,{});assert.ok(down(pair)>80,'a full shoulder on a horse: '+down(pair));const other=wings.build();assert.equal(down(other),0);wings.disposePair(other);
