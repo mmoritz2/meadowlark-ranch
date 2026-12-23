@@ -85,12 +85,13 @@ export function createMakeRoom({G,rocks=[],groves=[]}){
   for(const o of list){o.r=o.bodies.reduce((r,c)=>Math.max(r,c.r||0),0);for(const c of o.bodies)bodies.add(c);}
   owners=list;gatherFields(at,trunk);
  }
- /* plants and stumps drawn as rows of one mesh. The scans replace most of these; what is still shown is what is seen */
+ /* plants and stumps drawn as rows of one mesh. The scans replace most of these; what is still shown is what is seen.
+    On low and medium graphics only the first part of a row is drawn: the rest is listed too, or it would come up inside a house when the player picks high */
  function gatherFields(at,trunk){
   const have=new Set(fields.map(f=>f.mesh));
-  G.scene.traverse(o=>{if(!o.isInstancedMesh||!o.visible||!o.count||have.has(o)||!(GROWS.test(o.name)||o.userData.treePoints))return;
-   o.updateWorldMatrix(true,false);const f={mesh:o,kind:TRUNK.test(o.name)||o.userData.treePoints?'tree':'bush',strewn:!!o.userData.treePoints,x:new Float32Array(o.count),z:new Float32Array(o.count),away:new Map(),bodies:new Map()};
-   for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);if(Math.abs(m.determinant())<1e-9){f.x[i]=NaN;continue;}m.premultiply(o.matrixWorld);f.x[i]=m.elements[12];f.z[i]=m.elements[14];
+  G.scene.traverse(o=>{const n=o.isInstancedMesh&&(o.instanceMatrix.count||o.count);if(!n||!o.visible||have.has(o)||!(GROWS.test(o.name)||o.userData.treePoints))return;
+   o.updateWorldMatrix(true,false);const f={mesh:o,kind:TRUNK.test(o.name)||o.userData.treePoints?'tree':'bush',strewn:!!o.userData.treePoints,x:new Float32Array(n),z:new Float32Array(n),away:new Map(),bodies:new Map()};
+   for(let i=0;i<n;i++){o.getMatrixAt(i,m);if(Math.abs(m.determinant())<1e-9||i>=o.count&&!m.elements[12]&&!m.elements[14]){f.x[i]=NaN;continue;}m.premultiply(o.matrixWorld);f.x[i]=m.elements[12];f.z[i]=m.elements[14];
     if(at&&(f.kind==='tree'||/cactus/.test(o.name))){const l=at('c',f.x[i],f.z[i],trunk);if(l.length){f.bodies.set(i,l);for(const c of l)bodies.add(c);}}}
    fields.push(f);});
  }

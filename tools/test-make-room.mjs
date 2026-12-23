@@ -31,7 +31,7 @@ const tree=(x,z,extra)=>{const c={x,z,r:.45};colliders.push(c);const p={x,z,s:1}
 const inSeat=tree(5,5,{seedOwner:{}}),far=tree(50,50),onPlot=tree(-41,57),orchard=tree(5.2,5,{authoredOrchard:true}),wall={x:5,z:6,r:.5,building:true};colliders.push(wall);
 const snag={x:5.5,z:5.5},rockBody={x:20,z:20,r:.8},rock={parent:{},visible:true};colliders.push(rockBody);
 const bush={x:5,z:4.6},bushFar={x:80,z:1},records=[bush,bushFar],calls={trees:0,dead:0,points:0,replant:0};
-const plants={isInstancedMesh:true,visible:true,name:'flora_juni',count:2,userData:{},rows:[[5,4],[90,90]].map(([x,z])=>{const m=new Matrix4();m.elements[12]=x;m.elements[14]=z;return m;}),instanceMatrix:{needsUpdate:false},matrixWorld:new Matrix4(),updateWorldMatrix(){},getMatrixAt(i,m){m.elements=[...this.rows[i].elements];},setMatrixAt(i,m){this.rows[i]=m.clone();}};
+const plants={isInstancedMesh:true,visible:true,name:'flora_juni',count:2,userData:{},rows:[[5,4],[90,90],[4.5,5],[0,0]].map(([x,z])=>{const m=new Matrix4();m.elements[12]=x;m.elements[14]=z;return m;}),instanceMatrix:{needsUpdate:false,count:4},matrixWorld:new Matrix4(),updateWorldMatrix(){},getMatrixAt(i,m){m.elements=[...this.rows[i].elements];},setMatrixAt(i,m){this.rows[i]=m.clone();}};
 const G={THREE:{Matrix4},tables:{DECOR_CAT:{seat:{r:1.2}}},save:{fresh:()=>({decor:decorObjs.map(o=>o.d)})},on:(k,f)=>{(hooks[k]=hooks[k]||[]).push(f);},scene:{traverse:f=>f(plants),getObjectByName:()=>null},
  world:{colliders,forestPoints,solidWorld:{hasSurface:()=>false,unregister(){},register(){}},nearGroundCover:{replant(){calls.replant++;}}},ranchSys:{decorObjs},ranch:{built,SLOTS:{l1:{x:-40,z:56}}},followCam:{invalidateTrees(){calls.points++;}},
  photoscans:{allTrees:[inSeat,far,onPlot,orchard],redrawTrees(){calls.trees++;},deadwood:{records:[snag],update(){calls.dead++;}},forestFloor:{members:[]}},undergrowth:{records,sources:[],local:{instanceMatrix:{}}}};
@@ -40,6 +40,7 @@ const before={c:new Set(colliders),p:new Set(forestPoints)};
 decorObjs.push({d:{t:'seat',x:5,z:5}});room.refresh();assert.equal(inSeat.madeRoom,undefined,'nothing moves before the woods are complete');
 room.begin();
 assert.equal(inSeat.madeRoom,true);assert(!colliders.includes(inSeat.c)&&!forestPoints.includes(inSeat.p));assert.equal(snag.madeRoom,true);assert.deepEqual(records,[bushFar]);assert.equal(plants.rows[0].determinant(),0);
+assert.equal(plants.rows[2].determinant(),0,'a plant that only high graphics draw stays out of the seat as well');assert.equal(plants.rows[3].determinant(),1,'an empty place in the row is left alone');
 assert(!far.madeRoom&&!onPlot.madeRoom&&!orchard.madeRoom);assert(colliders.includes(orchard.c)&&colliders.includes(wall),'an orchard tree and a wall stay');assert.equal(calls.trees,1);assert(room.covers(5,5)&&!room.covers(9,9));
 assert(room.yields(inSeat.c)&&room.yields(far.c)&&room.yields(rockBody)&&!room.yields(wall)&&!room.yields(orchard.c));
 /* a building goes up; the piece is moved onto the rock: no hook tells of that, the clock notices */
