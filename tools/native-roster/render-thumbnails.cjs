@@ -6,7 +6,7 @@ const prior=JSON.parse(fs.readFileSync(path.join(out,'index.json')));
 const keys=process.env.HORSE_THUMB_KEYS?.split(',')||[...new Set([...Object.keys(catalog.breeds),...prior.filter(k=>k!=='artist-study'),'white-western','bay-western','bay-sporthorse-native'])];
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 const injection=String.raw`
-const nativeThumbnailRows=new Map();
+const nativeThumbnailRows=new Map(),nativeThumbnailFog=scene.fog;   // taken away for every picture, wanted again by the studio for the next horse
 const nativeThumbnailReady=(async()=>{
  const data=await import('./assets/features/new-breeds.js?native-roster-thumbnails=1');
  const {registerFantasyTheme,registerFantasyAppearance}=await import('./assets/equine-fantasy.js?v=artist-breeds-1');
@@ -15,10 +15,15 @@ const nativeThumbnailReady=(async()=>{
   const flags=row[7];nativeThumbnailRows.set(row[0],row);lib.alias(row[0],flags.body,row);
   if(flags.coat)registerFantasyAppearance(row[0],{theme:flags.coat,mane:flags.maneCol||row[6],...(flags.horn?{horn:true}:{})});
  }
+ // The alicorn, the ashwing and the other magical roster horses the studio's own list leaves out.
+ const {registerRosterPreviews}=await import('./assets/features/horse-roster.js?v=wild-bond-1-loon-lake-4');
+ for(const row of registerRosterPreviews(lib))if(!nativeThumbnailRows.has(row[0]))nativeThumbnailRows.set(row[0],row);
 })();
 window.nativeRosterThumbnail=async key=>{
  await nativeThumbnailReady;
- await select(key);if(loading||selectedKey!==key||!horse)throw Error('Thumbnail model missing: '+key);
+ // A key the library does not know quietly becomes a bay: never save that as this horse's picture.
+ if(key!=='bay'&&lib.resolve(key)==='bay')throw Error('Thumbnail horse unknown: '+key);
+ scene.fog??=nativeThumbnailFog;await select(key);if(loading||selectedKey!==key||!horse)throw Error('Thumbnail model missing: '+key);
  const row=nativeThumbnailRows.get(key);
  if(row){
   const {configureNativeCustomization}=await import('./assets/native-horse-customization.js?v=native-roster-1'),flags=row[7];
