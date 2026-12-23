@@ -1737,7 +1737,7 @@ for(let iz=0;iz<=TERRAIN_SEGMENTS;iz++)for(let ix=0;ix<=TERRAIN_SEGMENTS;ix++)
  TERRAIN_HEIGHTS[iz*(TERRAIN_SEGMENTS+1)+ix]=rawH(ix*TERRAIN_STEP-500,iz*TERRAIN_STEP-500);
 const hollowpeakRuntime=await prepareHollowpeakRuntime({heights:TERRAIN_HEIGHTS,outsideHeightAt:(x,z)=>rawH(x,z)});
 let hollowpeakStartupReady=false; // Loading handoff includes the late same-owner anchor finalizer.
-let loadingCurtainReleaseRequested=false,loadingCurtainNextWarmDraw=0,loadingBatchDeadline=0;
+let loadingCurtainReleaseRequested=false,loadingCurtainNextWarmDraw=0,loadingBatchDeadline=0,loadingBatchLimit=0;
 // Async readiness requests a handoff; only the normal frame loop uncovers its draw.
 function requestLoadingCurtainRelease(){loadingCurtainReleaseRequested=true;}
 let endless=null; // Larkgate Valley, the land past the gap behind Willowmere
@@ -15192,8 +15192,10 @@ function tickWorld(stepSeconds){
  // Keep every actor/readiness update running behind the opaque loading image.
  const ld=$('load');
  if(ld&&hollowpeakStartupReady){
-  // Bake the shared world behind the picture (six seconds at most), not during the first ride.
-  loadingBatchDeadline||=performance.now()+6000;
+  // Bake the shared world behind the picture, not during the first ride: six seconds at
+  // most, or twenty with the draws in between. After an update a single draw may take longer
+  // than six, because every shader is new to the computer.
+  if(!loadingBatchDeadline){loadingBatchDeadline=performance.now()+6000;loadingBatchLimit=loadingBatchDeadline+14000;}
   scene.updateMatrixWorld();worldRenderBatches.update({covered:true});
  }
  const loadingReady=hollowpeakStartupReady&&(!ld||worldRenderBatches.state.cycle>=8&&worldRenderBatches.state.building===0||performance.now()>loadingBatchDeadline)&&(!RUNAWAY_LOD||RUNAWAY_LOD.settled)&&(!USE_GEN_HORSE||(RIG.ready&&!RIG.loadingBreed&&RIG.attachedTo===player.mesh));
@@ -15205,6 +15207,7 @@ function tickWorld(stepSeconds){
  const loadingCovered=!renderer.xr.isPresenting&&!!ld&&!curtainWarmDraw&&performance.now()<loadingCurtainNextWarmDraw;
  let worldDrawn=false;
  if(!characterCovered&&!loadingCovered){
+  const drawStarted=performance.now();
   G.photoscans?.treeCardRendering?.refresh();
   G.world.outerLandscape?.sunShadows?.update(sunOff);
   if(hollowpeakStartupReady&&!ld)worldRenderBatches.update();
@@ -15216,6 +15219,7 @@ function tickWorld(stepSeconds){
   worldDrawn=!renderer.getContext().isContextLost();
   // Count from the completed draw, so a slow frame cannot cause a warmup burst.
   if(ld&&!renderer.xr.isPresenting&&worldDrawn)loadingCurtainNextWarmDraw=performance.now()+1000;
+  if(ld&&loadingBatchDeadline)loadingBatchDeadline=Math.min(loadingBatchLimit,loadingBatchDeadline+performance.now()-drawStarted);
  }
  hintT+=dt;
  if(!hintStarted&&hintT>1.2){hintStarted=true;startHints();}   // after the touch class is settled
