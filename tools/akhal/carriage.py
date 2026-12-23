@@ -36,9 +36,9 @@ def turns(g, pose, bends):
 
 # Standing, and for every pace how much of it is laid on the maker's movement: (the three bones that lift the neck, the
 # three that bring the face down again). Neck above level, on the average of a stride: stand 61, walk 52, trot 57,
-# canter 50 degrees; at the gallop he may stretch it as the maker has it. Measured by tools/akhal/angles.py.
+# canter 50 degrees; at the gallop he stretches it, 33 degrees. Measured by tools/akhal/angles.py.
 STANDING = [('DEF-neck_01', 5, (1.30, .74)), ('DEF-neck_02', 8, (1.40, .80)), ('DEF-neck_03', 6, None), ('DEF-neck_04', -2, None), ('DEF-neck_05', -9, None), ('DEF-head', -27, None)]
-PACES = dict(stand=(1., 1.), walk=(.55, .55), trot=(.80, .80), canter=(1.64, 1.07), gallop=(0., 0.), jump=(.8, .6))
+PACES = dict(stand=(1., 1.), walk=(.55, .55), trot=(.80, .80), canter=(1.64, 1.07), gallop=(.40, .05), jump=(.8, .6))
 
 ease = lambda x: (lambda t: t * t * (3 - 2 * t))(np.clip(x, 0, 1))
 

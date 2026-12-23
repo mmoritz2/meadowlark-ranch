@@ -6,7 +6,7 @@ from PIL import Image
 from glb import Writer, skinned
 from horse import WORK, normals
 from thin import thin
-import carriage, locks, soft
+import carriage, locks, paint, soft
 
 OUT = pathlib.Path(__file__).resolve().parents[2] / 'assets/models/akhal'
 qmul = lambda a, b: np.stack([a[..., 3] * b[..., 0] + a[..., 0] * b[..., 3] + a[..., 1] * b[..., 2] - a[..., 2] * b[..., 1], a[..., 3] * b[..., 1] - a[..., 0] * b[..., 2] + a[..., 1] * b[..., 3] + a[..., 2] * b[..., 0], a[..., 3] * b[..., 2] + a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0] + a[..., 2] * b[..., 3], a[..., 3] * b[..., 3] - a[..., 0] * b[..., 0] - a[..., 1] * b[..., 1] - a[..., 2] * b[..., 2]], -1)
@@ -127,7 +127,7 @@ def settle(h, rest, up):
 
 
 def pack(h):
-    g = h.g; w = Writer(); rest = standing(g); fix = straighten(g, rest); rest = apply(fix, rest); level = rest; carry = lambda pace: carriage.turns(g, level, carriage.bends(pace))[0]; rest = carriage.turns(g, level, carriage.bends('stand'))[1]; h.P, h.N, stood, stood_n = settle(h, level, rest); names = {i: g.name(i) for i in range(len(g.j['nodes']))}; joints = h.joints; roots = [i for i in joints if g.par.get(i) not in joints]; number = {n: k for k, n in enumerate(joints)}; nodes = []
+    g = h.g; w = Writer(); rest = standing(g); fix = straighten(g, rest); rest = apply(fix, rest); level = rest; carry = lambda pace: carriage.turns(g, level, carriage.bends(pace))[0]; rest = carriage.turns(g, level, carriage.bends('stand'))[1]; asleep = skinned(h.P, h.N, h.J, h.W, h.bones(level))[0]; h.P, h.N, stood, stood_n = settle(h, level, rest); names = {i: g.name(i) for i in range(len(g.j['nodes']))}; joints = h.joints; roots = [i for i in joints if g.par.get(i) not in joints]; number = {n: k for k, n in enumerate(joints)}; nodes = []
     # ground: the lowest point of the standing horse lies on 0
     B = h.bones(rest); P, N = skinned(h.P, h.N, h.J, h.W, B); above = [np.linalg.multi_dot([np.eye(4), g.world(rest)[g.par[r]]]) if r in g.par else np.eye(4) for r in roots]; assert all(np.abs(a - np.eye(4)).max() < 1e-6 for a in above), 'the bones hang under a moved node'
     default = dict(translation=[0, 0, 0], rotation=[0, 0, 0, 1], scale=[1, 1, 1])
@@ -152,7 +152,7 @@ def pack(h):
     for i, m in enumerate(meshes): nodes.append(dict(name=m['name'], mesh=i, skin=0))
     images = []; textures = []
     def picture(data, name): images.append(dict(name=name, mimeType='image/webp', bufferView=w.raw(data))); textures.append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=len(images) - 1)))); return len(textures) - 1
-    flat = np.load(WORK / 'layout.npz'); rgb = soft.calm(read('coat-rgb.png')[..., ::-1].copy(), flat['T'], flat['uv'], flat['part']); nm = read('coat-normal.png')[..., ::-1]; rm = read('coat-rm.png')[..., ::-1]; dec = lambda i: cv2.imdecode(np.frombuffer(g.image(i), np.uint8), cv2.IMREAD_UNCHANGED); hair = dec(5); hair = cv2.cvtColor(cv2.resize(hair, (1024, 1024), interpolation=cv2.INTER_AREA), cv2.COLOR_BGRA2RGBA); tex = [picture(webp(rgb.copy(), 90), 'coat'), picture(webp(nm.copy(), 92), 'coat relief'), picture(webp(rm.copy(), 82), 'coat gloss and metal'), picture(webp(cv2.resize(hair, (256, 256), interpolation=cv2.INTER_AREA), 88), 'lashes'), picture(webp(cv2.resize(dec(7)[..., 2::-1], (256, 256), interpolation=cv2.INTER_AREA).copy(), 80), 'tongue'), picture(webp(strands := locks.picture(), 88), 'strands')]; cv2.imwrite(str(WORK / 'strands.png'), strands[..., [2, 1, 0, 3]])
+    flat = np.load(WORK / 'layout.npz'); rgb = soft.calm(read('coat-rgb.png')[..., ::-1].copy(), flat['T'], flat['uv'], flat['part']); nm = read('coat-normal.png')[..., ::-1]; rgb, rm = paint.clean(h, rgb, read('coat-rm.png')[..., ::-1].copy(), flat['T'], flat['uv'], asleep, stood); dec = lambda i: cv2.imdecode(np.frombuffer(g.image(i), np.uint8), cv2.IMREAD_UNCHANGED); hair = dec(5); hair = cv2.cvtColor(cv2.resize(hair, (1024, 1024), interpolation=cv2.INTER_AREA), cv2.COLOR_BGRA2RGBA); tex = [picture(webp(rgb.copy(), 90), 'coat'), picture(webp(nm.copy(), 92), 'coat relief'), picture(webp(rm.copy(), 82), 'coat gloss and metal'), picture(webp(cv2.resize(hair, (256, 256), interpolation=cv2.INTER_AREA), 88), 'lashes'), picture(webp(cv2.resize(dec(7)[..., 2::-1], (256, 256), interpolation=cv2.INTER_AREA).copy(), 80), 'tongue'), picture(webp(strands := locks.picture(), 88), 'strands')]; cv2.imwrite(str(WORK / 'strands.png'), strands[..., [2, 1, 0, 3]])
     mat = lambda name, **k: dict(name=name, **k)
     materials = [mat('AkhalCoat', pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[0]), metallicRoughnessTexture=dict(index=tex[2])), normalTexture=dict(index=tex[1])), mat('AkhalEye', pbrMetallicRoughness=dict(baseColorFactor=[.12, .06, .03, 1], metallicFactor=0, roughnessFactor=.3)), mat('AkhalLash', alphaMode='MASK', alphaCutoff=.3, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[3]), metallicFactor=0, roughnessFactor=.6)), mat('AkhalTailHair', alphaMode='MASK', alphaCutoff=.35, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[5]), metallicFactor=0, roughnessFactor=.62)), mat('AkhalTongueSkin', pbrMetallicRoughness=dict(baseColorFactor=[.35, .3, .3, 1], baseColorTexture=dict(index=tex[4]), metallicFactor=0, roughnessFactor=.4))]
     def feet(tracks, frames, seconds):
