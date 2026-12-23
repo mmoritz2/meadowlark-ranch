@@ -364,6 +364,8 @@ export function createFeatheredWings(THREE){
       // Over the rider's leg there is no room for the lining, and for the tertials only when the wing is open.
       const v=r.under?1-up*(1-over)*Math.max(smooth(.97,.66,r.s),r.row===8?.9*shut*smooth(1.34,1.16,r.s):0):kind?1-up*.46*Math.max(0,1-r.s/.62):1-Math.max(ride*mix(.62,.97,smooth(1,.75,r.s)),tuck*Math.max(0,1-Math.max(0,r.s-.30)/.56));len*=v;if(r.under||!kind)wid*=Math.max(.01,r.under?v:.35+.65*v);
      }
+     // On a shut wing with nobody up the lining lies against the body: it draws in, or its tips come through the coat as white dots.
+     if(kind&&r.under&&!r.ahead&&ride<1)len*=mix(smooth(0,.25,Math.max(k,show)),1,ride);
      // Those that run along the arm there end at the elbow, or they stand out behind it like spikes.
      if(kind&&ride&&r.s<1&&!r.under){const q=ride*(1-kk);len=mix(len,Math.min(len,.045+.31*(1-r.s)),q);wid*=1-.56*q*smooth(1,.7,r.s)*clamp01(r.wid*12-1);}
      // A long feather that reaches for the outline is drawn out from under the rows above it.
@@ -450,7 +452,7 @@ export function createFeatheredWings(THREE){
  float fwCover=smoothstep(.06,.50,-vFw.z)*(1.0-smoothstep(.50,.98,fwT)*.75);
  // (Seen from below nothing lies over their roots, so those are only half as dark there.)
  float fwLow=gl_FrontFacing?0.0:1.0-fwKind;
- diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57)+.33*fwLow,mix(vec3(.47,.46,.50),vec3(.80,.80,.82),fwUnder),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02+.16*fwShut,.34,fwKind),mix(.44+.24*fwShut,1.0,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.55,.53,.555),vec3(.86,.85,.86),max(fwKind,.12*fwLow)),fwCover);
+ diffuseColor.rgb*=mix(mix(mix(vec3(.58,.56,.57)+.33*fwLow,mix(vec3(.47,.46,.50),vec3(.80,.80,.82),gl_FrontFacing?fwUnder:1.0),fwKind),vec3(.84,.83,.84),fwDown),vec3(1.0),smoothstep(mix(.02+.16*fwShut,.34,fwKind),mix(.44+.24*fwShut,1.0,fwKind),fwT))*mix(vec3(1.0),mix(vec3(.55,.53,.555),vec3(.86,.85,.86),max(fwKind,.12*fwLow)),fwCover);
  // Small feathers carry a paler hem, which is what draws the rows apart.
  // Closed, only the narrow vane of a long feather shows, and the one above it lays its shade along the shaft.
  diffuseColor.rgb*=1.0-vec3(.47,.46,.41)*fwShut*(1.0-fwKind)*smoothstep(-.14,.0,vFw.z)*(1.0-smoothstep(.02,.27,vFw.z))*smoothstep(.20,.50,fwT)*(1.0-.5*smoothstep(.80,1.0,fwT));
@@ -498,7 +500,7 @@ export function createFeatheredWings(THREE){
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-26';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-27';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;

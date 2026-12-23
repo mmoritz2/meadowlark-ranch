@@ -159,6 +159,10 @@ test('the first frame after the camera jumps close shows every feather, already 
  const first=frame(2.5);assert.equal(first[0],near[0],'long feathers');assert.equal(first[1],near[1],'small feathers');assert.equal(first[2],near[2]);assert.ok(same(first[3],near[3]),'and none of them where it was left before');
  for(const w of pair)w.removeFromParent();
 });
+test('the lining of a shut wing draws in, so that no tip comes through the coat',()=>{
+ const longest=()=>{const A=right.children[1].instanceMatrix.array;let l=0;wings.rows.covert.forEach((r,i)=>{if(r.under&&!r.body&&!r.ahead)l=Math.max(l,Math.hypot(A[i*16],A[i*16+1],A[i*16+2]));});return l;};
+ hold(0,0,{});assert.ok(longest()<.01,'shut '+longest());hold(1,0,{});assert.ok(longest()>.25,'open '+longest());hold(0,0,{show:1});assert.ok(longest()>.1,'lifted '+longest());
+});
 test('a wearer without a shoulder to show has no down floating beside it',()=>{
  const down=w=>{const A=w[1].children[1].instanceMatrix.array;let n=0;wings.rows.covert.forEach((r,i)=>{if(r.body&&Math.hypot(A[i*16],A[i*16+1],A[i*16+2])>.05)n++;});return n;};
  hold(0,0,{});assert.ok(down(pair)>80,'a full shoulder on a horse: '+down(pair));const other=wings.build();assert.equal(down(other),0);wings.disposePair(other);
