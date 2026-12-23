@@ -185,6 +185,36 @@ export const SCENES_A={
    },
    async notch2(C){await C.dark(async()=>{C.sky.hold(LIGHT.dawn+.03,.1);C.hands.set({},true);C.foal.show(false);await C.ready(C.foal,2);C.foal.setScarf(C.tale.scarf);outside(C);notchView(C,1.12);});await cutNotch(C,1,1.12);C.foal.act('nuzzle',{at:C.head()});await C.wait(2.6);}
   }},
+ // ---------------------------------------------------------------- 5
+ arms:{near:10,range:80,at:()=>P.riseTop,
+  async enter(C,step){C.sky.hold(LIGHT.day,.2);await C.dark(async()=>{await bring(C,2,P.riseTop);SCENES_A.arms.top(C);});},
+  top(C){const f=C.foal,t=P.riseTop,s=from(t,t.heading,-.3,-1.5);C.me.place(t.x,t.z,t.heading);C.put(f,s.x,s.z,t.heading);f.cancel();f.mood({fear:0,joy:.4,tired:0});f.look(C.head(),.8);C.cam.to(view(()=>from({x:C.me.x,y:C.me.y,z:C.me.z},t.heading,-3.5,.9,1.75),()=>from({x:C.me.x,y:C.me.y,z:C.me.z},t.heading,7,-.4,.2),52),0);},
+  /* The run: arms open and she goes, all the way down the green rise. each(share of the way, metres run) every frame. */
+  async down(C,{speed=5.2,each=null}={}){
+   const f=C.foal,way=P.rise,L=pathLength(way);let s=0,idle=0;const d=C.drive({x:way[1].x,z:way[1].z,speed:0,k:4});C.cam.to(run(C,()=>({x:C.me.x,y:C.me.y,z:C.me.z,h:C.me.heading}),{back:3.0,side:1.7,up:.85,look:.85,ahead:1.6}),1.4);C.hands.listen(true);C.ui.ask('arms','hold');
+   await C.until(dt=>{const o=onLine(way,C.me.x,C.me.z);s=Math.max(s,o.s);const n=along(way,Math.min(L,s+3.2));d.x=n.x;d.z=n.z;const h=C.hands.hold;idle=h?0:idle+dt;C.hands.want('arms',h||C.me.speed>2.5&&idle<.5?1:0);d.speed=h?speed*C.clamp((L-s)/3,.25,1):0;each?.(s/L,s,dt);return s>=L-.6;},90);
+   d.speed=0;C.ui.ask(null);C.hands.listen(false);C.hands.want('arms',0);await C.until(()=>C.me.speed<.4,2);C.drive(null);
+  },
+  /* She keeps beside you, on the side the camera leaves free. */
+  beside(C,{side=-1.6,ahead=0,speed=null}={}){const f=C.foal,p=from({x:C.me.x,z:C.me.z},C.me.heading,ahead+C.me.speed*.45,side);const d=Math.hypot(p.x-f.pos.x,p.z-f.pos.z);if(d>.5||C.me.speed>.5)f.walk({x:p.x,z:p.z,speed:speed??C.clamp(C.me.speed+(d-.8)*1.2,.8,8.5)});},
+  steps:{
+   async run1(C){const f=C.foal;C.say(W.arms.run);f.wings({open:0});let told=0;await SCENES_A.arms.down(C,{each:p=>{SCENES_A.arms.beside(C,{ahead:-1.4});f.look(C.head(),.9);if(p>.45&&!told){told=1;C.say(W.arms.bird);}}});f.wings(null);f.look(C.head(),1);C.cam.to(pair(C,meAt(C),herAt(C),{back:3.2,up:1.0,look:.75,fov:42,side:-1}),1.4);await C.wait(3);C.hush();},
+   async run2(C){
+    const f=C.foal;await C.dark(()=>SCENES_A.arms.top(C));let fell=false,down=null;C.say(W.arms.run);
+    await SCENES_A.arms.down(C,{each:(p,s,dt)=>{if(p<.5)SCENES_A.arms.beside(C,{ahead:.3});else if(!fell){f.wings({open:.75,side:1});const q=from({x:C.me.x,z:C.me.z},C.me.heading,4.5+C.me.speed*.4,-3.4);f.walk({x:q.x,z:q.z,speed:6.4});if(p>.68){fell=true;f.wings(null);C.sound.straw(.10);down=f.act('tumble');C.say('');}}}});
+    if(!fell){down=f.act('tumble');}C.me.face(f.pos.x,f.pos.z);C.cam.to(view(()=>from({x:f.pos.x,y:f.pos.y,z:f.pos.z},f.heading,2.0,1.4,.7),()=>({x:f.pos.x,y:f.pos.y+.45,z:f.pos.z}),42),1.2);await C.join(down);f.look(C.head(),1);f.act('sneeze');await C.wait(2.6);
+   },
+   async run3(C){
+    const f=C.foal,w=C.props.band('wave',{color:'#fff4c8',opacity:.20,wide:13,deep:4.2}),L=pathLength(P.rise);await C.dark(()=>SCENES_A.arms.top(C));C.say(W.arms.wind);let at=L,caught=false,tries=0,hum=0;
+    // a wave of wind comes up the hill through the grass, again and again
+    const blow=dt=>{at-=dt*(at>9?8.5:6.2);if(at<-7){at=L+4;C.sound.gust(3.2,.08);}const q=along(P.rise,Math.max(0,Math.min(L,at)));w.userData.at(q.x,q.z,q.heading,C.clamp(1-Math.abs(at-L*.45)/(L*.62)));if(at>0&&at<L&&(hum-=dt)<0){hum=.12;C.props.puff('seed',{x:q.x,y:C.ground(q.x,q.z)+.4,z:q.z},{n:2,v:[-Math.sin(q.heading)*3.2,.5,-Math.cos(q.heading)*3.2],spread:.7,r:4});}};
+    C.sound.gust(3.4,.09);C.hands.listen(true);C.ui.ask('arms','hold');let quiet=0;await C.until(dt=>{blow(dt);quiet+=dt;if(C.hands.hold){caught=at<8.5&&at>-3.5||tries>1;return true;}return false;});C.ui.ask(null);
+    let up=null,flown=false;f.look(null);if(caught)C.sound.feathers(5,.13);
+    await SCENES_A.arms.down(C,{speed:5.5,each:(p,s,dt)=>{blow(dt);if(!up)SCENES_A.arms.beside(C,{ahead:1.1,side:-1.9});f.wings(up&&!flown?null:{open:p<.12?p*7:caught?1:.55});
+     if(p>.52&&!up){const h=C.me.heading,a={x:f.pos.x,z:f.pos.z},big=caught?1:.45,pt=(m,y)=>{const q=from(a,h,m,0);return {x:q.x,y:C.ground(q.x,q.z)+y,z:q.z};};up=f.fly([{x:a.x,y:f.pos.y,z:a.z},pt(2.4,.45*big),pt(4.8,.62*big),{...pt(7.6,0),end:'land'}],{speed:6});C.sound.feathers(2.4,.15);up.then(()=>{flown=true;});}}});
+    await C.join(up||Promise.resolve(),6);f.wings({open:.3});C.me.face(f.pos.x,f.pos.z);C.cam.to(pair(C,meAt(C),herAt(C),{back:3.4,up:1.0,look:.75,fov:42,side:-1}),1.3);f.mood({joy:.8});C.say(W.arms.see);f.act('shake');await C.wait(3.6);f.wings(null);
+   }
+  }},
 };
 /* She has grown in the night, and stands beside the door post. */
 function outside(C){const f=C.foal;C.stall(true);C.me.place(P.post.x,P.post.z,P.post.heading);C.put(f,P.stand.x,P.stand.z,P.stand.heading+1.1);f.show(true);f.cancel();f.mood({fear:.05,joy:.4,tired:0});f.look(C.head(),1);const w=inStall(-2.1,3.3);C.person('wren',w.x,w.z,P.post.heading-.9);}
