@@ -6,31 +6,34 @@
 const CHUNK=`
 #ifdef FEAST_SNOW
 {
- vec3 wrMoon=mix(vec3(1.),vec3(.43,.46,.53),wrNight[0]);
- vec3 wrN=normalize(normal*mat3(viewMatrix));vec3 wrP=cameraPosition-vViewPosition*mat3(viewMatrix);
- vec3 wrSnow=vec3(.79,.82,.87);
+ vec3 wrMoon=mix(vec3(1.),vec3(.43,.46,.53),wrNight[0]),wrSnow=vec3(.79,.82,.87);
+ float wrUp=dot(normal,viewMatrix[1].xyz),wrK=0.;   // how far this place looks up to the sky
  #if defined(FEAST_GRASS)
- float wrK=FEAST_SNOW*(.55+.45*smoothstep(-.2,.9,wrN.y));
+ wrK=FEAST_SNOW*(.55+.45*smoothstep(-.2,.9,wrUp));
  #elif defined(FEAST_LEAF)
- float wrK=FEAST_SNOW*(.30+.70*smoothstep(-.25,.70,wrN.y));
+ wrK=FEAST_SNOW*(.30+.70*smoothstep(-.25,.70,wrUp));
  #elif defined(FEAST_VIEW)
  // a tree seen from afar is a flat picture: snow lies on its bright leaves, the trunk stays dark
- float wrK=FEAST_SNOW*(.16+.84*smoothstep(.025,.16,dot(diffuseColor.rgb,vec3(.3,.59,.11))))*mix(.30,1.,smoothstep(-.012,.012,diffuseColor.g-diffuseColor.r));
+ wrK=FEAST_SNOW*(.16+.84*smoothstep(.025,.16,dot(diffuseColor.rgb,vec3(.3,.59,.11))))*mix(.30,1.,smoothstep(-.012,.012,diffuseColor.g-diffuseColor.r));
  #else
- vec2 wrQ=wrP.xz*1.7+wrP.y*.9,wrI=floor(wrQ),wrF=fract(wrQ);wrF=wrF*wrF*(3.-2.*wrF);
- #define WR_H(o) fract(sin(dot(wrI+o,vec2(127.1,311.7)))*43758.5453)
- float wrV=mix(mix(WR_H(vec2(0.)),WR_H(vec2(1.,0.)),wrF.x),mix(WR_H(vec2(0.,1.)),WR_H(vec2(1.)),wrF.x),wrF.y);
+ #if !defined(FEAST_TRACK)&&!defined(FEAST_FLOOR)
+ if(wrUp>.18)   // a wall has none, and most of what is built is wall
+ #endif
+ {
+ vec3 wrP=cameraPosition-vViewPosition*mat3(viewMatrix);vec2 wrQ=wrP.xz*1.7+wrP.y*.9,wrI=floor(wrQ),wrF=fract(wrQ);wrF=wrF*wrF*(3.-2.*wrF);
+ float wrV=mix(mix(wrHash(wrI),wrHash(wrI+vec2(1.,0.)),wrF.x),mix(wrHash(wrI+vec2(0.,1.)),wrHash(wrI+vec2(1.)),wrF.x),wrF.y);
  #ifdef FEAST_TRACK
- float wrK=FEAST_SNOW*(.45+.55*smoothstep(.2,.7,wrV));
+ wrK=FEAST_SNOW*(.45+.55*smoothstep(.2,.7,wrV));
  #elif defined(FEAST_FLOOR)
  // trodden snow on a square: the joints of the stones still show
- float wrK=FEAST_SNOW*(.74+.26*wrV);wrSnow=vec3(.49,.54,.55)*(.80+.55*min(1.,dot(diffuseColor.rgb,vec3(.33))));
+ wrK=FEAST_SNOW*(.74+.26*wrV);wrSnow=vec3(.49,.54,.55)*(.80+.55*min(1.,dot(diffuseColor.rgb,vec3(.33))));
  // and it drifts in over the edge of the stones, so that the square has no straight side
- float wrE=(FEAST_FLOOR)-.12+(wrV-.5)*1.15;if(wrE<.10+.42*fract(sin(dot(floor(wrP.xz*38.),vec2(12.9898,78.233)))*43758.5453))discard;
+ float wrE=(FEAST_FLOOR)-.12+(wrV-.5)*1.15;if(wrE<.10+.42*wrHash(floor(wrP.xz*38.)))discard;
  float wrIn=smoothstep(.24,1.45,wrE);wrK=mix(1.,wrK,wrIn);wrSnow=mix(vec3(.53,.62,.62),wrSnow,wrIn);normal=normalize(mix(nonPerturbedNormal,normal,wrIn*.8+.2));diffuseColor.rgb*=wrMoon;
  #else
- float wrK=FEAST_SNOW*smoothstep(.40,.74,wrN.y+(wrV-.5)*.42);
+ wrK=FEAST_SNOW*smoothstep(.40,.74,wrUp+(wrV-.5)*.42);
  #endif
+ }
  #endif
  diffuseColor.rgb=mix(diffuseColor.rgb,wrSnow*wrMoon,wrK);
  #ifdef STANDARD
@@ -42,6 +45,7 @@ const CHUNK=`
 const NIGHT=`#ifndef WR_NIGHT
 #define WR_NIGHT
 uniform float wrNight[1];
+float wrHash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 #endif`;
 const PARS=`
 #ifdef FEAST_SNOW
