@@ -4,12 +4,13 @@
  *
  * ONE SWITCH, in dragon-horse-switch.js: with it off, or ?olddragon=1 in the address, these dragons wear the creators'
  * lizard bodies again. The other ten dragons always do. */
+import {patientFetch} from './patient-fetch.mjs?v=1';
 import {HORSE_SHAPED_DRAGONS,HORSE_SHAPED_DRAGONS_ON,DRAGON_HORSE_KEYS} from './dragon-horse-switch.js?v=dragon-horse-5';
 export {HORSE_SHAPED_DRAGONS,DRAGON_HORSE_KEYS};
 import {createDragonHide,DRAGON_HORSE_PALETTES} from './dragon-horse-skin.js?v=dragon-horse-5';
 import {buildLeatherWings} from './leather-wings.js?v=dragon-horse-5';
 let state=null;
-export const dragonHorseCatalog=()=>!HORSE_SHAPED_DRAGONS_ON?Promise.resolve(null):fetch(new URL('./models/dragon-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+export const dragonHorseCatalog=()=>!HORSE_SHAPED_DRAGONS_ON?Promise.resolve(null):patientFetch(new URL('./models/dragon-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
 /** Told once by the breed library: the horse they are built on and the catalogue of their own parts. */
 export function useDragonHorses(base,catalog){state=base?.nativeRoster&&catalog?.schemaVersion===1?{base,catalog}:null;return !!state;}
 /** The profile of a horse-shaped dragon, or null when this dragon keeps its old body. */
