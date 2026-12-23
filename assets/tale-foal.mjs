@@ -10,6 +10,7 @@ import {loadTaleBody,dressTaleFoal,dressGrownFoal} from './tale-foal-body.mjs?v=
 import {createFoalFigure} from './tale-foal-figure.mjs?v=tale-foal-1';
 import {createAct,ACTS,ACT_NAMES,LYING} from './tale-foal-acts.mjs?v=tale-foal-1';
 import {createFoalFlight,createFoalSteering,turnTo} from './tale-foal-flight.mjs?v=tale-foal-1';
+import {createWallSense,wallRadius} from './tale-foal-walls.mjs?v=tale-foal-1';
 import {createTaleScarf,TALE_SCARVES} from './tale-foal-scarf.mjs?v=tale-foal-1';
 export {TALE_SCARVES};
 export const FOAL_STEPS=Object.freeze([
@@ -72,8 +73,9 @@ export function createTaleFoal(G,{step=1,coat=null,scarf=null,x=0,z=0,heading=0,
   for(const n of W.npcList||[])person(n?.g?.visible===false?null:n?.g?.position||n?.mesh?.position||n?.pos||n,.36);
   return near;
  }
- const mine=()=>.20*spec.withers;
+ const mine=()=>.20*spec.withers,walls=createWallSense(()=>W.walls);
  function keepClear(){
+  if(!perch){walls.near(pos,clock);walls.keep(pos,wallRadius(spec.withers));}else walls.forget();
   for(const o of others()){const dx=pos.x-o.x,dz=pos.z-o.z,d=Math.hypot(dx,dz),r=o.r+mine();if(d<r&&d>1e-4&&!(perch&&!o.wall)){const push=Math.min(r-d,o.wall?r-d:.03);pos.x+=dx/d*push;pos.z+=dz/d*push;}}
   if(W.solidWorld?.resolve&&!perch){const before=keepClear.old||=new THREE.Vector3().copy(pos),g=ground(pos.x,pos.z);if(before.distanceToSquared(pos)<9){v.copy(pos);v.y=g;try{W.solidWorld.resolve(v,{bottom:g+.28,top:g+spec.withers*1.1,radius:Math.max(.24,mine()),previous:before});if(finite(v.x,v.z)&&Math.hypot(v.x-pos.x,v.z-pos.z)<1.5){pos.x=v.x;pos.z=v.z;}}catch(e){}}keepClear.old.copy(pos);}
  }
@@ -95,7 +97,7 @@ export function createTaleFoal(G,{step=1,coat=null,scarf=null,x=0,z=0,heading=0,
   get ready(){return ready;},get step(){return spec.step;},pos,get heading(){return face;},get speed(){return speed;},anchors,root,
   get breath01(){return fig?.breath01||0;},get arrived(){return arrived&&!queue;},get stuck(){return stuckFor>2.5;},get acting(){return over?.name||held?.name||null;},get flying(){return !!(flight||free);},get shown(){return shown;},
   onCue:null,
-  place(nx,nz,h=face){if(!finite(nx,nz))return false;if(onScreen(pos.x,pos.z)||onScreen(nx,nz))return false;perch=null;walkTo=null;arrived=true;flight?.finish('cancelled');flight=free=null;endOver();endHeld();speed=0;face=h;pos.set(nx,ground(nx,nz),nz);keepClear.old=null;keepClear();pos.y=ground(pos.x,pos.z);fig?.place(pos.x,pos.y,pos.z,face);return true;},
+  place(nx,nz,h=face){if(!finite(nx,nz))return false;if(onScreen(pos.x,pos.z)||onScreen(nx,nz))return false;perch=null;walkTo=null;arrived=true;flight?.finish('cancelled');flight=free=null;endOver();endHeld();speed=0;face=h;pos.set(nx,ground(nx,nz),nz);keepClear.old=null;walls.forget();keepClear();pos.y=ground(pos.x,pos.z);fig?.place(pos.x,pos.y,pos.z,face);return true;},
   show(on=true){shown=!!on;if(fig)fig.group.visible=shown;},
   setStep(n){const s=specOf(n);if(s.step===spec.step&&ready)return Promise.resolve(true);if(shown&&onScreen(pos.x,pos.z,400))return Promise.resolve(false);return build(s.step);},
   setScarf(id=null){scarfId=TALE_SCARVES.some(s=>s.id===id)?id:null;if(fig){if(cloth&&scarfId)cloth.colour(TALE_SCARVES.find(s=>s.id===scarfId).col);else wear(scarfId);}},
@@ -165,7 +167,7 @@ export function createTaleFoal(G,{step=1,coat=null,scarf=null,x=0,z=0,heading=0,
   arrived=false;let want=Math.atan2(dx,dz);
   // round posts, trees and people, on the side that is nearer to where she is going
   let push=0,slow=1;for(const o of others()){const ox=o.x-pos.x,oz=o.z-pos.z,l=Math.hypot(ox,oz),r=o.r+mine()+.14;if(l>1.1+speed*1.1+r||Math.hypot(o.x-t.x,o.z-t.z)<r*.8&&d<l+.1)continue;const ahead=ox*Math.sin(want)+oz*Math.cos(want),aside=ox*Math.cos(want)-oz*Math.sin(want);if(ahead<-.05||Math.abs(aside)>r)continue;const need=Math.asin(clamp(r/Math.max(l,r)))-Math.abs(Math.atan2(aside,ahead));const s=aside>=0?-1:1;if(Math.abs(need)>Math.abs(push))push=s*Math.max(0,need);slow=Math.min(slow,clamp((l-r+.5)/1.0,.35,1));}
-  dodge=ease(dodge,push,5,dt);want+=dodge;
+  dodge=ease(dodge,push,5,dt);want+=dodge;if(!perch){walls.near(pos,clock);want=walls.along(pos,want,t,wallRadius(spec.withers));}
   const off=turnTo(face,want),room=Math.max(0,d-.06),top=Math.min(t.speed*slow,Math.sqrt(2*1.5*room)+.12),hard=Math.abs(off)>1.05?.12:clamp(1.15-Math.abs(off)*.75,.25,1),goal=top*hard;
   speed=goal>speed?Math.min(goal,speed+dt*(2.1+speed*.35)*(mother?.7:1)):Math.max(goal,speed-dt*(3.4+speed*.4));
   const most=clamp(2.7/tall-speed*.17,.9,2.7);turnRate=ease(turnRate,clamp(off*3.4,-most,most),9,dt);face+=turnRate*dt;

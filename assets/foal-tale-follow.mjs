@@ -2,14 +2,14 @@
  * with you she is within ten steps of you. She goes where you went, so gates are gates and fences are fences. */
 import {PLACES,STARTS,inValley,onLine} from './foal-tale-places.mjs?v=foal-tale-1';
 import {CARD} from './foal-tale-words.mjs?v=foal-tale-1';
+import {wallBetween,wallRoom,wallGap,wallRadius} from './tale-foal-walls.mjs?v=tale-foal-1';
 import {chapterOf,bodyAt} from './foal-tale-rules.mjs?v=foal-tale-1';
 const WAITS=['She waits for you.','',3];
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const cross=(ax,az,bx,bz,w)=>{const d=(px,pz,qx,qz,rx,rz)=>(qx-px)*(rz-pz)-(qz-pz)*(rx-px),a=d(w.x1,w.z1,w.x2,w.z2,ax,az),b=d(w.x1,w.z1,w.x2,w.z2,bx,bz),c=d(ax,az,bx,bz,w.x1,w.z1),e=d(ax,az,bx,bz,w.x2,w.z2);return a*b<0&&c*e<0;};
 export function createFollower({G,THREE,C,store,ui,sound,props,foal,needFoal,scene,ground,water,player}){
  const W=G.world,crumbs=[];let slowT=0,on=false,inScene=false,leading=false,pace=0,side=1,sideT=0,callT=0,together=0,apart=0,look=0,thing=null,mini=null,light=null,finding=0,settled='',walked=false,mark=null,homeT=0,playT=9,idleAct=0,dark=true;
  const px=()=>player.pos.x,pz=()=>player.pos.z,gap=(x=px(),z=pz())=>{const f=foal();return f?Math.hypot(f.pos.x-x,f.pos.z-z):1e9;};
- const blocked=(ax,az,bx,bz)=>{for(const w of W.walls||[])if(cross(ax,az,bx,bz,w))return true;return false;};
+ const blocked=(ax,az,bx,bz)=>wallBetween(W.walls,ax,az,bx,bz);
  const wet=(x,z)=>(water(x,z)?.depth||0)>.32;
  /** Where the tale says she lives just now. null: nowhere to be seen. */
  function home(){
@@ -43,9 +43,13 @@ export function createFollower({G,THREE,C,store,ui,sound,props,foal,needFoal,sce
   if(!inScene&&(player.flying||G.worldPkg?.vehicle?.()||!inValley(px(),pz())||G.course?.get?.())){on=false;settled='';ui.say(CARD.home,'',4);return;}
   if(f.flying||f.acting&&!['lie','peek','look','call','shake','nuzzle'].includes(f.acting)&&v<.3)return;
   // beside her shoulder, on the side away from the eye that watches
-  const h=player.heading,cam=G.camera?.position,rx=Math.cos(h),rz=-Math.sin(h),onRight=cam?((cam.x-px())*rx+(cam.z-pz())*rz)<-.25?1:((cam.x-px())*rx+(cam.z-pz())*rz)>.25?-1:side:side;if(onRight!==side){sideT+=dt;if(sideT>1.6){side=onRight;sideT=0;}}else sideT=0;
-  const far=player.onFoot?1.75:2.7,ahead=player.onFoot?-.15:.1,k=clamp(v*.35,0,1.6);let tx=px()+rx*far*side+Math.sin(h)*(ahead+k),tz=pz()+rz*far*side+Math.cos(h)*(ahead+k);
-  if(wet(tx,tz)||blocked(px(),pz(),tx,tz)){tx=px()-Math.sin(h)*1.7;tz=pz()-Math.cos(h)*1.7;}
+  const h=player.heading,cam=G.camera?.position,rx=Math.cos(h),rz=-Math.sin(h),away=cam?((cam.x-px())*rx+(cam.z-pz())*rz)<-.25?1:((cam.x-px())*rx+(cam.z-pz())*rz)>.25?-1:side:side;
+  const far=player.onFoot?1.75:2.7,ahead=player.onFoot?-.15:.1,k=clamp(v*.35,0,1.6),r=wallRadius(f.step===4?1.68:f.step===3?1.38:f.step===2?1.12:.96);
+  const at=(s,o=ahead+k)=>({x:px()+rx*far*s+Math.sin(h)*o,z:pz()+rz*far*s+Math.cos(h)*o}),open=s=>{for(const o of [ahead+k,ahead]){const p=at(s,o);if(wet(p.x,p.z)||blocked(px(),pz(),p.x,p.z)||wallRoom(W.walls,p.x,p.z)<r+.1)return false;}return true;};
+  // a fence or water on that side: the other side, and where there is no room at all, behind you
+  let free=open(side);if((away!==side||!free)&&open(-side)){sideT+=dt;if(sideT>(free?1.6:.12)){side=-side;sideT=0;free=true;}}else sideT=0;
+  let {x:tx,z:tz}=at(side);
+  if(!free){tx=px()-Math.sin(h)*1.7;tz=pz()-Math.cos(h)*1.7;}
   let want=clamp(v+(Math.hypot(tx-f.pos.x,tz-f.pos.z)-.4)*1.1,.7,11);
   if(blocked(f.pos.x,f.pos.z,tx,tz)||d>7&&crumbs.length>3){let i=crumbs.length-1;for(;i>=0;i--){const c=crumbs[i];if(!blocked(f.pos.x,f.pos.z,c.x,c.z)&&!wet(c.x,c.z)&&Math.hypot(c.x-f.pos.x,c.z-f.pos.z)<16)break;}if(i>=0){tx=crumbs[i].x;tz=crumbs[i].z;while(crumbs.length&&i-->0)crumbs.shift();want=clamp(v+d*.5,1.2,11);}}
   const need=Math.hypot(tx-f.pos.x,tz-f.pos.z);
