@@ -337,7 +337,7 @@ export function install(G){
     if(ready.length){h+='<b style="font-size:13px">✅ Ready to collect</b>'+ready.map(r=>'<div class="qrow inboxRow"><span class="qico">'+r.icon+'</span><div class="qmain"><b>'+esc(r.title)+'</b><span>'+esc(r.sub)+'</span></div><button data-fx="open:'+r.open+'">Open</button></div>').join('');}
     h+='<b style="font-size:13px">✉️ Deliveries</b>';
     if(!letters.length)h+='<span style="font-size:12px;color:#8c7a63">Nothing yet. Gift codes, prizes, wages and news gifts land here, addressed to '+esc(s.pid)+'.</span>';
-    h+=letters.slice(0,40).map(l=>'<div class="qrow inboxRow'+(l.claimed?' claimed':'')+'"><span class="qico">'+(l.claimed?'✅':l.r?'🎁':'📨')+'</span><div class="qmain"><b>'+esc(l.title)+'</b><span>'+esc(l.body)+'</span><span class="meta">from '+esc(l.from)+' · '+new Date(l.t||Date.now()).toLocaleDateString()+(l.r?' · '+esc(M.rewardLabel(l.r)):'')+'</span></div>'
+    h+=letters.slice(0,40).map(l=>'<div class="qrow inboxRow'+(l.claimed?' claimed':'')+'"><span class="qico">'+(l.claimed?'✅':l.r?'🎁':'📨')+'</span><div class="qmain"><b>'+esc(l.title||'📨 A letter for you')+'</b><span>'+esc(l.body||l.text||'')+'</span><span class="meta">from '+esc(l.from||'Meadowlark Ranch')+' · '+new Date(l.t||Date.now()).toLocaleDateString()+(l.r?' · '+esc(M.rewardLabel(l.r)):'')+'</span></div>'
      +(l.claimed?'':l.r?'<button class="claimBtn" data-fx="inbox:claim:'+esc(l.id)+'">Claim</button>':l.open?'<button data-fx="open:'+esc(l.open)+'">Open</button>':'<button data-fx="inbox:claim:'+esc(l.id)+'">Read</button>')+'</div>').join('');
    }
    return h;

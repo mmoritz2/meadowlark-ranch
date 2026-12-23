@@ -224,13 +224,14 @@ export function install(G){
   // Ranch Rush presents its own score and medal recap, without a ladder card.
   if(RB0?.ev?.rush){lastRB=null;preFinish=null;capture=null;wasGold=false;return;}
   try{
-   lastRB={id:RB0.ev&&RB0.ev.id,gold:!!RB0.gold,rib:RB0.rib,stars:RB0.stars,acc:+RB0.acc||0,
+   const gold=!!RB0.gold&&G.course.get?.()?.helped!=='easy';   // a round the horse jumped alone for a story is no gold (story-help.js)
+   lastRB={id:RB0.ev&&RB0.ev.id,gold,rib:RB0.rib,stars:RB0.stars,acc:+RB0.acc||0,
     diff:RB0.diff||'open',faults:RB0.faults||0,refusals:RB0.refusals||0,lineOff:+RB0.lineOff||0,at:Date.now()};
    /* Everything the finish pays lands between this hook and the card, from half a dozen packages
       whose sums we have no business re-deriving. Snapshot the wallet here and subtract later. */
    const s=G.save.fresh()||{};
    preFinish={coins:s.coins||0,gems:s.gems||0,keys:s.keys||0,pts:(s.racing&&s.racing.pts)||0,at:Date.now(),horseBefore:captureHorseBefore(RB0.ev)};
-   wasGold=!!RB0.gold; capture=[]; captureAt=Date.now();
+   wasGold=gold; capture=[]; captureAt=Date.now();
   }catch(e){}
  });
  const goldOf=(ev,RB)=>RB?.saved===false?false:!!((RB&&RB.gold)||(lastRB&&lastRB.id===(ev&&ev.id)&&lastRB.gold));

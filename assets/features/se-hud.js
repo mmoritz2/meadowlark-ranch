@@ -449,7 +449,7 @@ body.se-riding-flight #seRidePace,body.se-riding-foot #seRidePace{display:none}
   try{
    const s=G.save.fresh()||{}, h=(s.horses||[])[G.horse.rideIdx()]||{};
    $('seMenuName').textContent=(s.name||s.playerName||'Your ranch');
-   $('seMenuSub').textContent=h.name?('with '+h.name+' '+(G.levelGifts?.titleOf(h)||'')).trim()+' · Lv '+(h.level||1):'';
+   $('seMenuSub').textContent=h.name?('with '+h.name+' · Lv '+(h.level||1)):'';
   }catch(e){}
  }
 

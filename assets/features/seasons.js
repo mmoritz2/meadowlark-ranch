@@ -276,7 +276,7 @@ export function install(G){
   finally{ applyPassLayer(); }
   for(const o of out)if(o.prizes.length){
    const txt=o.prizes.map(r=>tierLabel(r,o.sid)).filter(x=>x&&x!=='—');
-   s.inbox=s.inbox||[]; s.inbox.push({t:Date.now(),kind:'gift',text:'🎟️ Your last row of prizes ended on tier '+o.tier+'. You had not picked up everything, so here it is, all of it yours: '+txt.join(' · ')+'.'});
+   s.inbox=s.inbox||[]; s.inbox.push({id:'row-'+o.key,t:Date.now(),from:'Meadowlark Ranch',title:'🎟️ Prizes from your last row',body:'Your last row of prizes ended on tier '+o.tier+'. You had not picked up everything, so here it is, all of it yours: '+txt.join(' · ')+'.',r:null,open:null,claimed:false});
   }
   return out;
  }

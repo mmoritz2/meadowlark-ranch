@@ -400,7 +400,7 @@ export function install(G){
   const tag=key+':'+(period||'once'); if(s.roster.exclusives[tag])return null;
   s.roster.exclusives[tag]=Date.now();
   const h=G.horse.grantHorse(s,key,{src:'exclusive',bond:30,extra:{exclusive:why||G.horse.breedSrc(b)}});
-  s.inbox=s.inbox||[]; s.inbox.push({t:Date.now(),kind:'horse',text:(why||'An exclusive horse')+': '+h.name+' the '+b[1]+' has come to the ranch.'});
+  s.inbox=s.inbox||[]; s.inbox.push({id:'horse-'+h.id+'-'+tag,t:Date.now(),from:'Meadowlark Ranch',title:'🐴 '+h.name+' has come to the ranch',body:(why||'An exclusive horse')+': '+h.name+' the '+b[1]+'.',r:null,open:null,claimed:false});
   return h;
  }
  function grantSeasonHorse(s,role){
@@ -412,7 +412,7 @@ export function install(G){
   const all=T.SEASONS.map(d=>d.id), at=all.indexOf(R.id), list=all.slice(at).concat(all.slice(0,at)).map(id=>seasonHorses(id)[role]).filter(Boolean);
   const key=list.find(k=>!have(k));
   if(key)return grantExclusive(s,key,R.period,why);
-  G.money.payReward(s,{g:10}); s.inbox=s.inbox||[]; s.inbox.push({t:Date.now(),kind:'gift',text:'🎟️ You already have every '+role+' horse of the four seasons. Here are 10💎 instead.'});
+  G.money.payReward(s,{g:10}); s.inbox=s.inbox||[]; s.inbox.push({id:'horses-'+role+'-'+R.period,t:Date.now(),from:'Meadowlark Ranch',title:'🎟️ 10💎 for you',body:'You already have every '+role+' horse of the four seasons. Here are 10💎 instead.',r:null,open:null,claimed:false});
   return null;
  }
 

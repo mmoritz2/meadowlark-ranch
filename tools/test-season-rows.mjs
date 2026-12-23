@@ -39,7 +39,7 @@ ok('an old save opened again after the row has ended is paid what it had reached
  const free=[{g:2},{c:280}],bloomGold=[{c:250},{g:2},{c:300,tok:8},{k:1},{g:3},{c:350},{k:2},{g:3,tok:10},{c:400},{k:2},{g:4}];
  const sum=k=>[...free,...bloomGold].reduce((a,r)=>a+(r[k]||0),0);
  assert.equal(s.coins-1000,sum('c'));assert.equal(s.gems-7,sum('g'));assert.equal(s.keys-2,sum('k'));assert.equal(s.tokens.n-33,sum('tok'));
- assert.ok(s.inbox.some(m=>/tier 11/.test(m.text)));assert.ok(v.said.length===0||true);
+ assert.ok(s.inbox.some(m=>m.title&&m.from&&/tier 11/.test(m.body)));assert.ok(v.said.length===0||true);
  const again=visit(s);assert.deepEqual(purse(again.save),purse(s));
  clock.set(2027,0,7,10);assert.deepEqual(purse(visit(again.save).save),purse(s));
 });
@@ -63,7 +63,7 @@ ok('the second row of a season brings a horse she does not have yet, and never a
  clock.set(2026,11,22);let v=visit(newSave());const got=[];
  for(let i=0;i<5;i++){v.add(4500);v.claim(29);const s=v.save;got.push(s.horses.length>got.length+1?s.horses.at(-1).breed:'gems');clock.add(28);const g=s.gems;v=visit(s);}
  assert.equal(got[0],'snowlark');assert.equal(new Set(got.slice(0,4)).size,4);assert.equal(got[4],'gems');
- assert.ok(v.save.inbox.some(m=>/10💎 instead/.test(m.text)));
+ assert.ok(v.save.inbox.some(m=>m.title&&m.from&&/10💎 instead/.test(m.body)));
 });
 ok('the clock forward and back gives nothing and takes nothing',()=>{
  clock.set(2026,11,22,12);let v=visit(newSave());v.add(1000);for(const i of [0,1,2,3,4,5])v.claim(i);

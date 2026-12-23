@@ -376,7 +376,7 @@ export function install(G){
    const quest=G.quest,mission=quest?.STORY?.[quest.storyIdx?.()];
    $('semGoal').textContent=String(mission?.label||goal.at(-1)||'Take the long way home.').replace(/\{name\}/g,s.story?.name||'the grey mare');
    $('semChapter').textContent=mission?.ch||(goal.length>2?goal.slice(1,-1).join(' · '):'There is always another trail to discover.');
-   $('semRidden').textContent=h.name?'In the saddle with '+h.name:'Welcome to the valley';
+   $('semRidden').textContent=h.name?('In the saddle with '+h.name+' '+(G.levelGifts?.titleOf(h)||'')).trim():'Welcome to the valley';
    if(!hero.querySelector('.sem-hero-art>img'))hero.querySelector('.sem-hero-art').innerHTML=ranchScene();
   }
   new MutationObserver(()=>{if(menu.classList.contains('on')){category='home';search='';input.value='';dressTiles();paintHead();body.scrollTop=0;}}).observe(menu,{attributes:true,attributeFilter:['class']});
