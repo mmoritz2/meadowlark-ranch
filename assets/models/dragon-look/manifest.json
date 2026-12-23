@@ -1,0 +1,533 @@
+{
+ "schemaVersion": 1,
+ "tool": "tools/dragon-look/build.py",
+ "original": "Scales, plates, horns, crest, wings, tail, pictures and shaping: original work for this game",
+ "dependsOn": "WildMesh 3D horse mesh, skeleton, weights, eyes and tack, CC BY-NC 4.0 (to be replaced; every dragon part is placed by landmarks and can be drawn again on another horse body)",
+ "sourceSha256": "b188f5ea0c985c673c678daebf5e36daa1147a18693cec15ecc1bca439740a07",
+ "file": "./models/dragon-look/dragon-horse.bin",
+ "sha256": "8abb3cb2e88d8a23f87fc9b708f609944dfc9f5ede1a40806428622168e3704d",
+ "byteLength": 3076780,
+ "meshes": [
+  {
+   "meshIndex": 0,
+   "name": "Horse.001_M_Body_0",
+   "vertexCount": 16159,
+   "positionDelta": {
+    "byteOffset": 0,
+    "count": 48477,
+    "scale": 0.00026762499592104436
+   },
+   "normalDelta": {
+    "byteOffset": 96956,
+    "count": 48477,
+    "scale": 6.0091456726895085e-05
+   }
+  },
+  {
+   "meshIndex": 1,
+   "name": "Horse.001_M_Eye_0",
+   "vertexCount": 2028,
+   "positionDelta": {
+    "byteOffset": 193912,
+    "count": 6084,
+    "scale": 2.8739698861652397e-05
+   },
+   "normalDelta": {
+    "byteOffset": 206080,
+    "count": 6084,
+    "scale": 2.9322810450897546e-06
+   }
+  },
+  {
+   "meshIndex": 3,
+   "name": "Horse.001_M_Saddle2_0",
+   "vertexCount": 13895,
+   "positionDelta": {
+    "byteOffset": 218248,
+    "count": 41685,
+    "scale": 0.00024167085475867823
+   },
+   "normalDelta": {
+    "byteOffset": 301620,
+    "count": 41685,
+    "scale": 6.080642996777611e-05
+   }
+  },
+  {
+   "meshIndex": 4,
+   "name": "Horse.001_M_Saddle1_0",
+   "vertexCount": 5092,
+   "positionDelta": {
+    "byteOffset": 384992,
+    "count": 15276,
+    "scale": 0.00011014481902473164
+   },
+   "normalDelta": {
+    "byteOffset": 415544,
+    "count": 15276,
+    "scale": 1.5913145605851193e-05
+   }
+  }
+ ],
+ "skin": {
+  "meshIndex": 0,
+  "vertices": {
+   "byteOffset": 446096,
+   "count": 1561
+  },
+  "joints": {
+   "byteOffset": 449220,
+   "count": 6244
+  },
+  "weights": {
+   "byteOffset": 461708,
+   "count": 6244
+  }
+ },
+ "body": {
+  "uv": {
+   "byteOffset": 474196,
+   "count": 32318
+  },
+  "part": {
+   "byteOffset": 538832,
+   "count": 64636
+  },
+  "cut": {
+   "byteOffset": 603468,
+   "count": 870
+  }
+ },
+ "eyes": {
+  "meshIndex": 1,
+  "look": {
+   "byteOffset": 3060556,
+   "count": 8112
+  }
+ },
+ "armour": {
+  "all": {
+   "vertexCount": 31168,
+   "min": [
+    -24.985684541576735,
+    4.432303665152863,
+    -149.16050956183213
+   ],
+   "max": [
+    25.06318708905113,
+    205.0298950438629,
+    143.3152461529602
+   ],
+   "position": {
+    "byteOffset": 605208,
+    "count": 93504
+   },
+   "normal": {
+    "byteOffset": 792216,
+    "count": 124672
+   },
+   "uv": {
+    "byteOffset": 916888,
+    "count": 62336
+   },
+   "part": {
+    "byteOffset": 1041560,
+    "count": 124672
+   },
+   "joints": {
+    "byteOffset": 1166232,
+    "count": 124672
+   },
+   "weights": {
+    "byteOffset": 1415576,
+    "count": 124672
+   },
+   "index": {
+    "byteOffset": 1540248,
+    "count": 114297
+   },
+   "far": {
+    "byteOffset": 1768844,
+    "count": 26148
+   }
+  },
+  "crest:fork": {
+   "vertexCount": 4431,
+   "min": [
+    -3.916009346066969,
+    187.4326419146248,
+    49.24703009857944
+   ],
+   "max": [
+    3.2826558580848766,
+    219.9679641001645,
+    106.14152431035531
+   ],
+   "position": {
+    "byteOffset": 1821140,
+    "count": 13293
+   },
+   "normal": {
+    "byteOffset": 1847728,
+    "count": 17724
+   },
+   "uv": {
+    "byteOffset": 1865452,
+    "count": 8862
+   },
+   "part": {
+    "byteOffset": 1883176,
+    "count": 17724
+   },
+   "joints": {
+    "byteOffset": 1900900,
+    "count": 17724
+   },
+   "weights": {
+    "byteOffset": 1936348,
+    "count": 17724
+   },
+   "index": {
+    "byteOffset": 1954072,
+    "count": 17766
+   },
+   "far": {
+    "byteOffset": 1989604,
+    "count": 2637
+   }
+  },
+  "crest:lance": {
+   "vertexCount": 5496,
+   "min": [
+    -3.916009346066969,
+    187.4326419146248,
+    49.24703009857944
+   ],
+   "max": [
+    3.2826558580848766,
+    219.9882082149303,
+    106.14152431035531
+   ],
+   "position": {
+    "byteOffset": 1994880,
+    "count": 16488
+   },
+   "normal": {
+    "byteOffset": 2027856,
+    "count": 21984
+   },
+   "uv": {
+    "byteOffset": 2049840,
+    "count": 10992
+   },
+   "part": {
+    "byteOffset": 2071824,
+    "count": 21984
+   },
+   "joints": {
+    "byteOffset": 2093808,
+    "count": 21984
+   },
+   "weights": {
+    "byteOffset": 2137776,
+    "count": 21984
+   },
+   "index": {
+    "byteOffset": 2159760,
+    "count": 22032
+   },
+   "far": {
+    "byteOffset": 2203824,
+    "count": 2586
+   }
+  },
+  "crest:lyre": {
+   "vertexCount": 5141,
+   "min": [
+    -3.9685110998407582,
+    187.4326419146248,
+    49.24703009857944
+   ],
+   "max": [
+    3.2826558580848766,
+    220.08728450416746,
+    106.14152431035531
+   ],
+   "position": {
+    "byteOffset": 2208996,
+    "count": 15423
+   },
+   "normal": {
+    "byteOffset": 2239844,
+    "count": 20564
+   },
+   "uv": {
+    "byteOffset": 2260408,
+    "count": 10282
+   },
+   "part": {
+    "byteOffset": 2280972,
+    "count": 20564
+   },
+   "joints": {
+    "byteOffset": 2301536,
+    "count": 20564
+   },
+   "weights": {
+    "byteOffset": 2342664,
+    "count": 20564
+   },
+   "index": {
+    "byteOffset": 2363228,
+    "count": 20610
+   },
+   "far": {
+    "byteOffset": 2404448,
+    "count": 2679
+   }
+  },
+  "horns:fork": {
+   "vertexCount": 4982,
+   "min": [
+    -24.068970346106664,
+    203.1359233705642,
+    70.08149672039022
+   ],
+   "max": [
+    19.992157119008535,
+    244.08540095383177,
+    121.68846677114958
+   ],
+   "position": {
+    "byteOffset": 2409808,
+    "count": 14946
+   },
+   "normal": {
+    "byteOffset": 2439700,
+    "count": 19928
+   },
+   "uv": {
+    "byteOffset": 2459628,
+    "count": 9964
+   },
+   "part": {
+    "byteOffset": 2479556,
+    "count": 19928
+   },
+   "joints": {
+    "byteOffset": 2499484,
+    "count": 19928
+   },
+   "weights": {
+    "byteOffset": 2539340,
+    "count": 19928
+   },
+   "index": {
+    "byteOffset": 2559268,
+    "count": 20406
+   },
+   "far": {
+    "byteOffset": 2600080,
+    "count": 3000
+   }
+  },
+  "horns:lance": {
+   "vertexCount": 6020,
+   "min": [
+    -21.09636631976843,
+    196.89230032678523,
+    68.0690709585133
+   ],
+   "max": [
+    16.74487251584748,
+    231.43082021744223,
+    120.8915567535795
+   ],
+   "position": {
+    "byteOffset": 2606080,
+    "count": 18060
+   },
+   "normal": {
+    "byteOffset": 2642200,
+    "count": 24080
+   },
+   "uv": {
+    "byteOffset": 2666280,
+    "count": 12040
+   },
+   "part": {
+    "byteOffset": 2690360,
+    "count": 24080
+   },
+   "joints": {
+    "byteOffset": 2714440,
+    "count": 24080
+   },
+   "weights": {
+    "byteOffset": 2762600,
+    "count": 24080
+   },
+   "index": {
+    "byteOffset": 2786680,
+    "count": 26184
+   },
+   "far": {
+    "byteOffset": 2839048,
+    "count": 3048
+   }
+  },
+  "horns:lyre": {
+   "vertexCount": 5430,
+   "min": [
+    -20.81751512114588,
+    203.302353799686,
+    58.12343459695547
+   ],
+   "max": [
+    16.534404499318683,
+    246.52448998711753,
+    121.66883552273883
+   ],
+   "position": {
+    "byteOffset": 2845144,
+    "count": 16290
+   },
+   "normal": {
+    "byteOffset": 2877724,
+    "count": 21720
+   },
+   "uv": {
+    "byteOffset": 2899444,
+    "count": 10860
+   },
+   "part": {
+    "byteOffset": 2921164,
+    "count": 21720
+   },
+   "joints": {
+    "byteOffset": 2942884,
+    "count": 21720
+   },
+   "weights": {
+    "byteOffset": 2986324,
+    "count": 21720
+   },
+   "index": {
+    "byteOffset": 3008044,
+    "count": 22986
+   },
+   "far": {
+    "byteOffset": 3054016,
+    "count": 3270
+   }
+  }
+ },
+ "dragons": {
+  "emberdrake": [
+   "horns:lyre",
+   "crest:lyre"
+  ],
+  "verdant": [
+   "horns:fork",
+   "crest:fork"
+  ],
+  "frostdrake": [
+   "horns:lance",
+   "crest:lance"
+  ]
+ },
+ "pictures": {
+  "relief": {
+   "file": "./models/dragon-look/relief.webp",
+   "sha256": "933b41b6315f10854d0f6f121753cb3805b3eacb16f3be8e96b866deb2c6caab",
+   "size": 2048
+  },
+  "mask": {
+   "file": "./models/dragon-look/mask.webp",
+   "sha256": "7afc813a674acf552f118dd7d1f6b61d9b592d20e0fa132ba1be77367b52008c",
+   "size": 1024
+  },
+  "web": {
+   "file": "./models/dragon-look/web.webp",
+   "sha256": "61604df13ab201093baf303e4fbe2980ac807d54d43d25cee02d0bc6ee84f9f6",
+   "size": 512
+  }
+ },
+ "relief": {
+  "size": 2048,
+  "dotsPerMetre": 755.2
+ },
+ "armChart": [
+  0.9610375000000003,
+  3.3306690738754696e-16,
+  -0.6172875000000004,
+  0.9335937500000004,
+  0.054759375000000145,
+  2.4090671820867067e-17
+ ],
+ "carriage": {
+  "neck_01_014": 15,
+  "neck_02_015": 9,
+  "neck_03_016": 1,
+  "neck_04_017": -8,
+  "neck_05_018": -11,
+  "head_019": -18
+ },
+ "sourceSeat": [
+  6.225790382362317e-09,
+  1.7400618905939824,
+  1.6723847258328195
+ ],
+ "wing": {
+  "bone": "spine_04_012",
+  "from": [
+   99.56052697769465,
+   -8.20282465040278,
+   -4.518847426998878,
+   0.0,
+   8.269973273105524,
+   99.64877663574573,
+   1.3193719872370497,
+   0.0,
+   4.394750289260392,
+   -1.6872718335599588,
+   99.88916265863404,
+   0.0,
+   -13.958572664724697,
+   -0.9694099517700777,
+   -8.83509860939612,
+   1.0
+  ]
+ },
+ "breath": {
+  "bone": "head_019",
+  "from": [
+   99.55766352793192,
+   -1.4292678248886677,
+   -9.28699116611737,
+   0.0,
+   -1.4390905752550631,
+   95.35130662553588,
+   -30.101618502710064,
+   0.0,
+   9.285544224612204,
+   30.102030347199133,
+   94.90868381710945,
+   0.0,
+   -1.7747334229951608,
+   -29.568515504400754,
+   85.07755025380166,
+   1.0
+  ],
+  "origin": [
+   -0.02879222063405041,
+   1.831084219654263,
+   0.9352909991900471
+  ],
+  "direction": [
+   -0.009912090554282858,
+   -0.9127238808908312,
+   0.40845669013057373
+  ]
+ }
+}
