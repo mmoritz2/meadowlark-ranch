@@ -1,7 +1,7 @@
 import {isBasicRidingTack,withBasicTackConstruction} from './basic-riding-tack.mjs?v=starter-tack-2';
 import {longManeOf,headstallLine,restingReinLine} from './tack-long-mane.mjs?v=pegasus-2';
 import {applyTackSurface} from './tack-surface.js?v=tack-surface-1';
-import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=mount-frame-reins-20261008-single-subtree-1-proud-wings-2-dragon-horse-5';
+import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=mount-frame-reins-20261008-single-subtree-1-proud-wings-2-dragon-horse-5-akhal-1';
 /* Fitted collection tack. Every design is geometry, cloth and hardware; the
  * horse's hidden native rig keeps its seat/IK contacts. Equipped pieces
  * share the existing skin, weights and animations without altering any bones.
@@ -129,17 +129,18 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
  // contact foundation, even when its visible parts are unequipped. Fixed section origins prevent neck/leg
  // islands from moving the cloth coordinate frame from one row to the next.
  function saddleBack(z,angle,lift){return back(z,angle,lift);}
- const headSurface=smoothSurface(.025,fi=>section(headMuzzle.clone().lerp(headPoll,fi),headAxis,headSide,headFront,(p,i)=>p.y>headMuzzle.y-.15&&p.z>headMuzzle.z-.58&&weights[i].indices.some((n,j)=>weights[i].values[j]>.25&&/head|jaw|lip|nose/i.test(source.skeleton.bones[n].name))),4);
+ const headBones=rig.profile?.tackFit?.headBones?RegExp(rig.profile.tackFit.headBones,'i'):/head|jaw|lip|nose/i;
+ const headSurface=smoothSurface(.025,fi=>section(headMuzzle.clone().lerp(headPoll,fi),headAxis,headSide,headFront,(p,i)=>p.y>headMuzzle.y-.15&&p.z>headMuzzle.z-.58&&weights[i].indices.some((n,j)=>weights[i].values[j]>.25&&headBones.test(source.skeleton.bones[n].name))),4);
  function head(f,angle,lift=.013){return headSurface(f,angle,lift,headSide,headFront)||headMuzzle.clone().lerp(headPoll,f).addScaledVector(headSide,Math.sin(angle)*.10).addScaledVector(headFront,Math.cos(angle)*.07);}
  // GLTFLoader sanitizes reserved dots in artist joint names (FL.pastern ->
  // FLpastern). Use the same canonical lookup as the artist motion controller.
  const jointKey=name=>name.replace(/[.\s]/g,''),jointMap=new Map(source.skeleton.bones.map(b=>[jointKey(b.name),b]));
  const legSections=new Map(),findBone=names=>names.map(name=>jointMap.get(jointKey(name))).find(Boolean),bonePoint=bone=>bone?mount.worldToLocal(bone.getWorldPosition(V())):null;
  const legFrames=[
-  [['fingers_01_l_0187','BN_L_Hand_041_042','FL.pastern'],['hand_l_0206','BN_l_Forearm_040_041','FL.cannon']],
-  [['fingers_01_r_0273','BN_R_Hand_046_048','FR.pastern'],['hand_r_0272','BN_R_Forearm_045_047','FR.cannon']],
-  [['toes_01_l_0408','BN_L_Foot_054_057','HL.pastern','RL.pastern'],['foot_l_0407','BN_L_HorseLink_053_056','HL.cannon','RL.cannon']],
-  [['toes_01_r_0477','BN_R_Foot_00_063','HR.pastern','RR.pastern'],['foot_r_0476','BN_R_HorseLink_058_062','HR.cannon','RR.cannon']],
+  [['fingers_01_l_0187','BN_L_Hand_041_042','FL.pastern','DEF-fore_pastern.L'],['hand_l_0206','BN_l_Forearm_040_041','FL.cannon','DEF-metacarpus.L']],
+  [['fingers_01_r_0273','BN_R_Hand_046_048','FR.pastern','DEF-fore_pastern.R'],['hand_r_0272','BN_R_Forearm_045_047','FR.cannon','DEF-metacarpus.R']],
+  [['toes_01_l_0408','BN_L_Foot_054_057','HL.pastern','RL.pastern','DEF-hind_pastern.L'],['foot_l_0407','BN_L_HorseLink_053_056','HL.cannon','RL.cannon','DEF-metatarsus.L']],
+  [['toes_01_r_0477','BN_R_Foot_00_063','HR.pastern','RR.pastern','DEF-hind_pastern.R'],['foot_r_0476','BN_R_HorseLink_058_062','HR.cannon','RR.cannon','DEF-metatarsus.R']],
  ].map(([lower,upper],i)=>{const lowerBone=findBone(lower),upperBone=findBone(upper),low=bonePoint(lowerBone)||V(i%2?-.12:.12,floor+.18,i<2?.45:-.62),high=bonePoint(upperBone)||low.clone().add(V(0,.34,0)),axis=high.clone().sub(low).normalize(),u=V(1,0,0).addScaledVector(axis,-axis.x).normalize(),v=V().crossVectors(u,axis).normalize();const branch=upperBone?.parent,ownedBones=new Set();if(nativeHorse&&branch)branch.traverse(b=>{if(b.isBone)ownedBones.add(source.skeleton.bones.indexOf(b));});return {low,high,axis,u,v,ownedBones,lower:lowerBone?.name||null,upper:upperBone?.name||null};});
  stats.legFit={resolvedEndpoints:legFrames.reduce((n,f)=>n+!!f.lower+!!f.upper,0),frames:legFrames.map(f=>({lower:f.lower,upper:f.upper})),fallbackSections:0};
  function leg(legIndex,t,angle,lift=.012){const f=legFrames[legIndex],ti=Math.round(t*100)/100,id=legIndex+':'+ti;let s=legSections.get(id);if(!legSections.has(id)){const center=f.low.clone().lerp(f.high,ti);s=section(center,f.axis,f.u,f.v,(p,i)=>{const d=p.clone().sub(center);return Math.abs(d.dot(f.u))<(nativeHorse?.105:.13)&&Math.abs(d.dot(f.v))<(nativeHorse?.105:.13)&&(!nativeHorse||weights[i].indices.some((bone,k)=>weights[i].values[k]>.12&&f.ownedBones.has(bone)));});legSections.set(id,s);if(!s)stats.legFit.fallbackSections++;}return s?s.sample(angle,lift):f.low.clone().lerp(f.high,t).addScaledVector(f.u,Math.sin(angle)*.06).addScaledVector(f.v,Math.cos(angle)*.06);}
@@ -380,8 +381,8 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   }
  }
  function bridle(d,mat){
-  const profile=d.profile,n=35,brow=[];for(let i=0;i<n;i++){const t=i/(n-1),a=(t*2-1)*1.52,q=clamp((Math.abs(a)-.42)/.93,0,1),low=rig.profile?.tackFit?.browDrop||0,drop=low?low*(1-q*q*(3-2*q)):profile==='crescent'?.12*Math.sin(t*Math.PI):profile==='crown'?-.040*Math.sin(t*Math.PI):0;   // below the horns of a head that has them
-   brow.push(head(.84-drop,a,.026));}
+  const profile=d.profile,n=35,brow=[],browLift=rig.profile?.tackFit?.browLift||.026;for(let i=0;i<n;i++){const t=i/(n-1),a=(t*2-1)*1.52,q=clamp((Math.abs(a)-.42)/.93,0,1),low=rig.profile?.tackFit?.browDrop||0,drop=low?low*(1-q*q*(3-2*q)):profile==='crescent'?.12*Math.sin(t*Math.PI):profile==='crown'?-.040*Math.sin(t*Math.PI):0;   // below the horns of a head that has them
+   brow.push(head(.84-drop,a,browLift));}
   const normalAt=i=>brow[i].clone().sub(headMuzzle.clone().lerp(headPoll,.84)).normalize();
   patch('bridle',profile+' padded browband',mat.rainbowLeather||mat.leather,n-1,3,(u,v)=>{const i=Math.round(u*(n-1)),width=profile==='crown'?.047:.035;return brow[i].clone().addScaledVector(headAxis,(v-.5)*width);},.006);
   for(const sign of[-1,1])tube('bridle','Browband rolled edge',brow.map(p=>p.clone().addScaledVector(headAxis,sign*.018)),.0038,sign>0?mat.metal:mat.edge);
@@ -393,7 +394,7 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
    patch('bridle','Shaped padded cheekpiece',mat.leather,5,18,(u,v)=>head(.352+v*.50,side*(heart(v)+(u-.5)*wide(v)),.021+.008*Math.sin(v*Math.PI)),.008);
    if(mat.rainbowCloth)patch('bridle','Rainbow cheekpiece inset',mat.rainbowCloth,3,14,(u,v)=>head(.43+v*.30,side*(1.47+(u-.5)*.105),.039),.004);
    tube('bridle','Cheekpiece contrast seam',Array.from({length:22},(_,i)=>{const v=.06+i/21*.88;return head(.352+v*.50,side*(heart(v)+.36*wide(v)),.024+.011*Math.sin(v*Math.PI));}),.0033,mat.edge);
-   const p=head(.65,side*1.49,.040);ornament('bridle',d,mat,p,V(side,0,0),.026);buckle('bridle',mat,head(.80,side*1.49,.042),V(side,0,0),.024,.033);
+   const p=head(.65,side*1.49,.040);ornament('bridle',d,mat,p,V(side,0,0),.026);buckle('bridle',mat,head(.80,side*1.49,browLift+.016),V(side,0,0),.024,.033);
   }
   if(nativeHorse)nativeBridleSupports(d,mat);
   if(!nativeHorse&&!rig.henryRoot&&!tack.bridle){
@@ -520,7 +521,7 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
  function clear(){restingReins=null;delete stats.restingReins;for(const e of nativeFoundations){e.object.geometry=e.geometry;e.object.material=e.material;e.object.visible=e.visible;}nativeFoundations.length=0;for(const o of overrides){o.object.material=o.original;}overrides.length=0;for(const [obj,visible]of hiddenOriginals)obj.visible=visible;hiddenOriginals.clear();for(const mesh of batches)mesh.removeFromParent();batches.length=0;for(const r of resources)r.dispose?.();resources.clear();for(const tex of textures)tex.dispose();textures.clear();group.clear();for(const slot of SLOTS)delete slotGroups[slot];stats.vertices=stats.triangles=stats.meshes=0;stats.pieces={};}
  function apply(designs={}){if(disposed)return api;const nextKey=JSON.stringify(SLOTS.map(slot=>designs[slot]?[slot,designs[slot].catalogId||designs[slot].id,designs[slot].design||designs[slot]]:null));if(nextKey===key)return api;clear();key=nextKey;current=designs;
   let basicBridleMaterial=null;
-  for(const slot of SLOTS){const piece=designs[slot];if(!piece)continue;const d=piece.design||piece;if(!d.profile)continue;withBasicTackConstruction(piece,()=>{const node=new THREE.Group();node.name='Collection '+slot;node.userData.catalogId=piece.catalogId||piece.id;slotGroups[slot]=node;group.add(node);if(nativeHorse&&d.nativeOriginal===true){stats.pieces[slot]={id:piece.catalogId||piece.id,profile:d.profile,nativeOriginal:true,vertices:0,triangles:0};return;}const mat=materials(d),before={v:stats.vertices,t:stats.triangles};({saddle,pad,bridle,shoes})[slot](d,mat);mergeSlot(slot);if(isBasicRidingTack(piece)&&slot==='bridle')basicBridleMaterial=mat.leather;stats.pieces[slot]={id:piece.catalogId||piece.id,profile:d.profile,ornament:d.ornament,fingerprint:tackDesignFingerprint({slot,design:d}),vertices:stats.vertices-before.v,triangles:stats.triangles-before.t};});
+  for(const slot of SLOTS){const piece=designs[slot];if(!piece)continue;const d=piece.design||piece;if(!d.profile)continue;withBasicTackConstruction(piece,()=>{const node=new THREE.Group();node.name='Collection '+slot;node.userData.catalogId=piece.catalogId||piece.id;slotGroups[slot]=node;group.add(node);if(nativeHorse&&d.nativeOriginal===true&&!rig.ownRider){stats.pieces[slot]={id:piece.catalogId||piece.id,profile:d.profile,nativeOriginal:true,vertices:0,triangles:0};return;}const mat=materials(d),before={v:stats.vertices,t:stats.triangles};({saddle,pad,bridle,shoes})[slot](d,mat);mergeSlot(slot);if(isBasicRidingTack(piece)&&slot==='bridle')basicBridleMaterial=mat.leather;stats.pieces[slot]={id:piece.catalogId||piece.id,profile:d.profile,ornament:d.ornament,fingerprint:tackDesignFingerprint({slot,design:d}),vertices:stats.vertices-before.v,triangles:stats.triangles-before.t};});
    if(!nativeHorse&&slot==='saddle')overrideMaterial(rig.henryRoot?.getObjectByName('Object_115')||tack.saddle,d,slot);
    if(!nativeHorse&&slot==='bridle')overrideMaterial(rig.henryRoot?.getObjectByName('Object_12')||tack.bridle,d,slot);
   }

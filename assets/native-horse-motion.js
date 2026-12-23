@@ -188,7 +188,9 @@ export function nativeHorseSpeedLimits(profile,worldScale=1){
   const speed=r.nominalSpeedMps*scale;
   gaitSpeeds[key]=paced&&ridingSpeeds[key]?ridingSpeeds[key]*sizeFactor:profile.nativeTravelSpeeds?.[key]??speed;
   gaitMaxSpeeds[key]=gaitSpeeds[key]*(paced&&ridingSpeeds[key]?1.35:1);
-  gaitRates[key]=paced?(ridingRates[key]||1):(profile.nativePlaybackRates?.[key]||1);
+  // A body that says how fast the ground runs under its own hooves steps at that pace.
+  const step=profile.nativeStepSpeeds?.[key];
+  gaitRates[key]=paced?(step?Math.min(gaitSpeeds[key]/(step*scale),profile.nativeStepRateMax||1.5):ridingRates[key]||1):(profile.nativePlaybackRates?.[key]||1);
  }
  const maxSpeedMps=paced||dragonTravel?Math.max(0,...Object.entries(gaitMaxSpeeds).filter(([k])=>k!=='fly').map(([,v])=>v)):(profile?.nativeMaxSpeedMps||0)*scale;
  return {paced,dragonTravel,cadenceLimit,gaitSpeeds,gaitMaxSpeeds,gaitRates,maxSpeedMps,sizeFactor,contactSpeedMatched:paced||dragonTravel?false:null};

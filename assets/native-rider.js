@@ -28,6 +28,7 @@ function separateComponents(geometry) {
  * select its index buffer. Bareback keeps the headstall; wild hides all tack. */
 export function createNativeTackModes({THREE,rig,mount=rig.scene.parent,collectionOwned=false}={}){
  if(rig?.profile?.nativeKind!=='horse')return null;
+ if(rig.ownRider)return rig.ownRider.modes({THREE,rig,mount,collectionOwned});
  const meshes=[];rig.scene.traverse(o=>{if(o.isSkinnedMesh&&[13895,5092].includes(o.geometry?.attributes.position.count))meshes.push(o);});
  const tack=meshes.find(o=>o.geometry.attributes.position.count===13895),saddle=meshes.find(o=>o.geometry.attributes.position.count===5092);
  if(!tack||!saddle||meshes.length!==2)throw Error('Native Western tack meshes changed');
@@ -85,7 +86,7 @@ export function createNativeTackModes({THREE,rig,mount=rig.scene.parent,collecti
 /* A strap of real leather: four edges, 19 mm wide and 3.4 mm thick, so that it never vanishes when it is seen from its
  * edge. Its flat always lies against the side of the horse (`out`), which turns smoothly wherever the strap runs.
  * `tongue`: the last part of a free end narrows to a rounded point. */
-function ribbon(THREE, group, material, name, width, count=42, tongue=0){
+export function ribbon(THREE, group, material, name, width, count=42, tongue=0){
   const thick=.0034,geometry=new THREE.BufferGeometry(),position=new Float32Array((count+1)*8*3),indices=[];
   // Two points on each edge, one for either face, keep the four faces apart in the light.
   for(let i=0;i<count;i++)for(let k=0;k<4;k++){const a=i*8+k*2,b=a+1,c=a+8,d=b+8;indices.push(a,c,b,b,c,d);}
@@ -238,6 +239,7 @@ function createDraftBarebackBarrel(THREE,rig,mount,seatLocal){
  */
 export function createNativeRiderBridge({THREE,scene,mount,rig,rider,saddleProxy,bitL,bitR,collectionOwned=false}){
   if(rig.profile?.nativeKind!=='horse')throw Error('Native Western rider bridge requires a horse');
+  if(rig.ownRider)return rig.ownRider.bridge({THREE,scene,mount,rig,rider,saddleProxy,bitL,bitR,collectionOwned});
   const seatFollower=rig.nativeSeatFollower||rig.nativeContacts?.seatFollower;
   let tack=rig.nativeContacts?.tack;
   if(!tack)rig.scene.traverse(o=>{if(o.isSkinnedMesh&&o.geometry?.attributes.position.count===13895)tack=o;});

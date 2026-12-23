@@ -1,0 +1,79 @@
+/* What the rider holds on to when the horse is the Akhal-Teke body: seat, stirrup treads, bit, and the reins from the
+ * bit along the neck to her fists. The same names as native-rider.js, for a horse without hidden source tack. */
+import {ribbon} from './native-rider.js?v=mount-frame-reins-20261008';
+
+/** Saddled, bareback or wild, and where she sits without a saddle. */
+export function createAkhalTackModes({THREE,rig,mount=rig.scene.parent,collectionOwned=false}={}){
+ const tack=rig.nativeContacts.tack,skin=rig.skin,follower=rig.nativeSeatFollower,point=new THREE.Vector3(),seat=new THREE.Vector3(),bareIds=[];
+ let mode='saddled',disposed=false;
+ if(mount){
+  rig.scene.updateWorldMatrix(true,true);follower.getWorldPosition(seat);mount.worldToLocal(seat);
+  const scale=Math.max(.01,mount.getWorldScale(new THREE.Vector3()).y),near=[];
+  for(let i=0;i<skin.geometry.attributes.position.count;i++){skin.getVertexPosition(i,point);point.applyMatrix4(skin.matrixWorld);mount.worldToLocal(point);
+   if(Math.abs(point.x-seat.x)<.075/scale&&Math.abs(point.z-seat.z)<.10/scale&&point.y>seat.y-.30/scale&&point.y<seat.y+.08/scale)near.push([point.y,i]);}
+  near.sort((a,b)=>b[0]-a[0]);for(const [,i]of near.slice(0,8))bareIds.push(i);
+ }
+ function barebackSeatLocal(){
+  if(!mount)return null;rig.scene.updateWorldMatrix(true,false);rig.scene.updateMatrixWorld(true);seat.set(0,0,0);
+  if(bareIds.length){for(const i of bareIds){skin.getVertexPosition(i,point);point.applyMatrix4(skin.matrixWorld);seat.add(mount.worldToLocal(point));}seat.multiplyScalar(1/bareIds.length);}
+  else{follower.getWorldPosition(seat);mount.worldToLocal(seat);seat.y-=.088;}
+  return seat.clone();
+ }
+ return {sourceGeometry:tack.geometry,tack,barebackSeatLocal,collectionOwned,
+  setMode(value){if(disposed||!['saddled','bareback','wild'].includes(value))return false;mode=value;return true;},setLiveReins(){},get mode(){return mode;},
+  inspect(){return {mode,collectionOwned,saddleVisible:false,bridleVisible:false,reinsVisible:false,sourceReinsVisible:false,triangles:0,bridleTriangles:0,sourceTriangles:0,sourceGeometryPreserved:true,barebackSeat:barebackSeatLocal()?.toArray()||null,barebackSeatVertices:bareIds.slice()};},
+  dispose(){disposed=true;}};
+}
+
+/** Two straps from the bit past the outside of the neck to her hands. */
+function createReins({THREE,scene,rig,mount,rider,contact}){
+ const group=new THREE.Group();group.name='Akhal leather reins';scene.add(group);
+ const leather=new THREE.MeshStandardMaterial({color:0x512810,roughness:.82,metalness:0,side:THREE.DoubleSide}),skin=rig.skin,p=new THREE.Vector3(),sides={};
+ // Places on the outside of the neck that the strap must pass: found once on the standing horse, then they move with the skin.
+ rig.scene.updateWorldMatrix(true,true);const local=[];for(let i=0;i<skin.geometry.attributes.position.count;i++){skin.getVertexPosition(i,p);local.push(mount.worldToLocal(p.clone().applyMatrix4(skin.matrixWorld)));}
+ const seat=mount.worldToLocal(rig.nativeSeatFollower.getWorldPosition(new THREE.Vector3()));
+ for(const side of ['left','right']){
+  const sign=side==='left'?-1:1,bit=mount.worldToLocal(contact(side)),hand=new THREE.Vector3(sign*.09,seat.y+.24,seat.z+.36),ids=[];
+  for(const t of [.30,.48,.66,.82]){const y=bit.y+(hand.y-bit.y)*t-.02,z=bit.z+(hand.z-bit.z)*t;let best=-1,out=0;for(let i=0;i<local.length;i++){const q=local[i],x=q.x*sign;if(x>out&&Math.abs(q.y-y)<.035&&Math.abs(q.z-z)<.035){out=x;best=i;}}if(best>=0&&out>.05)ids.push(best);}
+  sides[side]={sign,ids,main:ribbon(THREE,group,leather,side+' bit-to-fist rein',.019),loose:ribbon(THREE,group,leather,side+' loose rein end',.019,20,.16),bit:null,hand:null};
+ }
+ const frame=new THREE.Quaternion(),offset=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(frame);
+ function update(){
+  mount.getWorldQuaternion(frame);rider.fitG?.updateMatrixWorld(true);
+  for(const side of ['left','right']){
+   const r=sides[side],sign=r.sign,bit=contact(side),hand=(side==='left'?rider.handL:rider.handR).getWorldPosition(new THREE.Vector3()),knots=[bit];
+   for(const i of r.ids){skin.getVertexPosition(i,p);knots.push(p.clone().applyMatrix4(skin.matrixWorld).add(offset(sign*.016,0,0)));}
+   knots.push(hand.clone().add(offset(sign*.05,-.045,.12)),hand);
+   const out=offset(sign,.12,0).normalize();r.main.update(knots,out);
+   const drop=(x,y,z)=>hand.clone().add(offset(sign*x,y,z));r.loose.update([hand,drop(.012,-.030,-.022),drop(.026,-.095,-.030),drop(.034,-.170,-.022),drop(.038,-.245,-.010)],out);
+   r.bit=bit;r.hand=hand;
+  }
+ }
+ return {group,update,setColor(value){leather.color.set(value||0x512810);},
+  inspect(){const at=a=>a?.toArray()||null;return {sides:Object.fromEntries(Object.entries(sides).map(([k,r])=>[k,{bit:at(r.bit),hand:at(r.hand),mainStart:at(r.main.centerline[0]),mainEnd:at(r.main.centerline.at(-1)),neckPoints:r.ids.length,mainWidthM:r.main.widthM}]))};},
+  dispose(){group.removeFromParent();for(const r of Object.values(sides)){r.main.mesh.geometry.dispose();r.loose.mesh.geometry.dispose();}leather.dispose();}};
+}
+
+export function createAkhalRiderBridge({THREE,scene,mount,rig,rider,saddleProxy,bitL,bitR,collectionOwned=false}){
+ const follower=rig.nativeSeatFollower,contacts=rig.nativeContacts,tack=contacts.tack,modes=createAkhalTackModes({THREE,rig,mount,collectionOwned}),v=new THREE.Vector3();
+ let reins=null,enabled=false,wanted=false,color=null,disposed=false,last=null;
+ const live=()=>{if(disposed)throw Error('Akhal rider bridge disposed');};
+ const mean=range=>{const o=new THREE.Vector3();for(let i=range[0];i<=range[1];i++){tack.getVertexPosition(i,v);o.add(v.applyMatrix4(tack.matrixWorld));}return o.multiplyScalar(1/(range[1]-range[0]+1));};
+ const seatLocal=()=>{live();follower.getWorldPosition(v);return mount.worldToLocal(v.clone());};
+ function updateContacts(){
+  live();rig.scene.updateWorldMatrix(true,false);rig.scene.updateMatrixWorld(true);mount.updateWorldMatrix(true,false);
+  const tread={L:mean(contacts.treadRanges.left),R:mean(contacts.treadRanges.right)},bit={left:mean(contacts.bitRanges.left),right:mean(contacts.bitRanges.right)},own=p=>mount.worldToLocal(p.clone());
+  for(const name of ['L','R']){const stir=saddleProxy?.userData?.stir?.[name];if(stir){stir.parent.updateWorldMatrix(true,false);stir.position.copy(stir.parent.worldToLocal(tread[name].clone()));}}
+  if(bitL)bitL.position.copy(own(bit.right));if(bitR)bitR.position.copy(own(bit.left));   // bitL is the one on +X
+  return last={seat:seatLocal().toArray(),leftTread:own(tread.L).toArray(),rightTread:own(tread.R).toArray(),leftBit:own(bit.left).toArray(),rightBit:own(bit.right).toArray()};
+ }
+ function prepareReins(){live();if(!rider?.sk)return false;if(!reins){reins=createReins({THREE,scene,rig,mount,rider,contact:side=>mean(contacts.bitRanges[side])});reins.group.visible=false;reins.setColor(color);}return true;}
+ return {seatLocal,barebackSeatLocal:modes.barebackSeatLocal,barebackBarrel:null,updateContacts,prepareReins,
+  updateReins(){live();if(!enabled||!wanted||!rider?.sk){if(reins)reins.group.visible=false;return null;}prepareReins();let drawn=true;for(let o=mount;o&&drawn;o=o.parent)drawn=o.visible;reins.group.visible=drawn;if(drawn)reins.update();return true;},
+  setMode(value){live();if(!modes.setMode(value))return false;enabled=value!=='wild';if(reins)reins.group.visible=enabled&&wanted;return true;},
+  setTackVisible(value){live();enabled=!!value&&modes.mode!=='wild';if(reins)reins.group.visible=enabled&&wanted;return true;},
+  showReins(value){live();wanted=!!value;if(reins)reins.group.visible=enabled&&wanted;},
+  setReinColor(value){live();const next=typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:null;if(next===color)return;color=next;reins?.setColor(color);},
+  inspect(){return {kind:'akhalHorse',enabled,...modes.inspect(),reinsWanted:wanted,reinsVisible:!!reins?.group.visible,reinColor:color,contact:last,reins:reins?.inspect()||null,seatFollower:follower.name};},
+  dispose(){if(disposed)return;reins?.dispose();modes.dispose();disposed=true;},get readyForReins(){return !!rider?.sk;},get mode(){return modes.mode;}};
+}
