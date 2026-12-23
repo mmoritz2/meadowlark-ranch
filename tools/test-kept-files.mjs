@@ -98,3 +98,11 @@ test('the tool: a list that does not fit any more is noticed',()=>{
   writeFileSync(join(root,'assets/x.js'),'load("review/live-horse/m.glb")//');writeFileSync(join(root,'assets/y.js'),'');assert.deepEqual(compareLists(one,makeFileList(root)),[['assets/x.js','changed'],['assets/y.js','missing in the list']]);
  }finally{rmSync(root,{recursive:true});}
 });
+
+test('the keeper comes in only after the start: the first visit takes its files the straight way',async()=>{
+ const page=readFileSync(new URL('../assets/kept-files.js',import.meta.url),'utf8');let up=true,asked=[],steps=0;
+ const sw={controller:null,addEventListener(){},removeEventListener(){},startMessages(){},ready:Promise.resolve(),register:async f=>{asked.push([f,up]);throw Error('enough');}};
+ const run=new Function('navigator','location','document','window','sessionStorage','performance','addEventListener','setTimeout','clearTimeout',page);
+ run({serviceWorker:sw},{protocol:'https:',search:'',origin:'https://play.example'},{readyState:'complete',hidden:false,getElementById:id=>id==='load'&&up?{}:null},{},{getItem:()=>null,setItem(){}},{getEntriesByType:()=>[]},()=>{},f=>{if(++steps===5)up=false;setImmediate(f);},()=>{});
+ for(let i=0;i<40;i++)await new Promise(ok=>setImmediate(ok));assert.deepEqual(asked,[['sw.js',false]]);
+});

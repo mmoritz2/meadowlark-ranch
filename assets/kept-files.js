@@ -41,8 +41,9 @@
   }
  }
  async function start(){
-  try{await sw.register('sw.js');await sw.ready;}catch{return;}
+  // On a first visit the worker comes after the start: until then the files take the straight way, which is quicker.
   while(loading())await wait(1000);
+  try{await sw.register('sw.js');await sw.ready;}catch{return;}
   await wait(15000);
   if(!sw.controller)await wait(5000);
   await keep();
