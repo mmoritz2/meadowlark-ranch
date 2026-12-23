@@ -38,10 +38,13 @@ export async function createHomecoming({G,T,land,ui,mats,Art,group,posts,words,s
  /* cameras: three quiet places along the road */
  const L=herd.length,at=(s,side,up,o)=>{const p=along(herd.line,cl(s,0,L));return o.set(p.x-p.tz*side,ground(p.x-p.tz*side,p.z+p.tx*side)+up,p.z+p.tx*side);};
  const lead=()=>herd.horses[0];
+ // beside the road, but with no signpost and no trunk between the eye and the horses
+ const watch=(()=>{let best=M.watch,least=1e9;for(const d of [0,2,-2,4,-4,6,-6,8,-8,10,-10]){const s=M.watch+d;if(s<12||s>L-10)continue;at(s,3.9,0,e2);const views=[s-9,s-3,s+4].map(v=>{const p=along(herd.line,cl(v,0,L)),dx=p.x-e2.x,dz=p.z-e2.z,n=Math.hypot(dx,dz)||1;return [dx/n,dz/n];});
+  let bad=Math.abs(d)*.03;for(const c of W.colliders){const dx=c.x-e2.x,dz=c.z-e2.z,r=Math.hypot(dx,dz);if(c.feast||r>9)continue;if(r<1.6+(c.r||0))bad+=6;for(const v of views)if(dx*v[0]+dz*v[1]>r*.80)bad+=(9-r)/6;}if(bad<least){least=bad;best=s;}}return best;})();
  function shot(t){
   // 1: the empty road going up into the dark. 2: beside a post while they trot by. 3: over the rider's shoulder.
   if(t<7.2){const k=ease(cl(t/7.2));at(L-7+k*2.2,1.7,1.75-.15*k,eye);at(L-34+k*4,0,2.2,look);return 0;}
-  if(t<15.5){const k=cl((t-7.2)/8.3),s=M.watch;at(s,3.9,1.5,eye);const h=lead();look.set(h.x,ground(h.x,h.z)+1.35,h.z);at(s-9,0,1.4,l2);look.lerp(l2,.45);
+  if(t<15.5){const k=cl((t-7.2)/8.3),s=watch;at(s,3.9,1.5,eye);const h=lead();look.set(h.x,ground(h.x,h.z)+1.35,h.z);at(s-9,0,1.4,l2);look.lerp(l2,.45);
    // the first ones pass; the eye goes back to those who follow
    if(k>.34){const f=herd.horses[2],g=herd.horses[4]||f;l2.set((f.x+g.x)/2,(ground(f.x,f.z)+ground(g.x,g.z))/2+1.2,(f.z+g.z)/2);look.lerp(l2,ease(cl((k-.34)/.36))*.9);}return 1;}
   // 4: the camera draws back and up: the rider in the middle, the herd eating, the lights going up the hill behind them.
