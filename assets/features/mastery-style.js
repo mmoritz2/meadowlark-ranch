@@ -208,6 +208,7 @@ export function install(G){
   {id:'drake-wraps',slot:'legs',lbl:'Drake greaves',desc:'Hollowpeak dragon set · dragons only',g:6,dragon:true,col:'#1b1b24',col2:'#b48cff',glow:'#7a4aff'},
  ];
  const accDef=id=>ACC.find(a=>a.id===id);
+ const known=G.net?.words;known?.add('mane',MANE.map(x=>x.id));known?.add('tail',TAIL.map(x=>x.id));known?.add('horseWear',ACC.map(x=>x.id));   // looks other riders may see: ids from these lists only
  /* exclusive fantasy accessories: fx kinds mane|tail|hair (both)|horn|mask */
  const FA=(id,lbl,fx,theme,extra)=>Object.assign({id,lbl,fx,theme},extra||{});
  const FANTASY_ACC={
@@ -233,6 +234,7 @@ export function install(G){
   kestrel:[FA('kestrel-sheen','Kestrel Sheen','hair','sheen'),FA('silver-halo','Silver Halo','brow',null,{col:'#e8f0ff',glow:'#cfe0ff'})],
   _default:[FA('stardust-mane','Stardust Mane','mane','galaxy'),FA('halo-brow','Halo Browband','brow',null,{col:'#ffd97a',glow:'#ffe7a6'})],
  };
+ known?.add('glow',Object.values(FANTASY_ACC).flat().map(x=>x.id));
  const FX_RUNGS=[2,4];
  function fantasyAcc(b){ return (FANTASY_ACC[b]||FANTASY_ACC._default).map((d,i)=>Object.assign({m:FX_RUNGS[i]||4},d)); }
  const fxDef=(b,id)=>fantasyAcc(b).find(d=>d.id===id)||Object.values(FANTASY_ACC).flat().find(d=>d.id===id);

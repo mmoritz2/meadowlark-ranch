@@ -63,10 +63,11 @@ export function install(G){
     there for her head */
  const HAIRSTYLES=RIDER_HAIR.map(h=>({id:h.id,label:h.label,body:h.body}));
  const OUTFITS=RIDER_OUTFITS, EYES=RIDER_EYES;
+ const known=G.net?.words;known?.add('riderHair',RIDER_HAIR.map(h=>h.id));known?.add('outfit',OUTFITS.map(o=>o.id));known?.add('eyes',EYES.map(e=>e.id));known?.add('riderWear',Object.values(RIDER_ACCESSORIES).flat().map(a=>a.id));   // looks other riders may see
  const displayOutfit=(o,body)=>body!=='m'&&o.id==='riding'?{...o,label:'Scarf and jeans',desc:'A scarf top, fitted jeans and lace-up shoes.'}:o;
  const BODIES=[['f','👧 Cowgirl'],['m','👦 Cowboy']];
  const RIDER_NAMES=['Wren','Juniper','Sage','Rowan','Hazel','Finch','Marlow','Tess','Cody','Ellis','Piper','Lark','Reed','Quinn','Bryn','Ash','Fern','Milo','Nell','Otis',
-  'Rosa','Sam','Tally','Indie','Jesse','Kit','Lou','Mack','Nico','Opal','Pip','Remy','Sky','Toby','Una','Vale','Wyatt','Ziggy','Clem','Dune'];
+  'Rosa','Sam','Tally','Indie','Jesse','Kit','Lou','Mack','Nico','Opal','Pip','Remy','Sky','Toby','Una','Vale','Wyatt','Ziggy','Clem','Dune'].filter(n=>!G.net?.isPublicName||G.net.isPublicName(n));   // offer the ones other riders read the same way
  /* ---- season store: themed outfits per season, priced in 🎟️ tokens ------------------- */
  const SEASON_OUTFITS={
   bloom:[{id:'bloom_shirt',slot:'shirt',label:'Blossom blouse',col:'#f2a0c8',cost:30},{id:'bloom_pants',slot:'pants',label:'Petal breeches',col:'#7a4f6a',cost:35},{id:'bloom_helmet',slot:'helmet',label:'Blossom helmet',col:'#ffd6e8',cost:45},{id:'bloom_boots',slot:'boots',label:'Orchard boots',col:'#c9d6a3',cost:25}],

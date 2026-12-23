@@ -155,15 +155,8 @@ body.se-hud #breathBtn.se-act{bottom:calc(222px + env(safe-area-inset-bottom))}
    nothing else. The menus, the market, the wallet, the quest line and the side buttons step out of the way, and
    messages drop below the horse instead of lying across the course readout at the top */
 body.se-course .se-hexbtn,body.se-course #seMenuBtn,body.se-course #seMarketLbl,body.se-course #hud,body.se-course #questTrack,body.se-course #seEmote,
-body.se-course #seWhistle,body.se-course #seMount,body.se-course #photoBtn,body.se-course #seWay,body.se-course #ctx,body.se-course #chatBar,body.se-course #chatTabs{display:none!important}
-/* the chat line sat on the thumbstick (bottom 110px, right over the knob). It goes above the stick's zone, gets a close of
-   its own (and Escape, below), and steps out of the way of an event like everything else above */
-body.se-hud #chatBar{bottom:calc(318px + env(safe-area-inset-bottom))!important;align-items:center;width:min(420px,calc(100vw - 32px))!important}
-body.se-hud #chatBar input{min-width:0}
-body.se-hud #chatTabs{bottom:calc(360px + env(safe-area-inset-bottom))!important}
-#seChatX{flex:none;width:34px!important;height:34px!important;min-width:0!important;min-height:0!important;padding:7px!important;border-radius:50%!important;display:flex;align-items:center;justify-content:center;
- background:var(--se-glass)!important;border:2px solid var(--se-rim)!important;color:var(--se-ink)!important;box-shadow:0 2px 6px rgba(0,0,0,.3)!important;cursor:pointer}
-#seChatX svg{width:100%;height:100%;display:block}
+body.se-course #seWhistle,body.se-course #seMount,body.se-course #photoBtn,body.se-course #seWay,body.se-course #ctx,body.se-course #chatBar{display:none!important}
+/* the phrase bar places itself: assets/phrase-bar.css */
 /* the old touch row (gallop, sprint, trick, jump, emote) was a grid laid over the new jump, emote and whistle. The two it
    duplicates go; the three toggles only a touch screen has stand in one column up the right edge, clear of everything */
 body.se-hud #tJump,body.se-hud #tEmote,body.se-hud #tEmoteBar{display:none!important}
@@ -231,12 +224,6 @@ body.posing #seMarketLbl,body.freecam #seMarketLbl,body.summoning #seMarketLbl{d
  body.se-hud #breathBtn.se-act{bottom:calc(214px + env(safe-area-inset-bottom))}
  body.se-hud.touch #touch{gap:8px;right:calc(16px + env(safe-area-inset-right))!important;bottom:calc(222px + env(safe-area-inset-bottom))!important}
  body.se-hud #touch button{width:48px!important;height:48px!important;font-size:18px!important}
- /* the bar is narrower than the phone (the touch toggles keep the right edge), so its quick emotes drop to a second row
-    under the words, send and close */
- body.se-hud #chatBar{bottom:calc(296px + env(safe-area-inset-bottom))!important;width:calc(100vw - 96px)!important;flex-wrap:wrap;row-gap:6px}
- body.se-hud #chatBar input{flex:1 1 calc(100% - 96px)!important}   /* wide enough that only send and close share its row */
- body.se-hud #chatBar #chatSend{order:1}body.se-hud #chatBar #seChatX{order:2}body.se-hud #chatBar [data-emote]{order:3}
- body.se-hud #chatTabs{bottom:calc(384px + env(safe-area-inset-bottom))!important;width:calc(100vw - 96px)!important}
 }`;
  /* Riding controls stay small until the player asks for more. */
  css.textContent+=`
@@ -314,9 +301,6 @@ body.se-hud:not(.se-course) #toasts{top:calc(64px + env(safe-area-inset-top))!im
 body.se-hud .toast{font-size:12px!important;line-height:1.45!important;padding:10px 12px!important;border-radius:12px!important;box-shadow:0 4px 18px rgba(0,0,0,.16)!important}
 body.se-hud .toast .mk-toast-ico{width:22px;height:22px;font-size:13px}
 body.se-hud .toast.se-passive-notice{display:none!important}
-body.se-hud #chatBar{bottom:calc(238px + env(safe-area-inset-bottom))!important}
-body.se-hud #chatTabs{bottom:calc(282px + env(safe-area-inset-bottom))!important}
-body.se-hud #seChatX{width:44px!important;height:44px!important}
 body.se-hud:is(.freecam,.summoning,.posing) #stickZone{display:none!important}
 body.se-course :is(#seNavPlate,#seQuickToggle,#seQuickPanel,#seGoal){display:none!important}
 @media(max-width:760px){
@@ -617,22 +601,6 @@ body.se-riding-flight #seRidePace,body.se-riding-foot #seRidePace{display:none}
   const t=$('tGal');if(t)t.title=st.actual==='fly'?'Descend':'Run';
  }
  G.on('tick',syncPace);syncPace();
-
- /* ---------------------------------------------------------------- the chat line --------- */
- /* ranch3d's chat input swallows every key (so typing never steers the horse), Escape included, and the bar had no close:
-    once opened it stayed up until the ☰ Chat tile was found again. A capture listener on the input itself runs before
-    that one: Escape shuts the bar and gives the keys back to the game. */
- try{
-  const cb=$('chatBar'), ci=$('chatIn');
-  if(cb&&ci&&!$('seChatX')){
-   const shutChat=()=>{cb.style.display='none';const t=$('chatTabs');if(t)t.style.display='none';try{ci.blur();}catch(e){}};
-   ci.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();shutChat();}},true);
-   const x=document.createElement('button'); x.id='seChatX'; x.type='button'; x.title='Close chat'; x.setAttribute('aria-label','Close chat');
-   x.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
-   x.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();shutChat();});
-   cb.appendChild(x);
-  }
- }catch(e){}
 
  /* ---------------------------------------------------------------- the thumbstick -------- */
  /* ranch3d's stick floats to wherever the thumb lands and lives on after release at that spot.

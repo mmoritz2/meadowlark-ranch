@@ -50,84 +50,77 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('G.social + G.trail exposed',boot.social&&boot.trail);
  check('chat scrollback raised and remote cap scaled',boot.chatLines===30&&boot.remoteMax>=10,{lines:boot.chatLines,cap:boot.remoteMax});
 
- /* ---------- 1. chat-moderation: the filter ---------- */
- const filt=await page.evaluate(()=>{
-  const f=window.__features.social.filter;
-  return {kind:f.clean('kindness and courage 123'),num:f.clean('meet me at 7:30 by the 3 oaks'),
-   rude:f.clean('you idiot'),pad:f.clean('what the f-u-c-k'),grass:f.clean('the grass is classic')};
- });
- check('filter leaves kindness, courage and numbers alone',
-  filt.kind.text==='kindness and courage 123'&&!filt.kind.flagged&&!filt.num.flagged,[filt.kind.text,filt.num.text]);
- check('filter stars a personal attack (soft)',filt.rude.flagged&&filt.rude.level==='soft'&&filt.rude.text.indexOf('*')>0,filt.rude.text);
- check('filter catches a padded word (hard)',filt.pad.flagged&&filt.pad.level==='hard',filt.pad.text);
- check('filter never touches grass/classic',!filt.grass.flagged,filt.grass.text);
-
- /* An inbound rude line is starred in the feed; a blocked rider is silent. */
+ /* ---------- 1. safety: only known words arrive ---------- */
+ /* Typed words from an older game are dropped, a phrase is read; a blocked rider is silent. */
  const mod=await page.evaluate(async()=>{
   const G=window.__features, feed=()=>document.getElementById('chatFeed');
   const topic='srf1/qa/chat';
-  G.net.onMessage(topic,JSON.stringify({id:'troll1',n:'Troll',t:'you idiot'}));
-  const starred=feed().lastChild.textContent;
+  const quiet=feed().children.length;
+  G.net.onMessage(topic,JSON.stringify({id:'troll1',n:'Storm',t:'you idiot'}));
+  const typed=feed().children.length-quiet;
+  G.net.onMessage(topic,JSON.stringify({id:'troll1',n:'Storm',ph:20}));
+  const said=feed().lastChild.textContent;
   const before=feed().children.length;
-  G.social.setBlocked('Troll',true);
-  G.net.onMessage(topic,JSON.stringify({id:'troll1',n:'Troll',t:'hello again'}));
+  G.social.setBlocked('Storm',true);
+  G.net.onMessage(topic,JSON.stringify({id:'troll1',n:'Storm',ph:1}));
   const after=feed().children.length;
-  const blocked=!!G.save.fresh().blocked.Troll;
+  const blocked=!!G.save.fresh().blocked.Storm;
   /* Two different reporters inside ten minutes mutes a rider locally. */
-  G.net.onMessage(topic,JSON.stringify({id:'a1',n:'Ada',t:'',rep:{who:'Rowdy',why:'chat'}}));
-  G.net.onMessage(topic,JSON.stringify({id:'b1',n:'Bo',t:'',rep:{who:'Rowdy',why:'chat'}}));
-  const muted=(G.save.fresh().tempMute||{}).Rowdy>Date.now();
+  G.net.onMessage(topic,JSON.stringify({id:'a1',n:'Ada',t:'',rep:{who:'Pepper',why:'chat'}}));
+  G.net.onMessage(topic,JSON.stringify({id:'b1',n:'Hazel',t:'',rep:{who:'Pepper',why:'chat'}}));
+  const muted=(G.save.fresh().tempMute||{}).Pepper>Date.now();
   const n0=feed().children.length;
-  G.net.onMessage(topic,JSON.stringify({id:'r9',n:'Rowdy',t:'still here'}));
+  G.net.onMessage(topic,JSON.stringify({id:'r9',n:'Pepper',ph:1}));
   const n1=feed().children.length;
-  return {starred,grew:after>before,blocked,muted,mutedSilent:n1===n0};
+  /* A name that is on no list is read as a storybook name, and the block follows the name that is shown. */
+  const line=(m)=>{const n=feed().children.length;G.net.onMessage(topic,JSON.stringify(m));return feed().children.length>n?feed().lastChild.textContent:'';};
+  const shownAs=line({id:'odd1',n:'Zzqx 0612',ph:1}).split(':')[0].trim();
+  G.social.setBlocked(shownAs,true);const oddSilent=!line({id:'odd1',n:'Zzqx 0612',ph:1});
+  return {typed,said,grew:after>before,blocked,muted,mutedSilent:n1===n0,shownAs,oddSilent};
  });
- check('inbound rude line arrives starred',mod.starred.indexOf('*')>0,mod.starred);
+ check('a name on no list is shown as a storybook name, and blocking that name works',!!mod.shownAs&&!/Zzqx|0612/.test(mod.shownAs)&&mod.oddSilent,mod);
+ check('typed words are dropped, a phrase is read',mod.typed===0&&mod.said==='Storm: Well done!',mod);
  check('blocking a rider swallows their chat',mod.blocked&&!mod.grew);
  check('two reports mute a rider for 30 min',mod.muted&&mod.mutedSilent);
 
- /* ---------- 2. text-chat: rooms and slash commands ---------- */
+ /* ---------- 2. the phrase bar and its rooms ---------- */
  const chat=await page.evaluate(()=>{
   const G=window.__features, feed=()=>document.getElementById('chatFeed');
   document.getElementById('chatBtn').click();
-  const tabs=document.getElementById('chatTabs');
-  const tabCount=tabs?tabs.querySelectorAll('[data-room]').length:0;
-  const el=document.getElementById('chatIn');
-  el.value='/help'; document.getElementById('chatSend').onclick();
-  const helpText=Array.from(feed().children).map(c=>c.textContent).join('\n');
+  const bar=document.getElementById('chatBar');
+  const tabCount=bar.querySelectorAll('[data-room]').length,groups=bar.querySelectorAll('[data-tab]').length,fields=bar.querySelectorAll('input,textarea').length;
+  G.phraseBar.close();
   G.social.setRoom('local');
   const room=G.social.room;
   const idx=G.social.regionIdx();
-  G.net.onMessage('srf1/qa/loc/'+idx,JSON.stringify({id:'a2',n:'Ada',t:'hi from here'}));
+  G.net.onMessage('srf1/qa/loc/'+idx,JSON.stringify({id:'a2',n:'Ada',ph:1}));
   const localLine=feed().lastChild.textContent;
-  G.net.onMessage('srf1/qa/loc/'+((idx+1)%11),JSON.stringify({id:'a3',n:'Ada',t:'far away'}));
+  G.net.onMessage('srf1/qa/loc/'+((idx+1)%11),JSON.stringify({id:'a3',n:'Ada',ph:2}));
   const afterFar=feed().lastChild.textContent;
-  G.net.onMessage('srf1/qa/party',JSON.stringify({id:'a4',n:'Ada',t:'party time'}));
+  G.net.onMessage('srf1/qa/party',JSON.stringify({id:'a4',n:'Ada',ph:40}));
   const partyLine=feed().lastChild.textContent;
   /* A whisper addressed to somebody else never shows. */
   const n0=feed().children.length;
-  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'a5',n:'Ada',t:'psst',to:'Someone Else'}));
+  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'a5',n:'Ada',ph:3,to:'Someone Else'}));
   const n1=feed().children.length;
   G.social.setRoom('club');
-  return {tabCount,helpHasW:helpText.indexOf('/w <name>')>=0,cmds:G.social.SLASH.length,
-   room,localLine,afterFar,partyLine,whisperHidden:n1===n0,max:el.maxLength};
+  return {tabCount,groups,fields,
+   room,localLine,afterFar,partyLine,whisperHidden:n1===n0};
  });
- check('four room tabs above the chat bar',chat.tabCount===4,chat.tabCount);
- check('/help lists every slash command',chat.helpHasW&&chat.cmds>=16,chat.cmds);
+ check('three rooms and eight tabs in the phrase bar, nothing to type into',chat.tabCount===3&&chat.groups===8&&chat.fields===0,chat);
  check('room switch writes chatRoom',chat.room==='local');
  check('a Local line is prefixed with its room',chat.localLine.indexOf('📍')===0,chat.localLine);
  check('Local drops chatter from another region',chat.afterFar===chat.localLine,chat.afterFar);
  check('a Party line is prefixed with its room',chat.partyLine.indexOf('🎉')===0,chat.partyLine);
  check("someone else's whisper never shows",chat.whisperHidden);
- check('chat input takes 120 characters',chat.max===120,chat.max);
 
  /* ---------- 3. shared-open-world: a remote rider with height and emote ---------- */
- await pos('q1',{x:5,z:8,y:0.8,fl:0,he:['bow',0],crs:['Cottonwood Preliminary',3,12.5,0],rp:64});
+ await pos('q1',{x:5,z:8,y:0.8,fl:0,he:['bow',0],crs:['Cottonwood Preliminary T',3,12.5,0],rp:64});
  await waitRemote('q1');
  const remote=await page.evaluate(async()=>{
   const G=window.__features;
   G.net.onMessage('srf1/qa/pos',JSON.stringify({id:'q1',n:'Ada',x:5,z:8,h:0,sp:0,b:'bay',y:0.8,fl:0,
-   he:['bow',0],crs:['Cottonwood Preliminary',3,12.5,0],rp:64}));
+   he:['bow',0],crs:['Cottonwood Preliminary T',3,12.5,0],rp:64}));
   await window.advanceTime(600);
   const r=G.horse.remotes.q1;
   const st=JSON.parse(window.render_game_to_text());
@@ -141,19 +134,9 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('remote competition state is replicated',Array.isArray(remote.crs)&&remote.crs[0].indexOf('Cottonwood')===0,remote.crs);
  check('render_game_to_text carries net{} and social{}',remote.netRemotes===1&&remote.social,{r:remote.netRemotes});
 
- /* The Commons toggle swaps the club and keeps the private code. */
- const commons=await page.evaluate(()=>{
-  const G=window.__features;
-  G.save.sync(s=>{s.club='mr-private';s.pubWorld=false;s.clubPriv='';});
-  G.social.setCommons(true);
-  const a=G.save.fresh();
-  G.social.setCommons(false);
-  const b=G.save.fresh();
-  return {on:a.club,priv:a.clubPriv,pub:a.pubWorld,off:b.club,offPub:b.pubWorld,COMMONS:G.social.COMMONS};
- });
- check('the Commons toggle joins the public room',commons.on===commons.COMMONS&&commons.pub===true&&commons.priv==='mr-private',commons);
- check('leaving the Commons restores the private code',commons.off==='mr-private'&&commons.offPub===false,commons);
- await stub();   // setCommons() called netConnect(), which replaced our fake client
+ /* The old open room is closed: no switch, and a save that says otherwise is set back. */
+ const shut=await page.evaluate(()=>{const G=window.__features;G.save.sync(s=>{s.club='meadowlark-commons';s.pubWorld=true;s.clubPriv='mr-private';});const s=G.save.fresh();return {club:s.club,pub:s.pubWorld,sw:typeof G.social.setCommons};});
+ check('the open room is closed and the private code is back',shut.club==='mr-private'&&shut.pub===false&&shut.sw==='undefined',shut);
 
  /* ---------- 4. friends-list ---------- */
  await page.evaluate(()=>{const G=window.__features;for(const k of Object.keys(G.horse.remotes)){G.scene.remove(G.horse.remotes[k].parts.group);delete G.horse.remotes[k];}});
@@ -161,21 +144,21 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  await waitRemote('q2');
  const friends=await page.evaluate(()=>{
   const G=window.__features, mine=G.net.myName();
-  G.save.sync(s=>{s.friends={Ada:true};s.friendReq={in:{Bo:Date.now()},out:{}};});
-  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'c1',n:'Cy',t:'',fr:{k:'req',to:mine}}));
+  G.save.sync(s=>{s.friends={Ada:true};s.friendReq={in:{Hazel:Date.now()},out:{}};});
+  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'c1',n:'Juno',t:'',fr:{k:'req',to:mine}}));
   const req=Object.keys(G.save.fresh().friendReq.in);
-  G.social.sendFriend('Cy','acc');
+  G.social.sendFriend('Juno','acc');
   const nowFriends=Object.keys(G.save.fresh().friends);
   G.social.gotoFriend('Ada');
   const p=JSON.parse(window.render_game_to_text()).player;
   const ach=G.quest.ACHS.find(a=>a.id==='friend1');
   const ach5=G.quest.ACHS.find(a=>a.id==='friend5');
   const st=G.social.friendStatus(G.save.fresh(),'Ada');
-  return {req,nowFriends,x:p.x,z:p.z,ach1:ach&&ach.v({friends:{Ada:true,Cy:true}}),has5:!!ach5,
+  return {req,nowFriends,x:p.x,z:p.z,ach1:ach&&ach.v({friends:{Ada:true,Juno:true}}),has5:!!ach5,
    status:st.k,cap:G.social.FRIEND_MAX};
  });
- check('an inbound friend request lands in friendReq.in',friends.req.indexOf('Cy')>=0,friends.req);
- check('accepting makes them a friend',friends.nowFriends.indexOf('Cy')>=0&&friends.nowFriends.indexOf('Ada')>=0,friends.nowFriends);
+ check('an inbound friend request lands in friendReq.in',friends.req.indexOf('Juno')>=0,friends.req);
+ check('accepting makes them a friend',friends.nowFriends.indexOf('Juno')>=0&&friends.nowFriends.indexOf('Ada')>=0,friends.nowFriends);
  check('ride-to-friend teleports beside them',Math.abs(friends.x-40)<6&&Math.abs(friends.z-40)<6,{x:friends.x,z:friends.z});
  check('friend status reads online for a nearby rider',friends.status==='online',friends.status);
  check('the friend1 achievement counts an object again',friends.ach1===2&&friends.has5,friends.ach1);
@@ -184,8 +167,8 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  /* The panel shows the friends section. */
  const panel=await page.evaluate(()=>{
   const G=window.__features;
-  G.save.sync(s=>{s.friendReq={in:{Bo:Date.now()},out:{}};});
-  document.getElementById('netBtn').click();
+  G.save.sync(s=>{s.friendReq={in:{Hazel:Date.now()},out:{}};});
+  G.ui.openOnline();
   const p=document.getElementById('onlinePanel');
   const txt=p.textContent;
   const hasGoto=!!p.querySelector('[data-fx^="sp:goto:"]');
@@ -195,16 +178,16 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   p.style.display='none';
   return {txt,hasGoto,hasExped,hasPin,hasBlock};
  });
- check('🌐 Club lists friends with a pending request',panel.txt.indexOf('Friends')>0&&panel.txt.indexOf('Bo')>0&&panel.txt.indexOf('wants to be friends')>0);
+ check('🌐 Club lists friends with a pending request',panel.txt.indexOf('Friends')>0&&panel.txt.indexOf('Hazel')>0&&panel.txt.indexOf('wants to be friends')>0);
  check('🌐 Club offers ride-to, block, pins and all six expeditions',panel.hasGoto&&panel.hasBlock&&panel.hasPin&&panel.hasExped);
- check('🌐 Club states there is no human moderation',panel.txt.indexOf('no human moderators')>0);
- check('🌐 Club shows the Commons and the showcase',panel.txt.indexOf('The Commons')>0&&panel.txt.indexOf('Ranch showcase')>0);
+ check('🌐 Club says plainly that no grown-up reads reports',/no grown-up/i.test(panel.txt));
+ check('🌐 Club shows the showcase and no open room',panel.txt.indexOf('The Commons')<0&&panel.txt.indexOf('Ranch showcase')>0);
 
  /* ---------- 5. trail-rides-and-expeditions ---------- */
  const trail=await page.evaluate(async()=>{
   const G=window.__features;
   const coins0=JSON.parse(window.render_game_to_text()).wallet.coins;
-  G.social.startRide([['A',0,5],['B',20,16]],{name:'QA Loop'});
+  G.social.startRide([['A',0,5],['B',20,16]],{name:'Lake ride'});
   const named=G.trail.ride&&G.trail.ride.name;
   G.horse.player.pos.set(0,0,5); await window.advanceTime(260);
   const mid=G.trail.ride?G.trail.ride.idx:-1;
@@ -221,13 +204,13 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   /* An invitation addressed to somebody else is ignored. */
   G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'z1',n:'Zed',t:'',tr:[['A',1,1],['B',2,2]],nm:'Private',to:['Nobody']}));
   const ignored=!G.trail.offer||G.trail.offer.name!=='Private';
-  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'z1',n:'Zed',t:'',tr:[['A',1,1],['B',2,2]],nm:'Open ride'}));
-  const accepted=G.trail.offer&&G.trail.offer.name==='Open ride';
+  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'z1',n:'Zed',t:'',tr:[['A',1,1],['B',2,2]],nm:'Sunset ride'}));
+  const accepted=G.trail.offer&&G.trail.offer.name==='Sunset ride';
   return {named,mid,done,trails:s.stats.trails,coinsCustom:coins1-coins0,
    exped:s2.stats.expeditions,expDone:Object.keys(s2.expDone||{}),coinsExped:coins2-coins1,
    ignored,accepted,exReward:ex.r.c,n:G.social.EXPEDITIONS.length};
  });
- check('a named ride runs and completes',trail.named==='QA Loop'&&trail.mid===1&&trail.done,trail);
+ check('a named ride runs and completes',trail.named==='Lake ride'&&trail.mid===1&&trail.done,trail);
  check('a custom ride pays by distance',trail.trails>=1&&trail.coinsCustom>=80,{coins:trail.coinsCustom,trails:trail.trails});
  check('six expeditions ship',trail.n===6,trail.n);
  check('an expedition pays its own reward',trail.exped===1&&trail.coinsExped>=trail.exReward,{got:trail.coinsExped,want:trail.exReward});
@@ -332,7 +315,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  /* ---------- 9. ranch-showcase ---------- */
  const showcase=await page.evaluate(async()=>{
   const G=window.__features;
-  G.net.onMessage('srf1/qa/ranch/Ada',JSON.stringify({n:'Ada',pts:60,lk:4,rn:'Willow Hollow',
+  G.net.onMessage('srf1/qa/ranch/Ada',JSON.stringify({n:'Ada',pts:60,lk:4,rn:'Clover Farm',
    d:[['haybale',3,7,0],['bench',-2,9,0.7],['lantern',5,4,0]]}));
   const known=!!G.social.ranchData.Ada;
   G.social.startTour('Ada');
@@ -357,7 +340,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  });
  check("a retained ranch topic registers a club mate's build",showcase.known);
  check('a tour rebuilds every piece in the showcase paddock',showcase.meshes===4&&showcase.nearPaddock,showcase.meshes);
- check('the tour HUD names the ranch',showcase.hudShown&&showcase.hudTxt.indexOf('Willow Hollow')>0,showcase.hudTxt);
+ check('the tour HUD names the ranch',showcase.hudShown&&showcase.hudTxt.indexOf('Clover Farm')>0,showcase.hudTxt);
  check('liking is recorded once a week',showcase.liked);
  check('leaving a tour disposes every piece and counts the visit',showcase.left===0&&showcase.tours>=1&&showcase.state===null,showcase);
  check('an inbound like lands on our ranch and on a board',showcase.mine>=1&&showcase.board&&showcase.boardVal===7,showcase);
