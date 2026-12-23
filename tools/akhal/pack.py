@@ -127,7 +127,7 @@ def settle(h, rest, up):
 
 
 def pack(h):
-    g = h.g; w = Writer(); rest = standing(g); fix = straighten(g, rest); rest = apply(fix, rest); level = rest; carry = lambda pace: carriage.turns(g, level, carriage.bends(carriage.PACES[pace]))[0]; rest = carriage.turns(g, level, carriage.bends(1))[1]; h.P, h.N, stood, stood_n = settle(h, level, rest); names = {i: g.name(i) for i in range(len(g.j['nodes']))}; joints = h.joints; roots = [i for i in joints if g.par.get(i) not in joints]; number = {n: k for k, n in enumerate(joints)}; nodes = []
+    g = h.g; w = Writer(); rest = standing(g); fix = straighten(g, rest); rest = apply(fix, rest); level = rest; carry = lambda pace: carriage.turns(g, level, carriage.bends(pace))[0]; rest = carriage.turns(g, level, carriage.bends('stand'))[1]; h.P, h.N, stood, stood_n = settle(h, level, rest); names = {i: g.name(i) for i in range(len(g.j['nodes']))}; joints = h.joints; roots = [i for i in joints if g.par.get(i) not in joints]; number = {n: k for k, n in enumerate(joints)}; nodes = []
     # ground: the lowest point of the standing horse lies on 0
     B = h.bones(rest); P, N = skinned(h.P, h.N, h.J, h.W, B); above = [np.linalg.multi_dot([np.eye(4), g.world(rest)[g.par[r]]]) if r in g.par else np.eye(4) for r in roots]; assert all(np.abs(a - np.eye(4)).max() < 1e-6 for a in above), 'the bones hang under a moved node'
     default = dict(translation=[0, 0, 0], rotation=[0, 0, 0, 1], scale=[1, 1, 1])
@@ -147,7 +147,7 @@ def pack(h):
     def mesh(name, attributes, T, material): meshes.append(dict(name=name, primitives=[dict(attributes=attributes, indices=index(T), material=material)])); counts[name] = len(T)
     # triangles in an order that is kind to the graphics chip: by piece, then along the body
     for name, k in (('AkhalBody', 'near'), ('AkhalBodyMiddle', 'middle'), ('AkhalBodyFar', 'far')): mesh(name, a, z[k], 0)
-    mesh('AkhalEyes', skin_mesh(e := eyes(h)), e['T'], 1); lash = h.parts['Horse_Eyelashes_Mesh']; up = g.world(rest); at = {n: up[g.node(n)][:3, 3] for n in h.names}; tail = locks.home(locks.tail(h.names, at), B); mane = locks.home(locks.mane(stood, stood_n, h.J, h.W), B); mesh('AkhalLashes', skin_mesh(lash), lash['T'], 2); mesh('AkhalTail', skin_mesh(tail), tail['T'], 3); mesh('AkhalMane', skin_mesh(mane), mane['T'], 3); mesh('AkhalTongue', skin_mesh(t := tongue(h)), t['T'], 4)
+    mesh('AkhalEyes', skin_mesh(e := eyes(h)), e['T'], 1); lash = h.parts['Horse_Eyelashes_Mesh']; up = g.world(rest); at = {n: up[g.node(n)][:3, 3] for n in h.names}; tail = locks.home(locks.tail(h.names, at), B); mane = locks.home(locks.mane(stood, stood_n, h.J, h.W, avoid=[i for i, n in enumerate(h.names) if 'ear_' in n]), B); mesh('AkhalLashes', skin_mesh(lash), lash['T'], 2); mesh('AkhalTail', skin_mesh(tail), tail['T'], 3); mesh('AkhalMane', skin_mesh(mane), mane['T'], 3); mesh('AkhalTongue', skin_mesh(t := tongue(h)), t['T'], 4)
     ib = g.get(g.j['skins'][0]['inverseBindMatrices']).reshape(-1, 16); skin = dict(joints=list(range(len(joints))), inverseBindMatrices=w.add(f32(ib), 'MAT4'), name='Akhal'); first = len(nodes)
     for i, m in enumerate(meshes): nodes.append(dict(name=m['name'], mesh=i, skin=0))
     images = []; textures = []

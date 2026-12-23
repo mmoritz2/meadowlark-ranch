@@ -11,7 +11,7 @@ import {AKHAL_BODY_ON,AKHAL_BODY_KEYS} from './akhal-switch.js?v=akhal-1';
 import {createAkhalTackModes,createAkhalRiderBridge} from './akhal-rider.js?v=akhal-1';
 export {AKHAL_BODY_ON,AKHAL_BODY_KEYS};
 
-export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='2';
+export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='3';
 /** Bones, by the names the tack and the head camera ask for. */
 const ALIAS={head_019:'DEF-head',jaw_020:'DEF-jaw',upperarm_l_0204:'DEF-humerusL',upperleg_l_0405:'DEF-femurL',ear_01_l_051:'DEF-ear_01L',ear_01_r_055:'DEF-ear_01R'};
 /** Where the seat is and what hangs from it, in metres of the horse in the game (withers 1.59 m). */
@@ -31,6 +31,8 @@ export function akhalProfile(key,row={}){
   nativeHoofFlex:false,nativeExpressions:false,nativeSupportsJump:true,nativeSupportsGallop:true,
   withersM:AKHAL_FIT.withersM,fitScale:1,fitY:0,displayScale:1,nativeScale:1,nativeTranslation:[0,0,0],nativeSourceSeat:[0,1.5,0],
   nativeHeadBone:'DEF-head',nativeSeatBone:'DEF-spine_02',nativeIdleClip:'Akhal Stand',jointCount:87,bodyVertexCount:0,hairVertexCount:0,tackVertexCount:0,
+  // First person: metres ahead of the seat and above the ground, where the rider's own eyes are, over his high neck.
+  riderEye:[.02,2.28],
   nativeMaxSpeedMps:3,nativeStepSpeeds:STEP,nativeStepRateMax:1.5,tackFit:{crown:1.12,browDrop:.03,browLift:.013,headBones:'head|jaw|lip|muzzle|cheek|brow|lid|chin'},
   // Walk and canter borrow the steps of his trot and his gallop until they have movements of their own; the canter
   // carries the neck high, only the gallop stretches it.

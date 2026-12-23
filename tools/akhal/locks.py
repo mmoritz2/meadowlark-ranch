@@ -39,9 +39,9 @@ def tail(names, at, count=78, seed=3, reach=.50, full=1.):
     return b.done()
 
 
-def mane(P, N, J, W, count=120, long=.135, side=-1, seed=5):
-    """a short fine mane that lies on one side of the neck, and a small forelock"""
-    r = np.random.default_rng(seed); tree = cKDTree(P); z = np.linspace(.56, 1.145, 60); top = []
+def mane(P, N, J, W, count=120, long=.135, side=-1, seed=5, avoid=()):
+    """a short fine mane that lies on one side of the neck, from the withers to just behind the ears; `avoid` = ear bones"""
+    r = np.random.default_rng(seed); ears = np.isin(J, avoid) & (W > .02); keep = ~ears.any(1); P, N, J, W = P[keep], N[keep], J[keep], W[keep]; tree = cKDTree(P); z = np.linspace(.50, 1.005, 60); top = []
     for q in z: m = np.flatnonzero((np.abs(P[:, 2] - q) < .012) & (np.abs(P[:, 0]) < .06) & (P[:, 1] > 1.4)); i = m[np.argmax(P[m, 1])]; top.append(P[i])
     top = np.array(top); k = np.ones(9) / 9; pad = np.pad(top, ((4, 4), (0, 0)), 'edge'); top = np.stack([np.convolve(pad[:, j], k, 'valid') for j in range(3)], 1); b = Bands()
     def lay(p, pull, length, m, width, column, lift):

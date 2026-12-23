@@ -219,7 +219,7 @@ export function install(G){
   // Aloft on a winged horse the rider sits back a little, and both wings beat into the edges of the view.
   FP.air=(FP.air||0)+((player.flying&&rig()?.nativeFantasy?.pair?1:0)-(FP.air||0))*Math.min(1,dt*1.8);
   // A proud horse carries his crest where the eye is on other horses: on him it sits where the rider's own eyes are, above his neck.
-  const proud=rig()?.profile?.nativeLook?.proud,ahead=proud?-0.10:0.35,high=proud?2.35:2.15;
+  const proud=rig()?.profile?.nativeLook?.proud,own=rig()?.profile?.riderEye,ahead=own?own[0]:proud?-0.10:0.35,high=own?own[1]:proud?2.35:2.15;
   const fore=(ahead+(-0.55-ahead)*FP.air)*sc;
   FP.eye.set(m.position.x+Math.sin(player.heading)*fore,m.position.y+(high+(2.25-high)*FP.air)*sc+bob,m.position.z+Math.cos(player.heading)*fore);
   // When he rears it goes up and back with the saddle, or his neck would come up through it.

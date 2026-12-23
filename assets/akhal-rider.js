@@ -29,20 +29,29 @@ export function createAkhalTackModes({THREE,rig,mount=rig.scene.parent,collectio
 function createReins({THREE,scene,rig,mount,rider,contact}){
  const group=new THREE.Group();group.name='Akhal leather reins';scene.add(group);
  const leather=new THREE.MeshStandardMaterial({color:0x512810,roughness:.82,metalness:0,side:THREE.DoubleSide}),skin=rig.skin,p=new THREE.Vector3(),sides={};
- // Places on the outside of the neck that the strap must pass: found once on the standing horse, then they move with the skin.
+ // The outside of the neck as some eighty points a side, found once on the standing horse. The strap runs straight from
+ // the bit to the hand, whether the neck is high or stretched, and bows out only where the neck is in its way.
  rig.scene.updateWorldMatrix(true,true);const local=[];for(let i=0;i<skin.geometry.attributes.position.count;i++){skin.getVertexPosition(i,p);local.push(mount.worldToLocal(p.clone().applyMatrix4(skin.matrixWorld)));}
  const seat=mount.worldToLocal(rig.nativeSeatFollower.getWorldPosition(new THREE.Vector3()));
  for(const side of ['left','right']){
-  const sign=side==='left'?-1:1,bit=mount.worldToLocal(contact(side)),hand=new THREE.Vector3(sign*.09,seat.y+.24,seat.z+.36),ids=[];
-  for(const t of [.30,.48,.66,.82]){const y=bit.y+(hand.y-bit.y)*t-.02,z=bit.z+(hand.z-bit.z)*t;let best=-1,out=0;for(let i=0;i<local.length;i++){const q=local[i],x=q.x*sign;if(x>out&&Math.abs(q.y-y)<.035&&Math.abs(q.z-z)<.035){out=x;best=i;}}if(best>=0&&out>.05)ids.push(best);}
-  sides[side]={sign,ids,main:ribbon(THREE,group,leather,side+' bit-to-fist rein',.019),loose:ribbon(THREE,group,leather,side+' loose rein end',.019,20,.16),bit:null,hand:null};
+  const sign=side==='left'?-1:1,bit=mount.worldToLocal(contact(side)),cells=new Map();
+  for(let i=0;i<local.length;i++){const q=local[i],x=q.x*sign;if(x<.045||q.y<bit.y-.32||q.z>bit.z-.06||q.z<seat.z+.24)continue;const cell=Math.round(q.y/.045)+','+Math.round(q.z/.045),old=cells.get(cell);if(old===undefined||x>local[old].x*sign)cells.set(cell,i);}
+  const ids=[...cells.values()],skinAt=ids.map(()=>new THREE.Vector3());
+  sides[side]={sign,ids,skinAt,main:ribbon(THREE,group,leather,side+' bit-to-fist rein',.019),loose:ribbon(THREE,group,leather,side+' loose rein end',.019,20,.16),bit:null,hand:null};
  }
  const frame=new THREE.Quaternion(),offset=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(frame);
  function update(){
   mount.getWorldQuaternion(frame);rider.fitG?.updateMatrixWorld(true);
   for(const side of ['left','right']){
    const r=sides[side],sign=r.sign,bit=contact(side),hand=(side==='left'?rider.handL:rider.handR).getWorldPosition(new THREE.Vector3()),knots=[bit];
-   for(const i of r.ids){skin.getVertexPosition(i,p);knots.push(p.clone().applyMatrix4(skin.matrixWorld).add(offset(sign*.016,0,0)));}
+   const from=mount.worldToLocal(bit.clone()),to=mount.worldToLocal(hand.clone());
+   r.ids.forEach((i,k)=>{skin.getVertexPosition(i,p);r.skinAt[k].copy(mount.worldToLocal(p.applyMatrix4(skin.matrixWorld)));});
+   const long=from.distanceTo(to);
+   for(const t of [.12,.24,.36,.47,.57,.66,.75,.83]){if((1-t)*long<.2)break;   // the last stretch belongs to the hand
+    const q=from.clone().lerp(to,t);q.y-=.022*Math.sin(Math.PI*t);let wide=0;
+    for(const v of r.skinAt){const d=Math.hypot(v.y-q.y,v.z-q.z);if(d<.08)wide=Math.max(wide,v.x*sign+.019-.22*d);}
+    q.x=sign*Math.max(q.x*sign,wide);knots.push(mount.localToWorld(q));
+   }
    knots.push(hand.clone().add(offset(sign*.05,-.045,.12)),hand);
    const out=offset(sign,.12,0).normalize();r.main.update(knots,out);
    const drop=(x,y,z)=>hand.clone().add(offset(sign*x,y,z));r.loose.update([hand,drop(.012,-.030,-.022),drop(.026,-.095,-.030),drop(.034,-.170,-.022),drop(.038,-.245,-.010)],out);
