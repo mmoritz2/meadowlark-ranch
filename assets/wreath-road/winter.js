@@ -38,7 +38,7 @@ const CHUNK=`
 // thin under the trees, gone on steep faces, and none on the bed of a river or a pond.
 const GROUND='float amber  = 1.0-smoothstep(86.0,132.0,',COVER=`
       {
-        float wrLie=(1.0-smoothstep(.72,1.25,grade))*(.72-.24*canopy)+((stand-.5)*.7+(grain-.5)*.34)*.55;
+        float wrLie=(1.0-smoothstep(1.0,1.75,grade))*(.72-.24*canopy)+((stand-.5)*.7+(grain-.5)*.34)*.55;
         #ifdef OUTER_LANDSCAPE
           float wrDry=1.0-wet;
         #else

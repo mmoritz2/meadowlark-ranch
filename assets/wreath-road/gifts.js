@@ -81,7 +81,7 @@ export function createGifts({G,lamp,shared}){
  /* ---- the bell ---- */
  let ring=0,things=null,moved=0;
  function hangBell(){
-  if(bell||!mats)return;const site=bellSite();if(!site)return;const pile=new Art.Pile(),b=Art.SURF.brass,t=[1,.74,.36];
+  if(bell||!mats)return;const site=bellSite();if(!site)return;const pile=new Art.Pile(),b=Art.SURF.brass,t=[.92,.56,.17];
   const g=new T.Group();g.name='Wreath Road stall bell';g.position.set(site.x,site.y,site.z);g.rotation.y=site.rot||0;
   const arm=[];for(let i=0;i<=16;i++){const w=i/16;arm.push([w*.20,.06*Math.sin(w*Math.PI*.8),0]);}pile.tube(arm,.008,8,'iron',{surf:Art.SURF.iron,tint:[.6,.58,.56]});pile.box([.006,.0,0],[.007,.075,.026],'iron',{surf:Art.SURF.iron,tint:[.6,.58,.56]});
   const fixed=new T.Mesh(pile.geometry(T),cold);fixed.castShadow=true;g.add(fixed);
@@ -90,7 +90,7 @@ export function createGifts({G,lamp,shared}){
   const loop=[];for(let i=0;i<14;i++){const a=i/14*TAU;loop.push([Math.cos(a)*.014,-.016+Math.sin(a)*.015,0]);}bp.tube(loop,.0042,6,'plain',{surf:b,tint:t,closed:true});bp.tube([[0,-.06,0],[0,-.135,0]],.003,5,'iron',{surf:Art.SURF.iron,tint:[.5,.48,.46]});bp.ball([0,-.142,0],.013,9,7,'iron',[.5,.48,.46],Art.SURF.iron);
   const cord=[];for(let i=0;i<=8;i++)cord.push([Math.sin(i*.8)*.002,-.15-i*.026,0]);bp.tube(cord,.0045,5,'rope',{surf:Art.SURF.rope,along:4});bp.ball([0,-.368,0],.012,8,6,'rope',[1,.95,.9],Art.SURF.rope);
   const swing=new T.Group();swing.position.set(.185,.045,0);const bm=new T.Mesh(bp.geometry(T),cold);bm.castShadow=true;swing.add(bm);g.add(swing);
-  const bow=new Art.Pile();Art.buildBow(bow,[.02,-.10,0],.018,()=>.5,.62);const bw=new T.Mesh(bow.geometry(T),cold);bw.rotation.y=Math.PI/2;bw.castShadow=true;g.add(bw);
+  const bow=new Art.Pile();Art.buildBow(bow,[.02,-.10,0],.018,()=>.5,.62,[1]);const bw=new T.Mesh(bow.geometry(T),cold);bw.rotation.y=Math.PI/2;bw.castShadow=true;g.add(bw);
   G.scene.add(g);bell={g,swing,site};
   things=G.world.addThing({kind:'wreath-bell',id:'wreathBell',x:site.x,z:site.z,g:null,reach:2.6,label:()=>'Ring the little bell (E)',use:()=>{ring=1;for(const [f,d,v] of [[2093,0,.07],[3136,0,.035],[4186,.01,.018],[2093,.42,.045],[3136,.42,.02]])G.beep?.(f,f*.998,1.1,'sine',v,d);}});
  }

@@ -149,8 +149,8 @@ export function buildWreath(pile,{fine=true,seed=3,centre=[0,-.40,0],R=.292,tube
  return pile;
 }
 /* A ribbon tied in a bow on both faces: loops with a fold in them, two notched tails. */
-export function buildBow(pile,at,z0,r,scale=1){
- for(const s of [1,-1]){const band=(path,w,tint=[1,1,1])=>{const n=path.length-1;pile.grid(n,3,(q,c,i)=>{const p=path[i],a=path[Math.max(0,i-1)],b=path[Math.min(n,i+1)],t=unit(sub(b,a)),fold=(c-.5)*2,wv=[0,1,0],side=unit(cross(t,[0,0,s]).some(v=>Math.abs(v)>1e-3)?cross(t,[0,0,s]):wv),nn=unit(cross(side,t)),e=p[3]||1;
+export function buildBow(pile,at,z0,r,scale=1,sides=[1,-1]){
+ for(const s of sides){const band=(path,w,tint=[1,1,1])=>{const n=path.length-1;pile.grid(n,3,(q,c,i)=>{const p=path[i],a=path[Math.max(0,i-1)],b=path[Math.min(n,i+1)],t=unit(sub(b,a)),fold=(c-.5)*2,wv=[0,1,0],side=unit(cross(t,[0,0,s]).some(v=>Math.abs(v)>1e-3)?cross(t,[0,0,s]):wv),nn=unit(cross(side,t)),e=p[3]||1;
    pile.at(add(p.slice(0,3),add(mul(side,(c-.5)*w*e),mul(nn,.006*Math.cos(fold*3)*e))),add(mul(nn,1),mul(side,fold*.4)),((i%8)/8<.5?(i%8)/4:2-(i%8)/4),c,'ribbon',tint,SURF.ribbon);});};
   const z=at[2]+s*z0;
   for(const d of [1,-1]){const loop=[];for(let i=0;i<=16;i++){const q=i/16,a=q*TAU,l=Math.sin(q*Math.PI);loop.push([at[0]+d*(.012+.088*l*scale),at[1]+.012+Math.sin(a)*.030*scale+.030*l*scale,z+s*(.012+.032*Math.sin(q*Math.PI)*(q<.5?1:.45)),.55+.55*l]);}band(loop,.050*scale,[1,1,1]);
@@ -162,12 +162,14 @@ export function buildBow(pile,at,z0,r,scale=1){
 export function buildHayHeap(pile,{seed=1,rx=1.15,ry=.56,rz=.98,stalks=1150,cards=250,far=false}={}){
  const r=randomOf(seed*331),top=(x,z)=>{const q=Math.hypot(x/rx,z/rz);return q>=1?0:ry*Math.pow(1-q*q,.72)*(.80+.40*lump(x*2.2+seed,3,z*2.2));};
  // the heart of the heap lies in its own shade, so a gap between the stalks looks deep
- pile.grid(far?5:9,far?14:22,(q,w)=>{const a=w*TAU,R=q*.99,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z)*.93-.03,e=.05,nx=top(x-e,z)-top(x+e,z),nz=top(x,z-e)-top(x,z+e),ping=t=>{const m=((t%2)+2)%2;return m>1?2-m:m;};pile.at([x,h,z],unit([nx,2*e,nz]),ping(x*1.6+3),ping(z*1.6+3),'hay',far?[1.35,1.22,.86]:[.80,.68,.44],[.97,0,0,.02]);},true);
+ pile.grid(far?5:9,far?14:22,(q,w)=>{const a=w*TAU,R=q*.99,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z)*.93-.03,e=.05,nx=top(x-e,z)-top(x+e,z),nz=top(x,z-e)-top(x,z+e),ping=t=>{const m=((t%2)+2)%2;return m>1?2-m:m;};pile.at([x,h,z],unit([nx,2*e,nz]),ping(x*1.6+3),ping(z*1.6+3),'hay',far?[1.95,1.74,1.12]:[1.12,.95,.58],[.97,0,0,.02]);},true);
  for(let i=0;i<cards;i++){const a=r()*TAU,R=Math.sqrt(r())*1.03,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z),d=r()*TAU,s=.36+r()*.30,k=.80+r()*.42,g=r(),steep=(r()-.45)*.45;
-  if(far&&i%3)continue;pile.card([x-Math.cos(d)*s*.5,h+.004+r()*.035,z-Math.sin(d)*s*.5],[Math.cos(d),steep,Math.sin(d)],[Math.cos(a)*R*.7,1,Math.sin(a)*R*.7],s*1.15,s,'wisp',{bend:-.12+r()*.22,cup:.12,rows:far?1:2,cols:far?1:2,tint:[k*(1.62-g*.22),k*(1.48+g*.06),k*(1.02-g*.10)],surf:[.94,0,0,.03]});}
- for(let i=0;i<stalks;i++){const a=r()*TAU,R=Math.sqrt(r())*1.12,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z),d=r()*TAU,l=.13+r()*.28,e=(r()-.25)*.55,k=1.1+r()*.75,w=.0020+r()*.0016,A=[x,h+.008,z],B=[x+Math.cos(d)*l*Math.cos(e),Math.max(.008,h+Math.sin(e)*l),z+Math.sin(d)*l*Math.cos(e)];if(far&&i%8)continue;pile.stalk(A,B,far?w*1.8:w,[k,k*.95,k*.72],.012);}
- // a little fresh snow has fallen on it, where it is flattest
- for(let i=0;i<9;i++){const a=r()*TAU,R=r()*.62,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R;pile.snow([x,top(x,z)+.012,z],.10+r()*.13,.022+r()*.018,.09+r()*.11,{seed:seed+i*5,seg:far?6:11,rings:far?1:4,rough:.5,low:-.4});}
+  if(far&&i%3)continue;pile.card([x-Math.cos(d)*s*.5,h+.004+r()*.035,z-Math.sin(d)*s*.5],[Math.cos(d),steep,Math.sin(d)],[Math.cos(a)*R*.7,1,Math.sin(a)*R*.7],s*1.15,s,'wisp',{bend:-.12+r()*.22,cup:.12,rows:far?1:2,cols:far?1:2,tint:[k*(2.30-g*.30),k*(2.06+g*.02),k*(1.30-g*.12)],surf:[.94,0,0,.03]});}
+ for(let i=0;i<stalks;i++){const a=r()*TAU,R=Math.sqrt(r())*1.12,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z),d=r()*TAU,l=.13+r()*.28,e=(r()-.25)*.55,k=1.5+r()*.95,w=.0020+r()*.0016,A=[x,h+.008,z],B=[x+Math.cos(d)*l*Math.cos(e),Math.max(.008,h+Math.sin(e)*l),z+Math.sin(d)*l*Math.cos(e)];if(far&&i%8)continue;pile.stalk(A,B,far?w*1.8:w,[k,k*.95,k*.72],.012);}
+ // fresh snow has settled on it: one thin cover that follows the heap, lies thickest on top
+ // and frays out between the stalks
+ const lie=(x,z)=>{const q=Math.hypot(x/rx,z/rz),n=lump(x*3.1+seed*2,7,z*3.1)*.62+lump(x*8.3,seed+3,z*8.3)*.38;return -.045+.105*Math.max(0,Math.min(1,(n+(far?.20:.36)-q*.92)*1.9));},skin=(x,z)=>top(x,z)+lie(x,z);
+ pile.grid(far?6:20,far?12:44,(q,w)=>{const a=w*TAU,R=q*.86,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,e=.03;return pile.at([x,skin(x,z),z],unit([skin(x-e,z)-skin(x+e,z),2*e,skin(x,z-e)-skin(x,z+e)]),x*.40+.5,z*.46+.5,'snow',[1,1,1],SURF.snow);},true);
  return pile;
 }
 

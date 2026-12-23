@@ -659,6 +659,7 @@ body.touch #stickZone{display:block}
   "./assets/features/world.js?v=earned-region-1-coyote-macroform-5-barleyfold-farm-wall-1-connected-landforms-1-loon-lake-4": "./assets/features/world.js?v=leather-plate-1-open-road-1",
   "./assets/features/world.js?v=hollowpeak-connected-runtime-1": "./assets/features/world.js?v=leather-plate-1-open-road-1",
   "./assets/features/world.js": "./assets/features/world.js?v=leather-plate-1-open-road-1",
+  "./assets/ranch-pasture-route.mjs?v=ranch-pasture-route-1": "./assets/ranch-pasture-route.mjs?v=ranch-pasture-route-2",
   "./assets/features/course-guide.js?v=riding-foundation-1-formal-approach-resume-1-loon-lake-4": "./assets/features/course-guide.js?v=ownedwater-camera-1",
   "./assets/features/course-engine.js?v=programme-club-regroup-1": "./assets/features/course-engine.js?v=calm-start-pads-1",
   "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=sun-and-air-6",
@@ -748,7 +749,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {RANCH_PASTURE_ROUTE,RANCH_PASTURE_ROAD,RANCH_PASTURE_GATE,RANCH_GRANDSTAND,RANCH_PASTURE_TROUGH,ranchPastureReserved} from './assets/ranch-pasture-route.mjs?v=ranch-pasture-route-1';
+import {RANCH_PASTURE_ROUTE,RANCH_PASTURE_ROAD,RANCH_PASTURE_GATE,RANCH_GRANDSTAND,RANCH_PASTURE_TROUGH,ranchPastureReserved} from './assets/ranch-pasture-route.mjs?v=ranch-pasture-route-2';
 import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
 import {createRidingInput} from './assets/riding-input.js?v=ranch-life-1';
 import {ridingTravelCredit} from './assets/riding-distance.mjs?v=physical-ride-1';
@@ -4673,10 +4674,8 @@ for(let i=0;i<44;i++){                                       // stumps: where tr
 // Cull only random plants/rocks from the authored courier/pasture corridors
 // and pavilion footprint after all placement draws; keep every fixed ranch prop.
 for(const name of ['oak','birch','blossom','pine','snowpine','bush','flowerbush','boulder','stump'])for(let i=FOLIAGE[name].length-1;i>=0;i--){
- // The open meadow in the crook of the road, where the wild herd eats at the winter feast.
- const hayGlade=(x,z)=>{const t=Math.max(0,Math.min(1,((x+13)*3+z+47)/75));return Math.hypot(x+13-22.5*t,z+47-7.5*t)<8.5;};
  const p=FOLIAGE[name][i],ci=colliders.findIndex(c=>c.x===p.x&&c.z===p.z),radius=ci>=0?colliders[ci].r:Math.min(2,p.s||1);
- if(cottonwoodTrackDistance(p.x,p.z)>3.2+radius&&!ranchPastureReserved(p.x,p.z,radius)&&!hayGlade(p.x,p.z))continue;
+ if(cottonwoodTrackDistance(p.x,p.z)>3.2+radius&&!ranchPastureReserved(p.x,p.z,radius))continue;
  if(ci>=0)colliders.splice(ci,1);FOLIAGE[name].splice(i,1);
 }
 const PROP_SRC={};
@@ -4767,7 +4766,7 @@ for(let i=0;i<26;i++){
  const z=-44-Math.random()*26;
  const t=makePine(1.1+Math.random()*0.9);
  t.position.set(x,groundH(x,z),z);
- if(cottonwoodReserved(x,z,3))continue;
+ if(cottonwoodReserved(x,z,3)||ranchPastureReserved(x,z,1))continue;
  scene.add(t);
  const collider={x,z,r:0.75,height:new THREE.Box3().setFromObject(t).max.y-groundH(x,z)};colliders.push(collider);
  t.userData.hollowpeakRootOwner={kind:'natural-pine-root',writer:'barn-treeline',collider,forestPoint:null,forestPointDomain:'pending-natural-traversal'};
