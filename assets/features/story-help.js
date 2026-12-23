@@ -136,7 +136,9 @@ export function install(G){
   if(!player.flying||hop.down&&!player.landing){hop=null;return;}   // down again, or the rider has stopped the landing
   if(hop.down){RIDE.target=Math.min(RIDE.target,hop.v);return;}
   RIDE.target=hop.v;player.flyAlt=HOP;hop.t+=dt;                     // over the rails nobody has to hold a key
-  if(local(hop.j).across*hop.side<-1.5||hop.t>4){hop.down=player.landing=true;player.flyAlt=0;}
+  const left=local(hop.j).across*hop.side;                           // a late start behind a tight turn climbs faster
+  if(left>0)player.y+=Math.max(0,Math.min(6,(1-player.y)*Math.max(3,hop.v)/Math.max(.4,left))-(HOP-player.y)*2.4)*dt;
+  if(left<-1.5||hop.t>4){hop.down=player.landing=true;player.flyAlt=0;}
  }
  function local(j){const x=player.pos.x-j.x,z=player.pos.z-j.z,s=Math.sin(j.rotY||0),c=Math.cos(j.rotY||0);return{along:x*c-z*s,across:x*s+z*c};}
  function nearest(){let best=null,d=12;for(const j of G.world.practiceJumps||[]){if(j.g?.visible===false)continue;const r=Math.hypot(player.pos.x-j.x,player.pos.z-j.z);if(r<d){d=r;best=j;}}return best;}
@@ -144,7 +146,8 @@ export function install(G){
  function takeoff(j,wings=false){
   const v=player.speed;if(!(v>1.6)||!wings&&player.y>.02)return false;const {along,across}=local(j),h=player.heading,toward=Math.sin(h)*Math.sin(j.rotY||0)+Math.cos(h)*Math.cos(j.rotY||0);
   if(across*toward>=0||Math.abs(toward)<.5)return false;   // riding away from it, or along it
-  const gap=Math.abs(across)/Math.abs(toward);return Math.abs(along)<1.9&&gap<=(wings?v*.6+1.2:v*.78+.15)&&gap>.35;
+  const gap=Math.abs(across)/Math.abs(toward),there=along+gap*Math.sin(h-(j.rotY||0));   // where this line meets the rails
+  return Math.min(Math.abs(along),Math.abs(there))<1.9&&gap<=(wings?v*.6+1.2:v*.78+.15)&&gap>.35;
  }
  let slow=0,round=false,penned=0;
  G.on('tick',dt=>{

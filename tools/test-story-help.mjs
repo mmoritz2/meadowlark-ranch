@@ -75,7 +75,14 @@ test('a dragon or a winged horse sails low over the fence by itself and lands be
    const was=P.pos.z;P.pos.z+=P.speed*dt;if(was<10&&P.pos.z>=10)clean=P.y;top=Math.max(top,P.y);fast=Math.max(fast,P.speed);if(!P.flying)P.speed=5;
   }
   assert(!asked,'the game never asks these for a jump');assert(clean>.9&&clean<=1.7,where+': '+clean.toFixed(2)+' m over the rails');assert(top<1.8,'low, not a flight: '+top);assert(downAt>11&&downAt<24,'down again at '+downAt);assert(fast<5.01,'never faster than it came');assert(!P.flying);
-  P.pos.z=0;P.flying=true;P.y=8;P.flyAlt=8;g.run('ride',{target:9},1/60);assert.equal(P.flyAlt,8,'a rider who is really flying is left alone');
+  // out of a tight turn there is hardly any room left, and a slanting line meets the rails all the same
+  for(const [x,z,h,v] of [[0,7.4,0,9],[0,8,0,5],[4,4,-Math.atan2(4,6),9]]){
+   for(let i=0;i<40;i++){P.flying=false;g.run('ride',{target:0},1/60);}
+   if(g.course){g.course.idx=0;}P.pos.x=x;P.pos.z=z;P.heading=h;P.y=0;P.flying=P.landing=false;P.speed=v;let y=null;
+   for(let i=0,dt=1/60;i<120&&y===null;i++){const was=P.pos.z;g.run('ride',{target:v},dt);if(P.flying)P.y+=((P.landing?0:P.flyAlt)-P.y)*Math.min(1,dt*2.4);P.pos.x+=Math.sin(h)*v*dt;P.pos.z+=Math.cos(h)*v*dt;if(was<10&&P.pos.z>=10)y=P.y;}
+   assert(y>.62&&y<=1.7,where+' from '+[x,z]+': '+y);
+  }
+  P.flying=false;P.heading=0;P.pos.x=0;P.pos.z=0;g.run('ride',{target:0},1/60);P.flying=true;P.y=8;P.flyAlt=8;g.run('ride',{target:9},1/60);assert.equal(P.flyAlt,8,'a rider who is really flying is left alone');
  }
  assert.match(read('ranch3d.html'),/setNativeRidingMode,applyNativeRemoteMode,setFlying,/);
 });
