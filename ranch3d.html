@@ -744,7 +744,9 @@ body.touch #stickZone{display:block}
   "./assets/undergrowth.js?v=hollowpeak-cascades-1-connected-landforms-1": "./assets/undergrowth.js?v=start-work-1",
   "./assets/ranch-world-details.js?v=horse-arrival-1": "./assets/ranch-world-details.js?v=start-work-1",
   "./assets/vendor/three/build/three.module.js?v=still-parts-1": "./assets/vendor/three/build/three.module.js?v=start-work-1",
-  "./assets/program-warmup.mjs?v=program-warmup-1": "./assets/program-warmup.mjs?v=start-work-1"
+  "./assets/program-warmup.mjs?v=program-warmup-1": "./assets/program-warmup.mjs?v=start-work-1",
+  "./assets/terrain-realism.js?v=natural-ground-6": "./assets/terrain-realism.js?v=start-work-1",
+  "./assets/hollowpeak-design.mjs": "./assets/hollowpeak-design.mjs?v=start-work-1"
  }
 }
 </script>
@@ -14736,7 +14738,7 @@ function tickWorld(stepSeconds){
   toast('🎁 Mystery package opened — '+pmsg+' (+30 pass pts)');
  }
  if(windShader)windShader.uniforms.uTime.value=t;
- if(nearGrass)nearGrass.tick(t,player.pos.x,player.pos.z);
+ if(nearGrass&&hollowpeakStartupReady)nearGrass.tick(t,player.pos.x,player.pos.z);   // before that every new thing on the ground would have it planted again
  for(const tw of treeWinds)tw.uniforms.uTime.value=t;
  for(const r of ripples)r.m.rotation.z+=dt*0.13*r.dir;
  if(waterMat?.userData.waterTime)waterMat.userData.waterTime.value=t;

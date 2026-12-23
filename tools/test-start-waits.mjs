@@ -43,8 +43,17 @@ test('a blind frame draws nothing of the ranch and leaves shadows and renderer a
  const c=clock(),now=()=>[c.renderer.shadowMap.autoUpdate,c.renderer.shadowMap.needsUpdate,c.renderer.upcoming.only],before=now();c.quiet.drawBlind(()=>assert.deepEqual(now(),[false,false,true]));assert.deepEqual(now(),before);
  assert.throws(()=>c.quiet.drawBlind(()=>{throw Error('x');}));assert.deepEqual(now(),before);
  const three=read('assets/vendor/three/build/three.module.js');assert.match(three,/_lightsOnly = _this\.upcoming !== null && _this\.upcoming\.scene === scene && _this\.upcoming\.only === true;/);assert.match(three,/pushLight\( object \);[\s\S]{0,160}\} else if \( _lightsOnly === true \) \{/);
+ assert.match(three,/if \( _this\.upcoming !== null && _this\.upcoming\.only === true && _this\.upcoming\.scene !== scene \) \{[\s\S]{0,420}startProgram\( item\.material/);
 });
 test('shared batches: one whole walk per hidden step, within its time',()=>{
  const c=clock(),b={state:{cycle:0,building:0},calls:0,update(o){assert.equal(o.covered,true);this.calls++;c.go(10);if(this.calls%3===0)this.state.cycle++;}};c.quiet.walkOnce(b);assert.deepEqual([b.calls,b.state.cycle],[3,1]);
  b.update=()=>{b.calls++;c.go(10);};b.calls=0;c.quiet.walkOnce(b);assert.equal(b.calls,QUIET_START.wholeWalk/10);
+});
+
+test('trees, tracks and grazing draw the ground mask once while the picture hides them, and at once in the ride',()=>{
+ const text=read('assets/terrain-realism.js'),body=text.slice(text.indexOf('  let maskDue=false;'),text.indexOf('  function redrawMask() {'));
+ assert.equal(text.match(/\bredrawMask\(\)/g).length,4,'declared, first drawing, in the ride, when first shown');assert.match(text,/material\.onBeforeRender = \(\) => \{ if\(maskDue\)redrawMask\(\); \};/);
+ const run=new Function('globalThis','let drawn=0;'+body+';function redrawMask(){maskDue=false;drawn++;}return {maskChanged,show(){if(maskDue)redrawMask();},drawn:()=>drawn};');
+ let up=true;const m=run({document:{getElementById:id=>id==='load'&&up?{id}:null}});for(let i=0;i<7;i++)m.maskChanged();assert.equal(m.drawn(),0);m.show();m.show();assert.equal(m.drawn(),1);up=false;m.maskChanged();assert.equal(m.drawn(),2);
+ const none=run({});none.maskChanged();assert.equal(none.drawn(),1);
 });

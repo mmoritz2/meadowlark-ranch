@@ -63,3 +63,17 @@ test('mountain trees: the same plan for upright, stretched and leaning trees on 
   const [a,b]=[footOld,footNew].map(m=>{try{return k%4?m.planHollowpeakSourceFoot(args()):m.planHollowpeakRebasedSourceFoot(args(),ground+lift);}catch(e){return {thrown:e.message};}});assert.deepEqual(b,a);const n=a.thrown?'thrown':a.affected?a.action:'outside';actions[n]=(actions[n]||0)+1;}
  assert.ok(actions.keep&&actions.retire&&actions.fit&&actions.outside,'the comparison met every kind of plan: '+JSON.stringify(actions));
 });
+
+test('mountain heights: the short way gives the same number as the full reading, and the same complaints',async()=>{
+ const {createHollowpeakDesign}=await import('../assets/hollowpeak-design.mjs'),heights=Float32Array.from({length:513*513},()=>rnd()*80-5),d=createHollowpeakDesign({heights});
+ for(let k=0;k<40000;k++){const edge=k%50===0,x=edge?[-500,500,0,1.953125*7][k/50%4]:-500+rnd()*1000,z=edge?[500,-500,-1.953125*31][k/50%3]:-500+rnd()*1000;assert.equal(d.heightAt(x,z),d.derivativesAt(x,z).height);}
+ for(const [x,z] of [[NaN,0],[0,Infinity],[500.01,0],[0,-501]]){const say=f=>{try{f();}catch(e){return e.name+e.message;}};assert.ok(say(()=>d.heightAt(x,z)));assert.equal(say(()=>d.heightAt(x,z)),say(()=>d.derivativesAt(x,z)));}
+ heights[300*513+300]=NaN;assert.throws(()=>d.heightAt(-500+300*1.953125+.1,-500+300*1.953125+.1),/Nonfinite/);
+});
+
+test('cloning a material whose notes hold a texture does not write the picture out, and gives the same notes',()=>{
+ const live=readFileSync(new URL('../assets/vendor/three/build/three.module.js',import.meta.url),'utf8');assert.match(live,/image: isRootObject \? this\.source\.uuid : this\.source\.toJSON\( meta \)\.uuid,/);
+ let read=0;const picture={width:2,height:2,get data(){read++;return new Uint8Array(16);}},map=new THREE.Texture(picture),m=new THREE.MeshStandardMaterial();m.userData.map=map;
+ const copy=m.clone().userData.map;assert.equal(copy.image,map.source.uuid);assert.equal(copy.uuid,map.uuid);
+ const meta={textures:{},images:{},materials:{},shapes:{},geometries:{}};assert.equal(map.toJSON(meta).image,map.source.uuid);assert.ok(meta.images[map.source.uuid].url,'a whole scene is still written with its pictures');assert.ok(read>0);
+});

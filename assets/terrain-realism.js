@@ -65,7 +65,14 @@ export function createTerrainSurface({THREE, renderer, grass, bump, managedAt=()
   const fieldSurface={maskSize:MASK,grazingBuildMs:performance.now()-grazingStarted,sharedGrazing:true,skirtTexels:0};
   const forest = new THREE.CanvasTexture(canvas);
   forest.colorSpace = THREE.NoColorSpace;
+  // Behind the loading picture trees, tracks and grazing change a dozen times before anybody sees the ground: the mask
+  // is drawn once, when the ground is first shown (material.onBeforeRender below). Afterwards at once, as ever.
+  let maskDue=false;
+  function maskChanged() {
+    if(globalThis.document?.getElementById?.('load')?.id==='load')maskDue=true;else redrawMask();
+  }
   function redrawMask() {
+    maskDue=false;
     ctx.globalCompositeOperation = 'source-over';
     ctx.putImageData(grazingPixels,0,0);
     /* 'lighten' is a per-channel max, so a red-only blob never touches the green field and two
@@ -650,7 +657,7 @@ export function createTerrainSurface({THREE, renderer, grass, bump, managedAt=()
       #endif`);
     patchPastureMesoSurface(sh);
   };
-  function setTrees(trees) { treeList = trees || []; redrawMask(); }
+  function setTrees(trees) { treeList = trees || []; maskChanged(); }
   /* For whoever lays out the tracks. Give it the polylines in world metres — the same shape
      ranch3d.html's PATHS has, [[x,z],[x,z],...] — and the ground under and beside them goes to
      trodden soil. width is the metres of the worn core; the soft shoulder is about three times
@@ -658,11 +665,12 @@ export function createTerrainSurface({THREE, renderer, grass, bump, managedAt=()
      change: G.scene.getObjectByName('Pasture terrain').material.userData.setPaths(lines, 2.9). */
   function setPaths(polylines, width = 2.9, strength = 1) {
     pathList = normalizeGroundRouteEntries(polylines,width,strength);
-    redrawMask();
+    maskChanged();
   }
   material.userData.setPaths = setPaths;
   material.userData.setTrees = setTrees;
-  material.userData.refreshGrazing = redrawMask;
+  material.userData.refreshGrazing = maskChanged;
+  material.onBeforeRender = () => { if(maskDue)redrawMask(); };
   return {material, setTrees, setPaths};
 }
 
