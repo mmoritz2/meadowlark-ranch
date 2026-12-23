@@ -18,7 +18,7 @@ import {publicName} from './safe-names.mjs?v=safe-chat-2';
 import {FIRST_WORDS,SECOND_WORDS,SINGLE_WORDS,RANCH_WORDS} from './name-words.mjs?v=safe-chat-2';
 import {tidySocialSave} from './safe-save.mjs?v=safe-chat-4';
 import {isShownName,tidyRiderNames} from './rider-names.mjs?v=safe-chat-4';
-import {shapeRanch,DEVICE_KEYS} from './ranch-shape.mjs?v=safe-chat-5';
+import {shapeRanch,time,DEVICE_KEYS} from './ranch-shape.mjs?v=safe-chat-5';
 import {phraseNumber,noticeNumber,mottoNumber,RIDE_NAMES,RIDE_NOTES} from './phrases.mjs?v=safe-chat-2';
 
 const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -69,9 +69,9 @@ function letters(rows,game,own){
  const out=[],ids=new Set();
  for(const l of Array.isArray(rows)?rows.slice(-60):[]){
   if(!isMap(l)||typeof l.id!=='string'||!/^[A-Za-z0-9.-]{1,48}$/.test(l.id)||ids.has(l.id))continue;ids.add(l.id);
-  const known=game.letter?.(l.id),r=known?known.r||null:parcel(l.r,game,own),claimed=l.claimed?count(l.claimed,9e15)||1:false;
+  const known=game.letter?.(l.id),r=known?known.r||null:parcel(l.r,game,own),claimed=l.claimed?own&&count(l.claimed,9e15)||1:false;
   if(!known&&!r)continue;                                                       // words only, and not ours: nothing is left of it
-  out.push({id:own||known?l.id:'mail-'+(out.length+1),t:count(l.t,Date.now()),from:known?.from||'Meadowlark Ranch',title:known?.title||'A parcel for the ranch',body:known?.body||'',r,open:known?.open||null,claimed});
+  out.push({id:own||known?l.id:'mail-'+(out.length+1),t:own?count(l.t,Date.now()):time(l.t)||0,from:known?.from||'Meadowlark Ranch',title:known?.title||'A parcel for the ranch',body:known?.body||'',r,open:known?.open||null,claimed});
  }
  return out;
 }

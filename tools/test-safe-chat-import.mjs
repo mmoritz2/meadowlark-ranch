@@ -111,6 +111,7 @@ const rich=copy(richRanch());
    if(!Array.isArray(evil.horses)||evil.horses.every(h=>typeof h?.name!=='string'))return;
    planted++;return shapeRanch(evil,TABLES).ranch;
   },fail=(x,how,v)=>how+' at '+path.join('.')+': "'+JSON.stringify(x)+'" is still there as "'+v+'"';
+  if(typeof real==='string'){let v=plant([real],'value');for(const k of path)v=v?.[k];assert.ok(!Array.isArray(v),path.join('.')+' takes a list for a word');}
   for(const how of ['value','key','more']){
    for(const x of WORDS){const got=plant(x,how);if(!got)continue;const after=leaves(got).map(l=>l[1]),s=squash(x);if(times(after,s)>times(before,s))assert.fail(fail(x,how,after.find(v=>typeof v==='string'&&squash(v).includes(s))));refused++;}
    /* An id of ours, but of another table. It may stand here only when what stood here is of the same table. */
@@ -157,6 +158,19 @@ for(const from of [{horses:[{name:'Bramble'}]},{v:2,horses:[{name:'x',id:'come',
 for(const colors of [undefined,'x',{},{body:'come-to-me',mane:'#zzz'},{body:7,mane:null}])assert.deepEqual(cleanImport(ranch({horses:[horse('Bramble',{colors})]}),{here,game}).horses[0].colors,{body:'#765035',mane:'#221b16'});
 /* A letter with money in it, and words in its number. */
 {const got=cleanImport(ranch({inbox:[{id:'come-to-club-mr-evil-1',r:{c:20}},{id:'write-me',r:{c:30}},{id:'code-MEADOWLARK',r:{c:5}}]}),{here,game});assert.equal(got.inbox.length,3);assert.equal(new Set(got.inbox.map(l=>l.id)).size,3);assert.ok(!/evil|write/.test(JSON.stringify(got.inbox)));}
+/* And every place of a letter, one after the other: no word, no number that says more than three digits, no day before there was a game. */
+{
+ const whole={id:'gift-7',t:Date.UTC(2026,11,20,9,30),from:'Meadowlark Ranch',title:'x',body:'y',open:'lbPanel',claimed:1,r:{c:20,g:3,k:1,p:2,sp:4,dust:5,btok:1,tickets:1,items:{carrot:2},gear:'Rare',pet:1,emote:'wave',bag:'x',scroll:'y'}};
+ const places=[...Object.keys(whole).map(k=>[k]),...Object.keys(whole.r).map(k=>['r',k]),['r','items','carrot'],['note'],['r','note'],['r','items','note']];
+ for(const path of places)for(const x of ['come-to-me','0612345678','call_me/tonight','come','photo',612345678,6123,612345.678,2.6e11,['come','house'],{come:612345678}]){
+  const l=copy(whole);let at=l;for(const k of path.slice(0,-1))at=at[k];at[path.at(-1)]=x;
+  for(const row of cleanImport(ranch({inbox:[l]}),{here,game}).inbox){
+   assert.ok(row.t===0||row.t>=Date.UTC(2024,0,1)&&row.t%6e4===0,path+' '+row.t);assert.ok([1,false].includes(row.claimed));assert.deepEqual([row.id,row.from,row.title,row.body,row.open],['mail-1','Meadowlark Ranch','A parcel for the ranch','',null]);
+   for(const [k,v] of [...Object.entries(row.r),...Object.entries(row.r.items||{})])assert.ok(k==='items'||k==='carrot'||/^(c|g|k|p|sp|dust|btok|tickets)$/.test(k)&&typeof v==='number'&&String(v).replace(/0+$/,'').length<4,path+' '+k+' '+v);
+   tried++;
+  }
+ }
+}
 /* 2. The same without a ranch here yet: a new ID, no club, nobody's friends. */
 {const got=cleanImport(ranch(),{here:null,game});for(const k of SOCIAL_KEYS)assert.equal(got[k],undefined,k);assert.equal(got.horses.length,2);}
 /* 3. Her own ranch: whole. Horses, names, coins, items, tack, story, letters, club and friends. */

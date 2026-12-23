@@ -75,7 +75,7 @@ const int=max=>v=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(
 const at=max=>v=>typeof v==='number'&&Number.isFinite(v)?Math.round(Math.min(max,Math.max(-max,v))*100)/100:undefined;   // a place on the map, never drawn
 const number=v=>v===null?null:Number.isInteger(v)&&v>0&&v<1e5?v:undefined;                                                 // the number of a horse: a key, never drawn
 const yes=v=>v===true||v===false||v===1||v===0?v:undefined;
-const time=v=>typeof v==='number'&&v>=FIRST?Math.floor(Math.min(v,Date.now())/6e4)*6e4:undefined;
+export const time=v=>typeof v==='number'&&v>=FIRST?Math.floor(Math.min(v,Date.now())/6e4)*6e4:undefined;
 const until=v=>typeof v==='number'&&v>=FIRST?Math.floor(Math.min(v,Date.now()+60*DAY_MS)/6e4)*6e4:undefined;
 const text=(v,ok)=>v===''||typeof v==='string'&&v.length<120&&ok(v)?v:undefined;
 const year=y=>+y>=2024&&+y<=new Date().getFullYear()+1;
@@ -115,6 +115,7 @@ const MONEY=num(99900000),STATS=map(one('stat'),num(20)),pct=num(100);
 const gene=k=>v=>Array.isArray(v)&&v.length===2&&v.every(a=>a===k||a===(k==='E'||k==='A'?k.toLowerCase():'n'))?v:undefined;      // E or e, A or a, and of the others the letter or "n"
 const look=(c,kind,id)=>c.k[kind].get?.(id),nameOf=(kind,id)=>(v,c,o)=>look(c,kind,o[id]);                                                                         // not what the save says, but what our table says
 const variant=(v,c,o)=>v===null||typeof v==='string'&&c.k.variant.has(o.breed+':'+v)?v:undefined;                             // a named coat of this breed, not of another one
+const worn=kind=>(v,c,o,k)=>typeof v==='string'&&c.k[kind].has(k+':'+v)?v:undefined;                                              // a mask on the head, not on the legs
 const WILD=obj({since:time,breed:one('breed'),coat:one('wildCoat'),bred:yes});
 const SOURCE=one(['shop','market','summon','season','weekly','club','photo','breed','story','exclusive','wild','door','leaderboard','bundle','bounty','rescue','loyal','native-models','pass','qa']);
 export const HORSE=obj({
@@ -127,7 +128,7 @@ export const HORSE=obj({
  coatLabel:one('coatLabel'),coatHow:one(['mirror','wild','mutation','genes']),recipeHit:one('breed'),
  mark:one('mark'),markCol:hex,mark2:one('mark2'),maneAppearance:obj({source:one(['natural','dyed']),color:hex}),tailCol:hex,studCol:hex,hairCol:obj({ribbon:hex}),trail:hex,tack:hex,
  hair:obj({mane:one('mane'),tail:one('tail')}),
- acc:map(k=>k,(v,c,o,k)=>c.k.worn.has(k+':'+v)?v:undefined),fx:map(k=>k,(v,c,o,k)=>c.k.fantasy.has(k+':'+v)?v:undefined),
+ acc:map(k=>k,worn('worn')),fx:map(k=>k,worn('fantasy')),
  gear:map(one('slot'),no('tack')),saddleStyle:one(['english','western']),
  blood:map(one('breed'),pct),genes:obj(Object.fromEntries(['E','A','Cr','D','G','Rn','To','Lp','Z'].map(k=>[k,gene(k)]))),
  lineage:obj({sire:number,dam:number,gen:int(99),sireName:name('horse'),damName:name('horse'),sireBreed:one('breed'),damBreed:one('breed'),purity:pct,cls:one(['pure','cross'])}),
