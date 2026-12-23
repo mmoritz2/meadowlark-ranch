@@ -87,7 +87,7 @@ export const SCENES_B={
     await S.top(C,i);
    });
   },
-  lamp(C){const h=C.G.horse.player.rider?.rig?.bones?.hand_l,l=C.props.lantern();if(h)C.props.carry(l,h,C.V(0,-.20,0),'up');else{l.position.set(C.me.x,C.me.y+.8,C.me.z);}},
+  lamp(C){const h=C.G.horse.player.rider?.rig?.bones?.hand_l,l=C.props.lantern();if(h)C.props.carry(l,h,C.V(0,-.27,0),'up');else{l.position.set(C.me.x,C.me.y+.8,C.me.z);}},
   /* On top: chalk in the moonlight, a white mare, and the little one beside you. */
   async top(C,i){
    const t=P.top,h=t.heading,M=C.mother,f=await bring(C,3,{...from(t,h,-.4,-1.6),heading:h});f.mood({fear:0,joy:.7});f.look(M.pos,1);C.me.place(t.x,t.z,h);for(let k=0;k<13;k++){const a=from(t,h,1.2+k*.72,((k*7)%5-2)*.55);C.props.hoofprint(a.x,a.z,h+PI+((k*3)%4-1.5)*.22,1.9,true);}
@@ -207,7 +207,7 @@ export const SCENES_B={
    },
    async feather(C){
     const f=C.foal;f.show(false);const o=C.props.feather('long'),hand=()=>C.G.horse.player.rider?.rig?.bones?.hand_r,t0=from(me3(C),CREST,3.4,.2);C.cam.to(view(()=>from(me3(C),CREST,2.7,-1.5,2.0),()=>({x:C.mix(o.position.x,C.me.x,.55),y:C.mix(o.position.y,C.me.y+2.1,.45),z:C.mix(o.position.z,C.me.z,.55)}),44),1.8);
-    const to=from(me3(C),CREST,.62,.24);await C.tween(8,(k,t)=>{const s=Math.sin(t*15)*(1-t);o.position.set(C.mix(t0.x,to.x,t)+s*.9*Math.cos(CREST),C.me.y+C.mix(7.2,1.72,t),C.mix(t0.z,to.z,t)-s*.9*Math.sin(CREST));o.rotation.set(.5+s*.5,t*6,s*1.1);if(t>.75)C.hands.want('reach',1);});C.sound.down();if(hand())C.props.carry(o,hand(),C.V(0,.03,0));C.cam.to(view(()=>from(me3(C),CREST,1.7,-1.1,2.15),()=>({x:o.position.x,y:o.position.y+.05,z:o.position.z}),32),1.8);await C.wait(4.6);
+    const to=from(me3(C),CREST,.62,.24);await C.tween(8,(k,t)=>{const s=Math.sin(t*15)*(1-t);o.position.set(C.mix(t0.x,to.x,t)+s*.9*Math.cos(CREST),C.me.y+C.mix(7.2,1.72,t),C.mix(t0.z,to.z,t)-s*.9*Math.sin(CREST));o.rotation.set(.5+s*.5,t*6,s*1.1);if(t>.75)C.hands.want('reach',1);});C.sound.down();if(hand())C.props.carry(o,hand(),C.V(0,.03,0),'face');C.cam.to(view(()=>from(me3(C),CREST,1.7,-1.1,2.15),()=>({x:o.position.x,y:o.position.y+.05,z:o.position.z}),32),1.8);await C.wait(4.6);
    }
   },leave(C){C.api.setRun({blank:false});C.sound.hush(0);C.herd.show(false);}},
  // ---------------------------------------------------------------- 12
@@ -236,7 +236,7 @@ export const SCENES_B={
   shoulder(C){const f=C.foal,p=inStall(1.6,6.4),m=from({x:p.x,z:p.z},TURN+.25,.1,1.45);C.put(f,p.x,p.z,TURN+.25);C.me.place(m.x,m.z,Math.atan2(p.x-m.x,p.z-m.z));C.cam.to(pair(C,meAt(C),herAt(C),{back:4.6,up:1.4,look:1.0,side:1,fov:46}),0);},
   steps:{
    async hang(C){
-    const o=C.props.feather('long'),hand=C.G.horse.player.rider?.rig?.bones?.hand_r;if(hand)C.props.carry(o,hand,C.V(0,.03,0));else o.visible=false;C.say(W.back.quiet);await C.wait(3);C.hands.want('handUp');C.cam.to(view(()=>({...inStall(-.15,3.9),y:1.75}),()=>({x:C.props.post().x,y:1.72,z:C.props.post().z}),40),1.6);await C.tap('hang');C.hush();C.hands.want('up',.8);await C.wait(.7);C.props.drop(o);o.visible=false;C.props.postFeather(true);C.sound.knock();C.hands.want('up',0);C.hands.want('handUp',0);await C.wait(2.8);
+    const o=C.props.feather('long'),hand=C.G.horse.player.rider?.rig?.bones?.hand_r;if(hand)C.props.carry(o,hand,C.V(0,.03,0),'face');else o.visible=false;C.say(W.back.quiet);await C.wait(3);C.hands.want('handUp');C.cam.to(view(()=>({...inStall(-.15,3.9),y:1.75}),()=>({x:C.props.post().x,y:1.72,z:C.props.post().z}),40),1.6);await C.tap('hang');C.hush();C.hands.want('up',.8);await C.wait(.7);C.props.drop(o);o.visible=false;C.props.postFeather(true);C.sound.knock();C.hands.want('up',0);C.hands.want('handUp',0);await C.wait(2.8);
    },
    async dawns(C){
     await C.tap('stay');C.api.setRun({wide:true});const places=[{x:P.far.x,z:P.far.z,h:P.far.heading},{x:P.riseTop.x,z:P.riseTop.z,h:1.35},{x:P.run.x-1,z:P.run.z,h:1.3},{x:P.edge.x-3,z:P.edge.z-.6,h:CREST}];C.stall(false);
