@@ -16,3 +16,5 @@ export const eyes=(C,look,{ahead=.16,side=0,up=0,fov=46}={})=>view(()=>{const e=
 export const face=(C,who,{away=1.5,side=.5,up=.1,fov=32}={})=>view(()=>{const p=headOf(C,who),h=who.heading;return {x:p.x+Math.sin(h)*away-Math.cos(h)*side,y:Math.max(p.y+up,C.floor(p.x,p.z)+.25),z:p.z+Math.cos(h)*away+Math.sin(h)*side};},()=>headOf(C,who),fov,.02);
 /** Walking behind and beside somebody, low. */
 export const run=(C,who,{back=2.6,side=1.5,up=.9,look=.8,fov=52,ahead=1.2}={})=>view(()=>from(who(),who().h,-back,side,up),()=>from(who(),who().h,ahead,0,look),fov,.015);
+/** Behind her while she walks herself: like the game's own camera, but it swings softly and knows the trees. */
+export const behind=(C,{back=3.3,side=1,up=1.75,fov=52}={})=>{let h=C.me.heading,t=C.t;const turn=()=>{const n=C.t,dt=Math.min(.1,Math.max(0,n-t));t=n;h+=C.wrap(C.me.heading-h)*(1-Math.exp(-dt*3));return h;};const at=()=>({x:C.me.x,y:C.me.y,z:C.me.z});return view(()=>from(at(),turn(),-back,side,up),()=>from(at(),h,3,-.2,.9),fov);};

@@ -2,7 +2,7 @@
  * she does. Nothing here can go wrong for good: whoever is too fast waits a breath, whoever cannot do it is helped. */
 import {PLACES as P,STALL,inStall,onLine,along} from './foal-tale-places.mjs?v=foal-tale-1';
 import {WORDS as W,NAMES} from './foal-tale-words.mjs?v=foal-tale-1';
-import {view,from,headOf,pair,meAt,herAt,shoulder,eyes,face,run} from './foal-tale-shots.mjs?v=foal-tale-1';
+import {view,from,headOf,pair,meAt,herAt,shoulder,eyes,face,run,behind} from './foal-tale-shots.mjs?v=foal-tale-1';
 import {SCARVES} from './foal-tale-rules.mjs?v=foal-tale-1';
 const TURN=STALL.turn,LIGHT={dusk:.79,dawn:.165,morning:.205,day:.40,gold:.735,night:.93};
 const at=(C,p,up=0)=>({x:p.x,y:C.ground(p.x,p.z)+up,z:p.z}),toward=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
@@ -113,7 +113,7 @@ export const SCENES_A={
     const f=C.foal;C.cam.free(1);C.say(W.home.rope);C.moving(true);lead(C,{pace:1.25});C.way(P.heron);let told=0;const bird=C.props.get('heron')||await C.props.heron(P.heron.x,P.heron.z,-.4);
     await C.until(()=>{const d=C.distance(P.heron,C.me);if(d<13&&!told){told=1;C.say(W.home.behind);}return d<6.2;});
     // it goes up with a great clap of wings
-    bird.userData.go();C.sound.birds();C.way(null);C.api.life.lead(false);f.stop();f.cancel();f.mood({fear:1});f.act('startle');await C.wait(1.6);f.act('hide');C.say(W.home.between);
+    bird.userData.go();C.sound.birds();C.way(null);C.cam.to(behind(C),1.1);C.api.life.lead(false);f.stop();f.cancel();f.mood({fear:1});f.act('startle');await C.wait(1.6);f.act('hide');C.say(W.home.between);
     const b=()=>{const h=toward(f.pos,P.heron);return {x:f.pos.x+Math.sin(h)*1.25,z:f.pos.z+Math.cos(h)*1.25};};let calm=0,t=0;await C.until(dt=>{const q=b(),d=C.distance(q,C.me);C.way(q);t+=dt;calm=d<1.7&&C.me.speed<1?calm+dt:0;return calm>1.6||t>24&&d<5;});
     C.way(null);C.moving(false);C.me.face(f.pos.x,f.pos.z);C.cam.to(pair(C,meAt(C),herAt(C),{back:3.1,up:.95,look:.6,fov:40}),1.5);C.hush();await C.wait(1.4);f.mood({fear:.35});f.look(C.head(),1);C.sound.breathOut();f.act('rise');await C.wait(5.4);f.mood({fear:.1,joy:.2});C.flag({at:{x:50.4,z:18.8}});
    },

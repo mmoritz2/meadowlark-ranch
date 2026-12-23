@@ -44,7 +44,8 @@ export function createTaleHands(G){
   if(foot){
    const low=Math.max(w.sit,w.kneel,w.lie,w.drink);
    if(low>.004){const hip=(w.sit*.15+Math.max(w.kneel,w.drink)*.47+w.lie*.14)/Math.max(.001,w.sit+Math.max(w.kneel,w.drink)+w.lie);g.position.y=mix(g.position.y,hip/sc,low);}
-   if(w.lie>.004){g.rotation.x=-1.52*w.lie;}else g.rotation.x=0;
+   // On a slope she lies along it: the head and the feet rest on the ground that is there.
+   if(w.lie>.004){const p=player,H=G.world;let rise=0,up=0;if(H?.groundH&&!boards){const s=Math.sin(p.heading),c=Math.cos(p.heading),y=d=>H.groundH(p.pos.x+s*d,p.pos.z+c*d),mid=y(0),head=y(-.78),feet=y(.85);if(Number.isFinite(mid+head+feet)){rise=Math.max(-.5,Math.min(.5,Math.atan2(head-feet,1.63)));up=Math.max(0,Math.min(.35,(head*.85+feet*.78)/1.63-mid));}}g.rotation.x=(rise-1.52)*w.lie;g.position.y+=up/sc*w.lie;}else g.rotation.x=0;
   }
   g.updateMatrixWorld(true);g.getWorldQuaternion(_f);
   const breathe=Math.sin(t*1.7)*.02;
