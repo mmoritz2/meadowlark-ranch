@@ -54,7 +54,7 @@ async function rideStretch(k){
  await page.evaluate(()=>__features.wreathRoad.openPanel());await page.waitForTimeout(600);await shot('0-page');const go=await page.$('[data-fx="wreath:ride"]');ok(!!go,'the page of the feast has a button to ride out');if(phone)await go.tap();else await go.click();for(let i=0;i<20;i++)s=await step(50);ok(s.on&&!s.blocked,'riding out closes the page and starts the evening',{on:s.on,blocked:s.blocked});
  report.gait=await trot();for(let i=0;i<60;i++)s=await step(66);await shot('0-evening');
  for(let k=0;k<limit;k++){
-  await rideStretch(k);for(let i=0;i<30;i++)await step(50);s=await read();ok(!!s.card,'a card says that the stretch shines',{card:s.card});await shot(`${k+1}-card`);
+  await rideStretch(k);for(let i=0;i<30;i++)await step(50);for(let i=0;i<30&&!(s=await read()).card;i++){await page.waitForTimeout(200);await step(50);}ok(!!s.card,'a card says that the stretch shines',{card:s.card});await shot(`${k+1}-card`);
   if(k+1===reloadAfter){const was=s.lit;await page.goto(QA.BASE+'/ranch3d.html?qa&feast=on',{waitUntil:'domcontentloaded',timeout:120000});await ready();s=await read();assert.deepEqual(s.lit,was);ok(true,'after loading the page again every light is still there',was);touches.clear();stick=null;held.clear();for(let i=0;i<20;i++)await step(50);
    // this save skipped the game's own first page (who are you?), so it asks now: answered as a player does
    for(let i=0;i<6&&(await read()).blocked;i++){await page.waitForTimeout(800);const b=await page.$('#chSave');if(b){if(phone)await b.tap();else await b.click();}await page.waitForTimeout(800);await step(50);}
