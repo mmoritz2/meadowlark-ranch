@@ -26,6 +26,9 @@ export function install(G){
  /* Which place matters now: the next chapter's, or wherever she lives. */
  const near=()=>{const p=director?.life.spot()||start()||PLACES.post,q=start();return !!p&&(Math.hypot(P.x-p.x,P.z-p.z)<120||!!q&&Math.hypot(P.x-q.x,P.z-q.z)<120);};
  const free=()=>{try{const c=document.body.classList;return !(c.contains('se-screen-open')||c.contains('se-ov-open')||G.dialogue?.active||G.course?.get?.()||document.getElementById('load'));}catch(e){return true;}};
+ // Grown up and ridden, she wears her scarf as she always did.
+ let worn=null,sewing=false;
+ G.on('tick',dt=>{if(!sewing&&G.horse.ridden?.()?.taleFoal){sewing=true;import('../foal-tale-wear.mjs?v=foal-tale-1').then(m=>{worn=m.createTaleWear(G);}).catch(e=>console.warn('foal tale',e));}worn?.update(dt||0);});
  G.on('tick',dt=>{
   slow-=dt||0;if(slow>0)return;slow=1;if(!look()){return;}
   if(!mark&&!director){mark={x:0,z:0,glyph:'🪶',label:CARD.little,hidden:()=>dark};mini={x:0,z:0,col:'#fff1c9',r:4,hidden:()=>dark};G.world.mapMarkers?.push(mark);G.world.miniMarkers?.push(mini);}
