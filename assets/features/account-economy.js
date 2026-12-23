@@ -199,7 +199,7 @@ export function install(G){
  /* A code from outside is not believed (assets/safe-import.mjs), and the ranch that is here now is put away first
     (assets/ranch-keeper.mjs), so the child can always have it back. */
  const keeper=createRanchKeeper({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)},S.KEY);
- const has=r=>r.horses+(r.horses===1?' horse':' horses')+' and '+r.coins.toLocaleString('en-US')+' coins';
+ const has=r=>r.horses+(r.horses===1?' horse':' horses')+' and '+r.coins.toLocaleString('en-US')+(r.coins===1?' coin':' coins');
  const OUTSIDE={
   words:wordBook(T.NAMES3,Object.keys(T.TACK_SETS||{}),Object.values(T.GEAR_NOUN||{}),Object.values(T.GEAR_ADJ||{}),T.GEAR_WORDS||[],(T.BREEDS3||[]).map(b=>b[1])),
   titles:[...P_TITLES,...PRESTIGE_SHOP.filter(x=>x.kind==='title').map(x=>x.val)],codes:Object.keys(GIFT_CODES),breeds:T.BREEDS3.map(b=>b[0]),food:k=>Object.hasOwn(T.FOODS3||{},k),

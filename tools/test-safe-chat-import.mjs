@@ -51,7 +51,7 @@ for(const x of ['0612345678','06-1234-5678','call_06-1234-5678','www.example.com
 }
 {const got=cleanImport(ranch({inbox:[{id:'gift-7',title:'For you',body:'x',r:{gear:'Rare',c:20,evil:9},claimed:false}]}),{here,own:true,game});assert.deepEqual(got.inbox[0].r,{c:20,gear:'Rare'},'a present she has not opened yet is still in her own ranch');}
 /* A name she typed that would lead somebody out of the game is not kept, not even in her own ranch. */
-for(const n of ['bel 0612345678','www.kom.nl','me@home.com']){const got=cleanImport(ranch({horses:[horse(n)]}),{here,own:true,game});assert.notEqual(got.horses[0].name,n);assert.ok(isPublicName(got.horses[0].name,'horse'));}
+for(const n of ['bel 0612345678','www.example.nl','me@example.com']){const got=cleanImport(ranch({horses:[horse(n)]}),{here,own:true,game});assert.notEqual(got.horses[0].name,n);assert.ok(isPublicName(got.horses[0].name,'horse'));}
 /* 4. What the question may show. */
 assert.deepEqual(ranchFacts(ranch()),{horses:2,coins:4321,id:'MR-ABCD1234'});
 for(const x of ['MR-abcd1234','MR-ABCD12345','MR-ABCD123<','call me',7,null,{}])assert.equal(ourPlayerId(x),'');
