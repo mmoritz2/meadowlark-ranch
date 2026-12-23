@@ -8,6 +8,9 @@ import {createGrassFamilyGeometry,GRASS_FAMILIES} from './grass-families.mjs?v=g
 export const MIXED_SWARD = Object.freeze({high:96,medium:48,low:0,radius:18,partingRadius:1.75,fadeZeroRadius:39.48,retireRadius:40.98,sourceTriangles:40,sourceGeometryBytes:3056,richTriangles:70,maxTriangleRatio:1.20,fullFrom:17,fullTo:29,variantTriangles:Object.freeze([450,649,595,633,626]),variantVertices:Object.freeze([432,716,614,743,710]),assetSha256:'357008b2584a93e6db0709faadac7b41745843dbffc38b09b230b4f3bb514902'});
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const now=()=>globalThis.performance?.now()??Date.now();
+// Planning is written in small steps, so a galloping rider pays for it over several
+// frames. Taking every step at once gives exactly the same plan.
+const whole=steps=>{let step=steps.next();while(!step.done)step=steps.next();return step.value;};
 // Each root keeps the full 70-triangle form inside its own distance (17-29 m) and
 // the 40-triangle tuft beyond, so there is no line where detail changes.
 export function swardHash(x,z,salt=0){let h=(Math.imul(Math.round(x*1000),374761393)^Math.imul(Math.round(z*1000),668265263)^Math.imul(salt+1,1274126177))|0;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296;}
@@ -22,34 +25,38 @@ export function swardFamilyAt(x,z){
 }
 
 // Classification is cached per original cell fill version, not globally per window or per movement.
-export function prepareSwardRows(cells,{canBasal=()=>true,cellCache=new WeakMap()}={}){
+export const prepareSwardRows=(cells,options)=>whole(prepareRows(cells,options));
+function* prepareRows(cells,{canBasal=()=>true,cellCache=new WeakMap()}={}){
  const start=now(),rows=[];let classified=0,reused=0,index=0;
  for(let cellIndex=0;cellIndex<cells.length;cellIndex++){const c=cells[cellIndex];if(!Number.isInteger(c.count)||c.count<0||c.count*16>c.matrices.length||c.count*3>c.colors.length)throw Error('Invalid source cell count');let cached=cellCache.get(c);
-  if(!cached||cached.version!==c.version||cached.count!==c.count){const list=[],pastoral=pastoralSourceRows(c);for(let row=0;row<c.count;row++){const o=row*16,x=c.matrices[o+12],y=c.matrices[o+13],z=c.matrices[o+14];if(!Number.isFinite(x+y+z))throw Error('Nonfinite source root');const warm=!!canBasal(x,z),basal=warm&&swardHash(x,z,19)<.75,fullReach=MIXED_SWARD.fullFrom+(MIXED_SWARD.fullTo-MIXED_SWARD.fullFrom)*swardHash(x,z,41),variant=Math.min(4,Math.floor(swardHash(x,z,2)*5)),scaleY=Math.hypot(c.matrices[o+4],c.matrices[o+5],c.matrices[o+6]);list.push({cellIndex,row,x,y,z,richEligible:basal,fullReach2:fullReach*fullReach,basal,family:basal?swardFamilyAt(x,z):0,grazed:basal&&selectsGrazedSward(x,z,swardHash(x,z,37),pastoral.cuts[row]),pastoralCut:pastoral.cuts[row],pastoralCap:pastoral.caps[row],variant,height:(.32+.20*swardHash(x,z,3))*clamp(scaleY,.65,1.25),accent:null,accentCandidate:basal&&swardHash(x,z,1)<.045*swardPatchAt(x,z)});classified++;}cached={version:c.version,count:c.count,rows:list};cellCache.set(c,cached);}else reused+=cached.count;
+  if(!cached||cached.version!==c.version||cached.count!==c.count){const list=[],pastoral=pastoralSourceRows(c);for(let row=0;row<c.count;row++){const o=row*16,x=c.matrices[o+12],y=c.matrices[o+13],z=c.matrices[o+14];if(!Number.isFinite(x+y+z))throw Error('Nonfinite source root');const warm=!!canBasal(x,z),basal=warm&&swardHash(x,z,19)<.75,fullReach=MIXED_SWARD.fullFrom+(MIXED_SWARD.fullTo-MIXED_SWARD.fullFrom)*swardHash(x,z,41),variant=Math.min(4,Math.floor(swardHash(x,z,2)*5)),scaleY=Math.hypot(c.matrices[o+4],c.matrices[o+5],c.matrices[o+6]);list.push({cellIndex,row,version:c.version,x,y,z,richEligible:basal,fullReach2:fullReach*fullReach,basal,family:basal?swardFamilyAt(x,z):0,grazed:basal&&selectsGrazedSward(x,z,swardHash(x,z,37),pastoral.cuts[row]),pastoralCut:pastoral.cuts[row],pastoralCap:pastoral.caps[row],variant,height:(.32+.20*swardHash(x,z,3))*clamp(scaleY,.65,1.25),accent:null,accentCandidate:basal&&swardHash(x,z,1)<.045*swardPatchAt(x,z)});classified++;}cached={version:c.version,count:c.count,rows:list};cellCache.set(c,cached);yield;}else reused+=cached.count;
   for(const r of cached.rows){r.sourceIndex=index++;rows.push(r);}
+  if(cellIndex%14===13)yield;
  }
  return {rows,classifiedRoots:classified,reusedRoots:reused,eligibilityMs:now()-start};
 }
 // Preserve tall volume at some original roots and a fuller mixed-height family at the remainder.
 // Higher geometry is funded by zero-faded source rows first, then an explicit <=20% near-layer allowance.
-export function planMixedSward(cells,{x,z,quality='high',vr=false,canBasal=()=>true,canAccent=()=>true,metadata=null}={}){
+export const planMixedSward=(cells,options)=>whole(planRows(cells,options));
+function* planRows(cells,{x,z,quality='high',vr=false,canBasal=()=>true,canAccent=()=>true,metadata=null}={}){
  if(!Number.isFinite(x)||!Number.isFinite(z))throw Error('Finite sward centre required');
- const meta=metadata||prepareSwardRows(cells,{canBasal}),rows=meta.rows,outer=[],candidates=[];let accentChecks=0;
+ const meta=metadata||prepareSwardRows(cells,{canBasal}),rows=meta.rows,outer=[],candidates=[];let accentChecks=0,richTriangles=0,step=0;
  const active=!vr&&['high','medium'].includes(quality);
- for(const r of rows){const d2=(r.x-x)**2+(r.z-z)**2;r.d2=d2;r.basal=active&&r.richEligible&&d2<=r.fullReach2;r.triangles=r.basal?MIXED_SWARD.richTriangles:MIXED_SWARD.sourceTriangles;if(!vr&&d2>=MIXED_SWARD.retireRadius**2)outer.push(r);
+ for(const r of rows){const d2=(r.x-x)**2+(r.z-z)**2;r.d2=d2;r.basal=active&&r.richEligible&&d2<=r.fullReach2;r.triangles=r.basal?MIXED_SWARD.richTriangles:MIXED_SWARD.sourceTriangles;r.retired=false;richTriangles+=r.triangles;if(!vr&&d2>=MIXED_SWARD.retireRadius**2)outer.push(r);
   if(active&&r.basal&&r.accentCandidate&&d2>=MIXED_SWARD.partingRadius**2&&d2<=MIXED_SWARD.radius**2){accentChecks++;if(canAccent(r.x,r.z,.65))candidates.push({...r,triangles:MIXED_SWARD.variantTriangles[r.variant]});}
+  if((++step&4095)===0)yield;
  }
- const cap=active?(MIXED_SWARD[quality]??0):0;outer.sort((a,b)=>b.d2-a.d2||a.sourceIndex-b.sourceIndex);candidates.sort((a,b)=>a.d2-b.d2||a.sourceIndex-b.sourceIndex);
+ const cap=active?(MIXED_SWARD[quality]??0):0;candidates.sort((a,b)=>a.d2-b.d2||a.sourceIndex-b.sourceIndex);
  const originalTriangles=(vr?Math.floor(rows.length*.5):rows.length)*MIXED_SWARD.sourceTriangles,budgetMaxTriangles=active?Math.floor(originalTriangles*MIXED_SWARD.maxTriangleRatio):originalTriangles;
- let richTriangles=rows.reduce((n,r)=>n+r.triangles,0),scanTriangles=0;const scans=[];
+ let scanTriangles=0;const scans=[];
  const available=Math.max(0,budgetMaxTriangles-richTriangles+outer.reduce((n,r)=>n+r.triangles,0));
  for(const c of candidates){if(scans.length===cap)break;if(scanTriangles+c.triangles>available)continue;scans.push(c);scanTriangles+=c.triangles;}
  // Every root past the fade radius is already shrunk to nothing, so none is submitted.
- let needed=Math.max(0,richTriangles+scanTriangles-budgetMaxTriangles),retiredTriangles=0;const retired=[];for(const r of active?outer:[]){retired.push(r);retiredTriangles+=r.triangles;}
- const retiredSet=new Set(retired.map(r=>r.sourceIndex));let fallbackRoots=0;
+ let needed=Math.max(0,richTriangles+scanTriangles-budgetMaxTriangles),retiredTriangles=0;const retired=[];for(const r of active?outer:[]){r.retired=true;retired.push(r);retiredTriangles+=r.triangles;}
+ let fallbackRoots=0;
  // If a narrow eligible window lacks enough invisible rows, keep source tall tufts rather than erase visible grass.
- if(retiredTriangles<needed){for(const r of rows.filter(r=>r.basal&&!retiredSet.has(r.sourceIndex)).sort((a,b)=>b.d2-a.d2)){r.basal=false;r.triangles=MIXED_SWARD.sourceTriangles;richTriangles-=MIXED_SWARD.richTriangles-MIXED_SWARD.sourceTriangles;fallbackRoots++;if(richTriangles+scanTriangles-retiredTriangles<=budgetMaxTriangles)break;}}
- const near=[],basal=[];for(const r of rows)if(!retiredSet.has(r.sourceIndex))(r.basal?basal:near).push(r);if(vr)near.length=Math.floor(near.length*.5);
+ if(retiredTriangles<needed){for(const r of rows.filter(r=>r.basal&&!r.retired).sort((a,b)=>b.d2-a.d2)){r.basal=false;r.triangles=MIXED_SWARD.sourceTriangles;richTriangles-=MIXED_SWARD.richTriangles-MIXED_SWARD.sourceTriangles;fallbackRoots++;if(richTriangles+scanTriangles-retiredTriangles<=budgetMaxTriangles)break;}}
+ yield;const near=[],basal=[];for(const r of rows)if(!r.retired)(r.basal?basal:near).push(r);if(vr)near.length=Math.floor(near.length*.5);
  const submittedTriangles=near.length*MIXED_SWARD.sourceTriangles+basal.length*MIXED_SWARD.richTriangles+scanTriangles;
  if(submittedTriangles>budgetMaxTriangles)throw Error('Mixed sward exceeded explicit near-layer budget');
  return {near,basal,scans,retired,stats:{sourceRoots:rows.length,nearRoots:near.length,basalRoots:basal.length,scanRoots:scans.length,scanCap:cap,eligibleScanRoots:candidates.length,zeroFadedAvailable:outer.length,retiredRoots:retired.length,retiredTriangles,scanTriangles,submittedTriangles,sourceSubmittedTriangles:originalTriangles,budgetMaxTriangles,triangleDelta:submittedTriangles-originalTriangles,richFallbackRoots:fallbackRoots,classifiedRoots:meta.classifiedRoots,reusedEligibilityRoots:meta.reusedRoots,accentChecks}};
@@ -89,32 +96,50 @@ export function installMixedSward(G,{assetUrl='./assets/models/world/grass_mediu
  }
  function finish(f,r,c,geometry){
   const k=r.row,o=k*16,m=f.matrices;for(let i=0;i<16;i++)m[o+i]=c.matrices[o+i];
-  respondChalkGrassMatrix(m,o,geometry,W.groundH);respondPastoralGrassMatrix(m,o,geometry,W.groundH,0,0,0,r.pastoralCut===undefined?null:{cut:r.pastoralCut,cap:r.pastoralCap});respondHollowpeakThawMatrix(m,o,geometry,W.groundH,hollowpeakThawFloorAt(m[o+12],m[o+14],W.terrainH));
+  respondChalkGrassMatrix(m,o,geometry,W.groundH);respondPastoralGrassMatrix(m,o,geometry,W.groundH,0,0,0,r.pastoralCut===undefined?null:{cut:r.pastoralCut,cap:r.pastoralCap});if(m[o+12]<=0&&m[o+14]<=-50)respondHollowpeakThawMatrix(m,o,geometry,W.groundH,hollowpeakThawFloorAt(m[o+12],m[o+14],W.terrainH));
   for(let i=0;i<3;i++)f.colors[k*3+i]=c.colors[k*3+i];
   respondPastoralGrassColor(f.colors,c.matrices[o+12],c.matrices[o+14],k*3);f.done[k]=1;
  }
  function copy(rows,mesh,colors=true){
   const dst=mesh.instanceMatrix.array,tint=colors?mesh.instanceColor.array:null,geometry=mesh.geometry;let cell=-1,f=null;
-  for(let i=0;i<rows.length;i++){
-   const r=rows[i];if(r.cellIndex!==cell){cell=r.cellIndex;f=finishedCell(source.cells[cell],geometry);}
-   if(f.done[r.row]===0)finish(f,r,source.cells[cell],geometry);
-   const m=f.matrices,o=r.row*16,d=i*16;for(let k=0;k<16;k++)dst[d+k]=m[o+k];
-   if(tint){const q=r.row*3,e=i*3;tint[e]=f.colors[q];tint[e+1]=f.colors[q+1];tint[e+2]=f.colors[q+2];}
+  let drawn=0;
+  for(let i=0;i<rows.length;){
+   const r=rows[i];
+   // Planted anew since this was planned: its old place is already behind the window.
+   if(r.version!==undefined&&r.version!==source.cells[r.cellIndex].version){i++;continue;}
+   if(r.cellIndex!==cell){cell=r.cellIndex;f=finishedCell(source.cells[cell],geometry);}
+   // Neighbouring rows of one cell move together.
+   let n=0;for(;i+n<rows.length&&rows[i+n].cellIndex===cell&&rows[i+n].row===r.row+n;n++)if(f.done[r.row+n]===0)finish(f,rows[i+n],source.cells[cell],geometry);
+   const m=f.matrices,o=r.row*16,d=drawn*16;
+   if(n>8){dst.set(m.subarray(o,o+n*16),d);if(tint)tint.set(f.colors.subarray(r.row*3,(r.row+n)*3),drawn*3);}
+   else{for(let k=0;k<n*16;k++)dst[d+k]=m[o+k];if(tint)for(let k=0;k<n*3;k++)tint[drawn*3+k]=f.colors[r.row*3+k];}
+   i+=n;drawn+=n;
   }
-  mesh.count=rows.length;
+  mesh.count=drawn;
   for(const [attribute,width] of [[mesh.instanceMatrix,16],...(colors?[[mesh.instanceColor,3]]:[])]){
    attribute.clearUpdateRanges();
-   if(rows.length){
+   if(drawn){
     // The shared source draw is also refilled by its original owner, which expects full uploads.
-    if(mesh!==originalNear)attribute.addUpdateRange(0,rows.length*width);
+    if(mesh!==originalNear||source.owned)attribute.addUpdateRange(0,drawn*width);
     attribute.needsUpdate=true;
    }
   }
  }
+ // Bends rows ahead of the copy, unseen, a few at a time.
+ function* ripen(rows,geometry){
+  let cell=-1,f=null,c=null,step=0;
+  for(const r of rows){
+   if(r.version!==source.cells[r.cellIndex].version)continue;
+   if(r.cellIndex!==cell){cell=r.cellIndex;c=source.cells[cell];f=finishedCell(c,geometry);}
+   if(f.done[r.row]===0){finish(f,r,c,geometry);if((++step&31)===0)yield;}
+  }
+ }
+ let job=null,tickX=Infinity,tickZ=Infinity,frames=0;
  function restore(){const rows=[];for(let c=0;c<source.cells.length;c++)for(let i=0;i<source.cells[c].count;i++)rows.push({cellIndex:c,row:i});if(source.vr())rows.length=Math.floor(rows.length*.5);copy(rows,originalNear);}
- function tick(t,x,z,force=false){if(state.disposed||!state.basal)return;const key=source.key(),quality=G.gfx.get(),vr=source.vr(),active=!vr&&['high','medium'].includes(quality);
-  if(!force&&lastKey!==null&&source.busy?.())return; // a new row of cells is still growing
-  if(!force&&key===lastKey&&quality===lastQuality&&vr===lastVR&&(!active||Math.hypot(x-lastX,z-lastZ)<1.25))return;
+ function tick(t,x,z,force=false){if(state.disposed||!state.basal)return;const goX=x-tickX,goZ=z-tickZ;tickX=x;tickZ=z;const key=source.key(),quality=G.gfx.get(),vr=source.vr(),active=!vr&&['high','medium'].includes(quality);
+  if(!force&&lastKey!==null&&key===lastKey&&source.busy?.())return; // cells have changed since they were last sent: wait for the next batch
+  if(job&&(force||!active||quality!==job.quality||vr!==job.vr))job=null;
+  if(!job&&!force&&key===lastKey&&quality===lastQuality&&vr===lastVR&&(!active||Math.hypot(x-lastX,z-lastZ)<1.25))return;
   // Low/VR use the original source draw; no per-root biome or accent planning.
   if(!vr&&quality==='low'){
    const started=now();let classified=0;
@@ -142,11 +167,27 @@ export function installMixedSward(G,{assetUrl='./assets/models/world/grass_mediu
    state.stats={sourceRoots:roots,nearRoots:count,basalRoots:0,familyCounts:[0,0,0,0],grazedRoots:0,scanRoots:0,scanCap:0,scanCounts:[0,0,0,0,0],submittedTriangles:count*MIXED_SWARD.sourceTriangles,sourceSubmittedTriangles:count*MIXED_SWARD.sourceTriangles,budgetMaxTriangles:count*MIXED_SWARD.sourceTriangles,triangleDelta:0,classifiedRoots:0,reusedEligibilityRoots:0,accentChecks:0,timing:{rebuilds:++rebuilds,eligibilityMs:0,broadphaseMs:0,selectionMs:0,planMs:0,packMs:total,totalMs:total,scope:'Original Low/VR draw, no grass classification or scan selection'},geometryBytes:geometryBytes(),instanceBytes:instanceBytes(),addedTextureCount:0,addedMaterialCount:0};
    lastKey=key;lastX=x;lastZ=z;lastQuality=quality;lastVR=vr;return;
   }
-  const started=now();let eligibilityMs=0;if(key!==cachedKey||!cachedMetadata){cachedMetadata=prepareSwardRows(source.cells,{canBasal:source.canBasal,cellCache});eligibilityMs=cachedMetadata.eligibilityMs;cachedKey=key;}else{cachedMetadata.classifiedRoots=0;cachedMetadata.reusedRoots=cachedMetadata.rows.length;}const classified=now();source.beginAccentQuery?.(x,z,MIXED_SWARD.radius);const scoped=now(),plan=planMixedSward(source.cells,{x,z,quality,vr,canAccent:source.canAccent,metadata:cachedMetadata}),planned=now();copy(plan.near,originalNear);
+  // After a jump, or when the whole window was planted at once, so is this. Otherwise
+  // the new plan ripens over a few frames while the last one is still drawn.
+  const behind=Math.hypot(x-lastX,z-lastZ),jump=force||lastKey===null||quality!==lastQuality||vr!==lastVR||source.planted?.()===key||!(Math.hypot(goX,goZ)<12)||behind>60;
+  if(jump){job=null;whole(replant(x,z,key,quality,vr));return;}
+  if(!job){
+   // At speed the plan is made for the place she will have reached when it is ready.
+   let lead=frames,far=Math.hypot(goX,goZ)*lead;if(far<2)lead=0;else if(far>14)lead*=14/far;
+   job={steps:replant(x+goX*lead,z+goZ*lead,key,quality,vr),quality,vr,frames:0};
+  }
+  job.frames++;const until=now()+Math.max(behind>10?Math.min(9,1.2+(behind-10)*.45):.7,2.6-(source.spent?.()||0));
+  do{if(job.steps.next().done){frames=job.frames;job=null;break;}}while(now()<until);
+ }
+ function* replant(x,z,key,quality,vr){
+  const started=now();let eligibilityMs=0;if(key!==cachedKey||!cachedMetadata){cachedMetadata=yield* prepareRows(source.cells,{canBasal:source.canBasal,cellCache});eligibilityMs=cachedMetadata.eligibilityMs;cachedKey=key;}else{cachedMetadata.classifiedRoots=0;cachedMetadata.reusedRoots=cachedMetadata.rows.length;}const classified=now();source.beginAccentQuery?.(x,z,MIXED_SWARD.radius);const scoped=now(),plan=yield* planRows(source.cells,{x,z,quality,vr,canAccent:source.canAccent,metadata:cachedMetadata}),planned=now();
   const families=[[],[],[],[]];for(const row of plan.basal)families[row.grazed?3:row.family].push(row);
+  yield* ripen(plan.near,originalNear.geometry);for(let i=0;i<4;i++)yield* ripen(families[i],state.basalMeshes[i].geometry);yield;
+  // From here on everything is shown in one frame.
+  copy(plan.near,originalNear);
   for(let i=0;i<4;i++)copy(families[i],state.basalMeshes[i]);
   const counts=[0,0,0,0,0];for(const mesh of state.meshes){mesh.count=0;mesh.instanceMatrix.array.fill(0);}
-  for(const r of plan.scans){const i=r.variant,mesh=state.meshes[i],row=counts[i]++,c=source.cells[r.cellIndex],offset=r.row*16,dst=row*16,scale=r.height/state.sources[i].sourceHeight;
+  for(const r of plan.scans){if(r.version!==source.cells[r.cellIndex].version)continue;const i=r.variant,mesh=state.meshes[i],row=counts[i]++,c=source.cells[r.cellIndex],offset=r.row*16,dst=row*16,scale=r.height/state.sources[i].sourceHeight;
    for(let col=0;col<3;col++){const start=offset+col*4,length=Math.hypot(c.matrices[start],c.matrices[start+1],c.matrices[start+2]);if(length<1e-8)throw Error('Zero scan root basis');for(let axis=0;axis<3;axis++)mesh.instanceMatrix.array[dst+col*4+axis]=c.matrices[start+axis]*scale/length;}
    mesh.instanceMatrix.array[dst+12]=r.x;mesh.instanceMatrix.array[dst+13]=r.y;mesh.instanceMatrix.array[dst+14]=r.z;mesh.instanceMatrix.array[dst+15]=1;
    respondChalkGrassMatrix(mesh.instanceMatrix.array,dst,mesh.geometry,W.groundH);

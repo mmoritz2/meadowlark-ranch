@@ -106,7 +106,7 @@ def groove(B, r, n):
 
 
 def make(H, key, atlas, parts, neutral=False):
-    breed = BREEDS[key]; B = shape.build(H, breed); B['breed'] = breed; m = H.meshes[BODY]; blob = bytearray(); records = []
+    breed = BREEDS[key]; H = H.supple(breed['supple']) if breed.get('supple') else H; B = shape.build(H, breed); B['breed'] = breed; m = H.meshes[BODY]; blob = bytearray(); records = []
     def put(a, kind):
         while len(blob) % 4: blob.append(0)
         at = len(blob); a = np.ascontiguousarray(a.astype(kind)); blob.extend(a.tobytes()); return dict(byteOffset=at, count=int(a.size))
@@ -123,10 +123,10 @@ def make(H, key, atlas, parts, neutral=False):
     (OUT / f'{key}.bin').write_bytes(blob)
     r, n, base, seen, want, height = bake.relief_normal(atlas, B); tangent = bake.tangent_map(atlas, B['skin'], seen, want); pic = atlas.picture(tangent)
     sky = np.clip(atlas.at(bake.sky_light(B['skin'], B['normal'], B['skin'], m['indices'], 90, 900)), 0, 1); s = coat.Skin(r, n, B['field'], H.rest['joints'], parts[m['indices'][atlas.tri, 0]]); pts = r[np.random.default_rng(1).permutation(len(r))[:90000]]; s.groove = groove(B, r, n)
-    relief = webp(OUT / f'{key}-relief.webp', pic * .5 + .5, quality=93, method=6); paint = webp(OUT / f'{key}-coat.webp', coat.enc(atlas.picture(coat.paint(key, breed, s, pts, height, sky))), COAT, quality=88, method=6)
+    relief = webp(OUT / f'{key}-relief.webp', pic * .5 + .5, quality=93, method=6); paint = webp(OUT / f'{key}-coat.webp', coat.enc(atlas.picture(coat.paint(key, breed, s, pts, height, sky), atlas.over_the_edge(islands(m['indices'], len(m['uv'])), H.rest['parts'][BODY]['p']) if breed['coat'].get('kind') == 'pearl' else None)), COAT, quality=95 if breed['coat'].get('kind') == 'pearl' else 88, method=6)
     if neutral: webp(OUT / 'neutral.webp', coat.enc(atlas.picture(coat.neutral(s, pts, height, sky))), COAT, quality=86, method=6)
     seat = B['seat'] - TRANSLATION
-    row = dict(id=key, file=f'./models/horse-look/{key}.bin', sha256=hashlib.sha256(blob).hexdigest(), byteLength=len(blob), meshes=records, skin=skin, groom=groomed, coat=dict(paint, hairColorLinear=list(breed.get('hair') or HAIR[key])), relief=relief, carriage=dict(zip(CARRIAGE, breed['carriage'])), finish=breed.get('finish') or FINISH[key], sourceSeat=seat.tolist(), triangles=int(len(h['index'])))
+    row = dict(id=key, file=f'./models/horse-look/{key}.bin', sha256=hashlib.sha256(blob).hexdigest(), byteLength=len(blob), meshes=records, skin=skin, groom=groomed, coat=dict(paint, hairColorLinear=list(breed.get('hair') or HAIR[key])), relief=relief, carriage=dict(zip(CARRIAGE, breed['carriage'])), finish=breed.get('finish') or FINISH[key], sourceSeat=seat.tolist(), triangles=int(len(h['index'])), **(dict(proud=True) if breed.get('proud') else {}))
     if breed.get('frame'):
         # bone lengths, and the size in the game: the withers stand where the breed's own height says
         z = H.rest['parts'][BODY]['p'][:, 2]; row.update(frame={k: [round(float(v), 6) for v in d] for k, d in B['field'].frame.offsets.items()}, fitScale=round(float(breed['withers'] / (B['skin'][(z > .22) & (z < .32), 1].max() + .045)), 6))

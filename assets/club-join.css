@@ -1,0 +1,14 @@
+/* The Join a Friend page and the chosen names, in the club menu's own colours. */
+#clubHubPanel.club-menu .cj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px;align-items:stretch}
+#clubHubPanel.club-menu .cj-card{display:flex;flex-direction:column;gap:12px}
+#clubHubPanel.club-menu .cj-card h2,#clubHubPanel.club-menu .cj-card p{margin:0}
+#clubHubPanel.club-menu .cj-card form{display:flex;flex-direction:column;gap:12px;margin-top:auto}
+#clubHubPanel.club-menu .cj-card .ch-actions{margin:0}
+#clubHubPanel.club-menu .cj-mark svg{width:34px;height:34px;display:block}
+#clubHubPanel.club-menu .cj-code{font-size:19px;letter-spacing:.02em;overflow-wrap:anywhere;user-select:all}
+#clubHubPanel.club-menu .cj-words{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+#clubHubPanel.club-menu .cj-words select,#clubHubPanel.club-menu .cj-card input{width:100%;min-width:0}
+#clubHubPanel.club-menu .cj-name{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+#clubHubPanel.club-menu .cj-name>strong{font-size:22px;line-height:1.2}
+#clubHubPanel.club-menu .cj-name>.ch-btn{align-self:flex-start}
+#clubHubPanel.club-menu #chIdentityForm label>select{display:block;width:100%;margin-top:6px}

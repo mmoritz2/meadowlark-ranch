@@ -10,6 +10,7 @@ const defs=JSON.parse(fs.readFileSync(path.join(__dirname,'npc-distance-definiti
  await page.evaluate(async()=>{
   const T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'),{clone}=await import('three/addons/utils/SkeletonUtils.js'),{createResidentLibrary}=await import('/assets/resident-library.js'),{createNPCCharacters,npcAppearance}=await import('/assets/npc-characters.js'),{createGroundSupport}=await import('/assets/rider-ground-support.js');
   const residents=createResidentLibrary({THREE:T,GLTFLoader,clone}),wardrobe={kit(){throw Error('Bake must not fall back to the wardrobe body');}},renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});renderer.setSize(64,128);renderer.setClearColor(0,0);renderer.toneMapping=T.NoToneMapping;
+  /* Hair strands are cut out hard here: a soft strand edge would write its own half alpha over the solid hair behind it and leave see-through specks. */
   window.bakeNPC=async def=>{
    const scene=new T.Scene(),g=new T.Group(),entry={def,g};scene.add(g);const system=createNPCCharacters({THREE:T,riderLibrary:wardrobe,residents,limit:1});
    const step=dt=>system.update(dt,{entries:[entry],player:{x:0,z:5},ready:true});
@@ -28,7 +29,7 @@ const defs=JSON.parse(fs.readFileSync(path.join(__dirname,'npc-distance-definiti
     rig.root.position.y=.003-min;g.updateMatrixWorld(true);rig.updateHairMass?.();
     for(let channel=0;channel<2;channel++){
      const normal=channel===1;renderer.outputColorSpace=normal?T.LinearSRGBColorSpace:T.SRGBColorSpace;
-     for(const[m,original]of materials){m.onBeforeCompile=(sh,r)=>{original.compile.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',normal?'gl_FragColor=vec4(inverseTransformDirection(normal,viewMatrix)*.5+.5,1.0);':'gl_FragColor=vec4(diffuseColor.rgb,1.0);');};m.customProgramCacheKey=()=>original.key.call(m)+'-npc-bake-'+channel;m.needsUpdate=true;}
+     for(const[m,original]of materials){m.onBeforeCompile=(sh,r)=>{original.compile.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('uniform bool foliageMultisample;','const bool foliageMultisample=false;').replace('#include <opaque_fragment>',normal?'gl_FragColor=vec4(inverseTransformDirection(normal,viewMatrix)*.5+.5,1.0);':'gl_FragColor=vec4(diffuseColor.rgb,1.0);');};m.customProgramCacheKey=()=>original.key.call(m)+'-npc-bake-'+channel;m.needsUpdate=true;}
      const ctx=atlases[channel].getContext('2d');for(let view=0;view<8;view++){const a=view*Math.PI/4;camera.position.set(Math.sin(a)*10,0,Math.cos(a)*10);camera.lookAt(0,0,0);renderer.render(scene,camera);ctx.drawImage(renderer.domElement,view%4*64,(pose*2+Math.floor(view/4))*128);}
     }
    }

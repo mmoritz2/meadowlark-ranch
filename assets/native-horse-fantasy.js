@@ -3,7 +3,7 @@ import {createUnicornHorn} from './unicorn-horn.js?v=creatures-1';
 import {createEmberFriesian} from './ember-friesian.js?v=ember-friesian-1';
 import {paintFantasyCoat,dressFantasyHair,FANTASY_PAINT} from './fantasy-coat-paint.js?v=creatures-1';
 import {createClubPrizeHorse,CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=club-prize-horses-1';
-import {createWingMotion} from './wing-motion.mjs?v=bird-wings-1';
+import {createWingMotion} from './wing-motion.mjs?v=bird-wings-3';
 
 // Fantasy adornments fit the cloned native horse, leaving its skin bindings,
 // gait tracks, groom bones and Western tack intact. Creator dragons do not use
@@ -118,7 +118,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
    // muscle that carries them has the colour of this horse's own coat.
    wingMount.position.set(0,withers*.885,at.z+withers*.085);
    const scale=wingMount.scale.x,half=Math.max(withers*.09,Math.min(withers*.17,halfWidthAt(THREE,inst,wingMount.position,scale)||withers*.125)),out=(half-withers*.012)/scale;
-   pair=wingLibrary.buildPegasusWings({shoulder:true,coat:config.body||null});
+   pair=wingLibrary.buildPegasusWings({shoulder:true,coat:ownCoat&&inst.profile.nativeLook.finish?.tone||config.body||null});
    for(const wing of pair)wing.position.set(wing.userData.sgn*out,0,0);
   }
   for(const wing of pair){wingMount.add(wing);wingLibrary.tintWingMats(wing,config.theme);}

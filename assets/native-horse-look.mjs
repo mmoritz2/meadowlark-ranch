@@ -4,16 +4,17 @@
  * horse. Vertex counts, skeleton, clips and tack stay what they were, so everything that
  * rides on a horse keeps working. Horses that only borrow a breed's body (the fantasy
  * ones) keep the body they had: a look belongs to the breed's own key. */
+import {patientFetch} from './patient-fetch.mjs?v=1';
 export const NATIVE_HORSE_LOOK_VERSION='horse-look-3';
 const ROLES=['mane','forelock','tail','lash'];
-export const nativeLookCatalog=()=>fetch(new URL('./models/horse-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+export const nativeLookCatalog=()=>patientFetch(new URL('./models/horse-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
 
 /** One breed's profile with the hand-shaped records in place of the plain ones. */
 export function nativeLookProfile(spec,looks,key=spec?.id){
  const look=looks?.breeds?.[key];if(!look||!spec?.nativeRoster||!spec.nativeVariant)return null;
  return {...spec,...(look.fitScale?{fitScale:look.fitScale}:{}),nativeSourceSeat:look.sourceSeat,nativeNeutralCoatFile:looks.neutral.file,
   nativeVariant:{...spec.nativeVariant,file:look.file,sha256:look.sha256,byteLength:look.byteLength,meshes:look.meshes,coat:look.coat,sourceSeat:look.sourceSeat,groom:null},
-  nativeLook:{version:NATIVE_HORSE_LOOK_VERSION,relief:look.relief,strands:looks.strands,neutral:looks.neutral,groom:look.groom,skin:look.skin,carriage:look.carriage,finish:look.finish,frame:look.frame||null}};
+  nativeLook:{version:NATIVE_HORSE_LOOK_VERSION,relief:look.relief,strands:looks.strands,neutral:looks.neutral,groom:look.groom,skin:look.skin,carriage:look.carriage,proud:!!look.proud,finish:look.finish,frame:look.frame||null}};
 }
 /** Swap the shape, coat and hair records of the breeds that have a look. Returns the plain ones by key. */
 export function nativeLookProfiles(breeds,looks){
@@ -55,7 +56,7 @@ export function applyNativeHorseLook({THREE,gltf,spec,binary,pictures}){
  if(!body||!hair||look.groom.vertexCount!==spec.hairVertexCount)throw Error('Horse look topology mismatch: '+spec.id);
  if(look.skin&&body.geometry.attributes.skinIndex)softenSkin(THREE,body.geometry,look.skin,binary);
  body.material.normalMap=relief;body.material.normalScale.set(1,1);body.material.needsUpdate=true;
- hair.geometry=groomGeometry(THREE,look.groom,binary);
+ hair.geometry=groomGeometry(THREE,look.groom,binary);hair.geometry.userData.nativeReinOverMane=look.finish?.reinOver||0;
  const material=(Array.isArray(hair.material)?hair.material[0]:hair.material).clone();material.map=strands;material.color.fromArray(spec.nativeVariant.coat.hairColorLinear);material.needsUpdate=true;
  hair.material=Array.isArray(hair.material)?hair.material.map(()=>material):material;return {body,hair};
 }
@@ -77,19 +78,34 @@ const D=Math.PI/180,smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 /* How much of the breed's own carriage each way of going keeps. Horses reach their neck
  * forward to gallop and jump, and drop it completely to graze, drink or lie down. */
 export const CARRIAGE_SHARE=Object.freeze({rest:1,stand:1,walk:.92,trot:1,canterLeft:.92,canterRight:.92,gallopLeft:.62,gallopRight:.62,jump:.55,sit:.8});
+/* A proud horse runs with his neck up as well: degrees on top at the full gallop, base of the neck first, the head last.
+ * He takes his nose in a little, so the crest stays one bow and does not climb again in front of the ears. */
+export const PROUD_RUN=Object.freeze([11,4,1,-1,3,-12]);
+/* The skin above his breast hangs on a small joint of its own that no clip moves. With the neck stretched out it is
+ * pushed forward, in metres of the source horse, so that neck and breast stay one line and no step comes between them. */
+export const PROUD_BREAST=Object.freeze({joint:'neck_01_middleslider_01_0171',forwardM:.044,landing:.6});
+export const RUN_SHARE=Object.freeze({canterLeft:.45,canterRight:.45,gallopLeft:1,gallopRight:1,jump:.7});
 /** Holds the neck and head as the breed does, on top of any clip. Call beforePose ahead of
- * the mixer and afterPose straight after it, before matrices are brought up to date. */
+ * the mixer and afterPose straight after it, before matrices are brought up to date.
+ * A proud breed keeps the base of its neck up at the gallop too and opens its throat there, so its
+ * crest stays one bow and its cheek free of the neck. */
 export function createNativeHorseCarriage({THREE,root,profile}={}){
  const turns=profile?.nativeLook?.carriage;if(!THREE||!root||!turns)return null;
  root.updateWorldMatrix(true,true);const rootInverse=new THREE.Matrix4().copy(root.matrixWorld).invert(),rows=[];
- for(const [name,degrees]of Object.entries(turns)){
+ for(const [k,[name,degrees]]of Object.entries(turns).entries()){
   const bone=root.getObjectByName(name);if(!bone?.isBone)return null;
   // The horse's own side axis, seen from the joint at rest.
   const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(new THREE.Matrix4().multiplyMatrices(rootInverse,bone.matrixWorld)));
-  rows.push({bone,axis:new THREE.Vector3(1,0,0).applyQuaternion(q.invert()).normalize(),angle:-degrees*D,mixed:new THREE.Quaternion()});
+  rows.push({bone,keep:profile.nativeLook.proud?degrees>0?1:2:0,axis:new THREE.Vector3(1,0,0).applyQuaternion(q.invert()).normalize(),angle:-degrees*D,run:profile.nativeLook.proud?-(PROUD_RUN[k]||0)*D:0,mixed:new THREE.Quaternion()});
  }
- const turn=new THREE.Quaternion();let applied=false,share=1;
- function beforePose(){if(!applied)return;for(const r of rows)r.bone.quaternion.copy(r.mixed);applied=false;}
- function afterPose(amount=1){beforePose();share=smooth(amount);if(share<1e-4)return;for(const r of rows){r.mixed.copy(r.bone.quaternion);r.bone.quaternion.multiply(turn.setFromAxisAngle(r.axis,r.angle*share)).normalize();}applied=true;}
+ // The breast's own joint, its place at rest (no clip moves it), and the horse's forward as that joint's parent sees it.
+ // Always counted from that place: the mixer may take a pushed joint for the horse's own pose when an action starts.
+ const breast=profile.nativeLook.proud?root.getObjectByName(PROUD_BREAST.joint):null,ahead=new THREE.Vector3(),still=new THREE.Vector3();
+ if(breast)still.copy(breast.position);
+ if(breast?.parent)ahead.set(0,0,PROUD_BREAST.forwardM).applyMatrix3(new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse,breast.parent.matrixWorld).invert()));
+ const turn=new THREE.Quaternion();let applied=false,pushed=false,share=1;
+ function beforePose(){if(pushed){breast.position.copy(still);pushed=false;}if(!applied)return;for(const r of rows)r.bone.quaternion.copy(r.mixed);applied=false;}
+ /** amount: how much of his own carriage; run: how much of a gallop; full: how far the breast is filled, 0..1. */
+ function afterPose(amount=1,run=0,full=run){beforePose();if(breast){breast.position.copy(still);if(full>1e-4){breast.position.addScaledVector(ahead,Math.min(1,full));pushed=true;}}share=smooth(amount);if(share<1e-4)return;const high=smooth(amount/.6);for(const r of rows){r.mixed.copy(r.bone.quaternion);r.bone.quaternion.multiply(turn.setFromAxisAngle(r.axis,r.angle*(r.keep===1?high:r.keep===2?share*share:share)+r.run*run)).normalize();}applied=true;}
  return {beforePose,afterPose,reset:beforePose,get share(){return applied?share:0;}};
 }

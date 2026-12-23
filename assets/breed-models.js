@@ -8,7 +8,7 @@ import {applyNativeFjordGroom,prepareNativeFjordCrest} from './native-fjord-groo
 import {applyNativeEquestrianGroom,prepareNativeEquestrianGroom} from './native-equestrian-groom.js?v=horse-realism-20261020a';
 import {NATIVE_BREED_PROFILES,nativeBreedProfile} from './native-breed-profiles.js?v=dragon-acting-1';
 import {nativeRosterProfiles,applyNativeRosterShape} from './native-roster.js?v=draft-collar-1';
-import {nativeLookCatalog,nativeLookProfiles,nativeLookProfile,loadNativeLookPictures,applyNativeHorseLook,applyNativeHorseFrame} from './native-horse-look.mjs?v=pegasus-1';
+import {nativeLookCatalog,nativeLookProfiles,nativeLookProfile,loadNativeLookPictures,applyNativeHorseLook,applyNativeHorseFrame} from './native-horse-look.mjs?v=pegasus-6';
 import {easeNativeNeck} from './native-neck-topline.mjs?v=neck-topline-3';
 import {createNativeHorseFantasy} from './native-horse-fantasy.js?v=equestrian-style-20261012';
 import {dragonProfiles,dragonProfile,configureDragonAppearance,attachDragonBreath} from './dragon-roster.js?v=dragon-roster-1';

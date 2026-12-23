@@ -49,6 +49,7 @@
    A pet comp gains .airborne (a bird off the ground: world.js leaves it alone), .alt (metres above its
    own ground), .framed (it keeps itself in the picture, so no camera push-out), .place() and .st.
    Nothing runs at import time. */
+import {patientFetch} from '../patient-fetch.mjs?v=1';
 export const id='pet-models';
 export function install(G){
  const THREE=G.THREE, W=G.world, H=G.horse;
@@ -1445,7 +1446,7 @@ export function install(G){
  function realURL(){if(REAL.url)return REAL.url;let u=new URL('../models/pets/manifest.json',import.meta.url);
   try{const q=new URLSearchParams(location.search).get('petManifest');if(q){const v=new URL(q,location.href);if(v.origin===location.origin)u=v;}}catch(e){}   // a same-origin test manifest, for QA and for looking at a model before it ships
   return REAL.url=u;}
- function realManifest(){if(!REAL.mf)REAL.mf=fetch(realURL(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+ function realManifest(){if(!REAL.mf)REAL.mf=patientFetch(realURL(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
   .catch(e=>{console.warn('pet models: no model list ('+e.message+'), the drawn pets stay');return {pets:{}};}).then(m=>REAL.manifest=m&&m.pets?m:{pets:{}});return REAL.mf;}
  function realWanted(k){const P=REAL.manifest&&REAL.manifest.pets||{};let e=P[k],n=0;while(e&&e.base&&n++<4){const b=P[e.base];if(!b)return false;e=Object.assign({},b,e,{base:b.base});}return !!(e&&e.available!==false&&e.file);}
  /* the pet rim and the market's pair glow on a real material too, laid over whatever it already does */

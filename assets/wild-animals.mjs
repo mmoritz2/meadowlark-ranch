@@ -8,6 +8,7 @@
  * Cheap where it does not show: one or two draw calls each, a body with a quarter and then a sixteenth of the
  * triangles as it gets small on screen, no shadow and few updates far off, nothing at all out of view, and out of
  * the scene altogether once it would be a handful of pixels. A record without a body yet shows nothing. */
+import {patientFetch} from './patient-fetch.mjs?v=1';
 import {createPetLibrary} from './pet-library.js?v=creatures-1';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
@@ -76,7 +77,7 @@ export function installWildAnimals({THREE:T,W,camera,getQuality=()=>'high',libra
  const ready=(async()=>{
   for(const e of entries)if(e.K.bird)try{apart(()=>bird(e));}catch(x){errors.push(e.c.key+': '+x.message);}
   let lib=library;
-  if(!lib){const manifestURL=new URL('./models/pets/manifest.json',import.meta.url),r=await fetch(manifestURL,{cache:'no-store'});if(!r.ok)throw Error('animal manifest HTTP '+r.status);
+  if(!lib){const manifestURL=new URL('./models/pets/manifest.json',import.meta.url),r=await patientFetch(manifestURL,{cache:'no-store'});if(!r.ok)throw Error('animal manifest HTTP '+r.status);
    const pets=Object.assign({},(await r.json()).pets,WILD_VARIANTS);
    for(const k in WILD_VARIANTS){const v=WILD_VARIANTS[k],own=v.skin?.eyes;if(!own)continue;let b=pets[v.base];while(b&&!b.skin?.eyes)b=pets[b.base];pets[k]={...v,skin:{...v.skin,eyes:{...b?.skin.eyes,...own}}};}   // where the eyes sit is the base model's
    lib=apart(()=>createPetLibrary({THREE:T,GLTFLoader,clone,manifest:{pets},manifestURL,construct:apart}));}

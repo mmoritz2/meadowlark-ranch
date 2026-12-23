@@ -1,6 +1,7 @@
 """What makes each horse itself. Lengths in metres, angles in degrees, scales as factors.
 
 carriage: how the neck and head are carried (turn at each joint, base first, + lifts).
+proud: keeps the lift at the base of the neck at the gallop and over a jump too.
 neck: ventral/side thickness at base, middle and throat. topline: the single clean arch from
 withers to poll as the horse stands, (z, y); the crest is raised or lowered to lie on it.
 
@@ -8,6 +9,9 @@ Later breeds also have:
 frame: bone lengths against the source horse (legs and neck as factors, back in metres).
 arch, instead of topline: slope of the crest at the withers and at the poll in degrees, and how
 far each of the two directions reaches along it; poll lifts or lowers its end.
+neck.gullet: the underside as a drawn line (how deep the hollow, at what height, how far it reaches,
+how full the neck stands above the breast), in metres; the head then ends at the crease behind the jaw.
+neck.line: more of that line, bow by bow: (how far forward, + or -, at what height, over what reach).
 back: withers, dip behind them and loin, in metres; quarters.slope: + level croup, - falling one;
 quarters.point: the point of the buttock; barrel.tuck: how far the flank is drawn up.
 head: size of the whole head, dish (- dished) and nose (+ convex), brow, curl of the ear tips.
@@ -57,16 +61,16 @@ BREEDS = {
     # Pegasus: the horse of the legends. A baroque body, short in the back and deep in the chest, a high
     # arched neck, clean dry bone, a small noble head with large dark eyes, and hair to its knees.
     'pegasus': dict(
-        withers=1.68, frame=dict(legs=1.01, neck=1.11, back=-.075), carriage=[10, 12, 6, -6, -14, -21], arch=(52, 7, .46, .46), poll=.004,
-        back=dict(withers=.022, dip=.0, loin=.004), neck=dict(under=(1.12, 1.10, .97), side=(1.16, 1.28, 1.10)),
-        chest=dict(deep=.055, wide=1.15, prow=.045, shoulder=.022), barrel=dict(wide=1.12, deep=.038, tuck=.014), quarters=dict(wide=1.13, round=.013, back=.004, slope=-.010, full=.022, ham=.016), dock=-.010,
+        proud=True, supple=.5, withers=1.68, frame=dict(legs=1.01, neck=1.28, back=-.095), carriage=[7, 11, 8, -7, -13, -14], arch=(49, -2, .42, .45), poll=.006,
+        back=dict(withers=.028, dip=.0, loin=.006), neck=dict(under=(1.06, .90, .90), side=(1.14, 1.05, .86), throat=.20, slim=.105, gullet=(.055, 1.70, .24, .028), line=((.038, 1.605, .135), (-.046, 1.41, .10), (.020, 1.245, .10))),
+        chest=dict(deep=.055, wide=1.15, prow=.045, shoulder=.022), barrel=dict(wide=1.12, deep=.038, tuck=.014, flank=.034), quarters=dict(wide=1.13, round=.019, back=.004, slope=-.005, full=.026, ham=.018), dock=-.010,
         legs=dict(arm=1.18, knee=1.07, cannon=1.04, fetlock=1.06, hoof=1.05, gaskin=1.24, hock=1.07),
-        head=dict(size=.955, length=.985, width=.98, jowl=1.04, muzzle=.92, dish=-.004, brow=.002, ears=.86, eye=1.22),
-        muscle=dict(tone=1.12, dry=.40, veins=.0, ribs=0., joints=.55, breast=.42), relief=1.06,
-        groom=dict(mane=dict(locks=214, length=1.04, rows=15, left=.64, lift=.16, cap=.006, pad=.372, depth=.030, wave=.032, pitch=.42, width=.058, ragged=.20, start=.352, shape=(.40, .74, 1, .98, .76), hanks=24, uneven=.36, gather=.66),
+        head=dict(size=1.015, length=.985, width=.98, jowl=1.04, muzzle=.92, dish=-.004, brow=.002, ears=.86, eye=1.22),
+        muscle=dict(tone=1.12, dry=.40, veins=.0, ribs=0., joints=.95, breast=.42, soft={'vastus': .35, 'flank furrow': .15, 'tensor fasciae': .7, 'knee joint': .0, 'knee foot': .0, 'knee top': .45, 'knee lower': .45, 'hock front': .3, 'cannon furrow': 1.7, 'hind cannon furrow': 1.7, 'fore flexor': 1.5, 'hind flexor': 1.5}), relief=1.0,
+        groom=dict(mane=dict(locks=214, length=1.72, rows=16, left=.72, lift=.13, cap=.004, pad=.372, depth=.038, wave=.036, pitch=.58, width=.058, ragged=.30, start=.352, shape=(.25, .48, .94, 1, .96), hanks=22, uneven=.46, gather=.74, free=(.180, .270), top=.036, flat=.50, over=.003, back=.17),
                    forelock=dict(locks=100, length=.48, rows=10, depth=.014, wave=.014, pitch=.27, width=.020, part=.55),
-                   tail=dict(carry=.42, cover=.045, end=.07, rows=16, wide=.150, shape=(.42, .84, 1.10, 1.18, 1.14, 1.0, .78), hanks=13, wave=.040, pitch=.52, width=.070, ragged=.20, dock=.125),
-                   feather=dict(locks=600, low=.088, high=.42, length=.185, rows=5, width=.022, silk=True))),
+                   tail=dict(carry=.42, cover=.055, beside=.030, end=.07, rows=16, wide=.150, shape=(.42, .84, 1.10, 1.18, 1.14, 1.0, .78), hanks=13, wave=.040, pitch=.52, width=.070, ragged=.20, dock=.125),
+                   feather=dict(locks=900, low=.088, high=.47, length=.205, rows=4, width=.0150, silk=True))),
 
     # --- riding and sport breeds --------------------------------------------------------------
     # Quarter Horse: low, wide and massive behind, a short clean neck set low, a short wedge of a head.
@@ -298,7 +302,7 @@ BREEDS = {
 SATIN = dict(roughness=.43, specularIntensity=.88, envMapIntensity=.72, sheen=.03, fiber=.34)
 BLACK_POINTS = ('#3a1f12', '#17110f', 1., 0.)
 COAT = {
-    'pegasus': dict(coat=dict(kind='pearl', body='#cdc8c2', shade='#b4ada6', hollow='#766d67', skin='#4b4446', crest='#b5b1ad', seed=77), hair=(1.20, 1.17, 1.115), finish=dict(roughness=.38, specularIntensity=1., envMapIntensity=.62, sheen=.10, clearcoat=.30, clearcoatRoughness=.38, fiber=.30, pale=dict(calm=1., tip=[.70, .705, .72], roughness=.40))),
+    'pegasus': dict(coat=dict(kind='pearl', body='#bfbab4', shade='#a59e97', hollow='#6a615b', skin='#4b4446', crest='#b5b1ad', seed=77, socks=.34), hair=(1.10, 1.05, .96), finish=dict(roughness=.38, specularIntensity=1., envMapIntensity=.62, sheen=.10, clearcoat=.30, clearcoatRoughness=.38, fiber=.55, tone='#dad5cf', pale=dict(calm=1., tip=[.64, .635, .625], env=.34, roughness=.40, bounce=[1.42, 1.28, 1.12]), bounce=[1.40, 1.31, 1.21], reinOver=.07)),
     'bay': dict(coat=dict(body='#6d3b1f', top=('#34190d', .82), under=('#95613c', .95), dapple=(.062, .20), points=BLACK_POINTS, face=('#5f331c', .4), crest='#17110f'), hair=(.0125, .0090, .0076)),
     'thoro': dict(coat=dict(body='#4b2413', top=('#1e0f0a', .95), under=('#7b4728', .85), dapple=(.056, .26), points=('#2a1510', '#120e0d', 1., .10), face=('#3c1d11', .5), crest='#140f0d', star=(.170, .002, .032, .019), seed=13), hair=(.0112, .0084, .0074), finish=dict(SATIN, roughness=.40, specularIntensity=.95, envMapIntensity=.80)),
     'sport': dict(coat=dict(body='#231918', top=('#110e0f', .9), under=('#3f2a1f', .85), dapple=(.062, .22), points=('#171212', '#0f0d0d', .9, .14), mealy=('#5a3d28', .30), crest='#120f0f', light=(1., 1.06, 1.10), hoof=('#1d1917', '#3a322c'), seed=5), hair=(.0108, .0088, .0082), finish=dict(SATIN, roughness=.41, specularIntensity=.80, envMapIntensity=.80, fiber=.32)),
