@@ -668,7 +668,8 @@ export function install(G){
    can:Object.fromEntries(chips.map(c=>[c.k,{on:!!c.on,label:c.l,title:c.t}])),hint,picture:()=>egg?EGG(h):breedPicture(h)}; }
  function act(id,key){
   try{G.ui.renderStable();}catch(e){}
-  const s=S(), i=idxOf(s,id); if(i<0)return false; const h=s.horses[i], state=stateOf(h,i,G.horse.rideIdx());
+  let s=S(), i=idxOf(s,id); if(i<0)return false; if(!G.horse.myHorses[i]){G.horse.reloadHorses();s=S();}   // the aisle reads the save: a horse that has just come may not be known to the ranch yet
+  const h=s.horses[i], state=stateOf(h,i,G.horse.rideIdx());
   if(key==='ride')return state==='ridden'||state==='adult'&&via('[data-st="ride:'+i+'"]');
   if(key==='fav'){toggleFav(id);return true;}
   if(key==='follow')return via('[data-st="eq:'+i+'"]');

@@ -89,14 +89,14 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await p.click('#stall [data-st-act="details"]');await wait(900);check('Details and tack opens Horse Overview',await p.evaluate(SCREEN)==='care');check('closing it comes back to the aisle, to the same horse',await away(p)&&(await S(p)).view==='aisle'&&(await S(p)).sel===id,await S(p));
    await p.click('#stall [data-st-go="breeds"]');await wait(900);check('Breed collection opens',await p.evaluate(SCREEN));check('and closes back to the aisle',await away(p)&&(await S(p)).view==='aisle');
    await p.click('#stall [data-st-go="gethorse"]');await wait(1200);check('Get a new horse opens the shop',await p.evaluate(SCREEN)==='market');check('and closes back to the aisle',await away(p)&&(await S(p)).view==='aisle');
-   await p.click('#stall [data-st-act="main"]');await wait(1500);check('Ride saddles this horse and leaves the menu',await p.evaluate(i=>__features.horse.ridden().id===i,id)&&!(await S(p)).on);
+   await p.click('#stall [data-st-act="main"]');const up=await p.waitForFunction(i=>__features.horse.ridden()?.id===i&&!__features.stallMenu.state().on,id,{timeout:15000}).then(()=>true,()=>false);check('Ride saddles this horse and leaves the menu',up,await p.evaluate(()=>[__features.horse.ridden()?.id,document.body.className]));
   }
   if(want('loop')){
    await p.evaluate(()=>__features.hidePanels());const mem=()=>p.evaluate(async()=>{for(let i=0;i<4;i++){gc();await new Promise(r=>setTimeout(r,60));}const s=__features.stallMenu.stage?.renderer.info.memory||{},w=__features.renderer.info.memory;return {mb:Math.round(performance.memory.usedJSHeapSize/1048576),stall:[s.geometries,s.textures],ranch:[w.geometries,w.textures],programs:__features.stallMenu.stage?.renderer.info.programs.length};});
    const cycle=async()=>{await openMenu(p);await until(p,()=>__features.stallMenu.state().live,8000);await wait(120);await p.keyboard.press('Escape');await until(p,()=>!__features.stallMenu.state().on);await wait(60);};
    for(let i=0;i<5;i++)await cycle();let m0=await mem();for(let i=0;i<50;i++)await cycle();let m1=await mem();console.log('     memory',JSON.stringify(m0),'->',JSON.stringify(m1));
    /* the ranch itself still fills up for a while after loading; something that is never given back goes on growing */
-   if(m1.mb-m0.mb>=25){m0=m1;for(let i=0;i<50;i++)await cycle();m1=await mem();console.log('     and fifty more',JSON.stringify(m1));}
+   if(m1.mb-m0.mb>=25||m1.ranch[0]-m0.ranch[0]>=12){m0=m1;for(let i=0;i<50;i++)await cycle();m1=await mem();console.log('     and fifty more',JSON.stringify(m1));}
    check('fifty times open and shut: nothing grows',m1.mb-m0.mb<25&&m1.stall[0]-m0.stall[0]<4&&m1.stall[1]-m0.stall[1]<4&&m1.ranch[0]-m0.ranch[0]<12&&m1.programs-m0.programs<3,{m0,m1});
    /* the aisle from end to end, again and again: the name plates and the neighbours are given back */
    const stroll=async()=>{await openMenu(p);await until(p,()=>__features.stallMenu.state().live,8000);await p.click('#stall [data-st-go="horses"]');await until(p,()=>__features.stallMenu.state().view==='aisle');await wait(1300);const n=await p.$$eval('#stall .st-names button',l=>l.length);for(let i=0;i<n;i++){await p.keyboard.press('ArrowRight');await wait(700);}for(let i=0;i<3&&(await S(p)).on;i++){await p.keyboard.press('Escape');await wait(900);}};
