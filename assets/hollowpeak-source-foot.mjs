@@ -23,11 +23,23 @@ function sourceParts(parts){
   for(let i=0;i<count;i++)if(!Number.isInteger(at(i))||at(i)<0||at(i)>=p.count)throw Error('Invalid resident source wood index');
   const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
   for(let i=0;i<p.count;i++){const v=[p.getX(i),p.getY(i),p.getZ(i)];if(!v.every(finite))throw Error('Nonfinite resident source wood');for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],v[k]);hi[k]=Math.max(hi[k],v[k]);}}
-  result.push({p,at,count,lo,hi});sourceVertices+=p.count;
+  result.push({p,at,count,lo,hi,rungs:null});sourceVertices+=p.count;
  }
  if(!result.length)throw Error('Actual resident source wood triangles required');
  const out={parts:result,sourceVertices};cache.set(parts,out);return out;
 }
+// An upright owner (turned about the vertical only) keeps the order of heights
+// of its source, so the low band needs a look at the lowest corners, not at all
+// of them: triangles by their lowest corner, and every corner's height, sorted once.
+function rungsOf(part){
+ if(part.rungs)return part.rungs;
+ const {p,at,count}=part,heights=new Float64Array(p.count);for(let i=0;i<p.count;i++)heights[i]=p.getY(i);
+ const n=count/3,low=new Float64Array(n),order=new Uint32Array(n);for(let i=0;i<n;i++){low[i]=Math.min(heights[at(i*3)],heights[at(i*3+1)],heights[at(i*3+2)]);order[i]=i;}
+ order.sort((a,b)=>low[a]-low[b]||a-b);
+ return part.rungs={order,low:Float64Array.from(order,i=>low[i]),heights:heights.slice().sort()};
+}
+// How many leading entries of an ascending list pass a test that only fails later.
+function leading(list,passes){let a=0,b=list.length;while(a<b){const m=(a+b)>>1;if(passes(list[m]))a=m+1;else b=m;}return a;}
 function shoreOwners(geometry){
  if(!geometry)return new Map();if(shoreCache.has(geometry))return shoreCache.get(geometry);
  const {position:p,index:I,owners:o}=geometry,map=new Map();
@@ -68,10 +80,22 @@ export function planHollowpeakSourceFoot({id,parts,matrix,queries,supportAt=null
  const base={profile:HOLLOWPEAK_SOURCE_FOOT_PROFILE,id,role,sourceKey,originalMatrix:e,matrix:e.slice(),footBounds:coarse,sourceVertices:src.sourceVertices,policy:POLICY,sourceAndPoseChoiceChanged:false,completeBodyAccepted:false,supportScope:'Actual canonical terrain plus explicit exclusion of the shared owned shore. Arbitrary other support callbacks are not certified.'};
  if(!queries.affectsFootprint(coarse,0))return{...base,affected:false,action:'keep',reason:'outside conservative actual wood bounds'};
  let low=Infinity,high=-Infinity;
- for(const part of src.parts){const p=part.p;for(let i=0;i<p.count;i++){const y=p.getX(i)*e[1]+p.getY(i)*e[5]+p.getZ(i)*e[9]+e[13];low=Math.min(low,y);high=Math.max(high,y);}}
  const foot=[],b=bounds();let originalBandVertices=0;
- for(const part of src.parts){const p=part.p;for(let i=0;i<p.count;i++)if(p.getX(i)*e[1]+p.getY(i)*e[5]+p.getZ(i)*e[9]+e[13]<=low+POLICY.bandM+1e-7)originalBandVertices++;
-  for(let i=0;i<part.count;i+=3){let tri=[0,1,2].map(k=>{const j=part.at(i+k);return transform([p.getX(j),p.getY(j),p.getZ(j)]);});if(tri.every(v=>v[1]>low+POLICY.bandM))continue;tri=clip(tri,v=>low+POLICY.bandM-v[1]);if(tri.length){foot.push(tri);for(const v of tri)grow(b,v);}}
+ if(e[1]===0&&e[9]===0&&e[5]>0){
+  const heightOf=y=>y*e[5]+e[13];
+  for(const part of src.parts){low=Math.min(low,heightOf(part.lo[1]));high=Math.max(high,heightOf(part.hi[1]));}
+  for(const part of src.parts){const p=part.p,rungs=rungsOf(part);
+   originalBandVertices+=leading(rungs.heights,y=>heightOf(y)<=low+POLICY.bandM+1e-7);
+   for(const t of rungs.order.slice(0,leading(rungs.low,y=>!(heightOf(y)>low+POLICY.bandM))).sort()){
+    const tri=clip([0,1,2].map(k=>{const j=part.at(t*3+k);return transform([p.getX(j),p.getY(j),p.getZ(j)]);}),v=>low+POLICY.bandM-v[1]);
+    if(tri.length){foot.push(tri);for(const v of tri)grow(b,v);}
+   }
+  }
+ }else{
+  for(const part of src.parts){const p=part.p;for(let i=0;i<p.count;i++){const y=p.getX(i)*e[1]+p.getY(i)*e[5]+p.getZ(i)*e[9]+e[13];low=Math.min(low,y);high=Math.max(high,y);}}
+  for(const part of src.parts){const p=part.p;for(let i=0;i<p.count;i++)if(p.getX(i)*e[1]+p.getY(i)*e[5]+p.getZ(i)*e[9]+e[13]<=low+POLICY.bandM+1e-7)originalBandVertices++;
+   for(let i=0;i<part.count;i+=3){let tri=[0,1,2].map(k=>{const j=part.at(i+k);return transform([p.getX(j),p.getY(j),p.getZ(j)]);});if(tri.every(v=>v[1]>low+POLICY.bandM))continue;tri=clip(tri,v=>low+POLICY.bandM-v[1]);if(tri.length){foot.push(tri);for(const v of tri)grow(b,v);}}
+  }
  }
  if(!foot.length)throw Error('Actual indexed source low band is empty');
  Object.assign(base,{footBounds:b,sourceFootPolygons:foot.length,sourceFootVertices:originalBandVertices,sourceWoodHeightM:high-low});
