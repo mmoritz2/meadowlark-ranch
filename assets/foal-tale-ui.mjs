@@ -28,6 +28,7 @@ const CSS=`
 body.ft-scene :is(#rushQuick,#rushHud,#rescueHud,#hint,#dock,#seMount,#flyBtn,#breathBtn,#seRidePace,#seQuickToggle,#seQuickPanel,#questTrack,#seGoal,#toasts,#ctx,#stamWrap,#seWay,#chatFeed,#courseHud,#tJump,#tGal,#seWhistle,#seCare){visibility:hidden!important}
 body.ft-quiet :is(#seHudRoot,#mini,#seNorth,#seMenuBtn,#seMarketLbl,#seNavPlate,#sysBtns,#hud,#topbar,#wallet,#seWallet){visibility:hidden!important}
 body.ft-quiet:not(.ft-stick) :is(#stickBase,#stickKnob){visibility:hidden!important}
+body:not(.ft-scene) #ftFoot{bottom:calc(132px + env(safe-area-inset-bottom))!important}
 body.ft-offer :is(#ctx,#hint){visibility:hidden!important}
 body.ft-fly .air-stop{display:none!important}body.ft-fly #ftLater{bottom:auto;top:calc(16px + env(safe-area-inset-top))}
 body.se-screen-open #ftRoot :is(#ftStart,#ftFoot,#ftLater,#ftWay){display:none!important}

@@ -102,7 +102,7 @@ export function nativeHorseMaterialRole(material){
  return material?.name==='M_Body'?'body':material?.name==='M_Hair'?'hair':material?.name==='M_Eye'?'eye':null;
 }
 export function applyNativeHorseMaterials({THREE,rig,enabled=true}={}){
- if(!enabled||!THREE||!rig?.profile?.nativeBreed||rig.profile.nativeKind!=='horse'||rig.profile.nativeDragon||!rig.scene)return null;
+ if(!enabled||!THREE||!rig?.profile?.nativeBreed||rig.profile.nativeKind!=='horse'||rig.profile.nativeDragon||rig.profile.dragonLook||!rig.scene)return null;
  // The asset cache and every other horse share source maps and geometry, but
  // must never share a mutable material treatment.
  const owned=new Set(rig.materials||[]),seen=new Set(),counts={body:0,hair:0,eye:0,softCoat:0,legCoatVertices:0,coatFiberVertices:0};
