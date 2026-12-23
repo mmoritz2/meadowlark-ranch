@@ -1,4 +1,5 @@
 import {NATIVE_COMPLETE_GAITS} from './native-complete-gaits.js?v=complete-gaits-2';
+import {HORSE_SHAPED_DRAGONS_ON,DRAGON_HORSE_KEYS} from './dragon-horse-switch.js?v=dragon-horse-5';
 // Explicit opt-in native assets. Existing breed IDs and fantasy aliases stay separate.
 const horseCredit={artist:'WildMesh 3D',sourceUrl:'https://sketchfab.com/3d-models/horse-realistic-3d-model-demo-free-65d6a70a6721495f938c93e80a5998e4',license:'CC BY-NC 4.0',licenseUrl:'https://creativecommons.org/licenses/by-nc/4.0/'};
 const common={nativeBreed:true,artistBreed:false,hero:false,fitScale:1,fitY:0,displayScale:1,nativeSupportsJump:false,nativeSupportsGallop:false,family:'native'};
@@ -28,5 +29,6 @@ if(!RESTRICTED_BLACK_DRAGON_ON)PROFILES['black-dragon-native']={...PROFILES['eur
 export const NATIVE_BREED_PROFILES=Object.freeze(PROFILES);
 /* Menu portraits: with the restricted model off, the five dragons that wore it show pictures of the elder build. */
 const ELDER_PORTRAITS=new Set(['black-dragon-native','stormdrake','gloomdrake','ancientdrake','polarisdrake']);
-export const breedPortrait=file=>!RESTRICTED_BLACK_DRAGON_ON&&ELDER_PORTRAITS.has(file)?'elder-'+file:file;
+/* The horse-shaped dragons have pictures of their own beside the old ones. */
+export const breedPortrait=file=>HORSE_SHAPED_DRAGONS_ON&&DRAGON_HORSE_KEYS.includes(file)?'horse-'+file:!RESTRICTED_BLACK_DRAGON_ON&&ELDER_PORTRAITS.has(file)?'elder-'+file:file;
 export function nativeBreedProfile(key){return NATIVE_BREED_PROFILES[key]||null;}

@@ -108,7 +108,7 @@ const BREED_PERKS={
  frost:{5:{label:'Frost bound',stam:.88},10:{label:'Ice leap',jp:.06}}, aurora:{5:{label:'Aurora wings',ag:.05},10:{label:'Northern lights',jp:.06}},
  phoenix:{5:{label:'Rekindle',stam:.85},10:{label:'Rising flame',ac:.08}}, shadowmare:{5:{label:'Night step',ac:.06},10:{label:'Shadow dash',sp:.05}},
  kestrel:{5:{label:'Silver wind',sp:.04},10:{label:'Basin legend',stam:.8}},
- frostdrake:{5:{label:'Frostflight',stam:.85},10:{label:'Blizzard',jp:.06}}, emberdrake:{5:{label:'Emberflight',ac:.06},10:{label:'Inferno',sp:.05}},
+ frostdrake:{5:{label:'Frostflight',stam:.85},10:{label:'Blizzard',jp:.06}}, emberdrake:{5:{label:'Cinderhorn',ac:.06},10:{label:'Inferno',sp:.05}},
  amethyst:{5:{label:'Crystal wing',ag:.05},10:{label:'Geode',stam:.8}}, stormdrake:{5:{label:'Stormflight',sp:.04},10:{label:'Lightning',ac:.08}},
  verdant:{5:{label:'Canopy leap',jp:.06},10:{label:'Old growth',stam:.8}}, glimmerdrake:{5:{label:'Glimmerflight',sp:.04},10:{label:'Golden hour',ac:.07}},
  thorndrake:{5:{label:'Thornflight',jp:.06},10:{label:'Bramble',stam:.8}}, tidedrake:{5:{label:'Tideflight',ag:.06},10:{label:'Riptide',stam:.8}},
@@ -838,7 +838,7 @@ export function install(G){
    html+=Object.keys(TRAITS).map(k=>{const Tk=TRAITS[k];const n=s.horses.filter(x=>(x.traits||[]).indexOf(k)>=0).length;return '<div class="evrow">'+(Tk.icon||'✦')+' <b>'+esc(Tk.label)+'</b><span>'+esc(Tk.desc||'')+(Tk.roster?'':' · breeding trait')+(n?' · '+n+' of yours':'')+'</span></div>';}).join('');
   }else if(catTab==='lineage'){
    const found=(s.roster&&s.roster.variantsFound)||{};
-   html+='<div style="font-size:12px;margin:4px 0">🐉 The Emberflight line. Breed a dragon with the right partner and the foal is a new element. The Elder Dragon\'s foals hatch from eggs.</div>';
+   html+='<div style="font-size:12px;margin:4px 0">🐉 The Cinderhorn line. Breed a dragon with the right partner and the foal is a new element. The Elder Dragon\'s foals hatch from eggs.</div>';
    html+='<div class="crow" style="gap:6px;flex-wrap:wrap">'+DRAGON_FAMILY.map(k=>{const b=byKey(k);const have=s.horses.some(x=>x.breed===k)||found[k];return '<span style="border:1px solid '+(have?'#d9a520':'#ddd')+';border-radius:10px;padding:3px 8px;font-size:11px;background:'+(have?'#fff3d6':'#f6f2ea')+'">'+(have?'🐉 '+esc(b?b[1]:k):'❔ unknown')+'</span>';}).join('')+'</div>';
    html+=VARIANT_RECIPES.map(r=>{const cb=byKey(r.child);const have=s.horses.some(x=>x.breed===r.child)||found[r.child];return '<div class="evrow'+(have?' done':'')+'">'+(have?'✅':'🔒')+' <b>'+(have?esc(cb?cb[1]:r.child):'???')+'</b><span>'+esc(G.horse.breedLabel(r.a))+' × '+esc(r.hint)+(r.egg?' 🥚':'')+'</span></div>';}).join('');
    html+='<div style="font-size:11px;color:#8c7a63;margin-top:6px">Breeding is in the 🛍️ Shop → 💞 Breed tab; both parents need 60+ bond.</div>';
