@@ -21,7 +21,7 @@ import {RANCH_GRANDSTAND} from '../ranch-pasture-route.mjs?v=ranch-pasture-route
 import {EXPEDITIONS} from '../expeditions.mjs?v=offline-expeditions-1';
 
 import {phraseText,RIDE_NAMES} from '../phrases.mjs?v=safe-chat-2';
-import {tidySocialSave} from '../safe-save.mjs?v=safe-chat-2';
+import {tidySocialSave} from '../safe-save.mjs?v=safe-chat-3';
 import {validFriendName,friendInteractionCheck,friendJoinPlan,socialActivityReason} from './club-friends.js?v=club-rally-1';
 export const id='social-play';
 
@@ -107,6 +107,7 @@ export function install(G){
  style.textContent=
   '#chatFeed{max-height:min(38vh,320px);overflow-y:auto;scrollbar-width:thin}'
  +'#chatFeed .spLine{pointer-events:auto}'
+ +'@media(hover:hover) and (pointer:fine){#chatFeed.long>div{pointer-events:auto}}'      // a mouse can roll back to older lines; on a phone the lines never take a finger from the riding buttons
  +'#chatFeed .spLine button{font-family:inherit;font-size:11px;font-weight:700;margin-left:6px;padding:2px 8px;border-radius:9px;border:0;background:#ffd166;color:#4a3526;cursor:pointer}'
  +'#specHud,#tourHud{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:11;display:none;gap:8px;align-items:center;background:rgba(42,32,24,0.88);color:#fff8ea;'
  +'padding:8px 14px;border-radius:14px;font-size:13px;font-weight:700;max-width:min(520px,92vw)}'
@@ -124,13 +125,8 @@ export function install(G){
  }
  /* A feed line that can carry a button (the synced-emote invitation, mostly). */
  function feedNode(html){
-  const feed=$('chatFeed'); if(!feed)return null;
   const d=document.createElement('div'); d.className='spLine'; d.innerHTML=html;
-  feed.appendChild(d);
-  while(feed.children.length>(G.chatLines||8))feed.removeChild(feed.firstChild);
-  feed.scrollTop=feed.scrollHeight;
-  setTimeout(()=>{if(d.parentNode)d.style.opacity='0.5';},20000);
-  return d;
+  return N.feedLine(d,20000,'0.5');
  }
  function sysLine(icon,text){feedNode('<b>'+esc(icon)+'</b> '+esc(text));}
  function roomLine(room,name,text){
@@ -158,11 +154,13 @@ export function install(G){
  /* ======================= 5. Moderation ======================= */
  /* A block hides a rider by name and, when she is here, by the id behind the name: a new name does not bring her back.
     The gate in ranch3d.html reads this book, so a blocked rider is not drawn, not heard and not listed. */
- const FEED_NAME=/^(?:\S+ )?(.+?)(?:: | waves$| sends a heart$| laughs$| cheers$| neighs$)/;
+ const SAID=/^(?:: | waves$| sends a heart$| laughs$| cheers$| neighs$| gives a thumbs up$| smiles$| offers a carrot$| wants to )/;
+ const saidBy=(line,name)=>{line=String(line||'').replace(/^🤝 /,'');return ['',...ROOM_ORDER.map(k=>CHAT_ROOMS[k].tag+' ')].some(t=>line.startsWith(t+name)&&SAID.test(line.slice((t+name).length)));};      // "Luna", not "Luna 2"
  function setBlocked(name,on,quiet){
   if(!name||name===me())return false;
   const ids=Object.keys(N.remotes).filter(k=>N.remotes[k].name===name);
   for(const r of (G.clubs&&G.clubs.memberRows?G.clubs.memberRows():[]))if(r.name===name&&r.id&&!r.me&&!ids.includes(r.id))ids.push(r.id);
+  {const id=N.riderNames?.idOf(name);if(id&&!ids.includes(id))ids.push(id);}
   S.sync(s=>{s.blocked=s.blocked||{};s.blockedIds=s.blockedIds||{};
    if(!on){delete s.blocked[name];for(const id of Object.keys(s.blockedIds))if(s.blockedIds[id]===name)delete s.blockedIds[id];return;}
    s.blocked[name]=1;for(const id of ids)s.blockedIds[id]=name;
@@ -174,7 +172,7 @@ export function install(G){
    for(const id of ids)if(N.remotes[id]){try{G.scene.remove(N.remotes[id].parts.group);}catch(e){}delete N.remotes[id];}
    for(const b of Object.values(N.lbData||{}))delete b[name];
    delete ranchData[name];if(tour&&tour.name===name)endTour();if(G.trail&&G.trail.offer&&G.trail.offer.by===name)G.trail.offer=null;
-   const feed=$('chatFeed');if(feed)for(const d of [...feed.children]){const w=FEED_NAME.exec(d.textContent||'');if(w&&w[1]===name)d.remove();}
+   const feed=$('chatFeed');if(feed)for(const d of [...feed.children])if(saidBy(d.textContent,name))d.remove();
   }
   if(!quiet)toast(on?'🚫 '+name+' is blocked. You will not see or hear this rider any more.':'✅ '+name+' is not blocked any more.');
   refreshOnline();G.run('riderBlocked',name,!!on);G.run('clubFriendsChanged');G.run('clubChatChanged');

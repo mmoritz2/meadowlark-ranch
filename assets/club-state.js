@@ -1,8 +1,9 @@
 /* Client-side club records. Roles are an honour-system protocol, not authentication. */
+import {isClosedRoom} from './club-code.mjs?v=safe-chat-3';
 export const CLUB_COMMONS='meadowlark-commons';
 export const CLUB_CRESTS=['horse','horseshoe','star','leaf','mountain','crown'];
 export const CLUB_COLORS=['#497657','#436b99','#885da6','#b35d69','#b38438','#526475'];
-export const clubCode=v=>{const code=String(v||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24);return ['constructor','prototype','clubs','dir'].includes(code)?'':code;};
+export const clubCode=v=>{const code=String(v||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24);return ['constructor','prototype','clubs','dir'].includes(code)||isClosedRoom(v)?'':code;};
 const copy=v=>JSON.parse(JSON.stringify(v));
 export function cleanClubMeta(m={}){
  const safeRoles=(input,max)=>{const out=Object.create(null);for(const [n,r] of Object.entries(input||{}).slice(0,100))if(r==='officer'&&!['__proto__','prototype','constructor'].includes(n))out[String(n).slice(0,max)]='officer';return out;};

@@ -13,9 +13,10 @@
    The broker is public and unauthenticated: club names, notices, presence and chat are all
    honour-system. Every remote string is truncated here, the own-echo guard upstream is left
    alone, and nothing about a save is ever published. */
-import {CLUB_COMMONS,CLUB_CRESTS,CLUB_COLORS,clubCode,cleanClubMeta,ensureClubState,activateClub,loadClub,stashClub,creditClubPoints,ownClubPoints,acceptClubMeta,clearCurrentClubContribution} from '../club-state.js?v=clubhouse-2';
+import {CLUB_CRESTS,CLUB_COLORS,clubCode,cleanClubMeta,ensureClubState,activateClub,loadClub,stashClub,creditClubPoints,ownClubPoints,acceptClubMeta,clearCurrentClubContribution} from '../club-state.js?v=safe-chat-3';
 import {CLUB_HORSE_BREEDS,CLUB_HORSE_REWARDS} from '../club-horses.js?v=club-horses-1';
 import {NOTICES,noticeText,mottoNumber} from '../phrases.mjs?v=safe-chat-2';
+import {isClosedRoom} from '../club-code.mjs?v=safe-chat-3';
 export const id='clubs-boards';
 const NEW_BREEDS=[
  ...CLUB_HORSE_BREEDS,
@@ -136,8 +137,7 @@ export function install(G){
   s.photoClaims=s.photoClaims||{};
   s.photoFrame=!!s.photoFrame;
   s.stats=s.stats||{};
-  const first=s.ridingClub===undefined;const record=ensureClubState(s,CW(),G.time.weekKey());
-  if(first&&record&&!record.meta.founder&&typeof location!=='undefined'&&new URLSearchParams(location.search).has('club'))record.pendingJoin=true;
+  const record=ensureClubState(s,CW(),G.time.weekKey());
   loadClub(s,record,CW());
  });
 
@@ -188,14 +188,17 @@ export function install(G){
  function memberRows(s){
   s=s||S.fresh()||{};if(!identity(s).code)return [];
   const rows=new Map(),now=Date.now();
+  /* One row for each rider, by her id. Friends with the same name stand side by side as "Luna" and "Luna 2". */
   for(const [id,r] of Object.entries(record(s)?.members||{})){
-   if(r.left||id===N.net.id||r.n===N.myName())continue;
-   const row={name:r.n,sp:r.wk===CW()?Math.max(0,+r.sp||0):0,lastSP:lastMemberSP(s,id,r),role:roleOf(r.n,s,id),id,online:now-r.last<150000,last:r.last||0,me:false};
-   if(!rows.has(row.name)||rows.get(row.name).last<row.last)rows.set(row.name,row);
+   if(r.left||id===N.net.id)continue;
+   const name=N.riderNames?.nameOf(id)||r.n;
+   rows.set(id,{name,sp:r.wk===CW()?Math.max(0,+r.sp||0):0,lastSP:lastMemberSP(s,id,r),role:roleOf(name,s,id),id,online:now-r.last<150000,last:r.last||0,me:false});
   }
-  rows.set(N.myName(),{name:N.myName(),sp:spOf(s),lastSP:lastMemberSP(s,N.net.id),role:roleOf(N.myName(),s,N.net.id),id:N.net.id,online:online(),last:now,me:true});
+  rows.set(N.net.id,{name:N.myName(),sp:spOf(s),lastSP:lastMemberSP(s,N.net.id),role:roleOf(N.myName(),s,N.net.id),id:N.net.id,online:online(),last:now,me:true});
   return [...rows.values()].sort((a,b)=>b.sp-a.sp||a.name.localeCompare(b.name));
  }
+ /* Members kept from before get their own name in the book of names, too. Never while the save is being written. */
+ function nameMembers(){for(const [id,r] of Object.entries(record()?.members||{}))if(!r.left&&id!==N.net.id)N.riderNames?.shown(id,N.publicName?N.publicName(r.n):r.n);}
  function hydrateClub(){
   const s=S.fresh()||{};
   for(const k of Object.keys(clubMeta))delete clubMeta[k];Object.assign(clubMeta,identity(s));
@@ -206,7 +209,7 @@ export function install(G){
  function subscribeClub(code){if(!code)return;for(const topic of ['meta','notice','members/#','photo/#'])N.subscribe('srf1/'+code+'/'+topic);}
  function publishToClub(topic,data,opts={retain:true}){const code=identity().code;return code?N.publish('srf1/'+code+'/'+topic,data,opts):false;}
  function changeClub(code){
-  code=clubCode(code);if(code===CLUB_COMMONS)return false;
+  if(isClosedRoom(code))return false;code=clubCode(code);
   const previous=identity().code;if(code===previous)return true;
   if(previous&&online()){
    const at=cardTime();invalidateDeparture(previous,at);
@@ -218,11 +221,11 @@ export function install(G){
   syncClub(s=>{clearCurrentClubContribution(s,CW());activateClub(s,code,CW(),G.time.weekKey());});
   // The inline boards are room-scoped and must not leak between memberships.
   for(const k of Object.keys(N.lbData||{}))delete N.lbData[k];
-  for(const k of Object.keys(photoData))delete photoData[k];pendingNotice=null;hydrateClub();subscribeClub(code);
+  for(const k of Object.keys(photoData))delete photoData[k];pendingNotice=null;nameMembers();hydrateClub();subscribeClub(code);
   G.run('clubChanged',code,previous);return true;
  }
  function joinClub(code){
-  code=clubCode(code);if(!code||code===CLUB_COMMONS)return false;
+  code=clubCode(code);if(!code)return false;                                        // empty too when it is another spelling of the old public room
   changeClub(code);syncClub(s=>{s.club=code;s.pubWorld=false;s.clubPriv=code;});
   if(online())N.netConnect();else toast('Club joined. Connect to ride with its members.');
   U.rerender('onlinePanel');return true;
@@ -294,7 +297,7 @@ export function install(G){
  });
  G.on('clubRoom',(room,previous)=>{
   // The old public room is closed; it was never a club and never becomes one.
-  if(room!==CLUB_COMMONS&&clubCode(room)!==identity().code)changeClub(room);
+  if(!isClosedRoom(room)&&clubCode(room)!==identity().code)changeClub(room);
   subscribeClub(identity().code);
  });
  G.on('message',(topic,m)=>{
@@ -339,12 +342,12 @@ export function install(G){
   return false;
  });
  G.on('connect',()=>{subscribeClub(identity().code);setTimeout(()=>{publishClubCard();publishMyPhoto();},1800);});
- hydrateClub();subscribeClub(identity().code);
+ nameMembers();hydrateClub();subscribeClub(identity().code);
 
  /* =============================== 5. The weekly club ladder =============================== */
  function spOf(s){return ownClubPoints(s||S.fresh()||{},CW());}
  function memberCount(){return memberRows().length;}
- function clubTotal(s){s=s||S.fresh()||{};let total=spOf(s);for(const [id,r] of Object.entries(record(s)?.members||{}))if(id!==N.net.id&&r.n!==N.myName()&&!r.left&&r.wk===CW())total+=Math.max(0,+r.sp||0);return Math.round(total);}
+ function clubTotal(s){s=s||S.fresh()||{};let total=spOf(s);for(const [id,r] of Object.entries(record(s)?.members||{}))if(id!==N.net.id&&!r.left&&r.wk===CW())total+=Math.max(0,+r.sp||0);return Math.round(total);}
  function clubAllTime(s){s=s||S.fresh()||{};let total=points(record(s)?.allTime);for(const [id,r] of Object.entries(record(s)?.members||{}))if(id!==N.net.id)total+=points(r.allTime??r.sp);return Math.round(total);}
  function rivalRows(){
   const wk=CW();

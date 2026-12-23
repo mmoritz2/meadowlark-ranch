@@ -842,7 +842,7 @@ import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.
 import {createTackCollection} from './assets/tack-collection-models.js?v=horse-surface-1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=safe-chat-2';
+import {FEATURES} from './assets/features/index.js?v=safe-chat-3';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -852,8 +852,13 @@ import {ROUNDUP_MODES,createRoundupFinish,saveRoundupFinish} from './assets/roun
 import {chooseRoundupApproach,chooseRoundupEscape,roundupPathClear} from './assets/roundup-approach.mjs?v=roundup-route-2';
 import {updateRoundupGuidance} from './assets/roundup-guidance.mjs?v=roundup-route-2';
 import {roundupPressure} from './assets/roundup-pressure.mjs?v=gentle-herd-1';
-import {createSafeWire,createWords,PUBLIC_ROOM} from './assets/safe-wire.mjs?v=safe-chat-2';
+import {createSafeWire,createWords} from './assets/safe-wire.mjs?v=safe-chat-3';
 import {publicName,isPublicName,suggestName} from './assets/safe-names.mjs?v=safe-chat-2';
+import {createRiderNames,carryName} from './assets/rider-names.mjs?v=safe-chat-3';
+import {isClosedRoom} from './assets/club-code.mjs?v=safe-chat-3';
+import {createChatFeed} from './assets/chat-feed.mjs?v=safe-chat-3';
+import {createRanchKeeper} from './assets/ranch-keeper.mjs?v=safe-chat-3';
+import {installAskFirst,waitFor} from './assets/ask-first.mjs?v=safe-chat-3';
 import {phraseText} from './assets/phrases.mjs?v=safe-chat-2';
 import {sharedHerdRiders,sharedHerdPressure,validateSharedHerdSnapshot} from './assets/shared-herd-physics.mjs?v=shared-herd-2';
 const HORSE_ARRIVAL=createHorseArrival();
@@ -1416,6 +1421,7 @@ function statBreakdown(h,inventory=tackInv){
 }
 function effStats(h,inventory=tackInv){return h?statBreakdown(h,inventory).total:{};}
 function refreshTack(){const fs=freshSave();if(!fs)return;tackInv=fs.tack||[];for(const h of myHorses){const saved=fs.horses.find(it=>it.id===h.id);if(saved){h.gear=saved.gear||{};h.bareback=!!saved.bareback;}}G.tackCollectionModels?.refresh();}
+try{createRanchKeeper(localStorage,SAVE_KEY).rescue();}catch(e){}               // a loaded ranch that never started goes out again, the one before it comes back
 try{save=JSON.parse(localStorage.getItem(SAVE_KEY));}catch(e){}
 if(!save||!save.horses||!save.horses.length){
  save=save&&save.horses?save:{v:2,ranchName:'Meadowlark Ranch',founded:Date.now(),coins:150,gems:3,items:{carrot:10,apple:2,hay:3},nextId:1,horses:[],decor:[],projects:{},trophies:{},wild:null,wildTrust:0,muted:false,lastSeen:Date.now(),lastDaily:'',questDate:'',quests:[],totalRaces:0,started:true};
@@ -10549,6 +10555,7 @@ function uiPips(){for(const id in PANEL_DEFS){const d=PANEL_DEFS[id];if(d.dock&&
    package may replace G.ui.nameDialog / G.ui.confirm with a #dlg-based one (XR has no prompt). */
 function nameDialog(o){let n=null;try{n=prompt(o.title||'Name?',o.def||'');}catch(e){}if(n!=null)n=String(n).trim().slice(0,o.max||14);if(o.onDone)o.onDone(n||null);}
 function confirmDialog(o){let ok=false;try{ok=confirm((o.title?o.title+'\n':'')+(o.body||''));}catch(e){}if(ok){if(o.onYes)o.onYes();}else if(o.onNo)o.onNo();}
+const ASK_FIRST=installAskFirst({lock(on){releaseAllRidingControls();ridingInput.lock('ask-first',on);}});   // a question before something big: in the page, in plain words
 uiAction('close',a=>{if(a[0]&&$(a[0]))$(a[0]).style.display='none';else hidePanels();});
 uiAction('open',a=>{if(a[0])uiOpen(a[0]);});
 uiAction('shop',a=>openShop(a[0]||undefined));
@@ -11645,7 +11652,16 @@ SAFE_WORDS.add('photo',()=>PHOTO_THEMES.map(t=>[t.id,t.label]));SAFE_WORDS.add('
 SAFE_WORDS.add('breed',()=>BREEDS3.map(b=>b[0]));SAFE_WORDS.add('coat',()=>[...Object.keys(COAT_BASE),...BREEDS3.map(b=>b[7]?.coat)]);SAFE_WORDS.add('mark',Object.keys(MARKS));
 SAFE_WORDS.add('tack',TACK_PIECES.map(p=>p.id));SAFE_WORDS.add('decor',()=>Object.keys(DECOR_CAT));SAFE_WORDS.add('route',()=>Object.keys(RACE_ROUTES));
 const blockedBook={names:new Set(),ids:new Set(),read(){const s=freshSave()||{};this.names=new Set(Object.keys(s.blocked||{}));this.ids=new Set(Object.keys(s.blockedIds||{}));}};
-const SAFE_WIRE=createSafeWire({id:()=>net.id,name:myName,words:SAFE_WORDS,blocked:(name,id)=>blockedBook.names.has(name)||(id!==undefined&&blockedBook.ids.has(id))});
+/* Two riders with the same name are two riders: the second one is "Luna 2" here (assets/rider-names.mjs). */
+let riderNamesDue=0;
+const RIDER_NAMES=createRiderNames({mine:()=>{const n=myName();return [n,publicName(n)];},save:freshSave,changed(rows,moves){
+ clearTimeout(riderNamesDue);
+ if(!moves.length){riderNamesDue=setTimeout(()=>syncSave(s=>{s.riderNames=RIDER_NAMES.rows();}),300);return;}
+ const friends=(freshSave()||{}).friends||{};
+ syncSave(s=>{s.riderNames=rows;for(const [from,to] of moves)carryName(s,from,to);});
+ for(const [from,to] of moves)if(friends[from])toast('💚 Your friend '+from+' is called '+to+' now.');
+}});
+const SAFE_WIRE=createSafeWire({id:()=>net.id,name:myName,words:SAFE_WORDS,riders:RIDER_NAMES,blocked:(name,id)=>blockedBook.names.has(name)||(id!==undefined&&blockedBook.ids.has(id))});
 {let client=net.client;Object.defineProperty(net,'client',{enumerable:true,get:()=>client,set:c=>{client=SAFE_WIRE.client(c);}});}
 const escText=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nameForOthers=nm=>{const seen=publicName(nm);return seen===nm?'':' Other riders see “'+seen+'”.';};
@@ -11662,7 +11678,7 @@ function netPublish(topic,obj,opts){if(!SOCIAL||!net.client||!net.client.connect
    Now every player gets their own random code the first time they look, and you ride
    with people you sent the invite link to. Treat the code like a password: anyone who
    has it can join and read the chat. */
-const clubRoom=v=>{const c=String(v||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24);return c===PUBLIC_ROOM?'':c;};
+const clubRoom=v=>{const c=String(v||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24);return isClosedRoom(v)||isClosedRoom(c)?'':c;};
 function myClub(){
  const s=freshSave()||{};
  if(s.club&&clubRoom(s.club))return s.club;
@@ -11708,10 +11724,12 @@ function chatMsg(name,text){
  if(!cw.text&&!cw.emote)return;
  const d=document.createElement('div');
  d.textContent=cw.emote?(cw.name?cw.name+' ':'')+cw.emote:(cw.name?cw.name+': ':'')+cw.text;
- const feed=$('chatFeed');
- feed.appendChild(d);
- while(feed.children.length>(G.chatLines||8))feed.removeChild(feed.firstChild);
- setTimeout(()=>{if(d.parentNode)d.style.opacity='0.45';},9000);
+ addFeedLine(d,9000,'0.45');
+}
+let chatLines3d=null;                                                           // assets/chat-feed.mjs: the newest line stays in sight
+function addFeedLine(d,fadeMs,faded){
+ if(!$('chatFeed'))return null;
+ return (chatLines3d||=createChatFeed($('chatFeed'),{most:()=>G.chatLines||8})).add(d,fadeMs,faded);
 }
 /* A number says a phrase from assets/phrases.mjs. Anything else is a line the game writes about itself: only its
    fields (extra: gm, race, fig, dance, …) travel, the words stay here. */
@@ -11816,7 +11834,7 @@ function netOnMessage(topic,payload){
    if(m.id!==net.id&&Array.isArray(m.tr)&&m.tr.length>=2&&m.tr.length<=9){trailOffer={pts:m.tr.slice(0,9).map(p=>[String(p[0]).slice(0,20),+p[1]||0,+p[2]||0]),by:nm2};toast('🥾 '+nm2+' started a trail ride — open 🌐 Club to join');}
    if(m.id!==net.id&&m.party)startParty(nm2,true,typeof m.party==='object'?m.party:undefined);   // {priv,to,x,z,len,game} — the ranch package vets private invites in its 'chat' hook
    chatMsg(nm2,m.t.slice(0,90));
-   const rm=Object.values(remotes).find(r=>r.name===nm2);
+   const rm=remotes[m.id]||Object.values(remotes).find(r=>r.name===nm2);
    if(rm)showBubble(rm,m.t);
   }
   else{
@@ -11861,6 +11879,7 @@ function makeRemoteRig(breed){
  const rig={...inst,phase:Math.random(),collectionDefaultTack:true,restQ:inst.bones.map(b=>b.quaternion.clone())};rigCalibrate(rig);initGameHero(THREE,rig);return rig;
 }
 const remoteBreedPending=new Map();
+function remoteTag(nm){const tag=nameSprite((isFriend(nm)?'💚':'🌐')+nm);tag.position.y=3.15;return tag;}
 function remoteUpdate(m){
  if(typeof m.x!=='number'||typeof m.z!=='number')return;
  let r=remotes[m.id];
@@ -11913,14 +11932,14 @@ function remoteUpdate(m){
    }
   }
   const nm=String(m.n||'Rider').slice(0,14);
-  const tag=nameSprite((isFriend(nm)?'💚':'🌐')+nm);
-  tag.position.y=3.15;
+  const tag=remoteTag(nm);
   parts.group.add(tag);
   scene.add(parts.group);
   if(rrig&&rrig.skin&&!rrig.profile.nativeBreed){try{rrig.hair=breedHair(rrig.skin,rrig.bones,parts.group,rrig.profile,m.c,null,5);if(rrig.fantasyAppearance?.dragon){rrig.hair.mane.visible=false;rrig.hair.tail.visible=false;}configureArtistCustomization(rrig,{breed,colors:m.c,tailCol:m.tailCol,mark:m.mark,markCol:m.markCol,id:m.id});}catch(e){console.warn('Remote groom',e);}}
-  r=remotes[m.id]={parts,rider,breed,rig:rrig,bridle:r_bridle,name:nm,x:m.x,z:m.z,tx:m.x,tz:m.z,heading:m.h||0,sp:0,phase:Math.random()*6,lastSeen:0};
+  r=remotes[m.id]={parts,rider,breed,rig:rrig,bridle:r_bridle,name:nm,tag,x:m.x,z:m.z,tx:m.x,tz:m.z,heading:m.h||0,sp:0,phase:Math.random()*6,lastSeen:0};
   chatMsg('🌐',nm+' is riding nearby!');
  }
+ {const nm=String(m.n||'Rider').slice(0,14);if(r.name!==nm){r.name=nm;r.parts.group.remove(r.tag);r.parts.group.add(r.tag=remoteTag(nm));}}      // she picked another name, or another number
  r.tx=m.x;r.tz=m.z;
  r.theading=m.h||0;
  r.sp=m.sp||0;r.reverse=m.rev===1;
@@ -12034,13 +12053,13 @@ function openOnline(){
   openOnline(); openOnline(); };});
  $('netGo').onclick=()=>{
   const nm=$('pname').value.trim().slice(0,14)||suggestName();
-  const cb=clubRoom($('pclub').value)||myClub();
-  syncSave(sv=>{sv.playerName=nm;sv.club=cb;});
-  netConnect();
-  openOnline();openOnline();
+  const typed=$('pclub').value.trim(),other=typed&&clubRoom(typed)!==myClub(),again=()=>{openOnline();openOnline();};
+  syncSave(sv=>{sv.playerName=nm;});
+  if(other&&G.clubHub?.joinByCode)G.clubHub.joinByCode(typed,again);              // another club: the same door, and the same questions, as in the club menu
+  else{netConnect();again();}
  };
  $('netInvite').onclick=()=>{
-  const code=($('pclub').value.trim().slice(0,24)||myClub()).toLowerCase().replace(/[^a-z0-9-]/g,'');
+  const code=myClub();                                                           // her own club, not what happens to stand in the field
   const url=location.origin+location.pathname+'?club='+encodeURIComponent(code);
   const done=()=>toast('📨 Invite link copied — send it to a friend and they ride straight into your club!');
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done,()=>prompt('Copy this invite link:',url));
@@ -12081,16 +12100,12 @@ if(!SOCIAL){
 }
 $('netBtn').onclick=openOnline;
 // #chatBar is filled by assets/features/phrase-bar.js: ready phrases, no typing.
-/* friend invite links: opening ?club=CODE joins that club automatically */
+/* friend invite links: ?club=CODE asks first, and nothing is changed before the child says yes */
 if(SOCIAL){
  const inv=new URLSearchParams(location.search).get('club');
- if(inv){
-  const code=clubRoom(inv);
-  if(code){
-   syncSave(sv=>{sv.club=code;if(!sv.playerName)sv.playerName=suggestName();});
-   setTimeout(()=>toast('🎟️ Invite accepted — riding to your club!'),3200);
-  }
- }
+ if(inv)waitFor(()=>!$('load')&&!!G.clubHub?.invited,()=>G.clubHub.invited(inv,()=>{
+  try{const u=new URL(location.href);u.searchParams.delete('club');history.replaceState(null,'',u.pathname+u.search+u.hash);}catch(e){}   // answered: a reload does not ask again
+ }));
 }
 if(SOCIAL)setTimeout(()=>{const s=freshSave();if(s&&s.playerName)netConnect();},2500);
 
@@ -15407,7 +15422,7 @@ function installFeatures(){
    STORY,DAILYQ,ACHS,NPC_DEFS,storyIdx:()=>storyIdx,storyProg:()=>storyProg,todayDaily,claimDaily,claimAch,saveStory,missionDone},
   tables:{EVENTS3,RACE_ROUTES,RACE_ITEMS,BREEDS3,TIER_BASE,FOODS3,FEED_TIER_LBL,SUPPS,PERS,PERS_KEYS,SEASONS,PASS_FREE,PASS_GOLD,VIP_PLANS,WAGE_TIERS,WEEK_TIERS,CALENDAR,
    DECOR_CAT,RANCH_LEVELS,RANCH_PERKS,TACK_SETS,RARITIES,GEAR_SLOTS,GEAR_NOUN,GEAR_ADJ,RAR_SELL,RAR_W,RAR_COL,SUMMON_TIERS,SUMMON_POOL,PETS3,BOARDS,MILES,NEIGHBOURS,WILD_BREEDS,
-   EMOTES,MASTERY_UNLOCKS,TAIL_COLS,STUD_COLS,DYE_HAIR,DYE_BODY,DYE_MARK,MARKS,STAT_KEYS,STAT_LBL,CHESTS,COLL_SETS,FT,REGIONS,TRAIL_STOPS,TACK_ROOM,NAMES3,
+   EMOTES,MASTERY_UNLOCKS,TAIL_COLS,STUD_COLS,DYE_HAIR,DYE_BODY,DYE_MARK,MARKS,STAT_KEYS,STAT_LBL,CHESTS,COLL_SETS,FT,REGIONS,TRAIL_STOPS,TACK_ROOM,NAMES3,GEAR_WORDS:[...Object.values(STAT_ADJ),...Object.values(STAT_OF),...TACK_STYLES,...TACK_PIECES.map(p=>p.name+' '+p.theme)],
    TRAITS,BREED_CEIL,HAIR_STYLES,KEYMAP,REWARD_KINDS,TIER_STARS,MARKS2,FANTASY_CFG,FANTASY_FX,FANTASY_COAT,COAT_BASE,DRAGON_TINT,WING_TINT,ELEM_OF},
   tackCollectionModels:{refresh:refreshCollectionTack,pieces:collectionPieces,sync:syncCollectionTack,update:updateCollectionTack},
   horse:{arrivalReady:HORSE_ARRIVAL.ready,myHorses,rideIdx:()=>rideIdx,ridden:()=>myHorses[rideIdx],RIG:()=>RIG,TACK:()=>TACK,player,herd:()=>herd,remotes,
@@ -15432,7 +15447,7 @@ function installFeatures(){
       inside a canopy with the horse behind a wall of leaves. Trees are not colliders — you
       ride through them — so this is the only list that says where they are. */
    forestPoints},
-  net:{SOCIAL,net,remotes,lbData,myName,isFriend,publish:netPublish,subscribe:netSubscribe,sendChat:netSendChat,onMessage:netOnMessage,publishMyBoards,openProfile,chatMsg,showBubble,netConnect,topic:netTopic,subs:NET_SUBS,publicName,isPublicName,suggestName,nameForOthers,words:SAFE_WORDS,refreshBlocked:()=>blockedBook.read()},
+  net:{SOCIAL,net,remotes,lbData,myName,isFriend,publish:netPublish,subscribe:netSubscribe,sendChat:netSendChat,onMessage:netOnMessage,publishMyBoards,openProfile,chatMsg,feedLine:addFeedLine,showBubble,netConnect,topic:netTopic,subs:NET_SUBS,publicName,isPublicName,suggestName,nameForOthers,words:SAFE_WORDS,refreshBlocked:()=>blockedBook.read(),riderNames:RIDER_NAMES},
   time:{seasonNow,weekKey,isoWeekKey,dateKey,marketDay,calMonth,dayT:()=>dayT},
   roundup:{isActive:()=>ROUND.on,start:startRoundup,cancel:()=>endRoundup(true),retrySave:retryRoundupSave,pending:()=>ROUND.pending?.proof||null,state:roundupState,shared:{start:startSharedRoundup,state:sharedRoundupState,setStartupWaiting:setSharedRoundupStartupWaiting,setRiders:setSharedRoundupRiders,applySnapshot:applySharedRoundupSnapshot,stop:stopSharedRoundup}},
   course:{get:()=>course,drillActive:()=>DRILL.on||!!DRILL.pending,drillState,cancelDrill,riddenGait:()=>gaitName(Math.abs(player.speed)),arrow,startCourse,cancelCourse,finishCourse,finishDressage,awardRibbons,judgeJump,weeklyFeatured,startDressage,startDrill,retryDrillSave,startRoundup,ARENA_LETTERS,DRESSAGE_TESTS,eventPar,kinds:COURSE_KINDS,styleGates,ROUTE_REV,routeRev:routeRevOf,boardKey},
@@ -15441,7 +15456,7 @@ function installFeatures(){
    careSection:f=>uiSection('care',f),careHeader:f=>uiSection('careHeader',f),stableRow:f=>uiSection('stableRow',f),stableHeader:f=>uiSection('stableHeader',f),
    eventCard:f=>uiSection('eventCard',f),eventRow:f=>uiSection('eventRow',f),onlineSection:f=>uiSection('online',f),moneyRow:f=>uiSection('money',f),
    buildSection:f=>uiSection('build',f),lbWeekSection:f=>uiSection('lbWeek',f),passRow:f=>uiSection('passRow',f),profileSection:f=>uiSection('profile',f),
-   section:uiSection,action:uiAction,dispatch:uiDispatch,bindFx,nameDialog,confirm:confirmDialog,careAct,hud:{badge:hudBadge,stat:hudStat,pips:uiPips},
+   section:uiSection,action:uiAction,dispatch:uiDispatch,bindFx,nameDialog,confirm:confirmDialog,ask:ASK_FIRST.ask,careAct,hud:{badge:hudBadge,stat:hudStat,pips:uiPips},
    hotkey(code,fn){PANEL_HOTKEYS[code]=fn;},
    openShop,openCare,openEvents,openStable,openQuests,openOnline,openLB,openBuild,renderCare,renderStable,renderQuests,renderLB,renderMoney,drawVRMenu,TABS,VR_BUILDERS},
   summon:{open:openSummon,start:startSummon,roll:summonRoll,pool:summonPool,breed:summonBreed,state:SUMMON,STALL:SUMMON_STALL,ORDER:SUMMON_ORDER,COL:SUMMON_COL},

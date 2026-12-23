@@ -8,7 +8,7 @@ export function installMenuDialogFocus(G){
  const backgrounds=new Map(),attributes=new Map(),watched=new WeakSet();
  let current=null,history=[],queued=false,disposed=false,adjusting=false,locked=false;
  const visible=el=>!!el?.isConnected&&!el.hidden&&el.getClientRects().length>0&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden';
- const external=()=>!!$('seMenu')?.classList.contains('on')||visible($('dlg'))||visible($('tackStallDialog'))||!!G.tackSummon?.ceremony?.active;
+ const external=()=>!!$('seMenu')?.classList.contains('on')||visible($('dlg'))||visible($('askFirst'))||visible($('tackStallDialog'))||!!G.tackSummon?.ceremony?.active;
  const inside=(el,scope=current)=>!!el&&!!scope&&scope.parts.some(p=>p===el||p.contains(el));
  const usable=el=>visible(el)&&!el.disabled&&!el.closest('[inert]')&&el.getAttribute('aria-hidden')!=='true';
  function remember(el,name,value){

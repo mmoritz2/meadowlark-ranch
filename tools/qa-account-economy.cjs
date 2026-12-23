@@ -255,9 +255,9 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('veteran ranch: welcome track skipped, no welcome tab',L.welcome.day===7&&L.welcome.vet&&!L.welcome.tab,L.welcome);
  check('older build: seenBuild stamped, news letter + week letter delivered',L.seenBuild&&L.letters.some(x=>x.startsWith('news-'))&&L.letters.some(x=>x.startsWith('week-'))&&L.wkLast,{seen:L.seenBuild,letters:L.letters,wk:L.wkLast});
  check('pip counts letters + the wages shortcut; test letter claim pays 75🪙 and the pip drops',+L.pip>=3&&L.rows>=3&&L.ready&&L.claim.dc===75&&L.claim.claimed&&+L.claim.pipAfter===+L.pip-1&&L.weekLetter,{pip:L.pip,rows:L.rows,ready:L.ready,claim:L.claim,week:L.weekLetter});
- /* Import the first ranch's save code into this browser: confirm, reload, same pid and horse. */
+ /* Import the first ranch's save code into this browser as her own ranch: the question, reload, same pid and horse. */
  await page2.waitForLoadState('networkidle',{timeout:60000}).catch(()=>{}); await page2.waitForTimeout(2500);   // same: settle before the import reload
- await page2.evaluate(blob=>{window.confirm=()=>true;window.__features.account.importBlob(blob);},r.blob);
+ await page2.evaluate(blob=>{window.__features.account.importBlob(blob);const q=document.getElementById('askFirst');q.querySelector('input').checked=true;q.querySelector('button.yes').click();},r.blob);
  await page2.waitForFunction(()=>!location.search.includes('legacy'),null,{timeout:20000}).catch(()=>{});
  await page2.waitForLoadState('load',{timeout:120000}).catch(()=>{});
  await page2.waitForFunction(READY,null,{timeout:150000,polling:250}); stage('imported horseReady');

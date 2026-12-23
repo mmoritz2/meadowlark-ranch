@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {isClosedRoom} from '../assets/club-code.mjs';
 import {createSafeWire,createWords,PUBLIC_ROOM} from '../assets/safe-wire.mjs';
 
 // Exercise the shipping inline hooks with an in-memory transport: no broker or player messages.
@@ -11,7 +12,7 @@ const save={playerName:'Aster',club:'new-club',sp:{pts:2},wk:{week:'local-week',
 let closed=0,handled=false;
 const client={connected:false,on(){return this;},subscribe(){},publish(...args){sent.push(args);},end(){closed++;}};
 const ctx=vm.createContext({
- SOCIAL:true,PUBLIC_ROOM,SAFE_WIRE:createSafeWire({id:()=>'self',name:()=>save.playerName,words:createWords(),blocked:()=>false}),net:{id:'self',club:'old-club',client},remotes:{old:{parts:{group:'old-actor'}}},
+ SOCIAL:true,PUBLIC_ROOM,isClosedRoom,SAFE_WIRE:createSafeWire({id:()=>'self',name:()=>save.playerName,words:createWords(),blocked:()=>false}),net:{id:'self',club:'old-club',client},remotes:{old:{parts:{group:'old-actor'}}},
  lbData:{sp:{OldRider:99}},trailOffer:{by:'OldRider'},NET_SUBS:[],
  freshSave:()=>save,syncSave:fn=>fn(save),myClub:()=>save.club,
  mqtt:{connect:()=>client},scene:{remove:x=>removed.push(x)},
