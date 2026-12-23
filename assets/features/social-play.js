@@ -1,8 +1,8 @@
 /* Feature package 'social-play' — everything two riders do together.
 
-   The Commons (an opt-in public world on top of the private club code), richer remote riders
-   (height, flight, emote and competition state), a four-room chat with slash commands, the
-   word filter with blocking, reporting and honour-system bans, a real friends handshake with
+   Richer remote riders (height, flight, emote and competition state), three chat rooms (club,
+   nearby, party) that carry ready phrases and never typed words, blocking and honour-system
+   bans, a real friends handshake with
    requests and teleport-to-friend, named trail rides with dropped pins and six expeditions,
    synced group emotes with a countdown, spectating from the grandstand or over a rider's
    shoulder, co-operative foraging with a weekly club basket and forage gifting, and ranch
@@ -10,16 +10,18 @@
 
    Everything rides on what is already there: the /pos packet (netPos hook), the chat topic
    piggy-back (chat hook), retained /lb-style topics for the slow state, and the existing
-   trail-ride loop. The broker is public and unauthenticated, so every remote string is
-   truncated, nothing is trusted, and the panel says so in plain words.
+   trail-ride loop. The broker is public and unauthenticated, so nothing is trusted: every
+   packet goes through assets/safe-wire.mjs, both ways, before this file sees it. The public
+   room for everybody that used to be here is gone.
 
-   Owned by this package: this file, assets/chat-filter.js, and the five small hot spots in
+   Owned by this package: this file, and the five small hot spots in
    ranch3d.html (chatMsg line cap, poseRigBones remote emote, the remote cap, the Escape hook,
    G.trail). See assets/features/index.js for the contract. Nothing runs at import time. */
-import {createChatFilter} from '../chat-filter.js';
 import {RANCH_GRANDSTAND} from '../ranch-pasture-route.mjs?v=ranch-pasture-route-1';
 import {EXPEDITIONS} from '../expeditions.mjs?v=offline-expeditions-1';
 
+import {phraseText,RIDE_NAMES} from '../phrases.mjs?v=safe-chat-2';
+import {tidySocialSave} from '../safe-save.mjs?v=safe-chat-2';
 import {validFriendName,friendInteractionCheck,friendJoinPlan,socialActivityReason} from './club-friends.js?v=club-rally-1';
 export const id='social-play';
 
@@ -37,24 +39,20 @@ export function install(G){
  const today=()=>G.time.dateKey();
 
  /* ======================= 1. Tables ======================= */
- const COMMONS='meadowlark-commons';          // the one public room, joined on purpose, never by default
  const FRIEND_MAX=50;                         // a friends list, not a phone book
- const POS_CULL=210;                          // in the Commons, ignore riders this far away
  const MUTE_MS=30*60e3;                       // a report mute lasts half an hour
  const REPORT_WINDOW=10*60e3, REPORT_VOTES=2; // two different riders inside ten minutes
  const GIFT_CAP=3;                            // forage gifts you can RECEIVE in a day
  const TOUR=[128,64];                         // the showcase paddock: a friend's ranch is rebuilt here
  const SEAT={x:RANCH_GRANDSTAND.seatX,y:3.0,z:RANCH_GRANDSTAND.z,lx:0,lz:0};    // the grandstand seat above the arena
 
- /* The four chat rooms. 'club' is the existing topic so nothing about the old chat changes. */
+ /* Three rooms, all inside your own club code. A room carries phrases by number, never words. */
  const CHAT_ROOMS={
-  commons:{id:'commons',label:'🌍 Commons',tag:'🌍',topic:()=>'srf1/'+COMMONS+'/chat',note:'Every rider who opted into the public world.'},
-  club:   {id:'club',   label:'🏠 Club',   tag:'🏠',topic:()=>'chat',note:'Only riders who have your club code.'},
-  local:  {id:'local',  label:'📍 Local',  tag:'📍',topic:()=>'loc/'+regionIdx(),note:'Whoever is in the same corner of the Basin as you.'},
-  party:  {id:'party',  label:'🎉 Party',  tag:'🎉',topic:()=>'party',note:'Your trail-ride or party group.'},
+  club:   {id:'club',   label:'🏠 Club',   name:'Club',  tag:'🏠',topic:()=>'chat',note:'Everyone in your club.'},
+  local:  {id:'local',  label:'📍 Nearby', name:'Nearby',tag:'📍',topic:()=>'loc/'+regionIdx(),note:'Club riders in the same corner of the Basin as you.'},
+  party:  {id:'party',  label:'🎉 Party',  name:'Party', tag:'🎉',topic:()=>'party',note:'Your trail-ride or party group.'},
  };
- const ROOM_ORDER=['commons','club','local','party'];
-
+ const ROOM_ORDER=['club','local','party'];
 
  /* The weekly co-op goals. Everyone in the club contributes; everyone claims. */
  const COOP_GOALS=[
@@ -62,33 +60,10 @@ export function install(G){
   {id:'pantry',icon:'🫙',label:'Winter pantry',desc:'Forage 80 between you this week',goal:80,r:{c:900,g:4,k:1}},
  ];
 
- /* Slash commands, in the order /help lists them. */
- const SLASH=[
-  ['/help','list these commands'],
-  ['/w <name> <message>','whisper one rider'],
-  ['/me <action>','* Ada scratches Clover\'s ears'],
-  ['/room <commons|club|local|party>','switch room'],
-  ['/emote <rear|bow|liedown|nuzzle|toss>','your horse performs'],
-  ['/dance <emote>','invite everyone nearby into a synced emote'],
-  ['/sync <name> <emote>','invite one rider into a synced emote'],
-  ['/friend <name>','send a friend request'],
-  ['/join <name>','ride to a friend who is online'],
-  ['/watch <name>','spectate a rider'],
-  ['/gift <name> <item>','send a friend one piece of forage'],
-  ['/tour <name>','tour a club mate\'s ranch'],
-  ['/trail','open the ride planner'],
-  ['/block <name>','stop seeing that rider'],
-  ['/report <name>','report them to everyone here'],
-  ['/who','who is riding nearby'],
- ];
-
- const filter=createChatFilter({});
-
  /* ======================= 2. Save shape ======================= */
  S.ensure(s=>{
-  s.pubWorld=s.pubWorld||false;              // opted into the Commons
-  s.pubChat=s.pubChat||false;                // reads the Commons chat room without riding there
   s.clubPriv=s.clubPriv||'';                 // the private code we came from
+  tidySocialSave(s,N.net.id,p=>!!N.words?.has('stop',p));                // out of the old public room, and old names and messages checked once
   s.friends=s.friends||{};
   s.friendReq=s.friendReq||{in:{},out:{}};
   s.blocked=s.blocked||{};
@@ -116,7 +91,6 @@ export function install(G){
  }
  function regionName(x,z){const rg=W.regionAt(x==null?H.player.pos.x:x,z==null?H.player.pos.z:z);return rg?rg.name:'🌾 Kestrel Basin';}
  function online(){return !!(N.net.client&&N.net.client.connected);}
- function inCommons(){return N.net.club===COMMONS;}
  function ranchPts(s){let n=0;for(const d of (s.decor||[])){const c=T.DECOR_CAT[d.t];if(c)n+=c.pts||0;}return n;}
  function isBlocked(s,name){return !!(s&&s.blocked&&s.blocked[name]);}
  function isMuted(s,name){return isBlocked(s,name)||!!(s&&s.tempMute&&s.tempMute[name]>now());}
@@ -124,49 +98,29 @@ export function install(G){
  function remoteByName(name){return Object.values(N.remotes).find(r=>r.name===name)||null;}
  function stat(key,n){S.sync(s=>{s.stats=s.stats||{};s.stats[key]=(s.stats[key]||0)+(n||1);});}
 
- /* ======================= 4. Chat: the feed, the rooms, the filter ======================= */
+ /* ======================= 4. Chat: the feed and the rooms ======================= */
  G.chatLines=30;                              // read by chatMsg in ranch3d.html
- let chatRoom=(S.fresh()||{}).chatRoom||'club';
+ const roomOf=s=>CHAT_ROOMS[s&&s.chatRoom]?s.chatRoom:'club';
+ let chatRoom=roomOf(S.fresh());
 
  const style=document.createElement('style');
  style.textContent=
   '#chatFeed{max-height:min(38vh,320px);overflow-y:auto;scrollbar-width:thin}'
  +'#chatFeed .spLine{pointer-events:auto}'
  +'#chatFeed .spLine button{font-family:inherit;font-size:11px;font-weight:700;margin-left:6px;padding:2px 8px;border-radius:9px;border:0;background:#ffd166;color:#4a3526;cursor:pointer}'
- +'#chatTabs{position:fixed;left:16px;bottom:calc(148px + env(safe-area-inset-bottom));z-index:9;display:none;gap:4px;flex-wrap:wrap;width:min(360px,72vw)}'
- +'#chatTabs button{font-family:var(--font,inherit);font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px;border:1.5px solid var(--line-2,#d9cdb8);background:var(--paper,#fff8ea);color:#6b5946;cursor:pointer}'
- +'#chatTabs button.on{background:#ffd166;border-color:#e0ab2e;color:#4a3526}'
  +'#specHud,#tourHud{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:11;display:none;gap:8px;align-items:center;background:rgba(42,32,24,0.88);color:#fff8ea;'
  +'padding:8px 14px;border-radius:14px;font-size:13px;font-weight:700;max-width:min(520px,92vw)}'
  +'#specHud button,#tourHud button{font-family:inherit;font-size:12px;font-weight:700;padding:3px 10px;border-radius:9px;border:0;background:#ffd166;color:#4a3526;cursor:pointer}'
- +'body.freecam #chatTabs,body.freecam #specHud,body.freecam #tourHud{display:none!important}';
+ +'body.freecam #specHud,body.freecam #tourHud{display:none!important}';
  document.head.appendChild(style);
 
- const tabBar=document.createElement('div'); tabBar.id='chatTabs';
- const chatBar=$('chatBar'); if(chatBar&&chatBar.parentNode)chatBar.parentNode.insertBefore(tabBar,chatBar);
  const specHud=document.createElement('div'); specHud.id='specHud'; document.body.appendChild(specHud);
  const tourHud=document.createElement('div'); tourHud.id='tourHud'; document.body.appendChild(tourHud);
 
- function drawTabs(){
-  const s=S.fresh()||{};
-  tabBar.innerHTML=ROOM_ORDER.map(k=>{
-   const r=CHAT_ROOMS[k];
-   const off=(k==='commons'&&!s.pubChat&&!s.pubWorld);
-   return '<button data-room="'+k+'" class="'+(chatRoom===k?'on':'')+'" title="'+esc(r.note)+'">'+r.label+(off?' 🔒':'')+'</button>';
-  }).join('');
-  tabBar.querySelectorAll('[data-room]').forEach(b=>{b.onclick=()=>setRoom(b.dataset.room);});
-  tabBar.style.display=(chatBar&&chatBar.style.display==='flex')?'flex':'none';
- }
+ /* The phrase bar (phrase-bar.js) shows the rooms; it redraws on 'chatRoom'. */
  function setRoom(k){
-  if(!CHAT_ROOMS[k])return;
-  const s=S.fresh()||{};
-  if(k==='commons'&&!s.pubChat&&!s.pubWorld){
-   S.sync(sv=>{sv.pubChat=true;});
-   N.subscribe('srf1/'+COMMONS+'/chat');
-   toast('🌍 Global chat on. Everyone reading this room is a stranger — be kind, share nothing private.');
-  }
-  chatRoom=k; S.sync(sv=>{sv.chatRoom=k;}); drawTabs();
-  sysLine('💬','Talking in '+CHAT_ROOMS[k].label+' — '+CHAT_ROOMS[k].note);
+  if(!CHAT_ROOMS[k]||k===chatRoom)return;
+  chatRoom=k;S.sync(sv=>{sv.chatRoom=k;});G.run('chatRoom',k);
  }
  /* A feed line that can carry a button (the synced-emote invitation, mostly). */
  function feedNode(html){
@@ -183,18 +137,17 @@ export function install(G){
   const r=CHAT_ROOMS[room]||CHAT_ROOMS.club;
   N.chatMsg((room==='club'?'':r.tag+' ')+name,text);
  }
- /* Outbound. Everything the player types passes the filter first. */
- function say(text,room,extra){
-  const t0=String(text||'').slice(0,120);
-  if(!t0)return;
-  const cl=filter.clean(t0);
-  if(cl.flagged)toast('🛡️ Kept it kind — '+(cl.level==='hard'?'that word':'that one')+' was filtered before it left your ranch.');
-  const t=cl.text;
-  const rm=CHAT_ROOMS[room||chatRoom]||CHAT_ROOMS.club;
-  if(rm.id==='club'){N.sendChat(t,extra);return;}
-  if(!N.publish(rm.topic(),Object.assign({t},extra||{}))){toast('🌐 Connect to a club first (🌐 in the dock).');return;}
+ /* Outbound: one of the ready phrases, by its number. There is no way to send words. */
+ let saidAt=0;
+ function say(n,room){
+  const t=phraseText(n);if(!t||now()-saidAt<700)return false;
+  if(!online()){toast('🌐 Connect to your club first, then your friends can hear you.');return false;}
+  const rm=CHAT_ROOMS[room||chatRoom]||CHAT_ROOMS.club;saidAt=now();
+  if(rm.id==='club')return N.sendChat(n)===true;
+  if(!N.publish(rm.topic(),{t:'',ph:n}))return false;
   roomLine(rm.id,me(),t);
   try{N.showBubble(H.player,t);}catch(e){}
+  return true;
  }
  /* A piggy-back with no text at all: a friend request, a gift, a like. */
  function ping(extra,room){
@@ -202,87 +155,42 @@ export function install(G){
   return N.publish(rm.topic(),Object.assign({t:''},extra||{}));
  }
 
- /* ---- slash commands ---- */
- function slash(v){
-  const sp=v.indexOf(' '), cmd=(sp<0?v:v.slice(0,sp)).toLowerCase(), rest=(sp<0?'':v.slice(sp+1)).trim();
-  const s=S.fresh()||{};
-  const firstWord=()=>{const i=rest.indexOf(' ');return i<0?rest:rest.slice(0,i);};
-  const afterWord=()=>{const i=rest.indexOf(' ');return i<0?'':rest.slice(i+1).trim();};
-  switch(cmd){
-   case '/help':
-    sysLine('💡','Chat commands — '+SLASH.length+' of them:');
-    SLASH.forEach(c=>sysLine('·',c[0]+'  —  '+c[1]));
-    return true;
-   case '/w': case '/whisper': {
-    const to=nm14(firstWord()), msg=afterWord();
-    if(!to||!msg){sysLine('💡','/w <name> <message>');return true;}
-    const cl=filter.clean(msg.slice(0,120));
-    if(N.publish('chat',{t:cl.text,to}))feedNode('<b>→ '+esc(to)+':</b> '+esc(cl.text));
-    else toast('🌐 Connect first.');
-    return true; }
-   case '/me': {
-    if(!rest){sysLine('💡','/me <action>');return true;}
-    say('* '+me()+' '+rest,chatRoom,{me:1}); return true; }
-   case '/room': { if(CHAT_ROOMS[rest])setRoom(rest); else sysLine('💡','/room commons | club | local | party'); return true; }
-   case '/emote': {
-    const k=rest.toLowerCase();
-    if(!T.EMOTES[k]){sysLine('💡','/emote '+Object.keys(T.EMOTES).join(' | '));return true;}
-    H.horseEmote(k); return true; }
-   case '/dance': { startSync(T.EMOTES[rest.toLowerCase()]?rest.toLowerCase():'rear',null); return true; }
-   case '/sync': {
-    const to=nm14(firstWord()), k=afterWord().toLowerCase()||'rear';
-    if(!to){sysLine('💡','/sync <name> <emote>');return true;}
-    startSync(T.EMOTES[k]?k:'rear',to); return true; }
-   case '/friend': { if(rest)sendFriend(nm14(rest),'req'); else sysLine('💡','/friend <name>'); return true; }
-   case '/join':   { if(rest)gotoFriend(nm14(rest)); else sysLine('💡','/join <name>'); return true; }
-   case '/watch':  { const r=remoteByName(nm14(rest)); if(r)startSpectate(r.id); else toast('🔭 '+(rest||'That rider')+' is not riding nearby.'); return true; }
-   case '/gift':   { const to=nm14(firstWord()), it=afterWord().toLowerCase(); if(to&&it)sendGift(to,it); else sysLine('💡','/gift <name> <carrot|apple|lettuce|pumpkin|orange|truffle>'); return true; }
-   case '/tour':   { if(rest)startTour(nm14(rest)); else sysLine('💡','/tour <name>'); return true; }
-   case '/trail':  { U.openOnline(); return true; }
-   case '/block':  { if(rest)setBlocked(nm14(rest),!isBlocked(s,nm14(rest))); return true; }
-   case '/report': { if(rest)reportRider(nm14(rest)); return true; }
-   case '/who': {
-    const rs=Object.values(N.remotes);
-    sysLine('👥',rs.length?rs.map(r=>r.name+(r.horseName?' on '+r.horseName:'')).join(', '):'Nobody nearby yet.');
-    return true; }
-   default:
-    sysLine('💡','No such command — type /help');
-    return true;
-  }
- }
-
- /* Take over the send button and the emote strip so the filter and the rooms apply. */
- const chatIn=$('chatIn'); if(chatIn)chatIn.maxLength=120;
- const sendBtn=$('chatSend');
- if(sendBtn)sendBtn.onclick=()=>{
-  const el=$('chatIn'); const v=(el.value||'').trim(); if(!v)return;
-  el.value='';
-  if(v[0]==='/'){slash(v);return;}
-  say(v);
- };
- document.querySelectorAll('#chatBar [data-emote]').forEach(b=>{b.onclick=()=>say(b.dataset.emote);});
- const chatBtn=$('chatBtn');
- if(chatBtn){const prev=chatBtn.onclick;chatBtn.onclick=e=>{if(prev)prev(e);drawTabs();};}
- drawTabs();
-
  /* ======================= 5. Moderation ======================= */
- function remoteIdOf(name){return Object.keys(N.remotes).find(k=>N.remotes[k].name===name)||null;}
- function setBlocked(name,on){
-  if(!name)return;
-  S.sync(s=>{s.blocked=s.blocked||{};if(on)s.blocked[name]=1;else delete s.blocked[name];});
-  if(on){const id=remoteIdOf(name);if(id){try{G.scene.remove(N.remotes[id].parts.group);}catch(e){}delete N.remotes[id];}}
-  toast(on?'🚫 '+name+' blocked — you will not see them or their chat.':'✅ '+name+' unblocked.');
-  refreshOnline();
+ /* A block hides a rider by name and, when she is here, by the id behind the name: a new name does not bring her back.
+    The gate in ranch3d.html reads this book, so a blocked rider is not drawn, not heard and not listed. */
+ const FEED_NAME=/^(?:\S+ )?(.+?)(?:: | waves$| sends a heart$| laughs$| cheers$| neighs$)/;
+ function setBlocked(name,on,quiet){
+  if(!name||name===me())return false;
+  const ids=Object.keys(N.remotes).filter(k=>N.remotes[k].name===name);
+  for(const r of (G.clubs&&G.clubs.memberRows?G.clubs.memberRows():[]))if(r.name===name&&r.id&&!r.me&&!ids.includes(r.id))ids.push(r.id);
+  S.sync(s=>{s.blocked=s.blocked||{};s.blockedIds=s.blockedIds||{};
+   if(!on){delete s.blocked[name];for(const id of Object.keys(s.blockedIds))if(s.blockedIds[id]===name)delete s.blockedIds[id];return;}
+   s.blocked[name]=1;for(const id of ids)s.blockedIds[id]=name;
+   delete s.friends[name];delete s.friendReq.in[name];delete s.friendReq.out[name];
+   s.chatLog=(s.chatLog||[]).filter(x=>x.n!==name);for(const c of Object.keys(s.clubMessages||{}))s.clubMessages[c]=(s.clubMessages[c]||[]).filter(x=>x.n!==name);
+  });
+  if(N.refreshBlocked)N.refreshBlocked();
+  if(on){
+   for(const id of ids)if(N.remotes[id]){try{G.scene.remove(N.remotes[id].parts.group);}catch(e){}delete N.remotes[id];}
+   for(const b of Object.values(N.lbData||{}))delete b[name];
+   delete ranchData[name];if(tour&&tour.name===name)endTour();if(G.trail&&G.trail.offer&&G.trail.offer.by===name)G.trail.offer=null;
+   const feed=$('chatFeed');if(feed)for(const d of [...feed.children]){const w=FEED_NAME.exec(d.textContent||'');if(w&&w[1]===name)d.remove();}
+  }
+  if(!quiet)toast(on?'🚫 '+name+' is blocked. You will not see or hear this rider any more.':'✅ '+name+' is not blocked any more.');
+  refreshOnline();G.run('riderBlocked',name,!!on);G.run('clubFriendsChanged');G.run('clubChatChanged');
+  return true;
  }
  const repVotes={};                            // name -> [{by,at}]
- function reportRider(name,why){
+ /* Tell the truth: a report reaches the other games here and nobody else. So it blocks, and points to a real grown-up. */
+ function reportRider(name){
   if(!name||name===me())return;
-  S.sync(s=>{s.reports=s.reports||[];s.reports.push({who:name,at:now(),why:String(why||'').slice(0,40)});if(s.reports.length>30)s.reports.shift();});
-  ping({rep:{who:name,why:String(why||'chat').slice(0,24)}});
-  tallyReport(name,N.net.id);
-  toast('🚩 Reported '+name+'. Nobody reads these but the riders here — block them too if they keep it up.');
+  S.sync(s=>{s.reports=s.reports||[];s.reports.push({who:name,at:now()});if(s.reports.length>30)s.reports.shift();});
+  ping({rep:{who:name}});
+  setBlocked(name,true,true);
+  toast('🚩 '+name+' is blocked for you now. No grown-up reads this report, so please tell a grown-up you trust.');
  }
  function tallyReport(name,by){
+  if(name===me())return;
   const a=(repVotes[name]=repVotes[name]||[]).filter(v=>now()-v.at<REPORT_WINDOW);
   if(!a.some(v=>v.by===by))a.push({by,at:now()});
   repVotes[name]=a;
@@ -296,12 +204,12 @@ export function install(G){
     It is the honour system — the broker cannot enforce anything — and the panel says so. */
  /* Only the recorded founder can request moderation in that club's own room.
     The broker cannot enforce it; visiting a private room never grants ownership. */
- function amOwner(){const s=S.fresh()||{};return !!(N.net.club&&N.net.club!==COMMONS&&G.clubs?.identity(s)?.code===N.net.club&&G.clubs?.isLeader(s));}
+ function amOwner(){const s=S.fresh()||{};return !!(N.net.club&&G.clubs?.identity(s)?.code===N.net.club&&G.clubs?.isLeader(s));}
  function banRider(name){
   if(!name||!amOwner())return;
   ping({ban:name});
   setBlocked(name,true);
-  toast('⛔ '+name+' banned from club "'+(N.net.club||'')+'" — every rider here who honours the ban drops them.');
+  toast('⛔ '+name+' is banned from your club. Every game that follows the ban stops showing this rider.');
  }
 
  /* ======================= 6. Friends ======================= */
@@ -354,17 +262,7 @@ export function install(G){
   return {k:'offline',label:'⚪ not riding nearby'};
  }
 
- /* ======================= 7. The Commons and richer remotes ======================= */
- function setCommons(on){
-  S.sync(s=>{
-   if(on){ if(s.club&&s.club!==COMMONS)s.clubPriv=s.club; s.club=COMMONS; s.pubWorld=true; s.pubChat=true; }
-   else { s.pubWorld=false; if(s.clubPriv)s.club=s.clubPriv; else if(s.club===COMMONS)s.club=''; }
-  });
-  toast(on?'🌍 Riding into the Commons — anyone in the world can see you here. Names only, nothing private.'
-         :'🏠 Back in your private club.');
-  try{N.netConnect();}catch(e){}
-  refreshOnline();
- }
+ /* ======================= 7. Richer remotes ======================= */
  function applyRemoteCap(){
   const q=(S.fresh()||{}).quality||'high';
   G.remoteMax=q==='high'?24:q==='medium'?16:10;
@@ -388,16 +286,12 @@ export function install(G){
   const s=S.fresh()||{};
   const from=nm14(m&&m.n);
   if(topic.endsWith('/pos')){
-   if(isMuted(s,from))return true;
-   if(inCommons()&&typeof m.x==='number'&&!N.remotes[m.id]
-      &&Math.hypot(m.x-H.player.pos.x,m.z-H.player.pos.z)>POS_CULL)return true;   // too far to matter: keep the slot
-   return undefined;
+   return isMuted(s,from)?true:undefined;
   }
   if(topic.indexOf('/coop/')>=0){onCoop(topic,m);return true;}
   if(topic.indexOf('/ranch/')>=0){onRanchData(topic,m);return true;}
   if(topic.indexOf('/loc/')>=0){onRoomChat('local',topic,m,from,s);return true;}
   if(topic.endsWith('/party')){onRoomChat('party',topic,m,from,s);return true;}
-  if(topic==='srf1/'+COMMONS+'/chat'&&!inCommons()){onRoomChat('commons',topic,m,from,s);return true;}
   return undefined;
  });
  function onRoomChat(room,topic,m,from,s){
@@ -407,7 +301,7 @@ export function install(G){
   handlePiggy(m,from,s);
   const t=String(m.t||'').slice(0,120);
   if(!t)return;
-  roomLine(room,from,filter.clean(t).text);
+  roomLine(room,from,t);
   const r=remoteByName(from); if(r){try{N.showBubble(r,t);}catch(e){}}
  }
  /* Remote rider enrichment. */
@@ -437,7 +331,7 @@ export function install(G){
  });
  G.on('state',o=>{
   const s=S.fresh()||{};
-  o.net={online:online(),club:N.net.club||null,commons:inCommons(),remotes:Object.keys(N.remotes).length,
+  o.net={online:online(),club:N.net.club||null,remotes:Object.keys(N.remotes).length,
    room:chatRoom,friends:friendsOf(s).length,requests:Object.keys(s.friendReq&&s.friendReq.in||{}).length,
    blocked:Object.keys(s.blocked||{}).length};
   o.social={spectating:spec?(spec.seat?'grandstand':(N.remotes[spec.id]?N.remotes[spec.id].name:'?')):null,
@@ -465,33 +359,32 @@ export function install(G){
   if(isMuted(s,from))return true;                       // blocked or muted: nothing of theirs lands
   if(m.party)return undefined;                          // ranch parties stay with the built-in handler
   const handled=handlePiggy(m,from,s);
-  if(m.to&&nm14(m.to)!==me())return true;               // a whisper for someone else
-  const raw=String(m.t==null?'':m.t).slice(0,120);
+  const raw=String(m.t==null?'':m.t).slice(0,120);      // written by the gate from known words, never by the sender
   if(!raw)return handled?true:undefined;
-  const cl=filter.clean(raw);
-  if(handled||m.to||m.me||cl.flagged){
-   N.chatMsg((m.to?'🔒 ':'')+from,cl.text);
-   const r=remoteByName(from); if(r&&!m.to){try{N.showBubble(r,cl.text);}catch(e){}}
+  if(handled){
+   N.chatMsg(from,raw);
+   const r=remoteByName(from); if(r){try{N.showBubble(r,raw);}catch(e){}}
    return true;
   }
-  return undefined;                                     // a clean club line: the built-in prints it
+  return undefined;                                     // a club line: the built-in prints it
  });
  function onBan(m,from){
   const club=G.clubs?.identity();if(!club?.code||club.code!==N.net.club||!(club.founderId?m.id===club.founderId:!!club.founder&&from===club.founder))return;
   const who=nm14(m.ban);
   if(who!==me()){ if(remoteByName(who))toast('⛔ '+from+' banned '+who+' from this club.'); return; }
-  toast('⛔ '+from+' banned you from club "'+(N.net.club||'')+'".');
+  toast('⛔ '+from+' banned you from this club.');
  }
 
  /* ======================= 9. Trail rides and expeditions ======================= */
  let rideName='';
+ const W2=N.words;if(W2){W2.add('ride',()=>EXPEDITIONS.map(e=>e.name));W2.add('ride',['Cottonwood Post Relay']);W2.add('expedition',()=>EXPEDITIONS.map(e=>e.id));W2.add('stop',()=>EXPEDITIONS.flatMap(e=>e.stops.map(p=>p[0])));W2.add('gift',()=>GIFTABLE);W2.add('forage',()=>(W.forage||[]).map(f=>f.item));}
  function routeLen(pts){let d=0;for(let i=1;i<pts.length;i++)d+=Math.hypot(pts[i][1]-pts[i-1][1],pts[i][2]-pts[i-1][2]);return d;}
  function startRide(pts,opts){
   if(!G.trail){toast('Trail rides are not available.');return false;}
   if(!pts||pts.length<2){toast('A ride needs at least two stops.');return false;}
   const o=Object.assign({name:rideName||'Trail ride'},opts||{});
   if(G.trail.start(pts,me(),o)){
-   G.trail.announce(pts,{nm:o.name,ex:o.exped||0,to:o.to||0,t:'🥾 '+me()+' started '+o.name+': '+pts.map(p=>p[0]).join(' → ')});
+   G.trail.announce(pts,{nm:o.name,ex:o.exped||0,to:o.to||0});
    return true;
   }
   return false;
@@ -503,14 +396,14 @@ export function install(G){
   const name=String(m.nm||'').slice(0,24)||'a trail ride';
   G.trail.offer={pts,by:from,name,exped:String(m.ex||'').slice(0,16)||null};
   toast('🥾 '+from+' started '+name+' — open 🌐 Club to join');
-  refreshOnline();
+  refreshOnline();G.run('trailOffer',G.trail.offer);
  }
  function onTrailProgress(m,from){
   const r=G.trail&&G.trail.ride; if(!r)return;
   r.roster=r.roster||{};
   r.roster[from]=Math.max(0,Math.min(r.pts.length,(m.trp&&m.trp.idx)|0));
  }
- G.on('trailStop',(r,p)=>{ ping({trp:{idx:r.idx},t:''}); });
+ G.on('trailStop',(r,p)=>{ ping({trp:{idx:r.idx}}); });
  /* We own the payout: expeditions pay their own reward, custom rides pay by distance. */
  G.on('trailDone',r=>{
   if(r.managed==='cottonwood-post')return true; // The courier pays only after a verified handover save.
@@ -529,7 +422,7 @@ export function install(G){
   Q.dailyEvt('trail',1); if(ex)Q.dailyEvt('exped',1);
   toast((ex?ex.icon+' '+ex.name+' complete!':'🥾 '+(r.name||'Trail ride')+' done! '+stops+' stops · '+Math.round(len)+' m')
    +' · +'+M.rewardLabel(reward));
-  ping({t:(ex?ex.icon+' finished the '+ex.name+'!':'🥾 finished '+(r.name||'a trail ride')+'!')});
+  ping({gm:{k:'trail',nm:ex?ex.name:r.name||'Trail ride'}});
   return true;                                          // we paid: the built-in reward is skipped
  });
 
@@ -538,7 +431,7 @@ export function install(G){
  function startSync(type,to){
   if(!T.EMOTES[type])type='rear';
   const at=now()+2600;
-  if(!ping({sync:{type,at,to:to||0},t:'✨ wants to '+T.EMOTES[type].label+' together'+(to?' with '+to:'')})){
+  if(!ping({sync:{type,at,to:to||0}})){
    toast('🌐 Connect to a club first.');return;
   }
   scheduleEmote(type,at,to||'everyone nearby');
@@ -790,7 +683,7 @@ export function install(G){
   const s=S.fresh()||{};
   if((s.likesGiven||{})[name]===week()){toast('⭐ You already liked '+name+"'s ranch this week.");return;}
   S.sync(sv=>{sv.likesGiven=sv.likesGiven||{};sv.likesGiven[name]=week();});
-  ping({like:name,t:'⭐ liked '+name+"'s ranch"});
+  ping({like:name});
   if(ranchData[name])ranchData[name].likes=(ranchData[name].likes|0)+1;
   G.sChime(); toast('⭐ Liked '+name+"'s ranch!");
   drawTourHud();
@@ -815,15 +708,6 @@ export function install(G){
   const note=t=>'<span style="font-size:11px;color:#8c7a63">'+t+'</span>';
   let h='';
 
-  /* --- the Commons --- */
-  h+=H3('🌍 The Commons')
-   +'<div class="crow" style="gap:6px"><span style="font-size:12px;flex:1">'
-   +(s.pubWorld?'You are riding in the <b>public Commons</b> — every rider in the world who opted in shares this world with you.'
-              :'One public room everybody can join. Strangers, open chat, no moderators. Your private club code stays saved.')
-   +'</span><button data-fx="sp:commons:'+(s.pubWorld?'0':'1')+'" '+(s.pubWorld?'':'class="claimBtn"')+'>'
-   +(s.pubWorld?'🏠 Back to my club':'🌍 Ride the Commons')+'</button></div>'
-   +note('Riders nearby: '+riders.length+' of '+(G.remoteMax||12)+' · riders further than '+POS_CULL+' m away are not drawn. Never share a real name, an address or an age here.');
-
   /* --- friends --- */
   h+=H3('💚 Friends ('+fr.length+'/'+FRIEND_MAX+')');
   if(reqIn.length)h+=reqIn.map(n=>'<div class="evrow">💌 <b>'+esc(n)+'</b><span>wants to be friends</span>'
@@ -835,7 +719,7 @@ export function install(G){
     +(ranchData[n]?'<button data-fx="sp:tour:'+enc(n)+'">🏡 Visit</button>':'')
     +'<button data-fx="sp:gift:'+enc(n)+'">🎁 Gift</button>'
     +'<button data-fx="sp:unfriend:'+enc(n)+'">🤍</button></div>';
-  }).join(''):note('No friends yet — befriend a rider below, or type /friend &lt;name&gt; in chat.');
+  }).join(''):note('No friends yet — befriend a rider below.');
   if(reqOut.length)h+=note('Waiting on: '+reqOut.map(esc).join(', '));
 
   /* --- riders here, with the social actions --- */
@@ -848,14 +732,13 @@ export function install(G){
    +'<button data-fx="sp:block:'+enc(r.name)+'">🚫</button>'
    +'<button data-fx="sp:report:'+enc(r.name)+'">🚩</button>'
    +(amOwner()?'<button data-fx="sp:ban:'+enc(r.name)+'">⛔</button>':'')+'</div>').join('')
-   :note('Nobody in sight. Share your club code, or ride the Commons.');
+   :note('Nobody in sight. Share your club code with a friend.');
 
   /* --- named rides, pins, expeditions --- */
   const ride=G.trail&&G.trail.ride, draft=(G.trail&&G.trail.draft)||[], offer=G.trail&&G.trail.offer;
   h+=H3('🧭 Ride planner');
-  h+='<div class="crow"><span class="lbl">Ride name</span><input id="spRideName" maxlength="24" value="'+esc(rideName)+'" placeholder="Sunrise loop"></div>'
+  h+='<div class="crow"><span class="lbl">Ride name</span><select id="spRideName" aria-label="Ride name">'+RIDE_NAMES.map(n=>'<option'+(n===rideName?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>'
    +'<div class="crow" style="gap:6px"><button data-fx="sp:pin">📍 Drop a pin here</button>'
-   +'<button data-fx="sp:namesave">💾 Name it</button>'
    +'<button data-fx="sp:startnamed" '+(draft.length>=2?'class="claimBtn"':'disabled')+'>🥾 Start named ride</button></div>'
    +note('Pins use where you are standing: '+esc(regionName())+' ('+Math.round(H.player.pos.x)+', '+Math.round(H.player.pos.z)+'). '
     +(draft.length?'Draft: '+draft.map(p=>esc(p[0])).join(' → '):'The stop buttons above build the draft too.'));
@@ -880,34 +763,36 @@ export function install(G){
   /* --- moderation --- */
   const blocked=Object.keys(s.blocked||{}), muted=Object.keys(s.tempMute||{}).filter(n=>s.tempMute[n]>now());
   h+=H3('🛡️ Safety and moderation');
-  h+=note('There are no human moderators here and the broker is public and unauthenticated: anyone can type any name. '
-   +'The word filter cleans what you send and what you read, 🚫 Block hides a rider for good, and 🚩 Report asks everyone present to mute them. '
-   +'Two reports inside ten minutes mutes them here for thirty minutes. Bans are honour-system: your game honours them, a modified one need not.');
-  h+='<div class="crow" style="gap:6px"><span style="font-size:12px;flex:1">Blocked: '+(blocked.length?blocked.map(esc).join(', '):'nobody')
-   +(muted.length?' · muted: '+muted.map(esc).join(', '):'')+'</span>'
-   +(blocked.length?'<button data-fx="sp:unblockall">Clear blocks</button>':'')+'</div>';
-  h+='<div class="crow" style="gap:6px"><span style="font-size:12px;flex:1">Chat rooms: '+ROOM_ORDER.map(k=>CHAT_ROOMS[k].label).join(' · ')
-   +' — tabs appear above the chat bar. '+SLASH.length+' slash commands; type /help.</span><button data-fx="sp:openchat">💬 Open chat</button></div>';
+  h+=note('Riders here say ready phrases only. 🚫 Block hides a rider for you. 🚩 Report blocks the rider for you too, but no grown-up reads it: please tell a grown-up you trust.');
+  h+=blocked.length?blocked.map(n=>'<div class="evrow">🚫 <b>'+esc(n)+'</b><span>blocked</span><button data-fx="sp:unblock:'+enc(n)+'">Unblock</button></div>').join(''):note('You have not blocked anyone.');
+  if(muted.length)h+=note('Quiet for half an hour: '+muted.map(esc).join(', '));
+  h+='<div class="crow"><button data-fx="sp:openchat">💬 Say something</button></div>';
   return h;
  });
+
+ /* Choosing, where there used to be typing: the phrase bar's own sheet of buttons. */
+ const pick=(title,choices,done)=>{if(G.phraseBar)G.phraseBar.choose(title,choices,done);};
+ function giftTo(name){
+  const s=S.fresh()||{},have=GIFTABLE.filter(i=>((s.items||{})[i]||0)>0);
+  if(!have.length){toast('🎁 Pick a carrot or an apple first, then you can send one.');return;}
+  pick('What would you like to send to '+name+'?',have.map(i=>[i,(T.FOODS3[i]?T.FOODS3[i].emoji+' ':'')+i[0].toUpperCase()+i.slice(1)+' ('+s.items[i]+')']),i=>sendGift(name,i));
+ }
 
  U.action('sp',(a,btn)=>{
   const k=a[0], arg=a[1]!==undefined?dec(a.slice(1).join(':')):'';
   const s=S.fresh()||{};
-  if(k==='commons')setCommons(a[1]==='1');
-  else if(k==='req')sendFriend(arg,'req');
+  if(k==='req')sendFriend(arg,'req');
   else if(k==='acc')sendFriend(arg,'acc');
   else if(k==='dec')declineFriend(arg);
   else if(k==='unfriend')sendFriend(arg,'rm');
   else if(k==='goto')gotoFriend(arg);
   else if(k==='watch'){const r=remoteByName(arg);if(r){const id=Object.keys(N.remotes).find(i=>N.remotes[i]===r);startSpectate(id);}else toast('👁️ '+arg+' is not riding nearby.');}
-  else if(k==='sync'){U.nameDialog({title:'Synced emote with '+arg+' — which one?\n'+Object.keys(T.EMOTES).join(', '),def:'rear',max:12,onDone:v=>{if(v)startSync(v.toLowerCase(),arg);}});}
+  else if(k==='sync')pick('Which trick shall you do with '+arg+'?',Object.keys(T.EMOTES).map(e=>[e,T.EMOTES[e].label]),e=>startSync(e,arg));
   else if(k==='block')setBlocked(arg,!isBlocked(s,arg));
-  else if(k==='report')reportRider(arg,'chat');
-  else if(k==='ban')U.confirm({title:'Ban '+arg+' from this club?',body:'Every rider here who honours the ban stops seeing them. It cannot be enforced by the broker.',onYes:()=>banRider(arg)});
-  else if(k==='unblockall'){S.sync(sv=>{sv.blocked={};});toast('✅ Block list cleared.');refreshOnline();}
-  else if(k==='openchat'){const b=$('chatBar');b.style.display='flex';drawTabs();$('chatIn').focus();}
-  else if(k==='namesave'){const el=$('spRideName');rideName=(el&&el.value||'').slice(0,24);toast('🏷️ Next ride: '+(rideName||'Trail ride'));}
+  else if(k==='report')reportRider(arg);
+  else if(k==='ban')U.confirm({title:'Ban '+arg+' from this club?',body:'Every game in your club that follows the ban stops showing this rider.',onYes:()=>banRider(arg)});
+  else if(k==='unblock')setBlocked(arg,false);
+  else if(k==='openchat'){G.hidePanels();if(G.phraseBar)G.phraseBar.open();}
   else if(k==='pin'){
    const d=(G.trail&&G.trail.draft)||[];
    if(d.length>=9){toast('A ride takes up to 9 stops.');return;}
@@ -915,7 +800,7 @@ export function install(G){
    G.trail.draft=d; toast('📍 Pin dropped — '+d.length+' stop'+(d.length===1?'':'s')+' in the draft.'); refreshOnline();
   }
   else if(k==='startnamed'){
-   const el=$('spRideName'); if(el)rideName=(el.value||'').slice(0,24);
+   const el=$('spRideName'); if(el&&RIDE_NAMES.includes(el.value))rideName=el.value;
    const d=(G.trail&&G.trail.draft)||[];
    if(startRide(d.map(p=>p.slice()),{to:friendsOf(s).length?friendsOf(s).slice(0,12):0}))G.trail.draft=[];
    refreshOnline();
@@ -929,9 +814,7 @@ export function install(G){
   else if(k==='showranch'){publishRanch(true);toast('📤 Your ranch is on show to the club — '+ranchPts(s)+' builder points.');}
   else if(k==='tour')startTour(arg);
   else if(k==='endtour')endTour();
-  else if(k==='gift'){
-   U.nameDialog({title:'Send '+arg+' one piece of forage:\n'+GIFTABLE.join(', '),def:'carrot',max:12,onDone:v=>{if(v)sendGift(arg,v.toLowerCase());}});
-  }
+  else if(k==='gift')giftTo(arg);
   else if(k==='coop')claimCoop(a[1]);
  });
 
@@ -954,7 +837,7 @@ export function install(G){
   h+=names.length?names.map(n=>'<div class="evrow">'+(n===me()?'🫵':'🧺')+' <b>'+esc(n)+'</b><span>'+w[n]+' picked</span></div>').join('')
    :'<span style="font-size:12px;color:#8c7a63">Nothing picked yet this week. Carrots, lettuce, pumpkins, oranges and truffles all count.</span>';
   h+='<b style="font-size:13px;margin-top:6px">🎁 Helping friends</b>'
-   +'<span style="font-size:12px;color:#8c7a63">Send a friend one piece of forage from 🌐 Club, or type /gift &lt;name&gt; &lt;item&gt;. '
+   +'<span style="font-size:12px;color:#8c7a63">Send a friend one piece of forage from 🌐 Club. '
    +'You can receive '+GIFT_CAP+' gifts a day; sending is unlimited and costs you the item. '
    +'Sent so far: '+((s.life&&s.life.help)||0)+' · received today: '+((s.giftDay===today()?s.giftN:0)||0)+'/'+GIFT_CAP+'.</span>';
   return h;
@@ -984,7 +867,6 @@ export function install(G){
  G.on('escape',()=>{
   if(spec){stopSpectate();return true;}
   if(tour){endTour();return true;}
-  tabBar.style.display='none';
   return undefined;
  });
 
@@ -1001,15 +883,12 @@ export function install(G){
  G.on('region',()=>{
   if(!online())return;
   N.subscribe('loc/'+regionIdx());
-  if(chatRoom==='local')drawTabs();
  });
  G.on('connect',()=>{
   N.subscribe('loc/'+regionIdx());
   N.subscribe('party');
   subscribeCoop();
   N.subscribe('srf1/{club}/ranch/#');
-  const s=S.fresh()||{};
-  if(s.pubChat||s.pubWorld)N.subscribe('srf1/'+COMMONS+'/chat');
   setTimeout(()=>{publishCoop();publishRanch(true);},2000);
  });
  G.on('interval30',()=>{publishRanch();publishCoop();});
@@ -1017,23 +896,23 @@ export function install(G){
  G.on('clubRoom',()=>{subscribeCoop();});
 
  /* Boot: the module installs after the save has been read, so anything that had to look at
-    the save (rooms, the remote cap, the Commons club swap) re-runs here. */
+    the save (rooms, the remote cap) re-runs here. */
  G.on('boot',s=>{
   s=s||S.fresh()||{};
-  chatRoom=s.chatRoom||'club';
+  S.sync(()=>{});                                       // writes the tidied save back: nothing of the old public room stays in it
+  if(N.refreshBlocked)N.refreshBlocked();
+  chatRoom=roomOf(s);G.run('chatRoom',chatRoom);
   applyRemoteCap();
-  drawTabs();
-  if(s.pubWorld&&s.club!==COMMONS)S.sync(sv=>{if(sv.club!==COMMONS){sv.clubPriv=sv.club||'';sv.club=COMMONS;}});
   let first=false; S.sync(sv=>{if(sv.story?.era===2)first=S.flag(sv,'sp-welcome');});
-  if(first)setTimeout(()=>{if(G.ui.canAnnounce())toast('🤝 New in the club: friends with requests, four chat rooms, six expeditions, ranch tours and synced emotes. Press 💬 for the room tabs, 🌐 for the rest.');},9000);
+  if(first)setTimeout(()=>{if(G.ui.canAnnounce())toast('🤝 New in the club: friends with requests, six expeditions, ranch tours and tricks you do together. Press 💬 to say something, 🌐 for the rest.');},9000);
  });
 
  /* QA surface: the headless script drives these directly instead of the broker. */
- G.social={COMMONS,CHAT_ROOMS,EXPEDITIONS,COOP_GOALS,SLASH,GIFTABLE,filter,ranchData,coopData,
-  get room(){return chatRoom;},setRoom,say,slash,
+ G.social={CHAT_ROOMS,ROOM_ORDER,EXPEDITIONS,COOP_GOALS,GIFTABLE,ranchData,coopData,
+  get room(){return chatRoom;},setRoom,say,giftTo,
   sendFriend,declineFriend,gotoFriend,friendStatus,setBlocked,reportRider,banRider,amOwner,
   startRide,startSync,scheduleEmote,tickSync,get pending(){return pending;},
   startSpectate,stopSpectate,get spectate(){return spec;},
   startTour,endTour,likeRanch,publishRanch,get tour(){return tour;},
-  claimCoop,coopTotal,coopMine,coopScope,coopClaimed,sendGift,setCommons,regionIdx,ranchPts,FRIEND_MAX,GIFT_CAP,TOUR,SEAT};
+  claimCoop,coopTotal,coopMine,coopScope,coopClaimed,sendGift,regionIdx,ranchPts,FRIEND_MAX,GIFT_CAP,TOUR,SEAT};
 }

@@ -658,7 +658,7 @@ export function install(G){
    label:'🛶 Willowmere boathouse',build:outbuilding({width:5.4,depth:3.6,height:3.4,animatedDoorOpening:{width:1.9,height:2.3}}),
    open:()=>UI.openShop('food'),door:'🧺 Buy feed at the boathouse'});
   P.willowSettlement.boathouse=bh;P.willowSettlement.boathouseYaw=F.yaw+0.7;
-  door('willow:eelhouse',eel[0],eel[1],5.9,'🏠 Go up into the eel house',()=>UI.openOnline());
+  door('willow:eelhouse',eel[0],eel[1],5.9,'🏠 Go up into the eel house',()=>G.clubHub?G.clubHub.open():UI.openOnline());
 
   /* Punts tied up, nets drying on a frame, and four herons that have no opinion about any of it. */
   const bg=new THREE.Group();

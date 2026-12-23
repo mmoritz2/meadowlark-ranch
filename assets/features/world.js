@@ -226,7 +226,7 @@ export function install(G){
    buildings:[
     {id:'store',kind:'townhouse',x:34,z:-58,rot:0.9,opts:{width:5.4,depth:3.8,store:true,variant:1,name:'Cottonwood | Petal & Pail'},label:'🛍️ Petal & Pail general store',r:3.5,open:()=>UI.openShop('food'),door:'🛍️ Enter the general store'},
     {id:'auction',kind:'barn',x:64,z:-58,rot:-0.5,label:'🏛️ Cottonwood Auction House',r:5.2,open:()=>UI.openShop('market'),door:'🏛️ Step into the auction house',glyph:'🏛️'},
-    {id:'clubhouse',kind:'townhouse',x:33,z:-45,rot:1.2,opts:{width:5.0,depth:3.6,variant:2,name:'Cottonwood | Club House'},label:'🏠 The Meadowlark Club House',r:3.3,open:()=>UI.openOnline(),door:'🏠 Go into the club house',glyph:'🏠'},
+    {id:'clubhouse',kind:'townhouse',x:33,z:-45,rot:1.2,opts:{width:5.0,depth:3.6,variant:2,name:'Cottonwood | Club House'},label:'🏠 The Meadowlark Club House',r:3.3,open:()=>G.clubHub?G.clubHub.open():UI.openOnline(),door:'🏠 Go into the club house',glyph:'🏠'},
     {id:'inn',kind:'townhouse',x:41,z:-63,rot:0.2,opts:{style:'coaching-inn',width:12,depth:7.6,variant:0,name:'Cottonwood | Blossom Inn'},label:'🏨 The Blossom Inn',r:3.7,open:()=>UI.openCare(),door:'🏨 Rest at the inn'},
    ],
    folk:[
@@ -746,7 +746,7 @@ export function install(G){
   {id:'coyote',region:'coyote',x:-246,z:150,r:26,n:4,exclusive:true,coop:true,label:'Canyon herd'},
   {id:'hollowpeak',region:'hollowpeak',x:-128,z:-222,r:22,n:3,exclusive:true,coop:true,label:'Snowfield herd'},
  ];
- P.WILD_HERDS=WILD_HERDS;P.herds=[];let wildSerial=0,wildFeedSerial=0;
+ G.net?.words?.add('herd',WILD_HERDS.map(h=>h.id));P.WILD_HERDS=WILD_HERDS;P.herds=[];let wildSerial=0,wildFeedSerial=0;
  const NAMES=['Comet','Misty','River','Blaze','Willow','Storm','Maple','Echo','Sage','Juniper','Ember','Sorrel','Dune','Frost','Reed'];
  function pickWb(herd){const pool=T.WILD_BREEDS.filter(w=>!w.region||w.region===herd.region);const ex=pool.filter(w=>w.region===herd.region);const src=(herd.exclusive&&ex.length&&Math.random()<0.6)?ex:pool;return src[Math.floor(Math.random()*src.length)];}
  function spawnMember(herd,i){
