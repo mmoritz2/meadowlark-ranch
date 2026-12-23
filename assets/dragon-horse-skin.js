@@ -110,10 +110,11 @@ const COLOUR=`
   skin*=1.0-min(1.0,storm*3.0)*.26*last*smoothstep(.35,.80,s)*smoothstep(.35,.85,t);                                          // thick and dark as far as the hip
   float nigh=1.0-smoothstep(.0012,.0050,dhPx),grain=dhG(vec3(m*210.0+vec2(blotch*2.0,0.0),own*3.0))*.6+dhG(vec3(m*95.0,own*47.0))*.4;                        // right before the rider's own eyes: pores and small creases instead of long smears
   skin*=mix(1.0,.86+.28*streak,mix(.70,.38,nigh))*(.95+.10*hair)*(1.0-.20*wrinkle)*mix(1.0,.80+.40*grain,nigh);skin=mix(skin,skin*.62+hide*.16,smoothstep(.56,.86,hair*.55+streak*.45)*.32);                        // fine dark streaks
+  skin*=mix(1.0,1.45,small*dhFold);hide*=mix(1.0,.50,small*dhFold);                                                            // the skin in the bend lies in the shade of the arm: still blue there, and its hide no brighter than the chest
   dhC=mix(skin,hide,clamp(max(bone*.94,twig*.80)+vein*.30+hem*.92,0.0,1.0));dhC*=(1.0-.20*vein)*mix(.90,1.08,soft)*(.90+.18*pore);
   float pleat=.5+.5*sin((s*2.3+broad*.55+own*3.0+t*.35)*6.2832);pleat=mix(.62,pleat,smoothstep(.05,.30,ed)*(1.0-.55*smoothstep(.72,1.0,t)));
   // Shut: soft folds, broad panels, dark only where one tucks under the next, a little darker toward the wrist.
-  dhC*=mix(1.0,mix(mix(.62,1.04,smoothstep(.02,.50,t))*mix(.32,1.0,max(smoothstep(.0,.62,ed+(streak-.5)*.10),last*smoothstep(.60,.90,s)*(1.0-smoothstep(.40,.50,t))*.9))*mix(.66,1.08,pleat),1.75,small),dhFold);
+  dhC*=mix(1.0,mix(mix(.62,1.04,smoothstep(.02,.50,t))*mix(.32,1.0,max(smoothstep(.0,.62,ed+(streak-.5)*.10),last*smoothstep(.60,.90,s)*(1.0-smoothstep(.40,.50,t))*.9))*mix(.66,1.08,pleat),1.0,small),dhFold);
   dhThin=(1.0-.86*bone)*(1.0-.60*vein)*(1.0-.85*hem)*(.72+.36*blotch)*(.80+.34*streak)*mix(.55,1.0,far)*(1.0-dhFold);
   float crease=sin(t*150.0+broad*9.0+s*14.0)*(1.0-smoothstep(.02,.22,near))*dhKeep(vec3(t*24.0,0.0,0.0));
   dhRough=.60-.10*soft+.10*streak-.06*vein+.08*bone;dhHigh=(v.r*.0042+vein*.0038)*dhKeep(vec3(q*70.0,0.0))+streak*.0010+hair*.0004-wrinkle*.0011+cell*.0011+pore*.0004*dhMid+crease*.0007+(grain-.5)*.0016*nigh+pleat*.0085*dhFold+soft*.0130*(1.0-.60*dhFold)*smoothstep(.04,.35,t);
@@ -199,7 +200,7 @@ export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
  const u={dhTime:{value:0},dhBlink:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhWarm:{value:0},dhPale:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth','Hoof','Ember','Sheen'])u['dh'+k]={value:new THREE.Color()};
  const sail={...u,dhWeb:{value:new THREE.Color()},dhHem:{value:new THREE.Color()},dhGlow:{value:new THREE.Color()},dhStorm:{value:0}};u.dhHem=sail.dhHem;u.dhStorm=sail.dhStorm;     // the wings' own skin
- const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,skinned?u:sail,skinned);m.customProgramCacheKey=()=>'dragon-hide-26-'+skinned;return m;};
+ const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,skinned?u:sail,skinned);m.customProgramCacheKey=()=>'dragon-hide-27-'+skinned;return m;};
  const hide=make('Body',true),wing=make('Wing',false);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{
