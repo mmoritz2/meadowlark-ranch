@@ -102,31 +102,32 @@ const nailAt=(b,x,y,z)=>{b.add(new THREE.SphereGeometry(.0085,12,8),'brass',{p:[
 
 export function* thingSteps({scene,M,strawMat,blade}){
  const things={},r=rng(33);
- const make=(id,o,fn,pick)=>{const b=new Builder(M,id);fn(b);const g=b.build();g.position.set(...o.p);if(o.r)g.rotation.set(...o.r);scene.add(g);g.updateMatrixWorld(true);
+ /* fn may stop for a moment between its parts; so does the joining of them */
+ const make=function*(id,o,fn,pick){const b=new Builder(M,id),w=fn(b);if(w)yield* w;const g=yield* b.steps();g.position.set(...o.p);if(o.r)g.rotation.set(...o.r);scene.add(g);g.updateMatrixWorld(true);
   const m=new THREE.Mesh(new THREE.BoxGeometry(...pick.s),new THREE.MeshBasicMaterial());m.position.set(...pick.p);m.visible=false;m.name='pick-'+id;g.add(m);m.userData.id=id;things[id]={id,group:g,pick:m,at:V()};m.updateMatrixWorld(true);m.getWorldPosition(things[id].at);return things[id];};
  const Z=L.ZF+.016;
  /* World Map: the game's own map, printed on old paper and pinned to the boards */
- M.mapArt=new THREE.MeshStandardMaterial({map:mapPrint(),roughness:.82,side:THREE.DoubleSide,color:0xc6b8a2});
- make('map',{p:[-.33,1.60,Z],r:[0,0,.022]},b=>{const w=.52,h=.47;
+ M.mapArt=new THREE.MeshStandardMaterial({map:mapPrint(),roughness:.82,side:THREE.DoubleSide,color:0xc6b8a2});yield;
+ yield* make('map',{p:[-.33,1.60,Z],r:[0,0,.022]},b=>{const w=.52,h=.47;
   b.add(sheet((u,v)=>{const x=(u-.5)*w,y=(v-.5)*h,e=Math.pow(Math.abs(u-.5)*2,6)*.006,curl=Math.pow(1-v,5)*(.012+.022*Math.pow(u,3)),fold=.0035*Math.abs(((u*4)%1)-.5)+.003*Math.abs(((v*3)%1)-.5);const rag=(Math.sin(v*37)+Math.sin(v*91+2))*.0012*Math.pow(Math.abs(u-.5)*2,30)*Math.sign(u-.5);return V(x+rag,y+(Math.sin(u*43)+Math.sin(u*87))*.0012*Math.pow(Math.abs(v-.5)*2,30),.006+e+curl+fold);},52,44),'mapArt');
   for(const [x,y] of[[-.235,.21],[.235,.212],[-.232,-.205]])nailAt(b,x,y,.012);},{p:[0,0,.03],s:[.54,.5,.08]});
  /* Breeding: the foal in a wooden frame */
  M.photo=new THREE.MeshStandardMaterial({map:tex('menu-stall/img/foal.webp',{srgb:true,repeat:false,flipY:true}),roughness:.6});
- make('breeding',{p:[-.42,2.055,Z],r:[-.05,0,-.02]},b=>{const w=.25,h=.25,f=.032;for(const s of[-1,1]){b.add(board(w+f*2,f,.022,{r,pine:true,ch:.004}),'pine',{p:[0,s*(h/2+f/2),.013]},[.62,.46,.34]);b.add(board(h,f,.022,{r,pine:true,ch:.004}),'pine',{p:[s*(w/2+f/2),0,.013],r:[0,0,HALF]},[.62,.46,.34]);}
+ yield* make('breeding',{p:[-.42,2.055,Z],r:[-.05,0,-.02]},b=>{const w=.25,h=.25,f=.032;for(const s of[-1,1]){b.add(board(w+f*2,f,.022,{r,pine:true,ch:.004}),'pine',{p:[0,s*(h/2+f/2),.013]},[.62,.46,.34]);b.add(board(h,f,.022,{r,pine:true,ch:.004}),'pine',{p:[s*(w/2+f/2),0,.013],r:[0,0,HALF]},[.62,.46,.34]);}
   b.add(new THREE.PlaneGeometry(w+.004,h+.004),'photo',{p:[0,0,.006]});b.add(new THREE.PlaneGeometry(w,h),'glass',{p:[0,0,.012]});},{p:[0,0,.02],s:[.33,.33,.07]});
  /* Friends and Club: show ribbons on a peg rail */
- make('club',{p:[.17,2.085,Z]},b=>{b.add(board(.62,.055,.026,{r,ch:.005}),'wood',{p:[0,.0,.017]},[1.0,.78,.62]);
-  [[-.21,'#1f4f9c','#f3ecdf',.30],[-.02,'#a81f27','#f3ecdf',.10],[.19,'#c99216','#f6f0e4',-.08]].forEach(([x,c,c2,q],i)=>b.at({p:[x,-.045-(i===1?.02:0),.030],r:[0,0,q*.12]},()=>{const R=i===1?.074:.062;rosette(b,{c,c2,r:R,tails:i===1?.19:.16});for(const s of[-1,1])b.add(strap([[s*.011,R*.7,.004],[s*.007,R+.012,.006],[0,R+.030,.010]],.007,.0012,{n:14}),'satin',{},c);b.add(new THREE.SphereGeometry(.0085,14,10),'brass',{p:[0,R+.030,.012],s:[1,1,.7]});b.add(new THREE.CylinderGeometry(.0028,.0028,.03,8),'brass',{p:[0,R+.030,-.002],r:[HALF,0,0]});}));},{p:[0,-.1,.04],s:[.66,.36,.1]});
+ yield* make('club',{p:[.17,2.085,Z]},function*(b){b.add(board(.62,.055,.026,{r,ch:.005}),'wood',{p:[0,.0,.017]},[1.0,.78,.62]);
+  let i=-1;for(const [x,c,c2,q] of[[-.21,'#1f4f9c','#f3ecdf',.30],[-.02,'#a81f27','#f3ecdf',.10],[.19,'#c99216','#f6f0e4',-.08]]){i++;yield;b.at({p:[x,-.045-(i===1?.02:0),.030],r:[0,0,q*.12]},()=>{const R=i===1?.074:.062;rosette(b,{c,c2,r:R,tails:i===1?.19:.16});for(const s of[-1,1])b.add(strap([[s*.011,R*.7,.004],[s*.007,R+.012,.006],[0,R+.030,.010]],.007,.0012,{n:14}),'satin',{},c);b.add(new THREE.SphereGeometry(.0085,14,10),'brass',{p:[0,R+.030,.012],s:[1,1,.7]});b.add(new THREE.CylinderGeometry(.0028,.0028,.03,8),'brass',{p:[0,R+.030,-.002],r:[HALF,0,0]});});}},{p:[0,-.1,.04],s:[.66,.36,.1]});
  /* Tack and Wardrobe: the saddle on its arm, the bridle on its hook */
 yield;
- const tack=make('tack',{p:[-.24,1.10,Z]},b=>{
+ const tack=yield* make('tack',{p:[-.24,1.10,Z]},function*(b){
   /* a swinging saddle rack: an oak plate bolted to the boards, an iron pin, and a strong arm on a strut that comes out under the saddle */
   const oak=[1.55,1.28,1.05],iron=(q,w,h,d,rr=.004)=>b.add(rbox(w,h,d,rr),'iron',{p:q});
   b.add(board(.86,.17,.042,{r,ch:.008}),'wood',{p:[RACK.x,-.20,.021],r:[0,0,HALF]},oak);
   for(const x of[-.055,.055])for(const y of[.18,-.20,-.58]){iron([RACK.x+x,y,.044],.036,.036,.006,.002);b.add(new THREE.SphereGeometry(.0125,14,10),'iron',{p:[RACK.x+x,y,.047],s:[1,1,.62]});}
   iron([RACK.x,.035,.049],.13,.062,.012);iron([RACK.x,-.47,.049],.13,.062,.012);b.add(tube([[RACK.x,-.52,RACK.z],[RACK.x,-.2,RACK.z],[RACK.x,.10,RACK.z]],.0135,{seg:14}),'iron');b.add(new THREE.SphereGeometry(.019,14,10),'iron',{p:[RACK.x,.103,RACK.z]});
   for(const y of[.035,-.47])b.add(lathe([[.0135,-.031],[.026,-.031],[.029,-.026],[.029,.026],[.026,.031],[.0135,.031]],{seg:22}),'iron',{p:[RACK.x,y,RACK.z]});
-  b.at({p:[RACK.x,0,RACK.z],r:[0,-RACK.turn,0]},()=>{
+  yield;b.at({p:[RACK.x,0,RACK.z],r:[0,-RACK.turn,0]},()=>{
    b.add(board(RACK.len-.03,.092,.074,{r,ch:.010}),'wood',{p:[0,.004,RACK.len/2+.015],r:[0,-HALF,0]},oak);
    for(const x of[-1,1])iron([x*.0405,.004,.085],.007,.060,.15);iron([0,.053,.10],.088,.007,.05);for(const z of[.05,.13])for(const x of[-1,1])b.add(new THREE.SphereGeometry(.009,12,8),'iron',{p:[x*.045,.004,z],s:[.6,1,1]});
    {const y0=-.465,z0=.03,y1=-.045,z1=.66,l=Math.hypot(y1-y0,z1-z0),a=Math.atan2(y1-y0,z1-z0);b.add(board(l,.066,.058,{r,ch:.009}),'wood',{p:[0,(y0+y1)/2,(z0+z1)/2],r:[0,-HALF,a],order:'YXZ'},oak);}
@@ -135,21 +136,21 @@ yield;
    const q=new THREE.Shape();q.moveTo(-.115,-.055);q.lineTo(.115,-.055);q.lineTo(.118,.040);q.quadraticCurveTo(.085,.105,0,.128);q.quadraticCurveTo(-.085,.105,-.118,.040);q.closePath();b.add(new THREE.ExtrudeGeometry(q,{depth:.024,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,bevelSegments:3,curveSegments:18}),'wood',{p:[0,0,RACK.len+.012]},oak);});
   
   /* a round bridle bracket: a slice of oak on a plate, so that the headpiece keeps its shape */
-  b.add(board(.20,.062,.020,{r,ch:.005}),'wood',{p:[BRIDLE.x,BRIDLE.y-BRIDLE.r-.018,.010]},oak);for(const x of[-.08,.08]){b.add(new THREE.SphereGeometry(.0085,12,8),'iron',{p:[BRIDLE.x+x,BRIDLE.y-BRIDLE.r-.018,.021],s:[1,1,.6]});}
+  yield;b.add(board(.20,.062,.020,{r,ch:.005}),'wood',{p:[BRIDLE.x,BRIDLE.y-BRIDLE.r-.018,.010]},oak);for(const x of[-.08,.08]){b.add(new THREE.SphereGeometry(.0085,12,8),'iron',{p:[BRIDLE.x+x,BRIDLE.y-BRIDLE.r-.018,.021],s:[1,1,.6]});}
   {const q=new THREE.Shape(),R=BRIDLE.r;q.moveTo(-R,-.004);q.absarc(0,0,R,Math.PI,0,true);q.lineTo(R,-.004);q.closePath();b.add(new THREE.ExtrudeGeometry(q,{depth:.070,bevelEnabled:true,bevelSize:.004,bevelThickness:.004,bevelSegments:2,curveSegments:26}),'wood',{p:[BRIDLE.x,BRIDLE.y-R-.006,.010]},oak);}},{p:[-.10,-.02,.40],s:[.80,.62,.62]});
  tack.M=M;
- {const c=new Builder(M,'headstall');for(const [x,w,h2,z] of[[0,.055,.60,.085],[.012,.035,.50,.075]])c.add(strap([[.57+x-.012,.655,z],[.57+x-w,.48,z-.03],[.57+x-w*1.3,.655-h2*.7,z-.055],[.57+x-w*.5,.655-h2,z-.05],[.57+x+w*.6,.655-h2*.98,z-.05],[.57+x+w*1.3,.655-h2*.65,z-.055],[.57+x+w*.9,.48,z-.03],[.57+x+.012,.655,z]],.013,.0032,{n:64}),'leather',{},[.62,.42,.32]);tack.strap=c.build();tack.group.add(tack.strap);}
+ {const c=new Builder(M,'headstall');for(const [x,w,h2,z] of[[0,.055,.60,.085],[.012,.035,.50,.075]])c.add(strap([[.57+x-.012,.655,z],[.57+x-w,.48,z-.03],[.57+x-w*1.3,.655-h2*.7,z-.055],[.57+x-w*.5,.655-h2,z-.05],[.57+x+w*.6,.655-h2*.98,z-.05],[.57+x+w*1.3,.655-h2*.65,z-.055],[.57+x+w*.9,.48,z-.03],[.57+x+.012,.655,z]],.013,.0032,{n:64}),'leather',{},[.62,.42,.32]);yield;tack.strap=c.build();tack.group.add(tack.strap);}yield;
  {const c=new Builder(M,'rug');c.at({p:[RACK.x,0,RACK.z],r:[0,-RACK.turn,0]},()=>{for(const [w,y,l] of[[.52,.004,.34],[.49,.016,.30]])c.add(sheet((u,v)=>{const a=(u-.5)*2,k=Math.abs(a),e=Math.min(1,k/.24)*(.122+y),drop=Math.max(0,k-.24)*l*1.25;return V(-Math.sign(a)*(e+.006*Math.sin(v*17+k*5)*k),RACK.top+y-e*Math.tan(RACK.pitch)*.96-drop,RACK.seat+(v-.5)*w+.004*Math.sin(u*23));},48,24),'linen',{uv:[3,3]},w>.5?'#d9c39a':'#8f3a30');});tack.rug=c.build();tack.group.add(tack.rug);}
  {const q=tack.pick.clone();q.geometry=new THREE.BoxGeometry(.24,.74,.12);q.position.set(.57,.34,.08);tack.group.add(q);q.updateMatrixWorld(true);tack.pick2=q;}
 yield;
  /* Shop: the feed trunk with a wrapped parcel on it */
  const paper='#b98a57',ty=strawH(.36,-1.7)-.05;
- make('shop',{p:[.36,ty,-1.70],r:[0,-.12,0]},b=>{const w=.74,h=.40,d=.40;
+ yield* make('shop',{p:[.36,ty,-1.70],r:[0,-.12,0]},function*(b){const w=.74,h=.40,d=.40;
   for(const s of[-1,1])for(let i=0;i<3;i++)b.add(board(w,h/3-.002,.022,{r}),'wood',{p:[0,h/3*(i+.5),s*(d/2-.011)]},[1.15,1.35,1.18]);for(const s of[-1,1])for(let i=0;i<3;i++)b.add(board(d-.04,h/3-.002,.022,{r}),'wood',{p:[s*(w/2-.011),h/3*(i+.5),0],r:[0,HALF,0]},[1.15,1.35,1.18]);
   for(let i=0;i<3;i++)b.add(board(w+.03,(d+.03)/3-.001,.026,{r}),'wood',{p:[0,h+.013,((i+.5)/3-.5)*(d+.03)],r:[HALF,0,0]},[1.2,1.4,1.22]);
-  for(const x of[-.25,.25]){b.add(rbox(.05,h,.006,.002),'leather',{p:[x,h/2,d/2+.003],uv:[2,2]},[.75,.6,.5]);b.add(rbox(.05,.006,d+.03,.002),'leather',{p:[x,h+.029,0],uv:[2,2]},[.75,.6,.5]);b.add(rbox(.062,.05,.008,.003),'brass',{p:[x,h*.78,d/2+.008]});b.add(rbox(.03,.026,.012,.003),'iron',{p:[x,h*.78,d/2+.008]});}
+  yield;for(const x of[-.25,.25]){b.add(rbox(.05,h,.006,.002),'leather',{p:[x,h/2,d/2+.003],uv:[2,2]},[.75,.6,.5]);b.add(rbox(.05,.006,d+.03,.002),'leather',{p:[x,h+.029,0],uv:[2,2]},[.75,.6,.5]);b.add(rbox(.062,.05,.008,.003),'brass',{p:[x,h*.78,d/2+.008]});b.add(rbox(.03,.026,.012,.003),'iron',{p:[x,h*.78,d/2+.008]});}
   for(const x of[-1,1])for(const y of[.03,h-.03])b.add(rbox(.06,.06,.008,.003),'brass',{p:[x*(w/2-.028),y,d/2+.002]});b.add(rbox(.07,.085,.01,.003),'brass',{p:[0,h-.05,d/2+.004]});b.add(lathe([[0,.012],[.011,.010],[.013,0]],{seg:20}),'brass',{p:[0,h-.055,d/2+.008],r:[HALF,0,0]});
-  b.at({p:[.10,h+.028,.0],r:[0,.32,0]},()=>{b.add(rbox(.27,.15,.20,.006,2),'paper',{p:[0,.075,0]},paper);for(const [s,p] of[[[.274,.0035,.024],[0,.1505,0]],[[.024,.0035,.204],[0,.1512,0]],[[.274,.024,.0035],[0,.075,.1005]],[[.0035,.153,.024],[.136,.075,0]],[[.024,.153,.0035],[0,.075,.1008]]])b.add(rbox(...s,.001,1),'satin',{p},'#9c2a32');
+  yield;b.at({p:[.10,h+.028,.0],r:[0,.32,0]},()=>{b.add(rbox(.27,.15,.20,.006,2),'paper',{p:[0,.075,0]},paper);for(const [s,p] of[[[.274,.0035,.024],[0,.1505,0]],[[.024,.0035,.204],[0,.1512,0]],[[.274,.024,.0035],[0,.075,.1005]],[[.0035,.153,.024],[.136,.075,0]],[[.024,.153,.0035],[0,.075,.1008]]])b.add(rbox(...s,.001,1),'satin',{p},'#9c2a32');
    for(const s of[-1,1])b.add(sheet((u,v)=>{const a=u*Math.PI*2;return V(s*(.004+.052*(1-Math.cos(a))*.5+.004),.153+.026*Math.sin(a)*(1-.2*u)+.012*(1-Math.cos(a))*.5,(v-.5)*.024*(1+.3*Math.sin(a)));},26,3),'satin',{r:[0,s*.25,0]},'#a92f37');b.add(rbox(.022,.016,.022,.005),'satin',{p:[0,.158,0]},'#9c2a32');
    for(const s of[-1,1])b.add(sheet((u,v)=>V(s*(.008+.07*v),.154-.0*v+.012*Math.sin(v*4),.012+.05*v+(u-.5)*.022),3,12),'satin',{},'#a92f37');});},{p:[0,.28,0],s:[.8,.62,.5]});
 yield;
@@ -157,16 +158,16 @@ yield;
  const bale=new Builder(M,'bale');const bx=-.92,bz=-1.0,by=strawH(bx,bz)-.03;
  M.twine=new THREE.MeshStandardMaterial({color:0x8d3f2c,roughness:.9});
  bale.add(rbox(.90,.40,.44,.045,3),'bale',{p:[0,.20,0]},[.50,.44,.36]);for(const z of[-.12,.12])bale.add(tube([[-.455,.0,z],[-.458,.2,z],[-.44,.395,z],[0,.406,z],[.44,.395,z],[.458,.2,z],[.455,0,z]],.0028,{seg:5,n:60}),'twine');
- const bg=bale.build();bg.position.set(bx,by,bz);bg.rotation.y=.34;scene.add(bg);bg.updateMatrixWorld(true);
+ yield;const bg=yield* bale.steps();bg.position.set(bx,by,bz);bg.rotation.y=.34;scene.add(bg);bg.updateMatrixWorld(true);
  {const w=.90,h=.40,d=.44,size=q=>({len:.05+q()*q()*.20,w:.0026+q()*.0024}),e=q=>q()-.5;
   bg.add(yield* strawSteps(1900,(i,q)=>{const flat=q()<.75,rim=q()<.14;return rim?{p:V(e(q)*w,h*(.96+q()*.06),d/2*(.9+q()*.1)),yaw:q()*6.283,pitch:e(q)*1.1,roll:q()*6,k:.62,...size(q)}:{p:V(e(q)*w*.97,h+.002+q()*.006,e(q)*d*.97),yaw:flat?e(q)*1.1:q()*6.283,pitch:e(q)*.30,roll:q()*6,k:.84,...size(q)};},strawMat,blade,{seed:21}));
   bg.add(yield* strawSteps(2300,(i,q)=>{const front=q()<.68,y=q()*h*.98,k=.42+.42*y/h+q()*.22;return front?{p:V(e(q)*w*.98,y,d/2+.001+q()*.006),yaw:e(q)*.35,pitch:e(q)*(q()<.75?.5:2.2),roll:q()*6,k,...size(q)}:{p:V((q()<.5?-1:1)*(w/2+.002),y,e(q)*d*.97),yaw:HALF+e(q)*.4,pitch:e(q)*1.4,roll:q()*6,k,...size(q)};},strawMaterial({packed:true}),blade,{seed:22}));things.bale=bg;}
 yield;
  const top=by+.415;
- make('journey',{p:[bx+.15,top,bz+.02],r:[.02,.62,.0]},b=>{const w=.19,h=.25,d=.036;
+ yield* make('journey',{p:[bx+.15,top,bz+.02],r:[.02,.62,.0]},function*(b){const w=.19,h=.25,d=.036;
   b.add(rbox(w-.012,d-.008,h-.014,.002),'paper',{p:[.002,d/2+.001,0]},'#e2d3b0');for(const y of[.0015,d+.0015])b.add(rbox(w,.0055,h,.0025,2),'leather',{p:[0,y+.001,0],uv:[2.4,2.4]},[1.0,.62,.46]);b.add(rbox(.012,d+.006,h,.005,3),'leather',{p:[-w/2+.001,d/2+.002,0],uv:[2.4,2.4]},[.95,.58,.42]);
   for(const s of[-1,1]){b.add(rbox(w-.022,.0012,.0016,.0005,1),'brass',{p:[0,d+.0062,s*(h/2-.012)]});b.add(rbox(.0016,.0012,h-.024,.0005,1),'brass',{p:[s*(w/2-.011),d+.0062,0]});}
-  const S=[],Q=[];for(let i=0;i<=28;i++){const a=-.62+i/28*(Math.PI+1.24);S.push(new THREE.Vector2(Math.cos(a)*.036,Math.sin(a)*.040*(Math.sin(a)<0?1.45:1)));Q.push(new THREE.Vector2(Math.cos(a)*.0255,Math.sin(a)*.028*(Math.sin(a)<0?1.75:1)));}
+  yield;const S=[],Q=[];for(let i=0;i<=28;i++){const a=-.62+i/28*(Math.PI+1.24);S.push(new THREE.Vector2(Math.cos(a)*.036,Math.sin(a)*.040*(Math.sin(a)<0?1.45:1)));Q.push(new THREE.Vector2(Math.cos(a)*.0255,Math.sin(a)*.028*(Math.sin(a)<0?1.75:1)));}
   b.add(new THREE.ExtrudeGeometry(new THREE.Shape([...S,...Q.reverse()]),{depth:.0018,bevelEnabled:true,bevelSize:.0006,bevelThickness:.0006,bevelSegments:1}),'brass',{p:[0,d+.0055,-.004],r:[-HALF,0,0]});
   b.add(strap([[w/2-.03,d+.008,.02],[w/2+.002,d+.006,.02],[w/2+.006,d/2,.02],[w/2+.002,.0,.02]],.018,.003,{up:V(0,0,1)}),'leather',{},[.7,.42,.3]);b.add(rbox(.016,.005,.026,.002),'brass',{p:[w/2-.028,d+.011,.02]});
   b.add(sheet((u,v)=>V(-.02+(u-.5)*.009,d*.6-.0*v-.012*v*v,h/2-.004+.055*v),2,10),'satin',{},'#9c2a32');},{p:[0,.03,0],s:[.26,.12,.32]});

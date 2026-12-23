@@ -47,7 +47,8 @@ export async function createStage(canvas,env){
  const post=createPost(renderer,{samples:soft?2:4,sunSize:soft?1024:2048});
 
  /* ---- straw and things ------------------------------------------------------------------------------- */
- M.strawBed=bakeStraw(renderer);await pause();M.bale=bakeStraw(renderer,{aligned:true,seed:8,n:8000});await pause();
+ const aside=(o,cam)=>Promise.race([compiled(o,cam,o),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
+ M.strawBed=await bakeStraw(renderer,{pause,compiled:aside});await pause();M.bale=await bakeStraw(renderer,{aligned:true,seed:8,n:8000,pause,compiled:aside});await pause();
  const blade=bladeGeometry(),strawMat=strawMaterial(),inStall=[],k=soft?.55:1;
  {const n=30,geo=new THREE.PlaneGeometry(L.XR-L.XL,L.ZR-L.ZF,n*2,n*2);geo.rotateX(-Math.PI/2);geo.translate((L.XR+L.XL)/2,0,(L.ZR+L.ZF)/2);const p=geo.attributes.position,uv=geo.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,strawH(x,z)-.012);uv.setXY(i,x*.86,-z*.86);}geo.computeVertexNormals();
   const bed=new THREE.Mesh(geo,M.strawBed);bed.receiveShadow=true;bed.name='bed';scene.add(bed);
@@ -63,7 +64,11 @@ export async function createStage(canvas,env){
  pickBox('ride',[-1.19,1.15,L.ZF-.02],[1.0,2.2,.05],[-1.19,1.35,L.ZF]);pickBox('horses',[1.7,1.9,L.ZF-.05],[1.7,.95,.06],[1.9,2.0,L.ZF-2]);pickBox('pets',[PET.x,strawH(PET.x,PET.z)+.24,PET.z],[.52,.52,.48],[PET.x,strawH(PET.x,PET.z)+.30,PET.z]);
  const blanket=buildBlanket(M,{at:PET,strawH});scene.add(blanket);hangTack(things,null);
  await texturesReady(send);
- view.visible=false;const hid=row.visible;row.visible=true;post.bakeSun(scene,SUN,V(-.4,1.4,-2.6),[8,3.6],26);row.visible=hid;view.visible=true;await pause();
+ /* the sun's picture of the building: how large each thing is, and the plain colour it is drawn in, are made ready before */
+ {const all=[],kinds=new Map(),flat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});scene.traverse(o=>{if(!o.isMesh)return;all.push(o);const k=(o.isInstancedMesh?'i':'')+(o.isSkinnedMesh?'s':'')+(o.receiveShadow?'r':'');if(!kinds.has(k))kinds.set(k,o);});
+  for(let i=0;i<all.length;i++){const o=all[i];if(o.frustumCulled){if(o.isInstancedMesh){if(!o.boundingSphere)o.computeBoundingSphere();}else if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();}if(i%8===7)await pause();}
+  for(const o of kinds.values()){const own=o.material,v=o.visible;let p;o.material=flat;o.visible=true;try{p=compiled(o);}catch(e){}finally{o.material=own;o.visible=v;}await Promise.race([p,new Promise(r=>setTimeout(r,2500))]);await pause();}
+  view.visible=false;const hid=row.visible;row.visible=true;post.bakeSun(scene,SUN,V(-.4,1.4,-2.6),[8,3.6],26,flat);row.visible=hid;view.visible=true;await pause();}
 
  /* dust: a few hundred specks that only show where the sun finds them */
  const motes=(()=>{const N=soft?260:520,r=rng(4),p=new Float32Array(N*3),q=new Float32Array(N);for(let i=0;i<N;i++){p[i*3]=-2+r()*4.6;p[i*3+1]=r()*2.3;p[i*3+2]=-5.2+r()*6.2;q[i]=r();}
