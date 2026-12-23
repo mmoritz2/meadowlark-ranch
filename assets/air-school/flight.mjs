@@ -88,7 +88,7 @@ export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
   const w=P.pos,h=(P.y||0),air=f.phase==='air';
   f.herd?.flock.update?.(dt,t,f);
   f.art.setSpot(f.spec.spot!==false&&air&&h>.5,w.x,w.z,f.air?f.air.y-surface(w.x,w.z):0);
-  let moving=null;if(f.herd){const p=f.herd.flock.freePlace;if(p&&f.phase!=='down')moving={x:p.x,y:p.y,z:p.z,yaw:p.heading,bright:f.herd.n>=HERD.need?0:f.herd.in?1:.7};}
+  let moving=null;if(f.herd&&!f.spec.quiet){const p=f.herd.flock.freePlace;if(p&&f.phase!=='down')moving={x:p.x,y:p.y,z:p.z,yaw:p.heading,bright:f.herd.n>=HERD.need?0:f.herd.in?1:.7};}
   f.art.update(dt,t,{run:f.herd?null:f.run,moving,player:air?{x:w.x,y:f.air.y+1.2,z:w.z,heading:P.heading}:null,showWay:!f.herd||f.herd.n>=HERD.need});
   if(f.spec.mate)mate(dt,f.spec.mate);
   hud?.update(dt,f,view());

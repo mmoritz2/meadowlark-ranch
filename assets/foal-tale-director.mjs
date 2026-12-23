@@ -141,7 +141,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   /** One jump, from where she is to another place: up on a bale, down into straw. y is the height of what she lands on. */
   async hop({x,z,y=0},{s=.75,high=.5}={}){const a={x:me.x,z:me.z,y:hands.lifted},g=ground(a.x,a.z),h=ground(x,z);await C.tween(s,(k,t)=>{const px=mix(a.x,x,t),pz=mix(a.z,z,t),top=mix(g+a.y,h+y,t)+4*high*t*(1-t);player.pos.x=px;player.pos.z=pz;lastPos={x:px,z:pz};hands.lift(top-ground(px,pz));});hands.lift(y);},
   /** Dark for a moment, while something is put in its place. */
-  async dark(f,{out=.45,into=.7,hold=.12}={}){ui.fade(1,out);await C.until(()=>ui.faded>=1,3);let late=0;const w=wait(token(),dt=>{late+=dt;if(late>1.6&&ui.faded>.98)ui.moment(true);return late<0;}).catch(()=>{});void w;try{await f?.();await C.wait(hold);}finally{late=-1e9;ui.moment(false);ui.fade(0,into);}},
+  async dark(f,{out=.45,into=.7,hold=.12}={}){ui.fade(1,out);await C.until(()=>ui.faded>=1,3);let late=0;const w=wait(token(),dt=>{late+=dt;if(late>1.6&&ui.faded>.98)ui.moment(true);return late<0;}).catch(()=>{});void w;try{await f?.();await C.wait(hold);/* never an empty place where she should stand */if(foal&&foal.shown&&!foal.ready)await C.until(()=>foal.ready,15);}finally{late=-1e9;ui.moment(false);ui.fade(0,into);}},
   /** "Stay until morning": the light runs on for eight seconds. */
   async morning(day=.165,s=8){const done=sky.run(day,s);await C.until(()=>done());sky.hold(day,.01);},
   /** Puts the little one somewhere. Only in the dark, or when nobody is looking. */
@@ -171,7 +171,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  async function begin(){
   if(run||busy||why())return false;const t=store.tale,c=chapterOf(t.ch);if(!c||!SCENES[c.id])return false;busy=true;
   ui.start(null);const S=SCENES[c.id],tk={dead:''};run={ch:t.ch,id:c.id,token:tk,waits:t.waits||0,from:t.step,home:startPlace(),range:S.range||60,t:0};declined=null;asked=null;busy=false;lastPos={x:player.pos.x,z:player.pos.z};
-  ui.later(()=>leave('later'));life.scene(true);wayTo=null;G.run('foalTale',{on:true,ch:t.ch,step:t.step});for(const n of [bodyAt(t.ch,chapterOf(t.ch).steps.at(-1)),bodyAt(t.ch+1,chapterOf(t.ch+1)?.steps[0])])if(n&&n!==foal?.step)preloadTaleFoal(own,n);
+  ui.later(()=>leave('later'));ui.warm(t.ch);life.scene(true);wayTo=null;G.run('foalTale',{on:true,ch:t.ch,step:t.step});for(const n of [bodyAt(t.ch,chapterOf(t.ch).steps.at(-1)),bodyAt(t.ch+1,chapterOf(t.ch+1)?.steps[0])])if(n&&n!==foal?.step)preloadTaleFoal(own,n);
   try{
    ui.scene(true,true);lock(true);
    if(!player.onFoot&&S.foot!==false&&!S.mounted?.(t.step)){if(!G.onFoot?.dismount?.()&&!player.onFoot)throw new Left('horse');await C.until(()=>player.onFoot,3);}
