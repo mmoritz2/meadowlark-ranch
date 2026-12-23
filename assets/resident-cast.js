@@ -22,7 +22,7 @@ export const RESIDENT_CAST={
  cw_rosa:{avatar:'female-adult-05',body:'f',look:'cw_rosa',revision:'897dfe20'},
  cw_ned:{avatar:'male-adult-14',body:'m',look:'cw_ned',scale:0.97,hat:['flat','#5d5548','#4a4338'],revision:'8742f5c5'},
  bf_hanne:{avatar:'female-adult-17-hat',body:'f',look:'bf_hanne',hat:['straw','#d9c07f','#5a7a3a'],revision:'f3842324'},
- bf_kip:{avatar:'wood-male-01',body:'m',look:'bf_kip',scale:0.99,revision:'5b657dcb'},
+ bf_kip:{avatar:'wood-male-01',body:'m',look:'bf_kip',scale:0.99,revision:'fbdb591a'},
  bf_lotte:{avatar:'female-child-01',body:'f',look:'bf_lotte',revision:'61d51267'},
  cc_dusty:{avatar:'male-adult-11',body:'m',look:'cc_dusty',hat:['felt','#5a4836','#2b2119'],revision:'ec7f0a33'},
  cc_sol:{avatar:'male-adult-10',body:'m',look:'cc_sol',revision:'5dfaf471'},

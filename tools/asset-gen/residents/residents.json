@@ -21,7 +21,7 @@
  "cw_rosa":{"avatar":"Female_Adult_05","ops":[["skin","#986641"],["jacket","#6b8450"]]},
  "cw_ned":{"avatar":"Male_Adult_14","ops":[["hair14","#aeaaa1"],["beardof:Male_Adult_05","#c9c5bd"],["shirt","#7d654c"],["legs","#494d55"]],"hat":["flat","#5d5548","#4a4338"],"scale":0.97},
  "bf_hanne":{"avatar":"Female_Adult_17_Hat","ops":[["hairup","#4f3828"],["brows",".3"],["skin","#94633f"],["shirt","#a8582f"]],"hat":["straw","#d9c07f","#5a7a3a"]},
- "bf_kip":{"avatar":"Wood_Male_01","ops":[["hair","#7c4024"],["skin","#bd8361"],["beard","#5c3826"],["shirt","#657353"]],"scale":0.99},
+ "bf_kip":{"avatar":"Wood_Male_01","ops":[["hair","#6e3a20"],["skin","#bd8361"],["beard","#5c3826"],["shirt","#657353"]],"scale":0.99},
  "bf_lotte":{"avatar":"Female_Child_01","ops":[["hairchild","#33241b"],["brows",".5"],["skin","#986641"],["tee","#6e90b8"]]},
  "cc_dusty":{"avatar":"Male_Adult_11","ops":[["hair","#1d1613"],["skin","#986641"],["shirt","#8f6a49"]],"hat":["felt","#5a4836","#2b2119"]},
  "cc_sol":{"avatar":"Male_Adult_10","ops":[["creases",".9"],["hair","#807a70"],["jacket","#8f4a30"],["legs","#544a3c"],["shoes","#6b5038"]]},

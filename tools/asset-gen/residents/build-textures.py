@@ -48,7 +48,12 @@ def dye(L,w,target,k=None,c=.55):
 ML={'legs':[(0,0,.30,.43),(.70,0,1,.43)],'arms':[(0,.42,.32,.86),(.68,.42,1,.86)],'torso':[(.28,0,.72,.80)],'low':[(.30,.78,.70,1)],'shoes':[(.20,.84,.40,1),(.60,.84,.80,1)]}
 FL={'arms':[(0,.27,1,.56)],'torso':[(.29,0,.71,.86)],'low':[(.28,.8,.72,1)],'legs':[(0,.52,.33,1),(.67,.52,1,1)],'shoes':[(.22,0,.35,.29),(.65,0,.78,.29)]}
 def near(L,h,r):return 1-ss(r*.75,r,np.sqrt((((L-hexlab(h))*[.55,1,1])**2).sum(-1)))
-white=lambda L:ss(35,40,gaussian_filter(L[...,0],1.5))
+def under_vest(n):   # Business_Male_04's shirt where the waistcoat leaves it bare: both armholes and the front. Shaded cotton is as dark as the satin, so it is drawn, not guessed
+    im=Image.new('1',(n,n));d=ImageDraw.Draw(im)
+    hole=[(.281,0),(.312,0),(.315,.04),(.322,.08),(.331,.12),(.337,.15),(.338,.18),(.335,.22),(.331,.26),(.316,.284),(.289,.284),(.289,.10),(.281,.08)];side=[(.27,.42),(.306,.422),(.305,.50),(.306,.555),(.330,.586),(.300,.594),(.286,.602),(.27,.60)]
+    front=[(.443,.553),(.466,.540),(.534,.540),(.558,.553),(.541,.611),(.531,.611),(.503,.690),(.497,.690),(.469,.611),(.459,.611)]
+    for q in(hole,side,[(1-x,y) for x,y in hole],[(1-x,y) for x,y in side],front):d.polygon([(x*n,y*n) for x,y in q],fill=1)
+    return gaussian_filter(np.array(im)*1.,1)
 def body_op(a,name,target,cur,L):
     n=L.shape[0];lay=ML if 'Male' in a and 'Female' not in a else FL;s=1-skin(L);R=lambda *k:rects(n,sum((lay[i] for i in k),[])).astype(float)
     lit=ss(4,9,L[...,0]);y0=grid(n)[1]
@@ -66,8 +71,8 @@ def body_op(a,name,target,cur,L):
     elif name=='scarf':w=R('torso')*near(L,'#a01440',56)*ss(14,24,L[...,1]);return dye(cur,gaussian_filter(w,.8),target,k=.3,c=.12)
     elif name=='vest' and a=='Male_Adult_05':w=rects(n,[(.27,0,.73,.77),(.42,.7,.58,.86)])*near(L,'#d9b987',48)*(L[...,0]>30)*(L[...,2]>12)*(L[...,1]>-1)
     elif name=='vestinner':w=rects(n,[(.36,.36,.64,.90)])*(1-near(L,'#d9b987',44)*(L[...,2]>17))*lit*(L[...,1]<3)
-    elif name=='vest' and a=='Business_Male_04':w=rects(n,[(.285,0,.715,.845)])*lit*(1-white(L))
-    elif name=='shirt' and a=='Business_Male_04':w=np.maximum(rects(n,[(0,.42,.285,.86),(.715,.42,1,.86)])*s*lit,rects(n,[(.285,0,.715,.80)])*white(L))   # the waistcoat's back is satin: lighter than its front, darker than the shirt
+    elif name=='vest' and a=='Business_Male_04':w=rects(n,[(.285,0,.715,.845)])*lit*(1-under_vest(n))
+    elif name=='shirt' and a=='Business_Male_04':w=np.maximum(rects(n,[(0,.42,.285,.86),(.715,.42,1,.86)])*s*lit,under_vest(n))   # the waistcoat's back is satin: lighter than its front, darker than the shirt
     elif name=='vest':w=R('torso')*s*(L[...,0]>22)*lit
     elif name=='undershirt':w=R('torso','low','arms')*(L[...,1]>9)*(1-skin(L))*lit*(1-R('shoes'))*(1-rects(n,[(.2,.80,.36,1),(.64,.80,.8,1)]))
     elif name=='jacket' and a=='Male_Adult_07':w=R('torso','arms','low')*(L[...,1]<7)*s*lit
@@ -102,7 +107,7 @@ def body_op(a,name,target,cur,L):
     return dye(cur,gaussian_filter(np.clip(w,0,1),.8),target)
 HAIR={'hair':0,'hair14':0,'hair13':0,'haircurly':0,'hairlong':0,'hairup':0,'hairbob':0,'hairchild':0,'hairpulled':0,'hairwave':0}
 HAIRMASK=[];HAIR_ON=[];PIECES=[];RAW=[]   # set for each resident: where a fair dye and where any dye went, the pieces of the head sheet, the untouched photograph
-FLAT={'Female_Adult_04':.34,'Female_Adult_14':.42,'Female_Adult_17':.55,'Female_Child_01':.5,'Female_Adult_15':.6,'Wood_Male_01':.6}   # sun-streaked blondes: dyed brown, the streaks must calm down
+FLAT={'Female_Adult_04':.34,'Female_Adult_14':.42,'Female_Adult_17':.55,'Female_Child_01':.5,'Female_Adult_15':.6,'Wood_Male_01':1.5}   # sun-streaked blondes, dyed brown: the streaks must calm down; black hair, dyed red: the strands must show
 BLACK=('Female_Adult_04','Female_Adult_14')
 DULL=('Female_Child_01','Female_Adult_15','Female_Adult_17')   # fair in the photograph, dark in the game: their hair is marked where the dye went
 # Fair or grey hair is too light to be told from skin by darkness alone: where it grows on these heads.
@@ -133,7 +138,7 @@ def head_op(a,name,target,L,op):
         C=np.hypot(L[...,1],L[...,2]);h=np.degrees(np.arctan2(L[...,2],L[...,1]));w=(1-face)*(1-low)*np.clip(ss(62,70,h)*ss(7,12,C)+(1-ss(34,50,L[...,0])),0,1)*(1-rects(n,[(.12,.44,.88,.80)])*(y<.62-.0*x))
     if a=='Female_Adult_04':
         C=np.hypot(L[...,1],L[...,2]);h=np.degrees(np.arctan2(L[...,2],L[...,1]));w=np.maximum((1-face)*(1-low)*np.clip(ss(64,72,h)*ss(8,14,C)+(1-ss(34,52,L[...,0])),0,1)*(y<.44),(x>.66)*(y>np.maximum(.62,.885-1.5*(x-.66)))*1.)
-    if a=='Wood_Male_01':w=(1-ss(20,36,gaussian_filter(RAW[0][...,0],1.5)))*(y>.18)*(y<.50)*ss(.145,.165,np.abs(x-.5))*(1-gaussian_filter(rects(n,[(.20,.41,.80,1)])*1.,6))
+    if a=='Wood_Male_01':w=(1-ss(18,34,gaussian_filter(RAW[0][...,0],.8)))*(y>.18)*(y<.50)*ss(.145,.165,np.abs(x-.5))*(1-gaussian_filter(rects(n,[(.225,.41,.775,1)])*1.,6))
     if a=='Female_Child_01':w=ss(.95,1.05,np.hypot((x-.513)/.150,(y-.33)/.190))*np.maximum(strands(gaussian_filter(RAW[0],(2.5,2.5,0)),59,67,50,64),1-ss(.20,.26,y))*ss(.85,1.05,ears(x,y))*(1-ss(.37,.435,y))*(1-gaussian_filter(rects(n,[(.20,.36,.80,1)])*1.,8))   # not the shade under the chin
     if a=='Female_Adult_15':w=(1-face)*np.maximum(1-ss(40,58,gaussian_filter(RAW[0][...,0],2)),gaussian_filter(rects(n,[(0,0,1,.10),(0,0,.27,.26),(0,0,.20,.36),(.70,0,1,.28),(.80,0,1,.36)])*1.,6))*ss(.85,1.05,ears(x,y))*(1-ss(.42,.49,y))*(1-gaussian_filter(rects(n,[(.24,.40,.76,1)])*1.,8))
     if a=='Female_Adult_08':w=(1-face)*(y<.52)*(1-ss(32,46,gaussian_filter(RAW[0][...,0],2)))
@@ -143,9 +148,9 @@ def head_op(a,name,target,L,op):
         w=np.where(PIECES[1],1-tie,w*~PIECES[1])
     if a=='Female_Adult_09':w=np.maximum(w,rects(n,[(.56,0,.82,.13)]))   # a hair slide
     k=FLAT.get(a);out=dye(L,gaussian_filter(np.clip(w,0,1),1.2),target,k=k,c=.7 if k is None else .3)
-    HAIR_ON[:]=[gaussian_filter(np.clip(w,0,1),3)];HAIRMASK[:]=[gaussian_filter(np.clip(w,0,1),1.2)] if hexlab(target)[0]>45 else []   # fair hair is as warm as skin: keep the complexion off it
+    HAIR_ON[:]=[gaussian_filter(np.clip(w,0,1),3)];HAIRMASK[:]=[gaussian_filter(np.clip(w,0,1),1.2)] if hexlab(target)[0]>45 or a=='Wood_Male_01' else []   # fair and red hair is as warm as skin: keep the complexion off it
     if op is not None:
-        o=lab(op[...,:3]);m=np.ones(o.shape[:2]);o=dye(o,m*(op[...,3]>.02),target,k=k,c=.7 if k is None else .3);o[...,0]*=.76 if a=='Female_Adult_15' else 1;op=np.concatenate([rgb(o),op[...,3:]],-1)   # these strands lie on darker hair
+        o=lab(op[...,:3]);m=np.ones(o.shape[:2]);o=dye(o,m*(op[...,3]>.02),target,k=k,c=.7 if k is None else .3);op=np.concatenate([rgb(o),op[...,3:]],-1)
     return out,op
 # Skin. Melanin filters light, so a new complexion is the photographed skin seen through a tint: every
 # pore, blush and shadow stays, and the redder parts keep a little less of their red.
@@ -298,8 +303,8 @@ for rid,r in RECIPES.items():
             if kind=='head':
                 x,y=grid(n);ex,ey=(.19,.70) if a=='Wood_Male_01' else (.262,.932)
                 if a in DULL:rough=rough*(1-HAIR_ON[0])+.99*HAIR_ON[0]
-                elif a in MIXES or a in BLACK:   # hair: this value also tells resident-library.js to dim the sky's glare, which turns black hair grey
-                    hw=gaussian_filter((lab(load(a,'head_color',n)[...,:3])[...,0]<(34 if face!='Female_Adult_17' else 60))*(y<.52)*(np.hypot((x-.5)/.165,(y-.35)/.17)>1.02)*1.,5);hw=np.maximum(ss(.3,.7,hw),y<.11)
+                elif a in MIXES or a in BLACK or a=='Male_Adult_12':   # hair: this value also tells resident-library.js to dim the sky's glare, which turns black hair grey
+                    hw=gaussian_filter((lab(load(a,'head_color',n)[...,:3])[...,0]<{'Female_Adult_17':60,'Male_Adult_12':20}.get(face,34))*(y<.52)*~((face=='Male_Adult_12')&(np.abs(x-.5)<.24)&(y>.40))*(np.hypot((x-.5)/.165,(y-.35)/.17)>1.02)*1.,5);hw=np.maximum(ss(.3,.7,hw),y<.11)
                     if face in SHINE:hw=np.maximum(hw,gaussian_filter(SHINE[face](x,y,lab(load(a,'head_color',n)[...,:3])),4))
                     rough=rough*(1-hw)+.99*hw
                 eye=np.hypot(x-ex,y-ey)<.085;rough=np.where(eye,.09,rough)
