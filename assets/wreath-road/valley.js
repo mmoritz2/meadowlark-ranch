@@ -19,10 +19,10 @@ export async function dressValley({G,feast,open}){
  W.addThing({kind:'wreath-sledge',id:'wreathSledge',x:at[0],z:at[1],g:null,reach:4.4,label:()=>'The wreath sledge (E)',use:open});
  W.mapMarkers?.push({x:at[0],z:at[1],glyph:'',label:words.title,kind:'feast'});
  /* ---- the hay that waits for the herd ---- */
- if(land.meadow){const hp=new Art.Pile();Art.buildHayHeap(hp,{seed:3});await breathe();const g=hp.geometry(T);feast.hay=land.meadow.heaps.map((h,i)=>{const m=solid(g,h.x,h.z,i*2.1+.4,'Wreath Road hay '+(i+1));m.position.y=Math.min(ground(h.x,h.z),(ground(h.x+.8,h.z)+ground(h.x-.8,h.z)+ground(h.x,h.z+.8)+ground(h.x,h.z-.8))/4)-.02;W.colliders.push({x:h.x,z:h.z,r:.95,feast:true});return m;});await breathe();}
+ if(land.meadow){const hp=new Art.Pile(),hf=new Art.Pile();Art.buildHayHeap(hp,{seed:3});await breathe();Art.buildHayHeap(hf,{seed:3,far:true});const g=Art.layered(T,[hp,hf,Art.shadeHay(new Art.Pile())]);feast.hay=land.meadow.heaps.map((h,i)=>{const m=solid(g,h.x,h.z,i*2.1+.4,'Wreath Road hay '+(i+1));Art.layers(m,{far:[17]});m.position.y=Math.min(ground(h.x,h.z),(ground(h.x+.8,h.z)+ground(h.x-.8,h.z)+ground(h.x,h.z+.8)+ground(h.x,h.z-.8))/4)-.02;W.colliders.push({x:h.x,z:h.z,r:.95,feast:true});return m;});await breathe();}
  /* ---- a fir for each square ---- */
  const firs=(land.firs||[]).map(([x,z,h],i)=>({at:spot(x,z,1.1,14),h,i})).filter(f=>f.at);
- for(const f of firs){const p=new Art.Pile(),lamps=Art.buildFir(p,{seed:f.i+2,height:f.h});await breathe();const g=p.geometry(T),m=solid(g,f.at[0],f.at[1],f.i*1.3,'Wreath Road fir '+(f.i+1));const c=Math.cos(m.rotation.y),s=Math.sin(m.rotation.y);
+ for(const f of firs){const p=new Art.Pile(),q=new Art.Pile(),lamps=Art.buildFir(p,{seed:f.i+2,height:f.h});await breathe();Art.buildFir(q,{seed:f.i+2,height:f.h,far:true});const g=Art.layered(T,[p,q,Art.shadeFir(new Art.Pile(),f.h)]),m=solid(g,f.at[0],f.at[1],f.i*1.3,'Wreath Road fir '+(f.i+1));Art.layers(m,{far:[24]});const c=Math.cos(m.rotation.y),s=Math.sin(m.rotation.y);
   for(const [k,l] of lamps.entries())feast.extras.push({x:m.position.x+l[0]*c+l[2]*s,y:m.position.y+l[1],z:m.position.z-l[0]*s+l[2]*c,size:.20,bright:.62,phase:(k*.618+f.i*.3)%1});W.colliders.push({x:f.at[0],z:f.at[1],r:.7,feast:true});await breathe();}
  mats.plain.userData.lit.value.set(1,.3,99,0);
  /* ---- people ---- */
@@ -32,9 +32,10 @@ export async function dressValley({G,feast,open}){
  /* ---- the page of the feast ---- */
  feast.panel=()=>{const rec=feast.rec,now=feast.now(),all=R.allDone(rec,stretches),year=R.feastYear(new Date()),row='display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 12px;border-radius:10px;margin:5px 0;';
   let h='<b>'+esc(words.title)+'</b><p>'+esc(all?words.done.falls.title+' '+words.home.lines[0]:words.story)+'</p>'+(all?'':'<p style="opacity:.85">'+esc(words.how)+'</p>');
+  h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px">'+(all?'<button data-fx="wreath:herd" class="claimBtn">'+esc(rec.herd.year?words.again:words.meetHerd)+'</button>'+(rec.herd.year&&rec.herd.year<year?'<button data-fx="wreath:fresh">'+esc(words.newWinter)+'</button>':''):'<button data-fx="wreath:ride" class="claimBtn">'+esc(words.rideOut)+'</button>')+'<button data-fx="close:wreathPanel">'+esc(words.later)+'</button></div>';
   for(const q of stretches){const n=R.litCount(rec,q),done=!!rec.done[q.id],here=now===q;h+='<div style="'+row+'background:'+(done?'#fbe7b4':here?'#fff3d6':'#efe6d2')+(done||here?'':';opacity:.72')+'"><span><b style="font-weight:800">'+esc(q.name)+'</b><br><small>'+esc(words.roads[q.id])+'</small></span><b style="white-space:nowrap">'+(done?'All lit':n+' of '+q.posts.length)+'</b></div>';}
   const own=R.GIFTS.filter(g=>rec.gifts[g]);if(own.length)h+='<div style="margin-top:10px">'+own.map(g=>'<div style="'+row+'background:#f3e4c2"><span>'+esc(words.giftNames[g])+'</span><button data-fx="wreath:wear:'+g+'">'+(rec.wear[g]?words.rest:words.wear)+'</button></div>').join('')+'</div>';
-  h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">'+(all?'<button data-fx="wreath:herd" class="claimBtn">'+esc(rec.herd.year?words.again:words.meetHerd)+'</button>'+(rec.herd.year&&rec.herd.year<year?'<button data-fx="wreath:fresh">'+esc(words.newWinter)+'</button>':''):'<button data-fx="wreath:ride" class="claimBtn">'+esc(words.rideOut)+'</button>')+'<button data-fx="close:wreathPanel">'+esc(words.later)+'</button></div>';return h;};
+  return h;};
  const shut=()=>{const p=document.getElementById('wreathPanel');if(p)p.style.display='none';G.hidePanels?.();document.getElementById('seFrameClose')?.click?.();};
  feast.act=(op,arg)=>{
   if(op==='wear'&&R.GIFTS.includes(arg)){feast.change(r=>{r.wear[arg]=!r.wear[arg];});G.ui.rerender?.('wreathPanel');return;}

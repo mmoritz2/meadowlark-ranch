@@ -27,8 +27,10 @@ export async function createHomecoming({G,T,land,ui,mats,Art,group,posts,words,s
  const rider=()=>({x:P.pos.x,z:P.pos.z,heading:P.heading,scale:1,side:M.side||1});
  function dress(dt,t){for(const e of ents){const h=e.h,spd=h.speed||0;e.pos.set(h.x,0,h.z);e.heading=h.heading;e.phase+=dt*(spd>2?6:spd>.2?4:1.2);const gait=spd>2.2?A.GAITS.trot||A.GAITS.walk:A.GAITS.walk;
    try{A.animateHorse(e.parts,e.phase,spd>.1?.42:.05,gait,true,t,h.graze,dt);if(H.worldLOD?.supportsBreed?.(e.d.breed))H.worldLOD.update(e,e.parts,{body:e.d.body,mane:e.d.mane},e.opts,spd,dt,t,h.graze);else{H.dressWithRig(e,e.parts,{body:e.d.body,mane:e.d.mane},e.opts);A.tickRig(e,spd,dt,t,h.graze);}}catch(x){if(!e.said){e.said=true;console.error('wreath road horse',x);}}
-   e.parts.group.position.set(h.x,ground(h.x,h.z),h.z);e.parts.group.rotation.y=h.heading;
+   eat(e,h);e.parts.group.position.set(h.x,ground(h.x,h.z),h.z);e.parts.group.rotation.y=h.heading;
    if((h.mode==='hay')&&!e.stood){e.stood=true;e.wall.x=h.x;e.wall.z=h.z;W.colliders.push(e.wall);}else if(h.mode==='friend'&&e.stood){e.stood=false;const i=W.colliders.indexOf(e.wall);if(i>=0)W.colliders.splice(i,1);}}}
+ // the head goes down to the hay, stays there a while, and comes up again
+ function eat(e,h){const m=e.rig?.heroMotion;if(!m?.supportsAction?.('graze'))return;const act=m.state?.action?.type;if(h.graze&&h.mode==='hay'){if(!act)m.startAction('graze');}else if(act==='graze'&&h.mode==='friend')m.cancelAction?.();}
  const ready=()=>ents.every(e=>e.rig);
  /* cameras: three quiet places along the road */
  const L=herd.length,at=(s,side,up,o)=>{const p=along(herd.line,cl(s,0,L));return o.set(p.x-p.tz*side,ground(p.x-p.tz*side,p.z+p.tx*side)+up,p.z+p.tx*side);};
@@ -44,7 +46,9 @@ export async function createHomecoming({G,T,land,ui,mats,Art,group,posts,words,s
  }
  function camera(){if(!F.running||state==='wait')return false;const cut=shot(F.t);cam.position.copy(eye);cam.lookAt(look);const fov=cut===0?46:cut===1?42:48;if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix();}cutAt=cut;return true;}
  G.on('camera',()=>!gone&&camera());
- function seat(){G.riding?.releaseAll?.();P.pos.set(M.rider.x,0,M.rider.z);P.heading=M.rider.heading;P.speed=0;if('turnSm' in P)P.turnSm=0;P.y=0;}
+ /* A horse that is led along waits a step behind, not in the middle of the hay. */
+ function company(){const s=Math.sin(P.heading),c=Math.cos(P.heading),o=M.side||1;let k=0;for(const a of H.herd?.()||[]){if(!a?.pos||Math.hypot(a.pos.x-M.heaps[0].x,a.pos.z-M.heaps[0].z)>26&&Math.hypot(a.pos.x-P.pos.x,a.pos.z-P.pos.z)>26)continue;a.pos.x=P.pos.x-s*(1.1+k*.4)+c*(2.5+k*1.9)*o;a.pos.z=P.pos.z-c*(1.1+k*.4)-s*(2.5+k*1.9)*o;a.heading=P.heading;a.rest=Math.max(a.rest||0,2);a.graze=0;a.tx=a.pos.x;a.tz=a.pos.z;k++;}}
+ function seat(){company();G.riding?.releaseAll?.();P.pos.set(M.rider.x,0,M.rider.z);P.heading=M.rider.heading;P.speed=0;if('turnSm' in P)P.turnSm=0;P.y=0;}
  function start(){F.running=true;state='wait';F.t=0;clock=0;seat();setDay(F.day);}
  function begin(){state='play';for(const e of ents)e.parts.group.visible=true;ui.film(true,skip);ui.veil(false);ui.line('');}
  function finish(){if(!F.running)return;F.running=false;ui.film(false);cam.fov=keepFov;cam.updateProjectionMatrix();W.followCamera?.reset?.();G.followCam?.reset?.();onEnd?.();

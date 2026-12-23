@@ -7,23 +7,23 @@ export function createGlow(T,{max=360,uTime}){
  const at=new T.InstancedBufferAttribute(new Float32Array(max*4),4),lit=new T.InstancedBufferAttribute(new Float32Array(max*4),4);at.setUsage(T.DynamicDrawUsage);lit.setUsage(T.DynamicDrawUsage);g.setAttribute('at',at);g.setAttribute('lit',lit);g.instanceCount=0;g.boundingSphere=new T.Sphere(new T.Vector3(),1e5);
  const fogU=T.UniformsUtils.clone(T.UniformsLib.fog);
  const m=new T.ShaderMaterial({name:'Wreath Road shine',transparent:true,depthWrite:false,fog:true,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:{...fogU,uTime,uDark,uMin},
-  vertexShader:`attribute vec4 at; attribute vec4 lit; uniform float uTime,uMin; varying vec2 vQ; varying vec4 vLit; varying float vFar;
+  vertexShader:`attribute vec4 at; attribute vec4 lit; uniform float uTime,uMin; varying vec2 vQ; varying vec4 vLit; varying float vFar,vNear;
 #include <fog_pars_vertex>
 void main(){vQ=position.xy;vLit=lit;vec4 mvPosition=viewMatrix*vec4(at.xyz,1.);float d=-mvPosition.z;
- float s=max(at.w*(1.+d*.006),d*uMin*2.2);vFar=smoothstep(26.,90.,d);
+ float s=max(at.w*(1.+d*.006),d*uMin*2.2);vFar=smoothstep(26.,90.,d);vNear=smoothstep(.9,6.5,d);
  mvPosition.xyz-=normalize(mvPosition.xyz)*min(.22,max(0.,d-.3)*.5);mvPosition.xy+=position.xy*s;
  vLit.x*=.93+.05*sin(uTime*9.+lit.y*40.)+.03*sin(uTime*23.+lit.y*90.);
  vLit.x*=smoothstep(.35,1.6,d);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`,
-  fragmentShader:`uniform float uDark; varying vec2 vQ; varying vec4 vLit; varying float vFar;
+  fragmentShader:`uniform float uDark; varying vec2 vQ; varying vec4 vLit; varying float vFar,vNear;
 #include <common>
 #include <fog_pars_fragment>
 void main(){float r=length(vQ);if(r>1.)discard;float e=1.-r;
  float core=exp(-r*r*46.),halo=e*e*e*(.10+.24*exp(-r*r*7.));
  // far away the flame itself is smaller than a dot: let the shine carry it
  vec3 warm=mix(vec3(1.,.36,.085),vec3(1.,.66,.30),core),cool=mix(vec3(.55,.72,1.),vec3(.92,.96,1.),core);
- vec3 c=mix(warm,cool,vLit.z)*(halo*1.05+core*mix(.55,2.6,vFar)*(1.-.8*vLit.w))*vLit.x*uDark;
+ vec3 c=mix(warm,cool,vLit.z)*(halo*mix(.22,1.05,vNear)+core*mix(.55,2.6,vFar)*mix(.35,1.,vNear)*(1.-.8*vLit.w))*vLit.x*uDark;
 #ifdef USE_FOG
  #ifdef FOG_EXP2
  float ff=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);

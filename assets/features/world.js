@@ -157,9 +157,9 @@ export function install(G){
  const PLACED=[];   // [{id,x,z,need}] what was placed with offCourse, for the boot re-check
  const paintMat=W.mats.paintMat;
  function post(x,z,g,h,c,capture){const m=box(0.18,h||1.25,0.18,c||'#c9b083',x,(h||1.25)/2,z,g);capture?.push(m);}
- function railRing(g,R,segs,gapFrom,gapTo,col,capture){   // posts and rails round a circle with one mouth
+ function railRing(g,R,segs,gapFrom,gapTo,col,capture,road){   // posts and rails round a circle with one mouth
   let prev=null;
-  for(let k=0;k<=segs;k++){const a=k/segs*Math.PI*2,inGap=gapFrom!=null&&a>gapFrom&&a<gapTo;const x=Math.cos(a)*R,z=Math.sin(a)*R;
+  for(let k=0;k<=segs;k++){const a=k/segs*Math.PI*2,x=Math.cos(a)*R,z=Math.sin(a)*R,inGap=gapFrom!=null&&a>gapFrom&&a<gapTo||!!road?.(x,z);
    if(!inGap)post(x,z,g,undefined,undefined,capture);
    if(prev&&!inGap&&!prev.gap){const mx=(x+prev.x)/2,mz=(z+prev.z)/2,len=Math.hypot(x-prev.x,z-prev.z);const rail=box(len,0.10,0.07,col||'#e2d3ae',mx,0.95,mz,g);rail.rotation.y=Math.atan2(x-prev.x,z-prev.z)+Math.PI/2;const r2=box(len,0.08,0.06,col||'#e2d3ae',mx,0.55,mz,g);r2.rotation.y=rail.rotation.y;capture?.push(rail,r2);}
    prev={x,z,gap:inGap};}
@@ -998,20 +998,20 @@ export function install(G){
 
  /* ================= 8. sanctuaries ================= */
  const SANCTUARIES=[
-  {id:'pines',region:'pines',x:-62,z:-90,r:14,label:'🌲 Pines Horse Sanctuary'},
+  {id:'pines',region:'pines',x:-62,z:-90,r:14,label:'🌲 Pines Horse Sanctuary',road:[[-31,-61],[-52,-80],[-74,-104],[-97,-130]]},   // the Highfell track runs through: the fence is open there
   {id:'coyote',region:'coyote',x:-188,z:98,r:14,label:'🏜️ Coyote Horse Sanctuary'},
  ];
  P.SANCTUARIES=SANCTUARIES;
  for(const sc of SANCTUARIES){
   const at=findClear(sc.x,sc.z,sc.r+3,60,(x,z)=>offCourse(x,z,sc.r+6));sc.x=at[0];sc.z=at[1];PLACED.push({id:'sanctuary:'+sc.id,x:sc.x,z:sc.z,need:sc.r+6});
-  const g=new THREE.Group(),fenceSources=[];railRing(g,sc.r,22,-0.25,0.25,'#e2d3ae',fenceSources);
+  const g=new THREE.Group(),fenceSources=[],onRoad=(x,z)=>!!sc.road?.some((b,i)=>{const a=sc.road[i-1];if(!a)return false;const dx=b[0]-a[0],dz=b[1]-a[1],px=sc.x+x-a[0],pz=sc.z+z-a[1],t=Math.max(0,Math.min(1,(px*dx+pz*dz)/(dx*dx+dz*dz)));return Math.hypot(px-dx*t,pz-dz*t)<2.9;});railRing(g,sc.r,22,-0.25,0.25,'#e2d3ae',fenceSources,onRoad);
   const sg=sign(sc.label.slice(sc.label.indexOf(' ')+1).toUpperCase(),4.2,0.46);sg.position.set(sc.r+0.4,2.6,-2.6);sg.rotation.y=-Math.PI/2;g.add(sg);post(sc.r+0.4,-4.8,g,2.8,'#8a7a62',fenceSources);post(sc.r+0.4,-0.4,g,2.8,'#8a7a62',fenceSources);
   box(2.2,0.7,0.9,'#8a6a45',0,0.35,-sc.r+2.5,g);box(2.0,0.2,0.7,'#b8a040',0,0.75,-sc.r+2.5,g);   // hay feeder
   const trough=box(1.8,0.5,0.7,'#6b6b6b',-sc.r+3,0.25,3,g);const wat=new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.5),new THREE.MeshStandardMaterial({color:0x4f9ad6}));wat.rotation.x=-Math.PI/2;wat.position.set(-sc.r+3,0.48,3);g.add(wat);
   const ring=new THREE.Mesh(new THREE.CircleGeometry(sc.r,30),new THREE.MeshBasicMaterial({color:0x8fd070,transparent:true,opacity:0.12,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=0.05;g.add(ring);
   labelAt(g,sc.label,3.4);
   g.position.set(sc.x,groundH(sc.x,sc.z),sc.z);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(g);W.followCamera.register(g);
-  for(let k=0;k<22;k++){const a=k/22*Math.PI*2;if(a>-0.25&&a<0.25)continue;W.colliders.push({x:sc.x+Math.cos(a)*sc.r,z:sc.z+Math.sin(a)*sc.r,r:0.35});}
+  for(let k=0;k<22;k++){const a=k/22*Math.PI*2;if(a>-0.25&&a<0.25||onRoad(Math.cos(a)*sc.r,Math.sin(a)*sc.r))continue;W.colliders.push({x:sc.x+Math.cos(a)*sc.r,z:sc.z+Math.sin(a)*sc.r,r:0.35});}
   sc.g=g;sc.horses=[];
   fixedFenceOwners.push({id:sc.id,kind:'sanctuary',root:g,sources:fenceSources});
   W.addThing({kind:'sanctuary',id:sc.id,x:sc.x,z:sc.z,g:null,reach:sc.r+4,label:()=>{const n=((S.fresh()||{}).sanctuary||{})[sc.id]||[];return '🏕️ '+sc.label.slice(sc.label.indexOf(' ')+1)+' — '+n.length+' horse'+(n.length===1?'':'s')+' (E to visit)';},use:()=>openSanctuary(sc)});

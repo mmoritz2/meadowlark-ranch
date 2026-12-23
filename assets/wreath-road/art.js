@@ -119,30 +119,30 @@ export function buildLantern(pile,{fine=true,snow=true}={}){
 export function buildPanes(pile){const {body,floor,w}=LT;for(let i=0;i<4;i++){const a=i*Math.PI/2,n=[Math.cos(a),0,Math.sin(a)],t=[-n[2],0,n[0]];pile.grid(1,1,(q,c)=>{pile.at([n[0]*w*.985+t[0]*(c-.5)*2*w,floor+.01+q*(body-floor-.01),n[2]*w*.985+t[2]*(c-.5)*2*w],n,c,q,'pane',[1,1,1],[.12,0,1,0]);});}return pile;}
 
 /* ---- the wreath: hay wound round a hoop, fir laid over it, ribbon, berries, cones, snow ---- */
-export function buildWreath(pile,{fine=true,seed=3,centre=[0,-.40,0],R=.292,tube=.062,snow=true,hang=true,fir=1,bow=true}={}){
+export function buildWreath(pile,{fine=true,seed=3,centre=[0,-.40,0],R=.292,tube=.062,snow=true,hang=true,fir=1,bow=true,mid=false}={}){
  const r=randomOf(seed*7919),C=centre,on=(a,b,k=1)=>{const c=Math.cos(a),s=Math.sin(a),o=R+Math.cos(b)*tube*k;return [C[0]+c*o,C[1]+s*o,C[2]+Math.sin(b)*tube*k];},out=(a,b)=>[Math.cos(a)*Math.cos(b),Math.sin(a)*Math.cos(b),Math.sin(b)],along=a=>[-Math.sin(a),Math.cos(a),0];
- const N=fine?56:14,hoop=[];for(let i=0;i<N;i++){const a=i/N*TAU;hoop.push([C[0]+Math.cos(a)*R,C[1]+Math.sin(a)*R,C[2]]);}
- pile.tube(hoop,tube*(fine?.90:1.36),fine?12:6,'hay',{surf:fine?SURF.hay:[.9,0,0,.10],closed:true,along:fine?8:4,around:1,shape:fine?(q,w)=>.90+.22*lump(Math.cos(q*TAU)*6,Math.sin(q*TAU)*6,w*5):(q,w)=>.86+.3*hash(Math.floor(q*14+.5)%14,Math.floor(w*5+.5)%5,3),tint:fine?[.92,.88,.80]:(q,w)=>{const g=hash(Math.floor(q*14+.5)%14,3,Math.floor(w*6+.5)%6);return g<.30?[.95,.86,.66]:[.20+g*.16,.34+g*.18,.21+g*.12];}});
+ const N=fine?mid?26:56:14,hoop=[];for(let i=0;i<N;i++){const a=i/N*TAU;hoop.push([C[0]+Math.cos(a)*R,C[1]+Math.sin(a)*R,C[2]]);}
+ pile.tube(hoop,tube*(fine?.90:1.36),fine?mid?8:12:6,'hay',{surf:fine?SURF.hay:[.9,0,0,.10],closed:true,along:fine?8:4,around:1,shape:fine?(q,w)=>.90+.22*lump(Math.cos(q*TAU)*6,Math.sin(q*TAU)*6,w*5):(q,w)=>.86+.3*hash(Math.floor(q*14+.5)%14,Math.floor(w*5+.5)%5,3),tint:fine?[.92,.88,.80]:(q,w)=>{const g=hash(Math.floor(q*14+.5)%14,3,Math.floor(w*6+.5)%6);return g<.30?[.95,.86,.66]:[.20+g*.16,.34+g*.18,.21+g*.12];}});
  if(!fine){if(bow)pile.box([C[0],C[1]-R,C[2]+.0],[.07,.05,tube*1.3],'ribbon',{surf:SURF.ribbon});if(snow)for(const a of [1.0,1.57,2.14])pile.snow([C[0]+Math.cos(a)*R,C[1]+Math.sin(a)*R+tube*.7,C[2]],.085,.038,.05,{seed:a*3,seg:6,rings:2});return pile;}
  // loose stalks, wound with the ring and standing off it
- for(let i=0;i<430;i++){const a=r()*TAU,b=r()*TAU,l=.12+r()*.22,da=l/R,db=(r()-.5)*1.7,lift=.94+r()*.20,A=on(a,b,lift),B=on(a+da,b+db,lift+(r()<.3?r()*.62:r()*.12)),k=.72+r()*.5;pile.stalk(A,B,.0014+r()*.0014,[k,k*.96,k*.86],-.006*Math.sin(a));}
+ for(let i=0;i<430;i++){const a=r()*TAU,b=r()*TAU,l=.12+r()*.22,da=l/R,db=(r()-.5)*1.7,lift=.94+r()*.20,A=on(a,b,lift),B=on(a+da,b+db,lift+(r()<.3?r()*.62:r()*.12)),k=.72+r()*.5,w=.0014+r()*.0014;if(!mid||i%5===0)pile.stalk(A,B,mid?w*1.5:w,[k,k*.96,k*.86],-.006*Math.sin(a));}
  // twine
- for(let t=0;t<9;t++){const a0=t/9*TAU+.2,ring=[];for(let i=0;i<14;i++){const b=i/14*TAU;ring.push(on(a0+.05*Math.sin(b),b,1.01));}pile.tube(ring,.0034,5,'rope',{surf:SURF.rope,closed:true,along:4,tint:[.8,.72,.6]});}
+ if(!mid)for(let t=0;t<9;t++){const a0=t/9*TAU+.2,ring=[];for(let i=0;i<14;i++){const b=i/14*TAU;ring.push(on(a0+.05*Math.sin(b),b,1.01));}pile.tube(ring,.0034,5,'rope',{surf:SURF.rope,closed:true,along:4,tint:[.8,.72,.6]});}
  // fir: three rows all the way round, all lying the same way, both faces covered
  const rows=[[.15,1.18,.155],[1.05,1.12,.150],[-.85,1.12,.150],[2.25,1.02,.125],[-2.05,1.02,.125]];
  for(const [b,k,size] of rows){const n=Math.round((b===.15?25:21)*fir);for(let i=0;i<n;i++){const a=i/n*TAU+r()*.16+b,bb=b+(r()-.5)*.5;
   if(b!==.15&&Math.abs(b)<1.2&&r()<.16)continue;   // hay shows through here and there
   const root=on(a,bb,k-.18),f=out(a,bb),g=unit(add(add(along(a),mul(f,.24+r()*.34)),[(r()-.5)*.34,(r()-.5)*.34,(r()-.5)*.34])),s=size*(.82+r()*.42),c=.74+r()*.42;
-  pile.card(root,g,f,s*.86,s*1.12,'fir',{bend:-.16+r()*.30,cup:.18+r()*.14,rows:3,cols:2,flip:r()<.5,tint:[c*(.94+r()*.1),c,c*(.9+r()*.08)],surf:[.80,0,0,.16+.60*Math.max(0,f[1])*Math.min(1,r()*1.5+.2)]});}}
+  pile.card(root,g,f,s*.86,s*1.12,'fir',{bend:-.16+r()*.30,cup:.18+r()*.14,rows:mid?1:3,cols:mid?1:2,flip:r()<.5,tint:[c*(.94+r()*.1),c,c*(.9+r()*.08)],surf:[.80,0,0,.16+.60*Math.max(0,f[1])*Math.min(1,r()*1.5+.2)]});}}
  // rowan berries in three bunches
- for(const [a,s] of [[2.55,1],[.62,1],[4.05,-1],[5.25,1],[1.7,-1]]){for(let i=0;i<13;i++){const p=on(a+(r()-.5)*.20,s*(.95+(r()-.5)*.9),1.40+r()*.16),q=.0088+r()*.0024,k=.8+r()*.3;pile.ball(p,q,8,6,'plain',[.62*k,.055*k,.035*k],SURF.berry);}}
+ for(const [a,s] of [[2.55,1],[.62,1],[4.05,-1],[5.25,1],[1.7,-1]]){for(let i=0;i<13;i++){const p=on(a+(r()-.5)*.20,s*(.95+(r()-.5)*.9),1.40+r()*.16),q=.0088+r()*.0024,k=.8+r()*.3;pile.ball(p,q,mid?5:8,mid?3:6,'plain',[.62*k,.055*k,.035*k],SURF.berry);}}
  // cones
  for(const [a,s] of [[2.2,1],[.95,1],[.70,-1],[2.42,-1],[4.55,1]]){const c=on(a,s*1.12,1.34),f=out(a,s*1.12),g=unit(add(mul(f,.8),mul(along(a),.75)));const side=unit(cross(g,[.2,.3,.9])),up=cross(side,g);
-  for(let i=0;i<46;i++){const q=i/46,w=i*2.39996,R2=.0215*Math.sin(Math.min(1,q*.92+.12)*Math.PI)**.75,d=add(mul(side,Math.cos(w)),mul(up,Math.sin(w))),root=add(c,add(mul(g,q*.056-.02),mul(d,R2*.45))),k=.55+q*.35+r()*.15;
+  for(let i=0;i<46;i++){const q=i/46,w=i*2.39996,R2=.0215*Math.sin(Math.min(1,q*.92+.12)*Math.PI)**.75,d=add(mul(side,Math.cos(w)),mul(up,Math.sin(w))),root=add(c,add(mul(g,q*.056-.02),mul(d,R2*.45))),k=.55+q*.35+r()*.15;if(mid&&i%3)continue;
    pile.card(root,add(mul(d,.85),mul(g,.42)),add(mul(g,1),mul(d,-.25)),.0145,.0165,'plain',{rows:1,cols:1,bend:.25,tint:[.36*k,.235*k,.145*k],surf:[.8,0,0,.5*Math.max(0,d[1])]});}}
  if(bow)buildBow(pile,[C[0],C[1]-R-.01,C[2]],tube*1.45,r);
  // snow, lying where it falls: on the upper side of the ring only
- if(snow)for(let i=0;i<24;i++){const a=Math.PI/2+(i/23-.5)*2.25+(r()-.5)*.08,h=Math.max(.2,Math.sin(a)),z=(r()-.5)*tube*1.1;pile.snow([C[0]+Math.cos(a)*(R+tube*.86),C[1]+Math.sin(a)*(R+tube*.86)-.006,C[2]+z],.026+r()*.024,.013+.014*h*r(),.022+r()*.016,{seed:i+seed,seg:9,rings:4,rough:.45});}
+ if(snow)for(let i=0;i<24;i++){const a=Math.PI/2+(i/23-.5)*2.25+(r()-.5)*.08,h=Math.max(.2,Math.sin(a)),z=(r()-.5)*tube*1.1;pile.snow([C[0]+Math.cos(a)*(R+tube*.86),C[1]+Math.sin(a)*(R+tube*.86)-.006,C[2]+z],.026+r()*.024,.013+.014*h*r(),.022+r()*.016,{seed:i+seed,seg:mid?6:9,rings:mid?2:4,rough:.45});}
  if(hang){pile.tube([[0,.012,0],[0,-.045,.004],[0,C[1]+R+tube,0]],.0042,6,'rope',{surf:SURF.rope,along:3,tint:[.8,.72,.6]});
   // the short chain the lantern hangs on
   for(let i=0;i<3;i++){const y=C[1]+R-tube*.7-.012-i*.017,ring=[];for(let j=0;j<10;j++){const a=j/10*TAU;ring.push(i%2?[Math.cos(a)*.006,y+Math.sin(a)*.0105,0]:[0,y+Math.sin(a)*.0105,Math.cos(a)*.006]);}pile.tube(ring,.0019,5,'iron',{surf:SURF.iron,closed:true,tint:[.6,.58,.56]});}}
@@ -159,11 +159,15 @@ export function buildBow(pile,at,z0,r,scale=1){
 }
 
 /* ---- loose hay in a heap, for the herd ---- */
-export function buildHayHeap(pile,{seed=1,rx=1.15,ry=.52,rz=.95,stalks=1500,cards=130}={}){
- const r=randomOf(seed*331),top=(x,z)=>{const q=Math.hypot(x/rx,z/rz);return q>=1?0:ry*Math.pow(1-q*q,.8)*(.80+.40*lump(x*2.2+seed,3,z*2.2));};
- pile.grid(12,30,(q,w)=>{const a=w*TAU,R=q*.99,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z)*.93-.03,e=.05,nx=top(x-e,z)-top(x+e,z),nz=top(x,z-e)-top(x,z+e),ping=t=>{const m=((t%2)+2)%2;return m>1?2-m:m;};pile.at([x,h,z],unit([nx,2*e,nz]),ping(x*1.1+3),ping(z*1.1+3),'hay',[1.04,.94,.74],SURF.hay);},true);
- for(let i=0;i<cards;i++){const a=r()*TAU,R=Math.sqrt(r())*1.04,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z),d=r()*TAU,s=.34+r()*.28,k=.82+r()*.34;pile.card([x-Math.cos(d)*s*.5,h+.006+r()*.03,z-Math.sin(d)*s*.5],[Math.cos(d),(r()-.4)*.35,Math.sin(d)],[Math.cos(a)*R*.5,1,Math.sin(a)*R*.5],s,s,'wisp',{bend:-.10+r()*.24,cup:.1,rows:2,cols:2,tint:[k*1.08,k*.99,k*.80],surf:[.93,0,0,.05]});}
- for(let i=0;i<stalks;i++){const a=r()*TAU,R=Math.sqrt(r())*1.10,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z),d=r()*TAU,l=.12+r()*.26,e=(r()-.25)*.5,k=.75+r()*.5,A=[x,h+.004,z],B=[x+Math.cos(d)*l*Math.cos(e),Math.max(.008,h+Math.sin(e)*l),z+Math.sin(d)*l*Math.cos(e)];pile.stalk(A,B,.0016+r()*.0014,[k,k*.96,k*.85],.01);}
+export function buildHayHeap(pile,{seed=1,rx=1.15,ry=.56,rz=.98,stalks=1150,cards=250,far=false}={}){
+ const r=randomOf(seed*331),top=(x,z)=>{const q=Math.hypot(x/rx,z/rz);return q>=1?0:ry*Math.pow(1-q*q,.72)*(.80+.40*lump(x*2.2+seed,3,z*2.2));};
+ // the heart of the heap lies in its own shade, so a gap between the stalks looks deep
+ pile.grid(far?5:9,far?14:22,(q,w)=>{const a=w*TAU,R=q*.99,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z)*.93-.03,e=.05,nx=top(x-e,z)-top(x+e,z),nz=top(x,z-e)-top(x,z+e),ping=t=>{const m=((t%2)+2)%2;return m>1?2-m:m;};pile.at([x,h,z],unit([nx,2*e,nz]),ping(x*1.6+3),ping(z*1.6+3),'hay',far?[1.35,1.22,.86]:[.80,.68,.44],[.97,0,0,.02]);},true);
+ for(let i=0;i<cards;i++){const a=r()*TAU,R=Math.sqrt(r())*1.03,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z),d=r()*TAU,s=.36+r()*.30,k=.80+r()*.42,g=r(),steep=(r()-.45)*.45;
+  if(far&&i%3)continue;pile.card([x-Math.cos(d)*s*.5,h+.004+r()*.035,z-Math.sin(d)*s*.5],[Math.cos(d),steep,Math.sin(d)],[Math.cos(a)*R*.7,1,Math.sin(a)*R*.7],s*1.15,s,'wisp',{bend:-.12+r()*.22,cup:.12,rows:far?1:2,cols:far?1:2,tint:[k*(1.62-g*.22),k*(1.48+g*.06),k*(1.02-g*.10)],surf:[.94,0,0,.03]});}
+ for(let i=0;i<stalks;i++){const a=r()*TAU,R=Math.sqrt(r())*1.12,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z),d=r()*TAU,l=.13+r()*.28,e=(r()-.25)*.55,k=1.1+r()*.75,w=.0020+r()*.0016,A=[x,h+.008,z],B=[x+Math.cos(d)*l*Math.cos(e),Math.max(.008,h+Math.sin(e)*l),z+Math.sin(d)*l*Math.cos(e)];if(far&&i%8)continue;pile.stalk(A,B,far?w*1.8:w,[k,k*.95,k*.72],.012);}
+ // a little fresh snow has fallen on it, where it is flattest
+ for(let i=0;i<9;i++){const a=r()*TAU,R=r()*.62,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R;pile.snow([x,top(x,z)+.012,z],.10+r()*.13,.022+r()*.018,.09+r()*.11,{seed:seed+i*5,seg:far?6:11,rings:far?1:4,rough:.5,low:-.4});}
  return pile;
 }
 
@@ -185,6 +189,22 @@ export function buildSledge(pile){
  for(let i=0;i<9;i++)for(const s of [-1,1])pile.snow([-.95+i*.235,.815,s*(W+.10)],.13,.014,.017,{seed:i*3+s,seg:8,rings:3,rough:.4});
  return pile;
 }
+
+/* Several pictures of one thing in one geometry: the fine one, the ones for further away, and
+   last a simple body that only throws the shadow. Which part is drawn is chosen just before
+   drawing, so it stays one draw and a shadow of twenty thousand stalks costs a few triangles. */
+export function layered(T,piles){
+ const all=new Pile(),parts=[];for(const q of piles){const first=all.count,start=all.i.length;for(const k of ['p','n','u','c','s'])for(let i=0;i<q[k].length;i++)all[k].push(q[k][i]);for(let i=0;i<q.i.length;i++)all.i.push(q.i[i]+first);parts.push([start,q.i.length]);}
+ const g=all.geometry(T);g.userData.parts=parts;g.setDrawRange(...parts[0]);return g;
+}
+export function layers(mesh,{far=[]}={}){
+ const g=mesh.geometry,parts=g.userData.parts,shade=parts[parts.length-1];
+ mesh.onBeforeRender=(r,s,cam)=>{let k=0;if(far.length){const e=mesh.matrixWorld.elements,c=cam.matrixWorld.elements,d=Math.hypot(e[12]-c[12],e[13]-c[13],e[14]-c[14]);while(k<far.length&&d>far[k])k++;}g.setDrawRange(...parts[k]);};
+ mesh.onBeforeShadow=()=>g.setDrawRange(...shade);mesh.onAfterShadow=()=>g.setDrawRange(...parts[0]);return mesh;
+}
+/* The simple bodies. */
+export function shadeFir(p,height){p.grid(6,9,(q,w)=>{const a=w*TAU,R=q===0?0:(height*.30*Math.pow(q,.85)+.05)*(Math.round(q*6)%2?.72:1);p.at([Math.cos(a)*R,height*(1-q)+.25*q,Math.sin(a)*R],[Math.cos(a),.4,Math.sin(a)],.5,.5,'plain');});return p;}
+export function shadeHay(p){p.grid(3,12,(q,w)=>{const a=w*TAU;p.at([Math.cos(a)*1.12*q,.54*Math.pow(1-q*q,.7),Math.sin(a)*.95*q],[0,1,0],.5,.5,'plain');},true);return p;}
 
 /* ================= materials ================= */
 let shared=null;
@@ -243,27 +263,29 @@ export function createFeastMaterials(T,{colour,relief}){
   float fl=vLit.x*(.90+.07*sin(uTime*9.+vLit.y*40.)+.05*sin(uTime*23.+vLit.y*90.));
   vec2 q=(vPane-vec2(.5,.52))*vec2(1.15,1.); float g=exp(-dot(q,q)*5.5);
   totalEmissiveRadiance+=mix(vec3(1.,.36,.08),vec3(1.,.72,.36),g)*(.55+3.0*g)*fl;
-  diffuseColor.a=clamp(diffuseColor.a+.16+.52*g*vLit.x,0.,.96);`);};
- glass.customProgramCacheKey=()=>'wreath-road-glass-1';
+  // from close by one looks through the pane at the candle
+  float wrBy=1.-smoothstep(1.2,5.5,length(vViewPosition));totalEmissiveRadiance*=1.-.62*wrBy;
+  diffuseColor.a=clamp(diffuseColor.a+.16+.52*g*vLit.x*(1.-.72*wrBy),0.,.96);`);};
+ glass.customProgramCacheKey=()=>'wreath-road-glass-2';
  return {uTime,uWarm,uDark,standing,hanging,plain,glass,make,dispose(){for(const m of [standing,hanging,plain,glass])m.dispose();}};
 }
 
 /* ---- a feast fir for a village square: real branches, straw stars, little lanterns.
    Returns where its lights are, so the shared shine can sit on them. ---- */
-export function buildFir(pile,{seed=1,height=4.2,tiers=23}={}){
+export function buildFir(pile,{seed=1,height=4.2,tiers=23,far=false}={}){
  const r=randomOf(seed*613),lamps=[],R0=height*.30;
  const trunk=[];for(let i=0;i<=8;i++){const q=i/8;trunk.push([Math.sin(q*3+seed)*.02,-.3+q*(height+.12),Math.cos(q*2.3)*.02]);}pile.tube(trunk,q=>.075*(1-q)+.010,9,'bark',{surf:SURF.bark,along:2,tint:[.7,.68,.66]});
  for(let t=0;t<tiers;t++){const q=t/(tiers-1),y=.42+q*(height-.50),reach=R0*Math.pow(1-q,.80)+.13,n=Math.max(6,Math.round(11-4*q)),droop=.36-.72*q;
   for(let i=0;i<n;i++){const a=i/n*TAU+t*2.4+r()*.35,L=reach*(.84+r()*.3),d=[Math.cos(a),0,Math.sin(a)],side=[-d[2],0,d[0]],k=.62+r()*.34,frost=.22+.45*r();
    // a branch: one long spray, two or three shorter ones growing out of it, and a drooping skirt
    const tip=j=>[d[0]*L*j,y-droop*L*j*j*.8+.05*j,d[2]*L*j];
-   pile.card([d[0]*.03,y+.03,d[2]*.03],[d[0],-droop*.55+.08,d[2]],[0,1,0],L*.62,L*1.04,'fir',{bend:-.18*droop,cup:.16,rows:4,cols:2,flip:r()<.5,tint:[k*.94,k,k*.90],surf:[.82,0,0,frost]});
-   for(const s of [-1,1]){const b=tip(.34+r()*.16);pile.card(b,add(mul(d,.72),add(mul(side,s*.72),[0,-droop*.6,0])),[0,1,0],L*.40,L*.56,'fir',{bend:-.12,cup:.14,rows:3,cols:2,flip:r()<.5,tint:[k*.90,k*.96,k*.86],surf:[.82,0,0,frost]});}
-   if(r()<.8){const b=tip(.52);pile.card(b,[d[0]*.55,-.75,d[2]*.55],d,L*.36,L*.40,'fir',{bend:.14,cup:.2,rows:2,cols:2,tint:[k*.66,k*.72,k*.62],surf:[.84,0,0,.12]});}
-   if(r()<.62){const b=tip(.70);pile.snow([b[0],b[1]+.022,b[2]],L*.15,.022+.012*r(),L*.12,{seed:t*13+i,seg:8,rings:3,rough:.4});}
-   if((i+t*2)%4===0&&q<.96){const b=tip(.93);lamps.push([b[0],b[1]-.03,b[2]]);pile.ball([b[0],b[1]-.035,b[2]],.017,8,6,'plain',[1,.60,.22],[1,0,5.5,0],1.35);}
-   else if(r()<.30&&q<.9){const b=tip(.86),c=[b[0],b[1]-.10,b[2]];for(let p=0;p<8;p++){const w=p/8*TAU;pile.stalk(c,add(c,add(mul(side,Math.cos(w)*.055),[0,Math.sin(w)*.055,0])),.0028,[1.12,1.0,.78],0);}pile.tube([[b[0],b[1],b[2]],c],.0012,3,'rope',{surf:SURF.rope,cap:false});}
-   else if(r()<.22&&q<.85){const b=tip(.80);pile.ball([b[0],b[1]-.055,b[2]],.030,12,9,'plain',[.60,.05,.035],SURF.berry);}
+   pile.card([d[0]*.03,y+.03,d[2]*.03],[d[0],-droop*.55+.08,d[2]],[0,1,0],L*.62,L*1.04,'fir',{bend:-.18*droop,cup:.16,rows:far?1:4,cols:far?1:2,flip:r()<.5,tint:[k*.94,k,k*.90],surf:[.82,0,0,frost]});
+   for(const s of [-1,1]){const b=tip(.34+r()*.16);pile.card(b,add(mul(d,.72),add(mul(side,s*.72),[0,-droop*.6,0])),[0,1,0],L*.40,L*.56,'fir',{bend:-.12,cup:.14,rows:far?1:3,cols:far?1:2,flip:r()<.5,tint:[k*.90,k*.96,k*.86],surf:[.82,0,0,frost]});}
+   if(r()<.8){const b=tip(.52);pile.card(b,[d[0]*.55,-.75,d[2]*.55],d,L*.36,L*.40,'fir',{bend:.14,cup:.2,rows:far?1:2,cols:far?1:2,tint:[k*.66,k*.72,k*.62],surf:[.84,0,0,.12]});}
+   if(r()<.62){const b=tip(.70);pile.snow([b[0],b[1]+.022,b[2]],L*.15,.022+.012*r(),L*.12,{seed:t*13+i,seg:far?5:8,rings:far?1:3,rough:.4});}
+   if((i+t*2)%4===0&&q<.96){const b=tip(.93);lamps.push([b[0],b[1]-.03,b[2]]);pile.ball([b[0],b[1]-.035,b[2]],.017,far?4:8,far?2:6,'plain',[1,.60,.22],[1,0,5.5,0],1.35);}
+   else if(r()<.30&&q<.9){const b=tip(.86),c=[b[0],b[1]-.10,b[2]];for(let p=0;p<(far?0:8);p++){const w=p/8*TAU;pile.stalk(c,add(c,add(mul(side,Math.cos(w)*.055),[0,Math.sin(w)*.055,0])),.0028,[1.12,1.0,.78],0);}pile.tube([[b[0],b[1],b[2]],c],.0012,3,'rope',{surf:SURF.rope,cap:false});}
+   else if(r()<.22&&q<.85){const b=tip(.80);pile.ball([b[0],b[1]-.055,b[2]],.030,far?5:12,far?3:9,'plain',[.60,.05,.035],SURF.berry);}
   }}
  // a straw star on top
  const c=[0,height+.02,0];for(let p=0;p<16;p++){const w=p/16*TAU,l=p%2?.11:.19;for(let j=0;j<3;j++)pile.stalk(add(c,[0,0,(j-1)*.007]),add(c,[Math.cos(w)*l,Math.sin(w)*l+.12,(j-1)*.012]),.0042,[1.2,1.05,.80],0);}lamps.push([0,height+.14,0]);

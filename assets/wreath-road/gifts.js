@@ -26,12 +26,13 @@ export function createGifts({G,lamp,shared}){
  }
  const attach=(m,bone,mesh)=>{m.root.add(mesh);mesh.updateWorldMatrix(true,false);bone.attach(mesh);return mesh;};
  function neckWreath(m){
-  const b1=m.bone('neck_01_014'),b3=m.bone('neck_03_016');if(!b1||!b3)return null;const k=1/m.scale,a=m.at(b1),z=m.at(b3),dir=z.clone().sub(a).normalize(),c=a.clone().lerp(z,.52),side=new T.Vector3(1,0,0),up=new T.Vector3().crossVectors(dir,side).normalize();if(up.y<0)up.negate();
-  // the slice leans: high at the crest, low at the chest, as a loose wreath would lie
-  const lean=.34;dir.multiplyScalar(Math.cos(lean)).addScaledVector(up,Math.sin(lean)).normalize();up.crossVectors(dir,side).normalize();if(up.y<0)up.negate();
+  const b1=m.bone('neck_01_014'),b3=m.bone('neck_03_016');if(!b1||!b3)return null;const k=1/m.scale,a=m.at(b1),z=m.at(b3),rise=Math.atan2(z.y-a.y,z.z-a.z),side=new T.Vector3(1,0,0);
+  // A loose wreath does not stand square to the neck: it rests low on the crest and hangs down
+  // at the chest. A proud horse carries its neck upright, and there the wreath leans the most.
+  const lean=cl(rise-.38,.40,.72),c=a.clone().lerp(z,cl(.50-(rise-.8)*.35,.30,.52)),dir=new T.Vector3(0,Math.sin(lean),Math.cos(lean)),up=new T.Vector3(0,Math.cos(lean),-Math.sin(lean));
   const reach=outline(m,c,side,up,dir,.045*k,.50*k);if(!reach)return null;let R=0;for(let i=0;i<24;i++)R+=reach(i/24*TAU)/24;
   const tube=.047,ring=R/k+tube*.55,pile=new Art.Pile();Art.buildWreath(pile,{fine:true,seed:11,centre:[0,0,0],R:ring,tube,hang:false,snow:false,fir:Math.min(1.25,ring/.27)});
-  for(let i=0;i<pile.count;i++){const x=pile.p[i*3],y=pile.p[i*3+1],w=Math.atan2(y,x),d=Math.hypot(x,y)-ring,q=(reach(w)/k+tube*.55+d);pile.p[i*3]=Math.cos(w)*q;pile.p[i*3+1]=Math.sin(w)*q;}
+  for(let i=0;i<pile.count;i++){const x=pile.p[i*3],y=pile.p[i*3+1],w=Math.atan2(y,x),d=Math.hypot(x,y)-ring,q=(reach(w)/k+tube*.55+d)+.045*Math.max(0,-Math.sin(w))**2;pile.p[i*3]=Math.cos(w)*q;pile.p[i*3+1]=Math.sin(w)*q;}
   const mesh=new T.Mesh(pile.geometry(T),cold);mesh.name='Wreath Road neck wreath';mesh.castShadow=true;mesh.receiveShadow=true;mesh.position.copy(c);mesh.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(side,up,new T.Vector3().crossVectors(side,up)));mesh.scale.setScalar(k);
   const low=c.clone().addScaledVector(up,reach(Math.PI/2)*.4);return attach(m,m.carrier(low)||b1,mesh);
  }
@@ -102,6 +103,6 @@ export function createGifts({G,lamp,shared}){
    if(worn?.lantern){swing(dt);}
    if(bell&&clock>moved){moved=clock+3;if(bellSite()?.key!==bell.site.key){takeBell();hangBell();}}
    if(bell&&(ring>.002||bell.swing.rotation.x)){ring*=Math.exp(-dt*1.5);bell.swing.rotation.x=ring>.002?Math.sin(clock*9)*.42*ring:0;}},
-  lampTaken:()=>!!worn?.lantern,get worn(){return worn;},get bell(){return bell;},remeasure(){clear();},
+  lampTaken:()=>!!worn?.lantern,get worn(){return worn;},measure:()=>measure(H.RIG()),get bell(){return bell;},remeasure(){clear();},
   dispose(){clear();takeBell();shine?.mesh.removeFromParent();shine?.dispose();mats?.dispose();cold?.dispose();}};
 }

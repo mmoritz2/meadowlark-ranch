@@ -28,15 +28,17 @@ export async function openFeast({G,lights,gifts,season}){
  const lit=p=>R.isLit(rec,p.q.id,p.i);
 
  /* ---- drawn in batches ---- */
- const NEAR=8,geo={},put=async(name,fn)=>{const pile=new Art.Pile();fn(pile);geo[name]=pile.geometry(T);await breathe();};
- await put('postNear',p=>Art.buildPost(p,{fine:true,seed:2}));await put('postFar',p=>Art.buildPost(p,{fine:false,seed:2}));
- await put('hangNear',p=>{Art.buildWreath(p,{fine:true,seed:5});});{const p=new Art.Pile();Art.buildWreath(p,{fine:true,seed:5});Art.buildLantern(p,{fine:true});geo.hangNear.dispose();geo.hangNear=p.geometry(T);await breathe();}
- await put('hangFar',p=>{Art.buildWreath(p,{fine:false,seed:5});Art.buildLantern(p,{fine:false});});await put('panes',p=>Art.buildPanes(p));
- function batch(geometry,material,count,cast){const a=new T.InstancedBufferAttribute(new Float32Array(count*4),4);a.setUsage(T.DynamicDrawUsage);geometry.setAttribute('lit',a);const m=new T.InstancedMesh(geometry,material,count);m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.castShadow=cast;m.receiveShadow=true;m.frustumCulled=false;m.raycast=()=>{};m.userData.collisionIgnore=true;m.userData.fineGroundCover=true;group.add(m);return m;}
- const all=posts.length,B={postNear:batch(geo.postNear,mats.standing,NEAR,true),postFar:batch(geo.postFar,mats.standing,all,false),hangNear:batch(geo.hangNear,mats.hanging,NEAR,true),hangFar:batch(geo.hangFar,mats.hanging,all,false),panes:batch(geo.panes,mats.glass,NEAR,false)};B.panes.renderOrder=4;
+ const FINE=2,NEAR=8,geo={},pile=fn=>{const p=new Art.Pile();fn(p);return p;};
+ const simplePost=pile(p=>Art.buildPost(p,{fine:false,seed:2})),simpleHang=pile(p=>{Art.buildWreath(p,{fine:false,seed:5});Art.buildLantern(p,{fine:false});});
+ geo.postNear=Art.layered(T,[pile(p=>Art.buildPost(p,{fine:true,seed:2})),simplePost]);await breathe();geo.postFar=simplePost.geometry(T);
+ geo.hangNear=Art.layered(T,[pile(p=>{Art.buildWreath(p,{fine:true,seed:5});Art.buildLantern(p,{fine:true});}),simpleHang]);await breathe();
+ geo.hangMid=Art.layered(T,[pile(p=>{Art.buildWreath(p,{fine:true,mid:true,seed:5});Art.buildLantern(p,{fine:true});}),simpleHang]);await breathe();
+ geo.hangFar=simpleHang.geometry(T);geo.panes=pile(p=>Art.buildPanes(p)).geometry(T);await breathe();
+ function batch(geometry,material,count,cast){const a=new T.InstancedBufferAttribute(new Float32Array(count*4),4);a.setUsage(T.DynamicDrawUsage);geometry.setAttribute('lit',a);const m=new T.InstancedMesh(geometry,material,count);m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.castShadow=cast;m.receiveShadow=true;m.frustumCulled=false;m.raycast=()=>{};m.userData.collisionIgnore=true;m.userData.fineGroundCover=true;if(cast)Art.layers(m);group.add(m);return m;}
+ const all=posts.length,B={postNear:batch(geo.postNear,mats.standing,NEAR,true),postFar:batch(geo.postFar,mats.standing,all,false),hangNear:batch(geo.hangNear,mats.hanging,FINE,true),hangMid:batch(geo.hangMid,mats.hanging,NEAR,true),hangFar:batch(geo.hangFar,mats.hanging,all,false),panes:batch(geo.panes,mats.glass,NEAR,false)};B.panes.renderOrder=4;
  for(const k in B)B[k].name='Wreath Road '+k;
  // the wreath on its way from the saddle to the hook
- const flyer=new T.Mesh(geo.hangNear,mats.plain);flyer.name='Wreath Road flying wreath';flyer.visible=false;flyer.castShadow=true;flyer.raycast=()=>{};group.add(flyer);
+ const flyer=Art.layers(new T.Mesh(geo.hangNear,mats.plain));flyer.name='Wreath Road flying wreath';flyer.visible=false;flyer.castShadow=true;flyer.raycast=()=>{};group.add(flyer);
  const glow=createGlow(T,{max:420,uTime:mats.uTime});group.add(glow.mesh);
  const pools=createPools(T,{spots:posts.map(p=>[p.hx,p.hz]),heightAt:ground,uTime:mats.uTime,uDark:glow.uDark});
  for(let k=0;k<posts.length;k++){pools.lay(k);if(k%6===5)await breathe();}pools.done();group.add(pools.mesh);
@@ -50,9 +52,9 @@ export async function openFeast({G,lights,gifts,season}){
  function lists(){
   const q=G.quality?.()||'high',near=q==='low'?2:q==='medium'?5:NEAR,reach=q==='low'?16:q==='medium'?24:34,see=q==='low'?130:230;listsAt={x:camera.position.x,z:camera.position.z};
   for(const p of posts)p.far=hyp(p.hx-listsAt.x,p.hz-listsAt.z);
-  const order=posts.slice().sort((a,b)=>a.far-b.far);let pn=0,pf=0,hn=0,hf=0;
-  order.forEach((p,k)=>{const close=k<near&&p.far<reach;if(p.far>see)return;place(close?B.postNear:B.postFar,close?pn++:pf++,p,false);if((lit(p)||p.burn>0)&&!p.flying)if(close){place(B.panes,hn,p,true);place(B.hangNear,hn++,p,true);}else place(B.hangFar,hf++,p,true);});
-  for(const [m,n] of [[B.postNear,pn],[B.postFar,pf],[B.hangNear,hn],[B.hangFar,hf],[B.panes,hn]]){m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;m.geometry.attributes.lit.needsUpdate=true;}
+  const order=posts.slice().sort((a,b)=>a.far-b.far);let pn=0,pf=0,hn=0,hm=0,hf=0,gn=0;
+  order.forEach((p,k)=>{const close=k<near&&p.far<reach;if(p.far>see)return;place(close?B.postNear:B.postFar,close?pn++:pf++,p,false);if((lit(p)||p.burn>0)&&!p.flying)if(close){place(B.panes,gn++,p,true);if(hn<FINE&&p.far<9.5)place(B.hangNear,hn++,p,true);else place(B.hangMid,hm++,p,true);}else place(B.hangFar,hf++,p,true);});
+  for(const [m,n] of [[B.postNear,pn],[B.postFar,pf],[B.hangNear,hn],[B.hangMid,hm],[B.hangFar,hf],[B.panes,gn]]){m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;m.geometry.attributes.lit.needsUpdate=true;}
  }
  let hintAt=null,hintGlow=0;
  function shine(){
