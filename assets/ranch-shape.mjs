@@ -120,7 +120,7 @@ const SOURCE=one(['shop','market','summon','season','weekly','club','photo','bre
 export const HORSE=obj({
  id:number,name:name('horse'),breed:one('breed'),colors:obj({body:hex,mane:hex}),coat:one('coat'),ability:one('ability'),
  horn:yes,rainbow:yes,wings:yes,dragon:yes,glow:yes,foal:yes,out:yes,painted:yes,bareback:yes,mutant:yes,egg:yes,newCoat:yes,variantFound:yes,fav:yes,stray:yes,rescueClover:yes,noName:yes,
- stats:STATS,sxp:map(one('stat'),num(99900)),level:int(50),xp:num(99900),bond:pct,bondDay:obj({date:day,n:num(1000)}),needs:obj({hunger:pct,thirst:pct,clean:pct,happy:pct}),
+ stats:map(one('stat'),num(10)),sxp:map(one('stat'),num(99900)),level:int(50),xp:num(99900),bond:pct,bondDay:obj({date:day,n:num(1000)}),needs:obj({hunger:pct,thirst:pct,clean:pct,happy:pct}),
  born:time,hatched:either(yes,time),eggLaid:time,eggWarm:int(99),eggWarmAt:time,stars:int(6),src:SOURCE,pers:one('pers'),sex:one(['m','f']),
  traits:set(one('trait'),5),trait:need(['id'],obj({id:one('classTrait'),lvl:int(3)})),prestige:need(['id'],obj({id:one('prestigeTrait'),lvl:int(3)})),traitHow:one(['fresh','levelled','mutated','inherited']),
  variant,

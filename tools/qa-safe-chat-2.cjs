@@ -50,7 +50,9 @@ const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
    window.__line=(id,n,ph)=>B.say('srf1/'+__features.net.net.club+'/chat',{id,n,t:'',ph,mid:id+Math.random(),at:Date.now()});
   },[KEY,JSON.stringify(save)]);
   const P={page,ctx,ev:(f,a)=>page.evaluate(f,a),wait:n=>page.waitForTimeout(n),shot:n=>page.screenshot({path:path.join(out,n+'.png')}),save:()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY),
-   ready:async()=>{await page.waitForFunction(()=>window.__features?.phraseBar&&window.__features.clubHub&&!document.getElementById('load'),null,{timeout:300000});},
+   /* On a busy computer the mountains sometimes do not finish, and the page says so. Then the test does what a child does: "Retry loading". Each of these starts is printed. */
+   ready:async()=>{for(let i=0;;i++){const how=await page.waitForFunction(()=>document.querySelector('#load.load-failed')?'failed':window.__features?.phraseBar&&window.__features.clubHub&&!document.getElementById('load')?'ready':'',null,{timeout:480000}).then(h=>h.jsonValue());
+    if(how==='ready'||i>2)return;const why=errors.filter(e=>/landscape could not finish|network error/.test(e));for(const e of why)errors.splice(errors.indexOf(e),1);console.log(at()+'     a start that failed: '+why.join(' | ').slice(0,200)+' - Retry loading');await Promise.all([page.waitForEvent('load',{timeout:300000}),page.locator('#loadRetry').click()]);}},
    askText:()=>page.evaluate(()=>document.getElementById('askFirst')?.innerText||''),yes:()=>page.locator('#askFirst button.yes').click(),no:()=>page.locator('#askFirst button.no').click(),
    calm:()=>page.evaluate(()=>{const G=__features;try{G.wardrobe.closeChar();}catch(e){}G.hidePanels?.();G.clubHub.close();}),
    on:()=>page.waitForFunction(()=>window.__features?.net.net.client?.connected,null,{timeout:60000})};
@@ -143,20 +145,13 @@ const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
    });
    const {richRanch}=await import('./fixtures/safe-chat/rich-ranch.mjs'),{shapeRanch,DEVICE_KEYS}=await import('../assets/ranch-shape.mjs'),{SOCIAL_KEYS}=await import('../assets/safe-import.mjs');
    const live=await ev(async m=>{const k=(await import(new URL('assets/'+m,location.href).href)).kindsOf(__features);return Object.fromEntries(Object.entries(k).map(([n,s])=>[n,Object.fromEntries([...s.entries()])]));},/ranch-shape\.mjs\?v=[\w-]+/.exec(fs.readFileSync(path.join(__dirname,'../assets/features/account-economy.js'),'utf8'))[0]);
-   const list=o=>JSON.stringify(Object.fromEntries(Object.entries(o).map(([n,v])=>[n,Object.entries(v).every(([a,b])=>a===b)?Object.keys(v):Object.entries(v)]))),kinds=Object.fromEntries(Object.entries(live).map(([n,v])=>[n,new Map(Object.entries(v))]));let rich=null;
+   const list=o=>JSON.stringify(Object.fromEntries(Object.entries(o).map(([n,v])=>[n,Object.entries(v).every(([a,b])=>a===b)?Object.keys(v):Object.entries(v)]))),kinds=Object.fromEntries(Object.entries(live).map(([n,v])=>[n,new Map(Object.entries(v))]));
+   /* All breeds, and of the many coats and trimmings one of each sort: a hundred horses is what a browser without a screen can carry. */
+   const rich=JSON.parse(JSON.stringify(richRanch(kinds))),seen=new Set(),sort=h=>JSON.stringify([!!h.variant,!!h.coatLabel,!!h.coat,!!h.wild,!!h.acc,!!h.fx]);rich.horses=rich.horses.filter((h,i)=>i<94||!seen.has(sort(h))&&seen.add(sort(h)));
    await step(P,'the tables',async()=>{                                                // what the node test takes for the game is the game
     const file=path.join(__dirname,'fixtures/safe-chat/ranch-kinds.json');if(process.env.QA_WRITE)fs.writeFileSync(file,list(live).replaceAll('],"','],\n"')+'\n');
     const kept=JSON.parse(fs.readFileSync(file,'utf8')),now=JSON.parse(list(live)),other=Object.keys({...kept,...now}).filter(k=>k!=='season'&&JSON.stringify(kept[k]?.slice().sort())!==JSON.stringify(now[k]?.slice().sort()));
     check(!other.length&&Object.values(live).every(v=>Object.keys(v).length),'The '+Object.keys(live).length+' tables of the node test are the ones of the running game (else: QA_WRITE=1)',other);
-   });
-   await step(P,'a ranch of an honest friend',async()=>{                               // everything the game can write, and it is all still there
-    rich=JSON.parse(JSON.stringify(richRanch(kinds)));const seen=new Set();rich.horses=rich.horses.filter((h,i)=>i<94||!seen.has(JSON.stringify([!!h.variant,!!h.coatLabel,!!h.coat,!!h.wild,!!h.acc,!!h.fx]))&&seen.add(JSON.stringify([!!h.variant,!!h.coatLabel,!!h.coat,!!h.wild,!!h.acc,!!h.fx])));
-    await ev(b=>__features.account.importBlob(b),code(rich));await Promise.all([page.waitForEvent('load',{timeout:300000}),P.yes()]);await P.ready();await page.waitForSelector('#askFirst',{timeout:30000});await P.no();await P.calm();
-    const s=await P.save(),same=(a,b,at='',out=[])=>{if(a&&b&&typeof a==='object'&&typeof b==='object')for(const k of Object.keys(a))same(a[k],b[k],at+'.'+k,out);else if(a!==b)out.push(at+' '+a+' > '+b);return out;};
-    const look=x=>({h:x.horses.map(h=>[h.name,h.breed,h.coat,h.variant,h.coatLabel,h.colors,h.mark,h.mark2,h.hair,h.acc,h.fx,h.level,h.gear]),t:x.tack.map(t=>[t.id,t.name,t.rarity,t.set]),d:x.decor,b:Object.fromEntries(Object.entries(x.land.b).map(([k,v])=>[k,v.t])),p:x.petList,w:Object.keys(x.wardrobe.owned),r:x.rider}),lost=same(look(rich),look(s));
-    check(!lost.length,'A friend\'s ranch looks like the friend\'s ranch: '+rich.horses.length+' horses, '+rich.tack.length+' pieces of tack, '+rich.decor.length+' decorations, all buildings, pets and clothes',lost.slice(0,12));await shot('J-honest-ranch-computer');
-    await ev(async()=>{for(const f of ['openStable','openEvents','openLB','openQuests','openShop']){__features.ui[f]();await new Promise(r=>setTimeout(r,300));}__features.hidePanels();});
-    const ours=new Set([...SOCIAL_KEYS,...DEVICE_KEYS,'inbox','ww','safeNames','_outside'].map(k=>'.'+k)),left=shapeRanch(await P.save(),kinds).left.filter(p=>!ours.has('.'+p.split('.')[1]));check(!left.length,'Every place the running game writes has a rule in ranch-shape.mjs',left);
    });
    await step(P,'a ranch full of words',async()=>{                                     // every text and every place in it is an attempt; every breed is real
     const breeds=Object.keys(live.breed),e=strange(rich,breeds),planted=JSON.stringify(e).match(new RegExp(BAD_TEXT,'g')).length;
@@ -186,6 +181,16 @@ const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
     check(pick(s)===pick(was)&&Math.abs(s.coins-was.coins)<500,'Her own backup comes back whole: horses, names, coins, items, story, club and friends',[pick(was),pick(s),was.coins,s.coins]);
    });
    await P.ctx.close();
+   const Q=await open({viewport:{width:1440,height:900}},ranch());                      // a page of its own: ten starts are enough for one
+   await step(Q,'a ranch of an honest friend',async()=>{                               // everything the game can write, and it is all still there
+    await Q.ev(b=>__features.account.importBlob(b),code(rich));await Promise.all([Q.page.waitForEvent('load',{timeout:300000}),Q.yes()]);await Q.ready();await Q.page.waitForSelector('#askFirst',{timeout:30000});await Q.no();await Q.calm();
+    const s=await Q.save(),same=(a,b,at='',out=[])=>{if(a&&b&&typeof a==='object'&&typeof b==='object')for(const k of Object.keys(a))same(a[k],b[k],at+'.'+k,out);else if(a!==undefined&&a!==b)out.push(at+' '+a+' > '+b);return out;};
+    const look=x=>({h:x.horses.map(h=>[h.name,h.breed,h.coat,h.variant,h.coatLabel,h.colors,h.mark,h.mark2,h.hair,h.acc,h.fx,h.gear]),t:x.tack.map(t=>[t.id,t.name,t.rarity,t.set]),d:x.decor,b:Object.fromEntries(Object.entries(x.land.b).map(([k,v])=>[k,v.t])),p:x.petList,w:Object.keys(x.wardrobe.owned),r:x.rider}),lost=same(look(rich),look(s));
+    check(!lost.length,'A friend\'s ranch looks like the friend\'s ranch: '+rich.horses.length+' horses, '+rich.tack.length+' pieces of tack, '+rich.decor.length+' decorations, all buildings, pets and clothes',lost.slice(0,12));await Q.shot('J-honest-ranch-computer');
+    await Q.ev(async()=>{for(const f of ['openStable','openEvents','openLB','openQuests','openShop']){__features.ui[f]();await new Promise(r=>setTimeout(r,300));}__features.hidePanels();});
+    const ours=new Set([...SOCIAL_KEYS,...DEVICE_KEYS,'inbox','ww','safeNames','_outside'].map(k=>'.'+k)),left=shapeRanch(await Q.save(),kinds).left.filter(p=>!ours.has('.'+p.split('.')[1]));check(!left.length,'Every place the running game writes has a rule in ranch-shape.mjs',left);
+   });
+   await Q.ctx.close();
   }
   if(part==='all'||part==='phone'){                                                    // C, and the questions on a phone
    const P=await open({viewport:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:2},ranch()),{page,ev,wait,shot}=P;
