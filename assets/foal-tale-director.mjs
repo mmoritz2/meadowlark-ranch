@@ -55,13 +55,21 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  };})();
  // ---- the camera, only while a scene asks for it
  const cam=(()=>{let shot=null,k=1,len=1,fromEye=V(),fromAt=V(),eye=V(),at=V(),fov=55,fromFov=55,out=false,raw=false,live=false,fresh=true;const base={eye:V(),at:V(),fov:55},dir=V(),seen=V(),o={eye:V(),at:V(),fov:50};
+  // A tree between the eye and what it looks at: the eye steps softly aside, and back when the tree is past.
+  let aside=0,wish=0,trunkT=0;const trunks=[];
+  function round(dt,cut){
+   const dx=eye.x-at.x,dz=eye.z-at.z,L=Math.hypot(dx,dz);if((trunkT-=dt)<0||cut){trunkT=.4;trunks.length=0;for(const c of W.colliders||[])if(c.height>2.5&&Math.hypot(c.x-at.x,c.z-at.z)<16)trunks.push(c);}
+   const px=-dz/(L||1),pz=dx/(L||1),free=s=>{const vx=dx+px*s,vz=dz+pz*s,q=vx*vx+vz*vz||1;for(const c of trunks){const t=Math.min(1,((c.x-at.x)*vx+(c.z-at.z)*vz)/q);if(t>.1&&Math.hypot(at.x+vx*t-c.x,at.z+vz*t-c.z)<Math.min(c.r||.6,.75)+.2)return false;}return true;};
+   if(L<1.2||L>13||free(0))wish=0;else if(!wish||!free(wish))wish=[.7,-.7,1.4,-1.4,2.2,-2.2,3.1,-3.1,4.2,-4.2].find(free)||0;
+   aside=cut?wish:aside+(wish-aside)*(1-Math.exp(-dt*(wish?3:1.4)));if(Math.abs(aside)>.004){eye.x+=px*aside;eye.z+=pz*aside;}
+  }
   G.on('camera',c=>{
    const C=G.camera;if(!shot&&!out){live=false;return false;}const cl=document.body?.classList;if(cl?.contains('se-ov-open')||cl?.contains('fpv')||G.photoPause)return false;
    base.eye.copy(C.position);C.getWorldDirection(dir);base.at.copy(C.position).addScaledVector(dir,5);base.fov=55;
    if(!live){eye.copy(base.eye);at.copy(base.at);fov=C.fov;fromEye.copy(eye);fromAt.copy(at);fromFov=fov;live=true;if(len<.02)k=1;}
    const dt=Math.min(c?.dt||.016,.1);k=Math.min(1,k+dt/Math.max(.001,len));let target=base;if(shot){o.fov=46;const r=shot(clock,o)||o;target=r;}
    const e=smooth(k);eye.lerpVectors(fromEye,target.eye,e);at.lerpVectors(fromAt,target.at,e);fov=mix(fromFov,target.fov||50,e);
-   if(shot&&!raw&&!inside(at.x,at.z)&&!inside(eye.x,eye.z)){try{seen.copy(at);seen.y=Math.max(at.y,floor(at.x,at.z)+.35);W.followCamera?.resolve?.(seen,eye,eye);}catch(x){}}
+   if(shot&&!raw&&!inside(at.x,at.z)&&!inside(eye.x,eye.z)){round(dt,fresh);fresh=false;try{seen.copy(at);seen.y=Math.max(at.y,floor(at.x,at.z)+.35);W.followCamera?.resolve?.(seen,eye,eye);}catch(x){}}
    const low=floor(eye.x,eye.z)+.16;if(shot&&eye.y<low&&!raw)eye.y=low;
    C.position.copy(eye);C.lookAt(at);if(Math.abs(C.fov-fov)>.02){C.fov=fov;C.updateProjectionMatrix();}
    if(out&&k>=1){out=false;live=false;if(C.fov!==55){C.fov=55;C.updateProjectionMatrix();}}
@@ -69,7 +77,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   });
   return {
    /** fn(t,o) writes o.eye, o.at and o.fov. sec: how long the camera takes to get there; 0 is a cut. */
-   to(fn,sec=1.8,opt={}){fromEye.copy(eye);fromAt.copy(at);fromFov=fov;if(!live&&G.camera){const d=V();G.camera.getWorldDirection(d);fromEye.copy(G.camera.position);fromAt.copy(G.camera.position).addScaledVector(d,5);fromFov=G.camera.fov;}shot=fn;raw=!!opt.raw;out=!fn;k=sec<.02?1:0;len=sec;},
+   to(fn,sec=1.8,opt={}){fromEye.copy(eye);fromAt.copy(at);fromFov=fov;if(!live&&G.camera){const d=V();G.camera.getWorldDirection(d);fromEye.copy(G.camera.position);fromAt.copy(G.camera.position).addScaledVector(d,5);fromFov=G.camera.fov;}shot=fn;raw=!!opt.raw;out=!fn;k=sec<.02?1:0;len=sec;fresh=sec<.02;},
    free(sec=1.4){if(shot||out)cam.to(null,sec);},drop(){shot=null;out=false;live=false;},get on(){return !!shot;},eye,at
   };})();
  // ---- the player herself

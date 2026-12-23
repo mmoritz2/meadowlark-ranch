@@ -90,7 +90,7 @@ export const SCENES_B={
   lamp(C){const h=C.G.horse.player.rider?.rig?.bones?.hand_l,l=C.props.lantern();if(h)C.props.carry(l,h,C.V(0,-.20,0),'up');else{l.position.set(C.me.x,C.me.y+.8,C.me.z);}},
   /* On top: chalk in the moonlight, a white mare, and the little one beside you. */
   async top(C,i){
-   const t=P.top,h=t.heading,M=C.mother,f=await bring(C,3,{...from(t,h,-.4,-1.6),heading:h});f.mood({fear:0,joy:.7});f.look(M.pos,1);C.me.place(t.x,t.z,h);for(let k=0;k<13;k++){const a=from(t,h,1.2+k*.72,((k*7)%5-2)*.55);C.props.hoofprint(a.x,a.z,h+PI+((k*3)%4-1.5)*.22,1.9);}
+   const t=P.top,h=t.heading,M=C.mother,f=await bring(C,3,{...from(t,h,-.4,-1.6),heading:h});f.mood({fear:0,joy:.7});f.look(M.pos,1);C.me.place(t.x,t.z,h);for(let k=0;k<13;k++){const a=from(t,h,1.2+k*.72,((k*7)%5-2)*.55);C.props.hoofprint(a.x,a.z,h+PI+((k*3)%4-1.5)*.22,1.9,true);}
    const g=from(t,h,i>2?1.9:10.5,i>2?.9:.2);await C.ready(M);C.put(M,g.x,g.z,h+PI+(i>2?.5:0));M.show(true);M.look(C.head(),1);if(i>3){C.hands.set({sit:1},true);f.act('lie').catch?.(()=>{});C.props.turf(...Object.values(SCENES_B.hill.eye())).userData.clear(1);M.act('restHead').catch?.(()=>{});}
    if(i===3)C.props.turf(...Object.values(SCENES_B.hill.eye())).userData.clear(0);C.cam.to(SCENES_B.hill.wide(C),0);
   },
