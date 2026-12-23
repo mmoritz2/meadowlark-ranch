@@ -110,7 +110,10 @@ export function buildLantern(pile,{fine=true,snow=true}={}){
  pile.tube([[0,roof+.028,0],[0,roof+.052,0]],.021,12,'iron',{surf:tin,tint:mul(tc,.7)});
  pile.grid(3,12,(q,c)=>{const a=c*TAU,R=q*.034;pile.at([Math.cos(a)*R,roof+.066-q*q*.017,Math.sin(a)*R],unit([Math.cos(a)*q,1,Math.sin(a)*q]),c,q,'iron',tc,tin);},true);
  const ring=[];for(let i=0;i<20;i++){const a=i/20*TAU;ring.push([Math.cos(a)*.021,top+.004+Math.sin(a)*.021,0]);}pile.tube(ring,.0032,6,'iron',{surf:SURF.brass,tint:[.86,.62,.30],closed:true});
- if(snow){pile.snow([.004,roof+.066,0],.030,.017,.030,{seed:4,seg:12,rings:5,rough:.2});for(const [a,s] of [[.2,1],[1.9,.8],[3.3,1.05],[4.7,.75]])pile.snow([Math.cos(a)*.062,roof+.006,Math.sin(a)*.062],.036*s,.012,.030*s,{seed:9+a*3,seg:9,rings:4,rough:.35});}
+ if(snow){pile.snow([.004,roof+.066,0],.030,.017,.030,{seed:4,seg:12,rings:5,rough:.2});
+   // and a coat on the four slopes, close to the metal, with an uneven lower edge
+   pile.grid(5,24,(q,c)=>{const a=c*TAU,x=Math.cos(a),z=Math.sin(a),end=.68+.15*Math.sin(a*2+.7)+.07*Math.sin(a*5+2),k=.08+q*(end-.08),R=(.026+Math.pow(k,1.55)*.084)*.7071/Math.max(Math.abs(x),Math.abs(z)),y=roof+.030-k*.056+.010*Math.sin(k*Math.PI)+.0125*Math.pow(1-q*q*q,.6)-.0015;
+    pile.at([x*R,y,z*R],unit([x*(.45+q*.9),1,z*(.45+q*.9)]),.5+x*R*5,.5+z*R*5,'snow',[1,1,1],SURF.snow);},true);}
  // wax and flame
  pile.tube([[0,floor+.012,0],[0,floor+.05,0],[0,floor+.078,0]],q=>.0175-.002*q,12,'plain',{surf:SURF.candle,tint:[1,.80,.52],shape:(q,k)=>.93+.12*lump(k*9,q*3,2)});
  const fl=[];for(let i=0;i<=7;i++)fl.push([0,floor+.081+i/7*.034,0]);pile.tube(fl,q=>.0068*Math.sin(Math.min(1,q*1.05+.10)*Math.PI)**.8*(1-.42*q)+.0002,8,'plain',{surf:SURF.flame,tint:[1,.62,.22],cap:false});
