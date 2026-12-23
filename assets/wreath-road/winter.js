@@ -71,6 +71,8 @@ const GROUND='float amber  = 1.0-smoothstep(86.0,132.0,',COVER=`
 // What the new valley lays over the ground (needles, the worn way, flower flecks) lies under the snow too.
 const VALLEY=['vec2 valleySlope=vec2(0.0);float valleyBare=0.0;','surface*=1.0-wetWeather*.10*valleyBare;'];
 const KEEP=/wreath road|horse|native far|rider|groom|\bskin|\bhair|\bmane|\btail|\btack|saddle|bridle(?!way)|water|river|lake|pond|pool|falls|cascade|foam|glass|window|flame|\blamps?\b|lantern|bulb|\bsky|cloud|\bstars?\b|\bmoon|\bsun\b|\bsigns?\b|label|\bplate|banner|bunting|\bflags?\b|\bnpc|people|resident|villager|dragon|\bwings?\b|feather|\bfish|\bbirds?\b|critter|\bhens?\b|\bpets?\b|\blamb|\bdeer|ember|\bfire\b|glow|\brain|snow|indoor|interior|inside|bedding|straw|floor|balloon|painted board/i;
+// Summer flowers and petals lie under the snow.
+const UNDER=/flora_petal|Seeded pasture flower clumps|Modelled meadow lupins|Trail garden \| gazania|Larkgate Valley \| (?:far )?flowers/;
 export function letItSnow(G){
  const T=G.THREE,C=T.ShaderChunk;if(C.wreathSnow)return null;C.wreathSnow=true;C.normal_fragment_maps+=CHUNK;C.clipping_planes_pars_fragment+=PARS;
  // one number for all of them: a typed array is handed on as it is when a shader takes its uniforms
@@ -83,7 +85,7 @@ export function letItSnow(G){
   const own=Object.prototype.hasOwnProperty.call(K.prototype,'copy')&&K.prototype.copy;if(!own)continue;
   K.prototype.copy=function(from){own.call(this,from);const d=from.defines;if(d?.FEAST_SNOW!=null){this.defines=this.defines||{};for(const k of ['FEAST_SNOW','FEAST_GRASS','FEAST_LEAF','FEAST_TRACK','FEAST_VIEW','FEAST_FLOOR'])if(d[k]!=null)this.defines[k]=d[k];}return this;};
  }
- const seen=new Set(),report={ground:[],grass:[],leaf:[],track:[],view:[],floor:[],hard:[],kept:[],own:0,late:[],pass};
+ const seen=new Set(),report={ground:[],grass:[],leaf:[],track:[],view:[],floor:[],hard:[],kept:[],under:[],own:0,late:[],pass};
  const compiled=m=>{try{return !!G.renderer?.properties?.get(m)?.currentProgram;}catch(e){return false;}};
  // Whatever was already drawn before its turn came is dressed afterwards, one piece at a time.
  const late=[],next=()=>{const e=late.shift();if(!e)return;if(e[1].defines?.FEAST_SNOW==null)dress(...e);if(late.length)setTimeout(next,140);};
@@ -93,6 +95,7 @@ export function letItSnow(G){
   G.scene.traverse(o=>{if(o.isSkinnedMesh)living.add(root(o));});
   (function walk(o){
    if(living.has(o)||/^Wreath Road/.test(o.name||''))return;
+   if(o.isMesh&&o.layers.mask&&UNDER.test(o.name||'')){o.layers.mask=0;report.under.push(o.name);}
    if((o.isMesh||o.isInstancedMesh)&&!o.isSkinnedMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m&&!seen.has(m)){seen.add(m);if(m.defines?.FEAST_SNOW!=null)report.own++;else if(!loading&&compiled(m)){report.late.push(m.name||o.name||'?');late.push([o,m]);if(late.length===1)setTimeout(next,600);}else dress(o,m);}
    for(const c of o.children)walk(c);
   })(G.scene);
