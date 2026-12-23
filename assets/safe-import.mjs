@@ -53,17 +53,18 @@ const count=(v,most)=>typeof v==='number'&&Number.isFinite(v)?Math.max(0,Math.mi
 export const ranchFacts=s=>({horses:Array.isArray(s?.horses)?Math.min(999,s.horses.filter(isMap).length):0,coins:count(s?.coins,999999999),id:ourPlayerId(s?.pid)});
 
 const NUMBERS=['c','g','k','p','sp','dust','btok','tickets'];
-function parcel(r,game){
+function parcel(r,game,own){
  if(!isMap(r))return null;const o={};
  for(const k of NUMBERS)if(count(r[k],5000))o[k]=count(r[k],5000);
  if(isMap(r.items)){const items={};for(const k of Object.keys(r.items).slice(0,40))if(game.food?.(k)&&count(r.items[k],500))items[k]=count(r.items[k],500);if(Object.keys(items).length)o.items=items;}
+ if(own)for(const k of ['gear','pet','emote','bag','scroll'])if(typeof r[k]==='number'?count(r[k],5000):typeof r[k]==='string'&&r[k]&&ID.test(r[k])&&!links(r[k]))o[k]=r[k];      // a present she has not opened yet
  return Object.keys(o).length?o:null;
 }
-function letters(rows,game){
+function letters(rows,game,own){
  const out=[],ids=new Set();
  for(const l of Array.isArray(rows)?rows.slice(-60):[]){
   if(!isMap(l)||typeof l.id!=='string'||!/^[A-Za-z0-9.-]{1,48}$/.test(l.id)||ids.has(l.id))continue;ids.add(l.id);
-  const known=game.letter?.(l.id),r=known?known.r||null:parcel(l.r,game),claimed=l.claimed?count(l.claimed,9e15)||1:false;
+  const known=game.letter?.(l.id),r=known?known.r||null:parcel(l.r,game,own),claimed=l.claimed?count(l.claimed,9e15)||1:false;
   if(!known&&!r)continue;                                                       // words only, and not ours: nothing is left of it
   out.push({id:l.id,t:count(l.t,Date.now()),from:known?.from||'Meadowlark Ranch',title:known?.title||'A parcel for the ranch',body:known?.body||'',r,open:known?.open||null,claimed});
  }
@@ -91,7 +92,7 @@ export function cleanImport(from,{here=null,own=false,game={},knowsStop=()=>fals
   for(const k of Object.keys(v).slice(0,20000)){if(BAD_KEY.test(k)||k.length>160||!ID.test(k)&&!ID.test(k.replace(DAY_IN,''))&&!ours(k)||links(k)||!own&&dials(k))continue;const x=clean(v[k],k,isMap(like)&&Object.hasOwn(like,k)?like[k]:undefined,depth+1);if(x!==undefined)o[k]=x;}
   return o;
  }
- const social={},mail=letters(s.inbox,game);
+ const social={},mail=letters(s.inbox,game,own);
  for(const k of SOCIAL_KEYS){if(own&&s[k]!==undefined)social[k]=s[k];delete s[k];}
  for(const k of [...MARKS,'inbox'])delete s[k];
  const out=clean(s,'',here||undefined,0);

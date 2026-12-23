@@ -49,6 +49,7 @@ for(const x of ['0612345678','06-1234-5678','call_06-1234-5678','www.example.com
  assert.equal(got.safeNames,undefined,'the game cleans it once more at the next start');
  assert.ok(got.blocked.Comet&&got.blocked.Storm&&got.blockedIds.p7&&got.blockedIds.p9,'whoever is blocked here stays blocked');
 }
+{const got=cleanImport(ranch({inbox:[{id:'gift-7',title:'For you',body:'x',r:{gear:'Rare',c:20,evil:9},claimed:false}]}),{here,own:true,game});assert.deepEqual(got.inbox[0].r,{c:20,gear:'Rare'},'a present she has not opened yet is still in her own ranch');}
 /* A name she typed that would lead somebody out of the game is not kept, not even in her own ranch. */
 for(const n of ['bel 0612345678','www.kom.nl','me@home.com']){const got=cleanImport(ranch({horses:[horse(n)]}),{here,own:true,game});assert.notEqual(got.horses[0].name,n);assert.ok(isPublicName(got.horses[0].name,'horse'));}
 /* 4. What the question may show. */
