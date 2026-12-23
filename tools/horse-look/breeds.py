@@ -61,7 +61,7 @@ BREEDS = {
     # Pegasus: the horse of the legends. A baroque body, short in the back and deep in the chest, a high
     # arched neck, clean dry bone, a small noble head with large dark eyes, and hair to its knees.
     'pegasus': dict(
-        proud=True, withers=1.68, frame=dict(legs=1.01, neck=1.28, back=-.095), carriage=[7, 11, 8, -7, -13, -14], arch=(49, -2, .42, .45), poll=.006,
+        proud=True, supple=.5, withers=1.68, frame=dict(legs=1.01, neck=1.28, back=-.095), carriage=[7, 11, 8, -7, -13, -14], arch=(49, -2, .42, .45), poll=.006,
         back=dict(withers=.028, dip=.0, loin=.006), neck=dict(under=(1.06, .90, .90), side=(1.14, 1.05, .86), throat=.20, slim=.105, gullet=(.055, 1.70, .24, .028), line=((.038, 1.605, .135), (-.046, 1.41, .10), (.020, 1.245, .10))),
         chest=dict(deep=.055, wide=1.15, prow=.045, shoulder=.022), barrel=dict(wide=1.12, deep=.038, tuck=.014, flank=.034), quarters=dict(wide=1.13, round=.019, back=.004, slope=-.005, full=.026, ham=.018), dock=-.010,
         legs=dict(arm=1.18, knee=1.07, cannon=1.04, fetlock=1.06, hoof=1.05, gaskin=1.24, hock=1.07),
@@ -302,7 +302,7 @@ BREEDS = {
 SATIN = dict(roughness=.43, specularIntensity=.88, envMapIntensity=.72, sheen=.03, fiber=.34)
 BLACK_POINTS = ('#3a1f12', '#17110f', 1., 0.)
 COAT = {
-    'pegasus': dict(coat=dict(kind='pearl', body='#bfbab4', shade='#a59e97', hollow='#6a615b', skin='#4b4446', crest='#b5b1ad', seed=77, socks=.34), hair=(1.10, 1.05, .96), finish=dict(roughness=.38, specularIntensity=1., envMapIntensity=.62, sheen=.10, clearcoat=.30, clearcoatRoughness=.38, fiber=.30, tone='#dad5cf', pale=dict(calm=1., tip=[.64, .635, .625], env=.34, roughness=.40, bounce=[1.42, 1.28, 1.12]), bounce=[1.16, 1.08, 1.0], reinOver=.07)),
+    'pegasus': dict(coat=dict(kind='pearl', body='#bfbab4', shade='#a59e97', hollow='#6a615b', skin='#4b4446', crest='#b5b1ad', seed=77, socks=.34), hair=(1.10, 1.05, .96), finish=dict(roughness=.38, specularIntensity=1., envMapIntensity=.62, sheen=.10, clearcoat=.30, clearcoatRoughness=.38, fiber=.55, tone='#dad5cf', pale=dict(calm=1., tip=[.64, .635, .625], env=.34, roughness=.40, bounce=[1.42, 1.28, 1.12]), bounce=[1.40, 1.31, 1.21], reinOver=.07)),
     'bay': dict(coat=dict(body='#6d3b1f', top=('#34190d', .82), under=('#95613c', .95), dapple=(.062, .20), points=BLACK_POINTS, face=('#5f331c', .4), crest='#17110f'), hair=(.0125, .0090, .0076)),
     'thoro': dict(coat=dict(body='#4b2413', top=('#1e0f0a', .95), under=('#7b4728', .85), dapple=(.056, .26), points=('#2a1510', '#120e0d', 1., .10), face=('#3c1d11', .5), crest='#140f0d', star=(.170, .002, .032, .019), seed=13), hair=(.0112, .0084, .0074), finish=dict(SATIN, roughness=.40, specularIntensity=.95, envMapIntensity=.80)),
     'sport': dict(coat=dict(body='#231918', top=('#110e0f', .9), under=('#3f2a1f', .85), dapple=(.062, .22), points=('#171212', '#0f0d0d', .9, .14), mealy=('#5a3d28', .30), crest='#120f0f', light=(1., 1.06, 1.10), hoof=('#1d1917', '#3a322c'), seed=5), hair=(.0108, .0088, .0082), finish=dict(SATIN, roughness=.41, specularIntensity=.80, envMapIntensity=.80, fiber=.32)),

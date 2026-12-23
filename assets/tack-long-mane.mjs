@@ -50,16 +50,17 @@ export function headstallLine({THREE,points,triangles,isEar,ears,cheek,lift=.008
 
 /**
  * One side of the resting rein, from the bit to the crest. crestZ: where it goes up to it; sag: how low the
- * loop hangs under a straight line. Returns the middle line, the outward side at each point, and `under`: how far
+ * loop hangs under a straight line, lowest where the first locks fall over it, so that it goes in under them level
+ * and climbs unseen. Returns the middle line, the outward side at each point, and `under`: how far
  * along (0..1) the hair begins to cover it, or 1.
  */
-export function restingReinLine({THREE,points,triangles,hair=[],bit,side,crestZ,sag=.23,lift=.010,count=49}){
+export function restingReinLine({THREE,points,triangles,hair=[],bit,side,crestZ,sag=.21,lift=.010,count=49}){
  const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),skin=skinFinder(THREE,points,triangles,()=>true);
  // The top of the neck there, found from above. The loop ends a hand's breadth below it, where the hair is thick.
  let top=V(0,-9,crestZ);for(const p of points)if(Math.abs(p.z-crestZ)<.035&&Math.abs(p.x)<.06&&p.y>top.y)top=V(p.x,p.y,crestZ);
  const width=(y,z)=>{let w=null;for(const p of points){const d=((p.y-y)**2+(p.z-z)**2)/(.036**2);if(d<1&&p.x*side>0)w=Math.max(w??0,p.x*side);}return w;};
  const n=count*2,rough=[],wide=[],end=top.y-.055;
- for(let i=0;i<=n;i++){const t=i/n,y=mix(bit.y,end,t)-sag*4*t*(1-t)*(1+.25*(1-2*t)),z=mix(bit.z,top.z,t);wide.push(width(y,z));rough.push(V(0,y,z));}
+ for(let i=0;i<=n;i++){const t=i/n,y=mix(bit.y,end,t)-sag*4*t*(1-t)*(1-.80*(1-2*t)),z=mix(bit.z,top.z,t);wide.push(width(y,z));rough.push(V(0,y,z));}
  // It passes beside the neck and lands on its side, not on the windpipe in front.
  let first=n;for(let i=n;i>0&&wide[i]!==null;i--)first=i;const broad=Math.max(...wide.slice(first,Math.min(n,first+Math.round(n*.3))));let land=first;while(land<n&&wide[land]<broad*.80)land++;
  const x=rough.map((p,i)=>i>=land?wide[i]+lift:mix(bit.x*side,wide[land]+lift*1.5,smooth(0,.8,i/land)));

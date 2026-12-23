@@ -106,7 +106,7 @@ def groove(B, r, n):
 
 
 def make(H, key, atlas, parts, neutral=False):
-    breed = BREEDS[key]; B = shape.build(H, breed); B['breed'] = breed; m = H.meshes[BODY]; blob = bytearray(); records = []
+    breed = BREEDS[key]; H = H.supple(breed['supple']) if breed.get('supple') else H; B = shape.build(H, breed); B['breed'] = breed; m = H.meshes[BODY]; blob = bytearray(); records = []
     def put(a, kind):
         while len(blob) % 4: blob.append(0)
         at = len(blob); a = np.ascontiguousarray(a.astype(kind)); blob.extend(a.tobytes()); return dict(byteOffset=at, count=int(a.size))

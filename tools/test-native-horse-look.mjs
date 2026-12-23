@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
-import {nativeLookProfiles,createNativeHorseCarriage,applyNativeHorseLook,applyNativeHorseFrame,nativeLookProfile,CARRIAGE_SHARE} from '../assets/native-horse-look.mjs';
+import {nativeLookProfiles,createNativeHorseCarriage,applyNativeHorseLook,applyNativeHorseFrame,nativeLookProfile,CARRIAGE_SHARE,PROUD_BREAST} from '../assets/native-horse-look.mjs';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),ASSETS=path.join(ROOT,'assets'),read=f=>fs.readFileSync(path.join(ASSETS,f)),looks=JSON.parse(read('models/horse-look/manifest.json'));
 const FIRST=['black','grey','bay-sporthorse'],FRAMED=['pegasus'],KEYS=[...FIRST,...FRAMED],COUNTS={0:16159,1:2028,2:23514,3:13895,4:5092},SOURCE_HAIR_TRIANGLES=26588,sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const buffer=row=>{const b=read(row.file);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);};
@@ -60,6 +60,21 @@ test('the carriage lies on top of a clip and leaves it exactly as it was',()=>{
  bones.forEach((b,i)=>assert.ok(b.quaternion.equals(before[i])));
  carriage.afterPose(0);assert.equal(carriage.share,0);bones.forEach((b,i)=>assert.ok(b.quaternion.equals(before[i])));
  for(const v of Object.values(CARRIAGE_SHARE))assert.ok(v>0&&v<=1);assert.equal(createNativeHorseCarriage({THREE,root,profile:{}}),null);
+});
+test('the breast of a proud horse is pushed forward at the gallop, whichever way he faces, and put back exactly',()=>{
+ for(const proud of [true,false]){
+  const world=new THREE.Group(),root=new THREE.Group();world.add(root);world.rotation.y=.7;world.scale.setScalar(.92);root.position.set(4,0,2);const base=new THREE.Bone(),breast=new THREE.Bone(),neck=new THREE.Bone();
+  base.rotation.set(1.1,.4,-.3);base.scale.setScalar(100);breast.name=PROUD_BREAST.joint;breast.position.set(.001,.002,.003);neck.name='neck_01_014';root.add(base);base.add(breast,neck);world.updateMatrixWorld(true);
+  const carriage=createNativeHorseCarriage({THREE,root,profile:{nativeLook:{proud,carriage:{neck_01_014:4}}}}),still=breast.position.clone(),at=()=>{world.updateMatrixWorld(true);return root.worldToLocal(breast.getWorldPosition(new THREE.Vector3()));},from=at();
+  for(let i=0;i<200;i++){carriage.beforePose();carriage.afterPose(1,1);}
+  const moved=at().sub(from);if(proud){assert.ok(Math.abs(moved.z-PROUD_BREAST.forwardM)<1e-6&&Math.hypot(moved.x,moved.y)<1e-6,moved.toArray().join());carriage.beforePose();carriage.afterPose(1,0,.5);assert.ok(Math.abs(at().sub(from).z-PROUD_BREAST.forwardM/2)<1e-6,'half way for a landing');}
+  carriage.beforePose();assert.ok(breast.position.equals(still));carriage.afterPose(1,0);assert.ok(breast.position.equals(still),'nothing at rest');carriage.beforePose();
+ }
+});
+test('the skin of a proud breast hangs on its own joint, and no other horse touches it',()=>{
+ const share=key=>{const look=looks.breeds[key],bin=buffer(look),row=n=>look.skin[n],J=new Uint16Array(bin,row('joints').byteOffset,row('joints').count),W=row('weights');const w=new Uint16Array(bin,W.byteOffset,W.count),by=new Map();for(let i=0;i<J.length;i++)by.set(J[i],Math.max(by.get(J[i])||0,w[i]/65535));return by;};
+ const own=share('pegasus'),others=FIRST.map(share),joint=[...own].filter(([j,v])=>v>.5&&others.every(o=>(o.get(j)||0)<.25)).map(([j])=>j);
+ assert.equal(joint.length,1,'one joint for the breast alone, got '+joint.join());assert.ok(own.get(joint[0])<.75);
 });
 test('a breed with its own bone lengths moves joints and clips alike, and never the shared source',()=>{
  for(const key of FRAMED){const look=looks.breeds[key];assert.ok(look.fitScale>.5&&look.fitScale<1.05,key);

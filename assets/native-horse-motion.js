@@ -1,5 +1,5 @@
-import {createNativeHorseCarriage,CARRIAGE_SHARE,RUN_SHARE} from './native-horse-look.mjs?v=pegasus-4';
-import {createNativeHorseFlight} from './native-horse-flight.mjs?v=pegasus-2';
+import {createNativeHorseCarriage,CARRIAGE_SHARE,RUN_SHARE,PROUD_BREAST} from './native-horse-look.mjs?v=pegasus-5';
+import {createNativeHorseFlight} from './native-horse-flight.mjs?v=pegasus-3';
 import {createNativeHorseTail} from './native-horse-tail.mjs?v=pegasus-1';
 import {createNativeHorseExpression} from './native-horse-expression.mjs?v=horse-expression-1';
 import {createNativeHorseIdle} from './native-horse-idle.mjs?v=horse-polish-20261008';
@@ -311,7 +311,7 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
    for(const[action,start]of transition.start){const weight=start+(action===transition.target?1-start:-start)*s;action.setEffectiveWeight(weight);active.set(action,weight);}
   }
   // Mixer time is wall time. Each gait's own time scale controls its playback.
-  finishGroomPose();groomInertia?.beforePose();expression?.beforePose();hoofFlex?.beforePose();tail?.beforePose();flight?.beforePose();carriage?.beforePose();mixer.update(dt);{const run=runShare();carriage?.afterPose(carriageShare(),run);flight?.afterPose();tail?.afterPose(dt,{run,air:flight?.weight||0,speedMps});}root.updateMatrixWorld(true);hoofFlex?.afterPose(active);
+  finishGroomPose();groomInertia?.beforePose();expression?.beforePose();hoofFlex?.beforePose();tail?.beforePose();flight?.beforePose();carriage?.beforePose();mixer.update(dt);{const run=runShare();carriage?.afterPose(carriageShare(),run,Math.max(run,(flight?.landing||0)*PROUD_BREAST.landing));flight?.afterPose();tail?.afterPose(dt,{run,air:flight?.weight||0,speedMps});}root.updateMatrixWorld(true);hoofFlex?.afterPose(active);
   if(expression){
    const standWeight=active.get(actions.stand)||0;let actionWeight=0,groundedWeight=0;
    for(const [action,weight]of active){const record=actionByClip.get(action.getClip().name);if(record){actionWeight+=weight;if(record.dismountedOnly)groundedWeight+=weight;}}

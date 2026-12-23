@@ -1,5 +1,5 @@
 import {isBasicRidingTack,withBasicTackConstruction} from './basic-riding-tack.mjs?v=starter-tack-2';
-import {longManeOf,headstallLine,restingReinLine} from './tack-long-mane.mjs?v=pegasus-1';
+import {longManeOf,headstallLine,restingReinLine} from './tack-long-mane.mjs?v=pegasus-2';
 import {applyTackSurface} from './tack-surface.js?v=tack-surface-1';
 import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=tack-store-live-20261007';
 /* Fitted collection tack. Every design is geometry, cloth and hardware; the
@@ -186,7 +186,14 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(let d=-r;d<=r;d++)for(const j of cells.get(cellKey(x+a,y+b,z+d))||[]){const t=1-points[j].distanceToSquared(c)/(reach*reach);if(t<=0)continue;for(let k=0;k<4;k++)scores.set(weights[j].indices[k],(scores.get(weights[j].indices[k])||0)+weights[j].values[k]*t*t);}
   const out=compactWeights(scores);easedWeights.set(id,out);return out;
  }
- function skinGeo(geo,material,slot,name){const p=geo.attributes.position,raw=[],indices=[],values=[],v=V();geo.setAttribute('tackRest',new THREE.BufferAttribute(Float32Array.from(p.array),3));if(!geo.attributes.tackCut)geo.setAttribute('tackCut',new THREE.BufferAttribute(new Float32Array(p.count*4),4));for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const j=nearest(v),w=skinWeightResolver?.(v)||easedWeight(j,slot);v.applyMatrix4(toSource).applyMatrix4(inverseBlend(w));raw.push(v.x,v.y,v.z);indices.push(...w.indices);values.push(...w.values);}
+ // Under a long mane the saddle and its pad stay on the back: they take nothing from the neck, or their front would
+ // stretch along with it when the horse grazes.
+ const neckJoints=longMane?new Set(source.skeleton.bones.flatMap((b,i)=>/^neck/i.test(b.name)?[i]:[])):null,backJoint=longMane?source.skeleton.bones.findIndex(b=>b.name==='spine_04_012'):-1,backWeights=new Map();
+ function tackWeight(i,slot){
+  const w=easedWeight(i,slot);if(!neckJoints||backJoint<0||slot!=='saddle'&&slot!=='pad'||!w.indices.some((j,k)=>w.values[k]>0&&neckJoints.has(j)))return w;
+  const id=slot+i;if(!backWeights.has(id)){const scores=new Map();w.indices.forEach((j,k)=>{const to=neckJoints.has(j)?backJoint:j;scores.set(to,(scores.get(to)||0)+w.values[k]);});backWeights.set(id,compactWeights(scores));}return backWeights.get(id);
+ }
+ function skinGeo(geo,material,slot,name){const p=geo.attributes.position,raw=[],indices=[],values=[],v=V();geo.setAttribute('tackRest',new THREE.BufferAttribute(Float32Array.from(p.array),3));if(!geo.attributes.tackCut)geo.setAttribute('tackCut',new THREE.BufferAttribute(new Float32Array(p.count*4),4));for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const j=nearest(v),w=skinWeightResolver?.(v)||tackWeight(j,slot);v.applyMatrix4(toSource).applyMatrix4(inverseBlend(w));raw.push(v.x,v.y,v.z);indices.push(...w.indices);values.push(...w.values);}
   geo.setAttribute('position',new THREE.Float32BufferAttribute(raw,3));geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(indices,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(values,4));geo.deleteAttribute('normal');geo.computeVertexNormals();geo.computeBoundingSphere();
   const mesh=new THREE.SkinnedMesh(geo,material);mesh.name=name;mesh.bind(source.skeleton,bind);mesh.bindMode=source.bindMode;mesh.matrixAutoUpdate=false;mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;slotGroups[slot].add(mesh);batches.push(mesh);resources.add(geo);stats.vertices+=p.count;stats.triangles+=(geo.index?.count||p.count)/3;stats.meshes++;return mesh;
  }

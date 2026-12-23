@@ -16,7 +16,7 @@ function neutralMap(THREE,profile){
 }
 const patternShader=`
 uniform vec3 nrCoat,nrMarkColor,nrMin,nrSize;
-uniform float nrRecolor,nrMark,nrMark2,nrSeed,nrTint;
+uniform float nrRecolor,nrMark,nrMark2,nrSeed,nrTint,nrFeather;
 varying vec3 nrPosition;
 float nrHash(vec2 p){p=fract(p*vec2(127.1,311.7)+nrSeed);p+=dot(p,p+34.7);return fract(p.x*p.y*95.43);}
 float nrNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(nrHash(i),nrHash(i+vec2(1,0)),f.x),mix(nrHash(i+vec2(0,1)),nrHash(i+vec2(1,1)),f.x),f.y);}
@@ -32,7 +32,8 @@ float nrSpots(vec2 uv,float n,float density,float lo,float hi){
 const coatFragment=`
 vec3 nrRel=(nrPosition-nrMin)/max(nrSize,vec3(.001));
 float nrL=dot(diffuseColor.rgb,vec3(.299,.587,.114));
-float nrSkin=smoothstep(.035,.075,nrRel.y)*smoothstep(.002,.035,nrL);
+// The dye ends above the hoof. Under a long feather it runs down to the horn, which is the only dark thing there.
+float nrSkin=max(smoothstep(.035,.075,nrRel.y),nrFeather*smoothstep(.16,.30,nrL))*smoothstep(.002,.035,nrL);
 if(nrRecolor>.5){
  // Native neutral map is white: its luminance preserves the sculpted coat detail.
  vec3 nrDyed=nrCoat*clamp(nrL,0.0,1.0);
@@ -67,13 +68,13 @@ function makeBodyMaterial(THREE,rig,base,neutral){
  const material=base.clone(),previous=base.onBeforeCompile,previousKey=base.customProgramCacheKey();
  if(neutral){material.map=rig.nativeNeutralCoat||neutralMap(THREE,rig.profile);material.color.set(0xffffff);}
  const geometry=rig.skin.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();
- const state=uniforms({nrTint:1,nrCoat:new THREE.Color(),nrMarkColor:new THREE.Color(),nrRecolor:neutral?1:0,nrMark:0,nrMark2:0,nrSeed:0,nrMin:geometry.boundingBox.min.clone(),nrSize:geometry.boundingBox.getSize(new THREE.Vector3())});
+ const state=uniforms({nrTint:1,nrCoat:new THREE.Color(),nrMarkColor:new THREE.Color(),nrRecolor:neutral?1:0,nrMark:0,nrMark2:0,nrSeed:0,nrFeather:rig.profile?.nativeLook?.proud?1:0,nrMin:geometry.boundingBox.min.clone(),nrSize:geometry.boundingBox.getSize(new THREE.Vector3())});
  material.onBeforeCompile=shader=>{
   previous?.call(material,shader);Object.assign(shader.uniforms,state);
   shader.vertexShader='varying vec3 nrPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nnrPosition=position;');
   shader.fragmentShader=patternShader+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+coatFragment);
  };
- material.customProgramCacheKey=()=>previousKey+'|native-roster-saved-coat-v2';material.needsUpdate=true;
+ material.customProgramCacheKey=()=>previousKey+'|native-roster-saved-coat-v3';material.needsUpdate=true;
  material.userData.nativeRosterCoat=state;return material;
 }
 function prepareHair(THREE,rig){

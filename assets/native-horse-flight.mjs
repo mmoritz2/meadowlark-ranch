@@ -65,5 +65,5 @@ export function createNativeHorseFlight({THREE,root,clips,look=FLIGHT_LEGS}={}){
  }
  /** How far his body tips in the air. climb: 1 up, -1 down, 0 level. */
  function pitch(climb=0,altitudeM=0,landing=false){const p=look.pitch,on=landing?1-smooth((altitudeM-p.flareM[1])/(p.flareM[0]-p.flareM[1])):0,level=smooth((altitudeM-p.levelM[1])/(p.levelM[0]-p.levelM[1])),free=climb>0?p.climb*climb:-p.dive*climb;return (free+(p.flare-free)*on)*(landing?level:1);}
- return {beforePose,afterPose,fly,pitch,reset(){beforePose();weight=aloft=reach=open=0;wanted=false;},get weight(){return weight;},get state(){return {weight,aloftS:aloft,reach,phase};}};
+ return {beforePose,afterPose,fly,pitch,reset(){beforePose();weight=aloft=reach=open=0;wanted=false;},get weight(){return weight;},get landing(){return smooth(weight)*smooth(reach);},get state(){return {weight,aloftS:aloft,reach,phase};}};
 }

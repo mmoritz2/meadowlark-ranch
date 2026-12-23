@@ -513,7 +513,7 @@
   "pegasus": {
    "id": "pegasus",
    "file": "./models/horse-look/pegasus.bin",
-   "sha256": "dfaebdba31487c7ff123cba4b44ae0a7ebb56062cdb89ca7c531c8befadd8e11",
+   "sha256": "d110e512933718efed2fa5470f1855aa769c4b3045447d957a4307d2b8313d2b",
    "byteLength": 1469248,
    "meshes": [
     {
@@ -523,12 +523,12 @@
      "positionDelta": {
       "byteOffset": 0,
       "count": 48477,
-      "scale": 0.00035336179723328525
+      "scale": 0.0003535665282879932
      },
      "normalDelta": {
       "byteOffset": 96956,
       "count": 48477,
-      "scale": 5.962069035909752e-05
+      "scale": 5.9620698324464235e-05
      }
     },
     {
@@ -553,7 +553,7 @@
      "positionDelta": {
       "byteOffset": 218248,
       "count": 41685,
-      "scale": 0.0003570623200717064
+      "scale": 0.00035723440716924743
      },
      "normalDelta": {
       "byteOffset": 301620,
@@ -573,7 +573,7 @@
      "normalDelta": {
       "byteOffset": 415544,
       "count": 15276,
-      "scale": 1.2482977073715164e-05
+      "scale": 1.2476961860264123e-05
      }
     }
    ],
@@ -597,14 +597,14 @@
     "name": "Horse.001_M_Hair_0",
     "vertexCount": 23514,
     "min": [
-     -34.319931850316564,
-     -0.29058200038961934,
-     -135.05821658942918
+     -34.35830654315498,
+     -0.24314399410138676,
+     -135.06095977331503
     ],
     "max": [
-     33.232932552755344,
-     213.50569053441754,
-     135.16035267593296
+     33.15936564849375,
+     213.50511465982188,
+     135.17659162364342
     ],
     "position": {
      "byteOffset": 474196,
@@ -645,7 +645,7 @@
    },
    "coat": {
     "file": "./models/horse-look/pegasus-coat.webp",
-    "sha256": "60f3e17861a800937f1af73ece04b63b0e9fa60c750f7b7bcbcaacc6fbc708be",
+    "sha256": "9a722dd29cfce71355aeb4e7c4ac3f05bc35399f7332f336e85232bcf558d1b3",
     "hairColorLinear": [
      1.1,
      1.05,
@@ -654,7 +654,7 @@
    },
    "relief": {
     "file": "./models/horse-look/pegasus-relief.webp",
-    "sha256": "5c0e6be85278571a2bb71fb3e57a8c3c6cdc8cbcbafce09c4819723ea26e2a57"
+    "sha256": "f82f64781446e3399ce64840e3ef5866f3597421e1d98e29d576c0eb2418a0cc"
    },
    "carriage": {
     "neck_01_014": 7,
@@ -671,7 +671,7 @@
     "sheen": 0.1,
     "clearcoat": 0.3,
     "clearcoatRoughness": 0.38,
-    "fiber": 0.3,
+    "fiber": 0.55,
     "tone": "#dad5cf",
     "pale": {
      "calm": 1.0,
@@ -689,16 +689,16 @@
      ]
     },
     "bounce": [
-     1.16,
-     1.08,
-     1.0
+     1.4,
+     1.31,
+     1.21
     ],
     "reinOver": 0.07
    },
    "sourceSeat": [
     6.225790382362317e-09,
-    1.766239221551486,
-    1.6492038864908793
+    1.766213013502754,
+    1.6492318046836048
    ],
    "triangles": 23002,
    "proud": true,
@@ -889,7 +889,7 @@
      -0.005508
     ]
    },
-   "fitScale": 0.918177
+   "fitScale": 0.91766
   }
  },
  "strands": {

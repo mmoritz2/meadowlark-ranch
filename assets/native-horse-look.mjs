@@ -77,9 +77,12 @@ const D=Math.PI/180,smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 /* How much of the breed's own carriage each way of going keeps. Horses reach their neck
  * forward to gallop and jump, and drop it completely to graze, drink or lie down. */
 export const CARRIAGE_SHARE=Object.freeze({rest:1,stand:1,walk:.92,trot:1,canterLeft:.92,canterRight:.92,gallopLeft:.62,gallopRight:.62,jump:.55,sit:.8});
-/* A proud horse runs with his neck up as well: degrees on top at the full gallop, base of the neck first. The breast
- * keeps its round line that way and the throat stays open behind the cheek. */
-export const PROUD_RUN=Object.freeze([9,4,1,-1,-1,2]);
+/* A proud horse runs with his neck up as well: degrees on top at the full gallop, base of the neck first, the head last.
+ * He takes his nose in a little, so the crest stays one bow and does not climb again in front of the ears. */
+export const PROUD_RUN=Object.freeze([11,4,1,-1,3,-12]);
+/* The skin above his breast hangs on a small joint of its own that no clip moves. With the neck stretched out it is
+ * pushed forward, in metres of the source horse, so that neck and breast stay one line and no step comes between them. */
+export const PROUD_BREAST=Object.freeze({joint:'neck_01_middleslider_01_0171',forwardM:.044,landing:.6});
 export const RUN_SHARE=Object.freeze({canterLeft:.45,canterRight:.45,gallopLeft:1,gallopRight:1,jump:.7});
 /** Holds the neck and head as the breed does, on top of any clip. Call beforePose ahead of
  * the mixer and afterPose straight after it, before matrices are brought up to date.
@@ -94,8 +97,12 @@ export function createNativeHorseCarriage({THREE,root,profile}={}){
   const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(new THREE.Matrix4().multiplyMatrices(rootInverse,bone.matrixWorld)));
   rows.push({bone,keep:profile.nativeLook.proud?degrees>0?1:2:0,axis:new THREE.Vector3(1,0,0).applyQuaternion(q.invert()).normalize(),angle:-degrees*D,run:profile.nativeLook.proud?-(PROUD_RUN[k]||0)*D:0,mixed:new THREE.Quaternion()});
  }
- const turn=new THREE.Quaternion();let applied=false,share=1;
- function beforePose(){if(!applied)return;for(const r of rows)r.bone.quaternion.copy(r.mixed);applied=false;}
- function afterPose(amount=1,run=0){beforePose();share=smooth(amount);if(share<1e-4)return;const high=smooth(amount/.6);for(const r of rows){r.mixed.copy(r.bone.quaternion);r.bone.quaternion.multiply(turn.setFromAxisAngle(r.axis,r.angle*(r.keep===1?high:r.keep===2?share*share:share)+r.run*run)).normalize();}applied=true;}
+ // The breast's own joint, and the horse's forward as that joint's parent sees it.
+ const breast=profile.nativeLook.proud?root.getObjectByName(PROUD_BREAST.joint):null,ahead=new THREE.Vector3(),still=new THREE.Vector3();
+ if(breast?.parent)ahead.set(0,0,PROUD_BREAST.forwardM).applyMatrix3(new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse,breast.parent.matrixWorld).invert()));
+ const turn=new THREE.Quaternion();let applied=false,pushed=false,share=1;
+ function beforePose(){if(pushed){breast.position.copy(still);pushed=false;}if(!applied)return;for(const r of rows)r.bone.quaternion.copy(r.mixed);applied=false;}
+ /** amount: how much of his own carriage; run: how much of a gallop; full: how far the breast is filled, 0..1. */
+ function afterPose(amount=1,run=0,full=run){beforePose();if(breast&&full>1e-4){still.copy(breast.position);breast.position.addScaledVector(ahead,full);pushed=true;}share=smooth(amount);if(share<1e-4)return;const high=smooth(amount/.6);for(const r of rows){r.mixed.copy(r.bone.quaternion);r.bone.quaternion.multiply(turn.setFromAxisAngle(r.axis,r.angle*(r.keep===1?high:r.keep===2?share*share:share)+r.run*run)).normalize();}applied=true;}
  return {beforePose,afterPose,reset:beforePose,get share(){return applied?share:0;}};
 }
