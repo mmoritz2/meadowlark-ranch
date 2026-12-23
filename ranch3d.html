@@ -734,6 +734,7 @@ body.touch #stickZone{display:block}
   "./assets/features/world-paths.js?v=skyline-fieldstone-1-fieldstone-walls-4-route-ground-2-loon-lake-4": "./assets/features/world-paths.js?v=larkgate-1",
   "./assets/features/world-paths.js?v=character-foundation99-20261021": "./assets/features/world-paths.js?v=larkgate-1",
   "./assets/island-medium-canopy.mjs?v=island-medium-canopy-1-countryside-vista-1": "./assets/island-medium-canopy.mjs?v=hollowpeak-connected-runtime-1",
+  "./assets/safe-wire.mjs?v=safe-chat-2": "./assets/safe-wire.mjs?v=shop-looks-1",
   "./assets/deadwood-art.js?v=weathered-deadwood-1": "./assets/deadwood-art.js?v=hollowpeak-connected-runtime-1",
   "./assets/vegetation.js?v=ranch-life-snow-1": "./assets/vegetation.js?v=ranch-life-snow-1-hollowpeak-owned-ecology-1",
   "./assets/hollowpeak-hydrology.mjs": "./assets/hollowpeak-hydrology.mjs?v=hollowpeak-impact-current-1",
@@ -862,7 +863,7 @@ import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.
 import {createTackCollection} from './assets/tack-collection-models.js?v=horse-surface-1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=shop-live-1';
+import {FEATURES} from './assets/features/index.js?v=shop-live-2';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -872,7 +873,7 @@ import {ROUNDUP_MODES,createRoundupFinish,saveRoundupFinish} from './assets/roun
 import {chooseRoundupApproach,chooseRoundupEscape,roundupPathClear} from './assets/roundup-approach.mjs?v=roundup-route-2';
 import {updateRoundupGuidance} from './assets/roundup-guidance.mjs?v=roundup-route-2';
 import {roundupPressure} from './assets/roundup-pressure.mjs?v=gentle-herd-1';
-import {createSafeWire,createWords,PUBLIC_ROOM} from './assets/safe-wire.mjs?v=safe-chat-2';
+import {createSafeWire,createWords,PUBLIC_ROOM} from './assets/safe-wire.mjs?v=shop-looks-1';
 import {publicName,isPublicName,suggestName} from './assets/safe-names.mjs?v=safe-chat-2';
 import {phraseText} from './assets/phrases.mjs?v=safe-chat-2';
 import {sharedHerdRiders,sharedHerdPressure,validateSharedHerdSnapshot} from './assets/shared-herd-physics.mjs?v=shared-herd-2';
@@ -6398,7 +6399,7 @@ function collectionPieces(h,remoteIds=null){
   // Existing earned/equipped locker gear keeps a Western visual by slot. An
   // unknown catalog entry or paid record cannot fall back to free equipment.
   const legacy=item&&!('catalogId' in item)&&!item.paidProduct&&!item.paidEntitlementId&&!item.paidAccountId&&slot!=='shoes';
-  const id=remoteIds?.[slot]||item?.catalogId||(legacy?'tc_classicwestern_'+slot:null),piece=typeof id==='string'?getTackPiece(id):null;
+  const id=remoteIds?.[slot]||item?.catalogId||(legacy?'tc_classicwestern_'+slot:null),piece=typeof id==='string'?getTackPiece(id)||(remoteIds&&G.boutique?.piece?.(id)):null;
   if(piece?.slot===slot&&(!piece.premiumProduct||remoteIds||G.paidTack?.authorized(item)))out[slot]=piece;
  }return remoteIds?out:G.boutique?.dress?.(h,out)||out;   // a pad or bridle from New arrivals changes the look, never the bonus
 }

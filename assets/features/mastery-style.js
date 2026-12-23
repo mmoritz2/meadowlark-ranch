@@ -391,7 +391,7 @@ export function install(G){
   if(ok){refreshLook();G.sChime();} if(msg)toast(msg); return ok;
  }
  function setRibbon(hex){ sync(s=>{const h=s.horses[rideIdx()];if(h){h.hairCol=h.hairCol||{};h.hairCol.ribbon=hex;}}); refreshLook(); }
- function accAvailable(s,h,def){ if(def.season&&G.time.seasonNow().def.id!==def.season)return {ok:false,why:'back in '+(T.SEASONS.find(x=>x.id===def.season)||{}).name}; if(def.west&&h.saddleStyle!=='western')return {ok:false,why:'needs a western saddle'}; if(def.dragon&&!h.dragon)return {ok:false,why:'dragons only'}; return {ok:true}; }
+ function accAvailable(s,h,def){ if(def.season&&G.time.seasonNow().def.id!==def.season)return {ok:false,why:'back in '+(T.SEASONS.find(x=>x.id===def.season)||{}).name}; if(def.west&&h.saddleStyle!=='western')return {ok:false,why:'needs a western saddle'}; if(def.dragon&&!h.dragon)return {ok:false,why:'dragons only'}; if(def.boutique&&(h.dragon||(breedRow(h.breed)?.[7]||{}).dragon))return {ok:false,why:'a dragon cannot wear this'}; return {ok:true}; }
  function buyAcc(id){
   const def=accDef(id); if(!def)return false; let ok=false,msg='';
   sync(s=>{ const h=s.horses[rideIdx()]; if(!h){msg='No horse to dress.';return;} if(s.accInv[id]){msg='Already owned.';return;} const av=accAvailable(s,h,def); if(!av.ok){msg='🔒 '+def.lbl+' — '+av.why+'.';return;}
