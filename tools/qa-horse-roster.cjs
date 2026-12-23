@@ -129,7 +129,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   const tab=t=>{p.querySelector('[data-fx="roster:tab:'+t+'"]').click();return p.textContent;};
   const coats=tab('coats'); out.coats={seen:/coats.*seen/.test(coats),qh:/Quarter Horse/.test(coats),buttons:p.querySelectorAll('[data-fx^="roster:coat:"]').length,mark2:p.querySelectorAll('[data-fx^="roster:mark2:"]').length};
   const tr=tab('traits'); out.traits=/The Prospector/.test(tr)&&/Early Bird/.test(tr)&&/Lasso/.test(tr)&&/Waterborn/.test(tr);
-  const li=tab('lineage'); out.lineage={frost:/Frostwing Dragon/.test(li),unknown:/unknown/.test(li),egg:/🥚/.test(li)};
+  const li=tab('lineage'); out.lineage={frost:/Rimefell Dragon/.test(li),unknown:/unknown/.test(li),egg:/🥚/.test(li)};
   const se=tab('seasons'); out.seasons={cur:/Season of/.test(se),call:!!p.querySelector('[data-fx="roster:call"]'),odds:/60%/.test(se),calendar:/Release calendar/.test(se)};
   /* the Season Call: 30 gems, published odds, pity on the third */
   let s=G.save.fresh(); const g0=s.gems,n0=s.horses.length;

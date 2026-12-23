@@ -4931,8 +4931,8 @@
     },
     "frostdrake": {
       "id": "frostdrake",
-      "name": "Frostwing Dragon",
-      "label": "Frostwing Dragon",
+      "name": "Rimefell Dragon",
+      "label": "Rimefell Dragon",
       "file": "percheron.glb",
       "artistBreed": true,
       "bodyMesh": "HorseBody",

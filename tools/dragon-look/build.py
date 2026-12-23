@@ -49,19 +49,21 @@ def hoof_mask(b):
 
 
 def web_picture(size=512, seed=11):
-    """Veins and creases of the wing skin: across = from finger to finger, down = root to free edge.
-    Red: how high it stands, green: how dark the vein is, blue: fine creases."""
-    r = np.random.default_rng(seed); K = 2; n = size * K; vein = np.zeros((n, n), np.float32); high = np.zeros((n, n), np.float32)
-    def grow(x, y, a, wide, left):
-        while left > 0 and wide > .8 and -.02 < x < 1.02 and y < 1.02:
-            q = .018; a += r.normal(0, .10) + (np.pi / 2 - a) * .025; x2, y2 = x + np.cos(a) * q, y + np.sin(a) * q; cv2.line(vein, (int(x * n), int(y * n)), (int(x2 * n), int(y2 * n)), float(min(1, .35 + wide / 9)), max(1, int(wide)), cv2.LINE_AA); x, y = x2, y2; left -= q; wide *= .978
-            if r.random() < .16 * q / .018: side = r.choice([-1, 1]); grow(x, y, a + side * r.uniform(.45, .95), wide * .62, left * .6)
-    for y in np.linspace(.02, .88, 7): grow(0., y + r.uniform(-.02, .02), r.uniform(.35, .8), 13 * (1.05 - y * .6), 1.1); grow(1., y + r.uniform(-.02, .02), np.pi - r.uniform(.35, .8), 13 * (1.05 - y * .6), 1.1)
-    soft = cv2.GaussianBlur(vein, (0, 0), 2.2) ; high = soft * .8 + cv2.GaussianBlur(vein, (0, 0), 6) * .5
-    noise = np.zeros((n, n), np.float32)
-    for f, k in ((5, 1.), (11, .7), (26, .5), (60, .4)): g = r.random((f * 2, f)).astype(np.float32); noise += cv2.resize(g, (n, n), interpolation=cv2.INTER_CUBIC) * k
-    crease = np.abs((noise / 2.6 * 7) % 1 * 2 - 1); crease = cv2.GaussianBlur(crease.astype(np.float32), (0, 0), 1.5)
-    out = np.stack([np.clip(high * .62 + crease * .22, 0, 1), np.clip(cv2.GaussianBlur(vein, (0, 0), 1.6) * 1.1, 0, 1), crease], 2); return cv2.resize(out, (size, size), interpolation=cv2.INTER_AREA)
+    """Veins and folds of the wing skin: across = from finger to finger, down = root to free edge.
+    Red: how high it stands, green: how dark the vein is, blue: the long soft folds that run from the wrist to the edge."""
+    r = np.random.default_rng(seed); K = 2; n = size * K; vein = np.zeros((n, n), np.float32)
+    def grow(x, y, a, wide, left, home, depth):
+        while left > 0 and wide > 1.5 and -.02 < x < 1.02 and y < 1.02:
+            q = .014; a += r.normal(0, .075) + (home - a) * .030; x2, y2 = x + np.cos(a) * q, y + np.sin(a) * q; cv2.line(vein, (int(x * n * 16), int(y * n * 16)), (int(x2 * n * 16), int(y2 * n * 16)), float(min(1, .20 + wide / 13) * min(1, left * 7)), max(1, int(round(wide * min(1, .25 + left * 6)))), cv2.LINE_AA, 4); x, y = x2, y2; left -= q; wide *= .984
+            if depth < 2 and r.random() < .11: side = r.choice([-1, 1]); grow(x, y, a + side * r.uniform(.40, .75), wide * .60, left * .55, home + side * .35, depth + 1)
+    for i, y in enumerate((.03, .20, .40, .62)): w = 15 * (1.05 - y * .55); grow(0., y + r.uniform(-.02, .02), r.uniform(.45, .75), w, .72, np.pi / 2 - .30, 0); grow(1., y + .09 + r.uniform(-.02, .02), np.pi - r.uniform(.45, .75), w, .72, np.pi / 2 + .30, 0)
+    def noise(fx, fy, a=1): return cv2.resize(r.random((fy, fx)).astype(np.float32), (n, n), interpolation=cv2.INTER_CUBIC) * a
+    wave = lambda v: .5 - .5 * np.cos(2 * np.pi * v); u = np.linspace(0, 1, n, dtype=np.float32)[None]
+    folds = wave(u * 4.0 + noise(5, 5, .95)) * .62 + wave(u * 9.0 + noise(9, 5, 1.1)) * .38; folds = cv2.GaussianBlur(folds, (0, 0), 3) * (.55 + .45 * np.clip(noise(4, 4, 1.3), 0, 1))
+    # old leather: a fine net of shallow cells
+    pts = r.random((2600, 2)); from scipy.spatial import cKDTree as KT; g = np.stack(np.meshgrid(np.arange(size), np.arange(size)), 2).reshape(-1, 2) / size; t = np.concatenate([pts + [i, j] for i in (-1, 0, 1) for j in (-1, 0, 1)]); t = t[(np.abs(t - .5) < .56).all(1)]; d = KT(t).query(g, k=2)[0]; net = cv2.resize(np.clip((d[:, 1] - d[:, 0]) * 85, 0, 1).reshape(size, size).astype(np.float32), (n, n), interpolation=cv2.INTER_LINEAR)
+    soft = cv2.GaussianBlur(vein, (0, 0), 3.0) * .75 + cv2.GaussianBlur(vein, (0, 0), 9) * .75
+    out = np.stack([np.clip(soft * .52 + net * .16 + folds * .30, 0, 1), np.clip(cv2.GaussianBlur(vein, (0, 0), 2.4) * 1.05, 0, 1), np.clip(folds * .86 + net * .14, 0, 1)], 2); return cv2.resize(out, (size, size), interpolation=cv2.INTER_AREA)
 
 
 #: which horns and crest each dragon wears; its colours live in assets/dragon-horse.js
@@ -76,6 +78,20 @@ def coarse(p, i, grain):
     i = i[(i[:, 0] != i[:, 1]) & (i[:, 1] != i[:, 2]) & (i[:, 0] != i[:, 2])]; return i[np.unique(np.sort(np.c_[i.min(1)[:, None], i], 1), axis=0, return_index=True)[1]] if len(i) else i
 
 
+#: how far the stirrups hang outward to leave room for a shut wing behind the calf, and between which heights that grows (metres)
+STIRRUPS = (.080, 1.46, 1.12)
+
+
+def stirrups_out(H, HB, i, p):
+    """Both stirrups and their leathers, found by where they hang, swung outward: the shut wing lies between them and the ribs."""
+    if i not in (TACK, SADDLE): return p
+    isl = HB.islands(H.meshes[i]['indices'], len(p)); q = p.copy(); push, high, low = STIRRUPS
+    for k in np.unique(isl):
+        m = isl == k; v = p[m]
+        if np.abs(v[:, 0]).min() > .29 and v[:, 1].max() < 1.6 and v[:, 1].min() < 1.46 and v[:, 2].min() > .06 and v[:, 2].max() < .36: q[m, 0] += np.sign(v[:, 0]) * push * ss(high, low, v[:, 1])
+    return q
+
+
 def export(K, log=print):
     sys.path.insert(0, str(LOOK)); import importlib.util
     spec = importlib.util.spec_from_file_location('horse_look_build', LOOK / 'build.py'); HB = importlib.util.module_from_spec(spec); spec.loader.exec_module(HB); import bake
@@ -86,7 +102,7 @@ def export(K, log=print):
     def packed(v): s = max(np.abs(v).max(), 1e-9) / 32767; return dict(put(np.round(v / s).reshape(-1), '<i2'), scale=float(s))
     carried = B['field'].carried; op = carried['operators']; parts = carried['parts']; records = []; m = H.meshes[BODY]
     for i in (BODY, EYE, TACK, SADDLE):
-        c = parts[i]; p = b.skin if i == BODY else HB.follow(H, B, i) if i in (TACK, SADDLE) else B['base'][i]; n = b.normal if i == BODY else HB.smooth_normals(H, i, p)
+        c = parts[i]; p = b.skin if i == BODY else HB.follow(H, B, i) if i in (TACK, SADDLE) else B['base'][i]; p = stirrups_out(H, HB, i, p); n = b.normal if i == BODY else HB.smooth_normals(H, i, p)
         raw, nr = HB.to_raw(c['linear'], c['p'] - np.einsum('nij,nj->ni', c['linear'], H.meshes[i]['raw']), p, n); records.append(dict(meshIndex=i, name=H.meshes[i]['name'], vertexCount=len(p), positionDelta=packed(raw - H.meshes[i]['raw']), normalDelta=packed(nr - unit(H.meshes[i]['normal']))))
         if i == BODY: body_raw = raw
     i = H.softened; skin = dict(meshIndex=BODY, vertices=put(i, '<u2'), joints=put(m['joints'][i], '<u2'), weights=put(np.round(m['weights'][i] * 65535), '<u2'))
@@ -97,7 +113,7 @@ def export(K, log=print):
     # zone: 0 = the dark of the back and the lower legs, 1 = the main colour of the flanks; skin inside the mouth is marked by a zone of its own
     y, z = P[:, 1], P[:, 2]; l = b.head(P); from scipy.spatial import cKDTree as KT
     crest = KT(K['L']['crest']).query(P)[0]; eye = np.minimum(*(np.linalg.norm(P - b.J[k], axis=1) for k in ('eye_l_059', 'eye_r_063'))); face = np.exp(-(np.linalg.norm(P - b.head0, axis=1) / .62) ** 6)
-    zone = 1 - .98 * ss(.10, .90, N[:, 1]) * ss(1.0, 1.3, y) * (l[:, 0] < .02) - .85 * ss(.20, .045, crest) * (z > .30) - ss(1.02, .42, y) * .90 - .55 * ss(.40, .58, l[:, 0]) * face - .55 * ss(.050, .030, eye) - .40 * ss(.02, .10, l[:, 2]) * face * ss(.02, .10, l[:, 0]); zone = np.clip(zone, 0, 1)
+    zone = 1 - .92 * ss(.25, .95, N[:, 1]) * ss(1.0, 1.35, y) * (l[:, 0] < .02) - .85 * ss(.20, .045, crest) * (z > .30) - ss(1.02, .42, y) * .34 - .55 * ss(.40, .58, l[:, 0]) * face - .55 * ss(.050, .030, eye) - .40 * ss(.02, .10, l[:, 2]) * face * ss(.02, .10, l[:, 0]); zone = np.clip(zone, 0, 1)
     body = dict(uv=put(np.round(np.clip(Y.uv, 0, 1) * 65535), '<u2'), part=put(np.stack([np.where(inner, 6, 0), byte(zone), byte(np.where(inner, np.array([0., .5, 0., 1.])[b.part], K['hoof'])), byte(sky)], 1), 'u1'), cut=put(b.curtain(), '<u2'))
     # the armour: every vertex follows its own fixed mix of joints, like the hair of a horse
     armour = {}
@@ -119,7 +135,7 @@ def export(K, log=print):
         mine = np.linalg.norm(E - J['eye_l_059'], axis=1) < np.linalg.norm(E - J['eye_r_063'], axis=1); mine = mine if side == 'l' else ~mine; q_ = E[mine]; ball = HB.islands(e['indices'], len(E)); big = max(set(ball[mine]), key=lambda k: (ball == k).sum()); g_ = E[ball == big]; A_ = np.c_[2 * g_, np.ones(len(g_))]; sol = np.linalg.lstsq(A_, (g_ ** 2).sum(1), rcond=None)[0]; mid = sol[:3]; rad = np.sqrt(sol[3] + (mid ** 2).sum()); ub = e['uv'][mine][ball[mine] == big]; dd = ((ub - np.median(ub, 0)) ** 2).sum(1); far_ = (ub - .5) ** 2; near_ = np.argsort(far_.sum(1))[:24]; fwd = unit((g_[near_] - mid).mean(0)); log('   middle of its picture', ub[near_[0]].round(3), 'spread', ub.min(0).round(2), ub.max(0).round(2)); log(f'eye {side}: radius {rad * 1000:.1f} mm, joint to front', unit(f - c).round(2), 'taken', fwd.round(2)); up = unit(UP - fwd * fwd[1]); sd = np.cross(up, fwd); d = (q_ - mid) / rad; look[mine] = np.c_[d @ sd, d @ up, d @ fwd, np.ones(len(q_))]
     eyes = dict(meshIndex=EYE, look=put(np.round(np.clip(look, -1.5, 1.5) / 1.5 * 32767), '<i2'))
     def carrier(bone): M = np.eye(4); L_ = op[H.index[bone]].copy(); L_[:3, 3] += TRANSLATION; return np.linalg.inv(L_).T.reshape(-1).tolist()       # standing metres -> the mesh's own space, for something fixed to that joint
-    lips = b.from_head([.500, 0, -.118]); jaw = b.from_head([.10, 0, -.10]); chest = K['L']['throat'][len(K['L']['throat']) // 2]
+    throat = b.from_head([.335, 0, -.108]); jaw = b.from_head([.10, 0, -.10]); chest = K['L']['throat'][len(K['L']['throat']) // 2]
     (OUT / 'dragon-horse.bin').write_bytes(blob); import hashlib; digest = lambda f: hashlib.sha256((OUT / f).read_bytes()).hexdigest()
     pictures = {}
     n = bleed(q['normal'], q['drawn']); e_ = bleed(np.stack([q['edge'], q['tone'], q['along']], 2), q['drawn']); relief = np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, e_[..., 0]], 2)
@@ -127,7 +143,7 @@ def export(K, log=print):
         if img.shape[0] != size: img = cv2.resize(img.astype(np.float32), (size, size), interpolation=cv2.INTER_AREA)
         from PIL import Image; Image.fromarray(np.clip(img * 255 + .5, 0, 255).astype(np.uint8)).save(OUT / f'{name}.webp', 'WEBP', quality=quality, method=6, use_sharp_yuv=True); pictures[name] = dict(file=f'./models/dragon-look/{name}.webp', sha256=digest(f'{name}.webp'), size=size); back = np.asarray(Image.open(OUT / f'{name}.webp')).astype(float) / 255; log(name, (OUT / f'{name}.webp').stat().st_size // 1024, 'KB, off by', (np.abs(back - img).mean((0, 1)) * 255).round(1))
     breed = b.breed; seat = B['seat'] - TRANSLATION; row = dict(schemaVersion=1, tool='tools/dragon-look/build.py', original='Scales, plates, horns, crest, wings, tail, pictures and shaping: original work for this game', dependsOn='WildMesh 3D horse mesh, skeleton, weights, eyes and tack, CC BY-NC 4.0 (to be replaced; every dragon part is placed by landmarks and can be drawn again on another horse body)', sourceSha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
-        file='./models/dragon-look/dragon-horse.bin', sha256=digest('dragon-horse.bin'), byteLength=len(blob), meshes=records, skin=skin, body=body, eyes=eyes, armour=armour, dragons=DRAGONS, pictures=pictures, relief=dict(size=2048, dotsPerMetre=Y.k * 2048), armChart=arm_chart(K), carriage=dict(zip(CARRIAGE, breed['carriage'])), sourceSeat=seat.tolist(), wing=dict(bone='spine_04_012', from_=carrier('spine_04_012')), breath=dict(bone='head_019', from_=carrier('head_019'), origin=lips.tolist(), direction=unit(b.face[0] + .10 * b.face[2]).tolist()))
+        file='./models/dragon-look/dragon-horse.bin', sha256=digest('dragon-horse.bin'), byteLength=len(blob), meshes=records, skin=skin, body=body, eyes=eyes, armour=armour, dragons=DRAGONS, pictures=pictures, relief=dict(size=2048, dotsPerMetre=Y.k * 2048), armChart=arm_chart(K), carriage=dict(zip(CARRIAGE, breed['carriage'])), sourceSeat=seat.tolist(), wing=dict(bone='spine_04_012', from_=carrier('spine_04_012')), breath=dict(bone='head_019', from_=carrier('head_019'), origin=throat.tolist(), direction=unit(b.face[0] - .20 * b.face[2]).tolist()))
     (OUT / 'manifest.json').write_text(json.dumps(row, indent=1).replace('from_', 'from') + '\n'); log('bin', len(blob) // 1024, 'KB'); return row
 
 

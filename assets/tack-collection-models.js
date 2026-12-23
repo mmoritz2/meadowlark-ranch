@@ -1,6 +1,6 @@
 import {isBasicRidingTack,withBasicTackConstruction} from './basic-riding-tack.mjs?v=starter-tack-2';
 import {applyTackSurface} from './tack-surface.js?v=tack-surface-1';
-import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=tack-store-live-20261007';
+import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=dragon-horse-3';
 /* Fitted collection tack. Every design is geometry, cloth and hardware; the
  * horse's hidden native rig keeps its seat/IK contacts. Equipped pieces
  * share the existing skin, weights and animations without altering any bones.
@@ -310,8 +310,11 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   }
  }
  function nativeBridleSupports(d,mat){
-  tube('bridle','Fitted crownpiece',Array.from({length:35},(_,i)=>head(.995,(i/34*2-1)*1.66,.021)),.008,mat.leather);
-  for(let i=0;i<nativeBits.length;i++){const bit=nativeBits[i],contact= nativeBitWeights[i];if(!bit||!contact)continue;const side=Math.sign(bit.clone().sub(headMuzzle).dot(headSide)),top=head(.98,side*1.62,.025),bottom=head(.35,side*1.54,.027),cheek=Array.from({length:20},(_,j)=>head(.98-j/19*.63,side*1.60,.025));tube('bridle','Fitted headstall strap',cheek,.007,mat.leather);
+  // One curve behind the ears that bends down into both cheek straps. The ears must not push it off the head: it stays
+  // within a tenth of an oval through the poll and both cheeks. A head with horns wears it behind them (tackFit.crown).
+  const end=1.5,crownAt=(a,q=Math.pow(Math.abs(a)/end,5),f0=rig.profile?.tackFit?.crown||.995)=>head(f0*(1-q)+.825*q,a,.019),low=[crownAt(-end),crownAt(end)],mid=low[0].clone().lerp(low[1],.5),wide=Math.max(.02,low[0].distanceTo(low[1])/2),tall=Math.max(.02,crownAt(0).sub(mid).dot(headFront));
+  tube('bridle','Fitted crownpiece',Array.from({length:41},(_,i)=>{const p=crownAt((i/40*2-1)*end),d=p.clone().sub(mid),x=d.dot(headSide),y=d.dot(headFront),r=Math.hypot(x,y)||1,most=1.09/Math.sqrt((x/r/wide)**2+(y/r/tall)**2);return r>most?p.addScaledVector(headSide,x*(most/r-1)).addScaledVector(headFront,y*(most/r-1)):p;}),.008,mat.leather);
+  for(let i=0;i<nativeBits.length;i++){const bit=nativeBits[i],contact= nativeBitWeights[i];if(!bit||!contact)continue;const side=Math.sign(bit.clone().sub(headMuzzle).dot(headSide)),bottom=head(.35,side*1.54,.027),cheek=Array.from({length:24},(_,j)=>{const t=j/23,on=Math.sin(Math.min(1,t*1.02)*Math.PI);return head(.825-t*.475,side*(end+.04*t-.05*on),.019-.007*on);});tube('bridle','Fitted headstall strap',cheek,.007,mat.leather);
    const axis=bit.clone().sub(bottom),lengthSq=axis.lengthSq(),topWeights=weights[nearest(bottom)];withWeights(p=>mixWeights(topWeights,contact,clamp(p.clone().sub(bottom).dot(axis)/lengthSq,0,1)),()=>tube('bridle','Fitted bit connector',[bottom,bottom.clone().lerp(bit,.5),bit],.007,mat.leather));
    withWeights(()=>contact,()=>placeGeo('bridle','Contact-fitted bit ring',new THREE.TorusGeometry(.024,.004,7,22),mat.metal,bit,headSide.clone().multiplyScalar(side)));
   }
@@ -328,7 +331,11 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   // The seat centre stays at the native rider contact height. Raised padded
   // sides, a sculpted rear wall and pommel frame add volume around that seat.
   const seatWidth=(profile==='roper'?.188:profile==='barrel'?.159:.176)*fitWidth,seatLength=(profile==='show'?.237:.218)*fitLength;
-  patch('saddle','Inset cushioned Western seat',mat.leather,14,16,(u,v)=>{const x=(u*2-1)*seatWidth,z=(v*2-1)*seatLength;return V(x,seat.y+.012+.033*Math.pow(Math.abs(x/seatWidth),3)+.027*Math.pow(Math.abs(z/seatLength),4),seat.z+z);},.026);
+  patch('saddle','Inset cushioned Western seat',mat.leather,24,16,(u,v)=>{// Rounded toward the pommel and a little toward the cantle; its edges roll over and run down into the skirts, or they would stick out over the rider's thigh.
+   const w=v*2-1,s=u*2-1,side=Math.sign(s)||1,e=Math.min(1,Math.abs(s)/.72),over=clamp((Math.abs(s)-.72)/.28,0,1),front=clamp((w-.20)/.80,0,1),rear=clamp((-w-.55)/.45,0,1),wide=seatWidth*.90*(1-.40*front*front-.16*rear*rear);
+   const p=V(side*e*wide,seat.y+.012+.020*Math.pow(e,3)*(1-front)+.027*Math.pow(Math.abs(w),4),seat.z+w*seatLength*(1-.05*front*e*e));
+   if(over>0){const foot=saddleBack(p.z,side*(.62-.16*front),.070);if(foot.y<p.y-.01){const q=over*over*(3-2*over)*.55+over*.45,x=p.x;p.lerp(foot,q);p.x=Math.max(Math.abs(p.x),Math.abs(x))*side+side*.012*Math.sin(Math.PI*over);}}
+   return p;},.026);
   const cantleHeight={trail:.120,roper:.135,endurance:.105,show:.156,barrel:.132}[profile],cantleZ=seat.z-seatLength+.008;
   const cantle=(u,v)=>{const x=(u*2-1)*seatWidth*1.12,a=u*Math.PI,top=seat.y+.045+cantleHeight*Math.pow(Math.sin(a),.60),y=seat.y+.012+(top-seat.y-.012)*v,z=cantleZ-.035*Math.sin(a)-.017*v;return V(x,y,z);};
   patch('saddle','Sculpted '+profile+' padded cantle',mat.leather,20,6,cantle,.031);
@@ -336,6 +343,8 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   const crest=Array.from({length:25},(_,i)=>cantle(i/24,1));tube('saddle','Rolled cantle cushion',crest,.016,mat.edge);tube('saddle','Cantle inset metal stitching',crest.map(p=>p.clone().add(V(0,-.022,-.018))),.0035,mat.metal);
   ornament('saddle',d,mat,cantle(.5,.60).add(V(0,0,-.037)),V(0,0,-1),.047);
   const pommel=Array.from({length:23},(_,i)=>{const t=i/22,a=t*Math.PI;return V(Math.cos(a)*seatWidth,seat.y+.044+Math.sin(a)*(profile==='roper'?.084:.065),seat.z+seatLength-.008);});
+  // Its two arms do not end in the air: they bend back and down into the skirts.
+  for(const side of[1,-1]){const top=side>0?pommel[0]:pommel.at(-1),foot=saddleBack(seat.z+seatLength-.075,side*.62,.074);if(foot.y<top.y){const mid=top.clone().lerp(foot,.45);mid.x+=side*.010;if(side>0)pommel.unshift(foot,mid);else pommel.push(mid,foot);}}
   tube('saddle','Padded swept pommel',pommel,.023,mat.leather);tube('saddle','Pommel rolled trim',pommel.map(p=>p.clone().add(V(0,.011,.014))),.005,mat.rainbowLeather||mat.edge);
   ornament('saddle',d,mat,V(0,seat.y+.074,seat.z+seatLength+.019),V(0,0,1),.029);
   // Broad layered fenders read from the side; the original native stirrups and
@@ -356,16 +365,19 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   }
  }
  function bridle(d,mat){
-  const profile=d.profile,n=35,brow=[];for(let i=0;i<n;i++){const t=i/(n-1),a=(t*2-1)*1.52,drop=profile==='crescent'?.12*Math.sin(t*Math.PI):profile==='crown'?-.040*Math.sin(t*Math.PI):0;brow.push(head(.84-drop,a,.026));}
+  const profile=d.profile,n=35,brow=[];for(let i=0;i<n;i++){const t=i/(n-1),a=(t*2-1)*1.52,q=clamp((Math.abs(a)-.42)/.93,0,1),low=rig.profile?.tackFit?.browDrop||0,drop=low?low*(1-q*q*(3-2*q)):profile==='crescent'?.12*Math.sin(t*Math.PI):profile==='crown'?-.040*Math.sin(t*Math.PI):0;   // below the horns of a head that has them
+   brow.push(head(.84-drop,a,.026));}
   const normalAt=i=>brow[i].clone().sub(headMuzzle.clone().lerp(headPoll,.84)).normalize();
   patch('bridle',profile+' padded browband',mat.rainbowLeather||mat.leather,n-1,3,(u,v)=>{const i=Math.round(u*(n-1)),width=profile==='crown'?.047:.035;return brow[i].clone().addScaledVector(headAxis,(v-.5)*width);},.006);
   for(const sign of[-1,1])tube('bridle','Browband rolled edge',brow.map(p=>p.clone().addScaledVector(headAxis,sign*.018)),.0038,sign>0?mat.metal:mat.edge);
   if(profile==='plaited')for(const phase of[0,Math.PI])tube('bridle','Plaited brow strand',brow.map((p,i)=>p.clone().addScaledVector(headAxis,Math.sin(i*.8+phase)*.011).addScaledVector(headFront,.006)),.0038,phase?mat.edge:mat.leather);
   const at=profile==='browband'?[7,12,17,22,27]:profile==='crown'?[9,17,25]:[17];for(const i of at)ornament('bridle',d,mat,brow[i].clone().addScaledVector(normalAt(i),.010),normalAt(i),i===17?.028:.018);
   for(const side of[-1,1]){
-   patch('bridle','Shaped padded cheekpiece',mat.leather,5,14,(u,v)=>{const f=.38+v*.48,width=.12+.070*Math.sin(v*Math.PI);return head(f,side*(1.47+(u-.5)*width),.029);},.008);
+   // Padded in the middle and as narrow as the strap at both ends, so that one runs into the other without a step.
+   const wide=v=>.050+.140*Math.pow(Math.max(0,Math.sin(v*Math.PI)),.75),heart=v=>1.47+.045*Math.pow(Math.abs(v*2-1),3);
+   patch('bridle','Shaped padded cheekpiece',mat.leather,5,18,(u,v)=>head(.352+v*.50,side*(heart(v)+(u-.5)*wide(v)),.021+.008*Math.sin(v*Math.PI)),.008);
    if(mat.rainbowCloth)patch('bridle','Rainbow cheekpiece inset',mat.rainbowCloth,3,14,(u,v)=>head(.43+v*.30,side*(1.47+(u-.5)*.105),.039),.004);
-   tube('bridle','Cheekpiece contrast seam',Array.from({length:20},(_,i)=>head(.38+i/19*.48,side*1.54,.036)),.0033,mat.edge);
+   tube('bridle','Cheekpiece contrast seam',Array.from({length:22},(_,i)=>{const v=.06+i/21*.88;return head(.352+v*.50,side*(heart(v)+.36*wide(v)),.024+.011*Math.sin(v*Math.PI));}),.0033,mat.edge);
    const p=head(.65,side*1.49,.040);ornament('bridle',d,mat,p,V(side,0,0),.026);buckle('bridle',mat,head(.80,side*1.49,.042),V(side,0,0),.024,.033);
   }
   if(nativeHorse)nativeBridleSupports(d,mat);

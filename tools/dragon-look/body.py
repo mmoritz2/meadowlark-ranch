@@ -22,6 +22,7 @@ def dragon_breed():
     b['legs'] = dict(arm=1.16, knee=1.12, cannon=1.12, fetlock=1.12, hoof=1.12, gaskin=1.18, hock=1.10)
     b['head'] = dict(length=.985, width=1.0, jowl=1.06, muzzle=.97, dish=.002, ears=.92, eye=1.10)
     b['muscle'] = dict(tone=1.0, dry=.55, veins=.25, ribs=.10, joints=1.0); b['relief'] = 1.05
+    b['carriage'] = [v + d for v, d in zip(b['carriage'], (2, 2, 1, -1, -2, -3))]            # a prouder arch: the neck higher, the face nearer to upright
     return b
 
 
@@ -37,16 +38,18 @@ class Body:
     def head(self, p): return (np.asarray(p) - self.head0) @ self.face.T
     def from_head(self, l): return self.head0 + np.asarray(l) @ self.face
 
-    def ridge(self, line, height, wide, side=True, sharp=2., snap=True):
+    def ridge(self, line, height, wide, side=True, sharp=2., snap=True, clear=None, way=None):
         """Push the skin of the head out (or in) along a drawn line (down the face, across, out of the forehead).
-        `snap` first lays the line on the skin, so that another head needs only roughly the same places."""
+        `snap` first lays the line on the skin, so that another head needs only roughly the same places. `clear`: the lids and the inner corner of the eye keep their place, the push only starts
+        at the first and is whole at the second distance from it. `way`: one direction for all (down the face, out to the side,
+        out of the forehead) where the skin has folds, whose own directions would turn them inside out."""
         l = self.head(self.skin); on = self.part == 0
         for s in ((1, -1) if side else (1,)):
             L = np.array(line, float) * [1, s, 1]; u = np.linspace(0, 1, 60); k = np.linspace(0, 1, len(L)); P = np.stack([np.interp(u, k, L[:, i]) for i in range(3)], 1)
             if snap: near = np.nonzero(on & (np.abs(l[:, 1]) < .16) & (l[:, 0] > -.05))[0]; d = np.linalg.norm(P[:, None] - l[near][None], axis=2); w = 1 / (np.sort(d, 1)[:, :4] + 1e-3) ** 2; q = l[near][np.argsort(d, 1)[:, :4]]; P = (q * (w / w.sum(1, keepdims=True))[..., None]).sum(1); P = np.stack([np.convolve(np.pad(P[:, i], 4, 'edge'), np.ones(9) / 9, 'valid') for i in range(3)], 1)
             hh = np.interp(u, np.linspace(0, 1, len(height)), height) if np.ndim(height) else np.full(60, height)
-            d = np.linalg.norm(l[:, None] - P[None], axis=2); j = d.argmin(1); d = d.min(1); f = np.exp(-(d / wide) ** sharp) * hh[j] * on
-            self.skin += (self.B['normal'] * (1 - self.lift_) + self.lift_dir * self.lift_) * f[:, None]
+            d = np.linalg.norm(l[:, None] - P[None], axis=2); j = d.argmin(1); d = d.min(1); f = np.exp(-(d / wide) ** sharp) * hh[j] * on * (1 if clear is None else smooth(*clear, np.linalg.norm(l - self.head(self.J['eye_l_059' if s > 0 else 'eye_r_063']) - np.array([.030, -.004 * s, 0]), axis=1)))
+            self.skin += (self.B['normal'] * (1 - self.lift_) + self.lift_dir * self.lift_ if way is None else unit(self.face.T @ (np.array(way, float) * [1, s, 1]))) * f[:, None]
 
     def bump(self, at, height, wide, sharp=2.):
         """A swelling round a place on the standing animal, on both sides."""
@@ -86,7 +89,7 @@ class Body:
         temple, flared nostrils, a long lip line over a heavy jaw, swellings that carry horns and wings; and the
         hairless stump of the dock drawn in under the new tail."""
         self.gullet(); self.bump((.215, 1.500, .43), .021, .125)
-        self.ridge([(.266, .064, .044), (.236, .084, .062), (.200, .096, .076), (.160, .097, .082), (.112, .086, .090)], (.003, .017, .026, .021, .004), .0155, snap=False)                      # brow: a roof over the eye
+        self.ridge([(.266, .064, .044), (.236, .084, .062), (.200, .096, .076), (.160, .097, .082), (.112, .086, .090)], (.004, .017, .034, .031, .006), .0165, snap=False, clear=CLEAR, way=(-.10, .74, .66))                      # brow: a roof over the eye
         self.ridge([(.245, .088, .010), (.300, .073, -.012), (.370, .052, -.030), (.430, .040, -.040)], (.002, .008, .007, .001), .013, snap=False)                          # cheek bone
         self.ridge([(.20, 0, .075), (.30, 0, .055), (.40, 0, .034), (.49, 0, .012)], (.002, .007, .008, .004), .012, side=False, snap=False)                                              # nose
         self.ridge([(.110, .070, .055), (.090, .068, .030)], -.008, .020, snap=False)                                                                                                    # temple
@@ -105,14 +108,16 @@ class Body:
         # the swellings of the skull that carry the horns
         a0 = float(self.head(self.J['ear_01_l_051'])[0] + self.head(self.J['ear_01_r_055'])[0]) / 2; self.horn_root = [a0 + HORN_AT[0], HORN_AT[1]]
         l = self.head(self.skin); on = (self.part == 0) & (l[:, 2] > .02)
-        for s in (1, -1): c = l[on][np.linalg.norm(l[on][:, :2] - [self.horn_root[0], self.horn_root[1] * s], axis=1).argmin()]; d = np.linalg.norm((l - c) * [1.15, 1, 1], axis=1); self.skin += self.B['normal'] * (np.exp(-(d / .044) ** 3) * .017 * (self.part == 0))[:, None]
+        for s in (1, -1): c = l[on][np.linalg.norm(l[on][:, :2] - [self.horn_root[0], self.horn_root[1] * s], axis=1).argmin()]; d = np.linalg.norm((l - c) * [1.15, 1, 1], axis=1); self.skin += self.B['normal'] * (np.exp(-(d / .054) ** 2.4) * .021 * (self.part == 0))[:, None]
         F, J = self.field, self.J; m = self.H.meshes[BODY]; tail = np.array(['tail' in n for n in self.H.names]); w = (tail[m['joints']] * m['weights']).sum(1); w = self.H.share(w)
         C = tail_line(J); d = np.linalg.norm(self.skin[:, None] - C[None], axis=2); c = C[d.argmin(1)]; k = smooth(.25, .9, w)[:, None]; self.skin = self.skin * (1 - k) + (c + (self.skin - c) * .45) * k
         self.skin = self.H.share(self.skin)
 
 
+#: how far from the inner corner of the eye the roof of the brow may begin (metres)
+CLEAR = (.024, .048)
 #: the horns' roots: how far down the face from the line between the ears, and how far from the middle (metres)
-HORN_AT = (.050, .057)
+HORN_AT = (.040, .058)
 #: how far the tail hangs behind the joints that swing it, dock first (back, up)
 TAIL_BACK = [(.0, .010), (-.030, .020), (-.085, .010), (-.125, .000), (-.155, -.02), (-.205, -.035), (-.215, -.02), (-.235, .055)]
 

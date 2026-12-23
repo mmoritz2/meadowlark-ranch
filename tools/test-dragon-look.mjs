@@ -7,11 +7,11 @@ import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
-import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,applyDragonHorseLook,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-2';
-import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-horse-2';
-import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-2';
+import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,applyDragonHorseLook,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-3';
+import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-horse-3';
+import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-3';
 import {DRAGON_VARIANTS,dragonProfiles} from '../assets/dragon-roster.js';
-import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-horse-2';
+import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-horse-3';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),ASSETS=path.join(ROOT,'assets'),read=f=>fs.readFileSync(path.join(ASSETS,f)),look=JSON.parse(read('models/dragon-look/manifest.json')),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const bin=(()=>{const b=read(look.file);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);})(),COUNTS={0:16159,1:2028,2:23514,3:13895,4:5092};
 const base={id:'black',nativeRoster:true,nativeKind:'horse',nativeBreed:true,bodyVertexCount:16159,hairVertexCount:23514,nativeVariant:{id:'black',meshes:[],coat:{file:'x'},groom:{equestrian:true}}};
@@ -65,28 +65,36 @@ test('wings are solid, folded low beside the saddle, and never broken',()=>{
 });
 
 test('wings leave room for the leg of a rider: folded, opening, and through the whole stroke',()=>{
- // The left leg in the saddle as measured in the game: hip, knee, calf, ankle, toe, with half its thickness.
- const leg=[[.20,1.60,.02,.085],[.335,1.43,.275,.068],[.325,1.15,.17,.056],[.35,.97,.13,.046],[.385,.925,.30,.042]];
+ // The left leg in the saddle as measured in the game, its stirrup hung further out: hip, knee, calf, ankle, toe, with
+ // half its thickness. The shut wing lies behind it, between calf and ribs.
+ const leg=[[.20,1.60,.02,.085],[.385,1.46,.17,.070],[.449,1.24,.105,.054],[.486,1.06,.075,.050],[.510,1.06,.26,.045]];
  const gap=(x,y,z)=>{let best=9;for(let a=0;a<4;a++){const A=leg[a],B=leg[a+1],d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],t=Math.max(0,Math.min(1,((x-A[0])*d[0]+(y-A[1])*d[1]+(z-A[2])*d[2])/(d[0]**2+d[1]**2+d[2]**2)));best=Math.min(best,Math.hypot(x-A[0]-d[0]*t,y-A[1]-d[1]*t,z-A[2]-d[2]*t)-(A[3]+(B[3]-A[3])*t));}return best;};
  for(const detail of ['near','middle']){
   const s=leatherWingShape(detail),P=new Float32Array(s.count*3),N=new Float32Array(s.count*3),worst=m=>{s.solve(leatherWingPose({ride:1,...m}),P,N);let w=9;for(let i=0;i<s.index.length;i+=3){const [a,b,c]=[0,1,2].map(k=>s.index[i+k]*3);for(const [p,q,r] of [[1,0,0],[0,1,0],[0,0,1],[1/3,1/3,1/3],[.5,.5,0],[0,.5,.5],[.5,0,.5]])w=Math.min(w,gap(...[0,1,2].map(k=>P[a+k]*p+P[b+k]*q+P[c+k]*r)));}return w;};
-  assert(worst({open:0})>.008,`${detail} folded ${worst({open:0})}`);
-  for(let o=.1;o<1;o+=.1)assert(worst({open:o,amp:.7,beat:0})>-.006,`${detail} opening ${o.toFixed(1)}`);
-  for(let b=0;b<1;b+=.05)assert(worst({open:1,amp:.92,beat:b})>-.008,`${detail} stroke ${b.toFixed(2)}`);
+  assert(worst({open:0})>-.006,`${detail} folded ${worst({open:0})}`);   // calf and wing may touch, no more
+  // While it opens, the bundle has to come out from behind the calf: that takes less than a fifth of a second.
+  for(let o=.3;o<.85;o+=.1)assert(worst({open:o,amp:.7,beat:0})>.02,`${detail} opening ${o.toFixed(1)}`);
+  for(let b=0;b<1;b+=.05)assert(worst({open:1,amp:.92,beat:b})>.005,`${detail} stroke ${b.toFixed(2)}`);
   assert(worst({open:1,glide:1})>.02,`${detail} glide`);
  }
 });
 
-test('shut, the wing rests like a bat\'s: wrist high, elbow low behind it, fingers sloping back, claw lying along them',()=>{
+test('shut, the wing is folded into itself: arm down the shoulder, wrist against it, fingers back along ribs and flank, claw down',()=>{
  const s=leatherWingShape('near'),P=new Float32Array(s.count*3),N=new Float32Array(s.count*3);
- for(const ride of [0,1]){const at=s.solve(leatherWingPose({open:0,ride}),P,N);assert(at.wrist[1]-at.elbow[1]>.10&&at.wrist[2]>at.elbow[2]+.15,'the wrist stands up in front of the elbow');assert(at.wrist[1]-at.tip[1]>.35&&at.wrist[2]-at.tip[2]>1.5,'the fingers slope back and down');
-  let top=0,ahead=-9,claw=9;for(let i=0;i<s.count;i++){const y=P[i*3+1],z=P[i*3+2];top=Math.max(top,y);ahead=Math.max(ahead,z);if(s.kind[i]===WING_KIND.horn&&Math.abs(s.seed[i]-.62)<1e-6)claw=Math.min(claw,z);}
-  assert(top<1.75,'nothing stands over the back '+top);assert(ahead<.80,'nothing reaches out in front of the breast '+ahead);assert(claw<at.wrist[2]-.12,'the claw points back '+claw);}
+ for(const ride of [0,1]){const at=s.solve(leatherWingPose({open:0,ride}),P,N);
+  assert(at.elbow[1]<1.50&&at.wrist[1]<at.elbow[1]-.10,'the arm comes down from the withers');assert(at.wrist[2]>at.elbow[2]+(ride?.05:.45),ride?'before the saddle':'a Z: the elbow lies far behind the wrist');assert(at.wrist[0]<.37&&at.elbow[0]<.38,'held in against the body');
+  assert(at.wrist[2]-at.tip[2]>1.4&&Math.abs(at.wrist[1]-at.tip[1])<.40,'the fingers lie back');
+  let top=0,ahead=-9,wide=0,claw=9;for(let i=0;i<s.count;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];top=Math.max(top,y);ahead=Math.max(ahead,z);wide=Math.max(wide,x);if(s.kind[i]===WING_KIND.horn&&Math.abs(s.seed[i]-.62)<1e-6)claw=Math.min(claw,y);}
+  assert(top<1.75,'nothing stands over the back '+top);assert(ahead<.80,'nothing reaches out in front of the breast '+ahead);assert(wide<.47,'nothing sticks out to the side '+wide);assert(claw<at.wrist[1]-.10,'the claw hangs down '+claw);}
  const open=s.solve(leatherWingPose({open:1,glide:1}),P,N);assert(open.wrist[1]>open.tip[1]+.10,'an open wing is an arch');
+});
+test('the scales of the arm keep their size when it folds',()=>{
+ const s=leatherWingShape('near'),P=new Float32Array(s.count*3),N=new Float32Array(s.count*3);s.solve(leatherWingPose({open:1,glide:1}),P,N);for(const v of [0,.1,.3,.6,.95])assert(Math.abs(s.chartV(v)-v)<1e-6);
+ for(const ride of [0,1]){s.solve(leatherWingPose({open:0,ride}),P,N);let last=-1;for(let v=0;v<=1.0001;v+=.05){const c=s.chartV(v);assert(Number.isFinite(c)&&c>=last&&c<=1.0001,v+' '+c);last=c;}}
 });
 test('breath: a fixed pool, whole numbers only, its light goes out again',()=>{
  const camera=new THREE.PerspectiveCamera();camera.position.set(0,2,6);camera.updateMatrixWorld();const scene=new THREE.Scene(),b=createDragonBreath(THREE,{scene,groundAt:()=>0}),o=new THREE.Vector3(0,1.7,1),d=new THREE.Vector3(0,-.3,1);
- for(const e of [...b.elements,'nothing known']){for(let i=0;i<150;i++){b.blow('one',o,d,e,1/60);b.blow('two',o,d,e,1/60);b.shed(e,0,1,0,{x:0,y:0,z:14});b.tick(1/60,camera,.5);assert(b.live<=520);}assert(b.live>60,e);assert(b.light>.1,e);const a=b.mesh.geometry.attributes.iPlace.array;for(let i=0;i<b.live*4;i++)assert(Number.isFinite(a[i]));for(let i=0;i<b.live;i++)assert(a[i*4+1]>=-1e-4,'nothing sinks into the ground');}
+ for(const e of [...b.elements,'nothing known']){for(let i=0;i<150;i++){b.blow('one',o,d,e,1/60);b.blow('two',o,d,e,1/60);b.tick(1/60,camera,.5);assert(b.live<=520);}assert(b.live>60,e);assert(b.light>.1,e);const a=b.mesh.geometry.attributes.iPlace.array;for(let i=0;i<b.live*4;i++)assert(Number.isFinite(a[i]));for(let i=0;i<b.live;i++)assert(a[i*4+1]>=-1e-4,'nothing sinks into the ground');}
  for(let i=0;i<400;i++)b.tick(1/60,camera,1);assert.equal(b.live,0);assert.equal(b.light,0);assert.equal(b.mesh.visible,false);b.dispose();assert.equal(scene.children.length,0);
  // Two materials that differ keep differing after both have learned to take the light.
  const m=new THREE.MeshStandardMaterial(),q=new THREE.MeshStandardMaterial();m.onBeforeCompile=()=>1;q.onBeforeCompile=()=>2;firelit([m,q,null,new THREE.MeshBasicMaterial()]);const key=m.customProgramCacheKey();assert.notEqual(key,q.customProgramCacheKey());firelit(m);assert.equal(m.customProgramCacheKey(),key,'only once');

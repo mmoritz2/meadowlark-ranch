@@ -71,13 +71,13 @@ class Armour:
         n = unit(n); d = unit(d - n * (d @ n)); side = np.cross(n, d); u = np.linspace(0, 1, rows); up = np.sin(u * np.pi / 2 * .9) * (1 - bend) + lift * u; C = at - n * wide * sink + (d[None] * (u ** 1.35 * bend * 1.6)[:, None] + n[None] * up[:, None]) * length
         r = wide * (1 - u ** 1.5) ** .8 + .0006; self.tube(C, r * flat, r, side, sides, kind, w, seed, keel=.12)
 
-    def scale(self, at, n, d, length, wide, high, w, seed=0., kind=SPIKE, rows=5, cols=7, point=1.0, sink=.004):
-        """A raised, keeled scale lying on the skin: d toward its free point, highest near the point."""
+    def scale(self, at, n, d, length, wide, high, w, seed=0., kind=SPIKE, rows=5, cols=7, point=1.0, sink=.004, lay=True, curl=0.):
+        """A raised, keeled scale lying on the skin (or, without `lay`, on whatever carries it, `curl` = its bend across): d toward its free point, highest near the point."""
         n = unit(n); d = unit(d - n * (d @ n)); side = np.cross(n, d); u = np.linspace(0, 1, rows); q = np.linspace(-1, 1, cols); P, T, Q, H = [], [], [], []
         for a in u:
             half = wide * np.sin(np.pi * np.clip(.18 + .82 * a ** .85 * (1 - .0), 0, 1)) ** (.55 * point) if a < 1 else 0.; half = max(half, 0.0005)
-            for c in q: H.append((high * (a ** .8)) * (1 - abs(c) ** 1.6) + .0012 * a - sink * (1 - a) - .0025 * abs(c)); P.append(at + d * (a - .35) * length + side * c * half); T.append(a); Q.append((c + 1) / 2)
-        P = np.array(P); G, M, _ = self.S.nearest(P); ok = (np.linalg.norm(G - P, axis=1) < length * .6)[:, None]; P = np.where(ok, G, P) + unit(np.where(ok, M, n) + n) * np.array(H)[:, None]; i = quads(rows, cols); f = np.cross(P[i[:, 1]] - P[i[:, 0]], P[i[:, 2]] - P[i[:, 0]]).sum(0); top = i if f @ n > 0 else i[:, ::-1]; self.add(P, top, kind, w, T, Q, seed)
+            for c in q: H.append((high * (a ** .8)) * (1 - abs(c) ** 1.6) + .0012 * a - sink * (1 - a) - .0025 * abs(c)); P.append(at + d * (a - .35) * length + side * c * half - n * curl * (c * half) ** 2); T.append(a); Q.append((c + 1) / 2)
+        P = np.array(P); G, M, _ = self.S.nearest(P); ok = (lay & (np.linalg.norm(G - P, axis=1) < length * .6))[:, None]; P = np.where(ok, G, P) + unit(np.where(ok, M, n) + n) * np.array(H)[:, None]; i = quads(rows, cols); f = np.cross(P[i[:, 1]] - P[i[:, 0]], P[i[:, 2]] - P[i[:, 0]]).sum(0); top = i if f @ n > 0 else i[:, ::-1]; self.add(P, top, kind, w, T, Q, seed)
         # the free point turns under to meet the skin
         k = (rows - 2) * cols; R = P[k:k + cols] ; low = R - n * (high * 1.25); V = np.r_[R, P[-1:], low]; e = [(c, c + 1, cols + 1 + c) for c in range(cols - 1)] + [(c + 1, cols + 2 + c, cols + 1 + c) for c in range(cols - 1)]; e = np.array(e); f = np.cross(V[e[:, 1]] - V[e[:, 0]], V[e[:, 2]] - V[e[:, 0]]).sum(0); self.add(V, e if f @ d > 0 else e[:, ::-1], kind, w, .9, np.r_[np.linspace(0, 1, cols), .5, np.linspace(0, 1, cols)], seed)
 
@@ -99,11 +99,11 @@ class Armour:
                 C = spline([p - n * .022, q(.001, .024, -.046), q(.006, .086, -.094), q(.022, .160, -.092), q(.050, .232, -.036), q(.080, .292, .050), q(.102, .340, .150), q(.110, .388, .250), q(.104, .446, .336), q(.088, .512, .392)], 74); self.horn(C, s, w, .0335, .0295, 19, .76, 1.45)
             elif style == 'fork':      # a stag's first fork: a strong beam swept back with one tine in front
                 C = spline([p - n * .022, q(.001, .024, -.046), q(.006, .084, -.094), q(.026, .150, -.092), q(.066, .206, -.034), q(.110, .246, .054), q(.142, .284, .150), q(.150, .336, .238), q(.138, .402, .296)], 62); self.horn(C, s, w, .0340, .0300, 10, .46, 1.4)
-                k = 27; D = spline([C[k], C[k] + X * .010 + UP * .040 - BACK * .012, C[k] + X * .026 + UP * .092 - BACK * .010, C[k] + X * .030 + UP * .140 + BACK * .012], 16); self.horn(D, s, w, .0155, .0135, 4, .3, .6, seed=.4)
+                k = 27; D = spline([C[k] - UP * .008, C[k] + X * .006 + UP * .022 - BACK * .010, C[k] + X * .018 + UP * .062 - BACK * .018, C[k] + X * .028 + UP * .106 - BACK * .010, C[k] + X * .031 + UP * .148 + BACK * .012], 18); self.tine(D, s, w, .0160, k / 61, .0300)
             else:                       # ice lances: long, almost straight, a shorter pair behind and below
                 C = spline([p - n * .022, q(.001, .022, -.044), q(.006, .080, -.088), q(.022, .146, -.078), q(.048, .200, -.006), q(.074, .240, .100), q(.096, .274, .222), q(.114, .306, .350)], 60); self.horn(C, s, w, .0320, .0285, 12, .55, 1.3)
                 o = b.from_head([a0 + .012, .30 * s, .040]); p2 = self.S.ray(o, -X)[0]; q2 = lambda x, u, z: p2 + X * x + UP * u + BACK * z; C = spline([q2(-.016, -.004, 0), q2(.014, .016, .010), q2(.048, .046, .066), q2(.070, .074, .140), q2(.080, .092, .210)], 24); self.horn(C, s, w, .0120, .0105, 8, .4, .6, seed=.7)
-            self.collar(p, n, s, w, .0345)
+            self.collar(p, C, s, w, dict(lyre=.0345, fork=.0350, lance=.0330)[style])
 
     def horn(self, C, s, w, ra, rb, rings, until, depth, seed=0.):
         """A horn that has grown: year by year a ring that swells slowly and breaks off steeply, no two alike, closer
@@ -114,14 +114,24 @@ class Armour:
         smooth_ = max(5, int(round((1 - until) * 20))); u = np.array(u + list(until + (1 - until) * np.linspace(0, 1, smooth_ + 1)[1:])); high = np.array(high + [0.] * smooth_); n = len(u); v = np.linspace(0, 1, len(C)); C = np.stack([np.interp(u, v, C[:, k]) for k in range(3)], 1); r = (1 - u ** 1.9) ** .85 * .94 + .06 * (1 - u); wob = np.concatenate([[0], np.repeat(lean, 4), np.zeros(smooth_)])
         self.tube(C, ra * r, rb * r, np.array([s, 0, 0.]), 13, HORN, w, seed + (.13 if s > 0 else .57), bump=lambda _, th: 1 + depth * .115 * high[:, None] * (1 + .35 * np.sin(th + 5 * wob[:, None])) - depth * .012, t=u); q = self.items[-1]; q['uv'] = np.c_[np.r_[np.repeat(np.where(u > until, .8, np.clip(high, 0, 1)), 14), .8], np.ones(n * 14 + 1)]      # how proud each ring stands, for its colour
 
-    def collar(self, p, n, s, w, r):
-        """Where a horn comes out: the skin's swelling breaks up into scales, the inner row stands up against the horn."""
-        side = unit(np.cross(n, UP)); fwd = np.cross(side, n)
-        for row, (count, far, long, wide, high) in enumerate([(13, 1.40, .032, .0112, .0050), (10, 1.03, .024, .0132, .0062)]):
-            for k in range(count):
-                a = (k + .5 * row) / count * 2 * np.pi + .3; d = side * np.cos(a) + fwd * np.sin(a); q, m, _ = self.S.nearest(p + d * r * far)
-                if row: self.spike(q[0] - m[0] * .004, m[0] * 1.0 - d * .30, -d, long * (1 + .3 * np.sin(k * 2.4)), wide, w, k * .37, flat=.40, bend=.10, kind=SCUTE, sink=.4, rows=5, sides=6)
-                else: self.scale(q[0], m[0], -d, long, wide, high, w, k * .37 + .2, kind=SCUTE, rows=4, cols=5)
+    def tine(self, C, s, w, r, t0, foot):
+        """A side branch: it widens where it leaves the beam and has the beam's own colour there, so that nothing marks a joint."""
+        n = 13; u = np.linspace(0, 1, n) ** 1.15; v = np.linspace(0, 1, len(C)); K = np.stack([np.interp(u, v, C[:, k]) for k in range(3)], 1); q = r * ((1 - u ** 1.7) ** .85 * .94 + .06 * (1 - u)) + (foot - r) * np.exp(-(u / .13) ** 1.6)
+        self.tube(K, q, q * .90, np.array([s, 0, 0.]), 14, HORN, w, .4 + (.13 if s > 0 else .57), t=t0 + (1 - t0) * u ** .8, bump=lambda _, th: 1 + .035 * np.sin(3 * th + u[:, None] * 5) * (1 - u[:, None])); it = self.items[-1]; it['uv'] = np.c_[np.full(len(it['p']), .72), np.ones(len(it['p']))]
+
+    def collar(self, p, C, s, w, r):
+        """The bony base a horn stands on: the forehead rises into it on all sides, and rows of scales climb from the skin up
+        to the horn like the bracts of an artichoke, the last row standing up round its foot."""
+        d = np.linalg.norm(C - p, axis=1).argmin(); axis = unit(C[min(d + 5, len(C) - 1)] - C[d]); high = .036; a = unit(np.array([s, 0, 0.]) - axis * axis[0] * s); b = np.cross(axis, a); m = 20; th = np.arange(m) / m * 2 * np.pi; ray = np.cos(th)[:, None] * a + np.sin(th)[:, None] * b
+        foot, _, _ = self.S.nearest(p + ray * r * 1.95); fn = self.S.nearest(foot)[1]; foot = foot - fn * .004; k = np.linalg.norm(C - (p + axis * high), axis=1).argmin(); top = C[k] + ray * r * 1.03; H = []; rows = 7
+        for u in np.linspace(0, 1, rows): h = 2 * u ** 3 - 3 * u ** 2 + 1; h1 = u ** 3 - 2 * u ** 2 + u; h3 = u ** 3 - u ** 2; H.append(foot * h + unit(p - foot) * r * 1.05 * h1 + top * (1 - h) + axis * high * 1.5 * h3)
+        H = np.array(H); q = quads(rows, m, True); V = H.reshape(-1, 3); f = np.cross(V[q[:, 1]] - V[q[:, 0]], V[q[:, 2]] - V[q[:, 0]]); out = (f * (V[q].mean(1) - (p - axis * .03))).sum() > 0; self.add(V, q if out else q[:, ::-1], SCUTE, w, np.repeat(np.linspace(.45, .30, rows), m), .5, .37)
+        def spot(u, t):
+            x, y = np.clip(u, 0, 1) * (rows - 1), (t / 2 / np.pi % 1) * m; i, j = min(int(x), rows - 2), int(y); f, g_ = x - i, y - j; return (H[i, j % m] * (1 - g_) + H[i, (j + 1) % m] * g_) * (1 - f) + (H[i + 1, j % m] * (1 - g_) + H[i + 1, (j + 1) % m] * g_) * f
+        for row, (u, count, long, wide, tall) in enumerate([(.02, 13, .032, .0135, .0050), (.24, 12, .031, .0125, .0056), (.48, 11, .029, .0118, .0060), (.72, 10, .028, .0112, .0064)]):
+            for c in range(count):
+                t = (c + .5 * (row % 2)) / count * 2 * np.pi + .3; x, up, side = spot(u, t), spot(u + .06, t) - spot(u - .02, t), spot(u, t + .12) - spot(u, t - .12); nn = unit(np.cross(up, side)); nn = nn if nn @ (x - p + axis * .02) > 0 else -nn
+                self.scale(x, unit(nn - axis * .10 * (row > 2)), unit(up), long * (1 + .10 * np.sin(c * 2.4 + row)), wide, tall, w, c * .37 + row * .23, kind=SCUTE, rows=4, cols=5, sink=.003, lay=row == 0, curl=9.)
 
     def head(self):
         self.group = 'all'; b, w = self.b, self.bone('head_019'); a = b.face
@@ -130,8 +140,11 @@ class Armour:
             # it, and between them three short horny points
             for k, (x, y, c, long, wide, high) in enumerate([(.262, .066, .058, .036, .0120, .0050), (.243, .079, .071, .044, .0150, .0070), (.221, .088, .082, .050, .0175, .0090), (.197, .094, .090, .054, .0190, .0105), (.172, .096, .095, .052, .0180, .0100), (.147, .094, .097, .046, .0160, .0080), (.124, .088, .097, .038, .0135, .0060)]):
                 p, n, _ = self.S.nearest(b.from_head([x, y * s, c])); self.scale(p[0], unit(n[0] + a[1] * s * .35 + a[2] * .25), -a[0] + a[1] * s * .42 + a[2] * .06, long, wide, high, w, .23 * k + .1, kind=SCUTE, rows=6, cols=7, sink=.003)
-            for k, (x, y, c, long, wide) in enumerate([(.206, .096, .094, .034, .0125), (.176, .100, .100, .046, .0135), (.146, .098, .101, .034, .0115)]):
-                p, n, _ = self.S.nearest(b.from_head([x, y * s, c])); self.spike(p[0] + n[0] * .002, n[0] * .5 + a[1] * s * .35 - a[0] * .75 + a[2] * .45, -a[0], long, wide, w, .11 * k, flat=.62, bend=.30, sink=.8, rows=6)
+            for k, (x, y, c, long, wide) in enumerate([(.226, .092, .092, .056, .0150), (.194, .098, .100, .096, .0190), (.161, .099, .103, .066, .0150)]):
+                p, n, _ = self.S.nearest(b.from_head([x, y * s, c])); self.spike(p[0] + n[0] * .002, n[0] * .2 + a[1] * s * 1.25 - a[0] * .40 + a[2] * .22, -a[0] + a[1] * s * .3, long, wide, w, .11 * k, flat=.62, bend=.34, sink=1.35, rows=7)
+            # and on the cheek, below the bridle's strap, a second row that stands out to the side
+            for k, (x, c, long, wide) in enumerate([(.176, -.052, .058, .0140), (.222, -.060, .080, .0160), (.272, -.068, .062, .0140), (.318, -.074, .044, .0110)]):
+                p = self.S.ray(b.from_head([x, .30 * s, c]), -a[1] * s)[:1]; _, n, _ = self.S.nearest(p[0]); self.spike(p[0] + n[0] * .001, n[0] * .45 + a[1] * s * 1.0 - a[0] * .45 - a[2] * .05, -a[0] + a[1] * s * .2, long, wide, w, .19 * k + .05, flat=.60, bend=.36, sink=1.1, rows=7)
             # below the eye a short row of small ones, so that the lid is no smooth ring
             for k, (x, y, c) in enumerate([(.236, .094, .028), (.214, .100, .020), (.190, .102, .018), (.166, .101, .024)]):
                 p, n, _ = self.S.nearest(b.from_head([x, y * s, c])); self.scale(p[0], n[0], -a[0] - a[2] * .2, .025, .0095, .0045, w, .31 * k + .4, kind=SCUTE, rows=4, cols=5, sink=.002)
@@ -193,6 +206,12 @@ class Armour:
         half = lambda q: np.interp(q, [0, .08, .20, .36, .62, .78, .90, 1], [.020, .044, .070, .094, .128, .132, .092, .034]); X = np.array([1., 0, 0])
         def spot(q, x):
             m, _ = along(L, at, q); A, B, _ = self.S.walk(m, X * (1 if x >= 0 else -1), max(abs(x), 1e-4), .010); return A[-1], B[-1]
+        # The strip bends as one: joints are shared over a hand's breadth along the breast, so no shield tips out of the row when the neck comes down in a gallop.
+        line = np.linspace(first - .03, end + .06, 60); share = {}
+        for x in (-1, 0, 1):
+            M = np.array([self.S.weights(np.atleast_2d(spot(q_, x * max(.6 * half((q_ - first) / (end - first)), .012) + (x == 0) * 1e-4)[0]), .05)[0] for q_ in line]); G = np.exp(-((line[:, None] - line[None]) / .075) ** 2); share[x] = G / G.sum(1, keepdims=True) @ M
+        def joints(q_, x):
+            i = np.clip(np.searchsorted(line, q_) - 1, 0, len(line) - 2); f = np.clip((q_ - line[i]) / (line[i + 1] - line[i]), 0, 1); a_ = abs(x); one = lambda M: M[i] * (1 - f) + M[i + 1] * f; w_ = one(share[0]) * (1 - a_ * a_) + one(share[1 if x > 0 else -1]) * a_ * a_; j = np.argsort(-w_)[4:]; w_ = w_.copy(); w_[j] = 0; return w_ / w_.sum()
         for k in range(count):
             u = (s[k] - first) / (end - first); wide = half(u) * (1 + r_.uniform(-.07, .07, 2)); long = step[k] / step.sum() * (end - first) * 1.62; rows, cols = 6, 13; q = np.linspace(-1, 1, cols); P = np.zeros((rows, cols, 3)); N = np.zeros_like(P); H = np.zeros((rows, cols)); skew = r_.uniform(-.10, .10); W = []
             chip = np.interp(q, np.sort(np.r_[-1, r_.uniform(-.85, .85, 5), 1]), np.r_[0, r_.uniform(-.055, .02, 5), 0]); full = min(1, u / .10 + .25) * min(1, (1 - u) / .14 + .15)
@@ -201,7 +220,7 @@ class Armour:
                 for c in range(cols):                                     # the free edge hangs in a shallow bow with a hint of a point, worn and chipped
                     a = abs(q[c]); P[r, c], N[r, c] = spot(s[k] - .012 + long * v * (1 - .42 * a ** 2.1 + skew * q[c] * .5 + chip[c] * v), q[c] * wide[int(q[c] > 0)] * (.95 + .05 * v))
                 # flat at its root, proud at its free edge, and at both sides down in the skin
-                H[r] = (.0062 * min(1, v * 4) + .0105 * v ** .9 + .0026 * np.exp(-(q / .20) ** 2) * v) * (1 - np.abs(q) ** 3.2) * (.45 + .55 * full) - .0035 - .0030 * np.abs(q) ** 6; C, A, B = (self.skin_weight(P[r, c], .03) for c in (cols // 2, 0, cols - 1)); W += [C * (1 - .8 * a * a) + (A if x < 0 else B) * .8 * a * a for x, a in zip(q, np.abs(q))]
+                H[r] = (.0058 * min(1, v * 4) + .0088 * v ** .9 + .0024 * np.exp(-(q / .20) ** 2) * v) * (1 - np.abs(q) ** 3.2) * (.45 + .55 * full) - .0035 - .0030 * np.abs(q) ** 6; W += [joints(s[k] + long * v, x) for x in q]
             V = P + N * H[..., None]; T = np.repeat(np.linspace(0, 1, rows), cols); Q = np.tile((q + 1) / 2, rows); W = np.array(W); i = quads(rows, cols); f = np.cross(V.reshape(-1, 3)[i[:, 1]] - V.reshape(-1, 3)[i[:, 0]], V.reshape(-1, 3)[i[:, 2]] - V.reshape(-1, 3)[i[:, 0]]); good = (f * N.reshape(-1, 3)[i[:, 0]]).sum() > 0
             self.add(V.reshape(-1, 3), i if good else i[:, ::-1], PLATE, W, T, Q, k * .29)
             # its thickness along the free edge, turned under
@@ -209,13 +228,13 @@ class Armour:
             self.add(E, e if good else e[:, ::-1], PLATE, np.r_[W[-m:], W[-m:]], np.r_[np.full(m, 1.), np.full(m, .86)], np.r_[Q[:m], Q[:m]], k * .29)
         # the scales between: the inner row lies over the edge of the shields, the outer one over the inner
         width = lambda q: half((q - first) / (end - first))
-        for row, (off, long, wide, high) in enumerate([(.0125, .044, .0185, .0050), (-.0105, .052, .0215, .0068)]):
+        for row, (off, long, wide, high) in enumerate([(.0150, .044, .0185, .0050), (-.0085, .052, .0215, .0066)]):
             q = first - .050 + .014 * row; k = 0
             while q < end + .020:
                 u = np.clip((q - first) / (end - first), 0, 1); big = np.interp(u, [0, .12, .5, .9, 1], [.52, .72, 1.05, 1.0, .75])
                 for sgn in (1, -1):
-                    x = width(np.clip(q, first, end)) + off * big + r_.uniform(-.004, .004); x = x if first - .02 < q < end else max(.006, x * (.55 if row else .9)); m, t = along(L, at, q + r_.uniform(-.004, .004)); p, n = spot(q, sgn * x); side_ = unit(np.cross(n, t)) * (1 if np.cross(n, t) @ X * sgn > 0 else -1); self.scale(p, n, t - side_ * (.30 if row else .12), long * big * r_.uniform(.88, 1.12), wide * big * r_.uniform(.9, 1.1), high * big, self.skin_weight(p, .02), k * .43 + (sgn > 0) * .21 + row * .1, kind=SCUTE, rows=4, cols=5, point=.8, sink=.0015)
-                q += long * big * .50; k += 1
+                    grow = np.clip(r_.lognormal(0, .30), .58, 1.55); x = width(np.clip(q, first, end)) + off * big + r_.uniform(-.0095, .0095); x = x if first - .02 < q < end else max(.006, x * (.55 if row else .9)); m, t = along(L, at, q + r_.uniform(-.011, .011)); p, n = spot(q, sgn * x); side_ = unit(np.cross(n, t)) * (1 if np.cross(n, t) @ X * sgn > 0 else -1); self.scale(p, n, t - side_ * ((.30 if row else .12) + r_.uniform(-.22, .22)), long * big * grow * r_.uniform(.88, 1.12), wide * big * grow * r_.uniform(.9, 1.1), high * big * grow ** .5, self.skin_weight(p, .03), k * .43 + (sgn > 0) * .21 + row * .1, kind=SCUTE, rows=4, cols=5, point=.8, sink=.0015)
+                q += long * big * .46 * r_.uniform(.72, 1.28); k += 1
 
     def back(self):
         """Low keeled scales from behind the pad to the tail."""
@@ -230,11 +249,11 @@ class Armour:
         for i, v in enumerate(u):
             f = np.interp(v, knots, np.arange(8)); a = int(min(6, f)); f = f - a; f = f * f * (3 - 2 * f); W[i, self.idx[TAIL[a]]] += 1 - f; W[i, self.idx[TAIL[a + 1]]] += f
         base = self.S.weights(C[:1] + [[0, .05, 0]], .03)[0]; k = np.clip(1 - u / .10, 0, 1)[:, None]; W = W * (1 - k) + base * k
-        r = np.interp(u, [0, .06, .16, .30, .50, .72, .88, 1], [.050, .062, .057, .046, .034, .0225, .0145, .006]); sides = 16; uv = None
-        P = self.tube(C, r * .92, r * 1.04, np.array([1., 0, 0]), sides, HIDE, W, 0., cap=True, t=u); self.tail_rings = P; T, A, B = frames(C, np.array([1., 0, 0])); B = B * np.where((B @ BACK) < 0, -1, 1)[:, None]
+        from scipy.interpolate import PchipInterpolator; r = PchipInterpolator([0, .07, .16, .28, .45, .65, .84, 1], [.088, .083, .070, .056, .042, .0285, .0165, .006])(u); sides = 20; uv = None
+        P = self.tube(C, r * .94, r * 1.02, np.array([1., 0, 0]), sides, HIDE, W, 0., cap=True, t=u); P = self.croup(P, C, u, W); self.tail_rings = P; T, A, B = frames(C, np.array([1., 0, 0])); B = B * np.where((B @ BACK) < 0, -1, 1)[:, None]
         at = lambda v, M: np.array([np.interp(v, u, M[:, k]) for k in range(M.shape[1])])
-        for k, v in enumerate(np.linspace(.085, .70, 19)):       # the row on its back grows into spines toward the end
-            c, b_, t_, rr = at(v, C), unit(at(v, B)), unit(at(v, T)), np.interp(v, u, r); w = at(v, W); tall = np.interp(v, [.08, .35, .72], [.022, .034, .052]); self.spike(c + b_ * rr * 1.02, b_ + t_ * .55, t_, tall, 0.0155 - .006 * v, w, k * .41, flat=.42, bend=.42)
+        for k, v in enumerate(np.linspace(.15, .70, 18)):       # the row on its back grows into spines toward the end
+            c, b_, t_, rr = at(v, C), unit(at(v, B)), unit(at(v, T)), np.interp(v, u, r); w = at(v, W); tall = np.interp(v, [.08, .35, .72], [.028, .038, .054]); self.spike(c + b_ * rr * 1.02, b_ + t_ * .55, t_, tall, 0.0155 - .006 * v, w, k * .41, flat=.42, bend=.42)
         # the fin: two lobes of skin on back-swept rays, half folded, that show from the side and from behind
         end = [(.700, .060), (.745, .125), (.800, .172), (.865, .188), (.930, .165), (.985, .112)]
         for s in (1, -1):
@@ -242,6 +261,21 @@ class Armour:
             for k, (v, long) in enumerate(end):
                 c, b_, t_ = at(v, C), unit(at(v, B)), unit(at(v, T)); w = at(v, W); x = np.array([s, 0, 0.]); d = unit(x * .78 + b_ * .50 + t_ * (.75 + .9 * k / 5)); K = spline([c, c + d * long * .5 + x * long * .04, c + d * long + t_ * long * .10], 8); q = np.linspace(0, 1, 8); rr = (1 - q ** 1.5) * .0048 + .0008; self.tube(K, rr, rr, b_, 5, SPIKE, w, .17 * k, t0=.15); R.append(K); Q.append(w)
             for k in range(len(R) - 1): self.web(R[k], R[k + 1], Q[k], Q[k + 1], reach=.88, dip=.20, across=5, along=6, seed=.25 * k + .1)
+
+    def croup(self, P, C, u, W, reach=.17):
+        """The first stretch of the tail is drawn out of the croup: a ring on the skin round the dock, wide on top, from which every
+        line of the tail starts along the skin itself. Returns the rings; the last item becomes the finished tail."""
+        n, k = P.shape[:2]; m = int(np.searchsorted(u, reach)); d = int(np.argmin(np.linalg.norm(C - self.b.J[TAIL[0]], axis=1))); _, _, B = frames(C, np.array([1., 0, 0])); axis = unit(C[m] - C[max(d, 1)]); c = P[m].mean(0); R = np.zeros((k, 3)); M = np.zeros_like(R); D = np.zeros_like(R)
+        for j in range(k):
+            o = unit(P[m, j] - c); top = np.clip(o @ UP, 0, 1); o = unit(o - axis * (o @ axis)); q = C[d] + o * (.082 + .040 * top) - axis * (.020 + .060 * top); R[j], M[j] = (v[0] for v in self.S.nearest(q)[:2])
+        hub = R.mean(0)
+        for j in range(k): D[j] = unit(hub + axis * .06 - R[j])
+        R -= M * .006; it = self.items[-1]; w0 = self.S.weights(R, .02); Q = P.copy(); wt = it['w']
+        for r in range(m):
+            v = r / m; h = 2 * v ** 3 - 3 * v ** 2 + 1; h1 = v ** 3 - 2 * v ** 2 + v; h3 = v ** 3 - v ** 2; l = np.linalg.norm(P[m] - R, axis=1, keepdims=True); Q[r] = R * h + D * l * .95 * h1 + P[m] * (1 - h) + (P[m + 1] - P[m - 1]) / (2 * np.linalg.norm(P[m + 1] - P[m - 1], axis=1, keepdims=True)) * 2 * l * .85 * h3; e = v * v * (3 - 2 * v); wt[r * k:(r + 1) * k] = w0 * (1 - e) + W[m] * e
+        it['p'][:n * k] = Q.reshape(-1, 3); p, i = it['p'], it['i']; f = np.cross(p[i[:, 1]] - p[i[:, 0]], p[i[:, 2]] - p[i[:, 0]]); nn = np.zeros_like(p)
+        for c_ in range(3): np.add.at(nn, i[:, c_], f)
+        it['n'] = unit(nn); return Q
 
     def legs(self):
         """Small shields round each coronet and three back-curved spurs behind each fetlock."""
@@ -254,8 +288,21 @@ class Armour:
                     th = k / count * 2 * np.pi; d = np.array([np.sin(th), 0, np.cos(th)]); y = .083 - .012 * -np.cos(th) - .010; y = .100 - .020 * (1 - np.cos(th)) / 2 * 1.0 + .0; hit = self.S.ray(c + [0, y, 0] + d * .22, -d)
                     if not len(hit): continue
                     p = hit[0]; _, n, _ = self.S.nearest(p); w = self.skin_weight(p, .02); self.scale(p, n[0], -UP + d * .1, 0.050, .0225, .0080, w, k * .39 + front * .1, kind=SPIKE, rows=5, cols=5, point=.45, sink=.002)
-                for k, (y, long) in enumerate([(.172, .080), (.215, .112), (.262, .092), (.305, .060)]):
-                    ring = P[np.abs(P[:, 1] - y) < .025]; cc = np.array([(ring[:, 0].min() + ring[:, 0].max()) / 2, y, (ring[:, 2].min() + ring[:, 2].max()) / 2]); hit = self.S.ray(cc + BACK * .25, -BACK); p = hit[0]; _, n, _ = self.S.nearest(p); self.spike(p, BACK + UP * .25, UP * .9 + BACK * .55, long, .0155, self.skin_weight(p, .02), k * .31, flat=.62, bend=.40, sink=1.0, rows=8)
+                # shields down the shin, one over the next from the knee to the fetlock, and a boss on the joint itself
+                leg_ = lambda y: S[(np.sign(b.rest[:, 0]) == sgn) & ((b.rest[:, 2] > 0) == bool(front)) & (np.abs(S[:, 1] - y) < .02) & (b.part == 0)]
+                joint = .565 if front else .655; low = .215; rows_ = np.linspace(joint + .060, low, 12 if front else 14); step = rows_[0] - rows_[1]
+                for k, y0 in enumerate(rows_):
+                    for side in (0, 1, -1, 2, -2):                                # in front a broad shield, beside it two rows of scales, every second row half a step lower
+                        y = y0 - (step * .5 if abs(side) == 1 else 0); ring = leg_(y)
+                        if len(ring) < 6: continue
+                        cc = np.array([(ring[:, 0].min() + ring[:, 0].max()) / 2, y, (ring[:, 2].min() + ring[:, 2].max()) / 2]); half_ = (ring[:, 0].max() - ring[:, 0].min()) / 2
+                        if half_ > .12 or abs(side) == 2 and y > joint - .02: continue
+                        turn = {0: 0., 1: .80, 2: 1.52}[abs(side)] * np.sign(side); d = np.array([np.sin(turn), 0, np.cos(turn)]); hit = self.S.ray(cc + d * .25, -d)
+                        if not len(hit): continue
+                        p = hit[0]; _, n, _ = self.S.nearest(p); boss = np.exp(-((y - joint) / .05) ** 2); thick = np.clip(half_ / .040, .85, 1.45); own = .9 + .2 * ((k * 7 + abs(side) * 3) % 5) / 4
+                        self.scale(p, n[0], -UP - d * .04, step * (1.95 if side == 0 else 1.75 if abs(side) == 1 else 1.55) * (1 + .15 * boss) * own, (.0315, .0245, .0190)[abs(side)] * thick, (.0085, .0062, .0048)[abs(side)] * (1 + .6 * boss), self.skin_weight(p, .03), k * .39 + front * .17 + side * .23 + sgn * .07, kind=SHIELD if side == 0 else SCUTE, rows=4, cols=7 if side == 0 else 5, point=.42, sink=.002)
+                for k, (y, long) in enumerate([(.168, .105), (.212, .165), (.262, .145), (.312, .100)]):
+                    ring = P[np.abs(P[:, 1] - y) < .025]; cc = np.array([(ring[:, 0].min() + ring[:, 0].max()) / 2, y, (ring[:, 2].min() + ring[:, 2].max()) / 2]); hit = self.S.ray(cc + BACK * .25, -BACK); p = hit[0]; _, n, _ = self.S.nearest(p); self.spike(p, BACK + UP * .30, UP * .9 + BACK * .55, long, .0190, self.skin_weight(p, .02), k * .31, flat=.62, bend=.40, sink=1.0, rows=8)
 
     def build(self):
         for q in ('lyre', 'fork', 'lance'): self.horns(q); self.crest(q)
