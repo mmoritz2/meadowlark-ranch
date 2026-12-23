@@ -225,6 +225,8 @@ export function install(G){
   // When he rears it goes up and back with the saddle, or his neck would come up through it.
   const seat=proud&&player.rider?.g;
   if(seat&&rig().heroMotion?.state?.action?.type==='rear'){seat.updateWorldMatrix(true,false);FP.eye.set(0,0.617,0.026).applyMatrix4(seat.matrixWorld);}
+  // A horse-shaped dragon leans into its turns, and her head leans with it: she stays above its neck, not beside it.
+  if(player.flying&&rig()?.nativeFantasy?.airborne>0){const tall=FP.eye.y-m.position.y,lean=m.rotation.z*rig().nativeFantasy.airborne,off=-tall*Math.sin(lean);FP.eye.x+=off*Math.cos(player.heading);FP.eye.z-=off*Math.sin(player.heading);FP.eye.y-=tall*(1-Math.cos(lean));}
   cam.position.lerp(FP.eye,1-Math.exp(-28*dt));
   if(!FP.drag&&Math.abs(player.speed)>0.5){FP.yaw+=(0-FP.yaw)*Math.min(1,dt*1.5);}
   const yaw=player.heading+FP.yaw;
