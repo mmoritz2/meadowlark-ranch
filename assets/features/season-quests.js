@@ -25,7 +25,7 @@
    writes no pass tier, no shop tab and no season store — those belong to 'seasons'.  Season
    tokens are only ever minted through payReward, so the carry-over rule stays in one place.
    Nothing runs at import time. */
-import {swapShelf,oldSeasonOfRow} from '../season-calendar.mjs?v=real-seasons-1';
+import {swapShelf,oldSeasonOfRow,firstToday} from '../season-calendar.mjs?v=real-seasons-1';
 export const id='season-quests';
 
 /* The four houses. Each is a place that already exists in the valley with somebody already
@@ -137,6 +137,13 @@ export function install(G){
  const newBook=()=>({key:SKEY,sid:SDEF.id,idx:0,prog:0,claimed:{},unlocked:false,met:false});
  const bookLen=sid=>(BOOKS[sid]||BOOKS.bloom).entries.length;
  S.ensure(s=>{
+  turnHouse(s);
+  s.seasonQ=s.seasonQ||newBook();
+  if(s.seasonQ.key!==SKEY)turnBook(s);
+  s.seasonQ.sid=s.seasonQ.sid||SDEF.id;
+ });
+ /* The pledge belongs to its row. Also asked before points are counted: the row can turn while the game is open. */
+ function turnHouse(s){
   const row=(s.pass&&s.pass.key)||RKEY;
   s.house=s.house||{id:null,key:row,pts:0,seen:0,posts:{}};
   if(s.house.key!==row){
@@ -144,10 +151,7 @@ export function install(G){
    s.house.key=row;
   }
   s.house.posts=s.house.posts||{};
-  s.seasonQ=s.seasonQ||newBook();
-  if(s.seasonQ.key!==SKEY)turnBook(s);
-  s.seasonQ.sid=s.seasonQ.sid||SDEF.id;
- });
+ }
  function turnBook(s){
   const q=s.seasonQ, was=q.sid||oldSeasonOfRow(q.key), shelf=s.books=s.books||{}, closed=s.booksClosed=s.booksClosed||{};
   if((q.idx||0)>=bookLen(was))closed[q.key]=1;
@@ -163,6 +167,7 @@ export function install(G){
     pass rather than a running total: whatever the pass gained since we last looked, the house
     gained too. Cheap, impossible to double-count, and one interval behind at worst. */
  function credit(s){
+  if(s&&s.pass)turnHouse(s);
   if(!s||!s.house||!s.house.id)return 0;
   const pts=(s.pass&&s.pass.pts)||0, seen=s.house.seen||0;
   if(pts<=seen){ s.house.seen=pts; return 0; }      // a season roll takes the pass back to zero; follow it down rather than banking the drop
@@ -300,7 +305,7 @@ export function install(G){
   if(mine!==h.id){ toast('🛡️ '+h.name+' keeps this post for its own riders. Yours is at '+(houseOf(mine)||{}).town+'.'); return; }
   let paid=false;
   S.sync(s=>{ const dk=G.time.dateKey(); s.house.posts=s.house.posts||{};
-   if(s.house.posts[h.id]===dk)return;
+   if(s.house.posts[h.id]===dk||!firstToday(s,'post-'+h.id,s.house.posts[h.id])){s.house.posts[h.id]=dk;return;}
    s.house.posts[h.id]=dk; M.payReward(s,{tok:POST_TOK,p:POST_PASS}); credit(s); paid=true; });
   if(!paid){ toast('🛡️ Already collected today — the post refills at midnight.'); return; }
   M.refreshWallet(); try{G.sCoin();}catch(e){} Q.dailyEvt('housepost',1);

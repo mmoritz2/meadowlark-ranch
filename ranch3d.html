@@ -637,7 +637,7 @@ body.touch #stickZone{display:block}
   "./assets/solid-collisions.js?v=packed-static-backend-1": "./assets/solid-collisions.js?v=ochre-static-arch-1",
   "./assets/packed-static-surfaces.mjs?v=packed-static-backend-1": "./assets/packed-static-surfaces.mjs?v=ochre-static-arch-1",
   "./assets/follow-camera.js?v=camera-terrain-clearance-1": "./assets/follow-camera.js?v=ochre-static-arch-1",
-  "./assets/features/world-quarters.js?v=ochre-windmill-camera-1": "./assets/features/world-quarters.js?v=natural-ground-4",
+  "./assets/features/world-quarters.js?v=ochre-windmill-camera-1": "./assets/features/world-quarters.js?v=repairs-1",
   "./assets/solid-collisions.js?v=solid-world-1": "./assets/solid-collisions.js?v=ochre-static-arch-1",
   "./assets/solid-collisions.js?v=snowpeak-boulder-contact-1": "./assets/solid-collisions.js?v=ochre-static-arch-1",
   "./assets/features/on-foot.js?v=starter-tack-2-loon-lake-4": "./assets/features/on-foot.js?v=hollowpeak-owned-water-1",
@@ -653,8 +653,8 @@ body.touch #stickZone{display:block}
   "./assets/features/world-flora.js?v=hollowpeak-connected-runtime-1-ocotillo-bank-culling-1": "./assets/features/world-flora.js?v=desert-plant-cells-1",
   "./assets/features/world-flora.js?v=hollowpeak-connected-runtime-1-agave-bank-culling-1": "./assets/features/world-flora.js?v=desert-plant-cells-1",
   "./assets/features/world-flora.js": "./assets/features/world-flora.js?v=desert-plant-cells-1",
-  "./assets/features/world-quarters.js?v=regional-landmarks-1-mill-pond-2-frostpine-village-4-final-environment-1": "./assets/features/world-quarters.js?v=natural-ground-4",
-  "./assets/features/world-quarters.js?v=hollowpeak-connected-runtime-1": "./assets/features/world-quarters.js?v=natural-ground-4",
+  "./assets/features/world-quarters.js?v=regional-landmarks-1-mill-pond-2-frostpine-village-4-final-environment-1": "./assets/features/world-quarters.js?v=repairs-1",
+  "./assets/features/world-quarters.js?v=hollowpeak-connected-runtime-1": "./assets/features/world-quarters.js?v=repairs-1",
   "./assets/regional-cover-composition.mjs?v=regional-cover-2": "./assets/regional-cover-composition.mjs?v=amberwood-worked-clearing-1",
   "./assets/features/world.js?v=earned-region-1-coyote-macroform-5-barleyfold-farm-wall-1-connected-landforms-1-loon-lake-4": "./assets/features/world.js?v=repairs-1",
   "./assets/features/world.js?v=hollowpeak-connected-runtime-1": "./assets/features/world.js?v=repairs-1",
@@ -725,8 +725,8 @@ body.touch #stickZone{display:block}
   "./assets/features/course-clear.js": "./assets/features/course-clear.js?v=natural-ground-1",
   "./assets/features/course-clear.js?v=render-batches-1": "./assets/features/course-clear.js?v=natural-ground-1",
   "./assets/features/course-clear.js?v=render-batches-2": "./assets/features/course-clear.js?v=natural-ground-1",
-  "./assets/features/world-paths.js?v=skyline-fieldstone-1-fieldstone-walls-4-route-ground-2-loon-lake-4": "./assets/features/world-paths.js?v=natural-ground-1",
-  "./assets/features/world-paths.js?v=character-foundation99-20261021": "./assets/features/world-paths.js?v=natural-ground-1",
+  "./assets/features/world-paths.js?v=skyline-fieldstone-1-fieldstone-walls-4-route-ground-2-loon-lake-4": "./assets/features/world-paths.js?v=repairs-1",
+  "./assets/features/world-paths.js?v=character-foundation99-20261021": "./assets/features/world-paths.js?v=repairs-1",
   "./assets/island-medium-canopy.mjs?v=island-medium-canopy-1-countryside-vista-1": "./assets/island-medium-canopy.mjs?v=hollowpeak-connected-runtime-1",
   "./assets/deadwood-art.js?v=weathered-deadwood-1": "./assets/deadwood-art.js?v=hollowpeak-connected-runtime-1",
   "./assets/vegetation.js?v=ranch-life-snow-1": "./assets/vegetation.js?v=ranch-life-snow-1-hollowpeak-owned-ecology-1",
@@ -751,6 +751,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RANCH_PASTURE_ROUTE,RANCH_PASTURE_ROAD,RANCH_PASTURE_GATE,RANCH_GRANDSTAND,RANCH_PASTURE_TROUGH,ranchPastureReserved} from './assets/ranch-pasture-route.mjs?v=ranch-pasture-route-1';
 import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
 import {seasonAt,seasonByNumber,rowAt,rowTier,turnRow,payOldRows,firstToday,ROW_DAYS} from './assets/season-calendar.mjs?v=real-seasons-1';
+import {keepDates,streakToday,oldSquares,turnWeek,nextWage,wageLeft,takeWage} from './assets/kept-dates.mjs?v=kept-dates-1';
 import {createRidingInput} from './assets/riding-input.js?v=ranch-life-1';
 import {ridingTravelCredit} from './assets/riding-distance.mjs?v=physical-ride-1';
 import {createRibbonAward,recordRibbonAward,verifiedRibbonAward} from './assets/ribbon-awards.mjs?v=final-ribbon-1';
@@ -942,7 +943,7 @@ function ensureCore(s){
  s.story=s.story||{idx:0,prog:0}; if(s.story.idx==null)s.story.idx=0; if(s.story.prog==null)s.story.prog=0; if(!s.story.v)s.story.v=1;
  return s;
 }
-SAVE_ENSURES.push(ensureCore);
+SAVE_ENSURES.push(ensureCore,s=>keepDates(s,{day:dateKey(),week:weekKey(),iso:isoWeekKey(),month:calMonth()}));   // a clock that is set back finds its days and weeks again
 HORSE_ENSURES.push(function ensureHorseCore(h){
  if(h.traits===undefined)h.traits=null; if(h.variant===undefined)h.variant=null;
  if(!h.blood)h.blood={[h.breed||'bay']:100};
@@ -995,7 +996,7 @@ const BOOT_INFO={rolled:null,wkClosed:null};
    bareback riding, and a little more XP. */
 const PERS={
  energetic:{emoji:'⚡',label:'Energetic',desc:'quick off the mark, and loves to run',ac:1.08,neck:0.03},
- relaxed:{emoji:'😌',label:'Relaxed',desc:'calm and steady; frets less, loves a grooming',groom:2,neck:-0.06},
+ relaxed:{emoji:'😌',label:'Relaxed',desc:'calm and steady; loves a good grooming',groom:2,neck:-0.06},
  social:{emoji:'💞',label:'Social',desc:'bonds fast over petting and treats',pet:2,feed:1.5},
  alert:{emoji:'👀',label:'Alert',desc:'notices everything and turns a shade sharper',ag:1.06,neck:0.06},
  aloof:{emoji:'🌫️',label:'Aloof',desc:'slow to trust, but a bonded aloof horse runs its heart out',bondLow:0.6,spBond:1.06},
@@ -1149,11 +1150,15 @@ function calClaim(sv,i){
  if(i>=c.i||c.claimed[i])return null;
  const r=CALENDAR[i]; if(!r)return null;
  c.claimed[i]=1;
+ calPay(sv,r);
+ return r;
+}
+function calPay(sv,r){
  if(r.c)sv.coins+=r.c;
  if(r.g)grantGems(sv,r.g);
  if(r.k)sv.keys=(sv.keys||0)+r.k;
  if(r.gear){sv.tack=sv.tack||[];sv.tack.push(genGear(r.gear));}
- return r;
+ return calReward(r).trim();
 }
 const WAGE_TIERS=[
  {sp:0,   c:200,  g:0, k:0, label:'A quiet week'},
@@ -1174,24 +1179,14 @@ function weekPayout(w){
   place:place, days:days, sp:w.sp||0, photos:w.photos||0, events:w.events||0};
 }
 /* Called on start-up. If the week has turned, last week's tally is put aside to be claimed
-   and a fresh one started. Returns the closed week, or null on an ordinary day. */
+   and a fresh one started (assets/kept-dates.mjs). Returns the closed week, or null on an ordinary day. */
 function weekRoll(s){
- if(!s)return null;
- const wk=weekKey();
- s.wk=s.wk||{week:wk,sp:0,photos:0,events:0,days:0,lastDay:''};
- if(s.wk.week===wk)return null;
- const closed=Object.assign({},s.wk);
- G.run('weekRoll',s);
- s.wkLast=Object.assign({},closed,{claimed:false});
- s.wk={week:wk,sp:0,photos:0,events:0,days:0,lastDay:''};
- return closed;
+ return s?turnWeek(s,weekKey(),weekPayout,x=>G.run('weekRoll',x)):null;
 }
 /* The running tally for the week in progress. */
 function weekBump(k,n2){
  syncSave(s=>{
-  const wk=weekKey();
-  s.wk=s.wk||{week:wk,sp:0,photos:0,events:0,days:0,lastDay:''};
-  if(s.wk.week!==wk)s.wk={week:wk,sp:0,photos:0,events:0,days:0,lastDay:''};
+  turnWeek(s,weekKey(),weekPayout);
   s.wk[k]=(s.wk[k]||0)+(n2||1);
   const ds=new Date().toDateString();
   if(s.wk.lastDay!==ds){s.wk.lastDay=ds;s.wk.days=(s.wk.days||0)+1;}
@@ -1445,7 +1440,7 @@ for(const h of save.horses){h.needs={hunger:100,thirst:100,clean:100,happy:100};
 {
  const rolled=seasonRoll(save); BOOT_INFO.rolled=rolled;
  const wkClosed=weekRoll(save); BOOT_INFO.wkClosed=wkClosed;
- if(wkClosed)setTimeout(()=>{try{toast('📅 Your week is in — collect your wages in the 🏅 panel.');}catch(e){}},3200);
+ if(wkClosed&&nextWage(save))setTimeout(()=>{try{toast('📅 Your week is in — collect your wages in the 🏅 panel.');}catch(e){}},3200);
  VIPON=isVIP(save);
  boardTick(save);                                   // the stalls earned while you were gone
  if(rolled)setTimeout(()=>{try{toast('🎟️ A new row of prizes begins. You reached tier '+rolled.tier+' in the last one, and all you had earned is yours.');}catch(e){}},2200);
@@ -9537,8 +9532,7 @@ function ensureWeek(s){
 }
 function addSP(s,n,why){ensureWeek(s);
  s.sp.pts+=n; s.sp.why=why;
- const wk=weekKey();                                   // the week's own tally, for its wages
- if(!s.wk||s.wk.week!==wk)s.wk={week:wk,sp:0,photos:0,events:0,days:0,lastDay:''};
+ turnWeek(s,weekKey(),weekPayout);                     // the week's own tally, for its wages
  s.wk.sp=(s.wk.sp||0)+n;
  const ds=new Date().toDateString();
  if(s.wk.lastDay!==ds){s.wk.lastDay=ds;s.wk.days=(s.wk.days||0)+1;}
@@ -10817,8 +10811,7 @@ function careAct(k){
    }
   }else if(k==='water'){
    N.thirst=Math.min(100,N.thirst+50);
-   h.bond=Math.min(100,h.bond+bondGain(h,1,'water'));
-   msg=h.name+' drinks deep 💧';ok=true;
+   {const bg=bondGain(h,1,'water'); h.bond=Math.min(100,h.bond+bg); msg=h.name+' drinks deep 💧 +'+bg+' bond';} ok=true;
   }else if(k==='groom'){
    N.clean=Math.min(100,N.clean+50);
    N.happy=Math.min(100,N.happy+5);
@@ -12175,7 +12168,7 @@ function renderLB(){
   +(k==='pass'&&ready?'<span class="pip">'+ready+'</span>':'')
   +(k==='vip'&&vip?'<span class="pip" style="background:#1e8449">'+vipDays(s)+'d</span>':'')
   +(k==='week'&&(function(){
-     if(s.wkLast&&!s.wkLast.claimed)return true;
+     if(nextWage(s))return true;
      const c=(s.cal&&s.cal.m===calMonth())?s.cal:null;
      return !!(c&&CALENDAR.some((r,i)=>i<c.i&&!(c.claimed||{})[i]));
     })()?'<span class="pip">!</span>':'')+'</button>').join('')+'</div>';
@@ -12243,7 +12236,7 @@ function renderLB(){
   html+='<div class="sub" style="margin:6px 0 0">Placing in the top three pays a bonus with your week\'s wages on Monday. The other ranches are the valley\'s own families, not other players — voting on real people\'s photos needs a club, and that is coming.</div></div>';
  }
  if(!xl&&lbTab==='week'){
-  const L=s.wkLast, W=s.wk||{};
+  const L=nextWage(s), W=(s.wk&&s.wk.week===weekKey()&&s.wk)||{};
   html+=sect('lbWeek',s);
   /* the month's calendar */
   {const c=(s.cal&&s.cal.m===calMonth())?s.cal:{m:calMonth(),i:0,claimed:{}};
@@ -12257,9 +12250,9 @@ function renderLB(){
        +(open?' data-cal="'+i+'"':'')+'><span class="dn">'+(i+1)+'</span>'
        +'<span class="rw">'+(done?'✅':calReward(r))+'</span></div>';
      }).join('')+'</div></div>';}
-  if(L&&!L.claimed){
-   const pay=weekPayout(L);
-   html+='<div class="passCard" style="background:linear-gradient(180deg,#f4fbea,#e6f3d6)"><div class="ph"><b>📅 Last week is settled</b><span style="font-size:11px;color:#4a3526">'+pay.label+'</span></div>'
+  if(L){
+   const pay=wageLeft(s,L,weekPayout);
+   html+='<div class="passCard" style="background:linear-gradient(180deg,#f4fbea,#e6f3d6)"><div class="ph"><b>📅 '+(L===s.wkLast?'Last week is settled':'An earlier week is settled')+'</b><span style="font-size:11px;color:#4a3526">'+pay.label+'</span></div>'
     +'<div class="bList" style="margin:5px 0">'
     +'<span class="bE">⭐ '+pay.sp+' star points</span><span class="bE">📸 '+pay.photos+' photos</span>'
     +'<span class="bE">🏆 '+pay.events+' events</span><span class="bE">📆 '+pay.days+' days</span>'
@@ -12362,8 +12355,7 @@ function renderLB(){
  p.querySelectorAll('[data-week]').forEach(b=>{
   b.onclick=()=>{
    let pay=null;
-   syncSave(sv=>{ if(!sv.wkLast||sv.wkLast.claimed)return;
-    pay=weekPayout(sv.wkLast); sv.wkLast.claimed=true;
+   syncSave(sv=>{ pay=takeWage(sv,weekPayout); if(!pay)return;
     sv.coins+=pay.c; grantGems(sv,pay.g); if(pay.k)sv.keys=(sv.keys||0)+pay.k;
     sv.stats=sv.stats||{}; sv.stats.earned=(sv.stats.earned||0)+pay.c; logEarn(sv,pay.c); });
    if(pay){ refreshWallet(); sGem(); toast('📅 '+pay.label+': +'+pay.c+'🪙'+(pay.g?' +'+pay.g+'💎':'')+(pay.k?' +'+pay.k+'🗝️':'')); }
@@ -13131,13 +13123,14 @@ $('questBtn').onclick=openQuests;
 
 /* ---- login streak ---- */
 (function(){
- const ds=new Date().toDateString();
- const yd=new Date(Date.now()-86400000).toDateString();
  let msg=null,msg2=null;
  syncSave(s=>{
-  if(!firstToday(s,'streak',s.streakLast))return;
-  s.streakN=(s.streakLast===yd)?(s.streakN||0)+1:1;
-  s.streakLast=ds;
+  calState(s);
+  for(const [m,squares] of oldSquares(s,calMonth())){           // opened last month and never collected: they are yours all the same
+   s.inbox.push({id:'month-'+m+'-'+(squares[0]+1),t:Date.now(),from:'Meadowlark Ranch',title:'📅 Squares from your last calendar',body:'You had opened these and not picked them up, so here they are, all yours: '+squares.map(i=>calPay(s,CALENDAR[i])).join(' · ')+'.',r:null,open:null,claimed:false});
+   msg2='📅 The rest of your last calendar is yours. Look in your 📬 inbox.';
+  }
+  if(!streakToday(s))return;
   const c=50+Math.min(7,s.streakN)*25;
   s.coins+=c;
   const sg=s.streakN%2===0?2:1; grantGems(s,sg);                 // a gem or two for coming back, every day
@@ -13892,7 +13885,7 @@ function animateHorse(parts,phase,amp,gait,grounded,t,grazing,dt){
 
 /* ================= main loop ================= */
 const clock=new THREE.Clock();
-function setFlying(on){
+function setFlying(on,low=0){                          // low: a hop of that height over a fence (story-help), not a flight
  if(on&&!player.onFoot&&RIG.heroMotion?.blocksTravel){toast('Wait for your horse to finish resting and get back up first.');return;}
  if(on&&G.run('activityGate','flight'))return;
  const winged=myHorses[rideIdx]&&myHorses[rideIdx].wings;
@@ -13908,9 +13901,9 @@ function setFlying(on){
  const wasFlying=player.flying;player.flying=!!on;player.landing=false;
  if(on){
   player.flyT=0;                                   // the push-off is timed from here
-  player.flyAlt=wasFlying?Math.max(player.y||0,.5):Math.max(player.y||0,6);
+  player.flyAlt=low||(wasFlying?Math.max(player.y||0,.5):Math.max(player.y||0,6));
   try{sJump();}catch(e){}
-  if(!window._flyTut){window._flyTut=1;toast('🪽 Flying! Space climb · Shift dive · W cruise · Q roll · R spin · 🛬 land');}
+  if(!low&&!window._flyTut){window._flyTut=1;toast('🪽 Flying! Space climb · Shift dive · W cruise · Q roll · R spin · 🛬 land');}
  }
  const fb=$('flyBtn');if(fb)fb.textContent=player.flying?'🛬 Land':'🪽 Fly';
 }
@@ -14477,12 +14470,8 @@ function tickWorld(stepSeconds){
   drinkT+=dt;
   if(drinkT>1.6){
    drinkCd=60;drinkT=0;
-   syncSave(s=>{
-    const h=s.horses[rideIdx];
-    if(h){h.needs.thirst=100;h.needs.happy=Math.min(100,h.needs.happy+5);}
-   });
    sSplash();
-   toast('💧 '+myHorses[rideIdx].name+' drinks deeply and blows at the water.');
+   G.horse.drink('💧 % drinks deeply and blows at the water.');
   }
  }else if(drinkT>0&&(!nearWater||sp>=0.4)){drinkT=0;}
  /* wild horse */
@@ -15240,7 +15229,7 @@ function installFeatures(){
   horse:{arrivalReady:HORSE_ARRIVAL.ready,myHorses,rideIdx:()=>rideIdx,ridden:()=>myHorses[rideIdx],RIG:()=>RIG,TACK:()=>TACK,player,herd:()=>herd,remotes,
    registerBreed(row){if(!Array.isArray(row)||typeof row[0]!=='string'||row.length<8)throw Error('Invalid breed row');const found=BREEDS3.find(b=>b[0]===row[0]);if(found)return found;BREEDS3.push(row);BREED_MODELS.register(row);return row;},
    nativeRiderInspect(){return nativeRiderBridge?.inspect()||null;},
-   setNativeRidingMode,applyNativeRemoteMode,
+   setNativeRidingMode,applyNativeRemoteMode,setFlying,
    breathInspect(){const origin=new THREE.Vector3(),direction=new THREE.Vector3(),anchored=dragonBreathPose(RIG,origin,direction);return {element:dragonElement(myHorses[rideIdx]),active:!!player.breathing,particles:_bLive,anchored,origin:anchored?origin.toArray():null,direction:anchored?direction.toArray():null};},
    grantHorse,makeFoal,breedSrc,breedAvailable,makeRider,riderLib:RIDER_LIB,sourceRule(fn){SOURCE_RULES.push(fn);return fn;},breedModels:BREED_MODELS,
    reloadHorses,rebuildAll,attachTack,dressWithRig,worldLOD:WORLD_HORSE_LOD,makeHorse,applyCoat,hairColour,horseEmote,bondGain,persMul,gearBonus,genGear,gearSet,setBonus,refreshTack,dressSaddle,breedLabel,horseValue},

@@ -69,10 +69,10 @@ export function install(G){
   if(out)h+='<button class="rsBig" data-fx="shed:ask">🛖 Put all my ranch things in the shed ('+out+')</button>';
   return h+'<button class="rsBig" data-fx="ranch:build">🏗️ Build</button>';
  }
- const css=document.createElement('style');css.textContent='#shedPanel .rsNote{font-size:15px;line-height:1.5;margin:4px 0 8px}#shedPanel .rsBig,#buildPanel .rsBig{min-height:46px;font-size:15px;padding:8px 16px;margin:6px 0}#shedPanel .rsBig{display:block;width:100%}';document.head.appendChild(css);
+ const css=document.createElement('style');css.textContent='#shedPanel .rsNote{font-size:15px;line-height:1.5;margin:4px 0 8px}#shedPanel .rsBig,#buildPanel .rsBig{min-height:46px;font-size:15px;padding:8px 16px;margin:6px 0}#shedPanel .rsBig{display:block;width:100%}#buildPanel .rsRow{display:flex;flex-wrap:wrap;gap:0 8px}#buildPanel .rsRow .rsBig{flex:1 1 220px}';document.head.appendChild(css);
  G.ui.panel({id:'shedPanel',title:'🛖 The Shed',render:page});
  G.ui.action('shed',a=>{if(a[0]==='ask')ask();else if(a[0]==='back')backAll();else if(a[0]==='open')G.ui.open('shedPanel');});
  G.on('state',o=>{const s=S.fresh()||{};o.shed={n:shedOf(s).length,out:(s.decor||[]).length};});
  G.ranchShed={count,take(s,t){const d=take(s,t);if(d)loan.add(d.id);return d;},giveBack,awayAll,backAll,ask,
-  buttons:s=>'<button class="rsBig" data-fx="shed:ask"'+((s.decor||[]).length?'':' disabled')+'>🛖 Put all my ranch things back in the shed</button>'+(shedOf(s).length?'<button class="rsBig" data-fx="shed:open">🛖 Open the shed ('+shedOf(s).length+')</button>':'')};
+  buttons:s=>'<div class="rsRow"><button class="rsBig" data-fx="shed:ask"'+((s.decor||[]).length?'':' disabled')+'>🛖 Put all my ranch things back in the shed</button>'+(shedOf(s).length?'<button class="rsBig" data-fx="shed:open">🛖 Open the shed ('+shedOf(s).length+')</button>':'')+'</div>'};
 }

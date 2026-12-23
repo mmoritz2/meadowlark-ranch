@@ -65,6 +65,28 @@ test('easier: any horse may start, the horse takes the fence by itself, one ribb
  const RB={ev:race,rib:4,gold:true};g.run('ribbons',RB);assert.equal(RB.rib,1);assert.equal(RB.gold,false);
  g.end();const free={ev:race,rib:4,gold:true};g.run('ribbons',free);assert.equal(free.rib,4,'only the helped ride');
 });
+test('a dragon or a winged horse sails low over the fence by itself and lands behind it',()=>{
+ for(const [m,where] of [[M.clean,'a practice fence'],[{type:'event',ev:'h1',label:'Ride the Welcome Jump',goal:1},'a jumping event']]){
+  const g=game([m]),P=g.G.horse.player,horse=g.save.horses[0];horse.wings=true;g.G.save.sync(s=>{s.horses[0].wings=true;});g.G.horse.setFlying=(on,low)=>{P.flying=on;P.landing=false;P.flyAlt=low||6;};
+  g.press('easy');if(g.course)g.course.started=true;
+  let top=0,flew=0,clean=0,downAt=null,asked=false;P.speed=5;P.z=0;P.pos.x=0;P.pos.z=0;P.heading=0;P.y=0;
+  for(let i=0,dt=1/60;i<360;i++){
+   const R={target:12};g.run('ride',R);asked||=!!R.askJump;if(P.flying){flew++;P.speed=Math.min(P.speed+9*dt,Math.max(5,R.target));P.y+=((P.landing?0:P.flyAlt)-P.y)*Math.min(1,dt*2.4);if(P.landing&&P.y<.08){P.flying=P.landing=false;P.y=0;downAt=P.pos.z;}}
+   const was=P.pos.z;P.pos.z+=P.speed*dt;if(was<10&&P.pos.z>=10)clean=P.y;top=Math.max(top,P.y);
+  }
+  assert(!asked,'the game never asks these for a jump');assert(clean>.9&&clean<=1.7,where+': '+clean.toFixed(2)+' m over the rails');assert(top<1.8,'low, not a flight: '+top);assert(downAt>11&&downAt<24,'down again at '+downAt);assert.equal(P.speed,5,'at the pace it came with');assert(!P.flying);
+  P.pos.z=0;P.flying=true;P.y=8;P.flyAlt=8;g.run('ride',{target:9});assert.equal(P.flyAlt,8,'a rider who is really flying is left alone');
+ }
+ assert.match(read('ranch3d.html'),/setNativeRidingMode,applyNativeRemoteMode,setFlying,/);
+});
+test('what is promised for later is there: only rides of the board are said to wait on it',()=>{
+ for(const m of [M.dash,M.ribbons,M.clean,M.round,M.wild,M.kestrel]){const g=game([m]);g.press('open');const offer=g.page();g.press('told');const told=g.page(),board=['event','ribbons','roundup'].includes(m.type);
+  assert(offer.includes(help.laterOf(m)[0]));assert(told.includes(help.laterOf(m)[1]));assert.equal(/Events board/.test(told),board,m.type);assert.equal(/ride it later/.test(offer),['event','ribbons'].includes(m.type),m.type);}
+ assert.match(read('ranch3d.html'),/The Runaway Roundup/);
+});
+test('the save is not opened again in every frame of a ride',()=>{
+ const g=game([M.dash]);g.press('easy');let opened=0;const fresh=g.G.save.fresh;g.G.save.fresh=()=>{opened++;return fresh();};for(let i=0;i<240;i++){g.run('ride',{});g.run('tick',1/60);}assert(opened<12,String(opened));
+});
 test('the help belongs to one mission and ends with it',()=>{
  const g=game([M.dash,{...M.dash,ch:'later',label:'Win the Dash again'}]);g.press('easy');g.end();g.ride(race,{finish:true});assert.equal(g.save.story.prog,1);assert.equal(g.G.storyHelp.kind(),null);g.G.save.sync(s=>{s.story.idx=1;s.story.prog=0;});assert.equal(g.G.storyHelp.kind(),null);assert.equal(g.G.storyHelp.allows(race),false);
 });

@@ -7,6 +7,7 @@
    Schema other packages read:
      G.horse.bondLevel(h)  0..5 (h defaults to the ridden horse)      G.horse.persOf(h)
      G.horse.addBond(s,h,x,kind) -> gain (kinds feed water groom pet ride ribbon)
+     G.horse.drink(line) -> gain: the ridden horse drinks at a place in the valley; % in the line is its name
      G.horse.horseEmotes.apply(rig,emote,env,t)   G.horse.riderEmote(type)   G.horse.RIDER_EMOTES
      RIG.emote = {type,t,dur}  on the ridden rig; remote rigs mirror it through the /pos packet (em, rem).
    Nothing runs at import time. */
@@ -103,6 +104,14 @@ export function install(G){
  }
  function flushToasts(){while(levelToasts.length){try{toast(levelToasts.shift());}catch(e){}}}
  function ensureBondDay(h){const d=new Date().toDateString();if(!h.bondDay||h.bondDay.date!==d)h.bondDay={date:d,n:0};return h.bondDay;}
+ /* A drink out in the valley (troughs, the ford, the oasis, the lake) is care like any other: it gives the bond
+    of a drink, with everything the ranch adds to it. line says what happened, % is the horse. */
+ function drink(line){
+  let h=null,g=0;
+  G.save.sync(s=>{h=s.horses&&s.horses[G.horse.rideIdx()];if(!h)return;const was=h.bond||0;addBond(s,h,1,'water');g=h.bond-was;});
+  if(!h)return 0;
+  toast(line.replace('%',h.name)+(g>0?' +'+g+' bond':'')); G.quest.dailyEvt('water',1); flushToasts(); return g;
+ }
  let rideAcc=0,lastRideTravel=null;
  function bondRide(horseId){
   G.save.sync(s=>{const h=s.horses.find(h=>h.id===horseId);if(!h)return;const bd=ensureBondDay(h);if(bd.n>=RIDE_BOND_CAP)return;
@@ -538,5 +547,5 @@ export function install(G){
  G.on('boot',()=>{refreshRecov();syncLiveBond();});
 
  /* ---- exports for the other packages ---------------------------------------------------------- */
- Object.assign(G.horse,{bondLevel,persOf,addBond,persWhistleOk,persExhaust,persFearless,persRecover,persTraits,horseEmotes,riderEmote,emoteOwned,emoteUnlocked,doWhistle,petNearby,RIDER_EMOTES,PET_ANIMS,BOND_LEVELS,BOND_NAMES,BOND_UNLOCKS,PERS_DEFAULT,spook,whistle,applyDirt,flushBondToasts:flushToasts,syncLiveBond,log:LOG});
+ Object.assign(G.horse,{bondLevel,persOf,addBond,drink,persWhistleOk,persExhaust,persFearless,persRecover,persTraits,horseEmotes,riderEmote,emoteOwned,emoteUnlocked,doWhistle,petNearby,RIDER_EMOTES,PET_ANIMS,BOND_LEVELS,BOND_NAMES,BOND_UNLOCKS,PERS_DEFAULT,spook,whistle,applyDirt,flushBondToasts:flushToasts,syncLiveBond,log:LOG});
 }

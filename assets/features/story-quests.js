@@ -742,7 +742,7 @@ export function install(G){
   });
   html+='</details>';
   if(!m)html+='<div class="qrow done"><span class="qico">🏆</span><span class="qmain"><b>You have ridden every chapter of the story.</b></span></div>';
-  if(nb)html+='<div class="qrow" style="background:#f4f7ff"><span class="qico">📖</span><span class="qmain"><b>Next book: '+esc(nb.title)+'</b><span style="font-size:11px;color:#8c7a63;font-weight:600">'+esc(bookOpens(nb))+' · '+nb.missions.length+' missions</span></span></div>';
+  if(nb)html+='<div class="qrow" data-later="Soon" style="background:#f4f7ff"><span class="qico">📖</span><span class="qmain"><b>Next book: '+esc(nb.title)+'</b><span style="font-size:11px;color:#8c7a63;font-weight:600">'+esc(bookOpens(nb))+' · '+nb.missions.length+' missions</span></span></div>';
   return html;
  }});
  U.questTab({id:'side',label:'📌 Side',pos:1,render(s){

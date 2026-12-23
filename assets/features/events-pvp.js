@@ -23,6 +23,8 @@
      friendly races no-stakes challenges to whoever is riding nearby
      bundles        four themed kits — a horse, a full tack set, an outfit and a hamper — earned
                     by taking the trophies of a whole region */
+import {firstToday} from '../season-calendar.mjs?v=real-seasons-1';
+import {weekNo} from '../kept-dates.mjs?v=kept-dates-1';
 import {RANCH_GRANDSTAND} from '../ranch-pasture-route.mjs?v=ranch-pasture-route-1';
 export const id='events-pvp';
 export function install(G){
@@ -152,7 +154,8 @@ export function install(G){
  G.save.ensure(s=>{
   s.racing=s.racing||{pts:0,races:0,wins:0,pvp:0,claimed:{}};
   const d=G.time.dateKey();
-  if(!s.tix||s.tix.date!==d)s.tix={date:d,n:Math.max(TIX_DAILY,(s.tix&&s.tix.n)||0)};
+  if(!s.tix)s.tix={date:'',n:0};
+  if(s.tix.date!==d){const had=s.tix.n||0;s.tix={date:d,n:firstToday(s,'tix',s.tix.date)?Math.max(TIX_DAILY,had):had};}
   if(s.tickets){s.tix.n=Math.min(TIX_MAX,(s.tix.n||0)+s.tickets);delete s.tickets;}   // the 'tickets' reward kind pays into s.tickets
   s.weekly=s.weekly||{}; s.weekly.times=s.weekly.times||{}; s.weekly.gold=s.weekly.gold||{};
   s.lbLast=s.lbLast||null;
@@ -674,13 +677,13 @@ export function install(G){
  }
 
  /* ================================================================= weekly boards ======== */
- function weeklyRows(ev,s){
-  const wk=nowWeek(), par=G.course.eventPar(ev)||40;
+ function weeklyRows(ev,s,W=s.weekly,wk=nowWeek()){
+  const par=G.course.eventPar(ev)||40;
   const rows=T.NEIGHBOURS.map(([nm,str])=>({n:nm,v:+(par*(0.80+0.50*hash(ev.id+nm+wk))/Math.max(0.75,str)).toFixed(1)}));
   const club=(G.net.lbData||{})[wkKey(ev,wk)]||{};
   for(const nm in club)if(typeof club[nm]==='number')rows.push({n:nm,v:club[nm],club:true});
-  const mine=s.weekly&&s.weekly.gold&&s.weekly.gold[ev.id]&&s.weekly.times&&s.weekly.times[ev.id];
-  if(mine)rows.push({n:'You',v:s.weekly.times[ev.id],me:true});
+  const mine=W&&W.gold&&W.gold[ev.id]&&W.times&&W.times[ev.id];
+  if(mine)rows.push({n:'You',v:W.times[ev.id],me:true});
   rows.sort((a,b)=>a.v-b.v);
   return rows;
  }
@@ -694,21 +697,29 @@ export function install(G){
   if(p.k)bits.push(p.k+'🗝️ (paid as '+Math.max(1,Math.round(p.k*LB_KEY_SCALE))+'🗝️)');
   return bits.join(' · ')||'—';
  }
- /* Monday. Work out where last week's gold rounds placed and put the prizes aside. */
+ /* A week is over. Work out where its gold rounds placed on its own board and put the prizes aside.
+    Weeks the clock jumped over count too (kept-dates puts them on s.kept.weekly). Each board of a week
+    pays once (s.lbPaid), and prizes nobody has collected yet wait together with the new ones. */
+ const lbPaid=s=>s.lbPaid||(s.lbLast&&s.lbLast.claimed?{[s.lbLast.week]:(s.lbLast.prizes||[]).map(p=>p.ev)}:{});
  function settleWeek(s,write){
-  const wk=nowWeek();
-  if(!s||!s.weekly||s.weekly.week===wk||!s.weekly.times)return null;
-  if(s.lbLast&&s.lbLast.week===s.weekly.week)return null;
-  const prizes=[];
-  for(const id in s.weekly.times){
-   if(!s.weekly.gold[id])continue;
-   const ev=evById(id); if(!ev)continue;
-   const rows=weeklyRows(ev,s), place=myPlace(rows)||rows.length;
-   const p=prizeFor(place); if(!p)continue;
-   prizes.push({ev:id,name:ev.name,place,tier:p.label,excl:p.excl,g:p.g,k:p.k});
+  if(!s||!s.weekly)return null;
+  const now=weekNo(nowWeek()), L=s.lbLast, paid=lbPaid(s), wait=L&&!L.claimed?(L.prizes||[]).map(p=>({week:L.week,...p})):[];
+  const weeks={...((s.kept||{}).weekly||{})}; if(s.weekly.week)weeks[s.weekly.week]=s.weekly;
+  let last=null, found=false;
+  for(const W of Object.values(weeks).sort((a,b)=>weekNo(a.week)-weekNo(b.week))){
+   if(!W.times||!(weekNo(W.week)<now))continue;
+   last=W.week;
+   for(const id in W.times){
+    if(!(W.gold||{})[id]||(paid[W.week]||[]).includes(id))continue;
+    const ev=evById(id), old=wait.findIndex(p=>p.week===W.week&&p.ev===id); if(!ev||(old>=0&&!(W.times[id]<wait[old].t)))continue;
+    const rows=weeklyRows(ev,s,W,W.week), place=myPlace(rows)||rows.length, p=prizeFor(place); if(!p)continue;
+    if(old>=0)wait.splice(old,1);
+    wait.push({week:W.week,t:W.times[id],ev:id,name:ev.name,place,tier:p.label,excl:p.excl,g:p.g,k:p.k}); found=true;
+   }
   }
-  const rec={week:s.weekly.week,prizes,claimed:!prizes.length};
-  if(write)s.lbLast=rec;
+  if(!found&&(!last||(L&&weekNo(L.week)>=weekNo(last))))return null;
+  const rec={week:last,prizes:wait,claimed:!wait.length};
+  if(write){s.lbPaid=paid;s.lbLast=rec;}
   return rec;
  }
  function grantExclusive(s,seedStr){
@@ -729,12 +740,14 @@ export function install(G){
   let msg='',ok=false;
   G.save.sync(s=>{
    const L=s.lbLast; if(!L||L.claimed||!L.prizes||!L.prizes.length)return;
-   const bits=[];
+   const bits=[], paid=s.lbPaid=lbPaid(s);
    for(const p of L.prizes){
-    if(p.excl>0&&(p.excl>=1||hash('x'+L.week+p.ev+(s.pid||''))<p.excl))bits.push(grantExclusive(s,L.week+p.ev));
+    const week=p.week||L.week; (paid[week]=paid[week]||[]).push(p.ev);
+    if(p.excl>0&&(p.excl>=1||hash('x'+week+p.ev+(s.pid||''))<p.excl))bits.push(grantExclusive(s,week+p.ev));
     else if(p.excl>0&&p.g){const g=Math.max(1,Math.round(p.g*LB_GEM_SCALE));G.money.grantGems(s,g);bits.push(g+'💎');}
     if(p.k){const k=Math.max(1,Math.round(p.k*LB_KEY_SCALE));s.keys=(s.keys||0)+k;bits.push(k+'🗝️');}
    }
+   for(const k of Object.keys(paid).sort((a,b)=>weekNo(a)-weekNo(b)).slice(0,-20))delete paid[k];
    L.claimed=true; ok=true; msg=bits.join(' · ');
   });
   if(ok){G.money.refreshWallet();G.horse.refreshTack();G.horse.reloadHorses();G.sGem();toast('🏅 Leaderboard prizes: '+msg);G.ui.rerender('lbPanel');try{G.ui.renderLB();}catch(e){}}

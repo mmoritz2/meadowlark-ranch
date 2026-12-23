@@ -7,6 +7,7 @@
    the club ladder promises. Everything runs inside install(G); nothing at import time.
    See assets/features/index.js for the contract this file is written against. */
 import {firstToday} from '../season-calendar.mjs?v=real-seasons-1';
+import {nextWage} from '../kept-dates.mjs?v=kept-dates-1';
 export const id='account-economy';
 export function install(G){
  const {$,toast}=G, S=G.save, M=G.money, T=G.tables, U=G.ui, X=G.xp;
@@ -116,9 +117,10 @@ export function install(G){
   if(g>w.g)w.gt+=g-w.g; else if(g<w.g){w.gacc=(w.gacc||0)+(w.g-g);const n=Math.floor(w.gacc/10);if(n>0){w.gacc-=n*10;addSPx(s,n,'gems');}}
   if(k>w.k)w.kt+=k-w.k;
   w.g=g; w.k=k;
-  if(s.dq){const n=Object.keys(s.dq.claimed||{}).length;if(w.dqd!==s.dq.date){w.dqd=s.dq.date;w.dqn=0;w.umb=false;}
-   if(n>w.dqn){addSPx(s,10*(n-w.dqn),'daily');s.prestige.pts+=5*(n-w.dqn);w.dqn=n;}
-   if(s.dq.umbrella&&!w.umb){w.umb=true;addSPx(s,40,'umbrella');}}
+  if(s.dq){const d=s.dq,n=Object.keys(d.claimed||{}).length;                    // counted on the day itself, so a day that comes back is not counted again
+   if(d.paid==null){const same=w.dqd===d.date;d.paid=same?w.dqn||0:0;d.umbPaid=same&&!!w.umb;}
+   if(n>d.paid){addSPx(s,10*(n-d.paid),'daily');s.prestige.pts+=5*(n-d.paid);d.paid=n;}
+   if(d.umbrella&&!d.umbPaid){d.umbPaid=true;addSPx(s,40,'umbrella');}}
   const R=T.RARITIES; const sc=(s.tack||[]).reduce((a,t)=>a+((t.lvl||1)-1)*(Math.max(0,R.indexOf(t.rarity))+1),0);
   if(w.tk==null)w.tk=sc; else if(sc>w.tk)addSPx(s,sc-w.tk,'tack'); w.tk=sc;
   if(s.wkLast&&s.wkLast.claimed&&w.wk!==s.wkLast.week){w.wk=s.wkLast.week;s.prestige.pts+=25;}
@@ -147,7 +149,7 @@ export function install(G){
  }
  function readyElsewhere(s){
   const out=[];
-  if(s.wkLast&&!s.wkLast.claimed)out.push({icon:'📅',title:'Last week\'s wages',sub:'Grandpa Wren has the envelope ready',open:'lbPanel'});
+  if(nextWage(s))out.push({icon:'📅',title:'Your week\'s wages',sub:'Grandpa Wren has the envelope ready',open:'lbPanel'});
   try{const dq=s.dq||{prog:{},claimed:{}};const n=G.quest.todayDaily().filter(q=>(dq.prog[q.type]||0)>=q.goal&&!dq.claimed[q.type]).length;if(n)out.push({icon:'📋',title:n+' daily quest'+(n>1?'s':'')+' done',sub:'Claim them in Quests',open:'questPanel'});}catch(e){}
   try{const ac=s.achClaims||{};const n=G.quest.ACHS.filter(a=>!ac[a.id]&&a.v(s)>=a.goal).length;if(n)out.push({icon:'🏅',title:n+' achievement'+(n>1?'s':'')+' earned',sub:'Claim them in Quests → Achievements',open:'questPanel'});}catch(e){}
   const pts=(s.pass&&s.pass.pts)||0,tier=Math.min(PASS_TIERS,Math.floor(pts/PASS_STEP)),cl=(s.pass&&s.pass.claims)||{};let pr=0;for(let i=0;i<tier;i++)if(!cl[i])pr++;
@@ -290,7 +292,7 @@ export function install(G){
     if(hasPerk(s,'gem')&&!isVIP(s)){s.gems+=1;msgs.push('🎖️ Prestige: +1💎 on the daily gift.');}
     if(s.story?.era===2)msgs.push('🎫 A race ticket for today — double stakes on one event in 🏆 Events.');
    }
-   if(info&&info.wkClosed){const w=info.wkClosed;inboxPush(s,{id:'week-'+w.week,from:'Grandpa Wren',title:'📅 Your week is in',body:(w.sp||0)+' Star Points over '+(w.days||0)+' day'+(w.days===1?'':'s')+'. The wages are in the 🏅 panel under Week.',open:'lbPanel'});}
+   if(info&&info.wkClosed&&nextWage(s)){const w=info.wkClosed;inboxPush(s,{id:'week-'+w.week,from:'Grandpa Wren',title:'📅 Your week is in',body:(w.sp||0)+' Star Points over '+(w.days||0)+' day'+(w.days===1?'':'s')+'. The wages are in the 🏅 panel under Week.',open:'lbPanel'});}
    if(s.story?.era===2&&gemMul()>1&&s.flags['x2-'+ds]==null){s.flags['x2-'+ds]=1;msgs.unshift('✨ Double-gem weekend is on — every gem you earn today counts twice!');}
   });
   msgs.forEach((m,i)=>setTimeout(()=>{try{if(U.canAnnounce())toast(m);}catch(e){}},5200+i*2200));

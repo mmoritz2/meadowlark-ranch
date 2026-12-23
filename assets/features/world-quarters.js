@@ -279,10 +279,7 @@ export function install(G){
     metres out there" has to be something you wanted when you arrive. */
  function trough(id,x,z,reach,label,line){
   P.things++;
-  return W.addThing({kind:'qdrink',id:'q:'+id,x,z,g:null,reach,label:()=>label+' (E)',use:()=>{
-   let ok=false;S.sync(s=>{const h=s.horses[H.rideIdx()];if(!h)return;h.needs=h.needs||{};h.needs.thirst=Math.min(100,(h.needs.thirst||0)+40);ok=true;});
-   if(ok){toast(line.replace('%',H.ridden().name)+' +40 thirst');G.sChime();}
-  }});
+  return W.addThing({kind:'qdrink',id:'q:'+id,x,z,g:null,reach,label:()=>label+' (E)',use:()=>{H.drink(line);G.sChime();}});
  }
  function npc(def){try{const at=clearSpot(def.x,def.z);def.x=at[0];def.z=at[1];const entry=W.addNPC(def);if(def.id.startsWith('qw_'))P.willowSettlement.npcs.push(entry);if(def.id.startsWith('qf_'))(P.frostpineNPCs||(P.frostpineNPCs=[])).push(entry);P.npcs++;}catch(err){console.error('quarters npc '+def.id,err);}}
  /* A building goes through pad() first, so the coordinates it ends up on are the ones every

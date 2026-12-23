@@ -403,14 +403,22 @@ export function install(G){
   s.inbox=s.inbox||[]; s.inbox.push({id:'horse-'+h.id+'-'+tag,t:Date.now(),from:'Meadowlark Ranch',title:'🐴 '+h.name+' has come to the ranch',body:(why||'An exclusive horse')+': '+h.name+' the '+b[1]+'.',r:null,open:null,claimed:false});
   return h;
  }
- function grantSeasonHorse(s,role){
-  /* The horse of the season this row of prizes belongs to. A season has more than one row, so when
-     that horse is here already the tier brings one from another season that is not, and a rider who
-     has them all gets gems instead: a tier that says "horse" never pays nothing. */
-  const R=G.time.passSeason(s), why='🎟️ '+R.def.name+' '+role+' horse';
+ /* The horse of the season this row of prizes belongs to. A season has more than one row, so when
+    that horse is here already the tier brings one from another season that is not, and a rider who
+    has them all gets gems instead: a tier that says "horse" never pays nothing. */
+ function nextSeasonHorse(s,role){
   const have=k=>s.horses.some(x=>x.breed===k)||Object.keys((s.roster&&s.roster.exclusives)||{}).some(t=>t.startsWith(k+':'));
-  const all=T.SEASONS.map(d=>d.id), at=all.indexOf(R.id), list=all.slice(at).concat(all.slice(0,at)).map(id=>seasonHorses(id)[role]).filter(Boolean);
-  const key=list.find(k=>!have(k));
+  const all=T.SEASONS.map(d=>d.id), at=all.indexOf(G.time.passSeason(s).id), list=all.slice(at).concat(all.slice(0,at)).map(id=>seasonHorses(id)[role]).filter(Boolean);
+  return list.find(k=>!have(k))||null;
+ }
+ /* For the catalogue: what that tier of the running row brings, or has brought already. */
+ function tierHorse(s,role){
+  const p=s.pass||{}, got=!!(role==='pass'?(p.claims||{})[29]:(p.gold||{})[19]); if(!got)return {key:nextSeasonHorse(s,role),got};
+  const ex=(s.roster&&s.roster.exclusives)||{}, end=':'+G.time.passSeason(s).period, mine=T.SEASONS.map(d=>seasonHorses(d.id)[role]).filter(k=>ex[k+end]).sort((a,b)=>ex[b+end]-ex[a+end]);
+  return {key:mine[0]||null,got};
+ }
+ function grantSeasonHorse(s,role){
+  const R=G.time.passSeason(s), why='🎟️ '+R.def.name+' '+role+' horse', key=nextSeasonHorse(s,role);
   if(key)return grantExclusive(s,key,R.period,why);
   G.money.payReward(s,{g:10}); s.inbox=s.inbox||[]; s.inbox.push({id:'horses-'+role+'-'+R.period,t:Date.now(),from:'Meadowlark Ranch',title:'🎟️ 10💎 for you',body:'You already have every '+role+' horse of the four seasons. Here are 10💎 instead.',r:null,open:null,claimed:false});
   return null;
@@ -836,8 +844,14 @@ export function install(G){
    html+='<div style="font-size:11px;color:#8c7a63;margin-top:6px">Breeding is in the 🛍️ Shop → 💞 Breed tab; both parents need 60+ bond.</div>';
   }else{
    const now=G.time.seasonNow(), SH=seasonHorses(now.def.id), pity=(s.roster&&s.roster.seasonPity)||0, claimed=(s.roster&&s.roster.exclusives)||{};
-   html+='<div style="font-size:12px;margin:4px 0">'+now.def.emoji+' <b>'+esc(now.def.name)+'</b> · until '+new Date(now.end-1).toLocaleDateString(undefined,{month:'long',day:'numeric'})+' · three horses every season, earned in play, and a limited one that comes back another year.</div>';
-   for(const role of ['pass','deluxe','banner']){const k=SH[role],b=k&&byKey(k);if(!b)continue;const got=Object.keys(claimed).some(x=>x.startsWith(k+':'))||s.horses.some(x=>x.breed===k);
+   html+='<div style="font-size:12px;margin:4px 0">'+now.def.emoji+' <b>'+esc(now.def.name)+'</b> · until '+new Date(now.end-1).toLocaleDateString(undefined,{month:'long',day:'numeric'})+' · two horses in every row of prizes, earned in play, and a limited one that comes back another year.</div>';
+   const day=t=>new Date(t).toLocaleDateString(undefined,{month:'long',day:'numeric'}), row=G.time.passSeason(s), next=['pass','deluxe'].map(r=>byKey(SH[r])).filter(Boolean).map(b=>'<b>'+esc(b[1])+'</b>').join(' and ');
+   html+='<div style="font-size:12px;color:#8c7a63;margin:8px 0 2px">🎟️ In this row of prizes, until '+day(now.row.end)+(row.id===now.def.id?'':' ('+esc(row.def.name)+')')+'</div>';
+   for(const role of ['pass','deluxe','banner']){
+    if(role==='banner'){if(row.id!==now.def.id&&next)html+='<div style="font-size:11px;color:#8c7a63">'+next+' come with the next row, from '+day(now.row.end)+' on.</div>';html+='<div style="font-size:12px;color:#8c7a63;margin:8px 0 2px">✨ The limited horse of the season</div>';}
+    const tier=role==='banner'?null:tierHorse(s,role), k=tier?tier.key:SH[role], b=k&&byKey(k);
+    if(!b){if(tier)html+='<div class="evrow'+(tier.got?' done':'')+'">💎 <b>10💎</b><span>'+({pass:'🎟️ free track · tier 30',deluxe:'🎟️ gold track · tier 20'}[role])+' · you have every one of these horses</span></div>';continue;}
+    const got=tier?tier.got:Object.keys(claimed).some(x=>x.startsWith(k+':'))||s.horses.some(x=>x.breed===k);
     html+='<div class="evrow'+(got?' done':'')+'">'+icoOf(b)+' <b>'+esc(b[1])+'</b>'+badgeOf(b)+'<span><span style="color:#d9a520;letter-spacing:-2px">'+STAR.repeat(starsOfBreed(b))+'</span> '+({pass:'🎟️ free track · tier 30',deluxe:'🎟️ gold track · tier 20',banner:'✨ Season Call · '+SEASON_CALL_GEMS+'💎'}[role])+(b[7].traits?' · '+b[7].traits.map(t=>TRAITS[t]?TRAITS[t].icon+' '+TRAITS[t].label:t).join(', '):'')+(got?' · yours':'')+'</span>'
      +(role==='banner'?'<button data-fx="roster:call"'+((s.gems||0)<SEASON_CALL_GEMS?' disabled':'')+'>'+SEASON_CALL_GEMS+' 💎</button>':'')+'</div>';}
    html+='<div style="font-size:11px;color:#8c7a63">Season Call odds: 60% this season\'s banner horse, 40% a returning banner horse from an earlier season; guaranteed banner horse on the '+SEASON_CALL_PITY+'rd call ('+pity+'/'+SEASON_CALL_PITY+' so far). Uses earned gems only.</div>';

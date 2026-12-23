@@ -315,7 +315,7 @@ export function install(G){
    }
    const y=groundH(o.x,o.z);g.position.set(o.x,y,o.z);scene.add(g);P.oasis={x:o.x,z:o.z,r:o.r,y:OASIS.level};
    labelAt(g,'🌴 Dry Gulch Oasis',3.2);
-   W.addThing({kind:'oasis',id:'oasis',x:o.x,z:o.z,g:null,reach:o.r+3,label:()=>'🌴 Let your horse drink (E)',use:()=>{let ok=false;S.sync(s=>{const h=s.horses[H.rideIdx()];if(!h)return;h.needs=h.needs||{};h.needs.thirst=Math.min(100,(h.needs.thirst||0)+40);ok=true;});if(ok){toast('🌴 '+H.ridden().name+' drinks deep at the oasis. +40 thirst');G.sChime();}}});
+   W.addThing({kind:'oasis',id:'oasis',x:o.x,z:o.z,g:null,reach:o.r+3,label:()=>'🌴 Let your horse drink (E)',use:()=>{H.drink('🌴 % drinks deep at the oasis.');G.sChime();}});
   }
   for(const f of tn.folk){   // townsfolk stroll their little rounds; quest-givers stay put so they can be found
    // A shop stroll follows its actual placed forecourt, including findClear's

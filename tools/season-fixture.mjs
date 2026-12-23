@@ -20,7 +20,7 @@ const code=between('const SEASONS=[','const VIP_PLANS=')
  +'return {SEASONS,PASS_FREE,PASS_GOLD,PASS_STEP,PASS_TIERS,passTier,seasonNow,passSeason,seasonRoll,payPassRows,passClaim,isoWeekKey,weekKey,south:()=>SOUTH,setSouth(on){SOUTH=!!on;}};';
 const roster=fs.readFileSync(new URL('../assets/features/horse-roster.js',import.meta.url),'utf8');
 const part=(a,b)=>{const i=roster.indexOf(a),j=roster.indexOf(b,i);if(i<0||j<0)throw Error('horse-roster.js no longer holds: '+(i<0?a:b));return roster.slice(i,j);};
-const rosterCode=part('const NEW_BREEDS=[','const SEASON_CALL_GEMS')+part(' function seasonHorses(','/* ---- 4. save shape')+'return {seasonHorses,seasonInfo,grantSeasonHorse};';
+const rosterCode=part('const NEW_BREEDS=[','const SEASON_CALL_GEMS')+part(' function seasonHorses(','/* ---- 4. save shape')+'return {seasonHorses,seasonInfo,grantSeasonHorse,tierHorse};';
 /* anything the world is asked for: takes every call and every property */
 export const anything=()=>{const f=function(){};return new Proxy(f,{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k===Symbol.iterator?undefined:k in t&&k!=='name'&&k!=='length'?t[k]:(t[k]=anything()),set:(t,k,v)=>{t[k]=v;return true;},apply:()=>anything(),construct:()=>anything()});};
 export const clone=x=>JSON.parse(JSON.stringify(x));

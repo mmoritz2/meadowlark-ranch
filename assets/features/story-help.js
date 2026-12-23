@@ -7,7 +7,7 @@
      the story      you hear how the ride went, and the story goes on
    The help stays on for that one ride of the story, until it is done. A ride with the horse jumping
    by itself earns its finishing ribbon and no more, so the full medal can still be won later, and a
-   ride that was only told can be ridden on any day from the Events board.
+   ride that was only told can still be ridden for real on any day (LATER says where).
 
    Kept in the one save:  s.story.tries {k:label, n}   s.story.help {k:label, kind}   s.story.told [label]
    A try is counted when a story ride is left before the end, when its start is still shut for this
@@ -58,6 +58,14 @@ const TALES={
  tame:'You sat down in the grass and looked the other way. After a while there was warm breath on your shoulder. That is how it always begins.',
  kestrel:'You stood so still that the snow settled on your sleeves. She came down the slope by herself, one step and then another, and laid her nose in your hand.',
 };
+/* Where a ride that was only told still waits, and it is true for each of them: [the short word on the choice, the note under the tale]. */
+const BOARD=['You can still ride it later.','The ride itself waits for you on the 🏆 Events board, with all its ribbons, on any day you like.'];
+const LATER={event:BOARD,ribbons:BOARD,
+ roundup:['You can still ride a roundup later.','There is always another roundup on the 🏆 Events board, whenever you feel like one.'],
+ cleanjump:['The fences stay, so you can still jump them later.','The white practice fences at the ranch stay where they are. Jump them on any day you like.'],
+ tame:['You can still tame a wild horse later.','Wild horses still come and go in the valley. Meet one out there on any day you like.'],
+ kestrel:['The Silver Kestrel comes home with you.','The Silver Kestrel comes home with you. She will be in your 🐴 Stable.']};
+export const laterOf=m=>LATER[m?.type]||BOARD;
 export function taleOf(m,horse='your horse'){
  const again=m?.ev==='bd'&&/again/i.test(m.label||'');
  const t=m?.type==='event'?TALES[again?'bd2':m.ev]||'It was a long ride and a good one. {horse} never gave up, and neither did you, and at the end everybody clapped.':TALES[m?.type]||'';
@@ -69,8 +77,10 @@ export function install(G){
  const mission=()=>Q.STORY[Q.storyIdx()]||null,open=()=>{const m=mission();return m&&Q.storyProg()<m.goal?m:null;};
  const story=()=>S.fresh()?.story||{},horse=()=>G.horse.ridden()?.name||'your horse';
  const giver=m=>Q.NPC_DEFS.find(n=>n.id===(m?.npc||'wren'))||Q.NPC_DEFS[0];
- const kind=()=>{const m=open();return m?helpOf(story(),m):null;};
- const allows=ev=>{const m=open();return !!m&&isStoryRide(m,ev)&&helpOf(story(),m)==='easy';};
+ // asked for in every frame of a ride, so the answer is remembered for half a second instead of opening the whole save each time
+ let known={k:'',t:0,help:null};
+ const kind=()=>{const m=open();if(!m)return null;const k=keyOf(m),t=performance.now();if(known.k!==k||!(t-known.t<500))known={k,t,help:helpOf(story(),m)};return known.help;};
+ const allows=ev=>{const m=open();return !!m&&isStoryRide(m,ev)&&kind()==='easy';};
  const TOLD=Symbol('the ride was told');let telling=false,pending=false;
  // these two are counted from what was really won, whatever the event says, so the told ride needs a word of its own
  for(const type of COUNTED){const count=Q.types[type];if(count)Q.types[type]=(m,val,p)=>val===TOLD?m.goal:count(m,val,p);}
@@ -101,24 +111,40 @@ export function install(G){
     c.ce.timeAllowed*=k==='time'?2:1.5;
     if(k==='easy')for(const j of c.jumps)if(!j.ring&&j.g)j.g.scale.y=.62;
    }
-   toast(k==='time'?'⏳ No hurry. The clock waits for you on this ride.':c.dressage?'🌱 Every horse may ride this test today. Take it slowly.':c.ev.race?'🌱 The clock waits longer today. Just follow the gates.':'🌱 '+horse()+' takes the fences by itself. You only steer.');
+   const sec=Math.round(c.ce?.timeAllowed||0),clock=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+   toast(k==='time'?'⏳ No hurry. The clock waits for you: '+clock+' on this ride.':c.dressage?'🌱 Every horse may ride this test today. Take it slowly.':c.ev.race?'🌱 The clock waits longer today: '+clock+'. Just follow the gates.':'🌱 '+horse()+' takes the fences by itself. You only steer.');
   });
   // jumped by the horse alone: the ribbon for finishing, and the rest another day
   G.on('ribbons',RB=>{const c=G.course.get();if(c?.helped==='easy'&&!c.dressage&&c.ev===RB.ev){RB.rib=Math.min(RB.rib||1,1);RB.gold=false;}});
   G.on('ride',RIDE=>{
+   if(hop)glide(RIDE);
    if(kind()!=='easy'||RIDE.noJump)return;const c=G.course.get(),m=open();let j=null;
    if(c){if(c.helped!=='easy'||!c.started)return;j=c.jumps?.[c.idx];if(j&&(j.ring||j.kind==='gate'))j=null;if(j)j.refuseCd=9;}
    else if(m.type==='cleanjump')j=nearest();
-   if(j&&takeoff(j))RIDE.askJump=true;
+   if(!j)return;if(G.horse.ridden()?.wings)lift(j,RIDE);else if(takeoff(j))RIDE.askJump=true;
   });
+ }
+ /* A dragon or a winged horse has no jump of its own: it opens its wings, sails low over the rails and comes down
+    again behind them, all by itself. In the air it keeps the pace it came with, and jump or dive hands it back to the rider. */
+ const HOP=1.7;let hop=null;
+ function lift(j,RIDE){
+  if(player.flying&&!hop||hop?.j===j||!takeoff(j,true))return;
+  const v=hop?.v||player.speed;if(!player.flying)G.horse.setFlying(true,HOP);if(!player.flying)return;   // still getting up, or flying is not for now
+  player.landing=false;player.flyAlt=HOP;hop={j,v,x:player.pos.x,z:player.pos.z,side:Math.sign(local(j).across)};RIDE.target=Math.min(RIDE.target,v);
+ }
+ function glide(RIDE){
+  if(!player.flying||player.flyAlt>HOP+.6){hop=null;return;}   // down again, or the rider has taken over and flies on
+  RIDE.target=Math.min(RIDE.target,hop.v);
+  if(player.landing)return;const {across}=local(hop.j);
+  if(across*hop.side<-1.5||Math.hypot(player.pos.x-hop.x,player.pos.z-hop.z)>16){player.landing=true;player.flyAlt=0;}
  }
  function local(j){const x=player.pos.x-j.x,z=player.pos.z-j.z,s=Math.sin(j.rotY||0),c=Math.cos(j.rotY||0);return{along:x*c-z*s,across:x*s+z*c};}
  function nearest(){let best=null,d=12;for(const j of G.world.practiceJumps||[]){if(j.g?.visible===false)continue;const r=Math.hypot(player.pos.x-j.x,player.pos.z-j.z);if(r<d){d=r;best=j;}}return best;}
  // the moment that puts the top of the jump over the rails
- function takeoff(j){
-  const v=player.speed;if(!(v>1.6)||player.y>.02)return false;const {along,across}=local(j),h=player.heading,toward=Math.sin(h)*Math.sin(j.rotY||0)+Math.cos(h)*Math.cos(j.rotY||0);
+ function takeoff(j,wings=false){
+  const v=player.speed;if(!(v>1.6)||!wings&&player.y>.02)return false;const {along,across}=local(j),h=player.heading,toward=Math.sin(h)*Math.sin(j.rotY||0)+Math.cos(h)*Math.cos(j.rotY||0);
   if(across*toward>=0||Math.abs(toward)<.5)return false;   // riding away from it, or along it
-  const gap=Math.abs(across)/Math.abs(toward);return Math.abs(along)<1.9&&gap<=v*.78+.15&&gap>.35;
+  const gap=Math.abs(across)/Math.abs(toward);return Math.abs(along)<1.9&&gap<=(wings?v*.6+1.2:v*.78+.15)&&gap>.35;
  }
  let slow=0,round=false,penned=0;
  G.on('tick',dt=>{
@@ -139,11 +165,11 @@ export function install(G){
  function page(){
   const m=open(),g=giver(m),name=esc(g.name),head=t=>'<div class="ph">💛 '+t+'<button data-fx="close:storyHelpPanel" style="margin-left:auto">✖</button></div>';
   if(!isRide(m))return head('A helping hand')+'<p>Everything is going well. There is nothing to help with just now.</p>';
-  if(telling)return head('How it went')+'<p class="shTale">'+g.icon+' <b>'+name+'</b><br>'+esc(taleOf(m,horse()))+'</p><button class="claimBtn" data-fx="story-help:goon">And the story goes on</button><p class="shNote">The ride itself waits for you on the 🏆 Events board, with all its ribbons, on any day you like.</p>';
+  if(telling)return head('How it went')+'<p class="shTale">'+g.icon+' <b>'+name+'</b><br>'+esc(taleOf(m,horse()))+'</p><button class="claimBtn" data-fx="story-help:goon">And the story goes on</button><p class="shNote">'+laterOf(m)[1]+'</p>';
   const wild=m.type==='tame'||m.type==='kestrel',on=helpOf(story(),m),easy=m.type==='event'||m.type==='ribbons'?esc(easyText(m,G.tables.EVENTS3.find(e=>e.id===m.ev),horse()))
    :m.type==='cleanjump'?esc(horse())+' jumps by itself when you ride straight at a practice fence.':m.type==='roundup'?'Three gentle horses, one after the other, and an arrow that shows the way.':'The wild horse is not so shy any more. Go slowly and stay close.';
   const row=(k,icon,title,text)=>'<button class="shRow'+(on===k?' on':'')+'" data-fx="story-help:'+k+'"><i>'+icon+'</i><span><b>'+title+(on===k?' · on':'')+'</b><small>'+text+'</small></span></button>';
-  const rows={time:()=>row('time','⏳','More time','The clock waits much longer for you.'),easy:()=>row('easy','🌱',wild?'A calmer horse':'An easier way',easy),told:()=>row('told','📖','Tell me the story','Hear how it went, and the story goes on. You can still ride it later.')};
+  const rows={time:()=>row('time','⏳','More time','The clock waits much longer for you.'),easy:()=>row('easy','🌱',wild?'A calmer horse':'An easier way',easy),told:()=>row('told','📖','Tell me the story','Hear how it went, and the story goes on. '+laterOf(m)[0])};
   return head('A helping hand')+'<p>'+g.icon+' <b>'+name+'</b><br>You did not give up, and that is what I like about you. Some rides are simply tricky. How shall we do this one?</p><p class="shNote shWhat">📜 '+esc(String(m.label).replace(/\{name\}/g,story().name||'the grey mare'))+'</p>'
    +'<div class="shPick">'+choicesFor(m).map(k=>rows[k]()).join('')+'</div><button data-fx="close:storyHelpPanel">I will try again my own way</button>';
  }
@@ -153,7 +179,7 @@ export function install(G){
   +'#storyHelpPanel p{font-size:15px;line-height:1.5}#storyHelpPanel .shNote{font-size:13px;opacity:.8}#storyHelpPanel .shTale{font-size:17px;line-height:1.6}';document.head.appendChild(css);
  G.ui.panel({id:'storyHelpPanel',title:'💛 A helping hand',render:page});
  function show(){telling=false;G.riding?.releaseAll?.();const talk=G.$('dlg');if(talk)talk.style.display='none';G.ui.open('storyHelpPanel');}
- function choose(k){const m=open();if(!m||!choicesFor(m).includes(k))return false;let ok=false;S.sync(s=>{if(s.story){s.story.help={k:keyOf(m),kind:k};ok=true;}});return ok;}
+ function choose(k){const m=open();if(!m||!choicesFor(m).includes(k))return false;let ok=false;S.sync(s=>{if(s.story){s.story.help={k:keyOf(m),kind:k};ok=true;}});known.k='';return ok;}
  function begin(m){   // straight into the ride, so nobody has to look for it
   G.hidePanels();
   if(m.type==='event'){const ev=G.tables.EVENTS3.find(e=>e.id===m.ev);if(ev)G.course.startCourse(ev,kind()==='easy'?0:1);}

@@ -95,6 +95,14 @@ ok('a finished book pays once a year, whatever the clock does',()=>{
  clock.set(2027,0,20);v=visit(v.save);const jan=purse(v.save);assert.equal(v.G.houses.bookState().done,true);finish(v);assert.deepEqual(purse(v.save),jan,'January is still the same winter');
  clock.set(2027,11,2);v=visit(v.save);assert.equal(v.save.seasonQ.idx,0,'next winter Wick opens a new book');
 });
+ok('the horse the catalogue shows for a tier is the horse the tier gives',()=>{
+ clock.set(2026,11,22,12);let v=visit(newSave({pass:{pts:4600,key:'S12',claims:{},gold:{}}}),{vip:true});const R=v.G.horse.roster,bloom=R.seasonHorses('bloom'),frost=R.seasonHorses('frost');
+ assert.equal(v.G.time.seasonNow().def.id,'frost');assert.deepEqual(R.tierHorse(v.save,'pass'),{key:bloom.pass,got:false},'a row from before keeps the horses it promised');assert.deepEqual(R.tierHorse(v.save,'deluxe'),{key:bloom.deluxe,got:false});
+ v.claim(29);v.claim(19,true);assert.deepEqual(v.save.horses.slice(1).map(h=>h.breed),[bloom.pass,bloom.deluxe]);assert.deepEqual(R.tierHorse(v.save,'pass'),{key:bloom.pass,got:true});assert.deepEqual(R.tierHorse(v.save,'deluxe'),{key:bloom.deluxe,got:true});
+ clock.set(2027,0,5,12);v=visit(v.save,{vip:true});assert.equal(v.G.horse.roster.tierHorse(v.save,'pass').key,frost.pass);
+ v.sync(s=>{s.pass.pts=4600;});for(const role of ['bloom','sun','ember','frost'])v.sync(s=>{s.horses.push({id:90+s.horses.length,breed:v.G.horse.roster.seasonHorses(role).pass});});
+ assert.deepEqual(v.G.horse.roster.tierHorse(v.save,'pass'),{key:null,got:false});const g0=v.save.gems;v.claim(29);assert.equal(v.save.gems,g0+10+(v.G.tables.PASS_FREE[29].g||0),'and 10 gems when every horse is here');assert.deepEqual(v.G.horse.roster.tierHorse(v.save,'pass'),{key:null,got:true});
+});
 ok('an unfinished book goes on when its season comes round again',()=>{
  clock.set(2026,11,22,12);let v=visit(newSave());v.sync(s=>{s.seasonQ.idx=1;s.seasonQ.prog=5;});
  clock.set(2027,5,2);v=visit(v.save);assert.equal(v.save.seasonQ.idx,0);

@@ -748,8 +748,7 @@ export function install(G){
    put('cyl',x+Math.sin(yaw)*1.35,y+0.70,z+Math.cos(yaw)*1.35,0.08,1.40,0.08,0,0,0,TIMBER2);
    W.addThing({kind:'trough',id:'wp:trough:'+Math.round(x)+','+Math.round(z),g:null,x,z,reach:3.4,
     label:()=>'💧 Let your horse drink (E)',
-    use(){let ok=false;S.sync(s=>{const h=s.horses&&s.horses[H.rideIdx()];if(!h)return;h.needs=h.needs||{};h.needs.thirst=Math.min(100,(h.needs.thirst||0)+30);ok=true;});
-     if(ok){toast('💧 A long drink at the roadside trough. +30 thirst');G.sChime();}}});
+    use(){H.drink('💧 % takes a long drink at the roadside trough.');G.sChime();}});
    return 1.15;
   },
   cart(x,z,y,yaw){
@@ -919,8 +918,7 @@ export function install(G){
    }}
   W.addThing({kind:'ford',id:'wp:ford',g:null,x:fx,z:fz,reach:5.5,
    label:()=>'💧 Let your horse drink at the ford (E)',
-   use(){let ok=false;S.sync(s=>{const h=s.horses&&s.horses[H.rideIdx()];if(!h)return;h.needs=h.needs||{};h.needs.thirst=Math.min(100,(h.needs.thirst||0)+35);ok=true;});
-    if(ok){toast('💧 Cold creek water at Sparrow Ford. +35 thirst');G.sChime();}}});
+   use(){H.drink('💧 % drinks the cold creek water at Sparrow Ford.');G.sChime();}});
   /* id and biome are spelled out because this region joins the table after the world package has
      stamped its metadata onto everything else, and a region with a null id fails qa-world-features'
      metadata check — the same reason horse-roster.js spells them out for the Loon Lake shallows. */

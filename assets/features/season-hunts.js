@@ -584,7 +584,7 @@ export function install(G){
  /* ================= 6. the panel, the boards, the dailies ================= */
  UI.questTab({id:'hunts',label:'🥚 Hunts',render(s){
   const S0=season(), def=S0.def||{};
-  const row=(ico,title,pct,right,sub)=>'<div class="qrow'+(pct>=100?' claimed':'')+'"><span class="qico">'+ico+'</span><span class="qmain"><b>'+title+'</b>'
+  const row=(ico,title,pct,right,sub,later)=>'<div class="qrow'+(pct>=100?' claimed':'')+'"'+(later?' data-later="Later"':'')+'><span class="qico">'+ico+'</span><span class="qmain"><b>'+title+'</b>'
    +(sub?'<span style="font-size:11px;color:#8c7a63;font-weight:600">'+sub+'</span>':'')
    +'<span class="qbar"><span class="qfill" style="width:'+Math.max(0,Math.min(100,pct))+'%"></span></span></span><span style="font-size:11px;color:#8c7a63">'+right+'</span></div>';
   let html='<span style="font-size:12px;color:#8c7a63">'+(def.emoji||'')+' '+(def.name||'')+' · until '+new Date(S0.end-1).toLocaleDateString(undefined,{month:'long',day:'numeric'})+'. Hidden pieces move every Monday and are in the same places for everyone in your club. Press M — every quarter with something still in it carries a pin.</span>';
@@ -595,7 +595,7 @@ export function install(G){
    html+=row(d.glyph,d.label,mine?got/d.n*100:0,
     mine?(locked?'🔒':got+'/'+d.n):'out of season',
     mine?(locked?d.locked:(zones?'still hidden in: '+zones:'every one found — '+M.rewardLabel(d.all)+' paid'))
-        :d.blurb);
+        :d.blurb,!mine||locked);
   }
   const open=bounties.filter(b=>!b.done).length;
   html+='<div class="qrow"><span class="qico">📜</span><span class="qmain"><b>Bounty board</b><span style="font-size:11px;color:#8c7a63;font-weight:600">'
