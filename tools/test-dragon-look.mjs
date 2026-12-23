@@ -102,7 +102,7 @@ test('legs in the air: within the joints of a horse, never in step with the neig
   const like=(a,b)=>{const A=all[a],B=all[b],ma=A.reduce((x,y)=>x+y)/A.length,mb=B.reduce((x,y)=>x+y)/B.length;let ab=0,aa=0,bb=0;A.forEach((v,i)=>{ab+=(v-ma)*(B[i]-mb);aa+=(v-ma)**2;bb+=(B[i]-mb)**2;});return ab/Math.sqrt(aa*bb);};return {size:s.map(q=>q.hi-q.lo),fore:like(0,1),hind:like(2,3)};};
  const climb=swing({stroke:1,work:1}),cruise=swing({stroke:.8}),glide=swing({});
  for(const c of [climb,cruise,glide]){assert.ok(c.fore<.93,'forelegs in step '+c.fore);assert.ok(c.hind<.93,'hind legs in step '+c.hind);}
- for(let i=0;i<4;i++){assert.ok(climb.size[i]>28,'it works in the climb '+climb.size);assert.ok(climb.size[i]>cruise.size[i]*1.15,'more than in level flight');assert.ok(glide.size[i]>3,'alive in the glide');}
+ for(let i=0;i<4;i++){assert.ok(climb.size[i]>28,'it works in the climb '+climb.size);assert.ok(climb.size[i]>cruise.size[i]*1.15,'more than in level flight');assert.ok(glide.size[i]>9&&cruise.size[i]>9,'it swims on in the glide '+glide.size.map(Math.round));}
  run(1,{});run(.7,{legs:1});for(const l of L.legs)assert.ok(l.kind?l.a[1]<-25&&l.a[2]>15:l.a[2]>20&&l.a[3]<-40,l.name+' gathered '+l.a.map(Math.round));
  run(1.5,{turn:1});assert.ok(L.legs[0].a[3]<L.legs[1].a[3]-15,'the inner foreleg folds, the outer one reaches '+L.legs[0].a.map(Math.round)+' / '+L.legs[1].a.map(Math.round));
  const t=createLateTail();for(let i=0;i<72;i++)t.step(1/60,5.2);const behind=t.tip;for(let i=0;i<240;i++)t.step(1/60,0);assert.ok(behind>.1&&behind<2.7&&Math.abs(t.tip)<.02,'late, then calm '+behind+' '+t.tip);
