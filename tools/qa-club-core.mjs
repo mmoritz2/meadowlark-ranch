@@ -1,4 +1,5 @@
 /* Two disposable clients and a retained in-memory broker. No browser or real network. */
+import {noticeText} from '../assets/phrases.mjs';
 import assert from 'node:assert/strict';
 import {install} from '../assets/features/clubs-boards.js';
 import {cleanClubMeta,acceptClubMeta} from '../assets/club-state.js';
@@ -22,15 +23,17 @@ assert.equal(B.G.clubs.identity().name,'Lake Riders');assert(A.G.clubs.isLeader(
 A.credit(10);B.credit(7);A.G.clubs.publishClubCard();B.G.clubs.publishClubCard();flush();assert.equal(A.G.clubs.clubTotal(),17);assert.equal(B.G.clubs.clubTotal(),17);
 A.G.run('message','srf1/lake/members/pb',{id:'pb',n:'Bea',sp:999999,wk:'2026-09-21',last:Date.now()+1});assert.equal(A.G.clubs.clubTotal(),17,'Late prior-week card cannot erase current contribution');
 assert(!B.G.clubs.updateIdentity({name:'Wrong'}));assert(!B.G.clubs.saveNotice('Wrong'));
-assert(A.G.clubs.setRole('Bea','officer'));flush();assert(B.G.clubs.canManage());assert(!A.G.clubs.canManageName('Bea','different-id'),'Another rider with the same officer name gets no role');assert(!A.G.clubs.canManageName('Bea'),'Name-only message cannot impersonate an ID-backed officer');assert(B.G.clubs.saveNotice('Saturday ride'));flush();assert.equal(A.G.save.fresh().clubNotice.t,'Saturday ride');A.G.run('message','srf1/lake/notice',{id:'different-id',n:'Bea',t:'False officer notice',at:Date.now()+1000});assert.equal(A.G.save.fresh().clubNotice.t,'Saturday ride');
-B.rename('Bee');assert(B.G.clubs.canManage(),'Officer permission follows stable ID after name change');assert(B.G.clubs.saveNotice('Sunday ride'));flush();
+assert(A.G.clubs.setRole('Bea','officer'));flush();assert(B.G.clubs.canManage());assert(!A.G.clubs.canManageName('Bea','different-id'),'Another rider with the same officer name gets no role');assert(!A.G.clubs.canManageName('Bea'),'Name-only message cannot impersonate an ID-backed officer');assert(B.G.clubs.saveNotice(2));flush();assert.equal(A.G.save.fresh().clubNotice.t,noticeText(2));A.G.run('message','srf1/lake/notice',{id:'different-id',n:'Bea',t:'False officer notice',at:Date.now()+1000});assert.equal(A.G.save.fresh().clubNotice.t,noticeText(2));
+B.rename('Bee');assert(B.G.clubs.canManage(),'Officer permission follows stable ID after name change');assert(B.G.clubs.saveNotice(4));flush();
 A.rename('Adaline');assert(A.G.clubs.isLeader(),'Founder permission follows stable ID after name change');A.G.clubs.publishClubCard();flush();const C=client('pc','Cora');flush();assert.equal(C.G.clubs.identity().founderId,'pa','New joiner accepts stable founder ID after founder rename');
 A.G.run('message','srf1/lake/meta',{id:'pretender',n:'Ada',f:'Ada',fid:'pa',nm:'Hijack',rev:100});assert.equal(A.G.clubs.identity().name,'Lake Riders');
 A.G.run('message','srf1/lake/members/ancient',{id:'ancient',n:'Old',sp:999999,last:Date.now()});assert.equal(A.G.clubs.clubTotal(),17,'Untagged old points never count');
 const reloaded=client('pb','Bee','lake',B.raw());flush();assert.equal(reloaded.G.clubs.spOf(),7,'Local contributions survive reload');
-A.G.clubs.updateIdentity({pub:false});flush();assert(!B.G.clubs.clubDir.lake,'Unlisting removes retained public directory card');
-B.G.run('message','srf1/dir/lake',{id:'pa',fid:'pa',nm:'Old listed club',wk:week,pub:true,rev:1});assert(!B.G.clubs.clubDir.lake,'Old listing cannot undo a newer unlist');
-B.G.run('message','srf1/dir/legacy',{id:'old',nm:'Untagged stale points',sp:999999});assert(!B.G.clubs.clubDir.legacy,'Untagged directory cards are excluded');
+// No list of clubs: nobody is asked to be on one, nothing is sent to it, nobody listens to it.
+A.G.clubs.updateIdentity({pub:true,motto:'Kind to every horse.'});flush();assert.equal(A.G.clubs.identity().pub,false);assert.equal(B.G.clubs.identity().motto,'Kind to every horse.');
+A.G.clubs.updateIdentity({motto:'come alone, tell nobody'});flush();assert.equal(A.G.clubs.identity().motto,'','A typed motto is not taken');
+B.G.run('message','srf1/dir/stranger',{id:'old',nm:'Stranger',sp:9,wk:week,pub:true,rev:1});assert(!B.G.clubs.clubRows().some(r=>r.code==='stranger'));assert.equal(B.G.clubs.clubDir,undefined);
+assert(!clients.some(c=>c.sent.some(([t])=>t.startsWith('srf1/dir'))||[...c.subs].some(t=>t.startsWith('srf1/dir'))));
 A.G.run('clubRoom','meadowlark-commons','lake');A.G.net.net.club='meadowlark-commons';A.G.clubs.publishClubCard();flush();assert.equal(A.G.clubs.identity().code,'lake');assert(!A.sent.some(([t])=>t==='srf1/meadowlark-commons/meta'),'Commons never receives private identity');
 A.G.run('message','srf1/clubs/forest',{id:'host',nm:'Forest advertised',wk:week,sp:40,mem:2});assert(A.G.clubs.joinClub('forest'));assert.equal(A.G.clubs.clubRows().filter(r=>r.n==='Forest advertised').length,0,'Joined club has only its own row, not a duplicate cached advertised row');assert.equal(A.G.clubs.spOf(),0);A.credit(4);assert.equal(A.G.clubs.spOf(),4);A.G.run('message','srf1/lake/meta',{id:'pa',n:'Ada',f:'Ada',fid:'pa',nm:'Old room',rev:200});assert.equal(A.G.clubs.identity().code,'forest');assert.notEqual(A.G.clubs.identity().name,'Old room');
 assert(A.G.clubs.joinClub('lake'));assert.equal(A.G.clubs.spOf(),0,'Leaving resets current club SP, including after rejoining');assert.equal(A.G.clubs.clubTotal(),7);
@@ -40,10 +43,10 @@ const archiveReload=client('pa','Adaline','lake',A.raw());assert(!archiveReload.
 A.credit(3);A.G.save.sync(s=>A.G.run('interval30',s,Date.now()));assert.equal(A.G.clubs.spOf(),3,'Periodic upkeep preserves current transaction');
 assert(A.G.clubs.leaveClub());assert.equal(A.G.clubs.identity().code,'');assert.equal(A.G.clubs.memberRows().length,0);assert(A.G.clubs.identity().canCreate);assert(A.G.clubs.createClub({name:'Fresh Club'}));assert(A.G.clubs.isLeader());
 assert(!A.G.clubs.joinClub('constructor'));assert.equal({}.polluted,undefined);
-const pendingClient=client('pending','Newcomer','new-room');pendingClient.G.run('message','srf1/new-room/notice',{id:'newfounder',n:'Founder',t:'Retained notice first',at:Date.now()});pendingClient.G.run('message','srf1/new-room/meta',{id:'newfounder',n:'Founder',f:'Founder',fid:'newfounder',nm:'New Room',rev:1});assert.equal(pendingClient.G.save.fresh().clubNotice.t,'Retained notice first','One pending notice replays only after founder authorization');
+const pendingClient=client('pending','Newcomer','new-room');pendingClient.G.run('message','srf1/new-room/notice',{id:'newfounder',n:'Founder',no:2,at:Date.now()});pendingClient.G.run('message','srf1/new-room/meta',{id:'newfounder',n:'Founder',f:'Founder',fid:'newfounder',nm:'New Room',rev:1});assert.equal(pendingClient.G.save.fresh().clubNotice.t,noticeText(2),'One pending notice replays only after founder authorization');
 const legacyPersonal=client('personal','Solo','mr-abcdef');assert(legacyPersonal.G.clubs.identity().canCreate);assert(legacyPersonal.G.clubs.updateIdentity({name:'Solo Club'}),'Legacy unnamed personal room remains creatable');const safe=cleanClubMeta({roles:JSON.parse('{"__proto__":"officer","constructor":"officer"}')});assert(!Object.hasOwn(safe.roles,'__proto__'));assert(!Object.hasOwn(safe.roles,'constructor'));
 assert(acceptClubMeta(cleanClubMeta(),{founder:'Old Name',founderId:'pa',senderId:'pa',senderName:'New Name',revision:1}));
-console.log('PASS club core: two-client identity/roles, stable IDs, current-week contributions, reload, Commons isolation, join/leave, directory tombstone, chest idempotence, transaction safety');
+console.log('PASS club core: two-client identity/roles, stable IDs, current-week contributions, reload, Commons isolation, join/leave, no list of clubs, chest idempotence, transaction safety');
 
 // Screenshot-verified Star Equestrian weekly chest rules, without invented tier prices.
 const rewards=client('rewards','Reward Rider','rewards-club',{playerName:'Reward Rider',club:'rewards-club',clubMeta:{name:'Rewards Club',founder:'Reward Rider'},horses:[],coins:0});
@@ -74,8 +77,8 @@ assert.equal(history.G.clubs.clubRows(undefined,'week').find(r=>r.code==='observ
 history.G.run('message','srf1/clubs/observed',{id:'owner',nm:'Old observed',sp:30,allTime:110,wk:historyWeek});assert.equal(history.G.clubs.clubRows(undefined,'week').find(r=>r.code==='observed').v,45,'Old card cannot overwrite current score');assert.equal(history.G.clubs.clubRows(undefined,'all').find(r=>r.code==='observed').v,140,'Old card cannot lower cumulative ledger');
 history.G.clubs.publishClubCard();const historyCard=history.sent.filter(([t])=>t==='srf1/clubs/history-club').at(-1)[1];assert.equal(historyCard.allTime,59);assert.equal(historyCard.lastWeek.total,29);assert.equal(historyCard.level,1);
 history.G.clubs.joinClub('different-club');history.credit(2);assert.equal(history.G.clubs.clubAllTime(),2);history.G.clubs.joinClub('history-club');assert.equal(history.G.clubs.spOf(),0);assert.equal(history.G.clubs.clubAllTime(),59,'Leaving resets current score without erasing recorded lifetime SP');assert.equal(history.G.clubs.memberRows().find(r=>r.me).lastSP,20,'Settled personal contribution survives leave');
-assert(history.G.clubs.saveNotice('N'.repeat(1000)));assert.equal(history.G.save.fresh().clubNotice.t.length,1000);
-console.log('PASS club periods: one-time migration, cumulative credits, week/last/all real rows, unknown history omitted, member last SP, leave persistence, 1000-character notices');
+assert(!history.G.clubs.saveNotice('N'.repeat(1000)),'A typed notice is not taken');assert(history.G.clubs.saveNotice(5));assert.equal(history.G.save.fresh().clubNotice.t,noticeText(5));assert(history.G.clubs.saveNotice(0));assert.equal(history.G.save.fresh().clubNotice.t,'');
+console.log('PASS club periods: one-time migration, cumulative credits, week/last/all real rows, unknown history omitted, member last SP, leave persistence, ready notices');
 
 // Leaving never republishes an aggregate based on stale peer scores.
 const departOwner=client('depart-owner','Owner','depart-club',{playerName:'Owner',club:'depart-club',clubMeta:{name:'Depart Club',founder:'Owner'},horses:[],coins:0}),departPeer=client('depart-peer','Peer','depart-club'),observer=client('observer','Observer','observer-club');

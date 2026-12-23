@@ -50,6 +50,7 @@
    own ground), .framed (it keeps itself in the picture, so no camera push-out), .place() and .st.
    Nothing runs at import time. */
 import {createKeepAsking,again} from '../keep-asking.mjs?v=kept-1';
+import {patientFetch} from '../patient-fetch.mjs?v=1';
 export const id='pet-models';
 export function install(G){
  const THREE=G.THREE, W=G.world, H=G.horse;
@@ -1448,7 +1449,7 @@ export function install(G){
   return REAL.url=u;}
  /* whatever a pet's body needs is asked for until it has come (keep-asking.mjs); the drawn pet stands in meanwhile */
  const asker=createKeepAsking();
- function realManifest(){if(!REAL.mf){const u=realURL(),mf=REAL.mf=asker.ask(n=>fetch(again(String(u),n),{cache:'no-store'}).then(r=>{if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+ function realManifest(){if(!REAL.mf){const u=realURL(),mf=REAL.mf=asker.ask(n=>patientFetch(again(String(u),n),{cache:'no-store'}).then(r=>{if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
   .catch(e=>{if(n===1)console.warn('pet models: no model list yet ('+e.message+'), the drawn pets stay until it comes');throw e;})).here.then(m=>{const list=m&&m.pets?m:{pets:{}};if(REAL.mf===mf)REAL.manifest=list;return list;});}return REAL.mf;}
  function realWanted(k){const P=REAL.manifest&&REAL.manifest.pets||{};let e=P[k],n=0;while(e&&e.base&&n++<4){const b=P[e.base];if(!b)return false;e=Object.assign({},b,e,{base:b.base});}return !!(e&&e.available!==false&&e.file);}
  /* the pet rim and the market's pair glow on a real material too, laid over whatever it already does */

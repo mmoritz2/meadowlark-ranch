@@ -18,8 +18,8 @@ const out=path.resolve(process.env.QA_OUT||'/private/tmp/meadowlark-club-togethe
    G.net.netConnect=()=>{};G.net.net.client={connected:true,publish(t,p){__qaPackets.push({topic:t,payload:JSON.parse(p)});},subscribe(){},end(){}};
    G.clubs.createClub({name:'Meadowlight Riders',motto:'Every trail, together.',crest:'star',color:'#436b99',pub:true});
    const code=G.clubs.identity().code;G.net.net.club=code;G.run('connect');G.ui.confirm=o=>{__qaConfirm=o;};
-   window.__qaPeer=(ready,rev=1)=>{const c=G.clubRides.snapshot().current;G.net.onMessage('srf1/'+code+'/clubride2/rider/'+c.id+'/qa-ava',JSON.stringify({id:'qa-ava',n:'Ava',ready,progress:0,finished:false,left:false,at:Date.now(),rev}));};
-   window.__qaPresence=()=>{for(const [id,name,x,z]of [['qa-ava','Ava',8,7],['qa-luna','Luna',14,7]]){
+   window.__qaPeer=(ready,rev=1)=>{const c=G.clubRides.snapshot().current;G.net.onMessage('srf1/'+code+'/clubride2/rider/'+c.id+'/qa-ava',JSON.stringify({id:'qa-ava',n:'Ada',ready,progress:0,finished:false,left:false,at:Date.now(),rev}));};
+   window.__qaPresence=()=>{for(const [id,name,x,z]of [['qa-ava','Ada',8,7],['qa-luna','Luna',14,7]]){
     G.run('message','srf1/'+code+'/members/'+id,{id,n:name,sp:20,allTime:20,wk:G.clubs.CW(),last:Date.now()});
     G.net.onMessage('srf1/'+code+'/pos',JSON.stringify({id,n:name,x,z,b:'bay',h:0,sp:0}));
    }};
@@ -29,7 +29,7 @@ const out=path.resolve(process.env.QA_OUT||'/private/tmp/meadowlark-club-togethe
   check(await page.locator('.cs-route-card').count()===6,'Six real expedition routes render');
   check(await page.locator('[data-chub=social-host][data-route=basin]').isEnabled(),'Unlocked route can be hosted');
   await page.locator('[data-chub=social-host][data-route=basin]').click();
-  await page.evaluate(()=>__qaPeer(false));await page.waitForFunction(()=>document.querySelector('.cs-current-roster')?.textContent.includes('Ava'));
+  await page.evaluate(()=>__qaPeer(false));await page.waitForFunction(()=>document.querySelector('.cs-current-roster')?.textContent.includes('Ada'));
   check(await page.locator('[data-chub=social-start]').isDisabled(),'Host waits for unready peer');
   check(await page.locator('[data-chub=social-leave]').count()===0,'Host only gets explicit end-for-everyone action');
   await shot('ride-waiting-desktop');
@@ -44,27 +44,27 @@ const out=path.resolve(process.env.QA_OUT||'/private/tmp/meadowlark-club-togethe
   await page.evaluate(()=>{__qaConfirm.onYes();__qaConfirm=null;});check(await page.evaluate(()=>!__features.trail.ride&&!__features.clubRides.snapshot().current),'End stops only this club trail');
 
   await page.evaluate(()=>{__qaPresence();__features.clubHub.open('friends');});
-  await page.locator('[data-chub=social-request][data-name=Ava]').click();
-  check(await page.evaluate(()=>!!__features.save.fresh().friendReq.out.Ava&&!__features.save.fresh().friends.Ava),'Request stays pending until peer accepts');
-  await page.evaluate(()=>{const G=__features;G.net.onMessage('srf1/'+G.net.net.club+'/chat',JSON.stringify({id:'qa-ava',n:'Ava',t:'',fr:{k:'acc',to:G.net.myName()}}));});
-  await page.waitForFunction(()=>!!document.querySelector('[data-chub=social-friend-join][data-name=Ava]'));
-  check(await page.evaluate(()=>!!__features.save.fresh().friends.Ava),'Peer acceptance creates the friend');
+  await page.locator('[data-chub=social-request][data-name=Ada]').click();
+  check(await page.evaluate(()=>!!__features.save.fresh().friendReq.out.Ada&&!__features.save.fresh().friends.Ada),'Request stays pending until peer accepts');
+  await page.evaluate(()=>{const G=__features;G.net.onMessage('srf1/'+G.net.net.club+'/chat',JSON.stringify({id:'qa-ava',n:'Ada',t:'',fr:{k:'acc',to:G.net.myName()}}));});
+  await page.waitForFunction(()=>!!document.querySelector('[data-chub=social-friend-join][data-name=Ada]'));
+  check(await page.evaluate(()=>!!__features.save.fresh().friends.Ada),'Peer acceptance creates the friend');
   await page.evaluate(()=>{__qaPresence();const G=__features;G.net.onMessage('srf1/'+G.net.net.club+'/chat',JSON.stringify({id:'qa-luna',n:'Luna',t:'',fr:{k:'req',to:G.net.myName()}}));});
   await page.waitForFunction(()=>!!document.querySelector('[data-chub=social-accept][data-name=Luna]'));
   await page.locator('[data-chub=social-accept][data-name=Luna]').click();check(await page.evaluate(()=>!!__features.save.fresh().friends.Luna),'Incoming request can be accepted in Friends');
   await page.evaluate(()=>{__qaPresence();__features.clubHub.refresh();});await shot('friends-desktop');
-  await page.locator('#chFriendsSearch input').fill('Ava');await page.locator('#chFriendsSearch button').click();
+  await page.locator('#chFriendsSearch input').fill('Ada');await page.locator('#chFriendsSearch button').click();
   check(await page.locator('.cs-rider').count()===1,'Friends search filters riders');
   check(await page.evaluate(()=>document.getElementById('clubHubPanel').contains(document.activeElement)),'Focus remains inside club dialog after search');
   await page.locator('#chFriendsSearch input').fill('');await page.locator('#chFriendsSearch button').click();
   await page.evaluate(()=>{__qaPresence();__features.clubHub.refresh();});
   const before=await page.evaluate(()=>({x:__features.horse.player.pos.x,z:__features.horse.player.pos.z}));
-  await page.locator('[data-chub=social-friend-join][data-name=Ava]').click();
+  await page.locator('[data-chub=social-friend-join][data-name=Ada]').click();
   check(await page.locator('#clubHubPanel').isHidden(),'Ride to friend closes menu');
   report.join=await page.evaluate(()=>({x:__features.horse.player.pos.x,z:__features.horse.player.pos.z}));
   check(Math.hypot(report.join.x-8,report.join.z-7)<=8.01&&Math.hypot(report.join.x-before.x,report.join.z-before.z)>.1,'Ride to friend finds a nearby clear landing');
-  await page.evaluate(()=>{const G=__features;G.save.sync(s=>{delete s.friends.Ava;delete s.friendReq.out.Ava;});__qaPresence();G.net.openProfile('Ava');});
-  await page.locator('[data-pf=friend]').click();check(await page.evaluate(()=>!!__features.save.fresh().friendReq.out.Ava&&!__features.save.fresh().friends.Ava),'Legacy profile uses mutual requests too');
+  await page.evaluate(()=>{const G=__features;G.save.sync(s=>{delete s.friends.Ada;delete s.friendReq.out.Ada;});__qaPresence();G.net.openProfile('Ada');});
+  await page.locator('[data-pf=friend]').click();check(await page.evaluate(()=>!!__features.save.fresh().friendReq.out.Ada&&!__features.save.fresh().friends.Ada),'Legacy profile uses mutual requests too');
   check(await page.locator('[data-pf=friend]').isDisabled(),'Profile shows a pending request');
   await page.evaluate(()=>{__features.net.net.client.connected=false;__features.clubHub.open('friends');});
   check(await page.locator('[data-chub=social-friend-join][data-name=Luna]').isDisabled(),'Offline friend cannot be joined');
@@ -82,7 +82,7 @@ const out=path.resolve(process.env.QA_OUT||'/private/tmp/meadowlark-club-togethe
    }
   }
   await page.setViewportSize({width:390,height:844});await show('activities');await page.locator('[data-chub=social-host][data-route=basin]').click();
-  await page.evaluate(()=>__qaPeer(false));await page.waitForFunction(()=>document.querySelector('.cs-current-roster')?.textContent.includes('Ava'));await shot('ride-waiting-phone');
+  await page.evaluate(()=>__qaPeer(false));await page.waitForFunction(()=>document.querySelector('.cs-current-roster')?.textContent.includes('Ada'));await shot('ride-waiting-phone');
   const overflow=await page.evaluate(()=>{const m=document.querySelector('#clubHubPanel .ch-main');return m.scrollWidth-m.clientWidth;});check(overflow<=1,'Phone lobby fits the screen');
   await page.locator('[data-chub=social-ready]').click();check(await page.evaluate(()=>document.getElementById('clubHubPanel').contains(document.activeElement)),'Ready toggle preserves dialog focus');
   await page.evaluate(()=>__features.clubHub.close());

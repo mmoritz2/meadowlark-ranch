@@ -1,0 +1,10 @@
+{
+ "Female_Adult_09_Boots":{"top":"Female_Adult_09","base":"Female_Adult_07","shape":[[0.53,0.352,0.024,2.6,0,0.6],[0.518,0.388,0.02,0.5,0.6,1.6],[0.518,0.418,0.022,0.5,-1,2.2],[0.588,0.345,0.045,2.6,0.4,2.2],[0.605,0.435,0.05,4.5,0,1.2],[0.5,0.475,0.045,0,-1.5,1.5]]},
+ "Male_Adult_03_Wavy":{"head":"Medical_Male_01","base":"Male_Adult_03"},
+ "Female_Adult_14_Bun":{"head":"Female_Adult_17","base":"Female_Adult_14"},
+ "Business_Male_04_Cropped":{"head":"Male_Adult_07","base":"Business_Male_04"},
+ "Male_Adult_02_Grey":{"head":"Male_Adult_03","base":"Male_Adult_02","shape":[[0.5,0.69,0.07,0,-14,12],[0.575,0.665,0.06,2,-9,7],[0.68,0.615,0.07,7,-8,1]]},
+ "Female_Adult_04_Hat":{"head":"Female_Adult_04","base":"Female_Adult_04","hat":"knit","cut":[-0.005,1.705,-0.17,0.066]},
+ "Female_Adult_07_Hat":{"head":"Female_Adult_07","base":"Female_Adult_07","hat":"brim"},
+ "Female_Adult_17_Hat":{"head":"Female_Adult_17","base":"Female_Adult_17","hat":"brim","cut":[0.005,1.728,-0.155,0.053]}
+}
