@@ -9,7 +9,7 @@ export function install(G){
  if(!G.THREE||!G.horse?.player||!G.world||!G.save)return;
  const player=G.horse.player,P=player.pos;
  G.save.ensure(s=>{if(!s.foalTale||typeof s.foalTale!=='object')s.foalTale=sanitizeTale(null);});
- let tale=sanitizeTale(G.save.fresh()?.foalTale),open=false,director=null,loading=null,slow=1.5,told=false,failed=0,mark=null,mini=null;
+ let tale=sanitizeTale(G.save.fresh()?.foalTale),open=false,director=null,loading=null,slow=1.5,told=false,failed=0,passed=false,dark=true,mark=null,mini=null;
  const read=()=>{const s=G.save.fresh();if(s)tale=sanitizeTale(s.foalTale);return s;};
  /* Written and read back. The game swallows a full or closed storage without a word, so we look. */
  function change(f){
@@ -28,9 +28,10 @@ export function install(G){
  const free=()=>{try{const c=document.body.classList;return !(c.contains('se-screen-open')||c.contains('se-ov-open')||G.dialogue?.active||G.course?.get?.()||document.getElementById('load'));}catch(e){return true;}};
  G.on('tick',dt=>{
   slow-=dt||0;if(slow>0)return;slow=1;if(!look()){return;}
-  if(!mark&&!director){mark={x:0,z:0,glyph:'🪶',label:CARD.little,hidden:true};mini={x:0,z:0,col:'#fff1c9',r:4,hidden:true};G.world.mapMarkers?.push(mark);G.world.miniMarkers?.push(mini);}
-  if(mark){const p=!director&&tale.ch<DONE?start():null;mark.hidden=mini.hidden=!p;if(p){mark.x=mini.x=p.x;mark.z=mini.z=p.z;}}
+  if(!mark&&!director){mark={x:0,z:0,glyph:'🪶',label:CARD.little,hidden:()=>dark};mini={x:0,z:0,col:'#fff1c9',r:4,hidden:()=>dark};G.world.mapMarkers?.push(mark);G.world.miniMarkers?.push(mini);}
+  if(mark){const p=!director&&tale.ch<DONE?start():null;dark=!p;if(p){mark.x=mini.x=p.x;mark.z=mini.z=p.z;}}
   if(!told&&tale.ch===1&&tale.step==='rook'&&free()){told=true;hint();}
+  const day=G.time?.dayT?.();if(day>.15&&day<.18){if(!passed&&tale.ch>1&&Math.hypot(P.x,P.z)<190&&free()){passed=true;load().then(d=>d?.dawn());}}else passed=false;
   if(!director&&!loading&&failed<4&&(tale.ch<DONE||tale.notches)&&near())load();
  });
  /* The one line that opens it, with the wind in the grass. No scene, nothing to press. */

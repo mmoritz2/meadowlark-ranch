@@ -2,6 +2,8 @@
  * measured land, townsfolk, a day, a save that is written and read back as text. What the tale draws is made but not
  * shown; the little one has no body here, only her place, her pace and what she is doing. */
 import {register} from 'node:module';
+import {readFileSync} from 'node:fs';
+const FENCES=JSON.parse(readFileSync(new URL('./foal-tale-fences.json',import.meta.url),'utf8'));
 const three=new URL('../assets/vendor/three/build/three.module.js',import.meta.url).href;
 register('data:text/javascript,'+encodeURIComponent(`export async function resolve(s,c,next){return s==='three'?{url:${JSON.stringify(three)},shortCircuit:true}:next(s,c);}`),import.meta.url);
 const {ground,floor,wet}=await import('./air-school/land.mjs');
@@ -29,7 +31,9 @@ export async function taleGame({save={},dt=1/30,horse=null,noStorage=()=>false}=
    P.turnSm=locked?0:keys.turn;run('ride',R,d);if(locks.size>0)R.target=0;
    P.speed+=(R.target-P.speed)*(1-Math.exp(-d*(R.target>P.speed?1.7*R.acMul:2.8)));if(Math.abs(P.speed)<.05&&!R.target)P.speed=0;P.heading+=d*P.turnSm*1.7;P.pos.x+=Math.sin(P.heading)*P.speed*d;P.pos.z+=Math.cos(P.heading)*P.speed*d;
    if(P.flying){const climb=P.landing?-1:(keys.up?1:0)-(keys.down?1:0);P.climbInput=climb;P.flyAlt=P.landing?0:Math.max(0,Math.min(42,P.flyAlt+climb*16*d));P.y+=(P.flyAlt-P.y)*Math.min(1,d*2.4);if(P.flyAlt<.35&&P.y<.5){P.flying=false;P.landing=false;P.y=0;}}
-   for(const c of colliders){const dx=P.pos.x-c.x,dz=P.pos.z-c.z,l=Math.hypot(dx,dz),r=c.r+(P.onFoot?.3:.9);if(l<r&&l>1e-6){P.pos.x=c.x+dx/l*r;P.pos.z=c.z+dz/l*r;}}
+   for(const w of FENCES.walls){const x=P.pos.x,z=P.pos.z,ex=w[2]-w[0],ez=w[3]-w[1],q=Math.max(0,Math.min(1,((x-w[0])*ex+(z-w[1])*ez)/(ex*ex+ez*ez||1))),dx=x-w[0]-ex*q,dz=z-w[1]-ez*q,l=Math.hypot(dx,dz),r=P.onFoot?.4:.9;if(l<r&&l>1e-6&&!(P.y>1.2)){P.pos.x=w[0]+ex*q+dx/l*r;P.pos.z=w[1]+ez*q+dz/l*r;}}
+  if(!(P.y>1.2))for(const [cx,cz,r0]of FENCES.posts){const dx=P.pos.x-cx,dz=P.pos.z-cz,l=Math.hypot(dx,dz),r=r0+(P.onFoot?.3:.9);if(l<r&&l>1e-6){P.pos.x=cx+dx/l*r;P.pos.z=cz+dz/l*r;}}
+  for(const c of colliders){const dx=P.pos.x-c.x,dz=P.pos.z-c.z,l=Math.hypot(dx,dz),r=c.r+(P.onFoot?.3:.9);if(l<r&&l>1e-6){P.pos.x=c.x+dx/l*r;P.pos.z=c.z+dz/l*r;}}
    if(P.onFoot&&walker)walker.position.set(P.pos.x,floor(P.pos.x,P.pos.z),P.pos.z);if(parked?.t){parked.t-=d;if(parked.t<=0){parked.x=P.pos.x+1.5;parked.z=P.pos.z;const up=parked.up;parked.t=0;if(up)G.onFoot.mount();}}
    run('tick',d,t);
    camera.position.set(P.pos.x-Math.sin(P.heading)*5,ground(P.pos.x,P.pos.z)+P.y+2.2,P.pos.z-Math.cos(P.heading)*5);camera.lookAt(P.pos.x,ground(P.pos.x,P.pos.z)+P.y+1.4,P.pos.z);run('camera',{dt:d});camera.updateMatrixWorld(true);camera.matrixWorldInverse.copy(camera.matrixWorld).invert();

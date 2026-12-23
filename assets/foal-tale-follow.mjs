@@ -7,7 +7,7 @@ const WAITS=['She waits for you.','',3];
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const cross=(ax,az,bx,bz,w)=>{const d=(px,pz,qx,qz,rx,rz)=>(qx-px)*(rz-pz)-(qz-pz)*(rx-px),a=d(w.x1,w.z1,w.x2,w.z2,ax,az),b=d(w.x1,w.z1,w.x2,w.z2,bx,bz),c=d(ax,az,bx,bz,w.x1,w.z1),e=d(ax,az,bx,bz,w.x2,w.z2);return a*b<0&&c*e<0;};
 export function createFollower({G,THREE,C,store,ui,sound,props,foal,needFoal,scene,ground,water,player}){
- const W=G.world,crumbs=[];let slowT=0,on=false,inScene=false,leading=false,pace=0,side=1,sideT=0,callT=0,together=0,apart=0,look=0,thing=null,mini=null,light=null,finding=0,settled='',walked=false,mark=null,homeT=0,playT=9,idleAct=0;
+ const W=G.world,crumbs=[];let slowT=0,on=false,inScene=false,leading=false,pace=0,side=1,sideT=0,callT=0,together=0,apart=0,look=0,thing=null,mini=null,light=null,finding=0,settled='',walked=false,mark=null,homeT=0,playT=9,idleAct=0,dark=true;
  const px=()=>player.pos.x,pz=()=>player.pos.z,gap=(x=px(),z=pz())=>{const f=foal();return f?Math.hypot(f.pos.x-x,f.pos.z-z):1e9;};
  const blocked=(ax,az,bx,bz)=>{for(const w of W.walls||[])if(cross(ax,az,bx,bz,w))return true;return false;};
  const wet=(x,z)=>(water(x,z)?.depth||0)>.32;
@@ -69,8 +69,8 @@ export function createFollower({G,THREE,C,store,ui,sound,props,foal,needFoal,sce
  const spot=()=>{const f=foal(),h=home();if(h?.id==='lost')return null;if(f?.shown&&h?.id!=='flown')return {x:f.pos.x,z:f.pos.z};return h&&Number.isFinite(h.x)?h:null;};
  function marks(){
   const p=spot()||(store.tale.ch<DONE_&&!home()&&store.open?PLACES[STARTS[chapterOf(Math.max(1,store.tale.ch))?.id||'reeds']?.[0]]||null:null),hide=!p||home()?.id==='lost';
-  if(!mark){mark={x:0,z:0,glyph:'🪶',label:CARD.little,hidden:true};W.mapMarkers?.push(mark);mini={x:0,z:0,col:'#fff1c9',r:4,hidden:true};W.miniMarkers?.push(mini);}
-  mark.hidden=mini.hidden=hide;if(!hide){mark.x=mini.x=p.x;mark.z=mini.z=p.z;}
+  if(!mark){mark={x:0,z:0,glyph:'🪶',label:CARD.little,hidden:()=>dark};W.mapMarkers?.push(mark);mini={x:0,z:0,col:'#fff1c9',r:4,hidden:()=>dark};W.miniMarkers?.push(mini);}
+  dark=hide;if(!hide){mark.x=mini.x=p.x;mark.z=mini.z=p.z;}
  }
  const DONE_=13;let slow=0;
  return {

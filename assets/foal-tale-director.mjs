@@ -4,7 +4,7 @@
  * A scene is a list of steps, each a small async function that waits on frames, never on a clock. Whenever the player
  * leaves, every wait ends with Left, the scene falls away, and the tale stands at the last finished step. */
 import {TALE,DONE,CHAPTERS,chapterOf,bodyAt,notchesAt,nextStep,sanitizeTale,taleBegin,adoptTale,adopted} from './foal-tale-rules.mjs?v=foal-tale-1';
-import {PLACES,STARTS,inValley,dist} from './foal-tale-places.mjs?v=foal-tale-1';
+import {PLACES,STARTS,inValley,dist,STALL,stallFloor} from './foal-tale-places.mjs?v=foal-tale-1';
 import {WORDS,CARD,VERBS,NAMES} from './foal-tale-words.mjs?v=foal-tale-1';
 import {createTaleHands} from './tale-hands.mjs?v=foal-tale-1';
 import {createTaleUI} from './foal-tale-ui.mjs?v=foal-tale-1';
@@ -21,11 +21,26 @@ const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp
 export const SCENES={...SCENES_A,...SCENES_B};
 export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={}){
  const THREE=G.THREE,W=G.world,player=G.horse.player,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
- const hands=createTaleHands(G),ui=createTaleUI(G,{hands,art}),sound=createTaleSound(G),props=createTaleProps(G);
- const waits=new Set(),people=new Map();let stallWall=null,run=null,foal=null,mother=null,herd=null,clock=0,paused=false,asked=null,declined=null,busy=false,locked=false,lastPos=null,wayTo=null,trouble='';
- const ground=(x,z)=>{const h=W.groundH(x,z);return Number.isFinite(h)?h:0;},water=(x,z)=>{try{return G.onFoot?.waterAt?.(x,z)||W.loonLake?.waterAt?.(x,z)||null;}catch(e){return null;}},floor=(x,z)=>Math.max(ground(x,z),water(x,z)?.surface??-1e9);
+ const land=(x,z)=>{const h=W.groundH(x,z);return Number.isFinite(h)?h:0;},ground=(x,z)=>{const up=stallFloor(x,z);return up>.1?land(STALL.x,STALL.z)+up:land(x,z)+up;};
+ /* She and the small things of the tale know the boards of the old stall, and while its door is open for a scene its walls
+  * do not hold her. Everybody else keeps the ranch as it is. */
+ const inside=(x,z)=>!!stallWall&&Math.hypot(x-STALL.x,z-STALL.z)<3.3,solid=W.solidWorld,mine=Object.create(W,{groundH:{value:ground},solidWorld:{value:solid?{resolve:(p,o)=>inside(p.x,p.z)?0:solid.resolve(p,o)}:null}}),own=Object.create(G,{world:{value:mine}});
+ const hands=createTaleHands(G),ui=createTaleUI(G,{hands,art}),sound=createTaleSound(G),props=createTaleProps(own);
+ const waits=new Set(),people=new Map();let stallWall=null,stallDoor=null,run=null,foal=null,mother=null,herd=null,clock=0,paused=false,asked=null,declined=null,busy=false,locked=false,lastPos=null,wayTo=null,trouble='';
+ const water=(x,z)=>{try{return G.onFoot?.waterAt?.(x,z)||W.loonLake?.waterAt?.(x,z)||null;}catch(e){return null;}},floor=(x,z)=>Math.max(ground(x,z),water(x,z)?.surface??-1e9);
  // ---- waiting: every wait is asked once a frame
  const wait=(token,check)=>new Promise((res,rej)=>{if(token.dead)return rej(new Left(token.dead));waits.add({token,check,res,rej});});
+ /* While a scene runs nobody else stands in the picture and nobody wears a name plate. Afterwards all is as it was. */
+ const hushed=new Map();
+ function hush(on){
+  if(!on){for(const [o,l]of hushed)l===null?o.visible=true:o.layers.mask=l;hushed.clear();return;}
+  const p=player.pos,plate=g=>{for(const c of g?.children||[])if(c.isSprite&&!hushed.has(c)){hushed.set(c,c.layers.mask);c.layers.set(30);}},away=g=>{if(!g||!g.visible)return;if(!hushed.has(g))hushed.set(g,null);g.visible=false;};
+  for(const n of W.npcList||[]){const g=n.g;if(!g)continue;const mine=people.has(n.def?.id),d=Math.hypot(g.position.x-p.x,g.position.z-p.z);if(mine||d<60)plate(g);if(!mine&&d<15&&!run.riding)away(g);}
+  for(const t of W.things||[])if(t.kind==='bottle')away(t.g);
+  // Her own horse waits a little out of the picture while the picture is being told.
+  const wait=player.onFoot&&G.onFoot?.horse?.(),hg=wait?.group;if(hg){const close=cam.on&&Math.hypot(wait.x-p.x,wait.z-p.z)<14;if(close)away(hg);else if(hushed.get(hg)===null){hg.visible=true;hushed.delete(hg);}}
+  plate(G.storyQuests?.stall?.()?.g);away(G.storyQuests?.foal?.()?.group);
+ }
  function tickWaits(dt){for(const w of [...waits]){if(w.token.dead){waits.delete(w);w.rej(new Left(w.token.dead));continue;}let v;try{v=w.check(dt);}catch(e){waits.delete(w);w.rej(e);continue;}if(v){waits.delete(w);w.res(v);}}}
  // ---- light and weather
  const sky=(()=>{let held=null,from=0,to=0,t=0,s=0,wet=false;const now=()=>G.time.dayT?.()??.4,put=v=>{v=((v%1)+1)%1;(G.time.setDay||globalThis._setDay)?.(v);};return {
@@ -35,7 +50,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   run(day,sec=8){sky.hold(day,sec);const d=((day-from)%1+1)%1;to=from+(d<.02?0:d);return ()=>t>=s;},
   give(){held=null;},
   rain(on){if(on===wet)return;wet=on;G.time.setSky?.(on?'rain':'clear',on?900:170);},get wet(){return wet;},
-  update(dt){if(wet)G.time.setSky?.('rain',900);if(held===null)return;t=Math.min(s,t+dt);put(mix(from,to,smooth(t/s)));},
+  update(dt){if(wet)G.time.setSky?.('rain',900);else if(run&&G.time.skyNow?.()==='rain')G.time.setSky?.('clear',170);if(held===null)return;t=Math.min(s,t+dt);put(mix(from,to,smooth(t/s)));},
   reset(){held=null;if(wet)sky.rain(false);}
  };})();
  // ---- the camera, only while a scene asks for it
@@ -46,7 +61,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
    if(!live){eye.copy(base.eye);at.copy(base.at);fov=C.fov;fromEye.copy(eye);fromAt.copy(at);fromFov=fov;live=true;if(len<.02)k=1;}
    const dt=Math.min(c?.dt||.016,.1);k=Math.min(1,k+dt/Math.max(.001,len));let target=base;if(shot){o.fov=46;const r=shot(clock,o)||o;target=r;}
    const e=smooth(k);eye.lerpVectors(fromEye,target.eye,e);at.lerpVectors(fromAt,target.at,e);fov=mix(fromFov,target.fov||50,e);
-   if(shot&&!raw){try{W.followCamera?.resolve?.(at,eye,eye);}catch(x){}}
+   if(shot&&!raw&&!inside(at.x,at.z)&&!inside(eye.x,eye.z)){try{W.followCamera?.resolve?.(at,eye,eye);}catch(x){}}
    const low=floor(eye.x,eye.z)+.16;if(shot&&eye.y<low&&!raw)eye.y=low;
    C.position.copy(eye);C.lookAt(at);if(Math.abs(C.fov-fov)>.02){C.fov=fov;C.updateProjectionMatrix();}
    if(out&&k>=1){out=false;live=false;if(C.fov!==55){C.fov=55;C.updateProjectionMatrix();}}
@@ -59,7 +74,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   };})();
  // ---- the player herself
  const me=(()=>{let auto=null,look=null,drive=null;return {
-  get x(){return player.pos.x;},get z(){return player.pos.z;},get heading(){return player.heading;},get y(){return G.onFoot?.on?(G.onFoot.height??ground(player.pos.x,player.pos.z)):ground(player.pos.x,player.pos.z)+(player.y||0);},get speed(){return Math.abs(player.speed||0);},get foot(){return !!player.onFoot;},get auto(){return !!(auto||drive);},
+  get x(){return player.pos.x;},get z(){return player.pos.z;},get heading(){return player.heading;},get y(){return G.onFoot?.on?(G.onFoot.height??land(player.pos.x,player.pos.z))+hands.boards:ground(player.pos.x,player.pos.z)+(player.y||0);},get speed(){return Math.abs(player.speed||0);},get foot(){return !!player.onFoot;},get auto(){return !!(auto||drive);},
   place(x,z,h=player.heading){player.pos.x=x;player.pos.z=z;player.heading=h;player.speed=0;auto=null;look=null;lastPos={x,z};},
   /** Walks there by herself, round nothing cleverer than a post. After a while she is simply there. */
   walk(token,x,z,{speed=1.35,near=.25,max=14}={}){auto={x,z,speed,near,t:0,max};lock(false);return wait(token,()=>!auto).then(()=>{lock(locked);});},
@@ -76,8 +91,8 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  };})();
  function lock(on,remember=true){if(remember&&!me.auto)locked=on;try{G.riding?.lock?.('foal-tale',!!on);if(on)G.riding?.releaseAll?.();}catch(e){}}
  // ---- who is there
- function needFoal(step,opt={}){if(!foal){foal=createTaleFoal(G,{step,scarf:store.tale.scarf,...opt});foal.show(false);foal.onCue=cue;}return foal;}
- function needMother(){if(!mother){mother=createTaleFoal(G,{role:'mother',seed:11});mother.show(false);mother.onCue=cue;}return mother;}
+ function needFoal(step,opt={}){if(!foal){foal=createTaleFoal(own,{step,scarf:store.tale.scarf,...opt});foal.show(false);foal.onCue=cue;}return foal;}
+ function needMother(){if(!mother){mother=createTaleFoal(own,{role:'mother',seed:11});mother.show(false);mother.onCue=cue;}return mother;}
  function needHerd(){if(!herd){let near=null;try{near=nearBodies(G,{max:2});}catch(e){}herd=createSkyHerd(G,{count:7,seed:3,nearBody:near});}return herd;}
  function cue(name,who){const m=who===mother;if(name==='call'){if(C.oneNote&&!m)sound.one();else sound.call({who:m?'mother':'foal'});}else if(name==='nocall')sound.none();else if(name==='sneeze')sound.sneeze();else if(name==='splash')sound.splash(.35);else if(name==='stamp')sound.knock();else if(name==='one')sound.one();}
  const token=()=>run?.token;
@@ -109,7 +124,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   /** One jump, from where she is to another place: up on a bale, down into straw. y is the height of what she lands on. */
   async hop({x,z,y=0},{s=.75,high=.5}={}){const a={x:me.x,z:me.z,y:hands.lifted},g=ground(a.x,a.z),h=ground(x,z);await C.tween(s,(k,t)=>{const px=mix(a.x,x,t),pz=mix(a.z,z,t),top=mix(g+a.y,h+y,t)+4*high*t*(1-t);player.pos.x=px;player.pos.z=pz;lastPos={x:px,z:pz};hands.lift(top-ground(px,pz));});hands.lift(y);},
   /** Dark for a moment, while something is put in its place. */
-  async dark(f,{out=.45,into=.7,hold=.12}={}){ui.fade(1,out);await C.until(()=>ui.faded>=1,3);try{await f?.();await C.wait(hold);}finally{ui.fade(0,into);}},
+  async dark(f,{out=.45,into=.7,hold=.12}={}){ui.fade(1,out);await C.until(()=>ui.faded>=1,3);let late=0;const w=wait(token(),dt=>{late+=dt;if(late>1.6&&ui.faded>.98)ui.moment(true);return late<0;}).catch(()=>{});void w;try{await f?.();await C.wait(hold);}finally{late=-1e9;ui.moment(false);ui.fade(0,into);}},
   /** "Stay until morning": the light runs on for eight seconds. */
   async morning(day=.165,s=8){const done=sky.run(day,s);await C.until(()=>done());sky.hold(day,.01);},
   /** Puts the little one somewhere. Only in the dark, or when nobody is looking. */
@@ -120,7 +135,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   /** A neighbour comes and stands here while the scene runs; afterwards he is back where he was. */
   person(id,x,z,heading=0){const n=W.npcList?.find(n=>n.def?.id===id);if(!n?.g)return null;if(!people.has(id))people.set(id,{g:n.g,x:n.g.position.x,y:n.g.position.y,z:n.g.position.z,r:n.g.rotation.y});n.g.position.set(x,ground(x,z),z);n.g.rotation.y=heading;return n;},
   /** The old stall is one round thing nobody can walk into. While somebody is in it, that round thing is away. */
-  stall(open){if(open&&!stallWall){const i=W.colliders?.findIndex(c=>Math.abs(c.x+3)<.01&&Math.abs(c.z+26)<.01&&c.r>1.5);if(i>=0){stallWall=W.colliders[i];W.colliders.splice(i,1);}}else if(!open&&stallWall){W.colliders.push(stallWall);stallWall=null;}},
+  stall(open){const S=G.storyQuests?.stall?.();if(S?.door){if(open&&stallDoor===null){stallDoor=S.door.rotation.y;S.door.rotation.y=-1.75;}else if(!open&&stallDoor!==null){S.door.rotation.y=stallDoor;stallDoor=null;}}if(open&&!stallWall){const i=W.colliders?.findIndex(c=>Math.abs(c.x+3)<.01&&Math.abs(c.z+26)<.01&&c.r>1.5);if(i>=0){stallWall=W.colliders[i];W.colliders.splice(i,1);}}else if(!open&&stallWall){W.colliders.push(stallWall);stallWall=null;}},
   follow:on=>life.follow(on),count:()=>++run.waits,flag:o=>store.change(t=>({...t,...o})),
   way:p=>{wayTo=p;},
   /** She comes into the stable. True only when the save that was read back has her. */
@@ -139,7 +154,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  async function begin(){
   if(run||busy||why())return false;const t=store.tale,c=chapterOf(t.ch);if(!c||!SCENES[c.id])return false;busy=true;
   ui.start(null);const S=SCENES[c.id],tk={dead:''};run={ch:t.ch,id:c.id,token:tk,waits:t.waits||0,from:t.step,home:startPlace(),range:S.range||60,t:0};declined=null;asked=null;busy=false;lastPos={x:player.pos.x,z:player.pos.z};
-  ui.later(()=>leave('later'));life.scene(true);wayTo=null;G.run('foalTale',{on:true,ch:t.ch,step:t.step});
+  ui.later(()=>leave('later'));life.scene(true);wayTo=null;G.run('foalTale',{on:true,ch:t.ch,step:t.step});for(const n of [bodyAt(t.ch,chapterOf(t.ch).steps.at(-1)),bodyAt(t.ch+1,chapterOf(t.ch+1)?.steps[0])])if(n&&n!==foal?.step)preloadTaleFoal(own,n);
   try{
    ui.scene(true,true);lock(true);
    if(!player.onFoot&&S.foot!==false&&!S.mounted?.(t.step)){if(!G.onFoot?.dismount?.()&&!player.onFoot)throw new Left('horse');await C.until(()=>player.onFoot,3);}
@@ -155,7 +170,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  function leave(reason='later'){if(!run)return;run.token.dead=reason||'later';if(reason==='later'||reason==='away')declined={ch:run.ch,x:player.pos.x,z:player.pos.z};tickWaits(0);}
  function finish(reason){
   const r=run;run=null;if(!r)return;r.token.dead=r.token.dead||reason;tickWaits(0);try{SCENES[r.id].leave?.(C,reason);}catch(e){console.warn(e);}
-  for(const p of people.values()){p.g.position.set(p.x,p.y,p.z);p.g.rotation.y=p.r;}people.clear();C.stall(false);
+  for(const p of people.values()){p.g.position.set(p.x,p.y,p.z);p.g.rotation.y=p.r;}people.clear();hush(false);C.stall(false);
   hands.reset();ui.clear();ui.scene(false);cam.free(reason==='done'?1.4:.7);me.clear();lock(false);sky.reset();sound.bed('');props.clear(r.ch);herd?.show(false);mother?.show(false);
   if(foal){foal.cover(null);foal.wings(null);foal.look(null);foal.mood({fear:0,joy:.2,tired:0});foal.anchorPoint=null;}
   life.scene(false,{reason,ch:r.ch});
@@ -192,7 +207,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
    else{const p=player.pos,jump=lastPos&&Math.hypot(p.x-lastPos.x,p.z-lastPos.z);if(jump>22)leave('travel');else if(!run.wide&&run.home&&Math.hypot(p.x-run.home.x,p.z-run.home.z)>run.range&&!near(startPlace()||run.home,run.range))leave('away');else if(SCENES[run.id].foot!==false&&!run.riding&&!player.onFoot&&run.t>1&&!SCENES[run.id].mounted?.(store.tale.step))leave('horse');}
    lastPos={x:player.pos.x,z:player.pos.z};
   }
-  if(!paused){tickWaits(dt);sky.update(dt);}
+  if(!paused){tickWaits(dt);sky.update(dt);}if(run)hush(true);hands.boards=player.onFoot&&run?ground(player.pos.x,player.pos.z)-land(player.pos.x,player.pos.z):0;
   life.update(dt,t);
   if(foal)foal.update(paused?0:dt,t);if(mother?.shown)mother.update(paused?0:dt,t);herd?.update(paused?0:dt,t);
   hands.pose(paused?0:dt,t);sound.update(dt);props.update(paused?0:dt,t,C);if(!paused)run?.each?.(dt,t);ui.update(dt);ui.way(wayTo||life.way(),W,G.camera,player.pos);offer();
@@ -205,7 +220,13 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   begin,leave,takeThere,startPlace,book(){const t=store.tale;ui.book(TALE.filter(c=>t.book.includes(c.ch)));},
   /** The four scarves, to change the colour as often as anybody likes. */
   scarves(){if(run)return;const cols={blue:'#3d6fb4',red:'#b5342e',yellow:'#e0b23c',green:'#4d8a4f'};ui.choose(Object.keys(cols).map(id=>({id,label:NAMES.scarves[id],color:cols[id]})),id=>{G.foalTale.scarf(id);},{on:store.tale.scarf});},
-  again:()=>SCENES.back?.again?.(C,api)||false,
+  /** Up to the herd once more, as often as anybody likes. */
+  async again(){
+   if(run||busy||why()||store.tale.horseId==null)return false;run={ch:DONE,id:'back',token:{dead:''},waits:0,home:null,range:1e9,t:0,riding:true,flying:true,wide:true};lastPos={x:player.pos.x,z:player.pos.z};life.scene(true);
+   try{const p=PLACES.door;await C.dark(async()=>{if(!C.mountHer())throw new Left('gone');if(Math.hypot(player.pos.x-p.x,player.pos.z-p.z)>200||!player.flying)me.place(p.x,p.z-4,Math.PI+p.heading);await C.wait(.5);});await SCENES.back.fly(C);finish('done');return true;}catch(e){if(!e?.left)console.warn('foal tale',e);finish('left');return false;}
+  },
+  /** The herd goes over at dawn, for whoever is awake. Somebody up there is flown with for a while. */
+  dawn(){if(run||why()||herd?.flying)return false;const H=needHerd(),p=player.pos,g=ground(p.x,p.z),up=player.flying&&player.y>8,y=up?g+player.y+3:g+48,a=.35,s=Math.sin(a),c=Math.cos(a),at=(d,side,h)=>({x:p.x+s*d+c*side,y:h,z:p.z+c*d-s*side});H.show(true);H.pass({from:at(-190,-30,y+26),via:[at(-60,-6,y+3),at(10,4,y),at(80,10,y+3)],to:at(230,-30,y+34),seconds:36}).then(()=>{if(!run)H.show(false);}).catch(()=>{});sound.call({who:'mother',far:1,at:9});return true;},
   setRun:o=>{if(run)Object.assign(run,o);},
   /** For the visit after the reload: her body is fetched before she is needed. */
   warm(){const t=store.tale;return preloadTaleFoal(G,bodyAt(t.ch,t.step));},

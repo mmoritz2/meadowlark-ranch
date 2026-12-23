@@ -89,8 +89,12 @@ await test('something else in between breaks nothing',async()=>{
   const s=v.G.foalTale.state();assert.equal(s.ch,ch);f.course=null;f.vehicle=null;await f.play(1);assert.ok(await v.until(q=>q.ch>ch||q.step!==s.step,400),'it goes on after '+what+' in '+ch);
  }
 });
+await test('the ways of the tale keep clear of every wall, fence and post of the ranch',()=>{
+ const F=JSON.parse(fs.readFileSync(new URL('./foal-tale-fences.json',import.meta.url),'utf8')),room=(x,z)=>{let m=99;for(const [a,b,c,d]of F.walls){const dx=c-a,dz=d-b,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));m=Math.min(m,Math.hypot(x-a-dx*t,z-b-dz*t));}for(const [a,b,r]of F.posts)m=Math.min(m,Math.hypot(x-a,z-b)-r);return m;};
+ for(const k of ['way','way8','rise','hill','bank']){const l=PLACES[k];let least=99;for(let i=1;i<l.length;i++)for(let q=0;q<=40;q++){const t=q/40;least=Math.min(least,room(l[i-1].x+(l[i].x-l[i-1].x)*t,l[i-1].z+(l[i].z-l[i-1].z)*t));}assert.ok(least>.95,k+' '+least.toFixed(2));}
+});
 await test('asked to come along, she really is beside you: through the yard, on foot and riding, and home again',async()=>{
- const v=await visit({...FRESH,foalTale:R.sanitizeTale({opened:1,ch:5,scarf:'blue',book:[1,2,3,4]})}),f=v.f,G=v.G,D=v.D(),w=[[-4,-34],[8,-29],[22,-27],[31,-22],[36,-12],[47,-2],[52,9],[52,20],[41,26],[27,25.4]];
+ const v=await visit({...FRESH,foalTale:R.sanitizeTale({opened:1,ch:5,scarf:'blue',book:[1,2,3,4]})}),f=v.f,G=v.G,D=v.D(),w=[[-4,-34],[12,-33.5],[22.5,-23],...PLACES.way.slice(1,-2).map(p=>[p.x,p.z]).reverse()];
  const go=async(x,z,run,each)=>{for(let k=0;k<40;k++){if(Math.hypot(x-f.P.pos.x,z-f.P.pos.z)<1.5)return;await f.play(1,()=>{f.P.heading+=Math.atan2(Math.sin(Math.atan2(x-f.P.pos.x,z-f.P.pos.z)-f.P.heading),Math.cos(Math.atan2(x-f.P.pos.x,z-f.P.pos.z)-f.P.heading))*.3;f.keys.fwd=true;f.keys.run=run;each();});}throw Error('did not get to '+x+' '+z);};
  f.P.pos.x=-6;f.P.pos.z=-38;await f.play(3);assert.ok(D.foal.shown);G.onFoot.dismount();await go(-4,-33,false,()=>{});f.keys.fwd=false;await f.play(1);const t=f.G.world.things.find(t=>t.id==='tale-foal');assert.ok(t&&/Come along/.test(t.label()));assert.equal(G.foalTale.state().where,CARD.stall);t.use();await f.play(4);assert.equal(G.foalTale.state().where,CARD.with);
  let worst=0,sum=0,k=0;const look=()=>{const g=Math.hypot(D.foal.pos.x-f.P.pos.x,D.foal.pos.z-f.P.pos.z);if(G.foalTale.state().with||D.life.following){worst=Math.max(worst,g);sum+=g;k++;}};

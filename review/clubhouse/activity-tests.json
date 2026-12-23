@@ -1,0 +1,280 @@
+{
+  "mockBroker": true,
+  "realBrokerCalls": 0,
+  "checks": [
+    {
+      "name": "No membership means no progress or rewards",
+      "ok": true
+    },
+    {
+      "name": "Actual course/trail hooks count once per finish object",
+      "ok": true
+    },
+    {
+      "name": "Shared counters aggregate actual clients and reject duplicate/out-of-order packets",
+      "ok": true
+    },
+    {
+      "name": "Own participation required and reward pays once, across reload/rejoin",
+      "ok": true
+    },
+    {
+      "name": "Membership survives Commons and packets never leak to other clubs",
+      "ok": true
+    },
+    {
+      "name": "UTC week rollover resets goals while keeping earned level and rejects stale packets",
+      "ok": true
+    },
+    {
+      "name": "Leader scheduling uses the real envelope and arrives remotely",
+      "ok": true
+    },
+    {
+      "name": "Retained plans and RSVP arriving before role metadata are recovered safely",
+      "ok": true
+    },
+    {
+      "name": "Periodic refresh never nests save transactions when a plan is pending",
+      "ok": true
+    },
+    {
+      "name": "RSVP persists, syncs, and is scoped to membership",
+      "ok": true
+    },
+    {
+      "name": "Only creator edits/cancels and new remote rides require a manager",
+      "ok": true
+    },
+    {
+      "name": "Schedule validation and ten-ride limit hold",
+      "ok": true
+    },
+    {
+      "name": "Social forage counts survive reload and are scoped to club and week",
+      "ok": true
+    },
+    {
+      "name": "Social co-op uses membership in Commons and current room without membership",
+      "ok": true
+    },
+    {
+      "name": "Social forage rewards require own work and private-room visitors are not owners",
+      "ok": true
+    }
+  ],
+  "activitySnapshot": {
+    "code": "club-a",
+    "week": "2026-10-05",
+    "goals": [
+      {
+        "id": "events",
+        "icon": "🏇",
+        "label": "Ride for the club",
+        "description": "Finish 6 events together this week.",
+        "target": 6,
+        "reward": {
+          "coins": 500,
+          "gems": 2
+        },
+        "progress": 0,
+        "mine": 0,
+        "claimed": false,
+        "ready": false
+      },
+      {
+        "id": "ribbons",
+        "icon": "🎀",
+        "label": "Ribbon collection",
+        "description": "Earn 20 event ribbons together this week.",
+        "target": 20,
+        "reward": {
+          "coins": 600,
+          "gems": 2
+        },
+        "progress": 0,
+        "mine": 0,
+        "claimed": false,
+        "ready": false
+      },
+      {
+        "id": "rides",
+        "icon": "🥾",
+        "label": "Explore together",
+        "description": "Complete 3 trail rides this week.",
+        "target": 3,
+        "reward": {
+          "coins": 400,
+          "gems": 2
+        },
+        "progress": 0,
+        "mine": 0,
+        "claimed": false,
+        "ready": false
+      },
+      {
+        "id": "gathering",
+        "icon": "🌿",
+        "label": "Gather for the ranch",
+        "description": "Pick 30 wild foods together this week.",
+        "target": 30,
+        "reward": {
+          "coins": 300,
+          "gems": 1
+        },
+        "progress": 1,
+        "mine": 1,
+        "claimed": false,
+        "ready": false
+      }
+    ],
+    "level": 2,
+    "xp": 104,
+    "nextXp": 300,
+    "xpScope": "Recorded club activity",
+    "contributors": 2,
+    "rides": [
+      {
+        "id": "pa-mxzkxwvy-7nic",
+        "title": "Ride 0",
+        "startsAt": 1798000517950,
+        "meetingPoint": "Gate",
+        "notes": "",
+        "host": "Alice",
+        "creator": "pa",
+        "routeId": null,
+        "routeName": "",
+        "going": false,
+        "count": 0,
+        "canEdit": true
+      },
+      {
+        "id": "pa-mxzkxww5-z7im",
+        "title": "Ride 1",
+        "startsAt": 1798000518950,
+        "meetingPoint": "Gate",
+        "notes": "",
+        "host": "Alice",
+        "creator": "pa",
+        "routeId": null,
+        "routeName": "",
+        "going": false,
+        "count": 0,
+        "canEdit": true
+      },
+      {
+        "id": "pa-mxzkxww5-foc7",
+        "title": "Ride 2",
+        "startsAt": 1798000519957,
+        "meetingPoint": "Gate",
+        "notes": "",
+        "host": "Alice",
+        "creator": "pa",
+        "routeId": null,
+        "routeName": "",
+        "going": false,
+        "count": 0,
+        "canEdit": true
+      },
+      {
+        "id": "pa-mxzkxww5-mwsi",
+        "title": "Ride 3",
+        "startsAt": 1798000520957,
+        "meetingPoint": "Gate",
+        "notes": "",
+        "host": "Alice",
+        "creator": "pa",
+        "routeId": null,
+        "routeName": "",
+        "going": false,
+        "count": 0,
+        "canEdit": true
+      },
+      {
+        "id": "pa-mxzkxww5-yyh8",
+        "title": "Ride 4",
+        "startsAt": 1798000521957,
+        "meetingPoint": "Gate",
+        "notes": "",
+        "host": "Alice",
+        "creator": "pa",
+        "routeId": null,
+        "routeName": "",
+        "going": false,
+        "count": 0,
+        "canEdit": true
+      },
+      {
+        "id": "pa-mxzkxww6-fz0y",
+        "title": "Ride 5",
+        "startsAt": 1798000522957,
+        "meetingPoint": "Gate",
+        "notes": "",
+        "host": "Alice",
+        "creator": "pa",
+        "routeId": null,
+        "routeName": "",
+        "going": false,
+        "count": 0,
+        "canEdit": true
+      },
+      {
+        "id": "pa-mxzkxww9-rjht",
+        "title": "Ride 6",
+        "startsAt": 1798000523961,
+        "meetingPoint": "Gate",
+        "notes": "",
+        "host": "Alice",
+        "creator": "pa",
+        "routeId": null,
+        "routeName": "",
+        "going": false,
+        "count": 0,
+        "canEdit": true
+      },
+      {
+        "id": "pa-mxzkxww9-lbus",
+        "title": "Ride 7",
+        "startsAt": 1798000524961,
+        "meetingPoint": "Gate",
+        "notes": "",
+        "host": "Alice",
+        "creator": "pa",
+        "routeId": null,
+        "routeName": "",
+        "going": false,
+        "count": 0,
+        "canEdit": true
+      },
+      {
+        "id": "pa-mxzkxww9-9pjx",
+        "title": "Ride 8",
+        "startsAt": 1798000525961,
+        "meetingPoint": "Gate",
+        "notes": "",
+        "host": "Alice",
+        "creator": "pa",
+        "routeId": null,
+        "routeName": "",
+        "going": false,
+        "count": 0,
+        "canEdit": true
+      },
+      {
+        "id": "pa-mxzkxww9-v2au",
+        "title": "Ride 9",
+        "startsAt": 1798000526961,
+        "meetingPoint": "Gate",
+        "notes": "",
+        "host": "Alice",
+        "creator": "pa",
+        "routeId": null,
+        "routeName": "",
+        "going": false,
+        "count": 0,
+        "canEdit": true
+      }
+    ],
+    "canSchedule": true
+  }
+}

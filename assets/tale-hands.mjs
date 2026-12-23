@@ -2,10 +2,10 @@
  * back, stroking, breathing. One key (E) and one big button do it all; A and D, a stick, a mouse or a thumb do the
  * rest. The body is posed over the rider's own clips, bone by bone, after on-foot or the saddle has posed her. */
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ease=(v,to,k,dt)=>v+(to-v)*(1-Math.exp(-k*dt));
-export const WISHES=Object.freeze(['arms','sit','kneel','lie','reach','up','handUp','drink','pull','shelter']);
+export const WISHES=Object.freeze(['arms','sit','kneel','lie','reach','up','handUp','drink','pull','shelter','touch']);
 export function createTaleHands(G){
  const THREE=G.THREE,player=G.horse.player,V=(x,y,z)=>new THREE.Vector3(x,y,z);
- const down=new Set(),wish=Object.fromEntries(WISHES.map(k=>[k,0])),w={...wish};let listening=false,holding=false,byKey=false,taps=0,taken=0,tilt=0,tiltWish=0,sweepX=0,sweepY=0,sweepFast=0,lastSide=0,lastStroke=-9,clock=0,drag=null,lift=0,roll=0,breath=0,stir=0,palm=null,twist=0,moveT=0;
+ const down=new Set(),wish=Object.fromEntries(WISHES.map(k=>[k,0])),w={...wish};let listening=false,boards=0,holding=false,byKey=false,taps=0,taken=0,tilt=0,tiltWish=0,sweepX=0,sweepY=0,sweepFast=0,lastSide=0,lastStroke=-9,clock=0,drag=null,lift=0,roll=0,breath=0,stir=0,palm=null,touchAt=null,touchTo=null;
  // ---- keys. The tale only listens while one of its scenes asks for something.
  const HOLD=new Set(['KeyE','Enter','NumpadEnter']),TURNS={KeyA:-1,ArrowLeft:-1,KeyD:1,ArrowRight:1};
  const free=()=>!G.input?.blocked?.()&&!document.body?.classList?.contains('se-ov-open');
@@ -28,10 +28,19 @@ export function createTaleHands(G){
  function bend(b,x,y,z,k){if(!b||k<.004)return;b.getWorldQuaternion(_wq);_b.set(x,y,z).applyQuaternion(_f);const l=_b.length();if(l<1e-5)return;_q.setFromAxisAngle(_b.divideScalar(l),l*k);_wq.premultiply(_q);b.parent.getWorldQuaternion(_pq);b.quaternion.copy(_pq.invert().multiply(_wq));b.updateMatrixWorld(true);}
  /* Turns the hand round its own length until the palm looks where it should. */
  function facePalm(B,s,dir,k){const h=B['hand_'+s],i=B['index_01_'+s],p=B['pinky_01_'+s],m=B['middle_01_'+s]||i;if(!h||!i||!p||k<.004)return;h.getWorldPosition(_a);i.getWorldPosition(_b).sub(_a);p.getWorldPosition(_c).sub(_a);const n=_b.clone().cross(_c).normalize();if(s==='l')n.negate();m.getWorldPosition(_c).sub(_a).normalize();const to=_d.copy(dir).applyQuaternion(_f);to.addScaledVector(_c,-to.dot(_c));n.addScaledVector(_c,-n.dot(_c));if(to.lengthSq()<1e-6||n.lengthSq()<1e-6)return;to.normalize();n.normalize();const an=Math.atan2(_b.copy(n).cross(to).dot(_c),n.dot(to));_q.setFromAxisAngle(_c,an*k);h.getWorldQuaternion(_wq).premultiply(_q);h.parent.getWorldQuaternion(_pq);h.quaternion.copy(_pq.invert().multiply(_wq));h.updateMatrixWorld(true);}
+ /* The right hand goes to a place in the world and lies there: shoulder, elbow and wrist find their own way, and she leans
+  * a little when it is far. */
+ const _s=V(),_e=V(),_h=V(),_t=V(),_n=V(),_o=V(),_iq=new THREE.Quaternion(),_mx=new THREE.Matrix4();
+ function touching(B,k){
+  const S=B.upperarm_r,E=B.lowerarm_r,H=B.hand_r,M=B.middle_01_r;if(!S||!E||!H||!touchAt)return;_iq.copy(_f).invert();const len=()=>{S.getWorldPosition(_s);E.getWorldPosition(_e);H.getWorldPosition(_h);return [_s.distanceTo(_e),_e.distanceTo(_h)];};let [a,b]=len();
+  const to=_n.copy(touchTo||_t.set(0,-.4,1).applyQuaternion(_f)).normalize().clone();_t.copy(touchAt).addScaledVector(to,-.035);const far=_t.distanceTo(_s)-(a+b)*.93;if(far>0){bend(B.spine_01,clamp(far*1.1,0,.42),0,0,k);bend(B.spine_02,clamp(far*1.1,0,.38),0,0,k);[a,b]=len();}
+  const palmBack=_o.copy(_t).sub(_s).normalize().multiplyScalar(.085);_t.sub(palmBack);const n=_t.clone().sub(_s),d=clamp(n.length(),.12,(a+b)*.985);n.normalize();const c=clamp((a*a+d*d-b*b)/(2*a*d),-1,1),q=Math.sqrt(1-c*c),pole=_o.set(-.62,-.74,-.25).applyQuaternion(_f);pole.addScaledVector(n,-pole.dot(n)).normalize();
+  const el=n.clone().multiplyScalar(c*a).addScaledVector(pole,q*a),fore=n.clone().multiplyScalar(d).sub(el);aim(S,E,el.applyQuaternion(_iq),k);aim(E,H,fore.clone().applyQuaternion(_iq),k);if(M){const f=fore.normalize().multiplyScalar(.6).add(_o.set(0,0,.7).applyQuaternion(_f));f.addScaledVector(to,-f.dot(to)*.75);aim(H,M,f.applyQuaternion(_iq),k);}facePalm(B,'r',to.clone().applyQuaternion(_iq),k);
+ }
  function body(dt,t){
   const R=player.rider,B=R?.rig?.bones,g=R?.g;if(!B||!g)return;const foot=!!G.onFoot?.on,sc=foot?(G.onFoot.walker?.()?.scale.y||1):1;
-  const any=WISHES.some(k=>w[k]>.004);if(foot&&(lift||roll)){const W=G.onFoot.walker?.();if(W)W.position.y+=lift;}
-  if(!any){if(foot&&(lift||roll))g.updateMatrixWorld(true);return;}
+  const any=WISHES.some(k=>w[k]>.004);if(foot&&(lift||roll||boards)){const W=G.onFoot.walker?.();if(W)W.position.y+=lift+boards;}
+  if(!any){if(foot&&(lift||roll||boards))g.updateMatrixWorld(true);return;}
   if(foot){
    const low=Math.max(w.sit,w.kneel,w.lie,w.drink);
    if(low>.004){const hip=(w.sit*.15+Math.max(w.kneel,w.drink)*.47+w.lie*.14)/Math.max(.001,w.sit+Math.max(w.kneel,w.drink)+w.lie);g.position.y=mix(g.position.y,hip/sc,low);}
@@ -54,9 +63,10 @@ export function createTaleHands(G){
   if(w.reach>.004){aim(B.upperarm_r,B.lowerarm_r,V(-.06,w.sit>.5?-.22:-.50,.88),w.reach);aim(B.lowerarm_r,B.hand_r,V(.05,w.sit>.5?.02:-.04,1),w.reach);aim(B.hand_r,B.middle_01_r,V(.03,-.12,1),w.reach);facePalm(B,'r',V(0,1,.1),w.reach);}
   if(w.up>.004){aim(B.upperarm_r,B.lowerarm_r,V(-.28,.95,.16),w.up);aim(B.lowerarm_r,B.hand_r,V(-.10+.10*Math.sin(t*3.2),1,.10),w.up);aim(B.hand_r,B.middle_01_r,V(-.02+.12*Math.sin(t*3.2),1,.05),w.up);}
   if(w.handUp>.004){aim(B.upperarm_r,B.lowerarm_r,V(-.16,-.20,.96),w.handUp);aim(B.lowerarm_r,B.hand_r,V(-.02,.86,.50),w.handUp);}
+  if(w.touch>.004)touching(B,w.touch);
   if(w.arms>.004&&tilt)bend(B.spine_02,0,0,-tilt*.20,w.arms);
   if(w.sit>.004)bend(B.spine_01,.16+breathe,0,0,w.sit);
-  if(palm&&B.hand_r){B.hand_r.getWorldPosition(_a);const m=B.middle_01_r;if(m){m.getWorldPosition(_b);_a.lerp(_b,.8);}palm.position.copy(_a);palm.position.y+=.025;palm.rotation.set(0,player.heading,0);palm.updateMatrixWorld(true);}
+  if(palm&&B.hand_r){B.hand_r.getWorldPosition(_a);const m=B.middle_01_r;if(m){m.getWorldPosition(_b);_a.lerp(_b,.8);}palm.position.copy(_a);if(w.touch>.4&&touchAt){const to=_n.copy(touchTo||_o.set(0,-.4,1).applyQuaternion(_f)).normalize();palm.position.addScaledVector(to,.03);B.hand_r.getWorldPosition(_o);_c.copy(_b).sub(_o).addScaledVector(to,-_c.copy(_b).sub(_o).dot(to)).normalize();_mx.makeBasis(_c,_o.copy(to).negate(),_d.copy(_c).cross(_o.copy(to).negate()));palm.quaternion.setFromRotationMatrix(_mx);}else{palm.position.y+=.025;palm.rotation.set(0,player.heading,0);}palm.updateMatrixWorld(true);}
   R.rig.updateHairMass?.();
  }
  const api={
@@ -68,10 +78,14 @@ export function createTaleHands(G){
   sweep(){const o={x:sweepX,y:sweepY,fast:sweepFast,side:lastSide};sweepX=sweepY=0;sweepFast*=.9;return o;},
   set(wishes={},quick=false){for(const k of WISHES)wish[k]=clamp(wishes[k]||0);if(quick)Object.assign(w,wish);},
   want(k,v=1){wish[k]=clamp(v);},
+  /** The right hand lies on p (a point in the world), the palm turned to `to`. touch(null) lets go. */
+  touch(p,to=null,k=1){if(!p){wish.touch=0;return;}(touchAt||(touchAt=V())).set(p.x,p.y,p.z);touchTo=to?(touchTo||V()).set(to.x,to.y,to.z):null;wish.touch=clamp(k);},
   tiltTo(v){tiltWish=clamp(v,-1,1);},
   get palm(){if(!palm){palm=new THREE.Object3D();palm.name='open palm';G.scene.add(palm);}return palm;},
   /** Height above where on-foot would put her: on a bale, in the air over straw. */
   lift(v=0){lift=v;},get lifted(){return lift;},
+  /** How much higher the boards under her feet are than the land. */
+  get boards(){return boards;},set boards(v){boards=v||0;},
   /** Is she really sitting still? Seconds without a hand on anything. */
   get still(){return stir;},
   think(dt){clock+=dt;breath=ease(breath,holding?1:0,holding?1.15:1.0,dt);stir=moving()?0:stir+dt;},

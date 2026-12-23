@@ -11,6 +11,8 @@ export const pair=(C,a,b,{back=3.2,up=.9,side=1,look=.6,fov=40,lead=0}={})=>view
 export const meAt=C=>()=>({x:C.me.x,y:C.me.y,z:C.me.z}),herAt=C=>()=>({x:C.foal.pos.x,y:C.foal.pos.y,z:C.foal.pos.z});
 /** Over the player's shoulder, at somebody's face. */
 export const shoulder=(C,who,{back=.85,side=.42,up=1.45,fov=38,at=null}={})=>view(()=>{const t=who.pos,h=Math.atan2(t.x-C.me.x,t.z-C.me.z),p=from({x:C.me.x,y:C.me.y,z:C.me.z},h,-back,side,up);return p;},()=>at?at():headOf(C,who),fov);
+/** Through the player's own eyes, so that nobody stands in the way. */
+export const eyes=(C,look,{ahead=.16,side=0,up=0,fov=46}={})=>view(()=>{const e=C.head(),h=C.me.heading;return {x:e.x+Math.sin(h)*ahead-Math.cos(h)*side,y:e.y+up,z:e.z+Math.cos(h)*ahead+Math.sin(h)*side};},look,fov,.012);
 export const face=(C,who,{away=1.5,side=.5,up=.1,fov=32}={})=>view(()=>{const p=headOf(C,who),h=who.heading;return {x:p.x+Math.sin(h)*away-Math.cos(h)*side,y:Math.max(p.y+up,C.floor(p.x,p.z)+.25),z:p.z+Math.cos(h)*away+Math.sin(h)*side};},()=>headOf(C,who),fov,.02);
 /** Walking behind and beside somebody, low. */
 export const run=(C,who,{back=2.6,side=1.5,up=.9,look=.8,fov=52,ahead=1.2}={})=>view(()=>from(who(),who().h,-back,side,up),()=>from(who(),who().h,ahead,0,look),fov,.015);
