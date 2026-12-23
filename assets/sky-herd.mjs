@@ -201,7 +201,7 @@ export function createSkyHerd(G,{count=7,seed=3,nearBody=null,places=HERD_PLACES
     if(nearBody&&cam){const d=Math.hypot(b.x-cam.x,b.y-cam.y,b.z-cam.z);if(d<(b.near?52:45))near.push([d,b]);else stop(b);}
    }
    if(nearBody){near.sort((a,b)=>a[0]-b[0]);near.forEach(([,b],i)=>{if(i>=3){stop(b);return;}
-    if(!b.near){const body=nearBody(b.i);if(body)b.near={body};}
+    if(!b.near){const body=b.body||(b.body=nearBody(b.i)||null);if(body)b.near={body};}   // once made she is kept and comes back
     const q=b.near?.body;if(q&&q.ready!==false){if(!b.near.on){b.near.on=true;q.show?.(true);}const s={x:b.x,y:b.y,z:b.z,heading:b.h,pitch:b.pitch,bank:b.bank,speed,vy:lead.vy,beating:b.strokes>0};if(q.setFlight)q.setFlight(s,dt,t);else{q.pos?.set?.(b.x,b.y,b.z);q.heading=b.h;}}});}
    if(!made)return;
    const A=made.iA.array,B=made.iB.array;
@@ -209,7 +209,7 @@ export function createSkyHerd(G,{count=7,seed=3,nearBody=null,places=HERD_PLACES
    made.iA.needsUpdate=made.iB.needsUpdate=true;made.uniforms.uTime.value=time;light();
   },
   snapshot:()=>({made:asked,flying:!!(path||follow),shown,count:N,drawCalls:made&&made.group.visible?2:0,triangles:made?made.triangles:0,lead:{x:+lead.x.toFixed(1),y:+lead.y.toFixed(1),z:+lead.z.toFixed(1)},dip:!!dip,near:birds.filter(b=>b.near?.on).length}),
-  dispose(){if(disposed)return;disposed=true;end('cancelled');dip?.resolve('cancelled');dip=null;follow=null;for(const b of birds){b.near?.body?.dispose?.();b.near=null;}if(made){G.scene.remove(made.group);for(const m of[made.body,made.wing]){m.geometry.dispose();m.material.dispose();}made=null;}}
+  dispose(){if(disposed)return;disposed=true;end('cancelled');dip?.resolve('cancelled');dip=null;follow=null;for(const b of birds){b.body?.dispose?.();b.near=b.body=null;}if(made){G.scene.remove(made.group);for(const m of[made.body,made.wing]){m.geometry.dispose();m.material.dispose();}made=null;}}
  };
  return herd;
 }

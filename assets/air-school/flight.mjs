@@ -9,7 +9,7 @@ import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=hollo
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const TUNE=[523.3,587.3,659.3,784,880,1046.5,1174.7,1318.5];
 /* Keeping a place in the herd: how close is "in place", how many beats make the flight, how long one beat of it is. */
-export const HERD=Object.freeze({need:10,beat:3,r:{easy:7.5,middle:6,hard:4.8},speed:8.3});
+export const HERD=Object.freeze({need:10,beat:3.6,r:{easy:8,middle:6.8,hard:5.8},speed:8.3});
 
 export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
  const P=G.horse.player,W=G.world,$=G.$,solid=()=>W.solidWorld;
@@ -96,9 +96,9 @@ export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
  /* A friend in the air, a foal or a grown horse: beside her, or a little ahead on the way to the next ring. The one who
   * draws the friend gets the place and what the wings do; she follows softly and is never under the ground. */
  function mate(dt,m){
-  const h=P.heading,air=f.phase==='air',n=f.run.next(),b=f.friend,base={x:P.pos.x,y:(f.air?f.air.y:surface(P.pos.x,P.pos.z)),z:P.pos.z};let x,y,z;
-  if((m.place||'beside')==='front'){const d=air?7.5:4,a=air&&n?h+clamp(wrap(Math.atan2(n.x-base.x,n.z-base.z)-h),-.5,.5):h;x=base.x+Math.sin(a)*d;z=base.z+Math.cos(a)*d;y=air&&n?mix(base.y+.5,n.y-1.2,clamp(d/Math.max(d,near(P.pos,n)))*.6):base.y+(air?.5:0);}
-  else{const side=m.side==='left'?-1:1,r=m.gap??3.4;x=base.x-Math.cos(h)*r*side+Math.sin(h)*.4;z=base.z+Math.sin(h)*r*side+Math.cos(h)*.4;y=base.y+(air?Math.sin(f.t*.9)*.25:0);}
+  const h=P.heading,late=Math.abs(P.speed||0)/3.2,up=f.phase==='air'?(f.air?.vy||0)/2.4:0,air=f.phase==='air',n=f.run.next(),b=f.friend,base={x:P.pos.x,y:(f.air?f.air.y:surface(P.pos.x,P.pos.z)),z:P.pos.z};let x,y,z;
+  if((m.place||'beside')==='front'){const d=(air?7.5:4)+late,a=air&&n?h+clamp(wrap(Math.atan2(n.x-base.x,n.z-base.z)-h),-.5,.5):h;x=base.x+Math.sin(a)*d;z=base.z+Math.cos(a)*d;y=air&&n?mix(base.y+.5,n.y-1.2,clamp(d/Math.max(d,near(P.pos,n)))*.6):base.y+(air?.5:0);}
+  else{const side=m.side==='left'?-1:1,r=m.gap??3.4,d=(m.ahead??(air?1.6:.4))+late;x=base.x-Math.cos(h)*r*side+Math.sin(h)*d;z=base.z+Math.sin(h)*r*side+Math.cos(h)*d;y=base.y+up+(air?Math.sin(f.t*.9)*.25:0);} // the friend follows softly, so her place lies a little further on
   if(!b){f.friend={x,y,z,h,vy:0,bank:0,v:0};return;}
   const ox=b.x,oy=b.y,oz=b.z,k=1-Math.exp(-3.2*dt);b.x=mix(b.x,x,k);b.z=mix(b.z,z,k);b.y=Math.max(mix(b.y,y,1-Math.exp(-2.4*dt)),surface(b.x,b.z)+(air?.35:0));if(dt<=0)return;
   const vx=(b.x-ox)/dt,vz=(b.z-oz)/dt,v=Math.hypot(vx,vz),dh=clamp(wrap((v>.7?Math.atan2(vx,vz):h)-b.h)*4,-1.8,1.8);b.h=wrap(b.h+dh*dt);b.vy=mix(b.vy,(b.y-oy)/dt,1-Math.exp(-4*dt));b.bank=mix(b.bank,clamp(dh*.5,-.5,.5),1-Math.exp(-3*dt));b.v=v;
@@ -119,7 +119,9 @@ export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
  /* With the herd: beside the white mare there is one free place. Being there counts, and what counted stays. */
  function keep(dt){
   const h=f.herd,p=h.flock.freePlace;if(!p)return;const d=Math.hypot(P.pos.x-p.x,P.pos.z-p.z,(f.air.y+1.2-p.y)*.8),ahead=(P.pos.x-p.x)*Math.sin(p.heading)+(P.pos.z-p.z)*Math.cos(p.heading);
-  h.far=d;h.in=d<HERD.r[f.grade];h.pace=ahead>3?1.12:clamp(1.02-(d-9)/34,.34,1.02);h.flock.pace?.(h.pace);
+  h.far=d;h.in=d<HERD.r[f.grade];/* The herd is kind: it flies as fast as she does, waits when she is behind and hurries when she is in front, and
+      * comes a little to her height. The harder the grade, the more it keeps to its own way. */
+  const kind={easy:1,middle:.95,hard:.9}[f.grade]??1;h.pace=mix(1.02,clamp((Math.abs(P.speed||0)+ahead*.5)/HERD.speed,.42,1.6),kind);h.flock.pace?.(h.pace,clamp(f.air.y+1.2-p.y,-1.6,4)*.6*kind);
   if(h.n>=HERD.need)return;if(h.in)h.hold+=dt;
   if(h.hold>=HERD.beat){h.hold=0;h.n++;chime(Math.min(7,h.n-1));call('onRing',h.n-1,HERD.need);if(h.n>=HERD.need){hud?.say('You kept your place. Now land where the ribbon flies.');h.flock.leave?.();}}
  }
@@ -169,15 +171,15 @@ export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
 const WITH=Object.freeze({places:[[-27.5,0,0],[-24,12.5,.7],[-13,-7.5,1.6],[-9,7,-.4],[-3.5,-1.5,1.9],[0,11.5,.6],[0,-10.5,-.3]],freeAt:[-31,5.6,-.2]});
 export function createHerdFlight(G,sky,plan,{nearBody=null}={}){
  const herd=sky.createSkyHerd(G,{count:7,seed:5,nearBody,...WITH}),line=plan.rings.map(r=>[r.x,r.y,r.z]),n=line.length,at=u=>{const i=Math.floor(u),t=u-i,p=k=>line[((i+k)%n+n)%n];return[0,1,2].map(k=>.5*(2*p(0)[k]+(p(1)[k]-p(-1)[k])*t+(2*p(-1)[k]-5*p(0)[k]+4*p(1)[k]-p(2)[k])*t*t+(3*p(0)[k]-p(-1)[k]-3*p(1)[k]+p(2)[k])*t*t*t));};
- const s=plan.start,wait={x:s.x+Math.sin(s.heading)*30,z:s.z+Math.cos(s.heading)*30},gy=G.world.groundH(wait.x,wait.z),L={x:wait.x+17,y:gy+15,z:wait.z,h:0,v:HERD.speed};let u=0,going=false,left=false,pace=1,ring=0,round=null,time=0;
+ const s=plan.start,wait={x:s.x+Math.sin(s.heading)*30,z:s.z+Math.cos(s.heading)*30},gy=G.world.groundH(wait.x,wait.z),L={x:wait.x+17,y:gy+15,z:wait.z,h:0,v:HERD.speed};let u=0,going=false,left=false,pace=1,lift=0,ring=0,round=null,time=0;
  herd.follow(()=>({x:L.x,y:L.y,z:L.z,heading:L.h,speed:L.v}));
- return{start(){going=true;},pace(k){pace=k;},leave(){left=true;},
+ return{start(){going=true;},pace(k,up=0){pace=k;lift=up;},leave(){left=true;},
   update(dt,t,f){time+=dt;let tx,ty,tz;const far=f.herd?.far||0;
    if(going&&!left&&!round&&far>46)round={x:L.x-Math.cos(L.h)*-14,z:L.z+Math.sin(L.h)*-14};if(round&&(far<24||left))round=null;
    const c=!going?wait:round;
    if(c){const a=Math.atan2(L.x-c.x,L.z-c.z)+.75,r=!going?17:14;tx=c.x+Math.sin(a)*r;tz=c.z+Math.cos(a)*r;ty=!going?gy+15:L.y;}
-   else{let p=at(u);for(let i=0;i<60&&Math.hypot(p[0]-L.x,p[2]-L.z)<13;i++){u+=.02;p=at(u);}[tx,ty,tz]=p;if(left)ty+=26;}
-   const off=wrap(Math.atan2(tx-L.x,tz-L.z)-L.h);L.h=wrap(L.h+clamp(off*1.5,-.62,.62)*dt);L.v+=(HERD.speed*(going?pace:.9)-L.v)*(1-Math.exp(-1.2*dt));L.x+=Math.sin(L.h)*L.v*dt;L.z+=Math.cos(L.h)*L.v*dt;L.y+=clamp((ty-L.y)*.5,-1.8,left?3.2:1.8)*dt;L.y=Math.max(L.y,G.world.groundH(L.x,L.z)+7);
+   else{let p=at(u);for(let i=0;i<60&&Math.hypot(p[0]-L.x,p[2]-L.z)<13;i++){u+=.02;p=at(u);}[tx,ty,tz]=p;ty+=left?26:lift;}
+   const off=wrap(Math.atan2(tx-L.x,tz-L.z)-L.h);L.h=wrap(L.h+clamp(off*1.5,-.45,.45)*Math.min(1.1,Math.max(.5,L.v/HERD.speed))*dt);L.v+=(HERD.speed*(going?pace:.9)-L.v)*(1-Math.exp(-1.2*dt));L.x+=Math.sin(L.h)*L.v*dt;L.z+=Math.cos(L.h)*L.v*dt;L.y+=clamp((ty-L.y)*.5,-1.8,left?3.2:2.8)*dt;L.y=Math.max(L.y,G.world.groundH(L.x,L.z)+7);
    herd.update(dt,t);},
   get freePlace(){return herd.freePlace;},get herd(){return herd;},dispose(){herd.dispose();}};
 }
