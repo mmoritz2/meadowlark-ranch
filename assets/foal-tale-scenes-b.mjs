@@ -47,11 +47,12 @@ export const SCENES_B={
     await C.dark(()=>C.cam.drop());
    },
    async search(C){
-    const f=C.foal;C.say(W.rain.where,6);C.moving(true);await SCENES_B.rain.away(C,f);let t=0,lamp=null,told=false;C.ui.scene(true,false);
-    // no light, no arrow. After half a minute Rook lifts his lantern by the lake.
+    const f=C.foal;C.say(W.rain.where,6);C.moving(true);await SCENES_B.rain.away(C,f);let t=0,lamp=null,told=false,first=false;C.ui.scene(true,false);
+    // first no light and no arrow, only the words. After a quarter of a minute Rook lifts his lantern by the lake.
     const road=[...P.search.slice(1).map(p=>[p.x,p.z]),[P.seat.x,P.seat.z]],last=road.length-1;let k=0;
     await C.until(dt=>{t+=dt;const d=E(C.me,P.seat);for(let i=last-1;i>=k;i--)if(E(C.me,{x:road[i][0],z:road[i][1]})<3){k=i+1;break;}if(d<8)k=last;C.api.secret={x:road[k][0],z:road[k][1]};
-     if(!lamp&&t>30){lamp=true;const q=P.rook;C.person('rook',q.x,q.z,toward(q,C.me));C.props.lantern(q.x+.35,q.z-.2,C.ground(q.x,q.z)+1.55);C.props.beacon({x:q.x+.35,z:q.z-.2});C.say(W.rain.lamp,5);}
+     if(!first&&t>7){first=true;if(d>9)C.say(W.rain.first,6);}
+     if(!lamp&&t>15){lamp=true;const q=P.rook;C.person('rook',q.x,q.z,toward(q,C.me));C.props.lantern(q.x+.35,q.z-.2,C.ground(q.x,q.z)+1.55);C.props.beacon({x:q.x+.35,z:q.z-.2});C.say(W.rain.lamp,5);}
      if(lamp)C.way({x:road[k][0],z:road[k][1]});
      if(!told&&d<6.5){told=true;C.props.wool(P.reeds.x+.75,C.ground(P.reeds.x,P.reeds.z)+1.05,P.reeds.z+.75,{blue:'#3d6fb4',red:'#b5342e',yellow:'#e0b23c',green:'#4d8a4f'}[C.tale.scarf||'blue']);C.say(W.rain.wool,4);}
      return d<(C.me.foot?1.9:3);});
