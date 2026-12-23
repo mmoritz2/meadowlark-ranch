@@ -56,7 +56,7 @@ const load=relative=>import(pathToFileURL(path.join(root,relative)).href);
  for(const [file,name] of [['horse-roster.js','registerRosterPreviews'],['new-breeds.js','registerNewBreedPreviews'],['clubs-boards.js','registerClubHorsePreviews'],['market-summon-keys-pets.js','registerMarketHorsePreviews']]){const provider=await load('assets/features/'+file);provider[name](library);}
  const {EXPANSION_HORSE_BREEDS}=await load('assets/expansion-horses.js');for(const row of EXPANSION_HORSE_BREEDS)library.alias(row[0],row[7].body,row);
  let equines=0;
- for(const profile of Object.values(library.manifest.breeds).filter(p=>p.nativeBreed&&p.nativeKind==='horse'&&!p.nativeDragon)){
+ for(const profile of Object.values(library.manifest.breeds).filter(p=>p.nativeBreed&&p.nativeKind==='horse'&&!p.nativeDragon&&!p.dragonLook)){          // horse-shaped dragons bring their own hide
   const horse=fixtureAsset('white-western',docs['white-western'].materials);horse.profile=profile;horse.materials=Object.values(materialsOf(horse.scene));
   const result=apply({THREE,rig:horse});check(result.body===1&&result.hair===1&&result.eye===1,'surface treatment covers exact native profile '+profile.id);equines++;
  }
