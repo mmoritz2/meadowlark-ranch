@@ -356,7 +356,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
    if(o.isInstancedMesh){if(o.count){r.viewed=o.geometry;if(views.considerInstances(o))viewBudget--;}}
    else if(o.isMesh&&o.constructor===T.Mesh&&r.still>=STILL_CYCLES){r.viewed=o.geometry;if(views.considerCells(o))viewBudget-=4;}
   }
-  if(o.isSkinnedMesh&&visible&&!(bits&SELF)&&r.actor)r.actor.drawn=state.cycle;
+  if(o.isSkinnedMesh&&visible&&r.actor){r.actor.looked=state.cycle;if(!(bits&SELF))r.actor.drawn=state.cycle;}
   const before=o.cullState&OWN;
   if(before!==bits){
    if((before^bits)&STILL||bits&STILL&&(before^bits)&NOCAST){
@@ -377,11 +377,14 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  // Skinned meshes have no useful bounds of their own, so the engine drew every
  // horse and rider in the world every frame, behind the camera or not. An actor
  // is the outermost group that still has a body-sized reach.
- const at=new T.Vector3(),origin=new T.Vector3();let actorTurn=0,loose=false;
+ const at=new T.Vector3(),origin=new T.Vector3();let actorTurn=0;
+ let wide=0,loose=false;                                  // how far the last extent() reached with its wings, and whether anything but skin is drawn
  function extent(root){
   if(root.staleBelow)root.updateMatrixWorld();
-  origin.setFromMatrixPosition(root.matrixWorld);let far=0;loose=false;
+  origin.setFromMatrixPosition(root.matrixWorld);let far=0;wide=0;loose=false;
   const scan=o=>{
+   // Wings are part of the animal: they count for where it can be seen, not for how near it is.
+   if(o.isInstancedMesh&&o.userData.actorPart&&o.boundingSphere){if(o.visible){wide=Math.max(wide,at.copy(o.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(origin)+o.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis());if(!(o.cullState&SELF))loose=true;}return true;}
    if(o.isPoints||o.isLine||o.isInstancedMesh||o.isLight)return false; // skipping a light would recompile every lit material
    if(!o.visible)return true;
    if((o.isMesh||o.isSprite)&&!o.isSkinnedMesh&&!(o.cullState&SELF))loose=true;
@@ -405,7 +408,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   while(!actor&&reach===Infinity&&root!==o){let next=o;while(next.parent!==root)next=next.parent;root=next;actor=actors.get(root);reach=actor?actor.reach:extent(root);}
   if(!actor){
    if(reach===Infinity)return;
-   actor={root,reach,sphere:new T.Sphere(new T.Vector3(),reach),shown:true,distance:0,phase:actors.size,drawn:state.cycle,loose:true};
+   actor={root,reach,wide,sphere:new T.Sphere(new T.Vector3(),reach),shown:true,distance:0,phase:actors.size,looked:state.cycle,drawn:state.cycle,loose:true};
    actors.set(root,actor);setRenderDetail(root,actor);
   }
   r.actor=actor;r.actorParent=o.parent;
@@ -418,13 +421,15 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   let i=0;const turn=actorTurn++%Math.max(1,actors.size);
   for(const [root,a] of actors){
    if(!root.parent){root.cullSphere=null;root.asleep=root.held=false;clearRenderDetail(root);actors.delete(root);continue;}
-   if(i++===turn){const now=extent(root);if(now===Infinity){root.cullSphere=null;root.asleep=root.held=false;clearRenderDetail(root);actors.delete(root);continue;}a.reach=Math.max(now,a.reach*.97);a.loose=loose;}
+   if(i++===turn){const now=extent(root);if(now===Infinity){root.cullSphere=null;root.asleep=root.held=false;clearRenderDetail(root);actors.delete(root);continue;}a.reach=Math.max(now,a.reach*.97);a.wide=wide;a.loose=loose;}
    // Position now, not last frame's matrix: a rider may just have been moved.
    if(root.parent===scene&&root.matrixAutoUpdate)a.sphere.center.copy(root.position);
    else{at.copy(root.position);a.sphere.center.copy(at.applyMatrix4(root.parent.matrixWorld));}
-   a.sphere.radius=a.reach+.5;a.distance=Math.max(0,a.sphere.center.distanceTo(eye)-a.reach);
-   // None of its parts has reached the picture for a whole walk over the scene.
-   const tiny=a.drawn<state.cycle-1&&!a.loose;
+   a.sphere.radius=Math.max(a.reach,a.wide)+.5;a.distance=Math.max(0,a.sphere.center.distanceTo(eye)-a.reach);
+   // Looked at during the last whole walk over the scene, and not one of its parts was
+   // large enough for the picture. Whoever was hidden then has not been looked at, and
+   // whoever is this close is never too small: they are in the first picture they are shown in.
+   const tiny=a.looked>=state.cycle-1&&a.drawn<state.cycle-1&&!a.loose&&a.reach*focal<8*tier.pixel*a.distance;
    a.shown=root.visible&&!tiny&&actorFrustum.intersectsSphere(a.sphere);root.cullSphere=tiny?NOWHERE:a.sphere;
    // Out of sight its parts are placed every eighth frame, or when a shadow or a reflection needs them.
    root.asleep=!a.shown&&(T.Object3D.restFrame+a.phase&7)!==0;

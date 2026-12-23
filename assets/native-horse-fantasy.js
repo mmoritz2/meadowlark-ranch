@@ -3,6 +3,7 @@ import {createUnicornHorn} from './unicorn-horn.js?v=creatures-1';
 import {createEmberFriesian} from './ember-friesian.js?v=ember-friesian-1';
 import {paintFantasyCoat,dressFantasyHair,FANTASY_PAINT} from './fantasy-coat-paint.js?v=creatures-1';
 import {createClubPrizeHorse,CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=club-prize-horses-1';
+import {createWingMotion} from './wing-motion.mjs?v=bird-wings-3';
 
 // Fantasy adornments fit the cloned native horse, leaving its skin bindings,
 // gait tracks, groom bones and Western tack intact. Creator dragons do not use
@@ -37,6 +38,17 @@ function defaultWings(THREE){
  return library;
 }
 
+/* How far out the side of a horse is at the shoulder blade, where the wing leaves it. Every horse of a breed has the
+   same shoulder, so it is measured once. */
+const shoulders=new WeakMap();
+function halfWidthAt(THREE,inst,origin,scale){
+ const {skin,scene}=inst,positions=skin.geometry.attributes.position,known=shoulders.get(positions.array);
+ if(known&&known.scale===scale)return known.half;
+ const p=new THREE.Vector3(),into=scene.matrixWorld.clone().invert().multiply(skin.matrixWorld);let half=0;skin.skeleton.update();
+ for(let i=0;i<positions.count;i++){skin.getVertexPosition(i,p).applyMatrix4(into);if(p.x>half&&Math.abs(p.y-origin.y)<.035*scale&&Math.abs(p.z-origin.z)<.055*scale)half=p.x;}
+ shoulders.set(positions.array,{scale,half});return half;
+}
+
 export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,appearanceOverride}={}){
  if(!THREE||!inst?.profile?.nativeRoster||inst.profile.nativeKind!=='horse')return null;
  const config=appearanceFor(inst.profile,key,appearanceOverride);
@@ -52,6 +64,8 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
  const withers=Math.max(.65,(Number(inst.profile.withersM)||1.65)/Math.abs(scene.scale.y||1));
  const original=skin.material,materials=[],geometry=[],extras=[];
  let material=original,ember=null,clubPrize=null;
+ // A horse with a hand-shaped look of its own wears its own painted coat and hair, unless a magical coat was chosen.
+ const ownCoat=!!inst.profile.nativeLook&&!config.theme;
  if(config.ember){
   ember=createEmberFriesian({THREE,inst});material=ember.material;
  }else if(config.clubPrize){
@@ -66,7 +80,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
    material.customProgramCacheKey=()=>keyOf.call(material)+'_native_uv';
   }
   skin.material=material;inst.materials?.push(material);
- }else if(config.body){
+ }else if(config.body&&!ownCoat){
   material=original.clone();material.name='NativeFantasyPearl_'+key;
   if(inst.nativeNeutralCoat)material.map=inst.nativeNeutralCoat;
   paintFantasyCoat(THREE,material,original,'pearl',{withers:Number(inst.profile.withersM)||1.6,tint:config.body});
@@ -80,6 +94,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
   for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
    if(tintedHair.has(m))continue;tintedHair.add(m);
    hairRest.push({material:m,color:m.color.clone(),roughness:m.roughness});
+   if(ownCoat)continue;
    if(config.mane)m.color.set(config.mane);m.roughness=Math.max(.38,m.roughness||.5);m.needsUpdate=true;
    if(paintKey)hairRest[hairRest.length-1].undo=dressFantasyHair(THREE,m,{type:paintKey,box:skin.geometry.boundingBox});
   }
@@ -90,23 +105,23 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
  const appearance={...config,material,ember,clubPrize,update(time,dt,state){material.userData.update?.(time);ember?.update(dt,state);clubPrize?.update(dt,state);}};
  let pair=null,wingMount=null,horn=null;
  if(config.wings&&spine){
-  wingLibrary=wingLibrary||defaultWings(THREE);pair=config.dragon?wingLibrary.buildDragonWings():wingLibrary.buildPegasusWings();
+  wingLibrary=wingLibrary||defaultWings(THREE);
   const at=pointOf(spine),seat=inst.nativeSeatFollower?pointOf(inst.nativeSeatFollower):at;
   wingMount=new THREE.Group();wingMount.name='NativeFantasyWings';
   // The shoulder sockets flank the withers ahead of the saddle. The wrapper,
   // rather than each wing pivot, carries body scale: poseWings owns pivot scale.
   wingMount.position.set(0,seat.y-withers*.075,at.z+withers*.035);
   wingMount.scale.setScalar(withers/1.52);
-  for(const wing of pair){wingMount.add(wing);wing.position.set(wing.userData.sgn*.23,0,0);wingLibrary.tintWingMats(wing,config.theme);}
-  if(!config.dragon){
-   // Feathered wings grow from the shoulder blade: beside the withers, ahead of the saddle flap and
-   // above the rider's knee, seated on this horse's own width.
+  if(config.dragon){pair=wingLibrary.buildDragonWings();for(const wing of pair)wing.position.set(wing.userData.sgn*.23,0,0);}
+  else{
+   // Feathered wings grow from the shoulder blade, ahead of the saddle flap and the rider's knee; the down on the
+   // muscle that carries them has the colour of this horse's own coat.
    wingMount.position.set(0,withers*.885,at.z+withers*.085);
-   let half=0;const p=new THREE.Vector3(),positions=skin.geometry.attributes.position;skin.skeleton.update();
-   for(let i=0;i<positions.count;i+=2){skin.getVertexPosition(i,p);p.applyMatrix4(skin.matrixWorld);scene.worldToLocal(p);if(Math.abs(p.y-wingMount.position.y)<withers*.03&&Math.abs(p.z-wingMount.position.z)<withers*.05)half=Math.max(half,Math.abs(p.x));}
-   half=Math.max(withers*.09,Math.min(withers*.17,half||withers*.125));
-   for(const wing of pair)wing.position.set(wing.userData.sgn*(half-withers*.012)/wingMount.scale.x,0,0);
+   const scale=wingMount.scale.x,half=Math.max(withers*.09,Math.min(withers*.17,halfWidthAt(THREE,inst,wingMount.position,scale)||withers*.125)),out=(half-withers*.012)/scale;
+   pair=wingLibrary.buildPegasusWings({shoulder:true,coat:ownCoat&&inst.profile.nativeLook.finish?.tone||config.body||null});
+   for(const wing of pair)wing.position.set(wing.userData.sgn*out,0,0);
   }
+  for(const wing of pair){wingMount.add(wing);wingLibrary.tintWingMats(wing,config.theme);}
   scene.add(wingMount);scene.updateWorldMatrix(true,true);spine.attach(wingMount);
  }
  if(config.horn&&!config.dragon&&head){
@@ -149,15 +164,20 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
   }
  }
  let time=0,open=false,openness=.04,beat=0,disposed=false;
+ // Feathered wings have a life of their own; the dragons' leather keeps its simple beat.
+ const life=pair&&!config.dragon?createWingMotion({seed:[...String(key)].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,Math.floor(Math.random()*9973))/9973}):null;
  const controller={pair,horn,wingMount,extras,appearance,signature:appearanceSignature(key,config),
   get open(){return open;},get openness(){return openness;},get beat(){return beat;},
-  toggle(){open=!open;this.update(0);},setOpen(value){open=!!value;this.update(0);},
+  toggle(){this.setOpen(!open);},setOpen(value){open=!!value;life?.hold(open);this.update(0);},
+  /* The horse is glad: the wings come up half open and settle again. */
+  greet(options){return !!life?.greet(options);},life,
   update(dt,state={}){
    if(disposed)return;
    const {flying=false,power=.65,grounded=true,intensity=0}=state;
    dt=Math.max(0,Number(dt)||0);time+=dt;appearance.update(time,dt,state);
    if(!pair)return;
-   const target=open?.85:flying?1:!grounded?.65:(config.dragon?.02:.04)+Math.max(0,Math.min(1,intensity))*(config.dragon?.08:.22);
+   if(life){const m=life.update(dt,{...state,flying,grounded});openness=m.open;beat=m.beat;wingLibrary.poseWings(pair,openness,beat,time,m);return;}
+   const target=open?.85:flying?1:!grounded?.65:.02+Math.max(0,Math.min(1,intensity))*.08;
    const mix=dt>0?1-Math.exp(-dt*4):1;openness+=(target-openness)*mix;
    beat=(beat+dt*(flying?1.05+Math.max(0,Math.min(1,power))*.85:open?.35:.13))%1;
    wingLibrary.poseWings(pair,openness,beat,time);
