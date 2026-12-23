@@ -15,9 +15,10 @@
      ribbons      three green (finish, two stars, three stars) and one gold; story types 'ribbons' and 'gold'
      difficulty   Novice / Open / Elite on every event; ribbons count at any of them
      event card   time allowed, laps, stat prerequisites and the full reward line before you enter
-     first person KeyT rides from the saddle */
+     first person KeyT rides from the saddle; in a flying trick the view goes round with the animal */
 import {createNativeJumpCrossingSampler} from '../native-jump-crossing.mjs';
 import {verifiedRibbonAward} from '../ribbon-awards.mjs?v=final-ribbon-1';
+import {FP_TURN,wantsTurn,createFirstPersonTurn,carryView,pivot,undone} from '../first-person-turn.mjs?v=first-person-turn-1';
 export const id='course-engine';
 export function install(G){
  const THREE=G.THREE, $=G.$, toast=G.toast, T=G.tables, W=G.world, player=G.horse.player;
@@ -203,36 +204,97 @@ export function install(G){
 
  /* ---------------------------------------------------------------- first person -------- */
  const FP={on:false,yaw:0,pitch:0,drag:null,eye:new THREE.Vector3(),look:new THREE.Vector3(),tmp:new THREE.Vector3()};
+ /* In a trick the view turns along with the animal, for whoever wants that (⚙️ Settings, Accessibility): the numbers are in
+    assets/first-person-turn.mjs. calm: how the animal would stand without the trick, handed over by the game before it
+    turns it; base: where the camera would be then; shown: where it was put. In a headset nothing ever turns along. */
+ const TURN=createFirstPersonTurn(),SPIN={a11y:null,told:true,fresh:false,shown:false,calm:{p:new THREE.Vector3(),q:new THREE.Quaternion()},base:new THREE.Vector3(),at:new THREE.Vector3(),level:new THREE.Quaternion(),off:{x:0,y:0,z:0},eye:{x:0,y:0,z:0},pivot:new THREE.Vector3(),spot:new THREE.Vector3(),trees:[]};
+ const asksCalm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+ const spinsAlong=()=>wantsTurn(SPIN.a11y,!!asksCalm?.matches);
+ G.on('a11y',a=>{SPIN.a11y=a;});
+ G.on('ride',()=>{TURN.frame();SPIN.fresh=false;G.camera.userData.level=null;});
+ /* Would the eye, swinging round the middle of the body, come into the ground, water, a wall, a roof or a tree before the trick
+    is over? Looked at along the way ahead, for all of the swing at once. */
+ function tightAhead(mid,reach,left){
+  const v=player.speed,sx=Math.sin(player.heading),sz=Math.cos(player.heading),n=Math.max(1,Math.ceil(Math.abs(v)*left/2)),up=mid.y-W.groundH(mid.x,mid.z)-(player.y||0);
+  const sink=player.flying?2.4*((player.flyAlt??player.y)-player.y):player.vy||0,far=reach+Math.abs(v)*left+2;
+  SPIN.trees.length=0;for(const t of W.forestPoints||[]){const s=t.s||1;if(Math.hypot(t.x-mid.x,t.z-mid.z)<far+2.4*s)SPIN.trees.push(t);}
+  for(let i=0;i<=n;i++){
+   const s=left*i/n,x=mid.x+sx*v*s,z=mid.z+sz*v*s,g=W.groundH(x,z),y=g+Math.max(0,player.y+sink*s)+up,low=y-reach;
+   if(low<Math.max(g,W.groundH(x+sz*reach,z-sx*reach),W.groundH(x-sz*reach,z+sx*reach)))return true;
+   const water=G.onFoot?.waterAt?.(x,z);if(water&&low<water.surface)return true;
+   for(const t of SPIN.trees){const k=t.s||1,d=Math.hypot(t.x-x,t.z-z);if(d>2.4*k+reach)continue;const root=W.groundH(t.x,t.z);if(low<root+8.3*k&&(y+reach>root+2*k||d<.5*k+reach))return true;}
+   if(G.endless?.crownAt&&(G.endless.crownAt(x,y,z)||G.endless.crownAt(x,low,z)||G.endless.crownAt(x+sz*reach,y,z-sx*reach)||G.endless.crownAt(x-sz*reach,y,z+sx*reach)))return true;
+   if(W.solidWorld?.resolve(SPIN.spot.set(x,y,z),{bottom:low,top:y+reach,radius:reach}))return true;
+  }
+  return false;
+ }
+ /* The game asks this while a trick runs, before it turns the animal: the point to turn it about, in the animal's own frame, or
+    null where everything stays as it was. */
+ G.course.turnWithMe=(mesh,trick,dt)=>{
+  if(!FP.on||G.renderer.xr.isPresenting||G.cam?.isFree?.()||!spinsAlong())return null;
+  const c=SPIN.calm,sc=mesh.scale.y,sin=Math.sin(player.heading),cos=Math.cos(player.heading),o=SPIN.off,first=TURN.state.trick!==trick;
+  c.p.copy(mesh.position);c.q.copy(mesh.quaternion);SPIN.fresh=true;
+  eyeAt(c.p,sc,0);const e=SPIN.eye;e.x=FP.eye.x+cos*o.x+sin*o.z-c.p.x;e.y=FP.eye.y+o.y-c.p.y;e.z=FP.eye.z-sin*o.x+cos*o.z-c.p.z;undone(c.q,e,e);
+  const middle=FP_TURN.middle*sc,near=TURN.begin(trick,dt,()=>tightAhead(SPIN.pivot.set(0,middle,0).applyQuaternion(c.q).add(c.p),Math.hypot(e.x,e.y-middle,e.z)+FP_TURN.margin,Math.max(0,trick.dur-trick.t)));
+  if(first&&!SPIN.told){SPIN.told=true;let tell=false;G.save.sync(s=>{tell=G.save.flag(s,'seen-spin-along');});if(tell)toast('🎢 You spin along with every trick! Dizzy? Turn it off in ⚙️ Settings, ♿ Accessibility.');}
+  return pivot(near,middle,e,SPIN.pivot);
+ };
  function setFP(on){
   FP.on=!!on; document.body.classList.toggle('fpv',FP.on);
+  TURN.reset();SPIN.shown=false;if(FP.on){const s=G.save.fresh();SPIN.a11y=s?.a11y||null;SPIN.told=!!s?.flags?.['seen-spin-along'];}
   if(!FP.on){ if(player.rider&&player.rider.g)player.rider.g.visible=true; FP.yaw=0; FP.pitch=0; }
   else toast('👁️ First person — T to go back');
  }
  addEventListener('pointerdown',e=>{ if(!FP.on||e.target!==G.renderer.domElement)return; FP.drag={x:e.clientX,y:e.clientY}; });
  addEventListener('pointermove',e=>{ if(!FP.on||!FP.drag)return; FP.yaw=clamp(FP.yaw-(e.clientX-FP.drag.x)*0.006,-2.4,2.4); FP.pitch=clamp(FP.pitch-(e.clientY-FP.drag.y)*0.004,-0.6,0.6); FP.drag={x:e.clientX,y:e.clientY}; });
  addEventListener('pointerup',()=>{FP.drag=null;});
+ /* Where the rider's eyes are, above an animal that stands at p. */
+ function eyeAt(p,sc,bob){
+  // A proud horse carries his crest where the eye is on other horses: on him it sits where the rider's own eyes are, above his neck.
+  const proud=rig()?.profile?.nativeLook?.proud,ahead=proud?-0.10:0.35,high=proud?2.35:2.15,air=FP.air||0;
+  const fore=(ahead+(-0.55-ahead)*air)*sc;
+  FP.eye.set(p.x+Math.sin(player.heading)*fore,p.y+(high+(2.25-high)*air)*sc+bob,p.z+Math.cos(player.heading)*fore);
+  return proud;
+ }
  G.on('camera',({dt,sp})=>{
   if(!FP.on||!player.mesh)return false;
-  const cam=G.camera, m=player.mesh, sc=m.scale.x||1;
+  const cam=G.camera, m=player.mesh, sc=m.scale.x||1, at=SPIN.fresh?SPIN.calm.p:m.position;
   if(player.rider&&player.rider.g&&player.rider.g.visible)player.rider.g.visible=false;
-  const bob=Math.sin((player.phase||0)*2)*0.03*Math.min(1,sp/4);
+  const bob=Math.sin((player.phase||0)*2)*0.03*Math.min(1,sp/4)*TURN.bob(dt);
   // Aloft on a winged horse the rider sits back a little, and both wings beat into the edges of the view.
   FP.air=(FP.air||0)+((player.flying&&rig()?.nativeFantasy?.pair?1:0)-(FP.air||0))*Math.min(1,dt*1.8);
-  // A proud horse carries his crest where the eye is on other horses: on him it sits where the rider's own eyes are, above his neck.
-  const proud=rig()?.profile?.nativeLook?.proud,ahead=proud?-0.10:0.35,high=proud?2.35:2.15;
-  const fore=(ahead+(-0.55-ahead)*FP.air)*sc;
-  FP.eye.set(m.position.x+Math.sin(player.heading)*fore,m.position.y+(high+(2.25-high)*FP.air)*sc+bob,m.position.z+Math.cos(player.heading)*fore);
+  const proud=eyeAt(at,sc,bob);
   // When he rears it goes up and back with the saddle, or his neck would come up through it.
   const seat=proud&&player.rider?.g;
   if(seat&&rig().heroMotion?.state?.action?.type==='rear'){seat.updateWorldMatrix(true,false);FP.eye.set(0,0.617,0.026).applyMatrix4(seat.matrixWorld);}
+  if(SPIN.shown&&cam.position.equals(SPIN.at))cam.position.copy(SPIN.base);
   cam.position.lerp(FP.eye,1-Math.exp(-28*dt));
   if(!FP.drag&&Math.abs(player.speed)>0.5){FP.yaw+=(0-FP.yaw)*Math.min(1,dt*1.5);}
   const yaw=player.heading+FP.yaw;
   FP.look.set(cam.position.x+Math.sin(yaw)*Math.cos(FP.pitch),cam.position.y+Math.sin(FP.pitch)+0.05,cam.position.z+Math.cos(yaw)*Math.cos(FP.pitch));
   cam.lookAt(FP.look);
+  turnAlong(cam,m,dt);
   const fovT=66; if(Math.abs(cam.fov-fovT)>0.1){cam.fov+=(fovT-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix();}
   return true;
  });
+
+ /* The view is made: in a trick it is carried round with the animal, and shortly after one it settles. */
+ const _off={x:0,y:0,z:0};
+ function turnAlong(cam,m,dt){
+  SPIN.shown=false;if(!SPIN.fresh&&!TURN.state.held){SPIN.off.x=SPIN.off.y=SPIN.off.z=0;return;}
+  const sin=Math.sin(player.heading),cos=Math.cos(player.heading),e=FP.eye;
+  if(cam.position.distanceTo(e)>1.5)cam.position.copy(e);              // first person came on in the middle of a trick
+  SPIN.base.copy(cam.position);const x=cam.position.x-e.x,z=cam.position.z-e.z;
+  _off.x=cos*x-sin*z;_off.y=cam.position.y-e.y;_off.z=sin*x+cos*z;
+  const o=TURN.hold(_off,dt);SPIN.off.x=o.x;SPIN.off.y=o.y;SPIN.off.z=o.z;
+  cam.position.set(e.x+cos*o.x+sin*o.z,e.y+o.y,e.z-sin*o.x+cos*o.z);
+  if(SPIN.fresh){
+   cam.userData.level=SPIN.level.copy(cam.quaternion);                 // what stands upright in the world and faces the lens asks for this one (the valley mist)
+   _now.p=m.position;_now.q=m.quaternion;carryView(SPIN.calm,_now,cam.position,cam.quaternion);
+  }
+  SPIN.at.copy(cam.position);SPIN.shown=true;
+ }
+ const _now={p:null,q:null};
 
  /* ---------------------------------------------------------------- events + gate ------- */
  let pendingDi=null;

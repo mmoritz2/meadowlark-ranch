@@ -6,6 +6,7 @@
    free version of a paid membership) with its shop and event bonus, and every Star Point source
    the club ladder promises. Everything runs inside install(G); nothing at import time.
    See assets/features/index.js for the contract this file is written against. */
+import {wantsTurn} from '../first-person-turn.mjs?v=first-person-turn-1';
 export const id='account-economy';
 export function install(G){
  const {$,toast}=G, S=G.save, M=G.money, T=G.tables, U=G.ui, X=G.xp;
@@ -207,7 +208,9 @@ export function install(G){
   b.classList.remove('cb-deutan','cb-protan','cb-tritan'); if(a.cb&&a.cb!=='none')b.classList.add('cb-'+a.cb);
   b.classList.toggle('hi-contrast',!!a.contrast); b.classList.toggle('reduce-motion',!!a.motion);
   document.documentElement.style.setProperty('--ui-scale',String(a.textScale||1));
+  G.run('a11y',a);                                         // first person asks whether its view turns along in tricks (a.spin: her own choice; not there: see wantsTurn)
  }
+ const asksCalm=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  /* Key map: live copy of the player's overrides; panel hotkeys rebound on the spot, the rest on the next visit. */
  let liveMap=Object.assign({},T.KEYMAP,(S.fresh()||{}).keymap||{});
  let pendingRemap=null;
@@ -374,7 +377,8 @@ export function install(G){
     h+='<div class="setRow"><span class="lbl">Text size<span class="sub">Scales the panels and the HUD</span></span>'+[[0.9,'S'],[1,'M'],[1.15,'L'],[1.3,'XL']].map(([v,l])=>'<button data-fx="acct:textScale:'+v+'" class="'+((a.textScale||1)===v?'claimBtn':'')+'">'+l+'</button>').join('')+'</div>'
      +'<div class="setRow"><span class="lbl">Colour vision<span class="sub">Swaps the reds, greens and golds</span></span>'+[['none','Off'],['deutan','Deutan'],['protan','Protan'],['tritan','Tritan']].map(([v,l])=>'<button data-fx="acct:cb:'+v+'" class="'+((a.cb||'none')===v?'claimBtn':'')+'">'+l+'</button>').join('')+'</div>'
      +'<div class="setRow"><span class="lbl">High contrast<span class="sub">Black text on white panels</span></span><button data-fx="acct:contrast">'+(a.contrast?'✅ On — turn off':'Off — turn on')+'</button></div>'
-     +'<div class="setRow"><span class="lbl">Reduce motion<span class="sub">No panel slides or toast pops</span></span><button data-fx="acct:motion">'+(a.motion?'✅ On — turn off':'Off — turn on')+'</button></div>';
+     +'<div class="setRow"><span class="lbl">Reduce motion<span class="sub">No panel slides or toast pops</span></span><button data-fx="acct:motion">'+(a.motion?'✅ On — turn off':'Off — turn on')+'</button></div>'
+     +'<div class="setRow"><span class="lbl">Spin with me in tricks<span class="sub">In first person the view turns along with you. Turn it off if it makes you dizzy</span></span><button data-fx="acct:spin">'+(wantsTurn(a,asksCalm())?'✅ On — turn off':'Off — turn on')+'</button></div>';
    }else if(setTab==='codes'){
     const used=Object.keys(s.codes||{});
     h+='<span style="font-size:11.5px;color:#8c7a63">Gift codes come from the ranch\'s own channels and friends. They are case-sensitive and work once per ranch; the gift lands in 📬.</span>'
@@ -405,7 +409,7 @@ export function install(G){
   else if(op==='remap'){pendingRemap=arg;rr();toast('⌨️ Press the key for '+(KEY_LABELS[arg]||arg)+' — Esc to cancel');}
   else if(op==='unmap'){remapKey(arg,T.KEYMAP[arg]);rr();}
   else if(op==='resetKeys'){for(const k of Object.keys(KEY_LABELS)){const old=liveMap[k];if(old!==T.KEYMAP[k]){liveMap[k]=T.KEYMAP[k];if(PANEL_KEYS[k])rebindPanel(k,old,T.KEYMAP[k]);else if(k==='chat')bindChat(old,T.KEYMAP[k]);}}S.sync(s=>{s.keymap={};});rr();toast('⌨️ Keys back to default.');}
-  else if(op==='textScale'||op==='cb'||op==='contrast'||op==='motion'){let a=null;S.sync(s=>{if(op==='textScale')s.a11y.textScale=+arg;else if(op==='cb')s.a11y.cb=arg;else s.a11y[op]=!s.a11y[op];a=s.a11y;});if(a)applyA11y(a);rr();}
+  else if(op==='textScale'||op==='cb'||op==='contrast'||op==='motion'||op==='spin'){let a=null;S.sync(s=>{if(op==='textScale')s.a11y.textScale=+arg;else if(op==='cb')s.a11y.cb=arg;else if(op==='spin')s.a11y.spin=!wantsTurn(s.a11y,asksCalm());else s.a11y[op]=!s.a11y[op];a=s.a11y;});if(a)applyA11y(a);rr();}
   else if(op==='redeem'){const i=$('codeIn');if(!i)return;const ok=redeemCode(i.value);if(ok){i.value='';rr();}}
   else if(op==='copyPid'){const s=S.fresh();copyText(s.pid,()=>toast('🪪 Player ID copied: '+s.pid));}
   else if(op==='export'){const b=exportBlob();const ta=$('saveBlob');if(ta)ta.value=b;copyText(b,()=>toast('⬆️ Save code copied — paste it into Import on the other device.'));}

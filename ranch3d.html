@@ -659,7 +659,7 @@ body.touch #stickZone{display:block}
   "./assets/features/world.js?v=earned-region-1-coyote-macroform-5-barleyfold-farm-wall-1-connected-landforms-1-loon-lake-4": "./assets/features/world.js?v=leather-plate-1",
   "./assets/features/world.js?v=hollowpeak-connected-runtime-1": "./assets/features/world.js?v=leather-plate-1",
   "./assets/features/world.js": "./assets/features/world.js?v=leather-plate-1",
-  "./assets/features/course-engine.js?v=programme-club-regroup-1": "./assets/features/course-engine.js?v=calm-start-pads-1-wings-in-view-2",
+  "./assets/features/course-engine.js?v=programme-club-regroup-1": "./assets/features/course-engine.js?v=calm-start-pads-1-wings-in-view-2-spin-along-1",
   "./assets/features/course-guide.js?v=riding-foundation-1-formal-approach-resume-1-loon-lake-4": "./assets/features/course-guide.js?v=larkgate-1-dragon-horse-5",
   "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=sun-and-air-6",
   "./assets/features/look-grade.js?v=b20261001b": "./assets/features/look-grade.js?v=natural-print-3",
@@ -865,7 +865,7 @@ import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.
 import {createTackCollection} from './assets/tack-collection-models.js?v=horse-surface-1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=safe-chat-2-proud-wings-1';
+import {FEATURES} from './assets/features/index.js?v=safe-chat-2-proud-wings-1-spin-along-1';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -8154,7 +8154,7 @@ function tickAir(dt,t,golden,dayF,night){
     AIRFX.mp[i*4+3]=Math.random()*6.28;
    }
   }
-  _aq.copy(camera.quaternion);
+  _aq.copy(camera.userData.level||camera.quaternion);   // the mist stays lying when the view rolls (first person in a trick)
   for(let i=0;i<AIRFX.n;i++){
    const o=i*4, x=AIRFX.mp[o]+Math.sin(t*0.09+AIRFX.mp[o+3])*3.2, z=AIRFX.mp[o+1];
    const g=groundH(x,z);
@@ -13915,7 +13915,7 @@ $('flyBtn').onclick=()=>setFlying(player.landing||!player.flying);
  addEventListener('blur',()=>{off();keys.KeyB=false;});}
 // aerial tricks (barrel roll / spin / flip) — only while flying or airborne
 // What the winged ones do with wings, legs and rider meanwhile, and in a dive: assets/air-tricks.mjs; rig.nativeAir carries it to them.
-const airMoves=createAirMoves(),_airA=new THREE.Vector3(),_airB=new THREE.Vector3();
+const airMoves=createAirMoves(),_airA=new THREE.Vector3(),_airB=new THREE.Vector3(),_airP=new THREE.Vector3();
 function startTrick(type){
  if(player.trick) return;
  if(!player.flying && !((player.y||0)>1.2)) return;
@@ -14270,15 +14270,18 @@ function tickWorld(stepSeconds){
  const tPrev=Number.isFinite(player.turnSm)?player.turnSm:0;
  player.turnSm=tPrev+(turn-tPrev)*Math.min(1,dt*5);
  player.mesh.rotation.z=mountedHorse?-mountedHorseBank({speed:player.speed,yawRate}):-player.turnSm*(player.flying&&!RIG.nativeLandingPose?0.4:Math.min(1,sp/8)*0.16);
+ const eyesToo=player.trick?G.course.turnWithMe?.(player.mesh,player.trick,dt)||null:null;   // first person that turns along (course-engine): the point it all turns about
  if(player.trick?.air){const tr=player.trick,air=airMoves.air,ang=(air.angle+air.swing)*tr.dir,own=(RIG.nativeOwnEyes||inVR?0:1.28)*player.mesh.scale.y;
-  // It turns round the middle of its own body, not round its hooves (seen through the rider's eyes the ground keeps still, as before).
-  _airA.set(0,own,0).applyQuaternion(player.mesh.quaternion);
+  // It turns round the middle of its own body, not round its hooves (seen through eyes that stay level the ground keeps still, as before).
+  const about=eyesToo||_airP.set(0,own,0);_airA.copy(about).applyQuaternion(player.mesh.quaternion);
   player.mesh.rotation[tr.type==='roll'?'z':tr.type==='spin'?'y':'x']+=ang;
-  player.mesh.position.add(_airA).sub(_airB.set(0,own,0).applyQuaternion(player.mesh.quaternion));
+  player.mesh.position.add(_airA).sub(_airB.copy(about).applyQuaternion(player.mesh.quaternion));
   if(tr.t>=tr.dur)player.trick=null;}
  else if(player.trick){const tr=player.trick;tr.t+=dt;const pr=Math.min(1,tr.t/tr.dur);
   const ez=pr<0.5?2*pr*pr:1-Math.pow(-2*pr+2,2)/2, ang=ez*Math.PI*2*tr.dir;
+  if(eyesToo)player.mesh.position.add(_airA.copy(eyesToo).applyQuaternion(player.mesh.quaternion));
   if(tr.type==='roll')player.mesh.rotation.z+=ang; else if(tr.type==='spin')player.mesh.rotation.y+=ang; else player.mesh.rotation.x+=ang;
+  if(eyesToo)player.mesh.position.sub(_airB.copy(eyesToo).applyQuaternion(player.mesh.quaternion));
   if(pr>=1)player.trick=null;}
  updateCollectionTack(RIG,dt); // includes standing beside the horse while on foot
  if(RIG.profile?.nativeBreed&&nativeRiderBridge){
