@@ -24,7 +24,7 @@ body.wr-ride :is(#seGoal,#questTrack,#sgFocus,#rushQuick){display:none!important
 body.wr-reach #ctx{display:none!important}
 body:is(.se-screen-open,.freecam,.posing,.summoning,.dialogue-open,.wr-film) :is(#wrSign,#wrHang,#wrCard){display:none!important}
 @media(max-height:500px){#wrSign{padding:6px 14px 6px 8px;font-size:14px;gap:9px;top:calc(8px + env(safe-area-inset-top))}#wrArrow{width:32px;height:32px}#wrSign small{font-size:12px}
-#wrCard{top:calc(62px + env(safe-area-inset-top));width:min(400px,calc(100vw - 40px));padding:11px 16px 12px;font-size:14.5px;line-height:1.34}#wrCard h3{font-size:18px;margin-bottom:3px}#wrCard .wrRow{margin-top:9px}#wrCard .wrGift{padding:7px 10px;margin-top:5px}#wrFilm b{font-size:18px;bottom:calc(8.5vh + 10px)}}
+#wrCard{top:calc(62px + env(safe-area-inset-top));width:min(400px,calc(100vw - 40px));padding:11px 16px 12px;font-size:14.5px;line-height:1.34}body:not(.wr-ride) #wrCard{top:calc(8px + env(safe-area-inset-top))}#wrCard h3{font-size:18px;margin-bottom:3px}#wrCard .wrRow{margin-top:9px}#wrCard .wrGift{padding:7px 10px;margin-top:5px}#wrCard p{margin-bottom:3px}#wrCard button{min-height:44px;font-size:15px}#wrFilm b{font-size:18px;bottom:calc(8.5vh + 10px)}}
 @media(max-width:600px) and (min-height:501px){#wrSign{top:calc(128px + env(safe-area-inset-top))}#wrCard{top:calc(196px + env(safe-area-inset-top))}}
 `;d.head.appendChild(css);
  const add=(tag,id,html='')=>{const e=d.createElement(tag);e.id=id;e.innerHTML=html;d.body.appendChild(e);return e;};
