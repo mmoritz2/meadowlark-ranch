@@ -39,7 +39,7 @@ void main(){int i=int(aP.x+.5);vec4 c=uC[i],s=uS[i];float r=uR[i].x,gone=s.z,a=a
 const CLOUD_F=LIT+FOG+`uniform sampler2D uMap;varying vec2 vU,vL;varying float vA,vD,vS,vG;
 void main(){float d=texture2D(uMap,vU).r;if(d*vA<.004)discard;float e=texture2D(uMap,vU+vL*.10).r;float lit=clamp(.52+(d-e)*1.3,0.,1.);
  vec3 sun=soft(uSun),c=mix(uSky*.95+uGround*.12,sun*.78+uSky*.62,lit)+sun*vG*.30*(1.-d);
- c+=vec3(1.,.93,.80)*(.05+.13*uNight)*vS*d;                                    // its own light on its own cloud
+ c+=vec3(1.,.93,.80)*(.05+.07*uNight)*vS*d;                                    // its own light on its own cloud
  c/=1.+max(max(c.r,max(c.g,c.b))-.75,0.)*.8;                                   // cloud, never a flame
  c=mix(c,uHaze,hazeAt(vD)*.45);float g=texture2D(uMap,fract(vU*vec2(1.9,1.3)+.23)).r,near=1.-smoothstep(5.,26.,vD);d*=mix(1.,.30+1.1*g,near*.75);gl_FragColor=vec4(c,clamp(d*vA,0.,1.)*mix(.40,.68,vS)*mix(1.,.72,near));`+OUT+'}';
 const LINE_V=LIT+RINGV+`uniform vec2 uView;varying float vC,vA,vD,vT,vB,vW;
@@ -53,12 +53,12 @@ void main(){float x=abs(vC),q=vC*max(4.6,min(vW*.16,13.)),core=exp(-q*q);
  float run=.72+.28*sin(vT*3.+uTime*.9)*sin(vT*5.-uTime*.6),glint=pow(.5+.5*sin(vT-uTime*.7),24.);
  // like the ring round the sun: a breath of red inside, a breath of blue outside, and the darker air within it
  vec3 tint=1.+(at(-.17,.12)*vec3(.10,-.10,-.26)+at(.05,.13)*vec3(.04,.05,-.10)+at(.26,.17)*vec3(-.20,-.03,.12))*(1.-.4*uNight);
- vec3 lamp=(soft(uSun)*.42+uSky*.70)*(1.-uNight)+vec3(.92,.88,.78)*(.42+.18*uNight);
+ vec3 lamp=(soft(uSun)*.42+uSky*.70)*(1.-uNight)+vec3(.92,.88,.78)*(.42+.03*uNight);
  vec3 c=lamp*tint*(1.+.45*vB*core+glint*vB*.7);float o=(vC-.08);
  float far=smoothstep(6.,34.,vD),light=clamp(core*(.22+.36*vB+.16*vB*far)*run+exp(-o*o*mix(16.,9.,far))*(1.-x)*(.09+.17*vB+.18*vB*far)+glint*vB*.25*core,0.,1.);
  float dark=at(-.46,.25)*(1.-x)*(.40+.45*vB)*(1.-.7*uNight)*(1.-light)*(.12+.88*far),a=light+dark;
  c=(c*light+(uSky*.24+uGround*.08)*dark)/max(a,.0001);
- a*=vA*(1.-hazeAt(vD)*.30);gl_FragColor=vec4(c,clamp(a,0.,1.));`+OUT+'}';
+ a*=vA*(1.-hazeAt(vD)*.30)*(1.-.14*uNight);gl_FragColor=vec4(c,clamp(a,0.,1.));`+OUT+'}';
 const DRIFT_V=LIT+`uniform vec2 uView;uniform vec3 uP[4];uniform float uWay;attribute vec4 aL;attribute vec4 aS;attribute vec4 aM;varying vec2 vU;varying float vA,vD,vF;
 vec3 bez(float t){float u=1.-t;return uP[0]*u*u*u+uP[1]*3.*u*u*t+uP[2]*3.*u*t*t+uP[3]*t*t*t;}
 void main(){vec3 p;float alpha,size=aM.y,turn;
