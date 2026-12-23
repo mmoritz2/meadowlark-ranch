@@ -34,8 +34,9 @@ export function createBoutiqueTrails({THREE:T,scene,kit:Q,groundH}){
   if(!kind){if(on){for(const r of built.values())r.mesh.visible=false;on=false;}return;}
   const rec=build(kind),d=rec.d,sp=Math.abs(o.speed),moving=o.riding&&sp>(d.wings||d.blink?.6:2.2);
   if(moving&&dt>0){acc=Math.min(10,acc+dt*d.rate*(calm?.35:1)*(d.wings?1:Math.min(1.5,.45+sp/9)));while(acc>=1){acc--;emit(rec,o);}}
-  let any=false;const wind=.18+.12*Math.sin(time*.4);
-  for(let i=0;i<rec.P.length;i++){const p=rec.P[i],live=p.t<p.life;if(live){any=true;p.t+=dt;const f=p.t/p.life,drag=Math.exp(-dt*1.6);p.vx=p.vx*drag+wind*dt*.7;p.vz=p.vz*drag+wind*dt*.35;p.vy+=(d.fall-p.vy)*Math.min(1,dt*1.5);
+  let any=false;   // one that has faded is folded away once and then costs nothing until it is needed again
+  const wind=.18+.12*Math.sin(time*.4);
+  for(let i=0;i<rec.P.length;i++){const p=rec.P[i],live=p.t<p.life;if(!live&&p.gone)continue;p.gone=!live;if(live){any=true;p.t+=dt;const f=p.t/p.life,drag=Math.exp(-dt*1.6);p.vx=p.vx*drag+wind*dt*.7;p.vz=p.vz*drag+wind*dt*.35;p.vy+=(d.fall-p.vy)*Math.min(1,dt*1.5);
      if(d.wander){p.vx+=Math.sin(time*2.1+p.ph)*d.wander*dt*2.2;p.vz+=Math.cos(time*1.7+p.ph*1.7)*d.wander*dt*2.2;p.vy+=Math.sin(time*2.9+p.ph*2.3)*d.wander*dt*1.5;}
      if(d.follow&&o.riding){const dx=o.x-p.x,dz=o.z-p.z,q2=Math.hypot(dx,dz);if(q2>1.6){const k=d.follow*Math.min(4,q2)*dt*1.8;p.vx+=dx/q2*k*Math.max(1,sp*.6);p.vz+=dz/q2*k*Math.max(1,sp*.6);}}
      p.x+=(p.vx+(d.spin?Math.sin(time*2.4+p.ph)*.32:0))*dt;p.z+=(p.vz+(d.spin?Math.cos(time*2.0+p.ph)*.32:0))*dt;p.y+=p.vy*dt;const g=groundH(p.x,p.z)+.02;if(p.y<g){p.y=g;p.vx*=.8;p.vz*=.8;}

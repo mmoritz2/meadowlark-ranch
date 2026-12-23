@@ -10,9 +10,9 @@
    G.boutique = {items, cats, item, owned, worn, price, buy, use, off, place, row, wear}. */
 import {BOUTIQUE,BOUTIQUE_CATS,boutiqueItem,inBoutiqueCat,wearSlot} from '../boutique-catalog.mjs?v=boutique-2';
 import {createBoutiqueKit} from '../boutique-kit.js?v=boutique-1';
-import {registerBoutiqueDecor} from '../boutique-decor.js?v=boutique-2';
+import {registerBoutiqueDecor} from '../boutique-decor.js?v=boutique-3';
 import {createBoutiqueWear} from '../boutique-wear.js?v=boutique-3';
-import {createBoutiqueTrails} from '../boutique-trails.js?v=boutique-1';
+import {createBoutiqueTrails} from '../boutique-trails.js?v=boutique-2';
 import {createBoutiqueFrames} from '../boutique-frames.js?v=boutique-1';
 import {createKeepAsking,again} from '../keep-asking.mjs?v=kept-1';
 
@@ -106,7 +106,7 @@ export function install(G){
  function layLight(){for(const o of(G.ranchSys&&G.ranchSys.decorObjs)||[])if(o.g&&boutiqueItem(o.d.t))decor.drape(o.g,W.groundH);for(const m of built){if(m.parent&&m.parent.parent)decor.drape(m,W.groundH);else if(m.parent)built.delete(m);}}
  /* sails, water and flames that are standing near enough to see */
  let sails=[],sailT=0;
- function animate(dt,t){sailT-=dt;if(sailT<0){sailT=2;sails=[];const b=(fresh().land||{}).b||{};if(Object.values(b).some(x=>x.t==='bq_windmill'))scene.traverse(o=>{if(o.name==='Boutique | turning sails')sails.push(o);});}for(const o of sails)o.rotation.z+=dt*.55;decor.materials.flame.uniforms.time.value=t;wear.tick(dt,t);}
+ function animate(dt,t){sailT-=dt;if(sailT<0){sailT=2;sails=[];for(const m of built)if(m.parent&&m.parent.parent)m.traverse(o=>{if(o.name==='Boutique | turning sails')sails.push(o);});}for(const o of sails)o.rotation.z+=dt*.55;decor.materials.flame.uniforms.time.value=t;wear.tick(dt,t);}
 
  /* ---- the shop shelf ---- */
  /* a picture that is lost on the way: a tied parcel stands in its place, and the picture slips in when it comes */

@@ -30,17 +30,17 @@ export function registerBoutiqueDecor({art,kit:Q}){
  /* warm light on the ground under a lamp: one shared card, faded in after sunset by setNight() */
  const poolTex=(()=>{const c=Q.canvas(128),x=c.getContext('2d'),g=x.createRadialGradient(64,64,2,64,64,63);for(const[at,a]of[[0,.80],[.12,.62],[.28,.36],[.48,.16],[.70,.05],[.88,.01],[1,0]])g.addColorStop(at,'rgba(255,206,150,'+a+')');x.fillStyle=g;x.fillRect(0,0,128,128);return Q.texture(c,true,false);})();
  const pool=new T.MeshBasicMaterial({name:'Boutique | lamplight on the ground',map:poolTex,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,fog:true});
- let nightK=-1;
+ let nightK=-1,drawn=false;   // by day the cards are not drawn at all, once their small shader has been made ready
  /* the scanned street lamp's own glass is all but opaque; these panes let its bulb be seen and warm up with it */
  const panes=new T.MeshStandardMaterial({name:'Boutique | lamp panes',color:'#e8dcc0',roughness:.18,metalness:0,transparent:true,opacity:.42,depthWrite:false,emissive:'#ffb45a',emissiveIntensity:0});panes.userData.shared=true;
- function setNight(k){k=Math.max(0,Math.min(1,k));if(Math.abs(k-nightK)<.01)return;nightK=k;pool.opacity=k*.40;bulb.emissiveIntensity=.55+k*2.4;panes.emissiveIntensity=k*.85;paper.forEach(m=>{m.emissiveIntensity=.10+k*.95;});windowGlow.emissiveIntensity=.18+k*1.5;}
+ function setNight(k){k=Math.max(0,Math.min(1,k));pool.visible=k>0||!drawn;if(Math.abs(k-nightK)<.01&&(k>0||!nightK))return;nightK=k;pool.opacity=k*.40;bulb.emissiveIntensity=.55+k*2.4;panes.emissiveIntensity=k*.85;paper.forEach(m=>{m.emissiveIntensity=.10+k*.95;});windowGlow.emissiveIntensity=.18+k*1.5;}
  const windowGlow=Q.plain('lamplit window','#e9c98c',.35,0,{emissive:'#ffb65e',emissiveIntensity:.4});
  const paper=['#e9ddc2','#d9a9a0','#a9bfae','#e2c48e','#b3b8d0'].map(c=>{const m=new T.MeshStandardMaterial({name:'Boutique | paper lantern linen',color:c,roughness:.95,emissive:c,emissiveIntensity:.2,side:T.DoubleSide});return m;});
  const ground=(b,r,x=0,z=0,y=.05)=>{const n=Math.min(14,Math.max(4,Math.ceil(r*4)));return b.mesh(new T.PlaneGeometry(r*2,r*2,n,n),pool,x,y,z,[-PI/2,0,0],null,false);};
  /* the card above is flat and hills are not: lay each placed one over the ground it stands on, again when it is moved.
     A card that lies on a building's raised floor stays on the floor */
  const flat=new WeakMap(),laid=new WeakMap(),at=new T.Vector3(),back=new T.Matrix4();
- function drape(root,groundH){root.traverse(o=>{if(!o.isMesh||o.material!==pool)return;o.castShadow=o.receiveShadow=false;o.updateWorldMatrix(true,false);const e=o.matrixWorld.elements,key=[0,2,8,10,12,13,14].map(i=>e[i].toFixed(2)).join();if(laid.get(o)===key)return;
+ function drape(root,groundH){root.traverse(o=>{if(!o.isMesh||o.material!==pool)return;o.castShadow=o.receiveShadow=false;if(!drawn)o.onAfterRender=()=>{drawn=true;};o.updateWorldMatrix(true,false);const e=o.matrixWorld.elements,key=[0,2,8,10,12,13,14].map(i=>e[i].toFixed(2)).join();if(laid.get(o)===key)return;
   if(!flat.has(o))flat.set(o,o.geometry);else o.geometry.dispose();const g=flat.get(o).clone(),P=g.attributes.position;back.copy(o.matrixWorld).invert();
   for(let i=0;i<P.count;i++){at.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(at.y-e[13]>.2)continue;at.y=groundH(at.x,at.z)+.06;at.applyMatrix4(back);P.setXYZ(i,at.x,at.y,at.z);}
   P.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;laid.set(o,key);});}
