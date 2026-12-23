@@ -29781,6 +29781,7 @@ class WebGLRenderer {
 		// Programs for objects that have not been drawn yet (program-warmup.mjs). Only starts
 		// them: nothing here waits for the driver.
 		this.upcoming = null;
+		let _lightsOnly = false;
 
 		function startUpcoming( scene, camera, upcoming ) {
 
@@ -30065,7 +30066,10 @@ class WebGLRenderer {
 
 			this.info.render.frame ++;
 
+			// Meadowlark: a hidden frame that only starts programs (quiet-start.mjs) needs the lights, but draws nothing.
+			_lightsOnly = _this.upcoming !== null && _this.upcoming.scene === scene && _this.upcoming.only === true;
 			projectObject( scene, camera, 0, _this.sortObjects );
+			_lightsOnly = false;
 
 			currentRenderList.finish();
 
@@ -30201,6 +30205,10 @@ class WebGLRenderer {
 						currentRenderState.pushShadow( object );
 
 					}
+
+				} else if ( _lightsOnly === true ) {
+
+					// nothing to draw
 
 				} else if ( object.isSprite ) {
 
@@ -44339,6 +44347,12 @@ class FileLoader extends Loader {
 					}
 
 					const callbacks = loading[ url ];
+
+					// Meadowlark: when nobody counts the bytes, let the browser collect the whole file beside the page.
+					// Read piece by piece, every piece waits for a free moment of a page that is busy building the world.
+
+					if ( ! callbacks.some( callback => callback.onProgress ) ) return response;
+
 					const reader = response.body.getReader();
 
 					// Nginx needs X-File-Size check

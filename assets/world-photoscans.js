@@ -199,9 +199,15 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     depth.onBeforeCompile=deform;depth.customProgramCacheKey=()=> 'photoscan-foliage-depth-v1';
     mat.userData.scanDepth=depth;
   }
+  // Files are asked for together and used one after the other in the same order as ever.
+  const asked=new Map();
+  function ask(id){
+    if(!asked.has(id)){const file=loader.loadAsync('./assets/models/world/realism/'+id+'.glb'+(id==='upright_broadleaf_01'?'?v=full-crown-2':''));file.catch(()=>asked.delete(id));asked.set(id,file);}
+    return asked.get(id);
+  }
   async function load(id){
     if(loaded.has(id))return loaded.get(id);
-    const asset=await loader.loadAsync('./assets/models/world/realism/'+id+'.glb'+(id==='upright_broadleaf_01'?'?v=full-crown-2':''));
+    const asset=await ask(id);
     asset.scene.updateMatrixWorld(true);
     if(id==='island_tree_01')asset.scene.traverse(o=>{if(o.isMesh&&o.material.name==='island_tree_01_leaves'){
       (state.leafSurfaces??={})[id]=applyIslandLeafSurfaces(THREE,o.geometry);
@@ -250,6 +256,8 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
   let treeMeshes=[],treeCards=[];
   async function installTrees(){
     const catalog=await fetch('./assets/models/world/realism/tree-impostors.json?v=pine-photo-island-1-island-matched-normal-1').then(r=>{if(!r.ok)throw Error('Tree view catalog unavailable');return r.json();});
+    const textureLoader=new THREE.TextureLoader(),views=new Map(catalog.trees.map(m=>[m,Promise.all([m.views,m.normals].map(v=>textureLoader.loadAsync('./assets/models/world/realism/'+v.file+'?v='+v.sha256)))]));
+    for(const pair of views.values())pair.catch(()=>{});
     const broad=await load('tree_small_02'),pine=await load('fir_sapling_medium'),mature=await load('pine_tree_01'),leafy=await load('island_tree_01'),woodland=await load('jacaranda_tree');
     const specs=[['tree_small_02',-1,broad,'broadleaf'],
       ...pine.children.map((root,i)=>['fir_sapling_medium',i,root,'pine-'+i]),
@@ -455,13 +463,18 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     }
     // Mix upright crowns with the resident young/mature trees, sharing the
     // existing detailed-tree budget and matching eight-view lighting/depth.
+    const woodReach=new Map();   // the widest wood point of each source, looked for once
     function edgeWoodRadius(source,height){
-      const scale=height/source.meta.sourceHeight;let radius=0;
-      for(const part of source.parts)if(!/leaves|twig/.test(part.mat.name)){
-        const p=part.geo.attributes.position;
-        for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getX(i),p.getZ(i))*scale);
+      let radius=woodReach.get(source);
+      if(radius===undefined){
+        radius=0;
+        for(const part of source.parts)if(!/leaves|twig/.test(part.mat.name)){
+          const p=part.geo.attributes.position;
+          for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getX(i),p.getZ(i)));
+        }
+        woodReach.set(source,radius);
       }
-      return radius;
+      return radius*(height/source.meta.sourceHeight);
     }
     function edgeFootClear(x,z,r){
       if(!clear(x,z,2.6)||cottonwoodReserved(x,z,r+1)||coldWoodlandWeights(x,z).weight>.08)return false;
@@ -573,12 +586,11 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     }
     state.villageEvergreens=await installVillageEvergreens(G,COTTONWOOD_TREES,wind);
     state.villageTrees=COTTONWOOD_TREES;
-    const textureLoader=new THREE.TextureLoader();
     // Load all views before hiding any original tree. Missing data leaves the
     // existing forest intact, instead of empty silhouettes during a slow load.
     for(const source of variants){
       const m=source.meta;
-      const [atlas,normals]=await Promise.all([textureLoader.loadAsync('./assets/models/world/realism/'+m.views.file+'?v='+m.views.sha256),textureLoader.loadAsync('./assets/models/world/realism/'+m.normals.file+'?v='+m.normals.sha256)]);
+      const [atlas,normals]=await views.get(m);
       atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=8;normals.colorSpace=THREE.NoColorSpace;normals.anisotropy=4;
       source.impostor={THREE,albedo:atlas,normals,width:m.width,height:m.height,bottom:m.bottom,normalProfile:m.normalProfile};
       source.card=treeImpostor({...source.impostor,pasturePaletteDay,daylightLeaf:source.parts.some(p=>isSummerLeafMaterial(p.mat.name))});
@@ -1085,7 +1097,9 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     state.distantTrees=trees.filter(activeWorldTree).length-selected.length;
   }
   state.ready=(async()=>{
-    await H.arrivalReady;
+    // After every package has taken its place, but no longer after the horse: the picture stays up until both are there.
+    await null;
+    for(const id of ['rock_moss_set_01','tree_small_02','fir_sapling_medium','pine_tree_01','island_tree_01','jacaranda_tree','upright_broadleaf_01','pine_sapling_small','dead_tree_trunk_02','rock_face_02','namaqualand_cliff_02'])ask(id);
     for(const install of [installRocks,installTrees,installWillows,installOak,installDeadwood,installForestFloor,installRockFaces]){
       try{await install();}catch(e){state.errors.push(e.message);console.warn('World scan unavailable:',e);}
       finally{if(install===installTrees&&!edge.settled)finishEdge({trees:[],plants:[],failed:true,error:state.errors.at(-1)||'tree setup incomplete',physicsReady:false,artOnly:true});}

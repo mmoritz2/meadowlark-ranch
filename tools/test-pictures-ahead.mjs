@@ -1,0 +1,42 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {inflateSync} from 'node:zlib';
+globalThis.HTMLImageElement=class{constructor(url,w=2048,h=w){this.src=this.currentSrc=url;this.complete=true;this.naturalWidth=this.width=w;this.naturalHeight=this.height=h;}};
+const {createPicturesAhead,texturesOf,SAMPLE,PICTURES_AHEAD}=await import('../assets/pictures-ahead.mjs');
+function setup({bytes=[...SAMPLE[1],...SAMPLE[0]]}={}){
+ let t=0;const props=new WeakMap(),uploads=[],asked=[],get=o=>{let p=props.get(o);if(!p)props.set(o,p={});return p;};
+ const gl=new Proxy({readPixels:(...a)=>a.at(-1).set(bytes)},{get:(o,k)=>o[k]??(/^[A-Z_0-9]+$/.test(String(k))?String(k):()=>({}))});
+ const renderer={capabilities:{maxTextureSize:4096},properties:{get},getContext:()=>gl,state:{bindTexture(){},bindFramebuffer(){},unbindTexture(){}},initTexture(x){uploads.push([x,x.image,x.flipY]);get(x).__version=x.version;get(x.source).__version=x.source.version;}};
+ const worker={postMessage:m=>asked.push(m),terminate(){this.over=true;}},a=createPicturesAhead({renderer,worker,now:()=>t});
+ const answer=(m,more={})=>{const picture={width:2048,closed:0,close(){this.closed++;}};worker.onmessage({data:{id:m.id,picture,...more}});return picture;};
+ const texture=(url,size)=>{const source={data:new HTMLImageElement(url,size),version:1};return {isTexture:true,isRenderTargetTexture:false,version:1,flipY:true,source,get image(){return this.source.data;}};};
+ const scene={visible:true,parent:null},wear=(...ts)=>{const material={map:ts[0]},object={visible:true,parent:scene};get(material).uniforms={extra:{value:ts.slice(1)}};return {material,object};};
+ return {a,renderer,worker,asked,uploads,answer,texture,wear,get,go:ms=>t+=ms};
+}
+test('the sample picture really holds the bytes the browser is asked to give back',()=>{
+ const s=readFileSync(new URL('../assets/pictures-ahead.mjs',import.meta.url),'utf8').match(/base64,([^']+)'/)[1],png=Buffer.from(s,'base64');let at=8,data=null;while(at<png.length){const n=png.readUInt32BE(at),k=png.toString('latin1',at+4,at+8);if(k==='IDAT')data=png.subarray(at+8,at+8+n);at+=12+n;}
+ assert.deepEqual([...inflateSync(data)],[0,...SAMPLE[0],0,...SAMPLE[1]]);
+});
+test('a texture is uploaded from the worker, keeps its own picture, and every handed-over picture is let go',()=>{
+ const s=setup(),t=s.texture('https://x/a.webp'),u=s.texture('https://x/b.webp');assert.equal(s.asked.length,1,'only the sample first');s.a.add([s.wear(t,u)]);s.a.update(true);assert.equal(s.asked.length,1);assert.equal(s.a.state.left,3);
+ assert.equal(s.answer(s.asked[0]).closed,1);assert.equal(s.a.state.trusted,true);assert.equal(s.asked.length,3);assert.deepEqual([s.asked[1].url,s.asked[1].flip],['https://x/a.webp',true]);
+ const own=t.image,p=s.answer(s.asked[1]);assert.equal(s.uploads[0][0],t);assert.equal(s.uploads[0][1],p);assert.equal(s.uploads[0][2],true,'the settings three.js knows the upload by stay the same');assert.equal(t.image,own);assert.equal(p.closed,1);assert.equal(s.a.state.left,1);
+ s.answer(s.asked[2]);assert.equal(s.a.state.left,0);s.a.add([s.wear(t,u)]);s.a.update(true);assert.equal(s.asked.length,3,'never twice');
+});
+test('a browser that changes the bytes is left alone',()=>{
+ const s=setup({bytes:[...SAMPLE[0],...SAMPLE[1]]});s.a.add([s.wear(s.texture('https://x/a.webp'))]);s.a.update(true);s.answer(s.asked[0]);assert.deepEqual([s.a.state.on,s.a.state.left,s.uploads.length,s.asked.length,s.worker.over],[false,0,0,1,true]);
+ const n=createPicturesAhead({renderer:s.renderer,worker:null});n.add([s.wear(s.texture('https://x/a.webp'))]);n.update(true);assert.deepEqual([n.state.on,n.state.left],[false,0]);
+});
+test('small, hidden, missing and already drawn pictures are left to the first draw',()=>{
+ const s=setup();s.answer(s.asked[0]);const small=s.texture('https://x/s.webp',64),drawn=s.texture('https://x/d.webp'),late=s.texture('https://x/l.webp'),far=s.wear(s.texture('https://x/h.webp'));s.get(drawn).__version=1;late.version=0;far.object.visible=false;
+ s.a.add([s.wear(small,drawn,late),far]);s.a.update(true);assert.equal(s.asked.length,1);assert.equal(s.a.state.left,0,'the start does not wait for them');
+ late.version=1;far.object.visible=true;s.a.update(true);assert.deepEqual(s.asked.slice(1).map(m=>m.url),['https://x/l.webp','https://x/h.webp']);
+});
+test('a texture that was changed meanwhile is not overwritten',()=>{
+ const s=setup();s.answer(s.asked[0]);const t=s.texture('https://x/a.webp');s.a.add([s.wear(t)]);s.a.update(true);t.version=2;const p=s.answer(s.asked[1]);assert.deepEqual([s.uploads.length,s.a.state.late,p.closed],[0,1,1]);
+});
+test('at most four unpacked pictures at once behind the curtain, one now and then in the ride',()=>{
+ const s=setup();s.answer(s.asked[0]);const ts=Array.from({length:9},(_,i)=>s.texture('https://x/'+i));s.a.add([s.wear(...ts)]);s.a.update(true);assert.equal(s.asked.length-1,PICTURES_AHEAD.atOnce);
+ for(let i=1;i<=4;i++)s.a.update(false);for(const m of s.asked.slice(1))s.answer(m);const n=s.asked.length;s.a.update(false);s.go(PICTURES_AHEAD.rideEvery+1);s.a.update(false);s.a.update(false);assert.ok(s.asked.length-n<=1);
+});
+test('all textures of a surface are found: its own, lists, and those of its compiled program',()=>{
+ const t=n=>({isTexture:true,n});assert.deepEqual([...texturesOf({map:t(1),list:[t(2),3],color:{}},{a:{value:t(4)},b:{value:[t(5)]},c:{value:null},d:null})].map(x=>x.n),[1,2,4,5]);
+});
