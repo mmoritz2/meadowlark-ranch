@@ -7,7 +7,7 @@
    the club ladder promises. Everything runs inside install(G); nothing at import time.
    See assets/features/index.js for the contract this file is written against. */
 import {firstToday} from '../season-calendar.mjs?v=real-seasons-1';
-import {nextWage} from '../kept-dates.mjs?v=kept-dates-1';
+import {nextWage} from '../kept-dates.mjs?v=kept-dates-2';
 export const id='account-economy';
 export function install(G){
  const {$,toast}=G, S=G.save, M=G.money, T=G.tables, U=G.ui, X=G.xp;

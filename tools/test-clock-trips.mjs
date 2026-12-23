@@ -60,6 +60,13 @@ test('wages: each week pays its whole wage once, whatever the clock does',()=>{
  g.on(2026,12,22,20);assert.equal(kept.nextWage(g.get()),null);g.do(s=>g.P.addSP(s,150,'x'));g.on(2027,1,5,20);const rest=g.wage();assert.deepEqual([rest.c,rest.g,rest.k,rest.more],[600,2,0,true],'a better week pays only what is missing');
  const c=g.purse();for(let i=0;i<5;i++){g.on(2027,1,5);g.wage();g.on(2026,12,23);g.wage();}const won=g.purse()[0]-c[0];assert.equal(won,300,'one new day in five trips: its streak gift (100) and its calendar square (200), no wages');
 });
+test('many weeks visited ahead of time: every one of them pays when it has really come',()=>{
+ const g=ranch();g.on(2026,12,1);const weeks=[];
+ for(let i=12;i>0;i--){const d=new Date(2026,11,1+7*i,12);g.on(d.getFullYear(),d.getMonth()+1,d.getDate());g.do(s=>g.P.addSP(s,60,'x'));weeks.push(g.get().wk.week);g.on(2026,12,1);}
+ assert.equal(g.wage().c,200,'the quiet week she left');assert.equal(g.wage(),null,'none of the others is over yet');assert.equal(Object.values(g.get().wks).filter(w=>w.open).length,12,'none is forgotten');g.on(2027,4,1);
+ const paid=[];for(let w;(w=kept.nextWage(g.get()));){const r=g.wage();paid.push([w.week,r.c]);}
+ assert.deepEqual(paid.map(x=>x[0]).sort(),[...new Set(weeks)].sort());assert(paid.every(x=>x[1]===490),JSON.stringify(paid));
+});
 test('a wage that was not collected waits, also behind a newer one',()=>{
  const g=ranch();g.on(2026,12,22);g.do(s=>g.P.addSP(s,300,'x'));g.on(2026,12,29);g.do(s=>g.P.addSP(s,60,'x'));let s=g.on(2027,1,5);
  assert.equal(s.wkLast.week,'2026-51');assert.deepEqual(s.wkOwed.map(w=>w.week),['2026-50']);assert.equal(g.wage().c,490);assert.equal(g.wage().c,1440);assert.equal(g.wage(),null);

@@ -105,7 +105,8 @@ export function turnWeek(s,week,payout,ending){
  delete shelf[old.week];shelf[old.week]={...old,open:1};
  for(const k in shelf)if(shelf[k].open&&weekNo(k)<weekNo(week)){const {open,...w}=shelf[k];shelf[k]=w;owe(s,w,payout);}
  const {open,...back}=shelf[week]||emptyWeek(week);delete shelf[week];s.wk=back;
- const all=Object.keys(shelf);while(all.length>8)delete shelf[all.shift()];
+ // eight that are over are enough; a week that has not come yet still has its wages to pay, so it stays (up to forty)
+ for(const [ahead,most] of [[false,8],[true,40]]){const list=Object.keys(shelf).filter(k=>!!shelf[k].open===ahead);while(list.length>most)delete shelf[list.shift()];}
  return ended;
 }
 /* The next wage to collect, or null: last week's first, then the older ones. */
