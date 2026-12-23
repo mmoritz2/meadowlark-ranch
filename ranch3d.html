@@ -779,6 +779,7 @@ import {initGameHero,artistGroomFacade,heroGroomFacade,startGameHeroJump,tickGam
 import {createNativeRiderBridge,createNativeTackModes} from './assets/native-rider.js?v=mount-frame-reins-20261008';
 import {createIronFeet} from './assets/dragon-rider-feet.js?v=dragon-horse-5';
 import {createMountedSteering} from './assets/mounted-steering.mjs?v=riding-foundation-1';
+import {createAirMoves,makeAirTrick} from './assets/air-tricks.mjs?v=air-tricks-1';
 import {sampleMountedSeat,mountedHorseBank} from './assets/horse-riding-pose.mjs?v=riding-foundation-1';
 import {renderPixelRatio} from './assets/render-budget.js?v=riding-stability-1';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -7001,6 +7002,7 @@ function driveRider(sp,tm,dt){   // live seat: fold, posting, hands, feet in the
    R.pose.rise=R._post*beat*0.115+R._air*(bareback?.025:.20)+(moving?0:Math.sin((tm||0)*1.5)*0.006);
    R.pose.lean=0.05+0.17*t+0.62*R._air+R._post*beat*0.16+breath+em+pat*0.13;
    R.pose.side=R._turn*0.13+(moving?Math.sin(ph*0.5)*0.018:Math.sin((tm||0)*0.6)*0.012);
+    const air=RIG.nativeAir;if(air?.active){R.pose.lean+=(.62-R.pose.lean*.35)*air.lean;R.pose.rise*=1-air.lean;R._look*=1-air.lean;}   // down over the neck in a trick or a dive, hands on the reins
   }
   R.pose.head=R._look*(1-pat*0.6);   // patting, she is looking at him, not down the arena
   R._ik=true;
@@ -13910,10 +13912,14 @@ $('flyBtn').onclick=()=>setFlying(player.landing||!player.flying);
  bb.addEventListener('touchstart',on,{passive:false}); addEventListener('touchend',off);
  addEventListener('blur',()=>{off();keys.KeyB=false;});}
 // aerial tricks (barrel roll / spin / flip) — only while flying or airborne
+// What the winged ones do with wings, legs and rider meanwhile, and in a dive: assets/air-tricks.mjs; rig.nativeAir carries it to them.
+const airMoves=createAirMoves(),_airA=new THREE.Vector3(),_airB=new THREE.Vector3();
 function startTrick(type){
  if(player.trick) return;
  if(!player.flying && !((player.y||0)>1.2)) return;
- player.trick={type,t:0,dur:type==='spin'?0.62:type==='flip'?0.95:0.55,dir:type==='spin'?1:(Math.random()<0.5?1:-1)};
+ // Great wings need their time: they are drawn in for the turn and catch the air after it. Whoever has none to draw in turns as before.
+ player.trick=player.flying&&RIG.attachedTo===player.mesh&&RIG.nativeFantasy?.pair?makeAirTrick(type)
+  :{type,t:0,dur:type==='spin'?0.62:type==='flip'?0.95:0.55,dir:type==='spin'?1:(Math.random()<0.5?1:-1)};
  try{sJump();}catch(e){}
  toast(type==='roll'?'🌀 Barrel roll!':type==='spin'?'💫 Spin!':'🔄 Flip!');
 }
@@ -14158,6 +14164,7 @@ function tickWorld(stepSeconds){
   // The pegasus glides down as well, quicker than a dragon and slowly over the last metres, so his legs can reach for the ground.
   const softLanding=nativeCap?.softLanding||!!RIG.heroMotion?.setFlight;
   player.y+=nativeCap?.softLanding?THREE.MathUtils.clamp(altitudeStep,-5*dt,7*dt):softLanding?Math.max(altitudeStep,-9*dt):altitudeStep;
+  if(player.trick?.air&&player.y<1.6)player.y=Math.max(player.y,Math.min(1.6,oldAltitude+5*dt));   // the first stroke of a trick makes room for it over the ground
   const flightGround=groundH(player.pos.x,player.pos.z);
   const safeAltitude=solidWorld.limitVertical(player.pos.x,player.pos.z,flightGround+oldAltitude+.38,flightGround+player.y+.38,2.3,.55)-flightGround-.38;
   if(Math.abs(safeAltitude-player.y)>.001){player.y=Math.max(0,safeAltitude);player.flyAlt=player.y;}
@@ -14233,6 +14240,8 @@ function tickWorld(stepSeconds){
  player.amp+=(targetAmp-player.amp)*Math.min(1,dt*6);
  const grounded=player.y<=0;
  animateHorse(player.parts,player.phase,player.amp,gait,grounded,t,0,dt);
+ if(player.trick?.air)player.trick.t+=dt;
+ RIG.nativeAir=airMoves.step(dt,{trick:player.trick,flying:player.flying&&!player.onFoot,climb:player.climbInput||0,altitudeM:player.y||0,landing:!!player.landing});
  driveRig(sp,grounded,t,dt);   // gait for the generated rigged mount (if attached)
  const ridingTravel=ridingTravelCredit(ridingTravelStart,ridingTravelEnd,{dt,mountId:myHorses[rideIdx]?.id,onFoot:!!player.onFoot,flying:!!player.flying,vehicle:!!G.worldPkg?.vehicle?.(),locked:!!ridingIntent.locked,grounded:player.y<=0&&(!nativeCap?.native||RIG.heroMotion?.state?.grounded===true),native:!!nativeCap?.native,gait:RIG.heroMotion?.state?.gait});
  G.horse.frameTravel=ridingTravel; // immutable current-frame metrics for riding rewards
@@ -14244,7 +14253,7 @@ function tickWorld(stepSeconds){
  const bob=RIG.heroMotion?0:Math.pow(Math.sin(player.phase),2)*0.075*Math.min(1,sp/4);
  player.landT=Math.max(0,(player.landT||0)-dt);
  const landDip=!RIG.heroMotion&&player.landT>0?Math.sin((player.landT/0.22)*Math.PI)*0.07:0;
- player.mesh.position.set(player.pos.x,gy+(RIG.heroMotion&&!player.flying?RIG.heroJumpExtra:player.y)+(player.flying&&RIG.nativeFantasy?.heave||0)+bob-landDip+(RIG.emote&&!RIG.emote.native?EMOTES[RIG.emote.type].lift*emEnv(RIG.emote):0),player.pos.z);
+ player.mesh.position.set(player.pos.x,gy+(RIG.heroMotion&&!player.flying?RIG.heroJumpExtra:player.y)+(player.flying&&RIG.nativeFantasy?.heave||0)+airMoves.air.lift+bob-landDip+(RIG.emote&&!RIG.emote.native?EMOTES[RIG.emote.type].lift*emEnv(RIG.emote):0),player.pos.z);
  player.mesh.rotation.y=player.heading;
  if(player.parts&&player.parts.shadowM)player.parts.shadowM.material.opacity=Math.max(0.06,1-player.y/9);
  const ahead=groundH(player.pos.x+dx*1.4,player.pos.z+dz*1.4);
@@ -14253,13 +14262,19 @@ function tickWorld(stepSeconds){
  const rock=!RIG.heroMotion&&sp>7&&grounded?Math.sin(player.phase)*0.045:0;
  const jumpPitch=player.flying?(RIG.nativeLandingPose?0:RIG.heroMotion?.flightPitch?.(player.climbInput||0,player.y||0,RIG.nativeLanding)??(player.climbInput||0)*-0.2):(player.y>0?THREE.MathUtils.clamp(-player.vy*0.026,-0.24,0.26):0);
  const pPrev=Number.isFinite(player.pitchSm)?player.pitchSm:0;
- const pitchTgt=player.flying&&!RIG.nativeLandingPose?jumpPitch:(slope*0.7+jumpPitch);
+ const pitchTgt=player.flying&&!RIG.nativeLandingPose?jumpPitch+(RIG.nativeFantasy?.pair?.12*airMoves.air.dive-.10*airMoves.air.brake:0):(slope*0.7+jumpPitch);
  player.pitchSm=pPrev+(pitchTgt-pPrev)*Math.min(1,dt*6);
  player.mesh.rotation.x=player.pitchSm+rock+(RIG.emote&&!RIG.emote.native?EMOTES[RIG.emote.type].pitch*emEnv(RIG.emote):0);
  const tPrev=Number.isFinite(player.turnSm)?player.turnSm:0;
  player.turnSm=tPrev+(turn-tPrev)*Math.min(1,dt*5);
  player.mesh.rotation.z=mountedHorse?-mountedHorseBank({speed:player.speed,yawRate}):-player.turnSm*(player.flying&&!RIG.nativeLandingPose?0.4:Math.min(1,sp/8)*0.16);
- if(player.trick){const tr=player.trick;tr.t+=dt;const pr=Math.min(1,tr.t/tr.dur);
+ if(player.trick?.air){const tr=player.trick,air=airMoves.air,ang=(air.angle+air.swing)*tr.dir,own=(RIG.nativeOwnEyes||inVR?0:1.28)*player.mesh.scale.y;
+  // It turns round the middle of its own body, not round its hooves (seen through the rider's eyes the ground keeps still, as before).
+  _airA.set(0,own,0).applyQuaternion(player.mesh.quaternion);
+  player.mesh.rotation[tr.type==='roll'?'z':tr.type==='spin'?'y':'x']+=ang;
+  player.mesh.position.add(_airA).sub(_airB.set(0,own,0).applyQuaternion(player.mesh.quaternion));
+  if(tr.t>=tr.dur)player.trick=null;}
+ else if(player.trick){const tr=player.trick;tr.t+=dt;const pr=Math.min(1,tr.t/tr.dur);
   const ez=pr<0.5?2*pr*pr:1-Math.pow(-2*pr+2,2)/2, ang=ez*Math.PI*2*tr.dir;
   if(tr.type==='roll')player.mesh.rotation.z+=ang; else if(tr.type==='spin')player.mesh.rotation.y+=ang; else player.mesh.rotation.x+=ang;
   if(pr>=1)player.trick=null;}

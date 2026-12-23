@@ -431,7 +431,7 @@ export function tickNativeHorse(rig,speed,dt,turn=0){
  rig.nativeLandingPose=landingApproach;
  // Off the ground the body is still and only the legs swim; ground gaits come back a hand's breadth above it.
  const swimming=!!(motion.setFlight&&rig.nativeFlying&&!gaits.fly);
- motion.setFlight?.({flying:swimming,altitudeM:rig.nativeAltitude||0,landing:!!rig.nativeLanding,speedMps:actual},dt);
+ motion.setFlight?.({flying:swimming,altitudeM:rig.nativeAltitude||0,landing:!!rig.nativeLanding,speedMps:actual,turn,air:rig.nativeAir,wing:rig.nativeFantasy?.life?.pose},dt);
  if(rig.nativeFlying&&gaits.fly&&!landingApproach){gait='fly';record=gaits.fly;}
  else if(!swimming&&(actual>.02||turningInPlace)){
   const ground=Object.entries(gaits).filter(([key])=>key!=='fly'&&!key.endsWith('Right')).sort((a,b)=>a[1].nominalSpeedMps-b[1].nominalSpeedMps);
