@@ -7,11 +7,12 @@ import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
-import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,applyDragonHorseLook,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-6';
-import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-horse-6';
-import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-6';
+import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,applyDragonHorseLook,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-7';
+import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-horse-7';
+import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-7';
+import {TEAR,TEAR_ROWS,TEAR_SLOTS,WING_TEARS,tearFrame,wingTears} from '../assets/wing-tears.js?v=dragon-horse-7';
 import {DRAGON_VARIANTS,dragonProfiles} from '../assets/dragon-roster.js';
-import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-horse-6';
+import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-horse-7';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),ASSETS=path.join(ROOT,'assets'),read=f=>fs.readFileSync(path.join(ASSETS,f)),look=JSON.parse(read('models/dragon-look/manifest.json')),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const bin=(()=>{const b=read(look.file);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);})(),COUNTS={0:16159,1:2028,2:23514,3:13895,4:5092};
 const base={id:'black',nativeRoster:true,nativeKind:'horse',nativeBreed:true,bodyVertexCount:16159,hairVertexCount:23514,nativeVariant:{id:'black',meshes:[],coat:{file:'x'},groom:{equestrian:true}}};
@@ -96,6 +97,30 @@ test('the scales of the arm keep their size when it folds',()=>{
  const s=leatherWingShape('near'),P=new Float32Array(s.count*3),N=new Float32Array(s.count*3);s.solve(leatherWingPose({open:1,glide:1}),P,N);for(const v of [0,.1,.3,.6,.95])assert(Math.abs(s.chartV(v)-v)<1e-6);
  for(const ride of [0,1]){s.solve(leatherWingPose({open:0,ride}),P,N);let last=-1;for(let v=0;v<=1.0001;v+=.05){const c=s.chartV(v);assert(Number.isFinite(c)&&c>=last&&c<=1.0001,v+' '+c);last=c;}}
 });
+/* The tears of a wing, seen on the spread wing itself: where a place of a panel lies (metres). */
+const spreadWing=detail=>{const w=leatherWingShape(detail),P=new Float32Array(w.count*3),N=new Float32Array(w.count*3);w.solve(leatherWingPose({open:1,glide:1,ride:1}),P,N);const panels=[0,1,2,3].map(q=>{const at=new Map();for(let i=0;i<w.count;i++)if(w.kind[i]===WING_KIND.web&&Math.abs(w.seed[i]-(.13+q*.19))<1e-6){const k=w.along[i].toFixed(5)+' '+w.side[i].toFixed(5);if(!at.has(k))at.set(k,[w.side[i],w.along[i],P[i*3],P[i*3+1],P[i*3+2]]);}return [...at.values()];});
+ return (q,s,t)=>{const L=panels[q],S=[...new Set(L.map(p=>p[0]))].sort((a,b)=>a-b),T=[...new Set(L.map(p=>p[1]))].sort((a,b)=>a-b),cell=(A,v)=>{let i=0;while(i<A.length-2&&A[i+1]<=v)i++;return [A[i],A[i+1],(v-A[i])/(A[i+1]-A[i])];},[s0,s1,u]=cell(S,s),[t0,t1,v]=cell(T,t),get=(a,b)=>L.find(p=>p[0]===a&&p[1]===b);
+  const [a,b,c,d]=[get(s0,t0),get(s1,t0),get(s0,t1),get(s1,t1)];return [2,3,4].map(k=>(a[k]*(1-u)+b[k]*u)*(1-v)+(c[k]*(1-u)+d[k]*u)*v);};};
+test('tears: few, small, old, never beside a bone or the rider, another pattern for every dragon and every wing',()=>{
+ const at=spreadWing('near'),apart=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),count={},lists=[];assert.deepEqual(Object.keys(WING_TEARS).sort(),[...DRAGON_HORSE_KEYS].sort());
+ for(const [key,both] of Object.entries(WING_TEARS)){assert.equal(DRAGON_HORSE_PALETTES[key].tears,both);count[key]=0;for(const side of ['left','right']){const rows=both[side],of=k=>rows.filter(r=>r[0]===TEAR[k]);count[key]+=rows.length;lists.push(JSON.stringify(rows.map(r=>r.slice(0,7))));
+  assert.ok(of('notch').filter(r=>r[4]>.15).length<=3,`${key} ${side} long notches`);assert.ok(of('notch').length>=4&&of('notch').length<=6,`${key} ${side} notches`);assert.ok(of('hole').length>=2&&of('hole').length<=3,`${key} ${side} holes`);assert.ok(of('seam').length>=1&&of('seam').length<=2,`${key} ${side} seams`);
+  for(const r of rows){const [kind,panel,s,t,long,wide]=r,name=`${key} ${side} ${r}`,here=at(panel,s,t);
+   if(kind===TEAR.notch){assert.equal(t,1);assert.ok(long>=.02&&long<=.25&&wide<=.125,name);}else if(kind===TEAR.hole)assert.ok(long>=.03&&long<=.12&&wide>=.015&&wide<=.045&&wide<long*.6,name);else assert.ok(long>.15&&long<=.32,name);
+   // room to the bones on both sides, for the whole length
+   const F=tearFrame(r),top=kind===TEAR.notch?long:long/2;for(const y of [0,top]){const det=F[0]*F[3]-F[1]*F[2],x=(r[6]+F[4])*top*(y?1:0),ds=(x*F[3]-F[1]*y)/det,dt=(F[0]*y-F[2]*x)/det,p=at(panel,s+ds,Math.min(1,t+dt));for(const bone of panel===3?[0]:[0,1]){let near=9;for(let q=.3;q<=1.0001;q+=.02)near=Math.min(near,apart(p,at(panel,bone,Math.min(1,q))));assert.ok(near-wide/2>.10,name+' is '+near.toFixed(2)+' from a bone');}}
+   assert.ok(Math.hypot(here[0],here[1]-1.9,here[2]-.1)>1.2,name+' lies beside the rider');if(panel===3)assert.ok(s<=.5);
+   // The frame turns places on the panel into metres: a step of 5 cm on paper is 5 cm on the wing.
+   for(const [x,y] of [[.05,.03],[-.05,.03],[0,.08]]){const F=tearFrame(r),det=F[0]*F[3]-F[1]*F[2],ds=(x*F[3]-F[1]*y)/det,dt=(F[0]*y-F[2]*x)/det;if(t+dt>1)continue;const d=apart(here,at(panel,s+ds,t+dt)),want=Math.hypot(x,y);assert.ok(Math.abs(d-want)<want*.25,`${name}: ${d.toFixed(3)} instead of ${want.toFixed(3)}`);}}
+  const numbers=wingTears(both);assert.equal(numbers.length,TEAR_ROWS*4);assert.ok(numbers.every(Number.isFinite));assert.equal(wingTears(both),numbers,'the same pattern always');for(let q=0;q<4;q++)assert.ok(rows.filter(r=>r[1]===q).length<=TEAR_SLOTS);}}
+ assert.equal(new Set(lists).size,6,'no two wings alike');assert.ok(count.emberdrake>count.verdant&&count.verdant>count.frostdrake,'the red one has the most, the white one the fewest '+JSON.stringify(count));
+});
+test('tears are cut out of the wing and of its shadow alike, and cost no picture and no triangle',()=>{
+ const pictures={relief:new THREE.Texture(),mask:new THREE.Texture(),web:new THREE.Texture()},h=createDragonHide(THREE,{palette:DRAGON_HORSE_PALETTES.emberdrake,pictures}),build=(m,lib)=>{const s={uniforms:{},vertexShader:THREE.ShaderLib[lib].vertexShader,fragmentShader:THREE.ShaderLib[lib].fragmentShader};m.onBeforeCompile(s);return s;};
+ const wing=build(h.wing,'physical'),shade=build(h.shadow,'depth'),body=build(h.hide,'physical');for(const s of [wing,shade]){assert.match(s.fragmentShader,/dhRip\(/);assert.match(s.fragmentShader,/discard;/);assert.match(s.vertexShader,/determinant\(mat3\(modelMatrix\)\)/);assert.equal(s.uniforms.dhTear.value,wingTears(WING_TEARS.emberdrake));}
+ assert.equal(shade.uniforms.dhTime,wing.uniforms.dhTime,'the lips move together with their shadow');assert.ok('DH_WING' in h.wing.defines&&!('DH_WING' in (h.hide.defines||{})));assert.doesNotMatch(body.fragmentShader,/uniform vec4 dhTear/);
+ assert.equal(Object.values(wing.uniforms).filter(u=>u.value?.isTexture).length,2,'no picture more than before');h.dispose();
+});
 test('breath: a fixed pool, whole numbers only, its light goes out again',()=>{
  const camera=new THREE.PerspectiveCamera();camera.position.set(0,2,6);camera.updateMatrixWorld();const scene=new THREE.Scene(),b=createDragonBreath(THREE,{scene,groundAt:()=>0}),o=new THREE.Vector3(0,1.7,1),d=new THREE.Vector3(0,-.3,1);
  for(const e of [...b.elements,'nothing known']){for(let i=0;i<150;i++){b.blow('one',o,d,e,1/60);b.blow('two',o,d,e,1/60);b.tick(1/60,camera,.5);assert(b.live<=520);}assert(b.live>60,e);assert(b.light>.1,e);const a=b.mesh.geometry.attributes.iPlace.array;for(let i=0;i<b.live*4;i++)assert(Number.isFinite(a[i]));for(let i=0;i<b.live;i++)assert(a[i*4+1]>=-1e-4,'nothing sinks into the ground');}
@@ -107,7 +132,7 @@ test('no dragon carries the name of the picture that gave the wish',()=>{
  const old=new RegExp('Ember'+'flight');for(const v of Object.values(DRAGON_VARIANTS))assert(!old.test(v.name));for(const f of ['../ranch3d.html','features/horse-roster.js','dragon-roster.js','models/artist-breeds/manifest.json'])assert(!old.test(read(f)),f);
 });
 test('riders of other players keep both soles on the irons of a horse-shaped dragon, and only there',async()=>{
- const {createIronFeet}=await import('../assets/dragon-rider-feet.js?v=dragon-horse-6'),html=fs.readFileSync(path.join(ROOT,'ranch3d.html'),'utf8'),cut=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>0&&j>i,a);return html.slice(i,j);};
+ const {createIronFeet}=await import('../assets/dragon-rider-feet.js?v=dragon-horse-7'),html=fs.readFileSync(path.join(ROOT,'ranch3d.html'),'utf8'),cut=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>0&&j>i,a);return html.slice(i,j);};
  // the game's own leg solver, as it stands in the page
  const {ikChain,boneAim}=new Function('THREE',cut('const _ik1=','\nfunction makeRider(')+'\nreturn {ikChain,boneAim};')(THREE);
  const group=new THREE.Group(),g=new THREE.Group();group.position.set(12,3,-7);group.rotation.set(0,1.1,0);group.add(g);g.position.set(0,1.62,0);const by={},hinge={};
