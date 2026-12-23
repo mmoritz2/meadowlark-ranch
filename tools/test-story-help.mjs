@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import * as help from '../assets/features/story-help.js';
-const {TRIES,isRide,isStoryRide,countTry,triesOf,helpOf,keyOf,choicesFor,taleOf}=help;
+const {TRIES,isRide,isStoryRide,countTry,triesOf,helpOf,keyOf,choicesFor,taleOf,easyText}=help;
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
 
 const race={id:'h2',name:'Meadow Dash',race:true,lvl:1},jump={id:'h1',name:'Welcome Jump',n:6,lvl:1},final={id:'w2',name:'Final',race:true,lvl:15,champ:true};
@@ -32,6 +32,8 @@ function game(story,{ok=true}={}){
 test('which ride belongs to the story, and which help fits it',()=>{
  assert(isStoryRide(M.dash,race));assert(!isStoryRide(M.dash,jump));assert(isStoryRide(M.ribbons,jump));assert(!isStoryRide(M.ribbons,race));assert(isStoryRide({type:'ribbons',disc:'riding'},race));assert(!isStoryRide(null,race));
  assert.deepEqual(choicesFor(M.dash),['time','easy','told']);assert.deepEqual(choicesFor(M.clean),['easy','told']);assert.deepEqual(choicesFor(M.talk),[]);assert(!isRide(M.talk));
+ const six={type:'ribbons',disc:'dressage',goal:6};assert.deepEqual(choicesFor(six),['easy','told'],'no clock in dressage, so no more time');assert(!/fence|clock/.test(easyText(six,null,'Bramble')));assert(!/fence/.test(easyText(M.dash,race,'Bramble')));assert(!/fence/.test(easyText({type:'ribbons',disc:'riding'},null,'Bramble')));
+ for(const m of [{type:'ribbons',disc:'jump'},{type:'ribbons',disc:'any'},{type:'ribbons'}])assert(easyText(m,null,'Bramble').startsWith('Bramble takes the fences'));assert(easyText({type:'event',ev:jump.id},jump,'Bramble').startsWith('Bramble takes the fences'));
 });
 test('the offer comes at the third try, not at every one after it, and another mission starts from nothing',()=>{
  const s={},all=[];for(let i=0;i<7;i++)all.push(countTry(s,M.dash));assert.deepEqual(all,[false,false,true,false,true,false,true]);assert.equal(triesOf(s,M.dash),7);assert.equal(triesOf(s,M.clean),0);assert.equal(countTry(s,M.clean),false);assert.equal(TRIES,3);
@@ -41,7 +43,7 @@ test('a ride left three times opens the offer; a finished ride and another event
  g.ride(race,{t:1});assert.equal(triesOf(g.save.story,M.dash),0,'left in the first two seconds is no try');
  g.ride(race);g.ride(race);assert.equal(g.shown,null);g.ride(race);assert.equal(g.shown,'storyHelpPanel');
  g.talk.style.display='block';g.press('open');assert.equal(g.talk.style.display,'none','asked for in a talk: the card makes room for the page');
- const html=g.page();for(const w of ['More time','An easier way','Tell me the story','Ada','Bramble'])assert(html.includes(w),w);
+ const html=g.page();for(const w of ['More time','An easier way','Tell me the story','Ada','follow the gates'])assert(html.includes(w),w);
  g.shown=null;g.ride(race,{finish:true});assert.equal(triesOf(g.save.story,M.dash),3);assert.equal(g.save.story.prog,1);
 });
 test('a start that stays shut counts too, once for each visit',()=>{

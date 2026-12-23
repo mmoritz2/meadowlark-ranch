@@ -36,7 +36,13 @@ export function countTry(story,m){
 }
 export function choicesFor(m){
  if(!isRide(m))return [];
- return m.type==='event'||m.type==='ribbons'?['time','easy','told']:['easy','told'];
+ return (m.type==='event'||m.type==='ribbons')&&m.disc!=='dressage'?['time','easy','told']:['easy','told'];   // a dressage test has no clock
+}
+/* What the easier way does on this ride, and nothing more: fences only where there are fences. */
+export function easyText(m,ev,horse='your horse'){
+ const d=m?.type==='event'?discOf(ev):m?.disc||'any';
+ return d==='race'?'Any horse may start, and the clock waits longer. Just follow the gates.':d==='riding'?'Any horse may start, and the clock waits longer.'
+  :d==='dressage'?'Any horse may start. Take it slowly, one letter after the other.':horse+' takes the fences by itself, and any horse may start. You only steer.';
 }
 const TALES={
  h1:'So there you were at the first fence, and all of Cottonwood went quiet. {horse} put both ears forward and counted the strides, and over you went. By the last fence half the village was counting along.',
@@ -95,7 +101,7 @@ export function install(G){
     c.ce.timeAllowed*=k==='time'?2:1.5;
     if(k==='easy')for(const j of c.jumps)if(!j.ring&&j.g)j.g.scale.y=.62;
    }
-   toast(k==='time'?'⏳ No hurry. The clock waits for you on this ride.':c.dressage?'🌱 Every horse may ride this test today. Take it slowly.':'🌱 '+horse()+' takes the fences by itself. You only steer.');
+   toast(k==='time'?'⏳ No hurry. The clock waits for you on this ride.':c.dressage?'🌱 Every horse may ride this test today. Take it slowly.':c.ev.race?'🌱 The clock waits longer today. Just follow the gates.':'🌱 '+horse()+' takes the fences by itself. You only steer.');
   });
   // jumped by the horse alone: the ribbon for finishing, and the rest another day
   G.on('ribbons',RB=>{const c=G.course.get();if(c?.helped==='easy'&&!c.dressage&&c.ev===RB.ev){RB.rib=Math.min(RB.rib||1,1);RB.gold=false;}});
@@ -134,7 +140,7 @@ export function install(G){
   const m=open(),g=giver(m),name=esc(g.name),head=t=>'<div class="ph">💛 '+t+'<button data-fx="close:storyHelpPanel" style="margin-left:auto">✖</button></div>';
   if(!isRide(m))return head('A helping hand')+'<p>Everything is going well. There is nothing to help with just now.</p>';
   if(telling)return head('How it went')+'<p class="shTale">'+g.icon+' <b>'+name+'</b><br>'+esc(taleOf(m,horse()))+'</p><button class="claimBtn" data-fx="story-help:goon">And the story goes on</button><p class="shNote">The ride itself waits for you on the 🏆 Events board, with all its ribbons, on any day you like.</p>';
-  const wild=m.type==='tame'||m.type==='kestrel',on=helpOf(story(),m),easy=m.type==='event'||m.type==='ribbons'?esc(horse())+' takes the fences by itself, and any horse may start. You only steer.'
+  const wild=m.type==='tame'||m.type==='kestrel',on=helpOf(story(),m),easy=m.type==='event'||m.type==='ribbons'?esc(easyText(m,G.tables.EVENTS3.find(e=>e.id===m.ev),horse()))
    :m.type==='cleanjump'?esc(horse())+' jumps by itself when you ride straight at a practice fence.':m.type==='roundup'?'Three gentle horses, one after the other, and an arrow that shows the way.':'The wild horse is not so shy any more. Go slowly and stay close.';
   const row=(k,icon,title,text)=>'<button class="shRow'+(on===k?' on':'')+'" data-fx="story-help:'+k+'"><i>'+icon+'</i><span><b>'+title+(on===k?' · on':'')+'</b><small>'+text+'</small></span></button>';
   const rows={time:()=>row('time','⏳','More time','The clock waits much longer for you.'),easy:()=>row('easy','🌱',wild?'A calmer horse':'An easier way',easy),told:()=>row('told','📖','Tell me the story','Hear how it went, and the story goes on. You can still ride it later.')};
