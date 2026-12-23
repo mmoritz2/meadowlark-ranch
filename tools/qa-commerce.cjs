@@ -21,7 +21,7 @@ const fs=require('node:fs');
     const context=await browser.newContext({viewport:{width:1360,height:1000}}),page=await context.newPage();
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await context.route('https://checkout.stripe.com/**',route=>route.fulfill({contentType:'text/html',body:'<h1>Isolated Stripe checkout fixture</h1>'}));
-    await page.goto(service.origin+'/store.html');
+    await page.goto(service.origin+'/store.html?tab=gems');   // the store opens on Discover, where nobody is asked to sign in
     await page.getByRole('button',{name:'Create an account',exact:true}).click();
     await page.getByLabel('Username',{exact:true}).fill('browser_rider');
     await page.getByLabel('Password',{exact:false}).fill('isolated-browser-passphrase');
@@ -71,6 +71,7 @@ const fs=require('node:fs');
     await page.setViewportSize({width:1280,height:800});
     await page.goto(service.origin+'/ranch3d.html?qa=commerce',{waitUntil:'domcontentloaded',timeout:120000});
     await page.waitForFunction(()=>window.__features?.installed?.includes('commerce'),null,{timeout:150000});
+    await page.waitForFunction(()=>window.__features.commerce.paidVipUntil()>Date.now(),null,{timeout:60000});   // the account answers a moment after the game has booted
     const state=await page.evaluate(()=>{
       const G=window.__features,s=G.save.fresh();G.ui.openShop('purchases');
       return {vip:G.money.isVIP(s),paid:G.commerce.paidVipUntil()>Date.now(),localPaid:s.paidVipUntil||s.premium||s.commerce||null,errors:G.errors};
@@ -81,7 +82,7 @@ const fs=require('node:fs');
     assert.equal(await page.locator('#balance').textContent(),'8');
     await page.getByRole('tab',{name:'Your account',exact:true}).click();
     await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.locator('#auth').waitFor({state:'visible'});
-    await page.reload();await page.locator('#guest').waitFor({state:'visible'});
+    await page.goto(service.origin+'/store.html?tab=gems');await page.locator('#guest').waitFor({state:'visible'});
     assert.deepEqual(errors,[]);
     console.log('PASS game boot, paid VIP benefits, game shop link, retained wallet, logout and reload');
     console.log('Screenshots: output/commerce/store-desktop.png and store-mobile.png');

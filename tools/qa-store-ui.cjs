@@ -101,8 +101,8 @@ const assert=require('node:assert/strict');
     // A separate anonymous context exercises connection recovery without touching the user profile.
     const offline=await browser.newContext(),offlinePage=await offline.newPage();
     await offline.route('**/api/catalog',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Temporarily unavailable.'})}));
-    await offlinePage.goto(service.origin+'/store.html');await offlinePage.getByRole('button',{name:'Try again'}).waitFor({state:'visible'});
-    await offline.unroute('**/api/catalog');await offlinePage.getByRole('button',{name:'Try again'}).click();await offlinePage.locator('#guest').waitFor({state:'visible'});
+    await offlinePage.goto(service.origin+'/store.html?tab=gems');await offlinePage.getByRole('button',{name:'Reconnect'}).waitFor({state:'visible'});
+    await offline.unroute('**/api/catalog');await offlinePage.getByRole('button',{name:'Reconnect'}).click();await offlinePage.locator('#guest').waitFor({state:'visible'});
     assert.equal(await offlinePage.locator('#retry').isVisible(),false);await offline.close();
     console.log('PASS service connection retry');
   } finally {
