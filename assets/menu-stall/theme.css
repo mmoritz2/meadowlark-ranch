@@ -54,3 +54,17 @@
 }
 :root:root #seOv .sv-bond .lb :is(span,small){color:#a63d63!important;opacity:1!important}
 :root:root #bigmapWrap .tm-shortcut{color:#6f5b46!important}
+/* the sheet of ready phrases: cream paper under a plank of the barn */
+:root:root #chatBar.phb{background:#f5efe1;color:#3b2819;border-color:var(--stall-line)}
+:root:root #chatBar.phb .phb-top{background:var(--stall-bar)}
+:root:root #chatBar.phb .phb-top h2{font-family:"Stix",Georgia,serif;font-style:italic}
+:root:root #chatBar.phb .phb-tabs button{color:#efe6d3}
+:root:root #chatBar.phb .phb-tabs button.on{background:#f5efe1;color:#3b2819}
+:root:root #chatBar.phb :is(.phb-list,.phb-rooms,.phb-riders) button{border-color:#d9c7a3;background:#fffaf0;color:#3b2819}
+:root:root #chatBar.phb :is(.phb-list,.phb-rooms,.phb-riders) button:hover{border-color:#c79a4b;background:#fff}
+:root:root #chatBar.phb .phb-rooms button.on{border-color:#dfc27f;background:#dfc27f}
+:root:root #chatBar.phb .phb-list svg{color:#8a6330}
+:root:root #chatBar.phb kbd{background:#eadfc6;color:#6b4c22}
+:root:root #chatBar.phb :is(.phb-rooms,.phb-riders li){border-color:#e0d2b6}
+:root:root #chatBar.phb :is(.phb-note,.phb-rooms span,.phb-riders span){color:#6a5540}
+:root:root #clubHubPanel.club-menu :is(.ch-say-tabs,.ch-say-list) button{border-color:#d9c7a3;color:#3b2819}

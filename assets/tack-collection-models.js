@@ -13,7 +13,15 @@ export function tackDesignFingerprint(piece){return hash(JSON.stringify({slot:pi
 // How the source tack falls into connected pieces depends on its geometry alone, and all
 // horses of a breed share that: worked out for the first horse, kept for the others.
 const reinPieces=new WeakMap(),tackPieces=new WeakMap();
-export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={},nativeVisibility}={}){
+// Tack that is on a horse right now, by the body it was cut for. A second copy of the same horse in the same tack wears the
+// same cut pieces: shapes and cloth are shared, and thrown away when the last of the two lets go of them.
+const worn=new WeakMap(),shared=new WeakMap();
+const hold=r=>{shared.set(r,(shared.get(r)||0)+1);return r;},letGo=r=>{const n=shared.get(r);if(n)shared.set(r,n-1);else r.dispose?.();};
+export function createTackCollection(options){const steps=tackCollectionSteps(options);let at;do at=steps.next();while(!at.done);return at.value;}
+/* The very same fit in small steps, for a horse that is dressed while somebody is riding (the stall menu): call
+ * next() whenever there is a moment to spare, until it is done; its value is the collection. The horse has to hold
+ * still in between. `patient` also cuts the pieces themselves into steps of a few milliseconds each. */
+export function* tackCollectionSteps({THREE,rig,mount,equippedDesigns={},tack={},nativeVisibility,patient=false}={}){
  if(!THREE||!rig?.skin?.isSkinnedMesh||!mount)throw new Error('Collection tack needs THREE, a skinned horse rig and its mount');
  const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),M=()=>new THREE.Matrix4();
  const group=new THREE.Group();group.name='FittedTackCollection';group.userData.collectionTack=true;mount.add(group);
@@ -35,7 +43,7 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
  const nativeBatchSources=new WeakMap();
  const resources=new Set(),textures=new Set(),batches=[],overrides=[],hiddenOriginals=new Map(),slotGroups={},stats={pieces:{},vertices:0,triangles:0,meshes:0,fit:'native-weight-transfer',sourceJoints:source.skeleton.bones.length};
  let skinWeightResolver=null,restingReins=null;
- let disposed=false,key='',current={},state={bareback:false,wild:false,reinsMode:'resting'};
+ let disposed=false,fitted=false,key='',current={},state={bareback:false,wild:false,reinsMode:'resting'};
  rig.scene.updateWorldMatrix(true,false);rig.scene.updateMatrixWorld(true);mount.updateWorldMatrix(true,false);source.skeleton.update();
  const mountWorld=mount.matrixWorld.clone(),toSource=source.matrixWorld.clone().invert().multiply(mountWorld),toMount=mountWorld.clone().invert().multiply(source.matrixWorld);
  const bind=source.bindMatrix.clone(),bindInverse=source.bindMatrixInverse.clone();
@@ -47,6 +55,7 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   source.getVertexPosition(i,tmp);const p=tmp.clone().applyMatrix4(toMount);points.push(p);
   const indices=[],values=[];for(let j=0;j<4;j++){indices.push(skinIndex.getComponent(i,j));values.push(skinWeight.getComponent(i,j));}weights.push({indices,values});
   const key=cellKey(Math.floor(p.x/cellSize),Math.floor(p.y/cellSize),Math.floor(p.z/cellSize));if(!cells.has(key))cells.set(key,[]);cells.get(key).push(i);
+  if(patient&&i%1500===1499)yield;
  }
  function nearest(p){
   const cx=Math.floor(p.x/cellSize),cy=Math.floor(p.y/cellSize),cz=Math.floor(p.z/cellSize);let best=-1,d=Infinity;
@@ -63,6 +72,7 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   const inv=M().multiplyMatrices(bindInverse,mix).multiply(bind).invert();blendCache.set(id,inv);return inv;
  }
  const tri=[];for(let i=0;i<(geometry.index?.count||position.count);i+=3)tri.push([0,1,2].map(k=>geometry.index?geometry.index.getX(i+k):i+k));
+ if(patient)yield;
  function profilePoint(name,fallback){const a=rig.profile?.anchors?.[name]?.[0];return a?V(...a).multiplyScalar(rig.fitScale||1).add(V(0,rig.fitY||0,0)):V(...fallback);}
  const nativeBone=name=>rig.boneMap?.[name]||source.skeleton.bones.find(b=>b.name===name),mountBone=bone=>bone?mount.worldToLocal(bone.getWorldPosition(V())):null;
  const nativePoint=(mesh,range,top=false)=>{if(!mesh||!range)return null;mesh.updateMatrixWorld(true);const box=new THREE.Box3();for(let i=range[0];i<=range[1];i++){mesh.getVertexPosition(i,tmp);box.expandByPoint(mount.worldToLocal(mesh.localToWorld(tmp.clone())));}const point=box.getCenter(V());if(top)point.y=box.max.y;return point;};
@@ -106,12 +116,15 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   const softRow=i=>{if(soft.has(i))return soft.get(i);if(!steady(i)){soft.set(i,null);return null;}
    const sum=new Float32Array(TURN),origin=V();let total=0;for(let j=-2;j<=2;j++){const row=steady(i+j)||steady(i),w=SOFT[j+2];origin.addScaledVector(row.centre||row.origin,w);total+=w;for(let k=0;k<TURN;k++)sum[k]+=row.radius[k]*w;}
    const radius=new Float32Array(TURN);for(let k=0;k<TURN;k++){let r=0;for(let j=-2;j<=2;j++)r+=sum[(k+j+TURN)%TURN]*SOFT[j+2];radius[k]=r/total;}const row={origin:origin.divideScalar(total),radius};soft.set(i,row);return row;};
-  return (at,angle,lift,u,v,axis)=>{const x=at/step,i=Math.floor(x+1e-6),f=Math.max(0,x-i),a=softRow(i),b=f>1e-4&&softRow(i+1)||a;if(!a)return null;
+  const read=(at,angle,lift,u,v,axis)=>{const x=at/step,i=Math.floor(x+1e-6),f=Math.max(0,x-i),a=softRow(i),b=f>1e-4&&softRow(i+1)||a;if(!a)return null;
    let q=angle/(Math.PI*2)*TURN;q-=Math.floor(q/TURN)*TURN;const k=Math.floor(q)%TURN,g=q-Math.floor(q),n=(k+1)%TURN,r=(a.radius[k]*(1-g)+a.radius[n]*g)*(1-f)+(b.radius[k]*(1-g)+b.radius[n]*g)*f+.0012+lift;
    return a.origin.clone().lerp(b.origin,b===a?0:f).addScaledVector(u,Math.sin(angle)*r).addScaledVector(v,Math.cos(angle)*r);};
+  read.ahead=function*(from,to){const a=Math.floor(from/step),b=Math.ceil(to/step);for(let i=a-2-wander;i<=b+2+wander;i++){rawRow(i);yield;}for(let i=a;i<=b;i++){softRow(i);yield;}};
+  return read;
  }
 
  const backSurface=smoothSurface(1/90,zi=>section(V(0,seat.y-(nativeHorse?.45*clamp(seat.y/1.74,.7,1.25):.30),zi),V(0,0,1),V(1,0,0),V(0,1,0),p=>p.y>seat.y-(nativeHorse?.90:.68)&&Math.abs(p.z-seat.z)<.70,points,tri,nativeHorse)),RIGHT=V(1,0,0),UP=V(0,1,0);
+ if(patient&&nativeHorse)yield* backSurface.ahead(seat.z-.02,seat.z+.02);
  function back(z,angle,lift=.021){return backSurface(z,angle,lift,RIGHT,UP)||V(Math.sin(angle)*.28,seat.y-.27+Math.cos(angle)*.3,z);}
  const nativeBitWeights=nativeHorse?['left','right'].map(side=>contactWeights(rig.nativeContacts?.bitRanges?.[side])):[];
  const nativeBits=nativeHorse?['left','right'].map(side=>nativePoint(rig.nativeContacts?.tack,rig.nativeContacts?.bitRanges?.[side])):[];
@@ -147,7 +160,7 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   const size=256,color=new Uint8Array(size*size*4),height=new Uint8Array(size*size*4),base=new THREE.Color(kind==='cloth'?d.cloth:d.leather),lining=new THREE.Color(d.lining),seed=hash(d.pattern+d.variant+kind);base.convertLinearToSRGB();lining.convertLinearToSRGB();
   const spectrum=rainbowAxis?(Array.isArray(d.palette)&&d.palette.length===6?d.palette:['#ef4559','#f78d32','#f4cf44','#42b976','#418bed','#9254d9']).map(hex=>new THREE.Color(hex).convertLinearToSRGB()):null;
   const line=t=>{const f=Math.abs(t-Math.round(t));return Math.exp(-f*f/0.0022);};
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const fill=y=>{for(let x=0;x<size;x++){
    const u=x/size,v=y/size,noise=((Math.imul(x+seed,374761393)^Math.imul(y+seed,668265263))>>>0)%1000/1000-.5;let seam=0;
    if(d.pattern==='quilt')seam=Math.max(line((u+v)*5),line((u-v)*5));
    else if(d.pattern==='chevron')seam=line((v+Math.abs(u*4%1-.5)*.44)*10);
@@ -160,7 +173,8 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
    // transitions soften the woven join without washing the six hues together.
    let dyed=base;if(spectrum){const phase=clamp((rainbowAxis==='u'?u:v)*6,0,5.999),band=Math.floor(phase),f=phase-band,blend=clamp((f-.90)/.10,0,1);dyed=spectrum[band].clone().lerp(spectrum[Math.min(5,band+1)],blend);}
    for(let k=0;k<3;k++){const a=[dyed.r,dyed.g,dyed.b][k],b=[lining.r,lining.g,lining.b][k];color[(y*size+x)*4+k]=clamp((a*(1-stitch)+b*stitch)*shade*255,0,255);height[(y*size+x)*4+k]=h*255;}color[(y*size+x)*4+3]=height[(y*size+x)*4+3]=255;
-  }
+  }};
+  if(queue)queue.push(function*(){for(let y=0;y<size;y++){fill(y);if(y%16===15)yield;}});else for(let y=0;y<size;y++)fill(y);
   const make=(bytes,srgb)=>{const tex=new THREE.DataTexture(bytes,size,size,THREE.RGBAFormat);if(srgb)tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=rainbowAxis?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;textures.add(tex);return tex;};
   return {map:make(color,true),bumpMap:make(height,false),bumpScale:kind==='cloth'?.007:.0023};
  }
@@ -183,21 +197,28 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(let d=-r;d<=r;d++)for(const j of cells.get(cellKey(x+a,y+b,z+d))||[]){const t=1-points[j].distanceToSquared(c)/(reach*reach);if(t<=0)continue;for(let k=0;k<4;k++)scores.set(weights[j].indices[k],(scores.get(weights[j].indices[k])||0)+weights[j].values[k]*t*t);}
   const out=compactWeights(scores);easedWeights.set(id,out);return out;
  }
- function skinGeo(geo,material,slot,name){const p=geo.attributes.position,raw=[],indices=[],values=[],v=V();geo.setAttribute('tackRest',new THREE.BufferAttribute(Float32Array.from(p.array),3));if(!geo.attributes.tackCut)geo.setAttribute('tackCut',new THREE.BufferAttribute(new Float32Array(p.count*4),4));for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const j=nearest(v),w=skinWeightResolver?.(v)||easedWeight(j,slot);v.applyMatrix4(toSource).applyMatrix4(inverseBlend(w));raw.push(v.x,v.y,v.z);indices.push(...w.indices);values.push(...w.values);}
+ // In patient work each piece waits in line, and is laid on the horse some hundred points at a time.
+ let queue=null;
+ const inTurn=make=>(...args)=>{if(!queue)return make(...args);const resolver=skinWeightResolver;queue.push(()=>withWeights(resolver,()=>{make(...args);}));};
+ function skinGeo(geo,material,slot,name){const steps=skinSteps(geo,material,slot,name,skinWeightResolver);if(queue){queue.unshift(()=>steps);return null;}let at;do at=steps.next();while(!at.done);return at.value;}
+ function* skinSteps(geo,material,slot,name,resolver){const p=geo.attributes.position,raw=[],indices=[],values=[],v=V();geo.setAttribute('tackRest',new THREE.BufferAttribute(Float32Array.from(p.array),3));if(!geo.attributes.tackCut)geo.setAttribute('tackCut',new THREE.BufferAttribute(new Float32Array(p.count*4),4));for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const j=nearest(v),w=resolver?.(v)||easedWeight(j,slot);v.applyMatrix4(toSource).applyMatrix4(inverseBlend(w));raw.push(v.x,v.y,v.z);indices.push(...w.indices);values.push(...w.values);if(patient&&i%160===159)yield;}
   geo.setAttribute('position',new THREE.Float32BufferAttribute(raw,3));geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(indices,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(values,4));geo.deleteAttribute('normal');geo.computeVertexNormals();geo.computeBoundingSphere();
   const mesh=new THREE.SkinnedMesh(geo,material);mesh.name=name;mesh.bind(source.skeleton,bind);mesh.bindMode=source.bindMode;mesh.matrixAutoUpdate=false;mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;slotGroups[slot].add(mesh);batches.push(mesh);resources.add(geo);stats.vertices+=p.count;stats.triangles+=(geo.index?.count||p.count)/3;stats.meshes++;return mesh;
  }
- function mergeSlot(slot){
+ function mergeSlot(slot){const steps=mergeSteps(slot);while(!steps.next().done);}
+ function* mergeSteps(slot){
   const byMaterial=new Map();for(const mesh of slotGroups[slot].children){if(!byMaterial.has(mesh.material))byMaterial.set(mesh.material,[]);byMaterial.get(mesh.material).push(mesh);}
   for(const [material,meshes]of byMaterial){if(meshes.length<2)continue;const total=meshes.reduce((n,m)=>n+m.geometry.attributes.position.count,0),geo=new THREE.BufferGeometry(),attributes={position:[Float32Array,3],normal:[Float32Array,3],uv:[Float32Array,2],skinIndex:[Uint16Array,4],skinWeight:[Float32Array,4],tackRest:[Float32Array,3],tackCut:[Float32Array,4]},indices=[];
    for(const [name,[Type,width]]of Object.entries(attributes)){const data=new Type(total*width);let offset=0;for(const m of meshes){const a=m.geometry.attributes[name];if(a)data.set(a.array,offset*width);offset+=m.geometry.attributes.position.count;}geo.setAttribute(name,new THREE.BufferAttribute(data,width));}
    let offset=0;for(const mesh of meshes){const g=mesh.geometry,n=g.attributes.position.count;for(let i=0;i<(g.index?.count||n);i++)indices.push(offset+(g.index?g.index.getX(i):i));offset+=n;mesh.removeFromParent();batches.splice(batches.indexOf(mesh),1);resources.delete(g);g.dispose();}
    geo.setIndex(indices);geo.computeBoundingSphere();resources.add(geo);const merged=new THREE.SkinnedMesh(geo,material);merged.name=slot+' / '+meshes.map(m=>m.name).join(', ');merged.userData.parts=meshes.map(m=>m.name);let partOffset=0;merged.userData.partRanges=meshes.map(m=>{const part={name:m.name,start:partOffset,count:m.geometry.attributes.position.count};partOffset+=part.count;return part;});merged.bind(source.skeleton,bind);merged.bindMode=source.bindMode;merged.matrixAutoUpdate=false;merged.castShadow=merged.receiveShadow=true;merged.frustumCulled=false;slotGroups[slot].add(merged);batches.push(merged);stats.meshes-=meshes.length-1;
+   if(patient)yield;
   }
  }
  // Close a sampled surface with an inset underside and edge walls. Separate
  // wall vertices preserve the visible leather/cloth thickness at each cut edge.
- function patch(slot,name,material,n,m,sample,thickness=0,flip=false){
+ const patch=inTurn(patchNow),tube=inTurn(tubeNow),placeGeo=inTurn(placeNow);
+ function patchNow(slot,name,material,n,m,sample,thickness=0,flip=false){
   const p=[],uv=[],ix=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){p.push(...sample(i/n,j/m).toArray());uv.push(i/n,j/m);}for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+n+1;ix.push(...(flip?[a,a+1,b,a+1,b+1,b]:[a,b,a+1,a+1,b,b+1]));}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setIndex(ix);geo.computeVertexNormals();
   if(thickness){const count=p.length/3,normals=geo.attributes.normal.array;
@@ -217,8 +238,8 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   const cut=new Float32Array(p.length/3*4);for(let j=0;j<=m;j++)for(let i=0;i<=n;i++)cut.set([i/n*wide,j/m*tall,wide,tall],(j*row+i)*4);geo.setAttribute('tackCut',new THREE.BufferAttribute(cut,4));
   geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ix);material.side=THREE.DoubleSide;return skinGeo(geo,material,slot,name);
  }
- function tube(slot,name,points,radius,material,closed=false){if(closed&&points[0].distanceToSquared(points.at(-1))<1e-12)points=points.slice(0,-1);const curve=new THREE.CatmullRomCurve3(points,closed,'centripetal'),geo=new THREE.TubeGeometry(curve,Math.max(8,Math.min(100,points.length*2)),radius,5,closed);return skinGeo(geo,material,slot,name);}
- function placeGeo(slot,name,geo,material,point,normal,size=1,turn=0){const q=new THREE.Quaternion().setFromUnitVectors(V(0,0,1),normal.clone().normalize()),mat=M().compose(point,q,V(size,size,size));if(turn)mat.multiply(M().makeRotationZ(turn));geo.applyMatrix4(mat);return skinGeo(geo,material,slot,name);}
+ function tubeNow(slot,name,points,radius,material,closed=false){if(closed&&points[0].distanceToSquared(points.at(-1))<1e-12)points=points.slice(0,-1);const curve=new THREE.CatmullRomCurve3(points,closed,'centripetal'),geo=new THREE.TubeGeometry(curve,Math.max(8,Math.min(100,points.length*2)),radius,5,closed);return skinGeo(geo,material,slot,name);}
+ function placeNow(slot,name,geo,material,point,normal,size=1,turn=0){const q=new THREE.Quaternion().setFromUnitVectors(V(0,0,1),normal.clone().normalize()),mat=M().compose(point,q,V(size,size,size));if(turn)mat.multiply(M().makeRotationZ(turn));geo.applyMatrix4(mat);return skinGeo(geo,material,slot,name);}
  // Premium collections use the same fitted surfaces and materials. These
  // small raised settings add distinct craft/silhouette without animation loops.
  function premiumEmbellishment(slot,d,mat,point,normal,size){
@@ -471,15 +492,43 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
 
   }
  }
- function clear(){restingReins=null;delete stats.restingReins;for(const e of nativeFoundations){e.object.geometry=e.geometry;e.object.material=e.material;e.object.visible=e.visible;}nativeFoundations.length=0;for(const o of overrides){o.object.material=o.original;}overrides.length=0;for(const [obj,visible]of hiddenOriginals)obj.visible=visible;hiddenOriginals.clear();for(const mesh of batches)mesh.removeFromParent();batches.length=0;for(const r of resources)r.dispose?.();resources.clear();for(const tex of textures)tex.dispose();textures.clear();group.clear();for(const slot of SLOTS)delete slotGroups[slot];stats.vertices=stats.triangles=stats.meshes=0;stats.pieces={};}
- function apply(designs={}){if(disposed)return api;const nextKey=JSON.stringify(SLOTS.map(slot=>designs[slot]?[slot,designs[slot].catalogId||designs[slot].id,designs[slot].design||designs[slot]]:null));if(nextKey===key)return api;clear();key=nextKey;current=designs;
+ function clear(){fitted=false;restingReins=null;delete stats.restingReins;for(const e of nativeFoundations){e.object.geometry=e.geometry;e.object.material=e.material;e.object.visible=e.visible;}nativeFoundations.length=0;for(const o of overrides){o.object.material=o.original;}overrides.length=0;for(const [obj,visible]of hiddenOriginals)obj.visible=visible;hiddenOriginals.clear();for(const mesh of batches)mesh.removeFromParent();batches.length=0;for(const r of resources)letGo(r);resources.clear();for(const tex of textures)letGo(tex);textures.clear();group.clear();for(const slot of SLOTS)delete slotGroups[slot];stats.vertices=stats.triangles=stats.meshes=0;stats.pieces={};}
+ const designsKey=designs=>JSON.stringify(SLOTS.map(slot=>designs[slot]?[slot,designs[slot].catalogId||designs[slot].id,designs[slot].design||designs[slot]]:null));
+ function apply(designs={}){if(disposed)return api;const nextKey=designsKey(designs);if(nextKey===key)return api;clear();key=nextKey;current=designs;
   let basicBridleMaterial=null;
-  for(const slot of SLOTS){const piece=designs[slot];if(!piece)continue;const d=piece.design||piece;if(!d.profile)continue;withBasicTackConstruction(piece,()=>{const node=new THREE.Group();node.name='Collection '+slot;node.userData.catalogId=piece.catalogId||piece.id;slotGroups[slot]=node;group.add(node);if(nativeHorse&&d.nativeOriginal===true){stats.pieces[slot]={id:piece.catalogId||piece.id,profile:d.profile,nativeOriginal:true,vertices:0,triangles:0};return;}const mat=materials(d),before={v:stats.vertices,t:stats.triangles};({saddle,pad,bridle,shoes})[slot](d,mat);mergeSlot(slot);if(isBasicRidingTack(piece)&&slot==='bridle')basicBridleMaterial=mat.leather;stats.pieces[slot]={id:piece.catalogId||piece.id,profile:d.profile,ornament:d.ornament,fingerprint:tackDesignFingerprint({slot,design:d}),vertices:stats.vertices-before.v,triangles:stats.triangles-before.t};});
+  for(const slot of SLOTS){const piece=designs[slot];if(!piece)continue;const d=piece.design||piece;if(!d.profile)continue;withBasicTackConstruction(piece,()=>{if(!hang(slot,piece,d))return;const mat=materials(d),before={v:stats.vertices,t:stats.triangles};({saddle,pad,bridle,shoes})[slot](d,mat);mergeSlot(slot);if(isBasicRidingTack(piece)&&slot==='bridle')basicBridleMaterial=mat.leather;note(slot,piece,d,before);});
+   dyeOriginal(slot,d);
+  }
+  finish(designs,basicBridleMaterial);return api;
+ }
+ // apply() for patient work: every piece is cut, laid on the horse and joined in steps, in the same order.
+ function* applySteps(designs){
+  if(disposed)return;key=designsKey(designs);current=designs;let basicBridleMaterial=null;const L=fitLength,twin=[...worn.get(geometry)||[]].map(r=>r.deref()).find(w=>w&&w.alike(key,size));
+  if(twin){for(const slot of SLOTS){const piece=designs[slot];if(!piece)continue;const d=piece.design||piece;if(!d.profile)continue;if(hang(slot,piece,d)){const mat=copyPieces(slot,twin.pieces(slot));if(isBasicRidingTack(piece)&&slot==='bridle')basicBridleMaterial=mat;}yield;}finish(designs,basicBridleMaterial);return;}
+  if(nativeHorse&&['saddle','pad'].some(slot=>designs[slot]&&!(designs[slot].design||designs[slot]).nativeOriginal))yield* backSurface.ahead(seat.z-.44*L,seat.z+.42*L);
+  if(designs.bridle&&!(designs.bridle.design||designs.bridle).nativeOriginal)yield* headSurface.ahead(.35,.995);
+  for(const slot of SLOTS){const piece=designs[slot];if(!piece)continue;const d=piece.design||piece;if(!d.profile)continue;
+   let mat=null;const before={v:stats.vertices,t:stats.triangles},within=make=>withBasicTackConstruction(piece,make);
+   if(within(()=>hang(slot,piece,d))){queue=[()=>{mat=materials(d);},()=>{({saddle,pad,bridle,shoes})[slot](d,mat);}];
+    while(queue.length){const part=within(queue.shift());if(part?.next)while(!within(()=>part.next()).done)yield;yield;}
+    queue=null;const merge=mergeSteps(slot);while(!within(()=>merge.next()).done)yield;if(isBasicRidingTack(piece)&&slot==='bridle')basicBridleMaterial=mat.leather;note(slot,piece,d,before);yield;}
+   dyeOriginal(slot,d);
+  }
+  finish(designs,basicBridleMaterial);
+ }
+ function copyPieces(slot,{meshes,stats:numbers,leather}){const copies=new Map(),before={v:stats.vertices,t:stats.triangles};
+  const copy=m=>{if(!copies.has(m)){const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;copies.set(m,c);resources.add(c);for(const k of['map','bumpMap'])if(c[k]&&!textures.has(c[k]))textures.add(hold(c[k]));}return copies.get(m);};
+  for(const m of meshes){const mesh=new THREE.SkinnedMesh(hold(m.geometry),copy(m.material));resources.add(m.geometry);mesh.name=m.name;if(m.userData.parts){mesh.userData.parts=m.userData.parts;mesh.userData.partRanges=m.userData.partRanges;}mesh.bind(source.skeleton,bind);mesh.bindMode=source.bindMode;mesh.matrixAutoUpdate=false;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;slotGroups[slot].add(mesh);batches.push(mesh);stats.vertices+=mesh.geometry.attributes.position.count;stats.triangles+=mesh.geometry.index.count/3;stats.meshes++;}
+  stats.pieces[slot]={...numbers,vertices:stats.vertices-before.v,triangles:stats.triangles-before.t};return leather&&copy(leather);}
+ function hang(slot,piece,d){const node=new THREE.Group();node.name='Collection '+slot;node.userData.catalogId=piece.catalogId||piece.id;slotGroups[slot]=node;group.add(node);if(nativeHorse&&d.nativeOriginal===true){stats.pieces[slot]={id:piece.catalogId||piece.id,profile:d.profile,nativeOriginal:true,vertices:0,triangles:0};return false;}return true;}
+ function note(slot,piece,d,before){stats.pieces[slot]={id:piece.catalogId||piece.id,profile:d.profile,ornament:d.ornament,fingerprint:tackDesignFingerprint({slot,design:d}),vertices:stats.vertices-before.v,triangles:stats.triangles-before.t};}
+ function dyeOriginal(slot,d){
    if(!nativeHorse&&slot==='saddle')overrideMaterial(rig.henryRoot?.getObjectByName('Object_115')||tack.saddle,d,slot);
    if(!nativeHorse&&slot==='bridle')overrideMaterial(rig.henryRoot?.getObjectByName('Object_12')||tack.bridle,d,slot);
-  }
+ }
+ function finish(designs,basicBridleMaterial){
   if(designs.pad&&tack.saddle?.userData.mats?.pad){const material=tack.saddle.userData.mats.pad;tack.saddle.traverse(o=>{if(o.isMesh&&(o.material===material||Array.isArray(o.material)&&o.material.includes(material))){hiddenOriginals.set(o,o.visible);}});}
-  if(nativeHorse&&basicBridleMaterial)withBasicTackConstruction(designs.bridle,()=>makeBasicRestingReins(designs.bridle,basicBridleMaterial));else makeRestingReins(designs.bridle);nativeFoundation(designs);update(0,state);return api;
+  if(nativeHorse&&basicBridleMaterial)withBasicTackConstruction(designs.bridle,()=>makeBasicRestingReins(designs.bridle,basicBridleMaterial));else makeRestingReins(designs.bridle);nativeFoundation(designs);update(0,state);fitted=true;
  }
  const relative=M();
  function update(_dt=0,{bareback=tack.saddle?.visible===false,wild=false,reinsMode='resting'}={}){if(disposed)return;state={bareback,wild,reinsMode};group.visible=!wild;for(const [slot,node]of Object.entries(slotGroups))node.visible=!(bareback&&(slot==='saddle'||slot==='pad'));
@@ -494,5 +543,10 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
 
  }
  function dispose(){if(disposed)return;clear();group.removeFromParent();disposed=true;}
- const api={group,root:group,stats,apply,update,dispose,get equipped(){return current;}};apply(equippedDesigns);return api;
+ const api={group,root:group,stats,apply,update,dispose,get equipped(){return current;}};
+ // Only a finished fit of the same size can be copied, and nothing that was dropped without being put away is kept alive by this.
+ const size=Math.cbrt(Math.abs(toMount.determinant()));
+ api.cut={alike:(k,z)=>fitted&&!disposed&&k===key&&Math.abs(z/size-1)<.004,pieces:slot=>({meshes:slotGroups[slot].children.filter(m=>m!==restingReins),stats:stats.pieces[slot],leather:slot==='bridle'&&restingReins?.userData.originalBasicReins?restingReins.material:null})};
+ if(typeof WeakRef==='function'){const list=worn.get(geometry)||new Set();for(const r of list)if(!r.deref())list.delete(r);list.add(new WeakRef(api.cut));worn.set(geometry,list);}
+ if(patient){let whole=false;try{yield* applySteps(equippedDesigns);whole=true;}finally{if(!whole)dispose();}}else apply(equippedDesigns);return api;
 }

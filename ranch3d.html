@@ -667,15 +667,15 @@ body.touch #stickZone{display:block}
   "./assets/native-flowing-groom.js?v=horse-realism-20261020a-native-riding-locks-1": "./assets/native-flowing-groom.js?v=ground-role-skip-1-horse-surface-1-fast1",
   "./assets/native-flowing-groom.js?v=active-normal-work-1": "./assets/native-flowing-groom.js?v=ground-role-skip-1-horse-surface-1-fast1",
   "./assets/native-flowing-groom.js": "./assets/native-flowing-groom.js?v=ground-role-skip-1-horse-surface-1-fast1",
-  "./assets/game-hero-horse.js?v=riding-foundation-1-horse-realism-20261020a-native-riding-locks-1-draft-legs-20261021-fast1": "./assets/game-hero-horse.js?v=riding-foundation-1-horse-realism-20261020a-native-riding-locks-1-draft-legs-20261021-ground-role-skip-1-horse-surface-1-fast1",
-  "./assets/game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-fast1": "./assets/game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-ground-role-skip-1-horse-surface-1-fast1",
+  "./assets/game-hero-horse.js?v=riding-foundation-1-horse-realism-20261020a-native-riding-locks-1-draft-legs-20261021-fast1": "./assets/game-hero-horse.js?v=riding-foundation-1-stall-menu-2",
+  "./assets/game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-fast1": "./assets/game-hero-horse.js?v=horse-realism-20261020a-stall-menu-2",
   "./assets/native-rider.js?v=mount-frame-reins-20261008": "./assets/native-rider.js?v=mount-frame-reins-20261008-single-subtree-1",
   "./assets/native-horse-motion.js?v=riding-foundation-1-equestrian-style-20261012-native-riding-locks-1": "./assets/native-horse-motion.js?v=gestures-ahead-1",
   "./assets/native-horse-motion.js?v=equestrian-style-20261012-native-riding-locks-1": "./assets/native-horse-motion.js?v=gestures-ahead-1",
   "./assets/native-horse-motion.js": "./assets/native-horse-motion.js?v=gestures-ahead-1",
   "./assets/native-horse-motion.js?v=runaway-native-lod-1-horse-surface-1": "./assets/native-horse-motion.js?v=gestures-ahead-1",
   "./assets/breed-models.js?v=horse-surface-1": "./assets/breed-models.js?v=gestures-ahead-2",
-  "./assets/tack-collection-models.js?v=horse-surface-1": "./assets/tack-collection-models.js?v=boot-iron-1",
+  "./assets/tack-collection-models.js?v=horse-surface-1": "./assets/tack-collection-models.js?v=stall-menu-2",
   "./assets/rider-ground-support.js?v=rider-fit74-20261010": "./assets/rider-ground-support.js?v=shared-boots-1",
   "./assets/world-horse-lod.mjs?v=horse-surface-1-fast1": "./assets/world-horse-lod.mjs?v=one-by-one-1",
   "./assets/pasture-lighting.mjs?v=grass-volume-1": "./assets/pasture-lighting.mjs?v=natural-ground-1",
@@ -742,7 +742,7 @@ import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
 import {createRidingInput} from './assets/riding-input.js?v=ranch-life-1';
 import {ridingTravelCredit} from './assets/riding-distance.mjs?v=physical-ride-1';
 import {createRibbonAward,recordRibbonAward,verifiedRibbonAward} from './assets/ribbon-awards.mjs?v=final-ribbon-1';
-import {createTravelMap} from './assets/travel-map.js?v=stall-menu-1';
+import {createTravelMap} from './assets/travel-map.js?v=stall-menu-2';
 import {createNPCCharacters} from './assets/npc-characters.js?v=residents-3';
 import {createNPCImpostors} from './assets/npc-impostors.js?v=residents-1';
 import {createResidentLibrary} from './assets/resident-library.js?v=residents-1';
@@ -844,7 +844,7 @@ import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.
 import {createTackCollection} from './assets/tack-collection-models.js?v=horse-surface-1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=stall-menu-1';
+import {FEATURES} from './assets/features/index.js?v=stall-menu-2';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -5616,7 +5616,7 @@ function dressWithRig(ent,parts,colors,opts){
      for as long as the download took, and for the rest of the session if it failed. It wears the body already
      loaded for the ridden horse instead, and changes into its own when that is ready. */
   const stand=RIG.modelKey&&BREED_MODELS.get(RIG.modelKey);
-  if(!stand)return;
+  if(!stand||opts.inSteps)return;
   asset=stand; ent.rigStandIn=breed;
  }
  ent.rigTried=true;
@@ -5631,12 +5631,13 @@ function dressWithRig(ent,parts,colors,opts){
   if(parts.horn)parts.horn.visible=false;
   if(parts.wings)for(const wing of parts.wings)wing.visible=false;
   if(parts.crest)parts.crest.visible=false;
-  ent.rig={...inst,phase:0,hair:null,saddle:null,bridle:null,parts,collectionDefaultTack:!!(opts.mine||opts.saddle),collectionBasicLocal:!!opts.basicLocalRiding,restQ:inst.bones.map(b=>b.quaternion.clone())};
+  ent.rig={...inst,phase:0,hair:null,saddle:null,bridle:null,parts,collectionDefaultTack:!!(opts.mine||opts.saddle),collectionBasicLocal:!!opts.basicLocalRiding,collectionLater:opts.tackLater,restQ:inst.bones.map(b=>b.quaternion.clone())};
   if(inst.profile.nativeKind==='horse')applyNativeRemoteMode(ent,{bareback:!!opts.bareback,wild:!!opts.wild||!opts.mine&&!opts.saddle});
   const owner=opts.mine&&myHorses.find(h=>h.id===opts.seed&&h.breed===breed);
-  rigCalibrate(ent.rig);initGameHero(THREE,ent.rig);configureArtistCustomization(ent.rig,owner||{...opts,breed,colors});worldRigCount++;
-  syncCollectionTack(ent.rig,parts.group,owner||{bareback:!!opts.bareback},opts.saddle&&!opts.mine?WORLD_RIDER_TACK:null);
-  WORLD_HORSE_LOD?.fullReady(ent);
+  const rig=ent.rig,go=f=>opts.inSteps?opts.inSteps.push(f):f();worldRigCount++;   // inSteps: a list the stall menu works off a little at a time
+  go(()=>{rigCalibrate(rig);initGameHero(THREE,rig,opts.inSteps);});
+  go(()=>configureArtistCustomization(rig,owner||{...opts,breed,colors}));
+  go(()=>{syncCollectionTack(rig,parts.group,owner||{bareback:!!opts.bareback},opts.saddle&&!opts.mine?WORLD_RIDER_TACK:null);WORLD_HORSE_LOD?.fullReady(ent);});
   return;
  }
  if(inst.profile.withersM)parts.group.scale.setScalar(inst.profile.withersM/1.45*(opts.foal?.65:1));
@@ -5655,7 +5656,7 @@ function dressWithRig(ent,parts,colors,opts){
  let saddle=null,bridle=null;
  if(opts.saddle){const sd=buildSaddle(undefined,inst);const seat=breedSeat(inst);sd.position.copy(seat);parts.group.add(sd);bridle=buildBridle(opts.dragon?(DRAGON_TINT[opts.coat]||DRAGON_TINT._):null,inst);parts.group.add(bridle);saddle=sd;}
  worldRigCount++;
- ent.rig={...inst,phase:Math.random()*6,hair,saddle,bridle,parts,collectionDefaultTack:!!opts.saddle,fantasyMaterial:opts.coat?mat:null,restQ:inst.bones.map(b=>b.quaternion.clone())};
+ ent.rig={...inst,phase:Math.random()*6,hair,saddle,bridle,parts,collectionDefaultTack:!!opts.saddle,collectionLater:opts.tackLater,fantasyMaterial:opts.coat?mat:null,restQ:inst.bones.map(b=>b.quaternion.clone())};
  try{rigCalibrate(ent.rig);initGameHero(THREE,ent.rig);fitArtistFeatures(ent.rig,parts);configureArtistCustomization(ent.rig,myHorses.find(h=>h.id===opts.seed&&h.breed===breed)||{breed,colors,tailCol:opts.tailCol,mark:opts.mark,markCol:opts.markCol,id:opts.seed});}catch(e){if(!ent.rigStandIn)throw e;}
  const owner=opts.mine&&myHorses.find(h=>h.id===opts.seed);if(owner)syncCollectionTack(ent.rig,parts.group,owner);
 }
@@ -6446,7 +6447,9 @@ function syncCollectionTack(rig,mount,h,remoteIds=null){
  if(!keepController){updateCollectionTack(rig);return;}
  if(playerRig&&nativeHorse&&nativeRiderBridge&&!nativeRiderBridge.prepareReins()){rig._collectionPending=true;updateCollectionTack(rig);return;}
  rig._collectionPending=false;
- if(!rig.collectionTack){rig.collectionTack=createTackCollection({THREE,rig,mount,equippedDesigns:pieces,tack:{saddle:base.saddle,bridle:base.bridle}});rig._collectionMount=mount;rig._collectionBase=baseKey;rig._collectionKey=key;}
+ if(!rig.collectionTack){const kit={THREE,rig,mount,equippedDesigns:pieces,tack:{saddle:base.saddle,bridle:base.bridle}},put=made=>{rig.collectionTack=made;rig._collectionMount=mount;rig._collectionBase=baseKey;rig._collectionKey=key;};
+  if(rig.collectionLater){rig.collectionLater(kit,made=>{put(made);updateCollectionTack(rig);});return;}   // the stall menu fits its copies a little at a time
+  put(createTackCollection(kit));}
  else if(rig._collectionKey!==key){rig.collectionTack.apply(pieces);rig._collectionKey=key;}
  updateCollectionTack(rig); // Bareback/dismount state can change without changing piece IDs.
 }

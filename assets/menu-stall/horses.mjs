@@ -1,6 +1,7 @@
 /* The player's horses in the stall menu. Each one is built by the game itself (its own body, coat, mane, tack and
  * looks) as a separate copy with materials of its own, so nothing here ever reaches the horse out on the ranch. */
 import * as THREE from 'three';
+import {tackCollectionSteps} from '../tack-collection-models.js?v=stall-menu-2';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -13,18 +14,20 @@ export function lookOf(G,h,ridden){
 }
 function highest(bones){let best=null,y=-1e9;const v=V();for(const b of bones){b.updateWorldMatrix(true,false);v.setFromMatrixPosition(b.matrixWorld);if(v.y>y){y=v.y;best=b;}}return best;}
 
-export function createStable(G,{softHair=true}={}){
+export function createStable(G,{softHair=true,pause=async()=>{}}={}){
  const list=new Set();
  async function build(h,{ridden=false,still}={}){
   const holder=new THREE.Group();holder.name='horse-'+(h.name||h.id);const mount=new THREE.Group();holder.add(mount);
   const parts=G.horse.makeHorse({colors:h.colors,horn:h.horn,wings:h.wings,dragon:h.dragon,coat:h.coat,tack:null,seed:h.id,breed:h.breed});mount.add(parts.group);
-  const ent={parts},drop=()=>{try{G.ranchSys.disposeHorseEnt(ent);}catch(e){}holder.removeFromParent();};
-  const dress=()=>G.horse.dressWithRig(ent,parts,h.colors,{breed:h.breed,mine:true,foal:h.foal,bareback:h.bareback,horn:h.horn,wings:h.wings,coat:h.coat,dragon:h.dragon,tailCol:h.tailCol,mark:h.mark,markCol:h.markCol,mark2:h.mark2,seed:h.id,basicLocalRiding:ridden});
-  dress();
-  /* its breed may still be on its way: until then the game lends it another horse's body, and that is not this horse */
-  for(let t=0;(!ent.rig||ent.rigStandIn)&&t<15000;t+=60){if(still&&!still()){drop();return null;}await wait(60);if(!ent.rig&&!ent.rigPending)dress();}
-  if(!ent.rig||ent.rigStandIn){drop();return null;}
+  let tack=null;const work=[],ent={parts},drop=()=>{try{G.ranchSys.disposeHorseEnt(ent);}catch(e){}holder.removeFromParent();};
+  const dress=()=>G.horse.dressWithRig(ent,parts,h.colors,{breed:h.breed,mine:true,foal:h.foal,bareback:h.bareback,horn:h.horn,wings:h.wings,coat:h.coat,dragon:h.dragon,tailCol:h.tailCol,mark:h.mark,markCol:h.markCol,mark2:h.mark2,seed:h.id,basicLocalRiding:ridden,inSteps:work,tackLater:(kit,put)=>{tack=[kit,put];}});
+  await pause();dress();
+  /* its breed may still be on its way */
+  for(let t=0;!ent.rig&&t<15000;t+=60){if(still&&!still()){drop();return null;}await wait(60);if(!ent.rig&&!ent.rigPending)dress();}
+  if(!ent.rig){drop();return null;}
   if(still&&!still()){drop();return null;}
+  /* what is left of dressing it, and then its tack, a few milliseconds at a time: somebody may be riding meanwhile */
+  await pause();while(work.length){work.shift()();await pause();if(still&&!still()){drop();return null;}}while(tack){const [kit,put]=tack;tack=null;const steps=tackCollectionSteps({...kit,patient:true});let at;while(!(at=steps.next()).done){await pause();if(still&&!still()){steps.return();drop();return null;}}put(at.value);await pause();}
   try{G.mastery?.applyLook?.(ent.rig,parts.group,h);}catch(e){}
   const rig=ent.rig,copies=new Map(),done=new WeakSet();
   /* Everything the horse brought along that is not its own body or its own fitted tack may be shared with the ranch, seen or
@@ -36,9 +39,9 @@ export function createStable(G,{softHair=true}={}){
    for(const m of[].concat(o.material)){finish(m);if(rein)m.visible=false;}});return fresh;};adopt();
   const bones=[];mount.traverse(o=>{if(o.isBone)bones.push(o);});
   const neck=bones.filter(b=>NECK.test(b.name)).sort((a,b)=>a.name<b.name?-1:1),head=bones.find(b=>/^head/.test(b.name))||bones.find(b=>/head/i.test(b.name))||highest(bones);
-  const act={h,id:h.id,key:lookOf(G,h,ridden),holder,mount,ent,rig,neck,head,adopt,look:{yaw:0,pitch:0,ty:0,tp:0,weight:1,bow:0},saved:[],phase:(Number(h.id)||1)%97*1.7,every:1,skip:0,acc:0,tall:0,gone:false,
+  await pause();const act={h,id:h.id,key:lookOf(G,h,ridden),holder,mount,ent,rig,neck,head,adopt,look:{yaw:0,pitch:0,ty:0,tp:0,weight:1,bow:0},saved:[],phase:(Number(h.id)||1)%97*1.7,every:1,skip:0,acc:0,tall:0,gone:false,
    free(){if(act.gone)return;act.gone=true;list.delete(act);drop();for(const c of copies.values())c.dispose();}};
-  for(let i=0;i<3;i++)tick(act,.1,i*.1,null);G.horse.finishGrooms();act.tall=act.head?V().setFromMatrixPosition(act.head.matrixWorld).y:1.9;
+  for(let i=0;i<3;i++){tick(act,.1,i*.1,null);await pause();}G.horse.finishGrooms();act.tall=act.head?V().setFromMatrixPosition(act.head.matrixWorld).y:1.9;
   list.add(act);return act;
  }
  /* a lock of hair ends in a smooth edge instead of a row of steps: how much of the pixel it covers goes to the picture's samples */

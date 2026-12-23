@@ -265,7 +265,7 @@ export function install(G){
 
  /* ---------------------------------------------------------------- the look -------------- */
  /* Destination layout lives in assets/menu-destinations.css. */
- const comparisonStyle=document.createElement('link');comparisonStyle.rel='stylesheet';comparisonStyle.href=new URL('../event-horse-comparison.css?v=stall-menu-1',import.meta.url).href;document.head.appendChild(comparisonStyle);
+ const comparisonStyle=document.createElement('link');comparisonStyle.rel='stylesheet';comparisonStyle.href=new URL('../event-horse-comparison.css?v=stall-menu-2',import.meta.url).href;document.head.appendChild(comparisonStyle);
 
  /* ---------------------------------------------------------------- the screen ------------ */
  const root=document.createElement('div'); root.id='seEv'; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Riding Events');

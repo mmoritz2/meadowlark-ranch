@@ -23,8 +23,9 @@ import {createNativeFlowingGroom} from './native-flowing-groom.js?v=horse-realis
 
 // Adapts the approved raw-space hero to the ranch's +Z-forward mount space.
 // Existing horse models continue using their own renderer and animation path.
-export function initGameHero(THREE,rig){
-  if(rig.profile?.nativeBreed){rig.groom?.dispose?.();rig.nativeMotion?.dispose?.();captureNativeActionSeat(THREE,rig);rig.heroMotion=createNativeHorseMotion({THREE,root:rig.nativeRoot,clips:rig.animations,profile:rig.profile,deferGroom:true});rig.nativeMotion=rig.heroMotion;rig.heroMotion.set('stand');rig.heroJumpAge=null;rig.heroJumpExtra=0;rig.heroSeat=new THREE.Vector3();rig.groom=nativeGroomFacade({THREE,scene:rig.scene,skin:rig.skin,mount:rig.scene,profile:rig.profile,deferUpdate:true});rig.hairMane=rig.groom.mane;rig.hairTail=rig.groom.tail;rig.hairBuilt=true;return;}
+// `later`: a list of work still to do, for a horse that is dressed a little at a time (the stall menu); its hair goes first on it.
+export function initGameHero(THREE,rig,later){
+  if(rig.profile?.nativeBreed){rig.groom?.dispose?.();rig.nativeMotion?.dispose?.();captureNativeActionSeat(THREE,rig);rig.heroMotion=createNativeHorseMotion({THREE,root:rig.nativeRoot,clips:rig.animations,profile:rig.profile,deferGroom:true});rig.nativeMotion=rig.heroMotion;rig.heroMotion.set('stand');rig.heroJumpAge=null;rig.heroJumpExtra=0;rig.heroSeat=new THREE.Vector3();const hair=()=>{rig.groom=nativeGroomFacade({THREE,scene:rig.scene,skin:rig.skin,mount:rig.scene,profile:rig.profile,deferUpdate:true});rig.hairMane=rig.groom.mane;rig.hairTail=rig.groom.tail;rig.hairBuilt=true;};if(later)later.unshift(hair);else hair();return;}
   if(rig.profile?.referenceMotion){rig.heroMotion=createNativeHorseMotion({THREE,root:rig.scene,clips:rig.animations,profile:{...rig.profile,nativeBreed:true,nativeKind:'horse',nativeHoofFlex:false}});rig.heroJumpAge=null;rig.heroJumpExtra=0;rig.heroSeat=new THREE.Vector3();rig.artistClock=0;return;}
   if(rig.profile?.artistBreed){rig.heroMotion=createArtistMotion({THREE,root:rig.scene,skin:rig.skin,heightM:rig.profile.heightM});rig.heroJumpAge=null;rig.heroJumpExtra=0;rig.heroSeat=new THREE.Vector3();rig.artistClock=0;rig.artistWorldScale=new THREE.Vector3();return;}
   if(!rig.profile?.hero)return;

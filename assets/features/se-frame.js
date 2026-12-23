@@ -142,7 +142,7 @@ export function install(G){
  const xMask=encodeURIComponent(line('close','#000',3));
  if(!$('seFrameCss')){
   const st=document.createElement('link'); st.id='seFrameCss';
-  st.rel='stylesheet';st.href=new URL('../menu-frame.css?v=stall-menu-1',import.meta.url).href;
+  st.rel='stylesheet';st.href=new URL('../menu-frame.css?v=stall-menu-2',import.meta.url).href;
   document.head.appendChild(st);
  }
 

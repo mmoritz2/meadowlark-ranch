@@ -2,12 +2,12 @@
  * It never draws with the ranch's renderer and never borrows one of its materials. It knows nothing about menus either:
  * assets/features/stall-menu.js tells it what to show and is told what is pointed at. */
 import * as THREE from 'three';
-import {V,rng,createMaterials,texturesReady,tex} from './kit.mjs?v=stall-menu-1';
-import {barnSteps,buildView,strawH,slotX,L,SUN} from './barn.mjs?v=stall-menu-1';
-import {bladeGeometry,strawMaterial,strawField,bakeStraw} from './straw.mjs?v=stall-menu-1';
-import {createPost} from './post.mjs?v=stall-menu-1';
-import {createStable,lookOf} from './horses.mjs?v=stall-menu-1';
-import {thingSteps,hangTack,doorPlate,buildNest,buildBlanket} from './props.mjs?v=stall-menu-1';
+import {V,rng,createMaterials,texturesReady,tex} from './kit.mjs?v=stall-menu-2';
+import {barnSteps,buildView,strawH,slotX,L,SUN} from './barn.mjs?v=stall-menu-2';
+import {bladeGeometry,strawMaterial,strawField,bakeStraw} from './straw.mjs?v=stall-menu-2';
+import {createPost} from './post.mjs?v=stall-menu-2';
+import {createStable,lookOf} from './horses.mjs?v=stall-menu-2';
+import {thingSteps,hangTack,doorPlate,buildNest,buildBlanket} from './props.mjs?v=stall-menu-2';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,mod=(a,n)=>((a%n)+n)%n;
 const TALL=1.94,PET=V(-.18,0,-1.18);
@@ -20,7 +20,7 @@ export async function createStage(canvas,env){
  if(!renderer.capabilities.isWebGL2||!renderer.extensions.has('EXT_color_buffer_float')&&!renderer.extensions.has('EXT_color_buffer_half_float'))throw new Error('no float targets');
  renderer.setPixelRatio(1);renderer.toneMapping=THREE.NoToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.compare=/sampler2DShadow/.test(THREE.ShaderChunk.shadowmap_pars_fragment);/* the game's own shadow filter (world-shadow-filter.js) wants depth maps it can compare */renderer.setClearColor(0x000000,1);renderer.info.autoReset=false;
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();env.lost();});
- const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(46,16/9,.05,60);
+ renderer.debug.checkShaderErrors=location.search.includes('qa');const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(46,16/9,.05,60);
  const {M}=createMaterials();
  const steps=async w=>{let q;while(!(q=w.next()).done)await pause();return q.value;};
  const {own,row,end}=await steps(barnSteps(M));scene.add(own,row,end);row.visible=end.visible=false;
@@ -84,7 +84,7 @@ export async function createStage(canvas,env){
  const settle=q=>{S.flying=null;pose.p.copy(q.p);pose.t.copy(q.t);pose.fov=q.fov;};
 
  /* ---- who lives here ------------------------------------------------------------------------------------- */
- const stable=createStable(G,{softHair:true}),actors=new Map(),plates=new Map(),nests=new Map();let me=null,mePending=null;
+ const stable=createStable(G,{softHair:true,pause}),actors=new Map(),plates=new Map(),nests=new Map();let me=null,mePending=null;
  const isEgg=h=>!!h.egg;
  const keyOf=(h,ridden)=>lookOf(G,h,ridden);
  async function ensure(h,{ridden=false,still}={}){const old=actors.get(h.id),want=keyOf(h,ridden);if(old&&old.key===want&&!old.gone)return old;
@@ -228,7 +228,7 @@ export async function createStage(canvas,env){
  async function warmUp(){row.visible=end.visible=true;scene.updateMatrixWorld(true);
   const seen=new Set(),meshes=[];scene.traverse(o=>{if(!o.isMesh&&!o.isPoints)return;for(const m of[].concat(o.material)){const id=m.uuid+(o.isSkinnedMesh?'s':'')+(o.isInstancedMesh?'i':'');if(!seen.has(id)){seen.add(id);meshes.push(o);break;}}});
   for(const m of meshes){const v=m.visible;m.visible=true;try{await Promise.race([compiled(m),new Promise(r=>setTimeout(r,900))]);}catch(e){}m.visible=v;await pause();}
-  const texs=new Set();scene.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))for(const q in m){const t=m[q];if(t&&t.isTexture&&!t.isRenderTargetTexture&&t.image)texs.add(t);}});for(const t of texs){try{renderer.initTexture(t);}catch(e){}await pause();}
+  const texs=new Set();scene.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))for(const q in m){const t=m[q];if(t&&t.isTexture&&!t.isRenderTargetTexture&&t.image)texs.add(t);}});for(const t of texs){try{renderer.initTexture(t);if(t.userData.unpacked){t.userData.unpacked=false;t.image.close();}}catch(e){}await pause();}
   const run=S.running;if(run)return;const w=160,h=90;renderer.setSize(w,h,false);post.resize(w,h);camera.aspect=16/9;S.view='stall';settle(HOME());arrange();
   camera.position.copy(pose.p);camera.lookAt(pose.t);camera.fov=pose.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   const all=[];scene.traverse(o=>{if((o.isMesh||o.isPoints)&&o.visible)all.push(o);});row.visible=end.visible=true;

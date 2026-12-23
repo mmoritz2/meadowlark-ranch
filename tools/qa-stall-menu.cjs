@@ -2,8 +2,10 @@
    clicks and keys: every word and every tile under More opens its own screen; closing that screen comes back to the stall;
    Ride puts the rider back exactly where they were; My Horses in the aisle does what the list screen does; the ranch is
    neither drawn nor moved on while the menu covers it; the stall owns every material it draws with; it can be opened and
-   closed fifty times without growing; and without the living picture the menu works on a photograph.
-     QA_PORT=8431 node tools/qa-stall-menu.cjs [only=words,more,aisle,loop,still,phone] */
+   closed fifty times without growing, and the aisle walked from end to end; what happens out on the ranch (a summoning, the
+   sheet of phrases, a talk) is seen there and never hidden behind the wall; the ranch does not stand still while the stall
+   is made ready; and without the living picture the menu works on a photograph.
+     QA_PORT=8431 node tools/qa-stall-menu.cjs [only=words,more,over,aisle,loop,still,phone] */
 const QA=require('./qa-platform.cjs'),{chromium,ANGLE}=QA;
 const only=(process.argv.find(a=>a.startsWith('only='))||'').slice(5).split(',').filter(Boolean),want=k=>!only.length||only.includes(k);
 const checks=[],check=(name,ok,info)=>{checks.push({name,ok:!!ok});console.log((ok?'ok   ':'FAIL ')+name+(ok||info===undefined?'':'  '+JSON.stringify(info)));};
@@ -25,10 +27,12 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  /* put the screen on top away the way a player does */
  const away=async p=>{for(let i=0;i<6;i++){if((await S(p)).on)return true;const now=await p.evaluate(SCREEN);if(!now){return until(p,()=>__features.stallMenu.state().on,900);}await p.keyboard.press('Escape');if(await until(p,()=>__features.stallMenu.state().on,700))return true;}return (await S(p)).on;};
 
- if(want('words')||want('more')||want('aisle')||want('loop')){
+ if(want('words')||want('more')||want('over')||want('aisle')||want('loop')){
   const p=await boot();
   await p.evaluate(()=>{const G=__features;G.save.sync(s=>{s.coins=84500;s.gems=126;for(const k of['black','unicorn','white','chestnut','palomino'])try{G.horse.grantHorse(s,k,{src:'qa'});}catch(e){}});G.money.refreshWallet();});
+  await p.evaluate(()=>{window.__gap=[];let l=performance.now();const f=n=>{window.__gap.push(n-l);l=n;if(!__features.stallMenu.state().ready)requestAnimationFrame(f);};requestAnimationFrame(f);});
   check('the living stall is made ready by itself after loading',await until(p,()=>__features.stallMenu.state().ready||__features.stallMenu.state().broken,90000)&&(await S(p)).ready,await S(p));
+  const gaps=await p.evaluate(()=>window.__gap.slice(1).sort((a,b)=>b-a).slice(0,5).map(Math.round));check('the ranch never stands still meanwhile',gaps[0]<450,{longestFrames:gaps});   // it was one frame of 1500 ms when the horse was built in one go
   if(want('words')){
    const before=await p.evaluate(()=>{const q=__features.horse.player;return [q.pos.x,q.pos.z,q.heading];});const t0=Date.now();await openMenu(p);await until(p,()=>__features.stallMenu.state().live,8000);const ms=Date.now()-t0;
    check('the menu button opens the stall in well under a second',(await S(p)).live&&ms<1000,{ms});
@@ -53,6 +57,28 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     if(trip){check('More, '+k+' opens a screen',!on&&at,{at,on});check('More, '+k+': closing it comes back to More',await away(p)&&(await S(p)).view==='more',{at,...await S(p)});}
     else{check('More, '+k+' happens on the ranch',!on,{at});await p.evaluate(()=>{const G=__features;document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true}));G.hidePanels();});await p.keyboard.press('Escape');await wait(300);}}
   }
+  if(want('over')){
+   const frames=async(ms=1000)=>{const a=await p.evaluate(()=>__features.renderer.info.render.frame);await wait(ms);return await p.evaluate(()=>__features.renderer.info.render.frame)-a;};
+   const seen=async()=>({frames:await frames(),wall:await p.evaluate(()=>document.body.classList.contains('stall-ground')||!!document.getElementById('stallGround')?.checkVisibility()),cover:await p.evaluate(()=>__features.stallCover||null)}),free=r=>r.frames>8&&!r.wall&&!r.cover;
+   const plain=async()=>{await p.evaluate(()=>{const G=__features;G.hidePanels();G.phraseBar?.close();if(G.stallMenu.state().on)G.seHud.close();});await wait(300);};
+   const shop=async(group,tab)=>{await plain();await openMenu(p);await p.click('#stall [data-st-go="shop"]');await until(p,()=>document.body.classList.contains('se-market-open'));await wait(700);const t=p.locator('[data-shoptab="'+tab+'"]:visible');for(let i=0;i<2&&!await t.count();i++){await p.locator('[data-se-group-toggle="'+group+'"]:visible').first().click();await wait(400);}await t.first().click();await wait(700);};
+   const active=()=>__features.tackSummon.ceremony.active,coins=()=>p.evaluate(()=>__features.save.fresh().coins);
+   /* the summoning show, from the two places in the shop that lead there */
+   await shop('tack','tacksummon');await p.locator('[data-ts-summon]:visible').first().click();await until(p,active);await wait(900);let r=await seen();check('Shop, Tack, Summon: the Summoning Stall is in sight',free(r),r);
+   const c0=await coins();await p.click('#tackStallDialog [data-tw-summon]');await wait(1500);r=await seen();const c1=await coins();check('the show that was paid for is seen',c1<c0&&free(r),{coins:[c0,c1],...r});
+   await wait(5000);for(let i=0;i<4&&await p.evaluate(active);i++){await p.keyboard.press('Escape');await wait(900);}r=await seen();check('and after it the ranch goes on',!await p.evaluate(active)&&free(r)&&!(await S(p)).trip,r);
+   await shop('horses','summon');await p.locator('[data-fx="tackstall:visit"]:visible').first().click();await until(p,active);await wait(900);r=await seen();check('Shop, Horses, Visit Summoning Stall: it is in sight',await p.evaluate(active)&&free(r),r);
+   for(let i=0;i<4&&await p.evaluate(active);i++){await p.keyboard.press('Escape');await wait(900);}r=await seen();check('and leaving it leads to the ranch',free(r),r);
+   /* the sheet of phrases open before the menu, and opened from it */
+   for(const k of['shop','journey','map','horses-modal','settings']){await plain();await p.evaluate(()=>{__features.phraseBar.open();document.activeElement?.blur();});await wait(200);await openMenu(p);if(k==='horses-modal')await p.click('#stall [data-st-go="pets"]');else await p.click('#stall [data-st-go="'+k+'"]');await wait(1200);const at=await p.evaluate(SCREEN);
+    const home=await away(p);check('phrases were open, then the menu and '+k+': closing it comes back to the stall',at&&home,{at,...await S(p),wall:await p.evaluate(()=>document.body.classList.contains('stall-ground'))});}
+   await plain();await openMenu(p);await p.click('#stall [data-st-go="more"]');await wait(200);await p.locator('#seTiles>button[data-sem-main="chat"]').click();await wait(700);r=await seen();check('More, Say something: the sheet of phrases lies over the ranch',await p.evaluate(()=>__features.phraseBar.isOpen)&&free(r),r);
+   await plain();await openMenu(p);await p.click('#stall [data-st-go="club"]');await wait(1500);await p.evaluate(()=>{__features.hidePanels();__features.phraseBar.open();});await wait(3200);r=await seen();check('phrases asked for on a club page: the ranch is in sight behind them',await p.evaluate(()=>__features.phraseBar.isOpen)&&free(r),r);
+   await plain();r=await seen();check('and then the ranch goes on',free(r),r);
+   /* a small box is no screen: the ranch stands behind it */
+   if(await p.evaluate(()=>!!document.querySelector('#seTiles>button[data-sem-main="treasure"]'))){await openMenu(p);await p.click('#stall [data-st-go="more"]');await wait(200);await p.locator('#seTiles>button[data-sem-main="treasure"]').click();await wait(900);r=await seen();const at=await p.evaluate(SCREEN);check('More, Treasures: its box lies over the ranch',at==='dialog'&&free(r),{at,...r});check('closing it comes back to More',await away(p)&&(await S(p)).view==='more',await S(p));}
+   await plain();
+  }
   if(want('aisle')){
    await p.evaluate(()=>__features.hidePanels());if(!(await S(p)).on)await openMenu(p);if((await S(p)).view==='more')await p.keyboard.press('Escape');await wait(200);await p.click('#stall [data-st-go="horses"]');check('My Horses walks into the aisle',await until(p,()=>__features.stallMenu.state().view==='aisle'));
    const all=await p.evaluate(()=>[(__features.save.fresh().horses||[]).length,document.querySelectorAll('#stall .st-names button').length]);check('every horse has its name in the row',all[0]===all[1],all);
@@ -71,6 +97,9 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    /* the ranch itself still fills up for a while after loading; something that is never given back goes on growing */
    if(m1.mb-m0.mb>=25){m0=m1;for(let i=0;i<50;i++)await cycle();m1=await mem();console.log('     and fifty more',JSON.stringify(m1));}
    check('fifty times open and shut: nothing grows',m1.mb-m0.mb<25&&m1.stall[0]-m0.stall[0]<4&&m1.stall[1]-m0.stall[1]<4&&m1.ranch[0]-m0.ranch[0]<12&&m1.programs-m0.programs<3,{m0,m1});
+   /* the aisle from end to end, again and again: the name plates and the neighbours are given back */
+   const stroll=async()=>{await openMenu(p);await until(p,()=>__features.stallMenu.state().live,8000);await p.click('#stall [data-st-go="horses"]');await until(p,()=>__features.stallMenu.state().view==='aisle');await wait(1300);const n=await p.$$eval('#stall .st-names button',l=>l.length);for(let i=0;i<n;i++){await p.keyboard.press('ArrowRight');await wait(700);}for(let i=0;i<3&&(await S(p)).on;i++){await p.keyboard.press('Escape');await wait(900);}};
+   await stroll();const w0=await mem();for(let i=0;i<3;i++)await stroll();const w1=await mem();check('three more walks down the aisle: nothing grows',w1.stall[0]-w0.stall[0]<4&&w1.stall[1]-w0.stall[1]<4&&w1.mb-w0.mb<25,{w0,w1});
    const f0=await p.evaluate(()=>__features.renderer.info.render.frame);await wait(1500);check('the game still runs',await p.evaluate(()=>__features.renderer.info.render.frame)-f0>10);
   }
   if(want('still')){

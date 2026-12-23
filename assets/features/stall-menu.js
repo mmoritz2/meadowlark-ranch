@@ -12,7 +12,7 @@
    The room itself is assets/menu-stall/stage.mjs, a small 3D picture with its own renderer, fetched and made
    ready after the ranch has loaded. On Low, on a weak graphics chip, or when anything in it fails, a photograph of the
    same stall stands behind the same words. */
-import {icon} from '../menu-stall/icons.mjs?v=stall-menu-1';
+import {icon} from '../menu-stall/icons.mjs?v=stall-menu-2';
 /* what the player last pressed, heard before any screen can keep the key to itself (the wardrobe and Horse Overview do) */
 let ears=null;for(const k of['pointerdown','click','keydown'])addEventListener(k,e=>ears?.(e),true);
 export const id='stall-menu';
@@ -41,7 +41,7 @@ export function install(G){
  const motion=matchMedia('(prefers-reduced-motion:reduce)'),calm=()=>motion.matches;
  const S=()=>G.save.fresh()||{},num=n=>Number(n||0).toLocaleString('en-US');
 
- for(const [k,f] of[['stallCss','stall.css?v=stall-menu-1'],['stallThemeCss','theme.css?v=stall-menu-1']])if(!$(k)){const l=document.createElement('link');l.id=k;l.rel='stylesheet';l.href=url(f);document.head.appendChild(l);}
+ for(const [k,f] of[['stallCss','stall.css?v=stall-menu-2'],['stallThemeCss','theme.css?v=stall-menu-2']])if(!$(k)){const l=document.createElement('link');l.id=k;l.rel='stylesheet';l.href=url(f);document.head.appendChild(l);}
 
  /* ---------------------------------------------------------------- the words ---------------- */
  const root=document.createElement('div');root.id='stall';root.dataset.view='stall';
@@ -120,13 +120,14 @@ export function install(G){
  const weak=()=>{const n=gl();return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n)||/Intel.*(HD Graphics [2-5]\d{2,3}\b|GMA)|Mali-[4T]|Adreno.*[345]\d\d\b|PowerVR|Apple A[789]\b/i.test(n)||(navigator.deviceMemory||8)<4;};
  const stillOnly=()=>broken||(st.force!=='live'&&(G.gfx?.get?.()==='low'||st.force==='still'||weak()));
  /* made ready a little at a time: a slice of work whenever the ranch has a moment to spare, or at once when you are waiting */
- const spare=()=>new Promise(r=>st.on||document.hidden?setTimeout(r,0):'requestIdleCallback'in window?requestIdleCallback(()=>r(),{timeout:70}):setTimeout(r,30));
+ const moment=()=>new Promise(r=>st.on||document.hidden?setTimeout(r,0):'requestIdleCallback'in window?requestIdleCallback(()=>r(),{timeout:70}):setTimeout(r,30));
+ let until=0;const spare=async()=>{if(performance.now()<until)return;await moment();until=performance.now()+(st.on?10:5);};
  function fail(e,why){broken=why||String(e&&e.message||e);console.warn('stall picture: '+broken+', the still one stays');try{stage?.dispose?.();}catch(x){}stage=null;alive(false);}
  function alive(on){st.live=on;root.classList.toggle('live',on);if(st.on&&st.view==='aisle')paintAisle();}
  function prepare(){
   if(stage)return Promise.resolve(stage);if(making)return making;if(stillOnly())return Promise.resolve(null);
   const t0=performance.now(),times={};
-  return making=(async()=>{const mod=await import('../menu-stall/stage.mjs?v=stall-menu-1');times.load=performance.now()-t0;
+  return making=(async()=>{const mod=await import('../menu-stall/stage.mjs?v=stall-menu-2');times.load=performance.now()-t0;
    const s=await mod.createStage(canvas,{G,calm,soft:G.gfx?.get?.()!=='high'||matchMedia('(pointer:coarse)').matches,pause:spare,tag,
     hover(id){hoverWord(id);},pick(id){thing(id);},step(d){walk(st.sel+d);},tooSlow(){fail(null,'too slow on this computer');},lost(){fail(null,'the graphics chip gave up');}});
    times.built=performance.now()-t0;await spare();const h=ridden();if(h)await s.setRidden(live(h));times.horse=performance.now()-t0;await spare();
@@ -208,12 +209,18 @@ export function install(G){
 
  /* ---------------------------------------------------------------- there and back again ------- */
  /* A screen opened from the stall closes back to it. Which screens there are, and how each one closes, is the
-    game's business: this only watches whether one is open, and what the player last pressed. */
+    game's business: this only watches whether one is open, and what the player last pressed.
+    Only a real screen hides the ranch. The sheet of phrases, a talk, and the Summoning Stall's own box do not count as one:
+    they belong over the ranch, and the wall must never stand there with nothing else to look at. */
  let trip=null;
- const anyOpen=()=>!!G.input?.blocked?.()||['se-screen-open','se-market-open','se-ov-open','se-char-open'].some(c=>document.body.classList.contains(c))||!!document.querySelector('#tackStallDialog[open],dialog[open]');
- const elsewhere=()=>['se-course','freecam','posing','summoning'].some(c=>document.body.classList.contains(c))||!!G.photoPause||!!G.tackSummon?.ceremony?.active||!!$('load');
+ const shown=e=>!!e&&e.style.display!==''&&e.style.display!=='none',has=c=>document.body.classList.contains(c);
+ const screens=()=>['se-screen-open','se-market-open','se-ov-open','se-char-open'].some(has)||(G.ui?.panels||[]).some(k=>shown($(k)))||shown($('bigmapWrap'))||!!document.querySelector('dialog[open]');
+ const talk=()=>{const d=$('dlg');return shown(d)&&(!trip||trip.said==null||trip.said!==d.innerHTML);},anyOpen=()=>screens()||talk();
+ /* what is going on out there: an event, a summoning show, photo mode. When this changes, the ranch is what you want to see. */
+ const scene=()=>[...['se-course','freecam','posing','summoning','tack-summoning'].filter(has),G.photoPause&&'pause',G.tackSummon?.ceremony?.active&&'tack',G.worldPkg?.vehicle?.()&&'vehicle',$('sqCine')?.classList.contains('show')&&'story',$('load')&&'load'].filter(Boolean).join();
+ const elsewhere=()=>!!scene();
  function leaving(k){
-  if(!st.on)return;const p=G.horse.player,h=ridden();trip=NO_SCREEN.has(k)?null:{k,view:st.view,sel:st.list[st.sel]?.id,x:p?.pos.x,z:p?.pos.z,ridden:h&&h.id,t:performance.now(),seen:0,quiet:0,last:null,course:!!G.course?.get?.()};
+  if(!st.on)return;const p=G.horse.player,h=ridden();trip=NO_SCREEN.has(k)?null:{k,view:st.view,sel:st.list[st.sel]?.id,x:p?.pos.x,z:p?.pos.z,ridden:h&&h.id,t:performance.now(),seen:0,quiet:0,last:null,scene:scene(),said:shown($('dlg'))?$('dlg').innerHTML:null,course:!!G.course?.get?.()};
   if(k==='fitting'||k==='account')try{sessionStorage.setItem('mlrStall','1');}catch(e){}
   if(trip&&k!=='ranch')cover(true);}                        // building goes on out on the ranch: that stays in sight behind its panel
  function cover(on){document.body.classList.toggle('stall-ground',on);G.stallCover=on?'screens':st.on?'menu':null;}
@@ -225,16 +232,17 @@ export function install(G){
   if(!b){trip.last='close';return;}                         // a click beside a panel puts it away
   trip.last=b.matches('.x,.se-x,.fclose,[data-close],[data-se="close"]')||CLOSER.test((b.getAttribute('aria-label')||'')+' '+(b.title||'')+' '+(b.textContent||'').trim().slice(0,40))?'close':'act';}
  ears=heard;
- setInterval(()=>{if(st.on&&!menu.classList.contains('on')){closed();return;}if(!trip)return;const now=performance.now();
-  if(anyOpen()){trip.seen=trip.seen||now;trip.quiet=0;return;}
-  if(!trip.seen){if(now-trip.t>2500)drop();return;}
-  trip.quiet=trip.quiet||now;if(now-trip.quiet<110)return;
-  const t=trip,p=G.horse.player,h=ridden(),still=!elsewhere()&&(!p||Math.hypot(p.pos.x-t.x,p.pos.z-t.z)<3)&&!!G.course?.get?.()===t.course&&!G.dialogue?.active;
+ setInterval(()=>{if(st.on&&!menu.classList.contains('on')){closed();return;}if(!trip)return;const now=performance.now(),t=trip;
+  if(scene()!==t.scene){drop();return;}                      // something has begun out there, whatever else is still open
+  const full=screens();if(full||talk()){t.seen=t.seen||now;t.quiet=0;if(t.k!=='ranch'&&full!==has('stall-ground'))cover(full);return;}
+  if(!t.seen){if(now-t.t>2500)drop();return;}
+  t.quiet=t.quiet||now;if(now-t.quiet<110)return;
+  const p=G.horse.player,still=(!p||Math.hypot(p.pos.x-t.x,p.pos.z-t.z)<3)&&!!G.course?.get?.()===t.course&&!G.dialogue?.active;
   if(!still||t.last!=='close'){drop();return;}               // the game put the screen away itself: it wants you out on the ranch
-  trip=null;st.want={view:t.view==='more'?'more':t.view,sel:t.sel,k:t.k};HUD.open();},45);
+  trip=null;st.want={view:t.view==='more'?'more':t.view,sel:t.sel,k:t.k};HUD.open();if(!st.on)drop();},45);
 
  /* ---------------------------------------------------------------- open and closed ------------ */
- function opened(){const w=st.want;st.want=null;st.on=true;st.opened++;st.busy=false;trip=null;document.body.classList.remove('stall-ground');G.stallCover='menu';
+ function opened(){const w=st.want;st.want=null;st.on=true;st.opened++;st.busy=false;trip=null;G.phraseBar?.close?.();document.body.classList.remove('stall-ground');G.stallCover='menu';
   st.sel=0;st.list=order();if(w&&w.view==='aisle'){const i=st.list.findIndex(h=>h.id===w.sel);st.sel=Math.max(0,i);}
   M.refresh();show(w&&VIEWS.includes(w.view)?w.view:'stall');root.classList.toggle('back',!!w);paintStill();paintStall();if(st.view==='aisle')paintAisle();
   wake();

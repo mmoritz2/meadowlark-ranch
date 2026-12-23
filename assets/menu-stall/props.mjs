@@ -1,9 +1,9 @@
 /* The real things in the stall that stand for the sections of the game. */
 import * as THREE from 'three';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {V,rng,board,rbox,tube,lathe,sheet,strap,Builder,tex} from './kit.mjs?v=stall-menu-1';
-import {strawH,L} from './barn.mjs?v=stall-menu-1';
-import {strawMaterial,strawField} from './straw.mjs?v=stall-menu-1';
+import {V,rng,board,rbox,tube,lathe,sheet,strap,Builder,tex} from './kit.mjs?v=stall-menu-2';
+import {strawH,L} from './barn.mjs?v=stall-menu-2';
+import {strawMaterial,strawField} from './straw.mjs?v=stall-menu-2';
 
 const HALF=Math.PI/2;
 /* ---- the saddle and bridle on the wall are the ones the horse wears, copied off it part by part -------- */
@@ -181,7 +181,7 @@ export function doorPlate(M,name,x,z){
  (document.fonts?document.fonts.load('italic 500 150px Stix'):Promise.resolve()).then(write,write);
  const G=new THREE.Group(),m=new THREE.Mesh(rbox(.42,.105,.006,.003),new THREE.MeshStandardMaterial({color:0x8f6a35,metalness:1,roughness:.38,envMapIntensity:1.5}));const f=new THREE.Mesh(new THREE.PlaneGeometry(.412,.098),new THREE.MeshStandardMaterial({map:t,metalness:.92,roughness:.33,envMapIntensity:1.7}));f.position.z=.0035;G.add(m,f);
  for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.SphereGeometry(.006,10,8),M.iron);b.position.set(s*.192,0,.004);b.scale.z=.5;G.add(b);}
- G.position.set(x,.80,z);G.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});G.name='plate-'+name;G.userData.free=()=>{t.dispose();G.traverse(o=>{if(o.isMesh&&o.material!==M.iron){o.geometry.dispose();o.material.dispose();}});};return G;
+ G.position.set(x,.80,z);G.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});G.name='plate-'+name;G.userData.free=()=>{t.dispose();G.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();if(o.material!==M.iron)o.material.dispose();});};return G;
 }
 /* an egg keeps warm in a nest on top of a bale, high enough to see over the door */
 export function buildNest(M,h){

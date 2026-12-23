@@ -48,10 +48,10 @@ export function install(G){
   const horses=G.seHorses&&G.seHorses.state, toHorses=!!(horses&&horses.away&&horses.away.to==='market');
   const b=top.querySelector('[data-mt="close"]');
   if(marketReturn){b.textContent='← Back to '+marketReturn.label;b.title='Return to '+marketReturn.label;return;}
-  b.textContent=toHorses?'← Back to horses':'← Back to ranch';
+  const stall=!!G.stallMenu?.state().trip;b.textContent=toHorses?'← Back to horses':stall?'← Back to the stall':'← Back to ranch';
   /* se-horses captures this exact Back title before our close handler, then restores
      the selected horse. Keep that contract while giving the visible label context. */
-  b.title=toHorses?'Back':'Close Market and return to the ranch';
+  b.title=toHorses?'Back':stall?'Close Market and return to the stall':'Close Market and return to the ranch';
  }
 
  /* ---------------------------------------------------------------- the left column ------- */
