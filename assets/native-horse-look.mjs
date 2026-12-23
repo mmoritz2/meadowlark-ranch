@@ -97,12 +97,14 @@ export function createNativeHorseCarriage({THREE,root,profile}={}){
   const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(new THREE.Matrix4().multiplyMatrices(rootInverse,bone.matrixWorld)));
   rows.push({bone,keep:profile.nativeLook.proud?degrees>0?1:2:0,axis:new THREE.Vector3(1,0,0).applyQuaternion(q.invert()).normalize(),angle:-degrees*D,run:profile.nativeLook.proud?-(PROUD_RUN[k]||0)*D:0,mixed:new THREE.Quaternion()});
  }
- // The breast's own joint, and the horse's forward as that joint's parent sees it.
+ // The breast's own joint, its place at rest (no clip moves it), and the horse's forward as that joint's parent sees it.
+ // Always counted from that place: the mixer may take a pushed joint for the horse's own pose when an action starts.
  const breast=profile.nativeLook.proud?root.getObjectByName(PROUD_BREAST.joint):null,ahead=new THREE.Vector3(),still=new THREE.Vector3();
+ if(breast)still.copy(breast.position);
  if(breast?.parent)ahead.set(0,0,PROUD_BREAST.forwardM).applyMatrix3(new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse,breast.parent.matrixWorld).invert()));
  const turn=new THREE.Quaternion();let applied=false,pushed=false,share=1;
  function beforePose(){if(pushed){breast.position.copy(still);pushed=false;}if(!applied)return;for(const r of rows)r.bone.quaternion.copy(r.mixed);applied=false;}
  /** amount: how much of his own carriage; run: how much of a gallop; full: how far the breast is filled, 0..1. */
- function afterPose(amount=1,run=0,full=run){beforePose();if(breast&&full>1e-4){still.copy(breast.position);breast.position.addScaledVector(ahead,full);pushed=true;}share=smooth(amount);if(share<1e-4)return;const high=smooth(amount/.6);for(const r of rows){r.mixed.copy(r.bone.quaternion);r.bone.quaternion.multiply(turn.setFromAxisAngle(r.axis,r.angle*(r.keep===1?high:r.keep===2?share*share:share)+r.run*run)).normalize();}applied=true;}
+ function afterPose(amount=1,run=0,full=run){beforePose();if(breast){breast.position.copy(still);if(full>1e-4){breast.position.addScaledVector(ahead,Math.min(1,full));pushed=true;}}share=smooth(amount);if(share<1e-4)return;const high=smooth(amount/.6);for(const r of rows){r.mixed.copy(r.bone.quaternion);r.bone.quaternion.multiply(turn.setFromAxisAngle(r.axis,r.angle*(r.keep===1?high:r.keep===2?share*share:share)+r.run*run)).normalize();}applied=true;}
  return {beforePose,afterPose,reset:beforePose,get share(){return applied?share:0;}};
 }

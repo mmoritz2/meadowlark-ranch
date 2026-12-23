@@ -71,6 +71,14 @@ test('the breast of a proud horse is pushed forward at the gallop, whichever way
   carriage.beforePose();assert.ok(breast.position.equals(still));carriage.afterPose(1,0);assert.ok(breast.position.equals(still),'nothing at rest');carriage.beforePose();
  }
 });
+test('the breast never creeps forward, however often the clips change while it is pushed',()=>{
+ const root=new THREE.Group(),base=new THREE.Bone(),breast=new THREE.Bone(),neck=new THREE.Bone();breast.name=PROUD_BREAST.joint;breast.position.set(.01,.02,.03);neck.name='neck_01_014';root.add(base);base.add(breast,neck);root.updateMatrixWorld(true);
+ const place=breast.position.clone(),carriage=createNativeHorseCarriage({THREE,root,profile:{nativeLook:{proud:true,carriage:{neck_01_014:4}}}}),mixer=new THREE.AnimationMixer(root),p=place.toArray(),q=neck.quaternion.toArray();
+ // One gait names the joint, the other does not, as in the game's own clips; actions start and stop with the push on.
+ const named=new THREE.AnimationClip('named',1,[new THREE.VectorKeyframeTrack(breast.name+'.position',[0,1],[...p,...p]),new THREE.QuaternionKeyframeTrack(neck.name+'.quaternion',[0,1],[...q,...q])]),plain=new THREE.AnimationClip('plain',1,[new THREE.QuaternionKeyframeTrack(neck.name+'.quaternion',[0,1],[...q,...q])]);
+ let now=null;for(let k=0;k<15;k++){const next=mixer.clipAction(k%2?named:plain);next.reset().setEffectiveWeight(0).play();for(let i=1;i<=20;i++){const w=Math.min(1,i/12);next.setEffectiveWeight(w);now?.setEffectiveWeight(1-w);carriage.beforePose();mixer.update(1/30);carriage.afterPose(1,1);}now?.stop();now=next;assert.ok(Math.abs(breast.position.distanceTo(place)-PROUD_BREAST.forwardM)<1e-6,'change '+k+' '+breast.position.distanceTo(place));}
+ carriage.beforePose();carriage.afterPose(1,0);assert.ok(breast.position.distanceTo(place)<1e-9,'and stands where it stood');
+});
 test('the skin of a proud breast hangs on its own joint, and no other horse touches it',()=>{
  const share=key=>{const look=looks.breeds[key],bin=buffer(look),row=n=>look.skin[n],J=new Uint16Array(bin,row('joints').byteOffset,row('joints').count),W=row('weights');const w=new Uint16Array(bin,W.byteOffset,W.count),by=new Map();for(let i=0;i<J.length;i++)by.set(J[i],Math.max(by.get(J[i])||0,w[i]/65535));return by;};
  const own=share('pegasus'),others=FIRST.map(share),joint=[...own].filter(([j,v])=>v>.5&&others.every(o=>(o.get(j)||0)<.25)).map(([j])=>j);

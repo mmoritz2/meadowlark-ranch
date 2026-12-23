@@ -1,4 +1,4 @@
-import {createNativeHorseCarriage,CARRIAGE_SHARE,RUN_SHARE,PROUD_BREAST} from './native-horse-look.mjs?v=pegasus-5';
+import {createNativeHorseCarriage,CARRIAGE_SHARE,RUN_SHARE,PROUD_BREAST} from './native-horse-look.mjs?v=pegasus-6';
 import {createNativeHorseFlight} from './native-horse-flight.mjs?v=pegasus-3';
 import {createNativeHorseTail} from './native-horse-tail.mjs?v=pegasus-1';
 import {createNativeHorseExpression} from './native-horse-expression.mjs?v=horse-expression-1';
