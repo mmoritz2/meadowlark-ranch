@@ -178,6 +178,10 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  // What stays at the old stall for good: the notches on the post, and one day her long feather. Out of sight, out of the picture.
  function keepsakes(){const t=store.tale,p=PLACES.post,n=near(p,46)?notchesAt(t.ch,t.step):0;props.notches(n);props.postFeather(n>0&&(t.ch>12||t.ch===12&&t.step!=='hang'));}
  let lookAgain=0;
+ // Far away the wings change to a coarser plumage that is not laid anew in every frame; cut to a foal's size its feathers
+ // would grow like needles. One little horse can afford the finer one at any distance.
+ const plumes=new Set();let plumeT=0;
+ function fineWings(dt){if((plumeT-=dt)<0){plumeT=.25;plumes.clear();foal.root?.traverse?.(o=>{if(o.name==='WingCoverts'&&o.parent?.userData.kind==='feather')plumes.add(o.parent.userData);});}for(const u of plumes)if(u.next>2)u.next=2;}
  async function turnPage(ch){const c=chapterOf(ch);sound.chime();await new Promise(done=>ui.page({ch,title:c.title,line:c.line},done));offerAt=clock+.2;}
  let offerAt=0;
  function offer(){
@@ -212,7 +216,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   }
   if(!paused)tickWaits(dt);sky.update(paused?0:dt);if(run)hush(true);hands.boards=player.onFoot&&run?ground(player.pos.x,player.pos.z)-land(player.pos.x,player.pos.z):0;
   life.update(dt,t);if(!run&&(lookAgain-=dt)<0){lookAgain=.7;keepsakes();}
-  if(foal)foal.update(paused?0:dt,t);if(mother?.shown)mother.update(paused?0:dt,t);herd?.update(paused?0:dt,t);
+  if(foal){fineWings(dt);foal.update(paused?0:dt,t);}if(mother?.shown)mother.update(paused?0:dt,t);herd?.update(paused?0:dt,t);
   hands.pose(paused?0:dt,t);sound.update(dt);props.update(paused?0:dt,t,C);if(!paused)run?.each?.(dt,t);ui.update(dt);ui.way(wayTo||life.way(),W,G.camera,player.pos);offer();
  });
  // A horse that can fly may not steal the show in chapter eleven, and nobody travels away unasked in the dark.

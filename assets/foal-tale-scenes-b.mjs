@@ -82,7 +82,7 @@ export const SCENES_B={
   async enter(C,step){
    const i=['follow','climb','mother','chalk','wait'].indexOf(step);C.sky.hold(LIGHT.night,.2);C.sound.bed(i<1?'':'hill');
    await C.dark(async()=>{const S=SCENES_B.hill;
-    if(i<1){const p=inStall(-.62,.25),q=inStall(.62,-.45);C.stall(true);C.props.strawHeap(STALL.x,STALL.z,1.25,.14,'bedding');const l=inStall(1.25,-1.05);C.props.lantern(l.x,l.z,C.ground(l.x,l.z)+1);const f=await bring(C,3,{x:q.x,z:q.z,heading:toward(q,p)});f.mood({fear:0,joy:.6});C.me.place(p.x,p.z,TURN);C.hands.set({lie:1},true);C.cam.to(view(()=>({...inStall(.35,2.75),y:C.ground(STALL.x,STALL.z)+1.6}),()=>({...inStall(.05,-.1),y:C.ground(STALL.x,STALL.z)+.72}),50),0);return;}
+    if(i<1){const p=inStall(-.85,-.45),q=inStall(.72,-.62);C.stall(true);C.props.strawHeap(STALL.x,STALL.z,1.25,.14,'bedding');const l=inStall(1.25,-1.05);C.props.lantern(l.x,l.z,C.ground(l.x,l.z)+1);const f=await bring(C,3,{x:q.x,z:q.z,heading:toward(q,p)});f.mood({fear:0,joy:.6});C.me.place(p.x,p.z,TURN);C.hands.set({lie:1},true);C.cam.to(view(()=>({...inStall(-.25,1.32),y:C.ground(STALL.x,STALL.z)+1.62}),()=>({...inStall(-.05,-.62),y:C.ground(STALL.x,STALL.z)+.72}),62),0);return;}
     S.lamp(C);if(i<2){const f=await bring(C,3,P.slope);f.mood({fear:0,joy:.5});C.me.place(P.slope.x+1.6,P.slope.z-1.2,toward(P.slope,P.knee));C.cam.drop();return;}
     await S.top(C,i);
    });
@@ -113,9 +113,9 @@ export const SCENES_B={
    async climb(C){
     const f=C.foal,road=[P.slope,P.hill[7],P.knee,{x:-41,z:183},{x:-47,z:188}];C.sound.bed('hill');let L=0;for(let i=1;i<road.length;i++)L+=dist(road[i-1],road[i]);C.hands.listen(true);
     // the wind pushes you back; in the shelter of her wing it does not
-    C.sound.gust(4,.18);C.say(W.hill.hold);C.ui.ask('wingHold','hold');let s=Math.min(L-1,onLine(road,C.me.x,C.me.z).s),blow=0,puff=0;const d=C.drive({x:C.me.x,z:C.me.z,speed:0,k:5});f.look(C.head(),.8);f.wings({open:.8,side:-1});C.cam.to(run(C,()=>({...me3(C),h:along(road,s+1).heading}),{back:4.2,side:-2.2,up:1.35,look:1.0,ahead:1.6,fov:50}),1.6);
+    C.sound.gust(4,.18);C.say(W.hill.hold);C.ui.ask('wingHold','hold');let s=Math.min(L-1,onLine(road,C.me.x,C.me.z).s),blow=0,puff=0,alone=0;const d=C.drive({x:C.me.x,z:C.me.z,speed:0,k:5});f.look(C.head(),.8);f.wings({open:.8,side:-1});C.cam.to(run(C,()=>({...me3(C),h:along(road,s+1).heading}),{back:4.2,side:-2.2,up:1.35,look:1.0,ahead:1.6,fov:50}),1.6);
     await C.until(dt=>{const h=C.hands.hold;blow-=dt;puff-=dt;if(blow<0){blow=4.6;C.sound.gust(4,h?.09:.17);}if(puff<0){puff=.09;const q=from(me3(C),along(road,s+1).heading,2.6,((C.t*9)%5)-2.5,.5);const w=along(road,s+1).heading+PI;C.props.puff('seed',q,{n:1,v:[Math.sin(w)*5.2,.2,Math.cos(w)*5.2],spread:.6,r:.8});}
-     const o=onLine(road,C.me.x,C.me.z);s=h?Math.max(s,o.s):o.s;const a=along(road,Math.min(L,s+2)),b=along(road,Math.min(L,s+.9)),side=from({x:b.x,z:b.z},b.heading,.35,1.35);d.x=a.x;d.z=a.z;const near=E(f.pos,C.me)<2.7;d.speed=h&&near?1.95:0;C.hands.want('reach',h?.9:0);C.hands.want('arms',0);if(h||E(f.pos,C.me)>3)f.walk({x:side.x,z:side.z,speed:h?2.5:2.2,heading:b.heading});return s>=L-1.6;},150);
+     const o=onLine(road,C.me.x,C.me.z);s=h?Math.max(s,o.s):o.s;const a=along(road,Math.min(L,s+2)),b=along(road,Math.min(L,s+.9)),gap=E(f.pos,C.me),side=gap>2.4?from({x:C.me.x,z:C.me.z},b.heading,.6,1.25):from({x:b.x,z:b.z},b.heading,.35,1.35);d.x=a.x;d.z=a.z;alone=h&&gap>2.9?alone+dt:0;d.speed=h&&(gap<2.9||alone>2)?1.95:0;C.hands.want('reach',h?.9:0);C.hands.want('arms',0);if(h||gap>2.4)f.walk({x:side.x,z:side.z,speed:h?2.5:2.2,heading:b.heading});return s>=L-1.6;},150);
     d.speed=0;C.ui.ask(null);C.hands.listen(false);C.hands.want('reach',0);C.drive(null);f.wings(null);C.hush();await C.wait(.5);
     await C.dark(()=>SCENES_B.hill.top(C,2),{out:.7,into:1.1});
    },
