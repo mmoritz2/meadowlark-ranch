@@ -6,7 +6,7 @@ from PIL import Image
 from glb import Writer, skinned
 from horse import WORK, normals
 from thin import thin
-import carriage, locks, paint, soft
+import carriage, locks, motion_walk, paint, soft
 
 OUT = pathlib.Path(__file__).resolve().parents[2] / 'assets/models/akhal'
 qmul = lambda a, b: np.stack([a[..., 3] * b[..., 0] + a[..., 0] * b[..., 3] + a[..., 1] * b[..., 2] - a[..., 2] * b[..., 1], a[..., 3] * b[..., 1] - a[..., 0] * b[..., 2] + a[..., 1] * b[..., 3] + a[..., 2] * b[..., 0], a[..., 3] * b[..., 2] + a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0] + a[..., 2] * b[..., 3], a[..., 3] * b[..., 3] - a[..., 0] * b[..., 0] - a[..., 1] * b[..., 1] - a[..., 2] * b[..., 2]], -1)
@@ -176,7 +176,7 @@ def pack(h):
             if key not in times: times[key] = w.add(f32(np.linspace(0, seconds, m)), 'SCALAR', bounds=True)
             s.append(dict(input=times[key], output=w.add(f32(v[[0, -1]] if still else v)), interpolation='LINEAR')); c.append(dict(sampler=len(s) - 1, target=dict(node=number[n], path=k)))
         clips.append(dict(name=name, samplers=s, channels=c))
-    trot = carried(g, stride(g, 'Trot', 22, fix), carry('trot')); run = stride(g, 'Run_Gallop', 15, fix); canter, gallop = carried(g, run, carry('canter')), carried(g, run, carry('gallop')); jump = leap(carried(g, run, carry('jump')), 1.1, 33, [(0, .10), (.22, .42), (.36, .76), (.70, 1.0), (.86, 1.33), (1.1, 1.62)]); still, _ = idle(g, rest); clip('Akhal Stand', still, 8.); clip('Akhal Trot', trot, 22 / 30); clip('Akhal Canter', canter, .5); clip('Akhal Gallop', gallop, .5); clip('Akhal Jump', jump, 1.1)
+    steps = stride(g, 'Trot', 22, fix); walk = motion_walk.make(g, h, steps, level); trot = carried(g, steps, carry('trot')); run = stride(g, 'Run_Gallop', 15, fix); canter, gallop = carried(g, run, carry('canter')), carried(g, run, carry('gallop')); jump = leap(carried(g, run, carry('jump')), 1.1, 33, [(0, .10), (.22, .42), (.36, .76), (.70, 1.0), (.86, 1.33), (1.1, 1.62)]); still, _ = idle(g, rest); clip('Akhal Stand', still, 8.); clip('Akhal Walk', walk, motion_walk.SECONDS); clip('Akhal Trot', trot, 22 / 30); clip('Akhal Canter', canter, .5); clip('Akhal Gallop', gallop, .5); clip('Akhal Jump', jump, 1.1)
     OUT.mkdir(parents=True, exist_ok=True); path = OUT / 'akhal.glb'
     w.save(path, dict(asset=dict(version='2.0', generator='tools/akhal', copyright='Akhal-Teke Stallion - Rigged & Animated 3D Model by Animal Animator (animalanimator.com), CC BY 4.0, generated with AI; changed, see ATTRIBUTION.md'), extensionsUsed=['EXT_texture_webp', 'KHR_mesh_quantization'], extensionsRequired=['EXT_texture_webp', 'KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=[number[r] for r in roots] + list(range(first, len(nodes))))], nodes=nodes, meshes=meshes, skins=[skin], materials=materials, images=images, textures=textures, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], animations=clips))
     # numbers the game wants

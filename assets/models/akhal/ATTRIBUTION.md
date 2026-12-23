@@ -21,6 +21,7 @@ The maker does not endorse this game. The model's page carries the label **"Gene
 | Tail hair, mane and the picture of their strands | ours, drawn from nothing by `tools/akhal/locks.py`; they move with the model's bones |
 | Tongue | the model above, thinned |
 | `Akhal Trot`, `Akhal Gallop` | the model above ("Trot", "Run_Gallop"), one stride of each, neck straightened and set higher by us |
+| `Akhal Walk` | ours (`tools/akhal/motion_walk.py`), made from the leg movements of the model's trot: four beats, longer on the ground, our own nod |
 | `Akhal Canter` | the model's gallop again, with the neck set higher still; a placeholder |
 | `Akhal Stand` | ours; the legs' standing pose is one frame of the model's "Chewing" |
 | `Akhal Jump` | ours, put together from frames of the model's gallop; a placeholder |
