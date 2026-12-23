@@ -104,8 +104,8 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   out.remap.clash=A.remapKey('shop','KeyJ')===false&&A.remapKey('quests','KeyZ')===false&&sv().keymap.quests===undefined;   // J is Quests, Z is Wild mode
   /* Enter opens the chat bar */
   window.dispatchEvent(new KeyboardEvent('keydown',{code:'Enter'}));
-  out.chat={bar:document.getElementById('chatBar').style.display,focus:document.activeElement&&document.activeElement.id};
-  document.activeElement.blur(); document.getElementById('chatBar').style.display='none';
+  out.chat={bar:document.getElementById('chatBar').style.display,focus:!!document.activeElement?.closest('#chatBar')};
+  G.phraseBar.close();
   /* gem exchange + gem-spend star points */
   S.sync(x=>{x.gems=40;}); G.money.refreshWallet();
   let k0=sv().keys; A.buyGem('key'); s=sv(); out.gemKey={dk:s.keys-k0,gems:s.gems,sp:((s.sp||{}).src||{}).gems||0};
@@ -200,7 +200,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('audio: volume 40% + mute toggle through the settings screen',Math.abs(r.audio.vol-0.4)<1e-9&&Math.abs(r.audio.saved-0.4)<1e-9&&r.audio.muteToggled,r.audio);
  check('controls tab lists every remappable key plus the fixed riding keys',r.controls.rows>=18&&r.controls.fixed,r.controls);
  check('remap Quests J→; live, back to default, clashes refused',r.remap.saved==='Semicolon'&&r.remap.zOpens==='flex'&&r.remap.jDead!=='flex'&&r.remap.cleared&&r.remap.jBack==='flex'&&r.remap.clash,r.remap);
- check('Enter opens the chat bar and focuses the input',r.chat.bar==='flex'&&r.chat.focus==='chatIn',r.chat);
+ check('Enter opens the phrase bar and puts the focus in it',r.chat.bar==='flex'&&r.chat.focus,r.chat);
  check('gem exchange: key for 8💎, ticket for 3💎, 1⭐ per 10💎 spent',r.gemKey.dk===1&&r.gemKey.gems===32&&r.gemKey.sp===0&&r.gemTicket.gems===29&&r.gemTicket.tickets>=2&&r.gemTicket.spGems===1,{key:r.gemKey,ticket:r.gemTicket});
  check('star points: daily quest 10 (+5 deeds), umbrella 40, 10 per daily on the board',r.spDaily.d===10&&r.spDaily.src===10&&r.spDaily.all>=10&&r.spDaily.prestigeDeeds>=5&&r.spUmb.src===40&&r.spUmb.daily===r.spUmb.want,{daily:r.spDaily,umb:r.spUmb,dailies:r.dailyN});
  check('star points: Rare tack level = 3, foraged truffle = 4',r.spTack===3&&r.spForage===4,{tack:r.spTack,forage:r.spForage});

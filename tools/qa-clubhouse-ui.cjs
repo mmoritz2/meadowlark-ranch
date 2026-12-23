@@ -5,7 +5,7 @@ const out=path.resolve(process.env.QA_OUT||path.join(__dirname,'../review/clubho
 (async()=>{
  const browser=await QA.chromium.launch({headless:true,args:QA.gpuArgs()}),page=await browser.newPage({viewport:{width:1440,height:940},timezoneId:'UTC'}),errors=[],report={errors};
  await page.routeWebSocket('**',ws=>ws.close());page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const ready=()=>window.__features?.clubHub&&window.__features?.clubMembership&&window.__features?.clubChat;
+ const ready=()=>window.__features?.clubHub&&window.__features?.clubChat;
  const show=async k=>page.evaluate(k=>{__features.wardrobe?.closeChar();__features.clubHub.open(k);},k);
  const tab=async k=>{await page.evaluate(()=>{if(document.getElementById('clubHubPanel').style.display!=='flex')__features.clubHub.open();});await page.locator('.ch-nav[data-tab="'+k+'"]').click();};
  const shot=async n=>page.screenshot({path:path.join(out,n+'.png'),style:'#toasts{display:none!important}'});
@@ -15,12 +15,14 @@ const out=path.resolve(process.env.QA_OUT||path.join(__dirname,'../review/clubho
   assert.equal(await page.locator('#clubHubPanel').isVisible(),true);assert.equal(await page.locator('.ch-nav[data-tab]').count(),8);
   assert.equal(await page.locator('.ch-welcome-card').count(),2);await shot('unjoined-desktop');
   await page.locator('[data-chub=tab][data-tab=manage]').click();
-  await page.locator('#chIdentityForm [name=name]').fill('Meadowlight Riders');await page.locator('#chIdentityForm [name=motto]').fill('Every trail, together.');
+  assert.equal(await page.locator('#chIdentityForm input:not([type=radio]),#chIdentityForm textarea').count(),0,'Nothing to type');
+  await page.locator('#chIdentityForm [name=clubA]').selectOption('Starry');await page.locator('#chIdentityForm [name=clubB]').selectOption('Comet');await page.locator('#chIdentityForm [name=clubEnd]').selectOption('Riders');await page.locator('#chIdentityForm [name=motto]').selectOption('3');
+  assert.equal(await page.locator('#chIdentityForm [data-cj-club]').innerText(),'Starry Comet Riders');
   await page.locator('.ch-crest-picker label[title=star]').click();await page.locator('.ch-color-picker label').nth(1).click();await page.locator('#chIdentityForm button[type=submit]').click();
-  report.identity=await page.evaluate(()=>__features.clubs.identity());assert.equal(report.identity.crest,'star');assert.equal(report.identity.color,'#436b99');assert.equal(report.identity.name,'Meadowlight Riders');
+  report.identity=await page.evaluate(()=>__features.clubs.identity());assert.equal(report.identity.crest,'star');assert.equal(report.identity.color,'#436b99');assert.equal(report.identity.name,'Starry Comet Riders');assert.equal(report.identity.motto,'Nobody rides alone.');
   report.fixture=await page.evaluate(()=>{
    const G=__features,C=G.clubs,code=C.identity().code,wk=C.CW(),prev=new Date(Date.parse(wk+'T00:00:00Z')-604800000).toISOString().slice(0,10);
-   G.net.net.client={connected:true,publish(){},subscribe(){},end(){}};G.net.net.club='meadowlark-commons';
+   G.net.net.client={connected:true,publish(){},subscribe(){},end(){}};G.net.net.club='a-visited-room';
    G.save.sync(s=>{G.run('starPoints',s,165);const last={week:prev,total:360,rank:2,ownSP:140,n:3,rewardPolicy:2,claimed:false};s.clubWeekLast=last;s.clubRecords[code].last={...last};});
    G.run('message','srf1/'+code+'/members/qa-ava',{n:'Ava',id:'qa-ava',sp:195,allTime:555,wk,last:Date.now(),lastWeek:{week:prev,sp:120}});
    G.run('message','srf1/'+code+'/members/qa-luna',{n:'Luna',id:'qa-luna',sp:110,allTime:470,wk,last:Date.now()-300000,lastWeek:{week:prev,sp:100}});
@@ -32,19 +34,18 @@ const out=path.resolve(process.env.QA_OUT||path.join(__dirname,'../review/clubho
    G.clubHub.open('home');return {code,wk,prev,total:C.clubTotal(),members:C.memberRows(),periods:Object.fromEntries(['week','all','last'].map(p=>[p,C.clubRows(undefined,p)]))};
   });
   assert.equal(report.fixture.total,470);assert.equal(report.fixture.members.length,3);assert.equal(report.fixture.members.find(r=>r.name==='Ava').lastSP,120);
-  await show('manage');await page.locator('#chNotice').fill('Saturday trail ride: meet at the Home Pasture gate.');await page.locator('#chNoticeForm button').click();
-  assert.equal(await page.evaluate(()=>__features.save.fresh().clubNotice.t),'Saturday trail ride: meet at the Home Pasture gate.');
+  await show('manage');await page.locator('#chNotice').selectOption('4');await page.locator('#chNoticeForm button').click();
+  assert.equal(await page.evaluate(()=>__features.save.fresh().clubNotice.t),'A club ride is planned. Come and join!');
   await show('home');assert.equal(await page.locator('.ch-home-cards>section').count(),3);assert.match(await page.locator('.ch-member-table').innerText(),/Owner/);
-  // A club message must use membership, even while the world-room is Commons.
-  await page.locator('#chChatForm input').fill('Ready for our club ride!');await page.locator('#chChatForm button').click();
+  // A club message must use membership, even while riding in another room.
+  await page.locator('[data-chub=say-group][data-group=ride]').click();await page.locator('[data-chub=say][data-phrase="16"]').click();
   report.chat=await page.evaluate(()=>({rows:__features.clubChat.rows(),sent:__qaPublished.filter(p=>p.payload.clubChat)}));
-  assert.equal(report.chat.rows.at(-1).t,'Ready for our club ride!');assert.equal(report.chat.sent.at(-1).topic,'srf1/'+report.fixture.code+'/chat');
-  await page.evaluate(()=>__features.run('message','srf1/'+__features.clubs.identity().code+'/chat',{id:'qa-ava',n:'Ava',mid:'qa-message-1',t:'See you at the gate!',at:Date.now()}));
-  assert.match(await page.locator('.ch-chat-log').innerText(),/See you at the gate!/);await shot('my-club-desktop');
+  assert.equal(report.chat.rows.at(-1).t,'Ready when you are!');assert.equal(report.chat.sent.at(-1).payload.ph,16);assert.equal(report.chat.sent.at(-1).topic,'srf1/'+report.fixture.code+'/chat');
+  await page.evaluate(()=>__features.run('message','srf1/'+__features.clubs.identity().code+'/chat',{id:'qa-ava',n:'Ava',mid:'qa-message-1',t:'See you soon!',at:Date.now()}));
+  assert.match(await page.locator('.ch-chat-log').innerText(),/See you soon!/);await shot('my-club-desktop');
   await tab('members');await page.locator('[data-chub=role][data-member=Ava]').click();assert.equal(await page.evaluate(()=>__features.clubs.memberRows().find(r=>r.name==='Ava').role),'officer');
   await page.evaluate(()=>{const G=__features,at=Date.now();G.run('message','srf1/'+G.clubs.identity().code+'/clubapply/qa-applicant',{id:'qa-applicant',n:'Mira',req:'qa-mira-request',status:'pending',rev:1,at,createdAt:at});G.clubHub.refresh();});
-  await page.locator('[data-chub=review][data-applicant=qa-applicant][data-accept=true]').click();
-  assert.equal(await page.evaluate(()=>__qaPublished.filter(p=>p.topic.endsWith('/clubdecision/qa-applicant')).at(-1).payload.status),'accepted');
+  assert.doesNotMatch(await page.locator('#clubHubPanel').innerText(),/Mira|Application/i,'Nobody can ask to be let in');
   await tab('rankings');report.periods={};
   for(const period of ['all','week','last']){await page.locator('[data-period="'+period+'"]').click();report.periods[period]=await page.locator('.ch-rank-board tbody tr').count();assert.equal(report.periods[period],2);assert.doesNotMatch(await page.locator('.ch-rank-board').innerText(),/Hollowpeak Highriders/);}
   await page.locator('[data-period=week]').click();await shot('leaderboard-desktop');
@@ -54,19 +55,16 @@ const out=path.resolve(process.env.QA_OUT||path.join(__dirname,'../review/clubho
   await show('activities');const before=await page.evaluate(()=>({coins:__features.save.fresh().coins,gems:__features.save.fresh().gems}));await page.locator('[data-chub=claim-goal][data-goal=events]').click();
   report.goal=await page.evaluate(()=>({coins:__features.save.fresh().coins,gems:__features.save.fresh().gems,goal:__features.clubActivities.snapshot().goals.find(g=>g.id==='events')}));assert.equal(report.goal.coins-before.coins,500);assert.equal(report.goal.gems-before.gems,2);assert.ok(report.goal.goal.claimed);
   await show('earn');assert.equal(await page.locator('.ch-earn-card').count(),5);await shot('earn-star-points-desktop');
-  await tab('search');await page.locator('[data-chub=apply][data-code=qa-riverbend]').click();
-  report.pending=await page.evaluate(()=>__features.clubMembership.applications().outgoing.find(r=>r.code==='qa-riverbend'));assert.equal(report.pending.status,'pending');assert.equal(await page.evaluate(()=>__features.clubs.identity().code),report.fixture.code);
-  await page.evaluate(()=>{const G=__features,r=G.clubMembership.applications().outgoing.find(r=>r.code==='qa-riverbend');G.run('message','srf1/qa-riverbend/meta',{id:'qa-owner',n:'RiverOwner',f:'RiverOwner',fid:'qa-owner',nm:'Riverbend Riders',mo:'Along the river',crest:'leaf',color:'#497657',pub:true,at:Date.now(),rev:1});G.run('message','srf1/qa-riverbend/clubdecision/'+G.net.net.id,{id:'qa-owner',n:'RiverOwner',to:G.net.net.id,req:r.requestId,appRevision:r.revision,status:'accepted',at:Date.now()+1});G.clubHub.refresh();});
-  report.accepted=await page.evaluate(()=>__features.clubMembership.applications().outgoing.find(r=>r.code==='qa-riverbend'));assert.equal(report.accepted.status,'accepted');assert.equal(await page.evaluate(()=>__features.clubs.identity().code),report.fixture.code,'acceptance must not move the player');
-  await shot('applications-desktop');
+  assert.equal(await page.locator('.ch-nav[data-tab=search]').count(),0);await tab('join');assert.doesNotMatch(await page.locator('#clubHubPanel .ch-main').innerText(),/Riverbend|qa-riverbend/,'No other club is offered');
+  assert.equal(await page.locator('.cj-code').innerText(),report.fixture.code);await shot('join-desktop');
   await page.setViewportSize({width:390,height:844});report.phone={};
-  for(const k of ['home','rankings','rewards','earn','search','members','manage','activities']){await show(k);report.phone[k]=await page.evaluate(()=>{const p=document.getElementById('clubHubPanel'),m=p.querySelector('.ch-main');return {width:m.clientWidth,scroll:m.scrollWidth,headerTop:p.querySelector('.ch-top').getBoundingClientRect().top,pseudo:getComputedStyle(p,'::before').display};});assert.ok(report.phone[k].scroll<=report.phone[k].width+1,k+' no phone overflow');assert.equal(report.phone[k].headerTop,0);assert.equal(report.phone[k].pseudo,'none');if(['home','rewards'].includes(k))await shot(k+'-phone');}
-  await page.setViewportSize({width:1440,height:940});await show('search');await page.locator('[data-chub=accepted-join][data-code=qa-riverbend]').first().click();assert.equal(await page.evaluate(()=>__features.clubs.identity().code),'qa-riverbend');
-  await page.locator('.ch-nav[data-chub=social]').click();assert.equal(await page.locator('#onlinePanel').isVisible(),false);assert.equal(await page.locator('#clubHubPanel').isVisible(),true);assert.equal(await page.locator('#chChatForm').count(),1);
+  for(const k of ['home','rankings','rewards','earn','join','members','manage','activities']){await show(k);report.phone[k]=await page.evaluate(()=>{const p=document.getElementById('clubHubPanel'),m=p.querySelector('.ch-main');return {width:m.clientWidth,scroll:m.scrollWidth,headerTop:p.querySelector('.ch-top').getBoundingClientRect().top,pseudo:getComputedStyle(p,'::before').display};});assert.ok(report.phone[k].scroll<=report.phone[k].width+1,k+' no phone overflow');assert.equal(report.phone[k].headerTop,0);assert.equal(report.phone[k].pseudo,'none');if(['home','rewards'].includes(k))await shot(k+'-phone');}
+  await page.setViewportSize({width:1440,height:940});await show('join');await page.locator('#chJoinForm [name=code]').fill('QA-Riverbend');await page.locator('#chJoinForm button').click();assert.equal(await page.evaluate(()=>__features.clubs.identity().code),'qa-riverbend');
+  await page.locator('.ch-nav[data-chub=social]').click();assert.equal(await page.locator('#onlinePanel').isVisible(),false);assert.equal(await page.locator('#clubHubPanel').isVisible(),true);assert.equal(await page.locator('.ch-chat-card').count(),1);
   await page.evaluate(()=>{__features.hidePanels();document.activeElement?.blur();});await page.keyboard.press('KeyK');assert.equal(await page.locator('#clubHubPanel').isVisible(),true);
   await page.reload({timeout:120000});await page.waitForFunction(ready,null,{timeout:120000});
-  report.reload=await page.evaluate(()=>{const G=__features;G.wardrobe.closeChar();G.clubHub.open();return {code:G.clubs.identity().code,applications:G.clubMembership.applications(),previous:G.save.fresh().clubRecords};});
-  assert.equal(report.reload.code,'qa-riverbend');assert.equal(report.reload.applications.outgoing.find(r=>r.code==='qa-riverbend').status,'joined');assert.ok(report.reload.previous[report.fixture.code].last.claimed);
+  report.reload=await page.evaluate(()=>{const G=__features;G.wardrobe.closeChar();G.clubHub.open();return {code:G.clubs.identity().code,previous:G.save.fresh().clubRecords};});
+  assert.equal(report.reload.code,'qa-riverbend');assert.ok(report.reload.previous[report.fixture.code].last.claimed);
   assert.deepEqual(errors,[]);report.pass=true;console.log(JSON.stringify({pass:true,periods:report.periods,phone:report.phone}));
  }catch(e){report.pass=false;report.error=e.stack;throw e;}
  finally{fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');await browser.close();}

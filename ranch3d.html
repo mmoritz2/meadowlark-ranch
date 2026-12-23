@@ -412,7 +412,6 @@ body.summoning #summonFx{display:block}
 #chatFeed{position:fixed;left:16px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:7;display:flex;flex-direction:column;gap:4px;max-width:min(340px,70vw);pointer-events:none}
 #chatFeed div{background:var(--dark);color:var(--ink-inv);padding:6px 12px;border-radius:12px;font-size:13px;font-weight:600;overflow-wrap:break-word}
 #chatBar{position:fixed;left:16px;bottom:calc(110px + env(safe-area-inset-bottom));z-index:8;display:none;gap:6px;width:min(360px,72vw)}
-#chatBar input{flex:1;font-family:var(--font);font-size:14px;padding:8px 12px;border:1.5px solid var(--line-2);border-radius:12px;background:var(--paper)}
 /* ---- map, minimap, build, free camera ---- */
 #mini{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));z-index:6;border:3px solid rgba(255,250,241,.92);border-radius:50%;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer}
 #bigmapWrap{position:fixed;inset:0;background:rgba(30,40,25,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:25;display:none;align-items:center;justify-content:center}
@@ -569,7 +568,7 @@ body.touch #stickZone{display:block}
 <div id="summonPanel" role="dialog" aria-labelledby="summonTitle"></div>
 <div id="summonFx"><div id="sfxRar"></div><div id="sfxName"></div><div id="sfxBreed"></div></div>
 <div id="chatFeed"></div>
-<div id="chatBar"><input id="chatIn" maxlength="80" placeholder="Say something to your club…"><button data-emote="👋">👋</button><button data-emote="❤️">❤️</button><button data-emote="😂">😂</button><button data-emote="🎉">🎉</button><button id="chatSend">➤</button></div>
+<div id="chatBar"></div>
 <div id="questTrack"></div>
 <div id="ctx"></div>
 <div id="tameHud"></div>
@@ -842,8 +841,8 @@ import {createRiderLibrary} from './assets/rider-model.js?v=riding-boots-1';
 import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.mjs?v=starter-tack-2';
 import {createTackCollection} from './assets/tack-collection-models.js?v=horse-surface-1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
-import {getTackPiece} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=natural-ground-5-people1';
+import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
+import {FEATURES} from './assets/features/index.js?v=safe-chat-2';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -853,6 +852,9 @@ import {ROUNDUP_MODES,createRoundupFinish,saveRoundupFinish} from './assets/roun
 import {chooseRoundupApproach,chooseRoundupEscape,roundupPathClear} from './assets/roundup-approach.mjs?v=roundup-route-2';
 import {updateRoundupGuidance} from './assets/roundup-guidance.mjs?v=roundup-route-2';
 import {roundupPressure} from './assets/roundup-pressure.mjs?v=gentle-herd-1';
+import {createSafeWire,createWords,PUBLIC_ROOM} from './assets/safe-wire.mjs?v=safe-chat-2';
+import {publicName,isPublicName,suggestName} from './assets/safe-names.mjs?v=safe-chat-2';
+import {phraseText} from './assets/phrases.mjs?v=safe-chat-2';
 import {sharedHerdRiders,sharedHerdPressure,validateSharedHerdSnapshot} from './assets/shared-herd-physics.mjs?v=shared-herd-2';
 const HORSE_ARRIVAL=createHorseArrival();
 window.__gameModuleRan=true;   // the imports all resolved: the engine is here (the load watchdog below reads this)
@@ -9231,7 +9233,7 @@ function takePhoto(){
   refreshWallet();
   sGem();
   toast('🏆📸 PHOTO QUEST COMPLETE — '+th.label+'! +120🪙 +1💎 +40 pts');
-  if(net.client&&net.client.connected)netSendChat("📸 won today's Photo Quest: "+th.label+'!');
+  if(net.client&&net.client.connected)netSendChat("📸 won today's Photo Quest: "+th.label+'!',{gm:{k:'photo',p:th.id}});
  }else if(s&&s.photoComp!==ds){
   toast("📸 Today's quest: photograph "+th.label);
  }
@@ -9662,7 +9664,7 @@ function startCourse(ev,di){
  $('eventsPanel').style.display='none';
  $('courseHud').style.display='flex';
  $('courseHudTxt').textContent='🏆 '+ev.name+' — get ready!';
- if(net.client&&net.client.connected)netSendChat('🏁 started '+ev.name+' — join from 🏆 Events and race me!');
+ if(net.client&&net.client.connected)netSendChat('🏁 started '+ev.name+' — join from 🏆 Events and race me!',{gm:{k:'start',e:ev.id}});
  G.run('courseStart',course);
 }
 function cancelCourse(){
@@ -9840,7 +9842,7 @@ function finishDressage(){
  syncSave(s=>{s.bestScore=s.bestScore||{}; if(!s.bestScore[ev.id]||pct>s.bestScore[ev.id])s.bestScore[ev.id]=+pct.toFixed(2);});
  sChime(); sGem();
  toast('🎽 '+ev.name+' — '+Math.round(pct*100)+'%! +'+pay+'🪙 +'+dgem+'💎 · '+RB.msg);
- if(net.client&&net.client.connected)netSendChat('🎽 rode '+ev.name+' for '+Math.round(pct*100)+'%');
+ if(net.client&&net.client.connected)netSendChat('🎽 rode '+ev.name+' for '+Math.round(pct*100)+'%',{gm:{k:'dress',e:ev.id,v:Math.round(pct*100)}});
  questEvt('event',ev.id); dailyEvt('event',1);
  c.done=true; setTimeout(cancelCourse,0);   // the frame loop is mid-course-tick: clear it on the next turn
 }
@@ -9865,7 +9867,7 @@ function finishCourse(){
  sChime();sGem();
  if(!ev.rush)toast('🏆 '+ev.name+' — '+stars+' in '+c.t.toFixed(1)+'s! +'+pay+'🪙 +'+gem+'💎'+' · '+RB.msg+(c.insp?' · ✨×'+c.insp:'')+(c.off?' · ↪️×'+c.off:''));
  if(c.insp)syncSave(s=>addSP(s,c.insp,'inspiring'));
- if(!ev.rush&&net.client&&net.client.connected)netSendChat('🏆 finished '+ev.name+' in '+c.t.toFixed(1)+'s '+stars);
+ if(!ev.rush&&net.client&&net.client.connected)netSendChat('🏆 finished '+ev.name+' in '+c.t.toFixed(1)+'s '+stars,{gm:{k:'fin',e:ev.id,t:+c.t.toFixed(1),s:(stars.match(/⭐/g)||[]).length}});
  let newBest=false;
  syncSave(s=>{
   s.bestTimes=s.bestTimes||{};
@@ -10734,7 +10736,7 @@ function startTrail(pts,by,opts){
  if(!trailRide.managed)toast('🥾 '+(trailRide.name?trailRide.name+': ':'Trail ride: ')+pts.map(p=>p[0]).join(' → ')+' — follow the golden arrow'); sChime(); return true;
 }
 function announceTrail(pts,extra){
- if(net.client&&net.club){try{net.client.publish('srf1/'+net.club+'/chat',JSON.stringify(Object.assign({id:net.id,n:myName(),t:'🥾 started a trail ride: '+pts.map(p=>p[0]).join(' → '),tr:pts},extra||{})));}catch(e){}}
+ if(net.client&&net.club){try{net.client.publish('srf1/'+net.club+'/chat',JSON.stringify(Object.assign({id:net.id,n:myName(),t:'',tr:pts},extra||{})));}catch(e){}}
 }
 function stopTrail(){
  const r=trailRide;if(!r)return true;
@@ -10788,7 +10790,7 @@ function startParty(host,remote,opts){
   partyBanner=nameSprite('🎉 Party!'); partyBanner.scale.set(4.2,1.05,1); scene.add(partyBanner);
  }
  partyFX.visible=true; partyBanner.visible=true; partyBanner.position.set(px,groundH(px,pz)+5.5,pz); partyFX.position.set(px,0,pz-5);
- if(!remote){ if(net.client&&net.club){try{net.client.publish('srf1/'+net.club+'/chat',JSON.stringify({id:net.id,n:myName(),t:(opts.priv?'🎉 is throwing a private ranch party — you are invited!':'🎉 is throwing a ranch party — ride to the ranch!'),party:{priv:opts.priv?1:0,to:opts.priv?(opts.to||[]).slice(0,40):undefined,x:px,z:pz,len,game:opts.game||null}}));}catch(e){}} syncSave(sv=>{sv.stats=sv.stats||{};sv.stats.parties=(sv.stats.parties||0)+1;if(opts.priv)sv.stats.privParties=(sv.stats.privParties||0)+1;}); }
+ if(!remote){ if(net.client&&net.club){try{net.client.publish('srf1/'+net.club+'/chat',JSON.stringify({id:net.id,n:myName(),t:'',party:{priv:opts.priv?1:0,to:opts.priv?(opts.to||[]).slice(0,40):undefined,x:px,z:pz,len,game:opts.game||null}}));}catch(e){}} syncSave(sv=>{sv.stats=sv.stats||{};sv.stats.parties=(sv.stats.parties||0)+1;if(opts.priv)sv.stats.privParties=(sv.stats.privParties||0)+1;}); }
  toast('🎉 '+(remote?host+' is throwing a'+(opts.priv?' private':'')+' ranch party — ride over!':(opts.priv?'Private party! ':'Ranch party! ')+'Everyone who arrives in the next '+(len>=120?Math.round(len/60)+' minutes':'minute and a half')+' gets a gift.')+(opts.game?' · '+opts.game:''));
  return true;
 }
@@ -11634,6 +11636,19 @@ addEventListener('keydown',e=>{
    restores everything. Trail Pass and milestone rewards are NOT social and stay on. */
 const SOCIAL=true;
 const net={client:null,id:(save&&save.pid)?'p'+String(save.pid).slice(3).toLowerCase():'p'+Math.random().toString(36).slice(2,8),club:null,lastPub:0};   // the id derives from the player ID, so it survives reloads
+/* Nothing leaves and nothing arrives without passing the gate (assets/safe-wire.mjs): phrases by number, game lines
+   rebuilt from known words, names made of the game's own words. The words are read live, so packages may add theirs. */
+const SAFE_WORDS=createWords(),noFace=v=>String(v).replace(/^[^\p{L}\p{N}]+/u,'');
+SAFE_WORDS.add('event',()=>EVENTS3.map(e=>[e.id,e.name]));SAFE_WORDS.add('eventName',()=>EVENTS3.flatMap(e=>[e.name,e.name.slice(0,24)]));
+SAFE_WORDS.add('stop',()=>TRAIL_STOPS.map(p=>p[0]));SAFE_WORDS.add('stop',()=>[...REGIONS.map(r=>noFace(r.name)),'Kestrel Basin'].flatMap(n=>[n,'📍 '+n]));
+SAFE_WORDS.add('photo',()=>PHOTO_THEMES.map(t=>[t.id,t.label]));SAFE_WORDS.add('emote',()=>Object.keys(EMOTES).map(k=>[k,EMOTES[k].label]));
+SAFE_WORDS.add('breed',()=>BREEDS3.map(b=>b[0]));SAFE_WORDS.add('coat',()=>[...Object.keys(COAT_BASE),...BREEDS3.map(b=>b[7]?.coat)]);SAFE_WORDS.add('mark',Object.keys(MARKS));
+SAFE_WORDS.add('tack',TACK_PIECES.map(p=>p.id));SAFE_WORDS.add('decor',()=>Object.keys(DECOR_CAT));SAFE_WORDS.add('route',()=>Object.keys(RACE_ROUTES));
+const blockedBook={names:new Set(),ids:new Set(),read(){const s=freshSave()||{};this.names=new Set(Object.keys(s.blocked||{}));this.ids=new Set(Object.keys(s.blockedIds||{}));}};
+const SAFE_WIRE=createSafeWire({id:()=>net.id,name:myName,words:SAFE_WORDS,blocked:(name,id)=>blockedBook.names.has(name)||(id!==undefined&&blockedBook.ids.has(id))});
+{let client=net.client;Object.defineProperty(net,'client',{enumerable:true,get:()=>client,set:c=>{client=SAFE_WIRE.client(c);}});}
+const escText=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nameForOthers=nm=>{const seen=publicName(nm);return seen===nm?'':' Other riders see “'+seen+'”.';};
 /* Topic helpers for feature packages. A topic that starts with 'srf1/' is used as written
    (with '{club}' filled in); anything else is a name inside the current club's namespace. */
 function netTopic(t){t=String(t);return t.startsWith('srf1/')?t.replace('{club}',net.club||''):'srf1/'+(net.club||'')+'/'+t;}
@@ -11643,16 +11658,17 @@ function netPublish(topic,obj,opts){if(!SOCIAL||!net.client||!net.client.connect
 /* Your club code is your room. It used to default to "kestrel" for everybody, which
    meant anyone who pressed Connect landed in ONE shared room with open chat and
    whoever else happened to be there. The broker is public and unauthenticated, so
-   that is a room full of strangers by default.
+   that is a room full of strangers by default. That room is gone.
    Now every player gets their own random code the first time they look, and you ride
    with people you sent the invite link to. Treat the code like a password: anyone who
    has it can join and read the chat. */
+const clubRoom=v=>{const c=String(v||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24);return c===PUBLIC_ROOM?'':c;};
 function myClub(){
  const s=freshSave()||{};
- if(s.club)return s.club;
+ if(s.club&&clubRoom(s.club))return s.club;
  const code='mr-'+Math.random().toString(36).slice(2,8);
- syncSave(sv=>{ if(!sv.club)sv.club=code; });
- return (freshSave()||{}).club||code;
+ syncSave(sv=>{ if(!clubRoom(sv.club))sv.club=clubRoom(sv.clubPriv)||code; });
+ return clubRoom((freshSave()||{}).club)||code;
 }
 
 /* The mqtt client is only pulled down when it is first needed. */
@@ -11697,13 +11713,18 @@ function chatMsg(name,text){
  while(feed.children.length>(G.chatLines||8))feed.removeChild(feed.firstChild);
  setTimeout(()=>{if(d.parentNode)d.style.opacity='0.45';},9000);
 }
+/* A number says a phrase from assets/phrases.mjs. Anything else is a line the game writes about itself: only its
+   fields (extra: gm, race, fig, dance, …) travel, the words stay here. */
 function netSendChat(text,extra){
- if(!SOCIAL)return;
+ if(!SOCIAL)return false;
+ const said=typeof text==='number',line=said?phraseText(text):String(text||'');
+ if(said?!line:!extra)return false;
  if(net.client&&net.club){
-  try{net.client.publish('srf1/'+net.club+'/chat',JSON.stringify(Object.assign({id:net.id,n:myName(),t:text},extra||{})));}catch(e){}   // extra: piggy-back fields (tr, party, fr, race, …)
+  try{net.client.publish('srf1/'+net.club+'/chat',JSON.stringify(Object.assign({id:net.id,n:myName(),t:''},extra||{},said?{ph:text}:{})));}catch(e){}
  }
- chatMsg(myName(),text);
- try{showBubble(player,text);}catch(e){}
+ chatMsg(myName(),line);
+ try{showBubble(player,line);}catch(e){}
+ return true;
 }
 function myName(){
  const s=freshSave();
@@ -11715,9 +11736,10 @@ function makeBubbleSprite(text){
  const c=cv.getContext('2d');
  c.fillStyle='rgba(255,255,253,0.95)';
  c.beginPath();c.roundRect(8,6,496,72,26);c.fill();
- c.font='600 34px "Trebuchet MS",sans-serif';
+ const said=String(text).slice(0,34);
+ c.font='600 '+(said.length>24?27:34)+'px "Trebuchet MS",sans-serif';   // the longest ready phrase fits whole
  c.textAlign='center';c.fillStyle='#1b140e';
- c.fillText(String(text).slice(0,26),256,54);
+ c.fillText(said,256,said.length>24?51:54);
  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;   // as nameSprite: sRGB, and past the tone mapping, or the words go grey
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({name:'World | floating label',map:tx,transparent:true,depthWrite:false,toneMapped:false}));
  sp.scale.set(3.6,0.7,1);
@@ -11740,16 +11762,11 @@ function showBubble(holder,text){
 }
 async function netConnect(){
  if(!SOCIAL)return;
- /* Ask once, up front. Other riders see this name over your horse and against your
-    chat, so being handed "Rider203" without being asked is the wrong default. */
+ /* No name yet: she gets a friendly one, and picks another whenever she likes. Nobody is asked to type a name. */
  if(!(freshSave()||{}).playerName){
-  const suggested='Rider'+Math.floor(Math.random()*999);
-  let nm=null;
-  try{ nm=prompt('What should other riders call you?',suggested); }catch(e){}
-  if(nm===null&&!(freshSave()||{}).playerName)nm=suggested;   // dismissed: ride as the suggestion
-  nm=String(nm||suggested).trim().slice(0,14)||suggested;
+  const nm=suggestName();
   syncSave(sv=>{sv.playerName=nm;});
-  toast('🪪 You ride as '+nm+' — change it any time in 🌐 Club.');
+  toast('🪪 You ride as '+nm+'. You can pick another name in Clubs, under Join a Friend.');
  }
  if(typeof mqtt==='undefined'){
   toast('🌐 Connecting…');
@@ -11757,7 +11774,7 @@ async function netConnect(){
   if(!ok){toast('🌐 Online mode needs an internet connection');return;}
  }
  if(net.client){try{net.client.end(true);}catch(e){}net.client=null;}
- const club=myClub().toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24)||myClub();
+ const club=clubRoom(myClub())||myClub();
  const previousClub=net.club;
  G.run('clubRoom',club,previousClub);
  if(previousClub!==club){
@@ -11777,8 +11794,8 @@ async function netConnect(){
   for(const tp of NET_SUBS){try{net.client.subscribe(netTopic(tp));}catch(e){}}   // feature packages' topics, re-subscribed on every connect
   G.run('connect',club);
   setTimeout(publishMyBoards,1500);
-  toast('🟢 Connected to club "'+club+'" — riders who join it will appear in your world!');
-  netSendChat('joined the club! 🐴');
+  toast('🟢 Connected — riders who join your club will appear in your world!');
+  netSendChat('joined the club! 🐴',{gm:{k:'join'}});
  });
  net.client.on('message',(topic,payload)=>netOnMessage(topic,payload));
  net.client.on('close',()=>netStatus('offline'));
@@ -11789,6 +11806,7 @@ function netOnMessage(topic,payload){
   let m;
   try{m=JSON.parse(typeof payload==='string'?payload:payload.toString());}catch(e){return;}
  if(!m||m.id===net.id)return;
+ m=SAFE_WIRE.incoming(topic,m);if(!m)return;            // free words, unknown messages, blocked riders and the old public room end here
  if(G.run('message',topic,m)===true)return;            // a package handled its own topic
  if(topic.startsWith('srf1/')&&topic.split('/')[1]!==net.club)return; // delayed packets from a former room cannot enter this one
   if(topic.endsWith('/pos'))remoteUpdate(m);
@@ -11912,7 +11930,7 @@ function remoteUpdate(m){
  if(m.b)r.breed=m.b;
  r.wings=!!m.wg;r.landRequested=m.ld===1;
  if(m.ct)r.coat=m.ct;
- if(m.hl)r.horseLv=m.hl;
+ if(Number.isInteger(m.hl))r.horseLv=m.hl;
  if(r.rig?.profile.artistBreed||r.rig?.profile.nativeRoster||r.rig?.profile.nativeDragon){const look=JSON.stringify([m.c,m.ma,m.tailCol,m.mark,m.markCol,m.ct,m.wg,m.hrn,m.dg]);if(look!==r.artistLook){r.artistLook=look;configureArtistCustomization(r.rig,{breed,colors:m.c,maneAppearance:m.ma,tailCol:m.tailCol,mark:m.mark,markCol:m.markCol,coat:m.ct,wings:m.wg,horn:m.hrn,dragon:m.dg,id:m.id});}}
  G.run('remote',m,r);
  if(r.rig){r.rig.collectionWild=!!m.wm;syncCollectionTack(r.rig,r.parts.group,{bareback:!!m.bb},m.tc&&typeof m.tc==='object'&&!Array.isArray(m.tc)?m.tc:{});}
@@ -11976,34 +11994,34 @@ function openOnline(){
  if(p.style.display==='flex'){p.style.display='none';return;}
  hidePanels();
  const s=freshSave()||{};
- const riders=Object.values(remotes);
+ const riders=Object.values(remotes),stopsOf=pts=>pts.map(p=>escText(p[0])).join(' → ');
  p.innerHTML='<b style="font-size:16px">🌐 Riding Club '+(net.client&&net.client.connected?'<span style="color:#1e8449">· online</span>':'<span style="color:#8c7a63">· offline</span>')+'</b>'
- +'<div class="crow"><span class="lbl">Your name</span><input id="pname" maxlength="14" value="'+(s.playerName||'')+'" placeholder="Type a new name"><button id="pnameSave" title="Save this name">💾 Save</button></div>'
- +'<span style="font-size:11px;color:#8c7a63">This is what other riders see over your horse and in chat.</span>'
- +'<div class="crow"><span class="lbl">Club code</span><input id="pclub" maxlength="24" value="'+myClub()+'" placeholder="your private code"></div>'
- +'<span style="font-size:11px;color:#8c7a63">This code is your room, and it is yours alone until you share it. Anyone who has it can ride in your world and read the chat, so treat it like a password — send it to friends, not to strangers.</span>'
+ +'<div class="crow"><span class="lbl">Your name</span><input id="pname" maxlength="14" value="'+escText(s.playerName||'')+'" placeholder="Type a new name"><button id="pnameSave" title="Save this name">💾 Save</button></div>'
+ +'<span style="font-size:11px;color:#8c7a63">Choose a riding name, not your real one.'+escText(nameForOthers(s.playerName||'Rider')||' Other riders see it over your horse.')+'</span>'
+ +'<div class="crow"><span class="lbl">Club code</span><input id="pclub" maxlength="24" value="'+escText(myClub())+'" placeholder="your private code"></div>'
+ +'<span style="font-size:11px;color:#8c7a63">This code is your room, and it is yours alone until you share it. Anyone who has it can ride in your world, so treat it like a password — send it to friends, not to strangers.</span>'
  +'<div class="crow"><button id="netGo" style="flex:1">'+(net.client&&net.client.connected?'🔄 Rejoin':'🟢 Connect')+'</button><button id="netOff">Leave</button></div>'
  +'<button id="netInvite" style="background:#e8f6e0">📨 Invite friends — copy a join link</button>'
  +'<b style="font-size:13px;margin-top:6px">🥾 Trail rides</b>'
- +(trailRide?'<div class="evrow">🥾 <b>Riding: '+trailRide.pts.map(p=>p[0]).join(' → ')+'</b><span>'+(trailRide.idx>=trailRide.pts.length?'Route complete · save pending':'next: '+(trailRide.pts[trailRide.idx]?.[0]||'route marker'))+'</span><button data-tr="stop">Stop</button></div>':'')
- +(trailOffer&&!trailRide?'<div class="evrow">🥾 <b>'+trailOffer.by+'\'s ride:</b><span>'+trailOffer.pts.map(p=>p[0]).join(' → ')+'</span><button data-tr="join" class="claimBtn">Join</button></div>':'')
+ +(trailRide?'<div class="evrow">🥾 <b>Riding: '+stopsOf(trailRide.pts)+'</b><span>'+(trailRide.idx>=trailRide.pts.length?'Route complete · save pending':'next: '+escText(trailRide.pts[trailRide.idx]?.[0]||'route marker'))+'</span><button data-tr="stop">Stop</button></div>':'')
+ +(trailOffer&&!trailRide?'<div class="evrow">🥾 <b>'+escText(trailOffer.by)+'\'s ride:</b><span>'+stopsOf(trailOffer.pts)+'</span><button data-tr="join" class="claimBtn">Join</button></div>':'')
  +'<span style="font-size:11px;color:#8c7a63">Build a route from the stops, then start it — your club sees it and can ride along.</span>'
  +'<div class="crow" style="gap:4px;flex-wrap:wrap">'+TRAIL_STOPS.map((st,i)=>'<button data-tr="add:'+i+'" style="font-size:11px;padding:3px 7px">'+st[0]+'</button>').join('')+'</div>'
- +'<div class="crow" style="gap:6px"><span style="font-size:12px;flex:1">'+(trailDraft.length?trailDraft.map(p=>p[0]).join(' → '):'no stops yet')+'</span><button data-tr="clear">Clear</button><button data-tr="start" '+(trailDraft.length>=2?'class="claimBtn"':'disabled')+'>Start ride</button></div>'
+ +'<div class="crow" style="gap:6px"><span style="font-size:12px;flex:1">'+(trailDraft.length?stopsOf(trailDraft):'no stops yet')+'</span><button data-tr="clear">Clear</button><button data-tr="start" '+(trailDraft.length>=2?'class="claimBtn"':'disabled')+'>Start ride</button></div>'
  +'<b style="font-size:13px;margin-top:6px">🎉 Ranch party</b>'
- +'<div class="crow" style="gap:6px"><span style="font-size:12px;flex:1">'+(party?'Party on at '+party.host+'\'s ranch — '+Math.ceil(party.t)+'s left':'Confetti, a banner, and a gift for everyone who rides to the ranch within a minute and a half.')+'</span><button data-tr="party" '+((party||(G.ranch&&G.ranch.canHostPublic&&!G.ranch.canHostPublic()))?'disabled':'')+'>🎉 Throw a party</button></div>'
+ +'<div class="crow" style="gap:6px"><span style="font-size:12px;flex:1">'+(party?'Party on at '+escText(party.host)+'\'s ranch — '+Math.ceil(party.t)+'s left':'Confetti, a banner, and a gift for everyone who rides to the ranch within a minute and a half.')+'</span><button data-tr="party" '+((party||(G.ranch&&G.ranch.canHostPublic&&!G.ranch.canHostPublic()))?'disabled':'')+'>🎉 Throw a party</button></div>'
  +'<b style="font-size:13px">Riders here now ('+riders.length+')</b>'
- +(riders.length?riders.map(r=>'<div class="evrow">🐴 <b>'+r.name+'</b><span>'+(r.horseName?'riding '+r.horseName:'')+'</span><button data-prof="'+r.name+'">👤 Profile</button><button data-friend="'+r.name+'">'+(isFriend(r.name)?'💚 Friend':'🤍 Befriend')+'</button></div>').join(''):'<span style="font-size:12px;color:#8c7a63">No one yet — share your club code with friends! Anyone who opens the game and joins the same club rides in your world.</span>')
+ +(riders.length?riders.map(r=>'<div class="evrow">🐴 <b>'+escText(r.name)+'</b><span>'+(r.horseName?'riding '+escText(r.horseName):'')+'</span><button data-prof="'+escText(r.name)+'">👤 Profile</button><button data-friend="'+escText(r.name)+'">'+(isFriend(r.name)?'💚 Friend':'🤍 Befriend')+'</button></div>').join(''):'<span style="font-size:12px;color:#8c7a63">No one yet — share your club code with friends! Anyone who opens the game and joins the same club rides in your world.</span>')
  +(function(){
   const roster=new Set();
   Object.values(lbData).forEach(bd=>Object.keys(bd).forEach(nm2=>roster.add(nm2)));
   roster.delete(myName());
   const names=Array.from(roster).slice(0,12);
   return '<span style="font-size:11px;color:#8c7a63">👥 Club roster — tap a name for their profile:</span>'
-  +(names.length?'<div class="crow" style="gap:5px;flex-wrap:wrap">'+names.map(nm2=>'<button data-prof="'+nm2+'" style="font-size:12px;padding:4px 10px">'+(isFriend(nm2)?'💚 ':'')+nm2+'</button>').join('')+'</div>':'<span style="font-size:11px;color:#8c7a63">just you so far</span>');
+  +(names.length?'<div class="crow" style="gap:5px;flex-wrap:wrap">'+names.map(nm2=>'<button data-prof="'+escText(nm2)+'" style="font-size:12px;padding:4px 10px">'+(isFriend(nm2)?'💚 ':'')+escText(nm2)+'</button>').join('')+'</div>':'<span style="font-size:11px;color:#8c7a63">just you so far</span>');
  })()
  +sect('online',s)
- +'<span style="font-size:11px;color:#8c7a63">Same club code = same world. Chat with 💬 (now with emotes & speech bubbles). Start a race and club mates can join the same event to race you live!</span>';
+ +'<span style="font-size:11px;color:#8c7a63">Same club code = same world. Say something kind with 💬. Start a race and club mates can join the same event to race you live!</span>';
  p.style.display='flex';
  bindFx(p);
  p.querySelectorAll('[data-tr]').forEach(b=>{b.onclick=()=>{const [a,arg]=b.dataset.tr.split(':');
@@ -12015,8 +12033,8 @@ function openOnline(){
   else if(a==='party'){ startParty(); }
   openOnline(); openOnline(); };});
  $('netGo').onclick=()=>{
-  const nm=$('pname').value.trim().slice(0,14)||('Rider'+Math.floor(Math.random()*99));
-  const cb=$('pclub').value.trim().slice(0,24)||myClub();
+  const nm=$('pname').value.trim().slice(0,14)||suggestName();
+  const cb=clubRoom($('pclub').value)||myClub();
   syncSave(sv=>{sv.playerName=nm;sv.club=cb;});
   netConnect();
   openOnline();openOnline();
@@ -12024,7 +12042,7 @@ function openOnline(){
  $('netInvite').onclick=()=>{
   const code=($('pclub').value.trim().slice(0,24)||myClub()).toLowerCase().replace(/[^a-z0-9-]/g,'');
   const url=location.origin+location.pathname+'?club='+encodeURIComponent(code);
-  const done=()=>toast('📨 Invite link copied — send it to a friend and they ride straight into club "'+code+'"!');
+  const done=()=>toast('📨 Invite link copied — send it to a friend and they ride straight into your club!');
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done,()=>prompt('Copy this invite link:',url));
   else prompt('Copy this invite link:',url);
  };
@@ -12034,7 +12052,7 @@ function openOnline(){
   syncSave(sv=>{sv.playerName=nm;});
   publishMyBoards();
   netStatus(net.client&&net.client.connected?'online':'offline');   // button carries the name
-  toast('🪪 You ride as '+nm+' now!');
+  toast('🪪 You ride as '+nm+' now!'+nameForOthers(nm));
   openOnline();openOnline();
  };
  $('netOff').onclick=()=>{
@@ -12062,30 +12080,15 @@ if(!SOCIAL){
  ['netBtn','chatBtn','chatFeed','chatBar'].forEach(id=>{const e=$(id);if(e)e.style.display='none';});
 }
 $('netBtn').onclick=openOnline;
-$('chatBtn').onclick=()=>{
- const b=$('chatBar');
- b.style.display=b.style.display==='flex'?'none':'flex';
- if(b.style.display==='flex')$('chatIn').focus();
-};
-$('chatSend').onclick=()=>{
- const v=$('chatIn').value.trim();
- if(v){netSendChat(v.slice(0,80));$('chatIn').value='';}
-};
-$('chatIn').addEventListener('keydown',e=>{
- if(e.key==='Enter')$('chatSend').onclick();
- e.stopPropagation();
-});
-document.querySelectorAll('#chatBar [data-emote]').forEach(b=>{
- b.onclick=()=>netSendChat(b.dataset.emote);
-});
+// #chatBar is filled by assets/features/phrase-bar.js: ready phrases, no typing.
 /* friend invite links: opening ?club=CODE joins that club automatically */
 if(SOCIAL){
  const inv=new URLSearchParams(location.search).get('club');
  if(inv){
-  const code=inv.toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24);
+  const code=clubRoom(inv);
   if(code){
-   syncSave(sv=>{sv.club=code;if(!sv.playerName)sv.playerName='Rider'+Math.floor(Math.random()*999);});
-   setTimeout(()=>toast('🎟️ Invite accepted — riding into club "'+code+'"!'),3200);
+   syncSave(sv=>{sv.club=code;if(!sv.playerName)sv.playerName=suggestName();});
+   setTimeout(()=>toast('🎟️ Invite accepted — riding to your club!'),3200);
   }
  }
 }
@@ -12204,16 +12207,14 @@ function publishMyBoards(){
  if(!(net.client&&net.client.connected&&net.club))return;
  const s=freshSave();if(!s)return;
  const nm=myName();
+ // my own rows are written here; the copy the server sends back carries my id and is ignored
+ const send=(k,v)=>{(lbData[k]=lbData[k]||{})[nm]=v;net.client.publish('srf1/'+net.club+'/lb/'+k+'/'+nm,JSON.stringify({n:nm,v}),{retain:true});};
  try{
-  for(const b of BOARDS){
-   net.client.publish('srf1/'+net.club+'/lb/'+b.k+'/'+nm,JSON.stringify({n:nm,v:boardVal(s,b.k)}),{retain:true});
-  }
-  for(const k of Object.keys(MILES)){
-   net.client.publish('srf1/'+net.club+'/lb/'+k+'/'+nm,JSON.stringify({n:nm,v:statVal(s,k)}),{retain:true});
-  }
+  for(const b of BOARDS)send(b.k,boardVal(s,b.k));
+  for(const k of Object.keys(MILES))send(k,statVal(s,k));
   const bt=s.bestTimes||{};
   for(const id of Object.keys(bt)){
-   net.client.publish('srf1/'+net.club+'/lb/ev_'+id+routeRevOf(EVENTS3.find(e=>e.id===id))+'/'+nm,JSON.stringify({n:nm,v:bt[id]}),{retain:true});
+   send('ev_'+id+routeRevOf(EVENTS3.find(e=>e.id===id)),bt[id]);
   }
  }catch(e){}
 }
@@ -12290,7 +12291,7 @@ function boardRows(b,s){
   return {n:nm,v:Math.max(0,Math.round(v))};
  });
  const club=lbData[b.k]||{};                       // real club members outrank neighbours
- for(const nm of Object.keys(club))rows.push({n:nm,v:club[nm],club:true});
+ for(const nm of Object.keys(club))if(nm!==myName())rows.push({n:nm,v:club[nm],club:true});
  rows.push({n:'You',v:boardVal(s,b.k),me:true});
  rows.sort((a,b2)=>b2.v-a.v);
  return rows;
@@ -12399,7 +12400,7 @@ function renderLB(){
    }
   }
   html+='<div class="bGroup" style="margin-top:8px">This week\'s standings</div>'
-   +stand.slice(0,6).map((r,i)=>'<div class="evrow"><b>'+(i===0?'👑':i===1?'🥈':i===2?'🥉':'#'+(i+1))+' '+r.n+'</b><span>'+r.v+' pts</span></div>').join('');
+   +stand.slice(0,6).map((r,i)=>'<div class="evrow"><b>'+(i===0?'👑':i===1?'🥈':i===2?'🥉':'#'+(i+1))+' '+escText(r.n)+'</b><span>'+r.v+' pts</span></div>').join('');
   if(mi>5)html+='<div class="evrow"><b>#'+(mi+1)+' You</b><span>'+stand[mi].v+' pts</span></div>';
   html+='<div class="sub" style="margin:6px 0 0">Placing in the top three pays a bonus with your week\'s wages on Monday. The other ranches are the valley\'s own families, not other players — voting on real people\'s photos needs a club, and that is coming.</div></div>';
  }
@@ -12450,7 +12451,7 @@ function renderLB(){
     const rows=boardRows(b,s);
     const mi=rows.findIndex(r=>r.me);
     const medal=i=>i===0?'👑':i===1?'🥈':i===2?'🥉':'#'+(i+1);
-    let list=rows.slice(0,3).map((r,i)=>'<span class="bE'+(r.me?' me':'')+(r.club?' club':'')+'">'+medal(i)+' '+r.n+' '+fmtV(r.v)+(b.unit||'')+'</span>').join('');
+    let list=rows.slice(0,3).map((r,i)=>'<span class="bE'+(r.me?' me':'')+(r.club?' club':'')+'">'+medal(i)+' '+escText(r.n)+' '+fmtV(r.v)+(b.unit||'')+'</span>').join('');
     if(mi>2)list+='<span class="bE me">#'+(mi+1)+' You '+fmtV(rows[mi].v)+(b.unit||'')+'</span>';
     html+='<div class="bRow"><div class="bHead"><span>'+b.label+'</span><span class="rk">#'+(mi+1)+' of '+rows.length+'</span></div>'
      +'<div class="bList">'+list+'</div></div>';
@@ -12462,7 +12463,7 @@ function renderLB(){
   const me=statVal(s,k);
   const top=lbTop(k,false);
   html+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">'+MILES[k].label+' — you: '+me+'</b>';
-  if(top.length)html+='<span style="width:100%">'+top.map((r,i)=>(i===0?'👑':i===1?'🥈':'🥉')+' '+r.n+' '+r.v).join(' · ')+'</span>';
+  if(top.length)html+='<span style="width:100%">'+top.map((r,i)=>(i===0?'👑':i===1?'🥈':'🥉')+' '+escText(r.n)+' '+r.v).join(' · ')+'</span>';
   html+='<span style="width:100%;display:flex;gap:5px;flex-wrap:wrap">'+MILES[k].tiers.map((t,i)=>{
    const key=k+'_'+i;
    const claimed=s.lbClaims&&s.lbClaims[key];
@@ -12479,7 +12480,7 @@ function renderLB(){
  html+=EVENTS3.map(ev=>{
   const mine=bt[ev.id]?bt[ev.id]+'s':'—';
   const top=lbTop('ev_'+ev.id+routeRevOf(ev),true);   // times on a redrawn course never rank against the old one
-  return '<div class="evrow"><b>'+ev.name+'</b><span>you: '+mine+(top.length?' · 👑 '+top[0].n+' '+top[0].v+'s':'')+'</span></div>';
+  return '<div class="evrow"><b>'+ev.name+'</b><span>you: '+mine+(top.length?' · 👑 '+escText(top[0].n)+' '+top[0].v+'s':'')+'</span></div>';
  }).join('');
  }
  p.innerHTML=html;
@@ -13346,13 +13347,13 @@ function openProfile(name){
   const v=lbData[k]&&lbData[k][name];
   return (typeof v==='number')?{label:MILES[k].label,v}:null;
  }).filter(Boolean);
- const horseDot=r&&r.colors?'<span style="width:34px;height:34px;border-radius:50%;background:'+r.colors.body+';display:inline-flex;align-items:center;justify-content:center;font-size:18px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)">🐴</span>':'<span style="font-size:26px">🐴</span>';
- p.innerHTML='<div class="ph">👤 '+name+' '+(online?'<span class="badge" style="background:#a8d88a;color:#2a4d1e">RIDING NOW</span>':'<span style="color:#8c7a63;font-size:12px;font-weight:600">on the club boards</span>')+'<button data-pf="close" style="margin-left:auto">✖</button></div>'
- +'<div class="evrow">'+horseDot+'<b>'+(r&&r.horseName?r.horseName:'Their horse')+'</b><span>'+(r&&r.breed?breedLabel(r.breed):'')+(r&&r.horseLv?' · Lv '+r.horseLv:'')+(online?'':' — they need to be riding nearby to see more')+'</span></div>'
+ const horseDot=r&&r.colors?'<span style="width:34px;height:34px;border-radius:50%;background:'+escText(r.colors.body)+';display:inline-flex;align-items:center;justify-content:center;font-size:18px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)">🐴</span>':'<span style="font-size:26px">🐴</span>';
+ p.innerHTML='<div class="ph">👤 '+escText(name)+' '+(online?'<span class="badge" style="background:#a8d88a;color:#2a4d1e">RIDING NOW</span>':'<span style="color:#8c7a63;font-size:12px;font-weight:600">on the club boards</span>')+'<button data-pf="close" style="margin-left:auto">✖</button></div>'
+ +'<div class="evrow">'+horseDot+'<b>'+(r&&r.horseName?escText(r.horseName):'Their horse')+'</b><span>'+(r&&r.breed?breedLabel(r.breed):'')+(r&&Number.isInteger(r.horseLv)?' · Lv '+r.horseLv:'')+(online?'':' — they need to be riding nearby to see more')+'</span></div>'
  +(stats.length?'<b style="font-size:13px">🏅 Club records</b>'+stats.map(s2=>'<div class="crow" style="justify-content:space-between"><span>'+s2.label+'</span><b>'+(s2.v>=1000?Math.round(s2.v/100)/10+'k':s2.v)+'</b></div>').join(''):'<span style="font-size:12px;color:#8c7a63">No club records yet — race them to make some!</span>')
  +'<div class="crow" style="gap:6px;flex-wrap:wrap">'
  +'<button data-pf="friend" '+(friendPending?'disabled':'')+'>'+(isFriend(name)?'💚 Friends ✓':friendPending?'💌 Request sent':friendIncoming?'💌 Accept friend':'🤍 Add friend')+'</button>'
- +(online&&r.colors?'<button data-pf="breed" class="claimBtn">💞 Breed with '+(r.horseName||'their horse')+' (500 🪙)</button>':'')
+ +(online&&r.colors?'<button data-pf="breed" class="claimBtn">💞 Breed with '+escText(r.horseName||'their horse')+' (500 🪙)</button>':'')
  +'</div>'
  +sect('profile',name,r)
  +'<span style="font-size:11px;color:#8c7a63">💞 Club breeding: your current horse and theirs have a foal — it blends both coats and joins YOUR pasture. Their horses are never affected.</span>';
@@ -15431,7 +15432,7 @@ function installFeatures(){
       inside a canopy with the horse behind a wall of leaves. Trees are not colliders — you
       ride through them — so this is the only list that says where they are. */
    forestPoints},
-  net:{SOCIAL,net,remotes,lbData,myName,isFriend,publish:netPublish,subscribe:netSubscribe,sendChat:netSendChat,onMessage:netOnMessage,publishMyBoards,openProfile,chatMsg,showBubble,netConnect,topic:netTopic,subs:NET_SUBS},
+  net:{SOCIAL,net,remotes,lbData,myName,isFriend,publish:netPublish,subscribe:netSubscribe,sendChat:netSendChat,onMessage:netOnMessage,publishMyBoards,openProfile,chatMsg,showBubble,netConnect,topic:netTopic,subs:NET_SUBS,publicName,isPublicName,suggestName,nameForOthers,words:SAFE_WORDS,refreshBlocked:()=>blockedBook.read()},
   time:{seasonNow,weekKey,isoWeekKey,dateKey,marketDay,calMonth,dayT:()=>dayT},
   roundup:{isActive:()=>ROUND.on,start:startRoundup,cancel:()=>endRoundup(true),retrySave:retryRoundupSave,pending:()=>ROUND.pending?.proof||null,state:roundupState,shared:{start:startSharedRoundup,state:sharedRoundupState,setStartupWaiting:setSharedRoundupStartupWaiting,setRiders:setSharedRoundupRiders,applySnapshot:applySharedRoundupSnapshot,stop:stopSharedRoundup}},
   course:{get:()=>course,drillActive:()=>DRILL.on||!!DRILL.pending,drillState,cancelDrill,riddenGait:()=>gaitName(Math.abs(player.speed)),arrow,startCourse,cancelCourse,finishCourse,finishDressage,awardRibbons,judgeJump,weeklyFeatured,startDressage,startDrill,retryDrillSave,startRoundup,ARENA_LETTERS,DRESSAGE_TESTS,eventPar,kinds:COURSE_KINDS,styleGates,ROUTE_REV,routeRev:routeRevOf,boardKey},

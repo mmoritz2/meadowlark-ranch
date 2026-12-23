@@ -368,6 +368,7 @@ export function install(G){
   guitar:{dur:6.0,label:'🎸 Strum the guitar',tier:'earn',hint:'Season pass free track tier 20',still:true,prop:'guitar'},
  };
  G.money.rewardKind('emote',(s,v)=>{s.emotes=s.emotes||{};s.emotes[v]=1;},v=>'🎭 '+((RIDER_EMOTES[v]&&RIDER_EMOTES[v].label)||v));
+ G.net?.words?.add('riderEmote',Object.keys(RIDER_EMOTES));
  try{const PF=G.tables.PASS_FREE;if(PF&&PF[19])PF[19].emote='guitar';}catch(e){}
  const emoteOwned=(s,k)=>{const E=RIDER_EMOTES[k];if(!E)return false;if(E.tier==='free')return true;if(s&&s.emotes&&s.emotes[k])return true;return !!(E.own&&s&&E.own(s));};
  const sStrum=()=>{[196,247,294,392].forEach((f,i)=>G.beep(f,f*0.98,0.35,'triangle',0.08,i*0.06));};

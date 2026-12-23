@@ -80,7 +80,7 @@ const shut=p=>p.evaluate(()=>{try{hidePanels();}catch(e){document.querySelectorA
    const t=rng.getBoundingClientRect();
    if(t.right>r.right+1.5)spill.push({txt:(n.textContent||'').trim().slice(0,30),spill:Math.round(t.right-r.right),box:Math.round(r.width)});
   });
-  const ids={}; ['pname','pclub','clubNameIn','clubMottoIn','noticeIn','spRideName','pidOnline','netGo','netOff','netInvite','pnameSave']
+  const ids={}; ['pname','pclub','noticeIn','spRideName','pidOnline','netGo','netOff','netInvite','pnameSave']
    .forEach(i=>{ids[i]=!!document.getElementById(i);});
   const heads=Array.from(P.querySelectorAll('b')).map(b=>b.textContent.replace(/\s+/g,' ').trim());
   return {tabs,spill,ids,
@@ -140,18 +140,17 @@ const shut=p=>p.evaluate(()=>{try{hidePanels();}catch(e){document.querySelectorA
   const before=edit.hidden;
   btn.click(); await new Promise(r=>setTimeout(r,60));
   const after=edit.hidden;
-  const inp=document.getElementById('clubNameIn');
-  const visible=!!(inp&&inp.getBoundingClientRect().width>0);
-  inp.value='Hollowpeak Hunt';
-  P.querySelector('[data-fx="clubs:name"]').click();
+  const inp=document.getElementById('pclub');
+  const visible=!!(inp&&inp.getBoundingClientRect().width>0)&&!P.querySelector('#clubNameIn,#clubMottoIn');   // a club is named in the club menu, with words from the lists
+  window.__features.clubs.updateIdentity({name:'Clover Club'});window.__features.ui.openOnline();window.__features.ui.openOnline();
   await new Promise(r=>setTimeout(r,500));
   const s=window.__features.save.fresh();
   const card=document.querySelector('#onlinePanel .c3-idName');
   return {before,after,visible,saved:s.clubMeta&&s.clubMeta.name,card:card&&card.textContent};
  });
- check('✏️ Edit reveals the club-name field, and renaming writes the save',
-  rename.before===true&&rename.after===false&&rename.visible&&rename.saved==='Hollowpeak Hunt',rename);
- check('the identity card repaints with the new name',/Hollowpeak Hunt/.test(rename.card||''),{card:rename.card});
+ check('✏️ Edit reveals the club code, and a new club name is in the save',
+  rename.before===true&&rename.after===false&&rename.visible&&rename.saved==='Clover Club',rename);
+ check('the identity card repaints with the new name',/Clover Club/.test(rename.card||''),{card:rename.card});
 
  /* the ride planner: a stop chip must actually build the draft */
  const ride=await page.evaluate(async()=>{

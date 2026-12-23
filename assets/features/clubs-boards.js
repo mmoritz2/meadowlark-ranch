@@ -15,6 +15,7 @@
    alone, and nothing about a save is ever published. */
 import {CLUB_COMMONS,CLUB_CRESTS,CLUB_COLORS,clubCode,cleanClubMeta,ensureClubState,activateClub,loadClub,stashClub,creditClubPoints,ownClubPoints,acceptClubMeta,clearCurrentClubContribution} from '../club-state.js?v=clubhouse-2';
 import {CLUB_HORSE_BREEDS,CLUB_HORSE_REWARDS} from '../club-horses.js?v=club-horses-1';
+import {NOTICES,noticeText,mottoNumber} from '../phrases.mjs?v=safe-chat-2';
 export const id='clubs-boards';
 const NEW_BREEDS=[
  ...CLUB_HORSE_BREEDS,
@@ -33,7 +34,7 @@ export function install(G){
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  /* fnv-1a, imul so it stays a 32-bit int — the same trap the boards' bhash documents. */
  function hsh(str){let h=0x811c9dc5|0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193);}return ((h>>>8)&0xffff)/0xffff;}
- const CHAT_MAX=120, LOG_MAX=80, LOG_SAVE=30, NOTICE_MAX=1000, NAME_MAX=24;
+ const CHAT_MAX=120, LOG_MAX=80, LOG_SAVE=30, NAME_MAX=24;
 
  /* =============================== 1. Tables =============================== */
  /* The club week is the ISO week that starts Monday 00:00 UTC, so every club in the Basin
@@ -153,13 +154,13 @@ export function install(G){
  }
 
  /* =============================== 4. Club identity & the net =============================== */
- const clubMeta={}, clubMembers={}, clubBoard={}, clubDir={}, dirVersions={}, clubDepartures={}, photoData={};
+ const clubMeta={}, clubMembers={}, clubBoard={}, clubDepartures={}, photoData={};
+ N.words?.add('crest',CLUB_CRESTS);
  let clubCardClock=0;
  function cardTime(){clubCardClock=Math.max(Date.now(),clubCardClock+1);return clubCardClock;}
- function invalidateDeparture(code,at){clubDepartures[code]=Math.max(clubDepartures[code]||0,at);if(clubDir[code]&&(clubDir[code].at||0)<=clubDepartures[code])delete clubDir[code];}
+ function invalidateDeparture(code,at){clubDepartures[code]=Math.max(clubDepartures[code]||0,at);}
  const clubLog=[];                                           // the chat log, newest last
  let pendingNotice=null;
- let clubDirOpen=false;                                      // the 'Find a club' drawer in 🌐 Club
  function record(s){s=s||S.fresh()||{};return s.clubRecords?.[s.ridingClub]||null;}
  // Several club screens ask this every frame; without a save given, it is read again only when the saved text has changed.
  let identityText=null,identityKept=null;
@@ -197,7 +198,6 @@ export function install(G){
  }
  function hydrateClub(){
   const s=S.fresh()||{};
-  for(const code of Object.keys(clubDir))if(clubDir[code].wk!==CW())delete clubDir[code];
   for(const k of Object.keys(clubMeta))delete clubMeta[k];Object.assign(clubMeta,identity(s));
   for(const k of Object.keys(clubMembers))delete clubMembers[k];
   for(const r of memberRows(s))if(!r.me)clubMembers[r.name]={n:r.name,sp:r.sp,last:r.last};
@@ -243,7 +243,8 @@ export function install(G){
   let m=identity();if(m.founder&&!isLeader()){toast('Only the founder can edit club identity.');return false;}
   if(!m.code)return createClub(patch);
   if(m.pendingJoin){toast('Waiting for this club’s founder details. Connect to load them.');return false;}
-  const next=cleanClubMeta({...m,...patch,founder:N.myName(),founderId:m.founderId||N.net.id,created:m.created||Date.now(),revision:m.revision+1,roles:m.roles,roleIds:m.roleIds,roleOwners:m.roleOwners});
+  if('motto'in patch&&patch.motto!==m.motto&&!mottoNumber(patch.motto))patch={...patch,motto:''};      // chosen from the list, never typed
+  const next=cleanClubMeta({...m,...patch,pub:false,founder:N.myName(),founderId:m.founderId||N.net.id,created:m.created||Date.now(),revision:m.revision+1,roles:m.roles,roleIds:m.roleIds,roleOwners:m.roleOwners});
   syncClub(s=>{s.clubMeta=next;record(s).pendingJoin=false;});hydrateClub();publishClubCard();U.rerender('onlinePanel');return true;
  }
  function setRole(name,role){
@@ -259,32 +260,32 @@ export function install(G){
   });
   hydrateClub();publishClubCard();U.rerender('onlinePanel');return true;
  }
- N.subscribe('srf1/clubs/#');N.subscribe('srf1/dir/#');
+ N.subscribe('srf1/clubs/#');
  function publishClubCard(){
   const s=S.fresh();if(!s||!online())return false;const m=identity(s);if(!m.code)return false;
-  if(isLeader(s))publishToClub('meta',{nm:m.name,f:m.founder,fid:m.founderId,mo:m.motto,at:m.created,pub:m.pub,crest:m.crest,color:m.color,rev:m.revision,roles:m.roles,roleIds:m.roleIds,roleOwners:m.roleOwners});
+  if(isLeader(s))publishToClub('meta',{nm:m.name,f:m.founder,fid:m.founderId,mo:m.motto,at:m.created,crest:m.crest,color:m.color,rev:m.revision,roles:m.roles,roleIds:m.roleIds,roleOwners:m.roleOwners});
   const settled=s.clubWeekLast;
   publishToClub('members/'+encodeURIComponent(N.net.id),{sp:spOf(s),wk:CW(),last:Date.now(),allTime:record(s)?.allTime||0,lastWeek:settled&&Number.isFinite(settled.ownSP)?{week:settled.week,sp:settled.ownSP}:null,h:(s.horses||[]).length});
   const level=clamp(Math.floor(G.clubActivities?.snapshot?.().level||1),1,50);
   const card={at:cardTime(),nm:m.name||m.code,sp:clubTotal(s),allTime:clubAllTime(s),lastWeek:settled?{week:settled.week,total:settled.total}:null,level,mem:memberCount(),wk:CW(),crest:m.crest,color:m.color};
   N.publish('srf1/clubs/'+m.code,card,{retain:true});
-  if(isLeader(s))N.publish('srf1/dir/'+m.code,{...card,pub:m.pub,rev:m.revision,f:m.founder,fid:m.founderId},{retain:true});
   return true;
  }
- function saveNotice(text){
+ /* A notice is one of the ready sentences and travels as its number; 0 clears the board. */
+ function saveNotice(no){
   if(!canManage()){toast('Only the founder or an officer can pin a notice.');return false;}
-  const t=String(text||'').slice(0,NOTICE_MAX),at=Date.now(),by=N.myName();
-  syncClub(s=>{s.clubNotice={t,by,at};s.clubSeen=at;});publishToClub('notice',{t,at});U.rerender('onlinePanel');return true;
+  no=+no;const t=noticeText(no),at=Date.now(),by=N.myName();if(no!==0&&!t)return false;
+  syncClub(s=>{s.clubNotice={t,by,at};s.clubSeen=at;});publishToClub('notice',{no,t:'',at});U.rerender('onlinePanel');return true;
  }
- function pinNotice(text){return saveNotice(text)?String(text||'').slice(0,NOTICE_MAX):false;}
+ function pinNotice(no){return saveNotice(no)&&noticeText(+no);}
  function receiveNotice(m,queue=true){
   const by=String(m.n||'Rider').slice(0,14),at=clamp(+m.at||0,0,Date.now()+30000);
   if(!canManageName(by,m.id)){
-   if(queue&&(!pendingNotice||pendingNotice.at<=at))pendingNotice={id:String(m.id||'').slice(0,64),n:by,t:String(m.t||'').slice(0,NOTICE_MAX),at};
+   if(queue&&(!pendingNotice||pendingNotice.at<=at))pendingNotice={id:String(m.id||'').slice(0,64),n:by,no:m.no,at};
    return;
   }
   if(at<(S.fresh()?.clubNotice?.at||0))return;
-  syncClub(s=>{s.clubNotice={t:String(m.t).slice(0,NOTICE_MAX),by,at};});U.rerender('onlinePanel');
+  syncClub(s=>{s.clubNotice={t:noticeText(m.no),by,at};});U.rerender('onlinePanel');
  }
 
  G.on('starPoints',(s,n)=>{
@@ -292,7 +293,7 @@ export function install(G){
   if(identity(s).code&&s.clubWeek?.week===CW()){const rank=myClubRank(s);s.clubWeek.total=clubTotal(s);s.clubWeek.ownSP=spOf(s);s.clubWeek.rewardPolicy=2;s.clubWeek.rank=rank.rank;s.clubWeek.n=memberRows(s).length;s.clubWeek.members=snapshotMembers(s);stashClub(s);}
  });
  G.on('clubRoom',(room,previous)=>{
-  // Commons is a world room; visiting it never changes club membership.
+  // The old public room is closed; it was never a club and never becomes one.
   if(room!==CLUB_COMMONS&&clubCode(room)!==identity().code)changeClub(room);
   subscribeClub(identity().code);
  });
@@ -314,18 +315,10 @@ export function install(G){
    if(prior&&(prior.wk>card.wk||(prior.wk===card.wk&&(prior.at||0)>card.at))){if(card.wk===previousWeek()&&prior.lastWeek?.week!==previousWeek())prior.lastWeek={week:card.wk,total:card.v};if(card.allTime!==undefined)prior.allTime=card.allTime;return true;}
    clubBoard[code]=card;return true;
   }
-  if(scope==='dir'){
-   const code=clubCode(kind);if(!code)return true;
-   const version=dirVersions[code],rev=Math.max(0,+m.rev||0);
-   if((version&&rev<version.rev)||(version?.fid&&version.fid!==m.id)||(m.fid&&m.fid!==m.id))return true;
-   if(m.pub===false){dirVersions[code]={rev,fid:m.fid||version?.fid||''};delete clubDir[code];return true;}
-   if(m.wk!==CW()||(clubDepartures[code]&&(+m.at||0)<=clubDepartures[code]))return true;dirVersions[code]={rev,fid:m.fid||version?.fid||''};
-   if(code)clubDir[code]={code,at:clamp(+m.at||0,0,Date.now()+30000),n:String(m.nm||'').slice(0,NAME_MAX),mem:clamp(+m.mem||1,1,99),v:clamp(+m.sp||0,0,999999),wk:String(m.wk||''),level:clamp(Math.floor(+m.level||1),1,50),allTime:Number.isFinite(m.allTime)?points(m.allTime):undefined};return true;
-  }
   if(['meta','notice','members','photo'].includes(kind)&&(!club||scope!==club))return true;
   if(scope!==club||!club)return false;
   if(kind==='meta'){
-   const current=identity(),incoming=acceptClubMeta(current,{name:m.nm,founder:m.f,founderId:m.fid,motto:m.mo,created:m.at,pub:m.pub,crest:m.crest,color:m.color,revision:m.rev,roles:m.roles,roleIds:m.roleIds,roleOwners:m.roleOwners,senderId:m.id,senderName:m.n});
+   const current=identity(),incoming=acceptClubMeta(current,{name:m.nm,founder:m.f,founderId:m.fid,motto:m.mo,created:m.at,crest:m.crest,color:m.color,revision:m.rev,roles:m.roles,roleIds:m.roleIds,roleOwners:m.roleOwners,senderId:m.id,senderName:m.n});
    if(incoming){syncClub(s=>{s.clubMeta=incoming;record(s).pendingJoin=false;});hydrateClub();if(pendingNotice){const notice=pendingNotice;pendingNotice=null;receiveNotice(notice,false);}U.rerender('onlinePanel');}return true;
   }
   if(kind==='members'){
@@ -338,7 +331,7 @@ export function install(G){
     const allTime=Number.isFinite(m.allTime)?Math.max(points(m.allTime),knownAllTime):Math.min(1e12,knownAllTime+delta);clubCardClock=Math.max(clubCardClock,last);
     r.members[id]={n:nm,sp:clamp(+m.sp||0,0,999999),wk:m.wk,last,allTime,lastWeek,h:clamp(+m.h||0,0,999),left:!!m.left};if(s.clubWeek?.week===CW()){const rank=myClubRank(s);s.clubWeek.total=clubTotal(s);s.clubWeek.ownSP=spOf(s);s.clubWeek.rewardPolicy=2;s.clubWeek.rank=rank.rank;s.clubWeek.n=memberRows(s).length;s.clubWeek.members=snapshotMembers(s);}});hydrateClub();if(m.left&&m.wk===CW())publishClubCard();return true;
   }
-  if(kind==='notice'&&typeof m.t==='string'){receiveNotice(m);return true;}
+  if(kind==='notice'&&Number.isInteger(m.no)){receiveNotice(m);return true;}
   if(kind==='photo'){
    const wk=parts[3]||'',nm=String(m.n||parts[4]||'Rider').slice(0,14);if(!wk)return true;
    photoData[wk]=photoData[wk]||{};photoData[wk][nm]={n:nm,v:clamp(+m.v||0,0,200),th:(typeof m.th==='string'&&m.th.slice(0,12)==='data:image/')?m.th.slice(0,24000):null};return true;
@@ -509,6 +502,13 @@ export function install(G){
   }).observe(feed,{childList:true});
  })();
  function isMuted(nm){const s=S.fresh();return !!(s&&s.muteList&&s.muteList[nm]);}
+ /* A blocked rider's points still count for the club, but the name is shown nowhere. */
+ function isHidden(nm){const s=S.fresh();return !!(s&&s.blocked&&s.blocked[nm]);}
+ G.on('riderBlocked',(nm,on)=>{
+  if(!on)return;
+  for(let i=clubLog.length-1;i>=0;i--)if(clubLog[i].n===nm)clubLog.splice(i,1);
+  if(S.fresh()?.clubNotice?.by===nm)syncClub(s=>{s.clubNotice={t:'',by:'',at:s.clubNotice.at};});
+ });
  G.on('chat',(m,nm2)=>{ if(isMuted(nm2))return true; });   // muted: no ticker line, no bubble, no trail or party invite
  function toggleMute(nm){
   syncClub(sv=>{sv.muteList=sv.muteList||{};if(sv.muteList[nm])delete sv.muteList[nm];else sv.muteList[nm]=1;});
@@ -561,7 +561,7 @@ export function install(G){
   const wk=G.time.weekKey(), me=N.myName();
   const rows=valleyEntries(), seen={};
   const club=photoData[wk]||{};
-  for(const nm of Object.keys(club)){if(nm===me||seen[nm])continue;seen[nm]=1;rows.push({n:nm,v:club[nm].v,th:club[nm].th,club:true});}
+  for(const nm of Object.keys(club)){if(nm===me||seen[nm]||isHidden(nm))continue;seen[nm]=1;rows.push({n:nm,v:club[nm].v,th:club[nm].th,club:true});}
   rows.push({n:'You',v:mine?scoreShot(mine.m).total:0,me:true,entered:!!mine,th:mine?mine.thumb:null});
   rows.sort((a,b)=>b.v-a.v);
   return rows;
@@ -570,7 +570,7 @@ export function install(G){
   if(!online())return false;
   const ph=loadPhotos(), mine=ph.shots.find(x=>x.id===ph.entry);
   if(!mine)return false;
-  return publishToClub('photo/'+G.time.weekKey()+'/'+encodeURIComponent(N.net.id),{v:scoreShot(mine.m).total,th:String(mine.thumb||'').slice(0,24000)},{retain:true});
+  return publishToClub('photo/'+G.time.weekKey()+'/'+encodeURIComponent(N.net.id),{v:scoreShot(mine.m).total},{retain:true});
  }
  function enterPhoto(pid){
   const ph=loadPhotos(); if(!ph.shots.some(x=>x.id===pid))return false;
@@ -764,7 +764,7 @@ export function install(G){
    '.noticeCard{background:linear-gradient(180deg,#fff8e4,#ffeec9);border:1px solid #e8d39a;border-radius:12px;padding:8px 10px;margin-top:4px}',
    '.noticeCard .nt{font-size:13px;font-weight:700;color:#4a3526;white-space:pre-wrap}',
    '.noticeCard .nb{font-size:10.5px;color:#8c7a63;margin-top:3px}',
-   '#noticeIn{width:100%;box-sizing:border-box;font-size:12px;border:1px solid var(--line-2,#d8ccb4);border-radius:9px;padding:5px 7px;height:48px;resize:vertical}',
+   '#noticeIn{width:100%;box-sizing:border-box;font-size:12px;border:1px solid var(--line-2,#d8ccb4);border-radius:9px;padding:5px 7px;height:44px}',
    '.clubRow{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 7px;border-radius:8px}',
    '.clubRow.me{background:#eaf6dd;font-weight:700}',
    '.clubRow .cv{margin-left:auto;color:#6b5a42}',
@@ -777,27 +777,18 @@ export function install(G){
  U.onlineSection(s=>{
   s=s||S.fresh()||{};
   const m=meta(s), nt=s.clubNotice||{t:'',by:'',at:0}, nm=clubName(s);
-  const mem=Object.keys(clubMembers).filter(x=>x!==N.myName()).sort((a,b)=>(clubMembers[b].sp||0)-(clubMembers[a].sp||0));
+  const mem=Object.keys(clubMembers).filter(x=>x!==N.myName()&&!isHidden(x)).sort((a,b)=>(clubMembers[b].sp||0)-(clubMembers[a].sp||0));
   const rank=myClubRank(s);
   let h='<b style="font-size:13px;margin-top:8px">🏛️ '+(nm?esc(nm):'Your club')+'</b>';
   /* -- identity ------------------------------------------------------------------- */
-  h+='<div class="crow"><span class="lbl">Club name</span><input id="clubNameIn" maxlength="'+NAME_MAX+'" value="'+esc(m.name||'')+'" placeholder="Name your club"><button data-fx="clubs:name">'+(m.name?'Rename':'Create')+'</button></div>';
-  h+='<div class="crow"><span class="lbl">Motto</span><input id="clubMottoIn" maxlength="90" value="'+esc(m.motto||'')+'" placeholder="A line for the gate sign"><button data-fx="clubs:motto">Save</button></div>';
-  h+='<span style="font-size:11px;color:#8c7a63">'+(m.founder?'Founded by '+esc(m.founder)+(m.created?' · '+new Date(m.created).toLocaleDateString():''):'Creating a club is free here, for everyone — no membership required.')
+  h+='<div class="crow" style="gap:6px"><button data-fx="clubs:menu:manage">'+(isLeader(s)?'Name, crest and motto':m.founder?'About this club':'Create a club')+'</button><button data-fx="clubs:menu:join">Join a friend</button></div>';
+  h+='<span style="font-size:11px;color:#8c7a63">'+(m.founder?'Founded by '+esc(m.founder)+(m.created?' · '+new Date(m.created).toLocaleDateString():''):'Creating a club is free here, for everyone.')
    +' Share the code to invite riders. The founder manages the club; officers can pin notices.</span>';
-  h+='<div class="crow" style="gap:6px"><button data-fx="clubs:pub">'+(m.pub?'🌍 Listed in the club directory':'🔒 Private — not listed')+'</button><button data-fx="clubs:find">🔍 Find a club</button></div>';
-  if(clubDirOpen){
-   const list=Object.values(clubDir).filter(c=>c.wk===CW()&&c.code!==(N.net.club||'')).sort((a,b)=>b.v-a.v).slice(0,12);
-   h+='<div class="passCard" style="margin-top:4px"><div class="ph"><b>🔍 Public clubs</b><span style="font-size:11px;color:#8c7a63">'+list.length+' listed</span></div>'
-    +(list.length?list.map(c=>'<div class="clubRow">🏛️ <b>'+esc(c.n||c.code)+'</b><span style="font-size:11px;color:#8c7a63">'+c.mem+' riders · '+c.v+'⭐</span><span class="cv"><button data-fx="clubs:join:'+esc(c.code)+'">Join</button></span></div>').join('')
-      :'<span style="font-size:11.5px;color:#8c7a63">Nobody has listed a club yet. Tick the directory above to list yours — it publishes the club name and its weekly total, nothing else.</span>')
-    +'</div>';
-  }
   /* -- notice board ---------------------------------------------------------------- */
   h+='<b style="font-size:13px;margin-top:8px">📌 Notice board</b>';
   h+=nt.t?'<div class="noticeCard"><div class="nt">'+esc(nt.t)+'</div><div class="nb">pinned by '+esc(nt.by||'a rider')+(nt.at?' · '+new Date(nt.at).toLocaleString():'')+'</div></div>'
-        :'<span style="font-size:11.5px;color:#8c7a63">The board is empty. Pin the week\'s ride time, a rule, a welcome — it stays up for everyone who joins, long after the chat has scrolled away.</span>';
-  if(canManage(s))h+='<textarea id="noticeIn" maxlength="'+NOTICE_MAX+'" placeholder="Pin a notice (up to '+NOTICE_MAX+' characters)"></textarea>'
+        :'<span style="font-size:11.5px;color:#8c7a63">The board is empty. Pin a welcome or a plan. It stays up for everyone who joins.</span>';
+  if(canManage(s))h+='<select id="noticeIn" aria-label="Notice">'+NOTICES.map(([n,t])=>'<option value="'+n+'">'+esc(t)+'</option>').join('')+'</select>'
    +'<div class="crow" style="gap:6px"><button data-fx="clubs:pin" class="claimBtn">📌 Pin it</button><button data-fx="clubs:unpin">Clear</button></div>';
   else h+='<span style="font-size:11px;color:#8c7a63">The founder and officers can pin here.</span>';
   /* -- roster ---------------------------------------------------------------------- */
@@ -814,42 +805,18 @@ export function install(G){
    +'<button data-fx="open:lbPanel" style="margin-top:5px">🏅 Open the club board</button></div>';
   /* -- chat log --------------------------------------------------------------------- */
   h+='<b style="font-size:13px;margin-top:8px">💬 Chat log</b>'+chatLogHtml(s)
-   +'<span style="font-size:11px;color:#8c7a63">The last '+LOG_SAVE+' lines are kept on this ranch so you can scroll back; nothing is stored on the broker. 🔇 mutes a rider everywhere — chat, bubbles, trail and party invites.</span>';
+   +'<span style="font-size:11px;color:#8c7a63">The last '+LOG_SAVE+' lines are kept on this ranch so you can scroll back; nobody else keeps them. 🔇 mutes a rider everywhere.</span>';
   return h;
  });
 
  U.action('clubs',(a,el)=>{
   const s=S.fresh()||{};
-  if(a[0]==='name'){
-   const v=String(($('clubNameIn')||{}).value||'').trim().slice(0,NAME_MAX);
-   if(!v){toast('Type a club name first.');return;}
-   if(!updateIdentity({name:v}))return;
-   publishClubCard(); toast('🏛️ Your club is "'+v+'".'); U.rerender('onlinePanel'); try{G.ui.openOnline();G.ui.openOnline();}catch(e){}
-   return;
-  }
-  if(a[0]==='motto'){
-   const v=String(($('clubMottoIn')||{}).value||'').trim().slice(0,90);
-   if(!updateIdentity({motto:v}))return;
-   publishClubCard(); toast('🪧 Motto saved.'); U.rerender('onlinePanel');
-   return;
-  }
-  if(a[0]==='pub'){if(!updateIdentity({pub:!meta(s).pub}))return;publishClubCard();U.rerender('onlinePanel');
-   toast((S.fresh().clubMeta.pub)?'🌍 Listed — riders browsing the directory can find you.':'🔒 Unlisted.');return;}
-  if(a[0]==='find'){clubDirOpen=!clubDirOpen;U.rerender('onlinePanel');if(clubDirOpen&&!online())toast('🌐 Connect first — the directory is read from the broker.');return;}
-  if(a[0]==='join'){
-   const code=String(a[1]||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24);
-   if(!code)return;
-   U.confirm({title:'Join club "'+code+'"?',body:'You leave your own room and ride with them. Your ranch, horses and money all stay yours.',
-    onYes(){joinClub(code);}});
-   return;
-  }
+  if(a[0]==='menu'){G.hidePanels?.();G.clubHub?.open(a[1]);return;}
   if(a[0]==='pin'){
-   const v=String(($('noticeIn')||{}).value||'').trim();
-   if(!v){toast('Write the notice first.');return;}
-   if(!saveNotice(v))return; toast('📌 Pinned for the club.'); U.rerender('onlinePanel'); try{G.ui.openOnline();G.ui.openOnline();}catch(e){}
+   if(!saveNotice(+(($('noticeIn')||{}).value||0)))return; toast('📌 Pinned for the club.'); U.rerender('onlinePanel'); try{G.ui.openOnline();G.ui.openOnline();}catch(e){}
    return;
   }
-  if(a[0]==='unpin'){if(!saveNotice(''))return;toast('📌 Board cleared.');U.rerender('onlinePanel');try{G.ui.openOnline();G.ui.openOnline();}catch(e){}return;}
+  if(a[0]==='unpin'){if(!saveNotice(0))return;toast('📌 Board cleared.');U.rerender('onlinePanel');try{G.ui.openOnline();G.ui.openOnline();}catch(e){}return;}
   if(a[0]==='mute'){toggleMute(a[1]);try{G.ui.openOnline();G.ui.openOnline();}catch(e){}return;}
   if(a[0]==='prof'){try{N.openProfile(a[1]);}catch(e){}return;}
   if(a[0]==='claim'){claimClubChest();return;}
@@ -890,7 +857,7 @@ export function install(G){
    +'<span style="font-size:11px;color:#8c7a63">'+(row.mem||1)+' rider'+((row.mem||1)===1?'':'s')+(row.club?' · club':'')+'</span><span class="cv">'+row.v+'⭐</span></div>').join('');
   if(r.rank>12)h+='<div class="clubRow me">#'+r.rank+' <b>'+esc(nm)+'</b><span class="cv">'+tot+'⭐</span></div>';
   /* per-member breakdown */
-  const mem=Object.keys(clubMembers).filter(x=>x!==N.myName());
+  const mem=Object.keys(clubMembers).filter(x=>x!==N.myName()&&!isHidden(x));
   h+='<div class="bGroup">Who put the points in</div>'
    +'<div class="clubRow me">🐴 <b>'+esc(N.myName())+'</b><span class="cv">'+spOf(s)+'⭐</span></div>'
    +(mem.length?mem.map(x=>'<div class="clubRow">🐴 <b>'+esc(x)+'</b><span class="cv">'+(clubMembers[x].sp||0)+'⭐</span></div>').join('')
@@ -1012,7 +979,7 @@ export function install(G){
  /* =============================== 18. QA surface =============================== */
  G.clubs={npcClubRows:rivalRows,championsForWeek,CLUB_CHEST_ROLLS,CHAMPION_MIN_SP,identity,createClub,memberRows,isLeader,canManage,canManageName,updateIdentity,setRole,joinClub,leaveClub,spOf,saveNotice,CLUB_CRESTS,CLUB_COLORS,CW,clubTotal,clubAllTime,clubRows,myClubRank,chestTier,nextTier,championCount,rollClubChest,rollChampion,
   claimClubChest,claimClubHorse,clubWeekRoll,touchClubWeek,pinNotice,publishClubCard,publishMyPhoto,
-  clubMeta,clubMembers,clubBoard,clubDir,photoData,clubLog,isMuted,toggleMute,memberCount,msToMonday,
+  clubMeta,clubMembers,clubBoard,photoData,clubLog,isMuted,toggleMute,memberCount,msToMonday,
   scoreShot,standings,enterPhoto,contestNow,claimPhotoPrize,loadPhotos,savePhotos,evRows,weeklyRanks,bandFor,claimWeekRank,
   applyFilter,setPause,filters:PHOTO_FILTERS,filter:()=>photoFilter,paused:()=>photoPause,
   CLUB_CHEST_TIERS,CLUB_CHEST_LOOT,CHAMPION_LOOT,CHAMPION_CHESTS,RIVAL_CLUBS,PHOTO_CONTESTS,PHOTO_PRIZES,WEEK_RANK_REWARDS,
