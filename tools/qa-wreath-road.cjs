@@ -19,14 +19,13 @@ async function ready(){await page.waitForFunction(()=>{const G=window.__features
 const read=()=>page.evaluate(()=>__read());const step=ms=>{sim+=ms/1000;return page.evaluate(ms=>{__fast(ms);return __read();},ms);};
 /* ---- hands ---- */
 let cdp,stick=null,touches=new Map();
-async function touch(type){if(type==='touchEnd'&&touches.size)type='touchMove';   // one thumb of two is lifted by leaving it out
- await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[...touches.entries()].map(([id,p])=>({id,x:p[0],y:p[1]}))});}
+async function touch(type){await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[...touches.entries()].map(([id,p])=>({id,x:p[0],y:p[1]}))});}
 async function steer(turn,go){
  if(!phone){const want=new Set();if(turn>.05)want.add('a');if(turn<-.05)want.add('d');if(go)want.add('w');for(const k of held)if(!want.has(k)){await page.keyboard.up(k);held.delete(k);}for(const k of want)if(!held.has(k)){await page.keyboard.down(k);held.add(k);}return;}
  const cx=85,cy=305,k=Math.max(-1,Math.min(1,-turn*1.6)),x=cx+k*46,y=cy-(go?44:0);if(!go&&Math.abs(turn)<.05){if(stick){touches.delete(1);stick=null;await touch('touchEnd');}return;}
  if(!stick){touches.set(1,[cx,cy]);await touch('touchStart');stick=true;}touches.set(1,[x,y]);await touch('touchMove');
 }
-async function pressHang(s){if(!phone){await page.keyboard.press('e');return;}touches.set(2,[s.button[0],s.button[1]]);await touch('touchStart');touches.delete(2);await touch('touchEnd');}
+async function pressHang(s){if(!phone){await page.keyboard.press('e');return;}touches.set(2,[s.button[0],s.button[1]]);await touch('touchStart');touches.clear();stick=null;await touch('touchEnd');}   // pressed while the other thumb steers, then both are lifted
 async function trot(){for(let i=0;i<6;i++){const g=(await read()).gait;if(g==='trot'||!g)return g;if(phone){const b=await page.$(['canter','gallop'].includes(g)?'#seGaitDown':'#seGaitUp');if(!b)return g;await b.tap();}else await page.keyboard.press(['canter','gallop'].includes(g)?'[':']');await step(40);}return (await read()).gait;}
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 async function rideStretch(k){
