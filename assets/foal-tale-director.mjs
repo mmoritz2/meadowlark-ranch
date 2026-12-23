@@ -193,6 +193,8 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  // Far away the wings change to a coarser plumage that is not laid anew in every frame; cut to a foal's size its feathers
  // would grow like needles. One little horse can afford the finer one at any distance.
  const plumes=new Set();let plumeT=0;
+ /* Whoever sits or lies in the bedding lies on the straw, not under it. */
+ const inStraw=()=>Math.hypot(player.pos.x-STALL.x,player.pos.z-STALL.z)<1.15&&props.get('bedding')?.visible?.11*Math.max(hands.weights.lie,hands.weights.sit):0;
  /* On the ground an open wing is held still. It beats when she runs, when she flies, and when an act says so. */
  const stillness=new Map();
  function calmWings(who,dt){const w=who?.figure?.wing?.pose;if(!w)return;let k=stillness.get(who)||0;k+=((!who.flying&&(who.speed||0)<1.2?1:0)-k)*(1-Math.exp(-3*dt));stillness.set(who,k);w.amp*=Math.exp(-30*k*dt);}
@@ -229,7 +231,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
    else{const p=player.pos,jump=lastPos&&Math.hypot(p.x-lastPos.x,p.z-lastPos.z);if(jump>22)leave('travel');else if(!run.wide&&run.home&&Math.hypot(p.x-run.home.x,p.z-run.home.z)>run.range&&!near(startPlace()||run.home,run.range))leave('away');else if(SCENES[run.id].foot!==false&&!run.riding&&!player.onFoot&&run.t>1&&!SCENES[run.id].mounted?.(store.tale.step))leave('horse');}
    lastPos={x:player.pos.x,z:player.pos.z};
   }
-  if(!paused)tickWaits(dt);sky.update(paused?0:dt);if(run)hush(true);hands.boards=player.onFoot&&run?ground(player.pos.x,player.pos.z)-land(player.pos.x,player.pos.z):0;
+  if(!paused)tickWaits(dt);sky.update(paused?0:dt);if(run)hush(true);hands.boards=player.onFoot&&run?ground(player.pos.x,player.pos.z)-land(player.pos.x,player.pos.z)+inStraw():0;
   life.update(dt,t);if(!run&&(lookAgain-=dt)<0){lookAgain=.7;keepsakes();}
   if(foal){fineWings(dt);calmWings(foal,dt);foal.update(paused?0:dt,t);}if(mother?.shown){calmWings(mother,dt);mother.update(paused?0:dt,t);}herd?.update(paused?0:dt,t);
   hands.pose(paused?0:dt,t);sound.update(dt);props.update(paused?0:dt,t,C);if(!paused)run?.each?.(dt,t);ui.update(dt);ui.way(wayTo||life.way(),W,G.camera,player.pos);offer();

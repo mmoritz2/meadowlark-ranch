@@ -5,7 +5,7 @@ const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ease=(v,to,k,dt)=>
 export const WISHES=Object.freeze(['arms','sit','kneel','lie','reach','up','handUp','drink','pull','shelter','touch']);
 export function createTaleHands(G){
  const THREE=G.THREE,player=G.horse.player,V=(x,y,z)=>new THREE.Vector3(x,y,z);
- const down=new Set(),wish=Object.fromEntries(WISHES.map(k=>[k,0])),w={...wish};let listening=false,boards=0,holding=false,byKey=false,taps=0,taken=0,tilt=0,tiltWish=0,sweepX=0,sweepY=0,sweepFast=0,lastSide=0,lastStroke=-9,clock=0,drag=null,lift=0,roll=0,breath=0,stir=0,palm=null,touchAt=null,touchTo=null;
+ const down=new Set(),wish=Object.fromEntries(WISHES.map(k=>[k,0])),w={...wish};let laid=false,listening=false,boards=0,holding=false,byKey=false,taps=0,taken=0,tilt=0,tiltWish=0,sweepX=0,sweepY=0,sweepFast=0,lastSide=0,lastStroke=-9,clock=0,drag=null,lift=0,roll=0,breath=0,stir=0,palm=null,touchAt=null,touchTo=null;
  // ---- keys. The tale only listens while one of its scenes asks for something.
  const HOLD=new Set(['KeyE','Enter','NumpadEnter']),TURNS={KeyA:-1,ArrowLeft:-1,KeyD:1,ArrowRight:1};
  const free=()=>!G.input?.blocked?.()&&!document.body?.classList?.contains('se-ov-open');
@@ -39,13 +39,14 @@ export function createTaleHands(G){
  }
  function body(dt,t){
   const R=player.rider,B=R?.rig?.bones,g=R?.g;if(!B||!g)return;const foot=!!G.onFoot?.on,sc=foot?(G.onFoot.walker?.()?.scale.y||1):1;
+  if(laid&&w.lie<=.004){g.rotation.x=0;laid=false;}
   const any=WISHES.some(k=>w[k]>.004);if(foot&&(lift||roll||boards)){const W=G.onFoot.walker?.();if(W)W.position.y+=lift+boards;}
   if(!any){if(foot&&(lift||roll||boards))g.updateMatrixWorld(true);return;}
   if(foot){
    const low=Math.max(w.sit,w.kneel,w.lie,w.drink);
    if(low>.004){const hip=(w.sit*.15+Math.max(w.kneel,w.drink)*.47+w.lie*.14)/Math.max(.001,w.sit+Math.max(w.kneel,w.drink)+w.lie);g.position.y=mix(g.position.y,hip/sc,low);}
    // On a slope she lies along it: the head and the feet rest on the ground that is there.
-   if(w.lie>.004){const p=player,H=G.world;let rise=0,up=0;if(H?.groundH&&!boards){const s=Math.sin(p.heading),c=Math.cos(p.heading),y=d=>H.groundH(p.pos.x+s*d,p.pos.z+c*d),mid=y(0),head=y(-.78),feet=y(.85);if(Number.isFinite(mid+head+feet)){rise=Math.max(-.5,Math.min(.5,Math.atan2(head-feet,1.63)));up=Math.max(0,Math.min(.35,(head*.85+feet*.78)/1.63-mid));}}g.rotation.x=(rise-1.52)*w.lie;g.position.y+=up/sc*w.lie;}else g.rotation.x=0;
+   if(w.lie>.004){const p=player,H=G.world;let rise=0,up=0;if(H?.groundH&&!boards){const s=Math.sin(p.heading),c=Math.cos(p.heading),y=d=>H.groundH(p.pos.x+s*d,p.pos.z+c*d),mid=y(0),head=y(-.78),feet=y(.85);if(Number.isFinite(mid+head+feet)){rise=Math.max(-.5,Math.min(.5,Math.atan2(head-feet,1.63)));up=Math.max(0,Math.min(.35,(head*.85+feet*.78)/1.63-mid));}}g.rotation.x=(rise-1.52)*w.lie;g.position.y+=up/sc*w.lie;laid=true;}
   }
   g.updateMatrixWorld(true);g.getWorldQuaternion(_f);
   const breathe=Math.sin(t*1.7)*.02;

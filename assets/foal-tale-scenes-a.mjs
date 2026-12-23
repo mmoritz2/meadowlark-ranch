@@ -136,13 +136,13 @@ export const SCENES_A={
    },
    async straw(C){
     const f=C.foal;C.say(W.home.lie);await C.tap('lie');const bed=P.bed,b=P.bedFoal;
-    await C.dark(async()=>{C.sky.hold(.93,.1);C.props.strawHeap(P.stall.x,P.stall.z,1.25,.16,'bedding');C.me.place(bed.x,bed.z,bed.heading);C.hands.set({lie:1},true);f.show(false);C.props.lantern(...Object.values(inStall(-1.35,-1.05)));C.cam.to(view(()=>({...inStall(1.25,-1.12),y:C.ground(P.stall.x,P.stall.z)+1.12}),()=>({...inStall(-.35,.1),y:C.ground(P.stall.x,P.stall.z)+.16}),52),0);},{into:1.1});C.hush();
+    await C.dark(async()=>{C.sky.hold(.88,.1);C.props.strawHeap(P.stall.x,P.stall.z,1.25,.14,'bedding');C.me.place(bed.x,bed.z,bed.heading);C.hands.set({lie:1},true);f.show(false);C.props.lantern(...Object.values(inStall(-1.35,-1.05)));C.cam.to(view(()=>({...inStall(-1.28,.98),y:C.ground(P.stall.x,P.stall.z)+1.38}),()=>({...inStall(.02,-.42),y:C.ground(P.stall.x,P.stall.z)+.18}),54,.01),0);},{into:1.1});C.hush();
     await C.wait(1.6);
     // shut your eyes. Straw rustles. Something lies down next to you.
     C.ui.fade(1,1.6);await C.until(()=>C.ui.faded>=1,4);await C.wait(1.1);C.sound.straw(.08);await C.wait(1.1);C.sound.straw(.10);await C.wait(.9);C.sound.breathOut();C.put(f,b.x,b.z,b.heading);f.show(true);f.act('sleep');f.mood({fear:0,joy:.2,tired:1});f.look(null);f.cancel();f.act('sleep');await C.wait(3.4);C.ui.fade(0,2.2);await C.wait(2.4);C.sound.breathOut();await C.wait(2.6);
    },
    async notch1(C){
-    const f=C.foal;await C.dark(async()=>{C.sky.hold(LIGHT.dawn+.03,.1);C.hands.set({},true);C.me.place(P.post.x,P.post.z,P.post.heading);C.put(f,P.stand.x,P.stand.z,P.stand.heading+1.1);f.show(true);f.cancel();f.mood({fear:.05,joy:.3,tired:0});C.props.notches(0);C.person('wren',...Object.values(inStall(-2.1,3.3)),P.post.heading-.9);C.props.notches(1);C.props.get('notches').userData.cuts[0].visible=false;notchView(C,.96);});
+    const f=C.foal;await C.dark(async()=>{C.sky.hold(LIGHT.dawn+.03,.1);C.hands.set({},true);C.me.place(P.post.x,P.post.z,P.post.heading);C.put(f,P.stand.x,P.stand.z,P.stand.heading+1.1);f.show(true);f.cancel();f.mood({fear:.05,joy:.3,tired:0});C.props.notches(0);C.person('wren',...Object.values(inStall(-2.1,2.5)),P.post.heading-.7);C.props.notches(1);C.props.get('notches').userData.cuts[0].visible=false;notchView(C,.96);});
     await C.tell(W.home.stall,W.home.cut);await cutNotch(C,0,.96);
    }
   }},
@@ -318,7 +318,7 @@ export const SCENES_A={
   },leave(C){C.turnTo=null;C.hands.set({});}},
 };
 /* She has grown in the night, and stands beside the door post. */
-function outside(C){const f=C.foal;C.stall(true);C.me.place(P.post.x,P.post.z,P.post.heading);C.put(f,P.stand.x,P.stand.z,P.stand.heading+1.1);f.show(true);f.cancel();f.mood({fear:.05,joy:.4,tired:0});f.look(C.head(),1);const w=inStall(-2.1,3.3);C.person('wren',w.x,w.z,P.post.heading-.9);}
+function outside(C){const f=C.foal;C.stall(true);C.me.place(P.post.x,P.post.z,P.post.heading);C.put(f,P.stand.x,P.stand.z,P.stand.heading+1.1);f.show(true);f.cancel();f.mood({fear:.05,joy:.4,tired:0});f.look(C.head(),1);const w=inStall(-2.1,2.5);C.person('wren',w.x,w.z,P.post.heading-.7);}
 /* The right hand on her coat at one of her anchors, along the way the hair lies. s: metres towards the tail. */
 function stroke(C,anchor,s=0){const f=C.foal,v=C.V(),h=f.heading;if(f.ready)anchor.getWorldPosition(v);else v.set(f.pos.x,f.pos.y+.7,f.pos.z);const rx=-Math.cos(h),rz=Math.sin(h),d=Math.sign((C.me.x-f.pos.x)*rx+(C.me.z-f.pos.z)*rz)||1,q=anchor===f.anchors.wingR||anchor===f.anchors.wingL?.02:.05;C.hands.touch({x:v.x+rx*d*q-Math.sin(h)*s,y:v.y,z:v.z+rz*d*q-Math.cos(h)*s},{x:-rx*d*.8,y:-.6,z:-rz*d*.8});}
 function a0(C,f){const v=C.V();f.anchors.back.getWorldPosition(v);if(!f.ready)v.set(f.pos.x,f.pos.y+.8,f.pos.z);C.props.puff('down',v,{n:26,v:[0,.5,0],spread:.9,r:.25});}
@@ -326,10 +326,11 @@ function a0(C,f){const v=C.V();f.anchors.back.getWorldPosition(v);if(!f.ready)v.
 function tumbleHat(C,hat){const o=hat.clone(true),p=C.V(),q=new C.THREE.Quaternion(),s=C.V();hat.updateWorldMatrix(true,true);hat.matrixWorld.decompose(p,q,s);o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);o.visible=true;C.G.scene.add(o);hat.visible=false;const x0=p.x,y0=p.y,z0=p.z,to=inStall(-.75,.75),g=C.ground(to.x,to.z)+.16;C.tween(.85,(k,t)=>{o.position.set(C.mix(x0,to.x,t),C.mix(y0,g,t)+1.5*t*(1-t),C.mix(z0,to.z,t));o.rotation.set(t*5,t*3,0);}).catch(()=>{o.removeFromParent();hat.visible=true;});const back=()=>{o.removeFromParent();hat.visible=true;};C.hats=back;return {back};}
 const pathLength=w=>{let l=0;for(let i=1;i<w.length;i++)l+=Math.hypot(w[i].x-w[i-1].x,w[i].z-w[i-1].z);return l;};
 /* The door post, seen close, with her beside it. */
-function notchView(C,high,sec=0){const p=C.props.post();C.cam.to(view(()=>({...inStall(-.15,3.75),y:Math.max(.9,high)+.28}),()=>({x:p.x,y:high,z:p.z}),38,.012),sec);}
+/* She stands at the post with her hand on it, the foal on the other side. As the notches climb, so does the picture. */
+function notchView(C,high,sec=0){const p=C.props.post(),g=C.ground(p.x,p.z),k=high-.96;C.cam.to(view(()=>({...inStall(-.28,4.25+1.0*k),y:g+1.30+.45*k}),()=>({...inStall(-.62,1.5),y:g+1.02+.55*k}),40,.012),sec);}
 export async function cutNotch(C,i,high){
- const n=C.props.notches(i+1),cut=n?.userData.cuts[i];if(cut)cut.visible=false;notchView(C,high,1.2);C.hush();let k=0;C.hands.want('handUp');
+ const n=C.props.notches(i+1),cut=n?.userData.cuts[i];if(cut)cut.visible=false;notchView(C,high,1.2);C.hush();let k=0;const q=C.props.post(),s=Math.sin(q.heading),c=Math.cos(q.heading);C.hands.touch({x:q.x+s*.055,y:C.ground(q.x,q.z)+high+.01,z:q.z+c*.055},{x:-s,y:0,z:-c});
  await C.hold('cut',{s:2.6,back:0,each:(p,dt,h)=>{if(cut){cut.visible=p>.05;cut.scale.set(Math.max(.05,p),1,1);}if(h&&(k-=dt)<0){k=.62;C.sound.cut();C.props.puff('grit',{x:n.position.x,y:n.position.y+high,z:n.position.z},{n:3,v:[0,-.2,0],spread:.16,r:.02,size:.5});}}});
- if(cut)cut.scale.set(1,1,1);C.hands.want('handUp',0);C.foal.look(C.V(n.position.x,n.position.y+high,n.position.z),1);await C.wait(1.8);
+ if(cut)cut.scale.set(1,1,1);C.hands.touch(null);C.foal.look(C.V(n.position.x,n.position.y+high,n.position.z),1);await C.wait(1.8);
 }
 export {bring,LIGHT,at,toward,lead,notchView,SCARVES,NAMES,run,face};

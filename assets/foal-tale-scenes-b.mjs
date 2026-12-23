@@ -268,7 +268,7 @@ export const SCENES_B={
     C.say(['',C.tale.name+'.'],3);f.act('call');C.sound.chime();f.mood({joy:1});await C.wait(3);C.hush();
    },
    async notch4(C){
-    const S=SCENES_B.back;if(E(C.me,P.post)>1.4)await C.dark(async()=>{C.stall(true);await S.stand(C);C.props.bale('step',P.post.x,P.post.z,.42,P.post.heading);notchView(C,1.68);});const b=C.props.get('step');C.hands.lift(b?.userData.top||.3);const w=inStall(-2.1,3.3);C.person('wren',w.x,w.z,P.post.heading-.9);C.say(W.back.hold);await C.wait(2.4);await cutNotch(C,3,1.68);C.hands.lift(0);if(b)b.visible=false;C.foal.act('nuzzle',{at:C.head()});await C.wait(2);
+    const S=SCENES_B.back;if(E(C.me,P.post)>1.4)await C.dark(async()=>{C.stall(true);await S.stand(C);C.props.bale('step',P.post.x,P.post.z,.42,P.post.heading);notchView(C,1.68);});const b=C.props.get('step');C.hands.lift(b?.userData.top||.3);const w=inStall(-2.1,2.5);C.person('wren',w.x,w.z,P.post.heading-.7);C.say(W.back.hold);await C.wait(2.4);await cutNotch(C,3,1.68);C.hands.lift(0);if(b)b.visible=false;C.foal.act('nuzzle',{at:C.head()});await C.wait(2);
    },
    async ride(C){
     const f=C.foal,S=SCENES_B.back;if(!f.shown||E(f.pos,C.me)>3)await C.dark(()=>S.shoulder(C));else{await C.dark(()=>S.shoulder(C));}C.say(W.back.lowers);const p=f.act('lowerShoulder',{side:-1,hold:true});p.catch?.(()=>{});await C.wait(1.2);await C.tap('ride');C.hush();
