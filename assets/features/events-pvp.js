@@ -79,6 +79,7 @@ export function install(G){
  ];
  const DANCE_EV={id:'dance',town:'Meadowlark Ranch',name:'Dance of Harmony',lvl:1,dressage:true,par:60,reward:220};
  const FIGURE_CALLS=['Circle at B','Circle at E','Serpentine A to C','Halt at X','Down the centre line','Half-pass to M','Change the rein at X'];
+ G.net.words?.add('figure',FIGURE_CALLS);
 
  /* --- the seasonal gauntlet -------------------------------------------------------------- */
  const GT_ROUTE=[[-20,-24],[-42,-46],[-72,-54],[-100,-44],[-116,-20],[-108,6],[-84,26],[-54,32],[-30,22],[-18,0]];

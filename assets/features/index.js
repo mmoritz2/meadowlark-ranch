@@ -54,7 +54,8 @@ import * as paidTack from './paid-tack.js?v=tack-summon-20261007';
                addForageSpot(item,box,mk), addBoard(row), npcList, visitors, spawnCritter,
                updateShoes, regionAt(x,z), mapMarkers[], miniMarkers[], forage, nearThing(), buildFtBar}
      G.net    {SOCIAL, net, remotes, lbData, myName, isFriend, publish(topic,obj,opts),
-               subscribe(topic), sendChat(text,extra), onMessage(topic,payloadStr), publishMyBoards,
+               subscribe(topic), sendChat(phraseNumber,extra), onMessage(topic,payloadStr), publishMyBoards,
+               publicName(raw,kind), words (every word another rider may see: safe-wire.mjs),
                openProfile, chatMsg, showBubble, netConnect, topic(t), subs}
      G.time   {seasonNow, weekKey, isoWeekKey(t), dateKey(t), marketDay, calMonth}
      G.course {get(), startCourse, cancelCourse, finishCourse, finishDressage, awardRibbons,
@@ -147,7 +148,7 @@ import * as paidTack from './paid-tack.js?v=tack-summon-20261007';
    ---- 7. Club messages ------------------------------------------------------------------
      G.net.subscribe('notice')                 // inside the club: srf1/<club>/notice
      G.net.subscribe('srf1/{club}/members/#')  // absolute, {club} is filled in
-     G.net.publish('notice',{text:'...'},{retain:true})   // {id,n} are added for you
+     G.net.publish('notice',{no:4},{retain:true})   // {id,n} are added; a kind or field that safe-wire.mjs does not know never leaves
      G.on('message',(topic,m)=>{ if(topic.endsWith('/notice')){ ...; return true; } });
      Piggy-back on chat instead with G.net.sendChat(text,{fr:1}) and G.on('chat',(m,nm)=>...).
      QA can feed synthetic messages with G.net.onMessage(topic, JSON.stringify({...})).
@@ -161,11 +162,11 @@ import * as paidTack from './paid-tack.js?v=tack-summon-20261007';
    module instead of running a cached mix of old and new ones. Bump it (all of them at once) whenever a feature file changes. */
 import * as stats from './stats-progression.js?v=leafy-orchard-1';
 import * as roster from './horse-roster.js?v=wild-bond-1-loon-lake-4';
-import * as bond from './bond-personality-emotes.js?v=physical-ride-1';   // horse action readiness and rider gestures
-import * as mastery from './mastery-style.js?v=wild-bond-1';
-import * as tack from './tack-wardrobe.js?v=riding-boots-1';   // versioned: the Character screen, then the character herself (outfits, eyes)
+import * as bond from './bond-personality-emotes.js?v=safe-chat-2';   // horse action readiness and rider gestures
+import * as mastery from './mastery-style.js?v=safe-chat-2';
+import * as tack from './tack-wardrobe.js?v=safe-chat-2';   // versioned: the Character screen, then the character herself (outfits, eyes)
 import * as course from './course-engine.js?v=programme-club-regroup-1';
-import * as events from './events-pvp.js?v=riding-foundation-1-confirmed-rank-1';
+import * as events from './events-pvp.js?v=safe-chat-2';
 import * as ranchRush from './ranch-rush.js?v=ranch-rush-1';
 import * as ranchRushUI from './ranch-rush-ui.js?v=rush-recovery-1';
 import * as rushGhost from './rush-ghost.js?v=rider-journey-1';
@@ -174,25 +175,25 @@ import * as storyGuidance from './story-guidance.js?v=horse-training-plan-1-loon
 import * as screenInput from './screen-input.js?v=menus-publish-20261005';
 import * as missionReceipt from './mission-receipt.js?v=ranch-life-1';
 import * as dialogueFocus from './dialogue-focus.js?v=wild-bond-1';
-import * as account from './account-economy.js?v=living-oasis-1';
+import * as account from './account-economy.js?v=safe-chat-2';
 import * as commerce from './commerce.js?v=tack-summon-20261007';
 import * as petModels from './pet-models.js?v=b20261001b-loon-lake-4';   // each pet its own animal, walked where the camera sees it, the winged ones flying with you; portraits for the menus
 import * as market from './market-summon-keys-pets.js?v=tack-ceremony-20261007';
 import * as breeding from './breeding.js?v=final-ribbon-1';
-import * as ranch from './ranch.js?v=ranch-life-2';
-import * as world from './world.js?v=leather-plate-1-open-road-1';
-import * as clubs from './clubs-boards.js?v=identity-kept-1';
-import * as social from './social-play.js?v=riding-foundation-1-offline-expeditions-1';
+import * as ranch from './ranch.js?v=safe-chat-2';
+import * as world from './world.js?v=safe-chat-2-open-road-1';
+import * as clubs from './clubs-boards.js?v=safe-chat-2';
+import * as social from './social-play.js?v=safe-chat-2';
 import * as clubActivities from './club-activities.js?v=club-rally-1';
-import * as clubMembership from './club-membership.js?v=clubhouse-2';
 import * as clubRides from './club-rides.js?v=formal-approach-resume-1';
 import * as clubHerd from './club-herd.js?v=club-post-relay-1';
 import * as clubHerdUI from './club-herd-ui.js?v=club-herd-2';
 import * as clubFriends from './club-friends.js?v=club-rally-1';
-import * as clubChat from './club-chat.js?v=club-together-1';
+import * as clubChat from './club-chat.js?v=safe-chat-2';
+import * as phraseBar from './phrase-bar.js?v=safe-chat-2';
 import * as seasons from './seasons.js?v=roundup-finish-1';
 import * as seasonHunts from './season-hunts.js?v=world-presentations-1-loon-lake-4';
-import * as seasonQuests from './season-quests.js?v=horse-training-plan-1';
+import * as seasonQuests from './season-quests.js?v=safe-chat-2';
 import * as ev2disc from './events2-disciplines.js?v=programme-club-regroup-1-loon-lake-4';
 import * as ev2ladder from './events2-ladder.js?v=programme-club-regroup-1';
 import * as courseGuide from './course-guide.js?v=riding-foundation-1-formal-approach-resume-1-loon-lake-4';
@@ -200,7 +201,7 @@ import * as wVistas from './world-vistas.js?v=coyote-macroform-5-landmark-stonew
 import * as wFlora from './world-flora.js?v=coyote-macroform-5-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-loon-lake-4-final-environment-1';
 import * as wWater from './world-water.js?v=natural-ground-5';
 import * as wAtmos from './world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1';
-import * as wQuarters from './world-quarters.js?v=regional-landmarks-1-mill-pond-2-frostpine-village-4-final-environment-1';
+import * as wQuarters from './world-quarters.js?v=safe-chat-2';
 import * as wPaths from './world-paths.js?v=character-foundation99-20261021';
 import * as wOutcrops from './world-outcrops.js?v=b20261001b-outcrop-clearance-1-loon-lake-4';
 import * as uikit from './ui-kit.js?v=horse-art-20261009b';
@@ -208,10 +209,10 @@ import * as ui2horse from './ui2-horse.js?v=b20261001b';
 import * as ui2shop from './ui2-shop.js?v=horse-art-20261009b';
 import * as ui2compete from './ui2-compete.js?v=programme-club-regroup-1';
 import * as ui2hud from './ui2-hud.js?v=b20261001b';
-import * as ui2club from './ui2-club.js?v=ranch-life-2';
+import * as ui2club from './ui2-club.js?v=safe-chat-2';
 import * as lookGrade from './look-grade.js?v=b20261001b';
 import * as ui2merge from './ui2-merge.js?v=b20261001b';
-import * as seHud from './se-hud.js?v=riding-input-release-1';
+import * as seHud from './se-hud.js?v=safe-chat-2';
 import * as ridingModes from './riding-modes.js?v=riding-modes-1';
 import * as seCare from './se-care.js?v=event-training-1';   // versioned so a browser that cached an earlier cut fetches this one
 import * as onFoot from './on-foot.js?v=starter-tack-2-loon-lake-4';   // versioned: she walks, runs, jumps, climbs and swims on the animation library's clips, and the view turns round her
@@ -223,7 +224,7 @@ import * as seEvents from './se-events.js?v=programme-club-regroup-1';
 import * as seJourney from './se-journey.js?v=final-ribbon-1';   // My Journey as a hub of story and discipline cards, each with its picture and how far along you are
 import * as seHorses from './se-horses.js?v=event-training-1';   // My Horses as portrait cards: favourites, then each breed with its mastery track
 import * as clubRally from './club-rally.js?v=cottonwood-post-1';
-import * as clubhouseUI from './clubhouse-ui.js?v=programme-club-regroup-1';
+import * as clubhouseUI from './clubhouse-ui.js?v=safe-chat-2';
 import * as newBreeds from './new-breeds.js?v=tack-summon-20261007';   // more horses: the very rare camouflage horse whose coat takes on the ground it stands on, and a new batch across every rarity
 import * as expansionHorses from './expansion-horses.js?v=horses-expansion-1';
 import * as nativeHorses from './native-horses.js?v=horse-art-20261009b';
@@ -238,4 +239,4 @@ import * as cottonwoodPost from './cottonwood-post.js?v=offline-expeditions-1';
 import * as clubPostRelay from './club-post-relay.js?v=club-post-relay-1';
 import * as clubPostRelayUI from './club-post-relay-ui.js?v=club-post-relay-1';
 import * as wreathRoad from './wreath-road.js?v=wreath-road-1';   // the winter feast: loads itself only from 21 December to 6 January
-export const FEATURES=[stats,roster,newBreeds,expansionHorses,nativeHorses,bond,mastery,tack,course,events,story,account,petModels,petFantasy,market,breeding,ranch,tackCollection,tackSummon,paidTack,commerce,world,clubs,social,clubActivities,clubMembership,clubChat,seasons,seasonHunts,seasonQuests,ranchRush,ev2disc,ev2ladder,courseGuide,wVistas,wFlora,wWater,wAtmos,wQuarters,wPaths,wOutcrops,uikit,ui2horse,ui2shop,ui2compete,ui2hud,ui2club,ui2merge,lookGrade,seHud,seCare,onFoot,ridingModes,seMarket,treasures,courseClear,seFrame,seEvents,seJourney,seHorses,clubRides,clubFriends,storyGuidance,dialogueFocus,screenInput,missionReceipt,rushGhost,ranchRushUI,rescueRides,roundupUpgrade,riderJourney,riderJourneyUI,rideHub,cottonwoodPost,clubRally,clubHerd,clubHerdUI,clubPostRelay,clubPostRelayUI,clubhouseUI,wreathRoad,noEmoji,menuPolish,jumpTraining,trainingDrills];
+export const FEATURES=[stats,roster,newBreeds,expansionHorses,nativeHorses,bond,mastery,tack,course,events,story,account,petModels,petFantasy,market,breeding,ranch,tackCollection,tackSummon,paidTack,commerce,world,clubs,social,clubActivities,clubChat,phraseBar,seasons,seasonHunts,seasonQuests,ranchRush,ev2disc,ev2ladder,courseGuide,wVistas,wFlora,wWater,wAtmos,wQuarters,wPaths,wOutcrops,uikit,ui2horse,ui2shop,ui2compete,ui2hud,ui2club,ui2merge,lookGrade,seHud,seCare,onFoot,ridingModes,seMarket,treasures,courseClear,seFrame,seEvents,seJourney,seHorses,clubRides,clubFriends,storyGuidance,dialogueFocus,screenInput,missionReceipt,rushGhost,ranchRushUI,rescueRides,roundupUpgrade,riderJourney,riderJourneyUI,rideHub,cottonwoodPost,clubRally,clubHerd,clubHerdUI,clubPostRelay,clubPostRelayUI,clubhouseUI,wreathRoad,noEmoji,menuPolish,jumpTraining,trainingDrills];

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {createSafeWire,createWords,PUBLIC_ROOM} from '../assets/safe-wire.mjs';
 
 // Exercise the shipping inline hooks with an in-memory transport: no broker or player messages.
 const html=readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8');
@@ -10,7 +11,7 @@ const save={playerName:'Aster',club:'new-club',sp:{pts:2},wk:{week:'local-week',
 let closed=0,handled=false;
 const client={connected:false,on(){return this;},subscribe(){},publish(...args){sent.push(args);},end(){closed++;}};
 const ctx=vm.createContext({
- SOCIAL:true,net:{id:'self',club:'old-club',client},remotes:{old:{parts:{group:'old-actor'}}},
+ SOCIAL:true,PUBLIC_ROOM,SAFE_WIRE:createSafeWire({id:()=>'self',name:()=>save.playerName,words:createWords(),blocked:()=>false}),net:{id:'self',club:'old-club',client},remotes:{old:{parts:{group:'old-actor'}}},
  lbData:{sp:{OldRider:99}},trailOffer:{by:'OldRider'},NET_SUBS:[],
  freshSave:()=>save,syncSave:fn=>fn(save),myClub:()=>save.club,
  mqtt:{connect:()=>client},scene:{remove:x=>removed.push(x)},
@@ -18,6 +19,7 @@ const ctx=vm.createContext({
  remoteUpdate:m=>positions.push(m),netStatus(){},toast(){},
  ensureWeek(){},weekKey:()=> 'local-week',Date,Math,
 });
+vm.runInContext(source('const clubRoom=','function myClub(){'),ctx);
 vm.runInContext(source('async function netConnect(){','/* The message dispatcher'),ctx);
 vm.runInContext(source('function netOnMessage(topic,payload){','function isFriend(name){'),ctx);
 vm.runInContext(source('function addSP(s,n,why){','function weeklyFeatured(){'),ctx);
@@ -30,14 +32,19 @@ assert.deepEqual(hooks.find(h=>h[0]==='clubRoom'),['clubRoom','new-club','old-cl
 ctx.netOnMessage('srf1/old-club/pos',JSON.stringify({id:'old',n:'OldRider'}));
 ctx.netOnMessage('srf1/old-club/lb/sp/OldRider',JSON.stringify({id:'old',n:'OldRider',v:99}));
 assert.equal(positions.length,0);assert.equal(Object.keys(ctx.lbData).length,0);
-ctx.netOnMessage('srf1/new-club/pos',JSON.stringify({id:'new',n:'NewRider'}));
-ctx.netOnMessage('srf1/new-club/lb/sp/NewRider',JSON.stringify({id:'new',n:'NewRider',v:12}));
-assert.equal(positions.length,1);assert.equal(ctx.lbData.sp.NewRider,12);
+ctx.netOnMessage('srf1/new-club/pos',JSON.stringify({id:'new',n:'Storm'}));
+ctx.netOnMessage('srf1/new-club/lb/sp/Storm',JSON.stringify({id:'new',n:'Storm',v:12}));
+assert.equal(positions.length,1);assert.equal(ctx.lbData.sp.Storm,12);
 ctx.netOnMessage('srf1/new-club/pos',JSON.stringify({id:'self'}));
 assert.equal(positions.length,1,'Own echo never becomes a remote rider');
 handled=true;
-ctx.netOnMessage('srf1/directory/profile',JSON.stringify({id:'directory'}));
-assert(hooks.some(h=>h[0]==='message'&&h[1]==='srf1/directory/profile'),'Feature handlers still receive global directory/social topics');
+ctx.netOnMessage('srf1/clubs/other-club',JSON.stringify({id:'ranking',nm:'Clover Club',sp:4,wk:'2026-12-21'}));
+assert(hooks.some(h=>h[0]==='message'&&h[1]==='srf1/clubs/other-club'),'Feature handlers still receive the ranking of all clubs');
+ctx.netOnMessage('srf1/dir/other-club',JSON.stringify({id:'directory',nm:'Clover Club',sp:4,wk:'2026-12-21',pub:true}));
+assert(!hooks.some(h=>h[1]==='srf1/dir/other-club'),'The old list of clubs reaches nobody');
+ctx.netOnMessage('srf1/directory/profile',JSON.stringify({id:'directory',t:'hello'}));
+assert(!hooks.some(h=>h[1]==='srf1/directory/profile'),'A topic the game does not know reaches nobody');
+assert.equal(vm.runInContext('clubRoom(PUBLIC_ROOM)',ctx),'','The old public room is not a room');
 ctx.remotes.same={parts:{group:'same-room'}};
 await ctx.netConnect();
 assert.equal(removed.length,1,'Reconnecting the same room keeps its current cached riders');

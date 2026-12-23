@@ -55,6 +55,7 @@ export function install(G){
  const PARTY_PTS=LV[3];                                  // 320 — the free equivalent of the 4,000-point gate, a real build goal on this ladder
  const PARTY_LEN={short:90,long:180,epic:300};
  const PARTY_GAMES=[['dance','💃 Dance circle','everyone emotes together — press 1 to 5'],['hide','🙈 Hide and seek','the host counts to thirty; hide within forty strides'],['weave','🎯 Lantern weave','weave the lantern posts without touching one'],['photo','📸 Photo parade','line up by the banner for a group shot']];
+ G.net.words?.add('game',PARTY_GAMES.map(g=>g[1]));
  const RANCH_STAR_RULES=[
   ['6 kinds of piece placed',s=>uniqueDecorTypes(s)>=6],
   ['12 kinds of piece placed',s=>uniqueDecorTypes(s)>=12],

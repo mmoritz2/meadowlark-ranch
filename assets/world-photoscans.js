@@ -583,6 +583,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       source.impostor={THREE,albedo:atlas,normals,width:m.width,height:m.height,bottom:m.bottom,normalProfile:m.normalProfile};
       source.card=treeImpostor({...source.impostor,pasturePaletteDay,daylightLeaf:source.parts.some(p=>isSummerLeafMaterial(p.mat.name))});
     }
+    state.treeSources=variants;state.scan={load,pieces}; // Larkgate Valley grows the same trees
     // The same lit, eight-angle source atlases continue woodland beyond the
     // riding terrain. These static groves never consume the nearby model budget.
     const outer=W.outerLandscape;
