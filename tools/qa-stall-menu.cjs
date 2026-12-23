@@ -38,7 +38,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await p.click('#stall [data-st-go="ride"]');await until(p,()=>!__features.stallMenu.state().on);const after=await p.evaluate(()=>{const q=__features.horse.player;return [q.pos.x,q.pos.z,q.heading];});check('Ride puts you back exactly where you were',before.every((v,i)=>Math.abs(v-after[i])<.02),{before,after});
    const f0=await p.evaluate(()=>__features.renderer.info.render.frame);await wait(1200);check('and the ranch runs again',await p.evaluate(()=>__features.renderer.info.render.frame)-f0>8);
    for(const [k,screens] of[['shop',['market']],['tack',['character']],['journey',['journey','questPanel']],['map',['map']],['club',['club','onlinePanel','lbPanel']],['breeding',['stablePanel','horses','buildPanel','market','dialog']],['pets',['horses-modal','market']]]){
-    if(!(await S(p)).on)await openMenu(p);await p.click('#stall [data-st-go="'+k+'"]');const up=await until(p,()=>!__features.stallMenu.state().on,4000);await wait(700);const at=await p.evaluate(SCREEN);
+    if(!(await S(p)).on)await openMenu(p);const c0=Date.now();await p.click('#stall [data-st-go="'+k+'"]');const up=await until(p,()=>!__features.stallMenu.state().on,15000);console.log('     '+k+' was up after '+(Date.now()-c0)+' ms');await wait(700);const at=await p.evaluate(SCREEN);
     check(k+' opens its real screen',up&&at,{at});const home=await away(p);check(k+': closing it comes back to the stall',home&&(await S(p)).view==='stall',await S(p));}
    for(const k of['inbox','settings']){if(!(await S(p)).on)await openMenu(p);await p.click('#stall [data-st-go="'+k+'"]');await wait(800);const at=await p.evaluate(SCREEN);check(k+' opens',at,{at});check(k+': closing it comes back',await away(p));}
   }

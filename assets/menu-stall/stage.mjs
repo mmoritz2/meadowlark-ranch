@@ -73,7 +73,7 @@ export async function createStage(canvas,env){
 
  /* ---- the camera ------------------------------------------------------------------------------------------ */
  const HOME=()=>({phone:{p:V(-.52,1.62,1.62),t:V(-.84,1.22,-2.4),fov:43},tall:{p:V(.02,1.62,2.0),t:V(.30,.62,-1.4),fov:60},wide:{p:V(-.5,1.60,1.8),t:V(-.5,1.10,-2.4),fov:46}})[shape()];
- const AISLE=p=>{const x=slotX(p);return {phone:{p:V(x-1.95,1.62,-3.15),t:V(x+2.2,1.26,-5.05),fov:42},tall:{p:V(x-1.55,1.66,-2.85),t:V(x+.62,.66,-5.2),fov:58},wide:{p:V(x-2.0,1.62,-3.0),t:V(x+2.2,1.14,-4.86),fov:46}}[shape()];};
+ const AISLE=p=>{const x=slotX(p);return {phone:{p:V(x-1.95,1.62,-3.15),t:V(x+2.2,1.26,-5.05),fov:42},tall:{p:V(x-1.55,1.66,-2.85),t:V(x+.24,.66,-5.2),fov:58},wide:{p:V(x-2.0,1.62,-3.0),t:V(x+2.2,1.14,-4.86),fov:46}}[shape()];};
  /* where you lean to look at one thing before its screen opens */
  const CLOSE={map:()=>({p:V(-.42,1.62,-.98),t:V(-.33,1.55,-2.1)}),tack:()=>({p:V(-.52,1.50,-.36),t:V(-.27,1.14,-1.74)}),shop:()=>({p:V(-.30,1.22,-.55),t:V(.26,.42,-1.75)}),journey:()=>({p:V(-.86,1.12,-.18),t:V(-.78,.40,-1.0)}),club:()=>({p:V(-.02,1.98,-1.02),t:V(.14,1.93,-2.1)}),breeding:()=>({p:V(-.46,1.96,-1.12),t:V(-.42,1.97,-2.1)}),pets:()=>({p:V(-.36,.98,.12),t:V(PET.x,.42,PET.z)}),ride:()=>({p:V(-1.19,1.60,-1.55),t:V(-1.95,1.45,-6)})};
  const S={view:'stall',time:0,mx:0,my:0,cx:0,cy:0,focus:1.7,lens:2.2,lensTo:2.2,shade:1,shadeTo:1,fade:1,fadeTo:1,q:1,slow:0,avg:16,floor:50,dust:.08,hover:null,lit:null,hl:0,nuzzle:0,flying:null,running:false,herd:[],sel:0,v:0,base:-1,dirty:true,err:0,back:0,calm:0};
