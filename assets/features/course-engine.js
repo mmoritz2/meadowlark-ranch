@@ -239,6 +239,7 @@ export function install(G){
   if(first&&!SPIN.told){SPIN.told=true;let tell=false;G.save.sync(s=>{tell=G.save.flag(s,'seen-spin-along');});if(tell)toast('🎢 You spin along with every trick! Dizzy? Turn it off in ⚙️ Settings, ♿ Accessibility.');}
   return pivot(near,middle,e,SPIN.pivot);
  };
+ G.course.spinning=()=>SPIN.fresh;
  function setFP(on){
   FP.on=!!on; document.body.classList.toggle('fpv',FP.on);
   TURN.reset();SPIN.shown=false;if(FP.on){const s=G.save.fresh();SPIN.a11y=s?.a11y||null;SPIN.told=!!s?.flags?.['seen-spin-along'];}
