@@ -95,7 +95,8 @@ export async function createStage(canvas,env){
   act.holder.visible=false;scene.add(act.holder);act.used=S.time;actors.set(h.id,act);act.ridden=ridden;warm(act);return act;}
  /* the first look at a new horse must not stop the picture: its drawing recipes are made ready before it steps in */
  /* three.js's own compileAsync trips over a material that is let go while it waits (a pet or horse swapped quickly) */
- function compiled(o,cam=camera,room=scene){const left=renderer.compile(o,cam,room);return new Promise(done=>{const look=()=>{for(const m of left){const p=renderer.properties.get(m).currentProgram;if(!p||!p.program||p.isReady())left.delete(m);}if(left.size)setTimeout(look,12);else done();};setTimeout(look,4);});}
+ function compiled(o,cam=camera,room=scene){const left=renderer.compile(o,cam,room),rest=()=>{for(const m of left){const p=renderer.properties.get(m).currentProgram;if(!p||!p.program||p.isReady())left.delete(m);}return left.size;};
+  return rest()?new Promise(done=>{const look=()=>rest()?setTimeout(look,12):done();setTimeout(look,4);}):Promise.resolve();}
  function warm(act){act.ready=false;const v=act.holder.visible;act.holder.visible=true;let p;try{p=compiled(act.holder);}catch(e){p=Promise.resolve();}act.holder.visible=v;Promise.race([p,new Promise(r=>setTimeout(r,1200))]).then(()=>{act.ready=true;S.dirty=true;},()=>{act.ready=true;S.dirty=true;});}
  function standInStall(a){const back=clamp((a.tall-TALL)*1.5,0,.75);a.holder.position.set(1.17+back*.35,.10,-.50-back);a.holder.rotation.y=Math.atan2(-.9,.42);a.holder.scale.setScalar(a.tall>2.7?2.7/a.tall:1);a.look.bow=.56+back*.5;a.every=1;if(shape()==='tall'){a.holder.position.x-=.02;}}
  function standInRow(a,p){const small=a.tall<1.55;a.holder.scale.setScalar(a.tall>2.25?2.25/a.tall:1);a.holder.position.set(slotX(p),small?.26:.05,L.ZB-(small?.62:.80));a.holder.rotation.y=(mod(p,2)?-.06:-.14);a.look.bow=small?.06:.34+.10*mod(p,2);}
