@@ -82,7 +82,7 @@ vec4 dhRip(vec2 st,float own,vec2 w,float loose){
   if(near>0.0&&e<.004&&over<=0.0){                                             // threads, only before the rider's own eyes: short ones that hang from the edge, a few that still hold
    float row=p.y*52.0+x*(side*2.0-1.0)*9.0+dhRag(x*90.0+7.0,c.y)*.8,r=dhLot(floor(row),side*3.0+c.y),long_=mix(-.006,.0090,r)*(r>.88?2.4:1.0),thin=.00030*(1.0-.6*clamp(-e/long_,0.0,1.0));
    float strand=abs(fract(row)-.5)/52.0-thin;if(-e<long_)e=max(e,mix(-9.0,-strand,step(px,.0011)));}
-  e+=px*.5;if(e<o.x){o.x=e;dhLip=notch?1.0-smoothstep(.05,.85,u):0.0;dhRim=notch?1.0:1.0+.9*smoothstep(.006,.016,a.w);float r=length(vec2(x,y-a.z*.96));o.y=exp(-r*24.0)*smoothstep(.0,.012,r)*dhRag(atan(x,y-a.z*.96)*3.4+20.0,c.y)*2.0;}
+  e+=px*.5;if(e<o.x){o.x=e;dhLip=notch?(1.0-smoothstep(.0,.95,u))*min(1.0,a.z*7.0):0.0;dhRim=notch?1.0:1.0+.9*smoothstep(.006,.016,a.w);float r=length(vec2(x,y-a.z*.96));o.y=exp(-r*24.0)*smoothstep(.0,.012,r)*dhRag(atan(x,y-a.z*.96)*3.4+20.0,c.y)*2.0;}
  }
  return o;
 }

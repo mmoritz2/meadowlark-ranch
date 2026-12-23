@@ -128,11 +128,11 @@ const COLOUR=`
   vec4 rip=dhRip(vec2(s,t),own,fwidth(vec2(s,t)),1.0-dhFold);dhGone=rip.x<0.0;
   if(rip.x<.10||rip.z+rip.w>0.0){
    float seen=1.0-smoothstep(.0025,.0090,dhPx),e=max(0.0,rip.x+(grain-.5)*.0022)/dhRim,roll=1.0-smoothstep(.0025,.0065,e),groove=smoothstep(.0020,.0060,e)*(1.0-smoothstep(.0060,.0150,e)),worn=smoothstep(.20,.75,cell*.55+streak*.45),pale=smoothstep(.008,.020,e)*(1.0-smoothstep(.020,.030+.040*streak,e))*(.30+.70*worn);groove*=.45+.75*(1.0-worn);
-   float lip=dhLip*(1.0-smoothstep(.30,1.0,rip.x/(.004+.034*dhLip)+(streak-.5)*.6));dhC=mix(dhC,hide*mix(.86,1.10,streak),lip*.92);dhThin*=1.0-.8*lip;          // the coloured hem runs on into a notch and thins out
+   float lip=smoothstep(.0,.22,dhLip)*(1.0-smoothstep(.25,1.0,rip.x/(.004+.066*dhLip)+(streak-.5)*.7));dhC=mix(dhC,hide*mix(.86,1.10,streak),lip*.92);dhThin*=1.0-.8*lip;          // the coloured hem runs on into a notch and thins out
    dhC=mix(dhC,mix(dhC,dhHem,.35)*(.72+.34*streak),roll*seen);dhC*=(1.0-mix(.42*roll,max(.44*groove,(dhRim-1.0)*.62*roll),seen)*mix(min(1.0,.009/dhPx),1.0,seen))*(1.0+.20*pale*(1.0-hem));
    dhC=mix(dhC,dhHem*1.42+.010,rip.z*.46);dhC*=1.0-.20*rip.w*(1.0-rip.z)*seen;
    dhThin=dhThin*(1.0+.55*pale)*(1.0-.75*max(roll,groove*.6))*(1.0-.85*rip.z);dhRough+=.08*roll;
-   dhHigh+=(.0024*exp(-pow((e-.0024)/.0020,2.0))-.0010*exp(-pow((e-.0085)/.0040,2.0))+.0045*exp(-e*48.0)*(1.0-smoothstep(.05,.095,rip.x))+.0022*rip.y+.0024*rip.z+.0014*rip.w)*seen;
+   dhHigh+=(.0024*exp(-pow((e-.0024)/.0020,2.0))-.0010*exp(-pow((e-.0085)/.0040,2.0))+.0045*exp(-e*48.0)*(1.0-smoothstep(.05,.095,rip.x))+.0022*rip.y*(1.0-smoothstep(.05,.095,rip.x))+.0024*rip.z+.0014*rip.w)*seen;
   }
 #endif
  }else if(dhK>6.5){                                                          // scales that stand up by themselves: every one its own mixture of hide and shield
