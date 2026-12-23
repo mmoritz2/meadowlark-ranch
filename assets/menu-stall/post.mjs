@@ -101,7 +101,9 @@ export function createPost(renderer,{samples=4,sunSize=2048}={}){
   let low=R.mips.at(-1);q=m.up.uniforms;for(let i=R.ups.length-1;i>=0;i--){q.tIn.value=R.mips[i].texture;q.tLow.value=low.texture;q.px.value.set(1/low.width,1/low.height);pass(m.up,R.ups[i]);low=R.ups[i];}
   q=m.final.uniforms;q.tIn.value=R.comp.texture;q.tDof.value=R.dof.texture;q.tBloom.value=R.ups[0].texture;q.exposure.value=o.exposure;q.time.value=o.time;q.fade.value=o.fade;q.shade.value=o.shade;q.dim.value=o.dim||0;pass(m.final,R.out);m.edge.uniforms.tDiffuse.value=R.out.texture;m.edge.uniforms.resolution.value.set(1/W,1/H);pass(m.edge,null);
  }
+ /* every step of the lens drawn once by itself: the graphics card gets each one ready at its first use, and one at a time is no stop */
+ const firsts=()=>[[m.af,R.af],[m.blur,R.ab],[m.comp,R.comp],[m.dof,R.dof],[m.down,R.mips[0]],[m.up,R.ups[0]],[m.final,R.out],[m.edge,null]].map(([k,t])=>()=>pass(k,t));
  /* every step of the lens as a thing of its own, to have its shader made ahead */
  const pieces=()=>Object.values(m).map(k=>new THREE.Mesh(geo,k));
- return {resize,render,bakeSun,free,sun,m,pieces,cam,room:S,get targets(){return R;}};
+ return {resize,render,bakeSun,free,sun,m,pieces,firsts,cam,room:S,get targets(){return R;}};
 }

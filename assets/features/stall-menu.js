@@ -133,7 +133,7 @@ export function install(G){
   return making=(async()=>{const mod=await import('../menu-stall/stage.mjs?v=stall-menu-2');times.load=performance.now()-t0;
    const s=await mod.createStage(canvas,{G,calm,soft:G.gfx?.get?.()!=='high'||matchMedia('(pointer:coarse)').matches,pause:spare,tag,
     hover(id){hoverWord(id);},pick(id){thing(id);},step(d){walk(st.sel+d);},tooSlow(){tooSlow();},lost(){fail(null,'the graphics chip gave up');}});
-   times.built=performance.now()-t0;await spare();const h=ridden();if(h)await s.setRidden(live(h));times.horse=performance.now()-t0;await spare();
+   times.built=performance.now()-t0;performance.mark('stall built');await spare();const h=ridden();if(h)await s.setRidden(live(h));times.horse=performance.now()-t0;performance.mark('stall horse');await spare();
    await s.setPet(G.pets?.active?.()||null).catch(()=>{});await s.warmUp();times.ready=performance.now()-t0;performance.mark('stall ready');s.times=times;stage=s;return s;
   })().catch(e=>{fail(e);return null;}).finally(()=>{making=null;});
  }

@@ -250,7 +250,11 @@ export async function createStage(canvas,env){
   const all=[];scene.traverse(o=>{if((o.isMesh||o.isPoints)&&o.visible)all.push([o,o.frustumCulled,o.layers.mask]);});row.visible=end.visible=true;
   /* a few things in every small picture, wherever they stand: each shape goes to the graphics card on a frame of its own */
   for(const [o] of all){o.layers.mask=0;o.frustumCulled=false;}
-  for(let i=0;i<all.length&&!S.running;i+=3){const few=all.slice(i,i+3);for(const [o,,l] of few)o.layers.mask=l;sun.shadow.needsUpdate=key.shadow.needsUpdate=true;post.render(scene,camera,{time:0,focus:2,lens:1.5,exposure:1.2,dust:.08,fade:1,shade:1,dim:0});for(const [o] of few)o.layers.mask=0;await drained();}
+  for(const one of post.firsts()){if(S.running)break;one();renderer.setRenderTarget(null);await drained();}
+  /* what is drawn in a new way comes alone, the rest three by three */
+  const ways=new Set(),fresh=[],known=[];for(const q of all){const o=q[0],k=[].concat(o.material).map(m=>m.uuid).join()+(o.isInstancedMesh?'i':'')+(o.isSkinnedMesh?'s':'')+(o.castShadow?'c':'');(ways.has(k)?known:fresh).push(q);ways.add(k);}
+  const turns=fresh.map(q=>[q]);for(let i=0;i<known.length;i+=3)turns.push(known.slice(i,i+3));
+  for(const few of turns){if(S.running)break;for(const [o,,l] of few)o.layers.mask=l;sun.shadow.needsUpdate=key.shadow.needsUpdate=true;post.render(scene,camera,{time:0,focus:2,lens:1.5,exposure:1.2,dust:.08,fade:1,shade:1,dim:0});for(const [o] of few)o.layers.mask=0;await drained();}
   S.late=renderer.info.programs.filter(q=>!made.has(q)).map(q=>q.name+' '+q.cacheKey.replace(/^[^]*?void main[^]*\}/,'').slice(0,400));   // should be none
   for(const d of coats.values())d.dispose();
   for(const [o,c,l] of all){o.layers.mask=l;o.frustumCulled=c;}sun.shadow.needsUpdate=key.shadow.needsUpdate=true;S.dirty=true;if(!S.running){post.free();renderer.setSize(2,2,false);arrange();}else resize();}

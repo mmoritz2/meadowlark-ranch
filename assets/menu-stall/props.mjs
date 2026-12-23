@@ -88,16 +88,6 @@ function rosette(b,{c,c2,r=.062,tails=.17}){
  tail(-r*.18,-r*.5,c,.008,tails);tail(r*.18,r*.5,c,.007,tails*.94);tail(0,0,c2,.012,tails*.8);
 }
 function hook(b,mat='brass'){b.add(rbox(.05,.09,.008,.003),mat);b.add(tube([[0,.012,0],[0,.012,.045],[0,.0,.075],[0,.022,.095],[0,.045,.098]],.0065,{seg:10}),mat);b.add(new THREE.SphereGeometry(.0105,14,10),mat,{p:[0,.05,.098]});for(const y of[-.03,.032])b.add(new THREE.SphereGeometry(.0045,8,6),'iron',{p:[0,y,.004],s:[1,1,.5]});}
-function mapPrint(){const N=1024,c=document.createElement('canvas');c.width=N;c.height=N;const x=c.getContext('2d');x.fillStyle='#c9a86d';x.fillRect(0,0,N,N);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
- const im=new Image();im.src=new URL('./img/map.webp',import.meta.url).href;im.onload=()=>{
-  x.filter='brightness(.80) contrast(2.1) saturate(1.15) sepia(.52)';x.drawImage(im,0,0,N,N);x.filter='none';
-  x.globalCompositeOperation='multiply';const g=x.createRadialGradient(N/2,N/2,N*.30,N/2,N/2,N*.74);g.addColorStop(0,'#fff3d6');g.addColorStop(.7,'#ecd3a0');g.addColorStop(1,'#a97c42');x.fillStyle=g;x.fillRect(0,0,N,N);
-  for(let i=0;i<9;i++){const a=.07+.03*(i%3);x.fillStyle=`rgba(120,78,34,${a})`;x.beginPath();x.ellipse((i*397)%N,(i*271)%N,60+i*14,48+i*9,i,0,7);x.fill();}
-  x.globalCompositeOperation='source-over';x.strokeStyle='#5b3a1c';x.lineWidth=7;x.strokeRect(34,34,N-68,N-68);x.lineWidth=2;x.strokeRect(46,46,N-92,N-92);
-  x.setLineDash([16,13]);x.lineWidth=7;x.strokeStyle='#8c2a20';x.beginPath();x.moveTo(514,512);x.bezierCurveTo(430,440,390,380,350,296);x.stroke();x.beginPath();x.moveTo(514,512);x.bezierCurveTo(620,470,700,420,740,404);x.stroke();x.setLineDash([]);
-  x.fillStyle='#8c2a20';for(const [a,b] of[[350,296],[740,404]]){x.beginPath();x.arc(a,b,11,0,7);x.fill();}
-  x.save();x.translate(850,850);x.fillStyle='#5b3a1c';for(let i=0;i<8;i++){x.rotate(Math.PI/4);const l=i%2?46:82;x.beginPath();x.moveTo(0,-l);x.lineTo(11,-11);x.lineTo(0,0);x.fill();x.globalAlpha=.45;x.beginPath();x.moveTo(0,-l);x.lineTo(-11,-11);x.lineTo(0,0);x.fill();x.globalAlpha=1;}x.beginPath();x.lineWidth=3;x.strokeStyle='#5b3a1c';x.arc(0,0,58,0,7);x.stroke();x.restore();
-  const say=()=>{x.fillStyle='#4a2d14';x.textAlign='center';x.font='600 56px Stix, Georgia, serif';x.fillText('Meadowlark Ranch',N/2,122);t.needsUpdate=true;};say();document.fonts?.load('600 56px Stix').then(()=>0,()=>0);t.needsUpdate=true;};return t;}
 const nailAt=(b,x,y,z)=>{b.add(new THREE.SphereGeometry(.0085,12,8),'brass',{p:[x,y,z+.003],s:[1,1,.55]});};
 
 export function* thingSteps({scene,M,strawMat,blade}){
@@ -107,7 +97,7 @@ export function* thingSteps({scene,M,strawMat,blade}){
   const m=new THREE.Mesh(new THREE.BoxGeometry(...pick.s),new THREE.MeshBasicMaterial());m.position.set(...pick.p);m.visible=false;m.name='pick-'+id;g.add(m);m.userData.id=id;things[id]={id,group:g,pick:m,at:V()};m.updateMatrixWorld(true);m.getWorldPosition(things[id].at);return things[id];};
  const Z=L.ZF+.016;
  /* World Map: the game's own map, printed on old paper and pinned to the boards */
- M.mapArt=new THREE.MeshStandardMaterial({map:mapPrint(),roughness:.82,side:THREE.DoubleSide,color:0xc6b8a2});yield;
+ M.mapArt=new THREE.MeshStandardMaterial({/* the game's own map, printed on old paper: one finished picture (upside down in the file, so that it is unpacked away from the ranch's frames) */map:tex('menu-stall/img/map-print.webp',{srgb:true,repeat:false}),roughness:.82,side:THREE.DoubleSide,color:0xc6b8a2});yield;
  yield* make('map',{p:[-.33,1.60,Z],r:[0,0,.022]},b=>{const w=.52,h=.47;
   b.add(sheet((u,v)=>{const x=(u-.5)*w,y=(v-.5)*h,e=Math.pow(Math.abs(u-.5)*2,6)*.006,curl=Math.pow(1-v,5)*(.012+.022*Math.pow(u,3)),fold=.0035*Math.abs(((u*4)%1)-.5)+.003*Math.abs(((v*3)%1)-.5);const rag=(Math.sin(v*37)+Math.sin(v*91+2))*.0012*Math.pow(Math.abs(u-.5)*2,30)*Math.sign(u-.5);return V(x+rag,y+(Math.sin(u*43)+Math.sin(u*87))*.0012*Math.pow(Math.abs(v-.5)*2,30),.006+e+curl+fold);},52,44),'mapArt');
   for(const [x,y] of[[-.235,.21],[.235,.212],[-.232,-.205]])nailAt(b,x,y,.012);},{p:[0,0,.03],s:[.54,.5,.08]});
@@ -176,7 +166,7 @@ yield;
 
 /* a brass plate with the horse's name cut into it, screwed to the stall door */
 export function doorPlate(M,name,x,z){
- const c=document.createElement('canvas');c.width=512;c.height=128;const q=c.getContext('2d');q.scale(.5,.5);q.fillStyle='#b78a48';q.fillRect(0,0,1024,256);{const g=q.createRadialGradient(512,128,90,512,128,560);g.addColorStop(0,'rgba(235,205,140,.55)');g.addColorStop(.6,'rgba(150,108,52,.25)');g.addColorStop(1,'rgba(52,32,12,.85)');q.fillStyle=g;q.fillRect(0,0,1024,256);}for(let i=0;i<900;i++){q.fillStyle=`rgba(${i%2?255:60},${i%2?230:40},${i%2?170:10},${.02+Math.random()*.05})`;q.fillRect(Math.random()*1024,Math.random()*256,60+Math.random()*300,1);}
+ const c=document.createElement('canvas');c.width=512;c.height=128;const q=c.getContext('2d',{willReadFrequently:true});/* painted by the processor: the graphics card has the ranch to draw */q.scale(.5,.5);q.fillStyle='#b78a48';q.fillRect(0,0,1024,256);{const g=q.createRadialGradient(512,128,90,512,128,560);g.addColorStop(0,'rgba(235,205,140,.55)');g.addColorStop(.6,'rgba(150,108,52,.25)');g.addColorStop(1,'rgba(52,32,12,.85)');q.fillStyle=g;q.fillRect(0,0,1024,256);}for(let i=0;i<900;i++){q.fillStyle=`rgba(${i%2?255:60},${i%2?230:40},${i%2?170:10},${.02+Math.random()*.05})`;q.fillRect(Math.random()*1024,Math.random()*256,60+Math.random()*300,1);}
  q.strokeStyle='#5d3f16';q.lineWidth=5;q.strokeRect(26,26,972,204);q.textAlign='center';q.textBaseline='middle';const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
  /* a long name goes on two lines, split where the longer half is shortest */
  const F=k=>q.font=`italic 500 ${k}px Stix, Georgia, serif`,fit=(lines,max)=>{let k=max;for(F(k);k>40&&lines.some(l=>q.measureText(l).width>880);)F(k-=6);return k;};

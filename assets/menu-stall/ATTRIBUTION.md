@@ -8,7 +8,7 @@ The stall, the barn aisle, the straw, the tack rack and everything lying about a
 | --- | --- | --- | --- |
 | `img/wood.webp` | [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks), scaled, warmed and joined | Dimitrios Savva (photography) and Rico Cilliers (processing), Poly Haven | CC0 1.0 |
 | `img/view-door.webp` | a photograph taken inside Meadowlark Ranch | Meadowlark Ranch | own work |
-| `img/map.webp`, `img/foal.webp` | the game's own map and a photograph taken inside the game | Meadowlark Ranch | own work |
+| `img/map-print.webp`, `img/foal.webp` | the game's own map and a photograph taken inside the game | Meadowlark Ranch | own work |
 | `img/still-*.webp` | photographs of this stall | Meadowlark Ranch | own work |
 | `fonts/stix.woff2`, `fonts/stix-italic.woff2` | [STIX Two Text](https://github.com/stipub/stixfonts), Latin letters only | The STIX Fonts Project Authors, 2001-2021 | SIL Open Font License 1.1 |
 | `fonts/nunito-light.woff2` | [Nunito](https://github.com/googlefonts/nunito), Latin letters only | The Nunito Project Authors, 2014 | SIL Open Font License 1.1 |
