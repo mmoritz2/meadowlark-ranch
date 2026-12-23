@@ -61,6 +61,9 @@ export function prepareHorseHairSurface({THREE,mesh,body,frame,bodyRest,eyes=[],
  const report={vertices:n,cards:cards.size,metresPerU:median(perU),metresPerV:median(perV)};prepared.set(geometry,report);return report;
 }
 const FRAGMENT_PARS=`uniform sampler2D hhStrands;uniform vec2 hhGrain,hhMapSize;uniform float hcDetail,hhGloss;varying vec4 hhMass;varying vec3 hhLay;
+#ifdef HH_PALE
+uniform float hhCalm;uniform vec3 hhTip,hhBounce;
+#endif
 `;
 const ALPHA=`#ifdef USE_MAP
  {
@@ -76,17 +79,29 @@ const SURFACE=`
  vec4 hhFine=vec4(.5,.5,.47,.5),hhLock=vec4(.5,.5,.47,.5);
  if(hcDetail>.5){hhLock=texture2D(hhStrands,hhUv*vec2(.27,.30)+hhMass.w*.37);if(hhShow>.01)hhFine=mix(hhFine,texture2D(hhStrands,hhUv+hhMass.w*.61),hhShow);}
  float hhDepth=smoothstep(0.0,1.0,hhLay.y),hhTone=(hhFine.b-.47)*1.55+(hhLock.b-.47)*1.15+hhMass.w*.22;
+ #ifdef HH_PALE
+ // White hair scatters light from strand to strand: the gaps between them never go as dark as in black hair.
+ hhTone*=1.0-.55*hhCalm;hhDepth=mix(hhDepth,1.0,.45*hhCalm);
+ #ifdef USE_MAP
+ diffuseColor.rgb*=pow(max(texture2D(map,vMapUv).g,.03)/.40,-.62*hhCalm);
+ #endif
+ // and it shades to silver towards the points, a little earlier in some locks than in others.
+ diffuseColor.rgb*=mix(vec3(1.0),hhTip,smoothstep(.38,1.0,hhLay.x+hhMass.w*.16));
+ #endif
  // Roots sit in shade, tips bleach a little; the hue stays the chosen one.
  float hhShade=mix(.42,1.12,hhDepth)*mix(.74,1.14,smoothstep(0.0,.55,hhLay.x));
+ #ifdef HH_PALE
+ hhShade=mix(hhShade,.72+.34*hhDepth,.8*hhCalm);
+ #endif
  diffuseColor.rgb*=exp2(hhTone*vec3(1.0,1.10,1.22))*hhShade*1.22;
  diffuseColor.rgb+=vec3(.0062,.0052,.0045)*hhShade;
  // Lashes are dark on a horse of any colour.
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.015,.011),step(.5,hhLay.z));
 `;
 /** Lay the hair shading over a lit material, after any dye hooks already on it. */
-export function applyHorseHairSurface({THREE,material,mesh,body,frame,bodyRest,gloss=1,eyes,along='v'}={}){
+export function applyHorseHairSurface({THREE,material,mesh,body,frame,bodyRest,gloss=1,eyes,along='v',pale=null}={}){
  if(!THREE||!material||material.customProgramCacheKey().includes(HORSE_HAIR_SURFACE_VERSION))return false;const report=prepareHorseHairSurface({THREE,mesh,body,frame,bodyRest,eyes,along});if(!report)return false;
- const image=material.map?.image,raw=!material.map,drawn=!!mesh.geometry.userData.nativeLookHair,uniforms={hhStrands:{value:horseCoatPictures(THREE).strands},hhGrain:{value:new THREE.Vector2(clamp(report.metresPerU/.085,.5,60),clamp(report.metresPerV/.42,.2,30))},hhMapSize:{value:new THREE.Vector2(image?.width||1024,image?.height||1024)},hhGloss:{value:gloss},hcDetail:horseCoatDetail};
+ const image=material.map?.image,raw=!material.map,drawn=!!mesh.geometry.userData.nativeLookHair,uniforms={hhStrands:{value:horseCoatPictures(THREE).strands},hhGrain:{value:new THREE.Vector2(clamp(report.metresPerU/.085,.5,60),clamp(report.metresPerV/.42,.2,30))},hhMapSize:{value:new THREE.Vector2(image?.width||1024,image?.height||1024)},hhGloss:{value:gloss},hcDetail:horseCoatDetail,...(pale?{hhCalm:{value:pale.calm??1},hhTip:{value:new THREE.Color().fromArray(pale.tip||[1,1,1])},hhBounce:{value:new THREE.Vector3().fromArray(pale.bounce||[1,1,1])}}:{})};
  const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  const hook=function(shader,...rest){
   previous?.call(this,shader,...rest);Object.assign(shader.uniforms,uniforms);
@@ -94,7 +109,7 @@ export function applyHorseHairSurface({THREE,material,mesh,body,frame,bodyRest,g
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=hairMass.xyz;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nhhMass=hairMass;hhLay=hairLay.xyz;'+(raw?'hhRaw=uv;':''));
   const coord=(raw?'hhRaw':'vMapUv')+(along==='u'?'.yx':''),surface=SURFACE.replace('vMapUv*hhGrain',coord+(along==='u'?'*hhGrain.xy':'*hhGrain')),across=along==='u'?'tbn[1]':'tbn[0]';
-  shader.fragmentShader=(raw?'varying vec2 hhRaw;\n':'')+FRAGMENT_PARS+shader.fragmentShader
+  shader.fragmentShader=(pale?'#define HH_PALE\n':'')+(raw?'varying vec2 hhRaw;\n':'')+FRAGMENT_PARS+shader.fragmentShader
    .replace('#include <alphatest_fragment>',ALPHA)
    .replace('#include <roughnessmap_fragment>',surface+`#include <roughnessmap_fragment>
  roughnessFactor=clamp(roughnessFactor-(hhFine.a-.5)*.16-(hhLock.b-.47)*.22,.24,.95);`)
@@ -118,7 +133,14 @@ export function applyHorseHairSurface({THREE,material,mesh,body,frame,bodyRest,g
    reflectedLight.directDiffuse+=hhC*material.diffuseColor*hhThrough*.55*hhGloss;
   #endif
   float hhInside=mix(.55,1.0,hhDepth);reflectedLight.indirectDiffuse*=hhInside;reflectedLight.indirectSpecular*=hhInside*hhInside;
+  #ifdef HH_PALE
+  reflectedLight.indirectDiffuse*=hhBounce;
+  {vec3 hhSky=reflectedLight.indirectDiffuse/max(material.diffuseColor,vec3(.001));reflectedLight.indirectDiffuse=mix(hhSky,vec3(dot(hhSky,vec3(.2126,.7152,.0722))),.62)*material.diffuseColor;}
+  #if NUM_DIR_LIGHTS>0
+  {vec3 hhSun=max(dot(normal,hhL),0.0)*hhC*material.diffuseColor*RECIPROCAL_PI;reflectedLight.directDiffuse+=max(hhSun-reflectedLight.directDiffuse,vec3(0.0))*.26;}
+  #endif
+  #endif
 ${drawn?'  // The sky does not shine into hair that hangs in the shade, and dark hair does not turn it white.\n  {vec3 hhD=material.diffuseColor;float hhTop=max(hhD.r,max(hhD.g,hhD.b));reflectedLight.indirectSpecular*=mix(vec3(1.0),hhD/max(hhTop,.004),.4)*mix(.18,1.0,smoothstep(-.5,.45,dot(normal,viewMatrix[1].xyz)))*mix(.55,1.0,smoothstep(.01,.16,hhTop));reflectedLight.directSpecular*=mix(.62,1.0,smoothstep(.01,.16,hhTop));}\n':''} }`);
  };
- material.onBeforeCompile=hook;material.customProgramCacheKey=()=>key+'|'+HORSE_HAIR_SURFACE_VERSION+(along==='u'?'-u':'')+(raw?'-raw':'')+(drawn?'-drawn':'');material.userData.horseHairSurface=HORSE_HAIR_SURFACE_VERSION;material.needsUpdate=true;return report;
+ material.onBeforeCompile=hook;material.customProgramCacheKey=()=>key+'|'+HORSE_HAIR_SURFACE_VERSION+(along==='u'?'-u':'')+(raw?'-raw':'')+(drawn?'-drawn':'')+(pale?'-pale':'');material.userData.horseHairSurface=HORSE_HAIR_SURFACE_VERSION;material.needsUpdate=true;return report;
 }
