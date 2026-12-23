@@ -1,0 +1,16 @@
+/* Ways of looking, shared by the scenes. A view is written as metres ahead, to the right and up from somebody, and it
+ * moves with them. The camera stays calm: it drifts by a hand's width and never shakes. */
+const V=(o,x,y,z)=>o.set(x,y,z);
+export const right=h=>({x:-Math.cos(h),z:Math.sin(h)});
+export const from=(p,h,ahead,side,up=0)=>({x:p.x+Math.sin(h)*ahead-Math.cos(h)*side,y:(p.y||0)+up,z:p.z+Math.cos(h)*ahead+Math.sin(h)*side});
+export function headOf(C,who){const f=who?.anchors?.forehead;if(who?.ready&&f){const v=who.headAt||(who.headAt=C.V());f.getWorldPosition(v);return v;}const p=who.pos;return {x:p.x+Math.sin(who.heading)*.4,y:p.y+(who.step===1?.95:who.step===2?1.1:who.step===3?1.4:1.8),z:p.z+Math.cos(who.heading)*.4};}
+/** eye and at: functions that give a point, or points. */
+export function view(eye,at,fov=42,drift=.03){const g=f=>typeof f==='function'?f():f;return (t,o)=>{const e=g(eye),a=g(at);V(o.eye,e.x+Math.sin(t*.31)*drift,e.y+Math.sin(t*.47+1)*drift*.6,e.z+Math.cos(t*.27)*drift);V(o.at,a.x,a.y,a.z);o.fov=typeof fov==='function'?fov():fov;return o;};}
+/** From the side, with both of them in the picture. back: how far away; up: how high. */
+export const pair=(C,a,b,{back=3.2,up=.9,side=1,look=.6,fov=40,lead=0}={})=>view(()=>{const p=a(),q=b(),dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,mx=(p.x+q.x)/2+dx/l*lead,mz=(p.z+q.z)/2+dz/l*lead;return {x:mx-dz/l*back*side,y:Math.max(C.ground(mx,mz),Math.min(p.y??1e9,q.y??1e9)===1e9?C.ground(mx,mz):Math.min(p.y??1e9,q.y??1e9))+up,z:mz+dx/l*back*side};},()=>{const p=a(),q=b();return {x:(p.x+q.x)/2,y:((p.y??C.ground(p.x,p.z))+(q.y??C.ground(q.x,q.z)))/2+look,z:(p.z+q.z)/2};},fov);
+export const meAt=C=>()=>({x:C.me.x,y:C.me.y,z:C.me.z}),herAt=C=>()=>({x:C.foal.pos.x,y:C.foal.pos.y,z:C.foal.pos.z});
+/** Over the player's shoulder, at somebody's face. */
+export const shoulder=(C,who,{back=.85,side=.42,up=1.45,fov=38,at=null}={})=>view(()=>{const t=who.pos,h=Math.atan2(t.x-C.me.x,t.z-C.me.z),p=from({x:C.me.x,y:C.me.y,z:C.me.z},h,-back,side,up);return p;},()=>at?at():headOf(C,who),fov);
+export const face=(C,who,{away=1.5,side=.5,up=.1,fov=32}={})=>view(()=>{const p=headOf(C,who),h=who.heading;return {x:p.x+Math.sin(h)*away-Math.cos(h)*side,y:Math.max(p.y+up,C.floor(p.x,p.z)+.25),z:p.z+Math.cos(h)*away+Math.sin(h)*side};},()=>headOf(C,who),fov,.02);
+/** Walking behind and beside somebody, low. */
+export const run=(C,who,{back=2.6,side=1.5,up=.9,look=.8,fov=52,ahead=1.2}={})=>view(()=>from(who(),who().h,-back,side,up),()=>from(who(),who().h,ahead,0,look),fov,.015);
