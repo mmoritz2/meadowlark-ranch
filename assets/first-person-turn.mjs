@@ -9,9 +9,9 @@ const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,ease=x=>{x=clamp(x);return x*x*(3-2*x);};
 export const FP_TURN=Object.freeze({
  middle:1.28,        // metres above the hooves of an animal of size 1: the middle of its body, which tricks turn about
  margin:.35,         // room the eye wants round itself, metres
- closeS:.16,         // seconds in which the point it turns about slides up to the eye when something comes near
- calmS:.12,stirS:.5, // the bobbing of the gait dies away and comes back
- steady:2.2,         // how fast the eye may still drift against the neck during a trick, per second
+ closeS:.20,         // seconds in which the point it turns about slides up to the eye when something comes near
+ calmS:.20,stirS:.5, // the bobbing of the gait dies away and comes back
+ steady:1.6,         // how fast the eye may still drift against the neck during a trick, per second
  back:7,             // and how fast it is back where it belongs afterwards
 });
 /** Does this player want the view to turn along? Her own choice counts; without one it is on, except for players who
