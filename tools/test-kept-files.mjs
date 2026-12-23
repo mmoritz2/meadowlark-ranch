@@ -106,3 +106,13 @@ test('the keeper comes in only after the start: the first visit takes its files 
  run({serviceWorker:sw},{protocol:'https:',search:'',origin:'https://play.example'},{readyState:'complete',hidden:false,getElementById:id=>id==='load'&&up?{}:null},{},{getItem:()=>null,setItem(){}},{getEntriesByType:()=>[]},()=>{},f=>{if(++steps===5)up=false;setImmediate(f);},()=>{});
  for(let i=0;i<40;i++)await new Promise(ok=>setImmediate(ok));assert.deepEqual(asked,[['sw.js',false]]);
 });
+
+test('a player who left before the files were kept: the next visit takes them from the browser’s own cache, not from the server',async()=>{
+ const w=world();for(const f of all)w.own.set(HOME+f,ONE.files[f.split('?')[0]]);
+ await w.visit('p2');assert.deepEqual(await load(w,'p2'),['a1','b1','c1']);assert.deepEqual(w.asked(),['files.json','ranch3d.html']);
+ assert.equal(w.store.all.get('meadowlark-files-by-content-1').size,3);assert.ok(!w.store.all.has('meadowlark-moonlit-riding-20261010'),'the store of the worker before this one is not made again');
+});
+test('the same after an update: the browser’s old copy of a changed file is never used',async()=>{
+ const w=world();for(const f of all)w.own.set(HOME+f,ONE.files[f.split('?')[0]]);w.server=TWO;
+ await w.visit('p2');assert.deepEqual(await load(w,'p2',[...all,'assets/d.js']),['a2','b1','c1','d2']);assert.deepEqual(w.asked(),['assets/a.js','assets/d.js','files.json','ranch3d.html']);assert.deepEqual(w.messages,[]);
+});

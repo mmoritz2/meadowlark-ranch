@@ -75,10 +75,23 @@ function buildOf(clientId) {
   return clientsBuild.get(clientId);
 }
 
-/* The bytes of one content, asked for under an address that carries the content: neither the browser's own cache nor
-   a copy half way to the server can answer it with an older file. */
-function fetchContent(path, hash) {
+/* What this computer may still have under the plain address: from the worker before this one, or in the browser's own
+   cache. It is used only if its content is the right one. (The browser asks the server itself if it has nothing.) */
+async function plainCopy(url, hash) {
+  for (const from of [() => caches.match(url, { cacheName: OLD }), () => fetch(url, { cache: 'force-cache', credentials: 'same-origin' })]) {
+    const answer = await from().catch(() => null);
+    if (!answer || !answer.ok) continue;
+    const bytes = await answer.arrayBuffer();
+    if (await hashOf(bytes) === hash) return { answer, bytes, right: true };
+  }
+  return null;
+}
+/* The bytes of one content. If the plain address does not have them, they are asked for under an address that carries
+   the content: neither the browser's own cache nor a copy half way to the server can answer it with an older file. */
+function fetchContent(path, hash, plain) {
   if (!coming.has(hash)) coming.set(hash, (async () => {
+    const here = await plainCopy(plain, hash);
+    if (here) { await caches.open(FILES).then(c => c.put(key(hash), copy(here.bytes, here.answer))).catch(() => {}); return here; }
     const url = new URL(path.split('/').map(encodeURIComponent).join('/'), base); url.search = hash;
     let answer = null;
     for (const how of ['default', 'reload']) {
@@ -100,7 +113,7 @@ async function fromBuild(request, list, clientId) {
   if (!hash) return null;
   const kept = await caches.open(FILES).then(c => c.match(key(hash))).catch(() => null);
   if (kept) return kept;
-  const got = await fetchContent(path, hash);
+  const got = await fetchContent(path, hash, request.url);
   if (!got.bytes) return got.answer.clone();
   // The server has another build by now. The page may start again if it is still loading.
   if (!got.right) (await self.clients.get(clientId))?.postMessage({ type: 'another-build', path });
@@ -154,20 +167,14 @@ async function keep(client, message) {
     if (!files || files.pages[name] !== await hashOf(bytes)) return { ...answer, unknown: true };
     clientsBuild.set(client.id, Promise.resolve(list = await remember(name, page, bytes, files, client.id)));
   }
-  const store = await caches.open(FILES), names = await caches.keys(), old = names.includes(OLD) ? await caches.open(OLD) : null;
+  const store = await caches.open(FILES);
   for (const url of message.urls || []) {
     const hash = list.files[pathOf(url)];
     if (!hash) continue;
     if (await store.match(key(hash))) { answer.had++; continue; }
-    let done = false;
-    for (const from of [() => old?.match(url), () => fetch(url, { cache: 'force-cache' })]) {
-      const found = await Promise.resolve(from()).catch(() => null);
-      if (!found || !found.ok) continue;
-      const bytes = await found.arrayBuffer();
-      if (await hashOf(bytes) !== hash) continue;
-      await store.put(key(hash), copy(bytes, found)); done = true; break;
-    }
-    done ? answer.kept++ : answer.other++;
+    const here = await plainCopy(url, hash);
+    if (!here) { answer.other++; continue; }
+    await store.put(key(hash), copy(here.bytes, here.answer)); answer.kept++;
   }
   if (message.done) await sweep();
   return answer;
