@@ -162,7 +162,9 @@ function plumage(){
   // coverts themselves, so that all of them fan from the wrist and the lower edge is one line.
   if(kind&&!r.body){const past=smooth(2.0,2.42,s),small=smooth(.88,.45,c),bend=smooth(.50,.85,s)*smooth(1.30,1.04,s);r.flat=1-.62*past*(r.under?.6:1)-.45*bend;r.grow=r.under||c<.3?0:Math.max(past,.9*bend)*small;r.gone=r.under||c>=.3?0:past;r.wide=(1+.30*r.grow+(r.row===7?.35:0))*(1-.8*r.gone)*(r.row>10?.05:1);
    // There they are slim and pointed like the long ones they lie on, and bend in to the flank with them.
-   if(!r.under){r.curl=.13*past*r.len;r.fan=past*smooth(.7,.95,c)*mix(9,-1,clamp01(s-2));if(r.row<6)r.full=[mix(r.full[0],-.55,past),r.full[1]];}if(r.row===8||r.row===9)r.bare=.05;if(r.row===10)r.wide*=1-.95*smooth(1.6,2.0,s);}
+   if(!r.under){r.curl=.13*past*r.len;r.fan=past*smooth(.7,.95,c)*mix(9,-1,clamp01(s-2));if(r.row<6)r.full=[mix(r.full[0],-.55,past),r.full[1]];}if(r.row===8||r.row===9)r.bare=.05;if(r.row===10)r.wide*=1-.95*smooth(1.6,2.0,s);
+   // Next to the shoulder the smallest row of the lining is short, or its tips come out between the long ones as white dashes.
+   if(r.row===10)r.lenO*=mix(.40,1,smooth(1.3,2.5,s));}
   if(!r.body){r.F=shut(r,'fold');r.R=shut(r,'ride');r.up=r.F.up;}rows.push(r);
  };
  // Flight feathers: ten on the hand, fourteen on the forearm, seven at the elbow. Shut, ten of them make the outline
