@@ -25,16 +25,38 @@ export function createGifts({G,lamp,shared}){
   return a=>{const f=((a/TAU)%1+1)%1*N,i=Math.floor(f),t=f-i;return r[i%N]*(1-t)+r[(i+1)%N]*t;};
  }
  const attach=(m,bone,mesh)=>{m.root.add(mesh);mesh.updateWorldMatrix(true,false);bone.attach(mesh);return mesh;};
- function neckWreath(m){
+ function neckSlice(m){
   const b1=m.bone('neck_01_014'),b3=m.bone('neck_03_016');if(!b1||!b3)return null;const k=1/m.scale,a=m.at(b1),z=m.at(b3),rise=Math.atan2(z.y-a.y,z.z-a.z),side=new T.Vector3(1,0,0);
   // A loose wreath does not stand square to the neck: it rests low on the crest and hangs down
   // at the chest. A proud horse carries its neck upright, and there the wreath leans the most.
   const lean=cl(rise-.38,.40,.72),c=a.clone().lerp(z,cl(.50-(rise-.8)*.35,.30,.52)),dir=new T.Vector3(0,Math.sin(lean),Math.cos(lean)),up=new T.Vector3(0,Math.cos(lean),-Math.sin(lean));
-  const reach=outline(m,c,side,up,dir,.045*k,.50*k);if(!reach)return null;let R=0;for(let i=0;i<24;i++)R+=reach(i/24*TAU)/24;
+  const reach=outline(m,c,side,up,dir,.045*k,.50*k);if(!reach)return null;
+  const low=c.clone().addScaledVector(up,reach(Math.PI/2)*.4);return {k,side,up,c,reach,turn:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(side,up,new T.Vector3().crossVectors(side,up))),bone:m.carrier(low)||b1};
+ }
+ function neckWreath(m){
+  const s=neckSlice(m);if(!s)return null;const {k,c,reach}=s;let R=0;for(let i=0;i<24;i++)R+=reach(i/24*TAU)/24;
   const tube=.047,ring=R/k+tube*.55,pile=new Art.Pile();Art.buildWreath(pile,{fine:true,seed:11,centre:[0,0,0],R:ring,tube,hang:false,snow:false,fir:Math.min(1.25,ring/.27)});
   for(let i=0;i<pile.count;i++){const x=pile.p[i*3],y=pile.p[i*3+1],w=Math.atan2(y,x),d=Math.hypot(x,y)-ring,q=(reach(w)/k+tube*.55+d)+.045*Math.max(0,-Math.sin(w))**2;pile.p[i*3]=Math.cos(w)*q;pile.p[i*3+1]=Math.sin(w)*q;}
-  const mesh=new T.Mesh(pile.geometry(T),cold);mesh.name='Wreath Road neck wreath';mesh.castShadow=true;mesh.receiveShadow=true;mesh.position.copy(c);mesh.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(side,up,new T.Vector3().crossVectors(side,up)));mesh.scale.setScalar(k);
-  const low=c.clone().addScaledVector(up,reach(Math.PI/2)*.4);return attach(m,m.carrier(low)||b1,mesh);
+  const mesh=new T.Mesh(pile.geometry(T),cold);mesh.name='Wreath Road neck wreath';mesh.castShadow=true;mesh.receiveShadow=true;mesh.position.copy(c);mesh.quaternion.copy(s.turn);mesh.scale.setScalar(k);return attach(m,s.bone,mesh);
+ }
+ // the lantern itself hangs free, on a chain that may be shorter by "less"
+ function freeLantern(size,less){
+  const lp=new Art.Pile();Art.buildLantern(lp,{fine:true,snow:false});const link=[];for(let i=0;i<=6;i++)link.push([0,-.005-less-i/6*(.175-less),0]);lp.tube(link,.0022,5,'iron',{surf:Art.SURF.iron,tint:[.6,.58,.56]});
+  const swing=new T.Group();swing.scale.setScalar(size);const lm=new T.Mesh(lp.geometry(T),mats.plain);lm.castShadow=false;lm.name='Wreath Road saddle lantern body';lm.position.y=less;swing.add(lm);
+  const pp=new Art.Pile();Art.buildPanes(pp);const pg=pp.geometry(T);const pane=new T.InstancedMesh(pg,mats.glass,1);pane.setMatrixAt(0,new T.Matrix4());pg.setAttribute('lit',new T.InstancedBufferAttribute(new Float32Array([1,.4,99,0]),4));pane.frustumCulled=false;pane.renderOrder=4;pane.raycast=()=>{};pane.userData.fineGroundCover=true;pane.position.y=less;swing.add(pane);
+  return swing;
+ }
+ /* A horse with wings has no room behind the saddle: it carries the lantern before its chest,
+    on a collar that lies where the wreath lies. */
+ function breastLantern(m,wreath){
+  const s=neckSlice(m);if(!s)return null;const {k,c,up,reach}=s,r0=reach(-Math.PI/2)/k+.012,low=c.clone().addScaledVector(up,-r0*k),g=new T.Group();g.name='Wreath Road breast lantern';g.position.copy(low);g.scale.setScalar(k);
+  const pile=new Art.Pile(),N=48;for(const f of [1,-1])pile.grid(N,2,(q,w,i)=>{const a=(i%N)/N*TAU,r=reach(a)/k+.010+(f>0?.004:-.004),x=Math.cos(a),y=Math.sin(a);pile.at([x*r,y*r,(w-.5)*.034],[x*f,y*f,0],((i%8)<4?(i%4)/4:1-(i%4)/4),w,'strap',[.62,.44,.30],Art.SURF.strap);},f<0);
+  const band=new T.Mesh(pile.geometry(T),cold);band.name='Wreath Road breast collar';band.castShadow=true;band.position.copy(c).sub(low).divideScalar(k);band.quaternion.copy(s.turn);g.add(band);
+  let front=low.z;for(let i=0;i<m.n;i++){const y=m.pts[i*3+1];if(Math.abs(m.pts[i*3])<.12*k&&y>low.y-.46*k&&y<low.y+.03*k)front=Math.max(front,m.pts[i*3+2]);}
+  const out=Math.max((front-low.z)/k,wreath?.10:0)+.105,arm=[],iron=new Art.Pile();for(let i=0;i<=12;i++){const q=i/12;arm.push([0,.040*Math.sin(q*Math.PI*.8)-.004,.004+q*(out-.004)]);}
+  iron.tube(arm,.0062,8,'iron',{surf:Art.SURF.brass,tint:[.72,.52,.28]});iron.box([0,0,.008],[.024,.030,.006],'iron',{surf:Art.SURF.brass,tint:[.72,.52,.28]});const hold=new T.Mesh(iron.geometry(T),cold);hold.castShadow=true;hold.name='Wreath Road breast hook';g.add(hold);
+  const swing=freeLantern(1,.125);swing.position.set(...arm[12]);g.add(swing);attach(m,s.bone,g);
+  return {g,swing,ahead:true,drop:.24,a:0,va:0,b:0,vb:0,last:null,speed:0};
  }
  function saddleLantern(m,rig){
   const k=1/m.scale,seatO=rig.nativeSeatFollower||rig.nativeContacts?.seatFollower,pelvis=m.bone('pelvis_08'),seat=seatO?.getWorldPosition?seatO.getWorldPosition(new T.Vector3()).applyMatrix4(m.inv):null,croup=pelvis?m.at(pelvis):null;if(!seat&&!croup)return null;
@@ -52,30 +74,28 @@ export function createGifts({G,lamp,shared}){
   pile.tube(arm,.0062,8,'iron',{surf:Art.SURF.brass,tint:[.72,.52,.28]});pile.box([A[0]+.006,A[1],0],[.007,.034,.022],'iron',{surf:Art.SURF.brass,tint:[.72,.52,.28]});for(const s of [-1,1])pile.ball([A[0]+.014,A[1]+s*.022,0],.006,7,5,'iron',[.9,.7,.4],Art.SURF.brass);hook[1]=arm[14][1];
   const B=path[N-1];{const ringPts=[];for(let i=0;i<18;i++){const a=i/18*TAU;ringPts.push([B[0]-.012,B[1]-.018+Math.sin(a)*.018,Math.cos(a)*.018]);}pile.tube(ringPts,.0035,6,'iron',{surf:Art.SURF.brass,tint:[.86,.62,.30],closed:true});}
   const strap=new T.Mesh(pile.geometry(T),cold);strap.castShadow=true;strap.name='Wreath Road saddle strap';g.add(strap);
-  // the lantern itself hangs free
-  const lp=new Art.Pile();Art.buildLantern(lp,{fine:true,snow:false});const link=[];for(let i=0;i<=6;i++)link.push([0,-.005-i/6*.175,0]);lp.tube(link,.0022,5,'iron',{surf:Art.SURF.iron,tint:[.6,.58,.56]});
-  const swing=new T.Group();swing.position.set(...hook);swing.scale.setScalar(1.12);const lm=new T.Mesh(lp.geometry(T),mats.plain);lm.castShadow=false;lm.name='Wreath Road saddle lantern body';swing.add(lm);
-  const pp=new Art.Pile();Art.buildPanes(pp);const pg=pp.geometry(T);const pane=new T.InstancedMesh(pg,mats.glass,1);pane.setMatrixAt(0,new T.Matrix4());pg.setAttribute('lit',new T.InstancedBufferAttribute(new Float32Array([1,.4,99,0]),4));pane.frustumCulled=false;pane.renderOrder=4;pane.raycast=()=>{};pane.userData.fineGroundCover=true;swing.add(pane);
+  const swing=freeLantern(1.12,0);swing.position.set(...hook);
   g.add(swing);const loin=c.clone();loin.y=top;const b=m.carrier(loin)||pelvis;if(!b)return null;attach(m,b,g);
-  return {g,swing,flame:new T.Object3D(),a:0,va:0,b:0,vb:0,last:null,speed:0};
+  return {g,swing,drop:.40,a:0,va:0,b:0,vb:0,last:null,speed:0};
  }
  function clear(){if(!worn)return;for(const o of [worn.neck,worn.lantern?.g])if(o){o.traverse(m=>m.geometry?.dispose?.());o.removeFromParent();}if(worn.lantern){shine.mesh.visible=false;lamp().intensity=0;}worn=null;}
- const key=rig=>rig?.ready!==false&&rig?.skin&&rig.scene?rig.skin.uuid+'|'+rig.skin.geometry.uuid+'|'+has('wreath')+has('lantern'):null;
+ const key=rig=>rig?.ready!==false&&rig?.skin&&rig.scene?rig.skin.uuid+'|'+rig.skin.geometry.uuid+'|'+has('wreath')+has('lantern')+winged:null;
+ let winged=false,looked=0;   // wings arrive a moment after their horse
  let tried=0;
  function dress(){
-  const rig=H.RIG?.(),k=key(rig);if(!k||!mats)return;if(worn?.key===k)return;if(worn)clear();if(clock<tried)return;tried=clock+.8;
+  const rig=H.RIG?.();if(clock>looked){looked=clock+.7;winged=!!rig?.scene?.getObjectByName('NativeFantasyWings');}const k=key(rig);if(!k||!mats)return;if(worn?.key===k)return;if(worn)clear();if(clock<tried)return;tried=clock+.8;
   if(!has('wreath')&&!has('lantern')){worn={key:k};return;}
   if(rig.loadingBreed||rig.profile?.nativeKind!=='horse'&&!rig.skin.skeleton.bones.some(b=>b.name==='neck_01_014')){return;}
-  try{const m=measure(rig);worn={key:k,rig,neck:has('wreath')?neckWreath(m):null,lantern:has('lantern')?saddleLantern(m,rig):null};}catch(e){console.error('wreath road gifts',e);worn={key:k};}
+  try{const m=measure(rig);worn={key:k,rig,neck:has('wreath')?neckWreath(m):null,lantern:has('lantern')?(winged?breastLantern(m,has('wreath')):saddleLantern(m,rig)):null};}catch(e){console.error('wreath road gifts',e);worn={key:k};}
  }
  const q=new T.Quaternion(),q2=new T.Quaternion(),e=new T.Euler(0,0,0,'YXZ'),wp=new T.Vector3();
  function swing(dt){
   const L=worn?.lantern;if(!L)return;const sp=Math.abs(P.speed||0),acc=(sp-L.speed)/Math.max(dt,.008);L.speed=sp;
   // a small pendulum: it lags when the horse sets off and dances a little in every gait
   const beat=clock*(sp>6?13:sp>2.6?11:sp>.4?6.2:1.1),amp=sp>6?5.2:sp>2.6?3.4:sp>.4?1.5:.22;
-  L.va+=(-26*L.a-2.6*L.va-cl(acc,-9,9)*.55+Math.sin(beat)*amp)*dt;L.a=cl(L.a+L.va*dt,-.62,.62);L.vb+=(-26*(L.b-.03)-3*L.vb+Math.sin(beat*.5+1)*amp*.55)*dt;L.b=cl(L.b+L.vb*dt,-.02,.34);
+  L.va+=(-26*L.a-2.6*L.va+cl(acc,-9,9)*.55+Math.sin(beat)*amp)*dt;L.a=cl(L.a+L.va*dt,-.62,L.ahead?.03:.62);if(L.ahead&&L.a>=.03&&L.va>0)L.va*=-.3;L.vb+=(-26*(L.b-.03)-3*L.vb+Math.sin(beat*.5+1)*amp*.55)*dt;L.b=cl(L.b+L.vb*dt,L.ahead?-.2:-.02,L.ahead?.2:.34);
   const par=L.swing.parent;par.getWorldQuaternion(q).invert();e.set(L.a,P.heading||0,L.b);q2.setFromEuler(e);L.swing.quaternion.copy(q.multiply(q2));
-  L.swing.getWorldPosition(wp);wp.y-=.40;const l=lamp();l.position.set(wp.x+Math.cos(P.heading||0)*.10,wp.y,wp.z-Math.sin(P.heading||0)*.10);
+  L.swing.getWorldPosition(wp);wp.y-=L.drop;const l=lamp(),hs=Math.sin(P.heading||0)*.10,hc=Math.cos(P.heading||0)*.10;l.position.set(wp.x+(L.ahead?hs:hc),wp.y,wp.z+(L.ahead?hc:-hs));
   const day=G.time?.dayT?.()??.5,el=-12+66*(.5-.5*Math.cos(day*TAU)),dark=1-cl((el-1)/15);mats.uDark.value=.2+.8*dark;l.intensity=(.35+6.4*dark)*(1+.04*Math.sin(clock*9)+.03*Math.sin(clock*23));shine.uDark.value=.12+.88*dark;shine.begin();shine.add(wp.x,wp.y,wp.z,.86,.9,.4);shine.end();
  }
  /* ---- the bell ---- */
