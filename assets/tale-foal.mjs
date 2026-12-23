@@ -145,7 +145,7 @@ export function createTaleFoal(G,{step=1,coat=null,scarf=null,x=0,z=0,heading=0,
    }
    if(over){const o=over.act.step(dt),h=over;top=o;if(o.cue!==cueOf){cueOf=o.cue||'';if(o.cue)try{actor.onCue?.(o.cue,actor);}catch(e){}}if(h.act.phase==='done'){over=null;finish(h,o.keeps?'released':'done');}}
    if(!held&&!over)cueOf='';
-   if(!air&&!flight&&!free){if(speed>.02||held?.travel||turnRate)keepClear();if(perch&&Math.hypot(pos.x-perch.x,pos.z-perch.z)>perch.r)perch=null;if(!(held&&(held.name==='hopUp'||held.name==='hopDown'))){const g=ground(pos.x,pos.z);pos.y=Math.abs(g-pos.y)>.6?g:ease(pos.y,g,22,dt);}}
+   if(!air&&!flight&&!free){if(speed>.02||held?.travel||turnRate)keepClear();if(perch&&Math.hypot(pos.x-perch.x,pos.z-perch.z)>perch.r)perch=null;if(!(held&&(held.name==='hopUp'||held.name==='hopDown'))){const g=ground(pos.x,pos.z);pos.y=Math.abs(g-pos.y)>.6?g:ease(pos.y,g,22,dt);}}else walls.forget();
    coverWeight=ease(coverWeight,coverAt?1:0,2.6,dt);
    root.position.set(0,0,0);if(!fig||!shown){pend=0;return;}
    // ---- far away she needs less of the machine
