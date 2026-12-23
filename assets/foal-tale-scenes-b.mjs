@@ -135,5 +135,79 @@ export const SCENES_B={
     const f=C.foal,M=C.mother,h=P.top.heading;C.hands.set({sit:1});const b=from(P.top,h,-.2,-1.5);f.walk({x:b.x,z:b.z,heading:h,speed:.9});await C.wait(2);f.act('lie',{side:-1}).catch?.(()=>{});const a=from(P.top,h,-.7,1.7);M.walk({x:a.x,z:a.z,heading:h,speed:.8});C.cam.to(view(()=>from({...P.top,y:C.ground(P.top.x,P.top.z)},h,-4.6,.3,1.75),()=>from({...P.top,y:C.ground(P.top.x,P.top.z)},h,5,0,1.0),50),2.6);C.say(W.hill.always);await C.wait(4.4);C.say(W.hill.wait);await C.tap('stay');C.hush();await C.morning(LIGHT.dawn-.012,8);await C.wait(2.2);
    }
   }},
+ // ---------------------------------------------------------------- 11
+ edge:{near:12,range:150,at:()=>P.top,mounted:s=>s!=='look',
+  async enter(C,step){
+   const i=['look','gallop','edge','tilt','letgo','feather'].indexOf(step),S=SCENES_B.edge;C.sky.hold(LIGHT.dawn-.008+(i>2?.012:0),.2);
+   await C.dark(async()=>{
+    if(i>0){C.api.setRun({riding:true});if(C.G.onFoot?.on)C.G.onFoot.mount({here:true});}
+    if(i<5){const f=await bring(C,3,{...from(P.edge,CREST,i<1?-5.4:-3,-1.7),heading:CREST});f.mood({fear:i<1?.25:0,joy:.4});}else C.foal.show(false);
+    if(i<3){const M=C.mother,q=from(P.edge,CREST,-7,3);await C.ready(M);C.put(M,q.x,q.z,CREST);M.show(true);}
+    if(i<1){const p=from(P.edge,CREST,-5.2,0);C.me.place(p.x,p.z,CREST);C.cam.to(S.lip(C),0);}
+    else if(i<2)S.start(C);else{const p=from(P.edge,CREST,-2.6,0);C.me.place(p.x,p.z,CREST);C.cam.to(S.sky(C),0);if(i===3){C.put(C.foal,-34,184,CREST+PI);C.foal.fly([{x:-34,y:S.high(C)+3,z:186},{x:-50,y:S.high(C)+7,z:192}],{speed:8}).catch?.(()=>{});}if(i===4)S.round(C);}
+   });
+  },
+  high:C=>C.ground(P.edge.x,P.edge.z),
+  lip:C=>view(()=>from({...P.edge,y:SCENES_B.edge.high(C)},CREST,-8.4,1.9,2.0),()=>from({...P.edge,y:SCENES_B.edge.high(C)},CREST,4,-.8,.7),50),
+  sky:C=>view(()=>from(me3(C),CREST,-5.6,1.7,2.0),()=>{const f=C.foal.pos,h=C.head();return {x:C.mix(h.x,f.x,.42),y:C.mix(h.y,f.y+.6,.52),z:C.mix(h.z,f.z,.42)};},()=>56),
+  round(C){const y=SCENES_B.edge.high(C);C.herd.show(true);C.herd.circle({x:-26,z:186,r:36,y:y+25,seconds:400,from:2.4}).catch?.(()=>{});},
+  /* All three at the far end of the ridge, looking into the light. */
+  start(C){const c=P.crest;C.me.place(c.x,c.z,CREST);const a=from(c,CREST,-.6,-2.5),b=from(c,CREST,5,2.6),f=C.foal,M=C.mother;C.put(f,a.x,a.z,CREST);f.cancel();f.look(C.head(),.7);C.put(M,b.x,b.z,CREST);M.show(true);M.cancel();C.cam.to(run(C,()=>({...me3(C),h:CREST}),{back:6.0,side:2.7,up:1.9,look:1.55,ahead:4,fov:52}),0);},
+  steps:{
+   async look(C){
+    const f=C.foal,M=C.mother,a=from(P.edge,CREST,-.9,-.9);await C.wait(1);f.walk({x:a.x,z:a.z,heading:CREST,speed:.9});await C.walk(...Object.values(from(P.edge,CREST,-1.9,.35)).filter((_,i)=>i!==1),{speed:1,max:7});C.me.face(CREST);await C.until(()=>f.arrived,6);f.look({x:P.edge.x+9,y:SCENES_B.edge.high(C)-8,z:P.edge.z+3},1);f.mood({fear:.6});C.cam.to(view(()=>from({...P.edge,y:SCENES_B.edge.high(C)},CREST,1.2,-3.6,1.5),()=>({x:(C.me.x+f.pos.x)/2,y:f.pos.y+.75,z:(C.me.z+f.pos.z)/2}),44),2);await C.wait(3);f.act('stamp');await C.wait(1.8);const b=from(P.edge,CREST,-7,-1.4);f.walk({x:b.x,z:b.z,speed:1.4});C.say(W.edge.look);await C.wait(3.4);M.act('nuzzle',{at:headOf(C,f)}).catch?.(()=>{});f.mood({fear:.3});C.say(W.edge.whistle);await C.tap('whistle');C.hush();for(const [d,n]of [[0,880],[.28,1180]])C.G.beep?.(n,n*1.25,.24,'sine',.05,d);C.sound.hoof(.12);await C.wait(.8);
+    await C.dark(()=>{C.api.setRun({riding:true});C.G.onFoot?.mount?.({here:true});SCENES_B.edge.start(C);},{out:.6,into:.9});C.say(W.edge.up);await C.wait(1.6);
+   },
+   async gallop(C){
+    const f=C.foal,M=C.mother,S=SCENES_B.edge;let tries=C.api.run?.tries||0;for(;;){
+     C.say(W.edge.gallop);C.hands.listen(true);C.ui.ask('arms','hold');const d=C.drive({...P.edge,speed:0,k:5});f.look(null);f.mood({fear:.1,joy:.8});let s=0,off=0,open=0,hoof=0,mum=false,said=false,ok=false;
+     await C.until(()=>C.hands.hold||tries>1,30);if(tries>1)C.sound.call({who:'mother'});C.sound.gust(3,.08);
+     await C.until(dt=>{
+      const h=C.hands.hold||tries>1;s=onLine(LIP,C.me.x,C.me.z).s;off=h?0:off+dt;open=C.clamp(open+(h?dt*.9:-dt*1.6));C.hands.want('arms',h&&s>9?1:0);C.hands.tiltTo(0);
+      const n=along(LIP,Math.min(LONG,s+9));d.x=n.x;d.z=n.z;d.speed=off>.7&&s<LONG-16?3.2:10.6;if(s>9&&!said){said=true;C.say(W.edge.arms,3);}
+      const q=from(C.me,CREST,C.me.speed*.42+.4,-2.35);f.walk({x:q.x,z:q.z,speed:C.clamp(C.me.speed+(E(q,f.pos)-.6)*1.3,2,11)});f.wings({open:C.clamp((s-12)/14)*open});f.look({...from({...P.edge,y:S.high(C)},CREST,30,0,2)},.8);
+      const m=from(P.crest,CREST,Math.min(LONG+1,s+9+s*.12),2.4);if(!mum){if(s<LONG*.45)M.walk({x:m.x,z:m.z,speed:11});else{mum=true;const y=S.high(C);M.fly([{x:M.pos.x,y:M.pos.y,z:M.pos.z},{...from(P.crest,CREST,LONG*.82,2.2),y:y+2.2},{...from(P.edge,CREST,8,0),y:y+6},{...from(P.edge,CREST,30,-8),y:y+13},{...from(P.edge,CREST,48,-30),y:y+20}],{speed:12}).catch?.(()=>{});C.sound.wings(.22);}}
+      if((hoof-=dt)<0&&C.me.speed>4){hoof=.105;C.sound.hoof(.05);C.props.puff('grit',{x:f.pos.x,y:f.pos.y+.05,z:f.pos.z},{n:2,v:[-Math.sin(CREST)*1.4,1,-Math.cos(CREST)*1.4],spread:.7,r:.2});}
+      if(off>2.6&&s<LONG-16)return true;ok=s>=LONG-13;return ok;},40);
+     C.ui.ask(null);if(ok){C.api.setRun({brave:true});return;}
+     // Lowered arms, a slower horse: back together, and once more.
+     tries++;C.api.setRun({tries});d.speed=0;C.hands.want('arms',0);f.wings(null);f.stop();C.say(W.edge.more);await C.wait(1.6);C.drive(null);await C.dark(()=>S.start(C));
+    }
+   },
+   async edge(C){
+    const f=C.foal,M=C.mother,S=SCENES_B.edge,y=S.high(C);
+    if(!C.run().brave){C.put(f,...Object.values(from(P.edge,CREST,-14,-2.35)).filter((_,i)=>i!==1),CREST);const p=from(P.edge,CREST,-14,0);C.me.place(p.x,p.z,CREST);C.cam.to(run(C,()=>({...me3(C),h:CREST}),{back:6,side:2.7,up:1.9,look:1.55,ahead:4,fov:52}),0);C.G.horse.player.speed=9;}
+    C.hush();C.hands.want('arms');f.wings({open:1});const d=C.drive({...from(P.edge,CREST,20,0),speed:10.6,k:5});f.walk({...from(P.edge,CREST,6,-2.3),speed:11});let gone=false,p=null;
+    // the lip. Your horse stops, by itself. She does not.
+    await C.until(dt=>{const s=onLine(LIP,C.me.x,C.me.z).s,left=LONG-2.4-s;if(left<7)d.speed=0;const v=Math.sqrt(Math.max(0,2*8.4*left));if(C.G.horse.player.speed>v)C.G.horse.player.speed=v;const a=(f.pos.x-P.edge.x)*Math.sin(CREST)+(f.pos.z-P.edge.z)*Math.cos(CREST);
+     if(!gone&&(a>-1.4)){gone=true;const q=k=>from(P.edge,CREST,k,-2.1),lo=(k,up)=>({x:q(k).x,z:q(k).z,y:Math.max(up,C.ground(q(k).x,q(k).z)+1.1)});p=f.fly([{x:f.pos.x,y:f.pos.y,z:f.pos.z},lo(3,y+.5),lo(8,y-2.6),lo(13,y-6.6),lo(18,y-12)],{speed:10,beat:0});C.sound.feathers(1.2,.12);}
+     return gone&&left<.4&&C.me.speed<.4;},8);C.drive(null);
+    // Everything is silent. The horse's ears. The empty edge.
+    C.api.setRun({blank:true});C.sound.hush(30);C.cam.to(view(()=>from(me3(C),CREST,.34,0,2.52),()=>from({...P.edge,y},CREST,9,-.5,1.7),58,.006),.5);await C.until(()=>f.pos.y<y-5||!f.flying,3);f.show(false);C.hands.want('arms',0);M.show(false);await C.wait(2.3);
+    // one. two.
+    const w=from(P.edge,CREST,17,-1);C.put(f,w.x,w.z,CREST+PI);f.show(true);const u=(k,side,up)=>({...from(P.edge,CREST,k,side),y:up});p=f.fly([{x:f.pos.x,y:f.pos.y,z:f.pos.z},u(10,-.7,y-3.2),u(5,-.5,y+1.6),u(.4,-.3,y+4.4),u(-6,.2,y+7.2),u(-16,2,y+9.6),u(-24,12,y+11),u(-14,22,y+11.5),u(6,20,y+11),u(16,6,y+10)],{speed:10.5});
+    await C.until(()=>f.pos.y>y-1.2,5);C.sound.hush(0);C.sound.wings(.3);C.sound.gust(2.6,.2);C.props.puff('seed',{...from(P.edge,CREST,.5,0),y:y+.3},{n:70,v:[-Math.sin(CREST)*4,1.2,-Math.cos(CREST)*4],spread:3,r:1.7,size:1.4});await C.until(()=>f.pos.y>y+3.6,3);C.sound.wings(.32);f.act('call').catch?.(()=>{});C.sound.call({who:'foal'});C.cam.to(S.sky(C),1.3);S.round(C);await C.wait(1.4);C.sound.call({who:'herd',far:1});await C.wait(.7);C.sound.call({who:'mother',far:1});await C.wait(3.4);C.api.setRun({blank:false});
+   },
+   async tilt(C){
+    const f=C.foal,S=SCENES_B.edge,y=S.high(C),mid={x:-36,z:186};if(!C.herd.flying)S.round(C);C.cam.to(S.sky(C),1);C.say(W.edge.tilt,6);C.hands.listen(true);C.ui.ask('arms','tilt');let t=0,rest=0,flown=0,beat=0;
+    await C.until(dt=>{t+=dt;const h=C.hands.hold,x=h?C.hands.turn:0;C.hands.want('arms',h?1:0);C.hands.tiltTo(x);if(h){flown+=dt;rest=0;}else rest+=dt;const d=E(f.pos,mid),home=Math.atan2(mid.x-f.pos.x,mid.z-f.pos.z),turn=d>34?C.clamp(C.wrap(home-f.heading)*1.1,-.8,.8)*C.clamp((d-34)/16):0;f.steerFlight({turn:C.clamp(-C.hands.tilt*1.0+turn+(h?0:.16),-1,1),lift:C.clamp((y+8.5-f.pos.y)*.3,-.6,.8)});if((beat-=dt)<0){beat=1.5;C.sound.wings(.05);}
+     return flown>11&&rest>1.6||flown>70||t>90;});
+    C.ui.ask(null);C.hands.listen(false);C.hands.want('arms',0);C.hands.tiltTo(0);C.hush();
+    const q=from(me3(C),CREST,-.2,-2.9),a=C.wrap(f.heading),ax=f.pos.x,az=f.pos.z,far=E(f.pos,q);const g=C.ground(q.x,q.z);await C.join(f.fly([{x:ax,y:f.pos.y,z:az},{x:ax+Math.sin(a)*7,y:f.pos.y-.4,z:az+Math.cos(a)*7},...(far>16?[{...from(q,CREST,-15,-4),y:g+5.2}]:[{...from(q,CREST,-20,-9),y:g+6.6},{...from(q,CREST,-13,-2.5),y:g+4}]),{...from(q,CREST,-6,0),y:g+1.5},{x:q.x,y:g,z:q.z,end:'land'}],{speed:8.2}),22);
+    if(E(f.pos,q)>4)f.walk({x:q.x,z:q.z,heading:CREST,speed:4});f.look(C.head(),1);f.mood({joy:1});C.cam.to(pair(C,meAt(C),herAt(C),{back:5,up:1.8,look:1.25,side:-1,fov:46}),1.8);await C.wait(1);f.act('stamp');await C.wait(1.8);f.act('shake');await C.wait(2.2);
+   },
+   async letgo(C){
+    const f=C.foal,H=C.herd,S=SCENES_B.edge,y=S.high(C);if(!H.flying)S.round(C);const q=from(me3(C),CREST,.5,-2.0);f.walk({x:q.x,z:q.z,heading:CREST,speed:1.2});C.cam.to(view(()=>from(me3(C),CREST,-4.6,1.0,1.9),()=>{const l=H.lead,h=headOf(C,f);return {x:C.mix(h.x,l.x,.3),y:C.mix(h.y,l.y,.34),z:C.mix(h.z,l.z,.3)};},54),2);await C.wait(1.4);f.look(H.lead,1);C.sound.call({who:'mother',far:1});await C.wait(2.4);f.look(C.head(),1);await C.wait(2);f.look(H.lead,1);await C.wait(1.8);f.look(C.head(),1);C.say(W.edge.wait);await C.wait(3.4);C.say(W.edge.go);
+    C.cam.to(pair(C,meAt(C),herAt(C),{back:4.2,up:1.9,look:1.45,side:-1,fov:42}),1.8);await C.tap('go');C.hush();C.hands.want('reach',.9);f.act('nuzzle',{at:C.head()});await C.wait(3);C.hands.want('reach',0);C.hands.want('up');await C.wait(1.2);
+    // seven and one
+    const l={...H.lead};H.pass({from:l,via:[{x:l.x+Math.sin(l.heading)*30,y:l.y+2,z:l.z+Math.cos(l.heading)*30},{x:40,y:y+34,z:190}],to:{x:330,y:y+74,z:150},seconds:42}).catch?.(()=>{});f.look(null);f.wings({open:1});f.walk({...from(P.edge,CREST,3,-1.6),speed:9});C.cam.to(view(()=>from(me3(C),CREST,-5.2,1.5,2.1),()=>({x:f.pos.x,y:C.clamp(f.pos.y+.8,y-1,y+60),z:f.pos.z}),()=>C.clamp(56-E(f.pos,C.me)*.16,30,56)),1.4);
+    await C.until(()=>((f.pos.x-P.edge.x)*Math.sin(CREST)+(f.pos.z-P.edge.z)*Math.cos(CREST))>-1.2,3);C.sound.wings(.2);const u=(k,s,up)=>({...from(P.edge,CREST,k,s),y:y+up});f.fly([{x:f.pos.x,y:f.pos.y,z:f.pos.z},u(5,-1.4,.9),u(14,-1,3.4),u(26,0,8),u(44,1,14),u(70,0,21),u(110,-6,29),u(180,-24,42)],{speed:11}).catch?.(()=>{});
+    await C.wait(2.8);C.hands.want('up',0);f.look(C.head(),1);C.sound.call({who:'foal',far:1});C.say(W.edge.back);await C.wait(2.6);f.look(null);await C.wait(7);C.hush();await C.wait(3);
+   },
+   async feather(C){
+    const f=C.foal;f.show(false);const o=C.props.feather('long'),hand=()=>C.G.horse.player.rider?.rig?.bones?.hand_r,t0=from(me3(C),CREST,3.4,.2);C.cam.to(view(()=>from(me3(C),CREST,2.7,-1.5,2.0),()=>({x:C.mix(o.position.x,C.me.x,.55),y:C.mix(o.position.y,C.me.y+2.1,.45),z:C.mix(o.position.z,C.me.z,.55)}),44),1.8);
+    const to=from(me3(C),CREST,.62,.24);await C.tween(8,(k,t)=>{const s=Math.sin(t*15)*(1-t);o.position.set(C.mix(t0.x,to.x,t)+s*.9*Math.cos(CREST),C.me.y+C.mix(7.2,1.72,t),C.mix(t0.z,to.z,t)-s*.9*Math.sin(CREST));o.rotation.set(.5+s*.5,t*6,s*1.1);if(t>.75)C.hands.want('reach',1);});C.sound.down();if(hand())C.props.carry(o,hand(),C.V(0,.03,0));C.cam.to(view(()=>from(me3(C),CREST,1.7,-1.1,2.15),()=>({x:o.position.x,y:o.position.y+.05,z:o.position.z}),32),1.8);await C.wait(4.6);
+   }
+  },leave(C){C.api.setRun({blank:false});C.sound.hush(0);C.herd.show(false);}},
 };
 let S_mirror=null;
