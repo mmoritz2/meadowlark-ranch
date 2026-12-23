@@ -14,12 +14,13 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from horse_source import *
-from breeds import BREEDS
+from breeds import BREEDS, READY
 import bake, coat, groom, shape
 
 OUT = ROOT / 'assets/models/horse-look'
 SIZE = 2048      # the relief: close up it carries the skin
 COAT = 1024      # the coat is soft colour only; a quarter of the memory looks the same
+#: Hair colour (linear) and surface of the first three; later breeds carry theirs in breeds.py.
 HAIR = {'black': (.0104, .0088, .0085), 'grey': (.232, .232, .236), 'bay-sporthorse': (.0125, .0090, .0076)}
 FINISH = {'black': dict(roughness=.41, specularIntensity=.78, envMapIntensity=.80, sheen=.03, fiber=.32), 'grey': dict(roughness=.42, specularIntensity=.90, envMapIntensity=.66, sheen=.04, fiber=.36),
           'bay-sporthorse': dict(roughness=.44, specularIntensity=.86, envMapIntensity=.68, sheen=.03, fiber=.34)}
@@ -37,7 +38,23 @@ def to_raw(linear, shift, p, n):
 def follow(H, B, i):
     """Tack rides on the finished skin: it takes the muscle and smoothing under it."""
     r = B['rest'][i]; plain = B['field'].warp(B['rest'][BODY], B['field'].carried['parts'][BODY]['p']); d, k = cKDTree(B['rest'][BODY]).query(r, k=6); w = 1 / (d + .004) ** 2; w /= w.sum(1, keepdims=True)
-    return B['base'][i] + ((B['skin'] - plain)[k] * w[..., None]).sum(1) * (1 - smooth(.03, .10, d[:, :1]))
+    p = B['base'][i] + ((B['skin'] - plain)[k] * w[..., None]).sum(1) * (1 - smooth(.03, .10, d[:, :1]))
+    return reins(H, B, r, p, d[:, 0]) if i == TACK and B['breed'].get('frame') else p
+
+
+def reins(H, B, r, p, far):
+    """Reins hang in one line from the bit to the hand: between the two they take a share of each
+    end's movement instead of the neck's, and stay outside the neck."""
+    x, y, z = r.T; D = p - r; tree = cKDTree(B['skin']); q = p.copy(); part = islands(H.meshes[TACK]['indices'], len(r)); loose = np.zeros(len(r), bool)
+    for c in range(part.max() + 1):       # straps that swing free beside the neck, with their buckles
+        m = part == c; loose[m] = far[m].max() > .07 and y[m].min() > 1.5 and z[m].min() > .17 and z[m].max() > .6
+    for s in (1, -1):
+        m = loose & (np.sign(x + .04) == s) & (np.abs(x + .04) > .03); a, b = m & (np.abs(z - .25) < .05), m & (np.abs(z - 1.29) < .03)
+        if not a.any() or not b.any(): continue
+        t = np.clip((z[m] - .25) / (1.29 - .25), 0, 1)[:, None]; w = (smooth(.20, .34, z[m]) * (1 - smooth(1.25, 1.32, z[m])))[:, None]; v = p[m] * (1 - w) + (r[m] + D[a].mean(0) * (1 - t) + D[b].mean(0) * t) * w
+        # clear of the neck, by an amount that changes slowly along the rein
+        e, k = tree.query(v); h = ((v - B['skin'][k]) * B['normal'][k]).sum(1); need = np.maximum(.016 - h, 0) * (e < .2); u = np.linspace(.15, 1.4, 60); worst = np.array([need[np.abs(z[m] - c) < .05].max(initial=0) for c in u]); g = np.exp(-((u[:, None] - u[None]) / .07) ** 2); worst = (g @ worst) / g.sum(1); v[:, 0] += s * np.interp(z[m], u, worst) * 1.15 * w[:, 0]; q[m] = v
+    return q
 
 
 def lashes(H):
@@ -83,8 +100,13 @@ def webp(path, rgb, size=None, **k):
     Image.fromarray(np.clip(rgb * 255 + .5, 0, 255).astype(np.uint8)).save(path, 'WEBP', **k); return dict(file='./models/horse-look/' + path.name, sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 
+def groove(B, r, n):
+    """How much a point lies below (-) or above (+) the muscle around it, in millimetres: lines and broad forms."""
+    R, k = B['relief'], B['relief_scale'] * 1000; return (R.height(r, n) - R.height(r, n, .022)) * k, (R.height(r, n, .022) - R.height(r, n, .090)) * k
+
+
 def make(H, key, atlas, parts, neutral=False):
-    breed = BREEDS[key]; B = shape.build(H, breed); m = H.meshes[BODY]; blob = bytearray(); records = []
+    breed = BREEDS[key]; H = H.supple(breed['supple']) if breed.get('supple') else H; B = shape.build(H, breed); B['breed'] = breed; m = H.meshes[BODY]; blob = bytearray(); records = []
     def put(a, kind):
         while len(blob) % 4: blob.append(0)
         at = len(blob); a = np.ascontiguousarray(a.astype(kind)); blob.extend(a.tobytes()); return dict(byteOffset=at, count=int(a.size))
@@ -92,7 +114,7 @@ def make(H, key, atlas, parts, neutral=False):
     carried = B['field'].carried['parts']
     for i in (BODY, EYE, TACK, SADDLE):
         c = carried[i]; p = B['skin'] if i == BODY else follow(H, B, i) if i in (TACK, SADDLE) else B['base'][i]; n = B['normal'] if i == BODY else smooth_normals(H, i, p)
-        raw, nr = to_raw(c['linear'], c['p'] - np.einsum('nij,nj->ni', c['linear'], H.meshes[i]['raw']), p, n)
+        raw, nr = to_raw(c['linear'], c['p'] - np.einsum('nij,nj->ni', c['linear'], B['field'].frame.meshes[i]['raw']), p, n)
         records.append(dict(meshIndex=i, name=H.meshes[i]['name'], vertexCount=len(p), positionDelta=packed(raw - H.meshes[i]['raw']), normalDelta=packed(nr - unit(H.meshes[i]['normal']))))
     i = H.softened; skin = dict(meshIndex=BODY, vertices=put(i, '<u2'), joints=put(m['joints'][i], '<u2'), weights=put(np.round(m['weights'][i] * 65535), '<u2'))
     h, G = hair(H, B, breed); lo, hi = h['position'].min(0), h['position'].max(0)
@@ -100,11 +122,14 @@ def make(H, key, atlas, parts, neutral=False):
                    uv=put(np.round(h['uv'] * 65535), '<u2'), joints=put(h['joints'], '<u2'), weights=put(np.round(h['weights'] * 65535), '<u2'), index=put(h['index'], '<u2'), locks=put(np.array([[l['start'], l['count'], l['cols'], ('mane', 'forelock', 'tail', 'lash').index(l['role'])] for l in h['locks']]), '<u2'), lash=h['lash'])
     (OUT / f'{key}.bin').write_bytes(blob)
     r, n, base, seen, want, height = bake.relief_normal(atlas, B); tangent = bake.tangent_map(atlas, B['skin'], seen, want); pic = atlas.picture(tangent)
-    sky = np.clip(atlas.at(bake.sky_light(B['skin'], B['normal'], B['skin'], m['indices'], 90, 900)), 0, 1); s = coat.Skin(r, n, B['field'], H.rest['joints'], parts[m['indices'][atlas.tri, 0]]); pts = r[np.random.default_rng(1).permutation(len(r))[:90000]]
-    relief = webp(OUT / f'{key}-relief.webp', pic * .5 + .5, quality=93, method=6); paint = webp(OUT / f'{key}-coat.webp', coat.enc(atlas.picture(coat.COATS[key](s, pts, height, sky))), COAT, quality=88, method=6)
+    sky = np.clip(atlas.at(bake.sky_light(B['skin'], B['normal'], B['skin'], m['indices'], 90, 900)), 0, 1); s = coat.Skin(r, n, B['field'], H.rest['joints'], parts[m['indices'][atlas.tri, 0]]); pts = r[np.random.default_rng(1).permutation(len(r))[:90000]]; s.groove = groove(B, r, n)
+    relief = webp(OUT / f'{key}-relief.webp', pic * .5 + .5, quality=93, method=6); paint = webp(OUT / f'{key}-coat.webp', coat.enc(atlas.picture(coat.paint(key, breed, s, pts, height, sky), atlas.over_the_edge(islands(m['indices'], len(m['uv'])), H.rest['parts'][BODY]['p']) if breed['coat'].get('kind') == 'pearl' else None)), COAT, quality=95 if breed['coat'].get('kind') == 'pearl' else 88, method=6)
     if neutral: webp(OUT / 'neutral.webp', coat.enc(atlas.picture(coat.neutral(s, pts, height, sky))), COAT, quality=86, method=6)
     seat = B['seat'] - TRANSLATION
-    row = dict(id=key, file=f'./models/horse-look/{key}.bin', sha256=hashlib.sha256(blob).hexdigest(), byteLength=len(blob), meshes=records, skin=skin, groom=groomed, coat=dict(paint, hairColorLinear=list(HAIR[key])), relief=relief, carriage=dict(zip(CARRIAGE, breed['carriage'])), finish=FINISH[key], sourceSeat=seat.tolist(), triangles=int(len(h['index'])))
+    row = dict(id=key, file=f'./models/horse-look/{key}.bin', sha256=hashlib.sha256(blob).hexdigest(), byteLength=len(blob), meshes=records, skin=skin, groom=groomed, coat=dict(paint, hairColorLinear=list(breed.get('hair') or HAIR[key])), relief=relief, carriage=dict(zip(CARRIAGE, breed['carriage'])), finish=breed.get('finish') or FINISH[key], sourceSeat=seat.tolist(), triangles=int(len(h['index'])), **(dict(proud=True) if breed.get('proud') else {}))
+    if breed.get('frame'):
+        # bone lengths, and the size in the game: the withers stand where the breed's own height says
+        z = H.rest['parts'][BODY]['p'][:, 2]; row.update(frame={k: [round(float(v), 6) for v in d] for k, d in B['field'].frame.offsets.items()}, fitScale=round(float(breed['withers'] / (B['skin'][(z > .22) & (z < .32), 1].max() + .045)), 6))
     B['groom'] = G; return row, B
 
 
@@ -114,6 +139,9 @@ def smooth_normals(H, i, p):
     return unit(n * c + np.cross(axis, n) + axis * (axis * n).sum(1, keepdims=True) / np.maximum(1 + c, .1))
 
 
+def save(man, path): path.write_text(json.dumps(man, indent=1) + '\n')
+
+
 def main(keys):
     OUT.mkdir(parents=True, exist_ok=True); H = Horse(); m = H.meshes[BODY]; atlas = bake.Atlas(m['uv'], m['indices'], SIZE); I = H.welded[m['indices']]; parts = islands(I, H.weld_count)[H.welded]; path = OUT / 'manifest.json'
     man = json.loads(path.read_text()) if path.exists() else {}; man.update(schemaVersion=1, tool='tools/horse-look/build.py', source=SOURCE.name, sourceSha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(), original='Shape, relief, coat and hair: original work for this game', dependsOn='WildMesh 3D horse mesh, UVs, skeleton, weights, eyes and tack, CC BY-NC 4.0'); man.setdefault('breeds', {})
@@ -121,9 +149,9 @@ def main(keys):
     man['strands'] = dict(file='./models/horse-look/strands.webp', sha256=hashlib.sha256((OUT / 'strands.webp').read_bytes()).hexdigest())
     for key in keys:
         if key not in BREEDS: continue
-        t = time.time(); man['breeds'][key], _ = make(H, key, atlas, parts, key == 'bay-sporthorse'); print(key, round(time.time() - t, 1), 's', man['breeds'][key]['triangles'], 'hair triangles')
+        t = time.time(); man['breeds'][key], _ = make(H, key, atlas, parts, key == 'bay-sporthorse'); print(key, round(time.time() - t, 1), 's', man['breeds'][key].get('fitScale'), len(man['breeds'][key].get('frame', [])), 'joints', man['breeds'][key]['triangles'], 'hair triangles', flush=True); save(man, path)
     if (OUT / 'neutral.webp').exists(): man['neutral'] = dict(file='./models/horse-look/neutral.webp', sha256=hashlib.sha256((OUT / 'neutral.webp').read_bytes()).hexdigest())
-    path.write_text(json.dumps(man, indent=1) + '\n')
+    save(man, path)
 
 
-if __name__ == '__main__': main(sys.argv[1:] or list(BREEDS))
+if __name__ == '__main__': main(sys.argv[1:] or [k for k in BREEDS if k in READY])

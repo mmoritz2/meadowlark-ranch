@@ -32,7 +32,15 @@ class Atlas:
         ids = np.zeros(gap.max() + 1, np.int64); ids[gap[self.mask]] = np.arange(self.mask.sum()); self.fill = ids[gap]
 
     def at(self, v): return np.einsum('nk,nk...->n...', self.bary, v[self.indices[self.tri]])
-    def picture(self, values): return values[self.fill]
+    def picture(self, values, fill=None): return values[self.fill if fill is None else fill]
+
+    def over_the_edge(self, group, rest, reach=9):
+        """In the source layout the picture of the body lies on top of the one inside the eye sockets, edge to edge, so a
+        line of socket grey shows along the seams of the legs. Here the body's own colour runs on for a few texels."""
+        of = group[self.indices[self.tri, 0]]; y = rest[self.indices[self.tri, 0], 1]
+        low = np.full(of.max() + 1, np.inf); np.minimum.at(low, of, y); inner = np.zeros(self.mask.shape, bool); inner[self.mask] = low[of] > 1.9
+        skin = self.mask & ~inner; far, near = cv2.distanceTransformWithLabels((~skin).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+        own = np.zeros(self.mask.shape, np.int64); own[self.mask] = np.arange(self.mask.sum()); ids = np.zeros(near.max() + 1, np.int64); ids[near[skin]] = own[skin]; return np.where(inner & (far < reach), ids[near], self.fill)
 
 
 def relief_normal(atlas, B, eps=.0011):
