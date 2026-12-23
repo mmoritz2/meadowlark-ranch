@@ -208,6 +208,8 @@ export function install(G){
   if((!native||RIG.heroMotion?.supportsAction?.('nuzzle'))&&Math.abs(player.speed)<=0.25&&player.y<=0&&!player.flying&&!RIG.emote){
    if(G.horse.horseEmote(native?'nuzzle':p.em,{force:true})&&RIG.emote){RIG.emote.pet=true;}
   }
+  // A winged horse answers with its wings.
+  (player.onFoot?G.onFoot?.horseActionTarget?.():RIG)?.nativeFantasy?.greet?.({ridden:!player.onFoot});
   const hp=headPos(); burst(hp.x,hp.y+0.2,hp.z,'heart');
   if(!native&&!playPet._hint){playPet._hint=1;const nx=PET_ANIMS.find(q=>q.lvl>p.lvl);toast('💗 '+p.label+(nx?' · next petting animation at bond Lv '+nx.lvl:''));}
  }
@@ -225,7 +227,7 @@ export function install(G){
   const hh=G.horse.myHorses[best.idx]; if(!hh)return;
   if(petNearby._t&&Date.now()-petNearby._t<2500)return; petNearby._t=Date.now();
   let g=0; G.save.sync(s=>{const h=s.horses.find(x=>x.id===hh.id);if(!h)return;h.needs=h.needs||{};h.needs.happy=Math.min(100,(h.needs.happy||0)+8);g=addBond(s,h,2,'pet');});
-  best.rest=Math.max(best.rest,2.5); best.earA=0.6; best.called=false;
+  best.rest=Math.max(best.rest,2.5); best.earA=0.6; best.called=false; best.rig?.nativeFantasy?.greet?.();
   burst(best.pos.x,G.world.groundH(best.pos.x,best.pos.z)+1.5,best.pos.z,'heart');
   toast('💗 '+hh.name+' leans into the scratch · +'+g+' bond'); G.quest.dailyEvt('pet',1); flushToasts();
   try{G.sChime();}catch(e){}

@@ -131,6 +131,11 @@ export function createNativeRiderReins({THREE,scene,tack,anchors,rider,contactPo
   else{displayGeometry=originalGeometry.clone();displayGeometry.setIndex(kept);displayGeometry.clearGroups();displayGeometry.addGroup(0,kept.length,0);tack.geometry=displayGeometry;}
   const group=new THREE.Group();group.name='Native leather split reins';scene.add(group);
   const leather=new THREE.MeshStandardMaterial({color:0x512810,roughness:1,metalness:0,side:THREE.DoubleSide});
+  // On a horse with a long loose mane the rein lies over the hair as one line. It is only
+  // sorted a little nearer to the eye, so single locks cannot cut it into pieces.
+  let over=0;scene.traverse(o=>{over=Math.max(over,Number(o.geometry?.userData?.nativeReinOverMane)||0);});
+  if(over){leather.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ {vec4 nrOver=projectionMatrix*vec4(mvPosition.xyz*(1.0-${over.toFixed(3)}/max(length(mvPosition.xyz),.2)),1.0);gl_Position.z=nrOver.z/nrOver.w*gl_Position.w;}`);};leather.customProgramCacheKey=()=>'native-rein-over-mane-'+over;}
   const reins={};
   for(const side of ['left','right'])reins[side]={
     main:ribbon(THREE,group,leather,`${side} bit-to-fist rein`,.019),
@@ -278,7 +283,9 @@ export function createNativeRiderBridge({THREE,scene,mount,rig,rider,saddleProxy
     assertLive();
     if(!enabled||!reinsWanted||!rider?.sk){if(reins)reins.group.visible=false;return null;}
     prepareReins();
-    reins.group.visible=true;reins.update();return true;
+    // The ribbons hang in the scene, not on the horse: when she is not drawn they must not hang on alone.
+    let drawn=true;for(let o=mount;o&&drawn;o=o.parent)drawn=o.visible;
+    reins.group.visible=drawn;if(drawn)reins.update();return true;
   }
   function setMode(value){assertLive();if(!tackModes.setMode(value))return false;enabled=value!=='wild';if(reins)reins.group.visible=enabled&&reinsWanted;return true;}
   function setTackVisible(value){
