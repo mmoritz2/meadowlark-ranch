@@ -51,6 +51,9 @@ assert.deepEqual(new Set(colliders),before.c);assert.equal(colliders.length,befo
 /* a grove tree baked into one mesh with others: only its own corners go, and come back exactly */
 {const array=Float32Array.from({length:30},(_,i)=>i*1.5),was=array.slice(),position={array,setXYZ(i,x,y,z){array.set([x,y,z],i*3);}},g={x:7,z:8,y:2,parts:[{e:{mesh:{geometry:{attributes:{position}}}},from:3,count:4}]};
  foldGrove(g,true);foldGrove(g,true);for(let i=0;i<10;i++)assert.deepEqual([...array.slice(i*3,i*3+3)],i>=3&&i<7?[7,1,8]:[...was.slice(i*3,i*3+3)]);assert.equal(position.needsUpdate,true);foldGrove(g,false);assert.deepEqual(array,was);}
+/* a ranch full of pieces: one more put down is no work to speak of, and only the ground round that one is planted again */
+{for(let i=0;i<2000;i++)decorObjs.push({d:{t:'seat',x:-600+(i%50)*4,z:-600+Math.floor(i/50)*4}});hooks.decorPlaced[0]();let asked=null;G.world.nearGroundCover.replant=f=>{asked=f;};decorObjs.push({d:{t:'seat',x:300,z:300}});
+ const t=performance.now();hooks.decorPlaced[0]();const ms=performance.now()-t;assert(ms<60,'putting one piece down took '+ms.toFixed(1)+' ms');assert(asked(300,301)&&!asked(-600,-600)&&!asked(5,5));asked=null;room.refresh();assert.equal(asked,null,'nothing changed, nothing planted again');decorObjs.length=0;hooks.decorRemoved[0]();}
 /* rock heaps keep off plots and saved pieces from the start */
 assert.equal(room.keep(-40,56,1),true);assert.equal(room.keep(0,-200,3),false);
 console.log('make room: 22 plots, 200 forests, and a small world there and back');

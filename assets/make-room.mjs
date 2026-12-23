@@ -116,13 +116,13 @@ export function createMakeRoom({G,rocks=[],groves=[]}){
   if(changed.trees)S.redrawTrees?.();if(changed.dead)S.deadwood?.update(true);if(changed.floor)S.forestFloor?.redraw?.();
   if(changed.rows)G.floraPkg?.dryPlantRendering?.refresh?.();
   /* the ferns and pebbles near the rider are planted again where something came or went */
-  const moved=[...before.things,...plan.things].filter(t=>!(before.things.some(o=>same(o,t))&&plan.things.some(o=>same(o,t))));
+  const was=new Set(before.things.map(mark)),is=new Set(plan.things.map(mark)),moved=[...before.things.filter(t=>!is.has(mark(t))),...plan.things.filter(t=>!was.has(mark(t)))];
   if(moved.length&&W.nearGroundCover?.replant){const spots=groundPlan(moved);W.nearGroundCover.replant((x,z)=>spots.at('bush',x,z)||moved.some(t=>Math.abs(t.x-x)<(t.half||t.r)+7&&Math.abs(t.z-z)<(t.half||t.r)+7));}
   for(const o of['trees','dead','floor','rocks'])stats[o]=owners.reduce((n,q)=>n+(q.what===o&&q.away?1:0),0);
   stats.rows=fields.reduce((n,f)=>n+f.away.size,0);stats.cover=[...coverAway.values()].reduce((n,l)=>n+l.length,0);stats.refreshes++;stats.ms=Math.round((performance.now()-t0)*10)/10;
   return changed.trees+changed.dead+changed.floor+changed.rocks+changed.rows+cover;
  }
- const same=(a,b)=>a===b||a.x===b.x&&a.z===b.z&&a.r===b.r&&a.half===b.half;
+ const mark=t=>t.x+','+t.z+','+(t.half||t.r);
  /* bushes: rows of the undergrowth's own list, which it draws near and far */
  function bushes(){
   const U=G.undergrowth;if(!U||!U.local)return 0;let n=0;
