@@ -64,5 +64,6 @@ ok('the gift of the day comes once for each day, also when the clock goes forwar
  for(let i=0;i<200;i++)d(2027,1,1+i);assert.equal(s.giftDays.gift.length,60);
  const old={};assert.equal(firstToday(old,'gift','Tue Dec 22 2026',at(2026,11,22,20)),false,'had today before this was built');assert.equal(firstToday(old,'gift','Tue Dec 22 2026',at(2026,11,23)),true);assert.equal(firstToday(old,'gift','Tue Dec 22 2026',at(2026,11,22)),false);
  const html=fs.readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8');assert.ok(html.includes("if(firstToday(save,'gift',save.lastDaily)){"));assert.ok(html.includes("if(!firstToday(s,'streak',s.streakLast))return;"));
+ assert.ok(fs.readFileSync(new URL('../assets/features/account-economy.js',import.meta.url),'utf8').includes("if(firstToday(s,'ticket',s.ww.tkd)){"),'the race ticket of the day too, and the gem that comes with it');
 });
 console.log(n+' passed');

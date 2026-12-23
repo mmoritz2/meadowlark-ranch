@@ -6,6 +6,7 @@
    free version of a paid membership) with its shop and event bonus, and every Star Point source
    the club ladder promises. Everything runs inside install(G); nothing at import time.
    See assets/features/index.js for the contract this file is written against. */
+import {firstToday} from '../season-calendar.mjs?v=real-seasons-1';
 export const id='account-economy';
 export function install(G){
  const {$,toast}=G, S=G.save, M=G.money, T=G.tables, U=G.ui, X=G.xp;
@@ -283,7 +284,7 @@ export function install(G){
    if(welcomeAdvance(s)&&s.story?.era===2)msgs.push('🎁 Welcome week: day '+s.welcome.day+' is open in 📜 Quests → 🎁 Welcome.');
    // Deliver the gift now; retain the unseen-build notice until the prologue is complete.
    if(s.seenBuild!==BUILD){const n=NEWS[0];inboxPush(s,{id:'news-'+n.v,from:'The Meadowlark team',title:'📰 '+n.title,body:n.body,r:n.reward||null});if(s.story?.era===2){s.seenBuild=BUILD;msgs.push('📰 What\'s new in Meadowlark — a note'+(n.reward?' and a gift':'')+' in your 📬 inbox.');}}
-   if(s.ww.tkd!==ds){
+   if(firstToday(s,'ticket',s.ww.tkd)){
     s.ww.tkd=ds; s.tickets=(s.tickets||0)+1;
     if(gemMul()>1){const extra=isVIP(s)?6:3;s.gems+=extra;msgs.push('✨ Double-gem weekend: the daily gift pays twice — +'+extra+'💎 more.');}
     if(hasPerk(s,'gem')&&!isVIP(s)){s.gems+=1;msgs.push('🎖️ Prestige: +1💎 on the daily gift.');}
