@@ -41,7 +41,9 @@ export async function createHomecoming({G,T,land,ui,mats,Art,group,posts,words,s
  function shot(t){
   // 1: the empty road going up into the dark. 2: beside a post while they trot by. 3: over the rider's shoulder.
   if(t<7.2){const k=ease(cl(t/7.2));at(L-7+k*2.2,1.7,1.75-.15*k,eye);at(L-34+k*4,0,2.2,look);return 0;}
-  if(t<15.5){const k=cl((t-7.2)/8.3),s=M.watch;at(s,3.9,1.5,eye);const h=lead();look.set(h.x,ground(h.x,h.z)+1.35,h.z);at(s-9,0,1.4,l2);look.lerp(l2,.45);if(k>.62){at(s+7,0,1.35,l2);look.lerp(l2,ease((k-.62)/.38)*.55);}return 1;}
+  if(t<15.5){const k=cl((t-7.2)/8.3),s=M.watch;at(s,3.9,1.5,eye);const h=lead();look.set(h.x,ground(h.x,h.z)+1.35,h.z);at(s-9,0,1.4,l2);look.lerp(l2,.45);
+   // the first ones pass; the eye goes back to those who follow
+   if(k>.34){const f=herd.horses[2],g=herd.horses[4]||f;l2.set((f.x+g.x)/2,(ground(f.x,f.z)+ground(g.x,g.z))/2+1.2,(f.z+g.z)/2);look.lerp(l2,ease(cl((k-.34)/.36))*.9);}return 1;}
   // 4: the camera draws back and up: the rider in the middle, the herd eating, the lights going up the hill behind them.
   const p=P.pos,s=Math.sin(P.heading),c=Math.cos(P.heading),o=M.side||1,near=ease(cl((t-15.5)/9)),far=ease(cl((t-24.5)/12)),back=4.7-.9*near+4.2*far,off=2.3*(1-.55*far);
   eye.set(p.x-s*back-c*off*o,0,p.z-c*back+s*off*o);eye.y=Math.max(ground(p.x,p.z),ground(eye.x,eye.z))+2.4+1.7*far;
