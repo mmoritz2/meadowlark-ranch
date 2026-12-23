@@ -1,15 +1,17 @@
 /* Saved appearance on the realistic horse. Skinning, clip curves, source geometry
  * and Western tack are untouched; every modified material belongs to one actor. */
 import {setNativeHorsePoints} from './native-horse-materials.js?v=horse-surface-1';
+import {createKeepAsking,again} from './keep-asking.mjs?v=kept-1';
 const MARKS={none:0,dapple:1,appaloosa:2,pinto:3,roan:4,points:5,leopard:6,sooty:7,dun:8,metal:9};
 const MARKS2={none:0,blaze:1,snip:2,socks:3,stockings:4,star:5};
-const neutralMaps=new Map();
+const neutralMaps=new Map();let asker=null;
 const validColor=value=>typeof value==='string'&&/^#[\da-f]{6}$/i.test(value);
 const uniforms=values=>Object.fromEntries(Object.entries(values).map(([key,value])=>[key,{value}]));
 function neutralMap(THREE,profile){
  const url=new URL(profile.nativeNeutralCoatFile||'./models/native-roster/neutralcoat.png',import.meta.url).href;
  if(!neutralMaps.has(url)){
-  const texture=new THREE.TextureLoader().load(url,undefined,undefined,()=>neutralMaps.delete(url));
+  /* lost on the way: every horse in a chosen colour wears this one picture, so it is asked for again and fills in where it hangs */
+  const texture=new THREE.TextureLoader().load(url,undefined,undefined,()=>{(asker=asker||createKeepAsking()).ask(n=>new THREE.TextureLoader().loadAsync(again(url,n+1))).here.then(t=>{texture.image=t.image;texture.needsUpdate=true;});});
   texture.colorSpace=THREE.SRGBColorSpace;texture.flipY=false;neutralMaps.set(url,texture);
  }
  return neutralMaps.get(url);
