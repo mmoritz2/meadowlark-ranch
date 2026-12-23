@@ -6,6 +6,7 @@
 
      one(kind)     one id, exactly as it stands in the table that belongs to this place (KINDS below)
      set(kind)     several of them, each once, in the order of the alphabet
+     list(rule)    rows in the order they stand in; where the game writes one row a week or an event, only the first of them
      form(...)     ids that the game itself joins or numbers, at the few places where it writes them
      num(max)      a number with an upper limit and at most three digits that say something: 54321 comes in as 54300
      name(kind)    a name from the game's own lists (safe-names.mjs)
@@ -106,7 +107,8 @@ const map=(key,value,most=2000)=>Object.assign((v,c)=>{
  const o={};for(const k of Object.keys(v).sort().slice(0,most)){const to=key(k,c,v);if(to==null)continue;const x=value(v[k],c,v,k);if(x!==undefined)o[to]=x;}
  return o;
 },{of:[key,value]});
-const list=(rule,most=2000)=>Object.assign((v,c)=>Array.isArray(v)?v.slice(0,most).map(x=>rule(x,c,v)).filter(x=>x!=null):undefined,{of:[rule]});
+/* by: what the game writes only once in this list, a row for each week or each event. */
+const list=(rule,most=2000,by)=>Object.assign((v,c)=>Array.isArray(v)?v.slice(0,most).map(x=>rule(x,c,v)).filter((x,i,all)=>x!=null&&(!by||all.findIndex(y=>y?.[by]===x[by])===i)):undefined,{of:[rule]});
 const set=(rule,most=200)=>Object.assign((v,c)=>Array.isArray(v)?[...new Set(v.slice(0,2000).map(x=>rule(x,c,v)).filter(x=>x!=null))].sort((a,b)=>typeof a==='number'?a-b:a<b?-1:1).slice(0,most):undefined,{of:[rule]});
 const count=num(999000),tally=kind=>map(one(kind),count),marks=kind=>map(one(kind),either(yes,time));
 
@@ -174,10 +176,10 @@ export const RANCH=obj({
  mig:map(either(one(['routes-r2','sq-init','sq-prologue','sq-builder','sq-ribbons','sq-search1','sq-search2','tw-m1','tw-m2','breeding-tutorial']),form(/^tw-kit-kit[123]-(\d{1,3})$/,digits(100))),yes),
  stats:obj(Object.fromEntries(COUNTED.map(k=>[k,num(99900000)]))),life:map(either(one(['since','help','fishSold','breedToken']),one('deed')),(v,c,o,k)=>k==='since'?time(v):num(99900000)(v)),
  streakN:int(999),streakLast:day,cal:obj({m:month,i:int(31),claimed:steps(32),day}),dq:obj({date:day,prog:map(one('daily'),num(9990)),claimed:map(one('daily'),yes),roll:set(one('daily'),12),umbrella:yes}),
- welcome:obj({day:int(9),last:day,claimed:steps(10),vet:yes}),achClaims:marks('achievement'),board:obj({pending:num(99900),last:time,lifetime:MONEY}),earn:obj({d:day,t:MONEY,hist:list(obj({d:day,t:MONEY}),7)}),
+ welcome:obj({day:int(9),last:day,claimed:steps(10),vet:yes}),achClaims:marks('achievement'),board:obj({pending:num(99900),last:time,lifetime:MONEY}),earn:obj({d:day,t:MONEY,hist:list(obj({d:day,t:MONEY}),7,'d')}),
  wk:WEEK,wkLast:WEEK,sp:obj({week,pts:count,why:gone,src:gone}),keyWeek:week,doors:map(one('door'),either(week,time)),market:SOLD,tw:obj({starter:yes,kitWeek:week,market:SOLD}),
  perks:map(one(['xp','sxp']),yes),mastery:tally('breed'),masteryLv:map(one('breed'),int(10)),stallLast:time,dirtSeen:num(9990),
- pass:obj({pts:count,key:one('season'),claims:steps(40),gold:steps(40),prev:obj({key:one('season'),pts:count,tier:int(40)})}),seasonLog:list(obj({key:one('season'),pts:count,tier:int(40)}),40),seasonTack:marks('seasonTack'),
+ pass:obj({pts:count,key:one('season'),claims:steps(40),gold:steps(40),prev:obj({key:one('season'),pts:count,tier:int(40)})}),seasonLog:list(obj({key:one('season'),pts:count,tier:int(40)}),8,'key'),seasonTack:marks('seasonTack'),
  sn:obj({key:one('season'),wk:week,weeks:int(99),prog:map(one('challenge'),num(999)),paid:map(either(one('challenge'),form(/^week:(.+)$/,week)),yes),store:marks('storeItem')}),
  hunt:obj({seed:form(/^(S\d{1,3})\|(.+)$/,one('season'),week),got:map(one('hunt'),set(int(30))),done:marks('hunt'),sets:int(999)}),bounty:obj({key:day,done:set(form(/^(.+)#(\d)$/,day,digits(9))),home:count,kept:count}),
  house:obj({id:one('house'),key:one('season'),pts:count,seen:count,posts:map(one('house'),day)}),seasonQ:obj({key:one('season'),idx:int(20),prog:num(999),claimed:steps(20),unlocked:yes,met:yes}),
@@ -192,7 +194,7 @@ export const RANCH=obj({
  trophies:marks('event'),ribbons:EVENTS,ribbonTotal:count,ribbonGold:marks('event'),ribbonsBy:map(form(/^([^:]+):([^:]+)$/,one('event'),one('diff')),count),evDiff:int(2),
  bestTimes:EVENTS,bestAcc:EVENTS,bestScore:EVENTS,showBest:EVENTS,showPerfect:marks('event'),magnif:count,magnifEv:marks('event'),
  racing:obj({pts:count,races:count,wins:count,pvp:count,claimed:map(one('rideRank'),yes)}),tix:obj({date:day,n:int(99)}),weekly:obj({week,rib:EVENTS,claimed:steps(20),times:EVENTS,gold:marks('event')}),
- lbLast:obj({week,prizes:list(need(['ev'],obj({ev:one('event'),name:nameOf('event','ev'),place:int(999),tier:one('prizeTier'),excl:num(1),g:count,k:count})),40),claimed:yes}),lbClaims:map(either(one('milestone'),form(/^wr_([\d-]+)_(.+)$/,week,one('event'))),either(yes,time)),
+ lbLast:obj({week,prizes:list(need(['ev'],obj({ev:one('event'),name:nameOf('event','ev'),place:int(999),tier:one('prizeTier'),excl:num(1),g:count,k:count})),40,'ev'),claimed:yes}),lbClaims:map(either(one('milestone'),form(/^wr_([\d-]+)_(.+)$/,week,one('event'))),either(yes,time)),
  bundles:marks('bundle'),wkRanks:obj({week,ranks:map(one('event'),int(999))}),wkRanksLast:obj({week,ranks:map(one('event'),int(999))}),
  ev2:obj({xcBest:EVENTS,handling:EVENTS,gaunt:map(one('season'),num(3600)),clean:count}),
  lad:obj({rib:obj({total:count,byEv:EVENTS,week,wkTotal:count}),wk:obj({week,times:EVENTS,gold:marks('event'),score:EVENTS}),tiers:steps(20),titles:set(one('season')),champion:need(['season'],obj({season:one('season'),place:int(99),t:num(3600),score:num(99900),at:time})),races:count,wins:count,podiums:count,danced:either(yes,time)}),
@@ -204,7 +206,7 @@ export const RANCH=obj({
  bottles:set(one('bottle')),toyUnicorn:either(yes,time),sets:map(one('collection5'),set(int(20))),setsDone:marks('collection5'),chests:marks('chest'),shoes:obj({date:day,got:set(int(40))}),turtleDate:day,pkgDate:day,vistas:marks('vista'),
  treasure:obj({found:map(form(/^(?:rock\d|river\d|lake)$/),time),climbed:map(form(/^(-?\d{1,3}),(-?\d{1,3})$/,digits(999),digits(999)),yes,300),swimM:num(99900000),hinted:yes}),fish:obj({n:count,bottles:count,spots:tally('fishSpot')}),traders:tally('trader'),
  sanctuary:map(one('sanctuary'),list(need(['breed','body','mane','name'],obj({breed:one('breed'),variant,body:hex,mane:hex,name:name('horse'),from:one(['wild']),at:time,wildEncounter:gone})),400)),wildSeen:tally('herd'),expDone:tally('expedition'),
- photoWins:count,photoHist:list(need(['theme'],obj({week,place:int(99),theme:one('contest'),score:num(9990)})),60),photoClaims:marks('photoPrize'),photoFrame:yes,photoComp:day,ranchLikes:count,clubHorseVoucher:int(99),
+ photoWins:count,photoHist:list(need(['theme'],obj({week,place:int(99),theme:one('contest'),score:num(9990)})),8,'week'),photoClaims:marks('photoPrize'),photoFrame:yes,photoComp:day,ranchLikes:count,clubHorseVoucher:int(99),
  vip:obj({until,bought:either(yes,time,count)}),
  /* how the game is set on this device stays as it is here (safe-import.mjs) */
  ...Object.fromEntries(DEVICE_KEYS.map(k=>[k,gone])),stake:yes,wildMode:yes,

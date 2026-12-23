@@ -135,6 +135,13 @@ const rich=copy(richRanch());
 }
 /* A place nobody knows, at any depth, is left out and named. */
 {const {ranch:got,left}=shapeRanch({...copy(rich),motto:'come',pass:{...rich.pass,slogan:7},horses:[{...copy(rich.horses[0]),lineage:{story:'x'}}]},TABLES);assert.deepEqual(left.sort(),['.horses.lineage.story','.motto','.pass.slogan']);assert.ok(!('motto' in got)&&!('slogan' in got.pass)&&!('story' in got.horses[0].lineage));}
+/* Rows the game writes once a week, a day, a season or an event come in once, and no more of them than the game keeps: a column of numbers is a telephone number too. */
+{
+ const E=[...TABLES.event.keys()],K=[...TABLES.season.keys()],N=[6,12,34,56,78,90,12,34,56,78],got=shapeRanch({horses:[{name:'Bramble'}],photoHist:N.map(place=>({week:'2026-3',place,theme:'Weekly theme'})),lbLast:{week:'2026-3',prizes:N.map(place=>({ev:E[0],place})).concat({ev:E[1],place:3})},
+  seasonLog:N.map(pts=>({key:K[1],pts})),earn:{d:'Tue Dec 22 2026',t:5,hist:N.map(t=>({d:'Tue Dec 22 2026',t}))}},TABLES).ranch;
+ assert.deepEqual([got.photoHist.map(r=>r.place),got.lbLast.prizes.map(r=>r.place),got.seasonLog.map(r=>r.pts),got.earn.hist.map(r=>r.t)],[[6],[6,3],[6],[6]]);
+ assert.equal(shapeRanch({horses:[{name:'Bramble'}],photoHist:N.map((place,i)=>({week:'2026-'+(i+1),place,theme:'Weekly theme'}))},TABLES).ranch.photoHist.length,8);
+}
 /* The name of a saddle is put together again from the saddle, and its age-old name stays. A design she paid for stays with its account. */
 {
  const got=shapeRanch({horses:[{name:'Bramble'}],tack:[{id:'a',slot:'saddle',name:'Call Meadow Trail',primary:'jump',bonus:{jump:2},secondary:null},{id:'b',slot:'pad',name:'Aurora Pad',bonus:{speed:3}},{id:'c',slot:'saddle',name:"Grandma's Old Saddle"},{id:'d',slot:'saddle',catalogId:'tc_nobody_saddle',name:'Come'},{slot:'pad',name:'x'}]},TABLES).ranch;
