@@ -3,7 +3,7 @@
  "commit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
  "author": "Microsoft; original avatars by the Rocketbox team",
  "license": "MIT, Copyright (c) 2020 Microsoft",
- "retrieved": "2026-12-21",
+ "retrieved": "2026-12-21 and 2026-12-22",
  "files": [
   {
    "path": "Assets/Avatars/Adults/Female_Adult_01/Export/Female_Adult_01.fbx",
@@ -206,46 +206,6 @@
    "sha256": "868688524e4427758e716da5cc9bc3a6c6b35cf640e4fbe81c99618a750babf4"
   },
   {
-   "path": "Assets/Avatars/Adults/Female_Adult_13/Export/Female_Adult_13.fbx",
-   "bytes": 605168,
-   "sha256": "cbfa41f09859179bba873d70bd075ce910d298fce8b2a74e4920049b33f0402b"
-  },
-  {
-   "path": "Assets/Avatars/Adults/Female_Adult_13/Textures/f019_body_color.tga",
-   "bytes": 12582956,
-   "sha256": "ad4ae502d585441ab9344e9c9819b6af077d56f11dac1b45ed7edbafd27b2007"
-  },
-  {
-   "path": "Assets/Avatars/Adults/Female_Adult_13/Textures/f019_body_normal.tga",
-   "bytes": 12582956,
-   "sha256": "291eb0892fdc5ea89f9df2719b4f90800c4391aea6770f9be79747d8b7e6fbb2"
-  },
-  {
-   "path": "Assets/Avatars/Adults/Female_Adult_13/Textures/f019_body_specular.tga",
-   "bytes": 12582956,
-   "sha256": "e54f10dcd0b082cf0529b7f5057f46abeb636cc8a48a00ad407561201d6feed3"
-  },
-  {
-   "path": "Assets/Avatars/Adults/Female_Adult_13/Textures/f019_head_color.tga",
-   "bytes": 12582956,
-   "sha256": "b2443eb8a3c247021dec33c12ff87960904c35196c31e0dfd94adab1caacc8c4"
-  },
-  {
-   "path": "Assets/Avatars/Adults/Female_Adult_13/Textures/f019_head_normal.tga",
-   "bytes": 12582956,
-   "sha256": "29ee5d90c1fbb8b745ef4f05fc785e94410c3cc36f054322d399b2241c91659a"
-  },
-  {
-   "path": "Assets/Avatars/Adults/Female_Adult_13/Textures/f019_head_specular.tga",
-   "bytes": 12582956,
-   "sha256": "84281e68e28fe7f09b34fa533cffc2203b46ae5fe18d69fc656a3fb6b771843a"
-  },
-  {
-   "path": "Assets/Avatars/Adults/Female_Adult_13/Textures/f019_opacity_color.tga",
-   "bytes": 16777260,
-   "sha256": "c01fb95dab617aed3b8ff67b9ecf4b16bc5fe6bb6518245b0a5aacffec39087a"
-  },
-  {
    "path": "Assets/Avatars/Adults/Female_Adult_14/Export/Female_Adult_14.fbx",
    "bytes": 608528,
    "sha256": "63d32ecd1fd6427050616fe3e2277011ea7442d019bb0b61dfdd5299587467f4"
@@ -404,61 +364,6 @@
    "path": "Assets/Avatars/Professions/Business_Female_01/Textures/f014_opacity_color.tga",
    "bytes": 16777260,
    "sha256": "2bbcf46ac04f0e913e06e36c90a7d53198c7db99d614c70dca80f0d1a95d8390"
-  },
-  {
-   "path": "Assets/Avatars/Professions/Business_Female_02/Export/Business_Female_02.fbx",
-   "bytes": 612848,
-   "sha256": "0819b017327f4293d522fea3f2dba94d1d8b2d408ec9253fb89f530523e24671"
-  },
-  {
-   "path": "Assets/Avatars/Professions/Business_Female_02/Textures/f015_body_color.tga",
-   "bytes": 12582956,
-   "sha256": "60b84f3ba5315a76d324569e4ebee6d6bd7a461344158e5b0ef782d667db8285"
-  },
-  {
-   "path": "Assets/Avatars/Professions/Business_Female_02/Textures/f015_body_normal.tga",
-   "bytes": 12582956,
-   "sha256": "104603dc18c9569e44592c6f168fe7d28e666d1bd1439d72035fe006a6d917ba"
-  },
-  {
-   "path": "Assets/Avatars/Professions/Business_Female_02/Textures/f015_body_specular.tga",
-   "bytes": 12582956,
-   "sha256": "f770fce029c9d484b1e6bba7cfc82da2e10fa65a642e7df1d82333c61089eecb"
-  },
-  {
-   "path": "Assets/Avatars/Professions/Business_Female_02/Textures/f015_glasses_normal.tga",
-   "bytes": 393260,
-   "sha256": "1b40b39bff1898c79e9ddbc0fea240018f0c0950c0ea90d759eb0fd68cb5c4c5"
-  },
-  {
-   "path": "Assets/Avatars/Professions/Business_Female_02/Textures/f015_glasses_opacity_color.tga",
-   "bytes": 524332,
-   "sha256": "f9ece0a65d4771eaf9b6db864bb5898519f84fc23345ad0fa05b9dadb47d3555"
-  },
-  {
-   "path": "Assets/Avatars/Professions/Business_Female_02/Textures/f015_glasses_specular.tga",
-   "bytes": 393260,
-   "sha256": "1e79b1554e562236d4acf97e1dd5a2296fa7361b6af07c13d4982fb078dcfd8e"
-  },
-  {
-   "path": "Assets/Avatars/Professions/Business_Female_02/Textures/f015_head_color.tga",
-   "bytes": 12582956,
-   "sha256": "0df4e3f107cb1b06576894617121e53642e5b2d480b88c2a321ba2c4632a1014"
-  },
-  {
-   "path": "Assets/Avatars/Professions/Business_Female_02/Textures/f015_head_normal.tga",
-   "bytes": 12582956,
-   "sha256": "7ff5ade4f86f7fd2f4425f7417515c50491bfefcaada01a11563c9c5e068c65d"
-  },
-  {
-   "path": "Assets/Avatars/Professions/Business_Female_02/Textures/f015_head_specular.tga",
-   "bytes": 12582956,
-   "sha256": "e4f586d6e379ca29a41427d8447ca1eb9574c6b12a003d0ae5a64565c603378b"
-  },
-  {
-   "path": "Assets/Avatars/Professions/Business_Female_02/Textures/f015_opacity_color.tga",
-   "bytes": 16777260,
-   "sha256": "15cff3cd49521da8679ee0087c8aa2b8414c2b3a0cc9ec775c5225ef1dec6b81"
   },
   {
    "path": "Assets/Avatars/Children/Female_Child_01/Export/Female_Child_01.fbx",
@@ -984,6 +889,111 @@
    "path": "Assets/Avatars/Adults/Male_Adult_10/Textures/m024_opacity_color.tga",
    "bytes": 4194348,
    "sha256": "801be5b63549f6ca46c405a4d86c723735a7c4edcbb042c453bdb6fed31bfbdb"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_05/Export/Female_Adult_05.fbx",
+   "bytes": 594160,
+   "sha256": "fffbb46af5f0f0323abad47f04f6067ec6f8757a345d5e53804601bbb77feca4"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_05/Textures/f005_body_color.tga",
+   "bytes": 12582956,
+   "sha256": "e15c1c5c0a7fca62be865c426c69ecad703da904d2456d040bbba73cedae8e81"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_05/Textures/f005_body_normal.tga",
+   "bytes": 12582956,
+   "sha256": "ec9178c102448266f0c910a5ba9b0e87ee4d57c8d3428a6db5cdb4e28e5d15c2"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_05/Textures/f005_body_specular.tga",
+   "bytes": 12582956,
+   "sha256": "c3787081a845994f8852e83a8b4e6ec71a9b96c811f08466c52293f806999aba"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_05/Textures/f005_head_color.tga",
+   "bytes": 12582956,
+   "sha256": "4e3be559aab4a52d5b55c65447daa8922e633cac049361386a185753d072f1e6"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_05/Textures/f005_head_normal.tga",
+   "bytes": 12582956,
+   "sha256": "9a700fa27b8d840c22b42534a34e69e47d919524885e589dba2394e055ae2c25"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_05/Textures/f005_head_specular.tga",
+   "bytes": 12582956,
+   "sha256": "3bb55a2332d762e319620e30b4c53c98c5b6e1dd284c69335009ba8c2707d8b6"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_05/Textures/f005_opacity_color.tga",
+   "bytes": 16777260,
+   "sha256": "8573246d70931d4a2b0fc330024c2b3df4f450de368b4eedd21bb3276855d456"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_17/Export/Female_Adult_17.fbx",
+   "bytes": 593440,
+   "sha256": "777125303c2b4c493dce961b66cfc8c86ac69ee697c212ea9fe3107bfc45831f"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_17/Textures/f006_body_color.tga",
+   "bytes": 12582956,
+   "sha256": "d657c9113b23c72a58bca56bcfe7c0956caea976a6144c3f53c0181b9f2b746d"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_17/Textures/f006_body_normal.tga",
+   "bytes": 12582956,
+   "sha256": "2ff583af536bd7b2e4de27242a37d6a2659c7274c835ea0f397d96256b62ba60"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_17/Textures/f006_body_specular.tga",
+   "bytes": 12582956,
+   "sha256": "9f8e0cf9422a435e54700d57177da2a02f4f489359b33afd73a7274cdeaf121b"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_17/Textures/f006_head_color.tga",
+   "bytes": 12582956,
+   "sha256": "f23bfa861e036dc9a39ae8c6595bf0128f021eb762464e58f72907a9b49ecbfa"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_17/Textures/f006_head_normal.tga",
+   "bytes": 12582956,
+   "sha256": "9388005b0d2a3b90c6d83c280fd603851a181f1ab2a4af02bbc348169a230c92"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_17/Textures/f006_head_specular.tga",
+   "bytes": 12582956,
+   "sha256": "454745f143b6bff6ea1fabf6dde0993685b2ecf08595c2dfc5b873ab427bf671"
+  },
+  {
+   "path": "Assets/Avatars/Adults/Female_Adult_17/Textures/f006_opacity_color.tga",
+   "bytes": 4194348,
+   "sha256": "2ce67c662cf20256c8bf0713e4aeff5f7be0ae3cee981df119dbc7d32111e3d0"
+  },
+  {
+   "path": "Assets/Avatars/Professions/Medical_Male_01/Textures/m152_head_color.tga",
+   "bytes": 12582956,
+   "sha256": "2422f9dacdbbe78a3c5ac2f593a541ab324ec41c8c65993f120a6864ab50c8f8"
+  },
+  {
+   "path": "Assets/Avatars/Professions/Medical_Male_01/Export/Medical_Male_01.fbx",
+   "bytes": 552016,
+   "sha256": "11df553be0a51691034be585ac402a933a530bb8e5529d6dba7a7462b87e5a3b"
+  },
+  {
+   "path": "Assets/Avatars/Professions/Medical_Male_01/Textures/m152_head_normal.tga",
+   "bytes": 12582956,
+   "sha256": "15c30dc6fe690d4779157f5ba1b76c60929e1992a47998cafe9750289f76f014"
+  },
+  {
+   "path": "Assets/Avatars/Professions/Medical_Male_01/Textures/m152_head_specular.tga",
+   "bytes": 12582956,
+   "sha256": "e1b349311a612d1ce172cf254bcb69953de07827fd9778aeec6f200e6ce2d3fc"
+  },
+  {
+   "path": "Assets/Avatars/Professions/Medical_Male_01/Textures/m152_opacity_color.tga",
+   "bytes": 4194348,
+   "sha256": "7793ea45a31c2153cf1ef7319ce67c60fd6c84d59767ceb3e9f7f88160a720d9"
   },
   {
    "path": "Assets/Animations/all_animations_max_motextr_static/f_gestic_talk_neutral_01.max.fbx",
