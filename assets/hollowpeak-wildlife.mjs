@@ -1,5 +1,6 @@
 /* The three existing Hollowpeak goat actors keep their original AI and transforms.
  * Licensed source and existing skeletal gait: models/pets/manifest.json + pet-library.js. */
+import {patientFetch} from './patient-fetch.mjs?v=1';
 import {createPetLibrary} from './pet-library.js?v=creatures-1';
 import {bodySteps,boundAnimal} from './animal-lod.mjs?v=creatures-1';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
@@ -22,7 +23,7 @@ function destroySource(asset){
  for(const g of geometries)g.dispose();for(const m of materials)m.dispose();
  for(const t of textures){if(t.image)images.add(t.image);t.dispose();}for(const image of images)if(typeof image.close==='function')image.close();
 }
-async function loadSource(T,{fetcher=fetch,Loader=GLTFLoader,cloneScene=clone}={}){
+async function loadSource(T,{fetcher=patientFetch,Loader=GLTFLoader,cloneScene=clone}={}){
  const manifestURL=new URL('./models/pets/manifest.json',import.meta.url),response=await fetcher(manifestURL,{cache:'no-store'});
  if(!response.ok)throw Error('Goat model manifest HTTP '+response.status);
  const manifest=await response.json(),original=manifest?.pets?.goat;
