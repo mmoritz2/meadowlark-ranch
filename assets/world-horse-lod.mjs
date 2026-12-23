@@ -18,8 +18,12 @@ export function estimateWorldHorseTemplateBytes(asset,maxTextureSize=16384,targe
  const known=templateBytes.get(asset),key=maxTextureSize+'|'+targets;if(known?.key===key&&known.scene===asset.scene)return known.bytes;
  const bytes=measureWorldHorseTemplateBytes(asset,maxTextureSize,targets);templateBytes.set(asset,{key,scene:asset.scene,bytes});return bytes;
 }
+/* The first horse of a breed to be dressed lays its coat, hair and eye data on the shared geometry. A breed nobody has
+ * dressed yet still lacks them, so they are counted here too, in bytes a vertex. An estimate that is too low lets a far
+ * horse be built whole, found too big for the cache and thrown away, a frozen half second each time. */
+const DRESSED_BYTES={body:{nativeCoatRest:12,coatFlow:4,coatForm:4,coatRelief:4},hair:{hairMass:4,hairLay:4,nativeTailDye:4},eye:{eyeDirection:4}};
 function measureWorldHorseTemplateBytes(asset,maxTextureSize,targets){
- let base=0,morph=0,packed=0;asset.scene.traverse(mesh=>{if(!mesh.isSkinnedMesh||[asset.profile.tackVertexCount,5092].includes(mesh.geometry.attributes.position.count))return;const g=mesh.geometry,n=g.attributes.position.count;for(const [name,a]of Object.entries(g.attributes))if(!['skinIndex','skinWeight'].includes(name))base+=a.array.byteLength;base+=g.index?.array.byteLength||0;if(n===asset.profile.hairVertexCount&&!g.attributes.nativeTailDye)base+=n*4;morph+=n*3*4*2*targets;packed+=morphPackedBytes(n,targets,maxTextureSize);});return 2*base+2*morph+2*packed;
+ let base=0,morph=0,packed=0;asset.scene.traverse(mesh=>{if(!mesh.isSkinnedMesh||[asset.profile.tackVertexCount,5092].includes(mesh.geometry.attributes.position.count))return;const g=mesh.geometry,n=g.attributes.position.count;for(const [name,a]of Object.entries(g.attributes))if(!['skinIndex','skinWeight','tangent'].includes(name))base+=a.array.byteLength;base+=g.index?.array.byteLength||0;for(const [name,bytes]of Object.entries(DRESSED_BYTES[n===asset.profile.bodyVertexCount?'body':n===asset.profile.hairVertexCount?'hair':'eye']))if(!g.attributes[name])base+=n*bytes;morph+=n*3*4*2*targets;packed+=morphPackedBytes(n,targets,maxTextureSize);});return 2*base+2*morph+2*packed;
 }
 const safeTemplateAsset=asset=>asset?.profile?.nativeKind==='horse'&&asset.profile.family!=='fantasy'&&!asset.profile.nativeVariant?.groom?.uprightCrest&&!asset.profile.nativeVariant?.groom?.equestrian;
 export function poseEnvelope(phase){return smooth(phase/.24)*(1-smooth((phase-.68)/.32));}
@@ -45,7 +49,8 @@ export function bakeWorldHorsePoses({THREE,asset,instantiate,maxTextureSize=1638
   try{
    const rows=sources.map(mesh=>{
     const geometry=new THREE.BufferGeometry();geometries.push(geometry);
-    for(const [name,attribute]of Object.entries(mesh.geometry.attributes))if(!['skinIndex','skinWeight'].includes(name))geometry.setAttribute(name,attribute.clone());
+    // Strand directions belong to the moving skin; a posed far horse works its own out.
+    for(const [name,attribute]of Object.entries(mesh.geometry.attributes))if(!['skinIndex','skinWeight','tangent'].includes(name))geometry.setAttribute(name,attribute.clone());
     const hairMask=maskHair(THREE,mesh,rig.profile);if(hairMask)geometry.setAttribute('nativeTailDye',hairMask);
     if(mesh.geometry.index)geometry.setIndex(mesh.geometry.index.clone());geometry.groups=mesh.geometry.groups.map(g=>({...g}));geometry.morphTargetsRelative=false;
     geometry.morphAttributes={position:[],normal:[]};
@@ -98,7 +103,8 @@ export function createWorldHorseLOD({THREE,models,instantiate,renderer,camera,pl
   const estimate=estimateWorldHorseTemplateBytes(asset,renderer.capabilities.maxTextureSize);if(currentBytes()+reservedBytes+estimate>budgetBytes){rejected++;return null;}reservedBytes+=estimate;
   const promise=Promise.resolve().then(()=>{
    const start=performance.now(),template=bakeWorldHorsePoses({THREE,asset,instantiate,maxTextureSize:renderer.capabilities.maxTextureSize});
-   if(currentBytes()+template.residentBytes>budgetBytes){template.dispose();throw Error('Far horse cache budget exceeded');}
+   // The finished size is the true one: remembered, a horse that does not fit is not built again until there is room.
+   if(currentBytes()+template.residentBytes>budgetBytes){templateBytes.set(asset,{key:renderer.capabilities.maxTextureSize+'|6',scene:asset.scene,bytes:template.residentBytes});template.dispose();throw Error('Far horse cache budget exceeded');}
    try{warmWorldHorsePoses({THREE,renderer,template});}catch(error){template.dispose();throw error;}const entry={key,template,refs:0,used:performance.now()};cache.set(key,entry);bakeCount++;lastBuildMs=performance.now()-start;return entry;
   }).catch(error=>{failures.set(key,performance.now()+6000);console.warn('Far native horse preparation',asset.key,error);return null;}).finally(()=>{pending.delete(key);reservedBytes-=estimate;});pending.set(key,promise);return null;
  }
