@@ -1,6 +1,7 @@
 /* The season outside the window: the real date decides, in both halves of the world. */
 import assert from 'node:assert/strict';
-import {seasonAt,seasonByNumber,rowAt,seasonOfRow,oldSeasonOfRow,ROW_EPOCH,DAY} from '../assets/season-calendar.mjs';
+import fs from 'node:fs';
+import {firstToday,seasonAt,seasonByNumber,rowAt,seasonOfRow,oldSeasonOfRow,ROW_EPOCH,DAY} from '../assets/season-calendar.mjs';
 const at=(...a)=>new Date(...a).getTime();
 let n=0;const ok=(name,f)=>{f();n++;console.log('ok',name);};
 
@@ -55,5 +56,13 @@ ok('a row carries the season it begins in',()=>{
  const row=n=>({start:ROW_EPOCH+n*28*DAY});
  assert.equal(seasonOfRow(row(12)).id,'frost');assert.equal(seasonOfRow(row(13)).id,'frost');assert.equal(seasonOfRow(row(15)).id,'bloom');assert.equal(seasonOfRow(row(15),true).id,'ember');
  assert.deepEqual(['S9','S10','S11','S12'].map(oldSeasonOfRow),['sun','ember','frost','bloom']);assert.equal(oldSeasonOfRow('nonsense'),'bloom');
+});
+ok('the gift of the day comes once for each day, also when the clock goes forward and back',()=>{
+ const s={},d=(...a)=>firstToday(s,'gift','',at(...a));
+ assert.equal(d(2026,11,22,9),true);assert.equal(d(2026,11,22,23,59),false,'once');assert.equal(d(2027,0,5),true);assert.equal(d(2026,11,22,12),false,'the clock back');assert.equal(d(2027,0,5,3),false,'and forward');assert.equal(d(2026,11,23),true,'tomorrow is a new day');
+ assert.equal(firstToday(s,'streak','',at(2026,11,22)),true,'each gift for itself');
+ for(let i=0;i<200;i++)d(2027,1,1+i);assert.equal(s.giftDays.gift.length,60);
+ const old={};assert.equal(firstToday(old,'gift','Tue Dec 22 2026',at(2026,11,22,20)),false,'had today before this was built');assert.equal(firstToday(old,'gift','Tue Dec 22 2026',at(2026,11,23)),true);assert.equal(firstToday(old,'gift','Tue Dec 22 2026',at(2026,11,22)),false);
+ const html=fs.readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8');assert.ok(html.includes("if(firstToday(save,'gift',save.lastDaily)){"));assert.ok(html.includes("if(!firstToday(s,'streak',s.streakLast))return;"));
 });
 console.log(n+' passed');

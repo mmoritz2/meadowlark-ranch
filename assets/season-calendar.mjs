@@ -94,6 +94,16 @@ export function payOldRows(s,{goldOpen,give}){
  }
  return out;
 }
+/* The gift of the day is for each day once, also when the clock of the computer goes forward and back
+   again. The save keeps the last days that had one; before is the one day an older save knows. */
+const dayNumber=t=>{const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();};
+export function firstToday(s,what,before,t=Date.now()){
+ const all=s.giftDays=s.giftDays||{},days=all[what]=all[what]||[],today=dayNumber(t),old=before?dayNumber(before):0;
+ if(old&&!days.includes(old))days.push(old);
+ if(days.includes(today))return false;
+ days.push(today);while(days.length>60)days.shift();
+ return true;
+}
 /* A little shelf for what belongs to one row, one week or one season: put the old one away under its
    own name, take the new one out if it was there before. The shelf keeps the newest entries. */
 export function swapShelf(shelf,oldKey,oldValue,newKey,keep=60){
