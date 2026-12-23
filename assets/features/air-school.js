@@ -41,7 +41,7 @@ export function install(G){
  }
  const again=()=>{const c=current;F.close();if(c)start(c.id,c.grade);};
  function finish(){
-  const f=F.flight,r=f.result,{rules}=kit;r.feathers=rules.flightFeathers({rings:r.rings,of:r.of,landing:r});if(r.rings===r.of&&r.feathers===3)r.line='Every ring, and '+(r.sink<1?'soft as a feather.':'a lovely landing.');let res=null;
+  const f=F.flight,r=f.result,{rules}=kit;r.feathers=rules.flightFeathers({rings:r.rings,of:r.of,landing:r});if(r.rings===r.of&&r.feathers===3)r.line=(f.herd?'You flew with the herd, and ':'Every ring, and ')+(r.sink<1?'soft as a feather.':'a lovely landing.');let res=null;
   G.save.sync(s=>{res=rules.recordFlight(s,{id:f.id,grade:f.grade,feathers:r.feathers,rings:r.rings,of:r.of,soft:r.soft});if(res.pay)G.money.payReward(s,res.pay);});
   G.money.refreshWallet?.();if(res.ribbon)G.sChime?.();
   f.paid={coins:res.pay?.c||0,ribbon:res.ribbon?rules.gradeOf(f.grade).ribbon:'',next:nextOf(f.id)?.name||''};

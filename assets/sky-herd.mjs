@@ -28,7 +28,7 @@ export function buildHerdBody(){
   for(let r=0;r<ring.length-1;r++)for(let i=0;i<n;i++){const j=(i+1)%n,a=ring[r][i],b=ring[r][j],c=ring[r+1][i],d=ring[r+1][j];tri(a,c,b);tri(b,c,d);}
   if(end)for(const [r,flip] of [[0,false],[ring.length-1,true]]){const c={p:rows[r].slice(0,3),k:kind,t:rows[r][6]||0};for(let i=0;i<n;i++){const a=ring[r][i],b=ring[r][(i+1)%n];flip?tri(c,b,a):tri(c,a,b);}}
  }
- loft([[0,-.35,-1.17,.09,.14],[0,-.33,-1.05,.25,.31],[0,-.345,-.76,.335,.395],[0,-.375,-.38,.30,.375],[0,-.425,-.02,.31,.405],[0,-.43,.28,.29,.44],[0,-.365,.50,.24,.425,.25],[0,-.25,.66,.15,.33,.5]],12,0);
+ loft([[0,-0.37,-1.19,0.08,0.13],[0,-0.385,-1.08,0.24,0.315],[0,-0.3875,-0.82,0.335,0.4325],[0,-0.3275,-0.46,0.3,0.3575],[0,-0.395,-0.1,0.315,0.365],[0,-0.435,0.22,0.3,0.425],[0,-0.3825,0.46,0.245,0.4575,.25],[0,-0.2625,0.66,0.15,0.3375,.5]],12,0);
  // The neck rises with a little arch, deep where it leaves the chest, slim behind the jaw, open at the throat.
  loft([[0,-.24,.44,.18,.40,.62],[0,.08,.70,.138,.31,.86],[0,.39,.90,.106,.235,1.02],[0,.66,1.05,.088,.185,.95],[0,.83,1.19,.083,.155,.58],[0,.87,1.33,.086,.14,.2]],9,6,false);
  loft([[0,.86,1.26,.070,.12,.1],[0,.84,1.41,.106,.155,-.22],[0,.70,1.57,.086,.118,-.58],[0,.54,1.71,.062,.084,-.72],[0,.44,1.80,.058,.068,-.70],[0,.39,1.845,.036,.040,-.6]],9,6);
@@ -38,8 +38,8 @@ export function buildHerdBody(){
  // The legs of a horse in the air: the front ones folded and reaching, the hind ones trailing. Feathered hooves.
  for(const s of[-1,1]){
   const w=s*.15;
-  loft([[w,-.50,.40,.125,.23,0,0],[w,-.92,.66,.074,.090,.3,.35],[w*.95,-1.12,.88,.064,.074,1,.6],[w*.95,-1.40,.75,.044,.052,-.3,.8],[w*.95,-1.60,.62,.090,.098,-.4,.95],[w*.95,-1.74,.57,.074,.074,-.4,1]],5,s<0?1:2);
-  loft([[w,-.40,-.80,.175,.32,.15,0],[w,-.84,-.86,.115,.185,-.3,.3],[w,-1.04,-1.22,.060,.074,-1,.6],[w,-1.34,-1.44,.044,.052,-.6,.8],[w,-1.54,-1.60,.090,.098,-.6,.95],[w,-1.66,-1.71,.074,.070,-.7,1]],5,s<0?3:4);
+  loft([[w,-.42,.38,.150,.32,.2,0],[w,-.90,.65,.084,.105,.3,.35],[w*.95,-1.12,.88,.064,.074,1,.6],[w*.95,-1.40,.75,.044,.052,-.3,.8],[w*.95,-1.60,.62,.090,.098,-.4,.95],[w*.95,-1.74,.57,.074,.074,-.4,1]],5,s<0?1:2);
+  loft([[w,-.40,-.80,.185,.36,.15,0],[w,-.86,-.86,.125,.205,-.3,.3],[w,-1.04,-1.22,.060,.074,-1,.6],[w,-1.34,-1.44,.044,.052,-.6,.8],[w,-1.54,-1.60,.090,.098,-.6,.95],[w,-1.66,-1.71,.074,.070,-.7,1]],5,s<0?3:4);
  }
  loft([[0,-.19,-1.02,.085,.10,1.1,2],[0,-.11,-1.34,.12,.125,1.35,2.3],[0,-.22,-1.78,.15,.15,1.2,2.6],[0,-.50,-2.24,.115,.12,1.0,2.9],[0,-.80,-2.62,.03,.03,1.0,3]],6,5);
  return{position:new Float32Array(P),normal:softNormals(P,K),kind:new Float32Array(K),along:new Float32Array(T),triangles:P.length/9};
@@ -62,7 +62,7 @@ export function buildHerdWings(){
 
 const LIGHT=`uniform vec3 uSunDir,uSun,uSky,uGround,uHaze;uniform float uFog;
 vec3 herdLight(vec3 base,vec3 n,vec3 view,float thin,float depth){float s=dot(n,uSunDir);vec3 c=base*(uSun*max(s,0.)+mix(uGround,uSky,n.y*.5+.5));
- c+=base*uSun*max(-s,0.)*thin*vec3(1.,.86,.66);              // light that comes through the feathers
+ c+=base*uSun*max(-s,0.)*thin*vec3(1.,.92,.80);              // light that comes through the feathers
  c+=uSun*.22*pow(1.-abs(dot(n,view)),3.)*max(dot(view,-uSunDir)*.5+.5,0.);
  return mix(c,uHaze,1.-exp(-uFog*uFog*depth*depth));}`;
 const COMMON=`attribute vec4 iA;attribute vec4 iB;uniform float uTime;varying vec3 vN,vW;varying float vD,vK,vT;
@@ -100,7 +100,7 @@ void main(){vec3 v=normalize(cameraPosition-vW),n=normalize(vN);if(dot(n,v)<0.)n
  // three rows of feathers, each lying on the next; the lines fade away before they could flicker
  float r=vK<.26?0.:vK<.52?1.:2.,q=(vK-(r<.5?0.:r<1.5?.26:.52))/(r<.5?.26:r<1.5?.26:.48),k=vT*(r<.5?46.:r<1.5?36.:27.)+r*.5,a=abs(fract(k)-.5)*2.,seen=1.-smoothstep(.25,.9,fwidth(k)),tip=smoothstep(.62,1.,vT);
  float edge=smoothstep(.55,1.,a)*.09*seen+smoothstep(.70,1.,q+.16*a)*.13*step(r,1.5);vec3 base=vC*(1.-edge)*mix(1.,.82,tip*vK);n=normalize(n+(fract(k)-.5)*.14*seen*vS);
- gl_FragColor=vec4(herdLight(base,n,v,.62*smoothstep(.15,.8,vK),vD),1.);
+ gl_FragColor=vec4(herdLight(base,n,v,.46*smoothstep(.15,.8,vK),vD),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
