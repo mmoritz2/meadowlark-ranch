@@ -73,7 +73,7 @@ export const kindsOf=G=>Object.fromEntries(Object.entries(KINDS).map(([k,f])=>{l
 const three=v=>Math.abs(v)<1?Math.round(v*1000)/1000:Number(v.toPrecision(3));
 const num=max=>v=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(0,three(v))):undefined;
 const int=max=>v=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(0,Math.floor(three(v)))):undefined;
-const at=max=>v=>typeof v==='number'&&Number.isFinite(v)?Math.round(Math.min(max,Math.max(-max,v))*100)/100:undefined;   // a place on the map, never drawn
+const at=max=>v=>typeof v==='number'&&Number.isFinite(v)?Math.round(Math.min(max,Math.max(-max,v))*1000)/1000:undefined;  // a place on the map or a turn, as exact as the game writes it, never drawn
 const number=v=>v===null?null:Number.isInteger(v)&&v>0&&v<1e5?v:undefined;                                                 // the number of a horse: a key, never drawn
 const yes=v=>v===true||v===false||v===1||v===0?v:undefined;
 export const time=v=>typeof v==='number'&&v>=FIRST?Math.floor(Math.min(v,Date.now())/6e4)*6e4:undefined;
