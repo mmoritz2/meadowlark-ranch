@@ -70,7 +70,7 @@ export function validateNativeGroomRig(rig){
   if(!rig?.profile?.nativeBreed||rig.profile.nativeKind!=='horse'||!(rig.profile.nativeRoster||NATIVE_GROOM_PROFILE_IDS.includes(rig.profile.id||rig.key)))return {eligible:false,reason:'Unverified native profile'};
   const root=rig.nativeRoot;if(!root)return {eligible:false,reason:'Missing original native root'};
   const meshes=[];root.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o);});
-  const crests=meshes.filter(m=>m.userData?.nativeFjordCrest===true),locks=meshes.filter(m=>m.userData?.nativeEquestrianGroom===true),sourceMeshes=meshes.filter(m=>!crests.includes(m)&&!locks.includes(m));
+  const crests=meshes.filter(m=>m.userData?.nativeFjordCrest===true),locks=meshes.filter(m=>m.userData?.nativeEquestrianGroom===true),sourceMeshes=meshes.filter(m=>!crests.includes(m)&&!locks.includes(m)&&!m.userData?.dragonArmour);
   const expectedCounts=[2028,5092,13895,16159,23514],counts=sourceMeshes.map(m=>m.geometry?.attributes?.position?.count).sort((a,b)=>a-b);
   if(counts.length!==5||counts.some((n,i)=>n!==expectedCounts[i]))return {eligible:false,reason:'Unverified five-mesh topology'};
   const hair=sourceMeshes.find(m=>m.geometry.attributes.position.count===23514);
@@ -88,7 +88,7 @@ export function validateNativeGroomRig(rig){
    const attrs=mesh.geometry.attributes,J=attrs.skinIndex,W=attrs.skinWeight;
    // These verified assets use one complete four-influence set. Fail closed on new sets.
    if(!J||!W||J.itemSize!==4||W.itemSize!==4||J.count!==W.count||W.count!==attrs.position.count||Object.keys(attrs).some(k=>/^(skinIndex|skinWeight|joints_|weights_)/i.test(k)&&k!=='skinIndex'&&k!=='skinWeight'))return {eligible:false,reason:'Unverified source influence attributes'};
-   const isHair=attrs.position.count===23514||crests.includes(mesh)||locks.includes(mesh);
+   const isHair=attrs.position.count===23514||crests.includes(mesh)||locks.includes(mesh)||!!mesh.userData?.dragonArmour;   // a dragon's own tail swings on the hair's joints
    const names=bones.map(b=>b.name).join('|');if(weightsKnown(mesh.geometry,J,W,isHair,names))continue;
    for(let i=0;i<W.count;i++)for(let c=0;c<4;c++){
     const weight=W.getComponent(i,c),index=J.getComponent(i,c);

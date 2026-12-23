@@ -121,7 +121,7 @@ export function pearlShade(THREE,look,value,own){
  const l=(c.r+c.g+c.b)/Math.max(.001,o.r+o.g+o.b);return Math.max(.80,Math.min(1.04,1+(l-1)*.5));
 }
 export function configureNativeCustomization({THREE,rig,horse,defaults}={}){
- if(!rig?.profile?.nativeRoster||!rig.skin||!horse)return null;
+ if(!rig?.profile?.nativeRoster||rig.profile.dragonLook||!rig.skin||!horse)return null;
  const profile=rig.profile,row=Array.isArray(defaults)?defaults:null;
  const colors=row?{body:row[5],mane:row[7]?.maneCol||row[6]}:profile.nativeRosterColors||{};
  const marks=row?.[7]||profile.nativeRosterMarks||{};
