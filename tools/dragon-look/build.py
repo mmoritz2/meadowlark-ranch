@@ -78,20 +78,6 @@ def coarse(p, i, grain):
     i = i[(i[:, 0] != i[:, 1]) & (i[:, 1] != i[:, 2]) & (i[:, 0] != i[:, 2])]; return i[np.unique(np.sort(np.c_[i.min(1)[:, None], i], 1), axis=0, return_index=True)[1]] if len(i) else i
 
 
-#: how far the stirrups hang outward to leave room for a shut wing behind the calf, and between which heights that grows (metres)
-STIRRUPS = (.080, 1.46, 1.12)
-
-
-def stirrups_out(H, HB, i, p):
-    """Both stirrups and their leathers, found by where they hang, swung outward: the shut wing lies between them and the ribs."""
-    if i not in (TACK, SADDLE): return p
-    isl = HB.islands(H.meshes[i]['indices'], len(p)); q = p.copy(); push, high, low = STIRRUPS
-    for k in np.unique(isl):
-        m = isl == k; v = p[m]
-        if np.abs(v[:, 0]).min() > .29 and v[:, 1].max() < 1.6 and v[:, 1].min() < 1.46 and v[:, 2].min() > .06 and v[:, 2].max() < .36: q[m, 0] += np.sign(v[:, 0]) * push * ss(high, low, v[:, 1])
-    return q
-
-
 def export(K, log=print):
     sys.path.insert(0, str(LOOK)); import importlib.util
     spec = importlib.util.spec_from_file_location('horse_look_build', LOOK / 'build.py'); HB = importlib.util.module_from_spec(spec); spec.loader.exec_module(HB); import bake
@@ -102,7 +88,7 @@ def export(K, log=print):
     def packed(v): s = max(np.abs(v).max(), 1e-9) / 32767; return dict(put(np.round(v / s).reshape(-1), '<i2'), scale=float(s))
     carried = B['field'].carried; op = carried['operators']; parts = carried['parts']; records = []; m = H.meshes[BODY]
     for i in (BODY, EYE, TACK, SADDLE):
-        c = parts[i]; p = b.skin if i == BODY else HB.follow(H, B, i) if i in (TACK, SADDLE) else B['base'][i]; p = stirrups_out(H, HB, i, p); n = b.normal if i == BODY else HB.smooth_normals(H, i, p)
+        c = parts[i]; p = b.skin if i == BODY else HB.follow(H, B, i) if i in (TACK, SADDLE) else B['base'][i]; n = b.normal if i == BODY else HB.smooth_normals(H, i, p)
         raw, nr = HB.to_raw(c['linear'], c['p'] - np.einsum('nij,nj->ni', c['linear'], H.meshes[i]['raw']), p, n); records.append(dict(meshIndex=i, name=H.meshes[i]['name'], vertexCount=len(p), positionDelta=packed(raw - H.meshes[i]['raw']), normalDelta=packed(nr - unit(H.meshes[i]['normal']))))
         if i == BODY: body_raw = raw
     i = H.softened; skin = dict(meshIndex=BODY, vertices=put(i, '<u2'), joints=put(m['joints'][i], '<u2'), weights=put(np.round(m['weights'][i] * 65535), '<u2'))

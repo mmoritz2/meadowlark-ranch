@@ -1,7 +1,7 @@
 /* Dragon identities stay in the save; only their rendered body changes. Both
  * creator rigs retain their skin weights, texture detail, clips and credits. */
 import {dressEuropeanDragon,dressDragonEyes} from './dragon-skin.js?v=creatures-1';
-import {dragonHorseProfile,configureDragonHorse} from './dragon-horse.js?v=dragon-horse-3';
+import {dragonHorseProfile,configureDragonHorse} from './dragon-horse.js?v=dragon-horse-4';
 export const DRAGON_VARIANTS=Object.freeze({
  frostdrake:  {name:'Rimefell Dragon', model:'european-dragon',theme:'ice',body:'#9fc8d7',accent:'#e5f3f3',look:{back:'#2f4653',belly:'#8f9da0',membrane:'#5d8496',light:'#8fc4dc',horn:'#7f98a3',eye:'#7fd0ee',glow:'#0a2c3a'}},
  emberdrake:  {name:'Cinderhorn Dragon',model:'european-dragon',theme:'fire',body:'#8b3021',accent:'#ed974d',look:{back:'#120807',light:'#d2542a',eye:'#ffab3c',glow:'#5a1402'}},

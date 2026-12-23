@@ -1,13 +1,16 @@
-"""Where the wings lie on the body: prints the tables WING_BODY and `way` of assets/leather-wings.js.
+"""Where the wings lie on the body: prints the tables WING_BODY.root and WING_SHUT.lie of assets/leather-wings.js.
 
-    python3 tools/dragon-look/wing_fit.py            (after the body's shape changed)
+    python3 tools/dragon-look/wing_fit.py            (after the body's shape or the room changed)
 
-The shut wing has to follow shoulder, ribs, flank and quarters. Its fingers are drawn here on the
-animal's own side as heights over the ground, and the skin itself says how far out they lie: like a
-strap pulled over it, touching where it bulges and sinking a little into the hollow of the flank.
+The shut wing is a broad fan on the animal's side, with the rider's lower leg behind it. It lies on a skin
+that is stretched over everything it must leave room for. That room was measured in the running game, in the
+wing's own frame, as pictures seen from the side (room.npz: how far out, in thousandths of a metre, one dot
+per centimetre): `body` the bare animal standing and in every gait, `tack` saddles, pads, girth and hanging
+stirrups, `leg` the rider's leg in the same moments. The stretched skin is then written down as smooth hills
+on a coarse net (a uniform cubic B-spline), which the game can ask for any place.
 """
-import sys, json
-import numpy as np
+import json, pathlib
+import numpy as np, cv2
 from body import *
 from preview import _raster
 
@@ -27,38 +30,6 @@ class Side:
         return (m[i, j] * (1 - u) + m[i + 1, j] * u) * (1 - v) + (m[i, j + 1] * (1 - u) + m[i + 1, j + 1] * u) * v
 
 
-def strap(x, z, give):
-    """The line pulled tight over the bulges x(z), then let into the hollows by `give`."""
-    o = np.argsort(z); hull = []
-    for q in zip(z[o], x[o]):
-        while len(hull) > 1 and (hull[-1][0] - hull[-2][0]) * (q[1] - hull[-2][1]) - (hull[-1][1] - hull[-2][1]) * (q[0] - hull[-2][0]) >= 0: hull.pop()
-        hull.append(q)
-    H = np.array(hull); t = np.interp(z, H[:, 0], H[:, 1]); return t + (np.maximum(x, t - .12) - t) * give
-
-
-#: the shut wing on the animal's side: the wrist, then for each finger (front edge of the open wing first, lowest when shut)
-#: heights at these places along the body, and where it ends; `clear` = from the skin to the middle of the finger
-SHUT = dict(                                                       # they end one after the other, or the bundle would look cut off like a book
-    ride=dict(z=[.60, .46, .32, .18, .02, -.20, -.45, -.70, -.95, -1.22], y=[[1.190, 1.112, 1.052, 1.022, 1.006, .988, .966, .942, .918, .890], [1.190, 1.140, 1.100, 1.076, 1.066, 1.055, 1.040, 1.016, .985, .950], [1.190, 1.172, 1.148, 1.130, 1.126, 1.128, 1.112, 1.072, 1.026, .98], [1.190, 1.200, 1.196, 1.182, 1.186, 1.202, 1.186, 1.138, 1.09, 1.04]], end=[-1.22, -1.03, -.82, -.60]),
-    fold=dict(z=[.56, .42, .28, .12, -.05, -.25, -.48, -.72, -.95, -1.22], y=[[1.200, 1.124, 1.066, 1.034, 1.012, .990, .966, .942, .918, .890], [1.200, 1.156, 1.122, 1.100, 1.084, 1.066, 1.042, 1.016, .985, .950], [1.200, 1.188, 1.176, 1.164, 1.156, 1.145, 1.116, 1.070, 1.026, .98], [1.200, 1.214, 1.226, 1.228, 1.232, 1.226, 1.192, 1.136, 1.09, 1.04]], end=[-1.22, -1.03, -.82, -.60]))
-CLEAR = [.034, .030, .028, .026]
-GIVE = lambda z: .30 + .55 * np.exp(-((z - .25) / .16) ** 2) + .45 * np.exp(-((z + .38) / .20) ** 2)       # it is let deepest into the hollow behind the elbow, where a rider's calf needs the room
-
-
-def ways(X, bulge=None):
-    """Four fingers of eight places each, from behind the wrist to the tip."""
-    out = {}
-    for name, p in SHUT.items():
-        rows = []
-        for f in range(4):
-            z = np.linspace(p['z'][0], p['end'][f], 60); y = np.interp(z, p['z'][::-1], p['y'][f][::-1]); y = np.convolve(np.pad(y, 6, 'edge'), np.ones(13) / 13, 'valid'); lie = lambda q: np.max([q(y + d, z) for d in (-.02, 0, .02)], 0); x = lie(X)
-            if bulge is not None: x = np.maximum(x, lie(bulge))
-            x[z < -.80] = np.interp(z[z < -.80], [-1.22, -1.0, -.80], [.165, .222, x[z >= -.80][-1]]); x = strap(x, z, GIVE(z)) + CLEAR[f]; x = np.convolve(np.pad(x, 4, 'edge'), np.ones(9) / 9, 'valid')
-            k = np.linspace(0, 59, 9).round().astype(int)[1:]; rows.append([[round(float(v), 3) for v in q] for q in np.stack([x, y, z], 1)[k]])
-        out[name] = rows
-    return out
-
-
 def rings(X, n=24, sink=.012):
     """The line on the skin where the wing's shoulder begins, when it is spread and when it is shut: 0 = in front, a quarter = on top."""
     out = {}
@@ -67,7 +38,46 @@ def rings(X, n=24, sink=.012):
     return out
 
 
+#: the net of the hills: lowest row, hindmost column, distance, rows, columns (WING_SHUT.lie)
+LOW, BACK, NET, ROWS, COLS = .70, -1.62, .12, 10, 22
+RY0, RZ0, RS = .60, -1.70, .01                                                # where room.npz begins, and its step
+CLEAR, SOFT = .012, .002                                                      # air over everything, a little more over cloth and leather
+PULL = dict(fold=0, pad=.24, ride=.20)                                        # over how long a way the skin sinks back to the ribs beside an empty stirrup, and beside a boot
+STATES = dict(fold=('body',), pad=('body', 'tack'), ride=('body', 'tack', 'leg'))
+
+
+def cloak(room, kinds, base=None, pull=0, rounds=6000):
+    """The stretched skin over the named things; `base` = the same over the bare animal, to which it clings where nothing is in the way."""
+    H, W = room['body'].shape; y, z = np.meshgrid(RY0 + RS * np.arange(H), RZ0 + RS * np.arange(W), indexing='ij'); O = np.zeros((H, W)); wide = lambda m, r: cv2.dilate(m.astype(np.float32), np.ones((2 * r + 1, 2 * r + 1), np.uint8))
+    for k in kinds: m = wide(room[k], 1); O = np.maximum(O, m + (0 if k == 'body' else SOFT) * (m > 0))
+    O = np.where(O > 0, O + CLEAR, 0); rear = .285 - .02 * np.clip((-1.05 - z) / .35, 0, 1); O = np.where((z < -.98) & (y > .7), np.maximum(O, rear), O)       # behind the thigh the tips draw in, but leave the swinging tail its room
+    if base is not None: O = np.maximum(O, base)
+    F = np.maximum(O, .30)
+    for s in (8, 4, 2, 1):                                                     # from coarse to fine
+        h, w = H // s, W // s; o = -cv2.resize(cv2.erode((-O).astype(np.float32), np.ones((s, s), np.uint8)), (w, h), interpolation=cv2.INTER_NEAREST) if s > 1 else O
+        f = np.maximum(cv2.resize(F.astype(np.float32), (w, h)), o); under = None if base is None else cv2.resize(base.astype(np.float32), (w, h))
+        for _ in range(rounds // (s if s < 4 else 1) // 2):
+            a = np.pad(f, 1, 'edge'); mean = (a[2:, 1:-1] + a[:-2, 1:-1] + a[1:-1, 2:] + a[1:-1, :-2]) / 4; f = np.maximum(o, mean - (.00002 * s * s * mean if base is None else .25 * (RS * s / pull) ** 2 * (mean - under)))
+        F = cv2.resize(f, (W, H))
+    F = np.maximum(F, O); G = cv2.GaussianBlur(F.astype(np.float32), (0, 0), 4.5); return F, G + np.maximum(0, cv2.GaussianBlur(np.maximum(0, F - G).astype(np.float32), (0, 0), 6) * 2), O
+
+
+def hills(G, O):
+    """The same surface as heights on the net, nowhere under the room `O`."""
+    def basis(v, o, n):
+        f = (v - o) / NET; i = np.clip(np.floor(f).astype(int), 0, n - 1); t = f - i; w = np.stack([(1 - t) ** 3, 3 * t ** 3 - 6 * t * t + 4, -3 * t ** 3 + 3 * t * t + 3 * t + 1, t ** 3], 1) / 6; M = np.zeros((len(v), n))
+        for k in range(4): np.add.at(M, (np.arange(len(v)), np.clip(i + k - 1, 0, n - 1)), w[:, k])
+        return M
+    Y, Z = RY0 + RS * np.arange(G.shape[0]), RZ0 + RS * np.arange(G.shape[1]); r, c = (Y > .84) & (Y < 1.68) & (np.arange(len(Y)) % 2 == 0), (Z > -1.50) & (Z < .80) & (np.arange(len(Z)) % 2 == 0); A = np.kron(basis(Y[r], LOW, ROWS), basis(Z[c], BACK, COLS))
+    F, O = G[np.ix_(r, c)].reshape(-1), O[np.ix_(r, c)].reshape(-1); y, z = np.meshgrid(Y[r], Z[c], indexing='ij'); care = ((y < 1.50) | (z < 0)).reshape(-1); w, want = np.ones(len(F)), F.copy()
+    for _ in range(14):
+        q = np.linalg.solve((A * w[:, None]).T @ A + 1e-3 * np.eye(A.shape[1]), (A * w[:, None]).T @ want); S = A @ q; bad = care & (S < O - .001); w[bad] *= 2.2; want = np.where(bad, np.maximum(want, O + .002), want)
+    return np.round(q * 1000).astype(int).tolist(), float((O - S)[care].max())
+
+
 if __name__ == '__main__':
-    b = Body(); I = b.I[(b.part[b.I] == 0).all(1)]; X = Side(side(b.skin, I)); W = ways(X)
-    for k, v in W.items(): print(k, 'way:' + json.dumps(v).replace(' ', '').replace('0.', '.'))
+    b = Body(); I = b.I[(b.part[b.I] == 0).all(1)]; X = Side(side(b.skin, I))
     for k, v in rings(X).items(): print(k, json.dumps(v).replace(' ', '').replace('0.', '.'))
+    room = {k: v / 1000 for k, v in np.load(pathlib.Path(__file__).with_name('room.npz')).items()}; base = None
+    for k, kinds in STATES.items():
+        F, G, O = cloak(room, kinds, base, PULL[k]); base = F if base is None else base; t, under = hills(G, O); print(f'{k}:' + json.dumps(t).replace(' ', ''), f'  // under the room by {under * 1000:.1f} mm at most')

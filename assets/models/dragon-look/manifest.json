@@ -5,7 +5,7 @@
  "dependsOn": "WildMesh 3D horse mesh, skeleton, weights, eyes and tack, CC BY-NC 4.0 (to be replaced; every dragon part is placed by landmarks and can be drawn again on another horse body)",
  "sourceSha256": "b188f5ea0c985c673c678daebf5e36daa1147a18693cec15ecc1bca439740a07",
  "file": "./models/dragon-look/dragon-horse.bin",
- "sha256": "75856a7ff46430744830d280873b231b7bc9049ff287aef862ee0caff952acd4",
+ "sha256": "8abb3cb2e88d8a23f87fc9b708f609944dfc9f5ede1a40806428622168e3704d",
  "byteLength": 3076780,
  "meshes": [
   {
@@ -45,7 +45,7 @@
    "positionDelta": {
     "byteOffset": 218248,
     "count": 41685,
-    "scale": 0.00036422219087806843
+    "scale": 0.00024167085475867823
    },
    "normalDelta": {
     "byteOffset": 301620,

@@ -1,28 +1,41 @@
 /* Leather wings for the horse-shaped dragons.
  *
  * Built like a bat's: a strong scaled arm (shoulder, elbow, wrist) that grows out of the shoulder muscle beside the
- * withers, a thumb claw where it bends, four long fingers and thick skin between them. Shut without a saddle it folds
- * into a Z: the upper arm back along the ribs, the forearm forward and down to the wrist at the shoulder, and from the
- * wrist the fingers close like an umbrella and lie back over ribs, flank and quarters. With a saddle there is no room
- * for the elbow behind the withers: the arm then comes down the shoulder in front of the pad, and the closed fingers
- * pass between the ribs and the rider's calf, so that her whole lower leg stays in front of them.
+ * withers, a thumb claw where it bends, four long fingers and thick skin between them. Shut it folds into a Z and lies
+ * on the animal's side like a cloak: the upper arm back along the ribs under the edge of the saddle pad, the forearm
+ * forward and down to the wrist beside the chest, and from the wrist the fingers sweep back over ribs, flank and thigh
+ * as a half-open fan, the lowest along the belly, the highest up to the croup, with broad soft panels between them.
+ * With somebody in the saddle it lies outside her lower leg.
  *
  * All places are metres on the standing dragon (+x out from its left side, +y up, +z forward, 0 on the ground under
- * the saddle), so another horse body needs only other numbers in WING_POSES and WING_BODY; tools/dragon-look/wing_fit.py
- * measures them on its skin. A wing is one mesh; both wings share one geometry and the right one is mirrored. The shape
+ * the saddle), so another horse body needs only other numbers in WING_SHUT, WING_POSES and WING_BODY;
+ * tools/dragon-look/wing_fit.py measures them on its skin. A wing is one mesh; both wings share one geometry and the right one is mirrored. The shape
  * is worked out here on the processor, so the sun's shadow, the light through the skin and the picture always agree. */
 const TAU=Math.PI*2,clamp01=v=>v<0?0:v>1?1:v,mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{const t=clamp01((x-a)/(b-a));return t*t*(3-2*t);};
 export const WING_KIND={hide:0,horn:1,plate:2,web:3,spike:4,shield:5,bone:8};
 
-/* at: shoulder, elbow, wrist; face: which way the upper side of the wing looks.
-   Shut: way = the line every finger follows from the wrist to its tip (first = front edge of the open wing, the lowest of
-   the shut one); roll: how deep the skin's folds stand out; flat: where along the bundle a leg presses them flat, how wide
-   and how much. Open: tips: where the fingers end; bow: how far each finger bends out of its straight line, along the face
-   and, in the plane of the wing, toward the finger behind it; deep: how thick the skin is; sag, scallop: its belly and hem. */
+/* The shut wing, seen from the side: [height, place along the body]. arm: shoulder, elbow, wrist; finger: where each goes
+   from the wrist to its tip (first = front edge of the open wing, the lowest of the shut one); top: the upper edge of the
+   last panel, on its way from the upper arm (at `from`: 0 the shoulder, 1 the elbow; the second number with a rider's calf
+   before it) to the tip of the highest finger, and how far out it lies; dip: how far the upper arm sags. How far out all of it lies is told by `lie`: a skin
+   stretched over everything it must leave room for, as smooth hills on a net of `step` metres (thousandths of a metre, row
+   by row upward from `low`, in each row forward from `back`): fold = the bare animal in every gait, pad = saddle, pad and
+   hanging stirrups as well, ride = the rider's leg too. */
+export const WING_SHUT={
+ fold:{"shoulder":[.19,1.56,.43],"arm":[[1.42,-.3],[1.105,.585]],"finger":[[[1.015,.4],[.958,.15],[.925,-.15],[.905,-.5],[.905,-.85],[.93,-1.28]],[[1.075,.38],[1.07,.1],[1.07,-.2],[1.075,-.6],[1.095,-1.0],[1.125,-1.5]],[[1.13,.38],[1.175,.1],[1.23,-.2],[1.29,-.6],[1.335,-1.0],[1.365,-1.56]],[[1.17,.4],[1.285,.12],[1.385,-.18],[1.495,-.55],[1.565,-.95],[1.6,-1.42]]],"dip":.02,"from":[.62,.62],"top":[[1.555,-.45,.325],[1.625,-.72,.297],[1.65,-1.02,.272]]},
+ tack:{"shoulder":[.196,1.565,.455],"arm":[[1.315,-.16],[1.1,.59]],"finger":[[[1.015,.4],[.958,.15],[.925,-.15],[.905,-.5],[.905,-.85],[.93,-1.28]],[[1.075,.38],[1.07,.1],[1.07,-.2],[1.075,-.6],[1.095,-1.0],[1.125,-1.5]],[[1.13,.38],[1.175,.1],[1.23,-.2],[1.29,-.6],[1.335,-1.0],[1.365,-1.56]],[[1.17,.4],[1.285,.12],[1.385,-.18],[1.495,-.55],[1.565,-.95],[1.6,-1.42]]],"dip":.045,"from":[.6,.86],"top":[[1.505,-.32,.418],[1.612,-.64,.328],[1.65,-1.02,.272]]},
+ lie:{low:.70,back:-1.62,step:.12,row:22,
+  fold:[24,155,215,203,212,221,218,166,158,200,241,238,237,268,254,219,250,276,272,215,161,33,204,287,269,283,289,303,314,337,344,341,333,331,328,317,314,314,304,296,290,290,292,246,267,261,269,275,287,300,320,329,337,340,339,334,330,329,321,311,310,309,306,289,280,271,236,271,270,280,291,311,332,391,392,373,356,350,349,339,334,321,321,320,330,320,270,330,247,268,270,280,292,311,336,385,404,398,368,363,364,386,355,328,318,312,318,309,279,292,243,269,270,280,291,310,331,364,371,393,378,363,396,403,366,326,320,310,325,296,283,263,239,270,268,279,288,308,320,372,364,363,362,357,368,355,337,323,309,302,297,285,279,261,252,265,270,275,287,297,318,330,360,395,338,350,333,337,324,312,302,294,285,279,270,260,255,270,267,276,283,295,307,317,328,317,345,327,334,319,312,305,295,287,281,272,269,271,66,277,262,268,275,286,289,324,320,384,295,329,290,315,306,290,287,280,270,265,273,79],
+  pad:[19,141,223,213,220,231,230,133,181,241,260,237,213,241,269,357,276,245,232,238,175,33,185,298,280,295,300,315,323,357,353,352,350,357,363,367,366,365,362,339,328,305,312,249,278,272,280,286,298,310,331,331,349,354,357,356,361,370,405,428,395,356,325,310,290,299,241,281,280,292,300,322,334,395,386,379,368,384,373,426,381,691,467,355,347,306,311,238,255,278,281,290,302,320,343,378,408,392,383,395,383,431,407,532,460,351,347,305,308,247,254,278,281,290,302,319,338,365,378,385,399,410,444,432,449,464,366,374,323,316,289,303,247,280,279,290,299,316,331,359,367,410,415,423,459,456,536,397,412,335,330,299,298,262,259,275,279,287,296,312,321,348,346,401,398,470,543,401,419,428,364,350,303,305,280,294,244,283,276,288,295,305,322,328,359,346,363,402,379,423,389,334,334,307,316,286,289,278,56,268,278,277,287,300,300,333,292,395,419,312,447,244,335,465,349,360,262,297,281,84],
+  ride:[19,140,220,210,218,228,227,144,171,231,246,234,161,363,792,326,-83,138,254,230,173,34,184,295,277,291,297,312,321,351,352,350,349,357,365,374,254,390,406,352,318,305,304,258,275,269,277,283,295,308,328,331,346,351,355,353,367,378,563,417,374,348,330,304,291,279,240,278,277,289,298,319,334,393,389,377,370,379,387,427,462,643,537,373,347,308,306,247,253,275,278,287,300,317,342,378,409,392,382,387,391,419,452,472,560,377,344,312,298,275,251,275,278,288,299,317,337,366,377,384,401,409,448,430,453,456,364,373,332,311,293,278,244,277,276,287,297,313,330,359,367,408,413,426,450,460,526,457,427,347,327,301,292,268,255,272,276,284,292,310,317,349,338,409,394,475,536,420,379,518,382,343,315,296,286,261,242,280,273,284,292,302,320,322,360,334,356,397,383,407,442,433,421,320,313,287,286,270,55,266,275,274,283,298,292,337,273,414,418,297,402,310,158,381,199,332,287,282,286,81]},
+};
+/* The spread wing. at: shoulder, elbow, wrist; face: which way its upper side looks; tips: where the fingers end; bow: how
+   far each finger bends out of its straight line, along the face and, in the plane of the wing, toward the finger behind
+   it; deep: how thick the skin is; sag, scallop: its belly and hem; drawn: where the fingers draw in to on the way up in
+   flight, and how long they look then, free and ridden. */
 export const WING_POSES={
- fold:{at:[[.190,1.560,.430],[.366,1.455,-.050],[.344,1.200,.560]],way:[[[.331,1.101,.349],[.305,1.036,.107],[.313,1.007,-.104],[.283,.98,-.345],[.348,.958,-.556],[.35,.937,-.767],[.273,.912,-1.009],[.21,.895,-1.22]],[[.332,1.147,.371],[.319,1.107,.156],[.351,1.086,-.033],[.315,1.066,-.248],[.325,1.046,-.437],[.375,1.026,-.626],[.341,1.0,-.841],[.26,.98,-1.03]],[[.334,1.186,.396],[.321,1.171,.209],[.365,1.161,.045],[.379,1.151,-.142],[.334,1.137,-.305],[.359,1.115,-.469],[.399,1.082,-.656],[.377,1.058,-.82]],[[.334,1.213,.422],[.318,1.224,.265],[.351,1.228,.127],[.392,1.23,-.03],[.393,1.228,-.167],[.355,1.217,-.305],[.373,1.193,-.462],[.404,1.171,-.6]]],face:[1,-.06,.02],roll:.044},
- ride:{at:[[.196,1.565,.470],[.330,1.390,.520],[.346,1.190,.600]],way:[[[.335,1.087,.384],[.297,1.021,.137],[.31,.998,-.079],[.279,.977,-.325],[.34,.957,-.541],[.351,.937,-.757],[.274,.912,-1.004],[.211,.895,-1.22]],[[.334,1.128,.407],[.312,1.082,.186],[.344,1.065,-.008],[.315,1.053,-.229],[.319,1.041,-.422],[.373,1.024,-.616],[.342,.999,-.837],[.26,.98,-1.03]],[[.335,1.166,.432],[.316,1.14,.239],[.349,1.128,.071],[.37,1.127,-.122],[.33,1.122,-.291],[.35,1.107,-.459],[.398,1.079,-.652],[.377,1.057,-.82]],[[.336,1.197,.458],[.321,1.192,.295],[.332,1.185,.153],[.383,1.189,-.01],[.389,1.197,-.153],[.354,1.196,-.295],[.368,1.181,-.458],[.403,1.164,-.6]]],face:[1,-.06,.03],roll:.044,flat:[.250,.125,.96]},
- open:{at:[[.165,1.490,.390],[.810,1.880,.345],[1.620,1.985,.610]],tips:[[3.060,1.640,-.060],[2.800,1.560,-.920],[2.120,1.580,-1.230],[1.330,1.640,-1.060]],face:[-.10,1,-.06],bow:[.150,.060],deep:[.0060,.0036],sag:-.085,scallop:.17},
+ open:{at:[[.165,1.490,.390],[.810,1.880,.345],[1.620,1.985,.610]],tips:[[3.060,1.640,-.060],[2.800,1.560,-.920],[2.120,1.580,-1.230],[1.330,1.640,-1.060]],face:[-.10,1,-.06],bow:[.150,.060],deep:[.0060,.0036],sag:-.085,scallop:.17,
+  drawn:{dir:[[[-.074,-.1684,-.9829],[-.0523,-.1369,-.9892],[.0238,-.1023,-.9945],[.0516,-.025,-.9984]],[[-.073,-.1596,-.9845],[-.0523,-.1276,-.9904],[.0217,-.0932,-.9954],[.0474,-.0216,-.9986]]],len:[[1.8109,1.6073,1.3877,1.1619],[1.8487,1.6457,1.4266,1.2016]]}},
 };
 /* Where the wing grows out of the body. root: a ring on the skin round the shoulder of the spread and of the shut wing,
    starting in front, a quarter on is the top; skin: the line on the ribs where the wing's skin is fastened, from behind the
@@ -33,16 +46,9 @@ export const WING_BODY={
  skin:{free:[[.255,1.500,.270],[.262,1.420,.215],[.272,1.340,.150],[.290,1.270,.070]],ride:[[.258,1.480,.330],[.264,1.430,.345],[.268,1.380,.366],[.270,1.330,.390]]},
 };
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],len=a=>Math.hypot(a[0],a[1],a[2]),unit=a=>{const l=len(a)||1;return [a[0]/l,a[1]/l,a[2]/l];},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-function bones(p){const [s,e,w]=p.at,tips=p.tips||p.way.map(q=>q[q.length-1]),v=[sub(e,s),sub(w,e),...tips.map(t=>sub(t,w))],dir=v.map(unit),face=unit(p.face);return {...p,root:s,dir,len:v.map(len),face,lay:p.way&&p.way.map((q,f)=>lay([w,...q],dir[f+2],face))};}
-/* A shut finger's way as steps beside its straight line: outward, up, along. */
-function lay(Q,D,face){
- const n=Q.length,P=[];for(let i=0;i<n-1;i++)for(let k=0;k<10;k++){const t=k/10,a=Q[Math.max(0,i-1)],b=Q[i],c=Q[i+1],d=Q[Math.min(n-1,i+2)];P.push([0,1,2].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)));}P.push(Q[n-1]);
- const s=[0];for(let i=1;i<P.length;i++)s.push(s[i-1]+len(sub(P[i],P[i-1])));const whole=s[s.length-1],l=len(sub(Q[n-1],Q[0])),b=unit(sub(face,D.map(v=>v*dot(face,D)))),g=cross(b,D),out=[];
- for(let i=0,k=0;i<FS;i++){const v=i/(FS-1),w=v*whole;while(k<P.length-2&&s[k+1]<w)k++;const u=clamp01((w-s[k])/(s[k+1]-s[k]||1)),p=sub([0,1,2].map(j=>mix(P[k][j],P[k+1][j],u)),Q[0]);out.push([dot(p,b),dot(p,g),dot(p,D)-v*l]);}
- return out;
-}
+function bones(at,tips,face){const [s,e,w]=at,v=[sub(e,s),sub(w,e),...tips.map(t=>sub(t,w))];return {root:s,dir:v.map(unit),len:v.map(len),face:unit(face)};}
 const SEG=33,FS=17;                                                          // samples of the arm's and the fingers' lines
-const POSE=Object.fromEntries(Object.entries(WING_POSES).map(([k,p])=>[k,bones(p)]));
+const OPEN={...WING_POSES.open,...bones(WING_POSES.open.at,WING_POSES.open.tips,WING_POSES.open.face)};
 function swing(a,b,t){let d=Math.max(-1,Math.min(1,dot(a,b)));if(d>.9995)return unit([mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)]);const h=Math.acos(d),k=1/Math.sin(h),u=Math.sin((1-t)*h)*k,v=Math.sin(t*h)*k;return [a[0]*u+b[0]*v,a[1]*u+b[1]*v,a[2]*u+b[2]*v];}
 const rollZ=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return [v[0]*c-v[1]*s,v[0]*s+v[1]*c,v[2]];};
 const yawY=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return [v[0]*c-v[2]*s,v[1],v[2]*c+v[0]*s];};
@@ -54,7 +60,50 @@ const ROOT=.34,ARMV=[.20,.80];                                               // 
 const OPEN_ARM=1.30;                                                         // metres from there to the knuckle on the spread wing
 const short=s=>s>1.9?1.9+(s-1.9)*.62:s;                                      // the palm is a knuckle, not a sausage
 const table=(T,x,c)=>{if(x<=T[0][0])return T[0][c];for(let i=1;i<T.length;i++)if(x<=T[i][0]){const a=T[i-1],b=T[i],u=(x-a[0])/(b[0]-a[0]);return mix(a[c],b[c],u*u*(3-2*u)*.5+u*.5);}return T[T.length-1][c];};
-const DETAIL={near:{root:8,arm:26,around:18,finger:12,ring:7,across:13,along:13,spikes:true},middle:{root:5,arm:15,around:9,finger:7,ring:5,across:7,along:7,spikes:true},far:{root:3,arm:8,around:6,finger:4,ring:3,across:3,along:4,spikes:false}};
+const DETAIL={near:{root:8,arm:26,around:18,finger:14,ring:7,across:13,along:15,spikes:true},middle:{root:5,arm:15,around:9,finger:7,ring:5,across:7,along:7,spikes:true},far:{root:3,arm:8,around:6,finger:4,ring:3,across:3,along:4,spikes:false}};
+
+/* Over an empty stirrup or a boot the skin stands well clear of it, and the fingers sink into that room: how far, in finger thicknesses. */
+const sunk=(k,f,v)=>f&&k!=='fold'?.62*smooth(.05,.15,v)*(1-smooth(.36,.60,v)):0;
+const fingerR=(f,v)=>[.0400,.0290,.0260,.0240][f]*Math.pow(1-v*.985,f?.62:.80)+.0008;
+
+/* Between the wrist and the ribs the fingers of the shut wing lie flat on a rider's foot. */
+const fingerFlat=v=>mix(.55,1,smooth(.22,.50,v));
+
+/* ---- the shut wing on the animal's side ---------------------------------------------------------- */
+/** How far out it lies (T: one of WING_SHUT.lie) at a height and a place along the body. */
+export function wingLies(T,y,z){
+ const {low,back,step,row}=WING_SHUT.lie,rows=T.length/row,f=(y-low)/step,g=(z-back)/step,i=Math.floor(f),j=Math.floor(g),hill=t=>[(1-t)**3,3*t**3-6*t*t+4,-3*t**3+3*t*t+3*t+1,t**3],a=hill(f-i),b=hill(g-j);let s=0;
+ for(let r=0;r<4;r++)for(let c=0;c<4;c++)s+=a[r]*b[c]*T[Math.max(0,Math.min(rows-1,i+r-1))*row+Math.max(0,Math.min(row-1,j+c-1))];return s/36000;
+}
+/* A smooth line through places seen from the side, as `n` points equally far apart. */
+function along_(Q,n){
+ const P=[],m=Q.length;for(let i=0;i<m-1;i++)for(let k=0;k<12;k++){const t=k/12,a=Q[Math.max(0,i-1)],b=Q[i],c=Q[i+1],d=Q[Math.min(m-1,i+2)];P.push(a.map((_,j)=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)));}P.push(Q[m-1]);
+ const s=[0];for(let i=1;i<P.length;i++)s.push(s[i-1]+Math.hypot(...P[i].map((v,j)=>v-P[i-1][j])));const out=[];for(let i=0,k=0;i<n;i++){const w=i/(n-1)*s[P.length-1];while(k<P.length-2&&s[k+1]<w)k++;const u=clamp01((w-s[k])/(s[k+1]-s[k]||1));out.push(P[k].map((v,j)=>mix(v,P[k+1][j],u)));}return out;
+}
+/* How far one panel of the shut wing stands out at u (0 its lower finger, 1 its upper one), v (from the wrist to the hem):
+   soft folds that fan out from the wrist. */
+function panelFold(Q,u,v){
+ if(Q===4)return .012*Math.sin(Math.PI*u)*(.5+.5*Math.cos(TAU*(v*2.6+.1)));
+ const p=u*([1.9,2.2,2.0,1.5][Q]+.25*Math.sin(v*4+Q))+[.35,.10,.55,.30][Q]+.10*Math.sin(v*6.3+Q*1.9);
+ return [.021,.022,.020,.014][Q]*smooth(.06,.45,v)*(1-.35*smooth(.75,1,v))*Math.pow(.5+.5*Math.cos(TAU*p),1.25)*Math.min(1,2.2*Math.sin(Math.PI*u));
+}
+const TOP=17,ARM_FLAT=.56;                                                    // shut, the arm lies flat on what is under it
+const onArm=(S,E,W,dir,L,s,k)=>s<=1?S[k]+dir[0][k]*L[0]*s:s<=2?E[k]+dir[1][k]*L[1]*(s-1):W[k]+dir[1][k]*L[1]*(s-2),ELBOW=.17;
+/* What every part of the shut wing adds to straight bones, for the three states of the animal's back. */
+const SHUT=Object.fromEntries(['fold','pad','ride'].map(k=>{
+ const T=k==='fold'?WING_SHUT.fold:WING_SHUT.tack,hill=WING_SHUT.lie[k],X=(y,z)=>wingLies(hill,y,z),[e,w]=T.arm,S=T.shoulder,E=[X(...e)+.046,...e],W=[X(...w)+.046,...w],ways=T.finger.map((q,f)=>along_([w,...q],FS).map(([y,z],i)=>{const v=i/(FS-1);return [mix(W[0],X(y,z)+fingerR(f,v)*(.92-sunk(k,f,v))+(f?.004:.011),smooth(0,.12,v)),y,z];}));
+ const p=bones([S,E,W],ways.map(q=>q[FS-1]),[1,-.06,.03]),lay=ways.map((Q,f)=>{const D=p.dir[f+2],l=p.len[f+2],b=unit(sub(p.face,D.map(v=>v*dot(p.face,D)))),g=cross(b,D);return Q.map((q,i)=>{const d=sub(q,W);return [dot(d,b),dot(d,g),dot(d,D)-i/(FS-1)*l];});});
+ // The arm rests on the same hills; its first third belongs to the shoulder.
+ const arm=new Float64Array(SEG*3),point=[];for(let i=0;i<SEG;i++){const s=-.10+2.22*i/(SEG-1),[x,y0,z]=[0,1,2].map(j=>(onArm(S,E,W,p.dir,p.len,s-ELBOW,j)+2*onArm(S,E,W,p.dir,p.len,s,j)+onArm(S,E,W,p.dir,p.len,s+ELBOW,j))*.25),dip=-T.dip*smooth(0,.32,s)*(1-smooth(.55,1,s)),y=y0+dip;arm[i*3]=(X(y,z)+table(ARM,s,2)*ARM_FLAT+.006-x)*(k==='fold'?smooth(.20,.70,s):smooth(.02,.32,s));arm[i*3+1]=dip;point.push([x+arm[i*3],y,z]);}
+ // The upper edge of the last panel leaves the upper arm at `from` (behind a rider's calf), is tucked against pad and croup, and ends at the highest fingertip: steps beside the straight line.
+ const from=k==='ride'?T.from[1]:T.from[0],tip=ways[3][FS-1],f0=(from+.10)/2.22*(SEG-1),i0=Math.floor(f0),F=point[i0].map((v,j)=>mix(v,point[i0+1][j],f0-i0)),top=along_([[F[1],F[2],F[0]],...T.top,[tip[1],tip[2],tip[0]]],TOP).map(([y,z,x],i)=>{const t=i/(TOP-1);return [x-mix(F[0],tip[0],t),y-mix(F[1],tip[1],t),z-mix(F[2],tip[2],t)];});
+ return [k,{...p,lay,arm,top,from,X}];}));
+const BLEND={key:'',ride:0,leg:0};
+/* The shut wing between the three states: `room` = a saddle is on or somebody rides, `leg` = there is a rider's leg. */
+function rest(room,leg){
+ const key=room.toFixed(4)+leg.toFixed(4);if(BLEND.key===key)return BLEND;const w=[1-room,room*(1-leg),room*leg],P=[SHUT.fold,SHUT.pad,SHUT.ride],sum=f=>w[0]*f(P[0])+w[1]*f(P[1])+w[2]*f(P[2]),v3=f=>[0,1,2].map(k=>sum(p=>f(p)[k]));
+ return Object.assign(BLEND,{key,w,root:v3(p=>p.root),face:unit(v3(p=>p.face)),dir:[0,1,2,3,4,5].map(j=>unit(v3(p=>p.dir[j]))),len:[0,1,2,3,4,5].map(j=>sum(p=>p.len[j])),lay:[0,1,2,3].map(f=>Array.from({length:FS},(_,i)=>v3(p=>p.lay[f][i]))),arm:SHUT.fold.arm.map((_,i)=>sum(p=>p.arm[i])),top:Array.from({length:TOP},(_,i)=>v3(p=>p.top[i])),from:sum(p=>p.from)});
+}
 
 /* The mesh of one (left) wing without a picture library: index, what every point is made of, and solve(pose). */
 export function leatherWingShape(detail='near'){
@@ -91,13 +140,13 @@ export function leatherWingShape(detail='near'){
   tuck=0;
  }
  for(let f=0;f<4;f++){                                                        // the fingers, with their joints and bare tips
-  const r0=[.0400,.0290,.0260,.0240][f],last=d.finger-1,ring_=(r,claw)=>{const v=r/last,knot=.0045*(Math.exp(-(((v-.36)/.035)**2))+Math.exp(-(((v-.68)/.035)**2))),R=r0*Math.pow(1-v*.985,f?.62:.80)+knot+.0008;for(let c=0;c<d.ring;c++){const th=c/d.ring*TAU;point(claw?WING_KIND.horn:WING_KIND.bone,claw?(r===last?1:.35):.10+.72*v,c/d.ring,.4+.11*f,-1,-1);solid(1+f,v,Math.cos(th)*R*.92,Math.sin(th)*R*1.12,0,Math.cos(th),Math.sin(th),0);}};
+  const last=d.finger-1,ring_=(r,claw)=>{const v=r/last,knot=.0045*(Math.exp(-(((v-.36)/.035)**2))+Math.exp(-(((v-.68)/.035)**2))),R=fingerR(f,v)+knot;for(let c=0;c<d.ring;c++){const th=c/d.ring*TAU;point(claw?WING_KIND.horn:WING_KIND.bone,claw?(r===last?1:.35):.10+.72*v,c/d.ring,.4+.11*f,-1,-1);solid(1+f,v,Math.cos(th)*R*.92,Math.sin(th)*R*1.12,0,Math.cos(th),Math.sin(th),0);}};
   let at=n;for(let r=0;r<last;r++)ring_(r,false);ring(last,d.ring,at);at=n;ring_(last-1,true);ring_(last,true);ring(2,d.ring,at);   // the claw has points of its own: what it is made of may not blend
  }
  /* The skin. Sheet 0..2 lie between neighbouring fingers, 3 between the last finger, the arm and the ribs, 4 in the
     bend in front of the elbow. Each has an upper and a lower face and a closed rim. */
  for(let q=0;q<5;q++){
-  const R=q===4?Math.max(3,d.along-4):q===3?d.along+4:d.along,C=q===3?Math.round(d.across*1.2):q===4?Math.max(3,d.across-4):d.across,top=n;
+  const R=q===4?Math.max(5,d.along-4):q===3?d.along+4:d.along,C=q===3?Math.round(d.across*1.2):q===4?Math.max(3,d.across-4):d.across,top=n;
   const skin=(r,c)=>point(WING_KIND.web,r/(R-1),c/(C-1),.13+q*.19);
   for(let r=0;r<R;r++)for(let c=0;c<C;c++)skin(r,c);
   const low=n;for(let r=0;r<R;r++)for(let c=0;c<C;c++)skin(r,c);
@@ -123,58 +172,75 @@ export function leatherWingShape(detail='near'){
    const k=(r*AR+c)*3,e=(r*AR+(c+1)%AR)*3,w=(r*AR+(c+AR-1)%AR)*3,f=((r+1)*AR+c)*3,g=(Math.max(0,r-1)*AR+c)*3,ax=P[e]-P[w],ay=P[e+1]-P[w+1],az=P[e+2]-P[w+2],bx=P[f]-P[g],by=P[f+1]-P[g+1],bz=P[f+2]-P[g+2];
    let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const n=-1/(Math.sqrt(x*x+y*y+z*z)||1);x*=n;y*=n;z*=n;if(r===ROWS){x=mix(x,N[k],.5);y=mix(y,N[k+1],.5);z=mix(z,N[k+2],.5);}N[k]=x;N[k+1]=y;N[k+2]=z;}
  }
- /* pose: open 0..1, ride 0..1 (somebody in the saddle), lift/fold: the beat, see `leatherWingPose`. */
+ /* The panels of the shut wing: every point of them is lifted to the hills of the animal's side, in soft folds that fan out
+    from the wrist, and hangs a little over the finger below. Worked out once for each state of the back. */
+ let lain=null;const lay={key:'',list:null};
+ function bake(){
+  const P=new Float32Array(n*3),N=new Float32Array(n*3),fine=d.across>9?1:d.across>5?.6:0;
+  lain=['fold','pad','ride'].map((k,j)=>{const X=SHUT[k].X,out=sheets.map(q=>new Float64Array(q.R*q.C*2));
+   // How far a place is from the arm's lower edge, seen from the side: under the arm the panels lie flat.
+   const free=(y,z)=>{let m=9;for(let i=14;i<SEG;i++)m=Math.min(m,Math.hypot(line[i*12+1]-y,line[i*12+2]-z)-table(ARM,-.10+2.22*i/(SEG-1),1)*.9);return m;};
+   let foot=0;solve({open:0,ride:j?1:0,leg:j===2?1:0,probe(Q,r,c,u,v,g,i){
+    // A panel hangs over the finger below it like a lip and tucks under the one above; the last one also against pad and croup.
+    const C=sheets[Q].C,o=(r*C+c)*2,x=g[i],y=g[i+1],z=g[i+2];if(!c){foot=y;if(Q&&Q<4&&C>3)out[Q][o]=-.9*fingerR(Q,v)*smooth(0,.07,v)*(1-smooth(.84,.96,v));}if(!c||c===C-1&&Q<4)return;
+    const R=Q<4?fingerR(Q,v):0,clear=Q<4?smooth(-.005,.055,free(y,z)):1,front=Q&&Q<4?(R+.004)*(.93+1.12*fingerFlat(v)-sunk(k,Q,v))+.010+.006*smooth(0,.10,v)*(1-smooth(.22,.45,v)):0,down=y-foot+(R+.006)*1.15,over=front&&C>3?smooth(0,.07,v)*(1-smooth(.84,.96,v))*smooth(-.085,.02,free(c===1?y-down:y,z)):0,dy=c===1?-over*down:0,rise=y-foot,deep=Math.max(clear*fine*panelFold(Q,u,v),over&&over*(c===1?front*.68:front*(1-smooth(1.6*R,5*R,rise))));
+    const w=Q===4?smooth(0,.25,u)*smooth(0,.30,1-v)*smooth(0,.12,v):Math.max(smooth(0,.20,Math.min(u,1-u)),c===1?over:0);
+    out[Q][o]=(Math.max(X(y+dy,z),over?X(foot,z):0)+(C>9?.010:.028)+deep-x)*w;out[Q][o+1]=dy;}},P,N);return out;});
+ }
+ function lifts(R0){
+  if(lay.key!==R0.key){lay.key=R0.key;lay.list=sheets.map((_,q)=>lain[0][q].map((_,i)=>R0.w[0]*lain[0][q][i]+R0.w[1]*lain[1][q][i]+R0.w[2]*lain[2][q][i]));}return lay.list;
+ }
+ /* pose: open 0..1, ride 0..1 (a saddle is on or somebody rides), leg 0..1 (somebody rides), lift/fold: the beat, see `leatherWingPose`. */
  function solve(pose,P,N){
-  const o=clamp01(pose.open||0),ride=clamp01(pose.ride||0),a=pose.angles||ZERO,shut=(j,g)=>mix(POSE.fold[g][j],POSE.ride[g][j],ride),A=POSE.open;
+  if(!lain&&!pose.probe)bake();
+  const o=clamp01(pose.open||0),ride=clamp01(pose.ride||0),a=pose.angles||ZERO,R0=rest(ride,clamp01(pose.leg??1)),A=OPEN;
   // The shoulder opens first, then the elbow, and the fingers spread last; closing runs the other way round.
-  const os=smooth(0,.72,o),oe=smooth(.10,.86,o),oh=j=>smooth(.20+.04*j,1,o)*(1-(pose.close||0)*(.30+.05*j)),spread=smooth(.18,1,o);
-  const dir=[],L=[];for(let j=0;j<6;j++){const t=j===0?os:j===1?oe:oh(j-2);dir.push(swing(swing(POSE.fold.dir[j],POSE.ride.dir[j],ride),A.dir[j],t));L.push(mix(shut(j,'len'),A.len[j],t));}
-  const face=unit(swing(swing(POSE.fold.face,POSE.ride.face,ride),A.face,oe));
+  const os=smooth(0,.72,o),oe=smooth(.10,.86,o),oh=j=>smooth(.20+.04*j,1,o),drawn=pose.close||0,spread=smooth(.18,1,o);
+  const dir=[],L=[];for(let j=0;j<6;j++){const t=j===0?os:j===1?oe:oh(j-2);let D=swing(R0.dir[j],A.dir[j],t),l=mix(R0.len[j],A.len[j],t);if(j>1&&drawn){const c=drawn*(.30+.05*(j-2)),h=A.drawn;D=swing(D,swing(h.dir[0][j-2],h.dir[1][j-2],ride),c);l=mix(l,mix(h.len[0][j-2],h.len[1][j-2],ride),c);}dir.push(D);L.push(l);}
+  const face=unit(swing(R0.face,A.face,oe));
   dir[0]=rollZ(dir[0],a[0]);dir[1]=rollZ(dir[1],a[1]);const face0=rollZ(face,mix(a[0],a[1],.5)),face1=rollZ(face,a[2]);for(let j=2;j<6;j++)dir[j]=rollZ(dir[j],mix(a[2],a[3],(j-2)/3*0+.5));
   if(pose.reach)for(let j=0;j<6;j++)dir[j]=yawY(dir[j],pose.reach*(j===0?.45:j===1?.8:1));
   if(pose.pitch)for(let j=0;j<6;j++)dir[j]=pitchX(dir[j],pose.pitch*(j<2?.5:1));
   // A rider's knee lies right behind the joint: the open arm starts a hand further forward and leans away from it.
   const lead=ride*os;if(lead>0)dir[0]=unit([dir[0][0],dir[0][1],dir[0][2]+.20*lead]);
-  const S=[0,1,2].map(k=>mix(mix(POSE.fold.root[k],POSE.ride.root[k],ride),A.root[k]+(k===2?.075*ride:0),os)),E=[0,1,2].map(k=>S[k]+dir[0][k]*L[0]),W=[0,1,2].map(k=>E[k]+dir[1][k]*L[1]);
+  const S=[0,1,2].map(k=>mix(R0.root[k],A.root[k]+(k===2?.075*ride:0),os)),E=[0,1,2].map(k=>S[k]+dir[0][k]*L[0]),W=[0,1,2].map(k=>E[k]+dir[1][k]*L[1]);
   for(let k=0;k<3;k++){info.wrist[k]=W[k];info.elbow[k]=E[k];info.tip[k]=W[k]+dir[2][k]*L[2];}
-  // The arm's line, rounded at the elbow; over a saddle's edge it bows out a little.
-  const spot=(s,k)=>s<=1?S[k]+dir[0][k]*L[0]*s:s<=2?E[k]+dir[1][k]*L[1]*(s-1):W[k]+dir[1][k]*L[1]*(s-2),H=.17,thin=mix(.74,1,os);
+  // The arm's line, rounded at the elbow; shut it follows the hills of the animal's side.
+  const spot=(s,k)=>onArm(S,E,W,dir,L,s,k),H=ELBOW,laid=1-smooth(0,.60,o),wide=mix(.82,1,os),flat=mix(ARM_FLAT,1,os);
   const frame=(k,T,F,p)=>{const b=unit(sub(F,T.map(v=>v*dot(F,T)))),f=cross(T,b);line.set(p,k);line.set(T,k+3);line.set(b,k+6);line.set(f,k+9);};
-  for(let i=0;i<SEG;i++){const s=-.10+2.22*i/(SEG-1),p=[0,1,2].map(k=>(spot(s-H,k)+2*spot(s,k)+spot(s+H,k))*.25);const T=unit([0,1,2].map(k=>spot(s+.14,k)-spot(s-.14,k)));frame(i*12,T,s<1?face0:s<2?swing(face0,face1,s-1):face1,p);}
+  for(let i=0;i<SEG;i++){const s=-.10+2.22*i/(SEG-1),p=[0,1,2].map(k=>(spot(s-H,k)+2*spot(s,k)+spot(s+H,k))*.25+laid*R0.arm[i*3+k]),i0=Math.max(0,i-1)*3,i1=Math.min(SEG-1,i+1)*3;const T=unit([0,1,2].map(k=>spot(s+.14,k)-spot(s-.14,k)+laid*2*(R0.arm[i1+k]-R0.arm[i0+k])));frame(i*12,T,s<1?face0:s<2?swing(face0,face1,s-1):face1,p);}
   // How far along the arm every place lies, so that its scales keep their size however far the arm is folded up (see `chartV`).
   reach[0]=0;for(let i=1;i<SEG;i++){const k=i*12,q=k-12;reach[i]=reach[i-1]+Math.hypot(line[k]-line[q],line[k+1]-line[q+1],line[k+2]-line[q+2]);}slip=1-smooth(.35,1,o);
   // The fingers: open, each a bow of its own; shut, each along its own way over ribs and quarters.
-  const bo=A.bow[0]*(1+(pose.load||0)),bi=A.bow[1],fold=1-spread,la=POSE.fold.lay,lb=POSE.ride.lay,ups=[];
+  const bo=A.bow[0]*(1+(pose.load||0)),bi=A.bow[1],fold=1-spread,ups=[];
   for(let f=0;f<4;f++){const D=dir[f+2],l=L[f+2],b=unit(sub(face1,D.map(v=>v*dot(face1,D)))),g=cross(b,D);ups.push(b,g);
-   for(let i=0;i<FS;i++){const v=i/(FS-1),h=Math.sin(Math.PI*Math.pow(v,.85)),e=v*v,q=la[f][i],w=lb[f][i],x=fold*mix(q[0],w[0],ride)+spread*(h*bo*l*.55-e*bo*l*.72*(1+(pose.droop||0))),y=fold*mix(q[1],w[1],ride)+spread*(h*bi*l*.6-e*bi*l*.5),t=l*v+fold*mix(q[2],w[2],ride),p=[0,1,2].map(k=>W[k]+D[k]*t+b[k]*x+g[k]*y);line.set(p,((f+1)*SEG+i)*12);}
+   for(let i=0;i<FS;i++){const v=i/(FS-1),h=Math.sin(Math.PI*Math.pow(v,.85)),e=v*v,q=R0.lay[f][i],x=fold*q[0]+spread*(h*bo*l*.55-e*bo*l*.72*(1+(pose.droop||0))),y=fold*q[1]+spread*(h*bi*l*.6-e*bi*l*.5),t=l*v+fold*q[2],p=[0,1,2].map(k=>W[k]+D[k]*t+b[k]*x+g[k]*y);line.set(p,((f+1)*SEG+i)*12);}
    for(let i=0;i<FS;i++){const k=((f+1)*SEG+i)*12,u=((f+1)*SEG+Math.min(FS-1,i+1))*12,w=((f+1)*SEG+Math.max(0,i-1))*12,T=unit([line[u]-line[w],line[u+1]-line[w+1],line[u+2]-line[w+2]]);frame(k,T,face1,[line[k],line[k+1],line[k+2]]);}
   }
-  {// the thumb: hooked down in front of the shut wing's bend; at the open one it reaches forward, bent in under the wing
-   const k=(SEG-3)*12,T=[line[k+3],line[k+4],line[k+5]],F=[line[k+9],line[k+10],line[k+11]],b=ups[0],shutT=unit([0,1,2].map(j=>T[j]*.62-b[j]*.20-(j===1?.55:0))),openT=unit([0,1,2].map(j=>F[j]*.74+T[j]*.40-face1[j]*.22)),D=swing(shutT,openT,oe),p=[0,1,2].map(j=>W[j]+T[j]*.012*fold+b[j]*.006*fold+F[j]*.026*spread);
-   for(let i=0;i<FS;i++)frame((5*SEG+i)*12,D,face1,p);}
-  const press=v=>{const w=(v-POSE.ride.flat[0])/POSE.ride.flat[1];return 1-ride*fold*POSE.ride.flat[2]*Math.exp(-w*w*w*w);};
-  // The solid parts. On the short arm of the shut wing most of the spines draw in, or they would stand like a comb.
-  const tight0=.70*(1-clamp01((L[0]-.30)/.40)),tight1=.42*(1-clamp01((L[1]-.30)/.45));
+  {// the thumb: at the shut wing's bend it points forward and hooks down; at the open one it reaches forward, bent in under the wing
+   const k=(SEG-3)*12,T=[line[k+3],line[k+4],line[k+5]],F=[line[k+9],line[k+10],line[k+11]],shutT=unit([T[0]*.6+.10,T[1]*.6-.36,T[2]*.6+.40]),openT=unit([0,1,2].map(j=>F[j]*.74+T[j]*.40-face1[j]*.22)),D=swing(shutT,openT,oe),over=oe>=1?face1:unit(swing([-.10,.95,.30],face1,oe)),p=[0,1,2].map(j=>W[j]+T[j]*.030*fold+F[j]*.026*spread);
+   for(let i=0;i<FS;i++)frame((5*SEG+i)*12,D,over,p);}
+  // The solid parts. Shut, the lowest finger is the strong rounded lower edge of the wing.
   for(let i=0;i<NB;i++){
-   const j=i*10,v=B[j]*3,l=B[j+1],s=B[j+2],f=l===0?clamp01((s+.10)/2.22)*(SEG-1):clamp01(s)*(FS-1),c=Math.min(l===0?SEG-2:FS-2,Math.floor(f)),u=f-c,a_=(l*SEG+c)*12,x=B[j+3],y=B[j+4],z=B[j+5],nx=B[j+6],ny=B[j+7],nz=B[j+8],sunk=1-B[j+9]*(s<1?tight0:tight1),slim=l===0?thin+(1-thin)*clamp01((s-1.35)/.45):1,low=l===0||l===5?slim:1-fold*(.30+.30*(1-press(s)));let l2=0;
+   const j=i*10,v=B[j]*3,l=B[j+1],s=B[j+2],f=l===0?clamp01((s+.10)/2.22)*(SEG-1):clamp01(s)*(FS-1),c=Math.min(l===0?SEG-2:FS-2,Math.floor(f)),u=f-c,a_=(l*SEG+c)*12,x=B[j+3],y=B[j+4],z=B[j+5],nx=B[j+6],ny=B[j+7],nz=B[j+8],sunk=1-B[j+9]*.45*(1-os),end=clamp01((s-1.35)/.55),slim=l===0?mix(wide,1,end):l===1?1+.32*fold:l<5?1+.15*fold:1,low=l===0?mix(flat,mix(.84,1,os),end):l<5&&l>1?mix(1,fingerFlat(s),fold):l===1?1+.10*fold:1;let l2=0;
    for(let k=0;k<3;k++){const m=a_+k,w=m+12,q=line[m]+(line[w]-line[m])*u,T=line[m+3]+(line[w+3]-line[m+3])*u,U=line[m+6]+(line[w+6]-line[m+6])*u,F=line[m+9]+(line[w+9]-line[m+9])*u;P[v+k]=q+(F*x*slim+U*y*low)*sunk+T*z*sunk;const o_=F*nx+U*ny+T*nz;N[v+k]=o_;l2+=o_*o_;}
    l2=1/Math.sqrt(l2||1);N[v]*=l2;N[v+1]*=l2;N[v+2]*=l2;}
   shoulder(P,N,os);
   // The skin between them.
-  const deep0=mix(.017,A.deep[0],spread),deep1=mix(.013,A.deep[1],spread),sag=A.sag*(1+(pose.load||0)*.6)*spread,scal=mix(.15,A.scallop,spread),roll=mix(POSE.fold.roll,POSE.ride.roll,ride)*fold,a1=[0,0,0],a2=[0,0,0],a3=[0,0,0],fb=[0,0,0],fg=[0,0,0],fl=pose.flutter||0,ft=pose.time||0,late=smooth(.35,1,o),rib=WING_BODY.skin.free.map((p,i)=>[0,1,2].map(j=>mix(p[j],WING_BODY.skin.ride[i][j],ride))),bay=mix(.27,.36,ride),bend=mix(.80,.36,ride);
+  const deep0=mix(.017,A.deep[0],spread),deep1=mix(.013,A.deep[1],spread),sag=A.sag*(1+(pose.load||0)*.6)*spread,scal=mix(.15,A.scallop,spread),lift=pose.probe?null:lifts(R0),a1=[0,0,0],a2=[0,0,0],a3=[0,0,0],a4=[0,0,0],fl=pose.flutter||0,ft=pose.time||0,late=smooth(.30,1,o),toArm=smooth(0,.70,late),toRibs=smooth(.55,1,late),rib=WING_BODY.skin.free.map((p,i)=>[0,1,2].map(j=>mix(p[j],WING_BODY.skin.ride[i][j],ride))),bay=mix(.27,.36,ride),bend=mix(.80,.36,ride);
   for(const {q:Q,R,C,top,low,rim} of sheets){
    for(let r=0;r<R;r++)for(let c=0;c<C;c++){
     const u=c/(C-1),v0=r/(R-1),mid=Math.sin(Math.PI*u),edge=Q===3?mix(1,.955,u<.5?1:0):.955;let v;
     if(Q<3){v=v0*(edge-scal*Math.pow(mid,.75));at(1+Q,v,a1,0);at(2+Q,v,a2,0);}
     else if(Q===3){
-     const cut=mix(.10*Math.pow(mid,.8),bay*Math.pow(mid,bend),spread);v=v0*(1-cut);at(4,v*.955,a1,0);
-     // Open it runs down the arm to the shoulder and on along the ribs, in front of a rider's knee; shut it hangs from the forearm and lies as one more soft roll on top of the last finger.
-     if(v<.72)at(0,mix(2,.40,v/.72),a2,0);else{at(0,.40,a2,0);const q=(v-.72)/.28*rib.length,i=Math.min(rib.length-1,Math.floor(q)),w=Math.min(1,q-i),p=i?rib[i-1]:a2,e=rib[i];for(let j=0;j<3;j++)a2[j]=mix(p[j],e[j],w);}
-     if(late<1){at(4,v*.955,fb,6);at(4,v*.955,fg,9);at(0,mix(2,1.10,smooth(0,.32,v)),a3,0);const t=smooth(.05,.32,v),up=.052*Math.sin(Math.PI*Math.min(1,.10+v*.90));for(let j=0;j<3;j++)a2[j]=mix(mix(a3[j],a1[j]-fg[j]*up-fb[j]*.010*press(v),t),a2[j],late);}
-    }else{v=v0;const s=mix(2.0,.20,v);at(0,s,a1,0);/* straight from shoulder to wrist */const h=mix(.30,.50,spread);for(let k=0;k<3;k++)a2[k]=mix(a1[k],mix(W[k],S[k],v),h*Math.sin(Math.PI*v));}
+     const cut=mix(.06*Math.pow(mid,.8),bay*Math.pow(mid,bend),spread);v=v0*(1-cut);at(4,v*.955,a1,0);
+     // Open it runs down the arm to the shoulder and on along the ribs, in front of a rider's knee.
+     if(v<.72)at(0,mix(2,.40,v/.72),a2,0);else{at(0,.40,a2,0);const q=(v-.72)/.28*rib.length,i=Math.min(rib.length-1,Math.floor(q)),w=Math.min(1,q-i),p=i?rib[i-1]:a2,e=rib[i];for(let j=0;j<3;j++)a4[j]=mix(p[j],e[j],w);if(toRibs<1)at(0,.40,a2,0);for(let j=0;j<3;j++)a2[j]=mix(a2[j],a4[j],toRibs);}
+     // Shut its edge leaves the arm, lies against pad and croup and ends at the highest fingertip. On its way it stays outside the rider's leg: first up to the arm, then in to the ribs.
+     if(toArm<1){if(v<.40)at(0,mix(2,R0.from,v/.40),a3,0);else{const t=(v-.40)/.60,f=t*(TOP-1),i=Math.min(TOP-2,Math.floor(f)),w=f-i;at(0,R0.from,a3,0);at(4,.955,a4,0);for(let j=0;j<3;j++)a3[j]=mix(a3[j],a4[j],t)+laid*mix(R0.top[i][j],R0.top[i+1][j],w);}for(let j=0;j<3;j++)a2[j]=mix(a3[j],a2[j],toArm);}
+    }else{v=v0;const s=mix(2.0,.20,v);at(0,s,a1,0);/* straight from shoulder to wrist */const h=mix(.86,.50,spread);for(let k=0;k<3;k++)a2[k]=mix(a1[k],mix(W[k],S[k],v),h*Math.sin(Math.PI*v));}
     const k=(r*C+c)*3;for(let j=0;j<3;j++)grid[k+j]=mix(a1[j],a2[j],u);
-    // Shut: the skin that is left over stands out in one soft roll between two fingers and hangs a little over the lower one.
-    if(Q<4&&roll>0){at(1+Q,v,fb,6);at(1+Q,v,fg,9);const env=smooth(.015,.16,v)*(1-.80*smooth(.62,1,v))*(1+.14*Math.sin(v*13+Q*2.1))*press(v),m2=Math.pow(mid,1.35),o_=roll*(Q===3?1.25:1)*env*m2,dn=roll*.42*env*m2*(1+.35*Math.sin(v*8+Q));for(let j=0;j<3;j++)grid[k+j]+=fb[j]*o_+fg[j]*dn;}
+    if(pose.probe)pose.probe(Q,r,c,u,v,grid,k);else if(laid>0){const q=lift[Q],i=(r*C+c)*2;grid[k]+=q[i]*laid;grid[k+1]+=q[i+1]*laid;}
    }
    for(let r=0;r<R;r++)for(let c=0;c<C;c++){
     const u=c/(C-1),v=r/(R-1),i=r*C+c,rr=Math.max(1,r)*C,A0=(rr+Math.max(0,c-1))*3,A1=(rr+Math.min(C-1,c+1))*3,B0=((Math.max(1,r)-1)*C+c)*3,B1=(Math.min(R-1,Math.max(1,r)+1)*C+c)*3,ax=grid[A1]-grid[A0],ay=grid[A1+1]-grid[A0+1],az=grid[A1+2]-grid[A0+2],bx=grid[B1]-grid[B0],by=grid[B1+1]-grid[B0+1],bz=grid[B1+2]-grid[B0+2];
@@ -192,7 +258,7 @@ export function leatherWingShape(detail='near'){
  }
  const far=s=>{const f=clamp01((s+.10)/2.22)*(SEG-1),c=Math.min(SEG-2,Math.floor(f));return reach[c]+(reach[c+1]-reach[c])*(f-c);};
  /* Where on the arm's strip of the scale picture a place of the arm lies now (v: its place on the open arm). */
- const chartV=v=>v<=ARMV[0]?v:mix(v,ARMV[0]+ARMV[1]*(far(short(ROOT+(v-ARMV[0])/ARMV[1]*(2.12-ROOT)))-far(ROOT))/OPEN_ARM,slip);
+ const chartV=v=>v<=ARMV[0]?v:mix(v,ARMV[0]+ARMV[1]*(far(short(ROOT+(v-ARMV[0])/ARMV[1]*(2.12-ROOT)))-far(ROOT))/Math.max(OPEN_ARM,far(short(2.12))-far(ROOT)),slip);
  return {count,armIndex,chartV,index:Uint16Array.from(idx),kind:Float32Array.from(kind),along:Float32Array.from(along),side:Float32Array.from(side),seed:Float32Array.from(seed),chart:Float32Array.from(chart),solve};
 }
 const ZERO=[0,0,0,0];
@@ -202,7 +268,7 @@ export function leatherWingPose(m,o={}){
  const open=clamp01(m.open||0),amp=(m.amp??.5)*open,ph=(m.beat||0)*TAU,glide=clamp01(m.glide??0),k=amp*(1-glide),hold=glide*.10,st=Math.cos(ph);
  // Down with everything spread and reaching forward, clear of the hind legs; up with the hand drawn in and trailing.
  const up=clamp01(-Math.sin(ph-.35))*k,A=[k*.52*st+hold*.6+.02*k,k*.62*Math.cos(ph-.38)+hold*.35+.04*k,k*.74*Math.cos(ph-.80)-hold*.4,k*.86*Math.cos(ph-1.05)-hold*.9];
- o.open=open;o.ride=m.ride||0;o.close=up*.95;o.load=k*clamp01(Math.sin(ph-.15))*1.1+glide*.25;o.droop=-k*1.6*Math.sin(ph-.35);o.reach=k*.24*(.5-.5*Math.cos(ph-.45));o.pitch=-k*.12*Math.sin(ph-.2)+(m.flare||0)*-.38*open;o.flutter=open*(.35+.65*(1-k));o.time=m.time||0;o.angles=A;
+ o.open=open;o.ride=m.ride||0;o.leg=m.leg??1;o.close=up*.95;o.load=k*clamp01(Math.sin(ph-.15))*1.1+glide*.25;o.droop=-k*1.6*Math.sin(ph-.35);o.reach=k*.24*(.5-.5*Math.cos(ph-.45));o.pitch=-k*.12*Math.sin(ph-.2)+(m.flare||0)*-.38*open;o.flutter=open*(.35+.65*(1-k));o.time=m.time||0;o.angles=A;
  return o;
 }
 
@@ -221,15 +287,15 @@ export function buildLeatherWings(THREE,{material,chart,name='DragonWings'}={}){
   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(1.1,1.5,-.2),3.4);g.boundingBox=new THREE.Box3(new THREE.Vector3(-1,-1,-2.6),new THREE.Vector3(3.6,4.4,2));return {shape,g,p,n:nn,uv:uvs,arm,slid:-1};
  };
  for(const sgn of [1,-1]){const m=new THREE.Mesh(new THREE.BufferGeometry(),material);m.name=name+(sgn>0?'Left':'Right');m.scale.x=sgn;m.castShadow=m.receiveShadow=true;m.userData.sgn=sgn;m.userData.dragonWing=true;group.add(m);pair.push(m);}
- const pose={},last={};let stale=true;
+ const pose={},last={},KEYS=['open','beat','amp','glide','flare','ride','leg'];let stale=true;
  function use(detail){if(detail===level&&current)return;level=detail;current=levels[detail]||(levels[detail]=make(detail));for(const m of pair)m.geometry=current.g;stale=true;}
  // The scales of the arm slide with it while it folds; nothing to do while it stays spread.
- function slide(){const c=current,s=clamp01(pose.open||0)*4+(pose.ride||0);if(!c.arm.length||Math.abs(s-c.slid)<1e-3)return;c.slid=s;const C=c.shape.chart,u=c.uv.array;for(const i of c.arm){const a=C[i*2],b=c.shape.chartV(C[i*2+1]);u[i*2]=chart[0]+chart[1]*a+chart[2]*b;u[i*2+1]=chart[3]+chart[4]*a+chart[5]*b;}c.uv.needsUpdate=true;}
+ function slide(){const c=current,s=clamp01(pose.open||0)*4+(pose.ride||0)*(1+.5*(pose.leg||0));if(!c.arm.length||Math.abs(s-c.slid)<1e-3)return;c.slid=s;const C=c.shape.chart,u=c.uv.array;for(const i of c.arm){const a=C[i*2],b=c.shape.chartV(C[i*2+1]);u[i*2]=chart[0]+chart[1]*a+chart[2]*b;u[i*2+1]=chart[3]+chart[4]*a+chart[5]*b;}c.uv.needsUpdate=true;}
  use('near');
  return {group,pair,pose,use,get level(){return level;},get info(){return pose.info;},
-  /* m: open, beat, amp, glide, flare, ride, time */
-  update(m){if(disposed)return false;let moved=stale;for(const k of ['open','beat','amp','glide','flare','ride'])if(Math.abs((m[k]||0)-(last[k]??-9))>(k==='beat'&&!(m.open>.02)?2:.0015)){moved=true;break;}
-   if(!moved&&!(m.open>.05))return false;for(const k of ['open','beat','amp','glide','flare','ride'])last[k]=m[k]||0;leatherWingPose(m,pose);pose.info=current.shape.solve(pose,current.p.array,current.n.array);current.p.needsUpdate=current.n.needsUpdate=true;stale=false;slide();return true;},
+  /* m: open, beat, amp, glide, flare, ride (a saddle or a rider), leg (a rider), time */
+  update(m){if(disposed)return false;let moved=stale;for(const k of KEYS)if(Math.abs((m[k]||0)-(last[k]??-9))>(k==='beat'&&!(m.open>.02)?2:.0015)){moved=true;break;}
+   if(!moved&&!(m.open>.05))return false;for(const k of KEYS)last[k]=m[k]||0;leatherWingPose(m,pose);pose.info=current.shape.solve(pose,current.p.array,current.n.array);current.p.needsUpdate=current.n.needsUpdate=true;stale=false;slide();return true;},
   get triangles(){return current.shape.index.length/3*2;},
   dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const l of Object.values(levels))l.g.dispose();}};
 }

@@ -4,7 +4,7 @@
  * (dhPart.x) and where on it it lies. The scales come from two pictures (tools/dragon-look draws them): which way the
  * surface leans, how far a dot is from the edge of its scale, and a tone of its own for every scale. Horn, plates and
  * skin are worked out here, so they stay sharp however near the camera comes. */
-import {FIRE_PARS,fireTerm,fireUniforms} from './dragon-breath.js?v=dragon-horse-3';
+import {FIRE_PARS,fireTerm,fireUniforms} from './dragon-breath.js?v=dragon-horse-4';
 const NOISE=`float dhH(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float dhN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(dhH(i),dhH(i+vec3(1,0,0)),f.x),mix(dhH(i+vec3(0,1,0)),dhH(i+vec3(1,1,0)),f.x),f.y),mix(mix(dhH(i+vec3(0,0,1)),dhH(i+vec3(1,0,1)),f.x),mix(dhH(i+vec3(0,1,1)),dhH(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
@@ -51,6 +51,9 @@ const COLOUR=`
   dhC=mix(dhRoot,dhHorn,smoothstep(.10,.92,t+(grain-.5)*.36+(proud-.5)*.16*on))*(.58+.42*grain+.18*fine)*(.60+.64*fibre)*(.82+.34*flaw);
   dhC*=mix(1.0,mix(.38,1.12,smoothstep(.0,.55,proud)),on);dhC=mix(dhC,dhHorn*1.12+.02,worn*.45);
   dhC*=mix(.50,1.0,smoothstep(.0,.04,t));dhRough=mix(.62,.44,t)+.12*fine+.10*(1.0-fibre)-.16*worn;dhLight=dhC*dhEmber*dhHeat*5.0*dhJaws*(1.0-on);dhHigh=fine*.0004+grain*.0009+fibre*.00055+flaw*.00060;dhAo=mix(.45,1.0,smoothstep(.0,.06,t))*mix(1.0,mix(.50,1.0,proud),on);
+  // Pale horn is dry and weathered: ivory with brown-grey hairlines along it, stained in the grooves, hardly any shine.
+  float bony=smoothstep(.35,.55,dot(dhHorn,vec3(.3333)))*on,hair=smoothstep(.30,.75,fibre*.60+flaw*.40);
+  dhC*=mix(vec3(1.0),mix(vec3(.60,.53,.44),vec3(1.06,1.03,.96),hair)*mix(vec3(.72,.66,.58),vec3(1.0),smoothstep(.10,.60,proud)),bony);dhRough=mix(dhRough,.70+.14*fine-.10*worn,bony);dhHigh*=1.0+.9*bony;
  }else if(dhK<2.5||dhK>4.5&&dhK<5.5){                                        // plates and the shields of the coronet
   float t=vDh.y,s=vDh.z*2.0-1.0,bow=t+.10*s*s,own=fract(vDh.w*7.31);vec3 base=dhK>4.5?mix(dhHoof,dhAccent,.35):dhAccent;
   float broad=dhN(vec3(s*2.2+own*31.0,t*2.6,own*7.0)),pit=dhG(vec3(s*17.0,t*13.0,own*11.0)),scratch=dhG(vec3(s*60.0,t*9.0,own*17.0)),grain=.62*dhG(vec3(s*19.0+broad*3.0,t*2.2,own*23.0))+.38*dhG(vec3(s*46.0+broad*5.0,t*3.6,own*29.0)),dirt=dhN(vec3(s*5.0+own*13.0,t*4.0,own*61.0)),ring=bow*34.0+broad*2.0,line_=pow(.5+.5*sin(ring),5.0)*dhKeep(vec3(bow*11.0,0.0,0.0));
@@ -62,7 +65,7 @@ const COLOUR=`
   dhRough=mix(.52,.36,max(lip,keel*.6))+.12*pit+.10*scratch+.15*chip+.08*side;dhMetal=.42*(1.0-side*.7)*(1.0-chip);dhHigh=(rim_*.0011-line_*.00075)*dhMid+pit*.0006+broad*.0010+grain*.0008+scratch*.00010-chip*.0010;dhAo=mix(.22,1.0,smoothstep(.0,.36,t));
   dhLight=dhEmber*(1.0-smoothstep(.0,.26,t))*dhHeat*1.2;                     // fire below shows between them
  }else if(dhK<3.5){                                                          // skin between bones: old leather
-  float t=vDh.y,s=vDh.z,ed=min(s,1.0-s)*2.0;s=.5+(s-.5)*mix(1.0,.36,dhFold);                       // shut, less of the skin shows: its grain keeps its size
+  float t=vDh.y,s=vDh.z,ed=min(s,1.0-s)*2.0;s=.5+(s-.5)*mix(1.0,.60,dhFold);                       // shut, less of the skin shows: its grain keeps its size
   vec3 v=texture2D(dhVeins,vec2(s,t*.98+.01)).rgb;v.b=texture2D(dhVeins,vec2(s,t*.98+.01),2.6).b;float vein=v.g*(1.0-.50*t)*(1.0-.65*dhFold);
   float blotch=dhN(vec3(s*3.2,t*5.0,vDh.w*23.0)),stain=dhN(vec3(s*8.0+3.0,t*13.0,vDh.w*61.0)),fleck=dhG(vec3(s*22.0,t*34.0,vDh.w*41.0)),body=smoothstep(.0,.75,ed+(blotch-.5)*.45),far=smoothstep(.02,.80,t+(blotch-.5)*.35);
   dhThin=mix(.15,1.0,body)*mix(.20,1.0,far)*(1.0-.62*vein)*(.70+.36*stain)*(.86+.22*fleck)*(.74+.42*v.b)*(1.0-dhFold);
@@ -70,7 +73,7 @@ const COLOUR=`
   vec3 deep=dhDark*.85+dhWeb*.10;dhC=mix(deep,dhWeb,mix(.10,1.0,body)*mix(.22,1.0,far)*(.55+.48*blotch))*(.72+.30*stain+.18*fleck)*mix(.66,1.16,v.b);
   dhC=mix(dhC,dhC*.6+dhAccent*.10,smoothstep(.55,.80,stain)*.30);dhC*=1.0-.46*vein;
   float hem=smoothstep(.93,.985,t);dhC=mix(dhC,dhDark*1.2+dhAccent*.12,hem*mix(.80,.45,dhFold));dhThin*=1.0-hem*.8;
-  dhC*=mix(1.0,mix(.42,1.08,smoothstep(.02,.80,t))*mix(.34,1.0,smoothstep(.0,.70,ed)),dhFold);        // shut: soft rolls, black between them, darker toward the arm
+  dhC*=mix(1.0,mix(.66,1.10,smoothstep(.02,.62,t))*mix(.42,1.0,smoothstep(.0,.42,ed))*mix(1.75,1.0,smoothstep(.05,.24,max(dhWeb.r,max(dhWeb.g,dhWeb.b)))),dhFold);        // shut: broad panels, dark only where one tucks under the next, a little darker toward the wrist; a dark skin keeps its colour in poor light
   dhRough=.66-.10*v.b-.08*vein;float fine=dhKeep(vec3(s*95.0,t*95.0,0.0));dhHigh=v.r*.0030*fine+vein*.0022+fleck*.0006+v.b*.0075*(1.0-.55*dhFold)*smoothstep(.04,.35,t);dhAo=mix(.40,1.0,far*body);
   // Its own light sits in the veins and under the arm, and wakes with the fire; the sun behind the skin is added at the end.
   dhLight=dhEmber*(vein*mix(1.0,.25,smoothstep(.0,.8,t))+.10*(1.0-smoothstep(.0,.30,t)))*(.012+.55*dhHeat)*(1.0-.6*dhFold);
@@ -80,7 +83,7 @@ const COLOUR=`
  }else if(dhK>7.5){                                                          // the fingers of the wing: small keeled scales in rows, wearing smooth toward the tip
   float t=vDh.y,row=t*74.0,cell=vDh.z*8.0+.5*mod(floor(row),2.0),fx=fract(cell)-.5,fy=fract(row),own=dhH(vec3(floor(cell),floor(row),vDh.w*37.0)),keep=dhKeep(vec3(cell,row,0.0)*.55),bald=smoothstep(.70,.96,t);
   float tip_=1.0-smoothstep(.30,1.0,length(vec2(fx*1.75,max(0.0,fy-.30)*1.15))),root_=smoothstep(.0,.30,fy),up_=mix(.62,tip_*root_,keep*(1.0-.85*dhFold)),grain=dhG(vec3(vDh.z*22.0,t*60.0,vDh.w*13.0));
-  dhC=mix(dhDark*.95,dhMain*.62+dhAccent*.10,smoothstep(.15,.95,t*.55+own*keep*.45+.12))*mix(.42,1.16,up_)*(.80+.34*grain);dhC=mix(dhC,dhAccent*.55,bald*.45);dhC*=mix(1.0,.50,dhFold*(1.0-bald));keep*=1.0-.8*dhFold;
+  dhC=mix(dhDark*.95,dhMain*.62+dhAccent*.10,smoothstep(.15,.95,t*.55+own*keep*.45+.12))*mix(.42,1.16,up_)*(.80+.34*grain);dhC=mix(dhC,dhAccent*.55,bald*.45);dhC*=mix(1.0,.86,dhFold*(1.0-bald));keep*=1.0-.8*dhFold;
   dhRough=.60-.10*up_+.08*grain;dhHigh=(up_+.35*(1.0-abs(fx)*2.0)*root_)*.0016*keep*(1.0-bald)+grain*.0004;dhAo=mix(.6,1.0,up_);
  }else if(dhK>6.5){                                                          // scales that stand up by themselves: every one its own mixture of hide and shield
   float t=vDh.y,s=vDh.z*2.0-1.0,own=fract(vDh.w*7.31),grain=dhG(vec3(s*9.0+own*31.0,t*4.0,own*7.0)),streak=dhG(vec3(s*26.0,t*3.0,own*17.0)),kin=smoothstep(.25,1.05,own+(dhN(dhQ*9.0)-.5)*.7);
@@ -142,7 +145,7 @@ const mix1=v=>.34+.66*v;
 export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
  const u={dhTime:{value:0},dhBlink:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhWarm:{value:0},dhPale:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth','Hoof','Ember','Sheen'])u['dh'+k]={value:new THREE.Color()};
- const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-19-'+skinned;return m;};
+ const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-22-'+skinned;return m;};
  const hide=make('Body',true),wing=make('Wing',false);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{

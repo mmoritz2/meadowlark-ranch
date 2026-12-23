@@ -1,8 +1,8 @@
 /* Other people's riders on the horse-shaped dragons keep their feet in the stirrups.
  *
  * The game poses a rider's legs properly only for the player: on a horse nobody notices that a stranger's boot hangs a
- * hand behind the iron. On these dragons the iron hangs outside the shut wing, so the boot has to be there too, or the
- * wing would lie over the rider's leg. Only riders near the eye are worked out. */
+ * hand behind the iron. On these dragons the shut wing lies outside the rider's lower leg and is shaped to leave room for a
+ * boot in the iron, no more: a boot anywhere else would come through the skin. Only riders near the eye are worked out. */
 export function createIronFeet(THREE,{ik,aim,hinge,near=32}){
  const P=[new THREE.Vector3(),new THREE.Vector3()],min=new THREE.Vector3(),max=new THREE.Vector3(),v=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3(),pole=new THREE.Vector3(),toe=new THREE.Vector3(),want=new THREE.Vector3(),F=new THREE.Vector3(),U=new THREE.Vector3(),X=new THREE.Vector3(),q=new THREE.Quaternion();
  function tread(mesh,[from,to],out){                                          // the middle of the iron's flat top, in the world
