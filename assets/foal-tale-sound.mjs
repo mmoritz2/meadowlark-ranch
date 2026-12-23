@@ -36,7 +36,7 @@ export function createTaleSound(G){
   /** A sound that lies under a scene: rain, rain on a wing, night, wind. */
   bed(kind='',v=1){if(kind===bedKind&&(bed||!kind))return;bedKind=kind;const c=ctx();if(bed){const b=bed;bed=null;try{b.g.gain.cancelScheduledValues(b.c.currentTime);b.g.gain.setTargetAtTime(0,b.c.currentTime,.35);setTimeout(()=>{try{b.n.stop();b.n.disconnect();}catch(e){}},1600);}catch(e){}}if(!kind||!c||quiet())return;const [f,q,l,type]={rain:[2600,.35,.045,'bandpass'],roof:[900,.5,.05,'bandpass'],wing:[420,.8,.075,'bandpass'],wind:[380,.7,.05,'bandpass'],hill:[520,.6,.075,'bandpass']}[kind]||[600,.6,.03,'bandpass'];const n=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();n.buffer=hiss(c);n.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.value=0;g.gain.setTargetAtTime(l*v*loud(),c.currentTime,.8);n.connect(b).connect(g).connect(c.destination);n.start();bed={c,n,g};},
   /** Everything of ours falls silent. */
-  hush(s=2){log('hush');hushed=Math.max(hushed,s);S.bed('');},
+  hush(s=2){hushed=s;if(s>0){log('hush');S.bed('');}},
   get hushed(){return hushed>0;},get heard(){return heard;},forget(){heard=[];},
   update(dt){if(hushed>0)hushed=Math.max(0,hushed-dt);},
   dispose(){S.bed('');}

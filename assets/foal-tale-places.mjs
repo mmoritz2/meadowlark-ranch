@@ -13,7 +13,7 @@ export const PLACES=Object.freeze({
  bales:P(-47.6,-24.6,-2.4),small:P(-51.75,-27),big:P(-50.35,-27),heap:P(-47.3,-27),fence:P(-44.2,-24.2),
  splash:P(47.5,9.2,-1.5),splashWater:P(40.2,9.6),run:P(58,10,-1.57),lip:P(45.5,9.6),far:P(21,10.4,1.57),
  way8:line([[47,14],[47,22],[41,26],[34,27],[27,25],[22.5,20],[20.4,14],[21,10.4]]),
- hill:line([[0,134],[-20,150],[-34,176],[-48,190]]),bridge:P(0,120),crest:P(-101,174),top:P(-94,176.4),edge:P(-48,190),
+ slope:P(-23.5,157.5,-.51),hill:line([[0,134],[-20,150],[-34,176],[-48,190]]),bridge:P(0,120),crest:P(-101,174),top:P(-94,176.4),edge:P(-48,190),
  bench:P(35.6,28.4,-2.75),drink:P(30.6,24.4,-2.7)
 });
 export const VALLEY=Object.freeze({x:-3,z:-10,r:150});             // so far from home she keeps you company

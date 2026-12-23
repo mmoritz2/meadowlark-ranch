@@ -3,7 +3,7 @@
  *
  * A scene is a list of steps, each a small async function that waits on frames, never on a clock. Whenever the player
  * leaves, every wait ends with Left, the scene falls away, and the tale stands at the last finished step. */
-import {TALE,DONE,CHAPTERS,chapterOf,bodyAt,notchesAt,nextStep,sanitizeTale,taleBegin} from './foal-tale-rules.mjs?v=foal-tale-1';
+import {TALE,DONE,CHAPTERS,chapterOf,bodyAt,notchesAt,nextStep,sanitizeTale,taleBegin,adoptTale,adopted} from './foal-tale-rules.mjs?v=foal-tale-1';
 import {PLACES,STARTS,inValley,dist} from './foal-tale-places.mjs?v=foal-tale-1';
 import {WORDS,CARD,VERBS,NAMES} from './foal-tale-words.mjs?v=foal-tale-1';
 import {createTaleHands} from './tale-hands.mjs?v=foal-tale-1';
@@ -122,7 +122,11 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   /** The old stall is one round thing nobody can walk into. While somebody is in it, that round thing is away. */
   stall(open){if(open&&!stallWall){const i=W.colliders?.findIndex(c=>Math.abs(c.x+3)<.01&&Math.abs(c.z+26)<.01&&c.r>1.5);if(i>=0){stallWall=W.colliders[i];W.colliders.splice(i,1);}}else if(!open&&stallWall){W.colliders.push(stallWall);stallWall=null;}},
   follow:on=>life.follow(on),count:()=>++run.waits,flag:o=>store.change(t=>({...t,...o})),
-  way:p=>{wayTo=p;},get left(){return !!run?.token.dead;}
+  way:p=>{wayTo=p;},
+  /** She comes into the stable. True only when the save that was read back has her. */
+  adopt(choice){G.save.sync(s=>{adoptTale(s,G.horse.grantHorse,choice);});const s=G.save.fresh(),ok=adopted(s);store.read();if(ok)try{G.horse.reloadHorses?.();}catch(e){console.warn('foal tale',e);}return ok;},
+  /** From the grass onto her back: she is the player's own horse now. */
+  mountHer(){const id=store.tale.horseId,i=G.horse.myHorses?.findIndex(h=>h?.id===id);if(!(i>=0))return false;if(G.horse.ridden?.()?.id!==id){G.save.sync(s=>{if((s.horses||[]).some(h=>h.id===id))s.ridingHorseId=id;});G.riding?.releaseAll?.();player.speed=player.y=player.vy=0;G.ranchSys.setRideIdx(i);G.horse.rebuildAll();}if(G.onFoot?.on)G.onFoot.mount({here:true});return true;},get left(){return !!run?.token.dead;}
  };
  const life=createFollower({G,THREE,C,store,ui,sound,props,foal:()=>foal,needFoal,scene:()=>run,ground,water,player});
  // ---- telling it
@@ -181,7 +185,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  // ---- every frame
  G.on('ride',(R,dt)=>{if(run||me.auto){me.ride(R,dt);if(run){R.noJump=true;run.ride?.(R,dt);}}});
  G.on('tick',(dt,t)=>{
-  dt=Math.min(dt||0,.1);if(!(dt>0))return;const hold=covered();paused=hold&&!!run;ui.root.hidden=hold&&!ui.reading;
+  dt=Math.min(dt||0,.1);if(!(dt>0))return;const hold=covered();paused=hold&&!!run;ui.root.hidden=hold&&!ui.reading||!!run?.blank;
   if(!paused){clock+=dt;hands.think(dt);}
   if(run){
    run.t+=dt;const w=why();if(w)leave(w);
@@ -191,12 +195,12 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   if(!paused){tickWaits(dt);sky.update(dt);}
   life.update(dt,t);
   if(foal)foal.update(paused?0:dt,t);if(mother?.shown)mother.update(paused?0:dt,t);herd?.update(paused?0:dt,t);
-  hands.pose(paused?0:dt,t);sound.update(dt);props.update(paused?0:dt,t,C);ui.update(dt);ui.way(wayTo||life.way(),W,G.camera,player.pos);offer();
+  hands.pose(paused?0:dt,t);sound.update(dt);props.update(paused?0:dt,t,C);if(!paused)run?.each?.(dt,t);ui.update(dt);ui.way(wayTo||life.way(),W,G.camera,player.pos);offer();
  });
  // A horse that can fly may not steal the show in chapter eleven, and nobody travels away unasked in the dark.
  G.on('activityGate',kind=>{if(run&&run.id==='edge'&&kind==='flight'){ui.say(WORDS.edge.herself[1]);return true;}if(run&&kind!=='flight'&&!run.flying)leave(String(kind||'other'));});
  G.on('escape',()=>{if(ui.reading){ui.book(null);return true;}if(ui.paged){ui.paged.done();return true;}if(run){leave('later');return true;}return false;});
- const api={C,ui,sound,hands,cam,sky,props,me,life,
+ const api={C,ui,sound,hands,cam,sky,props,me,life,secret:null,
   get run(){return run;},get foal(){return foal;},get mother(){return mother;},get herd(){return herd;},get clock(){return clock;},get trouble(){return trouble;},get wayTo(){return wayTo;},get paused(){return paused;},
   begin,leave,takeThere,startPlace,book(){const t=store.tale;ui.book(TALE.filter(c=>t.book.includes(c.ch)));},
   /** The four scarves, to change the colour as often as anybody likes. */
