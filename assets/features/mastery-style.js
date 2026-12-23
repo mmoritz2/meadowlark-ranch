@@ -242,11 +242,12 @@ export function install(G){
  const LOOKS=new WeakMap();
  function lookKey(h,rig){ if(!h)return ''; return JSON.stringify([h.id,h.hair,h.fx,h.acc,h.horn,rig&&rig.skin&&rig.skin.uuid,(rig&&HS.hairMeshes(rig,null).length)||0].concat(h.hair?.mane==='braid'?h.colors?.mane:[])); }
  const maneTint=(rig,h)=>h.colors?.mane||rig.profile?.nativeRosterColors?.mane||(breedRow(h.breed)||[])[6]||'#4a3a2c';
+ const takeOff=L=>{for(const d of L.decor)try{d.dispose();}catch(e){} for(const a of L.acc)try{a.dispose();}catch(e){}};
  function applyLook(rig,mount,h,force){
   if(!rig||!rig.skin||!mount||!h)return null;
   const key=lookKey(h,rig); let L=LOOKS.get(rig);
   if(L&&L.key===key&&!force)return L;
-  if(L){ for(const d of L.decor)try{d.dispose();}catch(e){} for(const a of L.acc)try{a.dispose();}catch(e){} }
+  if(L)takeOff(L);
   L={key,decor:[],acc:[],hair:null}; LOOKS.set(rig,L);
   const hair=h.hair||{mane:'natural',tail:'natural'}, fx=h.fx||{}, acc=h.acc||{};
   const md=styleDef('mane',hair.mane), td=styleDef('tail',hair.tail);
@@ -262,7 +263,10 @@ export function install(G){
   const fbrow=fx.brow&&fxDef(h.breed,fx.brow); if(fbrow&&!acc.brow){const a=HS.accessory({slot:'brow',col:fbrow.col,glow:fbrow.glow},rig,mount);if(a)L.acc.push(a);}
   return L;
  }
- function applyPlayerLook(force){ const rig=RIG(), h=ridden(); if(!rig||!rig.ready||!rig.skin||!player.mesh||!h)return null; const L=applyLook(rig,player.mesh,h,force);
+ let worn=null;
+ function applyPlayerLook(force){ const rig=RIG(), h=ridden(); if(!rig||!rig.ready||!rig.skin||!player.mesh||!h)return null;
+  if(worn&&worn!==rig){const old=LOOKS.get(worn);LOOKS.delete(worn);if(old)takeOff(old);} worn=rig;   // the horse ridden before gives back its braid and bows
+  const L=applyLook(rig,player.mesh,h,force);
   try{ const horn=rig.nativeFantasy?.horn||(player.parts&&player.parts.horn); if(horn)HS.horn(horn,!!(h.fx&&h.fx.horn)); }catch(e){} return L; }
  G.on('attachTack',()=>{applyPlayerLook();revalidateRidingMode();applyWild();});
  G.on('coat',()=>{applyPlayerLook();});

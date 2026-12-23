@@ -84,6 +84,24 @@ export function createCrestBraid({THREE,rig,hair='#4a3a2c',tie='#f2ece0'}={}){
  let length=0;for(let k=1;k<top.length;k++)length+=top[k].p.distanceTo(top[k-1].p);
  return weave({THREE,frame:B,path:top,size:length/.85,hair,tie,name:'Running braid'});
 }
+/* The mane that is woven into the braid no longer hangs down the neck: its locks are left out of the
+   picture, the forelock and the tail stay. Gives back the way to let it down again. */
+export function tuckMane({THREE,rig}={}){
+ const count=rig?.profile?.hairVertexCount;let mesh=null;
+ if(count)rig.scene?.traverse(o=>{if(o.isSkinnedMesh&&o!==rig.skin&&o.geometry?.attributes.position.count===count)mesh=o;});
+ const full=mesh?.geometry,ix=full?.index?.array;if(!ix)return()=>{};
+ const {skinIndex:si,skinWeight:sw}=full.attributes,neck=mesh.skeleton.bones.map(b=>/neck/.test(b.name)),lock=Int32Array.from({length:count},(_,i)=>i),on=new Float32Array(count),size=new Float32Array(count);
+ const find=i=>{while(lock[i]!==i)i=lock[i]=lock[lock[i]];return i;};
+ for(let i=0;i<ix.length;i+=3){lock[find(ix[i+1])]=find(ix[i]);lock[find(ix[i+2])]=find(ix[i]);}
+ for(let i=0;i<count;i++){const k=find(i);size[k]++;for(let c=0;c<4;c++)if(neck[si.getComponent(i,c)])on[k]+=sw.getComponent(i,c);}
+ const kept=[];for(let i=0;i<ix.length;i+=3){const k=find(ix[i]);if(on[k]<size[k]*.5)kept.push(ix[i],ix[i+1],ix[i+2]);}
+ const g=new THREE.BufferGeometry();g.name=full.name;g.userData=full.userData;g.boundingBox=full.boundingBox;g.boundingSphere=full.boundingSphere;
+ for(const k in full.attributes)g.setAttribute(k,full.attributes[k]);g.setIndex(kept);mesh.geometry=g;
+ return()=>{
+  if(mesh.geometry===g){for(const k in g.attributes)if(!full.attributes[k])full.setAttribute(k,g.attributes[k]);mesh.geometry=full;}
+  for(const k in g.attributes)g.deleteAttribute(k);g.dispose();   // the hair itself belongs to the full mane
+ };
+}
 export function createNeckBraid({THREE,rig,hair='#8a5a2c',tie='#7a3a26',bell='#e8b93c',headBone,share=.72}={}){
  const B=bodyFrame(THREE,rig);if(!B)return null;
  const clean=headBone&&THREE.PropertyBinding.sanitizeNodeName(headBone);let bone=B.skel.bones.find(b=>b.name===headBone||b.name===clean);if(!bone)return null;

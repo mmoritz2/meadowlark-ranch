@@ -17,7 +17,7 @@
    Pure module: THREE is injected, nothing is read from the game at import time, and every
    builder returns a handle with dispose(). The work is per rig, once; per frame it is one
    uniform write. */
-import {createCrestBraid} from './native-braid.mjs?v=repairs-1';
+import {createCrestBraid,tuckMane} from './native-braid.mjs?v=repairs-1';
 export function createHorseStyle({THREE}){
  const _v=new THREE.Vector3(),_w=new THREE.Vector3(),_m=new THREE.Matrix4(),_m2=new THREE.Matrix4();
  const clean=n=>String(n||'').replace(/[.\s_]/g,'').toLowerCase();
@@ -195,7 +195,7 @@ export function createHorseStyle({THREE}){
   return{scene,body,bone,point,put,radius};
  }
  function nativeDecor(rig,part,kind,col,hairCol){
-  if(part==='mane'&&kind==='braid'){let b=null;try{b=createCrestBraid({THREE,rig,hair:hairCol,tie:col});}catch(e){console.warn('running braid',e);}if(b)return b;}
+  if(part==='mane'&&kind==='braid'){let b=null;try{b=createCrestBraid({THREE,rig,hair:hairCol,tie:col});}catch(e){console.warn('running braid',e);}if(b){const down=tuckMane({THREE,rig}),away=b.dispose;b.dispose=()=>{down();away();};return b;}}
   const F=nativeStyleFrame(rig),handles=[],materials=[mat(col||'#e8b4c8')],M=materials[0],g=group('decor:'+part+':'+kind);
   const put=(bone,pos,mesh)=>{F.put(bone,pos,null,mesh);handles.push(mesh);};
   const bead=(r)=>new THREE.Mesh(new THREE.SphereGeometry(r,10,8),M);

@@ -6,7 +6,7 @@ import test from 'node:test';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
 import {LEVELS,TITLES,dueGifts,giveGifts,giftLetter,fittingTitle,titleOf,restsLeg,hasGoldPlate} from '../assets/features/level-gifts.js';
 import {restingLegPose,standLayer} from '../assets/features/horse-stand.mjs';
-import {createCrestBraid} from '../assets/native-braid.mjs';
+import {createCrestBraid,tuckMane} from '../assets/native-braid.mjs';
 import {loadNativeHorseFixture} from './test-native-horse-actions.mjs';
 
 const stats=(speed,stamina,jump,accel,agility)=>({speed,stamina,jump,accel,agility});
@@ -73,6 +73,19 @@ test('the running braid lies on the crest and bends with the neck',()=>{
  root.getObjectByName('neck_03_016').rotateX(.35);root.getObjectByName('neck_01_014').rotateX(.25);root.updateMatrixWorld(true);m.skeleton.update();
  for(let i=0;i<skinAt.length;i++)skinAt[i].copy(at(body,i));const bent=gap();assert(bent<.085,'and with the neck bent '+bent);
  b.dispose();assert.equal(root.getObjectByName('Running braid'),undefined);assert.equal(root.children.length,count);
+});
+test('the braided mane no longer hangs down the neck, and comes back whole',()=>{
+ // three locks of four corners: on the neck, on the forehead, on the tail
+ const bones=['neck_03_016','head_end_027','tail_02_0368'].map(n=>{const b=new THREE.Bone();b.name=n;return b;}),g=new THREE.BufferGeometry(),scene=new THREE.Group();
+ g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(36),3));g.setAttribute('skinIndex',new THREE.BufferAttribute(Uint16Array.from({length:48},(_,i)=>i%4?0:Math.floor(i/16)),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(Float32Array.from({length:48},(_,i)=>i%4?0:1),4));
+ g.setIndex([0,1,2,2,1,3,4,5,6,6,5,7,8,9,10,10,9,11]);
+ const hair=new THREE.SkinnedMesh(g,new THREE.MeshBasicMaterial());hair.add(...bones);hair.bind(new THREE.Skeleton(bones));scene.add(hair);
+ let thrown=0;g.addEventListener('dispose',()=>thrown++);
+ const down=tuckMane({THREE,rig:{scene,skin:null,profile:{hairVertexCount:12}}});
+ assert.deepEqual([...hair.geometry.index.array],[4,5,6,6,5,7,8,9,10,10,9,11],'forelock and tail stay');assert.equal(hair.geometry.attributes.position,g.attributes.position,'and still sway with the same points');
+ hair.geometry.setAttribute('dye',new THREE.BufferAttribute(new Float32Array(12),1));
+ down();assert.equal(hair.geometry,g);assert.equal(g.index.count,18);assert.ok(g.attributes.dye,'a colour chosen meanwhile stays');assert.equal(thrown,0);
+ assert.doesNotThrow(tuckMane({THREE,rig:{scene,profile:{}}}));
 });
 test('the game carries the package, and the braid is open to a horse that was given it',()=>{
  const read=f=>fs.readFileSync(new URL('../assets/'+f,import.meta.url),'utf8');
