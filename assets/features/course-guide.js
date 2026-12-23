@@ -1083,10 +1083,12 @@ export function install(G){
    // A dragon's folded wings and tail already fill a horse-sized orbit; a
    // flight stroke can put a whole membrane across the lens. Keep its zoom
    // and canopy walk-in outside that larger body, including scaled variants.
-   const profile=G.horse.RIG()?.profile, dragon=!!profile?.nativeDragon;
+   const profile=G.horse.RIG()?.profile, dragon=!!(profile?.nativeDragon||profile?.dragonLook);
    const dragonScale=(player.mesh.scale.x||1)*(profile?.fitScale||1);
    const blackDragon=profile?.nativeKind==='black-dragon';
-   const frameScale=dragon?Math.max(1,(blackDragon?1.5:1.15)*dragonScale):1;
+   // Aloft on a horse-shaped dragon the camera comes closer and a little higher: her great wings fill the picture, the way ahead stays free.
+   const winged=profile?.dragonLook?G.horse.RIG()?.nativeFantasy?.airborne||0:0;
+   const frameScale=dragon?Math.max(1,(blackDragon?1.5:1.15)*dragonScale)*(1-.29*winged):1;
    const minArm=dragon?(blackDragon?(player.flying?8.5:7):(player.flying?5:4))*dragonScale:0;
    const minWalkIn=dragon?Math.max(2.2,minArm*.8):2.2;
    const lookLift=dragon?(blackDragon ? .65 : .2)*dragonScale:0;
@@ -1102,7 +1104,7 @@ export function install(G){
    mi.manualOrbit=!!F.drag||followInput.grace>0;mi.currentFov=cam.fov;
    const composed=mountedCamera.update(mi);
    const R=groundHorse?composed.distance:Math.max(minArm,(CAM.dist+CAM.distSp*F.u+CAM.NARROW_DIST*narrow)*F.zoom*(1-CAM.TUCK*tight)*frameScale);
-   const pitch0=groundHorse?composed.pitch:CAM.pitch+CAM.pitchSp*F.u+CAM.NARROW_PITCH*narrow+F.pitch;
+   const pitch0=groundHorse?composed.pitch:CAM.pitch+CAM.pitchSp*F.u+CAM.NARROW_PITCH*narrow+.05*winged+F.pitch;
    /* The orbit angle is the lagged heading, plus the player's own drag, plus the three-quarter
       sweep — and the sweep carries most of the turn back, which is the BIAS above. */
    const ang0=groundHorse?composed.angle:F.head+F.yaw+(CAM.off+CAM.offSp*F.u)*wide+lag*CAM.BIAS, side=CAM.off<0?-1:1;

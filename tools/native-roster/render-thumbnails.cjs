@@ -29,7 +29,8 @@ window.nativeRosterThumbnail=async key=>{
   const {configureNativeCustomization}=await import('./assets/native-horse-customization.js?v=native-roster-1'),flags=row[7];
   configureNativeCustomization({THREE,rig:instance,defaults:row,horse:{id:'thumbnail-'+key,breed:key,colors:{body:row[5],mane:flags.maneCol||row[6]},mark:flags.mark||'none',markCol:flags.markCol,coat:flags.coat}});
  }
- paused=true;controls.autoRotate=false;controls.resetMotion();motion?.set('rest');motion?.update(0);accessories?.update(0);
+ paused=true;controls.autoRotate=false;controls.resetMotion();motion?.set('rest');motion?.update(0);
+ accessories?.update(accessories.signature==='dragon-horse'?.1:0);   // a dragon's leather wings are laid out when a moment passes, not before
  ring.visible=false;scene.fog=null;renderer.setPixelRatio(1);renderer.setSize(640,480);
  camera.clearViewOffset();camera.aspect=640/480;camera.updateProjectionMatrix();headView=false;draw();
  // Every point that is drawn. A feather is one shape used many times, so each is measured where it stands.
@@ -53,7 +54,7 @@ window.nativeRosterThumbnail=async key=>{
  const state=JSON.parse(render_game_to_text());
  const blob=await new Promise(resolve=>renderer.domElement.toBlob(resolve,'image/webp',.93));
  if(!blob||blob.type!=='image/webp')throw Error('WebP rendering unavailable');
- return{geometry,state,bytes:Array.from(new Uint8Array(await blob.arrayBuffer()))};
+ return{file:breedPortrait(key),geometry,state,bytes:Array.from(new Uint8Array(await blob.arrayBuffer()))};
 };`;
 (async()=>{
  const browser=await QA.chromium.launch({headless:true,args:QA.gpuArgs()});
@@ -73,7 +74,7 @@ window.nativeRosterThumbnail=async key=>{
    const r=await page.evaluate(key=>nativeRosterThumbnail(key),key),g=r.geometry,p=g.projected;
    assert(g.finite,key+' nonfinite');assert(g.bones>=677,key+' missing full native rig');
    assert(p.left>=-1.01&&p.right<=1.01&&p.top<=1.01&&p.bottom>=-1.01,key+' cropped '+JSON.stringify(p));
-   const data=Buffer.from(r.bytes);fs.writeFileSync(path.join(out,key+'.webp'),data);
+   const data=Buffer.from(r.bytes);fs.writeFileSync(path.join(out,r.file+'.webp'),data);   // the name under which the menus ask for it
    records.push({key,sha256:hash(data),bytes:data.length,bones:g.bones,vertices:g.vertices,projectedBounds:p,asset:r.state.asset});
    console.log(JSON.stringify({key,bones:g.bones,bytes:data.length}));
   }

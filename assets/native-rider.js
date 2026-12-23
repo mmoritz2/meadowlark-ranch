@@ -82,27 +82,31 @@ export function createNativeTackModes({THREE,rig,mount=rig.scene.parent,collecti
  apply();return api;
 }
 
-function ribbon(THREE, group, material, name, width, count=42){
-  const geometry=new THREE.BufferGeometry(),position=new Float32Array((count+1)*2*3),indices=[];
-  for(let i=0;i<count;i++){const j=2*i;indices.push(j,j+1,j+2,j+1,j+3,j+2);}
+/* A strap of real leather: four edges, 19 mm wide and 3.4 mm thick, so that it never vanishes when it is seen from its
+ * edge. Its flat always lies against the side of the horse (`out`), which turns smoothly wherever the strap runs.
+ * `tongue`: the last part of a free end narrows to a rounded point. */
+function ribbon(THREE, group, material, name, width, count=42, tongue=0){
+  const thick=.0034,geometry=new THREE.BufferGeometry(),position=new Float32Array((count+1)*8*3),indices=[];
+  // Two points on each edge, one for either face, keep the four faces apart in the light.
+  for(let i=0;i<count;i++)for(let k=0;k<4;k++){const a=i*8+k*2,b=a+1,c=a+8,d=b+8;indices.push(a,c,b,b,c,d);}
+  const last=count*8;indices.push(last,last+2,last+4,last,last+4,last+6,0,4,2,0,6,4);
   geometry.setAttribute('position',new THREE.BufferAttribute(position,3).setUsage(THREE.DynamicDrawUsage));
   geometry.setIndex(indices);
   const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.frustumCulled=false;mesh.castShadow=true;group.add(mesh);
-  let centerline=[];
-  function update(knots){
+  let centerline=[];const across=new THREE.Vector3(),flat=new THREE.Vector3(),tangent=new THREE.Vector3(),old=new THREE.Vector3();
+  function update(knots,out){
     const curve=new THREE.CatmullRomCurve3(knots,false,'centripetal');
     centerline=[];
     for(let i=0;i<=count;i++)centerline.push(curve.getPoint(i/count));
     for(let i=0;i<=count;i++){
-      const before=centerline[Math.max(0,i-1)],after=centerline[Math.min(count,i+1)];
-      const tangent=after.clone().sub(before).normalize();
-      let across=new THREE.Vector3(0,1,0).addScaledVector(tangent,-tangent.y);
-      if(across.lengthSq()<.03)across=new THREE.Vector3(0,0,1).addScaledVector(tangent,-tangent.z);
-      across.normalize();
-      const taper=i===count? .86 : 1;
-      const half=width*taper/2,j=i*6;
-      const left=centerline[i].clone().addScaledVector(across,-half),right=centerline[i].clone().addScaledVector(across,half);
-      position.set(left.toArray(),j);position.set(right.toArray(),j+3);
+      tangent.copy(centerline[Math.min(count,i+1)]).sub(centerline[Math.max(0,i-1)]).normalize();
+      across.crossVectors(tangent,out);const clear=across.length();if(clear>1e-4)across.divideScalar(clear);
+      if(i&&clear<.45)across.lerp(old,1-clear/.45).addScaledVector(tangent,-across.dot(tangent)).normalize();
+      old.copy(across);flat.crossVectors(across,tangent).normalize();
+      const left=tongue?(1-i/count)/tongue:1,half=width/2*(left<1?Math.sqrt(Math.max(.02,1-(1-left)**2)):1),c=centerline[i],j=i*24;
+      // Corners in turn: outer top, outer bottom, inner bottom, inner top.
+      for(let k=0;k<4;k++){const a=k===0||k===3?half:-half,b=k<2?thick/2:-thick/2,x=c.x+across.x*a+flat.x*b,y=c.y+across.y*a+flat.y*b,z=c.z+across.z*a+flat.z*b;
+        for(const at of [k*2,(k*2+7)%8]){position[j+at*3]=x;position[j+at*3+1]=y;position[j+at*3+2]=z;}}
     }
     geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();
   }
@@ -139,13 +143,12 @@ export function createNativeRiderReins({THREE,scene,tack,anchors,rider,contactPo
   const reins={};
   for(const side of ['left','right'])reins[side]={
     main:ribbon(THREE,group,leather,`${side} bit-to-fist rein`,.019),
-    loose:ribbon(THREE,group,leather,`${side} loose split-rein end`,.019,26),
+    loose:ribbon(THREE,group,leather,`${side} loose split-rein end`,.019,20,.16),
     bit:null,hand:null,guide:null,
   };
   const pointPair=(id,k)=>{const ids=vertices[id],p=new THREE.Vector3(),q=new THREE.Vector3();if(ids.length!==56)throw Error('Source main-rein guide width/count changed');tack.getVertexPosition(ids[2*k],p);tack.getVertexPosition(ids[2*k+1],q);return p.applyMatrix4(tack.matrixWorld).add(q.applyMatrix4(tack.matrixWorld)).multiplyScalar(.5);};
   function update(){
     tack.updateWorldMatrix(true,false);tack.updateMatrixWorld(true);rider.R.fitG.updateMatrixWorld(true);
-    const seat=seatFollower.getWorldPosition(new THREE.Vector3());
     // Knot offsets are authored in the mount frame, while sampled contacts are world-space.
     const frame=(mount||tack).getWorldQuaternion(new THREE.Quaternion());
     const offset=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(frame);
@@ -159,12 +162,12 @@ export function createNativeRiderReins({THREE,scene,tack,anchors,rider,contactPo
       const g24=pointPair(id,24),g15=pointPair(id,15),g6=pointPair(id,6),g0=pointPair(id,0);
       const lift=g0.clone().add(offset(sign*.018,.225,-.16));
       const approach=hand.clone().add(offset(sign*.08,-.075,.13));
-      r.main.update([bit,g24,g15,g6,g0,lift,approach,hand]);
-      // Western split reins continue behind the rider's hands and hang beside
-      // the thigh. Each branch follows both the rider and the moving saddle.
-      const looseMid=hand.clone().add(offset(sign*.12,-.19,-.14));
-      const tip=seat.clone().add(offset(sign*.32,-.48,.12));
-      r.loose.update([hand,hand.clone().add(offset(sign*.025,-.035,-.035)),looseMid,tip]);
+      const out=offset(sign,.12,0).normalize();
+      r.main.update([bit,g24,g15,g6,g0,lift,approach,hand],out);
+      // What is left of each rein hangs out of the heel of the fist by its own weight, ends in a cut tongue and rests
+      // before the pommel, clear of the rider's thigh.
+      const drop=(x,y,z)=>hand.clone().add(offset(sign*x,y,z));
+      r.loose.update([hand,drop(.012,-.030,-.022),drop(.026,-.095,-.030),drop(.034,-.170,-.022),drop(.038,-.245,-.010)],out);
       r.bit=bit;r.hand=hand;r.guide=[g24,g15,g6,g0];
     }
   }
