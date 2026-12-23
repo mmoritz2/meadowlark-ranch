@@ -946,6 +946,7 @@ export function install(G){
   const m=treeGrid();
   for(let i=1;i<=5;i++){
    const f=i/6, x=ex+(tx-ex)*f, y=ey+(ty-ey)*f, z=ez+(tz-ez)*f;
+   if(G.endless?.crownAt(x,y,z)>0)return true;
    const cx=(x/TG.cell)|0, cz=(z/TG.cell)|0;
    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
     const L=m.get((cx+a)+','+(cz+b)); if(!L)continue;
@@ -957,7 +958,7 @@ export function install(G){
   return false;
  }
  function inCanopy(x,y,z){
-  const m=treeGrid(), cx=(x/TG.cell)|0, cz=(z/TG.cell)|0; let worst=0;
+  const m=treeGrid(), cx=(x/TG.cell)|0, cz=(z/TG.cell)|0; let worst=G.endless?.crownAt(x,y,z)||0;
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
    const a=m.get((cx+i)+','+(cz+j)); if(!a)continue;
    for(const t of a){ const sc=t.s||1, r=2.4*sc;
