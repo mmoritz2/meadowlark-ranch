@@ -5061,8 +5061,8 @@
     },
     "emberdrake": {
       "id": "emberdrake",
-      "name": "Emberflight Dragon",
-      "label": "Emberflight Dragon",
+      "name": "Cinderhorn Dragon",
+      "label": "Cinderhorn Dragon",
       "file": "thoro.glb",
       "artistBreed": true,
       "bodyMesh": "HorseBody",

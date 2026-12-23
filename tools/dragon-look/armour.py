@@ -7,7 +7,7 @@ bends. `kind` tells the shader what a vertex is made of; `t` runs from the root 
 """
 from surface import *
 
-HIDE, HORN, PLATE, WEB, SPIKE, SHIELD = range(6)
+HIDE, HORN, PLATE, WEB, SPIKE, SHIELD, MOUTH, SCUTE = range(8)                 # a scute is a scale between hide and plate: each has its own mixture of both
 UP = np.array([0, 1., 0]); BACK = np.array([0, 0, -1.])
 
 
@@ -92,42 +92,66 @@ class Armour:
     def horns(self, style):
         """Roots in the open window of a bridle, between crownpiece and browband. Like an antelope's they leave the
         forehead forward first and only sweep back above the ears, so that an ear can turn without meeting them."""
-        self.group = 'horns:' + style; w = self.bone('head_019'); b = self.b; a0 = self.L['earLine'] + .052
+        self.group = 'horns:' + style; w = self.bone('head_019'); b = self.b; a0, y0 = b.horn_root
         for s in (1, -1):
-            o = b.from_head([a0, .036 * s, .30]); p = self.S.ray(o, -b.face[2])[0]; _, n, _ = self.S.nearest(p); n = n[0]; X = np.array([s, 0, 0.]); q = lambda x, u, z: p + X * x + UP * u + BACK * z
+            o = b.from_head([a0, y0 * s, .30]); p = self.S.ray(o, -b.face[2])[0]; _, n, _ = self.S.nearest(p); n = n[0]; X = np.array([s, 0, 0.]); q = lambda x, u, z: p + X * x + UP * u + BACK * z
             if style == 'lyre':        # an antelope's: up, opening outward, the tips levelling forward
-                C = spline([p - n * .022, q(.001, .024, -.046), q(.006, .086, -.094), q(.022, .160, -.092), q(.050, .232, -.036), q(.080, .292, .050), q(.102, .340, .150), q(.110, .388, .250), q(.104, .446, .336), q(.088, .512, .392)], 74); self.horn(C, s, w, .0325, .0285, 14, .72, 1.9)
+                C = spline([p - n * .022, q(.001, .024, -.046), q(.006, .086, -.094), q(.022, .160, -.092), q(.050, .232, -.036), q(.080, .292, .050), q(.102, .340, .150), q(.110, .388, .250), q(.104, .446, .336), q(.088, .512, .392)], 74); self.horn(C, s, w, .0335, .0295, 19, .76, 1.45)
             elif style == 'fork':      # a stag's first fork: a strong beam swept back with one tine in front
-                C = spline([p - n * .022, q(.001, .024, -.046), q(.006, .084, -.094), q(.026, .150, -.092), q(.066, .206, -.034), q(.110, .246, .054), q(.142, .284, .150), q(.150, .336, .238), q(.138, .402, .296)], 62); self.horn(C, s, w, .0330, .0290, 9, .44, 1.5)
+                C = spline([p - n * .022, q(.001, .024, -.046), q(.006, .084, -.094), q(.026, .150, -.092), q(.066, .206, -.034), q(.110, .246, .054), q(.142, .284, .150), q(.150, .336, .238), q(.138, .402, .296)], 62); self.horn(C, s, w, .0340, .0300, 10, .46, 1.4)
                 k = 27; D = spline([C[k], C[k] + X * .010 + UP * .040 - BACK * .012, C[k] + X * .026 + UP * .092 - BACK * .010, C[k] + X * .030 + UP * .140 + BACK * .012], 16); self.horn(D, s, w, .0155, .0135, 4, .3, .6, seed=.4)
             else:                       # ice lances: long, almost straight, a shorter pair behind and below
-                C = spline([p - n * .022, q(.001, .022, -.044), q(.006, .080, -.088), q(.022, .146, -.078), q(.048, .200, -.006), q(.074, .240, .100), q(.096, .274, .222), q(.114, .306, .350)], 60); self.horn(C, s, w, .0305, .0270, 10, .52, 1.4)
+                C = spline([p - n * .022, q(.001, .022, -.044), q(.006, .080, -.088), q(.022, .146, -.078), q(.048, .200, -.006), q(.074, .240, .100), q(.096, .274, .222), q(.114, .306, .350)], 60); self.horn(C, s, w, .0320, .0285, 12, .55, 1.3)
                 o = b.from_head([a0 + .012, .30 * s, .040]); p2 = self.S.ray(o, -X)[0]; q2 = lambda x, u, z: p2 + X * x + UP * u + BACK * z; C = spline([q2(-.016, -.004, 0), q2(.014, .016, .010), q2(.048, .046, .066), q2(.070, .074, .140), q2(.080, .092, .210)], 24); self.horn(C, s, w, .0120, .0105, 8, .4, .6, seed=.7)
-            self.collar(p, n, s, w, .034)
+            self.collar(p, n, s, w, .0345)
 
     def horn(self, C, s, w, ra, rb, rings, until, depth, seed=0.):
-        n = len(C); u = np.linspace(0, 1, n); r = (1 - u ** 1.9) ** .85 * .94 + .06 * (1 - u); ring = lambda u, th: 1 + depth * .105 * ((.5 + .5 * np.sin(2 * np.pi * rings * u ** .86 + .5 * np.sin(th + 4 * u))) ** 1.8 - .35) * np.clip(u / .03, 0, 1) * np.clip((until - u) / .18, 0, 1)
-        self.tube(C, ra * r, rb * r, np.array([s, 0, 0.]), 12, HORN, w, seed + (.13 if s > 0 else .57), bump=ring)
+        """A horn that has grown: year by year a ring that swells slowly and breaks off steeply, no two alike, closer
+        together toward the tip, which is worn smooth. Every ring gets rows of its own, so its step stays sharp."""
+        g_ = np.random.default_rng(int(seed * 100) + rings + (7 if s > 0 else 19)); step = np.interp(np.arange(rings), [0, 2, rings], [.7, 1.15, .72]) * (1 + g_.uniform(-.20, .20, rings)); at = np.r_[0, np.cumsum(step)] / step.sum() * until; tall = g_.uniform(.65, 1.2, rings) * np.interp(np.arange(rings), [0, 1, rings * .7, rings], [.7, 1, .8, .25]); lean = g_.uniform(-.5, .5, rings)
+        u = [0.]; high = [0.]
+        for k in range(rings): a, b = at[k], at[k + 1]; u += [a + (b - a) * .42, a + (b - a) * .80, a + (b - a) * .93, b]; high += [.45 * tall[k], 1.0 * tall[k], .86 * tall[k], 0.]
+        smooth_ = max(5, int(round((1 - until) * 20))); u = np.array(u + list(until + (1 - until) * np.linspace(0, 1, smooth_ + 1)[1:])); high = np.array(high + [0.] * smooth_); n = len(u); v = np.linspace(0, 1, len(C)); C = np.stack([np.interp(u, v, C[:, k]) for k in range(3)], 1); r = (1 - u ** 1.9) ** .85 * .94 + .06 * (1 - u); wob = np.concatenate([[0], np.repeat(lean, 4), np.zeros(smooth_)])
+        self.tube(C, ra * r, rb * r, np.array([s, 0, 0.]), 13, HORN, w, seed + (.13 if s > 0 else .57), bump=lambda _, th: 1 + depth * .115 * high[:, None] * (1 + .35 * np.sin(th + 5 * wob[:, None])) - depth * .012, t=u); q = self.items[-1]; q['uv'] = np.c_[np.r_[np.repeat(np.where(u > until, .8, np.clip(high, 0, 1)), 14), .8], np.ones(n * 14 + 1)]      # how proud each ring stands, for its colour
 
     def collar(self, p, n, s, w, r):
+        """Where a horn comes out: the skin's swelling breaks up into scales, the inner row stands up against the horn."""
         side = unit(np.cross(n, UP)); fwd = np.cross(side, n)
-        for k in range(9):
-            a = k / 9 * 2 * np.pi + .3; d = side * np.cos(a) + fwd * np.sin(a); q, m, _ = self.S.nearest(p + d * r * 1.02); self.scale(q[0], m[0], -d * .4 + n * 0 + d * 1.2, .017, .0085, .0045, w, k * .37, kind=SPIKE, rows=4, cols=5)
+        for row, (count, far, long, wide, high) in enumerate([(13, 1.40, .032, .0112, .0050), (10, 1.03, .024, .0132, .0062)]):
+            for k in range(count):
+                a = (k + .5 * row) / count * 2 * np.pi + .3; d = side * np.cos(a) + fwd * np.sin(a); q, m, _ = self.S.nearest(p + d * r * far)
+                if row: self.spike(q[0] - m[0] * .004, m[0] * 1.0 - d * .30, -d, long * (1 + .3 * np.sin(k * 2.4)), wide, w, k * .37, flat=.40, bend=.10, kind=SCUTE, sink=.4, rows=5, sides=6)
+                else: self.scale(q[0], m[0], -d, long, wide, high, w, k * .37 + .2, kind=SCUTE, rows=4, cols=5)
 
     def head(self):
         self.group = 'all'; b, w = self.b, self.bone('head_019'); a = b.face
         for s in (1, -1):
-            # brow: five keeled scales on the ridge over the eye, the middle ones longest
-            for k, (x, y, c, long, wide) in enumerate([(.244, .077, .072, .034, .0090), (.222, .084, .083, .052, .0110), (.198, .091, .091, .072, .0125), (.172, .096, .098, .088, .0130), (.146, .098, .101, .072, .0120), (.120, .094, .103, .048, .0100)]):
-                p, n, _ = self.S.nearest(b.from_head([x, y * s, c])); d = -a[0] * 1.0 + a[1] * s * .22 + a[2] * .30; self.spike(p[0], n[0] * .34 + unit(d) * 1.0, -a[0] + a[2] * .2, long, wide, w, .11 * k, flat=.80, bend=.34, sink=.6, rows=7)
+            # brow: broad scales laid over each other like tiles along the roof over the eye, their free ends standing out past
+            # it, and between them three short horny points
+            for k, (x, y, c, long, wide, high) in enumerate([(.262, .066, .058, .036, .0120, .0050), (.243, .079, .071, .044, .0150, .0070), (.221, .088, .082, .050, .0175, .0090), (.197, .094, .090, .054, .0190, .0105), (.172, .096, .095, .052, .0180, .0100), (.147, .094, .097, .046, .0160, .0080), (.124, .088, .097, .038, .0135, .0060)]):
+                p, n, _ = self.S.nearest(b.from_head([x, y * s, c])); self.scale(p[0], unit(n[0] + a[1] * s * .35 + a[2] * .25), -a[0] + a[1] * s * .42 + a[2] * .06, long, wide, high, w, .23 * k + .1, kind=SCUTE, rows=6, cols=7, sink=.003)
+            for k, (x, y, c, long, wide) in enumerate([(.206, .096, .094, .034, .0125), (.176, .100, .100, .046, .0135), (.146, .098, .101, .034, .0115)]):
+                p, n, _ = self.S.nearest(b.from_head([x, y * s, c])); self.spike(p[0] + n[0] * .002, n[0] * .5 + a[1] * s * .35 - a[0] * .75 + a[2] * .45, -a[0], long, wide, w, .11 * k, flat=.62, bend=.30, sink=.8, rows=6)
+            # below the eye a short row of small ones, so that the lid is no smooth ring
+            for k, (x, y, c) in enumerate([(.236, .094, .028), (.214, .100, .020), (.190, .102, .018), (.166, .101, .024)]):
+                p, n, _ = self.S.nearest(b.from_head([x, y * s, c])); self.scale(p[0], n[0], -a[0] - a[2] * .2, .025, .0095, .0045, w, .31 * k + .4, kind=SCUTE, rows=4, cols=5, sink=.002)
+            # lips: a row of small shields along the edge of each, and a few teeth that show past the lower one
+            jaw = self.bone('jaw_020')
+            for upper, line, bone in ((1, [(.588, .018, -.066), (.560, .040, -.070), (.515, .053, -.070), (.455, .058, -.062), (.395, .068, -.052)], w), (0, [(.572, .020, -.122), (.520, .038, -.122), (.455, .048, -.114), (.392, .060, -.102)], jaw)):
+                Q = np.array(line); m = 11 if upper else 9; u = np.linspace(0, 1, m); at = np.stack([np.interp(u, np.linspace(0, 1, len(Q)), Q[:, c]) for c in range(3)], 1)
+                for k in range(m): p, n, _ = self.S.nearest(b.from_head(at[k] * [1, s, 1])); self.scale(p[0], n[0], -a[0] + a[2] * (-.35 if upper else .35), .034 - .010 * (k == 0), .0094 - .0020 * (k == 0), .0036, bone, .37 * k + upper * .2, kind=SCUTE, rows=4, cols=5, sink=.0015)
+            if s > 0:                                                        # a tongue of our own: it lies hidden until the jaw opens
+                C = spline([b.from_head(q) for q in ([.33, 0, -.112], [.42, 0, -.108], [.50, 0, -.104], [.552, 0, -.106])], 9); u = np.linspace(0, 1, 9); r = np.interp(u, [0, .3, .75, .93, 1], [.013, .019, .017, .011, .002]); self.tube(C, r, r * .42, a[1], 9, MOUTH, jaw, .5, t0=.5, t1=.5); self.items[-1]['s'][:] = 1.
+            for x, y, c, long, wide, down, bone in ((.556, .030, -.088, .024, .0052, 1, w), (.535, .036, -.090, .014, .0038, 1, w), (.517, .040, -.090, .011, .0034, 1, w), (.546, .028, -.108, .019, .0046, -1, jaw)):
+                p, n, _ = self.S.nearest(b.from_head([x, y * s, c])); C = spline([p[0] + a[2] * down * .007 - n[0] * .003, p[0] - a[2] * down * long * .45 + n[0] * .0022, p[0] - a[2] * down * long - a[0] * long * .20 + n[0] * .0005], 5); u = np.linspace(0, 1, 5); self.tube(C, wide * (1 - u ** 1.6) + .0003, wide * (1 - u ** 1.6) + .0003, a[0], 5, HORN, bone, .3 + x, t0=.72, t1=1.)
             # cheek: a row of flat scales down the bone, getting smaller
-            for k, u in enumerate(np.linspace(0, 1, 6)):
-                q = np.array([.255, .092, .004]) * (1 - u) + np.array([.415, .046, -.036]) * u; p, n, _ = self.S.nearest(b.from_head(q * [1, s, 1])); self.scale(p[0], n[0], -a[0] - a[2] * .25, 0.050 - .018 * u, .0165 - .005 * u, .0115 - .004 * u, w, .17 * k + .3, sink=.0015)
+            for k, u in enumerate(np.linspace(0, 1, 9)):
+                q = np.array([.255, .092, .004]) * (1 - u) + np.array([.415, .046, -.036]) * u; p, n, _ = self.S.nearest(b.from_head(q * [1, s, 1])); self.scale(p[0], n[0], -a[0] - a[2] * .25, 0.050 - .018 * u, .0165 - .005 * u, .0095 - .003 * u, w, .17 * k + .3, kind=SCUTE, sink=.0015)
             # chin barbels behind the noseband's front edge
             for k, (x, y, long) in enumerate([(.508, .013, .046), (.474, .017, .078), (.436, .019, .066), (.398, .020, .046)]):
                 p = self.S.ray(b.from_head([x, y * s, -.24]), a[2])[0]; _, n, _ = self.S.nearest(p); jaw = self.bone('jaw_020'); self.spike(p, n[0], -a[0], long, .0110, jaw, .23 * k, flat=.75, bend=.55, sink=.5)
         for k, x in enumerate(np.linspace(.155, .470, 12)):
-            p = self.S.ray(b.from_head([x, 0, .30]), -a[2])[0]; _, n, _ = self.S.nearest(p); u = k / 11; self.scale(p, n[0], -a[0], .056 - .022 * u, .0215 - .0085 * u, .0135 - .0055 * u, w, k * .31, sink=.0015)
+            p = self.S.ray(b.from_head([x, 0, .30]), -a[2])[0]; _, n, _ = self.S.nearest(p); u = k / 11; self.scale(p, n[0], -a[0], .056 - .022 * u, .0215 - .0085 * u, .0120 - .0050 * u, w, k * .31, kind=SCUTE, sink=.0015)
         self.fan(w)
 
     def fan(self, w, rays=7):
@@ -161,25 +185,37 @@ class Armour:
             p, t = along(L, at, np.interp(-zz, -z, at)); q, n, _ = self.S.nearest(p); self.scale(q[0], n[0], t, .036, .013, .007, self.skin_weight(q[0], .02), k * .33)
 
     def plates(self):
-        """Broad shields down the throat and chest to the girth: each lies over the next."""
-        self.group = 'all'; L, at = self.L['throat'], self.L['throatAt']; end = at[np.argmax((L[:, 1] < 1.02) & (L[:, 2] < .72))]; count = 17; s = np.linspace(.050, end, count + 1); s = .05 + (s - .05) * (1 + .10 * ((s - .05) / (end - .05)) - .10); step = np.diff(s)
-        half = lambda q: np.interp(q, [0, .12, .36, .62, .78, .90, 1], [.046, .070, .100, .134, .140, .118, .070])
+        """Broad shields down the throat and the breast: each lies over the next, none is quite like another, they come
+        out of the scales under the jaw and lose themselves in them again between the forelegs, and along both sides
+        two rows of scales, half hide and half shield, lie over their edges."""
+        self.group = 'all'; L, at = self.L['throat'], self.L['throatAt']; end = at[np.argmax((L[:, 1] < 1.035) & (L[:, 2] < .74))]; count = 19; r_ = np.random.default_rng(23); first = .085
+        s = np.linspace(0, 1, count + 1); step = np.interp(s[:-1], [0, .15, .5, .85, 1], [.62, .85, 1.1, 1.05, .72]) * (1 + r_.uniform(-.10, .10, count)); s = first + np.r_[0, np.cumsum(step)] / step.sum() * (end - first)
+        half = lambda q: np.interp(q, [0, .08, .20, .36, .62, .78, .90, 1], [.020, .044, .070, .094, .128, .132, .092, .034]); X = np.array([1., 0, 0])
+        def spot(q, x):
+            m, _ = along(L, at, q); A, B, _ = self.S.walk(m, X * (1 if x >= 0 else -1), max(abs(x), 1e-4), .010); return A[-1], B[-1]
         for k in range(count):
-            u = (s[k] - s[0]) / (end - s[0]); w = half(u); long = step[k] * 1.42; rows, cols = 6, 11; q = np.linspace(-1, 1, cols); P = np.zeros((rows, cols, 3)); N = np.zeros_like(P); H = np.zeros((rows, cols))
+            u = (s[k] - first) / (end - first); wide = half(u) * (1 + r_.uniform(-.07, .07, 2)); long = step[k] / step.sum() * (end - first) * 1.62; rows, cols = 6, 13; q = np.linspace(-1, 1, cols); P = np.zeros((rows, cols, 3)); N = np.zeros_like(P); H = np.zeros((rows, cols)); skew = r_.uniform(-.10, .10); W = []
+            chip = np.interp(q, np.sort(np.r_[-1, r_.uniform(-.85, .85, 5), 1]), np.r_[0, r_.uniform(-.055, .02, 5), 0]); full = min(1, u / .10 + .25) * min(1, (1 - u) / .14 + .15)
             for r in range(rows):
-                v = r / (rows - 1); line = {}
-                # the free edge hangs in a shallow bow with a hint of a point
+                v = r / (rows - 1)
+                for c in range(cols):                                     # the free edge hangs in a shallow bow with a hint of a point, worn and chipped
+                    a = abs(q[c]); P[r, c], N[r, c] = spot(s[k] - .012 + long * v * (1 - .42 * a ** 2.1 + skew * q[c] * .5 + chip[c] * v), q[c] * wide[int(q[c] > 0)] * (.95 + .05 * v))
+                # flat at its root, proud at its free edge, and at both sides down in the skin
+                H[r] = (.0062 * min(1, v * 4) + .0105 * v ** .9 + .0026 * np.exp(-(q / .20) ** 2) * v) * (1 - np.abs(q) ** 3.2) * (.45 + .55 * full) - .0035 - .0030 * np.abs(q) ** 6; C, A, B = (self.skin_weight(P[r, c], .03) for c in (cols // 2, 0, cols - 1)); W += [C * (1 - .8 * a * a) + (A if x < 0 else B) * .8 * a * a for x, a in zip(q, np.abs(q))]
+            V = P + N * H[..., None]; T = np.repeat(np.linspace(0, 1, rows), cols); Q = np.tile((q + 1) / 2, rows); W = np.array(W); i = quads(rows, cols); f = np.cross(V.reshape(-1, 3)[i[:, 1]] - V.reshape(-1, 3)[i[:, 0]], V.reshape(-1, 3)[i[:, 2]] - V.reshape(-1, 3)[i[:, 0]]); good = (f * N.reshape(-1, 3)[i[:, 0]]).sum() > 0
+            self.add(V.reshape(-1, 3), i if good else i[:, ::-1], PLATE, W, T, Q, k * .29)
+            # its thickness along the free edge, turned under
+            m = cols; a = V[-1]; low = a - N[-1] * np.maximum(H[-1] + .0035, .002)[:, None] + (V[-2] - V[-1]) * .10; E = np.r_[a, low]; e = np.array([(x, x + 1, m + x) for x in range(m - 1)] + [(x + 1, m + x + 1, m + x) for x in range(m - 1)]); f = np.cross(E[e[:, 1]] - E[e[:, 0]], E[e[:, 2]] - E[e[:, 0]]); good = (f * (E[e[:, 0]] - V[rows // 2, cols // 2])).sum() > 0
+            self.add(E, e if good else e[:, ::-1], PLATE, np.r_[W[-m:], W[-m:]], np.r_[np.full(m, 1.), np.full(m, .86)], np.r_[Q[:m], Q[:m]], k * .29)
+        # the scales between: the inner row lies over the edge of the shields, the outer one over the inner
+        width = lambda q: half((q - first) / (end - first))
+        for row, (off, long, wide, high) in enumerate([(.0125, .044, .0185, .0050), (-.0105, .052, .0215, .0068)]):
+            q = first - .050 + .014 * row; k = 0
+            while q < end + .020:
+                u = np.clip((q - first) / (end - first), 0, 1); big = np.interp(u, [0, .12, .5, .9, 1], [.52, .72, 1.05, 1.0, .75])
                 for sgn in (1, -1):
-                    for c in range(cols):
-                        if q[c] * sgn < 0 and q[c] != 0: continue
-                        a = abs(q[c]); m, t = along(L, at, s[k] - .012 + long * v * (1 - .34 * a ** 2.2)); X = np.array([1., 0, 0]); key = c; dist = a * w * (.97 + .03 * v)
-                        A, B, _ = self.S.walk(m, X * sgn, max(dist, 1e-4), .010); P[r, c], N[r, c] = A[-1], B[-1]
-                H[r] = .0065 * min(1, v * 4) - .0035 + (.0085 * v ** .9 + .0022 * np.exp(-(q / .22) ** 2) * v) * (1 - .40 * np.abs(q) ** 3) * (.75 + .25 * min(1, (1 - u) * 3))
-            V = P + N * H[..., None]; T = np.repeat(np.linspace(0, 1, rows), cols); Q = np.tile((q + 1) / 2, rows); mid = V[rows // 2, cols // 2]; wt = self.skin_weight(P[rows // 2, cols // 2], .03); i = quads(rows, cols); f = np.cross(V.reshape(-1, 3)[i[:, 1]] - V.reshape(-1, 3)[i[:, 0]], V.reshape(-1, 3)[i[:, 2]] - V.reshape(-1, 3)[i[:, 0]]); good = (f * N.reshape(-1, 3)[i[:, 0]]).sum() > 0
-            self.add(V.reshape(-1, 3), i if good else i[:, ::-1], PLATE, wt, T, Q, k * .29)
-            # its thickness, all round the free edges
-            rim = [(r, 0) for r in range(rows)] + [(rows - 1, c) for c in range(1, cols - 1)] + [(r, cols - 1) for r in range(rows - 1, -1, -1)]; a = np.array([V[x] for x in rim]); nn = np.array([N[x] for x in rim]); c = a - nn * .0165; E = np.r_[a, c]; m = len(rim); e = np.array([(x, x + 1, m + x) for x in range(m - 1)] + [(x + 1, m + x + 1, m + x) for x in range(m - 1)]); out = E[:m] - mid; f = np.cross(E[e[:, 1]] - E[e[:, 0]], E[e[:, 2]] - E[e[:, 0]]); good = (f * (E[e[:, 0]] - mid)).sum() > 0
-            self.add(E, e if good else e[:, ::-1], PLATE, wt, 1., np.r_[[Q[r * cols + x] for r, x in rim]] .tolist() * 2, k * .29)
+                    x = width(np.clip(q, first, end)) + off * big + r_.uniform(-.004, .004); x = x if first - .02 < q < end else max(.006, x * (.55 if row else .9)); m, t = along(L, at, q + r_.uniform(-.004, .004)); p, n = spot(q, sgn * x); side_ = unit(np.cross(n, t)) * (1 if np.cross(n, t) @ X * sgn > 0 else -1); self.scale(p, n, t - side_ * (.30 if row else .12), long * big * r_.uniform(.88, 1.12), wide * big * r_.uniform(.9, 1.1), high * big, self.skin_weight(p, .02), k * .43 + (sgn > 0) * .21 + row * .1, kind=SCUTE, rows=4, cols=5, point=.8, sink=.0015)
+                q += long * big * .50; k += 1
 
     def back(self):
         """Low keeled scales from behind the pad to the tail."""
@@ -239,7 +275,7 @@ STYLES = dict(emberdrake=('horns:lyre', 'crest:lyre'), verdant=('horns:fork', 'c
 if __name__ == '__main__':
     import time, pickle; from preview import *; t = time.time(); b = Body(); S = Surface(b); L = landmarks(S); A = Armour(S, L).build(); print('armour', round(time.time() - t, 1)); out = Path(sys.argv[1]); which = sys.argv[2:] or ['emberdrake']
     for key in which:
-        M = A.merged(STYLES[key]); print(key, 'tris', len(M['i']), 'verts', len(M['p'])); col = np.array([[.045, .010, .010], [.16, .13, .11], [.36, .15, .06], [.42, .11, .03], [.09, .055, .045], [.30, .12, .05]])[M['kind']]
+        M = A.merged(STYLES[key]); print(key, 'tris', len(M['i']), 'verts', len(M['p'])); col = np.array([[.045, .010, .010], [.16, .13, .11], [.36, .15, .06], [.42, .11, .03], [.09, .055, .045], [.30, .12, .05], [.1, .02, .02], [.16, .055, .03]])[M['kind']]
         s = Scene().add(b.skin, b.I, b.normal, (.045, .010, .010), .42).add(b.B['base'][EYE], b.H.meshes[EYE]['indices'], None, (.7, .4, .1), .1).add(M['p'], M['i'], M['n'], col, .4)
         save(out / f'arm-{key}.jpg', np.concatenate([np.concatenate([s.shot(*VIEWS[k], size=(900, 700)) for k in r], 1) for r in (('side', 'three'), ('front', 'behind'), ('head', 'neck'))], 0))
     pickle.dump(dict(items=A.items, rings=A.tail_rings, S=b.skin, N=b.normal, I=b.I, E=b.B['base'][EYE], EI=b.H.meshes[EYE]['indices'], T=b.B['base'][TACK], TI=b.H.meshes[TACK]['indices'], D=b.B['base'][SADDLE], DI=b.H.meshes[SADDLE]['indices'], styles=STYLES), open(out / 'arm.pkl', 'wb')); print(round(time.time() - t, 1))

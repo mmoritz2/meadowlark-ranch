@@ -7,10 +7,11 @@ import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
-import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,applyDragonHorseLook,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-1';
-import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-horse-1';
-import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-1';
+import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,applyDragonHorseLook,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-2';
+import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-horse-2';
+import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-2';
 import {DRAGON_VARIANTS,dragonProfiles} from '../assets/dragon-roster.js';
+import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-horse-2';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),ASSETS=path.join(ROOT,'assets'),read=f=>fs.readFileSync(path.join(ASSETS,f)),look=JSON.parse(read('models/dragon-look/manifest.json')),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const bin=(()=>{const b=read(look.file);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);})(),COUNTS={0:16159,1:2028,2:23514,3:13895,4:5092};
 const base={id:'black',nativeRoster:true,nativeKind:'horse',nativeBreed:true,bodyVertexCount:16159,hairVertexCount:23514,nativeVariant:{id:'black',meshes:[],coat:{file:'x'},groom:{equestrian:true}}};
@@ -44,8 +45,10 @@ test('one switch: three dragons change, ten and every name stay',()=>{
 test('the look replaces picture places, weights and hair without touching the shared horse',()=>{
  useDragonHorses(base,look);const spec=dragonProfiles({'european-dragon':{},'black-dragon-native':{}}).emberdrake;useDragonHorses(null,null);
  const mesh=n=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));g.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint16Array(n*4),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(new Float32Array(n*4).map((_,i)=>i%4?0:1),4));g.setIndex([0,1,2]);return new THREE.SkinnedMesh(g,new THREE.MeshPhysicalMaterial());};
- const scene=new THREE.Group(),body=mesh(COUNTS[0]),eye=mesh(COUNTS[1]),hair=mesh(COUNTS[2]),index=hair.geometry.index;scene.add(body,eye,hair);const gltf={scene},pictures={relief:new THREE.Texture(),mask:new THREE.Texture(),web:new THREE.Texture()};
+ const scene=new THREE.Group(),body=mesh(COUNTS[0]),eye=mesh(COUNTS[1]),hair=mesh(COUNTS[2]),index=hair.geometry.index;scene.add(body,eye,hair);
+ const cut=new Uint16Array(bin,look.body.cut.byteOffset,look.body.cut.count);assert.equal(cut.length%3,0);assert.ok(cut.length/3>150&&cut.length/3<450,'only the sheet between the lips');assert.ok(cut.every(i=>i<COUNTS[0]));body.geometry.setIndex([cut[2],cut[0],cut[1],0,1,2,cut[5],cut[4],cut[3]]);const gltf={scene},pictures={relief:new THREE.Texture(),mask:new THREE.Texture(),web:new THREE.Texture()};
  applyDragonHorseLook({THREE,gltf,spec,binary:bin,pictures});const a=body.geometry.attributes;assert.equal(a.dhPart.count,COUNTS[0]);assert.ok(a.uv.normalized);for(let i=0;i<a.skinWeight.count;i+=7){let s=0;for(let k=0;k<4;k++)s+=a.skinWeight.getComponent(i,k);assert.ok(Math.abs(s-1)<1e-4);}
+ assert.deepEqual([...body.geometry.index.array],[0,1,2],'the lips are no longer sewn together, everything else stays');
  assert.equal(hair.visible,false);assert.notEqual(hair.geometry.index,index);assert.equal(index.count,3);assert.equal(eye.geometry.attributes.dhLook.count,COUNTS[1]);
  const {full,simple}=gltf.dragonParts.armour;assert.equal(full.attributes.position,simple.attributes.position,'both levels share their points');assert.ok(simple.index.count<full.index.count*.75);assert.ok(Array.from(full.attributes.position.array).every(Number.isFinite));
  for(const key of DRAGON_HORSE_KEYS){const h=createDragonHide(THREE,{palette:DRAGON_HORSE_PALETTES[key],pictures});h.tint({...DRAGON_HORSE_PALETTES[key]},{body:'#123456',accent:'#abcdef'});assert.equal('#'+h.uniforms.dhMain.value.getHexString(),'#123456');h.dispose();}
@@ -72,4 +75,22 @@ test('wings leave room for the leg of a rider: folded, opening, and through the 
   for(let b=0;b<1;b+=.05)assert(worst({open:1,amp:.92,beat:b})>-.008,`${detail} stroke ${b.toFixed(2)}`);
   assert(worst({open:1,glide:1})>.02,`${detail} glide`);
  }
+});
+
+test('shut, the wing rests like a bat\'s: wrist high, elbow low behind it, fingers sloping back, claw lying along them',()=>{
+ const s=leatherWingShape('near'),P=new Float32Array(s.count*3),N=new Float32Array(s.count*3);
+ for(const ride of [0,1]){const at=s.solve(leatherWingPose({open:0,ride}),P,N);assert(at.wrist[1]-at.elbow[1]>.10&&at.wrist[2]>at.elbow[2]+.15,'the wrist stands up in front of the elbow');assert(at.wrist[1]-at.tip[1]>.35&&at.wrist[2]-at.tip[2]>1.5,'the fingers slope back and down');
+  let top=0,ahead=-9,claw=9;for(let i=0;i<s.count;i++){const y=P[i*3+1],z=P[i*3+2];top=Math.max(top,y);ahead=Math.max(ahead,z);if(s.kind[i]===WING_KIND.horn&&Math.abs(s.seed[i]-.62)<1e-6)claw=Math.min(claw,z);}
+  assert(top<1.75,'nothing stands over the back '+top);assert(ahead<.80,'nothing reaches out in front of the breast '+ahead);assert(claw<at.wrist[2]-.12,'the claw points back '+claw);}
+ const open=s.solve(leatherWingPose({open:1,glide:1}),P,N);assert(open.wrist[1]>open.tip[1]+.10,'an open wing is an arch');
+});
+test('breath: a fixed pool, whole numbers only, its light goes out again',()=>{
+ const camera=new THREE.PerspectiveCamera();camera.position.set(0,2,6);camera.updateMatrixWorld();const scene=new THREE.Scene(),b=createDragonBreath(THREE,{scene,groundAt:()=>0}),o=new THREE.Vector3(0,1.7,1),d=new THREE.Vector3(0,-.3,1);
+ for(const e of [...b.elements,'nothing known']){for(let i=0;i<150;i++){b.blow('one',o,d,e,1/60);b.blow('two',o,d,e,1/60);b.shed(e,0,1,0,{x:0,y:0,z:14});b.tick(1/60,camera,.5);assert(b.live<=520);}assert(b.live>60,e);assert(b.light>.1,e);const a=b.mesh.geometry.attributes.iPlace.array;for(let i=0;i<b.live*4;i++)assert(Number.isFinite(a[i]));for(let i=0;i<b.live;i++)assert(a[i*4+1]>=-1e-4,'nothing sinks into the ground');}
+ for(let i=0;i<400;i++)b.tick(1/60,camera,1);assert.equal(b.live,0);assert.equal(b.light,0);assert.equal(b.mesh.visible,false);b.dispose();assert.equal(scene.children.length,0);
+ // Two materials that differ keep differing after both have learned to take the light.
+ const m=new THREE.MeshStandardMaterial(),q=new THREE.MeshStandardMaterial();m.onBeforeCompile=()=>1;q.onBeforeCompile=()=>2;firelit([m,q,null,new THREE.MeshBasicMaterial()]);const key=m.customProgramCacheKey();assert.notEqual(key,q.customProgramCacheKey());firelit(m);assert.equal(m.customProgramCacheKey(),key,'only once');
+});
+test('no dragon carries the name of the picture that gave the wish',()=>{
+ const old=new RegExp('Ember'+'flight');for(const v of Object.values(DRAGON_VARIANTS))assert(!old.test(v.name));for(const f of ['../ranch3d.html','features/horse-roster.js','dragon-roster.js','models/artist-breeds/manifest.json'])assert(!old.test(read(f)),f);
 });

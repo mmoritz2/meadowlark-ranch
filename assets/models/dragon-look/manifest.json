@@ -5,8 +5,8 @@
  "dependsOn": "WildMesh 3D horse mesh, skeleton, weights, eyes and tack, CC BY-NC 4.0 (to be replaced; every dragon part is placed by landmarks and can be drawn again on another horse body)",
  "sourceSha256": "b188f5ea0c985c673c678daebf5e36daa1147a18693cec15ecc1bca439740a07",
  "file": "./models/dragon-look/dragon-horse.bin",
- "sha256": "bd0cf65af11985f19c23521da78c508c4c044a44063ab644d003eb59aa1fb316",
- "byteLength": 2066548,
+ "sha256": "e104613afe0a58541c67f563e6dbaf102748f7b5fe46069c738e2237f5cd8b56",
+ "byteLength": 2566788,
  "meshes": [
   {
    "meshIndex": 0,
@@ -15,12 +15,12 @@
    "positionDelta": {
     "byteOffset": 0,
     "count": 48477,
-    "scale": 0.00015405641674344267
+    "scale": 0.0002665321754363456
    },
    "normalDelta": {
     "byteOffset": 96956,
     "count": 48477,
-    "scale": 6.0091455506288136e-05
+    "scale": 6.0091456726900126e-05
    }
   },
   {
@@ -45,7 +45,7 @@
    "positionDelta": {
     "byteOffset": 218248,
     "count": 41685,
-    "scale": 0.00024151496759640894
+    "scale": 0.00024167085475867823
    },
    "normalDelta": {
     "byteOffset": 301620,
@@ -60,12 +60,12 @@
    "positionDelta": {
     "byteOffset": 384992,
     "count": 15276,
-    "scale": 0.00011014478219070017
+    "scale": 0.00011014481902473164
    },
    "normalDelta": {
     "byteOffset": 415544,
     "count": 15276,
-    "scale": 1.4213336145868311e-05
+    "scale": 1.590080940455761e-05
    }
   }
  ],
@@ -92,329 +92,333 @@
   "part": {
    "byteOffset": 538832,
    "count": 64636
+  },
+  "cut": {
+   "byteOffset": 603468,
+   "count": 870
   }
  },
  "eyes": {
   "meshIndex": 1,
   "look": {
-   "byteOffset": 2050324,
+   "byteOffset": 2550564,
    "count": 8112
   }
  },
  "armour": {
   "all": {
-   "vertexCount": 13032,
+   "vertexCount": 21983,
    "min": [
-    -24.990137422947804,
-    4.4311123313583565,
+    -24.97995982675397,
+    4.429104564348646,
     -149.16050956183213
    ],
    "max": [
-    25.04958260662207,
-    205.080250350292,
-    138.92373578756863
+    25.060783453722703,
+    204.97296320769755,
+    143.2755874559585
    ],
    "position": {
-    "byteOffset": 603468,
-    "count": 39096
+    "byteOffset": 605208,
+    "count": 65949
    },
    "normal": {
-    "byteOffset": 681660,
-    "count": 52128
+    "byteOffset": 737108,
+    "count": 87932
    },
    "uv": {
-    "byteOffset": 733788,
-    "count": 26064
+    "byteOffset": 825040,
+    "count": 43966
    },
    "part": {
-    "byteOffset": 785916,
-    "count": 52128
+    "byteOffset": 912972,
+    "count": 87932
    },
    "joints": {
-    "byteOffset": 838044,
-    "count": 52128
+    "byteOffset": 1000904,
+    "count": 87932
    },
    "weights": {
-    "byteOffset": 942300,
-    "count": 52128
+    "byteOffset": 1176768,
+    "count": 87932
    },
    "index": {
-    "byteOffset": 994428,
-    "count": 55110
+    "byteOffset": 1264700,
+    "count": 83853
    },
    "far": {
-    "byteOffset": 1104648,
-    "count": 14307
+    "byteOffset": 1432408,
+    "count": 16242
    }
   },
   "crest:fork": {
    "vertexCount": 4431,
    "min": [
-    -3.9075557758576114,
-    186.78628631349736,
-    46.30566452995022
+    -3.951900467649597,
+    186.83087345867463,
+    46.410291236900896
    ],
    "max": [
-    3.202784023588673,
-    222.07275442086805,
-    106.04196837114522
+    3.2127473718315356,
+    222.01514880522902,
+    106.04735707049619
    ],
    "position": {
-    "byteOffset": 1133264,
+    "byteOffset": 1464892,
     "count": 13293
    },
    "normal": {
-    "byteOffset": 1159852,
+    "byteOffset": 1491480,
     "count": 17724
    },
    "uv": {
-    "byteOffset": 1177576,
+    "byteOffset": 1509204,
     "count": 8862
    },
    "part": {
-    "byteOffset": 1195300,
+    "byteOffset": 1526928,
     "count": 17724
    },
    "joints": {
-    "byteOffset": 1213024,
+    "byteOffset": 1544652,
     "count": 17724
    },
    "weights": {
-    "byteOffset": 1248472,
+    "byteOffset": 1580100,
     "count": 17724
    },
    "index": {
-    "byteOffset": 1266196,
+    "byteOffset": 1597824,
     "count": 17766
    },
    "far": {
-    "byteOffset": 1301728,
-    "count": 2706
+    "byteOffset": 1633356,
+    "count": 2712
    }
   },
   "crest:lance": {
    "vertexCount": 5496,
    "min": [
-    -3.9075557758576114,
-    186.78628631349736,
-    46.30566452995022
+    -3.951900467649597,
+    186.83087345867463,
+    46.410291236900896
    ],
    "max": [
-    3.202784023588673,
-    222.60853088058155,
-    106.04196837114522
+    3.2127473718315356,
+    222.65308245858532,
+    106.04735707049619
    ],
    "position": {
-    "byteOffset": 1307140,
+    "byteOffset": 1638780,
     "count": 16488
    },
    "normal": {
-    "byteOffset": 1340116,
+    "byteOffset": 1671756,
     "count": 21984
    },
    "uv": {
-    "byteOffset": 1362100,
+    "byteOffset": 1693740,
     "count": 10992
    },
    "part": {
-    "byteOffset": 1384084,
+    "byteOffset": 1715724,
     "count": 21984
    },
    "joints": {
-    "byteOffset": 1406068,
+    "byteOffset": 1737708,
     "count": 21984
    },
    "weights": {
-    "byteOffset": 1450036,
+    "byteOffset": 1781676,
     "count": 21984
    },
    "index": {
-    "byteOffset": 1472020,
+    "byteOffset": 1803660,
     "count": 22032
    },
    "far": {
-    "byteOffset": 1516084,
-    "count": 2529
+    "byteOffset": 1847724,
+    "count": 2556
    }
   },
   "crest:lyre": {
    "vertexCount": 5141,
    "min": [
-    -3.9797602907155705,
-    186.78628631349736,
-    46.30566452995022
+    -3.9821306406324526,
+    186.83087345867463,
+    46.410291236900896
    ],
    "max": [
-    3.202784023588673,
-    222.69233031279097,
-    106.04196837114522
+    3.2127473718315356,
+    222.60166330386392,
+    106.04735707049619
    ],
    "position": {
-    "byteOffset": 1521144,
+    "byteOffset": 1852836,
     "count": 15423
    },
    "normal": {
-    "byteOffset": 1551992,
+    "byteOffset": 1883684,
     "count": 20564
    },
    "uv": {
-    "byteOffset": 1572556,
+    "byteOffset": 1904248,
     "count": 10282
    },
    "part": {
-    "byteOffset": 1593120,
+    "byteOffset": 1924812,
     "count": 20564
    },
    "joints": {
-    "byteOffset": 1613684,
+    "byteOffset": 1945376,
     "count": 20564
    },
    "weights": {
-    "byteOffset": 1654812,
+    "byteOffset": 1986504,
     "count": 20564
    },
    "index": {
-    "byteOffset": 1675376,
+    "byteOffset": 2007068,
     "count": 20610
    },
    "far": {
-    "byteOffset": 1716596,
-    "count": 2676
+    "byteOffset": 2048288,
+    "count": 2694
    }
   },
   "horns:fork": {
-   "vertexCount": 2590,
+   "vertexCount": 3854,
    "min": [
-    -21.75695646411703,
-    203.9079325839312,
-    71.01120199136429
+    -23.880100272682384,
+    203.01553971455368,
+    71.09417041325815
    ],
    "max": [
-    17.873570475445018,
-    241.8591898105872,
-    121.82486635986373
+    19.977172248619805,
+    242.51987453066764,
+    122.3737145232124
    ],
    "position": {
-    "byteOffset": 1721948,
-    "count": 7770
+    "byteOffset": 2053676,
+    "count": 11562
    },
    "normal": {
-    "byteOffset": 1737488,
-    "count": 10360
+    "byteOffset": 2076800,
+    "count": 15416
    },
    "uv": {
-    "byteOffset": 1747848,
-    "count": 5180
+    "byteOffset": 2092216,
+    "count": 7708
    },
    "part": {
-    "byteOffset": 1758208,
-    "count": 10360
+    "byteOffset": 2107632,
+    "count": 15416
    },
    "joints": {
-    "byteOffset": 1768568,
-    "count": 10360
+    "byteOffset": 2123048,
+    "count": 15416
    },
    "weights": {
-    "byteOffset": 1789288,
-    "count": 10360
+    "byteOffset": 2153880,
+    "count": 15416
    },
    "index": {
-    "byteOffset": 1799648,
-    "count": 12816
+    "byteOffset": 2169296,
+    "count": 18528
    },
    "far": {
-    "byteOffset": 1825280,
-    "count": 2715
+    "byteOffset": 2206352,
+    "count": 2697
    }
   },
   "horns:lance": {
-   "vertexCount": 2746,
+   "vertexCount": 4414,
    "min": [
-    -21.403700826120833,
-    197.75183942717914,
-    68.81173322582907
+    -21.3774352412569,
+    197.87660955183514,
+    68.89470164772291
    ],
    "max": [
-    17.40198441555178,
-    229.81796856040629,
-    120.9663552607552
+    17.3141925293849,
+    230.65748216627182,
+    121.56884127758745
    ],
    "position": {
-    "byteOffset": 1830712,
-    "count": 8238
+    "byteOffset": 2211748,
+    "count": 13242
    },
    "normal": {
-    "byteOffset": 1847188,
-    "count": 10984
+    "byteOffset": 2238232,
+    "count": 17656
    },
    "uv": {
-    "byteOffset": 1858172,
-    "count": 5492
+    "byteOffset": 2255888,
+    "count": 8828
    },
    "part": {
-    "byteOffset": 1869156,
-    "count": 10984
+    "byteOffset": 2273544,
+    "count": 17656
    },
    "joints": {
-    "byteOffset": 1880140,
-    "count": 10984
+    "byteOffset": 2291200,
+    "count": 17656
    },
    "weights": {
-    "byteOffset": 1902108,
-    "count": 10984
+    "byteOffset": 2326512,
+    "count": 17656
    },
    "index": {
-    "byteOffset": 1913092,
-    "count": 13680
+    "byteOffset": 2344168,
+    "count": 21648
    },
    "far": {
-    "byteOffset": 1940452,
-    "count": 2538
+    "byteOffset": 2387464,
+    "count": 2637
    }
   },
   "horns:lyre": {
-   "vertexCount": 2484,
+   "vertexCount": 3824,
    "min": [
-    -18.482765009928073,
-    203.8972121420438,
-    59.186804043970085
+    -20.61525092223512,
+    203.01553971455368,
+    59.26977246586392
    ],
    "max": [
-    14.213998028267683,
-    245.83744440308988,
-    121.94333927246346
+    16.528352735608948,
+    246.49023520595188,
+    122.3635700169138
    ],
    "position": {
-    "byteOffset": 1945528,
-    "count": 7452
+    "byteOffset": 2392740,
+    "count": 11472
    },
    "normal": {
-    "byteOffset": 1960432,
-    "count": 9936
+    "byteOffset": 2415684,
+    "count": 15296
    },
    "uv": {
-    "byteOffset": 1970368,
-    "count": 4968
+    "byteOffset": 2430980,
+    "count": 7648
    },
    "part": {
-    "byteOffset": 1980304,
-    "count": 9936
+    "byteOffset": 2446276,
+    "count": 15296
    },
    "joints": {
-    "byteOffset": 1990240,
-    "count": 9936
+    "byteOffset": 2461572,
+    "count": 15296
    },
    "weights": {
-    "byteOffset": 2010112,
-    "count": 9936
+    "byteOffset": 2492164,
+    "count": 15296
    },
    "index": {
-    "byteOffset": 2020048,
-    "count": 12312
+    "byteOffset": 2507460,
+    "count": 18450
    },
    "far": {
-    "byteOffset": 2044672,
-    "count": 2826
+    "byteOffset": 2544360,
+    "count": 3102
    }
   }
  },
@@ -435,31 +439,31 @@
  "pictures": {
   "relief": {
    "file": "./models/dragon-look/relief.webp",
-   "sha256": "768b4fedcd67d81d96df30e9935de77ea668e623728ff0cb79144e644fd5a6e7",
+   "sha256": "9f6e82939ab8c24b55417cfcb0a113dcedd84b8d5145f6b5314a363231346fe0",
    "size": 2048
   },
   "mask": {
    "file": "./models/dragon-look/mask.webp",
-   "sha256": "cc402e8fb19f23f17b2d3b7c8f3046ad2280e9c416f83007f384d64ae4dec1ad",
+   "sha256": "9b580edf95be1a92c642b954896e45cab84493d9988d86079bef20174ed4b3db",
    "size": 1024
   },
   "web": {
    "file": "./models/dragon-look/web.webp",
-   "sha256": "2e8e545b34e1ea679c9e5e9c84c3dd932bd442d2a116ea57b9afb25e8189de61",
+   "sha256": "e4ae73b376cb721c7df34b12d5b7c7f3cc916a5eedfde7bbd7b75e843e6720ae",
    "size": 512
   }
  },
  "relief": {
   "size": 2048,
-  "dotsPerMetre": 724.6
+  "dotsPerMetre": 755.2
  },
  "armChart": [
-  0.9633693359375004,
-  1.0547118733938987e-15,
-  -0.5922755859375015,
-  0.8027343749999997,
-  0.052540576171875415,
-  -4.572830959227168e-16
+  0.9551781250000007,
+  1.3877787807814457e-15,
+  -0.6172875000000015,
+  0.9375000000000002,
+  0.054759375000000776,
+  -4.811363424381023e-16
  ],
  "carriage": {
   "neck_01_014": 13,
@@ -516,14 +520,14 @@
    1.0
   ],
   "origin": [
-   -0.03691292269449341,
-   1.6383493019522115,
-   1.158592198921668
+   -0.0320101337543064,
+   1.6812417289875006,
+   1.0736792287463266
   ],
   "direction": [
-   -0.02712076988475764,
-   -0.6033516033027974,
-   0.7970139940006085
+   -0.03017576162898622,
+   -0.7417105633958672,
+   0.6700409417021439
   ]
  }
 }
