@@ -236,7 +236,7 @@ export const SCENES_B={
   shoulder(C){const f=C.foal,p=inStall(1.6,6.4),m=from({x:p.x,z:p.z},TURN+.25,.1,1.45);C.put(f,p.x,p.z,TURN+.25);C.me.place(m.x,m.z,Math.atan2(p.x-m.x,p.z-m.z));C.cam.to(pair(C,meAt(C),herAt(C),{back:4.6,up:1.4,look:1.0,side:1,fov:46}),0);},
   steps:{
    async hang(C){
-    const o=C.props.feather('long'),hand=C.G.horse.player.rider?.rig?.bones?.hand_r;if(hand)C.props.carry(o,hand,C.V(0,.03,0),'face');else o.visible=false;C.say(W.back.quiet);await C.wait(3);C.hands.want('handUp');C.cam.to(view(()=>({...inStall(-.15,3.9),y:1.75}),()=>({x:C.props.post().x,y:1.72,z:C.props.post().z}),40),1.6);await C.tap('hang');C.hush();C.hands.want('up',.8);await C.wait(.7);C.props.drop(o);o.visible=false;C.props.postFeather(true);C.sound.knock();C.hands.want('up',0);C.hands.want('handUp',0);await C.wait(2.8);
+    const o=C.props.feather('long'),hand=C.G.horse.player.rider?.rig?.bones?.hand_r;if(hand)C.props.carry(o,hand,C.V(0,.03,0),'face');else o.visible=false;C.say(W.back.quiet);await C.wait(3);C.hands.want('handUp');C.cam.to(view(()=>({...inStall(1.15,3.5),y:1.95}),()=>({x:C.props.post().x,y:1.66,z:C.props.post().z}),44),1.6);await C.tap('hang');C.hush();C.hands.want('up',.8);await C.wait(.7);C.props.drop(o);o.visible=false;C.props.postFeather(true);C.sound.knock();C.hands.want('up',0);C.hands.want('handUp',0);await C.wait(2.8);
    },
    async dawns(C){
     await C.tap('stay');C.api.setRun({wide:true});const places=[{x:P.far.x,z:P.far.z,h:P.far.heading},{x:P.riseTop.x,z:P.riseTop.z,h:1.35},{x:P.run.x-1,z:P.run.z,h:1.3},{x:P.edge.x-3,z:P.edge.z-.6,h:CREST}];C.stall(false);
