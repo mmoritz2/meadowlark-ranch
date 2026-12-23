@@ -14,12 +14,14 @@ The maker does not endorse this game. The model's page carries the label **"Gene
 
 | Part | Comes from |
 | --- | --- |
-| Body shape, skeleton, skin weights | the model above; thinned from 105,098 to 36,000 / 13,000 / 4,200 triangles with our own decimator, belly smoothed |
-| Coat colour, relief, roughness, metal | the model above; baked onto a new layout of our own, the seam between head and neck, the belly and the lips repainted by our tool |
+| Body shape, skeleton, skin weights | the model above; thinned from 105,098 to 36,000 / 13,000 / 4,200 triangles with our own decimator, belly smoothed, nostrils and skin folds made smaller, neck set higher (`tools/akhal/carriage.py`, `soft.py`) |
+| Coat colour, relief, roughness, metal | the model above; baked onto a new layout of our own, the seam between head and neck, the belly and the lips repainted by our tool, dark painted shadows on shoulder and muzzle made lighter, the callus inside each foreleg in the colour of the leg (`paint.py`) |
 | Eyes | shape ours (two spheres drawn by our tool), painted by the game's own eye shader (`assets/horse-eye-surface.js`) |
-| Eyelashes, tail hair and their picture | the model above, made smaller |
+| Eyelashes and their picture | the model above, made smaller |
+| Tail hair, mane and the picture of their strands | ours, drawn from nothing by `tools/akhal/locks.py`; they move with the model's bones |
 | Tongue | the model above, thinned |
-| `Akhal Trot`, `Akhal Gallop` | the model above ("Trot", "Run_Gallop"), one stride of each, neck straightened |
+| `Akhal Trot`, `Akhal Gallop` | the model above ("Trot", "Run_Gallop"), one stride of each, neck straightened and set higher by us |
+| `Akhal Canter` | the model's gallop again, with the neck set higher still; a placeholder |
 | `Akhal Stand` | ours; the legs' standing pose is one frame of the model's "Chewing" |
 | `Akhal Jump` | ours, put together from frames of the model's gallop; a placeholder |
 | Places for seat, treads and bit | measured on this body by `assets/akhal-body.js` |
