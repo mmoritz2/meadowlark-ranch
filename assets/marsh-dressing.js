@@ -135,7 +135,9 @@ export function buildMarshDressing(G,sites,A){
  let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;draws++;}});
  const state={root,mast,nets,vane,glow,lamp,camera,heron,birds,stats:{triangles,draws,birds:birds.length,heronTriangles:heron.triangles},legacy:sites.mast};
  state.update=(dt,t)=>{
-  const night=1-smooth(.08,.27,.5-.5*Math.cos(G.time.dayT()*Math.PI*2));glow.emissiveIntensity=.16+night*1.25;lamp.intensity=night*4;lamp.visible=G.gfx.get()==='high'&&Math.hypot(G.horse.player.pos.x-mast.position.x,G.horse.player.pos.z-mast.position.z)<75;
+  // One light more or less makes the renderer rebuild every surface in the game: a long pause.
+  // By day the lamp gives no light at all, so it does not count as one.
+  const night=1-smooth(.08,.27,.5-.5*Math.cos(G.time.dayT()*Math.PI*2));glow.emissiveIntensity=.16+night*1.25;lamp.intensity=night*4;lamp.visible=night>0&&G.gfx.get()==='high'&&Math.hypot(G.horse.player.pos.x-mast.position.x,G.horse.player.pos.z-mast.position.z)<75;
   vane.rotation.y=.42+Math.sin(t*.065)*.12;
   for(const b of birds){const near=Math.hypot(G.horse.player.pos.x-b.site.x,G.horse.player.pos.z-b.site.z)<145;b.mesh.visible=near;if(!near)continue;const p=t*.31+b.phase;b.neck.rotation.y=Math.sin(p)*.14;b.neck.rotation.x=Math.sin(p*.63)*.045;b.head.rotation.y=Math.sin(p*.7+.8)*.23;b.head.rotation.x=Math.sin(p*1.3)*.065;}
  };G.on('tick',state.update);state.update(0,0);return state;

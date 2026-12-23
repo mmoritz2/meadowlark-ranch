@@ -404,17 +404,17 @@ b.c3-sec,div.c3-sec{display:flex!important;align-items:center;gap:var(--sp-2,8px
     produce.  A selector that stops matching costs its group its tab, not its existence — an
     unclaimed node falls through to the Clubhouse. */
  const CLAIM=[
-  ['chat',  ['.clubChatLog','[data-fx="sp:openchat"]','[data-fx="sp:unblockall"]']],
+  ['chat',  ['.clubChatLog','[data-fx="sp:openchat"]','[data-fx^="sp:unblock:"]']],
   ['exped', ['[data-fx^="sp:exped:"]']],
-  ['rides', ['[data-tr]','#spRideName','[data-fx^="sp:pin"]','[data-fx="sp:namesave"]','[data-fx="sp:startnamed"]',
+  ['rides', ['[data-tr]','#spRideName','[data-fx^="sp:pin"]','[data-fx="sp:startnamed"]',
              '[data-fx="sp:joinoffer"]','[data-fx="ranch:party"]','[data-fxin^="ranch:p"]',
              '[data-fx^="epvp:"]']],
-  ['riders',['.clubRow','[data-fx^="sp:commons"]','[data-fx^="sp:acc:"]','[data-fx^="sp:dec:"]','[data-fx^="sp:req:"]',
+  ['riders',['.clubRow','[data-fx^="sp:acc:"]','[data-fx^="sp:dec:"]','[data-fx^="sp:req:"]',
              '[data-fx^="sp:unfriend:"]','[data-fx^="sp:gift:"]','[data-fx^="sp:goto:"]','[data-fx^="sp:watch:"]',
              '[data-fx^="sp:tour:"]','[data-fx^="sp:sync:"]','[data-fx^="sp:block:"]','[data-fx^="sp:report:"]',
              '[data-fx^="sp:ban:"]','[data-fx="sp:showranch"]','[data-friend]','[data-prof]','[data-fx^="clubs:prof:"]',
              '[data-fx^="clubs:mute:"]']],
-  ['club',  ['#pname','#pclub','#pnameSave','#netGo','#netOff','#netInvite','#pidOnline','#clubNameIn','#clubMottoIn',
+  ['club',  ['#pname','#pclub','#pnameSave','#netGo','#netOff','#netInvite','#pidOnline',
              '#noticeIn','.noticeCard','[data-fx^="clubs:"]','[data-fx="open:lbPanel"]','[data-fx^="acct:"]']],
  ];
  /* One line the flat run genuinely cannot place: it is prose, it sits under someone else's
@@ -424,7 +424,7 @@ b.c3-sec,div.c3-sec{display:flex!important;align-items:center;gap:var(--sp-2,8px
   [/chat log|safety|moderation/i,'chat'],
   [/expedition/i,'exped'],
   [/trail ride|ride planner|ranch party|race the riders/i,'rides'],
-  [/riders here|roster|friends|commons|showcase/i,'riders'],
+  [/riders here|roster|friends|showcase/i,'riders'],
   [/^\s*🏛️|notice board|club|this week/i,'club'],
  ];
  function claimOf(n){
@@ -609,15 +609,15 @@ b.c3-sec,div.c3-sec{display:flex!important;align-items:center;gap:var(--sp-2,8px
    +(meta.motto?'<span class="c3-idMotto">“'+esc(meta.motto)+'”</span>':'<span class="c3-idMotto" style="opacity:.6">No motto yet — give the gate sign a line.</span>')
    +'<span class="c3-idFoot">'+(meta.founder?'<span>Founded by '+esc(meta.founder)+'</span>':'<span>Unclaimed — name it and it is yours</span>')
      +(meta.created?'<span>· '+esc(new Date(meta.created).toLocaleDateString())+'</span>':'')
-     +'<span>· '+(meta.pub?'🌍 Listed':'🔒 Private')+'</span></span>';
+     +'<span>· 🔒 Riders come in with the code</span></span>';
   const editWrap=el('span','c3-idEdit');
-  const editBtn=el('button',null,'✏️ Edit'); editBtn.type='button'; editBtn.title='Rider name, club code, club name and motto';
+  const editBtn=el('button',null,'✏️ Edit'); editBtn.type='button'; editBtn.title='Rider name and club code';
   editWrap.appendChild(editBtn); card.appendChild(editWrap);
   pane.insertBefore(card,pane.firstChild);
 
-  /* the four identity inputs live behind that one button, together, instead of 974px apart */
+  /* the identity inputs live behind that one button, together, instead of 974px apart */
   const edit=el('div','c3-edit'); edit.dataset.c3='edit'; edit.hidden=true;
-  ['#pname','#pclub','#clubNameIn','#clubMottoIn'].forEach(sel=>{
+  ['#pname','#pclub'].forEach(sel=>{
    try{const inp=pane.querySelector(sel)||document.querySelector('#onlinePanel '+sel);
     const row=inp&&inp.closest('.crow'); if(row&&row.parentNode)edit.appendChild(row);}catch(e){}
   });
@@ -784,13 +784,7 @@ b.c3-sec,div.c3-sec{display:flex!important;align-items:center;gap:var(--sp-2,8px
    }catch(e){try{row.dataset.c3='err';}catch(e2){}}
   });
 
-  order(pane,[/riders here now/i,/friends/i,/roster/i,/commons/i,/showcase/i]);
-
-  /* the Commons: a consequence stated as a fact, not a paragraph above the switch */
-  Array.from(pane.children).forEach(n=>{
-   if(n.dataset&&n.dataset.c3)return;
-   if(n.tagName==='SPAN'&&txt(n).length>=90)fold(n,'🌍 What the Commons is');
-  });
+  order(pane,[/riders here now/i,/friends/i,/roster/i,/showcase/i]);
  }
 
  /* ---- Rides: one planner, and expeditions as cards ---- */
