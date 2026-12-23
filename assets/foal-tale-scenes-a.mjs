@@ -55,11 +55,11 @@ export const SCENES_A={
    },
    async dawn(C){
     const f=C.foal,ex=35.3,ez=24.95,gy=C.ground(ex,ez),eye=()=>({x:ex,y:gy+.60,z:ez}),rook={x:P.sunrise.x-1.25,z:P.sunrise.z-.15};void C.herd;C.hush();await C.tap('stay');
-    await C.dark(async()=>{C.person('rook',rook.x,rook.z,2.3);C.props.reeds(32.78,25.32,.1).userData.part(.06);C.me.place(P.sunrise.x,P.sunrise.z,2.5);C.hands.set({sit:1},true);C.put(f,P.reeds.x,P.reeds.z,2.0);f.act('lie');f.mood({fear:.5,tired:.3});C.cam.to(view(eye,()=>({x:27.5,y:gy+1.9,z:23.0}),56),0);});
+    await C.dark(async()=>{C.person('rook',rook.x,rook.z,2.3);C.props.reeds(32.78,25.32,.1).userData.part(.06);C.me.place(P.sunrise.x,P.sunrise.z,2.5);C.hands.set({sit:1},true);C.put(f,P.reeds.x,P.reeds.z,2.0);f.act('lie');f.mood({fear:.5,tired:.3});C.cam.to(view(eye,()=>({x:27.5,y:gy+1.6,z:23.0}),56),0);});
     await C.morning(LIGHT.dawn,8);
     // from the west, over the lake, the white mare lowest of all; the foal, the reeds and you are in the same picture
     herdOver(C,{lake:true,seconds:33,dip:{x:10,y:C.ground(33,20)+9,z:6},dipAfter:7});
-    const M=C.herd,look=()=>M.lead,sky=()=>{const l=look(),d=Math.hypot(l.x-ex,l.z-ez)||1,k=8/d;return {x:C.mix(27.5,ex+(l.x-ex)*k,.3),y:gy+C.mix(1.9,Math.min(6,(l.y-gy)*k),.22),z:C.mix(23.0,ez+(l.z-ez)*k,.3)};};C.cam.to(view(eye,sky,56),4);
+    const M=C.herd,look=()=>M.lead,sky=()=>{const l=look(),d=Math.hypot(l.x-ex,l.z-ez)||1,k=8/d;return {x:C.mix(27.5,ex+(l.x-ex)*k,.3),y:gy+C.mix(1.6,Math.min(6,(l.y-gy)*k),.13),z:C.mix(23.0,ez+(l.z-ez)*k,.3)};};C.cam.to(view(eye,sky,56),4);
     await C.wait(5);C.sound.call({who:'mother',far:1});f.look(look(),.7);for(let k=0;k<14;k++){await C.wait(.75);f.look(look(),1);if(k===4)C.sound.call({who:'mother',far:1});}
     // she looks up; one finger's width; then she folds them again
     f.look(look(),1);C.cam.to(view(()=>({x:f.pos.x+1.55,y:f.pos.y+.52,z:f.pos.z+.12}),()=>{const h=headOf(C,f);return {x:h.x-.1,y:h.y+.06,z:h.z};},40),2.2);await C.wait(1.6);const p=C.act('callNoSound');f.wings({open:.14});await p;await C.wait(1.4);f.wings({open:0});await C.wait(.6);f.look(null);f.wings(null);f.act('hide');f.mood({fear:.8});await C.wait(1.6);
