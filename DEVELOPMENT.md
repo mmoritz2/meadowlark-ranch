@@ -271,9 +271,9 @@ buttons on touch devices.
 
 **Before every ship, after the last merge, run `node tools/make-ship-files.mjs` and commit what it writes.** It needs
 esbuild (`npm ci --prefix mobile`, or `ESBUILD=/path/to/node_modules/esbuild`). `node tools/test-ship-files.mjs` fails
-as long as it was forgotten. When `files.json` or `assets/start/` collide in a merge, take either side and run it again.
+as long as it was forgotten. When `files.json` or `start/` collide in a merge, take either side and run it again.
 
-- **`assets/start/`** is the game's code in one pack. The page asks for the pack that carries the hash of its own import
+- **`start/`** is the game's code in one pack. The page asks for the pack that carries the hash of its own import
   map and game code; when there is none it loads the single files as before. So a forgotten pack makes the start slower
   after a change of `ranch3d.html`. **But when only modules changed and the page did not, the old pack still fits its
   name and players would run the old code.** That is the case the test is there for. On `http://` (all helpers on

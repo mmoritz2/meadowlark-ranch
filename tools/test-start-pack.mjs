@@ -10,18 +10,23 @@ async function starter({protocol='https:',search='',arrives=true}={}){
  vm.runInNewContext(code,context);await new Promise(r=>setTimeout(r,60));return added;
 }
 test('the live page asks for the pack that carries the name of its own code',async()=>{
- const [a,b]=await starter();assert.equal(a.type,'module');assert.equal(a.src,'assets/start/'+page.id+'.js');assert.equal(b,undefined);
+ const [a,b]=await starter();assert.equal(a.type,'module');assert.equal(a.src,'start/'+page.id+'.js');assert.equal(b,undefined);
 });
 test('no fitting pack: the single files start the game, once',async()=>{
  const added=await starter({arrives:false});assert.equal(added.length,2);assert.equal(added[1].textContent,page.code);assert.equal(added[1].src,undefined);
 });
 test('helpers on localhost always run the files in the folder',async()=>{
  const added=await starter({protocol:'http:'});assert.equal(added.length,1);assert.equal(added[0].textContent,page.code);
- assert.equal((await starter({protocol:'http:',search:'?pack'}))[0].src,'assets/start/'+page.id+'.js');
+ assert.equal((await starter({protocol:'http:',search:'?pack'}))[0].src,'start/'+page.id+'.js');
 });
 test('addresses inside packed files stay what they were, and both put-together imports are known',()=>{
  assert.equal(prepareSource("new URL('./x.bin',import.meta.url)",'./assets/a.js?v=1'),"new URL('./x.bin',__home(\"./assets/a.js?v=1\"))");
  for(const f of ['assets/pet-library.js','assets/pet-autorig.js'])assert.ok(!/import\([^)]*\+/.test(prepareSource(readFileSync(join(root,f),'utf8'),'./'+f).replace(/^\s*(\/\/|\*).*$/gm,'')),f);
+});
+test('the app can still put its own steps into the start, and does not carry the pack',()=>{
+ const html=readFileSync(join(root,'ranch3d.html'),'utf8'),stage=readFileSync(join(root,'mobile/scripts/stage.mjs'),'utf8'),roots=JSON.parse(readFileSync(join(root,'mobile/runtime-assets.json'),'utf8')).roots;
+ for(const name of ['runner','close']){const m=stage.match(new RegExp('^const '+name+"='(.*)';$",'m'));assert.ok(m,name);const text=m[1].replace(/\\n/g,'\n').replace(/\\'/g,"'");assert.equal(html.split(text).length,2,name);}
+ assert.deepEqual(roots,['assets']);assert.equal(JSON.parse(readFileSync(join(root,'mobile/capacitor.config.json'),'utf8')).server.iosScheme,'capacitor');
 });
 const esbuild=process.env.ESBUILD||join(root,'mobile/node_modules/esbuild');
 test('packing a small page: same modules, two stamps stay two modules, a change is noticed',{skip:existsSync(esbuild)?false:'esbuild is not installed here (npm ci --prefix mobile)'},async()=>{
@@ -31,7 +36,7 @@ test('packing a small page: same modules, two stamps stay two modules, a change 
   write('assets/count.js','export let n=0;export const more=()=>++n;');write('assets/a.js',"import {more} from './count.js?v=1';globalThis.said.push('a'+more(),new URL('./a.bin',import.meta.url).href);");write('assets/b.js',"import {more} from './count.js?v=old';globalThis.said.push('b'+more());");write('assets/late.js',"globalThis.said.push('late');");
   write('ranch3d.html','<script type="importmap">{"imports":{"thing":"./assets/a.js","./assets/count.js?v=old":"./assets/count.js?v=2"}}</script><script id="gameModule" type="text/plain">\nimport "thing";import "./assets/b.js";globalThis.said.push("page");await import("./assets/late.js");\n</script>');
   const pack=await makeStartPack(dir);assert.deepEqual(checkStartPack(dir),[]);assert.deepEqual(Object.keys(pack.inputs),['assets/a.js','assets/b.js','assets/count.js','assets/late.js']);
-  globalThis.said=[];globalThis.document={baseURI:'https://play.example/ranch/'};globalThis.console;await import(join(dir,'assets/start',pack.id+'.js').replaceAll('\\','/').replace(/^/,'file://'));
+  globalThis.said=[];globalThis.document={baseURI:'https://play.example/ranch/'};globalThis.console;await import(join(dir,'start',pack.id+'.js').replaceAll('\\','/').replace(/^/,'file://'));
   assert.deepEqual(globalThis.said,['a1','https://play.example/ranch/assets/a.bin','b1','page','late']);
   write('assets/late.js',"globalThis.said.push('later');");assert.deepEqual(checkStartPack(dir),['changed after packing: assets/late.js']);
   write('assets/b.js',"import(globalThis.name);");await assert.rejects(makeStartPack(dir),/put together at run time/);

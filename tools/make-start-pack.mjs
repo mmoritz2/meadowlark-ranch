@@ -1,5 +1,5 @@
 // node tools/make-start-pack.mjs [--check] [--out DIR] [ROOT] — the page's game code and the 570 files it imports, packed into a few
-// files in assets/start/, in the same order and with the same identities (a module that is imported under two ?v= stamps
+// files in start/, in the same order and with the same identities (a module that is imported under two ?v= stamps
 // stays two modules, as in the browser). Part of tools/make-ship-files.mjs, the last step before a build is shipped.
 //
 // The pack is named after the page: its file is called like the content of the page's import map and game code. A page
@@ -29,7 +29,7 @@ async function findEsbuild(root){
  for(const p of places)if(existsSync(p))return createRequire(join(p,'package.json'))(p);
  throw Error('esbuild is not there. Run: npm ci --prefix mobile   (or set ESBUILD to its folder)');
 }
-export async function makeStartPack(root,out=join(root,'assets/start'),{edit=x=>x}={}){
+export async function makeStartPack(root,out=join(root,'start'),{edit=x=>x}={}){
  const es=await findEsbuild(root),html=edit(readFileSync(join(root,'ranch3d.html'),'utf8')),{map,code,id}=readPage(html),find=resolver(map),inputs={},open=[];
  const plugin={name:'page',setup(p){
   p.onResolve({filter:/.*/},r=>r.kind==='entry-point'?{path:PAGE,namespace:'page'}:{path:find(r.path,r.importer),namespace:'page'});
@@ -49,11 +49,11 @@ export async function makeStartPack(root,out=join(root,'assets/start'),{edit=x=>
  writeFileSync(join(out,'pack.json'),JSON.stringify(pack,null,1)+'\n');
  return {...pack,bytes:files.reduce((s,f)=>s+f.bytes.length,0),biggest:Math.max(...files.map(f=>f.bytes.length))};
 }
-// [] when the pack in assets/start belongs to this page and these sources.
-export function checkStartPack(root,dir=join(root,'assets/start')){
+// [] when the pack in start/ belongs to this page and these sources.
+export function checkStartPack(root,dir=join(root,'start')){
  let pack;try{pack=JSON.parse(readFileSync(join(dir,'pack.json'),'utf8'));}catch{return ['there is no pack'];}
  const wrong=[];if(readPage(readFileSync(join(root,'ranch3d.html'),'utf8')).id!==pack.id)wrong.push('ranch3d.html was changed after packing');
- for(const f of pack.files)if(!existsSync(join(dir,f)))wrong.push('missing: assets/start/'+f);if(!pack.files.includes(pack.id+'.js'))wrong.push('the pack has no file for its page');
+ for(const f of pack.files)if(!existsSync(join(dir,f)))wrong.push('missing: start/'+f);if(!pack.files.includes(pack.id+'.js'))wrong.push('the pack has no file for its page');
  for(const [f,h] of Object.entries(pack.inputs))if(!existsSync(join(root,f)))wrong.push('gone: '+f);else if(hash(readFileSync(join(root,f)))!==h)wrong.push('changed after packing: '+f);
  return wrong;
 }

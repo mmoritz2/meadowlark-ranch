@@ -6,13 +6,13 @@ import {createHash} from 'node:crypto';import {readFileSync,readdirSync,writeFil
 export const PAGES=['ranch3d.html'];
 // What a browser may ask for while playing. Sources, notes and studies stay out; a file that is not listed is simply asked from the network.
 const KINDS=new Set(['.js','.mjs','.json','.css','.glb','.bin','.hdr','.webp','.png','.jpg','.jpeg','.svg','.woff2','.mp3','.m4a','.ogg','.wav','.wasm','.ktx2']);
-const FOLDERS=['assets'];
+const FOLDERS=['assets','start']; // start/ is the code pack; it lies beside assets/ so that the app, which copies assets/, does not carry the code twice
 const hash=b=>createHash('sha256').update(b).digest('hex').slice(0,16);
 // The live horses and the reins still load files from review/: only those folders that the game's code names.
 function reviewFolders(root,files){const out=new Set();for(const f of [...PAGES,...files.filter(f=>/\.(js|mjs|json)$/.test(f))]){const s=readFileSync(join(root,f),'utf8');for(const m of s.matchAll(/review\/([A-Za-z0-9_-]+)\//g))if(existsSync(join(root,'review',m[1])))out.add('review/'+m[1]);}return [...out].sort();}
 export function makeFileList(root){
  const files=[];const walk=d=>{for(const e of readdirSync(join(root,d),{withFileTypes:true})){if(e.name.startsWith('.')||e.name.startsWith('_')||e.name==='node_modules')continue;const p=d+'/'+e.name;if(e.isDirectory())walk(p);else if(e.isFile()&&KINDS.has(extname(e.name).toLowerCase()))files.push(p);}};
- for(const d of FOLDERS)walk(d);for(const d of reviewFolders(root,files.slice()))walk(d);
+ for(const d of FOLDERS)if(existsSync(join(root,d)))walk(d);for(const d of reviewFolders(root,files.slice()))walk(d);
  const list={note:'made by tools/make-file-list.mjs; make it again before every ship',pages:{},files:{}};
  for(const p of PAGES)list.pages[p]=hash(readFileSync(join(root,p)));
  for(const f of [...new Set(files)].sort())list.files[f]=hash(readFileSync(join(root,f)));

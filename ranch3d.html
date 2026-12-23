@@ -15452,7 +15452,7 @@ addEventListener('resize',()=>{
  if(location.protocol!=='https:'&&!/[?&]pack\b/.test(location.search)||!crypto.subtle)return single();
  crypto.subtle.digest('SHA-256',new TextEncoder().encode(document.querySelector('script[type="importmap"]').textContent+src.textContent)).then(h=>{
   const pack=document.createElement('script');pack.type='module';pack.crossOrigin='anonymous';
-  pack.src='assets/start/'+Array.from(new Uint8Array(h,0,8),b=>b.toString(16).padStart(2,'0')).join('')+'.js';
+  pack.src='start/'+Array.from(new Uint8Array(h,0,8),b=>b.toString(16).padStart(2,'0')).join('')+'.js';
   pack.addEventListener('error',single);src.after(pack);
  }).catch(single);
 })();

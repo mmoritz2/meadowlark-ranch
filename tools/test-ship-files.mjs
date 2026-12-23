@@ -6,4 +6,4 @@ const root=new URL('../',import.meta.url).pathname,fix='run: node tools/make-shi
 test('files.json names every file of this build with its true content (else returning players keep old files or load all again)',()=>{
  assert.deepEqual(compareLists(JSON.parse(readFileSync(join(root,'files.json'),'utf8')),makeFileList(root)).map(String),[],fix);
 });
-test('the code pack in assets/start was made from this build (else every new visitor loads 570 single files)',()=>{assert.deepEqual(checkStartPack(root),[],fix);});
+test('the code pack in start/ was made from this build (else every new visitor loads 570 single files)',()=>{assert.deepEqual(checkStartPack(root),[],fix);});
