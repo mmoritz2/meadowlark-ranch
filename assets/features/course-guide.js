@@ -1083,7 +1083,7 @@ export function install(G){
    // A dragon's folded wings and tail already fill a horse-sized orbit; a
    // flight stroke can put a whole membrane across the lens. Keep its zoom
    // and canopy walk-in outside that larger body, including scaled variants.
-   const profile=G.horse.RIG()?.profile, dragon=!!profile?.nativeDragon;
+   const profile=G.horse.RIG()?.profile, dragon=!!(profile?.nativeDragon||profile?.dragonLook);
    const dragonScale=(player.mesh.scale.x||1)*(profile?.fitScale||1);
    const blackDragon=profile?.nativeKind==='black-dragon';
    const frameScale=dragon?Math.max(1,(blackDragon?1.5:1.15)*dragonScale):1;

@@ -75,7 +75,7 @@ export function startGameHeroJump(rig,options){
 const JUMP_GATHER_RATE=2.4,JUMP_LAND_RATE=1.6,JUMP_RELEASE=1.18,JUMP_GRACE=0.35;
 function jumpClockRate(age){return age<.38?JUMP_GATHER_RATE:age<1.16?1:JUMP_LAND_RATE;}
 export function tickGameHero(rig,speed,dt,turn=0){
-  if(rig.profile?.nativeBreed||rig.profile?.referenceMotion){if(rig.profile.referenceMotion){rig.artistClock=(rig.artistClock||0)+dt;rig.skin.material.userData.update?.(rig.artistClock);}const state=tickNativeHorse(rig,speed,dt,turn);rig.nativeFantasy?.update(dt,{...state,flying:!!rig.nativeFlying,speedMps:speed,altitude:rig.nativeAltitude,landing:!!rig.nativeLanding,ridden:!!rig.nativeRidden,indoors:!!rig.nativeIndoors});(rig.groom||rig.hair)?.update?.(dt,rig.profile.nativeBreed?state:{...state,speedMps:speed});return state;}
+  if(rig.profile?.nativeBreed||rig.profile?.referenceMotion){if(rig.profile.referenceMotion){rig.artistClock=(rig.artistClock||0)+dt;rig.skin.material.userData.update?.(rig.artistClock);}const state=tickNativeHorse(rig,speed,dt,turn);rig.nativeFantasy?.update(dt,{...state,flying:!!rig.nativeFlying,speedMps:speed,altitude:rig.nativeAltitude,landing:!!rig.nativeLanding,ridden:!!rig.nativeRidden,ownEyes:!!rig.nativeOwnEyes,indoors:!!rig.nativeIndoors});(rig.groom||rig.hair)?.update?.(dt,rig.profile.nativeBreed?state:{...state,speedMps:speed});return state;}
   const motion=rig.heroMotion;if(!motion)return null;
   rig.artistClock=(rig.artistClock||0)+dt;rig.skin.material.userData.update?.(rig.artistClock);
   let rate=1;
@@ -136,10 +136,10 @@ export function gameHeroSeat(rig,mount){
 // The source mane/tail are skinned; private fetlock hair has bounded inertia.
 export function nativeGroomFacade({THREE,scene,skin,mount,profile,deferUpdate=false}={}){
   let root=scene||skin;if(!scene)while(root?.parent&&root.parent!==mount)root=root.parent;
-  const meshes=[];root?.traverse(o=>{if(o.isSkinnedMesh&&(o.userData.nativeFjordCrest||o.userData.nativeEquestrianGroom||profile?.hairVertexCount&&o.geometry.attributes.position.count===profile.hairVertexCount))meshes.push(o);});
+  const meshes=[];root?.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.dragonBald&&(o.userData.nativeFjordCrest||o.userData.nativeEquestrianGroom||profile?.hairVertexCount&&o.geometry.attributes.position.count===profile.hairVertexCount))meshes.push(o);});
   const riding=profile?.nativeLook?null:createNativeRidingGroom({THREE,scene:root,skin,profile});
   if(riding&&!meshes.includes(riding.mesh))meshes.push(riding.mesh);
-  const flowing=createNativeFlowingGroom({THREE,scene:root,skin,profile,skipAirborneGroundChecks:true});
+  const flowing=profile?.dragonLook?null:createNativeFlowingGroom({THREE,scene:root,skin,profile,skipAirborneGroundChecks:true});
   for(const mesh of flowing?.meshes||[])if(!meshes.includes(mesh))meshes.push(mesh);
   const feathers=createNativeDraftFeathers({THREE,scene:root,skin,profile});if(feathers)meshes.push(...feathers.meshes);
   const secondary=flowing||feathers?{disposed:false,update(dt,state){root.updateWorldMatrix(true,false);root.updateMatrixWorld(true);flowing?.update(dt,state,{finalizedPose:true,easyNormals:true});feathers?.update(dt,state);},reset(){flowing?.reset();feathers?.reset();},dispose(){if(this.disposed)return;this.disposed=true;flowing?.dispose();riding?.dispose();feathers?.dispose();}}:null;
