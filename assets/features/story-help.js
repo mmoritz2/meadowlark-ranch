@@ -81,6 +81,7 @@ export function install(G){
  let known={k:'',t:0,help:null};
  const kind=()=>{const m=open();if(!m)return null;const k=keyOf(m),t=performance.now();if(known.k!==k||!(t-known.t<500))known={k,t,help:helpOf(story(),m)};return known.help;};
  const allows=ev=>{const m=open();return !!m&&isStoryRide(m,ev)&&kind()==='easy';};
+ const longer=ev=>{const m=open();return !!m&&isStoryRide(m,ev)&&!!kind();};   // the clock waits longer, and the toast below says how long
  const TOLD=Symbol('the ride was told');let telling=false,pending=false;
  // these two are counted from what was really won, whatever the event says, so the told ride needs a word of its own
  for(const type of COUNTED){const count=Q.types[type];if(count)Q.types[type]=(m,val,p)=>val===TOLD?m.goal:count(m,val,p);}
@@ -206,5 +207,5 @@ export function install(G){
  const dlgHtml=def=>{const m=open();return isRide(m)&&def?.id===giver(m).id&&triesOf(story(),m)>=TRIES?'<button data-fx="story-help:open" style="margin:4px 0">💛 A helping hand</button><br>':'';};
  G.on('boot',atBoot);
  G.on('state',o=>{const m=open(),s=story();o.storyHelp={ride:isRide(m),tries:triesOf(s,m),help:m?helpOf(s,m):null,told:(s.told||[]).length};});
- G.storyHelp={allows,calmWild:()=>open()?.type==='tame'&&kind()==='easy',missed,show,choose,goOn,dlgHtml,kind};
+ G.storyHelp={allows,longer,calmWild:()=>open()?.type==='tame'&&kind()==='easy',missed,show,choose,goOn,dlgHtml,kind};
 }

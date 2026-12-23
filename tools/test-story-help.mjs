@@ -58,7 +58,7 @@ test('more time: twice the clock, the same rails and every ribbon',()=>{
  const RB={ev:race,rib:4,gold:true};g.run('ribbons',RB);assert.equal(RB.rib,4);assert.equal(RB.gold,true);
 });
 test('easier: any horse may start, the horse takes the fence by itself, one ribbon and no medal',()=>{
- const g=game([M.dash]);g.press('easy');assert(g.G.storyHelp.allows(race));assert(!g.G.storyHelp.allows(jump));const c=g.course;c.started=true;assert(c.jumps[0].g.scale.y<.7);
+ const g=game([M.dash]);g.press('easy');assert(g.G.storyHelp.allows(race));assert(!g.G.storyHelp.allows(jump));assert(g.G.storyHelp.longer(race));assert(!g.G.storyHelp.longer(jump));const c=g.course;c.started=true;assert(c.jumps[0].g.scale.y<.7);
  const P=g.G.horse.player,ask=(z,speed,heading=0,x=0)=>{P.pos.z=z;P.pos.x=x;P.speed=speed;P.heading=heading;const R={};g.run('ride',R);return !!R.askJump;};
  assert.equal(ask(0,6),false,'too early');assert.equal(ask(5.4,6),true);assert.equal(ask(9.9,6),false,'too late');assert.equal(ask(5.4,6,Math.PI),false,'riding away');assert.equal(ask(5.4,6,0,4),false,'beside the fence');assert.equal(ask(14.6,6,Math.PI),true,'from the other side as well');assert(c.jumps[0].refuseCd>0,'no refusal');
  P.y=1;assert.equal(ask(5.4,6),false,'not in the air');P.y=0;
@@ -121,6 +121,6 @@ test('every ride of the story has a tale of its own, in the horse\'s name',()=>{
 });
 test('the seams in the game are there',()=>{
  const r=read('ranch3d.html');assert.match(r,/touch\.jump\)\|\|!!RIDE\.askJump&&!nativeCap\.canFly/);assert.equal(r.match(/touch\.jump\|\|RIDE\.askJump&&!winged/g)?.length,2,'every way a horse jumps hears it');assert.match(r,/G\.run\('railClipped'\)/);assert.match(r,/c\.helped!=='easy'&&/);assert.match(r,/storyHelp\?\.dlgHtml/);
- assert.match(read('assets/features/course-engine.js'),/storyHelp\?\.allows\?\.\(ev\)/);assert.match(read('assets/features/events-pvp.js'),/ev\.champ&&!G\.storyHelp\?\.allows/);assert.match(read('assets/features/se-events.js'),/G\.run\('eventPage',ev\)/);assert.match(read('assets/features/world.js'),/G\.run\('wildSpooked',m\)/);
+ assert.match(read('assets/features/course-engine.js'),/storyHelp\?\.allows\?\.\(ev\)/);assert.match(read('assets/features/course-engine.js'),/longer\?\.\(ev\)\?'':/,'the first message leaves the clock to the helping hand');assert.match(read('assets/features/events-pvp.js'),/ev\.champ&&!G\.storyHelp\?\.allows/);assert.match(read('assets/features/se-events.js'),/G\.run\('eventPage',ev\)/);assert.match(read('assets/features/world.js'),/G\.run\('wildSpooked',m\)/);
  assert.doesNotMatch(read('assets/features/story-help.js'),/localStorage|gems|coins/);
 });
