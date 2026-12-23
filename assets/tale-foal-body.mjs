@@ -1,6 +1,6 @@
 /* The little one's body at each step: which files she is made of, and how the finished horse is undressed (she wears
  * no saddle) and given her wings. The shapes are drawn by tools/foal-look; skeleton and clips are the good horses'. */
-import {nativeLookProfile} from './native-horse-look.mjs?v=pegasus-1';
+import {nativeLookProfile} from './native-horse-look.mjs?v=pegasus-6';
 import {configureNativeCustomization} from './native-horse-customization.js?v=horse-surface-1';
 import {loadTaleWool,growTaleWool,calmLight} from './tale-foal-wool.mjs?v=tale-foal-1';
 import {createTaleFoalWings,wrapGrownWings} from './tale-foal-wings.mjs?v=tale-foal-1';
@@ -77,18 +77,19 @@ function coarser(THREE,inst){
   // the points belong to the shared body and stay
   drop(){if(!light)return;skin.geometry=fine;for(const k of Object.keys(light.attributes))light.deleteAttribute(k);light.dispose();light=null;}};
 }
-/* The coat of a baby gives way to the coat of a grown horse, from the shoulders outwards, with a soft edge. */
-function babyCoat(THREE,inst){
+/* The coat of a baby gives way to the coat of a grown horse, from the shoulders outwards, with a soft edge. A dyed coat
+ * is a copy of the plain one and brings along what was already written into that: then only the numbers are handed on. */
+export function babyCoat(THREE,inst){
  const u={taleShed:{value:1},taleBaby:{value:new THREE.Color('#b0adaa')},taleBox:{value:new THREE.Vector4()}},g=inst.skin.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox;u.taleBox.value.set(b.min.y,b.max.y-b.min.y,b.min.z,b.max.z-b.min.z);
  const done=new WeakSet();
- return {u,patch(m){if(!m||done.has(m))return;done.add(m);const before=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=function(shader,r){before?.call(this,shader,r);Object.assign(shader.uniforms,u);
+ return {u,patch(m){if(!m||done.has(m))return;done.add(m);const before=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=function(shader,r){before?.call(this,shader,r);Object.assign(shader.uniforms,u);if(shader.fragmentShader.includes('taleShed'))return;
    shader.vertexShader='varying vec3 taleAt;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntaleAt=position;');
    shader.fragmentShader='uniform float taleShed;uniform vec3 taleBaby;uniform vec4 taleBox;varying vec3 taleAt;\nfloat taleHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float taleNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(taleHash(i),taleHash(i+vec3(1,0,0)),f.x),mix(taleHash(i+vec3(0,1,0)),taleHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(taleHash(i+vec3(0,0,1)),taleHash(i+vec3(1,0,1)),f.x),mix(taleHash(i+vec3(0,1,1)),taleHash(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'+shader.fragmentShader.replace('#include <alphamap_fragment>',`
     if(taleShed<.999){float ty=(taleAt.y-taleBox.x)/taleBox.y,tz=(taleAt.z-taleBox.z)/taleBox.w,away=clamp(length(vec2((tz-.62)*1.1,(ty-.66)*.95)),0.,1.),n=taleNoise(taleAt*(9./taleBox.y))*.16+taleNoise(taleAt*(38./taleBox.y))*.07,hair=taleNoise(taleAt*vec3(420.,130.,110.)/taleBox.y);
      // tuft by tuft, the way a foal sheds: single hairs of the new coat come first
      float grown=smoothstep(-.13,.13,taleShed*1.46-.18-away-n+(hair-.5)*.30),shade=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 baby=taleBaby*mix(.72,1.08,clamp(shade*1.1,0.,1.))*mix(.58,1.,smoothstep(.10,.42,ty));diffuseColor.rgb=mix(mix(baby,diffuseColor.rgb,step(shade,.018)),diffuseColor.rgb,grown);}
     #include <alphamap_fragment>`);};
-   m.customProgramCacheKey=()=>key+'|tale-shed-2';m.needsUpdate=true;}};
+   m.customProgramCacheKey=()=>key.includes('|tale-shed-2')?key:key+'|tale-shed-2';m.needsUpdate=true;}};
 }
 /** Step 4 is the game's own pegasus: she only leaves her saddle off, and may still wear the last of her baby coat. */
 export function dressGrownFoal({THREE,inst,traits=null}){

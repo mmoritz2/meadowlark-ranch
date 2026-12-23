@@ -34,7 +34,7 @@ export const GLADES=Object.freeze([
  G(9,[31,25.5],[27,23]),G(4.5,[24.4,28],[22.7,30.9]),                                   // the cove with the reeds, and the drinking place
  G(8.5,[60,11],[20,10.5]),G(4,...PLACES.way8.map(p=>[p.x,p.z])),G(4,...PLACES.search.map(p=>[p.x,p.z])),   // along and across the lake
  G(4,...PLACES.way.map(p=>[p.x,p.z])),G(6,[50.8,20.6],[49.5,17]),G(7,[34,-14],[34,-17]),  // the way home
- G(9,[-3,-26],[-3,-33]),                                                                  // before the old stall
+ G(9,[-3,-26],[-3,-33]),G(8,[-6,-36],[-20,-72]),                                                                  // before the old stall
  G(7,...PLACES.rise.map(p=>[p.x,p.z])),G(8,[-52,-26],[-44,-24.5]),                      // the green rise and the bales
  G(5,[2,102],[0,120],...PLACES.hill.map(p=>[p.x,p.z])),G(8,[-101,174],[-94,176.4],[-70,183],[-48,190],[-34,186])   // up the chalk hill, and along its top
 ]);

@@ -16,6 +16,7 @@ import {createSkyHerd,HERD_PLACES} from './sky-herd.mjs?v=air-school-1';
 import {nearBodies} from './air-school/bodies.mjs?v=air-school-1';
 import {SCENES_A} from './foal-tale-scenes-a.mjs?v=foal-tale-1';
 import {SCENES_B} from './foal-tale-scenes-b.mjs?v=foal-tale-1';
+import {atRunway} from './foal-tale-last-ride.mjs?v=foal-tale-1';
 export class Left extends Error{constructor(why=''){super('left '+why);this.left=true;this.why=why;}}
 /* Where the seven fly when there is room for one more: ahead, right, up of the white mare. The rider's own place is RIDER. */
 const ROOM=[[0,0,0],[-4,15,.5],[12,15.5,2],[14,-6.5,1],[20,4.5,4],[23,23.5,3],[28,-13.5,5]];export const RIDER=[-8,6.5,-1];
@@ -28,7 +29,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   * do not hold her. Everybody else keeps the ranch as it is. */
  const inside=(x,z)=>!!stallWall&&Math.hypot(x-STALL.x,z-STALL.z)<3.3,solid=W.solidWorld,mine=Object.create(W,{groundH:{value:ground},solidWorld:{value:solid?{resolve:(p,o)=>inside(p.x,p.z)?0:solid.resolve(p,o)}:null}}),own=Object.create(G,{world:{value:mine}});
  const hands=createTaleHands(G),ui=createTaleUI(G,{hands,art}),sound=createTaleSound(G),props=createTaleProps(own);
- const waits=new Set(),people=new Map();let stallWall=null,stallDoor=null,run=null,foal=null,mother=null,herd=null,clock=0,paused=false,asked=null,declined=null,busy=false,locked=false,lastPos=null,wayTo=null,trouble='';
+ const waits=new Set(),people=new Map();let stallWall=null,stallDoor=null,run=null,foal=null,mother=null,herd=null,clock=0,paused=false,asked=null,declined=null,busy=false,locked=false,lastPos=null,wayTo=null,walkFrom=null,trouble='';
  const water=(x,z)=>{try{return G.onFoot?.waterAt?.(x,z)||W.loonLake?.waterAt?.(x,z)||null;}catch(e){return null;}},floor=(x,z)=>Math.max(ground(x,z),water(x,z)?.surface??-1e9);
  // ---- waiting: every wait is asked once a frame
  const wait=(token,check)=>new Promise((res,rej)=>{if(token.dead)return rej(new Left(token.dead));waits.add({token,check,res,rej});});
@@ -203,17 +204,29 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  const stillness=new Map();
  function calmWings(who,dt){const w=who?.figure?.wing?.pose;if(!w)return;let k=stillness.get(who)||0;k+=((!who.flying&&(who.speed||0)<1.2?1:0)-k)*(1-Math.exp(-3*dt));stillness.set(who,k);w.amp*=Math.exp(-30*k*dt);}
  function fineWings(dt){if((plumeT-=dt)<0){plumeT=.25;plumes.clear();foal.root?.traverse?.(o=>{if(o.name==='WingCoverts'&&o.parent?.userData.kind==='feather')plumes.add(o.parent.userData);});}for(const u of plumes)if(u.next>2)u.next=2;}
- async function turnPage(ch){const c=chapterOf(ch);sound.chime();await new Promise(done=>ui.page({ch,title:c.title,line:c.line},done));offerAt=clock+.2;}
- let offerAt=0;
+ /* The page of her book, and where the tale goes on: straight there, or later with the feather to show the way. */
+ async function turnPage(ch){
+  const c=chapterOf(ch),n=chapterOf(store.tale.ch);sound.chime();turnedAt=clock;hands.listen(true);const how=await new Promise(done=>ui.page({ch,title:c.title,line:c.line,next:n?CARD.next+': '+n.title+'. '+STARTS[n.id][1]+'.':''},done));hands.listen(false);offerAt=clock+.2;if(!n)return;
+  freshT=300;if(how==='go'&&takeThere())return;declined={ch:n.ch};ui.say(CARD.along,'',6);
+ }
+ /* Between two chapters a feather floats toward the place where the tale goes on, and says how far it is. It rests while
+  * something else is going on, and where somebody has just said "Later". */
+ let offerAt=0,turnedAt=0,freshT=180;
+ function onward(){
+  const t=store.tale,c=chapterOf(t.ch);if(run||busy||!store.open||!c||t.ch>store.last||t.ch===1&&t.step==='rook'&&freshT<=0||ui.starting||ui.paged||why()||covered()||player.flying)return null;
+  const p=startPlace(t);return p&&!(declined&&near(p,18))&&(inValley(player.pos.x,player.pos.z)||near(p,120))?p:null;
+ }
  function offer(){
   const t=store.tale,c=chapterOf(t.ch);let show=false;
   if(!run&&!busy&&c&&SCENES[c.id]&&t.ch<=store.last&&!why()&&!covered()&&!player.flying&&!ui.paged&&clock>offerAt){
-   const p=startPlace(t);if(declined&&(declined.ch!==t.ch||!near(p,26)))declined=null;
+   const p=startPlace(t);if(declined&&(declined.ch!==t.ch||!near(p,18)))declined=null;
    const close=near(p,SCENES[c.id].near||9)||player.onFoot&&life.with&&near(p,(SCENES[c.id].near||9)*1.4);show=close&&!declined;
   }
   if(show&&!ui.starting){hands.listen(true);ui.start({title:c.title,small:CARD.title,verb:CARD.go,go:()=>begin(),later:()=>{declined={ch:t.ch};ui.start(null);hands.listen(false);}});}
   else if(!show&&ui.starting){ui.start(null);hands.listen(false);}
   if(ui.starting&&hands.tap())begin();
+  // The first moment of a page is only for looking.
+  if(ui.paged){if(clock-turnedAt<1.3)hands.tap();else if(hands.tap())ui.paged.done('go');}
  }
  // ---- the way there: a light that stands over the place, and how far it is
  function takeThere(){
@@ -238,20 +251,20 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   if(!paused)tickWaits(dt);sky.update(paused?0:dt);if(run)hush(true);hands.boards=player.onFoot&&run?ground(player.pos.x,player.pos.z)-land(player.pos.x,player.pos.z)+inStraw():0;
   life.update(dt,t);if(!run&&(lookAgain-=dt)<0){lookAgain=.7;keepsakes();}
   if(foal){fineWings(dt);calmWings(foal,dt);foal.update(paused?0:dt,t);}if(mother?.shown){calmWings(mother,dt);mother.update(paused?0:dt,t);}herd?.update(paused?0:dt,t);
-  hands.pose(paused?0:dt,t);sound.update(dt);props.update(paused?0:dt,t,C);if(!paused)run?.each?.(dt,t);ui.update(dt);ui.way(wayTo||life.way(),W,G.camera,player.pos);offer();
+  hands.pose(paused?0:dt,t);sound.update(dt);props.update(paused?0:dt,t,C);if(!paused)run?.each?.(dt,t);ui.update(dt);if(freshT>0&&!run)freshT-=dt;if(walkFrom&&(!run||Math.hypot(player.pos.x-walkFrom.x,player.pos.z-walkFrom.z)>5)){walkFrom=null;if(ui.tipped==='walk')ui.tip(null);}{const p=wayTo||life.way(),q=p?null:onward();ui.way(p||q,W,G.camera,player.pos,!!q&&freshT<=0);}offer();
  });
  // A horse that can fly may not steal the show in chapter eleven, and nobody travels away unasked in the dark.
  G.on('activityGate',kind=>{if(run&&run.id==='edge'&&kind==='flight'){ui.say(WORDS.edge.herself[1]);return true;}if(run&&kind!=='flight'&&!run.flying)leave(String(kind||'other'));});
- G.on('escape',()=>{if(ui.reading){ui.book(null);return true;}if(ui.paged){ui.paged.done();return true;}if(run){leave('later');return true;}return false;});
+ G.on('escape',()=>{if(ui.reading){ui.book(null);return true;}if(ui.paged){ui.paged.done('later');return true;}if(run){leave('later');return true;}return false;});
  const api={C,ui,sound,hands,cam,sky,props,me,life,secret:null,
-  get run(){return run;},get foal(){return foal;},get mother(){return mother;},get herd(){return herd;},get clock(){return clock;},get trouble(){return trouble;},get wayTo(){return wayTo;},get paused(){return paused;},
+  get run(){return run;},get foal(){return foal;},get mother(){return mother;},get herd(){return herd;},get clock(){return clock;},get trouble(){return trouble;},get wayTo(){return wayTo;},get onward(){return onward();},get paused(){return paused;},
   begin,leave,takeThere,startPlace,book(){const t=store.tale;ui.book(TALE.filter(c=>t.book.includes(c.ch)));},
   /** The four scarves, to change the colour as often as anybody likes. */
   scarves(){if(run)return;const cols={blue:'#3d6fb4',red:'#b5342e',yellow:'#e0b23c',green:'#4d8a4f'};ui.choose(Object.keys(cols).map(id=>({id,label:NAMES.scarves[id],color:cols[id]})),id=>{G.foalTale.scarf(id);},{on:store.tale.scarf});},
   /** Up to the herd once more, as often as anybody likes. */
   async again(){
-   if(run||busy||why()||store.tale.horseId==null)return false;run={ch:DONE,id:'back',token:{dead:''},waits:0,home:null,range:1e9,t:0,riding:true,flying:true,wide:true};lastPos={x:player.pos.x,z:player.pos.z};life.scene(true);
-   try{const p=PLACES.door;await C.dark(async()=>{if(!C.mountHer())throw new Left('gone');if(Math.hypot(player.pos.x-p.x,player.pos.z-p.z)>200||!player.flying)me.place(p.x,p.z-4,Math.PI+p.heading);await C.wait(.5);});await SCENES.back.fly(C);finish('done');return true;}catch(e){if(!e?.left)console.warn('foal tale',e);finish('left');return false;}
+   if(run||busy||why()||store.tale.horseId==null)return false;run={ch:DONE,id:'back',token:{dead:''},waits:0,home:null,range:1e9,t:0,riding:true,flying:true,wide:true};ui.later(()=>leave('later'));lastPos={x:player.pos.x,z:player.pos.z};life.scene(true);
+   try{const p=PLACES.door;await C.dark(async()=>{if(!C.mountHer())throw new Left('gone');if(Math.hypot(player.pos.x-p.x,player.pos.z-p.z)>200||!player.flying)atRunway(C);await C.wait(.5);});await SCENES.back.fly(C);finish('done');return true;}catch(e){if(!e?.left)console.warn('foal tale',e);finish('left');return false;}
   },
   /** The herd goes over at dawn, for whoever is awake. Somebody up there is flown with for a while. */
   dawn(){if(run||why()||herd?.flying)return false;const H=needHerd(),p=player.pos,g=ground(p.x,p.z),up=player.flying&&player.y>8,y=up?g+player.y+3:g+48,a=.35,s=Math.sin(a),c=Math.cos(a),at=(d,side,h)=>({x:p.x+s*d+c*side,y:h,z:p.z+c*d-s*side});H.show(true);H.pass({from:at(-190,-30,y+26),via:[at(-60,-6,y+3),at(10,4,y),at(80,10,y+3)],to:at(230,-30,y+34),seconds:36}).then(()=>{if(!run)H.show(false);}).catch(()=>{});sound.call({who:'mother',far:1,at:9});return true;},
@@ -261,6 +274,6 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   idle(){return !run&&!busy;},
   snapshot(){return {run:run?{ch:run.ch,id:run.id,step:store.tale.step,t:+run.t.toFixed(1)}:null,said:ui.said,ask:ui.asked,choice:!ui.root.hidden&&ui.choice?.list?.map(o=>o.id)||null,starting:!!ui.starting,page:ui.paged?.ch||null,foal:foal?.snapshot()||null,mother:mother?.shown?mother.snapshot():null,...life.snapshot(),camera:cam.on,sky:+sky.now.toFixed(3),trouble};}
  };
- C.api=api;C.run=()=>run;C.moving=on=>{if(on){hands.listen(false);lock(false);}else lock(true);};
+ C.api=api;C.run=()=>run;C.moving=on=>{ui.stick(on);ui.tip(on?'walk':null);walkFrom=on?{x:player.pos.x,z:player.pos.z}:null;if(on){hands.listen(false);lock(false);}else lock(true);};
  return api;
 }

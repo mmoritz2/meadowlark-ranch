@@ -2,7 +2,7 @@
  * she does. Nothing here can go wrong for good: whoever is too fast waits a breath, whoever cannot do it is helped. */
 import {PLACES as P,STALL,inStall,onLine,along} from './foal-tale-places.mjs?v=foal-tale-1';
 import {WORDS as W,NAMES} from './foal-tale-words.mjs?v=foal-tale-1';
-import {view,from,headOf,pair,meAt,herAt,shoulder,eyes,face,run,behind} from './foal-tale-shots.mjs?v=foal-tale-1';
+import {view,from,headOf,pair,meAt,herAt,shoulder,eyes,face,run,duo,behind} from './foal-tale-shots.mjs?v=foal-tale-1';
 import {SCARVES} from './foal-tale-rules.mjs?v=foal-tale-1';
 const TURN=STALL.turn,LIGHT={dusk:.79,dawn:.165,morning:.205,day:.40,gold:.735,night:.93};
 const at=(C,p,up=0)=>({x:p.x,y:C.ground(p.x,p.z)+up,z:p.z}),toward=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
@@ -68,7 +68,7 @@ export const SCENES_A={
   }},
  // ---------------------------------------------------------------- 2
  still:{near:8.5,range:46,at:()=>P.seat,
-  spots:[[32.6,24.3],[32.35,25.0],[32.3,25.45],[32.42,25.72]],
+  spots:[[32.6,24.3],[32.35,25.0],[32.3,25.45],[32.465,25.79]],
   async enter(C,step){
    const i=['sit','near1','near2','near3','hand','sleep'].indexOf(step),s=this.spots[Math.max(0,Math.min(3,i-1))];C.sky.hold(LIGHT.morning,.2);
    await C.dark(async()=>{const f=await bring(C,1,{x:s[0],z:s[1],heading:i<2?.7:toward({x:s[0],z:s[1]},P.seat)},{act:i<2?'hide':null});f.mood({fear:[.8,.7,.45,.3,.2,.1][i]??.3,tired:0});C.props.reeds(32.95,24.75,.1).userData.part(.95);C.props.reedBed(REEDS);C.me.place(P.seat.x,P.seat.z,toward(P.seat,P.reeds));if(i>0)C.hands.set({sit:1},true);C.cam.to(this.low(C),0);});
@@ -131,10 +131,10 @@ export const SCENES_A={
     await C.until(dt=>{const h=C.hands.hold;C.hands.want('arms',h?1:0);k-=dt;if(k<0){k=3;line.userData.crack();C.sound.cloth(.09);}
      if(h&&C.hands.arms>.55){if(f.acting==='bracedStand'){f.release();f.mood({fear:.6});}else if(!f.acting){if(f.arrived&&leg<past.length){f.walk({...past[leg],speed:1.05});leg++;}}if(leg===2&&!shown){f.look({x:C.me.x,y:C.me.y+1.35,z:C.me.z},1);}if(leg===3&&!shown){shown=true;f.wings({open:.2,side:-1});}}else if(!h&&f.speed>.2&&leg<3){f.stop();if(leg>0)leg--;}
      return leg>=3&&f.arrived;});C.ui.ask(null);C.hands.listen(false);
-    C.hush();C.cam.to(view(()=>from({x:f.pos.x,y:f.pos.y,z:f.pos.z},f.heading,1.35,1.55,.95),()=>({x:f.pos.x,y:f.pos.y+.72,z:f.pos.z}),36),1.2);await C.wait(1.5);f.wings({open:0});C.sound.down();f.look(C.head(),1);await C.wait(.9);f.wings(null);C.hands.want('arms',0);f.mood({fear:.1,joy:.35});line.userData.wind(.3);await C.wait(1.2);C.flag({at:{x:34,z:-17}});
+    C.hush();C.cam.to(view(()=>from({x:f.pos.x,y:f.pos.y,z:f.pos.z},f.heading,1.35,1.55,.95),()=>({x:f.pos.x,y:f.pos.y+.72,z:f.pos.z}),36),1.2);f.wings({open:.34,side:-1});C.say(W.home.saw);await C.wait(2.3);f.wings({open:0});C.sound.down();f.look(C.head(),1);await C.wait(.9);f.wings(null);C.hands.want('arms',0);f.mood({fear:.1,joy:.35});line.userData.wind(.3);await C.wait(1.2);C.flag({at:{x:34,z:-17}});
    },
    async door(C){
-    const f=C.foal;C.cam.free(1.4);C.sky.hold(LIGHT.gold,24);C.moving(true);lead(C,{pace:1.3});for(const p of P.way.slice(9,15)){C.way(p);await C.until(()=>C.distance(p,C.me)<2.2||onLine(P.way,C.me.x,C.me.z).s>onLine(P.way,p.x,p.z).s||C.distance(P.door,C.me)<4.5);}C.way(P.door);await C.until(()=>C.distance(P.door,C.me)<1.9);
+    const f=C.foal;C.cam.free(1.4);C.sky.hold(LIGHT.gold,24);C.say(W.home.on,6);C.moving(true);lead(C,{pace:1.3});for(const p of P.way.slice(9,15)){C.way(p);await C.until(()=>C.distance(p,C.me)<2.2||onLine(P.way,C.me.x,C.me.z).s>onLine(P.way,p.x,p.z).s||C.distance(P.door,C.me)<4.5);}C.way(P.door);await C.until(()=>C.distance(P.door,C.me)<1.9);
     C.way(null);C.api.life.lead(false);C.moving(false);const s=P.home;f.walk({x:s.x,z:s.z,heading:toward(s,P.stall),speed:1.1});C.me.face(P.stall.x,P.stall.z);C.cam.to(view(()=>({...inStall(2.9,6.4),y:1.75}),()=>({...inStall(-.1,1.2),y:.95}),44),1.8);await C.until(()=>f.arrived,6);f.mood({fear:.7});f.act('bracedStand');C.say(W.home.door);await C.wait(3.2);
    },
    async straw(C){
@@ -161,18 +161,18 @@ export const SCENES_A={
    async down(C){
     const f=C.foal,b=C.props.brush(),lay=(a,s)=>stroke(C,a,s),hand=()=>C.G.horse.player.rider?.rig?.bones?.hand_r;C.say(W.feathers.lie);C.hands.set({kneel:1});if(hand())C.props.carry(b,C.hands.palm,C.V());else b.visible=false;
     const parts=[f.anchors.withers,f.anchors.back,f.anchors.wingR],v=C.V();let part=0;
-    for(const a of parts){let n=0;part++;await C.strokes('brush',{need:4.2,mode:'brush',max:60,each:(p,dt,o)=>{n+=Math.max(0,o.x);lay(a,Math.sin(C.t*2.6)*.10);if(n>.5){n=0;C.sound.down();a.getWorldPosition(v);if(!f.ready)v.set(f.pos.x,f.pos.y+.75,f.pos.z);C.props.puff('down',v,{n:7,v:[0,.35,0],spread:.42,r:.13});}},back:()=>{C.say(W.feathers.lie);f.wings({open:.10});f.look({x:f.pos.x-Math.sin(f.heading),y:f.pos.y+.7,z:f.pos.z-Math.cos(f.heading)},.8);C.wait(1.6).then(()=>{f.wings(null);f.look(null);}).catch(()=>{});}});if(part===2){C.cam.to(view(()=>({...inStall(-.72,1.05),y:C.ground(P.stall.x,P.stall.z)+1.18}),()=>({x:f.pos.x,y:f.pos.y+.74,z:f.pos.z}),40,.01),2);C.hush();}}
+    for(const a of parts){let n=0;part++;await C.strokes('brush',{need:4.2,mode:'brush',max:60,each:(p,dt,o)=>{n+=Math.max(0,o.x);lay(a,Math.sin(C.t*2.6)*.10);if(n>.5){n=0;C.sound.down();a.getWorldPosition(v);if(!f.ready)v.set(f.pos.x,f.pos.y+.75,f.pos.z);C.props.puff('down',v,{n:7,v:[0,.35,0],spread:.42,r:.13});}},back:()=>{C.say(W.feathers.wrong);f.wings({open:.10});f.look({x:f.pos.x-Math.sin(f.heading),y:f.pos.y+.7,z:f.pos.z-Math.cos(f.heading)},.8);C.wait(1.6).then(()=>{f.wings(null);f.look(null);}).catch(()=>{});}});if(part===2){C.cam.to(view(()=>({...inStall(-.72,1.05),y:C.ground(P.stall.x,P.stall.z)+1.18}),()=>({x:f.pos.x,y:f.pos.y+.74,z:f.pos.z}),40,.01),2);C.hush();}}
     // under the down something shines
-    f.wings({open:.22,side:1});await C.wait(2.2);f.act('shake');a0(C,f);await C.wait(2.2);f.wings(null);C.hands.touch(null);C.props.drop(b);b.visible=false;
+    f.wings({open:.22,side:1});C.say(W.feathers.shine);await C.wait(2.6);f.act('shake');a0(C,f);await C.wait(2.2);f.wings(null);C.hands.touch(null);C.props.drop(b);b.visible=false;
    },
    async tickle(C){
     const f=C.foal,R=C.G.horse.player.rider,hat=R?.rig?.helmet;SCENES_A.feathers.look(C,1.2);
     for(let i=0;i<2;i++){
      C.hands.want('kneel',1);stroke(C,f.anchors.wingR,0);await C.tap('brush');stroke(C,f.anchors.wingR,-.08);await C.wait(.35);f.wings({open:.85,side:1});f.look(C.head(),1);C.sound.wings(.09);if(!i)C.say(W.feathers.tickle);
      const c=hat?.visible!==false&&hat?tumbleHat(C,hat):null;C.hands.touch(null);await C.wait(.9);f.wings({open:.05,side:1});await C.wait(1.0);if(i)f.act('callNoSound');
-     if(c){await C.tap('hat');C.hands.want('handUp');await C.wait(.45);c.back();await C.wait(.5);C.hands.want('handUp',0);}else await C.wait(1);f.wings(null);
+     if(c){if(i)C.say(W.feathers.hat);await C.tap('hat');C.hands.want('handUp');await C.wait(.45);c.back();await C.wait(.5);C.hands.want('handUp',0);}else await C.wait(1);f.wings(null);
     }
-    C.hush();C.hands.set({kneel:1});await C.wait(1.1);f.act('lipHair',{at:C.head()});C.cam.to(view(()=>({...inStall(-1.05,1.15),y:C.ground(P.stall.x,P.stall.z)+1.05}),()=>{const h=C.head();return {x:(h.x+f.pos.x)/2,y:h.y-.45,z:(h.z+f.pos.z)/2};},44,.01),1.4);await C.wait(1.4);C.sound.breathOut();await C.wait(2.8);C.hands.set({});
+    C.hush();C.hands.set({kneel:1});await C.wait(1.1);f.act('lipHair',{at:C.head()});C.cam.to(view(()=>({...inStall(-1.05,1.15),y:C.ground(P.stall.x,P.stall.z)+1.05}),()=>{const h=C.head();return {x:(h.x+f.pos.x)/2,y:h.y-.45,z:(h.z+f.pos.z)/2};},44,.01),1.4);await C.wait(1.4);C.say(W.feathers.comb);C.sound.breathOut();await C.wait(2.8);C.hands.set({});
    },
    async scarf(C){
     const f=C.foal,cols={blue:'#3d6fb4',red:'#b5342e',yellow:'#e0b23c',green:'#4d8a4f'};let b=inStall(-.95,.62);C.props.scarfBox(b.x,b.z,TURN+.5);const w=inStall(-.4,2.2);C.person('wren',w.x,w.z,TURN+Math.PI);SCENES_A.feathers.look(C,1);C.hands.set({kneel:1});C.cam.to(view(()=>({...inStall(1.32,1.08),y:C.ground(P.stall.x,P.stall.z)+1.42}),()=>({...inStall(-.55,.4),y:C.ground(P.stall.x,P.stall.z)+.55}),52,.01),1.8);C.say(W.feathers.knit);await C.wait(2.2);
@@ -190,32 +190,33 @@ export const SCENES_A={
   }},
  // ---------------------------------------------------------------- 5
  arms:{near:10,range:80,at:()=>P.riseTop,
-  async enter(C,step){C.sky.hold(LIGHT.day,.2);await C.dark(async()=>{await bring(C,2,P.riseTop);SCENES_A.arms.top(C);});},
-  top(C){const f=C.foal,t=P.riseTop,s=from(t,t.heading,-.3,-1.5);C.me.place(t.x,t.z,t.heading);C.put(f,s.x,s.z,t.heading);f.cancel();f.mood({fear:0,joy:.4,tired:0});f.look(C.head(),.8);C.cam.to(view(()=>from({x:C.me.x,y:C.me.y,z:C.me.z},t.heading,-3.5,.9,1.75),()=>from({x:C.me.x,y:C.me.y,z:C.me.z},t.heading,7,-.4,.2),52),0);},
-  /* The run: arms open and she goes, all the way down the green rise. each(share of the way, metres run) every frame. */
-  async down(C,{speed=5.2,each=null}={}){
-   const f=C.foal,way=P.rise,L=pathLength(way);let s=0,idle=0;const d=C.drive({x:way[1].x,z:way[1].z,speed:0,k:4});C.cam.to(run(C,()=>({x:C.me.x,y:C.me.y,z:C.me.z,h:C.me.heading}),{back:3.0,side:1.7,up:.85,look:.85,ahead:1.6}),1.4);C.hands.listen(true);C.ui.ask('arms','hold');
-   await C.until(dt=>{const o=onLine(way,C.me.x,C.me.z);s=Math.max(s,o.s);const n=along(way,Math.min(L,s+3.2));d.x=n.x;d.z=n.z;const h=C.hands.hold;idle=h?0:idle+dt;C.hands.want('arms',h||C.me.speed>2.5&&idle<.5?1:0);d.speed=h?speed*C.clamp((L-s)/3,.25,1):0;each?.(s/L,s,dt);return s>=L-.6;},90);
+  async enter(C,step){C.sky.hold(LIGHT.day,.2);await C.dark(async()=>{await bring(C,2,P.riseTop);SCENES_A.arms.top(C,step==='run1'?-3.1:.9);});},
+  top(C,eye=.9){const f=C.foal,t=P.riseTop,s=from(t,t.heading,-.3,-1.5);C.me.place(t.x,t.z,t.heading);C.put(f,s.x,s.z,t.heading);f.cancel();f.mood({fear:0,joy:.4,tired:0});f.look(C.head(),.8);C.cam.to(view(()=>from({x:C.me.x,y:C.me.y,z:C.me.z},t.heading,-3.5,eye,1.75),()=>from({x:C.me.x,y:C.me.y,z:C.me.z},t.heading,7,-.4,.2),52),0);},
+  /* The run: arms open and she goes, all the way down the green rise. each(share of the way, metres run) every frame;
+   when it says 'stop' the run is over. */
+  async down(C,{speed=5.2,each=null,shot=null,sec=1.4}={}){
+   const f=C.foal,way=P.rise,L=pathLength(way);let s=0,idle=0;const d=C.drive({x:way[1].x,z:way[1].z,speed:0,k:4});C.cam.to(shot||run(C,()=>({x:C.me.x,y:C.me.y,z:C.me.z,h:C.me.heading}),{back:3.0,side:1.7,up:.85,look:.85,ahead:1.6}),sec);C.hands.listen(true);C.ui.ask('arms','hold');
+   await C.until(dt=>{const o=onLine(way,C.me.x,C.me.z);s=Math.max(s,o.s);const n=along(way,Math.min(L,s+3.2));d.x=n.x;d.z=n.z;const h=C.hands.hold;idle=h?0:idle+dt;C.hands.want('arms',h||C.me.speed>2.5&&idle<.5?1:0);d.speed=h?speed*C.clamp((L-s)/3,.25,1):0;return each?.(s/L,s,dt)==='stop'||s>=L-.6;},90);
    d.speed=0;C.ui.ask(null);C.hands.listen(false);C.hands.want('arms',0);await C.until(()=>C.me.speed<.4,2);C.drive(null);
   },
   /* She keeps beside you, on the side the camera leaves free. */
   beside(C,{side=-1.6,ahead=0,speed=null}={}){const f=C.foal,p=from({x:C.me.x,z:C.me.z},C.me.heading,ahead+C.me.speed*.45,side);const d=Math.hypot(p.x-f.pos.x,p.z-f.pos.z);if(d>.5||C.me.speed>.5)f.walk({x:p.x,z:p.z,speed:speed??C.clamp(C.me.speed+(d-.8)*1.2,.8,8.5)});},
   steps:{
-   async run1(C){const f=C.foal;C.say(W.arms.run);f.wings({open:0});let told=0;await SCENES_A.arms.down(C,{each:p=>{SCENES_A.arms.beside(C,{ahead:-1.4});f.look(C.head(),.9);if(p>.45&&!told){told=1;C.say(W.arms.bird);}}});f.wings(null);f.look(C.head(),1);C.cam.to(pair(C,meAt(C),herAt(C),{back:3.2,up:1.0,look:.75,fov:42,side:-1}),1.4);await C.wait(3);C.hush();},
+   async run1(C){const f=C.foal;C.say(W.arms.run);f.wings({open:0});let told=0;await SCENES_A.arms.down(C,{sec:.7,shot:duo(C,{ahead:.78,side:-.63,dist:4.6,up:1.05,look:.85,fov:46,start:[-.72,-.70]}),each:p=>{SCENES_A.arms.beside(C,{ahead:-1.0});f.look(C.head(),.9);if(p>.45&&!told){told=1;C.say(W.arms.bird);}}});f.wings(null);f.look(C.head(),1);C.cam.to(pair(C,meAt(C),herAt(C),{back:3.2,up:1.0,look:.75,fov:42,side:0}),1.4);await C.wait(3);C.hush();},
    async run2(C){
-    const f=C.foal;await C.dark(()=>SCENES_A.arms.top(C));let fell=false,down=null;C.say(W.arms.run);
-    await SCENES_A.arms.down(C,{each:(p,s,dt)=>{if(p<.5)SCENES_A.arms.beside(C,{ahead:.3});else if(!fell){f.wings({open:.75,side:1});const q=from({x:C.me.x,z:C.me.z},C.me.heading,4.5+C.me.speed*.4,-3.4);f.walk({x:q.x,z:q.z,speed:6.4});if(p>.68){fell=true;f.wings(null);C.sound.straw(.10);down=f.act('tumble');C.say('');}}}});
+    const f=C.foal;await C.dark(()=>SCENES_A.arms.top(C));let fell=false,down=null,after=0;C.say(W.arms.again);
+    await SCENES_A.arms.down(C,{shot:duo(C,{ahead:-.95,side:.32,dist:4.4,up:.95,look:.8,fov:48}),each:(p,s,dt)=>{if(p<.5)SCENES_A.arms.beside(C,{ahead:.3});else if(!fell){f.wings({open:.75,side:1});const q=from({x:C.me.x,z:C.me.z},C.me.heading,4.5+C.me.speed*.4,-3.4);f.walk({x:q.x,z:q.z,speed:6.4});if(p>.68){fell=true;f.wings(null);C.sound.straw(.10);down=f.act('tumble');C.say('');}}else if((after+=dt)>.35)return 'stop';}});
     if(!fell){down=f.act('tumble');}C.me.face(f.pos.x,f.pos.z);C.cam.to(view(()=>from({x:f.pos.x,y:f.pos.y,z:f.pos.z},f.heading,2.0,1.4,.7),()=>({x:f.pos.x,y:f.pos.y+.45,z:f.pos.z}),42),1.2);await C.join(down);f.look(C.head(),1);f.act('sneeze');await C.wait(2.6);
    },
    async run3(C){
     const f=C.foal,w=C.props.band('wave',{color:'#fff4c8',opacity:.20,wide:13,deep:4.2}),L=pathLength(P.rise);await C.dark(()=>SCENES_A.arms.top(C));C.say(W.arms.wind);let at=L,caught=false,tries=0,hum=0;
     // a wave of wind comes up the hill through the grass, again and again
     const blow=dt=>{at-=dt*(at>9?8.5:6.2);if(at<-7){at=L+4;C.sound.gust(3.2,.08);}const q=along(P.rise,Math.max(0,Math.min(L,at)));w.userData.at(q.x,q.z,q.heading,C.clamp(1-Math.abs(at-L*.45)/(L*.62)));if(at>0&&at<L&&(hum-=dt)<0){hum=.12;C.props.puff('seed',{x:q.x,y:C.ground(q.x,q.z)+.4,z:q.z},{n:2,v:[-Math.sin(q.heading)*3.2,.5,-Math.cos(q.heading)*3.2],spread:.7,r:4});}};
-    C.sound.gust(3.4,.09);C.hands.listen(true);C.ui.ask('arms','hold');let quiet=0;await C.until(dt=>{blow(dt);quiet+=dt;if(C.hands.hold){caught=at<8.5&&at>-3.5||tries>1;return true;}return false;});C.ui.ask(null);
+    C.sound.gust(3.4,.09);C.hands.listen(true);C.ui.ask('arms','hold');let call=0;await C.until(dt=>{blow(dt);const now=at<8.5&&at>-3.5;if(now&&!call)C.say(W.arms.now,2);call=now?1:0;if(C.hands.hold){caught=at<8.5&&at>-3.5||tries>1;return true;}return false;});C.ui.ask(null);
     let up=null,flown=false;f.look(null);if(caught)C.sound.feathers(5,.13);
-    await SCENES_A.arms.down(C,{speed:5.5,each:(p,s,dt)=>{blow(dt);if(!up)SCENES_A.arms.beside(C,{ahead:1.1,side:-1.9});f.wings(up&&!flown?null:{open:p<.12?p*7:caught?1:.55});
+    await SCENES_A.arms.down(C,{speed:5.5,shot:duo(C,{ahead:-.84,side:-.54,dist:4.8,up:.75,look:.95,fov:48,lean:.62}),each:(p,s,dt)=>{blow(dt);if(!up||flown)SCENES_A.arms.beside(C,{ahead:1.1,side:-1.9});f.wings(up&&!flown?null:{open:p<.12?p*7:caught?1:.55});
      if(p>.52&&!up){const h=C.me.heading,a={x:f.pos.x,z:f.pos.z},big=caught?1:.45,pt=(m,y)=>{const q=from(a,h,m,0);return {x:q.x,y:C.ground(q.x,q.z)+y,z:q.z};};up=f.fly([{x:a.x,y:f.pos.y,z:a.z},pt(2.4,.45*big),pt(4.8,.62*big),{...pt(7.6,0),end:'land'}],{speed:6});C.sound.feathers(2.4,.15);up.then(()=>{flown=true;});}}});
-    await C.join(up||Promise.resolve(),6);f.wings({open:.3});C.me.face(f.pos.x,f.pos.z);C.cam.to(pair(C,meAt(C),herAt(C),{back:3.4,up:1.0,look:.75,fov:42,side:-1}),1.3);f.mood({joy:.8});C.say(W.arms.see);f.act('shake');await C.wait(3.6);f.wings(null);
+    await C.join(up||Promise.resolve(),6);{const q=from({x:C.me.x,z:C.me.z},C.me.heading,.9,-1.9);f.walk({x:q.x,z:q.z,speed:5});}await C.until(()=>C.distance()<3,2.6);f.wings({open:.3});C.me.face(f.pos.x,f.pos.z);C.cam.to(pair(C,meAt(C),herAt(C),{back:3.4,up:1.0,look:.75,fov:42,side:0}),1.3);f.mood({joy:.8});C.say(W.arms.see);f.act('shake');await C.wait(3.6);f.wings(null);
    }
   }},
  // ---------------------------------------------------------------- 6
@@ -230,7 +231,7 @@ export const SCENES_A={
   wide:C=>view(()=>({x:P.heap.x+1.3,y:C.ground(P.heap.x,P.heap.z)+1.35,z:P.heap.z+6.3}),()=>({x:P.heap.x-.75,y:C.ground(P.heap.x,P.heap.z)+.85,z:P.heap.z}),47),
   /* You hold your arms open; she makes up her mind; she jumps. beats: how often her wings come down on the way. */
   async leap(C,beats=0){
-   const f=C.foal;C.hands.listen(true);C.ui.ask('arms','hold');let sure=0,stamp=0;await C.until(dt=>{const h=C.hands.hold;C.hands.want('arms',h?1:0);f.look(C.head(),1);if(h)sure+=dt;else if(sure>.4){sure=Math.max(.2,sure-dt*2);if((stamp-=dt)<0&&!f.acting){stamp=3;f.act('stamp');}}f.mood({fear:C.clamp(.5-sure*.16)});return sure>2.5&&!f.acting;});C.ui.ask(null);C.hands.listen(false);
+   const f=C.foal;C.hands.listen(true);C.ui.ask('arms','hold');let sure=0,stamp=0;await C.until(dt=>{const h=C.hands.hold;C.hands.want('arms',h?1:0);f.look(C.head(),1);if(h)sure+=dt;else if(sure>.4){sure=Math.max(.2,sure-dt*2);if((stamp-=dt)<0&&!f.acting){stamp=3;f.act('stamp');C.say(W.bale.stamp,3);}}f.mood({fear:C.clamp(.5-sure*.16)});return sure>2.5&&!f.acting;});C.ui.ask(null);C.hands.listen(false);
    const g=C.ground(P.heap.x,P.heap.z),to={x:P.heap.x+.75,z:P.heap.z},y0=f.pos.y,mid=(k,y)=>({x:C.mix(P.big.x,to.x,k),y,z:to.z});C.sound.wings(.10);const S=[[{x:f.pos.x,y:y0,z:f.pos.z},mid(.45,y0+.22),{...mid(1,g+.35),end:'land'}],[{x:f.pos.x,y:y0,z:f.pos.z},mid(.35,y0+.42),mid(.75,y0+.12),{...mid(1.1,g+.3),end:'land'}],[{x:f.pos.x,y:y0,z:f.pos.z},mid(.3,y0+.62),mid(.65,y0+.72),mid(1,y0+.2),{...mid(1.2,g+.3),end:'land'}]][beats];
    const p=f.fly(S,{speed:beats?2.7:3.8,beat:beats?'auto':0});for(let i=0;i<beats;i++)C.wait(.35+i*.55).then(()=>{C.sound.wings(.17);C.say(i?W.bale.two:W.bale.one);}).catch(()=>{});await C.join(p,6);
    C.props.get('heap')?.userData.squash();C.sound.straw(.18);C.props.puff('straw',{x:to.x,y:g+.5,z:to.z},{n:46,v:[.6,2.3,0],spread:1.7,r:.6});C.hands.want('arms',0);f.look(C.head(),1);f.walk({x:P.heap.x+1.42,z:P.heap.z,speed:1.2});await C.wait(.5);C.hands.want('shelter');await C.wait(1.2);C.hands.want('shelter',0);f.act('shake');C.props.puff('straw',{x:f.pos.x,y:f.pos.y+.7,z:f.pos.z},{n:18,v:[0,1,0],spread:1.1,r:.3});await C.wait(2.0);
@@ -245,8 +246,8 @@ export const SCENES_A={
    },
    async bale(C){
     const f=C.foal,g=C.ground;C.hush();await C.hop({x:P.heap.x+2.45,z:P.heap.z,y:0},{s:.7,high:.16});C.me.face(P.big.x,P.big.z);C.cam.to(view(()=>({x:P.small.x-2.2,y:g(P.small.x,P.small.z)+.95,z:P.small.z+3.6}),()=>({x:P.small.x-.1,y:g(P.small.x,P.small.z)+.62,z:P.small.z}),44),1.5);
-    f.walk({x:P.small.x-1.05,z:P.small.z,heading:1.57,speed:1.1});await C.until(()=>f.arrived,7);f.act('stamp',{side:1});await C.wait(1.9);f.look(C.head(),1);
-    await C.walk(P.small.x-.3,P.small.z+1.15,{speed:1.8,max:12});C.me.face(P.small.x,P.small.z);C.hands.want('reach');let pats=0;await C.hold('pat',{s:1.9,back:.2,each:(p,dt,h)=>{C.hands.want('reach',h?.7+.3*Math.abs(Math.sin(C.t*7)):.5);if(h&&Math.floor(p*5)>pats){pats=Math.floor(p*5);C.sound.straw(.05);C.props.puff('straw',{x:P.small.x,y:g(P.small.x,P.small.z)+C.smallTop,z:P.small.z+.2},{n:4,v:[0,.7,0],spread:.4,r:.1});}}});C.hands.want('reach',0);
+    f.walk({x:P.small.x-1.05,z:P.small.z,heading:1.57,speed:1.1});await C.until(()=>f.arrived,7);f.act('stamp',{side:1});C.say(W.bale.look);await C.wait(1.9);f.look(C.head(),1);
+    await C.walk(P.small.x-.3,P.small.z+1.15,{speed:1.8,max:12});C.me.face(P.small.x,P.small.z);C.hands.want('reach');C.say(W.bale.pat);let pats=0;await C.hold('pat',{s:1.9,back:.2,each:(p,dt,h)=>{C.hands.want('reach',h?.7+.3*Math.abs(Math.sin(C.t*7)):.5);if(h&&Math.floor(p*5)>pats){pats=Math.floor(p*5);C.sound.straw(.05);C.props.puff('straw',{x:P.small.x,y:g(P.small.x,P.small.z)+C.smallTop,z:P.small.z+.2},{n:4,v:[0,.7,0],spread:.4,r:.1});}}});C.hands.want('reach',0);
     await C.act('hopUp',{at:{x:P.small.x,y:g(P.small.x,P.small.z)+C.smallTop,z:P.small.z}});C.sound.straw(.06);await C.wait(.5);await C.act('hopUp',{at:{x:P.big.x+.12,y:g(P.big.x,P.big.z)+C.bigTop,z:P.big.z}});C.sound.straw(.06);f.mood({fear:.6});f.look({x:P.heap.x,y:g(P.heap.x,P.heap.z),z:P.heap.z},1);await C.wait(1.8);
    },
    async catch(C){const f=C.foal;if(C.distance({x:P.heap.x+2.45,z:P.heap.z},C.me)>.8)await C.walk(P.heap.x+2.45,P.heap.z,{speed:2.6,max:6});C.me.face(P.big.x,P.big.z);if(f.pos.y<C.ground(f.pos.x,f.pos.z)+.2)SCENES_A.bale.up(C);C.cam.to(SCENES_A.bale.wide(C),1.4);C.say(W.bale.hold);await SCENES_A.bale.leap(C,0);},
@@ -263,17 +264,17 @@ export const SCENES_A={
    async jump(C){
     const f=C.foal,w=P.splashWater;C.say(W.splash.edge);f.walk({x:47.6,z:8.6,heading:-1.5,speed:.8});await C.wait(2.6);f.act('bracedStand');await C.wait(1);C.hands.listen(true);C.ui.ask('arms','hold');const d=C.drive({x:45.2,z:9.4,speed:0});
     await C.until(()=>{const h=C.hands.hold;C.hands.want('arms',h?1:0);d.speed=h?5.2:0;return C.me.x<46.3;},40);C.drive(null);C.ui.ask(null);C.hands.listen(false);C.hands.want('arms');C.say(W.splash.go);await C.hop({x:w.x+1.1,z:w.z,y:.0},{s:.95,high:1.05});
-    const y=C.floor(w.x,w.z);C.sound.splash(1.2);C.props.puff('drop',{x:w.x+1.1,y:y+.1,z:w.z},{n:120,v:[-.4,4.2,0],spread:2.6,r:.5,size:1.6});for(let i=0;i<4;i++)C.props.ring(w.x+1.1,w.z,1+i*.7);C.hands.want('arms',0);f.release();f.act('startle');await C.wait(1.6);C.me.face(1.57);
+    const y=C.floor(w.x,w.z);C.sound.splash(1.2);C.props.puff('drop',{x:w.x+1.1,y:y+.1,z:w.z},{n:200,v:[-.4,4.6,0],spread:2.9,r:.6,size:2.3});for(let i=0;i<4;i++)C.props.ring(w.x+1.1,w.z,1+i*.7);C.hands.want('arms',0);f.release();f.act('startle');await C.wait(1.6);C.me.face(1.57);
    },
    async splash(C){
-    const f=C.foal,w=P.splashWater;let n=0,back=0;C.hush();C.me.face(f.pos.x,f.pos.z);C.cam.to(view(()=>({x:C.me.x-2.6,y:C.floor(w.x,w.z)+1.55,z:C.me.z+1.6}),()=>({x:46.6,y:C.ground(46.6,9)+.5,z:9}),50),1.4);
-    await C.strokes('splash',{need:6.2,mode:'strokes',max:26,each:(p,dt,o)=>{n+=Math.abs(o.x);C.hands.want('reach',.5+.5*Math.abs(Math.sin(C.t*6)));if(n>.8){n=0;const y=C.floor(C.me.x,C.me.z);C.sound.splash(.5);C.props.puff('drop',{x:C.me.x+.5,y:y+.15,z:C.me.z},{n:26,v:[3.6,2.7,-.2],spread:.9,r:.15,size:1.2});C.props.ring(C.me.x+.5,C.me.z,.8);if(back<3&&!f.acting){back++;if(back<3)f.walk({x:47.6+back*.6,z:8.6,heading:-1.5,speed:1});else f.act('stamp');}}}});C.hands.want('reach',0);
+    const f=C.foal,w=P.splashWater;let n=0,back=0;C.say(W.splash.wet);C.me.face(f.pos.x,f.pos.z);C.cam.to(view(()=>({x:C.me.x-2.6,y:C.floor(w.x,w.z)+1.55,z:C.me.z+1.6}),()=>({x:46.6,y:C.ground(46.6,9)+.5,z:9}),50),1.4);
+    await C.strokes('splash',{need:6.2,mode:'strokes',max:26,each:(p,dt,o)=>{n+=Math.abs(o.x);C.hands.want('reach',.5+.5*Math.abs(Math.sin(C.t*6)));if(n>.8){n=0;const y=C.floor(C.me.x,C.me.z);C.sound.splash(.5);C.props.puff('drop',{x:C.me.x+.5,y:y+.15,z:C.me.z},{n:26,v:[3.6,2.7,-.2],spread:.9,r:.15,size:1.2});C.props.ring(C.me.x+.5,C.me.z,.8);if(back<3&&!f.acting){back++;if(back<3)f.walk({x:47.6+back*.6,z:8.6,heading:-1.5,speed:1});else{f.act('stamp');C.say(W.splash.enough,3);}}}}});C.hands.want('reach',0);
    },
    async over(C){
     const f=C.foal,w=P.splashWater,y=C.floor(w.x,w.z);if(f.acting)f.cancel();f.act('stamp');await C.wait(1.5);
     // over your head and past you, three times as far as any foal can jump
     C.cam.to(view(()=>({x:C.me.x-.4+C.clamp(f.pos.x-C.me.x,-7,2)*.4,y:y+.75,z:C.me.z+5.6}),()=>({x:C.mix(C.me.x+.2,f.pos.x,.5),y:y+1.2+.35*C.clamp(f.pos.y-y,0,3),z:C.me.z}),58,.015),1.1);f.walk({x:46.4,z:9.2,speed:5});await C.wait(.75);C.sound.feathers(2.6,.17);f.mood({fear:0,joy:1});const a=f.pos;
-    await C.join(f.fly([{x:a.x,y:a.y,z:a.z},{x:44.2,y:C.ground(45,9)+1.5,z:9.4},{x:41.4,y:y+2.75,z:9.5},{x:38.6,y:y+1.7,z:9.7},{x:36.2,y:y-.1,z:9.9,end:'land'}],{speed:6.8}),8);C.sound.splash(1.3);C.props.puff('drop',{x:f.pos.x,y:y+.15,z:f.pos.z},{n:130,v:[-.8,3.8,0],spread:2.6,r:.7,size:1.6});for(let i=0;i<4;i++)C.props.ring(f.pos.x,f.pos.z,1.2+i*.8);C.me.face(f.pos.x,f.pos.z);await C.wait(1.5);f.look(C.head(),1);C.say(W.splash.forgot);C.cam.to(pair(C,meAt(C),herAt(C),{back:5.2,up:1.2,look:.7,fov:52,side:-1}),1.2);await C.wait(2.4);
+    await C.join(f.fly([{x:a.x,y:a.y,z:a.z},{x:44.2,y:C.ground(45,9)+1.5,z:9.4},{x:41.4,y:y+2.75,z:9.5},{x:38.6,y:y+1.7,z:9.7},{x:36.2,y:y-.1,z:9.9,end:'land'}],{speed:6.8}),8);C.sound.splash(1.3);C.props.puff('drop',{x:f.pos.x,y:y+.15,z:f.pos.z},{n:200,v:[-.8,4.3,0],spread:2.9,r:.7,size:2.3});for(let i=0;i<4;i++)C.props.ring(f.pos.x,f.pos.z,1.2+i*.8);C.me.face(f.pos.x,f.pos.z);await C.wait(1.5);f.look(C.head(),1);C.say(W.splash.forgot);C.cam.to(pair(C,meAt(C),herAt(C),{back:5.2,up:1.2,look:.7,fov:52,side:-1}),1.2);await C.wait(2.4);
     let n=0,k=1.5;await C.strokes('splash',{need:5,mode:'strokes',max:14,each:(p,dt,o)=>{n+=Math.abs(o.x);k-=dt;if(k<0){k=3.1;f.act('splash');C.sound.splash(.4);C.props.puff('drop',{x:f.pos.x+.5,y:y+.2,z:f.pos.z},{n:22,v:[2.8,2.2,0],spread:.9,r:.2});}if(n>.8){n=0;C.sound.splash(.5);C.props.puff('drop',{x:C.me.x-.5,y:y+.15,z:C.me.z},{n:26,v:[-3.2,2.6,0],spread:.9,r:.15,size:1.2});C.props.ring(C.me.x-.5,C.me.z,.8);}}});C.hush();
    },
    async dry(C){
@@ -283,7 +284,7 @@ export const SCENES_A={
    async notch3(C){
     await C.dark(async()=>{C.stall(true);C.sky.hold(LIGHT.dawn+.03,.1);C.hands.set({},true);C.foal.show(false);await C.ready(C.foal,3);C.foal.setScarf(C.tale.scarf);outside(C);notchView(C,1.38);});await cutNotch(C,2,1.38);
     // she steps on her own long feather, and looks round to see who did that
-    const f=C.foal,q=inStall(2.6,4.2);C.cam.to(view(()=>({...inStall(-1.6,6.2),y:1.35}),()=>({x:f.pos.x,y:f.pos.y+.8,z:f.pos.z}),44),1.6);f.wings({open:.12,hang:.8,side:-1});f.walk({x:q.x,z:q.z,speed:1.2});await C.wait(1.7);f.act('stumble');await C.wait(1.8);f.look({x:f.pos.x-Math.sin(f.heading)*1.2,y:f.pos.y+.2,z:f.pos.z-Math.cos(f.heading)*1.2},1);await C.wait(2.4);f.wings(null);f.look(C.head(),1);await C.wait(1.6);
+    const f=C.foal,q=inStall(2.6,4.2);C.cam.to(view(()=>({...inStall(-1.6,6.2),y:1.35}),()=>({x:f.pos.x,y:f.pos.y+.8,z:f.pos.z}),44),1.6);f.wings({open:.12,hang:.8,side:-1});f.walk({x:q.x,z:q.z,speed:1.2});await C.wait(1.7);f.act('stumble');await C.wait(1.2);C.say(W.splash.feather);await C.wait(.6);f.look({x:f.pos.x-Math.sin(f.heading)*1.2,y:f.pos.y+.2,z:f.pos.z-Math.cos(f.heading)*1.2},1);await C.wait(2.4);f.wings(null);f.look(C.head(),1);await C.wait(1.6);
    }
   }},
  // ---------------------------------------------------------------- 8
@@ -292,7 +293,7 @@ export const SCENES_A={
   back:C=>view(()=>from({x:C.me.x,y:C.me.y,z:C.me.z},C.me.heading,-2.7,.95,1.75),()=>from({x:C.me.x,y:C.me.y,z:C.me.z},C.me.heading,9,-.3,.95),46),
   steps:{
    async round(C){
-    const f=C.foal;C.say(W.water.round);C.cam.free(1);C.moving(true);let far=0;for(const p of P.way8){C.way(p);await C.until(()=>{f.look(C.head(),1);const q=C.distance(p,C.me)<(p===P.way8.at(-1)?2:4.5);return q||p!==P.way8.at(-1)&&C.distance(P.far,C.me)<6;});far++;}C.way(null);C.moving(false);
+    const f=C.foal;C.say(W.water.round);C.cam.free(1);C.moving(true);let far=0;for(const p of P.way8){C.way(p);await C.until(()=>{f.look(C.head(),1);const q=C.distance(p,C.me)<(p===P.way8.at(-1)?2:4.5);return q||p!==P.way8.at(-1)&&C.distance(P.far,C.me)<6;});if(++far===5)C.say(W.water.smaller);}C.way(null);C.moving(false);
    },
    async wind(C){
     const f=C.foal,s=C.props.feather('stalk'),hand=()=>C.G.horse.player.rider?.rig?.bones?.hand_r;C.say(W.water.wind);C.cam.to(SCENES_A.water.back(C),1.4);C.hands.want('handUp');if(hand())C.props.carry(s,hand(),C.V(0,.05,.03));let ok=0;C.hands.listen(true);C.ui.ask('stalk','turn');const goal=()=>toward(C.me,f.pos);C.turnTo=()=>{const e=C.wrap(goal()-C.me.heading);return Math.abs(e)<.1?0:e>0?-1:1;};
@@ -300,11 +301,10 @@ export const SCENES_A={
     C.turnTo=null;C.ui.ask(null);C.hands.listen(false);C.me.face(f.pos.x,f.pos.z);C.hands.want('handUp',0);await C.wait(.5);C.props.drop(s);s.visible=false;
    },
    async across(C){
-    const f=C.foal,w=C.props.band('ripple',{color:'#16323f',opacity:.42,wide:15,deep:3.4,water:true}),S=()=>C.floor(33,10);C.cam.to(SCENES_A.water.back(C),1.2);let x=26,miss=0,done=false,told=0;C.sound.gust(4,.06);
+    const f=C.foal,w=C.props.band('ripple',{color:'#16323f',opacity:.42,wide:15,deep:3.4,water:true}),S=()=>C.floor(33,10);C.cam.to(SCENES_A.water.back(C),1.2);let x=26,done=false,told=0;C.sound.gust(4,.06);
     const wind=dt=>{x+=dt*4.4;if(x>50){x=22.5;C.sound.gust(4,.06);}w.userData.at(Math.min(x,41),10.2,1.57,C.clamp(1-Math.abs(x-32)/11.5));if(x>42&&x<49&&Math.floor(C.t*8)!==Math.floor((C.t-dt)*8))C.props.puff('seed',{x:x+3,y:C.ground(48,10)+.5,z:10},{n:2,v:[3.4,.3,0],spread:.6,r:1.6});};
     while(!done){
-     f.look(C.head(),1);C.hands.listen(true);C.ui.ask('arms','hold');let good=false;await C.until(dt=>{wind(dt);const here=x>41.5&&x<48.5;if(here&&told!==1){told=1;C.say(W.water.now,2.2);}if(!here)told=0;if(C.hands.hold){good=here||miss>=2;return true;}return false;});C.ui.ask(null);C.hands.want('arms');C.sound.call({who:'foal',far:0});C.hush();
-     if(!good){miss++;f.wings({open:.5});f.walk({x:46.6,z:9.7,speed:7});await C.until(dt=>{wind(dt);return f.pos.x<47.4;},5);f.stop();C.props.puff('seed',{x:46.4,y:C.ground(46.4,9.7)+.2,z:9.7},{n:26,v:[-1.6,1.1,0],spread:.9,r:.4,size:1.4});f.act('bracedStand');C.hands.want('arms',0);C.hands.listen(false);await C.until(dt=>{wind(dt);return false;},1.5);f.release();f.wings(null);f.walk({x:P.run.x,z:P.run.z,heading:-1.57,speed:3.2});await C.until(dt=>{wind(dt);return f.arrived;},9);continue;}
+     f.look(C.head(),1);C.hands.listen(true);C.ui.ask('arms','hold');let held=0;C.say(W.water.comes,5);await C.until(dt=>{wind(dt);const here=x>38.5&&x<49;if(C.hands.hold){held+=dt;C.hands.want('arms');if(!here&&held>.6&&told!==2){told=2;C.say(W.water.comes,4);}return here||held>9;}C.hands.want('arms',0);if(held>.4&&!here&&told!==3){told=3;C.say(W.water.calm,3.5);}held=0;if(here&&told!==1){told=1;C.say(W.water.now,2.2);}if(!here&&told===1)told=0;return false;});C.ui.ask(null);C.hands.want('arms');C.sound.call({who:'foal',far:0});C.hush();
      // She runs. The bank ends.
      done=true;C.ui.scene(true,true);C.sky.hold(LIGHT.gold,6);f.look(null);f.mood({fear:.1,joy:.7});f.wings({open:.7});f.walk({x:47.6,z:9.7,speed:8});/* between her and the tree on the bank */const near=x=>2.3*Math.exp(-(((x-39.3)/3.4)**2));C.cam.to(view(()=>{const x=C.clamp(f.pos.x-1.5,31,52);return {x,y:Math.max(S()+.85,f.pos.y+.35),z:f.pos.z+6.2-near(x)};},()=>({x:f.pos.x-.8,y:f.pos.y+.75,z:f.pos.z}),48,.015),1.5);await C.until(()=>f.pos.x<48.4,6);
      const y=S(),lip=C.ground(45.5,9.6);const p=f.fly([{x:f.pos.x,y:f.pos.y,z:f.pos.z},{x:45.2,y:lip+.42,z:9.65},{x:41.5,y:lip+.75,z:9.7},{x:37.5,y:y+.85,z:9.85},{x:33.6,y:y+.10,z:10},{x:31.4,y:y+.06,z:10.05},{x:28.2,y:y+.95,z:10.2},{x:24.6,y:y+.85,z:10.3},{x:22.7,y:C.ground(22.7,10.4),z:10.4,end:'land'}],{speed:7.2});C.sound.feathers(4.6,.16);

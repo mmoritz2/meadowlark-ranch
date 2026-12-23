@@ -26,12 +26,12 @@ export function createTaleProps(G){
  }
  function get(id,f){let o=made.get(id);if(!o){o=f();made.set(id,o);}return o;}
  // ---- small bits in the air: down, straw, drops, seeds
- const KINDS={down:{n:70,g:-.16,drag:2.4,life:5.5,col:'#a9abb2',size:.030,sway:.35},straw:{n:120,g:-5.2,drag:1.5,life:1.9,col:'#e0bf6e',size:.07,sway:.05},drop:{n:150,g:-9.2,drag:.25,life:1.25,col:'#dcecf6',size:.018,sway:0},seed:{n:90,g:-.05,drag:.4,life:3.6,col:'#f3e7bd',size:.022,sway:.25},mist:{n:26,g:.05,drag:1.6,life:1.7,col:'#ffffff',size:.05,sway:.02},grit:{n:60,g:-4,drag:1.6,life:1.3,col:'#ece6d6',size:.024,sway:0}};
+ const KINDS={down:{n:70,g:-.16,drag:2.4,life:5.5,col:'#a9abb2',size:.030,sway:.35},straw:{n:120,g:-5.2,drag:1.5,life:1.9,col:'#e0bf6e',size:.07,sway:.05},drop:{n:150,g:-9.2,drag:.25,life:1.25,col:'#dcecf6',size:.018,sway:0},seed:{n:90,g:-.05,drag:.4,life:3.6,col:'#f3e7bd',size:.022,sway:.25},mist:{n:26,g:.05,drag:1.6,life:1.4,col:'#ffffff',size:.026,sway:.02},grit:{n:60,g:-4,drag:1.6,life:1.3,col:'#ece6d6',size:.024,sway:0}};
  function kindOf(k){
   if(bits[k])return bits[k];const K=KINDS[k];let g;
   if(k==='down'){const f=[];for(let i=0;i<7;i++){const p=featherGeometry(.62+.12*(i%3),.13,.42);p.rotateX(-.35-.22*(i%3));p.rotateY(i/7*Math.PI*2);f.push(p);}g=mergeGeometries(f);f.forEach(x=>x.dispose());}
   else if(k==='straw'){g=new T.BoxGeometry(.07,.05,1);}else if(k==='drop'){g=new T.SphereGeometry(.5,7,5);}else if(k==='mist'){g=new T.SphereGeometry(.5,10,8);}else{g=new T.OctahedronGeometry(.5);}
-  const m=k==='mist'?mat({color:K.col,transparent:true,opacity:.075,depthWrite:false},'MeshBasicMaterial'):k==='drop'?mat({color:K.col,transparent:true,opacity:.72,roughness:.08,envMapIntensity:1.4}):mat({color:K.col,side:T.DoubleSide,emissive:k==='down'||k==='seed'?K.col:'#000000',emissiveIntensity:k==='down'?.03:.16});
+  const m=k==='mist'?mat({color:K.col,transparent:true,opacity:.06,depthWrite:false},'MeshBasicMaterial'):k==='drop'?mat({color:K.col,transparent:true,opacity:.72,roughness:.08,envMapIntensity:1.4}):mat({color:K.col,side:T.DoubleSide,emissive:k==='down'||k==='seed'?K.col:'#000000',emissiveIntensity:k==='down'?.03:.16});
   const o=new T.InstancedMesh(own(g),m,K.n);o.instanceMatrix.setUsage?.(T.DynamicDrawUsage);o.frustumCulled=false;o.count=K.n;o.castShadow=false;const z=new T.Matrix4().makeScale(0,0,0);for(let i=0;i<K.n;i++)o.setMatrixAt(i,z);put(o);
   return bits[k]={o,K,next:0,live:0,p:Array.from({length:K.n},()=>({l:0,p:V(),v:V(),r:V(),s:1,f:0}))};
  }
