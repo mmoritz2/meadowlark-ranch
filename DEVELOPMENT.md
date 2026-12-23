@@ -267,6 +267,25 @@ buttons on touch devices.
 
 ---
 
+## The start, and the last step before a ship
+
+**Before every ship, after the last merge, run `node tools/make-ship-files.mjs` and commit what it writes.** It needs
+esbuild (`npm ci --prefix mobile`, or `ESBUILD=/path/to/node_modules/esbuild`). `node tools/test-ship-files.mjs` fails
+as long as it was forgotten. When `files.json` or `assets/start/` collide in a merge, take either side and run it again.
+
+- **`assets/start/`** is the game's code in one pack. The page asks for the pack that carries the hash of its own import
+  map and game code; when there is none it loads the single files as before. So a forgotten pack makes the start slower
+  after a change of `ranch3d.html`. **But when only modules changed and the page did not, the old pack still fits its
+  name and players would run the old code.** That is the case the test is there for. On `http://` (all helpers on
+  localhost) the single files are used; add `?pack` to try the pack there.
+- **`files.json`** says which content each file of this build has. `sw.js` always asks the network for the page and for
+  this list, and answers every other file from its cache when the content is already there. After an update a returning
+  player downloads only what changed. When page and list do not belong together it asks the network, as before. A file
+  that arrives with another content than the list says is not kept. Try it on localhost with `?keep`.
+- **Behind the loading picture** (`assets/quiet-start.mjs`) the game takes four steps a second and draws only a frame
+  that starts shader programs. What the player waits for is written down in `tools/test-start-waits.mjs`; it fails when
+  something new is added to that list. New things should come in behind the curtain, in small steps.
+
 ## Rough roadmap ideas
 
 - Fuller, more natural trees and denser, better-matched grass.

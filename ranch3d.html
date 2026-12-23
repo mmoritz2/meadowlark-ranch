@@ -15440,23 +15440,31 @@ addEventListener('resize',()=>{
   if(ld)ld.innerHTML='Start a local web server, then open ranch3d.html.<br>Example: python -m http.server 8431';
   return;
  }
+ const single=()=>{ // the game's 570 files one by one, as they lie in the folder
  const runner=document.createElement('script');
  runner.type='module';
  runner.addEventListener('error',()=>window.GameLoading?.fail('The 3D engine could not start.'));
  runner.textContent=src.textContent;
  src.after(runner);
+ };
+ // A shipped build has the same files in one pack (tools/make-start-pack.mjs), named after the code of this very page.
+ // If there is none for it, or it does not arrive, the single files come as ever.
+ if(location.protocol!=='https:'&&!/[?&]pack\b/.test(location.search)||!crypto.subtle)return single();
+ crypto.subtle.digest('SHA-256',new TextEncoder().encode(document.querySelector('script[type="importmap"]').textContent+src.textContent)).then(h=>{
+  const pack=document.createElement('script');pack.type='module';pack.crossOrigin='anonymous';
+  pack.src='assets/start/'+Array.from(new Uint8Array(h,0,8),b=>b.toString(16).padStart(2,'0')).join('')+'.js';
+  pack.addEventListener('error',single);src.after(pack);
+ }).catch(single);
 })();
 </script>
 <script>
 // Loading status and retry are handled by assets/game-loading.js.
 </script>
+<script src="assets/kept-files.js?v=kept-files-1"></script><!-- sw.js: a returning player's files come from this computer -->
 <script>
 /* Installable-app plumbing. Kept out of the game module on purpose: if any of
    this throws it must not take the game down with it. */
 (function(){
- if('serviceWorker' in navigator&&location.protocol==='https:'){
-  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
- }
  /* Chrome fires beforeinstallprompt only when the page actually qualifies to be
     installed, so the button appears if and only if pressing it will work — no
     dead "Install" that does nothing. iOS never fires it; there you use Share ->
