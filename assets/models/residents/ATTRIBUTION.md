@@ -8,7 +8,7 @@ Everything in this folder is adapted from the **Microsoft Rocketbox Avatar Libra
 - Citation the authors ask researchers to use: Gonzalez-Franco et al., "The Rocketbox Library and the Utility of Freely Available Rigged Avatars", Frontiers in Virtual Reality, 2020.
 
 [provenance.json](provenance.json) lists all 209 source files used, with upstream path, size and SHA-256. The
-96 shipped files total 19.0 MB. No purchase, sign-in, game rip or Star Equestrian material is involved.
+98 shipped files total 19.1 MB. No purchase, sign-in, game rip or Star Equestrian material is involved.
 
 ## What Meadowlark changed
 
@@ -42,7 +42,8 @@ The build scripts are in `tools/asset-gen/residents/`.
 | Female_Adult_17 | bf_hanne |
 | Female_Child_01 | bf_lotte, qw_nel |
 | Gardener_Male_01 | hollis, qw_bram |
-| Male_Adult_02 | tomas, qa_sten |
+| Male_Adult_02 | tomas |
+| Male_Adult_03 head + Male_Adult_02 | qa_sten |
 | Male_Adult_03 | rook, qf_ebbe |
 | Medical_Male_01 head + Male_Adult_03 | stallkeep |
 | Male_Adult_05 | wren, qf_ivar |

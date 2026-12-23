@@ -33,6 +33,62 @@ function mould(shape,p,u,v){
   if(side)p.x+=Math.sign(p.x)*out*w;p.y+=up*w;p.z+=fwd*w;
  }
 }
+/* Cloth under cloth. A cardigan hides its lining, the shirt tail and the top of the trousers. Near the person that
+   costs nothing, but a coarser cardigan is flatter than the hip beneath it and lets the hidden cloth through as odd
+   patches. So the distance levels are made only from what shows (visible), and whatever still comes through is
+   found by looking at the finished level from all around and taken out (tidy). */
+const POSES=[['idle',25],['idle',110],['walk',4],['walk',12],['walk',20],['talk',95]];
+const PX=420,VW=Math.round(PX*1.9),VH=Math.round(PX*2.1),VIEWS=[];for(const pitch of [0,.18,.5,1])for(let v=0;v<24;v++)VIEWS.push([(v+.5*(pitch>0))/24*Math.PI*2,pitch]);
+const layer=()=>({z:new Float32Array(VW*VH),t:new Int32Array(VW*VH),u:new Float32Array(VW*VH),v:new Float32Array(VW*VH)});
+function look(P,U,tris,[yaw,pitch],A,B,area){   // A gets the nearest surface of every pixel, B the one behind it
+ const n=P.length/3,X=new Float32Array(n),Y=new Float32Array(n),Z=new Float32Array(n),c=Math.cos(yaw),s=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ for(let i=0;i<n;i++){const x=P[i*3]*c-P[i*3+2]*s,z=P[i*3]*s+P[i*3+2]*c,y=P[i*3+1]-.92;X[i]=VW/2+x*PX;Y[i]=VH/2-(y*cp-z*sp)*PX;Z[i]=y*sp+z*cp;}
+ for(const L of [A,B])if(L){L.z.fill(-1e9);L.t.fill(-1);}
+ for(let t=0;t<tris.length;t+=3){
+  const i=tris[t],j=tris[t+1],k=tris[t+2],D=(Y[j]-Y[k])*(X[i]-X[k])+(X[k]-X[j])*(Y[i]-Y[k]);if(Math.abs(D)<1e-6)continue;
+  const x0=Math.max(0,Math.ceil(Math.min(X[i],X[j],X[k]))),x1=Math.min(VW-1,Math.floor(Math.max(X[i],X[j],X[k]))),y0=Math.max(0,Math.ceil(Math.min(Y[i],Y[j],Y[k]))),y1=Math.min(VH-1,Math.floor(Math.max(Y[i],Y[j],Y[k])));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+   const a=((Y[j]-Y[k])*(x-X[k])+(X[k]-X[j])*(y-Y[k]))/D,b=((Y[k]-Y[i])*(x-X[k])+(X[i]-X[k])*(y-Y[k]))/D,g=1-a-b;if(a<0||b<0||g<0)continue;if(area)area[t/3]++;
+   const z=a*Z[i]+b*Z[j]+g*Z[k],q=y*VW+x;if(z<=A.z[q]&&(!B||z<=B.z[q]))continue;
+   let L=A;if(z<=A.z[q])L=B;else if(B){B.z[q]=A.z[q];B.t[q]=A.t[q];B.u[q]=A.u[q];B.v[q]=A.v[q];}
+   L.z[q]=z;L.t[q]=t/3;L.u[q]=a*U[i*2]+b*U[j*2]+g*U[k*2];L.v[q]=a*U[i*2+1]+b*U[j*2+1]+g*U[k*2+1];
+  }}
+}
+/* The same body in frames of its own motion clips, as the game shows it: skirts swing and knees lift. */
+function poses(main,keep,P,J,W,body){
+ const file=path.join(OUT,'motion-'+body+'.bin');if(!fs.existsSync(file))throw Error('Run build-motion.mjs first: '+file);
+ const b=fs.readFileSync(file),size=b.readUInt32LE(4),head=JSON.parse(b.subarray(8,8+size)),at=8+size,rest=main.bones.map(o=>[o.position.clone(),o.quaternion.clone(),o.matrixWorld.clone().invert()]),out=[];
+ for(const [clip,frame] of POSES){
+  for(const [name,kind,n,to,vo] of head.clips[clip].tracks){
+   const k=main.bones.findIndex(o=>clean(o.name)===name);if(k<0||kind==='d')continue;const time=i=>b.readUInt16LE(at+to+i*2);let i=0;while(i<n-2&&time(i+1)<=frame)i++;
+   const f=Math.min(1,Math.max(0,(frame-time(i))/(time(i+1)-time(i)||1))),c=kind==='p'?3:4,v=Array.from({length:c},(_,x)=>b.readInt16LE(at+vo+(i*c+x)*2)*(1-f)+b.readInt16LE(at+vo+(i*c+c+x)*2)*f);
+   if(kind==='p'){if(name!=='Root')main.bones[k].position.copy(rest[k][0]).add(new THREE.Vector3(...v).multiplyScalar(.001));}else main.bones[k].quaternion.set(...v).normalize();
+  }
+  main.root.updateMatrixWorld(true);const M=keep.map(k=>new THREE.Matrix4().multiplyMatrices(main.bones[k].matrixWorld,rest[k][2])),Q=new Float32Array(P.length),p=new THREE.Vector3(),q=new THREE.Vector3();
+  for(let i=0;i<P.length/3;i++){q.set(0,0,0);for(let c=0;c<4;c++){const w=W[i*4+c]/255;if(w)q.addScaledVector(p.set(P[i*3]*100,P[i*3+1]*100,P[i*3+2]*100).applyMatrix4(M[J[i*4+c]]),w*.01);}Q.set([q.x,q.y,q.z],i*3);}
+  out.push(Q);main.bones.forEach((o,k)=>{o.position.copy(rest[k][0]);o.quaternion.copy(rest[k][1]);});
+ }
+ main.root.updateMatrixWorld(true);return out;
+}
+/* Every way of looking: all around the resting body, and a coarser round for each frame of motion. */
+const looks=(P,moving)=>[...VIEWS.filter((_,i)=>i%2===0||i<24).map(v=>[P,v]),...moving.flatMap((Q,k)=>VIEWS.filter((_,i)=>i<24&&i%3===k%3).map(v=>[Q,[v[0],k%2*.25]]))];
+function visible(P,U,tris,share,moving){   // a triangle counts when from some side this share of it shows
+ const A=layer(),n=tris.length/3,seen=new Uint8Array(n),area=new Uint32Array(n),count=new Uint32Array(n);
+ const sole=t=>[0,1,2].every(k=>P[tris[t*3+k]*3+1]<.22);   // a walker shows the underside of the shoes, so those are also looked at from below
+ for(const [Q,view] of [...looks(P,moving),...VIEWS.slice(0,24).filter((_,i)=>i%3===0).map(v=>[P,[v[0],-1.2]])]){area.fill(0);count.fill(0);look(Q,U,tris,view,A,null,area);for(const t of A.t)if(t>=0)count[t]++;for(let t=0;t<n;t++)if(count[t]>1&&count[t]>=share*area[t]&&(view[1]>=0||sole(t)))seen[t]=1;}
+ return seen;
+}
+function tidy(P,U,full,level,from,moving){   // level: triangles of a distance level; those before 'from' (the head) are never taken out
+ const R=layer(),A=layer(),B=layer(),all=looks(P,moving);let left=level,out=0;
+ for(let round=0;round<5;round++){
+  const n=left.length/3,good=new Float64Array(n),bad=new Float64Array(n);
+  for(const [Q,view] of all){look(Q,U,full,view,R);look(Q,U,left,view,A,B);
+   for(let q=0;q<VW*VH;q++){const t=A.t[q];if(t<0||R.t[q]<0)continue;const near=L=>L.t[q]>=0&&Math.hypot((L.u[q]-R.u[q])*2.5,L.v[q]-R.v[q])<.06;const a=near(A),b=near(B);if(a&&!b)good[t]+=B.t[q]<0?3:.7;else if(!a&&b)bad[t]++;}}
+  const drop=new Uint8Array(n);let d=0;for(let t=from/3;t<n;t++)if(bad[t]>12&&bad[t]>good[t]){drop[t]=1;d++;}
+  if(!d)break;out+=d;left=left.filter((_,i)=>!drop[(i-i%3)/3]);
+ }
+ return [left.slice(from),out];
+}
 const jobs=[...fs.readdirSync(SRC).filter(d=>/_\d\d$/.test(d)&&fs.existsSync(path.join(SRC,d,d+'.fbx'))),...Object.keys(MIXES)].filter(d=>!ONLY.length||ONLY.includes(d)).sort();
 for(const id of jobs){
  const mix=MIXES[id],main=source(mix?mix.base:id),other=mix&&source(mix.top||mix.head),{mesh,bones}=main;
@@ -66,17 +122,35 @@ for(const id of jobs){
   }
  }
  }
+ /* Loose hair comes as pairs of strips, one for each side. The game draws both sides of every strip anyway, and some
+    copies carry the other side's normals or face into the skull: lit from inside or lost in the head's own shadow, they
+    made hard dark and white streaks. One copy of each strip stays, and it faces away from the head. */
+ {const L=parts.opacity,at=i=>new THREE.Vector3(P[i*3],P[i*3+1],P[i*3+2]),strips=new Map(),turned=new Map();
+  let top=-9,z=0,n=0;for(const q of parts.head)top=Math.max(top,P[q*3+1]);for(const q of parts.head)if(P[q*3+1]>top-.2){z+=P[q*3+2];n++;}z/=n;
+  const turn=q=>{if(!turned.has(q)){turned.set(q,P.length/3);P.push(P[q*3],P[q*3+1],P[q*3+2]);N.push(-N[q*3],-N[q*3+1],-N[q*3+2]);U.push(U[q*2],U[q*2+1]);J.push(...J.slice(q*4,q*4+4));W.push(...W.slice(q*4,q*4+4));}return turned.get(q);};
+  for(let i=0;i<L.length;i+=3){
+   const t=L.slice(i,i+3),[a,b,c]=t.map(at),mid=a.clone().add(b).add(c).multiplyScalar(1/3),face=b.sub(a).cross(c.sub(a)).normalize(),n=t.reduce((s,q)=>s.add(new THREE.Vector3(N[q*3],N[q*3+1],N[q*3+2])),new THREE.Vector3());
+   const away=mid.sub(new THREE.Vector3(0,Math.min(mid.y,top-.12),z)).normalize();
+   const key=t.map(q=>[P[q*3],P[q*3+1],P[q*3+2],U[q*2]/4,U[q*2+1]/4].map(x=>Math.round(x*2e4)).join()).sort().join('|');if(!strips.has(key))strips.set(key,[]);
+   strips.get(key).push({t,facing:face.dot(n),out:n.dot(away)});
+  }
+  parts.opacity=[...strips.values()].flatMap(l=>{
+   const best=l.sort((a,b)=>Math.min(b.facing,b.out)-Math.min(a.facing,a.out))[0];let {t,facing,out}=best;
+   if(facing<0)t=[t[0],t[2],t[1]];return out<0?[turn(t[0]),turn(t[2]),turn(t[1])]:t;});}
+ const moving=poses(main,keep,P,J,W,/Female/.test(mix?mix.base:id)?'f':'m'),show=visible(P,U,[...parts.head,...parts.body],.02,moving),cloth=parts.body.filter((_,i)=>show[(parts.head.length+i-i%3)/3]);
  /* The mouth cavity, tongue and eye sockets are only ever seen in a close conversation. */
  const mouth=q=>{const u=U[q*2]*ATLAS.w-8,v=U[q*2+1]*ATLAS.h-8;return u<.18*1008&&v>.62*1008;};
  const F=new Float32Array(P),attr=new Float32Array(P.length/3*5);for(let i=0;i<P.length/3;i++){attr.set([N[i*3],N[i*3+1],N[i*3+2],U[i*2]*2,U[i*2+1]],i*5);}
  const simplify=(list,ratio,error)=>{if(!list.length)return list;const src=new Uint32Array(list),target=Math.floor(src.length*ratio/3)*3;
   const [out]=MS.simplifyWithAttributes(src,F,3,attr,5,[.35,.35,.35,.6,.6],null,target,error,['Sparse']);return [...out];};
  const lids=parts.head.length;const outer=[];for(let i=0;i<lids;i+=3){const t=parts.head.slice(i,i+3);if(!t.every(mouth))outer.push(...t);}
+ const full=[...parts.head,...parts.body],taken=[],body=(head,ratio,error)=>{const [b,n]=tidy(P,U,full,[...head,...simplify(cloth,ratio*parts.body.length/cloth.length,error)],head.length,moving);taken.push(n);return b;};
+ const near=simplify(outer,.46,.02),mid=simplify(outer,.18,.05),far=simplify(outer,.12,.05);
  const levels=[
   [parts.head,parts.body,parts.glasses,parts.opacity],
-  [simplify(outer,.46,.02),simplify(parts.body,.42,.02),parts.glasses,simplify(parts.opacity,.7,.03)],
-  [simplify(outer,.18,.05),simplify(parts.body,.17,.05),simplify(parts.glasses,.4,.05),simplify(parts.opacity,.5,.08)],
-  [simplify(outer,.075,.2),simplify(parts.body,.075,.2),[],simplify(parts.opacity,.25,.3)],
+  [near,body(near,.42,.02),parts.glasses,simplify(parts.opacity,.7,.03)],
+  [mid,body(mid,.17,.05),simplify(parts.glasses,.4,.05),simplify(parts.opacity,.5,.08)],
+  [far,body(far,.075,.2),[],simplify(parts.opacity,.25,.3)],
  ].map(l=>l.flat());
  /* One vertex buffer in first-use order, shared by every level. */
  const all=[],lods=[];for(const l of levels){lods.push([all.length,l.length]);for(const x of l)all.push(x);}
@@ -104,5 +178,5 @@ for(const id of jobs){
  let jb=Buffer.from(JSON.stringify(json));jb=Buffer.concat([jb,Buffer.alloc((4-jb.length%4)%4,32)]);
  const head=Buffer.alloc(12),c1=Buffer.alloc(8),c2=Buffer.alloc(8);head.writeUInt32LE(0x46546C67,0);head.writeUInt32LE(2,4);head.writeUInt32LE(28+jb.length+offset,8);c1.writeUInt32LE(jb.length,0);c1.writeUInt32LE(0x4E4F534A,4);c2.writeUInt32LE(offset,0);c2.writeUInt32LE(0x004E4942,4);
  const file=path.join(OUT,id.toLowerCase().replace(/_/g,'-')+'.glb');fs.writeFileSync(file,Buffer.concat([head,c1,jb,c2,...chunks]));
- console.log(id,'verts',count,'lods',lods.map(l=>l[1]/3).join('/'),'KB',Math.round(fs.statSync(file).size/1024),JSON.stringify(hat));
+ console.log(id,'hidden cloth',Math.round(100-cloth.length/parts.body.length*100)+'%','taken out',taken.join('/'),'verts',count,'lods',lods.map(l=>l[1]/3).join('/'),'KB',Math.round(fs.statSync(file).size/1024),JSON.stringify(hat));
 }

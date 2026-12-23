@@ -70,8 +70,8 @@ def body_op(a,name,target,cur,L):
     elif name=='undershirt':w=R('torso','low','arms')*(L[...,1]>9)*(1-skin(L))*lit*(1-R('shoes'))*(1-rects(n,[(.2,.80,.36,1),(.64,.80,.8,1)]))
     elif name=='jacket' and a=='Male_Adult_07':w=R('torso','arms','low')*(L[...,1]<7)*s*lit
     elif name=='jacket' and a=='Male_Adult_10':w=R('torso','arms','low')*(L[...,1]>16)*(L[...,0]<46)*1.
-    elif name=='inner':w=rects(n,[(.2,.3,.72,1)])*(L[...,1]>17)*(L[...,0]<34)*1.
-    elif name=='jacket' and a=='Male_Adult_03':w=np.maximum(R('torso','arms'),rects(n,[(.32,.79,.68,.91)]))*s*lit*(L[...,1]<15)
+    elif name=='inner':w=rects(n,[(.2,.3,.72,.78),(.04,.82,.26,.875),(.74,.82,.96,.875)])*ss(7,14,L[...,1])*(1-ss(34,42,L[...,0]))   # shirt front, collar and both cuffs
+    elif name=='jacket' and a=='Male_Adult_03':w=np.maximum(R('torso','arms'),rects(n,[(.32,.79,.68,.91)]))*s*lit*(1-ss(7,14,L[...,1]))*(1-rects(n,[(.235,.69,.332,1),(.668,.69,.767,1)]))*(np.abs(grid(n)[0]-.5)<.175-1.1*np.clip(y0-.845,0,1)+(y0<.845))   # not the shoes
     elif name=='blouse':w=rects(n,[(0,.27,.1,.6),(.9,.27,1,.6),(.22,.48,.78,.93)])*(L[...,0]>58)*(1-skin(L))
     elif name=='suit':w=np.maximum(R('arms','torso','low'),rects(n,[(0,.27,1,.52)]))*(L[...,0]<50)*s*ss(2,5,L[...,0])*(1-rects(n,[(0,.52,.29,1),(.71,.52,1,1)]))
     elif name=='trousers':w=R('legs')*(1-R('torso'))*(L[...,0]<50)*s
@@ -97,6 +97,12 @@ def body_op(a,name,target,cur,L):
     return dye(cur,gaussian_filter(np.clip(w,0,1),.8),target)
 HAIR={'hair':0,'hair14':0,'hair13':0,'haircurly':0,'hairlong':0,'hairup':0,'hairbob':0,'hairchild':0,'hairpulled':0,'hairwave':0}
 HAIRMASK=[]
+FLAT={'Female_Adult_04':.34,'Female_Adult_14':.42}   # sun-streaked blondes: dyed brown, the streaks must calm down
+# Fair or grey hair is too light to be told from skin by darkness alone: where it grows on these heads.
+def fair(x,y,L):C=np.hypot(L[...,1],L[...,2]);h=np.degrees(np.arctan2(L[...,2],L[...,1]));return (np.hypot((x-.5)/.165,(y-.35)/.17)>1.08)*(y<.44)*np.clip(ss(64,72,h)*ss(8,14,C)+(1-ss(34,52,L[...,0])),0,1)
+def grey(x,y,L):C=gaussian_filter(np.hypot(L[...,1],L[...,2]),2);return np.maximum((1-ss(20,28,C))*(y<.46)*(np.hypot((x-.5)/.165,(y-.35)/.17)>1.02),(y<.115)*1.)
+SHINE={'Female_Adult_04':fair,'Female_Adult_14':lambda x,y,L:(np.hypot((x-.5)/.165,(y-.35)/.17)>1.08)*(y<.47)*(1-ss(58,74,L[...,0])),
+ 'Male_Adult_03':lambda x,y,L:grey(x,y,L)}
 def head_op(a,name,target,L,op):
     n=L.shape[0];x,y=grid(n);face=1-ss(.9,1.12,np.hypot((x-.5)/.165,(y-.35)/.17));low=((x<.36)&(y>.60))*1.
     if name.startswith('beard'):
@@ -109,6 +115,7 @@ def head_op(a,name,target,L,op):
         if a in('Male_Adult_05','Gardener_Male_01'):w=w*(y<.42)
         if a=='Male_Adult_08':w=w*(y<.47)   # not the shadow under the chin
         if a=='Female_Adult_14':w=np.maximum(w,(1-face)*(y<.47)*(1-ss(58,74,L[...,0])))   # the sunny streaks too
+        if a=='Male_Adult_03':w=grey(x,y,L)   # white already: only the scalp's pink goes
     if a in('Female_Adult_01','Female_Adult_17'):   # fair hair is as light as skin but yellower
         C=np.hypot(L[...,1],L[...,2]);h=np.degrees(np.arctan2(L[...,2],L[...,1]));w=(1-face)*(1-low)*np.clip(ss(62,70,h)*ss(7,12,C)+(1-ss(34,50,L[...,0])),0,1)*(1-rects(n,[(.12,.44,.88,.80)])*(y<.62-.0*x))
     if a=='Female_Adult_04':
@@ -116,10 +123,10 @@ def head_op(a,name,target,L,op):
     if a=='Wood_Male_01':w=(1-ss(26,42,L[...,0]))*(y>.18)*(y<.50)*(np.abs(x-.5)>.145)
     if a=='Female_Child_01':w=np.maximum(w,(y>.79-.4*(x-.5))*(x>.52)*(L[...,2]>14)*(L[...,0]>12))
     if a=='Female_Adult_09':w=np.maximum(w,rects(n,[(.56,0,.82,.13)]))   # a hair slide
-    out=dye(L,gaussian_filter(np.clip(w,0,1),1.2),target,c=.7)
+    k=FLAT.get(a);out=dye(L,gaussian_filter(np.clip(w,0,1),1.2),target,k=k,c=.7 if k is None else .3)
     HAIRMASK[:]=[gaussian_filter(np.clip(w,0,1),1.2)] if hexlab(target)[0]>45 else []   # fair hair is as warm as skin: keep the complexion off it
     if op is not None:
-        o=lab(op[...,:3]);m=np.ones(o.shape[:2]);op=np.concatenate([rgb(dye(o,m*(op[...,3]>.02),target,c=.7)),op[...,3:]],-1)
+        o=lab(op[...,:3]);m=np.ones(o.shape[:2]);op=np.concatenate([rgb(dye(o,m*(op[...,3]>.02),target,k=k,c=.7 if k is None else .3)),op[...,3:]],-1)
     return out,op
 # Skin. Melanin filters light, so a new complexion is the photographed skin seen through a tint: every
 # pore, blush and shadow stays, and the redder parts keep a little less of their red.
@@ -175,6 +182,14 @@ def plain_shirt(L):  # weave the printed picture on this shirt back into bare cl
     return L*(1-w[...,None])+(base+weave)*w[...,None]
 def patch(L,rect,dx):  # cover a small printed or sewn mark with the cloth beside it
     n=L.shape[0];w=gaussian_filter(rects(n,[rect])*1.,2)[...,None];return L*(1-w)+np.roll(L,int(dx*n),1)*w
+def chest(hl,bl,h0,b0):  # the skin in an open collar is half head sheet, half body sheet: one colour, no edge
+    n=hl.shape[0];x,y=grid(n);top=(np.abs(x-.5)<.10)&(y>.74)&(y<.82)&(neck_island(h0,x,y)>.5);w=gaussian_filter(rects(n,ARMS['Female_Adult_09_Boots'])*warm(b0),1.);on=w>.6
+    goal=np.array([np.median(hl[...,c][top]) for c in range(3)]);soft=np.stack([gaussian_filter(np.where(on,bl[...,c],0),30)/(gaussian_filter(on*1.,30)+1e-6) for c in range(3)],-1)
+    return bl*(1-w[...,None])+(goal+(bl-soft))*w[...,None]
+def iris(L,target):  # eye colour: only the ring between pupil and white
+    x,y=grid(L.shape[0]);d=np.hypot(x-.2625,y-.9315);w=(1-ss(.0158,.0185,d))*ss(9,20,L[...,0])*(1-ss(62,74,L[...,0]));t=hexlab(target);o=L.copy();o[...,0]=np.clip(L[...,0]*1.12+3,0,100);f=np.clip(L[...,0]/max(t[0],1),.35,1.3)
+    for c in(1,2):o[...,c]=t[c]*f+(L[...,c]-np.median(L[...,c][w>.5]))*.35
+    return L*(1-w[...,None])+o*w[...,None]
 def unmarked(a,L):  # no slogans, pictures or maker's tabs on anyone's clothes
     if a=='Female_Adult_08':return plain_shirt(L)
     if a=='Female_Child_01':return patch(patch(L,(.571,.709,.609,.737),.05),(.856,.639,.881,.664),.032)
@@ -204,9 +219,13 @@ for rid,r in RECIPES.items():
     if ONLY and rid not in ONLY and r['avatar'] not in ONLY:continue
     a=r['avatar'];m=MIXES.get(a,{});top=m.get('top',m.get('base',a));face=m.get('top',m.get('head',a));slug=a.lower().replace('_','-')
     head,body=load(a,'head_color',1008),load(a,'body_color',1008);op=load(a,'opacity_color',496);gl=load(a,'glasses_opacity_color',496)
-    hl,bl=lab(head[...,:3]),lab(body[...,:3]);bl=unmarked(top,bl);b0,h0=bl,hl   # what is skin, hair or cloth is judged on the untouched photographs
+    hl,bl=lab(head[...,:3]),lab(body[...,:3]);bl=unmarked(top,bl)
+    if face=='Female_Adult_09':hl=patch(hl,(.645,.02,.712,.152),.075)   # a bright hairpin reads as a scratch
+    b0,h0=bl,hl   # what is skin, hair or cloth is judged on the untouched photographs
     HAIRMASK.clear()
     for name,target in r['ops']:
+        if name=='iris':hl=iris(hl,target);continue
+        if name=='chest':bl=chest(hl,bl,h0,b0);continue
         if name=='creases':hl=creases(hl,float(target));continue
         if name=='brows':hl=brows(hl,float(target));continue
         if name=='skin':
@@ -222,7 +241,9 @@ for rid,r in RECIPES.items():
             x,y=grid(1008);w=eye_tiles(x,y)[...,None]*1.;hl=hl*(1-w)+lab(load(target,'head_color',1008)[...,:3])*w;continue
         if name in HAIR or name.startswith('beard'):hl,op=head_op(face,name,target,hl,op)
         elif name in('neckline','clean'):hl=head_paint(face,name,target,hl,h0);bl=dye(bl,gaussian_filter(ss(.1,.4,gaussian_filter(rects(1008,[(.40,.36,.60,.66)])*skin(b0),1.5)),1.),target,k=.25,c=.12) if name=='neckline' else bl
-        else:bl=body_op(top,name,target,bl,b0)
+        else:
+            was=bl;bl=body_op(top,name,target,bl,b0)
+            if 'top' in m and name!='jeans':bl=np.where(mixed('body',*grid(1008))[...,None],was,bl)   # the borrowed jacket's dye stays off the base's hands and boots
     atlas=np.zeros((H,W,4));atlas[...,3]=1;atlas[:,2048:,3]=0
     one=np.ones((1008,1008,1));place(atlas,'head',np.concatenate([rgb(hl),one],-1));place(atlas,'body',np.concatenate([rgb(bl),one],-1))
     for cell,img in(('opacity',op),('glasses',gl)):
@@ -230,15 +251,17 @@ for rid,r in RECIPES.items():
     size=webp(atlas,f'{OUT}/{rid}.webp',84,True);line=f'{rid:10s} {a:20s} colour {size//1024} KB'
     if a not in done:
         done.add(a);nr=np.zeros((H,W,3));nr[...,0:2]=.5;nr[...,2]=.7
-        if a in MIXES:cx,cy,cn=CELLS['opacity'];nr[cy-8:cy+cn+8,cx-8:cx+cn+8,2]=.99   # loose strands are hair as well
+        if a in MIXES or a in FLAT:cx,cy,cn=CELLS['opacity'];nr[cy-8:cy+cn+8,cx-8:cx+cn+8,2]=.99   # loose strands are hair as well
         for cell,kind,n in(('head','head',1008),('body','body',1008),('glasses','glasses',496)):
             nm,sp=load(a,kind+'_normal',n),load(a,kind+'_specular',n)
             if nm is None:continue
             s=sp[...,:3].max(-1);rough=np.clip(.93-.72*np.sqrt(s),.34,.95) if kind!='head' else np.clip(.80-.62*np.sqrt(s),.40,.80)
             if kind=='head':
                 x,y=grid(n);ex,ey=(.19,.70) if a=='Wood_Male_01' else (.262,.932)
-                if a in MIXES:   # hair: this value also tells resident-library.js to dim the sky's glare, which turns black hair grey
-                    hw=gaussian_filter((lab(load(a,'head_color',n)[...,:3])[...,0]<(34 if face!='Female_Adult_17' else 60))*(y<.52)*(np.hypot((x-.5)/.165,(y-.35)/.17)>1.02)*1.,5);hw=np.maximum(ss(.3,.7,hw),y<.11);rough=rough*(1-hw)+.99*hw
+                if a in MIXES or a in FLAT:   # hair: this value also tells resident-library.js to dim the sky's glare, which turns black hair grey
+                    hw=gaussian_filter((lab(load(a,'head_color',n)[...,:3])[...,0]<(34 if face!='Female_Adult_17' else 60))*(y<.52)*(np.hypot((x-.5)/.165,(y-.35)/.17)>1.02)*1.,5);hw=np.maximum(ss(.3,.7,hw),y<.11)
+                    if face in SHINE:hw=np.maximum(hw,gaussian_filter(SHINE[face](x,y,lab(load(a,'head_color',n)[...,:3])),4))
+                    rough=rough*(1-hw)+.99*hw
                 eye=np.hypot(x-ex,y-ey)<.085;rough=np.where(eye,.09,rough)
             if kind=='glasses':rough[:]=.25
             place(nr,cell,np.concatenate([nm[...,:2],rough[...,None]],-1))
