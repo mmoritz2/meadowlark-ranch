@@ -116,8 +116,8 @@ export function install(G){
   });
   // jumped by the horse alone: the ribbon for finishing, and the rest another day
   G.on('ribbons',RB=>{const c=G.course.get();if(c?.helped==='easy'&&!c.dressage&&c.ev===RB.ev){RB.rib=Math.min(RB.rib||1,1);RB.gold=false;}});
-  G.on('ride',RIDE=>{
-   if(hop)glide(RIDE);
+  G.on('ride',(RIDE,dt=0)=>{
+   if(hop)glide(RIDE,dt);
    if(kind()!=='easy'||RIDE.noJump)return;const c=G.course.get(),m=open();let j=null;
    if(c){if(c.helped!=='easy'||!c.started)return;j=c.jumps?.[c.idx];if(j&&(j.ring||j.kind==='gate'))j=null;if(j)j.refuseCd=9;}
    else if(m.type==='cleanjump')j=nearest();
@@ -125,18 +125,18 @@ export function install(G){
   });
  }
  /* A dragon or a winged horse has no jump of its own: it opens its wings, sails low over the rails and comes down
-    again behind them, all by itself. In the air it keeps the pace it came with, and jump or dive hands it back to the rider. */
+    again behind them, all by itself and at the pace it came with. Whoever stops the landing flies on as always. */
  const HOP=1.7;let hop=null;
  function lift(j,RIDE){
   if(player.flying&&!hop||hop?.j===j||!takeoff(j,true))return;
   const v=hop?.v||player.speed;if(!player.flying)G.horse.setFlying(true,HOP);if(!player.flying)return;   // still getting up, or flying is not for now
-  player.landing=false;player.flyAlt=HOP;hop={j,v,x:player.pos.x,z:player.pos.z,side:Math.sign(local(j).across)};RIDE.target=Math.min(RIDE.target,v);
+  player.landing=false;player.flyAlt=HOP;hop={j,v,t:0,down:false,side:Math.sign(local(j).across)};RIDE.target=v;
  }
- function glide(RIDE){
-  if(!player.flying||player.flyAlt>HOP+.6){hop=null;return;}   // down again, or the rider has taken over and flies on
-  RIDE.target=Math.min(RIDE.target,hop.v);
-  if(player.landing)return;const {across}=local(hop.j);
-  if(across*hop.side<-1.5||Math.hypot(player.pos.x-hop.x,player.pos.z-hop.z)>16){player.landing=true;player.flyAlt=0;}
+ function glide(RIDE,dt){
+  if(!player.flying||hop.down&&!player.landing){hop=null;return;}   // down again, or the rider has stopped the landing
+  if(hop.down){RIDE.target=Math.min(RIDE.target,hop.v);return;}
+  RIDE.target=hop.v;player.flyAlt=HOP;hop.t+=dt;                     // over the rails nobody has to hold a key
+  if(local(hop.j).across*hop.side<-1.5||hop.t>4){hop.down=player.landing=true;player.flyAlt=0;}
  }
  function local(j){const x=player.pos.x-j.x,z=player.pos.z-j.z,s=Math.sin(j.rotY||0),c=Math.cos(j.rotY||0);return{along:x*c-z*s,across:x*s+z*c};}
  function nearest(){let best=null,d=12;for(const j of G.world.practiceJumps||[]){if(j.g?.visible===false)continue;const r=Math.hypot(player.pos.x-j.x,player.pos.z-j.z);if(r<d){d=r;best=j;}}return best;}

@@ -69,13 +69,13 @@ test('a dragon or a winged horse sails low over the fence by itself and lands be
  for(const [m,where] of [[M.clean,'a practice fence'],[{type:'event',ev:'h1',label:'Ride the Welcome Jump',goal:1},'a jumping event']]){
   const g=game([m]),P=g.G.horse.player,horse=g.save.horses[0];horse.wings=true;g.G.save.sync(s=>{s.horses[0].wings=true;});g.G.horse.setFlying=(on,low)=>{P.flying=on;P.landing=false;P.flyAlt=low||6;};
   g.press('easy');if(g.course)g.course.started=true;
-  let top=0,flew=0,clean=0,downAt=null,asked=false;P.speed=5;P.z=0;P.pos.x=0;P.pos.z=0;P.heading=0;P.y=0;
+  let top=0,flew=0,clean=0,fast=0,downAt=null,asked=false;P.speed=5;P.z=0;P.pos.x=0;P.pos.z=0;P.heading=0;P.y=0;
   for(let i=0,dt=1/60;i<360;i++){
-   const R={target:12};g.run('ride',R);asked||=!!R.askJump;if(P.flying){flew++;P.speed=Math.min(P.speed+9*dt,Math.max(5,R.target));P.y+=((P.landing?0:P.flyAlt)-P.y)*Math.min(1,dt*2.4);if(P.landing&&P.y<.08){P.flying=P.landing=false;P.y=0;downAt=P.pos.z;}}
-   const was=P.pos.z;P.pos.z+=P.speed*dt;if(was<10&&P.pos.z>=10)clean=P.y;top=Math.max(top,P.y);
+   const R={target:P.pos.z>6?0:12};g.run('ride',R,dt);asked||=!!R.askJump;if(P.flying){flew++;P.speed+=Math.max(-9*dt,Math.min(9*dt,R.target-P.speed));if(!P.landing)P.flyAlt-=16*dt;P.y+=((P.landing?0:P.flyAlt)-P.y)*Math.min(1,dt*2.4);if(P.landing&&P.y<.08){P.flying=P.landing=false;P.y=0;downAt=P.pos.z;}}
+   const was=P.pos.z;P.pos.z+=P.speed*dt;if(was<10&&P.pos.z>=10)clean=P.y;top=Math.max(top,P.y);fast=Math.max(fast,P.speed);if(!P.flying)P.speed=5;
   }
-  assert(!asked,'the game never asks these for a jump');assert(clean>.9&&clean<=1.7,where+': '+clean.toFixed(2)+' m over the rails');assert(top<1.8,'low, not a flight: '+top);assert(downAt>11&&downAt<24,'down again at '+downAt);assert.equal(P.speed,5,'at the pace it came with');assert(!P.flying);
-  P.pos.z=0;P.flying=true;P.y=8;P.flyAlt=8;g.run('ride',{target:9});assert.equal(P.flyAlt,8,'a rider who is really flying is left alone');
+  assert(!asked,'the game never asks these for a jump');assert(clean>.9&&clean<=1.7,where+': '+clean.toFixed(2)+' m over the rails');assert(top<1.8,'low, not a flight: '+top);assert(downAt>11&&downAt<24,'down again at '+downAt);assert(fast<5.01,'never faster than it came');assert(!P.flying);
+  P.pos.z=0;P.flying=true;P.y=8;P.flyAlt=8;g.run('ride',{target:9},1/60);assert.equal(P.flyAlt,8,'a rider who is really flying is left alone');
  }
  assert.match(read('ranch3d.html'),/setNativeRidingMode,applyNativeRemoteMode,setFlying,/);
 });
