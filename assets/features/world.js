@@ -72,6 +72,7 @@ export function install(G){
  function storyIndexOf(label,nth){let k=0;for(let i=0;i<Q.STORY.length;i++)if(Q.STORY[i].label===label){k++;if(k===nth)return i;}return -1;}
  function storyReached(rule){const i=storyIndexOf(rule[0],rule[1]);return Q.storyIdx()>=(i>=0?i:rule[2]);}
  function seasonOpen(rg){
+  if(G.wreathRoad?.opens?.(rg.id))return true;   // in the days of the winter feast its road is open to everybody
   try{const sn=G.time.seasonNow(); if(sn.def&&(sn.def.openRegion===rg.id||(Array.isArray(sn.def.openRegions)&&sn.def.openRegions.includes(rg.id))))return true;
    return sn.day<=7&&OPEN_ROTATION[sn.n%OPEN_ROTATION.length]===rg.id;}catch(e){return false;}
  }

@@ -26,8 +26,8 @@ const CHUNK=`
  // trodden snow on a square: the joints of the stones still show
  float wrK=FEAST_SNOW*(.74+.26*wrV);wrSnow=vec3(.47,.515,.59)*(.80+.55*min(1.,dot(diffuseColor.rgb,vec3(.33))));
  // and it drifts in over the edge of the stones, so that the square has no straight side
- float wrE=(FEAST_FLOOR)-.12+(wrV-.5)*1.15;if(wrE<.24)discard;
- float wrIn=smoothstep(.24,1.45,wrE);wrK=mix(1.,wrK,wrIn);wrSnow=mix(vec3(.60,.65,.73),wrSnow,wrIn);normal=normalize(mix(nonPerturbedNormal,normal,wrIn*.8+.2));diffuseColor.rgb*=wrMoon;
+ float wrE=(FEAST_FLOOR)-.12+(wrV-.5)*1.15;if(wrE<.10+.42*fract(sin(dot(floor(wrP.xz*38.),vec2(12.9898,78.233)))*43758.5453))discard;
+ float wrIn=smoothstep(.24,1.45,wrE);wrK=mix(1.,wrK,wrIn);wrSnow=mix(vec3(.50,.59,.65),wrSnow,wrIn);normal=normalize(mix(nonPerturbedNormal,normal,wrIn*.8+.2));diffuseColor.rgb*=wrMoon;
  #else
  float wrK=FEAST_SNOW*smoothstep(.40,.74,wrN.y+(wrV-.5)*.42);
  #endif
@@ -39,9 +39,13 @@ const CHUNK=`
 }
 #endif`;
 // A full moon on so much white would be as bright as day: deep at night the snow is darker and the lanterns win.
+const NIGHT=`#ifndef WR_NIGHT
+#define WR_NIGHT
+uniform float wrNight[1];
+#endif`;
 const PARS=`
 #ifdef FEAST_SNOW
-uniform float wrNight[1];
+`+NIGHT+`
 #ifdef FEAST_FLOOR
 #define WR_Z(a,b,s,c,h,l,m) min(h-abs((wrP.x-(a))*c-(wrP.z-(b))*s),min((wrP.x-(a))*s+(wrP.z-(b))*c-(l),(m)-((wrP.x-(a))*s+(wrP.z-(b))*c)))
 #endif
@@ -95,6 +99,7 @@ export function letItSnow(G){
  }
  function dress(o,m){
   const name=(m.name||'')+' | '+(o.name||'');
+  if(/^Larkgate Valley \| ground|\| (coming|leaving)$/.test(m.name||'')){report.kept.push(name);return;}   // they take their snow from the ground they are made after
   if(m.userData?.wetWeather||/Continuous countryside \| ground/.test(m.name||'')){ground(m);report.ground.push(name);return;}
   if(m.isMeshBasicMaterial&&m.transparent&&m.color.getHex()===0x8fd070){m.opacity=.02;report.kept.push(name);return;}   // the green ring of a horse sanctuary
   const lit=m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial,burns=m.emissive&&m.emissiveIntensity>0&&m.emissive.r+m.emissive.g+m.emissive.b>.25;
@@ -105,7 +110,7 @@ export function letItSnow(G){
  }
  function ground(m){
   const before=m.onBeforeCompile,key=m.customProgramCacheKey.bind(m);
-  m.onBeforeCompile=function(sh,r){before.call(this,sh,r);const f=sh.fragmentShader;if(!f.includes(GROUND)){report.missed=(report.missed||0)+1;return;}sh.uniforms.wrNight={value:night};sh.fragmentShader='uniform float wrNight[1];\n'+f.replace(GROUND,COVER+GROUND).replace(VALLEY[0],VALLEY[0]+'vec3 wrWhite=surface;').replace(VALLEY[1],'surface=mix(surface,wrWhite,snow);valleySlope*=1.0-snow;valleyBare*=1.0-snow;\n      '+VALLEY[1]).replace(/\bc=snowTex\*vec3\(/g,'c=mix(vec3(1.),vec3(.43,.46,.53),wrNight[0])*snowTex*vec3(');};
+  m.onBeforeCompile=function(sh,r){before.call(this,sh,r);const f=sh.fragmentShader;if(f.includes('wrLie'))return;if(!f.includes(GROUND)){report.missed=(report.missed||0)+1;return;}sh.uniforms.wrNight={value:night};sh.fragmentShader=NIGHT+'\n'+f.replace(GROUND,COVER+GROUND).replace(VALLEY[0],VALLEY[0]+'vec3 wrWhite=surface;').replace(VALLEY[1],'surface=mix(surface,wrWhite,snow);valleySlope*=1.0-snow;valleyBare*=1.0-snow;\n      '+VALLEY[1]).replace(/\bc=snowTex\*vec3\(/g,'c=mix(vec3(1.),vec3(.43,.46,.53),wrNight[0])*snowTex*vec3(');};
   m.customProgramCacheKey=()=>key()+'-feast-snow-3';m.needsUpdate=true;
  }
  return report;

@@ -2,7 +2,7 @@
 export const WORDS={
  title:'The Wreath Road',
  hint:{title:'It is snowing in the valley!',lines:['Snow has covered the paths, and the wild herd cannot find the way down to the hay.','Hang little lights along the road, and they will follow them home.'],go:'Show me',later:'Later'},
- story:'Snow has covered the paths. High up in the hills the wild herd is hungry, and it cannot find the way down to our hay. Ride out in the evening and hang a wreath with a little lantern on every post. When the whole road shines, the herd will follow it home.',
+ story:'Snow has covered the paths. High up in the hills the wild herd is hungry, and it cannot find the way down to our hay. Ride out in the evening and hang a wreath with a little lantern on every post. When the whole road shines, the herd will follow it home. In these days every gate along it stands open.',
  how:'Ride past a post at a trot and press the yellow button. You cannot miss anything: a post waits until you come.',
  rideOut:'Ride out',rideOn:'Ride on',rideBack:'Ride back along the lights',bringMe:'Take me to the next road',enough:'Enough for tonight',later:'Later',
  meetHerd:'Go home and watch',again:'See the herd come home again',newWinter:'Begin again with dark posts',

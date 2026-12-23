@@ -13,7 +13,7 @@ const guard=setTimeout(()=>{console.log('TIMEOUT');save();browser?.close().final
 const save=()=>fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,1));
 async function shot(name){await page.evaluate(()=>advanceTime(16));await page.screenshot({path:out+'/'+name+'.jpg',type:'jpeg',quality:88});console.log('photo '+name);}
 async function ready(){await page.waitForFunction(()=>{const G=window.__features,R=G?.horse?.RIG?.();return G?.wreathRoad?.feast?.sledge&&!document.getElementById('load')&&R?.ready&&!R.loadingBreed;},null,{timeout:480000});
- await page.evaluate(()=>{for(const m of Object.values(__features.worldPkg?.REGION_META||{}))m.unlock=null;window.__fast=ms=>{const G=__features,r=G.renderer.render;G.renderer.render=function(s,c,...a){if(c!==G.camera)return r.call(this,s,c,...a);};try{advanceTime(ms);}finally{G.renderer.render=r;}};
+ await page.evaluate(()=>{window.__fast=ms=>{const G=__features,r=G.renderer.render;G.renderer.render=function(s,c,...a){if(c!==G.camera)return r.call(this,s,c,...a);};try{advanceTime(ms);}finally{G.renderer.render=r;}};
   window.__read=()=>{const G=__features,F=G.wreathRoad.feast,P=G.horse.player,q=F.now();let next=null;if(q){let best=1e9;q.posts.forEach((p,i)=>{if(Math.floor((F.rec.lit[q.id]||0)/2**i)%2)return;const d=Math.hypot(p[0]-P.pos.x,p[1]-P.pos.z)+i*6;if(d<best){best=d;next={i,x:p[3],z:p[4],px:p[0],pz:p[1]};}});}
    return {x:P.pos.x,z:P.pos.z,h:P.heading,v:P.speed,q:q?.id||null,n:q?q.posts.length:0,lit:JSON.parse(JSON.stringify(F.rec.lit)),done:Object.keys(F.rec.done),near:F.near?F.near.i:null,next,on:F.ride.on,film:!!F.film?.running,card:document.getElementById('wrCard').classList.contains('on')?document.getElementById('wrCard').innerText:null,button:(()=>{const b=document.getElementById('wrHang').getBoundingClientRect();return b.width?[b.x+b.width/2,b.y+b.height/2,b.width,b.height]:null;})(),gait:G.riding?.state?.().selected,blocked:!!G.input?.blocked?.(),day:G.time.dayT()};};});}
 const read=()=>page.evaluate(()=>__read());const step=ms=>{sim+=ms/1000;return page.evaluate(ms=>{__fast(ms);return __read();},ms);};
@@ -36,6 +36,7 @@ async function rideStretch(k){
   // aim a little past the post along the road, as a rider looks ahead
   const line=await page.evaluate(([x,z,i])=>{const F=__features.wreathRoad.feast,q=F.now(),L=q.line,P=__features.horse.player.pos;let a=0,b=0,da=1e9,db=1e9;L.forEach((p,j)=>{const d=Math.hypot(p[0]-P.x,p[1]-P.z),e=Math.hypot(p[0]-x,p[1]-z);if(d<da){da=d;a=j;}if(e<db){db=e;b=j;}});const far=da>7,j=far?a:Math.max(0,Math.min(L.length-1,a+Math.sign(b-a)*Math.min(5,Math.max(1,Math.abs(b-a)))));return {p:L[j],off:da};},[t.x,t.z,t.i]);
   const turn=wrap(Math.atan2(line.p[0]-s.x,line.p[1]-s.z)-s.h);await steer(turn,Math.abs(turn)<1.3||Math.abs(s.v)<.5);s=await step(66);
+  if(sim-start>240){await steer(0,false);report.stuck={id,s,trail:trail.slice(-40)};save();await shot('lost');throw Error('four minutes on '+id+' and not done '+JSON.stringify(s));}
   if(i%20===0)trail.push([+s.x.toFixed(1),+s.z.toFixed(1),+s.v.toFixed(1)]);
   if(last&&Math.hypot(s.x-last.x,s.z-last.z)<.03)stuck++;else stuck=0;last={x:s.x,z:s.z};if(stuck>140){await steer(0,false);report.stuck={id,s,trail:trail.slice(-12)};save();await shot('stuck');throw Error('stuck on '+id+' '+JSON.stringify(s));}
  }

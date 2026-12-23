@@ -33,5 +33,6 @@ export function install(G){
  function openPanel(){G.ui?.open?.('wreathPanel');}
  G.ui?.panel?.({id:'wreathPanel',title:WORDS.title,render:()=>feast?.panel?.()||'<b>'+WORDS.title+'</b><p>'+WORDS.calendar.when+'. '+WORDS.calendar.before+'</p>'});
  G.ui?.action?.('wreath',(a)=>{const op=a?.[0];if(op==='panel')openPanel();else feast?.act?.(op,a[1]);});
- G.wreathRoad={get white(){return whiter;},get feast(){return feast;},get gifts(){return gifts;},lights,open,openPanel,runs,on:()=>feastOn(new Date())};
+ // A place that is still closed to a new rider would end the road at its edge: in these days it is open.
+ G.wreathRoad={opens:id=>runs()&&['barleyfold','hollowpeak','falls'].includes(id),get white(){return whiter;},get feast(){return feast;},get gifts(){return gifts;},lights,open,openPanel,runs,on:()=>feastOn(new Date())};
 }

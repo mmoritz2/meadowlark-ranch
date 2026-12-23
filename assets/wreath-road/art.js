@@ -241,7 +241,7 @@ export function createFeastMaterials(T,{colour,relief}){
    sh.fragmentShader='uniform vec3 uWarm; uniform float uDark;\n'+LIGHT_GLSL+'\n'+sh.fragmentShader
     .replace('#include <color_fragment>',`#include <color_fragment>
  float wrLum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.86,.93),clamp(vSurf.w*(.25+2.6*wrLum),0.,.92));`)
+ diffuseColor.rgb=mix(diffuseColor.rgb*.9,vec3(.62,.67,.74),clamp(vSurf.w*(.25+2.6*wrLum),0.,.84));   // not brighter: the last low sun would burn a white wreath out`)
     .replace('#include <lights_fragment_begin>',lamps?'#include <lights_fragment_begin>':unlit)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=vSurf.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vSurf.y;')
     .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
