@@ -48,63 +48,60 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   const CLUB=N.net.club;
 
   /* -- create a named club ------------------------------------------------------- */
-  document.getElementById('netBtn').click();
+  G.ui.openOnline();
   const op=document.getElementById('onlinePanel');
   out.panelOpen=op.style.display;
-  out.hasNameInput=!!document.getElementById('clubNameIn');
+  out.hasMenuDoors=!!op.querySelector('[data-fx="clubs:menu:manage"]')&&!!op.querySelector('[data-fx="clubs:menu:join"]');
+  out.typedName=!!op.querySelector('#clubNameIn,#clubMottoIn');out.listOfClubs=!!op.querySelector('[data-fx^="clubs:find"],[data-fx^="clubs:join"],[data-fx^="clubs:pub"]');
   out.hasNoticeSection=/Notice board/.test(op.textContent);
   out.hasRoster=/Roster \(/.test(op.textContent);
   out.hasChatLog=/Chat log/.test(op.textContent);
-  document.getElementById('clubNameIn').value='Meadow Riders';
-  G.ui.dispatch('clubs:name');
+  C.updateIdentity({name:'Meadow Riders'});
   let s=S.fresh();
   out.clubMeta={name:s.clubMeta.name,founder:s.clubMeta.founder,created:s.clubMeta.created>0};
   out.ach_club1=(G.quest.ACHS.find(x=>x.id==='club1')||{v:()=>0}).v(s);
-  document.getElementById('netBtn').click(); document.getElementById('netBtn').click();
-  document.getElementById('clubMottoIn').value='Ride kind, ride far';
-  G.ui.dispatch('clubs:motto');
-  out.motto=S.fresh().clubMeta.motto;
-  G.ui.dispatch('clubs:pub'); out.pub=S.fresh().clubMeta.pub;
+  C.updateIdentity({motto:'Ride kind, ride far'});out.typedMotto=S.fresh().clubMeta.motto;
+  C.updateIdentity({motto:'Kind to every horse.',pub:true});out.motto=S.fresh().clubMeta.motto;out.pub=S.fresh().clubMeta.pub;
 
   /* -- notice board -------------------------------------------------------------- */
-  document.getElementById('netBtn').click(); document.getElementById('netBtn').click();
-  document.getElementById('noticeIn').value='Club ride Sunday at six, meet at the bridge.';
+  G.ui.openOnline(); G.ui.openOnline();
+  document.getElementById('noticeIn').value='4';
   G.ui.dispatch('clubs:pin');
   s=S.fresh(); out.pinned={t:s.clubNotice.t,by:s.clubNotice.by,at:s.clubNotice.at>0};
   out.ach_notice=(G.quest.ACHS.find(x=>x.id==='clubnotice')||{v:()=>0}).v(s);
-  /* a remote notice, over-length, from another rider */
+  /* a typed notice from an older game is not read; a chosen one is */
   N.onMessage('srf1/'+CLUB+'/notice',JSON.stringify({id:'zz',n:'Ann Kestrel and a very long name',t:'x'.repeat(1500),at:Date.now()}));
-  s=S.fresh(); out.remoteNotice={len:s.clubNotice.t.length,by:s.clubNotice.by,byLen:s.clubNotice.by.length};
-  document.getElementById('netBtn').click(); document.getElementById('netBtn').click();
-  out.noticeShown=/xxxx/.test(document.getElementById('onlinePanel').textContent);
+  s=S.fresh(); out.remoteNotice={t:s.clubNotice.t,by:s.clubNotice.by};
+  G.ui.openOnline(); G.ui.openOnline();
+  out.noticeShown=/A club ride is planned/.test(document.getElementById('onlinePanel').textContent);
 
   /* -- roster from presence cards ------------------------------------------------- */
-  N.onMessage('srf1/'+CLUB+'/members/Ann',JSON.stringify({id:'zz',n:'Ann',sp:180,wk:C.CW(),last:Date.now(),h:4}));
-  N.onMessage('srf1/'+CLUB+'/members/Bo',JSON.stringify({id:'yy',n:'Bo',sp:60,wk:C.CW(),last:Date.now(),h:2}));
+  N.onMessage('srf1/'+CLUB+'/members/Ada',JSON.stringify({id:'zz',n:'Ada',sp:180,wk:C.CW(),last:Date.now(),h:4}));
+  N.onMessage('srf1/'+CLUB+'/members/Pip',JSON.stringify({id:'yy',n:'Pip',sp:60,wk:C.CW(),last:Date.now(),h:2}));
   out.memberCount=C.memberCount();
-  document.getElementById('netBtn').click(); document.getElementById('netBtn').click();
-  out.rosterText=/Ann/.test(document.getElementById('onlinePanel').textContent)&&/Bo/.test(document.getElementById('onlinePanel').textContent);
+  G.ui.openOnline(); G.ui.openOnline();
+  out.rosterText=/Ada/.test(document.getElementById('onlinePanel').textContent)&&/Pip/.test(document.getElementById('onlinePanel').textContent);
 
   /* -- club meta arriving from the founder --------------------------------------- */
-  N.onMessage('srf1/'+CLUB+'/meta',JSON.stringify({id:'zz',n:'Ann',nm:'Meadow Riders',f:'Ann',mo:'hi',at:Date.now()}));
+  N.onMessage('srf1/'+CLUB+'/meta',JSON.stringify({id:'zz',n:'Ada',nm:'Meadow Riders',f:'Ada',mo:'hi',at:Date.now()}));
   out.metaSeen={name:C.clubMeta.name,founder:C.clubMeta.founder};
 
   /* -- chat log & mute ------------------------------------------------------------ */
   const feed=document.getElementById('chatFeed');
   const before=C.clubLog.length;
-  N.sendChat('hello club');
-  for(let i=0;i<10;i++)N.onMessage('srf1/'+CLUB+'/chat',JSON.stringify({id:'zz',n:'Ann',t:'line '+i}));
+  N.sendChat(1);
+  for(let i=0;i<7;i++)N.onMessage('srf1/'+CLUB+'/chat',JSON.stringify({id:'zz',n:'Ada',ph:40}));
   /* the log is fed by a MutationObserver on the ticker, so it lands one microtask later */
   return new Promise(res=>setTimeout(()=>{
    out.chat={cap:(window.__features&&window.__features.chatLines)||8,feedChildren:feed.children.length,log:C.clubLog.length-before,lastFeed:feed.lastChild.textContent};
    out.savedLog=(S.fresh().chatLog||[]).length;
-   C.toggleMute('Ann');
+   C.toggleMute('Ada');
    const muteBefore=C.clubLog.length;
-   N.onMessage('srf1/'+CLUB+'/chat',JSON.stringify({id:'zz',n:'Ann',t:'you should not see this'}));
+   N.onMessage('srf1/'+CLUB+'/chat',JSON.stringify({id:'zz',n:'Ada',ph:46}));
    setTimeout(()=>{
-    out.muted={isMuted:C.isMuted('Ann'),grew:C.clubLog.length-muteBefore,body:!/should not see/.test(feed.textContent)};
-    C.toggleMute('Ann');
-    out.unmuted=!C.isMuted('Ann');
+    out.muted={isMuted:C.isMuted('Ada'),grew:C.clubLog.length-muteBefore,body:!/No problem/.test(feed.textContent)};
+    C.toggleMute('Ada');
+    out.unmuted=!C.isMuted('Ada');
     G.hidePanels();
     res(out);
    },30);
@@ -112,20 +109,20 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  });
  stage('club identity');
  check('package installed with no install errors',a.installed&&a.errors.length===0,{installed:a.installed,errors:a.errors});
- check('clubs-create-join: the club panel carries name, notice, roster and chat log',a.panelOpen==='flex'&&a.hasNameInput&&a.hasNoticeSection&&a.hasRoster&&a.hasChatLog,a);
+ check('clubs-create-join: the club panel carries name, notice, roster and chat log',a.panelOpen==='flex'&&a.hasMenuDoors&&!a.typedName&&!a.listOfClubs&&a.hasNoticeSection&&a.hasRoster&&a.hasChatLog,a);
  check('clubs-create-join: naming a club records name, founder and date',a.clubMeta.name==='Meadow Riders'&&a.clubMeta.founder==='QA'&&a.clubMeta.created,a.clubMeta);
- check('clubs-create-join: motto and directory opt-in persist',a.motto==='Ride kind, ride far'&&a.pub===true,{motto:a.motto,pub:a.pub});
+ check('clubs-create-join: a ready motto persists, a typed one does not, and no club is listed',a.motto==='Kind to every horse.'&&a.typedMotto===''&&a.pub===false,{motto:a.motto,typed:a.typedMotto,pub:a.pub});
  check('clubs-create-join: the founding-member achievement reads 1',a.ach_club1===1,a.ach_club1);
- check('club-notice-board: pinning writes text, author and time',a.pinned.t.indexOf('Sunday at six')>0&&a.pinned.by==='QA'&&a.pinned.at,a.pinned);
- check('club-notice-board: a remote notice is truncated to 1000 chars and the name to 14',a.remoteNotice.len===1000&&a.remoteNotice.byLen===14,a.remoteNotice);
+ check('club-notice-board: pinning writes text, author and time',a.pinned.t.indexOf('A club ride is planned')===0&&a.pinned.by==='QA'&&a.pinned.at,a.pinned);
+ check('club-notice-board: a typed notice from outside is not taken over',a.remoteNotice.t===a.pinned.t&&a.remoteNotice.by==='QA',a.remoteNotice);
  check('club-notice-board: the pinned notice renders in the panel',a.noticeShown,a.noticeShown);
  check('club-notice-board: the notice achievement reads 1',a.ach_notice===1,a.ach_notice);
  check('clubs-create-join: presence cards build a 3-rider roster',a.memberCount===3&&a.rosterText,{memberCount:a.memberCount,rosterText:a.rosterText});
- check('clubs-create-join: a retained club card names the club and its founder',a.metaSeen.name==='Meadow Riders'&&a.metaSeen.founder==='Ann',a.metaSeen);
+ check('clubs-create-join: a retained club card names the club and its founder',a.metaSeen.name==='Meadow Riders'&&a.metaSeen.founder==='Ada',a.metaSeen);
  /* The ticker's cap is G.chatLines, which the social package raises from 8 to 30 and makes
-   scrollable. With 11 messages the feed keeps min(cap, 11); the log always keeps all 11. */
- check('club-chat: the ticker keeps its line cap while the log keeps all 11',a.chat.feedChildren===Math.min(a.chat.cap,11)&&a.chat.log===11,a.chat);
- check('club-chat: the last 30 lines are written to the save',a.savedLog===11,a.savedLog);
+   scrollable. With 8 messages (a rider may say eight in ten seconds) the feed and the log keep all. */
+ check('club-chat: the ticker keeps its line cap while the log keeps all 8',a.chat.feedChildren===Math.min(a.chat.cap,8)&&a.chat.log===8,a.chat);
+ check('club-chat: the last 30 lines are written to the save',a.savedLog===8,a.savedLog);
  check('club-chat: a muted rider is dropped before the ticker and the log',a.muted.isMuted&&a.muted.grew===0&&a.muted.body&&a.unmuted,a.muted);
 
  /* ---------- 2. the club ladder, chests and the club horse ---------- */
@@ -135,7 +132,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   const CLUB=N.net.club, wk=G.time.weekKey();
   /* -- the club total: mine plus every club mate's retained sp board -------------- */
   S.sync(sv=>{sv.clubRecords[sv.ridingClub].points={week:C.CW(),pts:0};G.run('starPoints',sv,120,'qa');});
-  N.lbData.sp={QA:120,Ann:80,Bo:40};
+  N.lbData.sp={QA:120,Ada:80,Pip:40};
   out.total=C.clubTotal();                       // persisted current-week member contributions: 120 + 180 + 60
   const keep={}; for(const k of Object.keys(C.clubMembers)){keep[k]=C.clubMembers[k];delete C.clubMembers[k];}
   out.totalBoardOnly=C.clubTotal();              // presentation caches and personal leaderboard do not change club contributions
@@ -143,18 +140,18 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   out.isoWeek=C.CW();
   out.msToMonday=C.msToMonday();
   /* -- real club leaderboard over the global topic --------------------------- */
-  N.onMessage('srf1/clubs/other-club',JSON.stringify({id:'zz',n:'Ann',nm:'Willow Bend Riders',sp:9999,mem:6,wk:C.CW()}));
+  N.onMessage('srf1/clubs/other-club',JSON.stringify({id:'zz',n:'Ada',nm:'Willow Riders',sp:9999,mem:6,wk:C.CW()}));
   const rows=C.clubRows();
   out.rowCount=rows.length;out.noNpc=rows.every(r=>!r.rival);out.npcSeparate=C.npcClubRows().every(r=>r.rival);
-  out.topIsReal=rows[0].n==='Willow Bend Riders'&&rows[0].club===true;
+  out.topIsReal=rows[0].n==='Willow Riders'&&rows[0].club===true;
   out.sortedDesc=rows.every((r,i)=>i===0||rows[i-1].v>=r.v);
   out.rankWithReal=C.myClubRank().rank;
   /* drop the stale-week guard test: a card from another week must be ignored */
-  N.onMessage('srf1/clubs/stale-club',JSON.stringify({id:'zz',n:'Ann',nm:'Old Timers',sp:99999,mem:9,wk:'1999-01-04'}));
+  N.onMessage('srf1/clubs/stale-club',JSON.stringify({id:'zz',n:'Ada',nm:'Old Timers',sp:99999,mem:9,wk:'1999-01-04'}));
   out.staleIgnored=!C.clubRows().some(r=>r.n==='Old Timers');
-  /* -- the directory -------------------------------------------------------------- */
-  N.onMessage('srf1/dir/friendly',JSON.stringify({id:'zz',n:'Ann',nm:'Friendly Farms',mem:3,sp:400,wk:C.CW()}));
-  out.dir=!!C.clubDir.friendly;
+  /* -- no list of clubs -------------------------------------------------------------- */
+  N.onMessage('srf1/dir/friendly',JSON.stringify({id:'zz',n:'Ada',nm:'Friendly Farms',mem:3,sp:400,wk:C.CW()}));
+  out.dir='clubDir'in C||C.clubRows().some(r=>r.code==='friendly');
   /* -- tiers and odds ------------------------------------------------------------- */
   out.tiers=[C.chestTier(0),C.chestTier(119),C.chestTier(120),C.chestTier(300),C.chestTier(700),C.chestTier(1500),C.chestTier(99999)];
   out.oddsSum={};
@@ -213,7 +210,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('club-weekly-leaderboard: the club week is the ISO Monday-00:00-UTC week',/^\d{4}-\d{2}-\d{2}$/.test(b.isoWeek)&&b.msToMonday>0&&b.msToMonday<=7*864e5,{isoWeek:b.isoWeek,ms:b.msToMonday});
  check('club-weekly-leaderboard: real clubs rank highest first with NPC rivals kept separate',b.rowCount===2&&b.noNpc&&b.npcSeparate&&b.topIsReal&&b.sortedDesc&&b.rankWithReal===2,b);
  check('club-weekly-leaderboard: a card from another club week is ignored',b.staleIgnored,b.staleIgnored);
- check('clubs-create-join: the public directory records other clubs',b.dir,b.dir);
+ check('clubs-create-join: a club that lists itself is not taken up',b.dir===false,b.dir);
  check('club-chest-tiers: thresholds map 0/120/300/700/1500 onto tiers 1-5',JSON.stringify(b.tiers)==='[1,1,2,3,4,5,5]',b.tiers);
  check('club-chest-tiers: every tier’s published odds sum to 100%',Object.values(b.oddsSum).every(v=>v===100),b.oddsSum);
  check('club-chest-tiers: tier 5 rolls 5 keys at the published 40%',near(b.tier5KeyFreq,40,4),b.tier5KeyFreq);
@@ -233,10 +230,10 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   const evs=G.course.weeklyFeatured();
   out.featured=evs.length;
   S.sync(sv=>{sv.bestTimes=sv.bestTimes||{};sv.bestTimes[evs[0].id]=1.0;});   // an unbeatable round
-  N.lbData['ev_'+evs[0].id]={Ann:40};
+  N.lbData['ev_'+evs[0].id]={Ada:40};
   const rows=C.evRows(evs[0],S.fresh());
   out.firstIsMe=rows[0].me===true;
-  out.clubRowPresent=rows.some(r=>r.n==='Ann'&&r.club);
+  out.clubRowPresent=rows.some(r=>r.n==='Ada'&&r.club);
   out.ranks=C.weeklyRanks(S.fresh());
   out.bands=[C.bandFor(1).label,C.bandFor(3).label,C.bandFor(9).label,C.bandFor(400).label];
   G.ui.openLB();
