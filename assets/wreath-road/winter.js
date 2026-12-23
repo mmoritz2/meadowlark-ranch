@@ -60,6 +60,8 @@ const GROUND='float amber  = 1.0-smoothstep(86.0,132.0,',COVER=`
         snow=max(snow,.97*smoothstep(.12,.52,wrLie)*wrDry);thawLitter*=1.0-snow;
       }
       `;
+// What the new valley lays over the ground (needles, the worn way, flower flecks) lies under the snow too.
+const VALLEY=['vec2 valleySlope=vec2(0.0);float valleyBare=0.0;','surface*=1.0-wetWeather*.10*valleyBare;'];
 const KEEP=/wreath road|horse|native far|rider|groom|\bskin|\bhair|\bmane|\btail|\btack|saddle|bridle(?!way)|water|river|lake|pond|pool|falls|cascade|foam|glass|window|flame|\blamps?\b|lantern|bulb|\bsky|cloud|\bstars?\b|\bmoon|\bsun\b|\bsigns?\b|label|\bplate|banner|bunting|\bflags?\b|\bnpc|people|resident|villager|dragon|\bwings?\b|feather|\bfish|\bbirds?\b|critter|\bhens?\b|\bpets?\b|\blamb|\bdeer|ember|\bfire\b|glow|\brain|snow|indoor|interior|inside|bedding|straw|floor|balloon|painted board/i;
 export function letItSnow(G){
  const T=G.THREE,C=T.ShaderChunk;if(C.wreathSnow)return null;C.wreathSnow=true;C.normal_fragment_maps+=CHUNK;C.clipping_planes_pars_fragment+=PARS;
@@ -86,6 +88,8 @@ export function letItSnow(G){
    if((o.isMesh||o.isInstancedMesh)&&!o.isSkinnedMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m&&!seen.has(m)){seen.add(m);if(m.defines?.FEAST_SNOW!=null)report.own++;else if(!loading&&compiled(m)){report.late.push(m.name||o.name||'?');late.push([o,m]);if(late.length===1)setTimeout(next,600);}else dress(o,m);}
    for(const c of o.children)walk(c);
   })(G.scene);
+  // the land past the gate behind Willowmere is made a little later
+  const E=G.endless;if(E?.ready&&!report.valley){report.valley='asked';E.ready.then(()=>{if(!E.ground){report.valley='shut';return;}seen.add(E.ground);ground(E.ground);report.valley=E.ground.name;pass();}).catch(()=>{});}
   // short green blades would stand out of the snow
   for(const m of G.world.turfCarpet?.meshes||[])m.layers.mask=0;
  }
@@ -101,7 +105,7 @@ export function letItSnow(G){
  }
  function ground(m){
   const before=m.onBeforeCompile,key=m.customProgramCacheKey.bind(m);
-  m.onBeforeCompile=function(sh,r){before.call(this,sh,r);const f=sh.fragmentShader;if(!f.includes(GROUND)){report.missed=(report.missed||0)+1;return;}sh.uniforms.wrNight={value:night};sh.fragmentShader='uniform float wrNight[1];\n'+f.replace(GROUND,COVER+GROUND).replace(/\bc=snowTex\*vec3\(/g,'c=mix(vec3(1.),vec3(.43,.46,.53),wrNight[0])*snowTex*vec3(');};
+  m.onBeforeCompile=function(sh,r){before.call(this,sh,r);const f=sh.fragmentShader;if(!f.includes(GROUND)){report.missed=(report.missed||0)+1;return;}sh.uniforms.wrNight={value:night};sh.fragmentShader='uniform float wrNight[1];\n'+f.replace(GROUND,COVER+GROUND).replace(VALLEY[0],VALLEY[0]+'vec3 wrWhite=surface;').replace(VALLEY[1],'surface=mix(surface,wrWhite,snow);valleySlope*=1.0-snow;valleyBare*=1.0-snow;\n      '+VALLEY[1]).replace(/\bc=snowTex\*vec3\(/g,'c=mix(vec3(1.),vec3(.43,.46,.53),wrNight[0])*snowTex*vec3(');};
   m.customProgramCacheKey=()=>key()+'-feast-snow-3';m.needsUpdate=true;
  }
  return report;
