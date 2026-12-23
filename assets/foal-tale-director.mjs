@@ -12,11 +12,13 @@ import {createTaleSound} from './foal-tale-sound.mjs?v=foal-tale-1';
 import {createTaleProps} from './foal-tale-props.mjs?v=foal-tale-1';
 import {createFollower} from './foal-tale-follow.mjs?v=foal-tale-1';
 import {createTaleFoal,preloadTaleFoal} from './tale-foal.mjs?v=tale-foal-1';
-import {createSkyHerd} from './sky-herd.mjs?v=air-school-1';
+import {createSkyHerd,HERD_PLACES} from './sky-herd.mjs?v=air-school-1';
 import {nearBodies} from './air-school/bodies.mjs?v=air-school-1';
 import {SCENES_A} from './foal-tale-scenes-a.mjs?v=foal-tale-1';
 import {SCENES_B} from './foal-tale-scenes-b.mjs?v=foal-tale-1';
 export class Left extends Error{constructor(why=''){super('left '+why);this.left=true;this.why=why;}}
+/* Where the seven fly when there is room for one more: ahead, right, up of the white mare. The rider's own place is RIDER. */
+const ROOM=[[0,0,0],[-4,15,.5],[12,15.5,2],[14,-6.5,1],[20,4.5,4],[23,23.5,3],[28,-13.5,5]];export const RIDER=[-8,6.5,-1];
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t);return t*t*(3-2*t);},wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const SCENES={...SCENES_A,...SCENES_B};
 export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={}){
@@ -101,7 +103,9 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  // ---- who is there
  function needFoal(step,opt={}){if(!foal){foal=createTaleFoal(own,{step,scarf:store.tale.scarf,...opt});foal.show(false);foal.onCue=cue;}return foal;}
  function needMother(){if(!mother){mother=createTaleFoal(own,{role:'mother',seed:11});mother.show(false);mother.onCue=cue;}return mother;}
- function needHerd(){if(!herd){let near=null;try{near=nearBodies(G,{max:2});}catch(e){}herd=createSkyHerd(G,{count:7,seed:3,nearBody:near});}return herd;}
+ function needHerd(){if(!herd){let near=null;try{near=nearBodies(G,{max:2});}catch(e){}const slots=HERD_PLACES.map(p=>[...p]);herd=createSkyHerd(G,{count:7,seed:3,nearBody:near,places:slots});
+  /* k 0: a herd on its way. k 1: they have made room, and somebody flies in the middle of them. */
+  herd.room=k=>{k=smooth(k);HERD_PLACES.forEach((p,i)=>{for(let j=0;j<3;j++)slots[i][j]=mix(p[j],ROOM[i][j],k);});};}return herd;}
  function cue(name,who){const m=who===mother;if(name==='call'){if(C.oneNote&&!m)sound.one();else sound.call({who:m?'mother':'foal'});}else if(name==='nocall')sound.none();else if(name==='sneeze')sound.sneeze();else if(name==='splash')sound.splash(.35);else if(name==='stamp')sound.knock();else if(name==='one')sound.one();}
  const token=()=>run?.token;
  // ---- what a scene is given
@@ -179,7 +183,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  function finish(reason){
   const r=run;run=null;if(!r)return;r.token.dead=r.token.dead||reason;tickWaits(0);try{SCENES[r.id].leave?.(C,reason);}catch(e){console.warn(e);}
   for(const p of people.values()){p.g.position.set(p.x,p.y,p.z);p.g.rotation.y=p.r;}people.clear();hush(false);C.stall(false);
-  hands.reset();ui.clear();ui.scene(false);cam.free(reason==='done'?1.4:.7);me.clear();lock(false);sky.reset();sound.bed('');props.clear(r.ch);herd?.show(false);mother?.show(false);
+  hands.reset();ui.clear();ui.scene(false);cam.free(reason==='done'?1.4:.7);me.clear();lock(false);sky.reset();sound.bed('');props.clear(r.ch);herd?.show(false);herd?.room(0);mother?.show(false);
   if(foal){foal.cover(null);foal.wings(null);foal.look(null);foal.mood({fear:0,joy:.2,tired:0});foal.anchorPoint=null;}
   life.scene(false,{reason,ch:r.ch});keepsakes();
  }
