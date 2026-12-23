@@ -200,8 +200,8 @@ export function createSkyHerd(G,{count=7,seed=3,nearBody=null,places=HERD_PLACES
     b.amp=mix(b.amp,b.strokes>0?(climb?1:.8):0,1-Math.exp(-(b.strokes>0?3:1.6)*dt));
     if(nearBody&&cam){const d=Math.hypot(b.x-cam.x,b.y-cam.y,b.z-cam.z);if(d<(b.near?52:45))near.push([d,b]);else stop(b);}
    }
-   if(nearBody){near.sort((a,b)=>a[0]-b[0]);near.forEach(([,b],i)=>{if(i>=3){stop(b);return;}
-    if(!b.near){const body=b.body||(b.body=nearBody(b.i)||null);if(body)b.near={body};}   // once made she is kept and comes back
+   if(nearBody){near.sort((a,b)=>a[0]-b[0]);let used=0;near.forEach(([,b])=>{if(used>=3){stop(b);return;}
+    if(!b.near){const body=b.body||(b.body=nearBody(b.i)||null);if(body)b.near={body};}if(b.near)used++;   // once made she is kept and comes back
     const q=b.near?.body;if(q&&q.ready!==false){if(!b.near.on){b.near.on=true;q.show?.(true);}const s={x:b.x,y:b.y,z:b.z,heading:b.h,pitch:b.pitch,bank:b.bank,speed,vy:lead.vy,beating:b.strokes>0};if(q.setFlight)q.setFlight(s,dt,t);else{q.pos?.set?.(b.x,b.y,b.z);q.heading=b.h;}}});}
    if(!made)return;
    const A=made.iA.array,B=made.iB.array;
