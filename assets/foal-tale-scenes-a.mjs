@@ -44,12 +44,12 @@ export const SCENES_A={
     }
    },
    async reeds(C){
-    const f=C.foal,r=C.props.get('reeds')||C.props.reeds(32.78,25.32,.1);f.show(true);C.hush();const s={x:32.95,z:26.35};if(C.distance(s,C.me)>.5)await C.walk(s.x,s.z,{speed:1});C.me.face(f.pos.x,f.pos.z);C.hands.set({kneel:.0});
-    C.cam.to(eyes(C,()=>({x:32.72,y:C.ground(32.7,24.9)+.58,z:24.6}),{fov:52}),1.5);
+    const f=C.foal,r=C.props.get('reeds')||C.props.reeds(32.78,25.32,.1);C.hush();const s={x:32.95,z:26.35};if(C.distance(s,C.me)>.5)await C.walk(s.x,s.z,{speed:1});C.me.face(f.pos.x,f.pos.z);C.hands.set({kneel:.0});
+    C.cam.to(eyes(C,()=>({x:32.72,y:C.ground(32.7,24.9)+.58,z:24.6}),{fov:52}),1.5);C.wait(1.35).then(()=>f.show(true)).catch(()=>{});   // only when the stalks stand between them
     let shiver=0;C.hands.want('pull');await C.strokes('part',{need:7,mode:'sweep',each:(p,dt)=>{shiver=Math.max(0,shiver-dt);r.userData.part(p*.9,shiver*.5,C.t);if(Math.floor(p*7)>(C.partAt||0)){C.partAt=Math.floor(p*7);C.sound.reeds(.05);}},fast:()=>{shiver=1;C.sound.reeds(.16);f.mood({fear:1});C.say(W.reeds.slow);}});C.partAt=0;C.hands.want('pull',0);
    },
    async found(C){
-    const f=C.foal;C.hands.set({kneel:1});C.cam.to(view(()=>{const h=headOf(C,f);return {x:h.x+.10,y:h.y+.30,z:h.z+1.12};},()=>headOf(C,f),34,.01),2.4);f.look(C.head(),.6);f.mood({fear:.7});await C.wait(1.4);f.act('peek');C.sound.breathOut();await C.wait(1.6);C.say(W.reeds.hello);await C.wait(3.4);
+    const f=C.foal;f.show(true);C.hands.set({kneel:1});C.cam.to(view(()=>{const h=headOf(C,f);return {x:h.x+.10,y:h.y+.30,z:h.z+1.12};},()=>headOf(C,f),34,.01),2.4);f.look(C.head(),.6);f.mood({fear:.7});await C.wait(1.4);f.act('peek');C.sound.breathOut();await C.wait(1.6);C.say(W.reeds.hello);await C.wait(3.4);
     // all of her, as small as she can make herself
     C.cam.to(view(()=>({x:f.pos.x+.42,y:f.pos.y+.86,z:f.pos.z+1.5}),()=>({x:f.pos.x+.05,y:f.pos.y+.30,z:f.pos.z}),44),2.6);await C.wait(4.2);
    },

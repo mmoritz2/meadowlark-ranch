@@ -26,7 +26,7 @@ const CSS=`
 body.ft-scene :is(#rushQuick,#rushHud,#rescueHud,#hint,#dock,#seMount,#flyBtn,#breathBtn,#seRidePace,#seQuickToggle,#seQuickPanel,#questTrack,#seGoal,#toasts,#ctx,#stamWrap,#seWay,#chatFeed,#courseHud,#tJump,#tGal,#seWhistle,#seCare){visibility:hidden!important}
 body.ft-quiet :is(#seHudRoot,#mini,#seNorth,#seMenuBtn,#seMarketLbl,#seNavPlate,#sysBtns,#hud,#topbar,#wallet,#seWallet,#stickBase,#stickKnob){visibility:hidden!important}
 body.se-screen-open #ftRoot :is(#ftStart,#ftAct,#ftLine,#ftPick,#ftLater){display:none!important}
-@media (max-height:480px){#ftLine{bottom:calc(92px + env(safe-area-inset-bottom))}#ftRing{bottom:calc(150px + env(safe-area-inset-bottom));transform:scale(.8)}#ftAct{bottom:calc(12px + env(safe-area-inset-bottom))}#ftLater,#ftPick{bottom:calc(12px + env(safe-area-inset-bottom))}#ftStart{bottom:calc(70px + env(safe-area-inset-bottom))}#ftPage img{max-height:54vh}}
+@media (max-height:480px){#ftLine{bottom:calc(112px + env(safe-area-inset-bottom))}#ftRing{bottom:calc(168px + env(safe-area-inset-bottom));transform:scale(.8)}#ftAct{bottom:calc(12px + env(safe-area-inset-bottom))}#ftLater,#ftPick{bottom:calc(12px + env(safe-area-inset-bottom))}#ftStart{bottom:calc(70px + env(safe-area-inset-bottom))}#ftPage img{max-height:54vh}}
 @media (prefers-reduced-motion:reduce){#ftLine,#ftPage{transition:none}}`;
 export function createTaleUI(G,{hands,art}={}){
  const D=globalThis.document,make=(tag,id,html='')=>{const e=D.createElement(tag);if(id)e.id=id;if(html)e.innerHTML=html;return e;};
