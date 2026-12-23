@@ -6926,7 +6926,8 @@ function riderHands(R,F,U,Rt,tm,pat){
  if(RIG.profile?.nativeBreed&&RIG.profile.nativeKind!=='horse')return;
  const B=R.sk.by;
  cacheRiderHands(R);
- const rel=R._air*0.32;                          // crest release: hands up the neck over a fence
+ const down=RIG.nativeAir?.active&&player.flying?RIG.nativeAir.lean:0;
+ const rel=Math.max(R._air*0.32,down*0.12);      // crest release: hands up the neck over a fence, and lying low in a trick
  _rdA.set(0,0,0);
  if(TACK.bitL&&TACK.bitR&&R._bitRest){            // and a soft following of the head, through the rein
   _rdA.copy(TACK.bitL.position).add(TACK.bitR.position).multiplyScalar(0.5);
@@ -7003,7 +7004,7 @@ function driveRider(sp,tm,dt){   // live seat: fold, posting, hands, feet in the
    R.pose.rise=R._post*beat*0.115+R._air*(bareback?.025:.20)+(moving?0:Math.sin((tm||0)*1.5)*0.006);
    R.pose.lean=0.05+0.17*t+0.62*R._air+R._post*beat*0.16+breath+em+pat*0.13;
    R.pose.side=R._turn*0.13+(moving?Math.sin(ph*0.5)*0.018:Math.sin((tm||0)*0.6)*0.012);
-    const air=RIG.nativeAir;if(air?.active){R.pose.lean+=(.62-R.pose.lean*.35)*air.lean;R.pose.rise*=1-air.lean;R._look*=1-air.lean;}   // down over the neck in a trick or a dive, hands on the reins
+    const air=RIG.nativeAir;if(air?.active){R.pose.lean+=(.98-R.pose.lean*.35)*air.lean;R.pose.rise*=1-air.lean;R._look*=1-air.lean;}   // down over the neck in a trick or a dive, hands on the reins
   }
   R.pose.head=R._look*(1-pat*0.6);   // patting, she is looking at him, not down the arena
   R._ik=true;

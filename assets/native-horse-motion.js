@@ -1,6 +1,6 @@
 import {createNativeHorseCarriage,CARRIAGE_SHARE,RUN_SHARE,PROUD_BREAST} from './native-horse-look.mjs?v=pegasus-6';
 import {createNativeHorseFlight} from './native-horse-flight.mjs?v=air-tricks-1';
-import {createNativeHorseTail} from './native-horse-tail.mjs?v=pegasus-1';
+import {createNativeHorseTail} from './native-horse-tail.mjs?v=air-tricks-1';
 import {createNativeHorseExpression} from './native-horse-expression.mjs?v=horse-expression-1';
 import {createNativeHorseIdle} from './native-horse-idle.mjs?v=horse-polish-20261008';
 import {createNativeGroomLayer} from './native-groom-layer.mjs?v=kept-pieces-1';
@@ -220,9 +220,9 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
  // A proud breed that can fly folds and trails its legs in the air instead of trotting on nothing.
  // Any other horse gets it with its wings (enableFlight), from the way he stood before the first clip moved him.
  let flight=profile.nativeLook?.proud?createNativeHorseFlight({THREE,root,clips:sourceClips}):null,flightAsked=!!flight;
- const enableFlight=()=>{if(!flightAsked){flightAsked=true;flight=createNativeHorseFlight({THREE,root,clips:sourceClips,rest});}return !!flight;};
+ const enableFlight=()=>{if(!flightAsked){flightAsked=true;flight=createNativeHorseFlight({THREE,root,clips:sourceClips,rest});tail||=flight?createNativeHorseTail({THREE,root,rest}):null;}return !!flight;};
  // His long tail streams out behind him at the gallop and in the air, clear of the hind legs.
- const tail=profile.nativeLook?.proud?createNativeHorseTail({THREE,root}):null;
+ let tail=profile.nativeLook?.proud?createNativeHorseTail({THREE,root}):null;
  const actionByClip=new Map(Object.values(actionRecords).map(record=>[record.clip,record]));
  // Use the original default values through the same bindings as the source
  // clips. This is a static rest target, not a fabricated creator idle clip.

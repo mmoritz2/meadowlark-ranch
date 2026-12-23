@@ -28,7 +28,7 @@ export const FLIGHT_LEGS=Object.freeze({
  // What a joint can do, each against the bone above it.
  limits:[[[-12,28],[-40,32],[-5,62],[-108,4],[-84,16],[-14,6]],[[-30,42],[-50,14],[-12,62],[-88,12],[-12,6]]],
  // Poses in those degrees, added to the standing leg. rest: left and right are never the same.
- rest:[[[7,-7,40,-46,-98,-107],[4,-1,20,-34,-70,-79]],[[-20,-46,-34,-66,-74],[-9,-40,-14,-56,-64]]],
+ rest:[[[9,-6,52,-50,-106,-115],[3,1,17,-32,-66,-75]],[[-20,-46,-34,-66,-74],[-9,-40,-14,-56,-64]]],
  tight:[[[6,-15,58,-48,-124,-134],[8,-10,50,-52,-118,-128]],[[40,1,62,-22,-28],[35,-3,55,-28,-34]]],
  stretch:[[14,14,42,28,-4,-10],[-25,-41,-44,-58,-66]],
  draw:[[8,-9,50,-46,-108,-117],[20,-14,34,-36,-42]],
@@ -39,6 +39,8 @@ export const FLIGHT_LEGS=Object.freeze({
   [[0,[30,8,40,-8,-15]],[.20,[10,-8,16,-10,-16]],[.44,[-21,-34,-30,-42,-49]],[.60,[-14,-46,-16,-76,-83]],[.80,[18,-30,32,-54,-61]]]],
  // left fore, right fore, left hind, right hind: how much later than the beat each one goes, and its own pace on the level.
  late:[.07,-.15,0,.13],paceHz:[.37,.31,.34,.29],
+ // How far the right leg of a pair goes behind the left one on the level: never in step, never quite the same.
+ apart:[.40,.46],
  // How quickly each bone follows (radians a second) and how much it swings on (1 not at all).
  follow:[[14,1],[14,1],[14,.95],[11,.62],[8.5,.42],[11,.5]],
 });
@@ -105,23 +107,24 @@ export function createNativeHorseFlight({THREE,root,clips,rest=null,look=FLIGHT_
   const soon=r=>1-Math.exp(-dt*r);if(high!==null&&dt>0)rise+=(clamp((altitudeM-high)/dt,-12,12)-rise)*soon(5);high=altitudeM;
   hurry+=(clamp(speedMps/9)-hurry)*soon(2);hover+=((1-clamp(speedMps/2.5))-hover)*soon(1.6);bank+=(clamp(turn,-1,1)-bank)*soon(3.2);
   const up=clamp((rise-.35)/2.2);work+=(up-work)*soon(up>work?3:1.7);
-  const rests=clamp((wing?wing.glide:.35)+clamp(-rise/3)*.6)*(1-work);calm+=(rests-calm)*soon(1.8);
+  const rests=clamp((wing?wing.glide:.35)+clamp(-rise/3)*.6)*(1-work);calm+=(rests-calm)*soon(rests>calm?.75:1.8);   // they swing out slowly when the wings stop
+
   tight+=((air?.active?air.legs:0)-tight)*soon(26);
   const beat=wing?.beat,push=wing?clamp(wing.amp*1.1):.7,beatHz=.6+.3*work;
   for(const [k,leg]of legs.entries()){
    // Climbing, every leg goes with the wings, one after the other. On the level each keeps its own time.
-   const slow=Math.sin(time*.23+leg.seed*3.1),slower=Math.sin(time*.107+leg.seed*5.7),pace=look.paceHz[k]*(1+.16*slow)*(1+.35*hover);
+   const slow=Math.sin(time*.23+leg.seed*3.1),slower=Math.sin(time*.107+leg.seed*5.7),own=look.paceHz[k]*(1+.16*slow)*(1+.35*hover),pace=leg.index?own+clamp(wrap(legs[k-1].phase-look.apart[leg.hind]+.09*slow-leg.phase)*.7,-.17,.17):own;
    if(beat===undefined)leg.phase+=dt*(pace+(beatHz-pace)*work);
    else{const late=look.late[k]+.035*slower;leg.phase+=dt*(pace*(1-work)+work*(beatHz+clamp(wrap(beat-late-leg.phase)*3.2,-.5,.6)));}
    leg.phase-=Math.floor(leg.phase);
-   const size=(.86+.14*slow)*push*work+(1-work)*((.40+.13*slow+.07*slower)*(1-calm)+(.08+.03*slow)*calm+.12*hover);leg.size+=(size-leg.size)*soon(2.6);
+   const size=(.86+.14*slow)*push*work+(1-work)*((.52+.14*slow+.08*slower)*(1-calm)+(.15+.05*slow)*calm+.12*hover)*(1-.5*Math.abs(bank));leg.size+=(size-leg.size)*soon(2.6);
    // Now and then a leg stretches, or is drawn up.
    leg.next-=dt;if(leg.next<0&&!leg.act&&!landing&&work<.4&&tight<.05){leg.act=rnd()<.6?1:-1;leg.actT=0;leg.actL=1.5+1.3*rnd();leg.next=3.2+5.5*rnd();}
    let act=0;if(leg.act){leg.actT+=dt;const u=leg.actT/leg.actL;act=u>=1?0:smooth(u/.42)*(1-smooth((u-.55)/.45))*(1-work)*(1-tight)*.8;if(u>=1)leg.act=0;}
    const g=leg.goal,n=leg.n,h=leg.hind,f=leg.phase*STEPS,i=Math.floor(f)%STEPS,j=(i+1)%STEPS,u=f-Math.floor(f),C=CYCLE[h],still=look.rest[h][leg.index],other=look.rest[h][1-leg.index],swap=.5+.5*Math.sin(time*.19+h*2+.6),sway=Math.sin(time*TAU*.21+leg.seed)*2.4+Math.sin(time*TAU*.13+leg.seed*2)*1.6;
    // Turning, the inner legs fold and the outer ones reach, and go on moving there.
    const side=bank*leg.side,lean=Math.abs(bank)*(1-.45*work)*(h?.6:.9),bend=(side>0?look.inner:look.outer)[h];
-   for(let m=0;m<n;m++){let hang=still[m]+(other[m]-still[m])*swap*.55;hang+=(bend[m]-hang)*lean;const go=C[i*n+m]*(1-u)+C[j*n+m]*u;g[m]=hang+(go-hang)*leg.size+sway*(.4+.6*m/n);}
+   for(let m=0;m<n;m++){let hang=still[m]+(other[m]-still[m])*swap*.22;hang+=(bend[m]-hang)*lean;const go=C[i*n+m]*(1-u)+C[j*n+m]*u;g[m]=hang+(go-hang)*leg.size+sway*(.4+.6*m/n);}
    if(hover>.01)toward(g,look.hover[h],hover*.55*(1-work));
    if(leg.act&&act>0)toward(g,(leg.act>0?look.stretch:look.draw)[h],act);
    // Forelegs and hind legs are not drawn in at one stroke, nor left and right.

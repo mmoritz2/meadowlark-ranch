@@ -10,12 +10,14 @@ export const TAIL_STREAM=Object.freeze({
  wave:{run:[1.6,1.9],air:[3.2,.55],sway:[2.6,.38],lag:.085},
  riseS:.55,fallS:.70});
 const STEP=/^(?:dyn_)?(?:bounce_)?tail_(\d+)(?:_(?:left|right|front|back))?_\d+$/;
-export function createNativeHorseTail({THREE,root,look=TAIL_STREAM}={}){
+/** rest: [bone, position, quaternion, scale] of the standing horse, for one who is already moving. */
+export function createNativeHorseTail({THREE,root,rest=null,look=TAIL_STREAM}={}){
  if(!THREE||!root)return null;root.updateWorldMatrix(true,true);
- const inverse=new THREE.Matrix4().copy(root.matrixWorld).invert(),rows=[];
+ const inverse=new THREE.Matrix4().copy(root.matrixWorld).invert(),rows=[],still=rest?new Map(rest.map(r=>[r[0],r])):null,frames=new Map();
+ const stands=o=>{if(o===root)return new THREE.Matrix4();let m=frames.get(o);if(!m){const s=still.get(o);m=stands(o.parent).clone().multiply(new THREE.Matrix4().compose(s?s[1]:o.position,s?s[2]:o.quaternion,s?s[3]:o.scale));frames.set(o,m);}return m;};
  root.traverse(o=>{const step=o.isBone&&STEP.exec(o.name);if(!step)return;const k=Number(step[1])-1;if(k<0||k>=look.run.length)return;
   // The horse's own side and height axes, seen from the joint as he stands.
-  const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(new THREE.Matrix4().multiplyMatrices(inverse,o.matrixWorld))).invert();
+  const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(still?stands(o):new THREE.Matrix4().multiplyMatrices(inverse,o.matrixWorld))).invert();
   rows.push({bone:o,k,side:new THREE.Vector3(1,0,0).applyQuaternion(q).normalize(),up:new THREE.Vector3(0,1,0).applyQuaternion(q).normalize(),mixed:new THREE.Quaternion()});});
  if(rows.length<5)return null;
  const turn=new THREE.Quaternion();let applied=false,ran=0,flown=0,runBeat=0,airBeat=0,swayBeat=0,last={};

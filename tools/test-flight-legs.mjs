@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
 import {createNativeHorseFlight,FLIGHT_LEGS} from '../assets/native-horse-flight.mjs';
+import {createNativeHorseTail} from '../assets/native-horse-tail.mjs';
 import {createWingMotion} from '../assets/wing-motion.mjs';
 import {createAirMoves,makeAirTrick} from '../assets/air-tricks.mjs';
 import {loadNativeHorseFixture} from './native-flight-fixture.mjs';
@@ -49,4 +50,15 @@ test('a horse who gets his wings later gets the same legs, however he stands jus
  const f=createNativeHorseFlight({THREE,...a}),g=createNativeHorseFlight({THREE,root:b.root,clips:b.clips,rest});mixer.stopAllAction();for(const [o,p,q,s] of rest){o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);}
  for(let i=0;i<90;i++)for(const x of [f,g]){x.beforePose();x.fly({flying:true,altitudeM:9,speedMps:9},1/60);x.afterPose();}a.root.updateMatrixWorld(true);b.root.updateMatrixWorld(true);
  for(const n of ENDS)assert.ok(a.bone(n).getWorldPosition(new THREE.Vector3()).distanceTo(b.bone(n).getWorldPosition(new THREE.Vector3()))<.002,n);
+});
+test('going along and gliding, left and right are hardly ever alike',()=>{
+ const h=horse();h.run(5);const same=[0,0];let n=0;h.run(24,{},s=>{n++;for(const k of [0,1]){const a=s.legs[k*2].bent,b=s.legs[k*2+1].bent;if(a.every((v,m)=>Math.abs(v-b[m])<9))same[k]++;}});
+ same.forEach((v,k)=>assert.ok(v/n<.12,(k?'hind':'fore')+'legs alike '+(v/n*100).toFixed(0)+' % of the time'));console.log('alike',same.map(v=>(v/n*100).toFixed(1)+' %').join(', '));
+});
+test('the tail of a horse who gets his wings later streams out like that of one who had them, however he stands just then',()=>{
+ const a=loadNativeHorseFixture(),b=loadNativeHorseFixture(),rest=[];b.root.traverse(o=>rest.push([o,o.position.clone(),o.quaternion.clone(),o.scale.clone()]));const mixer=new THREE.AnimationMixer(b.root);mixer.clipAction(b.clips.gallopLeft).play();mixer.update(.2);
+ const f=createNativeHorseTail({THREE,root:a.root}),g=createNativeHorseTail({THREE,root:b.root,rest});mixer.stopAllAction();for(const [o,p,q,s] of rest){o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);}
+ const tips=x=>{const out=[];x.root.updateMatrixWorld(true);x.root.traverse(o=>{if(o.isBone&&/tail_08/.test(o.name))out.push(o.getWorldPosition(new THREE.Vector3()));});return out;},before=tips(a);
+ for(let i=0;i<120;i++)for(const x of [f,g]){x.beforePose();x.afterPose(1/60,{air:1,speedMps:9});}
+ const A=tips(a),B=tips(b);assert.ok(A.length>0);A.forEach((p,i)=>{assert.ok(p.distanceTo(B[i])<.002);assert.ok(before[i].z-p.z>.25&&p.y>before[i].y+.15,'it lifts and streams back '+(before[i].z-p.z).toFixed(2)+' '+(p.y-before[i].y).toFixed(2));});
 });
