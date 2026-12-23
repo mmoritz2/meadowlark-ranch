@@ -14,11 +14,11 @@ float dhN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mi
    wing: THE SECOND COLOUR, the skin of the wings. One number: its lighter hem, the light that shines through it and its
    veins are worked out from it (`wingSkin`); drift: how far its hue wanders toward the hem (parts of the colour circle). */
 export const DRAGON_HORSE_PALETTES=Object.freeze({
- emberdrake:{main:'#6a310b',dark:'#421d08',accent:'#a2683c',hoof:'#7d4f30',web:'#83430d',glow:'#ff7c1c',heat:'#ff8420',horn:'#8f8272',root:'#1d1615',eye:'#f08a1c',mouth:'#5e201a',wing:'#3c4b59',drift:-.006},
+ emberdrake:{main:'#6a310b',dark:'#421d08',accent:'#a2683c',hoof:'#7d4f30',web:'#83430d',glow:'#ff7c1c',heat:'#ff8420',horn:'#8f8272',root:'#1d1615',eye:'#f08a1c',mouth:'#5e201a',wing:'#3c4b59',drift:-.006,storm:.33},
  verdant:{main:'#335a38',dark:'#1d2f23',accent:'#5e4632',hoof:'#1d1816',web:'#47323a',glow:'#b0705a',heat:'#7fe0c4',horn:'#7c6a52',root:'#1c1611',eye:'#d9bb3e',mouth:'#5c322e',wing:'#794a2c',drift:.016},
  frostdrake:{main:'#8f9699',dark:'#6b7276',accent:'#c6cccd',hoof:'#979fa3',web:'#5c6b75',glow:'#7fd4ff',heat:'#a8e4ff',horn:'#c9d1d4',root:'#565d61',eye:'#6fd0f4',mouth:'#5a4250',wing:'#545274',drift:-.090},
 });
-const PARS=`uniform vec3 dhMain,dhDark,dhAccent,dhWeb,dhGlow,dhHorn,dhRoot,dhMouth,dhHoof,dhEmber,dhSheen;uniform vec3 dhHem;uniform float dhWarm,dhPale;uniform sampler2D dhMask,dhVeins;uniform float dhTime,dhHeat,dhFold,dhFrost;varying vec4 vDh;varying vec3 vDhRest;
+const PARS=`uniform vec3 dhMain,dhDark,dhAccent,dhWeb,dhGlow,dhHorn,dhRoot,dhMouth,dhHoof,dhEmber,dhSheen;uniform vec3 dhHem;uniform float dhWarm,dhPale,dhStorm;uniform sampler2D dhMask,dhVeins;uniform float dhTime,dhHeat,dhFold,dhFrost;varying vec4 vDh;varying vec3 vDhRest;
 `+NOISE+`float dhKeep(vec3 q){vec3 w=fwidth(q);return 1.0-smoothstep(.07,.24,max(w.x,max(w.y,w.z)));}                       // grain is left out before a grain is smaller than a few dots
 float dhG(vec3 q){return mix(.5,dhN(q),dhKeep(q));}
 // One order of side veins along a bone: d metres away from it, a metres along it; gap between them, how far they lean, reach and half thickness.
@@ -93,7 +93,7 @@ const COLOUR=`
   float broad=dhN(vec3(c_*1.7,own*23.0)),blotch=dhN(vec3(c_.yx*5.5+7.0,own*61.0)),near=ed*.5*wide*(t*1.35+.10);                    // near: metres to the nearest bone
   vec2 q=vec2(mix(s,.5+(s-.5)*.60,dhFold),t*.98+.01);vec3 v=texture2D(dhVeins,q).rgb;float soft=texture2D(dhVeins,q,2.6).b,vein=v.g*(1.0-.45*t)*(1.0-.55*dhFold)*smoothstep(.0,.26,ed);
   float streak=dhG(vec3(s*62.0+broad*2.0,t*4.2,own*41.0)),hair=dhG(vec3(s*150.0+blotch*2.0,t*8.0,own*13.0)),pore=dhG(vec3(m*150.0,own*7.0)),cell=dhG(vec3(m*46.0,own*19.0));
-  float run=mix(near,ed*.16,dhFold)+(streak-.5)*mix(.085,.040,dhFold)+(blotch-.5)*mix(.060,.020,dhFold),bone=1.0-smoothstep(-.012,mix(.120,.050,dhFold),run);bone=max(bone,small*.55);
+  float run=mix(near,ed*.16,dhFold)+(streak-.5)*mix(.085,.040,dhFold)+(blotch-.5)*mix(.060,.020,dhFold),bone=1.0-smoothstep(-.012,mix(.120,.050,dhFold),run);bone=max(bone,small*mix(.55,.97,dhFold));
   // The blood runs out of the bones in fine branching veins: long ones aslant toward the hem, short twigs between them.
   float side=own*17.0+step(.5,s)*5.0,twig=max(dhTwig(near,t*3.1,.125,1.25,.30,.0062,side),max(dhTwig(near,t*3.1,.060,.55,.15,.0042,side+3.0),.75*dhTwig(near,t*3.1,.034,-.35,.085,.0030,side+7.0)))*(1.0-small)*smoothstep(.02,.12,t)*(1.0-.55*dhFold);vein=max(vein,twig*.9);
   float hem=smoothstep(.955,.992,t+(streak-.5)*.018)*(1.0-small),far=smoothstep(.05,.95,t+(broad-.5)*.40);
@@ -101,12 +101,14 @@ const COLOUR=`
   // A thundercloud: greyer and darker toward the bones and the wrist, torn uneven patches, a little lighter where the skin grows thin near the hem.
   float cloud=smoothstep(.22,.78,broad*.50+dhN(vec3(mat2(.6,-.8,.8,.6)*c_*3.4+broad*2.2,own*37.0+4.0))*.30+blotch*.20),grey=dot(dhWeb,vec3(.25,.60,.15));vec3 deep=mix(dhWeb,vec3(.92,.98,1.10)*grey,.42)*.50;
   vec3 skin=mix(deep,dhWeb,smoothstep(.0,mix(.34,.10,dhFold),near+(cloud-.5)*.16)*mix(.55,1.0,smoothstep(.02,.42,t)));skin=mix(skin,dhHem,far*smoothstep(.25,.95,cloud)*.75)*(.62+.62*cloud);
+  // The storm in the spread wing: darkest in the middle of the panels where the cloud is thick, and greyer.
+  float storm=dhStorm*(1.0-dhFold);skin=mix(skin,vec3(.94,.98,1.08)*dot(skin,vec3(.25,.60,.15)),storm*.75)*(1.0-storm*(.85+.75*smoothstep(.35,1.0,ed)*(1.0-.75*cloud)));
   float wrinkle=1.0-smoothstep(.0,.085,abs(dhG(vec3(m*30.0+vec2(blotch*3.0,broad*3.0),own*29.0))-.5)),creep=1.0-smoothstep(.0,.10,abs(dhG(vec3(m.x*17.0,m.y*34.0+blotch*2.0,own*53.0))-.5));wrinkle=max(wrinkle,creep*.8)*dhKeep(vec3(m*30.0,0.0));
   skin*=mix(1.0,.86+.28*streak,.70)*(.95+.10*hair)*(1.0-.20*wrinkle);skin=mix(skin,skin*.62+hide*.16,smoothstep(.56,.86,hair*.55+streak*.45)*.32);                        // fine dark streaks
   dhC=mix(skin,hide,clamp(max(bone*.94,twig*.80)+vein*.30+hem*.92,0.0,1.0));dhC*=(1.0-.20*vein)*mix(.90,1.08,soft)*(.90+.18*pore);
   float pleat=.5+.5*sin((s*2.3+broad*.55+own*3.0+t*.35)*6.2832);pleat=mix(.62,pleat,smoothstep(.05,.30,ed)*(1.0-.55*smoothstep(.72,1.0,t)));
   // Shut: soft folds, broad panels, dark only where one tucks under the next, a little darker toward the wrist.
-  dhC*=mix(1.0,mix(.50,1.04,smoothstep(.02,.66,t))*mix(.32,1.0,smoothstep(.0,.62,ed+(streak-.5)*.10))*mix(.66,1.08,pleat),dhFold);
+  dhC*=mix(1.0,mix(mix(.50,1.04,smoothstep(.02,.66,t))*mix(.32,1.0,smoothstep(.0,.62,ed+(streak-.5)*.10))*mix(.66,1.08,pleat),.86,small),dhFold);
   dhThin=(1.0-.86*bone)*(1.0-.60*vein)*(1.0-.85*hem)*(.72+.36*blotch)*(.80+.34*streak)*mix(.55,1.0,far)*(1.0-dhFold);
   float crease=sin(t*150.0+broad*9.0+s*14.0)*(1.0-smoothstep(.02,.22,near))*dhKeep(vec3(t*24.0,0.0,0.0));
   dhRough=.60-.10*soft+.10*streak-.06*vein+.08*bone;dhHigh=(v.r*.0042+vein*.0038)*dhKeep(vec3(q*70.0,0.0))+streak*.0010+hair*.0004-wrinkle*.0011+cell*.0011+pore*.0004*dhMid+crease*.0007+pleat*.0085*dhFold+soft*.0130*(1.0-.60*dhFold)*smoothstep(.04,.35,t);
@@ -154,7 +156,7 @@ function wire(shader,uniforms,skinned){
   .replace('#include <opaque_fragment>',`
  #if NUM_DIR_LIGHTS > 0
  if(dhThin>0.0){float through=max(0.0,-dot(normal,directionalLights[0].direction));                // the sun behind the skin
-  outgoingLight+=dhThru*directionalLights[0].color*pow(through,.75)*dhThin*(dhK>8.5?.23:.17);}
+  outgoingLight+=dhThru*directionalLights[0].color*pow(through,.75)*dhThin*(dhK>8.5?.23*(1.0-.9*dhStorm):.17);}
  #endif
  
  // Sky from above and grass from below would paint a grey-blue skin turquoise: half of the time it keeps its own colour.
@@ -180,8 +182,8 @@ export function wingSkin(THREE,colour,drift=0,into={}){
 export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
  const u={dhTime:{value:0},dhBlink:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhWarm:{value:0},dhPale:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth','Hoof','Ember','Sheen'])u['dh'+k]={value:new THREE.Color()};
- const sail={...u,dhWeb:{value:new THREE.Color()},dhHem:{value:new THREE.Color()},dhGlow:{value:new THREE.Color()}};u.dhHem=sail.dhHem;     // the wings' own skin
- const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,skinned?u:sail,skinned);m.customProgramCacheKey=()=>'dragon-hide-24-'+skinned;return m;};
+ const sail={...u,dhWeb:{value:new THREE.Color()},dhHem:{value:new THREE.Color()},dhGlow:{value:new THREE.Color()},dhStorm:{value:0}};u.dhHem=sail.dhHem;u.dhStorm=sail.dhStorm;     // the wings' own skin
+ const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,skinned?u:sail,skinned);m.customProgramCacheKey=()=>'dragon-hide-25-'+skinned;return m;};
  const hide=make('Body',true),wing=make('Wing',false);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{
@@ -209,7 +211,7 @@ export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
   if(custom.body){c.set(custom.body);u.dhMain.value.copy(c);c.getHSL(hsl);u.dhDark.value.setHSL(hsl.h,hsl.s*.55,Math.min(.11,hsl.l*.26));}
   if(custom.accent){c.set(custom.accent);u.dhAccent.value.copy(c);c.getHSL(hsl);u.dhWeb.value.setHSL(hsl.h,Math.min(1,hsl.s*1.1),hsl.l*.62);u.dhGlow.value.setHSL(hsl.h,Math.min(1,hsl.s*1.3+.1),Math.min(.62,hsl.l+.12));u.dhHoof.value.copy(c).multiplyScalar(.7);}
   // The wings' second colour is the palette's, or belongs to the mane colour the player chose.
-  {const w=wingSkin(THREE,p.wing||p.web,p.drift||0);if(custom.accent){c.set(custom.accent).getHSL(hsl);wingSkin(THREE,new THREE.Color().setHSL(hsl.h,Math.min(1,hsl.s),Math.max(.16,Math.min(.62,hsl.l*.92))),0,w);}sail.dhWeb.value.copy(w.skin);sail.dhHem.value.copy(w.hem);sail.dhGlow.value.copy(w.glow);}
+  {const w=wingSkin(THREE,p.wing||p.web,p.drift||0);if(custom.accent){c.set(custom.accent).getHSL(hsl);wingSkin(THREE,new THREE.Color().setHSL(hsl.h,Math.min(1,hsl.s),Math.max(.16,Math.min(.62,hsl.l*.92))),0,w);}sail.dhWeb.value.copy(w.skin);sail.dhHem.value.copy(w.hem);sail.dhGlow.value.copy(w.glow);sail.dhStorm.value=custom.accent?0:p.storm||0;}
   {const m=c.copy(u.dhMain.value).lerp(u.dhAccent.value,.38),top=Math.max(m.r,m.g,m.b,1e-4);u.dhSheen.value.setRGB(mix1(m.r/top),mix1(m.g/top),mix1(m.b/top));const b=u.dhMain.value,hi=Math.max(b.r,b.g,b.b),lo=Math.min(b.r,b.g,b.b);u.dhPale.value=.85*Math.max(0,Math.min(1,(hi-.10)/.12))*Math.max(0,1-(hi-lo)/hi/.35);u.dhWarm.value=b.r>b.g*2&&b.g>b.b?Math.max(.18,Math.min(.32,1.1*b.g/b.r)):0;}
  }
  tint();
