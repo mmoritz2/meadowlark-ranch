@@ -24,7 +24,10 @@ export async function createHomecoming({G,T,land,ui,mats,Art,group,posts,words,s
   return {d,h,parts,pos:new T.Vector3(h.x,0,h.z),heading:h.heading,phase:i*1.7,rest:0,wall:{x:0,z:0,r:.62,feast:true},stood:false,opts:{breed:d.breed,interacting:true,foal:!!d.foal,seed:'wreath-herd-'+i}};});
  const cam=G.camera,eye=new T.Vector3(),look=new T.Vector3(),e2=new T.Vector3(),l2=new T.Vector3(),keepFov=cam.fov;
  const F={running:false,done:false,day:.878,t:0,dispose,start,tick,ents,herd,skip};let clock=0,state='wait',home=null,friend=0,gone=false,cutAt=-1;
- const rider=()=>({x:P.pos.x,z:P.pos.z,heading:P.heading,scale:1,side:M.side||1});
+ const rider=()=>({x:P.pos.x,z:P.pos.z,heading:P.heading,scale:1,side:M.side||1,friends:beside()});
+ // whoever came along with the rider: the grey filly of the tale, a horse that is led
+ const filly=()=>{const f=G.storyQuests?.foal?.();return f&&Number.isFinite(f.x)&&f.group?.visible!==false&&Math.hypot(f.x-P.pos.x,f.z-P.pos.z)<14?f:null;};
+ function beside(){const f=filly(),out=f?[{x:f.x,z:f.z,heading:f.heading||0,scale:.78}]:[];for(const a of H.herd?.()||[])if(a?.pos&&Math.hypot(a.pos.x-P.pos.x,a.pos.z-P.pos.z)<14)out.push({x:a.pos.x,z:a.pos.z,heading:a.heading||0,scale:1});return out;}
  function dress(dt,t){for(const e of ents){const h=e.h,spd=h.speed||0;e.pos.set(h.x,0,h.z);e.heading=h.heading;e.phase+=dt*(spd>2?6:spd>.2?4:1.2);const gait=spd>2.2?A.GAITS.trot||A.GAITS.walk:A.GAITS.walk;
    try{A.animateHorse(e.parts,e.phase,spd>.1?.42:.05,gait,true,t,h.graze,dt);if(H.worldLOD?.supportsBreed?.(e.d.breed))H.worldLOD.update(e,e.parts,{body:e.d.body,mane:e.d.mane},e.opts,spd,dt,t,h.graze);else{H.dressWithRig(e,e.parts,{body:e.d.body,mane:e.d.mane},e.opts);A.tickRig(e,spd,dt,t,h.graze);}}catch(x){if(!e.said){e.said=true;console.error('wreath road horse',x);}}
    eat(e,h);e.parts.group.position.set(h.x,ground(h.x,h.z),h.z);e.parts.group.rotation.y=h.heading;
@@ -52,8 +55,10 @@ export async function createHomecoming({G,T,land,ui,mats,Art,group,posts,words,s
  function comeBack(){for(const {v,way} of visits)if(v.WAY===south){v.WAY=way;v.wi=v.pos.z<4&&v.pos.x<0?2:0;}}
  /* A horse that is led along waits a step behind, not in the middle of the hay. */
  function company(){const s=Math.sin(P.heading),c=Math.cos(P.heading),o=M.side||1;let k=0;for(const a of H.herd?.()||[]){if(!a?.pos||Math.hypot(a.pos.x-M.heaps[0].x,a.pos.z-M.heaps[0].z)>26&&Math.hypot(a.pos.x-P.pos.x,a.pos.z-P.pos.z)>26)continue;a.pos.x=P.pos.x-s*(2.5+k*.5)+c*(3.1+k*1.9)*o;a.pos.z=P.pos.z-c*(2.5+k*.5)-s*(3.1+k*1.9)*o;a.heading=P.heading;a.rest=Math.max(a.rest||0,2);a.graze=0;a.tx=a.pos.x;a.tz=a.pos.z;k++;}}
- function seat(){company();G.riding?.releaseAll?.();P.pos.set(M.rider.x,0,M.rider.z);P.heading=M.rider.heading;P.speed=0;if('turnSm' in P)P.turnSm=0;P.y=0;}
- function start(){F.running=true;state='wait';F.t=0;clock=0;away();seat();setDay(F.day);}
+ /* The filly of the tale always goes at the rider's shoulder: here at the one where no guest will come. */
+ function shoulder(put){const f=G.storyQuests?.foal?.();if(!f||!Number.isFinite(f.x))return;f.side=-(M.side||1);f.flipT=0;if(!put)return;const s=Math.sin(P.heading),c=Math.cos(P.heading);f.x=P.pos.x+s*.4+c*2.8*f.side;f.z=P.pos.z+c*.4-s*2.8*f.side;f.heading=P.heading;f.navigation=undefined;}
+ function seat(){company();shoulder(false);G.riding?.releaseAll?.();P.pos.set(M.rider.x,0,M.rider.z);P.heading=M.rider.heading;P.speed=0;if('turnSm' in P)P.turnSm=0;P.y=0;}
+ function start(){F.running=true;state='wait';F.t=0;clock=0;away();seat();shoulder(true);setDay(F.day);}
  function begin(){state='play';for(const e of ents)e.parts.group.visible=true;ui.film(true,skip);ui.veil(false);ui.line('');}
  function finish(){if(!F.running)return;F.running=false;ui.film(false);cam.fov=keepFov;cam.updateProjectionMatrix();W.followCamera?.reset?.();G.followCam?.reset?.();onEnd?.();
   home=onHome?.();ui.card({title:words.home.title,lines:words.home.lines,gift:home?.gift?words.gifts[home.gift]:'',seconds:16});F.done=true;}

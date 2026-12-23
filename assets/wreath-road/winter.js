@@ -55,15 +55,17 @@ export function letItSnow(G){
   const own=Object.prototype.hasOwnProperty.call(K.prototype,'copy')&&K.prototype.copy;if(!own)continue;
   K.prototype.copy=function(from){own.call(this,from);const d=from.defines;if(d?.FEAST_SNOW!=null){this.defines=this.defines||{};for(const k of ['FEAST_SNOW','FEAST_GRASS','FEAST_LEAF','FEAST_TRACK','FEAST_VIEW','FEAST_FLOOR'])if(d[k]!=null)this.defines[k]=d[k];}return this;};
  }
- const seen=new Set(),report={ground:[],grass:[],leaf:[],track:[],view:[],floor:[],hard:[],kept:[],late:0,pass};
+ const seen=new Set(),report={ground:[],grass:[],leaf:[],track:[],view:[],floor:[],hard:[],kept:[],own:0,late:[],pass};
  const compiled=m=>{try{return !!G.renderer?.properties?.get(m)?.currentProgram;}catch(e){return false;}};
+ // Whatever was already drawn before its turn came is dressed afterwards, one piece at a time.
+ const late=[],next=()=>{const e=late.shift();if(!e)return;if(e[1].defines?.FEAST_SNOW==null)dress(...e);if(late.length)setTimeout(next,140);};
  const root=o=>{while(o.parent&&o.parent!==G.scene)o=o.parent;return o;};
  function pass(){
   const loading=!!document.getElementById('load'),living=new Set((G.world.npcList||[]).map(n=>n.g).filter(Boolean));
   G.scene.traverse(o=>{if(o.isSkinnedMesh)living.add(root(o));});
   (function walk(o){
    if(living.has(o)||/^Wreath Road/.test(o.name||''))return;
-   if((o.isMesh||o.isInstancedMesh)&&!o.isSkinnedMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m&&!seen.has(m)){seen.add(m);if(!loading&&compiled(m))report.late++;else dress(o,m);}
+   if((o.isMesh||o.isInstancedMesh)&&!o.isSkinnedMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m&&!seen.has(m)){seen.add(m);if(m.defines?.FEAST_SNOW!=null)report.own++;else if(!loading&&compiled(m)){report.late.push(m.name||o.name||'?');late.push([o,m]);if(late.length===1)setTimeout(next,600);}else dress(o,m);}
    for(const c of o.children)walk(c);
   })(G.scene);
   // short green blades would stand out of the snow

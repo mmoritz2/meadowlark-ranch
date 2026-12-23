@@ -20,7 +20,7 @@ export function install(G){
    const v=await import('../wreath-road/valley.js?v=wreath-road-1');await v.dressValley({G,feast,kept,open:openPanel});})().catch(e=>{console.error('wreath road',e);}).finally(()=>{opening=null;});return opening;
  }
  // Snow on the ground, on roofs and trees: decided while the game is still loading.
- let whiter=null;const whiten=()=>{if(!winter)return;winter.then(w=>{if(!w)return;whiter||=w.letItSnow(G);whiter?.pass?.();if(document.getElementById('load'))setTimeout(whiten,900);});};
+ let whiter=null;const whiten=()=>{if(!winter)return;winter.then(w=>{if(!w)return;whiter||=w.letItSnow(G);whiter?.pass?.();if(document.getElementById('load'))setTimeout(whiten,400);});};
  G.on('boot',()=>{booted=true;whiten();setTimeout(()=>{if(runs())open();else if(GIFTS.some(g=>worn(kept(),g)))openGifts().then(g=>g.refresh(kept()));},60);});
  G.on('tick',(dt,t)=>{feast?.tick(dt,t);gifts?.tick(dt,t);});
  G.on('key',e=>{if(e.code!=='KeyE'||e.repeat||!feast?.near)return false;return feast.hangNow();});

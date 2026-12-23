@@ -80,13 +80,14 @@ export function createHerd({road,heaps,members,rider:planRider=null}){
   return close&&off<.25?'near':'coming';
  }
  function choose(rider){
-  let best=null;for(const h of horses){if(h.scale<.8)continue;const c={x:h.x,z:h.z,heading:h.heading,speed:0,scale:h.scale},others=horses.filter(o=>o!==h);let least=9,t=0;while(t<45&&approach(c,rider,.12,others)!=='near'){t+=.12;least=Math.min(least,bodyGap(c,{scale:1,...rider}));for(const o of others)if(hyp(o.x-c.x,o.z-c.z)<4.5)least=Math.min(least,bodyGap(c,o));}
+  let best=null;for(const h of horses){if(h.scale<.8)continue;const c={x:h.x,z:h.z,heading:h.heading,speed:0,scale:h.scale},others=[...horses.filter(o=>o!==h),...(rider.friends||[])];let least=9,t=0;while(t<45&&approach(c,rider,.12,others)!=='near'){t+=.12;least=Math.min(least,bodyGap(c,{scale:1,...rider}));for(const o of others)if(hyp(o.x-c.x,o.z-c.z)<4.5)least=Math.min(least,bodyGap(c,o));}
    const ok=t<45&&least>.16,score=(ok?100:0)+Math.min(least,.5)*10-t*.05-(h.i?1:0);if(!best||score>best.score)best={h,score,ok};}
   return best?.ok?best.h:null;
  }
  function meet(rider,dt){
+  const friends=rider.friends||[];
   if(guest===null){guest=choose(rider)||false;if(guest){guest.mode='friend';guest.graze=0;}}
-  return guest?approach(guest,rider,dt,horses.filter(o=>o!==guest)):'';
+  return guest?approach(guest,rider,dt,[...horses.filter(o=>o!==guest),...friends]):'';
  }
  return {horses,step,arrived,meet,get guest(){return guest||null;},line,length:L,exit,slots,planned,seconds:end,get clock(){return clock;}};
 }
