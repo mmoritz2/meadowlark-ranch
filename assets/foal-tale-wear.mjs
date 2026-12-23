@@ -1,5 +1,5 @@
 /* Her scarf, for as long as she lives: the grown horse in the stable wears it too, whenever she is ridden. */
-import {createTaleScarf,TALE_SCARVES} from './tale-foal-scarf.mjs?v=foal-tale-1';
+import {createTaleScarf,TALE_SCARVES} from './tale-foal-scarf.mjs?v=tale-foal-1';
 export function createTaleWear(G){
  const P=G.horse.player;let on=null,key='';
  const drop=()=>{on?.dispose();on=null;};
