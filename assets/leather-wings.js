@@ -40,13 +40,14 @@ export const WING_POSES={
   grow:{arm:[[0,1.15],[.34,1.50],[.52,1.68],[.72,1.64],[.90,1.52],[1.02,1.46],[1.18,1.58],[1.36,1.66],[1.56,1.58],[1.76,1.44],[1.90,1.48],[2.12,1.72]],bulge:[[0,0],[.30,.10],[.52,.20],[.80,.05],[1.0,0],[1.26,.17],[1.55,.06],[1.8,0],[2.12,0]],finger:[1.90,1.52,1.45,1.42],claw:1.75},
   drawn:{dir:[[.20,-.16,-.967],[.10,-.20,-.975],[.02,-.22,-.975],[-.04,-.20,-.979]],len:.88}},
  /* Drawn in for a trick, far in for a turn and half way for a dive: not the standing fold but a falcon's. The arm bends
-    until the elbow stands high over the rider's knee and the wrist is the foremost point; the fingers close like a fan and
+    until the elbow stands high over the rider's knee and the wrist lies before the shoulder, below the cheek, its claw
+    folded down; the fingers close like a fan and
     sweep back along the flanks, the front one lowest and outermost, the last one high beside the croup, a roof over the
     rider's legs. from: which part goes when while tuck runs 0..1 (upper arm, forearm, then the fingers): the fan shuts
     first and opens last, behind the arm. fold: how deep the skin hangs in between the closed fingers, for each part of their
     distance; small: the little folds on top. */
- tuck:{at:[[.165,1.500,.475],[.645,1.930,.250],[.800,1.815,.800]],tips:[[.640,1.040,-1.500],[.570,1.310,-1.760],[.450,1.560,-1.760],[.320,1.730,-1.480]],arch:[[.034,.010],[.040,.014],[.046,.018],[.052,.022]],
-  from:[[.20,1],[.12,.96],[.10,.94],[.06,.90],[.03,.86],[0,.82]],fold:.36,small:.085,scallop:.13},
+ tuck:{at:[[.165,1.500,.475],[.700,1.965,.290],[.810,1.590,.580]],tips:[[.640,.985,-1.560],[.570,1.250,-1.830],[.450,1.500,-1.830],[.440,1.750,-1.540]],arch:[[.034,.010],[.040,.014],[.046,.018],[.052,.022]],
+  from:[[.20,1],[.12,.96],[.10,.94],[.06,.90],[.03,.86],[0,.82]],fold:.36,small:.085,scallop:.13,claw:{dir:[.10,-.94,.10],over:[.15,.10,.98],size:.95}},
 };
 /* Where the wing grows out of the body. root: a ring on the skin round the shoulder of the spread and of the shut wing,
    starting in front, a quarter on is the top; skin: the line on the ribs where the wing's skin is fastened, from behind the
@@ -236,12 +237,12 @@ export function leatherWingShape(detail='near'){
    for(let i=0;i<FS;i++){const k=((f+1)*SEG+i)*12,u=((f+1)*SEG+Math.min(FS-1,i+1))*12,w=((f+1)*SEG+Math.max(0,i-1))*12,T=unit([line[u]-line[w],line[u+1]-line[w+1],line[u+2]-line[w+2]]);frame(k,T,face1,[line[k],line[k+1],line[k+2]]);}
   }
   {// the thumb: at the shut wing's bend it points forward and hooks down; at the open one it reaches forward, bent in under the wing
-   const k=(SEG-3)*12,T=[line[k+3],line[k+4],line[k+5]],F=[line[k+9],line[k+10],line[k+11]],shutT=unit([T[0]*.6+.10,T[1]*.6-.36,T[2]*.6+.40]),openT=unit([0,1,2].map(j=>F[j]*.74+T[j]*.40-face1[j]*.22)),D=swing(shutT,openT,oe),over=oe>=1?face1:unit(swing([-.10,.95,.30],face1,oe)),p=[0,1,2].map(j=>W[j]+T[j]*.030*fold+F[j]*.026*spread);
-   for(let i=0;i<FS;i++)frame((5*SEG+i)*12,D,over,p);}
+   const k=(SEG-3)*12,T=[line[k+3],line[k+4],line[k+5]],F=[line[k+9],line[k+10],line[k+11]],shutT=unit([T[0]*.6+.10,T[1]*.6-.36,T[2]*.6+.40]),openT=unit([0,1,2].map(j=>F[j]*.74+T[j]*.40-face1[j]*.22)),D=swing(shutT,openT,oe),over0=oe>=1?face1:unit(swing([-.10,.95,.30],face1,oe)),ct=tk>0?shutBy(1):0,D1=ct?swing(D,unit(K.claw.dir),ct):D,over=ct?unit(swing(over0,unit(K.claw.over),ct)):over0,p=[0,1,2].map(j=>W[j]+T[j]*.030*fold+F[j]*.026*spread);
+   for(let i=0;i<FS;i++)frame((5*SEG+i)*12,D1,over,p);}
   const stout=smooth(.50,1,o)*(1-.74*shut);                              // the arm grows stout only when it is past the rider's knee
   // The solid parts. Shut, the lowest finger is the strong rounded lower edge of the wing.
   for(let i=0;i<NB;i++){
-   const j=i*10,v=B[j]*3,l=B[j+1],s=B[j+2],f=l===0?clamp01((s+.10)/2.22)*(SEG-1):clamp01(s)*(FS-1),c=Math.min(l===0?SEG-2:FS-2,Math.floor(f)),u=f-c,a_=(l*SEG+c)*12,x=B[j+3],y=B[j+4],z=B[j+5],nx=B[j+6],ny=B[j+7],nz=B[j+8],sunk=1-B[j+9]*.45*(1-os),end=clamp01((s-1.35)/.55),big=l===0?mix(1,GROWN[i]+MUSCLE[i],stout):l<5?mix(1,A.grow.finger[l-1],spread):mix(1,A.grow.claw,stout),lean=l===0&&LEAN[i]?LEAN[i]*stout*Math.hypot(nx,ny):0,slim=big*(l===0?mix(wide,1,end):l===1?1+.32*fold:l<5?1+.15*fold:1),low=big*(l===0?mix(flat,mix(.84,1,os),end):l<5&&l>1?mix(1,THIN[i],fold):l===1?1+.10*fold:1);let l2=0;
+   const j=i*10,v=B[j]*3,l=B[j+1],s=B[j+2],f=l===0?clamp01((s+.10)/2.22)*(SEG-1):clamp01(s)*(FS-1),c=Math.min(l===0?SEG-2:FS-2,Math.floor(f)),u=f-c,a_=(l*SEG+c)*12,x=B[j+3],y=B[j+4],z=B[j+5],nx=B[j+6],ny=B[j+7],nz=B[j+8],sunk=1-B[j+9]*.45*(1-os),end=clamp01((s-1.35)/.55),big=l===0?mix(1,GROWN[i]+MUSCLE[i],stout):l<5?mix(1,A.grow.finger[l-1],spread):mix(1,mix(A.grow.claw,K.claw.size,shut),smooth(.50,1,o)),lean=l===0&&LEAN[i]?LEAN[i]*stout*Math.hypot(nx,ny):0,slim=big*(l===0?mix(wide,1,end):l===1?1+.32*fold:l<5?1+.15*fold:1),low=big*(l===0?mix(flat,mix(.84,1,os),end):l<5&&l>1?mix(1,THIN[i],fold):l===1?1+.10*fold:1);let l2=0;
    for(let k=0;k<3;k++){const m=a_+k,w=m+12,q=line[m]+(line[w]-line[m])*u,T=line[m+3]+(line[w+3]-line[m+3])*u,U=line[m+6]+(line[w+6]-line[m+6])*u,F=line[m+9]+(line[w+9]-line[m+9])*u;P[v+k]=q+(F*x*slim+U*y*low)*sunk+T*z*sunk*big;const o_=F*nx+U*ny+T*(nz-lean);N[v+k]=o_;l2+=o_*o_;}
    l2=1/Math.sqrt(l2||1);N[v]*=l2;N[v+1]*=l2;N[v+2]*=l2;}
   shoulder(P,N,os);

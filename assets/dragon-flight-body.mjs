@@ -24,13 +24,13 @@ export const AIR_LEGS=Object.freeze({
  // One leg by itself: stretched out, or drawn up.
  reach:{fore:[58,-7,58,40,6],hind:[-8,-58,-32,-70]},draw:{fore:[50,-36,46,-68,-108],hind:[37,-33,44,0]},
  // All four in: in a trick, and what the hind legs do instead in a dive, where they stream back under the belly.
- gather:{fore:[[53,-37,54,-66,-112],[48,-41,43,-74,-120]],hind:[[45,-31,55,6],[39,-37,44,-6]]},dive:{hind:[[24,-62,22,-32],[16,-67,10,-46]]},
+ gather:{fore:[[53,-37,54,-66,-112],[48,-41,43,-74,-120]],hind:[[56,-58,52,-16],[50,-66,40,-30]]},dive:{hind:[[24,-62,22,-32],[16,-67,10,-46]]},
  // Coming down: forelegs reaching for the ground, hocks coming under.
  down:{fore:[[49,-15,28,6,-14],[45,-22,13,-20,-46]],hind:[[38,-24,30,6],[29,-32,14,-4]]},
  // How fast a bone follows (radians a second) and how much it swings past: the lower, the looser.
  loose:{fore:[[17,.95],[16,.85],[13,.75],[10.5,.62],[8.5,.46]],hind:[[14,.88],[13,.80],[10.5,.66],[8.5,.46]]},
  // What a horse's joints can do: the angle between a bone and the one above it, [least, most].
- limit:{fore:[[14,66],[-108,-34],[20,106],[-120,4],[-62,44]],hind:[[-14,58],[-106,-38],[24,100],[-60,42]]}});
+ limit:{fore:[[14,66],[-108,-34],[20,106],[-120,4],[-62,44]],hind:[[-14,62],[-120,-38],[24,114],[-70,42]]}});
 const FORE=0,HIND=1,LEGS=[[FORE,0,1],[FORE,1,-1],[HIND,0,1],[HIND,1,-1]];                    // kind, left or right, side (+ its left)
 const round=(keys,p,o)=>{p-=Math.floor(p);const n=keys.length;let i=n-1;while(i>0&&keys[i][0]>p)i--;const a=keys[i],b=keys[(i+1)%n],z=keys[(i+n-1)%n],y=keys[(i+2)%n],ta=a[0],tb=b[0]+(i===n-1?1:0),t=(p-ta)/(tb-ta),h=tb-ta,ha=ta-(z[0]-(i===0?1:0)),hb=(y[0]+(i+2>=n?1:0))-tb;
  for(let k=0;k<a[1].length;k++){const A=a[1][k],B=b[1][k],m0=((A-z[1][k])/ha*h+(B-A))*.5,m1=((B-A)+(y[1][k]-B)/hb*h)*.5,t2=t*t,t3=t2*t;o[k]=A*(2*t3-3*t2+1)+m0*(t3-2*t2+t)+B*(3*t2-2*t3)+m1*(t3-t2);}return o;};
@@ -39,7 +39,7 @@ export const boundPose=(kind,p)=>round(AIR_LEGS.bound[kind],p,[]);
 
 /** The four legs from moment to moment, as angles. */
 export function createAirLegs({random=Math.random}={}){
- const L=AIR_LEGS,legs=LEGS.map(([kind,right,side],i)=>{const name=kind===FORE?'fore':'hind',start=L.rest[name][right].slice();return {kind,name,right,side,a:start,v:start.map(()=>0),want:start.slice(),out:0,p:random()*TAU,q:random()*TAU,own:0,ownTo:0,ownT:9,ownS:1,gather:0,phase:L.phase[i],rate:[19,13,16,11][i]};}),bound=[];
+ const L=AIR_LEGS,legs=LEGS.map(([kind,right,side],i)=>{const name=kind===FORE?'fore':'hind',start=L.rest[name][right].slice();return {kind,name,right,side,a:start,v:start.map(()=>0),want:start.slice(),out:0,p:random()*TAU,q:random()*TAU,own:0,ownTo:0,ownT:9,ownS:1,gather:0,phase:L.phase[i],rate:[21,15,24,17][i]};}),bound=[];
  let next=1.5+random()*2,last=-1,time=random()*30,go=0,bank=0;
  /* m: beat 0..1 (0 the wings high, going down first), stroke 0..1 how large it is, work 0..1 how hard it climbs, turn -1..1 (+ to
     its left), legs and dive 0..1 (see air-tricks.mjs), pull 0..1 the wings taking the air again, down 0..1 the ground is near,
@@ -55,16 +55,18 @@ export function createAirLegs({random=Math.random}={}){
    if(leg.ownT<leg.ownS)leg.ownT+=dt;leg.own=calm*(1-.8*work)*soft(leg.ownT/(leg.ownS*.42))*(1-soft((leg.ownT-leg.ownS*.55)/(leg.ownS*.45)));const own=leg.ownTo>0?L.reach[name]:L.draw[name];
    leg.gather=ease(leg.gather,clamp(m.legs||0),dt,leg.rate);const inner=clamp(bank*side),outer=clamp(-bank*side),g=leg.gather,d=clamp(m.dive||0)*(m.legs?1:0),near=clamp(m.down||0);
    const sway=(1-g)*(1-near)*(1-.6*go);                                          // hanging free, they swing a little with the body
+   const stream=g*d*(1-near);                                                    // in the dive the wind plays with them, each in its own time
    for(let k=0;k<n;k++){const deep=(k+1)/n;let x=rest[k]+(bound[k]-rest[k])*w;
     x+=sway*deep*(3.4*Math.sin(time*1.31+leg.p-k*.42)+2.4*Math.sin(time*.71+leg.q-k*.3));
     x+=(own[k]-x)*leg.own*.72;
     if(leg.kind===FORE){x+=(L.draw.fore[k]-x)*inner*.62+(L.reach.fore[k]-x)*outer*.55;}else x+=(L.draw.hind[k]-x)*inner*.30+(L.reach.hind[k]-x)*outer*.35;
     if(g>0){const to=dive?gather[k]+(dive[k]-gather[k])*d:gather[k];x+=(to-x)*g;}
+    if(stream>0)x+=stream*(.35+.65*deep)*(5.5*Math.sin(time*2.3+leg.p-k*.5)+3.5*Math.sin(time*1.05+leg.q-k*.35));
     // Wings that take the air hold the body back: the legs swing on, forward and down.
     x+=clamp(m.pull||0)*(1-near)*(leg.kind===FORE?[3,8,16,30,20][k]:[13,15,12,16][k])*(1-.4*g);
     x+=(down[k]-x)*near;x-=clamp(m.heave||0,-1.5,1.5)*deep*3.2;want[k]=x;}
-   const F=L.loose[name],lim=L.limit[name];
-   for(let h=dt,left=dt;left>1e-6;left-=h){h=Math.min(left,1/50);for(let k=0;k<n;k++){const [f,z]=F[k];v[k]+=(f*f*(want[k]-a[k])-2*z*f*v[k])*h;a[k]+=v[k]*h;}}
+   const F=L.loose[name],lim=L.limit[name],quick=1+.55*(m.legs||0);      // drawn in, a leg is held by its muscles and hurries
+   for(let h=dt,left=dt;left>1e-6;left-=h){h=Math.min(left,1/50);for(let k=0;k<n;k++){const [f0,z]=F[k],f=f0*quick;v[k]+=(f*f*(want[k]-a[k])-2*z*f*v[k])*h;a[k]+=v[k]*h;}}
    for(let k=0;k<n;k++){const up=k?a[k-1]:0,x=a[k]-up,[lo,hi]=lim[k],c=clamp(x,lo,hi);if(c!==x){a[k]=up+c;v[k]=(k?v[k-1]:0);}}
    // Hanging, a leg falls a little outward and swings; in the bound the hind legs pass outside the forelegs.
    leg.out=ease(leg.out,(1-g)*(side*(leg.kind===FORE?1.6-1.8*go:1.2+3.2*go)+1.5*Math.sin(time*.9+leg.q))-bank*4,dt,5);
@@ -116,8 +118,8 @@ export function createFlightBody(THREE,{root,stand,random=Math.random}={}){
    // Loins and croup come under when the legs gather and stretch when they push off; the ribs with wings and rider stay.
    const push=Math.cos(((m.beat||0)-.02)*TAU);loins=ease(loins,2.6*legs.go*push+5.5*(m.legs||0)*(1-.6*(m.dive||0))+3*(m.pull||0),dt,9);
    if(pelvis){to.copy(pelvis[0].bone.quaternion);swing(pelvis[0],pelvis[0].side,-loins*RAD);lay(pelvis[0]);to.copy(pelvis[1].bone.quaternion);swing(pelvis[1],pelvis[1].side,loins*RAD);lay(pelvis[1]);}
-   // In a dive the neck reaches out ahead, in a trick only a little.
-   reach=ease(reach,15*(m.dive||0)+7*(m.trick?m.legs||0:0),dt,6);if(reach>.02)for(const e of stretch){to.copy(e.bone.quaternion);swing(e,e.side,reach*e.k*RAD);lay(e);}
+   // In a dive the neck reaches far out ahead and down, in a trick only a little.
+   reach=ease(reach,26*(m.dive||0)+9*(m.trick?m.legs||0:0),dt,6);if(reach>.02)for(const e of stretch){to.copy(e.bone.quaternion);swing(e,e.side,reach*e.k*RAD);lay(e);}
    if(m.trick!==kind){kind=m.trick||null;turned=m.angle||0;}const rate=kind&&dt>0?((m.angle||0)-turned)/dt:0;turned=m.angle||0;
    for(const k in late)late[k].step(dt,(k===kind?rate:0)+(k==='spin'?(m.turn||0)*1.5:0));
    const hang=.62;                                                              // how much the tail is bent out of a straight line: that bend lags behind a roll
