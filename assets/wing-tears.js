@@ -92,6 +92,28 @@ vec4 dhRip(vec2 st,float own,vec2 w,float loose){
 `;
 /* Both ways of drawing a wing need to know which of the two it is: the right one is the left one mirrored. */
 export const TEAR_VERTEX='varying float vDhWing;\n',TEAR_SIDE='\n vDhWing=determinant(mat3(modelMatrix))<0.0?1.0:0.0;';
+/** Only a small part of a wing lies near a tear. To ask every dot of the whole wing whether the skin is still there would cost
+    as much as drawing the wing once more, so the triangles round the tears are a mesh of their own under each wing, and all
+    the rest is drawn as if there were no tears. Both use the same points; nothing is drawn twice. */
+export function tearParts(THREE,pair,{tears,material,shadow}){
+ const made=new Map(),ours=new Set(),parts=pair.map(wing=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),material);m.name=wing.name+'Torn';m.castShadow=m.receiveShadow=true;m.customDepthMaterial=shadow;m.userData.sgn=wing.userData.sgn;m.userData.dragonWing=true;m.matrixAutoUpdate=false;wing.add(m);return m;});
+ const share=(g,list)=>{const o=new THREE.BufferGeometry();for(const [k,a] of Object.entries(g.attributes))o.setAttribute(k,a);o.setIndex(new THREE.BufferAttribute(new g.index.array.constructor(list),1));o.boundingSphere=g.boundingSphere;o.boundingBox=g.boundingBox;ours.add(o);return o;};
+ function split(g,w){
+  const I=g.index.array,P=g.attributes.dhPart.array,whole=[],torn=[];
+  for(let i=0;i<I.length;i+=3)(nearTear(tears,w,P,I[i],I[i+1],I[i+2])?torn:whole).push(I[i],I[i+1],I[i+2]);
+  return {whole:share(g,whole),torn:share(g,torn)};}
+ return {parts,
+  /** After the wing has taken another shape list (nearer or farther away): the same shape in its two parts. */
+  follow(){pair.forEach((wing,w)=>{const g=wing.geometry;if(ours.has(g)||!g.index)return;let both=made.get(g);if(!both)made.set(g,both=[]);const s=both[w]||(both[w]=split(g,w));wing.geometry=s.whole;parts[w].geometry=s.torn;parts[w].visible=s.torn.index.count>0;});},
+  dispose(){for(const m of parts)m.removeFromParent();for(const g of ours)g.dispose();ours.clear();made.clear();}};
+}
+/* Does this triangle come into the reach of a tear? The same reach as in dhRip, a hair wider. a, b, c: its corners in part (kind, along, side, panel). */
+export function nearTear(T,wing,part,a,b,c){
+ const at=[a*4,b*4,c*4];if(at.some(i=>part[i]!==9))return false;const q=Math.floor((part[at[0]+3]/255-.13)/.19+.5);if(q<0||q>=TEAR_PANELS)return false;
+ for(let k=0;k<TEAR_SLOTS;k++){const o=((wing*TEAR_PANELS+q)*TEAR_SLOTS+k)*12,long=T[o+2];if(long<=0)break;const X=[],Y=[];for(const i of at){const ds=part[i+2]/255-T[o],dt=part[i+1]/255-T[o+1];X.push(T[o+4]*ds+T[o+5]*dt);Y.push(T[o+6]*ds+T[o+7]*dt);}
+  const x=T[o+3]*1.5+long*.35+.102,y=long+.102;if(Math.max(...X)>-x&&Math.min(...X)<x&&Math.max(...Y)>-y&&Math.min(...Y)<y)return true;}
+ return false;
+}
 /** The wing as the sun sees it: the same openings let its light through. u: the wing's own numbers. */
 export function tearShadow(THREE,u,noise){
  const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.name='DragonWingShadow';

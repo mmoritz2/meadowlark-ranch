@@ -123,7 +123,7 @@ const COLOUR=`
   dhAo=mix(mix(.58,1.0,smoothstep(.0,.30,t))*mix(.84,1.0,smoothstep(.0,.30,ed*(t+.15))),1.0,small*dhFold);
   // The fire inside glows faintly where bone runs into skin and in the veins, and wakes when it breathes.
   float seam_=bone*(1.0-bone)*4.0*(1.0-hem);dhLight=dhEmber*(seam_*.30+vein*.8)*(1.0-.55*t)*(.020+.42*dhHeat)*(1.0-.6*dhFold);dhThru=mix(mix(dhWeb,dhGlow,.62),dhEmber*.75+dhMain*.4,smoothstep(.10,.75,bone+vein*.5));
-#ifdef DH_WING
+#ifdef DH_TORN
   // Small tears: the old edge has healed to a thick dark roll with a groove behind it; beside that the skin is stretched thin and pale, and soft folds run out from the closed end.
   vec4 rip=dhRip(vec2(s,t),own,fwidth(vec2(s,t)),1.0-dhFold);dhGone=rip.x<0.0;
   if(rip.x<.10||rip.z+rip.w>0.0){
@@ -145,7 +145,7 @@ const COLOUR=`
   float wet=dhG(dhQ*60.0),tongue=smoothstep(.0,.9,vDh.z);dhC=dhMouth*mix(.55,1.35,tongue)*(.6+.7*wet);dhRough=.30;dhHigh=wet*.0008;dhAo=mix(.35,.8,tongue);dhLight=dhEmber*dhHeat*mix(.30,.62,tongue)*(.45+.8*wet)+dhC*dhEmber*dhHeat*2.5;
  }
  diffuseColor.rgb=dhC;`;
-function wire(shader,uniforms,skinned){
+function wire(shader,uniforms,skinned,torn){
  Object.assign(shader.uniforms,uniforms,fireUniforms);
  shader.vertexShader='attribute vec4 dhPart;varying vec4 vDh;varying vec3 vDhRest;\n'+(skinned?'':TEAR_VERTEX)+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  vDh=vec4(dhPart.x,dhPart.yzw/255.0);vDhRest=position${skinned?'*.01':''};`+(skinned?'':TEAR_SIDE));
@@ -156,7 +156,7 @@ function wire(shader,uniforms,skinned){
  if(dhPart.x>8.5)vDirectionalShadowCoord[0]+=directionalShadowMatrix[0]*vec4(shadowWorldNormal*.055,0.0);
 #endif`);
  shader.fragmentShader=shader.fragmentShader
-  .replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\n'+FIRE_PARS+PARS+(skinned?'':TEAR_PARS))
+  .replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\n'+FIRE_PARS+PARS+(torn?TEAR_PARS:''))
   .replace('#include <map_fragment>',COLOUR)
   .replace('#include <roughnessmap_fragment>',`float dhDots=max(length(dFdx(vNormalMapUv)),length(dFdy(vNormalMapUv)))*2048.0,dhFar=dhK<.5?smoothstep(1.6,9.0,dhDots):0.0;
  float roughnessFactor=clamp(dhRough+.14*dhFar,.05,1.0);`)
@@ -185,7 +185,9 @@ function wire(shader,uniforms,skinned){
  reflectedLight.indirectDiffuse*=dhAo*mix(vec3(1.0),dhSheen,.65*(1.0-step(8.5,dhK)));reflectedLight.indirectSpecular*=dhAo*mix(.25,1.0,dhEdge);reflectedLight.directSpecular*=mix(.35,1.0,dhEdge);
  if(dhK>2.5&&dhK<3.5||dhK>8.5){reflectedLight.indirectSpecular*=.40;reflectedLight.directSpecular*=.60;}`)
   .replace('#include <opaque_fragment>',`
+#ifdef DH_TORN
  if(dhGone)discard;                                                          // sky and ground show through a tear
+#endif
  #if NUM_DIR_LIGHTS > 0
  if(dhThin>0.0){float through=max(0.0,-dot(normal,directionalLights[0].direction));                // the sun behind the skin
   outgoingLight+=dhThru*directionalLights[0].color*pow(through,.75)*dhThin*(dhK>8.5?.23*(1.0-.9*dhStorm):.17);}
@@ -215,8 +217,8 @@ export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
  const u={dhTime:{value:0},dhBlink:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhWarm:{value:0},dhPale:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth','Hoof','Ember','Sheen'])u['dh'+k]={value:new THREE.Color()};
  const sail={...u,dhWeb:{value:new THREE.Color()},dhHem:{value:new THREE.Color()},dhGlow:{value:new THREE.Color()},dhStorm:{value:0},dhTear:{value:wingTears(palette?.tears)}};u.dhHem=sail.dhHem;u.dhStorm=sail.dhStorm;     // the wings' own skin
- const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,skinned?u:sail,skinned);m.customProgramCacheKey=()=>'dragon-hide-28-'+skinned;return m;};
- const hide=make('Body',true),wing=make('Wing',false),shadow=tearShadow(THREE,sail,NOISE);wing.defines.DH_WING='';
+ const make=(label,skinned,torn)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,skinned?u:sail,skinned,torn);if(torn)m.defines.DH_TORN='';m.customProgramCacheKey=()=>'dragon-hide-29-'+skinned+!!torn;return m;};
+ const hide=make('Body',true),wing=make('Wing',false),torn=make('WingTorn',false,true),shadow=tearShadow(THREE,sail,NOISE);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{deIris:eyeLight,deHeat:u.dhHeat,deBlink:u.dhBlink,deWarm:u.dhWarm,deMain:u.dhMain,deDark:u.dhDark});
@@ -247,5 +249,5 @@ export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
   {const m=c.copy(u.dhMain.value).lerp(u.dhAccent.value,.38),top=Math.max(m.r,m.g,m.b,1e-4);u.dhSheen.value.setRGB(mix1(m.r/top),mix1(m.g/top),mix1(m.b/top));const b=u.dhMain.value,hi=Math.max(b.r,b.g,b.b),lo=Math.min(b.r,b.g,b.b);u.dhPale.value=.85*Math.max(0,Math.min(1,(hi-.10)/.12))*Math.max(0,1-(hi-lo)/hi/.35);u.dhWarm.value=b.r>b.g*2&&b.g>b.b?Math.max(.18,Math.min(.32,1.1*b.g/b.r)):0;}
  }
  tint();
- return {hide,wing,shadow,eye,uniforms:u,sail,tint,materials:[hide,wing,eye],dispose(){for(const m of [hide,wing,shadow,eye])m.dispose();}};
+ return {hide,wing,torn,shadow,eye,uniforms:u,sail,tint,materials:[hide,wing,torn,eye],dispose(){for(const m of [hide,wing,torn,shadow,eye])m.dispose();}};
 }

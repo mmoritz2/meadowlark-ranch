@@ -10,7 +10,7 @@ import * as THREE from '../assets/vendor/three/build/three.module.js';
 import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,applyDragonHorseLook,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-7';
 import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-horse-7';
 import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-7';
-import {TEAR,TEAR_ROWS,TEAR_SLOTS,WING_TEARS,tearFrame,wingTears} from '../assets/wing-tears.js?v=dragon-horse-7';
+import {TEAR,TEAR_PANELS,TEAR_ROWS,TEAR_SLOTS,WING_TEARS,nearTear,tearFrame,tearParts,wingTears} from '../assets/wing-tears.js?v=dragon-horse-7';
 import {DRAGON_VARIANTS,dragonProfiles} from '../assets/dragon-roster.js';
 import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-horse-7';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),ASSETS=path.join(ROOT,'assets'),read=f=>fs.readFileSync(path.join(ASSETS,f)),look=JSON.parse(read('models/dragon-look/manifest.json')),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -117,9 +117,20 @@ test('tears: few, small, old, never beside a bone or the rider, another pattern 
 });
 test('tears are cut out of the wing and of its shadow alike, and cost no picture and no triangle',()=>{
  const pictures={relief:new THREE.Texture(),mask:new THREE.Texture(),web:new THREE.Texture()},h=createDragonHide(THREE,{palette:DRAGON_HORSE_PALETTES.emberdrake,pictures}),build=(m,lib)=>{const s={uniforms:{},vertexShader:THREE.ShaderLib[lib].vertexShader,fragmentShader:THREE.ShaderLib[lib].fragmentShader};m.onBeforeCompile(s);return s;};
- const wing=build(h.wing,'physical'),shade=build(h.shadow,'depth'),body=build(h.hide,'physical');for(const s of [wing,shade]){assert.match(s.fragmentShader,/dhRip\(/);assert.match(s.fragmentShader,/discard;/);assert.match(s.vertexShader,/determinant\(mat3\(modelMatrix\)\)/);assert.equal(s.uniforms.dhTear.value,wingTears(WING_TEARS.emberdrake));}
- assert.equal(shade.uniforms.dhTime,wing.uniforms.dhTime,'the lips move together with their shadow');assert.ok('DH_WING' in h.wing.defines&&!('DH_WING' in (h.hide.defines||{})));assert.doesNotMatch(body.fragmentShader,/uniform vec4 dhTear/);
+ const plain=build(h.wing,'physical'),wing=build(h.torn,'physical'),shade=build(h.shadow,'depth'),body=build(h.hide,'physical');for(const s of [wing,shade]){assert.match(s.fragmentShader,/dhRip\(/);assert.match(s.fragmentShader,/discard;/);assert.match(s.vertexShader,/determinant\(mat3\(modelMatrix\)\)/);assert.equal(s.uniforms.dhTear.value,wingTears(WING_TEARS.emberdrake));}
+ assert.equal(shade.uniforms.dhTime,wing.uniforms.dhTime,'the lips move together with their shadow');assert.ok('DH_TORN' in h.torn.defines);for(const [m,s] of [[h.wing,plain],[h.hide,body]]){assert.ok(!('DH_TORN' in (m.defines||{})));assert.doesNotMatch(s.fragmentShader,/uniform vec4 dhTear|vec4 dhRip\(vec2/);}assert.equal(plain.vertexShader,wing.vertexShader,'both parts of a wing stand in exactly the same place');assert.notEqual(h.wing.customProgramCacheKey(),h.torn.customProgramCacheKey());
  assert.equal(Object.values(wing.uniforms).filter(u=>u.value?.isTexture).length,2,'no picture more than before');h.dispose();
+});
+test('only the skin round a tear is drawn with the tears; nothing is drawn twice, nothing is left out',()=>{
+ for(const [key,both] of Object.entries(WING_TEARS)){const T=wingTears(both),hide=new THREE.MeshBasicMaterial(),wings=buildLeatherWings(THREE,{material:hide}),before=wings.pair.map(m=>[...m.geometry.index.array]),parts=tearParts(THREE,wings.pair,{tears:T,material:new THREE.MeshBasicMaterial(),shadow:new THREE.MeshDepthMaterial()}),share=[];
+  for(const level of ['near','middle','far','near']){wings.use(level);const all=wings.pair.map(m=>m.geometry.index),same=all[0]===all[1];parts.follow();const triples=I=>{const L=[];for(let i=0;i<I.length;i+=3)L.push(I[i]+' '+I[i+1]+' '+I[i+2]);return L;};
+   wings.pair.forEach((m,w)=>{const a=triples(m.geometry.index.array),b=triples(parts.parts[w].geometry.index.array);if(same)assert.deepEqual([...a,...b].sort(),triples(all[w].array).sort(),key+' '+level);assert.equal(parts.parts[w].geometry.attributes.position,m.geometry.attributes.position,'the same points');assert.equal(parts.parts[w].parent,m);
+    assert.ok(b.length&&b.length<(a.length+b.length)*(level==='near'?.14:level==='middle'?.15:.30),`${key} ${level}: ${b.length} of ${a.length+b.length}`);if(level==='near')share.push(b.length);});}
+  // every place that a tear can reach lies in the torn part
+  wings.use('near');parts.follow();wings.pair.forEach((m,w)=>{const P=m.geometry.attributes.dhPart.array,I=m.geometry.index.array;for(let i=0;i<I.length;i+=3){if(P[I[i]*4]!==9)continue;const q=Math.floor((P[I[i]*4+3]/255-.13)/.19+.5);if(q<0||q>=TEAR_PANELS)continue;for(const [u,v] of [[1/3,1/3],[0,0],[1,0],[0,1],[.5,.5]]){const at=k=>(P[I[i]*4+k]*(1-u-v)+P[I[i+1]*4+k]*u+P[I[i+2]*4+k]*v)/255,s=at(2),t=at(1);
+   for(let k=0;k<TEAR_SLOTS;k++){const o=((w*TEAR_PANELS+q)*TEAR_SLOTS+k)*12;if(T[o+2]<=0)break;const x=T[o+4]*(s-T[o])+T[o+5]*(t-T[o+1]),y=T[o+6]*(s-T[o])+T[o+7]*(t-T[o+1]);assert.ok(Math.abs(x)>T[o+3]*1.5+T[o+2]*.35+.10||Math.abs(y)>T[o+2]+.10,key+' a tear reaches a triangle that is drawn without it');}}}});
+  let gone=0;for(const m of [...wings.pair,...parts.parts])m.geometry.addEventListener('dispose',()=>gone++);parts.dispose();assert.equal(gone,4);assert.equal(wings.pair[0].children.length,0);wings.dispose();}
+ assert.equal(nearTear(wingTears(null),0,new Uint8Array([9,200,100,33,9,200,100,33,9,200,100,33]),0,1,2),false);
 });
 test('breath: a fixed pool, whole numbers only, its light goes out again',()=>{
  const camera=new THREE.PerspectiveCamera();camera.position.set(0,2,6);camera.updateMatrixWorld();const scene=new THREE.Scene(),b=createDragonBreath(THREE,{scene,groundAt:()=>0}),o=new THREE.Vector3(0,1.7,1),d=new THREE.Vector3(0,-.3,1);
