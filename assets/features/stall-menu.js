@@ -118,7 +118,10 @@ export function install(G){
  let stage=null,making=null,broken=null;st.live=false;
  const gl=()=>{try{const g=G.renderer.getContext(),x=g.getExtension('WEBGL_debug_renderer_info');return String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER));}catch(e){return '';}};
  const weak=()=>{const n=gl();return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n)||/Intel.*(HD Graphics [2-5]\d{2,3}\b|GMA)|Mali-[4T]|Adreno.*[345]\d\d\b|PowerVR|Apple A[789]\b/i.test(n)||(navigator.deviceMemory||8)<4;};
- const stillOnly=()=>broken||(st.force!=='live'&&(G.gfx?.get?.()==='low'||st.force==='still'||weak()));
+ /* a computer that is busy with other work gets the still picture for three minutes, and only the second time for good */
+ let slow=0,rest=0;const resting=()=>performance.now()<rest;
+ function tooSlow(ms=180000){if(slow++)return fail(null,'too slow on this computer');rest=performance.now()+ms;console.info('stall picture: this computer is busy, the still picture for a while');stage?.stop();alive(false);}
+ const stillOnly=()=>broken||(st.force!=='live'&&(resting()||G.gfx?.get?.()==='low'||st.force==='still'||weak()));
  /* made ready a little at a time: a slice of work whenever the ranch has a moment to spare, or at once when you are waiting */
  const moment=()=>new Promise(r=>st.on||document.hidden?setTimeout(r,0):'requestIdleCallback'in window?requestIdleCallback(()=>r(),{timeout:70}):setTimeout(r,30));
  let until=0;const spare=async()=>{if(performance.now()<until)return;await moment();until=performance.now()+(st.on?10:5);};
@@ -129,7 +132,7 @@ export function install(G){
   const t0=performance.now(),times={};
   return making=(async()=>{const mod=await import('../menu-stall/stage.mjs?v=stall-menu-2');times.load=performance.now()-t0;
    const s=await mod.createStage(canvas,{G,calm,soft:G.gfx?.get?.()!=='high'||matchMedia('(pointer:coarse)').matches,pause:spare,tag,
-    hover(id){hoverWord(id);},pick(id){thing(id);},step(d){walk(st.sel+d);},tooSlow(){fail(null,'too slow on this computer');},lost(){fail(null,'the graphics chip gave up');}});
+    hover(id){hoverWord(id);},pick(id){thing(id);},step(d){walk(st.sel+d);},tooSlow(){tooSlow();},lost(){fail(null,'the graphics chip gave up');}});
    times.built=performance.now()-t0;await spare();const h=ridden();if(h)await s.setRidden(live(h));times.horse=performance.now()-t0;await spare();
    await s.setPet(G.pets?.active?.()||null).catch(()=>{});await s.warmUp();times.ready=performance.now()-t0;performance.mark('stall ready');s.times=times;stage=s;return s;
   })().catch(e=>{fail(e);return null;}).finally(()=>{making=null;});
@@ -260,6 +263,6 @@ export function install(G){
   while(!st.on&&(document.hidden||elsewhere()||!G.horse.RIG?.()?.ready))await wait(700);
   for(const k of['still-'+stillFor(),'still-aisle']){const i=new Image();i.src=url('img/'+k+'.webp');}
   if(!st.on)await prepare();})();
- G.stallMenu={leaving,back,go,state:()=>({on:st.on,view:st.view,sel:st.list[st.sel]?.id??null,live:st.live,broken,preparing:!!making,ready:!!stage,trip:trip&&{k:trip.k,seen:!!trip.seen,last:trip.last},times:stage?.times||null}),
+ G.stallMenu={tooSlow,leaving,back,go,state:()=>({on:st.on,view:st.view,sel:st.list[st.sel]?.id??null,live:st.live,broken,resting:resting(),preparing:!!making,ready:!!stage,trip:trip&&{k:trip.k,seen:!!trip.seen,last:trip.last},times:stage?.times||null}),
   get stage(){return stage;},prepare,force(v){st.force=v;broken=null;if(st.on)wake();}};
 }

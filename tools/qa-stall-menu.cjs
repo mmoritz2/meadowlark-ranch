@@ -106,6 +106,9 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   if(want('still')){
    await p.evaluate(()=>{__features.hidePanels();__features.stallMenu.force('still');});await openMenu(p);await wait(900);const s=await S(p);check('without the living picture the photograph stands behind the menu',s.on&&!s.live&&await p.evaluate(()=>/still-/.test(document.querySelector('#stall .st-still').style.backgroundImage)));
    await p.click('#stall [data-st-go="horses"]');check('the aisle works on the photograph',await until(p,()=>__features.stallMenu.state().view==='aisle')&&await p.locator('#stall .st-face').isVisible());await p.keyboard.press('Escape');await wait(200);await p.keyboard.press('Escape');await p.evaluate(()=>__features.stallMenu.force(null));
+   /* a computer that is busy for a while: the photograph takes over, and the living picture gets a second try */
+   if((await S(p)).on)await p.keyboard.press('Escape');await wait(500);await openMenu(p);const l0=await until(p,()=>__features.stallMenu.state().live,20000);await p.evaluate(()=>__features.stallMenu.tooSlow(1500));await wait(300);const s1=await S(p);await p.keyboard.press('Escape');await wait(1700);await openMenu(p);const l1=await until(p,()=>__features.stallMenu.state().live,20000);
+   check('a busy computer gets the photograph for a while, then the living picture again',l0&&s1.on&&!s1.live&&!s1.broken&&l1,{l0,s1,l1});await p.evaluate(()=>__features.stallMenu.tooSlow());await wait(300);const s2=await S(p);check('the second time the photograph stays',s2.on&&!s2.live&&/too slow/.test(s2.broken||''),s2);await p.keyboard.press('Escape');
   }
   check('no feature reported an error',(await p.evaluate(()=>__features.errors||[])).length===0,await p.evaluate(()=>__features.errors));await p.context().close();
  }
