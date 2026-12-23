@@ -2,8 +2,8 @@
    Meshes, textures and motion come from the Microsoft Rocketbox Avatar Library (MIT); see
    models/residents/ATTRIBUTION.md. One person is one draw call and one texture pair. Four detail
    levels live in a single index buffer, so walking away from somebody only moves a draw range. */
-import {RESIDENT_CAST,castFor} from './resident-cast.js?v=residents-3';
-import {createResidentProps} from './resident-props.js?v=residents-3';
+import {RESIDENT_CAST,castFor} from './resident-cast.js?v=residents-4';
+import {createResidentProps} from './resident-props.js?v=residents-4';
 import {enableOpaqueFoliageCoverage,patchFoliageCoverage} from './tree-impostors.js?v=canopy-lighting-1';
 const DETAIL=[9,30,55];                                    // metres at which levels 1, 2 and 3 take over
 const SMILE=[['MouthCorner',.0042,-.0012,.0028],['Cheek',.0016,.0006,.0004],['EyeBlinkBottom',.0006,0,0],['InnerEyebrow',.0014,0,.0004]];   // bone, up, forward, outward in metres
@@ -32,7 +32,7 @@ export function bindMotion(THREE,motion,rest,ratio){
  return clips;
 }
 
-export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1,base=new URL('./models/residents/',import.meta.url),stamp='residents-3'}){
+export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1,base=new URL('./models/residents/',import.meta.url),stamp='residents-4'}){
  const avatars=new Map(),motions=new Map(),textures=new Map(),wrappers=new Map(),props=createResidentProps(THREE);
  const url=file=>new URL(file+'?v='+stamp,base).href,loader=new GLTFLoader(),images=new THREE.TextureLoader();
  const once=(map,key,make)=>{let p=map.get(key);if(!p){p=make();map.set(key,p);p.catch(()=>map.delete(key));}return p;};

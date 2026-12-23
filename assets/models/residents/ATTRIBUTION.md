@@ -8,7 +8,7 @@ Everything in this folder is adapted from the **Microsoft Rocketbox Avatar Libra
 - Citation the authors ask researchers to use: Gonzalez-Franco et al., "The Rocketbox Library and the Utility of Freely Available Rigged Avatars", Frontiers in Virtual Reality, 2020.
 
 [provenance.json](provenance.json) lists all 209 source files used, with upstream path, size and SHA-256. The
-98 shipped files total 19.1 MB. No purchase, sign-in, game rip or Star Equestrian material is involved.
+100 shipped files total 19.5 MB. No purchase, sign-in, game rip or Star Equestrian material is involved.
 
 ## What Meadowlark changed
 
@@ -30,16 +30,17 @@ The build scripts are in `tools/asset-gen/residents/`.
 | Male_Adult_07 head + Business_Male_04 | saddler |
 | Delivery_Male_01 | hp_bjorn, qa_mattis |
 | Female_Adult_01 | posy |
-| Female_Adult_04 | ilse, qf_sanna |
+| Female_Adult_04 | ilse |
+| Female_Adult_04, hair tucked under a hat | qf_sanna |
 | Female_Adult_05 | cw_rosa |
-| Female_Adult_07 | bea, qo_juno |
+| Female_Adult_07, hair tucked under a hat | bea, qo_juno |
 | Female_Adult_08 | rosa, nell |
 | Female_Adult_09 head and jacket + Female_Adult_07 | june |
 | Female_Adult_11 | ada |
 | Female_Adult_14 | qa_ruda |
 | Female_Adult_17 head + Female_Adult_14 | marta |
 | Female_Adult_15 | hesper |
-| Female_Adult_17 | bf_hanne |
+| Female_Adult_17, hair tucked under a hat | bf_hanne |
 | Female_Child_01 | bf_lotte, qw_nel |
 | Gardener_Male_01 | hollis, qw_bram |
 | Male_Adult_02 | tomas |

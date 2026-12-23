@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const DIR=new URL('../assets/models/residents/',import.meta.url),W=220,H=460,PX=240;
-const LIMIT=[0,.005,.006,.04];                            // the most any detail level may show in the wrong place, as a share of the person
+const LIMIT=[0,.005,.005,.005];                           // the most any detail level may show in the wrong place, as a share of the person
 function read(file){
  const b=fs.readFileSync(new URL(file,DIR)),n=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+n)),bin=b.subarray(28+n),A=j.meshes[0].primitives[0].attributes;
  const take=(i,T,c)=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView];return new T(Uint8Array.from(bin.subarray(v.byteOffset,v.byteOffset+a.count*c*T.BYTES_PER_ELEMENT)).buffer);};

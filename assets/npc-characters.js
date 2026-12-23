@@ -3,7 +3,7 @@
    This helper never changes the interactable root, quest data, labels or collision geometry. */
 import {renderDetail} from './render-detail.mjs?v=render-detail-1';
 import {createGroundSupport} from './rider-ground-support.js?v=rider-fit74-20261010';
-import {castFor} from './resident-cast.js?v=residents-3';
+import {castFor} from './resident-cast.js?v=residents-4';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const STAND_IN=8;                                         // seconds without a model before the plain stand-in figure is shown
 export const npcAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
