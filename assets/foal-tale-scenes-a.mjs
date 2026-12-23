@@ -172,7 +172,7 @@ export const SCENES_A={
     C.hush();C.hands.set({kneel:1});await C.wait(1.1);f.act('lipHair',{at:C.head()});C.cam.to(view(()=>({...inStall(-1.05,1.15),y:C.ground(P.stall.x,P.stall.z)+1.05}),()=>{const h=C.head();return {x:(h.x+f.pos.x)/2,y:h.y-.45,z:(h.z+f.pos.z)/2};},44,.01),1.4);await C.wait(1.4);C.sound.breathOut();await C.wait(2.8);C.hands.set({});
    },
    async scarf(C){
-    const f=C.foal,cols={blue:'#3d6fb4',red:'#b5342e',yellow:'#e0b23c',green:'#4d8a4f'};let b=inStall(-.95,.62);C.props.scarfBox(b.x,b.z,TURN+.5);const w=inStall(-.4,2.2);C.person('wren',w.x,w.z,TURN+Math.PI);SCENES_A.feathers.look(C,1);C.cam.to(view(()=>({...inStall(1.32,1.08),y:C.ground(P.stall.x,P.stall.z)+1.42}),()=>({...inStall(-.55,.4),y:C.ground(P.stall.x,P.stall.z)+.55}),52,.01),1.8);C.say(W.feathers.knit);await C.wait(2.2);
+    const f=C.foal,cols={blue:'#3d6fb4',red:'#b5342e',yellow:'#e0b23c',green:'#4d8a4f'};let b=inStall(-.95,.62);C.props.scarfBox(b.x,b.z,TURN+.5);const w=inStall(-.4,2.2);C.person('wren',w.x,w.z,TURN+Math.PI);SCENES_A.feathers.look(C,1);C.hands.set({kneel:1});C.cam.to(view(()=>({...inStall(1.32,1.08),y:C.ground(P.stall.x,P.stall.z)+1.42}),()=>({...inStall(-.55,.4),y:C.ground(P.stall.x,P.stall.z)+.55}),52,.01),1.8);C.say(W.feathers.knit);await C.wait(2.2);
     const id=await C.choose(SCARVES.map(id=>({id,label:NAMES.scarves[id],color:cols[id]})));C.flag({scarf:id});C.hush();C.sound.cloth(.05);stroke(C,f.anchors.scarf,0);await C.wait(.9);f.setScarf(id);C.sound.down();f.mood({joy:.6});C.cam.to(view(()=>({...inStall(1.42,1.02),y:C.ground(P.stall.x,P.stall.z)+1.2}),()=>{const h=headOf(C,f);return {x:h.x,y:h.y-.12,z:h.z};},36,.01),1.6);await C.wait(1);C.hands.touch(null);f.act('nuzzle',{at:C.head()});await C.wait(3.4);
    },
    async dawn(C){
@@ -238,7 +238,7 @@ export const SCENES_A={
     const g=C.ground;C.say(W.bale.first);C.cam.to(view(()=>({x:P.big.x-1.6,y:g(P.big.x,P.big.z)+1.55,z:P.big.z+5.2}),()=>({x:P.big.x+.6,y:g(P.big.x,P.big.z)+.95,z:P.big.z}),46),1.2);
     await C.tap('climb');await C.hop({x:P.small.x,z:P.small.z,y:C.smallTop},{s:.7,high:.3});C.sound.straw(.05);await C.tap('climb');await C.hop({x:P.big.x,z:P.big.z,y:C.bigTop},{s:.75,high:.35});C.sound.straw(.05);C.me.face(1.57);C.foal.look(C.head(),1);
     C.hands.listen(true);C.ui.ask('arms','hold');let n=0;await C.until(dt=>{const h=C.hands.hold;C.hands.want('arms',h?1:0);n=h?n+dt:0;C.ui.fill(n/1.2);return n>1.2;});C.ui.ask(null);C.hands.listen(false);C.sound.gust(1.2,.05);
-    await C.hop({x:P.heap.x-.1,z:P.heap.z,y:.32},{s:.85,high:.75});C.hands.want('arms',0);C.hands.set({lie:1});C.props.get('heap').userData.squash();C.sound.straw(.22);C.props.puff('straw',{x:P.heap.x,y:g(P.heap.x,P.heap.z)+.6,z:P.heap.z},{n:80,v:[.5,3.0,0],spread:2.3,r:.8});C.foal.act('startle');await C.wait(2.4);C.hands.set({});C.hands.lift(0);
+    await C.hop({x:P.heap.x-.1,z:P.heap.z,y:.50},{s:.85,high:.75});C.hands.want('arms',0);C.hands.set({lie:1});C.props.get('heap').userData.squash();C.sound.straw(.22);C.props.puff('straw',{x:P.heap.x,y:g(P.heap.x,P.heap.z)+.6,z:P.heap.z},{n:80,v:[.5,3.0,0],spread:2.3,r:.8});C.foal.act('startle');await C.wait(2.4);C.hands.set({});C.hands.lift(0);
    },
    async bale(C){
     const f=C.foal,g=C.ground;C.hush();await C.hop({x:P.heap.x+2.45,z:P.heap.z,y:0},{s:.7,high:.16});C.me.face(P.big.x,P.big.z);C.cam.to(view(()=>({x:P.small.x-2.2,y:g(P.small.x,P.small.z)+.95,z:P.small.z+3.6}),()=>({x:P.small.x-.1,y:g(P.small.x,P.small.z)+.62,z:P.small.z}),44),1.5);
