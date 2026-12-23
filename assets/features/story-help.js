@@ -146,7 +146,7 @@ export function install(G){
   +'#storyHelpPanel .shPick{display:grid;gap:10px;margin:4px 0}@media(orientation:landscape) and (max-height:500px){#storyHelpPanel .shPick{grid-auto-flow:column;grid-auto-columns:1fr}#storyHelpPanel .shPick .shRow{align-items:flex-start}#storyHelpPanel p{margin:2px 0}}'
   +'#storyHelpPanel p{font-size:15px;line-height:1.5}#storyHelpPanel .shNote{font-size:13px;opacity:.8}#storyHelpPanel .shTale{font-size:17px;line-height:1.6}';document.head.appendChild(css);
  G.ui.panel({id:'storyHelpPanel',title:'💛 A helping hand',render:page});
- function show(){telling=false;G.riding?.releaseAll?.();G.ui.open('storyHelpPanel');}
+ function show(){telling=false;G.riding?.releaseAll?.();const talk=G.$('dlg');if(talk)talk.style.display='none';G.ui.open('storyHelpPanel');}
  function choose(k){const m=open();if(!m||!choicesFor(m).includes(k))return false;let ok=false;S.sync(s=>{if(s.story){s.story.help={k:keyOf(m),kind:k};ok=true;}});return ok;}
  function begin(m){   // straight into the ride, so nobody has to look for it
   G.hidePanels();

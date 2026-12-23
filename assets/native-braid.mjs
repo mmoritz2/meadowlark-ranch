@@ -94,7 +94,7 @@ export function tuckMane({THREE,rig}={}){
  const find=i=>{while(lock[i]!==i)i=lock[i]=lock[lock[i]];return i;};
  for(let i=0;i<ix.length;i+=3){lock[find(ix[i+1])]=find(ix[i]);lock[find(ix[i+2])]=find(ix[i]);}
  for(let i=0;i<count;i++){const k=find(i);size[k]++;for(let c=0;c<4;c++)if(neck[si.getComponent(i,c)])on[k]+=sw.getComponent(i,c);}
- const kept=[];for(let i=0;i<ix.length;i+=3){const k=find(ix[i]);if(on[k]<size[k]*.5)kept.push(ix[i],ix[i+1],ix[i+2]);}
+ const kept=[];for(let i=0;i<ix.length;i+=3){const k=find(ix[i]);if(on[k]<size[k]*.1)kept.push(ix[i],ix[i+1],ix[i+2]);}
  const g=new THREE.BufferGeometry();g.name=full.name;g.userData=full.userData;g.boundingBox=full.boundingBox;g.boundingSphere=full.boundingSphere;
  for(const k in full.attributes)g.setAttribute(k,full.attributes[k]);g.setIndex(kept);mesh.geometry=g;
  return()=>{

@@ -14,10 +14,10 @@ const M={dash:{ch:'The Cottonwood Ribbon',npc:'ada',label:'Win the Cottonwood Me
 function game(story,{ok=true}={}){
  const hooks=new Map(),actions={},panels={},log=[],el=()=>({style:{},textContent:'',set innerHTML(v){}});
  globalThis.document={createElement:el,head:{appendChild(){}},body:{classList:{contains:()=>false}},getElementById:()=>null};
- let save={horses:[{name:'Bramble',level:3}],story:{idx:0,prog:0}},course=null,shown=null;
+ let save={horses:[{name:'Bramble',level:3}],story:{idx:0,prog:0}},course=null,shown=null;const talk={style:{display:'block'}};
  const Q={STORY:story,NPC_DEFS:[{id:'wren',name:'Grandpa Wren',icon:'👴'},{id:'ada',name:'Ada',icon:'👩'},{id:'ilse',name:'Ilse',icon:'🧣'}],types:{roundup:()=>save.rounded||0,ribbons:()=>save.won||0},storyIdx:()=>save.story.idx,storyProg:()=>save.story.prog,
   questEvt(type,val){const m=story[save.story.idx];if(!m||m.type!==type||save.story.prog>=m.goal)return;log.push(['quest',type]);const c=Q.types[type];save.story.prog=Math.min(m.goal,c?c(m,val,save.story.prog):type==='event'?(val===m.ev?m.goal:save.story.prog):save.story.prog+(typeof val==='number'?val:1));}};
- const G={THREE:{},save:{fresh:()=>JSON.parse(JSON.stringify(save)),sync:fn=>{const s=JSON.parse(JSON.stringify(save));fn(s);save=s;}},quest:Q,$:()=>null,toast:t=>log.push(['toast',t]),hidePanels(){shown=null;},riding:{releaseAll(){}},
+ const G={THREE:{},save:{fresh:()=>JSON.parse(JSON.stringify(save)),sync:fn=>{const s=JSON.parse(JSON.stringify(save));fn(s);save=s;}},quest:Q,$:id=>id==='dlg'?talk:null,toast:t=>log.push(['toast',t]),hidePanels(){shown=null;},riding:{releaseAll(){}},
   horse:{player:{pos:{x:0,z:0},y:0,speed:0,heading:0},ridden:()=>save.horses[0]},tables:{EVENTS3:[race,jump,final]},world:{practiceJumps:[{x:0,z:10,rotY:0,g:{visible:true}}]},
   course:{get:()=>course,startCourse(ev,di){if(G.run('courseGate',ev,di))return;course={ev,jumps:[{x:0,z:10,rotY:0,g:{scale:{y:1}},kind:'fence',refuseCd:0}],idx:0,started:false,t:0,ce:{timeAllowed:100}};G.run('courseStart',course);}},
   roundup:{on:false,isActive(){return this.on;},start:m=>log.push(['roundup',m])},events:{champQualified:()=>({ok:false})},
@@ -25,7 +25,7 @@ function game(story,{ok=true}={}){
   ui:{panel:d=>{panels[d.id]=d;},open:i=>{shown=i;},rerender(){},action:(k,f)=>{actions[k]=f;},openEvents(){log.push(['events']);}},
   on:(k,f)=>{if(!hooks.has(k))hooks.set(k,[]);hooks.get(k).push(f);},run:(k,...a)=>{for(const f of hooks.get(k)||[]){const r=f(...a);if(r)return r;}}};
  G.on('eventGate',()=>({ok}));help.install(G);G.run('boot');
- return {G,Q,log,run:G.run,tick:(n=60,dt=1/60)=>{for(let i=0;i<n;i++)G.run('tick',dt);},ride(ev,{t=20,finish=false}={}){G.course.startCourse(ev);if(!course)return;course.started=true;course.t=t;this.tick(1);if(finish){G.run('courseFinish',{c:course});Q.questEvt('event',ev.id);}course=null;this.tick(60);},
+ return {G,Q,log,talk,run:G.run,tick:(n=60,dt=1/60)=>{for(let i=0;i<n;i++)G.run('tick',dt);},ride(ev,{t=20,finish=false}={}){G.course.startCourse(ev);if(!course)return;course.started=true;course.t=t;this.tick(1);if(finish){G.run('courseFinish',{c:course});Q.questEvt('event',ev.id);}course=null;this.tick(60);},
   press:(...a)=>actions['story-help'](a),page:()=>panels.storyHelpPanel.render(),get course(){return course;},end(){course=null;this.tick(60);},get shown(){return shown;},set shown(v){shown=v;},get save(){return save;}};
 }
 
@@ -40,6 +40,7 @@ test('a ride left three times opens the offer; a finished ride and another event
  const g=game([M.dash,M.talk]);g.ride(jump);g.ride(jump);g.ride(jump);assert.equal(triesOf(g.save.story,M.dash),0);
  g.ride(race,{t:1});assert.equal(triesOf(g.save.story,M.dash),0,'left in the first two seconds is no try');
  g.ride(race);g.ride(race);assert.equal(g.shown,null);g.ride(race);assert.equal(g.shown,'storyHelpPanel');
+ g.talk.style.display='block';g.press('open');assert.equal(g.talk.style.display,'none','asked for in a talk: the card makes room for the page');
  const html=g.page();for(const w of ['More time','An easier way','Tell me the story','Ada','Bramble'])assert(html.includes(w),w);
  g.shown=null;g.ride(race,{finish:true});assert.equal(triesOf(g.save.story,M.dash),3);assert.equal(g.save.story.prog,1);
 });
