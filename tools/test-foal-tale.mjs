@@ -2,7 +2,7 @@
  * twice, with different luck in the air, to show that luck and gems have no part in it. node tools/test-foal-tale.mjs */
 import assert from 'node:assert/strict';import fs from 'node:fs';import {fileURLToPath} from 'node:url';
 import {taleGame,warmTale} from './foal-tale-game.mjs';import {createPilot} from './foal-tale-pilot.mjs';
-import * as R from '../assets/foal-tale-rules.mjs';import {PLACES,STARTS,STALL,inStall} from '../assets/foal-tale-places.mjs';import {WORDS,WHO,allLines,CARD,VERBS,HOW,NAMES} from '../assets/foal-tale-words.mjs';
+import * as R from '../assets/foal-tale-rules.mjs';import {PLACES,STARTS,STALL,inStall,taleGlade,clearTaleGlades} from '../assets/foal-tale-places.mjs';import {WORDS,WHO,allLines,CARD,VERBS,HOW,NAMES} from '../assets/foal-tale-words.mjs';
 import {ground,wet,thing} from './air-school/land.mjs';
 const V='?v=foal-tale-1',root=fileURLToPath(new URL('../',import.meta.url)),only=process.argv[2]||'';let n=0;
 const test=async(name,f)=>{if(only&&!name.includes(only))return;try{await f();n++;console.log('ok  '+name);}catch(e){console.error('NOT '+name);console.error(e);process.exitCode=1;}};
@@ -104,5 +104,11 @@ await test('asked to come along, she really is beside you: through the yard, on 
 });
 await test('a full or closed storage: she is not lost and not doubled',async()=>{
  let shut=false;const v=await visit({...FRESH,foalTale:R.sanitizeTale({opened:1,ch:12,step:'name',coat:'rain',scarf:'green',book:[1,2,3,4,5,6,7,8,9,10,11]})},{noStorage:()=>shut});shut=true;let tries=0;await v.until(()=>{if(v.D()?.ui.asked?.verb==='again'){tries++;return true;}return false;},120);assert.ok(tries,'it says so and asks again');assert.equal(JSON.parse(v.f.text).horses.length,1);shut=false;assert.ok(await v.until(s=>s.step==='notch4',60));const h=JSON.parse(v.f.text).horses;assert.equal(h.filter(x=>x.taleFoal).length,1);assert.equal(h.at(-1).mark,'dapple');
+});
+await test('trees are planted anew on every visit: none of them ever stands where the tale is told',()=>{
+ for(const [k,p]of Object.entries(PLACES))for(const q of Array.isArray(p)?p:[p])assert(taleGlade(q.x,q.z,-2),k+' has no open glade');
+ let seed=5;const rnd=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32,plants={oak:[],pine:[],bush:[],boulder:[]},colliders=[];for(let i=0;i<4000;i++){const a=rnd()*6.283,r=33+rnd()*415,x=Math.cos(a)*r,z=Math.sin(a)*r,name=['oak','pine','bush','boulder'][i%4],p={x,z};plants[name].push(p);if(name!=='bush')colliders.push({x,z,r:.8});}
+ const kept={x:200,z:200};plants.oak.push(kept);const gone=clearTaleGlades(plants,colliders);assert(gone>20&&gone<240,gone+' of 4000 gone');assert(plants.oak.includes(kept));
+ for(const l of Object.values(plants))for(const p of l)assert(!taleGlade(p.x,p.z,0));assert.equal(colliders.length,plants.oak.length+plants.pine.length+plants.boulder.length-1);
 });
 console.log(n+' checks'+(process.exitCode?', not all good':' good'));process.exit(process.exitCode||0);
