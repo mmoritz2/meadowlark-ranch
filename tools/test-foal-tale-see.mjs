@@ -3,7 +3,7 @@
  * node tools/test-foal-tale-see.mjs [part of a name] */
 import assert from 'node:assert/strict';
 import {taleGame,warmTale} from './foal-tale-game.mjs';import {createPilot} from './foal-tale-pilot.mjs';
-import * as R from '../assets/foal-tale-rules.mjs';import {STARTS,PLACES,STALL} from '../assets/foal-tale-places.mjs';import {WORDS} from '../assets/foal-tale-words.mjs';
+import * as R from '../assets/foal-tale-rules.mjs';import {STARTS,PLACES,STALL} from '../assets/foal-tale-places.mjs';import {WORDS} from '../assets/foal-tale-words.mjs';import {GREEN} from '../assets/foal-tale-last-ride.mjs';import fs from 'node:fs';
 const only=process.argv[2]||'';let n=0;const test=async(name,f)=>{if(only&&!name.includes(only))return;try{await f();n++;console.log('ok  '+name);}catch(e){console.error('NOT '+name);console.error(e);process.exitCode=1;}};
 const listeners={keydown:[],keyup:[],blur:[]};globalThis.addEventListener=(k,f)=>listeners[k]?.push(f);globalThis.removeEventListener=(k,f)=>{const l=listeners[k],i=l?.indexOf(f);if(i>=0)l.splice(i,1);};
 const key=(k,code)=>[...listeners[k]].forEach(g=>g({code}));
@@ -26,6 +26,15 @@ await test('chapter five: both of them are in the picture, all the way down and 
   assert.equal(D().trouble,'');console.log('    '+aspect.toFixed(2)+' '+Object.entries(sum).map(([k,o])=>k+': she '+Math.round(100*o.her/o.n)+' %, you '+Math.round(100*o.you/o.n)+' %, covered '+Math.round(100*o.hid/o.n)+' %').join('; ')+'; hop: both '+Math.round(100*hop.both/hop.n)+' %, covered '+Math.round(100*hop.hid/hop.n)+' %; "Did you see that?": '+Math.round(100*sum.run3.lastBoth/sum.run3.last)+' %, at most '+apart.toFixed(1)+' m apart');
   for(const k of ['run1','run2','run3']){assert.ok(sum[k].her/sum[k].n>.93,k+' she is out of the picture');assert.ok(sum[k].hid/sum[k].n<.12,k+' you stand before her');}assert.ok(sum.run1.you/sum.run1.n>.93&&sum.run3.you/sum.run3.n>.93);assert.ok(hop.n>15&&hop.both/hop.n>.97&&hop.hid===0,'her first hop');assert.ok(sum.run3.last>60&&sum.run3.lastBoth/sum.run3.last>.8);assert.ok(apart<5.5);}
 });
+const FENCES=JSON.parse(fs.readFileSync(new URL('./foal-tale-fences.json',import.meta.url),'utf8')),free=(x,z)=>{let m=99;for(const [a,b,c,d]of FENCES.walls){const dx=c-a,dz=d-b,t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));m=Math.min(m,Math.hypot(x-a-dx*t,z-b-dz*t));}for(const [a,b,r]of FENCES.posts)m=Math.min(m,Math.hypot(x-a,z-b)-r);return m;};
+await test('the edge: the mare gallops ahead where you see her, and while you tilt you see yourself and the little one',async()=>{
+ const v=await visit(tale(11,'gallop')),{f,D}=v;f.G.camera.aspect=16/9;f.G.camera.updateProjectionMatrix();await f.G.foalTale.go();const g={n:0,mum:0,you:0,near:99},t={n:0,her:0,you:0,far:0};
+ await f.play(150,()=>{v.pilot.step(1/30);const s=f.G.foalTale.state(),d=D();if(s.step==='letgo')return true;if(!d.run||d.ui.faded>.02||!d.cam.on)return;const me={x:f.P.pos.x,y:d.me.y+1,z:f.P.pos.z};
+  if(s.step==='gallop'&&d.me.speed>3){const M=d.C.mother.pos;g.n++;if(inPicture(f,M,1.2).seen)g.mum++;if(inPicture(f,me,1).seen)g.you++;g.near=Math.min(g.near,Math.hypot(M.x-f.G.camera.position.x,M.z-f.G.camera.position.z));if(process.env.SEE&&g.n%8===0)console.log(f.time.toFixed(1),'gap',Math.hypot(M.x-me.x,M.z-me.z).toFixed(1),'speed',d.me.speed.toFixed(1),JSON.stringify(inPicture(f,M,1.2)),d.C.mother.flying);}
+  if(s.step==='tilt'&&d.ui.asked){t.n++;if(inPicture(f,d.foal.pos,.8).seen)t.her++;if(inPicture(f,me,1).seen)t.you++;const gone=Math.hypot(d.foal.pos.x-me.x,d.foal.pos.z-me.z);t.far=Math.max(t.far,gone);if(process.env.SEE&&t.n%30===0)console.log('tilt',f.time.toFixed(0),gone.toFixed(0),JSON.stringify(inPicture(f,d.foal.pos,.8)));}});
+ console.log('    gallop: the mare '+Math.round(100*g.mum/g.n)+' %, you '+Math.round(100*g.you/g.n)+' %, never nearer to the eye than '+g.near.toFixed(1)+' m; tilting: she '+Math.round(100*t.her/t.n)+' %, you '+Math.round(100*t.you/t.n)+' %, at most '+t.far.toFixed(0)+' m away');
+ assert.ok(g.n>60&&g.mum/g.n>.85&&g.you/g.n>.95&&g.near>4.5);assert.ok(t.n>100&&t.her/t.n>.8&&t.you/t.n>.97&&t.far<46);
+});
 /* The last flight, by children who do quite different things. Nobody ever lands before she has flown with the herd. */
 const CHILDREN={
  'holds E and presses nothing else':{e:()=>true},
@@ -37,12 +46,13 @@ const CHILDREN={
 };
 await test('the last flight: whatever a child presses, she meets the herd',async()=>{
  for(const [who,c]of Object.entries(CHILDREN)){
-  const v=await visit(tale(12,'ride',{coat:'moon',name:'Lark'})),{f,G,D}=v;{G.save.sync(s=>R.adoptTale(s,G.horse.grantHorse,{coat:'moon',name:'Lark'}));G.foalTale.qa.store.read();}await G.foalTale.go();let t=-1,air=0,top=0,min=99,near=0,went=0,downs=0,flew=false,done=false,said=new Set(),down=false,k=0,room=false,land=0;
+  const v=await visit(tale(12,'ride',{coat:'moon',name:'Lark'})),{f,G,D}=v;{G.save.sync(s=>R.adoptTale(s,G.horse.grantHorse,{coat:'moon',name:'Lark'}));G.foalTale.qa.store.read();}await G.foalTale.go();let t=-1,air=0,top=0,min=99,spot=null,near=0,went=0,downs=0,flew=false,done=false,said=new Set(),down=false,k=0,room=false,land=0;
   const press=on=>{if(on!==down){down=on;key(on?'keydown':'keyup','KeyE');D().hands.press(on);}};
-  await f.play(260,()=>{const d=D(),s=G.foalTale.state(),u=d.ui;if(s.ch>12||s.step==='home'){done=true;return true;}if(u.said)said.add(u.said);const flying=f.P.flying;if(flying){air+=1/30;top=Math.max(top,f.P.y);if(!room&&air>7)min=Math.min(min,f.P.y);if(u.said===WORDS.back.room[1])room=true;if(room&&!u.asked)near+=1/30;}if(flew&&!flying){downs++;if(!room)k++;}flew=flying;
+  await f.play(260,()=>{const d=D(),s=G.foalTale.state(),u=d.ui;if(s.ch>12||s.step==='home'){done=true;return true;}if(u.said)said.add(u.said);const flying=f.P.flying;if(flying){air+=1/30;top=Math.max(top,f.P.y);if(!room&&air>7)min=Math.min(min,f.P.y);if(u.said===WORDS.back.room[1])room=true;if(room&&!u.asked)near+=1/30;}if(flew&&!flying){downs++;spot={x:f.P.pos.x,z:f.P.pos.z};if(!room)k++;}flew=flying;
    if(u.asked){t=-1;press(u.asked.mode==='hold'?c.e(-1)||true:(Math.floor(f.time*2)%2===0));f.keys.up=f.keys.down=false;f.keys.turn=0;return;}
    if(!flying&&!d.run?.flying){press(false);return;}t=Math.max(0,t)+1/30;press(!!c.e(t)&&!(said.has(WORDS.back.land[1])&&(land+=1/30)>4));f.keys.up=!!c.up?.(t)&&!said.has(WORDS.back.land[1]);f.keys.down=!!c.down?.(t,k);f.keys.turn=c.turn?.(t)||0;went=Math.max(went,Math.hypot(f.P.pos.x-STALL.x,f.P.pos.z-STALL.z));});
-  assert.equal(D().trouble,'');console.log('    '+who+': '+air.toFixed(0)+' s in the air, up to '+top.toFixed(0)+' m, '+downs+' landing'+(downs>1?'s':'')+', at most '+went.toFixed(0)+' m from the old stall');
+  assert.equal(D().trouble,'');console.log('    '+who+': '+air.toFixed(0)+' s in the air, up to '+top.toFixed(0)+' m, '+downs+' landing'+(downs>1?'s':'')+', at most '+went.toFixed(0)+' m from the old stall, down at '+spot.x.toFixed(0)+' '+spot.z.toFixed(0)+', '+free(spot.x,spot.z).toFixed(0)+' m from the next wall');
+  if(!c.turn){assert.ok(Math.hypot(spot.x-GREEN.x,spot.z-GREEN.z)<30,who+' comes down on the green');assert.ok(free(spot.x,spot.z)>2.2,who+' lands clear of every wall');}
   assert.ok(done,who+': it comes to an end');assert.ok(said.has(WORDS.back.room[1])&&said.has(WORDS.back.land[1]),who+': they make room for one more');assert.ok(top>17,who+' flies high');if(!c.down)assert.equal(downs,1);else assert.ok(said.has(WORDS.back.more[1])&&downs>1);assert.ok(went<330,who);assert.ok(air>26&&air<150,who+' '+air);}
 });
 await test('after every chapter: a page that says where it goes on, one touch to go there, or a feather that shows the way',async()=>{

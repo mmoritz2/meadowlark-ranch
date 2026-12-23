@@ -206,7 +206,7 @@ export const SCENES_A={
    async run2(C){
     const f=C.foal;await C.dark(()=>SCENES_A.arms.top(C));let fell=false,down=null,after=0;C.say(W.arms.again);
     await SCENES_A.arms.down(C,{shot:duo(C,{ahead:-.95,side:.32,dist:4.4,up:.95,look:.8,fov:48}),each:(p,s,dt)=>{if(p<.5)SCENES_A.arms.beside(C,{ahead:.3});else if(!fell){f.wings({open:.75,side:1});const q=from({x:C.me.x,z:C.me.z},C.me.heading,4.5+C.me.speed*.4,-3.4);f.walk({x:q.x,z:q.z,speed:6.4});if(p>.68){fell=true;f.wings(null);C.sound.straw(.10);down=f.act('tumble');C.say('');}}else if((after+=dt)>.35)return 'stop';}});
-    if(!fell){down=f.act('tumble');}C.me.face(f.pos.x,f.pos.z);C.cam.to(view(()=>from({x:f.pos.x,y:f.pos.y,z:f.pos.z},f.heading,2.0,1.4,.7),()=>({x:f.pos.x,y:f.pos.y+.45,z:f.pos.z}),42),1.2);await C.join(down);f.look(C.head(),1);f.act('sneeze');await C.wait(2.6);
+    if(!fell){down=f.act('tumble');}C.me.face(f.pos.x,f.pos.z);C.cam.to(view(()=>from({x:f.pos.x,y:f.pos.y,z:f.pos.z},f.heading,2.5,1.8,.8),()=>{const q=headOf(C,f);return {x:C.mix(f.pos.x,q.x,.5),y:C.mix(f.pos.y+.35,q.y,.62),z:C.mix(f.pos.z,q.z,.5)};},44),1.2);await C.join(down);f.look(C.head(),1);f.act('sneeze');await C.wait(2.6);
    },
    async run3(C){
     const f=C.foal,w=C.props.band('wave',{color:'#fff4c8',opacity:.20,wide:13,deep:4.2}),L=pathLength(P.rise);await C.dark(()=>SCENES_A.arms.top(C));C.say(W.arms.wind);let at=L,caught=false,tries=0,hum=0;

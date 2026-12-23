@@ -13,8 +13,8 @@ export const RUNWAY=Object.freeze({...inStall(2.2,17),heading:STALL.turn+.25});
 export const FLIGHT=Object.freeze({high:20,low:16,meet:7,with:18,tries:3});
 /* As long as nobody steers she keeps to a wide circle over the meadow; whoever takes the reins may go where she likes. */
 const HOME=Object.freeze({x:-8,z:-62,r:62});
-/* Where she comes down: open grass, no roof and no fence. */
-const MEADOW=Object.freeze({x:-52,z:-40,r:26});
+/* Where she comes down when nobody steers: the open grass north of the old stall, in a small circle, no roof and no fence. */
+export const GREEN=Object.freeze({x:-13,z:-56,r:9});
 const her=C=>()=>({x:C.me.x,y:C.me.y,z:C.me.z,h:C.me.heading});
 /** She stands ready, with her face to the open sky, and you see the two of you. */
 export function atRunway(C){C.me.place(RUNWAY.x,RUNWAY.z,RUNWAY.heading);C.cam.to(before(C),0);}
@@ -41,7 +41,7 @@ async function once(C,A,n){
   const a=les.snapshot()||{},alt=a.alt||0,y=C.me.y,F=A.flights,press=F?.press,hold=C.hands.hold,thumb=btn();
   C.hands.want('arms',hold||thumb?1:0);
   if(!up){if(pl.flying)up=true;else{if(a.phase==='ready'&&(ask-=dt)<0){ask=1.2;les.takeOff();}return !!over;}ui.tip('fly');C.cam.to(beside(C),2.4);}
-  t+=dt;hand=Math.abs(pl.turnSm||0)>.1?0:hand+dt;if(F?.flight)F.flight.leash=landing?MEADOW:hand>6?HOME:null;
+  t+=dt;hand=Math.abs(pl.turnSm||0)>.1?0:hand+dt;if(F?.flight)F.flight.leash=hand>(landing?2:6)?(landing?GREEN:HOME):null;
   // Until the herd has made room she keeps herself up. Only somebody who presses "down" brings her down.
   const down=press?.down||(pl.climbInput||0)<0&&!hold;if(alt>=FLIGHT.high){climbing=false;first=false;}else if(alt<FLIGHT.low)climbing=true;
   if(press)press.beat=home<12&&(thumb||hold)||!landing&&climbing&&!down;
