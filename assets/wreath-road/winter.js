@@ -24,10 +24,10 @@ const CHUNK=`
  float wrK=FEAST_SNOW*(.45+.55*smoothstep(.2,.7,wrV));
  #elif defined(FEAST_FLOOR)
  // trodden snow on a square: the joints of the stones still show
- float wrK=FEAST_SNOW*(.74+.26*wrV);wrSnow=vec3(.47,.515,.59)*(.80+.55*min(1.,dot(diffuseColor.rgb,vec3(.33))));
+ float wrK=FEAST_SNOW*(.74+.26*wrV);wrSnow=vec3(.49,.54,.55)*(.80+.55*min(1.,dot(diffuseColor.rgb,vec3(.33))));
  // and it drifts in over the edge of the stones, so that the square has no straight side
  float wrE=(FEAST_FLOOR)-.12+(wrV-.5)*1.15;if(wrE<.10+.42*fract(sin(dot(floor(wrP.xz*38.),vec2(12.9898,78.233)))*43758.5453))discard;
- float wrIn=smoothstep(.24,1.45,wrE);wrK=mix(1.,wrK,wrIn);wrSnow=mix(vec3(.50,.59,.65),wrSnow,wrIn);normal=normalize(mix(nonPerturbedNormal,normal,wrIn*.8+.2));diffuseColor.rgb*=wrMoon;
+ float wrIn=smoothstep(.24,1.45,wrE);wrK=mix(1.,wrK,wrIn);wrSnow=mix(vec3(.53,.62,.62),wrSnow,wrIn);normal=normalize(mix(nonPerturbedNormal,normal,wrIn*.8+.2));diffuseColor.rgb*=wrMoon;
  #else
  float wrK=FEAST_SNOW*smoothstep(.40,.74,wrN.y+(wrV-.5)*.42);
  #endif
