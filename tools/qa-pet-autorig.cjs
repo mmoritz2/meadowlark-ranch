@@ -25,8 +25,9 @@ let browser=null;
 setTimeout(async()=>{console.error('WATCHDOG: no result after 1500 s');try{if(browser)await browser.close();}catch(e){}process.exit(3);},1500000).unref();   // seven pets with their paws tracked frame by frame take 5 to 14 minutes on a busy machine
 const manifest=JSON.parse(fs.readFileSync(path.join(ROOT,'assets/models/pets/manifest.json'),'utf8'));
 const entry=k=>{const P=manifest.pets;let e=P[k],out={};const chain=[];while(e){chain.unshift(e);e=e.base?P[e.base]:null;}for(const c of chain)for(const x in c)out[x]=c[x]&&typeof c[x]==='object'&&!Array.isArray(c[x])&&out[x]&&typeof out[x]==='object'?Object.assign({},out[x],c[x]):c[x];return out;};
-/* the four-legged autorigs (quadruped, hare); a bird (the owl) has its own rig and its own check, tools/qa-pet-owl.cjs */
-const isQuad=k=>{const a=entry(k).autorig;return !!a&&a.template!=='bird';};
+/* the four-legged autorigs (quadruped, hare); a bird (the owl) has its own rig and its own check, tools/qa-pet-owl.cjs;
+   the fox family and the Gryphling keep the bones of the scan they are made from: tools/qa-pet-library.cjs, tools/qa-fantasy-pets.cjs */
+const isQuad=k=>{const a=entry(k).autorig;return !!a&&!['bird','fox','gryphling'].includes(a.template);};
 const ALL=Object.keys(manifest.pets).filter(k=>isQuad(k)&&entry(k).available!==false);
 const PARKED=Object.keys(manifest.pets).filter(k=>isQuad(k)&&entry(k).available===false);
 const PETS=(process.env.PETS?process.env.PETS.split(','):ALL).filter(k=>ALL.includes(k)||(process.env.QA_PARKED&&PARKED.includes(k)));

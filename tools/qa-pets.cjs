@@ -324,7 +324,7 @@ const HOME={x:-100,z:400,h:Math.PI};   // an open meadow, riding south: seven cl
  check('on foot: every pet seen beside her',keys.every(k=>ok(per[k].foot,3.5)&&per[k].foot.onFoot),Object.fromEntries(keys.filter(k=>!(ok(per[k].foot,3.5)&&per[k].foot.onFoot)).map(k=>[k,per[k].foot])));
  check('at a course start: every pet seen beside the rider at the start line',keys.every(k=>per[k].courseOn&&ok(per[k].course,4.5)),Object.fromEntries(keys.filter(k=>!(per[k].courseOn&&ok(per[k].course,4.5))).map(k=>[k,Object.assign({on:per[k].courseOn,err:per[k].courseErr},per[k].course)])));
  check('after cancelling the course: every pet seen beside the rider',keys.every(k=>ok(per[k].cancel,4.5)),Object.fromEntries(keys.filter(k=>!ok(per[k].cancel,4.5)).map(k=>[k,per[k].cancel])));
- check('a pet on screen is big enough to read: 40 px tall for the chick, 56 for the rest, standing',keys.every(k=>per[k].stand.hPx>=(k==='chick'?40:56)),Object.fromEntries(keys.map(k=>[k,per[k].stand.hPx])));
+ check('a pet on screen is big enough to read: 40 px tall for the chicks, 56 for the rest, standing',keys.every(k=>per[k].stand.hPx>=(k==='chick'||k==='cinderchick'?40:56)),Object.fromEntries(keys.map(k=>[k,per[k].stand.hPx])));
  }
 
  /* ---- 4. places: every fast-travel point, the boardwalk, the Pasture, a town street, the barn, the river ---- */

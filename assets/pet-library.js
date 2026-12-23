@@ -42,6 +42,7 @@ const GAIT_OFF={walk:[0.25,0.75,0,0.5],trot:[0,0.5,0.5,0],run:[0,0.06,0.5,0.56]}
    case and punctuation are dropped ("R_hip_jnt" finds "R_hip_jnt.14_012") */
 function boneFinder(obj){const bones=[];obj.traverse(o=>{if(o.isBone)bones.push(o);});
  return n=>{if(!n)return null;const k=norm(n);let best=null,bl=1e9;for(const b of bones){if(b.name===n)return b;const m=norm(b.name);if(m===k)return b;if(k&&m.startsWith(k)&&m.length<bl){best=b;bl=m.length;}}return best;};}
+import {petFinish} from './pet-skin.js?v=creatures-1';
 export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestURL=new URL('./models/pets/manifest.json',import.meta.url),patch=null,warn=(...a)=>console.warn(...a),construct=null}){
  manifestURL=new URL(manifestURL,import.meta.url);
  const base=new URL('./',manifestURL),files=new Map(),assets=new Map();
@@ -205,6 +206,9 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
   scene.updateMatrixWorld(true);
   scene.traverse(o=>{if(!o.isMesh)return;meshes++;o.castShadow=e.castShadow!==false;o.receiveShadow=true;o.frustumCulled=false;(o.isSkinnedMesh?skins:plain).push(o);const g=o.geometry;tris+=(g.index?g.index.count:g.attributes.position.count)/3;});
   if(!meshes)throw new Error('pet model has no mesh: '+key);
+  /* some files weave the skin weights in with the positions (the chick); the renderer reads them bone by bone, so they get arrays of their own */
+  for(const s of skins)for(const n of ['skinIndex','skinWeight']){const a=s.geometry.attributes[n];if(!a||!a.isInterleavedBufferAttribute)continue;
+   const v=new a.data.array.constructor(a.count*a.itemSize);for(let i=0;i<a.count;i++)for(let k=0;k<a.itemSize;k++)v[i*a.itemSize+k]=a.data.array[i*a.data.stride+a.offset+k];s.geometry.setAttribute(n,new THREE.BufferAttribute(v,a.itemSize,a.normalized));}
   const all=gltf.animations||[],clips={},meta={},nodes=motionNodes(scene,skins),src={};
   for(const s of STATES.concat(Object.keys(e.clips||{}).filter(k=>!STATES.includes(k)))){
    let c0=e.clips&&e.clips[s];if(c0==null)continue;const c=typeof c0==='string'?{name:c0}:c0;
@@ -274,7 +278,7 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
  const rigged=new Map();let autorigMod=null;
  function autorig(g,key,e,href){
   const rk=href+'|'+JSON.stringify(e.autorig);if(rigged.has(rk))return rigged.get(rk);
-  if(!autorigMod)autorigMod=import('./pet-autorig.js'+(revision?'?build='+revision:'')).catch(err=>{autorigMod=null;throw new Error('autorig module did not load ('+err.message+')');});
+  if(!autorigMod)autorigMod=import('./pet-autorig.js?v=creatures-1'+(revision?'&build='+revision:'')).catch(err=>{autorigMod=null;throw new Error('autorig module did not load ('+err.message+')');});
   const p=autorigMod.then(M=>{const fn=typeof M.autorig==='function'?M.autorig:typeof M.default==='function'?M.default:null;if(!fn)throw new Error('pet-autorig.js exports no autorig function');
    const copy={scene:clone(g.scene),animations:(g.animations||[]).map(c=>c.clone()),parser:g.parser,userData:Object.assign({},g.userData)};
    return Promise.resolve(fn({THREE,clone,gltf:copy,scene:copy.scene,animations:copy.animations,entry:e,key,options:e.autorig===true?{}:e.autorig})).then(r=>{
@@ -338,6 +342,7 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
   const skins=[];let body=null;
   model.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);if(o.isSkinnedMesh){skins.push(o);if(!body||o.geometry.attributes.position.count>body.geometry.attributes.position.count)body=o;}}});
   let earMesh=null;if(E)model.traverse(o=>{if(!earMesh&&o.isMesh&&o.name===E.mesh)earMesh=o;});
+  const finish=petFinish(THREE,{model,materials,skin:e.skin,height:asset.dims.h});let clock=0;   // hair, skin and living eyes ("skin" in an entry)
   const earAnchor=()=>{if(!earMesh)return;for(let i=0;i<E.sides.length;i++){const sd=E.sides[i],v=EU.uEarNow.value[i];earMesh.getVertexPosition(sd.anchor,v);v.sub(sd.anchorRest).add(sd.base);}};   // the root moves as the anchor vertex moves
   const mixer=new THREE.AnimationMixer(model),actions={},weights={};
   for(const s in asset.clips){const a=mixer.clipAction(asset.clips[s]);if(ONCE.has(s)){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;}a.enabled=true;a.setEffectiveWeight(0);a.play();actions[s]=a;weights[s]=0;}
@@ -369,7 +374,7 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
     else if(o.phased&&o.phased.includes(s)&&o.phase!=null){a.timeScale=0;a.time=(((o.phase%1)+1)%1)*dur(s);}
     else a.timeScale=(o.speed&&o.speed[s]!=null?o.speed[s]:1)*(m.speed||1);
     if(weights[s]>bw){bw=weights[s];best=s;}}
-   mixer.update(dt);
+   mixer.update(dt);if(finish){clock+=dt;finish.tick(clock,dt,weights,actions);}
    /* (owl lane) the clips' pose of the look bones, kept to start the next frame from: three.js writes a track only
       when its value changes, so a head the clips hold still was left at the bind pose the line above restores (the
       owl's head snapped forward whenever its idle held a turn) */
@@ -390,7 +395,7 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
   function fade(a){a=Math.max(0,Math.min(1,+a||0));if(a===shown)return;shown=a;for(const m of materials)m.opacity=a;root.visible=a>0.004;model.traverse(o=>{if(o.isMesh)o.castShadow=a>0.5&&e.castShadow!==false;});}
   function info(){return {key:asset.key,state:lastState,clips:Object.assign({},asset.src),dims:asset.dims,scale:+asset.scale.toFixed(4),yaw:+asset.yaw.toFixed(3),...asset.stats,materials:materials.length,restOnly:asset.restOnly,morphFrames:asset.morphFrames,ears:E?E.sides.length:0,shown:+shown.toFixed(2),
    gait:BG?BG.info():null,weights:Object.fromEntries(Object.entries(weights).filter(([,v])=>v>0.01).map(([k,v])=>[k,+v.toFixed(2)])),strides:Object.fromEntries(Object.keys(asset.meta).map(s=>[s,+(stride(s)||0).toFixed(3)]))};}
-  function dispose(){mixer.stopAllAction();mixer.uncacheRoot(model);for(const s of skins)if(s.skeleton)s.skeleton.dispose();for(const m of materials)m.dispose();if(root.parent)root.parent.remove(root);}
+  function dispose(){if(finish&&finish.dispose)finish.dispose();mixer.stopAllAction();mixer.uncacheRoot(model);for(const s of skins)if(s.skeleton)s.skeleton.dispose();for(const m of materials)m.dispose();if(root.parent)root.parent.remove(root);}
   return {root,model,body,mixer,actions,weights,materials,dims:asset.dims,clips:asset.src,asset,has,pick,dur,hz,stride,update,look,fade,info,dispose,gait:BG,restOnly:asset.restOnly,get shown(){return shown;},get state(){return lastState;},bones:{head,neck}};
  }
  return {ready,has,entry,load,instantiate,get manifest(){return manifest;},base};

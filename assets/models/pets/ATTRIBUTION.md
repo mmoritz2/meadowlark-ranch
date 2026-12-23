@@ -7,13 +7,12 @@ their Meadowlark Ranch adaptations. The list of models the game loads is
 Meadowlark Ranch authored the changes described below. The downloaded originals
 are kept unchanged outside the published files.
 
-One model is in the game so far: the Animated Fox, used for the fox, the fennec
-and the glimmer fox. Every other pet is drawn by the game itself
-(assets/features/pet-models.js), with no third-party art.
+Every pet now has a real body. The drawn pets of assets/features/pet-models.js
+stay only as the stand-in shown while a model loads, or if one fails to load.
 
 | Pet | Original asset | Creator | License | Verified public provenance |
 | --- | --- | --- | --- | --- |
-| Fox, Fennec, Glimmer fox | [Animated Fox](https://sketchfab.com/3d-models/animated-fox-f49753fad99c47b69bdfe80907c7e4f9) | [igor-lir](https://sketchfab.com/igor-lir) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Record](fox.provenance.json) |
+| Fox, Fennec, Glimmer fox (shiba.glb, reshaped) | [Animated Dog Shiba Inu](https://sketchfab.com/3d-models/animated-dog-shiba-inu-9abfce885a834399b2c3ccaed51cd474) | [quander](https://sketchfab.com/quander) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | the same file as the puppy and the corgi, below |
 | Lamb (lamb.glb) | [Animated Sheep](https://sketchfab.com/3d-models/animated-sheep-b99698502dea4905b916fce0bcf2dfc0) | [igor-lir](https://sketchfab.com/igor-lir) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | download receipt, sha256 f7b6d31a36eb3d3e5a9dddf4069af1f470e2d11eb3cc8e66cff65717ff74d762 |
 | Snow hare, Bunny (snowhare.glb) | [Arctic Hare](https://sketchfab.com/3d-models/arctic-hare-48caf8a64509421b9d8845e8b95bdac1) | [Carnegie Museum of Natural History (CMP Innovation Studio)](https://sketchfab.com/cmp_innovation_studio) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | download receipt, sha256 359169d82963e2efa4b9ad644d4c440d26ccece657e66e09735f80c8eb82afe8 |
 | Raccoon (raccoon.glb) | [Realistic Raccoon 3D Model](https://sketchfab.com/3d-models/9adf6992732941c3bd1b2c591211749c) | [Pigcraft](https://sketchfab.com/s8819296) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Record](raccoon.provenance.json) (download sha256 cd8bd77fc54b633fc579f08ff99edc45ec2e32c9df69c64e819b3bb09d098e8b) |
@@ -28,9 +27,9 @@ and the glimmer fox. Every other pet is drawn by the game itself
 | Mossglow Fawn (mossfawn.glb) | [Fawn_A1](https://sketchfab.com/3d-models/fawn-a1-b6cf4d29b8e2478e9c00f5e17d02c957) | [Assets_Animated](https://sketchfab.com/Assets_Animated) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Record](mossfawn.provenance.json) |
 | Canyon Wyvern (wyvern.glb) | [Prowler Dragon Variant Rig](https://sketchfab.com/3d-models/prowler-dragon-variant-rig-7ee71aaf323d426bbbdf28d73d55bbd9) | [DM-913 (SuperKapoo913)](https://sketchfab.com/SuperKapoo913) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Record](wyvern.provenance.json) |
 
-Credit line: "Animated Fox" by igor-lir (https://sketchfab.com/igor-lir), CC BY 4.0,
-adapted (given a skeleton, stood up and walked by Meadowlark Ranch's autorig, scaled,
-recoloured) for Meadowlark Ranch.
+Credit line (fox, fennec, glimmer fox): "Animated Dog Shiba Inu" by quander
+(https://sketchfab.com/quander), CC BY 4.0, adapted (reshaped into a fox, tail grown into
+a brush, coat and eyes repainted, walked by the game's bone gait) for Meadowlark Ranch.
 
 Credit lines (dog, corgi, cat, piglet, goat):
 "Animated Dog Shiba Inu" by quander (https://sketchfab.com/quander), CC BY 4.0, adapted
@@ -66,34 +65,25 @@ For each model, list what was changed. The usual set, when it applies:
   motion) is removed at load because the game moves the pet itself;
 - textures resized to at most 1024 pixels;
 - materials given the game's rim light and the market's pair glow;
-- the glimmer fox is the fox model recoloured by brightness to its pale blue coat
-  with a soft glow; it inherits the fox model's licence and credit.
+- the glimmer fox is the fox model with a silver-blue coat; it inherits the fox
+  model's licence and credit.
 
-### Animated Fox (fox.glb)
+### The Fox, the Fennec and the Glimmer fox (made from shiba.glb)
 
-The download is a sitting red fox whose single clip (a 5.6 s idle: breathing,
-looking round, the tail) is baked as one morph target per frame, with no
-skeleton. Meadowlark Ranch made these changes:
+They used to be "Animated Fox" by igor-lir, a scan of a sitting fox. Stood up, its
+forelegs grew from the middle of its chest and its rump tore, so it is no longer in the
+game. The three now start from "Animated Dog Shiba Inu" by quander, already credited
+above, and carry its credit and licence. `assets/pet-fox.js` reshapes it when it loads
+(the .glb file is unchanged):
 
-- kept every second frame of the 134 (the in-between is blended), eased the
-  last second back onto the first frame so the idle loops, and stored the
-  frames as normalised bytes (KHR_mesh_quantization): 17.5 MB to 3.5 MB;
-- texture kept at its own 512 pixels, with mipmaps turned on;
-- scaled to each pet's size and turned to face +Z at load; given sheen, the
-  game's rim light and the market's pair glow;
-- given a skeleton at load by assets/pet-autorig.js (Meadowlark Ranch's own
-  code): 21 bones fitted to the sitting fox, smooth skin weights, and the
-  vertex-cache frames set aside; the fox is stood up from its sitting pose and
-  walks, trots, gallops and idles with clips the autorig writes (paws planted by
-  IK), and sits in its own sitting pose;
-- the fennec is the fox 0.42 m tall, recoloured by brightness to a sand-cream
-  coat, with its ears grown 1.85 times and splayed out in the geometry;
-- the glimmer fox is the fox 0.56 m tall, recoloured to pale icy blue with a
-  soft glow, beside the game's own halo and sparkles.
-
-The original download (sha256
-7dc77a9962b9946bcfbc1d994782c55290ae220af75487c6ef881be2200e33f8,
-17,523,344 bytes) is kept unchanged outside the published files.
+- the muzzle lengthened and narrowed, the ears grown, the legs thinned, the trunk
+  slimmed with a tucked waist, the scan's long eyelashes left out;
+- the curled tail let down behind and filled to a brush, with a quiet motion of its own
+  written over the clips' tail;
+- the coat, the nose and the eyes painted in the animal's rest pose: a red fox, a
+  sand-coloured fennec, and a silver-blue glimmer fox;
+- stands and sits with the dog's own clips, and is walked, trotted and galloped by the
+  game's bone gait.
 
 ### Animated Sheep (lamb.glb), the Lamb
 
@@ -296,6 +286,40 @@ Meadowlark Ranch's bird rig, scaled) for Meadowlark Ranch.
 Original download: baby_chick_rebuilt.glb, 4,233,108 bytes, sha256
 68634ab89d8b2c572b6e3afd533b2459070b9c0f279e6a99b40c3e0ca3ea197f (kept unchanged
 outside the published files).
+
+### The Gryphling (made from cat.glb) and the Cinder Chick (made from chick.glb)
+
+No new download: both start from a CC BY 4.0 file already credited above, and carry
+its credit and licence.
+
+- Gryphling: the Bicolor Cat's body, legs and tail by kenchoo (after "Fripouille" by
+  guillaume.bout, see the kitten above), its head removed and replaced with an eagle's
+  head sculpted in code, with a ruff of separate feathers, ear and tail tufts, a pair
+  of feathered wings and a flying clip, all authored by Meadowlark Ranch
+  (`assets/pet-gryphling.js`, `assets/feathered-wings.js`).
+- Cinder Chick: Baby Chick Rebuilt by kenchoo (after "Animated Chick" by FourthGreen),
+  its down repainted from charcoal to ember, with a crest of small flames on its head.
+
+### Coats and eyes (all pets with a `skin` block)
+
+The coats and the eyes are drawn at load by code written for Meadowlark Ranch
+(`assets/pet-skin.js`). No texture or model
+was added for them, and the .glb files are unchanged.
+
+### The wild animals of the island (no new files)
+
+The wild animals reuse the files above, reshaped and recoloured at load by code
+written for Meadowlark Ranch (`assets/wild-animals.mjs`, `assets/wild-doe.js`,
+`assets/pet-fox.js`, `assets/pet-skin.js`). The credit lines above cover them:
+
+- cottontail rabbit: "Arctic Hare" (snowhare.glb), Carnegie Museum of Natural
+  History (CMP Innovation Studio), CC BY 4.0
+- doe and fawn: "Fawn_A1" (mossfawn.glb), Assets_Animated, CC BY 4.0
+- sheep: "Animated Sheep" (lamb.glb), igor-lir, CC BY 4.0
+- coyote: "Animated Dog Shiba Inu" (shiba.glb), quander, CC BY 4.0
+
+The hens, mallards, bluebirds, butterflies and trout are original Meadowlark
+Ranch models built in code (`assets/wild-birds.mjs`, `assets/small-life.mjs`).
 
 ## Restrictions
 

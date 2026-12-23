@@ -39,6 +39,13 @@ they are not the current realistic roster's foundation. See the
 [source credits and restrictions](assets/models/horse-imports/ATTRIBUTION.md).
 The collection also includes the original Black Dragon and European Dragon.
 
+The Friesian, the grey Andalusian and the bay sporthorse have a hand-shaped look
+of their own (`tools/horse-look`, `assets/models/horse-look`): carriage, body
+shape, muscle relief, coat pictures, strand picture, mane, tail and feather are
+original work for this game. The mesh they are laid on, its UVs, skeleton, skin
+weights, clips, eyes, lashes and tack are still WildMesh's, so these three
+horses fall under the same limit below until that body is replaced or licensed.
+
 The current WildMesh horse and Black Dragon have noncommercial license
 restrictions. Do not treat this repository as cleared for commercial release.
 The [iOS development project](mobile/README.md) packages the existing game for
