@@ -27,3 +27,16 @@ export const STARTS=Object.freeze({reeds:['rook','By Loon Lake, where Old Rook s
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const onLine=(pts,x,z)=>{let best={d:1e9,s:0,x:pts[0].x,z:pts[0].z},run=0;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz),t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(l*l||1))),px=a.x+dx*t,pz=a.z+dz*t,d=Math.hypot(x-px,z-pz);if(d<best.d)best={d,s:run+l*t,x:px,z:pz};run+=l;}return {...best,length:run};};
 export const along=(pts,s)=>{for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],l=Math.hypot(b.x-a.x,b.z-a.z);if(s<=l||i===pts.length-1){const t=Math.max(0,Math.min(1,s/l));return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,heading:Math.atan2(b.x-a.x,b.z-a.z)};}s-=l;}return {...pts.at(-1),heading:0};};
+/* Trees, bushes and rocks are planted anew on every visit. These small glades stay open, so that no trunk ever stands
+ * between you and her: [the line through it, how wide to each side]. */
+const G=(r,...l)=>Object.freeze([line(l),r]);
+export const GLADES=Object.freeze([
+ G(9,[31,25.5],[27,23]),G(4.5,[24.4,28],[22.7,30.9]),                                   // the cove with the reeds, and the drinking place
+ G(8.5,[60,11],[20,10.5]),G(4,...PLACES.way8.map(p=>[p.x,p.z])),G(4,...PLACES.search.map(p=>[p.x,p.z])),   // along and across the lake
+ G(4,...PLACES.way.map(p=>[p.x,p.z])),G(6,[50.8,20.6],[49.5,17]),G(7,[34,-14],[34,-17]),  // the way home
+ G(9,[-3,-26],[-3,-33]),                                                                  // before the old stall
+ G(7,...PLACES.rise.map(p=>[p.x,p.z])),G(8,[-52,-26],[-44,-24.5]),                      // the green rise and the bales
+ G(5,[2,102],[0,120],...PLACES.hill.map(p=>[p.x,p.z])),G(8,[-101,174],[-94,176.4],[-70,183],[-48,190],[-34,186])   // up the chalk hill, and along its top
+]);
+export const taleGlade=(x,z,pad=0)=>GLADES.some(([l,r])=>onLine(l,x,z).d<r+pad);
+export function clearTaleGlades(plants,colliders){let gone=0;for(const name of ['oak','birch','blossom','pine','snowpine','bush','flowerbush','boulder','stump']){const list=plants[name]||[];for(let i=list.length-1;i>=0;i--){const p=list[i],low=name==='stump'||name.endsWith('bush');if(!taleGlade(p.x,p.z,low?-1.5:1))continue;const c=colliders.findIndex(c=>c===p.col||c.x===p.x&&c.z===p.z);if(c>=0)colliders.splice(c,1);list.splice(i,1);gone++;}}return gone;}

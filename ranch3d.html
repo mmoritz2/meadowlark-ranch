@@ -752,6 +752,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RANCH_PASTURE_ROUTE,RANCH_PASTURE_ROAD,RANCH_PASTURE_GATE,RANCH_GRANDSTAND,RANCH_PASTURE_TROUGH,ranchPastureReserved} from './assets/ranch-pasture-route.mjs?v=ranch-pasture-route-1';
 import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
+import {clearTaleGlades,taleGlade} from './assets/foal-tale-places.mjs?v=foal-tale-1';
 import {createRidingInput} from './assets/riding-input.js?v=ranch-life-1';
 import {ridingTravelCredit} from './assets/riding-distance.mjs?v=physical-ride-1';
 import {createRibbonAward,recordRibbonAward,verifiedRibbonAward} from './assets/ribbon-awards.mjs?v=final-ribbon-1';
@@ -4680,6 +4681,7 @@ for(const name of ['oak','birch','blossom','pine','snowpine','bush','flowerbush'
  if(ci>=0)colliders.splice(ci,1);FOLIAGE[name].splice(i,1);
 }
 const PROP_SRC={};
+clearTaleGlades(FOLIAGE,colliders);   // the glades of the foal's tale stay open
 const desertArt=createDesertArt({THREE});
 function placeDesertCacti(name,list){
  const kind=name==='cactus'?'saguaro':'barrel';
@@ -5179,7 +5181,7 @@ for(let g=0;g<8;g++){
  for(let k=0;k<6;k++){
   const x=gx+(Math.random()-0.5)*22,z=gz+(Math.random()-0.5)*22;
   if((Math.abs(x)<30&&Math.abs(z)<26)||inCoyote(x,z)||inSnow(x,z))continue;
-  if(Math.abs(z-riverZ(x))<10)continue;
+  if(Math.abs(z-riverZ(x))<10||taleGlade(x,z,1.5))continue;
   cheapTree(x,z,0.9+Math.random()*0.8);
  }
 }

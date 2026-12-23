@@ -3,7 +3,7 @@ import {PLACES as P,STALL,inStall,onLine,along,dist} from './foal-tale-places.mj
 import {WORDS as W,NAMES} from './foal-tale-words.mjs?v=foal-tale-1';
 import {view,from,headOf,pair,meAt,herAt,face,run} from './foal-tale-shots.mjs?v=foal-tale-1';
 import {FEARS,COATS} from './foal-tale-rules.mjs?v=foal-tale-1';
-import {bring,LIGHT,at,toward,notchView,cutNotch} from './foal-tale-scenes-a.mjs?v=foal-tale-1';
+import {bring,LIGHT,at,toward,notchView,cutNotch,REEDS} from './foal-tale-scenes-a.mjs?v=foal-tale-1';
 const TURN=STALL.turn,PI=Math.PI,me3=C=>({x:C.me.x,y:C.me.y,z:C.me.z}),E=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const CREST=Math.atan2(P.edge.x-P.crest.x,P.edge.z-P.crest.z),LIP=[P.crest,P.edge],LONG=dist(P.crest,P.edge);
 /* She lies beside you, and her wing is over you. */
@@ -21,7 +21,7 @@ export const SCENES_B={
   },
   back:C=>view(()=>from(me3(C),C.me.heading,-2.7,.95,1.75),()=>from(me3(C),C.me.heading,9,-.3,1.3),46),
   low:C=>pair(C,meAt(C),herAt(C),{back:2.9,up:.8,look:.5,side:-1,fov:42}),
-  async reeds(C){const f=await bring(C,3,{x:P.reeds.x,z:P.reeds.z,heading:toward(P.reeds,P.seat)+.5},{act:'hide'});f.mood({fear:1,joy:0,tired:.6});C.props.reeds(32.95,24.75,.1).userData.part(.8);C.me.place(P.seat.x,P.seat.z,toward(P.seat,P.reeds));C.hands.set({sit:1},true);},
+  async reeds(C){const f=await bring(C,3,{x:P.reeds.x,z:P.reeds.z,heading:toward(P.reeds,P.seat)+.5},{act:'hide'});f.mood({fear:1,joy:0,tired:.6});C.props.reeds(32.95,24.75,.1).userData.part(.8);C.props.reedBed(REEDS);C.me.place(P.seat.x,P.seat.z,toward(P.seat,P.reeds));C.hands.set({sit:1},true);},
   nest(C,quick=false){
    const f=C.foal,h=NESTH,b=from({x:NEST.x,z:NEST.z},h,-.35,1.02);C.me.place(NEST.x,NEST.z,h);C.hands.set({lie:1},quick);C.put(f,b.x,b.z,h);f.cancel();f.act('lie',{side:1}).catch?.(()=>{});f.cover({x:NEST.x,z:NEST.z});f.mood({fear:0,joy:.2,tired:.5});f.look(C.head(),.7);C.cam.to(SCENES_B.rain.under(C),quick?0:2.6,{raw:true});
   },
@@ -233,7 +233,7 @@ export const SCENES_B={
   water:C=>{const h=P.drink.heading,y=C.floor(...Object.values(from(P.drink,h,2.2,0)).filter((_,i)=>i!==1));return view(()=>from({...P.drink,y},h,4.1,-.55,1.30),()=>from({...P.drink,y},h,1.15,0,-.18),40,.006);},
   folded:C=>{const h=P.drink.heading;return view(()=>from({...P.drink,y:C.ground(P.drink.x,P.drink.z)},h,3.0,-1.5,1.25),()=>from({...P.drink,y:C.ground(P.drink.x,P.drink.z)},h,-.35,.2,1.05),44,.008);},
   beside:C=>{const h=P.drink.heading;return view(()=>from({...P.drink,y:C.ground(P.drink.x,P.drink.z)},h,-.35,-3.7,1.55),()=>from({...P.drink,y:C.ground(P.drink.x,P.drink.z)},h,-1.15,.05,1.2),46,.01);},
-  async stand(C){const f=await bring(C,4,{x:P.stand.x,z:P.stand.z,heading:P.stand.heading+1.1});f.coatReveal(C.tale.coat||'moon',1);f.mood({fear:0,joy:.4});C.me.place(P.post.x,P.post.z,P.post.heading);f.look(C.head(),1);},
+  async stand(C){const f=await bring(C,4,{...inStall(1.45,2.55),heading:P.stand.heading+1.1});f.coatReveal(C.tale.coat||'moon',1);f.mood({fear:0,joy:.4});C.me.place(P.post.x,P.post.z,P.post.heading);f.look(C.head(),1);},
   shoulder(C){const f=C.foal,p=inStall(1.6,6.4),m=from({x:p.x,z:p.z},TURN+.25,.1,1.45);C.put(f,p.x,p.z,TURN+.25);C.me.place(m.x,m.z,Math.atan2(p.x-m.x,p.z-m.z));C.cam.to(pair(C,meAt(C),herAt(C),{back:4.6,up:1.4,look:1.0,side:1,fov:46}),0);},
   steps:{
    async hang(C){
