@@ -19,7 +19,7 @@ body.touch #wrHang{left:auto;transform:none;right:calc(18px + env(safe-area-inse
 #wrFilm{position:fixed;inset:0;z-index:7;display:none;pointer-events:none}#wrFilm.on{display:block}#wrFilm::before,#wrFilm::after{content:'';position:absolute;left:0;right:0;height:8.5vh;background:#0b1016}#wrFilm::before{top:0}#wrFilm::after{bottom:0}
 #wrFilm b{position:absolute;left:0;right:0;bottom:calc(8.5vh + 18px);text-align:center;font:800 23px/1.35 Nunito,system-ui,sans-serif;color:#fff4da;text-shadow:0 2px 10px rgba(0,0,0,.75);padding:0 24px;transition:opacity .6s}
 #wrSkip{position:absolute;right:calc(18px + env(safe-area-inset-right));top:calc(8.5vh + 12px);min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(255,244,218,.5);background:rgba(16,24,30,.55);color:#fff4da;font:800 15px/1 Nunito,system-ui,sans-serif;pointer-events:auto;cursor:pointer}
-body.wr-film :is(#seHudRoot,#seNavPlate,#seGoal,#seWay,#seRidePace,#touch,#stickZone,#seJump,#seNorth,#ctx,#questTrack,#sgFocus,#toasts,#tameHud,#seQuickToggle,#seQuickPanel,#hud,#minimap,#seMount,#seWhistle,#rushQuick,#storyMode,#lifeProgress){opacity:0!important;pointer-events:none!important}
+body.wr-film :is(#seHudRoot,#seNavPlate,#seGoal,#seWay,#seRidePace,#touch,#stickZone,#seJump,#seNorth,#ctx,#questTrack,#sgFocus,#toasts,#tameHud,#seQuickToggle,#seQuickPanel,#hud,#hint,#dock,#mini,#mkMiniPlate,#chatFeed,#statusCard,#stamWrap,#seMount,#seWhistle,#rushQuick,#storyMode,#lifeProgress){opacity:0!important;pointer-events:none!important}
 body.wr-ride :is(#seGoal,#questTrack,#sgFocus,#rushQuick){display:none!important}
 body.wr-reach #ctx{display:none!important}
 body:is(.se-screen-open,.freecam,.posing,.summoning,.dialogue-open,.wr-film) :is(#wrSign,#wrHang,#wrCard){display:none!important}
