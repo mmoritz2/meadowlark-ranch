@@ -12,7 +12,7 @@ t=await run([lost,busy,lost,ok]);assert.equal(t.n,4);assert.equal(t.r,ok);
 t=await run([gone]);assert.equal(t.n,1);assert.equal(t.r,gone);
 t=await run([lost]);assert.equal(t.n,4);assert.equal(t.error,lost);
 t=await run([busy]);assert.equal(t.n,4);assert.equal(t.r,busy);
-for(const f of ['wild-animals.mjs','hollowpeak-wildlife.mjs','native-horse-look.mjs','features/pet-models.js']){
+for(const f of ['wild-animals.mjs','hollowpeak-wildlife.mjs','native-horse-look.mjs','dragon-horse.js','features/pet-models.js']){
  const s=readFileSync(new URL('../assets/'+f,import.meta.url),'utf8');
  assert.ok(/import \{patientFetch\} from '\.\.?\/patient-fetch\.mjs\?v=1'/.test(s),f+' imports it');
  assert.ok(!/[^t]fetch\([^)]*manifest/i.test(s.replace(/patientFetch\(/g,'')),f+' asks for no list only once');

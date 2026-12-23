@@ -1,5 +1,7 @@
 // Exercise the real catalog, mounted controls, save reload, herd and remote rigs.
 // The browser context is disposable; no player save is touched.
+// Horse-shaped dragons have a check of their own (qa-dragon-horse.cjs); OLDDRAGON=1 checks them here in their lizard bodies.
+const OLD=process.env.OLDDRAGON==='1',HORSE_SHAPED=OLD?[]:['emberdrake','verdant','frostdrake'],WILD=OLD?'emberdrake':'thorndrake';
 const QA=require('./qa-platform.cjs'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const out=path.resolve(process.argv[2]||'output/dragon-roster');fs.mkdirSync(out,{recursive:true});
 (async()=>{
@@ -8,10 +10,10 @@ const out=path.resolve(process.argv[2]||'output/dragon-roster');fs.mkdirSync(out
  const snapshot=()=>page.evaluate(()=>{const G=__features,r=G.horse.RIG(),p=G.horse.player;return {key:r.modelKey,base:r.profile.dragonBaseModel||r.modelKey,kind:r.profile.nativeKind,joints:r.bones.length,motion:r.heroMotion?.mode,phase:r.heroMotion?.state.phase01,flying:!!p.flying,altitude:p.y,finite:r.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),breath:G.horse.breathInspect(),palette:r.materials.filter(m=>m.userData.dragonPalette).map(m=>({name:m.name,body:m.userData.dragonPalette.body.value.getHexString(),accent:m.userData.dragonPalette.accent.value.getHexString()})),oldWings:!!p.parts.wings?.some(w=>w.visible),oldCrest:!!p.parts.crest?.visible,horseTack:!!G.horse.TACK().saddle?.visible};});
  const capture=async name=>{await page.evaluate(()=>{const G=__features,p=G.horse.player,r=G.horse.RIG();r.scene.updateWorldMatrix(true,true);const box=new G.THREE.Box3().setFromObject(r.scene,true);box.union(new G.THREE.Box3().setFromObject(p.rider.g,true));const size=box.getSize(new G.THREE.Vector3()),center=box.getCenter(new G.THREE.Vector3()),d=Math.max(size.x,size.y,size.z,4)*1.15;G.camera.position.copy(center).add(new G.THREE.Vector3(-1,.3,.85).normalize().multiplyScalar(d));G.camera.lookAt(center);G.renderer.domElement.setAttribute("data-qa-dragon-render","true");G.renderer.render(G.scene,G.camera);});await page.locator('[data-qa-dragon-render]').screenshot({path:path.join(out,name+'.png')});};
  try{
-  await page.goto(QA.BASE+'/ranch3d.html?qa=dragon-roster'+(process.env.BLACKDRAGON?'&blackdragon='+process.env.BLACKDRAGON:''),{timeout:120000});await page.waitForFunction(()=>window.__features?.installed?.includes('native-horses')&&__features.horse.RIG().ready,null,{timeout:120000});
+  await page.goto(QA.BASE+'/ranch3d.html?qa=dragon-roster'+(OLD?'&olddragon=1':'')+(process.env.BLACKDRAGON?'&blackdragon='+process.env.BLACKDRAGON:''),{timeout:120000});await page.waitForFunction(()=>window.__features?.installed?.includes('native-horses')&&__features.horse.RIG().ready,null,{timeout:120000});
   const roster=await page.evaluate(()=>{advanceTime(0);const G=__features;G.hidePanels();const rows=G.tables.BREEDS3.filter(b=>b[7]?.dragon),keys=rows.map(b=>b[0]).concat(['black-dragon-native','european-dragon']);G.save.sync(s=>{for(const key of keys){G.horse.grantHorse(s,key,{name:'Saved '+key,level:23});const h=s.horses.at(-1);h.hitch='qa';h.out=false;h.egg=false;} });G.horse.reloadHorses();return {keys,legacy:rows.length,before:G.save.fresh().horses.map(h=>({id:h.id,breed:h.breed,name:h.name,level:h.level,stats:h.stats})),profiles:rows.map(b=>({key:b[0],native:G.horse.breedModels.profile(b[0]).nativeDragon,kind:G.horse.breedModels.profile(b[0]).nativeKind}))};});
-  report.roster=roster;assert.equal(roster.legacy,13);assert(roster.profiles.every(p=>p.native&&p.kind!=='horse'));report.checks.allLegacyDragonsMapped=true;
-  for(const key of process.env.QA_DRAGONS?.split(',')||roster.keys){
+  report.roster=roster;assert.equal(roster.legacy,13);assert(roster.profiles.every(p=>HORSE_SHAPED.includes(p.key)?!p.native&&p.kind==='horse':p.native&&p.kind!=='horse'));report.checks.allLegacyDragonsMapped=true;
+  for(const key of process.env.QA_DRAGONS?.split(',')||roster.keys.filter(k=>!HORSE_SHAPED.includes(k))){
    const i=await page.evaluate(key=>__features.horse.myHorses.findIndex(h=>h.breed===key),key);await page.selectOption('#horseSel',String(i),{force:true});
    await page.waitForFunction(key=>{const G=__features,r=G.horse.RIG();return r.modelKey===key&&r.ready&&!r.loadingBreed&&r.attachedTo===G.horse.player.mesh;},key,{timeout:120000});
    await page.evaluate(()=>{const G=__features,p=G.horse.player;document.activeElement?.blur();p.pos.set(-3,0,-3);p.heading=0;p.speed=0;p.flying=false;p.landing=false;p.y=0;p.vy=0;G.hidePanels();advanceTime(700);});
@@ -28,10 +30,10 @@ const out=path.resolve(process.argv[2]||'output/dragon-roster');fs.mkdirSync(out
   // Pointer hold and release, with the new European Dragon selected.
   await page.locator('#breathBtn').dispatchEvent('pointerdown');await page.evaluate(()=>advanceTime(150));assert((await snapshot()).breath.active);await page.locator('#breathBtn').dispatchEvent('pointerup');await page.evaluate(()=>advanceTime(50));assert(!(await snapshot()).breath.active);report.checks.pointerBreath=true;
   // Existing saved dragons in the pasture also instantiate the replacement rigs.
-  await page.evaluate(()=>{const G=__features;G.save.sync(s=>{for(const h of s.horses)if(['emberdrake','stormdrake'].includes(h.breed)){delete h.hitch;h.out=true;}});G.horse.reloadHorses();G.horse.rebuildAll();advanceTime(300);});
-  await page.waitForFunction(()=>{const G=__features;return ['emberdrake','stormdrake'].every(key=>G.horse.herd().some(e=>G.horse.myHorses[e.idx]?.breed===key&&e.rig?.profile.nativeDragon));},null,{timeout:60000});
-  report.checks.pastureReplacements=await page.evaluate(()=>__features.horse.herd().filter(e=>['emberdrake','stormdrake'].includes(__features.horse.myHorses[e.idx]?.breed)).every(e=>e.rig.nativeBreath&&!e.rig.nativeFantasy&&e.rig.bones.length!==677));assert(report.checks.pastureReplacements);
-  for(const key of ['emberdrake','stormdrake']){
+  await page.evaluate(WILD=>{const G=__features;G.save.sync(s=>{for(const h of s.horses)if([WILD,'stormdrake'].includes(h.breed)){delete h.hitch;h.out=true;}});G.horse.reloadHorses();G.horse.rebuildAll();advanceTime(300);},WILD);
+  await page.waitForFunction(WILD=>{const G=__features;return [WILD,'stormdrake'].every(key=>G.horse.herd().some(e=>G.horse.myHorses[e.idx]?.breed===key&&e.rig?.profile.nativeDragon));},WILD,{timeout:60000});
+  report.checks.pastureReplacements=await page.evaluate(WILD=>__features.horse.herd().filter(e=>[WILD,'stormdrake'].includes(__features.horse.myHorses[e.idx]?.breed)).every(e=>e.rig.nativeBreath&&!e.rig.nativeFantasy&&e.rig.bones.length!==677),WILD);assert(report.checks.pastureReplacements);
+  for(const key of [WILD,'stormdrake']){
    const remote=await page.evaluate(key=>{const G=__features,id='qa-replacement-'+key;G.net.onMessage('srf1/qa-isolated/pos',JSON.stringify({id,n:'Dragon QA',b:key,x:1,z:1,h:0,sp:0,y:6,fl:1}));advanceTime(600);const r=G.net.remotes[id];return {key:r.rig.key,native:r.rig.profile.nativeDragon,motion:r.rig.heroMotion.mode,bones:r.rig.bones.length,palette:!!r.rig.materials.find(m=>m.userData.dragonPalette)};},key);assert(remote.native&&remote.motion==='fly'&&remote.palette);report.checks[key+'Remote']=true;
   }
   // Horse and pegasus profiles still use their horse rigs.
