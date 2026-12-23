@@ -46,7 +46,7 @@ export const WING_POSES={
     rider's legs. from: which part goes when while tuck runs 0..1 (upper arm, forearm, then the fingers): the fan shuts
     first and opens last, behind the arm. fold: how deep the skin hangs in between the closed fingers, for each part of their
     distance; small: the little folds on top. */
- tuck:{at:[[.165,1.500,.475],[.700,1.965,.290],[.810,1.590,.580]],tips:[[.640,.985,-1.560],[.570,1.250,-1.830],[.450,1.500,-1.830],[.440,1.750,-1.540]],arch:[[.034,.010],[.040,.014],[.046,.018],[.052,.022]],
+ tuck:{at:[[.165,1.500,.475],[.720,1.865,.365],[.815,1.540,.600]],tips:[[.640,.985,-1.560],[.570,1.250,-1.830],[.450,1.500,-1.830],[.440,1.750,-1.540]],arch:[[.034,.010],[.040,.014],[.046,.018],[.052,.022]],
   from:[[.20,1],[.12,.96],[.10,.94],[.06,.90],[.03,.86],[0,.82]],fold:.36,small:.085,scallop:.13,claw:{dir:[.10,-.94,.10],over:[.15,.10,.98],size:.95}},
 };
 /* Where the wing grows out of the body. root: a ring on the skin round the shoulder of the spread and of the shut wing,
