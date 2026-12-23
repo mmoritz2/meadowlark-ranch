@@ -31,9 +31,9 @@ test('two tricks in a row differ, but never by much',()=>{
  for(const m of many)assert.ok(Math.abs(m.early)<=.035&&m.deep>=.9&&m.deep<=1&&m.lead<=.07);
  const q=airTrick({...many[0],t:.30});assert.ok(Math.abs(q.tuckL-q.tuckR)>.01,'one wing goes a touch before the other');
 });
-test('the stroke that gets ready ends at the bottom wherever the beat was, the one that catches starts high',()=>{
- for(let f=0;f<1;f+=.01){assert.ok(Math.abs(airBeat(f,{stroke:0})-f)<1e-9,'no jump at the start');const e=airBeat(f,{stroke:1});assert.ok(e>=.40-1e-9&&e<=.62,'ends low: '+f+' '+e);}
- assert.ok(airBeat(.3,{stroke:1,take:.001})>.8);assert.ok(Math.abs(airBeat(.3,{stroke:1,take:1})-.48)<1e-9);
+test('the stroke that gets ready ends on its way down or at the bottom, wherever the beat was, the one that catches starts high',()=>{
+ for(let f=0;f<1;f+=.01){assert.ok(Math.abs(airBeat(f,{stroke:0})-f)<1e-9,'no jump at the start');const e=airBeat(f,{stroke:1});assert.ok(e>=.18-1e-9&&e<=.62,'ends low: '+f+' '+e);}
+ assert.ok(airBeat(.3,{stroke:1,take:.001})>.8);assert.ok(Math.abs(airBeat(.3,{stroke:1,take:1})-.44)<1e-9);
 });
 test('a dive draws the wings half in; letting go or coming near the ground opens them wide to brake',()=>{
  assert.equal(airDive(0).tuck,0);assert.ok(Math.abs(airDive(1).tuck-AIR_DIVE.tuck)<1e-9);

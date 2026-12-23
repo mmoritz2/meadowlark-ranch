@@ -41,10 +41,11 @@ export function airTrick({type,t=0,dur,dir=1,early=0,deep=1,first=1,lead=.045}={
 /** A dive, k 0..1 how far into it: wings half drawn in and swept back like a falcon's. */
 export function airDive(k,o={}){const q=soft(k);o.tuck=AIR_DIVE.tuck*q;o.legs=AIR_DIVE.legs*q;o.lean=AIR_DIVE.lean*q;o.sweep=q;return o;}
 /** Where a wing is in its beat during a trick (0 the top, going down first; .5 the bottom). from: where it was when the
- * trick began. A stroke that is already on its way down is finished; one that has just ended is not done again; from
- * anywhere else the wing goes up first. It opens high and strikes down once, short and deep. */
+ * trick began. A stroke that is already on its way down is finished; one that has just ended is not done again; on its
+ * way up it reaches the top and is drawn in on the way down, so that so big a wing is never hurried. It opens high and
+ * strikes down once, short and deep. */
 export function airBeat(from,{stroke=1,take=0}={}){
- if(take>0)return (.86+.62*take)%1;const to=from<.40?.5:from<.62?from:1.5;return (from+(to-from)*stroke)%1;
+ if(take>0)return (.90+.54*take)%1;const to=from<.40?.5:from<.62?from:Math.min(1.5,from+.56);return (from+(to-from)*stroke)%1;
 }
 /** The one the game keeps: it knows the dive and the brake, and puts trick and dive together. */
 export function createAirMoves(){
