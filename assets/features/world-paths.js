@@ -26,6 +26,7 @@ import {buildRoadRibbon} from '../road-ribbon.mjs?v=bounded-bevel-1';
 import {drapeRoadSurface} from '../road-terrain-drape.mjs?v=terrain-drape-1';
 import {repairRouteClearance} from '../route-clearance.mjs?v=swept-river-road-1';
 import {villageCourtZones,inVillageCourt} from '../village-forecourts.js?v=coaching-inn-1';
+import {homeWay} from '../endless/land.mjs?v=larkgate-1';
 import {COTTONWOOD_PUBLIC,cottonwoodReserved,clipVillageRoads} from '../cottonwood-layout.js?v=village-gardens-1';
 export const id='world-paths';
 export function install(G){
@@ -220,7 +221,9 @@ export function install(G){
    const k=key(i+di,j+dj); let a=GRID.get(k); if(!a)GRID.set(k,a=[]); a.push([ti,pi]);
   }
  }));
+ let lastX=NaN,lastZ=NaN,lastD=0;   // the same blade of grass asks more than once
  function trackDist(x,z,roadId){
+  if(!roadId&&x===lastX&&z===lastZ)return lastD;
   const a=GRID.get(key(Math.floor(x/CELL),Math.floor(z/CELL)));
   if(!a)return 1e9;
   let best=1e9;
@@ -230,11 +233,12 @@ export function install(G){
    const t=Math.max(0,Math.min(1,((x-b[0])*dx+(z-b[1])*dz)/(dx*dx+dz*dz||1)));
    const d=(b[0]+dx*t-x)**2+(b[1]+dz*t-z)**2;if(d<best)best=d;
   }
-  return Math.sqrt(best);
+  best=Math.sqrt(best);if(!roadId){lastX=x;lastZ=z;lastD=best;}
+  return best;
  }
  P.trackDist=trackDist;
  // Publish the sampler before mask redraw calls managedGrass through woodland skirts.
- scene.getObjectByName('Pasture terrain')?.material.userData.setPaths?.([...(W.groundPaths||[]),...TRACKS.map(t=>({pts:t.pts,width:t.w}))]);
+ scene.getObjectByName('Pasture terrain')?.material.userData.setPaths?.([...(W.groundPaths||[]),...TRACKS.map(t=>({pts:t.pts,width:t.w})),{pts:homeWay(),width:2.2}]);   // the last one leads out to Larkgate Valley
  // The older planting pass runs before roads are surveyed. Remove its soft
  // cover once the final paths exist; quality changes preserve these matrices.
  P.clearedPlantInstances=0;
@@ -539,6 +543,11 @@ export function install(G){
   }
  }
  P.signs=SIGNS.map(sp=>{try{return buildSign(sp);}catch(e){console.error('signpost '+sp.id,e);return null;}}).filter(Boolean);
+ // The way to Larkgate Valley leaves the Marsh Road here. Built on a random stream of its
+ // own, so everything planted after it stays exactly where it has always been.
+ {const random=Math.random;let s=0x6c61726b;Math.random=()=>{s=(Math.imul(s,1664525)+1013904223)|0;return (s>>>0)/4294967296;};
+  const sp={id:'larkgate',x:243.5,z:243.5,arms:[['LARKGATE VALLEY',262,247.6],['WILLOWMERE',310,300],['RIVER BRIDGE',0,120]]};
+  try{P.signs.push(buildSign(sp));SIGNS.push(sp);}catch(e){console.error('signpost larkgate',e);}finally{Math.random=random;}}
 
  /* ================= 5. field boundaries =================
     Open grass either side of a road is countryside; a hedge with a gate in it is farmland, and

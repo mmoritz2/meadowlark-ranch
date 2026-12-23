@@ -32,7 +32,8 @@ const PLACE=`
   float turfY=mix(mix(t00.x,t10.x,turfF.x),mix(t01.x,t11.x,turfF.x),turfF.y);
   float turfGrowth=mix(mix(t00.y,t10.y,turfF.x),mix(t01.y,t11.y,turfF.x),turfF.y);
   vec2 turfSlope=vec2(t10.x+t11.x-t00.x-t01.x,t01.x+t11.x-t00.x-t10.x)*${(.5/Q.texel).toFixed(4)};
-  vec4 turfMap=texture2D(turfField,(turfAt+500.0)/1000.0);
+  // The field maps home; past its edge there is no track or shore to keep from.
+  vec4 turfMap=max(abs(turfAt.x),abs(turfAt.y))>499.0?vec4(1.0,1.0,0.0,0.0):texture2D(turfField,(turfAt+500.0)/1000.0);
   // Blades creep over the track edge and thin out where feet and water win.
   float turfTrack=turfMap.r*12.0-3.0,turfShore=turfMap.g*16.0-4.0;
   turfGrowth*=smoothstep(-.62,.10,turfTrack-(turfRoll.z-.35)*.70)*smoothstep(.30,1.0,turfShore)*(1.0-smoothstep(.18,.52,turfMap.b));
@@ -62,7 +63,7 @@ export function installTurfCarpet({THREE:T,scene,field,coverAt,rider,quality,tim
      transformed=vec3(turfAt.x+turfReach.x+turfSway*turfTall*.06,turfY-.012+dot(turfReach,turfSlope)+position.y*turfTall*(turfRing.w>0.0?${Q.far.height}:${Q.near.height})*1.35,turfAt.y+turfReach.y);`);
    sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal=normalize(vNormal);   // both faces of a thin blade take the light of the sward');
   };
-  material.customProgramCacheKey=()=> 'short-turf-carpet-2';installPastureLighting(material);
+  material.customProgramCacheKey=()=> 'short-turf-carpet-3';installPastureLighting(material);
   for(const [name,ring,far] of [['near',Q.near,false],['far',Q.far,true]]){
    const mesh=new T.Mesh(tuft(T,ring,far),material);mesh.name='Short turf carpet | '+name;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;mesh.raycast=()=>{};mesh.matrixAutoUpdate=false;mesh.userData.fineGroundCover=true;mesh.userData.collisionIgnore=true;
    state.meshes.push(mesh);scene.add(mesh);}

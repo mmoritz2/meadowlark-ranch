@@ -26,20 +26,23 @@ export function createMiddlePastureRenderView({THREE:T,legacy,geometries,enabled
    if(!ownedGeometry(legacy.geometry)||legacy.material!==material||legacy.instanceMatrix!==sourceMatrix||legacy.instanceColor!==sourceColor||legacy.count!==capacity||legacy.layers.mask!==0||view.parent!==legacy||legacy.morphTexture||legacy.frustumCulled!==false||legacy.castShadow!==false||legacy.receiveShadow!==true||hooks.some(k=>legacy[k]!==T.Object3D.prototype[k]))return release('source changed');
    const a=sourceMatrix.array,c=sourceColor.array,out=view.instanceMatrix.array,colors=view.instanceColor.array;
    if(a.length!==capacity*16||c.length!==capacity*3)return release('source capacity changed');
-   let count=0;
-   for(let i=0;i<capacity;i++){
-    const o=i*16;
-    for(let j=0;j<16;j++)if(!Number.isFinite(a[o+j]))return release('nonfinite source row');
-    for(let j=0;j<3;j++)if(!Number.isFinite(c[i*3+j]))return release('nonfinite source color');
+   let count=0;const rows=state.sourceIndices,reach2=near?near.reach*near.reach:0;
+   for(let i=0,o=0,q=0;i<capacity;i++,o+=16,q+=3){
+    // One sum is finite only when every number of the row is.
+    const sum=a[o]+a[o+1]+a[o+2]+a[o+3]+a[o+4]+a[o+5]+a[o+6]+a[o+7]+a[o+8]+a[o+9]+a[o+10]+a[o+11]+a[o+12]+a[o+13]+a[o+14]+a[o+15],tone=c[q]+c[q+1]+c[q+2];
+    if(sum-sum!==0)return release('nonfinite source row');
+    if(tone-tone!==0)return release('nonfinite source color');
     if(a[o+3]!==0||a[o+7]!==0||a[o+11]!==0||a[o+15]!==1)return release('nonaffine source row');
     // Keep every nonpoint row, including singular rows and shader fade bands.
     if(a[o]===0&&a[o+1]===0&&a[o+2]===0&&a[o+4]===0&&a[o+5]===0&&a[o+6]===0&&a[o+8]===0&&a[o+9]===0&&a[o+10]===0)continue;
-    if(near){const dx=Math.max(near.x0-a[o+12],0,a[o+12]-near.x1),dz=Math.max(near.z0-a[o+14],0,a[o+14]-near.z1);if(dx*dx+dz*dz>near.reach*near.reach)continue;}
-    out.set(a.subarray(o,o+16),count*16);colors.set(c.subarray(i*3,i*3+3),count*3);state.sourceIndices[count++]=i;
+    if(near){const x=a[o+12],z=a[o+14],dx=x<near.x0?near.x0-x:x>near.x1?x-near.x1:0,dz=z<near.z0?near.z0-z:z>near.z1?z-near.z1:0;if(dx*dx+dz*dz>reach2)continue;}
+    const p=count*16,e=count*3;for(let j=0;j<16;j++)out[p+j]=a[o+j];
+    colors[e]=c[q];colors[e+1]=c[q+1];colors[e+2]=c[q+2];rows[count++]=i;
    }
    view.geometry=legacy.geometry;view.renderOrder=legacy.renderOrder;
    view.customDepthMaterial=legacy.customDepthMaterial;view.customDistanceMaterial=legacy.customDistanceMaterial;
-   view.count=count;view.visible=count>0;view.instanceMatrix.needsUpdate=true;view.instanceColor.needsUpdate=true;
+   view.count=count;view.visible=count>0;
+   for(const [attribute,width]of[[view.instanceMatrix,16],[view.instanceColor,3]]){attribute.clearUpdateRanges();if(count)attribute.addUpdateRange(0,count*width);attribute.needsUpdate=true;}
    state.sourceRows=capacity;state.renderedRows=count;state.zeroRows=capacity-count;state.refreshes++;return true;
   }catch(error){return release(String(error?.message||error));}
  }

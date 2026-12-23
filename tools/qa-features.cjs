@@ -120,8 +120,8 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   let rideSeen=false; G.on('ride',R=>{rideSeen=true;R.target=0;}); window.advanceTime(50); out.rideHook=rideSeen;
   /* net */
   G.net.subscribe('qa'); out.netSub=G.net.subs.includes('qa'); out.netPublishOffline=G.net.publish('qa',{a:1});
-  let msg=null; G.on('message',(topic,m)=>{if(topic.endsWith('/qa')){msg=m;return true;}}); G.net.onMessage('srf1/x/qa',JSON.stringify({id:'other',v:9})); out.netMsg=msg&&msg.v;
-  let chat=null; G.on('chat',(m,nm)=>{chat=nm;return true;}); G.net.onMessage('srf1/x/chat',JSON.stringify({id:'other',n:'Rider9',t:'hi'})); out.chatHook=chat;
+  let msg=null; G.on('message',(topic,m)=>{if(topic.endsWith('/lb/qa/Ada')){msg=m;return true;}}); G.net.onMessage('srf1/x/qa',JSON.stringify({id:'other',v:7})); G.net.onMessage('srf1/x/lb/qa/Ada',JSON.stringify({id:'other',n:'Ada',v:9})); out.netMsg=msg&&msg.v;
+  let chat=null; G.on('chat',(m,nm)=>{chat=nm;return true;}); G.net.onMessage('srf1/x/chat',JSON.stringify({id:'other',n:'Ada',t:'hi',ph:1})); out.chatHook=chat;
   out.isoWeek=G.time.isoWeekKey(Date.UTC(2026,8,11)); // Friday 2026-09-11 -> Monday 2026-09-07
   window.advanceTime(200); out.ticks=ticks;   // 12 fixed 1/60 s steps, each a full render: kept small so a loaded machine still finishes
   const state=JSON.parse(render_game_to_text());
@@ -166,7 +166,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('addDaily/addAch/story.append',r.daily===1&&r.ach===1&&r.story===1,{daily:r.daily,ach:r.ach,story:r.story});
  check('dailyEvt hook',r.dailyHook&&r.dailyHook[0]==='qa',r.dailyHook);
  check('ride hook runs',r.rideHook);
- check('net subscribe/publish/onMessage/chat hooks',r.netSub&&r.netPublishOffline===false&&r.netMsg===9&&r.chatHook==='Rider9',{sub:r.netSub,pub:r.netPublishOffline,msg:r.netMsg,chat:r.chatHook});
+ check('net subscribe/publish/onMessage/chat hooks',r.netSub&&r.netPublishOffline===false&&r.netMsg===9&&r.chatHook==='Ada',{sub:r.netSub,pub:r.netPublishOffline,msg:r.netMsg,chat:r.chatHook});
  check('isoWeekKey is the Monday',r.isoWeek==='2026-09-07',r.isoWeek);
  check('tick hook fires per frame',r.ticks>=10,r.ticks);
  check('render_game_to_text base additions',r.state&&r.state.keys.length===0&&r.state.walletKeys.includes('keys')&&r.state.walletKeys.includes('dust')&&r.state.horseKeys.includes('bond'),r.state);

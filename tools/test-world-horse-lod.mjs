@@ -63,3 +63,23 @@ test('scope admits ordinary equines and retains dragons/fantasy variants on thei
  const api=createWorldHorseLOD({THREE,models:{profile:key=>({nativeKind:key==='dragon'?'dragon':'horse',family:key==='winged'?'fantasy':'sport'})},...fixture,renderer:fakeRenderer(),camera:new THREE.PerspectiveCamera(),player:{pos:new THREE.Vector3()},fullDress(){},fullTick(){},undress(){}});
  assert.equal(api.supportsBreed('grey'),true);assert.equal(api.supportsBreed('fjord'),true);assert.equal(api.supportsBreed('dragon'),false);assert.equal(api.supportsBreed('winged'),false);
 });
+test('an undressed horse is estimated at its finished size, so one too big for the cache is refused instead of built again and again',async()=>{
+ const {estimateWorldHorseTemplateBytes}=await import('../assets/world-horse-lod.mjs'),first=await greyFixture(),second=await greyFixture(),third=await greyFixture();second.asset.key='second';third.asset.key='third';
+ // What the game's own dressing lays on the shared geometry, and strand directions a far horse leaves out.
+ const dress=(asset,extra=0)=>asset.scene.traverse(o=>{if(!o.isSkinnedMesh)return;const g=o.geometry,n=g.attributes.position.count,add=(name,Type,size)=>{if(!g.attributes[name])g.setAttribute(name,new THREE.BufferAttribute(new Type(n*size),size));};
+  if(n===16159){add('nativeCoatRest',Float32Array,3);for(const name of ['coatFlow','coatForm','coatRelief'])add(name,Int8Array,4);if(extra)add('laterIdea',Float32Array,extra);}else if(n===23514){add('hairMass',Int8Array,4);add('hairLay',Uint8Array,4);}else if(n===2028)add('eyeDirection',Int8Array,4);});
+ let builds={},extra=0;const instantiate=asset=>{builds[asset.key]=(builds[asset.key]||0)+1;dress(asset,asset.key==='third'?extra:0);return first.instantiate(asset);};
+ first.asset.scene.traverse(o=>{if(o.isSkinnedMesh&&o.geometry.attributes.position.count===23514)o.geometry.setAttribute('tangent',new THREE.BufferAttribute(new Int8Array(23514*4),4,true));});
+ const guess=estimateWorldHorseTemplateBytes(first.asset),finished=bakeWorldHorsePoses({THREE,asset:first.asset,instantiate});assert.equal(guess,finished.residentBytes);assert.equal(estimateWorldHorseTemplateBytes({...first.asset}),guess);finished.dispose();
+ const assets={grey:first.asset,second:second.asset,third:third.asset},now=performance.now,warn=console.warn;let clock=now.call(performance),warnings=0;
+ const herd=async(breeds,budgetBytes,rounds)=>{builds={};const api=createWorldHorseLOD({THREE,models:{get:key=>assets[key],resolve:key=>key},instantiate,renderer:fakeRenderer(),camera:new THREE.PerspectiveCamera(52,1,.1,1000),player:{pos:new THREE.Vector3()},fullDress(){},fullTick(){},undress(){},getFallback:()=>null,getDefinition:()=>null,budgetBytes});
+  const actors=breeds.map((breed,i)=>{const group=new THREE.Group();group.position.x=150+i;return{breed,parts:{group},pos:group.position,phase:0};});
+  for(let i=0;i<rounds;i++){for(const e of actors){api.update(e,e.parts,{body:'#b9bec6',mane:'#787f8a'},{breed:e.breed},1,1/60,0,0);await flush();}clock+=7000;}
+  const stats=api.stats();assert.equal(stats.farActors,actors.length,'every horse is still shown');assert(stats.cacheBytes<=budgetBytes);for(const e of actors)api.release(e);return stats;};
+ performance.now=()=>clock;console.warn=()=>{warnings++;};
+ try{
+  const stats=await herd(['grey','second'],64*1024*1024,5);assert.deepEqual(builds,{grey:1});assert.equal(warnings,0);assert(stats.rejected>0);
+  // Should dressing ever add something the estimate does not know, it costs one build, not one every six seconds.
+  extra=8;await herd(['grey','third'],guess+estimateWorldHorseTemplateBytes(third.asset)+1000,5);assert.deepEqual(builds,{grey:1,third:1});assert.equal(warnings,1);
+ }finally{performance.now=now;console.warn=warn;}
+});
