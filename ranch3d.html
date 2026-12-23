@@ -775,6 +775,7 @@ import {buildArtistDragonBody} from './assets/artist-horse-features.js?v=artist-
 import {createArtistBridle} from './assets/artist-horse-bridle.js?v=bridle-fit-1';
 import {initGameHero,artistGroomFacade,heroGroomFacade,startGameHeroJump,tickGameHero,gameHeroSeat,disposeMountedRig,getNativeHorseCapabilities,nativeGroomFacade,finishNativeHorseGrooms} from './assets/game-hero-horse.js?v=riding-foundation-1-horse-realism-20261020a-native-riding-locks-1-draft-legs-20261021-fast1';
 import {createNativeRiderBridge,createNativeTackModes} from './assets/native-rider.js?v=mount-frame-reins-20261008';
+import {createIronFeet} from './assets/dragon-rider-feet.js?v=dragon-horse-3';
 import {createMountedSteering} from './assets/mounted-steering.mjs?v=riding-foundation-1';
 import {sampleMountedSeat,mountedHorseBank} from './assets/horse-riding-pose.mjs?v=riding-foundation-1';
 import {renderPixelRatio} from './assets/render-budget.js?v=riding-stability-1';
@@ -11749,6 +11750,7 @@ function remoteUpdate(m){
  G.run('remote',m,r);
  if(r.rig){r.rig.collectionWild=!!m.wm;syncCollectionTack(r.rig,r.parts.group,{bareback:!!m.bb},m.tc&&typeof m.tc==='object'&&!Array.isArray(m.tc)?m.tc:{});}
 }
+const dragonRiderFeet=createIronFeet(THREE,{ik:ikChain,aim:boneAim,hinge:RIDER_HINGE});
 function netTick(dt,t){
  if(!SOCIAL)return;
  if(net.client&&net.club&&t-net.lastPub>0.15){
@@ -11799,6 +11801,7 @@ function netTick(dt,t){
   r.rider.g.rotation.x=0;
   if(r.rig?.profile?.nativeKind==='horse')nativeActionSeatRotation(THREE,r.rig,r.parts.group,r.rider.g.quaternion);
   if(r.rider.u)r.rider.u.uLean.value=0.06+0.2*Math.min(1,r.sp/6)+Math.sin(r.phase)*0.03;
+  dragonRiderFeet(r.rig,r.rider,r.parts.group,camera.position);
   G.run('remoteTick',r,dt,t);
  }
 }

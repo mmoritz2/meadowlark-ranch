@@ -117,7 +117,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
  check('grantExclusive pays once per period',B.excl.added===1&&B.excl.dup===0&&B.excl.tag,B.excl);
  check('week close: champion week → Dusk Mustang, photo first → Meadowlark Unicorn, club top → Kiln Friesian; once per week; a quiet week pays nothing',B.weekly&&B.weekly.added.join()==='duskmustang,kilnfriesian,larkunicorn'&&B.weekly.dup===0&&B.weekly.quiet===0&&B.weekly.boot.join()==='duskmustang',B.weekly);
  check('season pass horse via payReward, once per season',B.seasonPass&&B.seasonPass.added===1&&B.seasonPass.breed===B.seasonPass.expected,B.seasonPass);
- check('foals: ember×glacier → Frostwing (found), unicorn×pegasus → Alicorn (6★ Ascendant), Elder×fire → egg',B.foals&&B.foals.frost==='frostdrake'&&B.foals.frostCoat==='ice'&&B.foals.frostDragon&&B.foals.found.frostdrake===1&&B.foals.alicorn==='alicorn'&&B.foals.alicornStars===6&&B.foals.alicornRarity==='Ascendant'&&B.foals.eggBreed==='emberdrake'&&B.foals.egg&&B.foals.eggFoal&&B.foals.traitsInherit,B.foals);
+ check('foals: ember×glacier → Rimefell (found), unicorn×pegasus → Alicorn (6★ Ascendant), Elder×fire → egg',B.foals&&B.foals.frost==='frostdrake'&&B.foals.frostCoat==='ice'&&B.foals.frostDragon&&B.foals.found.frostdrake===1&&B.foals.alicorn==='alicorn'&&B.foals.alicornStars===6&&B.foals.alicornRarity==='Ascendant'&&B.foals.eggBreed==='emberdrake'&&B.foals.egg&&B.foals.eggFoal&&B.foals.traitsInherit,B.foals);
 
  /* ---- UI: catalogue, shop shelf, care header, stable chips ------------------------------ */
  const C=await page.evaluate(()=>{

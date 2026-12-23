@@ -331,7 +331,7 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   // The seat centre stays at the native rider contact height. Raised padded
   // sides, a sculpted rear wall and pommel frame add volume around that seat.
   const seatWidth=(profile==='roper'?.188:profile==='barrel'?.159:.176)*fitWidth,seatLength=(profile==='show'?.237:.218)*fitLength;
-  patch('saddle','Inset cushioned Western seat',mat.leather,24,16,(u,v)=>{// Rounded toward the pommel and a little toward the cantle; its edges roll over and run down into the skirts, or they would stick out over the rider's thigh.
+  patch('saddle','Inset cushioned Western seat',mat.leather,20,12,(u,v)=>{// Rounded toward the pommel and a little toward the cantle; its edges roll over and run down into the skirts, or they would stick out over the rider's thigh.
    const w=v*2-1,s=u*2-1,side=Math.sign(s)||1,e=Math.min(1,Math.abs(s)/.72),over=clamp((Math.abs(s)-.72)/.28,0,1),front=clamp((w-.20)/.80,0,1),rear=clamp((-w-.55)/.45,0,1),wide=seatWidth*.90*(1-.40*front*front-.16*rear*rear);
    const p=V(side*e*wide,seat.y+.012+.020*Math.pow(e,3)*(1-front)+.027*Math.pow(Math.abs(w),4),seat.z+w*seatLength*(1-.05*front*e*e));
    if(over>0){const foot=saddleBack(p.z,side*(.62-.16*front),.070);if(foot.y<p.y-.01){const q=over*over*(3-2*over)*.55+over*.45,x=p.x;p.lerp(foot,q);p.x=Math.max(Math.abs(p.x),Math.abs(x))*side+side*.012*Math.sin(Math.PI*over);}}

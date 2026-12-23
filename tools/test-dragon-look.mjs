@@ -102,3 +102,19 @@ test('breath: a fixed pool, whole numbers only, its light goes out again',()=>{
 test('no dragon carries the name of the picture that gave the wish',()=>{
  const old=new RegExp('Ember'+'flight');for(const v of Object.values(DRAGON_VARIANTS))assert(!old.test(v.name));for(const f of ['../ranch3d.html','features/horse-roster.js','dragon-roster.js','models/artist-breeds/manifest.json'])assert(!old.test(read(f)),f);
 });
+test('riders of other players keep both soles on the irons of a horse-shaped dragon, and only there',async()=>{
+ const {createIronFeet}=await import('../assets/dragon-rider-feet.js?v=dragon-horse-3'),html=fs.readFileSync(path.join(ROOT,'ranch3d.html'),'utf8'),cut=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>0&&j>i,a);return html.slice(i,j);};
+ // the game's own leg solver, as it stands in the page
+ const {ikChain,boneAim}=new Function('THREE',cut('const _ik1=','\nfunction makeRider(')+'\nreturn {ikChain,boneAim};')(THREE);
+ const group=new THREE.Group(),g=new THREE.Group();group.position.set(12,3,-7);group.rotation.set(0,1.1,0);group.add(g);g.position.set(0,1.62,0);const by={},hinge={};
+ for(const s of [1,-1]){const S=s>0?'R':'L',bone=(n,p,x,y,z)=>{const b=new THREE.Bone();b.position.set(x,y,z);p.add(b);return by[n+S]=b;};
+  const thigh=bone('thigh',g,s*.10,0,0),shin=bone('shin',thigh,s*.12,-.16,.36),foot=bone('foot',shin,0,-.42,-.06);foot.userData.soleContact={point:new THREE.Vector3(0,-.09,.13),forward:new THREE.Vector3(0,-.05,.14)};hinge['knee'+S]=new THREE.Vector3(1,0,0);}
+ // two flat irons, in the order the horse file has them
+ const tread=(x,at)=>[[-.05,-.01,-.02],[.05,0,.02],[0,-.01,0]].map(p=>[x+p[0],at[0]+p[1],at[1]+p[2]]),points=[...tread(-.46,[1.03,.17]),...tread(.47,[1.05,.12])].flat(2),mesh=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3)));group.add(mesh);
+ const rig={nativeFantasy:{signature:'dragon-horse'},collectionPieces:{saddle:{}},nativeContacts:{tack:mesh,treadRanges:{left:[0,2],right:[3,5]}}};let synced=0;const rider={sk:{by},g,_sync(){synced++;}},feet=createIronFeet(THREE,{ik:ikChain,aim:boneAim,hinge});
+ // one point of an iron is enough here: the real ones have fifty
+ rig.nativeContacts.treadRanges={left:[0,0],right:[3,3]};
+ assert.equal(feet(rig,rider,group,new THREE.Vector3(12,4,0)),true);assert.equal(synced,1);
+ for(const [S,i] of [['R',3],['L',0]]){const sole=by['foot'+S].userData.soleContact.point.clone().applyMatrix4(by['foot'+S].matrixWorld),iron=group.localToWorld(new THREE.Vector3().fromArray(points,i*3));assert.ok(sole.distanceTo(iron)<.02,S+' sole is '+(sole.distanceTo(iron)*100).toFixed(1)+' cm off its iron');}
+ assert.equal(feet({...rig,nativeFantasy:null},rider,group,null),false);assert.equal(feet({...rig,collectionPieces:{}},rider,group,null),false);assert.equal(feet(rig,rider,group,new THREE.Vector3(80,4,0)),false);
+});
