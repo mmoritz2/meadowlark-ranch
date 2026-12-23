@@ -103,17 +103,9 @@ export function install(G){
   collars.set(body,made||{});
  }
  const near=()=>{const out=[];const r=RIG(),h=ridden();if(r?.ready&&h)out.push([r,h]);for(const e of [...(H.herd?.()||[]),...(G.ranchSys?.barnHorses?.()||[])])if(e?.rig?.skin&&live()[e.idx])out.push([e.rig,live()[e.idx]]);return out;};
- function look(){for(const [rig,h] of near())collar(rig,h);titleLine();}
+ function look(){for(const [rig,h] of near())collar(rig,h);}
 
- /* ---- the title beside the name ---- */
- function titleLine(){
-  const line=document.querySelector('#scInfo .mk-hud-name')||null,h=ridden(),text=titleOf(h);
-  let el=$('lvTitle');if(!text){el?.remove();return;}
-  if(!line)return;if(!el){el=document.createElement('div');el.id='lvTitle';line.after(el);}
-  if(el.textContent!==text)el.textContent=text;
- }
- const css=document.createElement('style');css.textContent='#lvTitle{font:600 12.5px/1.25 inherit;font-style:italic;opacity:.92;margin:-1px 0 2px;letter-spacing:.01em}'
-  +'#giftsPanel .lgRow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(120,90,50,.18)}#giftsPanel .lgRow:first-of-type{border-top:0}'
+ const css=document.createElement('style');css.textContent='#giftsPanel .lgRow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(120,90,50,.18)}#giftsPanel .lgRow:first-of-type{border-top:0}'
   +'#giftsPanel .lgRow>i{font-style:normal;font-size:26px;line-height:1.1;width:34px;text-align:center;flex:none}#giftsPanel .lgRow b{display:block;font-size:15px}#giftsPanel .lgRow p{margin:2px 0 6px;font-size:13.5px;line-height:1.4}'
   +'#giftsPanel .lgRow.shut{opacity:.72}#giftsPanel .lgRow button{min-height:38px;margin:0 6px 6px 0}';document.head.appendChild(css);
 
@@ -127,7 +119,7 @@ export function install(G){
   c.strokeStyle='#8a5f18';c.lineWidth=7;c.strokeRect(24,24,w-48,h-48);c.strokeStyle='rgba(255,246,214,.75)';c.lineWidth=3;c.strokeRect(31,31,w-62,h-62);
   for(const [x,y] of [[50,50],[w-50,50],[50,h-50],[w-50,h-50]]){c.fillStyle='#8a5f18';c.beginPath();c.arc(x,y,10,0,7);c.fill();c.fillStyle='#fff0bd';c.beginPath();c.arc(x-2,y-3,5,0,7);c.fill();}
   const write=(text,y,size,weight)=>{let f=size;do{c.font=weight+' '+f+'px Georgia,"Times New Roman",serif';f-=4;}while(c.measureText(text).width>w-170&&f>30);c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(255,248,220,.85)';c.fillText(text,w/2+1.5,y+3);c.fillStyle='#4a2f08';c.fillText(text,w/2,y);};
-  write(name,title?104:128,118,'700');if(title)write(title,186,56,'italic 400');
+  write(name,title?98:128,title?100:128,'700');if(title)write(title,198,52,'italic 400');   // room for the long letters of a name like Poppy
   const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
   const gold=new THREE.MeshStandardMaterial({color:'#c99a3c',roughness:.38,metalness:.72}),face=new THREE.MeshStandardMaterial({map,roughness:.42,metalness:.35});
   const g=new THREE.Mesh(new THREE.BoxGeometry(1.34,.335,.022),[gold,gold,gold,gold,face,gold]);g.name='Golden name plate';g.castShadow=true;g.receiveShadow=true;return g;
@@ -140,7 +132,7 @@ export function install(G){
   const barn=spots.length?R.buildBarnRow():null,key=spots.length?barn.g.uuid+JSON.stringify(spots.map(([k,h])=>[k,h.id,h.name,titleOf(h)])):'';
   if(key===plateKey)return;plateKey=key;clearPlates();if(!spots.length)return;
   plates=new THREE.Group();plates.name='Golden name plates';
-  for(const [k,h] of spots){const z=R.BARN_ROW.z0+k*R.BARN_ROW.step,m=goldPlate(h.name,titleOf(h));m.position.set(-1.075,2.46+G.world.groundH(R.BARN_ROW.x,z)-G.world.groundH(R.BARN_ROW.x,R.BARN_ROW.z0),z);m.rotation.y=-Math.PI/2;plates.add(m);}
+  for(const [k,h] of spots){const z=R.BARN_ROW.z0+k*R.BARN_ROW.step,m=goldPlate(h.name,titleOf(h));m.position.set(-1.075,2.33+G.world.groundH(R.BARN_ROW.x,z)-G.world.groundH(R.BARN_ROW.x,R.BARN_ROW.z0),z);m.rotation.y=-Math.PI/2;plates.add(m);}
   barn.g.add(plates);
   // the wooden sign of the same horse steps aside for the golden one
   for(const o of barn.g.children)if(o.isSprite&&o.position.y<3)o.visible=!spots.some(([k])=>Math.abs(o.position.z-(R.BARN_ROW.z0+k*R.BARN_ROW.step))<.5);
@@ -157,7 +149,7 @@ export function install(G){
   let x='<div class="ph">🎁 Level gifts · '+n+' <span class="chip">Lv '+lv+'</span><button data-fx="close:giftsPanel" style="margin-left:auto">✖</button></div>';
   x+=dragon?row(35,'🧶','A woven collar','A dragon has no mane to braid, so this braid goes round the neck, with a small golden bell.',act('collar',h.collar?'Take it off':'Put it on',!h.collar))
    :row(35,'🧶','A running braid','Three strands of '+n+'\'s own mane, woven along the neck.',act('braid',braided?'Let the mane fall loose':'Weave it now',!braided));
-  x+=row(40,'🏷️','A title','People say it after the name: <b style="display:inline">'+n+(titleOf(h)?' '+titleOf(h):'')+'</b>.',STATS.map(k=>act('title:'+k,TITLES[k],h.title===k)).join('')+act('title:none','No title',!TITLES[h.title]));
+  x+=row(40,'🏷️','A title','People say it after the name: <b style="display:inline">'+n+(titleOf(h)?' '+titleOf(h):'')+'</b>.',STATS.map(k=>act('title:'+k,(titleOf(h)===TITLES[k]?'✅ ':'')+TITLES[k],h.title===k)).join('')+act('title:none','No title',!TITLES[h.title]));
   x+=row(45,'🐎','A way of standing',dragon?'Stand still for a moment, and '+n+' lowers the head and rests.':'Stand still for a moment, and '+n+' rests one hind leg, with only the tip of the hoof on the ground. Horses do this when they feel safe.',act('stand',rests?'Stand as before':'Rest like this again',!rests));
   x+=row(50,'🏅','A golden name plate','It hangs at '+n+'\'s own stall in the barn row, by the fence of your ranch.');
   return x;
