@@ -4,9 +4,10 @@
  * horse. Vertex counts, skeleton, clips and tack stay what they were, so everything that
  * rides on a horse keeps working. Horses that only borrow a breed's body (the fantasy
  * ones) keep the body they had: a look belongs to the breed's own key. */
+import {patientFetch} from './patient-fetch.mjs?v=1';
 export const NATIVE_HORSE_LOOK_VERSION='horse-look-3';
 const ROLES=['mane','forelock','tail','lash'];
-export const nativeLookCatalog=()=>fetch(new URL('./models/horse-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+export const nativeLookCatalog=()=>patientFetch(new URL('./models/horse-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
 
 /** One breed's profile with the hand-shaped records in place of the plain ones. */
 export function nativeLookProfile(spec,looks,key=spec?.id){
