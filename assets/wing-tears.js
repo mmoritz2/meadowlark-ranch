@@ -68,19 +68,21 @@ vec4 dhRip(vec2 st,float own,vec2 w,float loose){
  dhLip=0.0;dhRim=1.0;vec4 o=vec4(9.0,0.0,0.0,0.0);int q=int(floor((own-.13)/.19+.5));if(q>${TEAR_PANELS-1}||q<0)return o;int at=(int(vDhWing+.5)*${TEAR_PANELS}+q)*${TEAR_SLOTS*3};
  for(int i=0;i<${TEAR_SLOTS};i++,at+=3){
   vec4 a=dhTear[at];if(a.z<=0.0)break;vec4 m=dhTear[at+1],c=dhTear[at+2];vec2 d=st-a.xy,p=vec2(dot(m.xy,d),dot(m.zw,d));if(abs(p.x)>a.w*1.5+a.z*.35+.10||abs(p.y)>a.z+.10)continue;
-  bool notch=c.x<.5;float px=dot(abs(m.xy),w),y=notch?p.y:abs(p.y),u=clamp(y/a.z,0.0,1.0),over=max(0.0,y-a.z),near=1.0-smoothstep(.0008,.0030,px);
-  float x=p.x-a.z*(c.z*u*u*(notch?1.0:sign(p.y))+.42*dhRag(p.y*21.0,c.y)*(notch?u*(1.6-u):c.x>1.5?.45:1.0-u*.6)),side=x<0.0?0.0:1.0;
+  bool notch=c.x<.5;float px=dot(abs(m.xy),w),y=notch?p.y:abs(p.y),u=clamp(y/a.z,0.0,1.0),over=max(0.0,y-a.z),near=1.0-smoothstep(.0008,.0030,px),mid=1.0-smoothstep(.0030,.0100,px);   // near: threads and fine fray can be seen; mid: the fray can. Farther away an opening is one clean taper, so no dots are left of its thin end
+  float x=p.x-a.z*(c.z*u*u*(notch?1.0:sign(p.y))+(notch?.36:.42)*dhRag(p.y*(notch?15.0:21.0),c.y)*(notch?u*(1.6-u):c.x>1.5?.45:1.0-u*.6)),side=x<0.0?0.0:1.0;
   if(c.x>1.5){                                                                // healed: a ridge that thins out to both ends, the skin beside it drawn in small folds
    float end=1.0-smoothstep(.62,1.0,u),wide=.0078*(.55+.9*(dhRag(p.y*60.0,c.y+7.0)+.5))*sqrt(end)+.0004,far=length(vec2(x,over));o.z=max(o.z,(1.0-smoothstep(wide*.55,wide+px,far))*min(1.0,wide*2.4/max(px,1e-5))*end);
    o.w=max(o.w,exp(-far*42.0)*end*(.5+.5*sin(p.y*330.0+dhRag(p.y*40.0,c.y+side*5.0)*9.0)));continue;}
   // Notch: open like two lips at the hem, one side torn a little further, then narrow and running out to a point. Hole: long, pointed, uneven.
-  float rag=dhRag(p.y*(notch?64.0:44.0),c.y+side*5.0)*(notch?1.0:.62),shape=notch?pow(1.0-u,.80)*(.40+.60*exp(-u*4.6))+.20*smoothstep(.50,.40,u+rag*.12)*(side==c.w?1.0:0.0):pow(max(0.0,1.0-u*u),.85);
-  float half_=a.w*shape*(1.0+1.05*rag*(notch?smoothstep(.02,.34,u):1.0)+(notch?.55*smoothstep(.16,.45,u):.35)*dhRag(p.y*190.0,c.y+side*5.0+11.0)*near);
+  if(!notch){float v=p.y/a.z,v0=.62*c.w-.31+.3*c.z;u=min(1.0,abs(v-v0)/(1.0+(v<v0?v0:-v0)));}                // a hole is widest nearer to one end
+  float torn=side==c.w?1.0:0.0,wild=dhRag(p.y*19.0+side*7.0,c.y+3.0),rag=dhRag(p.y*(notch?47.0:36.0)+wild*3.4,c.y+side*5.0)*mid;
+  float shape=a.w*(notch?pow(1.0-u,.85)*(.50+.50*exp(-u*3.6))+.18*smoothstep(.50,.38,u+wild*.16)*torn:pow(max(0.0,1.0-u*u),.80)*(.72+.42*torn));
+  float half_=shape*(1.0+(notch?1.0:.85)*rag*(notch?smoothstep(.02,.34,u):1.0));if(near>0.0)half_+=min(shape,.010)*(.25+1.7*abs(wild))*dhRag(p.y*97.0+wild*23.0,c.y+side*5.0+11.0)*near*(notch?smoothstep(.10,.40,u):1.0);
   if(!notch)half_*=.45+.55*loose;                                             // in the shut wing the skin hangs slack and a hole draws together to a dark slit
   float steep=0.0;if(notch){float run=a.z*.13+.004,flare=(.007+a.w*.42)*exp(-max(p.y,0.0)/run);half_+=flare;steep=flare/run+a.w/a.z*(1.0-u);half_*=1.0+loose*.16*smoothstep(.05,.14,a.z)*(1.0-u)*sin(dhTime*10.0+c.y+p.y*24.0);}
   float e=over>0.0?length(vec2(x,over)):(abs(x)-half_)/sqrt(1.0+steep*steep);
   if(near>0.0&&e<.004&&over<=0.0){                                             // threads, only before the rider's own eyes: short ones that hang from the edge, a few that still hold
-   float row=p.y*52.0+x*(side*2.0-1.0)*9.0+dhRag(x*90.0+7.0,c.y)*.8,r=dhLot(floor(row),side*3.0+c.y),long_=mix(-.006,.0090,r)*(r>.88?2.4:1.0),thin=.00030*(1.0-.6*clamp(-e/long_,0.0,1.0));
+   float row=p.y*52.0+x*(side*2.0-1.0)*9.0+dhRag(x*90.0+7.0,c.y)*.8,r=dhLot(floor(row),side*3.0+c.y),long_=mix(-.016,.0085,r)*(r>.93?2.6:1.0)*step(.011,a.w)*(notch?step(.22,u):1.0),thin=.00030*(1.0-.6*clamp(-e/long_,0.0,1.0));
    float strand=abs(fract(row)-.5)/52.0-thin;if(-e<long_)e=max(e,mix(-9.0,-strand,step(px,.0011)));}
   e+=px*.5;if(e<o.x){o.x=e;dhLip=notch?(1.0-smoothstep(.0,.95,u))*min(1.0,a.z*7.0):0.0;dhRim=notch?1.0:1.0+.9*smoothstep(.006,.016,a.w);float r=length(vec2(x,y-a.z*.96));o.y=exp(-r*24.0)*smoothstep(.0,.012,r)*dhRag(atan(x,y-a.z*.96)*3.4+20.0,c.y)*2.0;}
  }
@@ -95,9 +97,9 @@ export function tearShadow(THREE,u,noise){
  m.onBeforeCompile=s=>{
   for(const k of ['dhTear','dhTime','dhFold'])s.uniforms[k]=u[k];
   s.vertexShader='attribute vec4 dhPart;varying vec4 vDh;\n'+TEAR_VERTEX+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vDh=vec4(dhPart.x,dhPart.yzw/255.0);'+TEAR_SIDE);
-  // A dot of the sun's picture is two centimetres wide: an opening is drawn no smaller there than it is, and closes in the coarse picture of the distance.
+  // A dot of the sun's picture is two centimetres wide: an opening is drawn a little larger there than it is, because the sun's edge is soft, and closes in the coarse picture of the distance.
   s.fragmentShader='uniform float dhTime,dhFold;varying vec4 vDh;\n'+noise+TEAR_PARS+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
- if(vDh.x>8.5){vec2 st=vDh.zy,w=fwidth(st);if(dhRip(st,vDh.w,max(vec2(0.0),w-.012),1.0-dhFold).x<.003)discard;}`);
+ if(vDh.x>8.5){vec2 st=vDh.zy,w=fwidth(st);if(dhRip(st,vDh.w,max(vec2(0.0),w-.012),1.0-dhFold).x<.007)discard;}`);
  };
  m.customProgramCacheKey=()=>'dragon-wing-shadow-1';return m;
 }
