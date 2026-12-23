@@ -13,6 +13,8 @@ export const HERD=[
  {name:'the pale one',breed:'palomino',body:'#d9b071',mane:'#f4e6c5',lane:.9,gap:2.7,scale:1,seed:3},
  {name:'the old grey',breed:'grey',body:'#a9aeb6',mane:'#5e646d',lane:-1,gap:2.6,scale:1.04,seed:5},
 ];
+/* Long enough for the last horse to find its place at the hay. */
+const LENGTH=37;
 const cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,ease=t=>t*t*(3-2*t);
 export function preload(G){const L=G.horse.worldLOD;for(const b of new Set(HERD.map(h=>h.breed)))try{L?.loadFull?.(b)?.catch?.(()=>{});}catch(e){}}
 export async function createHomecoming({G,T,land,ui,mats,Art,group,posts,words,setDay,onHome,onEnd}){
@@ -35,9 +37,12 @@ export async function createHomecoming({G,T,land,ui,mats,Art,group,posts,words,s
   // 1: the empty road going up into the dark. 2: beside a post while they trot by. 3: over the rider's shoulder.
   if(t<7.2){const k=ease(cl(t/7.2));at(L-7+k*2.2,1.7,1.75-.15*k,eye);at(L-34+k*4,0,2.2,look);return 0;}
   if(t<15.5){const k=cl((t-7.2)/8.3),s=M.watch;at(s,3.9,1.5,eye);const h=lead();look.set(h.x,ground(h.x,h.z)+1.35,h.z);at(s-9,0,1.4,l2);look.lerp(l2,.45);if(k>.62){at(s+7,0,1.35,l2);look.lerp(l2,ease((k-.62)/.38)*.55);}return 1;}
-  const k=ease(cl((t-15.5)/9)),p=P.pos,s=Math.sin(P.heading),c=Math.cos(P.heading),o=M.side||1;eye.set(p.x-s*(4.6-.8*k)-c*2.5*o,ground(p.x,p.z)+2.45,p.z-c*(4.6-.8*k)+s*2.5*o);let mx=0,mz=0;for(const h of herd.horses){mx+=h.x/herd.horses.length;mz+=h.z/herd.horses.length;}look.set(p.x+s*5,ground(p.x,p.z)+1.45,p.z+c*5);l2.set(mx,ground(mx,mz)+1.3,mz);look.lerp(l2,.6);return 2;
+  // 4: the camera draws back and up: the rider in the middle, the herd eating, the lights going up the hill behind them.
+  const p=P.pos,s=Math.sin(P.heading),c=Math.cos(P.heading),o=M.side||1,near=ease(cl((t-15.5)/9)),far=ease(cl((t-24.5)/12)),back=4.7-.9*near+4.2*far,off=2.3*(1-.55*far);
+  eye.set(p.x-s*back-c*off*o,0,p.z-c*back+s*off*o);eye.y=Math.max(ground(p.x,p.z),ground(eye.x,eye.z))+2.4+1.7*far;
+  let mx=0,mz=0;for(const h of herd.horses){mx+=h.x/herd.horses.length;mz+=h.z/herd.horses.length;}const dx=mx-p.x,dz=mz-p.z,d=Math.hypot(dx,dz)||1,q=Math.min(d,14)/d;look.set(p.x+s*5,ground(p.x,p.z)+1.35,p.z+c*5);l2.set(p.x+dx*q,ground(mx,mz)+1.3,p.z+dz*q);look.lerp(l2,.55*(1-far*.6));return 2;
  }
- function camera(){if(!F.running||state==='wait')return false;const cut=shot(F.t);cam.position.copy(eye);cam.lookAt(look);const fov=cut===0?46:cut===1?42:50;if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix();}cutAt=cut;return true;}
+ function camera(){if(!F.running||state==='wait')return false;const cut=shot(F.t);cam.position.copy(eye);cam.lookAt(look);const fov=cut===0?46:cut===1?42:48;if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix();}cutAt=cut;return true;}
  G.on('camera',()=>!gone&&camera());
  function seat(){G.riding?.releaseAll?.();P.pos.set(M.rider.x,0,M.rider.z);P.heading=M.rider.heading;P.speed=0;if('turnSm' in P)P.turnSm=0;P.y=0;}
  function start(){F.running=true;state='wait';F.t=0;clock=0;seat();setDay(F.day);}
@@ -50,7 +55,7 @@ export async function createHomecoming({G,T,land,ui,mats,Art,group,posts,words,s
   if(gone)return;
   if(state==='wait'){clock+=dt;seat();dress(dt,t);if(ready()&&clock>.6||clock>14)begin();return;}
   herd.step(dt,rider());dress(dt,t);hoofs(dt);
-  if(F.running){seat();F.t+=dt;ui.line(F.t<4.4?words.film[0]:F.t>5&&F.t<9.5?words.film[1]:F.t>11&&F.t<16?words.film[2]:'');if(F.t>25)finish();return;}
+  if(F.running){seat();F.t+=dt;ui.line(F.t<4.4?words.film[0]:F.t>5&&F.t<9.5?words.film[1]:F.t>17&&F.t<22?words.film[2]:'');if(F.t>LENGTH)finish();return;}
   // the mare who led them comes to the rider, when all is quiet
   if(herd.arrived()&&!P.onFoot&&Math.abs(P.speed||0)<.3&&Math.hypot(P.pos.x-M.rider.x,P.pos.z-M.rider.z)<16){friend+=dt;if(friend>4||herd.guest){const s=herd.meet(rider(),dt);if(s==='near'&&!F.met){F.met=true;G.sChime?.();ui.card({title:words.friend,lines:[],seconds:6});}}}
   else if(herd.guest)herd.guest.speed*=Math.exp(-dt*4);

@@ -4670,11 +4670,13 @@ for(let i=0;i<44;i++){                                       // stumps: where tr
  while((Math.abs(x)<32&&Math.abs(z)<28)||Math.abs(z-riverZ(x))<8||inCoyote(x,z)||inSnow(x,z)||sceneryArt.containsWaterfall(x,z,1));
  FOLIAGE.stump.push({x,z,s:0.8+Math.random()*0.6,r:Math.random()*Math.PI*2});
 }
+// The open meadow in the crook of the road, where the wild herd eats at the winter feast.
+const hayGlade=(x,z)=>{const t=Math.max(0,Math.min(1,((x+13)*3+z+47)/75));return Math.hypot(x+13-22.5*t,z+47-7.5*t)<8.5;};
 // Cull only random plants/rocks from the authored courier/pasture corridors
 // and pavilion footprint after all placement draws; keep every fixed ranch prop.
 for(const name of ['oak','birch','blossom','pine','snowpine','bush','flowerbush','boulder','stump'])for(let i=FOLIAGE[name].length-1;i>=0;i--){
  const p=FOLIAGE[name][i],ci=colliders.findIndex(c=>c.x===p.x&&c.z===p.z),radius=ci>=0?colliders[ci].r:Math.min(2,p.s||1);
- if(cottonwoodTrackDistance(p.x,p.z)>3.2+radius&&!ranchPastureReserved(p.x,p.z,radius))continue;
+ if(cottonwoodTrackDistance(p.x,p.z)>3.2+radius&&!ranchPastureReserved(p.x,p.z,radius)&&!hayGlade(p.x,p.z))continue;
  if(ci>=0)colliders.splice(ci,1);FOLIAGE[name].splice(i,1);
 }
 const PROP_SRC={};

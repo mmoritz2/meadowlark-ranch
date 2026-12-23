@@ -63,17 +63,28 @@ export function distanceToLine(line,x,z){let best=1e9;for(let i=1;i<line.length;
 /* The place for the hay: an open piece of meadow beside the lower end of the herd's road.
    open(x,z) is 0 where nobody can stand. The herd leaves the road, crosses the grass and
    finds two heaps; the rider waits on the far side and sees them come. */
-export function findMeadow(road,{open=()=>1,heightAt=()=>0,near=[2,-34],from=6,to=44}={}){
+export function findMeadow(road,{open=()=>1,heightAt=()=>0,path=()=>99,near=[2,-34],from=6,to=60}={}){
  const L=lengthOf(road);let best=null;
  for(let back=from;back<=to;back+=3)for(const turn of [.35,.6,.9,1.2,-.35,-.6,-.9,-1.2,0])for(const reach of [9,13,18]){
   const p=along(road,L-back),q=along(road,L-back-3),h=Math.atan2(p.x-q.x,p.z-q.z)+turn,d=[Math.sin(h),Math.cos(h)],E=[p.x+d[0]*reach,p.z+d[1]*reach];
   const C=[E[0]+d[0]*12,E[1]+d[1]*12];let free=0,all=0,bad=false;const y=heightAt(C[0],C[1]);
   for(let r=0;r<=10&&!bad;r+=2.5)for(let a=0;a<(r?14:1);a++){const x=C[0]+Math.cos(a*Math.PI/7)*r,z=C[1]+Math.sin(a*Math.PI/7)*r,o=open(x,z);all++;if(!(o>0)&&r<8.6||Math.abs(heightAt(x,z)-y)>.9+r*.09){bad=true;break;}free+=Math.min(1,o);}
   if(bad)continue;for(let s=2;s<reach;s+=2)if(!(open(p.x+d[0]*s,p.z+d[1]*s)>0)){bad=true;break;}if(bad)continue;
-  for(const s of [-1,1]){const n=[d[1]*s,-d[0]*s],R=[C[0]+d[0]*1.2+n[0]*8,C[1]+d[1]*1.2+n[1]*8];if(!(open(...R)>0))continue;
+  for(const s of [-1,1]){const n=[d[1]*s,-d[0]*s];if(path(E[0]+d[0]*10.5-n[0]*2.4,E[1]+d[1]*10.5-n[1]*2.4)<1.7||path(E[0]+d[0]*16+n[0]*1.6,E[1]+d[1]*16+n[1]*1.6)<1.7)continue;const R=[C[0]+d[0]*1.2+n[0]*8,C[1]+d[1]*1.2+n[1]*8];if(!(open(...R)>0))continue;
    const score=free/all*10-hyp(C[0],C[1],near[0],near[1])*.12-Math.abs(turn)*1.2-reach*.06;if(!best||score>best.score)best={score,back,p,d,n,E,C,R,side:s};}
  }
  if(!best)return null;const {p,d,n,E,C,R}=best,up=Math.min(L-best.back,62),lead=[];for(let s=L-best.back-up;s<=L-best.back-2;s+=2.5){const q=along(road,s);lead.push([q.x,q.z]);}
  const heaps=[{x:E[0]+d[0]*10.5-n[0]*2.4,z:E[1]+d[1]*10.5-n[1]*2.4,r:1.1},{x:E[0]+d[0]*16-n[0]*-1.6,z:E[1]+d[1]*16-n[1]*-1.6,r:1.1}],look=[E[0]+d[0]*5,E[1]+d[1]*5];
  return {road:[...lead,[p.x+d[0]*2,p.z+d[1]*2],E],heaps,rider:{x:R[0],z:R[1],heading:Math.atan2(look[0]-R[0],look[1]-R[1])},centre:C,score:best.score,watch:Math.max(12,up-14),side:best.side};
+}
+/* The place that was looked for by hand: the open meadow in the crook of the road, where the
+   rider sees the lights coming down from the pines. Null when something was built there. */
+export const HAY={leave:[-21,-49],enter:[-12,-48],heaps:[[-6.1,-40.5],[-.9,-47]],rider:[1.6,-42.2],look:[-5.7,-45.3]};
+export function meadowAt(road,{open=()=>1}={},site=HAY){
+ const {leave,enter,heaps,rider,look}=site;for(const [x,z] of [enter,rider,...heaps])if(!(open(x,z)>0))return null;
+ for(let k=1;k<6;k++)if(!(open(leave[0]+(enter[0]-leave[0])*k/6,leave[1]+(enter[1]-leave[1])*k/6)>0)||!(open(enter[0]+(heaps[0][0]-enter[0])*k/8,enter[1]+(heaps[0][1]-enter[1])*k/8)>0))return null;
+ const line=even(road,1),i=nearest(line,...leave);if(hyp(...line[i],...leave)>4)return null;const lead=[];let run=0;
+ for(let k=i-1;k>=0&&run<52;k--){run+=hyp(...line[k],...line[k+1]);if(run>2.5)lead.unshift(line[k]);}
+ if(run<24)return null;const thin=lead.filter((_,k)=>k%3===0||k===lead.length-1),centre=[(heaps[0][0]+heaps[1][0])/2,(heaps[0][1]+heaps[1][1])/2];
+ return {road:[...thin,leave,enter],heaps:heaps.map(h=>({x:h[0],z:h[1],r:1.1})),rider:{x:rider[0],z:rider[1],heading:Math.atan2(look[0]-rider[0],look[1]-rider[1])},centre,score:99,watch:Math.max(12,Math.min(run,52)-14),side:1};
 }

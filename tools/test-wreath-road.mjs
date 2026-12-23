@@ -1,7 +1,7 @@
 /* The winter feast, without a browser: dates, memory, reaching for a post, the road and the herd. */
 import assert from 'node:assert/strict';
 import * as R from '../assets/wreath-road/rules.mjs';
-import {PLAN,roadLines,placePosts,lengthOf,distanceToLine,even,findMeadow} from '../assets/wreath-road/road.mjs';
+import {PLAN,roadLines,placePosts,lengthOf,distanceToLine,even,findMeadow,meadowAt} from '../assets/wreath-road/road.mjs';
 import {createHerd,bodyGap,places} from '../assets/wreath-road/herd.mjs';
 let n=0;const test=(name,fn)=>{fn();n++;console.log('ok',name);};
 const day=(y,m,d,h=12)=>new Date(y,m-1,d,h);
@@ -46,4 +46,9 @@ test('the hay lies on open ground beside the road, and the herd gets there',()=>
   const open=(x,z)=>Math.abs(x)<25.5&&z>-23.5||block.some(b=>Math.hypot(x-b[0],z-b[1])<b[2]+1.2)?0:1,m=findMeadow(road,{open});assert(m,'found');assert(Number.isFinite(m.score),'the places are really compared');for(const h of m.heaps)assert(open(h.x,h.z)>0);assert(open(m.rider.x,m.rider.z)>0);
   const herd=createHerd({road:m.road,heaps:m.heaps,members:HERD,rider:m.rider}),rider={...m.rider,scale:1};let t=0,least=9,person=9;while(!herd.arrived()&&t<140){herd.step(1/30,rider);t+=1/30;for(const a of herd.horses){person=Math.min(person,bodyGap(a,rider));for(const b of herd.horses)if(b.i>a.i)least=Math.min(least,bodyGap(a,b));}}
   assert.equal(herd.horses.length,7);assert(herd.arrived()&&t<100,`arrived ${t.toFixed(0)}`);assert(least>.12,`horses ${least}`);assert(person>.6,`rider ${person}`);console.log('  meadow',m.centre.map(Math.round),t.toFixed(0)+'s',least.toFixed(2),person.toFixed(2));}});
+test('the chosen meadow in the crook of the road',()=>{
+ const lines=roadLines({ground:[[[1,-22],[2,-31],[-14,-41],[-30,-58]]]}),road=[...lines.pines].reverse(),m=meadowAt(road,{});assert(m);assert.equal(meadowAt(road,{open:(x,z)=>Math.hypot(x+7,z+42)<3?0:1}),null);
+ const herd=createHerd({road:m.road,heaps:m.heaps,members:HERD,rider:{...m.rider,scale:1}});assert.equal(herd.horses.length,7);let t=0,least=9,person=9;
+ while(!herd.arrived()&&t<100){herd.step(.05,{...m.rider,scale:1});t+=.05;for(const a of herd.horses){person=Math.min(person,bodyGap(a,{...m.rider,scale:1}));for(const b of herd.horses)if(b.i>a.i)least=Math.min(least,bodyGap(a,b));}}
+ assert(herd.arrived()&&t<70,`arrived ${t}`);assert(least>.12,`horses ${least}`);assert(person>.6,`rider ${person}`);console.log('  chosen',t.toFixed(0)+'s',least.toFixed(2),person.toFixed(2),herd.horses.map(h=>[h.x.toFixed(1),h.z.toFixed(1)].join('/')).join(' '));});
 console.log(n+' checks passed');
