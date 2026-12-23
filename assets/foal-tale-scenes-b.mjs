@@ -31,16 +31,16 @@ export const SCENES_B={
    async high(C){
     const f=C.foal,y=C.floor(33,10),lip=C.ground(45.5,9.6);C.say(W.rain.again);await C.hold('arms',{s:1,back:0,each:(p,dt,h)=>C.hands.want('arms',h?1:0)});C.hands.want('arms');C.sound.call({who:'foal'});f.look(null);f.wings({open:.8});f.walk({x:47.6,z:9.7,speed:8.5});
     C.cam.to(view(()=>({x:C.clamp(f.pos.x-3,27,50),y:Math.max(y+1.1,f.pos.y*.55+y*.45+.6),z:f.pos.z+9.5}),()=>({x:f.pos.x-.6,y:f.pos.y+.9,z:f.pos.z}),50,.015),1.4);await C.until(()=>f.pos.x<48.4,6);
-    const p=f.fly([{x:f.pos.x,y:f.pos.y,z:f.pos.z},{x:44,y:lip+1.4,z:9.7},{x:39.5,y:y+3.6,z:9.4},{x:36,y:y+5.2,z:8.4},{x:34.5,y:y+5.4,z:6.4},{x:36.2,y:y+4.2,z:4.6},{x:38.6,y:y+2.2,z:5.6},{x:39.4,y:y+.05,z:7.4}],{speed:7.4});p.catch?.(()=>{});C.sound.feathers(4,.16);await C.wait(1.5);C.say(W.rain.high,2);await C.until(()=>f.pos.x<36.6,4);
+    const p=f.fly([{x:f.pos.x,y:f.pos.y,z:f.pos.z},{x:44,y:lip+1.4,z:9.7},{x:39.5,y:y+3.6,z:9.4},{x:34.6,y:y+5.2,z:10.4},{x:31,y:y+5.6,z:12.6},{x:28.6,y:y+4.7,z:11.4},{x:30.6,y:y+2.3,z:9.7},{x:33.4,y:y+.05,z:9.9}],{speed:7.4});p.catch?.(()=>{});C.sound.feathers(4,.16);await C.wait(1.5);C.say(W.rain.high,2);await C.until(()=>f.pos.x<36.6,4);
     // the wind turns. It is the wind of the first night.
-    C.hush();C.sound.gust(4.2,.22);C.sky.hold(LIGHT.dusk+.005,5);C.hands.want('arms',0);f.wings({open:1,side:1});C.props.puff('seed',{x:33,y:y+4.5,z:6},{n:60,v:[6,-.6,1.4],spread:3,r:2.4,size:1.5});C.cam.to(view(()=>({x:C.me.x+2.2,y:C.me.y+1.7,z:C.me.z+1.5}),()=>({x:f.pos.x,y:Math.max(y+.2,f.pos.y+.2),z:f.pos.z}),40,.03),1.2);
-    await C.until(()=>f.pos.y<y+.75&&f.pos.x>37.5||!f.flying||f.shown&&f.pos.x>39.2&&f.pos.y<y+1,8);C.sound.splash(1.6);C.props.puff('drop',{x:f.pos.x,y:y+.2,z:f.pos.z},{n:160,v:[.6,4.8,0],spread:3.2,r:.8,size:1.7});for(let i=0;i<4;i++)C.props.ring(f.pos.x,f.pos.z,1.4+i);f.show(false);await C.join(p,3);f.wings(null);
+    C.hush();C.sound.gust(4.2,.22);C.sky.hold(LIGHT.dusk+.005,5);C.hands.want('arms',0);f.wings({open:1,side:1});C.props.puff('seed',{x:28,y:y+5,z:9},{n:60,v:[6,-.6,1.4],spread:3,r:2.4,size:1.5});C.cam.to(view(()=>({x:C.me.x+2.2,y:C.me.y+1.7,z:C.me.z+1.5}),()=>({x:f.pos.x,y:Math.max(y+.2,f.pos.y+.2),z:f.pos.z}),40,.03),1.2);
+    let top=y;await C.until(()=>{top=Math.max(top,f.pos.y);return !f.flying||top>y+3&&f.pos.y<y+.75;},8);C.sound.splash(1.6);C.props.puff('drop',{x:f.pos.x,y:y+.2,z:f.pos.z},{n:160,v:[.6,4.8,0],spread:3.2,r:.8,size:1.7});for(let i=0;i<4;i++)C.props.ring(f.pos.x,f.pos.z,1.4+i);f.show(false);await C.join(p,3);f.wings(null);
     C.cam.to(pair(C,meAt(C),()=>from(me3(C),C.me.heading,1.6,0),{back:2.4,up:1.35,look:1.3,side:1,fov:38}),0);C.hands.want('handUp',.5);await C.wait(1.7);C.hands.want('handUp',0);
     // she comes out on the far side, and is not hurt
-    C.put(f,42.4,9.4,1.5);f.cancel();f.show(true);f.mood({fear:.9,joy:0,tired:.4});f.wings({open:0});f.walk({x:47.2,z:9.1,speed:1.5});C.cam.to(view(()=>({x:C.me.x+3,y:C.me.y+1.9,z:C.me.z+1.4}),()=>({x:f.pos.x,y:f.pos.y+.7,z:f.pos.z}),20,.02),0);await C.until(()=>f.pos.x>46.6,8);await C.wait(.4);f.act('shake');C.props.puff('drop',{x:f.pos.x,y:f.pos.y+.9,z:f.pos.z},{n:50,v:[0,1.2,0],spread:2,r:.3});await C.wait(2.4);f.look(C.head(),1);await C.wait(2.6);f.look(null);f.walk({x:62,z:4,speed:3.4});await C.wait(3.4);
+    C.put(f,41.6,9.6,1.5);f.cancel();f.show(true);f.mood({fear:.9,joy:0,tired:.4});f.wings({open:0});f.walk({x:47.2,z:9.1,speed:1.5});C.cam.to(view(()=>({x:C.me.x+3,y:C.me.y+1.9,z:C.me.z+1.4}),()=>({x:f.pos.x,y:f.pos.y+.7,z:f.pos.z}),20,.02),0);await C.until(()=>f.pos.x>46.6,8);await C.wait(.4);f.act('shake');C.props.puff('drop',{x:f.pos.x,y:f.pos.y+.9,z:f.pos.z},{n:50,v:[0,1.2,0],spread:2,r:.3});await C.wait(2.4);f.look(C.head(),1);await C.wait(2.6);f.look(null);f.walk({x:62,z:4,speed:3.4});await C.wait(3.4);
    },
    async gone(C){
-    const f=C.foal;C.sky.rain(true);C.sound.bed('rain');for(let i=0;i<5;i++)C.wait(i*.5).then(()=>C.props.ring(24.5+i*.9,11-i*.7,1.6)).catch(()=>{});C.cam.to(SCENES_B.rain.back(C),1);C.say(W.rain.gone);await C.wait(3.6);f.show(false);
+    const f=C.foal;C.sky.rain(true);C.sound.bed('rain');for(let i=0;i<5;i++)C.wait(i*.5).then(()=>C.props.ring(33.4+i*.5,9.9-i*.3,1.6)).catch(()=>{});C.cam.to(SCENES_B.rain.back(C),1);C.say(W.rain.gone);await C.wait(3.6);f.show(false);
     // not in the stall, not in the pasture
     await C.dark(()=>{C.props.strawHeap(STALL.x,STALL.z,1.25,.14,'bedding');C.cam.to(view(()=>({...inStall(.3,3.9),y:C.ground(STALL.x,STALL.z)+1.35}),()=>({...inStall(0,0),y:C.ground(STALL.x,STALL.z)+.7}),46),0);});await C.wait(2.4);
     await C.dark(()=>C.cam.to(view(()=>({x:-63,y:C.ground(-63,-3)+1.7,z:-1}),()=>({x:-48,y:C.ground(-48,-20)+.6,z:-20}),52),0));await C.wait(2.4);
@@ -49,9 +49,10 @@ export const SCENES_B={
    async search(C){
     const f=C.foal;C.say(W.rain.where,6);C.moving(true);await SCENES_B.rain.away(C,f);let t=0,lamp=null,told=false;C.ui.scene(true,false);
     // no light, no arrow. After half a minute Rook lifts his lantern by the lake.
-    const road=[[17,12.6],[15.6,18],[20,23.4],[27,25.4],[P.seat.x,P.seat.z]];let k=0;
-    await C.until(dt=>{t+=dt;const d=E(C.me,P.seat);if(k<4&&E(C.me,{x:road[k][0],z:road[k][1]})<2.5)k++;if(d<8)k=4;C.api.secret={x:road[k][0],z:road[k][1]};
-     if(!lamp&&t>30){lamp=true;const q=P.rook;C.person('rook',q.x,q.z,toward(q,C.me));C.props.lantern(q.x+.35,q.z-.2,C.ground(q.x,q.z)+1.55);C.props.beacon({x:q.x+.35,z:q.z-.2});C.say(W.rain.lamp,5);C.way(P.seat);}
+    const road=[...P.search.slice(1).map(p=>[p.x,p.z]),[P.seat.x,P.seat.z]],last=road.length-1;let k=0;
+    await C.until(dt=>{t+=dt;const d=E(C.me,P.seat);for(let i=last-1;i>=k;i--)if(E(C.me,{x:road[i][0],z:road[i][1]})<3){k=i+1;break;}if(d<8)k=last;C.api.secret={x:road[k][0],z:road[k][1]};
+     if(!lamp&&t>30){lamp=true;const q=P.rook;C.person('rook',q.x,q.z,toward(q,C.me));C.props.lantern(q.x+.35,q.z-.2,C.ground(q.x,q.z)+1.55);C.props.beacon({x:q.x+.35,z:q.z-.2});C.say(W.rain.lamp,5);}
+     if(lamp)C.way({x:road[k][0],z:road[k][1]});
      if(!told&&d<6.5){told=true;C.props.wool(P.reeds.x+.75,C.ground(P.reeds.x,P.reeds.z)+1.05,P.reeds.z+.75,{blue:'#3d6fb4',red:'#b5342e',yellow:'#e0b23c',green:'#4d8a4f'}[C.tale.scarf||'blue']);C.say(W.rain.wool,4);}
      return d<(C.me.foot?1.9:3);});
     C.api.secret=null;C.way(null);C.props.beacon(null);C.moving(false);

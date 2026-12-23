@@ -54,14 +54,14 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   reset(){held=null;if(wet)sky.rain(false);}
  };})();
  // ---- the camera, only while a scene asks for it
- const cam=(()=>{let shot=null,k=1,len=1,fromEye=V(),fromAt=V(),eye=V(),at=V(),fov=55,fromFov=55,out=false,raw=false,live=false,fresh=true;const base={eye:V(),at:V(),fov:55},dir=V(),o={eye:V(),at:V(),fov:50};
+ const cam=(()=>{let shot=null,k=1,len=1,fromEye=V(),fromAt=V(),eye=V(),at=V(),fov=55,fromFov=55,out=false,raw=false,live=false,fresh=true;const base={eye:V(),at:V(),fov:55},dir=V(),seen=V(),o={eye:V(),at:V(),fov:50};
   G.on('camera',c=>{
    const C=G.camera;if(!shot&&!out){live=false;return false;}const cl=document.body?.classList;if(cl?.contains('se-ov-open')||cl?.contains('fpv')||G.photoPause)return false;
    base.eye.copy(C.position);C.getWorldDirection(dir);base.at.copy(C.position).addScaledVector(dir,5);base.fov=55;
    if(!live){eye.copy(base.eye);at.copy(base.at);fov=C.fov;fromEye.copy(eye);fromAt.copy(at);fromFov=fov;live=true;if(len<.02)k=1;}
    const dt=Math.min(c?.dt||.016,.1);k=Math.min(1,k+dt/Math.max(.001,len));let target=base;if(shot){o.fov=46;const r=shot(clock,o)||o;target=r;}
    const e=smooth(k);eye.lerpVectors(fromEye,target.eye,e);at.lerpVectors(fromAt,target.at,e);fov=mix(fromFov,target.fov||50,e);
-   if(shot&&!raw&&!inside(at.x,at.z)&&!inside(eye.x,eye.z)){try{W.followCamera?.resolve?.(at,eye,eye);}catch(x){}}
+   if(shot&&!raw&&!inside(at.x,at.z)&&!inside(eye.x,eye.z)){try{seen.copy(at);seen.y=Math.max(at.y,floor(at.x,at.z)+.35);W.followCamera?.resolve?.(seen,eye,eye);}catch(x){}}
    const low=floor(eye.x,eye.z)+.16;if(shot&&eye.y<low&&!raw)eye.y=low;
    C.position.copy(eye);C.lookAt(at);if(Math.abs(C.fov-fov)>.02){C.fov=fov;C.updateProjectionMatrix();}
    if(out&&k>=1){out=false;live=false;if(C.fov!==55){C.fov=55;C.updateProjectionMatrix();}}
