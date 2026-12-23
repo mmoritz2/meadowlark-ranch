@@ -12,8 +12,9 @@
      outgoing(topic,object) -> {topic,data} or null        incoming(topic,object) -> object or null
 
    ctx: {id(), name(), blocked(name,id), words, now(), riders}. No page, no network: runs in node.
-   riders (assets/rider-names.mjs) keeps two riders with the same name apart: shown(id,name), idOf(shown),
-   baseOf(shown). Without it every rider simply has her name. */
+   riders (assets/rider-names.mjs) keeps two riders with the same name apart: shown(id,name) for what a rider says
+   now, known(id,name) for what the server kept or others say about her, idOf(shown), baseOf(shown). Without it every
+   rider simply has her name. */
 import {publicName} from './safe-names.mjs?v=safe-chat-2';
 import {phraseText,phraseNumber,noticeText,noticeNumber,mottoText,mottoNumber,RIDE_NAMES,RIDE_NOTES} from './phrases.mjs?v=safe-chat-2';
 
@@ -63,14 +64,14 @@ export function createWords(now=Date.now){
  }
  const has=(kind,v)=>find(kind,v)!==undefined,label=(kind,k)=>find(kind,k)||'';
  add('ride',RIDE_NAMES);add('note',RIDE_NOTES);
- return {add,has,label,list:kind=>[...rows(kind)]};
+ return {add,has,label,list:kind=>[...rows(kind)],all:()=>Object.keys(from).flatMap(kind=>[...rows(kind)])};
 }
 
 const SIGN_OUT={'joined the club! 🐴':{k:'join'}};    // the one fixed sentence an older game says by itself
 export function createSafeWire(ctx){
  const W=ctx.words,now=ctx.now||Date.now;
  const mine=()=>publicName(ctx.name()),riders=ctx.riders;
- const shown=(n,id)=>riders&&id!==undefined&&id!==ctx.id()?riders.shown(id,n):n;      // on this screen: "Luna", and "Luna 2" for the next one
+ const shown=(n,id,live=false)=>riders&&id!==undefined&&id!==ctx.id()?live?riders.shown(id,n):riders.known(id,n):n;      // on this screen: "Luna", and "Luna 2" for the next one
  const lines=new Map();                               // who said how much lately: a flood of phrases is noise
  function tooMany(id){const t=now(),a=(lines.get(id)||[]).filter(x=>t-x<10000);a.push(t);lines.set(id,a);if(lines.size>200)lines.delete(lines.keys().next().value);return a.length>8;}
 
@@ -291,15 +292,20 @@ export function createSafeWire(ctx){
  /* The server keeps the last row of each topic. Before, that topic was a name alone; now the id stands behind it.
     Once a rider's new row is here, what the server still keeps under her bare name is old news. */
  const NAMED=new Set(['lb','coop','ranch']),fresh=new Set();
+ const rowOf=(name,id)=>name.replace(/ /g,'_')+'~'+id;
  function olderRow(R,id){
-  const key=R.p.slice(1,R.n-1).join('/')+'|'+id;
-  if(R.p[R.n-1].endsWith('~'+id)){if(fresh.size>4000)fresh.clear();fresh.add(key);return false;}
-  return fresh.has(key);
+  const key=R.p.slice(1,R.n-1).join('/')+'|'+id,last=R.p[R.n-1],base=riders?.baseOf(riders.nameOf(id));
+  if(last.endsWith('~'+id)&&(!base||last===rowOf(base,id))){if(fresh.size>4000)fresh.clear();fresh.add(key);return false;}
+  return fresh.has(key);                                                         // under her bare name, or under a name she had before
  }
+ /* A rider who picks another name writes new rows. Her own old ones are taken off the server: at once when this game
+    wrote them, and otherwise when they come back to her at the next connect. */
+ const LIVE=new Set(['pos','chat','party','loc']);                                // what a rider says now. Everything else may be a kept row
+ function leftover(topic){const R=route(topic),last=R?.p[R.n-1];return !!R&&NAMED.has(R.kind)&&last.endsWith('~'+ctx.id())&&last!==rowOf(mine(),ctx.id());}
  /* The last part of some topics is my own name, and a topic is as public as what is in it. */
  function safeTopic(R){
   const {p,kind,n}=R,last=n-1;
-  if(NAMED.has(kind))p[last]=mine().replace(/ /g,'_')+'~'+ctx.id();              // with her id: two friends of one name do not write over each other
+  if(NAMED.has(kind))p[last]=rowOf(mine(),ctx.id());                             // with her id: two friends of one name do not write over each other
   return p.every(x=>x&&!/[+#]/.test(x))?p.join('/'):null;
  }
  function outgoing(topic,m){
@@ -315,7 +321,7 @@ export function createSafeWire(ctx){
   const last=R.p[R.n-1],raw=m.n??(['lb','coop','ranch','photo'].includes(R.kind)?last.replace(/_/g,' '):'Rider');
   const id=m.id===undefined?undefined:ident(String(m.id),64);if(m.id!==undefined&&id===undefined)return null;
   if(NAMED.has(R.kind)&&id!==undefined&&olderRow(R,id))return null;
-  const n=R.room==='clubs'?publicName(raw):shown(publicName(raw),id);
+  const n=R.room==='clubs'?publicName(raw):shown(publicName(raw),id,LIVE.has(R.kind));
   if(ctx.blocked(n,id)&&!(QUIET.has(R.kind)||R.room==='clubs'||HEAVY.has(R.kind)))return null;
   const o=build(R,m,kit('in'));if(!o)return null;
   if(id!==undefined)o.id=id;
@@ -327,11 +333,17 @@ export function createSafeWire(ctx){
  /* Put this gate in front of any client: whatever the rest of the game hands it, only checked messages leave. */
  function client(raw){
   if(!raw||typeof raw!=='object')return raw;
+  const rows=new Map(),clear=(t,topic)=>t.publish(topic,'',{retain:true});            // an empty row takes the kept one away
   return new Proxy(raw,{get(t,k){
-   if(k==='publish')return (topic,payload,...rest)=>{let m=null;try{m=JSON.parse(String(payload));}catch(e){}const safe=outgoing(topic,m);return safe?t.publish(safe.topic,JSON.stringify(safe.data),...rest):undefined;};
+   if(k==='publish')return (topic,payload,...rest)=>{
+    if(payload==='')return leftover(topic)?clear(t,topic):undefined;
+    let m=null;try{m=JSON.parse(String(payload));}catch(e){}const safe=outgoing(topic,m);if(!safe)return undefined;
+    const sent=t.publish(safe.topic,JSON.stringify(safe.data),...rest),key=safe.topic.slice(0,safe.topic.lastIndexOf('/')),old=rows.get(key);
+    if(rest[0]?.retain&&NAMED.has(safe.topic.split('/')[2])){rows.set(key,safe.topic);if(old&&old!==safe.topic)clear(t,old);}
+    return sent;};
    if(k==='subscribe')return (topic,...rest)=>mayListen(topic)?t.subscribe(topic,...rest):undefined;
    const v=t[k];return typeof v==='function'?v.bind(t):v;
   }});
  }
- return {outgoing,incoming,line,client,mayListen,publicMe:mine};
+ return {outgoing,incoming,line,client,mayListen,leftover,publicMe:mine};
 }

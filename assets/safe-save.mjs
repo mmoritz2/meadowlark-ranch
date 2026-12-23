@@ -9,7 +9,7 @@
    Works on the plain save object. No page, no storage of its own. */
 import {publicName,isPublicName} from './safe-names.mjs?v=safe-chat-2';
 import {phraseNumber,noticeNumber,mottoNumber,RIDE_NAMES,RIDE_NOTES} from './phrases.mjs?v=safe-chat-2';
-import {isShownName,tidyRiderNames} from './rider-names.mjs?v=safe-chat-3';
+import {isShownName,tidyRiderNames} from './rider-names.mjs?v=safe-chat-4';
 import {CLOSED_ROOM as PUBLIC_ROOM,isClosedRoom} from './club-code.mjs?v=safe-chat-3';
 
 const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v);

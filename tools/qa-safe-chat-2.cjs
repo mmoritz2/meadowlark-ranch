@@ -1,6 +1,7 @@
 /* The second round of the safe chat, in the real page: a ranch from outside, the newest chat line, the talk button of a
-   phone, club codes, an invite link that asks first, and two friends with the same name. The message server is a
-   stand-in put into the page before the game loads, and every WebSocket is refused. All riders are made up.
+   phone, club codes, an invite link that asks first, two friends with the same name, and a friend with a new name. The
+   message server is a stand-in put into the page before the game loads, and every WebSocket is refused. All riders are
+   made up.
    QA_PORT=8468 QA_OUT=folder [QA_PART=desk|ranch|phone] node tools/qa-safe-chat-2.cjs */
 const QA=require('./qa-platform.cjs'),fs=require('node:fs'),path=require('node:path');
 const out=process.env.QA_OUT||path.join(require('node:os').tmpdir(),'safe-chat-2'),part=process.env.QA_PART||'all';
@@ -11,6 +12,21 @@ const ranch=(o={})=>({v:2,pid:'MR-QAWILLOW',ranchName:'Willow Ranch',playerName:
 const BAD='call me 0612345678 <img src=x onerror=alert(1)>';
 const evil=()=>ranch({safeNames:1,pid:BAD,playerName:BAD,ranchName:BAD,coins:99999,horses:[horse(1,BAD),horse(2,'Clover')],club:'mr-stranger-1',clubPriv:'mr-stranger-1',ridingClub:'mr-stranger-1',friends:{Tom:1},blocked:{},inbox:[{id:'hello-1',t:Date.now(),from:BAD,title:BAD,body:BAD,r:{c:50},claimed:false}],
  clubNotice:{t:BAD,by:BAD,at:Date.now()},chatLog:[{n:BAD,t:BAD,at:Date.now()}]});
+/* A stranger's ranch in which every text and every place holds words that look like an id. Names are left out of it: each
+   horse has a breed of the game, all of them, and one breed that does not exist. */
+let nth=0;const mark=()=>['write-me:come-to-mr-evil-1','come-to-my-club-mr-evil-2','callme/mr-evil|3'][nth++%3]+nth;
+function poison(v,top){
+ if(typeof v==='string')return mark();if(Array.isArray(v))return v.map(x=>poison(x));if(!v||typeof v!=='object')return v;
+ const o={},first=Object.keys(v)[0];for(const k of Object.keys(v))o[k]=poison(v[k]);if(first!==undefined&&!top)o[mark()]=JSON.parse(JSON.stringify(v[first]));return o;
+}
+function strange(from,breeds){
+ const s=JSON.parse(JSON.stringify(from)),w=()=>'x';
+ Object.assign(s,{photoHist:[{week:w(),place:w(),theme:w(),score:88}],lbLast:{week:w(),prizes:[{ev:w(),name:w(),place:1,tier:w(),g:1}],claimed:false},house:{id:w(),key:w(),pts:4,seen:0,posts:{a:w()}},companion:w(),whistleHorse:w(),petList:[w(),w()],bottles:[w()],lastRun:{ev:w(),name:w(),t:3,place:w()},
+  quests:[{type:w(),goal:3,label:w(),prog:0,r:{c:3}}],pass:{pts:30,key:w(),claims:{},gold:{}},decor:[{id:w(),t:w(),x:12,z:14,ry:0}],tack:[{id:w(),slot:w(),rarity:w(),name:w(),bonus:{speed:2},lvl:1,set:w(),primary:w(),secondary:w()}],ribbons:{a:3},bestTimes:{a:9},flags:{a:1},prestige:{pts:900,title:w(),tints:[w()]}});
+ s.lad={...s.lad,titles:[w()],champion:{season:w(),place:w(),t:3,score:1,at:1}};
+ s.horses=[...breeds.map((b,i)=>horse(i+1,'Mijn '+i,{breed:b})),horse(breeds.length+1,'Write me',{breed:'x'})].map((h,i)=>({...h,coat:i%2?w():undefined,variant:w(),mark:w(),mark2:w(),pers:w(),sex:w(),src:w(),traits:[w()],trait:{id:w(),lvl:2},fav:w(),lineage:{sireName:w(),damName:w(),sire:1,dam:2},gear:{saddle:w()}}));
+ const e=poison(s,true);e.v=2;e.horses.forEach((h,i)=>{if(i<breeds.length)h.breed=breeds[i];h.name=s.horses[i].name;});return e;
+}
 const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
@@ -18,15 +34,18 @@ const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
  const check=(v,label,more)=>{checks.push(!!v);console.log('['+((Date.now()-T0)/1000|0)+'s] '+(v?'ok   ':'FAIL ')+label+(v||more===undefined?'':'  '+JSON.stringify(more).slice(0,900)));};
  async function open(options,save,query){
   const ctx=await browser.newContext(options),page=await ctx.newPage();
-  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/favicon|ERR_|status of 404/.test(m.text()))errors.push(m.text());});page.on('dialog',d=>{asked.push(d.message());d.accept();});
+  const at=()=>'['+((Date.now()-T0)/1000|0)+'s] ';page.on('pageerror',e=>errors.push(at()+e.message));page.on('console',m=>{if(m.type()==='error'&&!/favicon|ERR_|status of 404/.test(m.text()))errors.push(at()+m.text());});page.on('dialog',d=>{asked.push(d.message());d.accept();});
   await page.routeWebSocket('**',ws=>ws.close());
   await page.addInitScript(([KEY,save])=>{
    /* The game drops its address line when a ranch is loaded. The test keeps its own mark there, or it could not look inside. */
    const put=history.replaceState.bind(history);history.replaceState=(a,b,u)=>put(a,b,u===location.pathname?u+'?qa=safe-chat-2':u);if(!location.search.includes('qa'))put(null,'',location.pathname+'?qa=safe-chat-2');
    if(!localStorage.getItem('qaSeed')){localStorage.setItem('qaSeed','1');localStorage.setItem(KEY,save);}
    const fits=(f,t)=>{f=f.split('/');t=t.split('/');for(let i=0;i<f.length;i++){if(f[i]==='#')return true;if(t[i]===undefined||(f[i]!=='+'&&f[i]!==t[i]))return false;}return f.length===t.length;};
+   const kept=window.__kept={};                                                   // topic -> the last row, as the real server keeps it
    const B=window.__broker={sent:[],filters:[],say(topic,m){const p=JSON.stringify(m);if(B.filters.some(f=>fits(f,topic)))B.hear?.(topic,{toString:()=>p});}};
-   window.mqtt={connect(){B.filters=[];const on={},c={connected:false,on(k,f){on[k]=f;return c;},subscribe(f){B.filters.push(...[].concat(f));},publish(t,p){B.sent.push({topic:t,m:JSON.parse(p)});},end(){c.connected=false;}};B.hear=(t,p)=>on.message&&on.message(t,p);setTimeout(()=>{c.connected=true;on.connect&&on.connect();},50);return c;}};
+   window.mqtt={connect(){B.filters=[];const on={},c={connected:false,on(k,f){on[k]=f;return c;},subscribe(f){const add=[].concat(f);B.filters.push(...add);setTimeout(()=>{if(c.connected)for(const [t,m] of Object.entries(kept))if(add.some(f=>fits(f,t)))B.hear?.(t,{toString:()=>JSON.stringify(m)});},20);},
+     publish(t,p,o){const m=p===''?null:JSON.parse(p);B.sent.push({topic:t,m:m||{}});if(o?.retain){if(m)kept[t]=m;else delete kept[t];}},end(){c.connected=false;}};
+    B.drop=()=>{c.connected=false;B.filters=[];on.close&&on.close();};B.back=()=>{c.connected=true;on.connect&&on.connect();};B.hear=(t,p)=>on.message&&on.message(t,p);setTimeout(()=>{c.connected=true;on.connect&&on.connect();},50);return c;}};
    /* Made-up riders who stay beside the player for as long as they are in the list. */
    const R=window.__riders={};setInterval(()=>{const G=window.__features,c=G?.net?.net?.club,p=G?.horse?.player?.pos;if(!c||!p)return;const h=G.horse.player.h??G.horse.player.heading??0;for(const [id,r] of Object.entries(R))B.say('srf1/'+c+'/pos',{id,n:r.n,x:p.x+r.x,z:p.z+r.z,h,sp:0,b:'bay',hn:'Comet'});},400);
    window.__line=(id,n,ph)=>B.say('srf1/'+__features.net.net.club+'/chat',{id,n,t:'',ph,mid:id+Math.random(),at:Date.now()});
@@ -77,6 +96,25 @@ const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
     await page.locator('#chatBar [data-care="unblock"][data-name="Luna 2"]').click();await wait(1200);now=await ev(()=>Object.values(__features.net.remotes).map(r=>r.name).sort());check(now.join()==='Luna,Luna 2','Unblocked, she is back under her own name',now);await ev(()=>__features.phraseBar.close());
     await ev(()=>{__riders.pluna1.n='Comet';});await wait(1500);now=await ev(()=>Object.values(__features.net.remotes).map(r=>r.name).sort());check(now.join()==='Comet,Luna 2','When one picks another name, the other keeps hers',now);
    });
+   await step(P,'a new name',async()=>{                                                // a friend picks another name, and the server keeps her rows from before
+    await ev(()=>{for(const k of Object.keys(__riders))delete __riders[k];const c=__features.net.net.club;
+     window.__calls=[];const t=document.getElementById('toasts');new MutationObserver(()=>{const x=(t.textContent.match(/Your friend .* is called .* now/)||[])[0];if(x&&__calls.at(-1)!==x)__calls.push(x);}).observe(t,{childList:true,characterData:true,subtree:true,attributes:true});
+     window.__names=[];setInterval(()=>{const n=__features.net.remotes.pstar?.name;if(n&&__names.at(-1)!==n)__names.push(n);},60);
+     window.__rows=n=>{for(const k of ['dist','jumps','wins','tame'])__kept['srf1/'+c+'/lb/'+k+'/'+n+'~pstar']={id:'pstar',n,v:98765};__kept['srf1/'+c+'/ranch/'+n+'~pstar']={id:'pstar',n,pts:3,lk:0,rn:'Meadowlark Ranch',d:[]};};
+     __rows('Star');__riders.pstar={n:'Star',x:2.6,z:-5};});
+    const again=async()=>{await ev(()=>{__broker.drop();});await wait(700);await ev(()=>__broker.back());await wait(2600);},state=()=>ev(()=>({names:__names,calls:__calls,friends:Object.keys(__features.save.fresh().friends),book:__features.net.riderNames.nameOf('pstar')}));
+    await again();let v=await state();check(v.names.join()==='Star'&&!v.calls.length&&v.friends.includes('Star'),'A friend is here, with her rows on the server',v);
+    await ev(()=>{__rows('Copper');__riders.pstar.n='Copper';});await page.waitForFunction(()=>__calls.length,null,{timeout:40000}).catch(()=>{});await shot('H-new-name-computer');v=await state();
+    check(v.names.join()==='Star,Copper'&&v.calls.join()==='Your friend Star is called Copper now'&&v.friends.includes('Copper')&&!v.friends.includes('Star'),'She picks a new name: said once, and the friendship goes along',v);
+    for(let i=0;i<4;i++)await again();v=await state();const rows=await ev(()=>Object.keys(__kept).filter(k=>k.includes('Star~pstar')).length);
+    check(rows===5&&v.names.join()==='Star,Copper'&&v.calls.length===1&&v.friends.includes('Copper')&&v.book==='Copper','Four more connects with her old rows still there: she stays Copper, and nothing is said again',{...v,rows});
+    await ev(()=>__features.ui.openLB());await wait(500);const board=await ev(()=>document.getElementById('lbPanel').innerText),rowsOf=n=>board.split('\n').filter(l=>l.trim()===n).length;await shot('H-board-computer');check(rowsOf('Copper')>1&&!rowsOf('Star'),'On the boards she stands once, under her new name',{copper:rowsOf('Copper'),star:rowsOf('Star'),board:board.slice(0,300)});await P.calm();
+    await ev(()=>{__calls.length=0;});await page.reload({timeout:300000});await P.ready();await P.on();                       // the next day: only the rows are there, then she rides in
+    await ev(()=>{const c=__features.net.net.club;for(const n of ['Copper','Star']){for(const k of ['dist','jumps','wins','tame'])__broker.say('srf1/'+c+'/lb/'+k+'/'+n+'~pstar',{id:'pstar',n,v:4321});__broker.say('srf1/'+c+'/ranch/'+n+'~pstar',{id:'pstar',n,pts:3,lk:0,rn:'Meadowlark Ranch',d:[]});}
+     window.__names=[];window.__said=[];setInterval(()=>{const n=__features.net.remotes.pstar?.name;if(n&&__names.at(-1)!==n)__names.push(n);const x=(document.getElementById('toasts').textContent.match(/is called .* now/)||[])[0];if(x)__said.push(x);},60);__riders.pstar={n:'Copper',x:2.6,z:-5};});
+    await wait(6000);v=await ev(()=>({names:__names,said:__said,friends:Object.keys(__features.save.fresh().friends)}));check(v.names.join()==='Copper'&&!v.said.length&&v.friends.includes('Copper'),'The next day she is Copper from the first moment',v);await shot('H-next-day-computer');
+    await ev(()=>{delete __riders.pstar;});await wait(500);
+   });
    await step(P,'lines',async()=>{                                                     // B
     const look=()=>ev(()=>{const f=document.getElementById('chatFeed'),b=f.getBoundingClientRect(),l=f.lastElementChild?.getBoundingClientRect();return {n:f.children.length,top:Math.round(f.scrollTop),end:Math.round(f.scrollHeight-f.clientHeight),last:f.lastElementChild?.textContent,seen:!!l&&l.bottom<=b.bottom+3&&l.top>=b.top-3,over:f.scrollHeight>f.clientHeight};});
     for(let i=0;i<26;i++){await ev(([i,n])=>__line('pf'+i,n,1+i%7),[i,NICE[i%NICE.length]]);await wait(30);}await wait(300);let a=await look();await shot('B-newest-computer');check(a.over&&a.seen&&a.end-a.top<4,'After 26 lines the newest one is in sight',a);
@@ -98,11 +136,30 @@ const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
     const offer=await P.askText();await shot('A-loaded-computer');const s=await P.save(),all=JSON.stringify(s);
     check(s.coins>=99999&&s.horses.length===2&&s.horses[1].name==='Clover','The horses and coins of the code are here',{coins:s.coins,h:s.horses.map(h=>h.name)});
     check(!/0612|onerror|call me/i.test(all)&&s.pid===mine.pid&&s.playerName==='Willow'&&s.club==='mr-willow-1'&&s.ridingClub==='mr-willow-1'&&s.friends.Star&&!s.friends.Tom&&!/stranger/.test(all),'Not one word of the maker, no club, friend or name of hers',{pid:s.pid,name:s.playerName,club:s.club,friends:s.friends,ranch:s.ranchName});
-    const letter=(s.inbox||[]).find(x=>x.id==='hello-1');check(letter&&letter.title==='A parcel for the ranch'&&letter.body===''&&letter.r.c===50,'The letter keeps its parcel and loses its words',letter);
+    const letter=(s.inbox||[]).find(x=>x.title==='A parcel for the ranch');check(letter&&!/hello/.test(letter.id)&&letter.body===''&&letter.r.c===50,'The letter keeps its parcel and loses its words',letter);
     check(/Bring my ranch back/i.test(offer)&&offer.includes('3 horses and '+mine.coins.toLocaleString('en-US')+' coins'),'She can have her own ranch back at once',offer);await P.no();await wait(300);
     await ev(()=>{const G=__features;G.ui.open('settingsPanel');});await wait(400);await page.locator('#keptRanches').scrollIntoViewIfNeeded().catch(()=>{});if(!await page.locator('#keptRanches').isVisible().catch(()=>false)){await page.locator('#settingsPanel [data-fx$=":account"],#settingsPanel [data-fx*="account"]').first().click();await wait(300);await page.locator('#keptRanches').scrollIntoViewIfNeeded();}await shot('A-settings-computer');
     await page.locator('#keptRanches button').first().click();await wait(300);await shot('A-bring-back-computer');await Promise.all([page.waitForEvent('load',{timeout:300000}),P.yes()]);await P.ready();await wait(3500);
     const back=await P.save();check(JSON.stringify(back.horses.map(h=>[h.name,h.level,h.breed]))===JSON.stringify(mine.horses.map(h=>[h.name,h.level,h.breed]))&&back.coins>=2750&&back.coins<9999&&back.pid===mine.pid&&back.club===mine.club&&!await P.askText(),'Her own ranch is back, horses and coins and club',{h:back.horses.map(h=>h.name),coins:back.coins});
+   });
+   await step(P,'a ranch full of words',async()=>{                                     // every text and every place in it is an attempt; every breed is real
+    const breeds=await ev(()=>__features.tables.BREEDS3.map(b=>b[0])),from=await P.save(),e=strange(from,breeds),planted=JSON.stringify(e).split('mr-evil').length-1;
+    await P.ctx.addInitScript(()=>{const hit=window.__evil=new Set(),bad=/evil|callme|write-me|come-to/i,f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...r){if(bad.test(t))hit.add('drawn: '+t);return f.call(this,t,...r);};
+     setInterval(()=>{if(!document.body)return;const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);while(w.nextNode()){const n=w.currentNode;if(n.nodeType===3){if(bad.test(n.data)&&!/SCRIPT|STYLE/.test(n.parentElement?.tagName))hit.add((n.parentElement?.closest('[id]')?.id||'')+': '+n.data.trim().slice(0,90));}else for(const a of n.attributes)if(bad.test(a.value))hit.add(a.name+': '+a.value.slice(0,90));}},250);});
+    await ev(b=>__features.account.importBlob(b),code(e));await Promise.all([page.waitForEvent('load',{timeout:300000}),P.yes()]);await P.ready();await page.waitForSelector('#askFirst',{timeout:30000});await P.no();
+    const s=await P.save(),here=s.horses.map(h=>h.breed),lost=breeds.filter((b,i)=>here[i]!==b);
+    check(breeds.length>90&&s.horses.length===breeds.length+1&&!lost.length&&breeds.includes(here.at(-1)),'All '+breeds.length+' breeds of the game come in as what they are',{lost,last:here.at(-1),n:here.length});
+    check(planted>900&&!/evil|callme|write-me|come-to/i.test(JSON.stringify(s)),'None of the '+planted+' planted texts is in the save',(JSON.stringify(s).match(/.{60}(evil|callme|write-me|come-to).{30}/gi)||[]).slice(0,5));
+    const opened=await ev(async()=>{const G=__features,w=n=>new Promise(r=>setTimeout(r,n)),log=[];let tabs=0;
+     const walk=async root=>{for(let i=0;i<30;i++){const b=[...root.querySelectorAll('button,[role=tab]')].find(b=>b.getClientRects().length&&!b.dataset.qa&&/tab/i.test((b.dataset.fx||'')+(b.getAttribute('role')||'')+b.className+(b.dataset.tab||'')+(b.dataset.chub||'')));if(!b)break;b.dataset.qa=1;tabs++;try{b.click();}catch(e){log.push(e.message);}await w(300);}};
+     const ids=[...new Set([...Object.keys(G.ui.defs||{}),...[...document.querySelectorAll('[id$=Panel],[id$=panel]')].map(e=>e.id)])];
+     for(const id of ids){try{G.ui.open(id);}catch(e){log.push(id+': '+e.message);continue;}await w(320);const p=document.getElementById(id);if(p)await walk(p);}G.hidePanels?.();
+     for(const f of ['openShop','openCare','openEvents','openStable','openQuests','openOnline','openLB','openBuild']){try{G.ui[f]();await w(320);const p=[...document.querySelectorAll('[id$=Panel]')].find(e=>e.getClientRects().length);if(p)await walk(p);}catch(e){log.push(f+': '+e.message);}G.hidePanels?.();}
+     for(const t of ['home','rally','activities','friends','rewards','earn','rankings','members','manage','join','chat']){G.clubHub.open(t);await w(320);}G.clubHub.close();return {panels:ids.length,tabs,log};});
+    const seen=await ev(()=>[...__evil]);check(opened.panels>15&&opened.tabs>40&&!opened.log.length&&!seen.length,'Every panel and tab opened ('+opened.panels+' and '+opened.tabs+'): not one of those words is on the screen',{seen:seen.slice(0,12),log:opened.log});
+    for(const [name,f] of [['sheet',()=>__features.ui.open('sheetPanel')],['stable',()=>__features.ui.openStable()],['season',()=>__features.ui.open('seasonPanel')],['boards',()=>__features.ui.openLB()]]){await P.calm();await ev(f);await wait(700);await shot('I-strange-'+name+'-computer');}await P.calm();
+    await ev(()=>__features.ui.open('settingsPanel'));await wait(400);if(!await page.locator('#keptRanches').isVisible().catch(()=>false)){await page.locator('#settingsPanel [data-fx$=":account"],#settingsPanel [data-fx*="account"]').first().click();await wait(300);}
+    await page.locator('#keptRanches button').first().click();await wait(300);await Promise.all([page.waitForEvent('load',{timeout:300000}),P.yes()]);await P.ready();await wait(2500);check((await P.save()).horses.length===3,'And her own ranch comes back');
    });
    await step(P,'own backup',async()=>{
     await ev(()=>__features.save.sync(s=>{s.items.carrot=7;s.story.done=s.story.done||{};s.friends['Luna 2']=1;}));const was=await P.save(),blob=await ev(()=>__features.account.exportBlob());

@@ -9,6 +9,9 @@
    A rider keeps her number for good. When a friend picks another name, the friendship moves with her. A rider who
    is blocked or muted keeps the name the child knows, so a new name does not bring her back.
 
+   Only what she says herself, now, can give her a new name: shown(). The server also keeps rows from before, and
+   others write about her; those may still carry her old name, so for them the name in the book counts: known().
+
    The gate (safe-wire.mjs) asks this book for every name that comes in, and for the id behind a name that goes out.
    Pure: the caller reads and writes the save. Runs in node. */
 import {publicName,isPublicName,NAME_MAX} from './safe-names.mjs?v=safe-chat-2';
@@ -36,9 +39,11 @@ export function tidyRiderNames(rows){
  }
  return out;
 }
-/* A friend has a new name: the friendship and a waiting letter go with her. */
+/* A friend has a new name: the friendship and a waiting letter go with her, and what she brought to the club basket
+   is not counted twice. */
 export function carryName(s,from,to){
  for(const m of [s.friends,s.friendReq?.in,s.friendReq?.out,s.likesGiven])if(isMap(m)&&Object.hasOwn(m,from)&&!Object.hasOwn(m,to)){m[to]=m[from];delete m[from];}
+ for(const club of isMap(s.coopByClub)?Object.values(s.coopByClub):[])for(const w of isMap(club)?Object.values(club):[])if(isMap(w)&&Object.hasOwn(w,from)){w[to]=Math.max(+w[to]||0,+w[from]||0);delete w[from];}
  return s;
 }
 /* mine() -> my own names, which nobody else may wear here     save() -> the save, read only
@@ -76,7 +81,9 @@ export function createRiderNames({mine=()=>[],save=()=>null,changed=()=>{},now=D
   }
   forget(s);const n=put(id,name,free(id,name)).name;changed(rows(),[]);return n;
  }
+ /* A name that is not news: a row the server kept, or somebody else's word for her. It never renames anybody. */
+ const known=(id,name)=>shown(id,book.get(id)?.base||name);
  read();
- return {shown,read,rows,
+ return {shown,known,read,rows,
   nameOf:id=>book.get(id)?.name||'',idOf:name=>taken.get(name),baseOf:name=>book.get(taken.get(name))?.base||''};
 }

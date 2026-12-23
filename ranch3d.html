@@ -857,7 +857,7 @@ import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.
 import {createTackCollection} from './assets/tack-collection-models.js?v=horse-surface-1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=safe-chat-3';
+import {FEATURES} from './assets/features/index.js?v=safe-chat-4';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -867,9 +867,9 @@ import {ROUNDUP_MODES,createRoundupFinish,saveRoundupFinish} from './assets/roun
 import {chooseRoundupApproach,chooseRoundupEscape,roundupPathClear} from './assets/roundup-approach.mjs?v=roundup-route-2';
 import {updateRoundupGuidance} from './assets/roundup-guidance.mjs?v=roundup-route-2';
 import {roundupPressure} from './assets/roundup-pressure.mjs?v=gentle-herd-1';
-import {createSafeWire,createWords} from './assets/safe-wire.mjs?v=safe-chat-3';
+import {createSafeWire,createWords} from './assets/safe-wire.mjs?v=safe-chat-4';
 import {publicName,isPublicName,suggestName} from './assets/safe-names.mjs?v=safe-chat-2';
-import {createRiderNames,carryName} from './assets/rider-names.mjs?v=safe-chat-3';
+import {createRiderNames,carryName} from './assets/rider-names.mjs?v=safe-chat-4';
 import {isClosedRoom} from './assets/club-code.mjs?v=safe-chat-3';
 import {createChatFeed} from './assets/chat-feed.mjs?v=safe-chat-3';
 import {createRanchKeeper} from './assets/ranch-keeper.mjs?v=safe-chat-3';
@@ -11538,7 +11538,11 @@ const RIDER_NAMES=createRiderNames({mine:()=>{const n=myName();return [n,publicN
  if(!moves.length){riderNamesDue=setTimeout(()=>syncSave(s=>{s.riderNames=RIDER_NAMES.rows();}),300);return;}
  const friends=(freshSave()||{}).friends||{};
  syncSave(s=>{s.riderNames=rows;for(const [from,to] of moves)carryName(s,from,to);});
- for(const [from,to] of moves)if(friends[from])toast('💚 Your friend '+from+' is called '+to+' now.');
+ for(const [from,to] of moves){
+  for(const row of Object.values(lbData))if(from in row){row[to]??=row[from];delete row[from];}          // her line on the boards goes with her
+  G.run('riderRenamed',from,to);
+  if(friends[from])toast('💚 Your friend '+from+' is called '+to+' now.');
+ }
 }});
 const SAFE_WIRE=createSafeWire({id:()=>net.id,name:myName,words:SAFE_WORDS,riders:RIDER_NAMES,blocked:(name,id)=>blockedBook.names.has(name)||(id!==undefined&&blockedBook.ids.has(id))});
 {let client=net.client;Object.defineProperty(net,'client',{enumerable:true,get:()=>client,set:c=>{client=SAFE_WIRE.client(c);}});}
@@ -11702,7 +11706,8 @@ async function netConnect(){
 function netOnMessage(topic,payload){
   let m;
   try{m=JSON.parse(typeof payload==='string'?payload:payload.toString());}catch(e){return;}
- if(!m||m.id===net.id)return;
+ if(!m)return;
+ if(m.id===net.id){if(SAFE_WIRE.leftover(topic))try{net.client.publish(topic,'',{retain:true});}catch(e){}return;}      // my own copy: gone when it still has a name I had before
  m=SAFE_WIRE.incoming(topic,m);if(!m)return;            // free words, unknown messages, blocked riders and the old public room end here
  if(G.run('message',topic,m)===true)return;            // a package handled its own topic
  if(topic.startsWith('srf1/')&&topic.split('/')[1]!==net.club)return; // delayed packets from a former room cannot enter this one

@@ -21,7 +21,7 @@ import {RANCH_GRANDSTAND} from '../ranch-pasture-route.mjs?v=ranch-pasture-route
 import {EXPEDITIONS} from '../expeditions.mjs?v=offline-expeditions-1';
 
 import {phraseText,RIDE_NAMES} from '../phrases.mjs?v=safe-chat-2';
-import {tidySocialSave} from '../safe-save.mjs?v=safe-chat-3';
+import {tidySocialSave} from '../safe-save.mjs?v=safe-chat-4';
 import {validFriendName,friendInteractionCheck,friendJoinPlan,socialActivityReason} from './club-friends.js?v=club-rally-1';
 export const id='social-play';
 
@@ -639,6 +639,7 @@ export function install(G){
   refreshOnline();
  }
  let tour=null;                                         // {name, meshes:[], back:{x,z}}
+ G.on('riderRenamed',(from,to)=>{if(ranchData[from]&&!ranchData[to])ranchData[to]=ranchData[from];delete ranchData[from];if(tour?.name===from)tour.name=to;});
  function startTour(name){
   const rd=ranchData[name];
   if(!rd){toast('🏡 No ranch on show for '+name+' yet.');return;}

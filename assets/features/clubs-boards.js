@@ -198,7 +198,7 @@ export function install(G){
   return [...rows.values()].sort((a,b)=>b.sp-a.sp||a.name.localeCompare(b.name));
  }
  /* Members kept from before get their own name in the book of names, too. Never while the save is being written. */
- function nameMembers(){for(const [id,r] of Object.entries(record()?.members||{}))if(!r.left&&id!==N.net.id)N.riderNames?.shown(id,N.publicName?N.publicName(r.n):r.n);}
+ function nameMembers(){for(const [id,r] of Object.entries(record()?.members||{}))if(!r.left&&id!==N.net.id)N.riderNames?.known(id,N.publicName?N.publicName(r.n):r.n);}
  function hydrateClub(){
   const s=S.fresh()||{};
   for(const k of Object.keys(clubMeta))delete clubMeta[k];Object.assign(clubMeta,identity(s));

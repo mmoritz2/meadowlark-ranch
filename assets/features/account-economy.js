@@ -6,7 +6,8 @@
    free version of a paid membership) with its shop and event bonus, and every Star Point source
    the club ladder promises. Everything runs inside install(G); nothing at import time.
    See assets/features/index.js for the contract this file is written against. */
-import {cleanImport,readSaveCode,ranchFacts,wordBook} from '../safe-import.mjs?v=safe-chat-3';
+import {cleanImport,readSaveCode,ranchFacts,wordBook} from '../safe-import.mjs?v=safe-chat-4';
+import {gather,tablesOf} from '../ranch-words.mjs?v=safe-chat-4';
 import {createRanchKeeper} from '../ranch-keeper.mjs?v=safe-chat-3';
 import {waitFor} from '../ask-first.mjs?v=safe-chat-3';
 export const id='account-economy';
@@ -200,7 +201,11 @@ export function install(G){
     (assets/ranch-keeper.mjs), so the child can always have it back. */
  const keeper=createRanchKeeper({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)},S.KEY);
  const has=r=>r.horses+(r.horses===1?' horse':' horses')+' and '+r.coins.toLocaleString('en-US')+(r.coins===1?' coin':' coins');
- const OUTSIDE={
+ /* Read at the moment of the import and not before: new breeds, tack, seasons and events join the tables while the game
+    starts, and a breed that is missing here comes in as a plain bay. */
+ const TABLES=()=>[T,G.quest?.types,G.quest?.story?.list(),...['quest','horse','course','pets','account','ranch','world','worldPkg','vistas','breeding','market','wardrobe','seasons','hunts','houses','storyQuests','events','events2','ladder','clubs','social','stats2','mastery','newBreeds','expansionHorses'].flatMap(k=>tablesOf(G[k])),G.net.words?.all()];
+ const outside=()=>({
+  ids:gather(...TABLES()),
   words:wordBook(T.NAMES3,Object.keys(T.TACK_SETS||{}),Object.values(T.GEAR_NOUN||{}),Object.values(T.GEAR_ADJ||{}),T.GEAR_WORDS||[],(T.BREEDS3||[]).map(b=>b[1])),
   titles:[...P_TITLES,...PRESTIGE_SHOP.filter(x=>x.kind==='title').map(x=>x.val)],codes:Object.keys(GIFT_CODES),breeds:T.BREEDS3.map(b=>b[0]),food:k=>Object.hasOwn(T.FOODS3||{},k),
   letter(id){
@@ -208,7 +213,7 @@ export function install(G){
    if(n)return {from:'The Meadowlark team',title:'📰 '+n.title,body:n.body,r:n.reward||null};
    if(c)return {from:'Meadowlark Ranch',title:'🎁 Gift code '+rest,body:c.note,r:c.r};
    return kind==='week'&&/^\d{4}-\d{2}-\d{2}$/.test(rest)?{from:'Grandpa Wren',title:'📅 Your week is in',body:'The wages are in the 🏅 panel under Week.',open:'lbPanel'}:null;
-  }};
+  }});
  function importBlob(txt){
   const o=readSaveCode(txt);
   if(!o){toast('That is not a Meadowlark save.');return false;}
@@ -219,7 +224,7 @@ export function install(G){
   return true;
  }
  function loadRanch(o,own){
-  let ok=false;try{ok=keeper.load(cleanImport(o,{here:S.fresh(),own,game:OUTSIDE,knowsStop:p=>!!G.net.words?.has('stop',p)}));}catch(e){console.error('import',e);}
+  let ok=false;try{ok=keeper.load(cleanImport(o,{here:S.fresh(),own,game:outside(),knowsStop:p=>!!G.net.words?.has('stop',p)}));}catch(e){console.error('import',e);}
   if(!ok){toast('That ranch could not be loaded. Nothing has changed.');return false;}
   location.replace(location.pathname);return true;
  }
