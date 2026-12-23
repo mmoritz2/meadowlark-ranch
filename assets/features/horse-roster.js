@@ -533,7 +533,7 @@ export function install(G){
   if(splashes)for(const f of splashes){if(f.life<=0)continue;f.life-=dt;f.sp.position.y+=f.vy*dt;f.vy-=4*dt;f.sp.material.opacity=Math.max(0,f.life*1.5);if(f.life<=0)f.sp.visible=false;}
   /* a glowing horse lights the night */
   if(cur.abil==='glow'){
-   if(!glowLight){glowLight=new THREE.PointLight(0xc8b0ff,0,10,1.6);glowLight.position.set(0,1.5,0.4);}
+   if(!glowLight){glowLight=G.lampLight.lamp(0xc8b0ff,0,10,1.6);glowLight.position.set(0,1.5,0.4);}
    if(glowLight.parent!==p.mesh){if(glowLight.parent)glowLight.parent.remove(glowLight);p.mesh.add(glowLight);}
    if(!sunLight)sunLight=G.scene.children.find(o=>o.isDirectionalLight)||null;
    const night=sunLight?Math.max(0,Math.min(1,(1.2-sunLight.intensity)/1.0)):0;

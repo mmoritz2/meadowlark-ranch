@@ -115,7 +115,7 @@ export function buildMarshDressing(G,sites,A){
  }
  for(let i=0;i<14;i++){const p=netP(i/13,1);add(new T.SphereGeometry(.026,6,4),metal,...p,0,nets,false);}
  for(const [owner,maps]of batches)for(const [mat,list]of maps){const geometry=mergeGeometries(list,false);list.forEach(g=>g.dispose());geometry.computeBoundingBox();geometry.computeBoundingSphere();const mesh=new T.Mesh(geometry,mat);mesh.name=mat.name;mesh.castShadow=mat!==glass;mesh.receiveShadow=true;owner.add(mesh);}
- const lamp=new T.PointLight('#ffc779',0,8,2);lamp.position.set(0,y+.34,0);mast.add(lamp);
+ const lamp=G.lampLight.lamp('#ffc779',0,8,2);lamp.position.set(0,y+.34,0);mast.add(lamp);
  G.scene.add(root);W.solidWorld.register(mast);W.solidWorld.register(nets);const oldCollider=W.colliders.find(c=>Math.hypot(c.x-old.position.x,c.z-old.position.z)<.001&&c.r===1.7);if(oldCollider)oldCollider.precise=true;
  // Short camera proxies for the pole and individual frame posts, never the guys.
  const camera=new T.Group();camera.name='Willowmere | mast camera solids';camera.userData.collisionIgnore=true;
@@ -135,9 +135,7 @@ export function buildMarshDressing(G,sites,A){
  let triangles=0,draws=0;root.traverse(o=>{if(o.isMesh){triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;draws++;}});
  const state={root,mast,nets,vane,glow,lamp,camera,heron,birds,stats:{triangles,draws,birds:birds.length,heronTriangles:heron.triangles},legacy:sites.mast};
  state.update=(dt,t)=>{
-  // One light more or less makes the renderer rebuild every surface in the game: a long pause.
-  // By day the lamp gives no light at all, so it does not count as one.
-  const night=1-smooth(.08,.27,.5-.5*Math.cos(G.time.dayT()*Math.PI*2));glow.emissiveIntensity=.16+night*1.25;lamp.intensity=night*4;lamp.visible=night>0&&G.gfx.get()==='high'&&Math.hypot(G.horse.player.pos.x-mast.position.x,G.horse.player.pos.z-mast.position.z)<75;
+  const night=1-smooth(.08,.27,.5-.5*Math.cos(G.time.dayT()*Math.PI*2));glow.emissiveIntensity=.16+night*1.25;lamp.intensity=night*4;
   vane.rotation.y=.42+Math.sin(t*.065)*.12;
   for(const b of birds){const near=Math.hypot(G.horse.player.pos.x-b.site.x,G.horse.player.pos.z-b.site.z)<145;b.mesh.visible=near;if(!near)continue;const p=t*.31+b.phase;b.neck.rotation.y=Math.sin(p)*.14;b.neck.rotation.x=Math.sin(p*.63)*.045;b.head.rotation.y=Math.sin(p*.7+.8)*.23;b.head.rotation.x=Math.sin(p*1.3)*.065;}
  };G.on('tick',state.update);state.update(0,0);return state;

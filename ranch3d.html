@@ -640,7 +640,7 @@ body.touch #stickZone{display:block}
   "./assets/solid-collisions.js?v=solid-world-1": "./assets/solid-collisions.js?v=ochre-static-arch-1",
   "./assets/solid-collisions.js?v=snowpeak-boulder-contact-1": "./assets/solid-collisions.js?v=ochre-static-arch-1",
   "./assets/features/on-foot.js?v=starter-tack-2-loon-lake-4": "./assets/features/on-foot.js?v=hollowpeak-owned-water-1",
-  "./assets/features/horse-roster.js?v=wild-bond-1-loon-lake-4": "./assets/features/horse-roster.js?v=natural-ground-2",
+  "./assets/features/horse-roster.js?v=wild-bond-1-loon-lake-4": "./assets/features/horse-roster.js?v=lamp-places-1",
   "./assets/features/stats-progression.js?v=leafy-orchard-1": "./assets/features/stats-progression.js?v=hollowpeak-wildlife-1",
   "./assets/cold-woodland.mjs?v=cold-woodland-1-final-environment-1": "./assets/cold-woodland.mjs?v=hollowpeak-thaw-floor-1",
   "./assets/meadow-biomes.js?v=dry-foothills-1": "./assets/meadow-biomes.js?v=hollowpeak-thaw-floor-1",
@@ -713,7 +713,9 @@ body.touch #stickZone{display:block}
   "./assets/features/course-clear.js": "./assets/features/course-clear.js?v=natural-ground-1",
   "./assets/features/course-clear.js?v=render-batches-1": "./assets/features/course-clear.js?v=natural-ground-1",
   "./assets/features/course-clear.js?v=render-batches-2": "./assets/features/course-clear.js?v=natural-ground-1",
-  "./assets/marsh-dressing.js?v=marsh-dressing-1": "./assets/marsh-dressing.js?v=lamp-by-night-1",
+  "./assets/features/bond-personality-emotes.js?v=safe-chat-2": "./assets/features/bond-personality-emotes.js?v=lamp-places-1",
+  "./assets/features/market-summon-keys-pets.js?v=tack-ceremony-20261007": "./assets/features/market-summon-keys-pets.js?v=lamp-places-1",
+  "./assets/marsh-dressing.js?v=marsh-dressing-1": "./assets/marsh-dressing.js?v=lamp-places-1",
   "./assets/features/world-paths.js?v=skyline-fieldstone-1-fieldstone-walls-4-route-ground-2-loon-lake-4": "./assets/features/world-paths.js?v=larkgate-1",
   "./assets/features/world-paths.js?v=character-foundation99-20261021": "./assets/features/world-paths.js?v=larkgate-1",
   "./assets/island-medium-canopy.mjs?v=island-medium-canopy-1-countryside-vista-1": "./assets/island-medium-canopy.mjs?v=hollowpeak-connected-runtime-1",
@@ -826,6 +828,7 @@ import {createWorldShadows} from './assets/world-shadows.js?v=sun-parts-6';
 import {createWorldAmbient} from './assets/world-ambient.js?v=clock-ambient-1';
 import {createRainStreaks} from './assets/rain-streaks.js?v=soft-rain-1';
 import {createProgramWarmup} from './assets/program-warmup.mjs?v=program-warmup-1';
+import {createLampLight} from './assets/lamp-light.mjs?v=lamp-light-1';
 import {createWorldRenderBatches} from './assets/world-render-batches.mjs?v=world-render-batches-6';
 import {animationStep} from './assets/render-detail.mjs?v=render-detail-1';
 import {protectBloomInput} from './assets/render-safety.js';
@@ -2792,6 +2795,7 @@ const sun=new THREE.DirectionalLight(0xffedda,3.15);
 const sunOff=sunDir.clone().multiplyScalar(95);
 sun.position.copy(sunOff);
 scene.add(sun);scene.add(sun.target);
+G.lampLight=createLampLight({THREE,scene,camera});   // every other light: ask it for a lamp, never add a light to the scene
 const worldShadows=createWorldShadows({THREE,renderer,light:sun,heightAt:groundH});
 G.worldShadows=worldShadows;
 
@@ -13752,7 +13756,7 @@ function mkSummonStall(){
   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,
    blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
  glow.position.set(0,1.25,1.55); g.add(glow);
- const light=new THREE.PointLight(0xffffff,0,14,2); light.position.set(0,1.5,2.0); g.add(light);
+ const light=G.lampLight.lamp(0xffffff,0,14,2); light.position.set(0,1.5,2.0); g.add(light);
  g.position.set(x,groundH(x,z),z); g.rotation.y=Math.PI;      // doors face out into the yard
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  scene.add(g);
@@ -15350,6 +15354,7 @@ function tickWorld(stepSeconds){
   G.world.outerLandscape?.sunShadows?.update(sunOff);
   if(hollowpeakStartupReady&&!ld)worldRenderBatches.update();
   if(hollowpeakStartupReady)programWarmup.update({covered:!!ld});
+  G.lampLight.update(dt);
   waterReflections.update();
   if(renderer.xr.isPresenting)renderer.render(scene,camera);
   else{bloomPass.enabled=useBloom;composer.render();}   // Low skips the glow, not the edge smoothing
