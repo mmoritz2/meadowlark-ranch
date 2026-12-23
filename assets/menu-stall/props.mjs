@@ -11,11 +11,13 @@ const shown=(o,top)=>{for(let p=o;p&&p!==top;p=p.parent)if(!p.visible)return fal
 const NOT_ON_A_RACK=/girth|breast|collar|crupper|rein/i;
 /* one copy of a material, with the drawing recipe of the original */
 function ownCopy(m){const c=m.clone();if(Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'))c.onBeforeCompile=m.onBeforeCompile;if(Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey'))c.customProgramCacheKey=m.customProgramCacheKey;c.side=THREE.DoubleSide;return c;}
-export function takeTack(actor){
+function* takeTack(actor){   // every yield is a moment for the ranch
  const out={saddle:[],bridle:[]},v=V();actor.mount.updateMatrixWorld(true);const inv=actor.mount.matrixWorld.clone().invert();
- actor.mount.traverse(m=>{if(!m.isSkinnedMesh||!m.geometry.index||!shown(m,actor.mount))return;const mats=[].concat(m.material);let slot=null;for(let p=m.parent;p;p=p.parent){const q=/^Collection (saddle|pad|bridle)$/.exec(p.name||'');if(q){slot=q[1]==='bridle'?'bridle':'saddle';break;}}
-  const authored=!slot&&/^M_Saddle/.test(mats[0]?.name||'');if(!slot&&!authored)return;
+ const all=[];actor.mount.traverse(m=>all.push(m));
+ for(const m of all){if(!m.isSkinnedMesh||!m.geometry.index||!shown(m,actor.mount))continue;const mats=[].concat(m.material);let slot=null;for(let p=m.parent;p;p=p.parent){const q=/^Collection (saddle|pad|bridle)$/.exec(p.name||'');if(q){slot=q[1]==='bridle'?'bridle':'saddle';break;}}
+  const authored=!slot&&/^M_Saddle/.test(mats[0]?.name||'');if(!slot&&!authored)continue;yield;
   const g=m.geometry,n=g.attributes.position.count,ix=g.index.array,p=new Float32Array(n*3);for(let i=0;i<n;i++){m.getVertexPosition(i,v);v.applyMatrix4(m.matrixWorld).applyMatrix4(inv);v.toArray(p,i*3);}
+  yield;
   /* what each vertex belongs to: a named piece of a collection, or a loose part of the horse's own Western set */
   const kind=new Array(n).fill(null),hangs=new Uint8Array(n);
   if(slot){const parts=m.userData.partRanges;if(parts)for(const q of parts){const k=NOT_ON_A_RACK.test(q.name)?null:slot;const h=/stirrup/i.test(q.name);for(let i=q.start;i<q.start+q.count;i++){kind[i]=k;if(h)hangs[i]=1;}}else if(!NOT_ON_A_RACK.test(m.name))kind.fill(slot);}
@@ -30,7 +32,7 @@ export function takeTack(actor){
    for(const what of['saddle','bridle']){const id=[];for(let i=gr.start;i<gr.start+gr.count;i+=3)if(kind[ix[i]]===what)id.push(ix[i],ix[i+1],ix[i+2]);if(!id.length)continue;
     const map=new Map(),pos=[],loose=[],jx=[],keep={uv:2,tackCut:4,tackRest:3},ex={};for(const k in keep)if(g.attributes[k])ex[k]=[];
     for(const i of id){let k=map.get(i);if(k===undefined){map.set(i,k=map.size);pos.push(p[i*3],p[i*3+1],p[i*3+2]);loose.push(hangs[i]);for(const e in ex)for(let c=0;c<keep[e];c++)ex[e].push(g.attributes[e].getComponent(i,c));}jx.push(k);}
-    const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));for(const e in ex)q.setAttribute(e,new THREE.Float32BufferAttribute(ex[e],keep[e]));q.setIndex(jx);q.computeVertexNormals();q.userData.loose=loose;out[what].push({geometry:q,mat});}}});
+    const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));for(const e in ex)q.setAttribute(e,new THREE.Float32BufferAttribute(ex[e],keep[e]));q.setIndex(jx);q.computeVertexNormals();q.userData.loose=loose;out[what].push({geometry:q,mat});yield;}}}
  return out;
 }
 function tackMesh(parts,like){const G=new THREE.Group(),box=new THREE.Box3();for(const {geometry} of parts){geometry.computeBoundingBox();box.union(geometry.boundingBox);}
@@ -60,12 +62,13 @@ function girth(M,s,x,y){const b=new Builder(M,'girth'),l=.27;b.add(strap([[x,y+.
  for(const e of[-.016,.016])b.add(tube([[x-.007,y-l-.036,e-.010],[x-.007,y-l-.066,e-.010],[x-.007,y-l-.066,e+.014],[x-.007,y-l-.036,e+.014]],.0022,{closed:true,seg:8,n:28}),'brass');
  for(const m of b.build().children.slice()){m.material=ownCopy(m.material);s.add(m);}}
 /* hang this horse's saddle and bridle by the door; a horse without them leaves a folded blanket on the arm */
-export function hangTack(things,actor){
+export function hangTack(things,actor){const w=hangSteps(things,actor);let q;do q=w.next();while(!q.done);return q.value;}
+export function* hangSteps(things,actor){
+ const parts=actor?yield* takeTack(actor):{saddle:[],bridle:[]};
  const T=things.tack;for(const k of['saddle','bridle']){T[k]?.userData.free();T[k]=null;}
- const parts=actor?takeTack(actor):{saddle:[],bridle:[]};
- if(parts.saddle.length){const under=settle(parts.saddle),s=tackMesh(parts.saddle,()=>V(0,under.y,under.z)),k=.92;
+ if(parts.saddle.length){const under=settle(parts.saddle);yield;const s=tackMesh(parts.saddle,()=>V(0,under.y,under.z)),k=.92;
   if(under.edge<1e8)girth(T.M,s,under.out+.014,under.edge-under.y);
-  s.scale.setScalar(k);s.rotation.y=Math.PI-RACK.turn;const d=RACK.seat;s.position.set(RACK.x-Math.sin(RACK.turn)*d,RACK.top-.003+under.lift*k,RACK.z+Math.cos(RACK.turn)*d);T.group.add(s);T.saddle=s;}
+  s.scale.setScalar(k);s.rotation.y=Math.PI-RACK.turn;const d=RACK.seat;s.position.set(RACK.x-Math.sin(RACK.turn)*d,RACK.top-.003+under.lift*k,RACK.z+Math.cos(RACK.turn)*d);T.group.add(s);T.saddle=s;yield;}
  if(parts.bridle.length){
   /* the headpiece lies over the round bracket, and the rest hangs straight down from it, flat against the wall */
   let top=-1e9,n=0;const c=V(),m=V();for(const {geometry:g} of parts.bridle){const p=g.attributes.position;for(let i=0;i<p.count;i++)top=Math.max(top,p.getY(i));}

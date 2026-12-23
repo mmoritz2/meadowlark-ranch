@@ -7,7 +7,7 @@ import {barnSteps,buildView,strawH,slotX,L,SUN} from './barn.mjs?v=stall-menu-2'
 import {bladeGeometry,strawMaterial,strawSteps,bakeStraw} from './straw.mjs?v=stall-menu-2';
 import {createPost} from './post.mjs?v=stall-menu-2';
 import {createStable,lookOf} from './horses.mjs?v=stall-menu-2';
-import {thingSteps,hangTack,doorPlate,buildNest,buildBlanket} from './props.mjs?v=stall-menu-2';
+import {thingSteps,hangTack,hangSteps,doorPlate,buildNest,buildBlanket} from './props.mjs?v=stall-menu-2';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,mod=(a,n)=>((a%n)+n)%n;
 const TALL=1.94,PET=V(-.18,0,-1.18);
@@ -125,7 +125,7 @@ export async function createStage(canvas,env){
   for(const d of[0,1,-1,2].filter(d=>d<=ahead)){const h=at(S.v+d);if(!h||isEgg(h)){S.dirty=true;continue;}if(!still())return;if(!actors.has(h.id)||actors.get(h.id).key!==keyOf(h,h.id===S.riddenId)){try{const a=await ensure(h,{ridden:h.id===S.riddenId,still});if(a&&h.id===S.riddenId)me=a;}catch(e){console.warn('stall horse',h.breed,e);}S.dirty=true;await new Promise(r=>setTimeout(r,90));}}}
  async function setRidden(h){S.riddenId=h?h.id:null;if(!h||isEgg(h)){me=null;hangTack(things,null);S.dirty=true;return;}
   const was=me,want=keyOf(h,true);if(was&&!was.gone&&was.id===h.id&&was.key===want)return;
-  const job=mePending=ensure(h,{ridden:true});const a=await job;if(mePending!==job)return;if(a){me=a;if(was&&was!==a&&!was.gone&&was.ridden){actors.delete(was.id);was.free();}standInStall(me);for(let i=0;i<5;i++)stable.tick(me,.1,i*.1,camera.position,true);G.horse.finishGrooms();try{G.tackCollectionModels.update(me.rig,0);}catch(e){}hangTack(things,me);}S.dirty=true;}
+  const job=mePending=ensure(h,{ridden:true});const a=await job;if(mePending!==job)return;if(a){me=a;if(was&&was!==a&&!was.gone&&was.ridden){actors.delete(was.id);was.free();}standInStall(me);for(let i=0;i<5;i++)stable.tick(me,.1,i*.1,camera.position,true);if(!S.running)await pause();G.horse.finishGrooms();try{G.tackCollectionModels.update(me.rig,0);}catch(e){}if(S.running)hangTack(things,me);else{await pause();await steps(hangSteps(things,a));if(me!==a)hangTack(things,me);}}S.dirty=true;}
 
  /* ---- the pet in the straw: the game's own animal, sitting or lying where the blanket was ------------------ */
  let pet=null,petKey=null;
