@@ -21,7 +21,7 @@ export async function dressValley({G,feast,open}){
  /* ---- the hay that waits for the herd ---- */
  if(land.meadow){const hp=new Art.Pile(),hf=new Art.Pile();Art.buildHayHeap(hp,{seed:3});await breathe();Art.buildHayHeap(hf,{seed:3,far:true});const g=Art.layered(T,[hp,hf,Art.shadeHay(new Art.Pile())]);feast.hay=land.meadow.heaps.map((h,i)=>{const m=solid(g,h.x,h.z,i*2.1+.4,'Wreath Road hay '+(i+1));Art.layers(m,{far:[17]});m.position.y=Math.min(ground(h.x,h.z),(ground(h.x+.8,h.z)+ground(h.x-.8,h.z)+ground(h.x,h.z+.8)+ground(h.x,h.z-.8))/4)-.02;W.colliders.push({x:h.x,z:h.z,r:.95,feast:true});return m;});await breathe();}
  /* ---- a fir for each square ---- */
- const firs=(land.firs||[]).map(([x,z,h],i)=>({at:spot(x,z,1.1,14),h,i})).filter(f=>f.at);
+ const firs=(land.firs||[]).map(([x,z,h],i)=>({at:spot(x,z,2.1,14)||spot(x,z,1.1,14),h,i})).filter(f=>f.at);
  for(const f of firs){const p=new Art.Pile(),q=new Art.Pile(),lamps=Art.buildFir(p,{seed:f.i+2,height:f.h});await breathe();Art.buildFir(q,{seed:f.i+2,height:f.h,far:true});const g=Art.layered(T,[p,q,Art.shadeFir(new Art.Pile(),f.h)]),m=solid(g,f.at[0],f.at[1],f.i*1.3,'Wreath Road fir '+(f.i+1));Art.layers(m,{far:[24]});const c=Math.cos(m.rotation.y),s=Math.sin(m.rotation.y);
   for(const [k,l] of lamps.entries())feast.extras.push({x:m.position.x+l[0]*c+l[2]*s,y:m.position.y+l[1],z:m.position.z-l[0]*s+l[2]*c,size:.20,bright:.62,phase:(k*.618+f.i*.3)%1});W.colliders.push({x:f.at[0],z:f.at[1],r:.7,feast:true});await breathe();}
  mats.plain.userData.lit.value.set(1,.3,99,0);

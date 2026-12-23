@@ -55,7 +55,10 @@ async function rideStretch(k){
  report.gait=await trot();for(let i=0;i<60;i++)s=await step(66);await shot('0-evening');
  for(let k=0;k<limit;k++){
   await rideStretch(k);for(let i=0;i<30;i++)await step(50);s=await read();ok(!!s.card,'a card says that the stretch shines',{card:s.card});await shot(`${k+1}-card`);
-  if(k+1===reloadAfter){const was=s.lit;await page.goto(QA.BASE+'/ranch3d.html?qa&feast=on',{waitUntil:'domcontentloaded',timeout:120000});await ready();s=await read();assert.deepEqual(s.lit,was);ok(true,'after loading the page again every light is still there',was);touches.clear();stick=null;held.clear();for(let i=0;i<20;i++)await step(50);await shot('reloaded');await page.evaluate(()=>{const F=__features.wreathRoad.feast,b=F.stretches[1];const p=b.line[b.line.length-1],P=__features.horse.player;P.pos.set(p[0],0,p[1]);F.startRide();F.carry(F.now());});await page.waitForTimeout(1500);for(let i=0;i<20;i++)await step(50);await trot();}
+  if(k+1===reloadAfter){const was=s.lit;await page.goto(QA.BASE+'/ranch3d.html?qa&feast=on',{waitUntil:'domcontentloaded',timeout:120000});await ready();s=await read();assert.deepEqual(s.lit,was);ok(true,'after loading the page again every light is still there',was);touches.clear();stick=null;held.clear();for(let i=0;i<20;i++)await step(50);
+   // this save skipped the game's own first page (who are you?), so it asks now: answered as a player does
+   for(let i=0;i<6&&(await read()).blocked;i++){await page.waitForTimeout(800);const b=await page.$('#chSave');if(b){if(phone)await b.tap();else await b.click();}await page.waitForTimeout(800);await step(50);}
+   s=await read();ok(!s.blocked,'after loading again the rider can ride on',{blocked:s.blocked});await shot('reloaded');await page.evaluate(()=>{const F=__features.wreathRoad.feast,b=F.stretches[1];const p=b.line[b.line.length-1],P=__features.horse.player;P.pos.set(p[0],0,p[1]);F.startRide();F.carry(F.now());});await page.waitForTimeout(1500);for(let i=0;i<20;i++)await step(50);await trot();}
   else if(k+1<limit){const b=await page.$$('#wrCard button');const far=/next road/.test(s.card);const pick=b[far?1:0];if(phone)await pick.tap();else await pick.click();await page.waitForTimeout(1600);for(let i=0;i<10;i++)await step(50);}
  }
  if(limit===5){const b=await page.$('#wrCard button.main');if(phone)await b.tap();else await b.click();
