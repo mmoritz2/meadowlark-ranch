@@ -11,13 +11,15 @@ export function createTaleMirror(G,{x,z,y,wide=5.2,deep=4.2,heading=0,size=768,l
  // towards the bank it grows thin, like water
  {const P=geo.attributes.position,s=Math.sin(heading),c=Math.cos(heading),wet=new Float32Array(P.count);for(let i=0;i<P.count;i++){const a=P.getX(i),b=P.getZ(i);wet[i]=y-(G.world?.groundH?.(x+c*a+s*b,z-s*a+c*b)??-9);}geo.setAttribute('wet',new T.BufferAttribute(wet,1));}
  o.renderOrder=6;o.frustumCulled=false;G.scene.add(o);
- const up=new T.Vector3(0,1,0),p=new T.Vector3(),q=new T.Vector3(),old=new T.Color();let show=0,want=1,stir=0,busy=false;
+ const up=new T.Vector3(0,1,0),p=new T.Vector3(),q=new T.Vector3(),old=new T.Color();let show=0,want=1,stir=0,busy=false,again=0;const who=new Set();
  const mark=root=>{root?.traverse?.(c=>{if(!seen.has(c)){seen.add(c);c.layers.enable(layer);}});};
  return {mesh:o,/** Rings: 0 is as smooth as glass. */ stir(v){stir=Math.max(stir,v);},get stirred(){return stir;},show(v){want=v?1:0;},
   /** Who is seen in it. Called again when somebody new steps up. */
-  of(...roots){roots.forEach(mark);if(!lights.length)G.scene.traverse(c=>{if(c.isLight&&!c.layers.isEnabled(layer)){c.layers.enable(layer);lights.push(c);}});},
+  of(...roots){for(const r of roots)if(r){who.add(r);mark(r);}if(!lights.length)G.scene.traverse(c=>{if(c.isLight&&!c.layers.isEnabled(layer)){c.layers.enable(layer);lights.push(c);}});},
   update(dt,t){show+=(want-show)*Math.min(1,dt*1.6);stir*=Math.exp(-dt*.75);uniforms.time.value=t;uniforms.stir.value=stir;uniforms.show.value=show;if(G.scene.fog?.color)uniforms.sky.value.copy(G.scene.fog.color);
    if(busy||show<.01)return;busy=true;
+   // a helmet or a scarf that is put on later is seen as well
+   if((again-=dt)<0){again=.6;for(const r of who)mark(r);}
    // the eye under the water, as far below as ours is above
    const C=G.camera;C.updateMatrixWorld();C.getWorldPosition(p);C.getWorldDirection(q);const to=q.add(p);eye.fov=C.fov;eye.aspect=C.aspect;eye.near=.05;eye.far=60;eye.position.set(p.x,2*y-p.y,p.z);up.set(0,-1,0).applyQuaternion(C.quaternion);up.set(0,1,0).applyQuaternion(C.quaternion);up.y*=-1;eye.up.set(-up.x,-up.y,-up.z);eye.lookAt(to.x,2*y-to.y,to.z);eye.updateProjectionMatrix();eye.updateMatrixWorld();
    matrix.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse);
