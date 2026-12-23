@@ -146,6 +146,45 @@ export const SCENES_A={
     await C.tell(W.home.stall,W.home.cut);await cutNotch(C,0,.96);
    }
   }},
+ // ---------------------------------------------------------------- 4
+ feathers:{near:9,range:46,at:()=>P.door,leave(C){C.hats?.();C.hats=null;},
+  async enter(C,step){
+   const i=['down','tickle','scarf','dawn','notch2'].indexOf(step);C.stall(true);C.sky.hold(i<4?.93:LIGHT.dawn+.03,.2);if(i<3){C.sky.rain(true);C.sound.bed('roof');}
+   await C.dark(async()=>{await SCENES_A.feathers.inside(C,step==='notch2'?2:1,i>=2);if(step==='notch2')outside(C);else SCENES_A.feathers.look(C);});
+  },
+  async inside(C,body=1){C.props.strawHeap(P.stall.x,P.stall.z,1.25,.14,'bedding');const l=inStall(1.25,-1.05);C.props.lantern(l.x,l.z,C.ground(l.x,l.z)+1.0);const m=inStall(.02,.55),f=inStall(.05,-.12);C.me.place(m.x,m.z,TURN+Math.PI);const h=await bring(C,body,{x:f.x,z:f.z,heading:TURN+Math.PI/2});h.mood({fear:.05,joy:.3,tired:.2});return h;},
+  look:(C,sec=0)=>C.cam.to(view(()=>({...inStall(-1.42,1.12),y:C.ground(P.stall.x,P.stall.z)+1.32}),()=>({...inStall(.10,-.05),y:C.ground(P.stall.x,P.stall.z)+.72}),50,.012),sec),
+  steps:{
+   async down(C){
+    const f=C.foal,b=C.props.brush(),hand=()=>C.G.horse.player.rider?.rig?.bones?.hand_r;C.say(W.feathers.lie);C.hands.want('reach',.75);if(hand())C.props.carry(b,hand(),C.V(0,-.06,.02));else b.visible=false;
+    const parts=[f.anchors.withers,f.anchors.back,f.anchors.wingR],v=C.V();let part=0;
+    for(const a of parts){let n=0;part++;await C.strokes('brush',{need:4.2,mode:'brush',max:60,each:(p,dt,o)=>{n+=Math.max(0,o.x);C.hands.want('reach',.62+.36*Math.abs(Math.sin(C.t*2.4)));if(n>.5){n=0;C.sound.down();a.getWorldPosition(v);if(!f.ready)v.set(f.pos.x,f.pos.y+.75,f.pos.z);C.props.puff('down',v,{n:7,v:[0,.35,0],spread:.42,r:.13});}},back:()=>{C.say(W.feathers.lie);f.wings({open:.10});f.look({x:f.pos.x-Math.sin(f.heading),y:f.pos.y+.7,z:f.pos.z-Math.cos(f.heading)},.8);C.wait(1.6).then(()=>{f.wings(null);f.look(null);}).catch(()=>{});}});if(part===2){C.cam.to(view(()=>({...inStall(-.72,1.05),y:C.ground(P.stall.x,P.stall.z)+1.18}),()=>({x:f.pos.x,y:f.pos.y+.74,z:f.pos.z}),40,.01),2);C.hush();}}
+    // under the down something shines
+    f.wings({open:.22,side:1});await C.wait(2.2);f.act('shake');a0(C,f);await C.wait(2.2);f.wings(null);C.hands.want('reach',0);C.props.drop(b);b.visible=false;
+   },
+   async tickle(C){
+    const f=C.foal,R=C.G.horse.player.rider,hat=R?.rig?.helmet;SCENES_A.feathers.look(C,1.2);
+    for(let i=0;i<2;i++){
+     C.hands.want('reach');await C.tap('brush');await C.wait(.35);f.wings({open:.85,side:1});f.look(C.head(),1);C.sound.wings(.09);if(!i)C.say(W.feathers.tickle);
+     const c=hat?.visible!==false&&hat?tumbleHat(C,hat):null;C.hands.want('reach',0);await C.wait(.9);f.wings({open:.05,side:1});await C.wait(1.0);if(i)f.act('callNoSound');
+     if(c){await C.tap('hat');C.hands.want('handUp');await C.wait(.45);c.back();await C.wait(.5);C.hands.want('handUp',0);}else await C.wait(1);f.wings(null);
+    }
+    C.hush();C.hands.set({kneel:1});await C.wait(1.1);f.act('lipHair',{at:C.head()});C.cam.to(view(()=>({...inStall(-1.05,1.15),y:C.ground(P.stall.x,P.stall.z)+1.05}),()=>{const h=C.head();return {x:(h.x+f.pos.x)/2,y:h.y-.45,z:(h.z+f.pos.z)/2};},44,.01),1.4);await C.wait(1.4);C.sound.breathOut();await C.wait(2.8);C.hands.set({});
+   },
+   async scarf(C){
+    const f=C.foal,cols={blue:'#3d6fb4',red:'#b5342e',yellow:'#e0b23c',green:'#4d8a4f'};let b=inStall(-.95,.62);C.props.scarfBox(b.x,b.z,TURN+.5);const w=inStall(-.4,2.2);C.person('wren',w.x,w.z,TURN+Math.PI);SCENES_A.feathers.look(C,1);C.cam.to(view(()=>({...inStall(1.32,1.08),y:C.ground(P.stall.x,P.stall.z)+1.42}),()=>({...inStall(-.55,.4),y:C.ground(P.stall.x,P.stall.z)+.55}),52,.01),1.8);C.say(W.feathers.knit);await C.wait(2.2);
+    const id=await C.choose(SCARVES.map(id=>({id,label:NAMES.scarves[id],color:cols[id]})));C.flag({scarf:id});C.hush();C.sound.cloth(.05);C.hands.want('reach');await C.wait(.8);f.setScarf(id);C.sound.down();f.mood({joy:.6});C.cam.to(view(()=>({...inStall(1.42,1.02),y:C.ground(P.stall.x,P.stall.z)+1.2}),()=>{const h=headOf(C,f);return {x:h.x,y:h.y-.12,z:h.z};},36,.01),1.6);await C.wait(1);C.hands.want('reach',0);f.act('nuzzle',{at:C.head()});await C.wait(3.4);
+   },
+   async dawn(C){
+    const f=C.foal;await C.tap('stay');C.sky.rain(false);C.sound.bed('');
+    await C.dark(async()=>{const w=inStall(-1.6,3.5),m=inStall(-.95,.2),s=inStall(.25,.35);C.person('wren',w.x,w.z,TURN+2.2);C.me.place(m.x,m.z,TURN);C.hands.set({sit:1},true);C.put(f,s.x,s.z,TURN);f.cancel();C.cam.to(view(()=>({...inStall(.62,-1.12),y:C.ground(P.stall.x,P.stall.z)+1.28}),()=>({...inStall(-.05,2.6),y:C.ground(P.stall.x,P.stall.z)+1.25}),58,.01),0);});
+    const m=C.morning(LIGHT.dawn+.01,8);await C.wait(1);await C.tell(W.feathers.dawn,W.feathers.said,W.feathers.sky);await m;
+    // over the open door they go, very high. She takes one step out, into the light.
+    const o=inStall(0,40),q=inStall(0,120);C.herd.show(true);C.herd.pass({from:{x:P.stall.x+150,y:78,z:o.z-10},via:[{x:o.x+40,y:46,z:o.z}],to:{x:q.x-170,y:80,z:o.z-30},seconds:26}).catch?.(()=>{});C.sound.call({who:'mother',far:1,at:3});await C.wait(3.4);
+    const out=inStall(.05,2.35);f.walk({x:out.x,z:out.z,heading:TURN,speed:.8});await C.until(()=>f.arrived,7);f.mood({joy:.4,fear:.2});f.look({x:o.x,y:42,z:o.z},1);C.cam.to(view(()=>({...inStall(1.7,4.3),y:C.ground(...Object.values(inStall(1.7,4.3)))+.75}),()=>{const h=headOf(C,f);return {x:h.x,y:h.y-.05,z:h.z};},44),2.6);await C.wait(1.6);C.say(W.feathers.step);C.sound.call({who:'mother',far:1});await C.wait(5.6);f.look(null);
+   },
+   async notch2(C){await C.dark(async()=>{C.sky.hold(LIGHT.dawn+.03,.1);C.hands.set({},true);C.foal.show(false);await C.ready(C.foal,2);C.foal.setScarf(C.tale.scarf);outside(C);notchView(C,1.12);});await cutNotch(C,1,1.12);C.foal.act('nuzzle',{at:C.head()});await C.wait(2.6);}
+  }},
 };
 /* She has grown in the night, and stands beside the door post. */
 function outside(C){const f=C.foal;C.stall(true);C.me.place(P.post.x,P.post.z,P.post.heading);C.put(f,P.stand.x,P.stand.z,P.stand.heading+1.1);f.show(true);f.cancel();f.mood({fear:.05,joy:.4,tired:0});f.look(C.head(),1);const w=inStall(-2.1,3.3);C.person('wren',w.x,w.z,P.post.heading-.9);}
