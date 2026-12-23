@@ -7,11 +7,11 @@ import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
-import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,applyDragonHorseLook,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-5';
-import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-horse-5';
-import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-5';
+import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,applyDragonHorseLook,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-6';
+import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-horse-6';
+import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-6';
 import {DRAGON_VARIANTS,dragonProfiles} from '../assets/dragon-roster.js';
-import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-horse-5';
+import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-horse-6';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),ASSETS=path.join(ROOT,'assets'),read=f=>fs.readFileSync(path.join(ASSETS,f)),look=JSON.parse(read('models/dragon-look/manifest.json')),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const bin=(()=>{const b=read(look.file);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);})(),COUNTS={0:16159,1:2028,2:23514,3:13895,4:5092};
 const base={id:'black',nativeRoster:true,nativeKind:'horse',nativeBreed:true,bodyVertexCount:16159,hairVertexCount:23514,nativeVariant:{id:'black',meshes:[],coat:{file:'x'},groom:{equestrian:true}}};
@@ -83,6 +83,9 @@ test('shut, the wing is a broad half-open fan on the side: arm back along the ri
  for(const [ride,leg] of [[0,0],[1,0],[1,1]]){const at=s.solve(leatherWingPose({open:0,ride,leg}),P,N);
   assert(at.elbow[2]<-.10&&at.elbow[1]<1.45&&at.elbow[1]>1.25,'the upper arm goes back along the ribs under the pad');assert(at.wrist[2]>at.elbow[2]+.70&&at.wrist[1]<at.elbow[1]-.15,'the forearm comes forward and down');assert(at.wrist[0]<.42,'the wrist rests beside the chest');
   assert(at.wrist[2]-at.tip[2]>1.7,'the fingers sweep back past the thigh');
+  // It must not look like a person's folded arm: the fan's skin lies outside elbow and forearm, and in the bend it reaches in to the chest.
+  for(const t of [0,.15,.30,.45]){const y=at.elbow[1]+(at.wrist[1]-at.elbow[1])*t,z=at.elbow[2]+(at.wrist[2]-at.elbow[2])*t;let skin=0,arm=0;for(let i=0;i<s.count;i++)if(Math.hypot(P[i*3+1]-y,P[i*3+2]-z)<.06){if(s.kind[i]===WING_KIND.web)skin=Math.max(skin,P[i*3]);else if(s.kind[i]===WING_KIND.hide&&Math.abs(s.seed[i]-.31)<1e-6)arm=Math.max(arm,P[i*3]);}assert(skin>arm+.01,`skin over the arm at ${t}: ${skin} ${arm}`);}
+  {let inner=9;for(let i=0;i<s.count;i++)if(s.kind[i]===WING_KIND.web&&Math.abs(P[i*3+1]-1.28)<.06&&Math.abs(P[i*3+2]-.45)<.06)inner=Math.min(inner,P[i*3]);assert(inner<.32,'no gap between arm and chest '+inner);}
   let top=0,ahead=-9,wide=0,claw=[0,0,-9];for(let i=0;i<s.count;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];top=Math.max(top,y);ahead=Math.max(ahead,z);wide=Math.max(wide,x);if(s.kind[i]===WING_KIND.horn&&Math.abs(s.seed[i]-.62)<1e-6&&z>claw[2])claw=[x,y,z];}
   // Seen from the side the skin covers the animal from the belly line up to the croup, and is widest at the thigh.
   for(const [z,low,high] of [[-.35,.97,1.42],[-.60,.97,1.50],[-.90,.97,1.55]]){let a=9,b=0;for(let i=0;i<s.count;i++)if(s.kind[i]===WING_KIND.web&&Math.abs(P[i*3+2]-z)<.08){a=Math.min(a,P[i*3+1]);b=Math.max(b,P[i*3+1]);}assert(a<low&&b>high,`covered at ${z}: ${a.toFixed(2)} to ${b.toFixed(2)}`);}
@@ -104,7 +107,7 @@ test('no dragon carries the name of the picture that gave the wish',()=>{
  const old=new RegExp('Ember'+'flight');for(const v of Object.values(DRAGON_VARIANTS))assert(!old.test(v.name));for(const f of ['../ranch3d.html','features/horse-roster.js','dragon-roster.js','models/artist-breeds/manifest.json'])assert(!old.test(read(f)),f);
 });
 test('riders of other players keep both soles on the irons of a horse-shaped dragon, and only there',async()=>{
- const {createIronFeet}=await import('../assets/dragon-rider-feet.js?v=dragon-horse-5'),html=fs.readFileSync(path.join(ROOT,'ranch3d.html'),'utf8'),cut=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>0&&j>i,a);return html.slice(i,j);};
+ const {createIronFeet}=await import('../assets/dragon-rider-feet.js?v=dragon-horse-6'),html=fs.readFileSync(path.join(ROOT,'ranch3d.html'),'utf8'),cut=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>0&&j>i,a);return html.slice(i,j);};
  // the game's own leg solver, as it stands in the page
  const {ikChain,boneAim}=new Function('THREE',cut('const _ik1=','\nfunction makeRider(')+'\nreturn {ikChain,boneAim};')(THREE);
  const group=new THREE.Group(),g=new THREE.Group();group.position.set(12,3,-7);group.rotation.set(0,1.1,0);group.add(g);g.position.set(0,1.62,0);const by={},hinge={};
