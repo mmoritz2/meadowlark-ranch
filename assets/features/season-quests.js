@@ -195,6 +195,7 @@ export function install(G){
   const s=fresh(); if(!s.house||!s.house.id)return;
   try{N.sendChat('',{house:{h:s.house.id,p:Math.max(0,Math.round(s.house.pts||0))}});}catch(e){}
  }
+ G.net.words?.add('house',HOUSES.map(h=>h.id));
  G.on('chat',(m,nm)=>{ if(m&&m.house&&typeof m.house==='object'){ const hid=String(m.house.h||'').slice(0,14);
    if(houseOf(hid))REMOTE[String(nm||'?').slice(0,14)]={h:hid,p:+m.house.p||0,at:performance.now()};
    return true; } });

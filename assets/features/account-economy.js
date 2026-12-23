@@ -211,7 +211,7 @@ export function install(G){
  /* Key map: live copy of the player's overrides; panel hotkeys rebound on the spot, the rest on the next visit. */
  let liveMap=Object.assign({},T.KEYMAP,(S.fresh()||{}).keymap||{});
  let pendingRemap=null;
- function rebindPanel(name,oldCode,newCode){const fn=U[PANEL_KEYS[name]];if(!fn)return;if(oldCode)U.hotkey(oldCode,null);if(newCode)U.hotkey(newCode,()=>fn());}
+ function rebindPanel(name,oldCode,newCode){const fn=U[PANEL_KEYS[name]];if(!fn)return;if(oldCode)U.hotkey(oldCode,null);if(newCode)U.hotkey(newCode,()=>name==='club'&&G.clubHub?G.clubHub.toggle():fn());}
  function remapKey(name,code){
   const clash=Object.keys(liveMap).find(k=>k!==name&&liveMap[k]===code);
   if(clash){toast('⌨️ '+code.replace(/^Key|^Digit/,'')+' already does '+(KEY_LABELS[clash]||clash)+'.');return false;}
@@ -221,7 +221,7 @@ export function install(G){
   toast('⌨️ '+(KEY_LABELS[name]||name)+' is now '+code.replace(/^Key|^Digit/,'')+(PANEL_KEYS[name]||name==='chat'?'':' — from your next visit'));
   return true;
  }
- function bindChat(old,code){if(old)U.hotkey(old,null);if(code&&G.net.SOCIAL)U.hotkey(code,()=>{const b=$('chatBar');if(!b)return;b.style.display='flex';const i=$('chatIn');if(i)i.focus();});}
+ function bindChat(old,code){if(old)U.hotkey(old,null);if(code&&G.net.SOCIAL)U.hotkey(code,()=>{if(G.phraseBar)G.phraseBar.toggle();});}
 
  /* =============================== 4. Hooks =============================== */
  G.addMul('gem',()=>gemMul());
@@ -229,6 +229,7 @@ export function install(G){
  G.on('goldPass',s=>hasPerk(s,'gold'));
  G.on('pastureMax',s=>hasPerk(s,'pasture12')?12:hasPerk(s,'pasture10')?10:0);
  G.on('netPos',(payload,s)=>{if(s&&hasPerk(s,'badge')&&s.prestige&&s.prestige.owned.nameBadge){payload.pb=1;payload.pt=String(titleOf(s)).slice(0,20);}});
+ G.net.words?.add('title',P_TITLES);
  G.on('remote',(m,r)=>{if(!m||!r)return;r.pb=m.pb?1:0;r.pt=m.pt?String(m.pt).slice(0,20):'';});
  G.on('dailyEvt',type=>{if(type==='carrots')S.sync(s=>forageWatch(s,true));});
  G.on('interval30',s=>{walletWatch(s);});
