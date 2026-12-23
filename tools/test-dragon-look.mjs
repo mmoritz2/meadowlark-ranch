@@ -9,7 +9,8 @@ import {fileURLToPath} from 'node:url';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
 import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,applyDragonHorseLook,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-5';
 import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-horse-5';
-import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-5';
+import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-5-air-tricks-1';
+import {AIR_LEGS,createAirLegs,createFlightBody,createLateTail} from '../assets/dragon-flight-body.mjs?v=air-tricks-1';
 import {DRAGON_VARIANTS,dragonProfiles} from '../assets/dragon-roster.js';
 import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-horse-5';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),ASSETS=path.join(ROOT,'assets'),read=f=>fs.readFileSync(path.join(ASSETS,f)),look=JSON.parse(read('models/dragon-look/manifest.json')),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -76,6 +77,45 @@ test('wings leave room for the leg of a rider: folded, opening, and through the 
   for(let b=0;b<1;b+=.05)assert(worst({open:1,amp:.92,beat:b})>.005,`${detail} stroke ${b.toFixed(2)}`);
   assert(worst({open:1,glide:1})>.02,`${detail} glide`);
  }
+});
+
+test('drawn in for a trick the wings are small, fanned shut, and clear of a real rider; they open and close without a jump',()=>{
+ // The leg of the rider as she sat in the running game: hip, knee, below the knee, calf, ankle, toe, with half its thickness.
+ const leg=[[.19,1.70,-.04,.105],[.345,1.60,.175,.075],[.37,1.50,.18,.070],[.385,1.25,.12,.065],[.41,1.06,.09,.060],[.43,1.04,.26,.050]];
+ const gap=(x,y,z)=>{let best=9;for(let a=0;a<5;a++){const A=leg[a],B=leg[a+1],d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],t=Math.max(0,Math.min(1,((x-A[0])*d[0]+(y-A[1])*d[1]+(z-A[2])*d[2])/(d[0]**2+d[1]**2+d[2]**2)));best=Math.min(best,Math.hypot(x-A[0]-d[0]*t,y-A[1]-d[1]*t,z-A[2]-d[2]*t)-(A[3]+(B[3]-A[3])*t));}return best;};
+ for(const detail of ['near','middle']){const s=leatherWingShape(detail),P=new Float32Array(s.count*3),N=new Float32Array(s.count*3);let was=null;
+  const at=m=>{s.solve(leatherWingPose({open:1,ride:1,leg:1,...m}),P,N);let wide=0,leg=9;for(let i=0;i<P.length;i+=3){assert.ok(Number.isFinite(P[i]+P[i+1]+P[i+2]+N[i]+N[i+1]+N[i+2]));wide=Math.max(wide,P[i]);leg=Math.min(leg,gap(P[i],P[i+1],P[i+2]));}return {wide:wide*2,leg};};
+  const open=at({glide:1}).wide,half=at({glide:1,tuck:.55,dive:1}).wide;assert.ok(open>9,'still huge '+open);assert.ok(half>open*.4&&half<open*.7,'a falcon in the dive '+half);
+  for(let q=0;q<=20;q++){const tuck=q/20,now=at({beat:.48,amp:Math.max(0,1-tuck/.8),tuck});assert.ok(now.leg>0,detail+' leaves the knee alone at '+tuck+': '+now.leg);if(tuck>=.84)assert.ok(now.wide<open*.3&&now.wide>.9,'close, but there '+now.wide);
+   let move=0;if(was)for(let i=0;i<P.length;i+=3)move=Math.max(move,Math.hypot(P[i]-was[i],P[i+1]-was[i+1],P[i+2]-was[i+2]));assert.ok(move<1.1,'one piece of the way '+move);was=P.slice();}
+ }
+ // One wing before the other, and one shared shape again afterwards.
+ const w=buildLeatherWings(THREE,{material:new THREE.MeshBasicMaterial()}),m={open:1,ride:1,leg:1,beat:.48,amp:0,glide:0,flare:0,near:0,late:1,time:0,tuck:0,lag:.034};
+ for(let i=0;i<12;i++){m.time+=1/60;m.tuck=i/12;w.update(m);}const tip=q=>{const p=w.pair[q].geometry.attributes.position.array;let far=0;for(let i=0;i<p.length;i+=3)far=Math.max(far,p[i]);return far;};
+ assert.notEqual(w.pair[0].geometry,w.pair[1].geometry);assert.ok(tip(0)>tip(1)+.05,'the late one is further out '+tip(0)+' '+tip(1));m.lag=0;m.time+=1/60;w.update(m);assert.equal(w.pair[0].geometry,w.pair[1].geometry);w.dispose();
+});
+
+test('legs in the air: within the joints of a horse, never in step with the neighbour, gathered in a trick',()=>{
+ let seed=7;const random=()=>(seed=seed*48271%2147483647)/2147483647,L=createAirLegs({random}),m={beat:0,stroke:0,work:0,turn:0,legs:0,dive:0,pull:0,down:0,heave:0};
+ const span=()=>[0,1,2,3].map(()=>({lo:99,hi:-99})),run=(sec,set,each)=>{Object.assign(m,{stroke:0,work:0,turn:0,legs:0,dive:0,pull:0,down:0},set);for(let i=0;i<sec*60;i++){m.beat=(m.beat+(.44+.2*m.work)/60)%1;L.step(1/60,m);L.legs.forEach((l,i)=>{const lim=AIR_LEGS.limit[l.name];l.a.forEach((a,k)=>{const x=a-(k?l.a[k-1]:0);assert.ok(x>=lim[k][0]-.01&&x<=lim[k][1]+.01,l.name+' joint '+k+' '+x);});});each?.(i);}};
+ const swing=set=>{const s=span(),pair=[[0,1],[2,3]].map(()=>[0,0,0]),all=[[],[],[],[]];run(2,set);run(12,set,()=>L.legs.forEach((l,i)=>{const v=l.a[l.kind?0:2];s[i].lo=Math.min(s[i].lo,v);s[i].hi=Math.max(s[i].hi,v);all[i].push(v);}));
+  const like=(a,b)=>{const A=all[a],B=all[b],ma=A.reduce((x,y)=>x+y)/A.length,mb=B.reduce((x,y)=>x+y)/B.length;let ab=0,aa=0,bb=0;A.forEach((v,i)=>{ab+=(v-ma)*(B[i]-mb);aa+=(v-ma)**2;bb+=(B[i]-mb)**2;});return ab/Math.sqrt(aa*bb);};return {size:s.map(q=>q.hi-q.lo),fore:like(0,1),hind:like(2,3)};};
+ const climb=swing({stroke:1,work:1}),cruise=swing({stroke:.8}),glide=swing({});
+ for(const c of [climb,cruise,glide]){assert.ok(c.fore<.93,'forelegs in step '+c.fore);assert.ok(c.hind<.93,'hind legs in step '+c.hind);}
+ for(let i=0;i<4;i++){assert.ok(climb.size[i]>28,'it works in the climb '+climb.size);assert.ok(climb.size[i]>cruise.size[i]*1.15,'more than in level flight');assert.ok(glide.size[i]>3,'alive in the glide');}
+ run(1,{});run(.7,{legs:1});for(const l of L.legs)assert.ok(l.kind?l.a[1]<-25&&l.a[2]>15:l.a[2]>20&&l.a[3]<-40,l.name+' gathered '+l.a.map(Math.round));
+ run(1.5,{turn:1});assert.ok(L.legs[0].a[3]<L.legs[1].a[3]-15,'the inner foreleg folds, the outer one reaches '+L.legs[0].a.map(Math.round)+' / '+L.legs[1].a.map(Math.round));
+ const t=createLateTail();for(let i=0;i<72;i++)t.step(1/60,5.2);const behind=t.tip;for(let i=0;i<240;i++)t.step(1/60,0);assert.ok(behind>.1&&behind<2.7&&Math.abs(t.tip)<.02,'late, then calm '+behind+' '+t.tip);
+});
+
+test('the pose of the flight is laid over a clip and taken off again to the last digit',()=>{
+ const root=new THREE.Group(),make=(p,n,x,y,z)=>{const b=new THREE.Bone();b.name=n;b.position.set(x,y,z);p.add(b);return b;},hips=make(root,'pelvis_08',0,1.4,-.4),loin=make(hips,'spine_01_09',0,.05,.2);
+ for(const [s,x] of [['l',.15],['r',-.15]]){let b=make(loin,`clavicle_${s}_1`,x,0,.6);for(const [n,y,z] of [['upperarm',-.3,.15],['lowerarm',-.25,-.12],['hand',-.4,0],['fingers_01',-.3,0],['fingers_02',-.1,.05]])b=make(b,`${n}_${s}_1`,0,y,z);b=make(hips,`upperleg_${s}_1`,x,-.1,0);for(const [n,y,z] of [['lowerleg',-.35,.1],['foot',-.4,-.25],['toes_01',-.4,0],['toes_02',-.1,.05]])b=make(b,`${n}_${s}_1`,0,y,z);}
+ let t=hips;for(const n of ['tail_01','tail_02','tail_03','tail_04','tail_05','dyn_tail_06'])t=make(t,n+'_1',0,-.02,-.12);const bones=[];root.traverse(o=>{if(o.isBone)bones.push(o);});
+ const stand={tracks:bones.map(b=>({name:b.name+'.quaternion',values:b.quaternion.toArray()}))},body=createFlightBody(THREE,{root,stand,random:()=>.4});assert.ok(body.count>=28);
+ bones.forEach((b,i)=>b.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0),.01*i));const clip=bones.map(b=>b.quaternion.toArray()),m={beat:.2,stroke:1,work:1,turn:.4,legs:.5,dive:.2,pull:.3,down:0,heave:.2,swing:.3,trick:'roll',angle:1};
+ for(let i=0;i<90;i++){m.angle+=.05;m.beat=(m.beat+.01)%1;body.update(1/60,1,i/60,m);}assert.ok(bones.some((b,i)=>Math.abs(b.quaternion.x-clip[i][0])>.05));body.update(1/60,0,2,m);assert.deepEqual(bones.map(b=>b.quaternion.toArray()),clip);
+ assert.equal(createFlightBody(THREE,{root:new THREE.Group(),stand}),null,'a body without these joints is left alone');
 });
 
 test('shut, the wing is a broad half-open fan on the side: arm back along the ribs, forearm forward, claw in front, skin from pad to belly',()=>{
