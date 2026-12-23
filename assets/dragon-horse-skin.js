@@ -16,7 +16,7 @@ float dhN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mi
 export const DRAGON_HORSE_PALETTES=Object.freeze({
  emberdrake:{main:'#6a310b',dark:'#421d08',accent:'#a2683c',hoof:'#7d4f30',web:'#83430d',glow:'#ff7c1c',heat:'#ff8420',horn:'#8f8272',root:'#1d1615',eye:'#f08a1c',mouth:'#5e201a',wing:'#3c4b59',drift:-.006,storm:.33},
  verdant:{main:'#335a38',dark:'#1d2f23',accent:'#5e4632',hoof:'#1d1816',web:'#47323a',glow:'#b0705a',heat:'#7fe0c4',horn:'#7c6a52',root:'#1c1611',eye:'#d9bb3e',mouth:'#5c322e',wing:'#794a2c',drift:.016},
- frostdrake:{main:'#8f9699',dark:'#6b7276',accent:'#c6cccd',hoof:'#979fa3',web:'#5c6b75',glow:'#7fd4ff',heat:'#a8e4ff',horn:'#c9d1d4',root:'#565d61',eye:'#6fd0f4',mouth:'#5a4250',wing:'#545274',drift:-.090},
+ frostdrake:{main:'#8f9699',dark:'#6b7276',accent:'#c6cccd',hoof:'#979fa3',web:'#5c6b75',glow:'#7fd4ff',heat:'#a8e4ff',horn:'#c9d1d4',root:'#565d61',eye:'#6fd0f4',mouth:'#5a4250',wing:'#4b4970',drift:-.084,storm:.14},
 });
 const PARS=`uniform vec3 dhMain,dhDark,dhAccent,dhWeb,dhGlow,dhHorn,dhRoot,dhMouth,dhHoof,dhEmber,dhSheen;uniform vec3 dhHem;uniform float dhWarm,dhPale,dhStorm;uniform sampler2D dhMask,dhVeins;uniform float dhTime,dhHeat,dhFold,dhFrost;varying vec4 vDh;varying vec3 vDhRest;
 `+NOISE+`float dhKeep(vec3 q){vec3 w=fwidth(q);return 1.0-smoothstep(.07,.24,max(w.x,max(w.y,w.z)));}                       // grain is left out before a grain is smaller than a few dots
