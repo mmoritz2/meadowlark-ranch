@@ -51,9 +51,9 @@ export function createFollower({G,THREE,C,store,ui,sound,props,foal,needFoal,sce
   let {x:tx,z:tz}=at(side);
   if(!free){tx=px()-Math.sin(h)*1.7;tz=pz()-Math.cos(h)*1.7;}
   let want=clamp(v+(Math.hypot(tx-f.pos.x,tz-f.pos.z)-.4)*1.1,.7,11);
-  if(blocked(f.pos.x,f.pos.z,tx,tz)||d>7&&crumbs.length>3){let i=crumbs.length-1;for(;i>=0;i--){const c=crumbs[i];if(!blocked(f.pos.x,f.pos.z,c.x,c.z)&&!wet(c.x,c.z)&&Math.hypot(c.x-f.pos.x,c.z-f.pos.z)<16)break;}if(i>=0){tx=crumbs[i].x;tz=crumbs[i].z;while(crumbs.length&&i-->0)crumbs.shift();want=clamp(v+d*.5,1.2,11);}}
+  let pass=false;if(blocked(f.pos.x,f.pos.z,tx,tz)||d>7&&crumbs.length>3){pass=true;let i=crumbs.length-1;for(;i>=0;i--){const c=crumbs[i];if(wallGap(W.walls,f.pos.x,f.pos.z,c.x,c.z)>.32&&!wet(c.x,c.z)&&Math.hypot(c.x-f.pos.x,c.z-f.pos.z)<16)break;}if(i>=0){tx=crumbs[i].x;tz=crumbs[i].z;while(crumbs.length&&i-->0)crumbs.shift();want=clamp(v+d*.5,1.2,11);}}
   const need=Math.hypot(tx-f.pos.x,tz-f.pos.z);
-  if(v<.25&&d<3.4&&d>.9){if(look<=0&&f.arrived){look=2+((crumbs.length*7)%5);}if(f.speed>.1)f.stop();}else if(need>.45)f.walk({x:tx,z:tz,speed:want,heading:v<.3?Math.atan2(px()-f.pos.x,pz()-f.pos.z):null});
+  if(v<.25&&d<3.4&&d>.9){if(look<=0&&f.arrived){look=2+((crumbs.length*7)%5);}if(f.speed>.1)f.stop();}else if(need>.45)f.walk({x:tx,z:tz,speed:want,flow:v<.3?0:pass?want:v,heading:v<.3?Math.atan2(px()-f.pos.x,pz()-f.pos.z):null});
   look-=dt;f.look(C.head(),v<.4?.8:.25);
   // too far behind and out of sight: she is quicker than anybody thinks
   if(d>16&&crumbs.length>8){for(let i=crumbs.length-9;i>=0&&i<crumbs.length-6;i++){const c=crumbs[i];if(!wet(c.x,c.z)&&f.place(c.x,c.z,Math.atan2(px()-c.x,pz()-c.z)))break;}}
