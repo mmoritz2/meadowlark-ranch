@@ -120,7 +120,14 @@ function wire(shader,uniforms,skinned){
  #endif
  
  // The game's film curve turns a deep red in the shade, and any red under a pink evening sky, into raspberry. A red hide keeps its own warmth.
- if(dhWarm>0.0){bool skin=dhK<.5&&vDh.z<.5||dhK>1.5&&dhK<4.5||dhK>6.5;float rb=outgoingLight.r/max(outgoingLight.b,1e-5),red=(skin?smoothstep(.90,1.35,rb):smoothstep(1.3,2.8,rb))*(1.0-step(5.5,dhK)*step(dhK,6.5));outgoingLight.g=max(outgoingLight.g,mix(outgoingLight.g,outgoingLight.r*dhWarm*mix(1.55,1.0,smoothstep(.01,.16,outgoingLight.r)),red));outgoingLight.b=min(outgoingLight.b,mix(outgoingLight.b,outgoingLight.g*.42,red*.92));}
+ if(dhWarm>0.0){bool skin=dhK<.5&&vDh.z<.5||dhK>1.5&&dhK<4.5||dhK>6.5;float rb=outgoingLight.r/max(outgoingLight.b,1e-5),red=(skin?smoothstep(.90,1.35,rb):smoothstep(1.3,2.8,rb))*(1.0-step(5.5,dhK)*step(dhK,6.5));
+#ifdef TONE_MAPPING
+  // drawn straight to the screen (menus, breed studio): the game's colour print is not there to turn the rust into blood red
+  outgoingLight.g*=mix(1.0,mix(.56,1.0,smoothstep(.28,.50,outgoingLight.g/max(outgoingLight.r,1e-5))),red);outgoingLight.b=max(outgoingLight.b,outgoingLight.g*.52*red);
+#else
+  outgoingLight.g=max(outgoingLight.g,mix(outgoingLight.g,outgoingLight.r*dhWarm*mix(1.55,1.0,smoothstep(.01,.16,outgoingLight.r)),red));outgoingLight.b=min(outgoingLight.b,mix(outgoingLight.b,outgoingLight.g*.42,red*.92));
+#endif
+ }
 `+fireTerm(.45)+`#include <opaque_fragment>`);
 }
 /* pictures: {relief, mask, web}. Returns the two materials and their shared colours. */
@@ -128,7 +135,7 @@ const mix1=v=>.34+.66*v;
 export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
  const u={dhTime:{value:0},dhBlink:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhWarm:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth','Hoof','Ember','Sheen'])u['dh'+k]={value:new THREE.Color()};
- const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-15-'+skinned;return m;};
+ const make=(label,skinned)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,u,skinned);m.customProgramCacheKey=()=>'dragon-hide-17-'+skinned;return m;};
  const hide=make('Body',true),wing=make('Wing',false);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{
