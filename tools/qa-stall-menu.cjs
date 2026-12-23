@@ -33,6 +33,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   await p.evaluate(()=>{window.__gap=[];let l=performance.now();const f=n=>{window.__gap.push(n-l);l=n;if(!__features.stallMenu.state().ready)requestAnimationFrame(f);};requestAnimationFrame(f);});
   check('the living stall is made ready by itself after loading',await until(p,()=>__features.stallMenu.state().ready||__features.stallMenu.state().broken,90000)&&(await S(p)).ready,await S(p));
   const gaps=await p.evaluate(()=>window.__gap.slice(1).sort((a,b)=>b-a).slice(0,5).map(Math.round));check('the ranch never stands still meanwhile',gaps[0]<450,{longestFrames:gaps});   // it was one frame of 1500 ms when the horse was built in one go
+  const late=await p.evaluate(()=>__features.stallMenu.stage.S.late);check('its shaders were made ahead, off to the side, and not in the middle of a picture',late.length<=1,late);
   if(want('words')){
    const before=await p.evaluate(()=>{const q=__features.horse.player;return [q.pos.x,q.pos.z,q.heading];});const t0=Date.now();await openMenu(p);await until(p,()=>__features.stallMenu.state().live,8000);const ms=Date.now()-t0;
    check('the menu button opens the stall in well under a second',(await S(p)).live&&ms<1000,{ms});

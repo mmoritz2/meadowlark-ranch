@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {V,rng,createMaterials,texturesReady,tex} from './kit.mjs?v=stall-menu-2';
 import {barnSteps,buildView,strawH,slotX,L,SUN} from './barn.mjs?v=stall-menu-2';
-import {bladeGeometry,strawMaterial,strawField,bakeStraw} from './straw.mjs?v=stall-menu-2';
+import {bladeGeometry,strawMaterial,strawSteps,bakeStraw} from './straw.mjs?v=stall-menu-2';
 import {createPost} from './post.mjs?v=stall-menu-2';
 import {createStable,lookOf} from './horses.mjs?v=stall-menu-2';
 import {thingSteps,hangTack,doorPlate,buildNest,buildBlanket} from './props.mjs?v=stall-menu-2';
@@ -18,10 +18,13 @@ export async function createStage(canvas,env){
  const shape=()=>innerHeight<=500&&innerWidth>innerHeight?'phone':innerWidth<innerHeight*.85?'tall':'wide';
  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
  if(!renderer.capabilities.isWebGL2||!renderer.extensions.has('EXT_color_buffer_float')&&!renderer.extensions.has('EXT_color_buffer_half_float'))throw new Error('no float targets');
- renderer.setPixelRatio(1);renderer.toneMapping=THREE.NoToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.compare=/sampler2DShadow/.test(THREE.ShaderChunk.shadowmap_pars_fragment);/* the game's own shadow filter (world-shadow-filter.js) wants depth maps it can compare */renderer.setClearColor(0x000000,1);renderer.info.autoReset=false;
+ renderer.setPixelRatio(1);renderer.toneMapping=THREE.NoToneMapping;/* the lens (post.mjs) writes the finished colours itself: said here too, so that no shader is made ahead for the wrong kind of picture and then made again */renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.compare=/sampler2DShadow/.test(THREE.ShaderChunk.shadowmap_pars_fragment);/* the game's own shadow filter (world-shadow-filter.js) wants depth maps it can compare */renderer.setClearColor(0x000000,1);renderer.info.autoReset=false;
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();env.lost();});
  renderer.debug.checkShaderErrors=location.search.includes('qa');const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(46,16/9,.05,60);
  const {M}=createMaterials();
+ /* the graphics card draws the ranch as well: it gets one piece of work from here at a time, and the next when that is done */
+ async function drained(){const gl=renderer.getContext(),f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();for(const t=performance.now();f&&performance.now()-t<1500&&gl.getSyncParameter(f,gl.SYNC_STATUS)!==gl.SIGNALED;)await new Promise(r=>setTimeout(r,8));gl.deleteSync(f);await pause();}
+ async function send(t){try{renderer.initTexture(t);if(t.userData.unpacked){t.userData.unpacked=false;t.image.close();}}catch(e){}await drained();}
  const steps=async w=>{let q;while(!(q=w.next()).done)await pause();return q.value;};
  const {own,row,end}=await steps(barnSteps(M));scene.add(own,row,end);row.visible=end.visible=false;
  const view=buildView(tex);scene.add(view);await pause();
@@ -49,17 +52,17 @@ export async function createStage(canvas,env){
  {const n=30,geo=new THREE.PlaneGeometry(L.XR-L.XL,L.ZR-L.ZF,n*2,n*2);geo.rotateX(-Math.PI/2);geo.translate((L.XR+L.XL)/2,0,(L.ZR+L.ZF)/2);const p=geo.attributes.position,uv=geo.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,strawH(x,z)-.012);uv.setXY(i,x*.86,-z*.86);}geo.computeVertexNormals();
   const bed=new THREE.Mesh(geo,M.strawBed);bed.receiveShadow=true;bed.name='bed';scene.add(bed);
   const mine=m=>{inStall.push(m);scene.add(m);};
-  for(let part=0;part<3;part++){mine(strawField(Math.round(5000*k),(i,r)=>{const x=L.XL+.03+r()*(L.XR-L.XL-.06),z=L.ZF+.02+Math.pow(r(),.9)*(L.ZR-L.ZF-1.2),pit=(r()-.5)*.7*(r()<.25?1.5:.55);return {p:V(x,strawH(x,z)+r()*.02+Math.abs(pit)*.03,z),yaw:r()*6.283,pitch:pit,roll:r()*6,len:.10+r()*r()*.30,w:.0034+r()*.0036};},strawMat,blade,{seed:5+part*31}));await pause();}
-  mine(strawField(Math.round(2600*k),(i,r)=>{const x=L.XL+.1+r()*(L.XR-L.XL-.2),z=L.ZF+.05+r()*3.2;return {p:V(x,strawH(x,z)+.02+r()*.03,z),yaw:r()*6.283,pitch:(r()-.5)*1.5,roll:r()*6,len:.09+r()*.20,w:.0036+r()*.0036};},strawMat,blade,{seed:14,cast:true}));
+  for(let part=0;part<3;part++){mine(await steps(strawSteps(Math.round(5000*k),(i,r)=>{const x=L.XL+.03+r()*(L.XR-L.XL-.06),z=L.ZF+.02+Math.pow(r(),.9)*(L.ZR-L.ZF-1.2),pit=(r()-.5)*.7*(r()<.25?1.5:.55);return {p:V(x,strawH(x,z)+r()*.02+Math.abs(pit)*.03,z),yaw:r()*6.283,pitch:pit,roll:r()*6,len:.10+r()*r()*.30,w:.0034+r()*.0036};},strawMat,blade,{seed:5+part*31})));await pause();}
+  mine(await steps(strawSteps(Math.round(2600*k),(i,r)=>{const x=L.XL+.1+r()*(L.XR-L.XL-.2),z=L.ZF+.05+r()*3.2;return {p:V(x,strawH(x,z)+.02+r()*.03,z),yaw:r()*6.283,pitch:(r()-.5)*1.5,roll:r()*6,len:.09+r()*.20,w:.0036+r()*.0036};},strawMat,blade,{seed:14,cast:true})));await pause();
   /* blown about in the aisle: heaped along both sides, trodden thin down the middle. The row's share repeats with it. */
-  const loose=(x0,x1,n,seed)=>strawField(Math.round(n*k),(i,r)=>{const x=x0+r()*(x1-x0),edge=r()<.6,z=edge?(r()<.5?L.ZF-.05-r()*r()*.6:L.ZB+.05+r()*r()*.6):L.ZB+r()*3.2;return {p:V(x,.012+r()*.012,z),yaw:r()*6.283,pitch:(r()-.5)*.12,roll:r()*6,len:.07+r()*r()*.26,w:.003+r()*.003};},strawMat,blade,{seed});
-  scene.add(loose(-5,L.SEAM,2500,9));const two=loose(L.SEAM,L.SEAM+L.TWO,1560,10);for(let i=0;i<L.PAIRS;i++){const q=i?two.clone():two;if(i){q.geometry=two.geometry;q.position.x=i*L.TWO;}row.add(q);}}
+  const loose=(x0,x1,n,seed)=>steps(strawSteps(Math.round(n*k),(i,r)=>{const x=x0+r()*(x1-x0),edge=r()<.6,z=edge?(r()<.5?L.ZF-.05-r()*r()*.6:L.ZB+.05+r()*r()*.6):L.ZB+r()*3.2;return {p:V(x,.012+r()*.012,z),yaw:r()*6.283,pitch:(r()-.5)*.12,roll:r()*6,len:.07+r()*r()*.26,w:.003+r()*.003};},strawMat,blade,{seed}));
+  scene.add(await loose(-5,L.SEAM,2500,9));await pause();const two=await loose(L.SEAM,L.SEAM+L.TWO,1560,10);for(let i=0;i<L.PAIRS;i++){const q=i?two.clone():two;if(i){q.geometry=two.geometry;q.position.x=i*L.TWO;}row.add(q);}}
  await pause();
  const things=await steps(thingSteps({scene,M,strawMat,blade}));
  const pickBox=(id,p,s,at)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(...s),new THREE.MeshBasicMaterial());m.position.set(...p);m.visible=false;scene.add(m);m.updateMatrixWorld(true);things[id]={id,pick:m,at:V(...(at||p))};};
  pickBox('ride',[-1.19,1.15,L.ZF-.02],[1.0,2.2,.05],[-1.19,1.35,L.ZF]);pickBox('horses',[1.7,1.9,L.ZF-.05],[1.7,.95,.06],[1.9,2.0,L.ZF-2]);pickBox('pets',[PET.x,strawH(PET.x,PET.z)+.24,PET.z],[.52,.52,.48],[PET.x,strawH(PET.x,PET.z)+.30,PET.z]);
  const blanket=buildBlanket(M,{at:PET,strawH});scene.add(blanket);hangTack(things,null);
- await texturesReady();
+ await texturesReady(send);
  view.visible=false;const hid=row.visible;row.visible=true;post.bakeSun(scene,SUN,V(-.4,1.4,-2.6),[8,3.6],26);row.visible=hid;view.visible=true;await pause();
 
  /* dust: a few hundred specks that only show where the sun finds them */
@@ -92,7 +95,7 @@ export async function createStage(canvas,env){
   act.holder.visible=false;scene.add(act.holder);act.used=S.time;actors.set(h.id,act);act.ridden=ridden;warm(act);return act;}
  /* the first look at a new horse must not stop the picture: its drawing recipes are made ready before it steps in */
  /* three.js's own compileAsync trips over a material that is let go while it waits (a pet or horse swapped quickly) */
- function compiled(o){const left=renderer.compile(o,camera,scene);return new Promise(done=>{const look=()=>{for(const m of left){const p=renderer.properties.get(m).currentProgram;if(!p||!p.program||p.isReady())left.delete(m);}if(left.size)setTimeout(look,12);else done();};setTimeout(look,4);});}
+ function compiled(o,cam=camera,room=scene){const left=renderer.compile(o,cam,room);return new Promise(done=>{const look=()=>{for(const m of left){const p=renderer.properties.get(m).currentProgram;if(!p||!p.program||p.isReady())left.delete(m);}if(left.size)setTimeout(look,12);else done();};setTimeout(look,4);});}
  function warm(act){act.ready=false;const v=act.holder.visible;act.holder.visible=true;let p;try{p=compiled(act.holder);}catch(e){p=Promise.resolve();}act.holder.visible=v;Promise.race([p,new Promise(r=>setTimeout(r,1200))]).then(()=>{act.ready=true;S.dirty=true;},()=>{act.ready=true;S.dirty=true;});}
  function standInStall(a){const back=clamp((a.tall-TALL)*1.5,0,.75);a.holder.position.set(1.17+back*.35,.10,-.50-back);a.holder.rotation.y=Math.atan2(-.9,.42);a.holder.scale.setScalar(a.tall>2.7?2.7/a.tall:1);a.look.bow=.56+back*.5;a.every=1;if(shape()==='tall'){a.holder.position.x-=.02;}}
  function standInRow(a,p){const small=a.tall<1.55;a.holder.scale.setScalar(a.tall>2.25?2.25/a.tall:1);a.holder.position.set(slotX(p),small?.26:.05,L.ZB-(small?.62:.80));a.holder.rotation.y=(mod(p,2)?-.06:-.14);a.look.bow=small?.06:.34+.10*mod(p,2);}
@@ -227,14 +230,24 @@ export async function createStage(canvas,env){
  /* everything drawn once out of sight, small, a piece at a time, so that the first opening is as quick as the tenth */
  async function warmUp(){row.visible=end.visible=true;scene.updateMatrixWorld(true);
   const seen=new Set(),meshes=[];scene.traverse(o=>{if(!o.isMesh&&!o.isPoints)return;for(const m of[].concat(o.material)){const id=m.uuid+(o.isSkinnedMesh?'s':'')+(o.isInstancedMesh?'i':'');if(!seen.has(id)){seen.add(id);meshes.push(o);break;}}});
-  for(const m of meshes){const v=m.visible;m.visible=true;try{await Promise.race([compiled(m),new Promise(r=>setTimeout(r,900))]);}catch(e){}m.visible=v;await pause();}
-  const texs=new Set();scene.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))for(const q in m){const t=m[q];if(t&&t.isTexture&&!t.isRenderTargetTexture&&t.image)texs.add(t);}});for(const t of texs){try{renderer.initTexture(t);if(t.userData.unpacked){t.userData.unpacked=false;t.image.close();}}catch(e){}await pause();}
+  /* the shaders first, each one made off to the side while the ranch goes on: of the things, of their shadows, of the lens */
+  const ready=async make=>{try{await Promise.race([make(),new Promise(r=>setTimeout(r,2500))]);}catch(e){}await pause();},coats=new Map();
+  const coat=m=>{const key=[m.side,m.shadowSide,m.alphaTest>0&&(m.map?.uuid||m.alphaMap?.uuid),!!m.map].join();if(!coats.has(key)){const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:m.shadowSide??[THREE.BackSide,THREE.FrontSide,THREE.DoubleSide][m.side],map:m.map,alphaMap:m.alphaMap,alphaTest:m.alphaTest});coats.set(key,d);}return coats.get(key);};
+  for(const o of meshes){const v=o.visible,own=o.material;
+   await ready(()=>{o.visible=true;try{return compiled(o);}finally{o.visible=v;}});
+   if(o.castShadow&&o.isMesh)await ready(()=>{o.visible=true;o.material=o.customDepthMaterial||(Array.isArray(own)?own.map(coat):coat(own));try{return compiled(o);}finally{o.material=own;o.visible=v;}});}
+  for(const o of post.pieces())await ready(()=>compiled(o,post.cam,post.room));
+  const made=new Set(renderer.info.programs);
+  const texs=new Set();scene.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))for(const q in m){const t=m[q];if(t&&t.isTexture&&!t.isRenderTargetTexture&&t.image)texs.add(t);}});for(const t of texs)if(!renderer.properties.get(t).__webglTexture)await send(t);
   const run=S.running;if(run)return;const w=160,h=90;renderer.setSize(w,h,false);post.resize(w,h);camera.aspect=16/9;S.view='stall';settle(HOME());arrange();
   camera.position.copy(pose.p);camera.lookAt(pose.t);camera.fov=pose.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-  const all=[];scene.traverse(o=>{if((o.isMesh||o.isPoints)&&o.visible)all.push(o);});row.visible=end.visible=true;
-  /* one group of things more in every small picture: each shape goes to the graphics card on its own frame */
-  for(const o of all)o.visible=false;const chunk=Math.max(4,Math.ceil(all.length/14));for(let i=0;i<all.length&&!S.running;i+=chunk){for(let j=i;j<Math.min(all.length,i+chunk);j++)all[j].visible=true;sun.shadow.needsUpdate=key.shadow.needsUpdate=true;post.render(scene,camera,{time:0,focus:2,lens:1.5,exposure:1.2,dust:.08,fade:1,shade:1,dim:0});await pause();}
-  for(const o of all)o.visible=true;S.dirty=true;if(!S.running){post.free();renderer.setSize(2,2,false);arrange();}else resize();}
+  const all=[];scene.traverse(o=>{if((o.isMesh||o.isPoints)&&o.visible)all.push([o,o.frustumCulled,o.layers.mask]);});row.visible=end.visible=true;
+  /* a few things in every small picture, wherever they stand: each shape goes to the graphics card on a frame of its own */
+  for(const [o] of all){o.layers.mask=0;o.frustumCulled=false;}
+  for(let i=0;i<all.length&&!S.running;i+=3){const few=all.slice(i,i+3);for(const [o,,l] of few)o.layers.mask=l;sun.shadow.needsUpdate=key.shadow.needsUpdate=true;post.render(scene,camera,{time:0,focus:2,lens:1.5,exposure:1.2,dust:.08,fade:1,shade:1,dim:0});for(const [o] of few)o.layers.mask=0;await drained();}
+  S.late=renderer.info.programs.filter(q=>!made.has(q)).map(q=>q.name+' '+q.cacheKey.replace(/^[^]*?void main[^]*\}/,'').slice(0,400));   // should be none
+  for(const d of coats.values())d.dispose();
+  for(const [o,c,l] of all){o.layers.mask=l;o.frustumCulled=c;}sun.shadow.needsUpdate=key.shadow.needsUpdate=true;S.dirty=true;if(!S.running){post.free();renderer.setSize(2,2,false);arrange();}else resize();}
  const api={THREE,scene,camera,renderer,M,S,post,things,stable,actors,pose,HOME,AISLE,step,start,go,stop,resize,arrange,fill,setRidden,setPet,toStall,toAisle,walkToAisle,walkToStall,select,approach,setHover,warmUp,rebase,
   get me(){return me;},get pet(){return pet;},get view(){return S.view;},get flying(){return !!S.flying;},hurry(){S.flying?.done();},
   setHerd(list){S.herd=list;S.dirty=true;},pat(){S.nuzzle=2.6;},

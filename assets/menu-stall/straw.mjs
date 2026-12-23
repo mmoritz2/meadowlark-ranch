@@ -25,9 +25,10 @@ export function strawMaterial({packed=false}={}){
 }
 const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler();
 /* place(i,r) -> {p,yaw,pitch,roll,len,w} or null */
-export function strawField(n,place,mat,geo,{seed=5,cast=false}={}){
+/* laid a handful at a time: every yield is a moment for the ranch to draw its picture */
+export function* strawSteps(n,place,mat,geo,{seed=5,cast=false}={}){
  const r=rng(seed),mesh=new THREE.InstancedMesh(geo,mat,n),tint=new Float32Array(n*3);let k=0;
- for(let i=0;i<n;i++){const s=place(i,r);if(!s)continue;_q.setFromEuler(_e.set(s.roll||0,s.yaw,s.pitch,'YZX'));_m.compose(s.p,_q,V(s.len,s.w*(s.lift||1),s.w));mesh.setMatrixAt(k,_m);
+ for(let i=0;i<n;i++){if(i%600===599)yield;const s=place(i,r);if(!s)continue;_q.setFromEuler(_e.set(s.roll||0,s.yaw,s.pitch,'YZX'));_m.compose(s.p,_q,V(s.len,s.w*(s.lift||1),s.w));mesh.setMatrixAt(k,_m);
   const a=.62+r()*.62,h=r(),g=s.k||1;tint[k*3]=.80*a*g;tint[k*3+1]=(.57+.07*h)*a*g;tint[k*3+2]=(.23+.12*h)*a*g;if(h>.93){tint[k*3]*=.7;tint[k*3+1]*=.86;}k++;}
  mesh.count=k;const g=geo.clone();g.setAttribute('iTint',new THREE.InstancedBufferAttribute(tint,3));mesh.geometry=g;mesh.castShadow=cast;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.name='straw';return mesh;
 }

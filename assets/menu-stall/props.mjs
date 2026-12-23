@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {V,rng,board,rbox,tube,lathe,sheet,strap,Builder,tex} from './kit.mjs?v=stall-menu-2';
 import {strawH,L} from './barn.mjs?v=stall-menu-2';
-import {strawMaterial,strawField} from './straw.mjs?v=stall-menu-2';
+import {strawMaterial,strawSteps} from './straw.mjs?v=stall-menu-2';
 
 const HALF=Math.PI/2;
 /* ---- the saddle and bridle on the wall are the ones the horse wears, copied off it part by part -------- */
@@ -156,8 +156,8 @@ yield;
  bale.add(rbox(.90,.40,.44,.045,3),'bale',{p:[0,.20,0]},[.50,.44,.36]);for(const z of[-.12,.12])bale.add(tube([[-.455,.0,z],[-.458,.2,z],[-.44,.395,z],[0,.406,z],[.44,.395,z],[.458,.2,z],[.455,0,z]],.0028,{seg:5,n:60}),'twine');
  const bg=bale.build();bg.position.set(bx,by,bz);bg.rotation.y=.34;scene.add(bg);bg.updateMatrixWorld(true);
  {const w=.90,h=.40,d=.44,size=q=>({len:.05+q()*q()*.20,w:.0026+q()*.0024}),e=q=>q()-.5;
-  bg.add(strawField(1900,(i,q)=>{const flat=q()<.75,rim=q()<.14;return rim?{p:V(e(q)*w,h*(.96+q()*.06),d/2*(.9+q()*.1)),yaw:q()*6.283,pitch:e(q)*1.1,roll:q()*6,k:.62,...size(q)}:{p:V(e(q)*w*.97,h+.002+q()*.006,e(q)*d*.97),yaw:flat?e(q)*1.1:q()*6.283,pitch:e(q)*.30,roll:q()*6,k:.84,...size(q)};},strawMat,blade,{seed:21}));
-  bg.add(strawField(2300,(i,q)=>{const front=q()<.68,y=q()*h*.98,k=.42+.42*y/h+q()*.22;return front?{p:V(e(q)*w*.98,y,d/2+.001+q()*.006),yaw:e(q)*.35,pitch:e(q)*(q()<.75?.5:2.2),roll:q()*6,k,...size(q)}:{p:V((q()<.5?-1:1)*(w/2+.002),y,e(q)*d*.97),yaw:HALF+e(q)*.4,pitch:e(q)*1.4,roll:q()*6,k,...size(q)};},strawMaterial({packed:true}),blade,{seed:22}));things.bale=bg;}
+  bg.add(yield* strawSteps(1900,(i,q)=>{const flat=q()<.75,rim=q()<.14;return rim?{p:V(e(q)*w,h*(.96+q()*.06),d/2*(.9+q()*.1)),yaw:q()*6.283,pitch:e(q)*1.1,roll:q()*6,k:.62,...size(q)}:{p:V(e(q)*w*.97,h+.002+q()*.006,e(q)*d*.97),yaw:flat?e(q)*1.1:q()*6.283,pitch:e(q)*.30,roll:q()*6,k:.84,...size(q)};},strawMat,blade,{seed:21}));
+  bg.add(yield* strawSteps(2300,(i,q)=>{const front=q()<.68,y=q()*h*.98,k=.42+.42*y/h+q()*.22;return front?{p:V(e(q)*w*.98,y,d/2+.001+q()*.006),yaw:e(q)*.35,pitch:e(q)*(q()<.75?.5:2.2),roll:q()*6,k,...size(q)}:{p:V((q()<.5?-1:1)*(w/2+.002),y,e(q)*d*.97),yaw:HALF+e(q)*.4,pitch:e(q)*1.4,roll:q()*6,k,...size(q)};},strawMaterial({packed:true}),blade,{seed:22}));things.bale=bg;}
 yield;
  const top=by+.415;
  make('journey',{p:[bx+.15,top,bz+.02],r:[.02,.62,.0]},b=>{const w=.19,h=.25,d=.036;

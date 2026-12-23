@@ -7,14 +7,16 @@ export const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 export function rng(seed=1){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
 const BASE=new URL('../',import.meta.url).href;
 const loader=new THREE.TextureLoader();
-/* unpacked away from the ranch's frames where the browser can do that: a large picture costs the page a tenth of a second */
-async function unpacked(url){const r=await fetch(url);if(!r.ok)throw new Error('picture '+r.status);return createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});}
+/* The files are fetched at once, but unpacked one after the other, away from the ranch's frames where the browser can do that:
+ * a large picture unpacked is sixteen megabytes, and each(t) sends it to the graphics card and lets go of it before the next. */
 const pending=[];
-export const texturesReady=()=>Promise.all(pending);
+export async function texturesReady(each=()=>{}){while(pending.length){const t=await pending.shift()();if(t)await each(t);}}
 export function tex(path,{srgb=false,repeat=true,flipY=false,aniso=8}={}){
- let done;pending.push(new Promise(r=>done=r));
- const missing=()=>{console.warn('stall texture missing',path);done();},old=()=>{loader.load(BASE+path,p=>{t.image=p.image;t.needsUpdate=true;done();},undefined,missing);},t=new THREE.Texture();
- if(flipY||typeof createImageBitmap!=='function')old();else unpacked(BASE+path).then(i=>{t.image=i;t.needsUpdate=true;t.userData.unpacked=true;done();},old);
+ const t=new THREE.Texture(),file=flipY||typeof createImageBitmap!=='function'?null:fetch(BASE+path).then(r=>{if(!r.ok)throw new Error('picture '+r.status);return r.blob();});file?.catch(()=>{});
+ pending.push(async()=>{try{
+   if(file)try{t.image=await createImageBitmap(await file,{premultiplyAlpha:'none',colorSpaceConversion:'none'});t.userData.unpacked=true;}catch(e){}
+   if(!t.image)t.image=(await loader.loadAsync(BASE+path)).image;t.needsUpdate=true;return t;}
+  catch(e){console.warn('stall texture missing',path);return null;}});
  t.flipY=flipY;t.anisotropy=aniso;if(srgb)t.colorSpace=THREE.SRGBColorSpace;if(repeat)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
 }
 
