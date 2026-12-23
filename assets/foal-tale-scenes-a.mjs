@@ -114,7 +114,7 @@ export const SCENES_A={
     await C.until(()=>{const d=C.distance(P.heron,C.me);if(d<13&&!told){told=1;C.say(W.home.behind);}return d<6.2;});
     // it goes up with a great clap of wings
     bird.userData.go();C.sound.birds();C.way(null);C.api.life.lead(false);f.stop();f.cancel();f.mood({fear:1});f.act('startle');await C.wait(1.6);f.act('hide');C.say(W.home.between);
-    const b=()=>{const h=toward(f.pos,P.heron);return {x:f.pos.x+Math.sin(h)*1.25,z:f.pos.z+Math.cos(h)*1.25};};let calm=0;C.way(b());await C.until(dt=>{const q=b(),d=C.distance(q,C.me);calm=d<1.35&&C.me.speed<.3?calm+dt:0;return calm>1.8;});
+    const b=()=>{const h=toward(f.pos,P.heron);return {x:f.pos.x+Math.sin(h)*1.25,z:f.pos.z+Math.cos(h)*1.25};};let calm=0,t=0;await C.until(dt=>{const q=b(),d=C.distance(q,C.me);C.way(q);t+=dt;calm=d<1.7&&C.me.speed<1?calm+dt:0;return calm>1.6||t>24&&d<5;});
     C.way(null);C.moving(false);C.me.face(f.pos.x,f.pos.z);C.cam.to(pair(C,meAt(C),herAt(C),{back:3.1,up:.95,look:.6,fov:40}),1.5);C.hush();await C.wait(1.4);f.mood({fear:.35});f.look(C.head(),1);C.sound.breathOut();f.act('rise');await C.wait(5.4);f.mood({fear:.1,joy:.2});C.flag({at:{x:50.4,z:18.8}});
    },
    async washing(C){

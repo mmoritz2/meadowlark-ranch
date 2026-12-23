@@ -21,9 +21,9 @@ export async function taleGame({save={},dt=1/30,horse=null,noStorage=()=>false}=
   ranchSys:{setRideIdx:i=>{ride=i;}},input:{blocked:()=>false},riding:{lock:(id,on)=>on?locks.add(id):locks.delete(id),releaseAll(){}},cam:{isFree:()=>false},ui:{nameDialog:o=>{G.dialog=o;},action(){}},course:{get:()=>course,drillActive:()=>false},quest:{STORY:[{label:'a'},{label:'Visit Loon Lake'},{label:'b'}],storyIdx:()=>parse().story?.idx||0},
   onFoot:{get on(){return P.onFoot;},get height(){return P.onFoot?floor(P.pos.x,P.pos.z):null;},walker:()=>walker,waterAt:water,horse:()=>parked,dismount(){if(P.onFoot)return false;parked={x:P.pos.x,z:P.pos.z,heading:P.heading,group:null};P.pos.x+=1;P.onFoot=true;walker=new T.Group();scene.add(walker);return true;},mount(o){if(!P.onFoot)return false;if(parked&&!o?.here){P.pos.x=parked.x;P.pos.z=parked.z;}P.onFoot=false;parked=null;walker?.removeFromParent();walker=null;return true;},callHorse(up){if(!parked)return;parked.t=2;parked.up=up;}},
   world:{groundH:ground,terrainH:ground,colliders,walls,things,npcList:[['rook',26,22],['wren',-11,-15.8],['june',9,-9]].map(([id,x,z])=>{const g=new T.Group();g.position.set(x,ground(x,z),z);scene.add(g);return {def:{id},g};}),mapMarkers:[],miniMarkers:[],mats:{plankBrownMat:new T.MeshStandardMaterial()},loonLake:{waterAt:water},followCamera:{resolve:(a,e,o)=>o.copy(e),register(){}},solidWorld:null,addThing:t=>things.push(t),buildDecorMesh:()=>new T.Mesh(new T.BoxGeometry(1.1,.7,.7),new T.MeshStandardMaterial()),riverZ:x=>120+45*Math.sin(.012*x),riverLevel:x=>floor(x,120+45*Math.sin(.012*x))},
-  on:(n,f)=>(hooks[n]=hooks[n]||[]).push(f),run,airSchool:null};
+  on:(n,f)=>(hooks[n]=hooks[n]||[]).push(f),run,airSchool:null,worldPkg:{vehicle:()=>vehicle}};
  const fly=el();fly.click=()=>{const h=horses()[ride];if(P.onFoot||!h?.wings||run('activityGate','flight'))return;P.flying=!P.flying;P.landing=false;if(P.flying)P.flyAlt=Math.max(P.y,.5);};globalThis.matchMedia??=()=>({matches:false});globalThis.MutationObserver??=class{observe(){}};
- let t=0;const fake={G,T,P,keys,hooks,toasts,colliders,locks,get save(){return JSON.parse(store);},set save(s){store=JSON.stringify(s);},get text(){return store;},get granted(){return granted;},get time(){return t;},get weather(){return day.mode;},get dayT(){return dayT;},set course(c){course=c;},set vehicle(v){vehicle=v;},
+ let t=0,frames=0;const fake={G,T,P,keys,hooks,toasts,colliders,locks,get save(){return JSON.parse(store);},set save(s){store=JSON.stringify(s);},get text(){return store;},get granted(){return granted;},get time(){return t;},get weather(){return day.mode;},get dayT(){return dayT;},set course(c){course=c;},set vehicle(v){vehicle=v;},
   step(d=dt){
    t+=d;const locked=locks.size>0,flying=P.flying,R={target:locked?0:keys.fwd?(P.onFoot?(keys.run?5.5:1.45):keys.run?11:4.8):0,acMul:1,agMul:1,jpMul:1,jumpMul:1,noJump:locked,back:false,fwd:keys.fwd&&!locked,gallop:keys.run,jump:keys.up&&!locked,drain:1,regen:1,spMul:1,HS:{speed:8,agility:8},PM:{}};
    P.turnSm=locked?0:keys.turn;run('ride',R,d);if(locks.size>0)R.target=0;
@@ -36,9 +36,11 @@ export async function taleGame({save={},dt=1/30,horse=null,noStorage=()=>false}=
    dayT=(dayT+d/480)%1;
   },
   /** Frames, with room for the promises between them. */
-  async play(sec,each=null){for(let n=Math.round(sec/dt);n>0;n--){if(each?.(fake)===true)return true;fake.step();if(n%20)for(let i=0;i<6;i++)await null;else await new Promise(r=>setImmediate(r));}return false;}
+  async play(sec,each=null){for(let n=Math.round(sec/dt);n>0;n--){if(each?.(fake)===true)return true;fake.step();if(++frames%12)for(let i=0;i<6;i++)await null;else await new Promise(r=>setImmediate(r));}return false;}
  };
  return fake;
 }
 /* The tale asks for pictures and bodies that are not here; it goes on without them. */
 const warn=console.warn;console.warn=(...a)=>{if(/THREE.Material|Tale foal/.test(String(a[0])))return;warn(...a);};
+/** Everything the tale fetches on its way, fetched beforehand: here a second of play is over in a blink. */
+export async function warmTale(){for(const m of ['foal-tale-director.mjs?v=foal-tale-1','marsh-dressing.js?v=marsh-dressing-1','foal-tale-mirror.mjs?v=foal-tale-1','air-school-rules.mjs?v=air-school-1','air-school-courses.mjs?v=air-school-1','air-school/flight.mjs?v=air-school-1','air-school/hud.mjs?v=air-school-1','sky-herd.mjs?v=air-school-1','air-school/bodies.mjs?v=air-school-1'])await import('../assets/'+m);}

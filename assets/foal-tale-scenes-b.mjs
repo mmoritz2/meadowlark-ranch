@@ -49,8 +49,8 @@ export const SCENES_B={
    async search(C){
     const f=C.foal;C.say(W.rain.where,6);C.moving(true);await SCENES_B.rain.away(C,f);let t=0,lamp=null,told=false;C.ui.scene(true,false);
     // no light, no arrow. After half a minute Rook lifts his lantern by the lake.
-    const road=[[20.4,14],[22.5,20],[27,25],[P.seat.x,P.seat.z]];let k=0;
-    await C.until(dt=>{t+=dt;const d=E(C.me,P.seat);if(k<3&&E(C.me,{x:road[k][0],z:road[k][1]})<2.5)k++;if(d<9)k=3;C.api.secret={x:road[k][0],z:road[k][1]};
+    const road=[[17,12.6],[15.6,18],[20,23.4],[27,25.4],[P.seat.x,P.seat.z]];let k=0;
+    await C.until(dt=>{t+=dt;const d=E(C.me,P.seat);if(k<4&&E(C.me,{x:road[k][0],z:road[k][1]})<2.5)k++;if(d<8)k=4;C.api.secret={x:road[k][0],z:road[k][1]};
      if(!lamp&&t>30){lamp=true;const q=P.rook;C.person('rook',q.x,q.z,toward(q,C.me));C.props.lantern(q.x+.35,q.z-.2,C.ground(q.x,q.z)+1.55);C.props.beacon({x:q.x+.35,z:q.z-.2});C.say(W.rain.lamp,5);C.way(P.seat);}
      if(!told&&d<6.5){told=true;C.props.wool(P.reeds.x+.75,C.ground(P.reeds.x,P.reeds.z)+1.05,P.reeds.z+.75,{blue:'#3d6fb4',red:'#b5342e',yellow:'#e0b23c',green:'#4d8a4f'}[C.tale.scarf||'blue']);C.say(W.rain.wool,4);}
      return d<(C.me.foot?1.9:3);});
@@ -275,15 +275,15 @@ export const SCENES_B={
    },
    async home(C){C.hush();C.ui.scene(true,true);C.lock(true);C.cam.to(view(()=>from(me3(C),C.me.heading,3.6,-2.6,1.6),()=>from(me3(C),C.me.heading,.2,0,1.55),42),2);await C.wait(1.4);C.say(W.back.last);await C.wait(5.4);C.hush();}
   },
-  async mirror(C,w,y,h){S_mirror?.dispose();S_mirror=null;try{const {createTaleMirror}=await C.join(import('./foal-tale-mirror.mjs?v=foal-tale-1'),6);S_mirror=createTaleMirror(C.G,{x:w.x,z:w.z,y,heading:h});S_mirror?.of(C.G.onFoot?.walker?.()||C.G.horse.player.mesh);C.api.setRun({each:(dt,t)=>S_mirror?.update(dt,t)});}catch(e){if(e?.left)throw e;console.warn('still water',e);}return S_mirror;},
+  async mirror(C,w,y,h){S_mirror?.dispose();S_mirror=null;try{const mod=await C.join(import('./foal-tale-mirror.mjs?v=foal-tale-1'),6);if(!mod)return null;S_mirror=mod.createTaleMirror(C.G,{x:w.x,z:w.z,y,heading:h});S_mirror?.of(C.G.onFoot?.walker?.()||C.G.horse.player.mesh);C.api.setRun({each:(dt,t)=>S_mirror?.update(dt,t)});}catch(e){if(e?.left)throw e;console.warn('still water',e);}return S_mirror;},
   mirrorOff(C){C.api.setRun({each:null});S_mirror?.dispose();S_mirror=null;},
   /* Up to the herd. They come to where you are, and make room for one more. */
   async fly(C){
    const A=C.G.airSchool,pl=C.G.horse.player;if(!A?.lesson)return 'no air';let over='',near=0,landing=false,t=0;C.ui.scene(false);C.lock(false);C.hands.listen(true);C.say(W.back.arms);C.ui.ask('arms','hold');let held=0;await C.until(dt=>{const h=C.hands.hold;C.hands.want('arms',h?1:0);held=h?held+dt:0;C.ui.fill(held);return held>1;});C.ui.ask(null);C.hands.listen(false);C.hands.want('arms',0);
    const H=C.herd,L={a:.6,x:pl.pos.x+10,z:pl.pos.z-20,y:38,on:false};H.show(true);H.follow(()=>{return {x:L.x+Math.sin(L.a)*17,y:L.y,z:L.z+Math.cos(L.a)*17,heading:L.a+PI/2,speed:8};});
    const les=A.lesson({kind:'fly',id:'tale-ride',herd:H,quiet:true,help:1,lifts:[{x:4,z:-52,r:8,h:44,power:5},{x:34,z:4,r:9,h:46,power:5}],onEnd:r=>{over=r?.reason||'landed';}});if(!les){H.show(false);return 'not loaded';}
-   await C.until(()=>over||les.snapshot()?.phase==='ready',12);C.say(W.back.arms,3);les.takeOff();let asked=0;
-   await C.until(dt=>{t+=dt;const a=les.snapshot()||{},alt=a.alt||0,y=C.me.y;C.api.secret=landing?{land:true}:{fly:true,up:y<L.y-4};L.a+=dt*8/17;const fx=pl.pos.x+Math.sin(pl.heading)*9,fz=pl.pos.z+Math.cos(pl.heading)*9,k=1-Math.exp(-dt*.5);L.x=C.mix(L.x,fx,k);L.z=C.mix(L.z,fz,k);const g=C.floor(pl.pos.x,pl.pos.z);L.y=C.mix(L.y,Math.max(g+24,Math.min(g+38,y+3)),1-Math.exp(-dt*.35));
+   await C.until(()=>over||les.snapshot()?.phase==='ready',12);C.say(W.back.arms,3);let asked=0,up=false,again=0;
+   await C.until(dt=>{const a=les.snapshot()||{},alt=a.alt||0,y=C.me.y;if(!up){if(pl.flying)up=true;else if(a.phase==='ready'&&(again-=dt)<0){again=1.2;les.takeOff();}return !!over;}t+=dt;C.api.secret=landing?{land:true,home:{x:-52,z:-12}}:{fly:true,up:y<L.y-4};L.a+=dt*8/17;const fx=pl.pos.x+Math.sin(pl.heading)*9,fz=pl.pos.z+Math.cos(pl.heading)*9,k=1-Math.exp(-dt*.5);L.x=C.mix(L.x,fx,k);L.z=C.mix(L.z,fz,k);const g=C.floor(pl.pos.x,pl.pos.z);L.y=C.mix(L.y,Math.max(g+24,Math.min(g+38,y+3)),1-Math.exp(-dt*.35));
     if(asked<1&&t>4){asked=1;C.say(W.back.wind,5);}const mist=C.clamp(1-Math.abs(alt-19)/4)*.55;C.ui.veil(mist>.01&&pl.flying?'#f4f6f8':null,mist);
     if(alt>17&&Math.abs(y-L.y)<11)near+=dt;if(asked<2&&(near>3||t>75)){asked=2;C.say(W.back.room,5);C.sound.call({who:'herd'});C.wait(1.4).then(()=>C.sound.call({who:'foal'})).catch(()=>{});}
     if(!landing&&(near>16||t>120)){landing=true;C.say(W.back.land,6);}return !!over;});

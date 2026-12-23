@@ -12,7 +12,7 @@ export function createPilot(G,director,hand,{pick=()=>0,wrong=null}={}){
    if(u.starting){hand.stop();note('start '+u.starting.title);press(false);u.starting.go();return;}
    if(!run){press(false);hand.stop();return;}
    if(u.choice&&!u.root.hidden&&u.choice.open!==false&&hand.choice?.(u)!==false&&u.choosing){const l=u.choice.list,o=l[Math.min(l.length-1,pick(l))];if(chosen!==u.choice){chosen=u.choice;note('choose '+o.id);u.choice.done(o.id);return;}if(!u.asked)return;}
-   const a=u.asked,way=D.wayTo||(Number.isFinite(D.secret?.x)?D.secret:null);if(D.secret?.fly||D.secret?.land){press(false);hand.fly?.(D.secret);return;}
+   const a=u.asked,way=D.wayTo||(Number.isFinite(D.secret?.x)?D.secret:null);if(D.secret?.fly||D.secret?.land){press(false);const q=D.secret,h=q.home;let turn=.25;if(h){const dx=h.x-P.pos.x,dz=h.z-P.pos.z,e=Math.atan2(Math.sin(Math.atan2(dx,dz)-P.heading),Math.cos(Math.atan2(dx,dz)-P.heading));turn=Math.hypot(dx,dz)<14?0:Math.max(-1,Math.min(1,e*2));}hand.fly?.({...q,turn,down:q.land&&(!h||Math.hypot(h.x-P.pos.x,h.z-P.pos.z)<70)});return;}
    if(a!==asked){asked=a;if(down){press(false);return;}}
    if(a){
     if(wrong?.(a,t,D)){press(false);return;}
