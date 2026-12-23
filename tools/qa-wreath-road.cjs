@@ -19,7 +19,8 @@ async function ready(){await page.waitForFunction(()=>{const G=window.__features
 const read=()=>page.evaluate(()=>__read());const step=ms=>{sim+=ms/1000;return page.evaluate(ms=>{__fast(ms);return __read();},ms);};
 /* ---- hands ---- */
 let cdp,stick=null,touches=new Map();
-async function touch(type){await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[...touches.entries()].map(([id,p])=>({id,x:p[0],y:p[1]}))});}
+async function touch(type){if(type==='touchEnd'&&touches.size)type='touchMove';   // one thumb of two is lifted by leaving it out
+ await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[...touches.entries()].map(([id,p])=>({id,x:p[0],y:p[1]}))});}
 async function steer(turn,go){
  if(!phone){const want=new Set();if(turn>.05)want.add('a');if(turn<-.05)want.add('d');if(go)want.add('w');for(const k of held)if(!want.has(k)){await page.keyboard.up(k);held.delete(k);}for(const k of want)if(!held.has(k)){await page.keyboard.down(k);held.add(k);}return;}
  const cx=85,cy=305,k=Math.max(-1,Math.min(1,-turn*1.6)),x=cx+k*46,y=cy-(go?44:0);if(!go&&Math.abs(turn)<.05){if(stick){touches.delete(1);stick=null;await touch('touchEnd');}return;}
