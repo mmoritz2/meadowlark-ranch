@@ -11,7 +11,7 @@ export function wallGap(walls,ax,az,bx,bz){let m=1e9;const s={x1:ax,z1:az,x2:bx,
 /** Does the straight way from a to b go through a wall? */
 export const wallBetween=(walls,ax,az,bx,bz)=>{for(const w of walls||[])if(cross(ax,az,bx,bz,w))return true;return false;};
 /** How much room she needs beside a fence, by her height. */
-export const wallRadius=withers=>.10+.34*withers;
+export const wallRadius=withers=>.16+.42*withers;
 /** The walls of the whole land, those near her looked up a few times a second. */
 export function createWallSense(list){
  let near=[],at=-9,old=null;
