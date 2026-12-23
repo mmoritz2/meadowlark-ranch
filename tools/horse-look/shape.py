@@ -99,7 +99,8 @@ class Field:
         if n.get('gullet'):
             # the underside is drawn as well, by height above the ground: hollow below the jaw, full again above the breast
             deep, at, reach, full = n['gullet']; Y = p[:, 1]; u = (p[:, 2] - np.interp(Y, *self.front) + .30) / .30
-            q[:, 2] -= smooth(0, 1, u) * (1 - self.head_weight(r)) * smooth(.30, .46, z) * (deep * g(Y, at, reach) - full * g(Y, 1.30, .17))
+            line = sum((amount * g(Y, height, over) for amount, height, over in n.get('line', ())), 0 * Y)
+            q[:, 2] -= smooth(0, 1, u) * (1 - self.head_weight(r)) * smooth(.30, .46, z) * (deep * g(Y, at, reach) - full * g(Y, 1.30, .17) - line)
         # --- trunk ------------------------------------------------------------
         k = b.get('back', {}); top = smooth(1.42, 1.64, y)     # withers, the dip behind them, the loin
         q[:, 1] += top * (k.get('withers', 0) * g(z, .24, .17) * (1 - smooth(.0, .30, t)) - k.get('dip', 0) * g(z, -.12, .20) + k.get('loin', 0) * g(z, -.38, .16))
@@ -133,6 +134,7 @@ class Field:
                 cz = np.interp(y, pts[:, 1], pts[:, 2]); cx = np.interp(y, pts[:, 1], pts[:, 0])
                 near = (side == s) * (1 - smooth(.13, .21, np.abs(z - cz)))
                 near = near * ((z > -.1) if front else (z < -.1))
+                if b.get('frame'): near = near * smooth(.004, .075, np.abs(x))     # a stronger arm must not push the skin of the breast across the middle, where it would fold
                 if front:
                     f = np.interp(y, [0, .07, .12, .20, .30, .46, .565, .66, .84, 1.0, 1.10], [L['hoof'], L['hoof'], L['fetlock'], L['fetlock'], L['cannon'], L['cannon'], L['knee'], (L['knee'] + L['arm']) / 2, L['arm'], L['arm'], 1])
                 else:

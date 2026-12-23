@@ -31,7 +31,19 @@ horse (1.79 m at the withers); the game scales the finished horse to `withers`.
 clip, only poses out of his own jump and gallop (folded forelegs, trailing hind legs, a slow paddle, gathered at the
 take-off, reaching at the landing). It runs only where `nativeLook.proud` is set and `rig.nativeFlying` is true. In
 ranch3d.html such a horse glides down to land, as the dragon does. `neck.gullet` draws the underside of the neck and ends
-the head's weight at the crease behind the jaw. A coat and mane with `bounce` lose most of the blue of the sky in shade.
+the head's weight at the crease behind the jaw; `neck.line` adds soft bows to it (without `line` the underside is almost a
+straight line, as it was before 2026-12-22 17:20). A coat and mane with `bounce` lose most of the blue of the sky in shade,
+`socks` whitens the coat under the feather so that its edge melts into the leg.
+He comes down nose up with bent legs and opens them over the last metre (`reach`, `stand`, `pitch` in the flight module).
+`assets/native-horse-tail.mjs` lets the tail of a proud breed stream back at the gallop and in the air, clear of the hind
+legs, and `PROUD_RUN` in `native-horse-look.mjs` lifts his neck at the gallop, which keeps the breast from folding.
+Hair that hangs over the rein (`finish.reinOver`) also gets its own bridle: `assets/tack-long-mane.mjs` lays the headstall
+tight round the head behind the ears and hangs the resting rein in one loop that ends under the mane.
+`feather.silk` draws both ends of a lock with loose hair tips and keeps every lock outside the skin. `Atlas.over_the_edge`
+runs the coat a few texels over the border to the eye sockets, which lie under the legs in the source layout; without it a
+dark dotted line shows down the inside of a white leg.
+The tail layer must take its turns off before the mixer starts an action (`beforePose`), and put them on again after one ends
+(`again`): the mixer keeps the pose it finds as the bone's own, and the tail would stand up straight after a few changes of gait.
 
 ## Moving to another body
 

@@ -77,6 +77,10 @@ const D=Math.PI/180,smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 /* How much of the breed's own carriage each way of going keeps. Horses reach their neck
  * forward to gallop and jump, and drop it completely to graze, drink or lie down. */
 export const CARRIAGE_SHARE=Object.freeze({rest:1,stand:1,walk:.92,trot:1,canterLeft:.92,canterRight:.92,gallopLeft:.62,gallopRight:.62,jump:.55,sit:.8});
+/* A proud horse runs with his neck up as well: degrees on top at the full gallop, base of the neck first. The breast
+ * keeps its round line that way and the throat stays open behind the cheek. */
+export const PROUD_RUN=Object.freeze([9,4,1,-1,-1,2]);
+export const RUN_SHARE=Object.freeze({canterLeft:.45,canterRight:.45,gallopLeft:1,gallopRight:1,jump:.7});
 /** Holds the neck and head as the breed does, on top of any clip. Call beforePose ahead of
  * the mixer and afterPose straight after it, before matrices are brought up to date.
  * A proud breed keeps the base of its neck up at the gallop too and opens its throat there, so its
@@ -84,14 +88,14 @@ export const CARRIAGE_SHARE=Object.freeze({rest:1,stand:1,walk:.92,trot:1,canter
 export function createNativeHorseCarriage({THREE,root,profile}={}){
  const turns=profile?.nativeLook?.carriage;if(!THREE||!root||!turns)return null;
  root.updateWorldMatrix(true,true);const rootInverse=new THREE.Matrix4().copy(root.matrixWorld).invert(),rows=[];
- for(const [name,degrees]of Object.entries(turns)){
+ for(const [k,[name,degrees]]of Object.entries(turns).entries()){
   const bone=root.getObjectByName(name);if(!bone?.isBone)return null;
   // The horse's own side axis, seen from the joint at rest.
   const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(new THREE.Matrix4().multiplyMatrices(rootInverse,bone.matrixWorld)));
-  rows.push({bone,keep:profile.nativeLook.proud?degrees>0?1:2:0,axis:new THREE.Vector3(1,0,0).applyQuaternion(q.invert()).normalize(),angle:-degrees*D,mixed:new THREE.Quaternion()});
+  rows.push({bone,keep:profile.nativeLook.proud?degrees>0?1:2:0,axis:new THREE.Vector3(1,0,0).applyQuaternion(q.invert()).normalize(),angle:-degrees*D,run:profile.nativeLook.proud?-(PROUD_RUN[k]||0)*D:0,mixed:new THREE.Quaternion()});
  }
  const turn=new THREE.Quaternion();let applied=false,share=1;
  function beforePose(){if(!applied)return;for(const r of rows)r.bone.quaternion.copy(r.mixed);applied=false;}
- function afterPose(amount=1){beforePose();share=smooth(amount);if(share<1e-4)return;const high=smooth(amount/.6);for(const r of rows){r.mixed.copy(r.bone.quaternion);r.bone.quaternion.multiply(turn.setFromAxisAngle(r.axis,r.angle*(r.keep===1?high:r.keep===2?share*share:share))).normalize();}applied=true;}
+ function afterPose(amount=1,run=0){beforePose();share=smooth(amount);if(share<1e-4)return;const high=smooth(amount/.6);for(const r of rows){r.mixed.copy(r.bone.quaternion);r.bone.quaternion.multiply(turn.setFromAxisAngle(r.axis,r.angle*(r.keep===1?high:r.keep===2?share*share:share)+r.run*run)).normalize();}applied=true;}
  return {beforePose,afterPose,reset:beforePose,get share(){return applied?share:0;}};
 }

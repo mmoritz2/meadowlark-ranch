@@ -513,8 +513,8 @@
   "pegasus": {
    "id": "pegasus",
    "file": "./models/horse-look/pegasus.bin",
-   "sha256": "b2d6b1d7fdc3962bba2950cb6b822fba98338d33fb2ace91b8ab6133172ec95b",
-   "byteLength": 1469968,
+   "sha256": "dfaebdba31487c7ff123cba4b44ae0a7ebb56062cdb89ca7c531c8befadd8e11",
+   "byteLength": 1469248,
    "meshes": [
     {
      "meshIndex": 0,
@@ -523,12 +523,12 @@
      "positionDelta": {
       "byteOffset": 0,
       "count": 48477,
-      "scale": 0.0003533617972490674
+      "scale": 0.00035336179723328525
      },
      "normalDelta": {
       "byteOffset": 96956,
       "count": 48477,
-      "scale": 6.031796740486727e-05
+      "scale": 5.962069035909752e-05
      }
     },
     {
@@ -573,7 +573,7 @@
      "normalDelta": {
       "byteOffset": 415544,
       "count": 15276,
-      "scale": 1.2482975767601417e-05
+      "scale": 1.2482977073715164e-05
      }
     }
    ],
@@ -597,14 +597,14 @@
     "name": "Horse.001_M_Hair_0",
     "vertexCount": 23514,
     "min": [
-     -34.48826648288349,
-     -0.12954949997929358,
-     -134.72351675460322
+     -34.319931850316564,
+     -0.29058200038961934,
+     -135.05821658942918
     ],
     "max": [
-     33.23478471405242,
-     213.18671036808738,
-     135.02994078952233
+     33.232932552755344,
+     213.50569053441754,
+     135.16035267593296
     ],
     "position": {
      "byteOffset": 474196,
@@ -632,11 +632,11 @@
     },
     "index": {
      "byteOffset": 1320700,
-     "count": 70086
+     "count": 69006
     },
     "locks": {
-     "byteOffset": 1460872,
-     "count": 4548
+     "byteOffset": 1458712,
+     "count": 5268
     },
     "lash": [
      22830,
@@ -645,7 +645,7 @@
    },
    "coat": {
     "file": "./models/horse-look/pegasus-coat.webp",
-    "sha256": "2f860d67c62b41e58bd680ee79c4fcf926c6b1bb2617510d47a830fe409244c2",
+    "sha256": "60f3e17861a800937f1af73ece04b63b0e9fa60c750f7b7bcbcaacc6fbc708be",
     "hairColorLinear": [
      1.1,
      1.05,
@@ -654,7 +654,7 @@
    },
    "relief": {
     "file": "./models/horse-look/pegasus-relief.webp",
-    "sha256": "88b184ee7c989805dacd276ac4c32a8a04e8106d5058c4735521bd1f8d289396"
+    "sha256": "5c0e6be85278571a2bb71fb3e57a8c3c6cdc8cbcbafce09c4819723ea26e2a57"
    },
    "carriage": {
     "neck_01_014": 7,
@@ -700,7 +700,7 @@
     1.766239221551486,
     1.6492038864908793
    ],
-   "triangles": 23362,
+   "triangles": 23002,
    "proud": true,
    "frame": {
     "pelvis_08": [

@@ -91,3 +91,30 @@ test('in the air the forelegs fold, the hind legs trail, and the landing puts th
  let last=['fingers_02_l','fingers_02_r','toes_02_l','toes_02_r'].map(at),most=0;for(let i=0;i<120;i++){step({flying:true,altitudeM:9,speedMps:9},1,1/60);const now=['fingers_02_l','fingers_02_r','toes_02_l','toes_02_r'].map(at);now.forEach((p,k)=>{most=Math.max(most,p.distanceTo(last[k])*60);});last=now;}assert.ok(most>.05&&most<2.2,'paddle speed '+most);
  for(let h=2.4;h>0;h-=.06)step({flying:true,altitudeM:h,landing:true,speedMps:2});assert.ok(Math.abs(at('fingers_02_l').y-fore)<.10,'he reaches for the ground');step({flying:false},20);flight.beforePose();same('he stands as before');
 });
+test('he comes down nose up with bent legs, and touches level',async()=>{
+ const {createNativeHorseFlight,FLIGHT_LEGS}=await import('../assets/native-horse-flight.mjs'),{loadNativeHorseFixture}=await import('./native-flight-fixture.mjs'),{root,clips,bone}=loadNativeHorseFixture(),flight=createNativeHorseFlight({THREE,root,clips});
+ const at=n=>{root.updateMatrixWorld(true);return bone(n).getWorldPosition(new THREE.Vector3());},step=(o,n)=>{for(let i=0;i<n;i++){flight.beforePose();flight.fly(o,1/30);flight.afterPose();}};
+ const front=at('fingers_02_l'),back=at('toes_02_l');step({flying:true,altitudeM:9,speedMps:8},90);step({flying:true,altitudeM:1,landing:true,speedMps:4},30);
+ assert.ok(at('fingers_02_l').z>front.z+.05,'the forelegs reach ahead');assert.ok(at('toes_02_l').z>back.z+.10,'the hocks come under him');assert.ok(at('fingers_02_l').y>front.y+.05,'and are still bent');
+ assert.ok(flight.pitch(-1,1,true)<-.10,'nose up in the flare');assert.equal(flight.pitch(-1,0,true)||0,0);assert.ok(flight.pitch(-1,20,true)>.05);assert.ok(Math.abs(flight.pitch(1,20)-FLIGHT_LEGS.pitch.climb)<1e-9);assert.equal(flight.pitch(0,20)||0,0);
+ let last=flight.pitch(-1,6,true);for(let h=6;h>=0;h-=.02){const p=flight.pitch(-1,h,true);assert.ok(Math.abs(p-last)<.02,'no jerk at '+h);last=p;}
+});
+test('the long tail hangs still at rest, streams back at the gallop and further in the air, and is put back every time',async()=>{
+ const {createNativeHorseTail}=await import('../assets/native-horse-tail.mjs'),{loadNativeHorseFixture}=await import('./native-flight-fixture.mjs'),{root}=loadNativeHorseFixture();
+ const tail=createNativeHorseTail({THREE,root});assert.ok(tail.state.joints>20);assert.equal(createNativeHorseTail({THREE,root:new THREE.Group()}),null);
+ const bones=[];root.traverse(o=>{if(o.isBone)bones.push([o,o.quaternion.clone()]);});const same=()=>{for(const [b,q]of bones)assert.ok(b.quaternion.equals(q),b.name);};
+ const tip=()=>{root.updateMatrixWorld(true);return bones.find(([b])=>b.name==='dyn_tail_08_0374')[0].getWorldPosition(new THREE.Vector3());},go=(o,n=90)=>{for(let i=0;i<n;i++){tail.beforePose();same();tail.afterPose(1/30,o);}};
+ const rest=tip();go({});same();assert.ok(tip().distanceTo(rest)<1e-9);
+ go({run:1,speedMps:9});const run=tip();assert.ok(run.z<rest.z-.25&&run.y>rest.y+.08,'back and up at the gallop');go({air:1,speedMps:9});const air=tip();assert.ok(air.z<run.z&&air.y>run.y,'further in the air');
+ let last=tip(),most=0;for(let i=0;i<240;i++){go({air:1,speedMps:9},1);const p=tip();most=Math.max(most,p.distanceTo(last)*30);last=p;}assert.ok(most>.02&&most<1.6,'a slow wave '+most);
+ go({},240);assert.ok(tip().distanceTo(rest)<.02,'it sinks again');tail.beforePose();same();tail.afterPose(1/30,{air:1});tail.reset();same();
+});
+test('the tail does not climb when the gait changes again and again: the mixer never sees it lifted',async()=>{
+ const {createNativeHorseTail}=await import('../assets/native-horse-tail.mjs'),{loadNativeHorseFixture}=await import('./native-flight-fixture.mjs'),{root}=loadNativeHorseFixture();
+ const tail=createNativeHorseTail({THREE,root}),bones=[];root.traverse(o=>{if(/^(dyn_)?tail_/.test(o.name))bones.push([o,o.quaternion.clone()]);});const mixer=new THREE.AnimationMixer(root);
+ // One gait whose clip moves the tail and one whose clip leaves it alone, as in the game's own clips.
+ const moving=new THREE.AnimationClip('moving',1,bones.map(([b,q])=>new THREE.QuaternionKeyframeTrack(b.name+'.quaternion',[0,1],[...q.toArray(),...q.toArray()]))),still=new THREE.AnimationClip('still',1,[new THREE.VectorKeyframeTrack(root.children[0].name+'.position',[0,1],[0,0,0,0,0,0])]);
+ let now=null;const change=clip=>{const next=mixer.clipAction(clip);if(next===now)return;tail.beforePose();next.reset().setEffectiveWeight(0).play();tail.again();for(let i=1;i<=40;i++){const w=Math.min(1,i/12);next.setEffectiveWeight(w);now?.setEffectiveWeight(1-w);tail.beforePose();mixer.update(1/30);tail.afterPose(1/30,{run:1,speedMps:9});}now?.stop();tail.again();now=next;};
+ for(let i=0;i<13;i++)change(i%2?moving:still);tail.beforePose();for(const [b,q]of bones)assert.ok(b.quaternion.angleTo(q)<1e-3,b.name+' '+b.quaternion.angleTo(q));
+ const source=read('native-horse-motion.js').toString();assert.equal(source.match(/tail\?\.beforePose\(\);target\.set/g)?.length,2,'taken off before every start');assert.equal(source.match(/tail\?\.again\(\)/g)?.length,3,'and put on again after a start and after a stop');
+});

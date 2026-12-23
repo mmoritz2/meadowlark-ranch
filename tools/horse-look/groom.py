@@ -14,11 +14,12 @@ TOTAL, LIMIT = 23514, 26588
 
 class Coil:
     def __init__(self): self.p, self.n, self.uv, self.t, self.role, self.cols, self.a, self.count = [], [], [], [], [], [], [], 0
-    def lock(self, line, across, width, strip, role, cols=2, bow=0., twist=None):
-        """A ribbon along `line` (rows,3); `across` is its side direction; bow lifts its middle."""
+    def lock(self, line, across, width, strip, role, cols=2, bow=0., twist=None, along_strip=None):
+        """A ribbon along `line` (rows,3); `across` is its side direction; bow lifts its middle.
+        along_strip: where each row reads the strand picture, 0 root to 1 tip, instead of evenly."""
         rows = len(line); along = np.gradient(line, axis=0); along /= np.maximum(np.linalg.norm(along, axis=1, keepdims=True), 1e-9)
         a = across - along * (across * along).sum(1, keepdims=True); a /= np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-9); out = np.cross(a, along)
-        s = np.linspace(-1, 1, cols); base = self.count; v = np.linspace(0, 1, rows)
+        s = np.linspace(-1, 1, cols); base = self.count; v = np.linspace(0, 1, rows) if along_strip is None else np.asarray(along_strip)
         P = line[:, None] + a[:, None] * (s[None, :, None] * width[:, None, None] / 2) + out[:, None] * ((1 - s ** 2)[None, :, None] * bow * width[:, None, None])
         N = out[:, None] + a[:, None] * s[None, :, None] * .55; u0, u1, v0, v1 = strip
         UV = np.stack(np.broadcast_arrays(u0 + (u1 - u0) * (s[None] + 1) / 2, (v0 + (v1 - v0) * v)[:, None]), 2)
@@ -199,12 +200,14 @@ def comb(H, B, breed, budget, seed=21):
     for j, (cols, rows) in enumerate(plan):
         # rooted on the dock, all the way down it, a little under the skin
         v0 = down[j] ** 1.15 * t['dock']; c0 = at(v0) + np.array([0, .004, 1.]) * t.get('cover', 0) * max(0, 1 - down[j] / (.30 if abs(np.cos(phi[j])) < .55 or not t.get('beside') else .75)); out = np.array([np.cos(phi[j]) * (.030 + t.get('beside', 0) * max(0, 1 - down[j] / .5)), .022 + .012 * np.sin(phi[j] * .5), np.sin(phi[j]) * .012]); aim = c0 + out
-        if t.get('beside') and j % 6 == 2: aim = dock[0] + np.array([(1 if j % 12 == 2 else -1) * (t['beside'] + .022 * rng.random()), -.012 - .040 * rng.random(), .020 - .030 * rng.random()])      # a few start on the skin beside the dock and lie over the hollow there
+        side_ = bool(t.get('beside')) and j % 3 == 2
+        if side_: q_ = rng.random(); aim = dock[0] * (1 - q_) + dock[1] * q_ + np.array([(1 if j % 6 == 2 else -1) * (.020 + (t['beside'] - .012) * rng.random() * (1 - .5 * q_)), .012 - .046 * rng.random(), .020 * (1 - q_)])      # a few start low on the sides of the dock and hang over the hollow below it
         _, i = bed.query(aim); i = stump[i]; root = S.p[i] - S.n[i] * .006
         x, z = np.cos(phi[j]) * ring[j], np.sin(phi[j]) * ring[j]; b = ((hx - x) ** 2 + (hz - z) ** 2).argmin(); tip = reach[b] * (1 - .16 * rng.random() ** 1.5); u = np.linspace(0, 1, rows) ** .92; v = v0 + (tip - v0) * u; c = at(v); r = full(v); pull = .10 + .42 * smooth(.25, 1., v)
         o = np.stack([(x + (hx[b] - x) * pull) * r, np.zeros(rows), (z + (hz[b] - z) * pull) * r * .92], 1)
         a = 2 * np.pi * v * D[-1] / t['pitch']; grow = smooth(.08, .42, v) * (1 - .25 * smooth(.8, 1, v)); o += np.stack([np.sin(a + beat[b]) * swing[b] * grow, np.zeros(rows), np.cos(a * .83 + beat[b] * 1.7) * swing[b] * .8 * grow], 1); o += np.stack([np.sin(a * 1.9 + j), np.zeros(rows), np.cos(a * 1.7 + j * 2)], 1) * .0045 * grow[:, None]
         blend = smooth(0, .24, v - v0)[:, None]; l = c + (root - c0) * (1 - blend) + o * blend
+        if side_: fall = smooth(.02, .30, v - v0)[:, None]; l = (root + (v - v0)[:, None] * D[-1] * np.array([.06 * np.sign(root[0] - x0), -1., -.10])) * (1 - fall) + (c + o) * fall      # these fall straight down first and close the hollow under the dock
         l[:, 2] += .062 * np.clip(z + .35, 0, 1) * (1 - (.8 * abs(x) if t.get('beside') else 0)) * smooth(.025, .085, root[1] - l[:, 1]) * (1 - smooth(.18, .42, v))     # the inner hair lies against the quarters: no daylight under the dock
         free, _, _ = S.push(l, .004); l = np.where(np.linspace(0, 1, rows)[:, None] > .02, free, l)
         ac = np.array([-np.sin(phi[j]), 0, np.cos(phi[j]) * .80]); low = v0 < .05; C.lock(l, np.repeat(ac[None], rows, 0), t['width'] * (.75 + .5 * rng.random()) * prof(np.linspace(0, 1, rows)) * np.interp(v, [0, .08, .2], [.62, .85, 1]), strip(rng.integers(0, 5) if ring[j] < .75 else rng.integers(1, 7), rng.random() < .5), 'tail', cols, .08 if cols == 3 else 0)
@@ -213,17 +216,24 @@ def comb(H, B, breed, budget, seed=21):
         e = g['feather']; y = S.p[:, 1]; low = np.where((y > e['low']) & (y < e['high']) & (S.n[:, 1] < .75))[0]; limb = B['field'].limbs; r = []
         for sgn in (1, -1):
             for front in (1, 0):
-                L = limb[(sgn, front)]; L = L + B['field'].move(L) if breed.get('frame') else L; k = low[(np.sign(S.p[low, 0]) == sgn) & ((S.p[low, 2] > 0) == bool(front))]; rear = np.interp(S.p[k, 1], L[:, 1], L[:, 2]) - S.p[k, 2]; w = np.clip(.25 + rear / .03, .04, 1) * np.interp(S.p[k, 1], [e['low'], e['low'] + .05, e['high']], [1, 1, .25]) if not e.get('silk') else np.clip(.22 + rear / .040, .0, 1) ** 1.3 * np.interp(S.p[k, 1], [e['low'], .125, .19, .27, .38, e['high']], [.55, .9, 1, .62, .30, .08]) + 1e-6; r.append(rng.choice(k, e['locks'] // 4, replace=False, p=w / w.sum()))
+                L = limb[(sgn, front)]; L = L + B['field'].move(L) if breed.get('frame') else L; k = low[(np.sign(S.p[low, 0]) == sgn) & ((S.p[low, 2] > 0) == bool(front))]; rear = np.interp(S.p[k, 1], L[:, 1], L[:, 2]) - S.p[k, 2]; w = np.clip(.25 + rear / .03, .04, 1) * np.interp(S.p[k, 1], [e['low'], e['low'] + .05, e['high']], [1, 1, .25]) if not e.get('silk') else np.maximum(np.clip(.22 + rear / .040, .0, 1) ** 1.3 * np.interp(S.p[k, 1], [e['low'], .125, .19, .27, .34, e['high']], [.55, .9, 1, .60, .20, .002]), np.interp(S.p[k, 1], [e['low'], .115, .155, .20, .25], [.62, .70, .50, .20, 0])) + 1e-6;     # below the fetlock it grows all round
+                r.append(rng.choice(k, e['locks'] // 4, replace=False, p=w / w.sum()))
         r = np.concatenate(r); N = len(r); rear = np.clip(-S.n[r, 2], 0, 1); length = e['length'] * (.62 + .5 * rear) * rng.uniform(.82, 1.1, N); rows = e['rows']; L = ease(hang(S, S.p[r] - S.n[r] * .002, S.n[r] * .45 + np.array([0, -.9, -.20]), length, rows, .004 + rng.random(N) * .016, S.n[r] * .32 + [0, 0, -.12], keep=.66)); ac = unit(np.cross(S.n[r], [0, 1., 0]))
         if e.get('silk'):
             # long soft hair: short high on the cannon, long and full at the fetlock, falling in fine locks over the hoof
-            h_ = S.p[r, 1]; deep = rng.random(N); length = e['length'] * np.interp(h_, [.10, .14, .20, .28, e['high']], [.50, .80, 1, .86, .62]) * rng.uniform(.66, 1.12, N) * (.72 + .28 * rear); full = np.interp(h_, [.10, .20, .30, e['high']], [.7, 1, .7, .3])
+            h_ = S.p[r, 1]; deep = rng.random(N); behind_ = smooth(-.55, .45, rear_ := -S.n[r, 2]); length = e['length'] * np.interp(h_, [.10, .14, .20, .28, .36, e['high']], [.50, .80, 1, .84, .58, .34]) * rng.uniform(.56, 1.14, N) * (.46 + .54 * behind_); full = np.interp(h_, [.10, .20, .30, e['high']], [.8, 1, .55, .10]) * (.45 + .55 * behind_)
             L = ease(hang(S, S.p[r] - S.n[r] * .003, S.n[r] * (.30 + .45 * deep * full)[:, None] + np.array([0, -.9, -.12]), length, rows * 3 - 2, .003 + deep * .026 * full, S.n[r] * (.16 + .42 * deep * full)[:, None] + [0, -.1, -.10], keep=.72, sub=1), 3)[:, ::3]
-            bunch_ = np.round((S.p[r, 0] * 1.0 + h_ * .5) / .016) + np.sign(S.p[r, 0]) * 50 + (S.p[r, 2] > 0) * 500
-            for b in np.unique(bunch_): k = bunch_ == b; c_ = L[k].mean(0); L[k] += (c_ - L[k]) * np.array([1, 0, 1]) * (.42 * smooth(.35, 1., np.linspace(0, 1, rows)))[None, :, None]
-            L = wave(L, np.repeat(ac[:, None], rows, 1), np.full(N, .0045), np.full(N, .11), bunch_ * 1.7, length); L[..., 1] = np.maximum(L[..., 1], .010 + .012 * deep[:, None])
+            bunch_ = np.round((S.p[r, 0] * 1.0 + h_ * .5) / .011) + np.sign(S.p[r, 0]) * 50 + (S.p[r, 2] > 0) * 500 + np.round(S.n[r, 2]) * 5000
+            for b in np.unique(bunch_): k = bunch_ == b; c_ = L[k].mean(0); L[k] += (c_ - L[k]) * np.array([1, 0, 1]) * (.24 * smooth(.35, 1., np.linspace(0, 1, rows)))[None, :, None]
+            L = wave(L, np.repeat(ac[:, None], rows, 1), rng.uniform(.002, .007, N), rng.uniform(.09, .16, N), bunch_ * 1.7 + rng.uniform(-.8, .8, N), length); L[..., 1] = np.maximum(L[..., 1], .010 + .012 * deep[:, None])
+            free = S.push(L.reshape(-1, 3), np.tile(np.r_[.0005, np.full(rows - 1, .0045)], N))[0].reshape(L.shape); L[:, 1:] = free[:, 1:]; L[:, 0] = np.where((h_ > .20)[:, None], S.p[r] - S.n[r] * .004, L[:, 0])      # no lock dips back under the skin and leaves a loose white dash
         else: L = wave(L, np.repeat(ac[:, None], rows, 1), np.full(N, .003), np.full(N, .16), S.p[r, 1] * 30 + S.n[r, 0] * 2, length)
-        for j in range(N): C.lock(L[j], np.repeat(ac[j][None], rows, 0), e['width'] * (.7 + .6 * rng.random()) * (old if not e.get('silk') else lambda t: np.interp(t, [0, .25, .5, .8, 1], [.12, .62, 1, .95, .55]))(np.linspace(0, 1, rows)), strip(rng.integers(1, 6), rng.random() < .5, .012 + .30 * rng.random()) if not e.get('silk') else strip(rng.integers(5, 8), rng.random() < .5, .16 + .30 * rng.random(), rng.uniform(.93, .99)), 'feather', 2)
+        if e.get('silk'):
+            # both ends of a lock are drawn with the loose tips of the picture: the hair begins strand by strand, not as a cut flake
+            u = np.linspace(0, 1, rows)
+            for j in range(N): m = rng.uniform(.42, .62); C.lock(L[j], np.repeat(ac[j][None], rows, 0), e['width'] * (.7 + .6 * rng.random()) * np.interp(u, [0, .3, .65, 1], [.45, .95, 1, .60]), strip(rng.integers(4, 8), rng.random() < .5, .0, .985), 'feather', 2, along_strip=np.interp(u, [0, .36, .66, 1], [.97, m, m + .04, rng.uniform(.93, .995)]))
+        else:
+            for j in range(N): C.lock(L[j], np.repeat(ac[j][None], rows, 0), e['width'] * (.7 + .6 * rng.random()) * old(np.linspace(0, 1, rows)), strip(rng.integers(1, 6), rng.random() < .5, .012 + .30 * rng.random()), 'feather', 2)
     return C, S
 
 

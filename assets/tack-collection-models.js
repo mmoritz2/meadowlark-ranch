@@ -1,4 +1,5 @@
 import {isBasicRidingTack,withBasicTackConstruction} from './basic-riding-tack.mjs?v=starter-tack-2';
+import {longManeOf,headstallLine,restingReinLine} from './tack-long-mane.mjs?v=pegasus-1';
 import {applyTackSurface} from './tack-surface.js?v=tack-surface-1';
 import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=tack-store-live-20261007';
 /* Fitted collection tack. Every design is geometry, cloth and hardware; the
@@ -66,6 +67,8 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
  function profilePoint(name,fallback){const a=rig.profile?.anchors?.[name]?.[0];return a?V(...a).multiplyScalar(rig.fitScale||1).add(V(0,rig.fitY||0,0)):V(...fallback);}
  const nativeBone=name=>rig.boneMap?.[name]||source.skeleton.bones.find(b=>b.name===name),mountBone=bone=>bone?mount.worldToLocal(bone.getWorldPosition(V())):null;
  const nativePoint=(mesh,range,top=false)=>{if(!mesh||!range)return null;mesh.updateMatrixWorld(true);const box=new THREE.Box3();for(let i=range[0];i<=range[1];i++){mesh.getVertexPosition(i,tmp);box.expandByPoint(mount.worldToLocal(mesh.localToWorld(tmp.clone())));}const point=box.getCenter(V());if(top)point.y=box.max.y;return point;};
+ const longMane=nativeHorse?longManeOf(rig.scene):null;
+ const hairPoints=()=>{const out=[];if(longMane){longMane.updateMatrixWorld(true);const n=longMane.geometry.attributes.position.count;for(let i=0;i<n;i++){longMane.getVertexPosition(i,tmp);out.push(mount.worldToLocal(longMane.localToWorld(tmp.clone())));}}return out;};
  // Shared joint indices let generated hardware follow the same authored
  // tread/bit skin as the invisible source contacts used by the rider.
  function contactWeights(range){const mesh=rig.nativeContacts?.tack;if(!mesh||!range)return null;const scores=new Map(),g=mesh.geometry;for(let i=range[0];i<=range[1];i++)for(let k=0;k<4;k++){const joint=g.attributes.skinIndex.getComponent(i,k),weight=g.attributes.skinWeight.getComponent(i,k);scores.set(joint,(scores.get(joint)||0)+weight);}return compactWeights(scores);}
@@ -310,8 +313,11 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   }
  }
  function nativeBridleSupports(d,mat){
-  tube('bridle','Fitted crownpiece',Array.from({length:35},(_,i)=>head(.995,(i/34*2-1)*1.66,.021)),.008,mat.leather);
-  for(let i=0;i<nativeBits.length;i++){const bit=nativeBits[i],contact= nativeBitWeights[i];if(!bit||!contact)continue;const side=Math.sign(bit.clone().sub(headMuzzle).dot(headSide)),top=head(.98,side*1.62,.025),bottom=head(.35,side*1.54,.027),cheek=Array.from({length:20},(_,j)=>head(.98-j/19*.63,side*1.60,.025));tube('bridle','Fitted headstall strap',cheek,.007,mat.leather);
+  const earBones=longMane?['ear_01_l_051','ear_01_r_055'].map(nativeBone):[],behindEars=earBones.length===2&&earBones.every(Boolean);
+  if(behindEars){const list=new Set();for(const b of earBones)b.traverse(o=>{const i=source.skeleton.bones.indexOf(o);if(i>=0)list.add(i);});
+   tube('bridle','Fitted headstall behind the ears',headstallLine({THREE,points,triangles:tri,isEar:i=>weights[i].indices.some((n,k)=>list.has(n)&&weights[i].values[k]>.30),ears:earBones.map(mountBone),cheek:side=>head(.80,side*1.60,.025)}),.0075,mat.leather);
+  }else tube('bridle','Fitted crownpiece',Array.from({length:35},(_,i)=>head(.995,(i/34*2-1)*1.66,.021)),.008,mat.leather);
+  for(let i=0;i<nativeBits.length;i++){const bit=nativeBits[i],contact= nativeBitWeights[i];if(!bit||!contact)continue;const side=Math.sign(bit.clone().sub(headMuzzle).dot(headSide)),top=head(.98,side*1.62,.025),bottom=head(.35,side*1.54,.027),cheek=Array.from({length:20},(_,j)=>head((behindEars?.80:.98)-j/19*(behindEars?.45:.63),side*1.60,.025));tube('bridle','Fitted headstall strap',cheek,.007,mat.leather);
    const axis=bit.clone().sub(bottom),lengthSq=axis.lengthSq(),topWeights=weights[nearest(bottom)];withWeights(p=>mixWeights(topWeights,contact,clamp(p.clone().sub(bottom).dot(axis)/lengthSq,0,1)),()=>tube('bridle','Fitted bit connector',[bottom,bottom.clone().lerp(bit,.5),bit],.007,mat.leather));
    withWeights(()=>contact,()=>placeGeo('bridle','Contact-fitted bit ring',new THREE.TorusGeometry(.024,.004,7,22),mat.metal,bit,headSide.clone().multiplyScalar(side)));
   }
@@ -404,22 +410,29 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
     #endif`);};copy.customProgramCacheKey=()=> 'collection-neutral-leather-v2';copy.userData.collectionNeutralLeather=true;}
    resources.add(copy);return copy;}
  function overrideMaterial(object,d,slot){if(!object)return;object.traverse(o=>{if(!o.isMesh)return;const original=o.material,old=Array.isArray(original)?original:[original];if(slot==='saddle'&&old.includes(tack.saddle?.userData.mats?.pad))return;const next=old.map(mat=>styledMaterial(mat,d));o.material=Array.isArray(original)?next:next[0];overrides.push({object:o,original,next,colors:next.map(m=>m.color.clone()),roughness:next.map(m=>m.roughness),slot});});}
- // A long loose mane (geometry.userData.nativeReinOverMane) falls over the resting rein: from the shoulder upwards the
- // rein is sorted a hand's breadth further from the eye, so no short end of it shows between the locks.
+ // A long loose mane falls over the resting rein: from the first locks upwards (uv.y .40) the rein is sorted a hand's
+ // breadth further from the eye, so no short end of it shows between them.
  function underLongMane(material){
-  let long=false;rig.scene?.traverse(o=>{long=long||Number(o.geometry?.userData?.nativeReinOverMane)>0;});if(!long)return material;
+  if(!longMane)return material;
   const own=material.clone(),before=material.onBeforeCompile,key=material.customProgramCacheKey?.()||'';resources.add(own);
   own.onBeforeCompile=function(shader,renderer){before?.call(this,shader,renderer);shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
- {vec4 trUnder=projectionMatrix*vec4(mvPosition.xyz*(1.0+.09*smoothstep(.35,.42,uv.y)/max(length(mvPosition.xyz),.2)),1.0);gl_Position.z=trUnder.z/trUnder.w*gl_Position.w;}`);};
+ {vec4 trUnder=projectionMatrix*vec4(mvPosition.xyz*(1.0+.09*smoothstep(.40,.45,uv.y)/max(length(mvPosition.xyz),.2)),1.0);gl_Position.z=trUnder.z/trUnder.w*gl_Position.w;}`);};
   own.customProgramCacheKey=()=>key+'|rein-under-mane';return own;
  }
  // Basic resting reins are original rounded ribbons around actual coat
  // sections. Only bit/contact weights come from the hidden native guide;
  // no source tack positions, indices, UVs, maps or display mesh are copied.
  function makeBasicRestingReins(piece,material){
-  const vertices=[],uv=[],indices=[],paths=[],count=48,width=.015;
+  const vertices=[],uv=[],indices=[],paths=[],loose=[],count=48,width=.015;
   for(let sideIndex=0;sideIndex<2;sideIndex++){
    const bit=nativeBits[sideIndex],bitWeight=nativeBitWeights[sideIndex];if(!bit||!bitWeight)throw Error('Basic bridle lacks native bit contact');
+   if(longMane){
+    // Its own soft loop, from the bit to the crest in front of the withers.
+    const side=Math.sign(bit.x-headMuzzle.x)||(sideIndex===0?-1:1),r=restingReinLine({THREE,points,triangles:tri,hair:hairPoints(),bit,side,crestZ:seat.z+.56*fitLength,count:count+1,lift:.010+sideIndex*.004}),offset=vertices.length/3;paths.push(r.path.map(p=>p.toArray()));loose.push({side,bit,weight:bitWeight,land:r.path[Math.round(r.land*count)].clone(),landWeight:null,length:r.land});
+    for(let i=0;i<=count;i++){const tangent=r.path[Math.min(count,i+1)].clone().sub(r.path[Math.max(0,i-1)]).normalize(),across=V().crossVectors(tangent,r.outward[i]).normalize(),t=i/count,v=t<r.under?t/r.under*.40:.40+(t-r.under)/Math.max(.001,1-r.under)*.60;if(side<0)across.negate();
+     vertices.push(...r.path[i].clone().addScaledVector(across,-width/2).toArray(),...r.path[i].clone().addScaledVector(across,width/2).toArray());uv.push(0,v,1,v);if(i<count){const a=offset+i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}}
+    continue;
+   }
    const side=Math.sign(bit.x)|| (sideIndex===0?-1:1),shoulder=back(seat.z+.60*fitLength,side*.62,.030),path=[bit.clone()];
    for(let j=1;j<=3;j++){
     const t=j/4,center=bit.clone().lerp(shoulder,t),sectionAt=section(center,V(0,0,1),V(1,0,0),V(0,1,0),p=>p.y>Math.min(bit.y,seat.y)-.40,points,tri,true);
@@ -438,7 +451,10 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
    }
   }
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);
-  withWeights(p=>{for(let i=0;i<nativeBits.length;i++)if(p.distanceTo(nativeBits[i])<.018)return nativeBitWeights[i];return null;},()=>{restingReins=skinGeo(geo,underLongMane(material),'bridle','Basic draped leather reins');});
+  // Between the bit and the neck a loose rein takes a share of each end's movement, not that of the jaw beside it.
+  for(const l of loose)l.landWeight=easedWeight(nearest(l.land),'saddle');
+  const swinging=p=>{for(const l of loose){const axis=l.land.clone().sub(l.bit),t=p.clone().sub(l.bit).dot(axis)/axis.lengthSq();if((p.x-headMuzzle.x)*l.side>0&&t<1&&p.z>l.land.z)return mixWeights(l.weight,l.landWeight,clamp(t,0,1));}return null;};
+  withWeights(p=>{for(let i=0;i<nativeBits.length;i++)if(p.distanceTo(nativeBits[i])<.018)return nativeBitWeights[i];return swinging(p);},()=>{restingReins=skinGeo(geo,underLongMane(material),'bridle','Basic draped leather reins');});
   restingReins.userData.originalBasicReins={widthM:width,segments:count,paths};
   stats.pieces.bridle.vertices+=vertices.length/3;stats.pieces.bridle.triangles+=indices.length/3;stats.restingReins={triangles:indices.length/3,vertices:vertices.length/3,mode:state.reinsMode,originalBasic:true};
  }
