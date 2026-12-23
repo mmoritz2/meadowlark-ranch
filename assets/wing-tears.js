@@ -59,16 +59,16 @@ export function wingTears(list){
 }
 /* For the drawing. dhRip: x = metres to the edge of the nearest opening on this panel (below nothing: inside it), y = the
    folds that run out from its closed end, z = the healed seam, w = the pucker of the skin beside it. st: across and along; own: which panel; w: what
-   one dot of the screen covers of st; loose: 1 in the spread wing, 0 in the shut one; in the air the lips of the long notches flutter a little. dhLip: how much of the coloured hem still runs along this edge, 1 at the mouth of a notch and nothing at its end; dhRim: how thick the edge has healed.
+   one dot of the screen covers of st; loose: 1 in the spread wing, 0 in the shut one; in the air the lips of the long notches flutter a little. dhLip: how much of the coloured hem still runs along this edge, 1 at the mouth of a notch and nothing at its end; dhRim: how thick the edge has healed; dhTurn: on which side of a hole that edge is turned up and shaded, so that no closed ring is seen; dhDot: what one dot covers, in metres of the spread skin.
    An opening grows smaller by half a dot all round and is gone before it is smaller than a dot, so that nothing sparkles far away. */
-export const TEAR_PARS=`uniform vec4 dhTear[${TEAR_ROWS}];varying float vDhWing;float dhLip,dhRim;
+export const TEAR_PARS=`uniform vec4 dhTear[${TEAR_ROWS}];varying float vDhWing;float dhLip,dhRim,dhDot,dhTurn;
 float dhLot(float i,float k){vec2 p=fract(vec2(i,k)*vec2(.1031,.1130)+.17);p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float dhRag(float y,float k){float i=floor(y),f=y-i;return mix(dhLot(i,k),dhLot(i+1.0,k),f*f*(3.0-2.0*f))-.5;}
 vec4 dhRip(vec2 st,float own,vec2 w,float loose){
- dhLip=0.0;dhRim=1.0;vec4 o=vec4(9.0,0.0,0.0,0.0);int q=int(floor((own-.13)/.19+.5));if(q>${TEAR_PANELS-1}||q<0)return o;int at=(int(vDhWing+.5)*${TEAR_PANELS}+q)*${TEAR_SLOTS*3};
+ dhLip=0.0;dhRim=1.0;dhDot=0.0;dhTurn=.6;vec4 o=vec4(9.0,0.0,0.0,0.0);int q=int(floor((own-.13)/.19+.5));if(q>${TEAR_PANELS-1}||q<0)return o;int at=(int(vDhWing+.5)*${TEAR_PANELS}+q)*${TEAR_SLOTS*3};
  for(int i=0;i<${TEAR_SLOTS};i++,at+=3){
   vec4 a=dhTear[at];if(a.z<=0.0)break;vec4 m=dhTear[at+1],c=dhTear[at+2];vec2 d=st-a.xy,p=vec2(dot(m.xy,d),dot(m.zw,d));if(abs(p.x)>a.w*1.5+a.z*.35+.10||abs(p.y)>a.z+.10)continue;
-  bool notch=c.x<.5;float px=dot(abs(m.xy),w),y=notch?p.y:abs(p.y),u=clamp(y/a.z,0.0,1.0),over=max(0.0,y-a.z),near=1.0-smoothstep(.0008,.0030,px),mid=1.0-smoothstep(.0030,.0100,px);   // near: threads and fine fray can be seen; mid: the fray can. Farther away an opening is one clean taper, so no dots are left of its thin end
+  bool notch=c.x<.5;float px=dot(abs(m.xy),w),y=notch?p.y:abs(p.y),u=clamp(y/a.z,0.0,1.0),over=max(0.0,y-a.z),near=1.0-smoothstep(.0008,.0030,px),mid=1.0-smoothstep(.0030,.0100,px);dhDot=px;   // near: threads and fine fray can be seen; mid: the fray can. Farther away an opening is one clean taper, so no dots are left of its thin end
   float x=p.x-a.z*(c.z*u*u*(notch?1.0:sign(p.y))+(notch?.36:.42)*dhRag(p.y*(notch?15.0:21.0),c.y)*(notch?u*(1.6-u):c.x>1.5?.45:1.0-u*.6)),side=x<0.0?0.0:1.0;
   if(c.x>1.5){                                                                // healed: a ridge that thins out to both ends, the skin beside it drawn in small folds
    float end=1.0-smoothstep(.62,1.0,u),wide=.0078*(.55+.9*(dhRag(p.y*60.0,c.y+7.0)+.5))*sqrt(end)+.0004,far=length(vec2(x,over));o.z=max(o.z,(1.0-smoothstep(wide*.55,wide+px,far))*min(1.0,wide*2.4/max(px,1e-5))*end);
@@ -84,7 +84,7 @@ vec4 dhRip(vec2 st,float own,vec2 w,float loose){
   if(near>0.0&&e<.004&&over<=0.0){                                             // threads, only before the rider's own eyes: short ones that hang from the edge, a few that still hold
    float row=p.y*52.0+x*(side*2.0-1.0)*9.0+dhRag(x*90.0+7.0,c.y)*.8,r=dhLot(floor(row),side*3.0+c.y),long_=mix(-.016,.0085,r)*(r>.93?2.6:1.0)*step(.011,a.w)*(notch?step(.22,u):1.0),thin=.00030*(1.0-.6*clamp(-e/long_,0.0,1.0));
    float strand=abs(fract(row)-.5)/52.0-thin;if(-e<long_)e=max(e,mix(-9.0,-strand,step(px,.0011)));}
-  e+=px*.5;if(e<o.x){o.x=e;dhLip=notch?(1.0-smoothstep(.0,.95,u))*min(1.0,a.z*7.0):0.0;dhRim=notch?1.0:1.0+.9*smoothstep(.006,.016,a.w);}
+  e+=px*.5;if(e<o.x){o.x=e;dhLip=notch?(1.0-smoothstep(.0,.95,u))*min(1.0,a.z*7.0):0.0;dhRim=notch?1.0:1.0+.9*smoothstep(.006,.016,a.w);vec2 n=normalize(vec2(x,p.y)+1e-5);dhTurn=notch?.6:clamp(.42+.5*dot(n,vec2(sin(c.y*7.0),cos(c.y*7.0)))+.5*n.x*n.y,0.0,1.0);}
   float r=length(vec2(x,y-a.z*.96));o.y+=exp(-r*24.0)*smoothstep(.0,.012,r)*(1.0-smoothstep(.05,.095,max(e,r*.8)))*dhRag(atan(x,y-a.z*.96)*3.4+20.0,c.y)*2.0;
  }
  return o;
