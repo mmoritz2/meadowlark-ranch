@@ -20,7 +20,7 @@ export const COURSES=Object.freeze([
  {id:'canyon',name:'Canyon Breath',place:'Coyote Canyon',idea:'Three warm winds and hardly a wing beat.',tip:'Circle in the seeds. They carry you up.',
   start:{x:-214,z:126,heading:-60*deg},land:{x:-238,z:223,r:7},lifts:[{x:-236,z:138,r:9,h:38,power:5.5},{x:-262,z:212,r:9,h:38,power:5.5},{x:-300,z:170,r:9,h:38,power:5.5}],path:[[-236,138,12],[-253,162,14],[-254,192,13],[-276,214,15],[-304,196,19],[-302,158,28],[-268,130,24],[-248,164,19.5]]},
  {id:'falls',name:'Falls Stair',place:'Hollowpeak Falls',idea:'Climb the stair of rings beside the falling water.',tip:'The spray blows upward. Let it lift you.',
-  start:{x:-118,z:-212,heading:-60*deg},land:{x:-138,z:-178,r:7},lifts:[{x:-153,z:-205,r:8,h:38,power:5},{x:-172,z:-174,r:8,h:38,power:5},{x:-122,z:-186,r:8,h:38,power:5}],path:[[-140,-208,11],[-165,-201,18.5],[-180,-184,20],[-162,-167,23],[-136,-173,25],[-120,-198,31],[-140,-225,32],[-170,-214,25]]},
+  start:{x:-118,z:-212,heading:-60*deg},land:{x:-138,z:-178,r:8},lifts:[{x:-153,z:-205,r:8,h:38,power:5},{x:-172,z:-174,r:8,h:38,power:5},{x:-122,z:-186,r:8,h:38,power:5}],path:[[-140,-208,11],[-165,-201,18.5],[-180,-184,20],[-162,-167,23],[-136,-173,25],[-120,-198,31],[-140,-225,32],[-170,-214,25]]},
  {id:'herd',name:'With the Herd',place:'The whole valley',idea:'Seven friends fly ahead. Keep your place among them.',tip:'Stay in the ring that flies with them.',herd:true,
   start:{x:-10,z:30,heading:90*deg},land:{x:16,z:40,r:8},lifts:[{x:62,z:4,r:9,h:36,power:5},{x:-30,z:-52,r:9,h:36,power:5},{x:-46,z:58,r:9,h:36,power:5}],path:[[20,28,20],[54,2,28],[60,-34,29],[22,-62,30],[-30,-54,30],[-74,-16,28],[-60,44,28],[-22,74,28],[20,68,29]]}
 ].map(c=>Object.freeze(c)));
