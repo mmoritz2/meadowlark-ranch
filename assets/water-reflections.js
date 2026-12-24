@@ -11,7 +11,7 @@ export function createWaterReflections({scene,renderer,camera,material,levelAt,q
   const mirror=new THREE.PerspectiveCamera(),textureMatrix=reflection.matrix.value;
   const direction=new THREE.Vector3(),up=new THREE.Vector3(),plane=new THREE.Plane();
   const clip=new THREE.Vector4(),corner=new THREE.Vector4(),normal=new THREE.Vector3(0,1,0);
-  let last=-Infinity,lastLevel=Infinity,ticks=0,lastTick=-99,share=0;
+  let last=-Infinity,lastLevel=Infinity,ticks=0,lastTick=-99,share=0,mirrored=0,away=0,seenAt=0;
   const hidden=[];
   const viewProjection=new THREE.Matrix4(),frustum=new THREE.Frustum(),waterBounds=new WeakMap();
   const state={renders:0,active:false,visible:false,invisibleSkips:0};
@@ -71,15 +71,26 @@ export function createWaterReflections({scene,renderer,camera,material,levelAt,q
     return sum;
   }
 
+  // In a trick seen in first person the view goes round faster than the picture is renewed, and the picture's edge would
+  // cut straight across the water. So it fades out as the view leaves the level one (userData.level) and comes back
+  // softly afterwards; in between nothing is drawn for it. A picture that belongs to another level is not shown:
+  // that is what the water's own shader fades by, so the level is moved away from it.
+  function fadeAway(now){
+    const level=camera.userData.level,x=level?Math.max(0,Math.min(1,(level.angleTo(camera.quaternion)-.02)/.18)):0;
+    away=Math.max(x*x*(3-2*x),away-Math.max(0,now-seenAt)/350);seenAt=now;return away;
+  }
+
   return {
     state,
     update(now=performance.now()) {
-      ticks++;
+      ticks++;fadeAway(now);
       if(quality()!=='high'||renderer.xr.isPresenting){state.active=false;reflection.amount.value=0;return;}
       const water=levelAt(camera.position.x,camera.position.z);
       const active=quality()==='high'&&!renderer.xr.isPresenting&&water.distance<48&&camera.position.y>water.level+.08;
       state.active=active;reflection.amount.value=active?1:0;
       if(!active)return;
+      if(away>=1){reflection.amount.value=0;return;}
+      reflection.level.value=mirrored+.8*away;
       // Never more than every third frame, however slowly the frames arrive.
       reflection.amount.value=share;
       if((now-last<(water.refreshIntervalMs||66)||ticks-lastTick<3)&&Math.abs(lastLevel-water.level)<.04)return;
@@ -93,7 +104,7 @@ export function createWaterReflections({scene,renderer,camera,material,levelAt,q
       if(visibleWater&&share===0){last=now;lastTick=ticks;lastLevel=water.level;state.visible=false;return;}
       state.visible=visibleWater;if(!visibleWater){state.invisibleSkips++;return;}
       last=now;lastTick=ticks;lastLevel=water.level;
-      reflection.level.value=water.level;
+      mirrored=water.level;reflection.level.value=mirrored+.8*away;
       camera.updateMatrixWorld();camera.getWorldDirection(direction);
       mirror.position.copy(camera.position);mirror.position.y=2*water.level-camera.position.y;
       direction.y=-direction.y;
