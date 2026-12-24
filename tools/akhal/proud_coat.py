@@ -9,7 +9,7 @@ from paint import texels, LUM
 to_srgb = lambda x: np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055)
 # linear light: coat, thin parts of the coat, bare skin of muzzle and lids, horn of the hoof, inside of the ear
 COATS = dict(black=dict(coat=(.0128, .0110, .0100), thin=(.0190, .0150, .0125), skin=(.0170, .0150, .0142), horn=(.0300, .0265, .0235), ear=(.0150, .0130, .0120), hair=(.0100, .0088, .0080), grain=.55, dapple=0.),
-             white=dict(coat=(.640, .612, .565), thin=(.400, .376, .345), skin=(.088, .080, .077), horn=(.235, .200, .165), ear=(.430, .385, .350), hair=(.60, .575, .53), grain=.42, dapple=.10))
+             white=dict(coat=(.545, .520, .480), thin=(.300, .283, .262), skin=(.088, .080, .077), horn=(.235, .200, .165), ear=(.430, .385, .350), hair=(.66, .63, .585), grain=.42, dapple=.12))
 
 
 def noise(P, size, seed):
@@ -24,7 +24,7 @@ def noise(P, size, seed):
 def spots(P, size, seed):
     """dapples: light islands in a darker net, 1 = in the net"""
     from scipy.spatial import cKDTree
-    r = np.random.default_rng(seed); lo, hi = P.min(0) - size, P.max(0) + size; n = np.ceil((hi - lo) / size).astype(int); g = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3); c = lo + (g + r.uniform(.12, .88, g.shape)) * size; d, _ = cKDTree(c).query(P, 2); return 1 - ease((d[:, 1] - d[:, 0]) / size / .42)
+    r = np.random.default_rng(seed); lo, hi = P.min(0) - size, P.max(0) + size; n = np.ceil((hi - lo) / size).astype(int); g = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3); c = lo + (g + r.uniform(.12, .88, g.shape)) * size; d, _ = cKDTree(c).query(P, 2); return 1 - ease((d[:, 1] - d[:, 0]) / size / .80)
 
 
 def fields(p):
@@ -46,7 +46,7 @@ def paint(p, name, size=2048, out=None):
     src = cv2.imdecode(np.frombuffer(p.g.image(0), np.uint8), cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32) / 255; w = on.astype(np.float32); lum = (src @ LUM.astype(np.float32)) + .02; low = cv2.GaussianBlur(lum * w, (0, 0), 3.2) / (cv2.GaussianBlur(w, (0, 0), 3.2) + 1e-4); grain = np.clip(lum / np.maximum(low, .02), .6, 1.5)[on] ** k['grain']; deep = 1 - ease((lum[on] - .05) / .09)      # the holes of nose and mouth, as they were painted
     c = np.tile(np.array(k['coat']), (len(X), 1)); mix = lambda a, col, m: a * (1 - m[:, None]) + np.array(col) * m[:, None]; cloud = noise(X, .16, 3) * .6 + noise(X, .055, 5) * .4
     if name == 'white':
-        c = mix(c, k['thin'], .55 * f['joint'] * (.8 + .4 * cloud)); c = mix(c, k['thin'], np.clip(.24 * f['under'] + .16 * np.clip(-f['hollow'], 0, 1), 0, 1)); c = mix(c, k['thin'], k['dapple'] * 5 * f['croup'] * spots(X, .058, 9) * (.7 + .5 * cloud)); c = mix(c, k['hair'], .8 * f['bed'])
+        c = mix(c, k['thin'], .55 * f['joint'] * (.8 + .4 * cloud)); c = mix(c, k['thin'], np.clip(.24 * f['under'] + .16 * np.clip(-f['hollow'], 0, 1), 0, 1)); c = mix(c, k['thin'], k['dapple'] * 5 * f['croup'] * spots(X + .016 * np.stack([noise(X, .035, 21), noise(X, .035, 22), noise(X, .035, 23)], 1), .052, 9) * (.7 + .5 * cloud)); c = mix(c, k['hair'], .8 * f['bed'])
         edge = np.clip(f['muzzle'] * 1.25 + .22 * noise(X, .016, 8) * (f['muzzle'] > .05) * (f['muzzle'] < .85), 0, 1); c = mix(c, k['skin'], ease(edge) * .92); c = mix(c, k['skin'], .72 * f['lid'])
     else:
         c = c * (1 + .16 * cloud)[:, None]; c = mix(c, k['thin'], np.clip(.50 * f['joint'] * 0 + .55 * f['under'] + .30 * f['croup'] * np.clip(cloud + .3, 0, 1), 0, 1)); c = mix(c, k['skin'], .85 * f['muzzle']); c = mix(c, k['skin'], .5 * f['lid']); c = mix(c, k['hair'], f['bed'])

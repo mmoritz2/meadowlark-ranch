@@ -1,12 +1,11 @@
 """python3 -I tools/akhal/proud.py [glb] [black] [white]  -  the proud horse (Friesians, pegasi and that group).
 
-Reads the finished assets/models/akhal/akhal.glb, whatever movements it holds, and writes assets/models/akhal/
-akhal-proud.glb: the same 87 bones and names, the body of proud_shape.py, the hair of hair.py, the same movements; and
-the two coats proud-black.webp and proud-white.webp. Run it again after every `make.py pack`. Bind pose = standing pose.
+Reads the finished assets/models/akhal/akhal.glb and writes assets/models/akhal/akhal-proud.glb: the same 87 bones and
+names, the body of proud_shape.py, the hair of hair.py; and the two coats proud-black.webp and proud-white.webp. Run it
+again after every `make.py pack`, and raise PROUD_BUILD in assets/akhal-proud.js. Bind pose = standing pose.
 
-Every turn a movement gives a bone stays as it is; only the places of the joints are the new ones, and the head carries
-its own constant turn. `asset.extras.places` keeps old and new places, so that assets/akhal-proud.js can do the same with
-movements that come from another file."""
+No movements inside: assets/akhal-motion.js plays them as turns away from the standing horse, so he keeps his own arch in
+every gait. The bones keep their directions, only the joints have new places; the head alone has a turn of its own."""
 import sys, pathlib, json
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent)]
 import numpy as np, cv2
@@ -14,7 +13,7 @@ from scipy.ndimage import gaussian_filter1d
 import hair, proud_shape as ps
 from glb import Glb, Writer, skinned, trs
 from horse import WORK, normals
-from pack import OUT, qmul, webp
+from pack import OUT, webp
 from carriage import quat
 
 SOURCE, FILE = OUT / 'akhal.glb', OUT / 'akhal-proud.glb'; unit, ease = ps.unit, ps.ease
@@ -80,21 +79,6 @@ class Proud:
         nose = unit(self.at0('DEF-lip_upper.C') - self.at0('DEF-head')); nose[0] = 0; u = np.array([0, nose[2], -nose[1]]); return unit(u)
 
 
-def movements(p):
-    """every clip of the source with the new places: {name: (seconds, {(joint, path): (times, values)})}"""
-    g = p.g; out = {}; number = {n: k for k, n in enumerate(p.joints)}
-    old = [p.local(p.W0, k) for k in range(len(p.joints))]; new = [p.local(p.W1, k) for k in range(len(p.joints))]; size = np.where(p.onhead, ps.HEAD['size'], 1.); size[p.index['DEF-head']] = 1.
-    for a in g.j['animations']:
-        t_end = 0; tracks = {}
-        for (n, path), (t, v, _) in g.clip(a['name']).items():
-            k = number[n]; v = np.asarray(v, float); t_end = max(t_end, float(t[-1]))
-            if path == 'translation': v = new[k][0] + size[k] * (v - old[k][0])
-            elif path == 'rotation' and p.names[k] == 'DEF-head': q = old[k][1] * [-1, -1, -1, 1]; e = qmul(q, new[k][1]); v = qmul(v, np.repeat(e[None], len(v), 0))
-            tracks[(k, path)] = (np.asarray(t, float), v)
-        out[a['name']] = (t_end, tracks)
-    return out, old, new
-
-
 def relief(p, keep=.22, sigma=2.8):
     """the fine structure of the hair stays, folds and veins keep a fifth of their depth"""
     from paint import texels
@@ -102,14 +86,14 @@ def relief(p, keep=.22, sigma=2.8):
 
 
 def write(p, path=FILE):
-    g = p.g; w = Writer(); clips, old, new = movements(p); nodes = []
+    g = p.g; w = Writer(); new = [p.local(p.W1, k) for k in range(len(p.joints))]; nodes = []
     for k, n in enumerate(p.joints):
         t, q = new[k]; d = dict(name=p.names[k], translation=[round(float(x), 7) for x in t], rotation=[round(float(x), 7) for x in q]); ch = [p.joints.index(c) for c in g.j['nodes'][n].get('children', []) if c in p.joints]
         if ch: d['children'] = ch
         nodes.append(d)
     roots = [k for k, n in enumerate(p.joints) if g.par.get(n) not in p.joints]; V, I = 34962, 34963; f32 = lambda a: np.asarray(a, np.float32); lo = np.array([-.5, -.05, -1.35]); span = 2.95
     def weights(W): q = np.round(W / W.sum(1, keepdims=True) * 65535).astype(np.int64); q[np.arange(len(q)), q.argmax(1)] += 65535 - q.sum(1); return q.astype(np.uint16)
-    def skin_mesh(d): return dict(POSITION=w.add(f32(d['P']), target=V, bounds=True), NORMAL=w.add(np.round(unit(d['N']) * 32767).astype(np.int16), normalized=True, target=V), TEXCOORD_0=w.add(f32(d['uv']), target=V), **(dict(TANGENT=w.add(np.round(np.c_[d['X'], np.ones(len(d['X']))] * 127).astype(np.int8), normalized=True, target=V)) if 'X' in d else {}), JOINTS_0=w.add(np.asarray(d['J'], np.uint8), target=V), WEIGHTS_0=w.add(weights(d['W']), normalized=True, target=V))
+    def skin_mesh(d): return dict(POSITION=w.add(f32(d['P']), target=V, bounds=True), NORMAL=w.add(np.round(unit(d['N']) * 32767).astype(np.int16), normalized=True, target=V), TEXCOORD_0=w.add(np.round(np.clip(d['uv'], 0, 1) * 65535).astype(np.uint16), normalized=True, target=V), **(dict(TANGENT=w.add(np.round(np.c_[d['X'], np.ones(len(d['X']))] * 127).astype(np.int8), normalized=True, target=V)) if 'X' in d else {}), JOINTS_0=w.add(np.asarray(d['J'], np.uint8), target=V), WEIGHTS_0=w.add(weights(d['W']), normalized=True, target=V))
     index = lambda T: w.add(np.asarray(T).reshape(-1).astype(np.uint16 if np.max(T) < 65535 else np.uint32), target=I); meshes = []; counts = {}
     def mesh(name, attributes, T, material, extras=None): meshes.append(dict(name=name, primitives=[dict(attributes=attributes, indices=index(T), material=material)], **(dict(extras=extras) if extras else {}))); counts[name] = len(T)
     b = p.parts['AkhalBody']; a = skin_mesh(dict(P=p.R[p.inv], N=p.n[p.inv], uv=b['uv'], J=b['J'], W=b['W']))
@@ -121,16 +105,7 @@ def write(p, path=FILE):
     def picture(data, name): images.append(dict(name=name, mimeType='image/webp', bufferView=w.raw(data))); textures.append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=len(images) - 1)))); return len(textures) - 1
     tex = [picture(webp(relief(p), 84), 'coat relief'), picture(g.image(3), 'lashes'), picture(g.image(4), 'tongue'), picture(webp(s := hair.picture(), 86), 'strands')]; cv2.imwrite(str(WORK / 'proud-strands.png'), s[..., [2, 1, 0, 3]]); mat = lambda name, **k: dict(name=name, **k)
     materials = [mat('AkhalCoat', pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.6), normalTexture=dict(index=tex[0])), mat('AkhalEye', pbrMetallicRoughness=dict(baseColorFactor=[.12, .06, .03, 1], metallicFactor=0, roughnessFactor=.3)), mat('AkhalLash', alphaMode='MASK', alphaCutoff=.3, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[1]), metallicFactor=0, roughnessFactor=.6)), mat('ProudHair', alphaMode='MASK', alphaCutoff=.18, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[3]), metallicFactor=0, roughnessFactor=.5)), mat('AkhalTongueSkin', pbrMetallicRoughness=dict(baseColorFactor=[.35, .3, .3, 1], baseColorTexture=dict(index=tex[2]), metallicFactor=0, roughnessFactor=.4))]
-    anims, times = [], {}
-    for name, (_, tracks) in clips.items():
-        s_, c = [], []
-        for (k, path_), (t, v) in tracks.items():
-            key = t.tobytes()
-            if key not in times: times[key] = w.add(f32(t), 'SCALAR', bounds=True)
-            s_.append(dict(input=times[key], output=w.add(f32(v)), interpolation='LINEAR')); c.append(dict(sampler=len(s_) - 1, target=dict(node=k, path=path_)))
-        anims.append(dict(name=name, samplers=s_, channels=c))
-    r7 = lambda a: [round(float(x), 6) for x in a]; places = dict(size=ps.HEAD['size'], head='DEF-head', onHead=[p.names[k] for k in range(len(p.names)) if p.onhead[k] and p.names[k] != 'DEF-head'], turn=r7(qmul(old[p.index['DEF-head']][1] * [-1, -1, -1, 1], new[p.index['DEF-head']][1])), old={n: r7(old[k][0]) for k, n in enumerate(p.names)}, new={n: r7(new[k][0]) for k, n in enumerate(p.names)})
-    w.save(path, dict(asset=dict(version='2.0', generator='tools/akhal/proud.py', copyright=g.j['asset']['copyright'], extras=dict(places=places)), extensionsUsed=['EXT_texture_webp', 'KHR_mesh_quantization'], extensionsRequired=['EXT_texture_webp', 'KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=roots + list(range(first, len(nodes))))], nodes=nodes, meshes=meshes, skins=[skin], materials=materials, images=images, textures=textures, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], animations=anims))
+    w.save(path, dict(asset=dict(version='2.0', generator='tools/akhal/proud.py', copyright=g.j['asset']['copyright']), extensionsUsed=['EXT_texture_webp', 'KHR_mesh_quantization'], extensionsRequired=['EXT_texture_webp', 'KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=roots + list(range(first, len(nodes))))], nodes=nodes, meshes=meshes, skins=[skin], materials=materials, images=images, textures=textures, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)]))
     print(path, round(path.stat().st_size / 1e6, 2), 'MB', counts, 'hair points', len(h['P']), 'fewer', steps, 'height', round(float(p.R[:, 1].max()), 3))
 
 

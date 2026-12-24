@@ -32,11 +32,14 @@ function createReins({THREE,scene,rig,mount,rider,contact}){
  // The outside of the neck as some eighty points a side, found once on the standing horse. The strap runs straight from
  // the bit to the hand, whether the neck is high or stretched, and bows out only where the neck is in its way.
  rig.scene.updateWorldMatrix(true,true);const local=[];for(let i=0;i<skin.geometry.attributes.position.count;i++){skin.getVertexPosition(i,p);local.push(mount.worldToLocal(p.clone().applyMatrix4(skin.matrixWorld)));}
+ let hair=null;if(rig.proudHair){const mesh=rig.proudHair.mesh,at=[];for(let i=0;i<mesh.geometry.attributes.position.count;i++){mesh.getVertexPosition(i,p);at.push(mount.worldToLocal(p.clone().applyMatrix4(mesh.matrixWorld)));}hair={mesh,at};}
  const seat=mount.worldToLocal(rig.nativeSeatFollower.getWorldPosition(new THREE.Vector3()));
  for(const side of ['left','right']){
   const sign=side==='left'?-1:1,bit=mount.worldToLocal(contact(side)),cells=new Map();
   for(let i=0;i<local.length;i++){const q=local[i],x=q.x*sign;if(x<.045||q.y<bit.y-.32||q.z>bit.z-.06||q.z<seat.z+.24)continue;const cell=Math.round(q.y/.045)+','+Math.round(q.z/.045),old=cells.get(cell);if(old===undefined||x>local[old].x*sign)cells.set(cell,i);}
-  const ids=[...cells.values()],skinAt=ids.map(()=>new THREE.Vector3());
+  // Over a long mane the strap lies on the hair: the same grid once more, from the locks that hang farthest out.
+  const ids=[...cells.values()].map(i=>[skin,i]);if(hair){const heap=new Map();for(let i=0;i<hair.at.length;i++){const q=hair.at[i],x=q.x*sign;if(x<.03||q.y<bit.y-.32||q.z>bit.z-.06||q.z<seat.z+.24)continue;const cell=Math.round(q.y/.045)+','+Math.round(q.z/.045);if(!heap.has(cell))heap.set(cell,[]);heap.get(cell).push([x,i]);}for(const list of heap.values())if(list.length>7)ids.push([hair.mesh,list.sort((a,b)=>a[0]-b[0])[Math.floor(list.length*.92)][1]]);}
+  const skinAt=ids.map(()=>new THREE.Vector3());
   sides[side]={sign,ids,skinAt,main:ribbon(THREE,group,leather,side+' bit-to-fist rein',.019),loose:ribbon(THREE,group,leather,side+' loose rein end',.019,20,.16),bit:null,hand:null};
  }
  const frame=new THREE.Quaternion(),offset=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(frame);
@@ -45,7 +48,7 @@ function createReins({THREE,scene,rig,mount,rider,contact}){
   for(const side of ['left','right']){
    const r=sides[side],sign=r.sign,bit=contact(side),hand=(side==='left'?rider.handL:rider.handR).getWorldPosition(new THREE.Vector3()),knots=[bit];
    const from=mount.worldToLocal(bit.clone()),to=mount.worldToLocal(hand.clone());
-   r.ids.forEach((i,k)=>{skin.getVertexPosition(i,p);r.skinAt[k].copy(mount.worldToLocal(p.applyMatrix4(skin.matrixWorld)));});
+   r.ids.forEach(([mesh,i],k)=>{mesh.getVertexPosition(i,p);r.skinAt[k].copy(mount.worldToLocal(p.applyMatrix4(mesh.matrixWorld)));});
    const long=from.distanceTo(to);
    for(const t of [.12,.24,.36,.47,.57,.66,.75,.83]){if((1-t)*long<.2)break;   // the last stretch belongs to the hand
     const q=from.clone().lerp(to,t);q.y-=.022*Math.sin(Math.PI*t);let wide=0;
