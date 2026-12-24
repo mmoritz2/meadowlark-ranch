@@ -408,6 +408,7 @@ export function install(G){
   else{
    lines+='<div class="shs-line">'+ic(ride?'horses':(loc?loc[0]:'horses'),'#cfe9b3',2.2)+'<span class="t">'+where+(s.companion===h.id?' · following you':'')+(hint&&!foal?' · turn out to take along':'')+'</span></div>';
    if(foal)lines+='<div class="shs-line">'+K.line('clock','#cfe9b3',2.2)+'<span class="t">Grows up in '+hrs(86400000-(Date.now()-(h.born||Date.now())))+'h, or at level 3</span></div>';
+   lines+=G.run('horseLines',h)||'';
    if(lowNeeds(h))lines+='<div class="shs-line warn">'+K.line('care','#ffc4b8',2.2)+'<span class="t">Needs care</span>'+(foal?'':' <button class="se-cream" data-shs="care">Care</button>')+'</div>';
   }
   const chipHtml=c=>'<button class="shs-chip'+(c.on?' on':'')+'" data-shs="act:'+c.k+'" aria-pressed="'+(c.on?'true':'false')+'" title="'+esc(c.t)+'">'

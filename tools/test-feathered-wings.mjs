@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
 import {createFeatheredWings,WING_PALETTES} from '../assets/feathered-wings.js';
 import {createWingMotion,WING_PACE} from '../assets/wing-motion.mjs';
+import {createAirMoves,makeAirTrick} from '../assets/air-tricks.mjs';
 
 const HANG=1.52*.885,wings=createFeatheredWings(THREE),SHOULDER={shoulder:true},pair=wings.build(SHOULDER),[left,right]=pair,CALM={ride:0,run:0,show:0,amp:0,glide:0,flare:0,breath:0,bob:0,ruffle:0,wave:0,bank:0,speed:0};
 const done=[];const test=(name,f)=>{f();done.push(name);};
@@ -166,6 +167,29 @@ test('the lining of a shut wing draws in, so that no tip comes through the coat'
 test('a wearer without a shoulder to show has no down floating beside it',()=>{
  const down=w=>{const A=w[1].children[1].instanceMatrix.array;let n=0;wings.rows.covert.forEach((r,i)=>{if(r.body&&Math.hypot(A[i*16],A[i*16+1],A[i*16+2])>.05)n++;});return n;};
  hold(0,0,{});assert.ok(down(pair)>80,'a full shoulder on a horse: '+down(pair));const other=wings.build();assert.equal(down(other),0);wings.disposePair(other);
+});
+/* Tricks and dives: drawn in close beside the horse, clear of the rider, and out again. */
+const span=()=>Math.max(...all([feathers(0),feathers(1)]).map(p=>p[0]))*2*1.105+.336,cuts=()=>{let worst=9,what='';for(const kind of [0,1]){const mesh=right.children[kind],A=mesh.instanceMatrix.array,bend=right.userData.flex[kind].array;for(let i=0;i<mesh.count;i++){const e=i*16;for(const t of [.05,.45,.85,1]){const [over,curve]=bend.subarray(i*4,i*4+2),p=[0,1,2].map(k=>A[e+12+k]+A[e+k]*t+A[e+4+k]*over*t*t+A[e+8+k]*curve*t*t);for(const [limb,a,b,r] of limbs){const d=off(p,a,b)-r;if(d<worst){worst=d;what=(kind?'covert ':'flight feather ')+i+' at the '+limb;}}}}}return [worst,what];};
+test('in a trick the wings come in close to the body and open again, whenever it starts',()=>{
+ const report=[];
+ for(const [type,wait,o] of [['roll',.0,{}],['roll',.55,{}],['spin',1.1,{turn:1}],['flip',1.6,{}],['flip',.3,{climb:2.4}],['roll',7,{}]]){
+  const m=createWingMotion({seed:.4}),moves=createAirMoves();let high=8,trick=null,last=null,fastest=0,narrow=99,wide=0,clear=[9];const step=p=>{right.userData.seen=left.userData.seen=left.userData.tick;wings.pose(pair,p.open,p.beat,1,p);const now=feathers(0).slice(0,10).map(q=>q[1]);if(last)now.forEach((q,i)=>{fastest=Math.max(fastest,Math.hypot(...q.map((v,k)=>v-last[i][k])));});last=now;};
+  const fly=(seconds,each)=>run(m,seconds,()=>{high+=(o.climb||0)/60;if(trick)trick.t+=1/60;const air=moves.step(1/60,{trick,flying:true,altitudeM:high,climb:o.climb?1:0});if(trick&&trick.t>=trick.dur)trick=null;return {flying:true,grounded:false,ridden:true,speedMps:9,altitude:high,air};},p=>{step(p);each?.(p);});
+  fly(4+wait);trick=makeAirTrick(type,{random:()=>.7});const long=trick.dur;fastest=0;fly(long,()=>{const w=span();narrow=Math.min(narrow,w);const c=cuts();if(c[0]<clear[0])clear=c;});fly(1.5,()=>{wide=Math.max(wide,span());});
+  assert.ok(narrow<2.0,type+' after '+wait+' s: '+narrow.toFixed(2)+' m wide');assert.ok(wide>6,'and open again: '+wide.toFixed(2)+' m');assert.ok(m.pose.furl<.01);assert.ok(clear[0]>-.028,type+': '+clear[1]+' by '+(-clear[0]*110).toFixed(1)+' cm');
+  assert.ok(fastest<.50,type+' after '+wait+' s: a tip moves '+fastest.toFixed(2)+' in one frame');report.push(type+' '+narrow.toFixed(2)+' m, fastest tip '+fastest.toFixed(2));
+ }
+ console.log('drawn in, tip to tip: '+report.join('; '));
+});
+test('in a dive they are drawn in half way and set wide again to brake',()=>{
+ const m=createWingMotion({seed:.4}),moves=createAirMoves();let high=40,width=[],brake=0;const fly=(seconds,climb,sink,each)=>run(m,seconds,()=>{high-=sink/60;const air=moves.step(1/60,{flying:true,altitudeM:high,climb});return {flying:true,grounded:false,ridden:true,speedMps:12,altitude:high,air};},p=>{right.userData.seen=left.userData.seen=left.userData.tick;wings.pose(pair,p.open,p.beat,1,p);each?.(p);});
+ fly(5,0,0);fly(2,-1,8,()=>width.push(span()));const dive=width.at(-1);assert.ok(dive>2&&dive<4.6,'in the dive '+dive);assert.ok(cuts()[0]>-.028,cuts()[1]);
+ let wide=0;fly(1.6,0,0,p=>{brake=Math.max(brake,p.flare);wide=Math.max(wide,span());});assert.ok(brake>.5,'he brakes '+brake);assert.ok(wide>6,'wide open '+wide);console.log('in a dive '+dive.toFixed(2)+' m, open '+wide.toFixed(2)+' m');
+});
+test('drawn in, the long feathers lie over each other like a hand of cards and all stream back',()=>{
+ hold(1,0,{ride:1,furl:1});const F=feathers(0),dir=F.map(([p,t])=>new THREE.Vector3(...t.map((v,k)=>v-p[k])).normalize());
+ for(const [i,d] of dir.entries())assert.ok(d.z<-.80,'feather '+i+' points '+d.toArray().map(v=>v.toFixed(2)));for(let i=1;i<10;i++)assert.ok(dir[i].angleTo(dir[i-1])*57.3<14,'no gap in the hand at '+i);
+ const length=i=>Math.hypot(...F[i][1].map((v,k)=>v-F[i][0][k])),drawn=[0,5,12].map(length);hold(1,0,{ride:1,glide:1});feathers(0).slice(0,1);const G=feathers(0);[0,5,12].forEach((i,n)=>{const open=Math.hypot(...G[i][1].map((v,k)=>v-G[i][0][k]));assert.ok(drawn[n]>open*.8,'a feather keeps its length: '+drawn[n]+' of '+open);});
 });
 test('a pair costs little to move',()=>{
  const m=createWingMotion({seed:.7}),times=[];run(m,30,{flying:true,grounded:false,speedMps:8,altitude:6},p=>{right.userData.seen=left.userData.seen=left.userData.tick;const a=performance.now();wings.pose(pair,p.open,p.beat,1,p);times.push(performance.now()-a);});

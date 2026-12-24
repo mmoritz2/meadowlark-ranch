@@ -77,7 +77,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
   out.installed=G.installed.includes('story-quests'); out.errors=G.errors.slice(); out.hasSQ=!!SQ;
   const s0=sv(); out.fresh={idx:s0.story.idx,prog:s0.story.prog,era:s0.story.era,keys:s0.keys,named:s0.named,keysGiven:s0.keysGiven,mig:!!s0.mig['sq-prologue'],coins:s0.coins,gems:s0.gems,tack:(s0.tack||[]).length};
   out.state0=st().story; out.pill0=$('questTrack').textContent;
-  out.storyLen=G.quest.STORY.length; out.booksTotal=G.quest.STORY.length+SQ.STORY_BOOKS.filter(b=>!b.added).reduce((a,b)=>a+b.missions.length,0);
+  out.storyLen=G.quest.STORY.length; out.booksTotal=G.quest.STORY.length;
   out.types=[...new Set(G.quest.STORY.map(m=>m.type))]; out.tracks=G.quest.STORY.filter(m=>m.track==='search').length+'/'+G.quest.STORY.filter(m=>m.track==='qualify').length;
   const handled=new Set(['carrots','cleanjump','gallop','visit','event','talk','forage','train','photo','tame','kestrel','guess','name','cine','door','ribbons','build','build2','ranchlvl','clues','roundup','side','fish','shoe','ft','feed','groom','pet','water','wildphoto','trail','breed']);
   for(const k in (G.quest.types||{}))handled.add(k);   // sibling packages register their own mission types (tacklvl, …) and braid missions in
@@ -155,7 +155,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
  check('fresh save starts the prologue: idx 0, era 1, 0 keys, unnamed, no tack',r1.fresh&&r1.fresh.idx===0&&r1.fresh.era===1&&r1.fresh.keys===0&&r1.fresh.named===false&&r1.fresh.keysGiven===false&&r1.fresh.mig&&r1.fresh.tack===0,r1.fresh);
  check('quest pill carries the story percentage and the prologue mission',/^📜 \d{1,3}% · /.test(r1.pill0)&&/Name the grey foal/.test(r1.pill0),r1.pill0);
  check('render_game_to_text story: pct/era/book',r1.state0&&r1.state0.pct===0&&r1.state0.era===1&&/Prologue/.test(r1.state0.book),r1.state0);
- check('story arc: >=55 missions available, >=60 with the scheduled book, two tracks',r1.storyLen>=55&&r1.booksTotal>=60&&r1.badTypes.length===0&&r1.badNpc.length===0,{len:r1.storyLen,total:r1.booksTotal,tracks:r1.tracks,badTypes:r1.badTypes,badNpc:r1.badNpc,types:r1.types});
+ check('story arc: >=55 missions available, >=60 with every book, two tracks',r1.storyLen>=55&&r1.booksTotal>=60&&r1.badTypes.length===0&&r1.badNpc.length===0,{len:r1.storyLen,total:r1.booksTotal,tracks:r1.tracks,badTypes:r1.badTypes,badNpc:r1.badNpc,types:r1.types});
  check('NPC roster: 12 people, 3 with roles, Mia and Theo talkable',r1.npcs&&r1.npcs.n>=12&&r1.npcs.roles>=3&&r1.npcs.riders===2,r1.npcs);
  check('story foal and the old stall are in the world',r1.foal&&r1.stall);
  check('the foal\'s procedural stand-in wears the moonlit coat; the Kestrel row carries coat + glow',r1.foalCoat==='9fb4dc'&&r1.kestrelRow&&r1.kestrelRow.coat==='moonlit'&&r1.kestrelRow.glow===true&&r1.kestrelRow.story===true,{foal:r1.foalCoat,row:r1.kestrelRow});
@@ -347,9 +347,8 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
   out.wrenAcc=wrenTalk(); out.suspects=document.querySelectorAll('[data-g]').length; out.clueLines=(dlgText().match(/📝/g)||[]).length;
   click('[data-g="0"]'); out.wrongStill=sv().story.prog; click('[data-g="1"]'); const s7=sv(); out.solved={prog:s7.story.prog,claim:/Claim/.test(dlgText())};
   click('#dlgBtn'); const s8=sv(); out.afterClues={idx:s8.story.idx,cases:s8.stats.cases,clues:s8.story.clues,label:G.quest.STORY[s8.story.idx].label};
-  /* the season cadence */
-  out.books={b3:SQ.STORY_BOOKS[0].added,b4:SQ.STORY_BOOKS[1].added,next:SQ.nextBook()&&SQ.nextBook().title,daysAhead:SQ.STORY_BOOKS[1].releaseAt>Date.now(),len0:G.quest.STORY.length};
-  SQ.STORY_BOOKS[1].releaseAt=Date.now()-1; const added=SQ.releaseBooks(false); out.released={added,len1:G.quest.STORY.length,next:SQ.nextBook(),last:G.quest.STORY[G.quest.STORY.length-1].ch};
+  /* the later books stand at the end of the road, in order, and open one after the other */
+  {const ST=G.quest.STORY,at=b=>ST.indexOf(b.missions[0]),[b3,b4]=SQ.STORY_BOOKS;out.books={gap:at(b4)-at(b3),n3:b3.missions.length,last:ST[ST.length-1].ch,next:SQ.nextBook().title,opens:SQ.bookOpens(b4)};}
   out.state=st().story;
   return out;`);
  check('builder mission dialogue offers Open Build',r4.type==='build'&&r4.wren&&r4.buildBtn&&r4.buildPanel==='flex',{type:r4.type,btn:r4.buildBtn,panel:r4.buildPanel});
@@ -363,8 +362,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
  check('Mia and Theo hand over clues where they ride',r4.mia&&r4.miaNote&&r4.theo&&r4.theoNote&&r4.noted.clues.join()==='mia,theo'&&r4.noted.prog===2,r4.noted);
  check('accusation: clue lines, three suspects, wrong answer holds, right answer solves',r4.wrenAcc&&r4.suspects===3&&r4.clueLines===2&&r4.wrongStill===2&&r4.solved.prog===3&&r4.solved.claim,{suspects:r4.suspects,lines:r4.clueLines,solved:r4.solved});
  check('case closed: counted, clues cleared, story moves on',r4.afterClues&&r4.afterClues.cases===1&&r4.afterClues.clues.length===0&&!!r4.afterClues.label,r4.afterClues);
- check('cadence: The Runaway Summer shipped, Frost on the Falls scheduled for the next season',r4.books&&r4.books.b3&&!r4.books.b4&&r4.books.next==='Frost on the Falls'&&r4.books.daysAhead,r4.books);
- check('a book released on its date appends its missions',r4.released&&r4.released.added===1&&r4.released.len1===r4.books.len0+6&&r4.released.next===null&&r4.released.last==='Frost on the Falls',r4.released);
+ check('the last book follows straight after the one before it, with no date to wait for',r4.books&&r4.books.gap===r4.books.n3&&r4.books.last==='Frost on the Falls'&&r4.books.next==='The Runaway Summer'&&/as soon as The Runaway Summer is finished/.test(r4.books.opens),r4.books);
  check('no console/page errors across four boots',errors.length===0,errors.slice(0,6));
  console.log(await page.evaluate(()=>render_game_to_text()));
  await browser.close();

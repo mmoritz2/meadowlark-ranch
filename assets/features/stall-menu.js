@@ -88,7 +88,7 @@ export function install(G){
   const w=q('.st-word'),a=w.querySelector('b').getBoundingClientRect(),b=q('.st-purse').getBoundingClientRect();if(a.width&&b.width)w.style.visibility=a.right+8>b.left&&a.bottom>b.top&&a.top<b.bottom?'hidden':'';}
  function paintStall(){const h=ridden();purse();
   $('stRide').textContent=G.course?.get?.()?'Back to your course':G.onFoot?.on?'Back to your walk':'Into the '+partOfDay();
-  const r=h&&H.row(h.id);q('.st-who').hidden=!r;if(r){fit($('stWho'),r.name,.92);$('stHearts').innerHTML=heart(r.hearts);$('stHearts').setAttribute('aria-label',r.bond+', '+r.hearts+' of 5 hearts');$('stLine').textContent=r.variant||r.breed;$('stLine').textContent+=', level '+r.level;}
+  const r=h&&H.row(h.id);q('.st-who').hidden=!r;if(r){fit($('stWho'),r.name,.92);$('stHearts').innerHTML=heart(r.hearts);$('stHearts').setAttribute('aria-label',r.bond+', '+r.hearts+' of 5 hearts');$('stLine').textContent=r.variant||r.breed;$('stLine').textContent+=', level '+r.level;const own=G.levelGifts?.titleOf(h);if(own)$('stLine').textContent=r.name+' '+own+' · '+$('stLine').textContent;}
   for(const p of PLACES){const b=q('.st-menu [data-st-go="'+p.id+'"]');if(b&&p.tiles)b.closest('li,nav').hidden=!p.tiles.some(k=>M.has(k));}
   badges();}
  /* long names get smaller letters, never an ellipsis */

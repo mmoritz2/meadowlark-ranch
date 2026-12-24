@@ -1,7 +1,7 @@
 import {isBasicRidingTack,withBasicTackConstruction} from './basic-riding-tack.mjs?v=starter-tack-2';
 import {longManeOf,headstallLine,restingReinLine} from './tack-long-mane.mjs?v=pegasus-2';
 import {applyTackSurface} from './tack-surface.js?v=tack-surface-1';
-import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=mount-frame-reins-20261008-single-subtree-1-proud-wings-2-dragon-horse-6';
+import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=mount-frame-reins-20261008-single-subtree-1-proud-wings-2-dragon-horse-8';
 /* Fitted collection tack. Every design is geometry, cloth and hardware; the
  * horse's hidden native rig keeps its seat/IK contacts. Equipped pieces
  * share the existing skin, weights and animations without altering any bones.

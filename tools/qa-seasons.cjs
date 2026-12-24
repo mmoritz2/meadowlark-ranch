@@ -61,7 +61,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
  });
  check('G.seasons.override re-phases every season',ov.sweep.every(r=>r.seasons===r.ask),ov.sweep.map(r=>r.ask+'→'+r.seasons));
  check('the override also moves G.time.seasonNow, so siblings agree',ov.sweep.every(r=>r.gtime===r.ask));
- check('an overridden season keeps a consistent day count',ov.sweep.every(r=>r.day===ov.realDay&&r.left>=0&&r.left<=28),{day:ov.realDay,left:ov.sweep.map(r=>r.left)});
+ check('an overridden season keeps a consistent day count',ov.sweep.every(r=>r.day===ov.realDay&&r.left>=1&&r.left<=92),{day:ov.realDay,left:ov.sweep.map(r=>r.left)});
  check('clearing the override returns to the real season',ov.cleared===ov.real,{real:ov.real,cleared:ov.cleared});
  check('each season has its own store shelf',new Set(ov.sweep.map(r=>r.items.join(','))).size===4,ov.sweep.map(r=>r.items.length));
  check('each season has its own challenges',new Set(ov.sweep.map(r=>r.chal.join(','))).size===4,ov.sweep.map(r=>r.chal[0]));

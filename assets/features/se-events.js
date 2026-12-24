@@ -440,7 +440,7 @@ export function install(G){
   const event=ev&&evById(ev.id),diff=preparationDifficulty(di);
   return event&&!event.special&&diff!==null?'<button data-fx="sev:prepare:'+esc(event.id)+':'+diff+'" style="min-height:44px" title="Horse level, XP, tack and training for this event">'+esc(label)+'</button>':'';
  }
- function openPage(ev,di=null){const hadFocus=root.contains(document.activeElement);st.context++;st.compare=false;st.page=ev.id;st.tab='event';const s=S();st.diff=ev.special?null:(di==null?(s.evDiff==null?1:s.evDiff):di);root.classList.add('page');paintPage();
+ function openPage(ev,di=null){G.run('eventPage',ev);const hadFocus=root.contains(document.activeElement);st.context++;st.compare=false;st.page=ev.id;st.tab='event';const s=S();st.diff=ev.special?null:(di==null?(s.evDiff==null?1:s.evDiff):di);root.classList.add('page');paintPage();
   if(hadFocus){const button=$('sevPage').querySelector('button:not([disabled])');if(button)button.focus({preventScroll:true});}}
  function evById(id){if(!id)return null;const sp=specials().find(e=>e.id===id);return sp||T.EVENTS3.find(e=>e.id===id)||null;}
  function prepareEvent(id,di){
