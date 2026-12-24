@@ -35,7 +35,10 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   const gaps=await p.evaluate(()=>window.__gap.slice(1).sort((a,b)=>b-a).slice(0,5).map(Math.round));check('the ranch never stands still meanwhile',gaps[0]<450,{longestFrames:gaps});   // it was one frame of 1500 ms when the horse was built in one go
   const late=await p.evaluate(()=>__features.stallMenu.stage.S.late);check('its shaders were made ahead, off to the side, and not in the middle of a picture',late.length<=1,late);
   if(want('words')){
-   const before=await p.evaluate(()=>{const q=__features.horse.player;return [q.pos.x,q.pos.z,q.heading];});const t0=Date.now();await openMenu(p);await until(p,()=>__features.stallMenu.state().live,8000);const ms=Date.now()-t0;
+   const before=await p.evaluate(()=>{const q=__features.horse.player;return [q.pos.x,q.pos.z,q.heading];});
+   /* from the click itself to the living picture, by the page's own clock: the test tool waits a while before it clicks */
+   await p.evaluate(()=>{window.__opened=null;document.getElementById('seMenuBtn').addEventListener('click',()=>{const t=performance.now(),look=()=>__features.stallMenu.state().live?window.__opened=Math.round(performance.now()-t):requestAnimationFrame(look);requestAnimationFrame(look);},{once:true,capture:true});});
+   await openMenu(p);await until(p,()=>window.__opened!==null,8000);const ms=await p.evaluate(()=>window.__opened??99999);
    check('the menu button opens the stall in well under a second',(await S(p)).live&&ms<1000,{ms});
    const words=await p.$$eval('#stall .st-menu button',l=>l.filter(e=>e.checkVisibility()).map(e=>e.dataset.stGo));check('all ten words are there',words.join()==='ride,horses,shop,tack,journey,map,club,breeding,pets,more',words);
    const n0=await p.evaluate(()=>__features.renderer.info.render.frame);await wait(1500);const n1=await p.evaluate(()=>__features.renderer.info.render.frame);check('the ranch is not drawn behind the menu',n1-n0<3,{frames:n1-n0});
