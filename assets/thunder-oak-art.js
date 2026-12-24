@@ -1,5 +1,5 @@
 import {mergeGeometries} from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
-import {patchSeeThrough,seeThroughMaterial} from './see-through.mjs?v=see-through-1';
+import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-2';
 
 const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
 
@@ -99,7 +99,7 @@ export async function installThunderOak(G,wind){
  const loader=new T.TextureLoader(),textures=await Promise.all(['diff','nor_gl','rough'].map(role=>loader.loadAsync('./assets/textures/landmarks/bark_brown_02_'+role+'.webp')));
  textures.forEach((t,i)=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,G.renderer.capabilities.getMaxAnisotropy());if(i===0)t.colorSpace=T.SRGBColorSpace;});
  const bark=new T.MeshStandardMaterial({name:'Thunder Oak | furrowed bark',map:textures[0],normalMap:textures[1],normalScale:new T.Vector2(.75,.75),roughnessMap:textures[2],roughness:1,color:'#cec3b1',vertexColors:true});
- const heart=bark.clone();heart.name='Thunder Oak | scorched heartwood';heart.color.set('#66513f');heart.normalScale.set(.38,.38);heart.side=T.DoubleSide;
+ const heart=bark.clone();heart.name='Thunder Oak | scorched heartwood';heart.color.set('#66513f');heart.normalScale.set(.38,.38);heart.side=T.DoubleSide;for(const m of [bark,heart])seeThroughMaterial(m,patchSeeThroughWood);
  const leaf=new T.MeshStandardMaterial({name:'Thunder Oak | lobed oak leaves',color:'#819955',vertexColors:true,side:T.DoubleSide,roughness:.92,envMapIntensity:.45});
  const deform=sh=>{sh.uniforms.oakWind=wind;sh.vertexShader='attribute float oakFlex;uniform float oakWind;\n'+sh.vertexShader;sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\ntransformed.x+=sin(oakWind*.83+position.x*.62+position.z)*oakFlex*.065;transformed.z+=cos(oakWind*.64+position.z*.76)*oakFlex*.043;`);};
  leaf.onBeforeCompile=sh=>{deform(sh);sh.vertexShader='varying vec2 oakUV;\n'+sh.vertexShader;sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\noakUV=uv;');sh.fragmentShader='varying vec2 oakUV;\n'+sh.fragmentShader;sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat vein=1.0-smoothstep(.010,.043,abs(oakUV.x-.5));diffuseColor.rgb*=.94+vein*.095;');sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,mat3(viewMatrix)*vec3(0.0,1.0,0.0),.24));');};leaf.customProgramCacheKey=()=> 'thunder-oak-leaf-1';seeThroughMaterial(leaf,patchSeeThrough,{corners:19});

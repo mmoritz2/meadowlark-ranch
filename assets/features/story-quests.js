@@ -159,7 +159,8 @@ export function install(G){
   if(h.breed==='bay-sporthorse'&&s.starterCoat&&s.starterCoat.chosen&&!opts.colors)applyStarterCoat(s,h,s.starterCoat.id);   // a second sporthorse (?adopt=, the stable) wears the coat you chose
   if(!AUTO_NAME||opts.src==='qa'||opts.noName||opts.silent)return;pendingNames.push({id:h.id,def:h.name,breed:h.breed});});
  function flushPendingName(){
-  if(!pendingNames.length)return; const d=$('dlg'); if(d&&d.style.display==='block')return;
+  if(!pendingNames.length)return; if(G.summon?.state?.on)return;   // the stall show first: the name card would lie over the horse and its odds
+  const d=$('dlg'); if(d&&d.style.display==='block')return;
   const p=pendingNames.shift(); const s=fresh(); const i=(s.horses||[]).findIndex(h=>h.id===p.id); if(i<0)return;
   nameDialog({title:'A new arrival',body:'<b>'+esc(p.def)+'</b> the '+esc(H.breedLabel?H.breedLabel(p.breed):p.breed)+' has joined the ranch. What will you call '+(s.horses[i].sex==='m'?'him':'her')+'?',def:p.def,onDone:n=>{if(n&&n!==p.def)setName(i,n);}});
  }

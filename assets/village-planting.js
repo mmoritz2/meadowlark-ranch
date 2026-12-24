@@ -1,6 +1,6 @@
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {enableOpaqueFoliageCoverage,patchFoliageCoverage} from './tree-impostors.js?v=opaque-foliage-1';
-import {patchSeeThrough} from './see-through.mjs?v=see-through-1';
+import {patchSeeThrough} from './see-through.mjs?v=see-through-2';
 
 const random=initial=>{let seed=initial;return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};};
 
