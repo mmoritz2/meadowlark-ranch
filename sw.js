@@ -128,11 +128,12 @@ async function fromBuild(request, list, clientId) {
 async function newestList() { const c = await caches.open(BUILDS), r = await c.match(note('newest')); return r ? readList(c, await r.text()) : null; }
 
 /* As before: the network decides, the kept copy only helps when it is away. This is also the way for whoever is no
-   page of a known build, a worker for example; nobody gets the browser's own old copy here, even if he asks for it. */
+   page of a known build, a worker for example. Whoever asks for the browser's own copy first gets it only after the
+   server has said that it is still the right one. */
 async function networkFirst(request) {
   const path = new URL(request.url).pathname;
-  const revalidate = /\.(html|webmanifest|js|mjs)$/.test(path) || path.endsWith('/') || path.endsWith(LIST);
-  try { return await fetch(revalidate ? new Request(request, { cache: 'no-cache' }) : request.cache === 'force-cache' ? new Request(request, { cache: 'default' }) : request); }
+  const revalidate = /\.(html|webmanifest|js|mjs)$/.test(path) || path.endsWith('/') || path.endsWith(LIST) || request.cache === 'force-cache';
+  try { return await fetch(revalidate ? new Request(request, { cache: 'no-cache' }) : request); }
   catch (error) {
     const list = await newestList().catch(() => null), hash = list?.files[pathOf(request.url)], kept = hash && await caches.open(FILES).then(c => c.match(key(hash)));
     const any = kept || await caches.match(request, { ignoreSearch: true });
