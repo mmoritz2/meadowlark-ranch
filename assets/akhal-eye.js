@@ -20,8 +20,8 @@ export function akhalEye(THREE,material,geometry,color){
   shader.fragmentShader='varying vec3 vAkAlong,vAkUp;\n'+shader.fragmentShader;
   swap('heGlint=smoothstep(.972-heSoft,.972+heSoft,dot(heMirror,heKey))+.018*','heGlint=.030*');
   swap('outgoingLight+=heSky*heGlint*.95*(1.0-.35*heLid)*smoothstep(.05,.35,dot(normal,heV))',`vec3 akHalf=normalize(heV*1.95+heUp*.42);
-  vec2 akSpot=vec2(clamp(dot(akHalf,normalize(vAkAlong))+.06,-.30,.30),clamp(dot(akHalf,normalize(vAkUp)),.06,.215)),akE=(heD.xy-akSpot)/(vec2(.066,.043)+1.2*hePx);float akR=dot(akE,akE);
-  heGlint=heGlint*(1.0-.35*heLid)+step(0.0,heD.z)*(.52*exp(-akR)+.045*exp(-.14*akR));outgoingLight+=heSky*heGlint*.95*smoothstep(.02,.22,dot(normal,heV))`);
+  vec2 akSpot=vec2(clamp(dot(akHalf,normalize(vAkAlong))+.06,-.30,.30),clamp(dot(akHalf,normalize(vAkUp)),.06,.215)),akW=vec2(.066,.043)+.7*hePx,akE=(heD.xy-akSpot)/akW;float akR=dot(akE,akE),akFar=pow(.066*.043/(akW.x*akW.y),.6);   // from afar a wider, fainter light: the eye stays dark
+  heGlint=heGlint*(1.0-.35*heLid)+step(0.0,heD.z)*akFar*(.52*exp(-akR)+.045*exp(-.14*akR));outgoingLight+=heSky*heGlint*.95*smoothstep(.02,.22,dot(normal,heV))`);
   swap('1.0-.72*heLid','1.0-.50*heLid');};
- material.customProgramCacheKey=()=>key+'|akhal-eye-3';material.needsUpdate=true;
+ material.customProgramCacheKey=()=>key+'|akhal-eye-5';material.needsUpdate=true;
 }
