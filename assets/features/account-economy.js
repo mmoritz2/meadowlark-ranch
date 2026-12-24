@@ -7,6 +7,8 @@
    the club ladder promises. Everything runs inside install(G); nothing at import time.
    See assets/features/index.js for the contract this file is written against. */
 import {wantsTurn} from '../first-person-turn.mjs?v=first-person-turn-1';
+import {firstToday} from '../season-calendar.mjs?v=real-seasons-1';
+import {nextWage} from '../kept-dates.mjs?v=kept-dates-2';
 export const id='account-economy';
 export function install(G){
  const {$,toast}=G, S=G.save, M=G.money, T=G.tables, U=G.ui, X=G.xp;
@@ -41,15 +43,15 @@ export function install(G){
   {v:'2026.08.28',icon:'🎫',title:'Race tickets and double stakes',
    body:'One race ticket a day with the daily gift. Spend it in 🏆 Events to double the coins on your next round — and a gem on top.'},
   {v:'2026.08.21',icon:'✨',title:'Double-gem weekends',
-   body:'The second and fourth weekend of every season pays double gems on everything you earn. The next one is listed under 📰 News and on the season pass.'},
+   body:'The second and fourth weekend of every row of prizes pays double gems on everything you earn. The next one is listed under 📰 News and on the season pass.'},
   {v:'2026.08.14',icon:'🎁',title:'A welcome week for new riders',
    body:'Seven days of gifts for a new ranch: coins, gems, keys and three pieces of tack. Find it in 📜 Quests → Welcome.'},
  ];
- /* Double-gem weekends: season days 13/14 and 27/28. SEASON_EPOCH is a Monday, so these are
-    the Saturday and Sunday of the second and fourth week. */
+ /* Double-gem weekends: days 13/14 and 27/28 of the 28-day reward row. A row begins on a Monday,
+    so these are the Saturday and Sunday of its second and fourth week. */
  const BONUS_DAYS=[13,14,27,28];
- function gemMul(t){const sn=G.time.seasonNow(t);return BONUS_DAYS.includes(sn.day)?2:1;}
- function nextBonus(t){const now=t||Date.now();const sn=G.time.seasonNow(now);for(const d of BONUS_DAYS){const st=sn.start+(d-1)*864e5;if(st+864e5>now)return st;}return sn.end+(BONUS_DAYS[0]-1)*864e5;}
+ function gemMul(t){const sn=G.time.seasonNow(t).row;return BONUS_DAYS.includes(sn.day)?2:1;}
+ function nextBonus(t){const now=t||Date.now();const sn=G.time.seasonNow(now).row;for(const d of BONUS_DAYS){const st=sn.start+(d-1)*864e5;if(st+864e5>now)return st;}return sn.end+(BONUS_DAYS[0]-1)*864e5;}
  /* Income tuning targets. Generosity is deliberately above a paid game's baseline. */
  const ECON={gemsPerDay:18,keyGems:8};
  /* The gem exchange — the sinks a premium currency is for, rescaled to this economy. */
@@ -95,7 +97,7 @@ export function install(G){
 
  /* =============================== 3. Helpers =============================== */
  function isVIP(s){return G.money.isVIP(s);}
- function ranchPts(s){return (s.decor||[]).reduce((a,d)=>a+((T.DECOR_CAT[d.t]||{}).pts||0),0);}
+ function ranchPts(s){return (s.decor||[]).concat(s.decorShed||[]).reduce((a,d)=>a+((T.DECOR_CAT[d.t]||{}).pts||0),0);}
  function prestigeParts(s){const m=s.mastery||{};let ms=0;for(const k in m)ms+=Math.min(10,m[k]||0);return {ranch:ranchPts(s),rib:3*(s.ribbonTotal||0),mast:10*ms,troph:25*Object.keys(s.trophies||{}).length,extra:(s.prestige&&s.prestige.pts)||0};}
  function prestigePts(s){const p=prestigeParts(s);return p.ranch+p.rib+p.mast+p.troph+p.extra;}
  function prestigeLevel(s){const p=prestigePts(s);let l=1;for(let i=1;i<P_LEVELS.length;i++)if(p>=P_LEVELS[i])l=i+1;return l;}
@@ -116,9 +118,10 @@ export function install(G){
   if(g>w.g)w.gt+=g-w.g; else if(g<w.g){w.gacc=(w.gacc||0)+(w.g-g);const n=Math.floor(w.gacc/10);if(n>0){w.gacc-=n*10;addSPx(s,n,'gems');}}
   if(k>w.k)w.kt+=k-w.k;
   w.g=g; w.k=k;
-  if(s.dq){const n=Object.keys(s.dq.claimed||{}).length;if(w.dqd!==s.dq.date){w.dqd=s.dq.date;w.dqn=0;w.umb=false;}
-   if(n>w.dqn){addSPx(s,10*(n-w.dqn),'daily');s.prestige.pts+=5*(n-w.dqn);w.dqn=n;}
-   if(s.dq.umbrella&&!w.umb){w.umb=true;addSPx(s,40,'umbrella');}}
+  if(s.dq){const d=s.dq,n=Object.keys(d.claimed||{}).length;                    // counted on the day itself, so a day that comes back is not counted again
+   if(d.paid==null){const same=w.dqd===d.date;d.paid=same?w.dqn||0:0;d.umbPaid=same&&!!w.umb;}
+   if(n>d.paid){addSPx(s,10*(n-d.paid),'daily');s.prestige.pts+=5*(n-d.paid);d.paid=n;}
+   if(d.umbrella&&!d.umbPaid){d.umbPaid=true;addSPx(s,40,'umbrella');}}
   const R=T.RARITIES; const sc=(s.tack||[]).reduce((a,t)=>a+((t.lvl||1)-1)*(Math.max(0,R.indexOf(t.rarity))+1),0);
   if(w.tk==null)w.tk=sc; else if(sc>w.tk)addSPx(s,sc-w.tk,'tack'); w.tk=sc;
   if(s.wkLast&&s.wkLast.claimed&&w.wk!==s.wkLast.week){w.wk=s.wkLast.week;s.prestige.pts+=25;}
@@ -147,7 +150,7 @@ export function install(G){
  }
  function readyElsewhere(s){
   const out=[];
-  if(s.wkLast&&!s.wkLast.claimed)out.push({icon:'📅',title:'Last week\'s wages',sub:'Grandpa Wren has the envelope ready',open:'lbPanel'});
+  if(nextWage(s))out.push({icon:'📅',title:'Your week\'s wages',sub:'Grandpa Wren has the envelope ready',open:'lbPanel'});
   try{const dq=s.dq||{prog:{},claimed:{}};const n=G.quest.todayDaily().filter(q=>(dq.prog[q.type]||0)>=q.goal&&!dq.claimed[q.type]).length;if(n)out.push({icon:'📋',title:n+' daily quest'+(n>1?'s':'')+' done',sub:'Claim them in Quests',open:'questPanel'});}catch(e){}
   try{const ac=s.achClaims||{};const n=G.quest.ACHS.filter(a=>!ac[a.id]&&a.v(s)>=a.goal).length;if(n)out.push({icon:'🏅',title:n+' achievement'+(n>1?'s':'')+' earned',sub:'Claim them in Quests → Achievements',open:'questPanel'});}catch(e){}
   const pts=(s.pass&&s.pass.pts)||0,tier=Math.min(PASS_TIERS,Math.floor(pts/PASS_STEP)),cl=(s.pass&&s.pass.claims)||{};let pr=0;for(let i=0;i<tier;i++)if(!cl[i])pr++;
@@ -159,9 +162,9 @@ export function install(G){
  /* News */
  function newsItems(s){
   const out=[]; const sn=G.time.seasonNow();
-  out.push({id:'season-'+sn.key,icon:sn.def.emoji,t:sn.start,title:sn.def.name+' — day '+sn.day,body:sn.def.desc+' '+sn.daysLeft+' days left in the season.'});
+  out.push({id:'season-'+sn.key,icon:sn.def.emoji,t:sn.start,title:sn.def.name,body:sn.def.desc+' It lasts until '+new Date(sn.end-1).toLocaleDateString(undefined,{month:'long',day:'numeric'})+', the same as outside your window.'});
   try{const f=G.course.weeklyFeatured();if(f&&f.length)out.push({id:'feat-'+G.time.weekKey(),icon:'🏆',t:Date.now()-864e5,title:'Featured this week: '+f.map(e=>e.name).join(', '),body:'Featured events pay half again on coins and ribbons count double toward the weekly tiers.'});}catch(e){}
-  const nb=nextBonus(); out.push({id:'x2-'+new Date(nb).toDateString(),icon:'✨',t:nb-3*864e5,title:gemMul()>1?'Double-gem weekend is ON':'Next double-gem weekend: '+new Date(nb).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}),body:'Every gem earned on the second and fourth weekend of a season counts twice — dailies, events, chests, the daily gift, all of it.'});
+  const nb=nextBonus(); out.push({id:'x2-'+new Date(nb).toDateString(),icon:'✨',t:nb-3*864e5,title:gemMul()>1?'Double-gem weekend is ON':'Next double-gem weekend: '+new Date(nb).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}),body:'Every gem earned on the second and fourth weekend of a row of prizes counts twice — dailies, events, chests, the daily gift, all of it.'});
   if(s.cal&&s.cal.m===G.time.calMonth())out.push({id:'cal-'+s.cal.m,icon:'🗓️',t:Date.now()-2*864e5,title:'Month calendar: day '+(s.cal.i||0)+' of 28 open',body:'A gift a day for turning up; the big ones on days 7, 14, 21 and 28. Collect in 🏅 → Week.'});
   for(const n of NEWS)out.push({id:'news-'+n.v,icon:n.icon,t:Date.parse(n.v.replace(/\./g,'-')),title:n.title,body:n.body,v:n.v,reward:n.reward});
   out.sort((a,b)=>(b.t||0)-(a.t||0));
@@ -287,13 +290,13 @@ export function install(G){
    if(welcomeAdvance(s)&&s.story?.era===2)msgs.push('🎁 Welcome week: day '+s.welcome.day+' is open in 📜 Quests → 🎁 Welcome.');
    // Deliver the gift now; retain the unseen-build notice until the prologue is complete.
    if(s.seenBuild!==BUILD){const n=NEWS[0];inboxPush(s,{id:'news-'+n.v,from:'The Meadowlark team',title:'📰 '+n.title,body:n.body,r:n.reward||null});if(s.story?.era===2){s.seenBuild=BUILD;msgs.push('📰 What\'s new in Meadowlark — a note'+(n.reward?' and a gift':'')+' in your 📬 inbox.');}}
-   if(s.ww.tkd!==ds){
+   if(firstToday(s,'ticket',s.ww.tkd)){
     s.ww.tkd=ds; s.tickets=(s.tickets||0)+1;
     if(gemMul()>1){const extra=isVIP(s)?6:3;s.gems+=extra;msgs.push('✨ Double-gem weekend: the daily gift pays twice — +'+extra+'💎 more.');}
     if(hasPerk(s,'gem')&&!isVIP(s)){s.gems+=1;msgs.push('🎖️ Prestige: +1💎 on the daily gift.');}
     if(s.story?.era===2)msgs.push('🎫 A race ticket for today — double stakes on one event in 🏆 Events.');
    }
-   if(info&&info.wkClosed){const w=info.wkClosed;inboxPush(s,{id:'week-'+w.week,from:'Grandpa Wren',title:'📅 Your week is in',body:(w.sp||0)+' Star Points over '+(w.days||0)+' day'+(w.days===1?'':'s')+'. The wages are in the 🏅 panel under Week.',open:'lbPanel'});}
+   if(info&&info.wkClosed&&nextWage(s)){const w=info.wkClosed;inboxPush(s,{id:'week-'+w.week,from:'Grandpa Wren',title:'📅 Your week is in',body:(w.sp||0)+' Star Points over '+(w.days||0)+' day'+(w.days===1?'':'s')+'. The wages are in the 🏅 panel under Week.',open:'lbPanel'});}
    if(s.story?.era===2&&gemMul()>1&&s.flags['x2-'+ds]==null){s.flags['x2-'+ds]=1;msgs.unshift('✨ Double-gem weekend is on — every gem you earn today counts twice!');}
   });
   msgs.forEach((m,i)=>setTimeout(()=>{try{if(U.canAnnounce())toast(m);}catch(e){}},5200+i*2200));
@@ -341,7 +344,7 @@ export function install(G){
     if(ready.length){h+='<b style="font-size:13px">✅ Ready to collect</b>'+ready.map(r=>'<div class="qrow inboxRow"><span class="qico">'+r.icon+'</span><div class="qmain"><b>'+esc(r.title)+'</b><span>'+esc(r.sub)+'</span></div><button data-fx="open:'+r.open+'">Open</button></div>').join('');}
     h+='<b style="font-size:13px">✉️ Deliveries</b>';
     if(!letters.length)h+='<span style="font-size:12px;color:#8c7a63">Nothing yet. Gift codes, prizes, wages and news gifts land here, addressed to '+esc(s.pid)+'.</span>';
-    h+=letters.slice(0,40).map(l=>'<div class="qrow inboxRow'+(l.claimed?' claimed':'')+'"><span class="qico">'+(l.claimed?'✅':l.r?'🎁':'📨')+'</span><div class="qmain"><b>'+esc(l.title)+'</b><span>'+esc(l.body)+'</span><span class="meta">from '+esc(l.from)+' · '+new Date(l.t||Date.now()).toLocaleDateString()+(l.r?' · '+esc(M.rewardLabel(l.r)):'')+'</span></div>'
+    h+=letters.slice(0,40).map(l=>'<div class="qrow inboxRow'+(l.claimed?' claimed':'')+'"><span class="qico">'+(l.claimed?'✅':l.r?'🎁':'📨')+'</span><div class="qmain"><b>'+esc(l.title||'📨 A letter for you')+'</b><span>'+esc(l.body||l.text||'')+'</span><span class="meta">from '+esc(l.from||'Meadowlark Ranch')+' · '+new Date(l.t||Date.now()).toLocaleDateString()+(l.r?' · '+esc(M.rewardLabel(l.r)):'')+'</span></div>'
      +(l.claimed?'':l.r?'<button class="claimBtn" data-fx="inbox:claim:'+esc(l.id)+'">Claim</button>':l.open?'<button data-fx="open:'+esc(l.open)+'">Open</button>':'<button data-fx="inbox:claim:'+esc(l.id)+'">Read</button>')+'</div>').join('');
    }
    return h;
@@ -365,7 +368,8 @@ export function install(G){
     const q=Q?Q.get():(s.quality||'high');
     h+='<div class="setRow"><span class="lbl">Quality<span class="sub">Low is smoothest, High is prettiest</span></span>'+['low','medium','high'].map(k=>'<button data-fx="acct:quality:'+k+'" class="'+(q===k?'claimBtn':'')+'">'+k[0].toUpperCase()+k.slice(1)+'</button>').join('')+'</div>'
      +'<div class="setRow"><span class="lbl">Glow (bloom)<span class="sub">Sunlight through the dust; off on Low</span></span><button data-fx="acct:bloom">'+(Q&&Q.bloom()?'✨ On — turn off':'Off — turn on')+'</button></div>'
-     +'<div class="setRow"><span class="lbl">Auto-adjust<span class="sub">Step down a tier when the frame rate drops</span></span><button data-fx="acct:autoq">'+(s.qualityLocked?'Off — turn on':'✅ On — keep my choice')+'</button></div>';
+     +'<div class="setRow"><span class="lbl">Auto-adjust<span class="sub">Step down a tier when the frame rate drops</span></span><button data-fx="acct:autoq">'+(s.qualityLocked?'Off — turn on':'✅ On — keep my choice')+'</button></div>'
+     +'<div class="setRow"><span class="lbl">Seasons<span class="sub">The same as outside your window. Which half of the world do you live in?</span></span>'+[[0,'Northern half'],[1,'Southern half']].map(([v,l])=>'<button data-fx="sn:south:'+v+'" class="'+(!!s.south===!!v?'claimBtn':'')+'">'+(!!s.south===!!v?'✅ ':'')+l+'</button>').join('')+'</div>';
    }else if(setTab==='controls'){
     h+='<span style="font-size:11px;color:#8c7a63">Tap Remap, then press the key you want. Panel keys change at once; the rest apply on your next visit. Riding keys are fixed.</span>';
     h+=Object.keys(KEY_LABELS).map(k=>{const code=liveMap[k]||'';const def=code===T.KEYMAP[k];return '<div class="setRow"><span class="lbl">'+KEY_LABELS[k]+'</span><kbd>'+esc(String(code).replace(/^Key|^Digit/,'').replace('ShiftLeft','Shift').replace('Enter','↵'))+'</kbd><button data-fx="acct:remap:'+k+'" '+(pendingRemap===k?'class="claimBtn"':'')+'>'+(pendingRemap===k?'Press a key…':'Remap')+'</button>'+(def?'':'<button data-fx="acct:unmap:'+k+'" title="Back to default">↺</button>')+'</div>';}).join('');
@@ -418,8 +422,8 @@ export function install(G){
   else if(op==='reset'){U.confirm({title:'Start a brand-new ranch?',body:'This erases the ranch saved in THIS browser. Export it first if you want it back.',onYes(){try{localStorage.removeItem(S.KEY);}catch(e){}location.replace(location.pathname);}});}
   else if(op==='welcome'){welcomeClaim(+arg);}
   else if(op==='stake'){S.sync(s=>{const have=(s.tix&&typeof s.tix.n==='number')?s.tix.n:(s.tickets||0);if(s.stake)s.stake=false;else if(have>0)s.stake=true;else toast('No race tickets — one comes with each daily gift, or trade gems for one.');});U.openEvents();U.openEvents();}
-  else if(op==='gem'){buyGem(arg);}
-  else if(op==='pbuy'){buyPrestige(arg);}
+  else if(op==='gem'){const it=GEM_SHOP.find(x=>x.id===arg);if(it)G.askGems(it.g,it.label,()=>buyGem(arg));}
+  else if(op==='pbuy'){const it=PRESTIGE_SHOP.find(x=>x.id===arg);if(it)G.askGems(it.g||0,it.label,()=>buyPrestige(arg));}
   else if(op==='title'){S.sync(s=>{s.prestige.title=arg==='auto'?'':arg;});U.renderLB();}
  });
  bindChat(null,liveMap.chat);
@@ -532,7 +536,7 @@ export function install(G){
    +'<div class="crow" style="gap:5px;flex-wrap:wrap;margin-top:4px">'+(chips.length?chips.join(''):'<span class="bE">none yet this week</span>')+'</div>'
    +'<div class="sub" style="margin-top:5px">A horse level is worth twice the new level; a stat rise, the value reached; a daily quest 10 and the umbrella 40; forage 1–4 by rarity (shop food none); a tack level, one per rarity star; a ribbon, one each (four a race); every 10💎 spent, one.</div></div>';
  });
- U.passRow(s=>{const nb=nextBonus();return '<div class="evrow">✨ <b>Double-gem weekend</b><span>'+(gemMul()>1?'on now — every gem counts twice':'next on '+new Date(nb).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+' (season days 13–14 and 27–28)')+'</span></div>';});
+ U.passRow(s=>{const nb=nextBonus();return '<div class="evrow">✨ <b>Double-gem weekend</b><span>'+(gemMul()>1?'on now — every gem counts twice':'next on '+new Date(nb).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+' (the second and fourth weekend of a row)')+'</span></div>';});
 
  /* ---- 5i. Quests: the welcome week --------------------------------------------------- */
  (function(){

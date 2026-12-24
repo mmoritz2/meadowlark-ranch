@@ -66,7 +66,7 @@ export function install(G){
   '🏜️ Ochre Reach':{id:'ochre',biome:'desert',ft:'🏜️ Ochre Reach'},
  };
  for(const rg of T.REGIONS){const m=REGION_META[rg.name];if(m)Object.assign(rg,m);else if(!rg.id)rg.id=rg.name.replace(/[^a-z]/gi,'').toLowerCase();}
- const OPEN_ROTATION=['coyote','hollowpeak','barleyfold'];   // one locked region opens to everyone for a season's first week
+ const OPEN_ROTATION=['coyote','hollowpeak','barleyfold'];   // one locked region opens to everyone for the first week of each 28-day row
  const regionById=id=>T.REGIONS.find(r=>r.id===id);
  function ranchLevel(s){const RS=G.ranchSys;if(RS&&RS.ranchLevel)return RS.ranchLevel(s);return ranchProgress(s,T.DECOR_CAT,T.RANCH_LEVELS,G.ranch?.extraPts?.(s)||0).level;}
  function storyIndexOf(label,nth){let k=0;for(let i=0;i<Q.STORY.length;i++)if(Q.STORY[i].label===label){k++;if(k===nth)return i;}return -1;}
@@ -74,11 +74,11 @@ export function install(G){
  function seasonOpen(rg){
   if(G.wreathRoad?.opens?.(rg.id))return true;   // in the days of the winter feast its road is open to everybody
   try{const sn=G.time.seasonNow(); if(sn.def&&(sn.def.openRegion===rg.id||(Array.isArray(sn.def.openRegions)&&sn.def.openRegions.includes(rg.id))))return true;
-   return sn.day<=7&&OPEN_ROTATION[sn.n%OPEN_ROTATION.length]===rg.id;}catch(e){return false;}
+   return sn.row.day<=7&&OPEN_ROTATION[sn.row.n%OPEN_ROTATION.length]===rg.id;}catch(e){return false;}
  }
  function ruleTrue(rg,s){const u=rg.unlock;if(!u)return true;return (u.story&&storyReached(u.story))||(u.ranch&&ranchLevel(s)>=u.ranch);}
  function regionUnlocked(rg,s){if(!rg||!rg.unlock)return true;s=s||S.fresh()||{};return !!((s.unlocked&&s.unlocked[rg.id])||ruleTrue(rg,s)||seasonOpen(rg));}
- function lockText(rg){return rg.name+' opens '+(rg.unlock?rg.unlock.text:'')+(seasonOpen(rg)?'':' — or during its season open week');}
+ function lockText(rg){return rg.name+' opens '+(rg.unlock?rg.unlock.text:'')+(seasonOpen(rg)?'':' — or during its open week');}
  /* Write the permanent unlock the first time a rule is true, and say so once. */
  function ensureUnlocks(){
   const news=[];
@@ -316,7 +316,7 @@ export function install(G){
    }
    const y=groundH(o.x,o.z);g.position.set(o.x,y,o.z);scene.add(g);P.oasis={x:o.x,z:o.z,r:o.r,y:OASIS.level};
    labelAt(g,'🌴 Dry Gulch Oasis',3.2);
-   W.addThing({kind:'oasis',id:'oasis',x:o.x,z:o.z,g:null,reach:o.r+3,label:()=>'🌴 Let your horse drink (E)',use:()=>{let ok=false;S.sync(s=>{const h=s.horses[H.rideIdx()];if(!h)return;h.needs=h.needs||{};h.needs.thirst=Math.min(100,(h.needs.thirst||0)+40);ok=true;});if(ok){toast('🌴 '+H.ridden().name+' drinks deep at the oasis. +40 thirst');G.sChime();}}});
+   W.addThing({kind:'oasis',id:'oasis',x:o.x,z:o.z,g:null,reach:o.r+3,label:()=>'🌴 Let your horse drink (E)',use:()=>{H.drink('🌴 % drinks deep at the oasis.');G.sChime();}});
   }
   for(const f of tn.folk){   // townsfolk stroll their little rounds; quest-givers stay put so they can be found
    // A shop stroll follows its actual placed forecourt, including findClear's
@@ -909,8 +909,8 @@ export function install(G){
     m.parts.group.visible=true;
     const wd=hyp(player.pos.x,player.pos.z,m.pos.x,m.pos.z);
     if(m.fedT>0)m.fedT-=dt;
-    const tolerant=m.follow?9:4.5;
-    if(!paused&&!m.taming&&wd<14&&sp>tolerant&&!P.veh)m.flee=2.5;
+    const tolerant=G.storyHelp?.calmWild?.()?99:m.follow?9:4.5;
+    if(!paused&&!m.taming&&wd<14&&sp>tolerant&&!P.veh){if(!(m.flee>0))G.run('wildSpooked',m);m.flee=2.5;}
     let gait='walk',amp=0.4,mv=0;
     if((m.follow||m.taming)&&paused){m.phase+=dt*1.2;amp=.05;
     }else if(m.flee>0){
