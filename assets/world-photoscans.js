@@ -972,12 +972,15 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
         if(plan.affected&&plan.action!=='retire')t.matrix.elements[13]=plan.matrix[13];
         else t.matrix.elements[13]=t.originalMatrix[13];
       }
+      floor.redraw();
+      return floor.hollowpeakCohort=summary;
+    };
+    floor.redraw=()=>{
       for(const {mesh,records} of banks){
         const active=records.filter(permitsHollowpeakMember);active.forEach((t,i)=>mesh.setMatrixAt(i,t.matrix));mesh.count=active.length;
         mesh.visible=active.length>0;mesh.instanceMatrix.needsUpdate=true;if(mesh.count)mesh.computeBoundingSphere();
         mesh.userData.hollowpeakActiveSourceIndices=active.map(t=>t.sourceIndex);
       }
-      return floor.hollowpeakCohort=summary;
     };
     // Explicit late closure: call after all original layout/capture consumers.
     floor.finalizeHollowpeakContacts=({commit=true,cohortPlans=null}={})=>{
@@ -1216,4 +1219,5 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     for(const d of detailPatches){d.mesh.visible=Math.hypot(d.x-p.x,d.z-p.z)<d.range*(tier==='low'?.6:1)&&(!d.mesh.userData.hollowpeakMembers||d.mesh.count>0);d.mesh.castShadow=tier==='high'&&!d.mesh.userData.groundPlant;}
   });
   state.update=()=>{state.willows?.update();state.thunderOak?.update();updateTrees();state.deadwood?.update();};
+  state.allTrees=trees;state.redrawTrees=()=>{previousMode=null;updateTrees();}; // make-room.mjs: trees step aside for what is bought
 }

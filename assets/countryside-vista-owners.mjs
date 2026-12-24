@@ -10,7 +10,7 @@ export const COUNTRYSIDE_VISTA_OWNERS=Object.freeze([
  [1383,157.77740478515625,-148.09954833984375,'mature-leaf-broadleaf'],
  [1973,156.82107543945312,-135.1766815185547,'canopy-broadleaf'],
 ].map(([id,x,z,source])=>Object.freeze({id,x,z,source})));
-export const activeWorldTree=t=>!t.retiredFallsFlora&&!t.retiredCountrysideVista;
+export const activeWorldTree=t=>!t.retiredFallsFlora&&!t.retiredCountrysideVista&&!t.madeRoom;   // madeRoom: stepped aside for something bought (make-room.mjs)
 const allowedCircleKeys=new Set(['x','z','r','height']);
 const row=(mesh,index)=>Array.from(mesh.instanceMatrix.array.subarray(index*16,index*16+16));
 const equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);

@@ -105,6 +105,23 @@ const flush=async()=>{for(let i=0;i<5;i++)await Promise.resolve();};
  emit(shopAction,'keydown',{key:'Tab',code:'Tab'});check(document.activeElement===marketBack,'Market Tab wraps from content to accessible Back');
  category.textContent='Tack boutique';node('p','new-category-copy',shop);await flush();
  check(shop.getAttribute('aria-label')==='Market','switching Market categories does not leave a stale category label on the dialog');
+ // The calm question before gems are spent lies over the Market as a body child of its own. Isolated with the
+ // background it could not be pressed, and every press went through to the shelf beneath it.
+ const ask=node('div','calmAsk');ask.style.display='none';const askNo=node('button','ask-no',ask),askYes=node('button','ask-yes',ask);await flush();shopAction.focus();
+ const locks=()=>calls.filter(Array.isArray).length;
+ ask.style.display='flex';ask.classList.add('on');askNo.focus();await flush();
+ check(!ask.inert&&ask.getAttribute('aria-hidden')!=='true'&&document.activeElement===askNo,'the calm question over an open menu can be pressed and keeps the focus');
+ emit(shop,'keydown',{key:'x',code:'KeyX'});node('p','price-line',shop);await flush();
+ check(!ask.inert&&document.activeElement===askNo,'a redraw of the menu below does not switch the open question off');
+ const before=locks();ask.classList.remove('on');ask.style.display='none';shopAction.focus();await flush();
+ check(api.active==='shopPanel'&&document.activeElement===shopAction&&hud.inert&&locks()>before,'answering hands the focus and the page back to the menu that asked');
+ // The question before a camouflage horse is bought has no key handling of its own, so it is a screen like the others.
+ const buyAsk=node('div','nbConfirm');buyAsk.ignoreMenuCSS=true;buyAsk.style.zIndex='60';await flush();
+ check(api.active==='shopPanel','a closed horse question does not claim the page');
+ buyAsk.classList.add('on');const buyBox=node('div','nb-box',buyAsk);buyBox.setAttribute('role','dialog');buyBox.setAttribute('aria-modal','true');const buyYes=node('button','nb-yes',buyBox),buyNo=node('button','nb-no',buyBox);await flush();
+ check(!buyAsk.inert&&!buyBox.closest('[inert]')&&shopAction.closest('[inert]')===shop,'the horse question can be pressed and the shelf beneath cannot');
+ emit(buyBox,'keydown',{key:'Tab',code:'Tab'});check(document.activeElement===buyYes,'Tab reaches its first answer');emit(buyYes,'keydown',{key:'Tab',code:'Tab'});emit(buyNo,'keydown',{key:'Tab',code:'Tab'});check(document.activeElement===buyYes,'and stays between the two answers');
+ buyAsk.classList.remove('on');buyAsk.style.display='none';await flush();check(api.active==='shopPanel'&&!shop.inert&&document.activeElement===shopAction,'closing it returns to the shelf');
  marketBack.addEventListener('click',()=>{shop.style.display='none';marketTop.style.display='none';});emit(marketBack,'click');await flush();
  check(api.active===null&&document.activeElement===menuBtn&&!marketTop.inert&&!marketTop.hasAttribute('aria-hidden')&&!shop.hasAttribute('aria-owns'),'Market Back closes and restores header attributes plus ranch focus');
  api.dispose();

@@ -1,3 +1,4 @@
+import {askAgain,again} from './keep-asking.mjs?v=kept-1';
 import {createRainWardrobeFit111,createRainSleeveMask111} from './rider-rain-wardrobe111.mjs?v=rain-wardrobe111-20261024';
 import {createRiderLibrary as createWardrobe} from './rider-wardrobe.js?v=character-foundation99-20261021';
 import {prepareRainPosture111} from './rider-rain-posture111.mjs?v=rain-posture111-20261024';
@@ -214,8 +215,8 @@ export function installRain109(T,rig,initialLook={},lifecycle){
 
 export function withRainCharacter(options,legacy,lifecycle){
  const T=options.THREE,female=createWardrobe({...options,riderMaterialLifecycle:{...lifecycle,trackRig:rig=>rig}}),loader=new options.GLTFLoader(),ready=new Map();
- let pending,modelPromise;const surface=rainSurfaceLoader(import.meta.url);const model=()=>modelPromise||(modelPromise=loader.loadAsync(new URL('./models/rider/rain-f.glb?v=rain-character110-20261023',import.meta.url).href));
- const kit=body=>body==='m'?legacy.kit(body):pending||(pending=Promise.all([female.kit('f'),model(),surface()]).then(([k,g,light])=>{k.rain109=g;k.rainSurface112=attachRainSurface(T,g.scene,light);prepareRainPosture111(T,k);k.characterSource='Blender Studio Rain';ready.set('f',k);return k;}));
+ let pending,modelPromise;const surface=rainSurfaceLoader(import.meta.url);const model=()=>modelPromise||(modelPromise=askAgain(n=>loader.loadAsync(again(new URL('./models/rider/rain-f.glb?v=rain-character110-20261023',import.meta.url).href,n))).catch(e=>{modelPromise=null;throw e;}));
+ const kit=body=>body==='m'?legacy.kit(body):pending||(pending=Promise.all([female.kit('f'),model(),surface()]).then(([k,g,light])=>{k.rain109=g;k.rainSurface112=attachRainSurface(T,g.scene,light);prepareRainPosture111(T,k);k.characterSource='Blender Studio Rain';ready.set('f',k);return k;}).catch(e=>{pending=null;throw e;}));
  return {...legacy,materialLifecycle:lifecycle,hairStyles:[...RAIN_HAIR_STYLES.map(h=>({...h,body:legacy.hairStyles.some(x=>x.id===h.id&&x.body.includes('m'))?['f','m']:['f']})),...legacy.hairStyles.filter(h=>h.body.includes('m')&&!RAIN_HAIR_STYLES.some(x=>x.id===h.id)).map(h=>({...h,body:['m']}))],hairId:(id,body)=>body==='m'?legacy.hairId(id,body):rainHairId(id),kit,ready:body=>body==='m'?legacy.ready(body):ready.get('f')||null,
   outfitFor:(k,id)=>k.body==='m'?legacy.outfitFor(k,id):female.outfitFor(k,id),
   build(k,look={}){if(k.body==='m')return legacy.build(k,look);const rig=female.build(k,{...look,neckwear:'none'});rig.rainEyeColors109=legacy.eyes;return installRain109(T,rig,look,lifecycle);},

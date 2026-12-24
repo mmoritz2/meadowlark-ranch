@@ -1,0 +1,171 @@
+/* New arrivals: everything the boutique sells, in one shared data file.
+   No code, no account data and no payment connection lives here, so the game, the web store and a
+   future iPhone app can all read the same list. Prices are coins or gems EARNED IN PLAY.
+   Nothing here has a real-money price, and no real-money product contains any of it.
+
+   Every row: id, kind, cat (shelf), name, desc (one line), rarity, coins (a few also have a price in
+   gems, [coins, gems]: the player picks which to pay, and nothing needs gems), pic (a photo of the
+   real model), and `holiday:true` for the winter collection, which stays on sale all year.
+   kind says how it is owned and used:
+     decor     placed on the ranch, any number of times     save.decor[]
+     building  built on a land plot                         save.land.b
+     horse     worn by one horse at a time                  save.accInv / horse.acc[slot]
+     outfit    a whole riding outfit in its own colours     save.boutique.own
+     gear      hat covers, scarves, bags                    save.boutique.own / wear[slot]
+     jumps     new fences for the riding arena              save.boutique.own / wear.jumps
+     trail     what drifts behind you as you ride           save.boutique.own / wear.trail
+     frame     printed round your photos                    save.boutique.own / wear.frame
+     collar    worn by your pets                            save.boutique.own / wear.collar
+   The arithmetic behind the prices is in docs/new-arrivals.md. */
+const C=(id,kind,cat,name,desc,rarity,price,more={})=>Object.freeze({id,kind,cat,name,desc,rarity,...(Array.isArray(price)?{coins:price[0],gems:price[1]}:{coins:price}),pic:'assets/boutique/'+id+'.webp',...more});
+const H={holiday:true};
+const tack=(leather,cloth,metal,accent,pattern,trim,ornament,profile)=>Object.freeze({leather,cloth,metal,accent,lining:'#e2d9c6',pattern,trim,ornament,profile,variant:0});
+export const BOUTIQUE_CATS=Object.freeze([
+ ['all','Everything'],['holiday','Winter holiday'],['horse','Horse wear'],['rider','Rider'],['lights','Lanterns & lights'],['garden','Yard & garden'],
+ ['buildings','Buildings'],['pets','Pets'],['jumps','Jump sets'],['magic','Magic trails'],['photo','Photo frames'],
+].map(Object.freeze));
+export const BOUTIQUE=Object.freeze([
+ /* ---- lanterns and fairy lights ---- */
+ C('bq_jar_lights','decor','lights','Jam-jar lights','Three glass jars of warm light on a weathered board.','Common',110,{r:.45}),
+ C('bq_crook_lantern','decor','lights','Shepherd\'s-hook lantern','A forged iron hook with one old lantern swinging from it.','Common',120,{r:.3}),
+ C('bq_path_lanterns','decor','lights','Path lanterns','Three low lanterns to line the way to the barn.','Common',180,{r:.5}),
+ C('bq_oil_lamp','decor','lights','Old oil lamp','A brass oil lamp on an upturned crate.','Common',150,{r:.4}),
+ C('bq_fairy_posts','decor','lights','Fairy-light posts','Two oak posts with a string of tiny bulbs between them.','Uncommon',260,{r:.35,len:4}),
+ C('bq_paper_lanterns','decor','lights','Paper lantern string','Five round paper lanterns glowing on a line.','Uncommon',340,{r:.35,len:4}),
+ C('bq_street_lamp','decor','lights','Stable-yard lamp','A tall iron lamp that lights the yard after sunset.','Uncommon',650,{r:.35}),
+ C('bq_fairy_canopy','decor','lights','Fairy-light canopy','Four posts and a whole ceiling of little lights to ride under.','Rare',1200,{r:.4}),
+ C('bq_rose_arch','decor','lights','Lit rose arch','Climbing roses and small lights over a wooden arch you can ride through.','Rare',900,{r:.5}),
+ /* ---- yard and garden ---- */
+ C('bq_gnome','decor','garden','Garden gnome','He keeps an eye on the vegetable patch.','Common',130,{r:.3}),
+ C('bq_cat_statue','decor','garden','Stone cat','A sleepy stone cat for the doorstep.','Common',160,{r:.3}),
+ C('bq_herb_pots','decor','garden','Herb pots','Clay pots of mint, thyme and lavender.','Common',140,{r:.5}),
+ C('bq_mounting_block','decor','garden','Mounting block','Three solid oak steps for getting on a tall horse.','Common',150,{r:.6}),
+ C('bq_painted_bench','decor','garden','Painted bench','A well-worn barn-red bench for watching the horses.','Common',190,{r:.7}),
+ C('bq_bird_bath','decor','garden','Bird bath','A carved stone bowl, filled to the brim.','Uncommon',240,{r:.45}),
+ C('bq_rocking_chair','decor','garden','Porch rocking chair','Somewhere to sit when the chores are done.','Uncommon',280,{r:.55}),
+ C('bq_saddle_rack','decor','garden','Saddle rack','A saddle, a folded blanket and a coiled rope on an oak stand.','Uncommon',320,{r:.6}),
+ C('bq_hay_feeder','decor','garden','Slatted hay feeder','An oak hay rack with a tin roof to keep it dry.','Uncommon',360,{r:.9}),
+ C('bq_garden_set','decor','garden','Garden table and chairs','A small table and two chairs for lemonade in the sun.','Uncommon',520,{r:.9}),
+ C('bq_fire_circle','decor','garden','Campfire circle','A stone fire pit with split-log seats and a real flicker.','Rare',780,{r:1.1}),
+ C('bq_porch_swing','decor','garden','Garden swing seat','A cushioned swing seat hung from an oak frame.','Rare',880,{r:1.0}),
+ C('bq_fountain','decor','garden','Lion fountain','Water runs from a stone lion into a deep basin.','Epic',3200,{r:1.1}),
+ C('bq_horse_statue','decor','garden','Grand horse statue','A tall bronze horse on a stone plinth. The one everybody saves for.','Legendary',9000,{r:.95}),
+ /* ---- buildings: put them on a land plot in the Build panel ---- */
+ C('bq_gazebo','building','buildings','Rose gazebo','An eight-sided summerhouse with a cedar roof and climbing roses.','Rare',2600,{pts:150}),
+ C('bq_greenhouse','building','buildings','Glass greenhouse','White timber and glass, with benches of seedlings inside.','Epic',4200,{pts:240}),
+ C('bq_windmill','building','buildings','Working windmill','A timber mill with sails that turn in the wind.','Epic',7500,{pts:420}),
+ C('bq_treehouse','building','buildings','Lookout treehouse','A plank hideaway built round an old oak, with a rope ladder.','Legendary',9500,{pts:520}),
+ C('bq_lodge','building','buildings','Winter lodge','A log cabin with a stone chimney, snow on the roof and lights in the windows.','Legendary',11000,{pts:600,...H}),
+ /* ---- pets ---- */
+ C('bq_pet_cushion','decor','pets','Pet cushion','A round, buttoned cushion with a hollow the right size.','Common',120,{r:.45,flat:true}),
+ C('bq_pet_basket','decor','pets','Wicker pet basket','A woven basket with a soft wool liner.','Common',170,{r:.4}),
+ C('bq_pet_tent','decor','pets','Canvas pet tent','A little striped tent with a rug inside.','Uncommon',420,{r:.6}),
+ C('bq_pet_house','decor','pets','Pet house','A small timber house with a shingle roof and a bowl by the door.','Uncommon',480,{r:.75}),
+ C('bq_collar_leather','collar','pets','Leather collar','Plain bridle leather with a brass tag.','Common',90,{make:'leather',col:'#6b4128',col2:'#c9a55c'}),
+ C('bq_collar_bell','collar','pets','Bell collar','A red collar with one small round bell.','Common',120,{make:'bell',col:'#8f3733',col2:'#d3b063'}),
+ C('bq_collar_tartan','collar','pets','Tartan bandana','A folded check bandana, tied at the back.','Common',140,{make:'bandana',fabric:'tartan',col:'#7d2f2f',col2:'#24402f'}),
+ C('bq_collar_bow','collar','pets','Bow tie','A neat navy bow tie for best.','Common',150,{make:'bow',col:'#2d3b58',col2:'#e8dfca'}),
+ C('bq_collar_daisy','collar','pets','Daisy chain','Fresh daisies threaded on a stem.','Uncommon',160,{make:'flowers',col:'#eee9dc',col2:'#d8ab42'}),
+ C('bq_collar_star','collar','pets','Star tag collar','Dark leather with a polished silver star.','Uncommon',260,{make:'star',col:'#2f3037',col2:'#cfd5da'}),
+ C('bq_collar_scarf','collar','pets','Winter pet scarf','A striped knitted scarf with a fringe.','Uncommon',180,{make:'scarf',fabric:'knitstripe',col:'#9c3a35',col2:'#efe6d3',...H}),
+ /* ---- horse wear: blankets and sheets ---- */
+ C('bq_rug_quilt','horse','horse','Quilted stable rug','Navy diamond quilting with cream binding.','Uncommon',480,{slot:'blanket',make:'rug',fabric:'quilt',col:'#2f4060',col2:'#e6dcc6'}),
+ C('bq_rug_tartan','horse','horse','Highland tartan cooler','Brushed wool in green and navy check.','Uncommon',620,{slot:'blanket',make:'rug',fabric:'tartan',col:'#2c4a3a',col2:'#1f2c47'}),
+ C('bq_rug_show','horse','horse','Cream show sheet','Light wool with gold piping and a tasselled cord.','Rare',780,{slot:'blanket',make:'rug',fabric:'wool',col:'#e9e0cd',col2:'#b8954e'}),
+ C('bq_rug_patch','horse','horse','Patchwork quilt','Scraps of cotton stitched into one warm blanket.','Rare',900,{slot:'blanket',make:'rug',fabric:'patchwork',col:'#b9836a',col2:'#e9dfc9'}),
+ C('bq_rug_stars','horse','horse','Night-sky rug','Midnight velvet embroidered with silver stars.','Epic',1800,{slot:'blanket',make:'rug',fabric:'stars',col:'#1f2745',col2:'#cdd3dc'}),
+ C('bq_rug_holiday','horse','horse','Winter berry rug','Deep red wool with a knitted snowflake border.','Rare',760,{slot:'blanket',make:'rug',fabric:'snowflake',col:'#7e2a2c',col2:'#eee6d6',...H}),
+ /* leg wraps */
+ C('bq_polo_cream','horse','horse','Cream polo wraps','Soft fleece bandages for all four legs.','Common',180,{slot:'legs',make:'wraps',fabric:'fleece',col:'#e8dfcb',col2:'#cfc3aa'}),
+ C('bq_polo_forest','horse','horse','Forest polo wraps','Fleece wraps in deep pine green.','Common',200,{slot:'legs',make:'wraps',fabric:'fleece',col:'#33513f',col2:'#24392d'}),
+ C('bq_polo_berry','horse','horse','Berry polo wraps','Fleece wraps the colour of ripe raspberries.','Common',200,{slot:'legs',make:'wraps',fabric:'fleece',col:'#83384a',col2:'#602635'}),
+ C('bq_polo_sky','horse','horse','Sky polo wraps','Fleece wraps in washed blue.','Common',200,{slot:'legs',make:'wraps',fabric:'fleece',col:'#6f8fa8',col2:'#55728a'}),
+ C('bq_polo_candy','horse','horse','Candy-stripe wraps','Red and cream stripes, wound on a slant.','Uncommon',260,{slot:'legs',make:'wraps',fabric:'candy',col:'#a5383a',col2:'#f0e8da',...H}),
+ /* manes */
+ C('bq_mane_plaits','horse','horse','Ribbon plaits','Hanging plaits, each tied off with a satin bow.','Uncommon',320,{slot:'mane',make:'plaits',col:'#b9566f',col2:'#e9d9c4'}),
+ C('bq_mane_buttons','horse','horse','Show buttons','A row of tight button braids along the crest.','Uncommon',380,{slot:'mane',make:'buttons',col:'#efe7d6'}),
+ C('bq_mane_running','horse','horse','Running braid','One long braid that follows the curve of the neck.','Uncommon',420,{slot:'mane',make:'running',col:'#c9a55c'}),
+ C('bq_mane_roses','horse','horse','Rosebud buttons','Button braids with a silk rosebud in every one.','Rare',520,{slot:'mane',make:'rosebuds',col:'#c98a90',col2:'#5b7350'}),
+ C('bq_mane_garland','horse','horse','Wildflower garland','Meadow flowers and ivy woven along the mane.','Rare',640,{slot:'mane',make:'garland',col:'#d9b8c4',col2:'#e0c06a'}),
+ C('bq_mane_holly','horse','horse','Holly plaits','Hanging plaits tied with red ribbon and holly.','Rare',480,{slot:'mane',make:'plaits',holly:true,col:'#8e2c30',col2:'#e8dcc3',...H}),
+ /* tails */
+ C('bq_tail_bow','horse','horse','Silk tail bow','A wide silk bow with long trailing ends.','Common',220,{slot:'tail',make:'bow',col:'#4d6386',col2:'#e9dfcb'}),
+ C('bq_tail_plait','horse','horse','Plaited tail','Three strands plaited to the hock and tied with ribbon.','Uncommon',340,{slot:'tail',make:'tailplait',col:'#b9566f'}),
+ C('bq_tail_flowers','horse','horse','Tail flowers','A spray of meadow flowers at the top of the tail.','Uncommon',460,{slot:'tail',make:'tailflowers',col:'#d9b8c4',col2:'#e0c06a'}),
+ C('bq_tail_bells','horse','horse','Ribbon and bells','A red bow with three brass bells.','Uncommon',380,{slot:'tail',make:'bow',bells:true,col:'#8e2c30',col2:'#e8dcc3',...H}),
+ /* neck and brow */
+ C('bq_neck_roses','horse','horse','Winner\'s rose garland','A thick garland of roses, the kind laid over a champion.','Epic',1600,{slot:'neck',make:'rosegarland',col:'#97383f',col2:'#4d6845'}),
+ C('bq_neck_bells','horse','horse','Jingle-bell collar','A wide leather strap of polished brass bells.','Rare',520,{slot:'neck',make:'bells',col:'#5b2f24',col2:'#d0ab5a',...H}),
+ C('bq_brow_flowers','horse','horse','Flower crown','Small roses and leaves across the forehead.','Uncommon',360,{slot:'brow',make:'crown',col:'#e2c3c6',col2:'#dbb85e'}),
+ /* ---- saddle pads and bridles: the look of the tack only. The saddle room's own piece stays on
+    underneath with its bonus, and choosing another one there shows that one again. ---- */
+ C('bq_pad_show','horse','horse','Cream show pad','Diamond-quilted cream with a fine navy edge.','Common',260,{slot:'pad',make:'tack',design:tack('#2f3a4c','#e4dcc8','#b9a273','#33466a','quilt','piping','none','square')}),
+ C('bq_pad_forest','horse','horse','Forest quilted pad','Moss green quilting, double bound.','Common',280,{slot:'pad',make:'tack',design:tack('#3c3226','#566a4b','#a99a6c','#c8b88c','quilt','double','leaf','round')}),
+ C('bq_pad_harvest','horse','horse','Harvest swallowtail pad','Warm wheat cloth cut to two long points.','Uncommon',380,{slot:'pad',make:'tack',design:tack('#5a3a24','#a87a44','#b8965a','#e2cd98','herringbone','braid','wheat','swallowtail')}),
+ C('bq_pad_heather','horse','horse','Heather trail pad','Soft purple weave with thistle corners.','Uncommon',420,{slot:'pad',make:'tack',design:tack('#40343f','#83728f','#a8a08a','#cdbfd4','lattice','piping','thistle','shield')}),
+ C('bq_pad_midnight','horse','horse','Midnight scalloped pad','Deep blue with stars and an old-gold edge.','Rare',680,{slot:'pad',make:'tack',design:tack('#1f2433','#2c3a5c','#c2a052','#d9c382','quilt','scallop','star','scallop')}),
+ C('bq_pad_berry','horse','horse','Winter berry pad','Berry red wool with a snowflake in each corner.','Uncommon',420,{slot:'pad',make:'tack',design:tack('#3a2420','#83343a','#c8bda0','#e9e0cb','lattice','braid','snowflake','square'),...H}),
+ C('bq_bridle_dark','horse','horse','Dark show bridle','Nearly black leather with quiet silver fittings.','Common',320,{slot:'bridle',make:'tack',design:tack('#2a2019','#d8cfba','#b5b2a8','#8b6f52','plain','piping','none','classic')}),
+ C('bq_bridle_plaited','horse','horse','Plaited chestnut bridle','Warm chestnut leather, plaited by hand.','Uncommon',420,{slot:'bridle',make:'tack',design:tack('#7a4628','#d9c7a2','#b8975a','#c08a55','plain','braid','none','plaited')}),
+ C('bq_bridle_rose','horse','horse','Rose browband bridle','A little rose worked into the browband.','Uncommon',480,{slot:'bridle',make:'tack',design:tack('#4c3026','#c99a9c','#c4a77c','#c98a90','scroll','piping','rose','browband')}),
+ C('bq_bridle_crown','horse','horse','Gilded crown bridle','Dark leather under a small gold crown.','Epic',1500,{slot:'bridle',make:'tack',design:tack('#35231a','#d9c28a','#c9a045','#e0c77e','scroll','studded','laurel','crown')}),
+ C('bq_bridle_frost','horse','horse','Frosted bridle','Slate leather with silver snowflakes.','Rare',620,{slot:'bridle',make:'tack',design:tack('#454d5a','#b9c8d2','#cfd6da','#dfe8ec','lattice','piping','snowflake','crescent'),...H}),
+ C('bq_brow_antlers','horse','horse','Reindeer antlers','Soft felt antlers on a red band.','Uncommon',300,{slot:'brow',make:'antlers',col:'#8a6242',col2:'#8e2c30',...H}),
+ /* ---- rider ---- */
+ C('bq_fit_harvest','outfit','rider','Harvest field outfit','Orchard checks in wheat and rust, with brown boots.','Uncommon',480,{look:{outfit:'orchard',shirt:'#9c5a34',pants:'#5a4a36',boots:'#4a2f1e',helmet:'#4d3a2a'}}),
+ C('bq_fit_mist','outfit','rider','Sea mist outfit','A soft mariner knit in sea greens and driftwood.','Uncommon',520,{look:{outfit:'mariner',shirt:'#6f9391',pants:'#b9ad98',boots:'#46382c',helmet:'#39504f'}}),
+ C('bq_fit_forest','outfit','rider','Forest hacking outfit','Herringbone in deep moss for long rides under the trees.','Uncommon',560,{look:{outfit:'tweed',shirt:'#4c5a3e',pants:'#c7b997',boots:'#3d2a1c',helmet:'#2f3a2a'}}),
+ C('bq_fit_rose','outfit','rider','Wild rose outfit','A floral blouse in dusty rose with cream breeches.','Rare',700,{look:{outfit:'floral',shirt:'#b86f7c',pants:'#ece2cf',boots:'#5a3526',helmet:'#5c3a41'}}),
+ C('bq_fit_plum','outfit','rider','Royal plum outfit','A fitted jacket in deep plum with pale grey breeches.','Rare',1100,{look:{outfit:'show',shirt:'#4b2d4a',pants:'#d3cfc9',boots:'#1f1a1e',helmet:'#352136'}}),
+ C('bq_fit_gala','outfit','rider','Midnight gala outfit','Black-blue dressage tailoring for the biggest shows.','Epic',2000,{look:{outfit:'dressage',shirt:'#171d30',pants:'#f0e9da',boots:'#14161c',helmet:'#141a2a'}}),
+ C('bq_fit_berry','outfit','rider','Winter berry outfit','A Fair Isle sweater in berry red with warm brown boots.','Rare',640,{look:{outfit:'fairisle',shirt:'#7d2b30',pants:'#e4d8c2',boots:'#3f2a1c',helmet:'#4c2326'},...H}),
+ C('bq_fit_snow','outfit','rider','First snow outfit','An alpine knit in snow white and frost blue.','Rare',900,{look:{outfit:'alpine',shirt:'#d9dfe2',pants:'#5b7186',boots:'#33404c',helmet:'#c9d2d8'},...H}),
+ C('bq_cover_rose','gear','rider','Rosebud hat cover','A quilted silk cover for your riding hat, with a rose on the side.','Uncommon',220,{slot:'head',make:'cover',fabric:'quilt',col:'#a96a76',col2:'#e6d7c8',top:'rose'}),
+ C('bq_cover_star','gear','rider','Starry hat cover','Midnight silk with silver stars and a silver pompom.','Uncommon',320,{slot:'head',make:'cover',fabric:'stars',col:'#1f2745',col2:'#cdd3dc',top:'pom'}),
+ C('bq_cover_bobble','gear','rider','Bobble hat cover','A knitted winter cover with a big wool bobble.','Uncommon',260,{slot:'head',make:'cover',fabric:'snowflake',col:'#8a3032',col2:'#efe7d8',top:'bobble',...H}),
+ C('bq_scarf_cream','gear','rider','Cream knitted scarf','Chunky ribbed wool with a fringe.','Common',160,{slot:'neck',make:'scarf',fabric:'knit',col:'#e4d9c4',col2:'#cdbfa5'}),
+ C('bq_scarf_tartan','gear','rider','Highland scarf','Green and navy tartan to match the cooler.','Uncommon',240,{slot:'neck',make:'scarf',fabric:'tartan',col:'#2c4a3a',col2:'#1f2c47'}),
+ C('bq_scarf_candy','gear','rider','Candy-stripe scarf','Red and cream stripes that stream out behind you.','Uncommon',220,{slot:'neck',make:'scarf',fabric:'knitstripe',col:'#9c3335',col2:'#f0e8da',...H}),
+ C('bq_back_satchel','gear','rider','Explorer\'s satchel','A leather satchel with brass buckles, worn across the back.','Uncommon',380,{slot:'back',make:'satchel',col:'#7a4a2c',col2:'#c5a25a'}),
+ C('bq_back_number','gear','rider','Show number','Your own competition number, tied on with ribbon.','Common',140,{slot:'back',make:'number',col:'#f3eee2',col2:'#2c2c32'}),
+ C('bq_back_cape','gear','rider','Velvet riding cape','A short cape in bottle green, lined with cream wool.','Epic',2200,{slot:'back',make:'cape',fabric:'velvet',col:'#22443a',col2:'#e3d9c3'}),
+ /* ---- jump sets: the fences in the riding arena ---- */
+ C('bq_jump_rustic','jumps','jumps','Rustic log fences','Peeled logs on rough posts, with ferns at the feet.','Uncommon',600,{make:'rustic'}),
+ C('bq_jump_roses','jumps','jumps','Rose garden fences','White rails over a hedge full of roses.','Rare',1100,{make:'roses'}),
+ C('bq_jump_ocean','jumps','jumps','Ocean wave fences','Carved wave planks in three blues with rope and shells.','Rare',1300,{make:'ocean'}),
+ C('bq_jump_brick','jumps','jumps','Old wall fences','A mossy stone wall with a coping you can knock.','Rare',1500,{make:'brick'}),
+ C('bq_jump_moon','jumps','jumps','Moon and star fences','Crescent-moon uprights with brass stars on midnight rails.','Epic',[3100,12],{make:'moon'}),
+ C('bq_jump_candy','jumps','jumps','Candy-cane fences','Striped poles, evergreen garlands and wrapped presents.','Rare',1200,{make:'candy',...H}),
+ /* ---- trails ---- */
+ C('bq_trail_petals','trail','magic','Rose petal trail','Petals lift off the ground and settle behind you.','Rare',900,{make:'petals'}),
+ C('bq_trail_leaves','trail','magic','Autumn leaf trail','Copper and gold leaves tumble after your horse.','Rare',900,{make:'leaves'}),
+ C('bq_trail_fluff','trail','magic','Dandelion trail','Seed heads drift up and float away.','Rare',1100,{make:'fluff'}),
+ C('bq_trail_fireflies','trail','magic','Firefly trail','A few warm lights follow you, brighter at dusk.','Epic',1800,{make:'fireflies'}),
+ C('bq_trail_gold','trail','magic','Gold dust trail','Fine golden dust that catches the sun.','Epic',2400,{make:'gold'}),
+ C('bq_trail_butterfly','trail','magic','Butterfly trail','Small meadow butterflies flutter along beside you.','Epic',[3600,14],{make:'butterflies'}),
+ C('bq_trail_moon','trail','magic','Moonlight trail','Cool silver sparkles that linger like moonlight on water.','Legendary',[6200,24],{make:'moon'}),
+ C('bq_trail_snow','trail','magic','Snowfall trail','Big soft flakes swirl up from every stride.','Rare',1200,{make:'snow',...H}),
+ /* ---- photo frames ---- */
+ C('bq_frame_instant','frame','photo','Instant photo','A plain white print with room for the date.','Common',60,{make:'instant'}),
+ C('bq_frame_oak','frame','photo','Oak frame','A simple oak frame with a cream mount.','Common',120,{make:'oak'}),
+ C('bq_frame_postcard','frame','photo','Ranch postcard','A deckled postcard with a stamp and your ranch name.','Common',150,{make:'postcard'}),
+ C('bq_frame_film','frame','photo','Film strip','Black film edges with frame numbers.','Common',180,{make:'film'}),
+ C('bq_frame_ribbon','frame','photo','Show day frame','A navy mount with a champion\'s rosette in the corner.','Uncommon',240,{make:'ribbon'}),
+ C('bq_frame_flowers','frame','photo','Pressed flowers','Meadow flowers pressed round the edge of the page.','Uncommon',320,{make:'flowers'}),
+ C('bq_frame_gallery','frame','photo','Gilded gallery frame','Carved gold for the picture you are proudest of.','Rare',900,{make:'gallery'}),
+ C('bq_frame_cabin','frame','photo','Cabin window','Your photo through a frosty cabin window with a garland on top.','Uncommon',260,{make:'cabin',...H}),
+ /* ---- winter holiday pieces for the ranch ---- */
+ C('bq_candy_posts','decor','holiday','Candy-cane posts','A pair of tall striped canes with ribbon bows.','Uncommon',220,{r:.4,...H}),
+ C('bq_presents','decor','holiday','Pile of presents','Boxes in printed paper, tied with real-looking ribbon.','Uncommon',240,{r:.6,...H}),
+ C('bq_snowy_logs','decor','holiday','Snowy log stack','Split logs under fresh snow, with a lantern on top.','Uncommon',260,{r:.8,...H}),
+ C('bq_garland_arch','decor','holiday','Evergreen garland arch','A timber arch wrapped in fir, berries and lights.','Rare',950,{r:.5,...H}),
+ C('bq_holiday_tree','decor','holiday','Decorated fir','A tall fir with glass baubles, lights and a brass star.','Epic',1800,{r:.95,...H}),
+ C('bq_cocoa_cart','decor','holiday','Hot cocoa cart','A little cart with a striped roof, mugs and a steaming urn.','Epic',2200,{r:1.2,...H}),
+ C('bq_sleigh','decor','holiday','Gift sleigh','A red painted sleigh full of presents.','Epic',2600,{r:1.3,...H}),
+ C('bq_snow_pony','decor','holiday','Snow pony','A pony sculpted out of packed snow. It never melts.','Epic',[3100,12],{r:.7,...H}),
+]);
+const byId=new Map(BOUTIQUE.map(i=>[i.id,i]));
+export const boutiqueItem=id=>byId.get(id)||null;
+export const inBoutiqueCat=(item,cat)=>cat==='all'||(cat==='holiday'?!!item.holiday:item.cat===cat);
+/* wear[slot] in the save, for the kinds that are worn or switched on */
+export const wearSlot=item=>item.kind==='gear'?item.slot:['trail','frame','collar','jumps'].includes(item.kind)?item.kind:null;
