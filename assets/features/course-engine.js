@@ -282,12 +282,12 @@ export function install(G){
  /* The view is made: in a trick it is carried round with the animal, and shortly after one it settles. */
  const _off={x:0,y:0,z:0};
  function turnAlong(cam,m,dt){
-  SPIN.shown=false;if(!SPIN.fresh&&!TURN.state.held){SPIN.off.x=SPIN.off.y=SPIN.off.z=0;return;}
-  const sin=Math.sin(player.heading),cos=Math.cos(player.heading),e=FP.eye;
-  if(cam.position.distanceTo(e)>1.5)cam.position.copy(e);              // first person came on in the middle of a trick
+  const sin=Math.sin(player.heading),cos=Math.cos(player.heading),e=FP.eye,turns=SPIN.fresh||TURN.state.held;SPIN.shown=false;
+  if(SPIN.fresh&&cam.position.distanceTo(e)>1.5)cam.position.copy(e);  // first person came on in the middle of a trick
   SPIN.base.copy(cam.position);const x=cam.position.x-e.x,z=cam.position.z-e.z;
   _off.x=cos*x-sin*z;_off.y=cam.position.y-e.y;_off.z=sin*x+cos*z;
   const o=TURN.hold(_off,dt);SPIN.off.x=o.x;SPIN.off.y=o.y;SPIN.off.z=o.z;
+  if(!turns)return;                                                    // ordinary flight: only remembered, nothing moved
   cam.position.set(e.x+cos*o.x+sin*o.z,e.y+o.y,e.z-sin*o.x+cos*o.z);
   if(SPIN.fresh){
    cam.userData.level=SPIN.level.copy(cam.quaternion);                 // what stands upright in the world and faces the lens asks for this one (the valley mist)

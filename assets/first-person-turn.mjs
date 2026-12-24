@@ -11,7 +11,7 @@ export const FP_TURN=Object.freeze({
  margin:.35,         // room the eye wants round itself, metres
  closeS:.20,         // seconds in which the point it turns about slides up to the eye when something comes near
  calmS:.20,stirS:.5, // the bobbing of the gait dies away and comes back
- steady:1.6,         // how fast the eye may still drift against the neck during a trick, per second
+ steady:1.6,room:.3, // how fast the eye may still drift against the neck during a trick, per second; faster, the more metres it is off
  back:7,             // and how fast it is back where it belongs afterwards
 });
 /** Does this player want the view to turn along? Her own choice counts; without one it is on, except for players who
@@ -42,7 +42,7 @@ export function pivot(near,middle,eye,o={}){return set(o,eye.x*near,middle+(eye.
 /** What one player's first person remembers from frame to frame. */
 export function createFirstPersonTurn(){
  const lag={x:0,y:0,z:0};   // where the eye is against its ideal place: ahead (z), up (y), to the left (x), as the horse stands
- const st={turning:false,near:0,want:0,calm:0,trick:null,lag,held:false};
+ const st={turning:false,near:0,want:0,calm:0,trick:null,lag,held:false,known:false};
  return {
   state:st,
   /** Once a frame while a trick runs. tight(): is something too near for the eye to swing round the body's middle? */
@@ -59,12 +59,13 @@ export function createFirstPersonTurn(){
   /** The camera trails its ideal place by a hand's breadth or two, more or less with every frame's length. In a trick that
    * would rock the neck, so the distance is held. now: this frame's distance in the horse's frame; answers the one to use. */
   hold(now,dt){
-   if(st.turning&&!st.held){set(lag,now.x,now.y,now.z);st.held=true;}
-   if(!st.held)return now;
-   const k=1-Math.exp(-dt*(st.turning?FP_TURN.steady:FP_TURN.back)),x=now.x-lag.x,y=now.y-lag.y,z=now.z-lag.z;
-   if(!st.turning&&Math.hypot(x,y,z)<.002){st.held=false;return now;}
+   if(st.turning)st.held=true;
+   if(!st.held||!st.known){set(lag,now.x,now.y,now.z);st.known=true;return lag;}   // ordinary flight: as it comes, and remembered, for a trick begins with the last frame's distance
+   const x=now.x-lag.x,y=now.y-lag.y,z=now.z-lag.z,far=(x*x+y*y+z*z)/(FP_TURN.room*FP_TURN.room);
+   const k=1-Math.exp(-dt*(st.turning?FP_TURN.steady*(1+far):FP_TURN.back));
+   if(!st.turning&&Math.hypot(x,y,z)<.002){st.held=false;return set(lag,now.x,now.y,now.z);}
    set(lag,lag.x+x*k,lag.y+y*k,lag.z+z*k);return lag;
   },
-  reset(){st.turning=st.held=false;st.trick=null;st.near=st.want=st.calm=0;},
+  reset(){st.turning=st.held=st.known=false;st.trick=null;st.near=st.want=st.calm=0;},
  };
 }

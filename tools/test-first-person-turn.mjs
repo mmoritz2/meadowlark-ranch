@@ -22,7 +22,7 @@ function game({fps=60,air=true,spin,motion,asks=false,speed=13,ground=()=>0,tree
  const g={player,camera,save,told,FP,RIG,calm:{p:new THREE.Vector3(),q:new THREE.Quaternion()},steer:0,climb:0,t:0,
   start(type,o={}){player.trick=air?makeAirTrick(type,{random:seeds(o.seed||77),dir:o.dir}):{type,t:0,dur:type==='spin'?.62:type==='flip'?.95:.55,dir:o.dir||1};},
   step(dt=1/fps){
-   for(const f of hooks.ride)f({},dt);g.t+=dt;player.phase+=player.speed*dt*1.1;player.heading+=g.steer*dt;player.flyAlt=Math.max(0,Math.min(42,player.flyAlt+g.climb*16*dt));player.y+=(player.flyAlt-player.y)*Math.min(1,dt*2.4);
+   for(const f of hooks.ride)f({},dt);g.t+=dt;player.phase+=player.speed*dt*1.1;player.heading+=g.steer*dt;player.flyAlt=Math.max(0,Math.min(42,player.flyAlt+g.climb*16*dt));{const was=player.y;player.y+=(player.flyAlt-player.y)*Math.min(1,dt*2.4);if(player.trick?.air&&player.y<1.6)player.y=Math.max(player.y,Math.min(1.6,was+5*dt));}
    player.pos.x+=Math.sin(player.heading)*player.speed*dt;player.pos.z+=Math.cos(player.heading)*player.speed*dt;if(player.trick?.air)player.trick.t+=dt;airMoves.step(dt,{trick:player.trick,flying:player.flying,climb:g.climb,altitudeM:player.y});
    const m=player.mesh;m.position.set(player.pos.x,ground(player.pos.x,player.pos.z)+player.y+airMoves.air.lift,player.pos.z);m.rotation.y=player.heading;
    m.rotation.x=(g.pitch=(g.pitch||0)+(g.climb*-.2-(g.pitch||0))*Math.min(1,dt*6));m.rotation.z=(g.bank=(g.bank||0)+(-g.steer*.25-(g.bank||0))*Math.min(1,dt*5));
@@ -88,6 +88,9 @@ test('the eye goes nowhere the trick has no room for: over the ground, water and
  {const free=low({high:7}).g,trees=[],oak=game({high:7,trees});trees.push({x:oak.player.pos.x+Math.sin(.7)*6+1,z:oak.player.pos.z+Math.cos(.7)*6,s:1.1});const tree=(film(oak,'roll'),oak);assert.equal(free.FP.TURN.state.near,0);assert.equal(tree.FP.TURN.state.near,1);}
  // something turns up in the middle of it: the eye slides out of the way, it does not jump
  {const g=game({high:7});g.start('flip');let was=null,most=0;do{if(g.player.trick.t>.6&&!g.FP.TURN.state.want)g.FP.TURN.state.want=1;g.step();const p=g.camera.position.clone().sub(g.calm.p);if(was)most=Math.max(most,p.distanceTo(was));was=p;}while(g.player.trick);assert.ok(most<.45,'it jumps '+most.toFixed(2)+' m');}
+});
+test('a trick right after the horse was set down somewhere else: the eye does not trail for the whole trick',()=>{
+ for(const fps of [60,12]){const g=game({fps}),was=g.neck();g.player.pos.x-=Math.sin(.7)*1.2;g.player.pos.z-=Math.cos(.7)*1.2;g.step();g.start('roll');let t=0;while(g.player.trick){g.step();t+=1/fps;if(t>.35)assert.ok(g.neck().distanceTo(was)<.35,fps+' at '+t.toFixed(2)+' still '+g.neck().distanceTo(was).toFixed(2)+' m off');}}
 });
 test('switched off, in a headset or with less motion asked for, everything is as it was',()=>{
  for(const o of [{spin:false},{motion:true},{asks:true}])for(const type of ['roll','spin','flip']){const g=game(o),list=film(g,type,{dir:1});for(const f of list){assert.ok(level(f.up)<3.2,'the horizon tips');}assert.equal(g.FP.SPIN.shown,false);assert.equal(g.told.length,1);}
