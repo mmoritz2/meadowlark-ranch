@@ -10,13 +10,15 @@ export function attachPastoralDaylightDisplay({THREE:T,material,texture=null,ini
  const declarations='uniform sampler2D daylightPhoto;uniform vec4 daylightWorldToPhoto;uniform vec3 daylightSourceSun;uniform float daylightPhotoWeight,daylightExposure,daylightVerticalScale;\n';
  const rotate='vec3 daylightPhotoDirection(vec3 d){vec3 q=daylightWorldToPhoto.xyz;vec3 yawD=d+2.*cross(q,cross(q,d)+daylightWorldToPhoto.w*d);return normalize(vec3(yawD.x,yawD.y*daylightVerticalScale,yawD.z));}\n';
  const blend=`        // Align azimuth, then remap elevation without tilting the source horizon;
-        // retain the original procedural disc/glare inside the measured sun hole.
+        // the photograph runs on right up to the sun and closes in warm white glare
+        // under the procedural disc (a hole there showed the plain sky as a blue ring).
+        float daylightDisc=0.;
         if(daylightPhotoWeight>0.){
           vec3 pd=normalize(daylightPhotoDirection(d));
           vec2 puv=vec2(atan(pd.z,pd.x)/6.283185307179586+.5,asin(clamp(pd.y,-1.,1.))/3.141592653589793+.5);
           vec3 photo=max(texture2D(daylightPhoto,puv).rgb,vec3(0.))*daylightExposure;
           photo=photo/(vec3(1.)+photo);
-          // Daylight display pigment, after photo Reinhard and before sunHole/photoMix.
+          // Daylight display pigment, after photo Reinhard and before sunGlare/photoMix.
           // Select blue chroma; neutral/bright photographed cloud pixels stay outside it.
           float photoBlueChroma=(photo.b-min(photo.r,photo.g))/max(photo.b,.00001);
           float photoBlueMask=smoothstep(.12,.36,photoBlueChroma)
@@ -32,13 +34,17 @@ export function attachPastoralDaylightDisplay({THREE:T,material,texture=null,ini
             float blueRoom=clamp((1.-photo.b)/max(bluePigment.b-photo.b,.00001),0.,1.);
             photo=mix(photo,bluePigment,.80*photoBlueMask*photoBlueDay*blueRoom);
           }
-          float sunHole=1.-smoothstep(${Math.cos(settings.maskOuterDegrees*Math.PI/180).toPrecision(17)},${Math.cos(settings.maskInnerDegrees*Math.PI/180).toPrecision(17)},dot(pd,daylightSourceSun));
-          float photoMix=daylightPhotoWeight*smoothstep(.85,1.,day)*(1.-smoothstep(.05,.4,golden))*smoothstep(.015,.09,d.y)*smoothstep(0.,.015,pd.y)*sunHole;
-          sky=mix(sky,photo,photoMix);
+          float sunGlare=smoothstep(${Math.cos(settings.maskOuterDegrees*Math.PI/180).toPrecision(17)},${Math.cos(settings.maskInnerDegrees*Math.PI/180).toPrecision(17)},dot(pd,daylightSourceSun));
+          float photoMix=daylightPhotoWeight*smoothstep(.85,1.,day)*(1.-smoothstep(.05,.4,golden))*smoothstep(.015,.09,d.y)*smoothstep(0.,.015,pd.y);
+          photo=mix(photo,max(photo,vec3(1.,.985,.95)),sunGlare);
+          sky=mix(sky,photo,photoMix);daylightDisc=photoMix;
         }
 `;
  let fragment=oldFragment;const edits=[['uniform float day,golden,night,rain,time;',declarations],['      // The cloud field is world-anchored',rotate],['        float cloud=1.-(1.-high.a)*(1.-low.a);',blend]];
  for(const [marker,code]of edits){if(fragment.split(marker).length!==2)throw Error('Original sky shader marker changed');fragment=fragment.replace(marker,code+marker);}
+ // In the photograph's glare the disc has to be the brightest thing, not a yellow coin.
+ const disc='sky=mix(sky,vec3(1.0,0.91,0.68),smoothstep(';if(fragment.split(disc).length!==2)throw Error('Original sky shader marker changed');
+ fragment=fragment.replace(disc,'sky=mix(sky,mix(vec3(1.0,0.91,0.68),vec3(1.60,1.50,1.32),daylightDisc),smoothstep(');
  const worldSun=new T.Vector3(),rotation=new T.Quaternion(),up=new T.Vector3(0,1,0),sourceAzimuth=Math.atan2(sourceSun.z,sourceSun.x),sourceSlope=sourceSun.y/Math.hypot(sourceSun.x,sourceSun.z),added={daylightPhoto:{value:texture},daylightWorldToPhoto:{value:new T.Vector4(0,0,0,1)},daylightSourceSun:{value:sourceSun},daylightPhotoWeight:{value:0},daylightExposure:{value:settings.exposure},daylightVerticalScale:{value:1}};
  if(Object.keys(added).some(k=>k in U))throw Error('Daylight display already installed');
  let lastTime=null,weight=0,requestedStrength=initialStrength,disposed=false,updates=0;
