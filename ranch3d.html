@@ -6288,7 +6288,7 @@ function applyCoatInner(){
  const selected=myHorses[rideIdx]?.breed||'bay';if(RIG.requestedBreed!==selected)requestPlayerBreed(selected);
  if(!RIG.ready||!RIG.skin||!RIG.baseMat) return;
  if(RIG.profile?.nativeRoster||RIG.profile?.nativeDragon){configureArtistCustomization(RIG,myHorses[rideIdx]);return;}
- if(RIG.profile?.nativeBreed)return; // Preserve the source material, texture, and authored hair.
+ if(RIG.profile?.nativeBreed){RIG.syncOwnTraits?.(myHorses[rideIdx]);return;} // Preserve the source material, texture, and authored hair.
  const h=myHorses[rideIdx];
  if(RIG.profile?.hero){hairColourInner();return;}
  if(RIG.profile?.artistBreed){
@@ -6907,7 +6907,8 @@ function cacheRiderHands(R){
  /* Her hands belong to the horse, not to her body: a low, quiet pair just ahead of the
     withers that the rest of her moves around. Where exactly is read once off the sculpt's
     own rest pose in the horse's frame, so every mount, big or small, gets its own. */
- if(!R._handHome){
+ if(!R._handHome||(R._homeLate&&!RIG.heroMotion?.action)){
+  R._homeLate=!!(RIG.heroMotion?.own&&RIG.heroMotion.action);   // seated while the new body grazes: measure again when his head is up
   R._rest(); R._seat(0.06,0,0,0,0); R.fitG.updateMatrixWorld(true);
   R._handHome=[new THREE.Vector3(),new THREE.Vector3()];
   B.handR.getWorldPosition(R._handHome[0]); player.mesh.worldToLocal(R._handHome[0]);
