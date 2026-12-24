@@ -1,6 +1,6 @@
 /* The valley in its feast clothes: the wreath sledge at the ranch, a fir with lights in every
    village, a few own words from the people, and a first kind hint. */
-import * as R from './rules.mjs?v=wreath-road-1';
+import * as R from './rules.mjs?v=wreath-road-2';
 const hyp=Math.hypot,esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export async function dressValley({G,feast,open}){
  const T=G.THREE,W=G.world,P=G.horse.player,{land,stretches,Art,mats,group,words,ui}=feast,ground=W.groundH,breathe=()=>new Promise(r=>setTimeout(r,0));
@@ -45,10 +45,19 @@ export async function dressValley({G,feast,open}){
  };
  function setOut(){const q=feast.now();if(!q)return;const i=R.nextPost(P.pos,q.posts,feast.rec,q.id),p=q.posts[i??0];feast.startRide();if(hyp(P.pos.x-p[0],P.pos.z-p[1])>75)feast.carry(q);}
  /* ---- the first evening: a hint, not a wall ---- */
- let wait=7,told=feast.rec.told===R.feastYear(new Date())||R.litTotal(feast.rec,stretches)>0;
+ let wait=7,told=false;
  const calm=()=>!document.getElementById('load')&&!G.input?.blocked?.()&&!G.dialogue?.active&&!G.course?.get?.()&&!G.trail?.ride&&!G.roundup?.isActive?.()&&!ui.cardOpen&&!P.flying&&!document.body.classList.contains('freecam');
  const early=()=>{const s=G.save.fresh();return !s||s.story&&s.story.era!=null&&s.story.era<1;};
- feast.hint=dt=>{if(told||feast.ride.on)return;if(!calm()){wait=Math.max(wait,3);return;}wait-=dt;if(wait>0)return;if(early()){wait=20;return;}told=true;feast.change(r=>{r.told=R.feastYear(new Date());});
+ feast.hint=dt=>{if(told)return;if(feast.ride.on||feast.film?.running){told=true;return;}if(!calm()){wait=Math.max(wait,3);return;}wait-=dt;if(wait>0)return;const year=R.feastYear(new Date()),rec=feast.rec,next=R.welcome(rec,stretches,year),q=feast.now(),b=words.back;
+  if(next==='hint'&&early()){wait=20;return;}told=true;if(!next)return;
+  // once in every visit the feast says where it stands, so nobody has to look for it
+  if(rec.told!==year)feast.change(r=>{r.told=year;});
+  const back=(line,label,go)=>ui.card({title:b.title,lines:[line],seconds:24,buttons:[{label,main:true,go},{label:words.later}]});
+  if(next==='again')return back(b.again,words.hint.go,open);
+  if(next==='herd')return back(b.herd,words.meetHerd,()=>feast.herd());
+  if(next==='some')return back(b.some(q.name,R.litCount(rec,q),q.posts.length),words.rideOn,setOut);
+  if(next==='next')return back(b.next(q.name),words.rideOn,setOut);
+  if(next==='none')return ui.card({title:words.title,lines:[b.none],seconds:24,buttons:[{label:words.rideOut,main:true,go:setOut},{label:words.later}]});
   ui.card({title:words.hint.title,lines:words.hint.lines,seconds:24,buttons:[{label:words.hint.go,main:true,go:open},{label:words.hint.later}]});};
  feast.undress=()=>{for(const f of undo)f();for(let i=W.colliders.length-1;i>=0;i--)if(W.colliders[i].feast)W.colliders.splice(i,1);for(let i=W.things.length-1;i>=0;i--)if(W.things[i].id==='wreathSledge')W.things.splice(i,1);const mk=W.mapMarkers;if(mk)for(let i=mk.length-1;i>=0;i--)if(mk[i].kind==='feast')mk.splice(i,1);};
  feast.sledge=sledge;feast.firs=firs;
