@@ -29544,6 +29544,7 @@ class WebGLRenderer {
 			const shadowMapAutoUpdate = shadowMap.autoUpdate;
 			const shadowMapNeedsUpdate = shadowMap.needsUpdate;
 			const shadowMapType = shadowMap.type;
+			const shadowMapCompare = shadowMap.compare; // Meadowlark: forgotten, every lit surface stayed away
 
 			initGLContext();
 
@@ -29552,6 +29553,7 @@ class WebGLRenderer {
 			shadowMap.autoUpdate = shadowMapAutoUpdate;
 			shadowMap.needsUpdate = shadowMapNeedsUpdate;
 			shadowMap.type = shadowMapType;
+			shadowMap.compare = shadowMapCompare;
 
 		}
 
