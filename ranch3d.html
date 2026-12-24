@@ -757,6 +757,7 @@ import {RANCH_PASTURE_ROUTE,RANCH_PASTURE_ROAD,RANCH_PASTURE_GATE,RANCH_GRANDSTA
 import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
 import {createRidingInput} from './assets/riding-input.js?v=ranch-life-1';
 import {ridingTravelCredit} from './assets/riding-distance.mjs?v=physical-ride-1';
+import {createStardust} from './assets/stardust-trail.mjs?v=stardust-1';
 import {createRibbonAward,recordRibbonAward,verifiedRibbonAward} from './assets/ribbon-awards.mjs?v=final-ribbon-1';
 import {createTravelMap} from './assets/travel-map.js?v=travel-map-resize-2';
 import {createNPCCharacters} from './assets/npc-characters.js?v=residents-4';
@@ -7389,43 +7390,12 @@ function updateShoes(dt,t){
 window._shoes=shoes;   // diagnostics
 
 /* ================= mythic stardust trail — fantasy coats sparkle at speed ================= */
-const TRAIL_N=70;
-const TRAIL_COL={galaxy:0x9a6cff,fire:0xff7a2e,ice:0x9fe0ff,aurora:0x5affc8,shadow:0xb08cff};
-const trailMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false});
-const trail=new THREE.InstancedMesh(new THREE.SphereGeometry(0.05,6,5),trailMat,TRAIL_N);
-trail.frustumCulled=false;trail.visible=false;
-scene.add(trail);
-const trailP=[];
-for(let i=0;i<TRAIL_N;i++)trailP.push({life:0,x:0,y:-50,z:0,vy:0});
-let trailIdx=0,trailAcc=0;
+const stardust=createStardust({THREE});
+scene.add(stardust.object);
 function updateTrail(dt){
  const h=myHorses[rideIdx];
  const active=!!(h&&(h.trail||h.coat&&!(RIG.profile?.dragonLook&&RIG.attachedTo===player.mesh))&&(Math.abs(player.speed)>7||player.flying));   // a horse-shaped dragon glows only where it breathes, unless its rider chose a trail
- if(active){
-  trailMat.color.set(h.coat?(TRAIL_COL[h.coat]||0xffffff):h.trail);
-  trailAcc+=dt*26;
-  while(trailAcc>1){
-   trailAcc-=1;
-   const p=trailP[trailIdx=(trailIdx+1)%TRAIL_N];
-   p.life=0.8;
-   p.x=player.pos.x-Math.sin(player.heading)*1.3+(Math.random()-0.5)*0.55;
-   p.z=player.pos.z-Math.cos(player.heading)*1.3+(Math.random()-0.5)*0.55;
-   p.y=groundH(player.pos.x,player.pos.z)+player.y+0.55+Math.random()*0.85;
-   p.vy=0.4+Math.random()*0.9;
-  }
- }
- let any=false;
- for(let i=0;i<TRAIL_N;i++){
-  const p=trailP[i];
-  if(p.life>0){
-   p.life-=dt;p.y+=p.vy*dt;any=true;
-   _ffV.set(p.x,p.y,p.z);_ffS.setScalar(Math.max(0.001,p.life)*1.5);
-  }else{_ffV.set(0,-50,0);_ffS.setScalar(0.0001);}
-  _ffM4.compose(_ffV,_ffQ,_ffS);
-  trail.setMatrixAt(i,_ffM4);
- }
- trail.visible=any;
- if(any)trail.instanceMatrix.needsUpdate=true;
+ stardust.update(dt,active?{active,look:h.coat||h.trail,x:player.pos.x,y:groundH(player.pos.x,player.pos.z)+player.y,z:player.pos.z,heading:player.heading}:undefined);
 }
 
 /* ================= ranch buildings & paddock ================= */
