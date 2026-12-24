@@ -1,12 +1,13 @@
 /* What the feast shows on the screen: one small sign at the top while riding, one big button
    under the right thumb, and a card that never stops the ride. */
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-export function createFeastUI({onHang,document:d=document}){
+export function createFeastUI({onHang,onStop,stopLabel='Stop for tonight',document:d=document}){
  const css=d.createElement('style');css.id='wreathRoadCss';css.textContent=`
 #wrSign{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:7;display:none;align-items:center;gap:12px;padding:9px 18px 9px 12px;border-radius:16px;background:rgba(24,38,45,.80);border:1px solid rgba(255,226,170,.30);color:#fff6e2;font:800 16px/1.2 Nunito,system-ui,sans-serif;pointer-events:none;box-shadow:0 6px 20px rgba(8,14,20,.28);white-space:nowrap}
 #wrSign.on{display:flex}#wrArrow{width:38px;height:38px;border-radius:50%;background:rgba(255,206,120,.16);display:grid;place-items:center;flex:none}
 #wrArrow i{display:block;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:17px solid #ffd58c;transform-origin:50% 55%}
 #wrSign small{display:block;font-weight:700;font-size:13px;color:#ffe0a6;margin-top:1px}
+#wrStop{position:relative;pointer-events:auto;flex:none;width:32px;height:32px;margin:0 -6px 0 4px;padding:0;border-radius:50%;border:1px solid rgba(255,226,170,.42);background:rgba(255,246,226,.12);color:#fff6e2;font:800 15px/1 Nunito,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#wrStop::after{content:'';position:absolute;inset:-9px}#wrStop:hover,#wrStop:focus-visible{background:rgba(255,246,226,.28)}
 #wrDots{display:flex;gap:5px;margin-top:5px}#wrDots i{width:8px;height:8px;border-radius:50%;background:rgba(255,240,210,.22)}#wrDots i.lit{background:#ffc766;box-shadow:0 0 7px #ffb23f}
 #wrHang{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:none;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:0 26px;border-radius:30px;border:2px solid #fff3d2;background:linear-gradient(#ffd98f,#f2b34e);color:#3b2308;font:900 20px/1 Nunito,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;box-shadow:0 8px 24px rgba(20,12,4,.35)}
 #wrHang.on{display:flex}#wrHang:active{filter:brightness(.94)}#wrHang kbd{font:800 14px/1 Nunito,system-ui,sans-serif;border:1px solid rgba(59,35,8,.45);border-radius:6px;padding:4px 7px;background:rgba(255,255,255,.35)}
@@ -20,7 +21,7 @@ body.touch #wrHang{left:auto;transform:none;right:calc(18px + env(safe-area-inse
 #wrFilm b{position:absolute;left:0;right:0;bottom:calc(8.5vh + 18px);text-align:center;font:800 23px/1.35 Nunito,system-ui,sans-serif;color:#fff4da;text-shadow:0 2px 10px rgba(0,0,0,.75);padding:0 24px;transition:opacity .6s}
 #wrSkip{position:absolute;right:calc(18px + env(safe-area-inset-right));top:calc(8.5vh + 12px);min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(255,244,218,.5);background:rgba(16,24,30,.55);color:#fff4da;font:800 15px/1 Nunito,system-ui,sans-serif;pointer-events:auto;cursor:pointer}
 body.wr-film :is(#seHudRoot,#seNavPlate,#seGoal,#seWay,#seRidePace,#touch,#stickZone,#seJump,#seNorth,#ctx,#questTrack,#sgFocus,#toasts,#tameHud,#seQuickToggle,#seQuickPanel,#hud,#hint,#dock,#mini,#mkMiniPlate,#chatFeed,#statusCard,#stamWrap,#seMount,#seWhistle,#rushQuick,#storyMode,#lifeProgress){opacity:0!important;pointer-events:none!important}
-body.wr-ride :is(#seGoal,#questTrack,#sgFocus,#rushQuick){display:none!important}
+body.wr-ride :is(#seGoal,#seWay,#questTrack,#sgFocus,#rushQuick){display:none!important}
 body.wr-reach #ctx{display:none!important}
 body:is(.se-screen-open,.freecam,.posing,.summoning,.dialogue-open,.wr-film) :is(#wrSign,#wrHang,#wrCard){display:none!important}
 @media(max-height:500px){.wrPage{display:flex;flex-direction:column}.wrPage .wrDo{order:-1}.wrPage p{margin:4px 0}#wrSign{padding:6px 14px 6px 8px;font-size:14px;gap:9px;top:calc(8px + env(safe-area-inset-top))}#wrArrow{width:32px;height:32px}#wrSign small{font-size:12px}
@@ -28,13 +29,15 @@ body:is(.se-screen-open,.freecam,.posing,.summoning,.dialogue-open,.wr-film) :is
 @media(max-width:600px) and (min-height:501px){#wrSign{top:calc(128px + env(safe-area-inset-top))}#wrCard{top:calc(196px + env(safe-area-inset-top))}}
 `;d.head.appendChild(css);
  const add=(tag,id,html='')=>{const e=d.createElement(tag);e.id=id;e.innerHTML=html;d.body.appendChild(e);return e;};
- const sign=add('div','wrSign','<span id="wrArrow"><i></i></span><span><span id="wrName"></span><small id="wrHow"></small><span id="wrDots"></span></span>'),hang=add('button','wrHang','<span>Hang the wreath</span><kbd>E</kbd>'),card=add('div','wrCard'),veil=add('div','wrVeil'),film=add('div','wrFilm','<b></b><button id="wrSkip" type="button">Skip</button>');
+ const sign=add('div','wrSign','<span id="wrArrow"><i></i></span><span><span id="wrName"></span><small id="wrHow"></small><span id="wrDots"></span></span><button id="wrStop" type="button">\u2715</button>'),hang=add('button','wrHang','<span>Hang the wreath</span><kbd>E</kbd>'),card=add('div','wrCard'),veil=add('div','wrVeil'),film=add('div','wrFilm','<b></b><button id="wrSkip" type="button">Skip</button>');
  hang.type='button';sign.setAttribute('role','status');card.setAttribute('role','status');
  const $=id=>d.getElementById(id),needle=$('wrArrow').firstChild,name=$('wrName'),how=$('wrHow'),dots=$('wrDots'),line=film.querySelector('b');
  const text=(e,v)=>{if(e.textContent!==v)e.textContent=v;};
  // The button answers the moment a thumb touches it: at a trot the post is soon behind.
  let pressed=0;const press=e=>{e.preventDefault();e.stopPropagation();const now=performance.now();if(now-pressed<250)return;pressed=now;onHang();hang.blur();};
  hang.addEventListener('pointerdown',press);hang.addEventListener('click',press);
+ // A road can be left at any moment: the lights stay, and the other goals come back.
+ const stop=$('wrStop');stop.title=stopLabel;stop.setAttribute('aria-label',stopLabel);stop.addEventListener('pointerdown',e=>e.stopPropagation());stop.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();stop.blur();onStop?.();});
  let cardTimer=0,shownDots='';
  const api={
   sign(o){sign.classList.toggle('on',!!o);d.body.classList.toggle('wr-ride',!!o);if(!o)return;text(name,o.name);text(how,o.how);needle.style.transform='rotate('+Math.round(o.turn*-57.2958)+'deg)';$('wrArrow').style.display=o.turn==null?'none':'';

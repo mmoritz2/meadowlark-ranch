@@ -1,8 +1,8 @@
 /* The last evening: the wild herd comes down between the lights to the hay at the ranch, and
    the rider who lit the road stands among them. Real horses of the valley, each walking its
    own way (herd.mjs); the picture can be skipped, and afterwards the rider is free. */
-import {createHerd} from './herd.mjs?v=wreath-road-1';
-import {along,lengthOf} from './road.mjs?v=wreath-road-1';
+import {createHerd} from './herd.mjs?v=wreath-road-2';
+import {along,lengthOf} from './road.mjs?v=wreath-road-2';
 /* An old grey mare leads, a foal stays close to her daughter. */
 export const HERD=[
  {name:'the grey mare',breed:'grey',body:'#c9ccd0',mane:'#8d939c',lane:-.95,gap:0,scale:1.02,seed:4},
