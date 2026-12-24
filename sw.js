@@ -34,7 +34,13 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 const goodList = list => list && typeof list.files === 'object' && typeof list.pages === 'object' ? list : null;
 const readList = async (c, id) => { const r = id && await c.match(note('list/' + id)); return r ? goodList(await r.json()) : null; };
-const askList = () => fetch(new URL(LIST, base), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(goodList).catch(() => null);
+/* The list may be missing or late, but it may never hold up the game: when it has not come 4 seconds after the page
+   itself has arrived, this visit goes without it, and the network decides as before. */
+function askList(patience, from = Promise.resolve()) {
+  const stop = new AbortController(), wait = ms => new Promise(ok => setTimeout(ok, ms));
+  const list = fetch(new URL(LIST, base), { cache: 'no-cache', signal: stop.signal }).then(r => r.ok ? r.json() : null).then(goodList).catch(() => null);
+  return Promise.race([list, from.catch(() => {}).then(() => wait(patience)).then(() => { stop.abort(); return null; })]);
+}
 /* The page and the list of one build are remembered together, and which of the open pages belongs to it. */
 async function remember(name, page, bytes, list, clientId) {
   const c = await caches.open(BUILDS), text = JSON.stringify(list), id = await hashOf(new TextEncoder().encode(text));
@@ -49,11 +55,10 @@ async function remember(name, page, bytes, list, clientId) {
 function visit(request, clientId) {
   const url = new URL(request.url);
   const name = pathOf(url.href) || 'index.html';
-  const page = fetch(new Request(request, { cache: 'no-cache' })), list = askList();
+  const page = fetch(new Request(request, { cache: 'no-cache' })), whole = page.then(r => r.clone().arrayBuffer()), list = askList(4000, whole);
   const settled = (async () => {
-    const [answer, files] = await Promise.all([page, list]);
+    const [answer, bytes, files] = await Promise.all([page, whole, list]);
     if (!files || !answer.ok || !files.pages[name]) return null;
-    const bytes = await answer.clone().arrayBuffer();
     return files.pages[name] === await hashOf(bytes) ? remember(name, answer, bytes, files, clientId) : null;
   })().catch(() => null);
   if (clientId) clientsBuild.set(clientId, settled);
@@ -122,11 +127,12 @@ async function fromBuild(request, list, clientId) {
 
 async function newestList() { const c = await caches.open(BUILDS), r = await c.match(note('newest')); return r ? readList(c, await r.text()) : null; }
 
-/* As before: the network decides, the kept copy only helps when it is away. */
+/* As before: the network decides, the kept copy only helps when it is away. This is also the way for whoever is no
+   page of a known build, a worker for example; nobody gets the browser's own old copy here, even if he asks for it. */
 async function networkFirst(request) {
   const path = new URL(request.url).pathname;
   const revalidate = /\.(html|webmanifest|js|mjs)$/.test(path) || path.endsWith('/') || path.endsWith(LIST);
-  try { return await fetch(revalidate ? new Request(request, { cache: 'no-cache' }) : request); }
+  try { return await fetch(revalidate ? new Request(request, { cache: 'no-cache' }) : request.cache === 'force-cache' ? new Request(request, { cache: 'default' }) : request); }
   catch (error) {
     const list = await newestList().catch(() => null), hash = list?.files[pathOf(request.url)], kept = hash && await caches.open(FILES).then(c => c.match(key(hash)));
     const any = kept || await caches.match(request, { ignoreSearch: true });
@@ -162,7 +168,7 @@ async function keep(client, message) {
   if (!list) {
     // Which build is this page? The browser's own copy is the page that runs.
     const name = pathOf(client.url) || 'index.html';
-    const [page, files] = await Promise.all([fetch(new Request(client.url.split('#')[0], { cache: 'force-cache' })), askList()]);
+    const [page, files] = await Promise.all([fetch(new Request(client.url.split('#')[0], { cache: 'force-cache' })), askList(30000)]);
     const bytes = await page.arrayBuffer();
     if (!files || files.pages[name] !== await hashOf(bytes)) return { ...answer, unknown: true };
     clientsBuild.set(client.id, Promise.resolve(list = await remember(name, page, bytes, files, client.id)));

@@ -224,7 +224,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
         applyPineSprayCutout(mat);applyPineSprayCutout(mat.userData.scanDepth);
       }
     }
-    loaded.set(id,asset.scene);state.assets.push(id);return asset.scene;
+    loaded.set(id,asset.scene);asked.delete(id);state.assets.push(id);return asset.scene; // the file itself (84 MB for all trees) is not kept
   }
   // Collection nodes have gallery translations. Bake rotation/scale, retaining
   // their authored local origin rather than the source file's contact-sheet grid.

@@ -7,7 +7,7 @@ async function starter({protocol='https:',search='',arrives=true}={}){
  const code=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(t=>t.includes("getElementById('gameModule')"));assert.ok(code,'the page has its starter');
  const added=[],src={textContent:page.code,after:s=>{added.push(s);if(s.src)setTimeout(()=>{if(!arrives)s.on.error();},0);}};
  const context={location:{protocol,search},window:{},TextEncoder,Uint8Array,Array,setTimeout,crypto:webcrypto,document:{getElementById:id=>id==='gameModule'?src:null,querySelector:q=>{assert.equal(q,'script[type="importmap"]');return {textContent:page.map};},createElement:()=>({on:{},addEventListener(n,f){this.on[n]=f;}})}};
- vm.runInNewContext(code,context);await new Promise(r=>setTimeout(r,60));return added;
+ vm.runInNewContext(code,context);for(let i=0,quiet=0,n=0;i<400&&quiet<10;i++){await new Promise(r=>setTimeout(r,10));quiet=added.length&&added.length===n?quiet+1:0;n=added.length;}return added; // a busy computer may take its time
 }
 test('the live page asks for the pack that carries the name of its own code',async()=>{
  const [a,b]=await starter();assert.equal(a.type,'module');assert.equal(a.src,'start/'+page.id+'.js');assert.equal(b,undefined);
