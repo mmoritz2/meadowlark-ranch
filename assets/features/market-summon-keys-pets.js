@@ -526,7 +526,7 @@ export function install(G){
   W.box(0.06,0.17,0.07,'#d8b24a',0.33,1.0,1.39,g);                       // the lock plate
   const glowMat=new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0,depthWrite:false});
   const glow=new THREE.Mesh(new THREE.PlaneGeometry(1.0,0.28),glowMat); glow.position.set(0,0.16,1.40); g.add(glow);
-  const light=new THREE.PointLight(0xffd27a,0,9); light.position.set(0,1.2,2.0); g.add(light);
+  const light=G.lampLight.lamp(0xffd27a,0,9); light.position.set(0,1.2,2.0); g.add(light);
   g.position.set(x,W.groundH(x,z),z); g.rotation.y=Math.atan2(-x,-z)+Math.PI;
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   G.scene.add(g);
