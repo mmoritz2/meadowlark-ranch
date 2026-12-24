@@ -16,8 +16,8 @@ export function install(G){
  async function openGifts(){if(gifts)return gifts;const m=await import('../wreath-road/gifts.js?v=wreath-road-4');gifts=m.createGifts({G,lamp:()=>lights[lights.length-1]||lamp(),shared:()=>feast});return gifts;}
  async function open(){
   if(feast||opening||!runs())return opening;while(lights.length<2)lamp();
-  opening=(async()=>{const [m,g]=await Promise.all([import('../wreath-road/feast.js?v=wreath-road-4'),openGifts()]);feast=await m.openFeast({G,lights,gifts:g,season:()=>feastYear(new Date())});g.refresh(feast.rec);
-   const v=await import('../wreath-road/valley.js?v=wreath-road-4');await v.dressValley({G,feast,kept,open:openPanel});})().catch(e=>{console.error('wreath road',e);}).finally(()=>{opening=null;});return opening;
+  opening=(async()=>{const [m,g]=await Promise.all([import('../wreath-road/feast.js?v=wreath-road-4-tale-1'),openGifts()]);feast=await m.openFeast({G,lights,gifts:g,season:()=>feastYear(new Date())});g.refresh(feast.rec);
+   const v=await import('../wreath-road/valley.js?v=wreath-road-4-tale-1');await v.dressValley({G,feast,kept,open:openPanel});})().catch(e=>{console.error('wreath road',e);}).finally(()=>{opening=null;});return opening;
  }
  // Snow on the ground, on roofs and trees: decided while the game is still loading.
  let whiter=null;const whiten=()=>{if(!winter)return;winter.then(w=>{if(!w)return;whiter||=w.letItSnow(G);whiter?.pass?.();if(document.getElementById('load'))setTimeout(whiten,400);});};

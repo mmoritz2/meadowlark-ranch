@@ -767,6 +767,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RANCH_PASTURE_ROUTE,RANCH_PASTURE_ROAD,RANCH_PASTURE_GATE,RANCH_GRANDSTAND,RANCH_PASTURE_TROUGH,ranchPastureReserved} from './assets/ranch-pasture-route.mjs?v=ranch-pasture-route-2';
 import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
+import {clearTaleGlades,taleGlade} from './assets/foal-tale-places.mjs?v=foal-tale-1';
 import {seasonAt,seasonByNumber,rowAt,rowTier,turnRow,payOldRows,firstToday,ROW_DAYS} from './assets/season-calendar.mjs?v=real-seasons-1';
 import {keepDates,streakToday,oldSquares,turnWeek,nextWage,wageLeft,takeWage} from './assets/kept-dates.mjs?v=kept-dates-2';
 import {createRidingInput} from './assets/riding-input.js?v=ranch-life-1';
@@ -852,7 +853,7 @@ import {buildArrivalStable} from './assets/arrival-stable.mjs?v=estate-arrival-1
 import {installEstateOutbuildings} from './assets/estate-outbuildings.mjs?v=estate-outbuildings-1';
 import {installEstateOpenStalls} from './assets/estate-open-stalls.mjs?v=estate-stalls-1';
 import {buildArrivalGateway} from './assets/arrival-gateway.mjs?v=estate-arrival-1';
-import {installRanchArrivalLandscape,arrivalGroundRoutes} from './assets/ranch-arrival-landscape.mjs?v=natural-ground-1';
+import {installRanchArrivalLandscape,arrivalGroundRoutes} from './assets/ranch-arrival-landscape.mjs?v=open-rise-1';
 import {createRanchBuilderArt} from './assets/ranch-builder-art.js?v=see-through-2';
 import {createRanchPaintedTimber} from './assets/ranch-painted-timber.mjs?v=fixed-painted-boards-1';
 import {createWorldFinish} from './assets/world-rendering.js?v=sun-and-air-4';
@@ -883,7 +884,7 @@ import {createTackCollection,cutTackAhead} from './assets/tack-collection-models
 import {createSlices} from './assets/work-slices.mjs?v=1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=safe-chat-2-proud-wings-1-spin-along-1-feast5-repairs-4-portraits-1-arrival-1-keep-1-one-fit-1-turns-1';
+import {FEATURES} from './assets/features/index.js?v=safe-chat-2-proud-wings-1-spin-along-1-feast5-repairs-4-portraits-1-arrival-1-tale-1-keep-1-one-fit-1-turns-1';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -1587,7 +1588,7 @@ const sHoof=(alt,surface='soil',strength=1,delay=0)=>{
 };
 const sNeigh=()=>{beep(700,250,0.35,'sawtooth',0.05);beep(900,300,0.3,'sawtooth',0.035,0.05);};
 $('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';syncSave(s=>{s.muted=muted;});};
-G.audio={vol:()=>SFX_VOL,setVol(v){SFX_VOL=Math.max(0,Math.min(1,+v||0));},muted:()=>muted,setMuted(m){muted=!!m;$('muteBtn').textContent=muted?'🔇':'🔊';syncSave(s=>{s.muted=muted;});}};   // the settings screen (account-economy) drives sound through this
+G.audio={ctx:()=>AC,vol:()=>SFX_VOL,setVol(v){SFX_VOL=Math.max(0,Math.min(1,+v||0));},muted:()=>muted,setMuted(m){muted=!!m;$('muteBtn').textContent=muted?'🔇':'🔊';syncSave(s=>{s.muted=muted;});}};   // the settings screen (account-economy) drives sound through this
 /* The level loop, on its own so rewards and packages can level any horse in a save. */
 function applyXp(s,h,n){
  const r={leveled:false,levels:0,lvl:h.level||1,grew:false,n};
@@ -4724,6 +4725,7 @@ for(const name of ['oak','birch','blossom','pine','snowpine','bush','flowerbush'
  if(ci>=0)colliders.splice(ci,1);FOLIAGE[name].splice(i,1);
 }
 const PROP_SRC={};
+clearTaleGlades(FOLIAGE,colliders);   // the glades of the foal's tale stay open
 const desertArt=createDesertArt({THREE});
 function placeDesertCacti(name,list){
  const kind=name==='cactus'?'saguaro':'barrel';
@@ -5223,7 +5225,7 @@ for(let g=0;g<8;g++){
  for(let k=0;k<6;k++){
   const x=gx+(Math.random()-0.5)*22,z=gz+(Math.random()-0.5)*22;
   if((Math.abs(x)<30&&Math.abs(z)<26)||inCoyote(x,z)||inSnow(x,z))continue;
-  if(Math.abs(z-riverZ(x))<10)continue;
+  if(Math.abs(z-riverZ(x))<10||taleGlade(x,z,1.5))continue;
   cheapTree(x,z,0.9+Math.random()*0.8);
  }
 }
@@ -11087,6 +11089,7 @@ function sellHorse3(idx){
   if(sv.horses.length<=1){msg='You cannot sell your only horse.';return;}
   if(idx===rideIdx){msg='Get off first — you are riding '+h.name+'.';return;}
   if(h.foal){msg=h.name+' is still a foal.';return;}
+  if(h.taleFoal){msg='She is family. She is not for sale.';return;}
   got=marketOffer(h);
   sv.horses.splice(idx,1);
   sv.coins+=got; sv.stats=sv.stats||{}; sv.stats.earned=(sv.stats.earned||0)+got; logEarn(sv,got);
@@ -15378,7 +15381,7 @@ function installFeatures(){
       ride through them — so this is the only list that says where they are. */
    forestPoints},
   net:{SOCIAL,net,remotes,lbData,myName,isFriend,publish:netPublish,subscribe:netSubscribe,sendChat:netSendChat,onMessage:netOnMessage,publishMyBoards,openProfile,chatMsg,showBubble,netConnect,topic:netTopic,subs:NET_SUBS,publicName,isPublicName,suggestName,nameForOthers,words:SAFE_WORDS,refreshBlocked:()=>blockedBook.read()},
-  time:{seasonNow,passSeason,seasonByNumber:n=>seasonByNumber(n,SOUTH),south:()=>SOUTH,setSouth(on){SOUTH=!!on;},turnRow:seasonRoll,payPassRows,weekKey,isoWeekKey,dateKey,marketDay,calMonth,dayT:()=>dayT},
+  time:{seasonNow,passSeason,seasonByNumber:n=>seasonByNumber(n,SOUTH),south:()=>SOUTH,setSouth(on){SOUTH=!!on;},turnRow:seasonRoll,payPassRows,weekKey,isoWeekKey,dateKey,marketDay,calMonth,dayT:()=>dayT,setDay:v=>window._setDay(v),setSky:(mode,sec)=>{weather.mode=mode;weather.timer=sec;rain.visible=mode==='rain';rainbow.visible=mode==='rainbow';},skyNow:()=>weather.mode},
   roundup:{isActive:()=>ROUND.on,start:startRoundup,cancel:()=>endRoundup(true),retrySave:retryRoundupSave,pending:()=>ROUND.pending?.proof||null,state:roundupState,shared:{start:startSharedRoundup,state:sharedRoundupState,setStartupWaiting:setSharedRoundupStartupWaiting,setRiders:setSharedRoundupRiders,applySnapshot:applySharedRoundupSnapshot,stop:stopSharedRoundup}},
   course:{get:()=>course,drillActive:()=>DRILL.on||!!DRILL.pending,drillState,cancelDrill,riddenGait:()=>gaitName(Math.abs(player.speed)),arrow,startCourse,cancelCourse,finishCourse,finishDressage,awardRibbons,judgeJump,weeklyFeatured,startDressage,startDrill,retryDrillSave,startRoundup,ARENA_LETTERS,DRESSAGE_TESTS,eventPar,kinds:COURSE_KINDS,styleGates,ROUTE_REV,routeRev:routeRevOf,boardKey},
   ui:{canAnnounce(){const s=freshSave();return s?.story?.era===2&&(s.racing?.races>0||s.totalRaces>0)&&!$('load')&&!document.body.classList.contains('se-screen-open')&&!G.dialogue?.active&&!course;},panel:uiPanel,open:uiOpen,toggle:uiToggle,rerender:uiRender,panels:PANEL_IDS,defs:PANEL_DEFS,

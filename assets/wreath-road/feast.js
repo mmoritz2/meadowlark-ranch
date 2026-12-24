@@ -77,7 +77,7 @@ export async function openFeast({G,lights,gifts,season}){
  const ui=createFeastUI({onHang:hangNow,onStop:()=>endRide(),stopLabel:WORDS.stop});
  const ride={on:false,dusk:0,quiet:0};let near=null,film=null,filmModule=null;
  const busy=()=>!!(G.input?.blocked?.()||G.photoPause||G.cam?.isFree?.()||document.hidden||film?.running);
- const otherRide=()=>!!(G.course?.get?.()||G.course?.drillActive?.()||G.roundup?.isActive?.()||G.trail?.ride||P.flying||(P.y||0)>1.2||G.worldPkg?.vehicle?.());
+ const otherRide=()=>!!(G.course?.get?.()||G.course?.drillActive?.()||G.roundup?.isActive?.()||G.trail?.ride||P.flying||(P.y||0)>1.2||G.worldPkg?.vehicle?.()||G.foalTale?.busy);
  const now=()=>R.currentStretch(rec,stretches),state=()=>R.rideState({on:ride.on,film:film?.running,blocked:busy(),flying:P.flying,other:otherRide()});
  let hungAt=-9;const justHung=held=>{const yes=clock-hungAt<R.PRESS_REST;if(yes&&held)hungAt=clock;return yes;};
  function startRide(){if(film?.running)return;ride.on=true;ride.quiet=0;dirty=true;callHerd();}

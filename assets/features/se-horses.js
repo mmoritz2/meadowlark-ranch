@@ -296,6 +296,7 @@ export function install(G){
   if(coat)o+='<div class="shs-coat"><b>'+esc(coat.title)+'</b>'+(coat.line?'<span>'+esc(coat.line)+'</span>':'')+'<span class="sp"></span>'
    +coat.btns.map(c=>'<button class="se-cream" data-shs="coat:'+esc(c.id)+'"><i style="background:'+esc(c.bg||'#8a5a2b')+';border-color:'+esc(c.bd||'#fff')+'"></i>'+esc(c.label)+'</button>').join('')+'</div>';
   if(note)o+='<div class="shs-note" aria-live="polite">'+K.line('info','#f1ecff',2.2)+'<span>'+esc(note)+'</span></div>';
+  if(!q)o+=G.foalTale?.row()||'';   // the little one of the tale, while she still lives in the old stall
   if(!q){const fav=H.map((h,i)=>[h,i]).filter(x=>x[0].fav);
    if(fav.length)o+='<section class="shs-sec fav"><h2 class="shs-h">Favourites</h2><div class="shs-grid">'+fav.map(x=>card(x[0],x[1],s,ri)).join('')+'</div></section>';}
   const order=[]; for(const h of H)if(!order.includes(h.breed))order.push(h.breed);
