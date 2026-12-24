@@ -16,10 +16,10 @@ function game({fps=60,air=true,spin,motion,asks=false,speed=13,ground=()=>0,tree
  const hooks={},told=[],save={a11y:{motion:!!motion,...(spin===undefined?{}:{spin})},flags:{}},player={trick:null,y:high,flyAlt:high,speed,heading:.7,phase:0,flying:true,pos:new THREE.Vector3(3,0,-5),mesh:new THREE.Group(),rider:null};
  player.mesh.rotation.order='YXZ';const camera=new THREE.PerspectiveCamera(66,1.6,.1,5000),airMoves=createAirMoves(),RIG={nativeOwnEyes:true,nativeFantasy:{pair:air?[1,1]:null,...(dragon?{airborne:.98}:{})}};
  const W={groundH:ground,forestPoints:trees},G={camera,course:{},renderer:{domElement:{},xr:{isPresenting:vr}},cam:{isFree:()=>false},onFoot:{waterAt:(x,z)=>water==null?null:{surface:water}},on:(n,f)=>(hooks[n]=hooks[n]||[]).push(f),save:{fresh:()=>save,sync:f=>f(save),flag:(s,n)=>s.flags[n]?false:(s.flags[n]=1,true)}};
- const body={classList:{toggle(){}}},P={THREE,G,W,player,rig:()=>RIG,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),toast:m=>told.push(m),document:{body},addEventListener(){},globalThis:{matchMedia:()=>({matches:asks})},...F};
+ const body={classList:{toggle(){}}},P={THREE,G,W,player,rig:()=>RIG,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),toast:(m,next)=>{told.push(m);if(next)(told.first??=[]).push(m);},document:{body},addEventListener(){},globalThis:{matchMedia:()=>({matches:asks})},...F};
  const FP=new Function(...Object.keys(P),EYES+'\nreturn {FP,setFP,TURN,SPIN};')(...Object.values(P));
  const turn=new Function('player','G','RIG','airMoves','inVR','_airA','_airB','_airP','dt',TRICK);const A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3(),q=new THREE.Quaternion();
- const g={player,camera,save,told,FP,RIG,calm:{p:new THREE.Vector3(),q:new THREE.Quaternion()},steer:0,climb:0,t:0,
+ const g={player,camera,save,told,FP,RIG,G,hooks,calm:{p:new THREE.Vector3(),q:new THREE.Quaternion()},steer:0,climb:0,t:0,
   start(type,o={}){player.trick=air?makeAirTrick(type,{random:seeds(o.seed||77),dir:o.dir}):{type,t:0,dur:type==='spin'?.62:type==='flip'?.95:.55,dir:o.dir||1};},
   step(dt=1/fps){
    for(const f of hooks.ride)f({},dt);g.t+=dt;player.phase+=player.speed*dt*1.1;player.heading+=g.steer*dt;player.flyAlt=Math.max(0,Math.min(42,player.flyAlt+g.climb*16*dt));{const was=player.y;player.y+=(player.flyAlt-player.y)*Math.min(1,dt*2.4);if(player.trick?.air&&player.y<1.6)player.y=Math.max(player.y,Math.min(1.6,was+5*dt));}
@@ -27,7 +27,7 @@ function game({fps=60,air=true,spin,motion,asks=false,speed=13,ground=()=>0,tree
    const m=player.mesh;m.position.set(player.pos.x,ground(player.pos.x,player.pos.z)+player.y+airMoves.air.lift,player.pos.z);m.rotation.y=player.heading;
    m.rotation.x=(g.pitch=(g.pitch||0)+(g.climb*-.2-(g.pitch||0))*Math.min(1,dt*6));m.rotation.z=(g.bank=(g.bank||0)+(-g.steer*.25-(g.bank||0))*Math.min(1,dt*5));
    g.calm.p.copy(m.position);g.calm.q.copy(m.quaternion);turn(player,G,RIG,airMoves,vr,A,B,C,dt);
-   if(!vr)for(const f of hooks.camera)f({dt,sp:Math.abs(player.speed)});
+   if(!vr)if(!G.cam.isFree())for(const f of hooks.camera)f({dt,sp:Math.abs(player.speed)});
    camera.updateMatrixWorld(true);m.updateMatrixWorld(true);return g;
   },
   run(s,dt=1/fps){for(let i=0;i<Math.round(s/dt);i++)g.step(dt);return g;},
@@ -109,4 +109,36 @@ test('switched off, in a headset or with less motion asked for, everything is as
 test('the friendly line comes with the first turning trick of a save and never again',()=>{
  const g=game({});film(g,'roll');film(g,'flip');const lines=g.told.filter(m=>/Dizzy/.test(m));assert.equal(lines.length,1);g.FP.setFP(false);g.FP.setFP(true);film(g,'roll');assert.equal(g.told.filter(m=>/Dizzy/.test(m)).length,1);
  assert.equal(g.save.flags['seen-spin-along'],1);
+});
+test('the switch pressed in the middle of a trick: this one is flown to its end as it began, the next one asks again',()=>{
+ for(const fps of [60,30,12])for(const from of [true,false]){
+  const g=game({fps,spin:from}),same=film(game({fps,spin:from}),'roll',{dir:1,after:10});g.start('roll',{dir:1});let i=0,q=g.camera.quaternion.clone(),tips=0;
+  do{if(g.player.trick?.t>.5&&g.save.a11y.spin===from){g.save.a11y.spin=!from;for(const f of g.hooks.a11y)f(g.save.a11y);}g.step();tips=Math.max(tips,level(g.up()));const t=q.angleTo(g.camera.quaternion)*DEG;assert.ok(Math.abs(t-same[i].turned)<1e-6,'frame '+i+' turns '+t.toFixed(2)+' instead of '+same[i].turned.toFixed(2));q.copy(g.camera.quaternion);i++;}while(g.player.trick);
+  assert.equal(g.save.a11y.spin,!from);assert.equal(tips>90,from);const next=film(g,'roll',{dir:1});assert.equal(Math.max(...next.map(f=>level(f.up)))>90,!from,'the next trick');
+ }
+});
+test('photo mode in the middle of a trick begins outside, with the whole animal and its rider in the picture',()=>{
+ for(const type of ['roll','flip','spin'])for(const at of [.35,.55,.7,.95]){
+  const g=game({}),pos=new THREE.Vector3(),d=new THREE.Vector3();g.player.rider={g:{visible:true}};g.step();assert.equal(g.player.rider.g.visible,false);assert.equal(g.G.course.watchFrom(pos,d),false,'in ordinary flight it begins as ever');
+  g.start(type);while(g.player.trick.t<at)g.step();assert.equal(g.G.course.watchFrom(pos,d),true);assert.equal(g.player.rider.g.visible,true);
+  const far=pos.distanceTo(d);assert.ok(far>5&&far<7,'as near as '+far.toFixed(1)+' m');assert.ok(pos.y>d.y+1);const look=d.clone().sub(pos).normalize(),ahead=new THREE.Vector3(Math.sin(g.player.heading),0,Math.cos(g.player.heading));assert.ok(look.dot(ahead)>.6,'from behind');
+  // it goes on turning about its middle, in front of the camera that stands still
+  g.G.cam.isFree=()=>true;const mid=()=>new THREE.Vector3(0,1.28,0).applyMatrix4(g.player.mesh.matrixWorld).sub(new THREE.Vector3(0,1.28,0).applyQuaternion(g.calm.q).add(g.calm.p)).length();while(g.player.trick){g.step();assert.ok(mid()<1e-6,'its middle wanders '+mid().toFixed(2));}
+  assert.equal(g.player.rider.g.visible,true);g.G.cam.isFree=()=>false;g.run(.5);assert.equal(g.player.rider.g.visible,false,'back in first person');assert.ok(level(g.up())<3.2);assert.equal(g.G.course.watched(g.player.mesh),null);
+ }
+});
+test('the friendly line goes in front of the messages that wait',()=>{
+ const g=game({});film(g,'roll');assert.equal(g.told.first.length,1);assert.match(g.told.first[0],/Dizzy/);
+ const shown=[],timers=[],P={document:{createElement:()=>({classList:{add(){}},remove(){}})},$:()=>({replaceChildren:t=>shown.push(t.textContent)}),setTimeout:f=>timers.push(f),window:{}};
+ const toast=new Function(...Object.keys(P),cut(read('ranch3d.html'),'const toastQueue=[]','/* ================= tiny sounds')+'\nreturn toast;')(...Object.values(P));
+ for(const m of ['one','two','three'])toast(m);toast('dizzy',true);for(let i=0;i<20&&timers.length;i++)timers.shift()();assert.deepEqual(shown,['one','dizzy','two','three']);
+});
+test('the mirror picture in the water fades out before the view outruns it, and comes back softly',()=>{
+ const camera=new THREE.PerspectiveCamera();const make=()=>new Function('camera','let away=0,seenAt=0;'+cut(read('assets/water-reflections.js'),'  function fadeAway','  return {\n    state')+'return fadeAway;')(camera);
+ for(const [axis,type] of [[[0,0,1],'roll'],[[1,0,0],'flip'],[[0,1,0],'spin']]){
+  const fade=make(),level=new THREE.Quaternion().setFromEuler(new THREE.Euler(.1,.7,0)),moves=createAirMoves(),trick=makeAirTrick(type,{random:seeds(77)});let now=0,last=0,behind=0,most=0;const past=[];
+  assert.equal(fade(now),0);do{trick.t+=1/60;now+=1000/60;moves.step(1/60,{trick,flying:true,altitudeM:20});camera.userData.level=level;camera.quaternion.setFromAxisAngle(new THREE.Vector3(...axis),moves.air.angle+moves.air.swing).multiply(level);past.push(camera.quaternion.clone());
+   const a=fade(now),old=past[Math.max(0,past.length-5)];behind=Math.max(behind,old.angleTo(camera.quaternion)*DEG*(1-a));if(a<last)most=Math.max(most,last-a);last=a;if(camera.quaternion.angleTo(level)*DEG>12)assert.equal(a,1);}while(trick.t<trick.dur);
+  assert.ok(behind<8,type+': a picture '+behind.toFixed(1)+' degrees behind');assert.ok(most<.06,'it comes back in a jump');camera.userData.level=null;for(let i=0;i<25;i++)fade(now+=1000/60);assert.equal(fade(now),0);
+ }
 });

@@ -210,7 +210,10 @@ export function install(G){
     turns it; base: where the camera would be then; shown: where it was put. In a headset nothing ever turns along. */
  const TURN=createFirstPersonTurn(),SPIN={a11y:null,lean:null,told:true,fresh:false,shown:false,calm:{p:new THREE.Vector3(),q:new THREE.Quaternion()},base:new THREE.Vector3(),at:new THREE.Vector3(),level:new THREE.Quaternion(),off:{x:0,y:0,z:0},eye:{x:0,y:0,z:0},pivot:new THREE.Vector3(),spot:new THREE.Vector3(),trees:[]};
  const asksCalm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- const spinsAlong=()=>wantsTurn(SPIN.a11y,!!asksCalm?.matches);
+ /* along: did she want it when this trick began? A switch pressed in the middle of one counts from the next on. outside: the
+    free camera was opened in a trick and watches from beside the animal (watchFrom). */
+ const HER={trick:null,along:false,outside:false};
+ const spinsAlong=()=>{if(HER.trick!==player.trick){HER.trick=player.trick;HER.along=wantsTurn(SPIN.a11y,!!asksCalm?.matches);}return HER.along;};
  G.on('a11y',a=>{SPIN.a11y=a;});
  G.on('ride',()=>{TURN.frame();SPIN.fresh=false;SPIN.lean=null;G.camera.userData.level=null;});
  /* Would the eye, swinging round the middle of the body, come into the ground, water, a wall, a roof or a tree before the trick
@@ -238,13 +241,24 @@ export function install(G){
   c.p.copy(mesh.position);c.q.copy(mesh.quaternion);SPIN.fresh=true;
   eyeAt(c.p,sc,0,mesh.rotation.z);const e=SPIN.eye;e.x=FP.eye.x+cos*o.x+sin*o.z-c.p.x;e.y=FP.eye.y+o.y-c.p.y;e.z=FP.eye.z-sin*o.x+cos*o.z-c.p.z;undone(c.q,e,e);
   const middle=FP_TURN.middle*sc,near=TURN.begin(trick,dt,()=>tightAhead(SPIN.pivot.set(0,middle,0).applyQuaternion(c.q).add(c.p),Math.hypot(e.x,e.y-middle,e.z)+FP_TURN.margin,Math.max(0,trick.dur-trick.t)));
-  if(first&&!SPIN.told){SPIN.told=true;let tell=false;G.save.sync(s=>{tell=G.save.flag(s,'seen-spin-along');});if(tell)toast('🎢 You spin along with every trick! Dizzy? Turn it off in ⚙️ Settings, ♿ Accessibility.');}
+  if(first&&!SPIN.told){SPIN.told=true;let tell=false;G.save.sync(s=>{tell=G.save.flag(s,'seen-spin-along');});if(tell)toast('🎢 You spin along with every trick! Dizzy? Turn it off in ⚙️ Settings, ♿ Accessibility.',true);}
   return pivot(near,middle,e,SPIN.pivot);
  };
  G.course.spinning=()=>SPIN.fresh;
+ /* The free camera (photo mode) opens while the view goes round: out of the turned eye it would see sky and no animal. So it
+    starts outside, behind the animal and a little to its side, with the rider in the saddle. from, at: filled in. */
+ G.course.watchFrom=(from,at)=>{
+  if(!FP.on||!SPIN.fresh)return false;
+  const sc=player.mesh.scale.y,a=player.heading+Math.PI+.6,arm=5.6*Math.max(1,sc*(rig()?.profile?.fitScale||1));
+  at.set(0,FP_TURN.middle*sc,0).applyQuaternion(SPIN.calm.q).add(SPIN.calm.p);
+  from.set(at.x+Math.sin(a)*arm,at.y+arm*.28,at.z+Math.cos(a)*arm);
+  HER.outside=true;if(player.rider?.g)player.rider.g.visible=true;return true;
+ };
+ /* And while it watches from there, the trick goes on about the middle of the body, as it always does seen from outside. */
+ G.course.watched=mesh=>HER.outside&&G.cam?.isFree?.()?pivot(0,FP_TURN.middle*mesh.scale.y,SPIN.eye,SPIN.pivot):null;
  function setFP(on){
   FP.on=!!on; document.body.classList.toggle('fpv',FP.on);
-  TURN.reset();SPIN.shown=false;if(FP.on){const s=G.save.fresh();SPIN.a11y=s?.a11y||null;SPIN.told=!!s?.flags?.['seen-spin-along'];}
+  TURN.reset();SPIN.shown=HER.outside=false;HER.trick=null;if(FP.on){const s=G.save.fresh();SPIN.a11y=s?.a11y||null;SPIN.told=!!s?.flags?.['seen-spin-along'];}
   if(!FP.on){ if(player.rider&&player.rider.g)player.rider.g.visible=true; FP.yaw=0; FP.pitch=0; }
   else toast('👁️ First person — T to go back');
  }
@@ -264,6 +278,7 @@ export function install(G){
  }
  G.on('camera',({dt,sp})=>{
   if(!FP.on||!player.mesh)return false;
+  HER.outside=false;
   const cam=G.camera, m=player.mesh, sc=m.scale.x||1, at=SPIN.fresh?SPIN.calm.p:m.position;
   if(player.rider&&player.rider.g&&player.rider.g.visible)player.rider.g.visible=false;
   const bob=Math.sin((player.phase||0)*2)*0.03*Math.min(1,sp/4)*TURN.bob(dt);
@@ -541,7 +556,7 @@ export function install(G){
   const ge=$('gaitEl'); if(ge&&!player.flying){ if(R.slide)ge.textContent='🛑'; else if(R.dashT>0)ge.textContent='🚀'; else if(R.sprinting)ge.textContent='⚡'; }
   const sw=$('stamWrap'); if(sw){ if(R.sprinting||R.dashT>0){sw.style.display='block';$('stamFill').style.width=Math.round(player.stam*100)+'%';} sw.classList.toggle('sprint',!!R.sprinting); if(R.inspFlash>0){R.inspFlash-=dt;sw.classList.add('insp');sw.style.display='block';}else sw.classList.remove('insp'); }
   if(flashT>0){flashT-=dt;if(flashT<=0)gradeFlash.classList.remove('on');}
-  if(FP.on&&player.rider&&player.rider.g&&player.rider.g.visible)player.rider.g.visible=false;
+  if(FP.on&&!HER.outside&&player.rider&&player.rider.g&&player.rider.g.visible)player.rider.g.visible=false;
  });
 
  /* ---------------------------------------------------------------- quests -------------- */

@@ -660,7 +660,7 @@ body.touch #stickZone{display:block}
   "./assets/features/world.js?v=earned-region-1-coyote-macroform-5-barleyfold-farm-wall-1-connected-landforms-1-loon-lake-4": "./assets/features/world.js?v=leather-plate-1-open-road-1",
   "./assets/features/world.js?v=hollowpeak-connected-runtime-1": "./assets/features/world.js?v=leather-plate-1-open-road-1",
   "./assets/features/world.js": "./assets/features/world.js?v=leather-plate-1-open-road-1",
-  "./assets/features/course-engine.js?v=programme-club-regroup-1": "./assets/features/course-engine.js?v=speed-pad-1-wings-in-view-2-dragon-horse-8-spin-along-1",
+  "./assets/features/course-engine.js?v=programme-club-regroup-1": "./assets/features/course-engine.js?v=speed-pad-1-wings-in-view-2-dragon-horse-8-spin-along-2",
   "./assets/features/course-guide.js?v=riding-foundation-1-formal-approach-resume-1-loon-lake-4": "./assets/features/course-guide.js?v=larkgate-1-dragon-horse-8",
   "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=sun-and-air-6",
   "./assets/features/look-grade.js?v=b20261001b": "./assets/features/look-grade.js?v=natural-print-3",
@@ -860,7 +860,7 @@ import {installRanchWorldDetails} from './assets/ranch-world-details.js?v=horse-
 import {installGroundStoneRenderView} from './assets/ground-stone-render-view.mjs?v=render-batches-2';
 import {installWorldPhotoscans} from './assets/world-photoscans.js?v=character-foundation99-20261021-fast1';
 import {installOchreArch} from './assets/ochre-static-arch.mjs?v=ochre-static-arch-1';
-import {createWaterReflections} from './assets/water-reflections.js?v=still-casters-1-fast2';
+import {createWaterReflections} from './assets/water-reflections.js?v=still-casters-1-fast2-spin-along-1';
 import {createRiderLibrary} from './assets/rider-model.js?v=riding-boots-1';
 import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.mjs?v=starter-tack-2';
 import {createTackCollection} from './assets/tack-collection-models.js?v=horse-surface-1';
@@ -1545,11 +1545,11 @@ function showNextToast(){
  activeToast=msg;t.className='toast';t.textContent=msg;$('toasts').replaceChildren(t);
  setTimeout(()=>{t.classList.add('out');setTimeout(()=>{t.remove();activeToast=null;showNextToast();},400);},Math.min(4800,1800+msg.length*20));
 }
-function toast(msg){
+function toast(msg,next=false){   // next: in front of those that wait
  msg=String(msg);
  {const NE=window.__noEmoji; if(NE&&NE.on&&/\S/.test(msg)&&!NE.clean(msg).trim())return;}   // a notice that was only emoji would be an empty pill with emoji off
  // Rewards are credited by their callers immediately; only their notices wait.
- if(msg!==activeToast&&!toastQueue.includes(msg)){toastQueue.push(msg);showNextToast();}
+ if(msg!==activeToast&&!toastQueue.includes(msg)){if(next===true)toastQueue.unshift(msg);else toastQueue.push(msg);showNextToast();}
  /* In a headset the DOM is not on screen at all, so every one of these — found a gem,
     clean jump, quest complete, a horse getting hungry — was silently lost. Mirror it onto
     a panel in the world. Defined later; guarded so early boot toasts do not throw. */
@@ -10508,8 +10508,9 @@ let freeCam=null;
 function toggleFreeCam(){
  if(renderer.xr.isPresenting)return;
  if(freeCam){freeCam=null;document.body.classList.remove('freecam');return;}
- const d=new THREE.Vector3(); camera.getWorldDirection(d);
- freeCam={pos:camera.position.clone(),yaw:Math.atan2(d.x,d.z),pitch:Math.asin(THREE.MathUtils.clamp(d.y,-1,1))};
+ const d=new THREE.Vector3(),pos=camera.position.clone(); camera.getWorldDirection(d);
+ if(G.course?.watchFrom?.(pos,d)){followCamera.resolve(camLook.copy(d),pos,pos);d.sub(pos).normalize();}   // out of a view that spins along: from behind the animal
+ freeCam={pos,yaw:Math.atan2(d.x,d.z),pitch:Math.asin(THREE.MathUtils.clamp(d.y,-1,1))};
  document.body.classList.add('freecam'); toast('📷 Free camera — C to come back');
 }
 function tickFreeCam(dt){
@@ -14240,7 +14241,7 @@ function tickWorld(stepSeconds){
  const tPrev=Number.isFinite(player.turnSm)?player.turnSm:0;
  player.turnSm=tPrev+(turn-tPrev)*Math.min(1,dt*5);
  player.mesh.rotation.z=mountedHorse?-mountedHorseBank({speed:player.speed,yawRate}):-player.turnSm*(player.flying&&!RIG.nativeLandingPose?0.4:Math.min(1,sp/8)*0.16);
- const eyesToo=player.trick?G.course.turnWithMe?.(player.mesh,player.trick,dt)||null:null;   // first person that turns along (course-engine): the point it all turns about
+ const eyesToo=player.trick?G.course.turnWithMe?.(player.mesh,player.trick,dt)||G.course.watched?.(player.mesh)||null:null;   // first person that turns along (course-engine): the point it all turns about
  if(player.trick?.air){const tr=player.trick,air=airMoves.air,ang=(air.angle+air.swing)*tr.dir,own=(RIG.nativeOwnEyes||inVR?0:1.28)*player.mesh.scale.y;
   // It turns round the middle of its own body, not round its hooves (seen through eyes that stay level the ground keeps still, as before).
   const about=eyesToo||_airP.set(0,own,0);_airA.copy(about).applyQuaternion(player.mesh.quaternion);
