@@ -5,7 +5,7 @@
  * and its number of triangles stay what they were. Every dragon has a list of its own for each wing and keeps it always.
  * Sizes are metres on the spread wing. How a metre lies on a panel is measured on the wing itself (`wingTears`), so the
  * lists stay right when the wing is given another shape. */
-import {leatherWingPose,leatherWingShape} from './leather-wings.js?v=dragon-horse-7';
+import {leatherWingPose,leatherWingShape} from './leather-wings.js?v=dragon-horse-8';
 export const TEAR={notch:0,hole:1,seam:2};
 export const TEAR_SLOTS=3,TEAR_PANELS=4,TEAR_ROWS=2*TEAR_PANELS*TEAR_SLOTS*3;       // two wings, four panels, three tears each, three rows of four numbers
 /* One tear: [kind, panel (0 the outermost, 3 beside the body), across (0 the panel's front bone, 1 the next one; on panel 3 the
@@ -98,16 +98,19 @@ export const TEAR_VERTEX='varying float vDhWing;\n',TEAR_SIDE='\n vDhWing=determ
     as much as drawing the wing once more, so the triangles round the tears are a mesh of their own under each wing, and all
     the rest is drawn as if there were no tears. Both use the same points; nothing is drawn twice. */
 export function tearParts(THREE,pair,{tears,material,shadow}){
- const made=new Map(),ours=new Set(),parts=pair.map(wing=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),material);m.name=wing.name+'Torn';m.castShadow=m.receiveShadow=true;m.customDepthMaterial=shadow;m.userData.sgn=wing.userData.sgn;m.userData.dragonWing=true;m.matrixAutoUpdate=false;wing.add(m);return m;});
- const share=(g,list)=>{const o=new THREE.BufferGeometry();for(const [k,a] of Object.entries(g.attributes))o.setAttribute(k,a);o.setIndex(new THREE.BufferAttribute(new g.index.array.constructor(list),1));o.boundingSphere=g.boundingSphere;o.boundingBox=g.boundingBox;ours.add(o);return o;};
+ const made=new Map(),ours=new Set(),cuts=new Map(),parts=pair.map(wing=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),material);m.name=wing.name+'Torn';m.castShadow=m.receiveShadow=true;m.customDepthMaterial=shadow;m.userData.sgn=wing.userData.sgn;m.userData.dragonWing=true;m.matrixAutoUpdate=false;wing.add(m);return m;});
+ const share=(g,index)=>{const o=new THREE.BufferGeometry();for(const [k,a] of Object.entries(g.attributes))o.setAttribute(k,a);o.setIndex(index);o.boundingSphere=g.boundingSphere;o.boundingBox=g.boundingBox;ours.add(o);return o;};
  function split(g,w){
-  const I=g.index.array,P=g.attributes.dhPart.array,whole=[],torn=[];
+  // In a trick one wing wears a second copy of its shape, built on the same list of parts: that is cut in two only once.
+  let both=cuts.get(g.attributes.dhPart);if(!both)cuts.set(g.attributes.dhPart,both=[]);const c=both[w]||(both[w]=cut(g,w));return {whole:share(g,c.whole),torn:share(g,c.torn)};}
+ function cut(g,w){
+  const I=g.index.array,P=g.attributes.dhPart.array,whole=[],torn=[],list=l=>new THREE.BufferAttribute(new I.constructor(l),1);
   for(let i=0;i<I.length;i+=3)(nearTear(tears,w,P,I[i],I[i+1],I[i+2])?torn:whole).push(I[i],I[i+1],I[i+2]);
-  return {whole:share(g,whole),torn:share(g,torn)};}
+  return {whole:list(whole),torn:list(torn)};}
  return {parts,
-  /** After the wing has taken another shape list (nearer or farther away): the same shape in its two parts. */
+  /** After the wing has taken another shape list (nearer or farther away, or in a trick its own a moment later): the same shape in its two parts. */
   follow(){pair.forEach((wing,w)=>{const g=wing.geometry;if(ours.has(g)||!g.index)return;let both=made.get(g);if(!both)made.set(g,both=[]);const s=both[w]||(both[w]=split(g,w));wing.geometry=s.whole;parts[w].geometry=s.torn;parts[w].visible=s.torn.index.count>0;});},
-  dispose(){for(const m of parts)m.removeFromParent();for(const g of ours)g.dispose();ours.clear();made.clear();}};
+  dispose(){for(const m of parts)m.removeFromParent();for(const g of ours)g.dispose();ours.clear();made.clear();cuts.clear();}};
 }
 /* Does this triangle come into the reach of a tear? The same reach as in dhRip, a hair wider. a, b, c: its corners in part (kind, along, side, panel). */
 export function nearTear(T,wing,part,a,b,c){
