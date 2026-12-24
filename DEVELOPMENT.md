@@ -309,6 +309,10 @@ minutes. The short version:
   `G.ui.shopTab/questTab/lbTab/buildTab`; extra rows in existing renderers from the section
   registries (`careSection`, `stableRow`, `eventCard`, `onlineSection`, …). Buttons carry
   `data-fx="name:arg"` and dispatch to `G.ui.action('name', fn)`.
+- **Lamps, fires and glows** come from `G.lampLight.lamp(color,intensity,distance,decay)`,
+  never from a light added to the scene. Every lit surface is compiled for an exact number
+  of lights; one more or less freezes the picture for seconds. `tools/test-lamp-light.mjs`
+  fails on a light made anywhere else.
 - **Save fields** come from `G.save.ensure(fn)` / `G.save.ensureHorse(fn)` (cheap `||`
   guards; they run on every read and write). `ensureCore` already provides the shared ones
   (`pid`, `dust`, `inbox`, `btok`, `tokens`, `doors`, `flags`, `mig`, `friends{}`, `rider`,

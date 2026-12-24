@@ -7309,7 +7309,9 @@ class Object3D extends EventDispatcher {
 		this.names = null;
 
 		// asleep: out of sight, set by world-render-batches; staleBelow: its parts are not placed yet.
+		// held: so far away that it moves less than a pixel until it is next placed.
 		this.asleep = false;
+		this.held = false;
 		this.staleBelow = false;
 		this.renderRecord = null;
 		this.renderView = null; // stand-in geometry/instances for camera passes
@@ -7825,6 +7827,8 @@ class Object3D extends EventDispatcher {
 	}
 
 	updateMatrixWorld( force ) {
+
+		if ( this.held === true && Object3D.restClock !== 0 && force !== true ) return;
 
 		// While the renderer refreshes a scene, a hidden branch is not drawn, so it is
 		// looked at every sixteenth frame. Version numbers bring it up to date on the
@@ -23007,7 +23011,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 		const visible = object.layers.test( camera.layers ) && ( cullState & 4 ) === 0 &&
 			( _casterPass === 0 || ( ( cullState & 16 ) !== 0 ) === ( _casterPass === 1 ) );
 
-		if ( visible && ( object.isMesh || object.isLine || object.isPoints ) ) {
+		if ( visible && ( object.isMesh || object.isLine || object.isPoints ) && object.geometry.drawRange.count !== 0 ) {
 
 			if ( ( object.castShadow || ( object.receiveShadow && type === VSMShadowMap ) ) && ( object.multiRange ? object.multiRange.select( 1, _frustum, camera ) : ( ! object.frustumCulled || _frustum.intersectsObject( object ) ) ) ) {
 
@@ -30224,7 +30228,7 @@ class WebGLRenderer {
 
 					}
 
-				} else if ( object.isMesh || object.isLine || object.isPoints ) {
+				} else if ( ( object.isMesh || object.isLine || object.isPoints ) && object.geometry.drawRange.count !== 0 ) { // an emptied mesh draws nothing
 
 					const view = object.renderView;
 
