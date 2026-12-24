@@ -43,8 +43,8 @@ function between(source,start,end){const a=source.indexOf(start),b=source.indexO
  delete physicalG.tackSummon;physicalContext.openSummon();check(!physical.innerHTML.includes('id="summonTack"'),'physical stall remains safe without tack summon feature');
  // Construct the real stall with inert scene objects, then use the real interaction loop.
  class SceneNode{constructor(){this.position={set(x,y,z){Object.assign(this,{x,y,z});}};this.rotation={};this.userData={};}add(){}traverse(){}}
- const collision=[],stallGame={tackSummon:{}},summonState={on:false},things=[],player={pos:{x:0,z:0},y:0,speed:0};let stallOpened=0;
- const world=vm.createContext({THREE:{Group:SceneNode,Mesh:SceneNode,PlaneGeometry:class{},MeshBasicMaterial:class{},PointLight:SceneNode},
+ const collision=[],stallGame={tackSummon:{},lampLight:{lamp:()=>new SceneNode()}},summonState={on:false},things=[],player={pos:{x:0,z:0},y:0,speed:0};let stallOpened=0;
+ const world=vm.createContext({THREE:{Group:SceneNode,Mesh:SceneNode,PlaneGeometry:class{},MeshBasicMaterial:class{}},
   ranchArchitecture:{buildOutbuilding:()=>{const shell=new SceneNode();shell.userData.architecture={suggestedLabelY:4};return shell;}},box:()=>new SceneNode(),plankBrownMat:{},
   groundH:()=>0,scene:new SceneNode(),colliders:collision,nameSprite:()=>new SceneNode(),followCamera:{register(){}},SUMMON:summonState,G:stallGame,
   things,player,nearThing:null,fishing:null,openSummon:()=>stallOpened++});
