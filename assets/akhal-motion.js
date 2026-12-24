@@ -1,5 +1,5 @@
-/* The movements of the Akhal-Teke body: all our own, made by tools/akhal/motion_make.py (models/akhal/ATTRIBUTION.md says
- * where each one comes from) and read here from one small file.
+/* The movements of the Akhal-Teke body, made by tools/akhal/motion_make.py (models/akhal/ATTRIBUTION.md says what is ours
+ * and what was taken from the maker's own clips) and read here from one small file.
  *
  * A movement is stored as turns AWAY FROM the standing horse, so a horse with the same bones who carries himself another
  * way (akhal-proud.js) keeps his own carriage in every gait. The game's gait code gets ordinary clips; what is special is
