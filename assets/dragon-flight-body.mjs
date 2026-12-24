@@ -25,8 +25,8 @@ export const AIR_LEGS=Object.freeze({
  swim:{phase:[.10,.54,.32,.76],size:[.35,.46],pace:.31,even:.9},
  // One leg by itself: stretched out, or drawn up.
  reach:{fore:[58,-7,58,40,6],hind:[-8,-58,-32,-70]},draw:{fore:[50,-36,46,-68,-108],hind:[37,-33,44,0]},
- // All four in: in a trick, and what the hind legs do instead in a dive, where they stream back under the belly.
- gather:{fore:[[53,-37,54,-66,-112],[48,-41,43,-74,-120]],hind:[[58,-64,73,11],[52,-71,61,-7]]},dive:{hind:[[24,-62,22,-32],[16,-67,10,-46]]},
+ // All four in: in a trick, and what the hind legs do instead in a dive, where they trail long and close together.
+ gather:{fore:[[53,-37,54,-66,-112],[48,-41,43,-74,-120]],hind:[[58,-64,73,11],[52,-71,61,-7]]},dive:{hind:[[4,-70,-34,-62],[-2,-74,-41,-69]]},
  // Coming down: forelegs reaching for the ground, hocks coming under.
  down:{fore:[[49,-15,28,6,-14],[45,-22,13,-20,-46]],hind:[[38,-24,30,6],[29,-32,14,-4]]},
  // How fast a bone follows (radians a second) and how much it swings past: the lower, the looser.
