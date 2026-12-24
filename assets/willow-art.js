@@ -1,5 +1,5 @@
 import {mergeGeometries} from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
-import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-1';
+import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-2';
 
 const random=initial=>{let seed=initial;return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};};
 

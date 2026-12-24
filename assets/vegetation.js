@@ -2,7 +2,7 @@
    Shared prototypes keep repeated plants inexpensive. Each plant is two meshes:
    bark and alpha-tested leaves. Shapes and texture artwork are original. */
 import { getFoliageTexture, tuneFoliage } from './world-art.js?v=world-cinematic-1';
-import {patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-1';
+import {patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-2';
 import {partitionStaticInstances} from './spatial-instances.js';
 import {applySaplingSnowShader} from './sapling-snow.mjs?v=nursery-snow-1';
 import {registerFrostpineSaplingBank} from './hollowpeak-frostpine-saplings.mjs?v=hollowpeak-owned-ecology-1';
@@ -38,7 +38,7 @@ function barkMaterial(THREE, birch) {
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
   texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;
   const m=new THREE.MeshStandardMaterial({map:texture,roughness:1,vertexColors:true,color:0xc4c3b7});
-  m.name=key;materials.set(key,m);return m;
+  m.name=key;seeThroughMaterial(m,patchSeeThroughWood);materials.set(key,m);return m;
 }
 
 function leafMaterial(THREE, species) {

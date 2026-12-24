@@ -17,7 +17,8 @@ import {installOuterCanopyShade} from './outer-canopy-shade.mjs?v=outer-canopy-s
 import {installOuterRockClusters} from './outer-rock-clusters.mjs?v=outer-rock-clusters-3';
 import {applyIslandLeafSurfaces} from './island-leaf-surfaces.mjs?v=island-leaf-surfaces-1';
 import {patchLeafCameraClearance} from './leaf-camera-clearance.mjs?v=leaf-camera-clearance-1';
-import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-1';
+import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-2';
+import {markBranchPieces} from './branch-pieces.mjs?v=branch-pieces-1';
 import {patchSummerLeafPigment,isSummerLeafMaterial} from './summer-leaf-pigment.mjs?v=summer-leaf-pigment-1';
 import {SETTLEMENT_WOODLAND_BELTS,SETTLEMENT_WOODLAND_MAX,terrainAwareWoodEnvelope,settlementWoodlandCandidates,settlementWoodlandPlants} from './settlement-woodland.mjs?v=settlement-woodland-1';
 import {coyoteCoverDryWeight} from './biome-weights.mjs?v=dry-foothills-1';
@@ -201,6 +202,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     depth.onBeforeCompile=deform;depth.customProgramCacheKey=()=> 'photoscan-foliage-depth-v1';
     mat.userData.scanDepth=depth;
   }
+  const thinWood=/branches|^pine_tree_01_bark$/; // the limbs of the tall pine are called bark
   async function load(id){
     if(loaded.has(id))return loaded.get(id);
     const asset=await loader.loadAsync('./assets/models/world/realism/'+id+'.glb'+(id==='upright_broadleaf_01'?'?v=full-crown-2':''));
@@ -216,7 +218,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       if(id==='pine_tree_01'&&/twig/.test(mat.name))mat.color.setRGB(1.7,2.1,1.5);
       mat.userData.hasCanopyShade=!!canopyShade&&/leaves/.test(mat.name);
       configureMaterial(mat,/leaves|twig/.test(mat.name));
-      if(/tree|sapling|broadleaf/.test(id)&&!/dead_tree/.test(id)&&!/leaves|twig/.test(mat.name))seeThroughMaterial(mat,patchSeeThroughWood,{thin:/branches/.test(mat.name)});
+      if(/tree|sapling|broadleaf/.test(id)&&!/dead_tree/.test(id)&&!/leaves|twig/.test(mat.name))seeThroughMaterial(mat,patchSeeThroughWood,{thin:thinWood.test(mat.name)});
       if(id==='rock_moss_set_01')seeThroughMaterial(mat,patchSeeThroughWood); // a boulder between the eye and the rider lets go as a trunk does
       if(id==='pine_tree_01'&&mat.name==='pine_tree_01_twig'){
         applyPineSprayCutout(mat);applyPineSprayCutout(mat.userData.scanDepth);
@@ -262,6 +264,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       ['jacaranda_tree',-1,woodland,'woodland-broadleaf']];
     const variants=specs.map(([id,variant,root,key])=>{
       const parts=pieces(root,variant>=0),bounds=new THREE.Box3();parts.forEach(p=>bounds.union(p.bounds));
+      for(const p of parts)if(thinWood.test(p.mat.name))(state.branchPieces??={})[key+' | '+p.mat.name]=markBranchPieces(THREE,p.geo,{height:bounds.max.y-bounds.min.y});
       const meta=catalog.trees.find(t=>t.id===id&&t.variant===variant);
       if(!meta)throw Error('Missing tree view metadata: '+id);
       const triangles=parts.reduce((n,p)=>n+(p.geo.index?.count||p.geo.attributes.position.count)/3,0);
