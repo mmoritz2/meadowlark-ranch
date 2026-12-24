@@ -6,7 +6,7 @@
  * that a clip is looked up here when it is played: each gait is mixed from a slow and a fast stride by the speed he really
  * goes, so that the hooves stand still on the ground; walking and turning on the spot flow into each other; and his eyes
  * blink and his ears play whatever he does. Metres, +Z forward, +Y up, left = +X. */
-export const AKHAL_MOVES='./models/akhal/motion.bin',AKHAL_MOVES_BUILD='2';
+export const AKHAL_MOVES='./models/akhal/motion.bin',AKHAL_MOVES_BUILD='3';
 let moves=null,coming=null;
 export function readAkhalMoves(bytes){
  const n=new DataView(bytes).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,n))),data=new Int16Array(bytes,4+n),clips={};

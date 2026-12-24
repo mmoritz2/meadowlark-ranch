@@ -182,16 +182,16 @@ class Paw(Act):
 
 
 class Bow(Act):
-    """a curtsy: one foreleg stretched ahead, the other bent under him, the neck round"""
+    """a curtsy: one foreleg stretched ahead, the other one standing bent under his chest, the neck round, the nose to the chest"""
     seconds = 4.4; frames = 62
 
     def make(self):
         T = self.seconds; low, up = 2.05, 2.85; self.pitch = Track((0, 0), (.9, 0), (low, -12.5), (up, -12.5), (3.65, 0), (T, 0), blur=.10); self.up = Track((0, 0), (.9, -.01), (low, -.125), (up, -.125), (3.65, -.01), (T, 0), blur=.10); self.ahead = Track((0, 0), (.5, -.035), (1.0, -.03), (low, -.075), (up, -.075), (3.65, -.03), (4.1, -.02), (T, 0), blur=.10); self.sling = Track((0, 0), (.9, 0), (low, .03), (up, .03), (3.65, 0), (T, 0), blur=.1)
-        self.neck = Track((0, 61), (.8, 57), (low, 22), (up, 24), (3.7, 58), (T, 61), blur=.12); self.face = Track((0, 42.5), (.8, 36), (low, -6), (up, -4), (3.7, 38), (T, 42.5), blur=.12); self.side = Track((0, 0), (.4, -.03), (.85, .02), (low, .015), (up, .015), (3.6, .02), (3.95, -.03), (T, 0), blur=.08); self.ears = {s: Track((0, 0), (1.5, 5), (3.2, 5), (T, 0)) for s in 'LR'}
+        self.neck = Track((0, 61), (.8, 57), (low, 30), (up, 31), (3.7, 58), (T, 61), blur=.12); self.face = Track((0, 42.5), (.8, 36), (low, -24), (up, -22), (3.7, 38), (T, 42.5), blur=.12); self.side = Track((0, 0), (.4, -.03), (.85, .02), (low, .015), (up, .015), (3.6, .02), (3.95, -.03), (T, 0), blur=.08); self.ears = {s: Track((0, 0), (1.5, 22), (3.2, 22), (T, 0), blur=.1) for s in 'LR'}
         self.blade = {'FL': Track((0, 0), (.4, -3), (.8, 9), (low, 13), (up, 13), (3.6, 9), (4.1, -1), (T, 0), blur=.08), 'FR': Track((0, 0), (.9, -2), (1.3, -5), (low, -8), (up, -8), (3.5, -4), (T, 0), blur=.08)}
-        tip = Track((1.18, 26), (low, 74), (up, 74), (3.36, 26), blur=.08); bend = Track((1.18, 14), (low, 78), (up, 78), (3.36, 14), blur=.08)
+        tip = Track((1.18, 14), (low, 10), (up, 10), (3.36, 14), blur=.08); bend = Track((1.18, 10), (low, 62), (up, 62), (3.36, 10), blur=.08)
         self.legs['FL'] = [Stand(-9, .36, off=.14, most=26), (.56, [16, 44, -10, -44, -56]), Stand(.84, 3.70, z=.40, off=.14, most=22), (3.88, [10, 36, -14, -50, -62]), Stand(4.10, 99)]
-        self.legs['FR'] = [Stand(-9, .92, off=.14, most=26), (1.05, [0, 14, -18, -40, -50]), Stand(1.18, 3.36, z=-.10, tip=tip, bend=bend), (3.50, [2, 20, -14, -40, -50]), Stand(3.66, 99)]
+        self.legs['FR'] = [Stand(-9, .92, off=.14, most=26), (1.05, [0, 14, -18, -40, -50]), Stand(1.18, 3.36, z=-.07, tip=tip, bend=bend), (3.50, [2, 20, -14, -40, -50]), Stand(3.66, 99)]
 
 
 class Kick(Act):
@@ -200,7 +200,7 @@ class Kick(Act):
 
     def make(self):
         T = self.seconds; self.pitch = Track((0, 0), (.34, 1.5), (.60, -9), (.88, -25), (1.08, -23), (1.36, -5), (1.55, 1), (1.9, 0), (T, 0), blur=.045); self.up = Track((0, 0), (.36, -.05), (.62, -.02), (.9, -.03), (1.36, -.045), (1.55, -.05), (1.95, 0), (T, 0), blur=.05); self.ahead = Track((0, 0), (.36, -.02), (.7, .03), (1.0, .04), (1.5, .01), (2.0, 0), (T, 0), blur=.06); self.tuck = Track((0, 0), (.36, 6), (.62, 4), (.9, -7), (1.3, 4), (1.6, 3), (2.0, 0), (T, 0), blur=.05); self.sling = Track((0, 0), (.4, 0), (.8, .03), (1.2, .02), (1.7, 0), (T, 0), blur=.06)
-        self.neck = Track((0, 61), (.35, 54), (.62, 36), (.92, 18), (1.15, 26), (1.6, 56), (2.0, 63), (T, 61), blur=.06); self.face = Track((0, 42.5), (.35, 34), (.9, 20), (1.2, 26), (1.7, 42), (T, 42.5), blur=.06); self.ears = {s: Track((0, 0), (.3, 16), (1.2, 18), (1.8, 0), (T, 0)) for s in 'LR'}; self.blade = {f: Track((0, 0), (.5, -2), (.9, -5), (1.3, -2), (1.8, 0), (T, 0), blur=.06) for f in ('FL', 'FR')}
+        self.neck = Track((0, 61), (.35, 54), (.62, 36), (.92, 18), (1.15, 26), (1.6, 56), (2.0, 63), (T, 61), blur=.06); self.face = Track((0, 42.5), (.35, 34), (.9, 20), (1.2, 26), (1.7, 42), (T, 42.5), blur=.06); self.ears = {s: Track((0, 0), (.32, 88), (1.45, 94), (2.05, 10), (T, 0), blur=.06) for s in 'LR'}; self.blade = {f: Track((0, 0), (.5, -2), (.9, -5), (1.3, -2), (1.8, 0), (T, 0), blur=.06) for f in ('FL', 'FR')}
         for f, d in (('HL', 0.), ('HR', .03)): self.legs[f] = [Stand(-9, .60 + d, off=.12, most=44), (.74 + d, [8, -58, 6, -62, -80]), (.90 + d, [-46, -46, -40, -66, -78]), (1.0 + d, [-54, -30, -50, -72, -84]), (1.16 + d, [-20, -52, -20, -60, -72]), (1.30 + d, [2, -32, 2, -30, -38]), Stand(1.44 + d, 99)]
 
 
