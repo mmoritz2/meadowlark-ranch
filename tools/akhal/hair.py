@@ -98,16 +98,16 @@ def _ribbons(o, skin, L, flat, width, strip, W, role, rank, r, cols, bow, hang, 
     for j in range(n): o.add(L[j], nn[j], width[j], strip[j], W[j], hang[j], role, rank[j], cols[j], bow, flip=bool(r.integers(2)))
 
 
-def mane(o, skin, crest, bones, r, main=1, locks=260, other=.27, long=.86, wave=.020, pitch=.19, thick=.040):
+def mane(o, skin, crest, bones, r, main=1, locks=260, other=.27, long=.86, wave=.021, pitch=.235, thick=.040):
     """long and thick, two thirds and more of it on the side `main` (+1 = his left), some strands on the other"""
     n = locks; far = int(round(n * other)); side = np.r_[np.full(n - far, main), np.full(far, -main)]; s = np.r_[even(n - far, r), even(far, r)]; layer = np.r_[(np.arange(n - far) * .6180339887) % 1, (np.arange(far) * .6180339887 + .3) % 1]; q, t, up = crest.at(s); small = side != main
-    # the parting: a lock begins on the far side of the ridge and crosses over it, the under coat nearest to its own side
-    root = q + np.stack([-side * (.024 * (1 - layer) - .004), np.full(n, .02), np.zeros(n)], 1); b, nn, _ = skin.at(root); soft = ease(s / .16); root = b - nn * .005
+    # the parting: a lock begins on the far side of the ridge and crosses over it, the upper hair from farthest over, so that no line of skin is open
+    root = q + np.stack([-side * np.where(small, .010 * layer - .004, .022 * layer + .002), np.full(n, .02), np.zeros(n)], 1); b, nn, _ = skin.at(root); soft = ease(s / .16); root = b - nn * .005
     hank = np.zeros(n, int); beat, reach = [], []
     for sg, c in ((main, 15), (-main, 8)):
         k = np.flatnonzero(side == sg); m = (np.arange(c) + .5 + r.uniform(-.34, .34, c)) / c; hank[k] = np.abs(s[k][:, None] - m).argmin(1) + len(beat); beat += list(r.uniform(0, 2 * np.pi, c)); reach += list(r.uniform(.80, 1.08, c))
     beat, reach = np.array(beat), np.array(reach); length = long * np.interp(s, [0, .10, .30, .60, .85, 1], [.42, .66, .92, 1.0, .94, .80]) * reach[hank] * r.uniform(.84, 1.05, n) * np.where(small, .72, 1.) * (.86 + .14 * layer)
-    first = up * (.55 * r.uniform(.5, 1, n) * (.35 + .65 * soft))[:, None] + np.stack([side * 1.0, np.zeros(n), np.zeros(n)], 1) + t * r.normal(-.10, .12, n)[:, None]; rows = 20; gap = .004 + layer * thick * (.55 + .45 * soft) * np.where(small, .55, 1.)
+    first = up * (.55 * r.uniform(.5, 1, n) * (.35 + .65 * soft))[:, None] + np.stack([side * 1.0, np.zeros(n), np.zeros(n)], 1) + t * r.normal(-.10, .12, n)[:, None]; rows = 24; gap = .004 + layer * thick * (.55 + .45 * soft) * np.where(small, .55, 1.)
     sweep = np.stack([side * .10, np.zeros(n), np.interp(s, [0, .3, .7, 1], [.16, .20, .16, .02]) + r.normal(0, .05, n)], 1); stop = .50 + .10 * r.uniform(size=n) * ease(s / .4)
     def guide(p, k): p = p.copy(); p[:, 2] = np.maximum(p[:, 2], np.minimum(stop, root[:, 2])); return p       # nothing reaches back under the saddle
     L = calm(fall(skin, root, first, length, rows, gap, sweep, guide=guide), 2); u = np.linspace(0, 1, rows); d = u[None] * length[:, None]
@@ -115,7 +115,7 @@ def mane(o, skin, crest, bones, r, main=1, locks=260, other=.27, long=.86, wave=
     for b in np.unique(hank):
         k = hank == b; e = unit(t[k].mean(0)); a = (L[k] * e).sum(2); L[k] += e * (((a.mean(0) - a) * (.42 * ease((u - .12) / .8))[None] * r.uniform(.5, 1.15, (k.sum(), 1))))[..., None]
     grow = np.clip(u * 3.2, 0, 1)[None]; phase = beat[hank][:, None] + r.uniform(-.55, .55, n)[:, None]; amp = wave * r.uniform(.65, 1.3, n)[:, None] * np.where(small, .8, 1.)[:, None]
-    L += t[:, None] * (amp * grow * np.sin(2 * np.pi * d / (pitch * r.uniform(.88, 1.14, n)[:, None]) + phase) + .0045 * grow * np.sin(2 * np.pi * d / .061 + 5 * phase))[..., None]; out = np.stack([side, side * 0, side * 0], 1)[:, None]; L += out * (.009 * grow * (1 + np.sin(2 * np.pi * d / (pitch * 1.07) + phase + 1.6)) * (.4 + .6 * layer[:, None]))[..., None]
+    L += t[:, None] * (amp * grow * np.sin(2 * np.pi * d / (pitch * r.uniform(.88, 1.14, n)[:, None]) + phase) + .0040 * grow * np.sin(2 * np.pi * d / (pitch * .52) + 5 * phase))[..., None]; out = np.stack([side, side * 0, side * 0], 1)[:, None]; L += out * (.009 * grow * (1 + np.sin(2 * np.pi * d / (pitch * 1.07) + phase + 1.6)) * (.4 + .6 * layer[:, None]))[..., None]
     L = crest.press(L, .017); L[:, 1:] = skin.push(L[:, 1:].reshape(-1, 3), np.repeat((.0025 + layer * .010)[:, None], rows - 1, 1).reshape(-1)).reshape(L[:, 1:].shape)
     own = skin.weights(root); lie = skin.weights(L.reshape(-1, 3)).reshape(n, rows, -1)
     for k_, name in enumerate(skin.names):             # where hair lies on the shoulder it goes with the neck and the chest, not with the leg
@@ -126,17 +126,27 @@ def mane(o, skin, crest, bones, r, main=1, locks=260, other=.27, long=.86, wave=
     _ribbons(o, skin, L, np.stack([side * .5, side * 0 + .12, side * 0], 1), wide[:, None] * ROOTED(u)[None], strip, W, MANE, (layer + small * .05) , r, cols, .07, hang)
 
 
+def ridge(o, skin, crest, bones, r, main=1, locks=84):
+    """the hair right on the ridge: it lies back along the line of the neck and then over to the side, and closes the parting"""
+    n = locks; s = np.r_[np.linspace(.86, 1, n // 4), even(n - n // 4, r) * .72 + .15]; q, t, up = crest.at(s); high = (np.arange(n) * .6180339887) % 1; side = np.where(np.arange(n) % 5 == 4, -main, main); x = r.uniform(-.013, .013, n); b, nn, _ = skin.at(q + np.stack([x, np.full(n, .02), np.zeros(n)], 1)); root = b - nn * .003; L = calm(fall(skin, root, -t + up * .08 + np.stack([side * (.30 + .40 * high), 0 * s, 0 * s], 1), .30 * r.uniform(.75, 1.15, n), 11, .003 + .006 * high, np.stack([side * .8, np.zeros(n), np.zeros(n)], 1), stiff=.66, guide=lambda p, k: np.stack([p[:, 0], p[:, 1], np.maximum(p[:, 2], .53)], 1)), 2); u = np.linspace(0, 1, 11)
+    L = crest.press(L, .014); L[:, 1:] = skin.push(L[:, 1:].reshape(-1, 3), np.repeat((.004 + .012 * high)[:, None], 10, 1).reshape(-1)).reshape(L[:, 1:].shape); W = skin.weights(L.reshape(-1, 3)).reshape(n, 11, -1)
+    for k_, name in enumerate(skin.names):
+        if any(w in name for w in ('scapula', 'humerus', 'pectoral', 'shoulder')): W[..., bones['DEF-spine_03']] += W[..., k_]; W[..., k_] = 0
+        if any(w in name for w in ('jaw', 'cheek', 'larynx', 'ear_')): W[..., bones['DEF-neck_05']] += W[..., k_]; W[..., k_] = 0
+    W = np.stack([gaussian_filter1d(w, 1., axis=0, mode='nearest') for w in W]); hang = .35 * ease((u - .3) / .7)[None] * np.ones((n, 1)); _ribbons(o, skin, L, np.stack([side * .25, side * 0 + .6, side * 0], 1), (.040 * r.uniform(.8, 1.2, n))[:, None] * np.interp(u, [0, .1, .4, .8, 1], [.6, .9, 1, .8, .5])[None], r.integers(1, 5, n), W, MANE, high * .3, r, np.full(n, 3), .10, hang)
+
+
 def forelock(o, skin, bones, frame, r, locks=46, long=.40):
     """from between the ears down the forehead, parted a little, never over an eye"""
-    poll, ahead, up, left, eyes = frame; n = locks; over = (np.arange(n) * .6180339887 + .2) % 1; u0 = r.permutation(2 * even(n, r) - 1); q = poll + ahead * (.020 - .055 * over)[:, None] + left * (u0 * .026)[:, None] + up * .03; b, nn, _ = skin.at(q); root = b - nn * .006
-    bunch = np.array([-.85, -.45, -.08, .30, .72]); near = np.abs(u0[:, None] - bunch).argmin(1); length = long * np.array([.70, .95, 1.05, .98, .72])[near] * r.uniform(.72, 1.06, n) * (.8 + .2 * over); rows = 13; first = ahead * 1.0 + up * (.04 + .10 * over)[:, None] + left * (u0 * .30)[:, None]; g = .004 + over * .015
+    poll, ahead, up, left, eyes = frame; n = locks; over = (np.arange(n) * .6180339887 + .2) % 1; u0 = r.permutation(2 * even(n, r) - 1); q = poll + ahead * (.022 - .040 * over)[:, None] + left * (u0 * .026)[:, None] + up * .03; b, nn, _ = skin.at(q); root = b - nn * .006
+    bunch = np.array([-.85, -.45, -.08, .30, .72]); near = np.abs(u0[:, None] - bunch).argmin(1); length = long * np.array([.70, .95, 1.05, .98, .72])[near] * r.uniform(.72, 1.06, n) * (.8 + .2 * over); rows = 13; first = ahead * 1.0 + up * (.02 * over)[:, None] + left * (u0 * .30)[:, None]; g = .003 + over * .012
     room = r.uniform(.8, 1.2, n)
     def guide(p, k):
         a = (p - poll) @ ahead; x = (p - poll) @ left; most = np.interp(a, [.02, .07, .12, .2], [.030, .040, .070, .080]) * room; return p + left * (most * np.tanh(x / most) - x)[:, None]
     L = calm(fall(skin, root, first, length, rows, g, left * (u0 * .14)[:, None] + up * -.55 + ahead * -.10, stiff=.45, guide=guide), 2); u = np.linspace(0, 1, rows)
     for b_ in range(5):
         k = near == b_; c = L[k].mean(0) if k.any() else 0; L[k] += (c - L[k]) * np.array([1, .1, .1]) * (.55 * ease((u - .2) / .8))[None, :, None]
-    d = u[None] * length[:, None]; ph = bunch[near][:, None] * 6 + r.uniform(-.5, .5, n)[:, None]; L += left * ((.010 * np.clip(u * 3, 0, 1))[None] * np.sin(2 * np.pi * d / .15 + ph) + .003 * np.sin(2 * np.pi * d / .055 + 3 * ph) * u[None])[..., None]
+    d = u[None] * length[:, None]; ph = bunch[near][:, None] * 6 + r.uniform(-.5, .5, n)[:, None]; L += left * ((.010 * np.clip(u * 3, 0, 1))[None] * np.sin(2 * np.pi * d / .17 + ph))[..., None]
     # away from the eyes: a lock that comes near one ends above it
     for j in range(n):
         for e in eyes:
@@ -146,15 +156,15 @@ def forelock(o, skin, bones, frame, r, locks=46, long=.40):
     wide = np.where(over < .6, .036, np.where(over < .85, .026, .014)) * r.uniform(.8, 1.2, n); strip = np.where(over < .5, r.integers(0, 4, n), np.where(over < .85, r.integers(3, 6, n), r.integers(6, 8, n))); _ribbons(o, skin, L, np.tile(ahead * .6 + up * .2, (n, 1)), wide[:, None] * ROOTED(u)[None], strip, W, FORELOCK, over, r, np.where(over < .85, 3, 2), .07, (.75 * ease((u - .15) / .85))[None] * np.ones((n, 1)), roll=.12)
 
 
-def tail(o, skin, bones, chain, names, r, locks=250, end=.05, wave=.024, pitch=.25):
+def tail(o, skin, bones, chain, names, r, locks=225, end=.05, wave=.026, pitch=.31):
     """full and wavy, from all round the dock nearly to the ground; `chain` = places of the bones of the tail, `names` theirs"""
     C = np.array(chain, float); down = C[-1] - C[-2]; C = np.vstack([C, C[-1] + down / -down[1] * (C[-1][1] - end)]); fine = np.linspace(0, 1, 240); a = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; from scipy.interpolate import PchipInterpolator
-    M = gaussian_filter1d(PchipInterpolator(a, C)(fine * a[-1]), 5, axis=0, mode='nearest'); D = np.r_[0, np.cumsum(np.linalg.norm(np.diff(M, axis=0), axis=1))]; at = lambda v: np.stack([np.interp(v, D, M[:, k]) for k in range(3)], -1); joint = np.array([D[np.linalg.norm(M - c, axis=1).argmin()] for c in C[:-1]]); dock = joint[len([k for k in names if 'hair' not in k]) - 1]; ids = np.array([bones[k] for k in names]); n = locks; rows = 20
+    M = gaussian_filter1d(PchipInterpolator(a, C)(fine * a[-1]), 5, axis=0, mode='nearest'); D = np.r_[0, np.cumsum(np.linalg.norm(np.diff(M, axis=0), axis=1))]; at = lambda v: np.stack([np.interp(v, D, M[:, k]) for k in range(3)], -1); joint = np.array([D[np.linalg.norm(M - c, axis=1).argmin()] for c in C[:-1]]); dock = joint[len([k for k in names if 'hair' not in k]) - 1]; ids = np.array([bones[k] for k in names]); n = locks; rows = 26
     full = PchipInterpolator(np.array([0, .10, .22, .42, .66, .86, 1.]) * D[-1], [.036, .062, .092, .125, .128, .104, .060]); hanks = 9; turn = (np.arange(hanks) + r.uniform(-.25, .25, hanks)) / hanks * 2 * np.pi; hub = np.where(np.arange(hanks) % 3 == 2, .40, .82); hx, hz = np.cos(turn) * hub, np.sin(turn) * hub; beat = r.uniform(0, 6.3, hanks); swing = wave * r.uniform(.7, 1.25, hanks); reach = 1 - .20 * r.uniform(size=hanks); reach[:3] = 1; begin = even(n, r) ** 1.1; phi = (np.arange(n) * 2.39996323) % (2 * np.pi); ring = np.sqrt((np.arange(n) * .7548776662 + .3) % 1 * .92 + .08)
     for j in range(n):
         v0 = begin[j] * dock * .96; c0 = at(v0); x, z = np.cos(phi[j]), np.sin(phi[j]); high = z if v0 > dock * .4 else abs(z) * .8 + .1; aim = c0 + np.array([x * .034, .026 * high + .004, -.024 * high]); b, nn, _ = skin.at(aim); root = b - nn * .005
         X, Z = x * ring[j], z * ring[j]; h = ((hx - X) ** 2 + (hz - Z) ** 2).argmin(); stop = D[-1] * reach[h] * (1 - .20 * r.beta(1.2, 3)); u = np.linspace(0, 1, rows); v = v0 + (stop - v0) * u; c = at(v); rad = full(v); pull = .08 + .40 * ease((v / D[-1] - .3) / .7); grow = ease((v - v0) / (.30 * D[-1])); a_ = 2 * np.pi * v / (pitch * (1 + .12 * np.sin(h)))
-        off = np.stack([(X + (hx[h] - X) * pull) * rad, np.zeros(rows), -(Z + (hz[h] - Z) * pull) * rad * .85], 1) + np.stack([np.sin(a_ + beat[h]) * swing[h] * grow, np.zeros(rows), np.cos(a_ * .9 + 1.7 * beat[h]) * swing[h] * .7 * grow], 1) + np.stack([np.sin(a_ * 2.3 + j), np.zeros(rows), np.cos(a_ * 2.1 + 2 * j)], 1) * (.0045 * grow)[:, None]
+        off = np.stack([(X + (hx[h] - X) * pull) * rad, np.zeros(rows), -(Z + (hz[h] - Z) * pull) * rad * .85], 1) + np.stack([np.sin(a_ + beat[h]) * swing[h] * grow, np.zeros(rows), np.cos(a_ * .9 + 1.7 * beat[h]) * swing[h] * .7 * grow], 1) + np.stack([np.sin(a_ * 1.6 + j), np.zeros(rows), np.cos(a_ * 1.5 + 2 * j)], 1) * (.0045 * grow)[:, None]
         k = ease((v - v0) / .22)[:, None]; L = c + (root - c0) * (1 - k) + off * k; L[1:] = skin.push(L[1:], .004 + .010 * ring[j])
         i = np.clip(np.searchsorted(joint, v, 'right') - 1, 0, len(ids) - 1); nx = np.minimum(i + 1, len(ids) - 1); g = np.clip((v - joint[i]) / np.maximum(joint[nx] - joint[i], .05), 0, 1); W = np.zeros((rows, len(skin.names))); hi = np.where(nx > i, np.clip(g - .5, 0, .5), 0); lo = np.where(i > 0, np.clip(.5 - g, 0, .5), 0); q = np.arange(rows); np.add.at(W, (q, ids[nx]), hi); np.add.at(W, (q, ids[np.maximum(i - 1, 0)]), lo); np.add.at(W, (q, ids[i]), 1 - hi - lo)
         out = unit(np.stack([np.full(rows, X), np.full(rows, .05), np.full(rows, -Z * .85 - .15)], 1)); t = r.uniform(); wide = (.072 if t < .5 else .050 if t < .86 else .020) * r.uniform(.8, 1.2) * ROOTED(u) * np.interp(v / D[-1], [0, .08, .3], [.55, .75, 1.]); st = int(r.integers(0, 4) if t < .5 else r.integers(2, 6) if t < .86 else r.integers(6, 8)); al = unit(np.gradient(L, axis=0)); out = unit(out - al * (out * al).sum(1, keepdims=True)); w = np.cross(al, out); f = r.normal(0, .3); o.add(L, unit(out * np.cos(f) + w * np.sin(f)), wide, st, W, ease((v - v0) / (.75 * D[-1])), TAIL, (j * .6180339887) % 1 * .5 + .5 * t, 3 if t < .86 else 2, .07, flip=bool(r.integers(2)))

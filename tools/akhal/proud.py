@@ -66,7 +66,7 @@ class Proud:
     def hairs(self, seed=4):
         r = np.random.default_rng(seed); skin = hair.Skin(self.R, normals(self.R, self.T), self.T, self.S, self.names); o = hair.Locks(); at = lambda n: self.o[self.index[n]]; ears = (at('DEF-ear_01.L') + at('DEF-ear_01.R')) / 2; ear = self.share('ear_') > .05; crest = hair.Crest(skin, .462, ears[2] - .052, ear); self.crest = crest
         up = self.turn @ self.up_of_head(); ahead = unit(np.cross(np.array([1., 0, 0]), up)); eyes = [at('DEF-eye.L'), at('DEF-eye.R')]; poll = np.array([ears[0], ears[1], ears[2]])
-        hair.mane(o, skin, crest, self.index, r); hair.forelock(o, skin, self.index, (poll, ahead, up, np.array([1., 0, 0]), eyes), r); hair.tail(o, skin, self.index, self.chain, TAILS, r)
+        hair.mane(o, skin, crest, self.index, r); hair.ridge(o, skin, crest, self.index, r); hair.forelock(o, skin, self.index, (poll, ahead, up, np.array([1., 0, 0]), eyes), r); hair.tail(o, skin, self.index, self.chain, TAILS, r)
         legs = []
         for front in (1, 0):
             for s in 'LR':
@@ -95,8 +95,8 @@ def movements(p):
     return out, old, new
 
 
-def relief(p, keep=.34, sigma=5.):
-    """the fine structure of the hair stays, folds and veins keep a third of their depth"""
+def relief(p, keep=.22, sigma=2.8):
+    """the fine structure of the hair stays, folds and veins keep a fifth of their depth"""
     from paint import texels
     nm = cv2.imdecode(np.frombuffer(p.g.image(1), np.uint8), cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32) / 127.5 - 1; b = p.parts['AkhalBody']; t, _ = texels(b['T'], b['uv'][b['T']], nm.shape[0]); on = (t >= 0).astype(np.float32); f = lambda a: cv2.GaussianBlur(a, (0, 0), sigma); w = f(on) + 1e-4; low = np.dstack([f(nm[..., k] * on) / w for k in range(2)]); xy = (nm[..., :2] - low) * .9 + low * keep; z = np.sqrt(np.maximum(1 - (xy ** 2).sum(2), .05)); q = np.dstack([xy, z]); q /= np.linalg.norm(q, axis=2, keepdims=True); return ((q * .5 + .5) * 255 + .5).astype(np.uint8)
 

@@ -20,7 +20,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   let manifest=null,revision='';
   const variantFiles=new Map(),coatFiles=new Map(),lookFiles=new Map(),extraRows=new Map(),lookCatalog=nativeLookCatalog(),dragonCatalog=dragonHorseCatalog();let plainBodies=new Map(),looks=null;
   // The try-out body (?body=akhal); without the switch not even its code is fetched.
-  let akhal=null;const akhalBody=AKHAL_BODY_ON?import('./akhal-body.js?v=akhal-1').then(m=>akhal=m):null;
+  let akhal=null;const akhalBody=AKHAL_BODY_ON?import('./akhal-proud.js?v=proud-1').then(m=>akhal=m):null;
   // The two catalogues are read once for the whole visit, so a lost request is repeated here.
   const patientFetch=async(url,options)=>{for(let attempt=1;;attempt++){try{const r=await fetch(url,options);if(r.ok||r.status<500||attempt>=4)return r;}catch(error){if(attempt>=4)throw error;}await new Promise(r=>setTimeout(r,attempt*700));}};
   const rosterCatalog=patientFetch(new URL('./models/native-roster/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Realistic horse catalog HTTP '+r.status);return r.json();});
@@ -35,7 +35,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   function registerProfile(key){
     if(!manifest)return;const row=extraRows.get(key),to=extraAliases[key]||row?.[7]?.body;
     const dragon=dragonProfile(NATIVE_BREED_PROFILES,key,row);if(dragon){manifest.breeds[key]=dragon;return;}
-    const existed=!!manifest.breeds[key];let original=manifest.breeds[key]||manifest.breeds[to];if(!original?.nativeRoster)return;
+    const existed=!!manifest.breeds[key];let original=manifest.breeds[key]||manifest.breeds[to];if(!existed&&original?.insteadOf)original=original.insteadOf;if(!original?.nativeRoster)return;
     // A borrowed body stays the plain one: a hand-shaped look belongs to its own breed.
     if(!existed&&original.nativeLook)original=plainBodies.get(original.id);
     const flags=row?.[7]||{};manifest.breeds[key]={...original,id:key,name:row?.[1]||original.name,label:row?.[1]||original.label,
