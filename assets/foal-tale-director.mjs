@@ -32,7 +32,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   * do not hold her. Everybody else keeps the ranch as it is. */
  const inside=(x,z)=>!!stallWall&&Math.hypot(x-STALL.x,z-STALL.z)<3.3,solid=W.solidWorld,mine=Object.create(W,{groundH:{value:ground},solidWorld:{value:solid?{resolve:(p,o)=>inside(p.x,p.z)?0:solid.resolve(p,o)}:null}}),own=Object.create(G,{world:{value:mine}});
  const hands=createTaleHands(G),ui=createTaleUI(G,{hands,art}),sound=createTaleSound(G),props=createTaleProps(own);
- const waits=new Set(),people=new Map();let stallWall=null,stallDoor=null,run=null,foal=null,mother=null,herd=null,clock=0,paused=false,asked=null,declined=null,busy=false,locked=false,lastPos=null,wayTo=null,walkFrom=null,trouble='';
+ const waits=new Set(),people=new Map();let stallWall=null,stallDoor=null,run=null,foal=null,mother=null,herd=null,clock=0,paused=false,asked=null,declined=null,busy=false,locked=false,lastPos=null,wayTo=null,wayOn=0,walkFrom=null,trouble='';
  const water=(x,z)=>{try{return G.onFoot?.waterAt?.(x,z)||W.loonLake?.waterAt?.(x,z)||null;}catch(e){return null;}},floor=(x,z)=>Math.max(ground(x,z),water(x,z)?.surface??-1e9);
  // ---- the way round fences, posts, houses and deep water, for the feather
  const spot=V(),shut=(x,z)=>{if((water(x,z)?.depth||0)>.7)return true;const g=ground(x,z);spot.set(x,g,z);try{return !!(solid&&!inside(x,z)&&solid.resolve(spot,{bottom:g+.22,top:g+1.75,radius:.36})>0);}catch(e){return false;}};
@@ -171,7 +171,8 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   /** The old stall is one round thing nobody can walk into. While somebody is in it, that round thing is away. */
   stall(open){const S=G.storyQuests?.stall?.();if(S?.door){if(open&&stallDoor===null){stallDoor=S.door.rotation.y;S.door.rotation.y=-1.75;}else if(!open&&stallDoor!==null){S.door.rotation.y=stallDoor;stallDoor=null;}}if(open&&!stallWall){const i=W.colliders?.findIndex(c=>Math.abs(c.x+3)<.01&&Math.abs(c.z+26)<.01&&c.r>1.5);if(i>=0){stallWall=W.colliders[i];W.colliders.splice(i,1);}}else if(!open&&stallWall){W.colliders.push(stallWall);stallWall=null;}},
   follow:on=>life.follow(on),count:()=>++run.waits,flag:o=>store.change(t=>({...t,...o})),
-  way:p=>{wayTo=p;corner=null;},
+  /* on: how many metres there are still to go behind this place. A place on the way is no end: the feather stays. */
+  way:(p,on=0)=>{wayTo=p;wayOn=on;corner=null;},
   /** While you part the reeds yourself they may stand before her. */
   veil:on=>{veil=!!on;},
   /** She comes into the stable. True only when the save that was read back has her. */
@@ -270,7 +271,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   if(!paused)tickWaits(dt);sky.update(paused?0:dt);if(run)hush(true);hands.boards=player.onFoot&&run?ground(player.pos.x,player.pos.z)-land(player.pos.x,player.pos.z)+inStraw():0;
   life.update(dt,t);if(!run&&(lookAgain-=dt)<0){lookAgain=.7;keepsakes();}
   if(foal){fineWings(dt);calmWings(foal,dt);foal.update(paused?0:dt,t);}if(mother?.shown){calmWings(mother,dt);mother.update(paused?0:dt,t);}herd?.update(paused?0:dt,t);
-  hands.pose(paused?0:dt,t);sight.tick(dt);sound.update(dt);props.update(paused?0:dt,t,C);if(!paused)run?.each?.(dt,t);ui.update(dt);if(freshT>0&&!run)freshT-=dt;if(walkFrom&&(!run||Math.hypot(player.pos.x-walkFrom.x,player.pos.z-walkFrom.z)>5)){walkFrom=null;if(ui.tipped==='walk')ui.tip(null);}{/* one thing shows the way at a time: while the tale is fresh the feather, afterwards the arrow of the game */const p=wayTo||life.way();let q=p?null:onward();if(q&&freshT<=0&&G.seHud?.way?.classList?.contains('on'))q=null;corner=p&&!paused?trail.next(player.pos,p,dt):null;const e=ui.way(p||q,W,G.camera,player.pos,!!q&&freshT<=0,corner);document.body?.classList?.toggle?.('ft-way',!!e);}offer();
+  hands.pose(paused?0:dt,t);sight.tick(dt);sound.update(dt);props.update(paused?0:dt,t,C);if(!paused)run?.each?.(dt,t);ui.update(dt);if(freshT>0&&!run)freshT-=dt;if(walkFrom&&(!run||Math.hypot(player.pos.x-walkFrom.x,player.pos.z-walkFrom.z)>5)){walkFrom=null;if(ui.tipped==='walk')ui.tip(null);}{/* one thing shows the way at a time: while the tale is fresh the feather, afterwards the arrow of the game */const p=wayTo||life.way();let q=p?null:onward();if(q&&freshT<=0&&G.seHud?.way?.classList?.contains('on'))q=null;corner=p&&!paused?trail.next(player.pos,p,dt):null;const e=ui.way(p||q,W,G.camera,player.pos,!!q&&freshT<=0,corner,p&&p===wayTo?wayOn:0);document.body?.classList?.toggle?.('ft-way',!!e);}offer();
  });
  // A horse that can fly may not steal the show in chapter eleven, and nobody travels away unasked in the dark.
  G.on('activityGate',kind=>{if(run&&run.id==='edge'&&kind==='flight'){ui.say(WORDS.edge.herself[1]);return true;}if(run&&kind!=='flight'&&!run.flying)leave(String(kind||'other'));});

@@ -46,7 +46,7 @@ export async function dressValley({G,feast,open}){
  function setOut(){const q=feast.now();if(!q)return;const i=R.nextPost(P.pos,q.posts,feast.rec,q.id),p=q.posts[i??0];feast.startRide();if(hyp(P.pos.x-p[0],P.pos.z-p[1])>75)feast.carry(q);}
  /* ---- the first evening: a hint, not a wall ---- */
  let wait=7,told=false;
- const calm=()=>!document.getElementById('load')&&!G.input?.blocked?.()&&!G.dialogue?.active&&!G.course?.get?.()&&!G.trail?.ride&&!G.roundup?.isActive?.()&&!ui.cardOpen&&!P.flying&&!document.body.classList.contains('freecam');
+ const calm=()=>!document.getElementById('load')&&!G.input?.blocked?.()&&!G.dialogue?.active&&!G.course?.get?.()&&!G.trail?.ride&&!G.roundup?.isActive?.()&&!G.foalTale?.busy&&!ui.cardOpen&&!P.flying&&!document.body.classList.contains('freecam');
  const early=()=>{const s=G.save.fresh();return !s||s.story&&s.story.era!=null&&s.story.era<1;};
  feast.hint=dt=>{if(told)return;if(feast.ride.on||feast.film?.running){told=true;return;}if(!calm()){wait=Math.max(wait,3);return;}wait-=dt;if(wait>0)return;const year=R.feastYear(new Date()),rec=feast.rec,next=R.welcome(rec,stretches,year),q=feast.now(),b=words.back;
   if(next==='hint'&&early()){wait=20;return;}told=true;if(!next)return;

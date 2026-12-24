@@ -24,10 +24,10 @@ export const SCENES_B={
   low:C=>pair(C,meAt(C),herAt(C),{back:2.9,up:.8,look:.5,side:-1,fov:42}),
   async reeds(C){const f=await bring(C,3,{x:P.reeds.x,z:P.reeds.z,heading:toward(P.reeds,P.seat)+.5},{act:'hide'});f.mood({fear:1,joy:0,tired:.6});C.props.reeds(32.95,24.75,.1).userData.part(.8);C.props.reedBed(REEDS);C.me.place(P.seat.x,P.seat.z,toward(P.seat,P.reeds));C.hands.set({sit:1},true);},
   nest(C,quick=false){
-   const f=C.foal,h=NESTH,b=from({x:NEST.x,z:NEST.z},h,-.35,1.02);C.me.place(NEST.x,NEST.z,h);C.hands.set({lie:1},quick);C.put(f,b.x,b.z,h);f.cancel();f.act('lie',{side:1}).catch?.(()=>{});f.cover({x:NEST.x,z:NEST.z});f.mood({fear:0,joy:.2,tired:.5});f.look(C.head(),.7);C.cam.to(SCENES_B.rain.under(C),quick?0:2.6,{raw:true});
+   const f=C.foal,h=NESTH,b=from({x:NEST.x,z:NEST.z},h,-.16,1.0);C.me.place(NEST.x,NEST.z,h);C.hands.set({lie:1},quick);C.put(f,b.x,b.z,h);f.cancel();f.act('lie',{side:1}).catch?.(()=>{});f.cover({x:NEST.x,z:NEST.z});f.mood({fear:0,joy:.2,tired:.5});f.look(C.head(),.7);C.cam.to(SCENES_B.rain.under(C),quick?0:2.6,{raw:true});
   },
   // the whole world is the underside of a wing
-  under:C=>view(()=>{const p=from({x:NEST.x,z:NEST.z},NESTH,.95,-.95);return {x:p.x,y:C.ground(p.x,p.z)+.62,z:p.z};},()=>{const p=from({x:NEST.x,z:NEST.z},NESTH,-.62,.28);return {x:p.x,y:C.ground(p.x,p.z)+.50,z:p.z};},52,.008),
+  under:C=>view(()=>{const p=from({x:NEST.x,z:NEST.z},NESTH,1.28,-1.0);return {x:p.x,y:C.ground(p.x,p.z)+.66,z:p.z};},()=>{const p=from({x:NEST.x,z:NEST.z},NESTH,-.42,.36);return {x:p.x,y:C.ground(p.x,p.z)+.52,z:p.z};},52,.008),
   steps:{
    async high(C){
     const f=C.foal,y=C.floor(33,10),lip=C.ground(45.5,9.6);C.say(W.rain.again);await C.hold('arms',{s:1,back:0,each:(p,dt,h)=>C.hands.want('arms',h?1:0)});C.hands.want('arms');C.sound.call({who:'foal'});f.look(null);f.wings({open:.8});f.walk({x:47.6,z:9.7,speed:8.5});
@@ -103,7 +103,7 @@ export const SCENES_B={
    const f=C.foal;C.moving(true);let k=0,wait=0,note=6;C.way(road[0]);
    await C.until(dt=>{const d=E(f.pos,C.me),to=road[k],last=k===road.length-1;note-=dt;
     if(d>9){f.stop();f.look(C.head(),1);f.wings({open:.55,side:1});wait+=dt;if(wait>7){wait=0;f.act('call').catch?.(()=>{});}}else{wait=0;f.wings(null);if(E(f.pos,to)<1.3){if(!last)k++;else{f.look(C.head(),1);}}else f.walk({x:to.x,z:to.z,speed:C.clamp(pace+(4.5-d)*.5,1.2,6)});}
-    const w=k>0&&E(C.me,road[k-1])>3&&onLine(road,C.me.x,C.me.z).s<onLine(road,road[k-1].x,road[k-1].z).s-1?road[k-1]:to;C.way(w);return last&&E(C.me,to)<until;});
+    const w=k>0&&E(C.me,road[k-1])>3&&onLine(road,C.me.x,C.me.z).s<onLine(road,road[k-1].x,road[k-1].z).s-1?road[k-1]:to;C.way(w,onLine(road,road.at(-1).x,road.at(-1).z).s-onLine(road,w.x,w.z).s);return last&&E(C.me,to)<until;});
    C.way(null);C.moving(false);f.wings(null);
   },
   steps:{
@@ -145,7 +145,7 @@ export const SCENES_B={
    await C.dark(async()=>{
     if(i>0){C.api.setRun({riding:true});if(C.G.onFoot?.on)C.G.onFoot.mount({here:true});}
     if(i<5){const f=await bring(C,3,{...from(P.edge,CREST,i<1?-5.4:-3,-1.7),heading:CREST});f.mood({fear:i<1?.25:0,joy:.4});}else C.foal.show(false);
-    if(i<3){const M=C.mother,q=from(P.edge,CREST,-2.4,3.5);await C.ready(M);C.put(M,q.x,q.z,CREST);M.show(true);}
+    if(i<3){const M=C.mother,q=from(P.edge,CREST,-1.8,3.4);await C.ready(M);C.put(M,q.x,q.z,CREST);M.show(true);}
     if(i<1){const p=from(P.edge,CREST,-5.2,0);C.me.place(p.x,p.z,CREST);C.cam.to(S.lip(C),0);}
     else if(i<2)S.start(C);else{const p=from(P.edge,CREST,-2.6,0);C.me.place(p.x,p.z,CREST);C.cam.to(S.sky(C),0);if(i===3){C.put(C.foal,-34,184,CREST+PI);C.foal.fly([{x:-34,y:S.high(C)+3,z:186},{x:-50,y:S.high(C)+7,z:192}],{speed:8}).catch?.(()=>{});}if(i===4)S.round(C);}
    });
@@ -159,7 +159,7 @@ export const SCENES_B={
   start(C){const c=P.crest;C.me.place(c.x,c.z,CREST);const a=from(c,CREST,-.6,-2.5),b=from(c,CREST,13,4.0),f=C.foal,M=C.mother;C.put(f,a.x,a.z,CREST);f.cancel();f.look(C.head(),.7);C.put(M,b.x,b.z,CREST);M.show(true);M.cancel();C.cam.to(run(C,()=>({...me3(C),h:CREST}),{back:6.0,side:2.7,up:1.9,look:1.55,ahead:4,fov:52}),0);},
   steps:{
    async look(C){
-    const f=C.foal,M=C.mother,a=from(P.edge,CREST,-.9,-.9);await C.wait(1);f.walk({x:a.x,z:a.z,heading:CREST,speed:.9});await C.walk(...Object.values(from(P.edge,CREST,-1.9,.35)).filter((_,i)=>i!==1),{speed:1,max:7});C.me.face(CREST);await C.until(()=>f.arrived,6);f.look({x:P.edge.x+9,y:SCENES_B.edge.high(C)-8,z:P.edge.z+3},1);f.mood({fear:.6});C.cam.to(view(()=>from({...P.edge,y:SCENES_B.edge.high(C)},CREST,1.2,-3.6,1.5),()=>({x:(C.me.x+f.pos.x)/2,y:f.pos.y+.75,z:(C.me.z+f.pos.z)/2}),44),2);await C.wait(3);f.act('stamp');await C.wait(1.8);const b=from(P.edge,CREST,-3.9,1.9);f.walk({x:b.x,z:b.z,heading:toward(b,M.pos),speed:1.4});M.look(f.pos,.9);C.say(W.edge.look);await C.wait(3.4);M.act('nuzzle',{at:headOf(C,f)}).catch?.(()=>{});f.mood({fear:.3});C.say(W.edge.whistle);await C.tap('whistle');C.hush();for(const [d,n]of [[0,880],[.28,1180]])C.G.beep?.(n,n*1.25,.24,'sine',.05,d);C.sound.hoof(.12);await C.wait(.8);
+    const f=C.foal,M=C.mother,a=from(P.edge,CREST,-.9,-.9);await C.wait(1);f.walk({x:a.x,z:a.z,heading:CREST,speed:.9});await C.walk(...Object.values(from(P.edge,CREST,-1.9,.35)).filter((_,i)=>i!==1),{speed:1,max:7});C.me.face(CREST);await C.until(()=>f.arrived,6);f.look({x:P.edge.x+9,y:SCENES_B.edge.high(C)-8,z:P.edge.z+3},1);f.mood({fear:.6});C.cam.to(view(()=>from({...P.edge,y:SCENES_B.edge.high(C)},CREST,1.2,-3.6,1.5),()=>({x:(C.me.x+f.pos.x)/2,y:f.pos.y+1.15,z:(C.me.z+f.pos.z)/2}),50),2);await C.wait(3);f.act('stamp');await C.wait(1.8);const b=from(P.edge,CREST,-3.9,1.9);f.walk({x:b.x,z:b.z,heading:toward(b,M.pos),speed:1.4});M.look(f.pos,.9);C.cam.to(view(()=>from({...P.edge,y:SCENES_B.edge.high(C)},CREST,.4,-4.6,1.65),()=>from({...P.edge,y:SCENES_B.edge.high(C)},CREST,-2.0,2.0,1.0),46),2.6);C.say(W.edge.look);await C.wait(3.4);M.act('nuzzle',{at:headOf(C,f)}).catch?.(()=>{});f.mood({fear:.3});C.say(W.edge.whistle);await C.tap('whistle');C.hush();for(const [d,n]of [[0,880],[.28,1180]])C.G.beep?.(n,n*1.25,.24,'sine',.05,d);C.sound.hoof(.12);await C.wait(.8);
     await C.dark(()=>{C.api.setRun({riding:true});C.G.onFoot?.mount?.({here:true});SCENES_B.edge.start(C);},{out:.6,into:.9});C.say(W.edge.up);await C.wait(1.6);
    },
    async gallop(C){

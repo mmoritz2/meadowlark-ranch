@@ -10,7 +10,7 @@ export const PLACES=Object.freeze({
  rook:P(26,22),wait:P(27.6,23.7,-2.39),print:P(30.2,25.4),bank:line([[30.2,25.4],[31.1,25.6],[32.0,25.8],[32.5,25.9]]),
  reeds:P(32.6,24.3,.7),seat:P(33,26.6,-2.95),sunrise:P(31.2,26.9,1.9),
  way:line([[33,26],[41,25.5],[50,22],[53.5,15],[48.5,8.5],[44,.5],[40,-8.5],[36,-9],[32.5,-11.6],[27.4,-11.8],[26.5,-13.5],[26.5,-18.5],[27.9,-20.6],[26.2,-23],[12.5,-23.6],[-2.5,-30.2]]),
- heron:P(50.8,20.6),washing:P(34,-14),past:P(30.8,-12.2,-1.45),   // past: on the side of the way home, when the washing is behind you
+ heron:P(50.8,20.6),washing:P(34,-14),past:P(27.8,-11.2,-2.4),   // past: on the side of the way home, when the washing is behind you
  door:Q(0,3.3,Math.PI),stall:P(-3,-26),home:Q(1.75,2.9,-.5),bed:Q(-.55,-.35,0),bedFoal:Q(.55,-.25,-.6),post:Q(-1.14,1.94,2.39),stand:Q(.35,2.35,Math.PI+.5),
  riseTop:P(-58,-6,2.19),rise:line([[-58,-6],[-51,-11],[-44.5,-17],[-42,-26],[-41,-35]]),
  bales:P(-47.6,-24.6,-2.4),small:P(-51.75,-27),big:P(-50.35,-27),heap:P(-47.3,-27),fence:P(-44.2,-24.2),

@@ -77,7 +77,7 @@ export async function openFeast({G,lights,gifts,season}){
  const ui=createFeastUI({onHang:hangNow,onStop:()=>endRide(),stopLabel:WORDS.stop});
  const ride={on:false,dusk:0,quiet:0};let near=null,film=null,filmModule=null;
  const busy=()=>!!(G.input?.blocked?.()||G.photoPause||G.cam?.isFree?.()||document.hidden||film?.running);
- const otherRide=()=>!!(G.course?.get?.()||G.course?.drillActive?.()||G.roundup?.isActive?.()||G.trail?.ride||P.flying||(P.y||0)>1.2||G.worldPkg?.vehicle?.());
+ const otherRide=()=>!!(G.course?.get?.()||G.course?.drillActive?.()||G.roundup?.isActive?.()||G.trail?.ride||P.flying||(P.y||0)>1.2||G.worldPkg?.vehicle?.()||G.foalTale?.busy);
  const now=()=>R.currentStretch(rec,stretches);
  function startRide(){if(film?.running)return;ride.on=true;ride.quiet=0;dirty=true;callHerd();}
  let called=false;const callHerd=()=>{if(called||now()&&now()!==stretches[stretches.length-1])return;called=true;filmModule||=import('./homecoming.js?v=wreath-road-2');filmModule.then(m=>m.preload(G)).catch(()=>{});};   // the horses are fetched while the last road is ridden

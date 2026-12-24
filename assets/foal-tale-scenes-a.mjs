@@ -7,7 +7,7 @@ import {SCARVES} from './foal-tale-rules.mjs?v=foal-tale-1';
 const TURN=STALL.turn,LIGHT={dusk:.79,dawn:.165,morning:.205,day:.40,gold:.735,night:.93};
 const at=(C,p,up=0)=>({x:p.x,y:C.ground(p.x,p.z)+up,z:p.z}),toward=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
 /* She is put in her place and shown, whole and ready. */
-async function bring(C,step,p,{act=null,scarf=C.tale.scarf}={}){const f=C.foal;if(f.step!==step){f.show(false);await C.ready(f,step);}f.setScarf(scarf);C.put(f,p.x,p.z,p.heading??0);f.show(true);if(!f.ready)await C.ready(f);f.cancel();if(act)f.act(act);return f;}
+async function bring(C,step,p,{act=null,side=0,scarf=C.tale.scarf}={}){const f=C.foal;if(f.step!==step){f.show(false);await C.ready(f,step);}f.setScarf(scarf);C.put(f,p.x,p.z,p.heading??0);f.show(true);if(!f.ready)await C.ready(f);f.cancel();if(act)f.act(act,side?{side}:undefined);return f;}
 /** The herd comes over: out of the sun, across the lake, away over the pasture. */
 export function herdOver(C,{high=62,seconds=30,dip=null,dipAfter=9,lake=false}={}){
  const H=C.herd,base=C.ground(33,20);H.show(true);const p=H.pass(lake?{from:{x:-120,y:base+52,z:42},via:[{x:-45,y:base+34,z:12},{x:-8,y:base+25,z:-6},{x:22,y:base+27,z:-28}],to:{x:150,y:base+72,z:-170},seconds}:{from:{x:210,y:base+high+40,z:-34},via:[{x:110,y:base+high+10,z:2},{x:40,y:base+high,z:24},{x:-40,y:base+high+6,z:20}],to:{x:-210,y:base+high+36,z:-50},seconds});p.catch?.(()=>{});
@@ -73,7 +73,7 @@ export const SCENES_A={
   spots:[[32.6,24.3],[32.35,25.0],[32.3,25.45],[32.465,25.79]],
   async enter(C,step){
    const i=['sit','near1','near2','near3','hand','sleep'].indexOf(step),s=this.spots[Math.max(0,Math.min(3,i-1))];C.sky.hold(LIGHT.morning,.2);
-   await C.dark(async()=>{const f=await bring(C,1,{x:s[0],z:s[1],heading:i<2?.7:toward({x:s[0],z:s[1]},P.seat)},{act:i<2?'hide':null});f.mood({fear:[.8,.7,.45,.3,.2,.1][i]??.3,tired:0});C.props.reeds(32.95,24.75,.1).userData.part(.95);C.props.reedBed(REEDS);C.me.place(P.seat.x,P.seat.z,toward(P.seat,P.reeds));if(i>0)C.hands.set({sit:1},true);C.cam.to(this.low(C),0);});
+   await C.dark(async()=>{const f=await bring(C,1,{x:s[0],z:s[1],heading:i<2?.7:toward({x:s[0],z:s[1]},P.seat)},{act:i<2?'hide':null,side:-1});f.mood({fear:[.8,.7,.45,.3,.2,.1][i]??.3,tired:0});C.props.reeds(32.95,24.75,.1).userData.part(.95);C.props.reedBed(REEDS);C.me.place(P.seat.x,P.seat.z,toward(P.seat,P.reeds));if(i>0)C.hands.set({sit:1},true);C.cam.to(this.low(C),0);});
   },
   low:C=>pair(C,meAt(C),herAt(C),{back:2.7,up:.72,look:.42,side:-1,fov:40}),
   /* Doing nothing: the longer it is quiet, the nearer she dares. A frog, a fish; stay as you are. */
@@ -136,7 +136,7 @@ export const SCENES_A={
     C.hush();C.cam.to(view(()=>from({x:f.pos.x,y:f.pos.y,z:f.pos.z},f.heading,1.35,1.55,.95),()=>({x:f.pos.x,y:f.pos.y+.72,z:f.pos.z}),36),1.2);f.wings({open:.66,side:1});C.say(W.home.saw);await C.wait(2.3);f.wings({open:0});C.sound.down();f.look(C.head(),1);await C.wait(.9);f.wings(null);C.hands.want('arms',0);f.mood({fear:.1,joy:.35});line.userData.wind(.3);await C.wait(1.2);C.flag({at:{x:P.past.x,z:P.past.z}});
    },
    async door(C){
-    const f=C.foal;C.cam.free(1.4);C.sky.hold(LIGHT.gold,24);C.say(W.home.on,6);C.moving(true);lead(C,{pace:1.3});for(const p of P.way.slice(9,15)){C.way(p);await C.until(()=>C.distance(p,C.me)<2.2||!C.corner&&onLine(P.way,C.me.x,C.me.z).s>onLine(P.way,p.x,p.z).s||C.distance(P.door,C.me)<4.5);}C.way(P.door);await C.until(()=>C.distance(P.door,C.me)<1.9);
+    const f=C.foal;C.cam.free(1.4);C.sky.hold(LIGHT.gold,24);C.say(W.home.on,6);C.moving(true);lead(C,{pace:1.3});for(const p of P.way.slice(9,15)){C.way(p,pathLength(P.way)-onLine(P.way,p.x,p.z).s+dist2(P.way.at(-1),P.door));await C.until(()=>C.distance(p,C.me)<2.2||!C.corner&&onLine(P.way,C.me.x,C.me.z).s>onLine(P.way,p.x,p.z).s||C.distance(P.door,C.me)<4.5);}C.way(P.door);await C.until(()=>C.distance(P.door,C.me)<1.9);
     C.way(null);C.api.life.lead(false);C.moving(false);const s=P.home;f.walk({x:s.x,z:s.z,heading:toward(s,P.stall),speed:1.1});C.me.face(P.stall.x,P.stall.z);C.cam.to(view(()=>({...inStall(2.9,6.4),y:1.75}),()=>({...inStall(-.1,1.2),y:.95}),44),1.8);await C.until(()=>f.arrived,6);f.mood({fear:.7});f.act('bracedStand');C.say(W.home.door);await C.wait(3.2);
    },
    async straw(C){
@@ -295,7 +295,7 @@ export const SCENES_A={
   back:C=>view(()=>from({x:C.me.x,y:C.me.y,z:C.me.z},C.me.heading,-2.7,.95,1.75),()=>from({x:C.me.x,y:C.me.y,z:C.me.z},C.me.heading,9,-.3,.95),46),
   steps:{
    async round(C){
-    const f=C.foal;C.say(W.water.round);C.cam.free(1);C.moving(true);let far=0;for(const p of P.way8){C.way(p);await C.until(()=>{f.look(C.head(),1);const q=C.distance(p,C.me)<(p===P.way8.at(-1)?2:4.5);return q||p!==P.way8.at(-1)&&C.distance(P.far,C.me)<6;});if(++far===5)C.say(W.water.smaller);}C.way(null);C.moving(false);
+    const f=C.foal;C.say(W.water.round);C.cam.free(1);C.moving(true);let far=0;for(const p of P.way8){C.way(p,pathLength(P.way8)-onLine(P.way8,p.x,p.z).s);await C.until(()=>{f.look(C.head(),1);const q=C.distance(p,C.me)<(p===P.way8.at(-1)?2:4.5);return q||p!==P.way8.at(-1)&&C.distance(P.far,C.me)<6;});if(++far===5)C.say(W.water.smaller);}C.way(null);C.moving(false);
    },
    async wind(C){
     const f=C.foal,s=C.props.feather('stalk'),hand=()=>C.G.horse.player.rider?.rig?.bones?.hand_r;C.say(W.water.wind);C.cam.to(SCENES_A.water.back(C),1.4);C.hands.want('handUp');if(hand())C.props.carry(s,hand(),C.V(0,.05,.03));let ok=0;C.hands.listen(true);C.ui.ask('stalk','turn');const goal=()=>toward(C.me,f.pos);C.turnTo=()=>{const e=C.wrap(goal()-C.me.heading);return Math.abs(e)<.1?0:e>0?-1:1;};
@@ -329,6 +329,7 @@ function stroke(C,anchor,s=0){const f=C.foal,v=C.V(),h=f.heading;if(f.ready)anch
 function a0(C,f){const v=C.V();f.anchors.back.getWorldPosition(v);if(!f.ready)v.set(f.pos.x,f.pos.y+.8,f.pos.z);C.props.puff('down',v,{n:26,v:[0,.5,0],spread:.9,r:.25});}
 /* The hat flies off, falls in the straw, and waits there to be put on again. */
 function tumbleHat(C,hat){const o=hat.clone(true),p=C.V(),q=new C.THREE.Quaternion(),s=C.V();hat.updateWorldMatrix(true,true);hat.matrixWorld.decompose(p,q,s);o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);o.visible=true;C.G.scene.add(o);hat.visible=false;const x0=p.x,y0=p.y,z0=p.z,to=inStall(-.75,.75),g=C.ground(to.x,to.z)+.16;C.tween(.85,(k,t)=>{o.position.set(C.mix(x0,to.x,t),C.mix(y0,g,t)+1.5*t*(1-t),C.mix(z0,to.z,t));o.rotation.set(t*5,t*3,0);}).catch(()=>{o.removeFromParent();hat.visible=true;});const back=()=>{o.removeFromParent();hat.visible=true;};C.hats=back;return {back};}
+const dist2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const pathLength=w=>{let l=0;for(let i=1;i<w.length;i++)l+=Math.hypot(w[i].x-w[i-1].x,w[i].z-w[i-1].z);return l;};
 /* The door post, seen close, with her beside it. */
 /* She stands at the post with her hand on it, the foal on the other side. As the notches climb, so does the picture. */
