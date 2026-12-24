@@ -108,7 +108,9 @@ export async function createStage(canvas,env){
  function compiled(o,cam=camera,room=scene){const left=renderer.compile(o,cam,room),rest=()=>{for(const m of left){const p=renderer.properties.get(m).currentProgram;if(!p||!p.program||p.isReady())left.delete(m);}return left.size;};
   return rest()?new Promise(done=>{const look=()=>rest()?setTimeout(look,12):done();setTimeout(look,4);}):Promise.resolve();}
  function warm(act){act.ready=false;const v=act.holder.visible;act.holder.visible=true;let p;try{p=compiled(act.holder);}catch(e){p=Promise.resolve();}act.holder.visible=v;Promise.race([p,new Promise(r=>setTimeout(r,1200))]).then(()=>{act.ready=true;S.dirty=true;},()=>{act.ready=true;S.dirty=true;});}
- function standInStall(a){const back=clamp((a.tall-TALL)*1.5,0,.75);a.holder.position.set(1.17+back*.35,.10,-.50-back);a.holder.rotation.y=Math.atan2(-.9,.42);a.holder.scale.setScalar(a.tall>2.7?2.7/a.tall:1);a.look.bow=.56+back*.5;a.every=1;if(shape()==='tall'){a.holder.position.x-=.02;}}
+ /* a taller horse stands further back and bows a little more; the high-necked one most of all, or his ears leave the picture */
+ const backOf=a=>clamp((a.tall-TALL)*1.5+(a.rig.profile?.akhalBody?.22:0),0,.75),bowOf=a=>.56+backOf(a)*(a.rig.profile?.akhalBody?.62:.5);
+ function standInStall(a){const back=backOf(a);a.holder.position.set(1.17+back*.35,.10,-.50-back);a.holder.rotation.y=Math.atan2(-.9,.42);a.holder.scale.setScalar(a.tall>2.7?2.7/a.tall:1);a.look.bow=bowOf(a);a.every=1;if(shape()==='tall'){a.holder.position.x-=.02;}}
  function standInRow(a,p){const small=a.tall<1.55;a.holder.scale.setScalar(a.tall>2.25?2.25/a.tall:1);a.holder.position.set(slotX(p),small?.26:.05,L.ZB-(small?.62:.80));a.holder.rotation.y=(mod(p,2)?-.06:-.14);a.look.bow=small?.06:.34+.10*mod(p,2);}
  const roll=()=>S.herd.length>4,at=v=>roll()?S.herd[mod(v,S.herd.length)]:S.herd[v]||null;
  const ahead=soft?1:2;
@@ -208,7 +210,7 @@ export async function createStage(canvas,env){
   camera.position.copy(pose.p).addScaledVector(right,S.cx*.07*amp).addScaledVector(up,-S.cy*.035*amp+br);aim.copy(pose.t).addScaledVector(right,S.cx*.30*amp).addScaledVector(up,-S.cy*.14*amp);camera.lookAt(aim);camera.fov=pose.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   end.position.x=pose.p.x+L.FAR;
   S.shade+=(S.shadeTo-S.shade)*(1-Math.exp(-dt*3));S.fade+=(S.fadeTo-S.fade)*(1-Math.exp(-dt*16));
-  S.nuzzle=Math.max(0,S.nuzzle-dt);const nz=Math.sin(Math.min(1,S.nuzzle/2.6)*Math.PI);if(me&&S.view==='stall')me.look.bow=.56+.16*nz+clamp((me.tall-TALL)*1.5,0,.75)*.5;
+  S.nuzzle=Math.max(0,S.nuzzle-dt);const nz=Math.sin(Math.min(1,S.nuzzle/2.6)*Math.PI);if(me&&S.view==='stall')me.look.bow=bowOf(me)+.16*nz;
   /* mostly the horse watches you; now and then something outside is more interesting */
   const wander=Math.sin(S.time*.23-1.9)+Math.sin(S.time*.117-1)>1.35&&!S.nuzzle&&!S.flying&&!S.still;away2.set(camera.position.x+4,1.5,-3.6);
   stable.update(dt,S.time,a=>{if(a===me&&S.view==='stall'){a.look.weight=wander?.34:S.hover&&S.hover!=='me'?1:.66;return wander?away:camera.position;}const mine=at(S.v)?.id===a.id;a.look.weight=mine?.62:.45;return !mine&&Math.sin(S.time*.19+a.phase)>.45?away2:camera.position;},snap);

@@ -50,7 +50,7 @@ export function createStable(G,{softHair=true,pause=async()=>{}}={}){
  /* small changes for the light of a barn */
  function finish(m){if(!m||m.userData.stall)return;m.userData.stall=true;
   if(m.name==='M_Body')m.side=THREE.FrontSide;                                       // nobody sees the inside of a horse
-  else if(m.name==='M_Hair'){m.specularIntensity=.22;m.envMapIntensity=.3;if(softHair&&m.alphaTest>0)softEdge(m);}
+  else if(m.name==='M_Hair'||m.name==='ProudHair'){m.specularIntensity=.22;m.envMapIntensity=.3;if(softHair&&m.alphaTest>0)softEdge(m);}
   else if(/^M_Saddle|rein/i.test(m.name||'')&&!m.userData.collectionNeutralLeather){m.color.setRGB(.60,.47,.40);m.roughness=.62;}}
  const q=new THREE.Quaternion(),pw=new THREE.Quaternion(),pi=new THREE.Quaternion(),d=new THREE.Quaternion(),right=V(),a=V(),b=V(),up=V(0,1,0);
  function turn(bone,yaw,pitch,axis){bone.parent.updateWorldMatrix(true,false);bone.parent.getWorldQuaternion(pw);d.setFromAxisAngle(up,yaw).multiply(q.setFromAxisAngle(axis,pitch));pi.copy(pw).invert();bone.quaternion.premultiply(pi.multiply(d).multiply(pw));}
