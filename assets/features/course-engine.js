@@ -127,8 +127,8 @@ export function install(G){
  const style=document.createElement('style');
  style.textContent='#stamWrap.insp #stamFill{background:linear-gradient(90deg,#ffd166,#fff3b0);box-shadow:0 0 8px #ffd166}'
   +'#stamWrap.sprint{border-color:#ffd166}'
-  +'#fpHint{display:none;position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:9;background:var(--dark);color:#fff8ea;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600}'
-  +'body.fpv #fpHint{display:block}body.fpv #dock{opacity:.35}'
+  +'#fpHint{display:none;pointer-events:none;position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:9;background:var(--dark);color:#fff8ea;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600}'
+  +'body.fpv #fpHint{display:block;animation:fpHintOut .8s 7s forwards}@keyframes fpHintOut{to{opacity:0;visibility:hidden}}body.fpv #dock{opacity:.35}'
   +'#gradeFlash{position:fixed;top:36%;left:50%;transform:translate(-50%,-50%);z-index:8;font-family:var(--display);font-size:38px;font-weight:700;color:#fff8ea;text-shadow:0 4px 18px rgba(40,25,5,.55);opacity:0;pointer-events:none;transition:opacity .25s}'
   +'#gradeFlash.on{opacity:1}'
   +'.evcard{width:100%;font-size:11px;color:#6b5a45;line-height:1.5}.evcard b{color:#3d2f22}'

@@ -96,7 +96,7 @@ export function createDragonHorse({THREE,inst}={}){
  const clip=n=>inst.animations?.find(a=>a.name===n),legs=createFlightBody(THREE,{root:inst.nativeRoot,stand:clip(inst.profile.nativeJump?.clip)});let aloft=0,gape=0;const head=headBody(THREE,inst.nativeRoot);
  // Standing, it looks about and now and then shakes its wings into place (not with a rider's leg before them).
  let turn=0,nod=0,wantTurn=0,wantNod=0,hold=1+Math.random()*3,settle=4+Math.random()*9,calm=0;
- let time=Math.abs(hashOf(inst.scene.uuid))%97,open=false,openness=0,beat=.2,amp=0,glide=0,flare=0,ride=0,leg=0,heat=0,show=0,since=0,own=0,altitude=0,climb=0,near=0,heave=0,level='full',disposed=false,rest=0,blink=1.5,from=null,late=1,down=0,turning=0;const pose={},move={};
+ let time=Math.abs(hashOf(inst.scene.uuid))%97,open=false,openness=0,beat=.2,amp=0,glide=0,flare=0,ride=0,leg=0,heat=0,show=0,since=0,own=0,altitude=0,climb=0,near=0,heave=0,low=0,level='full',disposed=false,rest=0,blink=1.5,from=null,late=1,down=0,turning=0;const pose={},move={};
  const appearance={dragonHorse:true,material:hide.hide,wings:true,update(){}};
  const controller={pair:wings.pair,horn:null,wingMount:mount,extras:[armour],appearance,armour,hide,wings,signature:'dragon-horse',
   /* heave: how far the great beat lifts the whole animal (metres); airborne: 0..1, for the riding camera, which comes closer then */
@@ -127,7 +127,10 @@ export function createDragonHorse({THREE,inst}={}){
    move.beat=beat;move.stroke=size;move.work=trick?.6:work;move.turn=turning;move.legs=air?air.legs:0;move.tuck=tuck;move.dive=air?air.dive:0;move.pull=air?air.catchIt:0;move.down=down;move.heave=dt>0?(heave-was)/dt:0;move.swing=Math.sin(beat*6.2832)*size;move.trick=trick;move.angle=trick?(air.angle+air.swing)*air.dir:0;
    legs?.update(dt,aloft*aloft*(3-2*aloft),time,move);
    // While it breathes the jaw drops and the nose comes up, so that the fire leaves between the teeth and not into the grass.
-   gape=dt>0?ease(gape,heat>.55?1:0,dt,heat>.55?13:5):gape;if(gape<.002)gape=0;head?.update(gape,time,calm*turn,calm*nod);
+   // Seen with her own eyes from the saddle, on the ground, it stretches its head low and forward instead: the horns stay clear of her eyes and she sees her fire.
+   // At a canter the nose points a little lower, or she would ride through her own mist.
+   low=dt>0?ease(low,s.ownEyes&&!flying&&!rearing?1:0,dt,flying&&s.ownEyes?1.8:8):low;if(low<.002)low=0;
+   gape=dt>0?ease(gape,heat>.55?1:0,dt,heat>.55?13:5):gape;if(gape<.002)gape=0;head?.update(gape,time,calm*turn,calm*nod+low*gape*.3*clamp01((speed-4)/4)*clamp01((19-speed)/5),low);
    const far=distance>34,middle=distance>13;if((far?'simple':'full')!==level){level=far?'simple':'full';armour.geometry=parts.armour[level];}wings.use(distance>55?'far':middle?'middle':'near');torn.follow();
    // Shut wings breathe a little; far away nobody can see it.
    rest+=dt;const still=openness<.01,breath=still?.006+.006*Math.sin(time*1.15):0;if(!still||rest>(far?1:.05)){rest=0;pose.open=openness+breath;pose.beat=beat;pose.amp=amp*shut;pose.glide=glide;pose.flare=flare;pose.ride=ride;pose.leg=leg;pose.near=near;pose.own=own;pose.time=time;
@@ -141,16 +144,18 @@ export function createDragonHorse({THREE,inst}={}){
  controller.update(0,{});inst.nativeCanFly=true;return controller;
 }
 /* Jaw, head and neck, laid over the moving horse as dragon-flight-body.mjs lays its legs: how it opens its mouth to breathe
- * (w), and where it looks (yaw: a turn of the whole neck, most of it near the head; pitch). */
+ * (w), and where it looks (yaw: a turn of the whole neck, most of it near the head; pitch). low: 1 when its own rider looks through her
+ * own eyes; the breath then goes out under them, with the neck stretched forward (the last number of each joint). The neck
+ * goes first and comes back last, so that the horns never sweep through her eyes on the way. */
 export function headBody(THREE,root){
  if(!root)return null;root.updateWorldMatrix(true,true);const list=[],by=new THREE.Quaternion(),base=root.getWorldQuaternion(new THREE.Quaternion());
- for(const [name,roar,yaw,pitch] of [['jaw_020',.40,0,0],['head_019',-.56,.28,.5],['neck_05_018',-.13,.24,.3],['neck_04_017',-.10,.20,.2],['neck_03_016',0,.16,0],['neck_02_015',0,.12,0]]){
+ for(const [name,roar,yaw,pitch,under] of [['jaw_020',.40,0,0,.40],['head_019',-.56,.28,.5,-1.42],['neck_05_018',-.13,.24,.3,-.55],['neck_04_017',-.10,.20,.2,-.10],['neck_03_016',0,.16,0,.10],['neck_02_015',0,.12,0,.40],['neck_01_014',0,0,0,.50]]){
   const bone=root.getObjectByName(name);if(!bone)continue;const back=bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert(),axis=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(base).applyQuaternion(back).normalize();
-  list.push({bone,roar,yaw,pitch,side:axis(1,0,0),up:axis(0,1,0),was:new THREE.Quaternion(),set:new THREE.Quaternion(),on:false});}
- return {count:list.length,update(w,time,yaw=0,pitch=0){const looks=Math.abs(yaw)+Math.abs(pitch)>.0005;
-  for(const e of list){const now=e.bone.quaternion;if(!(e.on&&now.equals(e.set)))e.was.copy(now);else now.copy(e.was);e.on=w>.001&&e.roar!==0||looks&&e.yaw!==0;if(!e.on)continue;
+  list.push({bone,roar,under,yaw,pitch,side:axis(1,0,0),up:axis(0,1,0),was:new THREE.Quaternion(),set:new THREE.Quaternion(),on:false});}
+ return {count:list.length,update(w,time,yaw=0,pitch=0,low=0){const looks=Math.abs(yaw)+Math.abs(pitch)>.0005;
+  for(const e of list){const now=e.bone.quaternion;if(!(e.on&&now.equals(e.set)))e.was.copy(now);else now.copy(e.was);const roar=low?e.roar+(e.under*(e.under<0?w:2-w)-e.roar)*low:e.roar;e.on=w>.001&&roar!==0||looks&&e.yaw!==0;if(!e.on)continue;
    if(looks&&e.yaw)now.premultiply(by.setFromAxisAngle(e.side,pitch*e.pitch)).premultiply(by.setFromAxisAngle(e.up,yaw*e.yaw));
-   if(w>.001&&e.roar)now.premultiply(by.setFromAxisAngle(e.side,w*e.roar*(1+.05*Math.sin(time*17+e.roar*9))));e.set.copy(now);}}};
+   if(w>.001&&roar)now.premultiply(by.setFromAxisAngle(e.side,w*roar*(1+.05*Math.sin(time*17+e.roar*9))));e.set.copy(now);}}};
 }
 function hashOf(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
 /** The player's own colours, exactly as the save keeps them. */
