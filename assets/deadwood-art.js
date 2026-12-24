@@ -1,4 +1,5 @@
 import {planHollowpeakSourceFoot,planHollowpeakRebasedSourceFoot,permitsHollowpeakMember} from './hollowpeak-source-foot.mjs?v=hollowpeak-owned-ecology-1';
+import {wallAlreadyGone} from './hollowpeak-tree-cohort.mjs?v=wall-gone-1';
 // Standing deadwood derived from the existing licensed tree scans. A compact
 // solid far mesh keeps the same silhouette and footing without facing the camera.
 export function installDeadwoodArt(G,{bank,catalog,sources,snagOwners=[]}){
@@ -72,14 +73,14 @@ export function installDeadwoodArt(G,{bank,catalog,sources,snagOwners=[]}){
   const requested=records.filter((t,i)=>candidatePlans[i]?.action==='retire'),plans=[],blocked=[],seenOwners=new Set(),seenContacts=new Set();
   for(const t of requested){
    const matches=snagOwners.filter(o=>o.bank===bank.im&&o.index===t.index),o=matches[0],c=o?.collider;
-   if(matches.length!==1||!o||seenOwners.has(o)||seenContacts.has(c)||Math.fround(o.x)!==t.x||Math.fround(o.z)!==t.z||c?.x!==o.x||c?.z!==o.z||c?.r!==.5||c?.height!==o.height||Object.keys(c||{}).some(k=>!['x','z','r','height'].includes(k))||(!o.hollowpeakContactRetired&&W.colliders.filter(v=>v===c).length!==1)||(o.hollowpeakContactRetired&&W.colliders.includes(c)))blocked.push({index:t.index,reason:'missing or duplicate exact snag writer/contact owner'});
+   if(matches.length!==1||!o||seenOwners.has(o)||seenContacts.has(c)||Math.fround(o.x)!==t.x||Math.fround(o.z)!==t.z||c?.x!==o.x||c?.z!==o.z||c?.r!==.5||c?.height!==o.height||Object.keys(c||{}).some(k=>!['x','z','r','height'].includes(k))||(!o.hollowpeakContactRetired&&W.colliders.filter(v=>v===c).length!==1&&!wallAlreadyGone(W,c,o.x,o.z))||(o.hollowpeakContactRetired&&W.colliders.includes(c)))blocked.push({index:t.index,reason:'missing or duplicate exact snag writer/contact owner'});
    else {plans.push({t,o,c});seenOwners.add(o);seenContacts.add(c);}
   }
   if(blocked.length)return {status:'blocked',blocked,removed:0};
   if(!commit)return {status:'ready-to-commit',requested:requested.length,removed:0};
   let removed=0;for(const {t,o,c} of plans){
    o.hollowpeakCohort=t.hollowpeakCohort;if(o.hollowpeakContactRetired)continue;
-   W.colliders.splice(W.colliders.indexOf(c),1);const a=bank.im.instanceMatrix.array,start=t.index*16;a.fill(0,start,start+16);a[start+15]=1;bank.im.instanceMatrix.needsUpdate=true;o.hollowpeakContactRetired=true;removed++;
+   const wall=W.colliders.indexOf(c);if(wall>=0)W.colliders.splice(wall,1);const a=bank.im.instanceMatrix.array,start=t.index*16;a.fill(0,start,start+16);a[start+15]=1;bank.im.instanceMatrix.needsUpdate=true;o.hollowpeakContactRetired=true;removed++;
   }
   return {status:'applied',requested:requested.length,removed};
  };

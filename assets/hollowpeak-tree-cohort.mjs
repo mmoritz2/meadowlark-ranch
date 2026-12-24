@@ -38,6 +38,10 @@ function ownedRefs(t,W){
  if(point){const candidates=W.colliders.filter(c=>c.x===point.x&&c.z===point.z&&c.r===.8&&c.height===point.s*({oak:6.2,birch:6.6,blossom:6.2,pine:7.4,snowpine:7.2}[t.kind])&&Object.keys(c).every(k=>['x','z','r','height'].includes(k)));return{kind:'seed',collider:candidates.length===1?candidates[0]:null,forestPoint:point,source:point,ambiguous:candidates.length!==1};}
  return{kind:'unlinked'};
 }
+// Clearing a riding line takes a trunk's wall away, and at the start it races with the loading of the trees: the wall
+// can be gone while its tree is still to come. Then nothing is left to take away but the tree. That is true only when
+// no wall at all stands on exactly this spot; a copied, doubled or changed one is refused as before.
+export const wallAlreadyGone=(W,c,x,z)=>!W.colliders.includes(c)&&!W.colliders.some(v=>v.x===x&&v.z===z);
 // Only these original scene-root writers capture their exact original collider
 // and the later Natural-root forest-point object. Both must still exist once at
 // preflight and again at commit; other ownership domains keep their strict checks.
@@ -50,11 +54,12 @@ function exactNaturalRootOwner(t,refs,W){
   &&Object.keys(o.forestPoint).every(k=>['x','z','s'].includes(k))&&W.forestPoints.filter(v=>v===o.forestPoint).length===1
   &&!o.hollowpeakContactRetired&&!!c&&c.x===t.x&&c.z===t.z&&c.r===.75
   &&Object.keys(c).every(k=>['x','z','r',...(o.writer==='barn-treeline'?['height']:[])].includes(k))
-  &&(o.writer!=='barn-treeline'||Number.isFinite(c.height))&&W.colliders.filter(v=>v===c).length===1;
+  &&(o.writer!=='barn-treeline'||Number.isFinite(c.height))&&(W.colliders.filter(v=>v===c).length===1||wallAlreadyGone(W,c,t.x,t.z));
 }
 function exactRetirementOwner(t,refs,W){
  if(refs.kind==='natural-root')return exactNaturalRootOwner(t,refs,W);
- return !!refs.collider&&!!refs.forestPoint&&!refs.ambiguous&&W.colliders.filter(c=>c===refs.collider).length===1&&W.forestPoints.filter(p=>p===refs.forestPoint).length===1;
+ const p=refs.forestPoint,walled=!!refs.collider&&!refs.ambiguous&&W.colliders.filter(c=>c===refs.collider).length===1;
+ return !!p&&(walled||['seed','flora'].includes(refs.kind)&&(refs.kind==='seed'||!!refs.collider)&&wallAlreadyGone(W,refs.collider,refs.collider?.x??p.x,refs.collider?.z??p.z))&&W.forestPoints.filter(p=>p===refs.forestPoint).length===1;
 }
 export function applyHollowpeakTreeCohort(G,trees,{commit=true,prepared=null}={}){
  const W=G.world,queries=W.fallsLandscape?.ownedQueries;if(!queries)throw Error('Owned queries must be bound before tree source allocation');
@@ -66,7 +71,7 @@ export function applyHollowpeakTreeCohort(G,trees,{commit=true,prepared=null}={}
   if(t.hollowpeakCohort)blocked.push({id,reason:'tree cohort already committed'});
   const nominal=t.hollowpeakActualNominalMatrix,plan=planHollowpeakSourceFoot({id:'tree:'+id,parts:t.source.parts,matrix:nominal,queries,role:'tree',sourceKey:t.source.key}),refs=ownedRefs(t,W),parts=t.hollowpeakSolidParts||[];
   if(plan.action==='retire'&&!exactRetirementOwner(t,refs,W))blocked.push({id,source:t.source.key,x:t.x,z:t.z,reason:'retirement requires unique exact original collider and forest point',ownerKind:refs.kind});
-  if(plan.action==='retire'){if(seenColliders.has(refs.collider)||seenPoints.has(refs.forestPoint))blocked.push({id,reason:'shared collider or forest-point retirement owner'});seenColliders.add(refs.collider);seenPoints.add(refs.forestPoint);}
+  if(plan.action==='retire'){if(refs.collider&&seenColliders.has(refs.collider)||seenPoints.has(refs.forestPoint))blocked.push({id,reason:'shared collider or forest-point retirement owner'});if(refs.collider)seenColliders.add(refs.collider);seenPoints.add(refs.forestPoint);}
   for(const link of parts){if(!link.owner.userData.solidParts.includes(link.part)||seenParts.has(link.part))blocked.push({id,reason:'missing or duplicate original registered wood part'});seenParts.add(link.part);}
   members.push({id,t,plan,refs,parts});
  }
@@ -83,7 +88,7 @@ function commitTreeCohort(G,members){
   t.hollowpeakDecisionMatrix={elements:Array.from(t.matrix.elements)};t.hollowpeakCohort=plan;
   t.matrix.fromArray(plan.matrix);
   for(const link of parts){owners.add(link.owner);if(plan.action==='retire')link.owner.userData.solidParts.splice(link.owner.userData.solidParts.indexOf(link.part),1);else link.part.matrix=t.matrix.toArray();}
-  if(plan.action==='retire'){W.colliders.splice(W.colliders.indexOf(refs.collider),1);W.forestPoints.splice(W.forestPoints.indexOf(refs.forestPoint),1);if(refs.kind==='natural-root')refs.source.hollowpeakContactRetired=true;}
+  if(plan.action==='retire'){const wall=W.colliders.indexOf(refs.collider);if(wall>=0)W.colliders.splice(wall,1);W.forestPoints.splice(W.forestPoints.indexOf(refs.forestPoint),1);if(refs.kind==='natural-root')refs.source.hollowpeakContactRetired=true;}
  }
  for(const owner of owners){W.solidWorld.unregister(owner);W.solidWorld.register(owner);}
  G.scene.getObjectByName('Pasture terrain')?.material.userData.setTrees?.(W.forestPoints);G.followCam.invalidateTrees();

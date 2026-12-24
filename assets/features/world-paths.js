@@ -1,4 +1,4 @@
-import {hollowpeakSourceDecisionGround} from '../hollowpeak-tree-cohort.mjs?v=character-foundation99-20261021';
+import {hollowpeakSourceDecisionGround} from '../hollowpeak-tree-cohort.mjs?v=wall-gone-1';
 import {installCoursedFieldWalls} from '../coursed-field-wall.mjs?v=coursed-field-wall-4';
 import {createPathStoneRenderView} from '../path-stone-render-view.mjs?v=path-stone-render-view-2';
 import {patchSeeThrough,seeThroughMaterial} from '../see-through.mjs?v=see-through-2';

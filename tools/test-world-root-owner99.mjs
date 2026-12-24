@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
-import {applyHollowpeakTreeCohort} from '../assets/hollowpeak-tree-cohort.mjs?v=character-foundation99-20261021';
+import {applyHollowpeakTreeCohort} from '../assets/hollowpeak-tree-cohort.mjs?v=wall-gone-1';
 const triangle=[[-.1,0,-.1],[.1,0,-.1],[0,.1,.1]],parts=[{name:'source wood',geo:{attributes:{position:{count:3,getX:i=>triangle[i][0],getY:i=>triangle[i][1],getZ:i=>triangle[i][2]}},index:[0,1,2]}}];
 const matrix=(x,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,0,z,1];
 function world(){let invalidations=0;return{world:{colliders:[],forestPoints:[],fallsLandscape:{ownedQueries:{affectsFootprint:()=>true,ecologyAt:()=>({wet:true,fall:false}),heightAt:()=>0,derivativesAt:()=>({grade:0})}},solidWorld:{register(){throw Error('Unexpected source wood registration');},unregister(){throw Error('Unexpected source wood unregistration');}}},scene:{getObjectByName:()=>null},followCam:{invalidateTrees(){invalidations++;}},invalidations:()=>invalidations};}
@@ -16,7 +16,7 @@ test('both literal natural-pine writer domains retire only their exact original 
 });
 test('missing, duplicate, copied, wrong-kind and shared root owners fail before mutation; commit rechecks ownership',()=>{
  const mutations=[
-  (G,t)=>{G.world.colliders.length=0;},
+  (G,t)=>{G.world.colliders[0]={...t.rootOwner.collider,r:.8};},
   (G,t)=>{G.world.colliders.push(t.rootOwner.collider);},
   (G,t)=>{t.rootOwner.collider={...t.rootOwner.collider};},
   (G,t)=>{t.root.userData.hollowpeakRootOwner={...t.rootOwner};},
@@ -44,4 +44,19 @@ test('existing flora and seed ownership still require exact collider and forest 
   if(broken){assert.equal(p.status,'blocked-before-mutation');assert.equal(G.world.colliders.length,1);}else{assert.equal(p.status,'ready-to-commit');const out=applyHollowpeakTreeCohort(G,trees,{prepared:p});assert.equal(out.members[0].ownerKind,kind);assert.equal(G.world.colliders.length,0);assert.equal(G.world.forestPoints.length,0);}
  }
  const G=world(),t={x:-140,z:-229,source:{key:'mature-pine',parts},matrix:{fromArray(){}},hollowpeakActualNominalMatrix:matrix(-140,-229)};assert.equal(preview(G,[t]).status,'blocked-before-mutation','ordinary unlinked tree is never waived');
+});
+test('a tree whose wall was already taken off a riding line goes alone: the start never stops for it, and no other wall is touched',()=>{
+ const other={x:5,z:6,r:3},far={x:5,z:6,s:1};
+ for(const kind of ['natural-root','flora','seed'])for(const spot of ['empty','another wall there']){
+  const G=world(),x=-140,z=-229,point={x,z,s:1.5},collider={x,z,r:.65,height:8};
+  const t=kind==='natural-root'?rootTree(G):{x,z,kind:'pine',source:{key:'mature-pine',parts},matrix:{fromArray(e){this.elements=e.slice();},elements:matrix(x,z)},hollowpeakActualNominalMatrix:matrix(x,z)};
+  if(kind==='flora')t.floraOwner={collider,forestPoint:point};if(kind==='seed'){t.stem={userData:{treePoints:[point]}};t.index=0;}if(kind!=='natural-root')G.world.forestPoints.push(point);
+  G.world.colliders.length=0;G.world.colliders.push(other);G.world.forestPoints.push(far);if(spot!=='empty')G.world.colliders.push({x:t.x,z:t.z,r:2});
+  const trees=[t],before=[...G.world.colliders],p=preview(G,trees);assert.deepEqual(G.world.colliders,before);
+  if(spot!=='empty'){assert.equal(p.status,'blocked-before-mutation',kind);continue;}
+  assert.equal(p.status,'ready-to-commit',kind+': '+JSON.stringify(p.blocked));const out=applyHollowpeakTreeCohort(G,trees,{prepared:p});assert.equal(out.retired,1);assert.deepEqual(G.world.colliders,[other]);assert.deepEqual(G.world.forestPoints,[far]);
+ }
+ // two of them at once share nothing but the wall that neither has any more
+ const G=world(),seed=(x,z)=>{const p={x,z,s:1};G.world.forestPoints.push(p);return{x,z,kind:'pine',index:0,stem:{userData:{treePoints:[p]}},source:{key:'mature-pine',parts},matrix:{fromArray(e){this.elements=e.slice();},elements:matrix(x,z)},hollowpeakActualNominalMatrix:matrix(x,z)};},trees=[seed(-140,-229),seed(-143,-231)];
+ const p=preview(G,trees);assert.equal(p.status,'ready-to-commit');assert.equal(applyHollowpeakTreeCohort(G,trees,{prepared:p}).retired,2);assert.equal(G.world.forestPoints.length,0);
 });
