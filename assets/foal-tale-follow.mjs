@@ -15,7 +15,7 @@ export function createFollower({G,THREE,C,store,ui,sound,props,foal,needFoal,sce
  function home(){
   const t=store.tale,c=t.ch,s=t.step;if(c<1||c===1&&chapterOf(1).steps.indexOf(s)<4)return null;
   if(c<3||c===3&&s==='heron')return {id:'reeds',...PLACES.reeds,act:'hide'};
-  if(c===3)return s==='straw'||s==='notch1'?{id:'stall',...PLACES.home}:{id:'way',...(t.at||PLACES.heron),heading:0,act:'lie'};
+  if(c===3)return s==='straw'||s==='notch1'?{id:'stall',...PLACES.home}:{id:'way',...(s==='door'?PLACES.past:t.at||PLACES.heron),heading:0,act:'lie'};
   if(c<9||c===9&&s==='high'||c===10&&s==='follow')return {id:'stall',...PLACES.home};
   if(c===9)return {id:'lost',...PLACES.reeds,act:'hide'};
   if(c===10||c===11&&!['letgo','feather'].includes(s))return {id:'hill',...PLACES.top};

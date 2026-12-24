@@ -87,7 +87,7 @@ export function createFoalFigure({THREE,inst,withers=.96,ground=()=>0,wings=null
   const hang=clamp(Math.max(mods.hang||0,g.hang||0)),run=clamp(s.wingsOut||0);
   for(const [side,o]of [[1,left],[-1,right]]){
    const mine=!g.side||g.side===side||!Number.isFinite(g.open)?1:0,cover=s.cover&&s.cover.side===side?s.cover.weight:0,open=Math.max(m.open,(mine?wingOpen:mods.open?wingOpen:0),run,cover*.86);
-   o.open=clamp(open);o.beat=flap>.03?flapAt:m.beat;o.motion=Object.assign(o.motion,m,{amp:Math.max(m.amp*(flying?1:o.open>.05?m.amp>0?1:0:0),flap*1.05,(mods.fan||0)*.16),show:Math.max(m.show,mods.show||0),ruffle:Math.max(m.ruffle,mods.ruffle||0),snug:Math.max(m.snug,mods.snug||0),glide:Math.max(m.glide,hang*.0),wave:mods.ruffle?(clock*.8)%1:m.wave,room:1});
+   o.open=clamp(open);o.beat=flap>.03?flapAt:m.beat;o.motion=Object.assign(o.motion,m,{amp:Math.max(m.amp*(flying?1:o.open>.05?1-clamp(api.still||0):0),flap*1.05,(mods.fan||0)*.16),show:Math.max(m.show,mods.show||0),ruffle:Math.max(m.ruffle,mods.ruffle||0),snug:Math.max(m.snug,mods.snug||0),glide:Math.max(m.glide,hang*.0),wave:mods.ruffle?(clock*.8)%1:m.wave,room:1});
    if(flap>.03&&!flying)o.motion.room=.75;
   }
   wings.pose(left,right,clock);

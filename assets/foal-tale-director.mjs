@@ -17,6 +17,9 @@ import {nearBodies} from './air-school/bodies.mjs?v=air-school-1';
 import {SCENES_A} from './foal-tale-scenes-a.mjs?v=foal-tale-1';
 import {SCENES_B} from './foal-tale-scenes-b.mjs?v=foal-tale-1';
 import {atRunway} from './foal-tale-last-ride.mjs?v=foal-tale-1';
+import {createPathSense} from './foal-tale-path.mjs?v=foal-tale-1';
+import {createClearSight} from './foal-tale-sight.mjs?v=foal-tale-1';
+import {headOf} from './foal-tale-shots.mjs?v=foal-tale-1';
 export class Left extends Error{constructor(why=''){super('left '+why);this.left=true;this.why=why;}}
 /* Where the seven fly when there is room for one more: ahead, right, up of the white mare. The rider's own place is RIDER. */
 const ROOM=[[0,0,0],[-4,15,.5],[12,15.5,2],[14,-6.5,1],[20,4.5,4],[23,23.5,3],[28,-13.5,5]];export const RIDER=[-8,6.5,-1];
@@ -31,6 +34,18 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  const hands=createTaleHands(G),ui=createTaleUI(G,{hands,art}),sound=createTaleSound(G),props=createTaleProps(own);
  const waits=new Set(),people=new Map();let stallWall=null,stallDoor=null,run=null,foal=null,mother=null,herd=null,clock=0,paused=false,asked=null,declined=null,busy=false,locked=false,lastPos=null,wayTo=null,walkFrom=null,trouble='';
  const water=(x,z)=>{try{return G.onFoot?.waterAt?.(x,z)||W.loonLake?.waterAt?.(x,z)||null;}catch(e){return null;}},floor=(x,z)=>Math.max(ground(x,z),water(x,z)?.surface??-1e9);
+ // ---- the way round fences, posts, houses and deep water, for the feather
+ const spot=V(),shut=(x,z)=>{if((water(x,z)?.depth||0)>.7)return true;const g=ground(x,z);spot.set(x,g,z);try{return !!(solid&&!inside(x,z)&&solid.resolve(spot,{bottom:g+.22,top:g+1.75,radius:.36})>0);}catch(e){return false;}};
+ const trail=createPathSense({walls:()=>W.walls,posts:()=>(W.colliders||[]).filter(c=>!c.precise&&!c.climb&&!c.terrainCliff),shut});let corner=null;
+ // ---- and the reeds that would stand before a face
+ const sight=createClearSight({THREE,scene:G.scene,beds:()=>['reeds','reedBed'].map(k=>props.get(k)?.userData.bed).filter(Boolean)});let veil=false;
+ const inFrame=(p,eye,look,tan)=>{const dx=p.x-eye.x,dz=p.z-eye.z,a=dx*look.x+dz*look.z;return a>.5&&a<15&&Math.abs(dx*look.z-dz*look.x)<a*tan+.5;};
+ function faces(eye,look){
+  const out=[],tan=Math.tan((G.camera?.fov||45)*Math.PI/360)*Math.min(2.2,G.camera?.aspect||1.7);
+  for(const f of [foal,mother])if(f?.shown){const down=['hide','lie','sleep','peek'].includes(f.acting),h=f.ready||!down?headOf(C,f):{x:f.pos.x,y:f.pos.y+.45,z:f.pos.z},k=f.step||4;out.push({x:h.x,y:h.y,z:h.z,r:.42,low:.30});out.push({x:f.pos.x,y:f.pos.y+(h.y-f.pos.y>.62?.55+.12*k:.34),z:f.pos.z,r:.46,low:.24});}
+  const m=C.head();out.push({x:m.x,y:m.y,z:m.z,r:.30,low:.34});
+  return out.filter(p=>inFrame(p,eye,look,tan));
+ }
  // ---- waiting: every wait is asked once a frame
  const wait=(token,check)=>new Promise((res,rej)=>{if(token.dead)return rej(new Left(token.dead));waits.add({token,check,res,rej});});
  /* While a scene runs nobody else stands in the picture and nobody wears a name plate. Afterwards all is as it was. */
@@ -61,7 +76,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   reset(){held=null;if(wet)sky.rain(false);}
  };})();
  // ---- the camera, only while a scene asks for it
- const cam=(()=>{let shot=null,k=1,len=1,fromEye=V(),fromAt=V(),eye=V(),at=V(),fov=55,fromFov=55,out=false,raw=false,live=false,fresh=true;const base={eye:V(),at:V(),fov:55},dir=V(),seen=V(),o={eye:V(),at:V(),fov:50};
+ const cam=(()=>{let shot=null,cutNow=false,k=1,len=1,fromEye=V(),fromAt=V(),eye=V(),at=V(),fov=55,fromFov=55,out=false,raw=false,live=false,fresh=true;const base={eye:V(),at:V(),fov:55},dir=V(),seen=V(),o={eye:V(),at:V(),fov:50};
   // A tree between the eye and what it looks at: the eye steps softly aside, and back when the tree is past.
   let aside=0,wish=0,trunkT=0;const trunks=[];
   function round(dt,cut){
@@ -78,14 +93,15 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
    const e=smooth(k);eye.lerpVectors(fromEye,target.eye,e);at.lerpVectors(fromAt,target.at,e);fov=mix(fromFov,target.fov||50,e);
    if(shot&&!raw&&!inside(at.x,at.z)&&!inside(eye.x,eye.z)){round(dt,fresh);fresh=false;try{seen.copy(at);seen.y=Math.max(at.y,floor(at.x,at.z)+.35);W.followCamera?.resolve?.(seen,eye,eye);}catch(x){}}
    const low=floor(eye.x,eye.z)+.16;if(shot&&eye.y<low&&!raw)eye.y=low;
+   if(shot){sight.look(dt,{views:k<1?[{eye,at},{eye:target.eye,at:target.at}]:[{eye,at}],faces,cut:cutNow,beds:!veil});cutNow=false;}
    C.position.copy(eye);C.lookAt(at);if(Math.abs(C.fov-fov)>.02){C.fov=fov;C.updateProjectionMatrix();}
    if(out&&k>=1){out=false;live=false;if(C.fov!==55){C.fov=55;C.updateProjectionMatrix();}}
    return true;
   });
   return {
    /** fn(t,o) writes o.eye, o.at and o.fov. sec: how long the camera takes to get there; 0 is a cut. */
-   to(fn,sec=1.8,opt={}){fromEye.copy(eye);fromAt.copy(at);fromFov=fov;if(!live&&G.camera){const d=V();G.camera.getWorldDirection(d);fromEye.copy(G.camera.position);fromAt.copy(G.camera.position).addScaledVector(d,5);fromFov=G.camera.fov;}shot=fn;raw=!!opt.raw;out=!fn;k=sec<.02?1:0;len=sec;fresh=sec<.02;},
-   free(sec=1.4){if(shot||out)cam.to(null,sec);},drop(){shot=null;out=false;live=false;},get on(){return !!shot;},eye,at
+   to(fn,sec=1.8,opt={}){fromEye.copy(eye);fromAt.copy(at);fromFov=fov;if(!live&&G.camera){const d=V();G.camera.getWorldDirection(d);fromEye.copy(G.camera.position);fromAt.copy(G.camera.position).addScaledVector(d,5);fromFov=G.camera.fov;}shot=fn;raw=!!opt.raw;out=!fn;k=sec<.02?1:0;len=sec;fresh=cutNow=sec<.02;if(!fn)sight.release(true);},
+   free(sec=1.4){if(shot||out)cam.to(null,sec);},drop(){shot=null;out=false;live=false;sight.release();},get on(){return !!shot;},get gliding(){return k<1;},eye,at
   };})();
  // ---- the player herself
  const me=(()=>{let auto=null,look=null,drive=null;return {
@@ -154,11 +170,13 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   /** The old stall is one round thing nobody can walk into. While somebody is in it, that round thing is away. */
   stall(open){const S=G.storyQuests?.stall?.();if(S?.door){if(open&&stallDoor===null){stallDoor=S.door.rotation.y;S.door.rotation.y=-1.75;}else if(!open&&stallDoor!==null){S.door.rotation.y=stallDoor;stallDoor=null;}}if(open&&!stallWall){const i=W.colliders?.findIndex(c=>Math.abs(c.x+3)<.01&&Math.abs(c.z+26)<.01&&c.r>1.5);if(i>=0){stallWall=W.colliders[i];W.colliders.splice(i,1);}}else if(!open&&stallWall){W.colliders.push(stallWall);stallWall=null;}},
   follow:on=>life.follow(on),count:()=>++run.waits,flag:o=>store.change(t=>({...t,...o})),
-  way:p=>{wayTo=p;},
+  way:p=>{wayTo=p;corner=null;},
+  /** While you part the reeds yourself they may stand before her. */
+  veil:on=>{veil=!!on;},
   /** She comes into the stable. True only when the save that was read back has her. */
   adopt(choice){G.save.sync(s=>{adoptTale(s,G.horse.grantHorse,choice);});const s=G.save.fresh(),ok=adopted(s);store.read();if(ok)try{G.horse.reloadHorses?.();}catch(e){console.warn('foal tale',e);}return ok;},
   /** From the grass onto her back: she is the player's own horse now. */
-  mountHer(){const id=store.tale.horseId,i=G.horse.myHorses?.findIndex(h=>h?.id===id);if(!(i>=0))return false;if(G.horse.ridden?.()?.id!==id){G.save.sync(s=>{if((s.horses||[]).some(h=>h.id===id))s.ridingHorseId=id;});G.riding?.releaseAll?.();player.speed=player.y=player.vy=0;G.ranchSys.setRideIdx(i);G.horse.rebuildAll();}if(G.onFoot?.on)G.onFoot.mount({here:true});return true;},get left(){return !!run?.token.dead;}
+  mountHer(){const id=store.tale.horseId,i=G.horse.myHorses?.findIndex(h=>h?.id===id);if(!(i>=0))return false;if(G.horse.ridden?.()?.id!==id){G.save.sync(s=>{if((s.horses||[]).some(h=>h.id===id))s.ridingHorseId=id;});G.riding?.releaseAll?.();player.speed=player.y=player.vy=0;G.ranchSys.setRideIdx(i);G.horse.rebuildAll();}if(G.onFoot?.on)G.onFoot.mount({here:true});return true;},get left(){return !!run?.token.dead;},get corner(){return corner;}
  };
  const life=createFollower({G,THREE,C,store,ui,sound,props,foal:()=>foal,needFoal,scene:()=>run,ground,water,player});
  // ---- telling it
@@ -188,7 +206,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  function finish(reason){
   const r=run;run=null;if(!r)return;r.token.dead=r.token.dead||reason;tickWaits(0);try{SCENES[r.id].leave?.(C,reason);}catch(e){console.warn(e);}
   for(const p of people.values()){p.g.position.set(p.x,p.y,p.z);p.g.rotation.y=p.r;}people.clear();hush(false);C.stall(false);
-  hands.reset();ui.clear();ui.scene(false);cam.free(reason==='done'?1.4:.7);me.clear();lock(false);sky.reset();sound.bed('');props.clear(r.ch);herd?.show(false);herd?.room(0);mother?.show(false);
+  hands.reset();ui.clear();ui.scene(false);veil=false;corner=null;cam.free(reason==='done'?1.4:.7);me.clear();lock(false);sky.reset();sound.bed('');sight.release();props.clear(r.ch);herd?.show(false);herd?.room(0);mother?.show(false);
   if(foal){foal.cover(null);foal.wings(null);foal.look(null);foal.mood({fear:0,joy:.2,tired:0});foal.anchorPoint=null;}
   life.scene(false,{reason,ch:r.ch});keepsakes();
  }
@@ -202,7 +220,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  const inStraw=()=>Math.hypot(player.pos.x-STALL.x,player.pos.z-STALL.z)<1.15&&props.get('bedding')?.visible?.11*Math.max(hands.weights.lie,hands.weights.sit):0;
  /* On the ground an open wing is held still. It beats when she runs, when she flies, and when an act says so. */
  const stillness=new Map();
- function calmWings(who,dt){const w=who?.figure?.wing?.pose;if(!w)return;let k=stillness.get(who)||0;k+=((!who.flying&&(who.speed||0)<1.2?1:0)-k)*(1-Math.exp(-3*dt));stillness.set(who,k);w.amp*=Math.exp(-30*k*dt);}
+ function calmWings(who,dt){const f=who?.figure;if(!f)return;let k=stillness.get(who)||0;k+=((!who.flying&&(who.speed||0)<1.2?1:0)-k)*(1-Math.exp(-3*dt));stillness.set(who,k);f.still=.92*k;}
  function fineWings(dt){if((plumeT-=dt)<0){plumeT=.25;plumes.clear();foal.root?.traverse?.(o=>{if(o.name==='WingCoverts'&&o.parent?.userData.kind==='feather')plumes.add(o.parent.userData);});}for(const u of plumes)if(u.next>2)u.next=2;}
  /* The page of her book, and where the tale goes on: straight there, or later with the feather to show the way. */
  async function turnPage(ch){
@@ -251,13 +269,13 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   if(!paused)tickWaits(dt);sky.update(paused?0:dt);if(run)hush(true);hands.boards=player.onFoot&&run?ground(player.pos.x,player.pos.z)-land(player.pos.x,player.pos.z)+inStraw():0;
   life.update(dt,t);if(!run&&(lookAgain-=dt)<0){lookAgain=.7;keepsakes();}
   if(foal){fineWings(dt);calmWings(foal,dt);foal.update(paused?0:dt,t);}if(mother?.shown){calmWings(mother,dt);mother.update(paused?0:dt,t);}herd?.update(paused?0:dt,t);
-  hands.pose(paused?0:dt,t);sound.update(dt);props.update(paused?0:dt,t,C);if(!paused)run?.each?.(dt,t);ui.update(dt);if(freshT>0&&!run)freshT-=dt;if(walkFrom&&(!run||Math.hypot(player.pos.x-walkFrom.x,player.pos.z-walkFrom.z)>5)){walkFrom=null;if(ui.tipped==='walk')ui.tip(null);}{const p=wayTo||life.way(),q=p?null:onward();ui.way(p||q,W,G.camera,player.pos,!!q&&freshT<=0);}offer();
+  hands.pose(paused?0:dt,t);sight.tick(dt);sound.update(dt);props.update(paused?0:dt,t,C);if(!paused)run?.each?.(dt,t);ui.update(dt);if(freshT>0&&!run)freshT-=dt;if(walkFrom&&(!run||Math.hypot(player.pos.x-walkFrom.x,player.pos.z-walkFrom.z)>5)){walkFrom=null;if(ui.tipped==='walk')ui.tip(null);}{/* one thing shows the way at a time: while the tale is fresh the feather, afterwards the arrow of the game */const p=wayTo||life.way();let q=p?null:onward();if(q&&freshT<=0&&G.seHud?.way?.classList?.contains('on'))q=null;corner=p&&!paused?trail.next(player.pos,p,dt):null;const e=ui.way(p||q,W,G.camera,player.pos,!!q&&freshT<=0,corner);document.body?.classList?.toggle?.('ft-way',!!e);}offer();
  });
  // A horse that can fly may not steal the show in chapter eleven, and nobody travels away unasked in the dark.
  G.on('activityGate',kind=>{if(run&&run.id==='edge'&&kind==='flight'){ui.say(WORDS.edge.herself[1]);return true;}if(run&&kind!=='flight'&&!run.flying)leave(String(kind||'other'));});
  G.on('escape',()=>{if(ui.reading){ui.book(null);return true;}if(ui.paged){ui.paged.done('later');return true;}if(run){leave('later');return true;}return false;});
  const api={C,ui,sound,hands,cam,sky,props,me,life,secret:null,
-  get run(){return run;},get foal(){return foal;},get mother(){return mother;},get herd(){return herd;},get clock(){return clock;},get trouble(){return trouble;},get wayTo(){return wayTo;},get onward(){return onward();},get paused(){return paused;},
+  get run(){return run;},get foal(){return foal;},get mother(){return mother;},get herd(){return herd;},get clock(){return clock;},get trouble(){return trouble;},get wayTo(){return wayTo&&(corner||wayTo);},get goal(){return wayTo;},trail,sight,get veiled(){return veil;},get onward(){return onward();},get paused(){return paused;},
   begin,leave,takeThere,startPlace,book(){const t=store.tale;ui.book(TALE.filter(c=>t.book.includes(c.ch)));},
   /** The four scarves, to change the colour as often as anybody likes. */
   scarves(){if(run)return;const cols={blue:'#3d6fb4',red:'#b5342e',yellow:'#e0b23c',green:'#4d8a4f'};ui.choose(Object.keys(cols).map(id=>({id,label:NAMES.scarves[id],color:cols[id]})),id=>{G.foalTale.scarf(id);},{on:store.tale.scarf});},

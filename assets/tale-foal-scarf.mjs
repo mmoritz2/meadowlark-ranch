@@ -13,7 +13,7 @@ function knit(THREE){
 }
 /** Fits it to her own neck. inst: the finished horse; frame: the group she stands in; withers: her height; wool: how thick her coat is there, in metres.
  * It hangs on her skin and not on one bone: where her neck bends, the turn bends with it and never floats or cuts in. */
-export function createTaleScarf({THREE,inst,frame,withers,color='#3f72a8',wool=0}){
+export function createTaleScarf({THREE,inst,frame,withers,color='#3f72a8',wool=0,over=[]}){
  const bone=n=>inst.bones.find(b=>b.name===n),names=['neck_01_014','neck_02_015','neck_03_016','head_019'].map(bone);if(names.some(b=>!b))return null;
  frame.updateMatrixWorld(true);const inv=frame.matrixWorld.clone().invert(),V=()=>new THREE.Vector3(),[root,second,third,head]=names.map(b=>b.getWorldPosition(V()).applyMatrix4(inv));
  // the ring lies square to the neck, low down, so in front it is lower than behind
@@ -28,6 +28,10 @@ export function createTaleScarf({THREE,inst,frame,withers,color='#3f72a8',wool=0
   for(let i=0;i<N;i++){const c=Math.cos(i/N*TAU),s=Math.sin(i/N*TAU);for(let k=0;k<H.length;k++){const [ax,ay]=H[k],[bx,by]=H[(k+1)%H.length],ex=bx-ax,ey=by-ay,den=c*ey-s*ex;if(Math.abs(den)<1e-9)continue;const px=ax-mid.x,py=ay-mid.y,t=(px*ey-py*ex)/den,u=(px*s-py*c)/den;if(t>0&&u>=-1e-6&&u<=1+1e-6)out[i]=Math.max(out[i],t);}}
   for(let pass=0;pass<2;pass++){const old=out.slice();for(let i=0;i<N;i++)out[i]=Math.max(old[i],(old[(i+N-1)%N]+old[i]*2+old[(i+1)%N])/4);}return out;};
  const span=.030*withers,hulls=[hullAt(-span),hullAt(0),hullAt(span)];hulls[1]||=hulls[0]||hulls[2];if(!hulls[1])return null;hulls[0]||=hulls[1];hulls[2]||=hulls[1];far.set(hulls[1]);
+ /* over: a long mane that falls down one side of her neck. The scarf is tied over it, not through it: on that side it lies as far out as the hair does. */
+ const hair=new Float32Array(N);for(const o of over){const a=o.geometry?.attributes.position;if(!a)continue;o.updateWorldMatrix(true,false);const step=Math.max(1,Math.floor(a.count/60000));for(let i=0;i<a.count;i+=step){if(o.getVertexPosition)o.getVertexPosition(i,p);else p.fromBufferAttribute(a,i);p.applyMatrix4(o.matrixWorld).applyMatrix4(inv).sub(centre);if(Math.abs(p.dot(axis))>.05*withers)continue;const x=p.dot(side)-mid.x,y=p.dot(front)-mid.y,k=((Math.round(Math.atan2(y,x)/TAU*N)%N)+N)%N,l=Math.hypot(x,y)-far[k];if(l>hair[k]&&l<.07*withers)hair[k]=l;}}
+ for(let pass=0;pass<3;pass++){const old=hair.slice();for(let i=0;i<N;i++)hair[i]=Math.max(old[i]*.98,(old[(i+N-1)%N]+old[i]+old[(i+1)%N])/3);}
+ const out=i=>Math.max(wool*.7,hair[i%N]);
  const wide3=(i,h)=>{const t=clamp(h/span,-1.25,1.25),o=t<0?hulls[0]:hulls[2];return mix(hulls[1][i%N],o[i%N],Math.abs(t));};
  // the skin a place hangs on: the nearest points of it, mixed
  const hang=(x,y,h)=>{const best=[];for(const n of near){const d=(n.x-x)**2+(n.y-y)**2+(n.h-h)**2;if(best.length<8||d<best[best.length-1].d){best.push({d,i:n.i});best.sort((a,b)=>a.d-b.d);if(best.length>8)best.pop();}}
@@ -37,11 +41,11 @@ export function createTaleScarf({THREE,inst,frame,withers,color='#3f72a8',wool=0
  const thick=.024*withers,wide=.056*withers,M=12,pos=[],uv=[],index=[],si=[],sw=[],m=M4(),put=(v,four)=>{p.copy(v).applyMatrix4(frame.matrixWorld).applyMatrix4(place(four,m).invert());pos.push(p.x,p.y,p.z);for(const [k,w]of four){si.push(k);sw.push(w);}},v=V();
  const spot=(x,y,h,out=V())=>out.copy(centre).addScaledVector(side,x).addScaledVector(front,y).addScaledVector(axis,h);
  // the turn round the neck: a soft flat tube, fuller where it folds
- for(let i=0;i<=N;i++){const t=(i%N)/N*TAU,r=far[i%N]+wool*.7+thick*.42,cx=mid.x+Math.cos(t)*r,cy=mid.y+Math.sin(t)*r,fold=1+.12*Math.sin(t*3+1)+.06*Math.sin(t*7),four=hang(cx,cy,0);
+ for(let i=0;i<=N;i++){const t=(i%N)/N*TAU,r=far[i%N]+out(i)+thick*.42,cx=mid.x+Math.cos(t)*r,cy=mid.y+Math.sin(t)*r,fold=1+.12*Math.sin(t*3+1)+.06*Math.sin(t*7),four=hang(cx,cy,0);
   for(let j=0;j<=M;j++){const u=(j%M)/M*TAU,o=Math.sign(Math.cos(u))*Math.abs(Math.cos(u))**.8*thick*.62*fold,l=Math.sin(u)*wide*.62*fold+.008*withers*Math.sin(t*2),g=wide3(i,l)-hulls[1][i%N];put(spot(cx+Math.cos(t)*(o+g),cy+Math.sin(t)*(o+g),l,v),four);uv.push(i/N*20,j/M*3.5);}}
  for(let i=0;i<N;i++)for(let j=0;j<M;j++){const k=i*(M+1)+j;index.push(k,k+1,k+M+1,k+1,k+M+2,k+M+1);}
  // the knot, on her left in front; the ends hang from it
- const at=.125*TAU,r=far[Math.round(at/TAU*N)%N]+wool*.75+thick*1.0,kx=mid.x+Math.cos(at)*r,ky=mid.y+Math.sin(at)*r,knot=spot(kx,ky,-.004*withers),hold=hang(kx,ky,0);
+ const at=.125*TAU,r=far[Math.round(at/TAU*N)%N]+Math.max(wool*.75,hair[Math.round(at/TAU*N)%N])+thick*1.0,kx=mid.x+Math.cos(at)*r,ky=mid.y+Math.sin(at)*r,knot=spot(kx,ky,-.004*withers),hold=hang(kx,ky,0);
  {const base=pos.length/3,A=8,B=12;for(let i=0;i<=A;i++)for(let j=0;j<=B;j++){const f=i/A*Math.PI,g=(j%B)/B*TAU,e=Math.sin(f);v.copy(knot);v.x+=Math.cos(g)*e*thick*1.05;v.y+=Math.cos(f)*thick*1.35;v.z+=Math.sin(g)*e*thick*1.15;put(v,hold);uv.push(j/B*3,i/A*2);}for(let i=0;i<A;i++)for(let j=0;j<B;j++){const k=base+i*(B+1)+j;index.push(k,k+1,k+B+1,k+1,k+B+2,k+B+1);}}
  // two ends, flat and doubled so that they have a back; their points move, see swing()
  const ends=[],E=9,C=5;for(const [length,spread]of [[.215,-.30],[.165,.42]]){const base=pos.length/3;for(let i=0;i<=E;i++)for(let j=0;j<C*2;j++){put(knot,hold);uv.push(j/(C*2)*4,i/E*length*20);}for(let i=0;i<E;i++)for(let j=0;j<C*2;j++){const k=base+i*C*2+j,n=base+i*C*2+(j+1)%(C*2);index.push(k,n,k+C*2,n,n+C*2,k+C*2);}
@@ -62,7 +66,7 @@ export function createTaleScarf({THREE,inst,frame,withers,color='#3f72a8',wool=0
  find();shape();geometry.computeVertexNormals();
  // where the tube closes, both edges are lit alike
  {const n=geometry.attributes.normal;for(let i=0;i<=N;i++){const a=i*(M+1),b=a+M;n.setXYZ(b,n.getX(a),n.getY(a),n.getZ(a));}for(let j=0;j<=M;j++)n.setXYZ(N*(M+1)+j,n.getX(j),n.getY(j),n.getZ(j));}
- return {mesh,material,/* for the tests: how far the ring lies off the skin, in metres */ring:{N,M,far},
+ return {mesh,material,/* for the tests: how far the ring lies off the skin, in metres */ring:{N,M,far,hair},
   colour(c){material.color.set(c);material.sheenColor.set(c).lerp(new THREE.Color('#ffffff'),.35);},
   /** After her bones have moved. forward: metres a second she moves through the air. */
   swing(dt,forward=0,lively=0){

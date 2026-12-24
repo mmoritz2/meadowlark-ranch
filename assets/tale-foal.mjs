@@ -86,7 +86,8 @@ export function createTaleFoal(G,{step=1,coat=null,scarf=null,x=0,z=0,heading=0,
  function endHeld(how='cancelled',blend=.4){if(!held)return;const h=held;held=null;fig?.change(blend);finish(h,how);}
  function endOver(how='cancelled'){if(!over)return;const o=over;over=null;finish(o,how);}
  function start(name,opts,resolve){
-  const A=ACTS[name],W1=spec.withers;let side=-Math.sign(opts.side||0),at=opts.at; /* asked for as -1 left, 1 right; in here left is +x */if(at&&at.isVector3)at=at.clone();
+  const A=ACTS[name],W1=spec.withers;let side=-Math.sign(opts.side||0),at=opts.at; /* asked for as -1 left, 1 right; in here left is +x */if(at&&at.isVector3&&!opts.live)at=at.clone();      // live: a hand that still moves, she goes with it
+  
   if(!side){if(at&&finite(at.x,at.z)){const l=(at.x-pos.x)*Math.cos(face)-(at.z-pos.z)*Math.sin(face);side=l<0?-1:1;}else side=seed%2?1:-1;}
   let reach=0,aimHeading=null,target=null;if((name==='hopUp'||name==='hopDown')&&at&&finite(at.x,at.z)){const d=Math.hypot(at.x-pos.x,at.z-pos.z);reach=clamp(d/W1/1.0,.35,2.2);aimHeading=Math.atan2(at.x-pos.x,at.z-pos.z);target={x:at.x,z:at.z,y:Number.isFinite(at.y)?at.y:null};}
   const act=createAct(name,{hold:!!opts.hold,side,at,size:W1,seed,held:lying()?held.name:null,reach}),slot={name,act,at,resolve,travel:0,y0:pos.y,x0:pos.x,z0:pos.z,h0:face,aimHeading,target,out:null};
