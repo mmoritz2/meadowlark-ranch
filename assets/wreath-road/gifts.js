@@ -1,8 +1,8 @@
 /* The three gifts of the feast, worn by the player's own horse: a wreath round the neck, a
    lantern behind the saddle that really shines, a brass bell at the stall door. Every horse
    is measured on its own body, so a heavy horse gets a wider wreath than a light one. */
-import * as Art from './art.js?v=wreath-road-2';
-import {createGlow} from './glow.js?v=wreath-road-2';
+import * as Art from './art.js?v=wreath-road-4';
+import {createGlow} from './glow.js?v=wreath-road-4';
 const TAU=Math.PI*2,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v;
 export function createGifts({G,lamp,shared}){
  const T=G.THREE,H=G.horse,P=H.player;let rec=null,shine=null,mats=null,cold=null,worn=null,bell=null,loading=null,clock=0;
@@ -37,7 +37,7 @@ export function createGifts({G,lamp,shared}){
   const s=neckSlice(m);if(!s)return null;const {k,c,reach}=s;let R=0;for(let i=0;i<24;i++)R+=reach(i/24*TAU)/24;
   const tube=.047,ring=R/k+tube*.55,pile=new Art.Pile();Art.buildWreath(pile,{fine:true,seed:11,centre:[0,0,0],R:ring,tube,hang:false,snow:false,fir:Math.min(1.25,ring/.27)});
   for(let i=0;i<pile.count;i++){const x=pile.p[i*3],y=pile.p[i*3+1],w=Math.atan2(y,x),d=Math.hypot(x,y)-ring,q=(reach(w)/k+tube*.55+d)+.045*Math.max(0,-Math.sin(w))**2;pile.p[i*3]=Math.cos(w)*q;pile.p[i*3+1]=Math.sin(w)*q;}
-  const mesh=new T.Mesh(pile.geometry(T),cold);mesh.name='Wreath Road neck wreath';mesh.castShadow=true;mesh.receiveShadow=true;mesh.position.copy(c);mesh.quaternion.copy(s.turn);mesh.scale.setScalar(k);return attach(m,s.bone,mesh);
+  Art.outward(pile);const mesh=new T.Mesh(pile.geometry(T),cold);mesh.name='Wreath Road neck wreath';mesh.castShadow=true;mesh.receiveShadow=true;mesh.position.copy(c);mesh.quaternion.copy(s.turn);mesh.scale.setScalar(k);return attach(m,s.bone,mesh);
  }
  // the lantern itself hangs free, on a chain that may be shorter by "less"
  function freeLantern(size,less){
@@ -82,10 +82,12 @@ export function createGifts({G,lamp,shared}){
  const key=rig=>rig?.ready!==false&&rig?.skin&&rig.scene?rig.skin.uuid+'|'+rig.skin.geometry.uuid+'|'+has('wreath')+has('lantern')+winged:null;
  let winged=false,looked=0;   // wings arrive a moment after their horse
  let tried=0;
+ // the biggest dragons are built another way: there is no neck here that a wreath would fit
+ const built=rig=>rig.profile?.nativeKind==='horse'||rig.skin.skeleton.bones.some(b=>b.name==='neck_01_014');
  function dress(){
   const rig=H.RIG?.();if(clock>looked){looked=clock+.7;winged=!!rig?.scene?.getObjectByName('NativeFantasyWings');}const k=key(rig);if(!k||!mats)return;if(worn?.key===k)return;if(worn)clear();if(clock<tried)return;tried=clock+.8;
   if(!has('wreath')&&!has('lantern')){worn={key:k};return;}
-  if(rig.loadingBreed||rig.profile?.nativeKind!=='horse'&&!rig.skin.skeleton.bones.some(b=>b.name==='neck_01_014')){return;}
+  if(rig.loadingBreed||!built(rig)){return;}
   try{const m=measure(rig);worn={key:k,rig,neck:has('wreath')?neckWreath(m):null,lantern:has('lantern')?(winged?breastLantern(m,has('wreath')):saddleLantern(m,rig)):null};}catch(e){console.error('wreath road gifts',e);worn={key:k};}
  }
  const q=new T.Quaternion(),q2=new T.Quaternion(),e=new T.Euler(0,0,0,'YXZ'),wp=new T.Vector3();
@@ -95,8 +97,9 @@ export function createGifts({G,lamp,shared}){
   const beat=clock*(sp>6?13:sp>2.6?11:sp>.4?6.2:1.1),amp=sp>6?5.2:sp>2.6?3.4:sp>.4?1.5:.22;
   L.va+=(-26*L.a-2.6*L.va+cl(acc,-9,9)*.55+Math.sin(beat)*amp)*dt;L.a=cl(L.a+L.va*dt,-.62,L.ahead?.03:.62);if(L.ahead&&L.a>=.03&&L.va>0)L.va*=-.3;L.vb+=(-26*(L.b-.03)-3*L.vb+Math.sin(beat*.5+1)*amp*.55)*dt;L.b=cl(L.b+L.vb*dt,L.ahead?-.2:-.02,L.ahead?.2:.34);
   const par=L.swing.parent;par.getWorldQuaternion(q).invert();e.set(L.a,P.heading||0,L.b);q2.setFromEuler(e);L.swing.quaternion.copy(q.multiply(q2));
-  L.swing.getWorldPosition(wp);wp.y-=L.drop;const l=lamp(),hs=Math.sin(P.heading||0)*.10,hc=Math.cos(P.heading||0)*.10;l.position.set(wp.x+(L.ahead?hs:hc),wp.y,wp.z+(L.ahead?hc:-hs));
-  const day=G.time?.dayT?.()??.5,el=-12+66*(.5-.5*Math.cos(day*TAU)),dark=1-cl((el-1)/15);mats.uDark.value=.2+.8*dark;l.intensity=(.35+6.4*dark)*(1+.04*Math.sin(clock*9)+.03*Math.sin(clock*23));shine.uDark.value=.12+.88*dark;shine.begin();shine.add(wp.x,wp.y,wp.z,.86,.9,.4);shine.end();
+  L.swing.getWorldPosition(wp);wp.y-=L.drop;const l=lamp(),out=L.ahead?.42:.10,hs=Math.sin(P.heading||0)*out,hc=Math.cos(P.heading||0)*out;   // before the chest the light stands well ahead, so the wreath beside it does not burn out
+  l.position.set(wp.x+(L.ahead?hs:hc),wp.y,wp.z+(L.ahead?hc:-hs));
+  const day=G.time?.dayT?.()??.5,el=-12+66*(.5-.5*Math.cos(day*TAU)),dark=1-cl((el-1)/15);mats.uDark.value=.2+.8*dark;l.intensity=(.35+6.4*dark)*(L.ahead?.72:1)*(1+.04*Math.sin(clock*9)+.03*Math.sin(clock*23));shine.uDark.value=.12+.88*dark;shine.begin();shine.add(wp.x,wp.y,wp.z,.86,.9,.4);shine.end();
  }
  /* ---- the bell ---- */
  let ring=0,things=null,moved=0;
@@ -123,6 +126,6 @@ export function createGifts({G,lamp,shared}){
    if(worn?.lantern){swing(dt);}
    if(bell&&clock>moved){moved=clock+3;if(bellSite()?.key!==bell.site.key){takeBell();hangBell();}}
    if(bell&&(ring>.002||bell.swing.rotation.x)){ring*=Math.exp(-dt*1.5);bell.swing.rotation.x=ring>.002?Math.sin(clock*9)*.42*ring:0;}},
-  lampTaken:()=>!!worn?.lantern,get worn(){return worn;},measure:()=>measure(H.RIG()),get bell(){return bell;},remeasure(){clear();},
+  fits(){const r=H.RIG?.();return !r?.skin?.skeleton||r.loadingBreed||built(r);},lampTaken:()=>!!worn?.lantern,get worn(){return worn;},measure:()=>measure(H.RIG()),get bell(){return bell;},remeasure(){clear();},
   dispose(){clear();takeBell();shine?.mesh.removeFromParent();shine?.dispose();mats?.dispose();cold?.dispose();}};
 }

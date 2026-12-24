@@ -8,7 +8,7 @@
 // The cells stay in the scene as the owners of picking, collision, distance tiers and
 // shadows. Their visibility, row count and row versions are read again before every
 // picture, so a tier that swaps a tree for its card does so in the same frame.
-export function createWorldInstancePools({THREE:T,group,camera,renderer,views,pixel=()=>.45,hidden,release}){
+export function createWorldInstancePools({THREE:T,group,camera,renderer,views,farthest:reachOf,hidden,release}){
  const MAX_TRIANGLES=7000,MAX_ROWS=6000,pools=new Map(),state={pools:0,members:0,refills:0,rows:0};
  const plainCompile=T.Material.prototype.onBeforeCompile,stock=T.Object3D.prototype,wedge=views.wedge;
  const hooks=['onBeforeRender','onAfterRender'];
@@ -33,7 +33,7 @@ export function createWorldInstancePools({THREE:T,group,camera,renderer,views,pi
  function measure(e){
   const m=e.mesh,a=m.instanceMatrix.array,g=m.geometry;let top=0;if(!g.boundingSphere)g.computeBoundingSphere();
   for(let i=0,k=0;i<m.count;i++,k+=16)top=Math.max(top,a[k]*a[k]+a[k+1]*a[k+1]+a[k+2]*a[k+2],a[k+4]*a[k+4]+a[k+5]*a[k+5]+a[k+6]*a[k+6],a[k+8]*a[k+8]+a[k+9]*a[k+9]+a[k+10]*a[k+10]);
-  e.size=Math.sqrt(top)*m.matrixWorld.getMaxScaleOnAxis()*(g.boundingSphere.center.length()+g.boundingSphere.radius);
+  const scale=Math.sqrt(top)*m.matrixWorld.getMaxScaleOnAxis();e.radius=scale*g.boundingSphere.radius;e.size=scale*g.boundingSphere.center.length()+e.radius;
  }
  function allocate(pool){
   let rows=0;for(const e of pool.members.values())rows+=e.mesh.instanceMatrix.count;
@@ -73,12 +73,12 @@ export function createWorldInstancePools({THREE:T,group,camera,renderer,views,pi
   if(changed||pool.serial!==wedge.serial){pool.serial=wedge.serial;fill(pool,wedge.all);}
  }
  function fill(pool,all){
-  const mesh=pool.mesh,to=mesh.instanceMatrix.array,tint=pool.color?mesh.instanceColor.array:null,{x,z,lx,lz,rx,rz}=wedge,focal=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
+  const mesh=pool.mesh,to=mesh.instanceMatrix.array,tint=pool.color?mesh.instanceColor.array:null,{x,z,lx,lz,rx,rz}=wedge;
   let count=0;
   for(const e of pool.members.values()){
    if(!e.shown||!e.record.pooled)continue;
    const m=e.mesh,from=m.instanceMatrix.array,w=m.matrixWorld.elements,still=identity(w),n=m.count,color=tint?m.instanceColor.array:null;
-   const margin=e.size+4.5,closest=(e.size+16)**2,farthest=(e.size*focal/pixel()+3)**2;
+   const margin=e.size+4.5,closest=(e.size+16)**2,farthest=(reachOf(e.size,e.radius,e.material)+3)**2;
    for(let i=0,k=0;i<n;i++,k+=16){
     if(count>=pool.capacity)break;
     let px=from[k+12],py=from[k+13],pz=from[k+14];
@@ -105,7 +105,7 @@ export function createWorldInstancePools({THREE:T,group,camera,renderer,views,pi
  function consider(o,record){
   const key=keyOf(o);if(!key)return;
   let pool=pools.get(key);if(!pool)pools.set(key,pool={key,mesh:null,members:new Map(),capacity:0,serial:-1,color:!!o.instanceColor,dirty:false});
-  pool.members.set(o,{mesh:o,record,geometry:o.geometry,material:o.material,parent:o.parent,shown:false,rows:-1,version:-1,colors:-1,world:-1,moved:o.worldVersion,size:1,churn:0});
+  pool.members.set(o,{mesh:o,record,geometry:o.geometry,material:o.material,parent:o.parent,shown:false,rows:-1,version:-1,colors:-1,world:-1,moved:o.worldVersion,size:1,radius:1,churn:0});
   record.pool=pool;pool.dirty=true;
  }
  // Called once per walk over the scene, when every cell has been seen.
