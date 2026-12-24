@@ -680,15 +680,15 @@ body.touch #stickZone{display:block}
   "./assets/native-flowing-groom.js?v=horse-realism-20261020a-native-riding-locks-1": "./assets/native-flowing-groom.js?v=ground-role-skip-1-horse-surface-1-fast1-horse-look-2",
   "./assets/native-flowing-groom.js?v=active-normal-work-1": "./assets/native-flowing-groom.js?v=ground-role-skip-1-horse-surface-1-fast1-horse-look-2",
   "./assets/native-flowing-groom.js": "./assets/native-flowing-groom.js?v=ground-role-skip-1-horse-surface-1-fast1-horse-look-2",
-  "./assets/game-hero-horse.js?v=riding-foundation-1-horse-realism-20261020a-native-riding-locks-1-draft-legs-20261021-fast1": "./assets/game-hero-horse.js?v=riding-foundation-1-horse-realism-20261020a-native-riding-locks-1-draft-legs-20261021-ground-role-skip-1-horse-surface-1-fast1-horse-look-2-proud-wings-1-dragon-horse-8",
-  "./assets/game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-fast1": "./assets/game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-ground-role-skip-1-horse-surface-1-fast1-horse-look-2-proud-wings-1-dragon-horse-8",
+  "./assets/game-hero-horse.js?v=riding-foundation-1-horse-realism-20261020a-native-riding-locks-1-draft-legs-20261021-fast1": "./assets/game-hero-horse.js?v=riding-foundation-1-horse-realism-20261020a-native-riding-locks-1-draft-legs-20261021-ground-role-skip-1-horse-surface-1-fast1-horse-look-2-proud-wings-1-dragon-horse-8-one-fit-1",
+  "./assets/game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-fast1": "./assets/game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-ground-role-skip-1-horse-surface-1-fast1-horse-look-2-proud-wings-1-dragon-horse-8-one-fit-1",
   "./assets/native-rider.js?v=mount-frame-reins-20261008": "./assets/native-rider.js?v=mount-frame-reins-20261008-single-subtree-1-proud-wings-2-dragon-horse-8",
   "./assets/native-horse-motion.js?v=riding-foundation-1-equestrian-style-20261012-native-riding-locks-1": "./assets/native-horse-motion.js?v=gestures-ahead-1-pegasus-20-dragon-horse-9",
   "./assets/native-horse-motion.js?v=equestrian-style-20261012-native-riding-locks-1": "./assets/native-horse-motion.js?v=gestures-ahead-1-pegasus-20-dragon-horse-9",
   "./assets/native-horse-motion.js": "./assets/native-horse-motion.js?v=gestures-ahead-1-pegasus-20-dragon-horse-9",
   "./assets/native-horse-motion.js?v=runaway-native-lod-1-horse-surface-1": "./assets/native-horse-motion.js?v=gestures-ahead-1-pegasus-20-dragon-horse-9",
   "./assets/breed-models.js?v=horse-surface-1": "./assets/breed-models.js?v=gestures-ahead-2-creatures-2-pegasus-20-dragon-horse-9b",
-  "./assets/tack-collection-models.js?v=horse-surface-1": "./assets/tack-collection-models.js?v=boot-iron-1-pegasus-19-dragon-horse-8-skin-cells-1",
+  "./assets/tack-collection-models.js?v=horse-surface-1": "./assets/tack-collection-models.js?v=boot-iron-1-pegasus-19-dragon-horse-8-skin-cells-1-one-fit-1",
   "./assets/rider-ground-support.js?v=rider-fit74-20261010": "./assets/rider-ground-support.js?v=shared-boots-1",
   "./assets/world-horse-lod.mjs?v=horse-surface-1-fast1": "./assets/world-horse-lod.mjs?v=one-by-one-1-horse-look-2-true-size-1-dragon-horse-8",
   "./assets/pasture-lighting.mjs?v=grass-volume-1": "./assets/pasture-lighting.mjs?v=natural-ground-1",
@@ -879,10 +879,11 @@ import {installOchreArch} from './assets/ochre-static-arch.mjs?v=ochre-static-ar
 import {createWaterReflections} from './assets/water-reflections.js?v=still-casters-1-fast2-spin-along-1';
 import {createRiderLibrary} from './assets/rider-model.js?v=riding-boots-1';
 import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.mjs?v=starter-tack-2';
-import {createTackCollection} from './assets/tack-collection-models.js?v=horse-surface-1';
+import {createTackCollection,cutTackAhead} from './assets/tack-collection-models.js?v=horse-surface-1';
+import {createSlices} from './assets/work-slices.mjs?v=1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=safe-chat-2-proud-wings-1-spin-along-1-feast5-repairs-4-portraits-1-arrival-1-keep-1';
+import {FEATURES} from './assets/features/index.js?v=safe-chat-2-proud-wings-1-spin-along-1-feast5-repairs-4-portraits-1-arrival-1-keep-1-one-fit-1';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -6298,6 +6299,7 @@ function applyCoat(){applyCoatInner();G.run('coat',myHorses[rideIdx]);}
 function applyCoatInner(){
  const selected=myHorses[rideIdx]?.breed||'bay';if(RIG.requestedBreed!==selected)requestPlayerBreed(selected);
  if(!RIG.ready||!RIG.skin||!RIG.baseMat) return;
+ if(RIG.loadingBreed&&HORSE_ARRIVAL.settled&&RIG.modelKey!==BREED_MODELS.resolve(selected))return;   // the last horse keeps its own coat until the next one is there
  if(RIG.profile?.nativeRoster||RIG.profile?.nativeDragon){configureArtistCustomization(RIG,myHorses[rideIdx]);return;}
  if(RIG.profile?.nativeBreed)return; // Preserve the source material, texture, and authored hair.
  const h=myHorses[rideIdx];
@@ -6353,6 +6355,17 @@ function riderSeat(){const bareback=RIG.profile?.nativeKind==='horse'&&(myHorses
  if(myHorses[rideIdx]&&myHorses[rideIdx].bareback){o.y-=.10/scale;o.z+=.03/scale;}   // mastery-style: bareback, she sits on the back, not on a saddle that is not there
  if(TACK.saddle&&TACK.saddle.userData.style==='western'){o.y-=WESTERN_SEAT.dy/scale;o.z+=WESTERN_SEAT.dz/scale;}   // tack-wardrobe: a Western seat sits deeper and a touch further back
  return o;}
+/* The next horse is put together out of sight, a few milliseconds between two pictures at a time: its movement, its hair,
+   and the tack it will wear. False when she has chosen yet another one meanwhile. */
+const betweenPictures=(steps,options)=>new Promise((done,fail)=>SLICES.add(steps,{...options,done:()=>done(true),dropped:()=>done(false),failed:fail}));
+function* readyHorse(inst,h){
+ const later=[],place=new THREE.Group();place.add(inst.scene);
+ try{
+  inst.restQ=inst.bones.map(b=>b.quaternion.clone());rigCalibrate(inst);yield;
+  initGameHero(THREE,inst,later);yield;while(later.length){later.shift()();yield;}
+  if(h&&inst.profile.nativeKind==='horse')try{yield* cutTackAhead({THREE,rig:inst,mount:place,designs:ridingVisualPieces(h,inst)});}catch(e){console.warn('Tack could not be cut ahead',e);}
+ }finally{inst.scene.removeFromParent();}
+}
 async function requestPlayerBreed(breed){
  const ticket=++breedRequest;HORSE_ARRIVAL.begin(ticket);RIG.requestedBreed=breed;RIG.loadingBreed=true;
  window.GameLoading?.stage('Loading your horse…');
@@ -6364,17 +6377,20 @@ async function requestPlayerBreed(breed){
   catch(error){if(attempt>=4||ticket!==breedRequest)throw error;console.warn('Horse files did not arrive, trying again',attempt,error);await new Promise(r=>setTimeout(r,attempt*900));}
  }
  if(ticket!==breedRequest)return;
- const inst=instantiateArtistBreed(asset);
+ const inst=instantiateArtistBreed(asset),ahead=HORSE_ARRIVAL.settled&&!!inst.profile.nativeBreed;
+ // Somebody is playing already. She keeps the horse she sits on until the next one stands there complete.
+ if(ahead&&!await betweenPictures(readyHorse(inst,myHorses[rideIdx]),{rank:()=>0,alive:()=>ticket===breedRequest})){disposeMountedRig(inst);return;}
  disposeCollectionTack(RIG);
  nativeRiderBridge?.dispose();nativeRiderBridge=null;
  if(RIG.scene?.parent)RIG.scene.parent.remove(RIG.scene);
  disposeMountedRig(RIG);
  if(RIG.coatMat)RIG.coatMat.dispose();
+ // Nothing of the last horse stays: first its things go, then the next one's come.
+ Object.assign(RIG,{nativeFantasySignature:null,
+  hairBuilt:false,hairMane:null,hairTail:null,groom:null,coatMat:null,headBone:null,headIdx:6,drg:null,emote:null,_hideFor:null,heroMotion:null,heroMaterial:null,fantasyMaterial:null,heroJumpAge:null,heroJumpExtra:0,nativeRider:null,collectionTack:null,collectionHorse:null,collectionPieces:null,_collectionKey:null,_collectionMount:null,_collectionBase:null,_nativeCollectionMeshes:null,_nativeTackScene:null,_nativeTackRider:null,standing:null});
  Object.assign(RIG,inst,{modelKey:asset.key,ready:true,loadingBreed:true,attachedTo:null,
-  nativeFantasy:inst.nativeFantasy||null,fantasyAppearance:inst.fantasyAppearance||null,nativeFantasySignature:null,
-  hairBuilt:false,hairMane:null,hairTail:null,groom:null,coatMat:null,headBone:null,headIdx:6,drg:null,emote:null,_hideFor:null,heroMotion:null,heroMaterial:null,fantasyMaterial:null,heroJumpAge:null,heroJumpExtra:0,nativeRider:null,collectionTack:null,collectionHorse:null,collectionPieces:null,_collectionKey:null,_collectionMount:null,_collectionBase:null,_nativeCollectionMeshes:null,_nativeTackScene:null,_nativeTackRider:null});
- RIG.restQ=RIG.bones.map(b=>b.quaternion.clone());rigCalibrate();
- initGameHero(THREE,RIG);
+  nativeFantasy:inst.nativeFantasy||null,fantasyAppearance:inst.fantasyAppearance||null});
+ if(!ahead){RIG.restQ=RIG.bones.map(b=>b.quaternion.clone());rigCalibrate();initGameHero(THREE,RIG);}
  if(player.mesh){player.mesh.scale.setScalar(horseScale(myHorses[rideIdx]));attachRig();applyCoat();attachTack();}
  RIG.loadingBreed=false;
  HORSE_ARRIVAL.mounted(ticket,()=>ticket===breedRequest&&RIG.requestedBreed===(myHorses[rideIdx]?.breed||'bay')&&RIG.modelKey===BREED_MODELS.resolve(myHorses[rideIdx]?.breed||'bay')&&RIG.ready&&!RIG.loadingBreed&&RIG.attachedTo===player.mesh,()=>{
@@ -6435,8 +6451,41 @@ function basicRidingSlotActive(h,slot){
  const kit=rig.collectionTack,node=kit?.group?.getObjectByName('Collection '+slot);
  return !!kit?.group?.visible&&!!node?.visible&&isBasicRidingTack(rig.collectionPieces?.[slot]);
 }
+/* Measuring a horse and cutting its tack takes longer than a picture may wait. It is done in slices between the
+   pictures: the ridden horse first, then the others from near to far, and what a horse close by would wear under its
+   rider is cut before anybody gets on it. Until its new tack is ready a horse keeps what it wears. */
+const SLICES=createSlices();
+const tackFar=mount=>mount?.parent&&player.pos?Math.hypot(mount.matrixWorld.elements[12]-player.pos.x,mount.matrixWorld.elements[14]-player.pos.z):1e5;
+function wearTack(rig,mount,pieces,key){
+ const kit=rig.collectionTack,work=rig._tackWork;
+ if(work&&work.kit===kit&&work.key===key)return;
+ work?.stop();rig._tackWork=null;
+ if(rig._collectionKey===key)return;
+ const worn=()=>{rig._collectionKey=key;rig._tackWorn=pieces;rig._tackWork=null;};
+ // Behind the loading curtain nobody waits for a picture, only for the horse.
+ if(kit.ready(pieces)||rig===RIG&&!HORSE_ARRIVAL.settled){kit.apply(pieces);worn();return;}
+ rig._tackWork=SLICES.add(kit.applySteps(pieces),{rank:()=>rig===RIG?0:1+tackFar(mount),alive:()=>rig.collectionTack===kit&&!kit.disposed,failed:worn,done(){worn();updateCollectionTack(rig);}});
+ Object.assign(rig._tackWork,{kit,key});
+}
+let tackAheadAt=0;
+function cutTackForNextRide(now){
+ if(now<tackAheadAt||SLICES.busy||!HORSE_ARRIVAL.settled)return;tackAheadAt=now+700;
+ let next=null,near=15;
+ for(const ent of [...herd,...barnHorses]){
+  const rig=ent.rig,mount=ent.parts?.group;if(!rig?.collectionTack||rig._tackAhead||rig.profile?.nativeKind!=='horse'||!mount?.visible)continue;
+  const d=tackFar(mount);if(d<near){near=d;next=ent;}
+ }
+ const h=next&&myHorses.find(h=>h.id===next.rig.collectionHorse?.id);if(!h||h.foal||h.egg){if(next)next.rig._tackAhead=true;return;}
+ next.rig._tackAhead=true;
+ SLICES.add(cutTackAhead({THREE,rig:next.rig,mount:next.parts.group,designs:withBasicRidingTack(h,collectionPieces(h))}),{rank:()=>1e6,alive:()=>!!next.rig.collectionTack&&!next.rig.collectionTack.disposed});
+}
+// Once for every picture. The horse she sits on, or is about to, may hold it up for a moment, a horse in the field hardly.
+function workBetweenPictures(){
+ cutTackForNextRide(performance.now());
+ if(SLICES.busy)SLICES.run(rank=>manualStepping?Infinity:rank<1?55:rank<1e6?10:5);
+}
 function disposeCollectionTack(rig){
- rig.collectionTack?.dispose();rig.collectionTack=null;rig._collectionKey=null;rig._collectionMount=null;rig._collectionBase=null;rig._collectionPending=false;
+ rig._tackWork?.stop();rig._tackWork=null;rig.collectionTack?.dispose();rig.collectionTack=null;rig._collectionKey=null;rig._collectionMount=null;rig._collectionBase=null;rig._collectionPending=false;
 }
 function updateCollectionTack(rig,dt=0){
  if(rig===RIG&&rig._collectionPending&&nativeRiderBridge?.readyForReins){rig._collectionPending=false;syncCollectionTack(rig,player.mesh,myHorses[rideIdx]);}
@@ -6469,7 +6518,9 @@ function syncCollectionTack(rig,mount,h,remoteIds=null){
  // projected onto their wings or tails. Their existing gear bonuses stay intact.
  if(rig.profile?.nativeBreed&&rig.profile.nativeKind!=='horse')return;
  const localBasic=!remoteIds&&(rig===RIG||rig.collectionBasicLocal===true);
- const pieces=localBasic?ridingVisualPieces(h,rig):collectionPieces(h,remoteIds),key=['saddle','pad','bridle','shoes'].map(slot=>pieces[slot]?.id||pieces[slot]?.catalogId||'').join('|');
+ // The body of the horse she is getting on is still on its way: the one she sits on keeps the tack it has.
+ const between=rig===RIG&&HORSE_ARRIVAL.settled&&RIG.loadingBreed&&RIG.modelKey!==BREED_MODELS.resolve(h?.breed||'bay');
+ const pieces=between?rig._tackWorn||{}:localBasic?ridingVisualPieces(h,rig):collectionPieces(h,remoteIds),key=['saddle','pad','bridle','shoes'].map(slot=>pieces[slot]?.id||pieces[slot]?.catalogId||'').join('|');
  rig.collectionHorse=h||{};rig.collectionPieces=pieces;
  const playerRig=rig===RIG;
  if(!playerRig&&!rig.profile?.nativeBreed){
@@ -6485,8 +6536,11 @@ function syncCollectionTack(rig,mount,h,remoteIds=null){
  if(!keepController){updateCollectionTack(rig);return;}
  if(playerRig&&nativeHorse&&nativeRiderBridge&&!nativeRiderBridge.prepareReins()){rig._collectionPending=true;updateCollectionTack(rig);return;}
  rig._collectionPending=false;
- if(!rig.collectionTack){rig.collectionTack=createTackCollection({THREE,rig,mount,equippedDesigns:pieces,tack:{saddle:base.saddle,bridle:base.bridle}});rig._collectionMount=mount;rig._collectionBase=baseKey;rig._collectionKey=key;}
- else if(rig._collectionKey!==key){rig.collectionTack.apply(pieces);rig._collectionKey=key;}
+ if(!rig.collectionTack){
+  rig.collectionTack=createTackCollection({THREE,rig,mount,equippedDesigns:pieces,ifCut:true,tack:{saddle:base.saddle,bridle:base.bridle}});rig._collectionMount=mount;rig._collectionBase=baseKey;
+  const whole=rig.collectionTack.equipped===pieces;rig._collectionKey=whole?key:'|||';if(whole)rig._tackWorn=pieces;
+ }
+ wearTack(rig,mount,pieces,key);
  updateCollectionTack(rig); // Bareback/dismount state can change without changing piece IDs.
 }
 function playerSaddleNeedsRefit(){
@@ -13970,7 +14024,7 @@ function tickWorld(stepSeconds){
  if(G.photoPause)dt=0;                    // photo mode's ⏸ freeze (clubs-boards): the camera still flies, the valley holds still
  if(manualStepping)clock.elapsedTime+=dt;
  const t=clock.elapsedTime;
- frameWatch(t);
+ frameWatch(t);workBetweenPictures();
  if(renderer.xr.isPresenting)pollVR();
  syncHorseActionInput();
  const ridingIntent=ridingInput.resolve({keys,touch,speed:player.speed,dt,onFoot:!!player.onFoot,flying:!!player.flying});
@@ -15278,7 +15332,7 @@ function installFeatures(){
    DECOR_CAT,RANCH_LEVELS,RANCH_PERKS,TACK_SETS,RARITIES,GEAR_SLOTS,GEAR_NOUN,GEAR_ADJ,RAR_SELL,RAR_W,RAR_COL,SUMMON_TIERS,SUMMON_POOL,PETS3,BOARDS,MILES,NEIGHBOURS,WILD_BREEDS,
    EMOTES,MASTERY_UNLOCKS,TAIL_COLS,STUD_COLS,DYE_HAIR,DYE_BODY,DYE_MARK,MARKS,STAT_KEYS,STAT_LBL,CHESTS,COLL_SETS,FT,REGIONS,TRAIL_STOPS,TACK_ROOM,NAMES3,
    TRAITS,BREED_CEIL,HAIR_STYLES,KEYMAP,REWARD_KINDS,TIER_STARS,MARKS2,FANTASY_CFG,FANTASY_FX,FANTASY_COAT,COAT_BASE,DRAGON_TINT,WING_TINT,ELEM_OF},
-  tackCollectionModels:{refresh:refreshCollectionTack,pieces:collectionPieces,sync:syncCollectionTack,update:updateCollectionTack},
+  tackCollectionModels:{refresh:refreshCollectionTack,pieces:collectionPieces,sync:syncCollectionTack,update:updateCollectionTack,pending:rig=>!!rig?._tackWork},
   horse:{arrivalReady:HORSE_ARRIVAL.ready,myHorses,rideIdx:()=>rideIdx,ridden:()=>myHorses[rideIdx],RIG:()=>RIG,TACK:()=>TACK,player,herd:()=>herd,remotes,
    registerBreed(row){if(!Array.isArray(row)||typeof row[0]!=='string'||row.length<8)throw Error('Invalid breed row');const found=BREEDS3.find(b=>b[0]===row[0]);if(found)return found;BREEDS3.push(row);BREED_MODELS.register(row);return row;},
    nativeRiderInspect(){return nativeRiderBridge?.inspect()||null;},
