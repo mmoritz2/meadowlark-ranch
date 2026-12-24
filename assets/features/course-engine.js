@@ -564,7 +564,8 @@ export function install(G){
   const ge=$('gaitEl'); if(ge&&!player.flying){ if(R.slide)ge.textContent='🛑'; else if(R.dashT>0)ge.textContent='🚀'; else if(R.sprinting)ge.textContent='⚡'; }
   const sw=$('stamWrap'); if(sw){ if(R.sprinting||R.dashT>0){sw.style.display='block';$('stamFill').style.width=Math.round(player.stam*100)+'%';} sw.classList.toggle('sprint',!!R.sprinting); if(R.inspFlash>0){R.inspFlash-=dt;sw.classList.add('insp');sw.style.display='block';}else sw.classList.remove('insp'); }
   if(flashT>0){flashT-=dt;if(flashT<=0)gradeFlash.classList.remove('on');}
-  if(FP.on&&!HER.outside&&player.rider&&player.rider.g&&player.rider.g.visible)player.rider.g.visible=false;
+  // In the film of the winter feast everybody sees the rider from outside, also who rides in first person.
+  if(FP.on&&!HER.outside&&player.rider?.g){const film=!!G.wreathRoad?.feast?.film?.running&&!player.onFoot;if(player.rider.g.visible!==film)player.rider.g.visible=film;}
  });
 
  /* ---------------------------------------------------------------- quests -------------- */

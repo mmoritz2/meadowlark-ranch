@@ -18,7 +18,7 @@ export function installUndergrowth(G,{flowerShrubs=[],staticShrubs=[]}={}){
   matrix.decompose(p,q,s);const variation=coverHash(x,z),dry=biome==='autumn'?0:coyoteCoverDryWeight(x,z),authored=(kind==='yard-shrub'||kind==='yard-fern')?authoredEdgeSites.get(siteKey(x,z)):null,inputHeight=authored?authored.height/(kind==='yard-fern'?.40:.36):s.y,shape=coverShape(kind,inputHeight,variation,meta,dry),height=shape.height,y=W.groundH(x,z)-.025,yaw=Math.atan2(matrix.elements[8],matrix.elements[10]);
   q.setFromAxisAngle(up,yaw);const root=new T.Matrix4().compose(new T.Vector3(x,y,z),q,new T.Vector3(height,height,height));
   const tint=biome==='autumn'?color.clone():new T.Color().setRGB(.94+variation*.06,1,.88+variation*.10);
-  if(dry>0)tint.lerp(shape.index>5?new T.Color().setRGB(2.5,2.3,1.5):new T.Color().setRGB(1,.91,.68),dry*.76);
+  if(dry>0)tint.lerp(shape.index>5?(coverHash(z,x)<.6?new T.Color().setRGB(3.6,3.7,3.6):new T.Color().setRGB(3.9,3.6,1.9)):new T.Color().setRGB(1,.91,.68),dry*.76);
   return{x,y,z,kind,biome,dry,index:shape.index,height,matrix:root,color:tint,order:order++};
  }
  // Real sagebrush: the woody scan in the silvery green of the desert. Its tint is above
@@ -27,7 +27,7 @@ export function installUndergrowth(G,{flowerShrubs=[],staticShrubs=[]}={}){
  function sagebrush(matrix,meta,x,z,biome,kind){
   matrix.decompose(p,q,s);const variation=coverHash(x,z),{index,height}=sageShape(s.y,variation,meta),y=W.groundH(x,z)-.03,yaw=variation*61.7,pale=.82+coverHash(z,x)*.40,silver=kind==='sage'||variation>.45;
   q.setFromAxisAngle(up,yaw);const root=new T.Matrix4().compose(new T.Vector3(x,y,z),q,new T.Vector3(height,height,height));
-  return{x,y,z,kind:'sage',biome,dry:1,index,height,matrix:root,color:silver?new T.Color().setRGB(3.35*pale,3.35*pale,3.2*pale):new T.Color().setRGB(2.6*pale,2.4*pale,1.55*pale),order:order++};
+  return{x,y,z,kind:'sage',biome,dry:1,index,height,matrix:root,color:silver?new T.Color().setRGB(3.35*pale,3.35*pale,3.2*pale):new T.Color().setRGB(3.5*pale,3.25*pale,1.8*pale),order:order++};
  }
  function patch(material,native,id){
   const old=material.onBeforeCompile,cache=material.customProgramCacheKey.bind(material);
