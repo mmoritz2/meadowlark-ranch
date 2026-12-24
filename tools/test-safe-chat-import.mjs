@@ -9,6 +9,8 @@ import {isPublicName} from '../assets/safe-names.mjs';
 import {ATTEMPTS} from './fixtures/safe-chat/attempts.mjs';
 import {richRanch,KINDS as TABLES} from './fixtures/safe-chat/rich-ranch.mjs';
 import {saveWrites,literal} from './fixtures/safe-chat/save-writes.mjs';
+import * as WR from '../assets/wreath-road/rules.mjs';
+import {PLAN} from '../assets/wreath-road/road.mjs';
 
 const code=s=>btoa(unescape(encodeURIComponent(JSON.stringify(s)))),copy=v=>JSON.parse(JSON.stringify(v));
 const game={words:wordBook(['Bay Sporthorse','Moonpetal','Saddle','Leaping Trail Saddle of Speed']),titles:['Trail hand'],codes:['MEADOWLARK'],kinds:TABLES,food:k=>k==='carrot',
@@ -47,7 +49,7 @@ for(const x of [...ATTEMPTS,'Call me 06 1234 5678','<img src=x onerror=alert(1)>
   'stats-progression.js':['save bit','save win','save t'],'course-engine.js':['save t'],'world-quarters.js':['save im','save position','save t'],'ranch.js':['save position'],'club-rides.js':['save mode','save regroup'],
   'club-herd.js':['save status','save roster'],'club-post-relay.js':['save status','save roster','save firstId','save clubPostRelay'],
   'ranch3d.html':['save dir','save g','save mode','save ring','save style','save t','save timer','save uniforms','save wy','save x','save z','horse approachCache','horse disposed','horse guidanceCache','horse heading','horse innerHTML','horse parts','horse penned','horse pos','horse roundupAvoidSide','horse roundupBlocked','horse roundupSpeed','horse sharedTarget','horse style'],
-  'events2-disciplines.js':['horse _ev2'],'events2-ladder.js':['horse _ev2','horse cd'],'events-pvp.js':['horse cd','horse g'],'season-hunts.js':['horse built','horse geo','horse items','horse live','horse mat'],'world.js':['horse parts','horse tz'],
+  'events2-disciplines.js':['horse _ev2'],'events2-ladder.js':['horse _ev2','horse cd'],'events-pvp.js':['horse cd','horse g'],'feast.js':['save k','save at','save l'],'season-hunts.js':['horse built','horse geo','horse items','horse live','horse mat'],'world.js':['horse parts','horse tz'],
   'story-quests.js':['away','bolt','flipT','group','heading','navigation','navigationSafe','side','sized','tag','x','z'].map(k=>'horse '+k)};
  const not=(file,at)=>(NOT_THE_SAVE[file.split('/').pop()]||[]).some(k=>at===k||at.startsWith(k+'.')),social=new Set([...SOCIAL_KEYS,...DEVICE_KEYS,'inbox','safeNames','_outside','ww']);
  const inside=r=>{while(r&&!r.places&&r.of)r=r.of.find(x=>x.places||x.of);return r;};
@@ -96,7 +98,7 @@ const rich=copy(richRanch());
  const NUMBERS=['0612345678','06-1234-5678','061|234|567|89','call_06-1234-5678','061234','5678','123456','06123:45678','12345-67890','2061-23-45','S0612345','n0612345',612345678,61234567,6123456,612345,61234,6123,-612345678,612345.678,0.612345678,6.12345678e20];
  const LISTS=[['come','house'],['talk','photo'],['061234','5678'],[612345678],[6,1,2,3,4,5,6,7,8],[[6,1],[2,3]],{come:1,house:1},{'061234':1,'5678':1},{come:{photo:1}}];
  /* Never drawn, and too exact for three digits: the number of a horse, a place on the map, a moment. */
- const EXACT=/(^|\.)(id|sire|dam|nextId|a|b|active|adoptedHorseId|ridingHorseId|companion|whistleHorse|x|z|ry)$/;
+ const EXACT=/(^|\.)(id|sire|dam|nextId|a|b|active|adoptedHorseId|ridingHorseId|companion|whistleHorse|x|z|ry)$|^\.wreathRoad\.lit\.\w+$/;
  const leaves=(v,at='',out=[])=>{if(v&&typeof v==='object')for(const k of Object.keys(v)){if(!Array.isArray(v))out.push([at+'.'+k,k,true]);leaves(v[k],at+'.'+k,out);}else out.push([at,v]);return out;};
  /* The same place in another horse, or further down a list, is the same place. */
  const told=l=>l[0].replace(/\.\d+(?=\.|$)/g,'.#')+'='+l[1]+(l[2]?'=key':'');
@@ -135,6 +137,12 @@ const rich=copy(richRanch());
 }
 /* A place nobody knows, at any depth, is left out and named. */
 {const {ranch:got,left}=shapeRanch({...copy(rich),motto:'come',pass:{...rich.pass,slogan:7},horses:[{...copy(rich.horses[0]),lineage:{story:'x'}}]},TABLES);assert.deepEqual(left.sort(),['.horses.lineage.story','.motto','.pass.slogan']);assert.ok(!('motto' in got)&&!('slogan' in got.pass)&&!('story' in got.horses[0].lineage));}
+/* The winter feast in its own words: whatever its rules write, all lights lit and the herd at home, comes in as it is. */
+{
+ const roads=PLAN.map(q=>({...q,posts:Array(q.id==='barley'?20:9).fill(0)})),y=new Date().getFullYear(),r=WR.sanitizeWreaths(null,roads);for(const q of roads)for(let i=0;i<q.posts.length;i++)assert.ok(WR.hang(r,roads,q.id,i,y));WR.herdHome(r,roads,y);r.told=y;
+ assert.deepEqual(Object.keys(r.gifts).sort(),[...WR.GIFTS].sort());for(const w of [r,WR.sanitizeWreaths(null,roads)]){const {ranch:got,left}=shapeRanch({horses:[{name:'Bramble'}],wreathRoad:w},TABLES);assert.deepEqual([got.wreathRoad,left],[w,[]]);}
+ assert.deepEqual(shapeRanch({horses:[{name:'Bramble'}],wreathRoad:{lit:{home:612345678,come:1},done:{home:6123},gifts:{photo:1,bell:'come'},wear:{bell:'call'},herd:{year:612,times:612345678},told:'come'}},TABLES).ranch.wreathRoad,{lit:{},done:{},gifts:{},wear:{},herd:{times:99}});
+}
 /* Rows the game writes once a week, a day, a season or an event come in once, and no more of them than the game keeps: a column of numbers is a telephone number too. */
 {
  const E=[...TABLES.event.keys()],K=[...TABLES.season.keys()],N=[6,12,34,56,78,90,12,34,56,78],got=shapeRanch({horses:[{name:'Bramble'}],photoHist:N.map(place=>({week:'2026-3',place,theme:'Weekly theme'})),lbLast:{week:'2026-3',prizes:N.map(place=>({ev:E[0],place})).concat({ev:E[1],place:3})},

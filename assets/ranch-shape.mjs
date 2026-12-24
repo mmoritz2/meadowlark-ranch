@@ -80,6 +80,8 @@ export const time=v=>typeof v==='number'&&v>=FIRST?Math.floor(Math.min(v,Date.no
 const until=v=>typeof v==='number'&&v>=FIRST?Math.floor(Math.min(v,Date.now()+60*DAY_MS)/6e4)*6e4:undefined;
 const text=(v,ok)=>v===''||typeof v==='string'&&v.length<120&&ok(v)?v:undefined;
 const year=y=>+y>=2024&&+y<=new Date().getFullYear()+1;
+const winter=v=>v===0||v===1||Number.isInteger(v)&&year(v)?v:undefined;                                                      // the year of a feast, or that there was one
+const lights=v=>Number.isInteger(v)&&v>=0&&v<2**24?v:undefined;                                                           // which posts of a road are lit, one bit each: drawn as dots, never as a number
 const day=v=>text(v,v=>{const t=new Date(v);return !isNaN(t)&&t.toDateString()===v&&year(t.getFullYear());});                 // "Wed Dec 23 2026"
 const week=v=>text(v,v=>{let m=/^(\d{4})-(\d{1,2})$/.exec(v);if(m)return year(m[1])&&+m[2]<54&&String(+m[2])===m[2];m=/^(\d{4})-\d\d-\d\d$/.exec(v);return !!m&&year(m[1])&&!isNaN(new Date(v))&&new Date(v).toISOString().slice(0,10)===v;});
 const month=v=>text(v,v=>{const m=/^(\d{4})-(\d{1,2})$/.exec(v);return !!m&&year(m[1])&&+m[2]<=12&&String(+m[2])===m[2];});
@@ -160,6 +162,7 @@ const nil=v=>v===null?null:undefined,EVENTS=map(one('event'),num(9990)),steps=ma
 const COUNTED=['earned','dist','jumps','carrots','built','shoesFound','grown','foals','skyHigh','summons','slides','helped','wildPhotos','chests','tackBought','tackUps','merges','strips','tack','rounded','trails','side','named','cases','builderQ','drills',
  'balloons','ferry','tamedWild','released','stallXp','expeditions','tours','parties','partied','privParties','spectated','synced','coopTames','clubChests','clubChamp','clubBreeds','posts','petcalls','doors','combos','draws','hatched','recipes','wildFoals',
  'pairings','foalPlays','xc','gauntlet','buildings','ranchSpend','landSpend','decorGems','decorSpend','shoots','arenas','awards','strays','tackSummons'];
+const ROADS=['home','barley','pines','peak','falls'],GIFTS=['wreath','lantern','bell'];
 export const DEVICE_KEYS=['muted','sfxVol','quality','qualityLocked','gfxStart','lookGrade','keymap','a11y'];
 export const RANCH=obj({
  v:int(9),ranchName:name('ranch'),founded:time,started:yes,lastSeen:time,lastDaily:day,seenBuild:one('build'),nextId:number,
@@ -207,6 +210,7 @@ export const RANCH=obj({
  treasure:obj({found:map(form(/^(?:rock\d|river\d|lake)$/),time),climbed:map(form(/^(-?\d{1,3}),(-?\d{1,3})$/,digits(999),digits(999)),yes,300),swimM:num(99900000),hinted:yes}),fish:obj({n:count,bottles:count,spots:tally('fishSpot')}),traders:tally('trader'),
  sanctuary:map(one('sanctuary'),list(need(['breed','body','mane','name'],obj({breed:one('breed'),variant,body:hex,mane:hex,name:name('horse'),from:one(['wild']),at:time,wildEncounter:gone})),400)),wildSeen:tally('herd'),expDone:tally('expedition'),
  photoWins:count,photoHist:list(need(['theme'],obj({week,place:int(99),theme:one('contest'),score:num(9990)})),8,'week'),photoClaims:marks('photoPrize'),photoFrame:yes,photoComp:day,ranchLikes:count,clubHorseVoucher:int(99),
+ wreathRoad:obj({v:int(9),lit:map(one(ROADS),lights),done:map(one(ROADS),winter),gifts:map(one(GIFTS),winter),wear:map(one(GIFTS),yes),herd:obj({year:winter,times:int(99)}),told:winter}),        // the winter feast (wreath-road/rules.mjs)
  vip:obj({until,bought:either(yes,time,count)}),
  /* how the game is set on this device stays as it is here (safe-import.mjs) */
  ...Object.fromEntries(DEVICE_KEYS.map(k=>[k,gone])),stake:yes,wildMode:yes,

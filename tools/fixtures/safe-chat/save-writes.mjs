@@ -2,8 +2,9 @@
    them has a rule in assets/ranch-shape.mjs. No page, no browser: a text search that errs on the side of finding too much. */
 import {readFileSync,readdirSync} from 'node:fs';
 const ROOT=new URL('../../../',import.meta.url),SAVES=/syncSave\(|\.sync\(|save\.ensure|SAVE_ENSURES|freshSave\(/;
-const js=dir=>readdirSync(new URL(dir,ROOT)).filter(f=>/\.m?js$/.test(f)).map(f=>dir+f);
-export const sources=()=>['ranch3d.html',...js('assets/'),...js('assets/features/')].map(f=>[f,readFileSync(new URL(f,ROOT),'utf8')]);
+/* Every folder of ours: a feature may live in a new one (assets/wreath-road/). */
+const js=dir=>readdirSync(new URL(dir,ROOT),{withFileTypes:true}).flatMap(f=>f.isDirectory()?f.name==='vendor'?[]:js(dir+f.name+'/'):/\.m?js$/.test(f.name)?[dir+f.name]:[]);
+export const sources=()=>['ranch3d.html',...js('assets/')].map(f=>[f,readFileSync(new URL(f,ROOT),'utf8')]);
 
 const PUT='\\s*(=(?!=|>)|\\+\\+|--|\\.(?:push|unshift|add)\\(|[-+*]=|\\?\\?=|\\|\\|=|&&=)',DEEP='((?:\\??\\.[A-Za-z_$][\\w$]*(?![\\w$]*\\()|\\[(?:[^\\][]|\\[[^\\]]*\\]){1,80}\\])*)';
 /* From the "{" at i: the keys of the object that is written there, and its end. null when it is a block of code. */
