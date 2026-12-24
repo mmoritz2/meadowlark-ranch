@@ -73,7 +73,7 @@ export const SCENES_A={
   spots:[[32.6,24.3],[32.35,25.0],[32.3,25.45],[32.465,25.79]],
   async enter(C,step){
    const i=['sit','near1','near2','near3','hand','sleep'].indexOf(step),s=this.spots[Math.max(0,Math.min(3,i-1))];C.sky.hold(LIGHT.morning,.2);
-   await C.dark(async()=>{const f=await bring(C,1,{x:s[0],z:s[1],heading:i<2?.7:toward({x:s[0],z:s[1]},P.seat)},{act:i<2?'hide':null,side:-1});f.mood({fear:[.8,.7,.45,.3,.2,.1][i]??.3,tired:0});C.props.reeds(32.95,24.75,.1).userData.part(.95);C.props.reedBed(REEDS);C.me.place(P.seat.x,P.seat.z,toward(P.seat,P.reeds));if(i>0)C.hands.set({sit:1},true);C.cam.to(this.low(C),0);});
+   await C.dark(async()=>{const f=await bring(C,1,{x:s[0],z:s[1],heading:i<2?.7:toward({x:s[0],z:s[1]},P.seat)},{act:i<2?'hide':null,side:1});f.mood({fear:[.8,.7,.45,.3,.2,.1][i]??.3,tired:0});C.props.reeds(32.95,24.75,.1).userData.part(.95);C.props.reedBed(REEDS);C.me.place(P.seat.x,P.seat.z,toward(P.seat,P.reeds));if(i>0)C.hands.set({sit:1},true);C.cam.to(this.low(C),0);});
   },
   low:C=>pair(C,meAt(C),herAt(C),{back:2.7,up:.72,look:.42,side:-1,fov:40}),
   /* Doing nothing: the longer it is quiet, the nearer she dares. A frog, a fish; stay as you are. */
@@ -89,13 +89,13 @@ export const SCENES_A={
    async near1(C){
     const f=C.foal;C.say(W.still.breathe);C.cam.to(SCENES_A.still.low(C),1.6);let ears=0;await C.breathe({need:3,each:p=>{if(p>.35&&ears<1){ears=1;f.mood({fear:.55});f.look(C.head(),.5);}if(p>.7&&ears<2){ears=2;f.mood({fear:.4});f.look(C.head(),1);if(!C.flagged)f.act('peek');}}});
     // up, on legs that are much too long for her
-    C.hush();if(f.acting){f.act('rise');await C.wait(5.9);}f.look(C.head(),1);await SCENES_A.still.nearer(C,1,null);
+    C.hush();if(f.acting){f.act('rise',{side:1});await C.wait(5.9);}f.look(C.head(),1);await SCENES_A.still.nearer(C,1,null);
    },
    async near2(C){await SCENES_A.still.nearer(C,2,'frog');},
    async near3(C){await SCENES_A.still.nearer(C,3,'fish');},
    async hand(C){
-    const f=C.foal;C.say(W.still.hand);C.cam.to(pair(C,meAt(C),herAt(C),{back:1.75,up:.78,look:.62,side:-1,fov:36}),1.8);let sniff=false;const p=C.hands.palm;
-    await C.hold('hand',{s:4.2,back:.5,each:(k,dt,h)=>{C.hands.want('reach',h?1:0);f.look(h?p.position:C.head(),1);if(k>.32&&!sniff){sniff=true;C.join(f.act('sniffHand',{at:p.position,hold:true,live:true})).catch(()=>{});C.hush();}if(!h&&sniff&&k<.2){sniff=false;f.release();}}});
+    const f=C.foal;C.say(W.still.hand);C.cam.to(pair(C,meAt(C),herAt(C),{back:1.75,up:.78,look:.62,side:-1,fov:36}),1.8);let sniff=false;const p=C.hands.palm,past=k=>{const q=p.position,d=Math.hypot(q.x-f.pos.x,q.z-f.pos.z)||1;return q[k]+(k==='y'?-.045:(q[k]-f.pos[k])/d*.04);},nose={get x(){return past('x');},get y(){return past('y');},get z(){return past('z');}};   // a little into the palm, so that she touches it
+    await C.hold('hand',{s:4.2,back:.5,each:(k,dt,h)=>{C.hands.want('reach',h?1:0);f.look(h?p.position:C.head(),1);if(k>.32&&!sniff){sniff=true;C.join(f.act('sniffHand',{at:nose,hold:true,live:true})).catch(()=>{});C.hush();}if(!h&&sniff&&k<.2){sniff=false;f.release();}}});
     C.hands.want('reach');C.sound.breathOut();C.props.breath(f.anchors.muzzle);C.cam.to(view(()=>{const m=C.hands.palm.position,h=C.me.heading;return {x:m.x-Math.cos(h)*-.62-Math.sin(h)*.05,y:m.y+.22,z:m.z+Math.sin(h)*-.62-Math.cos(h)*.05};},()=>{const m=C.hands.palm.position,q=headOf(C,f);return {x:(m.x+q.x)/2,y:(m.y+q.y)/2,z:(m.z+q.z)/2};},34,.008),1.8);
     f.mood({fear:.05,joy:.35});await C.wait(2.2);C.say(W.still.warm);await C.wait(3.4);C.sound.breathOut();f.release();C.hands.want('reach',0);await C.wait(1.4);
    },
