@@ -64,9 +64,10 @@ export const codeFacts=(s,here)=>{const f=ranchFacts(s);return {...f,coins:Numbe
 const NUMBERS=['c','g','k','p','sp','dust','btok','tickets'];
 function parcel(r,game,own){
  if(!isMap(r))return null;const o={};
- const some=v=>own?count(v,5000):Number(count(v,5000).toPrecision(3));                       // three digits that say something, as everywhere in a strange ranch
+ /* The parcel is one line on the screen, "600 coins 10 gems": in a strange ranch each number has one digit that says something, or the line would be a telephone number. */
+ const some=(v,most=5000)=>{const n=count(v,most),p=own||n<10?1:10**(String(n).length-1);return Math.floor(n/p)*p;};
  for(const k of NUMBERS)if(some(r[k]))o[k]=some(r[k]);
- if(isMap(r.items)){const items={};for(const k of Object.keys(r.items).slice(0,40))if(game.food?.(k)&&count(r.items[k],500))items[k]=count(r.items[k],500);if(Object.keys(items).length)o.items=items;}
+ if(isMap(r.items)){const items={};for(const k of Object.keys(r.items).slice(0,40))if(game.food?.(k)&&some(r.items[k],500))items[k]=some(r.items[k],500);if(Object.keys(items).length)o.items=items;}
  if(own)for(const k of ['gear','pet','emote','bag','scroll'])if(typeof r[k]==='number'?count(r[k],5000):typeof r[k]==='string'&&r[k]&&ID.test(r[k])&&!links(r[k]))o[k]=r[k];      // a present she has not opened yet
  return Object.keys(o).length?o:null;
 }
@@ -89,7 +90,8 @@ export function cleanImport(from,{here=null,own=false,game={},knowsStop=()=>fals
  /* Her own ranch, whole. at: the rules of this place in the save (ranch-shape.mjs). What the game writes there stays letter
     for letter, whatever it looks like: "-120,45" is a rock she climbed. Only what no rule knows is looked at more closely. */
  const places=own?placesOf(s,game.kinds):null,things=own?wordsOf(game.kinds):known;       // the words of all tables: also a coat that an older game called something else
- const free=(t,at,note)=>!/[\p{L}\p{N}]/u.test(t)||saying(t,known)||!note&&(saying(t,known,things)||!places.ruled(at)&&!reaches(t));     // where today's game writes nothing, or nothing that has a rule, she keeps what was there
+ /* strict: the game writes something of its own here, and draws it. Elsewhere she keeps what was there. */
+ const free=(t,strict,note)=>!/[\p{L}\p{N}]/u.test(t)||saying(t,known)||!note&&(saying(t,known,things)||!strict&&!reaches(t));
  function clean(v,key,at,depth,inside){
   if(typeof v==='string'){
    if(places.takes(at,v,inside,key))return v;
@@ -98,14 +100,14 @@ export function cleanImport(from,{here=null,own=false,game={},knowsStop=()=>fals
    if(/names?$/i.test(key))return named(v,'horse',40);
    const note=NOTE.test(key);if(note&&game.says?.has(v))return v;
    if(DAY.test(v)||ID.test(v)&&!note&&!links(v))return v;
-   const t=plain(v,120);return free(t,at,note)?t:'';
+   const t=plain(v,120);return free(t,places.ruled(at),note)?t:'';
   }
   if(!v||typeof v!=='object')return v;
   if(depth>14)return undefined;
   if(Array.isArray(v)){const row=places.under(at,v);return v.slice(0,20000).map(x=>clean(x,key,row,depth+1,v)??null);}
-  const o={},listed=places.listed(at)?at:[];
+  const o={},strict=places.listed(at);
   for(const k of Object.keys(v).slice(0,20000)){
-   if(BAD_KEY.test(k)||k.length>160||!places.takesKey(at,k,v)&&(links(k)||!ID.test(k)&&!ID.test(k.replace(DAY_IN,''))&&!(plain(k,160)===k&&free(k,listed,false))))continue;
+   if(BAD_KEY.test(k)||k.length>160||!places.takesKey(at,k,v)&&(links(k)||!ID.test(k)&&!ID.test(k.replace(DAY_IN,''))&&!(plain(k,160)===k&&free(k,strict,false))))continue;
    const x=clean(v[k],k,places.under(at,v,k),depth+1,v);if(x!==undefined)o[k]=x;
   }
   return o;

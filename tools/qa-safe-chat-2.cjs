@@ -37,8 +37,9 @@ const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
   await page.routeWebSocket('**',ws=>ws.close());
   await page.addInitScript(([KEY,save])=>{
    /* The game drops its address line when a ranch is loaded. The test keeps its own mark there, or it could not look inside. */
-   const put=history.replaceState.bind(history);history.replaceState=(a,b,u)=>put(a,b,u===location.pathname?u+'?qa=safe-chat-2':u);if(!location.search.includes('qa'))put(null,'',location.pathname+'?qa=safe-chat-2');
+   const put=history.replaceState.bind(history);history.replaceState=(a,b,u)=>put(a,b,u===location.pathname?u+'?qa=safe-chat-2&feast=off':u);if(!location.search.includes('qa'))put(null,'',location.pathname+'?qa=safe-chat-2&feast=off');   // the winter feast lays its invitation over the buttons this test presses
    if(!localStorage.getItem('qaSeed')){localStorage.setItem('qaSeed','1');localStorage.setItem(KEY,save);}
+   window.__atStart=localStorage.getItem(KEY);                                     // the ranch as it was loaded, before the game touches it
    const fits=(f,t)=>{f=f.split('/');t=t.split('/');for(let i=0;i<f.length;i++){if(f[i]==='#')return true;if(t[i]===undefined||(f[i]!=='+'&&f[i]!==t[i]))return false;}return f.length===t.length;};
    const kept=window.__kept={};                                                   // topic -> the last row, as the real server keeps it
    const B=window.__broker={sent:[],filters:[],say(topic,m){const p=JSON.stringify(m);if(B.filters.some(f=>fits(f,topic)))B.hear?.(topic,{toString:()=>p});}};
@@ -56,7 +57,7 @@ const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
    askText:()=>page.evaluate(()=>document.getElementById('askFirst')?.innerText||''),yes:()=>page.locator('#askFirst button.yes').click(),no:()=>page.locator('#askFirst button.no').click(),
    calm:()=>page.evaluate(()=>{const G=__features;try{G.wardrobe.closeChar();}catch(e){}G.hidePanels?.();G.clubHub.close();}),
    on:()=>page.waitForFunction(()=>window.__features?.net.net.client?.connected,null,{timeout:60000})};
-  await page.goto(QA.BASE+'/ranch3d.html?qa=safe-chat-2'+(query||''),{timeout:300000});await P.ready();return P;
+  await page.goto(QA.BASE+'/ranch3d.html?qa=safe-chat-2&feast=off'+(query||''),{timeout:300000});await P.ready();return P;
  }
  const step=async(P,name,f)=>{try{await f();}catch(e){check(false,name+' stopped: '+String(e.message).split('\n').slice(0,2).join(' '));await P?.shot('stopped-'+name.replace(/\W+/g,'-')).catch(()=>{});}};
  const NICE=['Ada','Star','Comet','Willow','Clover','Maple','Robin','Hazel','Pearl','Aspen','Fern','Ivy'];
@@ -173,10 +174,17 @@ const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
     await page.locator('#keptRanches button').first().click();await wait(300);await Promise.all([page.waitForEvent('load',{timeout:300000}),P.yes()]);await P.ready();await wait(2500);check((await P.save()).horses.some(h=>h.name==='Mein Pferd'),'And her own ranch comes back');
    });
    await step(P,'own backup',async()=>{
-    await ev(()=>__features.save.sync(s=>{s.items.carrot=7;s.story.done=s.story.done||{};s.friends['Luna 2']=1;}));const was=await P.save(),blob=await ev(()=>__features.account.exportBlob());
+    await ev(()=>__features.save.sync(s=>{s.items.carrot=7;s.story.done=s.story.done||{};s.friends['Luna 2']=1;
+     /* What a child has after some weeks: a bred foal, wild horses, coats, climbed rocks, photo weeks, records, keys of her own and letters. */
+     const [a,b,c]=s.horses,AT=Date.now()-864e5,D=new Date(AT).toDateString();Object.assign(a,{coatLabel:'Bay Dun Tobiano (mutation)',coatHow:'mutation',newCoat:true});Object.assign(b,{breed:'appaloosa',src:'wild',wild:{since:AT,breed:'appaloosa',coat:'Brindle Gold'},exclusive:'🏅 A champion week on the weekly board'});if(c)Object.assign(c,{breed:'appaloosa',variant:'Canyon Dun',src:'wild',stray:true,name:'Star 2016'});
+     s.coatsFound={...s.coatsFound,'Bay Dun':2,'Bay Dun Tobiano (mutation)':1,'Black Roan':1,'Chestnut Leopard':1,'Palomino Blanket':1};Object.assign(s.treasure,{climbed:{'-120,45':1,'33,-7':1,'61,20':1,'-88,-140':1},swimM:512.375});s.photoHist=[{week:'2026-50',place:1,theme:'Long Shadows',score:88},{week:'2026-49',place:2,theme:'Lantern Light',score:71}];
+     s.story.told=['Ask Ada in Cottonwood'];s.bounty={...s.bounty,key:D,done:[D+'#0',D+'#2']};s.keymap={whistle:'Comma'};const layout='fence:120.5,-44.0|gate:-3.2,118.4';s.ranchRush={version:1,records:{...s.ranchRush?.records,'rush-river':{plays:3,bestScore:840,bestTime:61.234,medal:'gold',bestCombo:7,splits:[20.1,40.2],layout,lastRunId:'mxzs69-1-a8f3k2'}}};
+     (s.inbox=s.inbox||[]).push({id:'horse-2-duskmustang:2026-12-21',t:AT,from:'Meadowlark Ranch',title:'🐴 '+b.name+' has come to the ranch',body:'🏅 A champion week on the weekly board: '+b.name+' the Dusk Mustang.',r:null,open:null,claimed:false});}));const was=await P.save(),blob=await ev(()=>__features.account.exportBlob());
     await ev(()=>__features.save.sync(s=>{s.horses.splice(1,1);s.coins=1;s.items.carrot=0;s.friends={};s.club='mr-other-9';}));
     await ev(b=>__features.account.importBlob(b),blob);await page.locator('#askFirst input').check();await wait(200);await shot('A-own-ticked-computer');const text=await P.askText();check(text.includes(was.pid),'A real ID is shown',text);
     await Promise.all([page.waitForEvent('load',{timeout:300000}),P.yes()]);await P.ready();const s=await P.save();
+    const sent=JSON.parse(Buffer.from(blob,'base64').toString('utf8')),came=await ev(()=>JSON.parse(__atStart)),apart=(a,b,at='',out=[])=>{if(a&&b&&typeof a==='object'&&typeof b==='object')for(const k of new Set([...Object.keys(a),...Object.keys(b)]))apart(a[k],b[k],at+'.'+k,out);else if(a!==b)out.push(at+' '+JSON.stringify(a)+' > '+JSON.stringify(b));return out;};
+    const own=o=>Object.fromEntries(Object.entries(o).filter(([k])=>!SOCIAL_KEYS.includes(k)&&!['safeNames','_outside'].includes(k))),other=apart(own(sent),own(came));check(Object.keys(own(sent)).length>100&&!other.length,'Every place of her own ranch is letter for letter what she took along ('+Object.keys(own(sent)).length+' parts)',other.slice(0,12));
     const pick=x=>JSON.stringify({h:x.horses.map(h=>[h.id,h.name,h.level,h.breed,h.gear||{}]),i:x.items,t:x.tack.map(t=>[t.id,t.name]),st:[x.story.idx,x.story.prog,x.story.era],pid:x.pid,n:x.playerName,c:x.club,f:Object.keys(x.friends).sort(),r:x.ranchName});
     check(pick(s)===pick(was)&&Math.abs(s.coins-was.coins)<500,'Her own backup comes back whole: horses, names, coins, items, story, club and friends',[pick(was),pick(s),was.coins,s.coins]);
    });

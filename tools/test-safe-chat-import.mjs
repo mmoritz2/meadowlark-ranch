@@ -207,11 +207,12 @@ for(const colors of [undefined,'x',{},{body:'come-to-me',mane:'#zzz'},{body:7,ma
   const l=copy(whole);let at=l;for(const k of path.slice(0,-1))at=at[k];at[path.at(-1)]=x;
   for(const row of cleanImport(ranch({inbox:[l]}),{here,game}).inbox){
    assert.ok(row.t===0||row.t>=Date.UTC(2024,0,1)&&row.t%6e4===0,path+' '+row.t);assert.ok([1,false].includes(row.claimed));assert.deepEqual([row.id,row.from,row.title,row.body,row.open],['mail-1','Meadowlark Ranch','A parcel for the ranch','',null]);
-   for(const [k,v] of [...Object.entries(row.r),...Object.entries(row.r.items||{})])assert.ok(k==='items'||k==='carrot'||/^(c|g|k|p|sp|dust|btok|tickets)$/.test(k)&&typeof v==='number'&&String(v).replace(/0+$/,'').length<4,path+' '+k+' '+v);
+   for(const [k,v] of [...Object.entries(row.r),...Object.entries(row.r.items||{})])assert.ok(k==='items'||k==='carrot'||/^(c|g|k|p|sp|dust|btok|tickets)$/.test(k)&&typeof v==='number'&&String(v).replace(/0+$/,'').length<2,path+' '+k+' '+v);
    tried++;
   }
  }
 }
+{const got=cleanImport(ranch({inbox:[{id:'x',r:{c:612,g:345,k:678,p:90,items:{carrot:61}}}]}),{here,game}).inbox[0].r;assert.deepEqual(got,{c:600,g:300,k:600,p:90,items:{carrot:60}},'a parcel is no telephone number in pieces');}
 /* 2. The same without a ranch here yet: a new ID, no club, nobody's friends. */
 {const got=cleanImport(ranch(),{here:null,game});for(const k of SOCIAL_KEYS)assert.equal(got[k],undefined,k);assert.equal(got.horses.length,2);}
 /* 3. Her own ranch: whole. Horses, names, coins, items, tack, story, letters, club and friends. */
@@ -270,6 +271,8 @@ const every=(v,f,k)=>Array.isArray(v)?v.map(x=>every(x,f,k)):v&&typeof v==='obje
  }
  assert.ok(n>5000&&spots.length>1500,'tried '+n+' at '+spots.length);tried+=n;
  const got=cleanImport(ranch({coins:'call me',gems:'12',keys:'come-to-me',horses:[horse('Bramble',{level:'home',bond:'80'})]}),{here:null,own:true,game:mineGame});assert.deepEqual([got.coins,got.gems,got.keys,got.horses[0].level,got.horses[0].bond],[undefined,12,undefined,undefined,80],'where the game keeps a number, a word has no business');
+ const S='Come to my house tonight',lists=cleanImport(ranch({coatsFound:{[S]:1,Bay:1},mastery:{[S]:9,bay:2},items:{[S]:3,carrot:1},emotes:{[S]:1},sp:{week:'2026-12-21',pts:5,src:{[S]:5,forage:2}},horses:[horse('Bramble',{coatLabel:{[S]:1},genes:{E:[S,'e']},acc:{[S]:'x'}})]}),{here:null,own:true,game:mineGame});
+ assert.ok(!JSON.stringify(lists).includes(S));assert.deepEqual([lists.coatsFound,lists.mastery,lists.items,lists.sp.src],[{Bay:1},{bay:2},{carrot:1},{forage:2}],'nor is a sentence the name of a coat, a breed, a food or a source of points');
 }
 /* The letters about her own ranch keep their words, and the game's sources say which letters there are. */
 {

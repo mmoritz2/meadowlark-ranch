@@ -175,6 +175,7 @@ function piece(v,c){
 piece.whole=TACK;
 
 /* ------------------------------------------------------------------ the ranch ---------- */
+const EARNED=proof(map(one(['daily','umbrella','forage','tack','gems']),count));                                                // where the star points came from: these names are drawn
 const WEEK=obj({week,sp:count,photos:count,events:count,days:int(7),lastDay:day,place:int(99),claimed:yes}),SOLD=obj({day,sold:set(int(20))}),RUN=obj({plays:count,bestScore:num(99900),score:num(99900),bestTime:num(3600),time:num(3600),medal:one(['none','bronze','silver','gold']),
  bestCombo:int(32),penned:int(9),splits:gone,layout:COURSE,lastRunId:gone});
 const nil=v=>v===null?null:undefined,EVENTS=map(one('event'),num(9990)),steps=max=>map(index(max),either(yes,time));
@@ -189,7 +190,7 @@ const PIECE={id:no('decor'),t:one('decor'),x:at(2000),z:at(2000),ry:at(1000)},BO
 const DQ=obj({date:day,prog:map(one('daily'),num(9990)),claimed:map(one('daily'),yes),roll:set(one('daily'),12),umbrella:yes,paid:int(99),umbPaid:yes}),SHOES=obj({date:day,got:set(int(40))}),GEMX=obj({d:day,n:int(9)});
 const BOUNTY=set(form(/^(.+)#(\d)$/,day,digits(9))),WEEKLY=obj({week,rib:EVENTS,claimed:steps(20),times:EVENTS,gold:BOARD}),LADWK=obj({week,times:EVENTS,gold:BOARD,score:EVENTS}),ROUNDUP=obj({week,delivered:int(9)}),BRW=obj({wk:week,n:num(999),awards:gone});
 const KEPT=both({dq:map(day,DQ,8),shoes:map(day,SHOES,8),bounty:map(day,obj({key:day,done:BOUNTY}),8),'mk.gemx':map(day,GEMX,14),photoComp:map(day,yes,14),turtleDate:map(day,yes,14),pkgDate:map(day,yes,14),
- weekly:map(week,WEEKLY,8),'lad.wk':map(week,LADWK,8),'lad.rib':map(week,obj({week,wkTotal:count}),8),roundup:map(week,ROUNDUP,8),'tw.kitWeek':map(week,yes,14),sp:map(week,obj({week,pts:count,why:gone,src:gone,got:set(form(/^(sp_\d)$/,one('milestone')))}),8),
+ weekly:map(week,WEEKLY,8),'lad.wk':map(week,LADWK,8),'lad.rib':map(week,obj({week,wkTotal:count}),8),roundup:map(week,ROUNDUP,8),'tw.kitWeek':map(week,yes,14),sp:map(week,obj({week,pts:count,why:gone,src:EARNED,got:set(form(/^(sp_\d)$/,one('milestone')))}),8),
  keyWeek:map(week,yes,14),brw:map(week,BRW,8),cal:map(month,obj({m:month,i:int(31),day,c:taken(31)}),14)},either(form(/^doors\.(.+)$/,one('door')),form(/^side\.done\.(.+)$/,one('sideQuest'))),map(week,yes,6));
 const HOUSE=obj({id:one('house'),key:one('season'),pts:count,seen:count,posts:map(one('house'),day)}),BOOK=obj({key:SEASON,sid:one('seasonId'),idx:int(20),prog:num(999),claimed:steps(20),unlocked:yes,met:yes});
 const FOUND=map(one('hunt'),set(int(30))),CHALLENGE=map(one('challenge'),num(999)),CPAID=map(either(one('challenge'),form(/^week:(.+)$/,week)),yes);
@@ -211,7 +212,7 @@ export const RANCH=obj({
  giftDays:map(either(one(['gift','streak','ticket','tix']),form(/^post-(.+)$/,one('house'))),set(date,60)),streaks:map(date,int(999),62),kept:KEPT,seasonSeen:SEASON,
 
  welcome:obj({day:int(9),last:day,claimed:steps(10),vet:yes}),achClaims:marks('achievement'),board:obj({pending:num(99900),last:time,lifetime:MONEY}),earn:obj({d:day,t:MONEY,hist:list(obj({d:day,t:MONEY}),7,'d')}),
- wk:WEEK,wkLast:WEEK,wks:map(week,obj({...WEEK.places,open:yes}),48),wkOwed:list(WEEK,30,'week'),wkPaid:map(week,obj({c:count,g:count,k:count}),40),sp:obj({week,pts:count,why:gone,src:gone}),keyWeek:week,doors:map(one('door'),either(week,time)),market:SOLD,tw:obj({starter:yes,kitWeek:week,market:SOLD}),
+ wk:WEEK,wkLast:WEEK,wks:map(week,obj({...WEEK.places,open:yes}),48),wkOwed:list(WEEK,30,'week'),wkPaid:map(week,obj({c:count,g:count,k:count}),40),sp:obj({week,pts:count,why:gone,src:EARNED}),keyWeek:week,doors:map(one('door'),either(week,time)),market:SOLD,tw:obj({starter:yes,kitWeek:week,market:SOLD}),
  perks:map(one(['xp','sxp']),yes),mastery:tally('breed'),masteryLv:map(one('breed'),int(10)),stallLast:time,dirtSeen:num(9990),
  pass:obj({pts:count,key:one('season'),sid:one('seasonId'),sk:SEASON,claims:steps(40),gold:steps(40),prev:obj({key:one('season'),pts:count,tier:int(40)})}),passRows:map(one('season'),obj({pts:count,sid:one('seasonId'),sk:SEASON,c:taken(30),g:taken(30),due:yes}),99),seasonLog:list(obj({key:one('season'),pts:count,tier:int(40)}),8,'key'),seasonTack:marks('seasonTack'),
  sn:obj({key:one('season'),wk:week,wkSid:one('seasonId'),weeks:int(99),prog:CHALLENGE,paid:CPAID,store:marks('storeItem'),rows:map(one('season'),int(99),40),wks:map(week,obj({s:one('seasonId'),g:CHALLENGE,d:CPAID}),60)}),
@@ -283,5 +284,5 @@ export function placesOf(from,kinds){
   takes:(at,v,o,k)=>at.some(r=>r(v,c,o,k)===v),                                                                              // exactly this text is one the game writes here
   takesKey:(at,k,o)=>at.some(r=>named(r,k)||keyed(r,k,o)),
   numbers:at=>at.length>0&&at.every(r=>r.number),                                                                            // a text has no business here
-  ruled,listed:at=>at.some(r=>r.key)};                                                   // the game writes something of its own here, and it may be drawn
+  ruled,listed:at=>at.some(r=>r.key)||ruled(at)&&!at.some(r=>r.places)};                                                     // the game writes a text of its own here, or a name for what stands here
 }
