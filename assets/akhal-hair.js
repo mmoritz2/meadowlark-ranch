@@ -63,7 +63,7 @@ const SWAY=`
   transformed+=phD;
   if(phR<.5)for(int i=0;i<2;i++){vec4 akH=phHands[i];float akS=akH.x<0.0?-1.0:1.0,akX=transformed.x*akS,akI=akH.x*akS;if(akX>akI)transformed.x=akS*mix(akX,akI,akH.w*(1.0-smoothstep(.05,.15,distance(transformed.yz,akH.yz))));}
  }`;
-const PARS='attribute vec2 _hang;attribute vec3 akRoot;uniform vec3 phSway;uniform float phTime,phWind,phLong,phPoll;uniform vec4 phHands[2],phHang;uniform vec2 phEars;\n';
+const PARS='varying float phPart;uniform float phEven;attribute vec2 _hang;attribute vec3 akRoot;uniform vec3 phSway;uniform float phTime,phWind,phLong,phPoll;uniform vec4 phHands[2],phHang;uniform vec2 phEars;\n';
 /** The shadow of the hair falls from where the hair hangs, not from where it lay on the standing horse; it is made by the first locks alone. */
 function shade(THREE,mesh,uniforms){
  const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),fewer=mesh.geometry.userData.hairLevels?.at(-1).drawRange.count;m.name='ProudHair shadow';
@@ -72,15 +72,21 @@ function shade(THREE,mesh,uniforms){
  mesh.customDepthMaterial?.dispose();mesh.customDepthMaterial=m;let count=0;
  if(fewer){mesh.onBeforeShadow=(r,o,c,s,geometry)=>{count=geometry.drawRange.count;geometry.drawRange.count=Math.min(count,fewer);};mesh.onAfterShadow=(r,o,c,s,geometry)=>{geometry.drawRange.count=count;};}
 }
-function swing(THREE,inst,mesh,material,{sun=0,long=1}){
- const H=hangOf(mesh.geometry),u={phSway:{value:new THREE.Vector3()},phTime:{value:0},phWind:{value:0},phLong:{value:long},phSun:{value:sun},phPoll:{value:mesh.geometry.userData.akPoll},phHang:{value:new THREE.Vector4(H.bend,H.over,H.low,H.high)},phEars:{value:new THREE.Vector2(H.ears,H.draw)},phHands:{value:[new THREE.Vector4(),new THREE.Vector4()]}},previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+function swing(THREE,inst,mesh,material,{sun=0,long=1,even=1,tail=[1,1,1],feather=[1,1,1],leg=null,glow=0}){
+ const H=hangOf(mesh.geometry),u={phSway:{value:new THREE.Vector3()},phTime:{value:0},phWind:{value:0},phLong:{value:long},phSun:{value:sun},phEven:{value:even},phTail:{value:new THREE.Vector3(...tail)},phFeather:{value:new THREE.Vector3(...feather)},phGlow:{value:glow},phLeg:{value:new THREE.Vector4(...leg||[0,0,0],leg?1:0)},phPoll:{value:mesh.geometry.userData.akPoll},phHang:{value:new THREE.Vector4(H.bend,H.over,H.low,H.high)},phEars:{value:new THREE.Vector2(H.ears,H.draw)},phHands:{value:[new THREE.Vector4(),new THREE.Vector4()]}},previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.onBeforeCompile=function(shader,...rest){previous?.call(this,shader,...rest);Object.assign(shader.uniforms,u);shader.vertexShader=PARS+shader.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>'+SWAY);
   // Pale hair takes the colour of the sun as the coat does: warm in the evening.
+  shader.vertexShader=shader.vertexShader.replace('hhMass=hairMass;','hhMass=hairMass;hhMass.w*=phEven;phPart=_hang.y;');
+  // The tail and the hair over the hooves may have a colour of their own; magic hair glows a little towards its points.
+  shader.fragmentShader='varying float phPart;uniform vec3 phTail,phFeather;uniform vec4 phLeg;uniform float phGlow;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ diffuseColor.rgb*=phPart>2.5?phFeather:phPart>1.5?phTail:vec3(1.0);
+ if(phPart>2.5)diffuseColor.rgb=mix(diffuseColor.rgb,phLeg.rgb*texture2D(map,vMapUv).g*2.5,phLeg.a*(1.0-smoothstep(.10,.72,hhLay.x)));   // on the leg it still has the colour of the leg`)
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*phGlow*(.12+.88*hhLay.x*hhLay.x);');
   if(sun)shader.fragmentShader='uniform float phSun;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`#if NUM_DIR_LIGHTS>0
  {vec3 phC=directionalLights[0].color;phC/=max(max(phC.r,max(phC.g,phC.b)),1.0e-4);float phLow=1.0-phC.b;outgoingLight*=mix(vec3(1.0),phC/max(dot(phC,vec3(.2126,.7152,.0722)),.05),phSun)*(1.0+.20*phLow);}
  #endif
 #include <opaque_fragment>`);};
- material.customProgramCacheKey=()=>key+'|akhal-hair-5'+(sun?'-sun':'');
+ material.customProgramCacheKey=()=>key+'|akhal-hair-6'+(sun?'-sun':'');
  const bone=inst.boneMap['DEF-neck_03'],p=new THREE.Vector3(),o=new THREE.Vector3(),turn=new THREE.Quaternion(),place=new THREE.Vector3(),size=new THREE.Vector3(),last=new THREE.Vector3(),root=new THREE.Vector3(),v=new THREE.Vector3(),speed=new THREE.Vector3(),s=new THREE.Vector3(),ds=new THREE.Vector3(),pull=new THREE.Vector3(),p2=new THREE.Vector3();let then=0,held=0,leap=0;
  const levels=mesh.geometry.userData.hairLevels;
  mesh.onBeforeRender=()=>{
@@ -100,15 +106,15 @@ function swing(THREE,inst,mesh,material,{sun=0,long=1}){
  shade(THREE,mesh,u);inst.proudHair={mesh,uniforms:u,levels,hand(side,world){held=performance.now()/1000;const q=mesh.worldToLocal(p2.copy(world));u.phHands.value[side==='left'?0:1].set(q.x,q.y,q.z,1);}};
 }
 
-/** Lays the finish `h` ({color,roughness,env,specularColor,sun,pale,even,long}) on the hair; again when he gets another coat. */
+/** Lays the finish `h` ({color,roughness,env,specularColor,sun,pale,even,long,tail,feather,leg,glow}) on the hair; again when he gets
+ * another coat. `tail` and `feather` are given as shares of `color`; `leg`: the coat that the hair over the hooves grows out of. `even`: how much the locks differ in tone; in deep black that would read
+ * as tiles on a roof. */
 export function dressHair(THREE,inst,mesh,h){
  const near=mesh.geometry.userData.hairLevels?.[0]||mesh.geometry;mesh.geometry=near;
  const old=mesh.material,m=new THREE.MeshPhysicalMaterial({name:'ProudHair',map:old.map,alphaTest:.18,alphaToCoverage:true,side:THREE.DoubleSide,roughness:h.roughness,metalness:0,specularIntensity:.62,envMapIntensity:h.env,anisotropy:.82});
  m.color.setRGB(...h.color);m.specularColor.setRGB(...h.specularColor);if(m.map)m.map.anisotropy=4;mesh.material=m;const i=inst.materials.indexOf(old);if(i>=0)inst.materials[i]=m;else inst.materials.push(m);old.dispose();
  inst.scene.updateMatrixWorld(true);applyHorseHairSurface({THREE,material:m,mesh,body:inst.skin,frame:inst.scene,eyes:[],pale:h.pale||null});
- // Every lock has a tone of its own. In deep black that reads as tiles on a roof: there the locks are kept nearly alike.
- const g=near.userData;if(h.even&&!g.even){g.even=true;const a=near.attributes.hairMass;for(let k=3;k<a.array.length;k+=4)a.array[k]=Math.round(a.array[k]*h.even);a.needsUpdate=true;}
- swing(THREE,inst,mesh,m,h);
+ const g=near.userData;swing(THREE,inst,mesh,m,h);
  // The levels share every attribute, also those that the hair shading has added.
  for(const c of g.hairLevels||[])if(c!==near)for(const [name,a]of Object.entries(near.attributes))c.setAttribute(name,a);
 }

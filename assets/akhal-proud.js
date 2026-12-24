@@ -1,17 +1,24 @@
-/* The coats and the hair of the new body, and the proud horse made from it: Friesian black and pearl grey, with long
- * hair of our own (tools/akhal; where every part comes from: models/akhal/ATTRIBUTION.md).
+/* The coats and the hair of the new body, and the proud horse made from it, with long hair of our own: Friesians and
+ * winged horses (tools/akhal; where every part comes from: models/akhal/ATTRIBUTION.md).
  *
  * Same bones, same movements, same way into the game as akhal-body.js; this file says what each coat needs, and for the
  * proud one also another file and the measures of a broader horse. Metres, +Z forward, +Y up. */
 import * as lean from './akhal-body.js?v=akhal-3';
 import {loadAkhalMoves} from './akhal-motion.js?v=akhal-motion-1';
 import {akhalEye} from './akhal-eye.js?v=akhal-eye-1';
-import {dressHair,hairLevels} from './akhal-hair.js?v=akhal-hair-2';
+import {dressHair,hairLevels} from './akhal-hair.js?v=akhal-hair-3';
+import {proudLook,markedCoat} from './akhal-looks.js?v=akhal-looks-1';
 
 export const PROUD_FILE='./models/akhal/akhal-proud.glb',PROUD_BUILD='7';
-/** Which breed wears which coat of the proud horse. */
-export const PROUD_COATS=Object.freeze({black:'black',pegasus:'white'});
-export const AKHAL_BODY_KEYS=Object.freeze([...lean.AKHAL_BODY_KEYS,...Object.keys(PROUD_COATS)]);
+/** The proud breeds. `coat`: the picture under everything he wears; `plain`: that picture is his own coat, not only the ground for a
+ * magic one; `tint`: its shade; `colors`: body and mane of his row in the game, for pages that do not know it. */
+export const PROUD_KINDS=Object.freeze({
+ black:{coat:'black',plain:true,colors:['#26262e','#101015']},sport:{coat:'black',plain:true,tint:[2.3,2.3,2.55],colors:['#2a2a30','#14141a']},
+ aether:{coat:'white',colors:['#1a1a2e','#b79dff']},kilnfriesian:{coat:'white',colors:['#3a1410','#ff8a3a']},emberfriesian:{coat:'white',colors:['#1a1412','#ff7a2a']},
+ pegasus:{coat:'white',plain:true,colors:['#f2f5fb','#dfe7f4']},aurora:{coat:'white',colors:['#143038','#7df0c4']},phoenix:{coat:'white',colors:['#3a1208','#ff9a4a']},
+ ashwing:{coat:'white',colors:['#1c1030','#a070ff']},alicorn:{coat:'white',plain:true,colors:['#f8f4ff','#e0c8ff']},
+});
+export const AKHAL_BODY_KEYS=Object.freeze([...lean.AKHAL_BODY_KEYS,...Object.keys(PROUD_KINDS)]);
 
 /** Measures of the broader horse, in metres of the horse in the game. */
 const FIT={...lean.AKHAL_FIT,withersM:1.60,withersZ:.47,seatZ:.125,seatOver:.090,treadOut:.090};
@@ -25,26 +32,34 @@ const FINISH={
  // Pearl grey: a white coat hands light on from hair to hair, so its shade is warm grey and not blue.
  white:{coat:{color:[1,1,1],metalness:0,roughness:.46,envMapIntensity:.55,specularIntensity:.75,specularColor:[1,.97,.92],sheen:.12,sheenRoughness:.55,sheenColor:'#fff0dc',normalScale:.9,look:{painted:true,muscle:0,dust:.05,soft:0,dapple:0,fiber:.55,bounce:[1.38,1.28,1.16]}},
   hair:{color:[1.12,1.07,.98],roughness:.42,env:.34,specularColor:[1,.97,.92],sun:.16,pale:{calm:.85,tip:[.76,.745,.72],bounce:[1.42,1.28,1.12]}},eye:'#543f2c'},
+ // Ground for dark dyes and for magic coats, which bring their own colour, gleam and roughness.
+ dark:{coat:{color:[1,1,1],metalness:0,roughness:.44,envMapIntensity:.9,specularIntensity:.6,specularColor:[.96,.97,1],sheen:.18,sheenRoughness:.48,sheenColor:'#c9bfae',normalScale:.9,look:{painted:true,muscle:0,dust:.04,soft:0,dapple:0,fiber:.50,bounce:[1.20,1.13,1.06]}},eye:'#543f2c'},
 };
 
 export function akhalProfile(key,row={}){
- const coat=PROUD_COATS[key];if(!coat)return {...lean.akhalProfile(key,row),proud:{coat:'gold',other:'bay'},akhalLidsMore:4,insteadOf:row};
- return {...lean.akhalProfile(key,row),file:PROUD_FILE,sha256:PROUD_BUILD,coat:row.coat||(coat==='black'?'Friesian black':'Pearl grey'),
-  description:'A baroque horse with a high arched neck, long wavy mane and tail, and feathered legs.',
-  withersM:FIT.withersM,akhalFit:FIT,akhalCoat:FINISH[coat].coat,proud:{coat},riderEye:[-.05,2.40],akhalLidsMore:10,akhalWings:{born:key==='pegasus',tone:coat==='white'?'#dad5cf':'#17171a'},
+ const kind=PROUD_KINDS[key];if(!kind)return {...lean.akhalProfile(key,row),proud:{coat:'gold',other:'bay'},akhalLidsMore:4,insteadOf:row};
+ return {...lean.akhalProfile(key,row),file:PROUD_FILE,sha256:PROUD_BUILD,coat:row.coat||'Friesian black',
+  description:row.nativeRosterAlias&&row.description||'A baroque horse with a high arched neck, long wavy mane and tail, and feathered legs.',
+  withersM:FIT.withersM,artWithersM:1.558,emberAt:{shoulder:['.435','.31'],flank:['-.065','.325']},akhalFit:FIT,akhalCoat:FINISH[kind.coat].coat,proud:kind,riderEye:[-.05,2.40],akhalLidsMore:10,akhalWings:{born:false,tone:null},
+  nativeRosterAppearance:row.nativeRosterAppearance,nativeRosterColors:row.nativeRosterColors||{body:kind.colors[0],mane:kind.colors[1]},
   tackFit:{crown:1.16,browDrop:.03,browLift:.014,fender:.010,leatherIn:.055,headBones:'head|jaw|lip|muzzle|cheek|brow|lid|chin'},insteadOf:row};
 }
+/** Joints that horns, dragon crests and cinders are hung on: name, bone, height and place on the standing horse in metres of the game. */
+const PLACES=[['head_end_027','DEF-head',[2.165,1.06]],['head_019','DEF-head',[1.955,1.13]],['neck_05_018','DEF-neck_05',[2.10,.90]],['neck_04_017','DEF-neck_04',[1.99,.79]],['neck_03_016','DEF-neck_03',[1.80,.67]],['neck_02_015','DEF-neck_02',[1.64,.57]],['tail_01_0367','DEF-tail_02',[1.36,-.76]],['tail_03_0369','DEF-tail_04',[1.05,-.90]]];
 
 const FILES={gold:'akhal-gold',bay:'akhal-bay',black:'proud-black',white:'proud-white'};
 const pictures=new Map(),coatOf=(THREE,name)=>{const u=new URL(`./models/akhal/${FILES[name]}.webp`,import.meta.url);u.searchParams.set('build',PROUD_BUILD);
  if(!pictures.has(u.href))pictures.set(u.href,new THREE.TextureLoader().loadAsync(u.href).then(t=>{t.name='Akhal coat '+name;t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=4;return t;}).catch(e=>{pictures.delete(u.href);throw e;}));return pictures.get(u.href);};
-const painted=new Map();
-export async function loadAkhalBody({THREE,loader,spec,construct=fn=>fn()}){
+const painted=new Map(),paintNow=(THREE,name)=>coatOf(THREE,name).then(t=>{painted.set(name,t);return t;});
+/* The proud breeds differ in what they wear, not in shape: the file is read and measured once for all of them. */
+const bodies=new Map(),MEASURED=['bodyVertexCount','jointCount','akhalSoles','fitScale','nativeTranslation','nativeSourceSeat','akhalContacts'];
+export async function loadAkhalBody({THREE,loader,spec,clone,construct=fn=>fn()}){
  const url=new URL(spec.file,import.meta.url);url.searchParams.set('build',spec.sha256);
- const [gltf,coat]=await Promise.all([loader.loadAsync(url.href),coatOf(THREE,spec.proud.coat),loadAkhalMoves()]);painted.set(spec.proud.coat,coat);
- return construct(()=>{const out=lean.prepareAkhalBody({THREE,gltf,spec});
+ if(!bodies.has(url.href))bodies.set(url.href,Promise.all([loader.loadAsync(url.href),loadAkhalMoves()]).then(([gltf])=>construct(()=>{const own={...spec},out=lean.prepareAkhalBody({THREE,gltf,spec:own});
   let hair=null;out.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='ProudHair')hair=o;});const g=hair.geometry;g.userData.nativeLookHair=true;g.userData.akShort=!!spec.proud.other;g.userData.nativeReinOverMane=spec.proud.other?.02:.06;   // the empty saddle's rein and the headstall go under the mane (tack-long-mane.mjs)
-  hairLevels(THREE,hair);return out;});
+  hairLevels(THREE,hair);return {gltf:out,own};})).catch(e=>{bodies.delete(url.href);throw e;}));
+ const [{gltf,own}]=await Promise.all([bodies.get(url.href),paintNow(THREE,spec.proud.coat)]);
+ for(const k of MEASURED)spec[k]=own[k];return {...gltf,scene:clone(gltf.scene)};
 }
 /** Gold or bay: whichever is nearer to the colour that the horse of the save has. */
 const GOLD=[201,162,74],BAY=[134,72,34];
@@ -57,12 +72,54 @@ function warmShade(THREE,coat){
  coat.onBeforeCompile=function(shader,...rest){previous?.call(this,shader,...rest);const at='#include <aomap_fragment>';if(!shader.fragmentShader.includes(at))throw Error('Akhal coat: no place for the shade');shader.uniforms.akShade=tint;shader.fragmentShader='uniform vec3 akShade;\n'+shader.fragmentShader.replace(at,at+'\n reflectedLight.indirectDiffuse*=akShade;reflectedLight.indirectSpecular*=mix(vec3(1.0),akShade,.5);');};
  coat.customProgramCacheKey=()=>key+'|akhal-shade-2';coat.needsUpdate=true;return tint.value;
 }
+/** The colours of the hair as akhal-looks.js names them, as a finish for akhal-hair.js. */
+function hairFinish(h){
+ const own=h.own&&FINISH[h.own].hair,share=c=>c.map((v,i)=>v/Math.max(.002,(own?own.color:h.root)[i]));let out=own;
+ if(!own){const [r,g,b]=h.root,top=Math.max(r,g,b,.01),soft=[r,g,b].map(v=>.62+.38*v/top);
+  out=h.pale?{color:h.root,roughness:.42,env:.36,specularColor:soft,sun:.10,glow:h.glow,pale:{calm:.40,tip:h.tip.map((v,i)=>v/Math.max(.002,h.root[i])),bounce:[1.26,1.18,1.10]}}:{...FINISH.black.hair,color:h.root};}
+ return {...out,...(h.tail?{tail:share(h.tail)}:{}),...(h.feather?{feather:share(h.feather)}:{}),...(h.leg&&!h.feather?{leg:h.leg}:{})};
+}
+/** The base material of the coat, set for the picture `name`. The three proud finishes share one program. */
+function finishCoat(THREE,inst,name){
+ const f=FINISH[name].coat,m=inst.baseMat,u=inst.horseCoat.uniforms;m.map=painted.get(name==='dark'?'white':name);
+ for(const k of ['metalness','roughness','envMapIntensity','specularIntensity','sheen','sheenRoughness'])m[k]=f[k];
+ m.color.setRGB(...f.color);m.specularColor.setRGB(...f.specularColor);m.sheenColor.set(f.sheenColor);m.anisotropy=.35;m.needsUpdate=true;
+ u.hcDust.value=f.look.dust;u.hcFiber.value=f.look.fiber;u.hcBounce.value.set(...f.look.bounce);inst.akhalCoat=name;
+}
 export function dressAkhalBody({THREE,inst}){
- const own=inst.profile.proud;lean.dressAkhalBody({THREE,inst});let hair=null;inst.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='ProudHair')hair=o;if(o.name==='AkhalEyes')akhalEye(THREE,o.material,o.geometry,FINISH[own.coat].eye);if(o.name==='AkhalLashes')Object.assign(o.material,{roughness:1,specularIntensity:.05,envMapIntensity:.1}).color.setScalar(.12);});
+ const own=inst.profile.proud;lean.dressAkhalBody({THREE,inst,places:own.other?[]:PLACES});let hair=null,eye=null;inst.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='ProudHair')hair=o;if(o.name==='AkhalEyes'){eye=o.material;akhalEye(THREE,eye,o.geometry,FINISH[own.coat].eye);}if(o.name==='AkhalLashes')Object.assign(o.material,{roughness:1,specularIntensity:.05,envMapIntensity:.1}).color.setScalar(.12);});
+ if(!own.other)return dressProud({THREE,inst,hair,eye});
  const shade=warmShade(THREE,inst.skin.material),wear=name=>{const finish=FINISH[name],coat=inst.skin.material;shade.set(...finish.shade||[1,1,1]);coat.map=painted.get(name);if(finish.coat.specularColor)coat.specularColor.setRGB(...finish.coat.specularColor);coat.anisotropy=.35;coat.needsUpdate=true;dressHair(THREE,inst,hair,finish.hair);inst.akhalCoat=name;};
- wear(own.coat);if(!own.other)return inst;
+ wear(own.coat);
  // The second coat of the Akhal-Teke is fetched when a horse wants it.
  let wanted=own.coat;const traits=inst.syncOwnTraits;
- inst.syncOwnTraits=function(horse){const name=coatFor(horse);if(name!==wanted){wanted=name;coatOf(THREE,name).then(t=>{painted.set(name,t);if(wanted===name&&inst.akhalCoat!==name)wear(name);}).catch(()=>{wanted=inst.akhalCoat;});}return traits.call(this,horse);};
+ inst.syncOwnTraits=function(horse){const name=coatFor(horse);if(name!==wanted){wanted=name;paintNow(THREE,name).then(()=>{if(wanted===name&&inst.akhalCoat!==name)wear(name);}).catch(()=>{wanted=inst.akhalCoat;});}return traits.call(this,horse);};
  return inst;
+}
+/** A proud horse in what his breed wears, and `inst.syncOwnTraits(horse,row)` for what his save says. */
+function dressProud({THREE,inst,hair,eye}){
+ const scale=inst.scene.scale.y||1;let marked=null,shown=null,wanted=null,hairNow=null;
+ function show(look,sign){
+  shown=sign;const file=look.paint,key=inst.key||inst.profile.id,magic=look.theme||look.ember;
+  if(marked){marked.dispose();const i=inst.materials.indexOf(marked);if(i>=0)inst.materials.splice(i,1);marked=null;}
+  inst.akhalWings.set(null);inst.skin.material=inst.baseMat;finishCoat(THREE,inst,magic?'dark':file);
+  // Wings, horn and magic paint are the game's own; the down on the wings has the colour of the coat.
+  if(magic||look.wings||look.horn||look.dragon){const flags=inst.profile.nativeRosterAppearance||{};
+   inst.akhalWings.set({name:key,ember:look.ember,flags:{...flags,mane:inst.profile.nativeRosterColors.mane},neutral:painted.get('white')||null,tone:magic?null:look.dye||(file==='white'?'#dad5cf':'#17171a'),
+    over:{wings:look.wings,horn:look.horn,dragon:look.dragon,theme:look.ember?'fire':look.theme}});}
+  const gain=inst.skin.material.userData.fantasyUniforms?.uFcGain;if(gain)gain.value*=look.gain;
+  if(look.dye||look.mark||look.mark2||look.tint.some(v=>v!==1)){marked=markedCoat(THREE,inst.skin.material,look,scale);inst.materials.push(marked);inst.skin.material=marked;}
+  const h=JSON.stringify(look.hair);if(h!==hairNow){hairNow=h;dressHair(THREE,inst,hair,hairFinish(look.hair));}
+  eye.color.set(FINISH[file].eye);if(look.eye)eye.color.lerp(new THREE.Color(look.eye),.7);
+ }
+ const rigs=new Set();
+ inst.syncOwnTraits=function(horse,row=null){
+  const look=proudLook({THREE,key:inst.key||inst.profile.id,profile:inst.profile,horse,row}),sign=JSON.stringify(look),tell=rig=>{if(rig.skin===inst.skin){rig.nativeFantasy=inst.nativeFantasy;rig.fantasyAppearance=inst.fantasyAppearance;}};
+  wanted=sign;rigs.add(this);
+  if(sign!==shown){const file=look.paint==='black'?'black':'white';
+   if(painted.has(file))show(look,sign);
+   else paintNow(THREE,file).then(()=>{if(wanted===sign&&shown!==sign){show(look,sign);for(const rig of rigs)tell(rig);}}).catch(()=>{});}
+  tell(this);return inst.nativeFantasy;
+ };
+ inst.syncOwnTraits(null);rigs.clear();return inst;
 }

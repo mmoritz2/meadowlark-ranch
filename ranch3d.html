@@ -5628,7 +5628,7 @@ function hairColourFor(colors,coat,tailCol){
 function hairColour(){hairColourInner();G.run('coat',myHorses[rideIdx]);}   // the 'coat' hook fires after every recolour
 function hairColourInner(){
  const h=myHorses[rideIdx]; if(!h)return;
- if(RIG.profile?.artistBreed||RIG.profile?.nativeRoster||RIG.profile?.nativeDragon){configureArtistCustomization(RIG,h);return;}
+ if(RIG.profile?.artistBreed||RIG.profile?.nativeRoster||RIG.profile?.nativeDragon||RIG.profile?.akhalBody){configureArtistCustomization(RIG,h);return;}
  const hc=hairColourFor(h.colors,h.coat,h.tailCol);
  if(RIG.groom?.setColors){RIG.groom.setColors({maneColor:hc.mane,tailColor:hc.tail});return;}
  if(RIG.hairMane)RIG.hairMane.material.color.copy(hc.mane);
@@ -6005,7 +6005,7 @@ let artistNeutralMap=null;
 function configureArtistCustomization(rig,h){
  if(rig.profile?.nativeDragon||rig.profile?.dragonLook){configureDragonAppearance(THREE,rig,h,BREEDS3.find(b=>b[0]===h?.breed));return;}
  if(rig.profile?.nativeRoster){syncNativeHorseFantasy({THREE,rig,horse:h});configureNativeCustomization({THREE,rig,horse:h,defaults:BREEDS3.find(b=>b[0]===h?.breed)});return;}
- if(rig.profile?.nativeBreed){rig.syncOwnTraits?.(h);return;}
+ if(rig.profile?.nativeBreed){rig.syncOwnTraits?.(h,BREEDS3.find(b=>b[0]===h?.breed));return;}
  if(!rig.profile?.artistBreed||!h)return;
  const def=BREEDS3.find(b=>b[0]===h.breed),opts=def?.[7]||{};
  const same=(a,b)=>new THREE.Color(a||'#332214').equals(new THREE.Color(b||'#332214'));
@@ -6359,7 +6359,7 @@ function applyCoatInner(){
  if(!RIG.ready||!RIG.skin||!RIG.baseMat) return;
  if(RIG.loadingBreed&&HORSE_ARRIVAL.settled&&RIG.modelKey!==BREED_MODELS.resolve(selected))return;   // the last horse keeps its own coat until the next one is there
  if(RIG.profile?.nativeRoster||RIG.profile?.nativeDragon){configureArtistCustomization(RIG,myHorses[rideIdx]);return;}
- if(RIG.profile?.nativeBreed){RIG.syncOwnTraits?.(myHorses[rideIdx]);return;} // Preserve the source material, texture, and authored hair.
+ if(RIG.profile?.nativeBreed){configureArtistCustomization(RIG,myHorses[rideIdx]);return;} // Preserve the source material, texture, and authored hair.
  const h=myHorses[rideIdx];
  if(RIG.profile?.hero){hairColourInner();return;}
  if(RIG.profile?.artistBreed){
@@ -11926,7 +11926,7 @@ function remoteUpdate(m){
  r.wings=!!m.wg;r.landRequested=m.ld===1;
  if(m.ct)r.coat=m.ct;
  if(Number.isInteger(m.hl))r.horseLv=m.hl;
- if(r.rig?.profile.artistBreed||r.rig?.profile.nativeRoster||r.rig?.profile.nativeDragon){const look=JSON.stringify([m.c,m.ma,m.tailCol,m.mark,m.markCol,m.ct,m.wg,m.hrn,m.dg]);if(look!==r.artistLook){r.artistLook=look;configureArtistCustomization(r.rig,{breed,colors:m.c,maneAppearance:m.ma,tailCol:m.tailCol,mark:m.mark,markCol:m.markCol,coat:m.ct,wings:m.wg,horn:m.hrn,dragon:m.dg,id:m.id});}}
+ if(r.rig?.profile.artistBreed||r.rig?.profile.nativeRoster||r.rig?.profile.nativeDragon||r.rig?.profile.akhalBody){const look=JSON.stringify([m.c,m.ma,m.tailCol,m.mark,m.markCol,m.ct,m.wg,m.hrn,m.dg]);if(look!==r.artistLook){r.artistLook=look;configureArtistCustomization(r.rig,{breed,colors:m.c,maneAppearance:m.ma,tailCol:m.tailCol,mark:m.mark,markCol:m.markCol,coat:m.ct,wings:m.wg,horn:m.hrn,dragon:m.dg,id:m.id});}}
  G.run('remote',m,r);
  if(r.rig){r.rig.collectionWild=!!m.wm;syncCollectionTack(r.rig,r.parts.group,{bareback:!!m.bb},m.tc&&typeof m.tc==='object'&&!Array.isArray(m.tc)?m.tc:{});}
 }

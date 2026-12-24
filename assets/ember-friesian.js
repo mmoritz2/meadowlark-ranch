@@ -71,6 +71,8 @@ function hook(material,base,tag,uniforms,vertex,fragment,emissive){
  material.customProgramCacheKey=()=>cache+'|'+VERSION+'|'+tag;material.needsUpdate=true;
 }
 
+/** Where the seams lie on another body: lower back corner of the field on the shoulder and on the flank, as shares of its box. */
+function placedOn(profile){const at=profile.emberAt;return at?bodyPaint.replace('(efRel.z-.55)/.27,(efRel.y-.44)',`(efRel.z-${at.shoulder[0]})/.27,(efRel.y-${at.shoulder[1]})`).replace('(efRel.z-.04)/.36,(efRel.y-.43)',`(efRel.z-(${at.flank[0]}))/.36,(efRel.y-${at.flank[1]})`):bodyPaint;}
 export function createEmberFriesian({THREE,inst}={}){
  if(!THREE||!inst?.skin||!inst.scene)return null;
  const {scene,skin}=inst,original=skin.material,hair=[],owned=[];
@@ -82,7 +84,7 @@ export function createEmberFriesian({THREE,inst}={}){
  if(inst.nativeNeutralCoat)material.map=inst.nativeNeutralCoat;
  material.color.set(0xffffff);material.roughness=.43;material.metalness=.055;
  material.emissive?.set(0x000000);
- hook(material,original,'body',uniforms,bodyDeclarations,'#include <map_fragment>\n'+bodyPaint,'totalEmissiveRadiance+=efGlow;');
+ hook(material,original,'body'+(inst.profile.emberAt?'|placed':''),uniforms,bodyDeclarations,'#include <map_fragment>\n'+placedOn(inst.profile),'totalEmissiveRadiance+=efGlow;');
  skin.material=material;
  scene.traverse(mesh=>{
   if(!mesh.isSkinnedMesh||mesh===skin||mesh.geometry?.attributes.position.count!==inst.profile.hairVertexCount)return;

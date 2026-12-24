@@ -26,12 +26,15 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   const manager=new THREE.LoadingManager();
   manager.setURLModifier(url=>{if(!revision||!url.startsWith(base.href))return url;const u=new URL(url);u.searchParams.set('build',revision);return u.href;});
   const loader=new GLTFLoader(manager);
-  const manifestReady=patientFetch(new URL('manifest.json',base),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(`Artist breed catalog HTTP ${r.status}`);return r.json();}).then(async m=>{const variants=await rosterCatalog;const breeds=nativeRosterProfiles(m,variants,NATIVE_BREED_PROFILES['white-western']);looks=await lookCatalog;plainBodies=nativeLookProfiles(breeds,looks);useDragonHorses(plainBodies.get('black')||breeds.black,await dragonCatalog);m={...m,breeds:{...breeds,...NATIVE_BREED_PROFILES,...dragonProfiles(NATIVE_BREED_PROFILES)}};if(akhalBody){await akhalBody;for(const key of akhal.AKHAL_BODY_KEYS)m.breeds[key]=akhal.akhalProfile(key,m.breeds[key]);}let hash=2166136261;for(const c of JSON.stringify(m))hash=Math.imul(hash^c.charCodeAt(0),16777619);revision=(hash>>>0).toString(16);manifest=m;for(const key of extraRows.keys())registerProfile(key);return m;});
+  const manifestReady=patientFetch(new URL('manifest.json',base),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(`Artist breed catalog HTTP ${r.status}`);return r.json();}).then(async m=>{const variants=await rosterCatalog;const breeds=nativeRosterProfiles(m,variants,NATIVE_BREED_PROFILES['white-western']);looks=await lookCatalog;plainBodies=nativeLookProfiles(breeds,looks);useDragonHorses(plainBodies.get('black')||breeds.black,await dragonCatalog);m={...m,breeds:{...breeds,...NATIVE_BREED_PROFILES,...dragonProfiles(NATIVE_BREED_PROFILES)}};if(akhalBody){await akhalBody;for(const key of akhal.AKHAL_BODY_KEYS)if(m.breeds[key])m.breeds[key]=akhal.akhalProfile(key,m.breeds[key]);}let hash=2166136261;for(const c of JSON.stringify(m))hash=Math.imul(hash^c.charCodeAt(0),16777619);revision=(hash>>>0).toString(16);manifest=m;for(const key of extraRows.keys())registerProfile(key);return m;});
   manifestReady.catch(()=>{});
   /* Feature aliases borrow a body shape while retaining their own ID, coat,
    * fantasy traits and source attribution. */
   const extraAliases={};
   function registerProfile(key){
+    registerRow(key);const own=manifest?.breeds[key];if(akhal?.AKHAL_BODY_KEYS.includes(key)&&own&&!own.akhalBody)manifest.breeds[key]=akhal.akhalProfile(key,own);
+  }
+  function registerRow(key){
     if(!manifest)return;const row=extraRows.get(key),to=extraAliases[key]||row?.[7]?.body;
     const dragon=dragonProfile(NATIVE_BREED_PROFILES,key,row);if(dragon){manifest.breeds[key]=dragon;return;}
     const existed=!!manifest.breeds[key];let original=manifest.breeds[key]||manifest.breeds[to];if(!existed&&original?.insteadOf)original=original.insteadOf;if(!original?.nativeRoster)return;
@@ -106,7 +109,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
     await manifestReady;const key=resolve(requested);if(ready.has(key))return ready.get(key);
     if(!pending.has(key)){
       const spec=manifest.breeds[key];if(!spec)throw new Error(`Missing authored breed: ${requested}`);
-      if(spec.akhalBody){if(residentOnly)return null;pending.set(key,akhal.loadAkhalBody({THREE,loader,spec,construct}).then(g=>construct(()=>prepareNative(g,key,spec))).then(asset=>fitGestures(asset)).catch(e=>{pending.delete(key);throw e;}));return pending.get(key);}
+      if(spec.akhalBody){if(residentOnly)return null;pending.set(key,akhal.loadAkhalBody({THREE,loader,spec,clone,construct}).then(g=>construct(()=>prepareNative(g,key,spec))).then(asset=>fitGestures(asset)).catch(e=>{pending.delete(key);throw e;}));return pending.get(key);}
       const url=new URL(spec.file,spec.nativeBreed?import.meta.url:base);url.searchParams.set('build',spec.sha256||revision);
       if(residentOnly&&!files.has(url.href))return null;
       if(residentOnly&&spec.motionFile){const mu=new URL(spec.motionFile,import.meta.url);mu.searchParams.set('build',spec.motionSha256);if(!files.has(mu.href))return null;}

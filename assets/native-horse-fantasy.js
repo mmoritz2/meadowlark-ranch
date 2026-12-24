@@ -10,7 +10,8 @@ import {createWingMotion} from './wing-motion.mjs?v=air-tricks-2';
 // gait tracks, groom bones and Western tack intact. Creator dragons do not use
 // this layer.
 export const NATIVE_HORSE_FANTASY=EQUINE_FANTASY_APPEARANCE;
-function appearanceFor(profile,key,overrides={}){
+/** What a horse of this breed wears, with what his save says instead (`overrides`). */
+export function equineAppearance(profile,key,overrides={}){
  const flags=profile.nativeRosterAppearance||{},registered=NATIVE_HORSE_FANTASY[key];
  const theme=flags.theme||(fantasyThemes().includes(flags.coat)?flags.coat:undefined);
  const config={...registered,...flags,...(theme?{theme}:{}),mane:flags.maneCol||flags.mane||registered?.mane,...overrides};
@@ -53,7 +54,7 @@ function halfWidthAt(THREE,inst,origin,scale){
 export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,appearanceOverride}={}){
  if(THREE&&inst?.profile?.dragonLook)return createDragonHorse({THREE,inst});   // scales, armour and wings of their own
  if(!THREE||!inst?.profile?.nativeRoster||inst.profile.nativeKind!=='horse')return null;
- const config=appearanceFor(inst.profile,key,appearanceOverride);
+ const config=equineAppearance(inst.profile,key,appearanceOverride);
  if(!config.body&&!config.theme&&!config.horn&&!config.wings&&!config.dragon&&!config.ember&&!config.clubPrize)return null;
  if(inst.nativeFantasy)return inst.nativeFantasy;
  const scene=inst.scene,skin=inst.skin,bones=inst.bones||skin.skeleton.bones;
@@ -73,7 +74,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
  }else if(config.clubPrize){
   clubPrize=createClubPrizeHorse({THREE,inst,id:config.clubPrize});material=clubPrize.material;
  }else if(config.theme){
-  material=createEquineFantasyCoat(THREE,original,config.theme,!!config.dragon,{neutral:inst.nativeNeutralCoat,withers:Number(inst.profile.withersM)||1.6});
+  material=createEquineFantasyCoat(THREE,original,config.theme,!!config.dragon,{neutral:inst.nativeNeutralCoat,withers:Number(inst.profile.artWithersM||inst.profile.withersM)||1.6});
   if(config.dragon&&!material.userData.fantasyPaint){
    // This horse's UV islands cover less of the atlas than the older body did.
    // Keep the reused scale pattern fine enough to read as skin texture.
@@ -205,7 +206,7 @@ export function syncNativeHorseFantasy({THREE,rig,horse}={}){
  const key=rig.key||rig.modelKey||rig.profile.id,overrides={};
  for(const trait of ['horn','wings','dragon'])if(horse[trait]!==undefined)overrides[trait]=!!horse[trait];
  if(horse.coat!==undefined)overrides.theme=horse.coat||null;
- const config=appearanceFor(rig.profile,key,overrides),signature=appearanceSignature(key,config);
+ const config=equineAppearance(rig.profile,key,overrides),signature=appearanceSignature(key,config);
  if((rig.nativeFantasy?.signature||rig.nativeFantasySignature)===signature)return rig.nativeFantasy||null;
  rig.nativeCustomization?.dispose?.();rig.nativeFantasy?.dispose?.();
  rig.nativeFantasy=null;rig.fantasyAppearance=null;rig.skin.material=rig.baseMat;

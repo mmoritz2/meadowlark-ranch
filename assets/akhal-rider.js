@@ -1,7 +1,7 @@
 /* What the rider holds on to when the horse is the Akhal-Teke body: seat, stirrup treads, bit, and the reins from the
  * bit along the neck to her fists. The same names as native-rider.js, for a horse without hidden source tack. */
 import {ribbon} from './native-rider.js?v=mount-frame-reins-20261008';
-import {hangingPoint,underHand} from './akhal-hair.js?v=akhal-hair-2';
+import {hangingPoint,underHand} from './akhal-hair.js?v=akhal-hair-3';
 
 /** Saddled, bareback or wild, and where she sits without a saddle. */
 export function createAkhalTackModes({THREE,rig,mount=rig.scene.parent,collectionOwned=false}={}){

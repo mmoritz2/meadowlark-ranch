@@ -16,25 +16,40 @@ function roundEnds(THREE,pair){
   if(!a){a=new THREE.BufferAttribute(old.array.slice(),2);for(let i=0;i<a.count;i++)a.setY(i,a.getY(i)+(1-a.getY(i))*SHUT.round);rounded.set(old,a);}g.setAttribute('fwEdge',a);}
 }
 
-/** `at`: height of the withers and how far ahead of the seat the wings grow, in metres of the horse in the game; `tone`: colour of the down. */
-export function createAkhalWings({THREE,inst,at,tone=null,born=false}){
+/** `at`: how far ahead of the seat the wings grow, in metres of the horse in the game; `tone`: colour of the down.
+ * `places`: joints of the head, neck and tail that the game's horns, dragon crests and cinders ask for by their old names:
+ * [name, bone it moves with, [y, z] on the standing horse in metres of the game]. */
+export function createAkhalWings({THREE,inst,at,tone=null,born=false,places=[]}){
  const scale=inst.scene.scale.y||1,withers=inst.profile.withersM/scale,root=new THREE.Object3D();root.name='wing_root';
  inst.scene.updateWorldMatrix(true,true);
  // The wings are set .085 of the withers' height ahead of that joint.
  root.position.set(0,inst.profile.withersM*.9/scale,at/scale-withers*.085);inst.scene.add(root);root.updateWorldMatrix(true,false);inst.boneMap['DEF-spine_02'].attach(root);
- let on=null;
+ // Each stands where the standing horse has it, also when it is first asked for in the middle of a stride.
+ let joints=null;const p=new THREE.Vector3(),m=new THREE.Matrix4(),bones=inst.skin.skeleton.bones;
+ const jointsOf=()=>joints||=places.map(([name,by,[y,z]])=>{const j=bones.findIndex(b=>b.name===by);if(j<0)throw Error('Akhal bone missing: '+by);const o=new THREE.Object3D();o.name=name;
+  // Bind pose to bone: skeleton inverses hold the rest pose, whatever he is doing now.
+  p.set(0,y/scale,z/scale).applyMatrix4(inst.skin.bindMatrix).applyMatrix4(m.copy(inst.skin.skeleton.boneInverses[j]));o.position.copy(p);bones[j].add(o);return o;});
+ // Horn and wings are measured on the standing horse, whatever he is doing when he gets them.
+ const rest=bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]);
+ const standing=make=>{const now=bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]),put=all=>{bones.forEach((b,i)=>{b.position.copy(all[i][0]);b.quaternion.copy(all[i][1]);b.scale.copy(all[i][2]);});inst.scene.updateMatrixWorld(true);};put(rest);try{return make();}finally{put(now);}};
+ let on=null,key=null;
  const drawIn=pair=>{for(const wing of pair||[]){const open=Math.min(1,Math.max(0,(wing.userData.last?.[0]??0)/.55)),k=open*open*(3-2*open);wing.scale.z=SHUT.short+(1-SHUT.short)*k;}};
- function set(wanted){
-  if(wanted===!!on)return on;
-  if(on){on.dispose();on=null;inst.nativeFantasy=null;inst.fantasyAppearance=null;return null;}
-  // He keeps his own painted coat and hair: only the wings are asked for.
-  const view=Object.create(inst,{bones:{value:[root]},nativeFantasy:{value:null,writable:true},fantasyAppearance:{value:null,writable:true},
-   profile:{value:{...inst.profile,nativeRoster:true,nativeKind:'horse',nativeRosterAppearance:{},nativeLook:{finish:{tone}}}}});
-  on=createNativeHorseFantasy({THREE,inst:view,key:'akhal-'+inst.profile.id,appearanceOverride:{wings:true}});
-  roundEnds(THREE,on.pair);const life=on.life,seen={},move=life.update;life.update=(dt,s)=>{const m=move(dt,s),open=Math.min(1,m.open*2);Object.assign(seen,m);seen.ride=m.ride*(SHUT.under+(1-SHUT.under)*open);return seen;};
-  const update=on.update;on.update=function(...now){const out=update.apply(this,now);drawIn(on.pair);return out;};drawIn(on.pair);inst.nativeFantasy=on;inst.fantasyAppearance=on.appearance;return on;
+ /** `want`: null, or {over:{wings,horn,dragon,theme}, flags, name, tone, neutral, ember}: what of the game's magic he wears. */
+ function set(want){
+  const next=want?JSON.stringify([want.over,want.flags||0,want.name||0,want.tone||0,want.ember||0]):null;if(next===key)return on;key=next;
+  if(on){on.dispose();on=null;inst.nativeFantasy=null;inst.fantasyAppearance=null;}
+  if(!want)return null;
+  // The game's magic knows its own horses only: it is shown one that looks like them. Hair and eyes are coloured by akhal-proud.js.
+  const {over,flags={},name='akhal-'+inst.profile.id,neutral=null}=want,down='tone' in want?want.tone:tone,plain=!over.theme&&!want.ember;
+  const view=Object.create(inst,{bones:{value:[root,...(over.horn||over.dragon||want.ember?jointsOf():[])]},nativeFantasy:{value:null,writable:true},fantasyAppearance:{value:null,writable:true},nativeNeutralCoat:{value:neutral},
+   profile:{value:{...inst.profile,nativeRoster:true,nativeKind:'horse',nativeHeadBone:'head_019',hairVertexCount:-1,nativeRosterAppearance:flags,nativeLook:plain?{finish:{tone:down}}:null}}});
+  on=standing(()=>createNativeHorseFantasy({THREE,inst:view,key:name,appearanceOverride:over}));if(!on){return null;}
+  if(on.pair&&!over.dragon)roundEnds(THREE,on.pair);const life=on.life,seen={};if(life){const move=life.update;life.update=(dt,s)=>{const m=move(dt,s),open=Math.min(1,m.open*2);Object.assign(seen,m);seen.ride=m.ride*(SHUT.under+(1-SHUT.under)*open);return seen;};
+   const update=on.update;on.update=function(...now){const out=update.apply(this,now);drawIn(on.pair);return out;};drawIn(on.pair);}
+  inst.nativeFantasy=on;inst.fantasyAppearance=on.appearance;return on;
  }
- set(born);
- /** Called with the horse of the save, before he is seen and when he is changed at the stable. */
- return {sync:horse=>set(horse?.wings===undefined?born:!!horse.wings&&!horse.dragon),get pair(){return on?.pair||null;},root};
+ const plainWings=wanted=>set(wanted?{over:{wings:true}}:null);
+ plainWings(born);
+ /** `sync` is called with the horse of the save, before he is seen and when he is changed at the stable. */
+ return {set,sync:horse=>plainWings(horse?.wings===undefined?born:!!horse.wings&&!horse.dragon),get pair(){return on?.pair||null;},root};
 }

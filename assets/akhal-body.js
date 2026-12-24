@@ -123,7 +123,7 @@ function watchDistance(THREE,inst){
 }
 
 /** Called for every horse made from this body, once it has its own bones and materials. */
-export function dressAkhalBody({THREE,inst}){
+export function dressAkhalBody({THREE,inst,places=[]}){
  for(const [name,mine]of Object.entries(ALIAS)){const b=inst.boneMap[mine];if(!b)throw Error('Akhal bone missing: '+mine);inst.boneMap[name]=b;}
  inst.akhalHead=inst.boneMap['DEF-head'];
  dressMaterials(THREE,inst);
@@ -134,7 +134,7 @@ export function dressAkhalBody({THREE,inst}){
  watchDistance(THREE,inst);
  inst.animations=createAkhalMotion({THREE,bones:inst.skin.skeleton.bones,soles:inst.profile.akhalSoles,lidsMore:inst.profile.akhalLidsMore});
  const F=inst.profile.akhalFit||AKHAL_FIT,W=inst.profile.akhalWings;
- inst.akhalWings=createAkhalWings({THREE,inst,at:F.withersZ-F.seatZ+.02,tone:W?.tone||null,born:!!W?.born});
+ inst.akhalWings=createAkhalWings({THREE,inst,at:F.withersZ-F.seatZ+.02,tone:W?.tone||null,born:!!W?.born,places});
  // The ridden horse is a copy of this record (Object.assign in ranch3d.html): whoever asks is told, and a horse without
  // wings says so, or he would keep the flight of the one ridden before him.
  inst.nativeFantasy??=null;inst.fantasyAppearance??=null;inst.nativeFantasySignature=null;inst.nativeCanFly=false;
