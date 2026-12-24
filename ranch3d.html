@@ -5935,7 +5935,7 @@ let artistNeutralMap=null;
 function configureArtistCustomization(rig,h){
  if(rig.profile?.nativeDragon||rig.profile?.dragonLook){configureDragonAppearance(THREE,rig,h,BREEDS3.find(b=>b[0]===h?.breed));return;}
  if(rig.profile?.nativeRoster){syncNativeHorseFantasy({THREE,rig,horse:h});configureNativeCustomization({THREE,rig,horse:h,defaults:BREEDS3.find(b=>b[0]===h?.breed)});return;}
- if(rig.profile?.nativeBreed)return;
+ if(rig.profile?.nativeBreed){rig.syncOwnTraits?.(h);return;}
  if(!rig.profile?.artistBreed||!h)return;
  const def=BREEDS3.find(b=>b[0]===h.breed),opts=def?.[7]||{};
  const same=(a,b)=>new THREE.Color(a||'#332214').equals(new THREE.Color(b||'#332214'));

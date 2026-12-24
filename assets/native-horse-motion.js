@@ -401,7 +401,7 @@ function createCreatorMotion({THREE,root,clips,profile}={}){
 
 export function getNativeHorseCapabilities(rig){
  if(!rig?.profile?.nativeBreed&&!rig?.profile?.referenceMotion)return null;
- const profile=rig.profile,scale=rig.scene?.getWorldScale(rig.scene.position.clone().set(1,1,1)).z||1,referenceFlight=!!((profile.referenceMotion||profile.nativeRoster)&&(rig.nativeCanFly||rig.nativeFantasy?.pair||rig.fantasyAppearance?.wings));
+ const profile=rig.profile,scale=rig.scene?.getWorldScale(rig.scene.position.clone().set(1,1,1)).z||1,referenceFlight=!!((profile.referenceMotion||profile.nativeRoster||profile.akhalBody)&&(rig.nativeCanFly||rig.nativeFantasy?.pair||rig.fantasyAppearance?.wings));
  const limits=nativeHorseSpeedLimits(profile,scale),statFactor=Number.isFinite(rig.nativeTravelStatFactor)?Math.max(1,Math.min(2,rig.nativeTravelStatFactor)):1;
  // Keep the selected gait and bounded cadence, but let equipped stats raise
  // its travel ceiling instead of silently flattening every strong tack set.

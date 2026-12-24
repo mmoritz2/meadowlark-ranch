@@ -23,7 +23,8 @@ The maker does not endorse this game. The model's page carries the label **"Gene
 | Tongue | the model above, thinned |
 | All movements in the game: `motion.bin` | ours, worked out by `tools/akhal/motion_make.py` and played by `assets/akhal-motion.js`: standing, walk, trot, canter, gallop, curves, turning on the spot, stepping back, jump, grazing, rearing, pawing, looking about, nuzzling, tossing the head, bowing, kicking out. The path of every leg on the ground, the trunk, the neck and the tail are computed from numbers we chose. Three things were taken from the model above: how a leg folds in the air (its "Trot" and "Run_Gallop"), how helper bones at elbow, shoulder, chest and girth follow the upper arm, and eyelids and chewing (its "Chewing") |
 | `Akhal Trot`, `Akhal Gallop`, `Akhal Walk`, `Akhal Canter`, `Akhal Stand`, `Akhal Jump` inside `akhal.glb` (the proud file holds none) | the first try-out, made from the model's "Trot", "Run_Gallop" and "Chewing"; no longer played in the game, our tools still read the folding of the legs from them |
-| Places for seat, treads and bit | measured on this body by `assets/akhal-body.js` |
+| Places for seat, treads and bit, and the edge of each sole that must stay on the ground | measured on this body by `assets/akhal-body.js` |
+| Wings, where a horse has them | ours: the game's feathered wings (`assets/feathered-wings.js`, `assets/wing-motion.mjs`), hung on this body by `assets/akhal-wings.js` |
 
 Nothing here comes from the horse by WildMesh 3D (CC BY-NC 4.0) that the other horses use: no mesh, skeleton, weights,
 layout, picture, eye, movement or tack.
@@ -45,7 +46,39 @@ credit, the licence and the note "Generated with AI" above belong to these files
 
 No part of the shape, the hair or the coats was taken from the proud horses the game had before (WildMesh 3D, CC BY-NC 4.0).
 
+## May it be sold? The whole picture, part by part
+
+"Yes" means: the licence written down for it allows selling. "CC BY" always asks for the credit to be shown.
+
+| What is seen on or around the new horse | May be sold | Why |
+| --- | --- | --- |
+| Horse body, bones, weights, skin relief, golden coat, lashes, tongue | yes, with credit | CC BY 4.0, the model above |
+| Black and pearl grey coats, mane, tail, feathers, forelock, eyes, all movements, wings | yes | ours (three helpers for the movements from the model above, CC BY 4.0) |
+| Saddle, pad, girth, stirrups, bridle and reins as this horse wears them | yes | ours, built by code (`assets/tack-collection-models.js`, `basic-riding-tack.mjs`, `tack-surface.js`, `akhal-rider.js`); no part of the WildMesh saddle is drawn on this body |
+| Rider "Rain": face, body, hair, clothes she came with | yes, with credit | Rain Rig, Blender Studio, CC BY 4.0 |
+| Riders made from the Human Base Meshes and from Quaternius, their animations | yes | CC0 |
+| Rider "Canino" | yes, with credit | Canino3d Studio, CC BY 4.0 |
+| Riding clothes and helmet | yes | ours, cut on the CC0 bodies or drawn by code |
+
+Still in the game and **not** free to sell:
+
+| Part | Why not |
+| --- | --- |
+| Every other horse the player, the neighbours and the wild herds ride or are: all breeds that do not wear this body, foals, unicorns, winged horses with a coloured coat, with their coats, eyes, manes, saddle and bridle | made from "HORSE - Realistic 3D Model (DEMO FREE)" by WildMesh 3D, CC BY-NC 4.0 |
+| All movements in `horse-motions/`, also those of the older artist horses | same licence, says `horse-motions/README.md` |
+| The three horse-shaped dragons | their body is the WildMesh horse; scales, wings and horns are ours |
+| Black Dragon | 3DHaupt, CC BY-NC 4.0, and its maker forbids use with AI |
+| Fjord Pony and "unicorn" (maryna287887) sculptures in `horse-imports/` | not used by the game as far as we found; CGTrader Royalty Free with a "no AI" condition, so leave them out of a shop version |
+
+Without the address switch the game loads all of these as before; with it only three breeds change (Akhal-Teke, Friesian, Pegasus).
+
 ## Not certain
 
 The label "Generated with AI" means that the maker used an AI tool. Which one, and whether its terms add anything to the
 licence, is not said on the page. The licence given on the page is what this file relies on.
+
+Not traced, so do not count on them before somebody has looked: the foot of the riding boots
+(`rider/connected/boots-*.json`: the shaft is drawn by us, the file does not say from which model the foot was taken);
+the old props `saddle2_textured.glb`, `saddle_en_textured.glb`, `rider_seat_textured.glb` and the other `*_textured.glb`
+files (hay bale, barrel, trough, cactus, bushes): no source is written down. The two old saddles are loaded by the game but
+are not drawn on this body.

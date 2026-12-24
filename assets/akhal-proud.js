@@ -27,7 +27,7 @@ export function akhalProfile(key,row={}){
  const coat=PROUD_COATS[key];if(!coat)return lean.akhalProfile(key,row);
  return {...lean.akhalProfile(key,row),file:PROUD_FILE,sha256:PROUD_BUILD,coat:row.coat||(coat==='black'?'Friesian black':'Pearl grey'),
   description:'A baroque horse with a high arched neck, long wavy mane and tail, and feathered legs.',
-  withersM:FIT.withersM,akhalFit:FIT,akhalCoat:FINISH[coat].coat,proud:{coat,file:`./models/akhal/proud-${coat}.webp`},riderEye:[-.05,2.40],
+  withersM:FIT.withersM,akhalFit:FIT,akhalCoat:FINISH[coat].coat,proud:{coat,file:`./models/akhal/proud-${coat}.webp`},riderEye:[-.05,2.40],akhalLidsMore:10,akhalWings:{born:key==='pegasus',tone:coat==='white'?'#dad5cf':'#17171a'},
   tackFit:{crown:1.16,browDrop:.03,browLift:.014,headBones:'head|jaw|lip|muzzle|cheek|brow|lid|chin'},insteadOf:row};
 }
 
