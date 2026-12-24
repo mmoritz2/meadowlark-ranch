@@ -2,6 +2,13 @@
 that the hooves keep pace with the ground (assets/akhal-motion.js). Times are parts of the stride."""
 
 
+def between(a, b, w=.5):
+    """the stride between two strides"""
+    if isinstance(a, dict): return {k: between(a[k], b[k], w) if k in a and k in b else a.get(k, b.get(k)) for k in {**a, **b}}
+    if isinstance(a, (tuple, list)): return tuple(between(x, y, w) for x, y in zip(a, b))
+    return a if isinstance(a, (bool, str)) or a is None else a * (1 - w) + b * w
+
+
 def mirrored(d): return {k[0] + ('R' if k[1] == 'L' else 'L'): v for k, v in d.items()}
 
 
@@ -25,6 +32,11 @@ PACES = {
     'Canter': dict(canter, seconds=.50, speed=7.8, land=dict(F=1.31, H=.04), stay=dict(F=.30, H=.30), drop=.02, bounce=.78, blade=15., gallop=dict(F=.75, H=.75)),
     'Gallop slow': dict(gallop, seconds=.475, speed=9.5, land=dict(F=1.33, H=.05), stay=dict(F=.258, H=.258), drop=.03, neck=41., face=47.),
     'Gallop': dict(gallop, seconds=.43, speed=15., land=dict(F=1.37, H=.10), stay=dict(F=.195, H=.195), drop=.05, neck=31., face=53.),
+    'Walk small': dict(walk, seconds=1.30, speed=.50, land=dict(F=.99, H=-.44), stay=dict(F=.66, H=.66), knee=dict(F=.48, H=.46), roll=dict(F=(.80, 32.), H=(.76, 34.)), blade=5., nod=(1.8, .12, 2), neck=55., hips=2.4, twist=2., high=dict(F=.04, H=.03)),
+    'Step': turn,                                             # on the spot, straight on
     'Turn left': dict(turn, spin=.65, look=9., curl=2.), 'Turn right': dict(turn, spin=-.65, look=-9., curl=-2.),
     'Back': back,                                             # made as a slow walk in pairs and played backward
 }
+for _n in ('Trot', 'Canter', 'Gallop'): PACES[_n + ' middle'] = between({'drop': 0., 'bounce': 1., 'face': 43., 'neck': 0., **PACES[_n + ' slow']}, {'drop': 0., 'bounce': 1., 'face': 43., 'neck': 0., **PACES[_n]})
+# The same strides on a curve to the left; the game adds only what is different in them, as much as the curve needs.
+ROUND = {'Walk round': ('Walk', dict(spin=.75, curl=1.5)), 'Trot round': ('Trot', dict(spin=.8, bank=3., curl=1.)), 'Canter round': ('Canter', dict(spin=.8, bank=4.5)), 'Gallop round': ('Gallop', dict(spin=.7, bank=4.5))}

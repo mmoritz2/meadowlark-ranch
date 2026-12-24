@@ -76,7 +76,7 @@ def raised(l, S, q, up):
 class Gait:
     """all moments are parts of the stride, 0 = the first hind foot comes down"""
     full = .990; high = dict(F=.030, H=.022)                       # how straight a leg may get; how high a hoof is at least carried
-    seconds = .6; speed = 5.; spin = 0.; down = dict(HL=0., FL=.25, HR=.5, FR=.75); stay = dict(F=.35, H=.35); land = dict(F=1.15, H=-.1)      # land: how far ahead the middle of the sole comes down
+    seconds = .6; speed = 5.; spin = 0.; bank = 0.; like = None; down = dict(HL=0., FL=.25, HR=.5, FR=.75); stay = dict(F=.35, H=.35); land = dict(F=1.15, H=-.1)      # land: how far ahead the middle of the sole comes down
     wide = dict(F=.13, H=.12)                                 # how far from the middle he sets his feet
     gallop = dict(F=0., H=0.); knee = dict(F=1., H=1.)        # how he folds in the air: 0 as in the trot, 1 as in the gallop
     roll = dict(F=(.72, 46.), H=(.69, 46.)); sink = dict(F=14., H=13.); meet = dict(F=-9., H=-6.); buckle = dict(F=7.)       # heel off from, by how much; fetlock under load, at landing; knee at lift-off
@@ -107,7 +107,7 @@ class Gait:
 
     def trunk(self, t):
         p = Pose(self.r); a = float(self.pitch(t)) + self.nose; m, A, c, n = self.tuck; b = m + A * np.cos(2 * np.pi * n * (t - c)); side = np.sin(2 * np.pi * (t - self.down['HL'] - self.stay['H'] / 2 + .25))       # side = 1 while the left hind foot carries him
-        com = np.array([0, 1.16, .17]); R = Ry(rad(0)) @ Rx(-rad(a)); pel = self.r.i['pelvis']; p.root = R @ (self.r.p0[pel] - com) + com - self.r.p0[pel] + [self.sway * side, float(self.lift(t)) - self.drop, 0]
+        com = np.array([0, 1.16, .17]); R = Ry(rad(0)) @ Rx(-rad(a)); pel = self.r.i['pelvis']; lean = Rz(-rad(self.bank)); p.root = lean @ (R @ (self.r.p0[pel] - com) + com) - self.r.p0[pel] + [self.sway * side, float(self.lift(t)) - self.drop, 0]; R = lean @ R
         yaw = self.twist * np.cos(2 * np.pi * (t - self.down['HR'])) + self.curl; roll = self.hips * side                    # the hip of the foot that lands goes ahead; the hip that carries is high
         p.own[pel] = R @ Ry(rad(yaw)) @ Rz(rad(roll)) @ Rx(-rad(b)); p.own[self.r.i['spine_01']] = Rx(rad(b * .86)) @ Ry(rad(-yaw * 1.25)) @ Rz(rad(-roll * .8)); p.own[self.r.i['spine_02']] = Rx(rad(b * .08)) @ Ry(rad(-yaw * .35)) @ Rz(rad(-roll * .35)); p.own[self.r.i['spine_03']] = Rx(rad(b * .06)) @ Ry(rad(yaw * .3)); return p
 
@@ -181,7 +181,8 @@ class Gait:
     def dress(self):
         """his left and right legs are not equally long: every foot is set a little more ahead or behind, and the trunk is
         carried low enough, that no leg is drawn quite straight"""
-        for _ in range(8):
+        if self.like: self.shift = dict(self.like.shift); self.drop = self.like.drop
+        for _ in range(0 if self.like else 8):
             worst = 0
             for f in FEET:
                 for _ in range(3):
@@ -202,7 +203,7 @@ class Gait:
 
     # ---- neck, head, ears
     def carry(self, p, t):
-        A, c, n = self.nod; B, d, m = self.facenod; neck(p, self.neck + A * np.cos(2 * np.pi * n * (t - c)), self.face + B * np.cos(2 * np.pi * m * (t - d)), trunk=float(self.pitch(t)) + self.nose, yaw=self.look)
+        A, c, n = self.nod; B, d, m = self.facenod; neck(p, self.neck + A * np.cos(2 * np.pi * n * (t - c)), self.face + B * np.cos(2 * np.pi * m * (t - d)), trunk=float(self.pitch(t)) + self.nose, yaw=self.look, roll=self.bank * .7)
         for s, k in (('L', 1), ('R', -1)): p.bend('ear_01.' + s, up=self.ears + 1.5 * np.cos(2 * np.pi * (2 * t - .1 * k)))
 
 

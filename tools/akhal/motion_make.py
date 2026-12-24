@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 from motion_rig import Rig, FEET, FILE, quat
 from motion_gait import Gait, Fold, Tail, stride
-from motion_paces import PACES, mirrored
+from motion_paces import PACES, ROUND, mirrored
 from motion_act import Jump, ACTS, Stand
 import motion_idle
 
@@ -40,22 +40,35 @@ class Book:
 
 
 def gaits(rig, book, fold, tail, only=None):
-    out = {}
-    for name, k in PACES.items():
+    out = {}; r5 = lambda v: round(float(v), 5)
+    for name, k in list(PACES.items()) + [(n, dict(PACES[a], **more)) for n, (a, more) in ROUND.items()]:
         for lead in ('L', 'R') if name.startswith(('Canter', 'Gallop')) else ('',):
-            full = f'{name} {lead}'.strip()
+            full = f'{name} {lead}'.strip(); k2 = dict(k)
             if only and full not in only: continue
-            k2 = dict(k, down=mirrored(k['down'])) if lead == 'R' else k; g = Gait(rig, fold, **k2); n = FRAMES.get(name[:5].strip(), 28); ps = stride(g, n, tail); out[full] = (g, ps); r5 = lambda v: round(float(v), 5)
+            if lead == 'R': k2.update(down=mirrored(k['down']))
+            if name in ROUND:
+                k2['like'] = out[f'{ROUND[name][0]} {lead}'.strip()][0]
+                if lead == 'R': k2.update({n: -k2[n] for n in ('spin', 'bank', 'curl') if n in k2})
+            g = Gait(rig, fold, **k2); n = FRAMES.get(name[:5].strip(), 28); ps = stride(g, n, tail); out[full] = (g, ps)
             book.add(full, ps, g.seconds, True, speed=r5(-g.speed if name == 'Back' else g.speed), spin=r5(g.spin), down={f: r5(v) for f, v in g.down.items()}, stay={b: r5(v) for b, v in g.stay.items()})
+    return out
+
+
+def soles(rig):
+    """places round the edge of each sole, in the frame of its hoof"""
+    out = []
+    for f in FEET:
+        h = rig.chain[f][-1]; q = rig.sole[f]; a = np.arange(8) / 8 * 2 * np.pi; k = sorted({int(np.argmax((q - q.mean(0)) @ [np.cos(x), 0, np.sin(x)])) for x in a}); out.append([h, np.round((q[k] - rig.p0[h]) @ rig.R0[h], 4).tolist()])
     return out
 
 
 def make(say=print):
     t = time.time(); rig = Rig(); fold = Fold(rig); tail = Tail(rig); book = Book(rig); out = gaits(rig, book, fold, tail)
-    for lead in 'LR': a = Jump(rig, tail, canter=out['Canter slow ' + lead][0], lead=lead); book.add('Jump ' + lead, a.poses(), a.seconds, False)
+    for lead in 'LR':
+        for name, pace, v in (('Jump slow', 'Canter slow', 4.5), ('Jump', 'Canter', 9.)): a = Jump(rig, tail, canter=out[f'{pace} {lead}'][0], lead=lead, speed=v); book.add(f'{name} {lead}', a.poses(), a.seconds, False, speed=v)
     motion_idle.stand(rig, book, tail)
     for key, A in ACTS.items(): a = A(rig, tail); book.add('Act ' + key, a.poses(), a.seconds, False, face=motion_idle.mouth(rig) if key == 'graze' else None, act=key)
-    size = book.save(lids=motion_idle.lids(rig)); say(OUT.name, round(size / 1e3), 'KB', len(book.clips), 'clips', round(time.time() - t), 's'); return rig, book, out
+    size = book.save(lids=motion_idle.lids(rig), soles=soles(rig)); say(OUT.name, round(size / 1e3), 'KB', len(book.clips), 'clips', round(time.time() - t), 's'); return rig, book, out
 
 
 if __name__ == '__main__':

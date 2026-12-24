@@ -114,10 +114,10 @@ class Jump(Act):
         self.blade = {f: Track((0, c.wave(f, pa)), (.24, 12), (.55, 15), (.80, 13), (.98 if f == B else 1.05, -10), (1.1, c.wave(f, 0)), blur=.03) for f in ('FL', 'FR')}
         self.prepare_body = True; up = lambda f, i: (lambda a: a)([[.13, [22, 62, -30, -78, -92]], [.23, [31, 86, -36, -100, -120]], [.40, [40, 92, -58, -122, -148]], [.56, [33, 80, -50, -108, -132]], [.71, [24, 64, 16, -8, -26]], [.80, [16, 46, 44, 6, 2]]][i])
         for f in (A, B):
-            a, b = (.915, 1.055) if f == A else (.855, .99); s = g(f, pa); lag = .012 if f == A else -.012
+            a = .915 if f == A else .855; b = a + min(.14, .84 / v); s = g(f, pa); lag = .012 if f == A else -.012
             self.legs[f] = [(0., *s)] + [(q[0] + lag, np.array(q[1]) + ([3, 4, 5, 4, 0] if f == A else [0] * 5)) for q in (up(f, i) for i in range(6))] + [Stand(a, b, sole=1.40 if f == A else 1.27, speed=v, off=.045, most=44, sink=22, meet=-9, buckle=8), (1.1, *g(f, c.down[f] + c.stay['F'] + (1.1 - b) / T))]
         for f in (hA, hB):
-            a, b = (.045, .228) if f == hA else (.058, .240); s = g(f, pa if f == hA else c.down[hB] - (.058 / T))
+            b = .228 if f == hA else .240; a = b - min(.183, 1.10 / v); s = g(f, pa if f == hA else c.down[hB] - (.058 / T))
             self.legs[f] = [(0., s[0], s[1])] + [Stand(a, b, sole=.02 if f == hA else .05, speed=v, off=.055, most=48, sink=16, meet=-5)] + [(.33, [-18, -48, -20, -62, -70]), (.48, [-10, -66, -14, -84, -98]), (.64, [0, -66, -4, -72, -84]), (.80, [14, -46, 12, -34, -40]), (.96, [27, -14, 26, 2, -2])] + [(1.1, *g(f, 0.))]
 
 

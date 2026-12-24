@@ -11,7 +11,7 @@ let moves=null,coming=null;
 export function readAkhalMoves(bytes){
  const n=new DataView(bytes).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,n))),data=new Int16Array(bytes,4+n),clips={};
  for(const c of head.clips){const wide=c.rot.length*3+c.pos.length*3;clips[c.name]={...c,wide,data:data.subarray(c.at,c.at+wide*c.frames)};}
- return moves={bones:head.bones.map(b=>b.replace(/[.\s]/g,'')),lids:Object.entries(head.lids||{}).map(([k,v])=>[+k,v]),clips};
+ return moves={bones:head.bones.map(b=>b.replace(/[.\s]/g,'')),soles:head.soles||[],lids:Object.entries(head.lids||{}).map(([k,v])=>[+k,v]),clips};
 }
 /** Reads the file once; safe to call again. Until it is there he stands. */
 export function loadAkhalMoves(){return coming??=fetch((()=>{const u=new URL(AKHAL_MOVES,import.meta.url);u.searchParams.set('build',AKHAL_MOVES_BUILD);return u.href;})()).then(r=>{if(!r.ok)throw Error('Movements missing: '+r.status);return r.arrayBuffer();}).then(readAkhalMoves).catch(e=>{coming=null;throw e;});}
@@ -22,7 +22,9 @@ const row=(clip,durationS,nominalSpeedMps,footOffsets)=>Object.freeze({clip,dura
 export const AKHAL_GAITS=Object.freeze({walk:row('Akhal Walk',1.06,1.6,WALK),trot:row('Akhal Trot',.68,4.4,TROT),canterLeft:row('Akhal Canter',.5,7.8,CANTER),canterRight:row('Akhal Canter Right',.5,7.8,other(CANTER)),gallopLeft:row('Akhal Gallop',.43,15,GALLOP),gallopRight:row('Akhal Gallop Right',.43,15,other(GALLOP))});
 export const AKHAL_ACTIONS=Object.freeze({nuzzle:['Nuzzle',3.2,'Nuzzle'],toss:['Toss',2.4,'Toss mane'],graze:['Graze',7.2,'Graze'],rear:['Rear',3.8,'Rear'],paw:['Paw',4.6,'Paw ground'],look:['Look',5.4,'Look around']});
 const STAND=16,JUMP=1.1;
-const PAIR={walk:['Walk slow','Walk'],trot:['Trot slow','Trot'],canterLeft:['Canter slow L','Canter L'],canterRight:['Canter slow R','Canter R'],gallopLeft:['Gallop slow L','Gallop L'],gallopRight:['Gallop slow R','Gallop R']};
+/** The strides of each gait from slow to fast, and the one on a curve. */
+const STRIDES={walk:['Walk small','Walk slow','Walk'],trot:['Trot slow','Trot middle','Trot']},ROUND={walk:'Walk round',trot:'Trot round'};
+for(const [side,S]of [['Left','L'],['Right','R']])for(const [k,n]of [['canter','Canter'],['gallop','Gallop']]){STRIDES[k+side]=[`${n} slow ${S}`,`${n} middle ${S}`,`${n} ${S}`];ROUND[k+side]=`${n} round ${S}`;}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),soft=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
 
 /** Names of every clip, for the check that a horse has what his table of gaits asks for. */
@@ -34,7 +36,7 @@ export function createAkhalMotion({THREE,bones,random=Math.random}){
  // His standing pose: what every movement starts from.
  const saved=bones.map(b=>[...b.quaternion.toArray(),...b.position.toArray()]),slot=new Int16Array(n).fill(-1),axes={};
  let awake=false,version=0;
- const s={walk:{slow:.5,fast:.5,left:0,right:0,back:0},trot:0,canter:0,gallop:0,lead:'left',bend:0,wish:0,yaw:0,heading:null,blink:0,shut:0,next:1.5+2*random(),since:0,ears:[{now:0,to:0,speed:0,wait:1+3*random()},{now:0,to:0,speed:0,wait:2+3*random()}]};
+ const s={walk:{go:1,x:0,step:0,left:0,right:0,back:0,round:0},trot:{x:0,round:0},canter:{x:0,round:0},gallop:{x:0,round:0},jump:.5,lead:'left',bend:0,wish:0,yaw:0,heading:null,blink:0,shut:0,next:1.5+2*random(),since:0,ears:[{now:0,to:0,speed:0,wait:1+3*random()},{now:0,to:0,speed:0,wait:2+3*random()}]};
  function wake(){
   if(awake||!moves)return awake;awake=true;const at=new Map(bones.map((b,i)=>[plain(b),i]));
   moves.bones.forEach((name,i)=>{const k=at.get(name);if(k===undefined)return;slot[i]=k;rest.set(saved[k],i*7);});
@@ -45,7 +47,7 @@ export function createAkhalMotion({THREE,bones,random=Math.random}){
 
  /** adds a stored movement at the part `u` of its length to the sum, `w` strong */
  function add(name,u,w){
-  const c=moves.clips[name];if(!c||w<=1e-4)return;const F=c.frames,x=(c.loop?((u%1)+1)%1*F:clamp(u,0,1)*(F-1)),i=Math.min(Math.floor(x),F-1),f=x-i,at=k=>(c.loop?((k%F)+F)%F:clamp(k,0,F-1))*c.wide,a=at(i-1),b=at(i),d=at(i+1),e=at(i+2),D=c.data;
+  const c=moves.clips[name];if(!c||Math.abs(w)<=1e-4)return;const F=c.frames,x=(c.loop?((u%1)+1)%1*F:clamp(u,0,1)*(F-1)),i=Math.min(Math.floor(x),F-1),f=x-i,at=k=>(c.loop?((k%F)+F)%F:clamp(k,0,F-1))*c.wide,a=at(i-1),b=at(i),d=at(i+1),e=at(i+2),D=c.data;
   // A smooth line through four stored moments.
   const f2=f*f,f3=f2*f,ca=-.5*f3+f2-.5*f,cb=1.5*f3-2.5*f2+1,cd=-1.5*f3+2*f2+.5*f,ce=.5*f3-.5*f2,Z=1/32767;let k=0;
   const up=o=>{const x=D[o+k]*Z,y=D[o+k+1]*Z,z=D[o+k+2]*Z;return Math.sqrt(Math.max(0,1-x*x-y*y-z*z));};
@@ -57,9 +59,11 @@ export function createAkhalMotion({THREE,bones,random=Math.random}){
  const drowsy=u=>.30*soft(.42,.50,u)*(1-soft(.70,.76,u));
  const recipes={
   'Akhal Stand':[STAND,u=>add('Stand',u,1),drowsy],
-  'Akhal Jump':[JUMP,u=>add(s.lead==='right'?'Jump R':'Jump L',u,1)],
-  'Akhal Walk':[AKHAL_GAITS.walk.durationS,u=>{const w=s.walk;add('Walk slow',u,w.slow);add('Walk',u,w.fast);add('Turn left',u,w.left);add('Turn right',u,w.right);add('Back',u,w.back);},null,1]};
- for(const g of ['trot','canterLeft','canterRight','gallopLeft','gallopRight']){const family=g.replace(/Left|Right/,'');recipes[AKHAL_GAITS[g].clip]=[AKHAL_GAITS[g].durationS,u=>{const w=s[family];add(PAIR[g][0],u,1-w);add(PAIR[g][1],u,w);},null,family==='gallop'?.35:family==='canter'?.7:1];}
+  'Akhal Jump':[JUMP,u=>{const S=s.lead==='right'?'R':'L';add('Jump slow '+S,u,1-s.jump);add('Jump '+S,u,s.jump);}],
+  'Akhal Walk':[AKHAL_GAITS.walk.durationS,u=>{const w=s.walk;stride('walk',u,w,w.go);add('Step',u,w.step);add('Turn left',u,w.left);add('Turn right',u,w.right);add('Back',u,w.back);},null,1]};
+ /** the stride for his speed: between two that are stored, and as much of the curve as he goes */
+ function stride(key,u,w,much=1){const S=STRIDES[key],i=Math.min(S.length-2,Math.floor(w.x)),f=w.x-i,last=S.at(-1);add(S[i],u,much*(1-f));add(S[i+1],u,much*f);if(Math.abs(w.round)>.01){add(ROUND[key],u,much*w.round);add(last,u,-much*w.round);}}
+ for(const g of ['trot','canterLeft','canterRight','gallopLeft','gallopRight']){const family=g.replace(/Left|Right/,'');recipes[AKHAL_GAITS[g].clip]=[AKHAL_GAITS[g].durationS,u=>stride(g,u,s[family]),null,family==='gallop'?.35:family==='canter'?.7:1];}
  for(const [clip,seconds]of Object.values(AKHAL_ACTIONS))recipes['Akhal '+clip]=[seconds,u=>add('Act '+clip.toLowerCase(),u,1)];
 
  // Bones that never move need no line in the clips. If the file is not there yet, all of them get one.
@@ -93,27 +97,38 @@ export function createAkhalMotion({THREE,bones,random=Math.random}){
   s.bend+=(s.wish-s.bend)*(1-Math.exp(-dt/.30));
  }
  const L=c=>Math.abs(c.speed)*c.seconds;
+ /** place of a speed between the stored strides (0 = the slowest), and the length of the stride there */
+ function between(key,v){const c=STRIDES[key].map(n=>moves.clips[n]);let i=0;while(i<c.length-2&&v>c[i+1].speed)i++;const a=c[i],b=c[i+1];return i+clamp((v*a.seconds-L(a))/((L(b)-L(a))-v*(b.seconds-a.seconds)),0,1);}
+ function long(key,x){const c=STRIDES[key].map(n=>moves.clips[n]),i=Math.min(c.length-2,Math.floor(x));return L(c[i])+(L(c[i+1])-L(c[i]))*(x-i);}
  /** how fast the clip of a gait must run for the speed he has, and which strides are mixed. speed: metres per second at his own size */
  function pace({gait,lead,speed,turn=0,inPlace=false,reversing=false,dt=0,frame=null,lengthS}){
-  if(!wake())return 1;const v=Math.max(0,speed),k=dt>0?1-Math.exp(-dt/.22):1;
+  if(!wake())return 1;const v=Math.max(0,speed),k=dt>0?1-Math.exp(-dt/.2):1;
   // How fast he turns, seen from his own place in the world.
-  if(frame){const m=frame.matrixWorld.elements,h=Math.atan2(m[8],m[10]);if(s.heading!==null&&dt>1e-4){let d=h-s.heading;d-=Math.PI*2*Math.round(d/(Math.PI*2));const now=d/dt;if(Math.abs(now)<4)s.yaw+=(now-s.yaw)*(1-Math.exp(-dt/.12));}s.heading=h;}
-  s.lead=lead==='right'?'right':'left';const C=moves.clips;
+  if(frame){const m=frame.matrixWorld.elements,h=Math.atan2(m[8],m[10]);if(s.heading!==null&&dt>1e-4){let d=h-s.heading;d-=Math.PI*2*Math.round(d/(Math.PI*2));const now=d/dt;if(Math.abs(now)<4)s.yaw+=(now-s.yaw)*(1-Math.exp(-dt/.1));}s.heading=h;}
+  s.lead=lead==='right'?'right':'left';s.jump=clamp((v-4.5)/4.5,0,1);const C=moves.clips;
   if(gait==='stand'){s.wish=0;return 1;}
   if(gait==='walk'){
-   const a=C['Walk slow'],b=C['Walk'],round=C['Turn left'].spin*C['Turn left'].seconds,to={slow:0,fast:0,left:0,right:0,back:0};let turns;
+   const w=s.walk,spin=C['Turn left'].spin*C['Turn left'].seconds,to={go:0,step:0,left:0,right:0,back:0,round:0,x:w.x};let turns;
    if(reversing){to.back=1;turns=v/L(C.Back);s.wish=0;}
    else{
-    const w=clamp((v*a.seconds-L(a))/((L(b)-L(a))-v*(b.seconds-a.seconds)),0,1),long=L(a)+(L(b)-L(a))*w,yaw=Math.abs(s.yaw)>.02?s.yaw:inPlace?turn*.35:0,near=1-soft(.35,.95,v);
+    to.x=between('walk',v);const l=long('walk',w.x),yaw=Math.abs(s.yaw)>.02?s.yaw:inPlace?turn*.35:0,near=1-soft(.35,.95,v);
     // Slow or turning on the spot: small steps, not a slow picture of long ones.
-    turns=Math.max(v/long,near*Math.max(.55,Math.abs(yaw)/round));const go=Math.min(1,v/(long*turns)),left=1-go,d=clamp(yaw/(round*turns),-left,left);
-    to.slow=go*(1-w);to.fast=go*w;to.left=(left+d)/2;to.right=(left-d)/2;s.wish=clamp(s.yaw*9,-11,11)*go;}
-   for(const n in to)s.walk[n]+=(to[n]-s.walk[n])*k;return Math.min(2.6,turns)*lengthS;
+    turns=Math.max(v/l,near*Math.max(.62,Math.min(1.1,Math.abs(yaw)/spin)));to.go=Math.min(1,v/(l*turns));const left=1-to.go,d=clamp(yaw/(spin*turns),-left,left),R=C['Walk round'];
+    to.left=Math.max(0,d);to.right=Math.max(0,-d);to.step=left-Math.abs(d);if(to.go>.05)to.round=clamp((yaw/turns-d*spin)/(R.spin*R.seconds*to.go),-1.7,1.7);s.wish=clamp(yaw*9,-11,11)*to.go;}
+   for(const n in to)w[n]+=(to[n]-w[n])*k;return Math.min(2.6,turns)*lengthS;
   }
-  const key=gait==='trot'?'trot':gait+(s.lead==='right'?'Right':'Left'),[a,b]=PAIR[key].map(n=>C[n]),family=gait;
-  const w=clamp((v*a.seconds-L(a))/((L(b)-L(a))-v*(b.seconds-a.seconds)),0,1);s[family]+=(w-s[family])*k;s.wish=clamp(s.yaw*9,-11,11);
-  return Math.min(3.8,v/(L(a)+(L(b)-L(a))*s[family]))*lengthS;
+  const key=gait==='trot'?'trot':gait+(s.lead==='right'?'Right':'Left'),w=s[gait],R=C[ROUND[key]];
+  w.x+=(between(key,v)-w.x)*k;const turns=clamp(v/long(key,w.x),.2,3.8);w.round+=(clamp(s.yaw/(turns*R.spin*R.seconds),-1.5,1.5)-w.round)*k;s.wish=clamp(s.yaw*9,-11,11);
+  return turns*lengthS;
  }
- clips.own=Object.freeze({step,pace,state:s,actions:Object.freeze(Object.fromEntries(Object.entries(AKHAL_ACTIONS).map(([k,[clip,durationS,label]])=>[k,Object.freeze({clip:'Akhal '+clip,durationS,label})])))});
+ // Between two gaits a hoof can come to lie under the ground; then he is carried that little bit higher.
+ const hips=bones.find(b=>/pelvis$/.test(b.name)),point=new THREE.Vector3(),frame=new THREE.Matrix4(),was=[NaN,NaN,NaN],base=new THREE.Vector3();let raise=0,rising=0;
+ function settle(root,dt,liftM=0){
+  if(!awake||!hips)return;if(hips.position.x===was[0]&&hips.position.y===was[1]&&hips.position.z===was[2]){hips.position.copy(base);hips.updateMatrixWorld(true);}
+  frame.copy(root.matrixWorld).invert();let low=Infinity;for(const [bone,list]of moves.soles){const b=bones[slot[bone]];if(!b)continue;for(const p of list)low=Math.min(low,point.fromArray(p).applyMatrix4(b.matrixWorld).applyMatrix4(frame).y);}
+  was[0]=NaN;low+=liftM+.008;const need=low<0&&low>-.25?-low:0;for(let left=Math.min(dt,.1);left>1e-6;left-=.004){const h=Math.min(left,.004);rising+=h*(3025*(need-raise)-110*rising);raise+=h*rising;}if(raise<5e-4)return;base.copy(hips.position);
+  point.setFromMatrixPosition(hips.matrixWorld).applyMatrix4(frame);point.y+=raise;point.applyMatrix4(root.matrixWorld).applyMatrix4(frame.copy(hips.parent.matrixWorld).invert());hips.position.copy(point);was[0]=point.x;was[1]=point.y;was[2]=point.z;hips.updateMatrixWorld(true);
+ }
+ clips.own=Object.freeze({step,pace,settle,state:s,actions:Object.freeze(Object.fromEntries(Object.entries(AKHAL_ACTIONS).map(([k,[clip,durationS,label]])=>[k,Object.freeze({clip:'Akhal '+clip,durationS,label})])))});
  return clips;
 }
