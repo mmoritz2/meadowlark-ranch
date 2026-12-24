@@ -349,7 +349,7 @@ export function install(G){
   const sd=z<158?Math.abs(x-(118+Math.sin(z*0.03)*14+Math.sin(z*0.011+3)*8)):1e9;
   const live=1-ss(158,166,z), wd=R&&R.waterDepth?R.waterDepth(x,z):0;
   put('shingle',Math.max(1-ss(3.8,9.8,rd),(1-ss(1.3,5.0,sd))*live)*0.95);                    // pale stones up the bank
-  put('river',Math.max(1-ss(2.5,5.0,rd),(1-ss(0.8,2.5,sd))*live,1-ss(4.5,9.5,hyp(x-20,z-16)),wd>0.05?1:0)*0.95);   // wet silt at the waterline, and in the water
+  const wet=Math.max(1-ss(2.5,5.0,rd),(1-ss(0.8,2.5,sd))*live,1-ss(4.5,9.5,hyp(x-20,z-16)),wd>0.05?1:0);put('river',wet*0.95);   // wet silt at the waterline, and in the water
   if(W.pathDist)put('track',(1-ss(PATH_W*0.45,PATH_W*1.25,W.pathDist(x,z)))*0.8);
   let grade=0; if(W.terrainH){const gx=W.terrainH(x+1,z)-W.terrainH(x-1,z), gz=W.terrainH(x,z+1)-W.terrainH(x,z-1); grade=hyp(gx,gz)/2;}
   put('rock',ss(0.42,1.0,grade)*0.9);
@@ -359,6 +359,7 @@ export function install(G){
   put('marsh',(1-ss(76,124,hyp(x-310,z-300)))*0.92);
   put('tundra',(1-ss(80,128,hyp(x+300,z+320)))*0.88);
   put('ochre',(1-ss(80,128,hyp(x+330,z-300)))*0.94);
+  if(G.wreathRoad?.white)put('snow',(1-wet)*(1-ss(1.0,1.75,grade))*(0.96-0.24*canopyAt(x,z)));   // the days of the winter feast: the whole valley lies in snow
   const e=(x/23.5)*(x/23.5)+(z/18.5)*(z/18.5); put('arena',1-ss(0.82,1.0,e));
   return top;
  }

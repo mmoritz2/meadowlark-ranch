@@ -82,6 +82,10 @@ test('gems: one calm question with the right sums; free things and an empty purs
  // two quick presses are one: the second neither answers the question nor presses what lies under it
  const second=detail=>{const e={detail,stopped:false,stopImmediatePropagation(){this.stopped=true;},preventDefault(){}};window.click(e);return e.stopped;};
  G.askGems(5,'a',()=>n++);assert.equal(second(2),true);assert.equal(second(1),false,'a press of its own counts');assert.equal(second(0),false,'and so does the Enter key');click('.caYes');assert.equal(second(2),true);assert.equal(n,4);
+ // every question that used to come in the browser's own bare window comes on the same card, and "no" is heard as well
+ let no=0,yes=0;const H={save:G.save,riding:G.riding,ui:{confirm:()=>{throw Error('the bare window');}}};calm.install(H);
+ H.ui.confirm({title:'Buy it?',body:'This uses 3,600 coins.',yes:'Buy',onYes:()=>yes++,onNo:()=>no++});assert(H.calmAsk.isOpen());assert.equal(box.kids['.caYes'].textContent,'Buy');assert.equal(box.kids['#caText'].textContent,'This uses 3,600 coins.');
+ click('.caNo');assert.deepEqual([yes,no],[0,1]);H.ui.confirm({title:'Buy it?',onYes:()=>yes++});click('.caYes');assert.deepEqual([yes,no],[1,1]);
 });
 test('the places that spend gems outside the shop files ask first, and the button is in the build page',()=>{
  for(const [f,re] of [['assets/features/ranch.js',/op==='place'\)\{const c=DC\[a\[1\]\];if\(c\)G\.askGems/],['assets/features/ranch.js',/G\.ranchShed\?\.buttons\(sv\)/],['assets/features/breeding.js',/what==='hurry'\)\{.*G\.askGems/],['assets/features/horse-roster.js',/what==='call'\)\{G\.askGems/],['assets/features/mastery-style.js',/op==='buy'\)\{.*G\.askGems/],['assets/features/account-economy.js',/op==='gem'\)\{.*G\.askGems/],['assets/features/account-economy.js',/op==='pbuy'\)\{.*G\.askGems/],['ranch3d.html',/G\.askGems\(pl\.g/]])assert.match(read(f),re,f);
