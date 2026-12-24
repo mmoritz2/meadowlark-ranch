@@ -211,13 +211,18 @@ NECK = (('neck_01', 5 / 19, (1.30, .74)), ('neck_02', 8 / 19, (1.40, .80)), ('ne
 STAND = (61., 42.5)                                           # neck above level and face ahead of upright as he stands; see angles.py
 
 
-def neck(p, angle, face, trunk=0., yaw=0., roll=0.):
+LOW = (.60, .09, .02, .15, .14)                               # a neck that reaches for the ground bends all along, most at the withers
+
+
+def neck(p, angle, face, trunk=0., yaw=0., roll=0., low=0.):
     """sets the neck `angle` degrees above level and the face `face` degrees ahead of upright, whatever the trunk does"""
     r = p.r; down = (STAND[0] - (angle - trunk)) / 1.0; out = face - STAND[1] - trunk + down * .985
-    for n, w, pivot in NECK:
-        a = -down * w; p.bend(n, up=a, left=yaw * w)
-        if pivot: k = r.i[n]; R = Rx(-rad(a)); v = np.array([0, *pivot]) - r.p0[k]; p.shift(n, v - R @ v)
-    for n, w in HEAD: p.bend(n, up=out * w, left=yaw * .3 * w, roll=roll * w)
+    for (n, w, pivot), v in zip(NECK, LOW):
+        a = -down * (w * (1 - low) + v * low); p.bend(n, up=a, left=yaw * w)
+        if pivot: k = r.i[n]; R = Rx(-rad(a)); v = np.array([0, *pivot]) - r.p0[k]; p.shift(n, (v - R @ v) * (1 - low))
+    for n, w in HEAD:
+        v = dict(neck_04=(-LOW[3], 0.), neck_05=(-LOW[4], 0.), head=(0., 1.))[n]
+        p.bend(n, up=out * w * (1 - low) + low * (down * v[0] + out * v[1]), left=yaw * .3 * w, roll=roll * w)
     return p
 
 

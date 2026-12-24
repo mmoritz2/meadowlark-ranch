@@ -6,7 +6,7 @@
  * that a clip is looked up here when it is played: each gait is mixed from a slow and a fast stride by the speed he really
  * goes, so that the hooves stand still on the ground; walking and turning on the spot flow into each other; and his eyes
  * blink and his ears play whatever he does. Metres, +Z forward, +Y up, left = +X. */
-export const AKHAL_MOVES='./models/akhal/motion.bin',AKHAL_MOVES_BUILD='1';
+export const AKHAL_MOVES='./models/akhal/motion.bin',AKHAL_MOVES_BUILD='2';
 let moves=null,coming=null;
 export function readAkhalMoves(bytes){
  const n=new DataView(bytes).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,n))),data=new Int16Array(bytes,4+n),clips={};
@@ -22,7 +22,7 @@ const row=(clip,durationS,nominalSpeedMps,footOffsets)=>Object.freeze({clip,dura
 export const AKHAL_GAITS=Object.freeze({walk:row('Akhal Walk',1.06,1.6,WALK),trot:row('Akhal Trot',.68,4.4,TROT),canterLeft:row('Akhal Canter',.5,7.8,CANTER),canterRight:row('Akhal Canter Right',.5,7.8,other(CANTER)),gallopLeft:row('Akhal Gallop',.43,15,GALLOP),gallopRight:row('Akhal Gallop Right',.43,15,other(GALLOP))});
 /** The ground under the faster strides, metres per second: for horses far away, which are moved without `pace`. */
 export const AKHAL_STEPS=Object.freeze({walk:1.62,trot:4.4,canterLeft:7.8,canterRight:7.8,gallopLeft:15,gallopRight:15});
-export const AKHAL_ACTIONS=Object.freeze({nuzzle:['Nuzzle',3.2,'Nuzzle'],toss:['Toss',2.4,'Toss mane'],graze:['Graze',7.2,'Graze'],rear:['Rear',3.8,'Rear'],paw:['Paw',4.6,'Paw ground'],look:['Look',5.4,'Look around']});
+export const AKHAL_ACTIONS=Object.freeze({nuzzle:['Nuzzle',3.2,'Nuzzle'],toss:['Toss',2.4,'Head toss'],graze:['Graze',7.2,'Graze'],rear:['Rear',3.8,'Rear'],bow:['Bow',4.4,'Bow'],kick:['Kick',2.9,'Kick'],paw:['Paw',4.6,'Paw ground'],look:['Look',5.4,'Look around']});
 const STAND=16,JUMP=1.1,NOSTRILS=[['DEF-nostril_dilatorL',.013,.003,-.005],['DEF-nostril_dilatorR',-.013,.003,-.005],['DEF-nostril_liftL',.005,.008,-.004],['DEF-nostril_liftR',-.005,.008,-.004]];
 /** The strides of each gait from slow to fast, and the one on a curve. */
 const STRIDES={walk:['Walk small','Walk slow','Walk'],trot:['Trot slow','Trot middle','Trot']},ROUND={walk:'Walk round',trot:'Trot round'};

@@ -46,7 +46,9 @@ class Rig:
             h = self.chain[f][-1]; share = (self.W * (self.J == h)).sum(1); k = np.flatnonzero(share > .6); self.hoofskin[f] = k; q = self.stand[k]; q = q[q[:, 1] < .007]; z = q[:, 2]; mid = np.median(q[:, 0]); self.sole[f] = q; self.toe[f] = np.array([mid, 0, z.max() - .006]); self.heel[f] = np.array([mid, 0, z.min() + .006])
         # helper bones that look at a place on the upper arm (read off the maker's clips, where they do so exactly)
         def point(s, p): h = i['humerus.' + s]; return self.R0[h] @ np.array(p)
-        self.aim = {i['pectoral.L']: (i['humerus.L'], point('L', [.0344, .3103, .0196])), i['pectoral.R']: (i['humerus.R'], point('R', [-.0356, .3240, .0172])), i['girth.L']: (i['humerus.L'], point('L', [.0002, .3702, -.0250])), i['girth.R']: (i['humerus.R'], point('R', [.0002, .3853, -.0241]))}
+        self.aim = {i['pectoral.L']: (i['humerus.L'], point('L', [.0344, .3103, .0196])), i['pectoral.R']: (i['humerus.R'], point('R', [-.0356, .3240, .0172]))}
+        # the loose skin behind the elbow slides along with it (elbow.py gives it to these two)
+        self.slide = {i['girth.' + s]: (i['radius.' + s], self.p0[i['radius.' + s]] + [side * .05, -.01, -.12]) for s, side in (('L', 1), ('R', -1))}
         self.part = {i[f'{a}_helper.{s}']: i[f'{b}.{s}'] for a, b in (('elbow', 'radius'), ('shoulder', 'humerus')) for s in 'LR'}   # these go three quarters of the way with the bone beside them
 
     def rest(self, a, b): return self.p0[self.i[b] if isinstance(b, str) else b] - self.p0[self.i[a] if isinstance(a, str) else a]
@@ -68,6 +70,8 @@ class Pose:
             else: D[k] = Du @ self.own.get(k, _ONE)
         for k, (h, q) in r.aim.items():
             if h in D: u = r.up[k]; at = D[u].T @ (p[h] + D[h] @ q - p[k]); D[k] = D[u] @ nearest(r.p0[h] + q - r.p0[k], at)
+        for k, (h, c) in r.slide.items():
+            if h in D: u = r.up[k]; go = D[u].T @ (p[h] + D[h] @ (c - r.p0[h]) - p[u]) - (c - r.p0[u]); D[k] = D[u]; p[k] = p[u] + D[u] @ (r.p0[k] - r.p0[u] + SLIDE * go)
         return self
 
     def locals(self):
@@ -81,7 +85,7 @@ class Pose:
     def skin(self, pick=None): r = self.r; k = slice(None) if pick is None else pick; return skinned(r.P[k], r.P[k], r.J[k], r.W[k], self.matrices() @ r.ib)[0]
 
 
-_ONE = np.eye(3)
+_ONE = np.eye(3); SLIDE = np.array([.5, .80, .92])         # how much of the elbow's way its skin goes
 
 
 def _power(R, w):
