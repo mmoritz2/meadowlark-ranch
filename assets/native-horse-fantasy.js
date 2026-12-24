@@ -58,7 +58,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
  if(inst.nativeFantasy)return inst.nativeFantasy;
  const scene=inst.scene,skin=inst.skin,bones=inst.bones||skin.skeleton.bones;
  const bone=name=>bones.find(b=>b.name===name),head=bone(inst.profile.nativeHeadBone||'head_019');
- const spine=bone('spine_04_012')||bone('spine_03_011');
+ const spine=bone('wing_root')||bone('spine_04_012')||bone('spine_03_011');
  scene.updateWorldMatrix(true,true);
  const pointOf=b=>scene.worldToLocal(b.getWorldPosition(new THREE.Vector3()));
  // Position attachments in the outer scene's local coordinates. This wrapper

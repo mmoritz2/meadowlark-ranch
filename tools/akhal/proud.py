@@ -1,6 +1,6 @@
 """python3 -I tools/akhal/proud.py [glb] [black] [white]  -  the proud horse (Friesians, pegasi and that group).
 
-Reads the finished assets/models/akhal/akhal.glb and writes assets/models/akhal/akhal-proud.glb: the same 87 bones and
+Reads the standing horse of stand.py (first horse outside the repo, new mouth) and writes assets/models/akhal/akhal-proud.glb: the same 87 bones and
 names, the body of proud_shape.py, the hair of hair.py; and the two coats proud-black.webp and proud-white.webp. Run it
 again after every `make.py pack`, and raise PROUD_BUILD in assets/akhal-proud.js. Bind pose = standing pose.
 
@@ -13,45 +13,43 @@ from scipy.ndimage import gaussian_filter1d
 import hair, proud_shape as ps
 from glb import Glb, Writer, skinned, trs
 from horse import WORK, normals
+from stand import Stand, FIRST
 from pack import OUT, webp
 from carriage import quat
 
-SOURCE, FILE = OUT / 'akhal.glb', OUT / 'akhal-proud.glb'; unit, ease = ps.unit, ps.ease
+FILE = OUT / 'akhal-proud.glb'; unit, ease = ps.unit, ps.ease
 # the dock leaves the croup lower and falls sooner; behind it the bones of the long hair, (ahead, height)
 TAIL = [(-.580, 1.392), (-.672, 1.383), (-.735, 1.352), (-.780, 1.305), (-.808, 1.250), (-.822, 1.190), (-.830, 1.130), (-.836, 1.070), (-.852, .860), (-.868, .640), (-.880, .420)]
 OPEN = 10.                                       # degrees that the upper lid stands higher than the Akhal-Teke's
 TAILS = [f'DEF-tail_0{i}' for i in range(1, 8)] + [f'DEF-tail_hair_0{i}' for i in range(1, 5)]
 
 
-class Proud:
-    def __init__(self, path=SOURCE):
-        g = self.g = Glb(path); self.joints = g.j['skins'][0]['joints']; self.names = [g.name(i) for i in self.joints]; self.index = {n: k for k, n in enumerate(self.names)}; W = g.world(); self.W0 = np.stack([W[i] for i in self.joints]); ib = g.get(g.j['skins'][0]['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); self.B = self.W0 @ ib
-        R = self.W0[:, :3, :3]; assert np.abs(np.linalg.norm(R, axis=1) - 1).max() < 1e-4, 'a bone of the standing horse is scaled'
-        self.parts = {m['name']: self.part(m['primitives'][0]) for m in g.j['meshes']}; b = self.parts['AkhalBody']; _, first, inv = np.unique(b['p'].round(6), axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); self.first, self.inv = first, inv; self.P, self.N = b['p'][first], b['n'][first]; T = inv[b['T']]; self.T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
-        self.S = np.zeros((len(first), len(self.names))); np.add.at(self.S, (np.repeat(np.arange(len(first)), 4), b['J'][first].ravel()), b['W'][first].ravel()); self.shape()
+class Proud(Stand):
+    lids, dock = OPEN, .12                       # degrees that the upper lid stands higher; from where on the skin of the dock has the colour of the hair
 
-    def part(self, pr):
-        g = self.g; a = pr['attributes']; J = g.get(a['JOINTS_0'], False).astype(int); W = g.get(a['WEIGHTS_0']).astype(float); W /= W.sum(1, keepdims=True); p, n = skinned(g.get(a['POSITION']).astype(float), g.get(a['NORMAL']).astype(float), J, W, self.B); return dict(p=p, n=n, J=J, W=W, uv=g.get(a['TEXCOORD_0']), T=g.get(pr['indices']).reshape(-1, 3).astype(np.int64))
-
-    def share(self, *words): return self.S[:, [i for i, k in enumerate(self.names) if any(w in k for w in words)]].sum(1)
+    def __init__(self, **how): super().__init__(**how); self.shape()
 
     def shape(self):
         a = np.radians(ps.HEAD['turn']); self.turn = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
         P, T, s = self.P, self.T, self.share; low, mid = ps.legs(P, self.S, self.names, T); sh = self.map = ps.Shape(); fine = np.clip(1 - 1.4 * s('lid', 'eye', 'nostril', 'ear_', 'hoof'), 0, 1) * (1 - .75 * np.clip(s('lip', 'chin'), 0, 1)); head = np.clip(s('head', 'jaw', 'cheek', 'brow', 'muzzle', 'lip', 'chin', 'lid', 'eye', 'nostril', 'ear_'), 0, 1); eye = np.array([self.at0('DEF-eye.' + q) for q in 'LR']); far = np.minimum(*[np.linalg.norm(P - e, axis=1) for e in eye]); fine = fine * ease((far - .034) / .035)
         # rounder: the ribs, the point of the hip, veins and folds go; joints, cheek and eye keep their bone
-        Q = ps.smooth(P, T, fine * (.88 * (1 - head) * (1 - low) + .34 * low * (1 - head) + .62 * head), .036); Q = ps.smooth(Q, T, fine * head * .5, .018); Q = ps.bone(Q, low, mid); R, self.station = sh.points(Q, low, mid); R = ps.smooth(R, T, fine * (1 - head) * (1 - low) * .7, .022); self.low = low; self.headshare = head
+        Q = ps.smooth(P, T, fine * (.88 * (1 - head) * (1 - low) + .34 * low * (1 - head) + .62 * head), .036); Q = ps.smooth(Q, T, fine * head * .5, .018); Q = ps.bone(Q, low, mid); R, self.station = sh.points(Q, low, mid); R = ps.smooth(R, T, fine * (1 - head) * (1 - low) * .7, .022); R = ps.lines(R, normals(R, T), low, head); self.low = low; self.headshare = head
         # places of the bones: along with what lies around them; the head and all on it go as one
         o = self.W0[:, :3, 3]; lowb = np.array([float(any(w + '.' in n for w in ps.LOW)) for n in self.names]); side = np.sign(o[:, 0]); legx = np.stack([np.where(side == 0, 1, side) * .16, o[:, 2]], 1); at, _ = sh.points(o, lowb, legx); self.onhead = np.array([self.under(i, 'DEF-head') for i in range(len(o))]); at[self.onhead] = sh.head(o[self.onhead])
         # tail: from the line it had (after the body moved) to the new one
-        k = [self.index[n] for n in TAILS]; old = at[k].copy(); new = np.stack([np.zeros(len(k)), [q[1] for q in TAIL], [q[0] for q in TAIL]], 1); w = ease((s('tail') - .30) / .5); f = np.linspace(0, 1, 300); arc = lambda C: np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; lo, ln = arc(old), arc(new); u = f * lo[-1]; Co = np.stack([gaussian_filter1d(np.interp(u, lo, old[:, c]), 8, mode='nearest') for c in range(3)], 1); un = np.interp(u, lo, ln); Cn = np.stack([gaussian_filter1d(np.interp(un, ln, new[:, c]), 8, mode='nearest') for c in range(3)], 1); to, tn = unit(np.gradient(Co, axis=0)), unit(np.gradient(Cn, axis=0)); angle = np.unwrap(np.arctan2(tn[:, 1], tn[:, 2]) - np.arctan2(to[:, 1], to[:, 2]))
-        m = np.flatnonzero(w > 0); i = np.array([np.linalg.norm(Co - q, axis=1).argmin() for q in R[m]]); d = R[m] - Co[i]; c, z = np.cos(angle[i]), np.sin(angle[i]); q = Cn[i] + np.stack([d[:, 0], d[:, 1] * c + d[:, 2] * z, d[:, 2] * c - d[:, 1] * z], 1); e = (w[m] * ease((u[i] + .02) / .07))[:, None]; R[m] = R[m] * (1 - e) + q * e; at[k] = new; at[k[0]] = new[0]
-        floor = R[self.share('hoof') > .5, 1].min(); R[:, 1] -= floor; self.o = at; R = self.opened(R, self.S); self.R = R; self.n, _ = ps.carry_normals(P, R, self.N, T); self.chain = new; W1 = self.W0.copy(); W1[:, :3, 3] = at; W1[self.onhead, :3, :3] = self.turn @ self.W0[self.onhead, :3, :3]; self.W1 = W1
+        R = self.tail(R, at, TAIL)
+        floor = R[self.share('hoof') > .5, 1].min(); R[:, 1] -= floor; self.o = at; R = self.opened(R, self.S); self.R = R; self.n, _ = ps.carry_normals(P, R, self.N, T); W1 = self.W0.copy(); W1[:, :3, 3] = at; W1[self.onhead, :3, :3] = self.turn @ self.W0[self.onhead, :3, :3]; self.W1 = W1
+
+    def tail(self, R, at, line):
+        """dock and bones of the tail from the line they had to a new one, (ahead, height)"""
+        k = [self.index[n] for n in TAILS]; old = at[k].copy(); new = np.stack([np.zeros(len(k)), [q[1] for q in line], [q[0] for q in line]], 1); w = ease((self.share('tail') - .30) / .5); f = np.linspace(0, 1, 300); arc = lambda C: np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; lo, ln = arc(old), arc(new); u = f * lo[-1]; Co = np.stack([gaussian_filter1d(np.interp(u, lo, old[:, c]), 8, mode='nearest') for c in range(3)], 1); un = np.interp(u, lo, ln); Cn = np.stack([gaussian_filter1d(np.interp(un, ln, new[:, c]), 8, mode='nearest') for c in range(3)], 1); to, tn = unit(np.gradient(Co, axis=0)), unit(np.gradient(Cn, axis=0)); angle = np.unwrap(np.arctan2(tn[:, 1], tn[:, 2]) - np.arctan2(to[:, 1], to[:, 2]))
+        m = np.flatnonzero(w > 0); i = np.array([np.linalg.norm(Co - q, axis=1).argmin() for q in R[m]]); d = R[m] - Co[i]; c, z = np.cos(angle[i]), np.sin(angle[i]); q = Cn[i] + np.stack([d[:, 0], d[:, 1] * c + d[:, 2] * z, d[:, 2] * c - d[:, 1] * z], 1); e = (w[m] * ease((u[i] + .02) / .07))[:, None]; R[m] = R[m] * (1 - e) + q * e; at[k] = new; at[k[0]] = new[0]; self.chain = new; return R
 
     def opened(self, X, S, more=0.):
         """a gentle, awake eye: the upper lid turns about the middle of the eyeball, away from where it goes when it shuts"""
         X = X.copy()
         for q, sign in (('L', 1), ('R', -1)):
-            k = self.index['DEF-lid_upper.' + q]; c = self.o[self.index['DEF-eye.' + q]]; axis = self.turn @ self.W0[k, :3, 0] * sign; a = np.radians(OPEN + more) * S[:, k]; d = X - c; co, si = np.cos(a)[:, None], np.sin(a)[:, None]; m = S[:, k] > 0; X[m] = (c + d * co + np.cross(axis, d) * si + axis * (d @ axis)[:, None] * (1 - co))[m]
+            k = self.index['DEF-lid_upper.' + q]; c = self.o[self.index['DEF-eye.' + q]]; axis = self.turn @ self.W0[k, :3, 0] * sign; a = np.radians(self.lids + more) * S[:, k]; d = X - c; co, si = np.cos(a)[:, None], np.sin(a)[:, None]; m = S[:, k] > 0; X[m] = (c + d * co + np.cross(axis, d) * si + axis * (d @ axis)[:, None] * (1 - co))[m]
         return X
 
     def lashes(self):
@@ -61,17 +59,16 @@ class Proud:
             q = 'L' if L[i, 0, 0, 0] > 0 else 'R'; k = self.index['DEF-lid_upper.' + q]; axis = self.turn @ self.W0[k, :3, 0] * (1 if q == 'L' else -1); a = np.radians([0, 26, 36, 42])[:, None, None]; v = (L[i] - root[i]) * .58; mid = v.mean(1, keepdims=True); v = mid + (v - mid) * np.array([.9, .7, .5, .3])[:, None, None]; L[i] = root[i] * [1, 1, 1] + v * np.cos(a) + np.cross(axis, v) * np.sin(a) + axis * (v @ axis)[..., None] * (1 - np.cos(a))
         P = self.opened(L.reshape(-1, 3), np.minimum(S, 1)); keep = np.arange(len(L)) % 3 != 1; T = d['T'][keep[d['T'][:, 0] // 12]]; use = np.unique(T); new = np.full(len(P), -1); new[use] = np.arange(len(use)); return dict(P=P[use], N=d['N'][use], uv=d['uv'][use], J=d['J'][use], W=d['W'][use], T=new[T])
 
-    def at0(self, name): return self.W0[self.index[name], :3, 3]
-
-    def under(self, k, name):
-        n = self.joints[k]
-        while n is not None:
-            if self.g.name(n) == name: return True
-            n = self.g.par.get(n)
-        return False
+    def facing(self, T):
+        """no triangle of the new muzzle looks inward, in any of the three bodies"""
+        P, N = self.R[self.inv], self.n[self.inv]; f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); m = self.mouth['skin'][T].all(1) & ((f * N[T].sum(1)).sum(1) < 0); return np.where(m[:, None], T[:, ::-1], T)
 
     def local(self, W, k):
         n = self.joints[k]; p = self.g.par.get(n); up = W[self.joints.index(p)] if p in self.joints else np.eye(4); L = np.linalg.inv(up) @ W[k]; return L[:3, 3], quat(L[:3, :3])
+
+    def keeps(self):
+        """how much of the folds and of the fine hair in the maker's relief stays, for every point; nothing of the old mouth"""
+        new = self.mouth_skin * (self.share('lip', 'chin', 'muzzle', 'nostril', 'jaw', 'cheek', 'head') > .5); return .22 * (1 - new), .9 - .6 * new
 
     def small(self, name):
         """eyes, lashes and tongue go with the head"""
@@ -96,10 +93,12 @@ class Proud:
         nose = unit(self.at0('DEF-lip_upper.C') - self.at0('DEF-head')); nose[0] = 0; u = np.array([0, nose[2], -nose[1]]); return unit(u)
 
 
-def relief(p, keep=.22, sigma=2.8):
-    """the fine structure of the hair stays, folds and veins keep a fifth of their depth"""
+def relief(p, sigma=2.8):
+    """the fine structure of the hair stays; of folds and veins only as much as `keeps` says for that place"""
     from paint import texels
-    nm = cv2.imdecode(np.frombuffer(p.g.image(1), np.uint8), cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32) / 127.5 - 1; b = p.parts['AkhalBody']; t, _ = texels(b['T'], b['uv'][b['T']], nm.shape[0]); on = (t >= 0).astype(np.float32); f = lambda a: cv2.GaussianBlur(a, (0, 0), sigma); w = f(on) + 1e-4; low = np.dstack([f(nm[..., k] * on) / w for k in range(2)]); xy = (nm[..., :2] - low) * .9 + low * keep; z = np.sqrt(np.maximum(1 - (xy ** 2).sum(2), .05)); q = np.dstack([xy, z]); q /= np.linalg.norm(q, axis=2, keepdims=True); return ((q * .5 + .5) * 255 + .5).astype(np.uint8)
+    nm = cv2.imdecode(np.frombuffer(p.g.image(1), np.uint8), cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32) / 127.5 - 1; b = p.parts['AkhalBody']; t, bary = texels(b['T'], b['uv'][b['T']], nm.shape[0]); on = (t >= 0).astype(np.float32); f = lambda a: cv2.GaussianBlur(a, (0, 0), sigma); w = f(on) + 1e-4; low = np.dstack([f(nm[..., k] * on) / w for k in range(2)]); fine = np.zeros_like(on); fold = np.zeros_like(on); V = p.inv[b['T']][t[t >= 0]]
+    for m, q in zip((fold, fine), p.keeps()): m[t >= 0] = (bary[t >= 0] * q[V]).sum(1)
+    xy = (nm[..., :2] - low) * fine[..., None] + low * fold[..., None]; z = np.sqrt(np.maximum(1 - (xy ** 2).sum(2), .05)); q = np.dstack([xy, z]); q /= np.linalg.norm(q, axis=2, keepdims=True); return ((q * .5 + .5) * 255 + .5).astype(np.uint8)
 
 
 def write(p, path=FILE):
@@ -114,14 +113,16 @@ def write(p, path=FILE):
     index = lambda T: w.add(np.asarray(T).reshape(-1).astype(np.uint16 if np.max(T) < 65535 else np.uint32), target=I); meshes = []; counts = {}
     def mesh(name, attributes, T, material, extras=None): meshes.append(dict(name=name, primitives=[dict(attributes=attributes, indices=index(T), material=material)], **(dict(extras=extras) if extras else {}))); counts[name] = len(T)
     b = p.parts['AkhalBody']; a = skin_mesh(dict(P=p.R[p.inv], N=p.n[p.inv], uv=b['uv'], J=b['J'], W=b['W']))
-    for n in ('AkhalBody', 'AkhalBodyMiddle', 'AkhalBodyFar'): mesh(n, a, p.parts[n]['T'], 0)
+    for n in ('AkhalBody', 'AkhalBodyMiddle', 'AkhalBodyFar'): mesh(n, a, p.facing(p.parts[n]['T']), 0)
     ball = p.small('AkhalEyes'); mid = np.array([p.o[p.index['DEF-eye.' + ('L' if x > 0 else 'R')]] for x in ball['P'][:, 0]]); ball['P'] = mid + (ball['P'] - mid) * 1.035; mesh('AkhalEyes', skin_mesh(ball), ball['T'], 1); lash = p.lashes(); mesh('AkhalLashes', skin_mesh(lash), lash['T'], 2); mesh('AkhalTongue', skin_mesh(p.small('AkhalTongue')), p.parts['AkhalTongue']['T'], 4)
     h = p.hair = p.hairs(); at = skin_mesh(h); at['_HANG'] = w.add(np.dstack([np.round(h['hang'] * 255), h['role']])[0].astype(np.uint8), target=V); steps = [int(np.searchsorted(h['rank'], q, 'right')) for q in (.62, .34)]; mesh('ProudHair', at, h['T'], 3, dict(middle=steps[0], far=steps[1]))
     ib = np.linalg.inv(p.W1).transpose(0, 2, 1).reshape(-1, 16); skin = dict(joints=list(range(len(p.joints))), inverseBindMatrices=w.add(f32(ib), 'MAT4'), name='Proud'); first = len(nodes); nodes += [dict(name=m['name'], mesh=i, skin=0) for i, m in enumerate(meshes)]
     images, textures = [], []
     def picture(data, name): images.append(dict(name=name, mimeType='image/webp', bufferView=w.raw(data))); textures.append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=len(images) - 1)))); return len(textures) - 1
     tex = [picture(webp(relief(p), 84), 'coat relief'), picture(g.image(3), 'lashes'), picture(g.image(4), 'tongue'), picture(webp(s := hair.picture(), 86), 'strands')]; cv2.imwrite(str(WORK / 'proud-strands.png'), s[..., [2, 1, 0, 3]]); mat = lambda name, **k: dict(name=name, **k)
-    materials = [mat('AkhalCoat', pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.6), normalTexture=dict(index=tex[0])), mat('AkhalEye', pbrMetallicRoughness=dict(baseColorFactor=[.12, .06, .03, 1], metallicFactor=0, roughnessFactor=.3)), mat('AkhalLash', alphaMode='MASK', alphaCutoff=.3, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[1]), metallicFactor=0, roughnessFactor=.6)), mat('ProudHair', alphaMode='MASK', alphaCutoff=.18, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[3]), metallicFactor=0, roughnessFactor=.5)), mat('AkhalTongueSkin', pbrMetallicRoughness=dict(baseColorFactor=[.35, .3, .3, 1], baseColorTexture=dict(index=tex[2]), metallicFactor=0, roughnessFactor=.4))]
+    shine = dict(metallicFactor=0, roughnessFactor=.6)
+    if hasattr(p, 'gloss'): shine = dict(metallicRoughnessTexture=dict(index=picture(webp(p.gloss(), 80), 'coat gloss and metal')))
+    materials = [mat('AkhalCoat', pbrMetallicRoughness=shine, normalTexture=dict(index=tex[0])), mat('AkhalEye', pbrMetallicRoughness=dict(baseColorFactor=[.12, .06, .03, 1], metallicFactor=0, roughnessFactor=.3)), mat('AkhalLash', alphaMode='MASK', alphaCutoff=.3, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[1]), metallicFactor=0, roughnessFactor=.6)), mat('ProudHair', alphaMode='MASK', alphaCutoff=.18, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=tex[3]), metallicFactor=0, roughnessFactor=.5)), mat('AkhalTongueSkin', pbrMetallicRoughness=dict(baseColorFactor=[.35, .3, .3, 1], baseColorTexture=dict(index=tex[2]), metallicFactor=0, roughnessFactor=.4))]
     w.save(path, dict(asset=dict(version='2.0', generator='tools/akhal/proud.py', copyright=g.j['asset']['copyright']), extensionsUsed=['EXT_texture_webp', 'KHR_mesh_quantization'], extensionsRequired=['EXT_texture_webp', 'KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=roots + list(range(first, len(nodes))))], nodes=nodes, meshes=meshes, skins=[skin], materials=materials, images=images, textures=textures, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)]))
     print(path, round(path.stat().st_size / 1e6, 2), 'MB', counts, 'hair points', len(h['P']), 'fewer', steps, 'height', round(float(p.R[:, 1].max()), 3))
 

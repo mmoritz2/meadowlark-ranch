@@ -6,8 +6,9 @@ bone's own axes matter. A leg is a flat figure that swings ahead and back; `pitc
 import pathlib
 import numpy as np
 from glb import Glb, skinned
+from horse import WORK
 
-FILE = pathlib.Path(__file__).resolve().parents[2] / 'assets/models/akhal/akhal.glb'
+FILE = pathlib.Path(__file__).resolve().parents[2] / 'assets/models/akhal/akhal.glb'; FIRST = WORK / 'first.glb'          # the first packed file still holds the maker's trot and gallop
 FEET = ('FL', 'FR', 'HL', 'HR')
 FORE = ('scapula', 'humerus', 'radius', 'metacarpus', 'fore_pastern', 'fore_hoof'); HIND = ('femur', 'tibia', 'metatarsus', 'hind_pastern', 'hind_hoof')
 rad = np.radians
@@ -34,7 +35,7 @@ def nearest(a, b):
 
 
 class Rig:
-    def __init__(self, file=FILE):
+    def __init__(self, file=FIRST):
         g = self.g = Glb(file); a = g.j['meshes'][0]['primitives'][0]['attributes']; self.P = g.get(a['POSITION']).astype(float); self.J = g.get(a['JOINTS_0']).astype(int); W = g.get(a['WEIGHTS_0']); self.W = W / W.sum(1, keepdims=True); self.ib = g.get(g.j['skins'][0]['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); self.joints = g.j['skins'][0]['joints']
         self.name = [g.name(i).replace('DEF-', '') for i in range(len(self.joints))]; self.i = {n: k for k, n in enumerate(self.name)}; n = len(self.name); W = g.world(); self.M0 = np.stack([W[k] for k in range(n)]); self.p0 = self.M0[:, :3, 3].copy(); s = np.linalg.norm(self.M0[:, :3, :3], axis=1); self.R0 = self.M0[:, :3, :3] / s[:, None]; self.up = [g.par.get(k, -1) if g.par.get(k, -1) < n else -1 for k in range(n)]
         self.order = []; todo = [k for k in range(n) if self.up[k] < 0]

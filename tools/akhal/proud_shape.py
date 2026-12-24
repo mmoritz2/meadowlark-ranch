@@ -17,7 +17,7 @@ UNDER = [(.965, 1.120), (.963, 1.225), (.978, 1.300), (.998, 1.400), (1.022, 1.4
 CREST_NEW = [(.45, 1.542), (.53, 1.585), (.597, 1.665), (.652, 1.770), (.703, 1.885), (.758, 1.990), (.822, 2.072), (.890, 2.120), (.955, 2.136), (1.012, 2.125)]
 UNDER_NEW = [(.985, 1.120), (.990, 1.220), (.983, 1.320), (.965, 1.420), (.942, 1.520), (.925, 1.605), (.922, 1.685)]
 HEAD = dict(turn=10., size=1.06, old=CREST[-1], new=CREST_NEW[-1])      # degrees that the nose comes back, about the poll
-WIDE = dict(z=[-.80, -.62, -.40, -.15, .10, .35, .60, .80, 1.0], k=[1.10, 1.15, 1.17, 1.19, 1.18, 1.16, 1.17, 1.18, 1.16])
+WIDE = dict(z=[-.80, -.62, -.40, -.15, .10, .35, .60, .80, 1.0], k=[1.07, 1.12, 1.16, 1.19, 1.18, 1.16, 1.17, 1.18, 1.16])
 TOP = dict(z=[-.80, -.65, -.50, -.37, -.20, 0, .15, .27, .45], y=[-.055, -.036, .000, .014, .018, .020, .020, .012, 0])
 BELLY = dict(z=[-.60, -.40, -.27, -.10, .10, .40, .62, .80, .95], y=[-.01, -.040, -.066, -.056, -.046, -.034, -.030, -.028, -.015])
 SHORT = .06                                                            # the back is this much shorter
@@ -64,7 +64,7 @@ class Shape:
         """`low` 0..1 = how much of a point belongs to the legs below elbow and stifle; `leg` = places (x, ahead) of the middle of its leg"""
         x, y, z = P.T; up = 1 - low; k = np.interp(z, WIDE['z'], WIDE['k']); xb = x * k; xl = leg[:, 0] * (k - 1) + x
         top = ease((y - 1.12) / .28); under = ease((1.30 - y) / .34) * up; dy = np.interp(z, TOP['z'], TOP['y']) * top * up + np.interp(z, BELLY['z'], BELLY['y']) * under
-        front = .024 * np.exp(-((z - .95) / .10) ** 2 - ((y - 1.13) / .15) ** 2) * up * ease((.26 - np.abs(x)) / .1); rump = -.022 * np.exp(-((z + .74) / .13) ** 2 - ((y - 1.08) / .20) ** 2) * up
+        front = .024 * np.exp(-((z - .95) / .10) ** 2 - ((y - 1.13) / .15) ** 2) * up * ease((.26 - np.abs(x)) / .1); rump = -.007 * np.exp(-((z + .74) / .13) ** 2 - ((y - 1.08) / .20) ** 2) * up
         nz = z + SHORT * (1 - ease((z + .30) / .58)) + front + rump; return np.stack([xb * up + xl * low, y + dy, nz], 1)
 
     def points(self, P, low, leg, skull=None):
@@ -91,6 +91,12 @@ def legs(P, S, names, T):
 def bone(P, low, mid):
     """stronger legs: forearm and gaskin fuller, cannon, joints and pastern thicker, a broader round hoof"""
     y = P[:, 1]; k = np.interp(y, [0, .05, .09, .16, .30, .48, .62, .80, .95], [1.15, 1.13, 1.15, 1.13, 1.17, 1.10, 1.13, 1.10, 1.0]); q = P.copy(); g = 1 + (k - 1) * ease(low * 1.3); q[:, 0] = mid[:, 0] + (P[:, 0] - mid[:, 0]) * g; q[:, 2] = mid[:, 1] + (P[:, 2] - mid[:, 1]) * (1 + (g - 1) * .92); return q
+
+
+def lines(R, N, low, head, back=.115):
+    """a soft line down the middle of the chest between two muscles, and a shallow one down the back of each thigh"""
+    x, y, z = R.T; body = (1 - np.clip(low * 1.4, 0, 1)) * (1 - head); front = ease((z - .80) / .09) * np.exp(-((y - 1.15) / .17) ** 2) * body; m = -.0125 * np.exp(-(x / .021) ** 2) + .0070 * np.exp(-((np.abs(x) - .085) / .045) ** 2); out = front * m
+    mid = (body > .5) & (np.abs(x) > .06) & (z < -.3); h = np.linspace(.80, 1.40, 25); edge = np.array([z[mid & (np.abs(y - q) < .025)].min() for q in h]); line = np.interp(y, h, np.convolve(np.pad(edge, 3, 'edge'), np.ones(7) / 7, 'valid')) + back + .10 * (y - 1.05); out = out - .0105 * np.exp(-((z - line) / .026) ** 2) * np.exp(-((y - 1.03) / .17) ** 2) * ease((np.abs(x) - .05) / .06) * body * (z < -.3); return R + N * out[:, None]
 
 
 def smooth(P, T, weight, size, keep=None):

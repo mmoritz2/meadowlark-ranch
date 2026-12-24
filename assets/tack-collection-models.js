@@ -308,8 +308,8 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   const scale=clamp(seat.y/1.74,.7,1.25),hornZ=seat.z+.20*fitLength;
   placeGeo('saddle','Fitted Western horn',new THREE.CylinderGeometry(.020*scale,.028*scale,.086*scale,12),mat.leather,V(0,seat.y+.086*scale,hornZ),V(0,0,1));const cap=new THREE.SphereGeometry(.034*scale,12,8);cap.scale(1,.42,1);placeGeo('saddle','Fitted horn cap',cap,mat.leather,V(0,seat.y+.132*scale,hornZ),V(0,0,1));
   patch('saddle','Fitted padded girth',mat.leather,3,40,(u,v)=>back(seat.z+.075*fitLength+(u-.5)*.055*scale,.90+v*(Math.PI*2-1.8),.022),.008);
-  for(const contact of nativeTreads){if(!contact.point||!contact.weights)continue;const end=contact.point.clone(),side=Math.sign(end.x)||1,top=saddleBack(seat.z+.10*fitLength,side*1.34,.099),ironCenter=end.clone().add(V(0,.044*scale,0)),join=ironCenter.clone().add(V(0,.078*scale,0)),topWeights=weights[nearest(top)],axis=join.clone().sub(top),lengthSq=axis.lengthSq();
-   withWeights(p=>mixWeights(topWeights,contact.weights,clamp(p.clone().sub(top).dot(axis)/lengthSq,0,1)),()=>patch('saddle','Fitted stirrup leather',mat.leather,2,12,(u,v)=>top.clone().lerp(join,v).add(V(0,0,(u-.5)*.031*scale)),.008));
+  for(const contact of nativeTreads){if(!contact.point||!contact.weights)continue;const end=contact.point.clone(),side=Math.sign(end.x)||1,top=saddleBack(seat.z+.10*fitLength,side*1.34,.099),ironCenter=end.clone().add(V(0,.044*scale,0)),join=ironCenter.clone().add(V(0,.078*scale,0)),topWeights=weights[nearest(top)],axis=join.clone().sub(top),lengthSq=axis.lengthSq(),turn=rig.profile?.tackFit?.leatherIn,strap=turn?new THREE.CatmullRomCurve3([top,join.clone().lerp(top,.60).setX(join.x-side*turn*1.15*scale),join.clone().add(V(-side*turn*scale,.13*scale,-.004*scale)),join],false,'centripetal'):null;   // leatherIn: up from the iron the strap goes in between leg and horse
+   withWeights(p=>mixWeights(topWeights,contact.weights,clamp(p.clone().sub(top).dot(axis)/lengthSq,0,1)),()=>patch('saddle','Fitted stirrup leather',mat.leather,2,12,(u,v)=>(strap?strap.getPoint(v):top.clone().lerp(join,v)).add(V(0,0,(u-.5)*.031*scale)),.008));
    withWeights(()=>contact.weights,()=>{// An arched iron on a flat tread. It faces forward, so a riding boot goes through it and not into it.
     const arch=[[-.044,-.048],[-.056,-.040],[-.058,-.010],[-.053,.030],[-.031,.063],[0,.074],[.031,.063],[.053,.030],[.058,-.010],[.056,-.040],[.044,-.048]].map(([x,y])=>V((x*1.12+side*.006)*scale,y*scale,0)),iron=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arch,false,'centripetal'),22,.0050*scale,7,false);placeGeo('saddle','Contact-fitted stirrup iron',iron,mat.metal,ironCenter,V(0,0,1));placeGeo('saddle','Contact-fitted stirrup tread',new THREE.BoxGeometry(.112*scale,.012*scale,.034*scale),mat.metal,end.clone().add(V(0,-.006*scale,0)),V(0,0,1));});
   }
@@ -360,7 +360,7 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   // Broad layered fenders read from the side; the original native stirrups and
   // rider contact remain untouched. The stand-alone artist view gets stirrups.
   for(const side of[-1,1]){
-   const fender=(u,v,lift=.091)=>saddleBack(seat.z+.10*fitLength+(u-.5)*(.17-.055*v)*fitLength,side*(.70+v*.68),lift+.010);
+   const fender=(u,v,lift=.091)=>saddleBack(seat.z+.10*fitLength+(u-.5)*(.17-.055*v)*fitLength,side*(.70+v*.68),lift+.010-(rig.profile?.tackFit?.fender||0));   // a broad barrel lays it closer, inside of the boot
    patch('saddle','Layered tapered Western fender',mat.leather,7,12,(u,v)=>fender(u,v),.014);
    patch('saddle','Tooled inset fender plaque',mat.rainbowLeather||mat.edge,6,8,(u,v)=>fender(.5+(u-.5)*(.45+.25*Math.sin(v*Math.PI)),.17+v*.43,.101),.004);
    ornament('saddle',d,mat,fender(.5,.39,.112),V(side,.05,0),.049);

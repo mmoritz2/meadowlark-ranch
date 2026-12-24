@@ -41,7 +41,7 @@ def levels(h):
 
 def pack(h):
     import pack as p, elbow
-    p.pack(h); elbow.file(p.OUT / 'akhal.glb'); elbow.calm(p.OUT / 'akhal.glb')            # the loose skin behind the elbow
+    p.pack(h); elbow.file(WORK / 'first.glb'); elbow.calm(WORK / 'first.glb')            # the loose skin behind the elbow
 
 
 if __name__ == '__main__':

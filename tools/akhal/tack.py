@@ -12,7 +12,7 @@ VIEWS = dict(look.VIEWS, saddle=((2.2, 1.75, .35), (0, 1.35, .05), 34), saddleto
 
 
 def parts(frame, coat=True):
-    g = Glb(OUT / 'akhal.glb'); rd = lambda k: cv2.imdecode(np.frombuffer(g.image(['rgb', 'normal', 'rm'].index(k)), np.uint8), cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32) / 255; out = []  # as packed
+    g = Glb(WORK / 'first.glb'); rd = lambda k: cv2.imdecode(np.frombuffer(g.image(['rgb', 'normal', 'rm'].index(k)), np.uint8), cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32) / 255; out = []  # as packed
     for q in frame['parts']:
         P = np.array(q['p'], float).reshape(-1, 3); T = np.array(q['i'], np.int64).reshape(-1, 3)
         if not len(P) or not len(T): continue

@@ -1,4 +1,4 @@
-"""python3 -I tools/akhal/mane_torn.py  -  takes torn locks out of the lean one's mane, in assets/models/akhal/akhal.glb
+"""python3 -I tools/akhal/mane_torn.py  -  takes torn locks out of the lean one's mane, in the first packed file (WORK/first.glb)
 
 Between two rows of the skin the crest changes from the rib cage to the neck. A lock whose root has one corner on each side
 of that border was torn into a long pale slab when he lowered his head. Its triangles are folded up to nothing."""
@@ -6,8 +6,9 @@ import pathlib, sys
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from glb import Glb
+from horse import WORK
 
-FILE = pathlib.Path(__file__).resolve().parents[2] / 'assets/models/akhal/akhal.glb'; ROWS = 14; JUMP = .45
+FILE = WORK / 'first.glb'; ROWS = 14; JUMP = .45
 
 
 def clean(path=FILE):

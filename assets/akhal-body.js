@@ -8,16 +8,16 @@
 import {applyHorseCoatSurface} from './horse-coat-surface.js?v=coat-surface-1';
 import {applyHorseEyeSurface} from './horse-eye-surface.js?v=eye-surface-1';
 import {AKHAL_BODY_ON,AKHAL_BODY_KEYS} from './akhal-switch.js?v=akhal-1';
-import {createAkhalTackModes,createAkhalRiderBridge} from './akhal-rider.js?v=akhal-1';
-import {createAkhalWings} from './akhal-wings.js?v=akhal-wings-1';
+import {createAkhalTackModes,createAkhalRiderBridge} from './akhal-rider.js?v=akhal-2';
+import {createAkhalWings} from './akhal-wings.js?v=akhal-wings-2';
 import {AKHAL_GAITS,AKHAL_STEPS,akhalClipNames,createAkhalMotion,loadAkhalMoves} from './akhal-motion.js?v=akhal-motion-1';
 export {AKHAL_BODY_ON,AKHAL_BODY_KEYS};
 
-export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='9';
+export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='10';
 /** Bones, by the names the tack and the head camera ask for. */
 const ALIAS={head_019:'DEF-head',jaw_020:'DEF-jaw',upperarm_l_0204:'DEF-humerusL',upperleg_l_0405:'DEF-femurL',ear_01_l_051:'DEF-ear_01L',ear_01_r_055:'DEF-ear_01R'};
 /** Where the seat is and what hangs from it, in metres of the horse in the game (withers 1.59 m). */
-export const AKHAL_FIT={withersM:1.59,withersZ:.47,seatZ:.115,seatOver:.088,treadDrop:.625,treadAhead:.17,treadOut:.052,treadHalf:.032,bitOut:.012};
+export const AKHAL_FIT={withersM:1.59,withersZ:.47,seatZ:.115,seatOver:.088,treadDrop:.625,treadAhead:.17,treadOut:.090,treadHalf:.032,bitOut:.012};
 const JUMP=1.1;
 if(AKHAL_BODY_ON)loadAkhalMoves().catch(()=>{});
 const lift=Array.from({length:23},(_,i)=>{const t=i/22*JUMP,u=(t-.24)/(.86-.24);return [t,u>0&&u<1?.78*Math.sin(Math.PI*u)**1.3:0];});
@@ -32,7 +32,7 @@ export function akhalProfile(key,row={}){
   nativeHeadBone:'DEF-head',nativeSeatBone:'DEF-spine_02',nativeIdleClip:'Akhal Stand',jointCount:87,bodyVertexCount:0,hairVertexCount:0,tackVertexCount:0,
   // First person: metres ahead of the seat and above the ground, where the rider's own eyes are, over his high neck.
   riderEye:[.02,2.28],
-  nativeMaxSpeedMps:3,nativeStepSpeeds:AKHAL_STEPS,nativeStepRateMax:1.5,tackFit:{crown:1.12,browDrop:.03,browLift:.013,headBones:'head|jaw|lip|muzzle|cheek|brow|lid|chin'},
+  nativeMaxSpeedMps:3,nativeStepSpeeds:AKHAL_STEPS,nativeStepRateMax:1.5,tackFit:{crown:1.12,browDrop:.03,browLift:.013,fender:.010,leatherIn:.055,headBones:'head|jaw|lip|muzzle|cheek|brow|lid|chin'},
   akhalWings:{born:false,tone:'#b9894c'},
   // All movements are his own: akhal-motion.js.
   nativeGaits:AKHAL_GAITS,
@@ -40,12 +40,7 @@ export function akhalProfile(key,row={}){
   artist:'Animal Animator',sourceUrl:'https://sketchfab.com/3d-models/akhal-teke-stallion-rigged-animated-3d-model-3d6e93ffd4154c308ee2e35cfde3bc42',license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',sourceBasis:'Generated with AI by its maker; body, pictures, eyes and standing pose changed for this game.'};
 }
 
-/** Reads the file and measures the standing horse; fills in the measures of `spec`. */
-export async function loadAkhalBody({THREE,loader,spec,construct=fn=>fn()}){
- const url=new URL(spec.file,import.meta.url);url.searchParams.set('build',spec.sha256);
- const [gltf]=await Promise.all([loader.loadAsync(url.href),loadAkhalMoves()]);
- return construct(()=>prepareAkhalBody({THREE,gltf,spec}));
-}
+/** Measures the standing horse of the file; fills in the measures of `spec`. */
 export function prepareAkhalBody({THREE,gltf,spec}){
  const root=gltf.scene,part=name=>{let found=null;root.traverse(o=>{if(o.isSkinnedMesh&&o.name===name)found=o;});return found;};
  const body=part('AkhalBody'),levels=[body.geometry];
@@ -100,19 +95,16 @@ function contactMesh(THREE,inst){
 }
 
 /** A coat like polished metal under hair, not like lacquer: the gleam comes in the colour of the coat. */
-export const AKHAL_COAT={color:[1.55,1.68,1.66],metalness:.40,roughness:.85,envMapIntensity:1.1,specularIntensity:.6,sheen:.30,sheenRoughness:.45,sheenColor:'#ffdca0',normalScale:.6,look:{painted:true,muscle:0,dust:.05,soft:0,dapple:.02,fiber:.32}};
+export const AKHAL_COAT={color:[1,1,1],metalness:.38,roughness:.95,envMapIntensity:1.1,specularIntensity:.6,sheen:.30,sheenRoughness:.45,sheenColor:'#ffdca0',normalScale:.6,look:{painted:true,muscle:0,dust:.05,soft:0,dapple:.02,fiber:.32}};
 function dressMaterials(THREE,inst){
  // Drawn from both sides: where the skin folds in behind the elbow of a leg that is far back, its inside shows.
  const coat=inst.profile.akhalCoat||AKHAL_COAT,swap=new Map(),make=(old,values)=>{const m=new THREE.MeshPhysicalMaterial({name:old.name,color:old.color.clone(),map:old.map,normalMap:old.normalMap,roughnessMap:old.roughnessMap,metalnessMap:old.metalnessMap,roughness:old.roughness,metalness:old.metalness,alphaTest:old.alphaTest,side:old.side});if(old.normalMap)m.normalScale.copy(old.normalScale);const {normalScale,sheenColor,color,look,specularColor,...rest}=values;Object.assign(m,rest);if(color)m.color.setRGB(...color);if(sheenColor)m.sheenColor.set(sheenColor);if(normalScale)m.normalScale.multiplyScalar(normalScale);return m;};
- // The ranch's hair finish (features/horse-roster.js) lays a sheen on every mane and tail. On thin locks seen from the edge it drew
- // light dotted lines, so this hair keeps none, whoever asks.
- const dull=m=>Object.defineProperty(m,'sheen',{configurable:true,enumerable:true,get:()=>0,set(){}});
  inst.scene.traverse(o=>{if(!o.isMesh||!/^Akhal/.test(o.material?.name||''))return;const old=o.material;
-  if(!swap.has(old)){const n=old.name;swap.set(old,n==='AkhalCoat'?make(old,{...coat,side:THREE.DoubleSide}):n==='AkhalEye'?make(old,{roughness:.42,specularIntensity:.25,envMapIntensity:.38,metalness:0,clearcoat:1,clearcoatRoughness:.045}):n==='AkhalTailHair'?dull(make(old,{color:[.55,.5,.48],roughness:.78,specularIntensity:.22,envMapIntensity:.35,alphaToCoverage:true})):make(old,{}));}
+  if(!swap.has(old)){const n=old.name;swap.set(old,n==='AkhalCoat'?make(old,{...coat,side:THREE.DoubleSide}):n==='AkhalEye'?make(old,{roughness:.42,specularIntensity:.25,envMapIntensity:.38,metalness:0,clearcoat:1,clearcoatRoughness:.045}):make(old,{}));}
   o.material=swap.get(old);});
  for(const [old,next]of swap){const i=inst.materials.indexOf(old);if(i>=0)inst.materials[i]=next;else inst.materials.push(next);old.dispose();}
  inst.baseMat=inst.skin.material;
- const eyes=[];inst.scene.traverse(o=>{if(o.isMesh&&o.name==='AkhalEyes'){o.material.color.set('#6a4a2e');applyHorseEyeSurface({THREE,material:o.material,geometry:o.geometry,calm:true});const a=o.geometry.attributes.position,s=[[0,0,0,0],[0,0,0,0]];const half=a.count/2;for(let i=0;i<a.count;i++){const t=s[i<half?0:1];t[0]+=a.getX(i);t[1]+=a.getY(i);t[2]+=a.getZ(i);t[3]++;}for(const t of s)eyes.push([t[0]/t[3],t[1]/t[3],t[2]/t[3]]);}});
+ const eyes=[];inst.scene.traverse(o=>{if(o.isMesh&&o.name==='AkhalEyes'){applyHorseEyeSurface({THREE,material:o.material,geometry:o.geometry,calm:true});const a=o.geometry.attributes.position,s=[[0,0,0,0],[0,0,0,0]];const half=a.count/2;for(let i=0;i<a.count;i++){const t=s[i<half?0:1];t[0]+=a.getX(i);t[1]+=a.getY(i);t[2]+=a.getZ(i);t[3]++;}for(const t of s)eyes.push([t[0]/t[3],t[1]/t[3],t[2]/t[3]]);}});
  const near=inst.skin.geometry,levels=near.userData.akhalLevels;
  if(!near.attributes.nativeCoatRest)near.setAttribute('nativeCoatRest',near.attributes.position.clone());
  inst.horseCoat=applyHorseCoatSurface({THREE,material:inst.skin.material,geometry:near,rest:near.attributes.nativeCoatRest,eyes,look:coat.look});

@@ -2,7 +2,7 @@
 import sys,pathlib;HERE=pathlib.Path(__file__).resolve().parent;ROOT=str(HERE.parents[1]);sys.path[:0]=[str(HERE)]
 import numpy as np
 from glb import Glb,skinned
-g=Glb(ROOT+'/assets/models/akhal/akhal.glb');a=g.j['meshes'][0]['primitives'][0]['attributes'];P=g.get(a['POSITION']).astype(float);J=g.get(a['JOINTS_0']).astype(int);W=g.get(a['WEIGHTS_0']);W=W/W.sum(1,keepdims=True);N=P*0+[0,1,0]
+g=Glb(str(__import__('horse').WORK/'first.glb'));a=g.j['meshes'][0]['primitives'][0]['attributes'];P=g.get(a['POSITION']).astype(float);J=g.get(a['JOINTS_0']).astype(int);W=g.get(a['WEIGHTS_0']);W=W/W.sum(1,keepdims=True);N=P*0+[0,1,0]
 ib=g.get(g.j['skins'][0]['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1);js=g.j['skins'][0]['joints'];bones=lambda p:(lambda M:np.stack([M[i] for i in js])@ib)(g.world(p))
 S0,_=skinned(P,N,J,W,bones(None));pick=lambda y,z:np.argmin(((S0[:,1:]-[y,z])**2).sum(1)+9*S0[:,0]**2)
 # the same places of the skin as on the old standing horse, found again by their places on the new one

@@ -1,6 +1,7 @@
 /* What the rider holds on to when the horse is the Akhal-Teke body: seat, stirrup treads, bit, and the reins from the
  * bit along the neck to her fists. The same names as native-rider.js, for a horse without hidden source tack. */
 import {ribbon} from './native-rider.js?v=mount-frame-reins-20261008';
+import {hangingPoint,underHand} from './akhal-hair.js?v=akhal-hair-1';
 
 /** Saddled, bareback or wild, and where she sits without a saddle. */
 export function createAkhalTackModes({THREE,rig,mount=rig.scene.parent,collectionOwned=false}={}){
@@ -29,6 +30,8 @@ export function createAkhalTackModes({THREE,rig,mount=rig.scene.parent,collectio
 function createReins({THREE,scene,rig,mount,rider,contact}){
  const group=new THREE.Group();group.name='Akhal leather reins';scene.add(group);
  const leather=new THREE.MeshStandardMaterial({color:0x512810,roughness:.82,metalness:0,side:THREE.DoubleSide}),skin=rig.skin,p=new THREE.Vector3(),sides={};
+ // The strap lies on the mane, not among the loose strands: between ring and hand it wins against hair up to 8 cm in front of it.
+ const strap=leather.clone();strap.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{float akT=float(gl_VertexID/8)/42.0,akB=.080*smoothstep(0.0,.14,akT)*(1.0-smoothstep(.86,.97,akT));vec4 akQ=projectionMatrix*vec4(mvPosition.xyz*(1.0-akB/max(length(mvPosition.xyz),.4)),1.0);gl_Position.z=akQ.z/akQ.w*gl_Position.w;}');};strap.customProgramCacheKey=()=>'akhal-rein-1';
  // The outside of the neck as some eighty points a side, found once on the standing horse. The strap runs straight from
  // the bit to the hand, whether the neck is high or stretched, and bows out only where the neck is in its way.
  rig.scene.updateWorldMatrix(true,true);const local=[];for(let i=0;i<skin.geometry.attributes.position.count;i++){skin.getVertexPosition(i,p);local.push(mount.worldToLocal(p.clone().applyMatrix4(skin.matrixWorld)));}
@@ -36,34 +39,39 @@ function createReins({THREE,scene,rig,mount,rider,contact}){
  const seat=mount.worldToLocal(rig.nativeSeatFollower.getWorldPosition(new THREE.Vector3()));
  for(const side of ['left','right']){
   const sign=side==='left'?-1:1,bit=mount.worldToLocal(contact(side)),cells=new Map();
-  for(let i=0;i<local.length;i++){const q=local[i],x=q.x*sign;if(x<.045||q.y<bit.y-.32||q.z>bit.z-.06||q.z<seat.z+.24)continue;const cell=Math.round(q.y/.045)+','+Math.round(q.z/.045),old=cells.get(cell);if(old===undefined||x>local[old].x*sign)cells.set(cell,i);}
+  for(let i=0;i<local.length;i++){const q=local[i],x=q.x*sign;if(x<.045||q.y<bit.y-.62||q.z>bit.z-.06||q.z<seat.z+.17)continue;const cell=Math.round(q.y/.045)+','+Math.round(q.z/.045),old=cells.get(cell);if(old===undefined||x>local[old].x*sign)cells.set(cell,i);}
   // Over a long mane the strap lies on the hair: the same grid once more, from the locks that hang farthest out.
-  const ids=[...cells.values()].map(i=>[skin,i]);if(hair){const heap=new Map();for(let i=0;i<hair.at.length;i++){const q=hair.at[i],x=q.x*sign;if(x<.03||q.y<bit.y-.32||q.z>bit.z-.06||q.z<seat.z+.24)continue;const cell=Math.round(q.y/.045)+','+Math.round(q.z/.045);if(!heap.has(cell))heap.set(cell,[]);heap.get(cell).push([x,i]);}for(const list of heap.values())if(list.length>7)ids.push([hair.mesh,list.sort((a,b)=>a[0]-b[0])[Math.floor(list.length*.92)][1]]);}
+  const ids=[...cells.values()].map(i=>[skin,i]);if(hair){const heap=new Map();for(let i=0;i<hair.at.length;i++){const q=hair.at[i],x=q.x*sign;if(x<.03||q.y<bit.y-.62||q.z>bit.z-.06||q.z<seat.z+.10)continue;const cell=Math.round(q.y/.045)+','+Math.round(q.z/.045);if(!heap.has(cell))heap.set(cell,[]);heap.get(cell).push([x,i]);}for(const list of heap.values())if(list.length>7)ids.push([hair.mesh,list.sort((a,b)=>a[0]-b[0])[Math.floor(list.length*.95)][1]]);}
   const skinAt=ids.map(()=>new THREE.Vector3());
-  sides[side]={sign,ids,skinAt,main:ribbon(THREE,group,leather,side+' bit-to-fist rein',.019),loose:ribbon(THREE,group,leather,side+' loose rein end',.019,20,.16),bit:null,hand:null};
+  sides[side]={sign,ids,skinAt,main:ribbon(THREE,group,strap,side+' bit-to-fist rein',.019),loose:ribbon(THREE,group,leather,side+' loose rein end',.019,20,.16),bit:null,hand:null};
  }
  const frame=new THREE.Quaternion(),offset=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(frame);
  function update(){
-  mount.getWorldQuaternion(frame);rider.fitG?.updateMatrixWorld(true);
+  mount.getWorldQuaternion(frame);rider.fitG?.updateMatrixWorld(true);const sway=rig.proudHair?.uniforms.phSway.value;
   for(const side of ['left','right']){
    const r=sides[side],sign=r.sign,bit=contact(side),hand=(side==='left'?rider.handL:rider.handR).getWorldPosition(new THREE.Vector3()),knots=[bit];
    const from=mount.worldToLocal(bit.clone()),to=mount.worldToLocal(hand.clone());
-   r.ids.forEach(([mesh,i],k)=>{mesh.getVertexPosition(i,p);r.skinAt[k].copy(mount.worldToLocal(p.applyMatrix4(mesh.matrixWorld)));});
+   // A mane that streams back in the wind and in the jump takes the strap along on its outside.
+   // Under her hand it lies flat on the neck; the points of the skin come first in the list.
+   let flat=to.x*sign-.012;
+   r.ids.forEach(([mesh,i],k)=>{const hair=mesh!==skin;if(hair)hangingPoint(THREE,mesh,i,p,sway);else mesh.getVertexPosition(i,p);const at=r.skinAt[k].copy(mount.worldToLocal(p.applyMatrix4(mesh.matrixWorld))),near=Math.hypot(at.y-to.y,at.z-to.z);if(hair)at.x=sign*(underHand(at.x*sign,flat,near)+.010);else if(near<.06)flat=Math.max(flat,at.x*sign+.008);});
+   rig.proudHair?.hand(side,mount.localToWorld(p.set(sign*flat,to.y,to.z)));
    const long=from.distanceTo(to);
-   for(const t of [.12,.24,.36,.47,.57,.66,.75,.83]){if((1-t)*long<.2)break;   // the last stretch belongs to the hand
-    const q=from.clone().lerp(to,t);q.y-=.022*Math.sin(Math.PI*t);let wide=0;
-    for(const v of r.skinAt){const d=Math.hypot(v.y-q.y,v.z-q.z);if(d<.08)wide=Math.max(wide,v.x*sign+.019-.22*d);}
-    q.x=sign*Math.max(q.x*sign,wide);knots.push(mount.localToWorld(q));
+   const outside=q=>{let wide=0;for(const v of r.skinAt){const d=Math.hypot(v.y-q.y,v.z-q.z);if(d<.09)wide=Math.max(wide,v.x*sign+.019-.22*d);}q.x=sign*Math.max(q.x*sign,wide);return mount.localToWorld(q);};
+   for(const t of [.12,.24,.36,.47,.57,.66,.75,.83,.90]){if((1-t)*long<.15)break;   // the last stretch belongs to the hand
+    const q=from.clone().lerp(to,t);q.y-=.022*Math.sin(Math.PI*t);knots.push(outside(q));
    }
-   knots.push(hand.clone().add(offset(sign*.05,-.045,.12)),hand);
+   // Into the fist from below and in front, as in the saddle; high over a fence the strap comes from elsewhere: then straight on.
+   const last=knots.at(-1),low=offset(sign*.05,-.045,.12),way=last.clone().sub(hand),fits=low.dot(way)/(low.length()*way.length()||1),b=Math.min(1,Math.max(0,(fits-.78)/.15)),near=hand.clone().add(way.multiplyScalar(.5).lerp(low,b*b*(3-2*b)));
+   knots.push(b<1?outside(mount.worldToLocal(near)):near,hand);
    const out=offset(sign,.12,0).normalize();r.main.update(knots,out);
    const drop=(x,y,z)=>hand.clone().add(offset(sign*x,y,z));r.loose.update([hand,drop(.012,-.030,-.022),drop(.026,-.095,-.030),drop(.034,-.170,-.022),drop(.038,-.245,-.010)],out);
    r.bit=bit;r.hand=hand;
   }
  }
- return {group,update,setColor(value){leather.color.set(value||0x512810);},
+ return {group,update,setColor(value){for(const m of [leather,strap])m.color.set(value||0x512810);},
   inspect(){const at=a=>a?.toArray()||null;return {sides:Object.fromEntries(Object.entries(sides).map(([k,r])=>[k,{bit:at(r.bit),hand:at(r.hand),mainStart:at(r.main.centerline[0]),mainEnd:at(r.main.centerline.at(-1)),neckPoints:r.ids.length,mainWidthM:r.main.widthM}]))};},
-  dispose(){group.removeFromParent();for(const r of Object.values(sides)){r.main.mesh.geometry.dispose();r.loose.mesh.geometry.dispose();}leather.dispose();}};
+  dispose(){group.removeFromParent();for(const r of Object.values(sides)){r.main.mesh.geometry.dispose();r.loose.mesh.geometry.dispose();}leather.dispose();strap.dispose();}};
 }
 
 export function createAkhalRiderBridge({THREE,scene,mount,rig,rider,saddleProxy,bitL,bitR,collectionOwned=false}){
