@@ -20,6 +20,8 @@ export function loadAkhalMoves(){return coming??=fetch((()=>{const u=new URL(AKH
 const WALK={HL:0,FL:.25,HR:.5,FR:.75},TROT={FL:0,HR:0,FR:.5,HL:.5},CANTER={HR:0,HL:.2,FR:.225,FL:.42},GALLOP={HR:0,HL:.125,FR:.33,FL:.475},other=d=>({HL:d.HR,HR:d.HL,FL:d.FR,FR:d.FL});
 const row=(clip,durationS,nominalSpeedMps,footOffsets)=>Object.freeze({clip,durationS,nominalSpeedMps,footOffsets});
 export const AKHAL_GAITS=Object.freeze({walk:row('Akhal Walk',1.06,1.6,WALK),trot:row('Akhal Trot',.68,4.4,TROT),canterLeft:row('Akhal Canter',.5,7.8,CANTER),canterRight:row('Akhal Canter Right',.5,7.8,other(CANTER)),gallopLeft:row('Akhal Gallop',.43,15,GALLOP),gallopRight:row('Akhal Gallop Right',.43,15,other(GALLOP))});
+/** The ground under the faster strides, metres per second: for horses far away, which are moved without `pace`. */
+export const AKHAL_STEPS=Object.freeze({walk:1.62,trot:4.4,canterLeft:7.8,canterRight:7.8,gallopLeft:15,gallopRight:15});
 export const AKHAL_ACTIONS=Object.freeze({nuzzle:['Nuzzle',3.2,'Nuzzle'],toss:['Toss',2.4,'Toss mane'],graze:['Graze',7.2,'Graze'],rear:['Rear',3.8,'Rear'],paw:['Paw',4.6,'Paw ground'],look:['Look',5.4,'Look around']});
 const STAND=16,JUMP=1.1;
 /** The strides of each gait from slow to fast, and the one on a curve. */
@@ -36,7 +38,7 @@ export function createAkhalMotion({THREE,bones,random=Math.random}){
  // His standing pose: what every movement starts from.
  const saved=bones.map(b=>[...b.quaternion.toArray(),...b.position.toArray()]),slot=new Int16Array(n).fill(-1),axes={};
  let awake=false,version=0;
- const s={walk:{go:1,x:0,step:0,left:0,right:0,back:0,round:0},trot:{x:0,round:0},canter:{x:0,round:0},gallop:{x:0,round:0},jump:.5,lead:'left',bend:0,wish:0,yaw:0,heading:null,blink:0,shut:0,next:1.5+2*random(),since:0,ears:[{now:0,to:0,speed:0,wait:1+3*random()},{now:0,to:0,speed:0,wait:2+3*random()}]};
+ const s={walk:{go:1,x:2,step:0,left:0,right:0,back:0,round:0},trot:{x:2,round:0},canter:{x:2,round:0},gallop:{x:2,round:0},jump:.5,lead:'left',bend:0,wish:0,yaw:0,heading:null,blink:0,shut:0,next:1.5+2*random(),since:0,ears:[{now:0,to:0,speed:0,wait:1+3*random()},{now:0,to:0,speed:0,wait:2+3*random()}]};
  function wake(){
   if(awake||!moves)return awake;awake=true;const at=new Map(bones.map((b,i)=>[plain(b),i]));
   moves.bones.forEach((name,i)=>{const k=at.get(name);if(k===undefined)return;slot[i]=k;rest.set(saved[k],i*7);});

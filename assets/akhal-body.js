@@ -9,7 +9,7 @@ import {applyHorseCoatSurface} from './horse-coat-surface.js?v=coat-surface-1';
 import {applyHorseEyeSurface} from './horse-eye-surface.js?v=eye-surface-1';
 import {AKHAL_BODY_ON,AKHAL_BODY_KEYS} from './akhal-switch.js?v=akhal-1';
 import {createAkhalTackModes,createAkhalRiderBridge} from './akhal-rider.js?v=akhal-1';
-import {AKHAL_GAITS,akhalClipNames,createAkhalMotion,loadAkhalMoves} from './akhal-motion.js?v=akhal-motion-1';
+import {AKHAL_GAITS,AKHAL_STEPS,akhalClipNames,createAkhalMotion,loadAkhalMoves} from './akhal-motion.js?v=akhal-motion-1';
 export {AKHAL_BODY_ON,AKHAL_BODY_KEYS};
 
 export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='6';
@@ -31,7 +31,7 @@ export function akhalProfile(key,row={}){
   nativeHeadBone:'DEF-head',nativeSeatBone:'DEF-spine_02',nativeIdleClip:'Akhal Stand',jointCount:87,bodyVertexCount:0,hairVertexCount:0,tackVertexCount:0,
   // First person: metres ahead of the seat and above the ground, where the rider's own eyes are, over his high neck.
   riderEye:[.02,2.28],
-  nativeMaxSpeedMps:3,tackFit:{crown:1.12,browDrop:.03,browLift:.013,headBones:'head|jaw|lip|muzzle|cheek|brow|lid|chin'},
+  nativeMaxSpeedMps:3,nativeStepSpeeds:AKHAL_STEPS,nativeStepRateMax:1.5,tackFit:{crown:1.12,browDrop:.03,browLift:.013,headBones:'head|jaw|lip|muzzle|cheek|brow|lid|chin'},
   // All movements are his own: akhal-motion.js.
   nativeGaits:AKHAL_GAITS,
   nativeJump:{clip:'Akhal Jump',durationS:JUMP,flightStartS:.24,flightEndS:.86,actorLiftM:lift},
