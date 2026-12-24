@@ -18,6 +18,7 @@
      first person KeyT rides from the saddle */
 import {createNativeJumpCrossingSampler} from '../native-jump-crossing.mjs';
 import {verifiedRibbonAward} from '../ribbon-awards.mjs?v=final-ribbon-1';
+import {createSpeedPad,PAD_REST} from '../speed-pad.mjs?v=speed-pad-1';
 export const id='course-engine';
 export function install(G){
  const THREE=G.THREE, $=G.$, toast=G.toast, T=G.tables, W=G.world, player=G.horse.player;
@@ -280,9 +281,12 @@ export function install(G){
  /* ---------------------------------------------------------------- course build -------- */
  const disc=new THREE.CylinderGeometry(0.45,0.45,0.04,12);
  const lineMat=new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:0.45});
- const padGeo=new THREE.CylinderGeometry(1.4,1.4,0.08,16);
- const padMat=new THREE.MeshStandardMaterial({color:0x9be7ff,emissive:0x3fb4f5,emissiveIntensity:0.30,roughness:0.35});
- function makePad(x,z){const m=new THREE.Mesh(padGeo,padMat);m.position.set(x,W.groundH(x,z)+0.05,z);G.scene.add(m);return m;}
+ function makePad(x,z){const whirl=createSpeedPad({THREE,groundH:W.groundH,x,z});G.scene.add(whirl.object);return whirl;}
+ function runPad(pad,dt,dist){
+  if(pad.cd>0)pad.cd-=dt;
+  else if(dist<1.6&&Math.abs(player.speed)>1){pad.cd=PAD_REST;player.boostT=Math.max(player.boostT||0,2.2);G.sCoin();flash('⚡ Speed pad!');}
+  pad.whirl.update(dt,pad.cd);
+ }
  function makeLogFence(x,z,rotY,fence){
   const g=new THREE.Group(); const mats=W.mats;
   W.box(0.22,1.0*fence,0.22,mats.plankBrownMat,-1.6,0.5*fence,0,g); W.box(0.22,1.0*fence,0.22,mats.plankBrownMat,1.6,0.5*fence,0,g);
@@ -309,7 +313,7 @@ export function install(G){
    c.par=len/6.5*diff.parMul; S.timeAllowed=c.par*1.4;
   }
   /* speed pads at 0.55 of every race leg */
-  if(ev.race){ const gates=c.jumps.filter(j=>j.kind==='gate'); gates.forEach((g,i)=>{const nx=gates[(i+1)%gates.length]; const x=g.x+(nx.x-g.x)*0.55, z=g.z+(nx.z-g.z)*0.55; c.items.push({x,z,type:'pad',pad:true,cd:0,m:makePad(x,z)});}); }
+  if(ev.race){ const gates=c.jumps.filter(j=>j.kind==='gate'); gates.forEach((g,i)=>{const nx=gates[(i+1)%gates.length]; const x=g.x+(nx.x-g.x)*0.55, z=g.z+(nx.z-g.z)*0.55; const whirl=makePad(x,z);c.items.push({x,z,type:'pad',pad:true,cd:0,whirl,m:whirl.object});}); }
   /* the ideal line: legs between consecutive obstacles (fences get a 6 m approach point) */
   if(ev.line){ S.line=c.jumps.map((j,i)=>{ const p=c.jumps[(i-1+c.jumps.length)%c.jumps.length]; const ax=j.kind==='fence'?j.x-Math.sin(j.rotY)*6:j.x, az=j.kind==='fence'?j.z-Math.cos(j.rotY)*6:j.z; return {x1:p.x,z1:p.z,x2:ax,z2:az,tol:j.kind==='fence'&&!ev.xc?LINE_TOL.jump:LINE_TOL.race}; });
    S.lineMesh=new THREE.InstancedMesh(disc,lineMat,24); S.lineMesh.count=0; G.scene.add(S.lineMesh); }
@@ -357,8 +361,7 @@ export function install(G){
   nativeCrossing.sample(c,player,rig(),dt,t);
   /* pickups and pads */
   for(const it of c.items){
-   if(it.pad){ if(it.cd>0){it.cd-=dt;const k=1+0.15*Math.sin(it.cd*9);it.m.scale.set(k,1,k);if(it.cd<=0)it.m.scale.set(1,1,1);continue;}
-    it.m.rotation.y+=dt*0.8; if(Math.hypot(player.pos.x-it.x,player.pos.z-it.z)<1.6&&Math.abs(player.speed)>1){it.cd=4;player.boostT=Math.max(player.boostT||0,2.2);G.sCoin();flash('⚡ Speed pad!');} continue; }
+   if(it.pad){runPad(it,dt,Math.hypot(player.pos.x-it.x,player.pos.z-it.z));continue;}
    if(!it.m.visible)continue; it.m.rotation.y+=dt*3;
    if(Math.hypot(player.pos.x-it.x,player.pos.z-it.z)<2.4){it.m.visible=false;T.RACE_ITEMS[it.type].fx();G.sCoin();toast(T.RACE_ITEMS[it.type].label);}
   }
@@ -450,9 +453,8 @@ export function install(G){
 
  /* ---------------------------------------------------------------- world speed pads ---- */
  for(const [i,[x,z]] of [[-26,-18],[-115,-10],[-48,32]].entries()){
-  const m=makePad(x,z); const pad={cd:0};
-  W.addThing({kind:'pad',id:'pad'+i,g:m,x,z,label:()=>'⚡ Speed pad — ride over it',use:()=>{},
-   tick(dt,t,dist){ if(pad.cd>0){pad.cd-=dt;const k=1+0.15*Math.sin(pad.cd*9);m.scale.set(k,1,k);if(pad.cd<=0)m.scale.set(1,1,1);return;} m.rotation.y+=dt*0.8; if(dist<1.6&&Math.abs(player.speed)>1){pad.cd=4;player.boostT=Math.max(player.boostT||0,2.2);G.sCoin();flash('⚡ Speed pad!');} }});
+  const pad={cd:0,whirl:makePad(x,z)};
+  W.addThing({kind:'pad',id:'pad'+i,g:pad.whirl.object,x,z,label:()=>'⚡ Speed pad — ride over it',use:()=>{},tick(dt,t,dist){runPad(pad,dt,dist);}});
  }
 
  /* ---------------------------------------------------------------- per frame ----------- */
