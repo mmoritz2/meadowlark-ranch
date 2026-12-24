@@ -40,6 +40,7 @@ import {applyPastoralGrassMesh} from '../pastoral-cover.mjs?v=pastoral-cover-1-c
 import {oasisContainsWater} from '../oasis-art.js?v=living-oasis-1';
 import {createDesertArt} from '../desert-art.js?v=botanical-desert-1';
 import {getFoliageTexture} from '../world-art.js?v=world-cinematic-1';
+import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from '../see-through.mjs?v=see-through-2';
 export const id='world-flora';
 export function install(G){
  const {THREE,scene}=G, W=G.world, T=G.tables;
@@ -290,8 +291,9 @@ vFloraD=distance((modelMatrix*_fp).xyz,uCam);
    sh.fragmentShader=sh.fragmentShader
     .replace('#include <common>','#include <common>\nvarying float vFloraD;')
     .replace('#include <alphatest_fragment>','diffuseColor.a*=smoothstep(0.85,2.9,vFloraD);\n\t#include <alphatest_fragment>');
+   patchSeeThrough(sh,{grain:11});
   };
-  mat.customProgramCacheKey=()=>'flora:'+tag+':fade';
+  mat.customProgramCacheKey=()=>'flora:'+tag+':fade:see-through-1';
   return mat;};
  const leafMat=(map,tag,sway,at,duck)=>nearFade(windy(Object.assign(new THREE.MeshStandardMaterial({map,side:THREE.DoubleSide,
    roughness:1,vertexColors:true,alphaTest:at||0.34,alphaToCoverage:true}),{envMapIntensity:0.72}),sway,tag,duck),tag);
@@ -302,6 +304,13 @@ vFloraD=distance((modelMatrix*_fp).xyz,uCam);
     shadow sampling and the per-sample alpha coverage, and both of those are off down here. */
  const coverMat=(map,tag,sway,at,noDuck)=>windy(Object.assign(new THREE.MeshStandardMaterial({map,
    side:THREE.DoubleSide,roughness:1,vertexColors:true,alphaTest:at||0.34}),{envMapIntensity:0.72}),sway,tag,noDuck?0:1);
+ /* The normals of these crossed cards point at the sky on both faces, so that a bush is lit as one
+    soft clump. Three turns the normal of a back face round, which lit half of every bush from the
+    ground: black cards beside white ones, like torn paper on the sand. */
+ const skyLit=mat=>{const prev=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+  mat.onBeforeCompile=sh=>{prev(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',
+   '#include <normal_fragment_begin>\n normal=normalize(vNormal);nonPerturbedNormal=normal;');};
+  mat.customProgramCacheKey=()=>key+':sky-lit-1';return mat;};
  const M={
   bark  :Object.assign(new THREE.MeshStandardMaterial({map:barkTex,roughness:1,vertexColors:true}),{envMapIntensity:0.5}),
   oak   :leafMat(oakTex,'oak',0.030),
@@ -309,14 +318,15 @@ vFloraD=distance((modelMatrix*_fp).xyz,uCam);
   pine  :leafMat(pineTex,'pine',0.018,0.22),
   cold  :leafMat(coldTex,'cold',0.016,0.22),
   willow:leafMat(willowTex,'willow',0.055,0.30),
-  scrub :coverMat(oakTex,'scrub',0.052,0.34),
-  juni  :coverMat(pineTex,'juni',0.030,0.22),
-  sage  :coverMat(sageTex,'sage',0.040,0.28),
-  brack :coverMat(oakTex,'brack',0.048,0.34),
+  scrub :skyLit(coverMat(oakTex,'scrub',0.052,0.34)),
+  juni  :skyLit(coverMat(pineTex,'juni',0.030,0.22)),
+  sage  :skyLit(coverMat(sageTex,'sage',0.040,0.28)),
+  brack :skyLit(coverMat(oakTex,'brack',0.048,0.34)),
   reed  :coverMat(reedTex,'reed',0.085,0.30),
   tuft  :coverMat(tuftTex,'tuft',0.070,0.34),
   petal :coverMat(petalTex,'petal',0.045,0.40),
  };
+ seeThroughMaterial(M.bark,patchSeeThroughWood);
  F.mats=M;
 
  /* ================= 4. two primitives, and every plant made of them ================= */

@@ -9,7 +9,7 @@
 //
 // Before the first use a tiny picture with half-clear pixels is sent the same way and read back. When a browser does
 // not return exactly the bytes that were packed, this stays off and pictures are unpacked at their first draw as before.
-export const PICTURES_AHEAD=Object.freeze({atOnce:4,filesAtOnce:8,smallest:256*256,rideEvery:400});
+export const PICTURES_AHEAD=Object.freeze({atOnce:4,filesAtOnce:8,smallest:256*256,rideEvery:150});
 const isPicture=t=>typeof HTMLImageElement!=='undefined'&&t?.isTexture&&t.isRenderTargetTexture!==true&&t.image instanceof HTMLImageElement;
 // Every texture a material carries: its own properties and the uniforms of its compiled program.
 export function texturesOf(material,uniforms,out=new Set()){
@@ -36,7 +36,7 @@ const askFile=async url=>{const r=await fetch(url);if(!r.ok)throw Error(String(r
 export const SAMPLE=[[200,100,50,128,7,250,90,3],[0,0,255,255,13,14,15,77]];
 const SAMPLE_URL='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGklEQVR4nGM4kWLUwP4ripmBgeH/f14+fl8AOVUFssByDuoAAAAASUVORK5CYII=';
 export function createPicturesAhead({renderer,worker=startWorker(),now=()=>performance.now(),times=PICTURES_AHEAD,sample=SAMPLE_URL,file=askFile}={}){
- const waiting=[],here=[],out=new Map(),known=new WeakSet(),unseen=new Set();let number=0,unpacking=0,trusted=null,last=0,covered=true;
+ const waiting=[],here=[],out=new Map(),known=new WeakSet(),given=new WeakSet(),unseen=new Set();let number=0,unpacking=0,trusted=null,last=0,covered=true;
  const state={on:!!worker,trusted:null,left:0,unpacked:0,used:0,late:0,failed:0,uploadMs:0};
  const count=()=>{state.left=state.on?waiting.length+out.size:0;};
  const off=()=>{state.on=false;waiting.length=here.length=0;for(const j of out.values())j.off=true;worker?.terminate?.();count();};
@@ -71,13 +71,13 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
   const most=covered?times.filesAtOnce:1;
   while(out.size<most&&waiting.length){
    if(!covered){if(now()-last<times.rideEvery)break;last=now();}
-   const t=waiting.shift();if(!isPicture(t)||uploaded(t)||!wanted(t))continue;
+   const t=waiting.shift();if(!isPicture(t)||uploaded(t)||!wanted(t)){given.add(t);continue;}
    send({texture:t,url:t.image.currentSrc||t.image.src,flip:t.flipY,version:t.version});
   }
   count();
  }
  function answer({id,picture,error}){
-  const job=out.get(id);out.delete(id);
+  const job=out.get(id);out.delete(id);if(job?.texture)given.add(job.texture);
   if(!job||job.off||!state.on){picture?.close?.();count();return;}
   if(job.test){let ok=false;try{ok=!!picture&&sameBytes(picture);}catch{}picture?.close?.();trusted=state.trusted=ok;if(!ok)off();pump();return;}
   if(error){state.failed++;if(state.failed>5)off();}
@@ -89,13 +89,15 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
   worker.onerror=off;send({test:true,url:sample,flip:true});count();
  }
  return {state,
+  // Is this picture on its way here, or will it be? Then nobody else needs to send it. One that had its turn is no longer ours.
+  takes:t=>state.on&&isPicture(t)&&!given.has(t)&&wanted(t),
   // `materials`: the surfaces met since the last call, with the objects that wear them.
   add(materials){for(const x of materials)unseen.add(x);},
   update(hidden){
    covered=hidden;if(!state.on)return;
    for(const x of unseen){
     const {material,object}=x;let shown=true;for(let o=object;o;o=o.parent)if(!o.visible){shown=false;break;}
-    if(!object.parent){unseen.delete(x);continue;}if(!shown)continue; // nobody pays for what is put away
+    if(!object.parent){unseen.delete(x);for(const t of texturesOf(material))if(!known.has(t))given.add(t);continue;}if(!shown)continue; // nobody pays for what is put away
     const compiled=renderer.properties.get(material).uniforms;if(!compiled)continue;
     let open=false;
     for(const t of texturesOf(material,compiled)){

@@ -1,4 +1,5 @@
 import {mergeGeometries} from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
+import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-2';
 
 const random=initial=>{let seed=initial;return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};};
 
@@ -70,7 +71,7 @@ export async function installWillowArt(G,roots,wind){
    transformed.x+=sin(willowWind*.67+phase)*willowFlex*.07;
    transformed.z+=sin(willowWind*.53+phase*.7)*willowFlex*.05;`);
  };
- bark.onBeforeCompile=deform;bark.customProgramCacheKey=()=> 'willow-bark-1';
+ bark.onBeforeCompile=deform;bark.customProgramCacheKey=()=> 'willow-bark-1';seeThroughMaterial(bark,patchSeeThroughWood);
  leaf.onBeforeCompile=sh=>{deform(sh);
   sh.vertexShader='varying vec2 willowUV;\n'+sh.vertexShader;sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nwillowUV=uv;');
   sh.fragmentShader='varying vec2 willowUV;\n'+sh.fragmentShader;
@@ -84,7 +85,7 @@ export async function installWillowArt(G,roots,wind){
     outgoingLight+=diffuseColor.rgb*directionalLights[0].color*pow(max(0.0,dot(-normal,directionalLights[0].direction)),2.0)*.045;
    #endif
    #include <opaque_fragment>`);
- };leaf.customProgramCacheKey=()=> 'willow-leaves-1';
+ };leaf.customProgramCacheKey=()=> 'willow-leaves-1';seeThroughMaterial(leaf,patchSeeThrough,{corners:8});
  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});depth.onBeforeCompile=deform;depth.customProgramCacheKey=()=> 'willow-depth-1';
  const templates=[createWillowGeometry(T,62193),createWillowGeometry(T,97647)];
  for(const source of templates){

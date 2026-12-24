@@ -1,7 +1,8 @@
 import {isBasicRidingTack,withBasicTackConstruction} from './basic-riding-tack.mjs?v=starter-tack-2';
 import {longManeOf,headstallLine,restingReinLine} from './tack-long-mane.mjs?v=pegasus-2';
 import {applyTackSurface} from './tack-surface.js?v=tack-surface-1';
-import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=mount-frame-reins-20261008-single-subtree-1-proud-wings-2-dragon-horse-6';
+import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=mount-frame-reins-20261008-single-subtree-1-proud-wings-2-dragon-horse-8';
+import {createSkinCells} from './skin-cells.mjs?v=skin-cells-1';
 /* Fitted collection tack. Every design is geometry, cloth and hardware; the
  * horse's hidden native rig keeps its seat/IK contacts. Equipped pieces
  * share the existing skin, weights and animations without altering any bones.
@@ -41,27 +42,17 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
  const mountWorld=mount.matrixWorld.clone(),toSource=source.matrixWorld.clone().invert().multiply(mountWorld),toMount=mountWorld.clone().invert().multiply(source.matrixWorld);
  const bind=source.bindMatrix.clone(),bindInverse=source.bindMatrixInverse.clone();
  const boneMatrices=source.skeleton.bones.map((bone,i)=>M().multiplyMatrices(bone.matrixWorld,source.skeleton.boneInverses[i]));
- const points=[],weights=[],cells=new Map(),cellSize=.07,blendCache=new Map();
- const cellKey=(x,y,z)=>`${x},${y},${z}`;
+ const points=[],weights=[],cellSize=.07,blendCache=new Map(),blendOf=new WeakMap();
  const tmp=V();
  for(let i=0;i<position.count;i++){
   source.getVertexPosition(i,tmp);const p=tmp.clone().applyMatrix4(toMount);points.push(p);
   const indices=[],values=[];for(let j=0;j<4;j++){indices.push(skinIndex.getComponent(i,j));values.push(skinWeight.getComponent(i,j));}weights.push({indices,values});
-  const key=cellKey(Math.floor(p.x/cellSize),Math.floor(p.y/cellSize),Math.floor(p.z/cellSize));if(!cells.has(key))cells.set(key,[]);cells.get(key).push(i);
  }
- function nearest(p){
-  const cx=Math.floor(p.x/cellSize),cy=Math.floor(p.y/cellSize),cz=Math.floor(p.z/cellSize);let best=-1,d=Infinity;
-  for(let r=1;r<=4;r++){
-   for(let x=-r;x<=r;x++)for(let y=-r;y<=r;y++)for(let z=-r;z<=r;z++)for(const i of cells.get(cellKey(cx+x,cy+y,cz+z))||[]){const n=p.distanceToSquared(points[i]);if(n<d){d=n;best=i;}}
-   if(best>=0&&d<Math.pow((r-1)*cellSize,2))break;
-  }
-  if(best<0)for(let i=0;i<points.length;i++){const n=p.distanceToSquared(points[i]);if(n<d){d=n;best=i;}}
-  return best;
- }
+ const cells=createSkinCells(points,cellSize),nearest=cells.nearest;
  function inverseBlend(i){
-  const w=typeof i==='number'?weights[i]:i,id=w.indices.join(',')+'|'+w.values.join(',');if(blendCache.has(id))return blendCache.get(id);
+  const w=typeof i==='number'?weights[i]:i,known=blendOf.get(w);if(known)return known;const id=w.indices.join(',')+'|'+w.values.join(',');if(blendCache.has(id)){const same=blendCache.get(id);blendOf.set(w,same);return same;}
   const mix=M();mix.elements.fill(0);for(let j=0;j<4;j++)for(let k=0;k<16;k++)mix.elements[k]+=boneMatrices[w.indices[j]].elements[k]*w.values[j];
-  const inv=M().multiplyMatrices(bindInverse,mix).multiply(bind).invert();blendCache.set(id,inv);return inv;
+  const inv=M().multiplyMatrices(bindInverse,mix).multiply(bind).invert();blendCache.set(id,inv);blendOf.set(w,inv);return inv;
  }
  const tri=[];for(let i=0;i<(geometry.index?.count||position.count);i+=3)tri.push([0,1,2].map(k=>geometry.index?geometry.index.getX(i+k):i+k));
  function profilePoint(name,fallback){const a=rig.profile?.anchors?.[name]?.[0];return a?V(...a).multiplyScalar(rig.fitScale||1).add(V(0,rig.fitY||0,0)):V(...fallback);}
@@ -79,12 +70,15 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
  const seat=(nativeHorse?mountBone(rig.nativeContacts?.seatFollower||rig.nativeSeatFollower):null)||rig.henryContacts?.point('seat',mount,V())?.clone()||profilePoint('saddle',[0,1.4,-.15]);
  const floor=Math.min(...points.map(p=>p.y));
  // Surface sections use the actual deformed triangles, not ellipsoid guesses.
+ // A list of points or triangles is read hundreds of times: once as plain numbers.
+ const plain=new WeakMap();
+ const numbersOf=(list,Type,put)=>{let a=plain.get(list);if(!a||a.length!==list.length*3){a=new Type(list.length*3);for(let i=0;i<list.length;i++)put(a,i*3,list[i]);plain.set(list,a);}return a;};
  function section(center,axis,u,v,filter=()=>true,surfacePoints=points,surfaceTriangles=tri,fixedOrigin=false){
   const segments=[];let minU=Infinity,maxU=-Infinity,minV=Infinity,maxV=-Infinity;
   // Only triangles that cross the plane need their other two coordinates.
-  const along=new Float64Array(surfacePoints.length);for(let i=0;i<along.length;i++){const p=surfacePoints[i];along[i]=(p.x-center.x)*axis.x+(p.y-center.y)*axis.y+(p.z-center.z)*axis.z;}
+  const P=numbersOf(surfacePoints,Float64Array,(a,k,p)=>{a[k]=p.x;a[k+1]=p.y;a[k+2]=p.z;}),F=numbersOf(surfaceTriangles,Int32Array,(a,k,t)=>{a[k]=t[0];a[k+1]=t[1];a[k+2]=t[2];}),along=new Float64Array(surfacePoints.length),cx=center.x,cy=center.y,cz=center.z,nx=axis.x,ny=axis.y,nz=axis.z;for(let i=0,k=0;i<along.length;i++,k+=3)along[i]=(P[k]-cx)*nx+(P[k+1]-cy)*ny+(P[k+2]-cz)*nz;
   const flat=i=>{const p=surfacePoints[i],x=p.x-center.x,y=p.y-center.y,z=p.z-center.z;return [x*u.x+y*u.y+z*u.z,x*v.x+y*v.y+z*v.z];};
-  for(const ids of surfaceTriangles){const s0=along[ids[0]]<0,s1=along[ids[1]]<0;if(s0===s1&&s1===along[ids[2]]<0)continue;if(!ids.some(i=>filter(surfacePoints[i],i)))continue;const hits=[];
+  for(let k=0;k<F.length;k+=3){const s0=along[F[k]]<0,s1=along[F[k+1]]<0;if(s0===s1&&s1===along[F[k+2]]<0)continue;const ids=surfaceTriangles[k/3];if(!ids.some(i=>filter(surfacePoints[i],i)))continue;const hits=[];
    for(let j=0;j<3;j++){const a=ids[j],b=ids[(j+1)%3],da=along[a],db=along[b];if((da<0)===(db<0)||Math.abs(da-db)<1e-9)continue;const f=da/(da-db),p=flat(a),q=flat(b);hits.push([p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]);}
    if(hits.length===2){segments.push(hits);for(const p of hits){minU=Math.min(minU,p[0]);maxU=Math.max(maxU,p[0]);minV=Math.min(minV,p[1]);maxV=Math.max(maxV,p[1]);}}
   }
@@ -182,8 +176,8 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
  const EASE={saddle:.085,pad:.085,bridle:.030},easedWeights=new Map();
  function easedWeight(i,slot){
   const reach=EASE[slot];if(!reach)return weights[i];const id=slot+i;if(easedWeights.has(id))return easedWeights.get(id);
-  const c=points[i],r=Math.ceil(reach/cellSize),x=Math.floor(c.x/cellSize),y=Math.floor(c.y/cellSize),z=Math.floor(c.z/cellSize),scores=new Map();
-  for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(let d=-r;d<=r;d++)for(const j of cells.get(cellKey(x+a,y+b,z+d))||[]){const t=1-points[j].distanceToSquared(c)/(reach*reach);if(t<=0)continue;for(let k=0;k<4;k++)scores.set(weights[j].indices[k],(scores.get(weights[j].indices[k])||0)+weights[j].values[k]*t*t);}
+  const c=points[i],scores=new Map();
+  cells.near(c.x,c.y,c.z,Math.ceil(reach/cellSize),j=>{const t=1-points[j].distanceToSquared(c)/(reach*reach);if(t<=0)return;for(let k=0;k<4;k++)scores.set(weights[j].indices[k],(scores.get(weights[j].indices[k])||0)+weights[j].values[k]*t*t);});
   const out=compactWeights(scores);easedWeights.set(id,out);return out;
  }
  // Under a long mane the saddle and its pad stay on the back: they take nothing from the neck, or their front would

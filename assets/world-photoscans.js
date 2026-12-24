@@ -17,6 +17,8 @@ import {installOuterCanopyShade} from './outer-canopy-shade.mjs?v=outer-canopy-s
 import {installOuterRockClusters} from './outer-rock-clusters.mjs?v=outer-rock-clusters-3';
 import {applyIslandLeafSurfaces} from './island-leaf-surfaces.mjs?v=island-leaf-surfaces-1';
 import {patchLeafCameraClearance} from './leaf-camera-clearance.mjs?v=leaf-camera-clearance-1';
+import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-2';
+import {markBranchPieces} from './branch-pieces.mjs?v=branch-pieces-1';
 import {patchSummerLeafPigment,isSummerLeafMaterial} from './summer-leaf-pigment.mjs?v=summer-leaf-pigment-1';
 import {SETTLEMENT_WOODLAND_BELTS,SETTLEMENT_WOODLAND_MAX,terrainAwareWoodEnvelope,settlementWoodlandCandidates,settlementWoodlandPlants} from './settlement-woodland.mjs?v=settlement-woodland-1';
 import {coyoteCoverDryWeight} from './biome-weights.mjs?v=dry-foothills-1';
@@ -192,9 +194,10 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
         #endif
         #include <opaque_fragment>`);
       if(mat.name==='island_tree_01_leaves')patchLeafCameraClearance(sh);
+      patchSeeThrough(sh,{grain:mat.name==='pine_tree_01_twig'?[28,16]:0});
       patchFoliageCoverage(sh,activeRenderer);
     };
-    mat.customProgramCacheKey=()=> 'photoscan-seasonal-foliage-v6-'+!!mat.userData.hasCanopyShade+'-summer-leaf-pigment-1-'+isSummerLeafMaterial(mat.name)+'-leaf-camera-clearance-1-'+(mat.name==='island_tree_01_leaves')+'-living-day-leaf-2-'+!!(isSummerLeafMaterial(mat.name)&&pasturePaletteDay);
+    mat.customProgramCacheKey=()=> 'photoscan-seasonal-foliage-v6-'+!!mat.userData.hasCanopyShade+'-summer-leaf-pigment-1-'+isSummerLeafMaterial(mat.name)+'-leaf-camera-clearance-1-'+(mat.name==='island_tree_01_leaves')+'-living-day-leaf-2-'+!!(isSummerLeafMaterial(mat.name)&&pasturePaletteDay)+'-see-through-1-'+(mat.name==='pine_tree_01_twig');
     const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:mat.map,alphaTest:mat.alphaTest,side:THREE.DoubleSide});
     depth.onBeforeCompile=deform;depth.customProgramCacheKey=()=> 'photoscan-foliage-depth-v1';
     mat.userData.scanDepth=depth;
@@ -205,6 +208,11 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     if(!asked.has(id)){const file=loader.loadAsync('./assets/models/world/realism/'+id+'.glb'+(id==='upright_broadleaf_01'?'?v=full-crown-2':''));file.catch(()=>asked.delete(id));asked.set(id,file);}
     return asked.get(id);
   }
+  const thinWood=/branches|^pine_tree_01_bark$/; // the limbs of the tall pine are called bark
+  // Which branch a corner belongs to takes some hundredths of a second for every model: one after
+  // the other, between two pictures. Until then such a branch only breaks off where the window is.
+  const toMark=[],markNext=()=>{const [geo,name,options]=toMark.shift();(state.branchPieces??={})[name]=markBranchPieces(THREE,geo,options);if(toMark.length)setTimeout(markNext,90);};
+  const markWood=(key,parts,bounds)=>{for(const p of parts)if(!/leaves|twig/.test(p.mat.name)&&toMark.push([p.geo,key+' | '+p.mat.name,{height:bounds.max.y-bounds.min.y,trunk:!thinWood.test(p.mat.name)}])===1)setTimeout(markNext,90);};
   async function load(id){
     if(loaded.has(id))return loaded.get(id);
     const asset=await ask(id);
@@ -220,6 +228,8 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       if(id==='pine_tree_01'&&/twig/.test(mat.name))mat.color.setRGB(1.7,2.1,1.5);
       mat.userData.hasCanopyShade=!!canopyShade&&/leaves/.test(mat.name);
       configureMaterial(mat,/leaves|twig/.test(mat.name));
+      if(/tree|sapling|broadleaf/.test(id)&&!/dead_tree/.test(id)&&!/leaves|twig/.test(mat.name))seeThroughMaterial(mat,patchSeeThroughWood,thinWood.test(mat.name)?{thin:true}:{limbs:true});
+      if(id==='rock_moss_set_01')seeThroughMaterial(mat,patchSeeThroughWood); // a boulder between the eye and the rider lets go as a trunk does
       if(id==='pine_tree_01'&&mat.name==='pine_tree_01_twig'){
         applyPineSprayCutout(mat);applyPineSprayCutout(mat.userData.scanDepth);
       }
@@ -266,6 +276,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       ['jacaranda_tree',-1,woodland,'woodland-broadleaf']];
     const variants=specs.map(([id,variant,root,key])=>{
       const parts=pieces(root,variant>=0),bounds=new THREE.Box3();parts.forEach(p=>bounds.union(p.bounds));
+      markWood(key,parts,bounds);
       const meta=catalog.trees.find(t=>t.id===id&&t.variant===variant);
       if(!meta)throw Error('Missing tree view metadata: '+id);
       const triangles=parts.reduce((n,p)=>n+(p.geo.index?.count||p.geo.attributes.position.count)/3,0);
@@ -303,7 +314,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     // A second growth form gives the Clover edge upright crowns. Whole photo
     // leaf surfaces retain their UVs; all detail tiers use the same baked model.
     const uprightRoot=await load('upright_broadleaf_01'),uprightParts=pieces(uprightRoot),uprightBounds=new THREE.Box3();
-    uprightParts.forEach(p=>uprightBounds.union(p.bounds));
+    uprightParts.forEach(p=>uprightBounds.union(p.bounds));markWood('upright-broadleaf',uprightParts,uprightBounds);
     const uprightMeta=catalog.trees.find(t=>t.id==='upright_broadleaf_01'&&t.variant===-1);
     if(!uprightMeta)throw Error('Missing upright broadleaf view metadata');
     const uprightSource={parts:uprightParts,bounds:uprightBounds,key:'upright-broadleaf',meta:uprightMeta,
@@ -768,7 +779,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       {seed:3537,primary:3,yaw:.56}
     ];
     const material=parts[3].mat.clone();material.name='Countryside | scanned weathered crags';
-    dressCragMineral({material,source:W.geology.canyonMaterial});
+    dressCragMineral({material,source:W.geology.canyonMaterial});seeThroughMaterial(material,patchSeeThroughWood);
     const records=state.villageCrags=[],surfaces=[];
     // All source triangles stay inside their original route circle. Most
     // ground samples can therefore skip the detailed stone index completely.
@@ -871,8 +882,8 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
           const mat=parts[0].mat.clone();mat.name='Bridleway | scanned dry stone';
           mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
             float stoneLuma=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
-            diffuseColor.rgb=mix(vec3(stoneLuma),diffuseColor.rgb,.18)*1.18;`);};
-          mat.customProgramCacheKey=()=> 'bridleway-stone-v1';pathStone.material=mat;
+            diffuseColor.rgb=mix(vec3(stoneLuma),diffuseColor.rgb,.18)*1.18;`);patchSeeThroughWood(sh);};
+          mat.customProgramCacheKey=()=> 'bridleway-stone-v2';pathStone.material=mat;
           for(let i=0;i<pathStone.count;i++)pathStone.setColorAt(i,new THREE.Color().setScalar(.88+rnd(i,42)*.18));
           pathStone.instanceColor.needsUpdate=true;pathStone.computeBoundingSphere();state.pathStoneTriangles=data.index.length/3;
         }

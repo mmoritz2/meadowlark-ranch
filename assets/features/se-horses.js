@@ -171,10 +171,23 @@ export function install(G){
    job.tc=performance.now(); job.stage='ready';                 // the tick takes it from here
   }catch(e){ if(!job.dead)PORT.fail.add(job.k); finish(job); if(st.on)setTimeout(pump,0); }
  }
+ /* The realistic bodies name their head bone in the profile (head_019, head_022, DEF-neck.004_012) and have more neck
+    bones than the authored ones. So the size of the head is read from how high it is carried, and the neck point is the
+    place on the neck, bone by bone down from the head, that lies as far from it as 'neckupper' does on those. */
+ function nativeHead(rig,group){
+  const T=G.THREE,want=rig.profile&&rig.profile.nativeHeadBone; if(!want)return null;
+  const clean=T.PropertyBinding.sanitizeNodeName(want),bone=(rig.bones||[]).find(b=>b.name===want||b.name===clean); if(!bone)return null;
+  const head=bone.getWorldPosition(new T.Vector3()),reach=0.36*Math.max(0.3,(head.y-group.position.y)/1.95);
+  let last=head.clone(),neck=null;
+  for(let b=bone.parent;b&&b.isBone&&!neck;b=b.parent){const at=b.getWorldPosition(new T.Vector3()),d=at.distanceTo(head),e=last.distanceTo(head);
+   if(d>=reach&&d>e)neck=last.clone().lerp(at,(reach-e)/(d-e)); last=at;}
+  return {head,neck:neck||last};
+ }
  function frameShot(job){ const ps=PS, THREE=G.THREE, parts=job.ent.parts, ent=job.ent; ps.scene.updateMatrixWorld(true);
   let head=null,neck=null;
   if(ent.rig){const B=ent.rig.bones||[];const hb=B.find(b=>b.name==='head'),nb=B.find(b=>b.name==='neckupper');
-   if(hb){hb.getWorldPosition(ps.v);head=ps.v.clone();} if(nb){nb.getWorldPosition(ps.n);neck=ps.n.clone();}}
+   if(hb){hb.getWorldPosition(ps.v);head=ps.v.clone();} if(nb){nb.getWorldPosition(ps.n);neck=ps.n.clone();}
+   if(!head||!neck){const native=nativeHead(ent.rig,parts.group);if(native){head=native.head;neck=native.neck;}}}
   if(!head||!neck){const bx=new THREE.Box3().setFromObject(parts.group);head=new THREE.Vector3(0,bx.max.y-0.3,bx.max.z-0.3);neck=head.clone().add(new THREE.Vector3(0,-0.25,-0.25));}
   const k=Math.max(0.2,head.distanceTo(neck)/0.36);            // about 0.86-1.06 for a grown horse, 0.38 for a foal: foals and ponies framed the same way
   const horn=!!job.h.horn, at=head.clone().lerp(neck,0.55); at.y+=(horn?0.08:-0.02)*k;   // a horned head sits lower, a touch further off: the horn's tip clear of the top edge and the level crest
@@ -405,6 +418,7 @@ export function install(G){
   else{
    lines+='<div class="shs-line">'+ic(ride?'horses':(loc?loc[0]:'horses'),'#cfe9b3',2.2)+'<span class="t">'+where+(s.companion===h.id?' · following you':'')+(hint&&!foal?' · turn out to take along':'')+'</span></div>';
    if(foal)lines+='<div class="shs-line">'+K.line('clock','#cfe9b3',2.2)+'<span class="t">Grows up in '+hrs(86400000-(Date.now()-(h.born||Date.now())))+'h, or at level 3</span></div>';
+   lines+=G.run('horseLines',h)||'';
    if(lowNeeds(h))lines+='<div class="shs-line warn">'+K.line('care','#ffc4b8',2.2)+'<span class="t">Needs care</span>'+(foal?'':' <button class="se-cream" data-shs="care">Care</button>')+'</div>';
   }
   const chipHtml=c=>'<button class="shs-chip'+(c.on?' on':'')+'" data-shs="act:'+c.k+'" aria-pressed="'+(c.on?'true':'false')+'" title="'+esc(c.t)+'">'

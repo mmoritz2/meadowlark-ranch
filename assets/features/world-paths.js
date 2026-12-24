@@ -1,6 +1,7 @@
 import {hollowpeakSourceDecisionGround} from '../hollowpeak-tree-cohort.mjs?v=start-work-2';
 import {installCoursedFieldWalls} from '../coursed-field-wall.mjs?v=coursed-field-wall-4';
-import {createPathStoneRenderView} from '../path-stone-render-view.mjs?v=path-stone-render-view-1';
+import {createPathStoneRenderView} from '../path-stone-render-view.mjs?v=path-stone-render-view-2';
+import {patchSeeThrough,seeThroughMaterial} from '../see-through.mjs?v=see-through-2';
 /* Feature package 'world-paths' — the ground between places.
 
    The basin already had six worn tracks baked into ranch3d.html, and every one of them stops at
@@ -719,7 +720,7 @@ export function install(G){
      put('stone',x+s.tx*(k2?0.34:-0.34),y+bh*0.86,z+s.tz*(k2?0.34:-0.34),
       bw,bh*1.15,bw*1.04,(jy-0.5)*0.16,hash01(i,k2)*3.1,(jx-0.5)*0.16,
       jx>0.82?'#6c7a3e':(hash01(i,k2+5)>0.5?LEAF:LEAF2));
-     put('stone',x+s.tx*(k2?0.30:-0.30),y+bh*1.66,z+s.tz*(k2?0.30:-0.30),
+     put('leaves',x+s.tx*(k2?0.30:-0.30),y+bh*1.66,z+s.tz*(k2?0.30:-0.30),
       bw*0.78,bh*0.80,bw*0.82,0,hash01(i,k2+2)*3.1,0,jy>0.86?'#7d7a44':LEAF2);
     }
     if(hash01(i*7.7,2.9)>0.91){                                 // a standard left to grow out of the line
@@ -761,8 +762,7 @@ export function install(G){
    put('cyl',x+Math.sin(yaw)*1.35,y+0.70,z+Math.cos(yaw)*1.35,0.08,1.40,0.08,0,0,0,TIMBER2);
    W.addThing({kind:'trough',id:'wp:trough:'+Math.round(x)+','+Math.round(z),g:null,x,z,reach:3.4,
     label:()=>'💧 Let your horse drink (E)',
-    use(){let ok=false;S.sync(s=>{const h=s.horses&&s.horses[H.rideIdx()];if(!h)return;h.needs=h.needs||{};h.needs.thirst=Math.min(100,(h.needs.thirst||0)+30);ok=true;});
-     if(ok){toast('💧 A long drink at the roadside trough. +30 thirst');G.sChime();}}});
+    use(){H.drink('💧 % takes a long drink at the roadside trough.');G.sChime();}});
    return 1.15;
   },
   cart(x,z,y,yaw){
@@ -932,8 +932,7 @@ export function install(G){
    }}
   W.addThing({kind:'ford',id:'wp:ford',g:null,x:fx,z:fz,reach:5.5,
    label:()=>'💧 Let your horse drink at the ford (E)',
-   use(){let ok=false;S.sync(s=>{const h=s.horses&&s.horses[H.rideIdx()];if(!h)return;h.needs=h.needs||{};h.needs.thirst=Math.min(100,(h.needs.thirst||0)+35);ok=true;});
-    if(ok){toast('💧 Cold creek water at Sparrow Ford. +35 thirst');G.sChime();}}});
+   use(){H.drink('💧 % drinks the cold creek water at Sparrow Ford.');G.sChime();}});
   /* id and biome are spelled out because this region joins the table after the world package has
      stamped its metadata onto everything else, and a region with a null id fails qa-world-features'
      metadata check — the same reason horse-roster.js spells them out for the Loon Lake shallows. */
@@ -998,6 +997,7 @@ export function install(G){
  const hedgeTexture=new THREE.TextureLoader().load('./assets/textures/realism/foliage_branch_rgba.png');
  hedgeTexture.colorSpace=THREE.SRGBColorSpace;hedgeTexture.anisotropy=4;
  const hedgeMaterial=new THREE.MeshStandardMaterial({map:hedgeTexture,alphaTest:.40,side:THREE.DoubleSide,roughness:1,envMapIntensity:.6});
+ seeThroughMaterial(hedgeMaterial,patchSeeThrough,{corners:6,grain:6});
 
  const pathTimber=W.ranchBuilderArt.materials.aged.clone();pathTimber.name='Bridleway | weathered timber';pathTimber.color.set(0xffffff);
  const renderedBatches={};

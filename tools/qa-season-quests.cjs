@@ -1,16 +1,14 @@
 /* season-quests package check.
 
-   There is no ?season= override and there cannot be one — seasonNow() is a module-scope
-   function declaration that ten inline sites call directly — so a season is chosen by
-   stubbing Date.now in addInitScript before the page loads.  Season n starts at
-   SEASON_EPOCH + n*28 days and SEASONS[n%4] is bloom / sun / ember / frost.
+   A season is chosen by stubbing Date.now in addInitScript before the page loads: the season
+   follows the real date (assets/season-calendar.mjs), the pledge the 28-day row of prizes.
 
    Three boots:
-    1. bloom, day 5, a brand-new save — the four houses, the pledge and its refusal, the
+    1. bloom, 5 April, a brand-new save — the four houses, the pledge and its refusal, the
        points watermark, the gauntlet bonus, a house post paying its own rider and turning
        away everybody else, Wick's first entry ridden and turned in through his dialogue,
        the 🗓️ Season quest tab, the encore notice and the read-only banner card;
-    2. ember, day 10, a brand-new save — the lantern book, all four entries closed, the
+    2. ember, 10 October, a brand-new save — the lantern book, all four entries closed, the
        season-hunts seam actually called, the lifetime tally;
     3. frost, same browser storage as boot 2 — a player who was away for a whole season
        comes back to a cleared pledge and a fresh book, with the lifetime tally intact.
@@ -19,8 +17,7 @@
 const {chromium}=require('playwright');
 const QA=require('./qa-platform.cjs');   // the backend comes from the platform, never baked in
 const base=(process.env.QA_URL||'http://127.0.0.1:8513').replace(/\/$/,'');
-const EPOCH=Date.UTC(2026,0,5), DAY=864e5;
-const at=(n,day)=>EPOCH+n*28*DAY+((day||1)-1)*DAY+3600e3;
+const at=(year,month,day)=>new Date(year,month-1,day,10).getTime();
 const checks=[];
 function check(name,ok,detail){checks.push({name,ok:!!ok,detail});console.log((ok?'PASS ':'FAIL ')+name+(detail!==undefined?' — '+JSON.stringify(detail):''));}
 const t0=Date.now();
@@ -70,7 +67,7 @@ async function open(ctx,ts,fresh,tag){
 
  /* ================= 1. bloom, day 5, a brand-new save ================= */
  const ctxA=await browser.newContext({viewport:{width:1280,height:800}});
- const A=await open(ctxA,at(12,5),true,'bloom');
+ const A=await open(ctxA,at(2027,4,5),true,'bloom');
  const r1=await run(A.page,`
   const out={};
   out.installed=G.installed.indexOf('season-quests')>=0; out.errors=G.errors.slice(); out.hasHouses=!!HS;
@@ -201,7 +198,7 @@ async function open(ctx,ts,fresh,tag){
 
  /* ================= 2. ember, day 10: the lantern book and the hunts seam ================= */
  const ctxB=await browser.newContext({viewport:{width:1280,height:800}});
- const B=await open(ctxB,at(14,10),true,'ember');
+ const B=await open(ctxB,at(2027,10,10),true,'ember');
  const r2=await run(B.page,`
   const out={};
   out.season=HS.season().def.id; out.skey=HS.season().key;
@@ -229,7 +226,7 @@ async function open(ctx,ts,fresh,tag){
   out.stash={house:(sv().house||{}).id,key:(sv().house||{}).key,pts:(sv().house||{}).pts,idx:(sv().seasonQ||{}).idx};
   return out;
  `);
- check('ember · the stub lands on the ember season',r2.season==='ember'&&r2.skey==='S14',{season:r2.season,key:r2.skey});
+ check('ember · the stub lands on the ember season',r2.season==='ember'&&r2.skey==='ember-2027',{season:r2.season,key:r2.skey});
  check('ember · the ember book is The Lantern Book and it opens the lanterns',r2.book==='The Lantern Book'&&r2.unlock==='lantern',{book:r2.book,unlock:r2.unlock});
  check('ember · market\'s limited banner rotated to The Ember Banner',r2.banner==='The Ember Banner',r2.banner);
  check('almanac · all four ember entries close the book',r2.idx===4&&r2.unlocked===true,{idx:r2.idx,unlocked:r2.unlocked});
@@ -241,11 +238,11 @@ async function open(ctx,ts,fresh,tag){
  await B.page.close();
 
  /* ================= 3. frost: a season away, same browser storage ================= */
- const C=await open(ctxB,at(15,3),false,'frost');
+ const C=await open(ctxB,at(2027,12,3),false,'frost');
  const r3=await run(C.page,`
   const out={};
   out.season=HS.season().def.id; out.skey=HS.season().key;
-  out.house=(sv().house||{}); out.q=(sv().seasonQ||{});
+  out.house=(sv().house||{}); out.q=(sv().seasonQ||{}); out.row=HS.season().row;
   out.book=HS.book().title;
   out.life=((sv().life||{}).sqbook)||0;
   out.pledgeBtns=(lbTab('house'),document.querySelectorAll('#lbPanel [data-fx^="house:pledge:"]').length);
@@ -253,9 +250,9 @@ async function open(ctx,ts,fresh,tag){
   out.boards=G.tables.BOARDS.filter(b=>b.k==='housepts').length;
   return out;
  `);
- check('frost · the stub lands on the frost season',r3.season==='frost'&&r3.skey==='S15',{season:r3.season,key:r3.skey});
- check('frost · a season away clears the pledge and its points',r3.house.id===null&&r3.house.key==='S15'&&r3.house.pts===0,r3.house);
- check('frost · the book starts over at entry one',r3.q.key==='S15'&&r3.q.idx===0&&r3.q.unlocked===false,r3.q);
+ check('frost · the stub lands on the frost season',r3.season==='frost'&&r3.skey==='frost-2027',{season:r3.season,key:r3.skey});
+ check('frost · a season away clears the pledge and its points',r3.house.id===null&&r3.house.key===r3.row&&r3.house.pts===0,r3.house);
+ check('frost · the book starts over at entry one',r3.q.key==='frost-2027'&&r3.q.idx===0&&r3.q.unlocked===false,r3.q);
  check('frost · the frost book is The Long Night Book',r3.book==='The Long Night Book',r3.book);
  check('frost · the lifetime book tally survives the season reset',r3.life>=1,r3.life);
  check('frost · the four houses are taking riders again',r3.pledgeBtns===4,r3.pledgeBtns);

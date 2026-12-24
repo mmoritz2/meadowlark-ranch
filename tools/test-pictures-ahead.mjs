@@ -51,3 +51,10 @@ test('at most four unpacked pictures at once behind the curtain (eight files on 
 test('all textures of a surface are found: its own, lists, and those of its compiled program',()=>{
  const t=n=>({isTexture:true,n});assert.deepEqual([...texturesOf({map:t(1),list:[t(2),3],color:{}},{a:{value:t(4)},b:{value:[t(5)]},c:{value:null},d:null})].map(x=>x.n),[1,2,4,5]);
 });
+test('who sends a picture: this helper from the first moment until it had its turn, afterwards and otherwise the page (program-warmup.mjs)',()=>{
+ const s=setup({late:true}),t=s.texture('https://x/a.webp'),small=s.texture('https://x/s.webp',64),lost=s.texture('https://x/lost.webp'),gone=s.texture('https://x/g.webp'),takes=s.a.takes;
+ assert.deepEqual([t,small,lost,{isTexture:true,version:1,image:{width:4}}].map(takes),[true,false,true,false]);
+ s.answer(s.asked[0]);const left=s.wear(gone);left.object.parent=null;s.a.add([s.wear(t,small,lost),left]);s.a.update(true);assert.equal(takes(lost),false,'it could not be had');assert.equal(takes(gone),false,'nobody wears it any more');assert.equal(takes(t),true,'on its way');
+ s.held[0]();s.answer(s.asked[1]);assert.equal(takes(t),false);t.version=2;assert.equal(takes(t),false,'a new version of it is sent by the page');
+ const off=setup({bytes:[...SAMPLE[0],...SAMPLE[1]]});off.answer(off.asked[0]);assert.equal(off.a.takes(off.texture('https://x/a.webp')),false);
+});

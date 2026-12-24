@@ -2,6 +2,7 @@
    Shared prototypes keep repeated plants inexpensive. Each plant is two meshes:
    bark and alpha-tested leaves. Shapes and texture artwork are original. */
 import { getFoliageTexture, tuneFoliage } from './world-art.js?v=world-cinematic-1';
+import {patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-2';
 import {partitionStaticInstances} from './spatial-instances.js';
 import {applySaplingSnowShader} from './sapling-snow.mjs?v=nursery-snow-1';
 import {registerFrostpineSaplingBank} from './hollowpeak-frostpine-saplings.mjs?v=hollowpeak-owned-ecology-1';
@@ -18,7 +19,7 @@ function barkMaterial(THREE, birch) {
   if (materials.has(key)) return materials.get(key);
   if(!birch){
     const loader=new THREE.TextureLoader(),load=(kind,color=false)=>{const t=loader.load('assets/textures/scanned/pine_sapling_small_bark_'+kind+'.webp');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(color)t.colorSpace=THREE.SRGBColorSpace;return t;};
-    const m=new THREE.MeshStandardMaterial({name:key,map:load('diff',true),normalMap:load('nor_gl'),roughnessMap:load('rough'),normalScale:new THREE.Vector2(.65,.65),roughness:1,vertexColors:true,color:'#d8d1bf'});materials.set(key,m);return m;
+    const m=new THREE.MeshStandardMaterial({name:key,map:load('diff',true),normalMap:load('nor_gl'),roughnessMap:load('rough'),normalScale:new THREE.Vector2(.65,.65),roughness:1,vertexColors:true,color:'#d8d1bf'});seeThroughMaterial(m,patchSeeThroughWood);materials.set(key,m);return m;
   }
   const canvas = document.createElement('canvas'); canvas.width=256;canvas.height=512;
   const c=canvas.getContext('2d'), r=random(birch?1463:824);
@@ -37,7 +38,7 @@ function barkMaterial(THREE, birch) {
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
   texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;
   const m=new THREE.MeshStandardMaterial({map:texture,roughness:1,vertexColors:true,color:0xc4c3b7});
-  m.name=key;materials.set(key,m);return m;
+  m.name=key;seeThroughMaterial(m,patchSeeThroughWood);materials.set(key,m);return m;
 }
 
 function leafMaterial(THREE, species) {

@@ -8,7 +8,7 @@ const game=between(page,'<script id="gameModule" type="text/plain">','</script>'
 
 test('the picture goes when the ranch, its shared batches, the sky and the horse are there, and for nothing else',()=>{
  assert.equal(between(game,' const loadingReady=',';\n'),"hollowpeakStartupReady&&(!ld||G.world.daylightSky!==undefined&&worldRenderBatches.state.cycle>=8&&worldRenderBatches.state.building===0||performance.now()>loadingBatchDeadline)&&(!USE_GEN_HORSE||(RIG.ready&&!RIG.loadingBreed&&RIG.attachedTo===player.mesh))");
- assert.match(game,/loadingBatchDeadline\|\|=performance\.now\(\)\+6000/);
+ assert.ok(game.includes('loadingBatchDeadline=performance.now()+6000;loadingBatchLimit=loadingBatchDeadline+14000;'),'six seconds for the shared batches, twenty with the draws in between');
  assert.equal((game.match(/hollowpeakStartupReady=true/g)||[]).length,1);
 });
 test('while it builds the world the game code itself stops for two files only (and for the account, which is no request on the static site)',()=>{

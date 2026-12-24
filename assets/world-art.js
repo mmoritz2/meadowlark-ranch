@@ -4,6 +4,7 @@ import {dressLandscape} from './landscape-surface.js?v=regional-relief-1';
 import {regionalProfile,regionalShoulder} from './regional-landscape.mjs?v=regional-relief-1';
 import {northernFoothillWeight,northernFoothillRelief} from './northern-foothills.mjs?v=northern-skyline-2';
 import {farNorthernWeight,farNorthernRelief} from './far-northern-ridges.mjs?v=far-northern-ridges-1';
+import {patchSeeThrough} from './see-through.mjs?v=see-through-2';
 const TAU = Math.PI * 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -394,6 +395,7 @@ export function tuneFoliage({ THREE, material, geometry, species = 'oak' }) {
       // dissolves just the nearest cards while keeping opaque depth ordering.
       'diffuseColor.a *= smoothstep(0.5, 2.6, length(vViewPosition));\n#include <alphatest_fragment>'
     );
+    patchSeeThrough(shader, {grain: 9});
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
       #if NUM_DIR_LIGHTS > 0
         // Thin leaves transmit a little light when viewed toward the sun.
@@ -403,6 +405,6 @@ export function tuneFoliage({ THREE, material, geometry, species = 'oak' }) {
       #endif
       #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => key + '|botanical-foliage-v6-' + (pine ? 'needle' : 'leaf');
+  material.customProgramCacheKey = () => key + '|botanical-foliage-v6-' + (pine ? 'needle' : 'leaf') + '-see-through-1';
   material.needsUpdate = true;
 }

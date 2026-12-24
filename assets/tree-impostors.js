@@ -1,3 +1,4 @@
+import {patchSeeThrough} from './see-through.mjs?v=see-through-2';
 // Alpha-to-coverage consumes fragment alpha to select MSAA samples. It must
 // not also lower the resolved opacity of this opaque world: the browser treats
 // the final canvas as premultiplied, making unpremultiplied leaf edges glow white.
@@ -140,9 +141,10 @@ export function treeImpostor({THREE,albedo,normals,width,height,bottom,normalPro
         outgoingLight+=diffuseColor.rgb*directionalLights[0].color*backlit*.04;
       #endif
       #include <opaque_fragment>`);
+    patchSeeThrough(sh,{corners:0,grain:[108,60]});
     patchFoliageCoverage(sh,renderer);
   };
-  mat.customProgramCacheKey=()=> 'scan-tree-canopy-lighting-v7-'+matchedNormals+'-living-day-leaf-2-'+!!(daylightLeaf&&pasturePaletteDay);
+  mat.customProgramCacheKey=()=> 'scan-tree-canopy-lighting-v7-see-through-1-'+matchedNormals+'-living-day-leaf-2-'+!!(daylightLeaf&&pasturePaletteDay);
   const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:albedo,alphaTest:.22,side:THREE.DoubleSide});
   depth.onBeforeCompile=vertex;depth.customProgramCacheKey=()=> 'scan-tree-normal-depth-v2';mat.userData.scanDepth=depth;
   return {geo,mat};

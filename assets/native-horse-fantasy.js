@@ -2,9 +2,9 @@ import {createEquineFantasyCoat,createEquineWingLibrary,EQUINE_FANTASY_APPEARANC
 import {createUnicornHorn} from './unicorn-horn.js?v=creatures-1';
 import {createEmberFriesian} from './ember-friesian.js?v=ember-friesian-1';
 import {paintFantasyCoat,dressFantasyHair,FANTASY_PAINT} from './fantasy-coat-paint.js?v=creatures-1';
-import {createDragonHorse} from './dragon-horse.js?v=dragon-horse-6';
+import {createDragonHorse} from './dragon-horse.js?v=dragon-horse-9b';
 import {createClubPrizeHorse,CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=club-prize-horses-1';
-import {createWingMotion} from './wing-motion.mjs?v=bird-wings-3';
+import {createWingMotion} from './wing-motion.mjs?v=air-tricks-2';
 
 // Fantasy adornments fit the cloned native horse, leaving its skin bindings,
 // gait tracks, groom bones and Western tack intact. Creator dragons do not use
@@ -165,11 +165,13 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
    scene.add(crest);scene.updateWorldMatrix(true,true);anchor.attach(crest);extras.push(crest);
   }
  }
- let time=0,open=false,openness=.04,beat=0,disposed=false;
+ let time=0,open=false,openness=.04,beat=0,heave=0,disposed=false;
  // Feathered wings have a life of their own; the dragons' leather keeps its simple beat.
  const life=pair&&!config.dragon?createWingMotion({seed:[...String(key)].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,Math.floor(Math.random()*9973))/9973}):null;
  const controller={pair,horn,wingMount,extras,appearance,signature:appearanceSignature(key,config),
   get open(){return open;},get openness(){return openness;},get beat(){return beat;},
+  /* How far the beat carries him up and lets him down again, in metres. */
+  get heave(){return heave;},
   toggle(){this.setOpen(!open);},setOpen(value){open=!!value;life?.hold(open);this.update(0);},
   /* The horse is glad: the wings come up half open and settle again. */
   greet(options){return !!life?.greet(options);},life,
@@ -178,9 +180,9 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
    const {flying=false,power=.65,grounded=true,intensity=0}=state;
    dt=Math.max(0,Number(dt)||0);time+=dt;appearance.update(time,dt,state);
    if(!pair)return;
-   if(life){const m=life.update(dt,{...state,flying,grounded});openness=m.open;beat=m.beat;wingLibrary.poseWings(pair,openness,beat,time,m);return;}
-   const target=open?.85:flying?1:!grounded?.65:.02+Math.max(0,Math.min(1,intensity))*.08;
-   const mix=dt>0?1-Math.exp(-dt*4):1;openness+=(target-openness)*mix;
+   if(life){const m=life.update(dt,{...state,flying,grounded});openness=m.open;beat=m.beat;if(dt>0)heave+=((flying?-.065*m.amp*m.open*m.room*(state.ownEyes?.4:1)*Math.cos(beat*Math.PI*2-.6):0)-heave)*Math.min(1,dt*9);wingLibrary.poseWings(pair,openness,beat,time,m);return;}
+   const target=open?.85:flying?1-.72*(state.air?.tuck||0):!grounded?.65:.02+Math.max(0,Math.min(1,intensity))*.08;
+   const mix=dt>0?1-Math.exp(-dt*(state.air?.type?14:4)):1;openness+=(target-openness)*mix;
    beat=(beat+dt*(flying?1.05+Math.max(0,Math.min(1,power))*.85:open?.35:.13))%1;
    wingLibrary.poseWings(pair,openness,beat,time);
   },
