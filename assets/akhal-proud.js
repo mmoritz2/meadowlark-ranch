@@ -7,7 +7,7 @@ import * as lean from './akhal-body.js?v=akhal-1';
 import {loadAkhalMoves} from './akhal-motion.js?v=akhal-motion-1';
 import {applyHorseHairSurface} from './horse-hair-surface.js?v=hair-surface-1';
 
-export const PROUD_FILE='./models/akhal/akhal-proud.glb',PROUD_BUILD='3';
+export const PROUD_FILE='./models/akhal/akhal-proud.glb',PROUD_BUILD='5';
 /** Which breed wears which coat of the proud horse. */
 export const PROUD_COATS=Object.freeze({black:'black',pegasus:'white'});
 export const AKHAL_BODY_KEYS=Object.freeze([...lean.AKHAL_BODY_KEYS,...Object.keys(PROUD_COATS)]);
@@ -16,11 +16,11 @@ export const AKHAL_BODY_KEYS=Object.freeze([...lean.AKHAL_BODY_KEYS,...Object.ke
 const FIT={...lean.AKHAL_FIT,withersM:1.60,withersZ:.47,seatZ:.125,seatOver:.090,treadOut:.050};
 const FINISH={
  // Deep black: the gleam is narrow and a little cool, never brown.
- black:{coat:{color:[1,1,1],metalness:0,roughness:.42,envMapIntensity:.50,specularIntensity:.46,specularColor:[.90,.95,1],sheen:.03,sheenRoughness:.5,sheenColor:'#6d7076',normalScale:.9,look:{painted:true,muscle:0,dust:.04,soft:0,dapple:0,fiber:.42,bounce:[1.14,1.06,1.0]}},
-  hair:{color:[.0098,.0098,.0108],roughness:.40,env:.46,specularColor:[.90,.95,1],sun:0},eye:'#b57c4a'},
+ black:{coat:{color:[1,1,1],metalness:0,roughness:.38,envMapIntensity:1.15,specularIntensity:.22,specularColor:[.82,.91,1],sheen:.06,sheenRoughness:.5,sheenColor:'#8f97a3',normalScale:.9,look:{painted:true,muscle:0,dust:.04,soft:0,dapple:0,fiber:.42,bounce:[1.14,1.06,1.0]}},
+  hair:{color:[.0088,.0092,.0106],roughness:.40,env:.38,specularColor:[.80,.90,1],sun:0},eye:'#543f2c'},
  // Pearl grey: a white coat hands light on from hair to hair, so its shade is warm grey and not blue.
  white:{coat:{color:[1,1,1],metalness:0,roughness:.46,envMapIntensity:.55,specularIntensity:.75,specularColor:[1,.97,.92],sheen:.12,sheenRoughness:.55,sheenColor:'#fff0dc',normalScale:.9,look:{painted:true,muscle:0,dust:.05,soft:0,dapple:0,fiber:.55,bounce:[1.38,1.28,1.16]}},
-  hair:{color:[1.12,1.07,.98],roughness:.42,env:.34,specularColor:[1,.97,.92],sun:.6,pale:{calm:.85,tip:[.76,.745,.72],bounce:[1.42,1.28,1.12]}},eye:'#b57c4a'},
+  hair:{color:[1.12,1.07,.98],roughness:.42,env:.34,specularColor:[1,.97,.92],sun:.16,pale:{calm:.85,tip:[.76,.745,.72],bounce:[1.42,1.28,1.12]}},eye:'#543f2c'},
 };
 
 export function akhalProfile(key,row={}){
@@ -58,7 +58,7 @@ function swing(THREE,inst,mesh,material,sun=0){
  material.onBeforeCompile=function(shader,...rest){previous?.call(this,shader,...rest);Object.assign(shader.uniforms,u);shader.vertexShader='attribute vec2 _hang;uniform vec3 phSway;uniform float phTime,phWind;\n'+shader.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>'+SWAY);
   // White hair takes the colour of the sun as the coat does: warm in the evening.
   if(sun)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`#if NUM_DIR_LIGHTS>0
- {vec3 phC=directionalLights[0].color;phC/=max(max(phC.r,max(phC.g,phC.b)),1.0e-4);float phLow=1.0-phC.b;outgoingLight*=mix(vec3(1.0),phC/max(dot(phC,vec3(.2126,.7152,.0722)),.05),${sun.toFixed(2)})*(1.0+.35*phLow);}
+ {vec3 phC=directionalLights[0].color;phC/=max(max(phC.r,max(phC.g,phC.b)),1.0e-4);float phLow=1.0-phC.b;outgoingLight*=mix(vec3(1.0),phC/max(dot(phC,vec3(.2126,.7152,.0722)),.05),${sun.toFixed(2)})*(1.0+.20*phLow);}
  #endif
 #include <opaque_fragment>`);};
  material.customProgramCacheKey=()=>key+'|proud-sway-2'+(sun?'-sun':'');
@@ -82,7 +82,7 @@ function swing(THREE,inst,mesh,material,sun=0){
 /** A gentle, wet eye: one clear light a little above the middle, a brown iris that shows. */
 function brightEye(material,color){
  material.color.set(color);const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
- material.onBeforeCompile=function(shader,...rest){previous?.call(this,shader,...rest);shader.fragmentShader=shader.fragmentShader.replace('heUp*.36+heV*.92+vec3(.20,0.0,0.0)','heUp*.27+heV*.94+vec3(.16,0.0,0.0)').replace('outgoingLight+=heSky*heGlint*.95','outgoingLight+=heSky*heGlint*1.9').replace('1.0-.72*heLid','1.0-.45*heLid');};
+ material.onBeforeCompile=function(shader,...rest){previous?.call(this,shader,...rest);shader.fragmentShader=shader.fragmentShader.replace('heUp*.36+heV*.92+vec3(.20,0.0,0.0)','heUp*.27+heV*.94+vec3(.16,0.0,0.0)').replace('outgoingLight+=heSky*heGlint*.95','outgoingLight+=heSky*heGlint*1.5').replace('1.0-.72*heLid','1.0-.45*heLid');};
  material.customProgramCacheKey=()=>key+'|proud-eye-1';material.needsUpdate=true;
 }
 

@@ -67,10 +67,10 @@ def even(n, r, jitter=.4): return (np.arange(n) + .5 + r.uniform(-jitter, jitter
 class Locks:
     """ribbons with two or three points across; every point knows how freely it hangs and to which lock it belongs"""
     def __init__(self): self.P, self.N, self.X, self.uv, self.W, self.hang, self.T, self.count, self.rank, self.role = [], [], [], [], [], [], [], 0, [], []
-    def add(self, line, normal, width, strip, W, hang, role, rank, cols=2, bow=0., v=(0., 1.), flip=False):
+    def add(self, line, normal, width, strip, W, hang, role, rank, cols=2, bow=0., v=(0., 1.), flip=False, shade=None):
         m = len(line); along = unit(np.gradient(line, axis=0)); side = unit(np.cross(along, normal)); up = unit(np.cross(side, along)); up *= np.sign((up * normal).sum(1, keepdims=True) + 1e-9); s = np.linspace(-1, 1, cols); u0, u1 = (strip + .02) / STRIPS, (strip + .98) / STRIPS
         if flip: u0, u1 = u1, u0
-        P = line[:, None] + side[:, None] * (s[None, :, None] * width[:, None, None] / 2) + up[:, None] * ((1 - s ** 2)[None, :, None] * bow * width[:, None, None]); N = unit(up[:, None] + side[:, None] * s[None, :, None] * .45); uv = np.stack(np.broadcast_arrays((u0 + (u1 - u0) * (s + 1) / 2)[None], np.linspace(*v, m)[:, None]), 2)
+        P = line[:, None] + side[:, None] * (s[None, :, None] * width[:, None, None] / 2) + up[:, None] * ((1 - s ** 2)[None, :, None] * bow * width[:, None, None]); N = unit(up[:, None] + side[:, None] * s[None, :, None] * .45); N = N if shade is None else unit(N * .45 + shade[None, None] * .55); uv = np.stack(np.broadcast_arrays((u0 + (u1 - u0) * (s + 1) / 2)[None], np.linspace(*v, m)[:, None]), 2)
         i = (np.arange(m - 1)[:, None] * cols + np.arange(cols - 1)[None]).reshape(-1) + self.count; T = np.concatenate([np.stack([i, i + cols, i + 1], 1), np.stack([i + 1, i + cols, i + cols + 1], 1)])
         x = unit(side[:, None] - N * (N * side[:, None]).sum(2, keepdims=True)) * (-1 if flip else 1); self.P.append(P.reshape(-1, 3)); self.N.append(N.reshape(-1, 3)); self.X.append(x.reshape(-1, 3)); self.uv.append(uv.reshape(-1, 2)); self.W.append(np.repeat(W, cols, 0)); self.hang.append(np.repeat(hang, cols)); self.T.append(T); self.rank.append(np.full(len(T), rank)); self.role.append(np.full(m * cols, role)); self.count += m * cols
     def done(self):
@@ -93,12 +93,12 @@ class Crest:
         f = L.reshape(-1, 3).copy(); _, i = self.tree.query(f[:, 1:]); h = ((f - self.q[i]) * self.up[i])[:, 1:].sum(1); over = np.maximum(h, 0); f -= self.up[i] * (over - cap * np.tanh(over / cap))[:, None]; return f.reshape(L.shape)
 
 
-def _ribbons(o, skin, L, flat, width, strip, W, role, rank, r, cols, bow, hang, roll=.18):
+def _ribbons(o, skin, L, flat, width, strip, W, role, rank, r, cols, bow, hang, roll=.18, shade=None):
     n = len(L); b, nn, _ = skin.at(L.reshape(-1, 3)); nn = nn.reshape(L.shape); nn = calm(unit(nn + flat[:, None]), 3); d = unit(np.gradient(L, axis=1)); nn = unit(nn - d * (nn * d).sum(2, keepdims=True)); x = np.cross(d, nn); a = r.normal(0, roll, n)[:, None, None]; nn = unit(nn * np.cos(a) + x * np.sin(a))
-    for j in range(n): o.add(L[j], nn[j], width[j], strip[j], W[j], hang[j], role, rank[j], cols[j], bow, flip=bool(r.integers(2)))
+    for j in range(n): o.add(L[j], nn[j], width[j], strip[j], W[j], hang[j], role, rank[j], cols[j], bow, flip=bool(r.integers(2)), shade=None if shade is None else shade[j])
 
 
-def mane(o, skin, crest, bones, r, main=1, locks=260, other=.27, long=.86, wave=.021, pitch=.235, thick=.040):
+def mane(o, skin, crest, bones, r, main=1, locks=300, other=.25, long=.86, wave=.021, pitch=.235, thick=.040):
     """long and thick, two thirds and more of it on the side `main` (+1 = his left), some strands on the other"""
     n = locks; far = int(round(n * other)); side = np.r_[np.full(n - far, main), np.full(far, -main)]; s = np.r_[even(n - far, r), even(far, r)]; layer = np.r_[(np.arange(n - far) * .6180339887) % 1, (np.arange(far) * .6180339887 + .3) % 1]; q, t, up = crest.at(s); small = side != main
     # the parting: a lock begins on the far side of the ridge and crosses over it, the upper hair from farthest over, so that no line of skin is open
@@ -106,7 +106,7 @@ def mane(o, skin, crest, bones, r, main=1, locks=260, other=.27, long=.86, wave=
     hank = np.zeros(n, int); beat, reach = [], []
     for sg, c in ((main, 15), (-main, 8)):
         k = np.flatnonzero(side == sg); m = (np.arange(c) + .5 + r.uniform(-.34, .34, c)) / c; hank[k] = np.abs(s[k][:, None] - m).argmin(1) + len(beat); beat += list(r.uniform(0, 2 * np.pi, c)); reach += list(r.uniform(.80, 1.08, c))
-    beat, reach = np.array(beat), np.array(reach); length = long * np.interp(s, [0, .10, .30, .60, .85, 1], [.56, .78, .95, 1.0, .94, .80]) * reach[hank] * r.uniform(.84, 1.05, n) * np.where(small, .72, 1.) * (.86 + .14 * layer)
+    beat, reach = np.array(beat), np.array(reach); length = long * np.interp(s, [0, .10, .30, .60, .85, 1], [.74, .92, 1.04, 1.04, .95, .80]) * reach[hank] * r.uniform(.90, 1.05, n) * np.where(small, .72, 1.) * (.86 + .14 * layer)
     first = up * (.55 * r.uniform(.5, 1, n) * (.35 + .65 * soft))[:, None] + np.stack([side * 1.0, np.zeros(n), np.zeros(n)], 1) + t * r.normal(-.10, .12, n)[:, None]; rows = 24; gap = .004 + layer * thick * (.55 + .45 * soft) * np.where(small, .55, 1.)
     sweep = np.stack([side * .10, np.zeros(n), np.interp(s, [0, .3, .7, 1], [.16, .20, .16, .02]) + r.normal(0, .05, n)], 1); stop = .50 + .10 * r.uniform(size=n) * ease(s / .4)
     def guide(p, k): p = p.copy(); p[:, 2] = np.maximum(p[:, 2], np.minimum(stop, root[:, 2])); return p       # nothing reaches back under the saddle
@@ -114,16 +114,16 @@ def mane(o, skin, crest, bones, r, main=1, locks=260, other=.27, long=.86, wave=
     # hanks draw together, then wave as one; every lock keeps a little will of its own
     for b in np.unique(hank):
         k = hank == b; e = unit(t[k].mean(0)); a = (L[k] * e).sum(2); L[k] += e * (((a.mean(0) - a) * (.42 * ease((u - .12) / .8))[None] * r.uniform(.5, 1.15, (k.sum(), 1))))[..., None]
-    grow = np.clip(u * 3.2, 0, 1)[None]; phase = beat[hank][:, None] + r.uniform(-.55, .55, n)[:, None]; amp = wave * r.uniform(.65, 1.3, n)[:, None] * np.where(small, .8, 1.)[:, None]
+    grow = np.clip(u * 3.2, 0, 1)[None]; phase = beat[hank][:, None] + r.uniform(-.55, .55, n)[:, None]; low = 1 - ease((s - .10) / .55); amp = (wave * r.uniform(.65, 1.3, n) * np.where(small, .8, 1.) * (1 - .55 * low))[:, None]; pitch = (pitch * (1 + .75 * low))[:, None]                 # low on the neck the locks fall long and smooth, else their turns read like scales
     L += t[:, None] * (amp * grow * np.sin(2 * np.pi * d / (pitch * r.uniform(.88, 1.14, n)[:, None]) + phase) + .0040 * grow * np.sin(2 * np.pi * d / (pitch * .52) + 5 * phase))[..., None]; out = np.stack([side, side * 0, side * 0], 1)[:, None]; L += out * (.009 * grow * (1 + np.sin(2 * np.pi * d / (pitch * 1.07) + phase + 1.6)) * (.4 + .6 * layer[:, None]))[..., None]
-    L = crest.press(L, .017); L[:, 1:] = skin.push(L[:, 1:].reshape(-1, 3), np.repeat((.0025 + layer * .010)[:, None], rows - 1, 1).reshape(-1)).reshape(L[:, 1:].shape)
+    L = crest.press(L, .017); L[:, 1:] = skin.push(L[:, 1:].reshape(-1, 3), np.repeat((.0025 + layer * .016)[:, None], rows - 1, 1).reshape(-1)).reshape(L[:, 1:].shape)
     own = skin.weights(root); lie = skin.weights(L.reshape(-1, 3)).reshape(n, rows, -1)
     for k_, name in enumerate(skin.names):             # where hair lies on the shoulder it goes with the neck and the chest, not with the leg
         if any(w in name for w in ('scapula', 'humerus', 'pectoral', 'shoulder', 'girth', 'belly', 'elbow', 'radius')): lie[..., bones['DEF-spine_03']] += lie[..., k_]; lie[..., k_] = 0
         if any(w in name for w in ('jaw', 'cheek', 'larynx', 'ear_')): lie[..., bones['DEF-neck_05']] += lie[..., k_]; lie[..., k_] = 0; own[:, bones['DEF-neck_05']] += own[:, k_]; own[:, k_] = 0
     f = (.55 * ease((u - .05) / .6))[None, :, None]; W = own[:, None] * (1 - f) + lie * f; W = np.stack([gaussian_filter1d(w, 1.5, axis=0, mode='nearest') for w in W])
-    wide = np.where(layer < .5, .062, np.where(layer < .86, .046, .020)) * r.uniform(.8, 1.2, n) * np.where(small, .82, 1.) * (.72 + .28 * soft); strip = np.where(layer < .5, r.integers(0, 4, n), np.where(layer < .86, r.integers(1, 6, n), r.integers(5, 8, n))); cols = np.where(layer < .86, 3, 2); hang = ease((u - .10) / .9)[None] * np.ones((n, 1))
-    _ribbons(o, skin, L, np.stack([side * .5, side * 0 + .12, side * 0], 1), wide[:, None] * ROOTED(u)[None], strip, W, MANE, (layer + small * .05) , r, cols, .07, hang)
+    wide = np.where(layer < .5, .062, np.where(layer < .86, .046, .020)) * (1 - .30 * low) * r.uniform(.8, 1.2, n) * np.where(small, .82, 1.) * (.72 + .28 * soft); strip = np.where(layer < .5, r.integers(0, 4, n), np.where(layer < .86, r.integers(1, 6, n), r.integers(5, 8, n))); cols = np.where(layer < .86, 3, 2); hang = ease((u - .10) / .9)[None] * np.ones((n, 1))
+    _ribbons(o, skin, L, np.stack([side * .5, side * 0 + .12, side * 0], 1), wide[:, None] * ROOTED(u)[None], strip, W, MANE, (layer + small * .05) , r, cols, .05, hang, roll=.07, shade=unit(np.stack([side * .93, side * 0 + .37, side * 0], 1)))      # each lock keeps its own depth and all take the light alike: crossing ribbons read as scales
 
 
 def ridge(o, skin, crest, bones, r, main=1, locks=150):
