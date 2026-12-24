@@ -22,7 +22,7 @@
 :root:root #shopPanel.se-mk>.se-mk-side>button.se-mk-gh{color:#fffaf0!important}
 :root:root #shopPanel.se-mk>.se-mk-side>button.se-mk-gh::after{color:var(--menu-gold)!important}
 :root:root #shopPanel.se-mk .se-mk-heading h1{color:#fcf9f1!important;font-style:italic;font-weight:400;font-size:34px}
-:root:root #shopPanel.se-mk :is(.se-mk-crumb,.se-mk-results,.se-mk-intro,.se-mk-filter-label,.se-mk-clear){color:#e6dac3!important}
+:root:root #shopPanel.se-mk :is(.se-mk-crumb,.se-mk-results,.se-mk-intro,.se-mk-filter-label,.se-mk-clear,.bq-root>.sub){color:#e6dac3!important}
 :root:root #shopPanel.se-mk .se-mk-mobile{color:#efe6d3!important}
 :root:root #shopPanel.se-mk>.s2-head{border-color:var(--stall-line)!important}
 :root:root #shopPanel.se-mk>.s2-head .s2-h-name{color:#fcf9f1!important;font:400 23px/1.2 "Stix",Georgia,serif!important}
