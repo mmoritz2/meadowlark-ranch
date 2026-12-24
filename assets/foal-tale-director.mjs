@@ -18,6 +18,7 @@ import {SCENES_A} from './foal-tale-scenes-a.mjs?v=foal-tale-1';
 import {SCENES_B} from './foal-tale-scenes-b.mjs?v=foal-tale-1';
 import {atRunway} from './foal-tale-last-ride.mjs?v=foal-tale-1';
 import {createPathSense} from './foal-tale-path.mjs?v=foal-tale-1';
+import {createLead} from './foal-tale-lead.mjs?v=foal-tale-1';
 import {createClearSight,roundHead} from './foal-tale-sight.mjs?v=foal-tale-1';
 import {headOf} from './foal-tale-shots.mjs?v=foal-tale-1';
 export class Left extends Error{constructor(why=''){super('left '+why);this.left=true;this.why=why;}}
@@ -36,7 +37,9 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  const water=(x,z)=>{try{return G.onFoot?.waterAt?.(x,z)||W.loonLake?.waterAt?.(x,z)||null;}catch(e){return null;}},floor=(x,z)=>Math.max(ground(x,z),water(x,z)?.surface??-1e9);
  // ---- the way round fences, posts, houses and deep water, for the feather
  const spot=V(),shut=(x,z)=>{if((water(x,z)?.depth||0)>.7)return true;const g=ground(x,z);spot.set(x,g,z);try{return !!(solid&&!inside(x,z)&&solid.resolve(spot,{bottom:g+.22,top:g+1.75,radius:.36})>0);}catch(e){return false;}};
- const trail=createPathSense({walls:()=>W.walls,posts:()=>(W.colliders||[]).filter(c=>!c.precise&&!c.climb&&!c.terrainCliff),shut});let corner=null;
+ const round={walls:()=>W.walls,posts:()=>(W.colliders||[]).filter(c=>!c.precise&&!c.climb&&!c.terrainCliff),shut},trail=createPathSense(round);let corner=null;
+ // the little one finds her own way round the same things
+ const herWay=createLead({sense:createPathSense(round),walls:()=>W.walls||[],shut});
  // ---- and the reeds that would stand before a face
  const sight=createClearSight({THREE,scene:G.scene,beds:()=>['reeds','reedBed'].map(k=>props.get(k)?.userData.bed).filter(Boolean)});let veil=false;
  const inFrame=(p,eye,look,tan)=>{const dx=p.x-eye.x,dz=p.z-eye.z,a=dx*look.x+dz*look.z;return a>.5&&a<15&&Math.abs(dx*look.z-dz*look.x)<a*tan+.5;};
@@ -178,7 +181,14 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   /** She comes into the stable. True only when the save that was read back has her. */
   adopt(choice){G.save.sync(s=>{adoptTale(s,G.horse.grantHorse,choice);});const s=G.save.fresh(),ok=adopted(s);store.read();if(ok)try{G.horse.reloadHorses?.();}catch(e){console.warn('foal tale',e);}return ok;},
   /** From the grass onto her back: she is the player's own horse now. */
-  mountHer(){const id=store.tale.horseId,i=G.horse.myHorses?.findIndex(h=>h?.id===id);if(!(i>=0))return false;if(G.horse.ridden?.()?.id!==id){G.save.sync(s=>{if((s.horses||[]).some(h=>h.id===id))s.ridingHorseId=id;});G.riding?.releaseAll?.();player.speed=player.y=player.vy=0;G.ranchSys.setRideIdx(i);G.horse.rebuildAll();}if(G.onFoot?.on)G.onFoot.mount({here:true});return true;},get left(){return !!run?.token.dead;},get corner(){return corner;}
+  mountHer(){const id=store.tale.horseId,i=G.horse.myHorses?.findIndex(h=>h?.id===id);if(!(i>=0))return false;if(G.horse.ridden?.()?.id!==id){G.save.sync(s=>{if((s.horses||[]).some(h=>h.id===id))s.ridingHorseId=id;});G.riding?.releaseAll?.();player.speed=player.y=player.vy=0;G.ranchSys.setRideIdx(i);G.horse.rebuildAll();}if(G.onFoot?.on)G.onFoot.mount({here:true});return true;},get left(){return !!run?.token.dead;},get corner(){return corner;},
+  /** Her way round, and when there is none, over the rail: she opens her wings and lands beside you. Whoever is too small for that, or caught twice, is put there in the dark. */
+  herWay,
+  async over(h=me.heading,dark=false){
+   const f=C.foal,p=herWay.beside(me,h)||{x:me.x+Math.sin(h)*.9,z:me.z+Math.cos(h)*.9};if(C.distance(f,p)>12&&f.place(p.x,p.z,h))return 'placed';
+   if(dark||(f.step||1)<3){await C.dark(()=>{f.cancel();C.put(f,p.x,p.z,h);});return 'put';}
+   sound.feathers(1.6,.15);return C.join(f.fly(herWay.leap(f.pos,p,ground),{speed:5.4}),8);
+  }
  };
  const life=createFollower({G,THREE,C,store,ui,sound,props,foal:()=>foal,needFoal,scene:()=>run,ground,water,player});
  // ---- telling it

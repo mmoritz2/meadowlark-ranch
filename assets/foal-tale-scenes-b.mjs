@@ -4,6 +4,7 @@ import {WORDS as W,NAMES} from './foal-tale-words.mjs?v=foal-tale-1';
 import {view,from,headOf,pair,meAt,herAt,face,run} from './foal-tale-shots.mjs?v=foal-tale-1';
 import {FEARS,COATS} from './foal-tale-rules.mjs?v=foal-tale-1';
 import {bring,LIGHT,at,toward,notchView,cutNotch,REEDS} from './foal-tale-scenes-a.mjs?v=foal-tale-1';
+import {createPatience} from './foal-tale-lead.mjs?v=foal-tale-1';
 import {lastRide,atRunway} from './foal-tale-last-ride.mjs?v=foal-tale-1';
 const TURN=STALL.turn,PI=Math.PI,me3=C=>({x:C.me.x,y:C.me.y,z:C.me.z}),E=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const CREST=Math.atan2(P.edge.x-P.crest.x,P.edge.z-P.crest.z),LIP=[P.crest,P.edge],LONG=dist(P.crest,P.edge);
@@ -98,12 +99,21 @@ export const SCENES_B={
   },
   eye:()=>{const p=from(P.top,P.top.heading,1.15,-.1);return {x:p.x,z:p.z};},
   wide:C=>view(()=>from({...P.top,y:C.ground(P.top.x,P.top.z)},P.top.heading,-3.2,2.2,1.45),()=>from({...P.top,y:C.ground(P.top.x,P.top.z)},P.top.heading,4.2,-.2,1.05),48),
-  /* This time she goes first. She waits whenever you are far behind, and never leaves you alone in the dark. */
+  /* This time she goes first. She waits whenever you are far behind, and never leaves you alone in the dark. When you have
+   * overtaken her she comes after you, and when a rail holds her she comes over it. */
   async guide(C,road,{pace=2.6,until=2.4}={}){
-   const f=C.foal;C.moving(true);let k=0,wait=0,note=6;C.way(road[0]);
-   await C.until(dt=>{const d=E(f.pos,C.me),to=road[k],last=k===road.length-1;note-=dt;
-    if(d>9){f.stop();f.look(C.head(),1);f.wings({open:.55,side:1});wait+=dt;if(wait>7){wait=0;f.act('call').catch?.(()=>{});}}else{wait=0;f.wings(null);if(E(f.pos,to)<1.3){if(!last)k++;else{f.look(C.head(),1);}}else f.walk({x:to.x,z:to.z,speed:C.clamp(pace+(4.5-d)*.5,1.2,6)});}
-    const w=k>0&&E(C.me,road[k-1])>3&&onLine(road,C.me.x,C.me.z).s<onLine(road,road[k-1].x,road[k-1].z).s-1?road[k-1]:to;C.way(w,onLine(road,road.at(-1).x,road.at(-1).z).s-onLine(road,w.x,w.z).s);return last&&E(C.me,to)<until;});
+   const f=C.foal,end=road.length-1,S=[0],still=createPatience();for(let i=1;i<=end;i++)S.push(S[i-1]+dist(road[i-1],road[i]));
+   C.moving(true);let k=0,wait=0,over=null,tries=0;C.way(road[0]);
+   const come=()=>{const h=along(road,Math.min(S[end],onLine(road,C.me.x,C.me.z).s+1)).heading;tries++;over=C.over(h,tries>2).catch(e=>{if(!e?.left)console.warn('foal tale',e);}).then(()=>{over=null;still.rest();});};
+   await C.until(dt=>{
+    const d=E(f.pos,C.me),mine=onLine(road,C.me.x,C.me.z).s,passed=mine>onLine(road,f.pos.x,f.pos.z).s+2;while(k<end&&mine>S[k]+.6)k++;const to=road[k];
+    if(over)still.rest();
+    else if(d>9&&!passed){f.stop();still.rest();f.look(C.head(),1);f.wings({open:.55,side:1});wait+=dt;if(wait>7){wait=0;f.act('call').catch?.(()=>{});}}
+    else{wait=0;f.wings(null);
+     if(E(f.pos,to)<1.3){still.rest();tries=0;if(k<end)k++;else f.look(C.head(),1);}
+     else{const q=C.herWay.corner(f.pos,to,dt,1.38,still.s>1.1),g=q&&!q.none?q:to,s=still.on(q?q.left:E(f.pos,to),to,q?q.none?'none':'round':'',dt);f.walk({x:g.x,z:g.z,speed:C.clamp(passed?C.me.speed+1+d*.25:pace+(4.5-d)*.5,1.2,6)});if(s>2.6||s>.5&&q&&(q.none||q.left>E(f.pos,to)+15))come();}}
+    let j=k;while(j>0&&E(C.me,road[j-1])>3&&mine<S[j-1]-1)j--;C.way(road[j],S[end]-S[j]);return E(C.me,road[end])<until&&!over;});
+   if(E(f.pos,C.me)>6||C.herWay.corner(f.pos,C.me,1)?.none){come();await C.join(over,6);}
    C.way(null);C.moving(false);f.wings(null);
   },
   steps:{
