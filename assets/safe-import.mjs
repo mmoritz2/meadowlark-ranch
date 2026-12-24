@@ -20,7 +20,7 @@ import {publicName} from './safe-names.mjs?v=safe-chat-2';
 import {FIRST_WORDS,SECOND_WORDS,SINGLE_WORDS,RANCH_WORDS} from './name-words.mjs?v=safe-chat-2';
 import {tidySocialSave} from './safe-save.mjs?v=safe-chat-4';
 import {isShownName,tidyRiderNames} from './rider-names.mjs?v=safe-chat-4';
-import {shapeRanch,placesOf,time,DEVICE_KEYS} from './ranch-shape.mjs?v=safe-chat-6';
+import {shapeRanch,placesOf,time,DEVICE_KEYS} from './ranch-shape.mjs?v=safe-chat-7';
 import {toldLetter} from './ranch-letters.mjs?v=safe-chat-6';
 import {phraseNumber,noticeNumber,mottoNumber,RIDE_NAMES,RIDE_NOTES} from './phrases.mjs?v=safe-chat-2';
 
@@ -94,7 +94,7 @@ export function cleanImport(from,{here=null,own=false,game={},knowsStop=()=>fals
  const free=(t,strict,note)=>!/[\p{L}\p{N}]/u.test(t)||saying(t,known)||!note&&(saying(t,known,things)||!strict&&!reaches(t));
  function clean(v,key,at,depth,inside){
   if(typeof v==='string'){
-   if(places.takes(at,v,inside,key))return v;
+   if(v===''||places.takes(at,v,inside,key))return v;                                   // nothing stays nothing: a foal without a name yet gets none
    if(places.numbers(at))return v.trim()!==''&&Number.isFinite(+v)?+v:undefined;       // where the game keeps a number, a word has no business
    if(key==='ranchName')return named(v,'ranch',24);
    if(/names?$/i.test(key))return named(v,'horse',40);

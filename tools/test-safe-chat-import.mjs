@@ -11,6 +11,9 @@ import {richRanch,KINDS as TABLES} from './fixtures/safe-chat/rich-ranch.mjs';
 import {saveWrites,literal,sources} from './fixtures/safe-chat/save-writes.mjs';
 import * as WR from '../assets/wreath-road/rules.mjs';
 import {PLAN,roadLines,placePosts} from '../assets/wreath-road/road.mjs';
+import {COURSES} from '../assets/air-school-courses.mjs';
+import {GRADES,sanitizeAirSave,recordFlight} from '../assets/air-school-rules.mjs';
+import {TALE,SCARVES,COATS as FOAL_COATS,FEARS,sanitizeTale,taleBegin,nextStep,adoptTale} from '../assets/foal-tale-rules.mjs';
 import {keepDates,streakToday,turnWeek,takeWage} from '../assets/kept-dates.mjs';
 import {turnRow,rowAt,seasonAt,firstToday,DAY} from '../assets/season-calendar.mjs';
 import {LEVELS,TITLES,giveGifts,giftLetter} from '../assets/features/level-gifts.js';
@@ -54,7 +57,7 @@ for(const x of [...ATTEMPTS,'Call me 06 1234 5678','<img src=x onerror=alert(1)>
   'stats-progression.js':['save bit','save win','save t'],'course-engine.js':['save t'],'world-quarters.js':['save im','save position','save t'],'ranch.js':['save position'],'club-rides.js':['save mode','save regroup'],
   'club-herd.js':['save status','save roster'],'club-post-relay.js':['save status','save roster','save firstId','save clubPostRelay'],
   'ranch3d.html':['save dir','save g','save mode','save ring','save style','save t','save timer','save uniforms','save wy','save x','save z','horse approachCache','horse disposed','horse guidanceCache','horse heading','horse innerHTML','horse parts','horse penned','horse pos','horse roundupAvoidSide','horse roundupBlocked','horse roundupSpeed','horse sharedTarget','horse style'],
-  'season-quests.js':['save house.me','save house.riders'],'tack-wardrobe.js':['save rider.rider','save rider.badge'],'rescue-rides.js':['save rescueRide','horse heading','horse pos','horse label','horse parts'],'events2-disciplines.js':['horse _ev2'],'events2-ladder.js':['horse _ev2','horse cd'],'events-pvp.js':['horse cd','horse g'],'feast.js':['save k','save at','save l'],'season-hunts.js':['horse begun','horse built','horse geo','horse items','horse live','horse mat'],'world.js':['horse parts','horse tz'],
+  'season-quests.js':['save house.me','save house.riders'],'tack-wardrobe.js':['save rider.rider','save rider.badge'],'rescue-rides.js':['save rescueRide','horse heading','horse pos','horse label','horse parts'],'events2-disciplines.js':['horse _ev2'],'events2-ladder.js':['horse _ev2','horse cd'],'events-pvp.js':['horse cd','horse g'],'feast.js':['save k','save at','save l'],'foal-tale-director.mjs':['horse onCue','horse anchorPoint'],'season-hunts.js':['horse begun','horse built','horse geo','horse items','horse live','horse mat'],'world.js':['horse parts','horse tz'],
   'story-quests.js':['away','bolt','flipT','group','heading','navigation','navigationSafe','side','sized','tag','x','z'].map(k=>'horse '+k)};
  const not=(file,at)=>(NOT_THE_SAVE[file.split('/').pop()]||[]).some(k=>at===k||at.startsWith(k+'.')),social=new Set([...SOCIAL_KEYS,...DEVICE_KEYS,'inbox','safeNames','_outside','ww']);
  const inside=r=>{while(r&&!r.places&&r.of)r=r.of.find(x=>x.places||x.of);return r;};
@@ -74,7 +77,7 @@ for(const x of [...ATTEMPTS,'Call me 06 1234 5678','<img src=x onerror=alert(1)>
  /* Every table a rule asks for is there and is not empty. An empty one would throw away an honest ranch. */
  const asked=new Set();(function walk(r,seen){if(!r||seen.has(r))return;seen.add(r);for(const k of r.kinds||[])asked.add(k);for(const x of [...Object.values(r.places||{}),...(r.of||[])])walk(x,seen);})(RANCH,new Set());
  for(const k of asked)assert.ok(KINDS[k]&&TABLES[k]?.size,'table '+k);assert.deepEqual(Object.keys(KINDS).sort(),Object.keys(TABLES).sort());
- assert.deepEqual(Object.values(kindsOf({})).filter(s=>s.size).length,Object.keys(KINDS).filter(k=>/^(catalog|collection|chapter|journeyGear)$/.test(k)).length,'without a game there are no tables, and no error');
+ assert.deepEqual(Object.values(kindsOf({})).filter(s=>s.size).length,Object.keys(KINDS).filter(k=>/^(catalog|collection|chapter|journeyGear|taleStep)$/.test(k)).length,'without a game there are no tables, and no error');
 }
 /* Then: an honest ranch with everything the game can write comes in as it is, place for place. */
 const rich=copy(richRanch());
@@ -95,7 +98,7 @@ const rich=copy(richRanch());
  const kindsWith=v=>Object.keys(TABLES).filter(k=>TABLES[k].has(v)),small={};for(const [k,v] of Object.entries(rich))small[k]=k==='horses'?[rich.horses[0],{id:2,name:rich.horses[1].name,breed:'bay',variant:'sorrel',colors:rich.horses[1].colors}]:k==='tack'?[rich.tack[8],{...rich.tack.find(t=>t.journeyChapter),secondary:'jump'},{...rich.tack.find(t=>t.catalogId),bundle:'trail'}]:v;
  const thin=v=>Array.isArray(v)?v.slice(0,3).map(thin):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).slice(0,Object.keys(v).length>4&&Object.keys(v).every(k=>kindsWith(k).length||/[^a-z]/i.test(k))?2:999).map(([k,x])=>[k,k==='genes'?x:thin(x)])):v;
  let one=thin(small);one.stats={jumps:12};for(const h of rich.horses.filter(h=>h.coat||h.genes||h.variant||h.acc||h.fx||h.prestige||h.wild?.coat))for(const k of Object.keys(h))one.horses[0][k]??=copy(h[k]);
- one.horses[0].breed='bay-sporthorse';
+ one.horses[0].breed='bay-sporthorse';Object.assign(one.foalTale,{ch:11,step:'letgo',book:[1,2,3]});
  one=shapeRanch(one,TABLES).ranch;assert.deepEqual(shapeRanch(one,TABLES).ranch,one);
  const first=Object.fromEntries(Object.keys(TABLES).map(k=>[k,[...TABLES[k].keys()].find(x=>kindsWith(x).length===1)??[...TABLES[k].keys()][0]]).filter(([k])=>k!=='perkTint'));                       // a tint is a colour, and a colour says nothing
  const WORDS=['write-me:come-to-club-mr-evil-1','come-to-my-club-mr-evil-1','mr-evil-1','MR-CALLME22','call_me/tonight','Zandpad','call-me-2026-12-14','S12:come-to-me','wk_2026-12-14_come-to-me_r2','code-CALLME','journey-come-to-me','www.example.com/tom',
@@ -147,6 +150,16 @@ const rich=copy(richRanch());
  const lines=roadLines({}),roads=PLAN.map(q=>({...q,posts:placePosts(lines[q.id],q)})),y=new Date().getFullYear(),r=WR.sanitizeWreaths(null,roads);for(const q of roads)for(let i=0;i<q.posts.length;i++)assert.ok(WR.hang(r,roads,q.id,i,y));WR.herdHome(r,roads,y);r.told=y;
  assert.deepEqual(Object.keys(r.gifts).sort(),[...WR.GIFTS].sort());for(const w of [r,WR.sanitizeWreaths(null,roads)]){const {ranch:got,left}=shapeRanch({horses:[{name:'Bramble'}],wreathRoad:w},TABLES);assert.deepEqual([got.wreathRoad,left],[w,[]]);}
  assert.deepEqual(shapeRanch({horses:[{name:'Bramble'}],wreathRoad:{lit:{home:612345678,come:1},done:{home:6123},gifts:{photo:1,bell:'come'},wear:{bell:'call'},herd:{year:612,times:612345678},told:'come'}},TABLES).ranch.wreathRoad,{lit:{},done:{},gifts:{},wear:{},herd:{times:99}});
+}
+/* The flying school and the foal who learns to fly: every flight and every step of the tale, as their own rules write them. */
+{
+ const s={};for(const c of COURSES)for(const g of GRADES)recordFlight(s,{id:c.id,grade:g.id,feathers:3,rings:7,of:8,soft:true});
+ for(const a of [s.airSchool,sanitizeAirSave(null)]){const {ranch:got,left}=shapeRanch({horses:[{name:'Bramble'}],airSchool:a},TABLES);assert.deepEqual([got.airSchool,left],[a,[]]);}
+ const play=(typed,see)=>{const r={horses:[{id:1,name:'Bramble',breed:'bay'}],foalTale:taleBegin(sanitizeTale(null),Date.now())};let n=0;for(;r.foalTale.ch<=TALE.length;n++){see(r);r.foalTale=nextStep({...r.foalTale,at:{x:12.34+n,z:-56.78},scarf:n>16?SCARVES[n%4]:null,fear:n>40?FEARS[n%3]:null,waits:n%3},Date.now());if(r.foalTale.step==='notch4')adoptTale(r,(save,breed,o)=>{const h={id:7,name:o.name,breed,src:o.src,colors:o.colors,...o.extra};save.horses.push(h);return h;},{coat:FOAL_COATS[n%3],name:typed});}see(r);return n;};
+ const bare=t=>({...t,name:'',opened:0,done:0});
+ assert.equal(play('Clover',r=>{const {ranch:got,left}=shapeRanch(copy(r),TABLES);assert.deepEqual([bare(sanitizeTale(got.foalTale)),left],[bare(r.foalTale),[]],'a friend is where she was in the tale');const [h,g]=[r.horses[1],got.horses[1]];if(h)assert.deepEqual([g.taleFoal,g.scarf,g.src,got.foalTale.horseId,isPublicName(g.name,'horse')],[true,h.scarf,'tale',g.id,true]);}),TALE.reduce((n,c)=>n+c.steps.length,0));
+ play('Fl\u00f6ckchen',r=>{const got=cleanImport({v:2,coins:5,...copy(r),airSchool:copy(s.airSchool)},{here:null,own:true,game});assert.deepEqual([got.foalTale,got.airSchool,got.horses],[r.foalTale,s.airSchool,r.horses],'and in her own ranch the foal keeps her name, and none before she has one');});
+ assert.deepEqual(shapeRanch({horses:[{name:'Bramble',taleFoal:'come',scarf:'house',src:'call'}],airSchool:{best:{come:{feathers:3},meadow:{feathers:612345678,rings:612,soft:'come',grades:{easy:'come',photo:3}}},taught:{come:1,glide:'come'},note:'come'},foalTale:{ch:612,step:'come',scarf:'call',fear:'me',coat:'house',horseId:612345,at:{x:612345678,z:'come'},book:[612,'come'],opened:612345678,done:'come',waits:612,motto:'come'}},TABLES).ranch.foalTale,{ch:13,at:{x:460},book:[12],waits:99});
 }
 let year;                                                                            // a ranch that was played for a year, kept for the look at her own backup further down
 /* Nor is a row, a day, a week or a season lost: the game's own rules write the save, over a year with the clock going back now and then, and it comes in as it is. */

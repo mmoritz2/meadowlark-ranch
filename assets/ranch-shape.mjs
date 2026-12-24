@@ -23,6 +23,7 @@
 import {publicName} from './safe-names.mjs?v=safe-chat-2';
 import {TACK_PIECES} from './tack-collection.mjs?v=tack-summon-20261007';
 import {JOURNEY_CHAPTERS,journeyGearId} from './features/rider-journey-rules.mjs?v=rider-journey-1';
+import {TALE,SCARVES,COATS,FEARS} from './foal-tale-rules.mjs?v=foal-tale-1';
 
 const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v),keys=o=>Object.keys(o||{}),ids=(l,k='id')=>(l||[]).map(x=>x[k]),flat=o=>Object.values(o||{}).flat();
 const DAY_MS=864e5,FIRST=Date.UTC(2024,0,1);
@@ -47,6 +48,7 @@ export const KINDS={
  tackStyle:G=>G.tables.TACK_STYLES,statAdj:G=>Object.entries(G.tables.STAT_ADJ),statOf:G=>Object.entries(G.tables.STAT_OF),
  catalog:()=>TACK_PIECES.filter(p=>!p.premiumProduct).map(p=>[p.id,p.name]),collection:()=>ids(TACK_PIECES,'collectionId'),
  chapter:()=>JOURNEY_CHAPTERS.map(c=>[c.id,c.reward.gear.name]),journeyGear:()=>JOURNEY_CHAPTERS.map(c=>journeyGearId(c.id)),
+ taleStep:()=>TALE.flatMap(c=>c.steps),
  item:G=>[...keys(G.tables.FOODS3),...keys(G.tables.FEED_BAGS),...keys(G.breeding.POTIONS).map(k=>'pot_'+k),'kit1','kit2','kit3'],
  potion:G=>keys(G.breeding.POTIONS),
  decor:G=>[...keys(G.tables.DECOR_CAT),...flat(G.seasons.STORE).filter(x=>x.kind==='decor').map(x=>x.id),...G.account.PRESTIGE_SHOP.filter(x=>x.decor).map(x=>x.decor)],
@@ -139,10 +141,10 @@ const worn=kind=>map((k,c)=>[...c.k[kind].keys()].some(x=>x.startsWith(k+':'))?k
 /* A row of prizes is "S12". A season of the year is "frost-2026"; before there were real seasons the row stood there too. */
 const turn=form(/^([a-z]+)-(\d{4})$/,one('seasonId'),v=>year(v)?v:undefined),SEASON=either(one('season'),turn);
 const WILD=obj({since:time,breed:one('breed'),coat:one('wildCoat'),bred:yes});
-const SOURCE=one(['shop','market','summon','season','weekly','club','photo','breed','story','exclusive','wild','door','leaderboard','bundle','bounty','rescue','loyal','native-models','pass','qa']);
+const SOURCE=one(['shop','market','summon','season','weekly','club','photo','breed','story','exclusive','wild','door','leaderboard','bundle','bounty','rescue','loyal','native-models','pass','qa','tale']);
 export const HORSE=obj({
  id:number,name:name('horse'),breed:one('breed'),colors:obj({body:hex,mane:hex}),coat:one('coat'),ability:one('ability'),
- horn:yes,rainbow:yes,wings:yes,dragon:yes,glow:yes,foal:yes,out:yes,painted:yes,bareback:yes,mutant:yes,egg:yes,newCoat:yes,variantFound:yes,fav:yes,stray:yes,rescueClover:yes,noName:yes,
+ horn:yes,rainbow:yes,wings:yes,dragon:yes,glow:yes,foal:yes,out:yes,painted:yes,bareback:yes,mutant:yes,egg:yes,newCoat:yes,variantFound:yes,fav:yes,stray:yes,rescueClover:yes,noName:yes,taleFoal:yes,scarf:one(SCARVES),
  stats:map(one('stat'),num(10)),sxp:map(one('stat'),num(99900)),level:int(50),xp:num(99900),bond:pct,bondDay:obj({date:day,n:num(1000)}),needs:obj({hunger:pct,thirst:pct,clean:pct,happy:pct}),
  born:time,hatched:either(yes,time),eggLaid:time,eggWarm:int(99),eggWarmAt:time,stars:int(6),src:SOURCE,pers:one('pers'),sex:one(['m','f']),
  traits:set(one('trait'),5),trait:need(['id'],obj({id:one('classTrait'),lvl:int(3)})),prestige:need(['id'],obj({id:one('prestigeTrait'),lvl:int(3)})),traitHow:one(['fresh','levelled','mutated','inherited']),
@@ -183,7 +185,7 @@ const nil=v=>v===null?null:undefined,EVENTS=map(one('event'),num(9990)),steps=ma
 const COUNTED=['earned','dist','jumps','carrots','built','shoesFound','grown','foals','skyHigh','summons','slides','helped','wildPhotos','chests','tackBought','tackUps','merges','strips','tack','rounded','trails','side','named','cases','builderQ','drills',
  'balloons','ferry','tamedWild','released','stallXp','expeditions','tours','parties','partied','privParties','spectated','synced','coopTames','clubChests','clubChamp','clubBreeds','posts','petcalls','doors','combos','draws','hatched','recipes','wildFoals',
  'pairings','foalPlays','xc','gauntlet','buildings','ranchSpend','landSpend','decorGems','decorSpend','shoots','arenas','awards','strays','tackSummons'];
-const ROADS=['home','barley','pines','peak','falls'],GIFTS=['wreath','lantern','bell'],RUSHES=['rush-pasture','rush-river','rush-trail'];
+const ROADS=['home','barley','pines','peak','falls'],GIFTS=['wreath','lantern','bell'],RUSHES=['rush-pasture','rush-river','rush-trail'],FLIGHTS=['meadow','reed','mill','river','mare','canyon','falls','herd'];
 export const DEVICE_KEYS=['muted','sfxVol','quality','qualityLocked','gfxStart','lookGrade','keymap','a11y','south'];
 /* What belongs to one day, one week or one row waits on a shelf under its date (kept-dates.mjs), and is there what it is on its place. */
 const PIECE={id:no('decor'),t:one('decor'),x:at(2000),z:at(2000),ry:at(1000)},BOARD=marks('event');
@@ -243,6 +245,8 @@ export const RANCH=obj({
  sanctuary:map(one('sanctuary'),list(need(['breed','body','mane','name'],obj({breed:one('breed'),variant,body:hex,mane:hex,name:name('horse'),from:one(['wild']),at:time,wildEncounter:gone})),400)),wildSeen:tally('herd'),expDone:tally('expedition'),
  photoWins:count,photoHist:list(need(['theme'],obj({week,place:int(99),theme:one('contest'),score:num(9990)})),8,'week'),photoClaims:marks('photoPrize'),photoFrame:yes,photoComp:day,ranchLikes:count,clubHorseVoucher:int(99),
  wreathRoad:obj({v:int(9),lit:map(one(ROADS),mask(14)),done:map(one(ROADS),winter),gifts:map(one(GIFTS),winter),wear:map(one(GIFTS),yes),herd:obj({year:winter,times:int(99)}),told:winter}),        // the winter feast (wreath-road/rules.mjs)
+ airSchool:obj({v:int(9),best:map(one(FLIGHTS),obj({feathers:int(3),rings:int(99),rings_of:int(99),soft:yes,grades:map(one(['easy','middle','hard']),int(3))})),taught:map(one(['glide','lift','land']),yes)}),        // the flying school (air-school-rules.mjs)
+ foalTale:obj({v:int(9),opened:either(yes,time),ch:int(TALE.length+1),step:either(one(['']),one('taleStep')),body:int(4),scarf:one(SCARVES),fear:one(FEARS),coat:one(COATS),name:name('horse'),horseId:horse,notches:int(4),at:obj({x:at(460),z:at(460)}),book:set(int(TALE.length)),done:either(yes,time),waits:int(99)}),        // the foal who learns to fly (foal-tale-rules.mjs)
  vip:obj({until,bought:either(yes,time,count)}),
  /* how the game is set on this device stays as it is here (safe-import.mjs) */
  ...Object.fromEntries(DEVICE_KEYS.map(k=>[k,gone])),stake:yes,wildMode:yes,
