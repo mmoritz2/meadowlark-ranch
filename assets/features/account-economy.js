@@ -423,7 +423,7 @@ export function install(G){
   else if(op==='welcome'){welcomeClaim(+arg);}
   else if(op==='stake'){S.sync(s=>{const have=(s.tix&&typeof s.tix.n==='number')?s.tix.n:(s.tickets||0);if(s.stake)s.stake=false;else if(have>0)s.stake=true;else toast('No race tickets — one comes with each daily gift, or trade gems for one.');});U.openEvents();U.openEvents();}
   else if(op==='gem'){const it=GEM_SHOP.find(x=>x.id===arg);if(it)G.askGems(it.g,it.label,()=>buyGem(arg));}
-  else if(op==='pbuy'){const it=PRESTIGE_SHOP.find(x=>x.id===arg);if(it)G.askGems(it.g||0,it.label,()=>buyPrestige(arg));}
+  else if(op==='pbuy'){const it=PRESTIGE_SHOP.find(x=>x.id===arg);if(it)G.askGems(S.fresh()?.prestige?.owned?.[it.id]?0:it.g||0,it.label,()=>buyPrestige(arg));}
   else if(op==='title'){S.sync(s=>{s.prestige.title=arg==='auto'?'':arg;});U.renderLB();}
  });
  bindChat(null,liveMap.chat);
@@ -487,13 +487,14 @@ export function install(G){
  function ensureDecorPiece(){if(!T.DECOR_CAT.gildedTrough)T.DECOR_CAT.gildedTrough={label:'Gilded trough',emoji:'✨',price:400,pts:35,prop:'trough',r:0.8,prestige:8};}
  (function(){const s=S.fresh();if(s&&s.prestige&&s.prestige.owned.gildedTrough)ensureDecorPiece();})();
  function buyPrestige(idk){
-  const it=PRESTIGE_SHOP.find(x=>x.id===idk); if(!it)return; let ok=false,msg='';
+  const it=PRESTIGE_SHOP.find(x=>x.id===idk); if(!it)return; let ok=false,msg='',paid=false;
   S.sync(s=>{
    if(!hasPerk(s,'shop')){msg='The Prestige shop opens at Prestige 7.';return;}
    if(prestigeLevel(s)<it.lvl&&!isVIP(s)){msg='That one waits for Prestige '+it.lvl+'.';return;}
    if(s.prestige.owned[it.id]&&it.kind!=='outfit'&&it.kind!=='title'){msg='Already yours.';return;}
-   if(s.coins<(it.c||0)){msg='Not enough coins — '+it.c+'🪙.';return;} if((s.gems||0)<(it.g||0)){msg='Not enough gems — '+it.g+'💎.';return;}
-   s.coins-=(it.c||0); s.gems-=(it.g||0); const first=!s.prestige.owned[it.id]; s.prestige.owned[it.id]=1;
+   const first=!s.prestige.owned[it.id];   // paid for once: putting an owned piece on again is free, as the shop says
+   if(first){if(s.coins<(it.c||0)){msg='Not enough coins — '+it.c+'🪙.';return;} if((s.gems||0)<(it.g||0)){msg='Not enough gems — '+it.g+'💎.';return;}
+    s.coins-=(it.c||0); s.gems-=(it.g||0); s.prestige.owned[it.id]=1;paid=true;}
    if(it.kind==='outfit'){s.rider=s.rider||{};s.rider[it.slot]=it.val;msg=it.label+' — worn.';}
    else if(it.kind==='tint'){s.prestige.tints[it.val]=1;s.seasonTack=s.seasonTack||{};s.seasonTack['prestige-'+it.id]=1;msg=it.label+' is in the tack locker.';}
    else if(it.kind==='decor'){msg=it.label+' is in 🏗️ Build now.';}
@@ -502,7 +503,7 @@ export function install(G){
    if(!first&&(it.kind==='outfit'||it.kind==='title'))msg='Worn again: '+it.label;
    ok=true;
   });
-  if(ok){if(it.kind==='decor')ensureDecorPiece();M.refreshWallet();G.sGem();try{if(it.kind==='outfit')G.horse.rebuildAll();}catch(e){}}
+  if(ok){if(it.kind==='decor')ensureDecorPiece();M.refreshWallet();if(paid)G.sGem();else G.sChime&&G.sChime();try{if(it.kind==='outfit')G.horse.rebuildAll();}catch(e){}}
   toast(msg); U.openShop('prestige');
  }
  U.shopTab({id:'prestige',label:'🎖️ Prestige',render(s){

@@ -42,7 +42,7 @@ function fixtureDOM(){
  for(const prefix of ['/meadowlark-ranch/','/']){
   const {document,ids}=fixtureDOM(),requests=[],navigations=[];
   const location={hostname:'fixture.github.io',href:'https://fixture.github.io'+prefix+'store.html?checkout=success&session_id=cs_test_fixture',search:'?checkout=success&session_id=cs_test_fixture',assign:u=>navigations.push(u)};
-  const ctx=vm.createContext({document,location,isStaticStore:true,createTackStore:T.createTackStore,publicTackProducts:T.publicTackProducts,PRODUCTS:P.PRODUCTS,REWARDS:P.REWARDS,URL,URLSearchParams,Intl,console,crypto:{randomUUID},api:async(...args)=>{requests.push(args);throw Error('Static API call');},matchMedia:()=>({matches:true})});
+  const ctx=vm.createContext({document,location,isStaticStore:true,askGrownUp:async()=>{throw Error('No grown-up check without a buy button');},createTackStore:T.createTackStore,publicTackProducts:T.publicTackProducts,PRODUCTS:P.PRODUCTS,REWARDS:P.REWARDS,URL,URLSearchParams,Intl,console,crypto:{randomUUID},api:async(...args)=>{requests.push(args);throw Error('Static API call');},matchMedia:()=>({matches:true})});
   const code=source.replace(/^import .*;\n/gm,'');const ctrl=await vm.runInContext('(async()=>{'+code+';return {selectTab,buyProduct,tackStore};})()',ctx);
   check(requests.length===0,'static initial success-query page never calls account or payment APIs');
   check(!document.getElementById('tab-account')&&!document.getElementById('auth-form')&&!document.getElementById('confirm-dialog'),'account forms and transaction dialog removed from static DOM');
@@ -73,15 +73,16 @@ function fixtureDOM(){
  account.wallet.held=false;account.tack=[{product:'tack_rainbow'}];tack.render();check(!document.querySelector('[data-tack-checkout]')&&document.querySelector('[data-tack-action]').textContent.includes('Choose a horse & equip'),'owned set goes to equip and cannot be bought twice');
 
  // Run the actual local controller: a reconnect must never repeat a transaction.
- async function localStore(fault){
+ async function localStore(fault,grownUp=true){
+  const asked=[];
   const {document,ids}=fixtureDOM(),calls=[],navigations=[];
   const player={user:{id:'test-player',username:'Rider'},wallet:{gems:40,vipUntil:0,held:false},cloud:{revision:0,updated:0},orders:[],tack:[]};
   const catalog={products:Object.entries(P.PRODUCTS).map(([id,p])=>({id,...p})),rewards:Object.entries(P.REWARDS).map(([id,p])=>({id,...p})),premiumTack:{products:T.publicTackProducts()},checkoutEnabled:true};
   let fail=fault;
   const api=async(path,body)=>{calls.push({path,body});if(path==='catalog')return catalog;if(path==='me')return player;if(path==='checkout'){if(fail)throw fail;return {url:'https://checkout.stripe.com/c/pay/cs_test_fixture'};}throw Error('Unexpected API request '+path);};
-  const ctx=vm.createContext({document,location:{hostname:'localhost',href:'http://localhost/store.html',search:'',assign:u=>navigations.push(u)},isStaticStore:false,createTackStore:T.createTackStore,PRODUCTS:P.PRODUCTS,REWARDS:P.REWARDS,URL,URLSearchParams,Intl,console,crypto:{randomUUID},api,matchMedia:()=>({matches:true}),localStorage:{getItem:()=>null}});
+  const ctx=vm.createContext({document,location:{hostname:'localhost',href:'http://localhost/store.html',search:'',assign:u=>navigations.push(u)},isStaticStore:false,askGrownUp:async product=>{asked.push(product);return grownUp;},createTackStore:T.createTackStore,PRODUCTS:P.PRODUCTS,REWARDS:P.REWARDS,URL,URLSearchParams,Intl,console,crypto:{randomUUID},api,matchMedia:()=>({matches:true}),localStorage:{getItem:()=>null}});
   const ctrl=await vm.runInContext('(async()=>{'+source.replace(/^import .*;\n/gm,'')+';return {buyProduct,checkoutRequests,run};})()',ctx);
-  return {ctrl,ids,calls,navigations,player,setFailure:value=>{fail=value;},settle:()=>new Promise(resolve=>setImmediate(resolve))};
+  return {asked,ctrl,ids,calls,navigations,player,setFailure:value=>{fail=value;},settle:()=>new Promise(resolve=>setImmediate(resolve))};
  }
  for(const fault of [new TypeError('Failed to fetch'),Object.assign(new Error('aborted'),{name:'AbortError'}),Object.assign(new Error('expired'),{name:'TimeoutError'})]){
   const f=await localStore(fault),before=JSON.stringify(f.player);
@@ -100,6 +101,9 @@ function fixtureDOM(){
   check(purchases.length===2&&purchases[1].body.requestId===requestId,'a later explicit purchase retries the same request, preventing duplicate order creation');
   check(f.navigations.length===1&&new URL(f.navigations[0]).origin==='https://checkout.stripe.com','only an explicit successful checkout navigates to Stripe');
  }
+ const child=await localStore(null,false);child.ctrl.buyProduct('tack_starlight');await child.settle();child.ctrl.buyProduct('gems_40');await child.settle();
+ check(child.asked.length===2&&child.asked[0].price==='$3.99'&&child.asked[1].price==='$2.99','the grown-up check shows the exact price every time');
+ check(!child.calls.some(c=>c.path==='checkout')&&child.navigations.length===0&&child.ctrl.checkoutRequests.size===0,'without a right answer no checkout is ever created');
  const rejected=await localStore(Object.assign(new Error('This account is on hold.'),{status:403}));
  rejected.ctrl.buyProduct('tack_starlight');await rejected.settle();
  check(rejected.ids.get('message').textContent==='This account is on hold.'&&rejected.ids.get('retry').hidden,'ordinary server errors remain intact instead of suggesting reconnection');
