@@ -205,7 +205,7 @@ export function install(G){
  }
 
  /* ---------------------------------------------------------------- first person -------- */
- const FP={on:false,yaw:0,pitch:0,drag:null,eye:new THREE.Vector3(),look:new THREE.Vector3(),tmp:new THREE.Vector3()};
+ const FP={on:false,yaw:0,pitch:0,slope:0,drag:null,eye:new THREE.Vector3(),look:new THREE.Vector3(),tmp:new THREE.Vector3()};
  /* In a trick the view turns along with the animal, for whoever wants that (⚙️ Settings, Accessibility): the numbers are in
     assets/first-person-turn.mjs. calm: how the animal would stand without the trick, handed over by the game before it
     turns it; base: where the camera would be then; shown: where it was put. In a headset nothing ever turns along. */
@@ -258,7 +258,7 @@ export function install(G){
  /* And while it watches from there, the trick goes on about the middle of the body, as it always does seen from outside. */
  G.course.watched=mesh=>HER.outside&&G.cam?.isFree?.()?pivot(0,FP_TURN.middle*mesh.scale.y,SPIN.eye,SPIN.pivot):null;
  function setFP(on){
-  FP.on=!!on; document.body.classList.toggle('fpv',FP.on);
+  FP.on=!!on; document.body.classList.toggle('fpv',FP.on); if(FP.on&&player.pos)FP.slope=slopeHere();
   TURN.reset();SPIN.shown=HER.outside=false;HER.trick=null;if(FP.on){const s=G.save.fresh();SPIN.a11y=s?.a11y||null;SPIN.told=!!s?.flags?.['seen-spin-along'];}
   if(!FP.on){ if(player.rider&&player.rider.g)player.rider.g.visible=true; FP.yaw=0; FP.pitch=0; }
   else toast('👁️ First person — T to go back');
@@ -270,15 +270,22 @@ export function install(G){
  function eyeAt(p,sc,bob,lean){
   // A proud horse carries his crest where the eye is on other horses: on him it sits where the rider's own eyes are, above his neck.
   const proud=rig()?.profile?.nativeLook?.proud,ahead=proud?-0.10:0.35,high=proud?2.35:2.15,air=FP.air||0;
-  const fore=(ahead+(-0.55-ahead)*air)*sc;
-  FP.eye.set(p.x+Math.sin(player.heading)*fore,p.y+(high+(2.25-high)*air)*sc+bob,p.z+Math.cos(player.heading)*fore);
+  // On a hill the animal tips back or forward about its feet, and the eye goes with it: straight up from the feet it would sit in the head uphill.
+  const f=(ahead+(-0.55-ahead)*air)*sc,u=(high+(2.25-high)*air)*sc,fore=f*Math.cos(FP.slope)+u*Math.sin(FP.slope),up=u*Math.cos(FP.slope)-f*Math.sin(FP.slope);
+  FP.eye.set(p.x+Math.sin(player.heading)*fore,p.y+up+bob,p.z+Math.cos(player.heading)*fore);
   // A horse-shaped dragon leans into its turns, and her head leans with it: she stays above its neck, not beside it.
   const aloft=player.flying&&rig()?.nativeFantasy?.airborne||0;
   if(aloft>0){const tall=FP.eye.y-p.y,a=lean*aloft,off=-tall*Math.sin(a);FP.eye.x+=off*Math.cos(player.heading);FP.eye.z-=off*Math.sin(player.heading);FP.eye.y-=tall*(1-Math.cos(a));}
   return proud;
  }
+ /* How far the ground tips the animal: the same sum, eased the same way, as the game does for its body. Not in the air, and without the nod of a jump. */
+ function slopeHere(){
+  if(player.flying)return 0;const x=Math.sin(player.heading)*1.4,z=Math.cos(player.heading)*1.4;
+  return -.7*Math.atan2(W.groundH(player.pos.x+x,player.pos.z+z)-W.groundH(player.pos.x-x,player.pos.z-z),2.8);
+ }
  G.on('camera',({dt,sp})=>{
   if(!FP.on||!player.mesh)return false;
+  FP.slope+=(slopeHere()-FP.slope)*Math.min(1,dt*6);
   HER.outside=false;
   const cam=G.camera, m=player.mesh, sc=m.scale.x||1, at=SPIN.fresh?SPIN.calm.p:m.position;
   if(player.rider&&player.rider.g&&player.rider.g.visible)player.rider.g.visible=false;
