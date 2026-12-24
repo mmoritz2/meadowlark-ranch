@@ -202,7 +202,8 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
  // Dragon actions blend on their original skeleton and preserve their skin weights.
  if(profile.nativeKind!=='horse')return createCreatorMotion({THREE,root,clips,profile});
  const rest=[];root.traverse(o=>rest.push([o,o.position.clone(),o.quaternion.clone(),o.scale.clone()]));
- const actionBundle=createNativeHorseActionClips({THREE,root,profile}),actionRecords=Object.fromEntries(Object.entries(actionBundle.actions||{}).map(([type,record])=>[type,Object.freeze({...record})]));
+ // A body may bring clips that answer to its speed (akhal-motion.js); its gestures come with them.
+ const own=clips?.own||null,actionBundle=own?{clips:[],actions:own.actions}:createNativeHorseActionClips({THREE,root,profile}),actionRecords=Object.fromEntries(Object.entries(actionBundle.actions||{}).map(([type,record])=>[type,Object.freeze({...record})]));
  const ambientIdle=createNativeHorseIdle({THREE,root,profile});
  clips=[...clips,...actionBundle.clips,...(ambientIdle?[ambientIdle.clip]:[])];
  const hoofBundle=prepareNativeHoofFlex({THREE,root,clips,profile});clips=hoofBundle.clips;const hoofFlex=hoofBundle.layer;
@@ -313,7 +314,7 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
    for(const[action,start]of transition.start){const weight=start+(action===transition.target?1-start:-start)*s;action.setEffectiveWeight(weight);active.set(action,weight);}
   }
   // Mixer time is wall time. Each gait's own time scale controls its playback.
-  finishGroomPose();groomInertia?.beforePose();expression?.beforePose();hoofFlex?.beforePose();tail?.beforePose();flight?.beforePose();carriage?.beforePose();mixer.update(dt);{const run=runShare();carriage?.afterPose(carriageShare(),run,Math.max(run,(flight?.landing||0)*PROUD_BREAST.landing));flight?.afterPose();tail?.afterPose(dt,{run,air:flight?.weight||0,speedMps});}root.updateMatrixWorld(true);hoofFlex?.afterPose(active);
+  own?.step(dt);finishGroomPose();groomInertia?.beforePose();expression?.beforePose();hoofFlex?.beforePose();tail?.beforePose();flight?.beforePose();carriage?.beforePose();mixer.update(dt);{const run=runShare();carriage?.afterPose(carriageShare(),run,Math.max(run,(flight?.landing||0)*PROUD_BREAST.landing));flight?.afterPose();tail?.afterPose(dt,{run,air:flight?.weight||0,speedMps});}root.updateMatrixWorld(true);hoofFlex?.afterPose(active);
   if(expression){
    const standWeight=active.get(actions.stand)||0;let actionWeight=0,groundedWeight=0;
    for(const [action,weight]of active){const record=actionByClip.get(action.getClip().name);if(record){actionWeight+=weight;if(record.dismountedOnly)groundedWeight+=weight;}}
@@ -333,7 +334,7 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
  // Explicit approximate far-visual handoff: seek one cyclic source action at
  // dt0, never replay a long interval or advance gameplay. Springs are reseeded.
  function rebaseVisualLoop(next,phase,nextSpeed=0){assertLive();if(!['walk','stand','rest'].includes(next)||!actions[next]||!Number.isFinite(phase)||!Number.isFinite(nextSpeed)||nextSpeed<0)return false;restore();mode=key=next;speedMps=nextSpeed;const target=actions[next];target.reset().setEffectiveWeight(1).play();target.time=((phase%1)+1)%1*target.getClip().duration;active.set(target,1);groomInertia?.beforePose();mixer.update(0);carriage?.afterPose(carriageShare());root.updateMatrixWorld(true);groomInertia?.afterPose(0);return true;}
- return {set,update,reset,rebaseVisualLoop,get transitioning(){return !!transition;},snapshot,hasAmbientIdle:!!ambientIdle,gaits,availableModes,supportedModes:availableModes,supportedActions,supportsAction,actionDescriptor,startAction,cancelAction,mixer,groomInertia,expression,hoofFlex,flight,tail,...(flight?{setFlight:flight.fly,flightPitch:flight.pitch}:{}),finishGroomPose,get action(){return actionSnapshot();},get blocksTravel(){return !!recoveringAction;},get mode(){return mode;},get state(){return snapshot();},get clip(){return sourceClips[key]?.name||null;},get time(){return sourceClips[key]?actions[key]?.time||0:0;},setTurn(v){turn=Math.max(-1,Math.min(1,Number(v)||0));},dispose(){if(disposed)return;pendingHorseGrooms.delete(finishGroomPose);expression?.dispose();hoofFlex?.dispose();groomInertia?.dispose();releaseTerminalLocals();restore();mixer.uncacheRoot(root);disposed=true;}};
+ return {set,update,reset,rebaseVisualLoop,get transitioning(){return !!transition;},snapshot,hasAmbientIdle:!!ambientIdle,gaits,availableModes,supportedModes:availableModes,supportedActions,supportsAction,actionDescriptor,startAction,cancelAction,mixer,groomInertia,expression,hoofFlex,flight,tail,...(flight?{setFlight:flight.fly,flightPitch:flight.pitch}:{}),own,finishGroomPose,get action(){return actionSnapshot();},get blocksTravel(){return !!recoveringAction;},get mode(){return mode;},get state(){return snapshot();},get clip(){return sourceClips[key]?.name||null;},get time(){return sourceClips[key]?actions[key]?.time||0:0;},setTurn(v){turn=Math.max(-1,Math.min(1,Number(v)||0));},dispose(){if(disposed)return;pendingHorseGrooms.delete(finishGroomPose);expression?.dispose();hoofFlex?.dispose();groomInertia?.dispose();releaseTerminalLocals();restore();mixer.uncacheRoot(root);disposed=true;}};
 
 }
 
@@ -451,6 +452,7 @@ export function tickNativeHorse(rig,speed,dt,turn=0){
  if(record){const key=gait==='canter'||gait==='gallop'?gait+'Left':gait;rate=(cap.paced||cap.dragonTravel)&&gait!=='fly'?actual/cap.gaitSpeeds[key]*cap.gaitRates[key]:actual/(record.nominalSpeedMps*cap.worldScale);}
  if(turningInPlace)rate=.40+.30*Math.min(1,Math.abs(turn));
  if(gait==='fly')rate=cap.dragonTravel?(rig.profile.nativeFlightRate||1)*(1+.12*actual/Math.max(1,cap.flightMaxSpeedMps)):Math.max(.1,Math.min(1,rate||1));else rate=Math.min(cap.cadenceLimit,Math.max(0,rate));
+ if(motion.own)rate=motion.own.pace({gait,lead,speed:actual/cap.worldScale,turn,inPlace:turningInPlace,reversing,dt,frame:rig.nativeRoot,lengthS:record?.durationS||1});
  // In the air a horse-shaped dragon does not gallop on nothing: its wings carry it and its legs trail (dragon-horse.js).
  if(rig.nativeFlying&&!gaits.fly&&rig.profile.dragonLook){gait='stand';rate=1;}
  motion.set(gait,{lead,speedMps:actual});motion.setTurn(turn);motion.update(dt,{rate,direction:reversing?-1:1});

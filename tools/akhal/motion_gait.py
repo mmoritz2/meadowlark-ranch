@@ -46,6 +46,33 @@ class Fold:
         return CubicSpline(u, np.c_[q, q[:, :2] * 0])            # and no lean and no turn about the long axis
 
 
+def sole(l, S, q):
+    """lowest place of the hoof of the leg l for these turns"""
+    H = l.joints(S, q, q[5], q[6])[-1]; T = Ry(rad(q[6])) @ Rz(rad(q[5])) @ ahead(q[4]); return (H + (l.r.sole[l.f] - l.r.p0[l.hoof]) @ T.T)[:, 1].min()
+
+
+def hill(u, high, low):
+    """the smallest round hill that lifts a hoof clear of the ground over its swing"""
+    need = high * ease(u / .16) * ease((1 - u) / .20) - np.array(low); need[(u < .05) | (u > .95)] = np.minimum(need[(u < .05) | (u > .95)], 0); top = np.maximum(need, 0); out = np.zeros_like(u)
+    if top.max() > 0:
+        for _ in range(60):
+            k = np.argmax(top - out)
+            if top[k] - out[k] < 5e-4: break
+            w = np.minimum(u[k], 1 - u[k]) * .95; d = np.clip(1 - ((u - u[k]) / max(w, .08)) ** 2, 0, 1) ** 2; out = np.maximum(out, 0) + (top[k] - out[k]) * d
+    s = CubicSpline(u, out, bc_type='clamped'); return lambda v: max(0., float(s(v)))
+
+
+def raised(l, S, q, up):
+    """the same leg with its hoof higher: knee or hock folds a little more"""
+    if up < 1e-5: return q
+    q = np.array(q, float); J3 = lambda q: l.joints(S, q, q[5], q[6])[-1]; goal = J3(q)[1:] + [up, 0]; M = np.array([[.5, 0, 0], [0, .9, 0], [0, 0, 1.5]]) if l.fore else np.array([[1., 0], [0, 1.], [1., 0]])
+    for _ in range(6):
+        H = J3(q)[1:]; e = goal - H
+        if np.abs(e).max() < 1e-4: break
+        J = np.array([(J3(q + np.r_[M[:, k], M[2, k] * .8, M[2, k] * .8, 0, 0] * .1)[1:] - H) / .1 for k in range(M.shape[1])]).T; d = J.T @ np.linalg.solve(J @ J.T + 1e-9 * np.eye(2), e); d = np.clip(d, -12, 12); a = M @ d; q = q + np.r_[a, a[2] * .8, a[2] * .8, 0, 0]
+    return q
+
+
 class Gait:
     """all moments are parts of the stride, 0 = the first hind foot comes down"""
     full = .990; high = dict(F=.030, H=.022)                       # how straight a leg may get; how high a hoof is at least carried
@@ -119,31 +146,13 @@ class Gait:
         if f in self.lifts: q = self.raised(p, f, t, q, float(self.lifts[f](u)))
         return q, float(1 - ease(u / .12) * ease((1 - u) / .12))
 
-    def sole(self, S, f, q):
-        """lowest place of the hoof for these turns"""
-        l = self.legs[f]; H = l.joints(S, q, q[5], q[6])[-1]; T = Ry(rad(q[6])) @ Rz(rad(q[5])) @ ahead(q[4]); return (H + (self.r.sole[f] - self.r.p0[l.hoof]) @ T.T)[:, 1].min()
-
     def clear(self, f):
         """how much higher than the maker's fold the hoof must be carried over the ground, along the swing"""
         b = f[0]; on = self.stay[b]; u = np.linspace(0, 1, 33); low = []
-        for v in u: t = self.down[f] + on + v * (1 - on); p = self.body(t); S = self.joint(p, f, t); q = self.leg(p, f, t)[0] if 0 < v < 1 else self.ends[f][int(v)][0]; low.append(self.sole(S, f, q))
-        need = self.high[b] * ease(u / .16) * ease((1 - u) / .20) - np.array(low); need[(u < .05) | (u > .95)] = np.minimum(need[(u < .05) | (u > .95)], 0); top = np.maximum(need, 0); out = np.zeros_like(u)
-        if top.max() > 0:                                     # the smallest round hill over what is missing
-            for _ in range(60):
-                k = np.argmax(top - out)
-                if top[k] - out[k] < 5e-4: break
-                w = np.minimum(u[k], 1 - u[k]) * .95; d = np.clip(1 - ((u - u[k]) / max(w, .08)) ** 2, 0, 1) ** 2; out = np.maximum(out, 0) + (top[k] - out[k]) * d
-        s = CubicSpline(u, out, bc_type='clamped'); return lambda v: max(0., float(s(v)))
+        for v in u: t = self.down[f] + on + v * (1 - on); p = self.body(t); S = self.joint(p, f, t); q = self.leg(p, f, t)[0] if 0 < v < 1 else self.ends[f][int(v)][0]; low.append(sole(self.legs[f], S, q))
+        return hill(u, self.high[b], low)
 
-    def raised(self, p, f, t, q, up):
-        """the same leg with its hoof higher: knee or hock folds a little more"""
-        if up < 1e-5: return q
-        l = self.legs[f]; S = self.joint(p, f, t); q = np.array(q, float); J3 = lambda q: l.joints(S, q, q[5], q[6])[-1]; goal = J3(q)[1:] + [up, 0]; M = np.array([[.5, 0, 0], [0, .9, 0], [0, 0, 1.5]]) if l.fore else np.array([[1., 0], [0, 1.], [1., 0]])
-        for _ in range(6):
-            H = J3(q)[1:]; e = goal - H
-            if np.abs(e).max() < 1e-4: break
-            J = np.array([(J3(q + np.r_[M[:, k], M[2, k] * .8, M[2, k] * .8, 0, 0] * .1)[1:] - H) / .1 for k in range(M.shape[1])]).T; d = J.T @ np.linalg.solve(J @ J.T + 1e-9 * np.eye(2), e); d = np.clip(d, -12, 12); a = M @ d; q = q + np.r_[a, a[2] * .8, a[2] * .8, 0, 0]
-        return q
+    def raised(self, p, f, t, q, up): return raised(self.legs[f], self.joint(p, f, t), q, up)
 
     def meetings(self):
         """turns and their speed as each foot leaves and meets the ground"""
@@ -155,6 +164,10 @@ class Gait:
                 for k in (0, 1, 2): w = at + d * e * k; t = self.down[f] + w; p = self.body(t); q.append(self.standing(self.joint(p, f, t), f, w / on)[0])
                 v = d * (-1.5 * q[0] + 2 * q[1] - .5 * q[2]) / e; out.append((q[0], v * (1 - on)))
             self.ends[f] = out
+
+    def at_leg(self, f, t):
+        """turns of a leg at the moment t of the stride and how fast they change, per second"""
+        e = .003; q = [self.leg(self.body(t + d), f, t + d)[0] for d in (-e, 0, e)]; return q[1], (q[2] - q[0]) / (2 * e * self.seconds)
 
     def body(self, t):
         p = self.trunk(t)
@@ -212,16 +225,20 @@ class Tail:
     def __init__(self, rig):
         self.r = rig; self.k = [rig.i[f'tail_0{i}'] for i in range(1, 8)] + [rig.i[f'tail_hair_0{i}'] for i in range(1, 5)]; p = rig.p0; self.rest = np.array([p[b] - p[a] for a, b in zip(self.k, self.k[1:])] + [(p[self.k[-1]] - p[self.k[-2]]) * .9]); self.len = np.linalg.norm(self.rest, axis=1); self.dir0 = self.rest / self.len[:, None]
 
-    def run(self, poses, seconds, speed, dock=8., rounds=7, sub=3, swish=None, loose=1.):
+    def run(self, poses, seconds, speed, dock=8., rounds=7, sub=3, swish=None, calm=0., once=False, lift=None):
         """swings the chain along with the poses until every round is the same; gives a direction per bone and pose.
         Every bone follows its goal like a weight on a spring, the later in the chain the slower: that is what makes the wave."""
-        n = len(poses); u = self.r.up[self.k[0]]; m = len(self.k); dt = seconds / n / sub; root = np.array([q.p[self.k[0]] for q in poses]); D = np.array([q.D[u] for q in poses])
-        push = (np.roll(root, -1, 0) - 2 * root + np.roll(root, 1, 0)) / (seconds / n) ** 2; push = np.array([np.roll(push, k, 0) for k in (-1, 0, 1)]).mean(0) * .55
-        want = np.array([Rx(-rad(-dock * min(1, (b + 1) / 2.5))) @ d for b, d in enumerate(self.dir0)]); hold = np.array([1, .97, .93, .88, .82, .74, .62, .34, .18, .10, .06]) / loose; quick = np.array([70, 58, 48, 40, 33, 27, 22, 15, 12, 10, 9.]); hang = np.array([0, -G, -1.55 * speed]); d = np.array([D[0] @ w for w in want]); V = np.zeros_like(d); out = np.zeros((n, m, 3)); unit = lambda a: a / np.linalg.norm(a, axis=-1, keepdims=True)
-        for c in range(rounds):
+        n = len(poses); u = self.r.up[self.k[0]]; m = len(self.k); sub = max(sub, int(np.ceil(seconds / n * 70 / .4))); dt = seconds / n / sub; root = np.array([q.p[self.k[0]] for q in poses]) + (0 if lift is None else np.array(lift)); after = (lambda a: np.vstack([a[1:], a[-1:]])) if once else (lambda a: np.roll(a, -1, 0)); prior = (lambda a: np.vstack([a[:1], a[:-1]])) if once else (lambda a: np.roll(a, 1, 0)); D = np.array([q.D[u] for q in poses])
+        push = (after(root) - 2 * root + prior(root)) / (seconds / n) ** 2
+        if once: push[0] = push[-1] = 0
+        push = (after(push) + push + prior(push)) / 3 * .55
+        want = np.array([Rx(-rad(-dock * min(1, (b + 1) / 2.5))) @ d for b, d in enumerate(self.dir0)]); hold = np.array([1, .97, .93, .88, .82, .74, .62, .34, .18, .10, .06]); hold = hold + (1 - hold) * calm; quick = np.array([70, 58, 48, 40, 33, 27, 22, 15, 12, 10, 9.]); hang = np.array([0, -G, -1.55 * speed]); d = np.array([D[0] @ w for w in want]); V = np.zeros_like(d); out = np.zeros((n, m, 3)); unit = lambda a: a / np.linalg.norm(a, axis=-1, keepdims=True)
+        # at rest to begin with
+        for c in range(-1, rounds):
             for i in range(n):
+                if c < 0 and once: i = 0
                 for j in range(sub):
-                    f = j / sub; k = (i + 1) % n; R = D[i] * (1 - f) + D[k] * f; pull = unit(hang - (push[i] * (1 - f) + push[k] * f)); M = R; goal = np.zeros_like(d)
+                    f = 0 if c < 0 and once else j / sub; k = min(i + 1, n - 1) if once else (i + 1) % n; R = D[i] * (1 - f) + D[k] * f; pull = unit(hang - (push[i] * (1 - f) + push[k] * f)); M = R; goal = np.zeros_like(d)
                     for b in range(m): w = want[b] if swish is None else swish((i + f) / n, b) @ want[b]; g = M @ w; goal[b] = hold[b] * g + (1 - hold[b]) * pull; M = nearest(g, d[b]) @ M
                     V += dt * (quick[:, None] ** 2 * (unit(goal) - d) - 1.15 * quick[:, None] * V); d = d + dt * V; q = unit(d); V -= (V * q).sum(1, keepdims=True) * q; d = q
                     if j == 0 and c == rounds - 1: out[i] = d

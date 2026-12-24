@@ -9,6 +9,7 @@ import {applyHorseCoatSurface} from './horse-coat-surface.js?v=coat-surface-1';
 import {applyHorseEyeSurface} from './horse-eye-surface.js?v=eye-surface-1';
 import {AKHAL_BODY_ON,AKHAL_BODY_KEYS} from './akhal-switch.js?v=akhal-1';
 import {createAkhalTackModes,createAkhalRiderBridge} from './akhal-rider.js?v=akhal-1';
+import {AKHAL_GAITS,akhalClipNames,createAkhalMotion,loadAkhalMoves} from './akhal-motion.js?v=akhal-motion-1';
 export {AKHAL_BODY_ON,AKHAL_BODY_KEYS};
 
 export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='6';
@@ -16,27 +17,23 @@ export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='6';
 const ALIAS={head_019:'DEF-head',jaw_020:'DEF-jaw',upperarm_l_0204:'DEF-humerusL',upperleg_l_0405:'DEF-femurL',ear_01_l_051:'DEF-ear_01L',ear_01_r_055:'DEF-ear_01R'};
 /** Where the seat is and what hangs from it, in metres of the horse in the game (withers 1.59 m). */
 export const AKHAL_FIT={withersM:1.59,withersZ:.47,seatZ:.115,seatOver:.088,treadDrop:.625,treadAhead:.17,treadOut:.052,treadHalf:.032,bitOut:.012};
-/** How fast the ground runs under the author's own hooves, metres per second at the size of the file. */
-const STEP={walk:1.64,trot:3.2,canterLeft:6.7,canterRight:6.7,gallopLeft:6.7,gallopRight:6.7};
-const WALK=1.06,TROT=22/30,GALLOP=.5,JUMP=1.1;
+const JUMP=1.1;
+if(AKHAL_BODY_ON)loadAkhalMoves().catch(()=>{});
 const lift=Array.from({length:23},(_,i)=>{const t=i/22*JUMP,u=(t-.24)/(.86-.24);return [t,u>0&&u<1?.78*Math.sin(Math.PI*u)**1.3:0];});
 
 /** The profile of a breed that wears this body; `row` is the breed's own entry in the catalogue. */
 export function akhalProfile(key,row={}){
- const gait=(clip,durationS,nominalSpeedMps,footOffsets)=>({clip,durationS,nominalSpeedMps,footOffsets});
- const walk={HL:0,FL:.25,HR:.5,FR:.75},trot={FL:0,HR:0,FR:.5,HL:.5},run={HR:0,HL:.133,FR:.333,FL:.467};
  return {id:key,name:row.name||'Akhal-Teke',label:row.label||row.name||'Akhal-Teke',family:row.family||'breed',coat:row.coat||'Metallic golden buckskin',conformation:row.conformation,
-  description:'Lithe golden Akhal-Teke with a metallic coat, his own trot and gallop.',
+  description:'Lithe golden Akhal-Teke with a metallic coat, his own way of going.',
   akhalBody:true,nativeBreed:true,nativeRoster:false,artistBreed:false,hero:false,referenceMotion:false,nativeKind:'horse',file:AKHAL_FILE,sha256:AKHAL_BUILD,
   nativeHoofFlex:false,nativeExpressions:false,nativeSupportsJump:true,nativeSupportsGallop:true,
   withersM:AKHAL_FIT.withersM,fitScale:1,fitY:0,displayScale:1,nativeScale:1,nativeTranslation:[0,0,0],nativeSourceSeat:[0,1.5,0],
   nativeHeadBone:'DEF-head',nativeSeatBone:'DEF-spine_02',nativeIdleClip:'Akhal Stand',jointCount:87,bodyVertexCount:0,hairVertexCount:0,tackVertexCount:0,
   // First person: metres ahead of the seat and above the ground, where the rider's own eyes are, over his high neck.
   riderEye:[.02,2.28],
-  nativeMaxSpeedMps:3,nativeStepSpeeds:STEP,nativeStepRateMax:1.5,tackFit:{crown:1.12,browDrop:.03,browLift:.013,headBones:'head|jaw|lip|muzzle|cheek|brow|lid|chin'},
-  // The canter borrows the steps of his gallop until it has a movement of its own; it carries the neck high, only the
-  // gallop stretches it.
-  nativeGaits:{walk:gait('Akhal Walk',WALK,1.6,walk),trot:gait('Akhal Trot',TROT,3.2,trot),canterLeft:gait('Akhal Canter',GALLOP,6,run),canterRight:gait('Akhal Canter',GALLOP,6,run),gallopLeft:gait('Akhal Gallop',GALLOP,6.7,run),gallopRight:gait('Akhal Gallop',GALLOP,6.7,run)},
+  nativeMaxSpeedMps:3,tackFit:{crown:1.12,browDrop:.03,browLift:.013,headBones:'head|jaw|lip|muzzle|cheek|brow|lid|chin'},
+  // All movements are his own: akhal-motion.js.
+  nativeGaits:AKHAL_GAITS,
   nativeJump:{clip:'Akhal Jump',durationS:JUMP,flightStartS:.24,flightEndS:.86,actorLiftM:lift},
   artist:'Animal Animator',sourceUrl:'https://sketchfab.com/3d-models/akhal-teke-stallion-rigged-animated-3d-model-3d6e93ffd4154c308ee2e35cfde3bc42',license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',sourceBasis:'Generated with AI by its maker; body, pictures, eyes and standing pose changed for this game.'};
 }
@@ -44,7 +41,7 @@ export function akhalProfile(key,row={}){
 /** Reads the file and measures the standing horse; fills in the measures of `spec`. */
 export async function loadAkhalBody({THREE,loader,spec,construct=fn=>fn()}){
  const url=new URL(spec.file,import.meta.url);url.searchParams.set('build',spec.sha256);
- const gltf=await loader.loadAsync(url.href);
+ const [gltf]=await Promise.all([loader.loadAsync(url.href),loadAkhalMoves()]);
  return construct(()=>prepareAkhalBody({THREE,gltf,spec}));
 }
 export function prepareAkhalBody({THREE,gltf,spec}){
@@ -58,7 +55,9 @@ export function prepareAkhalBody({THREE,gltf,spec}){
  spec.bodyVertexCount=body.geometry.attributes.position.count;spec.jointCount=body.skeleton.bones.length;
  // One skeleton for all parts, or its matrices would be uploaded once for each.
  root.traverse(o=>{if(o.isSkinnedMesh&&o!==body){o.bind(body.skeleton,o.bindMatrix);}});
- measure(THREE,root,body,spec);return gltf;
+ measure(THREE,root,body,spec);
+ // The clips themselves are made for every horse from his own standing pose, in dressAkhalBody; here only their names.
+ gltf.animations=akhalClipNames().map(name=>new THREE.AnimationClip(name,1,[]));return gltf;
 }
 function measure(THREE,root,body,spec){
  root.updateMatrixWorld(true);const n=body.geometry.attributes.position.count,p=new THREE.Vector3(),points=[];for(let i=0;i<n;i++){body.getVertexPosition(i,p);points.push(p.clone().applyMatrix4(body.matrixWorld));}
@@ -123,5 +122,6 @@ export function dressAkhalBody({THREE,inst}){
  // The bridge between horse and rider, asked for by native-rider.js.
  inst.ownRider={modes:options=>createAkhalTackModes(options),bridge:options=>createAkhalRiderBridge(options)};
  watchDistance(THREE,inst);
+ inst.animations=createAkhalMotion({THREE,bones:inst.skin.skeleton.bones});
  return inst;
 }
