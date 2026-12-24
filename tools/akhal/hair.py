@@ -48,7 +48,7 @@ def fall(skin, root, first, length, rows, gap, drift, stiff=.62, guide=None):
     """locks (n, rows, 3) from `root`: they set out along `first`, bend down, and stay `gap` above the skin"""
     n = len(root); sub = 3; m = (rows - 1) * sub; step = (length / m)[:, None]; d = unit(first); p = root.copy(); out = [p.copy()]; g = np.array([0, -1., 0])
     for k in range(m):
-        t = k / m; keep = stiff ** (1 / sub); d = unit(d * keep + (g + (drift(t) if callable(drift) else drift)) * (1 - keep)); q = p + d * step; lift = gap * ease((t + .5 / m) / .16) if np.ndim(gap) else gap
+        t = k / m; keep = stiff ** (1 / sub); d = unit(d * keep + (g + (drift(t) if callable(drift) else drift)) * (1 - keep)); q = p + d * step; lift = gap(t) if callable(gap) else gap * ease((t + .5 / m) / .16) if np.ndim(gap) else gap
         q2 = skin.push(q, lift); d2 = unit(q2 - p); q = p + d2 * step
         if guide: q = guide(q, t)
         d = unit(q - p) * .8 + d * .2; p = q
@@ -139,7 +139,7 @@ def ridge(o, skin, crest, bones, r, main=1, locks=150):
 def forelock(o, skin, bones, frame, r, locks=92, long=.50):
     """from between the ears down the forehead, parted a little, never over an eye"""
     poll, ahead, up, left, eyes = frame; n = locks; over = (np.arange(n) * .6180339887 + .2) % 1; u0 = r.permutation(2 * even(n, r) - 1); q = poll + ahead * (.014 - .078 * over)[:, None] + left * (u0 * (.026 - .008 * over))[:, None] + up * .03; b, nn, _ = skin.at(q); root = b - nn * .006
-    bunch = np.array([-.85, -.45, -.08, .30, .72]); near = np.abs(u0[:, None] - bunch).argmin(1); length = long * np.array([.70, .95, 1.05, .98, .72])[near] * r.uniform(.72, 1.06, n) * (.8 + .2 * over); rows = 17; first = ahead * 1.0 + left * (u0 * .30)[:, None]; g = .003 + over * .013
+    bunch = np.array([-.85, -.45, -.08, .30, .72]); near = np.abs(u0[:, None] - bunch).argmin(1); length = long * np.array([.70, .95, 1.05, .98, .72])[near] * r.uniform(.72, 1.06, n) * (.8 + .2 * over); rows = 17; first = ahead * 1.0 + left * (u0 * .30)[:, None]; g = lambda t: .003 + over * .004 + (.003 + over * .018) * ease((t * length + .014 - .078 * over - .045) / .04)      # flat between the ears, over the browband in front of them
     room = r.uniform(.8, 1.2, n)
     def guide(p, k):
         a = (p - poll) @ ahead; x = (p - poll) @ left; most = np.interp(a, [-.03, .02, .07, .12, .2], [.024, .030, .040, .070, .080]) * room; return p + left * (most * np.tanh(x / most) - x)[:, None]
