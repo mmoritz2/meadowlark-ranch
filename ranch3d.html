@@ -14264,7 +14264,7 @@ function tickWorld(stepSeconds){
  const rock=!RIG.heroMotion&&sp>7&&grounded?Math.sin(player.phase)*0.045:0;
  const jumpPitch=player.flying?(RIG.nativeLandingPose?0:RIG.heroMotion?.flightPitch?.(player.climbInput||0,player.y||0,RIG.nativeLanding)??(player.climbInput||0)*-0.2):(player.y>0?THREE.MathUtils.clamp(-player.vy*0.026,-0.24,0.26):0);
  const pPrev=Number.isFinite(player.pitchSm)?player.pitchSm:0;
- const pitchTgt=player.flying&&!RIG.nativeLandingPose?jumpPitch+(RIG.nativeFantasy?.pair?.12*airMoves.air.dive-.10*airMoves.air.brake:0):(slope*0.7+jumpPitch);
+ const pitchTgt=player.flying&&!RIG.nativeLandingPose?jumpPitch+(RIG.nativeFantasy?.pair?.30*airMoves.air.dive-.10*airMoves.air.brake:0):(slope*0.7+jumpPitch);
  player.pitchSm=pPrev+(pitchTgt-pPrev)*Math.min(1,dt*6);
  player.mesh.rotation.x=player.pitchSm+rock+(RIG.emote&&!RIG.emote.native?EMOTES[RIG.emote.type].pitch*emEnv(RIG.emote):0);
  const tPrev=Number.isFinite(player.turnSm)?player.turnSm:0;
