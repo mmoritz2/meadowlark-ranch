@@ -111,7 +111,7 @@ export async function createStage(canvas,env){
  /* a taller horse stands further back and bows a little more; the high-necked one most of all, or his ears leave the picture */
  const backOf=a=>clamp((a.tall-TALL)*1.5+(a.rig.profile?.akhalBody?.22:0),0,.75),bowOf=a=>.56+backOf(a)*(a.rig.profile?.akhalBody?.62:.5);
  function standInStall(a){const back=backOf(a);a.holder.position.set(1.17+back*.35,.10,-.50-back);a.holder.rotation.y=Math.atan2(-.9,.42);a.holder.scale.setScalar(a.tall>2.7?2.7/a.tall:1);a.look.bow=bowOf(a);a.every=1;if(shape()==='tall'){a.holder.position.x-=.02;}}
- function standInRow(a,p){const small=a.tall<1.55;a.holder.scale.setScalar(a.tall>2.25?2.25/a.tall:1);a.holder.position.set(slotX(p),small?.26:.05,L.ZB-(small?.62:.80));a.holder.rotation.y=(mod(p,2)?-.06:-.14);a.look.bow=small?.06:.34+.10*mod(p,2);}
+ function standInRow(a,p){const small=a.tall<1.55,proud=a.rig.profile?.akhalBody?1:0;a.holder.scale.setScalar(a.tall>2.25?2.25/a.tall:1-.05*proud);a.holder.position.set(slotX(p)-.05*proud,small?.26:.05-.03*proud,L.ZB-(small?.62:.80+.20*proud));a.holder.rotation.y=(mod(p,2)?-.06:-.14);a.look.bow=small?.06:.34+.16*proud+.10*mod(p,2);}   // a broad chest and a high head need room behind the door
  const roll=()=>S.herd.length>4,at=v=>roll()?S.herd[mod(v,S.herd.length)]:S.herd[v]||null;
  const ahead=soft?1:2;
  /* put everybody who is loaded where they belong for what is on screen now */
