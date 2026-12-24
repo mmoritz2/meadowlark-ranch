@@ -686,7 +686,7 @@ body.touch #stickZone{display:block}
   "./assets/native-rider.js?v=mount-frame-reins-20261008": "./assets/native-rider.js?v=mount-frame-reins-20261008-single-subtree-1-proud-wings-2-dragon-horse-8-akhal-1",
   "./assets/native-horse-motion.js?v=riding-foundation-1-equestrian-style-20261012-native-riding-locks-1": "./assets/native-horse-motion.js?v=gestures-ahead-1-pegasus-20-dragon-horse-9-akhal-1",
   "./assets/native-horse-motion.js?v=equestrian-style-20261012-native-riding-locks-1": "./assets/native-horse-motion.js?v=gestures-ahead-1-pegasus-20-dragon-horse-9-akhal-1",
-  "./assets/native-horse-motion.js": "./assets/native-horse-motion.js?v=gestures-ahead-1-pegasus-20-dragon-horse-9",
+  "./assets/native-horse-motion.js": "./assets/native-horse-motion.js?v=gestures-ahead-1-pegasus-20-dragon-horse-9-akhal-1",
   "./assets/native-horse-motion.js?v=runaway-native-lod-1-horse-surface-1": "./assets/native-horse-motion.js?v=gestures-ahead-1-pegasus-20-dragon-horse-9-akhal-1",
   "./assets/breed-models.js?v=horse-surface-1": "./assets/breed-models.js?v=gestures-ahead-2-creatures-2-pegasus-20-dragon-horse-9b-akhal-2",
   "./assets/tack-collection-models.js?v=horse-surface-1": "./assets/tack-collection-models.js?v=akhal-3",
@@ -7092,6 +7092,7 @@ function riderHands(R,F,U,Rt,tm,pat){
    _rdC.copy(TACK.bitL.position).add(TACK.bitR.position).multiplyScalar(0.5).lerp(R._handHome[0],0.38);
    _rdC.y-=0.15; _rdB.lerp(_rdC,pat*0.92);
   }
+  if(rel>.01)nativeRiderBridge?.clearHand?.(s>0?'right':'left',_rdB);   // beside a broad neck, not through it
   player.mesh.localToWorld(_rdB);
   const arm=B['arm'+S]; arm.getWorldPosition(_rdD);
   _rdE.copy(_rdD).addScaledVector(U,-0.36).addScaledVector(F,-0.28).addScaledVector(Rt,s*0.10);

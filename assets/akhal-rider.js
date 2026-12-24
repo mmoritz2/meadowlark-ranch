@@ -70,7 +70,13 @@ function createReins({THREE,scene,rig,mount,rider,contact}){
    r.bit=bit;r.hand=hand;
   }
  }
- return {group,update,setColor(value){for(const m of [leather,strap])m.color.set(value||0x512810);},
+ // Her hands go up the neck over a fence: beside the crest, never through it. Where the neck is too broad for that, over it.
+ function clearHand(side,q){
+  const r=sides[side],sign=r.sign,wide=y=>{let far=0;for(let k=0;k<r.ids.length;k++){if(r.ids[k][0]!==skin)break;const v=r.skinAt[k],d=Math.hypot(v.y-y,v.z-q.z);if(d<.10)far=Math.max(far,v.x*sign*Math.min(1,(.10-d)/.05));}return far;};
+  let y=q.y,w=wide(y);const own=q.x*sign,room=.075;for(let n=0;n<14&&w+.048-own>room;n++)w=wide(y+=.02);
+  const push=Math.max(0,w+.048-own),up=y-q.y,at=r.clear||={x:0,y:0};at.x+=(push-at.x)*.35;at.y+=(up-at.y)*.35;q.x+=sign*at.x;q.y+=at.y;return q;
+ }
+ return {group,update,clearHand,setColor(value){for(const m of [leather,strap])m.color.set(value||0x512810);},
   inspect(){const at=a=>a?.toArray()||null;return {sides:Object.fromEntries(Object.entries(sides).map(([k,r])=>[k,{bit:at(r.bit),hand:at(r.hand),mainStart:at(r.main.centerline[0]),mainEnd:at(r.main.centerline.at(-1)),neckPoints:r.ids.length,mainWidthM:r.main.widthM}]))};},
   dispose(){group.removeFromParent();for(const r of Object.values(sides)){r.main.mesh.geometry.dispose();r.loose.mesh.geometry.dispose();}leather.dispose();strap.dispose();}};
 }
@@ -93,6 +99,7 @@ export function createAkhalRiderBridge({THREE,scene,mount,rig,rider,saddleProxy,
   updateReins(){live();if(!enabled||!wanted||!rider?.sk){if(reins)reins.group.visible=false;return null;}prepareReins();let drawn=true;for(let o=mount;o&&drawn;o=o.parent)drawn=o.visible;reins.group.visible=drawn;if(drawn)reins.update();return true;},
   setMode(value){live();if(!modes.setMode(value))return false;enabled=value!=='wild';if(reins)reins.group.visible=enabled&&wanted;return true;},
   setTackVisible(value){live();enabled=!!value&&modes.mode!=='wild';if(reins)reins.group.visible=enabled&&wanted;return true;},
+  clearHand(side,q){return reins?.group.visible?reins.clearHand(side,q):q;},
   showReins(value){live();wanted=!!value;if(reins)reins.group.visible=enabled&&wanted;},
   setReinColor(value){live();const next=typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:null;if(next===color)return;color=next;reins?.setColor(color);},
   inspect(){return {kind:'akhalHorse',enabled,...modes.inspect(),reinsWanted:wanted,reinsVisible:!!reins?.group.visible,reinColor:color,contact:last,reins:reins?.inspect()||null,seatFollower:follower.name};},
