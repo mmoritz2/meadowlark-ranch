@@ -12,7 +12,7 @@ import {createAkhalTackModes,createAkhalRiderBridge} from './akhal-rider.js?v=ak
 import {AKHAL_GAITS,AKHAL_STEPS,akhalClipNames,createAkhalMotion,loadAkhalMoves} from './akhal-motion.js?v=akhal-motion-1';
 export {AKHAL_BODY_ON,AKHAL_BODY_KEYS};
 
-export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='7';
+export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='8';
 /** Bones, by the names the tack and the head camera ask for. */
 const ALIAS={head_019:'DEF-head',jaw_020:'DEF-jaw',upperarm_l_0204:'DEF-humerusL',upperleg_l_0405:'DEF-femurL',ear_01_l_051:'DEF-ear_01L',ear_01_r_055:'DEF-ear_01R'};
 /** Where the seat is and what hangs from it, in metres of the horse in the game (withers 1.59 m). */

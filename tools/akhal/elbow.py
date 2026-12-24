@@ -53,5 +53,19 @@ def file(path):
     part = path.with_suffix('.part'); part.write_bytes(raw); part.replace(path); g = Glb(path); P = g.get(a['POSITION']).astype(float); M = hold(dense(g.get(a['JOINTS_0']).astype(int), g.get(a['WEIGHTS_0']).astype(float), len(names))); far = np.abs(np.einsum('vij,vj->vi', M[:, :3, :3], P) + M[:, :3, 3] - S).max(); print(path.name, len(P), 'points,', int(new.sum()), 'held anew, standing moved by at most', round(1000 * float(far), 3), 'mm')
 
 
+def calm(path, name='coat relief', reach=(.24, .16), left=.2):
+    """the ripples in the maker's relief right there: on skin that stretches with every stride they look like dirt. Only
+    `left` of them stays. The picture keeps its place in the file."""
+    import io, cv2; from PIL import Image; from paint import texels
+    path = pathlib.Path(path); raw = bytearray(path.read_bytes()); size = struct.unpack('<I', raw[12:16])[0]; g = Glb(path); j = g.j; start = 20 + size + 8; k = next(i for i, q in enumerate(j['images']) if q['name'] == name); q = next(m for m in j['meshes'] if m['name'] == 'AkhalBody')['primitives'][0]; a = q['attributes']; joints = j['skins'][0]['joints']; up = g.world(); ib = g.get(j['skins'][0]['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
+    W = g.get(a['WEIGHTS_0']).astype(float); M = np.einsum('vk,vkij->vij', W / W.sum(1, keepdims=True), (np.stack([up[n] for n in joints]) @ ib)[g.get(a['JOINTS_0']).astype(int)]); P = g.get(a['POSITION']).astype(float); S = np.einsum('vij,vj->vi', M[:, :3, :3], P) + M[:, :3, 3]; T = g.get(q['indices']).reshape(-1, 3).astype(int); old = g.image(k); im = np.asarray(Image.open(io.BytesIO(old)).convert('RGB')).astype(np.float32); n = im.shape[0]
+    tri, bary = texels(T, g.get(a['TEXCOORD_0']).astype(float)[T], n)[:2]; on = tri >= 0; X = np.zeros((n, n, 3)); X[on] = np.einsum('tk,tkc->tc', bary[on], S[T[tri[on]]]); x = np.abs(X[..., 0]); d = np.sqrt(((X[..., 2] - .36) / reach[0]) ** 2 + ((X[..., 1] - 1.09) / reach[1]) ** 2); m = (ease(1, .55, d) * ease(.10, .16, x) * on).astype(np.float32)
+    k0 = (m > 0).astype(np.float32); wide = lambda z: cv2.GaussianBlur(z, (0, 0), n / 85); smooth = wide(im * k0[..., None]) / np.maximum(wide(k0), 1e-3)[..., None]; w = (m * (1 - left))[..., None]; v = (im * (1 - w) + smooth * w) / 127.5 - 1; v /= np.maximum(np.linalg.norm(v, axis=2, keepdims=True), 1e-6); new = np.where(m[..., None] > 0, np.clip((v + 1) * 127.5 + .5, 0, 255), im).astype(np.uint8)
+    for quality in range(92, 40, -2):
+        b = io.BytesIO(); Image.fromarray(new).save(b, 'WEBP', quality=quality, method=6); b = b.getvalue()
+        if len(b) <= len(old): break
+    at = start + j['bufferViews'][j['images'][k]['bufferView']].get('byteOffset', 0); raw[at:at + len(old)] = b + bytes(len(old) - len(b)); part = path.with_suffix('.part'); part.write_bytes(raw); part.replace(path); print(path.name, name, 'calmed at', int((m > .5).sum()), 'points, quality', quality, len(old), '->', len(b), 'bytes')
+
+
 if __name__ == '__main__':
     for f in sys.argv[1:]: file(f)
