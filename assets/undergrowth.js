@@ -3,7 +3,7 @@ import {loadUndergrowthModels} from './undergrowth-models.js?v=individual-underg
 import {coverBiome,coverHash,coverShape,sageShape,selectCover,UNDERGROWTH_TIERS} from './undergrowth-layout.mjs?v=sage-1';
 import {treeImpostor,enableOpaqueFoliageCoverage,patchFoliageCoverage,patchSeasonalFoliage} from './tree-impostors.js?v=canopy-lighting-1';
 import {alpineSnowAt} from './falls-landscape.js?v=hollowpeak-cascades-1-connected-landforms-1';
-import {patchSeeThrough} from './see-through.mjs?v=see-through-1';
+import {patchSeeThrough} from './see-through.mjs?v=see-through-2';
 
 export function installUndergrowth(G,{flowerShrubs=[],staticShrubs=[]}={}){
  staticShrubs=staticShrubs.filter(root=>!['cold','dry'].includes(coverBiome(root.position.x,root.position.z,alpineSnowAt(root.position.x,root.position.z))));

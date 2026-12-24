@@ -11,6 +11,8 @@ import {mergeGeometries} from './vendor/three/examples/jsm/utils/BufferGeometryU
 import {createDeferredLoad} from './deferred-load.js';
 import {createKeepAsking,again} from './keep-asking.mjs?v=kept-1';
 import {applySaplingSnowShader} from './sapling-snow.mjs?v=nursery-snow-1';
+import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-2';
+import {markBranchPieces} from './branch-pieces.mjs?v=branch-pieces-1';
 
 export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=8,getRanchName=()=> 'Meadowlark Ranch',deferModels=false}) {
  const T=THREE,loader=new T.TextureLoader(),textures=new Map(),templates=new Map(),scans=new Map(),ghosts=new Map();
@@ -136,6 +138,7 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
       diffuseColor.rgb=mix(diffuseColor.rgb,${frost?'vec3(.72,.79,.78)':'vec3(.64,.34,.40)'},canopyPatch*${frost?'.62':'.87'});
      #endif`);};o.material.customProgramCacheKey=()=>frost?'builder-frost-1':'builder-blossom-1';
     }
+    seeThroughMaterial(o.material,patchSeeThrough); // the copy has lost the window of the scan
    });
    if(!frost){
     const lod=new T.LOD();b.root.remove(plant);lod.addLevel(plant,0);
@@ -487,7 +490,11 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
     // the whole first authored plant/rock, not just its first material mesh.
     const first=id==='flower_gazania'?(root.children.find(o=>/_e_LOD0$/.test(o.name))||root.children[0]):root.children[0];if(first){root.updateMatrixWorld(true);const one=new T.Group(),clone=first.clone(true);clone.applyMatrix4(first.parent.matrixWorld);one.add(clone);root=one;}
    }
-   root.traverse(o=>{if(o.isMesh){o.geometry.userData.builderScan=true;o.castShadow=true;o.receiveShadow=true;for(const m of(Array.isArray(o.material)?o.material:[o.material])){m.envMapIntensity=.65;for(const map of[m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.aoMap])if(map)map.anisotropy=Math.min(8,anisotropy);}}});return root;
+   root.traverse(o=>{if(o.isMesh){o.geometry.userData.builderScan=true;o.castShadow=true;o.receiveShadow=true;for(const m of(Array.isArray(o.material)?o.material:[o.material])){m.envMapIntensity=.65;for(const map of[m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.aoMap])if(map)map.anisotropy=Math.min(8,anisotropy);}}});
+   if(/tree_small|sapling/.test(id)){const mats=new Set(),wood=[];root.traverse(o=>{if(o.isMesh){for(const m of [].concat(o.material))mats.add(m);if(!/leaves|twig/i.test(o.material.name))wood.push(o);}});
+    for(const m of mats)seeThroughMaterial(m,...(/leaves|twig/i.test(m.name)?[patchSeeThrough]:[patchSeeThroughWood,/branches/.test(m.name)?{thin:true}:{limbs:true}]));
+    wood.forEach((o,i)=>setTimeout(()=>markBranchPieces(T,o.geometry,{trunk:!/branches/.test(o.material.name)}),90*(i+1)));}
+   return root;
   }).try())).then(()=>{state.loaded=true;const old=[...templates.values()];templates.clear();
   // The existing instances swap children in the following promise callbacks.
   // Retire only procedural fallback geometry, never shared scan resources.

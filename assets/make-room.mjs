@@ -127,7 +127,7 @@ export function createMakeRoom({G,rocks=[],groves=[]}){
  /* bushes: rows of the undergrowth's own list, which it draws near and far */
  function bushes(){
   const U=G.undergrowth;if(!U||!U.local)return 0;let n=0;
-  for(const list of[U.records,...U.sources.map(s=>s.fallback)]){const away=coverAway.get(list)||[],out=[],still=[],back=[];
+  for(const list of[U.records,...U.sources.flatMap(s=>s.distant?[s.fallback,s.distant]:[s.fallback])]){const away=coverAway.get(list)||[],out=[],still=[],back=[];
    for(const r of away)(plan.at('bush',r.x,r.z)?still:back).push(r);
    if(plan.things.length)for(const r of list)if(plan.at('bush',r.x,r.z))out.push(r);
    if(!out.length&&!back.length)continue;n+=out.length+back.length;
