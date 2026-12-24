@@ -65,7 +65,8 @@ assert.deepEqual(R.step(s=>{s.horses[2].gear={saddle:'g1'};s.horses[0].gear={sad
 // another coat: that one, at once, and only that one
 assert.deepEqual(R.step(s=>{s.horses[3].colors.body='#aa5500';}),[4]);assert.deepEqual(R.gone,[4]);
 assert.deepEqual(R.step(s=>{s.horses[10].tailCol='#123456';}),[11]);
-assert.deepEqual(R.step(s=>{s.horses[0].colors.body='#aa5500';}),[1]);assert.notEqual(R.env.player.mesh,mesh);assert.equal(R.riders(),2);
+assert.deepEqual(R.step(s=>{s.horses[0].colors.body='#aa5500';}),[1]);assert.notEqual(R.env.player.mesh,mesh);assert.equal(R.riders(),1);
+assert.equal(R.env.player.rider,rider,'she herself did not change');assert.equal(rider.g.parent,R.env.player.mesh,'she sits on the new one');
 assert.deepEqual(R.step(s=>{s.horses[4].somethingNew=1;}),[5],'a field nobody knows builds that one horse again');
 // an exchange of numbers is no exchange of horses: a sold one goes, the others stay under their new number
 let ids=R.herd().map(a=>a.of);
@@ -88,7 +89,7 @@ assert.deepEqual(R.step(s=>{s.companion=null;}),[]);assert.deepEqual(R.gone,[50]
  const b=R.barn()[2],q=b.plate;assert.deepEqual(R.step(s=>{s.horses.find(h=>h.id===b.of).name='Moss';}),[]);assert.notEqual(b.plate,q);assert.equal(b.plate.parent,R.plates()[2].parent);}
 // she gets on another horse: that one becomes the ridden horse, the one before takes a place, everybody else stays
 {const keep=new Map([...R.herd(),...R.barn()].map(a=>[a.of,a.parts.group])),i=R.herd()[2].idx,to=R.horses()[i].id;R.ride(i);
- assert.deepEqual(R.step(null,()=>R.rebuildAll()),[to,1]);assert.equal(R.env.player.of,to);assert.ok(!R.herd().some(a=>a.of===to));assert.ok(R.herd().some(a=>a.of===1));assert.equal(R.saved().ridingHorseId,to);
+ assert.deepEqual(R.step(null,()=>R.rebuildAll()),[to,1]);assert.equal(R.env.player.of,to);assert.equal(R.env.player.rider,rider);assert.equal(rider.g.parent,R.env.player.mesh);assert.ok(!R.herd().some(a=>a.of===to));assert.ok(R.herd().some(a=>a.of===1));assert.equal(R.saved().ridingHorseId,to);
  for(const a of [...R.herd(),...R.barn()])if(a.of!==1)assert.equal(a.parts.group,keep.get(a.of));}
 // clothes: straight on where the wardrobe can do it, another rider where it cannot, and always when it is asked for
 {let on=0;R.setWardrobe({fitOf:s=>s.rider,applyRiderLook:(r,f)=>{if(f.body!=='f')return false;on++;return true;}});const n=R.riders(),id=R.env.player.of;

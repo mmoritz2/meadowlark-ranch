@@ -661,7 +661,7 @@ body.touch #stickZone{display:block}
   "./assets/features/world.js?v=hollowpeak-connected-runtime-1": "./assets/features/world.js?v=leather-plate-1-open-road-2-repairs-2",
   "./assets/features/world.js": "./assets/features/world.js?v=leather-plate-1-open-road-2-repairs-2",
   "./assets/features/course-engine.js?v=programme-club-regroup-1": "./assets/features/course-engine.js?v=speed-pad-1-wings-in-view-2-dragon-horse-8-spin-along-2-repairs-6-hint-1-hill-1-film-1",
-  "./assets/features/course-guide.js?v=riding-foundation-1-formal-approach-resume-1-loon-lake-4": "./assets/features/course-guide.js?v=larkgate-1-dragon-horse-8",
+  "./assets/features/course-guide.js?v=riding-foundation-1-formal-approach-resume-1-loon-lake-4": "./assets/features/course-guide.js?v=larkgate-1-dragon-horse-8-her-size-1",
   "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=sun-and-air-6",
   "./assets/features/look-grade.js?v=b20261001b": "./assets/features/look-grade.js?v=natural-print-3",
   "./assets/features/bond-personality-emotes.js?v=physical-ride-1": "./assets/features/bond-personality-emotes.js?v=repairs-4-lamp-places-1",
@@ -883,7 +883,7 @@ import {createTackCollection,cutTackAhead} from './assets/tack-collection-models
 import {createSlices} from './assets/work-slices.mjs?v=1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=safe-chat-2-proud-wings-1-spin-along-1-feast5-repairs-4-portraits-1-arrival-1-keep-1-one-fit-1';
+import {FEATURES} from './assets/features/index.js?v=safe-chat-2-proud-wings-1-spin-along-1-feast5-repairs-4-portraits-1-arrival-1-keep-1-one-fit-1-turns-1';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -5616,6 +5616,19 @@ function undressRig(ent){   // take a horse's rigged body off again (to put its 
  worldRigCount=Math.max(0,worldRigCount-1); ent.rig=null; ent.drg=null; ent.rigTried=false; ent.rigStandIn=null;
 }
 function loadWorldHorseBreed(ent,breed){return ent.worldHorseLOD&&WORLD_HORSE_LOD?WORLD_HORSE_LOD.loadFull(breed):BREED_MODELS.load(breed);}
+/* While somebody plays, a horse of hers that comes into the field or the barn is put together out of sight, a step per
+   picture, and stands there when it is complete. `ent.rigReady` is that body, until dressWithRig puts it on. */
+const takesTurn=(opts,asset)=>!!opts.inTurn&&HORSE_ARRIVAL.settled&&!manualStepping&&!!asset.profile?.nativeBreed;
+function bodyInTurn(ent,parts,colors,opts,asset){
+ const owner=opts.mine&&myHorses.find(h=>h.id===opts.seed),request=beginWorldHorseLoad(ent,parts);
+ newBody(asset,()=>owner&&!owner.foal&&!owner.egg&&collectionPieces(owner),{rank:()=>1+tackFar(parts.group),alive:()=>ent.rigLoadRequest===request&&worldHorseCanDress(ent,parts)})
+  .then(inst=>{if(settleWorldHorseLoad(ent,request)&&inst){ent.rigReady=inst;dressWithRig(ent,parts,colors,opts);}else if(inst)disposeMountedRig(inst);})
+  .catch(e=>{if(settleWorldHorseLoad(ent,request)){ent.rigTried=true;ent.rigRetryAt=performance.now()+6000;}console.warn('Horse could not be put together',e);});
+}
+function hideOwnBody(parts,opts){
+ const keep=new Set(); if(parts.wings)parts.wings.forEach(w=>w.traverse(o=>keep.add(o))); if(parts.crest)parts.crest.traverse(o=>keep.add(o)); (opts.keep||[]).forEach(g=>{if(g)g.traverse(o=>keep.add(o));});
+ parts.group.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false;});
+}
 function resumeWorldHorseDress(ent,parts,colors,opts){if(WORLD_HORSE_LOD?.resumeFull(ent,parts,colors,opts))return;dressWithRig(ent,parts,colors,opts);}
 function dressWithRig(ent,parts,colors,opts){
  if(!worldHorseCanDress(ent,parts))return;
@@ -5623,7 +5636,9 @@ function dressWithRig(ent,parts,colors,opts){
  /* A horse wearing a borrowed body (below) changes into its own the moment its breed's model has arrived; while it
     has not, the download is asked for again every few seconds, so one failed fetch is not the old body for good. */
  if(ent.rigStandIn){
-  if(!ent.rigPending&&BREED_MODELS.get(ent.rigStandIn))undressRig(ent);
+  const own=!ent.rigPending&&BREED_MODELS.get(ent.rigStandIn);
+  if(own&&!ent.rigReady&&takesTurn(opts,own)){bodyInTurn(ent,parts,colors,opts,own);return;}   // it wears the borrowed one until then
+  if(own)undressRig(ent);
   else{ if(!ent.rigPending&&performance.now()>(ent.rigRetryAt||0)){const b=ent.rigStandIn,request=beginWorldHorseLoad(ent,parts);loadWorldHorseBreed(ent,b).then(()=>{if(settleWorldHorseLoad(ent,request))resumeWorldHorseDress(ent,parts,colors,opts);}).catch(()=>{if(settleWorldHorseLoad(ent,request))ent.rigRetryAt=performance.now()+6000;});} return; }
  }
  if(ent.rig){const owner=opts.mine&&myHorses.find(h=>h.id===opts.seed);if(owner)syncCollectionTack(ent.rig,parts.group,owner);return;}
@@ -5644,10 +5659,11 @@ function dressWithRig(ent,parts,colors,opts){
   if(!stand)return;
   asset=stand; ent.rigStandIn=breed;
  }
+ const ready=ent.rigReady;ent.rigReady=null;
+ if(!ready&&!ent.rigStandIn&&takesTurn(opts,asset)){hideOwnBody(parts,opts);bodyInTurn(ent,parts,colors,opts,asset);return;}
  ent.rigTried=true;
- const inst=instantiateArtistBreed(asset),sc=inst.scene,skin=inst.skin;
- const keep=new Set(); if(parts.wings)parts.wings.forEach(w=>w.traverse(o=>keep.add(o))); if(parts.crest)parts.crest.traverse(o=>keep.add(o)); (opts.keep||[]).forEach(g=>{if(g)g.traverse(o=>keep.add(o));});
- parts.group.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false;});
+ const inst=ready||instantiateArtistBreed(asset),sc=inst.scene,skin=inst.skin;
+ hideOwnBody(parts,opts);
  parts.group.add(sc);
  if(inst.profile.nativeBreed){
   // These opt-in rigs already contain their authored coat, hair, wings and (on
@@ -5656,10 +5672,11 @@ function dressWithRig(ent,parts,colors,opts){
   if(parts.horn)parts.horn.visible=false;
   if(parts.wings)for(const wing of parts.wings)wing.visible=false;
   if(parts.crest)parts.crest.visible=false;
-  ent.rig={...inst,phase:0,hair:null,saddle:null,bridle:null,parts,collectionDefaultTack:!!(opts.mine||opts.saddle),collectionBasicLocal:!!opts.basicLocalRiding,restQ:inst.bones.map(b=>b.quaternion.clone())};
+  ent.rig={...inst,phase:0,hair:null,saddle:null,bridle:null,parts,collectionDefaultTack:!!(opts.mine||opts.saddle),collectionBasicLocal:!!opts.basicLocalRiding,restQ:ready?inst.restQ:inst.bones.map(b=>b.quaternion.clone())};
   if(inst.profile.nativeKind==='horse')applyNativeRemoteMode(ent,{bareback:!!opts.bareback,wild:!!opts.wild||!opts.mine&&!opts.saddle});
   const owner=opts.mine&&myHorses.find(h=>h.id===opts.seed&&h.breed===breed);
-  rigCalibrate(ent.rig);initGameHero(THREE,ent.rig);configureArtistCustomization(ent.rig,owner||{...opts,breed,colors});worldRigCount++;
+  if(!ready){rigCalibrate(ent.rig);initGameHero(THREE,ent.rig);}
+  configureArtistCustomization(ent.rig,owner||{...opts,breed,colors});worldRigCount++;
   syncCollectionTack(ent.rig,parts.group,owner||{bareback:!!opts.bareback},opts.saddle&&!opts.mine?WORLD_RIDER_TACK:null);
   WORLD_HORSE_LOD?.fullReady(ent);
   return;
@@ -6356,14 +6373,19 @@ function riderSeat(){const bareback=RIG.profile?.nativeKind==='horse'&&(myHorses
  if(TACK.saddle&&TACK.saddle.userData.style==='western'){o.y-=WESTERN_SEAT.dy/scale;o.z+=WESTERN_SEAT.dz/scale;}   // tack-wardrobe: a Western seat sits deeper and a touch further back
  return o;}
 /* The next horse is put together out of sight, a few milliseconds between two pictures at a time: its movement, its hair,
-   and the tack it will wear. False when she has chosen yet another one meanwhile. */
-const betweenPictures=(steps,options)=>new Promise((done,fail)=>SLICES.add(steps,{...options,done:()=>done(true),dropped:()=>done(false),failed:fail}));
-function* readyHorse(inst,h){
+   and the tack it will wear (`wears` says what). Null when it is not wanted any more: she chose yet another one meanwhile. */
+function newBody(asset,wears,options){
+ let inst=null;const drop=()=>{if(inst)disposeMountedRig(inst);};
+ return new Promise((done,fail)=>SLICES.add(function*(){inst=instantiateArtistBreed(asset);yield;yield* readyHorse(inst,wears);}(),
+  {...options,done:()=>done(inst),dropped:()=>{drop();done(null);},failed:e=>{drop();fail(e);}}));
+}
+function* readyHorse(inst,wears){
  const later=[],place=new THREE.Group();place.add(inst.scene);
  try{
   inst.restQ=inst.bones.map(b=>b.quaternion.clone());rigCalibrate(inst);yield;
   initGameHero(THREE,inst,later);yield;while(later.length){later.shift()();yield;}
-  if(h&&inst.profile.nativeKind==='horse')try{yield* cutTackAhead({THREE,rig:inst,mount:place,designs:ridingVisualPieces(h,inst)});}catch(e){console.warn('Tack could not be cut ahead',e);}
+  const designs=inst.profile.nativeKind==='horse'&&wears?.(inst);
+  if(designs)try{yield* cutTackAhead({THREE,rig:inst,mount:place,designs});}catch(e){console.warn('Tack could not be cut ahead',e);}
  }finally{inst.scene.removeFromParent();}
 }
 async function requestPlayerBreed(breed){
@@ -6377,9 +6399,9 @@ async function requestPlayerBreed(breed){
   catch(error){if(attempt>=4||ticket!==breedRequest)throw error;console.warn('Horse files did not arrive, trying again',attempt,error);await new Promise(r=>setTimeout(r,attempt*900));}
  }
  if(ticket!==breedRequest)return;
- const inst=instantiateArtistBreed(asset),ahead=HORSE_ARRIVAL.settled&&!!inst.profile.nativeBreed;
  // Somebody is playing already. She keeps the horse she sits on until the next one stands there complete.
- if(ahead&&!await betweenPictures(readyHorse(inst,myHorses[rideIdx]),{rank:()=>0,alive:()=>ticket===breedRequest})){disposeMountedRig(inst);return;}
+ const ahead=HORSE_ARRIVAL.settled&&!!asset.profile.nativeBreed,inst=ahead?await newBody(asset,b=>myHorses[rideIdx]&&ridingVisualPieces(myHorses[rideIdx],b),{rank:()=>0,alive:()=>ticket===breedRequest}):instantiateArtistBreed(asset);
+ if(!inst)return;
  disposeCollectionTack(RIG);
  nativeRiderBridge?.dispose();nativeRiderBridge=null;
  if(RIG.scene?.parent)RIG.scene.parent.remove(RIG.scene);
@@ -8953,7 +8975,7 @@ function refreshBarn(row=planHorses({horses:myHorses,ride:rideIdx,pasture:0,stal
 function tickBarn(dt,t){
  for(const b of barnHorses){
   const horse=myHorses[b.idx];
-  if(horse){dressWithRig(b,b.parts,horse.colors,{breed:horse.breed,mine:true,foal:horse.foal,bareback:horse.bareback,horn:horse.horn,wings:horse.wings,coat:horse.coat,dragon:horse.dragon,tailCol:horse.tailCol,mark:horse.mark,markCol:horse.markCol,mark2:horse.mark2,seed:horse.id});tickRig(b,0,dt,t,0);}
+  if(horse){dressWithRig(b,b.parts,horse.colors,{inTurn:true,breed:horse.breed,mine:true,foal:horse.foal,bareback:horse.bareback,horn:horse.horn,wings:horse.wings,coat:horse.coat,dragon:horse.dragon,tailCol:horse.tailCol,mark:horse.mark,markCol:horse.markCol,mark2:horse.mark2,seed:horse.id});tickRig(b,0,dt,t,0);}
   b.phase+=dt*0.9;
   animateHorse(b.parts,b.phase,0.05,GAITS.walk,true,t,1);   // standing, head down now and then
  }
@@ -8975,7 +8997,7 @@ function rebuildAll(fresh=false){
  player.breathHold=false;player.breathing=false;
  const h=myHorses[rideIdx],saved=freshSave();
  if(h&&saved?.ridingHorseId!==h.id)syncSave(s=>{s.ridingHorseId=h.id;});
- const stays=!fresh&&player.mesh?.parent===scene&&stillLooks(player,h)&&riderStays(saved);
+ const herself=!fresh&&riderStays(saved),stays=herself&&player.mesh?.parent===scene&&stillLooks(player,h);
  if(!stays){
  if(player.mesh)scene.remove(player.mesh);
  player.parts=makeHorse({colors:h.colors,horn:h.horn,wings:h.wings,dragon:h.dragon,coat:h.coat,tack:h.tack||'#7a583a',bridle:true,seed:h.id||0,breed:h.breed});
@@ -8984,7 +9006,7 @@ function rebuildAll(fresh=false){
     WORLD x axis, so the slope pitch below turned into a sideways roll whenever you rode
     east or west. YXZ is the convention this code already assumes it is getting. */
  player.mesh.rotation.order='YXZ';
- player.rider=makeRider();player.riderKey=JSON.stringify(saved?.rider||{});
+ if(!herself){player.rider=makeRider();player.riderKey=JSON.stringify(saved?.rider||{});}   // on another horse she is still the same girl: attachTack seats her
  player.mesh.add(player.rider.g);
  player.mesh.scale.setScalar(horseScale(h));
  scene.add(player.mesh);
@@ -14484,7 +14506,7 @@ function tickWorld(stepSeconds){
   }
   animateHorse(a.parts,a.phase,resting?0.05:((a.wsp||1.2)>3.5?0.72:0.42),(a.wsp||1.2)>3.5?GAITS.gallop:GAITS.walk,true,t,a.graze,dt);
   {const hh=myHorses[a.idx]; const bd=hh&&BREEDS3.find(b=>b[0]===hh.breed);
-   dressWithRig(a,a.parts,hh&&hh.colors,{breed:hh?.breed,foal:hh?.foal,bareback:hh?.bareback,horn:hh?.horn,wings:hh?.wings,tailCol:hh&&hh.tailCol,coat:hh&&hh.coat,dragon:hh&&hh.dragon,mine:true,
+   dressWithRig(a,a.parts,hh&&hh.colors,{inTurn:true,breed:hh?.breed,foal:hh?.foal,bareback:hh?.bareback,horn:hh?.horn,wings:hh?.wings,tailCol:hh&&hh.tailCol,coat:hh&&hh.coat,dragon:hh&&hh.dragon,mine:true,
     mark:hh?.mark, markCol:hh?.markCol, mark2:hh?.mark2, seed:(hh&&hh.id)||0}); tickRig(a,resting?0:(a.wsp||1.2),dt,t,a.graze>0?1:0);
    const el=dragonElement(hh);                       // a dragon in the pasture breathes now and then
    if(el){ a.brT=(a.brT==null?3+Math.random()*9:a.brT)-dt;
