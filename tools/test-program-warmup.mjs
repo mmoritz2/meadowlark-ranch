@@ -31,3 +31,15 @@ test('hidden things, render targets and pictures still on their way are left alo
  while(w.renderer.upcoming.next());   // the renderer has started their programs
  late.version=1;clock+=1000;w.warmup.update({covered:true});assert.deepEqual(w.sent,['shared','late']);
 });
+test('a horse that is still out of sight goes first, and is there when the driver has finished it',async()=>{
+ const w=world();for(let i=0;i<3;i++)w.add({map:w.picture('old'+i)});clock+=10000;w.warmup.update();w.sent.length=0;
+ const horse=[],root={parent:null,visible:true,traverse(f){horse.forEach(f);}},piece=name=>{const o={isMesh:true,visible:true,parent:root,cullState:0,material:{visible:true,version:0,map:w.picture(name)},geometry:{attributes:{},morphAttributes:{}}};horse.push(o);return o;};
+ piece('coat');piece('mane');let there=false;const soon=w.warmup.soon(root).then(()=>{there=true;});
+ const frame=async()=>{clock+=17;w.warmup.update();const got=[];if(w.renderer.upcoming.milliseconds)for(let o;(o=w.renderer.upcoming.next());)got.push(o);for(const o of got)w.renderer.properties.get(o.material).currentProgram??={ready:false,isReady(){return this.ready;}};await null;await null;return got;};
+ const first=await frame();assert.ok(horse.every(o=>first.includes(o)));assert.ok(horse.includes(first[0]),'before all others');
+ for(let i=0;i<4;i++)await frame();assert.deepEqual(w.sent.filter(n=>!n.startsWith('old')),['coat','mane']);assert.equal(there,false,'the driver is not ready yet');
+ for(const o of horse)w.renderer.properties.get(o.material).currentProgram.ready=true;await frame();await soon;assert.equal(there,true);
+});
+test('nobody waits for ever for a program, not even when nothing is drawn',async()=>{
+ const w=world(),o={isMesh:true,parent:{},material:{visible:true},geometry:{}};let there=false;w.warmup.soon({traverse(f){f(o);}},20).then(()=>{there=true;});await new Promise(r=>setTimeout(r,60));assert.equal(there,true);
+});

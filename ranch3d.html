@@ -860,7 +860,7 @@ import {createWorldFinish} from './assets/world-rendering.js?v=sun-and-air-4';
 import {createWorldShadows} from './assets/world-shadows.js?v=sun-parts-6';
 import {createWorldAmbient} from './assets/world-ambient.js?v=clock-ambient-1';
 import {createRainStreaks} from './assets/rain-streaks.js?v=soft-rain-1';
-import {createProgramWarmup} from './assets/program-warmup.mjs?v=program-warmup-2';
+import {createProgramWarmup} from './assets/program-warmup.mjs?v=program-warmup-3';
 import {createLampLight} from './assets/lamp-light.mjs?v=lamp-light-1';
 import {butterflyWing,troutBody} from './assets/small-life.mjs?v=creatures-1';
 import {createWorldRenderBatches} from './assets/world-render-batches.mjs?v=world-render-batches-8';
@@ -5623,7 +5623,8 @@ function loadWorldHorseBreed(ent,breed){return ent.worldHorseLOD&&WORLD_HORSE_LO
 const takesTurn=(opts,asset)=>!!opts.inTurn&&HORSE_ARRIVAL.settled&&!manualStepping&&!!asset.profile?.nativeBreed;
 function bodyInTurn(ent,parts,colors,opts,asset){
  const owner=opts.mine&&myHorses.find(h=>h.id===opts.seed),request=beginWorldHorseLoad(ent,parts);
- newBody(asset,()=>owner&&!owner.foal&&!owner.egg&&collectionPieces(owner),{rank:()=>1+tackFar(parts.group),alive:()=>ent.rigLoadRequest===request&&worldHorseCanDress(ent,parts)})
+ let top=parts.group;while(top.parent)top=top.parent;   // a portrait has a small scene of its own, with other lamps
+ newBody(asset,()=>owner&&!owner.foal&&!owner.egg&&collectionPieces(owner),{here:top===scene,rank:()=>1+tackFar(parts.group),alive:()=>ent.rigLoadRequest===request&&worldHorseCanDress(ent,parts)})
   .then(inst=>{if(settleWorldHorseLoad(ent,request)&&inst){ent.rigReady=inst;dressWithRig(ent,parts,colors,opts);}else if(inst)disposeMountedRig(inst);})
   .catch(e=>{if(settleWorldHorseLoad(ent,request)){ent.rigTried=true;ent.rigRetryAt=performance.now()+6000;}console.warn('Horse could not be put together',e);});
 }
@@ -6375,11 +6376,11 @@ function riderSeat(){const bareback=RIG.profile?.nativeKind==='horse'&&(myHorses
  if(TACK.saddle&&TACK.saddle.userData.style==='western'){o.y-=WESTERN_SEAT.dy/scale;o.z+=WESTERN_SEAT.dz/scale;}   // tack-wardrobe: a Western seat sits deeper and a touch further back
  return o;}
 /* The next horse is put together out of sight, a few milliseconds between two pictures at a time: its movement, its hair,
-   and the tack it will wear (`wears` says what). Null when it is not wanted any more: she chose yet another one meanwhile. */
-function newBody(asset,wears,options){
+   and the tack it will wear (`wears` says what). Then the graphics driver gets its programs, before it is seen. Null when it is not wanted any more: she chose yet another one meanwhile. */
+function newBody(asset,wears,{here=true,...options}){
  let inst=null;const drop=()=>{if(inst)disposeMountedRig(inst);};
  return new Promise((done,fail)=>SLICES.add(function*(){inst=instantiateArtistBreed(asset);yield;yield* readyHorse(inst,wears);}(),
-  {...options,done:()=>done(inst),dropped:()=>{drop();done(null);},failed:e=>{drop();fail(e);}}));
+  {...options,done:()=>done(!here||manualStepping||!G.programWarmup?.soon?inst:G.programWarmup.soon(inst.scene).then(()=>inst)),dropped:()=>{drop();done(null);},failed:e=>{drop();fail(e);}}));
 }
 function* readyHorse(inst,wears){
  const later=[],place=new THREE.Group();place.add(inst.scene);
@@ -6390,6 +6391,21 @@ function* readyHorse(inst,wears){
   if(designs)try{yield* cutTackAhead({THREE,rig:inst,mount:place,designs});}catch(e){console.warn('Tack could not be cut ahead',e);}
  }finally{inst.scene.removeFromParent();}
 }
+/* The horse she will be shown on in a moment, the one behind the doors of the summoning stall, is put together already.
+   requestPlayerBreed takes it from here; `ready` says that there is nothing left to wait for. */
+let nextRide=null;
+function readyNextRide(h,rank){
+ dropNextRide();if(!h||!HORSE_ARRIVAL.settled)return null;
+ const me=nextRide={id:h.id,asset:null,ready:false,wanted:true,body:null};
+ me.body=(async()=>{
+  try{
+   me.asset=await BREED_MODELS.load(h.breed||'bay');
+   return me.wanted&&me.asset.profile.nativeBreed?await newBody(me.asset,b=>withBasicRidingTack(h,collectionPieces(h)),{rank,alive:()=>me.wanted}):null;
+  }catch(e){console.warn('The next horse is not ready ahead',e);return null;}finally{me.ready=true;}
+ })();
+ return me;
+}
+function dropNextRide(){const me=nextRide;nextRide=null;if(me){me.wanted=false;me.body.then(inst=>{if(inst)disposeMountedRig(inst);});}}
 async function requestPlayerBreed(breed){
  const ticket=++breedRequest;HORSE_ARRIVAL.begin(ticket);RIG.requestedBreed=breed;RIG.loadingBreed=true;
  window.GameLoading?.stage('Loading your horse…');
@@ -6402,8 +6418,11 @@ async function requestPlayerBreed(breed){
  }
  if(ticket!==breedRequest)return;
  // Somebody is playing already. She keeps the horse she sits on until the next one stands there complete.
- const ahead=HORSE_ARRIVAL.settled&&!!asset.profile.nativeBreed,inst=ahead?await newBody(asset,b=>myHorses[rideIdx]&&ridingVisualPieces(myHorses[rideIdx],b),{rank:()=>0,alive:()=>ticket===breedRequest}):instantiateArtistBreed(asset);
+ const ahead=HORSE_ARRIVAL.settled&&!!asset.profile.nativeBreed,waits=nextRide?.asset===asset?nextRide:null;let inst=null;
+ if(waits){nextRide=null;inst=await waits.body;}
+ if(!inst)inst=ahead?await newBody(asset,b=>myHorses[rideIdx]&&ridingVisualPieces(myHorses[rideIdx],b),{rank:()=>0,alive:()=>ticket===breedRequest}):instantiateArtistBreed(asset);
  if(!inst)return;
+ if(ahead&&ticket!==breedRequest){disposeMountedRig(inst);return;}
  disposeCollectionTack(RIG);
  nativeRiderBridge?.dispose();nativeRiderBridge=null;
  if(RIG.scene?.parent)RIG.scene.parent.remove(RIG.scene);
@@ -12613,6 +12632,8 @@ function startSummon(tier){
  SUMMON.on=true; SUMMON.t=0; SUMMON.tier=tier; SUMMON.rar=rar; SUMMON.breed=br;
  SUMMON.horseId=newId; SUMMON.step=-1; SUMMON.shown='Common'; SUMMON.cam=true; SUMMON.done=false;
  SUMMON.home={x:player.pos.x,z:player.pos.z,h:player.heading,ride:rideIdx};
+ /* While the light climbs, the horse behind the doors is put together; they open when it is there (tickSummon). */
+ SUMMON.held=0;SUMMON.next=readyNextRide(freshSave()?.horses?.find(h=>h.id===newId),()=>SUMMON.held?0:1);
  document.body.classList.add('summoning');
  $('sfxRar').style.opacity=0; $('sfxName').style.opacity=0; $('sfxBreed').style.opacity=0;
  /* stand the rider at the stall mouth, facing out, so the horse walks toward the camera */
@@ -12634,9 +12655,11 @@ function startSummon(tier){
    you actually rolled, so the moment it stops IS the answer — which is why it is allowed
    to take its time getting there. */
 const SUM_STEPS=[{at:1.5},{at:2.7},{at:3.9},{at:5.1},{at:6.3}];
+const summonOpensAt=()=>SUM_STEPS[Math.max(0,Math.min(SUMMON_ORDER.indexOf(SUMMON.rar),4))].at+1.15;
 function tickSummon(dt){
  if(!SUMMON.on)return;
- SUMMON.t+=dt;
+ if(SUMMON.next&&!SUMMON.next.ready&&SUMMON.t+dt>=summonOpensAt()&&SUMMON.held<8)SUMMON.held+=dt;   // the light goes on, the doors wait for the horse
+ else SUMMON.t+=dt;
  const T=SUMMON.t, rarIdx=SUMMON_ORDER.indexOf(SUMMON.rar);
  /* how far the light has climbed */
  let step=-1;
@@ -12648,13 +12671,13 @@ function tickSummon(dt){
  /* the glow, pulsing harder the higher it has climbed */
  const lit=Math.max(0,step);            // step is -1 before the first rung: never light it negatively
  if(SUMMON.glow){
-  const pulse=0.55+0.45*Math.sin(T*(5+lit*2.2));
+  const pulse=0.55+0.45*Math.sin((T+SUMMON.held)*(5+lit*2.2));
   const amp=Math.max(0,Math.min(1,0.10+lit*0.20));
   SUMMON.glow.material.color.copy(col);
   SUMMON.glow.material.opacity=climbing?amp*pulse:(1-open)*0.9+open*0.15;
  }
  if(SUMMON.light){ SUMMON.light.color.copy(col);
-  SUMMON.light.intensity=Math.max(0,climbing?(1.2+lit*3.4)*(0.6+0.4*Math.sin(T*7)):26*(1-open)+3); }
+  SUMMON.light.intensity=Math.max(0,climbing?(1.2+lit*3.4)*(0.6+0.4*Math.sin((T+SUMMON.held)*7)):26*(1-open)+3); }
  /* the doors */
  if(SUMMON.doorL){ const a=open*1.42;
   SUMMON.doorL.rotation.y=a; SUMMON.doorR.rotation.y=-a; }
@@ -12671,6 +12694,8 @@ function tickSummon(dt){
   nm.textContent=(sv.horses[idx]&&sv.horses[idx].name)||'';
   bd.textContent=SUMMON.breed[1];
  }
+ /* Out of the doors comes the horse that answered, not the one she sat on before: unseen until its own body is on. */
+ if(SUMMON.mounted&&player.mesh)player.mesh.visible=T>OPEN_AT+2.6||RIG.ready&&RIG.attachedTo===player.mesh&&RIG.modelKey===BREED_MODELS.resolve(SUMMON.breed[0]);
  if(T>OPEN_AT+0.55&&T<OPEN_AT+2.0){                       // out through the doors
   const w=(T-(OPEN_AT+0.55))/1.45;
   const px=SUMMON.door.x+SUMMON.face.x*w*2.6, pz=SUMMON.door.z+SUMMON.face.z*w*2.6;
@@ -12686,7 +12711,7 @@ function tickSummon(dt){
   SUMMON.done=true;
   if(player.mesh)player.mesh.visible=true;
   document.body.classList.remove('summoning');
-  SUMMON.on=false; SUMMON.cam=false; SUMMON.mounted=false; SUMMON.reared=false;
+  SUMMON.on=false; SUMMON.cam=false; SUMMON.mounted=false; SUMMON.reared=false; SUMMON.next=null; dropNextRide();
   if(SUMMON.glow)SUMMON.glow.material.opacity=0;
   if(SUMMON.light)SUMMON.light.intensity=0;
   if(SUMMON.doorL){SUMMON.doorL.rotation.y=0;SUMMON.doorR.rotation.y=0;}
