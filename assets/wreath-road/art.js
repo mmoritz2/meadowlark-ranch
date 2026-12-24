@@ -215,7 +215,7 @@ export function shadeHay(p){p.grid(3,12,(q,w)=>{const a=w*TAU;p.at([Math.cos(a)*
 let shared=null;
 export function loadArt(T){
  if(shared)return shared;
- const at=f=>new URL('./'+f,import.meta.url).href+'?v=wreath-road-1',get=(f,srgb)=>new T.TextureLoader().loadAsync(at(f)).then(t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;});
+ const at=f=>new URL('./'+f,import.meta.url).href+'?v=wreath-road-2',get=(f,srgb)=>new T.TextureLoader().loadAsync(at(f)).then(t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;});
  return shared=Promise.all([get('feast-colour.webp',true),get('feast-relief.webp',false)]).then(([colour,relief])=>({colour,relief}));
 }
 
@@ -257,7 +257,7 @@ export function createFeastMaterials(T,{colour,relief}){
   totalEmissiveRadiance+=diffuseColor.rgb*uWarm*(1.-vSurf.y*.35)*lamp*fl*1.75*step(vSurf.z,.01)*uDark;
   totalEmissiveRadiance+=diffuseColor.rgb*vSurf.z*fl;
  }`);};
-  m.customProgramCacheKey=()=>'wreath-road-1-'+(swing?'s':'')+(instanced?'i':'')+(lamps?'l':'')+self;return m;
+  m.customProgramCacheKey=()=>'wreath-road-2-'+(swing?'s':'')+(instanced?'i':'')+(lamps?'l':'')+self;return m;
  }
  const SWING_IF=s=>s?SWING:'';
  const standing=make({swing:false,instanced:true,self:'post'}),hanging=make({swing:true,instanced:true});

@@ -12,7 +12,7 @@ const courseSource=readFileSync(new URL('../assets/features/course-engine.js',im
 const personality=new Function(core.slice(core.indexOf('const PERS={'),core.indexOf('/* ---- seasons,',core.indexOf('const PERS={')))+'return {PERS,persMul};')();
 const fill=new Function(bondSource.slice(bondSource.indexOf('const PERS_DEFAULT='),bondSource.indexOf('const BOND_LEVELS='))+'return {PERS_DEFAULT,PERS_FILL};')();
 for(const [id,row]of Object.entries(fill.PERS_FILL))Object.assign(personality.PERS[id],row);
-const bondGain=new Function('PERS',core.slice(core.indexOf('function bondGain('),core.indexOf('\n',core.indexOf('function bondGain(')))+'return bondGain;')(personality.PERS);
+const bondGain=new Function('PERS','careBond',core.slice(core.indexOf('function bondGain('),core.indexOf('\n',core.indexOf('function bondGain(')))+'return bondGain;')(personality.PERS,()=>0);
 const bondLevel=h=>Math.min(5,Math.max(0,Math.floor((h.bond||0)/20)));
 const diffs=[{label:'Novice',lvlAdd:0,rewMul:.7},{label:'Open',lvlAdd:0,rewMul:1},{label:'Elite',lvlAdd:2,rewMul:1.5}];
 const keys=['speed','stamina','jump','accel','agility'],horse=(id,extra={})=>({id,name:'Same name',breed:'bay-sporthorse',level:5,bond:35,pers:'challenging',stats:Object.fromEntries(keys.map(k=>[k,3])),sxp:{},gear:{},...extra});

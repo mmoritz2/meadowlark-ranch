@@ -97,6 +97,7 @@ export function install(G){
  const breedMod=h=>BREED_RIDE_MODS[(h&&h.breed)||'']||{};
  function eventOk(ev,h){
   h=h||ridden(); if(!h)return {ok:false,missing:[]};
+  if(G.storyHelp?.allows?.(ev))return {ok:true,missing:[]};   // a helping hand in the story: every horse may start this one ride
   const lvl=h.level||1, missing=[];
   if(lvl<ev.lvl)missing.push(['level',ev.lvl,lvl]);
   if(ev.req){ const stats=G.xp.effStats(h); for(const k in ev.req){const have=stats[k]||0; if(have<ev.req[k])missing.push([k,ev.req[k],have]);} }
@@ -399,7 +400,7 @@ export function install(G){
    S.lineMesh=new THREE.InstancedMesh(disc,lineMat,24); S.lineMesh.count=0; G.scene.add(S.lineMesh); }
   c.payMul=diff.rewMul; c.rb={acc:1,lineOff:0,refusals:0,diff:diff.k,par:c.par};
   const total=c.jumps.length*S.laps;
-  if(!ev.rush)toast((ev.xc?'🌲 ':ev.race?'🏁 ':'🏇 ')+diff.icon+' '+diff.label+' · '+fmtT(S.timeAllowed)+' allowed'+(S.laps>1?' · '+S.laps+' laps':'')+(ev.line?' · stay on the line':'')+' · '+total+' to go');
+  if(!ev.rush)toast((ev.xc?'🌲 ':ev.race?'🏁 ':'🏇 ')+diff.icon+' '+diff.label+(G.storyHelp?.longer?.(ev)?'':' · '+fmtT(S.timeAllowed)+' allowed')+(S.laps>1?' · '+S.laps+' laps':'')+(ev.line?' · stay on the line':'')+' · '+total+' to go');
  });
 
  /* ---------------------------------------------------------------- course tick --------- */

@@ -23,6 +23,14 @@ test('lights survive a broken save, a longer road and another year',()=>{
 test('a post can be reached at a trot, for long enough to press a button',()=>{
  const rec=R.sanitizeWreaths(null,S),posts=[[3.2,0,0]];for(const v of [2,4.5,7]){let t=0;for(let z=-30;z<30;z+=v/60)if(R.postInReach({x:0,z,heading:0},posts,rec,'home'))t+=1/60;assert(t>1.7,`${v} m/s gives ${t}`);}
  assert.equal(R.postInReach({x:0,z:-20,heading:0},posts,rec,'home'),null);assert.equal(R.postInReach({x:0,z:-8.5,heading:Math.PI},posts,rec,'home'),null);});
+test('coming back: the feast says once where it stands',()=>{
+ const rec=R.sanitizeWreaths(null,S);assert.equal(R.welcome(rec,S,2026),'hint');rec.told=2026;assert.equal(R.welcome(rec,S,2026),'none');assert.equal(R.welcome(rec,S,2027),'hint');
+ R.hang(rec,S,S[0].id,0,2026);assert.equal(R.welcome(rec,S,2026),'some');
+ for(let i=1;i<S[0].posts.length;i++)R.hang(rec,S,S[0].id,i,2026);assert.equal(R.welcome(rec,S,2026),'next');
+ for(const q of S)q.posts.forEach((_,i)=>R.hang(rec,S,q.id,i,2026));assert.equal(R.welcome(rec,S,2026),'herd');
+ R.herdHome(rec,S,2026);assert.equal(R.welcome(rec,S,2026),null);assert.equal(R.welcome(rec,S,2027),'again');rec.told=2027;assert.equal(R.welcome(rec,S,2027),null);
+ R.takeDown(rec,S);assert.equal(R.welcome(rec,S,2027),'none');
+});
 test('the hint goes on along the road',()=>{const rec=R.sanitizeWreaths(null,S);assert.equal(R.nextPost({x:0,z:0},S[0].posts,rec,'home'),0);rec.lit.home=3;assert.equal(R.nextPost({x:14,z:0},S[0].posts,rec,'home'),2);rec.lit.home=63;assert.equal(R.nextPost({x:14,z:0},S[0].posts,rec,'home'),null);
  assert(Math.abs(R.arrow({x:0,z:0,heading:0},[0,10]).turn)<1e-9);assert(R.arrow({x:0,z:0,heading:0},[5,5]).turn>0);});
 test('posts stand beside the road, on alternating sides, on good ground only',()=>{

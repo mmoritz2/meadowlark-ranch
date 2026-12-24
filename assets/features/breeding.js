@@ -622,7 +622,7 @@ export function install(G){
   if(what==='go'){ui.confirm=val||'c';refreshUI();return;}
   if(what==='back'){ui.confirm=null;refreshUI();return;}
   if(what==='confirm'){startPairing(ui.confirm||'c');return;}
-  if(what==='hurry'){hurry();return;}
+  if(what==='hurry'){const br=(G.save.fresh()||{}).breeding;G.askGems(br?hurryCost(br):0,'Meeting the foal right away',hurry);return;}
   if(what==='collect'){checkBirth();return;}
   if(what==='open'){const d=$('dlg');if(d)d.style.display='none';ui.tab='breed';G.ui.open('breedPanel');return;}
   if(what==='tab'){ui.tab=val;refreshUI();return;}

@@ -150,7 +150,7 @@ const code=s=>Buffer.from(JSON.stringify(s)).toString('base64');
    const rich=JSON.parse(JSON.stringify(richRanch(kinds))),seen=new Set(),sort=h=>JSON.stringify([!!h.variant,!!h.coatLabel,!!h.coat,!!h.wild,!!h.acc,!!h.fx]);rich.horses=rich.horses.filter((h,i)=>i<94||!seen.has(sort(h))&&seen.add(sort(h)));
    await step(P,'the tables',async()=>{                                                // what the node test takes for the game is the game
     const file=path.join(__dirname,'fixtures/safe-chat/ranch-kinds.json');if(process.env.QA_WRITE)fs.writeFileSync(file,list(live).replaceAll('],"','],\n"')+'\n');
-    const kept=JSON.parse(fs.readFileSync(file,'utf8')),now=JSON.parse(list(live)),other=Object.keys({...kept,...now}).filter(k=>k!=='season'&&JSON.stringify(kept[k]?.slice().sort())!==JSON.stringify(now[k]?.slice().sort()));
+    const kept=JSON.parse(fs.readFileSync(file,'utf8')),now=JSON.parse(list(live)),same=l=>JSON.stringify(l?.map(x=>x[0]==='gt'?'gt':x).sort()),other=Object.keys({...kept,...now}).filter(k=>k!=='season'&&same(kept[k])!==same(now[k]));      // the trials "gt" have another name in every season
     check(!other.length&&Object.values(live).every(v=>Object.keys(v).length),'The '+Object.keys(live).length+' tables of the node test are the ones of the running game (else: QA_WRITE=1)',other);
    });
    await step(P,'a ranch full of words',async()=>{                                     // every text and every place in it is an attempt; every breed is real

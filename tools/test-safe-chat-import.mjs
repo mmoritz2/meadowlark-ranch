@@ -11,6 +11,11 @@ import {richRanch,KINDS as TABLES} from './fixtures/safe-chat/rich-ranch.mjs';
 import {saveWrites,literal} from './fixtures/safe-chat/save-writes.mjs';
 import * as WR from '../assets/wreath-road/rules.mjs';
 import {PLAN} from '../assets/wreath-road/road.mjs';
+import {keepDates,streakToday,turnWeek,takeWage} from '../assets/kept-dates.mjs';
+import {turnRow,rowAt,seasonAt,firstToday,DAY} from '../assets/season-calendar.mjs';
+import {LEVELS,TITLES,giveGifts} from '../assets/features/level-gifts.js';
+import {putAway,putBack} from '../assets/features/ranch-shed.js';
+import {countTry} from '../assets/features/story-help.js';
 
 const code=s=>btoa(unescape(encodeURIComponent(JSON.stringify(s)))),copy=v=>JSON.parse(JSON.stringify(v));
 const game={words:wordBook(['Bay Sporthorse','Moonpetal','Saddle','Leaping Trail Saddle of Speed']),titles:['Trail hand'],codes:['MEADOWLARK'],kinds:TABLES,food:k=>k==='carrot',
@@ -49,7 +54,7 @@ for(const x of [...ATTEMPTS,'Call me 06 1234 5678','<img src=x onerror=alert(1)>
   'stats-progression.js':['save bit','save win','save t'],'course-engine.js':['save t'],'world-quarters.js':['save im','save position','save t'],'ranch.js':['save position'],'club-rides.js':['save mode','save regroup'],
   'club-herd.js':['save status','save roster'],'club-post-relay.js':['save status','save roster','save firstId','save clubPostRelay'],
   'ranch3d.html':['save dir','save g','save mode','save ring','save style','save t','save timer','save uniforms','save wy','save x','save z','horse approachCache','horse disposed','horse guidanceCache','horse heading','horse innerHTML','horse parts','horse penned','horse pos','horse roundupAvoidSide','horse roundupBlocked','horse roundupSpeed','horse sharedTarget','horse style'],
-  'events2-disciplines.js':['horse _ev2'],'events2-ladder.js':['horse _ev2','horse cd'],'events-pvp.js':['horse cd','horse g'],'feast.js':['save k','save at','save l'],'season-hunts.js':['horse built','horse geo','horse items','horse live','horse mat'],'world.js':['horse parts','horse tz'],
+  'season-quests.js':['save house.me','save house.riders'],'tack-wardrobe.js':['save rider.rider','save rider.badge'],'rescue-rides.js':['save rescueRide','horse heading','horse pos','horse label','horse parts'],'events2-disciplines.js':['horse _ev2'],'events2-ladder.js':['horse _ev2','horse cd'],'events-pvp.js':['horse cd','horse g'],'feast.js':['save k','save at','save l'],'season-hunts.js':['horse begun','horse built','horse geo','horse items','horse live','horse mat'],'world.js':['horse parts','horse tz'],
   'story-quests.js':['away','bolt','flipT','group','heading','navigation','navigationSafe','side','sized','tag','x','z'].map(k=>'horse '+k)};
  const not=(file,at)=>(NOT_THE_SAVE[file.split('/').pop()]||[]).some(k=>at===k||at.startsWith(k+'.')),social=new Set([...SOCIAL_KEYS,...DEVICE_KEYS,'inbox','safeNames','_outside','ww']);
  const inside=r=>{while(r&&!r.places&&r.of)r=r.of.find(x=>x.places||x.of);return r;};
@@ -97,8 +102,8 @@ const rich=copy(richRanch());
   'come:house','come|house|photo','talk/photo/wave','snap:Luna524','snap:Luna388','come:S12','come-2026-12-14','house_01','come house','Come','COME','trail 06','wave12345'];
  const NUMBERS=['0612345678','06-1234-5678','061|234|567|89','call_06-1234-5678','061234','5678','123456','06123:45678','12345-67890','2061-23-45','S0612345','n0612345',612345678,61234567,6123456,612345,61234,6123,-612345678,612345.678,0.612345678,6.12345678e20];
  const LISTS=[['come','house'],['talk','photo'],['061234','5678'],[612345678],[6,1,2,3,4,5,6,7,8],[[6,1],[2,3]],{come:1,house:1},{'061234':1,'5678':1},{come:{photo:1}}];
- /* Never drawn, and too exact for three digits: the number of a horse, a place on the map, a moment. */
- const EXACT=/(^|\.)(id|sire|dam|nextId|a|b|active|adoptedHorseId|ridingHorseId|companion|whistleHorse|x|z|ry)$|^\.wreathRoad\.lit\.\w+$/;
+ /* Never drawn, and too exact for three digits: the number of a horse, a place on the map, a day, what was taken as one bit each. */
+ const EXACT=/(^|\.)(id|sire|dam|nextId|a|b|active|adoptedHorseId|ridingHorseId|companion|whistleHorse|x|z|ry)$|^\.wreathRoad\.lit\.\w+$|^\.passRows\.\w+\.[cg]$|^\.kept\.cal\.[\d-]+\.c$|^\.giftDays\.[\w-]+\.\d+$/;
  const leaves=(v,at='',out=[])=>{if(v&&typeof v==='object')for(const k of Object.keys(v)){if(!Array.isArray(v))out.push([at+'.'+k,k,true]);leaves(v[k],at+'.'+k,out);}else out.push([at,v]);return out;};
  /* The same place in another horse, or further down a list, is the same place. */
  const told=l=>l[0].replace(/\.\d+(?=\.|$)/g,'.#')+'='+l[1]+(l[2]?'=key':'');
@@ -119,7 +124,7 @@ const rich=copy(richRanch());
    /* An id of ours, but of another table. It may stand here only when what stood here is of the same table. */
    for(const [kind,x] of Object.entries(first)){if(how!=='value'&&!/^(emote|building|daily|call|region|breed|coat|wear|item|season|stat|event)$/.test(kind))continue;const got=plant(x,how);if(!got)continue;
     for(const l of leaves(got))if(l[1]===x&&!had.has(told(l))){const at=l[0];const old=how==='value'?[real]:how==='key'?[path.at(-1)]:real;
-     assert.ok(old.some(o=>o===x||kindsWith(o).includes(kind)||kindsWith(o).some(k=>TABLES[k].has(x)))||/^horses\.\d\.(coatHow|wild)$|^tack\.\d\.name$/.test(path.join('.'))||/ames?(\.\d)?$/.test(at)&&(isPublicName(x,'horse')||isPublicName(x,'ranch')),fail(x,how,at));}}
+     assert.ok(old.some(o=>o===x||kind==='season'&&/^(bloom|sun|ember|frost)-20\d\d$/.test(o)||kindsWith(o).includes(kind)||kindsWith(o).some(k=>TABLES[k].has(x)))||/^horses\.\d\.(coatHow|wild)$|^tack\.\d\.name$/.test(path.join('.'))||/ames?(\.\d)?$/.test(at)&&(isPublicName(x,'horse')||isPublicName(x,'ranch')),fail(x,how,at));}}
    for(const x of [...NUMBERS,...LISTS]){const got=plant(x,how);if(!got)continue;
     for(const l of leaves(got)){const [at,v]=l;if(had.has(told(l)))continue;
      const digits=String(v).replace(/e\+?\d+$/,'').replace(/[^0-9]/g,'').replace(/^0+|0+$/g,'');
@@ -143,11 +148,30 @@ const rich=copy(richRanch());
  assert.deepEqual(Object.keys(r.gifts).sort(),[...WR.GIFTS].sort());for(const w of [r,WR.sanitizeWreaths(null,roads)]){const {ranch:got,left}=shapeRanch({horses:[{name:'Bramble'}],wreathRoad:w},TABLES);assert.deepEqual([got.wreathRoad,left],[w,[]]);}
  assert.deepEqual(shapeRanch({horses:[{name:'Bramble'}],wreathRoad:{lit:{home:612345678,come:1},done:{home:6123},gifts:{photo:1,bell:'come'},wear:{bell:'call'},herd:{year:612,times:612345678},told:'come'}},TABLES).ranch.wreathRoad,{lit:{},done:{},gifts:{},wear:{},herd:{times:99}});
 }
+/* Nor is a row, a day, a week or a season lost: the game's own rules write the save, over a year with the clock going back now and then, and it comes in as it is. */
+{
+ const own=v=>v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0'),monday=t=>{const d=new Date(t);d.setDate(d.getDate()-(d.getDay()+6)%7);return own(d);},month=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1);};
+ const pay=w=>({c:w.sp*2,g:w.events,k:1,label:''}),t0=rowAt(Date.now()).start-160*DAY+DAY/2,s={horses:[{...copy(rich.horses[0]),lvGift:undefined,title:undefined,level:50}],decor:copy(rich.decor),lbClaims:{},story:{}};
+ for(let i=0;i<150;i++){
+  const t=t0+(i%23===22?i-40:i)*DAY,D=new Date(t).toDateString(),W=monday(t);
+  keepDates(s,{day:D,week:W,iso:'2026-'+(1+i%50),month:month(t)});turnRow(s,t,i%2);turnWeek(s,W,pay);streakToday(s,t);firstToday(s,'gift',null,t);firstToday(s,'post-'+[...TABLES.house.keys()][i%4],null,t);if(i%9===0)takeWage(s,pay);
+  s.pass.pts+=60;if(i%2)s.pass.claims[i%30]=1;s.wk.sp+=10;s.wk.lastDay=D;s.dq={date:D,prog:{},claimed:{},paid:1};s.shoes={date:D,got:[1]};s.bounty={key:D,done:[D+'#1']};s.weekly={week:W,rib:{},times:{},gold:{}};s.sp={week:W,pts:20};s.lbClaims.sp_0=1;s.cal={m:month(t),i:i%28,day:D,claimed:{0:1}};s.keyWeek='2026-'+(1+i%50);s.doors={tackroom:W};s.side={active:{},done:{[[...TABLES.sideQuest.keys()][0]]:W},n:1};s.photoComp=s.turtleDate=s.pkgDate=D;s.mk={gemx:{d:D,n:1}};s.tw={kitWeek:W};s.roundup={week:W,delivered:1};s.brw={wk:'2026-'+(1+i%50),n:3};s.lad={wk:{week:W,times:{},gold:{},score:{}},rib:{total:9,byEv:{},week:W,wkTotal:2}};
+ }
+ giveGifts(s);putAway(s,new Set([s.decor[0].id]));putBack(s,new Set(s.decorShed.slice(0,9).map(d=>d.id)));const [ch,label]=[...TABLES.mission.keys()][20].split('|');countTry(s.story,{ch,label});
+ assert.ok(Object.keys(s.passRows).length>3&&Object.keys(s.wks).length>3&&Object.keys(s.kept).length>17&&Object.keys(s.streaks).length>40&&s.wkOwed.length&&s.decorShed.length>40,'the game really wrote them');
+ const {ranch:got,left}=shapeRanch(s,TABLES),name=d=>Number(d.id.slice(1));assert.deepEqual(left,[]);
+ for(const k of ['pass','passRows','seasonLog','tokens','wk','wkLast','wks','wkOwed','wkPaid','streaks','kept','story'])assert.deepEqual(got[k],copy(s[k]),k);
+ for(const [what,days] of Object.entries(s.giftDays))assert.deepEqual(got.giftDays[what],[...days].sort((a,b)=>a-b),what);
+ for(const k of ['decor','decorShed'])assert.deepEqual(got[k].map(({id,...d})=>d),s[k].map(({id,...d})=>d),k);assert.equal(new Set([...got.decor,...got.decorShed].map(name)).size,rich.decor.length,'every piece keeps a number of its own');
+ assert.deepEqual(Object.keys(got.horses[0].lvGift),LEVELS.map(String));for(const title of [...Object.keys(TITLES),'none'])assert.equal(shapeRanch({horses:[{name:'Bramble',title}]},TABLES).ranch.horses[0].title,title);
+ const Y=seasonAt(Date.now()).key;assert.deepEqual(shapeRanch({horses:[{name:'Bramble',title:'come',stand:'house',lvGift:{35:612345678,36:1}}],seasonSeen:Y,booksClosed:{[Y]:1,'come-2026':1,'frost-6123':1},giftDays:{gift:[20261223,6123,61234567,20261399],come:[20261223]},streaks:{61234567:1},kept:{come:{x:1},'doors.come':{x:1},dq:{come:{}}},passRows:{S1:{c:612345678912,due:'come'}}},TABLES).ranch,
+  {horses:[{id:1,name:'Bramble',breed:[...TABLES.breed.keys()][0],colors:{body:'#765035',mane:'#221b16'},lvGift:{}}],seasonSeen:Y,booksClosed:{[Y]:1},giftDays:{gift:[20261223]},streaks:{},kept:{dq:{}},passRows:{S1:{}},nextId:2,coins:0,gems:0});
+}
 /* Rows the game writes once a week, a day, a season or an event come in once, and no more of them than the game keeps: a column of numbers is a telephone number too. */
 {
- const E=[...TABLES.event.keys()],K=[...TABLES.season.keys()],N=[6,12,34,56,78,90,12,34,56,78],got=shapeRanch({horses:[{name:'Bramble'}],photoHist:N.map(place=>({week:'2026-3',place,theme:'Weekly theme'})),lbLast:{week:'2026-3',prizes:N.map(place=>({ev:E[0],place})).concat({ev:E[1],place:3})},
+ const E=[...TABLES.event.keys()],K=[...TABLES.season.keys()],N=[6,12,34,56,78,90,12,34,56,78],got=shapeRanch({horses:[{name:'Bramble'}],photoHist:N.map(place=>({week:'2026-3',place,theme:'Weekly theme'})),lbLast:{week:'2026-3',prizes:N.map(place=>({week:'2026-3',ev:E[0],place})).concat({week:'2026-3',ev:E[1],place:3},{week:'2026-2',ev:E[0],place:5})},
   seasonLog:N.map(pts=>({key:K[1],pts})),earn:{d:'Tue Dec 22 2026',t:5,hist:N.map(t=>({d:'Tue Dec 22 2026',t}))}},TABLES).ranch;
- assert.deepEqual([got.photoHist.map(r=>r.place),got.lbLast.prizes.map(r=>r.place),got.seasonLog.map(r=>r.pts),got.earn.hist.map(r=>r.t)],[[6],[6,3],[6],[6]]);
+ assert.deepEqual([got.photoHist.map(r=>r.place),got.lbLast.prizes.map(r=>r.place),got.seasonLog.map(r=>r.pts),got.earn.hist.map(r=>r.t)],[[6],[6,3,5],[6],[6]]);
  assert.equal(shapeRanch({horses:[{name:'Bramble'}],photoHist:N.map((place,i)=>({week:'2026-'+(i+1),place,theme:'Weekly theme'}))},TABLES).ranch.photoHist.length,8);
 }
 /* The name of a saddle is put together again from the saddle, and its age-old name stays. A design she paid for stays with its account. */
@@ -161,7 +185,7 @@ for(const from of [{horses:[{name:'Bramble'}]},{v:2,horses:[{name:'x',id:'come',
  assert.equal(new Set(got.horses.map(h=>h.id)).size,got.horses.length);assert.ok(got.nextId>Math.max(...got.horses.map(h=>h.id)));assert.deepEqual([got.coins,got.gems],[0,0]);assert.ok(!got.breeding&&!got.foalq);
 }
 /* Sound, picture and keys stay as they are on this device: a letter for every key would be a place for a message. */
-{const from=ranch({keymap:{gallop:'c',jump:'a',brake:'l'},a11y:{textScale:2},muted:true,quality:'come'}),got=cleanImport(from,{here:{...here,keymap:{gallop:'g'},muted:false},game});assert.deepEqual([got.keymap,got.a11y,got.muted,got.quality],[{gallop:'g'},undefined,false,undefined]);assert.deepEqual(cleanImport(from,{here,own:true,game}).keymap,from.keymap,'her own ranch brings them along');}
+{const from=ranch({keymap:{gallop:'c',jump:'a',brake:'l'},a11y:{textScale:2},muted:true,quality:'come',south:true}),got=cleanImport(from,{here:{...here,keymap:{gallop:'g'},muted:false},game});assert.deepEqual([got.keymap,got.a11y,got.muted,got.quality,got.south],[{gallop:'g'},undefined,false,undefined,undefined]);assert.deepEqual(cleanImport(from,{here,own:true,game}).keymap,from.keymap,'her own ranch brings them along');}
 /* A saddle keeps its horse, whatever its number was called, and the number says nothing. */
 {
  const from=ranch({tack:[{id:'come-to-club-mr-evil-1',slot:'saddle',rarity:'Rare',name:'Leaping Trail Saddle of Speed'},{id:'mxzs69wax9l1',slot:'pad',rarity:'Rare',name:'Pad'}],horses:[horse('Bramble',{gear:{saddle:'come-to-club-mr-evil-1',pad:'mxzs69wax9l1'}}),horse('Honey',{id:2,gear:{pad:'mxzs69wax9l1'}})],decor:[{id:'come-to-me',t:'lantern',x:1,z:2,ry:0}]});

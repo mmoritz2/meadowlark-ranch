@@ -9,7 +9,7 @@ const gain=core.match(/^function bondGain\(h,x,kind\).*$/m)?.[0];assert(gain,'Ac
 function fixture({pers='relaxed',bond=20,earned=0,date=new Date().toDateString()}={}){
  const horse={id:'horse-one',name:'Clover',pers,bond,bondDay:{date,n:earned}},other={id:'horse-two',name:'Juniper',pers:'relaxed',bond:10,bondDay:null},live=[structuredClone(horse),structuredClone(other)],toasts=[];
  let saved={horses:[horse,other]},writes=0,index=0;const G={horse:{myHorses:live,rideIdx:()=>index,ridden:()=>live[index]},save:{sync(fn){const draft=structuredClone(saved);fn(draft);saved=draft;writes++;}}};
- const ctx=vm.createContext({G,PERS:{},toast:v=>toasts.push(v)});vm.runInContext(constants+identity+'\n'+gain+'\nG.horse.bondGain=bondGain;\n'+helpers+'\nfunction rideTick(dt){'+consumer+'}\nfunction accumulated(){return rideAcc;}',ctx);
+ const ctx=vm.createContext({G,PERS:{},careBond:()=>0,toast:v=>toasts.push(v)});vm.runInContext(constants+identity+'\n'+gain+'\nG.horse.bondGain=bondGain;\n'+helpers+'\nfunction rideTick(dt){'+consumer+'}\nfunction accumulated(){return rideAcc;}',ctx);
  return {G,ctx,live,toasts,get saved(){return saved;},set saved(v){saved=v;},get writes(){return writes;},select:i=>{index=i;},tick:(travel,dt=.1)=>{G.horse.frameTravel=travel;ctx.rideTick(dt);},acc:()=>ctx.accumulated()};
 }
 function physical({mountId='horse-one',distance=1,onFoot=false,flying=false,vehicle=false,locked=false,grounded=true}={}){
