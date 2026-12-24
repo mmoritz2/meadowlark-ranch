@@ -52,7 +52,7 @@ await test('the last flight: whatever a child presses, she meets the herd',async
    if(u.asked){t=-1;press(u.asked.mode==='hold'?c.e(-1)||true:(Math.floor(f.time*2)%2===0));f.keys.up=f.keys.down=false;f.keys.turn=0;return;}
    if(!flying&&!d.run?.flying){press(false);return;}t=Math.max(0,t)+1/30;press(!!c.e(t)&&!(said.has(WORDS.back.land[1])&&(land+=1/30)>4));f.keys.up=!!c.up?.(t)&&!said.has(WORDS.back.land[1]);f.keys.down=!!c.down?.(t,k);f.keys.turn=c.turn?.(t)||0;went=Math.max(went,Math.hypot(f.P.pos.x-STALL.x,f.P.pos.z-STALL.z));});
   assert.equal(D().trouble,'');console.log('    '+who+': '+air.toFixed(0)+' s in the air, up to '+top.toFixed(0)+' m, '+downs+' landing'+(downs>1?'s':'')+', at most '+went.toFixed(0)+' m from the old stall, down at '+spot.x.toFixed(0)+' '+spot.z.toFixed(0)+', '+free(spot.x,spot.z).toFixed(0)+' m from the next wall');
-  if(!c.turn){assert.ok(Math.hypot(spot.x-GREEN.x,spot.z-GREEN.z)<30,who+' comes down on the green');assert.ok(free(spot.x,spot.z)>2.2,who+' lands clear of every wall');}
+  if(!c.turn)assert.ok(Math.hypot(spot.x-GREEN.x,spot.z-GREEN.z)<30,who+' comes down on the green');assert.ok(free(spot.x,spot.z)>2.2,who+' lands clear of every wall');
   assert.ok(done,who+': it comes to an end');assert.ok(said.has(WORDS.back.room[1])&&said.has(WORDS.back.land[1]),who+': they make room for one more');assert.ok(top>17,who+' flies high');if(!c.down)assert.equal(downs,1);else assert.ok(said.has(WORDS.back.more[1])&&downs>1);assert.ok(went<330,who);assert.ok(air>26&&air<150,who+' '+air);}
 });
 await test('after every chapter: a page that says where it goes on, one touch to go there, or a feather that shows the way',async()=>{
