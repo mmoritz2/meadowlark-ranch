@@ -11,6 +11,7 @@ import {mergeGeometries} from './vendor/three/examples/jsm/utils/BufferGeometryU
 import {createDeferredLoad} from './deferred-load.js';
 import {applySaplingSnowShader} from './sapling-snow.mjs?v=nursery-snow-1';
 import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-2';
+import {markBranchPieces} from './branch-pieces.mjs?v=branch-pieces-1';
 
 export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=8,getRanchName=()=> 'Meadowlark Ranch',deferModels=false}) {
  const T=THREE,loader=new T.TextureLoader(),textures=new Map(),templates=new Map(),scans=new Map(),ghosts=new Map();
@@ -464,7 +465,9 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
     const first=id==='flower_gazania'?(root.children.find(o=>/_e_LOD0$/.test(o.name))||root.children[0]):root.children[0];if(first){root.updateMatrixWorld(true);const one=new T.Group(),clone=first.clone(true);clone.applyMatrix4(first.parent.matrixWorld);one.add(clone);root=one;}
    }
    root.traverse(o=>{if(o.isMesh){o.geometry.userData.builderScan=true;o.castShadow=true;o.receiveShadow=true;for(const m of(Array.isArray(o.material)?o.material:[o.material])){m.envMapIntensity=.65;for(const map of[m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.aoMap])if(map)map.anisotropy=Math.min(8,anisotropy);}}});
-   if(/tree_small|sapling/.test(id)){const mats=new Set();root.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))mats.add(m);});for(const m of mats)seeThroughMaterial(m,/leaves|twig/i.test(m.name)?patchSeeThrough:patchSeeThroughWood);}
+   if(/tree_small|sapling/.test(id)){const mats=new Set(),wood=[];root.traverse(o=>{if(o.isMesh){for(const m of [].concat(o.material))mats.add(m);if(!/leaves|twig/i.test(o.material.name))wood.push(o);}});
+    for(const m of mats)seeThroughMaterial(m,...(/leaves|twig/i.test(m.name)?[patchSeeThrough]:[patchSeeThroughWood,/branches/.test(m.name)?{thin:true}:{limbs:true}]));
+    wood.forEach((o,i)=>setTimeout(()=>markBranchPieces(T,o.geometry,{trunk:!/branches/.test(o.material.name)}),90*(i+1)));}
    scans.set(id,root);state.models.push(id);
   }catch(e){state.errors.push(id+': '+e.message);}
  })).then(()=>{state.loaded=true;const old=[...templates.values()];templates.clear();
