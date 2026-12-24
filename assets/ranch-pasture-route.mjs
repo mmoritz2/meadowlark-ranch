@@ -36,8 +36,12 @@ function ROUTE_SEGMENTS(){return RANCH_PASTURE_ROUTE.slice(1).map((b,i)=>{const 
 // Only random planting/rocks use this reservation, after their placement draws.
 // No fixed prop or collision is removed by this helper. The conservative shoulder
 // contains the complete curved road (including its maximum spline deviation).
+// The open meadow in the crook of the road stays free as well: at the winter feast the
+// wild herd eats there (assets/wreath-road/road.mjs, HAY).
+const inHayMeadow=(x,z)=>{const t=Math.max(0,Math.min(1,((x+13)*3+z+47)/75));return Math.hypot(x+13-22.5*t,z+47-7.5*t)<8.5;};
 export function ranchPastureReserved(x,z,radius=0){
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
+ if(inHayMeadow(x,z))return true;
  const pad=Number.isFinite(radius)?Math.max(0,radius):0;
  if(x>=RANCH_GRANDSTAND.x-4.4-pad&&x<=RANCH_GRANDSTAND.x+1.6+pad&&Math.abs(z-RANCH_GRANDSTAND.z)<=7.2+pad)return true;
  const limit=(3.6+pad)**2;
