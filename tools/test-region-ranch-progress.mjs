@@ -44,7 +44,7 @@ const storyLevel=actualFunction(story,'ranchLevelOf');
 const corePoints=[actualFunction(core,'decorPts'),actualFunction(core,'ranchPts'),actualFunction(core,'ranchLevel')].join('\n');
 const regionRules=section(world,' const REGION_META={','\n /* Jumping events are laid');
 const champSource=section(pvp,' const CHAMP_VENUES=',' /* --- showmanship')+actualFunction(pvp,'champVenue')+actualFunction(pvp,'champQualified');
-function fixture({save={},index=1,progress=0,authority=true,land=true,season={n:0,day:8,def:{}}}={}){
+function fixture({save={},index=1,progress=0,authority=true,land=true,season={n:0,def:{},row:{n:0,day:8}}}={}){
  const state=copy({story:{idx:index,prog:progress},decor:[],builderBonus:0,ribbons:{},ribbonGold:{},...save});
  const {catalog,levels}=catalogue(),missions=actualStory(),refs=missions.slice(),trace={writes:0,pass:[],toasts:[],refresh:0,authoritative:0};
  const T={DECOR_CAT:catalog,RANCH_LEVELS:levels,REGIONS:[{name:'🏜️ Coyote Canyon',x:-220,z:130,r:120},{name:'🌾 Barleyfold Farms',x:215,z:-105,r:90},{name:'💦 Hollowpeak Falls',x:-150,z:-232,r:26},{name:'🏔️ Hollowpeak Heights',x:-160,z:-210,r:120}],EVENTS3:vm.runInNewContext(section(core,'const EVENTS3=[','/* Every route is surveyed')+'\nEVENTS3')};
@@ -159,11 +159,11 @@ test('permanent unlock history stays open below present requirements and retains
  f.P.ensureUnlocks();assert.deepEqual(f.state.unlocked,{coyote:12345,hollowpeak:34567,falls:45678});assert.deepEqual(f.trace.pass,[]);
 });
 test('seasonal rotation and explicit open weeks still open temporarily without minting permanent access',()=>{
- for(const season of [{n:0,day:1,def:{}},{n:1,day:20,def:{openRegion:'coyote'}},{n:1,day:20,def:{openRegions:['coyote']}}]){
+ for(const season of [{n:0,def:{},row:{n:0,day:1}},{n:1,def:{openRegion:'coyote'},row:{n:1,day:20}},{n:1,def:{openRegions:['coyote']},row:{n:1,day:20}}]){
   const f=fixture({season});assert.equal(f.open('coyote'),true);assert.equal(f.P.ruleTrue(f.region('coyote'),f.state),false);
   f.P.ensureUnlocks();assert.equal(f.state.unlocked.coyote,undefined);assert.deepEqual(f.trace.pass,[]);
  }
- const f=fixture({season:{n:0,day:8,def:{}}});assert.equal(f.open('coyote'),false);
+ const f=fixture({season:{n:0,def:{},row:{n:0,day:8}}});assert.equal(f.open('coyote'),false);
 });
 test('earned permanent unlock is recorded once with the original discovery reward, never ribbons',()=>{
  const f=fixture({save:{unlocked:{barleyfold:123}}});f.at('Earn 15 ribbons of any kind');

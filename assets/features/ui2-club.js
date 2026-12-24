@@ -1044,7 +1044,7 @@ b.c3-sec,div.c3-sec{display:flex!important;align-items:center;gap:var(--sp-2,8px
     const btn=row.querySelector('[data-fx^="ranch:place:"]');
     const t=(btn.dataset.fx||'').split(':')[2];
     const c=DC[t]||{};
-    const pr=priceOf(c), pts=ptsOf(c);
+    const kept=G.ranchShed?.count(t)||0, pr=kept?{v:0,cur:'coin',lbl:'free · '+kept+' in the shed'}:priceOf(c), pts=ptsOf(c);
     /* the author's own words for the set and the season, lifted out of the grey tail text */
     let setLbl='',seasonLbl='';
     try{
@@ -1185,7 +1185,7 @@ b.c3-sec,div.c3-sec{display:flex!important;align-items:center;gap:var(--sp-2,8px
 
    const R=G.ranchSys||{}, b=R.build||{};
    const c=b.type?(DC[b.type]||{}):null;
-   const pr=c?priceOf(c):null, pts=c?ptsOf(c):0;
+   const kept=c&&!b.moving&&G.ranchShed?.count(b.type), pr=c?kept?{v:0,cur:'coin',lbl:'free · from the shed'}:priceOf(c):null, pts=c&&!kept?ptsOf(c):0;
    let toNext=null;
    try{const s=fresh(), LV=T.RANCH_LEVELS||[], L=R.ranchLevel?R.ranchLevel(s):1, nx=LV[L];
     if(nx)toNext=Math.max(0,nx-(R.ranchPts?R.ranchPts(s):0));}catch(e){}
@@ -1217,7 +1217,8 @@ b.c3-sec,div.c3-sec{display:flex!important;align-items:center;gap:var(--sp-2,8px
     try{
      const id2=session.stack.pop(); if(!id2)return;
      const o=((G.ranchSys&&G.ranchSys.decorObjs)||[]).find(x=>x&&x.d&&x.d.id===id2);
-     if(o&&G.ranchSys.removeDecor){G.ranchSys.removeDecor(o);session.n=Math.max(0,session.n-1);}
+     if(o&&G.ranchShed?.giveBack(o)){session.n=Math.max(0,session.n-1);}
+     else if(o&&G.ranchSys.removeDecor){G.ranchSys.removeDecor(o);session.n=Math.max(0,session.n-1);}
      hudBudget();
     }catch(e){}});
    row2.appendChild(st); row2.appendChild(bg);
@@ -1265,7 +1266,7 @@ b.c3-sec,div.c3-sec{display:flex!important;align-items:center;gap:var(--sp-2,8px
   });
  }catch(e){}
  try{
-  G.on&&G.on('decorPlaced',(d,c)=>{try{session.n++;session.pts+=ptsOf(c);if(d&&d.id)session.stack.push(d.id);hudBudget();}catch(e){}});
+  G.on&&G.on('decorPlaced',(d,c,kept)=>{try{session.n++;if(!kept)session.pts+=ptsOf(c);if(d&&d.id)session.stack.push(d.id);hudBudget();}catch(e){}});
   G.on&&G.on('decorRemoved',(d)=>{try{const i=session.stack.indexOf(d&&d.id);if(i>=0)session.stack.splice(i,1);hudBudget();}catch(e){}});
  }catch(e){}
 
