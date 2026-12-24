@@ -5,7 +5,7 @@
  * surface leans, how far a dot is from the edge of its scale, and a tone of its own for every scale. Horn, plates and
  * skin are worked out here, so they stay sharp however near the camera comes. */
 import {FIRE_PARS,fireTerm,fireUniforms} from './dragon-breath.js?v=dragon-horse-8';
-import {TEAR_PARS,TEAR_SIDE,TEAR_VERTEX,WING_TEARS,tearShadow,wingTears} from './wing-tears.js?v=dragon-horse-8';
+import {TEAR_PARS,TEAR_SIDE,TEAR_VERTEX,WING_TEARS,tearShadow,wingTears} from './wing-tears.js?v=dragon-horse-9';
 const NOISE=`float dhH(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float dhN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(dhH(i),dhH(i+vec3(1,0,0)),f.x),mix(dhH(i+vec3(0,1,0)),dhH(i+vec3(1,1,0)),f.x),f.y),mix(mix(dhH(i+vec3(0,0,1)),dhH(i+vec3(1,0,1)),f.x),mix(dhH(i+vec3(0,1,1)),dhH(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
