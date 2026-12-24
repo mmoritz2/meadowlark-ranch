@@ -3,6 +3,7 @@ import {loadUndergrowthModels} from './undergrowth-models.js?v=individual-underg
 import {coverBiome,coverHash,coverShape,selectCover,UNDERGROWTH_TIERS} from './undergrowth-layout.mjs?v=dry-foothills-1';
 import {treeImpostor,enableOpaqueFoliageCoverage,patchFoliageCoverage,patchSeasonalFoliage} from './tree-impostors.js?v=canopy-lighting-1';
 import {alpineSnowAt} from './falls-landscape.js?v=hollowpeak-cascades-1-connected-landforms-1';
+import {patchSeeThrough} from './see-through.mjs?v=see-through-1';
 
 export function installUndergrowth(G,{flowerShrubs=[],staticShrubs=[]}={}){
  staticShrubs=staticShrubs.filter(root=>!['cold','dry'].includes(coverBiome(root.position.x,root.position.z,alpineSnowAt(root.position.x,root.position.z))));
@@ -76,7 +77,7 @@ export function installUndergrowth(G,{flowerShrubs=[],staticShrubs=[]}={}){
     enableOpaqueFoliageCoverage(T,mat);
     for(const key of['map','normalMap','roughnessMap','metalnessMap'])if(mat[key])mat[key].anisotropy=Math.min(8,G.renderer.capabilities.getMaxAnisotropy());
     mat.onBeforeCompile=(sh,renderer)=>{patchSeasonalFoliage(sh,true);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-     vec3 coverUp=normalize(mat3(viewMatrix)*vec3(0.,1.,0.));normal=normalize(mix(normal,coverUp,.32));`);patchFoliageCoverage(sh,renderer);};mat.customProgramCacheKey=()=> 'individual-plant-lighting-1';
+     vec3 coverUp=normalize(mat3(viewMatrix)*vec3(0.,1.,0.));normal=normalize(mix(normal,coverUp,.32));`);patchSeeThrough(sh);patchFoliageCoverage(sh,renderer);};mat.customProgramCacheKey=()=> 'individual-plant-lighting-see-through-1';
     patch(mat,true,model.id);patch(card.mat,false,model.id);
     const near=new T.InstancedMesh(model.geo,mat,Math.ceil(480000/model.triangles)),far=new T.InstancedMesh(card.geo,card.mat,state.records.filter(r=>r.index===i).length+maxLocal);
     if(model.kind==='woody'){const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:mat.map,alphaTest:mat.alphaTest,side:T.DoubleSide});patch(depth,true,model.id+'-depth');near.customDepthMaterial=depth;}
