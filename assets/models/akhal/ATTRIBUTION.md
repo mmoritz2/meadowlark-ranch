@@ -30,6 +30,23 @@ The maker does not endorse this game. The model's page carries the label **"Gene
 Nothing here comes from the horse by WildMesh 3D (CC BY-NC 4.0) that the other horses use: no mesh, skeleton, weights,
 layout, picture, eye, movement or tack.
 
+## The proud horse: Friesian black and pearl grey
+
+Files: `akhal-proud.glb`, `proud-black.webp`, `proud-white.webp`. Made by `tools/akhal/proud.py` from `akhal.glb`, so the
+credit, the licence and the note "Generated with AI" above belong to these files too.
+
+| Part | Comes from |
+| --- | --- |
+| Body shape, skeleton, skin weights | the model above, reshaped by us (`tools/akhal/proud_shape.py`): heavier and rounder, shorter back, stronger legs, high arched neck, head 6 % bigger and turned in; the joints moved with it |
+| Coat colours | ours, painted from nothing by `tools/akhal/proud_coat.py`; from the model's picture only the light and dark of the single hairs and the places of nostril and mouth holes, never its colours |
+| Relief of the coat | the model above, folds and veins made much weaker |
+| Mane, forelock, tail, feathers and the picture of their strands | ours, drawn from nothing by `tools/akhal/hair.py` |
+| Eyes, eyelashes, tongue | as in the table above |
+| Movements | those of `akhal.glb`, moved to the new places of the joints; their origin is the table above |
+| Swing of the hair | ours (`assets/akhal-proud.js`); light on the hair: the game's own `assets/horse-hair-surface.js` |
+
+No part of the shape, the hair or the coats was taken from the proud horses the game had before (WildMesh 3D, CC BY-NC 4.0).
+
 ## Not certain
 
 The label "Generated with AI" means that the maker used an AI tool. Which one, and whether its terms add anything to the
