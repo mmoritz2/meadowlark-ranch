@@ -24,6 +24,12 @@ test('a dragon with the body of a horse wears all but mane and tail; no horse an
  for(const slot of slots)assert.equal(!!unfit({breed:'verdant',dragon:true},slot),!horseShaped||slot==='mane'||slot==='tail',slot);
  assert.equal(unfit(null,'neck'),'');assert.equal(unfit({breed:'not-in-any-list'},'neck'),'');
 });
-test('buying asks the same rule as the shelf',()=>{
- assert.match(src,/const no=def\.boutique&&unfit\(h,def\.slot\)/);assert.match(read('assets/features/boutique.js'),/G\.mastery\.unfit\(G\.horse\.ridden\(\),i\.slot\)/);
+test('buying asks the same rule as the shelf, for the older pieces too',()=>{
+ const available=new Function('G','T','breedRow',body+src.match(/ function accAvailable\(s,h,def\)\{.*\n/)[0]+'return accAvailable;')({horse:{breedModels:{profile}},time:{seasonNow:()=>({def:{id:'frost'}})}},{SEASONS:[]},k=>rows[k]);
+ const old={slot:'neck',c:200},tail={slot:'tail',c:150},drake={slot:'mask',g:8,dragon:true},rug={slot:'blanket',c:480,boutique:true},bow={slot:'tail',c:220,boutique:true};
+ for(const breed of ['black-dragon-native','european-dragon'])for(const def of [old,tail,rug,bow])assert.equal(available({},{breed},def).ok,false,breed);
+ assert.deepEqual(available({},{breed:'stormdrake',dragon:true},drake),{ok:false,why:'it needs a dragon with the body of a horse'});
+ if(profile('verdant').dragonLook){const h={breed:'verdant',dragon:true};assert.deepEqual([old,tail,drake,rug,bow].map(d=>available({},h,d).ok),[true,true,true,true,false]);}
+ for(const breed of ['bay-western','bay'])for(const def of [old,tail,rug,bow])assert.equal(available({},{breed},def).ok,true);assert.equal(available({},{breed:'bay'},drake).ok,false);
+assert.match(read('assets/features/boutique.js'),/G\.mastery\.unfit\(G\.horse\.ridden\(\),i\.slot\)/);
 });
