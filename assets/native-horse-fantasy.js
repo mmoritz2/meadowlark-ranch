@@ -2,7 +2,7 @@ import {createEquineFantasyCoat,createEquineWingLibrary,EQUINE_FANTASY_APPEARANC
 import {createUnicornHorn} from './unicorn-horn.js?v=creatures-1';
 import {createEmberFriesian} from './ember-friesian.js?v=ember-friesian-1';
 import {paintFantasyCoat,dressFantasyHair,FANTASY_PAINT} from './fantasy-coat-paint.js?v=creatures-1';
-import {createDragonHorse} from './dragon-horse.js?v=dragon-horse-6';
+import {createDragonHorse} from './dragon-horse.js?v=dragon-horse-7';
 import {createClubPrizeHorse,CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=club-prize-horses-1';
 import {createWingMotion} from './wing-motion.mjs?v=bird-wings-3';
 

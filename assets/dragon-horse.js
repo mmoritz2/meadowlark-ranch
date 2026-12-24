@@ -5,10 +5,11 @@
  * ONE SWITCH, in dragon-horse-switch.js: with it off, or ?olddragon=1 in the address, these dragons wear the creators'
  * lizard bodies again. The other ten dragons always do. */
 import {patientFetch} from './patient-fetch.mjs?v=1';
-import {HORSE_SHAPED_DRAGONS,HORSE_SHAPED_DRAGONS_ON,DRAGON_HORSE_KEYS} from './dragon-horse-switch.js?v=dragon-horse-6';
+import {HORSE_SHAPED_DRAGONS,HORSE_SHAPED_DRAGONS_ON,DRAGON_HORSE_KEYS} from './dragon-horse-switch.js?v=dragon-horse-7';
 export {HORSE_SHAPED_DRAGONS,DRAGON_HORSE_KEYS};
-import {createDragonHide,DRAGON_HORSE_PALETTES} from './dragon-horse-skin.js?v=dragon-horse-6';
-import {buildLeatherWings} from './leather-wings.js?v=dragon-horse-6';
+import {createDragonHide,DRAGON_HORSE_PALETTES} from './dragon-horse-skin.js?v=dragon-horse-7';
+import {buildLeatherWings} from './leather-wings.js?v=dragon-horse-7';
+import {tearParts} from './wing-tears.js?v=dragon-horse-7';
 let state=null;
 export const dragonHorseCatalog=()=>!HORSE_SHAPED_DRAGONS_ON?Promise.resolve(null):patientFetch(new URL('./models/dragon-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
 /** Told once by the breed library: the horse they are built on and the catalogue of their own parts. */
@@ -19,7 +20,7 @@ export function dragonHorseProfile(key,row,variant){
  return {...base,id:key,name:row?.[1]||variant.name,label:row?.[1]||variant.name,family:'dragon',nativeKind:'horse',nativeDragon:false,nativeRoster:true,nativeRosterAlias:false,
   nativeRosterAppearance:{},nativeRosterColors:null,nativeSourceSeat:c.sourceSeat,nativeNeutralCoatFile:null,
   nativeVariant:{...base.nativeVariant,id:'dragon-horse',file:c.file,sha256:c.sha256,byteLength:c.byteLength,meshes:c.meshes,coat:{},sourceSeat:c.sourceSeat,groom:null,tackAttachment:null},
-  nativeLook:{version:'dragon-horse-6',carriage:bearing(key,c.carriage),skin:c.skin,finish:{}},
+  nativeLook:{version:'dragon-horse-7',carriage:bearing(key,c.carriage),skin:c.skin,finish:{}},
   dragonLook:{key,parts:['all',...c.dragons[key]],catalog:c},dragonVariant:{...variant,model:'horse-shaped'},dragonBaseModel:'horse-shaped',dragonDefaultColors:row?{body:row[5],mane:row[6]}:null,
   tackFit:{browDrop:.10,crown:1.075},                                                  // the bridle lies round the horns: browband under their bony roots, crownpiece behind them
   nativeFlySpeedMps:20,nativeSoftLanding:true,nativeBreath:c.breath,coat:variant.theme,
@@ -86,7 +87,7 @@ export function createDragonHorse({THREE,inst}={}){
  const saddles=[];inst.scene.traverse(o=>{if(o.isSkinnedMesh&&/Saddle/.test(o.material?.name||''))saddles.push(o);});const seen=o=>{for(let p=o;p;p=p.parent){if(!p.visible)return false;if(p===inst.scene)break;}return true;};
  // A saddle from the shop is a model of its own beside the horse. It can be changed at any time, so look again now and then.
  let shop=null,shopAge=9;const saddled=dt=>{if((shopAge+=dt)>.5){shopAge=0;let top=inst.scene;while(top.parent&&!top.parent.isScene)top=top.parent;shop=top.getObjectByName('Collection saddle')||null;}for(let p=shop;p;p=p.parent)if(!p.visible)return saddles.some(seen);return !!shop||saddles.some(seen);};
- const wings=buildLeatherWings(THREE,{material:hide.wing,chart:c.armChart}),mount=wings.group;mount.name='NativeFantasyWings';mount.matrixAutoUpdate=false;mount.matrix.copy(carrier(c.wing.bone,c.wing.from));bone(c.wing.bone).add(mount);
+ const wings=buildLeatherWings(THREE,{material:hide.wing,chart:c.armChart}),mount=wings.group,torn=tearParts(THREE,wings.pair,{tears:hide.sail.dhTear.value,material:hide.torn,shadow:hide.shadow});torn.follow();mount.name='NativeFantasyWings';mount.matrixAutoUpdate=false;mount.matrix.copy(carrier(c.wing.bone,c.wing.from));bone(c.wing.bone).add(mount);
  {const m=carrier(c.breath.bone,c.breath.from),o=new THREE.Vector3(...c.breath.origin),t=new THREE.Vector3(...c.breath.direction).multiplyScalar(.2).add(o).applyMatrix4(m);o.applyMatrix4(m);inst.nativeBreath={bone:bone(c.breath.bone),origin:o,direction:t.sub(o).normalize()};}
  // How far the camera is, asked of the picture itself: no list of cameras to keep.
  const eye=new THREE.Vector3(),here=new THREE.Vector3();let distance=0;skin.onBeforeRender=(renderer,scene,camera)=>{distance=eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(here.setFromMatrixPosition(skin.matrixWorld));};
@@ -119,14 +120,14 @@ export function createDragonHorse({THREE,inst}={}){
    aloft=dt>0?ease(aloft,flying&&!(landing&&high<1.6)?1:0,dt,3.2):aloft;if(aloft<.001&&!flying)aloft=0;legs?.update(aloft*aloft*(3-2*aloft),time,Math.sin(beat*6.2832)*amp);
    // While it breathes the jaw drops and the nose comes up, so that the fire leaves between the teeth and not into the grass.
    gape=dt>0?ease(gape,heat>.55?1:0,dt,heat>.55?13:5):gape;if(gape<.002)gape=0;head?.update(gape,time,calm*turn,calm*nod);
-   const far=distance>34,middle=distance>13;if((far?'simple':'full')!==level){level=far?'simple':'full';armour.geometry=parts.armour[level];}wings.use(distance>55?'far':middle?'middle':'near');
+   const far=distance>34,middle=distance>13;if((far?'simple':'full')!==level){level=far?'simple':'full';armour.geometry=parts.armour[level];}wings.use(distance>55?'far':middle?'middle':'near');torn.follow();
    // Shut wings breathe a little; far away nobody can see it.
    rest+=dt;const still=openness<.01,breath=still?.006+.006*Math.sin(time*1.15):0;if(!still||rest>(far?1:.05)){rest=0;Object.assign(pose,{open:openness+breath,beat,amp,glide,flare,ride,leg,near,own,time});wings.update(pose);}
    // Shut in a twelfth of a second, open again a little slower; now and then twice.
    blink-=dt;if(blink<-.24)blink=Math.random()<.18?.12:2.2+Math.random()*4.6;const b=-blink;
    const u=hide.uniforms;u.dhBlink.value=b<=0?0:b<.08?b/.08:b<.11?1:Math.max(0,1-(b-.11)/.13);u.dhTime.value=time%600;u.dhHeat.value=heat;u.dhFold.value=1-Math.min(1,openness*1.6);
   },
-  dispose(){if(disposed)return;disposed=true;wings.dispose();armour.removeFromParent();skin.onBeforeRender=()=>{};hide.dispose();},
+  dispose(){if(disposed)return;disposed=true;torn.dispose();wings.dispose();armour.removeFromParent();skin.onBeforeRender=()=>{};hide.dispose();},
  };
  controller.update(0,{});inst.nativeCanFly=true;return controller;
 }
