@@ -216,7 +216,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       if(id==='pine_tree_01'&&/twig/.test(mat.name))mat.color.setRGB(1.7,2.1,1.5);
       mat.userData.hasCanopyShade=!!canopyShade&&/leaves/.test(mat.name);
       configureMaterial(mat,/leaves|twig/.test(mat.name));
-      if(/tree|sapling|broadleaf/.test(id)&&!/dead_tree/.test(id)&&!/leaves|twig/.test(mat.name))seeThroughMaterial(mat,patchSeeThroughWood);
+      if(/tree|sapling|broadleaf/.test(id)&&!/dead_tree/.test(id)&&!/leaves|twig/.test(mat.name))seeThroughMaterial(mat,patchSeeThroughWood,{thin:/branches/.test(mat.name)});
       if(id==='pine_tree_01'&&mat.name==='pine_tree_01_twig'){
         applyPineSprayCutout(mat);applyPineSprayCutout(mat.userData.scanDepth);
       }

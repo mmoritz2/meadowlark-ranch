@@ -4,17 +4,17 @@ import {readFileSync} from 'node:fs';
 import {SEE_THROUGH,seeThroughOpen,leafLetsGo,seeThroughUniforms,aimSeeThrough,seeThroughState,patchSeeThrough,patchSeeThroughWood,seeThroughMaterial,createFigureJoints} from '../assets/see-through.mjs';
 
 // A horse seven metres ahead of the eye, 1.4 m right and 0.4 m below the middle of the picture.
-const window_=(over={})=>({at:[1.4,-.4,7,1],size:[1.3,1.4,5.6,6.7],eye:[0,0,0,3.4],...over});
+const window_=(over={})=>({at:[1.4,-.4,7,1],size:[1.3,1.4,7.1,8.6],eye:[0,0,0,3.4],...over});
 const onLine=(s,f)=>[s.at[0]*f,s.at[1]*f,s.at[2]*f];
 
 test('a leaf on the line to the animal lets go, whatever its number',()=>{
  const s=window_();
- for(const f of[.2,.4,.6,.75])for(const own of[0,.3,.7,1])assert.ok(leafLetsGo(seeThroughOpen(...onLine(s,f),s),own),`${f} ${own}`);
+ for(const f of[.2,.4,.6,.8,1])for(const own of[0,.3,.7,1])assert.ok(leafLetsGo(seeThroughOpen(...onLine(s,f),s),own),`${f} ${own}`);
 });
-test('leaves beside, at and beyond the animal stay',()=>{
+test('leaves beside and beyond the animal stay',()=>{
  const s=window_(),stays=(x,y,z)=>assert.equal(leafLetsGo(seeThroughOpen(x,y,z,s),0),false,`${x} ${y} ${z}`);
  stays(1.4+1.3*2,-.4,5.2);stays(1.4,-.4+1.4*2,5.2);stays(-3.5,0,4.2);
- for(const f of[.97,1,1.1,2,30])stays(...onLine(s,f));
+ for(const f of[1.25,1.5,2,30])stays(...onLine(s,f));
  stays(1.4,-.4,-6);
 });
 test('the window has no rim: it closes little by little',()=>{
@@ -89,7 +89,7 @@ test('a material keeps its own hook and gets a key of its own',()=>{
 
 test('every tree system draws with this one module, and its shadow pass never does',()=>{
  const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
- const users=['assets/world-photoscans.js','assets/tree-impostors.js','assets/world-art.js','assets/features/world-flora.js','assets/willow-art.js','assets/thunder-oak-art.js','assets/village-planting.js','assets/oasis-art.js','assets/undergrowth.js'];
+ const users=['assets/world-photoscans.js','assets/vegetation.js','assets/tree-impostors.js','assets/world-art.js','assets/features/world-flora.js','assets/willow-art.js','assets/thunder-oak-art.js','assets/village-planting.js','assets/oasis-art.js','assets/undergrowth.js'];
  for(const f of users){
   const text=read(f);assert.deepEqual([...text.matchAll(/see-through\.mjs[^']*/g)].map(m=>m[0]),['see-through.mjs?v=see-through-1'],f);
   for(const m of text.matchAll(/depth\.onBeforeCompile=([^;]+);/g))assert.doesNotMatch(m[1],/[sS]eeThrough/,f);

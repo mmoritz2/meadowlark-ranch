@@ -11,12 +11,13 @@
 // A picture from another eye (water mirror, portrait, headset) is recognised by its place
 // and stays whole.
 export const SEE_THROUGH=Object.freeze({profile:'see-through-1',
- clear:1.05,soft:1.95,     // the window in outlines of the animal: fully open, closed
+ clear:1.1,soft:1.85,     // the window in outlines of the animal: fully open, closed
  eyeClear:1.2,eyeSoft:3.4, // metres round the eye: fully open, closed
- barkClear:2.6,barkSoft:4.2, // wood lets go only this near
+ barkClear:2.8,barkSoft:4.4, // a trunk lets go only this near the eye,
+ branchClear:5.5,branchSoft:7.5, // thin branches further on; both only on the line to the animal
  pad:.42,                  // flesh and clothes round a joint, metres
  ease:.16,open:.22,close:.34}); // seconds
-const {clear,soft,eyeClear,eyeSoft,barkClear,barkSoft}=SEE_THROUGH;
+const {clear,soft,eyeClear,eyeSoft}=SEE_THROUGH;
 
 /* at: the animal's middle in view space (x, y, depth) and how far the window is open.
    size: half its width and height there, then the depths where leaves begin and cease to stay.
@@ -41,13 +42,13 @@ export const leafLetsGo=(open,own)=>open>.04+.92*own;
 const f=v=>v.toFixed(4);
 const VERTEX='uniform vec4 uSeeEye;varying float vSeeLeaf;\n';
 const FRAGMENT=`uniform vec4 uSeeAt,uSeeSize,uSeeEye;varying float vSeeLeaf;
- float seeThroughOpen(vec3 p){
+ float seeThroughOpen(vec3 p,float reach){
   float open=0.0;
   if(p.z>.05){
    vec2 q=(-p.xy*(uSeeAt.z/p.z)-uSeeAt.xy)/uSeeSize.xy;
    open=(1.0-smoothstep(${f(clear*clear)},${f(soft*soft)},dot(q,q)))*(1.0-smoothstep(uSeeSize.z,uSeeSize.w,p.z));
   }
-  return max(open,1.0-smoothstep(uSeeEye.w*${f(eyeClear/eyeSoft)},uSeeEye.w,length(p)))*uSeeAt.w;
+  return max(open,1.0-smoothstep(reach*${f(eyeClear/eyeSoft)},reach,length(p)))*uSeeAt.w;
  }
  float seeThroughGrain(vec2 p){
   vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
@@ -56,7 +57,7 @@ const FRAGMENT=`uniform vec4 uSeeAt,uSeeSize,uSeeEye;varying float vSeeLeaf;
  }
 `;
 const VERTEX_AT='#include <clipping_planes_vertex>',FRAGMENT_AT='#include <alphamap_fragment>';
-function weave(shader,own,cut){
+function weave(shader,own,cut,reach='uSeeEye.w'){
  if(shader.fragmentShader.includes('vSeeLeaf'))return;
  for(const [k,mark]of[['vertexShader',VERTEX_AT],['fragmentShader',FRAGMENT_AT]])if(shader[k].split(mark).length!==2)throw Error('See-through window needs one '+mark);
  Object.assign(shader.uniforms,seeThroughUniforms);
@@ -64,7 +65,7 @@ function weave(shader,own,cut){
  shader.vertexShader=VERTEX+shader.vertexShader.replace(VERTEX_AT,VERTEX_AT+`\n vSeeLeaf=distance(cameraPosition,uSeeEye.xyz)<.05?${own}:2.0;`);
  shader.fragmentShader=FRAGMENT+shader.fragmentShader.replace(FRAGMENT_AT,`${FRAGMENT_AT}
  if(vSeeLeaf<1.5&&uSeeAt.w>0.0&&vViewPosition.z<max(uSeeSize.w,uSeeEye.w)){
-  float seeOpen=seeThroughOpen(vViewPosition);
+  float seeOpen=seeThroughOpen(vViewPosition,${reach});
   if(seeOpen>.04){${cut}}
  }`);
 }
@@ -79,16 +80,17 @@ export function patchSeeThrough(shader,{corners=4,grain=0}={}){
    #endif`:''}
    if(seeOpen>.04+.92*seeOwn)discard;`);
 }
-/** Wood. Only what is close to the eye lets go, in a fine grain. */
-export function patchSeeThroughWood(shader){
- weave(shader,'0.0',`seeOpen*=1.0-smoothstep(${f(barkClear)},${f(barkSoft)},length(vViewPosition));
-   if(seeOpen>.04+.92*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;`);
+/** Wood lets go in a fine grain: a trunk only close to the eye, thin branches on the whole way. */
+export function patchSeeThroughWood(shader,{thin=false}={}){
+ const {barkClear,barkSoft,branchClear,branchSoft}=SEE_THROUGH,[a,b]=thin?[branchClear,branchSoft]:[barkClear,barkSoft];
+ weave(shader,'0.0',`seeOpen*=1.0-smoothstep(${f(a)},${f(b)},length(vViewPosition));
+   if(seeOpen>.04+.92*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;`,'uSeeEye.w*.5');
 }
 /** Adds the window to a finished material, after whatever its own hook does. */
 export function seeThroughMaterial(material,patch,options){
  const made=material.onBeforeCompile,key=material.customProgramCacheKey.call(material);
  material.onBeforeCompile=function(shader,renderer){made.call(this,shader,renderer);patch(shader,options);};
- material.customProgramCacheKey=()=>key+'|'+SEE_THROUGH.profile+(patch===patchSeeThroughWood?'-wood':JSON.stringify(options||0));
+ material.customProgramCacheKey=()=>key+'|'+SEE_THROUGH.profile+(patch===patchSeeThroughWood?'-wood':'')+JSON.stringify(options||0);
  return material;
 }
 
@@ -109,8 +111,10 @@ export function aimSeeThrough(dt,camera,points,count=points?points.length:0){
  const cut=!state.last||Math.hypot(m[12]-state.last[0],m[13]-state.last[1],m[14]-state.last[2])>4;
  state.last=[m[12],m[13],m[14]];
  if(shown){
-  const depth=(z0+z1)/2,pad=SEE_THROUGH.pad,near=Math.max(.8,z0-pad);
-  const now=[(x0+x1)/2*depth,(y0+y1)/2*depth,depth,(x1-x0)/2*depth+pad,(y1-y0)/2*depth+pad,near,near+(depth-near)*.8];
+  // Inside a crown leaves also hang between tail and rider: they count until her middle, and
+  // begin to stay from there to the far side of the animal.
+  const depth=(z0+z1)/2,pad=SEE_THROUGH.pad;
+  const now=[(x0+x1)/2*depth,(y0+y1)/2*depth,depth,(x1-x0)/2*depth+pad,(y1-y0)/2*depth+pad,depth+.1,z1+pad];
   // Galloping legs and a nodding neck must not make the edge of the window tremble.
   const k=cut||!(state.strength>.001)?1:1-Math.exp(-dt/SEE_THROUGH.ease),to=(a,i,n)=>{a[i]+=(n-a[i])*k;};
   to(at,0,now[0]);to(at,1,now[1]);to(at,2,now[2]);for(let i=0;i<4;i++)to(size,i,now[3+i]);
