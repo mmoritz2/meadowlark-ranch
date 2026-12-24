@@ -3,14 +3,16 @@
    Anybody can make such a code, so nothing in it is believed. It cannot say that it is already clean, and it brings
    no words of its maker along:
 
-     the ranch itself        her own ranch: horses, coins, items, tack, story and map are kept as they are. Any other
+     the ranch itself        her own ranch: everything comes back as it was, to the last coat and climbed rock. Any other
                              ranch: every place takes what the game writes there, and nothing else (ranch-shape.mjs)
      letters                 written again from the game's own texts; a letter the game does not know loses its words
+                             (what the game told her about her own ranch: ranch-letters.mjs)
      names                   her own ranch: kept as she typed them. Any other ranch: names from the game's lists
      who you ride with       club, friends, requests, room, chat, blocked riders, name and player ID: these stay as
                              they are on THIS device, unless the child says it is her own ranch
      how the game is set     sound, picture, keys: her own ranch brings them along, any other leaves them as they are
-     everything else         words are left out, unless they are words the game itself uses for its things
+     everything else         in her own ranch too, a telephone number, a web address or a sentence at a place where the
+                             game writes something of its own is left out. What the game does write there always stays
 
    Riders blocked on this device stay blocked in every case.
    Pure: a save object in, a save object out. No page, no storage. Runs in node. */
@@ -18,7 +20,8 @@ import {publicName} from './safe-names.mjs?v=safe-chat-2';
 import {FIRST_WORDS,SECOND_WORDS,SINGLE_WORDS,RANCH_WORDS} from './name-words.mjs?v=safe-chat-2';
 import {tidySocialSave} from './safe-save.mjs?v=safe-chat-4';
 import {isShownName,tidyRiderNames} from './rider-names.mjs?v=safe-chat-4';
-import {shapeRanch,time,DEVICE_KEYS} from './ranch-shape.mjs?v=safe-chat-5';
+import {shapeRanch,placesOf,time,DEVICE_KEYS} from './ranch-shape.mjs?v=safe-chat-5';
+import {toldLetter} from './ranch-letters.mjs?v=safe-chat-6';
 import {phraseNumber,noticeNumber,mottoNumber,RIDE_NAMES,RIDE_NOTES} from './phrases.mjs?v=safe-chat-2';
 
 const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -36,13 +39,15 @@ const MARKS=['safeNames','ww','_outside'];
 const plain=(v,max)=>String(v).replace(/[<>"`\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g,'').trim().slice(0,max);
 /* A telephone number, an address on the web, an @name. */
 const links=v=>/@|:\/\/|www\.|\w\.(com|net|org|info|nl|de|be|fr|uk|eu|gg|io|tv|me|app|co)\b/i.test(v),reaches=v=>links(v)||(v.match(/\p{N}/gu)||[]).length>3;
+/* "Star 2016" is a name with a year in it, and no telephone number. */
+const dated=v=>/^\D*(19|20)\d\d\D*$/.test(v)&&!links(v);
 const SPOKEN=/^(t|nm|motto|title|label|text|note|notes|caption|msg|sub|desc|clubName|meetingPoint)$/;      // places that hold words, never an id
 const NOTE=/^(label|text|note|notes|caption|msg|sub|desc)$/;                    // the same outside the club: there "t" and "title" are ids of things
 const wordsIn=v=>v.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').split(/[^\p{L}]+/u).filter(Boolean);
 export const wordBook=(...lists)=>new Set(['of','the','a','and','foal',...lists.flat(4).filter(v=>typeof v==='string').flatMap(wordsIn)]);
-const OUR_WORDS=wordBook(FIRST_WORDS,SECOND_WORDS,SINGLE_WORDS,RANCH_WORDS);
+const OUR_WORDS=wordBook(FIRST_WORDS,SECOND_WORDS,SINGLE_WORDS,RANCH_WORDS),wordsOf=kinds=>wordBook(...Object.values(kinds||{}).map(k=>[...k.entries()]));
 
-/* game: {words:Set, kinds:{breed:Set, …} (kindsOf), letter(id) -> {from,title,body,r,open} or null, titles:[…], codes:[…], food(id)} */
+/* game: {words:Set, prizes:Set (the words of prizes in a letter), says:Set (what quests are called), kinds:{breed:Set, …} (kindsOf), letter(id) -> {from,title,body,r,open} or null, titles:[…], codes:[…], food(id)} */
 export function readSaveCode(text){
  let o=null;const t=String(text||'').trim();if(t.length>6e6)return null;
  try{o=JSON.parse(decodeURIComponent(escape(atob(t))));}catch(e){}
@@ -65,44 +70,50 @@ function parcel(r,game,own){
  if(own)for(const k of ['gear','pet','emote','bag','scroll'])if(typeof r[k]==='number'?count(r[k],5000):typeof r[k]==='string'&&r[k]&&ID.test(r[k])&&!links(r[k]))o[k]=r[k];      // a present she has not opened yet
  return Object.keys(o).length?o:null;
 }
-function letters(rows,game,own){
- const out=[],ids=new Set();
- for(const l of Array.isArray(rows)?rows.slice(-60):[]){
-  if(!isMap(l)||typeof l.id!=='string'||!/^[A-Za-z0-9.-]{1,48}$/.test(l.id)||ids.has(l.id))continue;ids.add(l.id);
-  const known=game.letter?.(l.id),r=known?known.r||null:parcel(l.r,game,own),claimed=l.claimed?own&&count(l.claimed,9e15)||1:false;
-  if(!known&&!r)continue;                                                       // words only, and not ours: nothing is left of it
-  out.push({id:own||known?l.id:'mail-'+(out.length+1),t:own?count(l.t,Date.now()):time(l.t)||0,from:known?.from||'Meadowlark Ranch',title:known?.title||'A parcel for the ranch',body:known?.body||'',r,open:known?.open||null,claimed});
+/* may: only for her own ranch, what may stand in the letters that tell about it (ranch-letters.mjs). */
+function letters(rows,game,may){
+ const out=[],ids=new Set(),own=!!may,ID_OF=own?/^[A-Za-z0-9.:-]{1,80}$/:/^[A-Za-z0-9.-]{1,48}$/;
+ for(const l of Array.isArray(rows)?rows.slice(own?-2000:-60):[]){                       // sixty is what the game keeps; of her own none is lost, a full box holds the unopened ones first
+  if(!isMap(l)||typeof l.id!=='string'||!ID_OF.test(l.id)||ids.has(l.id))continue;ids.add(l.id);
+  const known=game.letter?.(l.id),told=own?toldLetter(l,may):null,text=told||known,r=known?known.r||null:parcel(l.r,game,own),claimed=l.claimed?own&&count(l.claimed,9e15)||1:false;
+  if(!text&&!r)continue;                                                        // words only, and not ours: nothing is left of it
+  out.push({id:own||known?l.id:'mail-'+(out.length+1),t:own?count(l.t,Date.now()):time(l.t)||0,from:text?.from||'Meadowlark Ranch',title:text?.title||'A parcel for the ranch',body:text?.body||'',r,open:known?.open||null,claimed});
  }
  return out;
 }
 
 /* here: the ranch on this device (or null). own: the child said that this is her own ranch. */
 export function cleanImport(from,{here=null,own=false,game={},knowsStop=()=>false}={}){
- const s=JSON.parse(JSON.stringify(from)),known=game.words||new Set(),ours=v=>{const w=wordsIn(v);return w.length>0&&!/\p{N}/u.test(v)&&w.every(x=>known.has(x)||OUR_WORDS.has(x));};
- const named=(v,kind,max)=>{const t=plain(v,max);return t&&(ours(t)||!reaches(t))?t:publicName(t||v,kind);};
- /* Her own ranch, whole. like: the same place in the ranch on this device. Where the game keeps a number, a word has no business. */
- function clean(v,key,like,depth){
+ const s=JSON.parse(JSON.stringify(from)),known=game.words||new Set(),saying=(v,...books)=>{const w=wordsIn(v);return w.length>0&&!/\p{N}/u.test(v)&&w.every(x=>OUR_WORDS.has(x)||books.some(b=>b.has(x)));};
+ const named=(v,kind,max)=>{const t=plain(v,max);return t&&(saying(t,known)||!reaches(t)||dated(t))?t:publicName(t||v,kind);};
+ /* Her own ranch, whole. at: the rules of this place in the save (ranch-shape.mjs). What the game writes there stays letter
+    for letter, whatever it looks like: "-120,45" is a rock she climbed. Only what no rule knows is looked at more closely. */
+ const places=own?placesOf(s,game.kinds):null,things=own?wordsOf(game.kinds):known;       // the words of all tables: also a coat that an older game called something else
+ const free=(t,at,note)=>!/[\p{L}\p{N}]/u.test(t)||saying(t,known)||!note&&(saying(t,known,things)||!places.ruled(at)&&!reaches(t));     // where today's game writes nothing, or nothing that has a rule, she keeps what was there
+ function clean(v,key,at,depth,inside){
   if(typeof v==='string'){
-   if(typeof like==='number')return v.trim()!==''&&Number.isFinite(+v)?+v:undefined;
+   if(places.takes(at,v,inside,key))return v;
+   if(places.numbers(at))return v.trim()!==''&&Number.isFinite(+v)?+v:undefined;       // where the game keeps a number, a word has no business
    if(key==='ranchName')return named(v,'ranch',24);
    if(/names?$/i.test(key))return named(v,'horse',40);
-   if(DAY.test(v)||ID.test(v)&&!NOTE.test(key)&&!links(v))return v;
-   const t=plain(v,120);return ours(t)||!/[\p{L}\p{N}]/u.test(t)?t:'';
+   const note=NOTE.test(key);if(note&&game.says?.has(v))return v;
+   if(DAY.test(v)||ID.test(v)&&!note&&!links(v))return v;
+   const t=plain(v,120);return free(t,at,note)?t:'';
   }
   if(!v||typeof v!=='object')return v;
   if(depth>14)return undefined;
-  if(Array.isArray(v)){const first=Array.isArray(like)?like.find(isMap):undefined;return v.slice(0,20000).map(x=>clean(x,key,isMap(x)?first:undefined,depth+1)??null);}
-  const o={};
+  if(Array.isArray(v)){const row=places.under(at,v);return v.slice(0,20000).map(x=>clean(x,key,row,depth+1,v)??null);}
+  const o={},listed=places.listed(at)?at:[];
   for(const k of Object.keys(v).slice(0,20000)){
-   if(BAD_KEY.test(k)||k.length>160||!ID.test(k)&&!ID.test(k.replace(DAY_IN,''))&&!ours(k)||links(k))continue;
-   const x=clean(v[k],k,isMap(like)&&Object.hasOwn(like,k)?like[k]:undefined,depth+1);if(x!==undefined)o[k]=x;
+   if(BAD_KEY.test(k)||k.length>160||!places.takesKey(at,k,v)&&(links(k)||!ID.test(k)&&!ID.test(k.replace(DAY_IN,''))&&!(plain(k,160)===k&&free(k,listed,false))))continue;
+   const x=clean(v[k],k,places.under(at,v,k),depth+1,v);if(x!==undefined)o[k]=x;
   }
   return o;
  }
- const social={},mail=letters(s.inbox,game,own);
+ const social={},mail=letters(s.inbox,game,own&&{name:v=>named(v,'horse',40)===v,words:v=>saying(v,known,things),prizes:v=>!links(v)&&!/\p{N}{6}/u.test(v)&&wordsIn(v).every(w=>game.prizes?.has(w))});
  for(const k of SOCIAL_KEYS){if(own&&s[k]!==undefined)social[k]=s[k];delete s[k];}
  for(const k of [...MARKS,'inbox'])delete s[k];
- const out=own?clean(s,'',here||undefined,0):shapeRanch(s,game.kinds||{}).ranch;
+ const out=own?clean(s,'',places.ranch,0,null):shapeRanch(s,game.kinds||{}).ranch;
  out.horses=out.horses.filter(h=>isMap(h)&&typeof h.name==='string');
  out.inbox=mail;
  if(own&&isMap(out.prestige))out.prestige.title=(game.titles||[]).includes(s.prestige.title)?s.prestige.title:'';

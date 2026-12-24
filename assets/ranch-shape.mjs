@@ -12,6 +12,10 @@
      name(kind)    a name from the game's own lists (safe-names.mjs)
      no(which)     an id made up on the spot (a saddle, a lantern): replaced by a number of our own, the same one everywhere
      gone          the game writes it, and we leave it out on purpose
+     proof(rule)   the same, but in her own ranch the game compares it letter by letter: the rule says how it looks there
+
+   Her own ranch is not cut to these rules, it comes back whole. There they only tell which of its texts are the game's
+   own (placesOf below, used by safe-import.mjs).
 
    A place without a rule is left out, and tools/test-safe-chat-import.mjs fails when the game writes one. So: a new
    place in the save gets a line in RANCH or HORSE, a new table gets a line in KINDS.
@@ -71,20 +75,21 @@ export const KINDS={
 export const kindsOf=G=>Object.fromEntries(Object.entries(KINDS).map(([k,f])=>{let l=[];try{l=f(G)||[];}catch(e){}return [k,Array.isArray(l[0])?new Map(l):new Set(l)];}));
 
 /* ------------------------------------------------------------------ the rules: (value, c, the thing it stands in, its key) ---------- */
+const digit=f=>Object.assign(f,{number:true});                                                                               // a place that never holds a text
 const three=v=>Math.abs(v)<1?Math.round(v*1000)/1000:Number(v.toPrecision(3));
-const num=max=>v=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(0,three(v))):undefined;
-const int=max=>v=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(0,Math.floor(three(v)))):undefined;
-const at=max=>v=>typeof v==='number'&&Number.isFinite(v)?Math.round(Math.min(max,Math.max(-max,v))*1000)/1000:undefined;  // a place on the map or a turn, as exact as the game writes it, never drawn
-const number=v=>v===null?null:Number.isInteger(v)&&v>0&&v<1e5?v:undefined;                                                 // the number of a horse: a key, never drawn
-const yes=v=>v===true||v===false||v===1||v===0?v:undefined;
-export const time=v=>typeof v==='number'&&v>=FIRST?Math.floor(Math.min(v,Date.now())/6e4)*6e4:undefined;
-const until=v=>typeof v==='number'&&v>=FIRST?Math.floor(Math.min(v,Date.now()+60*DAY_MS)/6e4)*6e4:undefined;
+const num=max=>digit(v=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(0,three(v))):undefined);
+const int=max=>digit(v=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(0,Math.floor(three(v)))):undefined);
+const at=max=>digit(v=>typeof v==='number'&&Number.isFinite(v)?Math.round(Math.min(max,Math.max(-max,v))*1000)/1000:undefined);  // a place on the map or a turn, as exact as the game writes it, never drawn
+const number=digit(v=>v===null?null:Number.isInteger(v)&&v>0&&v<1e5?v:undefined);                                                 // the number of a horse: a key, never drawn
+const yes=digit(v=>v===true||v===false||v===1||v===0?v:undefined);
+export const time=digit(v=>typeof v==='number'&&v>=FIRST?Math.floor(Math.min(v,Date.now())/6e4)*6e4:undefined);
+const until=digit(v=>typeof v==='number'&&v>=FIRST?Math.floor(Math.min(v,Date.now()+60*DAY_MS)/6e4)*6e4:undefined);
 const text=(v,ok)=>v===''||typeof v==='string'&&v.length<120&&ok(v)?v:undefined;
 const year=y=>+y>=2024&&+y<=new Date().getFullYear()+1;
-const winter=v=>v===0||v===1||Number.isInteger(v)&&year(v)?v:undefined;                                                      // the year of a feast, or that there was one
-const mask=bits=>v=>Number.isInteger(v)&&v>=0&&v<2**bits?v:undefined;                                                      // which posts are lit, one bit each: drawn as lights and dots, never as a number
+const winter=digit(v=>v===0||v===1||Number.isInteger(v)&&year(v)?v:undefined);                                                      // the year of a feast, or that there was one
+const mask=bits=>digit(v=>Number.isInteger(v)&&v>=0&&v<2**bits?v:undefined);                                                      // which posts are lit, one bit each: drawn as lights and dots, never as a number
 /* What was taken, one bit each. A telephone number fits into thirty bits, so only how many comes along: the first ones, as many as it were. */
-const taken=bits=>v=>{const m=mask(bits)(v);return m===undefined?m:2**[...m.toString(2)].filter(b=>b==='1').length-1;};
+const taken=bits=>digit(v=>{const m=mask(bits)(v);return m===undefined?m:2**[...m.toString(2)].filter(b=>b==='1').length-1;});
 const date=v=>{const n=+v,t=new Date(Math.floor(n/1e4),Math.floor(n/100)%100-1,n%100);return Number.isInteger(n)&&year(t.getFullYear())&&t.getFullYear()*1e4+(t.getMonth()+1)*100+t.getDate()===n?v:undefined;};      // 20261223, a mark of a day, never drawn
 const day=v=>text(v,v=>{const t=new Date(v);return !isNaN(t)&&t.toDateString()===v&&year(t.getFullYear());});                 // "Wed Dec 23 2026"
 const week=v=>text(v,v=>{let m=/^(\d{4})-(\d{1,2})$/.exec(v);if(m)return year(m[1])&&+m[2]<54&&String(+m[2])===m[2];m=/^(\d{4})-\d\d-\d\d$/.exec(v);return !!m&&year(m[1])&&!isNaN(new Date(v))&&new Date(v).toISOString().slice(0,10)===v;});
@@ -93,11 +98,12 @@ const hex=v=>v===null||typeof v==='string'&&/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test
 const one=kind=>Object.assign((v,c)=>v===null||typeof v==='string'&&(Array.isArray(kind)?kind.includes(v):c.k[kind].has(v))?v:undefined,{kinds:Array.isArray(kind)?[]:[kind]});
 const name=kind=>v=>typeof v==='string'&&v.trim()?publicName(v,kind):undefined;
 const no=which=>(v,c)=>v===null?null:c.no[which].get(v);
-const horse=(v,c)=>v===null||c.horses.has(v)?v:undefined;                                                                    // one of the horses of this ranch
+const horse=digit((v,c)=>v===null||c.horses.has(v)?v:undefined);                                                                    // one of the horses of this ranch
 const index=max=>v=>/^\d{1,2}$/.test(v)&&+v<max&&String(+v)===v?v:undefined;
 const gone=Object.assign(()=>undefined,{gone:true});
+const proof=mine=>Object.assign(()=>undefined,{gone:true,mine});
 const always=f=>Object.assign(()=>f(),{gone:true});
-const either=(...rules)=>Object.assign((...a)=>{for(const r of rules){const x=r(...a);if(x!==undefined)return x;}},{of:rules});
+const either=(...rules)=>Object.assign((...a)=>{for(const r of rules){const x=r(...a);if(x!==undefined)return x;}},{of:rules,any:rules});
 const form=(re,...parts)=>Object.assign((v,c)=>{const m=typeof v==='string'&&v.length<120?re.exec(v):null;return m&&parts.every((p,i)=>m[i+1]===undefined||m[i+1]!==''&&p(m[i+1],c)!==undefined)?v:undefined;},{of:parts});
 const digits=max=>v=>+v<=max&&String(+v)===v?v:undefined;
 const obj=places=>Object.assign((v,c)=>{
@@ -107,25 +113,29 @@ const obj=places=>Object.assign((v,c)=>{
  return o;
 },{places});
 /* Of no use without these: a last round without its event, a piece of decoration without its kind. */
-const need=(must,rule)=>Object.assign((...a)=>{const o=rule(...a);return o&&must.every(k=>o[k]!=null)?o:o===null?null:undefined;},{of:[rule]});
+const need=(must,rule)=>Object.assign((...a)=>{const o=rule(...a);return o&&must.every(k=>o[k]!=null)?o:o===null?null:undefined;},{of:[rule],whole:rule});
 const map=(key,value,most=2000)=>Object.assign((v,c)=>{
  if(!isMap(v))return undefined;
  const o={};for(const k of Object.keys(v).sort().slice(0,most)){const to=key(k,c,v);if(to==null)continue;const x=value(v[k],c,v,k);if(x!==undefined)o[to]=x;}
  return o;
-},{of:[key,value]});
+},{of:[key,value],key,value});
 /* A few places by name, and beside them others whose names the game puts together. */
-const both=(places,key,value)=>{const a=obj(places),b=map(key,value);return Object.assign((v,c)=>isMap(v)?{...a(Object.fromEntries(Object.entries(v).filter(([k])=>Object.hasOwn(places,k))),c),...b(Object.fromEntries(Object.entries(v).filter(([k])=>!Object.hasOwn(places,k))),c)}:undefined,{places,of:[a,b]});};
+const both=(places,key,value)=>{const a=obj(places),b=map(key,value);return Object.assign((v,c)=>isMap(v)?{...a(Object.fromEntries(Object.entries(v).filter(([k])=>Object.hasOwn(places,k))),c),...b(Object.fromEntries(Object.entries(v).filter(([k])=>!Object.hasOwn(places,k))),c)}:undefined,{places,of:[a,b],any:[a,b]});};
 /* by: what the game writes only once in this list, a row for each week or each event. */
-const list=(rule,most=2000,by)=>Object.assign((v,c)=>Array.isArray(v)?v.slice(0,most).map(x=>rule(x,c,v)).filter((x,i,all)=>x!=null&&(!by||all.findIndex(y=>y&&[].concat(by).every(k=>y[k]===x[k]))===i)):undefined,{of:[rule]});
-const set=(rule,most=200)=>Object.assign((v,c)=>Array.isArray(v)?[...new Set(v.slice(0,2000).map(x=>rule(x,c,v)).filter(x=>x!=null))].sort((a,b)=>typeof a==='number'?a-b:a<b?-1:1).slice(0,most):undefined,{of:[rule]});
+const list=(rule,most=2000,by)=>Object.assign((v,c)=>Array.isArray(v)?v.slice(0,most).map(x=>rule(x,c,v)).filter((x,i,all)=>x!=null&&(!by||all.findIndex(y=>y&&[].concat(by).every(k=>y[k]===x[k]))===i)):undefined,{of:[rule],row:rule});
+const set=(rule,most=200)=>Object.assign((v,c)=>Array.isArray(v)?[...new Set(v.slice(0,2000).map(x=>rule(x,c,v)).filter(x=>x!=null))].sort((a,b)=>typeof a==='number'?a-b:a<b?-1:1).slice(0,most):undefined,{of:[rule],row:rule});
 const count=num(999000),tally=kind=>map(one(kind),count),marks=kind=>map(one(kind),either(yes,time));
+
+/* How a course lies on the ground. A best time counts only for the very same course, so a letter less and the record is gone. */
+const COURSE=proof(v=>typeof v==='string'&&v.length<=600&&/^\w{1,24}:-?\d{1,4}\.\d,-?\d{1,4}\.\d(\|\w{1,24}:-?\d{1,4}\.\d,-?\d{1,4}\.\d)*$/.test(v)?v:undefined);
+const ROUTE=proof(v=>{try{const plain=x=>x===null||typeof x!=='object'?typeof x!=='string'||/^[\w-]{0,40}$/.test(x):Object.keys(x).every(plain)&&Object.values(x).every(plain),o=JSON.parse(v);return plain(o)&&JSON.stringify(o)===v?v:undefined;}catch(e){}});
 
 /* ------------------------------------------------------------------ a horse ---------- */
 const MONEY=num(99900000),STATS=map(one('stat'),num(20)),pct=num(100);
 const gene=k=>v=>Array.isArray(v)&&v.length===2&&v.every(a=>a===k||a===(k==='E'||k==='A'?k.toLowerCase():'n'))?v:undefined;      // E or e, A or a, and of the others the letter or "n"
 const look=(c,kind,id)=>c.k[kind].get?.(id),nameOf=(kind,id)=>(v,c,o)=>look(c,kind,o[id]);                                                                         // not what the save says, but what our table says
 const variant=(v,c,o)=>v===null||typeof v==='string'&&c.k.variant.has(o.breed+':'+v)?v:undefined;                             // a named coat of this breed, not of another one
-const worn=kind=>(v,c,o,k)=>typeof v==='string'&&c.k[kind].has(k+':'+v)?v:undefined;                                              // a mask on the head, not on the legs
+const worn=kind=>map((k,c)=>[...c.k[kind].keys()].some(x=>x.startsWith(k+':'))?k:undefined,(v,c,o,k)=>typeof v==='string'&&c.k[kind].has(k+':'+v)?v:undefined);                                              // a mask on the head, not on the legs
 /* A row of prizes is "S12". A season of the year is "frost-2026"; before there were real seasons the row stood there too. */
 const turn=form(/^([a-z]+)-(\d{4})$/,one('seasonId'),v=>year(v)?v:undefined),SEASON=either(one('season'),turn);
 const WILD=obj({since:time,breed:one('breed'),coat:one('wildCoat'),bred:yes});
@@ -140,7 +150,7 @@ export const HORSE=obj({
  coatLabel:one('coatLabel'),coatHow:one(['mirror','wild','mutation','genes']),recipeHit:one('breed'),
  mark:one('mark'),markCol:hex,mark2:one('mark2'),maneAppearance:obj({source:one(['natural','dyed']),color:hex}),tailCol:hex,studCol:hex,hairCol:obj({ribbon:hex}),trail:hex,tack:hex,
  hair:obj({mane:one('mane'),tail:one('tail')}),
- acc:map(k=>k,worn('worn')),fx:map(k=>k,worn('fantasy')),
+ acc:worn('worn'),fx:worn('fantasy'),
  gear:map(one('slot'),no('tack')),saddleStyle:one(['english','western']),
  blood:map(one('breed'),pct),genes:obj(Object.fromEntries(['E','A','Cr','D','G','Rn','To','Lp','Z'].map(k=>[k,gene(k)]))),
  lineage:obj({sire:number,dam:number,gen:int(99),sireName:name('horse'),damName:name('horse'),sireBreed:one('breed'),damBreed:one('breed'),purity:pct,cls:one(['pure','cross'])}),
@@ -162,16 +172,17 @@ function piece(v,c){
  o.name=look(c,'catalog',o.catalogId)||look(c,'chapter',o.journeyChapter)||(v.name===OLDEST?OLDEST:[look(c,'statAdj',first),word,look(c,'noun',o.slot)].filter(Boolean).join(' ')+(tail?' of '+tail:''));
  return o;
 }
+piece.whole=TACK;
 
 /* ------------------------------------------------------------------ the ranch ---------- */
 const WEEK=obj({week,sp:count,photos:count,events:count,days:int(7),lastDay:day,place:int(99),claimed:yes}),SOLD=obj({day,sold:set(int(20))}),RUN=obj({plays:count,bestScore:num(99900),score:num(99900),bestTime:num(3600),time:num(3600),medal:one(['none','bronze','silver','gold']),
- bestCombo:int(32),penned:int(9),splits:gone,layout:gone,lastRunId:gone});
+ bestCombo:int(32),penned:int(9),splits:gone,layout:COURSE,lastRunId:gone});
 const nil=v=>v===null?null:undefined,EVENTS=map(one('event'),num(9990)),steps=max=>map(index(max),either(yes,time));
 /* Counters the game keeps in s.stats, one name each. */
 const COUNTED=['earned','dist','jumps','carrots','built','shoesFound','grown','foals','skyHigh','summons','slides','helped','wildPhotos','chests','tackBought','tackUps','merges','strips','tack','rounded','trails','side','named','cases','builderQ','drills',
  'balloons','ferry','tamedWild','released','stallXp','expeditions','tours','parties','partied','privParties','spectated','synced','coopTames','clubChests','clubChamp','clubBreeds','posts','petcalls','doors','combos','draws','hatched','recipes','wildFoals',
  'pairings','foalPlays','xc','gauntlet','buildings','ranchSpend','landSpend','decorGems','decorSpend','shoots','arenas','awards','strays','tackSummons'];
-const ROADS=['home','barley','pines','peak','falls'],GIFTS=['wreath','lantern','bell'];
+const ROADS=['home','barley','pines','peak','falls'],GIFTS=['wreath','lantern','bell'],RUSHES=['rush-pasture','rush-river','rush-trail'];
 export const DEVICE_KEYS=['muted','sfxVol','quality','qualityLocked','gfxStart','lookGrade','keymap','a11y','south'];
 /* What belongs to one day, one week or one row waits on a shelf under its date (kept-dates.mjs), and is there what it is on its place. */
 const PIECE={id:no('decor'),t:one('decor'),x:at(2000),z:at(2000),ry:at(1000)},BOARD=marks('event');
@@ -195,7 +206,7 @@ export const RANCH=obj({
  side:obj({active:map(one('sideQuest'),obj({p:num(9990),at:time})),done:map(one('sideQuest'),either(yes,week)),n:count}),builderBonus:count,unlocked:marks('region'),
  flags:map(either(one(['seen-world','seen-hunts','seen-x','larkgate','bredOnce','bottles-all','sp-welcome']),form(/^q-seen-(.+)$/,one('region')),form(/^x2-(.+)$/,day),form(/^clubpw-(.+)$/,week),form(/^(?:sq-)?encore-(.+)-(S\d{1,3}|[a-z]+-\d{4})$/,one('breed'),SEASON)),either(yes,time)),
  mig:map(either(one(['routes-r2','sq-init','sq-prologue','sq-builder','sq-ribbons','sq-search1','sq-search2','tw-m1','tw-m2','breeding-tutorial']),form(/^tw-kit-kit[123]-(\d{1,3})$/,digits(100))),yes),
- stats:obj(Object.fromEntries(COUNTED.map(k=>[k,num(99900000)]))),life:map(either(one(['since','help','fishSold','breedToken']),one('deed')),(v,c,o,k)=>k==='since'?time(v):num(99900000)(v)),
+ stats:obj(Object.fromEntries(COUNTED.map(k=>[k,num(99900000)]))),life:map(either(one(['since','help','fishSold','breedToken']),one('deed')),digit((v,c,o,k)=>k==='since'?time(v):num(99900000)(v))),
  streakN:int(999),streakLast:day,cal:obj({m:month,i:int(31),claimed:steps(32),day}),dq:DQ,
  giftDays:map(either(one(['gift','streak','ticket','tix']),form(/^post-(.+)$/,one('house'))),set(date,60)),streaks:map(date,int(999),62),kept:KEPT,seasonSeen:SEASON,
 
@@ -222,7 +233,7 @@ export const RANCH=obj({
  ev2:obj({xcBest:EVENTS,handling:EVENTS,gaunt:map(SEASON,num(3600)),clean:count}),
  lad:obj({rib:obj({total:count,byEv:EVENTS,week,wkTotal:count}),wk:LADWK,tiers:steps(20),titles:set(SEASON),champion:need(['season'],obj({season:SEASON,place:int(99),t:num(3600),score:num(99900),at:time})),races:count,wins:count,podiums:count,danced:either(yes,time)}),
  lastRun:need(['ev','t'],obj({ev:one('event'),name:nameOf('event','ev'),t:num(3600),rib:int(9),gold:yes,place:int(99),field:int(99),acc:num(1),pay:num(99900),at:time})),
- ranchRush:obj({version:int(9),records:map(one(['rush-pasture','rush-river','rush-trail']),RUN)}),roundupBest:map(one(['beginner','full']),RUN),roundAt:time,roundup:ROUNDUP,
+ ranchRush:obj({version:int(9),records:map(one(RUSHES),RUN)}),roundupBest:map(one(['beginner','full']),RUN),roundAt:time,roundup:ROUNDUP,
  rescueRides:obj({version:int(9),completions:count,bestTime:num(3600),adopted:yes,adoptedHorseId:horse,lastRunId:gone}),cottonwoodPost:obj({version:int(9),completions:count,bestTime:num(3600),closedBefore:time,receipts:gone}),
  riderJourney:obj({version:int(9),claimed:map(one('chapter'),obj({at:time,gearId:one('journeyGear')})),lastClaimId:one('chapter')}),
  /* the world */
@@ -237,14 +248,17 @@ export const RANCH=obj({
  /* what older games wrote and the start still wants to see */
  questDate:day,totalRaces:count,wildTrust:num(100),wild:always(()=>null),projects:always(()=>({})),quests:always(()=>[]),
  /* proofs of single rides, prints of a course, marks of what was read: of no use to somebody else */
- receipts:gone,runSaved:gone,lastTraining:gone,roundupRewards:gone,ribbonAwards:gone,wildTaming:gone,rushGhost:gone,paidTackArchive:gone,paidHorseArchive:gone,gradeLog:gone,newsRead:gone,
+ receipts:gone,runSaved:proof(obj({layout:ROUTE})),lastTraining:gone,roundupRewards:gone,ribbonAwards:gone,wildTaming:gone,rushGhost:proof(obj({records:map(one(RUSHES),obj({layout:COURSE}))})),paidTackArchive:gone,paidHorseArchive:proof(list(obj({horse:HORSE}))),gradeLog:gone,newsRead:gone,
 });
 
 /* A strange ranch, place by place. k: the tables (kindsOf). left: the places the save has and we do not know. */
-export function shapeRanch(from,kinds){
- const k={...Object.fromEntries(keys(KINDS).map(n=>[n,new Set()])),...kinds};
- const of=key=>(Array.isArray(from[key])?from[key]:[]).filter(isMap),c={k,left:new Set(),path:'',horses:new Set(of('horses').map(h=>number(h.id)).filter(Boolean)),no:{
+function context(from,kinds){
+ const k={...Object.fromEntries(keys(KINDS).map(n=>[n,new Set()])),...kinds},of=key=>(Array.isArray(from[key])?from[key]:[]).filter(isMap);
+ return {k,of,left:new Set(),path:'',horses:new Set(of('horses').map(h=>number(h.id)).filter(Boolean)),no:{
   tack:new Map(of('tack').map((t,i)=>[t.id,k.journeyGear.has(t.id)?t.id:'t'+(i+1)])),decor:new Map([...of('decor'),...of('decorShed')].map((d,i)=>[d.id,'d'+(i+1)]))}};
+}
+export function shapeRanch(from,kinds){
+ const c=context(from,kinds),{k,of}=c;
  const o=RANCH({...from,horses:of('horses').filter(h=>typeof h.name==='string')},c),seen=new Set();
  o.horses.forEach((h,i)=>{
   h.name=h.name||publicName('horse '+i,'horse');h.breed=h.breed||[...k.breed][0]||'bay-sporthorse';h.colors={body:h.colors?.body||'#765035',mane:h.colors?.mane||'#221b16'};   // the game paints with these while it starts
@@ -256,4 +270,18 @@ export function shapeRanch(from,kinds){
  if(o.foalq&&!o.foalq.active)o.foalq=null;
  for(const key of ['coins','gems'])o[key]=o[key]||0;
  return {ranch:o,left:[...c.left]};
+}
+
+/* The same rules, only asked and not applied: what may stand at a place of her own ranch (safe-import.mjs). "at" is the
+   list of rules of one place, because a place may take one thing or another: the day of a week, or that there was one. */
+const open=r=>!r?[]:r.any?r.any.flatMap(open):r.whole?open(r.whole):r.mine?[gone,...open(r.mine)]:[r];
+export function placesOf(from,kinds){
+ const c=context(from,kinds),named=(r,k)=>!!r.places&&Object.hasOwn(r.places,k),keyed=(r,k,o)=>!!r.key&&r.key(k,c,o)===k,ruled=at=>at.length>0&&!at.some(r=>r.gone);
+ return {ranch:open(RANCH),
+  under:(at,o,k)=>ruled(at)&&!at.some(r=>Array.isArray(o)?r.row:r.places||r.key)?[()=>undefined]                            // a list where a word belongs: what stands in it is no better than the word
+   :at.flatMap(r=>Array.isArray(o)?open(r.row):named(r,k)?open(r.places[k]):keyed(r,k,o)?open(r.value):[]),
+  takes:(at,v,o,k)=>at.some(r=>r(v,c,o,k)===v),                                                                              // exactly this text is one the game writes here
+  takesKey:(at,k,o)=>at.some(r=>named(r,k)||keyed(r,k,o)),
+  numbers:at=>at.length>0&&at.every(r=>r.number),                                                                            // a text has no business here
+  ruled,listed:at=>at.some(r=>r.key)};                                                   // the game writes something of its own here, and it may be drawn
 }

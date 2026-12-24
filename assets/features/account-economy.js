@@ -210,7 +210,9 @@ export function install(G){
     starts, and a breed that is missing here comes in as a plain bay. */
  const outside=()=>({
   kinds:kindsOf(G),
-  words:wordBook(T.NAMES3,Object.keys(T.TACK_SETS||{}),Object.values(T.GEAR_NOUN||{}),Object.values(T.GEAR_ADJ||{}),T.GEAR_WORDS||[],(T.BREEDS3||[]).map(b=>b[1])),
+  words:wordBook(T.NAMES3,Object.keys(T.TACK_SETS||{}),Object.values(T.GEAR_NOUN||{}),Object.values(T.GEAR_ADJ||{}),T.GEAR_WORDS||[],(T.BREEDS3||[]).map(b=>b[1]),(T.SEASONS||[]).map(x=>x.name)),
+  prizes:wordBook(['xp tack dust breeding token tokens season horse pass deluxe banner golden tint builder pts perk stat feed bag'],T.STAT_KEYS||[],T.RARITIES||[],Object.keys(T.FOODS3||{}),(T.PETS3||[]).map(p=>p.name),Object.values(T.FEED_BAGS||{}).map(b=>b.label),Object.values(G.horse.RIDER_EMOTES||{}).map(e=>e.label)),
+  says:new Set([G.quest?.DAILYQ,G.quest?.STORY,G.storyQuests?.SIDEQ,G.breeding?.FOAL_STORY,...Object.values(G.seasons?.CHALLENGES||{})].flat().map(q=>q?.label)),
   titles:TITLES,codes:Object.keys(GIFT_CODES),food:k=>Object.hasOwn(T.FOODS3||{},k),
   letter(id){
    const [,kind,rest]=/^(news|code|week)-(.+)$/.exec(id)||[],n=kind==='news'&&NEWS.find(x=>x.v===rest),c=kind==='code'&&Object.hasOwn(GIFT_CODES,rest)&&GIFT_CODES[rest];

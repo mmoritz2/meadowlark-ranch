@@ -8,12 +8,12 @@ import {createRanchKeeper,KEPT_KEY,MOST_KEPT} from '../assets/ranch-keeper.mjs';
 import {isPublicName} from '../assets/safe-names.mjs';
 import {ATTEMPTS} from './fixtures/safe-chat/attempts.mjs';
 import {richRanch,KINDS as TABLES} from './fixtures/safe-chat/rich-ranch.mjs';
-import {saveWrites,literal} from './fixtures/safe-chat/save-writes.mjs';
+import {saveWrites,literal,sources} from './fixtures/safe-chat/save-writes.mjs';
 import * as WR from '../assets/wreath-road/rules.mjs';
 import {PLAN,roadLines,placePosts} from '../assets/wreath-road/road.mjs';
 import {keepDates,streakToday,turnWeek,takeWage} from '../assets/kept-dates.mjs';
 import {turnRow,rowAt,seasonAt,firstToday,DAY} from '../assets/season-calendar.mjs';
-import {LEVELS,TITLES,giveGifts} from '../assets/features/level-gifts.js';
+import {LEVELS,TITLES,giveGifts,giftLetter} from '../assets/features/level-gifts.js';
 import {putAway,putBack} from '../assets/features/ranch-shed.js';
 import {countTry} from '../assets/features/story-help.js';
 
@@ -148,6 +148,7 @@ const rich=copy(richRanch());
  assert.deepEqual(Object.keys(r.gifts).sort(),[...WR.GIFTS].sort());for(const w of [r,WR.sanitizeWreaths(null,roads)]){const {ranch:got,left}=shapeRanch({horses:[{name:'Bramble'}],wreathRoad:w},TABLES);assert.deepEqual([got.wreathRoad,left],[w,[]]);}
  assert.deepEqual(shapeRanch({horses:[{name:'Bramble'}],wreathRoad:{lit:{home:612345678,come:1},done:{home:6123},gifts:{photo:1,bell:'come'},wear:{bell:'call'},herd:{year:612,times:612345678},told:'come'}},TABLES).ranch.wreathRoad,{lit:{},done:{},gifts:{},wear:{},herd:{times:99}});
 }
+let year;                                                                            // a ranch that was played for a year, kept for the look at her own backup further down
 /* Nor is a row, a day, a week or a season lost: the game's own rules write the save, over a year with the clock going back now and then, and it comes in as it is. */
 {
  const own=v=>v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0'),monday=t=>{const d=new Date(t);d.setDate(d.getDate()-(d.getDay()+6)%7);return own(d);},month=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1);};
@@ -159,7 +160,7 @@ const rich=copy(richRanch());
  }
  giveGifts(s);putAway(s,new Set([s.decor[0].id]));putBack(s,new Set(s.decorShed.slice(0,9).map(d=>d.id)));const [ch,label]=[...TABLES.mission.keys()][20].split('|');countTry(s.story,{ch,label});
  assert.ok(Object.keys(s.passRows).length>3&&Object.keys(s.wks).length>3&&Object.keys(s.kept).length>17&&Object.keys(s.streaks).length>40&&s.wkOwed.length&&s.decorShed.length>40,'the game really wrote them');
- const {ranch:got,left}=shapeRanch(s,TABLES),name=d=>Number(d.id.slice(1));assert.deepEqual(left,[]);
+ year=copy({v:2,...s});const {ranch:got,left}=shapeRanch(s,TABLES),name=d=>Number(d.id.slice(1));assert.deepEqual(left,[]);
  const many=o=>{const bits=n=>[...n.toString(2)].filter(b=>b==='1').length;for(const r of [...Object.values(o.passRows),...Object.values(o.kept.cal)])for(const k of ['c','g'])if(k in r)r[k]=2**bits(r[k])-1;return o;},as=many(copy(s));
  for(const k of ['pass','passRows','seasonLog','tokens','wk','wkLast','wks','wkOwed','wkPaid','streaks','kept','story'])assert.deepEqual(got[k],as[k],k);assert.ok(Object.values(s.passRows).some((r,i)=>r.c!==Object.values(as.passRows)[i].c),'and which ones it was is not said');
  for(const [what,days] of Object.entries(s.giftDays))assert.deepEqual(got.giftDays[what],[...days].sort((a,b)=>a-b),what);
@@ -225,6 +226,74 @@ for(const colors of [undefined,'x',{},{body:'come-to-me',mane:'#zzz'},{body:7,ma
 {const got=cleanImport(ranch({inbox:[{id:'gift-7',title:'For you',body:'x',r:{gear:'Rare',c:20,evil:9},claimed:false}]}),{here,own:true,game});assert.deepEqual(got.inbox[0].r,{c:20,gear:'Rare'},'a present she has not opened yet is still in her own ranch');}
 /* A name she typed that would lead somebody out of the game is not kept, not even in her own ranch. */
 for(const n of ['bel 0612345678','www.example.nl','me@example.com']){const got=cleanImport(ranch({horses:[horse(n)]}),{here,own:true,game});assert.notEqual(got.horses[0].name,n);assert.ok(isPublicName(got.horses[0].name,'horse'));}
+/* The words the running game hands over with the question (outside() in account-economy.js). */
+const NAMES_OF=['Bay Sporthorse','Daybreak Haflinger','Dusk Mustang','Season of Embers','Saddle'],mineGame={...game,codes:[...TABLES.code.keys()],titles:[...TABLES.title.keys()],words:wordBook(NAMES_OF),says:new Set(['Clear 5 jumps cleanly',...TABLES.missionLabel.keys()]),prizes:wordBook([/prizes:wordBook\(\['([a-z ]+)'\]/.exec(readFileSync(new URL('../assets/features/account-economy.js',import.meta.url),'utf8'))[1],'Puppy','jump agility','Rare'])};
+const REST=new Set([...SOCIAL_KEYS,'inbox']),whole=(from,here=null)=>{const got=cleanImport(readSaveCode(code(from)),{here,own:true,game:mineGame});for(const k of Object.keys(from))if(!REST.has(k))assert.deepEqual(got[k],copy(from)[k],'her own '+k+' came back as it was');return got;};
+const every=(v,f,k)=>Array.isArray(v)?v.map(x=>every(x,f,k)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,every(x,f,k)])):f(v,k);
+/* Everything the game can write comes back with the tick: every coat, climbed rock, theme and mark. Whatever this device holds at the same places. */
+{
+ whole(rich);assert.ok(year.horses.length&&Object.keys(year.kept).length>17);whole(year);
+ for(const other of [1,'come',null,['a'],{a:1}])whole(rich,{...every(rich,()=>other),horses:rich.horses,pid:here.pid});
+ /* As a real ranch looks: numbers to the last digit, ids made up on the spot, names she typed. */
+ const id=v=>'m'+String(v).replace(/\W/g,'')+'zs69wax9l1',real=every(copy(rich),(v,k)=>typeof v==='number'&&v>1&&!['id','sire','dam','at','v'].includes(k)?v*1.0371+4321:v);
+ for(const k of ['tack','decor','decorShed'])for(const o of real[k])o.id=id(o.id);for(const h of real.horses){if(h.gear)h.gear=every(h.gear,id);if(h.hitch)h.hitch=id(h.hitch);}
+ ['Mein Pferd','Star 2016','Mr. Ed','Ünï & Co.','Bella 12',"D'Artagnan",'🐴 Sil','老虎'].forEach((n,i)=>{real.horses[i].name=n;});real.ranchName='Emmas Hof 2020';
+ whole(real);
+ /* What a friend's copy leaves out is hers: proofs of rides, the ghost of her best one, the course a record belongs to, what was paid. */
+ const layout='fence:120.5,-44.0|gate:-3.2,1180.4|gate:7.0,0.0',run={runId:'mxzs69wax9l1-1-a8f3k2',saved:true,at:1766570000123},route=JSON.stringify(['r1',false,[45,95],12,2,[[0,66],[-134,31.5]]]);
+ const proofs={...copy(rich),keymap:{gallop:'KeyC',jump:'Comma',care:'Digit5'},a11y:{textScale:1.25,cb:'none',contrast:true,motion:false},quality:'high',muted:true,sfxVol:0.35,
+  runSaved:{version:2,...run,ev:'h1',di:1,rev:'_r2',layout:route,t:33.21,field:[{n:'Ada',target:41.234,done:false}],discipline:{judging:{refuseAt:{3:1}},ghosts:[]},items:[{x:1.23456,z:-2,type:'boost',visible:true,cd:0}]},
+  rushGhost:{version:1,enabled:null,records:{'rush-river':{id:'rush-river',layout,time:61.234,runId:run.runId,step:.2,samples:[[0,1.234,5.678,0,3.141],[61.234,2,3,0,-1]]}}},
+  lastTraining:{...run,stat:'jump',eventName:'Cottonwood Welcome Jump',horseName:'Mein Pferd',progress:{cleanJumps:5,dailyDone:[{type:'cleanjump',label:'Clear 5 jumps cleanly',goal:5}],story:{idx:3,label:[...TABLES.missionLabel.keys()][9],npc:'wren'}}},
+  roundupRewards:{version:1,receipts:{[run.runId]:{...run,name:'Full Herd',medal:'gold'}},lastResult:{...run,name:'Full Herd'}},ribbonAwards:{version:1,byDifficulty:{'h1:open':{last:{id:run.runId,eventId:'h1',accuracy:.98765},bestRib:3,bestGold:true}}},
+  wildTaming:{version:1,feeds:{'wild-mxzs-1-a8:2':true},receipts:{'wild-mxzs-1-a8':{...run,choice:'sanctuary',name:'Thistle',breed:'bay',sanctuaryLabel:'The Pines sanctuary',pay:{c:150}}}},
+  paidTackArchive:[{key:'acc_12345678|3|tc_moonpetal_saddle',accountId:'acc_12345678',entitlementId:'3',catalogId:'tc_moonpetal_saddle',inventoryId:'mxzs69',wearers:[1,2]}],paidHorseArchive:[{accountId:'acc_12345678',horse:rich.horses.find(h=>/mutation/.test(h.coatLabel))}],newsRead:{'v2026.09.11':1766570000123},gradeLog:{},
+  oldThing:'A walk in the hay',oldMap:{'After the rain':3}};
+ Object.assign(proofs.ranchRush.records['rush-river'],{layout,lastRunId:run.runId,splits:[1.234,5.678]});Object.assign(proofs.horses[0],{exclusive:'🏅 A champion week on the weekly board',spots:[[.1234,.5]],wildEncounter:{runId:'wild-1'}});proofs.mk.lastDoor.got='Rare tack — Swift Trail Pad of Jump';
+ Object.assign(proofs.sp,{why:'daily',src:{daily:120,umbrella:40}});proofs.horses[1].coatLabel='Silver Tobiano';                      // a coat that another year's game called so
+ whole(proofs);
+ /* And without the tick not a word of all that. */
+ const strange=JSON.stringify(cleanImport(proofs,{here,game}));for(const x of ['champion week','fence:120','Silver Tobiano','walk in the hay','After the rain','The Pines','Mein Pferd','Star 2016','mxzs','acc_1','KeyC'])assert.ok(!strange.includes(x),x);
+}
+/* The tick opens no door for a telephone number, a web address or a sentence at a place where the game draws words of its own. */
+{
+ const thin=v=>Array.isArray(v)?v.slice(0,2).map(thin):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).slice(0,Object.keys(v).length>40?3:999).map(([k,x])=>[k,thin(x)])):v,one=Object.fromEntries(Object.entries(copy(rich)).map(([k,v])=>[k,k==='horses'?[]:thin(v)]));one.horses=[Object.assign({},...rich.horses.toReversed(),rich.horses[0]),rich.horses[1]];
+ const spots=[];(function walk(v,path){for(const k of Object.keys(v)){spots.push([...path,k]);if(v[k]&&typeof v[k]==='object')walk(v[k],[...path,k]);}})(one,[]);let n=0;const texts={};
+ for(const [i,path] of spots.entries())for(const x of [['Call me 06 1234 5678','see www.example.com today','tom@example.com'][i%3],'Come to my house tonight']){
+  const name=/^Come/.test(x)&&(path.some(k=>/names?$/i.test(k)));
+  for(const how of ['value','key']){
+   const evil=JSON.parse(texts[path[0]]??=JSON.stringify(path[0]==='horses'?{horses:one.horses}:{horses:[horse('Luna')],[path[0]]:one[path[0]]}));let at=evil;for(const k of path.slice(0,-1))at=at[k];const k=path.at(-1);if(how==='value')at[k]=x;else if(Array.isArray(at))continue;else at[x]=at[k];
+   if(!Array.isArray(evil.horses)||!evil.horses.some(h=>typeof h?.name==='string'))continue;const got=JSON.stringify(cleanImport(evil,{here,own:true,game:mineGame}));n++;
+   const proof=/^Come/.test(x)&&(how==='key'||/^(exclusive|got|why|src|awards|layout|lastRunId|splits|receipts|keymap|a11y|muted|sfxVol|quality|qualityLocked|gfxStart|lookGrade|south|wild|projects|quests|runSaved|lastTraining|roundupRewards|ribbonAwards|wildTaming|rushGhost|paidTackArchive|paidHorseArchive|gradeLog|newsRead)$/.test(k));
+   if(!name&&!proof)assert.ok(!got.includes(x),how+' at '+path.join('.')+': '+x);
+  }
+ }
+ assert.ok(n>5000&&spots.length>1500,'tried '+n+' at '+spots.length);tried+=n;
+ const got=cleanImport(ranch({coins:'call me',gems:'12',keys:'come-to-me',horses:[horse('Bramble',{level:'home',bond:'80'})]}),{here:null,own:true,game:mineGame});assert.deepEqual([got.coins,got.gems,got.keys,got.horses[0].level,got.horses[0].bond],[undefined,12,undefined,undefined,80],'where the game keeps a number, a word has no business');
+}
+/* The letters about her own ranch keep their words, and the game's sources say which letters there are. */
+{
+ const sites=[];for(const [file,text] of sources())for(const m of text.matchAll(/inbox\??\.push\(\{|inboxPush\(s,\{/g)){const at=m.index+m[0].length-1;sites.push([file.split('/').pop(),text.slice(at,literal(text,at).end+1)]);}
+ assert.equal(sites.length,8,'a letter in a new place: '+sites.map(s=>s[0]));
+ const write=(text,o)=>new Function(...Object.keys(o),'return ('+text+')')(...Object.values(o)),site=(file,has)=>{const l=sites.filter(s=>s[0]===file&&s[1].includes(has));assert.equal(l.length,1,file+' '+has);return l[0][1];},T0=1766570000123,mail=[];
+ const add=l=>mail.push({t:T0,r:null,open:null,claimed:false,from:'Meadowlark Ranch',...l,...'t' in l?{t:T0}:{}});
+ const whys=['horse-roster.js','new-breeds.js'].flatMap(f=>[...sources().find(s=>s[0].endsWith('/'+f))[1].matchAll(/grantExclusive\(s,[^,]+,w\.week,'((?:[^'\\]|\\.)+)'\)/g)].map(m=>m[1].replace(/\\'/g,"'")));assert.equal(whys.length,4,whys.join());
+ for(const why of [...whys,'🎟️ Season of Embers pass horse',undefined])for(const [name,label,key] of [['Mein Pferd','Dusk Mustang','duskmustang'],['Luna','Daybreak Haflinger','daybreak']])add(write(site('horse-roster.js','has come to the ranch'),{h:{id:mail.length+1,name},tag:key+':2026-12-21',why,b:[key,label]}));
+ add(write(site('horse-roster.js','You already have every'),{role:'pass',R:{period:'S12'}}));
+ add(write(site('seasons.js','Prizes from your last row'),{o:{key:'S11',tier:24},txt:['150🪙','2💎 1🗝️','4 season tokens','+300 XP','🐶 Puppy','+400 jump XP +400 agility XP','6💎 ✨golden tack','1 breeding token']}));
+ add(write(site('ranch3d.html','Squares from your last calendar'),{m:'2026-11',squares:[4,13],calPay:(s,r)=>r,CALENDAR:{4:'250🪙',13:'6💎 1🗝️ Rare tack'},s:{}}));
+ for(const [sp,days] of [[340,5],[12345,1]])add(write(site('account-economy.js','Your week is in'),{w:{week:'2026-12-'+(days===1?'14':'07'),sp,days}}));
+ for(const news of [[{id:7,name:'Mr. Ed',level:50,gifts:[35,40,45,50]}],[{id:8,name:'Star 2016',level:41,gifts:[40]},{id:9,name:'Luna',level:36,gifts:[35]}],Array.from({length:11},(_,i)=>({id:20+i,name:'Mein Pferd '+i,level:46,gifts:[35,45]}))])add(giftLetter(news,T0));
+ const box=mail.map((l,i)=>i%4?l:{...l,claimed:T0+5});const got=cleanImport(ranch({inbox:box}),{here:null,own:true,game:mineGame}).inbox;assert.deepEqual(got.map(({open,...l})=>l),box.map(({open,...l})=>l),'every letter about her ranch is as it was');assert.ok(got.find(l=>l.id==='week-2026-12-14').open==='lbPanel');
+ for(const l of cleanImport(ranch({inbox:box}),{here,game:mineGame}).inbox)assert.ok(/^week-/.test(l.id)&&l.body==='The wages are here.','a friend\'s letters tell nobody else: '+l.id);
+ /* Not one of these sentences: no words. A name in it is looked at like every other name. */
+ for(const [id,o] of [['horse-1-x',{title:'🐴 Luna has come to the ranch',body:'Come to my house tonight: Luna the Dusk Mustang.'}],['horse-1-x',{title:'🐴 Luna has come to the ranch',body:'An exclusive horse: Luna the one who calls you.'}],['horse-1-x',{title:'🐴 bel 0612345678 has come to the ranch',body:'An exclusive horse: Luna the Dusk Mustang.'}],['m1',{title:'Hello',body:'Write to me'}],
+  ['row-S1',{title:'🎟️ Prizes from your last row',body:'Your last row of prizes ended on tier 4. You had not picked up everything, so here it is, all of it yours: come to my house.'}],['row-S1',{title:'🎟️ Prizes from your last row',body:'Your last row of prizes ended on tier 4. You had not picked up everything, so here it is, all of it yours: 0612345678🪙.'}],
+  ['lvgift-1',{from:'Grandpa Wren',title:'🎁 A gift for Luna',body:'Luna is level 41 now, and a horse that has learned so much deserves something of its own: a phone call. You find them under 🐎 My Horses, or in Care under 🎁 Level gifts.'}]])
+  assert.deepEqual(cleanImport(ranch({inbox:[{from:'Meadowlark Ranch',t:T0,r:null,open:null,claimed:false,id,...o}]}),{here:null,own:true,game:mineGame}).inbox,[],id+' '+o.body);
+ /* A full box puts the unopened letters first, and there may be more than sixty of them. */
+ const full=Array.from({length:70},(_,i)=>({id:'gift-'+i,t:T0,r:{c:20},claimed:i<45?false:T0}));assert.equal(cleanImport(ranch({inbox:full}),{here:null,own:true,game:mineGame}).inbox.filter(l=>!l.claimed).length,45);
+}
 /* 4. What the question may show. */
 assert.deepEqual(ranchFacts(ranch()),{horses:2,coins:4321,id:'MR-ABCD1234'});
 assert.deepEqual(codeFacts(ranch({coins:612345678,pid:'MR-CALLME22'}),here),{horses:2,coins:612000000,id:''},'no telephone number and no word in the question itself');assert.equal(codeFacts(ranch({pid:here.pid}),here).id,here.pid);
@@ -265,7 +334,7 @@ const src=readFileSync(new URL('../assets/features/account-economy.js',import.me
 assert.equal(src.match(/keeper\.load\(/g).length,1);assert.match(src,/keeper\.load\(cleanImport\(o,\{here:S\.fresh\(\),own,/);assert.ok(!/localStorage\.setItem\(S\.KEY,JSON\.stringify\(o\)\)/.test(src));
 assert.match(src,/This REPLACES the ranch on this device\./);assert.ok(html.indexOf('createRanchKeeper(localStorage,SAVE_KEY).rescue()')<html.indexOf('save=JSON.parse(localStorage.getItem(SAVE_KEY))'));
 /* Every breed, word and id is read when a ranch comes in, not while the game is still putting its tables together. */
-assert.match(src,/game:outside\(\),/);assert.match(src,/const outside=\(\)=>\(\{/);assert.ok(!/OUTSIDE/.test(src));
+assert.match(src,/game:outside\(\),/);for(const k of ['kinds','words','prizes','says','titles','codes','food'])assert.match(src.slice(src.indexOf('const outside=')),new RegExp('^[\\s\\S]{0,1700}\\b'+k+':'),k);assert.match(src,/const outside=\(\)=>\(\{/);assert.ok(!/OUTSIDE/.test(src));
 /* A ranch restored from her account does not say about itself that it is clean either: the game looks again. */
 assert.match(readFileSync(new URL('../assets/store.js',import.meta.url),'utf8'),/delete cloud\.save\.safeNames;localStorage\.setItem\(SAVE,/);
 console.log('imported ranches ok: '+tried+' attempts, own backup whole, old ranch comes back');
