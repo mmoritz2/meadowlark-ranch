@@ -84,6 +84,7 @@ export function patchSeeThrough(shader,{corners=4,grain=0}={}){
 export function patchSeeThroughWood(shader,{thin=false}={}){
  const {barkClear,barkSoft,branchClear,branchSoft}=SEE_THROUGH,[a,b]=thin?[branchClear,branchSoft]:[barkClear,barkSoft];
  weave(shader,'0.0',`seeOpen*=1.0-smoothstep(${f(a)},${f(b)},length(vViewPosition));
+   seeOpen=smoothstep(.3,.7,seeOpen); // the grain only on a narrow edge
    if(seeOpen>.04+.92*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;`,'uSeeEye.w*.5');
 }
 /** Adds the window to a finished material, after whatever its own hook does. */
