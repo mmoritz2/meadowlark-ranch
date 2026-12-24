@@ -10,8 +10,8 @@ export function install(G){
  const T=G.THREE,S=G.save,search=typeof location==='undefined'?'':location.search,runs=()=>feastRuns(search,new Date());
  let feast=null,opening=null,gifts=null,booted=false;const lights=[];
  const kept=()=>S.fresh()?.wreathRoad,worn=(r,g)=>!!r?.gifts?.[g]&&r.wear?.[g]!==false;
- // A light that is added later makes every material compile again, so they come first.
- function lamp(){const l=new T.PointLight(0xffb468,0,15,1.9);l.name='Wreath Road lantern light';l.position.set(0,-50,0);G.scene.add(l);lights.push(l);return l;}
+ // Never a light of its own: one more in the scene makes every material compile again (lamp-light.mjs).
+ function lamp(){const l=G.lampLight.lamp(0xffb468,0,15,1.9);l.name='Wreath Road lantern light';l.position.set(0,-50,0);G.scene.add(l);lights.push(l);return l;}
  if(runs()){lamp();lamp();}else if(worn(kept(),'lantern'))lamp();
  async function openGifts(){if(gifts)return gifts;const m=await import('../wreath-road/gifts.js?v=wreath-road-4');gifts=m.createGifts({G,lamp:()=>lights[lights.length-1]||lamp(),shared:()=>feast});return gifts;}
  async function open(){

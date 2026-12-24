@@ -283,8 +283,10 @@ export function install(G){
   if(player.flying)return 0;const x=Math.sin(player.heading)*1.4,z=Math.cos(player.heading)*1.4;
   return -.7*Math.atan2(W.groundH(player.pos.x+x,player.pos.z+z)-W.groundH(player.pos.x-x,player.pos.z-z),2.8);
  }
+ // In the film of the winter feast everybody sees the rider from outside, also who rides in first person.
+ const inFilm=()=>!!G.wreathRoad?.feast?.film?.running;
  G.on('camera',({dt,sp})=>{
-  if(!FP.on||!player.mesh)return false;
+  if(!FP.on||!player.mesh||inFilm())return false;
   FP.slope+=(slopeHere()-FP.slope)*Math.min(1,dt*6);
   HER.outside=false;
   const cam=G.camera, m=player.mesh, sc=m.scale.x||1, at=SPIN.fresh?SPIN.calm.p:m.position;
@@ -564,8 +566,7 @@ export function install(G){
   const ge=$('gaitEl'); if(ge&&!player.flying){ if(R.slide)ge.textContent='🛑'; else if(R.dashT>0)ge.textContent='🚀'; else if(R.sprinting)ge.textContent='⚡'; }
   const sw=$('stamWrap'); if(sw){ if(R.sprinting||R.dashT>0){sw.style.display='block';$('stamFill').style.width=Math.round(player.stam*100)+'%';} sw.classList.toggle('sprint',!!R.sprinting); if(R.inspFlash>0){R.inspFlash-=dt;sw.classList.add('insp');sw.style.display='block';}else sw.classList.remove('insp'); }
   if(flashT>0){flashT-=dt;if(flashT<=0)gradeFlash.classList.remove('on');}
-  // In the film of the winter feast everybody sees the rider from outside, also who rides in first person.
-  if(FP.on&&!HER.outside&&player.rider?.g){const film=!!G.wreathRoad?.feast?.film?.running&&!player.onFoot;if(player.rider.g.visible!==film)player.rider.g.visible=film;}
+  if(FP.on&&!HER.outside&&player.rider?.g){const film=inFilm()&&!player.onFoot;if(player.rider.g.visible!==film)player.rider.g.visible=film;}
  });
 
  /* ---------------------------------------------------------------- quests -------------- */
