@@ -217,6 +217,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       mat.userData.hasCanopyShade=!!canopyShade&&/leaves/.test(mat.name);
       configureMaterial(mat,/leaves|twig/.test(mat.name));
       if(/tree|sapling|broadleaf/.test(id)&&!/dead_tree/.test(id)&&!/leaves|twig/.test(mat.name))seeThroughMaterial(mat,patchSeeThroughWood,{thin:/branches/.test(mat.name)});
+      if(id==='rock_moss_set_01')seeThroughMaterial(mat,patchSeeThroughWood); // a boulder between the eye and the rider lets go as a trunk does
       if(id==='pine_tree_01'&&mat.name==='pine_tree_01_twig'){
         applyPineSprayCutout(mat);applyPineSprayCutout(mat.userData.scanDepth);
       }
@@ -759,7 +760,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       {seed:3537,primary:3,yaw:.56}
     ];
     const material=parts[3].mat.clone();material.name='Countryside | scanned weathered crags';
-    dressCragMineral({material,source:W.geology.canyonMaterial});
+    dressCragMineral({material,source:W.geology.canyonMaterial});seeThroughMaterial(material,patchSeeThroughWood);
     const records=state.villageCrags=[],surfaces=[];
     // All source triangles stay inside their original route circle. Most
     // ground samples can therefore skip the detailed stone index completely.
@@ -862,8 +863,8 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
           const mat=parts[0].mat.clone();mat.name='Bridleway | scanned dry stone';
           mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
             float stoneLuma=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
-            diffuseColor.rgb=mix(vec3(stoneLuma),diffuseColor.rgb,.18)*1.18;`);};
-          mat.customProgramCacheKey=()=> 'bridleway-stone-v1';pathStone.material=mat;
+            diffuseColor.rgb=mix(vec3(stoneLuma),diffuseColor.rgb,.18)*1.18;`);patchSeeThroughWood(sh);};
+          mat.customProgramCacheKey=()=> 'bridleway-stone-v2';pathStone.material=mat;
           for(let i=0;i<pathStone.count;i++)pathStone.setColorAt(i,new THREE.Color().setScalar(.88+rnd(i,42)*.18));
           pathStone.instanceColor.needsUpdate=true;pathStone.computeBoundingSphere();state.pathStoneTriangles=data.index.length/3;
         }

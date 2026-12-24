@@ -1,6 +1,7 @@
 import {hollowpeakSourceDecisionGround} from '../hollowpeak-tree-cohort.mjs?v=character-foundation99-20261021';
 import {installCoursedFieldWalls} from '../coursed-field-wall.mjs?v=coursed-field-wall-4';
-import {createPathStoneRenderView} from '../path-stone-render-view.mjs?v=path-stone-render-view-1';
+import {createPathStoneRenderView} from '../path-stone-render-view.mjs?v=path-stone-render-view-2';
+import {patchSeeThrough,seeThroughMaterial} from '../see-through.mjs?v=see-through-1';
 /* Feature package 'world-paths' — the ground between places.
 
    The basin already had six worn tracks baked into ranch3d.html, and every one of them stops at
@@ -992,6 +993,7 @@ export function install(G){
  const hedgeTexture=new THREE.TextureLoader().load('./assets/textures/realism/foliage_branch_rgba.png');
  hedgeTexture.colorSpace=THREE.SRGBColorSpace;hedgeTexture.anisotropy=4;
  const hedgeMaterial=new THREE.MeshStandardMaterial({map:hedgeTexture,alphaTest:.40,side:THREE.DoubleSide,roughness:1,envMapIntensity:.6});
+ seeThroughMaterial(hedgeMaterial,patchSeeThrough,{corners:6,grain:6});
 
  const pathTimber=W.ranchBuilderArt.materials.aged.clone();pathTimber.name='Bridleway | weathered timber';pathTimber.color.set(0xffffff);
  const renderedBatches={};

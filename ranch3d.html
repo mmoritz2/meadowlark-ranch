@@ -709,8 +709,8 @@ body.touch #stickZone{display:block}
   "./assets/pasture-mesosurface.mjs?v=vibrant-daylight-palette-2": "./assets/pasture-mesosurface.mjs?v=natural-ground-1",
   "./assets/tree-impostors.js": "./assets/tree-impostors.js?v=see-through-1",
   "./assets/tree-impostors.js?v=matched-tree-normals-1": "./assets/tree-impostors.js?v=see-through-1",
-  "./assets/world-photoscans.js": "./assets/world-photoscans.js?v=see-through-1",
-  "./assets/world-photoscans.js?v=farbank-procedural-landing-1-fast1": "./assets/world-photoscans.js?v=see-through-1",
+  "./assets/world-photoscans.js": "./assets/world-photoscans.js?v=see-through-2",
+  "./assets/world-photoscans.js?v=farbank-procedural-landing-1-fast1": "./assets/world-photoscans.js?v=see-through-2",
   "./assets/falls-landscape.js?v=hollowpeak-cascades-1-connected-landforms-1": "./assets/falls-landscape.js?v=hollowpeak-rock-minerals-1",
   "./assets/falls-landscape.js?v=hollowpeak-upper-ridges-3": "./assets/falls-landscape.js?v=hollowpeak-rock-minerals-1",
   "./assets/waterfall-art.js?v=hollowpeak-cascades-1-connected-landforms-1": "./assets/waterfall-art.js?v=hollowpeak-lip-trajectory-1",
@@ -718,12 +718,12 @@ body.touch #stickZone{display:block}
   "./assets/hollowpeak-falling-water.mjs?v=hollowpeak-falling-water-2": "./assets/hollowpeak-falling-water.mjs?v=hollowpeak-falling-water-stranded-2",
   "./assets/hollowpeak-cataract.mjs?v=hollowpeak-cataract-1": "./assets/hollowpeak-cataract.mjs?v=hollowpeak-cataract-2",
   "./assets/hollowpeak-macroshape.mjs?v=hollowpeak-macroshape-1": "./assets/hollowpeak-macroshape.mjs?v=hollowpeak-eastern-headwall-2",
-  "./assets/world-photoscans.js?v=hollowpeak-upper-source-roots-1-fast1": "./assets/world-photoscans.js?v=see-through-1",
-  "./assets/world-photoscans.js?v=character-foundation99-20261021-fast1": "./assets/world-photoscans.js?v=see-through-1",
-  "./assets/world-photoscans.js?v=snowpeak-boulder-contact-1-fast1": "./assets/world-photoscans.js?v=see-through-1",
+  "./assets/world-photoscans.js?v=hollowpeak-upper-source-roots-1-fast1": "./assets/world-photoscans.js?v=see-through-2",
+  "./assets/world-photoscans.js?v=character-foundation99-20261021-fast1": "./assets/world-photoscans.js?v=see-through-2",
+  "./assets/world-photoscans.js?v=snowpeak-boulder-contact-1-fast1": "./assets/world-photoscans.js?v=see-through-2",
   "./assets/ferry-bank-approach.mjs?v=ferry-bank-approach-2": "./assets/ferry-bank-approach.mjs?v=farbank-procedural-landing-1",
   "./assets/hollowpeak-source-foot.mjs?v=hollowpeak-owned-ecology-1": "./assets/hollowpeak-source-foot.mjs?v=farbank-procedural-landing-1",
-  "./assets/world-photoscans.js?v=vibrant-living-materials-1-fast1": "./assets/world-photoscans.js?v=see-through-1",
+  "./assets/world-photoscans.js?v=vibrant-living-materials-1-fast1": "./assets/world-photoscans.js?v=see-through-2",
   "./assets/features/course-clear.js?v=fine-meadows-1-mown-course-turf-4-loon-lake-4": "./assets/features/course-clear.js?v=natural-ground-1",
   "./assets/features/course-clear.js?v=snowpeak-boulder-contact-1": "./assets/features/course-clear.js?v=natural-ground-1",
   "./assets/features/course-clear.js?v=path-stone-render-view-1": "./assets/features/course-clear.js?v=natural-ground-1",
@@ -731,8 +731,8 @@ body.touch #stickZone{display:block}
   "./assets/features/course-clear.js?v=render-batches-1": "./assets/features/course-clear.js?v=natural-ground-1",
   "./assets/features/course-clear.js?v=render-batches-2": "./assets/features/course-clear.js?v=natural-ground-1",
   "./assets/marsh-dressing.js?v=marsh-dressing-1": "./assets/marsh-dressing.js?v=lamp-by-night-1",
-  "./assets/features/world-paths.js?v=skyline-fieldstone-1-fieldstone-walls-4-route-ground-2-loon-lake-4": "./assets/features/world-paths.js?v=repairs-2",
-  "./assets/features/world-paths.js?v=character-foundation99-20261021": "./assets/features/world-paths.js?v=repairs-2",
+  "./assets/features/world-paths.js?v=skyline-fieldstone-1-fieldstone-walls-4-route-ground-2-loon-lake-4": "./assets/features/world-paths.js?v=see-through-2",
+  "./assets/features/world-paths.js?v=character-foundation99-20261021": "./assets/features/world-paths.js?v=see-through-2",
   "./assets/island-medium-canopy.mjs?v=island-medium-canopy-1-countryside-vista-1": "./assets/island-medium-canopy.mjs?v=hollowpeak-connected-runtime-1",
   "./assets/deadwood-art.js?v=weathered-deadwood-1": "./assets/deadwood-art.js?v=hollowpeak-connected-runtime-1",
   "./assets/vegetation.js?v=ranch-life-snow-1": "./assets/vegetation.js?v=see-through-1",
@@ -870,7 +870,7 @@ import {COTTONWOOD_COTTAGES,COTTONWOOD_PUBLIC,cottonwoodReserved,clipVillageRoad
 import {installRanchWorldDetails} from './assets/ranch-world-details.js?v=horse-arrival-1';
 import {installGroundStoneRenderView} from './assets/ground-stone-render-view.mjs?v=render-batches-2';
 import {installWorldPhotoscans} from './assets/world-photoscans.js?v=character-foundation99-20261021-fast1';
-import {aimSeeThrough,createFigureJoints} from './assets/see-through.mjs?v=see-through-1';
+import {aimSeeThrough,createFigureJoints,patchSeeThroughWood,seeThroughMaterial} from './assets/see-through.mjs?v=see-through-1';
 import {installOchreArch} from './assets/ochre-static-arch.mjs?v=ochre-static-arch-1';
 import {createWaterReflections} from './assets/water-reflections.js?v=still-casters-1-fast2-spin-along-1';
 import {createRiderLibrary} from './assets/rider-model.js?v=riding-boots-1';
@@ -2899,6 +2899,7 @@ const waterfallArt=createWaterfallArt({THREE,flowTexture:waterfallFlowTexture});
 const sceneryArt=createSceneryArt({THREE,materials:ranchBuilderArt.materials,groundH,groundSurfaces});
 const arrivalArt=createArrivalArt({THREE,anisotropy:renderer.capabilities.getMaxAnisotropy()});
 const geology=createGeology({THREE,scene,groundH:terrainH});
+for(const rock of [geology.material,geology.canyonMaterial])seeThroughMaterial(rock,patchSeeThroughWood); // a boulder in front of the rider lets go like a trunk
 const canyonLandscape=createCanyonLandscape({THREE,scene,heightAt:terrainH,terrainStep:TERRAIN_STEP,material:geology.canyonMaterial,colliders});
 /* fireflies: drifting HDR embers over the meadows, only alive at night */
 const FIREFLY_N=80;
