@@ -13,7 +13,7 @@ import {easeNativeNeck} from './native-neck-topline.mjs?v=neck-topline-3';
 import {createNativeHorseFantasy} from './native-horse-fantasy.js?v=equestrian-style-20261012';
 import {dragonProfiles,dragonProfile,configureDragonAppearance,attachDragonBreath} from './dragon-roster.js?v=dragon-roster-1';
 import {loadElderShape,applyElderShape} from './elder-dragon.js?v=creatures-1';
-import {dragonHorseCatalog,useDragonHorses,loadDragonHorseFiles,applyDragonHorseLook} from './dragon-horse.js?v=dragon-horse-6';
+import {dragonHorseCatalog,useDragonHorses,loadDragonHorseFiles,applyDragonHorseLook} from './dragon-horse.js?v=dragon-horse-8';
 export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   const base=new URL('./models/artist-breeds/',import.meta.url),pending=new Map(),ready=new Map(),files=new Map();
   let manifest=null,revision='';

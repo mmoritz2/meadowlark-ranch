@@ -40,6 +40,15 @@ export const WING_POSES={
  open:{at:[[.165,1.500,.400],[.720,2.020,.340],[1.260,2.560,.820]],tips:[[4.760,2.140,-.300],[4.000,1.360,-1.620],[2.750,.980,-2.250],[1.420,.880,-2.050]],arch:[[.050,.022],[.100,.036],[.120,.044],[.130,.050]],deep:[.0090,.0050],sag:-.190,scallop:.245,
   grow:{arm:[[0,1.15],[.34,1.50],[.52,1.68],[.72,1.64],[.90,1.52],[1.02,1.46],[1.18,1.58],[1.36,1.66],[1.56,1.58],[1.76,1.44],[1.90,1.48],[2.12,1.72]],bulge:[[0,0],[.30,.10],[.52,.20],[.80,.05],[1.0,0],[1.26,.17],[1.55,.06],[1.8,0],[2.12,0]],finger:[1.90,1.52,1.45,1.42],claw:1.75},
   drawn:{dir:[[.20,-.16,-.967],[.10,-.20,-.975],[.13,-.21,-.969],[.30,-.19,-.935]],len:.88}},
+ /* Drawn in for a trick, far in for a turn and half way for a dive: not the standing fold but a falcon's. The arm bends
+    until the elbow stands high over the rider's knee and the wrist lies before the shoulder, below the cheek, its claw
+    folded down; the fingers close like a fan and
+    sweep back along the flanks, the front one lowest and outermost, the last one high beside the croup, a roof over the
+    rider's legs. from: which part goes when while tuck runs 0..1 (upper arm, forearm, then the fingers): the fan shuts
+    first and opens last, behind the arm. fold: how deep the skin hangs in between the closed fingers, for each part of their
+    distance; small: the little folds on top. */
+ tuck:{at:[[.165,1.500,.475],[.720,1.865,.365],[.815,1.540,.600]],tips:[[.640,.985,-1.560],[.570,1.250,-1.830],[.450,1.500,-1.830],[.440,1.750,-1.540]],arch:[[.034,.010],[.040,.014],[.046,.018],[.052,.022]],
+  from:[[.20,1],[.12,.96],[.10,.94],[.06,.90],[.03,.86],[0,.82]],fold:.36,small:.085,scallop:.13,claw:{dir:[.10,-.94,.10],over:[.15,.10,.98],size:.95}},
 };
 /* Where the wing grows out of the body. root: a ring on the skin round the shoulder of the spread and of the shut wing,
    starting in front, a quarter on is the top; skin: the line on the ribs where the wing's skin is fastened, from behind the
@@ -52,7 +61,7 @@ export const WING_BODY={
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],len=a=>Math.hypot(a[0],a[1],a[2]),unit=a=>{const l=len(a)||1;return [a[0]/l,a[1]/l,a[2]/l];},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 function bones(at,tips,face){const [s,e,w]=at,v=[sub(e,s),sub(w,e),...tips.map(t=>sub(t,w))];return {root:s,dir:v.map(unit),len:v.map(len),face:face?unit(face):unit(cross(unit(v[4]),unit(v[2])))};}
 const SEG=33,FS=17;                                                          // samples of the arm's and the fingers' lines
-const OPEN={...WING_POSES.open,...bones(WING_POSES.open.at,WING_POSES.open.tips)};
+const OPEN={...WING_POSES.open,...bones(WING_POSES.open.at,WING_POSES.open.tips)},TUCK={...WING_POSES.tuck,...bones(WING_POSES.tuck.at,WING_POSES.tuck.tips)};
 function swing(a,b,t){let d=Math.max(-1,Math.min(1,dot(a,b)));if(d>.9995)return unit([mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)]);const h=Math.acos(d),k=1/Math.sin(h),u=Math.sin((1-t)*h)*k,v=Math.sin(t*h)*k;return [a[0]*u+b[0]*v,a[1]*u+b[1]*v,a[2]*u+b[2]*v];}
 const rollZ=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return [v[0]*c-v[1]*s,v[0]*s+v[1]*c,v[2]];};
 const yawY=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return [v[0]*c-v[2]*s,v[1],v[2]*c+v[0]*s];};
@@ -165,8 +174,8 @@ export function leatherWingShape(detail='near'){
  }
  // The muscles of the spread arm, worked out once: how much each point stands out, and how its face leans where the arm swells and falls.
  const flesh=(s,th)=>table(WING_POSES.open.grow.bulge,s,1)*Math.cos(th)+.055*smooth(1.02,1.22,s)*(1-smooth(1.45,1.72,s))*Math.cos(3*th+.6),stoutAt=(s,th)=>table(WING_POSES.open.grow.arm,s,1)+flesh(s,th);
- const MUSCLE=new Float32Array(bound.length),LEAN=new Float32Array(bound.length);bound.forEach((b,i)=>{if(b[1])return;const s=b[2],ra=table(ARM,s,1),rb=table(ARM,s,2),th=Math.atan2(b[4]/rb,b[3]/ra),R=q=>(table(ARM,q,1)+table(ARM,q,2))*.5*stoutAt(q,th);MUSCLE[i]=flesh(s,th);if(s>ROOT&&s<1.95&&!b[5]&&!b[8])LEAN[i]=(R(s+.05)-R(s-.05))/.1/.86;});
- const count=n,B=Float32Array.from(bound.flat()),NB=bound.length,line=new Float64Array(6*SEG*12),grid=new Float64Array(24*24*3),AR=d.around,ROWS=d.root;
+ const MUSCLE=new Float32Array(bound.length),LEAN=new Float32Array(bound.length),GROWN=new Float64Array(bound.length),THIN=new Float64Array(bound.length);bound.forEach((b,i)=>{THIN[i]=fingerFlat(b[2]);if(b[1])return;const s=b[2];GROWN[i]=table(WING_POSES.open.grow.arm,s,1);const ra=table(ARM,s,1),rb=table(ARM,s,2),th=Math.atan2(b[4]/rb,b[3]/ra),R=q=>(table(ARM,q,1)+table(ARM,q,2))*.5*stoutAt(q,th);MUSCLE[i]=flesh(s,th);if(s>ROOT&&s<1.95&&!b[5]&&!b[8])LEAN[i]=(R(s+.05)-R(s-.05))/.1/.86;});
+ const count=n,B=Float32Array.from(bound.flat()),NB=bound.length,line=new Float64Array(6*SEG*12),grid=new Float64Array(24*24*3),apart=new Float64Array(24*24),BELLY=new Float64Array(24),AR=d.around,ROWS=d.root;
  const at=(l,s,o,c)=>{const f=l===0?clamp01((s+.10)/2.22)*(SEG-1):clamp01(s)*(FS-1),i=Math.min(l===0?SEG-2:FS-2,Math.floor(f)),u=f-i,k=(l*SEG+i)*12+c;for(let j=0;j<3;j++)o[j]=line[k+j]+(line[k+12+j]-line[k+j])*u;return o;};
  const info={wrist:[0,0,0],elbow:[0,0,0],tip:[0,0,0]},reach=new Float64Array(SEG);let slip=0;
  // The shoulder's ring on the skin for every column of the arm's mesh, spread and shut.
@@ -204,7 +213,8 @@ export function leatherWingShape(detail='near'){
  function lifts(R0){
   if(lay.key!==R0.key){lay.key=R0.key;lay.list=sheets.map((_,q)=>lain[0][q].map((_,i)=>R0.w[0]*lain[0][q][i]+R0.w[1]*lain[1][q][i]+R0.w[2]*lain[2][q][i]));}return lay.list;
  }
- /* pose: open 0..1, ride 0..1 (a saddle is on or somebody rides), leg 0..1 (somebody rides), lift/fold: the beat, see `leatherWingPose`. */
+ /* pose: open 0..1, ride 0..1 (a saddle is on or somebody rides), leg 0..1 (somebody rides), tuck 0..1 (drawn in while it
+    flies), lift/fold: the beat, see `leatherWingPose`. */
  function solve(pose,P,N){
   if(!lain&&!pose.probe)bake();
   const o=clamp01(pose.open||0),ride=clamp01(pose.ride||0),a=pose.angles||ZERO,R0=rest(ride,clamp01(pose.leg??1)),A=OPEN;
@@ -217,6 +227,9 @@ export function leatherWingShape(detail='near'){
   if(pose.pitch)for(let j=0;j<6;j++)dir[j]=pitchX(dir[j],pose.pitch*(j<2?.5:1));
   // A rider's knee lies right behind the joint: the open arm starts a hand further forward and leans away from it.
   const lead=ride*os;if(lead>0)dir[0]=unit([dir[0][0],dir[0][1],dir[0][2]+.20*lead]);
+  // Drawn in while it flies: every part turns from where the beat has brought it, the fan first and the arm last.
+  const K=TUCK,tk=clamp01(pose.tuck||0)*o,shutBy=j=>smooth(K.from[j][0],K.from[j][1],tk),shut=tk>0?(shutBy(2)+shutBy(5))*.5:0;
+  if(tk>0){for(let j=0;j<6;j++){const t=shutBy(j);dir[j]=swing(dir[j],K.dir[j],t);L[j]=mix(L[j],K.len[j],t);}const f0=shutBy(1),f1=shut;for(let k=0;k<3;k++){face0[k]=mix(face0[k],K.face[k],f0);face1[k]=mix(face1[k],K.face[k],f1);}const u0=unit(face0),u1=unit(face1);for(let k=0;k<3;k++){face0[k]=u0[k];face1[k]=u1[k];}}
   const S=[0,1,2].map(k=>mix(R0.root[k],A.root[k]+(k===2?.075*ride:0),os)),E=[0,1,2].map(k=>S[k]+dir[0][k]*L[0]),W=[0,1,2].map(k=>E[k]+dir[1][k]*L[1]);
   for(let k=0;k<3;k++){info.wrist[k]=W[k];info.elbow[k]=E[k];info.tip[k]=W[k]+dir[2][k]*L[2];}
   // The arm's line, rounded at the elbow; shut it follows the hills of the animal's side.
@@ -227,24 +240,25 @@ export function leatherWingShape(detail='near'){
   reach[0]=0;for(let i=1;i<SEG;i++){const k=i*12,q=k-12;reach[i]=reach[i-1]+Math.hypot(line[k]-line[q],line[k+1]-line[q+1],line[k+2]-line[q+2]);}slip=1-smooth(.35,1,o);
   // The fingers: open, each a bow of its own; shut, each along its own way over ribs and quarters.
   const load=pose.load||0,flex=pose.droop||0,fold=1-spread,ups=[];
-  for(let f=0;f<4;f++){const D=dir[f+2],l=L[f+2],b=unit(sub(face1,D.map(v=>v*dot(face1,D)))),g=cross(b,D),bo=A.arch[f][0]*(1+.8*load),bi=A.arch[f][1];ups.push(b,g);
+  for(let f=0;f<4;f++){const D=dir[f+2],l=L[f+2],b=unit(sub(face1,D.map(v=>v*dot(face1,D)))),g=cross(b,D),bo=mix(A.arch[f][0]*(1+.8*load),K.arch[f][0],shut),bi=mix(A.arch[f][1],K.arch[f][1],shut);ups.push(b,g);
    for(let i=0;i<FS;i++){const v=i/(FS-1),h=Math.sin(Math.PI*Math.pow(v,.85)),e=v*v,q=R0.lay[f][i],x=fold*q[0]+spread*l*(h*bo-e*(bo*.9+.17*flex)),y=fold*q[1]+spread*l*(h-e*.8)*bi,t=l*v+fold*q[2],p=[0,1,2].map(k=>W[k]+D[k]*t+b[k]*x+g[k]*y);line.set(p,((f+1)*SEG+i)*12);}
    for(let i=0;i<FS;i++){const k=((f+1)*SEG+i)*12,u=((f+1)*SEG+Math.min(FS-1,i+1))*12,w=((f+1)*SEG+Math.max(0,i-1))*12,T=unit([line[u]-line[w],line[u+1]-line[w+1],line[u+2]-line[w+2]]);frame(k,T,face1,[line[k],line[k+1],line[k+2]]);}
   }
   {// the thumb: at the shut wing's bend it points forward and hooks down; at the open one it reaches forward, bent in under the wing
-   const k=(SEG-3)*12,T=[line[k+3],line[k+4],line[k+5]],F=[line[k+9],line[k+10],line[k+11]],shutT=unit([T[0]*.6+.10,T[1]*.6-.36,T[2]*.6+.40]),openT=unit([0,1,2].map(j=>F[j]*.74+T[j]*.40-face1[j]*.22)),D=swing(shutT,openT,oe),over=oe>=1?face1:unit(swing([-.10,.95,.30],face1,oe)),p=[0,1,2].map(j=>W[j]+T[j]*.030*fold+F[j]*.026*spread);
-   for(let i=0;i<FS;i++)frame((5*SEG+i)*12,D,over,p);}
-  const stout=smooth(.50,1,o);                                                 // the arm grows stout only when it is past the rider's knee
+   const k=(SEG-3)*12,T=[line[k+3],line[k+4],line[k+5]],F=[line[k+9],line[k+10],line[k+11]],shutT=unit([T[0]*.6+.10,T[1]*.6-.36,T[2]*.6+.40]),openT=unit([0,1,2].map(j=>F[j]*.74+T[j]*.40-face1[j]*.22)),D=swing(shutT,openT,oe),over0=oe>=1?face1:unit(swing([-.10,.95,.30],face1,oe)),ct=tk>0?shutBy(1):0,D1=ct?swing(D,unit(K.claw.dir),ct):D,over=ct?unit(swing(over0,unit(K.claw.over),ct)):over0,p=[0,1,2].map(j=>W[j]+T[j]*.030*fold+F[j]*.026*spread);
+   for(let i=0;i<FS;i++)frame((5*SEG+i)*12,D1,over,p);}
+  const stout=smooth(.50,1,o)*(1-.74*shut);                              // the arm grows stout only when it is past the rider's knee
   // The solid parts. Shut, the lowest finger is the strong rounded lower edge of the wing.
   for(let i=0;i<NB;i++){
-   const j=i*10,v=B[j]*3,l=B[j+1],s=B[j+2],f=l===0?clamp01((s+.10)/2.22)*(SEG-1):clamp01(s)*(FS-1),c=Math.min(l===0?SEG-2:FS-2,Math.floor(f)),u=f-c,a_=(l*SEG+c)*12,x=B[j+3],y=B[j+4],z=B[j+5],nx=B[j+6],ny=B[j+7],nz=B[j+8],sunk=1-B[j+9]*.80*(1-os),end=clamp01((s-1.35)/.55),big=l===0?mix(1,table(A.grow.arm,s,1)+MUSCLE[i],stout):l<5?mix(1,A.grow.finger[l-1]*(1-(l===1?.42:.16)*s),spread):mix(1,A.grow.claw,stout),lean=l===0&&LEAN[i]?LEAN[i]*stout*Math.hypot(nx,ny):0,slim=big*(l===0?mix(wide,1,end):l===1?1+.32*fold:l<5?1+.15*fold:1),low=big*(l===0?mix(flat,mix(.84,1,os),end):l<5&&l>1?mix(1,fingerFlat(s),fold):l===1?1+.10*fold:1);let l2=0;
+   const j=i*10,v=B[j]*3,l=B[j+1],s=B[j+2],f=l===0?clamp01((s+.10)/2.22)*(SEG-1):clamp01(s)*(FS-1),c=Math.min(l===0?SEG-2:FS-2,Math.floor(f)),u=f-c,a_=(l*SEG+c)*12,x=B[j+3],y=B[j+4],z=B[j+5],nx=B[j+6],ny=B[j+7],nz=B[j+8],sunk=1-B[j+9]*.80*(1-os),end=clamp01((s-1.35)/.55),big=l===0?mix(1,GROWN[i]+MUSCLE[i],stout):l<5?mix(1,A.grow.finger[l-1]*(1-(l===1?.42:.16)*s),spread):mix(1,mix(A.grow.claw,K.claw.size,shut),smooth(.50,1,o)),lean=l===0&&LEAN[i]?LEAN[i]*stout*Math.hypot(nx,ny):0,slim=big*(l===0?mix(wide,1,end):l===1?1+.32*fold:l<5?1+.15*fold:1),low=big*(l===0?mix(flat,mix(.84,1,os),end):l<5&&l>1?mix(1,THIN[i],fold):l===1?1+.10*fold:1);let l2=0;
    for(let k=0;k<3;k++){const m=a_+k,w=m+12,q=line[m]+(line[w]-line[m])*u,T=line[m+3]+(line[w+3]-line[m+3])*u,U=line[m+6]+(line[w+6]-line[m+6])*u,F=line[m+9]+(line[w+9]-line[m+9])*u;P[v+k]=q+(F*x*slim+U*y*low)*sunk+T*z*sunk*big;const o_=F*nx+U*ny+T*(nz-lean);N[v+k]=o_;l2+=o_*o_;}
    l2=1/Math.sqrt(l2||1);N[v]*=l2;N[v+1]*=l2;N[v+2]*=l2;}
   shoulder(P,N,os);
   // The skin between them.
-  const ALONG_ARM=.50,deep0=mix(.017,A.deep[0],spread),deep1=mix(.013,A.deep[1],spread),sag=A.sag*(pose.fill??1)*spread,scal=mix(.15,A.scallop,spread),lift=pose.probe?null:lifts(R0),a1=[0,0,0],a2=[0,0,0],a3=[0,0,0],a4=[0,0,0],fl=pose.flutter||0,ft=pose.time||0,late=smooth(.30,1,o),toArm=smooth(0,.70,late),toRibs=smooth(.55,1,late),armpit=[0,0,0],rib=WING_BODY.skin.free.map((p,i)=>[0,1,2].map(j=>mix(p[j],WING_BODY.skin.ride[i][j],ride))),bay=.20,bend=.80;
+  const ALONG_ARM=.50,deep0=mix(.017,A.deep[0],spread),deep1=mix(.013,A.deep[1],spread),sag=A.sag*(pose.fill??1)*spread*(1-shut),scal=mix(mix(.15,A.scallop,spread),K.scallop,shut),lift=pose.probe?null:lifts(R0),a1=[0,0,0],a2=[0,0,0],a3=[0,0,0],a4=[0,0,0],fl=pose.flutter||0,ft=pose.time||0,late=smooth(.30,1,o),toArm=smooth(0,.70,late),toRibs=smooth(.55,1,late),armpit=[0,0,0],rib=WING_BODY.skin.free.map((p,i)=>[0,1,2].map(j=>mix(p[j],WING_BODY.skin.ride[i][j],ride))),bay=.20,bend=.80;
   at(0,.40,armpit,0);{const drop=Math.min(.17,Math.max(0,rib[1][1]+.05-armpit[1]));rib[1][1]-=drop;rib[2][1]-=drop*.72;rib[3][1]-=drop*.30;for(let j=0;j<3;j++)rib[0][j]=mix(armpit[j],rib[1][j],.52);}       // when the arm goes down, the skin's edge beside the knee goes with it
   for(const {q:Q,R,C,top,low,rim} of sheets){
+   if(shut>0&&Q<3)for(let c=0;c<C;c++)BELLY[c]=Math.pow(Math.sin(Math.PI*c/(C-1)),.8);
    for(let r=0;r<R;r++)for(let c=0;c<C;c++){
     const u=c/(C-1),v0=r/(R-1),mid=Math.sin(Math.PI*u),edge=Q===3?mix(1,.955,u<.5?1:0):.955;let v;
     if(Q<3){v=v0*(edge-scal*Math.pow(mid,.75));at(1+Q,v,a1,0);at(2+Q,v,a2,0);}
@@ -257,13 +271,14 @@ export function leatherWingShape(detail='near'){
     }else{v=v0;const s=mix(2.0,.20,v);at(0,s,a1,0);/* straight from shoulder to wrist */const h=mix(.95,.50,spread);for(let k=0;k<3;k++)a2[k]=mix(a1[k],mix(W[k],S[k],v),h*Math.sin(Math.PI*v));}
     const k=(r*C+c)*3;for(let j=0;j<3;j++)grid[k+j]=mix(a1[j],a2[j],u);
     if(Q===3&&toRibs>0)grid[k+1]+=toRibs*.62*u*u*(1-u)*smooth(.74,.96,v0);              // behind the saddle it comes down along the flank, not at right angles to it
+    if(shut>0)apart[r*C+c]=Q<3?Math.sqrt((a2[0]-a1[0])**2+(a2[1]-a1[1])**2+(a2[2]-a1[2])**2):0;
     if(pose.probe)pose.probe(Q,r,c,u,v,grid,k);else if(laid>0){const q=lift[Q],i=(r*C+c)*2;grid[k]+=q[i]*laid;grid[k+1]+=q[i+1]*laid;}
    }
    for(let r=0;r<R;r++)for(let c=0;c<C;c++){
     const u=c/(C-1),v=r/(R-1),i=r*C+c,rr=Math.max(1,r)*C,A0=(rr+Math.max(0,c-1))*3,A1=(rr+Math.min(C-1,c+1))*3,B0=((Math.max(1,r)-1)*C+c)*3,B1=(Math.min(R-1,Math.max(1,r)+1)*C+c)*3,ax=grid[A1]-grid[A0],ay=grid[A1+1]-grid[A0+1],az=grid[A1+2]-grid[A0+2],bx=grid[B1]-grid[B0],by=grid[B1+1]-grid[B0+1],bz=grid[B1+2]-grid[B0+2];
     let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const ln=(Math.sqrt(x*x+y*y+z*z)||1)*(Q===4?-1:1);x/=ln;y/=ln;z/=ln;if(!Number.isFinite(x)||Q<5&&x*face1[0]+y*face1[1]+z*face1[2]<-.2&&spread>.5){x=face1[0];y=face1[1];z=face1[2];}
     // Open, the air fills it from below. A soft hem runs along the free edge.
-    const mid=Math.sin(Math.PI*u),near=Math.min(1,v*6),dp=mix(deep0,deep1,v),fill=mid*Math.sin(Math.PI*Math.min(1,.12+v*.80))*(Q===3?.80:Q===4?.25:1),wave=fl&&Q<4?fl*(Math.sin(ft*9+u*5+Q*1.7-v*5)*v*v*mid*.030+Math.sin(ft*4.3+u*9-Q*2.1+v*3)*v*mid*.018):0,h=-sag*fill+wave,hem=Q<4?mix(.0060,.0050,fold)*smooth(.88,.975,v)*Math.min(1,mid*4):0,foot=Q===3?smooth(.80,1,u)*late:0,root=foot?.020*foot*smooth(.80,1,u)*smooth(ALONG_ARM-.04,ALONG_ARM+.10,v)*(1-smooth(.84,.985,v)):0,th=((Q===4?.5:1)*dp*(.35+.65*near)*.5+hem)*(1-foot*.85*smooth(.90,1,v))+root,g=i*3,a=(top+i)*3,b=(low+i)*3,X=grid[g]+x*h,Y=grid[g+1]+y*h,Z=grid[g+2]+z*h;
+    const mid=Math.sin(Math.PI*u),near=Math.min(1,v*6),dp=mix(deep0,deep1,v),fill=mid*Math.sin(Math.PI*Math.min(1,.12+v*.80))*(Q===3?.80:Q===4?.25:1),loose=shut>0&&Q<3?shut*apart[i]*smooth(.02,.40,v)*(K.fold*BELLY[c]+K.small*mid*Math.cos(TAU*(u*[2.6,2.2,2.4][Q]+.35*v+Q*.3))):0,wave=fl&&Q<4?fl*(Math.sin(ft*9+u*5+Q*1.7-v*5)*v*v*mid*.030+Math.sin(ft*4.3+u*9-Q*2.1+v*3)*v*mid*.018):0,h=-sag*fill+wave+loose,hem=Q<4?mix(.0060,.0050,fold)*smooth(.88,.975,v)*Math.min(1,mid*4):0,foot=Q===3?smooth(.80,1,u)*late:0,root=foot?.020*foot*smooth(.80,1,u)*smooth(ALONG_ARM-.04,ALONG_ARM+.10,v)*(1-smooth(.84,.985,v)):0,th=((Q===4?.5:1)*dp*(.35+.65*near)*.5+hem)*(1-foot*.85*smooth(.90,1,v))+root,g=i*3,a=(top+i)*3,b=(low+i)*3,X=grid[g]+x*h,Y=grid[g+1]+y*h,Z=grid[g+2]+z*h;
     const under=th*(1-2*Math.max(Math.min(1,mid*3.4),root>0?Math.min(1,root*90):0));                                 // both faces meet along a finger, or light would show through
     P[a]=X+x*th;P[a+1]=Y+y*th;P[a+2]=Z+z*th;P[b]=X+x*under;P[b+1]=Y+y*under;P[b+2]=Z+z*under;
    }
@@ -288,7 +303,10 @@ export function leatherWingPose(m,o={}){
  const open=clamp01(m.open||0),amp=(m.amp??.5)*open,ph=(m.beat||0)*TAU,glide=clamp01(m.glide??0),k=amp*(1-glide),near=clamp01(m.near||0),rest=open*(1-k)*Math.sin((m.time||0)*.9)*.035;
  const own=open*(1-clamp01(m.near||0))*clamp01(m.own||0);                                                          // own: seen through the rider's own eyes the wings are held lower and further back, so that sky is left between them
  const A=STROKE.up.map((u,i)=>{const d=mix(STROKE.down[i],u*.18,near);return -own*[.10,.10,.04,.04][i]+k*((u+d)*.5+(u-d)*.5*Math.cos(ph-STROKE.late[i]))+rest*(1+i*.5)+near*open*(1-k)*.12;}),down=Math.sin(ph-.45);
- o.open=open;o.ride=m.ride||0;o.leg=m.leg??1;o.close=k*clamp01(-Math.sin(ph-.35))*.95;o.load=k*clamp01(down);o.fill=mix(1,down>0?1+.55*down:1+1.25*down,k);o.droop=-k*Math.sin(ph-.55);o.reach=k*.20*(.5-.5*Math.cos(ph-.45))-own*.10;o.pitch=-k*.16*Math.sin(ph-.2)+(m.flare||0)*-.30*open;o.flutter=open*(.30+.70*k*clamp01(-down));o.time=m.time||0;o.angles=A;
+ o.open=open;o.ride=m.ride||0;o.leg=m.leg??1;o.close=k*clamp01(-Math.sin(ph-.35))*.95;o.load=k*clamp01(down);o.fill=mix(1,down>0?1+.55*down:1+1.25*down,k);o.droop=-k*Math.sin(ph-.55);o.reach=k*.20*(.5-.5*Math.cos(ph-.45))-own*.10;o.pitch=-k*.16*Math.sin(ph-.2)+(m.flare||0)*-.30*open;o.flutter=open*(.30+.70*k*clamp01(-down));o.time=m.time||0;o.angles=A;o.tuck=m.tuck||0;
+ // The wings take the air again after a trick or a dive: it strikes them from below, the skin fills upward with a jerk and the fingers bend.
+ const pull=clamp01(m.pull||0)*open;if(pull>0){o.load*=1-pull;o.fill=mix(o.fill,-1.25,pull);o.droop+=1.25*pull;}
+ o.flutter+=open*(.45*(m.dive||0)+1.6*o.tuck*(1-o.tuck)+.5*pull);
  return o;
 }
 
@@ -307,15 +325,25 @@ export function buildLeatherWings(THREE,{material,chart,name='DragonWings'}={}){
   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(1.9,2.0,-.4),5.0);g.boundingBox=new THREE.Box3(new THREE.Vector3(-1,-2.4,-3.4),new THREE.Vector3(5.2,6.6,2.4));return {shape,g,p,n:nn,uv:uvs,arm,slid:-1};
  };
  for(const sgn of [1,-1]){const m=new THREE.Mesh(new THREE.BufferGeometry(),material);m.name=name+(sgn>0?'Left':'Right');m.scale.x=sgn;m.castShadow=m.receiveShadow=true;m.userData.sgn=sgn;m.userData.dragonWing=true;group.add(m);pair.push(m);}
- const pose={},last={},KEYS=['open','beat','amp','glide','flare','ride','leg','near','own'];let stale=true;
+ /* In a trick one wing goes a touch before the other: the later one shows what both were doing `lag` seconds ago. */
+ let past=[],later=null,oldest=0;const laters=new Map();                                  // for each of the wing's shape lists a second copy, made once
+ function behind(m){
+  const c=current,lag=m.lag||0,mesh=pair[(m.late||1)>0?0:1];
+  if(!(lag>.002)){if(past.length){past.length=0;for(const q of pair)q.geometry=c.g;}return;}
+  if(later?.of!==c){later=laters.get(c);if(!later){const g=new THREE.BufferGeometry(),n=c.p.count*3,own=()=>{const a=new THREE.BufferAttribute(new Float32Array(n),3);a.setUsage(THREE.DynamicDrawUsage);return a;};for(const k of ['uv','dhPart'])g.setAttribute(k,c.g.attributes[k]);g.setAttribute('position',own());g.setAttribute('normal',own());g.setIndex(c.g.index);g.boundingSphere=c.g.boundingSphere;g.boundingBox=c.g.boundingBox;later={of:c,g,store:Array.from({length:8},()=>({t:0,p:new Float32Array(n),n:new Float32Array(n)}))};laters.set(c,later);}past.length=0;oldest=0;}
+  if(!past.length||m.time-past.at(-1).t>.0085){const e=past.length<8?later.store[(oldest+past.length)%8]:(oldest=(oldest+1)%8,past.shift());e.t=m.time;e.p.set(c.p.array);e.n.set(c.n.array);past.push(e);}
+  let i=past.length-1;const t=m.time-lag;while(i>0&&past[i].t>t)i--;const a=past[i],b=past[Math.min(past.length-1,i+1)],u=b.t>a.t?clamp01((t-a.t)/(b.t-a.t)):0,P=later.g.attributes.position,N=later.g.attributes.normal,x=P.array,y=N.array,ap=a.p,bp=b.p,an=a.n,bn=b.n;
+  for(let k=0;k<x.length;k++){x[k]=ap[k]+(bp[k]-ap[k])*u;y[k]=an[k]+(bn[k]-an[k])*u;}P.needsUpdate=N.needsUpdate=true;if(mesh.geometry!==later.g){for(const q of pair)q.geometry=c.g;mesh.geometry=later.g;}
+ }
+ const pose={},last={},KEYS=['open','beat','amp','glide','flare','ride','leg','near','own','tuck'];let stale=true;
  function use(detail){if(detail===level&&current)return;level=detail;current=levels[detail]||(levels[detail]=make(detail));for(const m of pair)m.geometry=current.g;stale=true;}
  // The scales of the arm slide with it while it folds; nothing to do while it stays spread.
  function slide(){const c=current,s=clamp01(pose.open||0)*4+(pose.ride||0)*(1+.5*(pose.leg||0));if(!c.arm.length||Math.abs(s-c.slid)<1e-3)return;c.slid=s;const C=c.shape.chart,u=c.uv.array;for(const i of c.arm){const a=C[i*2],b=c.shape.chartV(C[i*2+1]);u[i*2]=chart[0]+chart[1]*a+chart[2]*b;u[i*2+1]=chart[3]+chart[4]*a+chart[5]*b;}c.uv.needsUpdate=true;}
  use('near');
  return {group,pair,pose,use,get level(){return level;},get info(){return pose.info;},
-  /* m: open, beat, amp, glide, flare, ride (a saddle or a rider), leg (a rider), own (the rider's own eyes), time */
+  /* m: open, beat, amp, glide, flare, ride (a saddle or a rider), leg (a rider), own (the rider's own eyes), time; in tricks and dives also tuck, pull, dive, and lag and late (which wing) */
   update(m){if(disposed)return false;let moved=stale;for(const k of KEYS)if(Math.abs((m[k]||0)-(last[k]??-9))>(k==='beat'&&!(m.open>.02)?2:.0015)){moved=true;break;}
-   if(!moved&&!(m.open>.05))return false;for(const k of KEYS)last[k]=m[k]||0;leatherWingPose(m,pose);pose.info=current.shape.solve(pose,current.p.array,current.n.array);current.p.needsUpdate=current.n.needsUpdate=true;stale=false;slide();return true;},
+   if(!moved&&!(m.open>.05))return false;for(const k of KEYS)last[k]=m[k]||0;leatherWingPose(m,pose);pose.info=current.shape.solve(pose,current.p.array,current.n.array);current.p.needsUpdate=current.n.needsUpdate=true;stale=false;slide();behind(m);return true;},
   get triangles(){return current.shape.index.length/3*2;},
-  dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const l of Object.values(levels))l.g.dispose();}};
+  dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const l of laters.values())l.g.dispose();laters.clear();for(const l of Object.values(levels))l.g.dispose();}};
 }

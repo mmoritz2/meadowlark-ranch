@@ -26,7 +26,7 @@ export function install(G){
   {id:'loon',label:'Loon Lake Shore',emoji:'🌊',x:72,z:37,price:6000,pasture:10,barn:{x:82,z0:2,step:3.3,n:8},past:{x1:66,x2:80,z1:0,z2:32},perk:'xp',perkMul:1.10,perkText:'Horses earn 10% more XP by the water',
    blurb:'A quiet shore east of the lake: eight stalls, a bigger string, and loons at dusk.',
    slots:[['k1',76,42,2000],['k2',76,54,2500],['k3',76,66,3000],['k4',90,6,3500],['k5',31,36,2500],['k6',46,45,3000]]},
-  {id:'barleyfold',label:'Barleyfold Homestead',emoji:'🌾',x:224,z:-100,price:15000,pasture:12,barn:{x:218,z0:-96,step:3.3,n:10},past:{x1:202,x2:216,z1:-92,z2:-72},perk:'decay',perkMul:0.85,perkText:'Farm grain: horses get hungry and thirsty 15% slower',
+  {id:'barleyfold',label:'Barleyfold Homestead',emoji:'🌾',x:224,z:-100,price:15000,pasture:12,barn:{x:218,z0:-96,step:3.3,n:10},past:{x1:202,x2:216,z1:-92,z2:-72},perk:'care',care:{feed:1},perkText:'Farm grain: every feeding gives +1 bond',
    blurb:'The big farm on the east road: ten stalls, the widest pasture in the Basin, and grain by the sack.',
    slots:[['b1',230,-106,2500],['b2',230,-94,3000],['b3',230,-82,3500],['b4',230,-70,4000],['b5',242,-106,4500],['b6',242,-94,5000],['b7',242,-82,5500],['b8',242,-70,6000]]},
  ];
@@ -39,11 +39,11 @@ export function install(G){
   paddock:{label:'Paddock',emoji:'🌿',price:900,pts:80,cap:{pasture:2},r:0,blurb:'Turn out two more horses'},
   shed:{label:'Feed shed',emoji:'🛖',price:700,pts:60,perk:'forage',perkMul:0.9,r:1.9,blurb:'Forage grows back 10% sooner'},
   ring:{label:'Training ring',emoji:'🎯',price:1500,pts:140,perk:'xp',perkMul:1.05,r:0,blurb:'Every horse earns 5% more XP'},
-  well:{label:'Stone well',emoji:'🪣',price:500,pts:50,perk:'decay',perkMul:0.95,r:0.9,blurb:'Horses get thirsty 5% slower'},
+  well:{label:'Stone well',emoji:'🪣',price:500,pts:50,care:{water:1},r:0.9,blurb:'Cool well water: every drink you give a horse brings +1 bond'},
  };
  /* Matching pieces pay a bonus while all of them stand somewhere on your land. */
  const DECOR_SETS={
-  winter:{label:'❄️ Winter set',pieces:['snowman','ice_lantern','sled','frost_tree'],bonus:'decay',mul:0.95,text:'hunger and thirst 5% slower'},
+  winter:{label:'❄️ Winter set',pieces:['snowman','ice_lantern','sled','frost_tree'],bonus:'care',care:{groom:1},text:'every brushing gives +1 bond'},
   harvest:{label:'🍂 Harvest set',pieces:['pumpkin_pile','scarecrow','corn_stook','harvest_wagon'],bonus:'forage',mul:0.9,text:'forage grows back 10% sooner'},
   bloom:{label:'🌸 Bloom set',pieces:['maypole','tulip_bed','butterfly_house','blossom_tree'],bonus:'board',mul:1.10,text:'boarders pay 10% more'},
   sunny:{label:'☀️ Long Sun set',pieces:['sun_umbrella','picnic_table','paddling_pool','lemonade_stand'],bonus:'xp',mul:1.05,text:'horses earn 5% more XP'},
@@ -132,10 +132,11 @@ export function install(G){
  for(const k in NEW)if(!DC[k])DC[k]=NEW[k];
 
  /* ================= 4. points, sets, stars, multipliers ================= */
- function uniqueDecorTypes(s){return new Set((s.decor||[]).map(d=>d.t)).size;}
- function setsDone(s){const have=new Set((s.decor||[]).map(d=>d.t));return Object.keys(DECOR_SETS).filter(k=>DECOR_SETS[k].pieces.every(p=>have.has(p)));}
+ const mine=s=>(s.decor||[]).concat(s.decorShed||[]);   // standing or in the shed: hers either way (ranch-shed.js)
+ function uniqueDecorTypes(s){return new Set(mine(s).map(d=>d.t)).size;}
+ function setsDone(s){const have=new Set(mine(s).map(d=>d.t));return Object.keys(DECOR_SETS).filter(k=>DECOR_SETS[k].pieces.every(p=>have.has(p)));}
  function decorSetsDone(s){return setsDone(s).length;}
- function setProgress(s,k){const have=new Set((s.decor||[]).map(d=>d.t));return DECOR_SETS[k].pieces.filter(p=>have.has(p)).length;}
+ function setProgress(s,k){const have=new Set(mine(s).map(d=>d.t));return DECOR_SETS[k].pieces.filter(p=>have.has(p)).length;}
  function homeId(s){return (s&&s.ranches&&s.ranches.home)||'meadowlark';}
  function ranchOf(idv){return RANCHES.find(r=>r.id===idv)||RANCHES[0];}
  function homeRanch(s){return ranchOf(homeId(s));}
@@ -148,9 +149,11 @@ export function install(G){
  function barnCap(s){return R.BARN_ROW.n+2*countB(s,homeId(s),'stable');}
  function ranchPts(s){return R.ranchPts(s);}
  /* cached for ranchMul, which runs per horse on every save pass */
- const C={stars:1,sets:[],bperks:{},home:'meadowlark'};
+ const C={stars:1,sets:[],bperks:{},care:{},home:'meadowlark'};
  function refreshCaches(s){ s=s||S.fresh(); if(!s)return; C.stars=ranchStars(s); C.sets=setsDone(s); C.home=homeId(s);
   C.bperks={}; for(const o of buildingsOf(s,C.home))if(o.def.perk){const cur=C.bperks[o.def.perk]||1; C.bperks[o.def.perk]=o.def.perk==='xp'?Math.min(cur*o.def.perkMul,1.10):Math.max(cur*o.def.perkMul,0.8);}   // two sheds help, ten do not
+  /* Bond on top of every bit of care: the home ranch, the well and the winter set. A second well does not count twice. */
+  C.care={}; for(const def of new Set([ranchOf(C.home),...buildingsOf(s,C.home).map(o=>o.def),...C.sets.map(k=>DECOR_SETS[k])]))for(const k in (def&&def.care)||{})C.care[k]=(C.care[k]||0)+def.care[k];
   R.refreshLevel(); }
  const API={
   RANCHES,SLOTS,BUILDINGS,DECOR_SETS,STALL_BONUS,PARTY_PTS,PARTY_LEN,PARTY_GAMES,RANCH_STAR_RULES,
@@ -158,9 +161,10 @@ export function install(G){
   pastureBase(s){return homeRanch(s).pasture+2*countB(s,homeId(s),'paddock');},
   extraPts,ranchStars,setsDone,decorSetsDone,barnCap,uniqueDecorTypes,homeRanch,homeId,ownedRanches,buildingsOf,refreshCaches,
   stars:()=>C.stars,
+  careBond:kind=>C.care[kind]||0,
   mul(k,L){ let m=1; if(k==='stall')m*=1+0.10*(L-1)+0.05*(C.stars-1); else if(k==='board')m*=1+0.04*(C.stars-1);
-   const hr=ranchOf(C.home); if(hr.perk===k)m*=hr.perkMul; if(C.bperks[k])m*=C.bperks[k];
-   for(const sk of C.sets){const d=DECOR_SETS[sk];if(d.bonus===k)m*=d.mul;} return m; },
+   const hr=ranchOf(C.home); if(hr.perk===k)m*=hr.perkMul||1; if(C.bperks[k])m*=C.bperks[k];
+   for(const sk of C.sets){const d=DECOR_SETS[sk];if(d.bonus===k)m*=d.mul||1;} return m; },
   canHostPublic(){const s=S.fresh();return !!s&&ranchPts(s)>=PARTY_PTS;},
   decorOk(c,x,z,skip){
    if(c.cat!=='indoor')return undefined;
@@ -306,6 +310,7 @@ export function install(G){
   html+='<div style="font-size:12px;color:#8c7a63">'+partyLine(sv)+'</div>';
   html+='<details style="font-size:12px"><summary style="cursor:pointer">Level perks — for you and for the horses in the stalls</summary><div style="margin:2px 0">'+Object.keys(T.RANCH_PERKS).map(k=>'<div style="color:'+(L>=+k?'#3a7a3a':'#b8a888')+'">'+(L>=+k?'✅':'🔒')+' Lv '+k+' · you: '+T.RANCH_PERKS[k]+' · stalls: '+(RANCH_STALL_PERKS[k]||'')+'</div>').join('')+'</div>'
    +'<div style="color:#8c7a63">Points follow the price: 1 per 10🪙, 3 per 💎. Half of them are Star Points for the club board, and every 10💎 spent on decor is 1 more ⭐.</div></details>';
+  html+=G.ranchShed?.buttons(sv)||'';                              // in the list, not in the bar at the foot: that bar stays in view and has to stay small
   html+='<div class="crow" style="gap:4px;flex-wrap:wrap">'+CATS.map(([k,l])=>'<button class="tabbtn '+(buildCat===k?'on':'')+'" style="font-size:11px;padding:4px 9px" data-fx="ranch:cat:'+k+'">'+l+'</button>').join('')+'</div>';
   const keys=Object.keys(DC).filter(k=>{const c=DC[k];const ct=c.cat||'yard';if(buildCat==='all')return ct!=='seasonal'||c.season===sid||sv.decor.some(d=>d.t===k);if(buildCat==='seasonal')return ct==='seasonal'&&(c.season===sid||sv.decor.some(d=>d.t===k));return ct===buildCat;});
   if(buildCat==='seasonal'){const sn=G.time.seasonNow().def;html+='<div style="font-size:12px;color:#8c7a63">'+sn.emoji+' '+sn.name+' pieces are in the catalogue now; pieces you already own stay placed when the season turns.</div>';}
@@ -356,7 +361,7 @@ export function install(G){
  G.ui.action('ranch',(a,el)=>{
   const op=a[0];
   if(op==='cat'){buildCat=a[1]||'all';reopenBuild();}
-  else if(op==='place'){R.startPlace(a[1]);}
+  else if(op==='place'){const c=DC[a[1]];if(c)G.askGems(G.ranchShed.count(a[1])||c.price?0:c.gems||0,'The '+c.label.toLowerCase(),()=>R.startPlace(a[1]));}
   else if(op==='move'){R.startMoveMode();}
   else if(op==='remove'){R.startRemove();}
   else if(op==='build'){G.hidePanels();G.ui.openBuild();}
@@ -409,7 +414,7 @@ export function install(G){
   if(!G.quest.DAILYQ.some(q=>q.type===row.type))G.quest.addDaily(row);
  W.addBoard({k:'ranchpts',g:'ranch',label:'Builder points',rate:6,val:s=>ranchPts(s)});
  W.addBoard({k:'decorGems',g:'ranch',label:'Gems spent on decor',rate:0.6,val:s=>(s.stats&&s.stats.decorGems)||0});
- G.on('decorPlaced',(d,c)=>{ refreshCaches(); if(c.cat==='indoor')G.quest.dailyEvt('furnish',1); if(c.set&&DECOR_SETS[c.set]&&setProgress(S.fresh()||{},c.set)===DECOR_SETS[c.set].pieces.length){G.sGem();toast('🧩 '+DECOR_SETS[c.set].label+' complete — '+DECOR_SETS[c.set].text+'!');} });
+ G.on('decorPlaced',(d,c,kept)=>{ refreshCaches(); if(kept)return; if(c.cat==='indoor')G.quest.dailyEvt('furnish',1); if(c.set&&DECOR_SETS[c.set]&&setProgress(S.fresh()||{},c.set)===DECOR_SETS[c.set].pieces.length){G.sGem();toast('🧩 '+DECOR_SETS[c.set].label+' complete — '+DECOR_SETS[c.set].text+'!');} });
  G.on('decorRemoved',(d,c)=>{ refreshCaches(); if(d.t==='post')rebuildStanding(); });
  G.on('rebuild',()=>{ rebuildStanding(); });
  G.on('state',o=>{ const s=S.fresh()||{}; o.ranch={home:homeId(s),owned:(s.ranches&&s.ranches.owned)||[],pts:ranchPts(s),level:R.ranchLevel(s),stars:ranchStars(s),barnCap:barnCap(s),pasture:API.pastureBase(s),land:{owned:((s.land&&s.land.owned)||[]).length,buildings:buildingCount(s)},sets:setsDone(s),party:R.party()?{t:Math.round(R.party().t),x:R.party().x,z:R.party().z,priv:!!R.party().priv,game:R.party().game||null}:null,pieces:Object.keys(DC).length}; });

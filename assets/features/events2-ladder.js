@@ -224,13 +224,14 @@ export function install(G){
   // Ranch Rush presents its own score and medal recap, without a ladder card.
   if(RB0?.ev?.rush){lastRB=null;preFinish=null;capture=null;wasGold=false;return;}
   try{
-   lastRB={id:RB0.ev&&RB0.ev.id,gold:!!RB0.gold,rib:RB0.rib,stars:RB0.stars,acc:+RB0.acc||0,
+   const gold=!!RB0.gold&&G.course.get?.()?.helped!=='easy';   // a round the horse jumped alone for a story is no gold (story-help.js)
+   lastRB={id:RB0.ev&&RB0.ev.id,gold,rib:RB0.rib,stars:RB0.stars,acc:+RB0.acc||0,
     diff:RB0.diff||'open',faults:RB0.faults||0,refusals:RB0.refusals||0,lineOff:+RB0.lineOff||0,at:Date.now()};
    /* Everything the finish pays lands between this hook and the card, from half a dozen packages
       whose sums we have no business re-deriving. Snapshot the wallet here and subtract later. */
    const s=G.save.fresh()||{};
    preFinish={coins:s.coins||0,gems:s.gems||0,keys:s.keys||0,pts:(s.racing&&s.racing.pts)||0,at:Date.now(),horseBefore:captureHorseBefore(RB0.ev)};
-   wasGold=!!RB0.gold; capture=[]; captureAt=Date.now();
+   wasGold=gold; capture=[]; captureAt=Date.now();
   }catch(e){}
  });
  const goldOf=(ev,RB)=>RB?.saved===false?false:!!((RB&&RB.gold)||(lastRB&&lastRB.id===(ev&&ev.id)&&lastRB.gold));
@@ -704,7 +705,7 @@ export function install(G){
  /* The game tells you for ten levels that you are working toward the Basin Championship and then
     hands you a slightly richer jumping round with nothing at the end of it. The Final gets a
     standings table, a season, and a title that is written down and can be defended. */
- function seasonKey(){ try{const sn=G.time.seasonNow();return (sn&&sn.def&&sn.def.id||'season')+'-'+new Date().getFullYear();}catch(e){return 'season';} }
+ function seasonKey(){ try{return G.time.seasonNow().key;}catch(e){return 'season';} }   // 'frost-2026' runs on through January and February
  function finalStandings(myScore){
   const k=seasonKey();
   const rows=T.NEIGHBOURS.map(([nm,str])=>({n:nm,v:+clamp(0.58+0.36*hash('champ'+k+nm)*Math.min(1.25,str),0,0.99).toFixed(3)}));

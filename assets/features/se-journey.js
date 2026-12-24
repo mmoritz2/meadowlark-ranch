@@ -46,13 +46,13 @@ export function install(G){
     the same s. Each figure returns {pct,x,y,sub,status,ready,readyN,isNew,sig,locked}. */
  const F={};
  F.story=s=>{
-  const ST=G.quest.STORY, i=G.quest.storyIdx(), p=G.quest.storyProg(), m=ST[i]||null, nb=G.storyQuests.nextBook();
+  const ST=G.quest.STORY, i=G.quest.storyIdx(), p=G.quest.storyProg(), m=ST[i]||null;
   const name=(s.story&&s.story.name)||'the grey mare', tx=t=>String(t==null?'':t).replace(/\{name\}/g,name);
   const npc=m&&G.quest.NPC_DEFS.find(d=>d.id===(m.npc||'wren'));
-  const chapter=m?(m.ch||m.book||'The Home Meadow'):(nb?'Next: '+nb.title:'Story complete');
+  const chapter=m?(m.ch||m.book||'The Home Meadow'):'Story complete';
   const ready=!!(m&&p>=m.goal);
   return {pct:clampPct(G.storyQuests.storyPct()),x:Math.min(i,ST.length),y:ST.length,sub:nx(m?tx(m.label)+(m.goal>1?' ('+Math.floor(Math.min(p,m.goal))+'/'+m.goal+')':''):chapter),
-   status:nx(m?tx(m.label)+(m.goal>1?' ('+Math.floor(Math.min(p,m.goal))+'/'+m.goal+')':''):(nb?nb.title+' arrives in '+Math.max(0,Math.ceil((nb.releaseAt-Date.now())/864e5))+' days':'Every chapter so far is done')),
+   status:nx(m?tx(m.label)+(m.goal>1?' ('+Math.floor(Math.min(p,m.goal))+'/'+m.goal+')':''):'You have ridden every chapter'),
    ready,readyN:ready?1:0,readyText:ready?'Done! Tell '+nx(npc?npc.name:'the giver'):'',
    isNew:!!(m&&i>0&&p===0&&ST[i-1]&&(ST[i-1].ch||ST[i-1].book)!==(m.ch||m.book)),sig:'ch:'+chapter};
  };

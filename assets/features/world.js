@@ -66,18 +66,19 @@ export function install(G){
   '🏜️ Ochre Reach':{id:'ochre',biome:'desert',ft:'🏜️ Ochre Reach'},
  };
  for(const rg of T.REGIONS){const m=REGION_META[rg.name];if(m)Object.assign(rg,m);else if(!rg.id)rg.id=rg.name.replace(/[^a-z]/gi,'').toLowerCase();}
- const OPEN_ROTATION=['coyote','hollowpeak','barleyfold'];   // one locked region opens to everyone for a season's first week
+ const OPEN_ROTATION=['coyote','hollowpeak','barleyfold'];   // one locked region opens to everyone for the first week of each 28-day row
  const regionById=id=>T.REGIONS.find(r=>r.id===id);
  function ranchLevel(s){const RS=G.ranchSys;if(RS&&RS.ranchLevel)return RS.ranchLevel(s);return ranchProgress(s,T.DECOR_CAT,T.RANCH_LEVELS,G.ranch?.extraPts?.(s)||0).level;}
  function storyIndexOf(label,nth){let k=0;for(let i=0;i<Q.STORY.length;i++)if(Q.STORY[i].label===label){k++;if(k===nth)return i;}return -1;}
  function storyReached(rule){const i=storyIndexOf(rule[0],rule[1]);return Q.storyIdx()>=(i>=0?i:rule[2]);}
  function seasonOpen(rg){
+  if(G.wreathRoad?.opens?.(rg.id))return true;   // in the days of the winter feast its road is open to everybody
   try{const sn=G.time.seasonNow(); if(sn.def&&(sn.def.openRegion===rg.id||(Array.isArray(sn.def.openRegions)&&sn.def.openRegions.includes(rg.id))))return true;
-   return sn.day<=7&&OPEN_ROTATION[sn.n%OPEN_ROTATION.length]===rg.id;}catch(e){return false;}
+   return sn.row.day<=7&&OPEN_ROTATION[sn.row.n%OPEN_ROTATION.length]===rg.id;}catch(e){return false;}
  }
  function ruleTrue(rg,s){const u=rg.unlock;if(!u)return true;return (u.story&&storyReached(u.story))||(u.ranch&&ranchLevel(s)>=u.ranch);}
  function regionUnlocked(rg,s){if(!rg||!rg.unlock)return true;s=s||S.fresh()||{};return !!((s.unlocked&&s.unlocked[rg.id])||ruleTrue(rg,s)||seasonOpen(rg));}
- function lockText(rg){return rg.name+' opens '+(rg.unlock?rg.unlock.text:'')+(seasonOpen(rg)?'':' — or during its season open week');}
+ function lockText(rg){return rg.name+' opens '+(rg.unlock?rg.unlock.text:'')+(seasonOpen(rg)?'':' — or during its open week');}
  /* Write the permanent unlock the first time a rule is true, and say so once. */
  function ensureUnlocks(){
   const news=[];
@@ -157,9 +158,9 @@ export function install(G){
  const PLACED=[];   // [{id,x,z,need}] what was placed with offCourse, for the boot re-check
  const paintMat=W.mats.paintMat;
  function post(x,z,g,h,c,capture){const m=box(0.18,h||1.25,0.18,c||'#c9b083',x,(h||1.25)/2,z,g);capture?.push(m);}
- function railRing(g,R,segs,gapFrom,gapTo,col,capture){   // posts and rails round a circle with one mouth
+ function railRing(g,R,segs,gapFrom,gapTo,col,capture,road){   // posts and rails round a circle with one mouth
   let prev=null;
-  for(let k=0;k<=segs;k++){const a=k/segs*Math.PI*2,inGap=gapFrom!=null&&a>gapFrom&&a<gapTo;const x=Math.cos(a)*R,z=Math.sin(a)*R;
+  for(let k=0;k<=segs;k++){const a=k/segs*Math.PI*2,x=Math.cos(a)*R,z=Math.sin(a)*R,inGap=gapFrom!=null&&a>gapFrom&&a<gapTo||!!road?.(x,z);
    if(!inGap)post(x,z,g,undefined,undefined,capture);
    if(prev&&!inGap&&!prev.gap){const mx=(x+prev.x)/2,mz=(z+prev.z)/2,len=Math.hypot(x-prev.x,z-prev.z);const rail=box(len,0.10,0.07,col||'#e2d3ae',mx,0.95,mz,g);rail.rotation.y=Math.atan2(x-prev.x,z-prev.z)+Math.PI/2;const r2=box(len,0.08,0.06,col||'#e2d3ae',mx,0.55,mz,g);r2.rotation.y=rail.rotation.y;capture?.push(rail,r2);}
    prev={x,z,gap:inGap};}
@@ -315,7 +316,7 @@ export function install(G){
    }
    const y=groundH(o.x,o.z);g.position.set(o.x,y,o.z);scene.add(g);P.oasis={x:o.x,z:o.z,r:o.r,y:OASIS.level};
    labelAt(g,'🌴 Dry Gulch Oasis',3.2);
-   W.addThing({kind:'oasis',id:'oasis',x:o.x,z:o.z,g:null,reach:o.r+3,label:()=>'🌴 Let your horse drink (E)',use:()=>{let ok=false;S.sync(s=>{const h=s.horses[H.rideIdx()];if(!h)return;h.needs=h.needs||{};h.needs.thirst=Math.min(100,(h.needs.thirst||0)+40);ok=true;});if(ok){toast('🌴 '+H.ridden().name+' drinks deep at the oasis. +40 thirst');G.sChime();}}});
+   W.addThing({kind:'oasis',id:'oasis',x:o.x,z:o.z,g:null,reach:o.r+3,label:()=>'🌴 Let your horse drink (E)',use:()=>{H.drink('🌴 % drinks deep at the oasis.');G.sChime();}});
   }
   for(const f of tn.folk){   // townsfolk stroll their little rounds; quest-givers stay put so they can be found
    // A shop stroll follows its actual placed forecourt, including findClear's
@@ -908,8 +909,8 @@ export function install(G){
     m.parts.group.visible=true;
     const wd=hyp(player.pos.x,player.pos.z,m.pos.x,m.pos.z);
     if(m.fedT>0)m.fedT-=dt;
-    const tolerant=m.follow?9:4.5;
-    if(!paused&&!m.taming&&wd<14&&sp>tolerant&&!P.veh)m.flee=2.5;
+    const tolerant=G.storyHelp?.calmWild?.()?99:m.follow?9:4.5;
+    if(!paused&&!m.taming&&wd<14&&sp>tolerant&&!P.veh){if(!(m.flee>0))G.run('wildSpooked',m);m.flee=2.5;}
     let gait='walk',amp=0.4,mv=0;
     if((m.follow||m.taming)&&paused){m.phase+=dt*1.2;amp=.05;
     }else if(m.flee>0){
@@ -998,20 +999,20 @@ export function install(G){
 
  /* ================= 8. sanctuaries ================= */
  const SANCTUARIES=[
-  {id:'pines',region:'pines',x:-62,z:-90,r:14,label:'🌲 Pines Horse Sanctuary'},
+  {id:'pines',region:'pines',x:-62,z:-90,r:14,label:'🌲 Pines Horse Sanctuary',mouth:.6,road:[[-31,-61],[-52,-80],[-74,-104],[-97,-130]]},   // the Highfell track runs through: the fence is open there, and its mouth reaches as far as the track (mouth), or one lone panel would stand between them
   {id:'coyote',region:'coyote',x:-188,z:98,r:14,label:'🏜️ Coyote Horse Sanctuary'},
  ];
  P.SANCTUARIES=SANCTUARIES;
  for(const sc of SANCTUARIES){
   const at=findClear(sc.x,sc.z,sc.r+3,60,(x,z)=>offCourse(x,z,sc.r+6));sc.x=at[0];sc.z=at[1];PLACED.push({id:'sanctuary:'+sc.id,x:sc.x,z:sc.z,need:sc.r+6});
-  const g=new THREE.Group(),fenceSources=[];railRing(g,sc.r,22,-0.25,0.25,'#e2d3ae',fenceSources);
+  const g=new THREE.Group(),fenceSources=[],onRoad=(x,z)=>!!sc.road?.some((b,i)=>{const a=sc.road[i-1];if(!a)return false;const dx=b[0]-a[0],dz=b[1]-a[1],px=sc.x+x-a[0],pz=sc.z+z-a[1],t=Math.max(0,Math.min(1,(px*dx+pz*dz)/(dx*dx+dz*dz)));return Math.hypot(px-dx*t,pz-dz*t)<2.9;});railRing(g,sc.r,22,-0.25,sc.mouth||0.25,'#e2d3ae',fenceSources,onRoad);
   const sg=sign(sc.label.slice(sc.label.indexOf(' ')+1).toUpperCase(),4.2,0.46);sg.position.set(sc.r+0.4,2.6,-2.6);sg.rotation.y=-Math.PI/2;g.add(sg);post(sc.r+0.4,-4.8,g,2.8,'#8a7a62',fenceSources);post(sc.r+0.4,-0.4,g,2.8,'#8a7a62',fenceSources);
   box(2.2,0.7,0.9,'#8a6a45',0,0.35,-sc.r+2.5,g);box(2.0,0.2,0.7,'#b8a040',0,0.75,-sc.r+2.5,g);   // hay feeder
   const trough=box(1.8,0.5,0.7,'#6b6b6b',-sc.r+3,0.25,3,g);const wat=new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.5),new THREE.MeshStandardMaterial({color:0x4f9ad6}));wat.rotation.x=-Math.PI/2;wat.position.set(-sc.r+3,0.48,3);g.add(wat);
   const ring=new THREE.Mesh(new THREE.CircleGeometry(sc.r,30),new THREE.MeshBasicMaterial({color:0x8fd070,transparent:true,opacity:0.12,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=0.05;g.add(ring);
   labelAt(g,sc.label,3.4);
   g.position.set(sc.x,groundH(sc.x,sc.z),sc.z);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(g);W.followCamera.register(g);
-  for(let k=0;k<22;k++){const a=k/22*Math.PI*2;if(a>-0.25&&a<0.25)continue;W.colliders.push({x:sc.x+Math.cos(a)*sc.r,z:sc.z+Math.sin(a)*sc.r,r:0.35});}
+  for(let k=0;k<22;k++){const a=k/22*Math.PI*2;if(a>-0.25&&a<(sc.mouth||0.25)||onRoad(Math.cos(a)*sc.r,Math.sin(a)*sc.r))continue;W.colliders.push({x:sc.x+Math.cos(a)*sc.r,z:sc.z+Math.sin(a)*sc.r,r:0.35});}
   sc.g=g;sc.horses=[];
   fixedFenceOwners.push({id:sc.id,kind:'sanctuary',root:g,sources:fenceSources});
   W.addThing({kind:'sanctuary',id:sc.id,x:sc.x,z:sc.z,g:null,reach:sc.r+4,label:()=>{const n=((S.fresh()||{}).sanctuary||{})[sc.id]||[];return '🏕️ '+sc.label.slice(sc.label.indexOf(' ')+1)+' — '+n.length+' horse'+(n.length===1?'':'s')+' (E to visit)';},use:()=>openSanctuary(sc)});

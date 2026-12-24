@@ -5,11 +5,11 @@
 
    What lives here:
 
-     the override    ?season=bloom|sun|ember|frost (or a season number) re-phases the clock so
-                     every season can be looked at today instead of in twenty-eight days. It
-                     replaces G.time.seasonNow, so every package that asks G for the season
-                     agrees with it; the ten inline sites in ranch3d.html call their own
-                     module-scope seasonNow and cannot be made to follow — see the note there
+     the season      follows the real date (assets/season-calendar.mjs). The reward row beside it
+                     starts anew every 28 days and keeps the prizes of the season it began in
+     the override    ?season=bloom|sun|ember|frost (or a season number) shows any season today.
+                     It replaces G.time.seasonNow, so every package that asks G for the season
+                     agrees with it; the inline sites in ranch3d.html ask their own seasonNow
      the pass        each of the four seasons now lays its OWN rewards over PASS_FREE/PASS_GOLD
                      (season tokens, instant XP, breeding tokens in the foal season) instead of
                      all four paying the same thirty tiers, and the headline horse sits on the
@@ -32,6 +32,7 @@
      the screen      the 🏅 panel's Season Pass tab, rewritten: the thirty tiers with every
                      reward kind legible, the week's challenges, the days left, the horses on
                      offer and what is coming back */
+import {swapShelf,ROW_EPOCH,ROW_DAYS,DAY} from '../season-calendar.mjs?v=real-seasons-1';
 export const id='seasons';
 export function install(G){
  const $=G.$, T=G.tables, S=G.save, M=G.money, U=G.ui;
@@ -39,22 +40,13 @@ export function install(G){
  const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
  const clamp=(v,a,b)=>v<a?a:v>b?b:v;
  const P={}; G.seasons=P;                                            // this package's seam, for QA and for siblings
- const DAY=864e5, SEASON_MS=28*DAY, TIERS=30, STEP=150;
+ const TIERS=30, STEP=150;
 
  /* ================= 1. the season override =================
-    seasonNow at ranch3d.html:750 is a module-scope function declaration that ten inline sites
-    call directly, so a package can never make THOSE agree with an override — the boot toast,
-    the tint reward's key and the built-in pass card will keep naming the real season. What a
-    package CAN do is own G.time.seasonNow, which is what every package (this one, the store in
-    tack-wardrobe, the banner in market, the calendar in horse-roster) actually asks. Re-phasing
-    there is enough to look at any season today, and it is the only way in without an inline
-    edit, so it is the way.
-
-    It re-PHASES rather than jumps: the real clock is shifted by whole seasons until SEASONS[n%4]
-    is the one asked for, which keeps n, key, start, end, day and daysLeft all internally
-    consistent — a synthetic season object with a made-up day count would be worse than no
-    override at all. Bookkeeping (see realKey below) stays on the real key regardless, so a
-    debug flag in the URL can never wipe a player's tokens or their banked weeks. */
+    A package can own G.time.seasonNow, which is what every package (this one, the store in
+    tack-wardrobe, the banner in market, the calendar in horse-roster) asks. The override hands
+    out the next season of the asked-for kind, at the same day as today; the reward row and all
+    bookkeeping stay on the real clock, so a debug word in the address can never touch a prize. */
  const RAW=G.time.seasonNow;
  let OVERRIDE=null;
  try{const m=/[?&]season=([a-z0-9]+)/i.exec(String(location.search||''));if(m)OVERRIDE=String(m[1]).toLowerCase();}catch(e){}
@@ -68,15 +60,22 @@ export function install(G){
  function sn(t){
   try{
    const real=RAW(t), i=ovIdx();
-   if(i<0)return real;
-   const L=T.SEASONS.length, k=real.n+(((i-(real.n%L))+L)%L);
-   return k===real.n?real:RAW((t||Date.now())+(k-real.n)*SEASON_MS);
-  }catch(e){ try{return RAW(t);}catch(e2){return {n:0,key:'S0',def:T.SEASONS[0]||{id:'bloom',name:'Season',emoji:'🌸',tint:'#f2a0c8',desc:''},start:0,end:0,day:1,daysLeft:28}; } }
+   if(i<0||real.def===T.SEASONS[i])return real;
+   let k=real.n+1; while(G.time.seasonByNumber(k).id!==T.SEASONS[i].id)k++;
+   const S=G.time.seasonByNumber(k), nx=G.time.seasonByNumber(k+1), day=Math.min(real.day,S.days);
+   return Object.assign(S,{day,daysLeft:S.days-day+1,def:T.SEASONS[i],next:{def:T.SEASONS.find(d=>d.id===nx.id),start:nx.start},row:real.row});
+  }catch(e){ const def=T.SEASONS[0]||{id:'bloom',name:'Season',emoji:'🌸',tint:'#f2a0c8',desc:''};
+   return {n:0,id:def.id,key:def.id,def,start:0,end:0,day:1,days:90,daysLeft:90,next:{def,start:0},row:{n:0,key:'S0',start:0,end:0,day:1,days:28,daysLeft:28}}; }
  }
  G.time.seasonNow=sn;
- const realKey=()=>{try{return RAW().key;}catch(e){return 'S0';}};
+ const RAWP=G.time.passSeason;
+ G.time.passSeason=s=>{const r=RAWP(s);return OVERRIDE&&!r.paying?{id:sid(),def:sn().def,period:sn().key}:r;};
+ const realKey=()=>{try{return RAW().row.key;}catch(e){return 'S0';}};   // the row the clock is in
+ const rowKeyOf=s=>(s&&s.pass&&s.pass.key)||realKey();                  // the row this save is in: it turns with the pass, never ahead of it
  const sid=()=>{const d=sn().def;return (d&&d.id)||'bloom';};
- const nextDef=()=>T.SEASONS[(sn().n+1)%T.SEASONS.length]||T.SEASONS[0];
+ const nextDef=()=>sn().next.def||T.SEASONS[0];
+ const dateOf=t=>new Date(t).toLocaleDateString(undefined,{month:'long',day:'numeric'});
+ const daysTxt=n=>n+' day'+(n===1?'':'s');
  function setOverride(v){ OVERRIDE=v?String(v).toLowerCase():null; applyPassLayer(); try{M.refreshWallet();}catch(e){} return sn(); }
 
  /* ================= 2. the season's own character =================
@@ -87,24 +86,31 @@ export function install(G){
  for(const d of T.SEASONS)if(d&&!d.theme)d.theme=THEME[d.id]||'ride';
 
  /* ================= 3. save shape =================
-    s.tokens exists in ensureCore but a brand-new save carries key:'' — seasonRoll's first-run
-    branch returns before it ever stamps one. Stamping a missing key is right; WIPING on a
-    mismatch would rob a fresh player of the tokens they earned in their first hour, so the
-    wipe stays where it belongs, in seasonRoll's turnover branch, and this only ever fills a
-    blank. This package owns that stamp; the hunts and questline packages mint tokens through
-    payReward and never touch s.tokens themselves. */
+    s.tokens exists in ensureCore but a brand-new save carries key:'': this only ever fills a
+    blank. The tokens stay in the purse when a row starts anew. The hunts and questline packages
+    mint tokens through payReward and never touch s.tokens themselves. */
  S.ensure(s=>{
   s.tokens=s.tokens||{key:'',n:0};
-  if(!s.tokens.key)s.tokens.key=realKey();
+  if(!s.tokens.key)s.tokens.key=rowKeyOf(s);
   const st=s.sn=s.sn||{};
   if(st.key==null)st.key=''; if(st.wk==null)st.wk=''; if(st.weeks==null)st.weeks=0;
   st.prog=st.prog||{}; st.paid=st.paid||{}; st.store=st.store||{};
-  rollState(st); rollWeek(st);
+  rollState(st,s); rollWeek(st);
  });
- /* A new season: the week's challenge progress and the banked weeks go, everything bought
-    stays. Keyed off the REAL season so the override cannot destroy anything. */
- function rollState(st){ const k=realKey(); if(st.key===k)return false; st.key=k; st.weeks=0; st.wk=''; st.prog={}; st.paid={}; return true; }
- function rollWeek(st){ let w=''; try{w=G.time.isoWeekKey();}catch(e){return false;} if(st.wk===w)return false; st.wk=w; st.prog={}; st.paid={}; return true; }
+ /* A new row counts its own weeks, a new week its own challenges. The old ones are put on a shelf
+    under their own name, so a clock that is set forward and back finds everything as it was: no
+    challenge is paid twice and no finished week is lost. */
+ function rollState(st,s){ const k=rowKeyOf(s); if(st.key===k)return false;
+  st.weeks=swapShelf(st.rows=st.rows||{},st.key,st.weeks||0,k,40)||0; st.key=k; return true; }
+ function rollWeek(st){ let w=''; try{w=G.time.isoWeekKey();}catch(e){return false;}
+  if(st.wk===w){if(!st.wkSid)st.wkSid=weekSeason(st);return false;}
+  const used=Object.keys(st.prog||{}).length||Object.keys(st.paid||{}).length;
+  const back=swapShelf(st.wks=st.wks||{},st.wk,used?{s:st.wkSid||weekSeason(st),g:st.prog,d:st.paid}:null,w);
+  st.wk=w; st.prog=(back&&back.g)||{}; st.paid=(back&&back.d)||{}; st.wkSid=(back&&back.s)||sid(); return true; }
+ /* The three challenges of a week stay the same three until Monday, also when the season turns on a
+    Wednesday. A save from before the real seasons says by its own progress which three it had. */
+ function weekSeason(st){ const id=Object.keys(Object.assign({},st.prog,st.paid))[0]||'';
+  for(const k in CHALLENGES)if(CHALLENGES[k].some(c=>c.id===id))return k; return sid(); }
 
  /* ================= 4. the weekly challenges =================
     Three a week, drawn from what the season is actually about, all of them fed by moments the
@@ -130,7 +136,13 @@ export function install(G){
    {id:'fr-xc',type:'xc',goal:2,icon:'🌲',label:'Finish two cross-country runs',r:{tok:12,p:60}}],
  };
  const WEEK_BONUS={tok:20,p:80,g:1};
- const chalOf=()=>CHALLENGES[sid()]||CHALLENGES.bloom;
+ /* Read from the save that is being worked on, so a training receipt never opens the store by itself. */
+ const weekSid=s=>{ if(OVERRIDE)return sid(); const st=(s&&s.sn)||{}; let w=''; try{w=G.time.isoWeekKey();}catch(e){}
+  if(st.wk===w)return st.wkSid||weekSeason(st); const back=st.wks&&st.wks[w]; return (back&&back.s)||sid(); };
+ let WEEK={at:0,ov:null,id:''};                                      // dailyEvt asks on every stride, so the answer is kept for a few seconds
+ const chalOf=s=>{ if(s)return CHALLENGES[weekSid(s)]||CHALLENGES.bloom; const t=Date.now();
+  if(!WEEK.id||WEEK.ov!==OVERRIDE||Math.abs(t-WEEK.at)>5000)WEEK={at:t,ov:OVERRIDE,id:weekSid(S.fresh())};
+  return CHALLENGES[WEEK.id]||CHALLENGES.bloom; };
  const chalDone=(s,c)=>!!(s&&s.sn&&s.sn.paid&&s.sn.paid[c.id]);
  /* Floored, because not every emitter counts in whole things. dailyEvt('gallop',sp*dt) at
     ranch3d.html:13043 reports speed×frametime, so the raw tally is a float and a player who
@@ -138,7 +150,7 @@ export function install(G){
     tally itself stays fractional — the crossing test below needs it — and only what a human
     looks at is rounded down, which also keeps a bar from claiming a goal it has not reached. */
  const chalProg=(s,c)=>Math.min(c.goal,Math.floor((s&&s.sn&&s.sn.prog&&s.sn.prog[c.id])||0));
- const weekDone=s=>chalOf().every(c=>chalDone(s,c));
+ const weekDone=s=>chalOf(s).every(c=>chalDone(s,c));
  // Mutate only the supplied save, including automatic challenge/week payouts.
  // Both normal daily events and durable training receipts share this calculation.
  function payTrainingChallenge(s,reward){
@@ -149,10 +161,10 @@ export function install(G){
   }
  }
  function applyChallengeEvents(s,events,pay=M.payReward){
-  const list=chalOf(),matching=(events||[]).filter(e=>e&&Number.isFinite(e.value)&&e.value>0&&list.some(c=>c.type===e.type));
+  const list=chalOf(s),matching=(events||[]).filter(e=>e&&Number.isFinite(e.value)&&e.value>0&&list.some(c=>c.type===e.type));
   const summary={updates:[],completed:[],banked:false};if(!matching.length)return summary;
   const st=s.sn=s.sn||{prog:{},paid:{},store:{},weeks:0,key:'',wk:''};
-  rollState(st);rollWeek(st);
+  rollState(st,s);rollWeek(st);
   for(const e of matching)for(const c of list){
    if(c.type!==e.type||st.paid[c.id])continue;
    const before=st.prog[c.id]||0,after=Math.min(c.goal,Math.round((before+e.value)*1e3)/1e3);st.prog[c.id]=after;
@@ -162,7 +174,7 @@ export function install(G){
   const wkTag='week:'+st.wk;
   if(summary.completed.length&&list.every(c=>st.paid[c.id])&&!st.paid[wkTag]){
    st.paid[wkTag]=1;st.weeks=(st.weeks||0)+1;pay(s,WEEK_BONUS);
-   summary.banked=true;summary.seasonName=sn().def.name;summary.weekReward={...WEEK_BONUS};
+   summary.banked=true;summary.weekReward={...WEEK_BONUS};
   }
   return summary;
  }
@@ -172,7 +184,7 @@ export function install(G){
   for(const c of summary.completed)toast(c.icon+' Seasonal challenge done: '+c.label+' — '+M.rewardLabel(c.reward));
   if(summary.banked){
    try{G.sGem();}catch(e){}
-   setTimeout(()=>{try{toast('🏅 Every challenge this week — the 👑 gold track is open for the rest of '+summary.seasonName+', no gems needed. '+M.rewardLabel(summary.weekReward));}catch(e){}},900);
+   setTimeout(()=>{try{toast('🏅 Every challenge this week — the 👑 gold prizes are open until this row ends, no gems needed. '+M.rewardLabel(summary.weekReward));}catch(e){}},900);
   }
  }
  /* Avoid opening a save when this season does not count the event. */
@@ -185,7 +197,7 @@ export function install(G){
  });
  G.trainingProgress?.register('season-challenges',(save,events)=>applyChallengeEvents(save,(events||[]).filter(e=>e&&['cleanjump','sxp','drill','tame','roundup'].includes(e.type)),payTrainingChallenge),notifyChallengeProgress);
  G.on('weekRoll',s=>{ if(s&&s.sn)rollWeek(s.sn); });
- G.on('seasonRoll',s=>{ if(s&&s.sn)rollState(s.sn); applyPassLayer(); });
+ G.on('seasonRoll',()=>applyPassLayer());
 
  /* ================= 5. the pass, one table per season =================
     The thirty tiers were the same four currencies every season since the pass existed. These
@@ -209,21 +221,22 @@ export function install(G){
   frost:{free:[[3,{tok:7}],[8,{tok:9}],[13,{tok:11}],[18,{xp:300}],[23,{tok:14}],[28,{tok:18}]],
          gold:[[3,{tok:12}],[9,{tok:16}],[13,{xp:500}],[18,{tok:20}],[23,{sxp:{jump:400,agility:400}}],[28,{tok:26}]]},
  };
+ const rowSid=()=>G.time.passSeason(S.fresh()).id;
  let stamped=[];                                                     // [row,key] pairs this package wrote, so only they are stripped
  function stamp(arr,i,r){ const row=arr&&arr[i]; if(!row)return; for(const k in r){ if(row[k]==null){ row[k]=r[k]; stamped.push([row,k]); } } }
- function applyPassLayer(){
+ /* A row keeps the prizes of the season it began in, whatever the date says by the time it ends. */
+ function applyPassLayer(id){
   for(const [row,k] of stamped){ try{delete row[k];}catch(e){} }
   stamped=[];
-  const L=PASS_LAYER[sid()]||PASS_LAYER.bloom;
+  const L=PASS_LAYER[typeof id==='string'?id:rowSid()]||PASS_LAYER.bloom;
   for(const [i,r] of L.free)stamp(T.PASS_FREE,i,r);
   for(const [i,r] of L.gold)stamp(T.PASS_GOLD,i,r);
   /* The headline horses. horse-roster registered the 'seasonHorse' reward kind and already put
      the pass horse on free 30 and the deluxe on gold 20 — the guard below is what keeps this
      package honest about that rather than shipping a second copy. What was missing was a
      headline on the TOP of the gold track, which is the hardest thing in a season to reach:
-     gold 30 now pays the season's limited banner horse. grantSeasonHorse routes through
-     grantExclusive, which keeps one copy per horse per season key, so a player who already
-     pulled it from the Season Call is not handed a duplicate — the tier simply pays its gems. */
+     gold 30 now pays the season's limited banner horse. grantSeasonHorse never hands out a
+     duplicate: who has this season's horse already gets one from another season. */
   if((T.REWARD_KINDS||{}).seasonHorse){
    if(T.PASS_FREE[TIERS-1]&&T.PASS_FREE[TIERS-1].seasonHorse==null)T.PASS_FREE[TIERS-1].seasonHorse='pass';
    if(T.PASS_GOLD[TIERS-1]&&T.PASS_GOLD[TIERS-1].seasonHorse==null)T.PASS_GOLD[TIERS-1].seasonHorse='banner';
@@ -249,6 +262,26 @@ export function install(G){
  const isVIP=s=>G.money.isVIP(s);
  const goldOpen=s=>isVIP(s)||goldFree(s);
  G.on('goldPass',s=>goldFree(s));
+
+ /* ================= 6b. an old row pays what it owes =================
+    ranch3d.html puts the old row aside before this package exists; here, with every kind of prize
+    installed, each prize that was reached and not yet taken is handed over, once. Gold prizes count
+    when gold was open in that row: a week of challenges, VIP at any time while it ran, or the
+    prestige perk. */
+ function payOwed(s){
+  let out=[]; const st=s.sn||{};
+  try{ out=G.time.payPassRows(s,{
+   goldOpen:(rec,key)=>((st.rows||{})[key]||0)>0||isVIP(s)||(((s.vip||{}).until||0)>rowStart(key))||prestigeGold(s),
+   rows:id=>{applyPassLayer(id);return {free:T.PASS_FREE,gold:T.PASS_GOLD};}}); }
+  finally{ applyPassLayer(); }
+  for(const o of out)if(o.prizes.length){
+   const txt=o.prizes.map(r=>tierLabel(r,o.sid)).filter(x=>x&&x!=='—');
+   s.inbox=s.inbox||[]; s.inbox.push({id:'row-'+o.key,t:Date.now(),from:'Meadowlark Ranch',title:'🎟️ Prizes from your last row',body:'Your last row of prizes ended on tier '+o.tier+'. You had not picked up everything, so here it is, all of it yours: '+txt.join(' · ')+'.',r:null,open:null,claimed:false});
+  }
+  return out;
+ }
+ const rowStart=key=>ROW_EPOCH+(parseInt(String(key).slice(1),10)||0)*ROW_DAYS*DAY;
+ const prestigeGold=s=>{const w=s.sn&&s.sn.weeks; try{if(s.sn)s.sn.weeks=0;return !!G.run('goldPass',s);}finally{if(s.sn)s.sn.weeks=w;}};
 
  /* ================= 7. season tokens in the wallet =================
     #tokEl has been sitting in the HUD since the pass shipped and nothing has ever painted it.
@@ -351,7 +384,7 @@ export function install(G){
   let msg='', ok=false, touched='';
   S.sync(s=>{
    const st=s.sn=s.sn||{prog:{},paid:{},store:{},weeks:0,key:'',wk:''};
-   rollState(st); rollWeek(st);
+   rollState(st,s); rollWeek(st);
    if(st.store[it.id]){msg='Already yours — and yours it stays.';return;}
    if(!inSeason(it)){msg='🔒 That shelf belongs to another season.';return;}
    s.tokens=s.tokens||{key:'',n:0};
@@ -387,7 +420,7 @@ export function install(G){
  }
  function storeHtml(s){
   const now=sn(), d=now.def, items=STORE[d.id]||[], tok=(s.tokens&&s.tokens.n)||0;
-  let html='<div class="evrow">'+d.emoji+' <b>'+esc(d.name)+' · store</b><span style="font-size:11px">'+esc(d.desc)+' The shelf changes when the season does in '+now.daysLeft+' day'+(now.daysLeft===1?'':'s')+'; what you buy never does.</span><span style="flex:none">🎟️ <b>'+tok+'</b></span></div>';
+  let html='<div class="evrow">'+d.emoji+' <b>'+esc(d.name)+' · store</b><span style="font-size:11px">'+esc(d.desc)+' The shelf changes when the season does, on '+dateOf(now.end)+'; what you buy stays yours.</span><span style="flex:none">🎟️ <b>'+tok+'</b></span></div>';
   html+=items.map(it=>{
    const own=owns(s,it), afford=tok>=it.cost;
    const swatch=it.kind==='outfit'||it.kind==='tint'
@@ -450,12 +483,12 @@ export function install(G){
   try{
    const now=sn(), d=now.def, sp=specialOf(), nx=nextDef();
    return '<div class="passCard" id="snSpecialCard">'
-    +'<div class="ph"><b>'+sp.icon+' '+esc(sp.label)+'</b><span style="font-size:11px;color:#8c7a63">'+d.emoji+' day '+now.day+' of 28 · '+now.daysLeft+' left</span></div>'
+    +'<div class="ph"><b>'+sp.icon+' '+esc(sp.label)+'</b><span style="font-size:11px;color:#8c7a63">'+d.emoji+' until '+dateOf(now.end-1)+'</span></div>'
     +'<div class="sub">'+esc(sp.blurb)+'</div>'
     +'<div class="sub" style="margin:3px 0 0;color:#4a3526">'+specialStatus(s)+'</div>'
     +'<div class="crow" style="gap:6px;margin-top:5px;flex-wrap:wrap"><button data-fx="sn:special" class="claimBtn">'+sp.icon+' Take part</button>'
     +'<button data-fx="sn:track">🗓️ Season track</button><button data-fx="sn:shop">🎟️ Store</button></div>'
-    +'<div class="sub" style="margin:4px 0 0">Next: '+nx.emoji+' <b>'+esc(nx.name)+'</b> in '+now.daysLeft+' day'+(now.daysLeft===1?'':'s')+'.</div>'
+    +'<div class="sub" style="margin:4px 0 0">Next: '+nx.emoji+' <b>'+esc(nx.name)+'</b> on '+dateOf(now.end)+'.</div>'
     +'</div>';
   }catch(e){return '';}
  });
@@ -494,19 +527,19 @@ export function install(G){
     including the toast and the re-render, exactly as it was. */
  const passPts=s=>(s&&s.pass&&s.pass.pts)||0;
  const passTier=s=>clamp(Math.floor(passPts(s)/STEP),0,TIERS);
- function tierLabel(r){
+ function tierLabel(r,id){
   if(!r)return '—';
   let out='';
   try{out=M.rewardLabel(r)||'';}catch(e){}
   if(r.tack)out+=' ✨golden tack';
-  if(r.tint)out+=' '+sn().def.emoji+' tack tint';
+  if(r.tint)out+=' '+(typeof id==='string'?T.SEASONS.find(d=>d.id===id):G.time.passSeason(S.fresh()).def).emoji+' tack tint';
   out=out.trim();
   return out||'—';
  }
  function challengeCard(s){
-  const list=chalOf(), done=list.filter(c=>chalDone(s,c)).length, weeks=(s.sn&&s.sn.weeks)||0, open=goldOpen(s);
+  const list=chalOf(s), done=list.filter(c=>chalDone(s,c)).length, weeks=(s.sn&&s.sn.weeks)||0, open=goldOpen(s);
   return '<div class="passCard" style="margin-top:6px">'
-   +'<div class="ph"><b>🗒️ This week\'s challenges</b><span style="font-size:11px;color:#8c7a63">'+done+' of '+list.length+' done · '+weeks+' week'+(weeks===1?'':'s')+' banked this season</span></div>'
+   +'<div class="ph"><b>🗒️ This week\'s challenges</b><span style="font-size:11px;color:#8c7a63">'+done+' of '+list.length+' done · '+weeks+' week'+(weeks===1?'':'s')+' banked in this row</span></div>'
    +list.map(c=>{
      const p=chalProg(s,c), ok=chalDone(s,c);
      return '<div class="evrow'+(ok?' done':'')+'">'+(ok?'✅':c.icon)+' <b>'+esc(c.label)+'</b>'
@@ -515,8 +548,8 @@ export function install(G){
     }).join('')
    +'<div class="sub" style="margin:4px 0 0;color:'+(open?'#3a7a3a':'#8c7a63')+'"><b>'+(open?'👑 The gold track is open.':'👑 The gold track is shut.')+'</b> '
    +(isVIP(s)?'Your VIP membership opens it.'
-     :goldFree(s)?'You finished a week of challenges, so it is open for the rest of '+esc(sn().def.name)+' — no gems went anywhere near it.'
-     :'Finish all three challenges in any one week and it opens for the rest of the season. That is the whole price; VIP is the shortcut, not the gate.')+'</div>'
+     :goldFree(s)?'You finished a week of challenges, so it is open until this row ends — no gems went anywhere near it.'
+     :'Finish all three challenges in any one week and it opens until this row ends. That is the whole price; VIP is the shortcut, not the gate.')+'</div>'
    +'<div class="sub" style="margin:3px 0 0">Finishing the week also pays '+esc(M.rewardLabel(WEEK_BONUS))+'.</div>'
    +'</div>';
  }
@@ -527,13 +560,16 @@ export function install(G){
   try{
    const SH=R.seasonHorses(now.def.id)||{}, owned=k=>(s.horses||[]).some(h=>h.breed===k);
    const lbl=k=>{try{return G.horse.breedLabel(k)||k;}catch(e){return k;}};
+   const rs=G.time.passSeason(s), own=rs.id===now.def.id;             // the row may still carry the season it began in
    const rows=[['pass','🎟️ free track · tier 30',SH.pass],['deluxe','👑 gold track · tier 20',SH.deluxe],['banner','👑 gold track · tier 30, or the Season Call',SH.banner]]
     .filter(r=>r[2]);
    if(!rows.length)return '';
    html='<div class="passCard" style="margin-top:6px"><div class="ph"><b>🐴 '+esc(now.def.name)+' horses</b><span style="font-size:11px;color:#8c7a63">three a season, every one of them earned</span></div>'
+    +(own?'':'<div class="sub">They come with the next row of prizes, on '+dateOf(now.row.end)+'. This row still brings the horses of '+esc(rs.def.name)+'.</div>')
     +rows.map(([role,how,k])=>'<div class="evrow'+(owned(k)?' done':'')+'">'+(owned(k)?'✅':'🐴')+' <b>'+esc(lbl(k))+'</b><span>'+how+(owned(k)?' · yours':'')+'</span></div>').join('');
    /* What is coming back. horse-roster runs the encore pool; this only says so out loud. */
    const back=returningHorses(s);
+   html+='<div class="sub" style="margin:4px 0 0">Got this one already? Then the tier brings you a season horse you do not have yet.</div>';
    if(back.length)html+='<div class="sub" style="margin:4px 0 0">Returning this season: <b>'+back.map(b=>esc(lbl(b.key))).join(', ')+'</b> — missed banner horses from an earlier season, back in the Season Call at 40%.</div>';
    html+='</div>';
   }catch(e){return '';}
@@ -544,7 +580,7 @@ export function install(G){
  function returningHorses(s){
   const R=G.horse&&G.horse.roster; if(!R||!R.seasonInfo)return [];
   const out=[], now=sn(), ex=(s&&s.roster&&s.roster.exclusives)||{}, mine=s&&s.horses||[];
-  for(let n=Math.max(0,now.n-3);n<now.n;n++){
+  for(let n=now.n-3;n<now.n;n++){
    let I=null; try{I=R.seasonInfo(n);}catch(e){continue;}
    const k=I&&I.horses&&I.horses.banner; if(!k||out.some(o=>o.key===k))continue;
    if(mine.some(h=>h.breed===k))continue;
@@ -560,19 +596,21 @@ export function install(G){
    const A=G.account; if(!A||!A.gemMul||!A.nextBonus)return '';
    const on=A.gemMul()>1, nb=A.nextBonus();
    return '<div class="evrow">✨ <b>Double-gem weekend</b><span>'+(on?'on now — every gem counts twice'
-    :'next on '+new Date(nb).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+' (season days 13–14 and 27–28)')+'</span></div>';
+    :'next on '+new Date(nb).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+' (the second and fourth weekend of a row)')+'</span></div>';
   }catch(e){return '';}
  }
  function trackHtml(s){
   const now=sn(), d=now.def, pts=passPts(s), tier=passTier(s);
   const claims=(s.pass&&s.pass.claims)||{}, golds=(s.pass&&s.pass.gold)||{};
-  const open=goldOpen(s), tok=(s.tokens&&s.tokens.n)||0, nx=nextDef();
+  const open=goldOpen(s), tok=(s.tokens&&s.tokens.n)||0, nx=nextDef(), rowDef=G.time.passSeason(s).def;
   let html=gemWeekendRow();
   html+='<div class="passCard">'
-   +'<div class="ph"><b>'+d.emoji+' '+esc(d.name)+'</b><span style="font-size:11px;color:#8c7a63">day '+now.day+' of 28 · '+now.daysLeft+' day'+(now.daysLeft===1?'':'s')+' left · 🎟️ '+tok+'</span></div>'
+   +'<div class="ph"><b>'+d.emoji+' '+esc(d.name)+'</b><span style="font-size:11px;color:#8c7a63">until '+dateOf(now.end-1)+' · 🎟️ '+tok+'</span></div>'
    +'<div class="sub">'+esc(d.desc)+'</div>'
    +'<div class="ph" style="margin-top:4px"><b>🎟️ Season Pass — tier '+tier+'/'+TIERS+'</b><span style="font-size:11px;color:#8c7a63">'+pts+' pts · '+(STEP-(pts%STEP))+' to tier '+Math.min(TIERS,tier+1)+'</span></div>'
    +'<div class="cbar" style="margin:5px 0 2px"><div class="cfill" style="width:'+Math.min(100,(pts%STEP)/STEP*100)+'%;background:'+d.tint+'"></div></div>'
+   +'<div class="sub" style="margin:2px 0 0">This row: day '+now.row.day+' of 28. The next one begins on '+dateOf(now.row.end)+'.'
+   +(rowDef.id===d.id?'':' Until then this row brings the prizes of '+rowDef.emoji+' '+esc(rowDef.name)+', just as it promised.')+'</div>'
    +'<div class="passStrip">'+T.PASS_FREE.map((r,i)=>{
      const gr=T.PASS_GOLD[i], up=tier>=i+1;
      const fs=claims[i]?'<div class="tslot done">✅</div>'
@@ -584,15 +622,16 @@ export function install(G){
      return '<div class="tierCard'+(i===tier?' now':'')+'"><div class="tierNo">TIER '+(i+1)+'</div>'+fs+gs+'</div>';
     }).join('')+'</div>'
    +'<div class="sub" style="margin:2px 0 0">Top row free · bottom row 👑 gold'+(open?' — open to you':' — finish a week of challenges to open it')+'. '
-   +esc(d.name)+' pays its own tiers: no two seasons run the same thirty.</div>'
+   +'Every season pays its own thirty tiers.</div>'
    +'<div class="crow" style="gap:6px;margin-top:5px;flex-wrap:wrap"><button data-fx="sn:shop">🎟️ Season store</button><button data-fx="sn:events">'+specialOf().icon+' '+esc(specialOf().label)+'</button></div>'
    +'</div>';
   html+=challengeCard(s);
   html+=horsesCard(s);
   const prev=s.pass&&s.pass.prev;
   html+='<div class="sub" style="margin:6px 0 0">'
-   +(prev?'Last season you finished '+esc(prev.key)+' on tier '+(prev.tier||0)+' with '+(prev.pts||0)+' points. ':'')
-   +'Next season is '+nx.emoji+' <b>'+esc(nx.name)+'</b>. Points reset when it turns; tokens do too — spend them.</div>';
+   +(prev?'You finished your last row on tier '+(prev.tier||0)+' with '+(prev.pts||0)+' points. ':'')
+   +'A new row starts at zero points, but nothing you reached is lost: what you have not picked up by then is given to you. Your 🎟️ tokens stay yours too. '
+   +'The next season is '+nx.emoji+' <b>'+esc(nx.name)+'</b>, on '+dateOf(now.end)+'.</div>';
   return html;
  }
  U.lbTab({id:'pass',label:'🎟️ Season Pass',render(s){try{return trackHtml(s);}catch(e){console.error('season track',e);return '<div class="sub">The season screen could not be drawn just now.</div>';}}});
@@ -607,8 +646,9 @@ export function install(G){
   },
   vr:{tab:'season',label:'Season',build(rows,sv){
    try{
-    const now=sn(), s=sv||{}, list=chalOf(), done=list.filter(c=>chalDone(s,c)).length;
-    return now.def.emoji+' '+now.def.name+' — day '+now.day+' of 28, '+now.daysLeft+' left\n'
+    const now=sn(), s=sv||{}, list=chalOf(sv), done=list.filter(c=>chalDone(s,c)).length;
+    return now.def.emoji+' '+now.def.name+' — until '+dateOf(now.end-1)+'\n'
+     +'This row of prizes: day '+now.row.day+' of 28, '+now.row.daysLeft+' left\n'
      +'Tier '+passTier(s)+' of '+TIERS+'   ·   '+passPts(s)+' points   ·   '+((s.tokens&&s.tokens.n)||0)+' season tokens\n'
      +'Weekly challenges: '+done+' of '+list.length+' done, '+((s.sn&&s.sn.weeks)||0)+' week(s) banked\n'
      +(goldOpen(s)?'The gold track is OPEN'+(isVIP(s)?' (VIP).':' — you earned it with the challenges.')
@@ -629,6 +669,11 @@ export function install(G){
   if(op==='buy')buy(a.slice(1).join(':'));
   else if(op==='wear')wear(a.slice(1).join(':'));
   else if(op==='special')startSpecial();
+  else if(op==='south'){                                             // the switch in the settings: which half of the world she lives in
+   const on=a[1]==='1'; if(on===G.time.south())return;
+   G.time.setSouth(on); LIVE=RAW().key; S.sync(s=>{s.south=on;s.seasonSeen=LIVE;}); turned(null);
+   const d=RAW().def; toast(d.emoji+' It is the '+d.name+' where you live.'); try{U.rerender('settingsPanel');M.refreshWallet();}catch(e){} rerender();
+  }
   else if(op==='track')openTrack();
   else if(op==='shop')U.openShop('season');
   else if(op==='events')U.openEvents();
@@ -641,8 +686,8 @@ export function install(G){
 
  /* ================= 12. boot, the encore notice and the state dump ================= */
  G.on('boot',s=>{
-  applyPassLayer();
-  try{S.sync(sv=>{const st=sv.sn=sv.sn||{prog:{},paid:{},store:{},weeks:0,key:'',wk:''};rollState(st);rollWeek(st);});}catch(e){}
+  try{S.sync(sv=>{const st=sv.sn=sv.sn||{prog:{},paid:{},store:{},weeks:0,key:'',wk:''};rollState(st,sv);rollWeek(st);tellPaid(payOwed(sv));});}catch(e){}
+  applyPassLayer(); sayTurned();
   try{registerOwnedDecor(S.fresh());}catch(e){}
   try{M.refreshWallet();}catch(e){}
   /* A horse you missed is back in the pool this season — say so once, and only once. */
@@ -660,10 +705,24 @@ export function install(G){
    }catch(e){}},2600);
   }catch(e){}
  });
+ function tellPaid(list){ const n=list.reduce((a,o)=>a+o.prizes.length,0); if(!n)return;
+  setTimeout(()=>{try{toast('🎁 '+n+' prize'+(n===1?'':'s')+' from your last row '+(n===1?'was':'were')+' still waiting. '+(n===1?'It is':'They are')+' yours now — look in 📬.');G.horse.reloadHorses();M.refreshWallet();}catch(e){}},2600); }
+ /* The season turned since the last visit (or right now): one friendly line, once. */
+ function sayTurned(){ const k=RAW().key; let first=null; if((S.fresh()||{}).seasonSeen===k)return;
+  S.sync(s=>{first=!s.seasonSeen&&s.story?.era!==2;s.seasonSeen=k;});
+  if(!first)setTimeout(()=>{try{const d=RAW().def;toast(d.emoji+' It is the '+d.name+' now, just like outside your window.');}catch(e){}},5200); }
+ /* A game left open for days: the row and the season turn here too, not only at the next start. */
+ let LIVE=RAW().key;
+ function turned(had){ const s=S.fresh()||{}, k=s.pass&&s.pass.key; G.run('seasonRoll',s,had?had.key:k,k); sayTurned(); }
+ G.on('interval30',s=>{ try{
+  const had=(s&&s.pass&&s.pass.key&&s.pass.key!==realKey())?G.time.turnRow(s):null, now=RAW().key;
+  if(had){if(s.sn)rollState(s.sn,s);tellPaid(payOwed(s));}
+  if(had||now!==LIVE){LIVE=now;setTimeout(()=>turned(had),0);}       // the others hear of it once this pass has written the save
+ }catch(e){console.error('season turn',e);} });
  G.on('state',o=>{
   try{
-   const s=S.fresh()||{}, now=sn(), list=chalOf();
-   o.season={id:now.def.id,key:now.key,n:now.n,day:now.day,daysLeft:now.daysLeft,override:OVERRIDE||null,
+   const s=S.fresh()||{}, now=sn(), list=chalOf(s);
+   o.season={id:now.def.id,key:now.key,n:now.n,day:now.day,daysLeft:now.daysLeft,row:now.row.key,rowDay:now.row.day,rowLeft:now.row.daysLeft,rowSeason:G.time.passSeason(s).id,south:G.time.south(),override:OVERRIDE||null,
     tier:passTier(s),pts:passPts(s),tokens:(s.tokens&&s.tokens.n)||0,tokenKey:(s.tokens&&s.tokens.key)||'',
     weeks:(s.sn&&s.sn.weeks)||0,weekDone:weekDone(s),goldOpen:goldOpen(s),goldFree:goldFree(s),
     bought:Object.keys((s.sn&&s.sn.store)||{}).length,
@@ -674,7 +733,7 @@ export function install(G){
  /* ================= 13. the seam ================= */
  Object.assign(P,{now:sn,raw:RAW,realKey,override:setOverride,overrideId:()=>OVERRIDE,
   CHALLENGES,challenges:chalOf,progress:chalProg,challengeDone:chalDone,weekDone,WEEK_BONUS,
-  goldOpen,goldFree,PASS_LAYER,applyPassLayer,tierLabel,
+  goldOpen,goldFree,PASS_LAYER,applyPassLayer,payOwed,tierLabel,
   STORE,items:()=>STORE[sid()]||[],item:itemById,owns:it=>owns(S.fresh()||{},typeof it==='string'?{id:it}:it),buy,decorKey,
   SPECIAL,special:specialOf,startSpecial,specialStatus,
   trackHtml,storeHtml,openTrack,returning:()=>returningHorses(S.fresh()||{})});
