@@ -10,7 +10,9 @@ export const TEAR={notch:0,hole:1,seam:2};
 export const TEAR_SLOTS=3,TEAR_PANELS=4,TEAR_ROWS=2*TEAR_PANELS*TEAR_SLOTS*3;       // two wings, four panels, three tears each, three rows of four numbers
 /* One tear: [kind, panel (0 the outermost, 3 beside the body), across (0 the panel's front bone, 1 the next one; on panel 3 the
    ribs, so nothing there goes past the middle: a rider sits beside it), along (0 the wrist, 1 the hem), length, width, lean
-   (how far its upper end wanders sideways, parts of its length), seed]. */
+   (how far its upper end wanders sideways, parts of its length), seed].
+   In a glide the rider looks along the wings, almost flat. From there a notch shows best past the middle of the two outer
+   panels (across .5 to .7) or at .7 of the third one, a hole near the panel's front bone (.3 to .4). */
 export const WING_TEARS=Object.freeze({
  emberdrake:{
   left:[[0,0,.37,1,.225,.112,.10,1],[0,0,.69,1,.060,.046,-.10,2],[1,0,.57,.70,.085,.026,.10,3],
@@ -22,17 +24,17 @@ export const WING_TEARS=Object.freeze({
    [0,2,.60,1,.200,.096,-.10,27],[0,2,.33,1,.040,.040,-.10,28],[2,2,.42,.68,.220,0,.12,29],
    [0,3,.28,1,.145,.070,.08,30],[1,3,.34,.76,.075,.026,.10,31]]},
  verdant:{
-  left:[[0,0,.46,1,.200,.096,-.14,41],[1,0,.64,.72,.070,.024,.12,42],
-   [0,1,.40,1,.225,.112,.12,43],[0,1,.70,1,.050,.044,-.10,44],
-   [0,2,.55,1,.100,.058,.12,45],[2,2,.38,.68,.260,0,-.12,46],[0,3,.32,1,.060,.048,-.08,47],[1,2,.66,.78,.095,.032,.10,48]],
-  right:[[0,0,.34,1,.070,.050,.10,51],[2,0,.56,.64,.250,0,.12,52],
-   [0,1,.58,1,.230,.112,-.12,53],[1,1,.38,.74,.100,.034,-.12,54],
-   [0,2,.38,1,.200,.096,.10,55],[1,2,.58,.76,.048,.019,.10,56],[0,3,.38,1,.085,.054,.08,57],[0,2,.70,1,.040,.040,-.10,58]]},
+  left:[[0,0,.50,1,.215,.118,-.14,41],[1,0,.62,.70,.055,.021,.12,42],
+   [0,1,.67,1,.230,.124,.12,43],[1,1,.34,.70,.120,.044,-.10,44],[0,1,.34,1,.045,.042,-.10,48],
+   [0,2,.40,1,.095,.058,.12,45],[2,2,.62,.62,.240,0,-.12,46],[0,3,.32,1,.060,.048,-.08,47]],
+  right:[[0,0,.38,1,.100,.060,.10,51],[2,0,.60,.62,.250,0,.12,52],[1,0,.34,.70,.120,.044,.10,56],
+   [0,1,.60,1,.230,.122,-.12,53],[1,1,.40,.76,.052,.020,-.12,54],
+   [0,2,.69,1,.205,.114,-.08,55],[0,2,.36,1,.045,.042,.10,58],[0,3,.38,1,.070,.050,.08,57]]},
  frostdrake:{
-  left:[[0,0,.60,1,.100,.054,.12,61],[0,1,.42,1,.205,.098,-.12,62],[1,1,.60,.74,.075,.026,.10,63],
-   [0,2,.46,1,.055,.044,.10,64],[1,2,.64,.72,.044,.018,-.10,65],[2,0,.40,.66,.230,0,.10,66],[0,3,.30,1,.045,.040,.08,67]],
-  right:[[0,0,.42,1,.060,.046,-.12,71],[1,0,.60,.74,.052,.020,.10,72],[0,1,.62,1,.200,.094,.12,73],
-   [2,1,.40,.66,.240,0,-.12,74],[0,2,.36,1,.090,.052,-.10,75],[1,2,.57,.75,.085,.028,.12,76],[0,3,.34,1,.050,.044,-.08,77]]},
+  left:[[0,0,.65,1,.215,.112,.10,61],[1,0,.40,.76,.046,.019,-.10,65],[0,1,.44,1,.080,.052,-.12,62],
+   [2,1,.62,.62,.220,0,.10,66],[0,2,.70,1,.200,.106,-.08,64],[1,2,.36,.66,.112,.042,.10,63],[0,3,.30,1,.045,.040,.08,67]],
+  right:[[0,0,.43,1,.210,.110,-.12,71],[2,0,.62,.60,.230,0,.10,76],[0,1,.63,1,.220,.114,.10,74],
+   [1,1,.35,.66,.115,.042,.10,73],[0,2,.42,1,.070,.050,.12,72],[1,2,.60,.74,.050,.020,.12,75],[0,3,.34,1,.050,.044,-.08,77]]},
 });
 /* Places on the panels of the spread wing, metres. */
 let sheet=null;
@@ -58,17 +60,17 @@ export function wingTears(list){
  made.set(list,out);return out;
 }
 /* For the drawing. dhRip: x = metres to the edge of the nearest opening on this panel (below nothing: inside it), y = the
-   folds that run out from its closed end, z = the healed seam, w = the pucker of the skin beside it. st: across and along; own: which panel; w: what
-   one dot of the screen covers of st; loose: 1 in the spread wing, 0 in the shut one; in the air the lips of the long notches flutter a little. dhLip: how much of the coloured hem still runs along this edge, 1 at the mouth of a notch and nothing at its end; dhRim: how thick the edge has healed; dhTurn: on which side of a hole that edge is turned up and shaded, so that no closed ring is seen; dhDot: what one dot covers, in metres of the spread skin.
+   folds that run out from its closed end, z = the healed seam, w = the pucker of the skin beside it. st: across and along; own: which panel; w: how far
+   st goes on from one dot of the screen to the next one beside it (xy) and above it (zw); loose: 1 in the spread wing, 0 in the shut one; in the air the lips of the long notches flutter a little. dhLip: how much of the coloured hem still runs along this edge, 1 at the mouth of a notch and nothing at its end; dhRim: how thick the edge has healed; dhTurn: on which side of a hole that edge is turned up and shaded, so that no closed ring is seen; dhDot: what one dot covers across a tear, in metres of the spread skin (measured across it, so that a notch seen from a flat angle stays open).
    An opening grows smaller by half a dot all round and is gone before it is smaller than a dot, so that nothing sparkles far away. */
 export const TEAR_PARS=`uniform vec4 dhTear[${TEAR_ROWS}];varying float vDhWing;float dhLip,dhRim,dhDot,dhTurn;
 float dhLot(float i,float k){vec2 p=fract(vec2(i,k)*vec2(.1031,.1130)+.17);p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float dhRag(float y,float k){float i=floor(y),f=y-i;return mix(dhLot(i,k),dhLot(i+1.0,k),f*f*(3.0-2.0*f))-.5;}
-vec4 dhRip(vec2 st,float own,vec2 w,float loose){
+vec4 dhRip(vec2 st,float own,vec4 w,float loose){
  dhLip=0.0;dhRim=1.0;dhDot=0.0;dhTurn=.6;vec4 o=vec4(9.0,0.0,0.0,0.0);int q=int(floor((own-.13)/.19+.5));if(q>${TEAR_PANELS-1}||q<0)return o;int at=(int(vDhWing+.5)*${TEAR_PANELS}+q)*${TEAR_SLOTS*3};
  for(int i=0;i<${TEAR_SLOTS};i++,at+=3){
   vec4 a=dhTear[at];if(a.z<=0.0)break;vec4 m=dhTear[at+1],c=dhTear[at+2];vec2 d=st-a.xy,p=vec2(dot(m.xy,d),dot(m.zw,d));if(abs(p.x)>a.w*1.5+a.z*.35+.10||abs(p.y)>a.z+.10)continue;
-  bool notch=c.x<.5;float px=dot(abs(m.xy),w),y=notch?p.y:abs(p.y),u=clamp(y/a.z,0.0,1.0),over=max(0.0,y-a.z),near=1.0-smoothstep(.0008,.0030,px),mid=1.0-smoothstep(.0030,.0100,px);dhDot=px;   // near: threads and fine fray can be seen; mid: the fray can. Farther away an opening is one clean taper, so no dots are left of its thin end
+  bool notch=c.x<.5;float px=length(vec3(dot(m.xy,w.xy),dot(m.xy,w.zw),.3*length(vec2(dot(m.zw,w.xy),dot(m.zw,w.zw))))),y=notch?p.y:abs(p.y),u=clamp(y/a.z,0.0,1.0),over=max(0.0,y-a.z),near=loose*(1.0-smoothstep(.0008,.0030,px)),mid=(.35+.65*loose)*(1.0-smoothstep(.0030,.0100,px));dhDot=px;   // near: threads and fine fray can be seen; mid: the fray can. Farther away an opening is one clean taper, so no dots are left of its thin end
   float x=p.x-a.z*(c.z*u*u*(notch?1.0:sign(p.y))+(notch?.36:.42)*dhRag(p.y*(notch?15.0:21.0),c.y)*(notch?u*(1.6-u):c.x>1.5?.45:1.0-u*.6)),side=x<0.0?0.0:1.0;
   if(c.x>1.5){                                                                // healed: a ridge that thins out to both ends, the skin beside it drawn in small folds
    float end=1.0-smoothstep(.62,1.0,u),wide=.0078*(.55+.9*(dhRag(p.y*60.0,c.y+7.0)+.5))*sqrt(end)+.0004,far=length(vec2(x,over));o.z=max(o.z,(1.0-smoothstep(wide*.55,wide+px,far))*min(1.0,wide*2.4/max(px,1e-5))*end);
@@ -122,7 +124,7 @@ export function tearShadow(THREE,u,noise){
   s.vertexShader='attribute vec4 dhPart;varying vec4 vDh;\n'+TEAR_VERTEX+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vDh=vec4(dhPart.x,dhPart.yzw/255.0);'+TEAR_SIDE);
   // A dot of the sun's picture is two centimetres wide: an opening is drawn a little larger there than it is, because the sun's edge is soft, and closes in the coarse picture of the distance.
   s.fragmentShader='uniform float dhTime,dhFold;varying vec4 vDh;\n'+noise+TEAR_PARS+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
- if(vDh.x>8.5){vec2 st=vDh.zy,w=fwidth(st);if(dhRip(st,vDh.w,max(vec2(0.0),w-.012),1.0-dhFold).x<.007)discard;}`);
+ if(vDh.x>8.5){vec2 st=vDh.zy,w=fwidth(st);if(dhRip(st,vDh.w,vec4(max(0.0,w.x-.012),0.0,0.0,max(0.0,w.y-.012)),1.0-dhFold).x<.007)discard;}`);
  };
  m.customProgramCacheKey=()=>'dragon-wing-shadow-1';return m;
 }
