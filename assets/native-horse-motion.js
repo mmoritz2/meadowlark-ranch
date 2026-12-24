@@ -315,7 +315,7 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
    for(const[action,start]of transition.start){const weight=start+(action===transition.target?1-start:-start)*s;action.setEffectiveWeight(weight);active.set(action,weight);}
   }
   // Mixer time is wall time. Each gait's own time scale controls its playback.
-  own?.step(dt);finishGroomPose();groomInertia?.beforePose();expression?.beforePose();hoofFlex?.beforePose();tail?.beforePose();flight?.beforePose();carriage?.beforePose();mixer.update(dt);{const run=runShare();carriage?.afterPose(carriageShare(),run,Math.max(run,(flight?.landing||0)*PROUD_BREAST.landing));flight?.afterPose();tail?.afterPose(dt,{run,air:flight?.weight||0,speedMps});}root.updateMatrixWorld(true);own?.settle(root,dt,key==='jump'?sampleNativeJumpLift(jumpRecord,actions.jump.time):0);hoofFlex?.afterPose(active);
+  own?.step(dt);finishGroomPose();groomInertia?.beforePose();expression?.beforePose();hoofFlex?.beforePose();tail?.beforePose();flight?.beforePose();carriage?.beforePose();mixer.update(dt);{const run=runShare();carriage?.afterPose(carriageShare(),run,Math.max(run,(flight?.landing||0)*PROUD_BREAST.landing));flight?.afterPose();tail?.afterPose(dt,{run,air:flight?.weight||0,speedMps});}root.updateMatrixWorld(true);own?.settle(root,dt,key==='jump'?sampleNativeJumpLift(jumpRecord,actions.jump.time):0,!!actionType);hoofFlex?.afterPose(active);
   if(expression){
    const standWeight=active.get(actions.stand)||0;let actionWeight=0,groundedWeight=0;
    for(const [action,weight]of active){const record=actionByClip.get(action.getClip().name);if(record){actionWeight+=weight;if(record.dismountedOnly)groundedWeight+=weight;}}
