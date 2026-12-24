@@ -16,7 +16,8 @@ import vm from 'node:vm';
 import {createHash} from 'node:crypto';
 import {BASIC_RIDING_TACK,withBasicRidingTack,isBasicRidingTack,withBasicTackConstruction} from '../assets/basic-riding-tack.mjs?v=starter-tack-2';
 import {T,ROOT,nativeActor,stream} from './native-starter-tack-fixture.mjs';
-import {createTackCollection} from '../assets/tack-collection-models.js';
+import {createTackCollection,cutTackAhead} from '../assets/tack-collection-models.js';
+import {createSlices} from '../assets/work-slices.mjs';
 import {createNativeRiderBridge} from '../assets/native-rider.js';
 const fixture=new URL('./fixtures/starter-tack-2986289/',import.meta.url),sha=body=>createHash('sha256').update(body).digest('hex'),read=name=>fs.readFileSync(new URL(name,fixture),'utf8');
 const originalModels=await import('data:text/javascript;base64,'+Buffer.from(read('tack-collection-models.js').replace("'./native-rider.js?v=tack-store-live-20261007'",JSON.stringify(new URL('../assets/native-rider.js?v=tack-store-live-20261007',import.meta.url).href))).toString('base64'));
@@ -24,7 +25,7 @@ function production({native=true}={}){
  const a=nativeActor(),h={id:1,tack:null,gear:{},bareback:false},rider={g:new T.Group(),fitG:new T.Group(),handL:new T.Object3D(),handR:new T.Object3D(),sk:{by:{}}};rider.g.add(rider.fitG);rider.fitG.add(rider.handL,rider.handR);a.mount.add(rider.g);rider.handL.position.set(-.13,1.97,.24);rider.handR.position.set(.13,1.97,.24);
  const saddle=new T.Group(),stir={L:new T.Object3D(),R:new T.Object3D()};saddle.userData={nativeAnchorCarrier:true,style:'western',stir};saddle.add(stir.L,stir.R);a.mount.add(saddle);const TACK={saddle,bitL:new T.Object3D(),bitR:new T.Object3D()};a.mount.add(TACK.bitL,TACK.bitR);
  const bridge=createNativeRiderBridge({THREE:T,scene:a.mount,mount:a.mount,rig:a.rig,rider,saddleProxy:saddle,bitL:TACK.bitL,bitR:TACK.bitR,collectionOwned:true});a.rig.nativeRider=bridge;a.rig.ready=true;a.rig.attachedTo=a.mount;a.rig._nativeTackScene=a.scene;a.rig._nativeTackRider=rider;
- if(!native)a.rig.profile.nativeKind='black-dragon';let wild=false;const player={mesh:a.mount,rider,onFoot:false},G={mastery:{isWild:()=>wild}},ctx=vm.createContext({THREE:T,G,RIG:a.rig,TACK,player,nativeRiderBridge:bridge,tackInv:[],myHorses:[h],rideIdx:0,herd:[],barnHorses:[],SADDLE_GLB:{},withBasicRidingTack,isBasicRidingTack,createTackCollection,getTackPiece:()=>null,saddleStyleOf:()=> 'western',freshSave:()=>null,breedSeat:()=>({x:0,y:1.5,z:0})});
+ if(!native)a.rig.profile.nativeKind='black-dragon';let wild=false;const player={mesh:a.mount,rider,onFoot:false},G={mastery:{isWild:()=>wild}},ctx=vm.createContext({THREE:T,G,RIG:a.rig,TACK,player,nativeRiderBridge:bridge,tackInv:[],myHorses:[h],rideIdx:0,herd:[],barnHorses:[],SADDLE_GLB:{},withBasicRidingTack,isBasicRidingTack,createTackCollection,cutTackAhead,createSlices,performance,HORSE_ARRIVAL:{settled:false},BREED_MODELS:{resolve:b=>b},manualStepping:false,getTackPiece:()=>null,saddleStyleOf:()=> 'western',freshSave:()=>null,breedSeat:()=>({x:0,y:1.5,z:0})});
  const html=fs.readFileSync(ROOT+'/ranch3d.html','utf8'),helpers=html.slice(html.indexOf('function collectionPieces('),html.indexOf('// --- tunables (adjust to fit) ---'));vm.runInContext(helpers,ctx);const start=html.indexOf('function riderSeat(){'),end=html.indexOf('\n}',start)+2;vm.runInContext(html.slice(start,end),ctx);
  return {...a,h,rider,TACK,bridge,ctx,player,G,setWild:v=>{wild=v;},dispose(){ctx.disposeCollectionTack(a.rig);bridge.dispose();}};
 }

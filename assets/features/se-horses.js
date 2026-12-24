@@ -154,7 +154,7 @@ export function install(G){
    const parts=G.horse.makeHorse({colors:h.colors,horn:h.horn,wings:h.wings,dragon:h.dragon,coat:h.coat,tack:null,seed:h.id,breed:h.breed});
    ps.scene.add(parts.group);                                   // before dressWithRig: its async path dresses only a group that has a parent
    const ent={parts}; job.ent=ent;
-   G.horse.dressWithRig(ent,parts,h.colors,{breed:h.breed,mine:true,foal:h.foal,coat:h.coat,dragon:h.dragon,tailCol:h.tailCol,mark:h.mark,markCol:h.markCol,mark2:h.mark2,seed:h.id});
+   G.horse.dressWithRig(ent,parts,h.colors,{inTurn:true,breed:h.breed,mine:true,foal:h.foal,coat:h.coat,dragon:h.dragon,tailCol:h.tailCol,mark:h.mark,markCol:h.markCol,mark2:h.mark2,seed:h.id});
    job.tb=performance.now();
    /* a breed's model may still be loading. While it does, the game dresses a horse in the ridden horse's body and swaps
       it for its own when that arrives: a picture taken then would be of the wrong horse (and kept all session), and the
@@ -162,6 +162,9 @@ export function install(G){
    for(let t=0;((!ent.rig&&ent.rigPending)||ent.rigStandIn)&&t<12000;t+=50)await new Promise(r=>setTimeout(r,50));
    if(job.dead){finish(job);return;}                            // the screen closed meanwhile (put away here, never under a compile)
    if(ent.rigStandIn){finish(job);if(st.on)setTimeout(pump,1500);return;}   // its own body has not come yet: no picture of a borrowed one; try again shortly
+   /* The bridle is cut a little per frame after that (work-slices.mjs): the picture waits for it, but not for ever. */
+   for(let t=0;ent.rig&&G.tackCollectionModels?.pending?.(ent.rig)&&!job.dead&&t<6000;t+=50)await new Promise(r=>setTimeout(r,50));
+   if(job.dead){finish(job);return;}
    job.tr=performance.now();
    try{if(ent.rig&&G.mastery&&G.mastery.applyLook)G.mastery.applyLook(ent.rig,parts.group,h);}catch(e){}   // mane styles and accessories
    ps.scene.background=bgTex(starsOf(h));

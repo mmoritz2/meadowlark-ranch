@@ -796,13 +796,15 @@ export function install(G){
  /* Her size, read once per horse off the rider's own bounding box (a yaw never changes a height, so
     the world box is honest). No rider, or a reading that makes no sense, falls back to the mesh
     scale against the 1.131 the boxes were measured at. */
- const PX={mesh:null,rider:null,s:1}, _bx=new THREE.Box3();
+ const PX={mesh:null,rider:null,s:1,of:null,over:0}, _bx=new THREE.Box3(), _seat=new THREE.Vector3();
  function herScale(){
   const r=player.rider&&player.rider.g;
   if(player.mesh===PX.mesh&&r===PX.rider)return PX.s;
   PX.mesh=player.mesh; PX.rider=r;
   let s=player.mesh&&player.mesh.scale?clamp(player.mesh.scale.y/1.131,0.55,1.7):1;
-  try{if(r){_bx.setFromObject(r);const top=_bx.max.y-(W.groundH(player.pos.x,player.pos.z)+(player.y||0));if(top>1.2&&top<4.6)s=top/HER_H;}}catch(e){}
+  try{if(r){   // on another horse she is the same girl, only higher or lower: her box is measured once
+    const seat=r.getWorldPosition(_seat).y,known=r===PX.of;if(!known){_bx.setFromObject(r);PX.over=_bx.max.y-seat;}
+    const top=seat+PX.over-(W.groundH(player.pos.x,player.pos.z)+(player.y||0)),honest=top>1.2&&top<4.6;PX.of=honest?r:null;if(honest)s=top/HER_H;}}catch(e){}
   PX.s=s; return s;
  }
  /* Does the straight line from (ax,ay,az) to (bx,by,bz) pass through her? Both ends are taken into

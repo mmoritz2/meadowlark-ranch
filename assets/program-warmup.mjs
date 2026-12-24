@@ -45,18 +45,44 @@ export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>fal
   }
   state.waiting=pictures.length;
  }
+ // A horse that is put together out of sight, the next one she rides, say. Its programs and pictures go before all
+ // others, and the promise is kept when the driver has finished them: then it can come without holding a picture up.
+ // Nobody waits longer than `wait` milliseconds for it.
+ const asked=[];
+ function soon(object,wait=1500){
+  const mine={objects:[],pictures:new Set(),materials:new Set()};
+  object.traverse(o=>{
+   if(!o.material||!o.geometry||!(o.isMesh||o.isLine||o.isPoints||o.isSprite))return;
+   mine.objects.push(o);
+   for(const m of Array.isArray(o.material)?o.material:[o.material])if(m&&m.visible!==false){mine.materials.add(m);for(const key in m)if(unsent(m[key]))mine.pictures.add(m[key]);}
+  });
+  return new Promise(kept=>{
+   const late=setTimeout(()=>mine.done(),wait);
+   mine.done=()=>{clearTimeout(late);const i=asked.indexOf(mine);if(i>=0)asked.splice(i,1);kept();};
+   asked.push(mine);
+  });
+ }
+ const started=m=>{const program=renderer.properties.get(m).currentProgram;return !program?.isReady||program.isReady();};
+ function serve(){
+  const mine=asked[0];if(!mine)return false;
+  for(const picture of mine.pictures){if(unsent(picture)&&elsewhere(picture))continue;mine.pictures.delete(picture);if(unsent(picture)){renderer.initTexture(picture);state.pictures++;sentAt=performance.now();break;}}
+  if(!mine.objects.length&&!mine.pictures.size&&[...mine.materials].every(started))mine.done();
+  return !!asked[0]?.objects.length;
+ }
  const upcoming={scene,milliseconds:0,next(){
+  for(const mine of asked)while(mine.objects.length){const o=mine.objects.pop();if(o.parent){state.started++;return o;}}
   while(at<list.length){const o=list[at++];state.left=list.length-at;if(o.parent){state.started++;return o;}}
   return null;
  }};
  renderer.upcoming=upcoming;
- return {state,
+ return {state,soon,
   // The surfaces met since the last call, each with an object that wears it (for assets/pictures-ahead.mjs).
   met(){const m=met;met=[];return m;},
   // Called before each frame. Behind the loading picture there is time for many at once.
   update({covered=false}={}){
    if(at>=list.length&&performance.now()-scanned>(covered?900:every))scan();
    if(pictures.length&&(covered||performance.now()-sentAt>150))send(covered?150:0);
-   upcoming.milliseconds=at<list.length?(covered?300:3):0;
+   const next=serve();
+   upcoming.milliseconds=at<list.length||next?(covered?300:next?8:3):0;
   }};
 }

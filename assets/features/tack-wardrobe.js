@@ -133,7 +133,7 @@ export function install(G){
  }
  let localFit=null, localLook='';
  function refreshLocal(s){s=s||G.save.fresh();if(!s)return;localFit=fitOf(s);localLook=lookKey(localFit);}
- function applyLocal(){refreshLocal();const R=G.horse.player.rider;if(!(R&&applyRiderLook(R,localFit)))G.horse.reloadHorses();}
+ function applyLocal(){refreshLocal();const R=G.horse.player.rider;if(!(R&&applyRiderLook(R,localFit)))G.horse.reloadHorses('rider');}
  /* ---- Outfit tab: the wardrobe ------------------------------------------------------------ */
  const sw=(fx,col,on,title,lock)=>'<button data-fx="'+fx+'" title="'+title+'" '+(on?'class="claimBtn"':'')+' style="width:26px;height:26px;border-radius:50%;padding:0;background:'+(col==='none'?'#fff':col)+';font-size:11px;line-height:24px;color:#fff;text-shadow:0 0 3px #000">'+(lock?'🔒':col==='none'?'🚫':(on?'✓':''))+'</button>';
  function slotRow(s,slot,onlyFree){
@@ -705,7 +705,7 @@ export function install(G){
   const R=G.horse.player.rider;
   if(R&&R.mesh&&R._twLook!==localLook){if(!localFit)refreshLocal();
    /* the character says no to another body: rebuild her, once per look */
-   if(localFit&&!applyRiderLook(R,localFit)&&R.setLook&&R._twReload!==localLook){R._twReload=localLook;G.horse.reloadHorses();}}
+   if(localFit&&!applyRiderLook(R,localFit)&&R.setLook&&R._twReload!==localLook){R._twReload=localLook;G.horse.reloadHorses('rider');}}
   acc+=dt; if(acc<0.5)return; acc=0;
   const idx=G.quest.storyIdx();
   if(idx!==lastIdx){lastIdx=idx;

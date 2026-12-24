@@ -1,6 +1,6 @@
 import {createTreeCardRenderBatch} from './tree-card-render-batch.mjs?v=tree-card-render-batches-1';
 import {retireFerryLandingProceduralOwners} from './ferry-landing-reservation.mjs?v=farbank-procedural-landing-1';
-import {hollowpeakSourceDecisionGround,hollowpeakSourceDecisionWorld,prepareHollowpeakDecisionTree,applyHollowpeakTreeCohort} from './hollowpeak-tree-cohort.mjs?v=start-work-2';
+import {hollowpeakSourceDecisionGround,hollowpeakSourceDecisionWorld,prepareHollowpeakDecisionTree,applyHollowpeakTreeCohort,wallAlreadyGone} from './hollowpeak-tree-cohort.mjs?v=start-join-3';
 import {planUpperHollowpeakTreeRoots,retireUpperHollowpeakTrees} from './hollowpeak-upper-tree-roots.mjs?v=hollowpeak-upper-source-roots-1';
 import {planHollowpeakSourceFoot,planHollowpeakRebasedSourceFoot,permitsHollowpeakMember} from './hollowpeak-source-foot.mjs?v=hollowpeak-owned-ecology-1';
 import {fitHollowpeakTreeRoots} from './hollowpeak-root-seating.mjs?v=hollowpeak-root-seating-1-fast1';
@@ -1001,10 +1001,10 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       if(!Array.isArray(candidatePlans)||candidatePlans.length!==members.length)throw Error('Complete forest-floor cohort plans required');
       if(commit&&candidatePlans.some((p,i)=>p?.action!==members[i].hollowpeakCohort?.action))throw Error('Forest-floor physical plan differs from committed source plan');
       const requested=members.filter((t,i)=>t.role==='log'&&candidatePlans[i]?.action==='retire'),seen=new Set();
-      const blocked=requested.filter(t=>{const duplicate=seen.has(t.collider);seen.add(t.collider);return duplicate||!t.collider||t.collider.x!==t.x||t.collider.z!==t.z||t.collider.r!==1.25||Object.keys(t.collider).some(k=>!['x','z','r'].includes(k))||(!t.hollowpeakContactRetired&&W.colliders.filter(c=>c===t.collider).length!==1)||(t.hollowpeakContactRetired&&W.colliders.includes(t.collider));});
+      const blocked=requested.filter(t=>{const duplicate=seen.has(t.collider);seen.add(t.collider);return duplicate||!t.collider||t.collider.x!==t.x||t.collider.z!==t.z||t.collider.r!==1.25||Object.keys(t.collider).some(k=>!['x','z','r'].includes(k))||(!t.hollowpeakContactRetired&&W.colliders.filter(c=>c===t.collider).length!==1&&!wallAlreadyGone(W,t.collider,t.x,t.z))||(t.hollowpeakContactRetired&&W.colliders.includes(t.collider));});
       if(blocked.length)return {status:'blocked',blocked:blocked.map(t=>t.id),removed:0};
       if(!commit)return {status:'ready-to-commit',requested:requested.length,removed:0};
-      let removed=0;for(const t of requested)if(!t.hollowpeakContactRetired){W.colliders.splice(W.colliders.indexOf(t.collider),1);t.hollowpeakContactRetired=true;removed++;}
+      let removed=0;for(const t of requested)if(!t.hollowpeakContactRetired){const wall=W.colliders.indexOf(t.collider);if(wall>=0)W.colliders.splice(wall,1);t.hollowpeakContactRetired=true;removed++;}
       return {status:'applied',requested:requested.length,removed};
     };
   }
@@ -1209,7 +1209,8 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     const treePreview=applyHollowpeakTreeCohort(G,trees,{commit:false});
     const deadPreview=state.deadwood?.applyHollowpeakCohort({commit:false}),floorPreview=state.forestFloor.applyHollowpeakCohort({commit:false}),frostPreview=frost?.applyHollowpeakCohort({commit:false});
     const deadContactsPreview=state.deadwood?.finalizeHollowpeakContacts({commit:false,cohortPlans:deadPreview?.plans}),floorContactsPreview=state.forestFloor.finalizeHollowpeakContacts({commit:false,cohortPlans:floorPreview.plans});
-    if([treePreview,deadPreview,floorPreview,frostPreview,deadContactsPreview,floorContactsPreview].filter(Boolean).some(r=>r.status!=='ready-to-commit'))throw Error('Owned source/physical preflight blocked before mutation');
+    const stuck=[treePreview,deadPreview,floorPreview,frostPreview,deadContactsPreview,floorContactsPreview].filter(Boolean).filter(r=>r.status!=='ready-to-commit');
+    if(stuck.length)throw Error('Owned source/physical preflight blocked before mutation: '+JSON.stringify(stuck.map(r=>r.blocked||r.reason||r.status)).slice(0,600));
     // No await, new source constructors, refill, or owner handoff between the
     // all-groups preflight and this one synchronous source/contact transaction.
     const treesResult=applyHollowpeakTreeCohort(G,trees,{prepared:treePreview});

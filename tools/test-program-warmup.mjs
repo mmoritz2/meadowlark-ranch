@@ -37,3 +37,22 @@ test('a picture that is unpacked beside the page is not sent from here, until th
  const other=w.sent[0]==='small'?late:null;if(other)other.elsewhere=true;w.warmup.update({covered:true});assert.ok(!w.sent.includes('big'));if(other)assert.deepEqual(w.sent,['small']);
  while(w.renderer.upcoming.next());big.elsewhere=late.elsewhere=false;clock+=1000;for(let i=0;i<3;i++)w.warmup.update({covered:true});assert.deepEqual([...w.sent].sort(),['big','small','taken meanwhile']);
 });
+test('a horse that is still out of sight goes first, and is there when the driver has finished it',async()=>{
+ const w=world();for(let i=0;i<3;i++)w.add({map:w.picture('old'+i)});clock+=10000;w.warmup.update();w.sent.length=0;
+ const horse=[],root={parent:null,visible:true,traverse(f){horse.forEach(f);}},piece=name=>{const o={isMesh:true,visible:true,parent:root,cullState:0,material:{visible:true,version:0,map:w.picture(name)},geometry:{attributes:{},morphAttributes:{}}};horse.push(o);return o;};
+ piece('coat');piece('mane');let there=false;const soon=w.warmup.soon(root).then(()=>{there=true;});
+ const frame=async()=>{clock+=17;w.warmup.update();const got=[];if(w.renderer.upcoming.milliseconds)for(let o;(o=w.renderer.upcoming.next());)got.push(o);for(const o of got)w.renderer.properties.get(o.material).currentProgram??={ready:false,isReady(){return this.ready;}};await null;await null;return got;};
+ const first=await frame();assert.ok(horse.every(o=>first.includes(o)));assert.ok(horse.includes(first[0]),'before all others');
+ for(let i=0;i<4;i++)await frame();assert.deepEqual(w.sent.filter(n=>!n.startsWith('old')),['coat','mane']);assert.equal(there,false,'the driver is not ready yet');
+ for(const o of horse)w.renderer.properties.get(o.material).currentProgram.ready=true;await frame();await soon;assert.equal(there,true);
+});
+test('nobody waits for ever for a program, not even when nothing is drawn',async()=>{
+ const w=world(),o={isMesh:true,parent:{},material:{visible:true},geometry:{}};let there=false;w.warmup.soon({traverse(f){f(o);}},20).then(()=>{there=true;});await new Promise(r=>setTimeout(r,60));assert.equal(there,true);
+});
+test('a picture of the horse out of sight that is unpacked beside the page is left to the other side, and the horse waits for it',async()=>{
+ const w=world(),beside=w.picture('beside',{elsewhere:true}),o={isMesh:true,visible:true,parent:{},cullState:0,material:{visible:true,version:0,map:beside,normalMap:w.picture('here')},geometry:{attributes:{},morphAttributes:{}}};let there=false;
+ w.warmup.soon({traverse(f){f(o);}},60000).then(()=>{there=true;});
+ const frame=async()=>{clock+=17;w.warmup.update();if(w.renderer.upcoming.milliseconds)while(w.renderer.upcoming.next());w.renderer.properties.get(o.material).currentProgram={isReady:()=>true};await new Promise(r=>setImmediate(r));};
+ for(let i=0;i<4;i++)await frame();assert.deepEqual(w.sent,['here']);assert.equal(there,false);
+ beside.elsewhere=false;w.renderer.properties.get(beside).__version=beside.version;for(let i=0;i<3;i++)await frame();assert.deepEqual(w.sent,['here'],'the other side has sent it');assert.equal(there,true);
+});
