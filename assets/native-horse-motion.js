@@ -258,6 +258,7 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
  function phaseOf(action){const duration=action?.getClip().duration;return action?.loop===THREE.LoopOnce?Math.min(1,action.time/duration):duration?((action.time/duration)%1+1)%1:0;}
  function alignedPhase(previous,next){
   const phase=phaseOf(actions[previous]);
+  const chosen=own?.align?.(previous,next,phase);if(Number.isFinite(chosen))return chosen;
   if(!records[previous]||!records[next])return 0;
   // Both lead clips share the torso cycle; preserve it when changing lead.
   if(['canter','gallop'].some(f=>previous.startsWith(f)&&next.startsWith(f)))return phase;

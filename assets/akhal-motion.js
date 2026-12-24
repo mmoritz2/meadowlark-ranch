@@ -19,6 +19,8 @@ export function loadAkhalMoves(){return coming??=fetch((()=>{const u=new URL(AKH
 /** What the gait code asks for. Lengths are those of the faster stride; feet: the part of the stride at which each lands. */
 const WALK={HL:0,FL:.25,HR:.5,FR:.75},TROT={FL:0,HR:0,FR:.5,HL:.5},CANTER={HR:0,HL:.2,FR:.225,FL:.42},GALLOP={HR:0,HL:.125,FR:.33,FL:.475},other=d=>({HL:d.HR,HR:d.HL,FL:d.FR,FR:d.FL});
 const row=(clip,durationS,nominalSpeedMps,footOffsets)=>Object.freeze({clip,durationS,nominalSpeedMps,footOffsets});
+/** Where the next stride begins, for sixteen moments of the old one: found by tools/akhal/motion_over.mjs. */
+export const OVER={"walk>trot":[.5,.56,.75,.94,.98,.98,.02,0,.02,.06,.25,.4,.46,.44,.46,.46],"trot>canterLeft":[.52,.54,.56,.54,.54,.6,.63,.65,.67,.71,.71,.73,.42,.46,.46,.4],"trot>canterRight":[.67,.67,.73,.71,.42,.44,.44,.52,.56,.65,.6,.6,.6,.63,.65,.69],"canterLeft>gallopLeft":[.98,.04,.21,.31,.35,.44,.46,.5,.56,.6,.65,.63,.63,.63,.6,.96],"canterRight>gallopRight":[.98,.04,.04,.29,.35,.44,.46,.5,.56,.6,.63,.63,.63,.63,.63,.96],"canterLeft>canterRight":[.67,.52,.56,.56,.56,.52,.52,.56,.56,.58,.56,.65,.77,.77,.73,.77],"canterRight>canterLeft":[.77,.48,.54,.52,.52,.46,.46,.52,.56,.58,.56,.58,.65,.69,.73,.79],"gallopLeft>gallopRight":[.38,.17,.42,.06,.42,.54,.56,.54,.44,.46,.54,.63,.67,.63,.56,.5],"gallopRight>gallopLeft":[.4,.19,.33,.06,.42,.5,.54,.54,.46,.48,.54,.54,.65,.65,.56,.31],"trot>walk":[.27,.27,.23,.56,.63,.71,.75,.75,.81,.79,.73,.33,.13,.21,.25,.25],"canterLeft>trot":[.06,.08,.08,.1,.17,.56,.6,.96,.96,.04,.17,.17,.52,.52,.1,0],"canterRight>trot":[.58,.88,.94,.94,.04,.1,.17,.38,.44,.5,.63,.67,.98,.98,.6,.54],"gallopLeft>canterLeft":[.02,.08,.15,.23,.27,.27,.29,.38,.46,.54,.63,.67,.71,.77,.83,.94],"gallopRight>canterRight":[.04,.08,.17,.56,.27,.29,.29,.4,.46,.54,.63,.67,.71,.77,.85,.96],"canterLeft>walk":[.75,.81,.94,.96,.98,.02,.19,.27,.42,.46,.52,.54,.69,.6,.6,.71],"canterRight>walk":[.25,.33,.4,.44,.48,.52,.69,.77,.9,.94,0,.04,.04,.08,.13,.15],"gallopLeft>trot":[.35,.38,.44,.46,.58,.6,.96,.98,.02,.17,.52,.58,.48,.02,.96,.98],"gallopRight>trot":[.88,.9,.94,.96,.19,.19,.44,.48,.52,.67,.02,.96,.96,.52,.48,.52]};
 export const AKHAL_GAITS=Object.freeze({walk:row('Akhal Walk',1.06,1.6,WALK),trot:row('Akhal Trot',.68,4.4,TROT),canterLeft:row('Akhal Canter',.5,7.8,CANTER),canterRight:row('Akhal Canter Right',.5,7.8,other(CANTER)),gallopLeft:row('Akhal Gallop',.43,15,GALLOP),gallopRight:row('Akhal Gallop Right',.43,15,other(GALLOP))});
 /** The ground under the faster strides, metres per second: for horses far away, which are moved without `pace`. */
 export const AKHAL_STEPS=Object.freeze({walk:1.62,trot:4.4,canterLeft:7.8,canterRight:7.8,gallopLeft:15,gallopRight:15});
@@ -128,14 +130,33 @@ export function createAkhalMotion({THREE,bones,random=Math.random}){
   w.x+=(between(key,v)-w.x)*k;const turns=clamp(v/long(key,w.x),.2,3.8);w.round+=(clamp(s.yaw/(turns*R.spin*R.seconds),-1.5,1.5)-w.round)*k;s.wish=clamp(s.yaw*9,-11,11);
   return turns*lengthS;
  }
- // Between two gaits a hoof can come to lie under the ground; then he is carried that little bit higher.
- const hips=bones.find(b=>/pelvis$/.test(b.name)),point=new THREE.Vector3(),frame=new THREE.Matrix4(),was=[NaN,NaN,NaN],base=new THREE.Vector3();let raise=0,rising=0;
- function settle(root,dt,liftM=0){
-  if(!awake||!hips)return;if(hips.position.x===was[0]&&hips.position.y===was[1]&&hips.position.z===was[2]){hips.position.copy(base);hips.updateMatrixWorld(true);}
-  frame.copy(root.matrixWorld).invert();let low=Infinity;for(const [bone,list]of moves.soles){const b=bones[slot[bone]];if(!b)continue;for(const p of list)low=Math.min(low,point.fromArray(p).applyMatrix4(b.matrixWorld).applyMatrix4(frame).y);}
-  was[0]=NaN;low+=liftM+.008;const need=low<0&&low>-.25?-low:0;for(let left=Math.min(dt,.1);left>1e-6;left-=.004){const h=Math.min(left,.004);rising+=h*(3025*(need-raise)-110*rising);raise+=h*rising;}if(raise<5e-4)return;base.copy(hips.position);
-  point.setFromMatrixPosition(hips.matrixWorld).applyMatrix4(frame);point.y+=raise;point.applyMatrix4(root.matrixWorld).applyMatrix4(frame.copy(hips.parent.matrixWorld).invert());hips.position.copy(point);was[0]=point.x;was[1]=point.y;was[2]=point.z;hips.updateMatrixWorld(true);
+ /** where the next gait begins, so that the hooves on the ground stay on the ground */
+ function align(from,to,phase){const list=OVER[from+'>'+to];if(!list)return null;const p=((phase||0)%1+1)%1*16,i=Math.round(p)%16;return ((list[i]+(p-Math.round(p))/16)%1+1)%1;}
+ // Between two gaits a hoof can come to lie under the ground. That leg then bends a little more; only the last centimetre
+ // is left to the whole horse, so he does not hop.
+ const hips=bones.find(b=>/pelvis$/.test(b.name)),named=Object.fromEntries(bones.map(b=>[b.name,b])),point=new THREE.Vector3(),frame=new THREE.Matrix4(),was=[NaN,NaN,NaN],base=new THREE.Vector3();let raise=0,rising=0;
+ const LEGS=moves=>moves.soles.map(([bone,list])=>{const n=moves.bones[bone],e=n.slice(-1),fore=n.includes('fore'),chain=(fore?['radius','metacarpus','fore_pastern']:['tibia','metatarsus','hind_pastern']).map(b=>named['DEF-'+b+e]);return {hoof:bones[slot[bone]],list,ahead:fore?1:-1,chain,y:0,kept:chain.map(b=>b&&{bone:b,own:new THREE.Quaternion(),set:null})};});
+ let legs=null;const A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3(),to=new THREE.Vector3(),mid=new THREE.Vector3(),u=new THREE.Vector3(),w=new THREE.Vector3(),turnQ=new THREE.Quaternion(),worldQ=new THREE.Quaternion(),hoofQ=new THREE.Quaternion(),rootQ=new THREE.Quaternion(),place=(o,b)=>o.setFromMatrixPosition(b.matrixWorld).applyMatrix4(frame);
+ /** turns a bone so that what lay in direction u lies in direction w (both in the horse's frame) */
+ function swing(b,from,dest){turnQ.setFromUnitVectors(u.copy(from).normalize(),w.copy(dest).normalize());b.getWorldQuaternion(worldQ).premultiply(hoofQ.copy(rootQ).invert()).premultiply(turnQ).premultiply(rootQ);b.parent.getWorldQuaternion(turnQ);b.quaternion.copy(turnQ.invert().multiply(worldQ));b.updateMatrixWorld(true);}
+ function bend(leg,up){
+  const [a,b,c]=leg.chain;if(!a||!b||!c)return;for(const k of leg.kept)k.own.copy(k.bone.quaternion);const keep=c.getWorldQuaternion(new THREE.Quaternion());
+  place(A,a);place(B,b);place(C,c);const l=A.distanceTo(B),m=B.distanceTo(C);to.copy(C);to.y+=up;u.subVectors(to,A);let r=u.length();const most=(l+m)*.9995;if(r>most){to.copy(A).addScaledVector(u,most/r);r=most;}
+  u.normalize();const along=(r*r+l*l-m*m)/(2*r),out=Math.sqrt(Math.max(0,l*l-along*along));
+  // The knee goes ahead, the hock back.
+  mid.subVectors(B,A);mid.addScaledVector(u,-mid.dot(u));mid.z+=leg.ahead*.02;mid.addScaledVector(u,-mid.dot(u)).normalize();if(mid.z*leg.ahead<0)mid.negate();mid.multiplyScalar(out).addScaledVector(u,along).add(A);
+  const first=B.clone().sub(A);swing(a,first,mid.clone().sub(A));place(B,b);place(C,c);swing(b,C.clone().sub(B),to.clone().sub(B));
+  c.parent.getWorldQuaternion(turnQ);c.quaternion.copy(turnQ.invert().multiply(keep));c.updateMatrixWorld(true);for(const k of leg.kept)k.set=k.bone.quaternion.clone();
  }
- clips.own=Object.freeze({step,pace,settle,state:s,actions:Object.freeze(Object.fromEntries(Object.entries(AKHAL_ACTIONS).map(([k,[clip,durationS,label]])=>[k,Object.freeze({clip:'Akhal '+clip,durationS,label})])))});
+ function settle(root,dt,liftM=0){
+  if(!awake||!hips)return;legs??=LEGS(moves);if(hips.position.x===was[0]&&hips.position.y===was[1]&&hips.position.z===was[2]){hips.position.copy(base);hips.updateMatrixWorld(true);}was[0]=NaN;
+  // A bone the mixer has not written again still holds our bend.
+  for(const leg of legs)for(const k of leg.kept)if(k?.set){if(k.bone.quaternion.equals(k.set)){k.bone.quaternion.copy(k.own);k.bone.updateMatrixWorld(true);}k.set=null;}
+  frame.copy(root.matrixWorld).invert();root.getWorldQuaternion(rootQ);let low=Infinity;for(const leg of legs){leg.y=Infinity;if(leg.hoof)for(const p of leg.list)leg.y=Math.min(leg.y,point.fromArray(p).applyMatrix4(leg.hoof.matrixWorld).applyMatrix4(frame).y);leg.y+=liftM+.008;low=Math.min(low,leg.y);}
+  const need=low<0&&low>-.25?-low:0,whole=Math.min(need,.01);for(let left=Math.min(dt,.1);left>1e-6;left-=.004){const h=Math.min(left,.004);rising+=h*(3025*(whole-raise)-110*rising);raise+=h*rising;}
+  if(raise>=5e-4){base.copy(hips.position);point.setFromMatrixPosition(hips.matrixWorld).applyMatrix4(frame);point.y+=raise;point.applyMatrix4(root.matrixWorld);point.applyMatrix4(new THREE.Matrix4().copy(hips.parent.matrixWorld).invert());hips.position.copy(point);was[0]=point.x;was[1]=point.y;was[2]=point.z;hips.updateMatrixWorld(true);}
+  if(need)for(const leg of legs){const up=-(leg.y+Math.max(0,raise));if(up>.001)bend(leg,up);}
+ }
+ clips.own=Object.freeze({step,pace,align,settle,state:s,actions:Object.freeze(Object.fromEntries(Object.entries(AKHAL_ACTIONS).map(([k,[clip,durationS,label]])=>[k,Object.freeze({clip:'Akhal '+clip,durationS,label})])))});
  return clips;
 }
