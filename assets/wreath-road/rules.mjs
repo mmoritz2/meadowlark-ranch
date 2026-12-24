@@ -48,6 +48,13 @@ export function welcome(rec,stretches,year){
  if(!litTotal(rec,stretches))return rec.told===year?'none':'hint';
  return litCount(rec,currentStretch(rec,stretches))?'some':'next';
 }
+/* What a ride along the road does in this moment. ride: sign, button and evening. air: the sign stays,
+   with its stop button, and asks the rider to land. rest: a race or a carriage comes first and the day
+   goes on as usual. hidden: a page is open. off: nobody rides, or the herd is on its way. */
+export function rideState({on,film,blocked,flying,other}){return !on||film?'off':blocked?'hidden':flying?'air':other?'rest':'ride';}
+export const holdsEvening=state=>state==='ride'||state==='air'||state==='hidden';
+/* One press too many right after a wreath, or a key held down, must not open the next thing nearby. */
+export const PRESS_REST=.9;
 /* A new winter may be begun with dark posts, but only when the player asks for it. */
 export function takeDown(rec,stretches){for(const q of stretches){rec.lit[q.id]=0;delete rec.done[q.id];}return rec;}
 

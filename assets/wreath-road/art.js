@@ -66,6 +66,14 @@ export class Pile{
  geometry(T){const g=new T.BufferGeometry(),f=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k));f('position',this.p,3);f('normal',this.n,3);f('uv',this.u,2);f('color',this.c,3);f('surf',this.s,4);g.setIndex(this.i);g.computeBoundingSphere();g.computeBoundingBox();return g;}
 }
 
+/* Tubes and cards are wound inside out. A wreath on a post does not mind, its own flame lights it in the
+   shader; but one that takes the real lights would shine on the side turned away from the lantern.
+   This turns every triangle round that looks against its own normals. */
+export function outward(pile){
+ const {p,n,i}=pile;let turned=0;for(let t=0;t<i.length;t+=3){const a=i[t]*3,b=i[t+1]*3,c=i[t+2]*3,ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2];
+  if((uy*vz-uz*vy)*(n[a]+n[b]+n[c])+(uz*vx-ux*vz)*(n[a+1]+n[b+1]+n[c+1])+(ux*vy-uy*vx)*(n[a+2]+n[b+2]+n[c+2])<0){const k=i[t+1];i[t+1]=i[t+2];i[t+2]=k;turned++;}}
+ return turned;
+}
 /* ---- the post: a stripped trunk with bark left on, an iron arm, snow on its head ---- */
 export function buildPost(pile,{fine=true,seed=1}={}){
  const r=randomOf(seed*977),lean=(r()-.5)*.03,sway=q=>[Math.sin(q*2.1+seed)*.018+lean*q*2.4,0,Math.cos(q*1.7+seed*2)*.014],H=2.52;
@@ -215,7 +223,7 @@ export function shadeHay(p){p.grid(3,12,(q,w)=>{const a=w*TAU;p.at([Math.cos(a)*
 let shared=null;
 export function loadArt(T){
  if(shared)return shared;
- const at=f=>new URL('./'+f,import.meta.url).href+'?v=wreath-road-2',get=(f,srgb)=>new T.TextureLoader().loadAsync(at(f)).then(t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;});
+ const at=f=>new URL('./'+f,import.meta.url).href+'?v=wreath-road-4',get=(f,srgb)=>new T.TextureLoader().loadAsync(at(f)).then(t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;});
  return shared=Promise.all([get('feast-colour.webp',true),get('feast-relief.webp',false)]).then(([colour,relief])=>({colour,relief}));
 }
 
@@ -257,7 +265,7 @@ export function createFeastMaterials(T,{colour,relief}){
   totalEmissiveRadiance+=diffuseColor.rgb*uWarm*(1.-vSurf.y*.35)*lamp*fl*1.75*step(vSurf.z,.01)*uDark;
   totalEmissiveRadiance+=diffuseColor.rgb*vSurf.z*fl;
  }`);};
-  m.customProgramCacheKey=()=>'wreath-road-2-'+(swing?'s':'')+(instanced?'i':'')+(lamps?'l':'')+self;return m;
+  m.customProgramCacheKey=()=>'wreath-road-4-'+(swing?'s':'')+(instanced?'i':'')+(lamps?'l':'')+self;return m;
  }
  const SWING_IF=s=>s?SWING:'';
  const standing=make({swing:false,instanced:true,self:'post'}),hanging=make({swing:true,instanced:true});

@@ -15,6 +15,11 @@ export function coverShape(kind,height,variation,templates,dry=0){
  h=Math.min(h,(fern&&!woody?1.30:1.15)/templates[index].width)*(1-dry*.22);
  return{index,height:h};
 }
+// Desert sagebrush keeps the two woody scans, a little taller than a woodland twig bush.
+export function sageShape(height,variation,templates){
+ const index=6+Math.floor(variation*2)%2;
+ return{index,height:Math.min(Math.max(.50,Math.min(1.20,height*.80)),1.45/templates[index].width)};
+}
 export function selectCover(records,x,z,tier,templates){
  const limits=UNDERGROWTH_TIERS[tier]||UNDERGROWTH_TIERS.high,nearby=[];
  for(const r of records){const d=Math.hypot(r.x-x,r.z-z);if(d<limits.far)nearby.push({r,d});}
