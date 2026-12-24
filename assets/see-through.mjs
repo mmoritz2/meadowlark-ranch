@@ -10,14 +10,16 @@
 // ranch3d.html), and work in view space, where the renderer already has every leaf.
 // A picture from another eye (water mirror, portrait, headset) is recognised by its place
 // and stays whole.
-export const SEE_THROUGH=Object.freeze({profile:'see-through-1',
- clear:1.1,soft:1.85,     // the window in outlines of the animal: fully open, closed
+export const SEE_THROUGH=Object.freeze({profile:'see-through-2',
+ clear:1.04,soft:1.9,     // the window in outlines of the animal: fully open, closed
+ wide:.42,high:.28,        // how much further it reaches in some directions: she is narrow and high, and without
+                           // these lobes a dense crown would open like a corridor with straight walls
  eyeClear:1.6,eyeSoft:3.6, // metres round the eye: fully open, closed
- barkClear:2.8,barkSoft:4.4, // a trunk lets go only this near the eye,
- branchClear:5.5,branchSoft:7.5, // thin branches further on; both only on the line to the animal
+ trunkClear:.95,trunkSoft:1.5,  // a trunk lets go only where it covers her,
+ trunkNear:1.3,trunkGap:.5,     // and only this far before her middle: open, closed (metres)
  pad:.42,                  // flesh and clothes round a joint, metres
  ease:.16,open:.09,close:.17}); // seconds
-const {clear,soft,eyeClear,eyeSoft}=SEE_THROUGH;
+const {clear,soft,wide,high,eyeClear,eyeSoft,trunkClear,trunkSoft,trunkNear,trunkGap}=SEE_THROUGH;
 
 /* at: the animal's middle in view space (x, y, depth) and how far the window is open.
    size: half its width and height there, then the depths where leaves begin and cease to stay.
@@ -26,30 +28,47 @@ const at=[0,0,1,0],size=[1,1,0,0],eye=[0,0,0,eyeSoft];
 export const seeThroughUniforms={uSeeAt:{value:at},uSeeSize:{value:size},uSeeEye:{value:eye}};
 
 const step=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
-/** How open the window is at a point: right and up of the eye, depth in front of it. 0 whole, 1 gone. */
-export function seeThroughOpen(x,y,depth,s={at,size,eye}){
- if(!(s.at[3]>0)||depth>Math.max(s.size[3],s.eye[3]))return 0;
+/** How open the window is at a point: right and up of the eye, depth in front of it. 0 whole, 1 gone.
+ *  lobe: 0 to 1, how much wider the window is in this direction. trunk: the narrower window of a trunk. */
+export function seeThroughOpen(x,y,depth,s={at,size,eye},{lobe=0,trunk=false}={}){
+ const reach=s.eye[3]*(trunk?.5:1);
+ if(!(s.at[3]>0)||depth>Math.max(s.size[3],reach))return 0;
+ const [a,b]=trunk?[trunkClear,trunkSoft]:[clear,soft],[near,far]=trunk?[s.size[2]-trunkNear,s.size[2]-trunkGap]:[s.size[2],s.size[3]];
  let open=0;
  if(depth>.05){
-  const k=s.at[2]/depth,u=(x*k-s.at[0])/s.size[0],v=(y*k-s.at[1])/s.size[1];
-  open=(1-step(clear*clear,soft*soft,u*u+v*v))*(1-step(s.size[2],s.size[3],depth));
+  const k=s.at[2]/depth,u=(x*k-s.at[0])/s.size[0]*(1-wide*lobe),v=(y*k-s.at[1])/s.size[1]*(1-high*lobe);
+  open=(1-step(a*a,b*b,u*u+v*v))*(1-step(near,far,depth));
  }
- return Math.max(open,1-step(s.eye[3]*(eyeClear/eyeSoft),s.eye[3],Math.hypot(x,y,depth)))*s.at[3];
+ return Math.max(open,1-step(reach*(eyeClear/eyeSoft),reach,Math.hypot(x,y,depth)))*s.at[3];
 }
-/** Every leaf has a number of its own between 0 and 1 and lets go when the window is open that far. */
-export const leafLetsGo=(open,own)=>open>.04+.92*own;
+/** Every leaf has a number of its own between 0 and 1 and lets go when the window is open that far.
+ *  Many go early, because in a dense crown one leaf still hides behind the other and the rim would be
+ *  a wall. The last ones do not wait to the end: a single leaf would hang in the open sky. */
+export const leafLetsGo=(open,own)=>open>.04+.82*own*Math.sqrt(own);
+/** Wood breaks off along a torn edge: rough is the grain at that spot, 0 to 1. */
+export const woodLetsGo=(open,rough)=>open>.36+.28*rough;
 
 const f=v=>v.toFixed(4);
-const VERTEX='uniform vec4 uSeeEye;varying float vSeeLeaf;\n';
-const FRAGMENT=`uniform vec4 uSeeAt,uSeeSize,uSeeEye;varying float vSeeLeaf;
- float seeThroughOpen(vec3 p,float reach){
-  float open=0.0;
+const UNIFORMS='uniform vec4 uSeeAt,uSeeSize,uSeeEye;\n';
+// p is vViewPosition: from the point to the eye. The lobes belong to the direction one looks in,
+// so all leaves along a line of sight share them, and they stay with the land when the eye turns.
+const OPEN=`float seeThroughOpen(vec3 p,float reach,vec2 rim,vec2 ends){
+  float open=0.0,far=length(p);
   if(p.z>.05){
    vec2 q=(-p.xy*(uSeeAt.z/p.z)-uSeeAt.xy)/uSeeSize.xy;
-   open=(1.0-smoothstep(${f(clear*clear)},${f(soft*soft)},dot(q,q)))*(1.0-smoothstep(uSeeSize.z,uSeeSize.w,p.z));
+   if(dot(q,q)<rim.y*${f(1/(1-wide)**2)}&&p.z<ends.y){
+    vec3 d=p*mat3(viewMatrix)/far;
+    float lobe=.5+.25*(sin(d.x*23.0+2.0*sin(d.y*31.0+d.z*17.0))+sin(d.z*27.0-d.y*19.0+2.0*sin(d.x*29.0-d.z*13.0)));
+    q*=1.0-vec2(${f(wide)},${f(high)})*lobe;
+    open=(1.0-smoothstep(rim.x,rim.y,dot(q,q)))*(1.0-smoothstep(ends.x,ends.y,p.z));
+   }
   }
-  return max(open,1.0-smoothstep(reach*${f(eyeClear/eyeSoft)},reach,length(p)))*uSeeAt.w;
+  return max(open,1.0-smoothstep(reach*${f(eyeClear/eyeSoft)},reach,far))*uSeeAt.w;
  }
+ #define SEE_LEAF(p) seeThroughOpen(p,uSeeEye.w,vec2(${f(clear*clear)},${f(soft*soft)}),uSeeSize.zw)
+ #define SEE_TRUNK(p) seeThroughOpen(p,uSeeEye.w*.5,vec2(${f(trunkClear**2)},${f(trunkSoft**2)}),uSeeSize.zz-vec2(${f(trunkNear)},${f(trunkGap)}))
+`;
+const FRAGMENT=UNIFORMS+OPEN+`varying float vSeeLeaf;
  float seeThroughGrain(vec2 p){
   vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
   vec4 h=fract(sin(vec4(dot(i,vec2(12.99,78.23)),dot(i+vec2(1.0,0.0),vec2(12.99,78.23)),dot(i+vec2(0.0,1.0),vec2(12.99,78.23)),dot(i+vec2(1.0),vec2(12.99,78.23))))*43758.55);
@@ -57,15 +76,15 @@ const FRAGMENT=`uniform vec4 uSeeAt,uSeeSize,uSeeEye;varying float vSeeLeaf;
  }
 `;
 const VERTEX_AT='#include <clipping_planes_vertex>',FRAGMENT_AT='#include <alphamap_fragment>';
-function weave(shader,own,cut,reach='uSeeEye.w'){
+function weave(shader,own,cut,{open='SEE_LEAF(vViewPosition)',reach='vViewPosition.z<max(uSeeSize.w,uSeeEye.w)',head='uniform vec4 uSeeEye;varying float vSeeLeaf;\n',more=''}={}){
  if(shader.fragmentShader.includes('vSeeLeaf'))return;
  for(const [k,mark]of[['vertexShader',VERTEX_AT],['fragmentShader',FRAGMENT_AT]])if(shader[k].split(mark).length!==2)throw Error('See-through window needs one '+mark);
  Object.assign(shader.uniforms,seeThroughUniforms);
  // Another eye than hers gets a number no window ever reaches.
- shader.vertexShader=VERTEX+shader.vertexShader.replace(VERTEX_AT,VERTEX_AT+`\n vSeeLeaf=distance(cameraPosition,uSeeEye.xyz)<.05?${own}:2.0;`);
+ shader.vertexShader=head+shader.vertexShader.replace(VERTEX_AT,VERTEX_AT+`\n vSeeLeaf=distance(cameraPosition,uSeeEye.xyz)<.05?${own}:2.0;${more}`);
  shader.fragmentShader=FRAGMENT+shader.fragmentShader.replace(FRAGMENT_AT,`${FRAGMENT_AT}
- if(vSeeLeaf<1.5&&uSeeAt.w>0.0&&vViewPosition.z<max(uSeeSize.w,uSeeEye.w)){
-  float seeOpen=seeThroughOpen(vViewPosition,${reach});
+ if(vSeeLeaf<1.5&&uSeeAt.w>0.0&&(${reach})){
+  float seeOpen=${open};
   if(seeOpen>.04){${cut}}
  }`);
 }
@@ -78,14 +97,50 @@ export function patchSeeThrough(shader,{corners=4,grain=0}={}){
    #ifdef USE_MAP
     seeOwn=${corners?'mix(vSeeLeaf,':'('}seeThroughGrain(vMapUv*${tufts}+vSeeLeaf*37.0)${corners?',.6)':')'};
    #endif`:''}
-   if(seeOpen>.04+.92*seeOwn)discard;`);
+   if(seeOpen>.04+.82*seeOwn*sqrt(seeOwn))discard;`);
 }
-/** Wood lets go in a fine grain: a trunk only close to the eye, thin branches on the whole way. */
-export function patchSeeThroughWood(shader,{thin=false}={}){
- const {barkClear,barkSoft,branchClear,branchSoft}=SEE_THROUGH,[a,b]=thin?[branchClear,branchSoft]:[barkClear,barkSoft];
- weave(shader,'0.0',`seeOpen*=1.0-smoothstep(${f(a)},${f(b)},length(vViewPosition));
-   seeOpen=smoothstep(.3,.7,seeOpen); // the grain only on a narrow edge
-   if(seeOpen>.04+.92*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;`,'uSeeEye.w*.5');
+/* Thin wood comes in pieces (assets/branch-pieces.mjs): seeTwig is the middle of a short one, or
+   belongs to a long one; seeFrom and seeTo are the ends of the long piece itself, or of the one that
+   carries the twig. A piece that has lost most of its length goes altogether, with its twigs, and
+   nothing is left hanging in the sky. */
+const PIECES=UNIFORMS+OPEN+'attribute vec4 seeTwig;attribute vec3 seeFrom,seeTo;varying float vSeeLeaf,vSeePiece;\n';
+const PIECE=`
+ vSeePiece=0.0;
+ if(seeTwig.w>1.5&&uSeeAt.w>0.0&&vSeeLeaf<1.5){
+  mat4 seeM=modelViewMatrix;
+  #ifdef USE_INSTANCING
+   seeM=seeM*instanceMatrix;
+  #endif
+  vec3 seeA=-(seeM*vec4(seeFrom,1.0)).xyz,seeB=-(seeM*vec4(seeTo,1.0)).xyz;
+  if(min(seeA.z,seeB.z)<max(uSeeSize.w,uSeeEye.w)){
+   for(int i=0;i<6;i++)vSeePiece+=smoothstep(.36,.64,SEE_LEAF(mix(seeA,seeB,(float(i)+.5)/6.0)));
+   vSeePiece=smoothstep(2.4,3.6,vSeePiece);
+   if(seeTwig.w>2.5)vSeePiece=max(vSeePiece,SEE_LEAF(-(seeM*vec4(seeTwig.xyz,1.0)).xyz));
+  }
+ }`;
+/* The limbs of a trunk are one piece with it. There seeFrom and seeTo are places on the same limb,
+   some way down and some way up: where both are gone, the bit in between goes too. */
+const LIMB=`
+ vSeePiece=0.0;
+ if(seeTwig.w>3.5&&uSeeAt.w>0.0&&vSeeLeaf<1.5){
+  mat4 seeM=modelViewMatrix;
+  #ifdef USE_INSTANCING
+   seeM=seeM*instanceMatrix;
+  #endif
+  vec3 seeA=-(seeM*vec4(seeFrom,1.0)).xyz;
+  if(seeA.z<uSeeSize.z){vSeePiece=SEE_TRUNK(seeA);if(vSeePiece>.0)vSeePiece=min(vSeePiece,SEE_TRUNK(-(seeM*vec4(seeTo,1.0)).xyz));}
+ }`;
+/** Wood breaks off along a torn edge: a trunk where it covers the animal, thin branches wherever
+ *  the leaves let go. thin, limbs: the geometry knows its pieces (branch-pieces.mjs). */
+export function patchSeeThroughWood(shader,{thin=false,limbs=false}={}){
+ if(shader.fragmentShader.includes('vSeeLeaf'))return;
+ weave(shader,'0.0',`if(seeOpen>.36){
+    vec3 seeP=(cameraPosition-vViewPosition*mat3(viewMatrix))*vec3(11.0,8.0,11.0);
+    float seeRough=.45*seeThroughGrain(seeP.xy+seeP.zz*.7)+.33*seeThroughGrain(seeP.zy*2.1+seeP.xx*.6+7.3)+.22*seeThroughGrain(seeP.xy*4.7+seeP.zx*3.1+2.9);
+    float seeDot=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+    if(seeOpen>.36+.28*mix(seeRough,seeDot,.12))discard;
+   }`,thin?{head:PIECES,more:PIECE,open:'max(SEE_LEAF(vViewPosition),vSeePiece)',reach:'vViewPosition.z<max(uSeeSize.w,uSeeEye.w)||vSeePiece>.3'}:limbs?{head:PIECES,more:LIMB,open:'max(SEE_TRUNK(vViewPosition),vSeePiece)'}:{open:'SEE_TRUNK(vViewPosition)'});
+ if(thin||limbs)shader.fragmentShader='varying float vSeePiece;\n'+shader.fragmentShader;
 }
 /** Adds the window to a finished material, after whatever its own hook does. */
 export function seeThroughMaterial(material,patch,options){
