@@ -14,7 +14,8 @@ export const AIR_TRICKS=Object.freeze({
  spin:Object.freeze({dur:1.2,shut:[.16,.42],turn:[.18,.93],open:[.76,1.05],take:.98,deep:.94}),
  flip:Object.freeze({dur:1.5,shut:[.20,.47],turn:[.22,1.16],open:[.98,1.30],take:1.21,deep:1}),
 });
-export const AIR_DIVE=Object.freeze({tuck:.55,legs:.72,lean:.62,inS:.50,outS:.34,brakeS:.85,brakeAtM:3.8});
+/* holds: the wings stay in until the fall is down to this share of its own speed. trim: how much each wing works in the wind meanwhile. */
+export const AIR_DIVE=Object.freeze({tuck:.55,legs:.72,lean:.62,inS:.50,outS:.34,brakeS:.85,brakeAtM:3.8,holds:.62,trim:.045});
 
 /** A new trick. No two are quite the same: early (seconds), deep (0..1) and which wing goes first (-1 left, 1 right). */
 export function makeAirTrick(type,{random=Math.random,dir}={}){
@@ -49,19 +50,23 @@ export function airBeat(from,{stroke=1,take=0}={}){
 }
 /** The one the game keeps: it knows the dive and the brake, and puts trick and dive together. */
 export function createAirMoves(){
- const air={active:false,type:null,dir:1,tuck:0,tuckL:0,tuckR:0,angle:0,swing:0,legs:0,lean:0,stroke:0,take:0,catchIt:0,lift:0,dive:0,brake:0},T={},V={};let k=0,left=0,deepest=0;
+ const air={active:false,type:null,dir:1,tuck:0,tuckL:0,tuckR:0,angle:0,swing:0,legs:0,lean:0,stroke:0,take:0,catchIt:0,lift:0,dive:0,brake:0},T={},V={};let k=0,left=0,deepest=0,was=null,sink=0,fastest=0,wind=0;
  function step(dt,{trick=null,flying=false,climb=0,altitudeM=0,landing=false}={}){
-  dt=clamp(Number(dt)||0,0,.25);const want=flying&&!landing&&climb<0&&altitudeM>AIR_DIVE.brakeAtM;
+  dt=clamp(Number(dt)||0,0,.25);
+  // It dives as long as it really goes down, not only while the key is held: let go high up, it still falls a good way.
+  if(!flying){was=null;sink=fastest=0;}else if(dt>0){if(was!==null)sink+=(clamp((was-altitudeM)/dt,0,20)-sink)*(1-Math.exp(-dt*12));was=altitudeM;}
+  if(k<=0&&climb>=0)fastest=0;else fastest=Math.max(fastest,sink);
+  const want=flying&&!landing&&altitudeM>AIR_DIVE.brakeAtM&&(climb<0||climb===0&&k>.35&&sink>1.5&&sink>AIR_DIVE.holds*fastest);
   k=clamp(k+(want?dt/AIR_DIVE.inS:-dt/AIR_DIVE.outS));deepest=want?Math.max(deepest,k):deepest;
   if(!want&&deepest>0){left=flying?AIR_DIVE.brakeS*soft(deepest/.6):0;deepest=0;}
   if(want)left=Math.max(0,left-dt*3);else left=Math.max(0,left-dt);
-  airDive(k,V);const brake=soft(Math.min(left/(AIR_DIVE.brakeS*.6),(1-k)*1.4));
+  airDive(k,V);if(!trick?.air)wind+=dt;const trim=side=>V.tuck+V.sweep*AIR_DIVE.trim*(.65*Math.sin(wind*2.3+side)+.35*Math.sin(wind*4.1+side*2.7)),dl=trim(0),dr=trim(1.1),brake=soft(Math.min(left/(AIR_DIVE.brakeS*.6),(1-k)*1.4));
   const on=!!trick?.air;if(on)airTrick(trick,T);
   air.type=on?trick.type:null;air.dir=on?trick.dir:1;air.angle=on?T.angle:0;air.swing=on?T.swing:0;air.stroke=on?T.stroke:0;air.take=on?T.take:0;air.lift=on?T.lift:0;
   const both=(a,b)=>a+b*(1-a);                                            // a trick out of a dive only draws in what is still out
-  air.tuckL=on?Math.max(T.tuckL,V.tuck):V.tuck;air.tuckR=on?Math.max(T.tuckR,V.tuck):V.tuck;air.tuck=(air.tuckL+air.tuckR)/2;
+  air.tuckL=on?Math.max(T.tuckL,dl):dl;air.tuckR=on?Math.max(T.tuckR,dr):dr;air.tuck=(air.tuckL+air.tuckR)/2;
   air.legs=on?both(T.legs,V.legs*(1-T.legs)):V.legs;air.lean=on?Math.max(T.lean,V.lean):V.lean;air.catchIt=Math.max(on?T.catchIt:0,brake);
   air.dive=V.sweep;air.brake=brake;air.active=on||k>0||brake>0;return air;
  }
- return {step,air,reset(){k=left=deepest=0;step(0);}};
+ return {step,air,reset(){k=left=deepest=sink=fastest=0;was=null;step(0);}};
 }

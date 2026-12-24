@@ -1,6 +1,7 @@
 import {hollowpeakSourceDecisionGround} from '../hollowpeak-tree-cohort.mjs?v=character-foundation99-20261021';
 import {installCoursedFieldWalls} from '../coursed-field-wall.mjs?v=coursed-field-wall-4';
-import {createPathStoneRenderView} from '../path-stone-render-view.mjs?v=path-stone-render-view-1';
+import {createPathStoneRenderView} from '../path-stone-render-view.mjs?v=path-stone-render-view-2';
+import {patchSeeThrough,seeThroughMaterial} from '../see-through.mjs?v=see-through-1';
 /* Feature package 'world-paths' — the ground between places.
 
    The basin already had six worn tracks baked into ranch3d.html, and every one of them stops at
@@ -715,7 +716,7 @@ export function install(G){
      put('stone',x+s.tx*(k2?0.34:-0.34),y+bh*0.86,z+s.tz*(k2?0.34:-0.34),
       bw,bh*1.15,bw*1.04,(jy-0.5)*0.16,hash01(i,k2)*3.1,(jx-0.5)*0.16,
       jx>0.82?'#6c7a3e':(hash01(i,k2+5)>0.5?LEAF:LEAF2));
-     put('stone',x+s.tx*(k2?0.30:-0.30),y+bh*1.66,z+s.tz*(k2?0.30:-0.30),
+     put('leaves',x+s.tx*(k2?0.30:-0.30),y+bh*1.66,z+s.tz*(k2?0.30:-0.30),
       bw*0.78,bh*0.80,bw*0.82,0,hash01(i,k2+2)*3.1,0,jy>0.86?'#7d7a44':LEAF2);
     }
     if(hash01(i*7.7,2.9)>0.91){                                 // a standard left to grow out of the line
@@ -992,6 +993,7 @@ export function install(G){
  const hedgeTexture=new THREE.TextureLoader().load('./assets/textures/realism/foliage_branch_rgba.png');
  hedgeTexture.colorSpace=THREE.SRGBColorSpace;hedgeTexture.anisotropy=4;
  const hedgeMaterial=new THREE.MeshStandardMaterial({map:hedgeTexture,alphaTest:.40,side:THREE.DoubleSide,roughness:1,envMapIntensity:.6});
+ seeThroughMaterial(hedgeMaterial,patchSeeThrough,{corners:6,grain:6});
 
  const pathTimber=W.ranchBuilderArt.materials.aged.clone();pathTimber.name='Bridleway | weathered timber';pathTimber.color.set(0xffffff);
  const renderedBatches={};
