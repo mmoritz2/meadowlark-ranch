@@ -5,7 +5,7 @@
  * and then a long glide; a descent is all glide; the last metres down are a flare. On the ground the wings are held
  * high and full and are never quite still: they ride on the breath, are shaken out and settled again, and open half
  * way when somebody the horse likes comes near. */
-import {airBeat} from './air-tricks.mjs?v=air-tricks-1';
+import {airBeat} from './air-tricks.mjs?v=air-tricks-2';
 const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,ease=(v,to,rate,dt)=>v+(to-v)*(1-Math.exp(-rate*dt)),bell=(t,up,hold,down)=>{const s=x=>{x=clamp(x);return x*x*(3-2*x);};return s(t/up)*(1-s((t-up-hold)/down));};
 export const WING_PACE=Object.freeze({cruiseHz:.58,climbHz:.86,openS:.62,foldS:1.55,greetS:3.6,yieldS:.95});
 

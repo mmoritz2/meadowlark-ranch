@@ -255,7 +255,7 @@ export function leatherWingShape(detail='near'){
    l2=1/Math.sqrt(l2||1);N[v]*=l2;N[v+1]*=l2;N[v+2]*=l2;}
   shoulder(P,N,os);
   // The skin between them.
-  const ALONG_ARM=.50,deep0=mix(.017,A.deep[0],spread),deep1=mix(.013,A.deep[1],spread),sag=A.sag*(pose.fill??1)*spread*(1-shut),scal=mix(mix(.15,A.scallop,spread),K.scallop,shut),lift=pose.probe?null:lifts(R0),a1=[0,0,0],a2=[0,0,0],a3=[0,0,0],a4=[0,0,0],fl=pose.flutter||0,ft=pose.time||0,late=smooth(.30,1,o),toArm=smooth(0,.70,late),toRibs=smooth(.55,1,late),armpit=[0,0,0],rib=WING_BODY.skin.free.map((p,i)=>[0,1,2].map(j=>mix(p[j],WING_BODY.skin.ride[i][j],ride))),bay=.20,bend=.80;
+  const ALONG_ARM=.50,deep0=mix(.017,A.deep[0],spread),deep1=mix(.013,A.deep[1],spread),sag=A.sag*(pose.fill??1)*spread*(1-shut),scal=mix(mix(.15,A.scallop,spread),K.scallop,shut),lift=pose.probe?null:lifts(R0),a1=[0,0,0],a2=[0,0,0],a3=[0,0,0],a4=[0,0,0],fl=pose.flutter||0,ft=pose.time||0,gust=pose.wind||0,late=smooth(.30,1,o),toArm=smooth(0,.70,late),toRibs=smooth(.55,1,late),armpit=[0,0,0],rib=WING_BODY.skin.free.map((p,i)=>[0,1,2].map(j=>mix(p[j],WING_BODY.skin.ride[i][j],ride))),bay=.20,bend=.80;
   at(0,.40,armpit,0);{const drop=Math.min(.17,Math.max(0,rib[1][1]+.05-armpit[1]));rib[1][1]-=drop;rib[2][1]-=drop*.72;rib[3][1]-=drop*.30;for(let j=0;j<3;j++)rib[0][j]=mix(armpit[j],rib[1][j],.52);}       // when the arm goes down, the skin's edge beside the knee goes with it
   for(const {q:Q,R,C,top,low,rim} of sheets){
    if(shut>0&&Q<3)for(let c=0;c<C;c++)BELLY[c]=Math.pow(Math.sin(Math.PI*c/(C-1)),.8);
@@ -278,7 +278,7 @@ export function leatherWingShape(detail='near'){
     const u=c/(C-1),v=r/(R-1),i=r*C+c,rr=Math.max(1,r)*C,A0=(rr+Math.max(0,c-1))*3,A1=(rr+Math.min(C-1,c+1))*3,B0=((Math.max(1,r)-1)*C+c)*3,B1=(Math.min(R-1,Math.max(1,r)+1)*C+c)*3,ax=grid[A1]-grid[A0],ay=grid[A1+1]-grid[A0+1],az=grid[A1+2]-grid[A0+2],bx=grid[B1]-grid[B0],by=grid[B1+1]-grid[B0+1],bz=grid[B1+2]-grid[B0+2];
     let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const ln=(Math.sqrt(x*x+y*y+z*z)||1)*(Q===4?-1:1);x/=ln;y/=ln;z/=ln;if(!Number.isFinite(x)||Q<5&&x*face1[0]+y*face1[1]+z*face1[2]<-.2&&spread>.5){x=face1[0];y=face1[1];z=face1[2];}
     // Open, the air fills it from below. A soft hem runs along the free edge.
-    const mid=Math.sin(Math.PI*u),near=Math.min(1,v*6),dp=mix(deep0,deep1,v),fill=mid*Math.sin(Math.PI*Math.min(1,.12+v*.80))*(Q===3?.80:Q===4?.25:1),loose=shut>0&&Q<3?shut*apart[i]*smooth(.02,.40,v)*(K.fold*BELLY[c]+K.small*mid*Math.cos(TAU*(u*[2.6,2.2,2.4][Q]+.35*v+Q*.3))):0,wave=fl&&Q<4?fl*(Math.sin(ft*9+u*5+Q*1.7-v*5)*v*v*mid*.030+Math.sin(ft*4.3+u*9-Q*2.1+v*3)*v*mid*.018):0,h=-sag*fill+wave+loose,hem=Q<4?mix(.0060,.0050,fold)*smooth(.88,.975,v)*Math.min(1,mid*4):0,foot=Q===3?smooth(.80,1,u)*late:0,root=foot?.020*foot*smooth(.80,1,u)*smooth(ALONG_ARM-.04,ALONG_ARM+.10,v)*(1-smooth(.84,.985,v)):0,th=((Q===4?.5:1)*dp*(.35+.65*near)*.5+hem)*(1-foot*.85*smooth(.90,1,v))+root,g=i*3,a=(top+i)*3,b=(low+i)*3,X=grid[g]+x*h,Y=grid[g+1]+y*h,Z=grid[g+2]+z*h;
+    const mid=Math.sin(Math.PI*u),near=Math.min(1,v*6),dp=mix(deep0,deep1,v),fill=mid*Math.sin(Math.PI*Math.min(1,.12+v*.80))*(Q===3?.80:Q===4?.25:1),loose=shut>0&&Q<3?shut*apart[i]*smooth(.02,.40,v)*(K.fold*BELLY[c]+K.small*mid*Math.cos(TAU*(u*[2.6,2.2,2.4][Q]+.35*v+Q*.3))):0,wave=fl&&Q<4?fl*(Math.sin(ft*9+u*5+Q*1.7-v*5)*v*v*mid*.030+Math.sin(ft*4.3+u*9-Q*2.1+v*3)*v*mid*.018)+(gust&&v>.5?gust*mid*(v-.5)*(v-.5)*4*(Math.sin(ft*19-v*8+u*4+Q*2.3)*.030+Math.sin(ft*12.7-v*5-u*6+Q)*.022):0):0,h=-sag*fill+wave+loose,hem=Q<4?mix(.0060,.0050,fold)*smooth(.88,.975,v)*Math.min(1,mid*4):0,foot=Q===3?smooth(.80,1,u)*late:0,root=foot?.020*foot*smooth(.80,1,u)*smooth(ALONG_ARM-.04,ALONG_ARM+.10,v)*(1-smooth(.84,.985,v)):0,th=((Q===4?.5:1)*dp*(.35+.65*near)*.5+hem)*(1-foot*.85*smooth(.90,1,v))+root,g=i*3,a=(top+i)*3,b=(low+i)*3,X=grid[g]+x*h,Y=grid[g+1]+y*h,Z=grid[g+2]+z*h;
     const under=th*(1-2*Math.max(Math.min(1,mid*3.4),root>0?Math.min(1,root*90):0));                                 // both faces meet along a finger, or light would show through
     P[a]=X+x*th;P[a+1]=Y+y*th;P[a+2]=Z+z*th;P[b]=X+x*under;P[b+1]=Y+y*under;P[b+2]=Z+z*under;
    }
@@ -306,7 +306,8 @@ export function leatherWingPose(m,o={}){
  o.open=open;o.ride=m.ride||0;o.leg=m.leg??1;o.close=k*clamp01(-Math.sin(ph-.35))*.95;o.load=k*clamp01(down);o.fill=mix(1,down>0?1+.55*down:1+1.25*down,k);o.droop=-k*Math.sin(ph-.55);o.reach=k*.20*(.5-.5*Math.cos(ph-.45))-own*.10;o.pitch=-k*.16*Math.sin(ph-.2)+(m.flare||0)*-.30*open;o.flutter=open*(.30+.70*k*clamp01(-down));o.time=m.time||0;o.angles=A;o.tuck=m.tuck||0;
  // The wings take the air again after a trick or a dive: it strikes them from below, the skin fills upward with a jerk and the fingers bend.
  const pull=clamp01(m.pull||0)*open;if(pull>0){o.load*=1-pull;o.fill=mix(o.fill,-1.25,pull);o.droop+=1.25*pull;}
- o.flutter+=open*(.45*(m.dive||0)+1.6*o.tuck*(1-o.tuck)+.5*pull);
+ o.flutter+=open*(.45*(m.dive||0)+1.6*o.tuck*(1-o.tuck)+.5*pull);o.wind=open*(m.dive||0);      // wind: the free edges buzz in the fall, and the hands give to it
+ if(o.wind)for(let i=0;i<4;i++)A[i]+=o.wind*(.030+.016*i)*Math.sin((m.time||0)*(2.7+.3*i)-i*.6);
  return o;
 }
 

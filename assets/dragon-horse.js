@@ -7,11 +7,11 @@
 import {patientFetch} from './patient-fetch.mjs?v=1';
 import {HORSE_SHAPED_DRAGONS,HORSE_SHAPED_DRAGONS_ON,DRAGON_HORSE_KEYS} from './dragon-horse-switch.js?v=dragon-horse-8';
 export {HORSE_SHAPED_DRAGONS,DRAGON_HORSE_KEYS};
-import {createDragonHide,DRAGON_HORSE_PALETTES} from './dragon-horse-skin.js?v=dragon-horse-8';
-import {buildLeatherWings} from './leather-wings.js?v=dragon-horse-8';
-import {tearParts} from './wing-tears.js?v=dragon-horse-8';
-import {createFlightBody} from './dragon-flight-body.mjs?v=air-tricks-1';
-import {airBeat} from './air-tricks.mjs?v=air-tricks-1';
+import {createDragonHide,DRAGON_HORSE_PALETTES} from './dragon-horse-skin.js?v=dragon-horse-9';
+import {buildLeatherWings} from './leather-wings.js?v=dragon-horse-9';
+import {tearParts} from './wing-tears.js?v=dragon-horse-9';
+import {createFlightBody} from './dragon-flight-body.mjs?v=air-tricks-2';
+import {airBeat} from './air-tricks.mjs?v=air-tricks-2';
 let state=null;
 export const dragonHorseCatalog=()=>!HORSE_SHAPED_DRAGONS_ON?Promise.resolve(null):patientFetch(new URL('./models/dragon-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
 /** Told once by the breed library: the horse they are built on and the catalogue of their own parts. */
@@ -124,7 +124,7 @@ export function createDragonHorse({THREE,inst}={}){
    else{from=null;beat=(beat+dt*(flying?(.44+.20*clamp01(work))*(1-.6*(air?.dive||0)):openness>.05?.30:0))%1;if(air?.dive)glide=ease(glide,1,dt,3*air.dive);if(air?.brake)flare=ease(flare,1,dt,9*air.brake);}
    const size=amp*(1-glide)*shut,was=heave;near=ease(near,flying?1-clamp01((high-.6)/3.2):1,dt,3);heave=-.16*size*aloft*(1-.7*near)*Math.cos(beat*6.2832-.55);heat=Math.max(0,heat-dt*1.7);
    aloft=dt>0?ease(aloft,flying&&!(landing&&high<1.6)?1:0,dt,3.2):aloft;if(aloft<.001&&!flying)aloft=0;down=ease(down,landing?1:0,dt,3);turning=ease(turning,flying?Math.max(-1,Math.min(1,Number(s.turn)||0)):0,dt,4);
-   move.beat=beat;move.stroke=size;move.work=trick?.6:work;move.turn=turning;move.legs=air?air.legs:0;move.dive=air?air.dive:0;move.pull=air?air.catchIt:0;move.down=down;move.heave=dt>0?(heave-was)/dt:0;move.swing=Math.sin(beat*6.2832)*size;move.trick=trick;move.angle=trick?(air.angle+air.swing)*air.dir:0;
+   move.beat=beat;move.stroke=size;move.work=trick?.6:work;move.turn=turning;move.legs=air?air.legs:0;move.tuck=tuck;move.dive=air?air.dive:0;move.pull=air?air.catchIt:0;move.down=down;move.heave=dt>0?(heave-was)/dt:0;move.swing=Math.sin(beat*6.2832)*size;move.trick=trick;move.angle=trick?(air.angle+air.swing)*air.dir:0;
    legs?.update(dt,aloft*aloft*(3-2*aloft),time,move);
    // While it breathes the jaw drops and the nose comes up, so that the fire leaves between the teeth and not into the grass.
    gape=dt>0?ease(gape,heat>.55?1:0,dt,heat>.55?13:5):gape;if(gape<.002)gape=0;head?.update(gape,time,calm*turn,calm*nod);
