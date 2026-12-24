@@ -23,6 +23,7 @@
 import {publicName} from './safe-names.mjs?v=safe-chat-2';
 import {TACK_PIECES} from './tack-collection.mjs?v=tack-summon-20261007';
 import {JOURNEY_CHAPTERS,journeyGearId} from './features/rider-journey-rules.mjs?v=rider-journey-1';
+import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=boutique-2';
 import {TALE,SCARVES,COATS,FEARS} from './foal-tale-rules.mjs?v=foal-tale-1';
 
 const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v),keys=o=>Object.keys(o||{}),ids=(l,k='id')=>(l||[]).map(x=>x[k]),flat=o=>Object.values(o||{}).flat();
@@ -49,6 +50,7 @@ export const KINDS={
  catalog:()=>TACK_PIECES.filter(p=>!p.premiumProduct).map(p=>[p.id,p.name]),collection:()=>ids(TACK_PIECES,'collectionId'),
  chapter:()=>JOURNEY_CHAPTERS.map(c=>[c.id,c.reward.gear.name]),journeyGear:()=>JOURNEY_CHAPTERS.map(c=>journeyGearId(c.id)),
  taleStep:()=>TALE.flatMap(c=>c.steps),
+ shelf:()=>ids(BOUTIQUE.filter(i=>!['horse','decor','building'].includes(i.kind))),shelfWorn:()=>BOUTIQUE.filter(wearSlot).map(i=>wearSlot(i)+':'+i.id),                 // the New arrivals: "trail:petals"
  item:G=>[...keys(G.tables.FOODS3),...keys(G.tables.FEED_BAGS),...keys(G.breeding.POTIONS).map(k=>'pot_'+k),'kit1','kit2','kit3'],
  potion:G=>keys(G.breeding.POTIONS),
  decor:G=>[...keys(G.tables.DECOR_CAT),...flat(G.seasons.STORE).filter(x=>x.kind==='decor').map(x=>x.id),...G.account.PRESTIGE_SHOP.filter(x=>x.decor).map(x=>x.decor)],
@@ -152,7 +154,7 @@ export const HORSE=obj({
  coatLabel:one('coatLabel'),coatHow:one(['mirror','wild','mutation','genes']),recipeHit:one('breed'),
  mark:one('mark'),markCol:hex,mark2:one('mark2'),maneAppearance:obj({source:one(['natural','dyed']),color:hex}),tailCol:hex,studCol:hex,hairCol:obj({ribbon:hex}),trail:hex,tack:hex,
  hair:obj({mane:one('mane'),tail:one('tail')}),
- acc:worn('worn'),fx:worn('fantasy'),
+ acc:worn('worn'),accGear:map(one(['pad','bridle']),either(v=>v===''?v:undefined,no('tack'))),fx:worn('fantasy'),   // accGear: the piece a pad or bridle from the shop was put over
  gear:map(one('slot'),no('tack')),saddleStyle:one(['english','western']),
  blood:map(one('breed'),pct),genes:obj(Object.fromEntries(['E','A','Cr','D','G','Rn','To','Lp','Z'].map(k=>[k,gene(k)]))),
  lineage:obj({sire:number,dam:number,gen:int(99),sireName:name('horse'),damName:name('horse'),sireBreed:one('breed'),damBreed:one('breed'),purity:pct,cls:one(['pure','cross'])}),
@@ -202,7 +204,7 @@ export const RANCH=obj({
  horses:list(HORSE,999),ridingHorseId:horse,companion:horse,whistleHorse:horse,tack:list(piece,3000),
  decor:list(need(['id','t','x','z'],obj(PIECE)),2000),decorShed:list(need(['id','t','x','z'],obj({...PIECE,tight:yes})),2000),ranches:obj({owned:set(one('ranch')),home:one('ranch')}),land:obj({owned:set(one('plot')),b:map(one('plot'),need(['t'],obj({t:one('building'),at:time})))}),
  rider:obj({shirt:hex,pants:hex,helmet:either(hex,one(['none'])),skin:hex,hair:hex,boots:either(hex,one(['none'])),body:one(['f','m']),made:yes,hairStyle:one('hairStyle'),outfit:one('outfit'),eyes:one('eyes'),eyewear:one('eyewear'),earrings:one('earrings'),neckwear:one('neckwear')}),
- wardrobe:obj({owned:map(one('wear'),yes),worn:gone}),accInv:marks('accessory'),emotes:marks('emote'),petList:set(one('pet')),activePet:one('pet'),
+ wardrobe:obj({owned:map(one('wear'),yes),worn:gone}),accInv:marks('accessory'),boutique:obj({own:marks('shelf'),wear:worn('shelfWorn'),before:obj({outfit:one('outfit'),shirt:hex,pants:hex,helmet:either(hex,one(['none'])),boots:either(hex,one(['none']))})}),emotes:marks('emote'),petList:set(one('pet')),activePet:one('pet'),
  prestige:obj({lvl:int(10),pts:count,owned:map(one('perk'),yes),tints:map(one('perkTint'),yes),title:either(one('title'),one(['']))}),codes:marks('code'),
  /* the story and the days */
  story:obj({idx:int(999),prog:num(9990),v:int(9),era:int(9),name:either(nil,name('horse')),clues:set(one('npc')),rbase:count,tries:obj({k:one('mission'),n:int(999)}),help:obj({k:one('mission'),kind:one(['time','easy','told'])}),told:set(one('missionLabel'),30)}),named:yes,keysGiven:yes,starterCoat:obj({id:one('starterCoat'),chosen:yes}),met:marks('npc'),
