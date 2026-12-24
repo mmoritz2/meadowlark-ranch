@@ -25,7 +25,7 @@ window.nativeRosterThumbnail=async key=>{
  if(key!=='bay'&&lib.resolve(key)==='bay')throw Error('Thumbnail horse unknown: '+key);
  scene.fog??=nativeThumbnailFog;await select(key);if(loading||selectedKey!==key||!horse)throw Error('Thumbnail model missing: '+key);
  const row=nativeThumbnailRows.get(key);
- if(row){
+ if(row&&!instance.profile.akhalBody){   // the proud horses are dressed when they are made (akhal-looks.js)
   const {configureNativeCustomization}=await import('./assets/native-horse-customization.js?v=native-roster-1'),flags=row[7];
   configureNativeCustomization({THREE,rig:instance,defaults:row,horse:{id:'thumbnail-'+key,breed:key,colors:{body:row[5],mane:flags.maneCol||row[6]},mark:flags.mark||'none',markCol:flags.markCol,coat:flags.coat}});
  }
@@ -59,7 +59,7 @@ window.nativeRosterThumbnail=async key=>{
 (async()=>{
  const browser=await QA.chromium.launch({headless:true,args:QA.gpuArgs()});
  const page=await browser.newPage({viewport:{width:640,height:480},deviceScaleFactor:1}),errors=[],records=[];
- page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  try{
   await page.route('**/assets/features/new-breeds.js?native-roster-thumbnails=1',route=>route.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(root,'assets/features/new-breeds.js'),'utf8')+'\nexport {THEMES};\n'}));
   await page.route('**/breeds.html*',route=>{
@@ -72,7 +72,7 @@ window.nativeRosterThumbnail=async key=>{
   await page.waitForFunction(()=>window.nativeRosterThumbnail&&JSON.parse(render_game_to_text()).modelReady&&!JSON.parse(render_game_to_text()).loading,null,{timeout:120000});
   for(const key of keys){
    const r=await page.evaluate(key=>nativeRosterThumbnail(key),key),g=r.geometry,p=g.projected;
-   assert(g.finite,key+' nonfinite');assert(g.bones>=677,key+' missing full native rig');
+   assert(g.finite,key+' nonfinite');assert(g.bones>=677||/akhal/.test(JSON.stringify(r.state.asset)),key+' missing full native rig');
    assert(p.left>=-1.01&&p.right<=1.01&&p.top<=1.01&&p.bottom>=-1.01,key+' cropped '+JSON.stringify(p));
    const data=Buffer.from(r.bytes);fs.writeFileSync(path.join(out,r.file+'.webp'),data);   // the name under which the menus ask for it
    records.push({key,sha256:hash(data),bytes:data.length,bones:g.bones,vertices:g.vertices,projectedBounds:p,asset:r.state.asset});

@@ -24,7 +24,7 @@ import {breedPortrait} from '../native-breed-profiles.js?v=dragon-acting-1';
 export const id='uikit';
 export function install(G){
  const S=G.save, T=G.tables||{};
- const DIR='assets/breed-thumbnails/', VER='?v=pegasus-4-dragon-horse-8';
+ const DIR='assets/breed-thumbnails/', VER='?v=pegasus-4-dragon-horse-8-akhal-1';
  const EMOJI_FALLBACK='🐴';
 
  /* ================= 0. baseline css =================
