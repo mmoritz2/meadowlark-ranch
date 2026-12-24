@@ -252,7 +252,9 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   const t=store.tale,c=chapterOf(t.ch);let show=false;
   if(!run&&!busy&&c&&SCENES[c.id]&&t.ch<=store.last&&!why()&&!covered()&&!player.flying&&!ui.paged&&clock>offerAt){
    const p=startPlace(t);if(declined&&(declined.ch!==t.ch||!near(p,18)))declined=null;
-   const close=near(p,SCENES[c.id].near||9)||player.onFoot&&life.with&&near(p,(SCENES[c.id].near||9)*1.4);show=close&&!declined;
+   const close=near(p,SCENES[c.id].near||9)||player.onFoot&&life.with&&near(p,(SCENES[c.id].near||9)*1.4);
+   // A dark feast post within reach comes first: one press of E must not hang a wreath and open the tale at once.
+   show=close&&!declined&&!G.wreathRoad?.feast?.near;
   }
   if(show&&!ui.starting){hands.listen(true);ui.start({title:c.title,small:CARD.title,verb:CARD.go,go:()=>begin(),later:()=>{declined={ch:t.ch};ui.start(null);hands.listen(false);}});}
   else if(!show&&ui.starting){ui.start(null);hands.listen(false);}
