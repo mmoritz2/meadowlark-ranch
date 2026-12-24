@@ -641,7 +641,7 @@ body.touch #stickZone{display:block}
   "./assets/solid-collisions.js?v=solid-world-1": "./assets/solid-collisions.js?v=ochre-static-arch-1",
   "./assets/solid-collisions.js?v=snowpeak-boulder-contact-1": "./assets/solid-collisions.js?v=ochre-static-arch-1",
   "./assets/features/on-foot.js?v=starter-tack-2-loon-lake-4": "./assets/features/on-foot.js?v=hollowpeak-owned-water-1-keep-1",
-  "./assets/features/horse-roster.js?v=wild-bond-1-loon-lake-4": "./assets/features/horse-roster.js?v=natural-ground-2-dragon-horse-8-repairs-6-lamp-places-1",
+  "./assets/features/horse-roster.js?v=wild-bond-1-loon-lake-4": "./assets/features/horse-roster.js?v=natural-ground-2-dragon-horse-8-repairs-6-lamp-places-1-swim-1",
   "./assets/features/stats-progression.js?v=leafy-orchard-1": "./assets/features/stats-progression.js?v=creatures-1",
   "./assets/cold-woodland.mjs?v=cold-woodland-1-final-environment-1": "./assets/cold-woodland.mjs?v=hollowpeak-thaw-floor-1",
   "./assets/meadow-biomes.js?v=dry-foothills-1": "./assets/meadow-biomes.js?v=hollowpeak-thaw-floor-1",
@@ -14430,7 +14430,8 @@ function tickWorld(stepSeconds){
  const dx=Math.sin(player.heading),dz=Math.cos(player.heading);
  const ownedSwimWater=player.swim&&!player.onFoot?readOwnedHollowpeakWater(G.world,player.pos.x,player.pos.z):null;
  const lakeSwimSurface=player.swim&&!player.onFoot?(ownedSwimWater?.surface??loonLake.waterAt(player.pos.x,player.pos.z)?.surface):null;
- const gy=lakeSwimSurface??groundH(player.pos.x,player.pos.z);
+ // A swimming horse lies this deep in the water: set down here, before the reins are laid from his bit to her hands.
+ const gy=(lakeSwimSurface??groundH(player.pos.x,player.pos.z))-(player.swim?Math.min(.7,(player.swimDepth||0)*.55):0);
  const bob=RIG.heroMotion?0:Math.pow(Math.sin(player.phase),2)*0.075*Math.min(1,sp/4);
  player.landT=Math.max(0,(player.landT||0)-dt);
  const landDip=!RIG.heroMotion&&player.landT>0?Math.sin((player.landT/0.22)*Math.PI)*0.07:0;

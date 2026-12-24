@@ -543,7 +543,6 @@ export function install(G){
  G.on('tick',(dt,t)=>{
   const p=player; if(!p.mesh)return;
   if(p.swim){
-   p.mesh.position.y-=Math.min(0.7,(p.swimDepth||0)*0.55);
    if(Math.abs(p.speed)>1){cur.splashT+=dt;if(cur.splashT>0.22){cur.splashT=0;if(!splashes)mkSplashes();const f=splashes.find(x=>x.life<=0);if(f){f.life=0.55;f.vy=1.6;f.sp.visible=true;f.sp.position.set(p.pos.x+(Math.random()-0.5)*0.9,(G.onFoot?.waterAt?.(p.pos.x,p.pos.z)?.surface??p.mesh.position.y+0.5)+.1,p.pos.z+(Math.random()-0.5)*0.9);f.sp.scale.setScalar(0.45+Math.random()*0.35);}}}
   }
   if(splashes)for(const f of splashes){if(f.life<=0)continue;f.life-=dt;f.sp.position.y+=f.vy*dt;f.vy-=4*dt;f.sp.material.opacity=Math.max(0,f.life*1.5);if(f.life<=0)f.sp.visible=false;}
