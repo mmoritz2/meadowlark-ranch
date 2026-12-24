@@ -248,7 +248,7 @@ export function install(G){
     starts outside, behind the animal and a little to its side, with the rider in the saddle. from, at: filled in. */
  G.course.watchFrom=(from,at)=>{
   if(!FP.on||!SPIN.fresh)return false;
-  const sc=player.mesh.scale.y,a=player.heading+Math.PI+.6,arm=7*Math.max(1,sc*(rig()?.profile?.fitScale||1));
+  const sc=player.mesh.scale.y,a=player.heading+Math.PI+.6,arm=5.6*Math.max(1,sc*(rig()?.profile?.fitScale||1));
   at.set(0,FP_TURN.middle*sc,0).applyQuaternion(SPIN.calm.q).add(SPIN.calm.p);
   from.set(at.x+Math.sin(a)*arm,at.y+arm*.28,at.z+Math.cos(a)*arm);
   HER.outside=true;if(player.rider?.g)player.rider.g.visible=true;return true;

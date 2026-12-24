@@ -121,7 +121,7 @@ test('photo mode in the middle of a trick begins outside, with the whole animal 
  for(const type of ['roll','flip','spin'])for(const at of [.35,.55,.7,.95]){
   const g=game({}),pos=new THREE.Vector3(),d=new THREE.Vector3();g.player.rider={g:{visible:true}};g.step();assert.equal(g.player.rider.g.visible,false);assert.equal(g.G.course.watchFrom(pos,d),false,'in ordinary flight it begins as ever');
   g.start(type);while(g.player.trick.t<at)g.step();assert.equal(g.G.course.watchFrom(pos,d),true);assert.equal(g.player.rider.g.visible,true);
-  const far=pos.distanceTo(d);assert.ok(far>6&&far<9,'as near as '+far.toFixed(1)+' m');assert.ok(pos.y>d.y+1);const look=d.clone().sub(pos).normalize(),ahead=new THREE.Vector3(Math.sin(g.player.heading),0,Math.cos(g.player.heading));assert.ok(look.dot(ahead)>.6,'from behind');
+  const far=pos.distanceTo(d);assert.ok(far>5&&far<7,'as near as '+far.toFixed(1)+' m');assert.ok(pos.y>d.y+1);const look=d.clone().sub(pos).normalize(),ahead=new THREE.Vector3(Math.sin(g.player.heading),0,Math.cos(g.player.heading));assert.ok(look.dot(ahead)>.6,'from behind');
   // it goes on turning about its middle, in front of the camera that stands still
   g.G.cam.isFree=()=>true;const mid=()=>new THREE.Vector3(0,1.28,0).applyMatrix4(g.player.mesh.matrixWorld).sub(new THREE.Vector3(0,1.28,0).applyQuaternion(g.calm.q).add(g.calm.p)).length();while(g.player.trick){g.step();assert.ok(mid()<1e-6,'its middle wanders '+mid().toFixed(2));}
   assert.equal(g.player.rider.g.visible,true);g.G.cam.isFree=()=>false;g.run(.5);assert.equal(g.player.rider.g.visible,false,'back in first person');assert.ok(level(g.up())<3.2);assert.equal(g.G.course.watched(g.player.mesh),null);
