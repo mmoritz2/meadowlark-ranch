@@ -18,11 +18,19 @@ function resolver(map){
  for(const k in im)if(k.endsWith('/'))folders.push([k.startsWith('./')?new URL(k,O).href:k,new URL(im[k],O).href]);else exact[k.startsWith('./')?new URL(k,O).href:k]=new URL(im[k],O).href;
  return (s,from)=>{if(exact[s])return exact[s];for(const [k,v] of folders)if(s.startsWith(k))return v+s.slice(k.length);if(!/^(\.|\/|http)/.test(s))throw Error('No address for '+s+' in '+from);const u=new URL(s,from).href;return exact[u]||u;};
 }
-// The two imports whose address is put together while the game runs. Any other one stops the tool.
-const PUT_TOGETHER=[["import('./pet-autorig.js?v=creatures-1'+(revision?'&build='+revision:''))","import('./pet-autorig.js?v=creatures-1')"],["import('./pet-bird-rig.js'+new URL(import.meta.url).search)","import('./pet-bird-rig.js?v=creatures-1')"]];
+// The imports whose address is put together while the game runs. Any other one stops the tool.
+// Two of them ask for a lost module under a new address, because a browser may remember that it was lost:
+// packed, the first try asks for the part and every later one for the same part with ?again=.
+const PUT_TOGETHER=[["import('./pet-autorig.js?v=creatures-1'+(revision?'&build='+revision:'')+(autorigTry?'&again='+autorigTry:''))","__again(autorigTry,()=>import('./pet-autorig.js?v=creatures-1'))"],
+ ["import('../pet-library.js?v=pl4'+(REAL.again?'&again='+REAL.again:''))","__again(REAL.again,()=>import('../pet-library.js?v=pl4'))"],["import('./pet-bird-rig.js'+new URL(import.meta.url).search)","import('./pet-bird-rig.js?v=creatures-1')"]];
 export function prepareSource(code,home){
  for(const [a,b] of PUT_TOGETHER)code=code.replaceAll(a,()=>b);
  return code.replaceAll('import.meta.url','__home('+JSON.stringify(home)+')');
+}
+function askAgain(text){
+ const s=text.replace(/__again\(([\w$.]+),\(\)=>import\("(\.\/part-[A-Z0-9]+\.js)"\)\)/g,(_,n,part)=>'import("'+part+'"+('+n+'?"?again="+'+n+':""))');
+ if(s.includes('__again('))throw Error('A second try for a lost part was packed in an unknown shape: '+s.slice(s.indexOf('__again('),s.indexOf('__again(')+120));
+ return s;
 }
 async function findEsbuild(root){
  const places=[process.env.ESBUILD,join(root,'mobile/node_modules/esbuild')].filter(Boolean);
@@ -42,7 +50,7 @@ export async function makeStartPack(root,out=join(root,'start'),{edit=x=>x}={}){
   });}};
  const r=await es.build({entryPoints:{[id]:'game'},bundle:true,format:'esm',splitting:true,outdir:out,entryNames:'[name]',chunkNames:'part-[hash]',plugins:[plugin],write:false,metafile:true,target:'es2022',minifyWhitespace:true,minifySyntax:true,legalComments:'none',logLevel:'error',charset:'utf8',banner:{js:'const __home=p=>new URL(p,document.baseURI).href;'}});
  if(open.length)throw Error('An import with an address put together at run time cannot be packed (see PUT_TOGETHER):\n  '+open.join('\n  '));
- const files=r.outputFiles.map(f=>({name:basename(f.path),bytes:f.contents}));
+ const files=r.outputFiles.map(f=>({name:basename(f.path),bytes:f.text.includes('__again(')?Buffer.from(askAgain(f.text)):f.contents}));
  mkdirSync(out,{recursive:true});for(const f of readdirSync(out))if(/^(part-[A-Z0-9]+|[0-9a-f]{16})\.js$/.test(f)||f==='pack.json')rmSync(join(out,f));
  for(const f of files)writeFileSync(join(out,f.name),f.bytes);
  const pack={note:'made by tools/make-start-pack.mjs from ranch3d.html and the files below; make it again before every ship',id,files:files.map(f=>f.name).sort(),inputs:Object.fromEntries(Object.entries(inputs).sort(([a],[b])=>a<b?-1:1))};

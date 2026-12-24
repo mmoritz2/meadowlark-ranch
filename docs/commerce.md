@@ -29,6 +29,13 @@ and a Stripe webhook there. Never publish a local computer address, a secret
 key, or a public tunnel as the payment backend. The current implementation
 continues to reject real payments until the launch work below is completed.
 
+## The grown-up check
+
+Every real-money button opens `assets/grown-up-gate.mjs` before any checkout is created. It names the product and
+its exact price, and asks a multiplication question each time. Closing it, "Not now" or three wrong
+answers buy nothing. The check slows a child down; it does not identify an adult, so a live launch still needs the
+payment provider's and the App Store's own family controls.
+
 ## Run locally
 
 Use Node.js 22.13 or later. There is no npm install or frontend build step.

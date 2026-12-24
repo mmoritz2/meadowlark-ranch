@@ -203,14 +203,16 @@ export function install(G){
   else if(t==='house'){ g.add(A.buildCottage({variant:Math.abs(Math.round(sl.x+sl.z))%4})); }
   else if(t==='shed'){ g.add(A.buildOutbuilding({width:3.2,depth:2.6,height:2.4,animatedDoorOpening:{width:.9,height:1.7}})); }
   else if(['paddock','ring','well'].includes(t)){ g.add(W.ranchBuilderArt.create(t)); }
+  else if(def.mk){ const m=def.mk(); if(m)g.add(m); }   // buildings added by other packages bring their own model
   g.position.set(sl.x,W.groundH(sl.x,sl.z),sl.z); g.rotation.y=ry;
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   const sp=G.nameSprite(def.emoji+' '+def.label); sp.position.y=(g.children[0]&&g.children[0].userData.architecture&&g.children[0].userData.architecture.suggestedLabelY)||3.2; g.add(sp);
   scene.add(g); W.followCamera.register(g);
   if(def.r){rec.coll={x:sl.x,z:sl.z,r:def.r,building:sid};W.colliders.push(rec.coll);}
+  if(def.precise&&W.solidWorld){rec.solid=true;W.solidWorld.register(g,{primitives:true});}
   return rec;
  }
- function disposeBuilding(sid){const b=built[sid];if(!b)return;scene.remove(b.g);if(b.coll){const i=W.colliders.indexOf(b.coll);if(i>=0)W.colliders.splice(i,1);}delete built[sid];}
+ function disposeBuilding(sid){const b=built[sid];if(!b)return;scene.remove(b.g);if(b.solid)W.solidWorld.unregister(b.g);if(b.coll){const i=W.colliders.indexOf(b.coll);if(i>=0)W.colliders.splice(i,1);}delete built[sid];}
  function syncBuildings(){const s=S.fresh();if(!s)return;const want=(s.land&&s.land.b)||{};
   for(const sid in built)if(!want[sid]||want[sid].t!==built[sid].t)disposeBuilding(sid);
   for(const sid in want){if(built[sid]||!SLOTS[sid]||!BUILDINGS[want[sid].t])continue;const rec=buildMesh(sid,want[sid].t);if(rec){rec.t=want[sid].t;built[sid]=rec;}}
@@ -297,7 +299,7 @@ export function install(G){
  /* ================= 8. panels ================= */
  let buildCat='all';
  const meter=(pts,L)=>{const lo=LV[L-1]||0,hi=LV[L];const f=hi?Math.max(0,Math.min(1,(pts-lo)/(hi-lo))):1;return '<div class="crow" style="gap:8px;align-items:center"><span style="font-size:12px;font-weight:700;flex:none">🧱 '+pts+' pts</span><div class="cbar"><div style="width:'+Math.round(f*100)+'%;height:100%;background:linear-gradient(90deg,#a9d67f,#5f9d3e)"></div></div><span style="font-size:11px;color:#8c7a63;flex:none">'+(hi?'Lv '+(L+1)+' at '+hi:'max level')+'</span></div>';};
- const priceTxt=c=>c.gems?c.gems+'💎':(c.price||0)+'🪙';
+ const priceTxt=c=>c.gems&&!c.price?c.gems+'💎':(c.price||0)+'🪙';   // a piece with both prices is placed for coins from here
  function seasonId(){try{return G.time.seasonNow().def.id;}catch(e){return 'bloom';}}
  function partyLine(s){const pts=ranchPts(s);return pts>=PARTY_PTS?'🎉 Ranch party: ready ✅ — throw one from 🌐 Club':'🎉 Public ranch party: needs '+(PARTY_PTS-pts)+' more builder points ('+pts+'/'+PARTY_PTS+') · private parties are always open';}
  function piecesTab(sv){
@@ -359,7 +361,7 @@ export function install(G){
  G.ui.action('ranch',(a,el)=>{
   const op=a[0];
   if(op==='cat'){buildCat=a[1]||'all';reopenBuild();}
-  else if(op==='place'){const c=DC[a[1]];if(c)G.askGems(G.ranchShed.count(a[1])?0:c.gems||0,'The '+c.label.toLowerCase(),()=>R.startPlace(a[1]));}
+  else if(op==='place'){const c=DC[a[1]];if(c)G.askGems(G.ranchShed.count(a[1])||c.price?0:c.gems||0,'The '+c.label.toLowerCase(),()=>R.startPlace(a[1]));}
   else if(op==='move'){R.startMoveMode();}
   else if(op==='remove'){R.startRemove();}
   else if(op==='build'){G.hidePanels();G.ui.openBuild();}

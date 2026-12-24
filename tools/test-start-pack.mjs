@@ -19,9 +19,9 @@ test('helpers on localhost always run the files in the folder',async()=>{
  const added=await starter({protocol:'http:'});assert.equal(added.length,1);assert.equal(added[0].textContent,page.code);
  assert.equal((await starter({protocol:'http:',search:'?pack'}))[0].src,'start/'+page.id+'.js');
 });
-test('addresses inside packed files stay what they were, and both put-together imports are known',()=>{
+test('addresses inside packed files stay what they were, and every put-together import is known',()=>{
  assert.equal(prepareSource("new URL('./x.bin',import.meta.url)",'./assets/a.js?v=1'),"new URL('./x.bin',__home(\"./assets/a.js?v=1\"))");
- for(const f of ['assets/pet-library.js','assets/pet-autorig.js'])assert.ok(!/import\([^)]*\+/.test(prepareSource(readFileSync(join(root,f),'utf8'),'./'+f).replace(/^\s*(\/\/|\*).*$/gm,'')),f);
+ for(const f of ['assets/pet-library.js','assets/pet-autorig.js','assets/features/pet-models.js'])assert.ok(!/import\([^)]*\+/.test(prepareSource(readFileSync(join(root,f),'utf8'),'./'+f).replace(/^\s*(\/\/|\*).*$/gm,'')),f);
 });
 test('the app can still put its own steps into the start, and does not carry the pack',()=>{
  const html=readFileSync(join(root,'ranch3d.html'),'utf8'),stage=readFileSync(join(root,'mobile/scripts/stage.mjs'),'utf8'),roots=JSON.parse(readFileSync(join(root,'mobile/runtime-assets.json'),'utf8')).roots;
@@ -39,6 +39,11 @@ test('packing a small page: same modules, two stamps stay two modules, a change 
   globalThis.said=[];globalThis.document={baseURI:'https://play.example/ranch/'};globalThis.console;await import(join(dir,'start',pack.id+'.js').replaceAll('\\','/').replace(/^/,'file://'));
   assert.deepEqual(globalThis.said,['a1','https://play.example/ranch/assets/a.bin','b1','page','late']);
   write('assets/late.js',"globalThis.said.push('later');");assert.deepEqual(checkStartPack(dir),['changed after packing: assets/late.js']);
+  // a part that was lost on the way is asked for under a new address, not under the one a browser may remember as lost
+  mkdirSync(join(dir,'assets/features'));write('assets/pet-library.js','globalThis.said.push(new URL(import.meta.url).search);');
+  write('assets/features/pet-models.js',"const REAL={again:0};globalThis.askPets=n=>{REAL.again=n;return import('../pet-library.js?v=pl4'+(REAL.again?'&again='+REAL.again:''));};");write('assets/late.js',"import './features/pet-models.js';");
+  const second=await makeStartPack(dir),asks=second.files.map(f=>readFileSync(join(dir,'start',f),'utf8')).join('\n').match(/import\("\.\/part-[A-Z0-9]+\.js"\+\([^)]*\)\)/g);
+  assert.equal(asks?.length,1);assert.deepEqual([0,1,2].map(n=>new Function('REAL','return '+asks[0].slice(7,-1))({again:n}).replace(/part-\w+/,'part')),['./part.js','./part.js?again=1','./part.js?again=2']);
   write('assets/b.js',"import(globalThis.name);");await assert.rejects(makeStartPack(dir),/put together at run time/);
  }finally{rmSync(dir,{recursive:true});}
 });

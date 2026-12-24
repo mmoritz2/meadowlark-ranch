@@ -892,7 +892,7 @@ b.c3-sec,div.c3-sec{display:flex!important;align-items:center;gap:var(--sp-2,8px
 
  /* ================= 4. build ================= */
  const CAT_ORDER=['yard','garden','stable','indoor','build','seasonal','sets'];
- function priceOf(c){return c&&c.gems?{v:c.gems,cur:'gem',lbl:c.gems+'💎'}:{v:(c&&c.price)||0,cur:'coin',lbl:((c&&c.price)||0)+'🪙'};}
+ function priceOf(c,pay){return c&&c.gems&&(!c.price||pay==='gems')?{v:c.gems,cur:'gem',lbl:c.gems+'💎'}:{v:(c&&c.price)||0,cur:'coin',lbl:((c&&c.price)||0)+'🪙'};}
  function ptsOf(c){try{return (G.ranchSys&&G.ranchSys.decorPts)?G.ranchSys.decorPts(c):(c&&c.pts)||0;}catch(e){return (c&&c.pts)||0;}}
 
  function doBuild(){
@@ -1185,7 +1185,7 @@ b.c3-sec,div.c3-sec{display:flex!important;align-items:center;gap:var(--sp-2,8px
 
    const R=G.ranchSys||{}, b=R.build||{};
    const c=b.type?(DC[b.type]||{}):null;
-   const kept=c&&!b.moving&&G.ranchShed?.count(b.type), pr=c?kept?{v:0,cur:'coin',lbl:'free · from the shed'}:priceOf(c):null, pts=c&&!kept?ptsOf(c):0;
+   const kept=c&&!b.moving&&G.ranchShed?.count(b.type), pr=c?kept?{v:0,cur:'coin',lbl:'free · from the shed'}:priceOf(c,b.pay):null, pts=c&&!kept?ptsOf(c):0;
    let toNext=null;
    try{const s=fresh(), LV=T.RANCH_LEVELS||[], L=R.ranchLevel?R.ranchLevel(s):1, nx=LV[L];
     if(nx)toNext=Math.max(0,nx-(R.ranchPts?R.ranchPts(s):0));}catch(e){}

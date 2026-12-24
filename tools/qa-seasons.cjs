@@ -225,7 +225,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   let s0=G.save.fresh();
   out.outfitClicked=await click('sn:buy:bloom-silks');
   let s=G.save.fresh();
-  out.outfit={spent:s0.tokens.n-s.tokens.n,owned:!!s.sn.store['bloom-silks'],shirt:s.rider.shirt,
+  out.outfit={spent:s0.tokens.n-s.tokens.n,owned:!!s.sn.store['bloom-silks'],shirt:s.rider.shirt,shown:String((G.horse.player.rider||{})._twLook||'').includes('#e86aa6'),   // a moment later, on the rider herself
    wardrobe:!!s.wardrobe.owned['sn:bloom-silks']};
 
   s0=s; out.tintClicked=await click('sn:buy:bloom-tint');
@@ -268,7 +268,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   return out;
  });
  check('the season shelf names this season',/Season of Bloom · store/.test(store.header)&&store.buttons.length===5,{n:store.buttons.length});
- check('buying an outfit spends tokens and repaints the rider',store.outfit.spent===26&&store.outfit.owned&&store.outfit.shirt==='#e86aa6'&&store.outfit.wardrobe,store.outfit);
+ check('buying an outfit spends tokens and repaints the rider, and it stays on',store.outfit.spent===26&&store.outfit.owned&&store.outfit.shirt==='#e86aa6'&&store.outfit.shown&&store.outfit.wardrobe,store.outfit);
  check('buying the tint unlocks the season colour and paints the saddle',store.tint.spent===40&&store.tint.unlocked===1&&store.tint.saddle===store.tint.want,store.tint);
  check('buying decor puts a free, buildable piece in the catalogue',store.decor.spent===55&&store.decor.cat&&store.decor.cat.price===0&&store.decor.cat.pts>0&&store.decor.mesh,store.decor);
  check('buying the tack set puts four Epic pieces of that set in the locker',store.tack.spent===120&&store.tack.n===4&&store.tack.sets.every(x=>x==='Petalfall')&&store.tack.rar.every(r=>r==='Epic')&&store.tack.setDef,store.tack);
