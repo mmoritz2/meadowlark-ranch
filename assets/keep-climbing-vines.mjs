@@ -2,7 +2,8 @@
 // downloaded asset, renderer constructor, random stream or per-frame updater.
 export const KEEP_CLIMBING_VINES_PROFILE='keep-climbing-vines-1';
 const hash=(i,k=0)=>{const q=Math.sin(i*127.1+k*311.7+43.9)*43758.5453;return q-Math.floor(q);};
-const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const l=Math.hypot(...a);if(l<1e-12)throw Error('Collapsed vine direction');return mul(a,1/l);};
+// Written out for three numbers: this runs a few million times while the ranch is built.
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s],dot=(a,b)=>0+a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const l=Math.hypot(a[0],a[1],a[2]);if(l<1e-12)throw Error('Collapsed vine direction');return mul(a,1/l);};
 const finite=a=>a.every(Number.isFinite);
 function linear(hex){return hex.match(/../g).map(v=>{const q=parseInt(v,16)/255;return q<=.04045?q/12.92:Math.pow((q+.055)/1.055,2.4);});}
 const leafA=linear('314c29'),leafB=linear('6a8547'),woodA=linear('423b2a'),woodB=linear('756548');
@@ -29,9 +30,16 @@ export function createKeepWallSampler(stone,pieceRanges){
    const tri={a,ab,ac,n:mul(n,1/length),id:faces++};for(let y=Math.floor(Math.min(a[1],b[1],c[1])/.8);y<=Math.floor(Math.max(a[1],b[1],c[1])/.8);y++){if(!bins.has(y))bins.set(y,[]);bins.get(y).push(tri);}
   }
  }
- const cache=new Map();
- const sample=(angle,y)=>{const key=angle.toFixed(7)+','+y.toFixed(7);if(cache.has(key))return cache.get(key);const radial=[Math.cos(angle),0,Math.sin(angle)],origin=[radial[0]*9,y,radial[2]*9],dir=mul(radial,-1);let best=null;
-  for(const t of bins.get(Math.floor(y/.8))||[]){if(dot(t.n,radial)<.20)continue;const h=cross(dir,t.ac),det=dot(t.ab,h);if(Math.abs(det)<1e-10)continue;const s=sub(origin,t.a),u=dot(s,h)/det;if(u< -1e-7||u>1.0000001)continue;const q=cross(s,t.ab),v=dot(dir,q)/det;if(v< -1e-7||u+v>1.0000001)continue;const distance=dot(t.ac,q)/det,r=9-distance;if(distance<0||r<4.65||r>6.25||best&&r<=best.radius)continue;best={point:add(origin,mul(dir,distance)),normal:t.n.slice(),radius:r,triangle:t.id};}
+ // Each shelf of stone as one row of numbers per triangle, in the order found: corner, two edges, normal, name.
+ const shelves=new Map();for(const [y,list]of bins){const row=new Float64Array(list.length*13);list.forEach((t,i)=>row.set([...t.a,...t.ab,...t.ac,...t.n,t.id],i*13));shelves.set(y,row);}
+ const cache=new Map(),none=new Float64Array(0);
+ const sample=(angle,y)=>{const key=angle.toFixed(7)+','+y.toFixed(7);if(cache.has(key))return cache.get(key);const rx=Math.cos(angle),rz=Math.sin(angle),ox=rx*9,oz=rz*9,dx=rx*-1,dy=0*-1,dz=rz*-1,F=shelves.get(Math.floor(y/.8))||none;let best=null;
+  for(let i=0;i<F.length;i+=13){if(0+F[i+9]*rx+F[i+10]*0+F[i+11]*rz<.20)continue;
+   const cx=F[i+6],cy=F[i+7],cz=F[i+8],bx=F[i+3],by=F[i+4],bz=F[i+5],hx=dy*cz-dz*cy,hy=dz*cx-dx*cz,hz=dx*cy-dy*cx,det=0+bx*hx+by*hy+bz*hz;if(Math.abs(det)<1e-10)continue;
+   const sx=ox-F[i],sy=y-F[i+1],sz=oz-F[i+2],u=(0+sx*hx+sy*hy+sz*hz)/det;if(u< -1e-7||u>1.0000001)continue;
+   const qx=sy*bz-sz*by,qy=sz*bx-sx*bz,qz=sx*by-sy*bx,v=(0+dx*qx+dy*qy+dz*qz)/det;if(v< -1e-7||u+v>1.0000001)continue;
+   const distance=(0+cx*qx+cy*qy+cz*qz)/det,r=9-distance;if(distance<0||r<4.65||r>6.25||best&&r<=best.radius)continue;
+   best={point:[ox+dx*distance,y+dy*distance,oz+dz*distance],normal:[F[i+9],F[i+10],F[i+11]],radius:r,triangle:F[i+12]};}
   cache.set(key,best);return best;
  };
  return{sample,sourceTriangles:faces};

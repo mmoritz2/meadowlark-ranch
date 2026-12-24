@@ -1,9 +1,9 @@
 /* The real things in the stall that stand for the sections of the game. */
 import * as THREE from 'three';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {V,rng,board,rbox,tube,lathe,sheet,strap,Builder,tex} from './kit.mjs?v=stall-menu-2';
-import {strawH,L} from './barn.mjs?v=stall-menu-2';
-import {strawMaterial,strawSteps} from './straw.mjs?v=stall-menu-2';
+import {V,rng,board,rbox,tube,lathe,sheet,strap,Builder,tex} from './kit.mjs?v=stall-menu-3';
+import {strawH,L} from './barn.mjs?v=stall-menu-3';
+import {strawMaterial,strawSteps} from './straw.mjs?v=stall-menu-3';
 
 const HALF=Math.PI/2;
 /* ---- the saddle and bridle on the wall are the ones the horse wears, copied off it part by part -------- */

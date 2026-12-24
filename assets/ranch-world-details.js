@@ -33,8 +33,8 @@ export function installRanchWorldDetails(G,{shrubs=[]}={}) {
     return [[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>Math.abs(W.groundH(x+dx,z+dz)-h)<.18);
   }
   state.ready=(async()=>{
-    // Yield until the mounted horse has loaded, avoiding competition on arrival.
-    await H.arrivalReady;
+    // Every package takes its place first; the horse may still be on its way, the picture hides both.
+    await null;
     for(const [name,radius,points] of placements) {
       const safe=points.filter(([x,z])=>available(x,z,radius));
       state.skipped.push(...points.filter(p=>!safe.includes(p)).map(p=>({asset:name,x:p[0],z:p[1]})));

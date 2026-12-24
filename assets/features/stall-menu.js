@@ -12,7 +12,7 @@
    The room itself is assets/menu-stall/stage.mjs, a small 3D picture with its own renderer, fetched and made
    ready after the ranch has loaded. On Low, on a weak graphics chip, or when anything in it fails, a photograph of the
    same stall stands behind the same words. */
-import {icon} from '../menu-stall/icons.mjs?v=stall-menu-2';
+import {icon} from '../menu-stall/icons.mjs?v=stall-menu-3';
 /* what the player last pressed, heard before any screen can keep the key to itself (the wardrobe and Horse Overview do) */
 let ears=null;for(const k of['pointerdown','click','keydown'])addEventListener(k,e=>ears?.(e),true);
 export const id='stall-menu';
@@ -41,7 +41,7 @@ export function install(G){
  const motion=matchMedia('(prefers-reduced-motion:reduce)'),calm=()=>motion.matches;
  const S=()=>G.save.fresh()||{},num=n=>Number(n||0).toLocaleString('en-US');
 
- for(const [k,f] of[['stallCss','stall.css?v=stall-menu-2'],['stallThemeCss','theme.css?v=stall-menu-2']])if(!$(k)){const l=document.createElement('link');l.id=k;l.rel='stylesheet';l.href=url(f);document.head.appendChild(l);}
+ for(const [k,f] of[['stallCss','stall.css?v=stall-menu-3'],['stallThemeCss','theme.css?v=stall-menu-3']])if(!$(k)){const l=document.createElement('link');l.id=k;l.rel='stylesheet';l.href=url(f);document.head.appendChild(l);}
 
  /* ---------------------------------------------------------------- the words ---------------- */
  const root=document.createElement('div');root.id='stall';root.dataset.view='stall';
@@ -130,7 +130,7 @@ export function install(G){
  function prepare(){
   if(stage)return Promise.resolve(stage);if(making)return making;if(stillOnly())return Promise.resolve(null);
   const t0=performance.now(),times={};
-  return making=(async()=>{const mod=await import('../menu-stall/stage.mjs?v=stall-menu-2');times.load=performance.now()-t0;
+  return making=(async()=>{const mod=await import('../menu-stall/stage.mjs?v=stall-menu-3');times.load=performance.now()-t0;
    const s=await mod.createStage(canvas,{G,calm,soft:G.gfx?.get?.()!=='high'||matchMedia('(pointer:coarse)').matches,pause:spare,tag,
     hover(id){hoverWord(id);},pick(id){thing(id);},step(d){walk(st.sel+d);},tooSlow(){tooSlow();},lost(){fail(null,'the graphics chip gave up');}});
    times.built=performance.now()-t0;performance.mark('stall built');await spare();const h=ridden();if(h)await s.setRidden(live(h));times.horse=performance.now()-t0;performance.mark('stall horse');await spare();

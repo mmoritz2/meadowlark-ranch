@@ -1,0 +1,2 @@
+const __home=p=>new URL(p,document.baseURI).href;
+function readOwnedHollowpeakWater(world,x,z){let queries=world?.fallsLandscape?.ownedQueries;if(typeof queries?.waterAt!="function"||typeof world.groundH!="function")return null;let water=queries.waterAt(x,z,{groundAt:world.groundH});return water?.valid!==!0||water.insideSurface!==!0||water.coveredBySupport===!0||!Number.isFinite(water.level)||!Number.isFinite(water.supportDepth)||water.supportDepth<=0?null:{depth:water.supportDepth,surface:water.level}}export{readOwnedHollowpeakWater};

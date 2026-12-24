@@ -1,6 +1,6 @@
 /* Loose straw: one instanced blade, thousands of places. */
 import * as THREE from 'three';
-import {V,rng} from './kit.mjs?v=stall-menu-2';
+import {V,rng} from './kit.mjs?v=stall-menu-3';
 
 export function bladeGeometry(seg=2){                      // a split straw: a shallow gutter, 1 long, tapering a little
  const pos=[],nor=[],uv=[],ix=[];const cs=[[-1,0],[-.45,.62],[.45,.62],[1,0]];

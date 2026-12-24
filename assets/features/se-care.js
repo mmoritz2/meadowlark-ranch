@@ -47,7 +47,7 @@ export function install(G){
  /* ---------------------------------------------------------------- look ------------------ */
  if(!$('seCareCss')){
   const st=document.createElement('link'); st.id='seCareCss';
-  st.rel='stylesheet';st.href=new URL('../menu-care.css?v=stall-menu-2',import.meta.url).href;
+  st.rel='stylesheet';st.href=new URL('../menu-care.css?v=stall-menu-3',import.meta.url).href;
   document.head.appendChild(st);
  }
 

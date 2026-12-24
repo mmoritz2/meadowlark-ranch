@@ -2,12 +2,12 @@
  * It never draws with the ranch's renderer and never borrows one of its materials. It knows nothing about menus either:
  * assets/features/stall-menu.js tells it what to show and is told what is pointed at. */
 import * as THREE from 'three';
-import {V,rng,createMaterials,texturesReady,tex} from './kit.mjs?v=stall-menu-2';
-import {barnSteps,buildView,strawH,slotX,L,SUN} from './barn.mjs?v=stall-menu-2';
-import {bladeGeometry,strawMaterial,strawSteps,bakeStraw} from './straw.mjs?v=stall-menu-2';
-import {createPost} from './post.mjs?v=stall-menu-2';
-import {createStable,lookOf} from './horses.mjs?v=stall-menu-2';
-import {thingSteps,hangTack,hangSteps,doorPlate,buildNest,buildBlanket} from './props.mjs?v=stall-menu-2';
+import {V,rng,createMaterials,texturesReady,tex} from './kit.mjs?v=stall-menu-3';
+import {barnSteps,buildView,strawH,slotX,L,SUN} from './barn.mjs?v=stall-menu-3';
+import {bladeGeometry,strawMaterial,strawSteps,bakeStraw} from './straw.mjs?v=stall-menu-3';
+import {createPost} from './post.mjs?v=stall-menu-3';
+import {createStable,lookOf} from './horses.mjs?v=stall-menu-3';
+import {thingSteps,hangTack,hangSteps,doorPlate,buildNest,buildBlanket} from './props.mjs?v=stall-menu-3';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,mod=(a,n)=>((a%n)+n)%n;
 const TALL=1.94,PET=V(-.18,0,-1.18);

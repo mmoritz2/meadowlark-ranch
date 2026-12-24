@@ -2107,7 +2107,9 @@ class Texture extends EventDispatcher {
 			uuid: this.uuid,
 			name: this.name,
 
-			image: this.source.toJSON( meta ).uuid,
+			// Meadowlark: without a collection only the name is used, so the picture is not written out (cloning a material
+			// whose userData holds a texture took 80 ms for each picture).
+			image: isRootObject ? this.source.uuid : this.source.toJSON( meta ).uuid,
 
 			mapping: this.mapping,
 			channel: this.channel,
@@ -29785,6 +29787,7 @@ class WebGLRenderer {
 		// Programs for objects that have not been drawn yet (program-warmup.mjs). Only starts
 		// them: nothing here waits for the driver.
 		this.upcoming = null;
+		let _lightsOnly = false;
 
 		function startUpcoming( scene, camera, upcoming ) {
 
@@ -29801,26 +29804,31 @@ class WebGLRenderer {
 				for ( const material of list ) {
 
 					if ( ! material || material.visible === false ) continue;
-
-					if ( material.transparent === true && material.side === DoubleSide && material.forceSinglePass === false ) {
-
-						material.side = BackSide;
-						getProgram( material, scene, object );
-						material.side = FrontSide;
-						getProgram( material, scene, object );
-						material.side = DoubleSide;
-
-					} else {
-
-						getProgram( material, scene, object );
-
-					}
-
-					properties.get( material ).__version = - 1;
+					startProgram( material, scene, object );
 
 				}
 
 			} while ( performance.now() < end );
+
+		}
+
+		function startProgram( material, scene, object ) {
+
+			if ( material.transparent === true && material.side === DoubleSide && material.forceSinglePass === false ) {
+
+				material.side = BackSide;
+				getProgram( material, scene, object );
+				material.side = FrontSide;
+				getProgram( material, scene, object );
+				material.side = DoubleSide;
+
+			} else {
+
+				getProgram( material, scene, object );
+
+			}
+
+			properties.get( material ).__version = - 1;
 
 		}
 
@@ -30069,7 +30077,10 @@ class WebGLRenderer {
 
 			this.info.render.frame ++;
 
+			// Meadowlark: a hidden frame that only starts programs (quiet-start.mjs) needs the lights, but draws nothing.
+			_lightsOnly = _this.upcoming !== null && _this.upcoming.scene === scene && _this.upcoming.only === true;
 			projectObject( scene, camera, 0, _this.sortObjects );
+			_lightsOnly = false;
 
 			currentRenderList.finish();
 
@@ -30103,7 +30114,13 @@ class WebGLRenderer {
 			currentRenderState.setupLights( _this._useLegacyLights );
 			if ( _this.upcoming !== null && _this.upcoming.scene === scene && _this.upcoming.milliseconds > 0 ) startUpcoming( scene, camera, _this.upcoming );
 
-			if ( camera.isArrayCamera ) {
+			if ( _this.upcoming !== null && _this.upcoming.only === true && _this.upcoming.scene !== scene ) {
+
+				// A screen pass of a hidden frame: its program is started as well, and nothing waits for it.
+				for ( const list of [ currentRenderList.opaque, currentRenderList.transmissive, currentRenderList.transparent ] )
+					for ( const item of list ) startProgram( item.material, scene.isScene === true ? scene : _emptyScene, item.object );
+
+			} else if ( camera.isArrayCamera ) {
 
 				const cameras = camera.cameras;
 
@@ -30205,6 +30222,10 @@ class WebGLRenderer {
 						currentRenderState.pushShadow( object );
 
 					}
+
+				} else if ( _lightsOnly === true ) {
+
+					// nothing to draw
 
 				} else if ( object.isSprite ) {
 
@@ -44343,6 +44364,12 @@ class FileLoader extends Loader {
 					}
 
 					const callbacks = loading[ url ];
+
+					// Meadowlark: when nobody counts the bytes, let the browser collect the whole file beside the page.
+					// Read piece by piece, every piece waits for a free moment of a page that is busy building the world.
+
+					if ( ! callbacks.some( callback => callback.onProgress ) ) return response;
+
 					const reader = response.body.getReader();
 
 					// Nginx needs X-File-Size check

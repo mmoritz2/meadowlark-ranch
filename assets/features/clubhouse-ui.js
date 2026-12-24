@@ -1,6 +1,6 @@
-import {createClubHorseCollection} from '../club-horse-collection.js?v=stall-menu-2';
-import {createClubRallyView} from '../club-rally-view.js?v=stall-menu-2';
-import {createClubSocialView} from '../club-social-view.js?v=stall-menu-2';
+import {createClubHorseCollection} from '../club-horse-collection.js?v=stall-menu-3';
+import {createClubRallyView} from '../club-rally-view.js?v=stall-menu-3';
+import {createClubSocialView} from '../club-social-view.js?v=stall-menu-3';
 import {createClubJoinView,codeFrom} from '../club-join-view.js?v=safe-chat-2';
 import {PHRASE_GROUPS,NOTICES,noticeNumber,RIDE_NAMES,RIDE_NOTES} from '../phrases.mjs?v=safe-chat-2';
 /* Clubs: a readable clubhouse screen over the ranch. Artwork is Meadowlark's own; data, permissions,
@@ -60,7 +60,7 @@ export function install(G){
   return '<section class="ch-card ch-span-3">'+cardHead('Put it on the calendar','Your next club ride','Pick a route, set a time, and open a riding party when everyone is ready.')+'<div class="ch-rides">'+(list||'<p class="ch-empty">Make your first club plan.<br><span>Owners and officers can put a ride on the calendar.</span></p>')+'</div>'+(a.canSchedule?'<details class="ch-schedule"><summary>Plan a club ride</summary><form id="chRideForm"><div class="ch-form-row"><label>Ride title<select name="title" required>'+options(RIDE_NAMES)+'</select></label><label>Date & time (your local time)<input name="startsAt" type="datetime-local" required></label><label>Choose a route<select name="routeId"><option value="">Meetup only · choose your own route</option>'+routes.map(r=>'<option value="'+esc(r.id)+'" '+(r.locked?'disabled':'')+'>'+esc(r.name)+(r.locked?' · region locked':'')+'</option>').join('')+'</select></label><label>Meeting place<select name="meetingPoint" required>'+(G.trail?.STOPS||[]).map(p=>'<option value="'+esc(p[0])+'">'+esc(String(p[0]).replace(/^[^\p{L}\p{N}]+/u,''))+'</option>').join('')+'</select></label><label>A note for riders<select name="notes">'+options(RIDE_NOTES,'<option value="">No note</option>')+'</select></label></div><button class="ch-btn gold" type="submit">Schedule ride</button></form></details>':'')+'<div class="ch-actions">'+button('social','Talk with your club')+button('ranch-panel','Trail rides and parties')+(!live?.connected?button('social-connect','Connect for live rides','','gold'):'')+'</div><p class="ch-footnote">Times use your local time zone. Route plans open a real riding party; each member joins and starts voluntarily.</p></section>';
  }
  // The hub and its rally/social subviews share the destination menu palette.
-if(!$('clubhouse-ui-css')){const css=document.createElement('link');css.id='clubhouse-ui-css';css.rel='stylesheet';css.href='assets/menu-clubs.css?v=stall-menu-2';document.head.appendChild(css);}
+if(!$('clubhouse-ui-css')){const css=document.createElement('link');css.id='clubhouse-ui-css';css.rel='stylesheet';css.href='assets/menu-clubs.css?v=stall-menu-3';document.head.appendChild(css);}
 
  const socialViews=createClubSocialView(G,{esc,button,icon,crest,bar,fmt});
  const rallyViews=createClubRallyView(G,{esc,button,icon,crest,bar,fmt});

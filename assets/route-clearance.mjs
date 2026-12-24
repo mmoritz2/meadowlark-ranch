@@ -10,14 +10,19 @@ function configuration(options={}){
  if(![clearance,gridStep,sampleStep,maxDetour,maxExpanded,maxSegmentLength].every(Number.isFinite)||clearance<0||gridStep<=0||sampleStep<=0||maxDetour<0||maxExpanded<1||maxSegmentLength<=0||typeof isAllowed!=='function')throw new TypeError('Invalid route clearance options');
  const counters={segmentTests:0,sampledPoints:0};
  const circles=colliders.filter(c=>c&&!c.decor&&Number.isFinite(c.x)&&Number.isFinite(c.z)&&Number.isFinite(c.r)&&c.r>0).map(c=>({x:c.x,z:c.z,r:c.r+clearance}));
+ // The same circles as plain numbers: thousands of them are asked about for every step of the search.
+ const flat=Float64Array.from(circles.flatMap(c=>[c.x,c.z,c.r]));
  const siteAllowed=(x,z)=>{counters.sampledPoints++;return !!isAllowed(x,z)};
- const allowed=p=>circles.every(c=>Math.hypot(p[0]-c.x,p[1]-c.z)+EPS>=c.r)&&siteAllowed(p[0],p[1]);
+ const allowed=p=>circles.every(c=>Math.abs(p[0]-c.x)>c.r||Math.hypot(p[0]-c.x,p[1]-c.z)+EPS>=c.r)&&siteAllowed(p[0],p[1]);
  const segment=(a,b)=>{
   counters.segmentTests++;
   const dx=b[0]-a[0],dz=b[1]-a[1],length2=dx*dx+dz*dz;
-  for(const c of circles){
-   const t=length2?Math.max(0,Math.min(1,((c.x-a[0])*dx+(c.z-a[1])*dz)/length2)):0;
-   if(Math.hypot(a[0]+t*dx-c.x,a[1]+t*dz-c.z)+EPS<c.r)return false;
+  const ax=a[0],az=a[1],x0=Math.min(ax,b[0]),x1=Math.max(ax,b[0]),z0=Math.min(az,b[1]),z1=Math.max(az,b[1]);
+  for(let i=0;i<flat.length;i+=3){
+   const x=flat[i],z=flat[i+1],r=flat[i+2];
+   if(x>x1+r||x<x0-r||z>z1+r||z<z0-r)continue; // beside the segment's box: cannot touch it
+   const t=length2?Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/length2)):0;
+   if(Math.hypot(ax+t*dx-x,az+t*dz-z)+EPS<r)return false;
   }
   // Check constraints across each segment, including both endpoints. The
   // caller should include a safety margin for features below sampleStep.

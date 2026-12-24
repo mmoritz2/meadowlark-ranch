@@ -59,7 +59,7 @@ test('nothing else in the ranch makes a light',()=>{
  const found=[];for(const f of files)if(!own.has(f))for(const m of read(f).matchAll(/new\s+[\w.]*\b(PointLight|SpotLight|DirectionalLight|HemisphereLight|AmbientLight|RectAreaLight|LightProbe)\b/g))found.push(f+' '+m[1]);
  assert.deepEqual(found.sort(),['ranch3d.html DirectionalLight','ranch3d.html HemisphereLight']);
  const game=read('ranch3d.html');assert.equal(game.match(/G\.lampLight\.update\(dt\);/g)?.length,1,'the places are filled once a frame');
- assert.ok(game.indexOf('G.lampLight.update(dt);')<game.indexOf('else{bloomPass.enabled=useBloom;composer.render();}'),'before the picture is drawn');
+ assert.ok(game.indexOf('G.lampLight.update(dt);')<game.indexOf('else{bloomPass.enabled=useBloom;if(drawsBlind)quietStart.drawBlind(()=>composer.render());else composer.render();}'),'before the picture is drawn');assert.ok(game.includes('else{bloomPass.enabled=useBloom;if(drawsBlind)'));
 });
 test('the lamps of the stall menu stay in the stall',()=>{
  // The stall has its own renderer and its own scene; its lights are made once, there, and never given to the ranch.

@@ -280,7 +280,15 @@ function makeGrid({heights,segments=512,step=1.953125,originX=-500,originZ=-500}
    dx=lower?(b-a)/step:(d-c)/step,dz=lower?(c-a)/step:(d-b)/step;
   return Object.assign(out,{height,dx,dz,grade:Math.hypot(dx,dz),cellX:ix,cellZ:iz,triangle:lower?0:1});
  }
- return{heights,segments,step,originX,originZ,maxX,maxZ,read};
+ // The height alone, by the same sums in the same order: asked a hundred thousand times while the trees are seated.
+ function height(x,z){
+  if(!(x>=originX&&z>=originZ&&x<=maxX&&z<=maxZ))return read(x,z).height; // says what is wrong
+  const u=(x-originX)/step,v=(z-originZ)/step,ix=Math.min(segments-1,Math.floor(u)),iz=Math.min(segments-1,Math.floor(v)),fx=u-ix,fz=v-iz,i=iz*stride+ix;
+  const a=heights[i],b=heights[i+1],c=heights[i+stride],d=heights[i+stride+1];
+  if(!(finite(a)&&finite(b)&&finite(c)&&finite(d)))throw new RangeError('Nonfinite live canonical cell');
+  return fx+fz<=1?a+(b-a)*fx+(c-a)*fz:d+(c-d)*(1-fx)+(b-d)*(1-fz);
+ }
+ return{heights,segments,step,originX,originZ,maxX,maxZ,read,height};
 }
 export function canonicalDerivatives(x,z,field,out={}){return makeGrid(field).read(x,z,out);}
 export function sampleCanonicalField(x,z,field){return makeGrid(field).read(x,z).height;}
@@ -305,7 +313,7 @@ export function createHollowpeakDesign(options){
  const fieldSHA256=options.finalFieldSHA256??null;
  if(fieldSHA256!==null&&!/^[0-9a-f]{64}$/i.test(fieldSHA256))throw new TypeError('Final field hash must be a supplied SHA256 or null');
  const footprint=(x,z,pad=0,out={})=>footprintQuery(triangles,x,z,pad,out,actual?'bound-clipped-water-triangles':'unclipped-design-templates');
- const heightAt=(x,z)=>g.read(x,z).height;
+ const heightAt=g.height;
  function shapeHeight(x,z,baseHeight,establishedHeight){
   if(![x,z,baseHeight,establishedHeight].every(finite))throw new TypeError('Finite absolute shape inputs required');
   const b=DESIGN.bounds;

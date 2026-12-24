@@ -2,7 +2,7 @@
  * The row repeats every two stalls (4.8 m, posts on the seams), so the walk past any number of horses never
  * needs more barn than this: after a step the whole picture slips back by one repeat and nobody can tell. */
 import * as THREE from 'three';
-import {V,rng,board,rbox,tube,lathe,Builder,sheet} from './kit.mjs?v=stall-menu-2';
+import {V,rng,board,rbox,tube,lathe,Builder,sheet} from './kit.mjs?v=stall-menu-3';
 
 export const L={XL:-2.1,XR:2.5,ZF:-2.1,ZB:-5.3,ZR:2.6,DOOR:[-1.72,-.66],DOORH:2.3,OPEN:[-4.2,-.95],OPENH:3.0,W:2.4,END:-7.2,SEAM:2.7,TWO:4.8,PAIRS:4,FAR:13};
 export const slotX=p=>1.5+p*L.W;
