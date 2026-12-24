@@ -397,7 +397,10 @@ export function install(G){
   if(ok){refreshLook();G.sChime();} if(msg)toast(msg); return ok;
  }
  function setRibbon(hex){ sync(s=>{const h=s.horses[rideIdx()];if(h){h.hairCol=h.hairCol||{};h.hairCol.ribbon=hex;}}); refreshLook(); }
- function accAvailable(s,h,def){ if(def.season&&G.time.seasonNow().def.id!==def.season)return {ok:false,why:'back in '+(T.SEASONS.find(x=>x.id===def.season)||{}).name}; if(def.west&&h.saddleStyle!=='western')return {ok:false,why:'needs a western saddle'}; if(def.dragon&&!h.dragon)return {ok:false,why:'dragons only'}; return {ok:true}; }
+ /* wool, plaits and tack are cut to a horse. A dragon with the body of a horse wears them too, only it has no hair to plait; on a lizard nothing would be seen.
+    The body decides: the free Black Dragon and European Dragon carry no dragon mark in the breed list */
+ function unfit(h,slot){ const body=h&&G.horse.breedModels?.profile(h.breed); if(!h||!(h.dragon||(breedRow(h.breed)?.[7]||{}).dragon||body?.nativeDragon))return ''; if(!body?.dragonLook)return 'a dragon cannot wear this'; return slot==='mane'||slot==='tail'?'a dragon has no '+slot+' to dress':''; }
+ function accAvailable(s,h,def){ if(def.season&&G.time.seasonNow().def.id!==def.season)return {ok:false,why:'back in '+(T.SEASONS.find(x=>x.id===def.season)||{}).name}; if(def.west&&h.saddleStyle!=='western')return {ok:false,why:'needs a western saddle'}; if(def.dragon&&!h.dragon)return {ok:false,why:'dragons only'}; const no=(def.boutique||!G.horse.breedModels?.profile(h.breed)?.dragonLook)&&unfit(h,def.slot); if(no)return {ok:false,why:def.dragon?'it needs a dragon with the body of a horse':no}; return {ok:true}; }   // the older pieces: on a dragon with a body of its own not one of them is drawn
  function buyAcc(id){
   const def=accDef(id); if(!def)return false; let ok=false,msg='';
   sync(s=>{ const h=s.horses[rideIdx()]; if(!h){msg='No horse to dress.';return;} if(s.accInv[id]){msg='Already owned.';return;} const av=accAvailable(s,h,def); if(!av.ok){msg='🔒 '+def.lbl+' — '+av.why+'.';return;}
@@ -521,5 +524,5 @@ export function install(G){
   o.mastery=Object.assign({},sv.mastery||{}); o.ridingMastery=h.breed?masteryOf(sv,h.breed):0; o.masteryMax=h.breed?maxOf(h.breed):10;
   o.perks=PK?PK.ids.slice():[]; o.hair=h.hair||null; o.acc=h.acc||null; o.fx=h.fx||null; o.bareback=!!h.bareback; o.wild=wild;
   o.style={hairMeshes:L&&L.hair?L.hair.meshes.length:0,decor:L?L.decor.length:0,acc:L?L.acc.reduce((n,a)=>n+a.handles.length,0):0}; });
- G.mastery={isFantasy,maxOf,ladderOf,perkRows,PERKS,BREED_PERKS,computePerks,refreshPerks,perks:()=>PK,canWild,toggleWild,isWild:()=>wild,ridingModeStatus,selectRidingMode,setBareback,applyRidingMode:applyWild,setHair,setDye,setRibbon,buyAcc,wearAcc,setFx,applyPlayerLook,applyLook,LOOKS,ACC,FANTASY_ACC,fantasyAcc,MANE,TAIL,DYE_NATURAL,DYE_BOLD,NEED,HS,masteryBump,accAvailable,lastToast:()=>lastToast,renderStyle:()=>G.ui.rerender('stylePanel')};
+ G.mastery={isFantasy,maxOf,ladderOf,perkRows,PERKS,BREED_PERKS,computePerks,refreshPerks,perks:()=>PK,canWild,toggleWild,isWild:()=>wild,ridingModeStatus,selectRidingMode,setBareback,applyRidingMode:applyWild,setHair,setDye,setRibbon,buyAcc,wearAcc,setFx,applyPlayerLook,applyLook,LOOKS,ACC,FANTASY_ACC,fantasyAcc,MANE,TAIL,DYE_NATURAL,DYE_BOLD,NEED,HS,masteryBump,accAvailable,unfit,lastToast:()=>lastToast,renderStyle:()=>G.ui.rerender('stylePanel')};
 }

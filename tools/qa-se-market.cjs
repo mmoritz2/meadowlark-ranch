@@ -7,8 +7,8 @@ const QA=require('./qa-platform.cjs');
 const {chromium}=QA;
 const staticOrigin=process.env.QA_STATIC==='1'?'https://market-preview.github.io':null;
 const url=(staticOrigin||QA.BASE)+'/ranch3d.html?qa=se-market&fresh='+Date.now();
-const STANDARD_GROUPS={offers:['wallet','season','race','doors'],horses:['horses','summon','market','breed'],tack:['tackcollection','tack'],catalog:['catalog','pets','food','style','recipes'],character:['outfit','prestige'],ranches:['ranches','furniture'],currencies:['purchases','gems']};
-const STANDARD_LABELS=['Offers','Horses','Tack','Catalog','Rider','Ranches','Store'];
+const STANDARD_GROUPS={new:['boutique'],offers:['wallet','season','race','doors'],horses:['horses','summon','market','breed'],tack:['tackcollection','tacksummon','tack'],catalog:['catalog','pets','food','style','recipes'],character:['outfit','prestige'],ranches:['ranches','furniture'],currencies:['purchases','gems']};
+const STANDARD_LABELS=['New','Offers','Horses','Tack','Catalog','Rider','Ranches','Store'];
 const checks=[];
 function check(name,ok,detail){checks.push({name,ok:!!ok,detail});console.log((ok?'PASS ':'FAIL ')+name+(detail!==undefined?' — '+JSON.stringify(detail):''));}
 let browser=null;
@@ -25,12 +25,14 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
  page.on('request',request=>{if(new URL(request.url()).pathname.startsWith('/api/'))apiRequests.push(request.url());});
  const errors=[];
  page.on('pageerror',e=>errors.push('PAGEERROR '+e.message));
- page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+ page.on('console',m=>{if(m.type()==='error'&&!/status of 404/.test(m.text()))errors.push(m.text());});   // a plain web server has no sign-in page
  page.on('dialog',d=>{d.dismiss().catch(()=>{});});
  await page.goto(url,{waitUntil:'load',timeout:120000});
  await page.waitForFunction(()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_game_to_text());return s.graphics&&s.graphics.horseReady&&!s.graphics.horseLoading;}catch(e){return false;}})(),null,{timeout:180000,polling:250});
  await page.evaluate(()=>{const G=window.__features;G.save.sync(s=>{s.coins=4321;s.gems=55;});G.money.refreshWallet();});
  /* 1. Open the visible Shop word of the stall, the main menu. */
+ for(const b of await page.$$('#load button'))if(/saddle up/i.test(await b.innerText().catch(()=>''))){await b.click({timeout:60000});break;}
+ await page.waitForSelector('#load',{state:'detached',timeout:60000}).catch(()=>{});
  await page.click('#seMenuBtn');await page.click('#stall [data-st-go="shop"]');await page.waitForFunction(()=>document.body.classList.contains('se-market-open'),null,{timeout:20000}); await page.waitForTimeout(500);
  const a=await page.evaluate(()=>{
   const P=document.getElementById('shopPanel'),r=P.getBoundingClientRect(),top=document.getElementById('seMkTop');
@@ -48,7 +50,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
  const expectedGroups=[...STANDARD_LABELS,...(extra.length?['More']:[])];
  const groupedCorrectly=a.entries.every(e=>e.group===(Object.entries(STANDARD_GROUPS).find(([,ids])=>ids.includes(e.id))?.[0]||'more'));
  const pickerMatches=a.entries.every(e=>a.pickerValues.includes(e.id))&&new Set(a.pickerValues).size===a.entries.length+1&&a.pickerValues.includes('@character');
- check('seven standard departments and any added tabs remain grouped and reachable',a.sideLeft===0&&a.groups.join('|')===expectedGroups.join('|')&&a.tabs>=19&&a.hidden>0&&a.expanded===1&&groupedCorrectly&&pickerMatches,{groups:a.groups,extras:extra,tabs:a.tabs,hidden:a.hidden,expanded:a.expanded,pickerTabs:a.pickerTabs,left:a.sideLeft});
+ check('eight standard departments and any added tabs remain grouped and reachable',a.sideLeft===0&&a.groups.join('|')===expectedGroups.join('|')&&a.tabs>=19&&a.hidden>0&&a.expanded===1&&groupedCorrectly&&pickerMatches,{groups:a.groups,extras:extra,tabs:a.tabs,hidden:a.hidden,expanded:a.expanded,pickerTabs:a.pickerTabs,left:a.sideLeft});
  for(const group of a.groupIds){
   const header=page.locator('#shopPanel [data-se-group-toggle="'+group+'"]');
   if(await header.getAttribute('aria-expanded')!=='true')await header.click();

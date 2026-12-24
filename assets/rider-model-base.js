@@ -1,3 +1,4 @@
+import {askAgain,again,shared} from './keep-asking.mjs?v=kept-1';
 import {createHelmetForeheadFit98} from './rider-helmet-forehead98.js?v=character-redesign98-20261020';
 import { createGroundSupport } from './rider-ground-support.js?v=rider-fit74-20261010';
 import {buildHelmetHarness} from './rider-helmet-harness.js?v=character-foundation99-20261021';
@@ -108,7 +109,8 @@ export function createRiderLibrary({THREE,GLTFLoader,clone,RJ}){
  const base=new URL('./models/rider/',import.meta.url);
  const loader=new GLTFLoader();
  const files=new Map();
- const file=name=>{if(!files.has(name))files.set(name,new Promise((res,rej)=>loader.load(new URL(name+(name.includes('?')?'&':'?')+'v=character-polish-20261009',base).href,res,undefined,rej)));return files.get(name);};
+ /* a lost file is asked for a few times, and never remembered as lost: the next one who wants it asks again */
+ const file=name=>shared(files,name,()=>askAgain(n=>new Promise((res,rej)=>loader.load(again(new URL(name+(name.includes('?')?'&':'?')+'v=character-polish-20261009',base).href,n),res,undefined,rej))));
  const kits={},kitReady={};
  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
  const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_wq=new THREE.Quaternion(),_pq=new THREE.Quaternion();
@@ -118,7 +120,7 @@ export function createRiderLibrary({THREE,GLTFLoader,clone,RJ}){
  function kit(body){
   body=body==='m'?'m':'f';
   if(!kits[body])kits[body]=Promise.all([file('rider-'+body+'.glb'),file('rider-hair.glb'),file('rider-anims.glb'),file('stylized-'+body+'-head.glb'),file(body==='m'?'connected/body-m.glb':'connected/body-f.glb'),file('connected/neck-guide-'+body+'.glb'),file('connected/contact-neck-'+body+'.glb'),file('portrait99-'+body+'.glb')])
-   .then(([g,h,a,n,p,q,r,s])=>{const k=prepareKit(body,g,h,a,n,p,q,r,s);kitReady[body]=k;return k;});
+   .then(([g,h,a,n,p,q,r,s])=>{const k=prepareKit(body,g,h,a,n,p,q,r,s);kitReady[body]=k;return k;}).catch(e=>{delete kits[body];throw e;});
   return kits[body];
  }
  function prepareKit(body,gBody,gHair,gAnim,gHead,gArtistBody,gNativeNeck,gPhysicalNeck,gPortrait){

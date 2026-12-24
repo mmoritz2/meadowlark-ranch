@@ -131,6 +131,7 @@ export function install(G){
  function ok(x,z,R,ignored=null){
   const r0=Math.hypot(x,z);
   if(r0<60||r0>330)return false;                                   // clear of the ranch, inside the basin
+  if(G.makeRoom?.keep(x,z,R))return false;                         // a heap of rock cannot step aside for a building or a bought piece
   for(const [ox,oz,orad] of OTHER)if(Math.hypot(x-ox,z-oz)<orad)return false;
   try{ if(Math.abs(z-W.riverZ(x))<R+15)return false; }catch(e){}
   try{ if(z<163&&Math.abs(x-W.streamX(z))<R+12)return false; }catch(e){}

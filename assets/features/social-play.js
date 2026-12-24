@@ -627,14 +627,14 @@ export function install(G){
   if(!force&&now()-lastRanchPub<5000)return;
   lastRanchPub=now();
   const s=S.fresh()||{};
-  const d=(s.decor||[]).slice(0,300).map(x=>[String(x.t).slice(0,16),+(+x.x).toFixed(1),+(+x.z).toFixed(1),+(+(x.ry||0)).toFixed(2)]);
+  const d=(s.decor||[]).slice(0,300).map(x=>[String(x.t).slice(0,40),+(+x.x).toFixed(1),+(+x.z).toFixed(1),+(+(x.ry||0)).toFixed(2)]);
   N.publish('srf1/{club}/ranch/'+topicName(),{n:me(),pts:ranchPts(s),lk:s.ranchLikes||0,rn:String(s.ranchName||'Meadowlark Ranch').slice(0,24),d},{retain:true});
  }
  function onRanchData(topic,m){
   const name=nm14(m.n||topic.split('/').pop()||'Rider');
   const s=S.fresh()||{}; if(isBlocked(s,name)||name===me())return;
   const d=(Array.isArray(m.d)?m.d:[]).slice(0,300)
-   .map(x=>[String(x[0]||'').slice(0,16),+x[1]||0,+x[2]||0,+x[3]||0])
+   .map(x=>[String(x[0]||'').slice(0,40),+x[1]||0,+x[2]||0,+x[3]||0])
    .filter(x=>T.DECOR_CAT[x[0]]&&Math.abs(x[1])<300&&Math.abs(x[2])<300);
   ranchData[name]={pts:Math.max(0,Math.min(99999,m.pts|0)),likes:Math.max(0,Math.min(99999,m.lk|0)),
    ranchName:String(m.rn||'').slice(0,24)||(name+"'s ranch"),d};

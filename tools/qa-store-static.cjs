@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const files=new Set(['store.html','assets/store.js','assets/store.css','assets/menu-stall/fonts/stix.woff2','assets/menu-stall/fonts/nunito-light.woff2','assets/commerce-client.js','assets/store-catalog.mjs','assets/features/commerce.js','assets/store-tack.mjs','assets/tack-collection.mjs','assets/tack-collection-art.mjs','assets/premium-tack.mjs','assets/paid-tack-access.mjs']);
+const files=new Set(['store.html','assets/store.js','assets/store.css','assets/menu-stall/fonts/stix.woff2','assets/menu-stall/fonts/nunito-light.woff2','assets/commerce-client.js','assets/store-catalog.mjs','assets/features/commerce.js','assets/store-tack.mjs','assets/tack-collection.mjs','assets/tack-collection-art.mjs','assets/premium-tack.mjs','assets/paid-tack-access.mjs','assets/grown-up-gate.mjs']);
 (async()=>{
   const {PRODUCTS}=await import('../server/catalog.mjs');
   const browser=await chromium.launch({headless:true,...(process.env.QA_BROWSER?{executablePath:process.env.QA_BROWSER}:{}),args:[ANGLE,'--ignore-gpu-blocklist']});
@@ -63,8 +63,8 @@ const files=new Set(['store.html','assets/store.js','assets/store.css','assets/m
       if(prefix!=='/')await page.screenshot({path:'/tmp/meadowlark-static-store-mobile.png',fullPage:true});
       await page.getByRole('tab',{name:'Tack · 127 pieces',exact:true}).click();
       const pictured=new Set();for(let i=0;i<11;i++){for(const id of await page.locator('[data-tack-piece]').evaluateAll(cards=>cards.map(c=>c.dataset.tackPiece)))pictured.add(id);if(await page.locator('#tack-next').isDisabled())break;await page.locator('#tack-next').click();}assert.equal(pictured.size,127);
-      assert.equal(await page.locator('a.back').getAttribute('href'),'ranch3d.html');
-      await page.locator('a.back').click();await page.waitForURL(base+'ranch3d.html');
+      assert.equal(await page.locator('a.brand').getAttribute('href'),'ranch3d.html');
+      await page.locator('a.brand').click();await page.waitForURL(base+'ranch3d.html');
       // Exercise the game feature without booting the 3D world. It must neither
       // schedule account refreshes nor register a focus refresh in preview mode.
       await page.goto(base+'fixture.html');

@@ -172,6 +172,14 @@ for(const m of [{id:'p6',n:'Ada'},{id:'p7',n:'Another Name'}]){assert.equal(shut
 const still=createSafeWire({id:()=>'p2',name:()=>'Luna',words,blocked:()=>false,now:()=>5});let heard=0;for(let i=0;i<50;i++)if(still.incoming(R+'chat',{id:'p1',n:'Bella',ph:1}))heard++;assert.ok(heard<=8,'At most eight lines in ten seconds');
 
 /* An older save: out of the public room for good, and nothing typed by others is kept. */
+/* What the shop sells and other riders are shown: every piece of horse wear, every pad and bridle, every ranch piece. The lists are told as the game tells them. */
+const {BOUTIQUE}=await import('../assets/boutique-catalog.mjs');const wearRows=BOUTIQUE.filter(i=>i.kind==='horse'),tacky=i=>i.slot==='pad'||i.slot==='bridle';
+words.add('horseWear',wearRows.map(i=>i.id));words.add('tack',wearRows.filter(i=>tacky(i)&&i.design).map(i=>i.id));words.add('decor',BOUTIQUE.filter(i=>i.kind==='decor').map(i=>i.id));
+let shown=0;for(const i of wearRows){const part=tacky(i)?'tc':'ac',s=sender.outgoing(R+'pos',{...LOOK,[part]:{[i.slot]:i.id}});assert.equal(reader.incoming(s.topic,JSON.parse(JSON.stringify(s.data)))[part]?.[i.slot],i.id,i.name+' is seen by other riders');shown++;}
+for(const i of BOUTIQUE.filter(i=>i.kind==='decor')){const s=sender.outgoing(R+'ranch/p1',{n:'Bella',pts:1,lk:0,rn:'Meadowlark Ranch',d:[[i.id,1,2,0]]}),d=reader.incoming(s.topic,JSON.parse(JSON.stringify(s.data)));assert.equal(d.d[0]?.[0],i.id,i.name+' stands on a ranch others visit');shown++;}
+/* the game's own steps before and after the gate must not cut an id short */
+const {readFileSync}=await import('node:fs'),social=readFileSync(new URL('../assets/features/social-play.js',import.meta.url),'utf8');for(const m of social.matchAll(/String\(x(?:\.t|\[0\]\|\|'')\)\.slice\(0,(\d+)\)/g))assert(+m[1]>=Math.max(...BOUTIQUE.map(i=>i.id.length)));
+assert(shown>60);console.log(shown+' shop pieces reach other riders.');
 const old={playerName:'Luna22',ranchName:'<b>Oak</b> Ranch',club:PUBLIC_ROOM,clubPriv:'mr-mine',pubWorld:true,pubChat:true,chatRoom:'world',friends:{'call 0600000000':true,Bella:true},
  clubMessages:{'mr-mine':[{n:'Bella',t:'snap me'},{n:'Bella',t:'Well done!'},{n:'Luna22',t:'my own words',mine:true}]},chatLog:[{n:'x',t:'http://example.com'}],clubNotice:{t:'call 0600000000',by:'Bella',at:3},horses:[{name:'Star <i>x</i>'}]};
 const now=tidySocialSave(JSON.parse(JSON.stringify(old)),'p3');
