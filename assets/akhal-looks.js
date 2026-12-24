@@ -104,5 +104,8 @@ export function markedCoat(THREE,base,look,scale){
  m.onBeforeCompile=function(shader,...rest){before?.call(m,shader,...rest);Object.assign(shader.uniforms,u);
   shader.vertexShader='varying vec3 akPlace;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nakPlace=position*${scale.toFixed(5)};`);
   shader.fragmentShader=PARS+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+PAINT);};
- m.customProgramCacheKey=()=>key+'|akhal-marks-1';m.userData=base.userData;m.needsUpdate=true;return m;
+ m.customProgramCacheKey=()=>key+'|akhal-marks-1';m.userData=base.userData;m.needsUpdate=true;
+ // On a dyed coat the sun shines in the colour of the coat, and softer than on deep black.
+ if(look.dye){const d=c(look.dye),top=Math.max(d.r,d.g,d.b,.02);m.roughness=Math.max(m.roughness,.60);m.specularIntensity*=.62;m.specularColor.multiply(new THREE.Color(.45+.55*d.r/top,.45+.55*d.g/top,.45+.55*d.b/top));}
+ return m;
 }

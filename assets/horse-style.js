@@ -18,6 +18,7 @@
    builder returns a handle with dispose(). The work is per rig, once; per frame it is one
    uniform write. */
 import {createCrestBraid,tuckMane} from './native-braid.mjs?v=repairs-1';
+import {jointNamed} from './horse-joints.mjs?v=akhal-4';
 export function createHorseStyle({THREE}){
  const _v=new THREE.Vector3(),_w=new THREE.Vector3(),_m=new THREE.Matrix4(),_m2=new THREE.Matrix4();
  const clean=n=>String(n||'').replace(/[.\s_]/g,'').toLowerCase();
@@ -135,6 +136,7 @@ export function createHorseStyle({THREE}){
  function hairMeshes(rig,mount){
   const out=[]; const seen=new Set();
   const add=(o,role)=>{ if(o&&o.isSkinnedMesh&&!seen.has(o)&&o!==rig.skin){seen.add(o);out.push({mesh:o,role});} };
+  if(rig.proudHair)add(rig.proudHair.mesh,null);
   const groom=rig.groom||rig.hair;
   if(groom){ for(const [k,role] of [['mane','mane'],['tail','tail']]){ const o=groom[k]; if(!o)continue; if(o.isSkinnedMesh)add(o,role); else if(o.traverse)o.traverse(c=>add(c,role)); } if(groom.feathers)groom.feathers.forEach?.(f=>add(f,'feather')); }
   let root=rig.scene||rig.skin; if(!rig.scene&&rig.skin){root=rig.skin;while(root.parent&&root.parent!==mount)root=root.parent;}
@@ -143,6 +145,7 @@ export function createHorseStyle({THREE}){
  }
  /* look = {maneLen, tailLen, fx:'ice'|null, fxMask:1|2|3} */
  function hair(rig,mount,look){
+  if(rig.proudHair){rig.proudHair.wear({mane:look.maneLen??1,tail:look.tailLen??1,fx:look.fx&&FX[look.fx]||null,mask:look.fxMask??3});return{meshes:[rig.proudHair.mesh],materials:[rig.proudHair.mesh.material]};}   // this hair knows its own roots
   const list=hairMeshes(rig,mount); if(!list.length)return null;
   if(rig.profile?.nativeRoster&&(look.maneLen??1)===1&&(look.tailLen??1)===1&&!look.fx&&list.every(({mesh})=>(Array.isArray(mesh.material)?mesh.material:[mesh.material]).every(m=>!m.userData.hairStyle)))return{meshes:list.map(x=>x.mesh),materials:[]};
   const mats=new Set();
@@ -183,7 +186,7 @@ export function createHorseStyle({THREE}){
   for(let i=0;i<rig.skin.geometry.attributes.position.count;i++){
    rig.skin.getVertexPosition(i,p);body.push(p.clone().applyMatrix4(rig.skin.matrixWorld).applyMatrix4(inverse));
   }
-  const bone=name=>bones.find(b=>b.name===name);
+  const bone=name=>jointNamed(bones,name);
   const point=b=>b.getWorldPosition(new THREE.Vector3()).applyMatrix4(inverse);
   const put=(b,p,q,mesh)=>{mesh.position.copy(p);if(q)mesh.quaternion.copy(q);scene.add(mesh);scene.updateWorldMatrix(true,true);b.attach(mesh);mesh.castShadow=true;mesh.userData.style=true;return mesh;};
   const radius=(a,b,t,width=.13)=>{
@@ -280,6 +283,7 @@ export function createHorseStyle({THREE}){
  /* kind: 'braid' | 'bands' | 'ribbons' | 'knot' | 'bow'; part: 'mane' | 'tail'; col: hex; hairCol: the horse's own mane */
  function decor(rig,mount,part,kind,col,hairCol){
   if(!rig||!rig.skin)return null;
+  if(rig.profile?.akhalBody)return rig.asMade(()=>nativeDecor(rig,part,kind,col,hairCol));
   if(rig.profile?.nativeRoster)return nativeDecor(rig,part,kind,col,hairCol);
   const g=group('decor:'+part+':'+kind); const handles=[];
   const beadM=mat(col||'#f2ece0',{roughness:.6}), ribM=mat(col||'#e8b4c8',{roughness:.5});
@@ -313,6 +317,7 @@ export function createHorseStyle({THREE}){
  /* def: {slot:'mask'|'legs'|'tail'|'blanket'|'neck'|'brow', col, col2?, glow?} */
  function accessory(def,rig,mount){
   if(!rig||!rig.skin)return null;
+  if(rig.profile?.akhalBody)return rig.asMade(()=>nativeAccessory(def,rig));
   if(rig.profile?.nativeRoster)return nativeAccessory(def,rig);
   const A=rig.profile?.anchors||{}; const handles=[]; const mats=[];
   const M=(c,o)=>{const m=mat(c,o);mats.push(m);return m;};

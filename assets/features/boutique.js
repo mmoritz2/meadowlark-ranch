@@ -38,10 +38,12 @@ export function install(G){
   for(const i of byKind('horse'))G.mastery.ACC.push({id:i.id,slot:i.slot,lbl:i.name,desc:i.desc,c:i.coins,col:i.col,col2:i.col2,boutique:true});
   /* what other riders may see goes through the gate by id (safe-wire.mjs), so the gate has to know these ids too */
   const words=G.net&&G.net.words;if(words){words.add('horseWear',byKind('horse').map(i=>i.id));words.add('tack',byKind('horse').filter(i=>TACKY(i.slot)&&i.design).map(i=>i.id));}
-  const accessory=HS.accessory;
-  HS.accessory=(def,rig,mount)=>{if(!def||!def.boutique)return accessory(def,rig,mount);if(TACKY(def.slot))return null;   // drawn by the game's own tack
-   try{return wear.horse(boutiqueItem(def.id),rig,mount,{hairMeshes:()=>HS.hairMeshes(rig,mount),prepare:HS.prepareGeometry});}
+  const accessory=HS.accessory,decor=HS.decor,hands=(rig,mount)=>({hairMeshes:()=>HS.hairMeshes(rig,mount),prepare:HS.prepareGeometry});
+  HS.accessory=(def,rig,mount)=>{if(!def||!def.boutique){if(def&&rig?.profile?.akhalBody)try{const own=wear.house(def,rig,mount,hands(rig,mount));if(own)return own;}catch(e){console.warn('horse wear',def.slot,e);}return accessory(def,rig,mount);}if(TACKY(def.slot))return null;   // drawn by the game's own tack
+   try{return wear.horse(boutiqueItem(def.id),rig,mount,hands(rig,mount));}
    catch(e){console.warn('boutique horse wear',def.id,e);return null;}};
+  // plaits, bands, bows and knots of the grooming table, on the proud body
+  HS.decor=(rig,mount,part,kind,col,hairCol)=>{if(rig?.profile?.akhalBody)try{const own=wear.hairdo(part,kind,col,rig,mount,hands(rig,mount));if(own!==undefined)return own;}catch(e){console.warn('horse hairdo',part,kind,e);}return decor(rig,mount,part,kind,col,hairCol);};
  }
 
  /* a pad or bridle from this shelf is worn over whatever the saddle room put on. It remembers which piece

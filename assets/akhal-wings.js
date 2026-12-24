@@ -32,6 +32,8 @@ export function createAkhalWings({THREE,inst,at,tone=null,born=false,places=[]})
  // Horn and wings are measured on the standing horse, whatever he is doing when he gets them.
  const rest=bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]);
  const standing=make=>{const now=bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]),put=all=>{bones.forEach((b,i)=>{b.position.copy(all[i][0]);b.quaternion.copy(all[i][1]);b.scale.copy(all[i][2]);});inst.scene.updateMatrixWorld(true);};put(rest);try{return make();}finally{put(now);}};
+ /** Does something while he stands as he was made: what he is to wear is measured so, whatever he is doing just then. */
+ inst.asMade=standing;
  let on=null,key=null;
  const drawIn=pair=>{for(const wing of pair||[]){const open=Math.min(1,Math.max(0,(wing.userData.last?.[0]??0)/.55)),k=open*open*(3-2*open);wing.scale.z=SHUT.short+(1-SHUT.short)*k;}};
  /** `want`: null, or {over:{wings,horn,dragon,theme}, flags, name, tone, neutral, ember}: what of the game's magic he wears. */

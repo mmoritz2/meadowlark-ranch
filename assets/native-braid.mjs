@@ -6,6 +6,7 @@
 
    Each is one mesh, skinned to the same bones as the skin under it, so it bends with every nod and
    never slides on the coat. The path is measured on the real skin of that body. */
+import {jointNamed} from './horse-joints.mjs?v=akhal-4';
 const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 let streaks=null;
 function hairLines(THREE){
@@ -18,7 +19,7 @@ function hairLines(THREE){
 function bodyFrame(THREE,rig){
  const skin=rig?.skin,skel=skin?.skeleton,scene=rig?.scene;if(!THREE||!skin?.isSkinnedMesh||!skel||!scene||!skin.parent)return null;
  scene.updateWorldMatrix(true,true);skel.update();const inverse=scene.matrixWorld.clone().invert();
- return {skin,skel,scene,inverse,toActor:inverse.clone().multiply(skin.matrixWorld),g:skin.geometry.attributes,at:b=>b.getWorldPosition(new THREE.Vector3()).applyMatrix4(inverse),bone:n=>skel.bones.find(b=>b.name===n)};
+ return {skin,skel,scene,inverse,toActor:inverse.clone().multiply(skin.matrixWorld),g:skin.geometry.attributes,at:b=>b.getWorldPosition(new THREE.Vector3()).applyMatrix4(inverse),bone:n=>jointNamed(skel.bones,n)};
 }
 function influences(g,i){const all=[];for(let c=0;c<4;c++){const w=g.skinWeight.getComponent(i,c);if(w>0)all.push([g.skinIndex.getComponent(i,c),w]);}return all;}
 /* path: [{p,i,up}] on the skin, in the actor's own frame; i is the vertex whose bones carry that spot */
@@ -87,6 +88,7 @@ export function createCrestBraid({THREE,rig,hair='#4a3a2c',tie='#f2ece0'}={}){
 /* The mane that is woven into the braid no longer hangs down the neck: its locks are left out of the
    picture, the forelock and the tail stay. Gives back the way to let it down again. */
 export function tuckMane({THREE,rig}={}){
+ const own=rig?.proudHair;if(own){own.tuck('mane',true);return()=>own.tuck('mane',false);}
  const count=rig?.profile?.hairVertexCount;let mesh=null;
  if(count)rig.scene?.traverse(o=>{if(o.isSkinnedMesh&&o!==rig.skin&&o.geometry?.attributes.position.count===count)mesh=o;});
  const full=mesh?.geometry,ix=full?.index?.array;if(!ix)return()=>{};
