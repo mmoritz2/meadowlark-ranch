@@ -343,13 +343,13 @@ export function install(G){
     if(m.pipOf){const src=$(m.pipOf)?.querySelector('.pip,.badge');const txt=src?.textContent.trim()||'';let pip=b.querySelector('.pip');
      if(txt&&txt!=='0'){if(!pip){pip=document.createElement('span');pip.className='pip';b.appendChild(pip);}if(pip.textContent!==txt)pip.textContent=txt;}else if(pip)pip.remove();}
    });
-   let n=50;
+   let n=50;   // what other packages add comes last, under From the saddle; the flying school belongs out on the ranch
    for(const b of [...tiles.children]){
     if(b.tagName!=='BUTTON'||b.dataset.semMain)continue;
     if(HANDLED.has(b.id)){b.classList.add('sem-util-tile');b.setAttribute('aria-hidden','true');b.tabIndex=-1;continue;}
     if(!b.dataset.semT){const title=(b.dataset.mkLabel||b.getAttribute('aria-label')||b.title||b.textContent||'More').replace(/\p{Extended_Pictographic}|️/gu,'').trim().split(/[—(,·]/)[0].trim();
      const name=b.id==='rideModeBtn'?'Saddled or bareback':title;b.dataset.semT=name;b.dataset.semS='More ranch options';content(b,'collection',name,'More ranch options');}
-    place(b,5,n++,!search||(b.dataset.semT+' '+b.dataset.semS).toLowerCase().includes(search));
+    place(b,b.id==='airSchoolBtn'?1:5,n++,!search||(b.dataset.semT+' '+b.dataset.semS).toLowerCase().includes(search));
    }
    heads.forEach((h,i)=>h.hidden=!seen[i]);
    empty.hidden=!!count;
