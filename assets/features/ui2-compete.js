@@ -424,7 +424,7 @@ export function install(G){
 
     const end=el('div','c2-qEnd');
     if(btn){btn.textContent='Claim';end.appendChild(btn);}
-    else end.appendChild(el('span','c2-state'+(done?' done':''),done?'✅ Claimed':full?'Complete':'Active'));
+    else end.appendChild(el('span','c2-state'+(done?' done':''),done?'✅ Claimed':full?'Complete':row.dataset.later||'Active'));   // data-later: a row that is not open yet says so
 
     row.textContent='';
     row.className='qrow c2-q '+(ready?'st-ready':done?'st-done':full?'st-full':'st-open');

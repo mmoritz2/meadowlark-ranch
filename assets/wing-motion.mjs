@@ -5,13 +5,14 @@
  * and then a long glide; a descent is all glide; the last metres down are a flare. On the ground the wings are held
  * high and full and are never quite still: they ride on the breath, are shaken out and settled again, and open half
  * way when somebody the horse likes comes near. */
+import {airBeat} from './air-tricks.mjs?v=air-tricks-2';
 const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,ease=(v,to,rate,dt)=>v+(to-v)*(1-Math.exp(-rate*dt)),bell=(t,up,hold,down)=>{const s=x=>{x=clamp(x);return x*x*(3-2*x);};return s(t/up)*(1-s((t-up-hold)/down));};
 export const WING_PACE=Object.freeze({cruiseHz:.58,climbHz:.86,openS:.62,foldS:1.55,greetS:3.6,yieldS:.95});
 
 export function createWingMotion({seed=.5}={}){
  let r=Math.floor(seed*2147483646)+1;const rnd=()=>{r=r*48271%2147483647;return r/2147483647;};
- const m={open:0,beat:0,ride:0,run:0,show:0,amp:0,glide:0,flare:0,breath:0,bob:0,ruffle:0,wave:0,bank:0,speed:0,snug:0,room:1};
- let time=rnd()*20,air=0,ground=9,altitude=null,rise=0,strokes=4,rest=0,act=null,landedFrom=false,next=3+rnd()*6,greeted=-60,held=false,phase=.98,effort=.6;
+ const m={open:0,beat:0,ride:0,run:0,show:0,amp:0,glide:0,flare:0,breath:0,bob:0,ruffle:0,wave:0,bank:0,speed:0,snug:0,room:1,furl:0,early:0};
+ let time=rnd()*20,air=0,ground=9,altitude=null,rise=0,strokes=4,rest=0,act=null,landedFrom=false,next=3+rnd()*6,greeted=-60,held=false,phase=.98,effort=.6,from=null,swing=0,braked=false;
  const begin=(name,length,size=1)=>{act={name,t:0,length,size,from:m.show};};
  function update(dt,s={}){
   dt=clamp(Number(dt)||0,0,.1);time+=dt;
@@ -35,10 +36,16 @@ export function createWingMotion({seed=.5}={}){
   }else if(flying&&!descending)strokes=Math.max(strokes,1);
   const beating=!flying||landing||!descending&&strokes>0;
   const hz=!flying?(held?.16:.5):landing?WING_PACE.climbHz*1.12:WING_PACE.cruiseHz+(WING_PACE.climbHz-WING_PACE.cruiseHz)*effort;
-  if(beating||m.amp>.04){const before=phase;phase+=dt*hz;if(phase>=1){phase%=1;if(flying&&before<1){strokes--;if(strokes<=0)rest=3.4+rnd()*3.2;}}}
-  m.beat=phase;
-  m.amp=ease(m.amp,beating?(landing?.55:held&&!flying?.10:.72+.34*effort):0,beating?3.4:2.0,dt);
-  m.glide=ease(m.glide,flying&&!beating?1:0,1.7,dt);m.flare=ease(m.flare,landing?1:0,2.8,dt);
+  if(beating||swing>.04){const before=phase;phase+=dt*hz;if(phase>=1){phase%=1;if(flying&&before<1){strokes--;if(strokes<=0)rest=3.4+rnd()*3.2;}}}
+  // A trick or a dive (air-tricks.mjs): one strong stroke, the wings are drawn in, and they come out high and take the air with
+  // another. Shut they do not beat. A dive ends with the wings set wide against the air and a deep stroke or two.
+  const stunt=flying&&s.air?.active?s.air:null,trick=!!stunt?.type;
+  if(trick){if(from===null)from=phase;phase=airBeat(from,stunt);strokes=Math.max(strokes,3);rest=0;}else from=null;
+  if(stunt&&stunt.brake>.2){if(!braked&&!trick&&swing<.3)phase=.93;braked=true;if(!trick)strokes=Math.max(strokes,2);}else braked=false;
+  m.beat=phase;const fold=stunt?stunt.tuck:0,most=trick?.90+.16*stunt.take:beating?(landing?.55:held&&!flying?.10:.72+.34*effort):0;
+  swing=ease(swing,most,trick?9:beating?3.4:2.0,dt);{const x=clamp(fold/.8);m.amp=swing*(1-x*x*(3-2*x));}
+  m.furl=fold;m.early=stunt?stunt.tuckR-stunt.tuckL:0;
+  m.glide=ease(m.glide,flying&&!beating&&!trick?1:0,trick?6:1.7,dt);m.flare=Math.max(ease(m.flare,landing?1:0,2.8,dt),stunt?.85*Math.max(stunt.brake,.55*stunt.catchIt):0);
   // -- on the ground
   const standing=!aloft&&mps<.35&&!held;
   m.run=ease(m.run,aloft?0:clamp((mps-3.2)/5.5),2.6,dt);

@@ -1,4 +1,5 @@
 import {enableOpaqueFoliageCoverage,patchFoliageCoverage} from './tree-impostors.js?v=opaque-foliage-1';
+import {patchSeeThrough} from './see-through.mjs?v=see-through-1';
 
 export const OASIS=Object.freeze({x:-200,z:158,r:7,level:3.85});
 const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
@@ -38,7 +39,7 @@ export function createOasisPalms({THREE,groundH,x,z,radius,loadTextures=true,loa
    const src=mesh.material,leaf=src.alphaTest>0;
    const mat=new THREE.MeshStandardMaterial({name:leaf?'Oasis | attributed palm fronds':'Oasis | attributed palm bark',map:src.map,color:leaf?'#b5c49c':'#cbb99e',alphaTest:src.alphaTest,side:THREE.DoubleSide,roughness:leaf?.86:.96,metalness:0,envMapIntensity:leaf?.6:.7});
    if(mat.map)mat.map.anisotropy=4;
-   if(leaf){enableOpaqueFoliageCoverage(THREE,mat);mat.onBeforeCompile=(sh,renderer)=>patchFoliageCoverage(sh,renderer);mat.customProgramCacheKey=()=> 'oasis-leaves-opaque-1';}
+   if(leaf){enableOpaqueFoliageCoverage(THREE,mat);mat.onBeforeCompile=(sh,renderer)=>{patchSeeThrough(sh,{corners:8,grain:22});patchFoliageCoverage(sh,renderer);};mat.customProgramCacheKey=()=> 'oasis-leaves-opaque-see-through-1';}
    const inst=new THREE.InstancedMesh(geo,mat,state.palms.length);inst.name=leaf?'Oasis | palm fronds':'Oasis | palm trunks';inst.castShadow=true;inst.receiveShadow=true;
    state.palms.forEach((p,k)=>{pos.set(p.x-x,groundH(p.x,p.z)-groundH(x,z)-.045,p.z-z);q.setFromAxisAngle(new THREE.Vector3(0,1,0),k*2.39996);scale.setScalar(p.height);matrix.compose(pos,q,scale);inst.setMatrixAt(k,matrix);});
    inst.instanceMatrix.needsUpdate=true;inst.computeBoundingBox();inst.computeBoundingSphere();pieces.push(inst);triangles+=(geo.index?geo.index.count:geo.attributes.position.count)/3*state.palms.length;

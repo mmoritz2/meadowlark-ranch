@@ -40,6 +40,7 @@ import {applyPastoralGrassMesh} from '../pastoral-cover.mjs?v=pastoral-cover-1-c
 import {oasisContainsWater} from '../oasis-art.js?v=living-oasis-1';
 import {createDesertArt} from '../desert-art.js?v=botanical-desert-1';
 import {getFoliageTexture} from '../world-art.js?v=world-cinematic-1';
+import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from '../see-through.mjs?v=see-through-1';
 export const id='world-flora';
 export function install(G){
  const {THREE,scene}=G, W=G.world, T=G.tables;
@@ -290,8 +291,9 @@ vFloraD=distance((modelMatrix*_fp).xyz,uCam);
    sh.fragmentShader=sh.fragmentShader
     .replace('#include <common>','#include <common>\nvarying float vFloraD;')
     .replace('#include <alphatest_fragment>','diffuseColor.a*=smoothstep(0.85,2.9,vFloraD);\n\t#include <alphatest_fragment>');
+   patchSeeThrough(sh,{grain:11});
   };
-  mat.customProgramCacheKey=()=>'flora:'+tag+':fade';
+  mat.customProgramCacheKey=()=>'flora:'+tag+':fade:see-through-1';
   return mat;};
  const leafMat=(map,tag,sway,at,duck)=>nearFade(windy(Object.assign(new THREE.MeshStandardMaterial({map,side:THREE.DoubleSide,
    roughness:1,vertexColors:true,alphaTest:at||0.34,alphaToCoverage:true}),{envMapIntensity:0.72}),sway,tag,duck),tag);
@@ -317,6 +319,7 @@ vFloraD=distance((modelMatrix*_fp).xyz,uCam);
   tuft  :coverMat(tuftTex,'tuft',0.070,0.34),
   petal :coverMat(petalTex,'petal',0.045,0.40),
  };
+ seeThroughMaterial(M.bark,patchSeeThroughWood);
  F.mats=M;
 
  /* ================= 4. two primitives, and every plant made of them ================= */

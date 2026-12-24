@@ -4,20 +4,16 @@
    checks the set bonus, finds a stray on the bounty board, settles her, leads her to the post
    and takes the money, and watches the wild coats swap over when the season turns.
 
-   There is no ?season= override and one cannot be added without an inline edit (seasonNow is a
-   module-scope function declaration consulted at ten inline call sites), so the season is chosen
-   by freezing Date.now in an init script before the page loads. SEASON_EPOCH is 2026-01-05 and a
-   season is 28 days, so season n starts at EPOCH + n*28 days and SEASONS[n%4] is
-   bloom / sun / ember / frost.
+   The season is chosen by freezing Date.now in an init script before the page loads: it follows
+   the real date (assets/season-calendar.mjs).
 
    Usage:  QA_URL=http://127.0.0.1:8512 NODE_PATH=$(npm root -g) node tools/qa-season-hunts.cjs
    Server: python3 qa/serve-fallback.py <worktree> <main clone> 8512 */
 const {chromium}=require('playwright');
 const QA=require('./qa-platform.cjs');   // the backend comes from the platform, never baked in
 const base=(process.env.QA_URL||'http://127.0.0.1:8512').replace(/\/$/,'');
-const EPOCH=Date.UTC(2026,0,5), DAY=864e5;
-const seasonAt=(n,day)=>EPOCH+n*28*DAY+((day||10)-1)*DAY+3600e3;
-const SEASONS={bloom:12,sun:13,ember:14,frost:15};          // n%4 === 0,1,2,3
+const SEASONS={bloom:[2027,3,10],sun:[2027,6,10],ember:[2027,9,10],frost:[2027,11,10]};   // April, July, October, December
+const seasonAt=d=>new Date(d[0],d[1],d[2],10).getTime();
 const checks=[];
 function check(name,ok,detail){checks.push({name,ok:!!ok,detail});console.log((ok?'PASS ':'FAIL ')+name+(detail!==undefined?' — '+JSON.stringify(detail):''));}
 const t0=Date.now();
@@ -32,7 +28,7 @@ async function open(season,errors){
  page.on('pageerror',e=>errors.push(season+' PAGEERROR '+e.message));
  page.on('console',m=>{if(m.type()==='error')errors.push(season+' '+m.text());});
  page.on('dialog',d=>{d.dismiss().catch(()=>{});});
- await page.addInitScript(t=>{Date.now=()=>t;},seasonAt(SEASONS[season],10));
+ await page.addInitScript(t=>{Date.now=()=>t;},seasonAt(SEASONS[season]));
  await page.goto(base+'/ranch3d.html?qa=season-hunts&fresh='+Date.now(),{waitUntil:'load',timeout:120000});
  await page.waitForFunction(READY,null,{timeout:150000,polling:250});
  /* Every region open: world.js's soft boundary carries you back out of a locked region within a
@@ -56,7 +52,7 @@ const wallet=page=>page.evaluate(()=>{const s=window.__features.save.fresh();ret
   const G=window.__features,W=G.world,P=G.hunts;
   return {installed:G.installed.indexOf('season-hunts')>=0,errors:G.errors,hasHunts:!!P,
    season:G.time.seasonNow().def.id,live:P.live(),seed:P.seedOf('egg'),
-   expectSeed:'egg|'+G.time.seasonNow().key+'|'+G.time.isoWeekKey(),
+   expectSeed:'egg|'+G.time.isoWeekKey(),
    board:W.things.filter(t=>t.kind==='bountyboard').length,
    huntPins:W.mapMarkers.filter(m=>m.kind==='hunt').length,
    miniSparks:W.miniMarkers.filter(m=>m.col==='#f2a0c8').length};
@@ -65,7 +61,7 @@ const wallet=page=>page.evaluate(()=>{const s=window.__features.save.fresh();ret
  check('G.hunts is exported',boot.hasHunts);
  check('stubbed clock lands in the bloom season',boot.season==='bloom',boot.season);
  check('only the bloom hunt is live',boot.live.length===1&&boot.live[0]==='egg',boot.live);
- check('the week seed is season+ISO week',boot.seed===boot.expectSeed,[boot.seed,boot.expectSeed]);
+ check('the week seed is the hunt and the ISO week',boot.seed===boot.expectSeed,[boot.seed,boot.expectSeed]);
 
  const eggs=await page.evaluate(()=>{
   const G=window.__features,W=G.world,items=G.hunts.items('egg');

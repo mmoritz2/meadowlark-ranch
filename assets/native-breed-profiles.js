@@ -1,5 +1,5 @@
 import {NATIVE_COMPLETE_GAITS} from './native-complete-gaits.js?v=complete-gaits-2';
-import {HORSE_SHAPED_DRAGONS_ON,DRAGON_HORSE_KEYS} from './dragon-horse-switch.js?v=dragon-horse-5';
+import {HORSE_SHAPED_DRAGONS_ON,DRAGON_HORSE_KEYS} from './dragon-horse-switch.js?v=dragon-horse-8';
 // Explicit opt-in native assets. Existing breed IDs and fantasy aliases stay separate.
 const horseCredit={artist:'WildMesh 3D',sourceUrl:'https://sketchfab.com/3d-models/horse-realistic-3d-model-demo-free-65d6a70a6721495f938c93e80a5998e4',license:'CC BY-NC 4.0',licenseUrl:'https://creativecommons.org/licenses/by-nc/4.0/'};
 const common={nativeBreed:true,artistBreed:false,hero:false,fitScale:1,fitY:0,displayScale:1,nativeSupportsJump:false,nativeSupportsGallop:false,family:'native'};

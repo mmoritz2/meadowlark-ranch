@@ -1,5 +1,6 @@
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {enableOpaqueFoliageCoverage,patchFoliageCoverage} from './tree-impostors.js?v=opaque-foliage-1';
+import {patchSeeThrough} from './see-through.mjs?v=see-through-1';
 
 const random=initial=>{let seed=initial;return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};};
 
@@ -75,11 +76,11 @@ export async function installVillageEvergreens(G,trees,wind){
    transformed.x+=sin(cypressWind*.65+position.y*.7)*crownBend*.045;
    transformed.z+=sin(cypressWind*.51+position.y)*crownBend*.035;`);
  };
- foliage.onBeforeCompile=(shader,renderer)=>{deform(shader);patchFoliageCoverage(shader,renderer);
+ foliage.onBeforeCompile=(shader,renderer)=>{deform(shader);patchSeeThrough(shader,{corners:9,grain:8});patchFoliageCoverage(shader,renderer);
   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    normal=normalize(mix(normal,mat3(viewMatrix)*vec3(0.0,1.0,0.0),.28));`);
  };
- foliage.customProgramCacheKey=()=> 'village-cypress-1';
+ foliage.customProgramCacheKey=()=> 'village-cypress-see-through-1';
  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:texture,alphaTest:foliage.alphaTest,side:T.DoubleSide});
  depth.onBeforeCompile=deform;depth.customProgramCacheKey=()=> 'village-cypress-depth-1';
  const geos=cypressGeometry(T),wood=new T.MeshStandardMaterial({color:'#6d6251',roughness:1}),root=new T.Group();root.name='Cottonwood | columnar evergreens';
