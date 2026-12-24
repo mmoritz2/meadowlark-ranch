@@ -4,6 +4,7 @@ import {PLACES as P,STALL,inStall,onLine,along} from './foal-tale-places.mjs?v=f
 import {WORDS as W,NAMES} from './foal-tale-words.mjs?v=foal-tale-1';
 import {view,from,headOf,pair,meAt,herAt,shoulder,eyes,face,run,duo,behind} from './foal-tale-shots.mjs?v=foal-tale-1';
 import {SCARVES} from './foal-tale-rules.mjs?v=foal-tale-1';
+import {createPatience} from './foal-tale-lead.mjs?v=foal-tale-1';
 const TURN=STALL.turn,LIGHT={dusk:.79,dawn:.165,morning:.205,day:.40,gold:.735,night:.93};
 const at=(C,p,up=0)=>({x:p.x,y:C.ground(p.x,p.z)+up,z:p.z}),toward=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
 /* She is put in her place and shown, whole and ready. */
@@ -119,7 +120,7 @@ export const SCENES_A={
     await C.until(()=>{const d=C.distance(P.heron,C.me);if(d<13&&!told){told=1;C.say(W.home.behind);}return d<6.2;});
     // it goes up with a great clap of wings
     bird.userData.go();C.sound.birds();C.way(null);C.cam.to(behind(C),1.1);C.api.life.lead(false);f.stop();f.cancel();f.mood({fear:1});f.act('startle');await C.wait(1.6);f.act('hide');C.say(W.home.between);
-    const b=()=>{const h=toward(f.pos,P.heron);return {x:f.pos.x+Math.sin(h)*1.25,z:f.pos.z+Math.cos(h)*1.25};};let calm=0,t=0;await C.until(dt=>{const q=b(),d=C.distance(q,C.me);C.way(q);t+=dt;calm=d<1.7&&C.me.speed<1?calm+dt:0;return calm>1.6||t>24&&d<5;});
+    const b=()=>{const h=toward(f.pos,P.heron);return {x:f.pos.x+Math.sin(h)*1.25,z:f.pos.z+Math.cos(h)*1.25};};let calm=0,t=0;await C.until(dt=>{const q=b(),d=C.distance(q,C.me);C.way(q);t+=dt;calm=d<1.7&&C.me.speed<1?calm+dt:0;return calm>1.6||t>24&&d<5||t>50&&d<14;});
     C.way(null);C.moving(false);C.me.face(f.pos.x,f.pos.z);C.cam.to(pair(C,meAt(C),herAt(C),{back:3.1,up:.95,look:.6,fov:40}),1.5);C.hush();await C.wait(1.4);f.mood({fear:.35});f.look(C.head(),1);C.sound.breathOut();f.act('rise');await C.wait(5.4);f.mood({fear:.1,joy:.2});C.flag({at:{x:50.4,z:18.8}});
    },
    async washing(C){
@@ -129,14 +130,14 @@ export const SCENES_A={
     await C.until(dt=>{k-=dt;if(k<0){k=2.6;line.userData.crack();C.sound.cloth(.11);}return C.distance(spot,C.me)<1.25;});
     C.way(null);C.moving(false);C.me.face(toward(w,spot));C.say(W.home.arms);
     // she goes by behind you, close, and looks at your sleeves. And then one wing, as wide as a hand.
-    const past=[{x:spot.x+1.25,z:spot.z+1.15},{x:spot.x-.15,z:spot.z+1.05},{x:spot.x-2.3,z:spot.z-.4}];C.cam.to(view(()=>({x:spot.x+1.2,y:C.ground(spot.x,spot.z)+1.35,z:spot.z+4.3}),()=>({x:spot.x-.1,y:C.ground(spot.x,spot.z)+.95,z:spot.z+.3}),42),1.7);let leg=0,shown=false;C.hands.listen(true);C.ui.ask('arms','hold');
+    const past=[{x:spot.x+1.25,z:spot.z+1.15},{x:spot.x-.15,z:spot.z+1.05},{x:spot.x-2.3,z:spot.z-.4}];C.cam.to(view(()=>({x:spot.x+1.2,y:C.ground(spot.x,spot.z)+1.35,z:spot.z+4.3}),()=>({x:spot.x-.1,y:C.ground(spot.x,spot.z)+.95,z:spot.z+.3}),42),1.7);let leg=0,shown=false;const slow=createPatience(),there=dt=>f.arrived||leg>0&&slow.on(C.distance(f,past[leg-1]),past[leg-1],'',dt)>4;/* nothing on her way may hold her for good */if(C.distance()>7||C.herWay.corner(f.pos,past[0],1,.96)?.none)await C.dark(()=>{C.put(f,past[0].x+.9,past[0].z+.6,-1.9);f.act('bracedStand');});C.hands.listen(true);C.ui.ask('arms','hold');
     await C.until(dt=>{const h=C.hands.hold;C.hands.want('arms',h?1:0);k-=dt;if(k<0){k=3;line.userData.crack();C.sound.cloth(.09);}
-     if(h&&C.hands.arms>.55){if(f.acting==='bracedStand'){f.release();f.mood({fear:.6});}else if(!f.acting){if(f.arrived&&leg<past.length){f.walk({...past[leg],speed:1.05});leg++;}}if(leg===2&&!shown){f.look({x:C.me.x,y:C.me.y+1.35,z:C.me.z},1);}if(leg===3&&!shown){shown=true;f.wings({open:.3,side:1});}}else if(!h&&f.speed>.2&&leg<3){f.stop();if(leg>0)leg--;}
-     return leg>=3&&f.arrived;});C.ui.ask(null);C.hands.listen(false);
+     if(h&&C.hands.arms>.55){if(f.acting==='bracedStand'){f.release();f.mood({fear:.6});}else if(!f.acting){if(there(dt)&&leg<past.length){f.walk({...past[leg],speed:1.05});leg++;}}if(leg===2&&!shown){f.look({x:C.me.x,y:C.me.y+1.35,z:C.me.z},1);}if(leg===3&&!shown){shown=true;f.wings({open:.3,side:1});}}else if(!h&&f.speed>.2&&leg<3){f.stop();if(leg>0)leg--;}
+     return leg>=3&&there(0);});C.ui.ask(null);C.hands.listen(false);
     C.hush();/* from a little above, so that the wing is seen from its broad side */C.cam.to(view(()=>from({x:f.pos.x,y:f.pos.y,z:f.pos.z},f.heading,1.75,.95,1.72),()=>from({x:f.pos.x,y:f.pos.y,z:f.pos.z},f.heading,.02,.2,.66),36),1.2);f.wings({open:.8,side:1});C.say(W.home.saw);await C.wait(2.3);f.wings({open:0});C.sound.down();f.look(C.head(),1);await C.wait(.9);f.wings(null);C.hands.want('arms',0);f.mood({fear:.1,joy:.35});line.userData.wind(.3);await C.wait(1.2);C.flag({at:{x:P.past.x,z:P.past.z}});
    },
    async door(C){
-    const f=C.foal;C.cam.free(1.4);C.sky.hold(LIGHT.gold,24);C.say(W.home.on,6);C.moving(true);lead(C,{pace:1.3});for(const p of P.way.slice(9,15)){C.way(p,pathLength(P.way)-onLine(P.way,p.x,p.z).s+dist2(P.way.at(-1),P.door));await C.until(()=>C.distance(p,C.me)<2.2||!C.corner&&onLine(P.way,C.me.x,C.me.z).s>onLine(P.way,p.x,p.z).s||C.distance(P.door,C.me)<4.5);}C.way(P.door);await C.until(()=>C.distance(P.door,C.me)<1.9);
+    const f=C.foal;C.cam.free(1.4);C.sky.hold(LIGHT.gold,24);C.say(W.home.on,6);C.moving(true);lead(C,{pace:1.3});for(const p of P.way.slice(9,15)){C.way(p,pathLength(P.way)-onLine(P.way,p.x,p.z).s+dist2(P.way.at(-1),P.door));await C.until(()=>C.distance(p,C.me)<2.2||!C.corner&&onLine(P.way,C.me.x,C.me.z).s>onLine(P.way,p.x,p.z).s||C.distance(P.door,C.me)<4.5);}/* the feather stays until she stands before the door: it is round the corner of the little hut */C.way(P.door,.1);let slow=0;await C.until(dt=>{const d=C.distance(P.door,C.me);if(d<8&&(slow+=dt)>9){slow=-9;C.say(W.home.on,5);}return d<1.9;});
     C.way(null);C.api.life.lead(false);C.moving(false);const s=P.home;f.walk({x:s.x,z:s.z,heading:toward(s,P.stall),speed:1.1});C.me.face(P.stall.x,P.stall.z);C.cam.to(view(()=>({...inStall(2.9,6.4),y:1.75}),()=>({...inStall(-.1,1.2),y:.95}),44),1.8);await C.until(()=>f.arrived,6);f.mood({fear:.7});f.act('bracedStand');C.say(W.home.door);await C.wait(3.2);
    },
    async straw(C){

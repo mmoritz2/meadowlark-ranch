@@ -4,7 +4,7 @@
  * A scene is a list of steps, each a small async function that waits on frames, never on a clock. Whenever the player
  * leaves, every wait ends with Left, the scene falls away, and the tale stands at the last finished step. */
 import {TALE,DONE,CHAPTERS,chapterOf,bodyAt,notchesAt,nextStep,sanitizeTale,taleBegin,adoptTale,adopted} from './foal-tale-rules.mjs?v=foal-tale-1';
-import {PLACES,STARTS,inValley,dist,STALL,stallFloor} from './foal-tale-places.mjs?v=foal-tale-1';
+import {PLACES,STARTS,inValley,dist,STALL,stallFloor,HUT} from './foal-tale-places.mjs?v=foal-tale-1';
 import {WORDS,CARD,VERBS,NAMES} from './foal-tale-words.mjs?v=foal-tale-1';
 import {createTaleHands} from './tale-hands.mjs?v=foal-tale-1';
 import {createTaleUI} from './foal-tale-ui.mjs?v=foal-tale-1';
@@ -31,15 +31,17 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
  const land=(x,z)=>{const h=W.groundH(x,z);return Number.isFinite(h)?h:0;},ground=(x,z)=>{const up=stallFloor(x,z);return up>.1?land(STALL.x,STALL.z)+up:land(x,z)+up;};
  /* She and the small things of the tale know the boards of the old stall, and while its door is open for a scene its walls
   * do not hold her. Everybody else keeps the ranch as it is. */
- const inside=(x,z)=>!!stallWall&&Math.hypot(x-STALL.x,z-STALL.z)<3.3,solid=W.solidWorld,mine=Object.create(W,{groundH:{value:ground},solidWorld:{value:solid?{resolve:(p,o)=>inside(p.x,p.z)?0:solid.resolve(p,o)}:null}}),own=Object.create(G,{world:{value:mine}});
+ const inside=(x,z)=>!!stallWall&&Math.hypot(x-STALL.x,z-STALL.z)<3.3,solid=W.solidWorld,mine=Object.create(W,{groundH:{value:ground},walls:{get:()=>life?.leading?lines():W.walls},solidWorld:{value:solid?{resolve:(p,o)=>inside(p.x,p.z)?0:solid.resolve(p,o)}:null}}),own=Object.create(G,{world:{value:mine}});
  const hands=createTaleHands(G),ui=createTaleUI(G,{hands,art}),sound=createTaleSound(G),props=createTaleProps(own);
- const waits=new Set(),people=new Map();let stallWall=null,stallDoor=null,run=null,foal=null,mother=null,herd=null,clock=0,paused=false,asked=null,declined=null,busy=false,locked=false,lastPos=null,wayTo=null,wayOn=0,walkFrom=null,trouble='';
+ const waits=new Set(),people=new Map();let stallWall=null,stallDoor=null,run=null,foal=null,mother=null,herd=null,clock=0,paused=false,asked=null,declined=null,busy=false,locked=false,lastPos=null,wayTo=null,wayOn=0,walkFrom=null,trouble='',life=null;
  const water=(x,z)=>{try{return G.onFoot?.waterAt?.(x,z)||W.loonLake?.waterAt?.(x,z)||null;}catch(e){return null;}},floor=(x,z)=>Math.max(ground(x,z),water(x,z)?.surface??-1e9);
  // ---- the way round fences, posts, houses and deep water, for the feather
  const spot=V(),shut=(x,z)=>{if((water(x,z)?.depth||0)>.7)return true;const g=ground(x,z);spot.set(x,g,z);try{return !!(solid&&!inside(x,z)&&solid.resolve(spot,{bottom:g+.22,top:g+1.75,radius:.36})>0);}catch(e){return false;}};
- const round={walls:()=>W.walls,posts:()=>(W.colliders||[]).filter(c=>!c.precise&&!c.climb&&!c.terrainCliff),shut},trail=createPathSense(round);let corner=null;
+ /* While the old stall is open for a scene it is no round thing any more: whoever walks to its door goes round its walls. */
+ let hutted=null,hutFor=null;const lines=()=>{const w=W.walls||[];if(!stallWall)return w;if(hutFor!==w||hutted.length!==w.length+HUT.length){hutFor=w;hutted=[...w,...HUT];}return hutted;};
+ const round={walls:lines,posts:()=>(W.colliders||[]).filter(c=>!c.precise&&!c.climb&&!c.terrainCliff),shut},trail=createPathSense(round);let corner=null;
  // the little one finds her own way round the same things
- const herWay=createLead({sense:createPathSense(round),walls:()=>W.walls||[],shut});
+ const herWay=createLead({...round,sense:createPathSense(round)});
  // ---- and the reeds that would stand before a face
  const sight=createClearSight({THREE,scene:G.scene,beds:()=>['reeds','reedBed'].map(k=>props.get(k)?.userData.bed).filter(Boolean)});let veil=false;
  const inFrame=(p,eye,look,tan)=>{const dx=p.x-eye.x,dz=p.z-eye.z,a=dx*look.x+dz*look.z;return a>.5&&a<15&&Math.abs(dx*look.z-dz*look.x)<a*tan+.5;};
@@ -183,14 +185,14 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   /** From the grass onto her back: she is the player's own horse now. */
   mountHer(){const id=store.tale.horseId,i=G.horse.myHorses?.findIndex(h=>h?.id===id);if(!(i>=0))return false;if(G.horse.ridden?.()?.id!==id){G.save.sync(s=>{if((s.horses||[]).some(h=>h.id===id))s.ridingHorseId=id;});G.riding?.releaseAll?.();player.speed=player.y=player.vy=0;G.ranchSys.setRideIdx(i);G.horse.rebuildAll();}if(G.onFoot?.on)G.onFoot.mount({here:true});return true;},get left(){return !!run?.token.dead;},get corner(){return corner;},
   /** Her way round, and when there is none, over the rail: she opens her wings and lands beside you. Whoever is too small for that, or caught twice, is put there in the dark. */
-  herWay,
+  herWay,lines,
   async over(h=me.heading,dark=false){
    const f=C.foal,p=herWay.beside(me,h)||{x:me.x+Math.sin(h)*.9,z:me.z+Math.cos(h)*.9};if(C.distance(f,p)>12&&f.place(p.x,p.z,h))return 'placed';
    if(dark||(f.step||1)<3){await C.dark(()=>{f.cancel();C.put(f,p.x,p.z,h);});return 'put';}
    sound.feathers(1.6,.15);return C.join(f.fly(herWay.leap(f.pos,p,ground),{speed:5.4}),8);
   }
  };
- const life=createFollower({G,THREE,C,store,ui,sound,props,foal:()=>foal,needFoal,scene:()=>run,ground,water,player});
+ life=createFollower({G,THREE,C,store,ui,sound,props,foal:()=>foal,needFoal,scene:()=>run,ground,water,player});
  // ---- telling it
  const near=(p,r)=>Math.hypot(player.pos.x-p.x,player.pos.z-p.z)<r;
  const startPlace=(t=store.tale)=>{const c=chapterOf(t.ch);if(!c)return null;const S=SCENES[c.id],p=S?.at?.(t.step);if(p)return p;return PLACES[STARTS[c.id][0]];};

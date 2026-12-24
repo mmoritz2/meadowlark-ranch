@@ -12,13 +12,18 @@ export function createPatience(){
   rest(){since=0;best=1e9;}};
 }
 /** sense: a way-finder of her own (foal-tale-path.mjs). walls(): the lines nobody walks through. shut(x,z): may nobody stand here? */
-export function createLead({sense,walls=()=>[],shut=()=>false}){
+export function createLead({sense,walls=()=>[],posts=()=>[],shut=()=>false}){
+ const free=(x,z,r)=>wallRoom(walls(),x,z)>=r&&!shut(x,z)&&!posts().some(p=>H(p.x-x,p.z-z)<p.r+.7);
  return {
+  /** A place on the way, or the nearest one beside it where a rail or a trunk leaves room to stand. */
+  roomy(p,r=1.35){if(free(p.x,p.z,r))return p;for(let d=.5;d<=5;d+=.5)for(let i=0;i<16;i++){const x=p.x+Math.sin(i*Math.PI/8)*d,z=p.z+Math.cos(i*Math.PI/8)*d;if(free(x,z,r))return {x,z};}return p;},
   /** The next corner on her way from p to a place; null when she can go straight; {none} when there is no way on foot. */
   corner(p,to,dt,withers=1.38,careful=false){
    const gap=wallGap(walls(),p.x,p.z,to.x,to.z);if(gap>=wallRadius(withers)&&!careful)return null;
    const q=sense.next(p,to,dt);return q||(gap<=0?{none:true,left:1e3}:null);
   },
+  /** Is there any way on foot from a to b? */
+  way:(a,b)=>wallGap(walls(),a.x,a.z,b.x,b.z)>=.8||!!sense.find(a,b),
   /** A free place close to somebody who looks along h, on the same side of every fence. */
   beside(me,h=0,far=2.1){
    for(const r of [far,far+.8,far-.7,far+1.8])for(const a of [.5,-.5,0,1.1,-1.1,1.8,-1.8,2.5,-2.5,Math.PI]){const p={x:me.x+Math.sin(h+a)*r,z:me.z+Math.cos(h+a)*r};if(wallRoom(walls(),p.x,p.z)>=.85&&!wallBetween(walls(),me.x,me.z,p.x,p.z)&&!shut(p.x,p.z)&&sense.clear(me,p))return p;}

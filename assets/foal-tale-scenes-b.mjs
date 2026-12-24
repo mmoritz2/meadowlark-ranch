@@ -101,18 +101,19 @@ export const SCENES_B={
   wide:C=>view(()=>from({...P.top,y:C.ground(P.top.x,P.top.z)},P.top.heading,-3.2,2.2,1.45),()=>from({...P.top,y:C.ground(P.top.x,P.top.z)},P.top.heading,4.2,-.2,1.05),48),
   /* This time she goes first. She waits whenever you are far behind, and never leaves you alone in the dark. When you have
    * overtaken her she comes after you, and when a rail holds her she comes over it. */
-  async guide(C,road,{pace=2.6,until=2.4}={}){
-   const f=C.foal,end=road.length-1,S=[0],still=createPatience();for(let i=1;i<=end;i++)S.push(S[i-1]+dist(road[i-1],road[i]));
-   C.moving(true);let k=0,wait=0,over=null,tries=0;C.way(road[0]);
+  async guide(C,points,{pace=2.6,until=2.4}={}){
+   const road=points.map(p=>C.herWay.roomy(p)),f=C.foal,end=road.length-1,S=[0],still=createPatience();for(let i=1;i<=end;i++)S.push(S[i-1]+dist(road[i-1],road[i]));
+   C.moving(true);let k=0,wait=0,over=null,tries=0,ask=0,g=0;C.way(road[0]);
    const come=()=>{const h=along(road,Math.min(S[end],onLine(road,C.me.x,C.me.z).s+1)).heading;tries++;over=C.over(h,tries>2).catch(e=>{if(!e?.left)console.warn('foal tale',e);}).then(()=>{over=null;still.rest();});};
    await C.until(dt=>{
-    const d=E(f.pos,C.me),mine=onLine(road,C.me.x,C.me.z).s,passed=mine>onLine(road,f.pos.x,f.pos.z).s+2;while(k<end&&mine>S[k]+.6)k++;const to=road[k];
+    const d=E(f.pos,C.me),mine=onLine(road,C.me.x,C.me.z).s,passed=mine>onLine(road,f.pos.x,f.pos.z).s+2;/* the feather hangs at the next place you have not come to, and does not go back when the way there leads round something */while(g<end&&(E(C.me,road[g])<3||mine>S[g]+.6))g++;if(E(C.me,road[g])>45)g=Math.max(0,S.findIndex(s=>s>mine-1));k=Math.max(k,g);const to=road[k];
     if(over)still.rest();
     else if(d>9&&!passed){f.stop();still.rest();f.look(C.head(),1);f.wings({open:.55,side:1});wait+=dt;if(wait>7){wait=0;f.act('call').catch?.(()=>{});}}
     else{wait=0;f.wings(null);
      if(E(f.pos,to)<1.3){still.rest();tries=0;if(k<end)k++;else f.look(C.head(),1);}
-     else{const q=C.herWay.corner(f.pos,to,dt,1.38,still.s>1.1),g=q&&!q.none?q:to,s=still.on(q?q.left:E(f.pos,to),to,q?q.none?'none':'round':'',dt);f.walk({x:g.x,z:g.z,speed:C.clamp(passed?C.me.speed+1+d*.25:pace+(4.5-d)*.5,1.2,6)});if(s>2.6||s>.5&&q&&(q.none||q.left>E(f.pos,to)+15))come();}}
-    let j=k;while(j>0&&E(C.me,road[j-1])>3&&mine<S[j-1]-1)j--;C.way(road[j],S[end]-S[j]);return E(C.me,road[end])<until&&!over;});
+     else{const q=C.herWay.corner(f.pos,to,dt,1.38,still.s>1.1),n=q&&!q.none?q:to,s=still.on(q?q.left:E(f.pos,to),to,q?q.none?'none':'round':'',dt);f.walk({x:n.x,z:n.z,speed:C.clamp(passed?C.me.speed+1+d*.25:pace+(4.5-d)*.5,1.2,6)});if(s>2.6||s>.5&&q&&(q.none||q.left>E(f.pos,to)+15))come();}}
+    // a place that nobody can walk to is left out
+    if((ask-=dt)<0){ask=.8;if(g<end&&!C.corner&&!C.herWay.way(C.me,road[g]))g++;}C.way(road[g],S[end]-S[g]);return E(C.me,road[end])<until&&!over;});
    if(E(f.pos,C.me)>6||C.herWay.corner(f.pos,C.me,1)?.none){come();await C.join(over,6);}
    C.way(null);C.moving(false);f.wings(null);
   },

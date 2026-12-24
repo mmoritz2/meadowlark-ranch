@@ -4,6 +4,8 @@ export const STALL=Object.freeze({x:-3,z:-26,turn:Math.atan2(3,26)+Math.PI});
 export const inStall=(lx,lz)=>{const s=Math.sin(STALL.turn),c=Math.cos(STALL.turn);return {x:STALL.x+lx*c+lz*s,z:STALL.z-lx*s+lz*c};};
 /* Its boards lie higher than the land around. [height over the land, or 0 outside] */
 export const stallFloor=(x,z)=>{const s=Math.sin(STALL.turn),c=Math.cos(STALL.turn),dx=x-STALL.x,dz=z-STALL.z,lx=Math.abs(dx*c-dz*s),lz=dx*s+dz*c;return lx<1.68&&Math.abs(lz)<1.44?.218:lx<.62&&lz>=1.44&&lz<1.86?.07:0;};
+/* Its walls as lines, for whoever has to go round it: back, both sides, and the front beside the door. */
+export const HUT=Object.freeze([[-1.7,-1.4,1.7,-1.4],[-1.7,-1.4,-1.7,1.4],[1.7,-1.4,1.7,1.4],[-1.7,1.4,-.62,1.4],[.62,1.4,1.7,1.4]].map(([a,b,c,d])=>{const p=inStall(a,b),q=inStall(c,d);return Object.freeze({x1:p.x,z1:p.z,x2:q.x,z2:q.z});}));
 const Q=(lx,lz,h=0)=>{const p=inStall(lx,lz);return P(p.x,p.z,h+STALL.turn);};
 const P=(x,z,heading=0)=>Object.freeze({x,z,heading}),line=l=>Object.freeze(l.map(([x,z])=>Object.freeze({x,z})));
 export const PLACES=Object.freeze({
