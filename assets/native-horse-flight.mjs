@@ -48,6 +48,13 @@ export const FLIGHT_LEGS=Object.freeze({
  // How quickly each bone follows (radians a second) and how much it swings on (1 not at all).
  follow:[[14,1],[14,1],[14,.95],[11,.62],[8.5,.42],[11,.5]],
 });
+/* The same for the newer body (akhal-motion.js), which has other joints and a jump of its own: front and hind legs are
+ * drawn up one after the other there, and he comes down into his own way of standing. */
+export const AKHAL_FLIGHT=Object.freeze({...FLIGHT_LEGS,
+ joints:Object.freeze({clavicle:'scapula',upperarm:'humerus',lowerarm:'radius',hand:'metacarpus',fingers_01:'fore_pastern',fingers_02:'fore_hoof',upperleg:'femur',lowerleg:'tibia',foot:'metatarsus',toes_01:'hind_pastern',toes_02:'hind_hoof'}),
+ helpers:Object.freeze({'DEF-shoulder_helper':1,'DEF-elbow_helper':2}),
+ tucks:[[.39,.37],[.58,.55]],reach:[[.665,.635],[.86,.83]],stand:null,ahead:{upperarm:-5,upperleg:-6},
+});
 const FORE=['clavicle','upperarm','lowerarm','hand','fingers_01','fingers_02'],HIND=['upperleg','lowerleg','foot','toes_01','toes_02'];
 const OWNER=[[[/^upperarm/,1],[/^(elbow|lowerarm)/,2],[/^(wrist|hand)/,3],[/^fingers_01/,4],[/^fingers_/,5],[/./,0]],[[/^(knee|lowerleg)/,1],[/^(ankle|foot)/,2],[/^toes_01/,3],[/^toes_/,4],[/./,0]]];
 const LEGS=[['l',0],['r',0],['l',1],['r',1]],STEPS=48,NODES=9;
@@ -61,26 +68,26 @@ const CYCLE=FLIGHT_LEGS.stroke.map(keys=>{const n=keys.length,m=keys[0][1].lengt
 export function createNativeHorseFlight({THREE,root,clips,rest=null,look=FLIGHT_LEGS}={}){
  if(!THREE||!root||!clips?.jump||!clips.gallopLeft||!clips.gallopRight)return null;
  const bones=new Map(),still=new Map((rest||[]).map(r=>[r[0],r]));root.traverse(o=>{if(o.isBone)bones.set(o.name,o);});
- const named=(stem,side)=>{for(const [name,bone]of bones)if(new RegExp('^'+stem+'_'+side+'_\\d+$').test(name))return bone;return null;};
+ const named=(stem,side)=>{if(look.joints)return bones.get('DEF-'+look.joints[stem]+side.toUpperCase())||null;for(const [name,bone]of bones)if(new RegExp('^'+stem+'_'+side+'_\\d+$').test(name))return bone;return null;};
  // The standing horse in his own frame: x to his left, y up, z ahead.
  const frames=new Map(),frame=o=>{if(o===root)return new THREE.Matrix4();let m=frames.get(o);if(!m){const s=still.get(o);m=frame(o.parent).clone().multiply(s?new THREE.Matrix4().compose(s[1],s[2],s[3]):new THREE.Matrix4().compose(o.position,o.quaternion,o.scale));frames.set(o,m);}return m;};
  const turned=o=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(frame(o))),place=o=>new THREE.Vector3().setFromMatrixPosition(frame(o)),standing=o=>still.get(o)?.[2]||o.quaternion,seen=(o,x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(turned(o).invert()).normalize();
  const sampler=(clip,inside)=>{const out=new Map();for(const track of clip.tracks){const dot=track.name.lastIndexOf('.'),name=track.name.slice(0,dot),kind=track.name.slice(dot+1),bone=bones.get(name);if(!bone||!inside.has(bone)||kind==='scale')continue;if(!out.has(bone))out.set(bone,{});out.get(bone)[kind]=track.createInterpolant();}return out;};
  const legs=[],q0=new THREE.Quaternion();
  for(const [index,[side,hind]]of LEGS.entries()){
-  const chain=(hind?HIND:FORE).map(s=>named(s,side)),end=named(hind?'toes_end':'fingers_end',side);if(chain.some(b=>!b)||!end)return null;
+  const chain=(hind?HIND:FORE).map(s=>named(s,side)),end=look.joints?null:named(hind?'toes_end':'fingers_end',side);if(chain.some(b=>!b)||!end&&!look.joints)return null;
   const inside=new Set();chain[0].traverse(o=>{if(o.isBone)inside.add(o);});
   const jump=sampler(clips.jump,inside),gallop=sampler(clips[side==='l'?'gallopLeft':'gallopRight'],inside),ahead=new Map();
   for(const [stem,degrees]of Object.entries(look.ahead)){if(/leg$/.test(stem)!==!!hind)continue;const bone=named(stem,side);if(!bone)return null;ahead.set(bone,new THREE.Quaternion().setFromAxisAngle(seen(bone,1,0,0),degrees*D));}
   // How the standing leg hangs, against the plumb line the poses are written for.
-  const points=[...chain,end].map(place),hang=chain.map((b,i)=>{const d=points[i+1].clone().sub(points[i]);return Math.atan2(d.z,-d.y)/D;}),off=hang.map((v,i)=>{const d=look.plumb[hind][i]-v;return clamp(d,-14,14);});
+  const points=[...chain,end].map(b=>b&&place(b)),hang=chain.map((b,i)=>{if(!points[i+1])return look.plumb[hind][i];const d=points[i+1].clone().sub(points[i]);return Math.atan2(d.z,-d.y)/D;}),off=hang.map((v,i)=>{const d=look.plumb[hind][i]-v;return clamp(d,-14,14);});
   const joints=chain.map(b=>({axis:seen(b,1,0,0),stand:standing(b).clone(),back:standing(b).clone().invert()}));
   // How far each joint is bent at one moment of a clip, measured about the axis across the horse.
   const bend=(tracks,t)=>chain.map((b,i)=>{const f=tracks.get(b)?.quaternion;if(!f)return 0;q0.fromArray(f.evaluate(t)).premultiply(joints[i].back);const {axis}=joints[i];return -2*Math.atan2(q0.x*axis.x+q0.y*axis.y+q0.z*axis.z,q0.w)/D;}).map(v=>v>180?v-360:v<-180?v+360:v);
   const moments=[];for(const [tracks,length]of [[jump,1.3],[gallop,clips.gallopLeft.duration]])for(let i=0;i<20;i++){const t=length*i/20;moments.push([tracks,t,bend(tracks,t)]);}
   const rows=[];
   for(const [bone,track]of jump){if(!track.quaternion&&!track.position)continue;
-   const main=chain.indexOf(bone),joint=main>=0?main:OWNER[hind].find(([re])=>re.test(bone.name))[1],row={bone,jump:track,main,joint,ahead:ahead.get(bone)||null,q:new THREE.Quaternion(),p:new THREE.Vector3(),low:0,step:1,Q:null,P:null};
+   const main=chain.indexOf(bone),joint=main>=0?main:look.helpers?look.helpers[bone.name.slice(0,-1)]||0:OWNER[hind].find(([re])=>re.test(bone.name))[1],row={bone,jump:track,main,joint,ahead:ahead.get(bone)||null,q:new THREE.Quaternion(),p:new THREE.Vector3(),low:0,step:1,Q:null,P:null};
    // What the small joints do at each bend of the big one they belong to: nine places, from the horse's own clips.
    const list=moments.map(([tracks,t,b])=>[b[joint],tracks.get(bone),t]).filter(m=>m[1]),low=Math.min(...list.map(m=>m[0])),high=Math.max(...list.map(m=>m[0])),step=Math.max(1,(high-low)/(NODES-1));row.low=low;row.step=step;
    for(const [kind,size]of [['quaternion',4],['position',3]]){if(main>=0&&kind==='quaternion'||!track[kind])continue;const got=list.filter(m=>m[1][kind]).map(m=>[m[0],Float64Array.from(m[1][kind].evaluate(m[2]))]),out=new Float32Array(NODES*size),first=got[0][1];let moves=0;
@@ -93,12 +100,12 @@ export function createNativeHorseFlight({THREE,root,clips,rest=null,look=FLIGHT_
    goal:new Float64Array(n),at:new Float64Array(n),speed:new Float64Array(n),bent:new Float64Array(n),wide:0,phase:(index*.31+.1)%1,size:0,act:0,actT:0,actL:1,next:1.5+index*1.3,seed:index*2.399+1});
  }
  // Loin and croup give a little: they round when he gathers and follow the stroke of the wings.
- const loin=[...bones.values()].find(b=>/^hips_\d+$/.test(b.name))||null,loinAxis=loin?seen(loin,1,0,0):null,loinWas=new THREE.Quaternion();
- const crest=look.neck.share.map(([stem,k])=>{for(const [name,bone]of bones)if(new RegExp('^'+stem+'_0*\\d+$').test(name))return {bone,k,axis:seen(bone,1,0,0),was:new THREE.Quaternion()};return null;}).filter(Boolean);
+ const loin=look.joints?bones.get('DEF-pelvis')||null:[...bones.values()].find(b=>/^hips_\d+$/.test(b.name))||null,back=look.joints?bones.get('DEF-spine_01')||null:null,backWas=new THREE.Quaternion(),loinAxis=loin?seen(loin,1,0,0):null,loinWas=new THREE.Quaternion();
+ const crest=look.neck.share.map(([stem,k])=>{for(const [name,bone]of bones)if(look.joints?name==='DEF-'+stem:new RegExp('^'+stem+'_0*\\d+$').test(name))return {bone,k,axis:seen(bone,1,0,0),was:new THREE.Quaternion()};return null;}).filter(Boolean);
  const a=new THREE.Quaternion(),b=new THREE.Quaternion(),p=new THREE.Vector3(),q=new THREE.Vector3(),none=new THREE.Quaternion(),q4=new THREE.Quaternion();
  let applied=false,necked=false,weight=0,aloft=0,wanted=false,reach=0,open=0,hurry=0,time=0,high=null,rise=0,work=0,calm=0,bank=0,hover=0,tight=0,falls=0,fresh=true,round=0,luck=1234567;
  const rnd=()=>{luck=luck*48271%2147483647;return luck/2147483647;};
- function beforePose(){if(!applied)return;for(const leg of legs)for(const r of leg.rows){r.bone.quaternion.copy(r.q);r.bone.position.copy(r.p);}if(loin)loin.quaternion.copy(loinWas);if(necked)for(const c of crest)c.bone.quaternion.copy(c.was);applied=necked=false;}
+ function beforePose(){if(!applied)return;for(const leg of legs)for(const r of leg.rows){r.bone.quaternion.copy(r.q);r.bone.position.copy(r.p);}if(loin)loin.quaternion.copy(loinWas);if(back)back.quaternion.copy(backWas);if(necked)for(const c of crest)c.bone.quaternion.copy(c.was);applied=necked=false;}
  const toward=(goal,pose,w)=>{for(let i=0;i<goal.length;i++)goal[i]+=(pose[i]-goal[i])*w;};
  /** flying: he is off the ground; altitudeM: how high; landing: he is on his way down; speedMps over the land;
   * turn: 1 to his left, -1 to his right; wing: what his wings do (wing-motion.mjs); air: trick and dive (air-tricks.mjs). */
@@ -146,9 +153,9 @@ export function createNativeHorseFlight({THREE,root,clips,rest=null,look=FLIGHT_
  }
  function afterPose(){
   beforePose();const w=smooth(weight);if(w<1e-4)return;const [up,hold,over]=look.gatherS,gather=smooth(aloft/up)*(1-smooth((aloft-hold)/(over-hold)))*(1-tight),stretch=smooth(reach)*(1-tight),firm=smooth(open);
-  if(loin){loinWas.copy(loin.quaternion);loin.quaternion.multiply(b.setFromAxisAngle(loinAxis,-round*D*w*(1-stretch)));}
+  if(loin){loinWas.copy(loin.quaternion);loin.quaternion.multiply(b.setFromAxisAngle(loinAxis,-round*D*w*(1-stretch)));if(back){backWas.copy(back.quaternion);back.quaternion.premultiply(b.invert());}}   // there the whole horse hangs on that bone: only his croup shall give
   if(falls>.004){necked=true;const down=look.neck.dive*falls*w*(1-stretch)*(1+.07*Math.sin(time*.93)+.04*Math.sin(time*2.1));for(const c of crest){c.was.copy(c.bone.quaternion);c.bone.quaternion.multiply(b.setFromAxisAngle(c.axis,down*c.k*D));}}
-  for(const leg of legs){const h=leg.hind,tuck=look.tuck[h?1-leg.index:leg.index],from=look.reach[h][leg.index],down=from+(look.stand[h][leg.index]-from)*firm,swim=Math.max(gather,stretch)<.999;
+  for(const leg of legs){const h=leg.hind,tuck=look.tucks?look.tucks[h][leg.index]:look.tuck[h?1-leg.index:leg.index],from=look.reach[h][leg.index],down=look.stand?from+(look.stand[h][leg.index]-from)*firm:from,much=look.stand?w:w*(1-stretch*firm),swim=Math.max(gather,stretch)<.999;
    for(const r of leg.rows){const o=r.bone,t=r.jump;r.q.copy(o.quaternion);r.p.copy(o.position);
     let i=0,u=0;if(swim){const f=clamp((leg.bent[r.joint]-r.low)/r.step,0,NODES-1.001);i=f|0;u=f-i;}
     if(t.quaternion){
@@ -157,9 +164,9 @@ export function createNativeHorseFlight({THREE,root,clips,rest=null,look=FLIGHT_
      else{const Q=r.Q,k=i*4,x=Q[k]+(Q[k+4]-Q[k])*u,y=Q[k+1]+(Q[k+5]-Q[k+1])*u,z=Q[k+2]+(Q[k+6]-Q[k+2])*u,c=Q[k+3]+(Q[k+7]-Q[k+3])*u,l=1/Math.sqrt(x*x+y*y+z*z+c*c);a.set(x*l,y*l,z*l,c*l);}
      if(gather>0)a.slerp(b.fromArray(t.quaternion.evaluate(tuck)),gather);
      if(stretch>0){b.fromArray(t.quaternion.evaluate(down));if(r.ahead&&firm<1)b.multiply(q4.copy(none).slerp(r.ahead,1-firm));a.slerp(b,stretch);}
-     o.quaternion.slerp(a,w);}
+     o.quaternion.slerp(a,much);}
     if(t.position){const P=r.P,k=i*3;if(swim)p.set(P[k]+(P[k+3]-P[k])*u,P[k+1]+(P[k+4]-P[k+1])*u,P[k+2]+(P[k+5]-P[k+2])*u);
-     if(gather>0){q.fromArray(t.position.evaluate(tuck));if(swim)p.lerp(q,gather);else p.copy(q);}if(stretch>0)p.lerp(q.fromArray(t.position.evaluate(down)),stretch);o.position.lerp(p,w);}
+     if(gather>0){q.fromArray(t.position.evaluate(tuck));if(swim)p.lerp(q,gather);else p.copy(q);}if(stretch>0)p.lerp(q.fromArray(t.position.evaluate(down)),stretch);o.position.lerp(p,much);}
    }
   }
   applied=true;

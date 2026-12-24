@@ -1,5 +1,6 @@
 /* A knitted scarf for the little one: one turn low round the neck, a knot on her left and two short ends that swing.
  * One mesh, one draw call. It lies where the mane has ended, so it presses no hair into her neck. */
+import {jointNamed} from './horse-joints.mjs?v=akhal-4';
 export const TALE_SCARVES=Object.freeze([{id:'blue',col:'#3f72a8'},{id:'red',col:'#b03a35'},{id:'yellow',col:'#d8a63a'},{id:'green',col:'#4d7d4b'}].map(Object.freeze));
 const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t;
 const cloths=new WeakMap();
@@ -14,7 +15,7 @@ function knit(THREE){
 /** Fits it to her own neck. inst: the finished horse; frame: the group she stands in; withers: her height; wool: how thick her coat is there, in metres.
  * It hangs on her skin and not on one bone: where her neck bends, the turn bends with it and never floats or cuts in. */
 export function createTaleScarf({THREE,inst,frame,withers,color='#3f72a8',wool=0,over=[]}){
- const bone=n=>inst.bones.find(b=>b.name===n),names=['neck_01_014','neck_02_015','neck_03_016','head_019'].map(bone);if(names.some(b=>!b))return null;
+ const bone=n=>jointNamed(inst.bones,n),names=['neck_01_014','neck_02_015','neck_03_016','head_019'].map(bone);if(names.some(b=>!b))return null;
  frame.updateMatrixWorld(true);const inv=frame.matrixWorld.clone().invert(),V=()=>new THREE.Vector3(),[root,second,third,head]=names.map(b=>b.getWorldPosition(V()).applyMatrix4(inv));
  // the ring lies square to the neck, low down, so in front it is lower than behind
  const axis=head.clone().sub(root).normalize(),centre=second.clone().lerp(third,.30),side=new THREE.Vector3(1,0,0),front=side.clone().cross(axis).normalize();if(front.z<0)front.negate();side.copy(front).cross(axis).normalize();if(side.x<0)side.negate();

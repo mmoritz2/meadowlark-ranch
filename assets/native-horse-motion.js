@@ -1,5 +1,5 @@
 import {createNativeHorseCarriage,CARRIAGE_SHARE,RUN_SHARE,PROUD_BREAST} from './native-horse-look.mjs?v=pegasus-6';
-import {createNativeHorseFlight} from './native-horse-flight.mjs?v=air-tricks-2';
+import {createNativeHorseFlight,AKHAL_FLIGHT} from './native-horse-flight.mjs?v=air-tricks-2';
 import {createNativeHorseTail} from './native-horse-tail.mjs?v=air-tricks-1';
 import {createNativeHorseExpression} from './native-horse-expression.mjs?v=horse-expression-1';
 import {createNativeHorseIdle} from './native-horse-idle.mjs?v=horse-polish-20261008';
@@ -223,7 +223,7 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
  // A proud breed that can fly folds and trails its legs in the air instead of trotting on nothing.
  // Any other horse gets it with its wings (enableFlight), from the way he stood before the first clip moved him.
  let flight=profile.nativeLook?.proud?createNativeHorseFlight({THREE,root,clips:sourceClips}):null,flightAsked=!!flight;
- const enableFlight=()=>{if(!flightAsked){flightAsked=true;flight=createNativeHorseFlight({THREE,root,clips:sourceClips,rest});tail||=flight?createNativeHorseTail({THREE,root,rest}):null;}return !!flight;};
+ const enableFlight=()=>{if(!flightAsked){flightAsked=true;flight=createNativeHorseFlight({THREE,root,clips:sourceClips,rest,...own?{look:AKHAL_FLIGHT}:{}});tail||=flight&&!own?createNativeHorseTail({THREE,root,rest}):null;}return !!flight;};
  // His long tail streams out behind him at the gallop and in the air, clear of the hind legs.
  let tail=profile.nativeLook?.proud?createNativeHorseTail({THREE,root}):null;
  const actionByClip=new Map(Object.values(actionRecords).map(record=>[record.clip,record]));
@@ -317,7 +317,7 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
    for(const[action,start]of transition.start){const weight=start+(action===transition.target?1-start:-start)*s;action.setEffectiveWeight(weight);active.set(action,weight);}
   }
   // Mixer time is wall time. Each gait's own time scale controls its playback.
-  own?.step(dt);finishGroomPose();groomInertia?.beforePose();expression?.beforePose();hoofFlex?.beforePose();tail?.beforePose();flight?.beforePose();carriage?.beforePose();mixer.update(dt);{const run=runShare();carriage?.afterPose(carriageShare(),run,Math.max(run,(flight?.landing||0)*PROUD_BREAST.landing));flight?.afterPose();tail?.afterPose(dt,{run,air:flight?.weight||0,speedMps});}root.updateMatrixWorld(true);own?.settle(root,dt,key==='jump'?sampleNativeJumpLift(jumpRecord,actions.jump.time):0,!!actionType);hoofFlex?.afterPose(active);
+  own?.step(dt);finishGroomPose();groomInertia?.beforePose();expression?.beforePose();hoofFlex?.beforePose();tail?.beforePose();flight?.beforePose();carriage?.beforePose();mixer.update(dt);{const run=runShare();carriage?.afterPose(carriageShare(),run,Math.max(run,(flight?.landing||0)*PROUD_BREAST.landing));flight?.afterPose();tail?.afterPose(dt,{run,air:flight?.weight||0,speedMps});}root.updateMatrixWorld(true);own?.settle(root,dt,key==='jump'?sampleNativeJumpLift(jumpRecord,actions.jump.time):0,!!actionType,flight?.weight||0);hoofFlex?.afterPose(active);
   if(expression){
    const standWeight=active.get(actions.stand)||0;let actionWeight=0,groundedWeight=0;
    for(const [action,weight]of active){const record=actionByClip.get(action.getClip().name);if(record){actionWeight+=weight;if(record.dismountedOnly)groundedWeight+=weight;}}
@@ -436,7 +436,7 @@ export function tickNativeHorse(rig,speed,dt,turn=0){
  const landingApproach=!!(rig.nativeFlying&&gaits.fly&&rig.profile.nativeLandingBlendHeightM&&rig.nativeLanding&&Number.isFinite(rig.nativeAltitude)&&rig.nativeAltitude<=rig.profile.nativeLandingBlendHeightM);
  rig.nativeLandingPose=landingApproach;
  // Off the ground the body is still and only the legs swim; ground gaits come back a hand's breadth above it.
- if(!motion.setFlight&&(rig.nativeCanFly||rig.nativeFantasy?.pair)&&(rig.nativeRidden||rig.nativeFlying)&&!gaits.fly&&!rig.profile.dragonLook&&!motion.own)motion.enableFlight?.();
+ if(!motion.setFlight&&(rig.nativeCanFly||rig.nativeFantasy?.pair)&&(rig.nativeRidden||rig.nativeFlying)&&!gaits.fly&&!rig.profile.dragonLook)motion.enableFlight?.();
  const swimming=!!(motion.setFlight&&rig.nativeFlying&&!gaits.fly);
  motion.setFlight?.({flying:swimming,altitudeM:rig.nativeAltitude||0,landing:!!rig.nativeLanding,speedMps:actual,turn,air:rig.nativeAir,wing:rig.nativeFantasy?.life?.pose},dt);
  if(rig.nativeFlying&&gaits.fly&&!landingApproach){gait='fly';record=gaits.fly;}

@@ -13,7 +13,7 @@ const catalogs=new WeakMap(),woolRows=new Map(),woolReady=new Map();
 /** Tell the horse library about the foal. Nothing big is fetched here, only the list of her files. */
 export function registerTaleFoals(library){
  if(!catalogs.has(library))catalogs.set(library,(async()=>{
-  await library.manifestReady;const r=await fetch(new URL('./models/tale-foal/manifest.json?v=tale-foal-1',import.meta.url));if(!r.ok)throw Error('Foal list HTTP '+r.status);const looks=await r.json(),breeds=library.manifest.breeds,base=breeds.pegasus;
+  await library.manifestReady;const r=await fetch(new URL('./models/tale-foal/manifest.json?v=tale-foal-1',import.meta.url));if(!r.ok)throw Error('Foal list HTTP '+r.status);const looks=await r.json(),breeds=library.manifest.breeds,base=breeds.pegasus?.insteadOf||breeds.pegasus;   // while she is little she keeps the body her foal looks were made for
   if(!base?.nativeLook)throw Error('The foal needs the pegasus body');
   for(const s of TALE_STEPS){if(!looks.breeds[s.look])continue;woolRows.set(s.key,looks.breeds[s.look].wool||null);if(breeds[s.key])continue;
    const row=nativeLookProfile(base,{breeds:looks.breeds,strands:base.nativeLook.strands,neutral:base.nativeLook.neutral},s.look);

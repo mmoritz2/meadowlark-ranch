@@ -150,8 +150,9 @@ export function createAkhalMotion({THREE,bones,random=Math.random,soles=null,lid
   const first=B.clone().sub(A);swing(a,first,mid.clone().sub(A));place(B,b);place(C,c);swing(b,C.clone().sub(B),to.clone().sub(B));
   c.parent.getWorldQuaternion(turnQ);c.quaternion.copy(turnQ.invert().multiply(keep));c.updateMatrixWorld(true);for(const k of leg.kept)k.set=k.bone.quaternion.clone();
  }
- function settle(root,dt,liftM=0,free=false){
-  if(!awake||!hips)return;legs??=LEGS(moves);if(hips.position.x===was[0]&&hips.position.y===was[1]&&hips.position.z===was[2]){hips.position.copy(base);hips.updateMatrixWorld(true);}was[0]=NaN;
+ /** air: how much he is up in the air, 0 to 1: nothing is stood on there. */
+ function settle(root,dt,liftM=0,free=false,air=0){
+  if(!awake||!hips)return;legs??=LEGS(moves);if(air>.35){liftM+=2;free=true;}if(hips.position.x===was[0]&&hips.position.y===was[1]&&hips.position.z===was[2]){hips.position.copy(base);hips.updateMatrixWorld(true);}was[0]=NaN;
   // A bone the mixer has not written again still holds our bend.
   for(const leg of legs)for(const k of leg.kept)if(k?.set){if(k.bone.quaternion.equals(k.set)){k.bone.quaternion.copy(k.own);k.bone.updateMatrixWorld(true);}k.set=null;}
   frame.copy(root.matrixWorld).invert();root.getWorldQuaternion(rootQ);let low=Infinity;for(const leg of legs){leg.y=Infinity;if(leg.hoof)for(const p of leg.list)leg.y=Math.min(leg.y,point.fromArray(p).applyMatrix4(leg.hoof.matrixWorld).applyMatrix4(frame).y);leg.y+=liftM+.008;low=Math.min(low,leg.y);}

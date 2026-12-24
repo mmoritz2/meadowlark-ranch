@@ -5,7 +5,7 @@ import {tackCollectionSteps} from '../tack-collection-models.js?v=akhal-3';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const NECK=/^neck_0[1-5]_0\d\d$/,TURN=[.10,.16,.20,.24,.30];
+const NECK=/^(?:neck_0[1-5]_0\d\d|DEF-?neck_0[1-5])$/,TURN=[.10,.16,.20,.24,.30];
 
 /* everything about a horse that shows: when this text is the same, the horse looks the same */
 export function lookOf(G,h,ridden){
@@ -38,7 +38,7 @@ export function createStable(G,{softHair=true,pause=async()=>{}}={}){
    if(!own.has(o)||rein){const one=m=>{if(!m||!m.clone)return m;let c=copies.get(m);if(!c){c=m.clone();if(Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'))c.onBeforeCompile=m.onBeforeCompile;if(Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey'))c.customProgramCacheKey=m.customProgramCacheKey;copies.set(m,c);}return c;};o.material=Array.isArray(o.material)?o.material.map(one):one(o.material);}   // a mask or a ribbon may be shared with the world
    for(const m of[].concat(o.material)){finish(m);if(rein)m.visible=false;}});return fresh;};adopt();
   const bones=[];mount.traverse(o=>{if(o.isBone)bones.push(o);});
-  const neck=bones.filter(b=>NECK.test(b.name)).sort((a,b)=>a.name<b.name?-1:1),head=bones.find(b=>/^head/.test(b.name))||bones.find(b=>/head/i.test(b.name))||highest(bones);
+  const neck=bones.filter(b=>NECK.test(b.name)).sort((a,b)=>a.name<b.name?-1:1),head=bones.find(b=>/^(?:DEF-?)?head/.test(b.name))||bones.find(b=>/head/i.test(b.name))||highest(bones);
   await pause();const act={h,id:h.id,key:lookOf(G,h,ridden),holder,mount,ent,rig,neck,head,adopt,look:{yaw:0,pitch:0,ty:0,tp:0,weight:1,bow:0},saved:[],phase:(Number(h.id)||1)%97*1.7,every:1,skip:0,acc:0,tall:0,gone:false,
    free(){if(act.gone)return;act.gone=true;list.delete(act);drop();for(const c of copies.values())c.dispose();}};
   for(let i=0;i<3;i++){tick(act,.1,i*.1,null);await pause();}G.horse.finishGrooms();act.tall=act.head?V().setFromMatrixPosition(act.head.matrixWorld).y:1.9;

@@ -21,7 +21,7 @@ export function install(G){
  }
  function ready(){return ridingReady()&&!P.landing&&(P.y||0)<.15&&!H.RIG?.()?.heroMotion?.state?.transitioning;}
  function canJump(){const rig=H.RIG?.(),p=rig?.profile;
-  if(p?.nativeBreed||p?.referenceMotion){const flight=!!p.nativeCanFly||!!((p.referenceMotion||p.nativeRoster)&&(rig.nativeCanFly||rig.nativeFantasy?.pair||rig.fantasyAppearance?.wings));return !!p.nativeJump&&!flight;}
+  if(p?.nativeBreed||p?.referenceMotion){const flight=!!p.nativeCanFly||!!((p.referenceMotion||p.nativeRoster||p.akhalBody)&&(rig.nativeCanFly||rig.nativeFantasy?.pair||rig.fantasyAppearance?.wings));return !!p.nativeJump&&!flight;}
   return true;
  }
  function npc(id,fallback){const n=W.npcList?.find(n=>n.def?.id===id),p=n?.g?.position||n?.def;return p&&Number.isFinite(p.x)&&Number.isFinite(p.z)?{...fallback,x:p.x,z:p.z}:{...fallback};}
