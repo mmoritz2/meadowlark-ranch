@@ -102,6 +102,7 @@ export const seeThroughState=state;
  *  world, one after the other; none closes the window. */
 export function aimSeeThrough(dt,camera,points,count=points?points.length:0){
  const m=camera.matrixWorld.elements,v=camera.matrixWorldInverse.elements;
+ if(!points)count=0; // the caller may still hand over the count of the last picture
  let shown=false,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
  for(let i=0;i+2<count;i+=3){
   const x=points[i],y=points[i+1],z=points[i+2],d=-(v[2]*x+v[6]*y+v[10]*z+v[14]);

@@ -98,3 +98,9 @@ test('every tree system draws with this one module, and its shadow pass never do
  assert.ok(page.indexOf('aimTreeWindow(frameDt)')<page.indexOf('waterReflections.update();'));
  assert.equal(SEE_THROUGH.profile,'see-through-1');
 });
+test('no figure to look at while the count of the last picture is still there (first person, menus): it closes, it does not stop the game',()=>{
+ for(let i=0;i<90;i++)aimSeeThrough(1/60,camera(0,1,-5),horse,horse.length);
+ assert.ok(seeThroughUniforms.uSeeAt.value[3]>.9);
+ for(let i=0;i<200;i++)aimSeeThrough(1/60,camera(0,1,-5),null,horse.length);
+ assert.equal(seeThroughUniforms.uSeeAt.value[3],0);
+});
