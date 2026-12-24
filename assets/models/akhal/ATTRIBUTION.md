@@ -22,7 +22,7 @@ The maker does not endorse this game. The model's page carries the label **"Gene
 | Tail hair, mane and the picture of their strands | ours, drawn from nothing by `tools/akhal/locks.py`; they move with the model's bones |
 | Tongue | the model above, thinned |
 | All movements in the game: `motion.bin` | ours, worked out by `tools/akhal/motion_make.py` and played by `assets/akhal-motion.js`: standing, walk, trot, canter, gallop, curves, turning on the spot, stepping back, jump, grazing, rearing, pawing, looking about, nuzzling, tossing the head. The path of every leg on the ground, the trunk, the neck and the tail are computed from numbers we chose. Three things were taken from the model above: how a leg folds in the air (its "Trot" and "Run_Gallop"), how helper bones at elbow, shoulder, chest and girth follow the upper arm, and eyelids and chewing (its "Chewing") |
-| `Akhal Trot`, `Akhal Gallop`, `Akhal Walk`, `Akhal Canter`, `Akhal Stand`, `Akhal Jump` inside `akhal.glb` and `akhal-proud.glb` | the first try-out, made from the model's "Trot", "Run_Gallop" and "Chewing"; no longer played in the game, our tools still read the folding of the legs from them |
+| `Akhal Trot`, `Akhal Gallop`, `Akhal Walk`, `Akhal Canter`, `Akhal Stand`, `Akhal Jump` inside `akhal.glb` (the proud file holds none) | the first try-out, made from the model's "Trot", "Run_Gallop" and "Chewing"; no longer played in the game, our tools still read the folding of the legs from them |
 | Places for seat, treads and bit | measured on this body by `assets/akhal-body.js` |
 
 Nothing here comes from the horse by WildMesh 3D (CC BY-NC 4.0) that the other horses use: no mesh, skeleton, weights,
@@ -39,7 +39,7 @@ credit, the licence and the note "Generated with AI" above belong to these files
 | Coat colours | ours, painted from nothing by `tools/akhal/proud_coat.py`; from the model's picture only the light and dark of the single hairs and the places of nostril and mouth holes, never its colours |
 | Relief of the coat | the model above, folds and veins made much weaker |
 | Mane, forelock, tail, feathers and the picture of their strands | ours, drawn from nothing by `tools/akhal/hair.py` |
-| Eyes, eyelashes, tongue | as in the table above |
+| Eyes, eyelashes, tongue | as in the table above; upper lids opened by 10 degrees, a third of the lashes left out and the rest shortened, the brown of the iris and its light are ours (`assets/akhal-proud.js`) |
 | Movements | the same `motion.bin`: it holds turns away from the standing horse, so he keeps his own neck in every gait |
 | Swing of the hair | ours (`assets/akhal-proud.js`); light on the hair: the game's own `assets/horse-hair-surface.js` |
 
