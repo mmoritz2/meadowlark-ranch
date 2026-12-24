@@ -1,8 +1,8 @@
 /* The three gifts of the feast, worn by the player's own horse: a wreath round the neck, a
    lantern behind the saddle that really shines, a brass bell at the stall door. Every horse
    is measured on its own body, so a heavy horse gets a wider wreath than a light one. */
-import * as Art from './art.js?v=wreath-road-1';
-import {createGlow} from './glow.js?v=wreath-road-1';
+import * as Art from './art.js?v=wreath-road-2';
+import {createGlow} from './glow.js?v=wreath-road-2';
 const TAU=Math.PI*2,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v;
 export function createGifts({G,lamp,shared}){
  const T=G.THREE,H=G.horse,P=H.player;let rec=null,shine=null,mats=null,cold=null,worn=null,bell=null,loading=null,clock=0;

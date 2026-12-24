@@ -1,6 +1,6 @@
 /* The feast on the real ground: reads the paths, the water, the walls and the trees of the
    running world and gives back where every post stands and where the hay lies. */
-import {PLAN,roadLines,placePosts,distanceToLine,findMeadow,meadowAt} from './road.mjs?v=wreath-road-1';
+import {PLAN,roadLines,placePosts,distanceToLine,findMeadow,meadowAt} from './road.mjs?v=wreath-road-2';
 const hyp=Math.hypot;
 /* The planted borders round the ranch (assets/ranch-arrival-landscape.mjs, ARRIVAL_BORDERS). They have
    no walls, so the survey has to be told: x, z to x, z, and half their width. */

@@ -3,13 +3,13 @@
    way down to the hay; the player hangs wreaths with little lanterns along five stretches of
    road, and on the last evening the herd comes home between the lights.
    There is no clock, nothing can be missed, and every light stays where it was hung. */
-import * as R from './rules.mjs?v=wreath-road-1';
-import {survey} from './site.js?v=wreath-road-1';
-import * as Art from './art.js?v=wreath-road-1';
-import {createGlow,createPools} from './glow.js?v=wreath-road-1';
-import {createSnowfall} from './snow.js?v=wreath-road-1';
-import {createFeastUI} from './ui.js?v=wreath-road-1';
-import {WORDS} from './words.mjs?v=wreath-road-1';
+import * as R from './rules.mjs?v=wreath-road-2';
+import {survey} from './site.js?v=wreath-road-2';
+import * as Art from './art.js?v=wreath-road-2';
+import {createGlow,createPools} from './glow.js?v=wreath-road-2';
+import {createSnowfall} from './snow.js?v=wreath-road-2';
+import {createFeastUI} from './ui.js?v=wreath-road-2';
+import {WORDS} from './words.mjs?v=wreath-road-2';
 const breathe=()=>new Promise(r=>setTimeout(r,0)),cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,hyp=Math.hypot;
 const wrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
 export async function openFeast({G,lights,gifts,season}){
@@ -74,13 +74,13 @@ export async function openFeast({G,lights,gifts,season}){
  }
 
  /* ---- the ride ---- */
- const ui=createFeastUI({onHang:hangNow});
+ const ui=createFeastUI({onHang:hangNow,onStop:()=>endRide(),stopLabel:WORDS.stop});
  const ride={on:false,dusk:0,quiet:0};let near=null,film=null,filmModule=null;
  const busy=()=>!!(G.input?.blocked?.()||G.photoPause||G.cam?.isFree?.()||document.hidden||film?.running);
  const otherRide=()=>!!(G.course?.get?.()||G.course?.drillActive?.()||G.roundup?.isActive?.()||G.trail?.ride||P.flying||(P.y||0)>1.2||G.worldPkg?.vehicle?.());
  const now=()=>R.currentStretch(rec,stretches);
  function startRide(){if(film?.running)return;ride.on=true;ride.quiet=0;dirty=true;callHerd();}
- let called=false;const callHerd=()=>{if(called||now()&&now()!==stretches[stretches.length-1])return;called=true;filmModule||=import('./homecoming.js?v=wreath-road-1');filmModule.then(m=>m.preload(G)).catch(()=>{});};   // the horses are fetched while the last road is ridden
+ let called=false;const callHerd=()=>{if(called||now()&&now()!==stretches[stretches.length-1])return;called=true;filmModule||=import('./homecoming.js?v=wreath-road-2');filmModule.then(m=>m.preload(G)).catch(()=>{});};   // the horses are fetched while the last road is ridden
  function endRide(quiet){ride.on=false;ui.sign(null);if(!quiet)G.toast?.(WORDS.goodnight);}
  function hangNow(){
   if(!near||busy()||otherRide())return false;const p=near,out=change(r=>R.hang(r,stretches,p.q.id,p.i,season()));if(!out)return false;
@@ -107,7 +107,7 @@ export async function openFeast({G,lights,gifts,season}){
   if(film?.running||!R.allDone(rec,stretches))return false;if(busy()&&!document.querySelector('#wreathPanel'))return false;
   ui.card(null);ui.reach(false);endRide(true);ui.veil(true);
   film?.dispose?.();film=null;if(!land.meadow){change(r=>R.herdHome(r,stretches,season()));ui.veil(false);ui.card({title:WORDS.home.title,lines:WORDS.home.lines,gift:WORDS.gifts.bell});return true;}   // a ranch built over to the last corner
-  filmModule||=import('./homecoming.js?v=wreath-road-1');const [{createHomecoming}]=await Promise.all([filmModule,new Promise(r=>setTimeout(r,850))]);
+  filmModule||=import('./homecoming.js?v=wreath-road-2');const [{createHomecoming}]=await Promise.all([filmModule,new Promise(r=>setTimeout(r,850))]);
   film=await createHomecoming({G,T,land,ui,mats,Art,group,posts,words:WORDS,setDay,onHome(){const out=change(r=>R.herdHome(r,stretches,season()));gifts?.refresh?.(rec);return out;},onEnd(){lists();}});film.start();return true;
  }
 

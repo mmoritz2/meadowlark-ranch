@@ -6,7 +6,9 @@ export const WORDS={
  how:'Ride past a post at a trot and press the yellow button. You cannot miss anything: a post waits until you come.',
  rideOut:'Ride out',rideOn:'Ride on',rideBack:'Ride back along the lights',bringMe:'Take me to the next road',enough:'Enough for tonight',later:'Later',
  meetHerd:'Go home and watch',again:'See the herd come home again',newWinter:'Begin again with dark posts',
- goodnight:'Good night. Your lights stay on.',here:'Now!',close:'Almost there',metres:n=>n+' m to the next post',
+ stop:'Stop for tonight',
+ back:{title:'Your lights are waiting',some:(name,n,of)=>name+': '+n+' of '+of+' posts are shining.',next:name=>name+' is still dark. It comes next.',none:'The wild herd is still up on the hill. Shall we light the way?',herd:'Every post is shining. Now the wild herd wants to come home.',again:'The snow is back, and your lights from last winter still shine.'},
+ goodnight:'Good night. Your lights stay on. The wreath sledge at the ranch takes you back to the road.',here:'Now!',close:'Almost there',metres:n=>n+' m to the next post',
  roads:{home:'From the ranch to Cottonwood',barley:'From Cottonwood to Barleyfold',pines:'From the ranch up into the pines',peak:'From the pines up to Hollowpeak',falls:'From Hollowpeak to the falls'},
  done:{
   home:{title:'The Home Lane is shining!',lines:['Cottonwood can see your lights from every window.']},

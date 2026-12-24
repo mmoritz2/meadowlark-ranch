@@ -40,6 +40,14 @@ export function hang(rec,stretches,id,i,year){
 }
 /* The herd has come home. The bell is given once; the evening can be seen again. */
 export function herdHome(rec,stretches,year){if(!allDone(rec,stretches))return null;const gift=rec.gifts.bell?null:'bell';if(gift){rec.gifts.bell=year;rec.wear.bell=true;}rec.herd.year=year;rec.herd.times++;return {gift};}
+/* What the feast says once when a rider comes back: hint (never heard of it), none (heard of it,
+   no light yet), some / next (inside a road / between two roads), herd (all lit, the herd not seen),
+   again (a new winter with last year's lights), or null when everything of this winter is done. */
+export function welcome(rec,stretches,year){
+ if(allDone(rec,stretches))return !rec.herd.year?'herd':rec.herd.year<year&&rec.told!==year?'again':null;
+ if(!litTotal(rec,stretches))return rec.told===year?'none':'hint';
+ return litCount(rec,currentStretch(rec,stretches))?'some':'next';
+}
 /* A new winter may be begun with dark posts, but only when the player asks for it. */
 export function takeDown(rec,stretches){for(const q of stretches){rec.lit[q.id]=0;delete rec.done[q.id];}return rec;}
 
