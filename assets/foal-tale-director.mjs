@@ -18,7 +18,7 @@ import {SCENES_A} from './foal-tale-scenes-a.mjs?v=foal-tale-1';
 import {SCENES_B} from './foal-tale-scenes-b.mjs?v=foal-tale-1';
 import {atRunway} from './foal-tale-last-ride.mjs?v=foal-tale-1';
 import {createPathSense} from './foal-tale-path.mjs?v=foal-tale-1';
-import {createClearSight} from './foal-tale-sight.mjs?v=foal-tale-1';
+import {createClearSight,roundHead} from './foal-tale-sight.mjs?v=foal-tale-1';
 import {headOf} from './foal-tale-shots.mjs?v=foal-tale-1';
 export class Left extends Error{constructor(why=''){super('left '+why);this.left=true;this.why=why;}}
 /* Where the seven fly when there is room for one more: ahead, right, up of the white mare. The rider's own place is RIDER. */
@@ -85,12 +85,13 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
    if(L<1.2||L>13||free(0))wish=0;else if(!wish||!free(wish))wish=[.7,-.7,1.4,-1.4,2.2,-2.2,3.1,-3.1,4.2,-4.2].find(free)||0;
    aside=cut?wish:aside+(wish-aside)*(1-Math.exp(-dt*(wish?3:1.4)));if(Math.abs(aside)>.004){eye.x+=px*aside;eye.z+=pz*aside;}
   }
+  const brow=()=>C.head();
   G.on('camera',c=>{
    const C=G.camera;if(!shot&&!out){live=false;return false;}const cl=document.body?.classList;if(cl?.contains('se-ov-open')||cl?.contains('fpv')||G.photoPause)return false;
    base.eye.copy(C.position);C.getWorldDirection(dir);base.at.copy(C.position).addScaledVector(dir,5);base.fov=55;
    if(!live){eye.copy(base.eye);at.copy(base.at);fov=C.fov;fromEye.copy(eye);fromAt.copy(at);fromFov=fov;live=true;if(len<.02)k=1;}
    const dt=Math.min(c?.dt||.016,.1);k=Math.min(1,k+dt/Math.max(.001,len));let target=base;if(shot){o.fov=46;const r=shot(clock,o)||o;target=r;}
-   const e=smooth(k);eye.lerpVectors(fromEye,target.eye,e);at.lerpVectors(fromAt,target.at,e);fov=mix(fromFov,target.fov||50,e);
+   const e=smooth(k);eye.lerpVectors(fromEye,target.eye,e);if(shot&&k<1&&!raw)roundHead(eye,fromEye,target.eye,e,brow());at.lerpVectors(fromAt,target.at,e);fov=mix(fromFov,target.fov||50,e);
    if(shot&&!raw&&!inside(at.x,at.z)&&!inside(eye.x,eye.z)){round(dt,fresh);fresh=false;try{seen.copy(at);seen.y=Math.max(at.y,floor(at.x,at.z)+.35);W.followCamera?.resolve?.(seen,eye,eye);}catch(x){}}
    const low=floor(eye.x,eye.z)+.16;if(shot&&eye.y<low&&!raw)eye.y=low;
    if(shot){sight.look(dt,{views:k<1?[{eye,at},{eye:target.eye,at:target.at}]:[{eye,at}],faces,cut:cutNow,beds:!veil});cutNow=false;}

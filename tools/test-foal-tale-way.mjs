@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';
 import {taleGame,warmTale} from './foal-tale-game.mjs';import {createPilot} from './foal-tale-pilot.mjs';
 import {TALE} from '../assets/foal-tale-rules.mjs';import {PLACES as P,onLine} from '../assets/foal-tale-places.mjs';
-import {createPathSense} from '../assets/foal-tale-path.mjs';import {inTheWay,SIGHT} from '../assets/foal-tale-sight.mjs';
+import {createPathSense} from '../assets/foal-tale-path.mjs';import {inTheWay,roundHead,SIGHT} from '../assets/foal-tale-sight.mjs';
 import {wallRoom} from '../assets/tale-foal-walls.mjs';import {ground,floor} from './air-school/land.mjs';
 const only=Number(process.argv[2])||0,H=Math.hypot,F=JSON.parse(fs.readFileSync(new URL('./foal-tale-fences.json',import.meta.url),'utf8')),walls=F.walls.map(([x1,z1,x2,z2])=>({x1,z1,x2,z2})),posts=F.posts.map(([x,z,r])=>({x,z,r}));
 let n=0;const test=async(name,f)=>{try{await f();n++;console.log('ok  '+name);}catch(e){console.error('NOT '+name);console.error(e);process.exitCode=1;}};
@@ -27,6 +27,9 @@ if(!only)await test('round a corner, along a fence, and no way at all',()=>{
 });
 if(!only)await test('what stands in the way of a picture, and what does not',()=>{
  const eye={x:0,y:1,z:0},look={x:0,z:1},f=[{x:0,y:.9,z:3}],reed=(x,z,h=1.6)=>({x,z,y:0,top:h,r:.15});assert.ok(inTheWay(reed(.3,.8),eye,look,f),'a stalk before the lens');assert.ok(inTheWay(reed(.1,2.4),eye,look,f),'a stalk before her face');assert.ok(!inTheWay(reed(1.4,2.6),eye,look,f),'a stalk at the edge may stay');assert.ok(!inTheWay(reed(0,3.4),eye,look,f),'and one behind her');assert.ok(!inTheWay(reed(0,-1),eye,look,f),'and one behind the eye');assert.ok(!inTheWay(reed(.2,1.6,.3),eye,look,f),'and short grass');
+ // the eye goes round her head, never through it, and without a jump
+ for(const head of [{x:.02,y:1.5,z:3},{x:0,y:1.5,z:3},{x:-.5,y:1.7,z:2},{x:.9,y:1.2,z:4}]){const a={x:0,y:1.5,z:0},b={x:0,y:1.6,z:6};let was=null,least=9;for(let e=0;e<=1.0001;e+=.01){const p=roundHead({x:0,y:1.5+.1*e,z:6*e},a,b,Math.min(1,e),head);least=Math.min(least,H(p.x-head.x,p.y-head.y,p.z-head.z));if(was)assert.ok(H(p.x-was.x,p.y-was.y,p.z-was.z)<.16,'a jump at '+e);was=p;}assert.ok(least>1,'as near as '+least);assert.ok(H(was.x,was.z-6)<1e-6);}
+ assert.deepEqual(roundHead({x:0,y:0,z:1},{x:0,y:0,z:0},{x:0,y:0,z:2},.5,{x:0,y:0,z:.4}),{x:0,y:0,z:1},'close to her on purpose stays close');
  assert.ok(inTheWay({x:-1.4,z:2,tx:.2,tz:2,y:0,top:1.1,r:.1},eye,look,f),'one that leans across');
 });
 // ---------------------------------------------------------------- every step, taken up again

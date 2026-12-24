@@ -17,6 +17,15 @@ export function inTheWay(p,eye,look,faces){
  }
  return false;
 }
+/** The eye glides from a to b, e of the way (0..1), and her head is in between: the way bends round it, so that nobody
+ * ever looks out of a helmet. Moves eye and gives it back. Nothing happens when a or b is close to her on purpose. */
+export function roundHead(eye,a,b,e,head,room=1.35){
+ const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l2=dx*dx+dy*dy+dz*dz,far=p=>Math.hypot(p.x-head.x,p.y-head.y,p.z-head.z);if(l2<.04||e<=0||e>=1||far(a)<room||far(b)<room)return eye;
+ const s=clamp(((head.x-a.x)*dx+(head.y-a.y)*dy+(head.z-a.z)*dz)/l2),px=a.x+dx*s-head.x,py=a.y+dy*s-head.y,pz=a.z+dz*s-head.z,d=Math.hypot(px,py,pz);if(d>=room||s<=0||s>=1)return eye;
+ // straight through her: then past her on the side, level
+ const h=Math.hypot(dx,dz)||1,n=clamp(d/.35),qx=mix(dz/h,d>1e-4?px/d:0,n),qy=mix(0,d>1e-4?py/d:0,n),qz=mix(-dx/h,d>1e-4?pz/d:0,n),q=Math.hypot(qx,qy,qz)||1,l=Math.sqrt(l2),w=Math.exp(-(((e-s)*l/1.5)**2))*Math.min(1,e*l*1.6,(1-e)*l*1.6),k=(Math.sqrt(room*room)-d)*w/q;
+ eye.x+=qx*k;eye.y+=qy*k;eye.z+=qz*k;return eye;
+}
 /* The rushes of the land itself, by the names they are drawn under. Trees, hedges and fences are not touched. */
 const TALL=/reed|rush|cattail|bulrush|sedge|flora_brack/i;
 /** beds(): the reeds of the tale, each {plants():[…], bend(i,k)}. Everything else is looked for in the scene. */
