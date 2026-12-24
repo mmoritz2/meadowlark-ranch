@@ -106,7 +106,7 @@ def mane(o, skin, crest, bones, r, main=1, locks=260, other=.27, long=.86, wave=
     hank = np.zeros(n, int); beat, reach = [], []
     for sg, c in ((main, 15), (-main, 8)):
         k = np.flatnonzero(side == sg); m = (np.arange(c) + .5 + r.uniform(-.34, .34, c)) / c; hank[k] = np.abs(s[k][:, None] - m).argmin(1) + len(beat); beat += list(r.uniform(0, 2 * np.pi, c)); reach += list(r.uniform(.80, 1.08, c))
-    beat, reach = np.array(beat), np.array(reach); length = long * np.interp(s, [0, .10, .30, .60, .85, 1], [.42, .66, .92, 1.0, .94, .80]) * reach[hank] * r.uniform(.84, 1.05, n) * np.where(small, .72, 1.) * (.86 + .14 * layer)
+    beat, reach = np.array(beat), np.array(reach); length = long * np.interp(s, [0, .10, .30, .60, .85, 1], [.56, .78, .95, 1.0, .94, .80]) * reach[hank] * r.uniform(.84, 1.05, n) * np.where(small, .72, 1.) * (.86 + .14 * layer)
     first = up * (.55 * r.uniform(.5, 1, n) * (.35 + .65 * soft))[:, None] + np.stack([side * 1.0, np.zeros(n), np.zeros(n)], 1) + t * r.normal(-.10, .12, n)[:, None]; rows = 24; gap = .004 + layer * thick * (.55 + .45 * soft) * np.where(small, .55, 1.)
     sweep = np.stack([side * .10, np.zeros(n), np.interp(s, [0, .3, .7, 1], [.16, .20, .16, .02]) + r.normal(0, .05, n)], 1); stop = .50 + .10 * r.uniform(size=n) * ease(s / .4)
     def guide(p, k): p = p.copy(); p[:, 2] = np.maximum(p[:, 2], np.minimum(stop, root[:, 2])); return p       # nothing reaches back under the saddle
@@ -126,23 +126,23 @@ def mane(o, skin, crest, bones, r, main=1, locks=260, other=.27, long=.86, wave=
     _ribbons(o, skin, L, np.stack([side * .5, side * 0 + .12, side * 0], 1), wide[:, None] * ROOTED(u)[None], strip, W, MANE, (layer + small * .05) , r, cols, .07, hang)
 
 
-def ridge(o, skin, crest, bones, r, main=1, locks=84):
+def ridge(o, skin, crest, bones, r, main=1, locks=150):
     """the hair right on the ridge: it lies back along the line of the neck and then over to the side, and closes the parting"""
-    n = locks; s = np.r_[np.linspace(.86, 1, n // 4), even(n - n // 4, r) * .72 + .15]; q, t, up = crest.at(s); high = (np.arange(n) * .6180339887) % 1; side = np.where(np.arange(n) % 5 == 4, -main, main); x = r.uniform(-.013, .013, n); b, nn, _ = skin.at(q + np.stack([x, np.full(n, .02), np.zeros(n)], 1)); root = b - nn * .003; L = calm(fall(skin, root, -t + up * .08 + np.stack([side * (.14 + .22 * high), 0 * s, 0 * s], 1), .25 * r.uniform(.75, 1.15, n), 11, .003 + .006 * high, np.stack([side * .30, np.zeros(n), np.zeros(n)], 1), stiff=.72, guide=lambda p, k: np.stack([p[:, 0], p[:, 1], np.maximum(p[:, 2], .53)], 1)), 2); u = np.linspace(0, 1, 11)
-    L = crest.press(L, .014); L[:, 1:] = skin.push(L[:, 1:].reshape(-1, 3), np.repeat((.004 + .012 * high)[:, None], 10, 1).reshape(-1)).reshape(L[:, 1:].shape); W = skin.weights(L.reshape(-1, 3)).reshape(n, 11, -1)
+    n = locks; s = np.r_[np.linspace(.86, 1, n // 4), even(n - n // 4, r) * .72 + .15]; q, t, up = crest.at(s); high = (np.arange(n) * .6180339887) % 1; side = np.where(np.arange(n) % 4 == 3, -main, main); x = -side * r.uniform(-.004, .018, n); b, nn, _ = skin.at(q + np.stack([x, np.full(n, .02), np.zeros(n)], 1)); root = b - nn * .003; L = calm(fall(skin, root, -t + up * .08 + np.stack([side * (.40 + .30 * high), 0 * s, 0 * s], 1), .25 * r.uniform(.75, 1.15, n), 11, .003 + .006 * high, np.stack([side * .30, np.zeros(n), np.zeros(n)], 1), stiff=.72, guide=lambda p, k: np.stack([p[:, 0], p[:, 1], np.maximum(p[:, 2], .53)], 1)), 2); u = np.linspace(0, 1, 11)
+    L = crest.press(L, .013); L[:, 1:] = skin.push(L[:, 1:].reshape(-1, 3), np.repeat((.005 + .009 * high)[:, None], 10, 1).reshape(-1)).reshape(L[:, 1:].shape); W = skin.weights(L.reshape(-1, 3)).reshape(n, 11, -1)
     for k_, name in enumerate(skin.names):
         if any(w in name for w in ('scapula', 'humerus', 'pectoral', 'shoulder')): W[..., bones['DEF-spine_03']] += W[..., k_]; W[..., k_] = 0
         if any(w in name for w in ('jaw', 'cheek', 'larynx', 'ear_')): W[..., bones['DEF-neck_05']] += W[..., k_]; W[..., k_] = 0
     W = np.stack([gaussian_filter1d(w, 1., axis=0, mode='nearest') for w in W]); hang = .35 * ease((u - .3) / .7)[None] * np.ones((n, 1)); _ribbons(o, skin, L, np.stack([side * .25, side * 0 + .6, side * 0], 1), (.040 * r.uniform(.8, 1.2, n))[:, None] * np.interp(u, [0, .1, .4, .8, 1], [.6, .9, 1, .8, .5])[None], r.integers(1, 5, n), W, MANE, high * .3, r, np.full(n, 3), .10, hang)
 
 
-def forelock(o, skin, bones, frame, r, locks=46, long=.40):
+def forelock(o, skin, bones, frame, r, locks=92, long=.50):
     """from between the ears down the forehead, parted a little, never over an eye"""
-    poll, ahead, up, left, eyes = frame; n = locks; over = (np.arange(n) * .6180339887 + .2) % 1; u0 = r.permutation(2 * even(n, r) - 1); q = poll + ahead * (.022 - .040 * over)[:, None] + left * (u0 * .026)[:, None] + up * .03; b, nn, _ = skin.at(q); root = b - nn * .006
-    bunch = np.array([-.85, -.45, -.08, .30, .72]); near = np.abs(u0[:, None] - bunch).argmin(1); length = long * np.array([.70, .95, 1.05, .98, .72])[near] * r.uniform(.72, 1.06, n) * (.8 + .2 * over); rows = 13; first = ahead * 1.0 + up * (.02 * over)[:, None] + left * (u0 * .30)[:, None]; g = .004 + over * .020
+    poll, ahead, up, left, eyes = frame; n = locks; over = (np.arange(n) * .6180339887 + .2) % 1; u0 = r.permutation(2 * even(n, r) - 1); q = poll + ahead * (.014 - .078 * over)[:, None] + left * (u0 * (.026 - .008 * over))[:, None] + up * .03; b, nn, _ = skin.at(q); root = b - nn * .006
+    bunch = np.array([-.85, -.45, -.08, .30, .72]); near = np.abs(u0[:, None] - bunch).argmin(1); length = long * np.array([.70, .95, 1.05, .98, .72])[near] * r.uniform(.72, 1.06, n) * (.8 + .2 * over); rows = 17; first = ahead * 1.0 + left * (u0 * .30)[:, None]; g = .003 + over * .013
     room = r.uniform(.8, 1.2, n)
     def guide(p, k):
-        a = (p - poll) @ ahead; x = (p - poll) @ left; most = np.interp(a, [.02, .07, .12, .2], [.030, .040, .070, .080]) * room; return p + left * (most * np.tanh(x / most) - x)[:, None]
+        a = (p - poll) @ ahead; x = (p - poll) @ left; most = np.interp(a, [-.03, .02, .07, .12, .2], [.024, .030, .040, .070, .080]) * room; return p + left * (most * np.tanh(x / most) - x)[:, None]
     L = calm(fall(skin, root, first, length, rows, g, left * (u0 * .14)[:, None] + up * -.55 + ahead * -.10, stiff=.45, guide=guide), 2); u = np.linspace(0, 1, rows)
     for b_ in range(5):
         k = near == b_; c = L[k].mean(0) if k.any() else 0; L[k] += (c - L[k]) * np.array([1, .1, .1]) * (.55 * ease((u - .2) / .8))[None, :, None]
@@ -153,7 +153,7 @@ def forelock(o, skin, bones, frame, r, locks=46, long=.40):
             hit = np.flatnonzero((np.linalg.norm(L[j] - e, axis=1) < .052))
             if len(hit): f = max((hit[0] - .5) / (rows - 1), .35); L[j] = np.stack([np.interp(u * f, u, L[j][:, c]) for c in range(3)], 1)
     L[:, 1:] = skin.push(L[:, 1:].reshape(-1, 3), np.repeat((.0025 + over * .008)[:, None], rows - 1, 1).reshape(-1)).reshape(L[:, 1:].shape); W = np.zeros((n, rows, len(skin.names))); W[..., bones['DEF-head']] = 1
-    wide = np.where(over < .6, .036, np.where(over < .85, .026, .014)) * r.uniform(.8, 1.2, n); strip = np.where(over < .5, r.integers(0, 4, n), np.where(over < .85, r.integers(3, 6, n), r.integers(6, 8, n))); _ribbons(o, skin, L, np.tile(ahead * .6 + up * .2, (n, 1)), wide[:, None] * ROOTED(u)[None], strip, W, FORELOCK, over, r, np.where(over < .85, 3, 2), .07, (.75 * ease((u - .15) / .85))[None] * np.ones((n, 1)), roll=.12)
+    wide = np.where(over < .6, .036, np.where(over < .85, .026, .014)) * r.uniform(.8, 1.2, n); strip = np.where(over < .5, r.integers(0, 4, n), np.where(over < .85, r.integers(3, 6, n), r.integers(6, 8, n))); _ribbons(o, skin, L, np.tile(up * .25, (n, 1)), wide[:, None] * ROOTED(u)[None], strip, W, FORELOCK, over, r, np.where(over < .85, 3, 2), .07, (.75 * ease((u - .15) / .85))[None] * np.ones((n, 1)), roll=.12)
 
 
 def tail(o, skin, bones, chain, names, r, locks=225, end=.05, wave=.021, pitch=.33):

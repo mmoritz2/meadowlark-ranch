@@ -7,7 +7,7 @@ import * as lean from './akhal-body.js?v=akhal-1';
 import {loadAkhalMoves} from './akhal-motion.js?v=akhal-motion-1';
 import {applyHorseHairSurface} from './horse-hair-surface.js?v=hair-surface-1';
 
-export const PROUD_FILE='./models/akhal/akhal-proud.glb',PROUD_BUILD='2';
+export const PROUD_FILE='./models/akhal/akhal-proud.glb',PROUD_BUILD='3';
 /** Which breed wears which coat of the proud horse. */
 export const PROUD_COATS=Object.freeze({black:'black',pegasus:'white'});
 export const AKHAL_BODY_KEYS=Object.freeze([...lean.AKHAL_BODY_KEYS,...Object.keys(PROUD_COATS)]);
@@ -15,12 +15,12 @@ export const AKHAL_BODY_KEYS=Object.freeze([...lean.AKHAL_BODY_KEYS,...Object.ke
 /** Measures of the broader horse, in metres of the horse in the game. */
 const FIT={...lean.AKHAL_FIT,withersM:1.60,withersZ:.47,seatZ:.125,seatOver:.090,treadOut:.050};
 const FINISH={
- // Deep black with a slightly warm shine: the gleam takes the colour of a coal-brown hair, not of the sky.
- black:{coat:{color:[1,1,1],metalness:0,roughness:.47,envMapIntensity:.50,specularIntensity:.50,specularColor:[1,.86,.74],sheen:.04,sheenRoughness:.5,sheenColor:'#8a5f40',normalScale:.9,look:{painted:true,muscle:0,dust:.04,soft:0,dapple:0,fiber:.42,bounce:[1.30,1.14,1.0]}},
-  hair:{color:[.0150,.0122,.0105],roughness:.46,env:.46,specularColor:[1,.86,.74]},eye:'#7a5232'},
+ // Deep black: the gleam is narrow and a little cool, never brown.
+ black:{coat:{color:[1,1,1],metalness:0,roughness:.42,envMapIntensity:.50,specularIntensity:.46,specularColor:[.90,.95,1],sheen:.03,sheenRoughness:.5,sheenColor:'#6d7076',normalScale:.9,look:{painted:true,muscle:0,dust:.04,soft:0,dapple:0,fiber:.42,bounce:[1.14,1.06,1.0]}},
+  hair:{color:[.0098,.0098,.0108],roughness:.40,env:.46,specularColor:[.90,.95,1],sun:0},eye:'#b57c4a'},
  // Pearl grey: a white coat hands light on from hair to hair, so its shade is warm grey and not blue.
  white:{coat:{color:[1,1,1],metalness:0,roughness:.46,envMapIntensity:.55,specularIntensity:.75,specularColor:[1,.97,.92],sheen:.12,sheenRoughness:.55,sheenColor:'#fff0dc',normalScale:.9,look:{painted:true,muscle:0,dust:.05,soft:0,dapple:0,fiber:.55,bounce:[1.38,1.28,1.16]}},
-  hair:{color:[1.12,1.07,.98],roughness:.42,env:.34,specularColor:[1,.97,.92],pale:{calm:1,tip:[.66,.655,.645],bounce:[1.42,1.28,1.12]}},eye:'#7a5232'},
+  hair:{color:[1.12,1.07,.98],roughness:.42,env:.34,specularColor:[1,.97,.92],sun:.6,pale:{calm:.85,tip:[.76,.745,.72],bounce:[1.42,1.28,1.12]}},eye:'#b57c4a'},
 };
 
 export function akhalProfile(key,row={}){
@@ -48,14 +48,20 @@ const SWAY=`
  {
   // Long hair lags behind the horse and streams back when he runs; what lies on the neck slides along it, never into it.
   float phH=_hang.x/255.0,phR=_hang.y,phMine=.82+.36*(hairMass.w*.5+.5);phH*=phH*(phR>2.5?.30:phR>1.5?.75:1.0)*phMine;
-  vec3 phD=phSway*phH;float phOut=transformed.x<0.0?-1.0:1.0;if(phR<.5)phD.x=phD.x*.35+phOut*(abs(phD.z)*.34+abs(phD.y)*.18);
+  vec3 phD=phSway*phH;if(phR>.5&&phR<1.5)phD=vec3(phD.x*.6,min(phD.y,0.0)*.3,phD.z*.12);   // the forelock stays on the forehead
+ float phOut=transformed.x<0.0?-1.0:1.0;if(phR<.5)phD.x=phD.x*.35+phOut*(abs(phD.z)*.34+abs(phD.y)*.18);
   phD+=vec3(.6,.25,1.0)*sin(phTime*(5.0+phMine)+transformed.y*8.0+hairMass.w*5.0)*phWind*.020*phH;
   transformed+=phD;
  }`;
-function swing(THREE,inst,mesh,material){
+function swing(THREE,inst,mesh,material,sun=0){
  const u={phSway:{value:new THREE.Vector3()},phTime:{value:0},phWind:{value:0}},previous=material.onBeforeCompile,key=material.customProgramCacheKey();
- material.onBeforeCompile=function(shader,...rest){previous?.call(this,shader,...rest);Object.assign(shader.uniforms,u);shader.vertexShader='attribute vec2 _hang;uniform vec3 phSway;uniform float phTime,phWind;\n'+shader.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>'+SWAY);};
- material.customProgramCacheKey=()=>key+'|proud-sway-1';
+ material.onBeforeCompile=function(shader,...rest){previous?.call(this,shader,...rest);Object.assign(shader.uniforms,u);shader.vertexShader='attribute vec2 _hang;uniform vec3 phSway;uniform float phTime,phWind;\n'+shader.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>'+SWAY);
+  // White hair takes the colour of the sun as the coat does: warm in the evening.
+  if(sun)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`#if NUM_DIR_LIGHTS>0
+ {vec3 phC=directionalLights[0].color;phC/=max(max(phC.r,max(phC.g,phC.b)),1.0e-4);float phLow=1.0-phC.b;outgoingLight*=mix(vec3(1.0),phC/max(dot(phC,vec3(.2126,.7152,.0722)),.05),${sun.toFixed(2)})*(1.0+.35*phLow);}
+ #endif
+#include <opaque_fragment>`);};
+ material.customProgramCacheKey=()=>key+'|proud-sway-2'+(sun?'-sun':'');
  const bone=inst.boneMap['DEF-neck_03'],p=new THREE.Vector3(),o=new THREE.Vector3(),turn=new THREE.Quaternion(),place=new THREE.Vector3(),size=new THREE.Vector3(),last=new THREE.Vector3(),root=new THREE.Vector3(),v=new THREE.Vector3(),speed=new THREE.Vector3(),s=new THREE.Vector3(),ds=new THREE.Vector3(),pull=new THREE.Vector3();let then=0;
  const levels=mesh.geometry.userData.proudLevels;
  mesh.onBeforeRender=()=>{
@@ -73,13 +79,20 @@ function swing(THREE,inst,mesh,material){
  inst.proudHair={mesh,uniforms:u,levels};
 }
 
+/** A gentle, wet eye: one clear light a little above the middle, a brown iris that shows. */
+function brightEye(material,color){
+ material.color.set(color);const previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+ material.onBeforeCompile=function(shader,...rest){previous?.call(this,shader,...rest);shader.fragmentShader=shader.fragmentShader.replace('heUp*.36+heV*.92+vec3(.20,0.0,0.0)','heUp*.27+heV*.94+vec3(.16,0.0,0.0)').replace('outgoingLight+=heSky*heGlint*.95','outgoingLight+=heSky*heGlint*1.9').replace('1.0-.72*heLid','1.0-.45*heLid');};
+ material.customProgramCacheKey=()=>key+'|proud-eye-1';material.needsUpdate=true;
+}
+
 export function dressAkhalBody({THREE,inst}){
  lean.dressAkhalBody({THREE,inst});const proud=inst.profile.proud;if(!proud)return inst;
  const finish=FINISH[proud.coat],coat=inst.skin.material;coat.map=painted.get(proud.coat);coat.specularColor.setRGB(...finish.coat.specularColor);coat.anisotropy=.35;coat.needsUpdate=true;
- let hair=null;inst.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='ProudHair')hair=o;if(o.name==='AkhalEyes')o.material.color.set(finish.eye);if(o.name==='AkhalLashes')o.material.color.setScalar(.25);});
+ let hair=null;inst.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='ProudHair')hair=o;if(o.name==='AkhalEyes')brightEye(o.material,finish.eye);if(o.name==='AkhalLashes')Object.assign(o.material,{roughness:1,specularIntensity:.05,envMapIntensity:.1}).color.setScalar(.12);});
  const old=hair.material,h=finish.hair,m=new THREE.MeshPhysicalMaterial({name:'ProudHair',map:old.map,alphaTest:.18,alphaToCoverage:true,side:THREE.DoubleSide,roughness:h.roughness,metalness:0,specularIntensity:.62,envMapIntensity:h.env,anisotropy:.82});
  m.color.setRGB(...h.color);m.specularColor.setRGB(...h.specularColor);if(m.map)m.map.anisotropy=4;hair.material=m;const i=inst.materials.indexOf(old);if(i>=0)inst.materials[i]=m;else inst.materials.push(m);old.dispose();
- inst.scene.updateMatrixWorld(true);applyHorseHairSurface({THREE,material:m,mesh:hair,body:inst.skin,frame:inst.scene,eyes:[],pale:h.pale||null});swing(THREE,inst,hair,m);
+ inst.scene.updateMatrixWorld(true);applyHorseHairSurface({THREE,material:m,mesh:hair,body:inst.skin,frame:inst.scene,eyes:[],pale:h.pale||null});swing(THREE,inst,hair,m,h.sun);
  // The levels share every attribute, also those that the hair shading has added.
  const near=hair.geometry;for(const g of near.userData.proudLevels||[])if(g!==near)for(const [name,a]of Object.entries(near.attributes))g.setAttribute(name,a);
  return inst;

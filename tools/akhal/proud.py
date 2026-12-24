@@ -19,6 +19,7 @@ from carriage import quat
 SOURCE, FILE = OUT / 'akhal.glb', OUT / 'akhal-proud.glb'; unit, ease = ps.unit, ps.ease
 # the dock leaves the croup lower and falls sooner; behind it the bones of the long hair, (ahead, height)
 TAIL = [(-.580, 1.392), (-.672, 1.383), (-.735, 1.352), (-.780, 1.305), (-.808, 1.250), (-.822, 1.190), (-.830, 1.130), (-.836, 1.070), (-.852, .860), (-.868, .640), (-.880, .420)]
+OPEN = 10.                                       # degrees that the upper lid stands higher than the Akhal-Teke's
 TAILS = [f'DEF-tail_0{i}' for i in range(1, 8)] + [f'DEF-tail_hair_0{i}' for i in range(1, 5)]
 
 
@@ -35,6 +36,7 @@ class Proud:
     def share(self, *words): return self.S[:, [i for i, k in enumerate(self.names) if any(w in k for w in words)]].sum(1)
 
     def shape(self):
+        a = np.radians(ps.HEAD['turn']); self.turn = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
         P, T, s = self.P, self.T, self.share; low, mid = ps.legs(P, self.S, self.names, T); sh = self.map = ps.Shape(); fine = np.clip(1 - 1.4 * s('lid', 'eye', 'nostril', 'ear_', 'hoof'), 0, 1) * (1 - .75 * np.clip(s('lip', 'chin'), 0, 1)); head = np.clip(s('head', 'jaw', 'cheek', 'brow', 'muzzle', 'lip', 'chin', 'lid', 'eye', 'nostril', 'ear_'), 0, 1); eye = np.array([self.at0('DEF-eye.' + q) for q in 'LR']); far = np.minimum(*[np.linalg.norm(P - e, axis=1) for e in eye]); fine = fine * ease((far - .034) / .035)
         # rounder: the ribs, the point of the hip, veins and folds go; joints, cheek and eye keep their bone
         Q = ps.smooth(P, T, fine * (.88 * (1 - head) * (1 - low) + .34 * low * (1 - head) + .62 * head), .036); Q = ps.smooth(Q, T, fine * head * .5, .018); Q = ps.bone(Q, low, mid); R, self.station = sh.points(Q, low, mid); R = ps.smooth(R, T, fine * (1 - head) * (1 - low) * .7, .022); self.low = low; self.headshare = head
@@ -43,8 +45,21 @@ class Proud:
         # tail: from the line it had (after the body moved) to the new one
         k = [self.index[n] for n in TAILS]; old = at[k].copy(); new = np.stack([np.zeros(len(k)), [q[1] for q in TAIL], [q[0] for q in TAIL]], 1); w = ease((s('tail') - .30) / .5); f = np.linspace(0, 1, 300); arc = lambda C: np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; lo, ln = arc(old), arc(new); u = f * lo[-1]; Co = np.stack([gaussian_filter1d(np.interp(u, lo, old[:, c]), 8, mode='nearest') for c in range(3)], 1); un = np.interp(u, lo, ln); Cn = np.stack([gaussian_filter1d(np.interp(un, ln, new[:, c]), 8, mode='nearest') for c in range(3)], 1); to, tn = unit(np.gradient(Co, axis=0)), unit(np.gradient(Cn, axis=0)); angle = np.unwrap(np.arctan2(tn[:, 1], tn[:, 2]) - np.arctan2(to[:, 1], to[:, 2]))
         m = np.flatnonzero(w > 0); i = np.array([np.linalg.norm(Co - q, axis=1).argmin() for q in R[m]]); d = R[m] - Co[i]; c, z = np.cos(angle[i]), np.sin(angle[i]); q = Cn[i] + np.stack([d[:, 0], d[:, 1] * c + d[:, 2] * z, d[:, 2] * c - d[:, 1] * z], 1); e = (w[m] * ease((u[i] + .02) / .07))[:, None]; R[m] = R[m] * (1 - e) + q * e; at[k] = new; at[k[0]] = new[0]
-        R[:, 1] -= R[self.share('hoof') > .5, 1].min(); self.R = R; self.n, _ = ps.carry_normals(P, R, self.N, T); self.o = at; self.chain = new
-        a = -np.radians(ps.HEAD['turn']) * -1; self.turn = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); W1 = self.W0.copy(); W1[:, :3, 3] = at; W1[self.onhead, :3, :3] = self.turn @ self.W0[self.onhead, :3, :3]; self.W1 = W1
+        floor = R[self.share('hoof') > .5, 1].min(); R[:, 1] -= floor; self.o = at; R = self.opened(R, self.S); self.R = R; self.n, _ = ps.carry_normals(P, R, self.N, T); self.chain = new; W1 = self.W0.copy(); W1[:, :3, 3] = at; W1[self.onhead, :3, :3] = self.turn @ self.W0[self.onhead, :3, :3]; self.W1 = W1
+
+    def opened(self, X, S, more=0.):
+        """a gentle, awake eye: the upper lid turns about the middle of the eyeball, away from where it goes when it shuts"""
+        X = X.copy()
+        for q, sign in (('L', 1), ('R', -1)):
+            k = self.index['DEF-lid_upper.' + q]; c = self.o[self.index['DEF-eye.' + q]]; axis = self.turn @ self.W0[k, :3, 0] * sign; a = np.radians(OPEN + more) * S[:, k]; d = X - c; co, si = np.cos(a)[:, None], np.sin(a)[:, None]; m = S[:, k] > 0; X[m] = (c + d * co + np.cross(axis, d) * si + axis * (d @ axis)[:, None] * (1 - co))[m]
+        return X
+
+    def lashes(self):
+        """two of three, shorter, lifted off the ball: a fine dark line along the edge of the lid"""
+        d = self.small('AkhalLashes'); P = d['P'].copy(); S = np.zeros((len(P), len(self.names))); np.add.at(S, (np.repeat(np.arange(len(P)), 4), d['J'].ravel()), d['W'].ravel()); L = P.reshape(-1, 4, 3, 3); assert len(P) % 12 == 0; root = L[:, :1]
+        for i in range(len(L)):
+            q = 'L' if L[i, 0, 0, 0] > 0 else 'R'; k = self.index['DEF-lid_upper.' + q]; axis = self.turn @ self.W0[k, :3, 0] * (1 if q == 'L' else -1); a = np.radians([0, 26, 36, 42])[:, None, None]; v = (L[i] - root[i]) * .58; mid = v.mean(1, keepdims=True); v = mid + (v - mid) * np.array([.9, .7, .5, .3])[:, None, None]; L[i] = root[i] * [1, 1, 1] + v * np.cos(a) + np.cross(axis, v) * np.sin(a) + axis * (v @ axis)[..., None] * (1 - np.cos(a))
+        P = self.opened(L.reshape(-1, 3), np.minimum(S, 1)); keep = np.arange(len(L)) % 3 != 1; T = d['T'][keep[d['T'][:, 0] // 12]]; use = np.unique(T); new = np.full(len(P), -1); new[use] = np.arange(len(use)); return dict(P=P[use], N=d['N'][use], uv=d['uv'][use], J=d['J'][use], W=d['W'][use], T=new[T])
 
     def at0(self, name): return self.W0[self.index[name], :3, 3]
 
@@ -74,6 +89,8 @@ class Proud:
                 c = np.array(c); c[:, 1] = y; c[:, 0] = gaussian_filter1d(c[:, 0], 1.5, mode='nearest'); c[:, 2] = gaussian_filter1d(c[:, 2], 1.5, mode='nearest'); legs.append((words, c))
         hair.feather(o, skin, self.index, legs, r); return o.done()
 
+    def ahead_of_head(self): return unit(np.cross(np.array([1., 0, 0]), self.turn @ self.up_of_head()))
+
     def up_of_head(self):
         """out of the top of the skull, on the standing Akhal-Teke: square to the line from poll to nose"""
         nose = unit(self.at0('DEF-lip_upper.C') - self.at0('DEF-head')); nose[0] = 0; u = np.array([0, nose[2], -nose[1]]); return unit(u)
@@ -98,7 +115,7 @@ def write(p, path=FILE):
     def mesh(name, attributes, T, material, extras=None): meshes.append(dict(name=name, primitives=[dict(attributes=attributes, indices=index(T), material=material)], **(dict(extras=extras) if extras else {}))); counts[name] = len(T)
     b = p.parts['AkhalBody']; a = skin_mesh(dict(P=p.R[p.inv], N=p.n[p.inv], uv=b['uv'], J=b['J'], W=b['W']))
     for n in ('AkhalBody', 'AkhalBodyMiddle', 'AkhalBodyFar'): mesh(n, a, p.parts[n]['T'], 0)
-    mesh('AkhalEyes', skin_mesh(p.small('AkhalEyes')), p.parts['AkhalEyes']['T'], 1); mesh('AkhalLashes', skin_mesh(p.small('AkhalLashes')), p.parts['AkhalLashes']['T'], 2); mesh('AkhalTongue', skin_mesh(p.small('AkhalTongue')), p.parts['AkhalTongue']['T'], 4)
+    ball = p.small('AkhalEyes'); mid = np.array([p.o[p.index['DEF-eye.' + ('L' if x > 0 else 'R')]] for x in ball['P'][:, 0]]); ball['P'] = mid + (ball['P'] - mid) * 1.035; mesh('AkhalEyes', skin_mesh(ball), ball['T'], 1); lash = p.lashes(); mesh('AkhalLashes', skin_mesh(lash), lash['T'], 2); mesh('AkhalTongue', skin_mesh(p.small('AkhalTongue')), p.parts['AkhalTongue']['T'], 4)
     h = p.hair = p.hairs(); at = skin_mesh(h); at['_HANG'] = w.add(np.dstack([np.round(h['hang'] * 255), h['role']])[0].astype(np.uint8), target=V); steps = [int(np.searchsorted(h['rank'], q, 'right')) for q in (.62, .34)]; mesh('ProudHair', at, h['T'], 3, dict(middle=steps[0], far=steps[1]))
     ib = np.linalg.inv(p.W1).transpose(0, 2, 1).reshape(-1, 16); skin = dict(joints=list(range(len(p.joints))), inverseBindMatrices=w.add(f32(ib), 'MAT4'), name='Proud'); first = len(nodes); nodes += [dict(name=m['name'], mesh=i, skin=0) for i, m in enumerate(meshes)]
     images, textures = [], []
