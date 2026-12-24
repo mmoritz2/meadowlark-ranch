@@ -1,6 +1,6 @@
 /* The valley in its feast clothes: the wreath sledge at the ranch, a fir with lights in every
    village, a few own words from the people, and a first kind hint. */
-import * as R from './rules.mjs?v=wreath-road-2';
+import * as R from './rules.mjs?v=wreath-road-3';
 const hyp=Math.hypot,esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export async function dressValley({G,feast,open}){
  const T=G.THREE,W=G.world,P=G.horse.player,{land,stretches,Art,mats,group,words,ui}=feast,ground=W.groundH,breathe=()=>new Promise(r=>setTimeout(r,0));
@@ -32,16 +32,16 @@ export async function dressValley({G,feast,open}){
  /* ---- the page of the feast ---- */
  feast.panel=()=>{const rec=feast.rec,now=feast.now(),all=R.allDone(rec,stretches),year=R.feastYear(new Date()),row='display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 12px;border-radius:10px;margin:5px 0;';
   let h='<b>'+esc(words.title)+'</b><div class="wrPage"><p>'+esc(all?words.done.falls.title+' '+words.home.lines[0]:words.story)+'</p>'+(all?'':'<p style="opacity:.85">'+esc(words.how)+'</p>');
-  h+='<div class="wrDo" style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px">'+(all?'<button data-fx="wreath:herd" class="claimBtn">'+esc(rec.herd.year?words.again:words.meetHerd)+'</button>'+(rec.herd.year&&rec.herd.year<year?'<button data-fx="wreath:fresh">'+esc(words.newWinter)+'</button>':''):'<button data-fx="wreath:ride" class="claimBtn">'+esc(words.rideOut)+'</button>')+'<button data-fx="close:wreathPanel">'+esc(words.later)+'</button></div></div>';
+  h+='<div class="wrDo" style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px">'+(all?'<button data-fx="wreath:herd" class="claimBtn">'+esc(rec.herd.year?words.again:words.meetHerd)+'</button>'+(rec.herd.year&&rec.herd.year<year?'<button data-fx="wreath:fresh">'+esc(words.newWinter)+'</button>':''):'<button data-fx="wreath:ride" class="claimBtn">'+esc(feast.ride.on?words.rideOn:words.rideOut)+'</button>')+(feast.ride.on?'<button data-fx="wreath:stop">'+esc(words.stop):'<button data-fx="close:wreathPanel">'+esc(words.later))+'</button></div></div>';
   for(const q of stretches){const n=R.litCount(rec,q),done=!!rec.done[q.id],here=now===q;h+='<div style="'+row+'background:'+(done?'#fbe7b4':here?'#fff3d6':'#efe6d2')+(done||here?'':';opacity:.72')+'"><span><b style="font-weight:800">'+esc(q.name)+'</b><br><small>'+esc(words.roads[q.id])+'</small></span><b style="white-space:nowrap">'+(done?'All lit':n+' of '+q.posts.length)+'</b></div>';}
-  const own=R.GIFTS.filter(g=>rec.gifts[g]);if(own.length)h+='<div style="margin-top:10px">'+own.map(g=>'<div style="'+row+'background:#f3e4c2"><span>'+esc(words.giftNames[g])+'</span><button data-fx="wreath:wear:'+g+'">'+(rec.wear[g]?words.rest:words.wear)+'</button></div>').join('')+'</div>';
+  const own=R.GIFTS.filter(g=>rec.gifts[g]);if(own.length)h+='<div style="margin-top:10px">'+(own.some(g=>g!=='bell'&&rec.wear[g])&&feast.gifts?.fits?.()===false?'<p style="margin:0 12px 6px;opacity:.85">'+esc(words.tooBig)+'</p>':'')+own.map(g=>'<div style="'+row+'background:#f3e4c2"><span>'+esc(words.giftNames[g])+'</span><button data-fx="wreath:wear:'+g+'">'+(rec.wear[g]?words.rest:words.wear)+'</button></div>').join('')+'</div>';
   return h;};
  const shut=()=>{const p=document.getElementById('wreathPanel');if(p)p.style.display='none';G.hidePanels?.();document.getElementById('seFrameClose')?.click?.();};
  feast.act=(op,arg)=>{
   if(op==='wear'&&R.GIFTS.includes(arg)){feast.change(r=>{r.wear[arg]=!r.wear[arg];});G.ui.rerender?.('wreathPanel');return;}
   if(op==='fresh'){feast.change(r=>R.takeDown(r,stretches));feast.relight(feast.rec);G.ui.rerender?.('wreathPanel');return;}
   shut();
-  if(op==='ride')setOut();else if(op==='herd')setTimeout(()=>feast.herd(),60);
+  if(op==='ride')setOut();else if(op==='stop')feast.endRide();else if(op==='herd')setTimeout(()=>feast.herd(),60);
  };
  function setOut(){const q=feast.now();if(!q)return;const i=R.nextPost(P.pos,q.posts,feast.rec,q.id),p=q.posts[i??0];feast.startRide();if(hyp(P.pos.x-p[0],P.pos.z-p[1])>75)feast.carry(q);}
  /* ---- the first evening: a hint, not a wall ---- */

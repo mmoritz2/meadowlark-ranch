@@ -1,7 +1,7 @@
 /* How the wild herd comes home: down the lit road in loose pairs, then each to its own
    place at the hay. Pure movement, so it can be walked through in a test: no horse may
    ever touch another, and none may step through the rider. */
-import {along,lengthOf,even} from './road.mjs?v=wreath-road-2';
+import {along,lengthOf,even} from './road.mjs?v=wreath-road-3';
 const TAU=Math.PI*2,wrap=a=>{while(a>Math.PI)a-=TAU;while(a<-Math.PI)a+=TAU;return a;},cl=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot;
 /* Body of a horse as a line from tail to nose with a radius. */
 export const BODY={back:-1.15,front:1.35,radius:.38};

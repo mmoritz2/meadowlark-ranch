@@ -1,8 +1,8 @@
 /* The last evening: the wild herd comes down between the lights to the hay at the ranch, and
    the rider who lit the road stands among them. Real horses of the valley, each walking its
    own way (herd.mjs); the picture can be skipped, and afterwards the rider is free. */
-import {createHerd} from './herd.mjs?v=wreath-road-2';
-import {along,lengthOf} from './road.mjs?v=wreath-road-2';
+import {createHerd} from './herd.mjs?v=wreath-road-3';
+import {along,lengthOf} from './road.mjs?v=wreath-road-3';
 /* An old grey mare leads, a foal stays close to her daughter. */
 export const HERD=[
  {name:'the grey mare',breed:'grey',body:'#c9ccd0',mane:'#8d939c',lane:-.95,gap:0,scale:1.02,seed:4},
@@ -63,7 +63,9 @@ export async function createHomecoming({G,T,land,ui,mats,Art,group,posts,words,s
  /* The filly of the tale always goes at the rider's shoulder: here at the one where no guest will come. */
  function shoulder(put){const f=G.storyQuests?.foal?.();if(!f||!Number.isFinite(f.x))return;f.side=-(M.side||1);f.flipT=0;if(!put)return;const s=Math.sin(P.heading),c=Math.cos(P.heading);f.x=P.pos.x+s*.4+c*2.8*f.side;f.z=P.pos.z+c*.4-s*2.8*f.side;f.heading=P.heading;f.navigation=undefined;}
  function seat(){company();shoulder(false);G.riding?.releaseAll?.();P.pos.set(M.rider.x,0,M.rider.z);P.heading=M.rider.heading;P.speed=0;if('turnSm' in P)P.turnSm=0;P.y=0;}
- function start(){F.running=true;state='wait';F.t=0;clock=0;away();seat();shoulder(true);setDay(F.day);}
+ /* The herd may be called from high up in the air: the rider comes down for it, and is still down when it is over. */
+ function comeDown(){if(!P.flying&&!(P.y>.1))return;P.y=P.flyAlt=P.vy=0;P.skyHi=false;P.trick=null;if(P.flying)H.setFlying?.(false);if(P.parts)P.parts.wingFly=false;}
+ function start(){comeDown();F.running=true;state='wait';F.t=0;clock=0;away();seat();shoulder(true);setDay(F.day);}
  function begin(){state='play';for(const e of ents)e.parts.group.visible=true;ui.film(true,skip);ui.veil(false);ui.line('');}
  function finish(){if(!F.running)return;F.running=false;ui.film(false);cam.fov=keepFov;cam.updateProjectionMatrix();W.followCamera?.reset?.();G.followCam?.reset?.();onEnd?.();
   home=onHome?.();ui.card({title:words.home.title,lines:words.home.lines,gift:home?.gift?words.gifts[home.gift]:'',seconds:16});F.done=true;}

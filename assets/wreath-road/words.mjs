@@ -8,7 +8,7 @@ export const WORDS={
  meetHerd:'Go home and watch',again:'See the herd come home again',newWinter:'Begin again with dark posts',
  stop:'Stop for tonight',
  back:{title:'Your lights are waiting',some:(name,n,of)=>name+': '+n+' of '+of+' posts are shining.',next:name=>name+' is still dark. It comes next.',none:'The wild herd is still up on the hill. Shall we light the way?',herd:'Every post is shining. Now the wild herd wants to come home.',again:'The snow is back, and your lights from last winter still shine.'},
- goodnight:'Good night. Your lights stay on. The wreath sledge at the ranch takes you back to the road.',here:'Now!',close:'Almost there',metres:n=>n+' m to the next post',
+ goodnight:'Good night. Your lights stay on. The wreath sledge at the ranch takes you back to the road.',here:'Now!',close:'Almost there',land:'Land beside the post',metres:n=>n+' m to the next post',
  roads:{home:'From the ranch to Cottonwood',barley:'From Cottonwood to Barleyfold',pines:'From the ranch up into the pines',peak:'From the pines up to Hollowpeak',falls:'From Hollowpeak to the falls'},
  done:{
   home:{title:'The Home Lane is shining!',lines:['Cottonwood can see your lights from every window.']},
@@ -18,7 +18,7 @@ export const WORDS={
   falls:{title:'The whole road is shining!',lines:['That was the very last post. Listen, up on the hill. Hooves in the snow!']},
  },
  gifts:{wreath:'A gift: a little wreath for your horse’s neck.',lantern:'A gift: a lantern for your saddle. It really shines.',bell:'A gift: a brass bell for your stall door.'},
- giftNames:{wreath:'Neck wreath',lantern:'Saddle lantern',bell:'Stall bell'},wear:'Put on',rest:'Take off',
+ giftNames:{wreath:'Neck wreath',lantern:'Saddle lantern',bell:'Stall bell'},wear:'Put on',rest:'Take off',tooBig:'This big dragon cannot wear them. Your horses can.',
  film:['Snow is falling. The road is waiting.','There! They have seen your lights.','They are coming home.'],skip:'Skip',
  home:{title:'The herd is home',lines:['They found the way because of you. Stay with them as long as you like.']},
  friend:'She knows who lit the road.',
