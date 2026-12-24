@@ -28,8 +28,12 @@ export const FLIGHT_LEGS=Object.freeze({
  // What a joint can do, each against the bone above it.
  limits:[[[-12,28],[-40,32],[-5,62],[-108,4],[-84,16],[-14,6]],[[-30,42],[-50,14],[-12,62],[-88,12],[-12,6]]],
  // Poses in those degrees, added to the standing leg. rest: left and right are never the same.
- rest:[[[9,-6,52,-50,-106,-115],[3,1,17,-32,-66,-75]],[[-20,-46,-34,-66,-74],[-9,-40,-14,-56,-64]]],
- tight:[[[6,-15,58,-48,-124,-134],[8,-10,50,-52,-118,-128]],[[40,1,62,-22,-28],[35,-3,55,-28,-34]]],
+ rest:[[[9,-6,52,-50,-106,-115],[3,1,17,-32,-66,-75]],[[-21,-47,-36,-68,-76],[-3,-35,-5,-48,-56]]],
+ tight:[[[12,-6,56,-44,-118,-128],[1,-19,38,-62,-128,-138]],[[41,1,62,-20,-26],[31,-9,52,-36,-42]]],
+ // Falling, the forelegs stay folded and the hind legs stream out behind, not side by side; the wind plays with them.
+ dive:[[[11,-9,52,-42,-108,-118],[1,-20,30,-60,-118,-128]],[[-10,-42,-22,-52,-60],[-24,-54,-46,-76,-84]]],
+ // Degrees the neck reaches ahead and down in a dive, and how the joints share it: the head gives a part back.
+ neck:{dive:24,share:[['neck_01',.46],['neck_02',.36],['neck_03',.10],['head',-1.65]]},
  stretch:[[14,14,42,28,-4,-10],[-25,-41,-44,-58,-66]],
  draw:[[8,-9,50,-46,-108,-117],[20,-14,34,-36,-42]],
  inner:[[8,-10,48,-50,-112,-121],[4,-28,10,-46,-53]],outer:[[13,9,33,2,-38,-46],[-24,-48,-42,-68,-76]],
@@ -90,10 +94,11 @@ export function createNativeHorseFlight({THREE,root,clips,rest=null,look=FLIGHT_
  }
  // Loin and croup give a little: they round when he gathers and follow the stroke of the wings.
  const loin=[...bones.values()].find(b=>/^hips_\d+$/.test(b.name))||null,loinAxis=loin?seen(loin,1,0,0):null,loinWas=new THREE.Quaternion();
+ const crest=look.neck.share.map(([stem,k])=>{for(const [name,bone]of bones)if(new RegExp('^'+stem+'_0*\\d+$').test(name))return {bone,k,axis:seen(bone,1,0,0),was:new THREE.Quaternion()};return null;}).filter(Boolean);
  const a=new THREE.Quaternion(),b=new THREE.Quaternion(),p=new THREE.Vector3(),q=new THREE.Vector3(),none=new THREE.Quaternion(),q4=new THREE.Quaternion();
- let applied=false,weight=0,aloft=0,wanted=false,reach=0,open=0,hurry=0,time=0,high=null,rise=0,work=0,calm=0,bank=0,hover=0,tight=0,fresh=true,round=0,luck=1234567;
+ let applied=false,necked=false,weight=0,aloft=0,wanted=false,reach=0,open=0,hurry=0,time=0,high=null,rise=0,work=0,calm=0,bank=0,hover=0,tight=0,falls=0,fresh=true,round=0,luck=1234567;
  const rnd=()=>{luck=luck*48271%2147483647;return luck/2147483647;};
- function beforePose(){if(!applied)return;for(const leg of legs)for(const r of leg.rows){r.bone.quaternion.copy(r.q);r.bone.position.copy(r.p);}if(loin)loin.quaternion.copy(loinWas);applied=false;}
+ function beforePose(){if(!applied)return;for(const leg of legs)for(const r of leg.rows){r.bone.quaternion.copy(r.q);r.bone.position.copy(r.p);}if(loin)loin.quaternion.copy(loinWas);if(necked)for(const c of crest)c.bone.quaternion.copy(c.was);applied=necked=false;}
  const toward=(goal,pose,w)=>{for(let i=0;i<goal.length;i++)goal[i]+=(pose[i]-goal[i])*w;};
  /** flying: he is off the ground; altitudeM: how high; landing: he is on his way down; speedMps over the land;
   * turn: 1 to his left, -1 to his right; wing: what his wings do (wing-motion.mjs); air: trick and dive (air-tricks.mjs). */
@@ -109,7 +114,7 @@ export function createNativeHorseFlight({THREE,root,clips,rest=null,look=FLIGHT_
   const up=clamp((rise-.35)/2.2);work+=(up-work)*soon(up>work?3:1.7);
   const rests=clamp((wing?wing.glide:.35)+clamp(-rise/3)*.6)*(1-work);calm+=(rests-calm)*soon(rests>calm?.75:1.8);   // they swing out slowly when the wings stop
 
-  tight+=((air?.active?air.legs:0)-tight)*soon(26);
+  tight+=((air?.active?air.legs:0)-tight)*soon(26);falls+=((air?.active&&!air.type?air.dive:0)-falls)*soon(air?.type?14:7);
   const beat=wing?.beat,push=wing?clamp(wing.amp*1.1):.7,beatHz=.6+.3*work;
   for(const [k,leg]of legs.entries()){
    // Climbing, every leg goes with the wings, one after the other. On the level each keeps its own time.
@@ -129,6 +134,7 @@ export function createNativeHorseFlight({THREE,root,clips,rest=null,look=FLIGHT_
    if(leg.act&&act>0)toward(g,(leg.act>0?look.stretch:look.draw)[h],act);
    // Forelegs and hind legs are not drawn in at one stroke, nor left and right.
    const t=clamp(tight*1.12-(h?.07:0)-(leg.index?.05:0));if(t>0)toward(g,look.tight[h][leg.index],smooth(t));
+   if(falls>.004){toward(g,look.dive[h][leg.index],falls*.92);const wind=falls*(6*Math.sin(time*2.1+leg.seed)+6.5*Math.sin(time*.93+leg.seed*2.3));for(let m=0;m<n;m++)g[m]+=wind*(.35+.65*m/n);}
    const wide=(side<0?2.5:-1)*Math.abs(bank)+1.2*slower*(1-tight)-1.5*tight;leg.wide+=(wide-leg.wide)*soon(4);
    // The chain: each bone is drawn to its place, the lower ones hang on the one above.
    if(fresh||dt>=.2){for(let m=0;m<n;m++){leg.at[m]=g[m];leg.speed[m]=0;}}
@@ -141,6 +147,7 @@ export function createNativeHorseFlight({THREE,root,clips,rest=null,look=FLIGHT_
  function afterPose(){
   beforePose();const w=smooth(weight);if(w<1e-4)return;const [up,hold,over]=look.gatherS,gather=smooth(aloft/up)*(1-smooth((aloft-hold)/(over-hold)))*(1-tight),stretch=smooth(reach)*(1-tight),firm=smooth(open);
   if(loin){loinWas.copy(loin.quaternion);loin.quaternion.multiply(b.setFromAxisAngle(loinAxis,-round*D*w*(1-stretch)));}
+  if(falls>.004){necked=true;const down=look.neck.dive*falls*w*(1-stretch)*(1+.07*Math.sin(time*.93)+.04*Math.sin(time*2.1));for(const c of crest){c.was.copy(c.bone.quaternion);c.bone.quaternion.multiply(b.setFromAxisAngle(c.axis,down*c.k*D));}}
   for(const leg of legs){const h=leg.hind,tuck=look.tuck[h?1-leg.index:leg.index],from=look.reach[h][leg.index],down=from+(look.stand[h][leg.index]-from)*firm,swim=Math.max(gather,stretch)<.999;
    for(const r of leg.rows){const o=r.bone,t=r.jump;r.q.copy(o.quaternion);r.p.copy(o.position);
     let i=0,u=0;if(swim){const f=clamp((leg.bent[r.joint]-r.low)/r.step,0,NODES-1.001);i=f|0;u=f-i;}
@@ -159,6 +166,6 @@ export function createNativeHorseFlight({THREE,root,clips,rest=null,look=FLIGHT_
  }
  /** How far his body tips in the air. climb: 1 up, -1 down, 0 level. */
  function pitch(climb=0,altitudeM=0,landing=false){const p=look.pitch,on=landing?1-smooth((altitudeM-p.flareM[1])/(p.flareM[0]-p.flareM[1])):0,level=smooth((altitudeM-p.levelM[1])/(p.levelM[0]-p.levelM[1])),free=climb>0?p.climb*climb:-p.dive*climb;return (free+(p.flare-free)*on)*(landing?level:1);}
- return {beforePose,afterPose,fly,pitch,reset(){beforePose();weight=aloft=reach=open=0;wanted=false;fresh=true;high=null;},get weight(){return weight;},get landing(){return smooth(weight)*smooth(reach);},
+ return {beforePose,afterPose,fly,pitch,reset(){beforePose();weight=aloft=reach=open=falls=0;wanted=false;fresh=true;high=null;},get weight(){return weight;},get landing(){return smooth(weight)*smooth(reach);},
   get state(){return {weight,aloftS:aloft,reach,work,calm,tight,bank,legs:legs.map(l=>({phase:l.phase,size:l.size,bent:[...l.bent],act:l.act}))};}};
 }

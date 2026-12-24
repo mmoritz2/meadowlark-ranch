@@ -9,6 +9,7 @@ import {createWingMotion} from '../assets/wing-motion.mjs';
 import {createAirMoves,makeAirTrick} from '../assets/air-tricks.mjs';
 import {loadNativeHorseFixture} from './native-flight-fixture.mjs';
 
+const HEAD='head';
 const ENDS=['fingers_02_l','fingers_02_r','toes_02_l','toes_02_r'];
 function horse(){
  const {root,clips,bone}=loadNativeHorseFixture(),flight=createNativeHorseFlight({THREE,root,clips}),life=createWingMotion({seed:.37}),moves=createAirMoves(),still=[];root.traverse(o=>still.push([o,o.quaternion.clone(),o.position.clone()]));
@@ -61,4 +62,14 @@ test('the tail of a horse who gets his wings later streams out like that of one 
  const tips=x=>{const out=[];x.root.updateMatrixWorld(true);x.root.traverse(o=>{if(o.isBone&&/tail_08/.test(o.name))out.push(o.getWorldPosition(new THREE.Vector3()));});return out;},before=tips(a);
  for(let i=0;i<120;i++)for(const x of [f,g]){x.beforePose();x.afterPose(1/60,{air:1,speedMps:9});}
  const A=tips(a),B=tips(b);assert.ok(A.length>0);A.forEach((p,i)=>{assert.ok(p.distanceTo(B[i])<.002);assert.ok(before[i].z-p.z>.25&&p.y>before[i].y+.15,'it lifts and streams back '+(before[i].z-p.z).toFixed(2)+' '+(p.y-before[i].y).toFixed(2));});
+});
+test('drawn in for a trick, the two of a pair never lie on each other; falling, they stay apart and keep moving',()=>{
+ const h=horse(),apart=(now,i,j)=>Math.hypot(now[i].y-now[j].y,now[i].z-now[j].z);h.run(6);h.trick=makeAirTrick('roll',{random:()=>.5});let fore=[],hind=[];h.run(1.2,{},(s,now)=>{if(s.tight>.97){fore.push(apart(now,0,1));hind.push(apart(now,2,3));}});
+ assert.ok(fore.length>15&&fore.reduce((s,v)=>s+v,0)/fore.length>.13,'forelegs '+(fore.reduce((s,v)=>s+v,0)/fore.length).toFixed(2)+' m apart');assert.ok(hind.reduce((s,v)=>s+v,0)/hind.length>.08,'hind legs '+(hind.reduce((s,v)=>s+v,0)/hind.length).toFixed(2)+' m apart');
+ h.run(2);h.high=60;h.run(1.5,{climb:-1,up:-8});const all=ENDS.map(()=>[]);let n=0,near=0;h.run(5,{climb:-1,up:-8},(s,now)=>{n++;if(apart(now,0,1)<.08||apart(now,2,3)<.08)near++;now.forEach((p,k)=>all[k].push(p.clone()));});
+ assert.ok(near/n<.05,'side by side '+(near/n*100).toFixed(0)+' % of the dive');for(const [k,list] of all.entries()){let far=0;for(const p of list)far=Math.max(far,p.distanceTo(list[0]));assert.ok(far>.10,'hoof '+k+' is still in the dive: '+far.toFixed(2));}
+});
+test('in a dive his neck reaches ahead and down, and comes up again when he brakes',()=>{
+ const h=horse(),head=()=>h.at(HEAD).clone();h.run(6);const level=head();h.high=60;h.run(1.6,{climb:-1,up:-8});const down=head();assert.ok(down.y<level.y-.18&&down.z>level.z+.05,'the head goes '+(level.y-down.y).toFixed(2)+' m down and '+(down.z-level.z).toFixed(2)+' m ahead');
+ h.high=30;h.run(2.5);assert.ok(head().distanceTo(level)<.05,'up again');
 });
