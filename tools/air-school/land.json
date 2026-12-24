@@ -1,0 +1,1 @@
+{"x0":-325,"z0":-290,"w":440,"d":550,"surveyed":20,"note":"Ground in cm, things above it and water depth in 10 cm steps, 1 m cells, one row after another as differences, deflate-raw. Taken from the drawn game with tools/air-school/survey.js."}
