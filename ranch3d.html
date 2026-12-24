@@ -14288,6 +14288,7 @@ function tickWorld(stepSeconds){
   nativeRiderBridge.updateReins();
  }
  player.parts.shadowM.position.y=0.02-player.y-bob;
+ player.parts.shadowM.visible=!player.trick;   // it hangs on the horse, so a somersault swung this soft ground shadow up into the sky as a grey blot
  const neckTarget=drinkT>0?0.42:(sp>7?-0.92:(sp>0.2?-0.58+Math.sin(player.phase)*0.05:-0.53+Math.sin(t*1.4)*0.025));
  player.parts.neck.rotation.x+=(neckTarget-player.parts.neck.rotation.x)*Math.min(1,dt*5);
  player.earT-=dt;
