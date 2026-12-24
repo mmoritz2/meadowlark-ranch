@@ -2,9 +2,9 @@
    there; the feast itself (assets/wreath-road/) is fetched only from 21 December to 6 January
    by the date of the device, every year again, or with ?feast=on for a look at any time.
    A gift that is worn (neck wreath, saddle lantern, stall bell) stays all year. */
-import {feastRuns,feastYear,feastOn,daysLeft,GIFTS} from '../wreath-road/rules.mjs?v=wreath-road-1';
-import {WORDS} from '../wreath-road/words.mjs?v=wreath-road-1';
-const winter=feastRuns(typeof location==='undefined'?'':location.search,new Date())?import('../wreath-road/winter.js?v=wreath-road-1').catch(()=>null):null;
+import {feastRuns,feastYear,feastOn,daysLeft,GIFTS} from '../wreath-road/rules.mjs?v=wreath-road-2';
+import {WORDS} from '../wreath-road/words.mjs?v=wreath-road-2';
+const winter=feastRuns(typeof location==='undefined'?'':location.search,new Date())?import('../wreath-road/winter.js?v=wreath-road-2').catch(()=>null):null;
 export const id='wreath-road';
 export function install(G){
  const T=G.THREE,S=G.save,search=typeof location==='undefined'?'':location.search,runs=()=>feastRuns(search,new Date());
@@ -13,11 +13,11 @@ export function install(G){
  // A light that is added later makes every material compile again, so they come first.
  function lamp(){const l=new T.PointLight(0xffb468,0,15,1.9);l.name='Wreath Road lantern light';l.position.set(0,-50,0);G.scene.add(l);lights.push(l);return l;}
  if(runs()){lamp();lamp();}else if(worn(kept(),'lantern'))lamp();
- async function openGifts(){if(gifts)return gifts;const m=await import('../wreath-road/gifts.js?v=wreath-road-1');gifts=m.createGifts({G,lamp:()=>lights[lights.length-1]||lamp(),shared:()=>feast});return gifts;}
+ async function openGifts(){if(gifts)return gifts;const m=await import('../wreath-road/gifts.js?v=wreath-road-2');gifts=m.createGifts({G,lamp:()=>lights[lights.length-1]||lamp(),shared:()=>feast});return gifts;}
  async function open(){
   if(feast||opening||!runs())return opening;while(lights.length<2)lamp();
-  opening=(async()=>{const [m,g]=await Promise.all([import('../wreath-road/feast.js?v=wreath-road-1'),openGifts()]);feast=await m.openFeast({G,lights,gifts:g,season:()=>feastYear(new Date())});g.refresh(feast.rec);
-   const v=await import('../wreath-road/valley.js?v=wreath-road-1');await v.dressValley({G,feast,kept,open:openPanel});})().catch(e=>{console.error('wreath road',e);}).finally(()=>{opening=null;});return opening;
+  opening=(async()=>{const [m,g]=await Promise.all([import('../wreath-road/feast.js?v=wreath-road-2'),openGifts()]);feast=await m.openFeast({G,lights,gifts:g,season:()=>feastYear(new Date())});g.refresh(feast.rec);
+   const v=await import('../wreath-road/valley.js?v=wreath-road-2');await v.dressValley({G,feast,kept,open:openPanel});})().catch(e=>{console.error('wreath road',e);}).finally(()=>{opening=null;});return opening;
  }
  // Snow on the ground, on roofs and trees: decided while the game is still loading.
  let whiter=null;const whiten=()=>{if(!winter)return;winter.then(w=>{if(!w)return;whiter||=w.letItSnow(G);whiter?.pass?.();if(document.getElementById('load'))setTimeout(whiten,400);});};

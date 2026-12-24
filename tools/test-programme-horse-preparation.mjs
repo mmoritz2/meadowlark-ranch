@@ -30,7 +30,7 @@ function fixture({classic=true,card=false}={}){
  const TW=[{name:'Cottonwood',evs:[other]},{name:'Barleyfold',evs:[ev]}];
  const actions={},errors=[];
  const dispatcher=new Function('UI_ACTIONS','console',section(core,'function uiAction(name,fn){','function addTab(')+'return {action:uiAction,dispatch:uiDispatch,bindFx};')(actions,{error:(...args)=>errors.push(args)});
- const G={xp:{effStats:h=>h.stats},course:{},ui:{...dispatcher,openEvents(){trace.open++;if(panel.style.display==='flex'){panel.style.display='none';return;}panel.style.display='flex';}},hidePanels(){trace.hide++;for(const p of [panel,scoring])p.style.display='none';}};
+ const G={run(){},xp:{effStats:h=>h.stats},course:{},ui:{...dispatcher,openEvents(){trace.open++;if(panel.style.display==='flex'){panel.style.display='none';return;}panel.style.display='flex';}},hidePanels(){trace.hide++;for(const p of [panel,scoring])p.style.display='none';}};
  const api=new Function('S','DIFFS','esc','root','document','st','paintPage','specials','T','$','G','K','TW',
   section(events,' function preparationDifficulty(',' function paintPage(){')+'return {preparationControl,prepareEvent};')(
   ()=>save,()=>diffs,esc,root,{activeElement:null},st,()=>trace.painted.push({id:st.page,diff:st.diff,horseId:save.ridingHorseId}),()=>[{id:'__drill',special:'drill'}],T,$,G,K,TW);

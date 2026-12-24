@@ -313,8 +313,10 @@ export function install(G){
   return def;
  }
  applyGauntletSeason(seasonKey());
- G.on('seasonRoll',(s,prev,next)=>{
-  const k=next||seasonKey(); const def=applyGauntletSeason(k); if(!def)return;
+ let GT_AT=seasonKey();
+ G.on('seasonRoll',()=>{
+  const k=seasonKey(); if(k===GT_AT)return; GT_AT=k;             // a new row of prizes is not a new season
+  const def=applyGauntletSeason(k); if(!def)return;
   const ev=T.EVENTS3.find(e=>e.gauntlet);
   toast('⏳ The seasonal trial has changed — '+(ev?ev.name:'a new loop')+': '+def.twist);
  });

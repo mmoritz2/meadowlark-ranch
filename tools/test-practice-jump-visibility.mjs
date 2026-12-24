@@ -18,7 +18,7 @@ function fixture({visible=true,course=null,drill=false}={}){
  const bindings={course,DRILL:{on:drill},jumps:[j],player,
   addCoins:n=>trace.coins+=n,addXp3D:n=>trace.xp+=n,passAdd:n=>trace.pass+=n,
   sChime:()=>trace.chimes++,sThud:()=>trace.thuds++,statBump:(...a)=>trace.stats.push(a),
-  questEvt:(...a)=>trace.quests.push(a),dailyEvt:(...a)=>trace.dailies.push(a),toast:m=>trace.toasts.push(m)};
+  questEvt:(...a)=>trace.quests.push(a),dailyEvt:(...a)=>trace.dailies.push(a),toast:m=>trace.toasts.push(m),G:{run:k=>{trace.told=(trace.told||[]).concat(k);}}};
  const api=new Function(...Object.keys(bindings),visibility+'\nreturn {tick(){'+judging+'},setPracticeJumps};')(...Object.values(bindings));
  return {j,player,trace,...api};
 }
@@ -44,6 +44,7 @@ test('hiding and restoring a practice fence resets side history without inventin
 test('a visible grounded practice crossing still clips the rails once',()=>{
  const f=fixture();f.tick();
  assert.equal(f.player.speed,1.8);assert.equal(f.trace.thuds,1);
+ assert.deepEqual(f.trace.told,['railClipped']);   // the story counts it (story-help.js)
  assert.equal(f.trace.toasts.length,1);assert.match(f.trace.toasts[0],/clipped the rails/);
  assert.equal(f.trace.coins,0);assert.equal(f.trace.xp,0);assert.equal(f.trace.pass,0);
  f.player.pos.z=.3;f.tick();assert.equal(f.trace.thuds,1);

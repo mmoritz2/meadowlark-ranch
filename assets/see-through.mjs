@@ -96,18 +96,19 @@ export function seeThroughMaterial(material,patch,options){
 }
 
 /* ---------- aiming ---------- */
-const state={strength:0,last:null,frames:0};
+const state={strength:0,last:null,frames:0},shape=[0,0,0,0,0,0,0];
 export const seeThroughState=state;
 /** Once per frame, when the camera stands. points: x,y,z of her joints and the animal's in the
  *  world, one after the other; none closes the window. */
 export function aimSeeThrough(dt,camera,points,count=points?points.length:0){
  const m=camera.matrixWorld.elements,v=camera.matrixWorldInverse.elements;
  if(!points)count=0; // the caller may still hand over the count of the last picture
- let shown=false,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
+ let shown=false,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,mx=0,my=0,mz=0,n=0;
  for(let i=0;i+2<count;i+=3){
   const x=points[i],y=points[i+1],z=points[i+2],d=-(v[2]*x+v[6]*y+v[10]*z+v[14]);
+  const vx=v[0]*x+v[4]*y+v[8]*z+v[12],vy=v[1]*x+v[5]*y+v[9]*z+v[13];mx+=vx;my+=vy;mz+=d;n++;
   if(!(d>.6))continue;
-  const a=(v[0]*x+v[4]*y+v[8]*z+v[12])/d,b=(v[1]*x+v[5]*y+v[9]*z+v[13])/d;
+  const a=vx/d,b=vy/d;
   x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b);z0=Math.min(z0,d);z1=Math.max(z1,d);shown=true;
  }
  const cut=!state.last||Math.hypot(m[12]-state.last[0],m[13]-state.last[1],m[14]-state.last[2])>4;
@@ -116,10 +117,14 @@ export function aimSeeThrough(dt,camera,points,count=points?points.length:0){
   // Inside a crown leaves also hang between tail and rider: they count until her middle, and
   // begin to stay from there to the far side of the animal.
   const depth=(z0+z1)/2,pad=SEE_THROUGH.pad;
-  const now=[(x0+x1)/2*depth,(y0+y1)/2*depth,depth,(x1-x0)/2*depth+pad,(y1-y0)/2*depth+pad,depth+.1,z1+pad];
-  // Galloping legs and a nodding neck must not make the edge of the window tremble.
-  const k=cut||!(state.strength>.001)?1:1-Math.exp(-dt/SEE_THROUGH.ease),to=(a,i,n)=>{a[i]+=(n-a[i])*k;};
-  to(at,0,now[0]);to(at,1,now[1]);to(at,2,now[2]);for(let i=0;i<4;i++)to(size,i,now[3+i]);
+  mx/=n;my/=n;mz/=n;
+  const now=[(x0+x1)/2*depth-mx,(y0+y1)/2*depth-my,depth-mz,(x1-x0)/2*depth+pad,(y1-y0)/2*depth+pad,depth+.1-mz,z1+pad-mz];
+  // Galloping legs and a nodding neck must not make the edge of the window tremble, so its shape
+  // is eased; its place is not: it goes with the middle of the animal, also when the camera swings.
+  const k=cut||!(state.strength>.001)?1:1-Math.exp(-dt/SEE_THROUGH.ease);
+  for(let i=0;i<7;i++)shape[i]+=(now[i]-shape[i])*k;
+  at[0]=mx+shape[0];at[1]=my+shape[1];at[2]=Math.max(.3,mz+shape[2]);
+  size[0]=shape[3];size[1]=shape[4];size[2]=mz+shape[5];size[3]=mz+shape[6];
  }
  const goal=shown?1:0;
  state.strength+=(goal-state.strength)*(1-Math.exp(-dt/(goal?SEE_THROUGH.open:SEE_THROUGH.close)));

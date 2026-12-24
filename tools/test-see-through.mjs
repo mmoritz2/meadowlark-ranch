@@ -104,3 +104,9 @@ test('no figure to look at while the count of the last picture is still there (f
  for(let i=0;i<200;i++)aimSeeThrough(1/60,camera(0,1,-5),null,horse.length);
  assert.equal(seeThroughUniforms.uSeeAt.value[3],0);
 });
+test('a quick swing of the camera does not leave the animal behind the edge of the window',()=>{
+ const still=camera(0,1,-5);for(let i=0;i<90;i++)aimSeeThrough(1/60,still,horse,horse.length);
+ const u=seeThroughUniforms,middle=u.uSeeAt.value[0];
+ let worst=0;for(let i=1;i<=20;i++){const x=i*.12;aimSeeThrough(1/60,camera(x,1,-5),horse,horse.length);worst=Math.max(worst,Math.abs(Math.abs(u.uSeeAt.value[0]-middle)-x));}
+ assert.ok(worst<.12,`the window is ${worst} m beside her`);
+});

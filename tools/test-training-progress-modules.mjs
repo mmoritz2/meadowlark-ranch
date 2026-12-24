@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {swapShelf} from '../assets/season-calendar.mjs';
 
 // Run the production reducers/registrations without installing their world, UI,
 // or timers. Only storage and notification boundaries are replaced by observers.
@@ -20,7 +21,7 @@ const clone=v=>structuredClone(v);
 function fixture(save){
  let live=clone(save);const trace={reads:0,writes:0,toasts:[],sounds:[],wallet:0,render:0,timers:0},registered={},hooks={};
  const fresh=()=>{trace.reads++;return clone(live);};
- const S={sync(fn){trace.writes++;const draft=clone(live);fn(draft);live=draft;}};
+ const S={fresh,sync(fn){trace.writes++;const draft=clone(live);fn(draft);live=draft;}};
  const G={trainingProgress:{register(id,reduce,confirmed){assert(!registered[id]);registered[id]={reduce,confirmed};}},
   on:(name,fn)=>{(hooks[name]??=[]).push(fn);},time:{isoWeekKey:()=> 'week-current'},
   sChime:()=>trace.sounds.push('chime'),sGem:()=>trace.sounds.push('gem')};
@@ -41,8 +42,8 @@ function seasonFixture({prog={},paid={},season='frost',rewardFailure=false}={}){
  // These are the exact draft-only reward kinds used by all current challenges.
  const kinds={tok:{pay:(s,n)=>{s.tokens.n+=n;}},p:{pay:(s,n)=>{if(fail)throw Error('pass reward unavailable');s.pass.pts+=n;}},g:{pay:(s,n)=>{s.gems+=n;}}};
  const M={payReward(s,r){for(const [k,v] of Object.entries(r))kinds[k].pay(s,v);},rewardLabel:r=>JSON.stringify(r),refreshWallet:()=>f.trace.wallet++};
- f.api=new Function('G','S','T','M','toast','realKey','sid','sn','rerender','setTimeout',seasonRoll+seasonTable+seasonCode+'return {CHALLENGES,WEEK_BONUS};')(
-  f.G,f.S,{REWARD_KINDS:kinds},M,f.toast,()=> 'season-current',()=>season,()=>({def:{name:'Frost'}}),()=>f.trace.render++,fn=>{f.trace.timers++;fn();});
+ f.api=new Function('G','S','T','M','toast','rowKeyOf','sid','sn','rerender','setTimeout','swapShelf','OVERRIDE',seasonRoll+seasonTable+seasonCode+'return {CHALLENGES,WEEK_BONUS};')(
+  f.G,f.S,{REWARD_KINDS:kinds},M,f.toast,()=> 'season-current',()=>season,()=>({def:{name:'Frost'}}),()=>f.trace.render++,fn=>{f.trace.timers++;fn();},swapShelf,null);
  f.module=f.registered['season-challenges'];f.failReward=v=>{fail=v;};f.kinds=kinds;return f;
 }
 function bookFixture({idx=0,prog=0,key='season-current'}={}){
