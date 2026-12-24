@@ -400,8 +400,8 @@ export function install(G){
   if(ok){
    if(it.kind==='decor'){registerDecor(it);msg+=' It is on the 🪵 Yard shelf in the Build panel.';}
    try{
-    if(touched==='rider'){const R=G.horse.player.rider;if(!(R&&G.wardrobe&&G.wardrobe.applyRiderLook&&G.wardrobe.applyRiderLook(R,G.wardrobe.fitOf(S.fresh()))))G.horse.reloadHorses();}
-    if(touched==='tack'){G.horse.dressSaddle();G.horse.reloadHorses();}
+    if(touched==='rider'){const R=G.horse.player.rider;if(!(R&&G.wardrobe&&G.wardrobe.applyRiderLook&&G.wardrobe.applyRiderLook(R,G.wardrobe.fitOf(S.fresh()))))G.horse.reloadHorses('rider');}
+    if(touched==='tack'){G.horse.dressSaddle();G.horse.reloadHorses('rider');}
     if(touched==='gear')G.horse.refreshTack();
    }catch(e){}
    try{M.refreshWallet();G.sGem();}catch(e){}
