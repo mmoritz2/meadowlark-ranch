@@ -17,7 +17,7 @@ export const SCENES_B={
    await C.dark(async()=>{const S=SCENES_B.rain;
     if(i<1){const f=await bring(C,3,{x:P.run.x,z:P.run.z,heading:-1.57});f.mood({fear:0,joy:.8,tired:0});C.me.place(P.far.x,P.far.z,P.far.heading);f.look(C.head(),1);C.cam.to(S.back(C),0);return;}
     if(i<3){C.foal.show(false);C.me.place(P.far.x,P.far.z,P.far.heading);if(i===2)C.cam.drop();return;}
-    await S.reeds(C);if(i<5)C.cam.to(S.low(C),0);else S.nest(C,true);
+    await S.reeds(C);if(i===3)C.hands.set({},true);if(i<5)C.cam.to(S.low(C),0);else S.nest(C,true);
    });
   },
   back:C=>view(()=>from(me3(C),C.me.heading,-2.7,.95,1.75),()=>from(me3(C),C.me.heading,9,-.3,1.3),46),
