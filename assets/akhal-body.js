@@ -59,9 +59,19 @@ export function prepareAkhalBody({THREE,gltf,spec}){
  // The clips themselves are made for every horse from his own standing pose, in dressAkhalBody; here only their names.
  gltf.animations=akhalClipNames().map(name=>new THREE.AnimationClip(name,1,[]));return gltf;
 }
+/** Places round the edge of each sole, in the frame of its hoof bone, as he stands: what must stay on the ground. */
+function measureSoles(THREE,body,points,low){
+ const g=body.geometry.attributes,out={};
+ body.skeleton.bones.forEach((b,j)=>{if(!/hoof[LR]$/.test(b.name))return;const under=[];
+  for(let i=0;i<points.length;i++){if(points[i].y>low+.010)continue;let w=0;for(let c=0;c<4;c++)if(g.skinIndex.getComponent(i,c)===j)w+=g.skinWeight.getComponent(i,c);if(w>.6)under.push(points[i]);}
+  if(!under.length)return;const mid=under.reduce((m,q)=>m.add(q),new THREE.Vector3()).multiplyScalar(1/under.length),own=new THREE.Matrix4().copy(b.matrixWorld).invert(),edge=new Set();
+  for(let k=0;k<8;k++){const x=Math.cos(k*Math.PI/4),z=Math.sin(k*Math.PI/4);let best=null,far=-Infinity;for(const q of under){const d=(q.x-mid.x)*x+(q.z-mid.z)*z;if(d>far){far=d;best=q;}}edge.add(best);}
+  out[b.name]=[...edge].map(q=>q.clone().applyMatrix4(own).toArray());});
+ return out;
+}
 function measure(THREE,root,body,spec){
  root.updateMatrixWorld(true);const n=body.geometry.attributes.position.count,p=new THREE.Vector3(),points=[];for(let i=0;i<n;i++){body.getVertexPosition(i,p);points.push(p.clone().applyMatrix4(body.matrixWorld));}
- let low=Infinity;for(const q of points)low=Math.min(low,q.y);
+ let low=Infinity;for(const q of points)low=Math.min(low,q.y);spec.akhalSoles=measureSoles(THREE,body,points,low);
  const top=(z,wide=.035,near=.03)=>{let y=-Infinity;for(const q of points)if(Math.abs(q.x)<wide&&Math.abs(q.z-z)<near)y=Math.max(y,q.y);return y;};
  const F=spec.akhalFit||AKHAL_FIT,s=F.withersM/(top(F.withersZ)-low),z=F.seatZ/s,seatY=top(z)+F.seatOver/s;
  // Half the width of the horse at a height below the seat, on each side.
@@ -123,6 +133,6 @@ export function dressAkhalBody({THREE,inst}){
  // The bridge between horse and rider, asked for by native-rider.js.
  inst.ownRider={modes:options=>createAkhalTackModes(options),bridge:options=>createAkhalRiderBridge(options)};
  watchDistance(THREE,inst);
- inst.animations=createAkhalMotion({THREE,bones:inst.skin.skeleton.bones});
+ inst.animations=createAkhalMotion({THREE,bones:inst.skin.skeleton.bones,soles:inst.profile.akhalSoles,lidsMore:inst.profile.akhalLidsMore});
  return inst;
 }

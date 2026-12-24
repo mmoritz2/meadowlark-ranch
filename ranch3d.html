@@ -5697,7 +5697,7 @@ function wingGreeting(ent,r){
  const d=Math.hypot(_greetAt.x-player.pos.x,_greetAt.z-player.pos.z);
  if(d<4.2&&!r.wingNear){r.wingNear=true;r.nativeFantasy.greet({indoors:r.nativeIndoors});}else if(d>7.5)r.wingNear=false;
 }
-function tickRig(ent,sp,dt,t,graze){ const r=ent.rig; if(!r)return; if(r.heroMotion){dt=animationStep(r,dt);if(dt===null)return;wingGreeting(ent,r);tickGameHero(r,sp,dt);if(r.profile?.nativeBreed){updateCollectionTack(r,dt);return;}if(r.saddle)r.saddle.position.copy(breedSeat(r));if(r.bridle)r.bridle.userData.follow(r.headBone||r.bones[6],r.bones,r.restQ,r.scene,r.scene.parent);fitArtistFeatures(r,r.parts,true);updateCollectionTack(r,dt);return;} r.phase+=rigPhaseStep(sp,true,dt,ent.parts?.group.scale.x||1); poseRigBones(r.bones,r.phase,sp,true,0,t,dt,graze||0,r); r.hair?.update?.(t,sp);updateCollectionTack(r,dt); }
+function tickRig(ent,sp,dt,t,graze){ const r=ent.rig; if(!r)return; if(r.heroMotion){dt=animationStep(r,dt);if(dt===null)return;wingGreeting(ent,r);if(r.heroMotion.own&&!sp)r.heroMotion.own.pasture(ent,r.heroMotion,dt);tickGameHero(r,sp,dt);if(r.profile?.nativeBreed){updateCollectionTack(r,dt);return;}if(r.saddle)r.saddle.position.copy(breedSeat(r));if(r.bridle)r.bridle.userData.follow(r.headBone||r.bones[6],r.bones,r.restQ,r.scene,r.scene.parent);fitArtistFeatures(r,r.parts,true);updateCollectionTack(r,dt);return;} r.phase+=rigPhaseStep(sp,true,dt,ent.parts?.group.scale.x||1); poseRigBones(r.bones,r.phase,sp,true,0,t,dt,graze||0,r); r.hair?.update?.(t,sp);updateCollectionTack(r,dt); }
 function fitArtistFeatures(rig,parts,animated=false){
  if(rig.profile?.nativeBreed)return;
  if(!rig.profile?.artistBreed||!parts)return;
