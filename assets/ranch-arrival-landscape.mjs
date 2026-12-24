@@ -14,10 +14,12 @@ export const ARRIVAL_LAWNS=Object.freeze([
 export const ARRIVAL_BORDERS=Object.freeze([
  Object.freeze({id:'stable-rear-screen',a:[-24,-35.3],b:[-9,-35.0],width:3.7,height:1.65}),
  Object.freeze({id:'north-east-hedgerow',a:[1,-27],b:[16,-28],width:3.3,height:1.35}),
- Object.freeze({id:'east-pavilion-shoulder',a:[33,-19],b:[35,-7],width:3.0,height:1.15}),
+ // North of the pavilion: the path from the lake and the washing line stay free.
+ Object.freeze({id:'east-pavilion-shoulder',a:[30,-27.5],b:[42,-30.5],width:3.0,height:1.15}),
  Object.freeze({id:'west-arrival-garden',a:[-22,25.5],b:[-9,29.5],width:3.1,height:.90}),
  Object.freeze({id:'east-arrival-garden',a:[9.3,26],b:[14,31],width:2.8,height:.85}),
- Object.freeze({id:'stable-west-copse',a:[-47,-24],b:[-47,-14],width:3.0,height:1.45}),
+ // At the north end of the pasture, so that the green rise stays open for running (the foal's tale, chapter five).
+ Object.freeze({id:'stable-west-copse',a:[-57,-37],b:[-48,-41.3],width:3.0,height:1.45}),
 ]);
 function lawnAt(x,z){let w=0;for(const q of ARRIVAL_LAWNS){const d=Math.hypot((x-q.x)/q.rx,(z-q.z)/q.rz);w=Math.max(w,1-smooth(.73,1,d));}return w;}
 export function arrivalLawnAt(x,z){if(Math.abs(x)<25.55&&Math.abs(z)<20.55)return 0;return lawnAt(x,z);}

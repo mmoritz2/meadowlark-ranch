@@ -30,7 +30,7 @@
    the roster's shared tables (COATS3, BREED_PERKS, SRC_LABEL), to BREED_CEIL and WILD_BREEDS, and the
    breeding package's BREED_GENES and WILD_COATS (at boot).
    Nothing runs at import time. */
-import {registerFantasyTheme,registerFantasyAppearance,createEquineFantasyCoat} from '../equine-fantasy.js?v=artist-breeds-1';
+import {registerFantasyTheme,registerFantasyAppearance} from '../equine-fantasy.js?v=artist-breeds-1';
 export const id='new-breeds';
 
 /* ---------------------------------------------------------------------------------------
@@ -213,6 +213,21 @@ const TAU=0.45;             // the coat's easing time: about 95% of the way ther
 const SHIFT=0.14;           // how far the palette must move (linear RGB, base colour) before it shimmers: a new country, not a road
 const SHIM_S=1.3, SHIM_GLOW=0.85, SHIM_COOL=2.5;
 const PATH_W=2.9;           // ranch3d.html's road width
+/* The live copy is the very coat the horse already wears, once more, with its own three colours and its own offset into
+   the pattern (NB_SEED in CAMO_FX). It is never wrapped in a second coat: the same names twice is a program the
+   graphics card refuses, and then the horse under the saddle cannot be seen at all. */
+export function liveCamo(base,seed,ready){
+ const live=base.clone(),up=base.userData.update,coat=base.onBeforeCompile,key=base.customProgramCacheKey.call(base);
+ live.userData={update:up};          // nothing of the old material's userData comes along (a copied Color would turn into a number)
+ live.name='EquineFantasy_camo_live';
+ live.customProgramCacheKey=()=>key+'|live_seeded';
+ live.onBeforeCompile=function(sh,r){coat.call(this,sh,r);
+  for(const k of ['uC0','uC1','uC2'])sh.uniforms[k]={value:sh.uniforms[k].value.clone()};   // the picture coat keeps its own colours
+  sh.uniforms.uNbSeed={value:seed};
+  sh.fragmentShader='#define NB_SEED uNbSeed\nuniform vec2 uNbSeed;\n'+sh.fragmentShader;
+  ready?.(sh.uniforms);};
+ live.needsUpdate=true;return live;
+}
 
 /* ---------------------------------------------------------------------------------------
    INSTALL
@@ -369,21 +384,7 @@ export function install(G){
   const id=h&&h.id, n=Number.isFinite(Number(id))?Number(id):Array.from(String(id==null?'':id)).reduce((a,c)=>(a*31+c.charCodeAt(0))%100003,7);
   const fr=x=>x-Math.floor(x); return v.set(fr(n*0.6180339887+0.13)*1.7,fr(n*0.7548776662+0.41)*1.3);
  }
- /* The live copy is built by the same function as every picture of the coat, from the same theme; the
-    wrapper keeps hold of its uniforms and feeds the pattern its per-horse offset (NB_SEED in CAMO_FX),
-    which makes it a program of its own, shared by every horse in the world wearing the live coat. */
- function makeLive(base,st){
-  const live=createEquineFantasyCoat(THREE,base,'camo',false);
-  const up=live.userData.update; live.userData={update:up};          // nothing of the old material's userData comes along (a copied Color would turn into a number)
-  live.name='EquineFantasy_camo_live';
-  live.customProgramCacheKey=()=>'EquineFantasy_camo_live_seeded';
-  const ob=live.onBeforeCompile;
-  live.onBeforeCompile=function(sh,r){ob.call(this,sh,r);
-   sh.uniforms.uNbSeed={value:st.seed};
-   sh.fragmentShader='#define NB_SEED uNbSeed\nuniform vec2 uNbSeed;\n'+sh.fragmentShader;
-   st.U=sh.uniforms;if(st.init)writeU(st);};
-  return live;
- }
+ const makeLive=(base,st)=>liveCamo(base,st.seed,U=>{st.U=U;if(st.init)writeU(st);});
  /* the coat dirt bond-personality-emotes lays on the ridden horse stays on through the swap */
  function carryDirt(from,to){try{const cc=from.userData&&from.userData.cleanColor;if(cc&&cc.isColor){to.userData.cleanColor=cc.clone();to.color.copy(from.color);}}catch(e){}}
  function hairFree(h){const r=rowOf(h.breed);if(h.tailCol||!r)return false;const m=h.colors&&h.colors.mane,d=r[7].maneCol||r[6];return !m||String(m).toLowerCase()===d.toLowerCase();}   // a dyed mane or tail is the player's, and stays
