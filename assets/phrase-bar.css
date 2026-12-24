@@ -64,3 +64,14 @@ html body #chatBar.phb{position:fixed;left:50%!important;right:auto!important;bo
 #clubHubPanel.club-menu .cs-rider-actions{display:grid;grid-template-columns:repeat(2,minmax(0,auto));justify-content:end;flex-shrink:1;min-width:0}
 #clubHubPanel.club-menu .cs-rider-actions>:not(button){grid-column:1/-1}
 @media(max-width:600px){#clubHubPanel.club-menu .cs-rider-actions{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-left:0}}
+/* The talk button of a phone and tablet. It keeps to the top, away from the stick and the riding buttons: beside
+   the menu, and under the coins on an upright phone. */
+#talkBtn{display:none}
+body.touch #talkBtn:not([hidden]){position:fixed;z-index:8;left:calc(220px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));display:grid;place-items:center;width:52px;height:52px;margin:0;padding:0;border:1px solid rgba(233,240,221,.45);border-radius:16px;background:rgba(27,49,38,.86);color:#f3ecd9;box-shadow:0 2px 8px #0f241d55;zoom:var(--ui-scale,1);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#talkBtn svg{width:28px;height:28px;display:block}
+#talkBtn:active{background:#dfc27f;color:#213f36}
+#talkBtn:focus-visible{outline:3px solid #f4d990;outline-offset:2px}
+@media(max-width:560px){body.touch #talkBtn:not([hidden]){left:auto;right:calc(16px + env(safe-area-inset-right));top:calc(98px + env(safe-area-inset-top));width:48px;height:48px}}
+@media(max-width:380px){body.touch #talkBtn:not([hidden]){right:calc(12px + env(safe-area-inset-right));width:44px;height:44px}}
+@media(max-height:500px){body.touch #talkBtn:not([hidden]){width:48px;height:48px}}
+body:is(.freecam,.summoning,.tack-summoning,.posing,.dialogue-open,.se-screen-open,.se-market-open,.se-ov-open,.se-char-open,.se-menu-open,.se-course,.club-hub-open) #talkBtn:not([hidden]){display:none}

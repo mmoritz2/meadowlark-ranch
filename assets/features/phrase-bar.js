@@ -23,6 +23,7 @@ const ICONS={
  shield:svg('<path d="M12 3.5 5 6v5.4c0 4.4 2.9 7.4 7 9.1 4.1-1.7 7-4.7 7-9.1V6z"/><path d="m9.2 11.9 2 2 3.6-3.9"/>'),
  laugh:svg('<circle cx="12" cy="12" r="8.5"/><path d="M7.8 13.2h8.4a4.2 4.2 0 0 1-8.4 0zM8.4 9.8c.4-.7 1.4-.7 1.8 0M13.8 9.8c.4-.7 1.4-.7 1.8 0"/>'),
  cheer:svg('<path d="m4.5 19.5 4-10.2 6.2 6.2zM13 8.6c.2-1.8 1.3-2.9 3-3.1M15.4 11.4c1.7-.8 3.3-.5 4.6.7M11 5.6l-.4-1.8M18.7 8l1.7-.7M17 15.6l1.5 1.1"/>'),
+ talk:svg('<path d="M12 4.2c4.7 0 8.3 3 8.3 7s-3.6 7-8.3 7c-.9 0-1.8-.1-2.6-.3L5 20.3l.9-3.9c-1.4-1.3-2.2-3.1-2.2-5.2 0-4 3.6-7 8.3-7z"/><path d="M8.6 12.6a3.9 3.9 0 0 0 6.8 0"/>'),
  close:svg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
 };
 const TRICKS='tricks',RIDERS='riders';
@@ -32,7 +33,7 @@ export function install(G){
  if(!N.SOCIAL||!bar)return;
  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const plainLabel=v=>String(v).replace(/^[^\p{L}\p{N}]+/u,'');
- const css=document.createElement('link');css.rel='stylesheet';css.href='assets/phrase-bar.css?v=safe-chat-2';document.head.appendChild(css);
+ const css=document.createElement('link');css.rel='stylesheet';css.href='assets/phrase-bar.css?v=safe-chat-3';document.head.appendChild(css);
  bar.classList.add('phb');bar.setAttribute('role','dialog');bar.setAttribute('aria-label','Say something');
  const TABS=[...PHRASE_GROUPS.map(g=>({id:g.id,label:g.label,icon:g.icon})),{id:TRICKS,label:'Signs',icon:'star'},{id:RIDERS,label:'Riders',icon:'shield'}];
  let tab='hello',asking=null,before=null,told='';
@@ -66,10 +67,10 @@ export function install(G){
  function open(t){
   asking=null;told='';if(TABS.some(x=>x.id===t))tab=t;else if(tab===RIDERS)tab='hello';
   if(!isOpen())before=document.activeElement;
-  draw();bar.style.display='flex';
+  draw();bar.style.display='flex';lookAround();
   const first=bar.querySelector('[data-row],[data-tab].on');if(first)first.focus({preventScroll:true});
  }
- function close(){asking=null;if(!isOpen())return;bar.style.display='none';try{(before&&before.isConnected&&before!==document.body?before:document.activeElement).blur?.();}catch(e){}before=null;}
+ function close(){asking=null;if(!isOpen())return;bar.style.display='none';lookAround();try{(before&&before.isConnected&&before!==document.body?before:document.activeElement).blur?.();}catch(e){}before=null;}
  function choose(title,choices,done){if(!choices.length)return;open();asking={title,choices,done};draw();bar.querySelector('[data-row]')?.focus({preventScroll:true});}
  const toggle=()=>isOpen()?close():open();
 
@@ -96,6 +97,12 @@ export function install(G){
   else if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();if(list.length)list[(at+(k==='ArrowDown'?1:list.length-1)+(at<0&&k==='ArrowUp'?1:0))%list.length].focus();}
   else if((k==='Enter'||k===' ')&&!bar.contains(document.activeElement))e.preventDefault();
  },true);
+ /* On a phone or tablet: one button over the ranch opens the phrases in one tap. It is there only while somebody else
+    is riding here to read them. */
+ const talk=document.createElement('button');talk.type='button';talk.id='talkBtn';talk.hidden=true;talk.setAttribute('aria-label','Say something');talk.title='Say something';talk.innerHTML=ICONS.talk;
+ talk.onclick=e=>{e.stopPropagation();toggle();};document.body.appendChild(talk);
+ function lookAround(){const none=isOpen()||!N.net.client?.connected||!Object.keys(N.remotes).length;if(talk.hidden!==none)talk.hidden=none;}
+ setInterval(lookAround,700);
  const chatBtn=$('chatBtn');if(chatBtn)chatBtn.onclick=toggle;
  G.on('chatRoom',()=>{if(isOpen()&&!asking)draw();});
  G.phraseBar={open,close,toggle,choose,ICONS,get isOpen(){return isOpen();}};

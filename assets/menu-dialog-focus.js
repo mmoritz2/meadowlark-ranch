@@ -10,7 +10,7 @@ export function installMenuDialogFocus(G){
  const visible=el=>!!el?.isConnected&&!el.hidden&&el.getClientRects().length>0&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden';
  // The calm question (calm-ask.js) lies over whichever menu asked it and keeps the keyboard to itself. Were it
  // isolated with the background, no press would reach it and each one would land on the shelf beneath.
- const external=()=>!!$('seMenu')?.classList.contains('on')||!!$('calmAsk')?.classList.contains('on')||visible($('dlg'))||visible($('tackStallDialog'))||!!G.tackSummon?.ceremony?.active;
+ const external=()=>!!$('seMenu')?.classList.contains('on')||!!$('calmAsk')?.classList.contains('on')||visible($('dlg'))||visible($('askFirst'))||visible($('tackStallDialog'))||!!G.tackSummon?.ceremony?.active;
  const inside=(el,scope=current)=>!!el&&!!scope&&scope.parts.some(p=>p===el||p.contains(el));
  const usable=el=>visible(el)&&!el.disabled&&!el.closest('[inert]')&&el.getAttribute('aria-hidden')!=='true';
  function remember(el,name,value){

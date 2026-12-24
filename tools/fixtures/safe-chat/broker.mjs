@@ -4,7 +4,7 @@ export function createBroker(){
  const clients=new Set(),retained=new Map(),log=[];
  function publish(topic,payload,opts={}){
   log.push({topic,payload:String(payload)});
-  if(opts.retain)retained.set(topic,String(payload));
+  if(opts.retain){if(String(payload)==='')retained.delete(topic);else retained.set(topic,String(payload));}      // an empty row takes the kept one away, as on the real one
   for(const c of clients)if(c.filters.some(f=>fits(f,topic)))c.hear(topic,String(payload));
  }
  function connect(hear){

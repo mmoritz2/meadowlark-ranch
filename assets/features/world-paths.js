@@ -1,4 +1,4 @@
-import {hollowpeakSourceDecisionGround} from '../hollowpeak-tree-cohort.mjs?v=character-foundation99-20261021';
+import {hollowpeakSourceDecisionGround} from '../hollowpeak-tree-cohort.mjs?v=start-join-3';
 import {installCoursedFieldWalls} from '../coursed-field-wall.mjs?v=coursed-field-wall-4';
 import {createPathStoneRenderView} from '../path-stone-render-view.mjs?v=path-stone-render-view-2';
 import {patchSeeThrough,seeThroughMaterial} from '../see-through.mjs?v=see-through-2';
@@ -116,18 +116,22 @@ export function install(G){
     allowed to shuffle too — a junction that lands inside a pine helps nobody — but only far enough
     to get clear, never far enough to stop meeting the road it was supposed to meet. */
  function avoid(pts,home,margin,pinMax){
+  // The footprints as plain numbers, in their own order: a road has hundreds of points and the ranch thousands of footprints.
+  const flat=[];for(const c of W.colliders){if(c.decor||c.r<0.3)continue;flat.push(c.x,c.z,c.r+margin);}
   for(let pass=0;pass<4;pass++){
    let moved=0;
    for(let i=0;i<pts.length;i++){
     const pin=(i===0||i===pts.length-1)?3.5:(pinMax||DRIFT);
-    for(const c of W.colliders){
-     if(c.decor||c.r<0.3)continue;
-     const dx=pts[i][0]-c.x,dz=pts[i][1]-c.z; let d=Math.hypot(dx,dz);
-     const need=c.r+margin;
+    let px=pts[i][0],pz=pts[i][1];
+    for(let k=0;k<flat.length;k+=3){
+     const x=flat[k],z=flat[k+1],need=flat[k+2],dx=px-x,dz=pz-z;
+     if(dx>=need||dx<=-need||dz>=need||dz<=-need)continue;
+     const d=Math.hypot(dx,dz);
      if(d>=need)continue;
-     if(d<0.01){pts[i][0]=c.x+need;continue;}
-     pts[i][0]=c.x+dx/d*need; pts[i][1]=c.z+dz/d*need; moved++;
+     if(d<0.01){px=x+need;continue;}
+     px=x+dx/d*need; pz=z+dz/d*need; moved++;
     }
+    pts[i][0]=px;pts[i][1]=pz;
     const ddx=pts[i][0]-home[i][0],ddz=pts[i][1]-home[i][1],dd=Math.hypot(ddx,ddz);
     if(dd>pin){pts[i][0]=home[i][0]+ddx/dd*pin;pts[i][1]=home[i][1]+ddz/dd*pin;}
    }
@@ -198,11 +202,11 @@ export function install(G){
     obstacle that was in the basin before this package existed and that the relaxation could not
     get clear of, and once at the end of install, where a new hit is this package's own fault. */
  const tight=()=>{
-  const out=[];
+  const out=[],near=W.colliders.filter(c=>!(c.decor||c.precise||c.r<0.3));
   for(const tr of TRACKS)for(let i=1;i<tr.pts.length;i++){
-   const a=tr.pts[i-1],b=tr.pts[i],dx=b[0]-a[0],dz=b[1]-a[1],length2=dx*dx+dz*dz;
-   for(const c of W.colliders){
-    if(c.decor||c.precise||c.r<0.3)continue;
+   const a=tr.pts[i-1],b=tr.pts[i],dx=b[0]-a[0],dz=b[1]-a[1],length2=dx*dx+dz*dz,x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),z0=Math.min(a[1],b[1]),z1=Math.max(a[1],b[1]);
+   for(const c of near){
+    const reach=c.r+1.16;if(c.x>x1+reach||c.x<x0-reach||c.z>z1+reach||c.z<z0-reach)continue;
     const t=length2?Math.max(0,Math.min(1,((c.x-a[0])*dx+(c.z-a[1])*dz)/length2)):0;
     if((a[0]+dx*t-c.x)**2+(a[1]+dz*t-c.z)**2<(c.r+1.15)**2)out.push({road:tr.id,segment:i-1,x:Math.round((a[0]+b[0])*.5),z:Math.round((a[1]+b[1])*.5),r:Math.round(c.r*10)/10});
    }

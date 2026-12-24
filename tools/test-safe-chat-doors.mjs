@@ -14,9 +14,18 @@ for(const [f,s] of Object.entries(src)){
  for(const gone of ['srf1/dir','clubDir','clubMembership=','G.clubMembership','club-membership','clubs:find','clubs:join','clubs:pub','name="pub"','chSearchForm'])assert.ok(!s.includes(gone),f+' still holds '+gone);
  if(f!=='assets/safe-wire.mjs')for(const kind of ['clubapply','clubdecision'])assert.ok(!s.includes(kind),f+' still knows '+kind);
 }
-/* A room is entered from three places only: the code form, the old panel's own code field, and an invite link. */
+/* A room is entered from three places only: the code form, the old panel's own code field, and an invite link.
+   All three go through one door, and the link asks before anything happens. */
 const callers=files.filter(f=>/\.joinClub\(/.test(src[f]));assert.deepEqual(callers,['assets/features/clubhouse-ui.js']);
-assert.equal(src['assets/features/clubhouse-ui.js'].match(/joinClub\(/g).length,1);assert.match(src['assets/features/clubhouse-ui.js'],/function joinByCode\(text\)/);assert.match(src['assets/features/clubhouse-ui.js'],/chJoinForm'\)joinByCode\(data\.get\('code'\)\)/);
+assert.equal(src['assets/features/clubhouse-ui.js'].match(/joinClub\(/g).length,1);assert.match(src['assets/features/clubhouse-ui.js'],/function enter\(code,then\)\{\n[^\n]*C\.joinClub\(code\)/);assert.match(src['assets/features/clubhouse-ui.js'],/function joinByCode\(text,/);
+{
+ const ui=src['assets/features/clubhouse-ui.js'],link=ui.slice(ui.indexOf(' function invited('),ui.indexOf(' function goEarn('));
+ assert.equal(link.match(/enter\(/g).length,1);assert.match(link,/U\.ask\(\{title:'Ride with this club\?',lines:\[\['Only say yes if a friend sent you the link\.'\]/);assert.match(link,/onYes\(\)\{enter\(code,/);
+ const html=src['ranch3d.html'],at=html.indexOf(".get('club')"),block=html.slice(at,html.indexOf('setTimeout(()=>{const s=freshSave();if(s&&s.playerName)netConnect();}',at));
+ assert.ok(at>0&&block.length<900,'the invite block');assert.match(block,/G\.clubHub\.invited\(inv,/);assert.ok(!/syncSave|\.club=|joinClub|netConnect/.test(block),'a link changes nothing by itself');
+ const old=html.slice(html.indexOf("$('netGo').onclick"),html.indexOf("$('netInvite').onclick"));assert.match(old,/G\.clubHub\.joinByCode\(typed,/);assert.ok(!/sv\.club=/.test(old),'the old panel uses the same door');
+}
+assert.match(src['assets/features/clubhouse-ui.js'],/chJoinForm'\)joinByCode\(data\.get\('code'\)\)/);
 /* Both club doors in the villages, the button and the key open the club menu. */
 assert.match(src['assets/features/world.js'],/Club House'\},label:[^\n]{0,60}open:\(\)=>G\.clubHub\?G\.clubHub\.open\(\):UI\.openOnline\(\)/);
 assert.match(src['assets/features/world-quarters.js'],/eel house',\(\)=>G\.clubHub\?G\.clubHub\.open\(\):UI\.openOnline\(\)\)/);

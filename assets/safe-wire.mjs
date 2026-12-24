@@ -11,11 +11,15 @@
 
      outgoing(topic,object) -> {topic,data} or null        incoming(topic,object) -> object or null
 
-   ctx: {id(), name(), blocked(name,id), words, now()}. No page, no network: runs in node. */
+   ctx: {id(), name(), blocked(name,id), words, now(), riders}. No page, no network: runs in node.
+   riders (assets/rider-names.mjs) keeps two riders with the same name apart: shown(id,name) for what a rider says
+   now, known(id,name) for what the server kept or others say about her, idOf(shown), baseOf(shown). Without it every
+   rider simply has her name. */
 import {publicName} from './safe-names.mjs?v=safe-chat-2';
 import {phraseText,phraseNumber,noticeText,noticeNumber,mottoText,mottoNumber,RIDE_NAMES,RIDE_NOTES} from './phrases.mjs?v=safe-chat-2';
 
-export const PUBLIC_ROOM='meadowlark-commons';       // the old room for everybody. Nobody goes there any more
+import {CLOSED_ROOM,isClosedRoom} from './club-code.mjs?v=safe-chat-3';
+export const PUBLIC_ROOM=CLOSED_ROOM;                // the old room for everybody. Nobody goes there any more, however it is spelled
 const UNSAFE=['__proto__','prototype','constructor'];
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const isObject=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -60,13 +64,14 @@ export function createWords(now=Date.now){
  }
  const has=(kind,v)=>find(kind,v)!==undefined,label=(kind,k)=>find(kind,k)||'';
  add('ride',RIDE_NAMES);add('note',RIDE_NOTES);
- return {add,has,label,list:kind=>[...rows(kind)]};
+ return {add,has,label,list:kind=>[...rows(kind)],all:()=>Object.keys(from).flatMap(kind=>[...rows(kind)])};
 }
 
 const SIGN_OUT={'joined the club! 🐴':{k:'join'}};    // the one fixed sentence an older game says by itself
 export function createSafeWire(ctx){
  const W=ctx.words,now=ctx.now||Date.now;
- const mine=()=>publicName(ctx.name());
+ const mine=()=>publicName(ctx.name()),riders=ctx.riders;
+ const shown=(n,id,live=false)=>riders&&id!==undefined&&id!==ctx.id()?live?riders.shown(id,n):riders.known(id,n):n;      // on this screen: "Luna", and "Luna 2" for the next one
  const lines=new Map();                               // who said how much lately: a flood of phrases is noise
  function tooMany(id){const t=now(),a=(lines.get(id)||[]).filter(x=>t-x<10000);a.push(t);lines.set(id,a);if(lines.size>200)lines.delete(lines.keys().next().value);return a.length>8;}
 
@@ -74,12 +79,17 @@ export function createSafeWire(ctx){
     is addressed to me by my public name, the game finds the name I gave myself. */
  function kit(dir){
   const out=dir==='out';
-  const rider=(v,id)=>{const n=publicName(v);if(!out&&id!==undefined&&id===ctx.id())return ctx.name();return !out&&ctx.blocked(n,id)?'Rider':n;};
-  const to=v=>{if(v===0||v===undefined||v===null||v==='')return undefined;const n=publicName(v);return !out&&n===mine()?ctx.name():n;};
-  const toList=v=>Array.isArray(v)?v.slice(0,40).map(to).filter(Boolean):undefined;
+  const plain=v=>out&&riders&&riders.baseOf(v)||publicName(v);
+  const rider=(v,id)=>{if(out)return plain(v);if(id!==undefined&&id===ctx.id())return ctx.name();const n=shown(publicName(v),ident(id,64));return ctx.blocked(n,id)?'Rider':n;};
+  /* Somebody is meant: her name travels, and the id behind it, so a friend with the same name does not answer. */
+  const to=(v,id)=>{if(v===0||v===undefined||v===null||v==='')return undefined;const n=plain(v);if(out)return n;id=ident(id,64);return id!==undefined?id===ctx.id()?ctx.name():shown(n,id):n===mine()?ctx.name():n;};
+  const idOf=v=>out&&riders&&typeof v==='string'?ident(riders.idOf(v),64):undefined;
+  const list=v=>Array.isArray(v)?v.slice(0,40):[];
+  const toList=(v,ids)=>Array.isArray(v)?list(v).map((n,i)=>to(n,list(ids)[i])).filter(Boolean):undefined;
+  const idList=v=>{const l=list(v).filter(n=>to(n)).map(n=>idOf(n)||0);return l.some(Boolean)?l:undefined;};
   const word=(kind,v,other='')=>W.has(kind,v)?v:other;
   const stops=v=>{if(!Array.isArray(v)||v.length<2||v.length>12)return undefined;const l=v.map((p,i)=>Array.isArray(p)&&num(p[1])!==undefined&&num(p[2])!==undefined?[word('stop',p[0],'Stop '+(i+1)),num(p[1],-4000,4000),num(p[2],-4000,4000)]:null);return l.includes(null)?undefined:l;};
-  return {out,rider,to,toList,word,stops};
+  return {out,rider,to,toList,idOf,idList,word,stops};
  }
 
  /* ---- one chat packet: a phrase number, a game message, or a small errand (a gift, a friend request) ---- */
@@ -100,18 +110,18 @@ export function createSafeWire(ctx){
   let ph=m.ph;if(!Number.isInteger(ph)&&!K.out)ph=phraseNumber(m.t);          // an older game sends its four signs as pictures
   if(phraseText(ph))o.ph=ph;
   put(o,'gm',game(m.gm)||(!K.out&&own(SIGN_OUT,String(m.t))?SIGN_OUT[m.t]:undefined));
-  if(m.to!==undefined){if(Array.isArray(m.to))put(o,'to',K.toList(m.to));else put(o,'to',K.to(m.to));}
+  if(m.to!==undefined){if(Array.isArray(m.to)){put(o,'to',K.toList(m.to,m.toIds));put(o,'toIds',K.idList(m.to));}else{put(o,'to',K.to(m.to,m.toId));put(o,'toId',K.idOf(m.to));}}
   if(!K.out&&typeof o.to==='string'&&o.to!==ctx.name())return null;                                      // meant for somebody else
   if(m.tr){put(o,'tr',K.stops(m.tr));if(o.tr){o.nm=K.word('ride',m.nm,'a trail ride');if(W.has('expedition',m.ex))o.ex=m.ex;}}
-  if(isObject(m.party)){const p=m.party;o.party={priv:flag(p.priv),to:K.toList(p.to),x:num(p.x,-4000,4000),z:num(p.z,-4000,4000),len:num(p.len,30,600),game:K.word('game',p.game,null)};if(o.party.to===undefined)delete o.party.to;}
-  if(isObject(m.fr)&&['req','acc','rm'].includes(m.fr.k)&&K.to(m.fr.to))o.fr={k:m.fr.k,to:K.to(m.fr.to)};
-  if(isObject(m.sync)&&W.has('emote',m.sync.type))o.sync={type:m.sync.type,at:num(m.sync.at),to:K.to(m.sync.to)||0};
-  if(isObject(m.gift)&&W.has('gift',m.gift.item)&&K.to(m.gift.to))o.gift={item:m.gift.item,to:K.to(m.gift.to)};
-  if(m.like&&typeof m.like==='string')o.like=K.to(m.like);
+  if(isObject(m.party)){const p=m.party;o.party={priv:flag(p.priv),to:K.toList(p.to,p.toIds),x:num(p.x,-4000,4000),z:num(p.z,-4000,4000),len:num(p.len,30,600),game:K.word('game',p.game,null)};if(o.party.to===undefined)delete o.party.to;put(o.party,'toIds',K.idList(p.to));}
+  if(isObject(m.fr)&&['req','acc','rm'].includes(m.fr.k)&&K.to(m.fr.to))o.fr=put({k:m.fr.k,to:K.to(m.fr.to,m.fr.toId)},'toId',K.idOf(m.fr.to));
+  if(isObject(m.sync)&&W.has('emote',m.sync.type))o.sync=put({type:m.sync.type,at:num(m.sync.at),to:K.to(m.sync.to,m.sync.toId)||0},'toId',K.idOf(m.sync.to));
+  if(isObject(m.gift)&&W.has('gift',m.gift.item)&&K.to(m.gift.to))o.gift=put({item:m.gift.item,to:K.to(m.gift.to,m.gift.toId)},'toId',K.idOf(m.gift.to));
+  if(m.like&&typeof m.like==='string'){o.like=K.to(m.like,m.likeId);put(o,'likeId',K.idOf(m.like));}
   if(Array.isArray(m.fg)&&W.has('forage',m.fg[0]))o.fg=[m.fg[0],num(m.fg[1])||0,num(m.fg[2])||0];
   if(isObject(m.trp)&&num(m.trp.idx)!==undefined)o.trp={idx:num(m.trp.idx,0,99)};
-  if(isObject(m.rep)&&K.to(m.rep.who))o.rep={who:K.to(m.rep.who)};
-  if(m.ban&&typeof m.ban==='string')o.ban=K.to(m.ban);
+  if(isObject(m.rep)&&K.to(m.rep.who))o.rep=put({who:K.to(m.rep.who,m.rep.whoId)},'whoId',K.idOf(m.rep.who));
+  if(m.ban&&typeof m.ban==='string'){o.ban=K.to(m.ban,m.banId);put(o,'banId',K.idOf(m.ban));}
   if(isObject(m.race)){const r=m.race,q={};
    if(Array.isArray(r.hz))q.hz=[num(r.hz[0])||0,num(r.hz[1])||0];
    if(r.e==='fr'||W.label('event',r.e))q.e=r.e;
@@ -122,10 +132,10 @@ export function createSafeWire(ctx){
   if(m.dance)o.dance=1;
   if(isObject(m.house)&&W.has('house',m.house.h))o.house={h:m.house.h,p:num(m.house.p,0,1e7)||0};
   if(isObject(m.wild)&&W.has('herd',m.wild.h))o.wild={h:m.wild.h,i:num(m.wild.i)||0,tr:num(m.wild.tr,0,100)||0,x:num(m.wild.x)||0,z:num(m.wild.z)||0};
-  if(isObject(m.wildDone)&&W.has('herd',m.wildDone.h))o.wildDone=put({h:m.wildDone.h,i:num(m.wildDone.i)||0,by:K.rider(m.wildDone.by)},'runId',ident(m.wildDone.runId,110));
+  if(isObject(m.wildDone)&&W.has('herd',m.wildDone.h))o.wildDone=put({h:m.wildDone.h,i:num(m.wildDone.i)||0,by:K.rider(m.wildDone.by,K.out?undefined:ident(m.id,64))},'runId',ident(m.wildDone.runId,110));
   if(m.clubChat)o.clubChat=true;
   put(o,'mid',ident(m.mid,120));put(o,'at',num(m.at));
-  if(!Object.keys(o).some(k=>!['t','to','clubChat','mid','at'].includes(k)))return null;   // nothing we know: nothing happens
+  if(!Object.keys(o).some(k=>!['t','to','toId','toIds','clubChat','mid','at'].includes(k)))return null;   // nothing we know: nothing happens
   if(!K.out){o.t=line(o);if(o.t&&tooMany(String(m.id||m.n)))return null;}
   return o;
  }
@@ -203,7 +213,7 @@ export function createSafeWire(ctx){
   o.roleIds={};if(isObject(m.roleIds))for(const k of Object.keys(m.roleIds).slice(0,100))if(ident(k,64)&&m.roleIds[k]==='officer')o.roleIds[k]='officer';
   o.nm=m.nm?publicName(m.nm,'club'):'';
   const mo=mottoText(m.mo)?m.mo:K.out?mottoNumber(m.mo):0;o.mo=K.out?mo:mottoText(mo);                              // the motto travels as its number; typed words are not read
-  o.f=m.f?(m.fid===ctx.id()?(K.out?mine():ctx.name()):publicName(m.f)):'';
+  o.f=m.f?(m.fid===ctx.id()?(K.out?mine():ctx.name()):K.out?K.to(m.f):shown(publicName(m.f),ident(m.fid,64))):'';
   o.roles=roleBook(m.roles,K,officer);o.roleOwners=roleBook(m.roleOwners,K,v=>ident(v,64));
   return o;
  }
@@ -252,7 +262,7 @@ export function createSafeWire(ctx){
  /* Which message is this? Room, kind, and the parts behind it. */
  function route(topic){
   if(typeof topic!=='string'||topic.length>240)return null;
-  const p=topic.split('/');if(p[0]!=='srf1'||p.length<3||p.length>7||p[1]==='dir'||p.includes(PUBLIC_ROOM))return null;
+  const p=topic.split('/');if(p[0]!=='srf1'||p.length<3||p.length>7||p[1]==='dir'||p.includes(PUBLIC_ROOM)||isClosedRoom(p[1])||p[1]==='clubs'&&isClosedRoom(p[2]))return null;
   return {p,room:p[1],kind:p[2],n:p.length};
  }
  const SESSION_IDS=new Set(['kind','code','sid','hostId','runId','routeId','planId','status','mode','firstId','action','route','offerId','nonce']);
@@ -279,11 +289,23 @@ export function createSafeWire(ctx){
   }
   return HEAVY.has(kind)?session(m,K):null;
  }
+ /* The server keeps the last row of each topic. Before, that topic was a name alone; now the id stands behind it.
+    Once a rider's new row is here, what the server still keeps under her bare name is old news. */
+ const NAMED=new Set(['lb','coop','ranch']),fresh=new Set();
+ const rowOf=(name,id)=>name.replace(/ /g,'_')+'~'+id;
+ function olderRow(R,id){
+  const key=R.p.slice(1,R.n-1).join('/')+'|'+id,last=R.p[R.n-1],base=riders?.baseOf(riders.nameOf(id));
+  if(last.endsWith('~'+id)&&(!base||last===rowOf(base,id))){if(fresh.size>4000)fresh.clear();fresh.add(key);return false;}
+  return fresh.has(key);                                                         // under her bare name, or under a name she had before
+ }
+ /* A rider who picks another name writes new rows. Her own old ones are taken off the server: at once when this game
+    wrote them, and otherwise when they come back to her at the next connect. */
+ const LIVE=new Set(['pos','chat','party','loc']);                                // what a rider says now. Everything else may be a kept row
+ function leftover(topic){const R=route(topic),last=R?.p[R.n-1];return !!R&&NAMED.has(R.kind)&&last.endsWith('~'+ctx.id())&&last!==rowOf(mine(),ctx.id());}
  /* The last part of some topics is my own name, and a topic is as public as what is in it. */
  function safeTopic(R){
   const {p,kind,n}=R,last=n-1;
-  if(kind==='lb')p[last]=mine();
-  else if(kind==='coop'||kind==='ranch')p[last]=mine().replace(/ /g,'_');
+  if(NAMED.has(kind))p[last]=rowOf(mine(),ctx.id());                             // with her id: two friends of one name do not write over each other
   return p.every(x=>x&&!/[+#]/.test(x))?p.join('/'):null;
  }
  function outgoing(topic,m){
@@ -298,7 +320,8 @@ export function createSafeWire(ctx){
   const R=route(topic);if(!R||!isObject(m))return null;
   const last=R.p[R.n-1],raw=m.n??(['lb','coop','ranch','photo'].includes(R.kind)?last.replace(/_/g,' '):'Rider');
   const id=m.id===undefined?undefined:ident(String(m.id),64);if(m.id!==undefined&&id===undefined)return null;
-  const n=publicName(raw);
+  if(NAMED.has(R.kind)&&id!==undefined&&olderRow(R,id))return null;
+  const n=R.room==='clubs'?publicName(raw):shown(publicName(raw),id,LIVE.has(R.kind));
   if(ctx.blocked(n,id)&&!(QUIET.has(R.kind)||R.room==='clubs'||HEAVY.has(R.kind)))return null;
   const o=build(R,m,kit('in'));if(!o)return null;
   if(id!==undefined)o.id=id;
@@ -306,15 +329,21 @@ export function createSafeWire(ctx){
   return o;
  }
  /* No listening in the old public room, in the old list of clubs, or in everybody's room at once. */
- const mayListen=topic=>{const [a,room,...rest]=String(topic).split('/');return a==='srf1'&&!!room&&!!rest.length&&!['+','#','dir',PUBLIC_ROOM].includes(room)&&!rest.includes(PUBLIC_ROOM);};
+ const mayListen=topic=>{const [a,room,...rest]=String(topic).split('/');return a==='srf1'&&!!room&&!!rest.length&&!['+','#','dir'].includes(room)&&!isClosedRoom(room)&&!rest.includes(PUBLIC_ROOM)&&!(room==='clubs'&&isClosedRoom(rest[0]));};
  /* Put this gate in front of any client: whatever the rest of the game hands it, only checked messages leave. */
  function client(raw){
   if(!raw||typeof raw!=='object')return raw;
+  const rows=new Map(),clear=(t,topic)=>t.publish(topic,'',{retain:true});            // an empty row takes the kept one away
   return new Proxy(raw,{get(t,k){
-   if(k==='publish')return (topic,payload,...rest)=>{let m=null;try{m=JSON.parse(String(payload));}catch(e){}const safe=outgoing(topic,m);return safe?t.publish(safe.topic,JSON.stringify(safe.data),...rest):undefined;};
+   if(k==='publish')return (topic,payload,...rest)=>{
+    if(payload==='')return leftover(topic)?clear(t,topic):undefined;
+    let m=null;try{m=JSON.parse(String(payload));}catch(e){}const safe=outgoing(topic,m);if(!safe)return undefined;
+    const sent=t.publish(safe.topic,JSON.stringify(safe.data),...rest),key=safe.topic.slice(0,safe.topic.lastIndexOf('/')),old=rows.get(key);
+    if(rest[0]?.retain&&NAMED.has(safe.topic.split('/')[2])){rows.set(key,safe.topic);if(old&&old!==safe.topic)clear(t,old);}
+    return sent;};
    if(k==='subscribe')return (topic,...rest)=>mayListen(topic)?t.subscribe(topic,...rest):undefined;
    const v=t[k];return typeof v==='function'?v.bind(t):v;
   }});
  }
- return {outgoing,incoming,line,client,mayListen,publicMe:mine};
+ return {outgoing,incoming,line,client,mayListen,leftover,publicMe:mine};
 }

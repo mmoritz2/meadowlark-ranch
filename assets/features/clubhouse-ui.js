@@ -1,7 +1,9 @@
-import {createClubHorseCollection} from '../club-horse-collection.js?v=club-horses-1';
-import {createClubRallyView} from '../club-rally-view.js?v=safe-chat-2';
-import {createClubSocialView} from '../club-social-view.js?v=safe-chat-2';
+import {createClubHorseCollection} from '../club-horse-collection.js?v=stall-menu-3';
+import {createClubRallyView} from '../club-rally-view.js?v=stall-menu-3';
+import {createClubSocialView} from '../club-social-view.js?v=stall-menu-3';
 import {createClubJoinView,codeFrom} from '../club-join-view.js?v=safe-chat-2';
+import {isClosedRoom,isGuessable,CLOSED_WORDS} from '../club-code.mjs?v=safe-chat-3';
+import {publicName,suggestClubName} from '../safe-names.mjs?v=safe-chat-2';
 import {PHRASE_GROUPS,NOTICES,noticeNumber,RIDE_NAMES,RIDE_NOTES} from '../phrases.mjs?v=safe-chat-2';
 /* Clubs: a readable clubhouse screen over the ranch. Artwork is Meadowlark's own; data, permissions,
  * rewards are provided by the club packages. A club is joined with its code and in no other way.
@@ -60,7 +62,7 @@ export function install(G){
   return '<section class="ch-card ch-span-3">'+cardHead('Put it on the calendar','Your next club ride','Pick a route, set a time, and open a riding party when everyone is ready.')+'<div class="ch-rides">'+(list||'<p class="ch-empty">Make your first club plan.<br><span>Owners and officers can put a ride on the calendar.</span></p>')+'</div>'+(a.canSchedule?'<details class="ch-schedule"><summary>Plan a club ride</summary><form id="chRideForm"><div class="ch-form-row"><label>Ride title<select name="title" required>'+options(RIDE_NAMES)+'</select></label><label>Date & time (your local time)<input name="startsAt" type="datetime-local" required></label><label>Choose a route<select name="routeId"><option value="">Meetup only · choose your own route</option>'+routes.map(r=>'<option value="'+esc(r.id)+'" '+(r.locked?'disabled':'')+'>'+esc(r.name)+(r.locked?' · region locked':'')+'</option>').join('')+'</select></label><label>Meeting place<select name="meetingPoint" required>'+(G.trail?.STOPS||[]).map(p=>'<option value="'+esc(p[0])+'">'+esc(String(p[0]).replace(/^[^\p{L}\p{N}]+/u,''))+'</option>').join('')+'</select></label><label>A note for riders<select name="notes">'+options(RIDE_NOTES,'<option value="">No note</option>')+'</select></label></div><button class="ch-btn gold" type="submit">Schedule ride</button></form></details>':'')+'<div class="ch-actions">'+button('social','Talk with your club')+button('ranch-panel','Trail rides and parties')+(!live?.connected?button('social-connect','Connect for live rides','','gold'):'')+'</div><p class="ch-footnote">Times use your local time zone. Route plans open a real riding party; each member joins and starts voluntarily.</p></section>';
  }
  // The hub and its rally/social subviews share the destination menu palette.
-if(!$('clubhouse-ui-css')){const css=document.createElement('link');css.id='clubhouse-ui-css';css.rel='stylesheet';css.href='assets/menu-clubs.css?v=menu-polish-1';document.head.appendChild(css);}
+if(!$('clubhouse-ui-css')){const css=document.createElement('link');css.id='clubhouse-ui-css';css.rel='stylesheet';css.href='assets/menu-clubs.css?v=stall-menu-3';document.head.appendChild(css);}
 
  const socialViews=createClubSocialView(G,{esc,button,icon,crest,bar,fmt});
  const rallyViews=createClubRallyView(G,{esc,button,icon,crest,bar,fmt});
@@ -93,10 +95,33 @@ if(!$('clubhouse-ui-css')){const css=document.createElement('link');css.id='club
  function openSocial(){open('chat');}
  function notify(result,fallback){if(result===false||result?.ok===false){G.toast(result?.reason||fallback);return false;}return true;}
  async function copyCode(){const code=identity(S.fresh()).code||(S.fresh()||{}).club;if(!code)return;try{await navigator.clipboard.writeText(code);G.toast('Club code copied: '+code);}catch(e){G.toast('Your club code: '+code);}}
- function joinByCode(text){
-  const code=codeFrom(text),current=identity(S.fresh()),done=()=>{if(notify(C.joinClub(code),'That code does not open a club. Ask your friend to send it again.')){st.tab='home';refresh();}};
+ /* A friend's club is entered with its code and in no other way: written here, or in a link she opened. */
+ function enter(code,then){
+  if(!notify(C.joinClub(code),'That code does not open a club. Ask your friend to send it again.'))return;
+  if(!G.net.net.client)G.net.netConnect();                                        // gives her a friendly riding name if she has none
+  then?.();
+ }
+ const closedRoom=()=>U.ask({title:'This room is closed',lines:[CLOSED_WORDS],no:'OK',yes:''});
+ const leaves=current=>current.code?'You leave your club '+(current.name?publicName(current.name,'club')+' ':'')+'and ride with your friend. Your horses and ranch stay yours.':'';
+ function joinByCode(text,then=()=>{st.tab='home';refresh();}){
+  const code=codeFrom(text),current=identity(S.fresh()),done=()=>enter(code,then);
+  if(isClosedRoom(text)||isClosedRoom(code)){closedRoom();return;}
   if(!code){G.toast('Write the code of your friend’s club first.');return;}if(code===current.code){G.toast('You are already in this club.');return;}
-  if(current.code)U.confirm({title:'Join this club?',body:'You leave your club '+(current.name||'')+' and ride with your friend. Your horses and ranch stay yours.',onYes:done});else done();
+  if(isGuessable(code)){
+   U.ask({title:'Did a friend give you this code?',lines:['The code '+code+' is easy to guess. Riders you do not know could think of it too.','For a club of your own, take a surprise code. Then only friends you give it to can come in.',leaves(current)],
+    no:'No, stop',yes:'Yes, from a friend',more:'Give me a surprise code',onYes:done,
+    onMore(){if(notify(C.createClub({name:suggestClubName()}),'Your club could not be made.'))open('join');}});
+   return;
+  }
+  if(current.code)U.confirm({title:'Join this club?',body:leaves(current),onYes:done});else done();
+ }
+ /* A link somebody made. Nothing happens before she says yes; answered(true) or answered(false) comes after it. */
+ function invited(text,answered=()=>{}){
+  const code=codeFrom(text),current=identity(S.fresh());
+  if(isClosedRoom(text)||isClosedRoom(code)){closedRoom();answered(false);return;}
+  if(!code||code===current.code){answered(false);return;}
+  U.ask({title:'Ride with this club?',lines:[['Only say yes if a friend sent you the link.'],leaves(current)],no:'No',yes:'Yes, my friend sent it',
+   onYes(){enter(code,()=>G.toast('You ride with your friend’s club now.'));answered(true);},onNo:()=>answered(false)});
  }
  function goEarn(where){close();if(where==='events')$('eventsBtn')?.click();else if(where==='quests')$('questBtn')?.click();else G.seCare?.open(where==='tack'?'equipment':'horse');}
  panel.addEventListener('click',e=>{
@@ -173,5 +198,5 @@ if(!$('clubhouse-ui-css')){const css=document.createElement('link');css.id='club
  U.action('clubrally',([action])=>{if(action==='open')open('rally');});
  G.clubRallyUI={receipt:rallyViews.receipt};
  const toggle=()=>panel.style.display==='flex'?close():open();
- G.clubHub={open,close,toggle,openSocial,refresh,state:()=>({...st})};
+ G.clubHub={open,close,toggle,openSocial,refresh,joinByCode,invited,state:()=>({...st})};
 }

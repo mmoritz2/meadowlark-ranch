@@ -372,7 +372,7 @@ export function install(G){
  }
  const owns=(s,it)=>!!(s&&s.sn&&s.sn.store&&s.sn.store[it.id]);
  /* through the wardrobe, which otherwise puts its remembered look straight back on */
- function dress(){if(G.wardrobe&&G.wardrobe.applyLocal)G.wardrobe.applyLocal();else G.horse.reloadHorses();}
+ function dress(){if(G.wardrobe&&G.wardrobe.applyLocal)G.wardrobe.applyLocal();else G.horse.reloadHorses('rider');}
  const worn=(s,it)=>it.kind==='outfit'&&String((s.rider||{})[it.slot]||'').toLowerCase()===it.col.toLowerCase();
  function wear(id){
   const it=itemById(id); if(!it||it.kind!=='outfit'||!owns(S.fresh(),it))return false;
@@ -409,7 +409,7 @@ export function install(G){
    if(it.kind==='decor'){registerDecor(it);msg+=' It is on the 🪵 Yard shelf in the Build panel.';}
    try{
     if(touched==='rider')dress();
-    if(touched==='tack'){G.horse.dressSaddle();G.horse.reloadHorses();}
+    if(touched==='tack'){G.horse.dressSaddle();G.horse.reloadHorses('rider');}
     if(touched==='gear')G.horse.refreshTack();
    }catch(e){}
    try{M.refreshWallet();G.sGem();}catch(e){}

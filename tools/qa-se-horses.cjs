@@ -442,7 +442,8 @@ const BOOT=async(page,url)=>{
  ph.on('dialog',d=>{d.dismiss().catch(()=>{});});
  await BOOT(ph,QA.BASE+'/ranch3d.html?qa=se-horses-phone&fresh='+Date.now());
  await ph.tap('#seMenuBtn'); await ph.waitForTimeout(350);
- await ph.tap('#seMenu .se-tiles>[data-sem-main="horses"]'); await ph.waitForTimeout(600);
+ /* My Horses walks into the aisle; its list of all horses is this screen */
+ await ph.tap('#stall [data-st-go="horses"]'); await ph.waitForFunction(()=>window.__features.stallMenu.state().view==='aisle',null,{timeout:20000}); await ph.tap('#stall [data-st-go="allhorses"]'); await ph.waitForTimeout(600);
  const p1=await ph.evaluate(async()=>{
   const {$,wait,until,R,st,G,sv}=window.__qh, out={};
   out.on=st().on;

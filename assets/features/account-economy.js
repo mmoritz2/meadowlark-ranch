@@ -6,6 +6,10 @@
    free version of a paid membership) with its shop and event bonus, and every Star Point source
    the club ladder promises. Everything runs inside install(G); nothing at import time.
    See assets/features/index.js for the contract this file is written against. */
+import {cleanImport,readSaveCode,ranchFacts,codeFacts,wordBook} from '../safe-import.mjs?v=safe-chat-8';
+import {kindsOf} from '../ranch-shape.mjs?v=safe-chat-8';
+import {createRanchKeeper} from '../ranch-keeper.mjs?v=safe-chat-5';
+import {waitFor} from '../ask-first.mjs?v=safe-chat-3';
 import {wantsTurn} from '../first-person-turn.mjs?v=first-person-turn-1';
 import {firstToday} from '../season-calendar.mjs?v=real-seasons-1';
 import {nextWage} from '../kept-dates.mjs?v=kept-dates-2';
@@ -197,12 +201,47 @@ export function install(G){
  /* Save transfer. The save never holds photos (they live under their own key), so the blob
     stays small enough to paste. Nothing goes over the broker. */
  function exportBlob(){const s=S.fresh();if(!s)return '';const o=Object.assign({},s);delete o.ww;return btoa(unescape(encodeURIComponent(JSON.stringify(o))));}
+ /* A code from outside is not believed (assets/safe-import.mjs), and the ranch that is here now is put away first
+    (assets/ranch-keeper.mjs), so the child can always have it back. */
+ const keeper=createRanchKeeper({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)},S.KEY);
+ const has=r=>r.horses+(r.horses===1?' horse':' horses')+' and '+r.coins.toLocaleString('en-US')+(r.coins===1?' coin':' coins');
+ const TITLES=[...P_TITLES,...PRESTIGE_SHOP.filter(x=>x.kind==='title').map(x=>x.val)];
+ /* Read at the moment of the import and not before: new breeds, tack, seasons and events join the tables while the game
+    starts, and a breed that is missing here comes in as a plain bay. */
+ const outside=()=>({
+  kinds:kindsOf(G),
+  words:wordBook(T.NAMES3,Object.keys(T.TACK_SETS||{}),Object.values(T.GEAR_NOUN||{}),Object.values(T.GEAR_ADJ||{}),T.GEAR_WORDS||[],(T.BREEDS3||[]).map(b=>b[1]),(T.SEASONS||[]).map(x=>x.name)),
+  prizes:wordBook(['xp tack dust breeding token tokens season horse pass deluxe banner golden tint builder pts perk stat feed bag'],T.STAT_KEYS||[],T.RARITIES||[],Object.keys(T.FOODS3||{}),(T.PETS3||[]).map(p=>p.name),Object.values(T.FEED_BAGS||{}).map(b=>b.label),Object.values(G.horse.RIDER_EMOTES||{}).map(e=>e.label)),
+  says:new Set([G.quest?.DAILYQ,G.quest?.STORY,G.storyQuests?.SIDEQ,G.breeding?.FOAL_STORY,...Object.values(G.seasons?.CHALLENGES||{})].flat().map(q=>q?.label)),
+  titles:TITLES,codes:Object.keys(GIFT_CODES),food:k=>Object.hasOwn(T.FOODS3||{},k),
+  letter(id){
+   const [,kind,rest]=/^(news|code|week)-(.+)$/.exec(id)||[],n=kind==='news'&&NEWS.find(x=>x.v===rest),c=kind==='code'&&Object.hasOwn(GIFT_CODES,rest)&&GIFT_CODES[rest];
+   if(n)return {from:'The Meadowlark team',title:'📰 '+n.title,body:n.body,r:n.reward||null};
+   if(c)return {from:'Meadowlark Ranch',title:'🎁 Gift code '+rest,body:c.note,r:c.r};
+   return kind==='week'&&/^\d{4}-\d{2}-\d{2}$/.test(rest)?{from:'Grandpa Wren',title:'📅 Your week is in',body:'The wages are in the 🏅 panel under Week.',open:'lbPanel'}:null;
+  }});
  function importBlob(txt){
-  let o=null; try{o=JSON.parse(decodeURIComponent(escape(atob(String(txt||'').trim()))));}catch(e){}
-  if(!o||typeof o.v!=='number'||!Array.isArray(o.horses)||!o.horses.length){toast('That is not a Meadowlark save.');return false;}
-  U.confirm({title:'Load this ranch?',body:'It replaces the ranch saved in THIS browser ('+(o.horses.length)+' horses, '+Math.floor(o.coins||0)+' coins, ID '+(o.pid||'?')+').',
-   onYes(){try{localStorage.setItem(S.KEY,JSON.stringify(o));}catch(e){}location.replace(location.pathname);}});
+  const o=readSaveCode(txt);
+  if(!o){toast('That is not a Meadowlark save.');return false;}
+  const it=codeFacts(o,S.fresh());
+  U.ask({title:'Load this ranch?',lines:[['This REPLACES the ranch on this device.'],'Here now: '+has(ranchFacts(S.fresh()))+'. In the code: '+has(it)+(it.id?', ID '+it.id:'')+'.',
+    'Your ranch is put away first. You can bring it back in Settings, under Account.','Is this not your own ranch? Then do not tick the box: its horses get new names, and your own name, club and friends stay as they are.'],
+   check:'This is my own ranch. Bring its names, my club and my friends too.',no:'No, keep my ranch',yes:'Yes, load it',onYes:own=>loadRanch(o,own)});
   return true;
+ }
+ function loadRanch(o,own){
+  let ok=false;try{ok=keeper.load(cleanImport(o,{here:S.fresh(),own,game:outside(),knowsStop:p=>!!G.net.words?.has('stop',p)}));}catch(e){console.error('import',e);}
+  if(!ok){toast('That ranch could not be loaded. Nothing has changed.');return false;}
+  location.replace(location.pathname);return true;
+ }
+ function bringBack(i){
+  if(!keeper.bringBack(i)){toast('That ranch could not be brought back. Nothing has changed.');return false;}
+  location.replace(location.pathname);return true;
+ }
+ function keptHtml(){
+  const list=keeper.kept();if(!list.length)return '';
+  return '<div class="passCard" id="keptRanches"><div class="ph"><b>🏡 Your ranches from before</b></div><div class="sub">Put away here when another ranch was loaded on this device.</div>'
+   +list.map(r=>'<div class="setRow"><span class="lbl">'+esc(has(r))+'<span class="sub">Put away on '+esc(new Date(r.at).toLocaleDateString())+'</span></span><button class="claimBtn" data-fx="acct:bringBack:'+r.i+'">Bring my ranch back</button></div>').join('')+'</div>';
  }
  function copyText(txt,done){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>{try{prompt('Copy this:',txt);}catch(e){}});else{try{prompt('Copy this:',txt);}catch(e){}}}
  /* Accessibility */
@@ -303,7 +342,12 @@ export function install(G){
   const s=S.fresh(); PL=s?prestigeLevel(s):1; if(s){applyA11y(s.a11y);try{if(G.audio)G.audio.setVol(s.sfxVol==null?1:s.sfxVol);}catch(e){}}
   M.refreshWallet();
   /* phone → laptop hand-off: ?import=<blob> */
-  try{const imp=new URLSearchParams(location.search).get('import');if(imp){history.replaceState(null,'',location.pathname);setTimeout(()=>importBlob(imp),800);}}catch(e){}
+  try{const imp=new URLSearchParams(location.search).get('import');if(imp){history.replaceState(null,'',location.pathname);waitFor(()=>!$('load'),()=>importBlob(imp));}}catch(e){}
+  /* A ranch was just loaded: it runs, and the one from before is one tap away. */
+  waitFor(()=>!$('load'),()=>setTimeout(()=>{
+   keeper.settle();const was=keeper.offer();if(!was)return;
+   U.ask({title:'This is the ranch you loaded',lines:['Your ranch from before is put away safely: '+has(was)+'.','You can bring it back now, or later in Settings, under Account.'],no:'Keep this one',yes:'Bring my ranch back',onYes:()=>bringBack(was.i)});
+  },2500));
  });
 
  /* =============================== 5. UI =============================== */
@@ -393,7 +437,7 @@ export function install(G){
      +'<div class="setRow"><span class="lbl">Title<span class="sub">'+esc(titleOf(s))+' · Prestige '+prestigeLevel(s)+'</span></span><span style="font-size:11px;color:#8c7a63">v'+esc(BUILD)+'</span></div>'
      +'<div class="passCard"><div class="ph"><b>⬆️ Take this ranch to another device</b></div><div class="sub">Export makes a code of your whole save (no photos). Paste it into Import on the other device, or send yourself the link.</div>'
      +'<div class="crow" style="gap:6px"><button data-fx="acct:export" id="saveExport">⬆️ Export save</button><button data-fx="acct:exportLink">🔗 Copy hand-off link</button></div><textarea id="saveBlob" readonly placeholder="Your save code appears here"></textarea></div>'
-     +'<div class="passCard"><div class="ph"><b>⬇️ Load a ranch from a code</b></div><textarea id="saveImport" placeholder="Paste a save code"></textarea><div class="crow" style="gap:6px"><button data-fx="acct:import" id="saveImportGo" class="claimBtn">⬇️ Import save</button><button data-fx="acct:reset" style="margin-left:auto">🗑️ Start over</button></div></div>';
+     +'<div class="passCard"><div class="ph"><b>⬇️ Load a ranch from a code</b></div><textarea id="saveImport" placeholder="Paste a save code"></textarea><div class="crow" style="gap:6px"><button data-fx="acct:import" id="saveImportGo" class="claimBtn">⬇️ Import save</button><button data-fx="acct:reset" style="margin-left:auto">🗑️ Start over</button></div></div>'+keptHtml();
    }
    h+='<a href="credits.html" target="_blank" rel="noopener" style="font-size:12px;color:#586b48;margin-top:10px">Art credits</a>';
    return h;
@@ -419,6 +463,7 @@ export function install(G){
   else if(op==='export'){const b=exportBlob();const ta=$('saveBlob');if(ta)ta.value=b;copyText(b,()=>toast('⬆️ Save code copied — paste it into Import on the other device.'));}
   else if(op==='exportLink'){const url=location.origin+location.pathname+'?import='+encodeURIComponent(exportBlob());copyText(url,()=>toast('🔗 Hand-off link copied — open it on the other device.'));}
   else if(op==='import'){const ta=$('saveImport');if(ta)importBlob(ta.value);}
+  else if(op==='bringBack'){const r=keeper.kept().find(x=>x.i===+arg);if(r)U.ask({title:'Bring this ranch back?',lines:['It has '+has(r)+'.','The ranch you ride now is put away in its place, so you can change your mind.'],no:'No, stay here',yes:'Bring my ranch back',onYes:()=>bringBack(r.i)});}
   else if(op==='reset'){U.confirm({title:'Start a brand-new ranch?',body:'This erases the ranch saved in THIS browser. Export it first if you want it back.',onYes(){try{localStorage.removeItem(S.KEY);}catch(e){}location.replace(location.pathname);}});}
   else if(op==='welcome'){welcomeClaim(+arg);}
   else if(op==='stake'){S.sync(s=>{const have=(s.tix&&typeof s.tix.n==='number')?s.tix.n:(s.tickets||0);if(s.stake)s.stake=false;else if(have>0)s.stake=true;else toast('No race tickets — one comes with each daily gift, or trade gems for one.');});U.openEvents();U.openEvents();}
@@ -551,5 +596,5 @@ export function install(G){
 
  /* ---- 5j. QA / other packages ------------------------------------------------------ */
  G.inbox={push:inboxPush,claim:inboxClaim,unclaimed:inboxUnclaimed,ready:readyElsewhere,news:newsItems};
- G.account={redeemCode,GIFT_CODES,NEWS,gemMul,nextBonus,hasPerk,prestigeLevel,prestigePts,titleOf,eventMul,welcomeClaim,welcomeReady,exportBlob,importBlob,applyA11y,remapKey,buyGem,buyPrestige,walletWatch:()=>S.sync(s=>walletWatch(s)),GEM_SHOP,PRESTIGE_SHOP,P_LEVELS,P_PERKS,WELCOME,ECON,BONUS_DAYS};
+ G.account={redeemCode,GIFT_CODES,NEWS,gemMul,nextBonus,hasPerk,prestigeLevel,prestigePts,titleOf,eventMul,welcomeClaim,welcomeReady,exportBlob,importBlob,keeper,applyA11y,remapKey,buyGem,buyPrestige,walletWatch:()=>S.sync(s=>walletWatch(s)),GEM_SHOP,PRESTIGE_SHOP,TITLES,P_LEVELS,P_PERKS,WELCOME,ECON,BONUS_DAYS};
 }

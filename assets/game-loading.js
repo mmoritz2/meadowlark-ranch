@@ -1,9 +1,14 @@
 /* Slow connections are still loading; only an actual failure displays an error. */
 (()=>{
+ performance.setResourceTimingBufferSize?.(5000); // the browser remembers 250 files by itself; assets/kept-files.js needs all their names
  const get=id=>document.getElementById(id);
- let failed=false,finished=false,seen=0,last=performance.now();
+ let failed=false,finished=false,broken=false,seen=0,still=0,sign='',last=performance.now();
  const retry=get('loadRetry'),help=get('loadHelp');
  if(retry)retry.onclick=()=>location.reload();
+ /* Left before the end, by "Retry loading" or by closing the page. Only a real error counts against a ranch that was just
+    loaded (assets/ranch-keeper.mjs): a slow connection does not. */
+ for(const kind of ['error','unhandledrejection'])window.addEventListener?.(kind,()=>{broken=true;});
+ window.addEventListener?.('pagehide',()=>{if(!failed&&!broken)window.GameLoading.slow?.();});
  document.addEventListener('keydown',e=>{
   if(e.key!=='Tab'||!get('load'))return;
   e.preventDefault();if(retry&&!retry.hidden)retry.focus();
@@ -16,8 +21,10 @@
  };
  function tick(){
   if(finished||failed||window.__gameModuleBlocked||!get('load'))return;
-  const now=performance.now();if(document.visibilityState==='visible')seen+=Math.min(1000,now-last);last=now;
-  if(seen>=15000)offerRetry('The first visit can take a little longer while your horse and world load. You can wait here or retry.');
+  const now=performance.now();if(document.visibilityState==='visible'){const step=Math.min(1000,now-last);seen+=step;still+=step;}last=now;
+  // Starting again throws away everything that is already here, so it is offered only when nothing has moved for a while.
+  const moved=(performance.getEntriesByType?.('resource').length||0)+'|'+(get('loadpct')?.textContent||'');if(moved!==sign){sign=moved;if(seen>500)still=0;}
+  if(still>=15000||seen>=90000)offerRetry('The first visit can take a little longer while your horse and world load. You can wait here or retry.');
   setTimeout(tick,500);
  }
  setTimeout(tick,500);

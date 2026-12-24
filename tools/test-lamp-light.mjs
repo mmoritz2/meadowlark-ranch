@@ -54,12 +54,18 @@ test('a lamp out of reach costs a surface nothing but the question',()=>{
 });
 test('nothing else in the ranch makes a light',()=>{
  // Pages and pictures with a scene of their own; the page of the game makes its sky light and its sun, once.
- const own=new Set(['assets/lamp-light.mjs','assets/tack-studio.js','assets/features/tack-wardrobe.js','assets/features/se-horses.js','assets/world-horse-lod.mjs']);
+ const own=new Set(['assets/lamp-light.mjs','assets/tack-studio.js','assets/features/tack-wardrobe.js','assets/features/se-horses.js','assets/world-horse-lod.mjs','assets/menu-stall/stage.mjs']);
  const files=['ranch3d.html'],walk=dir=>{for(const e of fs.readdirSync(path.join(root,dir),{withFileTypes:true})){if(e.name==='vendor')continue;const f=dir+'/'+e.name;if(e.isDirectory())walk(f);else if(/\.m?js$/.test(e.name))files.push(f);}};walk('assets');
  const found=[];for(const f of files)if(!own.has(f))for(const m of read(f).matchAll(/new\s+[\w.]*\b(PointLight|SpotLight|DirectionalLight|HemisphereLight|AmbientLight|RectAreaLight|LightProbe)\b/g))found.push(f+' '+m[1]);
  assert.deepEqual(found.sort(),['ranch3d.html DirectionalLight','ranch3d.html HemisphereLight']);
  const game=read('ranch3d.html');assert.equal(game.match(/G\.lampLight\.update\(dt\);/g)?.length,1,'the places are filled once a frame');
- assert.ok(game.indexOf('G.lampLight.update(dt);')<game.indexOf('else{bloomPass.enabled=useBloom;composer.render();}'),'before the picture is drawn');
+ assert.ok(game.indexOf('G.lampLight.update(dt);')<game.indexOf('else{bloomPass.enabled=useBloom;if(drawsBlind)quietStart.drawBlind(()=>composer.render());else composer.render();}'),'before the picture is drawn');assert.ok(game.includes('else{bloomPass.enabled=useBloom;if(drawsBlind)'));
+});
+test('the lamps of the stall menu stay in the stall',()=>{
+ // The stall has its own renderer and its own scene; its lights are made once, there, and never given to the ranch.
+ const s=read('assets/menu-stall/stage.mjs');assert.match(s,/const renderer=new THREE\.WebGLRenderer\(/);assert.match(s,/const scene=new THREE\.Scene\(\)/);
+ for(const l of s.split('\n'))if(/new THREE\.\w+Light\(/.test(l))assert.match(l,/(^|[^.\w])scene\.add\(/,'a light goes into the scene of the stall');
+ for(const f of fs.readdirSync(path.join(root,'assets/menu-stall')).filter(n=>/\.m?js$/.test(n)).map(n=>'assets/menu-stall/'+n).concat('assets/features/stall-menu.js'))assert.doesNotMatch(read(f),/\bG\.(scene|world\.scene)\b/,f+' does not reach into the ranch');
 });
 test('no model brings a light along',()=>{
  const bad=[];(function walk(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=path.join(dir,e.name);if(e.isDirectory())walk(f);else if(/\.gl(b|tf)$/.test(e.name)){

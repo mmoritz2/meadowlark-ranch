@@ -322,7 +322,7 @@ export function install(G){
  function resync(){
   horseActions.clear();
   const i=H.rideIdx(), h=H.myHorses[i];
-  if(ST.horse&&(ST.idx!==i||(h&&ST.horse.id!==h.id))){
+  if(ST.horse&&h&&ST.horse.id!==h.id){
    if(ST.R&&ST.R.g&&ST.R.g.parent===ST.W)ST.W.remove(ST.R.g);
    ST.R=player.rider; ST.mesh=player.mesh;
    mount({here:true});

@@ -9,7 +9,7 @@ const descriptions={ranch:'Your home arena, stables and everyday ranch life.',pa
 export function createTravelMap({G,paths,travel}){
  const wrap=document.getElementById('bigmapWrap'),legacy=document.getElementById('ftBar');
  let open=false,selected=0,zoom=1,panX=0,panY=0,previousFocus=null,timer=null,art=null,entries=[],pins=[],drag=null,blockState='',showPlaces=false;
- const style=document.createElement('link');style.rel='stylesheet';style.href='./assets/travel-map.css?v=travel-map-1';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='./assets/travel-map.css?v=stall-menu-3';document.head.append(style);
  wrap.classList.add('travel-map');wrap.innerHTML=`<section class="tm-dialog" role="dialog" aria-modal="true" aria-labelledby="tm-title">
   <header class="tm-header"><div class="tm-titlemark">${icon('pin')}</div><div><div class="tm-eyebrow">Meadowlark Ranch · World map</div><h1 id="tm-title">Kestrel Basin</h1></div><button class="tm-close" aria-label="Close map">${icon('close')}</button></header>
   <div class="tm-body"><div class="tm-stage" tabindex="0" aria-label="Map. Drag to pan. Use plus and minus to zoom; arrow keys to pan."><canvas id="bigmap" aria-label="Terrain, roads and waterways of Kestrel Basin"></canvas><div class="tm-pins"></div><div class="tm-you" role="img" aria-label="Your location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 21-8-17 8 4 8-4Z"/></svg></div>

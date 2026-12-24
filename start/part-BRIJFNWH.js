@@ -1,0 +1,2 @@
+const __home=p=>new URL(p,document.baseURI).href;
+import{AIR,GRADES,airSpeed,createAir,createRun,createTurn,crossRing,feathersOf,flightFeathers,gradeOf,leashTurn,liftAt,recordFlight,sanitizeAirSave,score,settleAt,stepAir,turnGain}from"./part-ZYS4OMEZ.js";import"./part-JHOVJJN5.js";export{AIR,GRADES,airSpeed,createAir,createRun,createTurn,crossRing,feathersOf,flightFeathers,gradeOf,leashTurn,liftAt,recordFlight,sanitizeAirSave,score,settleAt,stepAir,turnGain};

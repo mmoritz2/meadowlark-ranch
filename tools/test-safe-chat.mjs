@@ -90,7 +90,7 @@ function clean(o,x,where,made){
 let out=0,inn=0,dropped=0;
 for(const [where,make] of Object.entries(CHANNELS))for(const x of ATTEMPTS){
  const [topic,m]=make(x),sent=sender.outgoing(topic,m);out++;
- if(sent){const {t,...rest}=sent.data;assert.ok(!t,where+': words left the game: '+t);clean(rest,x,'out, '+where);const last=decodeURIComponent(sent.topic).split('/').at(-1);assert.ok(/^(chat|pos|party|3|meta|notice|p1|r1|s1|mr-test)$/.test(last)||publicName(last.replace(/_/g,' '))===last.replace(/_/g,' '),where+': the topic says '+last);}
+ if(sent){const {t,...rest}=sent.data;assert.ok(!t,where+': words left the game: '+t);clean(rest,x,'out, '+where);const last=decodeURIComponent(sent.topic).split('/').at(-1);assert.ok(/^(chat|pos|party|3|meta|notice|p1|r1|s1|mr-test)$/.test(last)||/~p1$/.test(last)&&publicName(last.slice(0,-3).replace(/_/g,' '))===last.slice(0,-3).replace(/_/g,' '),where+': the topic says '+last);}
  const got=reader.incoming(topic,{id:'p1',n:'Bella',...m});inn++;if(!got){dropped++;continue;}
  clean(got,x,'in, '+where,true);
  if(typeof got.t==='string'&&got.t){assert.ok(!/[<>@]|:\/\//.test(got.t),where+' reads '+got.t);assert.ok(!squash(got.t).includes(squash(x))||squash(x).length<5,where+' reads '+got.t+' for '+x);}

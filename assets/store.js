@@ -220,7 +220,7 @@ $('cloud-download').onclick=()=>run(async()=>{
   const cloud=await api('save');
   if(!await ask('Restore your cloud ranch?', 'Restore '+(cloud.save.ranchName||'your ranch')+' with '+cloud.save.horses.length+' horses, saved '+date(cloud.updated)+'? This replaces the ranch in this browser.', 'Restore ranch'))return;
   const old=localStorage.getItem(SAVE);if(old)localStorage.setItem(BACKUP,old);else localStorage.removeItem(BACKUP);
-  localStorage.setItem(SAVE,JSON.stringify(cloud.save));account.cloud={revision:cloud.revision,updated:cloud.updated};message('Ranch restored. Close any other ranch tabs, then return to the game.');
+  delete cloud.save.safeNames;localStorage.setItem(SAVE,JSON.stringify(cloud.save));account.cloud={revision:cloud.revision,updated:cloud.updated};message('Ranch restored. Close any other ranch tabs, then return to the game.');
 });
 $('local-undo').onclick=()=>run(async()=>{
   if(!await ask('Undo the last restore?','Replace this browser’s ranch with the backup kept just before your last cloud restore?','Undo restore'))return;

@@ -18,13 +18,17 @@ export function finishNativeHorseGrooms(){
     pendingNativeFeatherGrooms.delete(feathers);feathers.update(frame.dt,frame.state);}
 }
 import {captureNativeActionSeat} from './native-action-runtime.mjs?v=horse-actions-20261009';
-import {createNativeDraftFeathers} from './native-draft-feathers.js?v=horse-surface-1';
+import {createNativeDraftFeathers} from './native-draft-feathers.js?v=horse-surface-1-one-fit-1';
 import {createNativeFlowingGroom} from './native-flowing-groom.js?v=horse-realism-20261020a-native-riding-locks-1';
 
 // Adapts the approved raw-space hero to the ranch's +Z-forward mount space.
 // Existing horse models continue using their own renderer and animation path.
-export function initGameHero(THREE,rig){
-  if(rig.profile?.nativeBreed){rig.groom?.dispose?.();rig.nativeMotion?.dispose?.();captureNativeActionSeat(THREE,rig);rig.heroMotion=createNativeHorseMotion({THREE,root:rig.nativeRoot,clips:rig.animations,profile:rig.profile,deferGroom:true});rig.nativeMotion=rig.heroMotion;rig.heroMotion.set('stand');rig.heroJumpAge=null;rig.heroJumpExtra=0;rig.heroSeat=new THREE.Vector3();rig.groom=nativeGroomFacade({THREE,scene:rig.scene,skin:rig.skin,mount:rig.scene,profile:rig.profile,deferUpdate:true});rig.hairMane=rig.groom.mane;rig.hairTail=rig.groom.tail;rig.hairBuilt=true;return;}
+// `later`: a list of work still to do, for a horse that is dressed a little at a time (the stall menu); its hair goes first on it.
+export function initGameHero(THREE,rig,later){
+  if(rig.profile?.nativeBreed){rig.groom?.dispose?.();rig.nativeMotion?.dispose?.();captureNativeActionSeat(THREE,rig);rig.heroMotion=createNativeHorseMotion({THREE,root:rig.nativeRoot,clips:rig.animations,profile:rig.profile,deferGroom:true});rig.nativeMotion=rig.heroMotion;rig.heroMotion.set('stand');rig.heroJumpAge=null;rig.heroJumpExtra=0;rig.heroSeat=new THREE.Vector3();
+    // How it stands when it has just been put together: its tack is always measured in this pose.
+    {const nodes=[];rig.scene.traverse(o=>{if(o!==rig.scene)nodes.push(o);});const at=new Float64Array(nodes.length*10);nodes.forEach((o,i)=>{o.position.toArray(at,i*10);o.quaternion.toArray(at,i*10+3);o.scale.toArray(at,i*10+7);});rig.standing={nodes,at};}
+    const hair=()=>{rig.groom=nativeGroomFacade({THREE,scene:rig.scene,skin:rig.skin,mount:rig.scene,profile:rig.profile,deferUpdate:true});rig.hairMane=rig.groom.mane;rig.hairTail=rig.groom.tail;rig.hairBuilt=true;};if(later)later.unshift(hair);else hair();return;}
   if(rig.profile?.referenceMotion){rig.heroMotion=createNativeHorseMotion({THREE,root:rig.scene,clips:rig.animations,profile:{...rig.profile,nativeBreed:true,nativeKind:'horse',nativeHoofFlex:false}});rig.heroJumpAge=null;rig.heroJumpExtra=0;rig.heroSeat=new THREE.Vector3();rig.artistClock=0;return;}
   if(rig.profile?.artistBreed){rig.heroMotion=createArtistMotion({THREE,root:rig.scene,skin:rig.skin,heightM:rig.profile.heightM});rig.heroJumpAge=null;rig.heroJumpExtra=0;rig.heroSeat=new THREE.Vector3();rig.artistClock=0;rig.artistWorldScale=new THREE.Vector3();return;}
   if(!rig.profile?.hero)return;

@@ -62,7 +62,7 @@ export function installYoungOuterWoodland(G,sources){
   const T=G.THREE,byKey=new Map(sources.map(s=>[s.key,s])),records=preparedRecords;
   const materials=new Map();for(const source of sources){
    if(source.outerMaterial){materials.set(source.key,source.outerMaterial);continue;}
-   const base=source.card.mat,mat=base.clone();mat.userData={...base.userData};mat.onBeforeCompile=(shader,renderer)=>{base.onBeforeCompile(shader,renderer);patchOuterFog(shader);};mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-outer-haze';materials.set(source.key,mat);ownedMaterials.push(mat);
+   const base=source.card.mat,own=base.userData;base.userData={};const mat=base.clone();base.userData=own;mat.userData={...own};mat.onBeforeCompile=(shader,renderer)=>{base.onBeforeCompile(shader,renderer);patchOuterFog(shader);};mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-outer-haze';materials.set(source.key,mat);ownedMaterials.push(mat);
   }
   const groups=new Map();for(const row of records){const key=row.sector+':'+row.source;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
   const position=new T.Vector3(),scale=new T.Vector3(),up=new T.Vector3(0,1,0),rotation=new T.Quaternion(),matrix=new T.Matrix4();

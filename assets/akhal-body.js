@@ -48,7 +48,7 @@ export function prepareAkhalBody({THREE,gltf,spec}){
  // Normals as plain numbers: hair and tack are laid on the skin by reading them.
  const packed=body.geometry.attributes.normal,normal=new Float32Array(packed.count*3);for(let i=0;i<packed.count;i++)normal.set([packed.getX(i),packed.getY(i),packed.getZ(i)],i*3);
  const plain=new THREE.BufferAttribute(normal,3);for(const g of levels)g.setAttribute('normal',plain);
- body.geometry.userData.akhalLevels=levels;
+ body.geometry.userData.akhalLevels=levels;for(const g of levels)g.userData.nativeTackIndex=levels[0].index;   // saddle and bridle are laid on the fine skin, whichever is drawn
  spec.bodyVertexCount=body.geometry.attributes.position.count;spec.jointCount=body.skeleton.bones.length;
  // One skeleton for all parts, or its matrices would be uploaded once for each.
  root.traverse(o=>{if(o.isSkinnedMesh&&o!==body){o.bind(body.skeleton,o.bindMatrix);}});
