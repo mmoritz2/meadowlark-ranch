@@ -3,13 +3,13 @@
    way down to the hay; the player hangs wreaths with little lanterns along five stretches of
    road, and on the last evening the herd comes home between the lights.
    There is no clock, nothing can be missed, and every light stays where it was hung. */
-import * as R from './rules.mjs?v=wreath-road-2';
-import {survey} from './site.js?v=wreath-road-2';
-import * as Art from './art.js?v=wreath-road-2';
-import {createGlow,createPools} from './glow.js?v=wreath-road-2';
-import {createSnowfall} from './snow.js?v=wreath-road-2';
-import {createFeastUI} from './ui.js?v=wreath-road-2';
-import {WORDS} from './words.mjs?v=wreath-road-2';
+import * as R from './rules.mjs?v=wreath-road-4';
+import {survey} from './site.js?v=wreath-road-4';
+import * as Art from './art.js?v=wreath-road-4';
+import {createGlow,createPools} from './glow.js?v=wreath-road-4';
+import {createSnowfall} from './snow.js?v=wreath-road-4';
+import {createFeastUI} from './ui.js?v=wreath-road-4';
+import {WORDS} from './words.mjs?v=wreath-road-4';
 const breathe=()=>new Promise(r=>setTimeout(r,0)),cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,hyp=Math.hypot;
 const wrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
 export async function openFeast({G,lights,gifts,season}){
@@ -78,13 +78,14 @@ export async function openFeast({G,lights,gifts,season}){
  const ride={on:false,dusk:0,quiet:0};let near=null,film=null,filmModule=null;
  const busy=()=>!!(G.input?.blocked?.()||G.photoPause||G.cam?.isFree?.()||document.hidden||film?.running);
  const otherRide=()=>!!(G.course?.get?.()||G.course?.drillActive?.()||G.roundup?.isActive?.()||G.trail?.ride||P.flying||(P.y||0)>1.2||G.worldPkg?.vehicle?.()||G.foalTale?.busy);
- const now=()=>R.currentStretch(rec,stretches);
+ const now=()=>R.currentStretch(rec,stretches),state=()=>R.rideState({on:ride.on,film:film?.running,blocked:busy(),flying:P.flying,other:otherRide()});
+ let hungAt=-9;const justHung=held=>{const yes=clock-hungAt<R.PRESS_REST;if(yes&&held)hungAt=clock;return yes;};
  function startRide(){if(film?.running)return;ride.on=true;ride.quiet=0;dirty=true;callHerd();}
- let called=false;const callHerd=()=>{if(called||now()&&now()!==stretches[stretches.length-1])return;called=true;filmModule||=import('./homecoming.js?v=wreath-road-2');filmModule.then(m=>m.preload(G)).catch(()=>{});};   // the horses are fetched while the last road is ridden
+ let called=false;const callHerd=()=>{if(called||now()&&now()!==stretches[stretches.length-1])return;called=true;filmModule||=import('./homecoming.js?v=wreath-road-4');filmModule.then(m=>m.preload(G)).catch(()=>{});};   // the horses are fetched while the last road is ridden
  function endRide(quiet){ride.on=false;ui.sign(null);if(!quiet)G.toast?.(WORDS.goodnight);}
  function hangNow(){
   if(!near||busy()||otherRide())return false;const p=near,out=change(r=>R.hang(r,stretches,p.q.id,p.i,season()));if(!out)return false;
-  if(!ride.on)startRide();near=null;ui.reach(false);p.flying=true;p.fly=0;p.from=saddle(new T.Vector3());G.sChime?.();dirty=true;p.out=out;
+  if(!ride.on)startRide();near=null;hungAt=clock;ui.reach(false);p.flying=true;p.fly=0;p.from=saddle(new T.Vector3());G.sChime?.();dirty=true;p.out=out;
   // each light of a stretch sings one step higher
   const scale=[523,587,659,784,880,988,1047,1175,1319,1568,1760,1976];const n=Math.min(scale.length-1,out.n-1);G.beep?.(scale[n],scale[n],.42,'sine',.11,.62);G.beep?.(scale[n]*1.5,scale[n]*1.5,.5,'sine',.05,.70);
   return true;
@@ -107,7 +108,7 @@ export async function openFeast({G,lights,gifts,season}){
   if(film?.running||!R.allDone(rec,stretches))return false;if(busy()&&!document.querySelector('#wreathPanel'))return false;
   ui.card(null);ui.reach(false);endRide(true);ui.veil(true);
   film?.dispose?.();film=null;if(!land.meadow){change(r=>R.herdHome(r,stretches,season()));ui.veil(false);ui.card({title:WORDS.home.title,lines:WORDS.home.lines,gift:WORDS.gifts.bell});return true;}   // a ranch built over to the last corner
-  filmModule||=import('./homecoming.js?v=wreath-road-2');const [{createHomecoming}]=await Promise.all([filmModule,new Promise(r=>setTimeout(r,850))]);
+  filmModule||=import('./homecoming.js?v=wreath-road-4');const [{createHomecoming}]=await Promise.all([filmModule,new Promise(r=>setTimeout(r,850))]);
   film=await createHomecoming({G,T,land,ui,mats,Art,group,posts,words:WORDS,setDay,onHome(){const out=change(r=>R.herdHome(r,stretches,season()));gifts?.refresh?.(rec);return out;},onEnd(){lists();}});film.start();return true;
  }
 
@@ -115,7 +116,7 @@ export async function openFeast({G,lights,gifts,season}){
  function setDay(v){window._setDay?.(v);}
  function evening(dt){
   const q=now(),si=q?stretches.indexOf(q):4,share=q?R.litCount(rec,q)/q.posts.length:1,want=film?.running?film.day:R.duskFor(si,share),cur=G.time?.dayT?.()??want;let d=want-cur;d-=Math.round(d);
-  if(!ride.on&&!film?.running)return;
+  if(!film?.running&&!R.holdsEvening(state()))return;
   const step=Math.min(Math.abs(d),dt*Math.max(.006,Math.min(.085,Math.abs(d)*.9)));setDay(cur+Math.sign(d)*step);
  }
  const darkness=()=>{const t=G.time?.dayT?.()??.5,e=-12+66*(.5-.5*Math.cos(t*Math.PI*2));return 1-cl((e-1)/15);};
@@ -135,12 +136,12 @@ export async function openFeast({G,lights,gifts,season}){
    else if(!lit(p)&&p.burn>0){p.burn=Math.max(0,p.burn-dt);dirty=true;}
   }
   /* what is near, where next */
-  const q=now(),quiet=busy()||otherRide();let reach=null;
+  const q=now(),quiet=busy()||otherRide(),mode=state(),air=mode==='air';let reach=null;
   if(q&&!quiet&&Math.abs(P.speed||0)<=R.REACH.maxSpeed+4){const hit=R.postInReach({x:P.pos.x,z:P.pos.z,heading:P.heading},q.posts,rec,q.id);if(hit)reach=posts.find(p=>p.q===q&&p.i===hit.i);}
   if(reach!==near){near=reach;ui.reach(!!near);}
   const target=ride.on&&q&&!film?.running?R.nextPost(P.pos,q.posts,rec,q.id):null,hp=target===null?null:posts.find(p=>p.q===q&&p.i===target);
   if(hp!==hintAt){if(hintGlow>.02)hintGlow=Math.max(0,hintGlow-dt*3);else{hintAt=hp;}}else hintGlow=Math.min(1,hintGlow+dt*1.2);
-  if(ride.on&&!quiet&&hp){signIn-=dt;if(signIn<=0){signIn=.12;camera.getWorldDirection(v);const yaw=Math.atan2(v.x,v.z),d=hyp(hp.x-P.pos.x,hp.z-P.pos.z);ui.sign({name:q.name,how:near?WORDS.here:d<14?WORDS.close:WORDS.metres(Math.round(d/5)*5),turn:wrap(Math.atan2(hp.x-P.pos.x,hp.z-P.pos.z)-yaw),lit:q.posts.map((_,i)=>R.isLit(rec,q.id,i))});}
+  if((mode==='ride'||air)&&hp){signIn-=dt;if(signIn<=0){signIn=.12;camera.getWorldDirection(v);const yaw=Math.atan2(v.x,v.z),d=hyp(hp.x-P.pos.x,hp.z-P.pos.z);ui.sign({name:q.name,how:near?WORDS.here:air&&d<45?WORDS.land:d<14?WORDS.close:WORDS.metres(Math.round(d/5)*5),turn:wrap(Math.atan2(hp.x-P.pos.x,hp.z-P.pos.z)-yaw),lit:q.posts.map((_,i)=>R.isLit(rec,q.id,i))});}
    // far off the road for a while: the ride simply rests
    const off=hyp(hp.x-P.pos.x,hp.z-P.pos.z)>330;ride.quiet=off?ride.quiet+dt:0;if(ride.quiet>25)endRide();}
   else if(ride.on&&!film?.running)ui.sign(null);
@@ -153,7 +154,7 @@ export async function openFeast({G,lights,gifts,season}){
  const v4s=lamps.map(()=>new T.Vector4()),v4=s=>{const i=lamps.indexOf(s),l=s.l;return v4s[i].set(l.position.x,l.position.y,l.position.z,Math.min(3,l.intensity*.36));};
  lists();shine();pools.push();
 
- const self={tick,group,stretches,land,posts,extras,mats,maps,Art,ui,ride,startRide,endRide,herd,hangNow,change,words:WORDS,carry,get rec(){return rec;},get near(){return near;},get film(){return film;},now,lists,glow,pools,snow,batches:B,redraw(){dirty=true;},
+ const self={tick,gifts,group,stretches,land,posts,extras,mats,maps,Art,ui,ride,startRide,endRide,herd,hangNow,justHung,change,words:WORDS,carry,get rec(){return rec;},get near(){return near;},get film(){return film;},now,lists,glow,pools,snow,batches:B,redraw(){dirty=true;},
   relight(r){rec=R.sanitizeWreaths(r,stretches);for(const p of posts){p.burn=lit(p)?1:0;p.age=99;p.flying=false;p.growing=false;}dirty=true;},
   close(){film?.dispose?.();self.undress?.();ui.dispose();group.removeFromParent();for(const s of lamps)s.l.intensity=0;for(const k in geo)geo[k].dispose();glow.dispose();pools.dispose();snow.dispose();mats.dispose();}};
  return self;

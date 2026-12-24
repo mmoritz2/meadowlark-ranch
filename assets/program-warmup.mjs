@@ -3,14 +3,25 @@
 // in the middle of a ride; a program started a few seconds earlier is ready by then.
 // The renderer asks for the next object while its lights and target are set up, so the
 // program is exactly the one the real draw will look for.
+// Pictures are sent early as well. Whoever turned round for the first time in the far valley
+// had twenty of them on the way to the graphics chip in one frame, half a second of standing
+// still. Now they go behind the loading picture, and what comes later one by one.
 export function createProgramWarmup({renderer,scene,every=5000}){
- const known=new WeakMap(),state={started:0,scans:0,left:0};
- let list=[],at=0,scanned=-Infinity;
+ const known=new WeakMap(),state={started:0,scans:0,left:0,pictures:0,waiting:0};
+ let list=[],at=0,scanned=-Infinity,pictures=[],sentAt=0;
  // What tells two draws with one material apart; see variantKey in the renderer.
  const kind=o=>{const a=o.geometry.attributes,m=o.geometry.morphAttributes;return (o.isInstancedMesh?(o.instanceColor?2:1):0)+(o.isSkinnedMesh?4:0)+(o.isPoints?8:0)+(a.tangent?16:0)+(a.color?.itemSize===4?32:0)+(a.uv1?64:0)+(m?.position?128+m.position.length*256:0);};
+ const shown=o=>{for(let a=o;a;a=a.parent)if(!a.visible)return false;return true;};
+ // A picture still on its way over the network has version 0; the next look finds it.
+ const unsent=t=>t?.isTexture&&t.version>0&&!t.isRenderTargetTexture&&!t.isVideoTexture&&!t.isDepthTexture&&!t.isCubeTexture&&t.image&&t.image.complete!==false&&renderer.properties.get(t).__version!==t.version;
  function scan(){
   list=[];at=0;scanned=performance.now();state.scans++;
+  const looked=new Set(),found=new Set();
   scene.traverse(o=>{
+   for(const m of !o.material||o.cullState&1?[]:Array.isArray(o.material)?o.material:[o.material]){
+    if(!m||m.visible===false||looked.has(m)||!shown(o))continue;
+    looked.add(m);for(const key in m)if(unsent(m[key]))found.add(m[key]);
+   }
    // A piece that is drawn as part of a shared batch never needs a program of its own.
    if(!o.material||!o.geometry||o.cullState&1||!(o.isMesh||o.isLine||o.isPoints||o.isSprite))return;
    const k=kind(o);let fresh=false;
@@ -21,6 +32,17 @@ export function createProgramWarmup({renderer,scene,every=5000}){
    }
    if(fresh)list.push(o);
   });
+  pictures=[...found];
+ }
+ // Behind the loading picture for as long as `milliseconds`; on a ride one at a time.
+ function send(milliseconds){
+  const end=performance.now()+milliseconds;
+  while(pictures.length){
+   const picture=pictures.pop();if(!unsent(picture))continue;
+   renderer.initTexture(picture);state.pictures++;sentAt=performance.now();
+   if(sentAt>=end)break;
+  }
+  state.waiting=pictures.length;
  }
  const upcoming={scene,milliseconds:0,next(){
   while(at<list.length){const o=list[at++];state.left=list.length-at;if(o.parent){state.started++;return o;}}
@@ -31,6 +53,7 @@ export function createProgramWarmup({renderer,scene,every=5000}){
   // Called before each frame. Behind the loading picture there is time for many at once.
   update({covered=false}={}){
    if(at>=list.length&&performance.now()-scanned>(covered?900:every))scan();
+   if(pictures.length&&(covered||performance.now()-sentAt>150))send(covered?150:0);
    upcoming.milliseconds=at<list.length?(covered?300:3):0;
   }};
 }

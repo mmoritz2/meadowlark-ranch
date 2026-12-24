@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import * as R from '../assets/wreath-road/rules.mjs';
 import {PLAN,roadLines,placePosts,lengthOf,distanceToLine,even,findMeadow,meadowAt} from '../assets/wreath-road/road.mjs';
+import {Pile,buildWreath,outward} from '../assets/wreath-road/art.js';
 import {createHerd,bodyGap,places} from '../assets/wreath-road/herd.mjs';
 let n=0;const test=(name,fn)=>{fn();n++;console.log('ok',name);};
 const day=(y,m,d,h=12)=>new Date(y,m-1,d,h);
@@ -31,6 +32,14 @@ test('coming back: the feast says once where it stands',()=>{
  R.herdHome(rec,S,2026);assert.equal(R.welcome(rec,S,2026),null);assert.equal(R.welcome(rec,S,2027),'again');rec.told=2027;assert.equal(R.welcome(rec,S,2027),null);
  R.takeDown(rec,S);assert.equal(R.welcome(rec,S,2027),'none');
 });
+test('a ride can be left at every moment, and another ride gets its day back',()=>{
+ const at=o=>R.rideState({on:true,film:false,blocked:false,flying:false,other:false,...o});
+ assert.equal(at({}),'ride');assert.equal(at({flying:true,other:true}),'air');assert.equal(at({other:true}),'rest');assert.equal(at({blocked:true,flying:true}),'hidden');assert.equal(at({film:true}),'off');assert.equal(at({on:false}),'off');assert.equal(at({on:false,flying:true}),'off');
+ // whenever the evening is held, a stop button can be reached: on the sign (ride, air) or after closing the page (hidden)
+ for(const film of [false,true])for(const blocked of [false,true])for(const flying of [false,true])for(const other of [false,true]){const state=at({film,blocked,flying,other});if(R.holdsEvening(state))assert(['ride','air','hidden'].includes(state));if(state==='rest'||state==='off')assert(!R.holdsEvening(state));if(flying&&!blocked&&!film)assert.equal(state,'air');}
+ assert(!R.holdsEvening(at({on:false})));});
+test('the wreath for the neck is lit on the side of the light',()=>{
+ const pile=new Pile();buildWreath(pile,{fine:true,seed:11,centre:[0,0,0],R:.3,tube:.047,hang:false,snow:false,fir:1.1});assert(outward(pile)>9000);assert.equal(outward(pile),0,'every triangle looks the way of its normals');});
 test('the hint goes on along the road',()=>{const rec=R.sanitizeWreaths(null,S);assert.equal(R.nextPost({x:0,z:0},S[0].posts,rec,'home'),0);rec.lit.home=3;assert.equal(R.nextPost({x:14,z:0},S[0].posts,rec,'home'),2);rec.lit.home=63;assert.equal(R.nextPost({x:14,z:0},S[0].posts,rec,'home'),null);
  assert(Math.abs(R.arrow({x:0,z:0,heading:0},[0,10]).turn)<1e-9);assert(R.arrow({x:0,z:0,heading:0},[5,5]).turn>0);});
 test('posts stand beside the road, on alternating sides, on good ground only',()=>{

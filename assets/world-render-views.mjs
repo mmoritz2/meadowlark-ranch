@@ -10,9 +10,9 @@
 //
 // The source mesh is never touched. Its shadow pass, picking, collision and row
 // numbers stay exactly as they were; see Object3D.renderView in the vendored engine.
-export function createWorldRenderViews({THREE:T,camera,renderer,pixel=()=>.45}){
+export function createWorldRenderViews({THREE:T,camera,renderer,farthest:reachOf,haze=()=>0}){
  const views=new Set(),state={instanced:0,meshes:0,refills:0,copied:0};
- const wedge={x:0,z:0,lx:0,lz:0,rx:0,rz:0,all:true,serial:0,yaw:0,half:0},ray=new T.Vector3(),MARGIN=.16,MOVE=3;
+ const wedge={x:0,z:0,lx:0,lz:0,rx:0,rz:0,all:true,serial:0,yaw:0,half:0,haze:0},ray=new T.Vector3(),MARGIN=.16,MOVE=3;
  let frame=-1;
  const shareGeometry=(source,index)=>{
   const g=new T.BufferGeometry();g.attributes=source.attributes;g.index=index;g.groups=source.groups;
@@ -28,8 +28,8 @@ export function createWorldRenderViews({THREE:T,camera,renderer,pixel=()=>.45}){
    let turn=Math.atan2(ray.x,ray.z)-yaw;turn=Math.atan2(Math.sin(turn),Math.cos(turn));half=Math.max(half,Math.abs(turn));
   }
   let off=yaw-wedge.yaw;off=Math.abs(Math.atan2(Math.sin(off),Math.cos(off)));
-  if(wedge.serial&&Math.hypot(x-wedge.x,z-wedge.z)<MOVE&&(wedge.all?half>1.25:off+half<=wedge.half&&half>wedge.half-MARGIN*3))return;
-  wedge.x=x;wedge.z=z;wedge.yaw=yaw;wedge.half=half+MARGIN;wedge.all=wedge.half>1.48;wedge.serial++;
+  if(wedge.serial&&Math.hypot(x-wedge.x,z-wedge.z)<MOVE&&Math.abs(haze()-wedge.haze)<.0002&&(wedge.all?half>1.25:off+half<=wedge.half&&half>wedge.half-MARGIN*3))return;
+  wedge.x=x;wedge.z=z;wedge.haze=haze();wedge.yaw=yaw;wedge.half=half+MARGIN;wedge.all=wedge.half>1.48;wedge.serial++;
   const a=yaw+wedge.half,b=yaw-wedge.half; // inward normals of the two edges
   wedge.lx=-Math.cos(a);wedge.lz=Math.sin(a);wedge.rx=Math.cos(b);wedge.rz=-Math.sin(b);
  }
@@ -37,7 +37,7 @@ export function createWorldRenderViews({THREE:T,camera,renderer,pixel=()=>.45}){
  function instances(mesh){
   const source=mesh.geometry,capacity=mesh.instanceMatrix.count,matrix=new T.InstancedBufferAttribute(new Float32Array(capacity*16),16);matrix.setUsage(T.DynamicDrawUsage);
   const view={isInstancedMesh:true,active:false,count:0,geometry:shareGeometry(source,source.index),instanceMatrix:matrix,instanceColor:null,ranges:null,mesh,source,kind:'instances',
-   serial:-1,version:-1,rows:-1,colors:-1,size:1,reach:0,dispose(){matrix.array=null;view.geometry.index=null;view.geometry.attributes={};view.geometry.dispose();}};
+   serial:-1,version:-1,rows:-1,colors:-1,size:1,radius:1,reach:0,dispose(){matrix.array=null;view.geometry.index=null;view.geometry.attributes={};view.geometry.dispose();}};
   if(!source.boundingSphere)source.computeBoundingSphere();
   view.reach=source.boundingSphere.center.length()+source.boundingSphere.radius;
   view.select=(frustum,from)=>{
@@ -60,9 +60,9 @@ export function createWorldRenderViews({THREE:T,camera,renderer,pixel=()=>.45}){
   if(color){if(!view.instanceColor){view.instanceColor=new T.InstancedBufferAttribute(new Float32Array(view.instanceMatrix.count*3),3);view.instanceColor.setUsage(T.DynamicDrawUsage);}tint=view.instanceColor.array;}
   if(changed){ // largest row, for the margin and the smallest useful distance
    let top=0;for(let i=0,k=0;i<n;i++,k+=16){const s=Math.max(from[k]*from[k]+from[k+1]*from[k+1]+from[k+2]*from[k+2],from[k+4]*from[k+4]+from[k+5]*from[k+5]+from[k+6]*from[k+6],from[k+8]*from[k+8]+from[k+9]*from[k+9]+from[k+10]*from[k+10]);if(s>top)top=s;}
-   view.size=Math.sqrt(top)*scaleW*view.reach;view.version=mesh.instanceMatrix.version;view.rows=n;view.colors=color?color.version:-1;
+   view.size=Math.sqrt(top)*scaleW*view.reach;view.radius=Math.sqrt(top)*scaleW*view.source.boundingSphere.radius;view.version=mesh.instanceMatrix.version;view.rows=n;view.colors=color?color.version:-1;
   }
-  const {x,z,lx,lz,rx,rz}=wedge,margin=view.size+MOVE+1.5,closest=(view.size+16)**2,focal=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360)),farthest=(view.size*focal/pixel()+MOVE)**2;
+  const {x,z,lx,lz,rx,rz}=wedge,margin=view.size+MOVE+1.5,closest=(view.size+16)**2,farthest=(reachOf(view.size,view.radius,mesh.material)+MOVE)**2;
   let count=0;
   for(let i=0,k=0;i<n;i++,k+=16){
    let px=from[k+12],pz=from[k+14];
