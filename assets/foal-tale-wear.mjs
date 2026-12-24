@@ -3,7 +3,7 @@ import {createTaleScarf,TALE_SCARVES} from './tale-foal-scarf.mjs?v=tale-foal-1'
 export function createTaleWear(G){
  const P=G.horse.player;let on=null,key='';
  const drop=()=>{on?.dispose();on=null;};
- const manes=R=>{const l=[];R.scene?.traverse?.(o=>{if(o.isMesh&&!o.isInstancedMesh&&o!==R.skin&&o.visible&&/mane|crest|forelock/i.test(o.name+' '+(o.material?.name||''))&&!/tail/i.test(o.name))l.push(o);});return l;};
+ const manes=R=>{const l=[];R.scene?.traverse?.(o=>{if(o.isMesh&&!o.isInstancedMesh&&o!==R.skin&&o.visible&&/mane|groom|hair|forelock/i.test(o.name+' '+(o.material?.name||'')))l.push(o);});return l;};
  return {
   update(dt){
    const R=G.horse.RIG?.(),h=G.horse.ridden?.(),mesh=P.mesh,id=h?.taleFoal&&h.scarf||'',fits=!!(id&&R?.ready&&R.skin?.skeleton&&R.attachedTo===mesh),now=fits?id+R.skin.uuid:'';
