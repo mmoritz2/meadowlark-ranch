@@ -40,7 +40,7 @@ import {applyPastoralGrassMesh} from '../pastoral-cover.mjs?v=pastoral-cover-1-c
 import {oasisContainsWater} from '../oasis-art.js?v=living-oasis-1';
 import {createDesertArt} from '../desert-art.js?v=botanical-desert-1';
 import {getFoliageTexture} from '../world-art.js?v=world-cinematic-1';
-import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from '../see-through.mjs?v=see-through-1';
+import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from '../see-through.mjs?v=see-through-2';
 export const id='world-flora';
 export function install(G){
  const {THREE,scene}=G, W=G.world, T=G.tables;

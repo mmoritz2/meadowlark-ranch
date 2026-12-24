@@ -1,7 +1,7 @@
 import {hollowpeakSourceDecisionGround} from '../hollowpeak-tree-cohort.mjs?v=character-foundation99-20261021';
 import {installCoursedFieldWalls} from '../coursed-field-wall.mjs?v=coursed-field-wall-4';
 import {createPathStoneRenderView} from '../path-stone-render-view.mjs?v=path-stone-render-view-2';
-import {patchSeeThrough,seeThroughMaterial} from '../see-through.mjs?v=see-through-1';
+import {patchSeeThrough,seeThroughMaterial} from '../see-through.mjs?v=see-through-2';
 /* Feature package 'world-paths' — the ground between places.
 
    The basin already had six worn tracks baked into ranch3d.html, and every one of them stops at

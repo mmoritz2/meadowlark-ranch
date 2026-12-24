@@ -1,4 +1,4 @@
-import {patchSeeThrough} from './see-through.mjs?v=see-through-1';
+import {patchSeeThrough} from './see-through.mjs?v=see-through-2';
 // Alpha-to-coverage consumes fragment alpha to select MSAA samples. It must
 // not also lower the resolved opacity of this opaque world: the browser treats
 // the final canvas as premultiplied, making unpremultiplied leaf edges glow white.
