@@ -90,9 +90,10 @@ function contactMesh(THREE,inst){
 /** A coat like polished metal under hair, not like lacquer: the gleam comes in the colour of the coat. */
 export const AKHAL_COAT={color:[1.55,1.68,1.66],metalness:.40,roughness:.85,envMapIntensity:1.1,specularIntensity:.6,sheen:.30,sheenRoughness:.45,sheenColor:'#ffdca0',normalScale:.85,look:{painted:true,muscle:0,dust:.05,soft:0,dapple:.02,fiber:.32}};
 function dressMaterials(THREE,inst){
+ // Drawn from both sides: where the skin folds in behind the elbow of a leg that is far back, its inside shows.
  const coat=inst.profile.akhalCoat||AKHAL_COAT,swap=new Map(),make=(old,values)=>{const m=new THREE.MeshPhysicalMaterial({name:old.name,color:old.color.clone(),map:old.map,normalMap:old.normalMap,roughnessMap:old.roughnessMap,metalnessMap:old.metalnessMap,roughness:old.roughness,metalness:old.metalness,alphaTest:old.alphaTest,side:old.side});if(old.normalMap)m.normalScale.copy(old.normalScale);const {normalScale,sheenColor,color,look,specularColor,...rest}=values;Object.assign(m,rest);if(color)m.color.setRGB(...color);if(sheenColor)m.sheenColor.set(sheenColor);if(normalScale)m.normalScale.multiplyScalar(normalScale);return m;};
  inst.scene.traverse(o=>{if(!o.isMesh||!/^Akhal/.test(o.material?.name||''))return;const old=o.material;
-  if(!swap.has(old)){const n=old.name;swap.set(old,n==='AkhalCoat'?make(old,coat):n==='AkhalEye'?make(old,{roughness:.42,specularIntensity:.25,envMapIntensity:.38,metalness:0,clearcoat:1,clearcoatRoughness:.045}):n==='AkhalTailHair'?make(old,{color:[.55,.5,.48],roughness:.78,specularIntensity:.22,envMapIntensity:.35,alphaToCoverage:true}):make(old,{}));}
+  if(!swap.has(old)){const n=old.name;swap.set(old,n==='AkhalCoat'?make(old,{...coat,side:THREE.DoubleSide}):n==='AkhalEye'?make(old,{roughness:.42,specularIntensity:.25,envMapIntensity:.38,metalness:0,clearcoat:1,clearcoatRoughness:.045}):n==='AkhalTailHair'?make(old,{color:[.55,.5,.48],roughness:.78,specularIntensity:.22,envMapIntensity:.35,alphaToCoverage:true}):make(old,{}));}
   o.material=swap.get(old);});
  for(const [old,next]of swap){const i=inst.materials.indexOf(old);if(i>=0)inst.materials[i]=next;else inst.materials.push(next);old.dispose();}
  inst.baseMat=inst.skin.material;
