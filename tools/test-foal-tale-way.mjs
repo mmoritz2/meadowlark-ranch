@@ -3,23 +3,26 @@
  * before a face. node tools/test-foal-tale-way.mjs [chapter] */
 import assert from 'node:assert/strict';import fs from 'node:fs';
 import {taleGame,warmTale} from './foal-tale-game.mjs';import {createPilot} from './foal-tale-pilot.mjs';
-import {TALE} from '../assets/foal-tale-rules.mjs';import {PLACES as P,onLine} from '../assets/foal-tale-places.mjs';
+import {TALE} from '../assets/foal-tale-rules.mjs';import {PLACES as P,HUT,STALL,onLine} from '../assets/foal-tale-places.mjs';
 import {createPathSense} from '../assets/foal-tale-path.mjs';import {inTheWay,roundHead,SIGHT} from '../assets/foal-tale-sight.mjs';
 import {wallRoom} from '../assets/tale-foal-walls.mjs';import {ground,floor} from './air-school/land.mjs';
 const only=Number(process.argv[2])||0,H=Math.hypot,F=JSON.parse(fs.readFileSync(new URL('./foal-tale-fences.json',import.meta.url),'utf8')),walls=F.walls.map(([x1,z1,x2,z2])=>({x1,z1,x2,z2})),posts=F.posts.map(([x,z,r])=>({x,z,r}));
 let n=0;const test=async(name,f)=>{try{await f();n++;console.log('ok  '+name);}catch(e){console.error('NOT '+name);console.error(e);process.exitCode=1;}};
 /* The game holds her .65 m from a rail and .55 m from a trunk. */
-const push=p=>{for(const w of walls){const ex=w.x2-w.x1,ez=w.z2-w.z1,q=Math.max(0,Math.min(1,((p.x-w.x1)*ex+(p.z-w.z1)*ez)/(ex*ex+ez*ez||1))),dx=p.x-w.x1-ex*q,dz=p.z-w.z1-ez*q,l=H(dx,dz);if(l<.65&&l>1e-6){p.x=w.x1+ex*q+dx/l*.65;p.z=w.z1+ez*q+dz/l*.65;}}for(const c of posts){const dx=p.x-c.x,dz=p.z-c.z,l=H(dx,dz),q=c.r+.55;if(l<q&&l>1e-6){p.x=c.x+dx/l*q;p.z=c.z+dz/l*q;}}return p;};
+const push=(p,walls2=walls)=>{for(const w of walls2){const ex=w.x2-w.x1,ez=w.z2-w.z1,q=Math.max(0,Math.min(1,((p.x-w.x1)*ex+(p.z-w.z1)*ez)/(ex*ex+ez*ez||1))),dx=p.x-w.x1-ex*q,dz=p.z-w.z1-ez*q,l=H(dx,dz);if(l<.65&&l>1e-6){p.x=w.x1+ex*q+dx/l*.65;p.z=w.z1+ez*q+dz/l*.65;}}for(const c of posts){const dx=p.x-c.x,dz=p.z-c.z,l=H(dx,dz),q=c.r+.55;if(l<q&&l>1e-6){p.x=c.x+dx/l*q;p.z=c.z+dz/l*q;}}return p;};
 const deep=(x,z)=>floor(x,z)-ground(x,z)>.7;
 /* Where can she have come from? Plain counting of squares outwards from her, without the way-finder: a corner that is closed all round is no place a child can stand. */
 function open(me){const R=120,N=2*R+1,X=i=>me.x+(i-R)*.5,Z=j=>me.z+(j-R)*.5,ok=new Uint8Array(N*N),near=walls.filter(w=>Math.min(w.x1,w.x2)<me.x+61&&Math.max(w.x1,w.x2)>me.x-61&&Math.min(w.z1,w.z2)<me.z+61&&Math.max(w.z1,w.z2)>me.z-61),free=(x,z)=>wallRoom(near,x,z)>=.6&&!posts.some(c=>H(c.x-x,c.z-z)<c.r+.5)&&!deep(x,z),list=[[R,R]];ok[R+N*R]=1;while(list.length){const [i,j]=list.pop();for(const [a,b]of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){if(a<0||b<0||a>=N||b>=N||ok[a+N*b]||!free(X(a),Z(b)))continue;ok[a+N*b]=1;list.push([a,b]);}}
  return p=>{const i=Math.round((p.x-me.x)/.5)+R,j=Math.round((p.z-me.z)/.5)+R;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(ok[i+a+N*(j+b)]&&H(X(i+a)-p.x,Z(j+b)-p.z)<.8&&wallRoom(near,p.x,p.z)>=.6)return true;return false;};}
 /* Somebody who walks straight at the feather, whatever it hangs over. Returns the seconds, or 0 when she hangs. */
-function walk(from,goal,{speed=5.5,near=1.9}={}){const p=push({...from}),path=createPathSense({walls:()=>walls,posts:()=>posts,shut:deep});let best=1e9,since=0;for(let t=0;t<240;t+=1/20){if(H(goal.x-p.x,goal.z-p.z)<near)return t+.01;const q=path.next(p,goal,1/20),w=q||goal,d=H(w.x-p.x,w.z-p.z),left=q?q.left:d;if(left<best-.05){best=left;since=t;}if(t-since>20)return 0;if(d>1e-3){p.x+=(w.x-p.x)/d*speed/20;p.z+=(w.z-p.z)/d*speed/20;}push(p);}return 0;}
+function walk(from,goal,{speed=5.5,near=1.9,lines=walls}={}){const p=push({...from},lines),path=createPathSense({walls:()=>lines,posts:()=>posts,shut:deep});let best=1e9,since=0;for(let t=0;t<240;t+=1/20){if(H(goal.x-p.x,goal.z-p.z)<near)return t+.01;const q=path.next(p,goal,1/20),w=q||goal,d=H(w.x-p.x,w.z-p.z),left=q?q.left:d;if(left<best-.05){best=left;since=t;}if(t-since>20)return 0;if(d>1e-3){p.x+=(w.x-p.x)/d*speed/20;p.z+=(w.z-p.z)/d*speed/20;}push(p,lines);}return 0;}
 if(!only)await test('home from anywhere round the washing line: none of 110 places holds her, slow or fast',()=>{
  for(const speed of [1.45,5.5]){const bad=[];for(let z=-10;z>=-19;z--)for(let x=30;x<=40;x++){let p={x,z},t=0;for(const g of [P.way[9],P.way[12],P.way[14],P.door]){const s=walk(p,g,{speed,near:2.1});if(!s){bad.push([x,z,g.x,g.z]);break;}t+=s;p={x:g.x+.6,z:g.z+.4};}}assert.deepEqual(bad,[],'speed '+speed);}
  // and straight for the door, with nothing on the way to help
  const bad=[];for(let z=-10;z>=-19;z--)for(let x=30;x<=40;x++)if(!walk({x,z},P.door))bad.push([x,z]);assert.deepEqual(bad,[]);
+});
+if(!only)await test('to the door of the old stall from every side of the little hut, whose walls are walls',()=>{
+ const lines=[...walls,...HUT],bad=[];let k=0,round=0;for(const speed of [1.45,5.5])for(let r=2.6;r<=8;r+=.9)for(let a=0;a<6.28;a+=.35){const p={x:STALL.x+Math.sin(a)*r,z:STALL.z+Math.cos(a)*r};if(wallRoom(lines,p.x,p.z)<.7)continue;const s=walk(p,P.door,{speed,lines});k++;if(!s)bad.push([+p.x.toFixed(1),+p.z.toFixed(1),speed]);if(createPathSense({walls:()=>lines}).find(p,P.door)?.length>1)round++;}assert.deepEqual(bad,[]);assert.ok(k>150&&round>40,k+' '+round);
 });
 if(!only)await test('round a corner, along a fence, and no way at all',()=>{
  const W=[{x1:0,z1:-6,x2:0,z2:6},{x1:0,z1:6,x2:8,z2:6}],s=createPathSense({walls:()=>W}),a={x:2,z:0},b={x:-2,z:0},way=s.find(a,b);assert.ok(way.length>=2);let q=a;for(const p of way){assert.ok(s.clear(q,p));q=p;}assert.deepEqual([q.x,q.z],[-2,0]);assert.equal(s.next({x:3,z:-9},{x:-3,z:-9}),null,'an open way needs no corner');

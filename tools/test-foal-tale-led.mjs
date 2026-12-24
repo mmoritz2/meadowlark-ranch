@@ -26,6 +26,6 @@ for(const [kind,sets]of [['loads',rails.loads],['maybe',rails.maybe]])for(const 
  const all=[];for(let i=0;i<N;i++)all.push(await walkUp(row,i));const bad=all.filter(o=>!o.ok);assert.equal(bad.length,0,bad.length+' of '+N+' girls hang: '+JSON.stringify(bad));assert.equal(all.reduce((a,o)=>a+o.through,0),0,'she went through a rail '+JSON.stringify(all));const m=k=>Math.max(...all.map(o=>o[k]));
  assert.ok(m('away')<12,'alone in the dark: more than twelve metres from her for '+m('away').toFixed(1)+' s '+JSON.stringify(all.filter(o=>o.away>=12)));
  return Math.min(...all.map(o=>o.s))+' to '+m('s')+' s, over the rail '+all.reduce((a,o)=>a+o.hops,0)+' times, at most '+m('gap').toFixed(1)+' m from you';});}
-if(!only)await test('a pen without a gate closes round her: she opens her wings and comes over it to you',async()=>{
+if(!only||'a pen without a gate'.includes(only))await test('a pen without a gate closes round her: she opens her wings and comes over it to you',async()=>{
  const all=[];for(let i=0;i<N;i++)all.push(await walkUp(Object.values(rails.loads)[i%7],i,{trap:{z:[126,140,148][i%3]}}));for(const o of all){assert.ok(o.ok&&o.trapped,'a girl hangs '+JSON.stringify(o));assert.ok(o.hops>=1&&o.hops<=2,'over the rail '+JSON.stringify(o));assert.ok(o.out<14,'that takes too long '+JSON.stringify(o));}return 'after '+all.map(o=>o.out).join(', ')+' s';});
 console.log(n+' checks'+(process.exitCode?', NOT all good':', all good'));process.exit(process.exitCode||0);

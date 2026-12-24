@@ -26,7 +26,7 @@ export function createLead({sense,walls=()=>[],posts=()=>[],shut=()=>false}){
   way:(a,b)=>wallGap(walls(),a.x,a.z,b.x,b.z)>=.8||!!sense.find(a,b),
   /** A free place close to somebody who looks along h, on the same side of every fence. */
   beside(me,h=0,far=2.1){
-   for(const r of [far,far+.8,far-.7,far+1.8])for(const a of [.5,-.5,0,1.1,-1.1,1.8,-1.8,2.5,-2.5,Math.PI]){const p={x:me.x+Math.sin(h+a)*r,z:me.z+Math.cos(h+a)*r};if(wallRoom(walls(),p.x,p.z)>=.85&&!wallBetween(walls(),me.x,me.z,p.x,p.z)&&!shut(p.x,p.z)&&sense.clear(me,p))return p;}
+   for(const room of [1.7,.85])for(const r of [far,far+.8,far-.7,far+1.8])for(const a of [.5,-.5,0,1.1,-1.1,1.8,-1.8,2.5,-2.5,Math.PI]){const p={x:me.x+Math.sin(h+a)*r,z:me.z+Math.cos(h+a)*r};if(wallRoom(walls(),p.x,p.z)>=room&&!wallBetween(walls(),me.x,me.z,p.x,p.z)&&!shut(p.x,p.z)&&sense.clear(me,p))return p;}
    return null;
   },
   /** The little flight over a rail: up in front of it, down behind it. ground(x,z) is the height of the land. */
@@ -34,7 +34,7 @@ export function createLead({sense,walls=()=>[],posts=()=>[],shut=()=>false}){
    const dx=b.x-a.x,dz=b.z-a.z,l=H(dx,dz)||1,at=(s,up)=>{const x=a.x+dx*s/l,z=a.z+dz*s/l;return {x,z,y:ground(x,z)+up};};let first=l,last=0;
    for(const w of walls()){const d=dx*(w.z2-w.z1)-dz*(w.x2-w.x1);if(Math.abs(d)<1e-9)continue;const t=((w.x1-a.x)*(w.z2-w.z1)-(w.z1-a.z)*(w.x2-w.x1))/d,u=((w.x1-a.x)*dz-(w.z1-a.z)*dx)/d;if(t>0&&t<1&&u>=0&&u<=1){first=Math.min(first,t*l);last=Math.max(last,t*l);}}
    if(first>last)first=last=l*.4;
-   const path=[{x:a.x,z:a.z,y:a.y??ground(a.x,a.z)}],up=1.75;if(first>.5)path.push(at(Math.max(first*.5,first-.5),up*.8));path.push(at((first+last)/2,up));if(l-last>1.4)path.push(at(last+.55,up*.85));path.push({...at(l,0),end:'land'});return path;
+   const path=[{x:a.x,z:a.z,y:a.y??ground(a.x,a.z)}],up=2.3;if(first>.5)path.push(at(Math.max(first*.45,first-.6),up*.72));path.push(at((first+last)/2,up));if(l-last>1.5)path.push(at(last+.6,up*.9));path.push({...at(l,0),end:'land'});return path;
   }
  };
 }
