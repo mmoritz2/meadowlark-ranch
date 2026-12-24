@@ -39,15 +39,20 @@ export async function createStage(canvas,env){
  function light(r){sun.target.position.set(r.sun[0],r.sun[1],r.sun[2]);sun.position.copy(sun.target.position).addScaledVector(SUN,-13);const c=sun.shadow.camera;c.left=-r.sun[3];c.right=r.sun[3];c.updateProjectionMatrix();
   for(const [l,q] of[[door,r.door],[key,r.key]]){l.position.set(...q[0]);l.target.position.set(...q[1]);l.intensity=q[2];l.angle=q[3];}lamp.position.set(...r.lamp[0]);lamp.intensity=r.lamp[1];lamp.userData.k=r.lamp[1];sun.shadow.needsUpdate=key.shadow.needsUpdate=true;}
  sun.shadow.autoUpdate=key.shadow.autoUpdate=false;light(STALL);
+ const aside=(o,cam)=>Promise.race([compiled(o,cam,o),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
  /* reflections: a dark timber room with one bright door and a high window behind you */
  {const s=new THREE.Scene(),box=(c,w,h,d,p,k=1)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(...p);s.add(m);};
   box(0x4a3522,9,5,9,[0,1.2,0],.42);box(0x8a6a38,8,.1,8,[0,-1.2,0],.8);box(0x2a1f15,8,.1,8,[0,3.2,0],.6);box(0xfff0d8,1.3,2.5,.1,[-1.4,.7,-4.2],16);box(0xf2ead8,3.4,1.7,.1,[-1.6,1.7,4.1],5);box(0xffb469,.35,.35,.35,[2.7,1.6,-3.6],9);
-  const g=new THREE.PMREMGenerator(renderer);scene.environment=g.fromScene(s,.03,.1,20).texture;g.dispose();s.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});}
+  /* three shaders are needed for it (the room, the empty box round it, the blur): made ahead, off to the side. Waiting for them in one go held the ranch for a third of a second. */
+  const g=new THREE.PMREMGenerator(renderer),eye=new THREE.PerspectiveCamera(90,1,.1,20),alone=(geo,mat)=>{const r=new THREE.Scene();r.add(new THREE.Mesh(geo,mat));return r;};
+  const round=new THREE.MeshBasicMaterial({name:'PMREM.Background',side:THREE.BackSide,depthWrite:false,depthTest:false}),cube=new THREE.BoxGeometry();let first=null;
+  await aside(s,eye);await pause();await aside(alone(cube,round),eye);await pause();
+  if(g._setSize&&g._allocateTargets){g._setSize(256);first=g._allocateTargets();if(g._blurMaterial&&g._lodPlanes[0])await aside(alone(g._lodPlanes[0],g._blurMaterial),new THREE.OrthographicCamera());await pause();}
+  scene.environment=g.fromScene(s,.03,.1,20).texture;await drained();g.dispose();first?.dispose();round.dispose();cube.dispose();s.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});}
  await pause();
  const post=createPost(renderer,{samples:soft?2:4,sunSize:soft?1024:2048});
 
  /* ---- straw and things ------------------------------------------------------------------------------- */
- const aside=(o,cam)=>Promise.race([compiled(o,cam,o),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
  M.strawBed=await bakeStraw(renderer,{pause,compiled:aside});await pause();M.bale=await bakeStraw(renderer,{aligned:true,seed:8,n:8000,pause,compiled:aside});await pause();
  const blade=bladeGeometry(),strawMat=strawMaterial(),inStall=[],k=soft?.55:1;
  {const n=30,geo=new THREE.PlaneGeometry(L.XR-L.XL,L.ZR-L.ZF,n*2,n*2);geo.rotateX(-Math.PI/2);geo.translate((L.XR+L.XL)/2,0,(L.ZR+L.ZF)/2);const p=geo.attributes.position,uv=geo.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,strawH(x,z)-.012);uv.setXY(i,x*.86,-z*.86);}geo.computeVertexNormals();
