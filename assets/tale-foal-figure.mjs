@@ -1,7 +1,7 @@
 /* One little winged horse, complete: body, bones, hooves, wings and what she is doing. Whoever owns her says where she
  * is and how fast she goes; this makes it look alive. No game in here, so node can run and measure all of it. */
 import {createNativeHorseMotion} from './native-horse-motion.js?v=equestrian-style-20261012-native-riding-locks-1';
-import {createWingMotion} from './wing-motion.mjs?v=bird-wings-3';
+import {createWingMotion} from './wing-motion.mjs?v=air-tricks-1';
 import {createFoalRig,blankPose,POSE} from './tale-foal-rig.mjs?v=tale-foal-1';
 import {createFoalSteps,paceFor} from './tale-foal-steps.mjs?v=tale-foal-1';
 import {degrees,TOP} from './tale-foal-acts.mjs?v=tale-foal-1';

@@ -13,7 +13,8 @@
 const QA=require('./qa-platform.cjs');
 const {chromium}=QA;
 const base=QA.BASE;
-const url=base+'/ranch3d.html?qa=world&fresh='+Date.now();
+// feast=off: from 21 December to 6 January the winter feast opens the regions along its road for everybody
+const url=base+'/ranch3d.html?qa=world&feast=off&fresh='+Date.now();
 const checks=[];
 function check(name,ok,detail){checks.push({name,ok:!!ok,detail});console.log((ok?'PASS ':'FAIL ')+name+(detail!==undefined?' — '+JSON.stringify(detail):''));}
 const t0=Date.now();
@@ -340,7 +341,7 @@ const ready=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
  });
  stage('legacy save seeded');
  await page.waitForLoadState('networkidle',{timeout:60000}).catch(()=>{}); await page.waitForTimeout(1500);
- await page.goto(base+'/ranch3d.html?qa=world&legacy='+Date.now(),{waitUntil:'load',timeout:120000}); stage('legacy loaded');
+ await page.goto(base+'/ranch3d.html?qa=world&feast=off&legacy='+Date.now(),{waitUntil:'load',timeout:120000}); stage('legacy loaded');
  await page.waitForFunction(ready,null,{timeout:150000,polling:250});
  stage('legacy horseReady');
  const L=await ev(()=>{const G=window.__features,P=G.worldPkg;const s=G.save.fresh();return {unlocked:s.unlocked,bottles:s.bottles,sanct:s.sanctuary,installed:G.installed.includes('world'),errs:G.errors.length,

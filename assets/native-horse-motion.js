@@ -1,6 +1,6 @@
 import {createNativeHorseCarriage,CARRIAGE_SHARE,RUN_SHARE,PROUD_BREAST} from './native-horse-look.mjs?v=pegasus-6';
-import {createNativeHorseFlight} from './native-horse-flight.mjs?v=pegasus-3';
-import {createNativeHorseTail} from './native-horse-tail.mjs?v=pegasus-1';
+import {createNativeHorseFlight} from './native-horse-flight.mjs?v=air-tricks-1';
+import {createNativeHorseTail} from './native-horse-tail.mjs?v=air-tricks-1';
 import {createNativeHorseExpression} from './native-horse-expression.mjs?v=horse-expression-1';
 import {createNativeHorseIdle} from './native-horse-idle.mjs?v=horse-polish-20261008';
 import {createNativeGroomLayer} from './native-groom-layer.mjs?v=kept-pieces-1';
@@ -218,9 +218,11 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
  const expression=createNativeHorseExpression({THREE,root,profile});
  const carriage=createNativeHorseCarriage({THREE,root,profile});
  // A proud breed that can fly folds and trails its legs in the air instead of trotting on nothing.
- const flight=profile.nativeLook?.proud?createNativeHorseFlight({THREE,root,clips:sourceClips}):null;
+ // Any other horse gets it with its wings (enableFlight), from the way he stood before the first clip moved him.
+ let flight=profile.nativeLook?.proud?createNativeHorseFlight({THREE,root,clips:sourceClips}):null,flightAsked=!!flight;
+ const enableFlight=()=>{if(!flightAsked){flightAsked=true;flight=createNativeHorseFlight({THREE,root,clips:sourceClips,rest});tail||=flight?createNativeHorseTail({THREE,root,rest}):null;}return !!flight;};
  // His long tail streams out behind him at the gallop and in the air, clear of the hind legs.
- const tail=profile.nativeLook?.proud?createNativeHorseTail({THREE,root}):null;
+ let tail=profile.nativeLook?.proud?createNativeHorseTail({THREE,root}):null;
  const actionByClip=new Map(Object.values(actionRecords).map(record=>[record.clip,record]));
  // Use the original default values through the same bindings as the source
  // clips. This is a static rest target, not a fabricated creator idle clip.
@@ -331,7 +333,7 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
  // Explicit approximate far-visual handoff: seek one cyclic source action at
  // dt0, never replay a long interval or advance gameplay. Springs are reseeded.
  function rebaseVisualLoop(next,phase,nextSpeed=0){assertLive();if(!['walk','stand','rest'].includes(next)||!actions[next]||!Number.isFinite(phase)||!Number.isFinite(nextSpeed)||nextSpeed<0)return false;restore();mode=key=next;speedMps=nextSpeed;const target=actions[next];target.reset().setEffectiveWeight(1).play();target.time=((phase%1)+1)%1*target.getClip().duration;active.set(target,1);groomInertia?.beforePose();mixer.update(0);carriage?.afterPose(carriageShare());root.updateMatrixWorld(true);groomInertia?.afterPose(0);return true;}
- return {set,update,reset,rebaseVisualLoop,get transitioning(){return !!transition;},snapshot,hasAmbientIdle:!!ambientIdle,gaits,availableModes,supportedModes:availableModes,supportedActions,supportsAction,actionDescriptor,startAction,cancelAction,mixer,groomInertia,expression,hoofFlex,flight,tail,...(flight?{setFlight:flight.fly,flightPitch:flight.pitch}:{}),finishGroomPose,get action(){return actionSnapshot();},get blocksTravel(){return !!recoveringAction;},get mode(){return mode;},get state(){return snapshot();},get clip(){return sourceClips[key]?.name||null;},get time(){return sourceClips[key]?actions[key]?.time||0:0;},setTurn(v){turn=Math.max(-1,Math.min(1,Number(v)||0));},dispose(){if(disposed)return;pendingHorseGrooms.delete(finishGroomPose);expression?.dispose();hoofFlex?.dispose();groomInertia?.dispose();releaseTerminalLocals();restore();mixer.uncacheRoot(root);disposed=true;}};
+ return {set,update,reset,rebaseVisualLoop,get transitioning(){return !!transition;},snapshot,hasAmbientIdle:!!ambientIdle,gaits,availableModes,supportedModes:availableModes,supportedActions,supportsAction,actionDescriptor,startAction,cancelAction,mixer,groomInertia,expression,hoofFlex,tail,enableFlight,get flight(){return flight;},get setFlight(){return flight?.fly;},get flightPitch(){return flight?.pitch;},finishGroomPose,get action(){return actionSnapshot();},get blocksTravel(){return !!recoveringAction;},get mode(){return mode;},get state(){return snapshot();},get clip(){return sourceClips[key]?.name||null;},get time(){return sourceClips[key]?actions[key]?.time||0:0;},setTurn(v){turn=Math.max(-1,Math.min(1,Number(v)||0));},dispose(){if(disposed)return;pendingHorseGrooms.delete(finishGroomPose);expression?.dispose();hoofFlex?.dispose();groomInertia?.dispose();releaseTerminalLocals();restore();mixer.uncacheRoot(root);disposed=true;}};
 
 }
 
@@ -430,8 +432,9 @@ export function tickNativeHorse(rig,speed,dt,turn=0){
  const landingApproach=!!(rig.nativeFlying&&gaits.fly&&rig.profile.nativeLandingBlendHeightM&&rig.nativeLanding&&Number.isFinite(rig.nativeAltitude)&&rig.nativeAltitude<=rig.profile.nativeLandingBlendHeightM);
  rig.nativeLandingPose=landingApproach;
  // Off the ground the body is still and only the legs swim; ground gaits come back a hand's breadth above it.
+ if(!motion.setFlight&&(rig.nativeCanFly||rig.nativeFantasy?.pair)&&(rig.nativeRidden||rig.nativeFlying)&&!gaits.fly&&!rig.profile.dragonLook)motion.enableFlight?.();
  const swimming=!!(motion.setFlight&&rig.nativeFlying&&!gaits.fly);
- motion.setFlight?.({flying:swimming,altitudeM:rig.nativeAltitude||0,landing:!!rig.nativeLanding,speedMps:actual},dt);
+ motion.setFlight?.({flying:swimming,altitudeM:rig.nativeAltitude||0,landing:!!rig.nativeLanding,speedMps:actual,turn,air:rig.nativeAir,wing:rig.nativeFantasy?.life?.pose},dt);
  if(rig.nativeFlying&&gaits.fly&&!landingApproach){gait='fly';record=gaits.fly;}
  else if(!swimming&&(actual>.02||turningInPlace)){
   const ground=Object.entries(gaits).filter(([key])=>key!=='fly'&&!key.endsWith('Right')).sort((a,b)=>a[1].nominalSpeedMps-b[1].nominalSpeedMps);
