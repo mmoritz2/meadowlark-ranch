@@ -716,7 +716,7 @@ export function install(G){
      put('stone',x+s.tx*(k2?0.34:-0.34),y+bh*0.86,z+s.tz*(k2?0.34:-0.34),
       bw,bh*1.15,bw*1.04,(jy-0.5)*0.16,hash01(i,k2)*3.1,(jx-0.5)*0.16,
       jx>0.82?'#6c7a3e':(hash01(i,k2+5)>0.5?LEAF:LEAF2));
-     put('stone',x+s.tx*(k2?0.30:-0.30),y+bh*1.66,z+s.tz*(k2?0.30:-0.30),
+     put('leaves',x+s.tx*(k2?0.30:-0.30),y+bh*1.66,z+s.tz*(k2?0.30:-0.30),
       bw*0.78,bh*0.80,bw*0.82,0,hash01(i,k2+2)*3.1,0,jy>0.86?'#7d7a44':LEAF2);
     }
     if(hash01(i*7.7,2.9)>0.91){                                 // a standard left to grow out of the line
