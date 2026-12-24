@@ -1,6 +1,7 @@
 # Akhal-Teke body
 
-Files: `akhal.glb`, `akhal-gold.webp`, `akhal-bay.webp`, `motion.bin`. Used only while the address says `?body=akhal`.
+Files: `akhal-proud.glb`, `proud-black.webp`, `proud-white.webp`, `motion.bin`: the Friesians and all winged horses, in the game
+since 24 December 2026. `akhal.glb`, `akhal-gold.webp`, `akhal-bay.webp`: the lean Akhal-Teke, only while the address says `?body=akhal`.
 Made by `tools/akhal/make.py` (a first horse that stays outside the project), then `stand.py` and `lean.py`; the movements by
 `motion_make.py`. An Akhal-Teke wears the gold or the bay picture, whichever is nearer
 to the colour the game gave him.

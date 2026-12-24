@@ -1,0 +1,18 @@
+# The body of the Friesians and the winged horses
+
+Rights and origin: `assets/models/akhal/ATTRIBUTION.md`. Nothing of the WildMesh horse is used in it, and nothing may be.
+
+- **Who wears it:** `PROUD_KINDS` in `assets/akhal-proud.js` (`coat` = the picture under the colour, `plain` = that picture is
+  the breed's own look, `colors` = body and mane in the lists). `assets/akhal-switch.js`: `?body=old` shows everyone as before,
+  `?body=akhal` gives the lean golden body to the Akhal-Teke too.
+- **Coat, dye, markings, mane colours:** `assets/akhal-looks.js`. Markings are painted in metres on the standing horse
+  (`PAINT`), one number per marking in `MARKS` / `MARKS2`; two-coloured manes in `MANES`; the hair over the hooves in `LEGS`.
+- **Hair:** `assets/akhal-hair.js`; `_HANG.y` says what a strand is: 0 mane, 1 forelock, 2 tail, 3 feather.
+- **Wings and horn:** `assets/akhal-wings.js`. Everything made on the horse while he moves goes through
+  `inst.asMade(()=>...)`, which stands him still for that moment.
+- **Shop wear:** `HOUSE` and `DRESS` in `assets/boutique-wear.js`; joints by their common names with `jointNamed` of
+  `assets/horse-joints.mjs`, so one piece fits both bodies.
+- **Flight:** `AKHAL_FLIGHT` in `assets/native-horse-flight.mjs` (which joint folds how far at take-off, in the air, for landing).
+- **Movement:** `motion_paces.py`, `motion_act.py`, `motion_idle.py`, then `motion_make.py`; raise `AKHAL_MOVES_BUILD`.
+- **Shape and pictures:** `make.py`, then `proud.py`; raise `PROUD_BUILD`.
+- **Small pictures for the menus:** `HORSE_THUMB_KEYS=black,pegasus QA_URL=http://127.0.0.1:PORT node tools/native-roster/render-thumbnails.cjs`.
