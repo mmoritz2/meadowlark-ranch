@@ -82,7 +82,9 @@ const until=v=>typeof v==='number'&&v>=FIRST?Math.floor(Math.min(v,Date.now()+60
 const text=(v,ok)=>v===''||typeof v==='string'&&v.length<120&&ok(v)?v:undefined;
 const year=y=>+y>=2024&&+y<=new Date().getFullYear()+1;
 const winter=v=>v===0||v===1||Number.isInteger(v)&&year(v)?v:undefined;                                                      // the year of a feast, or that there was one
-const mask=bits=>v=>Number.isInteger(v)&&v>=0&&v<2**bits?v:undefined;                                                      // what was taken or is lit, one bit each: never drawn as a number
+const mask=bits=>v=>Number.isInteger(v)&&v>=0&&v<2**bits?v:undefined;                                                      // which posts are lit, one bit each: drawn as lights and dots, never as a number
+/* What was taken, one bit each. A telephone number fits into thirty bits, so only how many comes along: the first ones, as many as it were. */
+const taken=bits=>v=>{const m=mask(bits)(v);return m===undefined?m:2**[...m.toString(2)].filter(b=>b==='1').length-1;};
 const date=v=>{const n=+v,t=new Date(Math.floor(n/1e4),Math.floor(n/100)%100-1,n%100);return Number.isInteger(n)&&year(t.getFullYear())&&t.getFullYear()*1e4+(t.getMonth()+1)*100+t.getDate()===n?v:undefined;};      // 20261223, a mark of a day, never drawn
 const day=v=>text(v,v=>{const t=new Date(v);return !isNaN(t)&&t.toDateString()===v&&year(t.getFullYear());});                 // "Wed Dec 23 2026"
 const week=v=>text(v,v=>{let m=/^(\d{4})-(\d{1,2})$/.exec(v);if(m)return year(m[1])&&+m[2]<54&&String(+m[2])===m[2];m=/^(\d{4})-\d\d-\d\d$/.exec(v);return !!m&&year(m[1])&&!isNaN(new Date(v))&&new Date(v).toISOString().slice(0,10)===v;});
@@ -177,7 +179,7 @@ const DQ=obj({date:day,prog:map(one('daily'),num(9990)),claimed:map(one('daily')
 const BOUNTY=set(form(/^(.+)#(\d)$/,day,digits(9))),WEEKLY=obj({week,rib:EVENTS,claimed:steps(20),times:EVENTS,gold:BOARD}),LADWK=obj({week,times:EVENTS,gold:BOARD,score:EVENTS}),ROUNDUP=obj({week,delivered:int(9)}),BRW=obj({wk:week,n:num(999),awards:gone});
 const KEPT=both({dq:map(day,DQ,8),shoes:map(day,SHOES,8),bounty:map(day,obj({key:day,done:BOUNTY}),8),'mk.gemx':map(day,GEMX,14),photoComp:map(day,yes,14),turtleDate:map(day,yes,14),pkgDate:map(day,yes,14),
  weekly:map(week,WEEKLY,8),'lad.wk':map(week,LADWK,8),'lad.rib':map(week,obj({week,wkTotal:count}),8),roundup:map(week,ROUNDUP,8),'tw.kitWeek':map(week,yes,14),sp:map(week,obj({week,pts:count,why:gone,src:gone,got:set(form(/^(sp_\d)$/,one('milestone')))}),8),
- keyWeek:map(week,yes,14),brw:map(week,BRW,8),cal:map(month,obj({m:month,i:int(31),day,c:mask(31)}),14)},either(form(/^doors\.(.+)$/,one('door')),form(/^side\.done\.(.+)$/,one('sideQuest'))),map(week,yes,6));
+ keyWeek:map(week,yes,14),brw:map(week,BRW,8),cal:map(month,obj({m:month,i:int(31),day,c:taken(31)}),14)},either(form(/^doors\.(.+)$/,one('door')),form(/^side\.done\.(.+)$/,one('sideQuest'))),map(week,yes,6));
 const HOUSE=obj({id:one('house'),key:one('season'),pts:count,seen:count,posts:map(one('house'),day)}),BOOK=obj({key:SEASON,sid:one('seasonId'),idx:int(20),prog:num(999),claimed:steps(20),unlocked:yes,met:yes});
 const FOUND=map(one('hunt'),set(int(30))),CHALLENGE=map(one('challenge'),num(999)),CPAID=map(either(one('challenge'),form(/^week:(.+)$/,week)),yes);
 export const RANCH=obj({
@@ -200,7 +202,7 @@ export const RANCH=obj({
  welcome:obj({day:int(9),last:day,claimed:steps(10),vet:yes}),achClaims:marks('achievement'),board:obj({pending:num(99900),last:time,lifetime:MONEY}),earn:obj({d:day,t:MONEY,hist:list(obj({d:day,t:MONEY}),7,'d')}),
  wk:WEEK,wkLast:WEEK,wks:map(week,obj({...WEEK.places,open:yes}),48),wkOwed:list(WEEK,30,'week'),wkPaid:map(week,obj({c:count,g:count,k:count}),40),sp:obj({week,pts:count,why:gone,src:gone}),keyWeek:week,doors:map(one('door'),either(week,time)),market:SOLD,tw:obj({starter:yes,kitWeek:week,market:SOLD}),
  perks:map(one(['xp','sxp']),yes),mastery:tally('breed'),masteryLv:map(one('breed'),int(10)),stallLast:time,dirtSeen:num(9990),
- pass:obj({pts:count,key:one('season'),sid:one('seasonId'),sk:SEASON,claims:steps(40),gold:steps(40),prev:obj({key:one('season'),pts:count,tier:int(40)})}),passRows:map(one('season'),obj({pts:count,sid:one('seasonId'),sk:SEASON,c:mask(30),g:mask(30),due:yes}),99),seasonLog:list(obj({key:one('season'),pts:count,tier:int(40)}),8,'key'),seasonTack:marks('seasonTack'),
+ pass:obj({pts:count,key:one('season'),sid:one('seasonId'),sk:SEASON,claims:steps(40),gold:steps(40),prev:obj({key:one('season'),pts:count,tier:int(40)})}),passRows:map(one('season'),obj({pts:count,sid:one('seasonId'),sk:SEASON,c:taken(30),g:taken(30),due:yes}),99),seasonLog:list(obj({key:one('season'),pts:count,tier:int(40)}),8,'key'),seasonTack:marks('seasonTack'),
  sn:obj({key:one('season'),wk:week,wkSid:one('seasonId'),weeks:int(99),prog:CHALLENGE,paid:CPAID,store:marks('storeItem'),rows:map(one('season'),int(99),40),wks:map(week,obj({s:one('seasonId'),g:CHALLENGE,d:CPAID}),60)}),
  hunt:obj({seed:either(week,form(/^(S\d{1,3})\|(.+)$/,one('season'),week)),got:FOUND,done:marks('hunt'),sets:int(999),weeks:map(week,obj({g:FOUND,d:marks('hunt')}),60)}),bounty:obj({key:day,done:BOUNTY,home:count,kept:count}),
  house:HOUSE,houseRows:map(one('season'),HOUSE,40),seasonQ:BOOK,books:map(one('seasonId'),BOOK),booksClosed:map(SEASON,yes),
@@ -228,7 +230,7 @@ export const RANCH=obj({
  treasure:obj({found:map(form(/^(?:rock\d|river\d|lake)$/),time),climbed:map(form(/^(-?\d{1,3}),(-?\d{1,3})$/,digits(999),digits(999)),yes,300),swimM:num(99900000),hinted:yes}),fish:obj({n:count,bottles:count,spots:tally('fishSpot')}),traders:tally('trader'),
  sanctuary:map(one('sanctuary'),list(need(['breed','body','mane','name'],obj({breed:one('breed'),variant,body:hex,mane:hex,name:name('horse'),from:one(['wild']),at:time,wildEncounter:gone})),400)),wildSeen:tally('herd'),expDone:tally('expedition'),
  photoWins:count,photoHist:list(need(['theme'],obj({week,place:int(99),theme:one('contest'),score:num(9990)})),8,'week'),photoClaims:marks('photoPrize'),photoFrame:yes,photoComp:day,ranchLikes:count,clubHorseVoucher:int(99),
- wreathRoad:obj({v:int(9),lit:map(one(ROADS),mask(24)),done:map(one(ROADS),winter),gifts:map(one(GIFTS),winter),wear:map(one(GIFTS),yes),herd:obj({year:winter,times:int(99)}),told:winter}),        // the winter feast (wreath-road/rules.mjs)
+ wreathRoad:obj({v:int(9),lit:map(one(ROADS),mask(14)),done:map(one(ROADS),winter),gifts:map(one(GIFTS),winter),wear:map(one(GIFTS),yes),herd:obj({year:winter,times:int(99)}),told:winter}),        // the winter feast (wreath-road/rules.mjs)
  vip:obj({until,bought:either(yes,time,count)}),
  /* how the game is set on this device stays as it is here (safe-import.mjs) */
  ...Object.fromEntries(DEVICE_KEYS.map(k=>[k,gone])),stake:yes,wildMode:yes,

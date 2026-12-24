@@ -10,7 +10,7 @@ import {ATTEMPTS} from './fixtures/safe-chat/attempts.mjs';
 import {richRanch,KINDS as TABLES} from './fixtures/safe-chat/rich-ranch.mjs';
 import {saveWrites,literal} from './fixtures/safe-chat/save-writes.mjs';
 import * as WR from '../assets/wreath-road/rules.mjs';
-import {PLAN} from '../assets/wreath-road/road.mjs';
+import {PLAN,roadLines,placePosts} from '../assets/wreath-road/road.mjs';
 import {keepDates,streakToday,turnWeek,takeWage} from '../assets/kept-dates.mjs';
 import {turnRow,rowAt,seasonAt,firstToday,DAY} from '../assets/season-calendar.mjs';
 import {LEVELS,TITLES,giveGifts} from '../assets/features/level-gifts.js';
@@ -102,8 +102,8 @@ const rich=copy(richRanch());
   'come:house','come|house|photo','talk/photo/wave','snap:Luna524','snap:Luna388','come:S12','come-2026-12-14','house_01','come house','Come','COME','trail 06','wave12345'];
  const NUMBERS=['0612345678','06-1234-5678','061|234|567|89','call_06-1234-5678','061234','5678','123456','06123:45678','12345-67890','2061-23-45','S0612345','n0612345',612345678,61234567,6123456,612345,61234,6123,-612345678,612345.678,0.612345678,6.12345678e20];
  const LISTS=[['come','house'],['talk','photo'],['061234','5678'],[612345678],[6,1,2,3,4,5,6,7,8],[[6,1],[2,3]],{come:1,house:1},{'061234':1,'5678':1},{come:{photo:1}}];
- /* Never drawn, and too exact for three digits: the number of a horse, a place on the map, a day, what was taken as one bit each. */
- const EXACT=/(^|\.)(id|sire|dam|nextId|a|b|active|adoptedHorseId|ridingHorseId|companion|whistleHorse|x|z|ry)$|^\.wreathRoad\.lit\.\w+$|^\.passRows\.\w+\.[cg]$|^\.kept\.cal\.[\d-]+\.c$|^\.giftDays\.[\w-]+\.\d+$/;
+ /* Never drawn, and too exact for three digits: the number of a horse, a place on the map, a day, the lights of a road as one bit each. */
+ const EXACT=/(^|\.)(id|sire|dam|nextId|a|b|active|adoptedHorseId|ridingHorseId|companion|whistleHorse|x|z|ry)$|^\.wreathRoad\.lit\.\w+$|^\.giftDays\.[\w-]+\.\d+$/;
  const leaves=(v,at='',out=[])=>{if(v&&typeof v==='object')for(const k of Object.keys(v)){if(!Array.isArray(v))out.push([at+'.'+k,k,true]);leaves(v[k],at+'.'+k,out);}else out.push([at,v]);return out;};
  /* The same place in another horse, or further down a list, is the same place. */
  const told=l=>l[0].replace(/\.\d+(?=\.|$)/g,'.#')+'='+l[1]+(l[2]?'=key':'');
@@ -128,7 +128,7 @@ const rich=copy(richRanch());
    for(const x of [...NUMBERS,...LISTS]){const got=plant(x,how);if(!got)continue;
     for(const l of leaves(got)){const [at,v]=l;if(had.has(told(l)))continue;
      const digits=String(v).replace(/e\+?\d+$/,'').replace(/[^0-9]/g,'').replace(/^0+|0+$/g,'');
-     if(typeof v==='number'?v<16e11&&digits.length>3&&!EXACT.test(at):/\d{4}/.test(String(v))&&'0612345678-6123456780'.includes(digits))assert.fail(fail(x,how,at+' = '+v));}}
+     if(typeof v==='number'?v<16e11&&digits.length>3&&!EXACT.test(at)&&!(/^\.(passRows|kept\.cal)\.[\w-]+\.[cg]$/.test(at)&&Number.isInteger(Math.log2(v+1))):/\d{4}/.test(String(v))&&'0612345678-6123456780'.includes(digits))assert.fail(fail(x,how,at+' = '+v));}}
   }
  }
  assert.ok(spots.length>900&&planted>150000,spots.length+' places, '+planted+' planted');tried+=planted;
@@ -144,7 +144,7 @@ const rich=copy(richRanch());
 {const {ranch:got,left}=shapeRanch({...copy(rich),motto:'come',pass:{...rich.pass,slogan:7},horses:[{...copy(rich.horses[0]),lineage:{story:'x'}}]},TABLES);assert.deepEqual(left.sort(),['.horses.lineage.story','.motto','.pass.slogan']);assert.ok(!('motto' in got)&&!('slogan' in got.pass)&&!('story' in got.horses[0].lineage));}
 /* The winter feast in its own words: whatever its rules write, all lights lit and the herd at home, comes in as it is. */
 {
- const roads=PLAN.map(q=>({...q,posts:Array(q.id==='barley'?20:9).fill(0)})),y=new Date().getFullYear(),r=WR.sanitizeWreaths(null,roads);for(const q of roads)for(let i=0;i<q.posts.length;i++)assert.ok(WR.hang(r,roads,q.id,i,y));WR.herdHome(r,roads,y);r.told=y;
+ const lines=roadLines({}),roads=PLAN.map(q=>({...q,posts:placePosts(lines[q.id],q)})),y=new Date().getFullYear(),r=WR.sanitizeWreaths(null,roads);for(const q of roads)for(let i=0;i<q.posts.length;i++)assert.ok(WR.hang(r,roads,q.id,i,y));WR.herdHome(r,roads,y);r.told=y;
  assert.deepEqual(Object.keys(r.gifts).sort(),[...WR.GIFTS].sort());for(const w of [r,WR.sanitizeWreaths(null,roads)]){const {ranch:got,left}=shapeRanch({horses:[{name:'Bramble'}],wreathRoad:w},TABLES);assert.deepEqual([got.wreathRoad,left],[w,[]]);}
  assert.deepEqual(shapeRanch({horses:[{name:'Bramble'}],wreathRoad:{lit:{home:612345678,come:1},done:{home:6123},gifts:{photo:1,bell:'come'},wear:{bell:'call'},herd:{year:612,times:612345678},told:'come'}},TABLES).ranch.wreathRoad,{lit:{},done:{},gifts:{},wear:{},herd:{times:99}});
 }
@@ -160,12 +160,13 @@ const rich=copy(richRanch());
  giveGifts(s);putAway(s,new Set([s.decor[0].id]));putBack(s,new Set(s.decorShed.slice(0,9).map(d=>d.id)));const [ch,label]=[...TABLES.mission.keys()][20].split('|');countTry(s.story,{ch,label});
  assert.ok(Object.keys(s.passRows).length>3&&Object.keys(s.wks).length>3&&Object.keys(s.kept).length>17&&Object.keys(s.streaks).length>40&&s.wkOwed.length&&s.decorShed.length>40,'the game really wrote them');
  const {ranch:got,left}=shapeRanch(s,TABLES),name=d=>Number(d.id.slice(1));assert.deepEqual(left,[]);
- for(const k of ['pass','passRows','seasonLog','tokens','wk','wkLast','wks','wkOwed','wkPaid','streaks','kept','story'])assert.deepEqual(got[k],copy(s[k]),k);
+ const many=o=>{const bits=n=>[...n.toString(2)].filter(b=>b==='1').length;for(const r of [...Object.values(o.passRows),...Object.values(o.kept.cal)])for(const k of ['c','g'])if(k in r)r[k]=2**bits(r[k])-1;return o;},as=many(copy(s));
+ for(const k of ['pass','passRows','seasonLog','tokens','wk','wkLast','wks','wkOwed','wkPaid','streaks','kept','story'])assert.deepEqual(got[k],as[k],k);assert.ok(Object.values(s.passRows).some((r,i)=>r.c!==Object.values(as.passRows)[i].c),'and which ones it was is not said');
  for(const [what,days] of Object.entries(s.giftDays))assert.deepEqual(got.giftDays[what],[...days].sort((a,b)=>a-b),what);
  for(const k of ['decor','decorShed'])assert.deepEqual(got[k].map(({id,...d})=>d),s[k].map(({id,...d})=>d),k);assert.equal(new Set([...got.decor,...got.decorShed].map(name)).size,rich.decor.length,'every piece keeps a number of its own');
  assert.deepEqual(Object.keys(got.horses[0].lvGift),LEVELS.map(String));for(const title of [...Object.keys(TITLES),'none'])assert.equal(shapeRanch({horses:[{name:'Bramble',title}]},TABLES).ranch.horses[0].title,title);
- const Y=seasonAt(Date.now()).key;assert.deepEqual(shapeRanch({horses:[{name:'Bramble',title:'come',stand:'house',lvGift:{35:612345678,36:1}}],seasonSeen:Y,booksClosed:{[Y]:1,'come-2026':1,'frost-6123':1},giftDays:{gift:[20261223,6123,61234567,20261399],come:[20261223]},streaks:{61234567:1},kept:{come:{x:1},'doors.come':{x:1},dq:{come:{}}},passRows:{S1:{c:612345678912,due:'come'}}},TABLES).ranch,
-  {horses:[{id:1,name:'Bramble',breed:[...TABLES.breed.keys()][0],colors:{body:'#765035',mane:'#221b16'},lvGift:{}}],seasonSeen:Y,booksClosed:{[Y]:1},giftDays:{gift:[20261223]},streaks:{},kept:{dq:{}},passRows:{S1:{}},nextId:2,coins:0,gems:0});
+ const Y=seasonAt(Date.now()).key;assert.deepEqual(shapeRanch({horses:[{name:'Bramble',title:'come',stand:'house',lvGift:{35:612345678,36:1}}],seasonSeen:Y,booksClosed:{[Y]:1,'come-2026':1,'frost-6123':1},giftDays:{gift:[20261223,6123,61234567,20261399],come:[20261223]},streaks:{61234567:1},kept:{come:{x:1},'doors.come':{x:1},dq:{come:{}}},passRows:{S1:{c:612345678912,due:'come'},S2:{c:612345678,g:5}}},TABLES).ranch,
+  {horses:[{id:1,name:'Bramble',breed:[...TABLES.breed.keys()][0],colors:{body:'#765035',mane:'#221b16'},lvGift:{}}],seasonSeen:Y,booksClosed:{[Y]:1},giftDays:{gift:[20261223]},streaks:{},kept:{dq:{}},passRows:{S1:{},S2:{c:262143,g:3}},nextId:2,coins:0,gems:0});
 }
 /* Rows the game writes once a week, a day, a season or an event come in once, and no more of them than the game keeps: a column of numbers is a telephone number too. */
 {
