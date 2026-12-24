@@ -12,11 +12,11 @@
 // and stays whole.
 export const SEE_THROUGH=Object.freeze({profile:'see-through-1',
  clear:1.1,soft:1.85,     // the window in outlines of the animal: fully open, closed
- eyeClear:1.2,eyeSoft:3.4, // metres round the eye: fully open, closed
+ eyeClear:1.6,eyeSoft:3.6, // metres round the eye: fully open, closed
  barkClear:2.8,barkSoft:4.4, // a trunk lets go only this near the eye,
  branchClear:5.5,branchSoft:7.5, // thin branches further on; both only on the line to the animal
  pad:.42,                  // flesh and clothes round a joint, metres
- ease:.16,open:.22,close:.34}); // seconds
+ ease:.16,open:.09,close:.17}); // seconds
 const {clear,soft,eyeClear,eyeSoft}=SEE_THROUGH;
 
 /* at: the animal's middle in view space (x, y, depth) and how far the window is open.

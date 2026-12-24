@@ -43,13 +43,13 @@ const horse=[-1,0,-7, 1,0,-7, -1,2.4,-7, 1.2,1.8,-7.4];
 test('it is aimed at the animal, opens and closes softly and waits when nobody rides',()=>{
  const u=seeThroughUniforms,cam=camera(0,2,0);
  aimSeeThrough(1/60,cam,null);assert.equal(u.uSeeAt.value[3],0);
- const first=aimSeeThrough(1/60,cam,horse);assert.ok(first>0&&first<.12,'no popping');
- let t=0;while(aimSeeThrough(1/60,cam,horse)<.9)t+=1/60;assert.ok(t>.2&&t<.9,`${t} s`);
+ const first=aimSeeThrough(1/60,cam,horse);assert.ok(first>0&&first<.2,'no popping');
+ let t=0;while(aimSeeThrough(1/60,cam,horse)<.9)t+=1/60;assert.ok(t>.15&&t<.3,`open after ${t} s`);
  while(aimSeeThrough(1/60,cam,horse)<1);
  assert.ok(Math.abs(u.uSeeAt.value[2]-7.2)<.01&&Math.abs(u.uSeeAt.value[1]+.8)<.15);
  for(let i=0;i<horse.length;i+=3){const d=-horse[i+2],k=.6;assert.ok(leafLetsGo(seeThroughOpen(horse[i]*k,(horse[i+1]-2)*k,d*k),1),'every joint is free '+i);}
  assert.deepEqual(u.uSeeEye.value.slice(0,3),[0,2,0]);
- t=0;while(aimSeeThrough(1/60,cam,null)>0)t+=1/60;assert.ok(t>.3&&t<3,`${t} s`);
+ t=0;while(aimSeeThrough(1/60,cam,null)>0)t+=1/60;assert.ok(t>.35&&t<1.5,`closed after ${t} s`);
  assert.equal(seeThroughState.strength,0);
 });
 test('the eye zone never reaches the animal and a figure behind the eye opens nothing',()=>{
