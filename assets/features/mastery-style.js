@@ -397,8 +397,9 @@ export function install(G){
   if(ok){refreshLook();G.sChime();} if(msg)toast(msg); return ok;
  }
  function setRibbon(hex){ sync(s=>{const h=s.horses[rideIdx()];if(h){h.hairCol=h.hairCol||{};h.hairCol.ribbon=hex;}}); refreshLook(); }
- /* wool, plaits and tack are cut to a horse. A dragon with the body of a horse wears them too, only it has no hair to plait; on a lizard nothing would be seen */
- function unfit(h,slot){ if(!h||!(h.dragon||(breedRow(h.breed)?.[7]||{}).dragon))return ''; if(!G.horse.breedModels?.profile(h.breed)?.dragonLook)return 'a dragon cannot wear this'; return slot==='mane'||slot==='tail'?'a dragon has no '+slot+' to dress':''; }
+ /* wool, plaits and tack are cut to a horse. A dragon with the body of a horse wears them too, only it has no hair to plait; on a lizard nothing would be seen.
+    The body decides: the free Black Dragon and European Dragon carry no dragon mark in the breed list */
+ function unfit(h,slot){ const body=h&&G.horse.breedModels?.profile(h.breed); if(!h||!(h.dragon||(breedRow(h.breed)?.[7]||{}).dragon||body?.nativeDragon))return ''; if(!body?.dragonLook)return 'a dragon cannot wear this'; return slot==='mane'||slot==='tail'?'a dragon has no '+slot+' to dress':''; }
  function accAvailable(s,h,def){ if(def.season&&G.time.seasonNow().def.id!==def.season)return {ok:false,why:'back in '+(T.SEASONS.find(x=>x.id===def.season)||{}).name}; if(def.west&&h.saddleStyle!=='western')return {ok:false,why:'needs a western saddle'}; if(def.dragon&&!h.dragon)return {ok:false,why:'dragons only'}; const no=def.boutique&&unfit(h,def.slot); if(no)return {ok:false,why:no}; return {ok:true}; }
  function buyAcc(id){
   const def=accDef(id); if(!def)return false; let ok=false,msg='';

@@ -20,15 +20,18 @@ export function install(G){
  const box=document.createElement('div');box.id='calmAsk';
  box.innerHTML='<div class="caBox" role="alertdialog" aria-modal="true" aria-labelledby="caTitle" aria-describedby="caText"><h2 id="caTitle"></h2><p id="caText"></p><div class="caRow"><button type="button" class="caNo"></button><button type="button" class="caYes"></button></div></div>';
  document.body.appendChild(box);
- const at=q=>box.querySelector(q);let then=null,before=null;
+ const at=q=>box.querySelector(q);let then=null,before=null,turned=-1e9;   // turned: when the question last opened or closed
  const isOpen=()=>box.classList.contains('on');
- function close(yes){if(!isOpen())return;const f=then;then=null;box.classList.remove('on');try{before?.focus?.({preventScroll:true});}catch(e){}before=null;if(yes&&f)f();}
+ function close(yes){if(!isOpen())return;const f=then;then=null;turned=performance.now();box.classList.remove('on');G.riding?.lock?.('calm-ask',false);try{before?.focus?.({preventScroll:true});}catch(e){}before=null;if(yes&&f)f();}
  G.ask=({title,text,yes='Yes, please',no='Not now',onYes})=>{
   before=document.activeElement;then=onYes;at('#caTitle').textContent=title;at('#caText').textContent=text;at('.caYes').textContent=yes;at('.caNo').textContent=no;
-  G.riding?.releaseAll?.();box.classList.add('on');at('.caNo').focus({preventScroll:true});
+  G.riding?.releaseAll?.();G.riding?.lock?.('calm-ask',true);turned=performance.now();box.classList.add('on');at('.caNo').focus({preventScroll:true});
  };
  G.askGems=(price,what,onYes)=>{const have=Math.floor(G.save.fresh()?.gems||0);if(!(price>0)||have<price){onYes();return;}G.ask({...gemText(have,price,what),onYes});};
  box.addEventListener('click',e=>{if(e.target===box||e.target.closest('.caNo'))close(false);else if(e.target.closest('.caYes'))close(true);});
+ // The second half of a double press belongs to the first: on the price it is no answer yet, and on an answer it does
+ // not press what lies under the question.
+ window.addEventListener('click',e=>{if(e.detail>1&&performance.now()-turned<600){e.stopImmediatePropagation();e.preventDefault();}},true);
  // while the question is open no key reaches the ride underneath
  window.addEventListener('keydown',e=>{
   if(!isOpen())return;e.stopImmediatePropagation();
