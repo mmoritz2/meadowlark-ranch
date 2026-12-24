@@ -206,11 +206,13 @@ export function install(G){
  const FP={on:false,yaw:0,pitch:0,drag:null,eye:new THREE.Vector3(),look:new THREE.Vector3(),tmp:new THREE.Vector3()};
  /* In a trick the view turns along with the animal, for whoever wants that (⚙️ Settings, Accessibility): the numbers are in
     assets/first-person-turn.mjs. calm: how the animal would stand without the trick, handed over by the game before it
-    turns it, and how far it leans (lean); base: where the camera would be then; shown: where it was put; along: what she
-    wanted when this trick (asked) began; outside: the free camera watches from beside. In a headset nothing ever turns along. */
- const TURN=createFirstPersonTurn(),SPIN={a11y:null,told:true,fresh:false,shown:false,asked:null,along:false,outside:false,lean:null,calm:{p:new THREE.Vector3(),q:new THREE.Quaternion()},base:new THREE.Vector3(),at:new THREE.Vector3(),level:new THREE.Quaternion(),off:{x:0,y:0,z:0},eye:{x:0,y:0,z:0},pivot:new THREE.Vector3(),spot:new THREE.Vector3(),trees:[]};
+    turns it; base: where the camera would be then; shown: where it was put. In a headset nothing ever turns along. */
+ const TURN=createFirstPersonTurn(),SPIN={a11y:null,lean:null,told:true,fresh:false,shown:false,calm:{p:new THREE.Vector3(),q:new THREE.Quaternion()},base:new THREE.Vector3(),at:new THREE.Vector3(),level:new THREE.Quaternion(),off:{x:0,y:0,z:0},eye:{x:0,y:0,z:0},pivot:new THREE.Vector3(),spot:new THREE.Vector3(),trees:[]};
  const asksCalm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- const spinsAlong=()=>wantsTurn(SPIN.a11y,!!asksCalm?.matches);
+ /* along: did she want it when this trick began? A switch pressed in the middle of one counts from the next on. outside: the
+    free camera was opened in a trick and watches from beside the animal (watchFrom). */
+ const HER={trick:null,along:false,outside:false};
+ const spinsAlong=()=>{if(HER.trick!==player.trick){HER.trick=player.trick;HER.along=wantsTurn(SPIN.a11y,!!asksCalm?.matches);}return HER.along;};
  G.on('a11y',a=>{SPIN.a11y=a;});
  G.on('ride',()=>{TURN.frame();SPIN.fresh=false;SPIN.lean=null;G.camera.userData.level=null;});
  /* Would the eye, swinging round the middle of the body, come into the ground, water, a wall, a roof or a tree before the trick
@@ -232,14 +234,11 @@ export function install(G){
  /* The game asks this while a trick runs, before it turns the animal: the point to turn it about, in the animal's own frame, or
     null where everything stays as it was. */
  G.course.turnWithMe=(mesh,trick,dt)=>{
-  SPIN.lean=mesh.rotation.z;
-  if(!FP.on||G.renderer.xr.isPresenting)return null;
-  if(G.cam?.isFree?.())return SPIN.outside?pivot(0,FP_TURN.middle*mesh.scale.y,SPIN.eye,SPIN.pivot):null;
-  if(SPIN.asked!==trick){SPIN.asked=trick;SPIN.along=spinsAlong();}   // a switch pressed in the middle of a trick counts from the next one on
-  if(!SPIN.along)return null;
+  SPIN.lean=mesh.rotation.z;                                            // how far it leans into its turn, before the trick is added to that
+  if(!FP.on||G.renderer.xr.isPresenting||G.cam?.isFree?.()||!spinsAlong())return null;
   const c=SPIN.calm,sc=mesh.scale.y,sin=Math.sin(player.heading),cos=Math.cos(player.heading),o=SPIN.off,first=TURN.state.trick!==trick;
   c.p.copy(mesh.position);c.q.copy(mesh.quaternion);SPIN.fresh=true;
-  eyeAt(c.p,sc,0);const e=SPIN.eye;e.x=FP.eye.x+cos*o.x+sin*o.z-c.p.x;e.y=FP.eye.y+o.y-c.p.y;e.z=FP.eye.z-sin*o.x+cos*o.z-c.p.z;undone(c.q,e,e);
+  eyeAt(c.p,sc,0,mesh.rotation.z);const e=SPIN.eye;e.x=FP.eye.x+cos*o.x+sin*o.z-c.p.x;e.y=FP.eye.y+o.y-c.p.y;e.z=FP.eye.z-sin*o.x+cos*o.z-c.p.z;undone(c.q,e,e);
   const middle=FP_TURN.middle*sc,near=TURN.begin(trick,dt,()=>tightAhead(SPIN.pivot.set(0,middle,0).applyQuaternion(c.q).add(c.p),Math.hypot(e.x,e.y-middle,e.z)+FP_TURN.margin,Math.max(0,trick.dur-trick.t)));
   if(first&&!SPIN.told){SPIN.told=true;let tell=false;G.save.sync(s=>{tell=G.save.flag(s,'seen-spin-along');});if(tell)toast('🎢 You spin along with every trick! Dizzy? Turn it off in ⚙️ Settings, ♿ Accessibility.',true);}
   return pivot(near,middle,e,SPIN.pivot);
@@ -252,11 +251,13 @@ export function install(G){
   const sc=player.mesh.scale.y,a=player.heading+Math.PI+.6,arm=7*Math.max(1,sc*(rig()?.profile?.fitScale||1));
   at.set(0,FP_TURN.middle*sc,0).applyQuaternion(SPIN.calm.q).add(SPIN.calm.p);
   from.set(at.x+Math.sin(a)*arm,at.y+arm*.28,at.z+Math.cos(a)*arm);
-  SPIN.outside=true;if(player.rider?.g)player.rider.g.visible=true;return true;
+  HER.outside=true;if(player.rider?.g)player.rider.g.visible=true;return true;
  };
+ /* And while it watches from there, the trick goes on about the middle of the body, as it always does seen from outside. */
+ G.course.watched=mesh=>HER.outside&&G.cam?.isFree?.()?pivot(0,FP_TURN.middle*mesh.scale.y,SPIN.eye,SPIN.pivot):null;
  function setFP(on){
   FP.on=!!on; document.body.classList.toggle('fpv',FP.on);
-  TURN.reset();SPIN.shown=SPIN.outside=false;SPIN.asked=null;if(FP.on){const s=G.save.fresh();SPIN.a11y=s?.a11y||null;SPIN.told=!!s?.flags?.['seen-spin-along'];}
+  TURN.reset();SPIN.shown=HER.outside=false;HER.trick=null;if(FP.on){const s=G.save.fresh();SPIN.a11y=s?.a11y||null;SPIN.told=!!s?.flags?.['seen-spin-along'];}
   if(!FP.on){ if(player.rider&&player.rider.g)player.rider.g.visible=true; FP.yaw=0; FP.pitch=0; }
   else toast('👁️ First person — T to go back');
  }
@@ -264,25 +265,25 @@ export function install(G){
  addEventListener('pointermove',e=>{ if(!FP.on||!FP.drag)return; FP.yaw=clamp(FP.yaw-(e.clientX-FP.drag.x)*0.006,-2.4,2.4); FP.pitch=clamp(FP.pitch-(e.clientY-FP.drag.y)*0.004,-0.6,0.6); FP.drag={x:e.clientX,y:e.clientY}; });
  addEventListener('pointerup',()=>{FP.drag=null;});
  /* Where the rider's eyes are, above an animal that stands at p. */
- function eyeAt(p,sc,bob){
+ function eyeAt(p,sc,bob,lean){
   // A proud horse carries his crest where the eye is on other horses: on him it sits where the rider's own eyes are, above his neck.
   const proud=rig()?.profile?.nativeLook?.proud,ahead=proud?-0.10:0.35,high=proud?2.35:2.15,air=FP.air||0;
   const fore=(ahead+(-0.55-ahead)*air)*sc;
   FP.eye.set(p.x+Math.sin(player.heading)*fore,p.y+(high+(2.25-high)*air)*sc+bob,p.z+Math.cos(player.heading)*fore);
-  // An animal that leans into its turns (nativeFantasy.airborne) takes her head with it: she stays above its neck, not beside it. A trick's own turn is no lean.
-  const lean=player.flying?(SPIN.lean??player.mesh.rotation.z)*(rig()?.nativeFantasy?.airborne||0):0;
-  if(lean){const tall=FP.eye.y-p.y,off=-tall*Math.sin(lean);FP.eye.x+=off*Math.cos(player.heading);FP.eye.z-=off*Math.sin(player.heading);FP.eye.y-=tall*(1-Math.cos(lean));}
+  // A horse-shaped dragon leans into its turns, and her head leans with it: she stays above its neck, not beside it.
+  const aloft=player.flying&&rig()?.nativeFantasy?.airborne||0;
+  if(aloft>0){const tall=FP.eye.y-p.y,a=lean*aloft,off=-tall*Math.sin(a);FP.eye.x+=off*Math.cos(player.heading);FP.eye.z-=off*Math.sin(player.heading);FP.eye.y-=tall*(1-Math.cos(a));}
   return proud;
  }
  G.on('camera',({dt,sp})=>{
   if(!FP.on||!player.mesh)return false;
-  SPIN.outside=false;
+  HER.outside=false;
   const cam=G.camera, m=player.mesh, sc=m.scale.x||1, at=SPIN.fresh?SPIN.calm.p:m.position;
   if(player.rider&&player.rider.g&&player.rider.g.visible)player.rider.g.visible=false;
   const bob=Math.sin((player.phase||0)*2)*0.03*Math.min(1,sp/4)*TURN.bob(dt);
   // Aloft on a winged horse the rider sits back a little, and both wings beat into the edges of the view.
   FP.air=(FP.air||0)+((player.flying&&rig()?.nativeFantasy?.pair?1:0)-(FP.air||0))*Math.min(1,dt*1.8);
-  const proud=eyeAt(at,sc,bob);
+  const proud=eyeAt(at,sc,bob,SPIN.lean??m.rotation.z);
   // When he rears it goes up and back with the saddle, or his neck would come up through it.
   const seat=proud&&player.rider?.g;
   if(seat&&rig().heroMotion?.state?.action?.type==='rear'){seat.updateWorldMatrix(true,false);FP.eye.set(0,0.617,0.026).applyMatrix4(seat.matrixWorld);}
@@ -553,7 +554,7 @@ export function install(G){
   const ge=$('gaitEl'); if(ge&&!player.flying){ if(R.slide)ge.textContent='🛑'; else if(R.dashT>0)ge.textContent='🚀'; else if(R.sprinting)ge.textContent='⚡'; }
   const sw=$('stamWrap'); if(sw){ if(R.sprinting||R.dashT>0){sw.style.display='block';$('stamFill').style.width=Math.round(player.stam*100)+'%';} sw.classList.toggle('sprint',!!R.sprinting); if(R.inspFlash>0){R.inspFlash-=dt;sw.classList.add('insp');sw.style.display='block';}else sw.classList.remove('insp'); }
   if(flashT>0){flashT-=dt;if(flashT<=0)gradeFlash.classList.remove('on');}
-  if(FP.on&&!SPIN.outside&&player.rider&&player.rider.g&&player.rider.g.visible)player.rider.g.visible=false;
+  if(FP.on&&!HER.outside&&player.rider&&player.rider.g&&player.rider.g.visible)player.rider.g.visible=false;
  });
 
  /* ---------------------------------------------------------------- quests -------------- */

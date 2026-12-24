@@ -14271,7 +14271,7 @@ function tickWorld(stepSeconds){
  const tPrev=Number.isFinite(player.turnSm)?player.turnSm:0;
  player.turnSm=tPrev+(turn-tPrev)*Math.min(1,dt*5);
  player.mesh.rotation.z=mountedHorse?-mountedHorseBank({speed:player.speed,yawRate}):-player.turnSm*(player.flying&&!RIG.nativeLandingPose?0.4:Math.min(1,sp/8)*0.16);
- const eyesToo=player.trick?G.course.turnWithMe?.(player.mesh,player.trick,dt)||null:null;   // first person that turns along (course-engine): the point it all turns about
+ const eyesToo=player.trick?G.course.turnWithMe?.(player.mesh,player.trick,dt)||G.course.watched?.(player.mesh)||null:null;   // first person that turns along (course-engine): the point it all turns about
  if(player.trick?.air){const tr=player.trick,air=airMoves.air,ang=(air.angle+air.swing)*tr.dir,own=(RIG.nativeOwnEyes||inVR?0:1.28)*player.mesh.scale.y;
   // It turns round the middle of its own body, not round its hooves (seen through eyes that stay level the ground keeps still, as before).
   const about=eyesToo||_airP.set(0,own,0);_airA.copy(about).applyQuaternion(player.mesh.quaternion);

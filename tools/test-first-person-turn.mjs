@@ -12,14 +12,14 @@ const EYES=cut(read('assets/features/course-engine.js'),' const FP={on:false',' 
 const DEG=180/Math.PI,seeds=n=>{let r=n;return ()=>{r=r*48271%2147483647;return r/2147483647;};};
 
 /* A small game round the real lines: an animal that flies, a camera, and nothing else. */
-function game({fps=60,air=true,spin,motion,asks=false,speed=13,ground=()=>0,trees=[],water=null,high=20,vr=false}={}){
- const hooks={},told=[],first=[],save={a11y:{motion:!!motion,...(spin===undefined?{}:{spin})},flags:{}},player={trick:null,y:high,flyAlt:high,speed,heading:.7,phase:0,flying:true,pos:new THREE.Vector3(3,0,-5),mesh:new THREE.Group(),rider:null};
- player.mesh.rotation.order='YXZ';const camera=new THREE.PerspectiveCamera(66,1.6,.1,5000),airMoves=createAirMoves(),RIG={nativeOwnEyes:true,nativeFantasy:{pair:air?[1,1]:null}};
- const W={groundH:ground,forestPoints:trees},G={camera,course:{},renderer:{domElement:{},xr:{isPresenting:vr}},cam:{free:false,isFree(){return this.free;}},onFoot:{waterAt:(x,z)=>water==null?null:{surface:water}},on:(n,f)=>(hooks[n]=hooks[n]||[]).push(f),save:{fresh:()=>save,sync:f=>f(save),flag:(s,n)=>s.flags[n]?false:(s.flags[n]=1,true)}};
- const body={classList:{toggle(){}}},P={THREE,G,W,player,rig:()=>RIG,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),toast:(m,next)=>{told.push(m);if(next)first.push(m);},document:{body},addEventListener(){},globalThis:{matchMedia:()=>({matches:asks})},...F};
+function game({fps=60,air=true,spin,motion,asks=false,speed=13,ground=()=>0,trees=[],water=null,high=20,vr=false,dragon=false}={}){
+ const hooks={},told=[],save={a11y:{motion:!!motion,...(spin===undefined?{}:{spin})},flags:{}},player={trick:null,y:high,flyAlt:high,speed,heading:.7,phase:0,flying:true,pos:new THREE.Vector3(3,0,-5),mesh:new THREE.Group(),rider:null};
+ player.mesh.rotation.order='YXZ';const camera=new THREE.PerspectiveCamera(66,1.6,.1,5000),airMoves=createAirMoves(),RIG={nativeOwnEyes:true,nativeFantasy:{pair:air?[1,1]:null,...(dragon?{airborne:.98}:{})}};
+ const W={groundH:ground,forestPoints:trees},G={camera,course:{},renderer:{domElement:{},xr:{isPresenting:vr}},cam:{isFree:()=>false},onFoot:{waterAt:(x,z)=>water==null?null:{surface:water}},on:(n,f)=>(hooks[n]=hooks[n]||[]).push(f),save:{fresh:()=>save,sync:f=>f(save),flag:(s,n)=>s.flags[n]?false:(s.flags[n]=1,true)}};
+ const body={classList:{toggle(){}}},P={THREE,G,W,player,rig:()=>RIG,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),toast:(m,next)=>{told.push(m);if(next)(told.first??=[]).push(m);},document:{body},addEventListener(){},globalThis:{matchMedia:()=>({matches:asks})},...F};
  const FP=new Function(...Object.keys(P),EYES+'\nreturn {FP,setFP,TURN,SPIN};')(...Object.values(P));
  const turn=new Function('player','G','RIG','airMoves','inVR','_airA','_airB','_airP','dt',TRICK);const A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3(),q=new THREE.Quaternion();
- const g={player,camera,save,told,first,FP,RIG,G,hooks,calm:{p:new THREE.Vector3(),q:new THREE.Quaternion()},steer:0,climb:0,t:0,
+ const g={player,camera,save,told,FP,RIG,G,hooks,calm:{p:new THREE.Vector3(),q:new THREE.Quaternion()},steer:0,climb:0,t:0,
   start(type,o={}){player.trick=air?makeAirTrick(type,{random:seeds(o.seed||77),dir:o.dir}):{type,t:0,dur:type==='spin'?.62:type==='flip'?.95:.55,dir:o.dir||1};},
   step(dt=1/fps){
    for(const f of hooks.ride)f({},dt);g.t+=dt;player.phase+=player.speed*dt*1.1;player.heading+=g.steer*dt;player.flyAlt=Math.max(0,Math.min(42,player.flyAlt+g.climb*16*dt));{const was=player.y;player.y+=(player.flyAlt-player.y)*Math.min(1,dt*2.4);if(player.trick?.air&&player.y<1.6)player.y=Math.max(player.y,Math.min(1.6,was+5*dt));}
@@ -27,7 +27,7 @@ function game({fps=60,air=true,spin,motion,asks=false,speed=13,ground=()=>0,tree
    const m=player.mesh;m.position.set(player.pos.x,ground(player.pos.x,player.pos.z)+player.y+airMoves.air.lift,player.pos.z);m.rotation.y=player.heading;
    m.rotation.x=(g.pitch=(g.pitch||0)+(g.climb*-.2-(g.pitch||0))*Math.min(1,dt*6));m.rotation.z=(g.bank=(g.bank||0)+(-g.steer*.25-(g.bank||0))*Math.min(1,dt*5));
    g.calm.p.copy(m.position);g.calm.q.copy(m.quaternion);turn(player,G,RIG,airMoves,vr,A,B,C,dt);
-   if(!vr)if(!G.cam.free)for(const f of hooks.camera)f({dt,sp:Math.abs(player.speed)});
+   if(!vr)if(!G.cam.isFree())for(const f of hooks.camera)f({dt,sp:Math.abs(player.speed)});
    camera.updateMatrixWorld(true);m.updateMatrixWorld(true);return g;
   },
   run(s,dt=1/fps){for(let i=0;i<Math.round(s/dt);i++)g.step(dt);return g;},
@@ -92,6 +92,16 @@ test('the eye goes nowhere the trick has no room for: over the ground, water and
 test('a trick right after the horse was set down somewhere else: the eye does not trail for the whole trick',()=>{
  for(const fps of [60,12]){const g=game({fps}),was=g.neck();g.player.pos.x-=Math.sin(.7)*1.2;g.player.pos.z-=Math.cos(.7)*1.2;g.step();g.start('roll');let t=0;while(g.player.trick){g.step();t+=1/fps;if(t>.35)assert.ok(g.neck().distanceTo(was)<.35,fps+' at '+t.toFixed(2)+' still '+g.neck().distanceTo(was).toFixed(2)+' m off');}}
 });
+test('a dragon leans into its turns and her head leans with it: the neck stands still in a trick, and she is never thrown about when the turning view is off',()=>{
+ for(const steer of [0,1.2,-1.2])for(const type of ['roll','flip','spin'])for(const dir of [1,-1]){
+  const g=game({dragon:true,high:30});g.steer=steer;g.run(1.5);let usual=0,p=g.neck();for(let i=0;i<60;i++){g.step();const a=g.neck();usual=Math.max(usual,a.angleTo(p)*DEG);p=a;}
+  const off=()=>new THREE.Vector3(...[0,2.25,-.55]).applyMatrix4(g.player.mesh.matrixWorld).distanceTo(g.camera.position),calm=off();let last=g.neck();g.start(type,{dir});
+  do{g.step();const a=g.neck();assert.ok(a.angleTo(last)*DEG<usual*1.3+.1,type+' '+steer+': the neck jerks '+(a.angleTo(last)*DEG).toFixed(2));assert.ok(Math.abs(off()-calm)<.25,type+' '+steer+': her eyes leave the saddle by '+(off()-calm).toFixed(2));last=a;}while(g.player.trick);
+  for(let i=0;i<40;i++){g.step();const a=g.neck();assert.ok(a.angleTo(last)*DEG<usual*1.3+.1,'and after it');last=a;}
+  const still=game({dragon:true,high:30,spin:false});still.steer=steer;still.run(2.5);const at=()=>still.camera.position.clone().sub(still.calm.p).applyAxisAngle(new THREE.Vector3(0,1,0),-still.player.heading),was=at();still.start(type,{dir});
+  do{still.step();assert.ok(at().distanceTo(was)<.12,type+' '+steer+': with the switch off the eye goes '+at().distanceTo(was).toFixed(2)+' m');}while(still.player.trick);
+ }
+});
 test('switched off, in a headset or with less motion asked for, everything is as it was',()=>{
  for(const o of [{spin:false},{motion:true},{asks:true}])for(const type of ['roll','spin','flip']){const g=game(o),list=film(g,type,{dir:1});for(const f of list){assert.ok(level(f.up)<3.2,'the horizon tips');}assert.equal(g.FP.SPIN.shown,false);assert.equal(g.told.length,1);}
  const v=game({vr:true});v.start('roll');v.step();assert.equal(v.FP.SPIN.fresh,false);
@@ -113,19 +123,12 @@ test('photo mode in the middle of a trick begins outside, with the whole animal 
   g.start(type);while(g.player.trick.t<at)g.step();assert.equal(g.G.course.watchFrom(pos,d),true);assert.equal(g.player.rider.g.visible,true);
   const far=pos.distanceTo(d);assert.ok(far>6&&far<9,'as near as '+far.toFixed(1)+' m');assert.ok(pos.y>d.y+1);const look=d.clone().sub(pos).normalize(),ahead=new THREE.Vector3(Math.sin(g.player.heading),0,Math.cos(g.player.heading));assert.ok(look.dot(ahead)>.6,'from behind');
   // it goes on turning about its middle, in front of the camera that stands still
-  g.G.cam.free=true;const mid=()=>new THREE.Vector3(0,1.28,0).applyMatrix4(g.player.mesh.matrixWorld).sub(new THREE.Vector3(0,1.28,0).applyQuaternion(g.calm.q).add(g.calm.p)).length();while(g.player.trick){g.step();assert.ok(mid()<1e-6,'its middle wanders '+mid().toFixed(2));}
-  assert.equal(g.player.rider.g.visible,true);g.G.cam.free=false;g.run(.5);assert.equal(g.player.rider.g.visible,false,'back in first person');assert.ok(level(g.up())<3.2);assert.equal(g.FP.SPIN.outside,false);
- }
-});
-test('an animal that leans into its turns takes the eye with it, but a trick is no lean',()=>{
- for(const spin of [true,false])for(const type of ['roll','spin','flip']){
-  const g=game({spin});g.RIG.nativeFantasy.airborne=1;g.steer=1;g.run(2);const over=()=>{const e=g.camera.position.clone().sub(g.calm.p).applyQuaternion(g.calm.q.clone().invert());return e;},was=over();
-  assert.ok(Math.abs(was.x)<.12,'beside the neck: '+was.x.toFixed(2));if(spin){let last=g.neck(),most=0;g.start(type);do{g.step();const n=g.neck();most=Math.max(most,n.angleTo(last)*DEG);last=n;}while(g.player.trick);assert.ok(most<1,type+' rocks '+most.toFixed(2));}
-  else{g.start(type);do{g.step();assert.ok(over().distanceTo(was)<.35,type+' carries the level eye '+over().distanceTo(was).toFixed(2)+' m away');}while(g.player.trick);}
+  g.G.cam.isFree=()=>true;const mid=()=>new THREE.Vector3(0,1.28,0).applyMatrix4(g.player.mesh.matrixWorld).sub(new THREE.Vector3(0,1.28,0).applyQuaternion(g.calm.q).add(g.calm.p)).length();while(g.player.trick){g.step();assert.ok(mid()<1e-6,'its middle wanders '+mid().toFixed(2));}
+  assert.equal(g.player.rider.g.visible,true);g.G.cam.isFree=()=>false;g.run(.5);assert.equal(g.player.rider.g.visible,false,'back in first person');assert.ok(level(g.up())<3.2);assert.equal(g.G.course.watched(g.player.mesh),null);
  }
 });
 test('the friendly line goes in front of the messages that wait',()=>{
- const g=game({});film(g,'roll');assert.equal(g.first.length,1);assert.match(g.first[0],/Dizzy/);
+ const g=game({});film(g,'roll');assert.equal(g.told.first.length,1);assert.match(g.told.first[0],/Dizzy/);
  const shown=[],timers=[],P={document:{createElement:()=>({classList:{add(){}},remove(){}})},$:()=>({replaceChildren:t=>shown.push(t.textContent)}),setTimeout:f=>timers.push(f),window:{}};
  const toast=new Function(...Object.keys(P),cut(read('ranch3d.html'),'const toastQueue=[]','/* ================= tiny sounds')+'\nreturn toast;')(...Object.values(P));
  for(const m of ['one','two','three'])toast(m);toast('dizzy',true);for(let i=0;i<20&&timers.length;i++)timers.shift()();assert.deepEqual(shown,['one','dizzy','two','three']);
