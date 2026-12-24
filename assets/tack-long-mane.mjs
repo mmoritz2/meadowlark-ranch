@@ -10,7 +10,7 @@ const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,smooth=(a,b,x)=>{c
 export function longManeOf(scene){let found=null;scene?.traverse(o=>{if(!found&&Number(o.geometry?.userData?.nativeReinOverMane)>0)found=o;});return found;}
 
 /** Finds the skin under a point: where, and which way it looks there, averaged over a finger's width. */
-function skinFinder(THREE,points,triangles,wanted){
+export function skinFinder(THREE,points,triangles,wanted){
  const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),face=new THREE.Triangle(),at=V(),size=.05,cells=new Map(),key=(x,y,z)=>x+','+y+','+z,cell=v=>Math.floor(v/size);
  for(let n=0;n<triangles.length;n++){const ids=triangles[n];if(!ids.every(wanted))continue;const p=ids.map(i=>points[i]),lo=p[0].clone().min(p[1]).min(p[2]),hi=p[0].clone().max(p[1]).max(p[2]);
   for(let x=cell(lo.x);x<=cell(hi.x);x++)for(let y=cell(lo.y);y<=cell(hi.y);y++)for(let z=cell(lo.z);z<=cell(hi.z);z++){const k=key(x,y,z);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(n);}}
@@ -54,11 +54,13 @@ export function headstallLine({THREE,points,triangles,isEar,ears,cheek,lift=.008
  * and climbs unseen. Returns the middle line, the outward side at each point, and `under`: how far
  * along (0..1) the hair begins to cover it, or 1.
  */
-export function restingReinLine({THREE,points,triangles,hair=[],bit,side,crestZ,sag=.21,lift=.010,count=49}){
- const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),skin=skinFinder(THREE,points,triangles,()=>true);
+export function restingReinLine({THREE,points,triangles,skin=skinFinder(THREE,points,triangles,()=>true),hair=[],bit,side,crestZ,sag=.21,lift=.010,count=49}){
+ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
  // The top of the neck there, found from above. The loop ends a hand's breadth below it, where the hair is thick.
  let top=V(0,-9,crestZ);for(const p of points)if(Math.abs(p.z-crestZ)<.035&&Math.abs(p.x)<.06&&p.y>top.y)top=V(p.x,p.y,crestZ);
- const width=(y,z)=>{let w=null;for(const p of points){const d=((p.y-y)**2+(p.z-z)**2)/(.036**2);if(d<1&&p.x*side>0)w=Math.max(w??0,p.x*side);}return w;};
+ // Only what lies beside the way of the strap is looked through again and again.
+ const from=Math.min(bit.z,top.z)-.04,to=Math.max(bit.z,top.z)+.04,beside=points.filter(p=>p.x*side>0&&p.z>from&&p.z<to),loose=hair.filter(h=>h.z>from&&h.z<to);
+ const width=(y,z)=>{let w=null;for(const p of beside){const d=((p.y-y)**2+(p.z-z)**2)/(.036**2);if(d<1&&p.x*side>0)w=Math.max(w??0,p.x*side);}return w;};
  const n=count*2,rough=[],wide=[],end=top.y-.055;
  for(let i=0;i<=n;i++){const t=i/n,y=mix(bit.y,end,t)-sag*4*t*(1-t)*(1-.80*(1-2*t)),z=mix(bit.z,top.z,t);wide.push(width(y,z));rough.push(V(0,y,z));}
  // It passes beside the neck and lands on its side, not on the windpipe in front.
@@ -71,7 +73,7 @@ export function restingReinLine({THREE,points,triangles,hair=[],bit,side,crestZ,
  soften(rough,6);const path=even(THREE,rough,count);path[0].copy(bit);
  const outward=path.map(p=>{const s=skin(p,.05),free=V(side,.15,0).normalize();return s?free.lerp(s.normal,smooth(.05,.015,s.distance)).normalize():free;});
  // Under the first locks it is gone: hair within three centimetres outside it, three points running.
- let under=1;const near=i=>{let c=0;for(const h of hair)if(Math.abs(h.y-path[i].y)<.03&&Math.abs(h.z-path[i].z)<.022&&(h.x-path[i].x)*side>-.02)c++;return c>2;};
+ let under=1;const near=i=>{let c=0;for(const h of loose)if(Math.abs(h.y-path[i].y)<.03&&Math.abs(h.z-path[i].z)<.022&&(h.x-path[i].x)*side>-.02)c++;return c>2;};
  for(let i=Math.round(count*.25);i<count-3;i++)if(near(i)&&near(i+1)&&near(i+2)){under=(i+2.5)/(count-1);break;}
  return {path,outward,under,land:land/n};
 }

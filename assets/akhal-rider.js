@@ -1,7 +1,7 @@
 /* What the rider holds on to when the horse is the Akhal-Teke body: seat, stirrup treads, bit, and the reins from the
  * bit along the neck to her fists. The same names as native-rider.js, for a horse without hidden source tack. */
 import {ribbon} from './native-rider.js?v=mount-frame-reins-20261008';
-import {hangingPoint,underHand} from './akhal-hair.js?v=akhal-hair-1';
+import {hangingPoint,underHand} from './akhal-hair.js?v=akhal-hair-2';
 
 /** Saddled, bareback or wild, and where she sits without a saddle. */
 export function createAkhalTackModes({THREE,rig,mount=rig.scene.parent,collectionOwned=false}={}){
@@ -57,10 +57,11 @@ function createReins({THREE,scene,rig,mount,rider,contact}){
    r.ids.forEach(([mesh,i],k)=>{const hair=mesh!==skin;if(hair)hangingPoint(THREE,mesh,i,p,sway);else mesh.getVertexPosition(i,p);const at=r.skinAt[k].copy(mount.worldToLocal(p.applyMatrix4(mesh.matrixWorld))),near=Math.hypot(at.y-to.y,at.z-to.z);if(hair)at.x=sign*(underHand(at.x*sign,flat,near)+.010);else if(near<.06)flat=Math.max(flat,at.x*sign+.008);});
    rig.proudHair?.hand(side,mount.localToWorld(p.set(sign*flat,to.y,to.z)));
    const long=from.distanceTo(to);
-   const outside=q=>{let wide=0;for(const v of r.skinAt){const d=Math.hypot(v.y-q.y,v.z-q.z);if(d<.09)wide=Math.max(wide,v.x*sign+.019-.22*d);}q.x=sign*Math.max(q.x*sign,wide);return mount.localToWorld(q);};
-   for(const t of [.12,.24,.36,.47,.57,.66,.75,.83,.90]){if((1-t)*long<.15)break;   // the last stretch belongs to the hand
-    const q=from.clone().lerp(to,t);q.y-=.022*Math.sin(Math.PI*t);knots.push(outside(q));
-   }
+   const wide=q=>{let far=q.x*sign;for(const v of r.skinAt){const d=Math.hypot(v.y-q.y,v.z-q.z);if(d<.09)far=Math.max(far,v.x*sign+.019-.22*d);}return far;},outside=q=>{q.x=sign*wide(q);return mount.localToWorld(q);};
+   // A strap under pull is straight from one place where it touches to the next: it never dips in between two of them.
+   const line=[{t:0,x:from.x*sign}];for(const t of [.12,.24,.36,.47,.57,.66,.75,.83,.90]){if((1-t)*long<.15)break;const q=from.clone().lerp(to,t);q.y-=.022*Math.sin(Math.PI*t);line.push({t,q,x:wide(q)});}   // the last stretch belongs to the hand
+   line.push({t:1,x:to.x*sign});for(let n=0;n<14;n++)for(let i=1;i<line.length-1;i++){const a=line[i-1],b=line[i],c=line[i+1];b.x=Math.max(b.x,a.x+(c.x-a.x)*(b.t-a.t)/(c.t-a.t));}
+   for(const {q,x} of line)if(q){q.x=sign*x;knots.push(mount.localToWorld(q));}
    // Into the fist from below and in front, as in the saddle; high over a fence the strap comes from elsewhere: then straight on.
    const last=knots.at(-1),low=offset(sign*.05,-.045,.12),way=last.clone().sub(hand),fits=low.dot(way)/(low.length()*way.length()||1),b=Math.min(1,Math.max(0,(fits-.78)/.15)),near=hand.clone().add(way.multiplyScalar(.5).lerp(low,b*b*(3-2*b)));
    knots.push(b<1?outside(mount.worldToLocal(near)):near,hand);

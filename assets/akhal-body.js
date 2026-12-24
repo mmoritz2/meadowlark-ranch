@@ -8,12 +8,12 @@
 import {applyHorseCoatSurface} from './horse-coat-surface.js?v=coat-surface-1';
 import {applyHorseEyeSurface} from './horse-eye-surface.js?v=eye-surface-1';
 import {AKHAL_BODY_ON,AKHAL_BODY_KEYS} from './akhal-switch.js?v=akhal-1';
-import {createAkhalTackModes,createAkhalRiderBridge} from './akhal-rider.js?v=akhal-2';
-import {createAkhalWings} from './akhal-wings.js?v=akhal-wings-2';
+import {createAkhalTackModes,createAkhalRiderBridge} from './akhal-rider.js?v=akhal-3';
+import {createAkhalWings} from './akhal-wings.js?v=akhal-wings-3';
 import {AKHAL_GAITS,AKHAL_STEPS,akhalClipNames,createAkhalMotion,loadAkhalMoves} from './akhal-motion.js?v=akhal-motion-1';
 export {AKHAL_BODY_ON,AKHAL_BODY_KEYS};
 
-export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='10';
+export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='11';
 /** Bones, by the names the tack and the head camera ask for. */
 const ALIAS={head_019:'DEF-head',jaw_020:'DEF-jaw',upperarm_l_0204:'DEF-humerusL',upperleg_l_0405:'DEF-femurL',ear_01_l_051:'DEF-ear_01L',ear_01_r_055:'DEF-ear_01R'};
 /** Where the seat is and what hangs from it, in metres of the horse in the game (withers 1.59 m). */
@@ -117,6 +117,8 @@ function watchDistance(THREE,inst){
  inst.akhalLevel=0;skin.onBeforeRender=(renderer,scene,camera)=>{if(!camera.isPerspectiveCamera||inst.akhalHoldLevel!==undefined)return;
   at.setFromMatrixPosition(bone.matrixWorld);const far=at.distanceTo(camera.getWorldPosition(new THREE.Vector3()))*Math.tan(camera.fov*Math.PI/360)/.42,k=inst.akhalLevel,edge=[13,34];
   let next=far<edge[0]*(k>0?.9:1)?0:far<edge[1]*(k>1?.9:1)?1:2;next=Math.min(next,levels.length-1);if(next!==k){inst.akhalLevel=next;skin.geometry=levels[next];}};
+ // His shadow is drawn from a lighter body, with the same points: seven hundred lines of the map cannot tell them apart.
+ const cast=levels[Math.min(1,levels.length-1)].index,far=levels.at(-1).index;let own=null;skin.onBeforeShadow=(r,o,c,s,geometry)=>{own=geometry.index;geometry.index=inst.akhalLevel>0?far:cast;};skin.onAfterShadow=(r,o,c,s,geometry)=>{geometry.index=own;};
  inst.setAkhalLevel=k=>{inst.akhalHoldLevel=k===null?undefined:k;if(k!==null){inst.akhalLevel=k;skin.geometry=levels[k];}};
 }
 

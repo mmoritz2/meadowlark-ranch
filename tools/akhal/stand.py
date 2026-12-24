@@ -2,12 +2,13 @@
 skin round the mouth and a mouth and nostrils of our own shape (face.py). lean.py and proud.py go on from here."""
 import sys, pathlib, pickle, hashlib
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent)]
-import numpy as np
+import numpy as np, scipy.sparse as sp
+from scipy.spatial import cKDTree
 from glb import Glb, skinned
-from horse import WORK
+from horse import WORK, laplace
 import face
 
-FIRST = WORK / 'first.glb'
+FIRST = WORK / 'first.glb'; ease = lambda x: (lambda t: t * t * (3 - 2 * t))(np.clip(x, 0, 1))
 
 
 class Stand:
@@ -20,6 +21,22 @@ class Stand:
             if old.get('key') != key: face.finer(self, b); face.mend(self, b); old = dict(key=key, body=b, nostril=self.nostril, mouth=self.mouth); store.write_bytes(pickle.dumps(old))
             b.update(old['body']); self.nostril, self.mouth = old['nostril'], old['mouth']
         self.weld()
+        if mended: self.soft_joints()
+
+    def soft_joints(self, size=.055):
+        """The maker lets one point of the skin follow the neck and its neighbour the back: when the head goes down to graze the skin
+        between them is torn into long folds, at the withers, at the throat and behind the elbow. Here the pull of the bones passes over
+        softly from one to the other (`soft`). Eyes, ears, mouth and the lower legs keep what they had; the standing horse does not change at all."""
+        s = self.share; n = len(self.P); L, A = laplace(self.T, n); D = sp.diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A; edge = np.median(np.linalg.norm(self.P[self.T[:, 0]] - self.P[self.T[:, 1]], axis=1))
+        face = np.clip(s('head', 'jaw', 'cheek', 'brow', 'muzzle', 'lip', 'chin', 'lid', 'eye', 'nostril', 'tongue'), 0, 1); neck = self.P[face < .5]; far = cKDTree(neck).query(self.P)[0]; keep = np.clip(2 * s('lid', 'eye', 'lip', 'chin', 'nostril', 'ear_', 'brow', 'muzzle', 'tongue', 'tail'), 0, 1); y = self.P[:, 1]
+        may = (1 - keep) * (1 - ease((far - .02) / .09)) * ease((y - .78) / .16)
+        for _ in range(4): may = np.minimum(may, .5 * may + .5 * (D @ may))
+        S = self.S; old = S.copy()
+        for _ in range(int(round(2 * (size / edge) ** 2))): S = S + (may * .5)[:, None] * (D @ S - S)
+        z = self.P[:, 2]; j = self.at0('DEF-jaw'); throat = np.exp(-((z - j[2] + .10) / .16) ** 2 - ((y - j[1] + .10) / .20) ** 2) * (1 - keep) * (1 - ease((far - .045) / .07))          # behind the jaw even softer
+        for _ in range(int(round(2 * (.075 / edge) ** 2))): S = S + (np.minimum(throat * 1.4, 1) * .5)[:, None] * (D @ S - S)
+        may = np.maximum(may, throat * (throat > .02)); J = np.argsort(-S, 1)[:, :4]; w = np.take_along_axis(S, J, 1); w /= w.sum(1, keepdims=True); same = may <= 0; self.soft = np.zeros_like(S); np.put_along_axis(self.soft, J, w, 1); self.soft[same] = old[same]
+        b = self.parts['AkhalBody']; b['J'], b['W'] = np.where(same[self.inv][:, None], b['J'], J[self.inv]), np.where(same[self.inv][:, None], b['W'], w[self.inv])      # `S` stays what the maker gave: all shaping goes by it
 
     def weld(self):
         """one point for every place of the skin, however many pieces of the picture meet there"""

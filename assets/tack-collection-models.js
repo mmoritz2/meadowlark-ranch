@@ -1,5 +1,5 @@
 import {isBasicRidingTack,withBasicTackConstruction} from './basic-riding-tack.mjs?v=starter-tack-2';
-import {longManeOf,headstallLine,restingReinLine} from './tack-long-mane.mjs?v=pegasus-2';
+import {longManeOf,headstallLine,restingReinLine,skinFinder} from './tack-long-mane.mjs?v=pegasus-3';
 import {applyTackSurface} from './tack-surface.js?v=tack-surface-1';
 import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=mount-frame-reins-20261008-single-subtree-1-proud-wings-2-dragon-horse-8-akhal-1';
 import {createSkinCells} from './skin-cells.mjs?v=skin-cells-1';
@@ -54,12 +54,17 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
   const mix=M();mix.elements.fill(0);for(let j=0;j<4;j++)for(let k=0;k<16;k++)mix.elements[k]+=boneMatrices[w.indices[j]].elements[k]*w.values[j];
   const inv=M().multiplyMatrices(bindInverse,mix).multiply(bind).invert();blendCache.set(id,inv);blendOf.set(w,inv);return inv;
  }
- const tri=[];for(let i=0;i<(geometry.index?.count||position.count);i+=3)tri.push([0,1,2].map(k=>geometry.index?geometry.index.getX(i+k):i+k));
+ // A body with lighter levels says which of them is fine enough to lay leather on (nativeTackIndex).
+ const surface=geometry.userData.nativeTackIndex||geometry.index;
+ const tri=[];for(let i=0;i<(surface?.count||position.count);i+=3)tri.push([0,1,2].map(k=>surface?surface.getX(i+k):i+k));
  function profilePoint(name,fallback){const a=rig.profile?.anchors?.[name]?.[0];return a?V(...a).multiplyScalar(rig.fitScale||1).add(V(0,rig.fitY||0,0)):V(...fallback);}
  const nativeBone=name=>rig.boneMap?.[name]||source.skeleton.bones.find(b=>b.name===name),mountBone=bone=>bone?mount.worldToLocal(bone.getWorldPosition(V())):null;
  const nativePoint=(mesh,range,top=false)=>{if(!mesh||!range)return null;mesh.updateMatrixWorld(true);const box=new THREE.Box3();for(let i=range[0];i<=range[1];i++){mesh.getVertexPosition(i,tmp);box.expandByPoint(mount.worldToLocal(mesh.localToWorld(tmp.clone())));}const point=box.getCenter(V());if(top)point.y=box.max.y;return point;};
  const longMane=nativeHorse?longManeOf(rig.scene):null;
- const hairPoints=()=>{const out=[];if(longMane){longMane.updateMatrixWorld(true);const n=longMane.geometry.attributes.position.count;for(let i=0;i<n;i++){longMane.getVertexPosition(i,tmp);out.push(mount.worldToLocal(longMane.localToWorld(tmp.clone())));}}return out;};
+ let hairFound=null;
+ // Both reins look at the same hair, once. A mane whose first locks alone cover the neck says how many points those have (nativeReinHairPoints).
+ const hairPoints=()=>{if(hairFound)return hairFound;const out=hairFound=[];if(longMane){longMane.updateWorldMatrix(true,true);mount.updateWorldMatrix(true,false);const g=longMane.geometry,n=Math.min(g.attributes.position.count,g.userData.nativeReinHairPoints||Infinity),into=mount.matrixWorld.clone().invert();for(let i=0;i<n;i++){longMane.getVertexPosition(i,tmp);out.push(tmp.clone().applyMatrix4(longMane.matrixWorld).applyMatrix4(into));}}return out;};
+ let skinFound=null;const skinOf=()=>skinFound||=skinFinder(THREE,points,tri,()=>true);
  // Shared joint indices let generated hardware follow the same authored
  // tread/bit skin as the invisible source contacts used by the rider.
  function contactWeights(range){const mesh=rig.nativeContacts?.tack;if(!mesh||!range)return null;const scores=new Map(),g=mesh.geometry;for(let i=range[0];i<=range[1];i++)for(let k=0;k<4;k++){const joint=g.attributes.skinIndex.getComponent(i,k),weight=g.attributes.skinWeight.getComponent(i,k);scores.set(joint,(scores.get(joint)||0)+weight);}return compactWeights(scores);}
@@ -444,7 +449,7 @@ export function createTackCollection({THREE,rig,mount,equippedDesigns={},tack={}
    const bit=nativeBits[sideIndex],bitWeight=nativeBitWeights[sideIndex];if(!bit||!bitWeight)throw Error('Basic bridle lacks native bit contact');
    if(longMane){
     // Its own soft loop, from the bit to the crest in front of the withers.
-    const side=Math.sign(bit.x-headMuzzle.x)||(sideIndex===0?-1:1),r=restingReinLine({THREE,points,triangles:tri,hair:hairPoints(),bit,side,crestZ:seat.z+.56*fitLength,count:count+1,lift:.010+sideIndex*.004}),offset=vertices.length/3;paths.push(r.path.map(p=>p.toArray()));loose.push({side,bit,weight:bitWeight,land:r.path[Math.round(r.land*count)].clone(),landWeight:null,length:r.land});
+    const side=Math.sign(bit.x-headMuzzle.x)||(sideIndex===0?-1:1),r=restingReinLine({THREE,points,triangles:tri,skin:skinOf(),hair:hairPoints(),bit,side,crestZ:seat.z+.56*fitLength,count:count+1,lift:.010+sideIndex*.004}),offset=vertices.length/3;paths.push(r.path.map(p=>p.toArray()));loose.push({side,bit,weight:bitWeight,land:r.path[Math.round(r.land*count)].clone(),landWeight:null,length:r.land});
     for(let i=0;i<=count;i++){const tangent=r.path[Math.min(count,i+1)].clone().sub(r.path[Math.max(0,i-1)]).normalize(),across=V().crossVectors(tangent,r.outward[i]).normalize(),t=i/count,v=t<r.under?t/r.under*.40:.40+(t-r.under)/Math.max(.001,1-r.under)*.60;if(side<0)across.negate();
      vertices.push(...r.path[i].clone().addScaledVector(across,-width/2).toArray(),...r.path[i].clone().addScaledVector(across,width/2).toArray());uv.push(0,v,1,v);if(i<count){const a=offset+i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}}
     continue;

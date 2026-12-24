@@ -17,14 +17,23 @@ export function hairLevels(THREE,mesh){
  const g=mesh.geometry;hairRoots(THREE,g);
  g.userData.hairLevels=[g,...[mesh.userData.middle,mesh.userData.far].map(n=>{const c=new THREE.BufferGeometry();for(const [k,a]of Object.entries(g.attributes))c.setAttribute(k,a);c.setIndex(g.index);c.setDrawRange(0,n*3);c.boundingSphere=g.boundingSphere;c.boundingBox=g.boundingBox;c.userData=g.userData;return c;})];
 }
+/** How the mane hangs when the neck goes down: by which share of its length, more or less, a lock has turned downward (`bend`) and has slid
+ * across the neck to its underside (`over`), how far it slides there near the withers and behind the ears, in metres (`low`,
+ * `high`): beside the head and behind the cheek, never over the face; and how much less turns right behind the ears. */
+export const HANG={long:{bend:.28,over:.42,low:.05,high:.25,ears:.0,draw:0},short:{bend:.36,over:.5,low:0,high:0,ears:.3,draw:.75}};
+const hangOf=g=>HANG[g.userData.akShort?'short':'long'];
 /** The same way of hanging as in the shader below, for one point: where the strap of the rein finds the mane. Mesh space. */
 export function hangingPoint(THREE,mesh,i,out,sway){
  const g=mesh.geometry.attributes,sk=mesh.skeleton,w=hangingPoint.w||(hangingPoint.w={m:new THREE.Matrix4(),s:new THREE.Matrix4(),b:new THREE.Vector4(),j:new THREE.Vector4(),o:new THREE.Vector3(),g:new THREE.Vector3(),a:new THREE.Vector3(),c:new THREE.Vector3()}),e=w.s.elements;
  e.fill(0);w.j.fromBufferAttribute(g.skinIndex,i);w.b.fromBufferAttribute(g.skinWeight,i);for(let k=0;k<4;k++){const f=w.b.getComponent(k);if(!f)continue;const n=w.j.getComponent(k);w.m.multiplyMatrices(sk.bones[n].matrixWorld,sk.boneInverses[n]);for(let q=0;q<16;q++)e[q]+=w.m.elements[q]*f;}
  w.s.premultiply(mesh.bindMatrixInverse).multiply(mesh.bindMatrix);out.fromBufferAttribute(g.position,i);w.o.copy(out).sub(w.a.fromBufferAttribute(g.akRoot,i));out.applyMatrix4(w.s);if(g._hang.getY(i)>=.5)return out;
- const raw=g._hang.getX(i)/255,turn=v=>{const x=v.x,y=v.y,z=v.z;return v.set(e[0]*x+e[4]*y+e[8]*z,e[1]*x+e[5]*y+e[9]*z,e[2]*x+e[6]*y+e[10]*z);};
- turn(w.o);turn(w.g.set(0,-1,0)).normalize();w.a.crossVectors(w.g,w.c.set(0,-1,0));const c=Math.max(-w.g.y,-.85),t=1-c,h=Math.min(1,raw/.10),y=Math.min(1,Math.max(0,(g.akRoot.getZ(i)-mesh.geometry.userData.akPoll+.16)/.11)),k=h*h*(3-2*h)*(1-.8*y*y*(3-2*y)),n=w.c.crossVectors(w.a,w.o).addScaledVector(w.o,c).addScaledVector(w.a,w.a.dot(w.o)/(1+c));
- n.x*=1+.55*t;{const r=Math.min(1,raw/.45);n.x+=Math.sign(w.o.x)*(.022+.048*r*r*(3-2*r))*Math.min(t,1);}out.addScaledVector(n.sub(w.o),k);if(sway){const z=Math.min(1,Math.max(0,(g.akRoot.getZ(i)-.56)/.28)),f=raw*raw*.80*(.35+.65*z*z*(3-2*z)),s=out.x<0?-1:1;out.x+=f*(sway.x*.35+s*(Math.abs(sway.z)*.34+Math.abs(sway.y)*.18));out.y+=f*sway.y;out.z+=f*sway.z;}return out;
+ const H=hangOf(mesh.geometry),raw=g._hang.getX(i)/255,turn=v=>{const x=v.x,y=v.y,z=v.z;return v.set(e[0]*x+e[4]*y+e[8]*z,e[1]*x+e[5]*y+e[9]*z,e[2]*x+e[6]*y+e[10]*z);},ease=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
+ turn(w.o);turn(w.g.set(0,-1,0)).normalize();const poll=mesh.geometry.userData.akPoll,z=g.akRoot.getZ(i),all=Math.acos(Math.min(1,Math.max(-.85,-w.g.y))),t=1-Math.cos(all),up=ease(poll-.62,poll-.04,z);
+ // turned about the root by more and more of the angle
+ const crown=ease(poll-.16,poll-.05,z);const angle=all*ease(0,H.bend,Math.sqrt(raw/3))*(1-H.ears*crown*(1-ease(.15,.7,raw))),c=Math.cos(angle),q=Math.sin(angle);w.a.crossVectors(w.g,w.c.set(0,-1,0)).normalize();const dot=w.a.dot(w.o)*(1-c),n=w.c.crossVectors(w.a,w.o).multiplyScalar(q).addScaledVector(w.o,c).addScaledVector(w.a,dot).multiplyScalar(1-H.draw*crown*ease(.12,.62,t));
+ n.x*=1+.55*t;n.x+=Math.sign(w.o.x)*(.022+.048*ease(0,.45,raw))*Math.min(t,1);
+ const back=ease(.12,.62,t)*ease(0,H.over,raw)*(H.low+(H.high-H.low)*up)*(1+.13*Math.sin(z*47));n.x+=w.g.x*back;n.z+=w.g.z*back;n.y*=1-.10*ease(.12,.62,t)*up;
+ out.add(n.sub(w.o));if(sway){const z2=ease(.56,.84,z),f=raw*raw*.80*(.35+.65*z2),s=out.x<0?-1:1;out.x+=f*(sway.x*.35+s*(Math.abs(sway.z)*.34+Math.abs(sway.y)*.18));out.y+=f*sway.y;out.z+=f*sway.z;}return out;
 }
 /** High over a fence her hands lie on the neck, and the mane that falls there goes under them: how far out (`x`) a hair lies that
  * hangs `r` metres from a hand, when hair under the hand lies at `flat`. The shader below does the same. */
@@ -33,10 +42,17 @@ const SWAY=`
  {
   float phH=_hang.x/255.0,phR=_hang.y,phMine=.82+.36*(hairMass.w*.5+.5);
   if(phR<.5){
-   // Down as it was for the standing horse, where the neck has taken it, and back to where down is.
-   vec3 akG=normalize((skinMatrix*vec4(0.0,-1.0,0.0,0.0)).xyz),akO=(skinMatrix*vec4(position-akRoot,0.0)).xyz,akA=cross(akG,vec3(0.0,-1.0,0.0));float akC=max(-akG.y,-.85),akT=1.0-akC;
-   vec3 akN=akO*akC+cross(akA,akO)+akA*dot(akA,akO)/(1.0+akC);akN.x*=1.0+.55*akT;akN.x+=sign(akO.x)*(.022+.048*smoothstep(0.0,.45,phH))*min(akT,1.0);   // round the neck, not through it
-   transformed+=(akN-akO)*smoothstep(0.0,.10,phH)*(1.0-.80*smoothstep(phPoll-.16,phPoll-.05,akRoot.z));   // the short hair behind the ears stays with the head
+   // Down as it was for the standing horse, where the neck has taken it, and by and by back to where down is.
+   vec3 akG=normalize((skinMatrix*vec4(0.0,-1.0,0.0,0.0)).xyz),akO=(skinMatrix*vec4(position-akRoot,0.0)).xyz;float akAll=acos(clamp(-akG.y,-.85,1.0));
+   if(akAll>.02){
+    float akT=1.0-cos(akAll),akLow=smoothstep(.12,.62,akT),akCrown=smoothstep(phPoll-.16,phPoll-.05,akRoot.z),akUp=smoothstep(phPoll-.62,phPoll-.04,akRoot.z);
+    float akR=akAll*smoothstep(0.0,phHang.x,sqrt(phH/3.0))*(1.0-phEars.x*akCrown*(1.0-smoothstep(.15,.7,phH))),akC=cos(akR);vec3 akA=normalize(cross(akG,vec3(0.0,-1.0,0.0))+vec3(1.0e-6,0.0,0.0));
+    vec3 akN=(akO*akC+cross(akA,akO)*sin(akR)+akA*dot(akA,akO)*(1.0-akC))*(1.0-phEars.y*akCrown*akLow);
+    akN.x*=1.0+.55*akT;akN.x+=sign(akO.x)*(.022+.048*smoothstep(0.0,.45,phH))*min(akT,1.0);   // round the neck, not through it
+    // and across the neck to its underside: the mane hangs beside the head and behind the cheek, not over the face
+    akN.xz+=akG.xz*(akLow*smoothstep(0.0,phHang.y,phH)*mix(phHang.z,phHang.w,akUp)*(1.0+.13*sin(akRoot.z*47.0)));akN.y*=1.0-.10*akLow*akUp;
+    transformed+=akN-akO;
+   }
   }
   // Long hair lags behind the horse and streams back when he runs; what lies on the neck slides along it, never into it.
   phH*=phH*(phR>2.5?.30:phR>1.5?.75:1.0)*phMine*phLong;
@@ -47,30 +63,41 @@ const SWAY=`
   transformed+=phD;
   if(phR<.5)for(int i=0;i<2;i++){vec4 akH=phHands[i];float akS=akH.x<0.0?-1.0:1.0,akX=transformed.x*akS,akI=akH.x*akS;if(akX>akI)transformed.x=akS*mix(akX,akI,akH.w*(1.0-smoothstep(.05,.15,distance(transformed.yz,akH.yz))));}
  }`;
+const PARS='attribute vec2 _hang;attribute vec3 akRoot;uniform vec3 phSway;uniform float phTime,phWind,phLong,phPoll;uniform vec4 phHands[2],phHang;uniform vec2 phEars;\n';
+/** The shadow of the hair falls from where the hair hangs, not from where it lay on the standing horse; it is made by the first locks alone. */
+function shade(THREE,mesh,uniforms){
+ const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),fewer=mesh.geometry.userData.hairLevels?.at(-1).drawRange.count;m.name='ProudHair shadow';
+ m.onBeforeCompile=shader=>{Object.assign(shader.uniforms,uniforms);shader.vertexShader='attribute vec4 hairMass;'+PARS+shader.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
+ mat4 skinMatrix=bindMatrixInverse*(skinWeight.x*boneMatX+skinWeight.y*boneMatY+skinWeight.z*boneMatZ+skinWeight.w*boneMatW)*bindMatrix;`+SWAY);};m.customProgramCacheKey=()=>'akhal-hair-shadow-5';
+ mesh.customDepthMaterial?.dispose();mesh.customDepthMaterial=m;let count=0;
+ if(fewer){mesh.onBeforeShadow=(r,o,c,s,geometry)=>{count=geometry.drawRange.count;geometry.drawRange.count=Math.min(count,fewer);};mesh.onAfterShadow=(r,o,c,s,geometry)=>{geometry.drawRange.count=count;};}
+}
 function swing(THREE,inst,mesh,material,{sun=0,long=1}){
- const u={phSway:{value:new THREE.Vector3()},phTime:{value:0},phWind:{value:0},phLong:{value:long},phPoll:{value:mesh.geometry.userData.akPoll},phHands:{value:[new THREE.Vector4(),new THREE.Vector4()]}},previous=material.onBeforeCompile,key=material.customProgramCacheKey();
- material.onBeforeCompile=function(shader,...rest){previous?.call(this,shader,...rest);Object.assign(shader.uniforms,u);shader.vertexShader='attribute vec2 _hang;attribute vec3 akRoot;uniform vec3 phSway;uniform float phTime,phWind,phLong,phPoll;uniform vec4 phHands[2];\n'+shader.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>'+SWAY);
+ const H=hangOf(mesh.geometry),u={phSway:{value:new THREE.Vector3()},phTime:{value:0},phWind:{value:0},phLong:{value:long},phSun:{value:sun},phPoll:{value:mesh.geometry.userData.akPoll},phHang:{value:new THREE.Vector4(H.bend,H.over,H.low,H.high)},phEars:{value:new THREE.Vector2(H.ears,H.draw)},phHands:{value:[new THREE.Vector4(),new THREE.Vector4()]}},previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+ material.onBeforeCompile=function(shader,...rest){previous?.call(this,shader,...rest);Object.assign(shader.uniforms,u);shader.vertexShader=PARS+shader.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>'+SWAY);
   // Pale hair takes the colour of the sun as the coat does: warm in the evening.
-  if(sun)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`#if NUM_DIR_LIGHTS>0
- {vec3 phC=directionalLights[0].color;phC/=max(max(phC.r,max(phC.g,phC.b)),1.0e-4);float phLow=1.0-phC.b;outgoingLight*=mix(vec3(1.0),phC/max(dot(phC,vec3(.2126,.7152,.0722)),.05),${sun.toFixed(2)})*(1.0+.20*phLow);}
+  if(sun)shader.fragmentShader='uniform float phSun;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`#if NUM_DIR_LIGHTS>0
+ {vec3 phC=directionalLights[0].color;phC/=max(max(phC.r,max(phC.g,phC.b)),1.0e-4);float phLow=1.0-phC.b;outgoingLight*=mix(vec3(1.0),phC/max(dot(phC,vec3(.2126,.7152,.0722)),.05),phSun)*(1.0+.20*phLow);}
  #endif
 #include <opaque_fragment>`);};
- material.customProgramCacheKey=()=>key+'|akhal-hair-4'+(sun?'-sun'+sun.toFixed(2):'');
- const bone=inst.boneMap['DEF-neck_03'],p=new THREE.Vector3(),o=new THREE.Vector3(),turn=new THREE.Quaternion(),place=new THREE.Vector3(),size=new THREE.Vector3(),last=new THREE.Vector3(),root=new THREE.Vector3(),v=new THREE.Vector3(),speed=new THREE.Vector3(),s=new THREE.Vector3(),ds=new THREE.Vector3(),pull=new THREE.Vector3(),p2=new THREE.Vector3();let then=0,held=0;
+ material.customProgramCacheKey=()=>key+'|akhal-hair-5'+(sun?'-sun':'');
+ const bone=inst.boneMap['DEF-neck_03'],p=new THREE.Vector3(),o=new THREE.Vector3(),turn=new THREE.Quaternion(),place=new THREE.Vector3(),size=new THREE.Vector3(),last=new THREE.Vector3(),root=new THREE.Vector3(),v=new THREE.Vector3(),speed=new THREE.Vector3(),s=new THREE.Vector3(),ds=new THREE.Vector3(),pull=new THREE.Vector3(),p2=new THREE.Vector3();let then=0,held=0,leap=0;
  const levels=mesh.geometry.userData.hairLevels;
  mesh.onBeforeRender=()=>{
   const level=levels[Math.min(inst.akhalLevel||0,levels.length-1)];if(mesh.geometry!==level)mesh.geometry=level;
   const now=performance.now()/1000,dt=now-then;if(dt<.004)return;then=now;u.phTime.value=now%1000;if(now-held>1.5)for(const q of u.phHands.value)q.w=0;   // nobody holds the reins any more
   // Everything in the horse's own directions: how the middle of the neck moves on him, and how fast he goes.
-  inst.scene.matrixWorld.decompose(place,turn,size);turn.invert();p.setFromMatrixPosition(bone.matrixWorld).sub(place).applyQuaternion(turn);o.copy(place).sub(root).applyQuaternion(turn).divideScalar(dt);root.copy(place);
+  inst.scene.matrixWorld.decompose(place,turn,size);turn.invert();p.setFromMatrixPosition(bone.matrixWorld).sub(place).applyQuaternion(turn);const rise=(place.y-root.y)/dt;o.copy(place).sub(root).applyQuaternion(turn).divideScalar(dt);root.copy(place);
   if(dt>.12||o.length()>40){last.copy(p);v.set(0,0,0);return;}
   pull.copy(p).sub(last).divideScalar(dt);last.copy(p);const ax=(pull.x-v.x)/dt,ay=(pull.y-v.y)/dt,az=(pull.z-v.z)/dt;v.copy(pull);speed.lerp(o,1-Math.exp(-dt*5));
   const fast=Math.min(1,Math.max(0,speed.z)/14),k=72,c=6.5,step=Math.min(dt,.05),lim=a=>Math.max(-14,Math.min(14,a));
-  pull.set(-lim(ax)*.5,-lim(ay)*.8,-lim(az)*.8);pull.addScaledVector(s,-k).addScaledVector(ds,-c);pull.z-=k*.20*fast;pull.y+=k*.085*fast;
+  // High over a fence nothing presses the hair down any more: the mane floats up from the neck and settles again after the landing.
+  leap=Math.max(leap*Math.exp(-dt*2.6),Math.min(1,Math.max(0,(Math.abs(rise)-1.5)/1.5)));
+  pull.set(-lim(ax)*.5,-lim(ay)*.8,-lim(az)*.8);pull.addScaledVector(s,-k).addScaledVector(ds,-c);pull.z-=k*(.20*fast+.05*leap);pull.y+=k*(.085*fast+.17*leap);
   ds.addScaledVector(pull,step);s.addScaledVector(ds,step);if(s.length()>.26)s.setLength(.26);if(!Number.isFinite(s.x+s.y+s.z)){s.set(0,0,0);ds.set(0,0,0);}
   u.phSway.value.copy(s);u.phWind.value=.22+.78*fast;
  };
- inst.proudHair={mesh,uniforms:u,levels,hand(side,world){held=performance.now()/1000;const q=mesh.worldToLocal(p2.copy(world));u.phHands.value[side==='left'?0:1].set(q.x,q.y,q.z,1);}};
+ shade(THREE,mesh,u);inst.proudHair={mesh,uniforms:u,levels,hand(side,world){held=performance.now()/1000;const q=mesh.worldToLocal(p2.copy(world));u.phHands.value[side==='left'?0:1].set(q.x,q.y,q.z,1);}};
 }
 
 /** Lays the finish `h` ({color,roughness,env,specularColor,sun,pale,even,long}) on the hair; again when he gets another coat. */

@@ -1,5 +1,5 @@
 """The coats of the Akhal-Teke, painted on the horse himself like those of the proud one (proud_coat.py): pale gold with a
-cream mane, and a golden bay with black legs. Every colour is a soft change over the shape: no painted shadow, no line."""
+cream mane, and a warm dark bay with black points. Every colour is a soft change over the shape: no painted shadow, no line."""
 import numpy as np, cv2
 from hair import unit, ease
 from pack import OUT, webp
@@ -8,7 +8,7 @@ from proud_coat import fields, grains, noise, spots, spread, to_srgb
 
 # linear light: coat, where it lies in the sun, where it is deeper, bare skin, edge of the lids, horn, inside of the ear, hair, legs
 COATS = dict(gold=dict(coat=(.600, .372, .150), light=(.740, .535, .285), deep=(.455, .250, .080), skin=(.300, .188, .118), rim=(.085, .046, .027), horn=(.270, .200, .135), ear=(.560, .390, .215), hair=(.760, .610, .390), legs=(.640, .420, .175), points=0., grain=.50),
-             bay=dict(coat=(.300, .116, .036), light=(.420, .195, .070), deep=(.185, .060, .018), skin=(.030, .023, .021), rim=(.026, .017, .013), horn=(.060, .050, .043), ear=(.240, .110, .045), hair=(.0125, .0100, .0092), legs=(.0150, .0115, .0105), points=1., grain=.50))
+             bay=dict(coat=(.122, .0470, .0205), light=(.205, .093, .043), deep=(.058, .0218, .0112), skin=(.030, .023, .021), rim=(.026, .017, .013), horn=(.060, .050, .043), ear=(.130, .055, .026), hair=(.0125, .0100, .0092), legs=(.0088, .0072, .0068), points=1., grain=.50))
 
 
 def paint(p, name, size=2048, out=None):

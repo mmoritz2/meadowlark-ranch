@@ -33,12 +33,18 @@ class Proud(Stand):
         a = np.radians(ps.HEAD['turn']); self.turn = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
         P, T, s = self.P, self.T, self.share; low, mid = ps.legs(P, self.S, self.names, T); sh = self.map = ps.Shape(); fine = np.clip(1 - 1.4 * s('lid', 'eye', 'nostril', 'ear_', 'hoof'), 0, 1) * (1 - .75 * np.clip(s('lip', 'chin'), 0, 1)); head = np.clip(s('head', 'jaw', 'cheek', 'brow', 'muzzle', 'lip', 'chin', 'lid', 'eye', 'nostril', 'ear_'), 0, 1); eye = np.array([self.at0('DEF-eye.' + q) for q in 'LR']); far = np.minimum(*[np.linalg.norm(P - e, axis=1) for e in eye]); fine = fine * ease((far - .034) / .035)
         # rounder: the ribs, the point of the hip, veins and folds go; joints, cheek and eye keep their bone
-        Q = ps.smooth(P, T, fine * (.88 * (1 - head) * (1 - low) + .34 * low * (1 - head) + .62 * head), .036); Q = ps.smooth(Q, T, fine * head * .5, .018); Q = ps.bone(Q, low, mid); R, self.station = sh.points(Q, low, mid); R = ps.smooth(R, T, fine * (1 - head) * (1 - low) * .7, .022); R = ps.lines(R, normals(R, T), low, head); self.low = low; self.headshare = head
+        Q = ps.smooth(P, T, fine * (.88 * (1 - head) * (1 - low) + .34 * low * (1 - head) + .62 * head), .036); Q = ps.smooth(Q, T, fine * head * .5, .018); near, self.quiet = self.face(head, far); Q = ps.smooth(Q, T, near * .90, .024); Q = ps.smooth(Q, T, near * .60, .016); Q = ps.bone(Q, low, mid); R, self.station = sh.points(Q, low, mid); R = ps.smooth(R, T, fine * (1 - head) * (1 - low) * .7, .022); R = ps.lines(R, normals(R, T), low, head); self.low = low; self.headshare = head
         # places of the bones: along with what lies around them; the head and all on it go as one
         o = self.W0[:, :3, 3]; lowb = np.array([float(any(w + '.' in n for w in ps.LOW)) for n in self.names]); side = np.sign(o[:, 0]); legx = np.stack([np.where(side == 0, 1, side) * .16, o[:, 2]], 1); at, _ = sh.points(o, lowb, legx); self.onhead = np.array([self.under(i, 'DEF-head') for i in range(len(o))]); at[self.onhead] = sh.head(o[self.onhead])
         # tail: from the line it had (after the body moved) to the new one
         R = self.tail(R, at, TAIL)
-        floor = R[self.share('hoof') > .5, 1].min(); R[:, 1] -= floor; self.o = at; R = self.opened(R, self.S); self.R = R; self.n, _ = ps.carry_normals(P, R, self.N, T); W1 = self.W0.copy(); W1[:, :3, 3] = at; W1[self.onhead, :3, :3] = self.turn @ self.W0[self.onhead, :3, :3]; self.W1 = W1
+        floor = R[self.share('hoof') > .5, 1].min(); R[:, 1] -= floor; self.o = at; R = self.opened(R, self.S); self.R = R; carried, own = ps.carry_normals(P, R, self.N, T); self.n = unit(own + (carried - own) * (1 - self.quiet)[:, None]); W1 = self.W0.copy(); W1[:, :3, 3] = at; W1[self.onhead, :3, :3] = self.turn @ self.W0[self.onhead, :3, :3]; self.W1 = W1
+
+    def face(self, head, far):
+        """round the eye, but not on its lids: where the hard furrow over the inner corner goes; and how much of the maker's finer
+        normals is left out on the face: nearly all of them there, half of the ropes of vein between eye, nostril and mouth"""
+        s = self.share; near = head * ease((far - .026) / .012) * (1 - np.clip(s('ear_', 'lid') * 1.5, 0, 1)) * (1 - ease((far - .085) / .060)); e = (self.at0('DEF-eye.L') + self.at0('DEF-eye.R')) / 2; m = self.at0('DEF-lip_corner.L'); d = self.P - e; along = (d[:, 1] * (m[1] - e[1]) + d[:, 2] * (m[2] - e[2])) / ((m[1] - e[1]) ** 2 + (m[2] - e[2]) ** 2)
+        side = head * ease((along - .10) / .20) * (1 - ease((along - .95) / .15)) * ease((np.abs(self.P[:, 0]) - .012) / .02) * (1 - np.clip(2 * s('lip', 'nostril', 'lid'), 0, 1)); return near, np.clip(.85 * near + .58 * side, 0, .9)
 
     def tail(self, R, at, line):
         """dock and bones of the tail from the line they had to a new one, (ahead, height)"""
