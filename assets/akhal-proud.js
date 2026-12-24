@@ -15,8 +15,8 @@ export const AKHAL_BODY_KEYS=Object.freeze([...lean.AKHAL_BODY_KEYS,...Object.ke
 /** Measures of the broader horse, in metres of the horse in the game. */
 const FIT={...lean.AKHAL_FIT,withersM:1.60,withersZ:.47,seatZ:.125,seatOver:.090,treadOut:.050};
 const FINISH={
- // Deep black: the gleam is narrow and a little cool, never brown.
- black:{coat:{color:[1,1,1],metalness:0,roughness:.38,envMapIntensity:1.15,specularIntensity:.22,specularColor:[.82,.91,1],sheen:.06,sheenRoughness:.5,sheenColor:'#8f97a3',normalScale:.9,look:{painted:true,muscle:0,dust:.04,soft:0,dapple:0,fiber:.42,bounce:[1.14,1.06,1.0]}},
+ // Deep black that shows its muscles: a soft gleam, and a breath of cool sky light where the coat turns away. Never brown, never grey.
+ black:{coat:{color:[1,1,1],metalness:0,roughness:.41,envMapIntensity:1.15,specularIntensity:.5,specularColor:[.82,.91,1],sheen:.29,sheenRoughness:.42,sheenColor:'#7f90ab',normalScale:.9,look:{painted:true,muscle:0,dust:.04,soft:0,dapple:0,fiber:.42,bounce:[1.14,1.06,1.0]}},
   hair:{color:[.0088,.0092,.0106],roughness:.40,env:.38,specularColor:[.80,.90,1],sun:0},eye:'#543f2c'},
  // Pearl grey: a white coat hands light on from hair to hair, so its shade is warm grey and not blue.
  white:{coat:{color:[1,1,1],metalness:0,roughness:.46,envMapIntensity:.55,specularIntensity:.75,specularColor:[1,.97,.92],sheen:.12,sheenRoughness:.55,sheenColor:'#fff0dc',normalScale:.9,look:{painted:true,muscle:0,dust:.05,soft:0,dapple:0,fiber:.55,bounce:[1.38,1.28,1.16]}},

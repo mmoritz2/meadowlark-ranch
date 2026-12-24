@@ -13,7 +13,7 @@ import {createAkhalWings} from './akhal-wings.js?v=akhal-wings-1';
 import {AKHAL_GAITS,AKHAL_STEPS,akhalClipNames,createAkhalMotion,loadAkhalMoves} from './akhal-motion.js?v=akhal-motion-1';
 export {AKHAL_BODY_ON,AKHAL_BODY_KEYS};
 
-export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='8';
+export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='9';
 /** Bones, by the names the tack and the head camera ask for. */
 const ALIAS={head_019:'DEF-head',jaw_020:'DEF-jaw',upperarm_l_0204:'DEF-humerusL',upperleg_l_0405:'DEF-femurL',ear_01_l_051:'DEF-ear_01L',ear_01_r_055:'DEF-ear_01R'};
 /** Where the seat is and what hangs from it, in metres of the horse in the game (withers 1.59 m). */
@@ -100,7 +100,7 @@ function contactMesh(THREE,inst){
 }
 
 /** A coat like polished metal under hair, not like lacquer: the gleam comes in the colour of the coat. */
-export const AKHAL_COAT={color:[1.55,1.68,1.66],metalness:.40,roughness:.85,envMapIntensity:1.1,specularIntensity:.6,sheen:.30,sheenRoughness:.45,sheenColor:'#ffdca0',normalScale:.85,look:{painted:true,muscle:0,dust:.05,soft:0,dapple:.02,fiber:.32}};
+export const AKHAL_COAT={color:[1.55,1.68,1.66],metalness:.40,roughness:.85,envMapIntensity:1.1,specularIntensity:.6,sheen:.30,sheenRoughness:.45,sheenColor:'#ffdca0',normalScale:.6,look:{painted:true,muscle:0,dust:.05,soft:0,dapple:.02,fiber:.32}};
 function dressMaterials(THREE,inst){
  // Drawn from both sides: where the skin folds in behind the elbow of a leg that is far back, its inside shows.
  const coat=inst.profile.akhalCoat||AKHAL_COAT,swap=new Map(),make=(old,values)=>{const m=new THREE.MeshPhysicalMaterial({name:old.name,color:old.color.clone(),map:old.map,normalMap:old.normalMap,roughnessMap:old.roughnessMap,metalnessMap:old.metalnessMap,roughness:old.roughness,metalness:old.metalness,alphaTest:old.alphaTest,side:old.side});if(old.normalMap)m.normalScale.copy(old.normalScale);const {normalScale,sheenColor,color,look,specularColor,...rest}=values;Object.assign(m,rest);if(color)m.color.setRGB(...color);if(sheenColor)m.sheenColor.set(sheenColor);if(normalScale)m.normalScale.multiplyScalar(normalScale);return m;};

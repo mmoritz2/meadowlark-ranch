@@ -10,7 +10,7 @@ export function createAkhalWings({THREE,inst,at,tone=null,born=false}){
  const scale=inst.scene.scale.y||1,withers=inst.profile.withersM/scale,root=new THREE.Object3D();root.name='spine_04_012';
  inst.scene.updateWorldMatrix(true,true);
  // The wings are set .085 of the withers' height ahead of that joint.
- root.position.set(0,inst.profile.withersM*.9/scale,at/scale-withers*.085);inst.scene.add(root);root.updateWorldMatrix(true,false);inst.boneMap['DEF-spine_03'].attach(root);
+ root.position.set(0,inst.profile.withersM*.9/scale,at/scale-withers*.085);inst.scene.add(root);root.updateWorldMatrix(true,false);inst.boneMap['DEF-spine_02'].attach(root);
  let on=null;
  function set(wanted){
   if(wanted===!!on)return on;

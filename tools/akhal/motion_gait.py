@@ -214,9 +214,9 @@ STAND = (61., 42.5)                                           # neck above level
 LOW = (.60, .09, .02, .15, .14)                               # a neck that reaches for the ground bends all along, most at the withers
 
 
-def neck(p, angle, face, trunk=0., yaw=0., roll=0., low=0.):
+def neck(p, angle, face, trunk=0., yaw=0., roll=0., low=0., share=None):
     """sets the neck `angle` degrees above level and the face `face` degrees ahead of upright, whatever the trunk does"""
-    r = p.r; down = (STAND[0] - (angle - trunk)) / 1.0; out = face - STAND[1] - trunk + down * .985
+    LOW = share or globals()['LOW']; r = p.r; down = (STAND[0] - (angle - trunk)) / 1.0; out = face - STAND[1] - trunk + down * .985
     for (n, w, pivot), v in zip(NECK, LOW):
         a = -down * (w * (1 - low) + v * low); p.bend(n, up=a, left=yaw * w)
         if pivot: k = r.i[n]; R = Rx(-rad(a)); v = np.array([0, *pivot]) - r.p0[k]; p.shift(n, (v - R @ v) * (1 - low))

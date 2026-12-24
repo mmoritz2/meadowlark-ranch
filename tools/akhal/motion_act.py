@@ -24,10 +24,10 @@ class Stand:
 
 class Act:
     """subclassed by filling in the tracks; `legs[f]` = list of Stand and of (second, turns) in order of time"""
-    seconds = 4.; frames = 60; dock = 0.; speed = 0.; calm = .9; swish = None; pivot = (1.16, .17); base = (0, 0)
+    seconds = 4.; frames = 60; dock = 0.; speed = 0.; calm = .9; swish = None; pivot = (1.16, .17); base = (0, 0); share = None
 
     def __init__(self, rig, tail=None, **k):
-        self.r = rig; self.leg = {f: Leg(rig, f) for f in FEET}; none = Track((0, 0)); self.up = self.ahead = self.side = self.pitch = self.roll = self.yaw = self.tuck = self.hip = self.sling = self.long = self.low = self.look = self.tilt = self.breath = none; self.neck = Track((0, 61.)); self.face = Track((0, 42.5)); self.ears = {'L': none, 'R': none}; self.earturn = {'L': none, 'R': none}; self.blade = {}; self.legs = {f: [Stand(-9, 99)] for f in FEET}; self.extra = {}
+        self.r = rig; self.leg = {f: Leg(rig, f) for f in FEET}; none = Track((0, 0)); self.up = self.ahead = self.side = self.pitch = self.roll = self.yaw = self.tuck = self.hip = self.sling = self.long = self.low = self.look = self.tilt = self.breath = self.stoop = self.crest = none; self.neck = Track((0, 61.)); self.face = Track((0, 42.5)); self.ears = {'L': none, 'R': none}; self.earturn = {'L': none, 'R': none}; self.blade = {}; self.legs = {f: [Stand(-9, 99)] for f in FEET}; self.extra = {}
         for a, b in k.items(): setattr(self, a, b)
         self.tail = tail or Tail(rig); self.over = {}; self.make()
 
@@ -58,7 +58,7 @@ class Act:
     def edge(self, f, s, t, d): a = self.ground(f, s, t); b = self.ground(f, s, t + d); return a, (b - a) / d
 
     def trunk(self, t):
-        p = Pose(self.r); a = self.pitch(t); com = np.array([0, *self.pivot]); R = Ry(rad(self.yaw(t))) @ Rz(rad(self.roll(t))) @ Rx(-rad(a)); pel = self.r.i['pelvis']; b = self.tuck(t); p.root = R @ (self.r.p0[pel] - com) + com - self.r.p0[pel] + [self.side(t), self.up(t), self.ahead(t)]; h = self.hip(t); p.own[pel] = R @ Rz(rad(h)) @ Rx(-rad(b)); p.own[self.r.i['spine_01']] = Rx(rad(b * .80)) @ Rz(rad(-h * .75)); p.own[self.r.i['spine_02']] = Rx(rad(b * .10)) @ Rz(rad(-h * .25)); p.own[self.r.i['spine_03']] = Rx(rad(b * .10))
+        p = Pose(self.r); a = self.pitch(t); com = np.array([0, *self.pivot]); R = Ry(rad(self.yaw(t))) @ Rz(rad(self.roll(t))) @ Rx(-rad(a)); pel = self.r.i['pelvis']; b = self.tuck(t); p.root = R @ (self.r.p0[pel] - com) + com - self.r.p0[pel] + [self.side(t), self.up(t), self.ahead(t)]; h = self.hip(t); p.own[pel] = R @ Rz(rad(h)) @ Rx(-rad(b)); p.own[self.r.i['spine_01']] = Rx(rad(b * .80)) @ Rz(rad(-h * .75)); o = self.stoop(t); p.own[self.r.i['spine_02']] = Rx(rad(b * .10 + o * .4)) @ Rz(rad(-h * .25)); p.own[self.r.i['spine_03']] = Rx(rad(b * .10 + o * .6))
         p.shift('belly', (0, -.006 * self.breath(t), 0))
         for f in ('FL', 'FR'):
             a = self.blade[f](t) if f in self.blade else 0.; side = 1 if f[1] == 'L' else -1; k = self.leg[f].k[0]; p.own[k] = ahead(a); p.off[k] = np.array([-side * .00045 * a, -.00175 * a + self.sling(t), -.0016 * a])
@@ -75,7 +75,8 @@ class Act:
         D = ahead(-turned); H = l.place(D, c + [0, 0, half], toe=True); w = np.clip((t - s.a) / max(s.b - s.a, 1e-6), 0, 1); g = np.sin(np.pi * w) ** 1.1 if s.sink else 0.; pastern = s.meet * (1 - ease(w / .3)) + s.sink * g - turned * (.86 if l.fore else .80); turns, lean, over = l.reach(S, H, pastern, s.bend(t) if s.bend else s.buckle * q ** 2 if l.fore else 0.); self.over[f] = max(self.over.get(f, (0, 0)), (round(over * 1000), round(t, 2))); return np.array([*turns, pastern, -turned, lean, 0.])
 
     def at(self, t):
-        p = self.trunk(t); neck(p, self.neck(t), self.face(t), trunk=self.pitch(t), yaw=self.look(t) - self.yaw(t), roll=self.tilt(t), low=self.low(t))
+        p = self.trunk(t); neck(p, self.neck(t), self.face(t), trunk=self.pitch(t) - self.stoop(t), yaw=self.look(t) - self.yaw(t), roll=self.tilt(t), low=self.low(t), share=self.share)
+        if (g := self.crest(t)): p.shift('neck_01', (0, g, -g * .2))
         if (g := self.long(t)):                                # a neck reaching for the grass grows longer
             for n, w in (('neck_01', .30), ('neck_02', .25), ('neck_03', .25), ('neck_04', .20)): b = self.r.i[n]; c = self.r.i[dict(neck_01='neck_02', neck_02='neck_03', neck_03='neck_04', neck_04='neck_05')[n]]; d = self.r.p0[c] - self.r.p0[b]; p.shift(n, d / np.linalg.norm(d) * g * w)
         for s in 'LR': p.bend('ear_01.' + s, up=self.ears[s](t), left=self.earturn[s](t))
@@ -123,12 +124,14 @@ class Jump(Act):
 
 class Graze(Act):
     """he looks at the grass, steps one forefoot ahead, lowers his head, tears and chews, looks up again"""
-    seconds = 7.2; frames = 86; swish = staticmethod(lambda t, b: Rz(rad((1.5 + 1.6 * b) * np.sin(2 * np.pi * (3 * t - .06 * b)) * np.sin(np.pi * t) ** 2)))
+    seconds = 7.2; frames = 86; share = (.46, .16, .09, .15, .14); swish = staticmethod(lambda t, b: Rz(rad((1.5 + 1.6 * b) * np.sin(2 * np.pi * (3 * t - .06 * b)) * np.sin(np.pi * t) ** 2)))
 
     def make(self):
-        T = self.seconds; self.neck = Track((0, 61), (.35, 57), (1.75, -88), (2.3, -101), (3.0, -97), (3.7, -101), (4.5, -98), (5.2, -101), (5.5, -90), (6.75, 58), (T, 61), blur=.12); self.low = Track((0, 0), (.4, 0), (1.5, 1), (5.7, 1), (6.6, 0), (T, 0), blur=.12); self.sling = Track((0, 0), (.6, 0), (1.8, .055), (5.3, .055), (6.8, 0), (T, 0), blur=.15); self.long = Track((0, 0), (.5, 0), (1.9, .10), (5.3, .10), (6.5, 0), (T, 0), blur=.12); self.face = Track((0, 42.5), (.5, 38), (1.75, 24), (2.4, 20), (3.0, 27), (3.7, 19), (4.4, 26), (5.2, 20), (6.6, 40), (T, 42.5), blur=.12)
-        self.pitch = Track((0, 0), (.6, .6), (1.8, -9), (5.3, -9), (6.8, 0), (T, 0), blur=.15); self.up = Track((0, 0), (.6, -.004), (1.8, -.073), (5.3, -.073), (6.9, 0), (T, 0), blur=.15); self.ahead = Track((0, 0), (.6, -.025), (1.8, .035), (5.3, .03), (6.5, -.01), (T, 0), blur=.15); self.side = Track((0, 0), (.5, .025), (1.5, .012), (5.4, .012), (6.0, .025), (T, 0), blur=.12)
+        T = self.seconds; self.neck = Track((0, 61), (.35, 57), (1.75, -102.5), (2.3, -115.5), (3.0, -111.5), (3.7, -115.5), (4.5, -112.5), (5.2, -115.5), (5.5, -104.5), (6.75, 58), (T, 61), blur=.12); self.low = Track((0, 0), (.4, 0), (1.5, 1), (5.7, 1), (6.6, 0), (T, 0), blur=.12); self.sling = Track((0, 0), (.6, 0), (1.8, 0.085), (5.3, 0.085), (6.8, 0), (T, 0), blur=.15); self.long = Track((0, 0), (.5, 0), (1.9, .10), (5.3, .10), (6.5, 0), (T, 0), blur=.12); self.face = Track((0, 42.5), (.5, 38), (1.75, 24), (2.4, 20), (3.0, 27), (3.7, 19), (4.4, 26), (5.2, 20), (6.6, 40), (T, 42.5), blur=.12)
+        self.pitch = Track((0, 0), (.6, .6), (1.8, -2.8), (5.3, -2.8), (6.8, 0), (T, 0), blur=.15); self.up = Track((0, 0), (.6, -.004), (1.8, 0.014), (5.3, 0.014), (6.9, 0), (T, 0), blur=.15); self.ahead = Track((0, 0), (.6, -.025), (1.8, .035), (5.3, .03), (6.5, -.01), (T, 0), blur=.15); self.side = Track((0, 0), (.5, .025), (1.5, .012), (5.4, .012), (6.0, .025), (T, 0), blur=.12)
         self.look = Track((0, 0), (1.8, 0), (2.7, 9), (3.6, 5), (4.6, -7), (5.3, -3), (6.6, 0), (T, 0), blur=.15); self.breath = Track(*[(i * T / 8, (1. if i % 2 else 0)) for i in range(9)], blur=.2); self.ears = {'L': Track((0, 0), (1.6, 14), (2.9, 6), (3.3, 16), (5.2, 10), (6.4, 0), (T, 0)), 'R': Track((0, 0), (1.6, 12), (3.8, 14), (4.1, 4), (5.2, 12), (6.4, 0), (T, 0))}
+        # Back and rib cage bend with the neck: withers and neck make one line, without a hump.
+        self.stoop = Track((0, 0), (.6, -.6), (1.8, 17), (5.3, 17), (6.8, 0), (T, 0), blur=.15); self.crest = Track((0, 0), (.6, 0), (1.8, 0.045), (5.3, 0.045), (6.7, 0), (T, 0), blur=.15)
         d = .17; k = [6, 24, 2, -10, -14]; self.blade = {'FR': Track((0, 0), (.55, -1), (1.15, 4), (5.75, 4), (6.35, -1), (T, 0), blur=.1), 'FL': Track((0, 0), (1.6, -2), (5.3, -2), (6.9, 0), (T, 0), blur=.1)}
         self.legs['FR'] = [Stand(-9, .62, off=.16, most=22), (.84, [6, 28, -10, -44, -56]), Stand(1.24, 5.70, z=.24, off=.16, most=14), (5.94, [6, 28, -12, -44, -56]), Stand(6.4, 99)]
 
