@@ -19,7 +19,6 @@ const ALIAS={head_019:'DEF-head',jaw_020:'DEF-jaw',upperarm_l_0204:'DEF-humerusL
 /** Where the seat is and what hangs from it, in metres of the horse in the game (withers 1.59 m). */
 export const AKHAL_FIT={withersM:1.59,withersZ:.47,seatZ:.115,seatOver:.088,treadDrop:.625,treadAhead:.17,treadOut:.090,treadHalf:.032,bitOut:.012};
 const JUMP=1.1;
-if(AKHAL_BODY_ON)loadAkhalMoves().catch(()=>{});
 const lift=Array.from({length:23},(_,i)=>{const t=i/22*JUMP,u=(t-.24)/(.86-.24);return [t,u>0&&u<1?.78*Math.sin(Math.PI*u)**1.3:0];});
 
 /** The profile of a breed that wears this body; `row` is the breed's own entry in the catalogue. */

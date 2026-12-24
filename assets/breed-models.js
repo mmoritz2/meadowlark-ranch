@@ -1,6 +1,7 @@
 /* Realistic breed variants share the approved native source and movement.
  * Prepared geometry/textures are cached; each actor owns its skeleton and
  * materials. Actor axes: +Z forward, +Y up. */
+import {AKHAL_BODY_ON} from './akhal-switch.js?v=akhal-1';
 import {fillOutTail,fillOutMane} from './horse-hair-volume.js';
 import {applyNativeHorseMaterials,finishNativeHorseSurfaces} from './native-horse-materials.js?v=horse-surface-1';
 import {prepareNativeHorseActionClips} from './native-horse-actions.mjs?v=gestures-ahead-1';
@@ -18,15 +19,15 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   const base=new URL('./models/artist-breeds/',import.meta.url),pending=new Map(),ready=new Map(),files=new Map();
   let manifest=null,revision='';
   const variantFiles=new Map(),coatFiles=new Map(),lookFiles=new Map(),extraRows=new Map(),lookCatalog=nativeLookCatalog(),dragonCatalog=dragonHorseCatalog();let plainBodies=new Map(),looks=null;
-  // The try-out body (?body=akhal); without the switch not even its code is fetched.
-  let akhal=null;const akhalBody=/[?&]body=akhal\b/.test(globalThis.location?.search||'')?import('./akhal-proud.js?v=proud-3').then(m=>akhal=m):null;
+  // The Friesians and the winged horses have a body of their own (akhal-switch.js).
+  let akhal=null;const akhalBody=AKHAL_BODY_ON?import('./akhal-proud.js?v=proud-3').then(m=>akhal=m,e=>console.warn('The new horse body did not come; the old one stays.',e)):null;
   // The two catalogues are read once for the whole visit, so a lost request is repeated here.
   const patientFetch=async(url,options)=>{for(let attempt=1;;attempt++){try{const r=await fetch(url,options);if(r.ok||r.status<500||attempt>=4)return r;}catch(error){if(attempt>=4)throw error;}await new Promise(r=>setTimeout(r,attempt*700));}};
   const rosterCatalog=patientFetch(new URL('./models/native-roster/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Realistic horse catalog HTTP '+r.status);return r.json();});
   const manager=new THREE.LoadingManager();
   manager.setURLModifier(url=>{if(!revision||!url.startsWith(base.href))return url;const u=new URL(url);u.searchParams.set('build',revision);return u.href;});
   const loader=new GLTFLoader(manager);
-  const manifestReady=patientFetch(new URL('manifest.json',base),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(`Artist breed catalog HTTP ${r.status}`);return r.json();}).then(async m=>{const variants=await rosterCatalog;const breeds=nativeRosterProfiles(m,variants,NATIVE_BREED_PROFILES['white-western']);looks=await lookCatalog;plainBodies=nativeLookProfiles(breeds,looks);useDragonHorses(plainBodies.get('black')||breeds.black,await dragonCatalog);m={...m,breeds:{...breeds,...NATIVE_BREED_PROFILES,...dragonProfiles(NATIVE_BREED_PROFILES)}};if(akhalBody){await akhalBody;for(const key of akhal.AKHAL_BODY_KEYS)if(m.breeds[key])m.breeds[key]=akhal.akhalProfile(key,m.breeds[key]);}let hash=2166136261;for(const c of JSON.stringify(m))hash=Math.imul(hash^c.charCodeAt(0),16777619);revision=(hash>>>0).toString(16);manifest=m;for(const key of extraRows.keys())registerProfile(key);return m;});
+  const manifestReady=patientFetch(new URL('manifest.json',base),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(`Artist breed catalog HTTP ${r.status}`);return r.json();}).then(async m=>{const variants=await rosterCatalog;const breeds=nativeRosterProfiles(m,variants,NATIVE_BREED_PROFILES['white-western']);looks=await lookCatalog;plainBodies=nativeLookProfiles(breeds,looks);useDragonHorses(plainBodies.get('black')||breeds.black,await dragonCatalog);m={...m,breeds:{...breeds,...NATIVE_BREED_PROFILES,...dragonProfiles(NATIVE_BREED_PROFILES)}};if(akhalBody){await akhalBody;for(const key of akhal?.AKHAL_BODY_KEYS||[])if(m.breeds[key])m.breeds[key]=akhal.akhalProfile(key,m.breeds[key]);}let hash=2166136261;for(const c of JSON.stringify(m))hash=Math.imul(hash^c.charCodeAt(0),16777619);revision=(hash>>>0).toString(16);manifest=m;for(const key of extraRows.keys())registerProfile(key);return m;});
   manifestReady.catch(()=>{});
   /* Feature aliases borrow a body shape while retaining their own ID, coat,
    * fantasy traits and source attribution. */
