@@ -222,10 +222,12 @@ export function install(G){
  /* what is going on out there: an event, a summoning show, photo mode. When this changes, the ranch is what you want to see. */
  const scene=()=>[...['se-course','freecam','posing','summoning','tack-summoning'].filter(has),G.photoPause&&'pause',G.tackSummon?.ceremony?.active&&'tack',G.worldPkg?.vehicle?.()&&'vehicle',$('sqCine')?.classList.contains('show')&&'story',$('load')&&'load'].filter(Boolean).join();
  const elsewhere=()=>!!scene();
+ /* building goes on out on the ranch, whichever way she came to it: from its own word, the shop's new arrivals or the Journey */
+ const building=t=>t.k==='ranch'||shown($('buildPanel'));
  function leaving(k){
   if(!st.on)return;const p=G.horse.player,h=ridden();trip=NO_SCREEN.has(k)?null:{k,view:st.view,sel:st.list[st.sel]?.id,x:p?.pos.x,z:p?.pos.z,ridden:h&&h.id,t:performance.now(),seen:0,quiet:0,last:null,scene:scene(),said:shown($('dlg'))?$('dlg').innerHTML:null,course:!!G.course?.get?.()};
   if(k==='fitting'||k==='account')try{sessionStorage.setItem('mlrStall','1');}catch(e){}
-  if(trip&&k!=='ranch')cover(true);}                        // building goes on out on the ranch: that stays in sight behind its panel
+  if(trip&&!building(trip))cover(true);}
  function cover(on){document.body.classList.toggle('stall-ground',on);G.stallCover=on?'screens':st.on?'menu':null;}
  function drop(){trip=null;if(!st.on)stage?.stop();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!trip&&!st.on)cover(false);}));G.stallCover=null;}
  const CLOSER=/^(\s*[×✕✖↩‹←x]\s*)$|\b(close|back|done|cancel|not now|leave|exit|ok|okay|later|got it|keep looking)\b/i;
@@ -237,7 +239,7 @@ export function install(G){
  ears=heard;
  setInterval(()=>{if(st.on&&!menu.classList.contains('on')){closed();return;}if(!trip)return;const now=performance.now(),t=trip;
   if(scene()!==t.scene){drop();return;}                      // something has begun out there, whatever else is still open
-  const full=screens();if(full||talk()){t.seen=t.seen||now;t.quiet=0;if(t.k!=='ranch'&&full!==has('stall-ground'))cover(full);return;}
+  const full=screens();if(full||talk()){t.seen=t.seen||now;t.quiet=0;const wall=full&&!building(t);if(wall!==has('stall-ground'))cover(wall);return;}
   if(!t.seen){if(now-t.t>2500)drop();return;}
   t.quiet=t.quiet||now;if(now-t.quiet<110)return;
   const p=G.horse.player,still=(!p||Math.hypot(p.pos.x-t.x,p.pos.z-t.z)<3)&&!!G.course?.get?.()===t.course&&!G.dialogue?.active;
