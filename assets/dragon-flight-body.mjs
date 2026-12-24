@@ -25,8 +25,8 @@ export const AIR_LEGS=Object.freeze({
  swim:{phase:[.10,.54,.32,.76],size:[.35,.46],pace:.31,even:.9},
  // One leg by itself: stretched out, or drawn up.
  reach:{fore:[58,-7,58,40,6],hind:[-8,-58,-32,-70]},draw:{fore:[50,-36,46,-68,-108],hind:[37,-33,44,0]},
- // All four in: in a trick, and what the hind legs do instead in a dive, where they trail long and close together.
- gather:{fore:[[53,-37,54,-66,-112],[48,-41,43,-74,-120]],hind:[[58,-64,73,11],[52,-71,61,-7]]},dive:{hind:[[4,-70,-34,-62],[-2,-74,-41,-69]]},
+ // All four in: in a trick; and in a dive, where the forelegs stay folded, one lower than the other, and the hind legs trail long and close together.
+ gather:{fore:[[53,-37,54,-66,-112],[48,-41,43,-74,-120]],hind:[[58,-64,73,11],[52,-71,61,-7]]},dive:{fore:[[56,-30,62,-50,-96],[45,-44,33,-80,-122]],hind:[[11,-58,-23,-50],[-7,-78,-47,-76]]},
  // Coming down: forelegs reaching for the ground, hocks coming under.
  down:{fore:[[49,-15,28,6,-14],[45,-22,13,-20,-46]],hind:[[38,-24,30,6],[29,-32,14,-4]]},
  // How fast a bone follows (radians a second) and how much it swings past: the lower, the looser.
@@ -54,9 +54,10 @@ export function createAirLegs({random=Math.random}={}){
   next-=dt*(1-work);if(next<0){next=1.3+random()*2.6;let i=Math.floor(random()*4);if(i===last)i=(i+1+Math.floor(random()*3))%4;last=i;const leg=legs[i];leg.ownTo=random()<.55?1:-1;leg.ownT=0;leg.ownS=1.3+random()*1.1;}
   for(let i=0;i<4;i++){const leg=legs[i],{name,right,side,want,a,v}=leg,n=a.length,rest=L.rest[name][right],gather=L.gather[name][right],dive=L.dive[name]?.[right],down=L.down[name][right];
    // The bound goes with the wings, but every leg a little early or late, a little larger or smaller, never the same twice.
-   const loose=Math.sin(time*.83+leg.p),slow=Math.sin(time*.37+leg.q),w=go*(.91+.09*slow);round(L.bound[name],(m.beat||0)+leg.phase+.035*loose,bound);round(L.bound[name],slowly+L.swim.phase[i]+.05*slow,swim);const paddle=(1-clamp(go*1.15))*(1-.5*Math.abs(bank))*(1+.16*loose),other=L.rest[name][1-right],mid=.5*L.swim.even*clamp(paddle);
-   if(leg.ownT<leg.ownS)leg.ownT+=dt;leg.own=calm*(1-.8*work)*soft(leg.ownT/(leg.ownS*.42))*(1-soft((leg.ownT-leg.ownS*.55)/(leg.ownS*.45)));const own=leg.ownTo>0?L.reach[name]:L.draw[name];
-   leg.gather=ease(leg.gather,clamp(m.legs||0),dt,leg.rate);const inner=clamp(bank*side),outer=clamp(-bank*side),g=leg.gather,d=clamp(m.dive||0)*(m.legs?1:0),near=clamp(m.down||0);
+   const loose=Math.sin(time*.83+leg.p),slow=Math.sin(time*.37+leg.q),w=go*(.91+.09*slow);round(L.bound[name],(m.beat||0)+leg.phase+.035*loose,bound);round(L.bound[name],slowly+L.swim.phase[i]+.05*slow,swim);const paddle=(1-clamp(go*1.15))*(1-.18*Math.abs(bank))*(1+.16*loose),other=L.rest[name][1-right],mid=.5*L.swim.even*clamp(paddle);
+   if(leg.ownT<leg.ownS)leg.ownT+=dt;const act=(1-.8*work)*soft(leg.ownT/(leg.ownS*.42))*(1-soft((leg.ownT-leg.ownS*.55)/(leg.ownS*.45)));leg.own=calm*act;const own=leg.ownTo>0?L.reach[name]:L.draw[name];
+   leg.gather=ease(leg.gather,clamp(m.legs||0),dt,leg.rate);const inner=clamp(bank*side)*(1+.30*loose),outer=clamp(-bank*side)*(1-.22*loose+.34*slow),g=leg.gather,   // a long turn is no statue: folding and reaching come and go
+    d=clamp(m.dive||0)*(m.legs?1:0),near=clamp(m.down||0);
    const sway=(1-g)*(1-near)*(1-.6*go);                                          // hanging free, they swing a little with the body
    const stream=g*d*(1-near);                                                    // in the dive the wind plays with them, each in its own time
    for(let k=0;k<n;k++){const deep=(k+1)/n;const hang=rest[k]+(other[k]-rest[k])*mid;let x=hang+(bound[k]-hang)*w+(swim[k]-hang)*paddle*L.swim.size[leg.kind];
@@ -64,7 +65,7 @@ export function createAirLegs({random=Math.random}={}){
     x+=(own[k]-x)*leg.own*.72;
     if(leg.kind===FORE){x+=(L.draw.fore[k]-x)*inner*.62+(L.reach.fore[k]-x)*outer*.55;}else x+=(L.draw.hind[k]-x)*inner*.30+(L.reach.hind[k]-x)*outer*.35;
     if(g>0){const to=dive?gather[k]+(dive[k]-gather[k])*d:gather[k];x+=(to-x)*g;}
-    if(stream>0)x+=stream*(.35+.65*deep)*(5.5*Math.sin(time*2.3+leg.p-k*.5)+3.5*Math.sin(time*1.05+leg.q-k*.35));
+    if(stream>0){x+=(own[k]-x)*stream*act*.32;x+=stream*(.42+.58*deep)*(8.5*Math.sin(time*2.3+leg.p-k*.5)+8*Math.sin(time*1.05+leg.q-k*.35));}
     // Wings that take the air hold the body back: the legs swing on, forward and down.
     x+=clamp(m.pull||0)*(1-near)*(leg.kind===FORE?[3,8,16,30,20][k]:[13,15,12,16][k])*(1-.4*g);
     x+=(down[k]-x)*near;x-=clamp(m.heave||0,-1.5,1.5)*deep*3.2;want[k]=x;}
@@ -102,15 +103,15 @@ export function createFlightBody(THREE,{root,stand,random=Math.random}={}){
  const chains=[];let whole=true;
  for(const [kind,right] of LEGS){const names=JOINTS[kind===FORE?'fore':'hind'],side=right?'r':'l',b=names.map(n=>named(n,side));if(b.some(x=>!x)){whole=false;break;}
   const p=b.map(P),n=b.length-1,at=Array.from({length:n},(_,i)=>Math.atan2(p[i+1].z-p[i].z,-(p[i+1].y-p[i].y))/RAD);chains.push({at,n,rows:b.map(bone=>layer(bone,{home:bone.quaternion.clone()}))});}
- const hips=named('pelvis'),loin=named('spine_01'),neck=[['neck_01',.34],['neck_02',.33],['neck_03',.33],['head',-.62]].map(([n,k])=>[named(n),k]).filter(q=>q[0]);
- const pelvis=hips&&loin?[layer(hips,{}),layer(loin,{})]:null,stretch=neck.map(([b,k])=>layer(b,{k}));
+ const hips=named('pelvis'),loin=named('spine_01'),neck=[['neck_01',.34,.12],['neck_02',.33,.03],['neck_03',.33,-.21],['head',-.62,-1]].map(([n,k,d])=>[named(n),k,d]).filter(q=>q[0]);
+ const pelvis=hips&&loin?[layer(hips,{}),layer(loin,{})]:null,stretch=neck.map(([b,k,d])=>layer(b,{k,d}));
  // The tail streams: raised at the root, and every joint further out hangs a little more behind.
  const tail=[['tail_01',.34,.20,.02],['tail_02',.30,.22,.05],['tail_03',.24,.20,.13],['tail_04',.06,.08,.24],['tail_05',.03,0,.30],['dyn_tail_06',0,0,.26]].map(([n,lift,r,t],i)=>{const b=named(n);return b&&layer(b,{lift,r,t,i});}).filter(Boolean);
  for(const [b,q] of kept)b.quaternion.copy(q);root.updateWorldMatrix(true,true);if(!whole)return null;
  const legs=createAirLegs({random}),late={roll:createLateTail(),spin:createLateTail(),flip:createLateTail()},q=new THREE.Quaternion(),to=new THREE.Quaternion();let loins=0,reach=0,turned=0,kind=null,quiet=true;
  const swing=(e,ax,angle)=>{if(angle)to.premultiply(q.setFromAxisAngle(ax,angle));};
  return {count:list.length,legs,late,
-  /** w: 0..1 off the ground; m: see createAirLegs, and trick: its kind, angle: how far it has turned (radians, with its direction). */
+  /** w: 0..1 off the ground; m: see createAirLegs, and tuck: how far the wings are drawn in, trick: its kind, angle: how far it has turned (radians, with its direction). */
   update(dt,w,time,m){
    for(const e of list){const now=e.bone.quaternion;if(e.on&&now.equals(e.set))now.copy(e.was);else e.was.copy(now);e.on=false;}
    if(w<=.001){if(!quiet){legs.reset();for(const l of Object.values(late))l.reset();loins=reach=0;kind=null;quiet=true;}return;}quiet=false;
@@ -121,13 +122,14 @@ export function createFlightBody(THREE,{root,stand,random=Math.random}={}){
    // Loins and croup come under when the legs gather and stretch when they push off; the ribs with wings and rider stay.
    const push=Math.cos(((m.beat||0)-.02)*TAU);loins=ease(loins,2.6*legs.go*push+5.5*(m.legs||0)*(1-.6*(m.dive||0))+3*(m.pull||0),dt,9);
    if(pelvis){to.copy(pelvis[0].bone.quaternion);swing(pelvis[0],pelvis[0].side,-loins*RAD);lay(pelvis[0]);to.copy(pelvis[1].bone.quaternion);swing(pelvis[1],pelvis[1].side,loins*RAD);lay(pelvis[1]);}
-   // In a dive the neck reaches far out ahead and down, in a trick only a little.
-   reach=ease(reach,26*(m.dive||0)+9*(m.trick?m.legs||0:0),dt,6);if(reach>.02)for(const e of stretch){to.copy(e.bone.quaternion);swing(e,e.side,reach*e.k*RAD);lay(e);}
+   // In a dive the neck reaches far out ahead and down and the nose points the way (d), in a trick only a little.
+   reach=ease(reach,26*(m.dive||0)+9*(m.trick?m.legs||0:0),dt,6);const seek=m.dive||0;if(reach>.02)for(const e of stretch){to.copy(e.bone.quaternion);swing(e,e.side,(reach+seek*(2.6*Math.sin(time*.93)+1.4*Math.sin(time*2.1)))*(e.k+seek*e.d)*RAD);if(seek)swing(e,e.up,seek*3.4*Math.sin(time*.67+.8)*Math.abs(e.k)*RAD);lay(e);}
    if(m.trick!==kind){kind=m.trick||null;turned=m.angle||0;}const rate=kind&&dt>0?((m.angle||0)-turned)/dt:0;turned=m.angle||0;
    for(const k in late)late[k].step(dt,(k===kind?rate:0)+(k==='spin'?(m.turn||0)*1.5:0));
+   const held=1-.66*soft((m.tuck||0)/.7),sweep=.052*(m.dive||0);                    // between drawn-in wings it stays near the middle and swings out as they open; in a long dive it sweeps slowly
    const hang=.62;                                                              // how much the tail is bent out of a straight line: that bend lags behind a roll
    for(const e of tail){const of=k=>late[k].root*e.r+late[k].tip*e.t,roll=late.roll.root*(1-e.i/5)+late.roll.tip*e.i/5,part=e.r+e.t;to.copy(e.bone.quaternion);
     swing(e,e.side,e.lift*(1-.35*(m.dive||0))+.07*(1-.1*e.i)*Math.sin(time*1.7+e.i*2.6)+(e.i<3?.05*(m.swing||0):0)-of('flip')+hang*part*(1-Math.cos(roll)));
-    swing(e,e.up,.045*Math.sin(time*1.13+e.i*.9)-of('spin')-hang*part*Math.sin(roll));lay(e);}
+    swing(e,e.up,.045*Math.sin(time*1.13+e.i*.9)+sweep*Math.sin(time*1.55-e.i*.55)-held*(of('spin')+hang*part*Math.sin(roll)));lay(e);}
   }};
 }

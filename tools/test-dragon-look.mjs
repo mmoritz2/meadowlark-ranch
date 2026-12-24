@@ -7,11 +7,11 @@ import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
-import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,applyDragonHorseLook,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-8';
-import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-horse-8';
-import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-8';
-import {TEAR,TEAR_PANELS,TEAR_ROWS,TEAR_SLOTS,WING_TEARS,nearTear,tearFrame,tearParts,wingTears} from '../assets/wing-tears.js?v=dragon-horse-8';
-import {AIR_LEGS,createAirLegs,createFlightBody,createLateTail} from '../assets/dragon-flight-body.mjs?v=air-tricks-1';
+import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,applyDragonHorseLook,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-9';
+import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-horse-9';
+import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-9';
+import {TEAR,TEAR_PANELS,TEAR_ROWS,TEAR_SLOTS,WING_TEARS,nearTear,tearFrame,tearParts,wingTears} from '../assets/wing-tears.js?v=dragon-horse-9';
+import {AIR_LEGS,createAirLegs,createFlightBody,createLateTail} from '../assets/dragon-flight-body.mjs?v=air-tricks-2';
 import {DRAGON_VARIANTS,dragonProfiles} from '../assets/dragon-roster.js';
 import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-horse-8';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),ASSETS=path.join(ROOT,'assets'),read=f=>fs.readFileSync(path.join(ASSETS,f)),look=JSON.parse(read('models/dragon-look/manifest.json')),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -106,6 +106,8 @@ test('legs in the air: within the joints of a horse, never in step with the neig
  for(let i=0;i<4;i++){assert.ok(climb.size[i]>28,'it works in the climb '+climb.size);assert.ok(climb.size[i]>cruise.size[i]*1.15,'more than in level flight');assert.ok(glide.size[i]>9&&cruise.size[i]>9,'it swims on in the glide '+glide.size.map(Math.round));}
  run(1,{});run(.7,{legs:1});for(const l of L.legs)assert.ok(l.kind?l.a[1]<-25&&l.a[2]>15:l.a[2]>20&&l.a[3]<-40,l.name+' gathered '+l.a.map(Math.round));
  run(1.5,{turn:1});assert.ok(L.legs[0].a[3]<L.legs[1].a[3]-15,'the inner foreleg folds, the outer one reaches '+L.legs[0].a.map(Math.round)+' / '+L.legs[1].a.map(Math.round));
+ // A long turn and a long dive are no still pictures: every leg goes on moving in them.
+ for(const [name,set,least] of [['turn to the left',{turn:1},9],['turn to the right',{turn:-1},9],['dive',{legs:.72,dive:1},8]]){const q=swing(set);for(let i=0;i<4;i++)assert.ok(q.size[i]>least,name+', leg '+i+' '+q.size.map(Math.round));}
  const t=createLateTail();for(let i=0;i<72;i++)t.step(1/60,5.2);const behind=t.tip;for(let i=0;i<240;i++)t.step(1/60,0);assert.ok(behind>.1&&behind<2.7&&Math.abs(t.tip)<.02,'late, then calm '+behind+' '+t.tip);
 });
 
@@ -116,6 +118,9 @@ test('the pose of the flight is laid over a clip and taken off again to the last
  const stand={tracks:bones.map(b=>({name:b.name+'.quaternion',values:b.quaternion.toArray()}))},body=createFlightBody(THREE,{root,stand,random:()=>.4});assert.ok(body.count>=28);
  bones.forEach((b,i)=>b.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0),.01*i));const clip=bones.map(b=>b.quaternion.toArray()),m={beat:.2,stroke:1,work:1,turn:.4,legs:.5,dive:.2,pull:.3,down:0,heave:.2,swing:.3,trick:'roll',angle:1};
  for(let i=0;i<90;i++){m.angle+=.05;m.beat=(m.beat+.01)%1;body.update(1/60,1,i/60,m);}assert.ok(bones.some((b,i)=>Math.abs(b.quaternion.x-clip[i][0])>.05));body.update(1/60,0,2,m);assert.deepEqual(bones.map(b=>b.quaternion.toArray()),clip);
+ // Between drawn-in wings the tail stays near the middle, however fast it spins; with open wings it swings out.
+ const side=tuck=>{const f=createFlightBody(THREE,{root,stand,random:()=>.4}),n={...m,trick:'spin',angle:0,tuck,legs:1,dive:0,turn:0},end=bones.find(b=>b.name.startsWith('dyn_tail_06')),v=new THREE.Vector3();let far=0;for(let i=0;i<40;i++){n.angle+=.14;f.update(1/60,1,i/60,n);root.updateMatrixWorld(true);far=Math.max(far,Math.abs(end.getWorldPosition(v).x));}f.update(1/60,0,2,n);return far;},shut=side(1),out=side(0);
+ assert.ok(shut<out*.5,'tail '+shut.toFixed(2)+' m to the side between shut wings, '+out.toFixed(2)+' m with open ones');
  assert.equal(createFlightBody(THREE,{root:new THREE.Group(),stand}),null,'a body without these joints is left alone');
 });
 
