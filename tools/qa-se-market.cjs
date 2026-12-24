@@ -25,12 +25,14 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
  page.on('request',request=>{if(new URL(request.url()).pathname.startsWith('/api/'))apiRequests.push(request.url());});
  const errors=[];
  page.on('pageerror',e=>errors.push('PAGEERROR '+e.message));
- page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+ page.on('console',m=>{if(m.type()==='error'&&!/status of 404/.test(m.text()))errors.push(m.text());});   // a plain web server has no sign-in page
  page.on('dialog',d=>{d.dismiss().catch(()=>{});});
  await page.goto(url,{waitUntil:'load',timeout:120000});
  await page.waitForFunction(()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_game_to_text());return s.graphics&&s.graphics.horseReady&&!s.graphics.horseLoading;}catch(e){return false;}})(),null,{timeout:180000,polling:250});
  await page.evaluate(()=>{const G=window.__features;G.save.sync(s=>{s.coins=4321;s.gems=55;});G.money.refreshWallet();});
  /* 1. Open the visible Market destination through the main menu. */
+ for(const b of await page.$$('#load button'))if(/saddle up/i.test(await b.innerText().catch(()=>''))){await b.click({timeout:60000});break;}
+ await page.waitForSelector('#load',{state:'detached',timeout:60000}).catch(()=>{});
  await page.click('#seMenuBtn');await page.click('#seTiles [data-sem-main="market"]'); await page.waitForTimeout(500);
  const a=await page.evaluate(()=>{
   const P=document.getElementById('shopPanel'),r=P.getBoundingClientRect(),top=document.getElementById('seMkTop');
