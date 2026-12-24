@@ -21,7 +21,7 @@ export function hollowpeakSourceDecisionWorld(W){const proxy=Object.create(W);pr
 export function prepareHollowpeakDecisionTree(t,W){
  const queries=W.fallsLandscape?.ownedQueries;if(!queries){if(W.hollowpeakDecisionHeightAt)throw Error('Owned queries must precede every original tree construction');return false;}
  if(t.hollowpeakActualNominalMatrix)throw Error('Duplicate tree preparation');
- const plan=planHollowpeakSourceFoot({id:'tree:'+t.x+','+t.z,parts:t.source.parts,matrix:t.matrix,queries,role:'tree',sourceKey:t.source.key});
+ const plan=planHollowpeakSourceFoot({id:'tree:'+t.x+','+t.z,parts:t.source.parts,matrix:t.matrix,queries,role:'tree',sourceKey:t.source.key,onlyAffected:true});
  if(!plan.affected)return false;
  t.hollowpeakActualNominalMatrix=Array.from(t.matrix.elements);
  t.hollowpeakActualNominalMatrix[13]=queries.ownedSupportHeightAt(t.x,t.z)-t.source.bounds.min.y*t.matrix.elements[5]-.07;

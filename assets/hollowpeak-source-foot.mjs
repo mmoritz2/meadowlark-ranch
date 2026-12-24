@@ -71,7 +71,7 @@ function measure(polys,field,geometry,supportAt){
  if(!samples)throw Error('No canonical intersection for actual resident source foot');
  return{minimum,maximum,maximumGrade,samples,canonicalPieces,shoreIntersection,foreignSupport};
 }
-export function planHollowpeakSourceFoot({id,parts,matrix,queries,supportAt=null,role='tree',sourceKey=null}){
+export function planHollowpeakSourceFoot({id,parts,matrix,queries,supportAt=null,role='tree',sourceKey=null,onlyAffected=false}){
  const e=Array.from(matrix?.elements??matrix??[]);if(e.length!==16||!e.every(finite)||e[3]!==0||e[7]!==0||e[11]!==0||e[15]!==1)throw Error('Finite affine source owner matrix required');
  if(!Array.isArray(parts)||!queries?.affectsFootprint||!queries.ecologyAt)throw Error('Actual source parts and final owned ecology queries required');
  const field=typeof queries.heightAt==='function'?queries:queries.design;if(typeof field?.heightAt!=='function'||typeof field.derivativesAt!=='function')throw Error('Actual canonical field handle required');
@@ -100,6 +100,7 @@ export function planHollowpeakSourceFoot({id,parts,matrix,queries,supportAt=null
  if(!foot.length)throw Error('Actual indexed source low band is empty');
  Object.assign(base,{footBounds:b,sourceFootPolygons:foot.length,sourceFootVertices:originalBandVertices,sourceWoodHeightM:high-low});
  if(!queries.affectsFootprint(b,0))return{...base,affected:false,action:'keep',reason:'outside complete actual indexed low wood foot'};
+ if(onlyAffected)return{...base,affected:true,action:null,reason:'standing on owned ground, not measured'}; // the asker measures it later, at its final place
  const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,r=Math.hypot(b.x1-b.x0,b.z1-b.z0)/2,ecology=queries.ecologyAt(x,z,{pad:r+POLICY.wetMarginM,footprint:b,probe:0,gradeLimit:POLICY.maximumGrade});
  const retire=(reason,extra={})=>({...base,affected:true,action:'retire',reason,ecology,...extra});
  if(ecology.wet||ecology.fall)return retire(ecology.wet?'actual wet footprint intersects conservative source foot':'actual fall envelope intersects conservative source foot');

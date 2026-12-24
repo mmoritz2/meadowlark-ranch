@@ -60,7 +60,9 @@ test('mountain trees: the same plan for upright, stretched and leaning trees on 
   return [{geo:trunk,mat:{name:'bark'}},{geo:k===1?new THREE.BoxGeometry(1.6,.3,.3).toNonIndexed():new THREE.BoxGeometry(1.6,.3,.3),mat:{name:'roots'}},{geo:new THREE.SphereGeometry(2).translate(0,6,0),mat:{name:'leaves'}}];});
  const actions={};for(let k=0;k<260;k++){const x=-300+rnd()*290,z=-430+rnd()*230,q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),rnd()*6.28);if(rnd()<.1)q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),.2));
   const c=.7+rnd()*.8,w=rnd()<.5?1:1+rnd()*.3,ground=rt.queries.ownedSupportHeightAt(x,z),matrix=new THREE.Matrix4().compose(new THREE.Vector3(x,ground-.07-(rnd()-.5)*.6,z),q,new THREE.Vector3(c*w,c,c*w)),parts=sources[k%3],args=()=>({id:'t'+k,parts,matrix,queries:rt.queries,sourceKey:'s'+k%3}),lift=rnd()-.5;
-  const [a,b]=[footOld,footNew].map(m=>{try{return k%4?m.planHollowpeakSourceFoot(args()):m.planHollowpeakRebasedSourceFoot(args(),ground+lift);}catch(e){return {thrown:e.message};}});assert.deepEqual(b,a);const n=a.thrown?'thrown':a.affected?a.action:'outside';actions[n]=(actions[n]||0)+1;}
+  const [a,b]=[footOld,footNew].map(m=>{try{return k%4?m.planHollowpeakSourceFoot(args()):m.planHollowpeakRebasedSourceFoot(args(),ground+lift);}catch(e){return {thrown:e.message};}});assert.deepEqual(b,a);const n=a.thrown?'thrown':a.affected?a.action:'outside';actions[n]=(actions[n]||0)+1;
+  // The first pass over the trees asks only whether one stands on mountain ground; it does not measure the foot for that.
+  if(!a.thrown)assert.equal(footNew.planHollowpeakSourceFoot({...args(),onlyAffected:true}).affected,footOld.planHollowpeakSourceFoot(args()).affected);}
  assert.ok(actions.keep&&actions.retire&&actions.fit&&actions.outside,'the comparison met every kind of plan: '+JSON.stringify(actions));
 });
 
@@ -86,4 +88,9 @@ test('far tree cards: a copy of the card material is what clone() gave, without 
   assert.equal(base.userData,notes);assert.deepEqual(Object.keys(mat.userData),['depth','wind']);assert.equal(mat.userData.depth,notes.depth);assert.equal(mat.userData.wind,notes.wind);assert.notEqual(mat.userData,notes);
   const old=base.clone();assert.ok(read>0,'clone() itself still does');for(const k of Object.keys(old))if(!['uuid','userData'].includes(k)&&typeof old[k]!=='function')assert.deepEqual(mat[k],old[k],f+' '+k);
  }
+});
+
+test('mountain trees: the first pass leaves every tree where it stood before',async()=>{
+ const text=readFileSync(new URL('../assets/hollowpeak-tree-cohort.mjs',import.meta.url),'utf8');assert.equal(text.match(/onlyAffected:true/g).length,1);const body=text.slice(text.indexOf('export function prepareHollowpeakDecisionTree'),text.indexOf('function ownedRefs('));
+ assert.deepEqual([...new Set(body.match(/\bplan\.\w+/g))],['plan.affected'],'whoever needs more of the plan there has to have it measured again');
 });

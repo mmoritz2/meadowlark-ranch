@@ -1,4 +1,4 @@
-import {hollowpeakSourceDecisionGround} from '../hollowpeak-tree-cohort.mjs?v=character-foundation99-20261021';
+import {hollowpeakSourceDecisionGround} from '../hollowpeak-tree-cohort.mjs?v=start-work-2';
 import {installCoursedFieldWalls} from '../coursed-field-wall.mjs?v=coursed-field-wall-4';
 import {createPathStoneRenderView} from '../path-stone-render-view.mjs?v=path-stone-render-view-1';
 /* Feature package 'world-paths' — the ground between places.
