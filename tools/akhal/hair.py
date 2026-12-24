@@ -139,7 +139,7 @@ def ridge(o, skin, crest, bones, r, main=1, locks=84):
 def forelock(o, skin, bones, frame, r, locks=46, long=.40):
     """from between the ears down the forehead, parted a little, never over an eye"""
     poll, ahead, up, left, eyes = frame; n = locks; over = (np.arange(n) * .6180339887 + .2) % 1; u0 = r.permutation(2 * even(n, r) - 1); q = poll + ahead * (.022 - .040 * over)[:, None] + left * (u0 * .026)[:, None] + up * .03; b, nn, _ = skin.at(q); root = b - nn * .006
-    bunch = np.array([-.85, -.45, -.08, .30, .72]); near = np.abs(u0[:, None] - bunch).argmin(1); length = long * np.array([.70, .95, 1.05, .98, .72])[near] * r.uniform(.72, 1.06, n) * (.8 + .2 * over); rows = 13; first = ahead * 1.0 + up * (.02 * over)[:, None] + left * (u0 * .30)[:, None]; g = .003 + over * .012
+    bunch = np.array([-.85, -.45, -.08, .30, .72]); near = np.abs(u0[:, None] - bunch).argmin(1); length = long * np.array([.70, .95, 1.05, .98, .72])[near] * r.uniform(.72, 1.06, n) * (.8 + .2 * over); rows = 13; first = ahead * 1.0 + up * (.02 * over)[:, None] + left * (u0 * .30)[:, None]; g = .004 + over * .020
     room = r.uniform(.8, 1.2, n)
     def guide(p, k):
         a = (p - poll) @ ahead; x = (p - poll) @ left; most = np.interp(a, [.02, .07, .12, .2], [.030, .040, .070, .080]) * room; return p + left * (most * np.tanh(x / most) - x)[:, None]

@@ -88,7 +88,7 @@ export function dressAkhalBody({THREE,inst}){
  const finish=FINISH[proud.coat],coat=inst.skin.material;coat.map=painted.get(proud.coat);coat.specularColor.setRGB(...finish.coat.specularColor);coat.anisotropy=.35;coat.needsUpdate=true;
  let hair=null,eyes=null;inst.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='ProudHair')hair=o;if(o.name==='AkhalEyes')eyes=o;});if(eyes)eyes.material.color.set(finish.eye);
  const old=hair.material,h=finish.hair,m=new THREE.MeshPhysicalMaterial({name:'ProudHair',map:old.map,alphaTest:.18,alphaToCoverage:true,side:THREE.DoubleSide,roughness:h.roughness,metalness:0,specularIntensity:.62,envMapIntensity:h.env,anisotropy:.82});
- m.color.setRGB(...h.color);m.specularColor.setRGB(...h.specularColor);m.map.anisotropy=4;hair.material=m;const i=inst.materials.indexOf(old);if(i>=0)inst.materials[i]=m;else inst.materials.push(m);old.dispose();
+ m.color.setRGB(...h.color);m.specularColor.setRGB(...h.specularColor);if(m.map)m.map.anisotropy=4;hair.material=m;const i=inst.materials.indexOf(old);if(i>=0)inst.materials[i]=m;else inst.materials.push(m);old.dispose();
  inst.scene.updateMatrixWorld(true);applyHorseHairSurface({THREE,material:m,mesh:hair,body:inst.skin,frame:inst.scene,eyes:[],pale:h.pale||null});swing(THREE,inst,hair,m);
  // The levels share every attribute, also those that the hair shading has added.
  const near=hair.geometry;for(const g of near.userData.proudLevels||[])if(g!==near)for(const [name,a]of Object.entries(near.attributes))g.setAttribute(name,a);
