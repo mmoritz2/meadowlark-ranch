@@ -3704,7 +3704,9 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
  nearGrass={near,flow,fern,reed,rock,lupin,meadowDistance,swardSource,invalidate:()=>{cx0=cz0=1e9;meadowDistance.invalidate();},
   // Plants the cells that match again, the furthest last, a few in every frame.
   replant:test=>{const waiting=new Set(growing.map(c=>c[0]+','+c[1]));for(let j=0;j<NG_W;j++)for(let i=0;i<NG_W;i++){const ci=cx0+i,cj=cz0+j;if(!waiting.has(ci+','+cj)&&test((ci+.5)*NG_CELL,(cj+.5)*NG_CELL))growing.unshift([ci,cj]);}meadowDistance.replant(test);},
-  tick:(t,px,pz)=>{grassStarted=performance.now();meadowDistance.tick(t,px,pz);nearU.uTime.value=t;nearU.uPlayer.value.set(px,0,pz);update(px,pz);grassSpent=performance.now()-grassStarted;},
+  // Behind the loading picture every new thing on the ground has it planted again (chalk, ferry, pasture, fields, arch);
+  // only the last planting is ever seen, so the first tick of the finished ranch does it once for all of them.
+  tick:(t,px,pz)=>{if(!hollowpeakStartupReady)return;grassStarted=performance.now();meadowDistance.tick(t,px,pz);nearU.uTime.value=t;nearU.uPlayer.value.set(px,0,pz);update(px,pz);grassSpent=performance.now()-grassStarted;},
   setVR:on=>{grassVR=on;meadowDistance.mesh.visible=!on;near.count=on?Math.floor(grassDrawCount*.5):grassDrawCount;}};
  update(0,0);
  const flowerGeo=new THREE.IcosahedronGeometry(0.025,1);
@@ -14688,7 +14690,7 @@ function tickWorld(stepSeconds){
   toast('🎁 Mystery package opened — '+pmsg+' (+30 pass pts)');
  }
  if(windShader)windShader.uniforms.uTime.value=t;
- if(nearGrass&&hollowpeakStartupReady)nearGrass.tick(t,player.pos.x,player.pos.z);   // before that every new thing on the ground would have it planted again
+ if(nearGrass)nearGrass.tick(t,player.pos.x,player.pos.z);
  for(const tw of treeWinds)tw.uniforms.uTime.value=t;
  for(const r of ripples)r.m.rotation.z+=dt*0.13*r.dir;
  if(waterMat?.userData.waterTime)waterMat.userData.waterTime.value=t;

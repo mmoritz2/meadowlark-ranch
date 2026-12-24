@@ -57,3 +57,11 @@ test('trees, tracks and grazing draw the ground mask once while the picture hide
  let up=true;const m=run({document:{getElementById:id=>id==='load'&&up?{id}:null}});for(let i=0;i<7;i++)m.maskChanged();assert.equal(m.drawn(),0);m.show();m.show();assert.equal(m.drawn(),1);up=false;m.maskChanged();assert.equal(m.drawn(),2);
  const none=run({});none.maskChanged();assert.equal(none.drawn(),1);
 });
+test('the grass around the rider is planted once for the whole start, and at every step in the ride',()=>{
+ // Chalk, ferry, pasture and fields each have the grass planted again as they arrive; four of five plantings were never seen.
+ const line=game.split('\n').filter(l=>/^\s*tick:\(t,px,pz\)=>\{/.test(l));assert.equal(line.length,1);
+ const run=new Function('let hollowpeakStartupReady=false,grassStarted=0,grassSpent=0;const calls=[],meadowDistance={tick:()=>calls.push("middle")},nearU={uTime:{},uPlayer:{value:{set(){}}}},update=(x,z)=>calls.push("near "+x+" "+z);const cover={'+line[0]+'};return {cover,calls,finished(){hollowpeakStartupReady=true;}};')();
+ for(let i=0;i<4;i++)run.cover.tick(0,5,6);assert.deepEqual(run.calls,[],'nothing while the ranch is built');run.finished();run.cover.tick(1,5,6);assert.deepEqual(run.calls,['middle','near 5 6']);run.cover.tick(2,7,6);assert.equal(run.calls.length,4);
+ // Leaving a planting out is only right because each of them first says that the old one is no longer good.
+ for(const f of ['assets/chalk-cover-refresh.mjs','assets/ferry-bank-approach.mjs','assets/pastoral-cover-refresh.mjs']){const s=read(f);assert.equal((s.match(/\?\.tick\?\.\(0,p(?:layer)?\.x,p(?:layer)?\.z\)/g)||[]).length,1,f);assert.match(s,/(cover|W\.nearGroundCover)\?\.invalidate\?\.\(\);\1\?\.tick\?\.\(0/,f);}
+});

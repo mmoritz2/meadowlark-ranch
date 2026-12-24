@@ -77,3 +77,13 @@ test('cloning a material whose notes hold a texture does not write the picture o
  const copy=m.clone().userData.map;assert.equal(copy.image,map.source.uuid);assert.equal(copy.uuid,map.uuid);
  const meta={textures:{},images:{},materials:{},shapes:{},geometries:{}};assert.equal(map.toJSON(meta).image,map.source.uuid);assert.ok(meta.images[map.source.uuid].url,'a whole scene is still written with its pictures');assert.ok(read>0);
 });
+
+test('far tree cards: a copy of the card material is what clone() gave, without writing its pictures out',()=>{
+ for(const f of ['assets/world-photoscans.js','assets/young-outer-woodland.mjs']){
+  const text=readFileSync(new URL('../'+f,import.meta.url),'utf8'),code=text.match(/const base=source\.card\.mat,[^\n]*?mat\.userData=\{\.\.\.\w+(?:\.userData)?\};/g);assert.equal(code?.length,1,f);
+  let read=0;const picture={width:2,height:2,get data(){read++;return new Uint8Array(16);}},make=()=>{const m=new THREE.MeshStandardMaterial({name:'card',color:0x829155,roughness:.7,alphaTest:.4,side:THREE.DoubleSide,map:new THREE.Texture(picture)});m.userData={depth:new THREE.MeshDepthMaterial({map:new THREE.Texture(picture)}),wind:{value:2}};return m;};
+  const base=make(),notes=base.userData,mat=new Function('source',code[0]+'return mat;')({card:{mat:base}});assert.equal(read,0,f);
+  assert.equal(base.userData,notes);assert.deepEqual(Object.keys(mat.userData),['depth','wind']);assert.equal(mat.userData.depth,notes.depth);assert.equal(mat.userData.wind,notes.wind);assert.notEqual(mat.userData,notes);
+  const old=base.clone();assert.ok(read>0,'clone() itself still does');for(const k of Object.keys(old))if(!['uuid','userData'].includes(k)&&typeof old[k]!=='function')assert.deepEqual(mat[k],old[k],f+' '+k);
+ }
+});

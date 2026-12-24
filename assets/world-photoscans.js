@@ -12,7 +12,7 @@ import {retireHiddenHollowpeakSeed} from './hollowpeak-mown-seeds.mjs?v=hollowpe
 import {NORTH_VALLEY_WOODLAND_PROFILE,NORTH_VALLEY_WOODLAND_GROUPS,NORTH_VALLEY_WOODLAND_MAX,northValleyWoodlandCandidates,northValleyWoodlandPlants} from './north-valley-woodland.mjs?v=north-valley-1';
 import {COMMONS_STANDARDS_PROFILE,COMMONS_STANDARDS_LIMIT,commonsStandardCandidates,commonsTreeCell,withCommonsStandardResources} from './commons-standard-trees.mjs?v=commons-standard-trees-1';
 import {installOuterSunShadows} from './outer-sun-shadows.mjs?v=outer-sun-shadow-4';
-import {installYoungOuterWoodland} from './young-outer-woodland.mjs?v=young-outer-woodland-3';
+import {installYoungOuterWoodland} from './young-outer-woodland.mjs?v=young-outer-woodland-4';
 import {installOuterCanopyShade} from './outer-canopy-shade.mjs?v=outer-canopy-shelter-1';
 import {installOuterRockClusters} from './outer-rock-clusters.mjs?v=outer-rock-clusters-3';
 import {applyIslandLeafSurfaces} from './island-leaf-surfaces.mjs?v=island-leaf-surfaces-1';
@@ -609,7 +609,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       }
       const meshes=[];for(const {source,matrices} of groves.values()){
         if(!cards.has(source.key)){
-          const base=source.card.mat,mat=base.clone();mat.userData={...base.userData};
+          const base=source.card.mat,own=base.userData;base.userData={};const mat=base.clone();base.userData=own;mat.userData={...own}; // clone() would write every picture in userData out as text first (a third of a second)
           mat.onBeforeCompile=(shader,renderer)=>{base.onBeforeCompile(shader,renderer);patchOuterFog(shader);};
           mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-outer-haze';
           cards.set(source.key,{...source.card,mat});
