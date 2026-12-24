@@ -2,7 +2,7 @@
  * back, stroking, breathing. One key (E) and one big button do it all; A and D, a stick, a mouse or a thumb do the
  * rest. The body is posed over the rider's own clips, bone by bone, after on-foot or the saddle has posed her. */
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ease=(v,to,k,dt)=>v+(to-v)*(1-Math.exp(-k*dt));
-export const WISHES=Object.freeze(['arms','sit','kneel','lie','reach','up','handUp','drink','pull','shelter','touch']);
+export const WISHES=Object.freeze(['arms','sit','kneel','lie','reach','up','handUp','drink','pull','shelter','touch','offer']);
 export function createTaleHands(G){
  const THREE=G.THREE,player=G.horse.player,V=(x,y,z)=>new THREE.Vector3(x,y,z);
  const down=new Set(),wish=Object.fromEntries(WISHES.map(k=>[k,0])),w={...wish};let laid=false,listening=false,boards=0,holding=false,byKey=false,taps=0,taken=0,tilt=0,tiltWish=0,sweepX=0,sweepY=0,sweepFast=0,lastSide=0,lastStroke=-9,clock=0,drag=null,lift=0,roll=0,breath=0,stir=0,palm=null,touchAt=null,touchTo=null;
@@ -62,7 +62,7 @@ export function createTaleHands(G){
    if(w.shelter>.004){aim(B[U],B[L],V(x,.10,.34),w.shelter);aim(B[L],B[H],V(x*.92,.14,.45),w.shelter);}
    if(w.pull>.004){const u=Math.sin(t*3.2+(x>0?0:Math.PI));aim(B[U],B[L],V(.10*x,-.62,.76),w.pull);aim(B[L],B[H],V(.02*x,-.62-.16*u,.74+.34*u),w.pull);}
   }
-  if(w.reach>.004){aim(B.upperarm_r,B.lowerarm_r,V(-.06,w.sit>.5?-.22:-.50,.88),w.reach);aim(B.lowerarm_r,B.hand_r,V(.05,w.sit>.5?.02:-.04,1),w.reach);aim(B.hand_r,B.middle_01_r,V(.03,-.12,1),w.reach);facePalm(B,'r',V(0,1,.1),w.reach);}
+  if(w.reach>.004){/* offer: the open hand is lifted a little further, right under a nose that comes */const o=w.offer;aim(B.upperarm_r,B.lowerarm_r,V(-.06,(w.sit>.5?-.22:-.50)+.10*o,.88),w.reach);aim(B.lowerarm_r,B.hand_r,V(.05,(w.sit>.5?.02:-.04)+.09*o,1),w.reach);aim(B.hand_r,B.middle_01_r,V(.03,-.12,1),w.reach);facePalm(B,'r',V(0,1,.1),w.reach);}
   if(w.up>.004){aim(B.upperarm_r,B.lowerarm_r,V(-.28,.95,.16),w.up);aim(B.lowerarm_r,B.hand_r,V(-.10+.10*Math.sin(t*3.2),1,.10),w.up);aim(B.hand_r,B.middle_01_r,V(-.02+.12*Math.sin(t*3.2),1,.05),w.up);}
   if(w.handUp>.004){aim(B.upperarm_r,B.lowerarm_r,V(-.16,-.20,.96),w.handUp);aim(B.lowerarm_r,B.hand_r,V(-.02,.86,.50),w.handUp);}
   if(w.touch>.004)touching(B,w.touch);

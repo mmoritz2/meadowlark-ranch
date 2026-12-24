@@ -65,7 +65,7 @@ export const SCENES_B={
     await C.tap('sit');C.hands.set({sit:1});await C.wait(1);C.say(W.rain.try);await C.breathe({need:1.7,max:40});C.hush();C.herd.show(true);C.herd.pass({from:{x:150,y:88,z:-10},via:[{x:40,y:80,z:18}],to:{x:-140,y:88,z:0},seconds:20}).catch?.(()=>{});C.sound.call({who:'mother',far:1});C.me.face(P.reeds.x,P.reeds.z);await C.wait(3.6);C.cam.to(face(C,f,{away:1.9,side:.8,up:.15,fov:36}),1.8);C.say(W.rain.not);await C.wait(3.4);
    },
    async tell(C){
-    const f=C.foal;C.cam.to(SCENES_B.rain.low(C),1.6);C.say(W.rain.tell);const id=await C.choose(FEARS.map(id=>({id,label:NAMES.fears[id]})));C.flag({fear:id});f.look(C.head(),.5);C.cam.to(view(()=>from(me3(C),C.me.heading,1.5,-1.35,.95),()=>from(me3(C),C.me.heading,.1,0,.66),40,.015),1.6);await C.tell(...W.rain[id]);f.look(C.head(),1);f.mood({fear:.7});C.cam.to(SCENES_B.rain.low(C),1.8);await C.tell(W.rain.stay);
+    const f=C.foal;C.cam.to(SCENES_B.rain.low(C),1.6);C.say(W.rain.tell);const id=await C.choose(FEARS.map(id=>({id,label:NAMES.fears[id]})));C.flag({fear:id});f.look(C.head(),.5);C.cam.to(view(()=>from(me3(C),C.me.heading,1.5,-1.35,.95),()=>from(me3(C),C.me.heading,.1,0,.66),40,.015),1.6);await C.tell(...W.rain[id]);/* she looks past your shoulder, so that her face is seen and not the back of her head */const y=C.head(),dx=f.pos.x-C.me.x,dz=f.pos.z-C.me.z,l=Math.hypot(dx,dz)||1;f.look({x:y.x+dz/l*1.1,y:y.y,z:y.z-dx/l*1.1},1);f.mood({fear:.7});C.cam.to(SCENES_B.rain.low(C),1.8);await C.tell(W.rain.stay);
    },
    async wing(C){
     const f=C.foal;if(C.hands.weights.lie<.5){
