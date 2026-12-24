@@ -106,6 +106,7 @@ export function install(G){
  const style=document.createElement('style');
  style.textContent=
   '#chatFeed{max-height:min(38vh,320px);overflow-y:auto;scrollbar-width:thin}'
+ +'@media(max-height:430px) and (orientation:landscape){#chatFeed{max-height:66px}}'      // a phone lying down: the two newest lines, so none lies over the goal
  +'#chatFeed .spLine{pointer-events:auto}'
  +'@media(hover:hover) and (pointer:fine){#chatFeed.long>div{pointer-events:auto}}'      // a mouse can roll back to older lines; on a phone the lines never take a finger from the riding buttons
  +'#chatFeed .spLine button{font-family:inherit;font-size:11px;font-weight:700;margin-left:6px;padding:2px 8px;border-radius:9px;border:0;background:#ffd166;color:#4a3526;cursor:pointer}'

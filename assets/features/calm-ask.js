@@ -35,7 +35,7 @@ export function install(G){
  window.addEventListener('click',e=>{if(e.detail>1&&performance.now()-turned<600){e.stopImmediatePropagation();e.preventDefault();}},true);
  // while the question is open no key reaches the ride underneath
  window.addEventListener('keydown',e=>{
-  if(!isOpen())return;e.stopImmediatePropagation();
+  if(!isOpen()||document.getElementById('askFirst'))return;e.stopImmediatePropagation();   // the safe chat's card lies on top and hears its own keys
   if(e.key==='Escape'){e.preventDefault();close(false);}
   else if(['Tab','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();(document.activeElement===at('.caNo')?at('.caYes'):at('.caNo')).focus();}
   else if(!['Enter',' '].includes(e.key))e.preventDefault();
