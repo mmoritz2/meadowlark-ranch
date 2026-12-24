@@ -17,7 +17,7 @@
    Pure module: THREE is injected, nothing is read from the game at import time, and every
    builder returns a handle with dispose(). The work is per rig, once; per frame it is one
    uniform write. */
-import {createCrestBraid,tuckMane} from './native-braid.mjs?v=repairs-1';
+import {createCrestBraid,tuckMane} from './native-braid.mjs?v=akhal-live-1';
 import {jointNamed} from './horse-joints.mjs?v=akhal-4';
 export function createHorseStyle({THREE}){
  const _v=new THREE.Vector3(),_w=new THREE.Vector3(),_m=new THREE.Matrix4(),_m2=new THREE.Matrix4();

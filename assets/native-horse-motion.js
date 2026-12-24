@@ -1,5 +1,5 @@
 import {createNativeHorseCarriage,CARRIAGE_SHARE,RUN_SHARE,PROUD_BREAST} from './native-horse-look.mjs?v=pegasus-6';
-import {createNativeHorseFlight,AKHAL_FLIGHT} from './native-horse-flight.mjs?v=air-tricks-2';
+import {createNativeHorseFlight,AKHAL_FLIGHT} from './native-horse-flight.mjs?v=akhal-live-1';
 import {createNativeHorseTail} from './native-horse-tail.mjs?v=air-tricks-1';
 import {createNativeHorseExpression} from './native-horse-expression.mjs?v=horse-expression-1';
 import {createNativeHorseIdle} from './native-horse-idle.mjs?v=horse-polish-20261008';

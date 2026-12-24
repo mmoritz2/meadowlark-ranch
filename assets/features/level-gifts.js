@@ -15,7 +15,7 @@
    A horse that stood above these levels before the gifts existed gets them once, with one letter for
    the whole stable. Nothing here touches the pace, the jump or any prize. */
 import {restingLegPose,lowHeadPose,standLayer} from './horse-stand.mjs?v=repairs-1';
-import {createNeckBraid} from '../native-braid.mjs?v=repairs-1';
+import {createNeckBraid} from '../native-braid.mjs?v=akhal-live-1';
 export const id='level-gifts';
 export const LEVELS=[35,40,45,50];
 export const TITLES={speed:'the Swift',stamina:'the Steadfast',jump:'the High Jumper',accel:'the Quick',agility:'the Nimble'};

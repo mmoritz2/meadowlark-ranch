@@ -1,6 +1,6 @@
 import {createEquineFantasyCoat,createEquineWingLibrary,EQUINE_FANTASY_APPEARANCE,fantasyThemes} from './equine-fantasy.js?v=artist-breeds-1';
 import {createUnicornHorn} from './unicorn-horn.js?v=creatures-1';
-import {createEmberFriesian} from './ember-friesian.js?v=ember-friesian-1';
+import {createEmberFriesian} from './ember-friesian.js?v=akhal-live-1';
 import {paintFantasyCoat,dressFantasyHair,FANTASY_PAINT} from './fantasy-coat-paint.js?v=creatures-1';
 import {createDragonHorse} from './dragon-horse.js?v=dragon-horse-9b';
 import {createClubPrizeHorse,CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=club-prize-horses-1';

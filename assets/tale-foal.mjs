@@ -6,12 +6,12 @@
  *
  * She is the good horses' body and bones made small (tale-foal-body, -rig, -steps), with a pair of growing wings
  * (tale-foal-wings), and does what is written in tale-foal-acts and tale-foal-flight. Step 4 is the game's own pegasus. */
-import {loadTaleBody,dressTaleFoal,dressGrownFoal} from './tale-foal-body.mjs?v=tale-foal-1';
+import {loadTaleBody,dressTaleFoal,dressGrownFoal} from './tale-foal-body.mjs?v=akhal-live-1';
 import {createFoalFigure} from './tale-foal-figure.mjs?v=tale-foal-1';
 import {createAct,ACTS,ACT_NAMES,LYING} from './tale-foal-acts.mjs?v=tale-foal-1';
 import {createFoalFlight,createFoalSteering,turnTo} from './tale-foal-flight.mjs?v=tale-foal-1';
 import {createWallSense,wallRadius} from './tale-foal-walls.mjs?v=tale-foal-1';
-import {createTaleScarf,TALE_SCARVES} from './tale-foal-scarf.mjs?v=tale-foal-1';
+import {createTaleScarf,TALE_SCARVES} from './tale-foal-scarf.mjs?v=akhal-live-1';
 export {TALE_SCARVES};
 export const FOAL_STEPS=Object.freeze([
  Object.freeze({step:1,key:'tale-foal-1',withers:.96,wing:.34,plumage:'down'}),
