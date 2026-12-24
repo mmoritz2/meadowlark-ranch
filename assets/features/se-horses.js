@@ -154,7 +154,7 @@ export function install(G){
    const parts=G.horse.makeHorse({colors:h.colors,horn:h.horn,wings:h.wings,dragon:h.dragon,coat:h.coat,tack:null,seed:h.id,breed:h.breed});
    ps.scene.add(parts.group);                                   // before dressWithRig: its async path dresses only a group that has a parent
    const ent={parts}; job.ent=ent;
-   G.horse.dressWithRig(ent,parts,h.colors,{breed:h.breed,mine:true,foal:h.foal,coat:h.coat,dragon:h.dragon,tailCol:h.tailCol,mark:h.mark,markCol:h.markCol,mark2:h.mark2,seed:h.id});
+   G.horse.dressWithRig(ent,parts,h.colors,{inTurn:true,breed:h.breed,mine:true,foal:h.foal,coat:h.coat,dragon:h.dragon,tailCol:h.tailCol,mark:h.mark,markCol:h.markCol,mark2:h.mark2,seed:h.id});
    job.tb=performance.now();
    /* a breed's model may still be loading. While it does, the game dresses a horse in the ridden horse's body and swaps
       it for its own when that arrives: a picture taken then would be of the wrong horse (and kept all session), and the
@@ -162,6 +162,9 @@ export function install(G){
    for(let t=0;((!ent.rig&&ent.rigPending)||ent.rigStandIn)&&t<12000;t+=50)await new Promise(r=>setTimeout(r,50));
    if(job.dead){finish(job);return;}                            // the screen closed meanwhile (put away here, never under a compile)
    if(ent.rigStandIn){finish(job);if(st.on)setTimeout(pump,1500);return;}   // its own body has not come yet: no picture of a borrowed one; try again shortly
+   /* The bridle is cut a little per frame after that (work-slices.mjs): the picture waits for it, but not for ever. */
+   for(let t=0;ent.rig&&G.tackCollectionModels?.pending?.(ent.rig)&&!job.dead&&t<6000;t+=50)await new Promise(r=>setTimeout(r,50));
+   if(job.dead){finish(job);return;}
    job.tr=performance.now();
    try{if(ent.rig&&G.mastery&&G.mastery.applyLook)G.mastery.applyLook(ent.rig,parts.group,h);}catch(e){}   // mane styles and accessories
    ps.scene.background=bgTex(starsOf(h));
@@ -511,7 +514,7 @@ export function install(G){
  const msheet=()=>document.body.classList.toggle('shs-msheet',!!st.modal&&(innerWidth<=760||innerHeight<560));   // a phone's sheet or a short screen's modal: toasts go to the top, off its rows
  function openModal(kind,title,body){ st.modal=kind; root.classList.add('m'); msheet();
   modal.innerHTML='<h3>'+esc(title)+'</h3><button class="se-circ shs-mini x" data-shs="mclose" title="Close" aria-label="Close">'+K.line('close','#fff',2.8)+'</button>'+body; }
- function closeModal(){ st.modal=null; root.classList.remove('m'); modal.innerHTML=''; msheet(); }
+ function closeModal(){ if(st.petsOnly&&st.modal==='pets'){st.petsOnly=false;st.modal=null;root.classList.remove('m');modal.innerHTML='';msheet();setTimeout(closeAll,0);return;} st.petsOnly=false; st.modal=null; root.classList.remove('m'); modal.innerHTML=''; msheet(); }
  function petPic(k){ try{if(G.petArt&&typeof G.petArt.svg==='function'){const v=String(G.petArt.svg(k,30)||'');if(/^\s*<svg[\s>]/i.test(v)&&!/<script|on\w+=/i.test(v))return v;}}catch(e){} return K.line('paw','#f1ecff',2.1); }
  function petsModal(){
   const s=S(), L=s.petList||[]; let act=null; try{act=G.pets&&G.pets.active?G.pets.active():s.activePet;}catch(e){}
@@ -667,6 +670,35 @@ export function install(G){
   sections:[...root.querySelectorAll('.shs-sec[data-breed]')].map(x=>({breed:x.dataset.breed,M:+((x.querySelector('.shs-shield')||{dataset:{}}).dataset.m||0),max:x.querySelectorAll('.shs-node,.shs-shield').length,cards:x.querySelectorAll('.shs-card[data-hid]').length})),
   favs:root.querySelectorAll('.shs-sec.fav .shs-card[data-hid]').length,cards:root.querySelectorAll('.shs-sec[data-breed] .shs-card[data-hid]').length,
   portraits:{done:PORT.done,cached:PORT.cache.size,failed:PORT.fail.size,busy:!!PORT.job,off:portraitsOff(),ms:PORT.ms.slice(-12),log:PORT.log.slice()}};});
- G.seHorses={open(){if(st.on)return;if(K.isOpen(P()))G.hidePanels();G.ui.openStable();},close(){if(st.on)G.hidePanels();},
+ /* The stall menu's barn aisle asks for the same things as the drawer above, one horse at a time. A screen
+    opened from there closes back to the aisle, so none of these leaves a way back to this list. */
+ function row(id){ const s=S(), i=idxOf(s,id); if(i<0)return null;
+  const h=s.horses[i], ri=G.horse.rideIdx(), state=stateOf(h,i,ri), egg=isEgg(h), foal=isFoal(h), v=variantOf(h);
+  const tier=((T.BREEDS3.find(b=>b[0]===h.breed)||[])[2])||'', {chips,hint}=chipsOf(h,i,s,ri);
+  return {id:h.id,index:i,horse:h,state,name:nx(h.name).trim()||'Horse',breed:label(h.breed),variant:v,sex:sexOf(h),tier,stars:starsOf(h),level:h.level||1,
+   hearts:clamp(Math.round((h.bond||0)/20),0,5),bond:BOND[Math.min(5,Math.floor((h.bond||0)/20))],
+   where:state==='ridden'?'With you':h.hitch?'At a post':h.out?'In the pasture':'In the barn',along:s.companion===h.id,needsCare:!egg&&lowNeeds(h),
+   note:egg?'Warmed '+(h.eggWarm||0)+' of '+EGGW()+', hatches in '+hrs(EGGMS()-(Date.now()-(h.eggLaid||h.born||Date.now())))+' hours'
+    :foal?'Grows up in '+hrs(864e5-(Date.now()-(h.born||Date.now())))+' hours, or at level 3':'',
+   can:Object.fromEntries(chips.map(c=>[c.k,{on:!!c.on,label:c.l,title:c.t}])),hint,picture:()=>egg?EGG(h):breedPicture(h)}; }
+ function act(id,key){
+  try{G.ui.renderStable();}catch(e){}
+  let s=S(), i=idxOf(s,id); if(i<0)return false; if(!G.horse.myHorses[i]){G.horse.reloadHorses();s=S();}   // the aisle reads the save: a horse that has just come may not be known to the ranch yet
+  const h=s.horses[i], state=stateOf(h,i,G.horse.rideIdx());
+  if(key==='ride')return state==='ridden'||state==='adult'&&via('[data-st="ride:'+i+'"]');
+  if(key==='fav'){toggleFav(id);return true;}
+  if(key==='follow')return via('[data-st="eq:'+i+'"]');
+  if(key==='warm')return via('[data-fx="breed:warm"]');
+  if(key==='rename')return via('[data-st="rn:'+i+'"]');
+  if(key==='out')return via('[data-st="out:'+i+'"]');
+  if(key==='whistle')return via('[data-fx="bpe:whistleHorse:'+h.id+'"]');
+  if(key==='sheet'||key==='tree'||state==='egg'||state==='foal'){const w=key==='tree'?'tree':'sheet';K.setBack(w+'Panel',null);if(!via('[data-fx="breed:'+w+':'+i+'"]'))G.ui.dispatch('breed:'+w+':'+i);return true;}
+  if(key==='details'||key==='care'){st.away=null;
+   if(i!==G.horse.rideIdx()){const sel=$('horseSel');if(sel&&sel.onchange){sel.value=String(i);sel.onchange();}}
+   G.seCare.open(key==='care'?'feeding':'horse');return true;}
+  return false;
+ }
+ function pets(){ if(!K.isOpen(P())){K.setBack('stablePanel',null);G.ui.openStable();} setTimeout(()=>{st.petsOnly=true;petsModal();},0); }   // who follows you, and nothing else: closing it closes this screen
+ G.seHorses={row,act,pets,refresh:()=>{try{G.ui.renderStable();}catch(e){}},open(){if(st.on)return;if(K.isOpen(P()))G.hidePanels();G.ui.openStable();},close(){if(st.on)G.hidePanels();},
   select:id=>select(id,{scroll:true}),paint,portrait:id=>{const h=(S().horses||[]).find(x=>x.id===id);return h?(PORT.cache.get(lookKey(h))||null):null;},state:st};
 }

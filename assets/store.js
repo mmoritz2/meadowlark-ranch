@@ -1,6 +1,7 @@
 import {api, isStaticStore} from './commerce-client.js';
 import {PRODUCTS, REWARDS} from './store-catalog.mjs';
 import {createTackStore} from './store-tack.mjs?v=native-store-20261007';
+import {askGrownUp} from './grown-up-gate.mjs?v=boutique-1';
 const $ = id => document.getElementById(id);
 const SAVE = 'starRanchFable_v1', BACKUP = 'meadowlark_before_cloud_restore';
 const params=new URLSearchParams(location.search),initialTab=['discover','tack','gems','vip','account'].includes(params.get('tab'))?params.get('tab'):'discover';
@@ -70,6 +71,8 @@ function buyProduct(id){
   if(!account){showAuth('login',p.tack?'tack':p.days?'vip':'gems');return;}
   if(!catalog.checkoutEnabled||account.wallet.held||(p.tack&&account.tack?.some(t=>t.product===id)))return;
   run(async()=>{
+    // Real money is a grown-up's decision: ask every time, before any checkout is created.
+    if(!await askGrownUp({name:p.name,price:money(p.cents),contents:p.tack?[p.tack.pieceIds.length+' tack pieces']:[]})){message('Nothing was bought.');return;}
     if(!checkoutRequests.has(id))checkoutRequests.set(id,crypto.randomUUID());
     try{const result=await api('checkout',{product:id,requestId:checkoutRequests.get(id)});const url=new URL(result.url);if(url.origin!=='https://checkout.stripe.com')throw Error('Unexpected checkout address.');location.assign(url.href);}
     catch(error){if(error.status===409)checkoutRequests.delete(id);throw error;}

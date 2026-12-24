@@ -79,6 +79,9 @@ export function install(G){
  const SEASON_ITEMS=[].concat(...Object.values(SEASON_OUTFITS));
  const PRESTIGE_SET={helmet:'#d4af37',shirt:'#2b1d3a',pants:'#1a1a1a',boots:'#3b2a14',badge:'👑'};
  const ALL_ITEMS=WARDROBE.concat(SEASON_ITEMS.filter(i=>i.slot));
+ /* clothes another shelf sells (the season pass, seasons.js): shown here once they are owned, so they can always be put on again */
+ const PASS_ITEMS=[], addClothes=list=>{for(const i of list)if(!ALL_ITEMS.some(o=>o.id===i.id)){ALL_ITEMS.push(i);PASS_ITEMS.push(i);}};
+ const onShelf=(s,i)=>!i.cost||s.wardrobe.owned[i.id]||!(SEASON_ITEMS.includes(i)||PASS_ITEMS.includes(i));
  const itemById=id=>ALL_ITEMS.find(i=>i.id===id)||SEASON_ITEMS.find(i=>i.id===id);
  /* ---- save shape -------------------------------------------------------------------------- */
  G.save.ensure(s=>{
@@ -130,11 +133,11 @@ export function install(G){
  }
  let localFit=null, localLook='';
  function refreshLocal(s){s=s||G.save.fresh();if(!s)return;localFit=fitOf(s);localLook=lookKey(localFit);}
- function applyLocal(){refreshLocal();const R=G.horse.player.rider;if(!(R&&applyRiderLook(R,localFit)))G.horse.reloadHorses();}
+ function applyLocal(){refreshLocal();const R=G.horse.player.rider;if(!(R&&applyRiderLook(R,localFit)))G.horse.reloadHorses('rider');}
  /* ---- Outfit tab: the wardrobe ------------------------------------------------------------ */
  const sw=(fx,col,on,title,lock)=>'<button data-fx="'+fx+'" title="'+title+'" '+(on?'class="claimBtn"':'')+' style="width:26px;height:26px;border-radius:50%;padding:0;background:'+(col==='none'?'#fff':col)+';font-size:11px;line-height:24px;color:#fff;text-shadow:0 0 3px #000">'+(lock?'🔒':col==='none'?'🚫':(on?'✓':''))+'</button>';
  function slotRow(s,slot,onlyFree){
-  const items=ALL_ITEMS.filter(i=>i.slot===slot&&(onlyFree?!i.cost:(!i.cost||s.wardrobe.owned[i.id]||!SEASON_ITEMS.includes(i))));
+  const items=ALL_ITEMS.filter(i=>i.slot===slot&&(onlyFree?!i.cost:onShelf(s,i)));
   return '<div class="crow" style="flex-wrap:wrap"><span class="lbl">'+SLOT_LBL[slot]+'</span>'+items.map(i=>allowed(s,i)
    ?sw('wd:wear:'+slot+':'+i.col,i.col,wearing(s,slot,i.col),i.label)
    :sw('wd:unlock:'+i.id,i.col,false,i.label+' · '+i.cost+'✨ dust',true)).join('')+'</div>';
@@ -216,7 +219,7 @@ export function install(G){
   ['eyewear','Glasses','accessories'],['earrings','Earrings','accessories'],['neckwear','Neckwear','accessories']];
  if(!$('seCharCss')){
   const st=document.createElement('link'); st.id='seCharCss';
-  st.rel='stylesheet';st.href=new URL('../menu-character.css?v=menus-polish-20261008',import.meta.url).href;
+  st.rel='stylesheet';st.href=new URL('../menu-character.css?v=stall-menu-3',import.meta.url).href;
   document.head.appendChild(st);
  }
  const chRoot=document.createElement('div'); chRoot.id='seChar'; chRoot.setAttribute('role','dialog'); chRoot.setAttribute('aria-label','Your rider');
@@ -239,7 +242,7 @@ export function install(G){
  /* ---- her little stage --------------------------------------------------------------- */
  function gradientTex(){
   const cv=document.createElement('canvas');cv.width=8;cv.height=256;const c=cv.getContext('2d');
-  const g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,'#293f36');g.addColorStop(0.55,'#879782');g.addColorStop(0.8,'#b2b9a2');g.addColorStop(1,'#44564b');
+  const g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,'#2b1c10');g.addColorStop(0.55,'#7d5f41');g.addColorStop(0.8,'#a88a63');g.addColorStop(1,'#3f2a1a');
   c.fillStyle=g;c.fillRect(0,0,8,256);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;
  }
  function buildStage(){
@@ -260,7 +263,7 @@ export function install(G){
   const portraitFill=new THREE.DirectionalLight(0xfff6ea,1.4);portraitFill.position.set(.8,1.8,2.2);sc.add(portraitFill);
   /* a pool of light on the floor, and her shadow in it */
   const fc=document.createElement('canvas');fc.width=fc.height=128;const f=fc.getContext('2d');const rg=f.createRadialGradient(64,64,4,64,64,64);
-  rg.addColorStop(0,'rgba(120,140,255,0.55)');rg.addColorStop(0.7,'rgba(70,80,200,0.18)');rg.addColorStop(1,'rgba(40,50,160,0)');f.fillStyle=rg;f.fillRect(0,0,128,128);
+  rg.addColorStop(0,'rgba(255,224,160,0.50)');rg.addColorStop(0.7,'rgba(214,160,92,0.18)');rg.addColorStop(1,'rgba(150,100,50,0)');f.fillStyle=rg;f.fillRect(0,0,128,128);
   const floorTex=new THREE.CanvasTexture(fc);
   const floor=new THREE.Mesh(new THREE.CircleGeometry(1.25,48),new THREE.MeshBasicMaterial({map:floorTex,transparent:true,depthWrite:false}));floor.rotation.x=-Math.PI/2;sc.add(floor);
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(1.2,48),new THREE.ShadowMaterial({opacity:0.35}));shadow.rotation.x=-Math.PI/2;shadow.position.y=0.002;shadow.receiveShadow=true;sc.add(shadow);
@@ -512,7 +515,7 @@ export function install(G){
    for(const e of EYES)h+='<button class="ch-card'+((d.eyes||'brown')===e.id?' sel':'')+'" data-ch="eyes:'+e.id+'"><span class="sw" style="background:radial-gradient(circle,#111 0 22%,'+e.col+' 24% 62%,#f4f1ea 64%)"></span><span class="lb">'+esc(e.label)+'</span></button>';
   }else{
    if(['shirt','pants','boots'].includes(CH.tab))h+='<div class="ch-look-note">Make this look your own. Colours apply to the clothes you are wearing.</div>';
-   const items=ALL_ITEMS.filter(i=>i.slot===CH.tab&&(!i.cost||s.wardrobe.owned[i.id]||!SEASON_ITEMS.includes(i)));
+   const items=ALL_ITEMS.filter(i=>i.slot===CH.tab&&onShelf(s,i));
    for(const it of items){
     const on=String(d[CH.tab]||'').toLowerCase()===String(it.col).toLowerCase()||(d[CH.tab]==null&&CH.tab==='helmet'&&false);
     const locked=!allowed(s,it);
@@ -627,7 +630,7 @@ export function install(G){
  const rerenderOutfit=()=>{const sp=$('shopPanel');if(sp&&sp.style.display==='flex')G.ui.openShop('outfit');const rp=$('riderPanel');if(rp&&rp.style.display==='flex')G.ui.rerender('riderPanel');};
  G.ui.action('wd',(a,el)=>{
   const op=a[0]; let msg='',ok=false;
-  if(op==='wear'){const slot=a[1],val=a.slice(2).join(':');const it=ALL_ITEMS.find(i=>i.slot===slot&&i.col.toLowerCase()===val.toLowerCase());
+  if(op==='wear'){const slot=a[1],val=a.slice(2).join(':'),same=ALL_ITEMS.filter(i=>i.slot===slot&&i.col.toLowerCase()===val.toLowerCase()),s0=G.save.fresh(),it=same.find(i=>allowed(s0,i))||same[0];   // two shelves can sell the same colour: the one that is owned counts
    G.save.sync(s=>{if(it&&!allowed(s,it)){msg='That one is still locked — '+it.cost+'✨ dust.';return;}s.rider[slot]=val;ok=true;});
    if(ok){applyLocal();msg=it?it.label+' — looking sharp! 🧢':'Looking sharp! 🧢';}}
   else if(op==='unlock'){const it=itemById(a[1]);if(!it)return;
@@ -702,7 +705,7 @@ export function install(G){
   const R=G.horse.player.rider;
   if(R&&R.mesh&&R._twLook!==localLook){if(!localFit)refreshLocal();
    /* the character says no to another body: rebuild her, once per look */
-   if(localFit&&!applyRiderLook(R,localFit)&&R.setLook&&R._twReload!==localLook){R._twReload=localLook;G.horse.reloadHorses();}}
+   if(localFit&&!applyRiderLook(R,localFit)&&R.setLook&&R._twReload!==localLook){R._twReload=localLook;G.horse.reloadHorses('rider');}}
   acc+=dt; if(acc<0.5)return; acc=0;
   const idx=G.quest.storyIdx();
   if(idx!==lastIdx){lastIdx=idx;
@@ -713,5 +716,5 @@ export function install(G){
  G.on('rebuild',()=>{refreshLocal();});
  G.on('boot',s=>{refreshLocal(s);});
  /* handles for QA */
- G.wardrobe={WARDROBE,OUTFITS,HAIRSTYLES,EYES,ACCESSORIES:RIDER_ACCESSORIES,SEASON_OUTFITS,PRESTIGE_SET,RIDER_NAMES,applyRiderLook,prestigeOwned,fitOf,missions:[M1,M2],openChar,closeChar,charState:()=>({open:CH.open,tab:CH.tab,draft:CH.draft&&Object.assign({},CH.draft),rider:!!CH.R,thumbs:Object.keys(CH.thumbs).length,outfitThumbs:Object.keys(CH.outfitThumbs[CH.draft&&CH.draft.body||'f']||{}).length,thumbnailJob:CH.thumbJob&&{id:CH.thumbJob.id,body:CH.thumbJob.body,tab:CH.thumbJob.tab,filter:CH.thumbJob.filter,cancelled:CH.thumbJob.cancelled},thumbnailScheduled:!!CH.thumbTimer,pendingShaderCompiles:CH.renderer?thumbRendererState(CH.renderer).compiles:0})};
+ G.wardrobe={applyLocal,addClothes,WARDROBE,OUTFITS,HAIRSTYLES,EYES,ACCESSORIES:RIDER_ACCESSORIES,SEASON_OUTFITS,PRESTIGE_SET,RIDER_NAMES,applyRiderLook,prestigeOwned,fitOf,missions:[M1,M2],openChar,closeChar,charState:()=>({open:CH.open,tab:CH.tab,draft:CH.draft&&Object.assign({},CH.draft),rider:!!CH.R,thumbs:Object.keys(CH.thumbs).length,outfitThumbs:Object.keys(CH.outfitThumbs[CH.draft&&CH.draft.body||'f']||{}).length,thumbnailJob:CH.thumbJob&&{id:CH.thumbJob.id,body:CH.thumbJob.body,tab:CH.thumbJob.tab,filter:CH.thumbJob.filter,cancelled:CH.thumbJob.cancelled},thumbnailScheduled:!!CH.thumbTimer,pendingShaderCompiles:CH.renderer?thumbRendererState(CH.renderer).compiles:0})};
 }

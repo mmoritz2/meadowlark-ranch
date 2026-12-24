@@ -33,20 +33,24 @@ function strandTexture(THREE,grounded=false){
 
 // Eight irregular fiber fields break repeated pinstripes without adding a
 // material or draw call. Fine longer fibers remain visible at the contact hem.
+// The picture is the same for every horse: drawn for the first one, which takes a while, and kept.
+let shaggyPixels=null;
 function shaggyStrandTexture(THREE){
- const tiles=8,tileWidth=64,width=tiles*tileWidth,height=256,data=new Uint8Array(width*height*4);
- for(let tile=0;tile<tiles;tile++){
+ const tiles=8,tileWidth=64,width=tiles*tileWidth,height=256,data=shaggyPixels||new Uint8Array(width*height*4);
+ for(let tile=0;tile<tiles&&!shaggyPixels;tile++){
   const rnd=random(7139+tile*593),fibers=[];
   for(let k=0;k<18;k++)fibers.push({center:(k+.18+.64*rnd())/18,width:.018+.018*rnd(),wave:(rnd()-.5)*.038,phase:rnd()*6.28,tip:k%2===0?1.10+.06*rnd():.90+.14*rnd(),shade:.76+.24*rnd()});
-  for(let y=0;y<height;y++)for(let x=0;x<tileWidth;x++){
-   const u=(x+.5)/tileWidth,v=y/(height-1),edge=Math.pow(Math.sin(Math.PI*u),.65);let body=0,tip=0,shade=0;
-   for(const f of fibers){const center=f.center+f.wave*Math.sin(v*3.6+f.phase)*Math.sin(v*Math.PI*.8),d=(u-center)/f.width,weight=Math.exp(-d*d*2.2);body+=weight;tip+=weight*smooth01((f.tip-v)/.09);shade+=weight*f.shade;}
+  // How far down the lock a point lies decides centre and end for a whole row of it. A fibre five widths away adds nothing.
+  const edges=Array.from({length:tileWidth},(_,x)=>Math.pow(Math.sin(Math.PI*((x+.5)/tileWidth)),.65));
+  for(let y=0;y<height;y++){const v=y/(height-1),row=fibers.map(f=>({...f,center:f.center+f.wave*Math.sin(v*3.6+f.phase)*Math.sin(v*Math.PI*.8),ends:smooth01((f.tip-v)/.09)}));for(let x=0;x<tileWidth;x++){
+   const u=(x+.5)/tileWidth,edge=edges[x];let body=0,tip=0,shade=0;
+   for(const f of row){const d=(u-f.center)/f.width;if(d*d>20)continue;const weight=Math.exp(-d*d*2.2);body+=weight;tip+=weight*f.ends;shade+=weight*f.shade;}
    const root=smooth01((v-.014-.022*Math.sin(u*21+tile))/.12),fiber=Math.min(1,body),end=body?tip/body:0;
    const alpha=edge*root*(.66+.34*fiber)*end,i=(y*width+tile*tileWidth+x)*4;
    const value=Math.round(255*(body?shade/body:.84)*(.91+.09*smooth01(v/.28)));data[i]=value;data[i+1]=value;data[i+2]=value;data[i+3]=Math.round(255*alpha);
-  }
+  }}
  }
- const texture=once(new THREE.DataTexture(data,width,height));texture.name='Native draft irregular layered fibers';texture.colorSpace=THREE.SRGBColorSpace;
+ shaggyPixels=data;const texture=once(new THREE.DataTexture(data,width,height));texture.name='Native draft irregular layered fibers';texture.colorSpace=THREE.SRGBColorSpace;
  texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.anisotropy=4;texture.needsUpdate=true;return texture;
 }
 

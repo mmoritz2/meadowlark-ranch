@@ -6,9 +6,10 @@
 // Pictures are sent early as well. Whoever turned round for the first time in the far valley
 // had twenty of them on the way to the graphics chip in one frame, half a second of standing
 // still. Now they go behind the loading picture, and what comes later one by one.
-export function createProgramWarmup({renderer,scene,every=5000}){
+// `elsewhere(picture)` says that somebody else unpacks and sends it (assets/pictures-ahead.mjs, beside the page).
+export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>false}){
  const known=new WeakMap(),state={started:0,scans:0,left:0,pictures:0,waiting:0};
- let list=[],at=0,scanned=-Infinity,pictures=[],sentAt=0;
+ let list=[],at=0,scanned=-Infinity,met=[],pictures=[],sentAt=0;
  // What tells two draws with one material apart; see variantKey in the renderer.
  const kind=o=>{const a=o.geometry.attributes,m=o.geometry.morphAttributes;return (o.isInstancedMesh?(o.instanceColor?2:1):0)+(o.isSkinnedMesh?4:0)+(o.isPoints?8:0)+(a.tangent?16:0)+(a.color?.itemSize===4?32:0)+(a.uv1?64:0)+(m?.position?128+m.position.length*256:0);};
  const shown=o=>{for(let a=o;a;a=a.parent)if(!a.visible)return false;return true;};
@@ -28,32 +29,60 @@ export function createProgramWarmup({renderer,scene,every=5000}){
    for(const m of Array.isArray(o.material)?o.material:[o.material]){
     if(!m||m.visible===false)continue;
     let kinds=known.get(m);if(!kinds)known.set(m,kinds=new Set());
-    const id=k+'|'+m.version;if(!kinds.has(id)){kinds.add(id);fresh=true;}
+    const id=k+'|'+m.version;if(!kinds.has(id)){kinds.add(id);fresh=true;met.push({material:m,object:o});}
    }
    if(fresh)list.push(o);
   });
-  pictures=[...found];
+  pictures=[...found].filter(t=>!elsewhere(t));
  }
  // Behind the loading picture for as long as `milliseconds`; on a ride one at a time.
  function send(milliseconds){
   const end=performance.now()+milliseconds;
   while(pictures.length){
-   const picture=pictures.pop();if(!unsent(picture))continue;
+   const picture=pictures.pop();if(!unsent(picture)||elsewhere(picture))continue;
    renderer.initTexture(picture);state.pictures++;sentAt=performance.now();
    if(sentAt>=end)break;
   }
   state.waiting=pictures.length;
  }
+ // A horse that is put together out of sight, the next one she rides, say. Its programs and pictures go before all
+ // others, and the promise is kept when the driver has finished them: then it can come without holding a picture up.
+ // Nobody waits longer than `wait` milliseconds for it.
+ const asked=[];
+ function soon(object,wait=1500){
+  const mine={objects:[],pictures:new Set(),materials:new Set()};
+  object.traverse(o=>{
+   if(!o.material||!o.geometry||!(o.isMesh||o.isLine||o.isPoints||o.isSprite))return;
+   mine.objects.push(o);
+   for(const m of Array.isArray(o.material)?o.material:[o.material])if(m&&m.visible!==false){mine.materials.add(m);for(const key in m)if(unsent(m[key]))mine.pictures.add(m[key]);}
+  });
+  return new Promise(kept=>{
+   const late=setTimeout(()=>mine.done(),wait);
+   mine.done=()=>{clearTimeout(late);const i=asked.indexOf(mine);if(i>=0)asked.splice(i,1);kept();};
+   asked.push(mine);
+  });
+ }
+ const started=m=>{const program=renderer.properties.get(m).currentProgram;return !program?.isReady||program.isReady();};
+ function serve(){
+  const mine=asked[0];if(!mine)return false;
+  for(const picture of mine.pictures){if(unsent(picture)&&elsewhere(picture))continue;mine.pictures.delete(picture);if(unsent(picture)){renderer.initTexture(picture);state.pictures++;sentAt=performance.now();break;}}
+  if(!mine.objects.length&&!mine.pictures.size&&[...mine.materials].every(started))mine.done();
+  return !!asked[0]?.objects.length;
+ }
  const upcoming={scene,milliseconds:0,next(){
+  for(const mine of asked)while(mine.objects.length){const o=mine.objects.pop();if(o.parent){state.started++;return o;}}
   while(at<list.length){const o=list[at++];state.left=list.length-at;if(o.parent){state.started++;return o;}}
   return null;
  }};
  renderer.upcoming=upcoming;
- return {state,
+ return {state,soon,
+  // The surfaces met since the last call, each with an object that wears it (for assets/pictures-ahead.mjs).
+  met(){const m=met;met=[];return m;},
   // Called before each frame. Behind the loading picture there is time for many at once.
   update({covered=false}={}){
    if(at>=list.length&&performance.now()-scanned>(covered?900:every))scan();
    if(pictures.length&&(covered||performance.now()-sentAt>150))send(covered?150:0);
-   upcoming.milliseconds=at<list.length?(covered?300:3):0;
+   const next=serve();
+   upcoming.milliseconds=at<list.length||next?(covered?300:next?8:3):0;
   }};
 }

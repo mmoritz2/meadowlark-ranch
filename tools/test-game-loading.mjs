@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 const source=await readFile(new URL('../assets/game-loading.js',import.meta.url),'utf8');
-function fixture(){
- let now=0,next,reloads=0;
+function fixture({arriving}={}){
+ let now=0,next,reloads=0,files=0;const flow={arriving};
  const nodes=Object.fromEntries(['load','loadTitle','loadpct','loadRetry','loadHelp'].map(id=>[id,{hidden:true,textContent:'',classList:new Set()}]));
  const document={visibilityState:'visible',getElementById:id=>nodes[id],addEventListener(){}};
  const heard={},window={addEventListener:(kind,fn)=>{(heard[kind]??=[]).push(fn);}};
- vm.runInNewContext(source,{window,document,performance:{now:()=>now},location:{reload:()=>reloads++},setTimeout:fn=>{next=fn;}});
- return {window,document,nodes,advance(ms){for(let n=0;n<ms;n+=500){now+=500;const tick=next;next=null;tick?.();}},get reloads(){return reloads;},hear(kind){for(const fn of heard[kind]||[])fn({});}};
+ vm.runInNewContext(source,{window,document,performance:{now:()=>now,...(arriving?{getEntriesByType:()=>({length:flow.arriving?++files:files})}:{})},location:{reload:()=>reloads++},setTimeout:fn=>{next=fn;}});
+ return {window,document,nodes,set arriving(v){flow.arriving=v;},advance(ms){for(let n=0;n<ms;n+=500){now+=500;const tick=next;next=null;tick?.();}},get reloads(){return reloads;},hear(kind){for(const fn of heard[kind]||[])fn({});}};
 }
 test('slow imports remain loading, preserve their stage, and offer retry without claiming failure',()=>{
  const f=fixture();f.window.GameLoading.stage('Loading your horse…');f.advance(10000);
@@ -40,4 +40,9 @@ test('leaving a slow start says so, and a real error does not pass for one',()=>
   const f=fixture();let told=0;f.window.GameLoading.slow=()=>told++;f.advance(15000);what(f);f.nodes.loadRetry.onclick();f.hear('pagehide');assert.equal(told,slow);
  }
  const f=fixture();f.hear('pagehide');                                             // before the game has said what to do
+});
+test('retry is not offered while files are still arriving, but it is when nothing moves or after a minute and a half',()=>{
+ const f=fixture({arriving:true});f.advance(60000);assert(f.nodes.loadRetry.hidden,'files arrive: starting again would throw them away');
+ f.arriving=false;f.advance(14500);assert(f.nodes.loadRetry.hidden);f.advance(1000);assert(!f.nodes.loadRetry.hidden);
+ const g=fixture({arriving:true});g.advance(90500);assert(!g.nodes.loadRetry.hidden);
 });

@@ -1,14 +1,16 @@
 /* Focus ownership for full-screen game menus. Rendering and Back/Escape actions stay
    with each screen; no game/save state is changed here. */
 const CONTROLS='button,input,select,textarea,summary,a[href],[tabindex]';
-const CUSTOM=['seHs','seEv','seJy','seOv','seChar'];
+const CUSTOM=['seHs','seEv','seJy','seOv','seChar','nbConfirm'];   // nbConfirm: the question before a camouflage horse is bought
 export function installMenuDialogFocus(G){
  if(G.menuDialogFocus)return G.menuDialogFocus;
  const doc=document,win=window,$=id=>doc.getElementById(id);
  const backgrounds=new Map(),attributes=new Map(),watched=new WeakSet();
  let current=null,history=[],queued=false,disposed=false,adjusting=false,locked=false;
  const visible=el=>!!el?.isConnected&&!el.hidden&&el.getClientRects().length>0&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden';
- const external=()=>!!$('seMenu')?.classList.contains('on')||visible($('dlg'))||visible($('askFirst'))||visible($('tackStallDialog'))||!!G.tackSummon?.ceremony?.active;
+ // The calm question (calm-ask.js) lies over whichever menu asked it and keeps the keyboard to itself. Were it
+ // isolated with the background, no press would reach it and each one would land on the shelf beneath.
+ const external=()=>!!$('seMenu')?.classList.contains('on')||!!$('calmAsk')?.classList.contains('on')||visible($('dlg'))||visible($('askFirst'))||visible($('tackStallDialog'))||!!G.tackSummon?.ceremony?.active;
  const inside=(el,scope=current)=>!!el&&!!scope&&scope.parts.some(p=>p===el||p.contains(el));
  const usable=el=>visible(el)&&!el.disabled&&!el.closest('[inert]')&&el.getAttribute('aria-hidden')!=='true';
  function remember(el,name,value){
@@ -60,7 +62,7 @@ export function installMenuDialogFocus(G){
  function sync(){
   if(disposed||adjusting)return;adjusting=true;
   try{
-   for(const el of [...roots(),$('seFrameTop'),$('seMkTop'),$('seMenu'),$('dlg'),$('tackStallDialog')].filter(Boolean))if(!watched.has(el)){watched.add(el);visibility.observe(el,{attributes:true,attributeFilter:['class','style','hidden']});}
+   for(const el of [...roots(),$('seFrameTop'),$('seMkTop'),$('seMenu'),$('calmAsk'),$('dlg'),$('tackStallDialog')].filter(Boolean))if(!watched.has(el)){watched.add(el);visibility.observe(el,{attributes:true,attributeFilter:['class','style','hidden']});}
    if(external()){if(current)release({keepHistory:true});return;}
    const next=scope();
    if(!next){if(current||history.length)release({restore:true});return;}

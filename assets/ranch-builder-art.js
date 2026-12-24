@@ -9,6 +9,7 @@ import {installLimedTimberFinish} from './ranch-timber-joinery.mjs?v=ranch-timbe
  */
 import {mergeGeometries} from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import {createDeferredLoad} from './deferred-load.js';
+import {createKeepAsking,again} from './keep-asking.mjs?v=kept-1';
 import {applySaplingSnowShader} from './sapling-snow.mjs?v=nursery-snow-1';
 import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-2';
 import {markBranchPieces} from './branch-pieces.mjs?v=branch-pieces-1';
@@ -17,7 +18,11 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
  const T=THREE,loader=new T.TextureLoader(),textures=new Map(),templates=new Map(),scans=new Map(),ghosts=new Map();
  const state={version:1,loaded:false,errors:[],models:[],materialNames:[],ready:null};
  const dressGrandstand=createEstateGrandstandDresser({THREE:T,architecture});
- function tex(path,color=false){if(textures.has(path))return textures.get(path);const t=loader.load(path,undefined,undefined,()=>state.errors.push(path));t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,anisotropy);textures.set(path,t);return t;}
+ /* every file this catalogue needs is asked for until it has come; `errors` lists only what is missing right now */
+ const asker=createKeepAsking(),want=(name,load)=>{const at=state.errors,note=e=>{if(!at.some(x=>x.startsWith(name)))at.push(name+': '+(e&&e.message||'did not arrive'));},job=asker.ask(n=>Promise.resolve(load(n)).catch(e=>{note(e);throw e;}));job.here.then(()=>{const i=at.findIndex(x=>x.startsWith(name));if(i>=0)at.splice(i,1);});return job;};
+ /* one even colour in place of a picture that is still missing: a flat board, never a black one */
+ function plainly(path){const c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.fillStyle=/_nor(mal|_gl)?\b|_normal/.test(path)?'#8080ff':/_arm\b/.test(path)?'#ffe600':'#a08f7c';x.fillRect(0,0,4,4);return c;}
+ function tex(path,color=false){if(textures.has(path))return textures.get(path);let t=null,plain=false;want(path,n=>new Promise((yes,no)=>{const more=loader.load(again(path,n),got=>{if(plain)t.dispose();if(n>1){t.image=got.image;t.needsUpdate=true;}yes(t);},undefined,()=>{if(!plain){plain=true;t.image=plainly(path);t.needsUpdate=true;}no(new Error('did not arrive'));});if(n===1)t=more;}));t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,anisotropy);textures.set(path,t);return t;}
  function material(name,color,roughness=0.8,metalness=0,scan=null,scale=1){
   const p={name:'Builder | '+name,color,roughness,metalness};
   if(scan){const root=scan.startsWith('scanned/')?'assets/textures/':'assets/textures/builder/';p.map=tex(root+scan+'_diff.webp',true);p.normalMap=tex(root+scan+'_nor_gl.webp');p.normalScale=new T.Vector2(.55,.55);p.roughnessMap=tex(root+scan+'_arm.webp');p.aoMap=p.roughnessMap;p.aoMapIntensity=.55;}
@@ -88,7 +93,7 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
   finish(){for(const [m,parts] of this.parts){const geo=mergeGeometries(parts);parts.forEach(g=>g.dispose());if(!geo)throw Error('Builder geometry merge failed');const mesh=new T.Mesh(geo,m);mesh.name=m.name;mesh.castShadow=!m.transparent;mesh.receiveShadow=true;this.root.add(mesh);}this.root.userData.builderArt={version:1,parts:this.count,scanned:this.root.userData.scanned||false};return this.root;}
  }
  function scan(b,id,{height=null,width=null,depth=null,x=0,y=0,z=0,ry=0}={}){
-  const src=scans.get(id);if(!src)return false;const group=src.clone(true);const bounds=new T.Box3().setFromObject(group),size=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3());
+  const src=scans.get(id);if(!src){lacking.add(id);return false;}const group=src.clone(true);const bounds=new T.Box3().setFromObject(group),size=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3());
   const s=height?height/size.y:width?width/size.x:depth?depth/size.z:1;
   const wrap=new T.Group();group.position.set(-c.x*s,-bounds.min.y*s,-c.z*s);group.scale.setScalar(s);wrap.add(group);b.add(wrap,x,y,z,ry);b.root.userData.scanned=true;
   if(!/flower|sapling|tree_small/.test(id)){const proxy=new T.BoxGeometry(size.x*s,size.y*s,size.z*s);recordSolidPart(T,wrap,proxy,aged,new T.Matrix4().makeTranslation(0,size.y*s/2,0));proxy.dispose();}
@@ -100,7 +105,7 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
  function hay(b,x=0,y=0,z=0,s=1){b.box(1.1*s,.55*s,.64*s,straw,x,y+.275*s,z,null,.06);for(const a of[-.30,.30]){b.box(.012*s,.565*s,.657*s,cloth,x+a*s,y+.275*s,z);}
   for(let i=0;i<85;i++){const a=i*2.3999,xx=x+Math.sin(a)*.51*s,zz=z+Math.cos(a*1.47)*.30*s;const yy=y+.55*s+Math.sin(a*3)*.008;b.beam([xx-.045*s,yy,zz],[xx+.07*s,yy+.013*s,zz+.015*s],.004*s,.004*s,i%3?straw:yellow);}}
  function flowers(b,x=0,z=0,n=9,y=.4){
-  if(scans.has('flower_gazania')){const count=Math.max(1,Math.ceil(n/4));for(let i=0;i<count;i++){const a=i*2.39996,r=count===1?0:.19;scan(b,'flower_gazania',{height:.37+.035*(i%3),x:x+Math.sin(a)*r,y,z:z+Math.cos(a)*r,ry:a});}return;}
+  if(!scans.has('flower_gazania'))lacking.add('flower_gazania');else{const count=Math.max(1,Math.ceil(n/4));for(let i=0;i<count;i++){const a=i*2.39996,r=count===1?0:.19;scan(b,'flower_gazania',{height:.37+.035*(i%3),x:x+Math.sin(a)*r,y,z:z+Math.cos(a)*r,ry:a});}return;}
   for(let i=0;i<n;i++){const a=i*2.39996,r=.1+Math.sqrt(i/n)*.32,xx=x+Math.sin(a)*r,zz=z+Math.cos(a)*r,h=.21+.17*(.5+.5*Math.sin(i*8.3));b.tube([[xx,y,zz],[xx+.025,y+h*.55,zz+.018],[xx,y+h,zz]],.009,leaf);for(const s of[-1,1])b.sphere(.085,.012,.029,leaf,xx+s*.05,y+h*.45,zz,[0,a,s*.5]);for(let j=0;j<6;j++){const t=j*Math.PI/3;b.sphere(.037,.028,.018,i%3?petal:cloth,xx+Math.cos(t)*.03,y+h+.013,zz+Math.sin(t)*.03,[0,-t,.35]);}b.sphere(.015,.014,.015,yellow,xx,y+h+.022,zz);}}
  function planter(b){const hasScan=scan(b,'planter_box_01',{width:1.28});const top=hasScan?new T.Box3().setFromObject(b.root).max.y-.045:.39;if(!hasScan){boards(b,1.28,.40,.075,aged,0,.22,-.24,true);boards(b,1.28,.40,.075,aged,0,.22,.24,true);for(const x of[-.62,.62])b.box(.075,.4,.55,aged,x,.22,0);for(const x of[-.56,.56])for(const z of[-.25,.25])b.box(.085,.48,.085,oak,x,.24,z);}b.box(1.1,.045,.40,soil,0,top,0);flowers(b,-.3,0,8,top+.01);flowers(b,.3,0,8,top+.01);}
  function lamp(b,x=0,y=0,z=0,scale=1){if(scan(b,'wooden_lantern_01',{height:.49*scale,x,y,z})){b.cylinder(.031*scale,.035*scale,.12*scale,cloth,x,y+.10*scale,z);b.sphere(.015*scale,.042*scale,.015*scale,glow,x,y+.195*scale,z);return;}const w=.23*scale;b.box(w,.035*scale,w,iron,x,y+.02*scale,z);b.box(w*.88,.28*scale,w*.88,glass,x,y+.18*scale,z);for(const dx of[-1,1])for(const dz of[-1,1])b.beam([x+dx*w*.46,y+.03*scale,z+dz*w*.46],[x+dx*w*.46,y+.34*scale,z+dz*w*.46],.018*scale,.018*scale,iron);b.cylinder(0,w*.8,.14*scale,iron,x,y+.4*scale,z,null,4);b.sphere(.025*scale,.07*scale,.025*scale,glow,x,y+.18*scale,z);}
@@ -442,13 +447,34 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
     const sand=material('riding sand','#b1a187',.97);sand.map=tex('assets/textures/pastoral/arena_albedo.jpg',true);sand.normalMap=tex('assets/textures/pastoral/arena_normal.jpg');sand.normalScale=new T.Vector2(.22,.22);sand.userData.metres=4;b.cylinder(4.83,4.83,.06,sand,0,.012,0,null,64);for(const x of[-2,2]){b.cylinder(.025,.20,.52,yellow,x,.28,0);b.box(.48,.035,.48,rubber,x,.025,0);}
    }break;
    case 'well':stoneCourses(b,.72,.86);b.torus(.72,.095,stone,0,.88,0,[Math.PI/2,0,0]);b.cylinder(.57,.57,.02,water,0,.28,0);for(const x of[-.91,.91])b.box(.15,2.22,.15,aged,x,1.07,0);for(const s of[-1,1])b.box(2.2,.10,.86,roof,0,2.21,s*.35,[s*-.38,0,0]);b.cylinder(.065,.065,1.92,oak,0,1.65,0,[0,0,Math.PI/2]);b.tube([[0,1.67,0],[0,1.15,0],[0,.58,0]],.012,cloth);b.cylinder(.17,.13,.24,steel,.34,1.52,0);b.torus(.14,.012,iron,.34,1.70,0);break;
-   default:return null;
+   default:{const more=extra.get(type);if(!more)return null;more.make(b);const built=b.finish();return more.after?more.after(built):built;}
   }
   const root=b.finish();return type==='grandstand'?dressGrandstand(root):['shelter','stall'].includes(type)?dressShelter(root,type):root;
  }
+ /* the scans a template had to do without (key -> ids): when one of them arrives, that template is made again */
+ let lacking=new Set();const without=new Map();
  function key(type){return type==='sign'?type+':'+getRanchName():type;}
- function copy(type,ghost){const k=key(type);let src=templates.get(k);if(!src){src=createTemplate(type);if(!src)return null;templates.set(k,src);}const dresser=type==='grandstand'?dressGrandstand:['shelter','stall'].includes(type)?dressShelter:null;const out=dresser?dresser.clone(src):src.clone(true);if(ghost)out.userData.collisionIgnore=true;out.traverse(o=>{if(!o.isMesh)return;if(o.userData.builderBillboard)o.onBeforeRender=function(renderer,scene,camera){const here=this.getWorldPosition(new T.Vector3()),cam=camera.getWorldPosition(new T.Vector3());this.lookAt(cam.x,here.y,cam.z);this.updateWorldMatrix(false,false);};o.castShadow=!ghost&&!o.material.transparent&&!o.userData.builderBillboard;o.receiveShadow=true;if(ghost){const convert=m=>{if(!ghosts.has(m)){const c=(o.geometry.userData.estateGrandstandResident||o.geometry.userData.estateShelterResident)?dresser.isolated(()=>m.clone()):m.clone();c.transparent=true;c.opacity=Math.min(m.opacity,.48);c.depthWrite=false;c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;ghosts.set(m,c);}return ghosts.get(m);};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);}});return out;}
- function create(type,ghost=false){const out=copy(type,ghost);if(!out)return null;if(!state.loaded)state.ready.then(()=>{const replacement=copy(type,ghost);out.clear();for(const child of [...replacement.children])out.add(child);out.userData={...replacement.userData};});return out;}
+ function copy(type,ghost){const k=key(type);let src=templates.get(k);if(!src){const outer=lacking;lacking=new Set();try{src=createTemplate(type);without.set(k,lacking);}finally{for(const id of lacking)outer.add(id);lacking=outer;}if(!src)return null;templates.set(k,src);}const dresser=type==='grandstand'?dressGrandstand:['shelter','stall'].includes(type)?dressShelter:null;const out=dresser?dresser.clone(src):src.clone(true);if(ghost)out.userData.collisionIgnore=true;out.traverse(o=>{if(!o.isMesh)return;if(o.userData.builderBillboard)o.onBeforeRender=function(renderer,scene,camera){const here=this.getWorldPosition(new T.Vector3()),cam=camera.getWorldPosition(new T.Vector3());this.lookAt(cam.x,here.y,cam.z);this.updateWorldMatrix(false,false);};o.castShadow=!ghost&&!o.material.transparent&&!o.userData.builderBillboard;o.receiveShadow=true;if(ghost){const convert=m=>{if(!ghosts.has(m)){const c=(o.geometry.userData.estateGrandstandResident||o.geometry.userData.estateShelterResident)?dresser.isolated(()=>m.clone()):m.clone();c.transparent=true;c.opacity=Math.min(m.opacity,.48);c.depthWrite=false;c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;ghosts.set(m,c);}return ghosts.get(m);};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);}});return out;}
+ /* Other packages add their own pieces with extend(): make(model) builds one from the same joinery, materials
+    and scans as everything here, and `needs` lists GLB files that are fetched the first time one is placed; `after` may tidy the finished model.
+    A file that is lost on the way is asked for again until it has come (keep-asking.mjs). Until then the piece stands there
+    with whatever its maker draws instead, and changes into the real thing by itself. */
+ const extra=new Map(),jobs=new Map(),standing=new Set(),fillers=new Set();
+ function extend(type,make,needs=[],after=null){extra.set(type,{make,needs,after});}
+ function fetchScan(id,url,prepare){if(!jobs.has(id))jobs.set(id,want(id,n=>gltf.loadAsync(again(url,n)).then(data=>{const root=prepare(data);if(!scans.has(id)){scans.set(id,root);state.models.push(id);}arrived(id);return root;})));return jobs.get(id);}
+ const prepareExtra=data=>{data.scene.traverse(o=>{if(!o.isMesh)return;o.geometry.userData.builderScan=true;for(const m of(Array.isArray(o.material)?o.material:[o.material])){m.envMapIntensity=.65;for(const map of[m.map,m.normalMap,m.roughnessMap])if(map)map.anisotropy=Math.min(8,anisotropy);}});return data.scene;};
+ const request=type=>(extra.get(type)?.needs||[]).map(({id,url})=>fetchScan(id,url,prepareExtra));
+ function fill(out,type,ghost){const next=copy(type,ghost);if(!next)return;out.clear();for(const child of[...next.children])out.add(child);out.userData={...next.userData};}
+ /* one scan came in after the pieces that wanted it were made */
+ function arrived(id){if(!state.loaded&&id in sources)return;   // the first batch fills everything in at once, when it is complete
+  const stale=new Set([...without].filter(([,ids])=>ids.has(id)).map(([k])=>k));for(const k of stale){templates.delete(k);without.delete(k);}
+  for(const one of[...standing]){const out=one.ref.deref();if(!out){standing.delete(one);continue;}if(!stale.has(one.k))continue;fill(out,one.type,one.ghost);one.k=key(one.type);if(!without.get(one.k)?.size)standing.delete(one);for(const f of fillers)try{f(out,one.type,one.ghost);}catch(e){console.warn('builder art filled in',one.type,e);}}}
+ /* can this piece be shown as it is sold? 'ready', 'coming' (asked for, nothing has gone wrong) or 'lost' (the last try failed) */
+ function status(type){const e=extra.get(type);if(!e)return'ready';let worst='ready';for(const{id}of e.needs){if(scans.has(id))continue;if(jobs.get(id)?.state==='lost')return'lost';worst='coming';}return worst;}
+ /* ask for its files now, even in the middle of a pause; true when all of them are here, false when this try failed */
+ const bring=type=>Promise.all(request(type).map(j=>j.try())).then(all=>all.every(Boolean));
+ function create(type,ghost=false){const out=copy(type,ghost);if(!out)return null;const asked=request(type);if(asked.length)out.userData.filled=Promise.all(asked.map(j=>j.here)).then(()=>out);
+  if(without.get(key(type))?.size)standing.add({ref:new WeakRef(out),type,ghost,k:key(type)});if(!state.loaded)state.ready.then(()=>fill(out,type,ghost));return out;}
  const sources={
   wine_barrel_01:'builder/wine_barrel_01',wooden_picnic_table:'builder/wooden_picnic_table',planter_box_01:'builder/planter_box_01',wooden_lantern_01:'builder/wooden_lantern_01',tree_stump_01:'builder/tree_stump_01',flower_gazania:'builder/flower_gazania',wild_rooibos_bush:'builder/wild_rooibos_bush',
   tree_small_02:'realism/tree_small_02',pine_sapling_small:'realism/pine_sapling_small',rock_moss_set_01:'realism/rock_moss_set_01',
@@ -457,8 +483,8 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
  // The game starts this batch after the mounted horse is ready (with a bounded
  // fallback). Existing procedural props stay visible until the same scans arrive.
  // Art tools retain eager loading unless they explicitly opt into the gate.
- const modelLoad=createDeferredLoad(()=>Promise.all(Object.entries(sources).map(async([id,path])=>{
-  try{const data=await gltf.loadAsync('assets/models/world/'+path+'.glb');let root=data.scene;
+ // Every model is asked for until it comes; the batch only waits for the first answer about each of them.
+ const modelLoad=createDeferredLoad(()=>Promise.all(Object.entries(sources).map(([id,path])=>fetchScan(id,'assets/models/world/'+path+'.glb',data=>{let root=data.scene;
    if(['pine_sapling_small','rock_moss_set_01','flower_gazania','wild_rooibos_bush'].includes(id)){
     // A glTF node can contain several primitives (pine bark + needles). Keep
     // the whole first authored plant/rock, not just its first material mesh.
@@ -468,9 +494,8 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
    if(/tree_small|sapling/.test(id)){const mats=new Set(),wood=[];root.traverse(o=>{if(o.isMesh){for(const m of [].concat(o.material))mats.add(m);if(!/leaves|twig/i.test(o.material.name))wood.push(o);}});
     for(const m of mats)seeThroughMaterial(m,...(/leaves|twig/i.test(m.name)?[patchSeeThrough]:[patchSeeThroughWood,/branches/.test(m.name)?{thin:true}:{limbs:true}]));
     wood.forEach((o,i)=>setTimeout(()=>markBranchPieces(T,o.geometry,{trunk:!/branches/.test(o.material.name)}),90*(i+1)));}
-   scans.set(id,root);state.models.push(id);
-  }catch(e){state.errors.push(id+': '+e.message);}
- })).then(()=>{state.loaded=true;const old=[...templates.values()];templates.clear();
+   return root;
+  }).try())).then(()=>{state.loaded=true;const old=[...templates.values()];templates.clear();
   // The existing instances swap children in the following promise callbacks.
   // Retire only procedural fallback geometry, never shared scan resources.
   setTimeout(()=>{for(const root of old)root.traverse(o=>{if(o.isMesh&&!o.geometry.userData.builderScan&&!o.geometry.userData.estateGrandstandResident&&!o.geometry.userData.estateShelterResident)o.geometry.dispose();});},0);
@@ -478,5 +503,6 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
  state.ready=modelLoad.ready;
  state.startLoading=()=>modelLoad.start();
  if(!deferModels)state.startLoading();
- return Object.assign(state,{create,materials:{oak,aged,iron,steel,stone,cloth,leather,water},templates});
+ const kit={T,Model,scan,lamp,flowers,boards,basin,hay,fabric,wheel,tree,pumpkin,fence,shelter,tex,material,mats:{oak,aged,paint,iron,steel,brass,stone,mortar,soil,leather,cloth,red,blue,leaf,petal,yellow,straw,snow,bronze,rubber,water,glass,glow,roof}};
+ return Object.assign(state,{create,extend,status,fetch:bring,onFill(f){fillers.add(f);return()=>fillers.delete(f);},kit,materials:{oak,aged,iron,steel,stone,cloth,leather,water},templates});
 }

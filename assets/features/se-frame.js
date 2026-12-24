@@ -142,7 +142,7 @@ export function install(G){
  const xMask=encodeURIComponent(line('close','#000',3));
  if(!$('seFrameCss')){
   const st=document.createElement('link'); st.id='seFrameCss';
-  st.rel='stylesheet';st.href=new URL('../menu-frame.css?v=menus-polish-20261008',import.meta.url).href;
+  st.rel='stylesheet';st.href=new URL('../menu-frame.css?v=stall-menu-3',import.meta.url).href;
   document.head.appendChild(st);
  }
 
@@ -266,66 +266,59 @@ export function install(G){
  function takeBack(id){const f=backTo[id];delete backTo[id];return f||null;}
 
  /* ---------------------------------------------------------------- the main menu ------------ */
- const menu=$('seMenu'), tiles=$('seTiles');
+ const menu=$('seMenu'), tiles=$('seTiles'); let MENU=null;
  if(menu&&tiles){
   menu.classList.add('se-main');
   const sheet=menu.querySelector('.se-sheet'), bar0=menu.querySelector('.se-bar');
   const x=bar0.querySelector('.se-x'); x.textContent='Back to ranch'; x.setAttribute('aria-label','Back to ranch');
-  let category='home', search='';
+  let search='';
+  /* Everything that is not one of the big words in the stall, in four short columns; the search finds the rest too. The fifth list, what one does from the saddle, stands under the third. */
+  const GROUPS=['Out on the ranch','Your horses','You','Together and settings','From the saddle'];
   const controls=document.createElement('div');controls.className='sem-controls';
-  const categories=document.createElement('nav');categories.className='sem-categories';categories.setAttribute('aria-label','Menu categories');
-  for(const [id,label,icon] of [['home','Home','build'],['horses','Horses','horses'],['explore','Explore','compass'],['more','More','list']]){
-   const b=document.createElement('button');b.type='button';b.dataset.menuCategory=id;b.innerHTML=line(icon,'currentColor',1.8)+'<span>'+label+'</span>';b.setAttribute('aria-pressed',String(id===category));
-   b.onclick=()=>{category=id;search='';input.value='';dressTiles();body.scrollTop=0;};categories.appendChild(b);
-  }
   const input=document.createElement('input');input.className='sem-search';input.type='search';input.placeholder='Find a menu…';input.setAttribute('aria-label','Find a menu');input.autocomplete='off';
   input.oninput=()=>{search=input.value.trim().toLowerCase();dressTiles();};
-  const brand=document.createElement('div');brand.className='sem-brand';brand.setAttribute('aria-hidden','true');brand.innerHTML=art('horses',{b:'#e7dab0',l:'#1e4135',d:'#b4c3a0'})+'<strong>MEADOWLARK</strong><small>RANCH</small>';
-  const searchLabel=document.createElement('label');searchLabel.className='sem-search-label';searchLabel.innerHTML='<span>Find your way</span>';searchLabel.appendChild(input);
-  const sideNote=document.createElement('div');sideNote.className='sem-side-note';sideNote.textContent='Your own little corner of the valley.';
-  controls.append(brand,categories,searchLabel,sideNote);sheet.insertBefore(controls,tiles);
+  controls.append(input);sheet.insertBefore(controls,tiles);
   const body=document.createElement('div');body.className='sem-body';sheet.insertBefore(body,tiles);
   const hero=document.createElement('section');hero.className='sem-hero';hero.setAttribute('aria-label','Current adventure');
-  hero.innerHTML='<div class="sem-hero-art" aria-hidden="true"></div><div class="sem-hero-copy"><span class="sem-eyebrow">Your next adventure</span><h2 id="semGoal"></h2><p id="semChapter"></p><button type="button" class="sem-ride">Continue riding <span aria-hidden="true">→</span></button></div><span class="sem-ridden" id="semRidden"></span>';
-  hero.querySelector('.sem-ride').onclick=()=>G.seHud?.close();
-  const section=document.createElement('div');section.className='sem-section';section.innerHTML='<h2 id="semSectionTitle">Around the ranch</h2><span id="semSectionHint">Make the day your own</span>';
-  body.append(hero,section,tiles);
+  hero.innerHTML='<span class="sem-eyebrow">Your next adventure</span><h2 id="semGoal"></h2><p id="semChapter"></p>';
+  body.append(hero,tiles);
+  const heads=GROUPS.map((t,i)=>{const h=document.createElement('h3');h.className='sem-group';h.textContent=t;h.dataset.g=i+1;h.style.order=i*100;tiles.appendChild(h);return h;});
   const empty=document.createElement('p');empty.className='sem-empty';empty.textContent='No matching menus. Try horses, quests or settings.';empty.setAttribute('role','status');empty.hidden=true;tiles.appendChild(empty);
   const footer=document.createElement('div');footer.className='sem-foot';footer.innerHTML='<span id="semFootR"></span><span class="sem-sp"></span><button type="button" data-sem-util="muteBtn">Sound</button><button type="button" data-sem-util="settingsBtn">Settings</button>';
   sheet.appendChild(footer);
-  const closeForAction=()=>{if(G.seHud)G.seHud.close(false);else menu.classList.remove('on');};
+  const closeForAction=k=>{G.stallMenu?.leaving(k);if(G.seHud)G.seHud.close(false);else menu.classList.remove('on');};
   const clickId=id=>()=>{const b=$(id);if(b)setTimeout(()=>b.click(),0);};
-  tiles.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.parentElement===tiles&&!b.dataset.semMain&&!b.classList.contains('sem-util-tile'))closeForAction();},true);
-  footer.addEventListener('click',e=>{const b=e.target.closest('[data-sem-util]');if(!b)return;closeForAction();clickId(b.dataset.semUtil)();});
+  tiles.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.parentElement===tiles&&!b.dataset.semMain&&!b.classList.contains('sem-util-tile'))closeForAction('extra');},true);
+  footer.addEventListener('click',e=>{const b=e.target.closest('[data-sem-util]');if(!b)return;if(b.dataset.semUtil==='muteBtn'){$('muteBtn')?.click();paintHead();return;}closeForAction(b.dataset.semUtil);clickId(b.dataset.semUtil)();});
   const MAIN=[
-   {k:'horses',t:'My horses',s:'Your stable and favourite rides',groups:['home','horses'],source:'stableBtn',go:clickId('stableBtn')},
-   {k:'journey',t:'Journey',s:'Story, quests and daily goals',groups:['home','explore'],source:'questBtn',go:clickId('questBtn')},
-   {k:'events',t:'Riding events',s:'Courses, races and challenges',groups:['home','explore'],source:'eventsBtn',go:clickId('eventsBtn')},
-   {k:'market',t:'Market',s:'Horses, tack and supplies',groups:['home','more'],source:'shopBtn',go:clickId('shopBtn')},
-   {k:'ranch',t:'Build your ranch',s:'Buildings, furniture and land',groups:['home','more'],source:'buildBtn',go:clickId('buildBtn')},
-   {k:'character',t:'Your rider',s:'Clothes, hair and accessories',groups:['home','more'],source:'charBtn',go:clickId('charBtn')},
-   {k:'tack',icon:'style',t:'Tack boutique',s:(G.tackCollection?.catalog.length||127)+' pieces to browse, preview and equip',groups:['horses','more'],need:()=>!!G.tackCollection,go:()=>G.tackCollection.open()},
-   {k:'tacksummon',icon:'season',t:'Visit Summoning Stall',s:'Visit the Summoning Stall · discover fitted tack',groups:['horses','more'],need:()=>!!G.tackSummon?.visit,go:()=>G.tackSummon.visit()},
-   {k:'fitting',icon:'studio',t:'Tack fitting room',s:'See saddles, pads, bridles and legwear in 3D',groups:['horses'],need:()=>!!G.tackCollection,go:()=>location.assign('tack-studio.html')},
-   {k:'care',t:'Horse care',s:'Feed, groom and build your bond',groups:['horses'],source:'careBtn',go:clickId('careBtn')},
-   {k:'foal',t:'Breeding',s:'Pair horses and raise foals',groups:['horses'],source:'breedBtn',go:clickId('breedBtn')},
-   {k:'style',t:'Horse style',s:'Coats, grooming and tack',groups:['horses'],source:'styleBtn',go:clickId('styleBtn')},
-   {k:'collection',t:'Breed collection',s:'Discover every breed and coat',groups:['horses'],source:'catalogBtn',go:clickId('catalogBtn')},
-   {k:'studio',t:'Breed studio',s:'Explore horse designs',groups:['horses'],source:'breedStudioBtn',go:clickId('breedStudioBtn')},
-   {k:'whistle',t:'Call your horse',s:'Bring your horse to you',groups:['horses'],source:'whistleBtn',go:clickId('whistleBtn')},
-   {k:'season',t:'Season pass',s:'Progress and seasonal rewards',groups:['explore'],go:()=>{G.hidePanels();G.ui.openLB();document.querySelector('#lbPanel [data-lbtab="pass"]')?.click();}},
-   {k:'treasure',t:'Treasures',s:'Hidden finds around the valley',groups:['explore'],need:()=>!!G.treasures,go:()=>G.run('seTreasures')},
-   {k:'map',t:'World map',s:'Find a trail or your next stop',groups:['explore'],source:'mini',go:clickId('mini')},
-   {k:'podium',t:'Leaderboards',s:'Rankings and earned rewards',groups:['explore'],source:'lbBtn',go:clickId('lbBtn')},
-   {k:'club',t:'Riding club',s:'Ride together with friends',groups:['more'],source:'netBtn',need:()=>!!G.net?.SOCIAL,go:clickId('netBtn')},
-   {k:'race',t:'Race club',s:'Challenge other riders',groups:['more'],source:'pvpBtn',go:clickId('pvpBtn')},
-   {k:'inbox',t:'Inbox',s:'Letters, news and gifts',groups:['more'],source:'inboxBtn',go:clickId('inboxBtn'),pipOf:'inboxBtn'},
-   {k:'chat',t:'Club chat',s:'Talk to your riding club',groups:['more'],source:'chatBtn',need:()=>!!G.net?.SOCIAL,go:clickId('chatBtn')},
-   {k:'emotes',t:'Horse actions',s:'Horse tricks and rider gestures',groups:['more'],source:'emoteBtn',go:clickId('emoteBtn')},
-   {k:'account',icon:'market',t:'Ranch store',s:G.commerce?.isStaticStore?'Tack pictures, gems and VIP · online preview':'Tack sets, gems, VIP and your account',groups:['more'],need:()=>!!G.commerce,go:()=>G.ui.dispatch('store')},
-   {k:'photo',t:'Photo mode',s:'Capture a moment on the trail',groups:['explore'],source:'poseBtn',go:clickId('poseBtn')},
-   {k:'graphics',t:'Graphics',s:'Adjust detail and performance',groups:['more'],source:'qualBtn',go:clickId('qualBtn')},
-   {k:'settings',t:'Settings',s:'Sound, controls and preferences',groups:['more'],source:'settingsBtn',go:clickId('settingsBtn')},
+   {k:'horses',t:'My horses',s:'Your stable and favourite rides',g:2,big:true,source:'stableBtn',go:clickId('stableBtn')},
+   {k:'journey',t:'Journey',s:'Story, quests and daily goals',g:3,big:true,source:'questBtn',go:clickId('questBtn')},
+   {k:'events',t:'Riding events',s:'Courses, races and challenges',g:1,source:'eventsBtn',go:clickId('eventsBtn')},
+   {k:'market',t:'Market',s:'Horses, tack and supplies',g:1,big:true,source:'shopBtn',go:clickId('shopBtn')},
+   {k:'ranch',t:'Build your ranch',s:'Buildings, furniture and land',g:1,source:'buildBtn',go:clickId('buildBtn')},
+   {k:'character',t:'Your rider',s:'Clothes, hair and accessories',g:3,source:'charBtn',go:clickId('charBtn')},
+   {k:'tack',icon:'style',t:'Tack boutique',s:(G.tackCollection?.catalog.length||127)+' pieces to browse, preview and equip',g:2,need:()=>!!G.tackCollection,go:()=>G.tackCollection.open()},
+   {k:'tacksummon',icon:'season',t:'Visit Summoning Stall',s:'Visit the Summoning Stall · discover fitted tack',g:2,need:()=>!!G.tackSummon?.visit,go:()=>G.tackSummon.visit()},
+   {k:'fitting',icon:'studio',t:'Tack fitting room',s:'See saddles, pads, bridles and legwear in 3D',g:2,need:()=>!!G.tackCollection,go:()=>location.assign('tack-studio.html')},
+   {k:'care',t:'Horse care',s:'Feed, groom and build your bond',g:2,source:'careBtn',go:clickId('careBtn')},
+   {k:'foal',t:'Breeding',s:'Pair horses and raise foals',g:2,big:true,source:'breedBtn',go:clickId('breedBtn')},
+   {k:'style',t:'Horse style',s:'Coats, grooming and tack',g:2,source:'styleBtn',go:clickId('styleBtn')},
+   {k:'collection',t:'Breed collection',s:'Discover every breed and coat',g:2,source:'catalogBtn',go:clickId('catalogBtn')},
+   {k:'studio',t:'Breed studio',s:'Explore horse designs',g:2,source:'breedStudioBtn',tab:true,go:clickId('breedStudioBtn')},
+   {k:'whistle',t:'Call your horse',s:'Bring your horse to you',g:1,source:'whistleBtn',go:clickId('whistleBtn')},
+   {k:'season',t:'Season pass',s:'Progress and seasonal rewards',g:3,go:()=>{G.hidePanels();G.ui.openLB();document.querySelector('#lbPanel [data-lbtab="pass"]')?.click();}},
+   {k:'treasure',t:'Treasures',s:'Hidden finds around the valley',g:3,need:()=>!!G.treasures,go:()=>G.run('seTreasures')},
+   {k:'map',t:'World map',s:'Find a trail or your next stop',g:1,big:true,source:'mini',go:clickId('mini')},
+   {k:'podium',t:'Leaderboards',s:'Rankings and earned rewards',g:3,source:'lbBtn',go:clickId('lbBtn')},
+   {k:'club',t:'Riding club',s:'Ride together with friends',g:4,big:true,source:'netBtn',need:()=>!!G.net?.SOCIAL,go:clickId('netBtn')},
+   {k:'race',t:'Race club',s:'Challenge other riders',g:4,source:'pvpBtn',go:clickId('pvpBtn')},
+   {k:'inbox',t:'Inbox',s:'Letters, news and gifts',g:4,source:'inboxBtn',go:clickId('inboxBtn'),pipOf:'inboxBtn'},
+   {k:'chat',t:'Club chat',s:'Talk to your riding club',g:4,source:'chatBtn',need:()=>!!G.net?.SOCIAL,go:clickId('chatBtn')},
+   {k:'emotes',t:'Horse actions',s:'Horse tricks and rider gestures',g:1,source:'emoteBtn',go:clickId('emoteBtn')},
+   {k:'account',icon:'market',t:'Ranch store',s:G.commerce?.isStaticStore?'Tack pictures, gems and VIP · online preview':'Tack sets, gems, VIP and your account',g:1,need:()=>!!G.commerce,go:()=>G.ui.dispatch('store')},
+   {k:'photo',t:'Photo mode',s:'Capture a moment on the trail',g:1,source:'poseBtn',go:clickId('poseBtn')},
+   {k:'graphics',t:'Graphics',s:'Adjust detail and performance',g:4,source:'qualBtn',go:()=>{clickId('settingsBtn')();setTimeout(()=>G.ui.dispatch('acct:stab:gfx'),30);}},
+   {k:'settings',t:'Settings',s:'Sound, controls and preferences',g:4,source:'settingsBtn',go:clickId('settingsBtn')},
   ];
   const HANDLED=new Set(MAIN.map(m=>m.source).filter(Boolean).concat(['muteBtn']));
   function content(b,k,title,sub){
@@ -336,52 +329,52 @@ export function install(G){
    const badges=[...b.querySelectorAll(':scope>.pip,:scope>.badge')];b.replaceChildren(icon,label,description,arrow,...badges);b.setAttribute('aria-label',title);
   }
   function dressTiles(){
-   let count=0;
-   for(const m of MAIN){
+   let count=0;const seen=[0,0,0,0,0];
+   const place=(b,g,n,show)=>{if(b.dataset.g!==String(g)){b.dataset.g=g;b.style.order=(g-1)*100+1+n;}b.hidden=!show;if(show){count++;seen[g-1]++;}};
+   MAIN.forEach((m,n)=>{
     const source=m.source?$(m.source):null;
     const have=(!m.source||!!source)&&(!m.need||m.need())&&(!source||(!source.hidden&&source.style.display!=='none'));
     let b=tiles.querySelector(':scope>[data-sem-main="'+m.k+'"]');
     if(!b&&have){b=document.createElement('button');b.type='button';b.dataset.semMain=m.k;b.dataset.semT=m.t;b.dataset.semS=m.s;content(b,m.icon||m.k,m.t,m.s);
-     b.onclick=()=>{closeForAction();m.go();};tiles.insertBefore(b,empty);}
-    if(!b)continue;
-    const show=have&&(search?(m.t+' '+m.s).toLowerCase().includes(search):m.groups.includes(category));b.hidden=!show;if(show)count++;
+     b.onclick=()=>{if(!m.tab)closeForAction(m.k);m.go();};tiles.insertBefore(b,empty);}
+    if(!b)return;
+    b.dataset.have=have?'1':'';
+    place(b,m.g,n,have&&(search?(m.t+' '+m.s).toLowerCase().includes(search):!m.big));
     if(m.pipOf){const src=$(m.pipOf)?.querySelector('.pip,.badge');const txt=src?.textContent.trim()||'';let pip=b.querySelector('.pip');
      if(txt&&txt!=='0'){if(!pip){pip=document.createElement('span');pip.className='pip';b.appendChild(pip);}if(pip.textContent!==txt)pip.textContent=txt;}else if(pip)pip.remove();}
-   }
+   });
+   let n=50;   // what other packages add comes last, under From the saddle; the flying school belongs out on the ranch
    for(const b of [...tiles.children]){
     if(b.tagName!=='BUTTON'||b.dataset.semMain)continue;
     if(HANDLED.has(b.id)){b.classList.add('sem-util-tile');b.setAttribute('aria-hidden','true');b.tabIndex=-1;continue;}
     if(!b.dataset.semT){const title=(b.dataset.mkLabel||b.getAttribute('aria-label')||b.title||b.textContent||'More').replace(/\p{Extended_Pictographic}|️/gu,'').trim().split(/[—(,·]/)[0].trim();
-     b.dataset.semT=title;b.dataset.semS='More ranch options';content(b,'collection',title,'More ranch options');}
-    const show=search?(b.dataset.semT+' '+b.dataset.semS).toLowerCase().includes(search):category==='more';b.hidden=!show;if(show)count++;
+     const name=b.id==='rideModeBtn'?'Saddled or bareback':title;b.dataset.semT=name;b.dataset.semS='More ranch options';content(b,'collection',name,'More ranch options');}
+    place(b,b.id==='airSchoolBtn'?1:5,n++,!search||(b.dataset.semT+' '+b.dataset.semS).toLowerCase().includes(search));
    }
-   for(const b of categories.children)b.setAttribute('aria-pressed',String(!search&&b.dataset.menuCategory===category));
+   heads.forEach((h,i)=>h.hidden=!seen[i]);
    empty.hidden=!!count;
-   menu.dataset.menuView=search?'search':category;
-   hero.hidden=!!search||category!=='home';
-   $('semSectionTitle').textContent=search?'Search results':({home:'Around the ranch',horses:'A life with horses',explore:'Out in the valley',more:'A little of everything'}[category]);
-   $('semSectionHint').textContent=search?count+' destinations':'Make the day your own';
-  }
-  function ranchScene(){
-   const url=new URL('../ranch-intro.webp',import.meta.url).href;
-   return '<img src="'+url+'" alt="" decoding="async">';
+   menu.dataset.menuView=search?'search':'more';
+   hero.hidden=!!search;
   }
   function paintHead(){
-   const s=G.save.fresh()||{},h=G.horse?.ridden?.()||{};
-   $('seMenuName').textContent=s.ranchName||s.name||s.playerName||'Meadowlark Ranch';
-   $('seMenuSub').textContent='A little room to roam.';
+   const s=G.save.fresh()||{};
+   $('seMenuName').textContent='More places';
+   $('seMenuSub').textContent=s.ranchName||s.name||s.playerName||'Meadowlark Ranch';
    const n=(s.horses||[]).length;$('semFootR').textContent=n+' '+(n===1?'horse':'horses')+' at home';
    footer.querySelector('[data-sem-util="muteBtn"]').textContent=G.audio?.muted?.()?'Sound off':'Sound on';
    const goal=($('questTrack')?.textContent||'').replace(/\p{Extended_Pictographic}|️/gu,'').split('·').map(v=>v.trim()).filter(Boolean);
    const quest=G.quest,mission=quest?.STORY?.[quest.storyIdx?.()];
    $('semGoal').textContent=String(mission?.label||goal.at(-1)||'Take the long way home.').replace(/\{name\}/g,s.story?.name||'the grey mare');
    $('semChapter').textContent=mission?.ch||(goal.length>2?goal.slice(1,-1).join(' · '):'There is always another trail to discover.');
-   $('semRidden').textContent=h.name?('In the saddle with '+h.name+' '+(G.levelGifts?.titleOf(h)||'')).trim():'Welcome to the valley';
-   if(!hero.querySelector('.sem-hero-art>img'))hero.querySelector('.sem-hero-art').innerHTML=ranchScene();
   }
-  new MutationObserver(()=>{if(menu.classList.contains('on')){category='home';search='';input.value='';dressTiles();paintHead();body.scrollTop=0;}}).observe(menu,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(()=>{if(menu.classList.contains('on')){search='';input.value='';dressTiles();paintHead();body.scrollTop=0;}}).observe(menu,{attributes:true,attributeFilter:['class']});
   new MutationObserver(dressTiles).observe(tiles,{childList:true});
   dressTiles();
+  /* the stall menu's big words press the same buttons, and wear the same counts */
+  const tile=k=>tiles.querySelector(':scope>[data-sem-main="'+k+'"]');
+  MENU={items:MAIN,tile,has:k=>!!tile(k)?.dataset.have,press(k){const b=tile(k);if(b)b.click();return !!b;},
+   badge:k=>{const m=MAIN.find(x=>x.k===k),p=tile(k)?.querySelector('.pip,.badge')||(m?.source&&m.source!=='mini'?$(m.source)?.querySelector('.pip,.badge'):null),t=p&&p.style.display!=='none'&&!p.hidden?p.textContent.trim():'';return t==='0'?'':t;},
+   refresh(){dressTiles();paintHead();},focusSearch(){input.focus({preventScroll:true});}};
   G.on('sePromo',()=>G.run('seTreasures'));
  }
 
@@ -441,6 +434,6 @@ export function install(G){
  /* ---------------------------------------------------------------- QA + the kit ------------- */
  G.on('state',o=>{o.seFrame={framed:current?current.id:null,covers:Object.keys(COVERS).filter(k=>COVERS[k].on),
   menuTiles:tiles?[...tiles.children].filter(b=>b.offsetParent!==null&&b.dataset.semT).map(b=>b.dataset.semT):[]};});
- G.seFrame={art,artUri,line,COIN,GEM,KEY,RIBBON,bar,pills,paintPills,cover,classic,setBack,takeBack,settle,screens,snap,paintSnap,snaps:SNAP,
+ G.seFrame={get menu(){return MENU;},art,artUri,line,COIN,GEM,KEY,RIBBON,bar,pills,paintPills,cover,classic,setBack,takeBack,settle,screens,snap,paintSnap,snaps:SNAP,
   frame:id=>{const P=$(id);if(P)frame(P);},framed:()=>current?current.id:null,covers:COVERS,isOpen,esc,fmt,ART,LINE};
 }

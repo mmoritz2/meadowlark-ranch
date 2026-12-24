@@ -1,6 +1,6 @@
 import {createTreeCardRenderBatch} from './tree-card-render-batch.mjs?v=tree-card-render-batches-1';
 import {retireFerryLandingProceduralOwners} from './ferry-landing-reservation.mjs?v=farbank-procedural-landing-1';
-import {hollowpeakSourceDecisionGround,hollowpeakSourceDecisionWorld,prepareHollowpeakDecisionTree,applyHollowpeakTreeCohort} from './hollowpeak-tree-cohort.mjs?v=character-foundation99-20261021';
+import {hollowpeakSourceDecisionGround,hollowpeakSourceDecisionWorld,prepareHollowpeakDecisionTree,applyHollowpeakTreeCohort,wallAlreadyGone} from './hollowpeak-tree-cohort.mjs?v=start-join-3';
 import {planUpperHollowpeakTreeRoots,retireUpperHollowpeakTrees} from './hollowpeak-upper-tree-roots.mjs?v=hollowpeak-upper-source-roots-1';
 import {planHollowpeakSourceFoot,planHollowpeakRebasedSourceFoot,permitsHollowpeakMember} from './hollowpeak-source-foot.mjs?v=hollowpeak-owned-ecology-1';
 import {fitHollowpeakTreeRoots} from './hollowpeak-root-seating.mjs?v=hollowpeak-root-seating-1-fast1';
@@ -12,7 +12,7 @@ import {retireHiddenHollowpeakSeed} from './hollowpeak-mown-seeds.mjs?v=hollowpe
 import {NORTH_VALLEY_WOODLAND_PROFILE,NORTH_VALLEY_WOODLAND_GROUPS,NORTH_VALLEY_WOODLAND_MAX,northValleyWoodlandCandidates,northValleyWoodlandPlants} from './north-valley-woodland.mjs?v=north-valley-1';
 import {COMMONS_STANDARDS_PROFILE,COMMONS_STANDARDS_LIMIT,commonsStandardCandidates,commonsTreeCell,withCommonsStandardResources} from './commons-standard-trees.mjs?v=commons-standard-trees-1';
 import {installOuterSunShadows} from './outer-sun-shadows.mjs?v=outer-sun-shadow-4';
-import {installYoungOuterWoodland} from './young-outer-woodland.mjs?v=young-outer-woodland-3';
+import {installYoungOuterWoodland} from './young-outer-woodland.mjs?v=young-outer-woodland-4';
 import {installOuterCanopyShade} from './outer-canopy-shade.mjs?v=outer-canopy-shelter-1';
 import {installOuterRockClusters} from './outer-rock-clusters.mjs?v=outer-rock-clusters-3';
 import {applyIslandLeafSurfaces} from './island-leaf-surfaces.mjs?v=island-leaf-surfaces-1';
@@ -202,6 +202,12 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     depth.onBeforeCompile=deform;depth.customProgramCacheKey=()=> 'photoscan-foliage-depth-v1';
     mat.userData.scanDepth=depth;
   }
+  // Files are asked for together and used one after the other in the same order as ever.
+  const asked=new Map();
+  function ask(id){
+    if(!asked.has(id)){const file=loader.loadAsync('./assets/models/world/realism/'+id+'.glb'+(id==='upright_broadleaf_01'?'?v=full-crown-2':''));file.catch(()=>asked.delete(id));asked.set(id,file);}
+    return asked.get(id);
+  }
   const thinWood=/branches|^pine_tree_01_bark$/; // the limbs of the tall pine are called bark
   // Which branch a corner belongs to takes some hundredths of a second for every model: one after
   // the other, between two pictures. Until then such a branch only breaks off where the window is.
@@ -209,7 +215,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
   const markWood=(key,parts,bounds)=>{for(const p of parts)if(!/leaves|twig/.test(p.mat.name)&&toMark.push([p.geo,key+' | '+p.mat.name,{height:bounds.max.y-bounds.min.y,trunk:!thinWood.test(p.mat.name)}])===1)setTimeout(markNext,90);};
   async function load(id){
     if(loaded.has(id))return loaded.get(id);
-    const asset=await loader.loadAsync('./assets/models/world/realism/'+id+'.glb'+(id==='upright_broadleaf_01'?'?v=full-crown-2':''));
+    const asset=await ask(id);
     asset.scene.updateMatrixWorld(true);
     if(id==='island_tree_01')asset.scene.traverse(o=>{if(o.isMesh&&o.material.name==='island_tree_01_leaves'){
       (state.leafSurfaces??={})[id]=applyIslandLeafSurfaces(THREE,o.geometry);
@@ -228,7 +234,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
         applyPineSprayCutout(mat);applyPineSprayCutout(mat.userData.scanDepth);
       }
     }
-    loaded.set(id,asset.scene);state.assets.push(id);return asset.scene;
+    loaded.set(id,asset.scene);asked.delete(id);state.assets.push(id);return asset.scene; // the file itself (84 MB for all trees) is not kept
   }
   // Collection nodes have gallery translations. Bake rotation/scale, retaining
   // their authored local origin rather than the source file's contact-sheet grid.
@@ -260,6 +266,8 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
   let treeMeshes=[],treeCards=[];
   async function installTrees(){
     const catalog=await fetch('./assets/models/world/realism/tree-impostors.json?v=pine-photo-island-1-island-matched-normal-1').then(r=>{if(!r.ok)throw Error('Tree view catalog unavailable');return r.json();});
+    const textureLoader=new THREE.TextureLoader(),views=new Map(catalog.trees.map(m=>[m,Promise.all([m.views,m.normals].map(v=>textureLoader.loadAsync('./assets/models/world/realism/'+v.file+'?v='+v.sha256)))]));
+    for(const pair of views.values())pair.catch(()=>{});
     const broad=await load('tree_small_02'),pine=await load('fir_sapling_medium'),mature=await load('pine_tree_01'),leafy=await load('island_tree_01'),woodland=await load('jacaranda_tree');
     const specs=[['tree_small_02',-1,broad,'broadleaf'],
       ...pine.children.map((root,i)=>['fir_sapling_medium',i,root,'pine-'+i]),
@@ -466,13 +474,18 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     }
     // Mix upright crowns with the resident young/mature trees, sharing the
     // existing detailed-tree budget and matching eight-view lighting/depth.
+    const woodReach=new Map();   // the widest wood point of each source, looked for once
     function edgeWoodRadius(source,height){
-      const scale=height/source.meta.sourceHeight;let radius=0;
-      for(const part of source.parts)if(!/leaves|twig/.test(part.mat.name)){
-        const p=part.geo.attributes.position;
-        for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getX(i),p.getZ(i))*scale);
+      let radius=woodReach.get(source);
+      if(radius===undefined){
+        radius=0;
+        for(const part of source.parts)if(!/leaves|twig/.test(part.mat.name)){
+          const p=part.geo.attributes.position;
+          for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getX(i),p.getZ(i)));
+        }
+        woodReach.set(source,radius);
       }
-      return radius;
+      return radius*(height/source.meta.sourceHeight);
     }
     function edgeFootClear(x,z,r){
       if(!clear(x,z,2.6)||cottonwoodReserved(x,z,r+1)||coldWoodlandWeights(x,z).weight>.08)return false;
@@ -584,12 +597,11 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     }
     state.villageEvergreens=await installVillageEvergreens(G,COTTONWOOD_TREES,wind);
     state.villageTrees=COTTONWOOD_TREES;
-    const textureLoader=new THREE.TextureLoader();
     // Load all views before hiding any original tree. Missing data leaves the
     // existing forest intact, instead of empty silhouettes during a slow load.
     for(const source of variants){
       const m=source.meta;
-      const [atlas,normals]=await Promise.all([textureLoader.loadAsync('./assets/models/world/realism/'+m.views.file+'?v='+m.views.sha256),textureLoader.loadAsync('./assets/models/world/realism/'+m.normals.file+'?v='+m.normals.sha256)]);
+      const [atlas,normals]=await views.get(m);
       atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=8;normals.colorSpace=THREE.NoColorSpace;normals.anisotropy=4;
       source.impostor={THREE,albedo:atlas,normals,width:m.width,height:m.height,bottom:m.bottom,normalProfile:m.normalProfile};
       source.card=treeImpostor({...source.impostor,pasturePaletteDay,daylightLeaf:source.parts.some(p=>isSummerLeafMaterial(p.mat.name))});
@@ -608,7 +620,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       }
       const meshes=[];for(const {source,matrices} of groves.values()){
         if(!cards.has(source.key)){
-          const base=source.card.mat,mat=base.clone();mat.userData={...base.userData};
+          const base=source.card.mat,own=base.userData;base.userData={};const mat=base.clone();base.userData=own;mat.userData={...own}; // clone() would write every picture in userData out as text first (a third of a second)
           mat.onBeforeCompile=(shader,renderer)=>{base.onBeforeCompile(shader,renderer);patchOuterFog(shader);};
           mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-outer-haze';
           cards.set(source.key,{...source.card,mat});
@@ -972,12 +984,15 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
         if(plan.affected&&plan.action!=='retire')t.matrix.elements[13]=plan.matrix[13];
         else t.matrix.elements[13]=t.originalMatrix[13];
       }
+      floor.redraw();
+      return floor.hollowpeakCohort=summary;
+    };
+    floor.redraw=()=>{
       for(const {mesh,records} of banks){
         const active=records.filter(permitsHollowpeakMember);active.forEach((t,i)=>mesh.setMatrixAt(i,t.matrix));mesh.count=active.length;
         mesh.visible=active.length>0;mesh.instanceMatrix.needsUpdate=true;if(mesh.count)mesh.computeBoundingSphere();
         mesh.userData.hollowpeakActiveSourceIndices=active.map(t=>t.sourceIndex);
       }
-      return floor.hollowpeakCohort=summary;
     };
     // Explicit late closure: call after all original layout/capture consumers.
     floor.finalizeHollowpeakContacts=({commit=true,cohortPlans=null}={})=>{
@@ -986,10 +1001,10 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       if(!Array.isArray(candidatePlans)||candidatePlans.length!==members.length)throw Error('Complete forest-floor cohort plans required');
       if(commit&&candidatePlans.some((p,i)=>p?.action!==members[i].hollowpeakCohort?.action))throw Error('Forest-floor physical plan differs from committed source plan');
       const requested=members.filter((t,i)=>t.role==='log'&&candidatePlans[i]?.action==='retire'),seen=new Set();
-      const blocked=requested.filter(t=>{const duplicate=seen.has(t.collider);seen.add(t.collider);return duplicate||!t.collider||t.collider.x!==t.x||t.collider.z!==t.z||t.collider.r!==1.25||Object.keys(t.collider).some(k=>!['x','z','r'].includes(k))||(!t.hollowpeakContactRetired&&W.colliders.filter(c=>c===t.collider).length!==1)||(t.hollowpeakContactRetired&&W.colliders.includes(t.collider));});
+      const blocked=requested.filter(t=>{const duplicate=seen.has(t.collider);seen.add(t.collider);return duplicate||!t.collider||t.collider.x!==t.x||t.collider.z!==t.z||t.collider.r!==1.25||Object.keys(t.collider).some(k=>!['x','z','r'].includes(k))||(!t.hollowpeakContactRetired&&W.colliders.filter(c=>c===t.collider).length!==1&&!wallAlreadyGone(W,t.collider,t.x,t.z))||(t.hollowpeakContactRetired&&W.colliders.includes(t.collider));});
       if(blocked.length)return {status:'blocked',blocked:blocked.map(t=>t.id),removed:0};
       if(!commit)return {status:'ready-to-commit',requested:requested.length,removed:0};
-      let removed=0;for(const t of requested)if(!t.hollowpeakContactRetired){W.colliders.splice(W.colliders.indexOf(t.collider),1);t.hollowpeakContactRetired=true;removed++;}
+      let removed=0;for(const t of requested)if(!t.hollowpeakContactRetired){const wall=W.colliders.indexOf(t.collider);if(wall>=0)W.colliders.splice(wall,1);t.hollowpeakContactRetired=true;removed++;}
       return {status:'applied',requested:requested.length,removed};
     };
   }
@@ -1096,7 +1111,9 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     state.distantTrees=trees.filter(activeWorldTree).length-selected.length;
   }
   state.ready=(async()=>{
-    await H.arrivalReady;
+    // After every package has taken its place, but no longer after the horse: the picture stays up until both are there.
+    await null;
+    for(const id of ['rock_moss_set_01','tree_small_02','fir_sapling_medium','pine_tree_01','island_tree_01','jacaranda_tree','upright_broadleaf_01','pine_sapling_small','dead_tree_trunk_02','rock_face_02','namaqualand_cliff_02'])ask(id);
     for(const install of [installRocks,installTrees,installWillows,installOak,installDeadwood,installForestFloor,installRockFaces]){
       try{await install();}catch(e){state.errors.push(e.message);console.warn('World scan unavailable:',e);}
       finally{if(install===installTrees&&!edge.settled)finishEdge({trees:[],plants:[],failed:true,error:state.errors.at(-1)||'tree setup incomplete',physicsReady:false,artOnly:true});}
@@ -1192,7 +1209,8 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     const treePreview=applyHollowpeakTreeCohort(G,trees,{commit:false});
     const deadPreview=state.deadwood?.applyHollowpeakCohort({commit:false}),floorPreview=state.forestFloor.applyHollowpeakCohort({commit:false}),frostPreview=frost?.applyHollowpeakCohort({commit:false});
     const deadContactsPreview=state.deadwood?.finalizeHollowpeakContacts({commit:false,cohortPlans:deadPreview?.plans}),floorContactsPreview=state.forestFloor.finalizeHollowpeakContacts({commit:false,cohortPlans:floorPreview.plans});
-    if([treePreview,deadPreview,floorPreview,frostPreview,deadContactsPreview,floorContactsPreview].filter(Boolean).some(r=>r.status!=='ready-to-commit'))throw Error('Owned source/physical preflight blocked before mutation');
+    const stuck=[treePreview,deadPreview,floorPreview,frostPreview,deadContactsPreview,floorContactsPreview].filter(Boolean).filter(r=>r.status!=='ready-to-commit');
+    if(stuck.length)throw Error('Owned source/physical preflight blocked before mutation: '+JSON.stringify(stuck.map(r=>r.blocked||r.reason||r.status)).slice(0,600));
     // No await, new source constructors, refill, or owner handoff between the
     // all-groups preflight and this one synchronous source/contact transaction.
     const treesResult=applyHollowpeakTreeCohort(G,trees,{prepared:treePreview});
@@ -1216,4 +1234,5 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     for(const d of detailPatches){d.mesh.visible=Math.hypot(d.x-p.x,d.z-p.z)<d.range*(tier==='low'?.6:1)&&(!d.mesh.userData.hollowpeakMembers||d.mesh.count>0);d.mesh.castShadow=tier==='high'&&!d.mesh.userData.groundPlant;}
   });
   state.update=()=>{state.willows?.update();state.thunderOak?.update();updateTrees();state.deadwood?.update();};
+  state.allTrees=trees;state.redrawTrees=()=>{previousMode=null;updateTrees();}; // make-room.mjs: trees step aside for what is bought
 }

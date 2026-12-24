@@ -65,7 +65,12 @@ const assert=require('node:assert/strict');
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('starRanchFable_v1')).ranchName),'Changed ranch');
     console.log('PASS compact tabs, keyboard navigation, mobile layout, registration, backup, restore, undo and confirmation focus');
     await page.getByRole('tab',{name:'Gems',exact:true}).click();
-    await page.getByRole('button',{name:'$2.99 · Test checkout',exact:true}).click();await page.waitForURL('https://checkout.stripe.com/**');
+    // Every real-money button stops at the grown-up check first: a wrong answer and "Not now" buy nothing.
+    const answerGate=async()=>{const [a,b]=(await page.locator('#grown-up-gate label').textContent()).match(/\d+/g).map(Number);await page.locator('#gate-answer').fill(String(a*b));await page.locator('#grown-up-gate').getByRole('button',{name:'Continue',exact:true}).click();};
+    await page.locator('[data-product="gems_40"]').click();await page.locator('#grown-up-gate').waitFor();
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'gate-answer');await page.keyboard.press('Escape');
+    await page.locator('#message').filter({hasText:'Nothing was bought.'}).waitFor();assert.equal(checkout,undefined);
+    await page.locator('[data-product="gems_40"]').click();await answerGate();await page.waitForURL('https://checkout.stripe.com/**');
     paymentConfirmed=false;
     await page.goto(service.origin+'/store.html?checkout=success&session_id=cs_test_store_fixture&view=keep');
     await page.locator('#message').filter({hasText:'Payment has not been confirmed'}).waitFor();
@@ -96,8 +101,8 @@ const assert=require('node:assert/strict');
     // A separate anonymous context exercises connection recovery without touching the user profile.
     const offline=await browser.newContext(),offlinePage=await offline.newPage();
     await offline.route('**/api/catalog',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Temporarily unavailable.'})}));
-    await offlinePage.goto(service.origin+'/store.html');await offlinePage.getByRole('button',{name:'Try again'}).waitFor({state:'visible'});
-    await offline.unroute('**/api/catalog');await offlinePage.getByRole('button',{name:'Try again'}).click();await offlinePage.locator('#guest').waitFor({state:'visible'});
+    await offlinePage.goto(service.origin+'/store.html?tab=gems');await offlinePage.getByRole('button',{name:'Reconnect'}).waitFor({state:'visible'});
+    await offline.unroute('**/api/catalog');await offlinePage.getByRole('button',{name:'Reconnect'}).click();await offlinePage.locator('#guest').waitFor({state:'visible'});
     assert.equal(await offlinePage.locator('#retry').isVisible(),false);await offline.close();
     console.log('PASS service connection retry');
   } finally {

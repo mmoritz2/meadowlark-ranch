@@ -9,6 +9,7 @@
    ranchPts/ranchMul, BARN_ROW/refreshBarn, tackLockerHtml/tackAct (tackIdx), startParty and
    the chat party payload, all exposed to this file through G.ranchSys. Nothing runs at
    import time. */
+import {marked,stillLooks} from '../keep-horses.mjs?v=keep-horses-1';
 export const id='ranch';
 export function install(G){
  const {THREE,scene,$,toast}=G; const T=G.tables, R=G.ranchSys, W=G.world, S=G.save, H=G.horse;
@@ -203,14 +204,16 @@ export function install(G){
   else if(t==='house'){ g.add(A.buildCottage({variant:Math.abs(Math.round(sl.x+sl.z))%4})); }
   else if(t==='shed'){ g.add(A.buildOutbuilding({width:3.2,depth:2.6,height:2.4,animatedDoorOpening:{width:.9,height:1.7}})); }
   else if(['paddock','ring','well'].includes(t)){ g.add(W.ranchBuilderArt.create(t)); }
+  else if(def.mk){ const m=def.mk(); if(m)g.add(m); }   // buildings added by other packages bring their own model
   g.position.set(sl.x,W.groundH(sl.x,sl.z),sl.z); g.rotation.y=ry;
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   const sp=G.nameSprite(def.emoji+' '+def.label); sp.position.y=(g.children[0]&&g.children[0].userData.architecture&&g.children[0].userData.architecture.suggestedLabelY)||3.2; g.add(sp);
   scene.add(g); W.followCamera.register(g);
   if(def.r){rec.coll={x:sl.x,z:sl.z,r:def.r,building:sid};W.colliders.push(rec.coll);}
+  if(def.precise&&W.solidWorld){rec.solid=true;W.solidWorld.register(g,{primitives:true});}
   return rec;
  }
- function disposeBuilding(sid){const b=built[sid];if(!b)return;scene.remove(b.g);if(b.coll){const i=W.colliders.indexOf(b.coll);if(i>=0)W.colliders.splice(i,1);}delete built[sid];}
+ function disposeBuilding(sid){const b=built[sid];if(!b)return;scene.remove(b.g);if(b.solid)W.solidWorld.unregister(b.g);if(b.coll){const i=W.colliders.indexOf(b.coll);if(i>=0)W.colliders.splice(i,1);}delete built[sid];}
  function syncBuildings(){const s=S.fresh();if(!s)return;const want=(s.land&&s.land.b)||{};
   for(const sid in built)if(!want[sid]||want[sid].t!==built[sid].t)disposeBuilding(sid);
   for(const sid in want){if(built[sid]||!SLOTS[sid]||!BUILDINGS[want[sid].t])continue;const rec=buildMesh(sid,want[sid].t);if(rec){rec.t=want[sid].t;built[sid]=rec;}}
@@ -261,16 +264,20 @@ export function install(G){
  function dropOrphans(){const s=S.fresh();if(!s)return;const ids=new Set((s.decor||[]).map(d=>d.id));for(let i=R.decorObjs.length-1;i>=0;i--){const o=R.decorObjs[i];if(ids.has(o.d.id))continue;scene.remove(o.g);const ci=W.colliders.indexOf(o.coll);if(ci>=0)W.colliders.splice(ci,1);R.decorObjs.splice(i,1);}}
  /* ================= 6. standing horses: land stalls and hitching posts ================= */
  let standing=[];           // {parts,idx,phase,rig?,kind:'land'|'post'}
- function clearStanding(){for(const b of standing)R.disposeHorseEnt(b);standing=[];}
- function stand(hh,idx,x,z,ry,kind){ const parts=H.makeHorse({colors:hh.colors,horn:hh.horn,wings:hh.wings,dragon:hh.dragon,coat:hh.coat,tack:null,seed:hh.id||(idx+3),breed:hh.breed});
-  parts.group.scale.setScalar(R.horseScale(hh)); parts.group.position.set(x,W.groundH(x,z),z); parts.group.rotation.y=ry; const sp=G.nameSprite(hh.name); sp.position.y=3.0; parts.group.add(sp); scene.add(parts.group);
-  standing.push({parts,idx,phase:Math.random()*6,kind}); }
+ /* A horse that stood here before and still looks the same stays (../keep-horses.mjs); it only gets the place it has now. */
+ function stand(hh,idx,x,z,ry,kind,before){ let b=before.find(e=>stillLooks(e,hh)&&!standing.includes(e));
+  if(!b){ const parts=H.makeHorse({colors:hh.colors,horn:hh.horn,wings:hh.wings,dragon:hh.dragon,coat:hh.coat,tack:null,seed:hh.id||(idx+3),breed:hh.breed});
+   parts.group.scale.setScalar(R.horseScale(hh)); scene.add(parts.group); b=marked({parts,phase:Math.random()*6},hh); }
+  const g=b.parts.group; g.position.set(x,W.groundH(x,z),z); g.rotation.y=ry;
+  const sp=R.plateFor(b,hh.name); if(sp.parent!==g){ sp.position.y=3.0; g.add(sp); }
+  b.idx=idx; b.kind=kind; standing.push(b); }
  function postOf(s,pid){return R.decorObjs.find(o=>o.d.id===pid&&o.d.t==='post');}
  function rebuildStanding(){
-  clearStanding(); const s=S.fresh(); if(!s)return; const ri=H.rideIdx(); const hs=H.myHorses;
-  const inside=[]; for(let i=0;i<hs.length;i++){ if(i===ri)continue; const h=hs[i]; if(h.out)continue; if(h.hitch){ const o=postOf(s,h.hitch); if(o){stand(h,i,o.d.x+Math.sin(o.d.ry||0)*0.9,o.d.z+Math.cos(o.d.ry||0)*0.9,(o.d.ry||0)+Math.PI,'post');continue;} } inside.push(i); }
+  const before=standing; standing=[]; const s=S.fresh(); if(!s){for(const b of before)R.takeAway(b);return;} const ri=H.rideIdx(); const hs=H.myHorses;
+  const inside=[]; for(let i=0;i<hs.length;i++){ if(i===ri)continue; const h=hs[i]; if(h.out)continue; if(h.hitch){ const o=postOf(s,h.hitch); if(o){stand(h,i,o.d.x+Math.sin(o.d.ry||0)*0.9,o.d.z+Math.cos(o.d.ry||0)*0.9,(o.d.ry||0)+Math.PI,'post',before);continue;} } inside.push(i); }
   const spots=landStallSpots(s); const extra=inside.slice(R.BARN_ROW.n);
-  for(let k=0;k<extra.length&&k<spots.length;k++){ const sp=spots[k]; stand(hs[extra[k]],extra[k],sp.x,sp.z,sp.ry,'land'); }
+  for(let k=0;k<extra.length&&k<spots.length;k++){ const sp=spots[k]; stand(hs[extra[k]],extra[k],sp.x,sp.z,sp.ry,'land',before); }
+  for(const b of before)if(!standing.includes(b))R.takeAway(b);
   rebuildStallThings();
  }
  function rebuildStallThings(){
@@ -280,7 +287,7 @@ export function install(G){
   for(const b of standing)add(b,b.parts.group.position.x,b.parts.group.position.z);
  }
  function openCard(i){ G.ui.openStable(); const p=$('stablePanel'); const row=p&&p.querySelector('[data-fx="ranch:tack:'+i+'"]'); const ev=row&&row.closest('.evrow'); if(ev){ev.style.outline='2px solid #77905b';ev.style.outlineOffset='2px';requestAnimationFrame(()=>ev.scrollIntoView({block:'center'}));} }
- function tickStanding(dt,t){ for(const b of standing){ const horse=H.myHorses[b.idx]; if(horse){H.dressWithRig(b,b.parts,horse.colors,{breed:horse.breed,mine:true,foal:horse.foal,coat:horse.coat,dragon:horse.dragon,tailCol:horse.tailCol,mark:horse.mark,markCol:horse.markCol,seed:horse.id});R.tickRig(b,0,dt,t,0);} b.phase+=dt*0.9; R.animateHorse(b.parts,b.phase,0.05,R.GAITS.walk,true,t,1); } }
+ function tickStanding(dt,t){ for(const b of standing){ const horse=H.myHorses[b.idx]; if(horse){H.dressWithRig(b,b.parts,horse.colors,{inTurn:true,breed:horse.breed,mine:true,foal:horse.foal,coat:horse.coat,dragon:horse.dragon,tailCol:horse.tailCol,mark:horse.mark,markCol:horse.markCol,seed:horse.id});R.tickRig(b,0,dt,t,0);} b.phase+=dt*0.9; R.animateHorse(b.parts,b.phase,0.05,R.GAITS.walk,true,t,1); } }
  function hitch(i,pid){ let msg='',ok=false; S.sync(s=>{ const h=s.horses[i]; if(!h)return; if(pid==null){ h.hitch=null; msg='🏠 '+h.name+' is back in the barn.'; ok=true; return; } if(!(s.decor||[]).some(d=>d.id===pid&&d.t==='post')){msg='That post is gone.';return;} if(s.horses.some((x,j)=>j!==i&&x.hitch===pid)){msg='Another horse is tied there.';return;} h.hitch=pid; h.out=false; msg='⛓️ '+h.name+' is hitched at the post.'; ok=true; });
   if(ok){H.reloadHorses();G.sChime();G.quest.dailyEvt('hitch',1);} toast(msg); G.ui.renderStable(); return ok; }
  function freePosts(s){const used=new Set(s.horses.map(h=>h.hitch).filter(Boolean));return (s.decor||[]).filter(d=>d.t==='post'&&!used.has(d.id));}
@@ -297,7 +304,7 @@ export function install(G){
  /* ================= 8. panels ================= */
  let buildCat='all';
  const meter=(pts,L)=>{const lo=LV[L-1]||0,hi=LV[L];const f=hi?Math.max(0,Math.min(1,(pts-lo)/(hi-lo))):1;return '<div class="crow" style="gap:8px;align-items:center"><span style="font-size:12px;font-weight:700;flex:none">🧱 '+pts+' pts</span><div class="cbar"><div style="width:'+Math.round(f*100)+'%;height:100%;background:linear-gradient(90deg,#a9d67f,#5f9d3e)"></div></div><span style="font-size:11px;color:#8c7a63;flex:none">'+(hi?'Lv '+(L+1)+' at '+hi:'max level')+'</span></div>';};
- const priceTxt=c=>c.gems?c.gems+'💎':(c.price||0)+'🪙';
+ const priceTxt=c=>c.gems&&!c.price?c.gems+'💎':(c.price||0)+'🪙';   // a piece with both prices is placed for coins from here
  function seasonId(){try{return G.time.seasonNow().def.id;}catch(e){return 'bloom';}}
  function partyLine(s){const pts=ranchPts(s);return pts>=PARTY_PTS?'🎉 Ranch party: ready ✅ — throw one from 🌐 Club':'🎉 Public ranch party: needs '+(PARTY_PTS-pts)+' more builder points ('+pts+'/'+PARTY_PTS+') · private parties are always open';}
  function piecesTab(sv){
@@ -359,7 +366,7 @@ export function install(G){
  G.ui.action('ranch',(a,el)=>{
   const op=a[0];
   if(op==='cat'){buildCat=a[1]||'all';reopenBuild();}
-  else if(op==='place'){const c=DC[a[1]];if(c)G.askGems(G.ranchShed.count(a[1])?0:c.gems||0,'The '+c.label.toLowerCase(),()=>R.startPlace(a[1]));}
+  else if(op==='place'){const c=DC[a[1]];if(c)G.askGems(G.ranchShed.count(a[1])||c.price?0:c.gems||0,'The '+c.label.toLowerCase(),()=>R.startPlace(a[1]));}
   else if(op==='move'){R.startMoveMode();}
   else if(op==='remove'){R.startRemove();}
   else if(op==='build'){G.hidePanels();G.ui.openBuild();}

@@ -371,6 +371,14 @@ export function install(G){
   for(const id in owned){const it=itemById(id);if(it&&it.kind==='decor')registerDecor(it);}
  }
  const owns=(s,it)=>!!(s&&s.sn&&s.sn.store&&s.sn.store[it.id]);
+ /* through the wardrobe, which otherwise puts its remembered look straight back on */
+ function dress(){if(G.wardrobe&&G.wardrobe.applyLocal)G.wardrobe.applyLocal();else G.horse.reloadHorses('rider');}
+ const worn=(s,it)=>it.kind==='outfit'&&String((s.rider||{})[it.slot]||'').toLowerCase()===it.col.toLowerCase();
+ function wear(id){
+  const it=itemById(id); if(!it||it.kind!=='outfit'||!owns(S.fresh(),it))return false;
+  S.sync(s=>{s.rider=s.rider||{};s.rider[it.slot]=it.col;}); dress(); toast(it.label+' — looking sharp!'); rerender(); return true;
+ }
+ if(G.wardrobe&&G.wardrobe.addClothes)G.wardrobe.addClothes(ALL_ITEMS.filter(i=>i.kind==='outfit').map(i=>({id:'sn:'+i.id,slot:i.slot,label:i.label,col:i.col,cost:i.cost})));
  function buy(id){
   const it=itemById(id); if(!it)return false;
   let msg='', ok=false, touched='';
@@ -400,8 +408,8 @@ export function install(G){
   if(ok){
    if(it.kind==='decor'){registerDecor(it);msg+=' It is on the 🪵 Yard shelf in the Build panel.';}
    try{
-    if(touched==='rider'){const R=G.horse.player.rider;if(!(R&&G.wardrobe&&G.wardrobe.applyRiderLook&&G.wardrobe.applyRiderLook(R,G.wardrobe.fitOf(S.fresh()))))G.horse.reloadHorses();}
-    if(touched==='tack'){G.horse.dressSaddle();G.horse.reloadHorses();}
+    if(touched==='rider')dress();
+    if(touched==='tack'){G.horse.dressSaddle();G.horse.reloadHorses('rider');}
     if(touched==='gear')G.horse.refreshTack();
    }catch(e){}
    try{M.refreshWallet();G.sGem();}catch(e){}
@@ -419,7 +427,7 @@ export function install(G){
     ? '<span style="flex:none;width:14px;height:14px;border-radius:50%;background:'+(it.col||d.tint)+'"></span> '
     : (it.emoji?it.emoji+' ':it.kind==='tack'?'🐎 ':'🎁 ');
    return '<div class="evrow'+(own?' done':'')+'">'+swatch+'<b>'+esc(it.label)+'</b><span style="font-size:11px">'+esc(it.blurb)+'</span>'
-    +'<span style="flex:none">'+(own?'<span style="font-size:11px;color:#8c7a63">owned ✓</span>'
+    +'<span style="flex:none">'+(own?(it.kind==='outfit'&&!worn(s,it)?'<button data-fx="sn:wear:'+esc(it.id)+'" class="claimBtn">Wear</button>':'<span style="font-size:11px;color:#8c7a63">'+(it.kind==='outfit'?'worn ✓':'owned ✓')+'</span>')
       :'<button data-fx="sn:buy:'+esc(it.id)+'"'+(afford?' class="claimBtn"':' disabled')+'>'+it.cost+' 🎟️</button>')+'</span></div>';
   }).join('');
   html+='<div class="crow" style="gap:6px;margin-top:6px;flex-wrap:wrap">'
@@ -659,6 +667,7 @@ export function install(G){
  U.action('sn',(a)=>{
   const op=a[0];
   if(op==='buy')buy(a.slice(1).join(':'));
+  else if(op==='wear')wear(a.slice(1).join(':'));
   else if(op==='special')startSpecial();
   else if(op==='south'){                                             // the switch in the settings: which half of the world she lives in
    const on=a[1]==='1'; if(on===G.time.south())return;

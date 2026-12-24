@@ -6,6 +6,7 @@ export function install(G){
  const $=id=>document.getElementById(id);
  const P=$('shopPanel'); if(!P||!G.ui)return;
  const GROUPS=[
+  ['new','New',['boutique']],
   ['offers','Offers',['wallet','season','race','doors']],
   ['horses','Horses',['horses','summon','market','breed']],
   ['tack','Tack',['tackcollection','tacksummon','tack']],
@@ -15,7 +16,7 @@ export function install(G){
   ['currencies','Store',['purchases','gems']],
  ];
  /* no item shares its group's name: a heading and an entry both reading HORSES read as a mistake */
- const LBL={wallet:'Free gifts',season:'Season store',race:'Race tickets',doors:'Loot doors',horses:'Breeds',summon:'Summon',
+ const LBL={boutique:'New arrivals',wallet:'Free gifts',season:'Season store',race:'Race tickets',doors:'Loot doors',horses:'Breeds',summon:'Summon',
   market:'Horse market',breed:'Breeding',catalog:'Collection',tackcollection:'Tack boutique',tacksummon:'Tack Summoning Stall',tack:'Tack locker',pets:'Pets',food:'Food',style:'Horse style',recipes:'Recipes',
   '@character':'Character',outfit:'Outfits',prestige:'Prestige',ranches:'Land',furniture:'Furniture',gems:'Exchange',purchases:'Ranch store'};
  const INTRO={horses:'Find the next horse for your herd.',market:'Meet the horses available today.',summon:'Choose a call and discover a new companion.',
@@ -48,10 +49,10 @@ export function install(G){
   const horses=G.seHorses&&G.seHorses.state, toHorses=!!(horses&&horses.away&&horses.away.to==='market');
   const b=top.querySelector('[data-mt="close"]');
   if(marketReturn){b.textContent='← Back to '+marketReturn.label;b.title='Return to '+marketReturn.label;return;}
-  b.textContent=toHorses?'← Back to horses':'← Back to ranch';
+  const stall=!!G.stallMenu?.state().trip;b.textContent=toHorses?'← Back to horses':stall?'← Back to the stall':'← Back to ranch';
   /* se-horses captures this exact Back title before our close handler, then restores
      the selected horse. Keep that contract while giving the visible label context. */
-  b.title=toHorses?'Back':'Close Market and return to the ranch';
+  b.title=toHorses?'Back':stall?'Close Market and return to the stall':'Close Market and return to the ranch';
  }
 
  /* ---------------------------------------------------------------- the left column ------- */
@@ -153,7 +154,7 @@ export function install(G){
   expandedGroup=currentGroup?currentGroup[0]:(expandedGroup||groups[0]?.[0]);
   for(const [gid,label,ids] of groups){
    const h=document.createElement('button');h.type='button';h.className='se-mk-gh';h.dataset.seGroupToggle=gid;h.textContent=label;
-   h.setAttribute('aria-expanded',String(gid===expandedGroup));h.addEventListener('click',()=>expand(strip,expandedGroup===gid?null:gid));frag.appendChild(h);
+   h.setAttribute('aria-expanded',String(gid===expandedGroup));h.addEventListener('click',()=>{expand(strip,expandedGroup===gid?null:gid);if(ids.length===1&&ids[0]!==act)btn[ids[0]]?.click();});/* a department with one shelf opens that shelf */frag.appendChild(h);
    const opts=document.createElement('optgroup');opts.label=label;picker.appendChild(opts);
    const controlled=[];
    for(const t of ids){

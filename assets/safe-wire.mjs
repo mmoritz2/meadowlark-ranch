@@ -185,7 +185,7 @@ export function createSafeWire(ctx){
   o.mark=W.has('mark',m.mark)?m.mark:null;
   if(isObject(m.tc))o.tc=book(m.tc,['saddle','pad','bridle','shoes'],()=>'tack')||{};                           // nothing on is a look too
   put(o,'fx',book(m.fx,['mane','tail','hair','horn','mask','brow'],()=>'glow'));
-  put(o,'ac',book(m.ac,['mask','legs','tail','neck','blanket','brow'],()=>'horseWear'));
+  put(o,'ac',book(m.ac,['mask','legs','tail','neck','blanket','brow','mane'],()=>'horseWear'));
   if(isObject(m.hs))put(o,'hs',book(m.hs,['mane','tail'],k=>k));else id('hs','riderHair');
   put(o,'ss',pick(m.ss,'western','english'));
   // the rider
