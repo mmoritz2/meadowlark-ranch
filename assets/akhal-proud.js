@@ -8,7 +8,7 @@ import {loadAkhalMoves} from './akhal-motion.js?v=breeds-20261224';
 import {akhalEye} from './akhal-eye.js?v=akhal-eye-1';
 import {dressHair,hairLevels} from './akhal-hair.js?v=akhal-hair-3';
 import {bakeAkhalFar} from './akhal-far.js?v=far-1';
-import {proudLook,markedCoat} from './akhal-looks.js?v=breeds-20261224';
+import {proudLook,markedCoat} from './akhal-looks.js?v=breeds-20261225b';
 import {AKHAL_BREEDS_ON} from './akhal-switch.js?v=breeds-20261224';
 import {BREED_KINDS,breedShapeOf,breedCoatFile,readBreed,wearBreed} from './akhal-breeds.js?v=breeds-1';
 

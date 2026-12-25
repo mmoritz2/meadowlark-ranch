@@ -20,7 +20,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   let manifest=null,revision='';
   const variantFiles=new Map(),coatFiles=new Map(),lookFiles=new Map(),extraRows=new Map(),lookCatalog=nativeLookCatalog(),dragonCatalog=dragonHorseCatalog();let plainBodies=new Map(),looks=null;
   // The Friesians and the winged horses have a body of their own (akhal-switch.js).
-  let akhal=null;const akhalBody=AKHAL_BODY_ON?import('./akhal-proud.js?v=breeds-20261224').then(m=>akhal=m,e=>console.warn('The new horse body did not come; the old one stays.',e)):null;
+  let akhal=null;const akhalBody=AKHAL_BODY_ON?import('./akhal-proud.js?v=breeds-20261225b').then(m=>akhal=m,e=>console.warn('The new horse body did not come; the old one stays.',e)):null;
   // The two catalogues are read once for the whole visit, so a lost request is repeated here.
   const patientFetch=async(url,options)=>{for(let attempt=1;;attempt++){try{const r=await fetch(url,options);if(r.ok||r.status<500||attempt>=4)return r;}catch(error){if(attempt>=4)throw error;}await new Promise(r=>setTimeout(r,attempt*700));}};
   const rosterCatalog=patientFetch(new URL('./models/native-roster/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Realistic horse catalog HTTP '+r.status);return r.json();});
