@@ -24,11 +24,11 @@ test('coverage mode follows the active render target without allowing alpha hole
  assert(sh.fragmentShader.includes('else if(diffuseColor.a<alphaTest)discard;'));
  assert(sh.fragmentShader.includes('gl_FragColor.a=foliageMultisample?foliageCoverageAlpha:1.0;'));
 });
-test('upright atlas metadata declares the matched normal profile and exact published texture bytes',()=>{
+test('upright atlas metadata declares the crown light profile and exact published texture bytes',()=>{
  const directory=new URL('../assets/models/world/realism/',import.meta.url);
  const catalog=JSON.parse(fs.readFileSync(new URL('tree-impostors.json',directory),'utf8'));
  const entry=catalog.trees.find(t=>t.id==='upright_broadleaf_01'&&t.variant===-1);
- assert(entry);assert.equal(entry.normalProfile,'view-facing-material-v1');assert.equal(entry.viewCount,8);
+ assert(entry);assert.equal(entry.normalProfile,'crown-leaf-v1');assert.equal(entry.viewCount,8);
  assert(entry.width>0&&entry.height>0&&Number.isFinite(entry.bottom));
  for(const channel of ['views','normals']){
   const metadata=entry[channel];assert.equal(metadata.file.split('/').length,1);
