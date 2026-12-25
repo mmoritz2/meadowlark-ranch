@@ -34,6 +34,9 @@ test('the pool reaches its shore and no further',()=>{
 test('far stones are light, and stones on walkable ground are solid',()=>{
  const geo=new THREE.SphereGeometry(1,48,32),mat=new THREE.MeshStandardMaterial();geo.computeBoundingBox();const thin=thinnedStone(THREE,geo,.4);
  assert.ok(thin.index.count<geo.index.count*.35);assert.ok(thin.index.count>60);
+ // closed: every side of every triangle is shared with exactly one other one
+ const p=thin.attributes.position,name=i=>[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(4)).join(),edges=new Map();for(let k=0;k<thin.index.count;k+=3){const t=[0,1,2].map(j=>name(thin.index.getX(k+j)));for(let j=0;j<3;j++){const e=[t[j],t[(j+1)%3]].sort().join('|');edges.set(e,(edges.get(e)||0)+1);}}
+ assert.deepEqual([...edges.values()].filter(v=>v!==2),[]);
  const pieces={};for(const [k,n] of GRAND_FALLS_ROCKS)pieces[k+n]={geo,mat};const rocks=placeGrandFallRocks({THREE,pieces,heightAt:height});assert.equal(rocks.list.length,GRAND_FALLS_ROCKS.length);
  const solid=stoneColliders({THREE,rocks:rocks.list,pieces,heightAt:height});assert.ok(solid.length>0);for(const c of solid)assert.ok(c.r>0&&c.height>=.5);
 });

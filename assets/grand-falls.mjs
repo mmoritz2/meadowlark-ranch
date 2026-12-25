@@ -258,13 +258,20 @@ export function createGrandFalls({THREE:T,heightAt,time,plan:options=GRAND_FALLS
  return {group,plan,sheets,foam,spray,noise,night,mistMaterials:spray.map(p=>p.material),dispose(){group.removeFromParent();geometry.dispose();foam.geometry.dispose();noise.dispose();for(const o of [...sheets,foam,...spray])o.material.dispose();for(const s of spray)s.geometry.dispose();}};
 }
 
-/* The same stone with far fewer corners, for whoever stands further away: corners of one small box become one. */
+/* The same stone with far fewer corners, for whoever stands further away: corners of one small box become one. The place of a
+   corner belongs to the box alone, so the skin stays closed where two pieces of the picture meet; and no side turns inward. */
 export function thinnedStone(T,geometry,cell){
- const P=geometry.attributes.position,N=geometry.attributes.normal,U=geometry.attributes.uv,from=geometry.index?.array,n=from?from.length:P.count,boxes=new Map(),to=new Int32Array(P.count).fill(-1),p=[],nn=[],uv=[];
- for(let k=0;k<n;k++){const i=from?from[k]:k;if(to[i]>=0)continue;
-  const key=Math.round(P.getX(i)/cell)+','+Math.round(P.getY(i)/cell)+','+Math.round(P.getZ(i)/cell)+','+Math.floor(U.getX(i)*5)+','+Math.floor(U.getY(i)*5);
-  let o=boxes.get(key);if(o===undefined){o=p.length/3;boxes.set(key,o);p.push(P.getX(i),P.getY(i),P.getZ(i));nn.push(N.getX(i),N.getY(i),N.getZ(i));uv.push(U.getX(i),U.getY(i));}to[i]=o;}
- const ix=[];for(let k=0;k<n;k+=3){const a=to[from?from[k]:k],b=to[from?from[k+1]:k+1],c=to[from?from[k+2]:k+2];if(a!==b&&b!==c&&a!==c)ix.push(a,b,c);}
+ const P=geometry.attributes.position,N=geometry.attributes.normal,U=geometry.attributes.uv,from=geometry.index?.array,n=from?from.length:P.count,boxes=new Map(),corners=new Map(),to=new Int32Array(P.count).fill(-1),spot=[],nn=[],uv=[],sum=[];
+ for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),box=Math.round(x/cell)+','+Math.round(y/cell)+','+Math.round(z/cell);
+  let b=boxes.get(box);if(b===undefined){b=sum.length;boxes.set(box,b);sum.push([0,0,0,0]);}const m=sum[b];m[0]+=x;m[1]+=y;m[2]+=z;m[3]++;
+  const key=b+','+Math.floor(U.getX(i)*5)+','+Math.floor(U.getY(i)*5);let o=corners.get(key);if(o===undefined){o=spot.length;corners.set(key,o);spot.push(b);nn.push(0,0,0);uv.push(U.getX(i),U.getY(i));}
+  nn[o*3]+=N.getX(i);nn[o*3+1]+=N.getY(i);nn[o*3+2]+=N.getZ(i);to[i]=o;}
+ const at=(o,k)=>sum[spot[o]][k]/sum[spot[o]][3],ix=[],seen=new Set();
+ for(let k=0;k<n;k+=3){const i=[0,1,2].map(j=>from?from[k+j]:k+j),[a,b,c]=i.map(j=>to[j]),q=[a,b,c].map(o=>spot[o]);if(q[0]===q[1]||q[1]===q[2]||q[0]===q[2])continue;
+  const same=[...q].sort((x,y)=>x-y).join();if(seen.has(same))continue;seen.add(same);
+  const e=[0,1,2].map(j=>at(b,j)-at(a,j)),f=[0,1,2].map(j=>at(c,j)-at(a,j)),face=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]];let out=0;for(const j of i)out+=N.getX(j)*face[0]+N.getY(j)*face[1]+N.getZ(j)*face[2];
+  if(out<0)ix.push(a,c,b);else ix.push(a,b,c);}
+ const p=[];for(let o=0;o<spot.length;o++){p.push(at(o,0),at(o,1),at(o,2));const l=Math.hypot(nn[o*3],nn[o*3+1],nn[o*3+2])||1;for(let j=0;j<3;j++)nn[o*3+j]/=l;}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(nn,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
 /* Where the stones stand on ground a horse can reach, they are solid. */
