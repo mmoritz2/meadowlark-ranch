@@ -8,6 +8,9 @@ Rights and origin: `assets/models/akhal/ATTRIBUTION.md`. Nothing of the WildMesh
 - **All other breeds:** `BREED_KINDS` in `assets/akhal-breeds.js`. A new breed: a row of measures in `breeds.py`, a row of colours in
   `breed_coat.py`, `python3 -I tools/akhal/breed.py KEY` (`--shape` or `--coat` for one of the two), a row in `BREED_KINDS`. A breed
   without a row of its own wears the shape of the breed it is founded on. Raise `BREEDS_BUILD` when files change.
+- **Foals:** rows `foal` and `foal-sturdy` in `breeds.py` (short body, long legs, round forehead, woolly mane). `foalShapeOf` in
+  `assets/akhal-breeds.js` says which breed's foal is a sturdy one; `foalProfile` in `assets/akhal-proud.js` puts the parents' coat
+  on it. A foal is kept in grown size and scaled by .65 where it stands in the world.
 - **Natural coats:** `NATURAL` in `breed_coat.py`, painted by `breed.py --natural [NAME]`; which natural colour is shown as which
   painted coat: `assets/akhal-coats.js`.
 - **Far away:** `assets/akhal-far.js` bakes six poses of a horse in small steps; `far_coats.py` puts all coats into one small picture.
