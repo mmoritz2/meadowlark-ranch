@@ -1,8 +1,8 @@
 {
  "note": "made by tools/make-start-pack.mjs from ranch3d.html and the files below; make it again before every ship",
- "id": "f92c89155025b15a",
+ "id": "052b6d117a62a55b",
  "files": [
-  "f92c89155025b15a.js",
+  "052b6d117a62a55b.js",
   "part-26TLYRIN.js",
   "part-3NPXYJYZ.js",
   "part-3NVMITL6.js",
@@ -218,7 +218,7 @@
   "assets/features/hoof-prints.js": "65b20c99398e9248",
   "assets/features/horse-roster.js": "459179959cd0879e",
   "assets/features/horse-stand.mjs": "845b29f4237f28a3",
-  "assets/features/index.js": "d1c1fb38e2fbf6fb",
+  "assets/features/index.js": "0afb2951e16a9be4",
   "assets/features/jump-training-rules.mjs": "c5741b964239d1cc",
   "assets/features/jump-training.js": "2ace2b2917d78baa",
   "assets/features/level-gifts.js": "9b26288f9fb82a7b",
@@ -279,7 +279,7 @@
   "assets/features/ui2-horse.js": "2ac79beeae8b13c0",
   "assets/features/ui2-hud.js": "029d658c3693c586",
   "assets/features/ui2-merge.js": "457aae4d46ed6032",
-  "assets/features/ui2-shop.js": "68c38cd386d1e1ff",
+  "assets/features/ui2-shop.js": "8c5a4b71a6a13228",
   "assets/features/wild-taming-rules.mjs": "bf903867c0837aed",
   "assets/features/world-atmosphere.js": "5cf755fbddba5418",
   "assets/features/world-flora.js": "fa3aeb705a5cc63c",
