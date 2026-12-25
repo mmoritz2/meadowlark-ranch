@@ -9,12 +9,14 @@ export const TALE_STEPS=Object.freeze([
  Object.freeze({step:2,key:'tale-foal-2',look:'foal-2',withers:1.12,wing:.54,plumage:'first',coat:'#96908c',tone:Object.freeze([.86,.875,.905])}),
  Object.freeze({step:3,key:'tale-foal-3',look:'foal-3',withers:1.38,wing:.92,plumage:'long',coat:'#b0adaa',tone:Object.freeze([.91,.915,.93])}),
 ]);
+const TALE_GROWN='tale-grown';
 const catalogs=new WeakMap(),woolRows=new Map(),woolReady=new Map();
 /** Tell the horse library about the foal. Nothing big is fetched here, only the list of her files. */
 export function registerTaleFoals(library){
  if(!catalogs.has(library))catalogs.set(library,(async()=>{
   await library.manifestReady;const r=await fetch(new URL('./models/tale-foal/manifest.json?v=tale-foal-1',import.meta.url));if(!r.ok)throw Error('Foal list HTTP '+r.status);const looks=await r.json(),breeds=library.manifest.breeds,base=breeds.pegasus?.insteadOf||breeds.pegasus;   // while she is little she keeps the body her foal looks were made for
   if(!base?.nativeLook)throw Error('The foal needs the pegasus body');
+  if(!breeds[TALE_GROWN])breeds[TALE_GROWN]={...base,id:TALE_GROWN};   // her mother, and she when she is grown: the same bones as the little one
   for(const s of TALE_STEPS){if(!looks.breeds[s.look])continue;woolRows.set(s.key,looks.breeds[s.look].wool||null);if(breeds[s.key])continue;
    const row=nativeLookProfile(base,{breeds:looks.breeds,strands:base.nativeLook.strands,neutral:base.nativeLook.neutral},s.look);
    breeds[s.key]={...row,id:s.key,name:'The little one',label:'The little one',family:'Tale',withersM:s.withers,nativeRosterAppearance:{wings:false},nativeRosterColors:null,nativeRosterAlias:false};}
@@ -26,6 +28,8 @@ export function registerTaleFoals(library){
 export async function loadTaleBody(library,step){
  await registerTaleFoals(library);const key=TALE_STEPS[step-1].key,[asset,wool]=await Promise.all([library.load(key),loadTaleWool(woolRows.get(key)).catch(e=>{console.warn('She is smooth today',e);return null;})]);woolReady.set(key,wool);return asset;
 }
+/** The grown winged horse of the tale. */
+export async function loadTaleGrown(library){await registerTaleFoals(library);return library.load(TALE_GROWN);}
 const boneOf=(inst,name)=>inst.bones.find(b=>b.name===name);
 /** Undress her, soften her coat and put on her wings. */
 export function dressTaleFoal({THREE,inst,step}){
