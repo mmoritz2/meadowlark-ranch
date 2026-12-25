@@ -29,6 +29,8 @@ export class Pile{
  get count(){return this.p.length/3;}
  at(p,n,u,v,tile,tint=[1,1,1],surf=SURF.bark){const t=TILE[tile],e=.012;u=e+Math.min(1,Math.max(0,u))*(1-2*e);v=e+Math.min(1,Math.max(0,v))*(1-2*e);
   this.p.push(p[0],p[1],p[2]);this.n.push(n[0],n[1],n[2]);this.u.push(t[0]+u*t[2],1-(t[1]+(1-v)*t[3]));this.c.push(tint[0],tint[1],tint[2]);this.s.push(surf[0],surf[1],surf[2],surf[3]);return this.count-1;}
+ /* a corner with its own place in another picture */
+ raw(p,n,u,v,tint,surf){this.p.push(...p);this.n.push(...n);this.u.push(u,v);this.c.push(...tint);this.s.push(...surf);return this.count-1;}
  tri(a,b,c){this.i.push(a,b,c);}
  grid(rows,cols,fn,flip=false){const first=this.count;for(let r=0;r<=rows;r++)for(let c=0;c<=cols;c++)fn(r/rows,c/cols,r,c);
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const a=first+r*(cols+1)+c,b=a+1,d=a+cols+1,e=d+1;if(flip){this.tri(a,b,d);this.tri(b,e,d);}else{this.tri(a,d,b);this.tri(b,d,e);}}}
@@ -63,12 +65,12 @@ export class Pile{
  }
  /* One stalk of hay, three thin sides. */
  stalk(a,b,r,tint,sag=0,surf=SURF.hay){const m=add(mul(add(a,b),.5),V(0,-sag,0));this.tube([a,m,b],r,3,'hay',{tint,surf,cap:false,along:.2,around:.05});}
- geometry(T){const g=new T.BufferGeometry(),f=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k));f('position',this.p,3);f('normal',this.n,3);f('uv',this.u,2);f('color',this.c,3);f('surf',this.s,4);g.setIndex(this.i);g.computeBoundingSphere();g.computeBoundingBox();return g;}
+ geometry(T){outward(this);const g=new T.BufferGeometry(),f=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k));f('position',this.p,3);f('normal',this.n,3);f('uv',this.u,2);f('color',this.c,3);f('surf',this.s,4);g.setIndex(this.i);g.computeBoundingSphere();g.computeBoundingBox();return g;}
 }
 
-/* Tubes and cards are wound inside out. A wreath on a post does not mind, its own flame lights it in the
-   shader; but one that takes the real lights would shine on the side turned away from the lantern.
-   This turns every triangle round that looks against its own normals. */
+/* Tubes, cards and snow are wound inside out, and a two-sided material turns the light round on a triangle that
+   looks against its own normals: the snow lay dark in the sun and shone from below. So every pile is turned
+   outward before it becomes a geometry. */
 export function outward(pile){
  const {p,n,i}=pile;let turned=0;for(let t=0;t<i.length;t+=3){const a=i[t]*3,b=i[t+1]*3,c=i[t+2]*3,ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2];
   if((uy*vz-uz*vy)*(n[a]+n[b]+n[c])+(uz*vx-ux*vz)*(n[a+1]+n[b+1]+n[c+1])+(ux*vy-uy*vx)*(n[a+2]+n[b+2]+n[c+2])<0){const k=i[t+1];i[t+1]=i[t+2];i[t+2]=k;turned++;}}
@@ -173,10 +175,10 @@ export function buildBow(pile,at,z0,r,scale=1,sides=[1,-1]){
 export function buildHayHeap(pile,{seed=1,rx=1.15,ry=.56,rz=.98,stalks=1150,cards=250,far=false}={}){
  const r=randomOf(seed*331),top=(x,z)=>{const q=Math.hypot(x/rx,z/rz);return q>=1?0:ry*Math.pow(1-q*q,.72)*(.80+.40*lump(x*2.2+seed,3,z*2.2));};
  // the heart of the heap lies in its own shade, so a gap between the stalks looks deep
- pile.grid(far?5:9,far?14:22,(q,w)=>{const a=w*TAU,R=q*.99,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z)*.93-.03,e=.05,nx=top(x-e,z)-top(x+e,z),nz=top(x,z-e)-top(x,z+e),ping=t=>{const m=((t%2)+2)%2;return m>1?2-m:m;};pile.at([x,h,z],unit([nx,2*e,nz]),ping(x*1.6+3),ping(z*1.6+3),'hay',far?[1.95,1.74,1.12]:[1.12,.95,.58],[.97,0,0,.02]);},true);
- for(let i=0;i<cards;i++){const a=r()*TAU,R=Math.sqrt(r())*1.03,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z),d=r()*TAU,s=.36+r()*.30,k=.80+r()*.42,g=r(),steep=(r()-.45)*.45;
-  if(far&&i%3)continue;pile.card([x-Math.cos(d)*s*.5,h+.004+r()*.035,z-Math.sin(d)*s*.5],[Math.cos(d),steep,Math.sin(d)],[Math.cos(a)*R*.7,1,Math.sin(a)*R*.7],s*1.15,s,'wisp',{bend:-.12+r()*.22,cup:.12,rows:far?1:2,cols:far?1:2,tint:[k*(2.30-g*.30),k*(2.06+g*.02),k*(1.30-g*.12)],surf:[.94,0,0,.03]});}
- for(let i=0;i<stalks;i++){const a=r()*TAU,R=Math.sqrt(r())*1.12,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z),d=r()*TAU,l=.13+r()*.28,e=(r()-.25)*.55,k=1.5+r()*.95,w=.0020+r()*.0016,A=[x,h+.008,z],B=[x+Math.cos(d)*l*Math.cos(e),Math.max(.008,h+Math.sin(e)*l),z+Math.sin(d)*l*Math.cos(e)];if(far&&i%8)continue;pile.stalk(A,B,far?w*1.8:w,[k,k*.95,k*.72],.012);}
+ pile.grid(far?5:9,far?14:22,(q,w)=>{const a=w*TAU,R=q*.99,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z)*.93-.03,e=.05,nx=top(x-e,z)-top(x+e,z),nz=top(x,z-e)-top(x,z+e),ping=t=>{const m=((t%2)+2)%2;return m>1?2-m:m;};pile.at([x,h,z],unit([nx,2*e,nz]),ping(x*1.6+3),ping(z*1.6+3),'hay',far?[1.42,1.26,.80]:[1.0,.85,.52],[.97,0,0,.02]);},true);
+ for(let i=0;i<cards;i++){const a=r()*TAU,R=Math.sqrt(r())*1.03,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z),d=r()*TAU,s=.36+r()*.30,k=.80+r()*.42,g=r(),steep=(r()-.45)*.16-(Math.cos(d)*Math.cos(a)+Math.sin(d)*Math.sin(a))*R*R*.80;   // a wisp lies along the round of the heap
+  if(far&&i%3)continue;pile.card([x-Math.cos(d)*s*.5,h+.004+r()*.035,z-Math.sin(d)*s*.5],[Math.cos(d),steep,Math.sin(d)],[Math.cos(a)*R*.7,1,Math.sin(a)*R*.7],s*1.15,s,'wisp',{bend:-.12+r()*.22,cup:.12,rows:far?1:2,cols:far?1:2,tint:[k*(1.62-g*.22),k*(1.44+g*.02),k*(.90-g*.08)],surf:[.94,0,0,.03]});}
+ for(let i=0;i<stalks;i++){const a=r()*TAU,R=Math.sqrt(r())*1.12,x=Math.cos(a)*rx*R,z=Math.sin(a)*rz*R,h=top(x,z),d=r()*TAU,l=.13+r()*.28,e=(r()-.25)*.55,k=1.15+r()*.75,w=.0020+r()*.0016,A=[x,h+.008,z],B=[x+Math.cos(d)*l*Math.cos(e),Math.max(.008,h+Math.sin(e)*l),z+Math.sin(d)*l*Math.cos(e)];if(far&&i%8)continue;pile.stalk(A,B,far?w*1.8:w,[k,k*.95,k*.72],.012);}
  // fresh snow has settled on it: one thin cover that follows the heap, lies thickest on top
  // and frays out between the stalks
  const lie=(x,z)=>{const q=Math.hypot(x/rx,z/rz),n=lump(x*3.1+seed*2,7,z*3.1)*.62+lump(x*8.3,seed+3,z*8.3)*.38;return -.045+.105*Math.max(0,Math.min(1,(n+(far?.20:.36)-q*.92)*1.9));},skin=(x,z)=>top(x,z)+lie(x,z);
@@ -223,7 +225,7 @@ export function shadeHay(p){p.grid(3,12,(q,w)=>{const a=w*TAU;p.at([Math.cos(a)*
 let shared=null;
 export function loadArt(T){
  if(shared)return shared;
- const at=f=>new URL('./'+f,import.meta.url).href+'?v=wreath-road-4',get=(f,srgb)=>new T.TextureLoader().loadAsync(at(f)).then(t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;});
+ const at=f=>new URL('./'+f,import.meta.url).href+'?v=christmas-fir-1',get=(f,srgb)=>new T.TextureLoader().loadAsync(at(f)).then(t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;});
  return shared=Promise.all([get('feast-colour.webp',true),get('feast-relief.webp',false)]).then(([colour,relief])=>({colour,relief}));
 }
 
@@ -283,25 +285,62 @@ export function createFeastMaterials(T,{colour,relief}){
  return {uTime,uWarm,uDark,standing,hanging,plain,glass,make,dispose(){for(const m of [standing,hanging,plain,glass])m.dispose();}};
 }
 
-/* ---- a feast fir for a village square: real branches, straw stars, little lanterns.
-   Returns where its lights are, so the shared shine can sit on them. ---- */
-export function buildFir(pile,{seed=1,height=4.2,tiers=23,far=false}={}){
- const r=randomOf(seed*613),lamps=[],R0=height*.30;
- const trunk=[];for(let i=0;i<=8;i++){const q=i/8;trunk.push([Math.sin(q*3+seed)*.02,-.3+q*(height+.12),Math.cos(q*2.3)*.02]);}pile.tube(trunk,q=>.075*(1-q)+.010,9,'bark',{surf:SURF.bark,along:2,tint:[.7,.68,.66]});
- for(let t=0;t<tiers;t++){const q=t/(tiers-1),y=.42+q*(height-.50),reach=R0*Math.pow(1-q,.80)+.13,n=Math.max(6,Math.round(11-4*q)),droop=.36-.72*q;
-  for(let i=0;i<n;i++){const a=i/n*TAU+t*2.4+r()*.35,L=reach*(.84+r()*.3),d=[Math.cos(a),0,Math.sin(a)],side=[-d[2],0,d[0]],k=.62+r()*.34,frost=.22+.45*r();
-   // a branch: one long spray, two or three shorter ones growing out of it, and a drooping skirt
-   const tip=j=>[d[0]*L*j,y-droop*L*j*j*.8+.05*j,d[2]*L*j];
-   pile.card([d[0]*.03,y+.03,d[2]*.03],[d[0],-droop*.55+.08,d[2]],[0,1,0],L*.62,L*1.04,'fir',{bend:-.18*droop,cup:.16,rows:far?1:4,cols:far?1:2,flip:r()<.5,tint:[k*.94,k,k*.90],surf:[.82,0,0,frost]});
-   for(const s of [-1,1]){const b=tip(.34+r()*.16);pile.card(b,add(mul(d,.72),add(mul(side,s*.72),[0,-droop*.6,0])),[0,1,0],L*.40,L*.56,'fir',{bend:-.12,cup:.14,rows:far?1:3,cols:far?1:2,flip:r()<.5,tint:[k*.90,k*.96,k*.86],surf:[.82,0,0,frost]});}
-   if(r()<.8){const b=tip(.52);pile.card(b,[d[0]*.55,-.75,d[2]*.55],d,L*.36,L*.40,'fir',{bend:.14,cup:.2,rows:far?1:2,cols:far?1:2,tint:[k*.66,k*.72,k*.62],surf:[.84,0,0,.12]});}
-   if(r()<.62){const b=tip(.70);pile.snow([b[0],b[1]+.022,b[2]],L*.15,.022+.012*r(),L*.12,{seed:t*13+i,seg:far?5:8,rings:far?1:3,rough:.4});}
-   if((i+t*2)%4===0&&q<.96){const b=tip(.93);lamps.push([b[0],b[1]-.03,b[2]]);pile.ball([b[0],b[1]-.035,b[2]],.017,far?4:8,far?2:6,'plain',[1,.60,.22],[1,0,5.5,0],1.35);}
-   else if(r()<.30&&q<.9){const b=tip(.86),c=[b[0],b[1]-.10,b[2]];for(let p=0;p<(far?0:8);p++){const w=p/8*TAU;pile.stalk(c,add(c,add(mul(side,Math.cos(w)*.055),[0,Math.sin(w)*.055,0])),.0028,[1.12,1.0,.78],0);}pile.tube([[b[0],b[1],b[2]],c],.0012,3,'rope',{surf:SURF.rope,cap:false});}
-   else if(r()<.22&&q<.85){const b=tip(.80);pile.ball([b[0],b[1]-.055,b[2]],.030,far?5:12,far?3:9,'plain',[.60,.05,.035],SURF.berry);}
-  }}
- // a straw star on top
- const c=[0,height+.02,0];for(let p=0;p<16;p++){const w=p/16*TAU,l=p%2?.11:.19;for(let j=0;j<3;j++)pile.stalk(add(c,[0,0,(j-1)*.007]),add(c,[Math.cos(w)*l,Math.sin(w)*l+.12,(j-1)*.012]),.0042,[1.2,1.05,.80],0);}lamps.push([0,height+.14,0]);
- pile.snow([0,.0,0],.62,.12,.58,{seed:seed+3,seg:22,rings:6,rough:.34,low:-.5});
+/* ---- a feast fir for a village square, grown the way a fir grows: thin branches wind up the trunk, each
+   carries small sprigs left and right, dark inside and bright at the tips, and snow lies along the branch.
+   Glass baubles, straw stars, little lanterns. Returns where its lights are, so the shared shine can sit on them. ---- */
+const GLASS=[[[.46,.020,.022],[.17,.35,0,0]],[[.80,.50,.14],[.24,.85,0,0]],[[.46,.020,.022],[.17,.35,0,0]],[[.72,.74,.78],[.22,.80,0,0]],[[.05,.20,.13],[.18,.35,0,0]]];
+/* The twigs of the scanned fir the woods are planted with (Poly Haven, CC0; its picture is loaded anyway):
+   left, top, right, bottom in its 1024 squares, and where the stem is cut. */
+const TWIGS=[[315,411,659,795,493],[651,464,976,850,807],[670,41,960,377,829],[195,48,437,318,313]];
+function twig(pile,kind,root,grow,face,l,{flip=false,bend=0,cup=.14,tint,surf}){
+ const [x0,y0,x1,y1,stem]=TWIGS[kind],h=l*(y1-y0)/384,w=h*(x1-x0)/(y1-y0),at=(stem-x0)/(x1-x0);grow=unit(grow);const side=unit(cross(grow,face));face=cross(side,grow);
+ pile.grid(2,2,(q,c)=>{const k=flip?1-at:at,s=c-k,y=q*h,n=unit(add(face,add(mul(grow,-2*bend*q),mul(side,s*.9))));
+  pile.raw(add(add(add(root,mul(grow,y)),mul(side,s*w)),mul(face,bend*q*q*h-cup*s*s*w*2)),n,(x0+(flip?1-c:c)*(x1-x0))/1024,(y1-q*(y1-y0))/1024,tint,surf);});
+}
+/* The same needles in the wreath's own shader: frost, snow and lantern light work alike. */
+export function scannedTwigs(mats,scan){const m=mats.make({swing:false,instanced:false});m.map=scan.map;m.normalMap=scan.normalMap;m.normalScale.copy(scan.normalScale);m.alphaTest=.34;m.name='Wreath Road fir twigs';m.userData.lit=mats.plain.userData.lit;return m;}
+/* Snow that lies along a branch: a soft ridge with a ragged rim, open below. */
+function drift(pile,line,across,w,h,seed,far){
+ const rows=far?2:13,cols=far?2:7,at=q=>{const f=q*(line.length-1),i=Math.min(line.length-2,Math.floor(f)),t=f-i;return add(mul(line[i],1-t),mul(line[i+1],t));};
+ // crumbs, not a spoon: the rim runs in and out, and the top is heaped unevenly
+ const spot=(q,c)=>{const e=(c-.5)*2,o=e<0?0:7.3,rag=far?.80+.40*lump(q*2.6+seed*3.7,e*.9+seed,seed*.31):.34+.62*lump(q*5.2+seed*3.7+o,seed*1.9,seed*.31+o)+.52*lump(q*12+seed+o,o,seed*2.3),ends=Math.sqrt(Math.max(0,1-(2*q-1)**4)),x=e*w*rag*ends,
+   y=h*ends*(1-e*e)*(far?.76+.48*lump(q*2.4-seed,e*1.1,seed*1.7):.30+.86*lump(q*4.6-seed,e*1.9,seed*1.7)+.50*lump(q*10.5+seed,e*4.2,seed*.7))-.010-Math.abs(e)*.012;return add(add(at(q),mul(across,x)),[0,y,0]);};
+ pile.grid(rows,cols,(q,c)=>{const d=.04,a=sub(spot(Math.min(1,q+d),c),spot(Math.max(0,q-d),c)),b=sub(spot(q,Math.min(1,c+d)),spot(q,Math.max(0,c-d)));let n=cross(a,b);if(n[1]<0)n=mul(n,-1);n=len(n)<1e-6?[0,1,0]:unit(add(unit(n),[0,.35,0]));pile.at(spot(q,c),n,.1+q*.8,.1+c*.8,'snow',[1,1,1],SURF.snow);});
+}
+export function buildFir(pile,{seed=1,height=4.2,far=false,needles=null}={}){
+ const r=randomOf(seed*613),lamps=[],R0=height*.285,N=Math.round(35*height),up=[0,1,0];
+ const trunk=[];for(let i=0;i<=8;i++){const q=i/8;trunk.push([Math.sin(q*3+seed)*.02,-.3+q*(height+.12),Math.cos(q*2.3)*.02]);}pile.tube(trunk,q=>.075*(1-q)+.010,far?5:9,'bark',{surf:SURF.bark,along:2,tint:[.7,.68,.66]});
+ for(let b=0;b<N;b++){
+  const j=randomOf(seed*977+b*31+1);   // the twigs throw dice of their own, or near and far would hang the lights in different places
+  const q=1-Math.pow(1-(b+.5)/N,.60),y=.36+q*(height-.44)+(r()-.5)*.10,a=b*2.39996+(r()-.5)*.5,out=[Math.cos(a),0,Math.sin(a)],side=[-out[2],0,out[0]];
+  const L=(R0*Math.pow(1-q,.86)+.10)*(.84+r()*.30),rise=-.40+1.30*q+(r()-.5)*.22,k=.74+r()*.34,lie=r(),deck=r(),deck2=r();
+  // the branch: out of the trunk, sinking under its own weight, the tip looking up again
+  const line=[],dirs=[];let p=[0,y,0];for(let i=0;i<=5;i++){const s=i/5,e=rise-.30*Math.sin(s*Math.PI)+.42*s*s;dirs.push(add(mul(out,Math.cos(e)),mul(up,Math.sin(e))));line.push(p);p=add(p,mul(dirs[i],L/5));}
+  const at=s=>{const f=Math.min(4.999,s*5),i=Math.floor(f);return add(mul(line[i],1-f+i),mul(line[i+1],f-i));},way=s=>dirs[Math.min(5,Math.round(s*5))];
+  if(!far||L>.9)pile.tube(line,s=>.013*(1-s)*Math.min(1,L)+.003,3,'bark',{surf:SURF.bark,along:1,cap:false,tint:[.62,.56,.52]});
+  const sprig=(s,turn,roll,l,wide,dark,frost,sag,white=0)=>{const d=way(s),n=unit(sub(up,mul(d,dot(up,d)))),grow=add(add(mul(d,Math.cos(turn)),mul(side,Math.sin(turn))),mul(up,-sag)),face=add(mul(n,Math.cos(roll)),mul(side,Math.sin(roll))),t=k*dark,kind=Math.floor(j()*j()*4),bend=.10-.22*sag;
+   if(needles&&sag<.5){const look={flip:turn<0,bend,tint:[t*.80,t*1.22,t*.84],surf:[.78,0,0,frost*.9]};twig(needles,kind,at(s),grow,face,l*1.12,look);
+    if(white)twig(needles,kind,add(at(s),mul(face,.010)),grow,face,l*1.12,{...look,tint:[1.6,1.6,1.6],surf:[.90,0,0,5]});return;}
+   pile.card(at(s),grow,face,l*wide,l,'fir',{bend,cup:.18,rows:far||turn?1:2,cols:far?1:2,flip:turn<0,tint:[t*.92,t,t*.90],surf:[.80,0,0,frost]});
+   if(white&&!far)pile.card(add(at(s),add(mul(face,.012),mul(grow,l*.16))),grow,face,l*wide*.80,l*.80,'fir',{bend,cup:.18,rows:1,cols:2,flip:turn>0,tint:[1.5,1.5,1.5],surf:[.90,0,0,4]});};
+  const steps=Math.max(1,Math.round(L*.80/(far?.34:needles?.105:.138)));
+  for(let i=0;i<=steps;i++){const s=.14+.78*(i/steps),deep=.34+.66*smooth(Math.min(1,s*1.25)),size=(.44-.17*s)*Math.min(1,.55+L*.55)*(far?1.62:1);
+   for(const h of [-1,1])sprig(s,h*(.98-.30*s+(j()-.5)*.24),h*(-.22+(j()-.5)*.7),size*(.86+j()*.30),.66,deep,.04+.22*j()*s,.08+j()*.16,s>.35&&j()<.42);
+   const hang=j(),lean=(j()-.5)*1.3;if(hang<(far?.35:needles?.42:.60)&&(!needles||s<.62))sprig(s,lean,(j()-.5)*.9,size*.86,.72,deep*(needles?.46:.66),.02,.75);}
+  sprig(.90,0,(j()-.5)*.5,.38*Math.min(1,.60+L*.5),.66,1.04,.10+.18*j(),0,j()<.5);
+  // snow where a branch can hold it
+  if(lie<(needles||far?.52:.74)&&q<.97){const from=.36+r()*.34,to=Math.min(1.02,from+(needles||far?.14+r()*.16:.30+r()*.34)*Math.min(1.6,1/L)),part=[];for(let i=0;i<=4;i++){const s=from+(to-from)*i/4;part.push(add(at(Math.min(1,s)),[0,.022,0]));}drift(pile,part,side,(.026+.036*Math.min(1,L)*(.6+r()*.7))*(needles?.86:1),.036+.030*r(),b+seed*7,far);
+   if(needles)for(let i=0;i<3;i++){const s=from+(to-from)*(.12+i*.30),turn=(i%2?-1:1)*(.55+j()*.5),d=way(Math.min(1,s)),n=unit(sub(up,mul(d,dot(up,d))));twig(needles,i,add(at(Math.min(1,s)),mul(n,.030)),add(add(mul(d,Math.cos(turn)),mul(side,Math.sin(turn))),mul(up,.10)),n,.20+j()*.08,{flip:turn<0,bend:.12,tint:[1.6,1.6,1.6],surf:[.90,0,0,5]});}}
+  else r(),r(),r(),r();
+  // what hangs on it
+  const tip=needles||far?add(at(1),mul(way(1),.15*Math.min(1,.4+L*.6))):at(.97),low=[tip[0]+out[0]*.02,tip[1]-.035,tip[2]+out[2]*.02];
+  if(b%4===1&&q<.97){lamps.push([tip[0]+out[0]*.05,tip[1]+.045,tip[2]+out[2]*.05]);pile.ball(lamps[lamps.length-1],.0125,far?4:6,far?2:4,'plain',[1,.40,.09],[1,0,3.6,0],1.5);if(!far)pile.tube([[tip[0]+out[0]*.05,tip[1]+.005,tip[2]+out[2]*.05],[tip[0]+out[0]*.05,tip[1]+.030,tip[2]+out[2]*.05]],.007,5,'iron',{surf:SURF.iron,tint:[.25,.32,.24]});}
+  else if(deck<.40&&q<.93){const g=GLASS[Math.floor(deck2*GLASS.length)],R=.042+.020*(deck/.40)*(1-.4*q);pile.ball([low[0],low[1]-R,low[2]],R,far?5:11,far?3:8,'plain',g[0],g[1]);if(!far){pile.tube([[low[0],low[1]-.004,low[2]],[low[0],low[1]+.010,low[2]]],.0075,6,'iron',{surf:SURF.brass,tint:[.8,.6,.28]});pile.tube([[low[0],low[1]+.010,low[2]],tip],.0012,3,'rope',{surf:SURF.rope,cap:false});}}
+  else if(deck<.58&&q<.90&&!far){const c=[low[0],low[1]-.085,low[2]];for(let w=0;w<8;w++){const e=w/8*Math.PI,l=w%2?.046:.078,d=add(mul(side,Math.cos(e)*l),[0,Math.sin(e)*l,0]);pile.stalk(sub(c,d),add(c,d),.0030,[1.15,1.02,.78],0);}pile.tube([[c[0],c[1]+.076,c[2]],tip],.0012,3,'rope',{surf:SURF.rope,cap:false});}
+ }
+ // the leader, and a straw star on it
+ for(let i=0;i<5;i++){const a=i*TAU/5+seed;pile.card([0,height-.20,0],[Math.cos(a)*.42,1,Math.sin(a)*.42],[Math.cos(a),-.4,Math.sin(a)],.20,.26,'fir',{bend:.1,cup:.2,rows:far?1:2,cols:far?1:2,tint:[.92,1,.90],surf:[.8,0,0,.18]});}
+ const c=[0,height+.16,0];for(let p=0;p<16;p++){const w=p/16*TAU,l=p%2?.13:.23;for(let j=0;j<3;j++)pile.stalk(add(c,[0,0,(j-1)*.007]),add(c,[Math.cos(w)*l,Math.sin(w)*l,(j-1)*.013]),.0046,[1.25,1.06,.74],0);}lamps.push([0,height+.16,0]);
+ pile.snow([0,.0,0],.62,.12,.58,{seed:seed+3,seg:far?12:22,rings:far?3:6,rough:.34,low:-.5});
  return lamps;
 }

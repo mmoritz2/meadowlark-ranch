@@ -4,6 +4,7 @@
  * hangs them on the other horses (native-horse-fantasy.js). That code looks for a joint `wing_root` between the
  * shoulders: a small empty one is set there, on the bone that carries the withers. */
 import {createNativeHorseFantasy} from './native-horse-fantasy.js?v=equestrian-style-20261012';
+import {CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=club-prize-horses-1';
 
 /** How the shut wing lies on this body: `short`, how far its hand is drawn in, so that the tips end at the root of the tail; `round`,
  * how much of the point is taken from the feather ends; `under`, with somebody in the saddle: 1 the wing hangs outside her leg
@@ -26,7 +27,7 @@ export function asMade(inst){
 }
 
 /** `at`: how far ahead of the seat the wings grow, in metres of the horse in the game; `tone`: colour of the down.
- * `places`: joints of the head, neck and tail that the game's horns, dragon crests and cinders ask for by their old names:
+ * `places`: joints of the head, neck and tail that the game's horns, dragon crests, cinders and motes ask for by their old names:
  * [name, bone it moves with, [y, z] on the standing horse in metres of the game]. */
 export function createAkhalWings({THREE,inst,at,tone=null,born=false,places=[]}){
  const scale=inst.scene.scale.y||1,withers=inst.profile.withersM/scale,root=new THREE.Object3D();root.name='wing_root';
@@ -49,7 +50,7 @@ export function createAkhalWings({THREE,inst,at,tone=null,born=false,places=[]})
   if(!want)return null;
   // The game's magic knows its own horses only: it is shown one that looks like them. Hair and eyes are coloured by akhal-proud.js.
   const {over,flags={},name='akhal-'+inst.profile.id,neutral=null}=want,down='tone' in want?want.tone:tone,plain=!over.theme&&!want.ember;
-  const view=Object.create(inst,{bones:{value:[root,...(over.horn||over.dragon||want.ember?jointsOf():[])]},nativeFantasy:{value:null,writable:true},fantasyAppearance:{value:null,writable:true},nativeNeutralCoat:{value:neutral},
+  const view=Object.create(inst,{bones:{value:[root,...(over.horn||over.dragon||want.ember||CLUB_PRIZE_APPEARANCES[over.theme]?jointsOf():[])]},nativeFantasy:{value:null,writable:true},fantasyAppearance:{value:null,writable:true},nativeNeutralCoat:{value:neutral},
    profile:{value:{...inst.profile,nativeRoster:true,nativeKind:'horse',nativeHeadBone:'head_019',hairVertexCount:-1,nativeRosterAppearance:flags,nativeLook:plain?{finish:{tone:down}}:null}}});
   on=standing(()=>createNativeHorseFantasy({THREE,inst:view,key:name,appearanceOverride:over}));if(!on){return null;}
   // A foal's wings and horn have still to grow.

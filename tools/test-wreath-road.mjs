@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import * as R from '../assets/wreath-road/rules.mjs';
 import {PLAN,roadLines,placePosts,lengthOf,distanceToLine,even,findMeadow,meadowAt} from '../assets/wreath-road/road.mjs';
-import {Pile,buildWreath,outward} from '../assets/wreath-road/art.js';
+import {Pile,buildWreath,buildFir,buildHayHeap,outward} from '../assets/wreath-road/art.js';
+import {jointNamed} from '../assets/horse-joints.mjs';
+import fs from 'node:fs';
 import {createHerd,bodyGap,places} from '../assets/wreath-road/herd.mjs';
 let n=0;const test=(name,fn)=>{fn();n++;console.log('ok',name);};
 const day=(y,m,d,h=12)=>new Date(y,m-1,d,h);
@@ -40,6 +42,20 @@ test('a ride can be left at every moment, and another ride gets its day back',()
  assert(!R.holdsEvening(at({on:false})));});
 test('the wreath for the neck is lit on the side of the light',()=>{
  const pile=new Pile();buildWreath(pile,{fine:true,seed:11,centre:[0,0,0],R:.3,tube:.047,hang:false,snow:false,fir:1.1});assert(outward(pile)>9000);assert.equal(outward(pile),0,'every triangle looks the way of its normals');});
+const T={BufferGeometry:class{constructor(){this.a={};}setAttribute(k,v){this.a[k]=v;return this;}setIndex(i){this.index=i;return this;}computeBoundingSphere(){}computeBoundingBox(){}},BufferAttribute:class{constructor(a,n){this.array=a;this.itemSize=n;}}};
+for(const k of ['Float32','Uint32','Uint16','Uint8','Int8'])T[k+'BufferAttribute']=class{constructor(a,n){this.array=a;this.itemSize=n;}};
+test('whatever the kit builds is lit from the side the light is on',()=>{
+ const make={fir:p=>buildFir(p,{seed:2,height:4.6}),'far fir':p=>buildFir(p,{seed:2,height:4.6,far:true}),hay:p=>buildHayHeap(p,{seed:3})};
+ for(const [name,fn] of Object.entries(make)){const p=new Pile();fn(p);assert(p.i.length>900,name);p.geometry(T);assert.equal(outward(p),0,name+' is wound outwards when it is made into a mesh');}});
+test('near and far the Christmas tree is the same tree',()=>{
+ for(const height of [3.4,4.6]){const near=new Pile(),needles=new Pile(),far=new Pile(),a=buildFir(near,{seed:2,height,needles}),b=buildFir(far,{seed:2,height,far:true});assert.equal(a.length,b.length,'the same lights');assert(a.every((p,i)=>Math.hypot(...p.map((v,k)=>v-b[i][k]))<.06),'in the same places');assert(a.length>20,`${a.length} lights`);assert(needles.i.length/3>12000);
+  assert(near.i.length/3+needles.i.length/3<75000,'not too heavy near');assert(far.i.length/3<13000,'light far away');
+  const box=p=>{let w=0,h=0;for(let i=0;i<p.count;i++){w=Math.max(w,Math.hypot(p.p[i*3],p.p[i*3+2]));h=Math.max(h,p.p[i*3+1]);}return [w,h];},[w,h]=box(needles),[v,g]=box(far);assert(Math.abs(w-v)<.35,`${w} ${v}`);assert(h>height*.85&&g>height*.95&&g<height*1.25,`${h} ${g}`);}});
+test('the gifts find neck and back on the horse body of today and on the older one',()=>{
+ const today=['DEF-pelvis','DEF-spine_03','DEF-neck_01','DEF-neck_03','DEF-head'].map(name=>({name})),older=['pelvis_08','neck_01_014','neck_03_016'].map(name=>({name}));
+ const src=fs.readFileSync(new URL('../assets/wreath-road/gifts.js',import.meta.url),'utf8'),asked=[...new Set([...src.matchAll(/(?:m\.bone\(|jointNamed\([\w.]+,)'([^']+)'/g)].map(q=>q[1]))];assert(asked.length>=3);
+ for(const name of asked)for(const bones of [today,older])assert(jointNamed(bones,name),name);assert(!/b\.name===/.test(src),'joints are never asked for by one body\'s own name');
+ const wings=fs.readFileSync(new URL('../assets/akhal-wings.js',import.meta.url),'utf8');assert(/CLUB_PRIZE_APPEARANCES\[over\.theme\]\?jointsOf\(\)/.test(wings),'prize horses are given neck and tail for their motes');});
 test('the hint goes on along the road',()=>{const rec=R.sanitizeWreaths(null,S);assert.equal(R.nextPost({x:0,z:0},S[0].posts,rec,'home'),0);rec.lit.home=3;assert.equal(R.nextPost({x:14,z:0},S[0].posts,rec,'home'),2);rec.lit.home=63;assert.equal(R.nextPost({x:14,z:0},S[0].posts,rec,'home'),null);
  assert(Math.abs(R.arrow({x:0,z:0,heading:0},[0,10]).turn)<1e-9);assert(R.arrow({x:0,z:0,heading:0},[5,5]).turn>0);});
 test('posts stand beside the road, on alternating sides, on good ground only',()=>{

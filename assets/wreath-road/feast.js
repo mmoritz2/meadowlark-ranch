@@ -156,6 +156,6 @@ export async function openFeast({G,lights,gifts,season}){
 
  const self={tick,gifts,group,stretches,land,posts,extras,mats,maps,Art,ui,ride,startRide,endRide,herd,hangNow,justHung,change,words:WORDS,carry,get rec(){return rec;},get near(){return near;},get film(){return film;},now,lists,glow,pools,snow,batches:B,redraw(){dirty=true;},
   relight(r){rec=R.sanitizeWreaths(r,stretches);for(const p of posts){p.burn=lit(p)?1:0;p.age=99;p.flying=false;p.growing=false;}dirty=true;},
-  close(){film?.dispose?.();self.undress?.();ui.dispose();group.removeFromParent();for(const s of lamps)s.l.intensity=0;for(const k in geo)geo[k].dispose();glow.dispose();pools.dispose();snow.dispose();mats.dispose();}};
+  close(){film?.dispose?.();self.undress?.();ui.dispose();group.removeFromParent();for(const s of lamps)s.l.intensity=0;for(const k in geo)geo[k].dispose();glow.dispose();pools.dispose();snow.dispose();self.twigs?.dispose();mats.dispose();}};
  return self;
 }

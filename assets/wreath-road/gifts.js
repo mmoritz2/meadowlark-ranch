@@ -3,6 +3,7 @@
    is measured on its own body, so a heavy horse gets a wider wreath than a light one. */
 import * as Art from './art.js?v=wreath-road-4';
 import {createGlow} from './glow.js?v=wreath-road-4';
+import {jointNamed} from '../horse-joints.mjs?v=akhal-4';
 const TAU=Math.PI*2,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v;
 export function createGifts({G,lamp,shared}){
  const T=G.THREE,H=G.horse,P=H.player;let rec=null,shine=null,mats=null,cold=null,worn=null,bell=null,loading=null,clock=0;
@@ -12,7 +13,7 @@ export function createGifts({G,lamp,shared}){
  function measure(rig){
   const root=rig.scene,skin=rig.skin,bones=skin.skeleton.bones;root.updateWorldMatrix(true,true);skin.skeleton.update();const inv=root.matrixWorld.clone().invert(),toRoot=inv.clone().multiply(skin.matrixWorld),n=skin.geometry.attributes.position.count,pts=new Float32Array(n*3),p=new T.Vector3();
   for(let i=0;i<n;i++){skin.getVertexPosition(i,p).applyMatrix4(toRoot);pts[i*3]=p.x;pts[i*3+1]=p.y;pts[i*3+2]=p.z;}
-  const bone=name=>bones.find(b=>b.name===name),at=b=>b.getWorldPosition(new T.Vector3()).applyMatrix4(inv),scale=root.getWorldScale(new T.Vector3()).y;
+  const bone=name=>jointNamed(bones,name),at=b=>b.getWorldPosition(new T.Vector3()).applyMatrix4(inv),scale=root.getWorldScale(new T.Vector3()).y;
   // the bone that carries a place on the skin
   const carrier=c=>{const W=skin.geometry.attributes.skinWeight,I=skin.geometry.attributes.skinIndex,sum=new Map();for(let i=0;i<n;i++){const d=(pts[i*3]-c.x)**2+(pts[i*3+1]-c.y)**2+(pts[i*3+2]-c.z)**2;if(d>.05/(scale*scale))continue;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>0){const b=I.getComponent(i,k);sum.set(b,(sum.get(b)||0)+w);}}}let best=null,bw=0;for(const [b,w] of sum)if(w>bw){bw=w;best=b;}return best===null?null:bones[best];};
   return {root,pts,n,bone,at,scale,inv,carrier};
@@ -37,7 +38,7 @@ export function createGifts({G,lamp,shared}){
   const s=neckSlice(m);if(!s)return null;const {k,c,reach}=s;let R=0;for(let i=0;i<24;i++)R+=reach(i/24*TAU)/24;
   const tube=.047,ring=R/k+tube*.55,pile=new Art.Pile();Art.buildWreath(pile,{fine:true,seed:11,centre:[0,0,0],R:ring,tube,hang:false,snow:false,fir:Math.min(1.25,ring/.27)});
   for(let i=0;i<pile.count;i++){const x=pile.p[i*3],y=pile.p[i*3+1],w=Math.atan2(y,x),d=Math.hypot(x,y)-ring,q=(reach(w)/k+tube*.55+d)+.045*Math.max(0,-Math.sin(w))**2;pile.p[i*3]=Math.cos(w)*q;pile.p[i*3+1]=Math.sin(w)*q;}
-  Art.outward(pile);const mesh=new T.Mesh(pile.geometry(T),cold);mesh.name='Wreath Road neck wreath';mesh.castShadow=true;mesh.receiveShadow=true;mesh.position.copy(c);mesh.quaternion.copy(s.turn);mesh.scale.setScalar(k);return attach(m,s.bone,mesh);
+  const mesh=new T.Mesh(pile.geometry(T),cold);mesh.name='Wreath Road neck wreath';mesh.castShadow=true;mesh.receiveShadow=true;mesh.position.copy(c);mesh.quaternion.copy(s.turn);mesh.scale.setScalar(k);return attach(m,s.bone,mesh);
  }
  // the lantern itself hangs free, on a chain that may be shorter by "less"
  function freeLantern(size,less){
@@ -60,8 +61,11 @@ export function createGifts({G,lamp,shared}){
  }
  function saddleLantern(m,rig){
   const k=1/m.scale,seatO=rig.nativeSeatFollower||rig.nativeContacts?.seatFollower,pelvis=m.bone('pelvis_08'),seat=seatO?.getWorldPosition?seatO.getWorldPosition(new T.Vector3()).applyMatrix4(m.inv):null,croup=pelvis?m.at(pelvis):null;if(!seat&&!croup)return null;
-  let z0=seat?seat.z-.44*k:croup.z+.12*k;const tack=rig.nativeContacts?.tack;
-  if(tack?.isMesh&&tack.geometry?.attributes?.position){let back=1e9;const v=new T.Vector3(),q=tack.geometry.attributes.position,toRoot=m.inv.clone().multiply(tack.matrixWorld),step=Math.max(1,q.count/2500|0);for(let i=0;i<q.count;i+=step){if(tack.isSkinnedMesh)tack.getVertexPosition(i,v);else v.fromBufferAttribute(q,i);v.applyMatrix4(toRoot);if(seat&&v.y>seat.y-.34*k)back=Math.min(back,v.z);}if(back<1e8&&seat&&back>seat.z-.75*k)z0=back-.045*k;}
+  let z0=seat?seat.z-.44*k:croup.z+.12*k;
+  // how far back the saddle and its pad really reach. A rig's own contact points also hold the bit, so only what lies behind the seat counts
+  if(seat){let back=seat.z-.15*k;const v=new T.Vector3(),tack=[];rig.scene.traverse(o=>{if(o.isMesh&&/^Collection (saddle|pad)$/.test(o.parent?.name||''))tack.push(o);});if(!tack.length&&rig.nativeContacts?.tack?.isMesh)tack.push(rig.nativeContacts.tack);
+   for(const o of tack){const q=o.geometry?.attributes?.position;if(!q)continue;const toRoot=m.inv.clone().multiply(o.matrixWorld),step=Math.max(1,q.count/900|0);for(let i=0;i<q.count;i+=step){if(o.isSkinnedMesh)o.getVertexPosition(i,v);else v.fromBufferAttribute(q,i);v.applyMatrix4(toRoot);if(v.y>seat.y-.34*k)back=Math.min(back,v.z);}}
+   if(back>seat.z-.75*k&&back<seat.z-.2*k)z0=back-.045*k;}
   if(croup)z0=Math.max(z0,croup.z-.02*k);
   let top=-1e9,mid=0;for(let i=0;i<m.n;i++)if(Math.abs(m.pts[i*3+2]-z0)<.05*k&&Math.abs(m.pts[i*3])<.08*k)top=Math.max(top,m.pts[i*3+1]);if(top<0)return null;mid=top-.30*k;
   const c=new T.Vector3(0,mid,z0),side=new T.Vector3(1,0,0),up=new T.Vector3(0,1,0),dir=new T.Vector3(0,0,1),reach=outline(m,c,side,up,dir,.05*k,.52*k,40);if(!reach)return null;
@@ -83,7 +87,7 @@ export function createGifts({G,lamp,shared}){
  let winged=false,looked=0;   // wings arrive a moment after their horse
  let tried=0;
  // the biggest dragons are built another way: there is no neck here that a wreath would fit
- const built=rig=>rig.profile?.nativeKind==='horse'||rig.skin.skeleton.bones.some(b=>b.name==='neck_01_014');
+ const built=rig=>rig.profile?.nativeKind==='horse'||!!jointNamed(rig.skin.skeleton.bones,'neck_01_014');
  function dress(){
   const rig=H.RIG?.();if(clock>looked){looked=clock+.7;winged=!!rig?.scene?.getObjectByName('NativeFantasyWings');}const k=key(rig);if(!k||!mats)return;if(worn?.key===k)return;if(worn)clear();if(clock<tried)return;tried=clock+.8;
   if(!has('wreath')&&!has('lantern')){worn={key:k};return;}
@@ -97,9 +101,9 @@ export function createGifts({G,lamp,shared}){
   const beat=clock*(sp>6?13:sp>2.6?11:sp>.4?6.2:1.1),amp=sp>6?5.2:sp>2.6?3.4:sp>.4?1.5:.22;
   L.va+=(-26*L.a-2.6*L.va+cl(acc,-9,9)*.55+Math.sin(beat)*amp)*dt;L.a=cl(L.a+L.va*dt,-.62,L.ahead?.03:.62);if(L.ahead&&L.a>=.03&&L.va>0)L.va*=-.3;L.vb+=(-26*(L.b-.03)-3*L.vb+Math.sin(beat*.5+1)*amp*.55)*dt;L.b=cl(L.b+L.vb*dt,L.ahead?-.2:-.02,L.ahead?.2:.34);
   const par=L.swing.parent;par.getWorldQuaternion(q).invert();e.set(L.a,P.heading||0,L.b);q2.setFromEuler(e);L.swing.quaternion.copy(q.multiply(q2));
-  L.swing.getWorldPosition(wp);wp.y-=L.drop;const l=lamp(),out=L.ahead?.42:.10,hs=Math.sin(P.heading||0)*out,hc=Math.cos(P.heading||0)*out;   // before the chest the light stands well ahead, so the wreath beside it does not burn out
+  L.swing.getWorldPosition(wp);wp.y-=L.drop;const l=lamp(),out=L.ahead?.42:.30,hs=Math.sin(P.heading||0)*out,hc=Math.cos(P.heading||0)*out;   // the light stands well off the body, so neither the wreath nor a white flank beside it burns out
   l.position.set(wp.x+(L.ahead?hs:hc),wp.y,wp.z+(L.ahead?hc:-hs));
-  const day=G.time?.dayT?.()??.5,el=-12+66*(.5-.5*Math.cos(day*TAU)),dark=1-cl((el-1)/15);mats.uDark.value=.2+.8*dark;l.intensity=(.35+6.4*dark)*(L.ahead?.72:1)*(1+.04*Math.sin(clock*9)+.03*Math.sin(clock*23));shine.uDark.value=.12+.88*dark;shine.begin();shine.add(wp.x,wp.y,wp.z,.86,.9,.4);shine.end();
+  const day=G.time?.dayT?.()??.5,el=-12+66*(.5-.5*Math.cos(day*TAU)),dark=1-cl((el-1)/15);mats.uDark.value=.2+.8*dark;l.intensity=(.35+6.4*dark)*(L.ahead?.72:.80)*(1+.04*Math.sin(clock*9)+.03*Math.sin(clock*23));shine.uDark.value=.12+.88*dark;shine.begin();shine.add(wp.x,wp.y,wp.z,.86,.9,.4);shine.end();
  }
  /* ---- the bell ---- */
  let ring=0,things=null,moved=0;

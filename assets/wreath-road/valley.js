@@ -12,7 +12,7 @@ export async function dressValley({G,feast,open}){
  const wish=land.sledge||[7,-26.5],at=spot(wish[0],wish[1],1.5)||wish,pile=new Art.Pile();Art.buildSledge(pile);await breathe();
  for(const [k,x,z,t] of [[1,-.62,.10,.3],[2,-.12,-.13,-.2],[3,.40,.12,.5]]){const p=new Art.Pile();Art.buildWreath(p,{fine:true,seed:k*4+1,centre:[0,0,0],hang:false,snow:false,fir:.8});const c=Math.cos(t),s=Math.sin(t),first=pile.count;
   for(let i=0;i<p.count;i++){const X=p.p[i*3],Y=p.p[i*3+1],Z=p.p[i*3+2],nx=p.n[i*3],ny=p.n[i*3+1],nz=p.n[i*3+2];pile.p.push(x+X*c-Y*s,.50+k*.035+Z,z+X*s+Y*c);pile.n.push(nx*c-ny*s,nz,nx*s+ny*c);pile.u.push(p.u[i*2],p.u[i*2+1]);pile.c.push(p.c[i*3],p.c[i*3+1],p.c[i*3+2]);pile.s.push(p.s[i*4],p.s[i*4+1],p.s[i*4+2],p.s[i*4+3]);}
-  for(let i=0;i<p.i.length;i+=3)pile.i.push(first+p.i[i],first+p.i[i+2],first+p.i[i+1]);await breathe();}
+  for(let i=0;i<p.i.length;i+=3)pile.i.push(first+p.i[i],first+p.i[i+1],first+p.i[i+2]);await breathe();}
  const sledge=solid(pile.geometry(T),at[0],at[1],.5,'Wreath Road sledge');W.colliders.push({x:at[0],z:at[1],r:1.15,feast:true});
  const lampPile=new Art.Pile();Art.buildLantern(lampPile,{fine:true});
  const sl=new T.Mesh(lampPile.geometry(T),mats.plain);sl.name='Wreath Road sledge lantern';sl.position.set(at[0]+.55,ground(at[0],at[1])+.89,at[1]-.20);group.add(sl);
@@ -23,8 +23,13 @@ export async function dressValley({G,feast,open}){
  if(land.meadow){const hp=new Art.Pile(),hf=new Art.Pile();Art.buildHayHeap(hp,{seed:3});await breathe();Art.buildHayHeap(hf,{seed:3,far:true});const g=Art.layered(T,[hp,hf,Art.shadeHay(new Art.Pile())]);feast.hay=land.meadow.heaps.map((h,i)=>{const m=solid(g,h.x,h.z,i*2.1+.4,'Wreath Road hay '+(i+1));Art.layers(m,{far:[17]});m.position.y=Math.min(ground(h.x,h.z),(ground(h.x+.8,h.z)+ground(h.x-.8,h.z)+ground(h.x,h.z+.8)+ground(h.x,h.z-.8))/4)-.02;W.colliders.push({x:h.x,z:h.z,r:.95,feast:true});return m;});await breathe();}
  /* ---- a fir for each square ---- */
  const firs=(land.firs||[]).map(([x,z,h],i)=>({at:spot(x,z,2.1,14)||spot(x,z,1.1,14),h,i})).filter(f=>f.at);
- for(const f of firs){const p=new Art.Pile(),q=new Art.Pile(),lamps=Art.buildFir(p,{seed:f.i+2,height:f.h});await breathe();Art.buildFir(q,{seed:f.i+2,height:f.h,far:true});const g=Art.layered(T,[p,q,Art.shadeFir(new Art.Pile(),f.h)]),m=solid(g,f.at[0],f.at[1],f.i*1.3,'Wreath Road fir '+(f.i+1));Art.layers(m,{far:[24]});const c=Math.cos(m.rotation.y),s=Math.sin(m.rotation.y);
-  for(const [k,l] of lamps.entries())feast.extras.push({x:m.position.x+l[0]*c+l[2]*s,y:m.position.y+l[1],z:m.position.z-l[0]*s+l[2]*c,size:.20,bright:.62,phase:(k*.618+f.i*.3)%1});W.colliders.push({x:f.at[0],z:f.at[1],r:.7,feast:true});await breathe();}
+ for(const f of firs)W.colliders.push({x:f.at[0],z:f.at[1],r:.7,feast:true});
+ // the needles are those of the scanned firs in the woods; without them the painted boughs do
+ const growFirs=async()=>{await G.photoscans?.ready?.catch?.(()=>{});const scan=G.photoscans?.treeSources?.flatMap(t=>t.parts).find(p=>p.mat.name==='fir_sapling_medium_twigs')?.mat,twigs=scan?.map&&scan.normalMap?Art.scannedTwigs(mats,scan):null;feast.twigs=twigs;
+  for(const f of firs){if(!group.parent)return;const p=new Art.Pile(),q=new Art.Pile(),needles=twigs&&new Art.Pile(),lamps=Art.buildFir(p,{seed:f.i+2,height:f.h,needles});await breathe();Art.buildFir(q,{seed:f.i+2,height:f.h,far:true});const g=Art.layered(T,[p,q,Art.shadeFir(new Art.Pile(),f.h)]),m=solid(g,f.at[0],f.at[1],f.i*1.3,'Wreath Road fir '+(f.i+1));Art.layers(m,{far:[30]});await breathe();
+   if(needles){const none=new Art.Pile();for(let k=0;k<3;k++)none.i.push(none.raw([0,1,0],[0,1,0],0,0,[0,0,0],[1,0,0,0]));/* a part without a triangle would never be asked for again */const n=new T.Mesh(Art.layered(T,[needles,none,none]),twigs);n.name=m.name+' twigs';n.receiveShadow=true;Art.layers(n,{far:[30]});m.add(n);}
+   const c=Math.cos(m.rotation.y),s=Math.sin(m.rotation.y);for(const [k,l] of lamps.entries())feast.extras.push({x:m.position.x+l[0]*c+l[2]*s,y:m.position.y+l[1],z:m.position.z-l[0]*s+l[2]*c,size:.20,bright:.62,phase:(k*.618+f.i*.3)%1});await breathe();}};
+ feast.firsReady=growFirs();feast.firsReady.catch(e=>console.error('wreath road firs',e));
  mats.plain.userData.lit.value.set(1,.3,99,0);
  /* ---- people ---- */
  const say=(def)=>{const w=words.people[def.id];if(!w)return '';const done=R.allDone(feast.rec,stretches);return '<p style="margin:10px 0 12px;padding:9px 13px;border-left:3px solid #c0703a;border-radius:4px 10px 10px 4px;background:#fbeed0;color:#5b3517"><i>'+esc(w[done?1:0])+'</i></p>';};
