@@ -53,5 +53,62 @@
         }
       }
     ]
+  },
+  {
+    "id": "mountain_rock",
+    "page": "https://polyhaven.com/a/marble_cliff_06",
+    "alsoFrom": "https://polyhaven.com/a/marble_cliff_05",
+    "authors": {
+      "Amal Kumar": "All"
+    },
+    "license": "CC0-1.0",
+    "licenseURL": "https://polyhaven.com/license",
+    "scaleMetres": [
+      8.140669822692871,
+      8.14056396484375
+    ],
+    "retrieved": "2026-12-25",
+    "change": "tools/mountain-rock.py: the blocks of marble_cliff_06 in the grey of marble_cliff_05",
+    "files": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_cliff_06/marble_cliff_06_diff_2k.jpg",
+        "sourceMD5": "3cd4c0a80b7a3669d4dab787f4576af7",
+        "sourceSHA256": "3ba1b686726a8ca06e90851d7a773f66a7304cbb21eef4749c713a43c248dd2b",
+        "sourceBytes": 3428856,
+        "output": {
+          "file": "mountain_rock_diff.webp",
+          "size": 2048,
+          "bytes": 736476,
+          "sha256": "5994ea7fc599c15e4b24ba9fd792936380d9e4bf46dab24449d1994a50cb1ffd",
+          "colorSpace": "sRGB"
+        }
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_cliff_06/marble_cliff_06_nor_gl_2k.jpg",
+        "sourceMD5": "5fe64a986b53b5db64798c5f76558e2f",
+        "sourceSHA256": "c9414d0a1a4ad28e434bc4ba4583e3bd6d73239b492f5d1c8bc8c2205b09fa02",
+        "sourceBytes": 3327872,
+        "output": {
+          "file": "mountain_rock_nor_gl.webp",
+          "size": 1024,
+          "bytes": 314580,
+          "sha256": "17a8f68c5540148eb71f25fbaa18cc093fc505bfc4cdefad446776c148f5c318",
+          "colorSpace": "linear"
+        }
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_cliff_06/marble_cliff_06_arm_2k.jpg",
+        "sourceMD5": "a82ed8fdc3f7196963a78a184857ae6c",
+        "sourceSHA256": "e667a75bb9f8089d97732c4c2d9367f6b80f12da4e37aa1973e6eb715cbeab3d",
+        "sourceBytes": 2446983,
+        "output": {
+          "file": "mountain_rock_arm.webp",
+          "size": 1024,
+          "bytes": 116192,
+          "sha256": "2a094bfc5eb4cf312d52806ad4ce133be34fd3cc69b6d4f12602746e66e9fdb9",
+          "colorSpace": "linear"
+        }
+      }
+    ]
   }
 ]

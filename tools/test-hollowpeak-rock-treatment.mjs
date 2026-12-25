@@ -24,14 +24,21 @@ test('the actual shared-terrain vertices distinguish sheltered feet from scoured
  }
 });
 
-test('triplanar detail keeps physical scale and changes no texture binding or sample budget',()=>{
+test('a slope shows one photograph at a time: blocks of a third over their size, no texture more, and none read in vain',()=>{
  const material=new T.MeshStandardMaterial({map:new T.Texture(),normalMap:new T.Texture(),roughnessMap:new T.Texture()});
  applyHollowpeakRockSurface(material);
  const sh={vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
  material.onBeforeCompile(sh);
- assert(HOLLOWPEAK_ROCK_GLSL.includes('return p/6.8+'));
- assert.equal((HOLLOWPEAK_ROCK_GLSL.match(/texture2D\(/g)||[]).length,3);
- assert.equal((sh.fragmentShader.match(/texture2D\(normalMap/g)||[]).length,3);
+ assert(HOLLOWPEAK_ROCK_GLSL.includes('return p/11.0+'));
+ // Every reading stands behind a question for its share, with the slopes of its own place taken outside of any branch.
+ assert.equal((HOLLOWPEAK_ROCK_GLSL.match(/textureGrad\(/g)||[]).length,1);assert.equal((HOLLOWPEAK_ROCK_GLSL.match(/texture2D\(/g)||[]).length,0);
+ assert.equal((HOLLOWPEAK_ROCK_GLSL.match(/if\(rockShare[^)]*\)[^;]*hollowRockRead/g)||[]).length,4);assert(sh.fragmentShader.includes('if(rockShare[i]>0.0)leant+='));
+ assert(sh.fragmentShader.indexOf('hollowRockPlace();')<sh.fragmentShader.indexOf('hollowRockColour(map)'));
+ // The share as the shader makes it: never nothing, together one, and on a steep wall one photograph alone.
+ const share=(w,l)=>{const s=w.map((v,i)=>v>.02?v+.55*Math.sqrt(l[i]):-9),t=Math.max(...s)-.10,b=s.map(v=>Math.max(v-t,0)),n=b[0]+b[1]+b[2];return b.map(v=>v/n);};
+ let two=0,all=0;for(let i=0;i<4000;i++){const a=i*.7,b=Math.acos(1-2*((i*.618034)%1)),n=[Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)].map(Math.abs),p=[n[0],n[1]*.88,n[2]].map(v=>v**6),q=p[0]+p[1]+p[2],s=share(p.map(v=>v/q),[.05+(i%7)*.05,.05+(i%5)*.06,.05+(i%11)*.03]);
+  assert(Math.abs(s[0]+s[1]+s[2]-1)<1e-9&&s.every(v=>v>=0));all++;if(s.filter(v=>v>0).length>1)two++;}
+ assert(two/all<.25,'hardly anywhere two over each other: '+two/all);
  assert(!sh.fragmentShader.includes('discard;'),'coverage remains continuous on the terrain skin');
  assert(sh.fragmentShader.indexOf('float wetRock=')<sh.fragmentShader.indexOf('float roughnessFactor='));
  assert(sh.fragmentShader.indexOf('float scour=')<sh.fragmentShader.indexOf('vec2 rockDetail='));

@@ -37,7 +37,7 @@ export const AHEAD_FILES=[
  // the ground
  ...each(T+'ground/','ground_albedo ground_relief','.webp'),...each(T+'pasture/','grass_diff grass_nor_gl grass_arm','.webp'),T+'dry-ground/sandy_gravel_02_diff_1k.jpg',T+'dry-ground/sandy_gravel_02_surface.png',
  ...each(T+'pastoral/','arena_albedo arena_normal bridleway_albedo bridleway_normal','.jpg'),
- ...each(T,'canyon/cliff_side_diff canyon/cliff_side_nor_gl falls/marble_cliff_02_diff falls/marble_cliff_02_nor_gl village-paving/patterned_cobblestone_diff village-paving/patterned_cobblestone_nor_gl scanned/pine_sapling_small_bark_diff scanned/pine_sapling_small_bark_nor_gl','.webp'),
+ ...each(T,'canyon/cliff_side_diff canyon/cliff_side_nor_gl falls/mountain_rock_diff falls/mountain_rock_nor_gl village-paving/patterned_cobblestone_diff village-paving/patterned_cobblestone_nor_gl scanned/pine_sapling_small_bark_diff scanned/pine_sapling_small_bark_nor_gl','.webp'),
  ...each(T+'realism/','siding_albedo.jpg siding_normal.jpg foliage_branch_rgba.png foliage_needle_rgba.png'),
  ...EARLY_FILES,
  // the trees and stones, the sky

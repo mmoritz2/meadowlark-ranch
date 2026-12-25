@@ -14,11 +14,10 @@ const sourceGrey='float shoreGrey=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
 // Coverage/wetness geometry is exercised separately by the existing shore-response suite.
 const stitched=()=>({uniforms:{resident:{value:42}},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+sourceGrey)});
 
-test('projection core is the accepted cliff algebra and exact 6.8m scale',()=>{
- let core=HOLLOWPEAK_ROCK_GLSL;
- core=core.slice(core.indexOf('varying vec3 rockWorld,rockNormal;')).replaceAll('rockWorld','shoreWorld').replaceAll('rockNormal','shoreWorldNormal').replaceAll('hollowRock','shoreMineral');
- assert.equal(HOLLOWPEAK_SHORE_PROJECTION_GLSL,core);
- assert(HOLLOWPEAK_SHORE_PROJECTION_GLSL.includes('return p/6.8+'));
+test('projection core keeps its own exact 6.8m scale and the normal frame it shares with the mountain',()=>{
+ // Since the mountain wears a rock of its own (hollowpeak-rock-blocks-1) the shore has the older, simpler reading for itself.
+ assert(HOLLOWPEAK_SHORE_PROJECTION_GLSL.includes('return p/6.8+'));assert.equal((HOLLOWPEAK_SHORE_PROJECTION_GLSL.match(/texture2D\(/g)||[]).length,3);
+ const frame=s=>s.slice(s.indexOf('vec3 q1p=cross('),s.indexOf('float frameScale='));assert(frame(HOLLOWPEAK_ROCK_GLSL).length>60);assert.equal(frame(HOLLOWPEAK_SHORE_PROJECTION_GLSL),frame(HOLLOWPEAK_ROCK_GLSL));
 });
 
 test('actual shoreline stitch routes albedo and ARM maps across every axis',()=>{

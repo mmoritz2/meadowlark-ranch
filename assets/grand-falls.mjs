@@ -211,7 +211,7 @@ export function placeGrandFallRocks({THREE:T,pieces,heightAt,rocks=GRAND_FALLS_R
    let low=heightAt(x,z);const rx=(box.max.x-box.min.x)*size*.42,rz=(box.max.z-box.min.z)*size*.42,c=Math.cos(turn),n=Math.sin(turn);
    if(!wall)for(let k=0;k<12;k++){const a=k/12*Math.PI*2,u=Math.cos(a)*rx,v=Math.sin(a)*rz;low=Math.min(low,heightAt(x+u*c+v*n,z-u*n+v*c));}
    const y=wall?sit:low-sit*size,m=new T.Matrix4().compose(new T.Vector3(x,y-box.min.y*size,z),new T.Quaternion().setFromEuler(new T.Euler(tilt,turn,0,'YXZ')),new T.Vector3(size,size,size)).multiply(new T.Matrix4().makeTranslation(-cx,0,-cz));
-   mesh.setMatrixAt(i,m);const dry=1-wet*.52,warm=wall?1.16:1;mesh.setColorAt(i,new T.Color(dry*warm,dry*(wall?1.04:1),dry*(wall?.92:1)));list.push({key,x,z,size,wall,matrix:m});
+   mesh.setMatrixAt(i,m);const dry=1-wet*.52,tone=wall?[1.08,1.18,1.28]:[.92,1,1.14];/* the scan is a brown cliff: here it stands in a grey mountain */mesh.setColorAt(i,new T.Color(...tone.map(v=>v*dry)));list.push({key,x,z,size,wall,matrix:m});
   });
   mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);
  }
