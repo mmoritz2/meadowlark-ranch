@@ -1,7 +1,7 @@
 /* The player's horses in the stall menu. Each one is built by the game itself (its own body, coat, mane, tack and
  * looks) as a separate copy with materials of its own, so nothing here ever reaches the horse out on the ranch. */
 import * as THREE from 'three';
-import {tackCollectionSteps} from '../tack-collection-models.js?v=akhal-3';
+import {tackCollectionSteps} from '../tack-collection-models.js?v=light-step-1';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));

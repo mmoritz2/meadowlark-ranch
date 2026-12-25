@@ -6,7 +6,7 @@ import {V,rng,createMaterials,texturesReady,tex} from './kit.mjs?v=stall-menu-3'
 import {barnSteps,buildView,strawH,slotX,L,SUN} from './barn.mjs?v=stall-menu-3';
 import {bladeGeometry,strawMaterial,strawSteps,bakeStraw} from './straw.mjs?v=stall-menu-3';
 import {createPost} from './post.mjs?v=stall-menu-3';
-import {createStable,lookOf} from './horses.mjs?v=akhal-3';
+import {createStable,lookOf} from './horses.mjs?v=light-step-1';
 import {createPictureStrips,plainPicture} from '../picture-strips.mjs?v=no-hitch-1';
 import {thingSteps,hangTack,hangSteps,doorPlate,buildNest,buildBlanket} from './props.mjs?v=stall-menu-3';
 
