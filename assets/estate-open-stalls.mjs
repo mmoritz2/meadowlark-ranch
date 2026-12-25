@@ -256,7 +256,7 @@ function buildResources(T,architecture,interior){
     g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));g.setIndex(b.i);
     g.computeBoundingBox();g.computeBoundingSphere();triangles+=b.i.length/3;
     bytes+=(b.p.length+b.n.length+b.u.length)*4+g.index.array.byteLength;
-    finished.push({geometry:g,material:m});
+    finished.push({geometry:g,material:m});b.p=b.n=b.u=b.i=null; // the numbers lie in the shape now
   }
   let disposed=false;
   return{batches:finished,metadata:{version:'estate-open-stalls-1',drawCalls:finished.length,triangles,geometryBytes:bytes,

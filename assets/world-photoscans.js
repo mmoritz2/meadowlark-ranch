@@ -1128,6 +1128,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     installYoungOuterWoodland(G,youngOuterSources);
     try{installOuterCanopyShade(G);}catch(e){state.errors.push(e.message);console.warn('Outer woodland shelter unavailable:',e);}
     installOuterSunShadows(G);
+    loaded.clear();   // the world has its own copies of what it uses; the models as they came were another 75 MB
     return state.assets;
   })();
   // Keep the narrow scan/detail dependency contract: scans never await details.

@@ -66,7 +66,7 @@ export function createArrivalArt({THREE,anisotropy=8}={}) {
   c.textAlign='center';c.fillStyle='#eee5c9';c.font='600 42px Georgia';c.fillText(title,512,104,890);c.strokeStyle='#9f9c75';c.beginPath();c.moveTo(110,137);c.lineTo(914,137);c.stroke();
   lines.slice(0,3).forEach((line,i)=>{c.font='32px Georgia';c.fillStyle='#ddd4b8';c.fillText(line,512,220+i*60,860);});
   c.font='italic 28px Georgia';c.fillStyle='#b8c0a8';c.fillText('Welcome, riders',512,540);
-  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=anisotropy;
+  const tex=new THREE.CanvasTexture(canvas);tex.userData.paintedOnce=true;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=anisotropy;
   const face=new THREE.Mesh(new THREE.PlaneGeometry(width-.10,height-.10),new THREE.MeshStandardMaterial({map:tex,roughness:.95,side:THREE.DoubleSide}));face.position.set(0,boardY,.080);face.castShadow=true;b.group.add(face);
   b.box(width+.27,.055,.36,timber,0,boardY+height*.58,0);
   return b.finish();
@@ -96,7 +96,7 @@ export function createArrivalArt({THREE,anisotropy=8}={}) {
   const c=document.createElement('canvas');c.width=1024;c.height=192;const ctx=c.getContext('2d');
   ctx.fillStyle='#35443c';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#aa9f77';ctx.lineWidth=3;ctx.strokeRect(14,14,996,164);
   ctx.fillStyle='#eee6d3';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 62px Georgia';ctx.fillText(text,512,99,930);
-  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=anisotropy;
+  const tex=new THREE.CanvasTexture(c);tex.userData.paintedOnce=true;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=anisotropy;
   const mat=new THREE.MeshStandardMaterial({map:tex,roughness:.95});
   for(const side of [-1,1]){const face=new THREE.Mesh(new THREE.PlaneGeometry(width,height),mat);face.position.z=side*.056;face.rotation.y=side===1?0:Math.PI;b.group.add(face);}
   return b.finish();
@@ -107,7 +107,7 @@ export function createArrivalArt({THREE,anisotropy=8}={}) {
    const canvas=document.createElement('canvas');canvas.width=768;canvas.height=256;const ctx=canvas.getContext('2d'),rnd=random(713);
    ctx.fillStyle='#92815a';ctx.fillRect(0,0,768,256);
    for(let i=0;i<6200;i++){const x=rnd()*768,y=rnd()*256;ctx.strokeStyle=['#b2a074','#89794e','#c0ae82','#75694a'][i%4];ctx.lineWidth=.35+rnd()*.9;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+8+rnd()*70,y+(rnd()-.5)*5);ctx.stroke();}
-   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=anisotropy;
+   const texture=new THREE.CanvasTexture(canvas);texture.userData.paintedOnce=true;texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=anisotropy;
    baleMaterial=new THREE.MeshStandardMaterial({map:texture,roughness:1,envMapIntensity:.35});
    baleGeometry=new THREE.BoxGeometry(.98,.46,.48,6,4,4);
    const p=baleGeometry.attributes.position,v=new THREE.Vector3(),core=new THREE.Vector3();

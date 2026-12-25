@@ -1,4 +1,5 @@
 import {createPackedStaticSurfaces} from './packed-static-surfaces.mjs?v=packed-static-backend-1';
+import {createPackedSolidParts} from './packed-solid-parts.mjs?v=phone-memory-1';
 // Compact collision proxies are captured before rendering batches merge parts.
 // This retains real door openings and avoids a bounding box around an entire building.
 export function recordSolidPart(T,owner,geometry,material,matrix){
@@ -7,11 +8,6 @@ export function recordSolidPart(T,owner,geometry,material,matrix){
  geometry.computeBoundingBox();const b=geometry.boundingBox,s=b.getSize(new T.Vector3());
  if(!Number.isFinite(s.x+s.y+s.z)||s.y<.018||Math.max(s.x,s.z)<.025||s.length()<.14)return;
  (owner.userData.solidParts??=[]).push({min:b.min.toArray(),max:b.max.toArray(),matrix:matrix.toArray()});
-}
-function hull(points){
- points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
- const half=p=>{const h=[];for(const v of p){while(h.length>=2&&cross(h.at(-2),h.at(-1),v)<=1e-8)h.pop();h.push(v);}return h;};
- return half(points).slice(0,-1).concat(half(points.slice().reverse()).slice(0,-1));
 }
 // Circle against a convex footprint, including the fully enclosed case.
 export function circleContact(poly,x,z,radius){
@@ -115,8 +111,7 @@ export function triangleDiskYRange(triangle,x,z,radius){
 }
 
 export function createSolidWorld({THREE:T,cellSize=12}){
- const cells=new Map(),owners=new Map(),moving=new Map(),v=new T.Vector3(),m=new T.Matrix4();let count=0;
- const key=(x,z)=>x+','+z;
+ const boxes=createPackedSolidParts(cellSize),{near,active,contact}=boxes,moving=new Map(),m=new T.Matrix4();
  const packedStatic=createPackedStaticSurfaces();
  const {surfaceCells,surfaceOwners,prepareSurface,registerSurface,unregisterSurface,nearbySurfaces,visitNearbySurfaces,copySurfaceTriangle,activeSurface,surfaceSupportHeight}=packedStatic;
  // Highest ACTUAL two-sided vertical triangle hit; no bounding-box/volume fill.
@@ -131,20 +126,10 @@ export function createSolidWorld({THREE:T,cellSize=12}){
   });return hits;
  }
 
- const keysFor=b=>{const keys=[];for(let x=Math.floor(b.minX/cellSize);x<=Math.floor(b.maxX/cellSize);x++)for(let z=Math.floor(b.minZ/cellSize);z<=Math.floor(b.maxZ/cellSize);z++)keys.push(key(x,z));return keys;};
- function unregister(root){const entries=owners.get(root);if(!entries)return;for(const e of entries){for(const k of e.keys){const set=cells.get(k);set?.delete(e);if(!set?.size)cells.delete(k);}count--;}owners.delete(root);moving.delete(root);}
+ function unregister(root){boxes.remove(root);moving.delete(root);}
  function register(root,{primitives=false}={}){
-  unregister(root);root.updateWorldMatrix(true,true);const entries=[];
-  function add(owner,part){
-   m.fromArray(part.matrix).premultiply(owner.matrixWorld);const pts=[];let minY=Infinity,maxY=-Infinity;
-   for(const x of[part.min[0],part.max[0]])for(const y of[part.min[1],part.max[1]])for(const z of[part.min[2],part.max[2]]){
-    v.set(x,y,z).applyMatrix4(m);pts.push([v.x,v.z]);minY=Math.min(minY,v.y);maxY=Math.max(maxY,v.y);
-   }
-   const poly=hull(pts);if(poly.length<3||maxY-minY<.02)return;
-   const e={owner,root,registeredParent:root.parent,poly,minY,maxY,minX:Math.min(...pts.map(p=>p[0])),maxX:Math.max(...pts.map(p=>p[0])),minZ:Math.min(...pts.map(p=>p[1])),maxZ:Math.max(...pts.map(p=>p[1]))};
-   if(e.maxX-e.minX>120||e.maxZ-e.minZ>120)return;
-   e.keys=keysFor(e);for(const k of e.keys){if(!cells.has(k))cells.set(k,new Set());cells.get(k).add(e);}entries.push(e);count++;
-  }
+  unregister(root);root.updateWorldMatrix(true,true);const row=boxes.begin(root);
+  const add=(owner,part)=>row.add(owner,part.min,part.max,m.fromArray(part.matrix).premultiply(owner.matrixWorld).elements);
   const visit=o=>{
    if(!o.visible||o.userData.collisionIgnore||o.userData.walkable)return;
    if(o.userData.solidParts){for(const p of o.userData.solidParts)add(o,p);}
@@ -152,16 +137,14 @@ export function createSolidWorld({THREE:T,cellSize=12}){
     const tmp={userData:{}};recordSolidPart(T,tmp,o.geometry,o.material,new T.Matrix4());for(const p of tmp.userData.solidParts||[])add(o,p);
    }
    for(const c of o.children)visit(c);
-  };visit(root);owners.set(root,entries);if(/^(rowboat|ferry|balloon)$/.test(root.userData.sceneryArt?.kind||''))moving.set(root,root.matrixWorld.elements.slice());return entries.length;
+  };visit(root);const parts=row.done();if(/^(rowboat|ferry|balloon)$/.test(root.userData.sceneryArt?.kind||''))moving.set(root,root.matrixWorld.elements.slice());return parts;
  }
  function registerParts(root){
   // Use each authored model as an owner so moving/removing one never invalidates its neighbours.
-  if(owners.has(root)||root.userData.collisionIgnore||root.userData.walkable||!root.visible)return;
+  if(boxes.has(root)||root.userData.collisionIgnore||root.userData.walkable||!root.visible)return;
   if(root.userData.solidParts){register(root);return;}
   for(const c of root.children)registerParts(c);
  }
- function nearby(x,z,r){const set=new Set();for(const k of keysFor({minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r}))for(const e of cells.get(k)||[])set.add(e);return set;}
- function active(e){if(e.registeredParent&&!e.root.parent&&!e.root.userData.collisionBatched)return false;for(let o=e.owner;o;o=o.parent){if(!o.visible)return false;if(o===e.root)break;}return true;}
  function resolve(position,{bottom,top,radius=.55,previous=null}={}){
   // Ground support may rise across a scan edge before the destination body is tested.
   // Sweep only triangle surfaces through that rise; authored box behavior stays unchanged.
@@ -171,9 +154,10 @@ export function createSolidWorld({THREE:T,cellSize=12}){
   let contacts=0;
   for(let pass=0;pass<4;pass++){
    let changed=false;
-   for(const e of nearby(position.x,position.z,radius)){
-    if(!active(e)||bottom>=e.maxY-.035||top<=e.minY+.025)continue;
-    const hit=circleContact(e.poly,position.x,position.z,radius);if(!hit)continue;
+   const found=near(position.x,position.z,radius);
+   for(let i=0;i<found.count;i++){
+    const p=found.packet[i],e=found.id[i];if(bottom>=p.box[e*6+5]-.035||top<=p.box[e*6+4]+.025||!active(p,e))continue;
+    const hit=contact(p,e,position.x,position.z,radius);if(!hit)continue;
     position.x+=hit.x;position.z+=hit.z;contacts++;changed=true;
    }
    // Largest current surface push avoids repeated tiny internal tessellation edges.
@@ -188,16 +172,17 @@ export function createSolidWorld({THREE:T,cellSize=12}){
   const priorBottom=Number.isFinite(previous?.bottom)?previous.bottom:bottom,priorTop=Number.isFinite(previous?.top)?previous.top:top;
   if(previous&&surfaceMoved&&(surfaceContacts(position,{bottom:surfaceBottom,top:surfaceTop,radius}).length||Math.hypot(position.x-previous.x,position.z-previous.z)>requested+.002)&&!surfaceContacts(previous,{bottom:priorBottom,top:priorTop,radius}).length){
    let priorBoxClear=true;
-   for(const e of nearby(previous.x,previous.z,radius))if(active(e)&&priorBottom<e.maxY-.035&&priorTop>e.minY+.025&&circleContact(e.poly,previous.x,previous.z,radius)){priorBoxClear=false;break;}
+   const found=near(previous.x,previous.z,radius);
+   for(let i=0;i<found.count;i++){const p=found.packet[i],e=found.id[i];if(priorBottom<p.box[e*6+5]-.035&&priorTop>p.box[e*6+4]+.025&&active(p,e)&&contact(p,e,previous.x,previous.z,radius)){priorBoxClear=false;break;}}
    if(priorBoxClear){position.x=previous.x;position.z=previous.z;}
   }return contacts;
  }
  function limitVertical(x,z,from,to,height,radius=.5){
-  let result=to;
-  for(const e of nearby(x,z,radius)){
-   if(!active(e)||!circleContact(e.poly,x,z,radius))continue;
-   if(to<from&&from>=e.maxY-.05&&result<e.maxY)result=e.maxY;
-   if(to>from&&from+height<=e.minY+.05&&result+height>e.minY)result=e.minY-height;
+  let result=to;const found=near(x,z,radius);
+  for(let i=0;i<found.count;i++){
+   const p=found.packet[i],e=found.id[i],minY=p.box[e*6+4],maxY=p.box[e*6+5];if(!active(p,e)||!contact(p,e,x,z,radius))continue;
+   if(to<from&&from>=maxY-.05&&result<maxY)result=maxY;
+   if(to>from&&from+height<=minY+.05&&result+height>minY)result=minY-height;
   }
   const triangle=[[0,0,0],[0,0,0],[0,0,0]];
   visitNearbySurfaces(x,z,radius,(packet,face)=>{
@@ -209,5 +194,5 @@ export function createSolidWorld({THREE:T,cellSize=12}){
  return {register,registerParts,unregister:root=>{unregister(root);unregisterSurface(root);},resolve,limitVertical,
   prepareSurface,surfaceSupportHeight,surfaceStorageStats:packedStatic.storageStats,cameraLimit:packedStatic.cameraLimit,cameraQueryStats:packedStatic.cameraQueryStats,registerSurface,unregisterSurface,hasSurface:root=>surfaceOwners.has(root),surfaceHeight,surfaceContacts,surfaceStats:()=>({owners:surfaceOwners.size,triangles:[...surfaceOwners.values()].reduce((n,a)=>n+a.length,0),cells:surfaceCells.size}),
   updateDynamic(){for(const [root,last]of [...moving]){root.updateWorldMatrix(true,false);if(root.matrixWorld.elements.some((value,i)=>Math.abs(value-last[i])>.002))register(root);}},
-  hasParts:root=>(owners.get(root)?.length||0)>0,refresh(){for(const [root,parts] of [...owners]){if(parts[0]?.registeredParent&&!root.parent&&!root.userData.collisionBatched)unregister(root);else register(root,{primitives:true});}},stats:()=>({parts:count,owners:owners.size,cells:cells.size})};
+  hasParts:root=>boxes.size(root)>0,refresh(){for(const [root,packet] of [...boxes.roots]){if(packet.length&&packet.parent&&!root.parent&&!root.userData.collisionBatched)unregister(root);else register(root,{primitives:true});}},stats:boxes.stats};
 }

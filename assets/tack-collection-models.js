@@ -3,6 +3,7 @@ import {longManeOf,headstallLine,restingReinLine,skinFinder} from './tack-long-m
 import {applyTackSurface} from './tack-surface.js?v=tack-surface-1';
 import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=light-step-1';
 import {createSkinCells} from './skin-cells.mjs?v=skin-cells-1';
+import {smallMemory} from './small-memory.mjs?v=phone-memory-1';
 /* Fitted collection tack. Every design is geometry, cloth and hardware; the
  * horse's hidden native rig keeps its seat/IK contacts. Equipped pieces
  * share the existing skin, weights and animations without altering any bones.
@@ -20,7 +21,7 @@ const reinPieces=new WeakMap(),tackPieces=new WeakMap();
  * it is doing at that moment; working them out and cutting can then be spread over frames while it runs about. A piece
  * that nobody wears any more is kept for a while: the next horse is often the one that had it. */
 const bodies=new WeakMap(),measured=[],unworn=new Set(),cloths=new Map(),onHorses=new WeakMap();
-const MEASURED=8,UNWORN=48e6;
+const SMALL=smallMemory(),MEASURED=SMALL?2:8,UNWORN=SMALL?12e6:48e6;
 function standStill(rig){
  const pose=rig.standing;if(!pose)return()=>{};const {nodes,at}=pose,was=new Float64Array(at.length);
  const put=a=>{for(let i=0,k=0;i<nodes.length;i++,k+=10){const o=nodes[i];o.position.fromArray(a,k);o.quaternion.fromArray(a,k+3);o.scale.fromArray(a,k+7);}};
@@ -45,13 +46,16 @@ function bodyOf(options,nativeHorse){
  }finally{still();}
 }
 function* measureBody(body,options){
+ putAwayLater();
  if(body.tailor){const i=measured.indexOf(body);if(i>=0){measured.splice(i,1);measured.push(body);}return body.tailor;}
  const steps=tailorSteps(options);let at;
  const still=standStill(options.rig);try{readBody(options);at=steps.next();}finally{still();}   // up to here everything is read from the living horse
  while(!at.done){yield;at=steps.next();}
- if(!body.tailor){body.tailor=at.value;body.fitProfile=at.value.fitProfile;body.legFit=at.value.legFit;if(!body.alone){measured.push(body);while(measured.length>MEASURED)measured.shift().tailor=null;}}
+ if(!body.tailor){putAwayLater();body.tailor=at.value;body.fitProfile=at.value.fitProfile;body.legFit=at.value.legFit;if(!body.alone){measured.push(body);while(measured.length>MEASURED)measured.shift().tailor=null;}}
  return body.tailor;
 }
+// Where memory is small the measures of a horse are only kept while tack is being cut: finished pieces stay, and measuring takes a moment.
+let away=0;function putAwayLater(){if(!SMALL)return;clearTimeout(away);away=setTimeout(()=>{for(const b of measured.splice(0))b.tailor=null;},20000);}
 const pieceKey=(slot,piece)=>JSON.stringify([slot,piece.catalogId||piece.id,piece.design||piece])+(isBasicRidingTack(piece)?'basic':'');
 const isCut=(piece,nativeHorse)=>{const d=piece&&(piece.design||piece);return !!d?.profile&&!(nativeHorse&&d.nativeOriginal===true);};
 function* pieceFor(body,slot,piece,options,patient){
@@ -75,6 +79,13 @@ export function* cutTackAhead({THREE,rig,mount,designs={},tack={}}={}){
  const options={THREE,rig,mount,tack},body=bodyOf(options,true);for(const slot of SLOTS)if(isCut(designs[slot],!rig.ownRider)){yield* pieceFor(body,slot,designs[slot],options,true);yield;}
 }
 
+// Outside of tailorSteps on purpose: a function that is born in there keeps all the measures of that horse alive for as long as
+// the material lives (some 25 MB in Safari's engine), whoever has put them away long since.
+function underMane(own,before,key){
+ own.onBeforeCompile=function(shader,renderer){before?.call(this,shader,renderer);shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ {vec4 trUnder=projectionMatrix*vec4(mvPosition.xyz*(1.0+.09*smoothstep(.40,.45,uv.y)/max(length(mvPosition.xyz),.2)),1.0);gl_Position.z=trUnder.z/trUnder.w*gl_Position.w;}`);};
+  own.customProgramCacheKey=()=>key+'|rein-under-mane';
+}
 /* The tailor of one body: measures it and cuts pieces for it. */
 function* tailorSteps({THREE,rig,mount,tack={}}){
  const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),M=()=>new THREE.Matrix4();
@@ -493,9 +504,7 @@ function* tailorSteps({THREE,rig,mount,tack={}}){
  function underLongMane(material){
   if(!longMane)return material;
   const own=material.clone(),before=material.onBeforeCompile,key=material.customProgramCacheKey?.()||'';resources.add(own);
-  own.onBeforeCompile=function(shader,renderer){before?.call(this,shader,renderer);shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
- {vec4 trUnder=projectionMatrix*vec4(mvPosition.xyz*(1.0+.09*smoothstep(.40,.45,uv.y)/max(length(mvPosition.xyz),.2)),1.0);gl_Position.z=trUnder.z/trUnder.w*gl_Position.w;}`);};
-  own.customProgramCacheKey=()=>key+'|rein-under-mane';return own;
+  underMane(own,before,key);return own;
  }
  // Basic resting reins are original rounded ribbons around actual coat
  // sections. Only bit/contact weights come from the hidden native guide;

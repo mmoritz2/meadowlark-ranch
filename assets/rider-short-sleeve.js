@@ -1,5 +1,6 @@
 // Cut actual connected sleeve triangles at a source-body coordinate. The same
 // affine boundary controls visible body skin, so the arm is exposed correctly.
+import {lend,withChanges} from './number-file.mjs?v=phone-memory-1';
 export function shortSleeveCut(T,geometry,cloth,bodyGeometry,mask,limitX){
  const get=['getX','getY','getZ','getW'],attrs=geometry.attributes,arrays={},source=cloth.sourcePositions.map(p=>p.slice()),edges=new Map(),indices=[];
  for(const [name,a]of Object.entries(attrs)){arrays[name]=Array.from(a.array);}
@@ -16,7 +17,7 @@ export function shortSleeveCut(T,geometry,cloth,bodyGeometry,mask,limitX){
  const cuffEdges=[...counts.values()].filter(e=>e.n===1&&Math.abs(field(e.a))<1e-6&&Math.abs(field(e.b))<1e-6),adj=new Map();for(const e of cuffEdges)for(const [a,b]of [[e.a,e.b],[e.b,e.a]]){if(!adj.has(a))adj.set(a,[]);adj.get(a).push(b);}if([...adj.values()].some(v=>v.length!==2))throw Error('Short sleeve boundary must be closed degree2');
  const remaining=new Set(adj.keys()),loops=[];while(remaining.size){const first=remaining.values().next().value,ids=[];let current=first,prev=-1;do{ids.push(current);remaining.delete(current);const next=adj.get(current).find(x=>x!==prev);prev=current;current=next;}while(current!==first&&ids.length<=adj.size);if(current!==first)throw Error('Open short sleeve cuff');loops.push(ids);}
  if(loops.length!==2)throw Error('Expected exactly two sleeve openings, got '+loops.length);
- const bodyPos=bodyGeometry.attributes.position,newFields=mask.affineSourceCutFields.map((v,i)=>[v[0],Math.min(v[1],limitX-Math.abs(bodyPos.getX(i))),v[2]]),boundaries=[...cloth.boundaryLoops.filter(l=>!l.label.startsWith('cuff')),...loops.map(ids=>({label:source[ids[0]][0]<0?'cuff-left':'cuff-right',ids,count:ids.length}))];
+ const bodyPos=bodyGeometry.attributes.position,newFields=()=>mask.affineSourceCutFields.map((v,i)=>[v[0],Math.min(v[1],limitX-Math.abs(bodyPos.getX(i))),v[2]]),boundaries=[...cloth.boundaryLoops.filter(l=>!l.label.startsWith('cuff')),...loops.map(ids=>({label:source[ids[0]][0]<0?'cuff-left':'cuff-right',ids,count:ids.length}))];
  let invalidWeights=0;for(const i of new Set(indices)){let sum=0;for(const k of get){const w=g.attributes.skinWeight[k](i);if(!Number.isFinite(w)||w<0)invalidWeights++;sum+=w;}if(Math.abs(sum-1)>1e-6)invalidWeights++;}if(invalidWeights)throw Error('Short sleeve weights invalid');
- return {geometry:g,cloth:{...cloth,boundaryLoops:boundaries},mask:{...mask,affineSourceCutFields:newFields},evidence:{sourceCutX:limitX,originalTriangles:original.length/3,triangles:indices.length/3,newEdgeVertices:edges.size,cuffCounts:loops.map(l=>l.length),bodyMaskUsesSameSourcePlane:true,invalidWeights}};
+ return {geometry:g,cloth:withChanges(cloth,{boundaryLoops:boundaries}),mask:lend(withChanges(mask,{}),'affineSourceCutFields',newFields),evidence:{sourceCutX:limitX,originalTriangles:original.length/3,triangles:indices.length/3,newEdgeVertices:edges.size,cuffCounts:loops.map(l=>l.length),bodyMaskUsesSameSourcePlane:true,invalidWeights}};
 }

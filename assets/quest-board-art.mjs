@@ -21,7 +21,7 @@ function sheet(){
 export function dressQuestBoard(T,group,anisotropy=4){
  const ambient=Math.random;let id=.417;Math.random=()=>(id=(id+.6180339887)%1);
  try{
-  const texture=new T.CanvasTexture(sheet());texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=anisotropy;
+  const texture=new T.CanvasTexture(sheet());texture.userData.paintedOnce=true;texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=anisotropy;
   const material=new T.MeshStandardMaterial({name:'Quest board notices',map:texture,roughness:.9});
   const mesh=new T.Mesh(new T.PlaneGeometry(1.64,.94),material);mesh.name='Quest board notices';mesh.position.set(0,1.6,.056);mesh.receiveShadow=true;group.add(mesh);
   const back=mesh.clone();back.rotation.y=Math.PI;back.position.z=-.056;group.add(back);return mesh;

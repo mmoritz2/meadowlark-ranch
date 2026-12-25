@@ -195,7 +195,7 @@ export function install(G){
      with ranch3d.html's nameSprite (name-plate.mjs), so a plate hung here matches one hung there. */
   c.font='700 '+fs+'px "Trebuchet MS",sans-serif';
   paintNamePlate(c,s,{x:10,width:cv.width-20,size:fs,centre:cv.width/2,baseline:68+fs*0.34});
-  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false;
+  const tx=new THREE.CanvasTexture(cv);tx.userData.paintedOnce=true;tx.colorSpace=THREE.SRGBColorSpace;tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false;
   try{tx.anisotropy=G.renderer.capabilities.getMaxAnisotropy();}catch(e){}
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({name:'World | floating label',map:tx,transparent:true,depthWrite:false,toneMapped:false}));
   sp.scale.set(0.6*cv.width/cv.height,0.6,1);   // the plate keeps the game's 0.6 m height and grows sideways

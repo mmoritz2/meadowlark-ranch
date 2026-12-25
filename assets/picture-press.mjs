@@ -212,8 +212,8 @@ export function createPicturePress(gl,kinds){
  }
  const sizes=(width,height,levels)=>{const out=[];let from=0;for(let l=0;l<levels;l++){const w=Math.max(1,width>>l),h=Math.max(1,height>>l),bw=Math.ceil(w/4),bh=Math.ceil(h/4);out.push({w,h,bw,bh,from,bytes:bw*bh*16});from+=bw*bh*16;}out.total=from;return out;};
  /** A picture in pieces: `step(blocks)` packs at most that many blocks and gives the packed texture back when it is complete. */
- function begin(texture,{width,height,levels,srgb}){
-  if(!pressable(width,height)||!ready())return null;
+ function begin(texture,{width,height,levels,srgb,without=0}){ // without: so many of the largest sizes are left out
+  width>>=without;height>>=without;levels-=without;if(levels<1||!pressable(width,height)||!ready())return null;
   const all=sizes(width,height,levels),format=srgb?how.srgb:how.plain;let level=0,row=0,packed=null;
   return {
    step(most=1e9){
@@ -228,7 +228,7 @@ export function createPicturePress(gl,kinds){
     const parts=[];let left=most,from=0;gl.bindBuffer(gl.PIXEL_PACK_BUFFER,buffer);gl.pixelStorei(gl.PACK_ALIGNMENT,4);
     while(level<levels&&left>0){
      const s=all[level],rows=Math.min(s.bh-row,Math.max(1,Math.floor(left/s.bw)));if(from+rows*s.bw*16>room)break;
-     gl.uniform1i(at.level,level);gl.viewport(0,0,s.bw,s.bh);gl.scissor(0,row,s.bw,rows);gl.drawArrays(gl.TRIANGLES,0,3);
+     gl.uniform1i(at.level,level+without);gl.viewport(0,0,s.bw,s.bh);gl.scissor(0,row,s.bw,rows);gl.drawArrays(gl.TRIANGLES,0,3);
      gl.readPixels(0,row,s.bw,rows,gl.RGBA_INTEGER,gl.UNSIGNED_INT,from);
      parts.push({level,y:row*4,w:s.w,h:Math.min(rows*4,s.h-row*4),bytes:rows*s.bw*16,from});
      from+=rows*s.bw*16;left-=rows*s.bw;row+=rows;if(row>=s.bh){row=0;level++;}
@@ -238,7 +238,7 @@ export function createPicturePress(gl,kinds){
     for(const p of parts)gl.compressedTexSubImage2D(gl.TEXTURE_2D,p.level,0,p.y,p.w,p.h,format,p.bytes,p.from);
     gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER,null);gl.bindVertexArray(null);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     if(level<levels)return null;
-    state.done++;state.bytes+=all.total;state.saved+=all.total*3;return packed;
+    state.done++;state.bytes+=all.total;state.saved+=all.total*(without?15:3);return packed;
    },
    blocks:all.total/16,
    drop(){if(packed)gl.deleteTexture(packed);packed=null;}
@@ -258,12 +258,14 @@ const WHOLE=/\/npc-distance\/|\/undergrowth\//;
 // after the graphics card came back with everything unpacked.
 export const PRESSING=Object.freeze({smallest:128*128,covered:3<<20,ride:1<<14,stage:1<<16,back:1<<18,restAfter:600,filesAtOnce:3,unusedAfter:20000,unusedLook:120});
 const isFile=im=>typeof HTMLImageElement!=='undefined'&&im instanceof HTMLImageElement,isBitmap=im=>typeof ImageBitmap!=='undefined'&&im instanceof ImageBitmap;
+// A sign or a name plate: painted by the page, once and for all (texture.userData.paintedOnce). Only packed where memory is small.
+const isPainted=t=>!!t.userData?.paintedOnce&&typeof HTMLCanvasElement!=='undefined'&&t.image instanceof HTMLCanvasElement;
 const staysWhole=t=>!!t.userData?.whole||isFile(t.image)&&(t.image.whole||WHOLE.test(t.image.currentSrc||t.image.src));
 // Safari's engine, also in an app, where it does not call itself Safari, and in every browser of an iPhone.
 const WEBKIT=typeof navigator!=='undefined'&&/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\/|Android/.test(navigator.userAgent);
 /** How big is the picture to be packed? Null for one that is not to be packed at all: whatever the page paints or changes itself. */
-export function pressSize(texture,most=4096){
- const im=texture.image,file=isFile(im);if(!file&&!isBitmap(im)||!plainPicture(texture)||staysWhole(texture))return null;
+export function pressSize(texture,most=4096,painted=false){
+ const im=texture.image,file=isFile(im);if(!file&&!isBitmap(im)&&!(painted&&isPainted(texture))||!plainPicture(texture)||staysWhole(texture))return null;
  const width=file?im.naturalWidth:im.width,height=file?im.naturalHeight:im.height;
  return width*height>=PRESSING.smallest&&Math.max(width,height)<=most&&pressable(width,height)?{width,height}:null;
 }
@@ -272,7 +274,7 @@ export function pressSize(texture,most=4096){
  * small piece in each frame of a ride. Afterwards the unpacked pixels a model's picture still keeps in the page's memory
  * (16 MB for 2048 x 2048) make room for the file they came from; whoever needs the picture again gets it from there.
  */
-export function createPictureKeeper({renderer,kinds,times=PRESSING,make=()=>createPicturePress(renderer.getContext(),kinds)}){
+export function createPictureKeeper({renderer,kinds,halve=0,times=PRESSING,make=()=>createPicturePress(renderer.getContext(),kinds)}){
  let press=make(),lost=false,rush=false; // rush: everything has just come back unpacked
  const queue=[],state={kind:press?.state.kind||'none',hold:typeof location!=='undefined'&&/[?&]whole\b/.test(location.search),left:0,packed:0,late:0,unused:0,freed:0,savedMB:0};let job=null,quiet=0,looks=0;
  const most=Math.min(4096,renderer.capabilities?.maxTextureSize||4096);
@@ -282,7 +284,10 @@ export function createPictureKeeper({renderer,kinds,times=PRESSING,make=()=>crea
  // those change places with a fresh one too; other browsers clear up by themselves.
  const going=new WeakSet(),line=[];let busy=0;
  function free(texture){
-  const source=texture.source,old=source.data,bitmap=isBitmap(old);if(!(bitmap?old.file:WEBKIT&&isFile(old)&&(old.file||/^(https?|capacitor):/.test(old.currentSrc||old.src)))||going.has(old))return;
+  const source=texture.source,old=source.data,bitmap=isBitmap(old);
+  // Nobody paints on it again, and a graphics card that was lost means a new start there (small-memory.mjs): the canvas can go.
+  if(halve&&isPainted(texture)){state.freed+=old.width*old.height*4;old.width=old.height=0;return;}
+  if(!(bitmap?old.file:WEBKIT&&isFile(old)&&(old.file||/^(https?|capacitor):/.test(old.currentSrc||old.src)))||going.has(old))return;
   going.add(old);line.push([source,old,bitmap]);go();
  }
  function go(){while(busy<times.filesAtOnce&&line.length){busy++;swap(...line.shift()).catch(()=>{}).then(()=>{busy--;go();});}}
@@ -305,13 +310,14 @@ export function createPictureKeeper({renderer,kinds,times=PRESSING,make=()=>crea
  }
  // `entry`: the renderer's own note about this texture of the graphics card (WebGLTextures). It is followed and not the
  // three.js texture, because the first surface that wore a picture may be gone when its turn comes, and others wear it still.
- const arrived=(texture,entry)=>{renderer.info.unpackedPictures?.delete(texture.source);const size=press&&!press.state.failed?pressSize(texture,most):null;if(size)queue.push({texture,entry,size,version:texture.source.version});else free(texture);count();};renderer.info.pictureArrived=arrived;
+ const arrived=(texture,entry)=>{renderer.info.unpackedPictures?.delete(texture.source);const size=press&&!press.state.failed?pressSize(texture,most,halve>0):null;if(size)queue.push({texture,entry,size,version:texture.source.version});else free(texture);count();};renderer.info.pictureArrived=arrived;
  const still=({texture,entry,version},raw=entry.texture)=>entry.usedTimes>0&&!entry.packed&&entry.texture===raw&&texture.source.version===version;
  function next(){
   while(queue.length){
    const q=queue.shift(),{texture,entry,size:{width,height}}=q;if(!still(q)||staysWhole(texture)){state.late++;continue;}
    const small=texture.generateMipmaps&&texture.minFilter!==1003&&texture.minFilter!==1006,raw=entry.texture;
-   const work=press.begin(raw,{width,height,levels:small?Math.floor(Math.log2(Math.max(width,height)))+1:1,srgb:texture.colorSpace==='srgb'});
+   // `halve`: pictures with at least so many pixels lose their largest size (small-memory.mjs).
+   const without=small&&halve&&width*height>=halve&&pressable(width>>1,height>>1)?1:0,work=press.begin(raw,{width,height,levels:small?Math.floor(Math.log2(Math.max(width,height)))+1:1,srgb:texture.colorSpace==='srgb',...without&&{without}});
    if(work)return {...q,raw,work};
   }
   return null;

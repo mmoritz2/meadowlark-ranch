@@ -13,6 +13,7 @@
    ready after the ranch has loaded. On Low, on a weak graphics chip, or when anything in it fails, a photograph of the
    same stall stands behind the same words. */
 import {icon} from '../menu-stall/icons.mjs?v=stall-menu-3';
+import {smallMemory} from '../small-memory.mjs?v=phone-memory-1';
 /* what the player last pressed, heard before any screen can keep the key to itself (the wardrobe and Horse Overview do) */
 let ears=null;for(const k of['pointerdown','click','keydown'])addEventListener(k,e=>ears?.(e),true);
 export const id='stall-menu';
@@ -64,7 +65,7 @@ export function install(G){
  menu.insertBefore(root,menu.firstChild);
  const ground=document.createElement('div');ground.id='stallGround';ground.setAttribute('aria-hidden','true');document.body.appendChild(ground);
  const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];
- const canvas=q('.st-view'),still=q('.st-still'),tag=q('.st-tag'),sheet=menu.querySelector('.se-sheet'),closeX=menu.querySelector('.se-x');
+ let canvas=q('.st-view');const still=q('.st-still'),tag=q('.st-tag'),sheet=menu.querySelector('.se-sheet'),closeX=menu.querySelector('.se-x');
  closeX.textContent='Back to the stall';closeX.setAttribute('aria-label','Back to the stall');
 
  const st={on:false,view:'stall',list:[],sel:0,opened:0,busy:false,want:null};
@@ -134,6 +135,10 @@ export function install(G){
  const idle=()=>new Promise(r=>st.on||document.hidden?setTimeout(r,0):'requestIdleCallback'in window?requestIdleCallback(()=>r(),{timeout:70}):setTimeout(r,30));
  let until=0;const spare=async()=>{if(performance.now()<until)return;await moment();until=performance.now()+(st.on?10:5);};
  function fail(e,why){broken=why||String(e&&e.message||e);console.warn('stall picture: '+broken+', the still one stays');try{stage?.dispose?.();}catch(x){}stage=null;alive(false);}
+ /* A phone has no room for a stall nobody looks at (a quarter of a gigabyte): there it is made when the menu opens, the photograph
+    stands in for it so long, and some time after the menu has closed everything goes back. */
+ const SMALL=smallMemory();let leaves=0;
+ function letGoLater(ms=st.on?0:trip?150000:45000){clearTimeout(leaves);if(!SMALL||st.on)return;leaves=setTimeout(()=>{if(st.on||!stage)return;if(making)return letGoLater();stage.dispose();stage=null;const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh;},ms);}
  function alive(on){st.live=on;root.classList.toggle('live',on);if(st.on&&st.view==='aisle')paintAisle();}
  function prepare(){
   if(stage)return Promise.resolve(stage);if(making)return making;if(stillOnly())return Promise.resolve(null);
@@ -143,7 +148,7 @@ export function install(G){
     hover(id){hoverWord(id);},pick(id){thing(id);},step(d){walk(st.sel+d);},tooSlow(){tooSlow();},lost(){fail(null,'the graphics chip gave up');}});
    times.built=performance.now()-t0;performance.mark('stall built');await spare();const h=ridden();if(h)await s.setRidden(live(h));times.horse=performance.now()-t0;performance.mark('stall horse');await spare();
    await s.setPet(G.pets?.active?.()||null).catch(()=>{});await s.warmUp();times.ready=performance.now()-t0;performance.mark('stall ready');s.times=times;stage=s;return s;
-  })().catch(e=>{fail(e);return null;}).finally(()=>{making=null;});
+  })().catch(e=>{fail(e);return null;}).finally(()=>{making=null;letGoLater();});
  }
  /* the photograph whose horse looks most like yours */
  const COATS={bay:'#7a4a2a',chestnut:'#a5562a',black:'#1d1a19',grey:'#c3c3c2',gold:'#d3a25c'};
@@ -255,12 +260,12 @@ export function install(G){
   trip=null;st.want={view:t.view==='more'?'more':t.view,sel:t.sel,k:t.k};HUD.open();if(!st.on)drop();},45);
 
  /* ---------------------------------------------------------------- open and closed ------------ */
- function opened(){const w=st.want;st.want=null;st.on=true;st.opened++;st.busy=false;trip=null;G.phraseBar?.close?.();document.body.classList.remove('stall-ground');G.stallCover='menu';
+ function opened(){const w=st.want;st.want=null;st.on=true;clearTimeout(leaves);st.opened++;st.busy=false;trip=null;G.phraseBar?.close?.();document.body.classList.remove('stall-ground');G.stallCover='menu';
   st.sel=0;st.list=order();if(w&&w.view==='aisle'){const i=st.list.findIndex(h=>h.id===w.sel);st.sel=Math.max(0,i);}
   M.refresh();show(w&&VIEWS.includes(w.view)?w.view:'stall');root.classList.toggle('back',!!w);paintStill();paintStall();if(st.view==='aisle')paintAisle();
   wake();
   const word=PLACES.find(p=>p.tiles?.includes(w?.k)||p.id===w?.k)?.id,b=st.view==='stall'?q('.st-menu [data-st-go="'+(word||'ride')+'"]'):st.view==='aisle'?q('[data-st-act="'+(w.k==='care'||w.k==='details'?w.k:'main')+'"]'):M.tile(w?.k)||closeX;b?.focus({preventScroll:true});}
- function closed(){st.on=false;st.busy=false;root.classList.remove('flying');hoverWord(null);if(stage)stage.stop(!!trip);alive(false);if(!trip)G.stallCover=null;}
+ function closed(){st.on=false;st.busy=false;root.classList.remove('flying');hoverWord(null);if(stage)stage.stop(!!trip);alive(false);letGoLater();if(!trip)G.stallCover=null;}
  menu.addEventListener('menuopen',opened);menu.addEventListener('menuclose',closed);
  new MutationObserver(()=>{if(st.on)badges();}).observe($('seTiles'),{subtree:true,childList:true,characterData:true});
  let mq=0;addEventListener('resize',()=>{clearTimeout(mq);mq=setTimeout(()=>{if(st.on){paintStall();if(st.view==='aisle')paintAisle();}},120);});
@@ -272,7 +277,7 @@ export function install(G){
   try{if(sessionStorage.getItem('mlrStall')){sessionStorage.removeItem('mlrStall');if(!anyOpen())HUD.open();}}catch(e){}
   while(!st.on&&(document.hidden||elsewhere()||!G.horse.RIG?.()?.ready))await wait(700);
   for(const k of['still-'+stillFor(),'still-aisle']){const i=new Image();i.src=url('img/'+k+'.webp');}
-  if(!st.on)await prepare();})();
+  if(!st.on&&!SMALL)await prepare();})();
  G.stallMenu={tooSlow,leaving,back,go,state:()=>({on:st.on,view:st.view,sel:st.list[st.sel]?.id??null,live:st.live,broken,resting:resting(),preparing:!!making,ready:!!stage,trip:trip&&{k:trip.k,seen:!!trip.seen,last:trip.last},times:stage?.times||null}),
   get stage(){return stage;},prepare,force(v){st.force=v;broken=null;if(st.on)wake();}};
 }

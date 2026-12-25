@@ -877,6 +877,8 @@ import {createQuietStart} from './assets/quiet-start.mjs?v=quiet-start-1';
 import {askEarly,fetchAhead,pageAsks} from './assets/early-files.mjs?v=free-scans-1';
 import {createPicturesAhead} from './assets/pictures-ahead.mjs?v=safari-ahead-1';
 import {createPictureKeeper} from './assets/picture-press.mjs?v=quick-start-1';
+import {smallMemory} from './assets/small-memory.mjs?v=phone-memory-1';
+import {createArrayRest} from './assets/array-rest.mjs?v=phone-memory-1';
 import {createLampLight} from './assets/lamp-light.mjs?v=lamp-light-1';
 import {butterflyWing,troutBody} from './assets/small-life.mjs?v=creatures-1';
 import {createWorldRenderBatches} from './assets/world-render-batches.mjs?v=world-render-batches-8';
@@ -1825,6 +1827,10 @@ followCamera.register=root=>{registerCamera(root);solidWorld.register(root,{prim
 /* ================= renderer / scene / sky / light ================= */
 // The canvas itself is multisampled only in a headset, which draws straight into it.
 const renderer=new THREE.WebGLRenderer({antialias:/OculusBrowser|Quest|Pico/i.test(navigator.userAgent),preserveDrawingBuffer:true});
+// An iPhone closes an app that takes too much memory: there the numbers of the shapes lie on the graphics card only. Should it
+// ever be taken away, they are gone, and the ranch opens anew where the player was.
+const SMALL=smallMemory(),arrayRest=SMALL?createArrayRest({renderer}):null;
+if(arrayRest)renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());
 renderer.debug.checkShaderErrors=location.search.includes('qa');   // asking for the logs makes the first sight of every material wait for its shader
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(renderPixelRatio(innerWidth,innerHeight,devicePixelRatio));
@@ -3181,6 +3187,7 @@ const groundRealism=installGroundRealism({THREE,renderer,material:terrainSurface
   {bounds:{minX:-500,maxX:500,minZ:64,maxZ:176},levelAt:(x,z)=>Math.abs(z-riverZ(x))<8.5?riverLevel(x):null},
   {bounds:{minX:88,maxX:148,minZ:-330,maxZ:STREAM_JOIN},levelAt:(x,z)=>Math.abs(x-streamX(z))<4.5?streamLevel(z):null},
   {bounds:{minX:12,maxX:51,minZ:3,maxZ:27},levelAt:(x,z)=>loonLake.containsWater(x,z,1.2)?loonLake.level:null}]});
+if(arrayRest)groundRealism.ready.then(()=>{for(const k of ['groundLayers','groundRelief','groundWorld'])arrayRest.picture(groundRealism.uniforms[k].value);});
 /* ================= terrain ================= */
 {
  const geo=new THREE.PlaneGeometry(1000,1000,TERRAIN_SEGMENTS,TERRAIN_SEGMENTS);
@@ -8487,7 +8494,7 @@ function nameSprite(text){
  c.font='700 '+fs+'px "Trebuchet MS",sans-serif';
  while(c.measureText(label).width>384&&fs>22){fs-=2;c.font='700 '+fs+'px "Trebuchet MS",sans-serif';}
  paintNamePlate(c,label,{x:56,width:400,size:fs,centre:256,baseline:68+fs*0.34});
- const tx=new THREE.CanvasTexture(cv);
+ const tx=new THREE.CanvasTexture(cv);tx.userData.paintedOnce=true;
  tx.colorSpace=THREE.SRGBColorSpace;
  tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false;
  tx.anisotropy=renderer.capabilities.getMaxAnisotropy();
@@ -15306,7 +15313,7 @@ function tickWorld(stepSeconds){
  const characterCovered=!renderer.xr.isPresenting&&document.body.classList.contains('se-char-open')||stallCovers();
  // Spread first-use GPU work while covered; final readiness always gets its own draw.
  const loadingCovered=!renderer.xr.isPresenting&&!!ld&&!curtainWarmDraw&&performance.now()<loadingCurtainNextWarmDraw;
- if(!loadingCovered)pictureKeeper.update(!!ld);
+ if(!loadingCovered)pictureKeeper.update(!!ld);if(!ld)arrayRest?.update();
  let worldDrawn=false,drawsBlind=false;
  if(!characterCovered&&!loadingCovered){
   const drawStarted=performance.now();
@@ -15525,7 +15532,7 @@ G.world.hollowpeakRuntimeReady=finishHollowpeakRuntime({G,FALLS,runtime:hollowpe
 const skyPicture=Promise.resolve().then(async()=>{
  const {enablePastoralDaylightDisplay}=await import('./assets/enable-daylight-sky.mjs?v=photographic-daylight-1');
  return enablePastoralDaylightDisplay({THREE,material:sky.material,url:new URL('./assets/textures/sky/kloofendal48d_2k.hdr',location.href).href,initialStrength:1});
-}).then(display=>{G.world.daylightSky=display;return display;}).catch(error=>{console.warn('Daylight sky image could not load',error);G.world.daylightSky=null;return null;});
+}).then(display=>{G.world.daylightSky=display;arrayRest?.picture(sky.material.uniforms.daylightPhoto?.value);return display;}).catch(error=>{console.warn('Daylight sky image could not load',error);G.world.daylightSky=null;return null;});
 G.world.daylightSkyReady=G.world.hollowpeakRuntimeReady.then(async runtime=>{
  if(!runtime)return null;
  await Promise.allSettled([G.photoscans?.ready,G.worldDetails?.ready,G.undergrowth?.ready,G.quartersPkg?.saplingsReady,G.world.ranchArrivalLandscapeReady]);
@@ -15537,7 +15544,7 @@ const MERGE_STATS=mergeStatics();
 // Render-only batches and cached shadows for everything that stands still.
 const worldRenderBatches=G.renderBatches=createWorldRenderBatches({THREE,scene,camera,renderer,quality:()=>quality,changingMaterials:()=>glowPanes});
 sun.shadow.stillCasters=worldRenderBatches.state.shadow;
-const pictureKeeper=G.pictureKeeper=createPictureKeeper({renderer}),picturesAhead=G.picturesAhead=createPicturesAhead({renderer}),programWarmup=G.programWarmup=createProgramWarmup({renderer,scene,elsewhere:picturesAhead.takes}),quietStart=G.quietStart=createQuietStart({renderer});
+G.arrayRest=arrayRest;const pictureKeeper=G.pictureKeeper=createPictureKeeper({renderer,halve:SMALL?.halve||0}),picturesAhead=G.picturesAhead=createPicturesAhead({renderer}),programWarmup=G.programWarmup=createProgramWarmup({renderer,scene,elsewhere:picturesAhead.takes}),quietStart=G.quietStart=createQuietStart({renderer});
 endless.ready=G.photoscans.ready.then(()=>endless.install()).then(()=>{G.on('tick',endless.tick);}).catch(error=>{console.error('Larkgate Valley stays closed',error);G.errors.push({id:'endless',error:String(error)});});
 renderer.domElement.addEventListener('webglcontextrestored',()=>worldRenderBatches.restore());
 G.world.fixedPaintedBoards=ranchPaintedTimber.instanceFixedBoards({parent:scene,meshes:FIXED_PAINTED_BOARDS});

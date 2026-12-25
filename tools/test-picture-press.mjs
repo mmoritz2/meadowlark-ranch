@@ -15,12 +15,12 @@ browser('Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.
 const SAFARI=await import('../assets/picture-press.mjs?safari');
 const settle=async()=>{for(let i=0;i<40;i++)await Promise.resolve();await new Promise(r=>setTimeout(r));};
 const texture=(image,more={})=>({isTexture:true,isRenderTargetTexture:false,format:1023,type:1009,mapping:300,flipY:true,premultiplyAlpha:false,unpackAlignment:4,generateMipmaps:true,minFilter:1008,colorSpace:'srgb',version:1,userData:{},source:{data:image,version:1},get image(){return this.source.data;},...more});
-function setup(M=P,{ready=true,none=false}={}){
+function setup(M=P,{ready=true,none=false,halve=0}={}){
  const jobs=[],exchanged=[],deleted=[];let lost=false,resets=0,rests=0;
  const gl={isContextLost:()=>lost,deleteTexture:t=>deleted.push(t)},info={unpackedPictures:new Map()};
  const renderer={info,capabilities:{maxTextureSize:4096},getContext:()=>gl,resetState(){resets++;},exchangeTexture(t,entry,packed){if(entry.packed||!entry.usedTimes)return false;entry.packed=true;entry.texture=packed;exchanged.push([t,packed]);return true;}};
  const make=()=>none?null:{state:{kind:'astc',failed:false,saved:0},ready:()=>ready,rest(){rests++;},begin(raw,size){const j={raw,size,done:0,dropped:0,blocks:size.width*size.height/16};jobs.push(j);return {blocks:j.blocks,step(most){j.done+=most;return j.done>=j.blocks?'packed '+raw:null;},drop(){j.dropped++;}};}};
- const keeper=M.createPictureKeeper({renderer,make}),arrive=(t,entry={texture:'raw'+ ++number,usedTimes:1,packed:false})=>{renderer.info.pictureArrived(t,entry);return entry;};
+ const keeper=M.createPictureKeeper({renderer,make,halve}),arrive=(t,entry={texture:'raw'+ ++number,usedTimes:1,packed:false})=>{renderer.info.pictureArrived(t,entry);return entry;};
  return {keeper,renderer,info,jobs,exchanged,deleted,arrive,lose(v){lost=v;},get resets(){return resets;},get rests(){return rests;}};
 }
 test('which pictures are packed: files and unpacked files of whole blocks, nothing the page paints or changes itself',()=>{
@@ -79,4 +79,12 @@ test('the renderer, the loaders and the page are joined up',()=>{
  for(const part of ['info.pictureArrived( texture,','this.exchangeTexture = function','info.unpackedPictures = ImageBitmapLoader.unpacked','imageBitmap.file = blob'])assert.ok(three.includes(part),part);
  for(const part of ['ImageBitmapLoader.unpacked.set( texture.source','texture.image.file = file','binary.body = binary.content = null'])assert.ok(gltf.includes(part),part);
  assert.match(page,/if\(!loadingCovered\)pictureKeeper\.update\(!!ld\);/);assert.match(page,/pictureKeeper\.state\.left/);for(const f of ['assets/features/tack-wardrobe.js','assets/menu-stall/stage.mjs'])assert.match(read(f),/keeper\??\.update\('stage'\)/);
+});
+test('where memory is small: big pictures lose their largest size, and signs the page painted once are packed and their canvas goes',()=>{
+ globalThis.HTMLCanvasElement=class{constructor(w=512,h=128){this.width=w;this.height=h;}};
+ const sign=(more={})=>texture(new HTMLCanvasElement(),{generateMipmaps:false,minFilter:1006,userData:{paintedOnce:true},...more});
+ assert.equal(P.pressSize(sign()),null,'never on a computer');assert.deepEqual(P.pressSize(sign(),4096,true),{width:512,height:128});assert.equal(P.pressSize(sign({userData:{}}),4096,true),null,'whatever is painted again stays as it is');
+ const s=setup(P,{halve:1024*1024}),a=sign(),big=texture(new ImageBitmap(1024)),small=texture(new ImageBitmap(512));for(const t of [a,big,small])s.arrive(t);for(let i=0;i<9;i++)s.keeper.update(true);
+ assert.deepEqual(s.jobs.map(j=>[j.size.width,j.size.levels,j.size.without||0]),[[512,1,0],[1024,11,1],[512,10,0]]);assert.equal(s.exchanged.length,3);assert.deepEqual([a.image.width,a.image.height],[0,0]);
+ const c=setup(),b=sign();c.arrive(b);c.keeper.update(true);assert.equal(c.jobs.length,0);assert.equal(b.image.width,512);
 });

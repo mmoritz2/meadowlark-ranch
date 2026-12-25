@@ -1,5 +1,6 @@
 /* Loose straw: one instanced blade, thousands of places. */
 import * as THREE from 'three';
+import {drawnOnce} from '../drawn-once.mjs?v=phone-memory-1';
 import {V,rng} from './kit.mjs?v=stall-menu-3';
 
 export function bladeGeometry(seg=2){                      // a split straw: a shallow gutter, 1 long, tapering a little
@@ -45,7 +46,7 @@ export async function bakeStraw(renderer,{aligned=false,seed=3,n=9000,size=1024,
  const S=new THREE.Scene();S.add(mesh);const cam=new THREE.OrthographicCamera(0,1,0,-1,0,2);cam.position.set(0,1,0);cam.rotation.x=-Math.PI/2;cam.updateMatrixWorld();
  const vs='attribute vec3 iTint;varying vec3 c,n;varying vec2 q;void main(){c=iTint;q=uv;n=normalize(mat3(instanceMatrix)*(normal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz))));gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}';
  const go=async(fs,clear)=>{const t=new THREE.WebGLRenderTarget(size,size,{samples:4,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,anisotropy:8});
-  mesh.material=new THREE.ShaderMaterial({vertexShader:vs,fragmentShader:'varying vec3 c,n;varying vec2 q;void main(){'+fs+'}',side:THREE.DoubleSide});await compiled(S,cam);await pause();const old=renderer.getClearColor(new THREE.Color()),oa=renderer.getClearAlpha();renderer.setClearColor(clear,1);renderer.setRenderTarget(t);renderer.clear();renderer.render(S,cam);renderer.setRenderTarget(null);renderer.setClearColor(old,oa);mesh.material.dispose();return t.texture;};
+  mesh.material=new THREE.ShaderMaterial({vertexShader:vs,fragmentShader:'varying vec3 c,n;varying vec2 q;void main(){'+fs+'}',side:THREE.DoubleSide});await compiled(S,cam);await pause();const old=renderer.getClearColor(new THREE.Color()),oa=renderer.getClearAlpha();renderer.setClearColor(clear,1);renderer.setRenderTarget(t);renderer.clear();renderer.render(S,cam);renderer.setRenderTarget(null);renderer.setClearColor(old,oa);mesh.material.dispose();return drawnOnce(renderer,t).texture;};
  const map=await go('gl_FragColor=vec4(sqrt(c*(.8+.3*sin(q.x*9.+c.x*40.)*.3)),1.);',new THREE.Color(.20,.14,.06)),normalMap=await go('vec3 m=normalize(n);if(m.y<0.)m=-m;gl_FragColor=vec4(m.x*.5+.5,-m.z*.5+.5,m.y*.5+.5,1.);',new THREE.Color(.5,.5,1));
  mesh.dispose();g.dispose();
  const mat=new THREE.MeshStandardMaterial({map,normalMap,roughness:.8,normalScale:new THREE.Vector2(.9,.9)});mat.name='stall-straw-tile';

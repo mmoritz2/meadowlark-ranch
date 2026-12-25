@@ -120,7 +120,7 @@ export function install(G){
   for(const [x,y] of [[50,50],[w-50,50],[50,h-50],[w-50,h-50]]){c.fillStyle='#8a5f18';c.beginPath();c.arc(x,y,10,0,7);c.fill();c.fillStyle='#fff0bd';c.beginPath();c.arc(x-2,y-3,5,0,7);c.fill();}
   const write=(text,y,size,weight)=>{let f=size;do{c.font=weight+' '+f+'px Georgia,"Times New Roman",serif';f-=4;}while(c.measureText(text).width>w-170&&f>30);c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(255,248,220,.85)';c.fillText(text,w/2+1.5,y+3);c.fillStyle='#4a2f08';c.fillText(text,w/2,y);};
   write(name,title?98:128,title?100:128,'700');if(title)write(title,198,52,'italic 400');   // room for the long letters of a name like Poppy
-  const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
+  const map=new THREE.CanvasTexture(cv);map.userData.paintedOnce=true;map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
   const gold=new THREE.MeshStandardMaterial({color:'#c99a3c',roughness:.38,metalness:.72}),face=new THREE.MeshStandardMaterial({map,roughness:.42,metalness:.35});
   const g=new THREE.Mesh(new THREE.BoxGeometry(1.34,.335,.022),[gold,gold,gold,gold,face,gold]);g.name='Golden name plate';g.castShadow=true;g.receiveShadow=true;return g;
  }

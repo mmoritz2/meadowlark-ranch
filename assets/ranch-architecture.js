@@ -161,7 +161,7 @@ export function createRanchArchitecture({THREE, glowPanes = [], loadTextures = t
         const mesh=new THREE.Mesh(g,m);mesh.name=m.name;
         mesh.castShadow=m!==glass&&m!==lit;mesh.receiveShadow=m!==lit;
         if(m===glass)mesh.renderOrder=1;
-        this.group.add(mesh);
+        this.group.add(mesh);b.p=b.n=b.u=b.i=null; // the numbers lie in the shape now
       }
       this.group.userData.architecture={...metadata,parts:this.parts,drawCalls:this.batches.size,triangles};
       return this.group;

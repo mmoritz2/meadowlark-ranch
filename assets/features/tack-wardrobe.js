@@ -11,7 +11,9 @@
    exclusive). The tack economy itself (rarity patterns, names, 26 sets, upgrades, toolkits, merge
    and strip, market stall, English/Western saddles and headstalls) is inline in ranch3d.html
    because the boot pass pays tack rewards before any package installs. */
-import {createPictureKeeper} from '../picture-press.mjs?v=quick-start-1';
+import {createPictureKeeper} from '../picture-press.mjs?v=phone-memory-1';
+import {ownsItsObjects} from '../drawn-once.mjs?v=phone-memory-1';
+import {smallMemory} from '../small-memory.mjs?v=phone-memory-1';
 import {buildHair} from '../rider-hair.js?v=character-polish-20261009';   // the old sculpt's hair, for the fallback rider only
 import {RIDER_HAIR,RIDER_OUTFITS,RIDER_EYES,riderHairId} from '../rider-model.js?v=riding-boots-1';
 import {outfitPalette} from '../rider-clothes.js?v=tailored-coats69-20261010';
@@ -270,7 +272,7 @@ export function install(G){
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(1.2,48),new THREE.ShadowMaterial({opacity:0.35}));shadow.rotation.x=-Math.PI/2;shadow.position.y=0.002;shadow.receiveShadow=true;sc.add(shadow);
   const holder=new THREE.Group(); holder.scale.setScalar(0.91); sc.add(holder);
   const cam=new THREE.PerspectiveCamera(30,1,0.05,50);
-  CH.renderer=r; CH.keeper=createPictureKeeper({renderer:r}); CH.scene=sc; CH.cam=cam; CH.stage=stage; CH.holder=holder; CH.disp=[floorTex,floor.geometry,floor.material,shadow.geometry,shadow.material,sc.background];
+  CH.renderer=r; thumbRendererState(r).giveBack=ownsItsObjects(r); CH.keeper=createPictureKeeper({renderer:r,halve:smallMemory()?.halve||0}); CH.scene=sc; CH.cam=cam; CH.stage=stage; CH.holder=holder; CH.disp=[floorTex,floor.geometry,floor.material,shadow.geometry,shadow.material,sc.background];
   sizeStage();
  }
  function sizeStage(){
@@ -351,7 +353,7 @@ export function install(G){
   for(const d of state.disposables)try{d.dispose();}catch(e){}
   state.disposables=[];
   try{state.renderer.dispose();}catch(e){}
-  try{state.renderer.forceContextLoss();}catch(e){}
+  try{state.giveBack?.();state.renderer.forceContextLoss();}catch(e){}
  }
  function retireThumbRenderer(renderer,disposables){
   if(!renderer)return;

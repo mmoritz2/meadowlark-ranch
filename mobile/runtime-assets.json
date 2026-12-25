@@ -84,8 +84,7 @@
       "paths": [
         "assets/rider-canino100.mjs",
         "assets/models/rider/canino-f.glb",
-        "assets/models/rider/connected/riding98-*.json",
-        "assets/models/rider/connected/breeches98-*.json",
+        "assets/models/rider/connected/*.json",
         "assets/models/rider/outfit-ranger-*.glb",
         "assets/rider-adult-face98.js",
         "assets/rider-authored-head*94.*",

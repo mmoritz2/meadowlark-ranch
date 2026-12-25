@@ -8,7 +8,9 @@ import {bladeGeometry,strawMaterial,strawSteps,bakeStraw} from './straw.mjs?v=st
 import {createPost} from './post.mjs?v=stall-menu-3';
 import {createStable,lookOf} from './horses.mjs?v=light-step-1';
 import {createPictureStrips,plainPicture} from '../picture-strips.mjs?v=no-hitch-1';
-import {createPictureKeeper} from '../picture-press.mjs?v=quick-start-1';
+import {createPictureKeeper} from '../picture-press.mjs?v=phone-memory-1';
+import {ownsItsObjects} from '../drawn-once.mjs?v=phone-memory-1';
+import {smallMemory} from '../small-memory.mjs?v=phone-memory-1';
 import {thingSteps,hangTack,hangSteps,doorPlate,buildNest,buildBlanket} from './props.mjs?v=stall-menu-3';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,mod=(a,n)=>((a%n)+n)%n;
@@ -20,8 +22,8 @@ export async function createStage(canvas,env){
  const shape=()=>innerHeight<=500&&innerWidth>innerHeight?'phone':innerWidth<innerHeight*.85?'tall':'wide';
  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
  if(!renderer.capabilities.isWebGL2||!renderer.extensions.has('EXT_color_buffer_float')&&!renderer.extensions.has('EXT_color_buffer_half_float'))throw new Error('no float targets');
- const keeper=createPictureKeeper({renderer});renderer.setPixelRatio(1);renderer.toneMapping=THREE.NoToneMapping;/* the lens (post.mjs) writes the finished colours itself: said here too, so that no shader is made ahead for the wrong kind of picture and then made again */renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.compare=/sampler2DShadow/.test(THREE.ShaderChunk.shadowmap_pars_fragment);/* the game's own shadow filter (world-shadow-filter.js) wants depth maps it can compare */renderer.setClearColor(0x000000,1);renderer.info.autoReset=false;
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();env.lost();});
+ const giveBack=ownsItsObjects(renderer),gone=new AbortController(),here={signal:gone.signal},keeper=createPictureKeeper({renderer,halve:smallMemory()?.halve||0});renderer.setPixelRatio(1);renderer.toneMapping=THREE.NoToneMapping;/* the lens (post.mjs) writes the finished colours itself: said here too, so that no shader is made ahead for the wrong kind of picture and then made again */renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.compare=/sampler2DShadow/.test(THREE.ShaderChunk.shadowmap_pars_fragment);/* the game's own shadow filter (world-shadow-filter.js) wants depth maps it can compare */renderer.setClearColor(0x000000,1);renderer.info.autoReset=false;
+ canvas.addEventListener('webglcontextlost',e=>{if(gone.signal.aborted)return;e.preventDefault();stop();env.lost();});
  renderer.debug.checkShaderErrors=location.search.includes('qa');const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(46,16/9,.05,60);
  const {M}=createMaterials();
  /* the graphics card draws the ranch as well: it gets one piece of work from here at a time, and the next when that is done */
@@ -192,17 +194,17 @@ export async function createStage(canvas,env){
  let drag=null;
  const move=e=>{if(!S.running)return;if(e.pointerType==='touch'){if(drag){S.mx=clamp(drag.mx-(e.clientX-drag.x)/innerWidth*2.6,-1,1);S.my=clamp(drag.my-(e.clientY-drag.y)/innerHeight*2.6,-1,1);if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10)drag.moved=true;}return;}
   S.mx=e.clientX/innerWidth*2-1;S.my=e.clientY/innerHeight*2-1;if(!S.flying&&e.target===canvas)setHover(pick(e.clientX,e.clientY));else if(e.target!==canvas&&canvas.style.cursor){canvas.style.cursor='';}};
- addEventListener('pointermove',move);canvas.addEventListener('pointerleave',()=>setHover(null));
+ addEventListener('pointermove',move,here);canvas.addEventListener('pointerleave',()=>setHover(null));
  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')drag={x:e.clientX,y:e.clientY,mx:S.mx,my:S.my,moved:false};});
  /* touch: the first tap names a thing, the second opens it */
- addEventListener('pointerup',e=>{if(e.pointerType!=='touch'||!drag)return;const d=drag;drag=null;if(!S.running||d.moved||S.flying)return;if(S.view==='aisle'&&Math.abs(e.clientX-d.x)<10){const id=pick(e.clientX,e.clientY);if(id)env.pick(id);return;}const id=pick(e.clientX,e.clientY);if(id&&id===S.hover)env.pick(id);else setHover(id);});
+ addEventListener('pointerup',e=>{if(e.pointerType!=='touch'||!drag)return;const d=drag;drag=null;if(!S.running||d.moved||S.flying)return;if(S.view==='aisle'&&Math.abs(e.clientX-d.x)<10){const id=pick(e.clientX,e.clientY);if(id)env.pick(id);return;}const id=pick(e.clientX,e.clientY);if(id&&id===S.hover)env.pick(id);else setHover(id);},here);
  let touched=0;canvas.addEventListener('pointerdown',e=>{touched=e.pointerType==='touch'?performance.now():0;});
  canvas.addEventListener('click',e=>{if(touched||e.pointerType==='touch'||!S.running)return;if(S.flying){S.flying.done();return;}const id=pick(e.clientX,e.clientY);if(id)env.pick(id);});
  let swipe=null;canvas.addEventListener('touchstart',e=>{swipe=S.view==='aisle'&&e.touches.length===1?e.touches[0].clientX:null;},{passive:true});canvas.addEventListener('touchend',e=>{if(swipe==null)return;const dx=e.changedTouches[0].clientX-swipe;swipe=null;if(Math.abs(dx)>50)env.step(dx<0?1:-1);},{passive:true});
- let tilt0=null;addEventListener('deviceorientation',e=>{if(!S.running||e.beta==null||drag)return;const land=(screen.orientation?.angle||90)>=180?-1:1,a=e.beta*land,b=e.gamma*land;tilt0=tilt0||[a,b];S.mx=clamp((a-tilt0[0])/22,-1,1);S.my=clamp((tilt0[1]-b)/26,-1,1);});
+ let tilt0=null;addEventListener('deviceorientation',e=>{if(!S.running||e.beta==null||drag)return;const land=(screen.orientation?.angle||90)>=180?-1:1,a=e.beta*land,b=e.gamma*land;tilt0=tilt0||[a,b];S.mx=clamp((a-tilt0[0])/22,-1,1);S.my=clamp((tilt0[1]-b)/26,-1,1);},here);
 
  function resize(){if(!S.running)return;const w=innerWidth,h=innerHeight,most=soft?1.5e6:2.6e6,k=S.q*clamp(Math.min(devicePixelRatio||1,1.6),1,Math.max(.7,Math.sqrt(most/(w*h))));const W=Math.max(2,Math.round(w*k)),H=Math.max(2,Math.round(h*k));renderer.setSize(W,H,false);post.resize(W,H);camera.aspect=w/h;if(!S.flying)settle(S.view==='aisle'?AISLE(S.v-S.base):HOME());if(me&&S.view==='stall')standInStall(me);S.dirty=true;}
- addEventListener('resize',resize);
+ addEventListener('resize',resize,here);
 
  /* ---- every frame ------------------------------------------------------------------------------------------ */
  let last=0,n=0,raf=0;const away=V(-1.0,1.5,-2.2),away2=V();
@@ -274,6 +276,7 @@ export async function createStage(canvas,env){
  const api={THREE,scene,camera,renderer,M,S,post,things,stable,actors,pose,HOME,AISLE,step,start,go,stop,resize,arrange,fill,setRidden,setPet,toStall,toAisle,walkToAisle,walkToStall,select,approach,setHover,warmUp,rebase,
   get me(){return me;},get pet(){return pet;},get view(){return S.view;},get flying(){return !!S.flying;},hurry(){S.flying?.done();},
   setHerd(list){S.herd=list;S.dirty=true;},pat(){S.nuzzle=2.6;},
-  dispose(){stop();for(const a of actors.values())a.free();renderer.dispose();}};
+  /* everything back, the pictures and shapes it borrowed from the ranch as well; the canvas cannot be used again */
+  dispose(){if(gone.signal.aborted)return;stop();gone.abort();for(const a of actors.values())a.free();actors.clear();try{pet?.free?.();}catch(e){}giveBack();renderer.dispose();renderer.forceContextLoss();}};
  return api;
 }

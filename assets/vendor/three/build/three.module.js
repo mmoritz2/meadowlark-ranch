@@ -13738,7 +13738,7 @@ function WebGLAnimation() {
 
 }
 
-function WebGLAttributes( gl, capabilities ) {
+function WebGLAttributes( gl, capabilities, info = {} ) {
 
 	const isWebGL2 = capabilities.isWebGL2;
 
@@ -13902,7 +13902,8 @@ function WebGLAttributes( gl, capabilities ) {
 
 		if ( data ) {
 
-			gl.deleteBuffer( data.buffer );
+			// Meadowlark: numbers that rest on the graphics card only (array-rest.mjs) stay there until nobody can ask for them
+			if ( ! info.bufferGone || info.bufferGone( attribute ) !== true ) gl.deleteBuffer( data.buffer );
 
 			buffers.delete( attribute );
 
@@ -13937,7 +13938,9 @@ function WebGLAttributes( gl, capabilities ) {
 
 		if ( data === undefined ) {
 
-			buffers.set( attribute, createBuffer( attribute, bufferType ) );
+			const made = createBuffer( attribute, bufferType );
+			buffers.set( attribute, made );
+			if ( info.bufferMade ) info.bufferMade( attribute, made ); // Meadowlark: array-rest.mjs
 
 		} else if ( data.version < attribute.version ) {
 
@@ -29208,7 +29211,7 @@ class WebGLRenderer {
 			textures = new WebGLTextures( _gl, extensions, state, properties, capabilities, utils, info );
 			cubemaps = new WebGLCubeMaps( _this );
 			cubeuvmaps = new WebGLCubeUVMaps( _this );
-			attributes = new WebGLAttributes( _gl, capabilities );
+			attributes = new WebGLAttributes( _gl, capabilities, info );
 			bindingStates = new WebGLBindingStates( _gl, extensions, attributes, capabilities );
 			geometries = new WebGLGeometries( _gl, attributes, info, bindingStates );
 			objects = new WebGLObjects( _gl, geometries, attributes, info );

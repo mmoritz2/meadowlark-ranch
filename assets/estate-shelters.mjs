@@ -161,7 +161,7 @@ function build(T,architecture,type,strawMaterial){
   for(const[m,b]of batches){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));g.setIndex(b.i);g.computeBoundingBox();g.computeBoundingSphere();g.userData.estateShelterResident=true;
     triangles+=g.index.count/3;geometryBytes+=g.index.array.byteLength+Object.values(g.attributes).reduce((s,a)=>s+a.array.byteLength,0);
-    const mesh=new T.Mesh(g,m);mesh.name=m.name;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+    const mesh=new T.Mesh(g,m);mesh.name=m.name;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);b.p=b.n=b.u=b.i=null; // the numbers lie in the shape now
   }
   group.userData.estateShelter={version:'estate-shelters-1',kind:type,originalDesign:true,drawCalls:batches.size,triangles,geometryBytes,parts,
     roof:{width:4.5,height:.12,depth:3.75,centre:[0,3.31,0],rotationX:-.07,courses:roofReceipt},

@@ -1,4 +1,5 @@
 import {askAgain,again} from './keep-asking.mjs?v=kept-1';
+import {readNumberFile} from './number-file.mjs?v=phone-memory-1';
 import {coatHemDisplacement} from './rider-coat-cutaway.js?v=tailored-coats69-20261010';
 import {installClothingPose39} from './rider-clothing-pose.js?v=rider-fit74-20261010';
 import {createTextilePanels} from './rider-textile-surface.js?v=character-polish-20261009';
@@ -47,8 +48,8 @@ export const CONNECTED_FAMILY_STATUS=RIDER_OUTFITS.map(o=>({id:o.id,family:famil
 export function createRiderLibrary(options){
  const T=options.THREE,base=createBase(options),ready=new Map(),pending=new Map(),textileByKit=new WeakMap(),get=['getX','getY','getZ','getW'];
  const V=()=>new T.Vector3();
- const connectedVersion=key=>/^(garment99|breeches99)-[fm]$/.test(key)?'garment99-20261021':key==='cotton76-f'||key==='cotton76-m'?'cotton-twin79d-20261012':key==='pants-f'||key==='pants-m'?'breeches75-20261010':'character-polish-20261009';
- const json=async key=>options.connectedData?.[key]??await askAgain(async n=>{const r=await fetch(n>1?new URL(again('./models/rider/connected/'+key+'.json?v='+connectedVersion(key),n),import.meta.url):new URL('./models/rider/connected/'+key+'.json?v='+connectedVersion(key),import.meta.url));if(r.ok===false)throw new Error('HTTP '+r.status+' '+key);return r.json();});
+ // The patterns come packed (tools/pack-number-files.mjs makes the .bin files from the .json ones); each table is a list of lists only while it is being read.
+ const pattern=async key=>options.connectedData?.[key]??await askAgain(async n=>{const r=await fetch(new URL(again('./models/rider/connected/'+key+'.bin?v=packed-1',n),import.meta.url));if(r.ok===false)throw new Error('HTTP '+r.status+' '+key);return readNumberFile(await r.arrayBuffer());});
  const fromSource=(data,positions,source)=>{
   const g=new T.BufferGeometry(),joints=[],weights=[];let maxSourceDelta=0;
   for(let i=0;i<data.sourceVertexProvenance.length;i++){
@@ -70,7 +71,7 @@ export function createRiderLibrary(options){
  async function kit(sex){
   sex=sex==='m'?'m':'f';if(pending.has(sex))return pending.get(sex);
   const task=(async()=>{
-   const k=await base.kit(sex),[shirt,mask,pants,pantsMask,boots,cotton76,garment99,breeches99]=await Promise.all([json('cloth-'+sex),json('mask-'+sex),json('pants-'+sex),json('pants-mask'),json('boots-'+sex),json('cotton76-'+sex),json('garment99-'+sex),json('breeches99-'+sex)]),source=k.garmentSkin.geometry.attributes;
+   const k=await base.kit(sex),[shirt,mask,pants,pantsMask,boots,cotton76,garment99,breeches99]=await Promise.all([pattern('cloth-'+sex),pattern('mask-'+sex),pattern('pants-'+sex),pattern('pants-mask'),pattern('boots-'+sex),pattern('cotton76-'+sex),pattern('garment99-'+sex),pattern('breeches99-'+sex)]),source=k.garmentSkin.geometry.attributes;
    if(JSON.stringify(shirt.jointNames)!==JSON.stringify(k.skin.skeleton.bones.map(b=>b.name)))throw Error('Wardrobe canonical joint order mismatch');
    const breeches99Geometry=fromSource(breeches99,breeches99.positions,source),garment99Geometry=fromSource(garment99,garment99.shellPositions,source),shirtGeometry=fromSource(shirt,shirt.shellPositions,source),cotton76Geometry=fromSource(cotton76,cotton76.shellPositions,source),pantsGeometry=fromSource(pants,pants.positions,source),bootGeometry=new T.BufferGeometry();
    bootGeometry.setAttribute('position',new T.Float32BufferAttribute(boots.positions.flat(),3));bootGeometry.setAttribute('uv',new T.Float32BufferAttribute(boots.uv.flat(),2));bootGeometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(boots.skinIndices.flat(),4));bootGeometry.setAttribute('skinWeight',new T.Float32BufferAttribute(boots.skinWeights.flat(),4));bootGeometry.setIndex(boots.triangles.flat());bootGeometry.computeVertexNormals();bootGeometry.computeBoundingSphere();

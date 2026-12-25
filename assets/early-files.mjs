@@ -33,7 +33,7 @@ export const AHEAD_FILES=[
  // she and her horse
  ...each(P,'rider-f rider-hair rider-anims stylized-f-head portrait99-f connected/body-f','.glb?v=character-polish-20261009'),
  P+'rain-f.glb?v=rain-character110-20261023',M+'akhal/akhal-proud.glb?build=7',M+'akhal/motion.bin?build=4',M+'akhal/breeds/bay-sporthorse.bin?build=1',
- ...each(P+'connected/','cloth-f mask-f','.json?v=character-polish-20261009'),P+'connected/pants-f.json?v=breeches75-20261010',P+'connected/cotton76-f.json?v=cotton-twin79d-20261012',...each(P+'connected/','garment99-f breeches99-f','.json?v=garment99-20261021'),
+ ...each(P+'connected/','cloth-f mask-f pants-f pants-mask boots-f cotton76-f garment99-f breeches99-f','.bin?v=packed-1'),
  // the ground
  ...each(T+'ground/','ground_albedo ground_relief','.webp'),...each(T+'pasture/','grass_diff grass_nor_gl grass_arm','.webp'),T+'dry-ground/sandy_gravel_02_diff_1k.jpg',T+'dry-ground/sandy_gravel_02_surface.png',
  ...each(T+'pastoral/','arena_albedo arena_normal','.jpg'),

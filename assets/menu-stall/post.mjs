@@ -1,6 +1,7 @@
 /* The camera of the stall menu: contact shadows, a dusty sunbeam, a soft lens, a little bloom, film colours.
  * Everything here belongs to this screen alone; the game's own composer is not touched. */
 import * as THREE from 'three';
+import {drawnOnce} from '../drawn-once.mjs?v=phone-memory-1';
 import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 
 const VS='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -88,7 +89,7 @@ export function createPost(renderer,{samples=4,sunSize=2048}={}){
  /* what the sun can see of the building, drawn once: the beam is cut out by the real door and roof */
  function bakeSun(scene,dir,center,half,depth,flat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide})){const c=new THREE.OrthographicCamera(-half[0],half[0],half[1],-half[1],0,depth);c.position.copy(center).addScaledVector(dir,-depth/2);c.lookAt(center);c.updateMatrixWorld();
   const n=sunSize;const dt=new THREE.DepthTexture(n,n,THREE.UnsignedIntType);sun.rt=new THREE.WebGLRenderTarget(n,n,{depthBuffer:true,depthTexture:dt,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
-  const o=scene.overrideMaterial;scene.overrideMaterial=flat;const old=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(sun.rt);renderer.clear();renderer.render(scene,c);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=old;scene.overrideMaterial=o;flat.dispose();
+  const o=scene.overrideMaterial;scene.overrideMaterial=flat;const old=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(sun.rt);renderer.clear();renderer.render(scene,c);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=old;scene.overrideMaterial=o;flat.dispose();drawnOnce(renderer,sun.rt,{keep:'depth'});
   m.af.uniforms.tSun.value=dt;m.af.uniforms.sunM.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);m.af.uniforms.sunDir.value.copy(dir);sun.matrix=m.af.uniforms.sunM.value;sun.depth=dt;return sun;}
  function render(scene,camera,o){
   const hw=R.af.width,hh=R.af.height;renderer.setRenderTarget(R.scene);renderer.clear();renderer.render(scene,camera);

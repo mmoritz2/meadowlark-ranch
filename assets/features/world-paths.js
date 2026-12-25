@@ -462,7 +462,7 @@ export function install(G){
   const m=new THREE.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;m.name='sign:'+sp.id;
   const y=gh(sp.x,sp.z);m.position.set(sp.x,y,sp.z);scene.add(m);
   P.signBoardData.push({id:sp.id,data,mesh:m,finish(){
-   const aged=W.ranchBuilderArt.materials.aged;paintBoards(aged.map?.image);tex.needsUpdate=true;
+   const aged=W.ranchBuilderArt.materials.aged;paintBoards(aged.map?.image);tex.userData.paintedOnce=true;tex.needsUpdate=true;
    material.normalMap=aged.normalMap;material.normalScale.set(.22,.22);material.roughnessMap=aged.roughnessMap;
    material.aoMap=aged.aoMap;material.aoMapIntensity=.28;material.needsUpdate=true;
   }});
@@ -829,7 +829,7 @@ export function install(G){
   ctx.fillStyle='#4a453c'; ctx.textAlign='center';
   ctx.font='700 40px Georgia'; ctx.fillText(name,128,58,232);
   ctx.font='600 46px Georgia'; ctx.fillText(metres+' m',128,108,232);
-  const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
+  const tex=new THREE.CanvasTexture(c); tex.userData.paintedOnce=true; tex.colorSpace=THREE.SRGBColorSpace;
   const m=new THREE.Mesh(new THREE.PlaneGeometry(0.80,0.40),new THREE.MeshStandardMaterial({map:tex,roughness:1}));
   m.name='worldPaths:milestone';                               // named like the rest, so QA can find it
   const y=gh(x,z);

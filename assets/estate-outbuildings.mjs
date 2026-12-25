@@ -286,7 +286,7 @@ function build(T,architecture,{w,d,h,dw,dh,dx,name,look,style}){
     g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));g.setIndex(b.i);
     g.computeBoundingBox();g.computeBoundingSphere();triangles+=b.i.length/3;
     bytes+=g.index.array.byteLength+Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0);
-    const mesh=new T.Mesh(g,m);mesh.name=m.name;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+    const mesh=new T.Mesh(g,m);mesh.name=m.name;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);b.p=b.n=b.u=b.i=null; // the numbers lie in the shape now
   }
   group.userData.estateOutbuilding={version:'estate-outbuildings-1',originalDesign:true,look:style,width:w,depth:d,
     wallHeight:h,ridgeHeight:ridge,roofOrientation:'front-facing-gable',drawCalls:batches.size,triangles,geometryBytes:bytes,parts,

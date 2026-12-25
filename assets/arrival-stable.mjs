@@ -242,7 +242,7 @@ function build(T,architecture){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));
     g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.u,2));g.setIndex(b.i);g.computeBoundingBox();g.computeBoundingSphere();
     triangles+=b.i.length/3;bytes+=g.index.array.byteLength+Object.values(g.attributes).reduce((s,a)=>s+a.array.byteLength,0);
-    const mesh=new T.Mesh(g,m);mesh.name=m.name;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+    const mesh=new T.Mesh(g,m);mesh.name=m.name;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);b.p=b.n=b.u=b.i=null; // the numbers lie in the shape now
   }
   group.userData.arrivalStable={version:'arrival-stable-1',originalDesign:true,width:7,depth:5.5,
     wallHeight:wallTop,ridgeHeight:centerRidge,drawCalls:batches.size,triangles,geometryBytes:bytes,parts,

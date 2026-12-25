@@ -110,7 +110,7 @@ export function buildWillowmereArt(G,sites){
   box(.12,2.65,.12,aged,x,y+1.325,z,yaw);box(.40,.09,.40,iron,x,y+2.56,z,yaw);box(.29,.37,.29,lampMat,x,y+2.31,z,yaw,false);
   for(const a of[-1,1])for(const b of[-1,1])box(.033,.40,.033,iron,x+a*.16,y+2.31,z+b*.16);box(.42,.07,.42,iron,x,y+2.07,z,yaw);
  }
- for(const [mat,list]of batches){const g=mergeGeometries(list,false);list.forEach(x=>x.dispose());g.computeBoundingBox();g.computeBoundingSphere();const mesh=new T.Mesh(g,mat);mesh.name=mat.name;mesh.castShadow=mesh.receiveShadow=true;solids.add(mesh);stats.triangles+=g.index.count/3;stats.drawCalls++;}
+ for(const [mat,list]of batches){const g=mergeGeometries(list,false);list.forEach(x=>x.dispose());g.computeBoundingBox();g.computeBoundingSphere();const mesh=new T.Mesh(g,mat);mesh.name=mat.name;mesh.castShadow=mesh.receiveShadow=true;solids.add(mesh);stats.triangles+=g.index.count/3;stats.drawCalls++;}batches.clear();
  for(const h of houses){stats.triangles+=h.body.userData.architecture.triangles;stats.drawCalls+=h.body.userData.architecture.drawCalls;}
  G.scene.add(root);W.solidWorld.register(solids);for(const p of cameraProxies)W.followCamera.register(p);for(const h of houses)W.followCamera.register(h.body);
  const deckBounds={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity};for(const d of decks){const r=Math.hypot(d.width,d.length)/2;deckBounds.minX=Math.min(deckBounds.minX,d.x-r);deckBounds.maxX=Math.max(deckBounds.maxX,d.x+r);deckBounds.minZ=Math.min(deckBounds.minZ,d.z-r);deckBounds.maxZ=Math.max(deckBounds.maxZ,d.z+r);}

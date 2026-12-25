@@ -86,7 +86,7 @@ export function paintedName(T,{text,width,height,radius=0,ink='#8b3f33',font='70
  const c=document.createElement('canvas');c.width=1024;c.height=Math.max(64,Math.round(1024*height/width/4)*4);const g=c.getContext('2d');if(!g)return null;
  g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';g.font=font;g.fillText(text,512,c.height/2,1000);
  g.globalCompositeOperation='destination-out';for(let i=0;i<2600;i++){const x=chance(i,1)*1024,y=chance(i,2)*c.height,r=.6+chance(i,3)**6*9;g.globalAlpha=wear*(.4+chance(i,4)*.6);g.beginPath();g.ellipse(x,y,r*.7,r*(1+chance(i,5)*2.4),0,0,7);g.fill();}
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=anisotropy;
+ const map=new T.CanvasTexture(c);map.userData.paintedOnce=true;map.colorSpace=T.SRGBColorSpace;map.anisotropy=anisotropy;
  const geo=new T.PlaneGeometry(width,height,radius?28:1,1);
  if(radius){const p=geo.attributes.position,n=geo.attributes.normal;for(let i=0;i<p.count;i++){const a=p.getX(i)/radius;p.setXYZ(i,Math.sin(a)*radius,p.getY(i),Math.cos(a)*radius);n.setXYZ(i,Math.sin(a),0,Math.cos(a));}geo.computeBoundingSphere();}
  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({name:'Landmark | painted board name',map,transparent:true,depthWrite:false,roughness:.8,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));

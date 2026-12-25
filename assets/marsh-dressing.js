@@ -114,7 +114,7 @@ export function buildMarshDressing(G,sites,A){
   for(let k=1;k<pts.length;k+=4)beam(pts[k-1],pts[Math.min(k+3,pts.length-1)],.0045,rope,nets);
  }
  for(let i=0;i<14;i++){const p=netP(i/13,1);add(new T.SphereGeometry(.026,6,4),metal,...p,0,nets,false);}
- for(const [owner,maps]of batches)for(const [mat,list]of maps){const geometry=mergeGeometries(list,false);list.forEach(g=>g.dispose());geometry.computeBoundingBox();geometry.computeBoundingSphere();const mesh=new T.Mesh(geometry,mat);mesh.name=mat.name;mesh.castShadow=mat!==glass;mesh.receiveShadow=true;owner.add(mesh);}
+ for(const [owner,maps]of batches)for(const [mat,list]of maps){const geometry=mergeGeometries(list,false);list.forEach(g=>g.dispose());geometry.computeBoundingBox();geometry.computeBoundingSphere();const mesh=new T.Mesh(geometry,mat);mesh.name=mat.name;mesh.castShadow=mat!==glass;mesh.receiveShadow=true;owner.add(mesh);}batches.clear();
  const lamp=G.lampLight.lamp('#ffc779',0,8,2);lamp.position.set(0,y+.34,0);mast.add(lamp);
  G.scene.add(root);W.solidWorld.register(mast);W.solidWorld.register(nets);const oldCollider=W.colliders.find(c=>Math.hypot(c.x-old.position.x,c.z-old.position.z)<.001&&c.r===1.7);if(oldCollider)oldCollider.precise=true;
  // Short camera proxies for the pole and individual frame posts, never the guys.
