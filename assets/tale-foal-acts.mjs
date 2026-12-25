@@ -3,7 +3,7 @@
  * tale-foal-rig.mjs. Lengths are shares of her height, angles here are degrees. No drawing and no window.
  *
  * + pitch is nose down, + yaw to her left, + roll leans right, + ears are laid back, + tail is carried up. */
-import {pack,blankPose,POSE} from './tale-foal-rig.mjs?v=tale-foal-1';
+import {pack,blankPose,POSE} from './tale-foal-rig.mjs?v=tale-akhal-1';
 const D=Math.PI/180,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,smooth=x=>{x=clamp(x);return x*x*(3-2*x);},mix=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2,sin=Math.sin;
 const ANGLES=new Set(['pitch','yaw','roll','arch','bend','twist','neckLow','neckHigh','neckYaw','neckRoll','head','headYaw','headRoll','jaw','ears','earsOut','tail','tailSide','tip']);
 export const TOP=Object.freeze(['neckLow','neckHigh','neckYaw','neckRoll','head','headYaw','headRoll','jaw','ears','earsOut','lids']);

@@ -2,9 +2,9 @@
  * is and how fast she goes; this makes it look alive. No game in here, so node can run and measure all of it. */
 import {createNativeHorseMotion} from './native-horse-motion.js?v=equestrian-style-20261012-native-riding-locks-1';
 import {createWingMotion} from './wing-motion.mjs?v=air-tricks-2';
-import {createFoalRig,blankPose,POSE} from './tale-foal-rig.mjs?v=tale-foal-1';
+import {createFoalRig,blankPose,POSE} from './tale-foal-rig.mjs?v=tale-akhal-1';
 import {createFoalSteps,paceFor} from './tale-foal-steps.mjs?v=tale-foal-1';
-import {degrees,TOP} from './tale-foal-acts.mjs?v=tale-foal-1';
+import {degrees,TOP} from './tale-foal-acts.mjs?v=tale-akhal-1';
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,smooth=x=>{x=clamp(x);return x*x*(3-2*x);},ease=(v,to,rate,dt)=>v+(to-v)*(1-Math.exp(-rate*dt)),AT=Object.fromEntries(POSE.map((k,i)=>[k,i])),TAU=Math.PI*2;
 const LEGS=['FL','FR','HL','HR'],LEG_AT=new Set(POSE.map((k,i)=>k.includes('.')?i:-1).filter(i=>i>=0));
 /* The turn of head and neck toward something she looks at; her neck is not an owl's. */

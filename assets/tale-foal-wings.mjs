@@ -2,8 +2,8 @@
  * pegasus's (feathered-wings.js); here every feather is only cut to the age of its wearer: at first grey down with
  * the points of a few quills in it, then short first feathers with down left on the shoulder, then long ones, a
  * little too big for her. Either wing may do something else than the other. */
-import {createFeatheredWings} from './feathered-wings.js?v=bird-wings-5';
-import {downPlumes,calmLight} from './tale-foal-wool.mjs?v=tale-foal-1';
+import {createFeatheredWings} from './feathered-wings.js?v=tale-akhal-1';
+import {downPlumes,calmLight} from './tale-foal-wool.mjs?v=tale-akhal-1';
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 /* flight, big, small: how long the long feathers, the big coverts and the small ones are against a grown wing's;
    wide: the same for how broad; down: how much of the plumage is still down, from the shoulder outwards;

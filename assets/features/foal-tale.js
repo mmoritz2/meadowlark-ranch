@@ -21,7 +21,7 @@ export function install(G){
   if(open)return true;const s=read(),Q=G.quest;let idx=null;try{idx=Q?.storyIdx?.();}catch(e){}open=taleOpen(s,Q?.STORY||[],idx);
   if(open&&tale.ch===0)change(t=>taleBegin(t,Date.now()));return open;
  }
- const load=()=>loading||(loading=import('../foal-tale-director.mjs?v=tale-grown-1').then(m=>{director=m.createDirector(G,{store,art:picture});director.warm();return director;}).catch(e=>{console.warn('foal tale',e);loading=null;failed++;return null;}));
+ const load=()=>loading||(loading=import('../foal-tale-director.mjs?v=tale-akhal-1').then(m=>{director=m.createDirector(G,{store,art:picture});director.warm();return director;}).catch(e=>{console.warn('foal tale',e);loading=null;failed++;return null;}));
  const start=()=>{const c=chapterOf(tale.ch);return c?PLACES[STARTS[c.id][0]]:null;};
  /* Which place matters now: the next chapter's, or wherever she lives. */
  const near=()=>{const p=director?.life.spot()||start()||PLACES.post,q=start();return !!p&&(Math.hypot(P.x-p.x,P.z-p.z)<120||!!q&&Math.hypot(P.x-q.x,P.z-q.z)<120||tale.ch>1&&tale.ch<DONE&&inValley(P.x,P.z));};
