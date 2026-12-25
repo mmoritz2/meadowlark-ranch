@@ -1,6 +1,6 @@
 {"note":"made by tools/make-file-list.mjs; make it again before every ship",
 "pages":{
-"ranch3d.html":"080e1c6b9ab8c9fb"},"files":{
+"ranch3d.html":"e9bd314330a946c2"},"files":{
 "assets/air-school-art.mjs":"989eb5539b3d4bd3",
 "assets/air-school-courses.mjs":"fb427aaad9e27caa",
 "assets/air-school-rules.mjs":"4b7e84abc65478f0",
@@ -1985,8 +1985,8 @@
 "review/native-trot-reference-kit/white/trot-pilot-side.png":"699f6999b7067716",
 "review/native-trot-reference-kit/white/trot-shipped-hoof.png":"80d11a331f4139d9",
 "review/native-trot-reference-kit/white/trot-shipped-side.png":"eabcdd76a331d993",
-"start/391680e09fb884ff.js":"4a9e4ec0f2961f4c",
-"start/pack.json":"a833197e699a39df",
+"start/34d81c01c8a2f277.js":"4a9e4ec0f2961f4c",
+"start/pack.json":"d26000d0e8ccf10c",
 "start/part-2YXDUJFT.js":"8fef2e228cf8a6e2",
 "start/part-3NVMITL6.js":"9133738e56536449",
 "start/part-3XBTAZRE.js":"649a9908dc551598",
