@@ -1,0 +1,67 @@
+/* Every other breed on the body that may be sold: the Akhal-Teke, reshaped by tools/akhal/breed.py (rights and origin:
+ * models/akhal/ATTRIBUTION.md). A breed is one small file with his shape, his bones and his hair; which points make a
+ * triangle, where they lie in the picture and which bones move them is the same for all and stays in akhal-proud.glb.
+ *
+ * `BREED_KINDS`: hair = colour of the roots in linear light, tip = lighter points, feather = colour of the long hair over the
+ * hooves, short = the mane lies flat to one side, colors = body and mane for the lists. Metres, +Z forward, +Y up. */
+export const BREEDS_BUILD='1';
+const black=[.0125,.0112,.0106],kind=(colors,hair,more={})=>Object.freeze({breed:true,coat:'white',plain:true,colors,hair,...more});
+export const BREED_KINDS=Object.freeze({
+ 'bay-sporthorse':kind(['#765035','#221b16'],black,{short:true}),
+ bay:kind(['#8a5a2b','#332214'],black,{short:true}),
+ chestnut:kind(['#9c4f23','#6e3617'],[.30,.145,.062],{tip:[.40,.215,.10]}),
+ palomino:kind(['#d9a85c','#f4e6c5'],[.62,.55,.42],{short:true,tip:[.70,.64,.52]}),
+ haflinger:kind(['#c98643','#f7ecd4'],[.64,.57,.45],{tip:[.72,.66,.54]}),
+ grey:kind(['#b9bec6','#787f8a'],[.115,.120,.130],{tip:[.30,.305,.315]}),
+ pinto:kind(['#7d4f24','#3a2a1a'],[.050,.026,.016],{short:true}),
+ appaloosa:kind(['#8a6a4a','#4a3a2a'],[.030,.020,.015],{short:true}),
+ sunset:kind(['#c96a4f','#ffd166'],[.52,.41,.235],{short:true,tip:[.66,.55,.36]}),
+ iceland:kind(['#6a4a32','#d8c49a'],[.50,.42,.30],{tip:[.62,.55,.42]}),
+ welsh:kind(['#8d6742','#efe3c8'],[.62,.54,.40],{tip:[.70,.63,.50]}),
+ stock:kind(['#9a6a3a','#4a3020'],[.055,.027,.016],{short:true}),
+ fjord:kind(['#c2a06a','#3a3428'],[.050,.040,.032],{short:true,up:true}),
+ morgan:kind(['#5a3a24','#2a1a12'],black,{short:true}),
+ thoro:kind(['#7a4a28','#2a1c12'],black,{short:true}),
+ knab:kind(['#8a7a68','#5a5048'],[.10,.075,.060],{short:true,tip:[.22,.18,.15]}),
+ vanner:kind(['#4a3a30','#f0e6d2'],[.62,.58,.51],{tip:[.72,.68,.61],feather:[.66,.62,.55]}),
+ marwari:kind(['#8a5a3a','#3a2418'],[.030,.018,.012],{short:true}),
+ lipiz:kind(['#efece4','#e0ddd4'],[.62,.60,.57],{tip:[.70,.685,.65]}),
+ percheron:kind(['#a8adb4','#6a6f78'],[.070,.072,.080],{tip:[.16,.163,.172]}),
+ shire:kind(['#3a3530','#1d1a17'],black,{feather:[.66,.585,.48]}),
+ clyde:kind(['#7a4526','#2e2018'],[.020,.014,.011],{feather:[.66,.585,.48]}),
+});
+/** Which of these bodies a row of the catalogue stands on: its own breed, or the one it borrows. */
+export const breedShapeOf=(key,row)=>BREED_KINDS[key]?key:BREED_KINDS[row?.foundation]?row.foundation:null;
+const at=(name,ending)=>{const u=new URL(`./models/akhal/breeds/${name}.${ending}`,import.meta.url);u.searchParams.set('build',BREEDS_BUILD);return u.href;};
+export const breedCoatFile=name=>at(name,'webp');
+
+const files=new Map();
+/** The file of a breed: {head, bytes}. */
+export function readBreed(name){
+ if(!files.has(name))files.set(name,fetch(at(name,'bin')).then(r=>{if(!r.ok)throw Error('Breed shape missing: '+name+' '+r.status);return r.arrayBuffer();}).then(bytes=>{const n=new DataView(bytes).getUint32(0,true);return {head:JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,n))),bytes,from:4+n};}).catch(e=>{files.delete(name);throw e;}));
+ return files.get(name);
+}
+/** Puts the breed on a copy of the shared horse, `scene`: points, normals, bones and hair of his own, everything else shared. */
+export function wearBreed(THREE,scene,{head,bytes,from}){
+ const plain=n=>n.replace(/[.\s]/g,''),numbers=(Type,o,n)=>new Type(bytes,from+o,n);
+ const places=p=>{const n=p.count,q=numbers(Uint16Array,p.position.at,n*3),out=new Float32Array(n*3),{lo,step}=p.position;for(let i=0;i<n;i++)for(let c=0;c<3;c++)out[i*3+c]=lo[c]+q[i*3+c]*step[c];return new THREE.BufferAttribute(out,3);};
+ const ways=p=>{const q=numbers(Int16Array,p.normal,p.count*3),out=new Float32Array(q.length);for(let i=0;i<q.length;i++)out[i]=q[i]/32767;return new THREE.BufferAttribute(out,3);};
+ const meshes=[];scene.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o);});const body=meshes.find(o=>o.name==='AkhalBody'),bones=body.skeleton.bones,point=places(head.parts.AkhalBody),normal=ways(head.parts.AkhalBody);
+ for(const o of meshes){
+  const old=o.geometry,g=new THREE.BufferGeometry();g.name=o.name+' '+head.name;
+  if(o.name==='ProudHair'){
+   const p=head.parts.ProudHair,n=p.count,put=(name,Type,at,size,norm=false)=>g.setAttribute(name,new THREE.BufferAttribute(numbers(Type,at,n*size),size,norm));
+   g.setAttribute('position',places(p));put('normal',Int8Array,p.normal,4,true);put('tangent',Int8Array,p.tangent,4,true);put('uv',Uint16Array,p.uv,2,true);put('skinIndex',Uint8Array,p.joints,4);put('skinWeight',Uint8Array,p.weights,4,true);put('_hang',Uint8Array,p.hang,2);
+   g.setIndex(new THREE.BufferAttribute(numbers(p.wide?Uint32Array:Uint16Array,p.index,p.corners),1));o.userData={...o.userData,middle:p.middle,far:p.far};
+  }else{
+   const skin=o.name.startsWith('AkhalBody'),p=head.parts[skin?'AkhalBody':o.name];if(old.attributes.position.count!==p.count)throw Error('Breed shape does not fit: '+head.name+' '+o.name);
+   for(const [k,a]of Object.entries(old.attributes))g.setAttribute(k,a);g.setAttribute('position',skin?point:places(p));g.setAttribute('normal',skin?normal:ways(p));g.setIndex(old.index);
+   // Markings are painted by the places of the shared horse, so they sit on the same spot of every body.
+   if(skin)g.setAttribute('akAt',old.attributes.position);
+  }
+  g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;
+ }
+ bones.forEach((b,i)=>{const v=head.bones[i];b.position.fromArray(v);b.quaternion.fromArray(v,3).normalize();b.updateMatrix();});
+ scene.updateMatrixWorld(true);const inverses=bones.map(b=>new THREE.Matrix4().multiplyMatrices(new THREE.Matrix4().copy(b.matrixWorld).invert(),body.matrixWorld)),skeleton=new THREE.Skeleton(bones,inverses);
+ for(const o of meshes)o.bind(skeleton,o.bindMatrix);return scene;
+}

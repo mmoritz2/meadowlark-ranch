@@ -84,13 +84,17 @@ class Proud(Stand):
         r = np.random.default_rng(seed); skin = hair.Skin(self.R, normals(self.R, self.T), self.T, self.S, self.names); o = hair.Locks(); at = lambda n: self.o[self.index[n]]; ears = (at('DEF-ear_01.L') + at('DEF-ear_01.R')) / 2; ear = self.share('ear_') > .05; crest = hair.Crest(skin, .462, ears[2] - .052, ear); self.crest = crest
         up = self.turn @ self.up_of_head(); ahead = unit(np.cross(np.array([1., 0, 0]), up)); eyes = [at('DEF-eye.L'), at('DEF-eye.R')]; poll = np.array([ears[0], ears[1], ears[2]])
         hair.mane(o, skin, crest, self.index, r); hair.ridge(o, skin, crest, self.index, r); hair.forelock(o, skin, self.index, (poll, ahead, up, np.array([1., 0, 0]), eyes), r); hair.tail(o, skin, self.index, self.chain, TAILS, r)
+        hair.feather(o, skin, self.index, self.legs(), r); return o.done()
+
+    def legs(self):
+        """for the long hair over the hooves: the bones of each leg and the line down its middle"""
         legs = []
         for front in (1, 0):
             for s in 'LR':
                 words = [f'DEF-{w}.{s}' for w in (('radius', 'metacarpus', 'fore_pastern', 'fore_hoof') if front else ('tibia', 'metatarsus', 'hind_pastern', 'hind_hoof'))]; share = self.S[:, [self.index[w] for w in words]].sum(1); y = np.linspace(.02, .46, 23); c = []
                 for q in y: m = self.R[(share > .5) & (np.abs(self.R[:, 1] - q) < .025)]; c.append((m.min(0) + m.max(0)) / 2)
                 c = np.array(c); c[:, 1] = y; c[:, 0] = gaussian_filter1d(c[:, 0], 1.5, mode='nearest'); c[:, 2] = gaussian_filter1d(c[:, 2], 1.5, mode='nearest'); legs.append((words, c))
-        hair.feather(o, skin, self.index, legs, r); return o.done()
+        return legs
 
     def ahead_of_head(self): return unit(np.cross(np.array([1., 0, 0]), self.turn @ self.up_of_head()))
 

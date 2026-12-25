@@ -9,6 +9,8 @@ import {pearlShade} from './native-horse-customization.js?v=horse-surface-1';
 import {FANTASY_PAINT,FANTASY_PAINT_GLSL} from './fantasy-coat-paint.js?v=creatures-1';
 import {naturalPointStrength} from './horse-coat-surface.js?v=coat-surface-1';
 
+/** Markings that a breed's own picture already shows. */
+const PATTERNED=new Set(['pinto','appaloosa','leopard','dapple']);
 const MARKS={dapple:1,appaloosa:2,pinto:3,roan:4,points:5,leopard:6,sooty:7,dun:8,metal:9},MARKS2={blaze:1,snip:2,socks:3,stockings:4,star:5};
 const hex=v=>typeof v==='string'&&/^#[\da-f]{6}$/i.test(v)?v.toLowerCase():null,light=c=>.2126*c.r+.7152*c.g+.0722*c.b;
 /** Manes that are more than one colour: [roots, tips, own light at the tips]. */
@@ -30,9 +32,10 @@ export function proudLook({THREE,key,profile,horse=null,row=null}){
  // A chosen colour or marking goes over the plain horse, as on every other horse; without one the magic coat stays.
  if((magic.theme||magic.ember)&&!dyed&&mark===null&&!recolored){out.theme=magic.ember?null:magic.theme;out.ember=!!magic.ember;out.paint='white';out.gain=GAIN[key]??(magic.theme==='fire'?.6:1);}
  else{
-  out.mark=marked?MARKS[mark??flags.mark]:0;const c=color(want.body||own.body),plain=kind.plain&&!dyed;
+  // A breed whose picture has a pattern puts it off for another marking; on the others a marking is laid over the picture.
+  out.mark=marked?MARKS[mark??flags.mark]:0;const c=color(want.body||own.body),plain=kind.plain&&!dyed&&!(kind.breed&&PATTERNED.has(flags.mark)&&(mark!==null||recolored));if(plain&&kind.breed)out.paint='breed:'+kind.shape;
   if(!plain){
-   const pearl=kind.coat==='white'&&kind.plain?pearlShade(THREE,{finish:{tone:true}},want.body||own.body,own.body):null;
+   const pearl=kind.coat==='white'&&kind.plain&&!kind.breed?pearlShade(THREE,{finish:{tone:true}},want.body||own.body,own.body):null;
    if(pearl)out.tint=[pearl,pearl,pearl];
    // Nearly black: the painted black coat in that shade keeps its muscles and its gleam.
    else if(Math.max(c.r,c.g,c.b)<.036){out.paint='black';const b=color('#26262e'),part=(v,w)=>Math.min(2.4,Math.max(.6,(v+.004)/(w+.004)));out.tint=[part(c.r,b.r),part(c.g,b.g),part(c.b,b.b)];}
@@ -50,7 +53,8 @@ function hairOf({THREE,key,out,kind,own,want,magic}){
  let hair=null;
  if(!maneDyed&&(paint||key==='alicorn'&&!out.dye)&&(MANES[key]&&(out.ember||key==='alicorn')))hair={...MANES[key],pale:true};
  else if(paint){const [root,tip,glow]=paint.hair,m=rgb(maneDyed?want.mane:hex(magic.mane)||own.mane);hair={root:times(m,.20+.62*root),tip:times(m,1.02*tip),glow:maneDyed?0:glow,pale:true};}
- else{const kept=!maneDyed||kind.coat==='white'&&!!pearlShade(THREE,{finish:{tone:true}},want.mane,own.mane);hair=kept&&kind.plain?{own:kind.coat}:natural(THREE,want.mane||own.mane);}
+ else{if(kind.breed&&!maneDyed&&kind.plain)return {root:[...kind.hair],tip:kind.tip?[...kind.tip]:null,glow:0,pale:!!kind.tip,...(kind.feather&&!out.dye?{feather:kind.feather}:{}),...(want.tail?{tail:natural(THREE,want.tail).root}:{})};
+ const kept=!maneDyed||kind.coat==='white'&&!!pearlShade(THREE,{finish:{tone:true}},want.mane,own.mane);hair=kept&&kind.plain?{own:kind.coat}:natural(THREE,want.mane||own.mane);}
  if(paint)hair.leg=out.ember?[.024,.021,.022]:LEGS[out.theme]||null;else if(out.points>.3)hair.leg=times(rgb(out.pointColor),.9);else if(out.dye&&!hair.own)hair.leg=times(rgb(out.dye),.42);
  if(want.tail)hair.tail=natural(THREE,want.tail).root;return hair;
 }
@@ -103,13 +107,13 @@ const PAINT=`
 /** No hair is as strongly coloured as a dye in a pot. */
 const hairy=c=>{const l=light(c),h=c.getHSL({}),brown=h.h>.02&&h.h<.12&&h.s<.75,k=brown?.17:.10;c.r+=(l-c.r)*k;c.g+=(l-c.g)*k;c.b+=(l-c.b)*k;if(brown)c.g*=1.10;return c;};
 /** Lays colour, shade and markings over `base` in a material of this horse alone. `scale`: metres in the game per metre of the model. */
-export function markedCoat(THREE,base,look,scale){
+export function markedCoat(THREE,base,look,scale,shared=false){
  const m=base.clone(),before=base.onBeforeCompile,key=base.customProgramCacheKey(),c=v=>new THREE.Color(v||'#ffffff');
  const u={akDye:{value:hairy(c(look.dye))},akTint:{value:new THREE.Vector3(...look.tint)},akMarkColor:{value:c(look.markColor)},akDyed:{value:look.dye?1:0},akMark:{value:look.mark},akMark2:{value:look.mark2},akSeed:{value:look.seed},akPoints:{value:look.points||0},akPointColor:{value:c(look.pointColor||'#1b1410')}};
  m.onBeforeCompile=function(shader,...rest){before?.call(m,shader,...rest);Object.assign(shader.uniforms,u);
-  shader.vertexShader='varying vec3 akPlace;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nakPlace=position*${scale.toFixed(5)};`);
+  shader.vertexShader=(shared?'attribute vec3 akAt;\n':'')+'varying vec3 akPlace;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nakPlace=${shared?'akAt':'position'}*${scale.toFixed(5)};`);
   shader.fragmentShader=PARS+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+PAINT);};
- m.customProgramCacheKey=()=>key+'|akhal-marks-3';m.userData=base.userData;m.needsUpdate=true;
+ m.customProgramCacheKey=()=>key+'|akhal-marks-3'+(shared?'b':'');m.userData=base.userData;m.needsUpdate=true;
  // On a dyed coat the sun shines in the colour of the coat, and softer than on deep black.
  if(look.dye){const d=c(look.dye),top=Math.max(d.r,d.g,d.b,.02);m.roughness=Math.max(m.roughness,.60);m.specularIntensity*=.62;m.specularColor.multiply(new THREE.Color(.45+.55*d.r/top,.45+.55*d.g/top,.45+.55*d.b/top));}
  return m;

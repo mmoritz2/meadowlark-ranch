@@ -1,0 +1,129 @@
+"""python3 -I tools/akhal/breed.py KEY [KEY ...] [--shape] [--coat]  -  every other breed, made from the finished Akhal-Teke:
+assets/models/akhal/breeds/KEY.bin (shape, bones and hair) and KEY.webp (his coat, breed_coat.py). Both without an option.
+
+`BreedMap` is one map of space again (see proud_shape.py): skin, eyes, lashes, tongue, the bones and the root of the tail all go
+through it. A breed is a row of measures in breeds.py, each a share of the Akhal-Teke's own: 1 = as his. The neck is natural: it
+leaves the withers lower than his and carries no arch but what the row says. Metres of the file, (height, ahead)."""
+import sys, pathlib
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent)]
+import numpy as np
+import hair, lean, proud, proud_shape as ps
+from horse import normals
+from breeds import BREEDS, STANDARD
+
+unit, ease, bump = ps.unit, ps.ease, lean.bump
+KNEE = .90                                       # the legs end here, the trunk begins
+FOOT = .20                                       # below: pastern and hoof
+INNER = (-.30, .34)                              # between the legs: only here the back gets longer or shorter
+
+
+def ramp(x, a, b):
+    """integral of a soft step from a to b: 0 below, x - (a + b) / 2 above"""
+    t = np.clip((x - a) / (b - a), 0, 1); return (b - a) * (t ** 3 - t ** 4 / 2) + np.maximum(x - b, 0)
+
+
+def soft(x, at, value, r=.075):
+    """a line through the points without corners"""
+    g = np.linspace(at[0] - 1, at[-1] + 1, 600); from scipy.ndimage import gaussian_filter1d as f; return np.interp(x, g, f(np.interp(g, at, value), r / (g[1] - g[0]), mode='nearest'))
+
+
+class BreedMap(ps.Shape):
+    def __init__(self, b):
+        self.b = b; self.c0, self.u0 = ps.curve(ps.CREST), ps.curve(ps.UNDER); n = len(self.c0); s = np.linspace(0, 1, n)
+        base = lambda q: self.body(np.array([[0, q[1], q[0]]]), np.zeros(1), np.zeros((1, 2)))[0][[2, 1]]
+        c, u = base(self.c0[0]), base(self.u0[0]); m0 = (self.c0 + self.u0) / 2; d0 = (self.c0 - self.u0) / 2; first = np.linalg.norm(c - u) / 2 / np.linalg.norm(d0[0]); tilt = np.degrees(np.arctan2(*(c - u)) - np.arctan2(*d0[0]))
+        turn = b['drop'] * ease(s / .55) + b['arch'] * (1.25 * ease((s - .45) / .55) - .55 * ease(s / .45) * (1 - .3 * s)); thick = np.interp(s, [0, .30, .62, 1], [first, b['neck_low'], b['neck_thick'], (1 + b['neck_thick']) / 2 * b['head']]); k = np.ones(41) / 41; thick = np.convolve(np.pad(thick, 20, 'edge'), k, 'valid')
+        step = np.diff(m0, axis=0) * b['neck_long']; way = np.stack([ps.turned(step[i], (turn[i] + turn[i + 1]) / 2) for i in range(n - 1)]); m1 = np.vstack([[0, 0], np.cumsum(way, 0)]) + (c + u) / 2
+        d1 = np.stack([ps.turned(d0[i], turn[i] + tilt * (1 - ease(s[i] / .3))) for i in range(n)]) * thick[:, None]; self.c1, self.u1 = m1 + d1, m1 - d1; self.h = dict(turn=b['nose'], old=np.array(ps.CREST[-1]), new=self.c1[-1])
+
+    def along(self, z):
+        a, c = INNER; k = self.b['long'] - 1; return z + k * (ramp(z, a, a + .2) - ramp(z, c - .2, c) - (c - a - .2) / 2)
+
+    def up(self, y):
+        """only cannon, forearm and gaskin get shorter or longer: hoof and pastern keep their slope"""
+        return y - (1 - self.b['legs']) * KNEE / (KNEE - FOOT) * (ramp(y, FOOT - .06, FOOT + .06) - ramp(y, KNEE - .16, KNEE + .16))
+
+    def width(self, z): b = self.b; return soft(z, [-.62, -.36, -.08, .12, .40, .66, .95], [b['rump'], .5 * (b['rump'] + b['barrel']), b['barrel'], b['barrel'], .5 * (b['barrel'] + b['chest']), b['chest'], b['chest']])
+
+    def body(self, P, low, leg):
+        b = self.b; x, y, z = P.T; up = 1 - low; k = self.width(z); xb = x * k; stand = .5 + .5 * np.minimum(k, 1.6); xl = x + leg[:, 0] * (k - 1) * .82
+        under = ease((1.32 - y) / .36) * up; deep = soft(z, [-.62, -.40, -.10, .20, .55, .85, 1.0], [.05, .62, 1, 1, .92, .55, .2]); dy = -((b['deep'] - 1) * .64 * deep + b['flank'] * bump(z, -.36, .20)) * under
+        top = ease((y - 1.12) / .28) * up; dy = dy + top * (b['croup'] * bump(z, -.52, .20) + b['back'] * bump(z, .02, .20) + b['withers'] * bump(z, .47, .15))
+        front = b['breast'] * np.exp(-((z - .95) / .10) ** 2 - ((y - 1.13) / .15) ** 2) * up * ease((.26 - np.abs(x)) / .1); ham = -b['ham'] * bump(z, -.74, .13) * bump(y, 1.10, .20) * up
+        return np.stack([xb * up + xl * low, self.up(y) + dy, self.along(z) + front + ham], 1)
+
+    def head(self, P):
+        b = self.b; h = self.h; P = np.array(P, float); q = P[:, [2, 1]] - h['old']; face = np.array([.70, -.714]); a = q @ face; f = q @ np.array([.714, .70])                      # down the face, out of the forehead
+        out = b['dish'] * (-bump(a, .30, .10) + .55 * bump(a, .12, .08)) * ease((f + .04) / .10); q = q + out[:, None] * np.array([.714, .70])
+        q = ps.turned(q, h['turn']) * b['head'] + h['new']; wide = b['head'] * (1 + (b['head_wide'] - 1) * (1 - .45 * ease((a - .22) / .25))); return np.stack([P[:, 0] * wide, q[:, 1], q[:, 0]], 1)
+
+    def neck(self, P):
+        q = P[:, [2, 1]]; s, v = self.stations(q); on = (s >= 0) & (s <= 1); i = np.clip(s, 0, 1) * (len(self.c1) - 1); a = np.minimum(i.astype(int), len(self.c1) - 2); f = (i - a)[:, None]; at = lambda c: c[a] * (1 - f) + c[a + 1] * f
+        c, u = at(self.c1), at(self.u1); w = c + (u - c) * v[:, None]; b = self.b; wide = np.interp(s, [0, .25, .6, 1], [b['chest'], .5 * (b['chest'] + b['neck_wide']), b['neck_wide'], b['head'] * b['head_wide']])
+        wide = wide * (1 + b['crest'] * np.exp(-((v - .10) / .16) ** 2) * ease((s - .1) / .2) * ease((1 - s) / .2)); return np.stack([P[:, 0] * wide, w[:, 1], w[:, 0]], 1), s, on
+
+
+def bone(P, low, mid, b):
+    """stronger or finer legs: hoof, pastern and joints, cannon, forearm and gaskin"""
+    y = P[:, 1]; k = np.interp(y, [0, .06, .10, .16, .30, .44, .52, .60, .80, .95], [b['hoof'], b['hoof'], b['shaft'], b['joint'], b['shaft'], b['joint'], b['joint'], .5 * (b['joint'] + b['thigh']), b['thigh'], 1.]); q = P.copy(); g = 1 + (k - 1) * ease(low * 1.3); q[:, 0] = mid[:, 0] + (P[:, 0] - mid[:, 0]) * g; q[:, 2] = mid[:, 1] + (P[:, 2] - mid[:, 1]) * (1 + (g - 1) * .92); return q
+
+
+class Breed(lean.Lean):
+    def __init__(self, key, **over): self.key = key; self.b = {**STANDARD, **BREEDS[key], **over}; self.lids = self.b['lids']; super().__init__()
+
+    def shape(self):
+        super().shape(); b = self.b; T, s = self.T, self.share; P, n0, at0 = self.R.copy(), self.n, self.o.copy(); self.leg0 = at0[self.index['DEF-radius.L']][1]; low, mid = ps.legs(P, self.S, self.names, T); head = self.headshare; body = (1 - head) * (1 - low); keep = 1 - np.clip(s('ear_', 'lid', 'eye', 'hoof'), 0, 1)
+        Q = ps.smooth(P, T, keep * b['round'] * (.88 * body + .30 * low * (1 - head)), .036) if b['round'] > 0 else P; Q = bone(Q, low, mid, b); m = self.map = BreedMap(b); R, self.station = m.points(Q, low, mid)
+        if b['ears'] != 1:
+            for q in 'LR': e = self.share(f'ear_01.{q}', f'ear_02.{q}', f'ear_03.{q}'); root = m.head(at0[[self.index[f'DEF-ear_01.{q}']]])[0]; R = R + (R - root) * ((b['ears'] - 1) * ease(e))[:, None]
+        R = ps.smooth(R, T, keep * body * (.25 + .5 * b['round']), .020); o = at0; lowb = np.array([float(any(w + '.' in n for w in ps.LOW)) for n in self.names]); side = np.sign(o[:, 0]); legx = np.stack([np.where(side == 0, 1, side) * .16, o[:, 2]], 1); at, _ = m.points(o, lowb, legx); at[self.onhead] = m.head(o[self.onhead])
+        if b['ears'] != 1:
+            for q in 'LR':
+                r = at[self.index[f'DEF-ear_01.{q}']].copy()
+                for k, n in enumerate(self.names):
+                    if n.startswith('DEF-ear_') and n.endswith('.' + q): at[k] = r + (at[k] - r) * b['ears']
+        self.chain = [m.points(np.array([c], float), np.zeros(1), np.array([[.16, c[2]]]))[0][0] for c in self.chain]
+        floor = R[s('hoof') > .5, 1].min(); tops = (np.abs(R[:, 0]) < .05) & (np.abs(R[:, 2] - m.along(np.array([.47]))[0]) < .03) & (head < .1); k = self.size = 1.60 / (R[tops, 1].max() - floor); lift = lambda X: (np.asarray(X) - [0, floor, 0]) * k
+        R, at, self.chain = lift(R), lift(at), [lift(c) for c in self.chain]; old = m.head; m.head = lambda X: lift(old(X)); a = np.radians(b['nose']); turn = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); carried, own = ps.carry_normals(P, R, n0, T)
+        self.R, self.o, self.low, self.turn = R, at, low, turn; self.n = unit(own + (carried - own) * (1 - .35 * b['round'])); self.W1 = self.W0.copy(); self.W1[:, :3, 3] = at; self.W1[self.onhead, :3, :3] = turn @ self.W0[self.onhead, :3, :3]
+
+    def hairs(self, seed=7):
+        b = self.b; r = np.random.default_rng(seed); skin = hair.Skin(self.R, normals(self.R, self.T), self.T, self.soft, self.names); o = hair.Locks(); at = lambda n: self.o[self.index[n]]; ears = (at('DEF-ear_01.L') + at('DEF-ear_01.R')) / 2; ear = self.share('ear_') > .05; first = self.map.along(np.array([.49]))[0] * self.size; crest = self.crest = hair.Crest(skin, first, ears[2] - .045, ear, near=.022 * max(1, self.size), low=1.2); up = self.turn @ self.up_of_head(); ahead = unit(np.cross(np.array([1., 0, 0]), up)); eyes = [at('DEF-eye.L'), at('DEF-eye.R')]; frame = (ears.copy(), ahead, up, np.array([1., 0, 0]), eyes)
+        style = b['mane']
+        if style == 'short': hair.short(o, skin, crest, self.index, r, long=b['mane_long'], locks=b['mane_locks'])
+        elif style == 'up': hair.brush(o, skin, crest, self.index, r, long=b['mane_long'], locks=b['mane_locks'])
+        elif style == 'long': hair.mane(o, skin, crest, self.index, r, long=b['mane_long'], locks=b['mane_locks'], other=b['mane_other']); hair.ridge(o, skin, crest, self.index, r)
+        hair.forelock(o, skin, self.index, frame, r, locks=b['fore_locks'], long=b['fore_long'], wave=.004 if style == 'short' else .010, fine=.62 if style == 'short' else 1.)
+        f = b['tail_full']; hair.tail(o, skin, self.index, self.chain, proud.TAILS, r, locks=b['tail_locks'], end=b['tail_end'], wave=.009 if style == 'short' else .018, pitch=.42, full=[v * f for v in (.034, .058, .078, .088, .080, .062, .036)])
+        if b['feather']: hair.feather(o, skin, self.index, self.legs(), r, locks=int(165 * b['feather']), long=b['feather_long'])
+        return o.done()
+
+def small(a, bits=16):
+    """numbers between a lowest and a highest one, in whole steps: (bytes, lowest, size of a step) for each column"""
+    a = np.asarray(a, float); lo, hi = a.min(0), a.max(0); step = np.maximum((hi - lo) / (2 ** bits - 1), 1e-12); return np.round((a - lo) / step).astype(np.uint16), lo, step
+
+
+def pack(p, path):
+    """One file: length of the head, the head (JSON), the numbers. Everything that all breeds share stays in akhal-proud.glb:
+    which points make a triangle, where they lie in the picture, which bones move them (assets/akhal-breeds.js puts it together)."""
+    import json; blob = bytearray(); parts = {}
+    def put(a): a = np.ascontiguousarray(a); blob.extend(b'\0' * (-len(blob) % 4)); at = len(blob); blob.extend(a.tobytes()); return at
+    def places(P): q, lo, step = small(P); return dict(at=put(q), lo=[round(float(v), 7) for v in lo], step=[float(f'{v:.9g}') for v in step])
+    way = lambda N, bits=16: put(np.round(unit(np.asarray(N, float)) * (32767 if bits == 16 else 127)).astype(np.int16 if bits == 16 else np.int8))
+    def skin(name, P, N): parts[name] = dict(count=len(P), position=places(P), normal=way(N))
+    skin('AkhalBody', p.R[p.inv], p.n[p.inv]); ball = p.small('AkhalEyes'); mid = np.array([p.o[p.index['DEF-eye.' + ('L' if x > 0 else 'R')]] for x in ball['P'][:, 0]]); skin('AkhalEyes', mid + (ball['P'] - mid) * 1.035, ball['N']); lash = p.lashes(); skin('AkhalLashes', lash['P'], lash['N']); tongue = p.small('AkhalTongue'); skin('AkhalTongue', tongue['P'], tongue['N'])
+    h = p.hair; W = h['W'] / h['W'].sum(1, keepdims=True); q = np.round(W * 255).astype(int); q[np.arange(len(q)), q.argmax(1)] += 255 - q.sum(1); steps = [int(np.searchsorted(h['rank'], v, 'right')) for v in (.62, .34)]; T = np.asarray(h['T']).reshape(-1); four = lambda a, w: np.c_[a, np.full(len(a), w)]
+    parts['ProudHair'] = dict(count=len(h['P']), position=places(h['P']), normal=put(np.round(four(unit(h['N']), 0) * 127).astype(np.int8)), tangent=put(np.round(four(h['X'], 1) * 127).astype(np.int8)), uv=put(np.round(np.clip(h['uv'], 0, 1) * 65535).astype(np.uint16)), joints=put(h['J'].astype(np.uint8)), weights=put(q.astype(np.uint8)), hang=put(np.dstack([np.round(h['hang'] * 255), h['role']])[0].astype(np.uint8)), index=put(T.astype(np.uint16 if len(h['P']) < 65536 else np.uint32)), wide=len(h['P']) >= 65536, corners=len(T), middle=steps[0], far=steps[1])
+    bones = []
+    for k in range(len(p.joints)): t, r = p.local(p.W1, k); bones.append([round(float(x), 6) for x in (*t, *r)])
+    m = p.map; on = lambda z: round(float(m.along(np.array([z]))[0] * p.size), 4); leg = float((p.o[p.index['DEF-radius.L']][1]) / p.leg0)
+    head = json.dumps(dict(name=p.key, tall=p.b['tall'], withersZ=on(.47), seatZ=on(p.b['seat']), leg=round(leg, 4), bones=bones, parts=parts), separators=(',', ':')).encode(); head += b' ' * (-(4 + len(head)) % 4)
+    path.write_bytes(np.uint32(len(head)).tobytes() + head + bytes(blob)); print(path.name, round(path.stat().st_size / 1e6, 2), 'MB', 'hair', len(h['P']), 'leg', round(leg, 3), flush=True)
+
+
+if __name__ == '__main__':
+    asked = [a for a in sys.argv[1:] if not a.startswith('--')]; OUT = proud.OUT / 'breeds'; OUT.mkdir(exist_ok=True); both = len(asked) == len(sys.argv) - 1
+    for key in asked or BREEDS:
+        p = Breed(key); p.hair = p.hairs()
+        if both or '--shape' in sys.argv: pack(p, OUT / f'{key}.bin')
+        if both or '--coat' in sys.argv: import breed_coat; breed_coat.paint(p, OUT / f'{key}.webp')

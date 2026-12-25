@@ -1,0 +1,95 @@
+"""The coat of every breed, painted on the standing horse from the shape alone (proud_coat.py has the tools). A coat is a row in
+COATS: colours in linear light and which of the markings he has. Places are those of the horse all breeds are made from
+(knee .47 m, hock .56 m, withers 1.53 m), so a marking sits on the same spot of every body."""
+import numpy as np, cv2
+from proud_coat import fields, grains, spread, noise
+from hair import unit, ease
+from pack import webp
+from paint import texels
+import proud_shape as ps
+
+BLACK, WHITE = (.0125, .0112, .0106), (.60, .575, .53)
+SKIN, PINK, HORN, PALEHORN = (.030, .026, .025), (.42, .235, .19), (.045, .038, .033), (.30, .235, .16)
+# back = darker over the topline, belly = lighter below; points = strength of black legs and how high (m); mealy = pale nose and flanks
+BASE = dict(back=.22, belly=.16, light=None, points=0., high=.62, pointcol=BLACK, mealy=0., dapple=0., net=None, size=.060, sooty=0., grain=.50, face=None, socks=(0, 0, 0, 0), patches=None, spots=None, stripe=0., bars=0., mask=0., bed=None, skin=SKIN, roan=0., ragged=.012, seed=3)
+COATS = {
+ 'bay-sporthorse': dict(coat=(.118, .051, .0245), points=1., face=('star',), socks=(0, 0, .20, 0)),
+ 'bay': dict(coat=(.172, .083, .036), points=1., high=.58, sooty=.25, face=('star',), mealy=.2),
+ 'chestnut': dict(coat=(.190, .079, .034), light=(.30, .150, .070), dapple=.35, mealy=.45, bed=(.26, .125, .055), face=('blaze', .8)),
+ 'palomino': dict(coat=(.485, .285, .112), sooty=.30, dapple=.25, net=(.30, .165, .065), belly=.25, mealy=.3, bed=(.60, .52, .38), face=('star',)),
+ 'haflinger': dict(coat=(.330, .165, .067), light=(.47, .26, .11), dapple=.38, belly=.24, mealy=.35, bed=(.62, .55, .43), face=('blaze', 1.)),
+ 'grey': dict(coat=(.440, .440, .435), net=(.090, .094, .104), dapple=1., size=.076, points=.75, high=.95, pointcol=(.060, .063, .070), mask=.25, bed=(.10, .104, .115), back=0., belly=0., mealy=0.),
+ 'pinto': dict(coat=(.150, .066, .030), points=.6, patches=dict(size=.52, cover=.50), socks=(.46, .46, .52, .52), face=('blaze', 1.1), seed=6),
+ 'appaloosa': dict(coat=(.142, .070, .034), points=.7, spots='blanket', roan=.25, face=('star',), seed=5),
+ 'sunset': dict(coat=(.215, .086, .037), light=(.33, .155, .070), dapple=.22, belly=.2, bed=(.52, .41, .235), face=('blaze', .7), socks=(0, .21, .24, .22)),
+ 'iceland': dict(coat=(.062, .031, .0185), light=(.150, .088, .055), dapple=.75, size=.064, bed=(.45, .38, .27), mealy=.2),
+ 'welsh': dict(coat=(.270, .135, .060), light=(.36, .21, .11), dapple=.55, size=.060, bed=(.60, .52, .38), face=('blaze', .9), socks=(.22, .20, .24, .24)),
+ 'stock': dict(coat=(.200, .092, .040), sooty=.3, points=.35, face=('blaze', .55), socks=(0, 0, .22, 0), bed=(.060, .030, .018)),
+ 'fjord': dict(coat=(.455, .330, .185), belly=.42, light=(.62, .52, .37), points=.55, high=.50, pointcol=(.075, .055, .040), stripe=1., bars=.8, mealy=.6, bed=(.05, .040, .032), back=.05),
+ 'morgan': dict(coat=(.060, .0290, .0165), points=.9, high=.55, back=.3, mealy=.3, light=(.115, .054, .027)),
+ 'thoro': dict(coat=(.125, .050, .0225), points=1., high=.55, face=('blaze', .5), socks=(0, 0, 0, .23), dapple=.12),
+ 'knab': dict(coat=(.055, .036, .026), spots='leopard', skin=(.10, .070, .060), seed=9),
+ 'vanner': dict(coat=(.0200, .0150, .0125), patches=dict(size=.60, cover=.46), socks=(.62, .62, .80, .80), face=('blaze', 1.4), bed=(.60, .56, .49), back=0., belly=.1, seed=4),
+ 'marwari': dict(coat=(.150, .064, .029), points=.5, patches=dict(size=.44, cover=.38), face=('blaze', 1.), socks=(.40, .24, .46, .30), seed=11),
+ 'lipiz': dict(coat=(.560, .545, .515), net=(.36, .355, .35), dapple=.10, back=0., belly=.0, mealy=0., bed=(.60, .585, .55), points=.12, high=.7, pointcol=(.30, .295, .29)),
+ 'percheron': dict(coat=(.350, .352, .355), net=(.065, .068, .076), dapple=1., size=.086, points=.85, high=1.02, pointcol=(.042, .044, .050), mask=.5, bed=(.055, .057, .063), back=0., belly=0.),
+ 'shire': dict(coat=(.0125, .0112, .0108), socks=(.50, .50, .62, .62), ragged=.030, face=('blaze', 1.25), back=0., belly=.3, light=(.022, .0175, .0150)),
+ 'clyde': dict(coat=(.128, .054, .0245), points=.25, high=.80, socks=(.56, .60, .80, .70), ragged=.045, face=('blaze', 1.6), dapple=.25, splash=1., seed=8),
+}
+
+
+def rounds(P, skin, size, seed):
+    """round dapples, each with room of its own on the skin: 0 in the middle of a light one, 1 in the dark between them"""
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(seed); C = skin[r.permutation(len(skin))] + r.normal(0, .004, skin.shape); room = size * r.uniform(.72, 1.12, len(C)); keep = []; tree = {}; cell = lambda q: tuple(np.floor(q / size).astype(int))
+    for q, m in zip(C, room):
+        c = cell(q); near = [i for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1) for i in tree.get((c[0] + dx, c[1] + dy, c[2] + dz), ())]
+        if any(np.linalg.norm(keep[i][0] - q) < .5 * (m + keep[i][1]) for i in near): continue
+        tree.setdefault(c, []).append(len(keep)); keep.append((q, m))
+    c, m = np.array([k[0] for k in keep]), np.array([k[1] for k in keep]); d, i = cKDTree(c).query(P, 4); return ease(((d / (m[i] * .5)).min(1) - .38) / .60)
+
+
+def paint(p, path, size=2048):
+    k = {**BASE, **COATS[p.key]}; b = p.parts['AkhalBody']; t, bary = texels(b['T'], b['uv'][b['T']], size); on = t >= 0; V = p.inv[b['T']][t[on]]; B = bary[on]; take = lambda a: np.einsum('nj,nj...->n...', B, a[V]); F = fields(p); f = {n: take(a) for n, a in F.items()}; S = p.P + 0.; X = take(S); x, y, z = X.T; n0 = unit(take(p.N)); wob = lambda s, q: noise(X, s, q + k['seed'])
+    mix = lambda a, col, m: a * (1 - m[..., None]) + np.asarray(col) * m[..., None]; cloud = wob(.17, 3) * .6 + wob(.06, 5) * .4; head = f['head']; trunk = (1 - head) * ease((y - .82) / .22); low = take(p.low)
+    q = np.stack([z, y], 1) - np.array(ps.CREST[-1]); down = q @ np.array([.70, -.714]); out = np.stack([n0[:, 2], n0[:, 1]], 1) @ np.array([.714, .70])                 # along the face from the poll; how much a place looks out of it
+    coat = np.array(k['coat'], float); light = np.array(k['light'] if k['light'] else np.minimum(coat * 1.55 + .01, .62)); c = np.tile(coat, (len(X), 1)) * (1 + .10 * cloud)[:, None]
+    # light and shade of the hair itself: darker over the back, paler below, behind the elbow, in the flank and round the nose
+    c = c * (1 - k['back'] * ease((y - 1.18) / .30) * trunk * (.75 + .4 * cloud))[:, None]; below = np.clip(f['under'] * .9 + .5 * np.exp(-((z + .40) / .10) ** 2 - ((y - .98) / .12) ** 2) * trunk, 0, 1); c = mix(c, light, np.clip(k['belly'] * 2.2 * below, 0, .85))
+    if k['mealy']: c = mix(c, light * 1.15, np.clip(k['mealy'] * (ease((f['muzzle'] - .02) / .4) * (1 - ease((f['muzzle'] - .55) / .3)) + .55 * f['halo'] + .6 * below), 0, .8))
+    if k['sooty']: c = c * (1 - k['sooty'] * np.clip(ease((y - 1.10) / .34) * trunk * (.6 + .9 * cloud) + .45 * head * ease((down - .10) / .3), 0, 1))[:, None]
+    if k['dapple']:
+        bend = np.stack([wob(.045, 21), wob(.045, 22), wob(.045, 23)], 1); net = rounds(X + .010 * bend, p.P[(p.headshare < .1) & (p.P[:, 1] > .7)], k['size'], 9 + k['seed']); area = trunk * np.clip(.25 + ease((1.55 - np.abs(y - 1.18) * 2.2) / 1.) * .9 + .5 * cloud, 0, 1) * (.62 + .38 * ease((.25 - z) / .5)); dark = np.array(k['net']) if k['net'] else coat * .52
+        if k['net']: c = mix(c, dark, np.clip(k['dapple'] * area * (.16 + .84 * ease((net - .22) / .60)) * (.72 + .5 * cloud), 0, .93))
+        else: c = mix(c, light, np.clip(k['dapple'] * area * (1 - ease(net / .55)) * (.8 + .5 * cloud), 0, .9)); c = mix(c, dark, np.clip(.30 * k['dapple'] * area * ease((net - .5) / .4), 0, 1))
+    if k['mask']: c = mix(c, k['pointcol'], np.clip(k['mask'] * head * (.35 + .9 * ease((down - .16) / .26)), 0, .9))
+    if k['points']:
+        rise = np.where(z < 0, k['high'] + .10, k['high']); leg = 1 - ease((y - rise + .16 + .07 * wob(.07, 31) + .03 * wob(.02, 32)) / .30); c = mix(c, k['pointcol'], np.clip(k['points'] * leg * (1 - trunk * ease((y - .95) / .1)), 0, .97)); c = mix(c, k['pointcol'], k['points'] * np.clip(.92 * f['ear_edge'] * .8, 0, 1))
+    if k['roan']: tick = noise(X * [1, .5, 1], .0024, 40); c = mix(c, WHITE, np.clip(k['roan'] * trunk * (.55 + .8 * cloud) * (.75 + .6 * tick), 0, .7))
+    if k['stripe']: line = (1 - ease((np.abs(x) - .017 - .006 * wob(.05, 33)) / .012)) * ease((n0[:, 1] - .35) / .2) * (1 - head) * ease((y - 1.28) / .06); c = mix(c, k['bed'], .92 * k['stripe'] * line)
+    if k['bars']: bar = ease((np.sin(y * 2 * np.pi / .064 + 2.6 * wob(.09, 34)) - .25) / .5) * np.clip(low * 1.3, 0, 1) * np.exp(-((y - np.where(z < 0, .66, .60)) / .11) ** 2); c = mix(c, k['pointcol'], .62 * k['bars'] * bar)
+    bed = k['bed'] if k['bed'] is not None else (np.array(BLACK) if k['points'] >= .5 else coat * .55); c = mix(c, bed, .92 * f['bed'])
+    # bare skin round nose, lips and eyes
+    edge = np.clip(f['muzzle'] * 1.2 + .22 * wob(.016, 8) * (f['muzzle'] > .05) * (f['muzzle'] < .85), 0, 1); c = mix(c, k['skin'], ease(edge) * .86); c = mix(c, np.array(k['skin']), .62 * f['lid']); horn = np.tile(np.array(HORN), (len(X), 1)); white = np.zeros(len(X)); rosy = np.zeros(len(X))
+    # white: crisp edges, a shade darker where the skin below changes from black to pink
+    def paint_white(m): nonlocal white; white = np.maximum(white, m)
+    fray = .55 * wob(.05, 41) + .30 * wob(.02, 42) + .25 * noise(X * [1, .25, 1], .006, 43)
+    for at, (high, side, fore) in enumerate(zip(k['socks'], (1, -1, 1, -1), (1, 1, 0, 0))):
+        if high: own = ((x > 0) == (side > 0)) & ((z > 0) == bool(fore)); paint_white(own * (1 - ease((y - high - k['ragged'] * 2.6 * fray - .03 * np.sin(np.arctan2(z - .6 * fore, x) * 2 + at)) / .012)) * (1 - trunk * ease((y - .9) / .06))); horn = np.where(own[:, None], np.array(PALEHORN), horn)
+    if k['face']:
+        kind = k['face'][0]; wide = k['face'][1] if len(k['face']) > 1 else 1.; middle = x + .006 * np.sin(down * 14 + k['seed']); a = np.abs(middle) + .006 * fray
+        if kind == 'star': m = 1 - ease((np.hypot(a / .024, (down - .185) / .034) - 1 + .25 * wob(.02, 44)) / .16)
+        else: w = wide * np.interp(down, [.08, .16, .24, .36, .44, .56], [.006, .026, .022, .020, .030, .030]); m = (1 - ease((a - w) / .004)) * ease((down - .10) / .02)
+        paint_white(m * ease((out - .15) / .15) * head)
+    if k['patches']:
+        d = k['patches']; big = noise(X * [1.15, .85, 1.0], d['size'], 50) + .42 * noise(X, d['size'] * .42, 51) + .10 * noise(X, .055, 52) + .035 * noise(X, .018, 53); area = (1 - head) * ease((y - .55) / .08); cut = np.quantile(big[area > .5], 1 - d['cover']); m = ease((big - cut) / .018 + .5); paint_white(m * (1 - ease((head - .2) / .3)))
+    if k.get('splash'): m = ease((.955 + .05 * fray + .05 * wob(.2, 54) - y) / .014) * (1 - np.clip(low * 1.5, 0, 1)) * (1 - head); paint_white(m * (wob(.24, 55) > -.35))
+    if k['spots']:
+        def dots(s, r, q, keep): from scipy.spatial import cKDTree; g = np.random.default_rng(q); lo, hi = X.min(0) - s, X.max(0) + s; n = np.ceil((hi - lo) / s).astype(int); m = np.stack(np.meshgrid(*[np.arange(v) for v in n], indexing='ij'), -1).reshape(-1, 3); at = lo + (m + g.uniform(.1, .9, m.shape)) * s; rad = r * g.uniform(.55, 1.25, len(at)) * (g.uniform(size=len(at)) < keep); shape = 1 + .16 * wob(.035, q); d, i = cKDTree(at).query(X * [1, 1, 1], 3); return ((d * shape[:, None]) / np.maximum(rad[i], 1e-4)).min(1)
+        if k['spots'] == 'blanket': area = ease((-.10 + .10 * wob(.12, 45) + .05 * fray - z) / .04) * ease((y - .84 - .10 * wob(.10, 46)) / .05) * (1 - head); d = np.minimum(dots(.105, .030, 61, .85), dots(.075, .016, 62, .5)); paint_white(area * ease((d - 1.) / .10)); halo = area * ease((d - .9) / .2) * (1 - ease((d - 1.25) / .35)); rosy = np.maximum(rosy, halo)
+        else: d = np.minimum(dots(.100, .0285, 63, .92), dots(.070, .0150, 64, .55)); less = 1 - .55 * ease((.50 - y) / .2); paint_white(ease((d / less - 1.) / .10) * (1 - .9 * ease(edge)))
+    hair_white = np.array(WHITE) * (1 + .05 * cloud)[:, None]; pink = white * ease(edge) * .8; hair_white = mix(hair_white, PINK, pink); hair_white = mix(hair_white, np.array(WHITE) * .55, .5 * rosy); line = 4 * white * (1 - white); c = mix(c, hair_white, white); c = c * (1 - .10 * line)[:, None]
+    if k['spots'] == 'leopard': c = mix(c, np.array(k['skin']), .55 * f['lid'])
+    c = mix(c, (.052, .045, .042), .80 * f['rim']); c = mix(c, np.minimum(c * .55 + .01, .4), .55 * f['ear']); c = c * grains(p, on, size, f, k['grain'])[:, None]
+    ring = 1 + .045 * np.sin(take(p.R)[:, 1] * 2 * np.pi / .0085 + 5 * wob(.05, 4)) + .10 * noise(X * [1, .15, 1], .010, 6); c = c * (1 - f['horn'][:, None]) + horn * (ring * (.8 + .25 * ease(y / .07)))[:, None] * f['horn'][:, None]; c = mix(c, np.array(SKIN) * .30, .7 * f['lips']); c = mix(c, (.0058, .0046, .0044), .97 * f['hole'])
+    im = spread(c, on, size, coat); path.write_bytes(webp(im, 86)); print(path.name, round(path.stat().st_size / 1e3), 'KB', flush=True); return im

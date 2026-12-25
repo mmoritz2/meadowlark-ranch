@@ -91,9 +91,9 @@ ROOTED = lambda t: np.interp(t, [0, .05, .16, .40, .70, .90, 1], [.55, .74, .92,
 
 class Crest:
     """the top of the neck from withers to poll"""
-    def __init__(self, skin, z0, z1, ear):
+    def __init__(self, skin, z0, z1, ear, near=.014, low=1.4):
         P = skin.P; z = np.linspace(z0, z1, 90); q = []
-        for a in z: m = np.flatnonzero((np.abs(P[:, 2] - a) < .014) & (np.abs(P[:, 0]) < .05) & ~ear & (P[:, 1] > 1.4)); i = m[np.argsort(-P[m, 1])[:4]]; q.append([P[i, 0].mean(), P[i, 1].max(), a])
+        for a in z: m = np.flatnonzero((np.abs(P[:, 2] - a) < near) & (np.abs(P[:, 0]) < .05) & ~ear & (P[:, 1] > low)); i = m[np.argsort(-P[m, 1])[:4]]; q.append([P[i, 0].mean(), P[i, 1].max(), a])
         q = gaussian_filter1d(np.array(q), 3, axis=0, mode='nearest'); q[:, 0] = gaussian_filter1d(q[:, 0], 10, mode='nearest'); self.q = q; self.d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; t = unit(np.gradient(q, axis=0)); self.t = t; self.up = unit(np.stack([t[:, 0] * 0, t[:, 2], -t[:, 1]], 1)); self.tree = cKDTree(q[:, 1:])
     def at(self, s): f = lambda a: np.stack([np.interp(s * self.d[-1], self.d, a[:, k]) for k in range(3)], 1); return f(self.q), unit(f(self.t)), unit(f(self.up))
     def press(self, L, cap):
@@ -143,6 +143,15 @@ def short(o, skin, crest, bones, r, main=1, locks=250, long=.265):
         if any(w in name for w in ('scapula', 'humerus', 'pectoral', 'shoulder')): W[..., bones['DEF-spine_03']] += W[..., k_]; W[..., k_] = 0
         if any(w in name for w in ('jaw', 'cheek', 'larynx', 'ear_')): W[..., bones['DEF-neck_05']] += W[..., k_]; W[..., k_] = 0
     W = np.stack([gaussian_filter1d(w, 1., axis=0, mode='nearest') for w in W]); wide = np.where(layer < .5, .034, np.where(layer < .85, .026, .014)) * r.uniform(.75, 1.25, n); strip = np.where(layer < .5, r.integers(1, 5, n), np.where(layer < .85, r.integers(4, 6, n), r.integers(6, 8, n))); _ribbons(o, skin, L, np.stack([np.full(n, main * .5), np.full(n, .2), np.zeros(n)], 1), wide[:, None] * ROOTED(u)[None], strip, W, MANE, layer, r, np.where(layer < .85, 3, 2), .05, (.55 * ease((u - .15) / .85))[None] * np.ones((n, 1)), roll=.06, shade=np.tile(unit(np.array([main * .90, .43, 0])), (n, 1)))
+
+
+def brush(o, skin, crest, bones, r, locks=420, long=.13):
+    """a mane cut short that stands up along the ridge, highest in the middle of the neck: the Fjord horse"""
+    n = locks; s = even(n, r); lane = r.uniform(-1, 1, n); q, t, up = crest.at(s); root = q + np.stack([lane * .020, np.full(n, .02), np.zeros(n)], 1); b, nn, _ = skin.at(root); root = b - nn * .006; rows = 6; u = np.linspace(0, 1, rows); tall = long * np.interp(s, [0, .10, .35, .7, .92, 1], [.30, .62, 1., 1., .80, .55]) * r.uniform(.93, 1.03, n) * (1 - .10 * np.abs(lane)); way = unit(up + np.stack([lane * .10, 0 * s, 0 * s], 1) + t * (.10 + r.normal(0, .035, n))[:, None])
+    L = root[:, None] + way[:, None] * (u[None] * tall[:, None])[..., None]; W = np.repeat(skin.weights(root)[:, None], rows, 1)
+    for k_, name in enumerate(skin.names):
+        if any(w in name for w in ('jaw', 'cheek', 'larynx', 'ear_')): W[..., bones['DEF-neck_05']] += W[..., k_]; W[..., k_] = 0
+    side = np.sign(lane) + (lane == 0); flat = np.stack([side, side * 0 + .1, side * 0], 1); _ribbons(o, skin, L, flat, (.034 * r.uniform(.8, 1.2, n))[:, None] * np.interp(u, [0, .5, 1], [1, 1, .8])[None], r.integers(0, 4, n), W, MANE, (np.arange(n) * .6180339887) % 1, r, np.full(n, 2), .04, (.10 * u)[None] * np.ones((n, 1)), roll=.5, shade=unit(np.stack([side * .8, side * 0 + .6, side * 0], 1)))
 
 
 def ridge(o, skin, crest, bones, r, main=1, locks=150, rows=19):

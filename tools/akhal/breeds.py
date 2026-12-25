@@ -1,0 +1,43 @@
+"""The measures of every breed, as shares of the Akhal-Teke that all of them are made from (breed.py reads them).
+
+`tall`: height at the withers in metres. legs = length of the legs, long = of the back, deep = depth of the girth, barrel / chest /
+rump = width there, drop = degrees that the neck stands lower, arch = degrees of arch in it, neck_long, neck_low / neck_thick = depth
+of the neck near the chest and in the middle, neck_wide = its width, crest = flesh on top of it, nose = degrees that the nose comes
+back, head = its size, dish = metres of hollow in the face (less than 0: a rounded nose), joint / shaft / hoof / thigh = of the legs,
+round = how much of ribs and hip is covered, croup / back / withers / breast / ham = metres more there,
+flank = metres that the belly hangs lower in front of the thigh.
+
+mane: 'short' lies to one side, 'long' falls in locks, 'up' is cut and stands."""
+STANDARD = dict(legs=1., long=1., deep=1., barrel=1., chest=1., rump=1., drop=8., arch=0., neck_long=1., neck_low=1., neck_thick=1., neck_wide=1., crest=0., nose=0., head=1., head_wide=1., dish=0., ears=1., lids=5.,
+                joint=1., shaft=1., hoof=1., thigh=1., round=.3, croup=0., flank=0., back=0., withers=0., breast=0., ham=0., mane='short', mane_long=.30, mane_locks=250, mane_other=.25, fore_locks=58, fore_long=.27, tail_locks=190, tail_end=.30, tail_full=1.05, feather=0, feather_long=.24, tall=1.60, seat=.12)
+RIDING = dict(flank=.022, legs=.965, long=.95, deep=1.04, barrel=1.16, chest=1.14, rump=1.14, drop=8., arch=2., neck_long=.93, neck_low=1., neck_thick=1.10, neck_wide=1.14, crest=.03, nose=3., head=.94, head_wide=1.08, ears=.86, joint=1.06, shaft=1.06, hoof=1.05, thigh=1.10, round=.45, croup=.008, withers=-.006, breast=.0054, ham=.010, tail_end=.22)
+STOCK = {**RIDING, **dict(flank=.030, legs=.93, long=.94, deep=1.08, barrel=1.24, chest=1.24, rump=1.25, drop=14., arch=0., neck_long=.88, neck_low=1.02, neck_thick=1.13, neck_wide=1.22, crest=.04, nose=4., head=.93, head_wide=1.12, ears=.82, joint=1.10, shaft=1.10, hoof=1.08, thigh=1.20, round=.55, croup=.010, withers=-.012, breast=.0099, ham=.020)}
+PONY = {**RIDING, **dict(flank=.058, legs=.86, long=.95, deep=1.12, barrel=1.32, chest=1.26, rump=1.26, drop=9., arch=3., neck_long=.86, neck_low=1.03, neck_thick=1.22, neck_wide=1.32, crest=.09, nose=5., head=.92, head_wide=1.16, ears=.80, joint=1.05, shaft=1.09, hoof=1.05, thigh=1.10, round=.75, croup=.012, withers=-.022, breast=.0072, ham=.012,
+         mane='long', mane_long=.60, mane_locks=290, fore_locks=92, fore_long=.44, tail_locks=225, tail_end=.10, tail_full=1.3)}
+DRAFT = dict(flank=.060, legs=.96, long=.98, deep=1.17, barrel=1.50, chest=1.50, rump=1.46, drop=8., arch=5., neck_long=.92, neck_low=1.08, neck_thick=1.36, neck_wide=1.55, crest=.12, nose=6., head=1.02, head_wide=1.16, ears=.90, joint=1.38, shaft=1.40, hoof=1.46, thigh=1.42, round=1., croup=.018, withers=-.012, breast=.0153, ham=.026,
+             mane='long', mane_long=.58, mane_locks=270, fore_locks=84, fore_long=.42, tail_locks=210, tail_end=.14, tail_full=1.3)
+BAROQUE = {**RIDING, **dict(flank=.046, legs=.95, long=.92, deep=1.07, barrel=1.26, chest=1.24, rump=1.24, drop=3., arch=9., neck_long=.92, neck_low=1.05, neck_thick=1.24, neck_wide=1.30, crest=.10, nose=8., head=.96, head_wide=1.08, dish=-.008, round=.75, croup=.016, breast=.0090, ham=.014, mane='long', mane_long=.66, mane_locks=280, fore_locks=88, fore_long=.44, tail_locks=225, tail_end=.10, tail_full=1.3)}
+BREEDS = {
+ 'bay-sporthorse': {**RIDING, 'tall': 1.64},
+ 'bay': {**STOCK, **dict(tall=1.52, legs=.92, rump=1.29, ham=.024, thigh=1.24)},                                    # Quarter Horse
+ 'chestnut': {**PONY, **dict(tall=1.02, legs=.68, long=.94, deep=1.20, barrel=1.52, chest=1.42, rump=1.42, neck_long=.72, neck_thick=1.30, neck_wide=1.52, crest=.13, head=.90, flank=.075, drop=13., head_wide=1.24, ears=.72, joint=.95, shaft=1.02, hoof=.96, thigh=1.02, round=1., mane_long=.78, mane_locks=300, fore_long=.54, tail_end=.04, tail_full=1.55)},      # Shetland
+ 'palomino': {**STOCK, **dict(tall=1.45, barrel=1.18, chest=1.16, rump=1.14, ham=.006, thigh=1.10, neck_thick=1.10, head=.98, mane_long=.44, tail_end=.14, tail_full=1.2, breast=.0054)},      # Mustang
+ 'haflinger': {**PONY, **dict(tall=1.45, legs=.90, neck_long=.90, mane_long=.66, head=.94, head_wide=1.12)},
+ 'grey': {**BAROQUE, **dict(tall=1.60)},                                                                             # Andalusian
+ 'pinto': {**STOCK, **dict(tall=1.55, legs=.95, barrel=1.20, rump=1.22, neck_long=.91)},                             # Paint
+ 'appaloosa': {**STOCK, **dict(tall=1.54, legs=.95, barrel=1.18, rump=1.20, chest=1.18, neck_long=.92, neck_thick=1.08, mane_long=.20, mane_locks=190, fore_long=.18, tail_full=.72, tail_end=.42)},
+ 'sunset': {**RIDING, **dict(flank=.012, tall=1.50, legs=.98, long=.88, deep=1.02, barrel=1.12, chest=1.08, rump=1.10, drop=3., arch=7., neck_long=.94, neck_low=.98, neck_thick=1.03, neck_wide=1.08, crest=.04, nose=6., head=.87, head_wide=1.16, dish=.016, ears=.74, joint=1.02, shaft=1.02, hoof=1., croup=.018, mane_long=.42, fore_long=.36, tail_end=.12, tail_full=1.25)},      # Arabian
+ 'iceland': {**PONY, **dict(tall=1.38, legs=.87, neck_long=.88, mane_long=.70, tail_full=1.45, fore_long=.52)},
+ 'welsh': {**PONY, **dict(tall=1.19, legs=.88, long=.90, barrel=1.26, chest=1.20, rump=1.22, drop=5., arch=6., neck_thick=1.12, neck_wide=1.20, head=.90, head_wide=1.18, dish=.012, ears=.70, joint=.98, shaft=1.01, hoof=.99, thigh=1.06, mane_long=.50)},
+ 'stock': {**RIDING, **dict(tall=1.55, drop=10., rump=1.18, barrel=1.18)},
+ 'fjord': {**PONY, **dict(tall=1.42, legs=.88, barrel=1.38, neck_thick=1.36, neck_wide=1.50, crest=.14, arch=7., head_wide=1.18, mane='up', mane_long=.13, mane_locks=520, fore_locks=70, fore_long=.26)},
+ 'morgan': {**RIDING, **dict(tall=1.52, long=.90, barrel=1.22, chest=1.22, rump=1.20, drop=4., arch=6., neck_thick=1.18, neck_wide=1.24, crest=.07, ears=.80, mane_long=.46, tail_end=.10, tail_full=1.25, round=.6)},
+ 'thoro': {**RIDING, **dict(flank=.0, tall=1.66, legs=1.02, long=.99, deep=1.02, barrel=1.05, chest=1.04, rump=1.10, drop=11., arch=0., neck_long=.98, neck_thick=1., neck_wide=1.03, crest=0., head=.94, joint=1.02, shaft=1.01, hoof=1., withers=.004, round=.25, mane_long=.24)},
+ 'knab': {**RIDING, **dict(tall=1.64, barrel=1.18, mane_long=.24, mane_locks=200, fore_long=.20, tail_full=.8, tail_end=.36)},
+ 'vanner': {**DRAFT, **dict(tall=1.50, legs=.90, long=.94, barrel=1.42, chest=1.40, rump=1.42, joint=1.24, shaft=1.26, hoof=1.30, thigh=1.28, head=.98, mane_long=.92, mane_locks=320, fore_locks=100, fore_long=.60, tail_end=.03, tail_full=1.55, feather=1.25, feather_long=.36)},
+ 'marwari': {**RIDING, **dict(tall=1.58, legs=.99, barrel=1.08, chest=1.06, rump=1.08, drop=3., arch=6., neck_long=.98, neck_thick=1.04, neck_wide=1.06, head=.97, dish=-.010, ears=1.02, mane_long=.34)},
+ 'lipiz': {**BAROQUE, **dict(tall=1.56, legs=.92, barrel=1.30, neck_long=.90, dish=-.012, mane_long=.52)},
+ 'percheron': {**DRAFT, **dict(tall=1.73, mane_long=.50, head=.98)},
+ 'shire': {**DRAFT, **dict(tall=1.82, legs=1., dish=-.012, ears=1., feather=1.1, feather_long=.33)},
+ 'clyde': {**DRAFT, **dict(tall=1.78, legs=1.02, barrel=1.42, chest=1.42, rump=1.38, neck_long=.96, ears=1., feather=1.1, feather_long=.33)},
+}
