@@ -8,8 +8,8 @@
  * (tale-foal-wings), and does what is written in tale-foal-acts and tale-foal-flight. Step 4 is the game's own pegasus. */
 import {loadTaleBody,loadTaleGrown,dressTaleFoal,dressGrownFoal,paintWool} from './tale-foal-body.mjs?v=tale-akhal-1';
 import {foalJoint} from './tale-foal-rig.mjs?v=tale-akhal-1';
-import {createFoalFigure} from './tale-foal-figure.mjs?v=tale-akhal-1';
-import {createAct,ACTS,ACT_NAMES,LYING} from './tale-foal-acts.mjs?v=tale-akhal-1';
+import {createFoalFigure} from './tale-foal-figure.mjs?v=tale-akhal-2';
+import {createAct,ACTS,ACT_NAMES,LYING} from './tale-foal-acts.mjs?v=tale-akhal-2';
 import {createFoalFlight,createFoalSteering,turnTo} from './tale-foal-flight.mjs?v=tale-foal-1';
 import {createWallSense,wallRadius} from './tale-foal-walls.mjs?v=tale-foal-1';
 import {createTaleScarf,TALE_SCARVES} from './tale-foal-scarf.mjs?v=akhal-live-1';
