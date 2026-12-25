@@ -77,7 +77,7 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
  }
  function hand(){while(here.length&&unpacking<times.atOnce){unpacking++;worker.postMessage(here.shift());}}
  // Pictures that somebody else has unpacked already (ImageBitmap) only need the strips.
- const bitmaps=new Map(),bigBitmap=t=>state.strips&&isBitmap(t)&&t.image.width*t.image.height>=times.smallest&&!uploaded(t);
+ const bitmaps=new Map(),later=new Set(),bigBitmap=t=>state.strips&&isBitmap(t)&&t.image.width*t.image.height>=times.smallest&&!uploaded(t);
  function bitmap(t){
   if(!bitmaps.has(t)){const {version,image}=t;bitmaps.set(t,strips.fill(t,image,()=>t.version===version&&t.image===image&&image.width>0&&!uploaded(t)).then(()=>{bitmaps.delete(t);return t;}));}
   return bitmaps.get(t);
@@ -130,11 +130,14 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
     }
     if(!open)unseen.delete(x);
    }
+   // Asked for behind the loading picture by somebody who was not to be seen there (a horse on the pasture, say).
+   if(!covered&&later.size&&!out.size&&!strips?.state.left)for(const t of later){later.delete(t);if(t.version>0&&!uploaded(t)&&(!isPicture(t)||wanted(t))){own.soon(t);break;}}
    pump();
   },
   soon(texture){
-   if(bigBitmap(texture)&&!covered)return bitmap(texture);
-   if(!state.on||trusted!==true||covered||!isPicture(texture)||uploaded(texture)||!wanted(texture))return Promise.resolve(texture);
+   if(covered){later.add(texture);return Promise.resolve(texture);}
+   if(bigBitmap(texture))return bitmap(texture);
+   if(!state.on||trusted!==true||!isPicture(texture)||uploaded(texture)||!wanted(texture))return Promise.resolve(texture);
    known.add(texture);const i=waiting.indexOf(texture);if(i>=0)waiting.splice(i,1);
    return new Promise(kept=>{
     const late=setTimeout(()=>kept(texture),times.patience);
