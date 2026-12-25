@@ -1,5 +1,5 @@
 import {createWorldFenceRendering} from '../world-fence-render-batch.mjs?v=fixed-world-fences-1';
-import {installTowns,installLaneWalls} from '../town-dress-install.mjs?v=snow-light-1';
+import {installTowns,installLaneWalls} from '../town-dress-install.mjs?v=phone-memory-1';
 import {ranchProgress} from '../ranch-progress.mjs?v=ranch-progress-1';
 import {createCoyoteBootPlanning} from '../coyote-boot-planning.mjs?v=coyote-macroform-5-connected-landforms-1';
 import {wildTamingInteraction,saveWildTaming} from './wild-taming-rules.mjs?v=wild-bond-1';

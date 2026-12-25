@@ -1,5 +1,5 @@
-import {createEstateShelterDresser} from './estate-shelters.mjs?v=town-dress-1';
-import {createEstateGrandstandDresser} from './estate-grandstand.mjs?v=town-dress-1';
+import {createEstateShelterDresser} from './estate-shelters.mjs?v=phone-memory-1';
+import {createEstateGrandstandDresser} from './estate-grandstand.mjs?v=phone-memory-1';
 import {setTimberBoxUV,applyTimberGrain} from './timber-cladding.mjs?v=timber-cladding-1';
 import {recordSolidPart} from './solid-collisions.js?v=solid-world-1';
 import {installLimedTimberFinish} from './ranch-timber-joinery.mjs?v=ranch-timber-joinery-2';

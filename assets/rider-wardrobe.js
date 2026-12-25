@@ -28,7 +28,7 @@ import {showJacketFinish} from './rider-show-jacket-finish.js?v=outward-lapels70
 import {finishBreeches} from './rider-breeches-finish.js?v=character-polish-20261009';
 import {finishBreeches as finishShared99Breeches} from './rider-breeches99-finish.js?v=character-foundation99-20261021';
 import {fitPolo99SleeveEdge} from './rider-polo99-edge.js?v=character-foundation99-20261021';
-import {shortSleeveCut} from './rider-short-sleeve.js?v=character-polish-20261009';
+import {shortSleeveCut} from './rider-short-sleeve.js?v=phone-memory-1';
 import {finishArtistSkin} from './rider-skin-finish.js?v=character-redesign98-20261020';
 import {installSourceCoverage} from './rider-source-coverage.js?v=character-polish-20261009';
 

@@ -31,7 +31,7 @@ import {applyQuarterSurface,setQuarterPrimitiveUV} from '../quarter-surfaces.mjs
    world's quality budget. The four settlements are widely separated. */
 import {createReedBeds} from '../reed-beds.js?v=no-hitch-1';
 import {buildMarshDressing,installChimneySmoke} from '../marsh-dressing.js?v=marsh-dressing-1';
-import {buildWillowmereArt} from '../willowmere-art.js?v=willowmere-settlement-1';
+import {buildWillowmereArt} from '../willowmere-art.js?v=phone-memory-1';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {plantNaturalPines,plantScannedSaplings} from '../vegetation.js?v=ranch-life-snow-1';
 import {createFrostpineSaplingCohort} from '../hollowpeak-frostpine-saplings.mjs?v=hollowpeak-owned-ecology-1';
