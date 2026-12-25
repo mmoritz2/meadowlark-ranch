@@ -18,11 +18,15 @@ export const PROUD_KINDS=Object.freeze({
  black:{coat:'black',plain:true,colors:['#26262e','#101015']},sport:{coat:'black',plain:true,tint:[2.3,2.3,2.55],colors:['#2a2a30','#14141a']},
  aether:{coat:'white',colors:['#1a1a2e','#b79dff']},kilnfriesian:{coat:'white',colors:['#3a1410','#ff8a3a']},emberfriesian:{coat:'white',colors:['#1a1412','#ff7a2a']},
  pegasus:{coat:'white',plain:true,colors:['#f2f5fb','#dfe7f4']},aurora:{coat:'white',colors:['#143038','#7df0c4']},phoenix:{coat:'white',colors:['#3a1208','#ff9a4a']},
- ashwing:{coat:'white',colors:['#1c1030','#a070ff']},alicorn:{coat:'white',plain:true,colors:['#f8f4ff','#e0c8ff']},
+ ashwing:{coat:'white',colors:['#1c1030','#a070ff']},shadowmare:{coat:'white',colors:['#241830','#a07ce0']},dryadwalker:{coat:'white',colors:['#2f6a1a','#d8ff7a']},alicorn:{coat:'white',plain:true,colors:['#f8f4ff','#e0c8ff']},
 });
 export const AKHAL_BODY_KEYS=Object.freeze([...lean.AKHAL_BODY_KEYS,...Object.keys(PROUD_KINDS)]);
 /** Does this row of the catalogue stand on the new body? A breed that borrows another's shape does as that one. */
 export const wearsAkhal=(key,row)=>AKHAL_BODY_KEYS.includes(key)||AKHAL_BREEDS_ON&&!!row?.nativeRoster&&row.nativeKind==='horse'&&!!breedShapeOf(key,row);
+
+/** The three free horses of the shop are a Sporthorse, a Quarter Horse and a white Lipizzaner by shape and coat. */
+export const FREE_HORSES=Object.freeze({'bay-sporthorse-native':'bay-sporthorse','bay-western':'bay','white-western':'lipiz'});
+export function freeHorses(breeds){for(const [key,shape]of Object.entries(FREE_HORSES)){const own=breeds[key],row=breeds[shape]?.breedShape&&breeds[shape].insteadOf;if(own&&row)breeds[key]=akhalProfile(key,{...row,id:key,name:own.name,label:own.label,coat:own.coat||row.coat,description:own.description,foundation:shape,sameCoat:true});}}
 
 /** Measures of the broader horse, in metres of the horse in the game. */
 const FIT={...lean.AKHAL_FIT,withersM:1.60,withersZ:.47,seatZ:.125,seatOver:.090,treadOut:.090};
@@ -46,7 +50,7 @@ const FINISH={
 function breedProfile(key,row){
  const shape=breedShapeOf(key,row),kind={...BREED_KINDS[shape],shape,colors:[row.nativeRosterColors?.body||BREED_KINDS[shape].colors[0],row.nativeRosterColors?.mane||BREED_KINDS[shape].colors[1]]},tall=row.withersM||1.6;
  // A row that only borrows the shape has colours of its own: his coat is dyed.
- if(shape!==key)kind.plain=false;
+ if(shape!==key&&!row.sameCoat)kind.plain=false;
  return {...lean.akhalProfile(key,row),file:PROUD_FILE,sha256:PROUD_BUILD,breedShape:shape,coat:row.coat,description:row.description,withersM:tall,artWithersM:1.60,akhalFit:{...FIT,withersM:tall,treadDrop:Math.min(.625,.10+.42*tall)},
   akhalCoat:FINISH.breed.coat,proud:kind,riderEye:[-.02,tall+.72],akhalLidsMore:9,akhalWings:{born:false,tone:null},nativeRosterAppearance:row.nativeRosterAppearance,nativeRosterColors:{body:kind.colors[0],mane:kind.colors[1]},
   tackFit:{crown:1.12,browDrop:.03,browLift:.014,fender:.010,leatherIn:.055,headBones:'head|jaw|lip|muzzle|cheek|brow|lid|chin'},insteadOf:row};

@@ -131,7 +131,7 @@ export function dressAkhalBody({THREE,inst,places=[]}){
  // The bridge between horse and rider, asked for by native-rider.js.
  inst.ownRider={modes:options=>createAkhalTackModes(options),bridge:options=>createAkhalRiderBridge(options)};
  watchDistance(THREE,inst);
- inst.animations=createAkhalMotion({THREE,bones:inst.skin.skeleton.bones,soles:inst.profile.akhalSoles,lidsMore:inst.profile.akhalLidsMore});
+ inst.animations=createAkhalMotion({THREE,bones:inst.skin.skeleton.bones,root:inst.scene,soles:inst.profile.akhalSoles,lidsMore:inst.profile.akhalLidsMore});
  const F=inst.profile.akhalFit||AKHAL_FIT,W=inst.profile.akhalWings;
  inst.akhalWings=createAkhalWings({THREE,inst,at:F.withersZ-F.seatZ+.02,tone:W?.tone||null,born:!!W?.born,places});
  // The ridden horse is a copy of this record (Object.assign in ranch3d.html): whoever asks is told, and a horse without
