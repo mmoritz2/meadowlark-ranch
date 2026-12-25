@@ -29,7 +29,7 @@ import {applyQuarterSurface,setQuarterPrimitiveUV} from '../quarter-surfaces.mjs
    left moving is updated by small local handlers: smoke, mill wheel, windmill fan, bell, mist,
    herons and weather vane. Smoke and wildlife use distance limits; vegetation follows the
    world's quality budget. The four settlements are widely separated. */
-import {createReedBeds} from '../reed-beds.js?v=pasture-ribbons-1';
+import {createReedBeds} from '../reed-beds.js?v=no-hitch-1';
 import {buildMarshDressing,installChimneySmoke} from '../marsh-dressing.js?v=marsh-dressing-1';
 import {buildWillowmereArt} from '../willowmere-art.js?v=willowmere-settlement-1';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';

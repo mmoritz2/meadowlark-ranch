@@ -2,6 +2,7 @@
    Meshes, textures and motion come from the Microsoft Rocketbox Avatar Library (MIT); see
    models/residents/ATTRIBUTION.md. One person is one draw call and one texture pair. Four detail
    levels live in a single index buffer, so walking away from somebody only moves a draw range. */
+import {beforeDrawn} from './pictures-ahead.mjs?v=no-hitch-1';
 import {RESIDENT_CAST,castFor} from './resident-cast.js?v=residents-4';
 import {createResidentProps} from './resident-props.js?v=residents-4';
 import {enableOpaqueFoliageCoverage,patchFoliageCoverage} from './tree-impostors.js?v=canopy-lighting-1';
@@ -51,7 +52,7 @@ export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1
  /* Texture pairs are shared while anybody wears them and leave the GPU with the last wearer. */
  function borrow(file,colour){
   let item=textures.get(file);
-  if(!item){item={users:0,texture:null};item.ready=picture(file,textureScale()).then(t=>{t.flipY=false;t.colorSpace=colour?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=colour?4:2;t.needsUpdate=true;item.texture=t;if(!item.users){t.dispose();textures.delete(file);}return t;});item.ready.catch(()=>textures.delete(file));textures.set(file,item);}
+  if(!item){item={users:0,texture:null};item.ready=picture(file,textureScale()).then(t=>{t.flipY=false;t.colorSpace=colour?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=colour?4:2;t.needsUpdate=true;return beforeDrawn(t);}).then(t=>{item.texture=t;if(!item.users){t.dispose();textures.delete(file);}return t;});item.ready.catch(()=>textures.delete(file));textures.set(file,item);}
   item.users++;return {ready:item.ready,release(){if(--item.users===0&&item.texture){item.texture.dispose();textures.delete(file);}}};
  }
  const avatar=(slug,body)=>once(avatars,slug,async()=>{

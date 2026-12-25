@@ -25092,10 +25092,15 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 				// create new entry
 
+				// Meadowlark: a picture that was filled in strips brings its texture along (picture-strips.mjs).
+				const filled = source.filled || null;
+				if ( filled !== null ) source.filled = null;
+
 				webglTextures[ textureCacheKey ] = {
-					texture: _gl.createTexture(),
+					texture: filled || _gl.createTexture(),
 					usedTimes: 0
 				};
+				textureProperties.__filled = filled !== null;
 
 				info.memory.textures ++;
 
@@ -25519,7 +25524,7 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 					texture.generateMipmaps = false;
 
-				} else {
+				} else if ( textureProperties.__filled !== true ) {
 
 					if ( useTexStorage ) {
 
@@ -25541,12 +25546,13 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 			}
 
-			if ( textureNeedsGenerateMipmaps( texture, supportsMips ) ) {
+			if ( textureNeedsGenerateMipmaps( texture, supportsMips ) && textureProperties.__filled !== true ) {
 
 				generateMipmap( textureType );
 
 			}
 
+			textureProperties.__filled = false;
 			sourceProperties.__version = source.version;
 
 			if ( texture.onUpdate ) texture.onUpdate( texture );
