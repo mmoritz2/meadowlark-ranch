@@ -59,9 +59,9 @@ function hairOf({THREE,key,out,kind,own,want,magic,born}){
  let hair=null;
  if(!maneDyed&&(paint||key==='alicorn'&&!out.dye)&&(MANES[key]&&(out.ember||key==='alicorn')))hair={...MANES[key],pale:true};
  else if(paint){const [root,tip,glow]=paint.hair,m=rgb(maneDyed?want.mane:hex(magic.mane)||own.mane);hair={root:times(m,.20+.62*root),tip:times(m,1.02*tip),glow:maneDyed?0:glow,pale:true};}
- else{if(kind.breed&&!maneDyed&&kind.plain)return {root:[...kind.hair],tip:kind.tip?[...kind.tip]:null,glow:0,pale:!!kind.tip,...(kind.feather&&!out.dye?{feather:kind.feather}:{}),...(want.tail?{tail:natural(THREE,want.tail).root}:{})};
+ else{if(kind.breed&&!maneDyed&&kind.plain)return {root:[...kind.hair],tip:kind.tip?[...kind.tip]:null,glow:0,pale:!!kind.tip,...(out.grown?{feather:out.leg}:kind.feather&&!out.dye&&out.paint!=='black'?{feather:[...kind.feather]}:{}),...(want.tail?{tail:natural(THREE,want.tail).root}:{})};
  const kept=!maneDyed||kind.coat==='white'&&!!pearlShade(THREE,{finish:{tone:true}},want.mane,own.mane);hair=kept&&kind.plain?{own:kind.coat}:natural(THREE,want.mane||own.mane,born&&!paint&&(out.grown||out.paint.startsWith('breed:')));}
- if(paint)hair.leg=out.ember?[.024,.021,.022]:LEGS[out.theme]||null;else if(out.grown)hair.feather=out.leg;else if(out.points>.3)hair.leg=times(rgb(out.pointColor),.9);else if(out.dye&&!hair.own)hair.leg=times(rgb(out.dye),.42);
+ if(paint)hair.leg=out.ember?[.024,.021,.022]:LEGS[out.theme]||null;else if(out.grown)hair.feather=out.leg;else if(kind.feather&&!out.dye&&out.paint==='breed:'+kind.shape)hair.feather=[...kind.feather];else if(out.points>.3)hair.leg=times(rgb(out.pointColor),.9);else if(out.dye&&!hair.own)hair.leg=times(rgb(out.dye),.42);
  if(want.tail)hair.tail=natural(THREE,want.tail).root;return hair;
 }
 function natural(THREE,v,grown=false){
