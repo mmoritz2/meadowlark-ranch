@@ -499,17 +499,17 @@ body.touch #stickZone{display:block}
  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 </style>
-<link rel="preload" as="image" href="assets/ranch-intro.webp">
-<link rel="stylesheet" href="assets/ranch-intro.css?v=welcome-1">
+<link rel="preload" as="image" href="assets/arrival/1.webp" fetchpriority="high">
+<link rel="stylesheet" href="assets/ranch-intro.css?v=arrival-2">
 </head>
 <body>
 <section id="load" aria-label="Welcome to Meadowlark Ranch" aria-busy="true">
- <div class="intro-landscape" aria-hidden="true"></div>
+ <div class="intro-landscape" aria-hidden="true"><img src="assets/arrival/1.webp" alt="" fetchpriority="high"><img src="assets/arrival/2.webp" alt="" fetchpriority="low" decoding="async"><img src="assets/arrival/3.webp" alt="" fetchpriority="low" decoding="async"><img src="assets/arrival/4.webp" alt="" fetchpriority="low" decoding="async"><img src="assets/arrival/5.webp" alt="" fetchpriority="low" decoding="async"><img src="assets/arrival/6.webp" alt="" fetchpriority="low" decoding="async"></div>
  <div class="intro-top"><span class="intro-monogram" aria-hidden="true">M<span>R</span></span><span>KESTREL BASIN <i>AN OPEN WORLD</i></span></div>
  <div class="intro-content">
   <p class="intro-eyebrow"><span></span> A LITTLE WILD. ALL YOURS.</p>
   <h1>Meadowlark<span>R A N C H</span></h1>
-  <p class="intro-story">Find your horse.<br>Make your home.<br>Ride beyond the familiar.</p>
+  <p class="intro-story">Find your horse. <br>Make your home. <br>Ride beyond the familiar.</p>
   <div class="intro-loading">
    <div class="intro-status"><span id="loadTitle">Saddling up</span><span class="intro-pulse" aria-hidden="true"><i></i><i></i><i></i></span></div>
    <div id="loadbar" role="progressbar" aria-label="Loading your ranch"><i></i></div>
@@ -517,9 +517,9 @@ body.touch #stickZone{display:block}
    <div id="loadHelp" hidden></div><button id="loadRetry" hidden>Retry loading <span aria-hidden="true">↗</span></button>
   </div>
  </div>
- <div class="intro-bottom"><span>YOUR STORY STARTS IN THE SADDLE</span><span class="intro-location"><i></i> The home pasture · Kestrel Basin</span></div>
+ <div class="intro-bottom"><span>YOUR STORY STARTS IN THE SADDLE</span><span class="intro-location" aria-hidden="true"><span><b>An Akhal-Teke in the evening sun</b><b>A Cinderhorn Dragon above Chalk Mare Hill</b><b>A gallop through the lupins</b><b>A Pegasus over the river</b><b>A Rimefell Dragon and the red rocks</b><b>A Friesian at dusk</b></span></span></div>
 </section>
-<script src="assets/game-loading.js?v=safe-chat-8"></script>
+<script src="assets/game-loading.js?v=arrival-2"></script>
 <div id="hud">
  <div id="wallet" class="glass">
   <span class="w" title="Coins"><i>🪙</i><b id="coinEl">0</b></span>
@@ -621,11 +621,8 @@ body.touch #stickZone{display:block}
      goes online — see loadMQTT() in the module. Loading it up front would put it on the
      critical path of every single-player launch, which is most of them. -->
 
-<!-- the rider (assets/rider-model.js): her body, hair, clips, and the Stable outfit's file for her riding boots -->
-<link rel="preload" href="assets/models/rider/rain-f.glb?v=rain-character110-20261023" as="fetch" crossorigin="anonymous">
-<link rel="preload" href="assets/models/rider/rider-hair.glb" as="fetch" crossorigin="anonymous">
-<link rel="preload" href="assets/models/rider/rider-anims.glb" as="fetch" crossorigin="anonymous">
-<link rel="preload" href="assets/models/rider/outfit-peasant-f.glb" as="fetch" crossorigin="anonymous">
+<!-- The world cannot be built before the waterfalls have their foam: that picture comes first. The rider and all else follow (assets/early-files.mjs). -->
+<link rel="preload" as="image" href="assets/textures/waterfall/cascade-foam-v1.webp" crossorigin="anonymous" fetchpriority="high">
 <script type="importmap">
 {
  "imports": {
@@ -662,7 +659,7 @@ body.touch #stickZone{display:block}
   "./assets/features/world.js": "./assets/features/world.js?v=leather-plate-1-open-road-2-repairs-2",
   "./assets/features/course-engine.js?v=programme-club-regroup-1": "./assets/features/course-engine.js?v=speed-pad-1-wings-in-view-2-dragon-horse-8-spin-along-2-repairs-6-hint-1-hill-1-film-1-akhal-1",
   "./assets/features/course-guide.js?v=riding-foundation-1-formal-approach-resume-1-loon-lake-4": "./assets/features/course-guide.js?v=larkgate-1-dragon-horse-8-her-size-1",
-  "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-1": "./assets/features/world-atmosphere.js?v=sun-and-air-6",
+  "./assets/features/world-atmosphere.js?v=moonlit-riding-1-estate-arrival-2": "./assets/features/world-atmosphere.js?v=sun-and-air-6",
   "./assets/features/look-grade.js?v=b20261001b": "./assets/features/look-grade.js?v=natural-print-3",
   "./assets/features/bond-personality-emotes.js?v=physical-ride-1": "./assets/features/bond-personality-emotes.js?v=repairs-4-lamp-places-1",
   "./assets/pet-gryphling.js?v=creatures-1": "./assets/pet-gryphling.js?v=tale-akhal-1",
@@ -764,7 +761,7 @@ body.touch #stickZone{display:block}
   "./assets/keep-climbing-vines.mjs?v=keep-climbing-vines-1": "./assets/keep-climbing-vines.mjs?v=start-work-1",
   "./assets/route-clearance.mjs?v=swept-river-road-1": "./assets/route-clearance.mjs?v=start-work-1",
   "./assets/world-photoscans.js?v=larkgate-1": "./assets/world-photoscans.js?v=start-join-2",
-  "./assets/ranch-world-details.js?v=horse-arrival-1": "./assets/ranch-world-details.js?v=start-work-1",
+  "./assets/ranch-world-details.js?v=horse-arrival-2": "./assets/ranch-world-details.js?v=start-work-1",
   "./assets/vendor/three/build/three.module.js?v=still-parts-1": "./assets/vendor/three/build/three.module.js?v=start-join-1",
   "./assets/program-warmup.mjs?v=program-warmup-1": "./assets/program-warmup.mjs?v=start-join-1",
   "./assets/terrain-realism.js?v=natural-ground-6": "./assets/terrain-realism.js?v=start-work-1",
@@ -880,7 +877,7 @@ import {createWorldAmbient} from './assets/world-ambient.js?v=clock-ambient-1';
 import {createRainStreaks} from './assets/rain-streaks.js?v=soft-rain-1';
 import {createProgramWarmup} from './assets/program-warmup.mjs?v=start-join-3';
 import {createQuietStart} from './assets/quiet-start.mjs?v=quiet-start-1';
-import {askEarly} from './assets/early-files.mjs?v=early-files-1';
+import {askEarly,fetchAhead,pageAsks} from './assets/early-files.mjs?v=early-files-2';
 import {createPicturesAhead} from './assets/pictures-ahead.mjs?v=pictures-ahead-2';
 import {createLampLight} from './assets/lamp-light.mjs?v=lamp-light-1';
 import {butterflyWing,troutBody} from './assets/small-life.mjs?v=creatures-1';
@@ -926,6 +923,7 @@ import {createRanchKeeper} from './assets/ranch-keeper.mjs?v=safe-chat-5';
 import {installAskFirst,waitFor} from './assets/ask-first.mjs?v=safe-chat-3';
 import {phraseText} from './assets/phrases.mjs?v=safe-chat-2';
 import {sharedHerdRiders,sharedHerdPressure,validateSharedHerdSnapshot} from './assets/shared-herd-physics.mjs?v=shared-herd-2';
+fetchAhead();   // a first visit: the big files come while the world is being built
 const HORSE_ARRIVAL=createHorseArrival();
 window.__gameModuleRan=true;   // the imports all resolved: the engine is here (the load watchdog below reads this)
 await refreshAccount(); // Verify account VIP before daily rewards; static and offline play still work.
@@ -2931,7 +2929,7 @@ installEstateOutbuildings({THREE,architecture:ranchArchitecture});
 installEstateOpenStalls({THREE,architecture:ranchArchitecture});
 const ranchBuilderArt=createRanchBuilderArt({THREE,GLTFLoader,architecture:ranchArchitecture,deferModels:true,
  anisotropy:renderer.capabilities.getMaxAnisotropy(),getRanchName:()=>freshSave()?.ranchName||'Meadowlark Ranch'});
-const waterfallFlowTexture=await loadCascadeFoamTexture({THREE,url:new URL('./assets/textures/waterfall/cascade-foam-v1.png',import.meta.url)});
+const waterfallFlowTexture=await loadCascadeFoamTexture({THREE,url:new URL('./assets/textures/waterfall/cascade-foam-v1.webp',import.meta.url)});
 const waterfallArt=createWaterfallArt({THREE,flowTexture:waterfallFlowTexture});
 const sceneryArt=createSceneryArt({THREE,materials:ranchBuilderArt.materials,groundH,groundSurfaces});
 const arrivalArt=createArrivalArt({THREE,anisotropy:renderer.capabilities.getMaxAnisotropy()});
@@ -15556,7 +15554,7 @@ G.world.daylightSkyReady=G.world.hollowpeakRuntimeReady.then(async runtime=>{
  await Promise.allSettled([G.photoscans?.ready,G.worldDetails?.ready,G.undergrowth?.ready,G.quartersPkg?.saplingsReady,G.world.ranchArrivalLandscapeReady]);
  return skyPicture;
 });
-askEarly();
+askEarly();pageAsks();
 installGroundStoneRenderView(G);
 const MERGE_STATS=mergeStatics();
 // Render-only batches and cached shadows for everything that stands still.

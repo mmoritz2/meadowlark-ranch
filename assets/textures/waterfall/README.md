@@ -9,3 +9,5 @@ The [generation prompt](generation-prompt.txt) describes fine natural foam and t
 - Estimated RGBA8 GPU storage including mipmaps: 8,386,752 bytes
 - One shared texture, two fragment lookups; no extra falling-water draw
 - Missing or failed texture uses the original procedural flow shader.
+
+The game loads `cascade-foam-v1.webp`: the same picture, 1,731,654 bytes, `cwebp -exact -near_lossless 60 -z 9` (no value differs by more than 2 of 255). The world cannot be built before it is there, so the page asks for it first.

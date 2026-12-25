@@ -4,6 +4,10 @@
  const get=id=>document.getElementById(id);
  let failed=false,finished=false,broken=false,seen=0,still=0,sign='',last=performance.now();
  const retry=get('loadRetry'),help=get('loadHelp');
+ // How long the last start took here: the bar takes the same time (ranch-intro.css). Only a start that was watched counts.
+ const began=performance.now();let watched=document.visibilityState==='visible';
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')watched=false;});
+ try{const ms=+localStorage.getItem('meadowlarkStartTook');if(ms>=6000&&ms<=120000)get('load').style.setProperty('--start-takes',ms/1000+'s');}catch{}
  if(retry)retry.onclick=()=>location.reload();
  /* Left before the end, by "Retry loading" or by closing the page. Only a real error counts against a ranch that was just
     loaded (assets/ranch-keeper.mjs): a slow connection does not. */
@@ -17,7 +21,7 @@
  window.GameLoading={
   stage(label){if(failed||finished)return;const text=get('loadpct');if(text)text.textContent=label;},
   fail(message){if(finished)return;failed=true;get('load')?.classList.add('load-failed');const title=get('loadTitle');if(title)title.textContent='Let’s try that again';const text=get('loadpct');if(text)text.textContent=message;offerRetry('Your saved ranch is safe. Check your connection, then retry.');},
-  ready(){if(failed)return;finished=true;if(retry)retry.hidden=true;if(help){help.hidden=true;help.textContent='';}get('load')?.classList.add('load-ready');const text=get('loadpct');if(text)text.textContent='Your horse is ready';},
+  ready(){if(failed)return;finished=true;if(watched)try{localStorage.setItem('meadowlarkStartTook',Math.round(performance.now()-began));}catch{}if(retry)retry.hidden=true;if(help){help.hidden=true;help.textContent='';}get('load')?.classList.add('load-ready');const text=get('loadpct');if(text)text.textContent='Your horse is ready';},
  };
  function tick(){
   if(finished||failed||window.__gameModuleBlocked||!get('load'))return;

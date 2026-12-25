@@ -34,6 +34,6 @@ it before a release. The gate `runtimeAssetRightsCleared` stays false until then
   if the real one fails (`?oldrider`). Leave them all out of the app.
 - European Dragon: the page (uploader Regina Cachoa) says CC BY 4.0, the file itself names Nonexistent 101 as its author, also with CC BY 4.0.
   Ask the uploader before a release whether both are the same maker.
-- `assets/textures/waterfall/cascade-foam-v1.png`, made with an image tool: check that tool's terms.
-- `assets/ranch-intro.webp`: where it was made is not written down.
+- `assets/textures/waterfall/cascade-foam-v1.png` and `.webp` (the same picture, smaller), made with an image tool: check that tool's terms.
+- `assets/arrival/1.webp` to `6.webp` (loading screen): photographs of our own running game, taken 24 December 2026. No dragon or horse with a non-commercial licence is in them.
 - `assets/models/rider/connected/boots-*.json`: the shaft is ours, where the foot came from is not written down.

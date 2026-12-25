@@ -23,3 +23,45 @@ export async function askEarly({files=EARLY_FILES,get=globalThis.fetch,kept=!!gl
  await Promise.all(files.map(async f=>{try{const r=await get(f,{priority:'low'});if(r.ok){await r.arrayBuffer();n++;}}catch{}}));
  return n;
 }
+
+// Building the world keeps the page busy for seconds, and nothing could be asked for in that time: the line stood
+// still. So on a first visit a worker, which is not kept busy, fetches the files the start needs next, in the order in
+// which they will be needed. The page then finds them in the browser's cache, or joins the fetch that is under way.
+const M='./assets/models/',T='./assets/textures/',W=M+'world/realism/',P=M+'rider/',each=(before,names,after='')=>names.split(' ').map(n=>before+n+after);
+export const AHEAD_VIEWS=W+'tree-impostors.json?v=pine-photo-island-1-island-matched-normal-1';
+export const AHEAD_FILES=[
+ // she and her horse
+ ...each(P,'rider-f rider-hair rider-anims stylized-f-head portrait99-f connected/body-f','.glb?v=character-polish-20261009'),
+ P+'rain-f.glb?v=rain-character110-20261023',M+'akhal/akhal-proud.glb?build=7',M+'akhal/motion.bin?build=4',M+'akhal/breeds/bay-sporthorse.bin?build=1',
+ ...each(P+'connected/','cloth-f mask-f','.json?v=character-polish-20261009'),P+'connected/pants-f.json?v=breeches75-20261010',P+'connected/cotton76-f.json?v=cotton-twin79d-20261012',...each(P+'connected/','garment99-f breeches99-f','.json?v=garment99-20261021'),
+ // the ground
+ ...each(T+'ground/','ground_albedo ground_relief','.webp'),...each(T+'pasture/','grass_diff grass_nor_gl grass_arm','.webp'),T+'dry-ground/sandy_gravel_02_diff_1k.jpg',T+'dry-ground/sandy_gravel_02_surface.png',
+ ...each(T+'pastoral/','arena_albedo arena_normal bridleway_albedo bridleway_normal','.jpg'),
+ ...each(T,'canyon/cliff_side_diff canyon/cliff_side_nor_gl falls/marble_cliff_02_diff falls/marble_cliff_02_nor_gl village-paving/patterned_cobblestone_diff village-paving/patterned_cobblestone_nor_gl scanned/pine_sapling_small_bark_diff scanned/pine_sapling_small_bark_nor_gl','.webp'),
+ ...each(T+'realism/','siding_albedo.jpg siding_normal.jpg foliage_branch_rgba.png foliage_needle_rgba.png'),
+ ...EARLY_FILES,
+ // the trees and stones, the sky
+ ...each(W,'tree_small_02 pine_tree_01 island_tree_01 fir_sapling_medium jacaranda_tree','.glb'),W+'upright_broadleaf_01.glb?v=full-crown-2',T+'sky/kloofendal48d_2k.hdr',
+ ...each(W,'pine_sapling_small rock_moss_set_01 dead_tree_trunk_02 rock_face_02 namaqualand_cliff_02','.glb'),...each(M+'world/undergrowth/','fern_02 shrub_03','.glb'),M+'world/builder/wild_rooibos_bush.glb',M+'oasis/next_spring_palm.glb',
+];
+function runner(){
+ const queue=[],AT_ONCE=6;let busy=0,stopped=false;
+ const next=()=>{while(!stopped&&busy<AT_ONCE&&queue.length){const f=queue.shift();busy++;take(f).catch(()=>{}).then(()=>{busy--;next();if(!busy&&!queue.length)close();});}if(stopped&&!busy)close();};
+ // Read and let go at once: the bytes shall lie in the browser's cache, not in memory.
+ async function take(f){const r=await fetch(f,{priority:'low'});if(!r.ok||!r.body)return;const b=r.body.getReader();while(!(await b.read()).done);}
+ onmessage=async e=>{
+  if(e.data.stop){stopped=true;next();return;}
+  queue.push(...e.data.files);next();
+  try{const base=e.data.views,list=await(await fetch(base)).json();for(const t of list.trees)for(const v of [t.views,t.normals])queue.push(new URL(v.file+'?v='+v.sha256,base).href);next();}catch{}
+ };
+}
+let ahead=null;
+export function fetchAhead({files=AHEAD_FILES,views=AHEAD_VIEWS,kept=!!globalThis.navigator?.serviceWorker?.controller,base=globalThis.location?.href,make=null}={}){
+ if(ahead||kept||!/^https?:/.test(base||''))return false;
+ try{
+  if(make)ahead=make();else{const url=URL.createObjectURL(new Blob(['('+runner+')()'],{type:'text/javascript'}));ahead=new Worker(url);URL.revokeObjectURL(url);}
+  ahead.onerror=()=>{};ahead.postMessage({files:files.map(f=>new URL(f,base).href),views:new URL(views,base).href});return true;
+ }catch{ahead=null;return false;}
+}
+// Chrome joins two requests for one file, Safari fetches it twice: there the worker begins nothing new once the page asks for itself.
+export function pageAsks({agent=globalThis.navigator?.userAgent||''}={}){if(ahead&&!/Chrom(e|ium)\//.test(agent))ahead.postMessage({stop:true});}
