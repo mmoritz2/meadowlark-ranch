@@ -1,8 +1,8 @@
 {
  "note": "made by tools/make-start-pack.mjs from ranch3d.html and the files below; make it again before every ship",
- "id": "635a72be85a701c6",
+ "id": "d3e9ee832663dd12",
  "files": [
-  "635a72be85a701c6.js",
+  "d3e9ee832663dd12.js",
   "part-26TLYRIN.js",
   "part-3NVMITL6.js",
   "part-3XBTAZRE.js",
@@ -16,7 +16,6 @@
   "part-BYOKDCV4.js",
   "part-C76K5UON.js",
   "part-CD2S2USC.js",
-  "part-CGEQ62O4.js",
   "part-DXZSSFQN.js",
   "part-FK3QPC4D.js",
   "part-FPMQXYYB.js",
@@ -37,6 +36,7 @@
   "part-LLEUEKNS.js",
   "part-MOKUESBU.js",
   "part-MYI2Q2IF.js",
+  "part-NFDM6PYP.js",
   "part-NK4MK6BS.js",
   "part-O4TO6PLJ.js",
   "part-P2CKUBLZ.js",
@@ -217,7 +217,7 @@
   "assets/features/hoof-prints.js": "65b20c99398e9248",
   "assets/features/horse-roster.js": "459179959cd0879e",
   "assets/features/horse-stand.mjs": "845b29f4237f28a3",
-  "assets/features/index.js": "d621e860c94923fa",
+  "assets/features/index.js": "c4d8387a72813c91",
   "assets/features/jump-training-rules.mjs": "c5741b964239d1cc",
   "assets/features/jump-training.js": "2ace2b2917d78baa",
   "assets/features/level-gifts.js": "9b26288f9fb82a7b",
@@ -288,7 +288,7 @@
   "assets/features/world-vistas.js": "7a583a223ba9467b",
   "assets/features/world-water.js": "27cde3a947487d7d",
   "assets/features/world.js": "fb20994fffe06642",
-  "assets/features/wreath-road.js": "016fd8279d9ba5e0",
+  "assets/features/wreath-road.js": "5dbaa22f83824cf4",
   "assets/ferry-bank-approach.mjs": "0247115e97c8d1f1",
   "assets/ferry-landing-reservation.mjs": "5eb7bbfbff0781c2",
   "assets/field-sward-bands.mjs": "4659ce2f86ec9be3",
@@ -762,7 +762,7 @@
   "assets/wreath-road/snow.js": "e2b9e0fff6cdf557",
   "assets/wreath-road/ui.js": "3fc2ea78db1ee81b",
   "assets/wreath-road/valley.js": "c7584d99e16e2c2d",
-  "assets/wreath-road/winter.js": "1d1e7c86879ac8c9",
+  "assets/wreath-road/winter.js": "40c31c2a4fccb1ca",
   "assets/wreath-road/words.mjs": "e9f43f0be2013899",
   "assets/young-outer-woodland.mjs": "2dee2b0bbba5753e"
  }
