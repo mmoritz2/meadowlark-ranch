@@ -43,6 +43,10 @@ export const BREED_KINDS=Object.freeze({
  dales:kind(['#292d32','#13171c'],black,{tall:1.44}),
  belgian:kind(['#ba753d','#f3dfb2'],[.62,.545,.415],{tall:1.75,tip:[.72,.66,.54]}),
 });
+/** The young ones: light foals of riding horses and winged horses, sturdy ones of ponies and heavy horses. A foal has a shape of its own
+ * (tools/akhal/breeds.py, FOAL) and the coat of his breed. His body is as tall as his breed's: whoever sets him down makes him smaller. */
+const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian']);
+export const foalShapeOf=shape=>STURDY.has(shape)?'foal-sturdy':'foal';
 /** Which of these bodies a row of the catalogue stands on: its own breed, or the one it borrows. */
 export const breedShapeOf=(key,row)=>BREED_KINDS[key]?key:BREED_KINDS[row?.foundation]?row.foundation:null;
 const at=(name,ending)=>{const u=new URL(`./models/akhal/breeds/${name}.${ending}`,import.meta.url);u.searchParams.set('build',BREEDS_BUILD);return u.href;};

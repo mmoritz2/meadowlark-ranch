@@ -10,7 +10,7 @@ import {dressHair,hairLevels} from './akhal-hair.js?v=akhal-hair-3';
 import {bakeAkhalFar} from './akhal-far.js?v=far-1';
 import {proudLook,markedCoat} from './akhal-looks.js?v=breeds-20261225b';
 import {AKHAL_BREEDS_ON} from './akhal-switch.js?v=breeds-20261224';
-import {BREED_KINDS,breedShapeOf,breedCoatFile,readBreed,wearBreed} from './akhal-breeds.js?v=breeds-1';
+import {BREED_KINDS,foalShapeOf,breedShapeOf,breedCoatFile,readBreed,wearBreed} from './akhal-breeds.js?v=breeds-1';
 
 export const PROUD_FILE='./models/akhal/akhal-proud.glb',PROUD_BUILD='7';
 /** The proud breeds. `coat`: the picture under everything he wears; `plain`: that picture is his own coat, not only the ground for a
@@ -62,6 +62,10 @@ export function akhalProfile(key,row={}){
   nativeRosterAppearance:row.nativeRosterAppearance,nativeRosterColors:row.nativeRosterColors||{body:kind.colors[0],mane:kind.colors[1]},
   tackFit:{crown:1.16,browDrop:.03,browLift:.014,fender:.010,leatherIn:.055,headBones:'head|jaw|lip|muzzle|cheek|brow|lid|chin'},insteadOf:row};
 }
+/** The foal of a horse on this body: `own` is the profile of the grown one. What he wears is what his breed wears (`proud.key`). */
+export function foalProfile(id,own){
+ return {...own,id,foal:true,breedShape:foalShapeOf(own.breedShape),artWithersM:1.60,akhalLidsMore:6,proud:{...own.proud,key:own.id,short:true}};
+}
 /** Joints that horns, dragon crests and cinders are hung on: name, bone, height and place on the standing horse in metres of the game. */
 /** Height at the withers of the file of the proud horse, in its own metres. */
 const PROUD_WITHERS=1.558;
@@ -87,7 +91,7 @@ export async function loadAkhalBody({THREE,loader,spec,clone,construct=fn=>fn()}
   const out=lean.prepareAkhalBody({THREE,gltf,spec:own});
   let hair=null;out.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='ProudHair')hair=o;});const g=hair.geometry;g.userData.nativeLookHair=true;const flat=!!spec.proud.short;g.userData.akShort=flat;g.userData.nativeReinOverMane=flat?.02:.06;   // the empty saddle's rein and the headstall go under the mane (tack-long-mane.mjs)
   hairLevels(THREE,hair);return {gltf:out,own};})).catch(e=>{bodies.delete(id);throw e;}));
- const [{gltf,own}]=await Promise.all([bodies.get(id),paintNow(THREE,shape&&spec.proud.plain?'breed:'+shape:spec.proud.coat)]);
+ const [{gltf,own}]=await Promise.all([bodies.get(id),paintNow(THREE,spec.proud.breed&&spec.proud.plain?'breed:'+spec.proud.shape:spec.proud.coat)]);
  for(const k of MEASURED)spec[k]=own[k];return {...gltf,scene:clone(gltf.scene)};
 }
 /** The colours of the hair as akhal-looks.js names them, as a finish for akhal-hair.js. */
@@ -103,6 +107,8 @@ function finishCoat(THREE,inst,name){
  const f=FINISH[finishOf(name,inst.profile.proud.finish)].coat,m=inst.baseMat,u=inst.horseCoat.uniforms;m.map=painted.get(name==='dark'?'white':name);
  for(const k of ['metalness','roughness','envMapIntensity','specularIntensity','sheen','sheenRoughness'])m[k]=f[k];
  m.color.setRGB(...f.color);m.specularColor.setRGB(...f.specularColor);m.sheenColor.set(f.sheenColor);m.anisotropy=.35;m.needsUpdate=true;
+ // Foal's wool does not gleam.
+ if(inst.profile.foal){m.roughness=Math.max(m.roughness,.64);m.specularIntensity*=.5;m.envMapIntensity*=.8;m.sheen=Math.max(m.sheen,.36);m.sheenRoughness=.70;m.normalScale.setScalar(f.normalScale*.45*Math.sign(m.normalScale.x||1));}
  u.hcDust.value=f.look.dust;u.hcFiber.value=f.look.fiber;u.hcBounce.value.set(...f.look.bounce);inst.akhalCoat=name;
 }
 export function dressAkhalBody({THREE,inst}){
@@ -113,7 +119,7 @@ export function dressAkhalBody({THREE,inst}){
 function dressProud({THREE,inst,hair,eye}){
  const scale=inst.scene.scale.y||1;let marked=null,shown=null,wanted=null,hairNow=null;
  function show(look,sign){
-  shown=sign;const file=look.paint,key=inst.key||inst.profile.id,magic=look.theme||look.ember;
+  shown=sign;const file=look.paint,key=inst.profile.proud.key||inst.key||inst.profile.id,magic=look.theme||look.ember;
   if(marked){marked.dispose();const i=inst.materials.indexOf(marked);if(i>=0)inst.materials.splice(i,1);marked=null;}
   inst.akhalWings.set(null);inst.skin.material=inst.baseMat;finishCoat(THREE,inst,magic?'dark':file);
   // Wings, horn and magic paint are the game's own; the down on the wings has the colour of the coat.
@@ -127,7 +133,7 @@ function dressProud({THREE,inst,hair,eye}){
  }
  const rigs=new Set();
  inst.syncOwnTraits=function(horse,row=null){
-  const look=proudLook({THREE,key:inst.key||inst.profile.id,profile:inst.profile,horse,row}),sign=JSON.stringify(look),tell=rig=>{if(rig.skin===inst.skin){rig.nativeFantasy=inst.nativeFantasy;rig.fantasyAppearance=inst.fantasyAppearance;}};
+  const look=proudLook({THREE,key:inst.profile.proud.key||inst.key||inst.profile.id,profile:inst.profile,horse,row}),sign=JSON.stringify(look),tell=rig=>{if(rig.skin===inst.skin){rig.nativeFantasy=inst.nativeFantasy;rig.fantasyAppearance=inst.fantasyAppearance;}};
   wanted=sign;rigs.add(this);
   if(sign!==shown){const file=look.paint==='dark'?'white':look.paint;
    if(painted.has(file))show(look,sign);
@@ -138,7 +144,7 @@ function dressProud({THREE,inst,hair,eye}){
  // Far away he is a small figure without bones, in a small picture of the same coat.
  inst.bakeFar=({motion,rest})=>bakeAkhalFar({THREE,inst,hair,motion,rest,colours:({horse=null,row=null,key=null,profile=null})=>{
   // One horse may stand in for another breed: then he wears what that breed would.
-  const look=proudLook({THREE,...(profile?.proud?{key,profile}:{key:inst.key||inst.profile.id,profile:inst.profile}),horse,row}),h=look.hair.own?FINISH[look.hair.own].hair.color:look.hair.root;
+  const look=proudLook({THREE,...(profile?.proud?{key,profile}:{key:inst.profile.proud.key||inst.key||inst.profile.id,profile:inst.profile}),horse,row}),h=look.hair.own?FINISH[look.hair.own].hair.color:look.hair.root;
   return {paint:look.dye?'white':look.paint,coat:look.dye?new THREE.Color(look.dye).multiplyScalar(1.25):new THREE.Color(...look.tint),hair:new THREE.Color(...h).multiplyScalar(look.hair.own==='white'?.62:1)};}});
  return inst;
 }

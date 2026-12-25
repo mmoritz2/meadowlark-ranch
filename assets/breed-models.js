@@ -52,6 +52,9 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   function alias(key,to,row){if(row)extraRows.set(key,row);if(key&&to){extraAliases[key]=to;registerProfile(key);}return extraAliases;}
   function resolve(key='bay') {if(nativeBreedProfile(key)||manifest?.breeds?.[key])return key;const seen=new Set();while((manifest?.aliases?.[key]||extraAliases[key])&&!seen.has(key)){seen.add(key);key=manifest?.aliases?.[key]||extraAliases[key];}return manifest?.breeds?.[key]?key:'bay';}
   function profile(key){const own=manifest?.breeds?.[key];return own?.akhalBody?own:nativeBreedProfile(key)||manifest?.breeds?.[resolve(key)]||null;}
+  /** The foal of a breed: the name of his own body in this library, or the breed's own name where there is none. */
+  const foals=new Map();
+  function foal(key){const own=manifest?.breeds?.[key];if(!own?.akhalBody||own.foal||!akhal?.foalProfile)return key;const id='foal:'+key;if(foals.get(id)!==own&&!ready.has(id)&&!pending.has(id)){foals.set(id,own);manifest.breeds[id]=akhal.foalProfile(id,own);}return id;}
   function bodyIn(scene,spec){let body=null;scene.traverse(o=>{if(o.isSkinnedMesh&&(spec?.nativeBreed?o.geometry.attributes.position.count===spec.bodyVertexCount:o.name===spec?.bodyMesh||o.name==='HorseBody'||/^Artist_body/.test(o.name)))body=o;});return body;}
   function nativeBone(root,name){return root.getObjectByName(name)||root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name));}
   function prepareNative(gltf,key,spec){
@@ -171,5 +174,5 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
     return inst;
   }
   function mountPoint(asset,point){if(!Array.isArray(point))return null;if(Array.isArray(point[0]))point=point[0];if(point.length!==3||!point.every(Number.isFinite))return null;return new THREE.Vector3(point[0]*asset.fitScale,point[1]*asset.fitScale+asset.fitY,point[2]*asset.fitScale);}
-  return {load,loadVisual:(key,construct)=>load(key,construct,true),resolve,profile,instantiate,mountPoint,alias,register,nativeProfiles:NATIVE_BREED_PROFILES,get:key=>ready.get(resolve(key)),get manifest(){return manifest;},manifestReady};
+  return {foal,load,loadVisual:(key,construct)=>load(key,construct,true),resolve,profile,instantiate,mountPoint,alias,register,nativeProfiles:NATIVE_BREED_PROFILES,get:key=>ready.get(resolve(key)),get manifest(){return manifest;},manifestReady};
 }

@@ -35,7 +35,7 @@ export function createAkhalWings({THREE,inst,at,tone=null,born=false,places=[]})
  /** Does something while he stands as he was made: what he is to wear is measured so, whatever he is doing just then. */
  inst.asMade=standing;
  let on=null,key=null;
- const drawIn=pair=>{for(const wing of pair||[]){const open=Math.min(1,Math.max(0,(wing.userData.last?.[0]??0)/.55)),k=open*open*(3-2*open);wing.scale.z=SHUT.short+(1-SHUT.short)*k;}};
+ const drawIn=pair=>{for(const wing of pair||[]){const open=Math.min(1,Math.max(0,(wing.userData.last?.[0]??0)/.55)),k=open*open*(3-2*open);const short=inst.profile.foal?.56:SHUT.short;wing.scale.z=short+(1-short)*k;}};
  /** `want`: null, or {over:{wings,horn,dragon,theme}, flags, name, tone, neutral, ember}: what of the game's magic he wears. */
  function set(want){
   const next=want?JSON.stringify([want.over,want.flags||0,want.name||0,want.tone||0,want.ember||0]):null;if(next===key)return on;key=next;
@@ -46,6 +46,8 @@ export function createAkhalWings({THREE,inst,at,tone=null,born=false,places=[]})
   const view=Object.create(inst,{bones:{value:[root,...(over.horn||over.dragon||want.ember?jointsOf():[])]},nativeFantasy:{value:null,writable:true},fantasyAppearance:{value:null,writable:true},nativeNeutralCoat:{value:neutral},
    profile:{value:{...inst.profile,nativeRoster:true,nativeKind:'horse',nativeHeadBone:'head_019',hairVertexCount:-1,nativeRosterAppearance:flags,nativeLook:plain?{finish:{tone:down}}:null}}});
   on=standing(()=>createNativeHorseFantasy({THREE,inst:view,key:name,appearanceOverride:over}));if(!on){return null;}
+  // A foal's wings and horn have still to grow.
+  if(inst.profile.foal){on.wingMount?.scale.multiplyScalar(.56);for(const w of on.pair||[])w.position.x=w.position.x/.56+w.userData.sgn*.05;on.horn?.scale.multiplyScalar(.45);}
   if(on.pair&&!over.dragon)roundEnds(THREE,on.pair);const life=on.life,seen={};if(life){const move=life.update;life.update=(dt,s)=>{const m=move(dt,s),open=Math.min(1,m.open*2);Object.assign(seen,m);seen.ride=m.ride*(SHUT.under+(1-SHUT.under)*open);return seen;};
    const update=on.update;on.update=function(...now){const out=update.apply(this,now);drawIn(on.pair);return out;};drawIn(on.pair);}
   inst.nativeFantasy=on;inst.fantasyAppearance=on.appearance;return on;

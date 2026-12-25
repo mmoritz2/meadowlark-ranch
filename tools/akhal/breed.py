@@ -15,6 +15,7 @@ from breeds import BREEDS, STANDARD
 unit, ease, bump = ps.unit, ps.ease, lean.bump
 KNEE = .90                                       # the legs end here, the trunk begins
 FOOT = .20                                       # below: pastern and hoof
+EYE = (.236, -.023, .071)                        # where it is: down the face, out of the forehead, to the side
 INNER = (-.30, .34)                              # between the legs: only here the back gets longer or shorter
 
 
@@ -38,7 +39,7 @@ class BreedMap(ps.Shape):
         d1 = np.stack([ps.turned(d0[i], turn[i] + tilt * (1 - ease(s[i] / .3))) for i in range(n)]) * thick[:, None]; self.c1, self.u1 = m1 + d1, m1 - d1; self.h = dict(turn=b['nose'], old=np.array(ps.CREST[-1]), new=self.c1[-1])
 
     def along(self, z):
-        a, c = INNER; k = self.b['long'] - 1; return z + k * (ramp(z, a, a + .2) - ramp(z, c - .2, c) - (c - a - .2) / 2)
+        a, c = INNER; k = self.b['long'] - 1; z = np.asarray(z, float); return self.b['body'] * (z + k * (ramp(z, a, a + .2) - ramp(z, c - .2, c) - (c - a - .2) / 2))
 
     def up(self, y):
         """only cannon, forearm and gaskin get shorter or longer: hoof and pastern keep their slope"""
@@ -51,10 +52,23 @@ class BreedMap(ps.Shape):
         under = ease((1.32 - y) / .36) * up; deep = soft(z, [-.62, -.40, -.10, .20, .55, .85, 1.0], [.05, .62, 1, 1, .92, .55, .2]); dy = -((b['deep'] - 1) * .64 * deep + b['flank'] * bump(z, -.36, .20)) * under
         top = ease((y - 1.12) / .28) * up; dy = dy + top * (b['croup'] * bump(z, -.52, .20) + b['back'] * bump(z, .02, .20) + b['withers'] * bump(z, .47, .15))
         front = b['breast'] * np.exp(-((z - .95) / .10) ** 2 - ((y - 1.13) / .15) ** 2) * up * ease((.26 - np.abs(x)) / .1); ham = -b['ham'] * bump(z, -.74, .13) * bump(y, 1.10, .20) * up
-        return np.stack([xb * up + xl * low, self.up(y) + dy, self.along(z) + front + ham], 1)
+        go = self.along(z)
+        if b['body'] != 1: go = go * up + (self.along(leg[:, 1]) + z - leg[:, 1]) * low          # a shorter body, not flatter legs
+        return np.stack([xb * up + xl * low, self.up(y) + dy, go + front + ham], 1)
+
+    def young(self, P):
+        """the face of a foal: big eyes, a round forehead, short below the eye, small mouth and cheeks"""
+        b = self.b
+        if b['face'] == b['eye'] == b['muzzle'] == b['jaw'] == 1 and not b['dome']: return P
+        F, O = np.array([.70, -.714]), np.array([.714, .70]); q = P[:, [2, 1]] - self.h['old']; x = P[:, 0].copy(); a, f = q @ F, q @ O; A, U, X = EYE
+        for s in (1, -1):
+            d = np.stack([x - s * X, a - A, f - U], 1); w = (b['eye'] - 1) * np.exp(-(np.linalg.norm(d, axis=1) / .047) ** 4); x, a, f = x + d[:, 0] * w * .8, a + d[:, 1] * w, f + d[:, 2] * w
+        f = f + b['dome'] * bump(a, .135, .130) * ease((f + .06) / .07) * (1 - .55 * ease((np.abs(x) - .02) / .06)); low = ease((a - .27) / .17); cheek = ease((-f - .02) / .06) * (1 - ease((a - .30) / .14)); line = -.055 - .02 * low
+        x = x * (1 + (b['muzzle'] - 1) * low); f = line + (f - line) * (1 + (b['muzzle'] - 1) * low); f = f * (1 + (b['jaw'] - 1) * cheek); brow = A + .025; a = np.where(a > brow, brow + (a - brow) * b['face'], a)
+        q = a[:, None] * F + f[:, None] * O + self.h['old']; return np.stack([x, q[:, 1], q[:, 0]], 1)
 
     def head(self, P):
-        b = self.b; h = self.h; P = np.array(P, float); q = P[:, [2, 1]] - h['old']; face = np.array([.70, -.714]); a = q @ face; f = q @ np.array([.714, .70])                      # down the face, out of the forehead
+        b = self.b; h = self.h; P = self.young(np.array(P, float)); q = P[:, [2, 1]] - h['old']; face = np.array([.70, -.714]); a = q @ face; f = q @ np.array([.714, .70])                      # down the face, out of the forehead
         out = b['dish'] * (-bump(a, .30, .10) + .55 * bump(a, .12, .08)) * ease((f + .04) / .10); q = q + out[:, None] * np.array([.714, .70])
         q = ps.turned(q, h['turn']) * b['head'] + h['new']; wide = b['head'] * (1 + (b['head_wide'] - 1) * (1 - .45 * ease((a - .22) / .25))); return np.stack([P[:, 0] * wide, q[:, 1], q[:, 0]], 1)
 
@@ -74,7 +88,7 @@ class Breed(lean.Lean):
 
     def shape(self):
         super().shape(); b = self.b; T, s = self.T, self.share; P, n0, at0 = self.R.copy(), self.n, self.o.copy(); self.leg0 = at0[self.index['DEF-radius.L']][1]; low, mid = ps.legs(P, self.S, self.names, T); head = self.headshare; body = (1 - head) * (1 - low); keep = 1 - np.clip(s('ear_', 'lid', 'eye', 'hoof'), 0, 1)
-        Q = ps.smooth(P, T, keep * b['round'] * (.88 * body + .30 * low * (1 - head)), .036) if b['round'] > 0 else P; Q = bone(Q, low, mid, b); m = self.map = BreedMap(b); R, self.station = m.points(Q, low, mid)
+        Q = ps.smooth(P, T, keep * b['round'] * (.88 * body + .30 * low * (1 - head)), .036) if b['round'] > 0 else P; Q = ps.smooth(Q, T, b['calm'] * head * keep * (1 - np.clip(s('lip', 'nostril') * 1.5, 0, 1)), .022) if b['calm'] else Q; Q = bone(Q, low, mid, b); m = self.map = BreedMap(b); R, self.station = m.points(Q, low, mid)
         if b['ears'] != 1:
             for q in 'LR': e = self.share(f'ear_01.{q}', f'ear_02.{q}', f'ear_03.{q}'); root = m.head(at0[[self.index[f'DEF-ear_01.{q}']]])[0]; R = R + (R - root) * ((b['ears'] - 1) * ease(e))[:, None]
         R = ps.smooth(R, T, keep * body * (.25 + .5 * b['round']), .020); o = at0; lowb = np.array([float(any(w + '.' in n for w in ps.LOW)) for n in self.names]); side = np.sign(o[:, 0]); legx = np.stack([np.where(side == 0, 1, side) * .16, o[:, 2]], 1); at, _ = m.points(o, lowb, legx); at[self.onhead] = m.head(o[self.onhead])
@@ -84,6 +98,10 @@ class Breed(lean.Lean):
                 for k, n in enumerate(self.names):
                     if n.startswith('DEF-ear_') and n.endswith('.' + q): at[k] = r + (at[k] - r) * b['ears']
         self.chain = [m.points(np.array([c], float), np.zeros(1), np.array([[.16, c[2]]]))[0][0] for c in self.chain]
+        if b['dock'] != 1:
+            r0 = self.chain[0].copy(); k = b['dock']; self.chain = [r0 + (c - r0) * k for c in self.chain]; e = np.clip(self.share('tail') * 1.4, 0, 1)[:, None]; R = R + (R - r0) * (k - 1) * e * np.array([.45, 1, 1])
+            for i, n in enumerate(self.names):
+                if n.startswith('DEF-tail'): at[i] = r0 + (at[i] - r0) * k
         floor = R[s('hoof') > .5, 1].min(); tops = (np.abs(R[:, 0]) < .05) & (np.abs(R[:, 2] - m.along(np.array([.47]))[0]) < .03) & (head < .1); k = self.size = 1.60 / (R[tops, 1].max() - floor); lift = lambda X: (np.asarray(X) - [0, floor, 0]) * k
         R, at, self.chain = lift(R), lift(at), [lift(c) for c in self.chain]; old = m.head; m.head = lambda X: lift(old(X)); a = np.radians(b['nose']); turn = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); carried, own = ps.carry_normals(P, R, n0, T)
         self.R, self.o, self.low, self.turn = R, at, low, turn; self.n = unit(own + (carried - own) * (1 - .35 * b['round'])); self.W1 = self.W0.copy(); self.W1[:, :3, 3] = at; self.W1[self.onhead, :3, :3] = turn @ self.W0[self.onhead, :3, :3]
@@ -93,6 +111,7 @@ class Breed(lean.Lean):
         style = b['mane']
         if style == 'short': hair.short(o, skin, crest, self.index, r, long=b['mane_long'], locks=b['mane_locks'])
         elif style == 'up': hair.brush(o, skin, crest, self.index, r, long=b['mane_long'], locks=b['mane_locks'])
+        elif style == 'fluff': hair.fluff(o, skin, crest, self.index, r, long=b['mane_long'], locks=b['mane_locks'])
         elif style == 'long': hair.mane(o, skin, crest, self.index, r, long=b['mane_long'], locks=b['mane_locks'], other=b['mane_other']); hair.ridge(o, skin, crest, self.index, r)
         hair.forelock(o, skin, self.index, frame, r, locks=b['fore_locks'], long=b['fore_long'], wave=.004 if style == 'short' else .010, fine=.62 if style == 'short' else 1.)
         f = b['tail_full']; hair.tail(o, skin, self.index, self.chain, proud.TAILS, r, locks=b['tail_locks'], end=b['tail_end'], wave=.009 if style == 'short' else .018, pitch=.42, full=[v * f for v in (.034, .058, .078, .088, .080, .062, .036)])

@@ -5686,7 +5686,7 @@ function dressWithRig(ent,parts,colors,opts){
  if(ent.rigPending||!RIG.ready)return;
  if(ent.rigTried&&performance.now()<(ent.rigRetryAt||Infinity))return;
  // All visible horses use the approved body; budget affects animation, never anatomy.
- const breed=opts.breed||parts.group.userData.breed||'bay';
+ const kin=opts.breed||parts.group.userData.breed||'bay',breed=opts.foal?BREED_MODELS.foal(kin):kin;   // a foal has a body of his own
  let asset=BREED_MODELS.get(breed);
  if(!asset){
   const request=beginWorldHorseLoad(ent,parts);
@@ -5715,10 +5715,10 @@ function dressWithRig(ent,parts,colors,opts){
   if(parts.crest)parts.crest.visible=false;
   ent.rig={...inst,phase:0,hair:null,saddle:null,bridle:null,parts,collectionDefaultTack:!!(opts.mine||opts.saddle),collectionBasicLocal:!!opts.basicLocalRiding,collectionLater:opts.tackLater,restQ:ready?inst.restQ:inst.bones.map(b=>b.quaternion.clone())};
   if(inst.profile.nativeKind==='horse')applyNativeRemoteMode(ent,{bareback:!!opts.bareback,wild:!!opts.wild||!opts.mine&&!opts.saddle});
-  const owner=opts.mine&&myHorses.find(h=>h.id===opts.seed&&h.breed===breed);
+  const owner=opts.mine&&myHorses.find(h=>h.id===opts.seed&&h.breed===kin);
   const rig=ent.rig,go=f=>opts.inSteps?opts.inSteps.push(f):f();worldRigCount++;   // inSteps: a list the stall menu works off a little at a time
   if(!ready)go(()=>{rigCalibrate(rig);initGameHero(THREE,rig,opts.inSteps);});
-  go(()=>configureArtistCustomization(rig,owner||{...opts,breed,colors}));
+  go(()=>configureArtistCustomization(rig,owner||{...opts,breed:kin,colors}));
   go(()=>{syncCollectionTack(rig,parts.group,owner||{bareback:!!opts.bareback},opts.saddle&&!opts.mine?WORLD_RIDER_TACK:null);WORLD_HORSE_LOD?.fullReady(ent);});
   return;
  }
@@ -6491,9 +6491,10 @@ async function requestPlayerBreed(breed){
    filly of the story while it is young, then the pasture's own breeds. */
 function preloadBreeds(){
  try{ const s=freshSave()||{}, want=[], add=b=>{if(b&&!want.includes(b))want.push(b);};
-  const c=s.companion!=null&&myHorses.find(h=>h.id===s.companion); if(c)add(c.breed);
+  const body=h=>h.foal?BREED_MODELS.foal(h.breed):h.breed;
+  const c=s.companion!=null&&myHorses.find(h=>h.id===s.companion); if(c)add(body(c));
   if(!s.story||(s.story.era||1)===1)add('grey');
-  for(const h of myHorses)if(h.foal||h.out)add(h.breed);
+  for(const h of myHorses)if(h.foal||h.out)add(body(h));
   let k=0; const next=()=>{if(k>=want.length)return;BREED_MODELS.load(want[k++]).catch(()=>{}).finally(next);}; next();
  }catch(e){}
 }
