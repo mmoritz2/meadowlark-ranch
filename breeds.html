@@ -103,7 +103,7 @@ function createAccessories(inst,key){
 }
 const thumbnailKeys=new Set();
 fetch('./assets/breed-thumbnails/index.json',{cache:'no-store'}).then(r=>r.json()).then(keys=>{for(const key of keys)thumbnailKeys.add(key);for(const img of document.querySelectorAll('.breed-thumb'))setThumbnail(img);}).catch(()=>{});
-function setThumbnail(img){const exists=thumbnailKeys.has(img.dataset.key);img.hidden=!exists;if(exists)img.src='./assets/breed-thumbnails/'+breedPortrait(img.dataset.key)+'.webp?v=pegasus-4-dragon-horse-8-akhal-1';}
+function setThumbnail(img){const exists=thumbnailKeys.has(img.dataset.key);img.hidden=!exists;if(exists)img.src='./assets/breed-thumbnails/'+breedPortrait(img.dataset.key)+'.webp?v=pegasus-4-dragon-horse-10-akhal-1';}
 let horse=null,groom=null,body=null,ticket=0,selectedKey=null,withers=1.68,instance=null,framing=1,headView=false,motion=null,paused=false,loading=false,assetInfo=null,accessories=null;
 let originals=new Map(),ownedMaterials=[],heroHead=new THREE.Vector3(),horseHeight=2.3,studioRestBounds=null,headTracking=null,studioCameraFit=null;
 const clayMaterial=new THREE.MeshStandardMaterial({color:0xb9ae93,roughness:.65}),wireMaterial=new THREE.MeshStandardMaterial({color:0xd8c9a9,roughness:.85,wireframe:true});

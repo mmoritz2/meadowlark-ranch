@@ -5,7 +5,7 @@
  * and its number of triangles stay what they were. Every dragon has a list of its own for each wing and keeps it always.
  * Sizes are metres on the spread wing. How a metre lies on a panel is measured on the wing itself (`wingTears`), so the
  * lists stay right when the wing is given another shape. */
-import {leatherWingPose,leatherWingShape} from './leather-wings.js?v=dragon-horse-9';
+import {leatherWingPose,leatherWingShape} from './leather-wings.js?v=dragon-akhal-1';
 export const TEAR={notch:0,hole:1,seam:2};
 export const TEAR_SLOTS=3,TEAR_PANELS=4,TEAR_ROWS=2*TEAR_PANELS*TEAR_SLOTS*3;       // two wings, four panels, three tears each, three rows of four numbers
 /* One tear: [kind, panel (0 the outermost, 3 beside the body), across (0 the panel's front bone, 1 the next one; on panel 3 the
