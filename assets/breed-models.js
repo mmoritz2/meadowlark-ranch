@@ -14,7 +14,7 @@ import {easeNativeNeck} from './native-neck-topline.mjs?v=neck-topline-3';
 import {createNativeHorseFantasy} from './native-horse-fantasy.js?v=equestrian-style-20261012';
 import {dragonProfiles,dragonProfile,configureDragonAppearance,attachDragonBreath} from './dragon-roster.js?v=dragon-roster-1';
 import {loadElderShape,applyElderShape} from './elder-dragon.js?v=creatures-1';
-import {dragonHorseCatalog,useDragonHorses,loadDragonHorseFiles,applyDragonHorseLook} from './dragon-horse.js?v=dragon-horse-9b';
+import {dragonHorseCatalog,useDragonHorses,loadDragonHorse,dressDragonHorse} from './dragon-horse.js?v=dragon-horse-9b';
 export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   const base=new URL('./models/artist-breeds/',import.meta.url),pending=new Map(),ready=new Map(),files=new Map();
   let manifest=null,revision='';
@@ -27,7 +27,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   const manager=new THREE.LoadingManager();
   manager.setURLModifier(url=>{if(!revision||!url.startsWith(base.href))return url;const u=new URL(url);u.searchParams.set('build',revision);return u.href;});
   const loader=new GLTFLoader(manager);
-  const manifestReady=patientFetch(new URL('manifest.json',base),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(`Artist breed catalog HTTP ${r.status}`);return r.json();}).then(async m=>{const variants=await rosterCatalog;const breeds=nativeRosterProfiles(m,variants,NATIVE_BREED_PROFILES['white-western']);looks=await lookCatalog;plainBodies=nativeLookProfiles(breeds,looks);useDragonHorses(plainBodies.get('black')||breeds.black,await dragonCatalog);m={...m,breeds:{...breeds,...NATIVE_BREED_PROFILES,...dragonProfiles(NATIVE_BREED_PROFILES)}};if(akhalBody){await akhalBody;if(akhal)for(const key of Object.keys(m.breeds))if(akhal.wearsAkhal(key,m.breeds[key]))m.breeds[key]=akhal.akhalProfile(key,m.breeds[key]);akhal?.freeHorses(m.breeds);}let hash=2166136261;for(const c of JSON.stringify(m))hash=Math.imul(hash^c.charCodeAt(0),16777619);revision=(hash>>>0).toString(16);manifest=m;for(const key of extraRows.keys())registerProfile(key);return m;});
+  const manifestReady=patientFetch(new URL('manifest.json',base),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(`Artist breed catalog HTTP ${r.status}`);return r.json();}).then(async m=>{const variants=await rosterCatalog;const breeds=nativeRosterProfiles(m,variants,NATIVE_BREED_PROFILES['white-western']);looks=await lookCatalog;plainBodies=nativeLookProfiles(breeds,looks);useDragonHorses(await dragonCatalog);m={...m,breeds:{...breeds,...NATIVE_BREED_PROFILES,...dragonProfiles(NATIVE_BREED_PROFILES)}};if(akhalBody){await akhalBody;if(akhal)for(const key of Object.keys(m.breeds))if(akhal.wearsAkhal(key,m.breeds[key]))m.breeds[key]=akhal.akhalProfile(key,m.breeds[key]);akhal?.freeHorses(m.breeds);}let hash=2166136261;for(const c of JSON.stringify(m))hash=Math.imul(hash^c.charCodeAt(0),16777619);revision=(hash>>>0).toString(16);manifest=m;for(const key of extraRows.keys())registerProfile(key);return m;});
   manifestReady.catch(()=>{});
   /* Feature aliases borrow a body shape while retaining their own ID, coat,
    * fantasy traits and source attribution. */
@@ -54,7 +54,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   function profile(key){const own=manifest?.breeds?.[key];return own?.akhalBody?own:nativeBreedProfile(key)||manifest?.breeds?.[resolve(key)]||null;}
   /** The foal of a breed: the name of his own body in this library, or the breed's own name where there is none. */
   const foals=new Map();
-  function foal(key){const own=manifest?.breeds?.[key];if(!own?.akhalBody||own.foal||!akhal?.foalProfile)return key;const id='foal:'+key;if(foals.get(id)!==own&&!ready.has(id)&&!pending.has(id)){foals.set(id,own);manifest.breeds[id]=akhal.foalProfile(id,own);}return id;}
+  function foal(key){const own=manifest?.breeds?.[key];if(!own?.akhalBody||own.dragonLook||own.foal||!akhal?.foalProfile)return key;const id='foal:'+key;if(foals.get(id)!==own&&!ready.has(id)&&!pending.has(id)){foals.set(id,own);manifest.breeds[id]=akhal.foalProfile(id,own);}return id;}
   function bodyIn(scene,spec){let body=null;scene.traverse(o=>{if(o.isSkinnedMesh&&(spec?.nativeBreed?o.geometry.attributes.position.count===spec.bodyVertexCount:o.name===spec?.bodyMesh||o.name==='HorseBody'||/^Artist_body/.test(o.name)))body=o;});return body;}
   function nativeBone(root,name){return root.getObjectByName(name)||root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name));}
   function prepareNative(gltf,key,spec){
@@ -102,7 +102,6 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   }
   function rosterFiles(spec){
     if(!spec.nativeRoster)return Promise.resolve(null);
-    if(spec.dragonLook)return loadDragonHorseFiles({THREE,spec,manager,binaries:variantFiles,pictures:lookFiles});
     const v=spec.nativeVariant,vu=new URL(v.file,import.meta.url);vu.searchParams.set('build',v.sha256);
     if(!variantFiles.has(vu.href))variantFiles.set(vu.href,fetch(vu).then(r=>{if(!r.ok)throw Error('Horse shape HTTP '+r.status);return r.arrayBuffer();}).catch(e=>{variantFiles.delete(vu.href);throw e;}));
     const cu=new URL(v.coat.file,import.meta.url);cu.searchParams.set('build',v.coat.sha256||v.sha256);
@@ -113,7 +112,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
     await manifestReady;const key=resolve(requested);if(ready.has(key))return ready.get(key);
     if(!pending.has(key)){
       const spec=manifest.breeds[key];if(!spec)throw new Error(`Missing authored breed: ${requested}`);
-      if(spec.akhalBody){if(residentOnly)return null;pending.set(key,akhal.loadAkhalBody({THREE,loader,spec,clone,construct}).then(g=>construct(()=>prepareNative(g,key,spec))).then(asset=>fitGestures(asset)).catch(e=>{pending.delete(key);throw e;}));return pending.get(key);}
+      if(spec.akhalBody){if(residentOnly)return null;pending.set(key,(spec.dragonLook?loadDragonHorse({THREE,spec,manager,construct}):akhal.loadAkhalBody({THREE,loader,spec,clone,construct})).then(g=>construct(()=>prepareNative(g,key,spec))).then(asset=>fitGestures(asset)).catch(e=>{pending.delete(key);throw e;}));return pending.get(key);}
       const url=new URL(spec.file,spec.nativeBreed?import.meta.url:base);url.searchParams.set('build',spec.sha256||revision);
       if(residentOnly&&!files.has(url.href))return null;
       if(residentOnly&&spec.motionFile){const mu=new URL(spec.motionFile,import.meta.url);mu.searchParams.set('build',spec.motionSha256);if(!files.has(mu.href))return null;}
@@ -125,7 +124,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
       const shape=spec.dragonShapeFile?loadElderShape(new URL(spec.dragonShapeFile,import.meta.url)):null;
       pending.set(key,Promise.all([source,roster,motion,shape]).then(([source,roster,extra,elder])=>construct(()=>{
         let g={...source,scene:spec.nativeKind==='horse'?cloneSharedNativeHorse(source.scene):clone(source.scene)};
-        if(roster){g.nativeNeutralCoat=spec.nativeLook?null:bodyIn(g.scene,spec)?.material.map;const [binary,coat,pictures]=roster;applyNativeRosterShape({THREE,gltf:g,spec,binary,coat});if(spec.dragonLook)applyDragonHorseLook({THREE,gltf:g,spec,binary,pictures});else applyNativeHorseLook({THREE,gltf:g,spec,binary,pictures});prepareNativeFjordCrest({THREE,gltf:g,spec,binary});prepareNativeEquestrianGroom({THREE,gltf:g,spec,binary});}
+        if(roster){g.nativeNeutralCoat=spec.nativeLook?null:bodyIn(g.scene,spec)?.material.map;const [binary,coat,pictures]=roster;applyNativeRosterShape({THREE,gltf:g,spec,binary,coat});applyNativeHorseLook({THREE,gltf:g,spec,binary,pictures});prepareNativeFjordCrest({THREE,gltf:g,spec,binary});prepareNativeEquestrianGroom({THREE,gltf:g,spec,binary});}
         if(elder)applyElderShape(THREE,bodyIn(g.scene,spec),elder);
         if(!spec.nativeLook)easeNativeNeck({THREE,gltf:g,spec});
         if(extra){const replaced=new Set(extra.animations.map(c=>c.name));g={...g,animations:[...g.animations.filter(c=>!replaced.has(c.name)),...extra.animations]};}
@@ -163,9 +162,9 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
       const seat=new THREE.Vector3().fromArray(asset.profile.nativeSourceSeat);inst.nativeRoot.localToWorld(seat);inst.nativeSeatFollower=new THREE.Object3D();inst.nativeSeatFollower.name='Native seat contact';inst.nativeSeatFollower.position.copy(seatBone.worldToLocal(seat));seatBone.add(inst.nativeSeatFollower);
       let tack=null;scene.traverse(o=>{if(o.isSkinnedMesh&&o.geometry.attributes.position.count===asset.profile.tackVertexCount)tack=o;});
       inst.nativeContacts={tack,seatFollower:inst.nativeSeatFollower,sourceSeat:[...asset.profile.nativeSourceSeat],sourceToGameTranslation:[...asset.profile.nativeTranslation],nativeScale:asset.profile.nativeScale,tackVertexCount:asset.profile.tackVertexCount||0,treadRanges:{left:[2792,2845],right:[2716,2769]},bitRanges:{left:[7894,8124],right:[6954,7184]}};
-      if(asset.profile.akhalBody)akhal.dressAkhalBody({THREE,inst});
+      if(asset.profile.dragonLook)dressDragonHorse({THREE,inst});else if(asset.profile.akhalBody)akhal.dressAkhalBody({THREE,inst});
     }
-    inst.nativeBreath=attachDragonBreath(THREE,inst);
+    if(!asset.profile.dragonLook)inst.nativeBreath=attachDragonBreath(THREE,inst);
     configureDragonAppearance(THREE,inst);
     if(asset.profile.nativeRoster){inst.nativeFantasy=createNativeHorseFantasy({THREE,inst,key:inst.key});inst.fantasyAppearance=inst.nativeFantasy?.appearance;}
     inst.nativeFjordGroom=applyNativeFjordGroom({THREE,rig:inst});

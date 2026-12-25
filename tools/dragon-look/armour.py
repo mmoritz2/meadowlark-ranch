@@ -8,6 +8,8 @@ bends. `kind` tells the shader what a vertex is made of; `t` runs from the root 
 from surface import *
 
 HIDE, HORN, PLATE, WEB, SPIKE, SHIELD, MOUTH, SCUTE = range(8)                 # a scute is a scale between hide and plate: each has its own mixture of both
+#: metres ahead of the seat: where the sail on the neck ends, where the shields under the breast do, where the row on the back begins
+CREST_END, SHIELDS_END, BACK_FROM = .470, .800, -.500
 UP = np.array([0, 1., 0]); BACK = np.array([0, 0, -1.])
 
 
@@ -180,7 +182,7 @@ class Armour:
 
     def crest(self, style):
         """A sail of skin on back-swept rays from behind the crownpiece to a hand ahead of the saddle."""
-        self.group = 'crest:' + style; L, at = self.L['crest'], self.L['crestAt']; z = L[:, 2]; s0 = np.interp(-(self.b.from_head([self.L['earLine'] - .052, 0, .11])[2]), -z, at); s1 = np.interp(-.432, -z, at)
+        self.group = 'crest:' + style; L, at = self.L['crest'], self.L['crestAt']; z = L[:, 2]; s0 = np.interp(-(self.b.from_head([self.L['earLine'] - .052, 0, .11])[2]), -z, at); s1 = np.interp(-CREST_END, -z, at)
         count, tall, lean, dip = dict(lyre=(15, 1.0, .92, .30), fork=(13, .90, .72, .10), lance=(16, 1.06, 1.10, .46))[style]; R, W = [], []
         for k in range(count):
             u = k / (count - 1); p, t = along(L, at, s0 + (s1 - s0) * u ** 1.04); q, n, _ = self.S.nearest(p); n = n[0]; n = unit(n * [.15, 1, 1]); high = np.interp(u, [0, .10, .35, .62, .85, 1], [.100, .152, .196, .168, .094, .030]) * tall
@@ -194,14 +196,14 @@ class Armour:
             for s in (1, -1):
                 P, N, _ = self.S.walk(p, np.array([s, 0, 0.]), .021 * big); self.scale(P[-1], N[-1], t + np.array([s, 0, 0]) * .35, .040 * big, .0135 * big, .0085 * big, self.skin_weight(P[-1], .02), k * .43 + (s > 0) * .2)
         self.group = 'all'
-        for k, zz in enumerate(np.arange(.418, .395, -.022)):
+        for k, zz in enumerate(np.arange(CREST_END - .014, CREST_END - .037, -.022)):
             p, t = along(L, at, np.interp(-zz, -z, at)); q, n, _ = self.S.nearest(p); self.scale(q[0], n[0], t, .036, .013, .007, self.skin_weight(q[0], .02), k * .33)
 
     def plates(self):
         """Broad shields down the throat and the breast: each lies over the next, none is quite like another, they come
         out of the scales under the jaw and lose themselves in them again between the forelegs, and along both sides
         two rows of scales, half hide and half shield, lie over their edges."""
-        self.group = 'all'; L, at = self.L['throat'], self.L['throatAt']; end = at[np.argmax((L[:, 1] < 1.035) & (L[:, 2] < .74))]; count = 19; r_ = np.random.default_rng(23); first = .085
+        self.group = 'all'; L, at = self.L['throat'], self.L['throatAt']; end = at[np.argmax((L[:, 2] < SHIELDS_END) & (L[:, 1] < 1.2))]; count = 19; r_ = np.random.default_rng(23); first = .085
         s = np.linspace(0, 1, count + 1); step = np.interp(s[:-1], [0, .15, .5, .85, 1], [.62, .85, 1.1, 1.05, .72]) * (1 + r_.uniform(-.10, .10, count)); s = first + np.r_[0, np.cumsum(step)] / step.sum() * (end - first)
         half = lambda q: np.interp(q, [0, .08, .20, .36, .62, .78, .90, 1], [.020, .044, .070, .094, .128, .132, .092, .034]); X = np.array([1., 0, 0])
         def spot(q, x):
@@ -238,7 +240,7 @@ class Armour:
 
     def back(self):
         """Low keeled scales from behind the pad to the tail."""
-        self.group = 'all'; L, at = self.L['crest'], self.L['crestAt']; z = L[:, 2]; a, e = np.interp(.52, -z, at), np.interp(.875, -z, at)
+        self.group = 'all'; L, at = self.L['crest'], self.L['crestAt']; z = L[:, 2]; a, e = np.interp(-BACK_FROM, -z, at), at[-1] - .012
         for k, q in enumerate(np.linspace(a, e, 12)):
             p, t = along(L, at, q); x, n, _ = self.S.nearest(p); u = k / 11; self.scale(x[0], n[0], t, .046 + .010 * u, .0165 + .003 * u, .010 + .008 * u, self.skin_weight(x[0], .02), k * .37)
 
@@ -290,7 +292,7 @@ class Armour:
                     p = hit[0]; _, n, _ = self.S.nearest(p); w = self.skin_weight(p, .02); self.scale(p, n[0], -UP + d * .1, 0.050, .0225, .0080, w, k * .39 + front * .1, kind=SPIKE, rows=5, cols=5, point=.45, sink=.002)
                 # shields down the shin, one over the next from the knee to the fetlock, and a boss on the joint itself
                 leg_ = lambda y: S[(np.sign(b.rest[:, 0]) == sgn) & ((b.rest[:, 2] > 0) == bool(front)) & (np.abs(S[:, 1] - y) < .02) & (b.part == 0)]
-                joint = .565 if front else .655; low = .215; rows_ = np.linspace(joint + .060, low, 12 if front else 14); step = rows_[0] - rows_[1]
+                joint = J['hand_l_'][1] + .006 if front else J['foot_l_'][1] + .023; low = .215; rows_ = np.linspace(joint + .060, low, 12 if front else 14); step = rows_[0] - rows_[1]
                 for k, y0 in enumerate(rows_):
                     for side in (0, 1, -1, 2, -2):                                # in front a broad shield, beside it two rows of scales, every second row half a step lower
                         y = y0 - (step * .5 if abs(side) == 1 else 0); ring = leg_(y)
@@ -325,4 +327,4 @@ if __name__ == '__main__':
         M = A.merged(STYLES[key]); print(key, 'tris', len(M['i']), 'verts', len(M['p'])); col = np.array([[.045, .010, .010], [.16, .13, .11], [.36, .15, .06], [.42, .11, .03], [.09, .055, .045], [.30, .12, .05], [.1, .02, .02], [.16, .055, .03]])[M['kind']]
         s = Scene().add(b.skin, b.I, b.normal, (.045, .010, .010), .42).add(b.B['base'][EYE], b.H.meshes[EYE]['indices'], None, (.7, .4, .1), .1).add(M['p'], M['i'], M['n'], col, .4)
         save(out / f'arm-{key}.jpg', np.concatenate([np.concatenate([s.shot(*VIEWS[k], size=(900, 700)) for k in r], 1) for r in (('side', 'three'), ('front', 'behind'), ('head', 'neck'))], 0))
-    pickle.dump(dict(items=A.items, rings=A.tail_rings, S=b.skin, N=b.normal, I=b.I, E=b.B['base'][EYE], EI=b.H.meshes[EYE]['indices'], T=b.B['base'][TACK], TI=b.H.meshes[TACK]['indices'], D=b.B['base'][SADDLE], DI=b.H.meshes[SADDLE]['indices'], styles=STYLES), open(out / 'arm.pkl', 'wb')); print(round(time.time() - t, 1))
+    pickle.dump(dict(items=A.items, rings=A.tail_rings, S=b.skin, N=b.normal, I=b.I, E=b.B['base'][EYE], EI=b.H.meshes[EYE]['indices'], styles=STYLES), open(out / 'arm.pkl', 'wb')); print(round(time.time() - t, 1))

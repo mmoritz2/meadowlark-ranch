@@ -89,24 +89,26 @@ export function createLateTail(){
 }
 
 /* ---- on the skeleton ------------------------------------------------------------------------------- */
-const JOINTS={fore:['clavicle','upperarm','lowerarm','hand','fingers_01','fingers_02'],hind:['upperleg','lowerleg','foot','toes_01','toes_02']};
+const JOINTS={fore:['scapula','humerus','radius','metacarpus','fore_pastern','fore_hoof'],hind:['femur','tibia','metatarsus','hind_pastern','hind_hoof']};
+// Small bones in the bend of a joint, beside the bone of the leg with that number: they go three quarters of the way with it.
+const HELPERS=[['shoulder_helper',1],['elbow_helper',2]],HELP=.75;
 /** Laid over whatever clip plays and taken off again exactly, because the animation system does not write a joint again
  * that did not change. stand: a clip whose first moment shows the horse standing square. */
 export function createFlightBody(THREE,{root,stand,random=Math.random}={}){
  if(!root||!stand)return null;root.updateWorldMatrix(true,true);
- const bones=new Map();root.traverse(o=>{if(o.isBone)bones.set(o.name,o);});const named=(stem,side)=>{const re=new RegExp('^'+stem+(side?'_'+side:'')+'_0*\\d+$');for(const [n,b] of bones)if(re.test(n))return b;return null;};
+ const bones=new Map();root.traverse(o=>{if(o.isBone)bones.set(o.name,o);});const named=(stem,side='')=>bones.get('DEF-'+stem+side)||null;
  // The standing horse is looked at once, then everything is put back.
  const first=new Map();for(const t of stand.tracks){const dot=t.name.lastIndexOf('.'),b=bones.get(t.name.slice(0,dot));if(b&&t.name.slice(dot+1)==='quaternion')first.set(b,new THREE.Quaternion().fromArray(t.values));}
  const kept=[...first.keys()].map(b=>[b,b.quaternion.clone()]);for(const [b,q] of first)b.quaternion.copy(q);root.updateWorldMatrix(true,true);
  const base=root.getWorldQuaternion(new THREE.Quaternion()),inverse=base.clone().invert(),P=b=>b.getWorldPosition(new THREE.Vector3()).applyQuaternion(inverse),axis=(b,x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(base).applyQuaternion(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
  const list=[],layer=(bone,o)=>{const e={bone,was:new THREE.Quaternion(),set:new THREE.Quaternion(),on:false,side:axis(bone,1,0,0),up:axis(bone,0,1,0),ahead:axis(bone,0,0,1),...o};list.push(e);return e;};
  const chains=[];let whole=true;
- for(const [kind,right] of LEGS){const names=JOINTS[kind===FORE?'fore':'hind'],side=right?'r':'l',b=names.map(n=>named(n,side));if(b.some(x=>!x)){whole=false;break;}
-  const p=b.map(P),n=b.length-1,at=Array.from({length:n},(_,i)=>Math.atan2(p[i+1].z-p[i].z,-(p[i+1].y-p[i].y))/RAD);chains.push({at,n,rows:b.map(bone=>layer(bone,{home:bone.quaternion.clone()}))});}
+ for(const [kind,right] of LEGS){const names=JOINTS[kind===FORE?'fore':'hind'],side=right?'R':'L',b=names.map(n=>named(n,side));if(b.some(x=>!x)){whole=false;break;}
+  const p=b.map(P),n=b.length-1,at=Array.from({length:n},(_,i)=>Math.atan2(p[i+1].z-p[i].z,-(p[i+1].y-p[i].y))/RAD);chains.push({at,n,rows:b.map(bone=>layer(bone,{home:bone.quaternion.clone()})),beside:kind===FORE?HELPERS.map(([stem,at])=>[named(stem,side),at]).filter(q=>q[0]).map(([bone,at])=>layer(bone,{home:bone.quaternion.clone(),at})):[]});}
  const hips=named('pelvis'),loin=named('spine_01'),neck=[['neck_01',.34,.12],['neck_02',.33,.03],['neck_03',.33,-.21],['head',-.62,-1]].map(([n,k,d])=>[named(n),k,d]).filter(q=>q[0]);
  const pelvis=hips&&loin?[layer(hips,{}),layer(loin,{})]:null,stretch=neck.map(([b,k,d])=>layer(b,{k,d}));
  // The tail streams: raised at the root, and every joint further out hangs a little more behind.
- const tail=[['tail_01',.34,.20,.02],['tail_02',.30,.22,.05],['tail_03',.24,.20,.13],['tail_04',.06,.08,.24],['tail_05',.03,0,.30],['dyn_tail_06',0,0,.26]].map(([n,lift,r,t],i)=>{const b=named(n);return b&&layer(b,{lift,r,t,i});}).filter(Boolean);
+ const tail=[['tail_01',.20,.12,.01],['tail_02',.18,.12,.02],['tail_03',.17,.12,.03],['tail_04',.15,.11,.05],['tail_05',.12,.10,.07],['tail_06',.07,.07,.10],['tail_07',.05,.04,.13],['tail_hair_01',.02,.02,.15],['tail_hair_02',.01,0,.17],['tail_hair_03',0,0,.15],['tail_hair_04',0,0,.12]].map(([n,lift,r,t],i,all)=>{const b=named(n);return b&&layer(b,{lift,r,t,i:i*5/(all.length-1),few:6/all.length});}).filter(Boolean);
  for(const [b,q] of kept)b.quaternion.copy(q);root.updateWorldMatrix(true,true);if(!whole)return null;
  const legs=createAirLegs({random}),late={roll:createLateTail(),spin:createLateTail(),flip:createLateTail()},q=new THREE.Quaternion(),to=new THREE.Quaternion();let loins=0,reach=0,turned=0,kind=null,quiet=true;
  const swing=(e,ax,angle)=>{if(angle)to.premultiply(q.setFromAxisAngle(ax,angle));};
@@ -118,7 +120,8 @@ export function createFlightBody(THREE,{root,stand,random=Math.random}={}){
    const lay=e=>{const now=e.bone.quaternion;now.slerp(to,w);e.set.copy(now);e.on=true;};
    legs.step(dt,m);
    for(let i=0;i<4;i++){const leg=legs.legs[i],c=chains[i];let above=0,home=0;for(let k=0;k<c.rows.length;k++){const e=c.rows[k];let turn;if(k<c.n){turn=(leg.a[k]-above)-(c.at[k]-home);above=leg.a[k];home=c.at[k];}else turn=.30*((leg.a[k-1]-leg.a[k-2])-(c.at[k-1]-c.at[k-2]));   // the hoof hangs from the pastern
-     to.copy(e.home);swing(e,e.side,-turn*RAD);if(k===(c.n===5?1:0))swing(e,e.ahead,leg.out*RAD);lay(e);}}
+     to.copy(e.home);swing(e,e.side,-turn*RAD);if(k===(c.n===5?1:0))swing(e,e.ahead,leg.out*RAD);lay(e);
+      for(const h of c.beside)if(h.at===k){to.copy(h.home);swing(h,h.side,-turn*HELP*RAD);if(k===1)swing(h,h.ahead,leg.out*HELP*RAD);lay(h);}}}
    // Loins and croup come under when the legs gather and stretch when they push off; the ribs with wings and rider stay.
    const push=Math.cos(((m.beat||0)-.02)*TAU);loins=ease(loins,2.6*legs.go*push+5.5*(m.legs||0)*(1-.6*(m.dive||0))+3*(m.pull||0),dt,9);
    if(pelvis){to.copy(pelvis[0].bone.quaternion);swing(pelvis[0],pelvis[0].side,-loins*RAD);lay(pelvis[0]);to.copy(pelvis[1].bone.quaternion);swing(pelvis[1],pelvis[1].side,loins*RAD);lay(pelvis[1]);}
@@ -129,7 +132,7 @@ export function createFlightBody(THREE,{root,stand,random=Math.random}={}){
    const held=1-.66*soft((m.tuck||0)/.7),sweep=.052*(m.dive||0);                    // between drawn-in wings it stays near the middle and swings out as they open; in a long dive it sweeps slowly
    const hang=.62;                                                              // how much the tail is bent out of a straight line: that bend lags behind a roll
    for(const e of tail){const of=k=>late[k].root*e.r+late[k].tip*e.t,roll=late.roll.root*(1-e.i/5)+late.roll.tip*e.i/5,part=e.r+e.t;to.copy(e.bone.quaternion);
-    swing(e,e.side,e.lift*(1-.35*(m.dive||0))+.07*(1-.1*e.i)*Math.sin(time*1.7+e.i*2.6)+(e.i<3?.05*(m.swing||0):0)-of('flip')+hang*part*(1-Math.cos(roll)));
-    swing(e,e.up,.045*Math.sin(time*1.13+e.i*.9)+sweep*Math.sin(time*1.55-e.i*.55)-held*(of('spin')+hang*part*Math.sin(roll)));lay(e);}
+    swing(e,e.side,e.lift*(1-.35*(m.dive||0))+.07*e.few*(1-.1*e.i)*Math.sin(time*1.7+e.i*2.6)+(e.i<3?.05*e.few*(m.swing||0):0)-of('flip')+hang*part*(1-Math.cos(roll)));
+    swing(e,e.up,.045*e.few*Math.sin(time*1.13+e.i*.9)+sweep*e.few*Math.sin(time*1.55-e.i*.55)-held*(of('spin')+hang*part*Math.sin(roll)));lay(e);}
   }};
 }

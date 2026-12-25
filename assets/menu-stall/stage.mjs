@@ -108,8 +108,8 @@ export async function createStage(canvas,env){
  function compiled(o,cam=camera,room=scene){const left=renderer.compile(o,cam,room),rest=()=>{for(const m of left){const p=renderer.properties.get(m).currentProgram;if(!p||!p.program||p.isReady())left.delete(m);}return left.size;};
   return rest()?new Promise(done=>{const look=()=>rest()?setTimeout(look,12):done();setTimeout(look,4);}):Promise.resolve();}
  function warm(act){act.ready=false;const v=act.holder.visible;act.holder.visible=true;let p;try{p=compiled(act.holder);}catch(e){p=Promise.resolve();}act.holder.visible=v;Promise.race([p,new Promise(r=>setTimeout(r,1200))]).then(()=>{act.ready=true;S.dirty=true;},()=>{act.ready=true;S.dirty=true;});}
- /* a taller horse stands further back and bows a little more; the high-necked one most of all, or his ears leave the picture */
- const backOf=a=>clamp((a.tall-TALL)*1.5+(a.rig.profile?.akhalBody?.22:0),0,.75),bowOf=a=>.56+backOf(a)*(a.rig.profile?.akhalBody?.62:.5);
+ /* a taller horse stands further back and bows a little more; the high-necked one most of all, or his ears leave the picture. A dragon has horns above them */
+ const backOf=a=>clamp((a.tall-TALL)*1.5+(a.rig.profile?.akhalBody?.22:0)+(a.rig.profile?.dragonLook?.28:0),0,.75),bowOf=a=>.56+backOf(a)*(a.rig.profile?.akhalBody?.62:.5);
  function standInStall(a){const back=backOf(a);a.holder.position.set(1.17+back*.35,.10,-.50-back);a.holder.rotation.y=Math.atan2(-.9,.42);a.holder.scale.setScalar(a.tall>2.7?2.7/a.tall:1);a.look.bow=bowOf(a);a.every=1;if(shape()==='tall'){a.holder.position.x-=.02;}}
  function standInRow(a,p){const small=a.tall<1.55,proud=a.rig.profile?.akhalBody?1:0;a.holder.scale.setScalar(a.tall>2.25?2.25/a.tall:1-.05*proud);a.holder.position.set(slotX(p)-.05*proud,small?.26:.05-.03*proud,L.ZB-(small?.62:.80+.20*proud));a.holder.rotation.y=(mod(p,2)?-.06:-.14);a.look.bow=small?.06:.34+.16*proud+.10*mod(p,2);}   // a broad chest and a high head need room behind the door
  const roll=()=>S.herd.length>4,at=v=>roll()?S.herd[mod(v,S.herd.length)]:S.herd[v]||null;

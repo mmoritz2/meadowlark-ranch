@@ -8,7 +8,7 @@
 import {applyHorseCoatSurface} from './horse-coat-surface.js?v=coat-surface-1';
 import {applyHorseEyeSurface} from './horse-eye-surface.js?v=eye-surface-1';
 import {createAkhalTackModes,createAkhalRiderBridge} from './akhal-rider.js?v=akhal-3';
-import {createAkhalWings} from './akhal-wings.js?v=tale-akhal-1';
+import {asMade,createAkhalWings} from './akhal-wings.js?v=tale-akhal-1';
 import {AKHAL_GAITS,AKHAL_STEPS,akhalClipNames,createAkhalMotion,loadAkhalMoves} from './akhal-motion.js?v=tale-akhal-1';
 
 /** Bones, by the names the tack and the head camera ask for. */
@@ -42,8 +42,8 @@ export function prepareAkhalBody({THREE,gltf,spec}){
  const body=part('AkhalBody'),levels=[body.geometry];
  for(const name of ['AkhalBodyMiddle','AkhalBodyFar']){const m=part(name);if(m){levels.push(m.geometry);m.removeFromParent();}}
  // Normals as plain numbers: hair and tack are laid on the skin by reading them.
- const packed=body.geometry.attributes.normal,normal=new Float32Array(packed.count*3);for(let i=0;i<packed.count;i++)normal.set([packed.getX(i),packed.getY(i),packed.getZ(i)],i*3);
- const plain=new THREE.BufferAttribute(normal,3);for(const g of levels)g.setAttribute('normal',plain);
+ const packed=body.geometry.attributes.normal;
+ if(!(packed.array instanceof Float32Array&&packed.itemSize===3)){const normal=new Float32Array(packed.count*3);for(let i=0;i<packed.count;i++)normal.set([packed.getX(i),packed.getY(i),packed.getZ(i)],i*3);const plain=new THREE.BufferAttribute(normal,3);for(const g of levels)g.setAttribute('normal',plain);}
  body.geometry.userData.akhalLevels=levels;for(const g of levels)g.userData.nativeTackIndex=levels[0].index;   // saddle and bridle are laid on the fine skin, whichever is drawn
  spec.bodyVertexCount=body.geometry.attributes.position.count;spec.jointCount=body.skeleton.bones.length;
  // One skeleton for all parts, or its matrices would be uploaded once for each.
@@ -119,17 +119,19 @@ function watchDistance(THREE,inst){
  inst.setAkhalLevel=k=>{inst.akhalHoldLevel=k===null?undefined:k;if(k!==null){inst.akhalLevel=k;skin.geometry=levels[k];}};
 }
 
-/** Called for every horse made from this body, once it has its own bones and materials. */
-export function dressAkhalBody({THREE,inst,places=[]}){
+/** Called for every horse made from this body, once it has its own bones and materials. `bare`: somebody else sees to the
+ * skin and to wings (dragon-horse.js). */
+export function dressAkhalBody({THREE,inst,places=[],bare=false}){
  for(const [name,mine]of Object.entries(ALIAS)){const b=inst.boneMap[mine];if(!b)throw Error('Akhal bone missing: '+mine);inst.boneMap[name]=b;}
  inst.akhalHead=inst.boneMap['DEF-head'];
- dressMaterials(THREE,inst);
+ if(!bare)dressMaterials(THREE,inst);
  const c=contactMesh(THREE,inst);
  inst.nativeContacts={...inst.nativeContacts,tack:c.mesh,tackVertexCount:c.mesh.geometry.attributes.position.count,treadRanges:c.treadRanges,bitRanges:c.bitRanges};
  // The bridge between horse and rider, asked for by native-rider.js.
  inst.ownRider={modes:options=>createAkhalTackModes(options),bridge:options=>createAkhalRiderBridge(options)};
  watchDistance(THREE,inst);
  inst.animations=createAkhalMotion({THREE,bones:inst.skin.skeleton.bones,root:inst.scene,soles:inst.profile.akhalSoles,lidsMore:inst.profile.akhalLidsMore});
+ if(bare){asMade(inst);return inst;}
  const F=inst.profile.akhalFit||AKHAL_FIT,W=inst.profile.akhalWings;
  inst.akhalWings=createAkhalWings({THREE,inst,at:F.withersZ-F.seatZ+.02,tone:W?.tone||null,born:!!W?.born,places});
  // The ridden horse is a copy of this record (Object.assign in ranch3d.html): whoever asks is told, and a horse without

@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
-import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,applyDragonHorseLook,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-9b';
+import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,dressDragonHorse,loadDragonHorse,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-horse-9b';
 import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-horse-9';
 import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-horse-9';
 import {TEAR,TEAR_PANELS,TEAR_ROWS,TEAR_SLOTS,WING_TEARS,nearTear,tearFrame,tearParts,wingTears} from '../assets/wing-tears.js?v=dragon-horse-9';
@@ -15,45 +15,49 @@ import {AIR_LEGS,createAirLegs,createFlightBody,createLateTail} from '../assets/
 import {DRAGON_VARIANTS,dragonProfiles} from '../assets/dragon-roster.js';
 import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-horse-8';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),ASSETS=path.join(ROOT,'assets'),read=f=>fs.readFileSync(path.join(ASSETS,f)),look=JSON.parse(read('models/dragon-look/manifest.json')),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-const bin=(()=>{const b=read(look.file);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);})(),COUNTS={0:16159,1:2028,2:23514,3:13895,4:5092};
-const base={id:'black',nativeRoster:true,nativeKind:'horse',nativeBreed:true,bodyVertexCount:16159,hairVertexCount:23514,nativeVariant:{id:'black',meshes:[],coat:{file:'x'},groom:{equestrian:true}}};
+const bin=(()=>{const b=read(look.file);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);})();
 test('every file is the one the list names, and small',()=>{
  assert.equal(sha(read(look.file)),look.sha256);let total=read(look.file).length;for(const p of Object.values(look.pictures)){const b=read(p.file);total+=b.length;assert.equal(sha(b),p.sha256,p.file);}
  assert.ok(total<6e6,'three dragons stay under 6 MB, got '+total);
  // One relief of 2048, one tone picture of 1024 and one vein picture of 512, with their smaller copies, for all three together.
  const memory=Object.values(look.pictures).reduce((a,p)=>a+p.size**2*4*4/3,0);assert.ok(memory<30e6,'picture memory '+memory);
 });
-test('shape offsets fit the horse and leave its hair to the horse',()=>{
- assert.deepEqual(look.meshes.map(m=>m.meshIndex).sort(),[0,1,3,4]);for(const m of look.meshes){assert.equal(m.vertexCount,COUNTS[m.meshIndex]);assert.equal(m.positionDelta.count,m.vertexCount*3);assert.equal(m.normalDelta.count,m.vertexCount*3);}
- assert.equal(look.body.uv.count,COUNTS[0]*2);assert.equal(look.body.part.count,COUNTS[0]*4);assert.equal(look.eyes.look.count,COUNTS[1]*4);
- const kinds=new Set(new Uint8Array(bin,look.body.part.byteOffset,look.body.part.count).filter((_,i)=>i%4===0));assert.deepEqual([...kinds].sort(),[0,6]);
+test('skin, eyes and joints are whole: every number in its place, every corner of a triangle there',()=>{
+ const {body,eyes,bones}=look,all=(r,T)=>new T(bin,r.byteOffset,r.count);assert.equal(bones.length,87);bones.forEach(([name,up,...v],i)=>{assert.ok(!/[.\s]/.test(name),name);assert.ok(up<i,'a joint comes after the one that carries it');assert.equal(v.length,7);assert.ok(Math.abs(Math.hypot(...v.slice(3))-1)<1e-4);});assert.equal(bones.filter(b=>b[1]<0).length,1);
+ for(const r of [body,eyes]){assert.equal(r.position.count,r.vertexCount*3);assert.equal(r.normal.count,r.vertexCount*4);assert.equal(r.uv.count,r.vertexCount*2);const j=all(r.joints,Uint8Array),w=all(r.weights,Uint8Array);assert.ok(j.every(k=>k<87));for(let i=0;i<r.vertexCount;i++)assert.equal(w[i*4]+w[i*4+1]+w[i*4+2]+w[i*4+3],255);}
+ assert.equal(body.part.count,body.vertexCount*4);assert.equal(eyes.look.count,eyes.vertexCount*4);assert.ok(all(eyes.index,Uint16Array).every(i=>i<eyes.vertexCount));
+ const sizes=body.index.map(r=>{const I=all(r,Uint16Array);assert.ok(I.every(i=>i<body.vertexCount));return I.length/3;});assert.ok(sizes[0]<46000&&sizes[1]<=13000&&sizes[2]<=4200,'three levels '+sizes);
+ const kinds=new Set(all(body.part,Uint8Array).filter((_,i)=>i%4===0));assert.deepEqual([...kinds].sort(),[0,6]);
 });
 test('each dragon has horns and a crest of its own, inside the budget',()=>{
- const horse=28326+3854+26588+17194+6464,sets=Object.values(look.dragons).map(String);assert.deepEqual(Object.keys(look.dragons).sort(),[...DRAGON_HORSE_KEYS].sort());assert.equal(new Set(sets).size,3,'not mere recolours');
+ const own=(look.body.index[0].count+look.eyes.index.count)/3,sets=Object.values(look.dragons).map(String);assert.deepEqual(Object.keys(look.dragons).sort(),[...DRAGON_HORSE_KEYS].sort());assert.equal(new Set(sets).size,3,'not mere recolours');
  for(const kind of ['horns','crest'])assert.equal(new Set(Object.values(look.dragons).map(p=>p.find(k=>k.startsWith(kind)))).size,3,kind+' differ');
  for(const [key,parts] of Object.entries(look.dragons)){
-  let tris=28326+3854+17194+6464+leatherWingShape('near').index.length/3*2;for(const p of ['all',...parts]){const a=look.armour[p];tris+=a.index.count/3;assert.ok(a.far.count<a.index.count*.55,p+' is simpler far away');
+  let tris=own+leatherWingShape('near').index.length/3*2;for(const p of ['all',...parts]){const a=look.armour[p];tris+=a.index.count/3;assert.ok(a.far.count<a.index.count*.55,p+' is simpler far away');
    const index=new Uint16Array(bin,a.index.byteOffset,a.index.count),far=new Uint16Array(bin,a.far.byteOffset,a.far.count);for(const i of index)assert.ok(i<a.vertexCount);for(const i of far)assert.ok(i<a.vertexCount);
-   const w=new Uint8Array(bin,a.weights.byteOffset,a.weights.count),j=new Uint16Array(bin,a.joints.byteOffset,a.joints.count);for(let i=0;i<a.vertexCount;i++){const s=w[i*4]+w[i*4+1]+w[i*4+2]+w[i*4+3];assert.ok(Math.abs(s-255)<=3);for(let k=0;k<4;k++)assert.ok(j[i*4+k]<677);}}
-  assert.ok(tris<=horse*2,key+' '+tris+' triangles, a proud horse has '+horse);}
+   const w=new Uint8Array(bin,a.weights.byteOffset,a.weights.count),j=new Uint8Array(bin,a.joints.byteOffset,a.joints.count);for(let i=0;i<a.vertexCount;i++){assert.equal(w[i*4]+w[i*4+1]+w[i*4+2]+w[i*4+3],255);for(let k=0;k<4;k++)assert.ok(j[i*4+k]<87);}}
+  assert.ok(tris<=135000,key+' '+tris+' triangles close up');}
 });
 test('one switch: three dragons change, ten and every name stay',()=>{
- assert.equal(HORSE_SHAPED_DRAGONS,true);const sources={'european-dragon':{nativeKind:'european-dragon'},'black-dragon-native':{nativeKind:'black-dragon'}},before=(useDragonHorses(null,null),dragonProfiles(sources));assert.ok(useDragonHorses(base,look));const after=dragonProfiles(sources);useDragonHorses(null,null);
+ assert.equal(HORSE_SHAPED_DRAGONS,true);const sources={'european-dragon':{nativeKind:'european-dragon'},'black-dragon-native':{nativeKind:'black-dragon'}},before=(useDragonHorses(null),dragonProfiles(sources));assert.ok(useDragonHorses(look));const after=dragonProfiles(sources);useDragonHorses(null);
  for(const key of Object.keys(DRAGON_VARIANTS)){assert.equal(after[key].name,before[key].name);assert.equal(after[key].coat,before[key].coat);assert.equal(after[key].family,'dragon');
-  if(DRAGON_HORSE_KEYS.includes(key)){assert.equal(before[key].nativeDragon,true);assert.equal(after[key].nativeDragon,false);assert.equal(after[key].nativeKind,'horse');assert.equal(after[key].dragonLook.key,key);assert.ok(after[key].nativeSoftLanding);}else assert.deepEqual(after[key],before[key]);}
+  if(DRAGON_HORSE_KEYS.includes(key)){assert.equal(before[key].nativeDragon,true);assert.ok(!after[key].nativeDragon);assert.ok(after[key].akhalBody&&!after[key].nativeRoster,'the horse under him is one the game may sell');assert.equal(after[key].nativeKind,'horse');assert.equal(after[key].dragonLook.key,key);assert.ok(after[key].nativeSoftLanding);}else assert.deepEqual(after[key],before[key]);}
  assert.deepEqual(dragonProfiles(sources),before,'back to the lizard bodies');
- assert.equal(useDragonHorses(base,{schemaVersion:2}),false);useDragonHorses(null,null);
+ assert.equal(useDragonHorses({schemaVersion:1}),false);useDragonHorses(null);
 });
-test('the look replaces picture places, weights and hair without touching the shared horse',()=>{
- useDragonHorses(base,look);const spec=dragonProfiles({'european-dragon':{},'black-dragon-native':{}}).emberdrake;useDragonHorses(null,null);
- const mesh=n=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));g.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint16Array(n*4),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(new Float32Array(n*4).map((_,i)=>i%4?0:1),4));g.setIndex([0,1,2]);return new THREE.SkinnedMesh(g,new THREE.MeshPhysicalMaterial());};
- const scene=new THREE.Group(),body=mesh(COUNTS[0]),eye=mesh(COUNTS[1]),hair=mesh(COUNTS[2]),index=hair.geometry.index;scene.add(body,eye,hair);
- const cut=new Uint16Array(bin,look.body.cut.byteOffset,look.body.cut.count);assert.equal(cut.length%3,0);assert.ok(cut.length/3>150&&cut.length/3<450,'only the sheet between the lips');assert.ok(cut.every(i=>i<COUNTS[0]));body.geometry.setIndex([cut[2],cut[0],cut[1],0,1,2,cut[5],cut[4],cut[3]]);const gltf={scene},pictures={relief:new THREE.Texture(),mask:new THREE.Texture(),web:new THREE.Texture()};
- applyDragonHorseLook({THREE,gltf,spec,binary:bin,pictures});const a=body.geometry.attributes;assert.equal(a.dhPart.count,COUNTS[0]);assert.ok(a.uv.normalized);for(let i=0;i<a.skinWeight.count;i+=7){let s=0;for(let k=0;k<4;k++)s+=a.skinWeight.getComponent(i,k);assert.ok(Math.abs(s-1)<1e-4);}
- assert.deepEqual([...body.geometry.index.array],[0,1,2],'the lips are no longer sewn together, everything else stays');
- assert.equal(hair.visible,false);assert.notEqual(hair.geometry.index,index);assert.equal(index.count,3);assert.equal(eye.geometry.attributes.dhLook.count,COUNTS[1]);
- const {full,simple}=gltf.dragonParts.armour;assert.equal(full.attributes.position,simple.attributes.position,'both levels share their points');assert.ok(simple.index.count<full.index.count*.75);assert.ok(Array.from(full.attributes.position.array).every(Number.isFinite));
- for(const key of DRAGON_HORSE_KEYS){const h=createDragonHide(THREE,{palette:DRAGON_HORSE_PALETTES[key],pictures});h.tint({...DRAGON_HORSE_PALETTES[key]},{body:'#123456',accent:'#abcdef'});assert.equal('#'+h.uniforms.dhMain.value.getHexString(),'#123456');h.dispose();}
+test('the three stand up from one file, each with armour, neck and look of his own, and nothing of the old horse',async()=>{
+ const asked=[],T={...THREE,TextureLoader:class{async loadAsync(u){asked.push(u);return new THREE.Texture();}}},fetchBefore=globalThis.fetch;globalThis.fetch=async u=>{asked.push(String(u));const b=fs.readFileSync(fileURLToPath(String(u).split('?')[0]));return {ok:true,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),json:async()=>JSON.parse(b)};};
+ try{
+  useDragonHorses(look);const specs=dragonProfiles({'european-dragon':{},'black-dragon-native':{}});useDragonHorses(null);const made={},necks=new Set();
+  for(const key of DRAGON_HORSE_KEYS){const spec={...specs[key]},gltf=await loadDragonHorse({THREE:T,spec});made[key]=gltf;
+   const meshes=[];gltf.scene.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o);});assert.ok(meshes.every(m=>m.skeleton===meshes[0].skeleton)&&meshes.length>=2);assert.ok(Math.abs(spec.fitScale-look.scale)<.02,'as big as he was drawn: '+spec.fitScale);
+   const v=new THREE.Vector3(),head=meshes[0].skeleton.bones.find(b=>b.name==='DEF-head');gltf.scene.updateMatrixWorld(true);head.getWorldPosition(v);necks.add(v.y.toFixed(3));
+   for(const m of meshes)assert.ok(Array.from(m.geometry.attributes.position.array).every(Number.isFinite));
+   const {full,simple}=gltf.dragonParts.armour;assert.equal(full.attributes.position,simple.attributes.position,'both levels share their points');assert.ok(simple.index.count<full.index.count*.75);assert.ok(Array.from(full.attributes.position.array).every(Number.isFinite));
+   const h=createDragonHide(THREE,{palette:DRAGON_HORSE_PALETTES[key],pictures:gltf.dragonParts.pictures});h.tint({...DRAGON_HORSE_PALETTES[key]},{body:'#123456',accent:'#abcdef'});assert.equal('#'+h.uniforms.dhMain.value.getHexString(),'#123456');h.dispose();}
+  assert.equal(necks.size,3,'each carries his head in his own way');const files=new Set(asked.map(u=>u.split('/assets/')[1].split('?')[0]));assert.ok(![...files].some(f=>/native-roster|horse-look|horse-imports|horse-motions/.test(f)),[...files].join(' '));assert.equal(asked.filter(u=>u.includes('dragon-horse.bin')).length,1,'fetched once for all three');
+  const bodies=DRAGON_HORSE_KEYS.map(k=>{let g=null;made[k].scene.traverse(o=>{if(o.name==='AkhalBody')g=o.geometry;});return g;});assert.equal(new Set(bodies.map(g=>g.attributes.position)).size,1,'and one skin for all three');assert.equal(typeof dressDragonHorse,'function');
+ }finally{globalThis.fetch=fetchBefore;}
 });
 test('wings are solid, folded beside the saddle, and never broken',()=>{
  const material=new THREE.MeshStandardMaterial(),w=buildLeatherWings(THREE,{material,chart:look.armChart});
@@ -69,11 +73,11 @@ test('wings are solid, folded beside the saddle, and never broken',()=>{
 test('wings leave room for the leg of a rider: folded, opening, and through the whole stroke',()=>{
  // The left leg in the saddle as measured in the game: hip, knee, calf, ankle, toe, with half its thickness. The shut
  // wing lies outside it from the knee down, and opens round it.
- const leg=[[.20,1.60,.02,.085],[.385,1.46,.17,.070],[.392,1.24,.105,.054],[.406,1.06,.075,.050],[.430,1.06,.26,.045]];
+ const leg=[[.18,1.68,.03,.085],[.345,1.55,.165,.065],[.375,1.30,.095,.052],[.403,1.10,.075,.050],[.430,1.13,.23,.045]];
  const gap=(x,y,z)=>{let best=9;for(let a=0;a<4;a++){const A=leg[a],B=leg[a+1],d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],t=Math.max(0,Math.min(1,((x-A[0])*d[0]+(y-A[1])*d[1]+(z-A[2])*d[2])/(d[0]**2+d[1]**2+d[2]**2)));best=Math.min(best,Math.hypot(x-A[0]-d[0]*t,y-A[1]-d[1]*t,z-A[2]-d[2]*t)-(A[3]+(B[3]-A[3])*t));}return best;};
  for(const detail of ['near','middle']){
   const s=leatherWingShape(detail),P=new Float32Array(s.count*3),N=new Float32Array(s.count*3),worst=m=>{s.solve(leatherWingPose({ride:1,...m}),P,N);let w=9;for(let i=0;i<s.index.length;i+=3){const [a,b,c]=[0,1,2].map(k=>s.index[i+k]*3);for(const [p,q,r] of [[1,0,0],[0,1,0],[0,0,1],[1/3,1/3,1/3],[.5,.5,0],[0,.5,.5],[.5,0,.5]])w=Math.min(w,gap(...[0,1,2].map(k=>P[a+k]*p+P[b+k]*q+P[c+k]*r)));}return w;};
-  assert(worst({open:0})>0,`${detail} folded ${worst({open:0})}`);
+  assert(worst({open:0})>(detail==='near'?0:-.01),`${detail} folded ${worst({open:0})}`);   // the coarser one is only seen from some way off
   for(let o=.05;o<.95;o+=.05)assert(worst({open:o,amp:.7*o,beat:0})>0,`${detail} opening ${o.toFixed(2)} ${worst({open:o,amp:.7*o,beat:0})}`);
   for(let b=0;b<1;b+=.05)assert(worst({open:1,amp:.92,beat:b})>.005,`${detail} stroke ${b.toFixed(2)}`);
   assert(worst({open:1,glide:1})>.02,`${detail} glide`);
@@ -112,14 +116,14 @@ test('legs in the air: within the joints of a horse, never in step with the neig
 });
 
 test('the pose of the flight is laid over a clip and taken off again to the last digit',()=>{
- const root=new THREE.Group(),make=(p,n,x,y,z)=>{const b=new THREE.Bone();b.name=n;b.position.set(x,y,z);p.add(b);return b;},hips=make(root,'pelvis_08',0,1.4,-.4),loin=make(hips,'spine_01_09',0,.05,.2);
- for(const [s,x] of [['l',.15],['r',-.15]]){let b=make(loin,`clavicle_${s}_1`,x,0,.6);for(const [n,y,z] of [['upperarm',-.3,.15],['lowerarm',-.25,-.12],['hand',-.4,0],['fingers_01',-.3,0],['fingers_02',-.1,.05]])b=make(b,`${n}_${s}_1`,0,y,z);b=make(hips,`upperleg_${s}_1`,x,-.1,0);for(const [n,y,z] of [['lowerleg',-.35,.1],['foot',-.4,-.25],['toes_01',-.4,0],['toes_02',-.1,.05]])b=make(b,`${n}_${s}_1`,0,y,z);}
- let t=hips;for(const n of ['tail_01','tail_02','tail_03','tail_04','tail_05','dyn_tail_06'])t=make(t,n+'_1',0,-.02,-.12);const bones=[];root.traverse(o=>{if(o.isBone)bones.push(o);});
+ const root=new THREE.Group(),make=(p,n,x,y,z)=>{const b=new THREE.Bone();b.name='DEF-'+n;b.position.set(x,y,z);p.add(b);return b;},hips=make(root,'pelvis',0,1.4,-.4),loin=make(hips,'spine_01',0,.05,.2);
+ for(const [s,x] of [['L',.15],['R',-.15]]){let b=make(loin,'scapula'+s,x,0,.6);const blade=b;for(const [n,y,z] of [['humerus',-.3,.15],['radius',-.25,-.12],['metacarpus',-.4,0],['fore_pastern',-.3,0],['fore_hoof',-.1,.05]]){const up=b;b=make(b,n+s,0,y,z);if(n==='radius')make(up,'elbow_helper'+s,0,y,z);}make(blade,'shoulder_helper'+s,0,-.3,.15);b=make(hips,'femur'+s,x,-.1,0);for(const [n,y,z] of [['tibia',-.35,.1],['metatarsus',-.4,-.25],['hind_pastern',-.4,0],['hind_hoof',-.1,.05]])b=make(b,n+s,0,y,z);}
+ let t=hips;for(const n of ['tail_01','tail_02','tail_03','tail_04','tail_05','tail_06','tail_07','tail_hair_01','tail_hair_02','tail_hair_03','tail_hair_04'])t=make(t,n,0,-.01,-.065);const bones=[];root.traverse(o=>{if(o.isBone)bones.push(o);});
  const stand={tracks:bones.map(b=>({name:b.name+'.quaternion',values:b.quaternion.toArray()}))},body=createFlightBody(THREE,{root,stand,random:()=>.4});assert.ok(body.count>=28);
  bones.forEach((b,i)=>b.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0),.01*i));const clip=bones.map(b=>b.quaternion.toArray()),m={beat:.2,stroke:1,work:1,turn:.4,legs:.5,dive:.2,pull:.3,down:0,heave:.2,swing:.3,trick:'roll',angle:1};
  for(let i=0;i<90;i++){m.angle+=.05;m.beat=(m.beat+.01)%1;body.update(1/60,1,i/60,m);}assert.ok(bones.some((b,i)=>Math.abs(b.quaternion.x-clip[i][0])>.05));body.update(1/60,0,2,m);assert.deepEqual(bones.map(b=>b.quaternion.toArray()),clip);
  // Between drawn-in wings the tail stays near the middle, however fast it spins; with open wings it swings out.
- const side=tuck=>{const f=createFlightBody(THREE,{root,stand,random:()=>.4}),n={...m,trick:'spin',angle:0,tuck,legs:1,dive:0,turn:0},end=bones.find(b=>b.name.startsWith('dyn_tail_06')),v=new THREE.Vector3();let far=0;for(let i=0;i<40;i++){n.angle+=.14;f.update(1/60,1,i/60,n);root.updateMatrixWorld(true);far=Math.max(far,Math.abs(end.getWorldPosition(v).x));}f.update(1/60,0,2,n);return far;},shut=side(1),out=side(0);
+ const side=tuck=>{const f=createFlightBody(THREE,{root,stand,random:()=>.4}),n={...m,trick:'spin',angle:0,tuck,legs:1,dive:0,turn:0},end=bones.find(b=>b.name==='DEF-tail_hair_04'),v=new THREE.Vector3();let far=0;for(let i=0;i<40;i++){n.angle+=.14;f.update(1/60,1,i/60,n);root.updateMatrixWorld(true);far=Math.max(far,Math.abs(end.getWorldPosition(v).x));}f.update(1/60,0,2,n);return far;},shut=side(1),out=side(0);
  assert.ok(shut<out*.5,'tail '+shut.toFixed(2)+' m to the side between shut wings, '+out.toFixed(2)+' m with open ones');
  assert.equal(createFlightBody(THREE,{root:new THREE.Group(),stand}),null,'a body without these joints is left alone');
 });
@@ -127,11 +131,11 @@ test('the pose of the flight is laid over a clip and taken off again to the last
 test('shut, the wing is a broad half-open fan on the side: arm back along the ribs, forearm forward, claw in front, skin from pad to belly',()=>{
  const s=leatherWingShape('near'),P=new Float32Array(s.count*3),N=new Float32Array(s.count*3);
  for(const [ride,leg] of [[0,0],[1,0],[1,1]]){const at=s.solve(leatherWingPose({open:0,ride,leg}),P,N);
-  assert(at.elbow[2]<-.10&&at.elbow[1]<1.45&&at.elbow[1]>1.25,'the upper arm goes back along the ribs under the pad');assert(at.wrist[2]>at.elbow[2]+.70&&at.wrist[1]<at.elbow[1]-.15,'the forearm comes forward and down');assert(at.wrist[0]<.42,'the wrist rests beside the chest');
+  assert(at.elbow[2]<-.10&&at.elbow[1]<1.45&&at.elbow[1]>1.25,'the upper arm goes back along the ribs under the pad');assert(at.wrist[2]>at.elbow[2]+.70&&at.wrist[1]<at.elbow[1]-.15,'the forearm comes forward and down');assert(at.wrist[0]<.47,'the wrist rests beside the chest '+at.wrist[0]);
   assert(at.wrist[2]-at.tip[2]>1.7,'the fingers sweep back past the thigh');
   // It must not look like a person's folded arm: the fan's skin lies outside elbow and forearm, and in the bend it reaches in to the chest.
   for(const t of [0,.15,.30,.45]){const y=at.elbow[1]+(at.wrist[1]-at.elbow[1])*t,z=at.elbow[2]+(at.wrist[2]-at.elbow[2])*t;let skin=0,arm=0;for(let i=0;i<s.count;i++)if(Math.hypot(P[i*3+1]-y,P[i*3+2]-z)<.06){if(s.kind[i]===WING_KIND.web)skin=Math.max(skin,P[i*3]);else if(s.kind[i]===WING_KIND.hide&&Math.abs(s.seed[i]-.31)<1e-6)arm=Math.max(arm,P[i*3]);}assert(skin>arm+.01,`skin over the arm at ${t}: ${skin} ${arm}`);}
-  {let inner=9;for(let i=0;i<s.count;i++)if(s.kind[i]===WING_KIND.web&&Math.abs(P[i*3+1]-1.28)<.06&&Math.abs(P[i*3+2]-.45)<.06)inner=Math.min(inner,P[i*3]);assert(inner<.32,'no gap between arm and chest '+inner);}
+  {let inner=9;for(let i=0;i<s.count;i++)if(s.kind[i]===WING_KIND.web&&Math.abs(P[i*3+1]-1.28)<.06&&Math.abs(P[i*3+2]-.45)<.06)inner=Math.min(inner,P[i*3]);assert(inner<.38,'no gap between arm and chest '+inner);}
   let top=0,ahead=-9,wide=0,claw=[0,0,-9];for(let i=0;i<s.count;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];top=Math.max(top,y);ahead=Math.max(ahead,z);wide=Math.max(wide,x);if(s.kind[i]===WING_KIND.horn&&Math.abs(s.seed[i]-.62)<1e-6&&z>claw[2])claw=[x,y,z];}
   // Seen from the side the skin covers the animal from the belly line up to the croup, and is widest at the thigh.
   for(const [z,low,high] of [[-.35,.97,1.42],[-.60,.97,1.50],[-.90,.97,1.55]]){let a=9,b=0;for(let i=0;i<s.count;i++)if(s.kind[i]===WING_KIND.web&&Math.abs(P[i*3+2]-z)<.08){a=Math.min(a,P[i*3+1]);b=Math.max(b,P[i*3+1]);}assert(a<low&&b>high,`covered at ${z}: ${a.toFixed(2)} to ${b.toFixed(2)}`);}

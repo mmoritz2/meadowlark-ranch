@@ -214,30 +214,24 @@ export function wingSkin(THREE,colour,drift=0,into={}){
  return Object.assign(into,{skin:c,hem:at(drift,h.s*.92,h.l*1.14+.012),glow:at(drift*1.2,h.s*1.30+.02,h.l*.98+.07)});
 }
 export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
- const u={dhTime:{value:0},dhBlink:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhWarm:{value:0},dhPale:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
+ const u={dhTime:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhWarm:{value:0},dhPale:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth','Hoof','Ember','Sheen'])u['dh'+k]={value:new THREE.Color()};
  const sail={...u,dhWeb:{value:new THREE.Color()},dhHem:{value:new THREE.Color()},dhGlow:{value:new THREE.Color()},dhStorm:{value:0},dhTear:{value:wingTears(palette?.tears)}};u.dhHem=sail.dhHem;u.dhStorm=sail.dhStorm;     // the wings' own skin
  const make=(label,skinned,torn)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,skinned?u:sail,skinned,torn);if(torn)m.defines.DH_TORN='';m.customProgramCacheKey=()=>'dragon-hide-29-'+skinned+!!torn;return m;};
  const hide=make('Body',true),wing=make('Wing',false),torn=make('WingTorn',false,true),shadow=tearShadow(THREE,sail,NOISE);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{deIris:eyeLight,deHeat:u.dhHeat,deBlink:u.dhBlink,deWarm:u.dhWarm,deMain:u.dhMain,deDark:u.dhDark});
+  Object.assign(shader.uniforms,{deIris:eyeLight,deHeat:u.dhHeat,deWarm:u.dhWarm,deMain:u.dhMain,deDark:u.dhDark});
   shader.vertexShader='attribute vec4 dhLook;varying vec3 vLook;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLook=dhLook.xyz*1.5;');
-  shader.fragmentShader='uniform vec3 deIris,deMain,deDark;uniform float deHeat,deBlink,deWarm;varying vec3 vLook;\n'+NOISE+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.fragmentShader='uniform vec3 deIris,deMain,deDark;uniform float deHeat,deWarm;varying vec3 vLook;\n'+NOISE+shader.fragmentShader.replace('#include <map_fragment>',`
  vec2 q=vLook.xy;float front=smoothstep(.0,.25,vLook.z),r=length(q),a=atan(q.y,q.x);
  float fib=.42+.42*dhN(vec3(cos(a)*8.0,sin(a)*8.0,r*5.0))+.22*dhN(vec3(cos(a)*23.0,sin(a)*23.0,r*3.0));
  vec3 iris=mix(deIris*.90,deIris*vec3(.34,.16,.12),smoothstep(.16,.62,r))*fib;iris=mix(iris,vec3(.010,.007,.006),smoothstep(.62,.80,r));
  float slit=1.0-smoothstep(.05,.085,abs(q.x)/(sqrt(max(.0,1.0-pow(abs(q.y)/.62,2.0)))+.02));iris=mix(iris,vec3(.0015),slit*step(abs(q.y),.62));
- vec3 glowing=iris*front*(1.0-slit)*(1.0-smoothstep(.55,.80,r));diffuseColor.rgb=mix(vec3(.010,.007,.006),iris,front);
- // A lid of fine scales closes over the ball from above and, a little, from below. It needs no joints, so any horse can blink it.
- float seam=-.22+.10*q.x*q.x,up=q.y-mix(1.35,seam,deBlink),down=mix(-1.35,seam,deBlink)-q.y,lid=deBlink<.004?0.0:smoothstep(-.02,.02,max(up,down));
- float rows=q.y*9.0+3.0*q.x*q.x,cellx=q.x*9.0+.5*mod(floor(rows),2.0),grain=.55+.45*smoothstep(.0,.35,1.0-length(vec2(fract(cellx)-.5,fract(rows)-.6)*vec2(1.5,1.2)));
- diffuseColor.rgb=mix(diffuseColor.rgb,mix(deDark*.9,deMain,.35)*grain*mix(.35,1.0,smoothstep(.0,.16,max(up,down))),lid);glowing*=1.0-lid;`)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.52,lid);')
-   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.clearcoat*=1.0-lid*.9;')
+ vec3 glowing=iris*front*(1.0-slit)*(1.0-smoothstep(.55,.80,r));diffuseColor.rgb=mix(vec3(.010,.007,.006),iris,front);`)
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=glowing*(.30+(deWarm>0.0?1.15:0.0)+.9*deHeat);');
  };
- eye.customProgramCacheKey=()=>'dragon-horse-eye-7';
+ eye.customProgramCacheKey=()=>'dragon-horse-eye-8';
  const c=new THREE.Color(),hsl={};
  function tint(p=palette,custom={}){
   for(const k of ['main','dark','accent','web','glow','horn','root','mouth'])u['dh'+k[0].toUpperCase()+k.slice(1)].value.set(p[k]);eyeLight.value.set(p.eye);u.dhHoof.value.set(p.hoof);u.dhEmber.value.set(p.heat);

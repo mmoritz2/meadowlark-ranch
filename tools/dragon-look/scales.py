@@ -102,20 +102,21 @@ def bleed(img, m, rounds=10):
 
 def skin_plan(b, S, L):
     """Which way scales point and how big they are, everywhere on the body."""
-    P, N, J = b.skin, b.normal, b.J; m = b.H.meshes[0]; names = np.array(b.H.names); at = lambda *k: (np.isin(names, [n for n in names if any(n.startswith(x) for x in k)])[m['joints']] * m['weights']).sum(1)
-    head, neck, ear = at('head', 'jaw', 'eye', 'cheek', 'lip', 'upperlip', 'bottomlip', 'outernostril', 'nostril', 'tongue'), at('neck'), at('ear'); l = b.head(P); y = P[:, 1]
-    front, hind = P[:, 2] > 0, P[:, 2] <= 0
+    P, N, J, of = b.skin, b.normal, b.J, b.p.of
+    head, neck, ear = b.skull(), of('neck'), of('ear_'); l = b.head(P); y = P[:, 1]; elbow, stifle = J['DEF-radius.L'], J['DEF-tibia.L']
+    front = P[:, 2] > 0
     # the way: backwards on trunk, down the neck away from the head, down the legs, up the face from the lips
-    crest = L['crest']; near = cKDTree(crest).query(P)[1]; tang = np.gradient(crest, axis=0)[near]; tang = unit(tang); hn = smoothstep(1.35, 1.75, y) * smoothstep(.15, .45, P[:, 2]) * (1 - head)
+    crest = L['crest']; near = cKDTree(crest).query(P)[1]; tang = np.gradient(crest, axis=0)[near]; tang = unit(tang); hn = smoothstep(.10, .90, neck) * (1 - head)
     way = np.tile([0, -.20, -1.], (len(P), 1)); way = way * (1 - hn)[:, None] + (tang * .8 + np.array([0, -.45, -.1])) * hn[:, None]
-    leg = np.where(front, smoothstep(1.18, .86, y), smoothstep(1.20, .82, y) * smoothstep(-.25, -.50, P[:, 2])); way = way * (1 - leg)[:, None] + np.array([0, -1., -.05]) * leg[:, None]
+    leg = np.where(front, smoothstep(.1, .9, of('radius', 'metacarpus', 'fore_', 'elbow') + of('humerus') * smoothstep(1.18, .92, y)), smoothstep(.1, .9, of('tibia', 'metatarsus', 'hind_') + of('femur') * smoothstep(1.22, .90, y))); way = way * (1 - leg)[:, None] + np.array([0, -1., -.05]) * leg[:, None]
     fw = np.clip(head, 0, 1) * smoothstep(-.02, .07, l[:, 0]); way = way * (1 - fw)[:, None] + (-b.face[0] * 1.0 + b.face[1] * np.sign(l[:, 1:2]) * .25 - b.face[2] * .15) * fw[:, None]; up = np.clip(ear * 1.5, 0, 1); way = way * (1 - up)[:, None] + b.face[2] * up[:, None] * .6 + UPV * up[:, None] * .6
-    size = np.full(len(P), .030); size += .010 * np.exp(-((P[:, 2] - .46) / .22) ** 2) * smoothstep(1.0, 1.35, y); size += .007 * np.exp(-((P[:, 2] + .78) / .20) ** 2) * smoothstep(1.0, 1.3, y); size = size * (1 - hn) + (.024 + .016 * smoothstep(2.15, 1.55, y)) * hn
+    size = np.full(len(P), .030); size += .010 * np.exp(-((P[:, 2] - J['DEF-humerus.L'][2] + .20) / .22) ** 2) * smoothstep(1.0, 1.35, y); size += .007 * np.exp(-((P[:, 2] - J['DEF-femur.L'][2] + .06) / .20) ** 2) * smoothstep(1.0, 1.3, y); size = size * (1 - hn) + (.024 + .016 * smoothstep(2.15, 1.55, y)) * hn
     lf = np.interp(y, [.10, .20, .45, .62, .80, 1.0, 1.2], [.0125, .0145, .0175, .0190, .0215, .0250, .030]); size = size * (1 - leg) + np.minimum(size, lf) * leg
     fs = np.interp(l[:, 0], [.02, .16, .30, .42, .50, .60], [.0150, .0125, .0125, .0095, .0065, .0055]) + .006 * smoothstep(.05, .11, np.abs(l[:, 1])) * smoothstep(.02, -.06, l[:, 2]) * (l[:, 0] < .36); eye = b.head(J['eye_l_059']) * [1, 1, 1]; de = np.linalg.norm(np.c_[l[:, 0], np.abs(l[:, 1]), l[:, 2]] - eye, axis=1); fs = np.minimum(fs, np.interp(de, [.022, .035, .07], [.0042, .0065, .015])); size = size * (1 - fw) + fs * fw; size = size * (1 - up) + .0085 * up
     # smaller where the skin bends and hangs, so that muscles show through: belly, flank, behind the elbow, the breast between
     # the forelegs, the bend of the throat; and a little larger again on what stands proud than in the hollows beside it
-    soft = 1 - (1 - fw) * (1 - np.clip(leg, 0, 1)) * np.clip(.46 * smoothstep(1.18, .98, y) * (N[:, 1] < .35) + .40 * np.exp(-(((P[:, 2] + .43) / .17) ** 2 + ((y - 1.18) / .20) ** 2)) + .38 * np.exp(-(((P[:, 2] - .30) / .11) ** 2 + ((y - 1.14) / .20) ** 2)) + .30 * np.exp(-(((y - 1.86) / .13) ** 2 + ((P[:, 2] - .78) / .12) ** 2)), 0, .56); size = size * soft
+    bend = np.array([np.interp(.12, L['throatAt'], L['throat'][:, k]) for k in range(3)])
+    soft = 1 - (1 - fw) * (1 - np.clip(leg, 0, 1)) * np.clip(.46 * smoothstep(1.18, .98, y) * (N[:, 1] < .35) + .40 * np.exp(-(((P[:, 2] - stifle[2] - .14) / .17) ** 2 + ((y - 1.18) / .20) ** 2)) + .38 * np.exp(-(((P[:, 2] - elbow[2] + .12) / .11) ** 2 + ((y - 1.14) / .20) ** 2)) + .30 * np.exp(-(((P - bend)[:, 1] / .13) ** 2 + ((P - bend)[:, 2] / .12) ** 2)), 0, .56); size = size * soft
     mean = np.stack([_spread(P[:, k], b.I, len(P), 14) for k in range(3)], 1); hump = np.clip(((P - mean) * N).sum(1) / .0035, -1, 1); size = size * (1 + .17 * hump * (1 - fw) * (1 - np.clip(leg, 0, 1)))
     for _ in range(6): size = _spread(size, b.I, len(P))
     size = size * (1 - up) + .0078 * up

@@ -31,7 +31,8 @@ window.nativeRosterThumbnail=async key=>{
   const {configureNativeCustomization}=await import('./assets/native-horse-customization.js?v=native-roster-1'),flags=row[7];
   configureNativeCustomization({THREE,rig:instance,defaults:row,horse:{id:'thumbnail-'+key,breed:key,colors:{body:row[5],mane:flags.maneCol||row[6]},mark:flags.mark||'none',markCol:flags.markCol,coat:flags.coat}});
  }
- paused=true;controls.autoRotate=false;controls.resetMotion();motion?.set('rest');motion?.update(0);
+ paused=true;controls.autoRotate=false;controls.resetMotion();motion?.set(instance.profile.dragonLook?'stand':'rest');motion?.update(instance.profile.dragonLook?.05:0);   // as made, a dragon has wide open eyes; stern is how he stands
+
  accessories?.update(accessories.signature==='dragon-horse'?.1:0);   // a dragon's leather wings are laid out when a moment passes, not before
  ring.visible=false;scene.fog=null;renderer.setPixelRatio(1);renderer.setSize(640,480);
  camera.clearViewOffset();camera.aspect=640/480;camera.updateProjectionMatrix();headView=false;draw();
@@ -74,7 +75,7 @@ window.nativeRosterThumbnail=async key=>{
   await page.waitForFunction(()=>window.nativeRosterThumbnail&&JSON.parse(render_game_to_text()).modelReady&&!JSON.parse(render_game_to_text()).loading,null,{timeout:120000});
   for(const key of keys){
    const r=await page.evaluate(key=>nativeRosterThumbnail(key),key),g=r.geometry,p=g.projected;
-   assert(g.finite,key+' nonfinite');assert(g.bones>=677||/akhal/.test(JSON.stringify(r.state.asset)),key+' missing full native rig');
+   assert(g.finite,key+' nonfinite');assert(g.bones>=677||/akhal|dragon-look/.test(JSON.stringify(r.state.asset)),key+' missing full native rig');
    assert(p.left>=-1.01&&p.right<=1.01&&p.top<=1.01&&p.bottom>=-1.01,key+' cropped '+JSON.stringify(p));
    const data=Buffer.from(r.bytes);fs.writeFileSync(path.join(out,r.file+'.webp'),data);   // the name under which the menus ask for it
    records.push({key,sha256:hash(data),bytes:data.length,bones:g.bones,vertices:g.vertices,projectedBounds:p,asset:r.state.asset});

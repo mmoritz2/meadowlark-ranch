@@ -4084,15 +4084,15 @@ function fantasyCoat(type,ds){
 /* Ambient occlusion under the body, not a painted smudge. This has to MULTIPLY the ground
    it sits on (white = untouched, dark = occluded) — alpha-blending a dark disc reads as a
    decal and washes out over bright sand, which is why the horse measured as floating. */
-const contactTex=canvasTex(128,128,(c,w,h)=>{
- c.fillStyle='#ffffff';c.fillRect(0,0,w,h);
- const g=c.createRadialGradient(64,64,4,64,64,63);
- g.addColorStop(0,'#9d9a90');
- g.addColorStop(0.38,'#c2bfb5');
- g.addColorStop(0.72,'#ecebe5');
- g.addColorStop(1,'#ffffff');
- c.fillStyle=g;c.fillRect(0,0,w,h);
-});
+// Kept as numbers, not as a canvas: a browser short of memory may empty a canvas, and this one is sent to the graphics card
+// again with every change of horse. Emptied, it was a solid black disc.
+const contactTex=(()=>{
+ const n=128,d=new Uint8Array(n*n*4),stops=[[0,157,154,144],[.38,194,191,181],[.72,236,235,229],[1,255,255,255]];
+ for(let y=0,i=0;y<n;y++)for(let x=0;x<n;x++,i+=4){
+  const t=Math.min(1,Math.max(0,(Math.hypot(x+.5-n/2,y+.5-n/2)-4)/59));let k=1;while(stops[k][0]<t)k++;
+  const a=stops[k-1],b=stops[k],f=(t-a[0])/(b[0]-a[0]);for(let c=0;c<3;c++)d[i+c]=Math.round(a[c+1]+(b[c+1]-a[c+1])*f);d[i+3]=255;}
+ const tx=new THREE.DataTexture(d,n,n);tx.colorSpace=THREE.SRGBColorSpace;tx.magFilter=THREE.LinearFilter;tx.minFilter=THREE.LinearMipmapLinearFilter;tx.generateMipmaps=true;tx.needsUpdate=true;return tx;
+})();
 function contactShadow(parent){
  const m=new THREE.Mesh(new THREE.CircleGeometry(1,20),
   new THREE.MeshBasicMaterial({map:contactTex,transparent:true,depthWrite:false,

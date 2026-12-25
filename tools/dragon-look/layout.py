@@ -1,124 +1,69 @@
-"""The dragon's own picture layout. The right side uses the left side's scales mirrored and the head is
-folded down its middle, so one 2048 picture holds twice the detail. The tail and the wing's arm get a
-place on it too. Charts are found from the mesh, never from fixed numbers."""
+"""The dragon's own picture layout. Only the left half of the skin is laid out; the right half shares its picture, mirrored,
+so one 2048 picture holds twice the detail and there is no seam down the middle. The tail and the wing's arm get a place on
+it too. tools/akhal/unwrap.py cuts the skin into pieces that lie flat and packs them."""
 import numpy as np
-from scipy.signal import fftconvolve
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
-from scipy.spatial import cKDTree
+from body import *
+import unwrap as uw     # tools/akhal, on the path since body.py
 
-GRID = 512
+#: how far down the face the head begins to have a picture of its own (the ears stand at .02)
+BEHIND = .020
+#: the big regions, by the joints that move them: each is cut out by itself first
+REGIONS = [('head', ('head', 'jaw', 'lid', 'brow', 'cheek', 'lip', 'chin', 'muzzle', 'nostril', 'tongue', 'eye', 'larynx')), ('ear', ('ear_',)), ('neck', ('neck',)), ('tail', ('tail',)), ('fore', ('radius', 'metacarpus', 'elbow_helper')), ('hind', ('tibia', 'metatarsus')),
+           ('forefoot', ('fore_hoof', 'fore_pastern')), ('hindfoot', ('hind_hoof', 'hind_pastern')), ('trunk', ('spine', 'pelvis', 'belly', 'scapula', 'humerus', 'pectoral', 'girth', 'femur', 'shoulder'))]
+#: how closely each is drawn, against the trunk; what lies in the mouth hardly at all
+DENSE = dict(head=1.65, ear=1.30, neck=1.0, tail=.35, fore=1.22, hind=1.22, forefoot=.95, hindfoot=.95, trunk=.97, inside=.42)
 
 
-def charts(uv, tri):
-    e = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]]]); n = len(uv); _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), False); return lab
+def regions(b, T):
+    """which region each triangle belongs to, with quiet borders"""
+    S = np.stack([b.p.of(*w) for _, w in REGIONS], 1); lab = S[T].sum(1).argmax(1); _, x, y = uw.pieces(T, np.zeros(len(T), int)); hole = (b.p.hole[T].max(1) < 1.0) if hasattr(b.p, 'hole') else np.zeros(len(T), bool)
+    for _ in range(14):
+        v = np.zeros((len(T), len(REGIONS))); np.add.at(v, (x, lab[y]), 1); np.add.at(v, (y, lab[x]), 1); v[np.arange(len(T)), lab] += 1.1; lab = v.argmax(1)
+    names = [n for n, _ in REGIONS]; k = {n: i for i, n in enumerate(names)}; c = b.head(b.skin[T].mean(1))[:, 0]; lab[(lab == k['head']) & (c < BEHIND)] = k['neck']                        # the line behind the face runs through the ear, so that nothing is a ring
+    lab[(b.part[T] > 0).all(1)] = len(names); return lab, names + ['inside']
 
 
-def areas(P, uv, T):
-    a = .5 * np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1); d1, d2 = uv[T[:, 1]] - uv[T[:, 0]], uv[T[:, 2]] - uv[T[:, 0]]; return a, .5 * np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0])
+def flat(b, T, lab, log=print):
+    """Every region laid flat. Pits and folds (nostril, lids, the root of the tail) would tear it into rags; so the places are
+    found on a skin smoothed over them, and a pit becomes a small, close-drawn spot of the whole."""
+    comp, _, _ = uw.pieces(T, lab); S = b.skin; loose = np.isin(lab, [len(REGIONS), [n for n, _ in REGIONS].index('tail')]); smooth_ = {}; done = []; todo = [np.flatnonzero(comp == c) for c in range(comp.max() + 1)]; N = uw.frame(S, T)[1]; A = uw.frame(S, T)[2]
+    while todo:
+        k = todo.pop(); best = None
+        for r in (0, .02, .035, .06, .10):
+            if r not in smooth_: smooth_[r] = S if r == 0 else ps.smooth(S, b.I, np.ones(len(S)), r)
+            f = uw.flatten(smooth_[r], T[k])
+            if f is None: break
+            u, t, x, _, _ = f; q, _, ar = uw.frame(S[u], t); s1, s2 = uw.stretch(x, t, q); g = np.sqrt(np.average(s1 * s2, weights=ar)); s1, s2 = s1 / g, s2 / g; bad = np.maximum(s1, 1 / np.maximum(s2, 1e-6)); o = np.argsort(bad); w = bad[o][np.searchsorted(np.cumsum(ar[o]), .93 * ar.sum()).clip(0, len(o) - 1)]; turned = (uw.signed(x, t) <= 0).sum(); y = x - x.min(0); sc = 300 / max(y.max(), 1e-9); m = uw.cover(y * sc, t, 302, 302); over = (m > 1).sum() / max((m > 0).sum(), 1); cost = w + 40 * over + .02 * turned
+            if best is None or cost < best[0]: best = (cost, w, over, turned, r, u, t, x / g)
+            if cost < 1.5: break
+        if best and (best[2] < .004 and best[3] <= .002 * len(k) + 1 and (best[1] < 3 or loose[k[0]]) or len(k) <= 40): done.append((k, *best[5:])); log(f'   {len(k)} triangles, {A[k].sum():.3f} m2: stretched {best[1]:.2f}, smoothed {best[4] * 1000:.0f} mm, folded {best[2] * 100:.1f} %, turned {best[3]}'); continue
+        l = uw.halve(S, T[k], N[k], A[k])
+        for h in (0, 1): z = k[l == h]; c, _, _ = uw.pieces(T[z], np.zeros(len(z), int)); todo += [z[c == i] for i in np.unique(c)]
+    return done
 
 
 class Layout:
-    """uv: new places for every vertex of the body; `own` = the triangles that draw the picture."""
-    def __init__(self, body, extra, dense, log=print):
-        P, uv0, T = body.skin, body.uv0.astype(float), body.I; lab = charts(uv0, T); names = np.unique(lab); mid = body.mid; self.lab = lab; A, U = areas(P, uv0, T); tl = lab[T[:, 0]]
-        area = {c: A[tl == c].sum() for c in names}; uva = {c: U[tl == c].sum() for c in names}; side = {c: mid[lab == c].mean() for c in names}; count = {c: (lab == c).sum() for c in names}; part = {c: body.part[lab == c].max() for c in names}
-        local = {}; twin = {}; own = np.zeros(len(T), bool)
-        for c in names:                                                          # right-hand charts look for their left-hand twin
-            if side[c] >= -.004 or part[c] > 0 or area[c] < .004: continue
-            best = None
-            for d in names:
-                if side[d] <= .004 or part[d] > 0 or abs(area[d] / area[c] - 1) > .12 or abs(count[d] / count[c] - 1) > .08: continue
-                a, b = P[lab == c] * [-1, 1, 1], P[lab == d]; far = np.linalg.norm(a.mean(0) - b.mean(0))
-                if far < .25 and (best is None or far < best[0]): best = (far, d)
-            if best: twin[c] = best[1]
-        head = max((c for c in names if part[c] == 0 and c not in twin and c not in twin.values() and body.head(P[lab == c]).mean(0)[0] > .05), key=lambda c: area[c])
-        self.head_chart, self.twin = head, twin; places = {}
-        for c in names:
-            q = uv0[lab == c]; k = np.sqrt(area[c] / max(uva[c], 1e-9)) if area[c] > 1e-5 else 0.; places[c] = q * k      # metres
-        fold = uv0[lab == head][:, 1]; line = np.median(uv0[(lab == head) & (np.abs(mid) < .0015)][:, 1]); k = np.sqrt(area[head] / uva[head]); places[head] = np.c_[uv0[lab == head][:, 0] * k, np.abs(fold - line) * k * np.where((fold > line) == (np.median(mid[lab == head][fold > line]) > 0), 1, 1)]
-        self.opposite(body, head, T[tl == head], places, lab, head, mid)
-        for c, d in twin.items():
-            a, b = uv0[lab == c], uv0[lab == d]; m = np.array([1, -1.]); t = b.mean(0) - (a * m).mean(0); tree = cKDTree(b)
-            for _ in range(30): q = a * m + t; dist, j = tree.query(q); good = dist < np.quantile(dist, .8) + 1e-9; t = t + (b[j] - q)[good].mean(0)
-            q = a * m + t; dist, j = tree.query(q); kd = np.sqrt(area[d] / uva[d]); q = np.where((dist < .004)[:, None], b[j], q); bad = dist.max() * kd > .014; log(f'chart {c} on {d}: off by {np.median(dist) * kd * 1000:.1f} mm in the middle, {dist.max() * kd * 1000:.1f} at most' + (', placed by its shape' if bad else '')); places[c] = q * kd
-            if bad: self.opposite(body, c, T[tl == d], places, lab, d, mid)
-        # what gets packed: every chart that is not somebody's twin
-        items = []
-        for c in names:
-            if c in twin or area[c] < 1e-5: continue
-            tri = T[tl == c]
-            if c == head: tri = tri[(mid[tri].mean(1) > 0)]; own[np.isin(np.arange(len(T)), np.nonzero(tl == c)[0][(mid[T[tl == c]].mean(1) > 0)])] = True
-            else: own[tl == c] = True
-            tiny = area[c] < .0015 or uva[c] / max(area[c], 1e-9) > 60; w = .15 if tiny else dense(c, P[lab == c], body.H, part[c], body); items.append(dict(key=c, uv=places[c], tri=np.searchsorted(np.nonzero(lab == c)[0], tri), w=w))
-        for k, e in extra.items(): items.append(dict(key=k, uv=e['uv'], tri=e['tri'], w=e['w']))
-        self.pack(items, log); self.uv = np.zeros_like(uv0); self.own = own; self.extra = {}
-        for q in items:
-            if isinstance(q['key'], str): self.extra[q['key']] = q['put'](q['uv'])
-            else: self.uv[lab == q['key']] = q['put'](q['uv'])
-        put = {q['key']: q['put'] for q in items}
-        for c, d in twin.items(): self.uv[lab == c] = put[d](places[c])
-        self.scale = {q['key']: self.k * q['w'] for q in items}
-
-    def opposite(self, body, c, left, places, lab, d, mid):
-        """Right-hand points of chart c get the picture of the point that lies opposite on chart d of the left."""
-        if c == d: left = left[mid[left].mean(1) > 0]
-        P, N = body.skin, body.normal; r = np.random.default_rng(5); t = r.integers(0, len(left), 60000); u = r.random((60000, 2)); f = u.sum(1) > 1; u[f] = 1 - u[f]; w = np.c_[1 - u.sum(1), u]; q = np.einsum('nk,nkj->nj', w, P[left[t]]); n = np.einsum('nk,nkj->nj', w, N[left[t]]); tree = cKDTree(q)
-        ids = np.nonzero(lab == c)[0]; go = (mid[ids] < 0) if c == d else np.ones(len(ids), bool); ids = ids[go]; m = np.array([1, -1, 1.])
-        if c == d: a = body.from_head(body.head(P[ids]) * m); an = (N[ids] @ body.face.T * m) @ body.face
-        else: a = (P[ids] - P[ids].mean(0)) * [-1, 1, 1] + P[lab == d].mean(0); an = N[ids] * [-1, 1, 1]
-        dist, k = tree.query(a, k=24); dist = dist + .05 * (np.einsum('nkj,nj->nk', n[k], an) < .2); best = k[np.arange(len(a)), dist.argmin(1)]; V = left[t[best]]; A, B, C = (P[V[:, i]] for i in range(3)); e1, e2, e = B - A, C - A, a - A; d11, d12, d22, x1, x2 = (e1 * e1).sum(1), (e1 * e2).sum(1), (e2 * e2).sum(1), (e * e1).sum(1), (e * e2).sum(1); det = np.maximum(d11 * d22 - d12 ** 2, 1e-18); v = np.clip((d22 * x1 - d12 * x2) / det, 0, 1); z = np.clip((d11 * x2 - d12 * x1) / det, 0, 1); over = np.maximum(v + z, 1); v, z = v / over, z / over
-        at = np.full(len(lab), -1); at[np.nonzero(lab == d)[0]] = np.arange((lab == d).sum()); L = places[d][at[V]]; places[c][go] = L[:, 0] * (1 - v - z)[:, None] + L[:, 1] * v[:, None] + L[:, 2] * z[:, None]
-
-    def pack(self, items, log):
-        lo, hi, best = .05, .9, None
-        for q in items: q['size'] = np.ptp(q['uv'] * q['w'], axis=0).prod()
-        order = sorted(items, key=lambda q: -q['size'])
-        for _ in range(9):
-            k = (lo + hi) / 2; r = self.trial(order, k)
-            if r: best, lo = (k, r), k
-            else: hi = k
-        self.k, places = best; used = 0
-        for q, (turn, at, base) in zip(order, places):
-            q['put'] = (lambda q, turn, at, base, k: lambda uv: (self.turn(uv * q['w'] * k, turn) - base) + np.array(at) / GRID)(q, turn, at, base, self.k)
-        log(f'packed {len(items)} charts, {self.k * 2048:.0f} dots a metre at weight 1 ({1000 / (self.k * 2048):.2f} mm a dot)')
+    """`at`: which point of the skin every corner of the picture is, `uv` its place, `I` the triangles in corners, first those of
+    the left half; `own` = the triangles that draw the picture; `extra`: places of the parts that lie on it besides."""
+    def __init__(self, b, extra, log=print):
+        T = b.I[:b.p.left]; lab, names = regions(b, T); done = flat(b, T, lab, log); tri = [T]; dense = [np.array([DENSE[n] for n in names])[lab]]; start = {}; at, k = len(b.skin), len(T)
+        for name, e in extra.items():                                             # the others come as flat pieces already
+            u, t = np.unique(e['tri'], return_inverse=True); t = t.reshape(-1, 3); x = e['uv'][u]; t = t if uw.signed(x, t).sum() > 0 else t[:, ::-1]; tri.append(u[t] + at); done.append((k + np.arange(len(t)), u + at, t, x)); dense.append(np.full(len(t), e['w'])); start[name] = (at, k, len(e['uv']), len(t)); at += len(e['uv']); k += len(t)
+        tri, dense = np.concatenate(tri), np.concatenate(dense); uv, piece = uw.pack(done, tri, dense, log); per = np.sqrt(np.median(np.concatenate([np.abs(uw.signed(uv[q].reshape(-1, 2), np.arange(3 * len(q)).reshape(-1, 3))) / np.maximum(np.abs(uw.signed(x, t)) * dense[q] ** 2, 1e-15) for q, _, t, x in done]))); self.k = per; log(f'{len(done)} pieces, {per * 2048:.0f} dots a metre at weight 1 ({1000 / (per * 2048):.2f} mm a dot)')
+        self.extra = {}
+        for name, (a, t, n, m) in start.items(): u = np.zeros((n, 2)); u[tri[t:t + m] - a] = uv[t:t + m]; self.extra[name] = self.whole(extra[name]['uv'], extra[name]['tri'], u)
+        n = b.p.left; key = T.reshape(-1).astype(np.int64) * 100000 + np.repeat(piece[:n], 3); u, first, inv = np.unique(key, return_index=True, return_inverse=True); left = inv.reshape(-1, 3); at = T.reshape(-1)[first]; place = uv[:n].reshape(-1, 2)[first]; self.piece = piece[:n]
+        # the other side: the same places; along the middle both sides share their points
+        twin = b.p.twin_of(); same = twin[at] == at; k = len(at); other = np.where(same, np.arange(k), 0); free = np.flatnonzero(~same); other[free] = k + np.arange(len(free)); self.at = np.r_[at, twin[at[free]]]; self.uv = np.r_[place, place[free]]; self.I = np.r_[left, other[left][:, ::-1]]; self.own = np.arange(len(self.I)) < n; self.region = np.r_[lab, lab]; self.names = names; self.scale = np.r_[dense[:n], dense[:n]] * per; self.parts = np.r_[piece[:n], piece[:n] + piece.max() + 1]
+        assert (np.sort(self.at[self.I], 1) == np.sort(b.I, 1)).all()
 
     @staticmethod
-    def turn(uv, t): c, s = [(1, 0), (0, 1), (-1, 0), (0, -1)][t]; return np.c_[uv[:, 0] * c - uv[:, 1] * s, uv[:, 0] * s + uv[:, 1] * c]
-
-    def trial(self, order, k):
-        import cv2; busy = np.zeros((GRID, GRID), np.float32); out = []
-        for q in order:
-            best = None
-            for t in range(4):
-                uv = self.turn(q['uv'] * q['w'] * k, t); base = uv.min(0) - 2.0 / GRID; g = (uv - base) * GRID; w, h = np.ceil(g.max(0) + 2).astype(int)
-                if w > GRID or h > GRID: continue
-                m = np.zeros((h, w), np.uint8)
-                for a in g[q['tri']]: cv2.fillConvexPoly(m, np.round(a * 16).astype(np.int32), 1, cv2.LINE_8, 4)
-                m = cv2.dilate(m, np.ones((3, 3), np.uint8)); hit = fftconvolve(busy, m[::-1, ::-1].astype(np.float32), mode='valid') if busy.any() else np.zeros((GRID - h + 1, GRID - w + 1)); free = np.argwhere(hit < .5)
-                if not len(free): continue
-                y, x = free[(free[:, 0] + h * .5 + .35 * free[:, 1]).argmin()]; cost = max(y + h, 0) * 1.0 + .35 * (x + w)
-                if best is None or cost < best[0]: best = (cost, t, (x, y), base, m)
-            if best is None: return None
-            _, t, (x, y), base, m = best; busy[y:y + m.shape[0], x:x + m.shape[1]] += m; busy = np.minimum(busy, 1); out.append((t, (x, y), base))
-        return out
-
-
-def dense(c, P, H, part, body):
-    """How closely a region is drawn, against the trunk."""
-    if part > 0: return .30
-    l = body.head(P).mean(0); y = P[:, 1].mean()
-    if min(np.linalg.norm(P.mean(0) - body.J[k]) for k in ('ear_01_l_051', 'ear_02_l_052', 'ear_01_r_055', 'ear_02_r_056')) < .075 and len(P) > 200: return 1.35
-    if abs(l[1]) < .14 and -.02 < l[0] < .66 and abs(l[2]) < .20: return 1.70 if np.ptp(body.head(P)[:, 1]) > .16 else .40
-    if y > 2.05: return 1.5
-    if P[:, 2].mean() < -.95 and y > 1.3: return .2
-    if y < .02: return .5
-    if y < .16: return .9
-    if y < .75: return 1.25
-    return .97
+    def whole(old, tri, new):
+        """a flat piece was only turned, mirrored and scaled: every point of it goes the same way, also those that no triangle uses"""
+        use = np.unique(tri); A = np.c_[old[use], np.ones(len(use))]; s = np.linalg.lstsq(A, new[use], rcond=None)[0]; off = np.abs(A @ s - new[use]).max(); assert off < 2e-3, off; return np.c_[old, np.ones(len(old))] @ s
 
 
 if __name__ == '__main__':
-    import pickle, sys; from body import Body; import cv2; b = Body(); L = Layout(b, {}, dense); img = np.zeros((1024, 1024, 3), np.uint8)
-    for t in b.I[L.own]: cv2.fillConvexPoly(img, np.round(L.uv[t] * 1024).astype(np.int32), tuple(int(v) for v in np.random.default_rng(int(L.lab[t[0]])).integers(60, 255, 3)))
-    cv2.imwrite(sys.argv[1] + '/layout.png', img)
+    import cv2; b = Body(); L = Layout(b, {}); img = np.zeros((1024, 1024, 3), np.uint8)
+    for t, r in zip(L.I[L.own], L.piece): cv2.fillConvexPoly(img, np.round(L.uv[t] * 1024).astype(np.int32), tuple(int(v) for v in np.random.default_rng(int(r)).integers(60, 255, 3)))
+    cv2.imwrite(sys.argv[1] + '/layout.png', img); print(len(L.at), 'corners')

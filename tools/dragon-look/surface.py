@@ -14,7 +14,7 @@ class Surface:
         # small triangles hold the face; give them their share by the square root of their size
         w = np.sqrt(A); t = r.choice(len(I), count, p=w / w.sum()); u = r.random((count, 2)); f = u.sum(1) > 1; u[f] = 1 - u[f]; bary = np.c_[1 - u.sum(1), u]
         self.V = I[t]; self.bary = bary; self.q = np.einsum('nk,nkj->nj', bary, S[self.V]); self.qn = unit(np.einsum('nk,nkj->nj', bary, N[self.V])); self.tree = cKDTree(self.q); self.I = I
-        self.qmid = np.einsum('nk,nk->n', bary, body.mid[self.V]); m = body.H.meshes[BODY]; self.mj, self.mw = m['joints'], m['weights']
+        m = body.H.meshes[BODY]; self.mj, self.mw = m['joints'], m['weights']
 
     def nearest(self, p, side=None):
         """Point on the skin next to p, its normal, and which sample it was."""
@@ -43,20 +43,26 @@ class Surface:
                 for q in range(4): np.add.at(out, (np.arange(len(p)), self.mj[V[:, j], q]), w[:, c] * B[:, j] * self.mw[V[:, j], q])
         return out / out.sum(1, keepdims=True)
 
-    def middle(self, want):
-        """The line where left meets right, as an ordered path; `want(points)` picks the stretch."""
-        S, I, m = self.S, self.I, self.b.mid; out = []
-        for a, b in ((0, 1), (1, 2), (2, 0)):
-            u, v = I[:, a], I[:, b]; c = (m[u] <= 0) != (m[v] <= 0); t = m[u][c] / (m[u][c] - m[v][c]); out.append(S[u][c] + (S[v][c] - S[u][c]) * t[:, None])
-        q = np.concatenate(out); return q[want(q)]
+
+def path(F, step=.012, smooth_by=.03):
+    """A line through places in their order, evenly spaced and calmed, and how far along it each lies."""
+    length = lambda L: np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; s = length(F); u = np.arange(0, s[-1], step); F = np.stack([np.interp(u, s, F[:, k]) for k in range(3)], 1)
+    k = np.exp(-((u[:, None] - u[None]) / smooth_by) ** 2); k /= k.sum(1, keepdims=True); G = k @ F; e = np.minimum(np.minimum(u, u[-1] - u) / smooth_by, 1)[:, None]; L = F + (G - F) * e; return L, length(L)
 
 
-def path(points, centre, step=.012, smooth_by=.03, turn=1):
-    """Order loose points of one bent line by the way they lie round `centre` (y, z), evenly spaced and calmed."""
-    a = np.unwrap(np.sort(np.arctan2(points[:, 1] - centre[0], points[:, 2] - centre[1]) * -turn)); o = np.argsort(np.arctan2(points[:, 1] - centre[0], points[:, 2] - centre[1]) * -turn); P = points[o]
-    bins = np.arange(a[0], a[-1], .02); L = np.array([P[(a >= q) & (a < q + .02)].mean(0) for q in bins if ((a >= q) & (a < q + .02)).any()])
-    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; u = np.arange(0, s[-1], step); F = np.stack([np.interp(u, s, L[:, k]) for k in range(3)], 1)
-    k = np.exp(-((u[:, None] - u[None]) / smooth_by) ** 2); k /= k.sum(1, keepdims=True); G = k @ F; e = np.minimum(np.minimum(u, u[-1] - u) / smooth_by, 1)[:, None]; L = F + (G - F) * e; return L, np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]
+def outline(b):
+    """The middle of the skin as one ring of points: over forehead, neck and back to the tail, and back under belly, breast and throat."""
+    T, on = b.I[:b.p.left], b.p.line; e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); e = e[on[e].all(1)]; k = e[:, 0] * len(on) + e[:, 1]; back = e[:, 1] * len(on) + e[:, 0]; near = {}; rings = []
+    for u, v in e[~np.isin(k, back)]: near.setdefault(u, []).append(v); near.setdefault(v, []).append(u)
+    while near:
+        r = [next(iter(near))]
+        while r[-1] in near:
+            u = r[-1]; v = near[u].pop(); near[v].remove(u)
+            for q in (u, v):
+                if q in near and not near[q]: del near[q]
+            r.append(v)
+        rings.append(r[:-1])
+    r = np.array(max(rings, key=lambda r: np.ptp(b.skin[r, 2]))); top = r[np.argmin(np.abs(b.head(b.skin[r])[:, 0] - .10) + (b.head(b.skin[r])[:, 2] < 0) * 9)]; r = np.roll(r, -int(np.flatnonzero(r == top)[0])); return r if b.head(b.skin[r[12]])[0] < .10 else np.roll(r[::-1], 1)
 
 
 def along(L, s, t):
@@ -68,18 +74,12 @@ def landmarks(S):
     """Named places on the standing dragon, all from joints and the skin itself."""
     b, J = S.b, S.b.J; L = {}; head = lambda n: b.head(J[n])
     L['earLine'] = float((head('ear_01_l_051')[0] + head('ear_01_r_055')[0]) / 2); L['eye'] = J['eye_l_059']; L['nostril'] = J['outernostril_l_079']
-    top = S.middle(lambda q: (q[:, 1] > 1.35) & (q[:, 2] > -1.05)); up = S.nearest(top)[1][:, 1]; poll = b.from_head([L['earLine'] - .02, 0, .14]); poll = S.nearest(poll)[0][0]
-    ridge = top[(up > .05) & (b.head(top)[:, 0] < L['earLine'] + .02)]; crest, s = path(ridge, (1.2, .20), turn=-1); L['crest'], L['crestAt'] = crest, s
-    low = S.middle(lambda q: (q[:, 1] > .85) & (q[:, 1] < 2.05) & (q[:, 2] > -.40)); low = low[S.nearest(low)[1][:, 1] < .30]; h = b.head(low); low = low[((low[:, 1] < 1.62) | (h[:, 0] < .235) & (h[:, 2] < -.02)) & (low[:, 2] < .895)]
-    L['throat'], L['throatAt'] = path(low, (1.55, .30), smooth_by=.035)
-    for k in ('hand', 'foot', 'fingers', 'toes', 'wrist', 'ankle'):
-        for q in 'lr':
-            n = next((v for v in J if v.startswith(f'{k}_{q}_')), None)
-            if n: L[f'{k}_{q}'] = J[n]
-    t = b.B['base'][SADDLE]; L['saddle'] = [t.min(0), t.max(0)]; L['seat'] = b.B['seat']; L['dock'] = J['tail_01_0367']; L['tail'] = [J[n] for n in TAIL]; return L
+    r = outline(b); P, h, tail = b.skin[r], b.head(b.skin[r]), b.p.of('tail')[r] > .3; end = int(np.argmax(tail)); first = int(np.argmax(h[:, 0] < L['earLine'] + .02)); L['crest'], L['crestAt'] = path(P[first:end])
+    under = np.arange(len(r)) > len(r) - int(np.argmax(tail[::-1])); jaw = b.p.headshare[r] > .5; go = np.flatnonzero(under & (P[:, 2] > -.40) & (~jaw | (h[:, 0] < .235))); stop = go[np.argmax(np.diff(np.r_[go, go[-1] + 99]) > 1)]; L['throat'], L['throatAt'] = path(P[go[0]:stop + 1][::-1], smooth_by=.035)
+    L['dock'] = J['tail_01_0367']; L['tail'] = [J[n] for n in TAIL]; return L
 
 
-TAIL = ['tail_01_0367', 'tail_02_0368', 'tail_03_0369', 'tail_04_0370', 'tail_05_0371', 'dyn_tail_06_0372', 'dyn_tail_07_0373', 'dyn_tail_08_0374', 'dyn_tail_08_end_0375']
+TAIL = ['DEF-tail_01', 'DEF-tail_03', 'DEF-tail_05', 'DEF-tail_07', 'DEF-tail_hair_01', 'DEF-tail_hair_02', 'DEF-tail_hair_03', 'DEF-tail_hair_04']
 
 
 def plain(v):
@@ -92,4 +92,3 @@ def plain(v):
 if __name__ == '__main__':
     b = Body(); S = Surface(b); L = landmarks(S); print(json.dumps({k: v for k, v in plain(L).items() if k not in ('crest', 'crestAt', 'throat', 'throatAt')}, indent=0))
     for k in ('crest', 'throat'): print(k, len(L[k]), L[k + 'At'][-1].round(3)); print(L[k][::6].round(3).tolist())
-    for n in ('tail_01_0367', 'saddle_0333', 'lowerleg_l', 'lowerarm_l'): print(n, [(k, v.round(3).tolist()) for k, v in b.J.items() if k.startswith(n)][:2])

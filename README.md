@@ -39,11 +39,13 @@ they are not the current realistic roster's foundation. See the
 [source credits and restrictions](assets/models/horse-imports/ATTRIBUTION.md).
 The collection also includes the original Black Dragon and European Dragon.
 
-The Friesians and all winged horses (`PROUD_KINDS` in `assets/akhal-proud.js`) stand
-on a body of their own since 24 December 2026: "Akhal-Teke Stallion - Rigged &
-Animated 3D Model" by Animal Animator, CC BY 4.0, changed by `tools/akhal`; see
-[what was changed](assets/models/akhal/ATTRIBUTION.md). They use nothing of the
-WildMesh horse. `?body=old` in the address shows them as they were, to compare.
+All horses of the ranch, their foals (since 24 December 2026) and the red, green and silver
+horse-shaped dragons stand on a body that may be sold: "Akhal-Teke Stallion - Rigged &
+Animated 3D Model" by Animal Animator, CC BY 4.0, changed by `tools/akhal` and
+`tools/dragon-look`; see [what was changed](assets/models/akhal/ATTRIBUTION.md) and
+[the dragons](assets/models/dragon-look/ATTRIBUTION.md). They use nothing of the WildMesh
+horse. `?body=old` in the address shows the horses as they were, to compare. Still on the
+older bodies: the club's prize horses, the fitting-room horses and the Black Dragon.
 
 The grey Andalusian and the bay sporthorse (and the Friesian with `?body=old`) have a hand-shaped look
 of their own (`tools/horse-look`, `assets/models/horse-look`): carriage, body

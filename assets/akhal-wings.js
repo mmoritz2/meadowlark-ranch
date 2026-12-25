@@ -18,6 +18,13 @@ function roundEnds(THREE,pair){
   if(!a){a=new THREE.BufferAttribute(old.array.slice(),2);for(let i=0;i<a.count;i++)a.setY(i,a.getY(i)+(1-a.getY(i))*SHUT.round);rounded.set(old,a);}g.setAttribute('fwEdge',a);}
 }
 
+/** Gives `inst.asMade(make)`: does something while he stands as he was made. What he is to wear is measured so, whatever he
+ * is doing just then. */
+export function asMade(inst){
+ const bones=inst.skin.skeleton.bones,rest=bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]);
+ return inst.asMade=make=>{const now=bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]),put=all=>{bones.forEach((b,i)=>{b.position.copy(all[i][0]);b.quaternion.copy(all[i][1]);b.scale.copy(all[i][2]);});inst.scene.updateMatrixWorld(true);};put(rest);try{return make();}finally{put(now);}};
+}
+
 /** `at`: how far ahead of the seat the wings grow, in metres of the horse in the game; `tone`: colour of the down.
  * `places`: joints of the head, neck and tail that the game's horns, dragon crests and cinders ask for by their old names:
  * [name, bone it moves with, [y, z] on the standing horse in metres of the game]. */
@@ -32,10 +39,7 @@ export function createAkhalWings({THREE,inst,at,tone=null,born=false,places=[]})
   // Bind pose to bone: skeleton inverses hold the rest pose, whatever he is doing now.
   p.set(0,y/scale,z/scale).applyMatrix4(inst.skin.bindMatrix).applyMatrix4(m.copy(inst.skin.skeleton.boneInverses[j]));o.position.copy(p);bones[j].add(o);return o;});
  // Horn and wings are measured on the standing horse, whatever he is doing when he gets them.
- const rest=bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]);
- const standing=make=>{const now=bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]),put=all=>{bones.forEach((b,i)=>{b.position.copy(all[i][0]);b.quaternion.copy(all[i][1]);b.scale.copy(all[i][2]);});inst.scene.updateMatrixWorld(true);};put(rest);try{return make();}finally{put(now);}};
- /** Does something while he stands as he was made: what he is to wear is measured so, whatever he is doing just then. */
- inst.asMade=standing;
+ const standing=asMade(inst);
  let on=null,key=null;
  const drawIn=pair=>{for(const wing of pair||[]){const open=Math.min(1,Math.max(0,(wing.userData.last?.[0]??0)/.55)),k=open*open*(3-2*open);const short=inst.profile.foal?.56:SHUT.short;wing.scale.z=short+(1-short)*k;}};
  /** `want`: null, or {over:{wings,horn,dragon,theme}, flags, name, tone, neutral, ember}: what of the game's magic he wears. */
