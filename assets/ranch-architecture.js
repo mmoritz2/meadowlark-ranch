@@ -1,7 +1,7 @@
 import {setTimberBoxUV,applyTimberGrain} from './timber-cladding.mjs?v=timber-cladding-1';
 import {recordSolidPart} from './solid-collisions.js?v=solid-world-1';
 import {dressTimberBox} from './ranch-timber-joinery.mjs?v=ranch-timber-joinery-2';
-import {dressRoofCoverBox} from './ranch-roof-courses.mjs?v=ranch-roof-courses-3';
+import {dressRoofCoverBox} from './ranch-roof-courses.mjs?v=town-dress-1';
 /* Original ranch architecture. Metre-scaled materials, real wall openings and
    batched static details. Collision part bounds are retained before batching;
    placement and collision resolution belong to the world. */

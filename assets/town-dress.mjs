@@ -2,7 +2,7 @@
 // paddock rails and sanded floors, the sanctuaries' round-post corrals. The old plain boxes stay where they are and stay the only
 // thing a horse or the camera can bump into; they are just not drawn any more. Everything here is one mesh a place.
 // Dry stone: Poly Haven rustic_stone_wall_02, adobe: clay_plaster (both CC0). Timber and stone caps wear the lookouts' surfaces.
-import {STONE,WOOD,WATER,layPiece,stoneArrays} from './landmark-dress.mjs?v=landmark-dress-1';
+import {STONE,WOOD,WATER,layPiece,stoneArrays} from './landmark-dress.mjs?v=town-dress-1';
 export const TOWN_DRESS=Object.freeze({profile:'town-dress-1',files:Object.freeze({wall:'./textures/towns/drystone_diff.webp',wallLie:'./textures/towns/drystone_nor.webp',adobe:'./textures/towns/adobe_diff.webp',adobeLie:'./textures/towns/adobe_nor.webp'}),wallMetres:1.5});
 const fract=v=>v-Math.floor(v),chance=(a,b=0)=>fract(Math.sin(a*127.1+b*311.7+23.9)*43758.5453),mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const hash2=(x,y)=>chance(x*1.37+y*57.31,y*.71),cloud=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return mix(mix(hash2(i,j),hash2(i+1,j),u),mix(hash2(i,j+1),hash2(i+1,j+1),u),v);};

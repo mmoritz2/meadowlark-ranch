@@ -1,6 +1,6 @@
 import {setTimberBoxUV,applyTimberGrain} from './timber-cladding.mjs?v=timber-cladding-1';
 import {dressTimberBox} from './ranch-timber-joinery.mjs?v=ranch-timber-joinery-2';
-import {dressRoofCoverBox} from './ranch-roof-courses.mjs?v=ranch-roof-courses-3';
+import {dressRoofCoverBox} from './ranch-roof-courses.mjs?v=town-dress-1';
 
 /* Original Meadowlark gatehouse stable. A complete replacement of the main
  * barn's visible architecture, mounted on its existing collision root.

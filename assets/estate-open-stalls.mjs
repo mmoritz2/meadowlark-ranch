@@ -1,6 +1,6 @@
 import {setTimberBoxUV,applyTimberGrain} from './timber-cladding.mjs?v=timber-cladding-1';
 import {dressTimberBox} from './ranch-timber-joinery.mjs?v=ranch-timber-joinery-2';
-import {dressRoofCoverBox} from './ranch-roof-courses.mjs?v=ranch-roof-courses-3';
+import {dressRoofCoverBox} from './ranch-roof-courses.mjs?v=town-dress-1';
 
 // Three's object/resource UUIDs use Math.random. Presentation-only construction
 // gets a persistent stream, without advancing the world's placement generator

@@ -1,6 +1,6 @@
 import {setTimberBoxUV,applyTimberGrain} from './timber-cladding.mjs?v=timber-cladding-1';
 import {dressTimberBox} from './ranch-timber-joinery.mjs?v=ranch-timber-joinery-2';
-import {RANCH_ROOF_PHOTO_PROFILES} from './ranch-roof-courses.mjs?v=ranch-roof-courses-3';
+import {RANCH_ROOF_PHOTO_PROFILES} from './ranch-roof-courses.mjs?v=town-dress-1';
 
 // Original Meadowlark estate pavilion. Presentation only: the builder root,
 // its authored solidParts, its pose, and all terrain/body authority stay intact.
