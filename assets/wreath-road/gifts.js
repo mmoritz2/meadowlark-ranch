@@ -1,7 +1,7 @@
 /* The three gifts of the feast, worn by the player's own horse: a wreath round the neck, a
    lantern behind the saddle that really shines, a brass bell at the stall door. Every horse
    is measured on its own body, so a heavy horse gets a wider wreath than a light one. */
-import * as Art from './art.js?v=wreath-road-4';
+import * as Art from './art.js?v=christmas-fir-1';
 import {createGlow} from './glow.js?v=wreath-road-4';
 import {jointNamed} from '../horse-joints.mjs?v=akhal-4';
 const TAU=Math.PI*2,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v;
