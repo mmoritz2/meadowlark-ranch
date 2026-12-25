@@ -2,7 +2,7 @@
  * no saddle) and given her wings. Shapes, coats and wool are drawn by tools/akhal (foal, foal-2, foal-3); skeleton and
  * movements are those of the grown horses. */
 import {jointNamed} from './horse-joints.mjs?v=akhal-4';
-import {loadTaleWool,growTaleWool,calmLight} from './tale-foal-wool.mjs?v=tale-akhal-1';
+import {loadTaleWool,growTaleWool,calmLight,paintWool} from './tale-foal-wool.mjs?v=tale-akhal-1';
 import {createTaleFoalWings,wrapGrownWings} from './tale-foal-wings.mjs?v=tale-akhal-1';
 export const TALE_STEPS=Object.freeze([
  Object.freeze({step:1,key:'tale-foal-1',look:'foal-1',withers:.96,wing:.45,plumage:'down',coat:'#7f7570',tone:Object.freeze([.80,.805,.825])}),
@@ -30,6 +30,7 @@ export function registerTaleFoals(library){
  return catalogs.get(library);
 }
 /** Her body and her wool, ready to be put together. */
+export {paintWool};
 export async function loadTaleBody(library,step){
  await registerTaleFoals(library);const key=TALE_STEPS[step-1].key,[asset,wool]=await Promise.all([library.load(key),loadTaleWool(woolRows.get(key)).catch(e=>{console.warn('She is smooth today',e);return null;})]);woolReady.set(key,wool);return asset;
 }

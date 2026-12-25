@@ -6,7 +6,7 @@
  *
  * She is the good horses' body and bones made small (tale-foal-body, -rig, -steps), with a pair of growing wings
  * (tale-foal-wings), and does what is written in tale-foal-acts and tale-foal-flight. Step 4 is the game's own pegasus. */
-import {loadTaleBody,loadTaleGrown,dressTaleFoal,dressGrownFoal} from './tale-foal-body.mjs?v=tale-akhal-1';
+import {loadTaleBody,loadTaleGrown,dressTaleFoal,dressGrownFoal,paintWool} from './tale-foal-body.mjs?v=tale-akhal-1';
 import {foalJoint} from './tale-foal-rig.mjs?v=tale-akhal-1';
 import {createFoalFigure} from './tale-foal-figure.mjs?v=tale-akhal-1';
 import {createAct,ACTS,ACT_NAMES,LYING} from './tale-foal-acts.mjs?v=tale-akhal-1';
@@ -30,6 +30,9 @@ async function bodyFor(G,step){const lib=G.horse.breedModels;return step<4?loadT
 /** true when a step can be shown without a wait. */
 export function preloadTaleFoal(G,step){return bodyFor(G,step).then(a=>!!a,e=>{console.warn('Tale foal body',step,e);return false;});}
 
+/** The next picture comes first: making her is cut into pieces, so that no picture waits for all of them. */
+const breath=()=>new Promise(go=>{const late=setTimeout(go,60);globalThis.requestAnimationFrame?.(()=>{clearTimeout(late);setTimeout(go,0);});});
+
 export function createTaleFoal(G,{step=1,coat=null,scarf=null,x=0,z=0,heading=0,seed=7,role='foal'}={}){
  const THREE=G.THREE,W=G.world,mother=role==='mother';if(mother){step=4;coat='moon';scarf=null;}
  const root=new THREE.Group();root.name=mother?'Tale mother':'Tale foal';G.scene.add(root);
@@ -43,8 +46,11 @@ export function createTaleFoal(G,{step=1,coat=null,scarf=null,x=0,z=0,heading=0,
  async function build(n){
   const turn=++loading,next=specOf(n);let asset;
   try{asset=await bodyFor(G,next.step);}catch(e){console.warn('Tale foal body',next.key,e);if(turn===loading&&!disposed)setTimeout(()=>{if(turn===loading&&!disposed&&!ready)build(n).catch(()=>{});},6000);return false;}
-  if(disposed||turn!==loading)return false;
-  const inst=G.horse.breedModels.instantiate(asset),d=next.step<4?dressTaleFoal({THREE,inst,step:next.step}):dressGrownFoal({THREE,inst,traits:reveal.id?taleHorseTraits(reveal.id):null});
+  const lost=()=>disposed||turn!==loading;if(lost())return false;
+  if(next.step<4){paintWool(THREE);await breath();if(lost())return false;}
+  const inst=G.horse.breedModels.instantiate(asset),drop=()=>{for(const m of inst.materials||[])m.dispose?.();return false;};await breath();if(lost())return drop();
+  const d=next.step<4?dressTaleFoal({THREE,inst,step:next.step}):dressGrownFoal({THREE,inst,traits:reveal.id?taleHorseTraits(reveal.id):null});
+  await breath();if(lost()){d.wings?.dispose?.();d.dispose?.();return drop();}
   const f=createFoalFigure({THREE,inst,withers:next.withers,ground,wings:d.wings,seed,heavy:mother?1:0});
   if(fig)strip();fig=f;dress=d;spec=next;root.add(f.group);f.place(pos.x,pos.y,pos.z,face);fit();if(scarfId)wear(scarfId);if(next.step===4&&reveal.id)dress.reveal?.(reveal.id,reveal.amount);
   // The card learns her before she is seen, so that she does not stop the picture.

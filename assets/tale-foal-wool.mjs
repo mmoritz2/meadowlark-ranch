@@ -61,6 +61,8 @@ function plumeMaterial(THREE,{vertexColors=false,name,fill}){
    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n if(!gl_FrontFacing)normal=normalize(mix(-normal,normal,.72));');};
  m.customProgramCacheKey=()=>'tale-plume-3';return calmLight(m,fill);
 }
+/** The pictures of wool and down, before anybody wears them: it takes a moment, and only the first time. */
+export const paintWool=THREE=>{paint(THREE);};
 /** Down in place of the small feathers of a wing (assets/feathered-wings.js lays them, this draws them). */
 export function downPlumes(THREE,seeds){
  const L=leaf(THREE,4),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(L.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(L.nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(L.uv,2));g.setIndex(L.idx);g.setAttribute('twSeed',new THREE.InstancedBufferAttribute(Float32Array.from({length:seeds},(_,i)=>(i*.6180339)%1),1));
