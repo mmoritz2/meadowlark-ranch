@@ -7,12 +7,13 @@ import {barnSteps,buildView,strawH,slotX,L,SUN} from './barn.mjs?v=stall-menu-3'
 import {bladeGeometry,strawMaterial,strawSteps,bakeStraw} from './straw.mjs?v=stall-menu-3';
 import {createPost} from './post.mjs?v=stall-menu-3';
 import {createStable,lookOf} from './horses.mjs?v=akhal-3';
+import {createPictureStrips,plainPicture} from '../picture-strips.mjs?v=no-hitch-1';
 import {thingSteps,hangTack,hangSteps,doorPlate,buildNest,buildBlanket} from './props.mjs?v=stall-menu-3';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,mod=(a,n)=>((a%n)+n)%n;
 const TALL=1.94,PET=V(-.18,0,-1.18);
 
-/* env: {G, calm, soft (fewer pixels, for phones and Medium), pause() between steps, hover(id), pick(id), tag, tooSlow(), lost()} */
+/* env: {G, calm, soft (fewer pixels, for phones and Medium), pause() between steps, hurry() (somebody waits for the picture), hover(id), pick(id), tag, tooSlow(), lost()} */
 export async function createStage(canvas,env){
  const {G}=env,soft=!!env.soft,pause=env.pause;
  const shape=()=>innerHeight<=500&&innerWidth>innerHeight?'phone':innerWidth<innerHeight*.85?'tall':'wide';
@@ -24,7 +25,9 @@ export async function createStage(canvas,env){
  const {M}=createMaterials();
  /* the graphics card draws the ranch as well: it gets one piece of work from here at a time, and the next when that is done */
  async function drained(){const gl=renderer.getContext(),f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();for(const t=performance.now();f&&performance.now()-t<1500&&gl.getSyncParameter(f,gl.SYNC_STATUS)!==gl.SIGNALED;)await new Promise(r=>setTimeout(r,8));gl.deleteSync(f);await pause();}
- async function send(t){try{renderer.initTexture(t);if(t.userData.unpacked){t.userData.unpacked=false;t.image.close();}}catch(e){}await drained();}
+ /* a big picture goes up in strips, one a frame, unless somebody waits for the stall (then in one piece, which is sooner done) */
+ const strips=G.picturesAhead?.state.strips?createPictureStrips({renderer}):null,big=t=>typeof ImageBitmap!=='undefined'&&t.image instanceof ImageBitmap&&t.version>0&&plainPicture(t)&&t.image.width*t.image.height>=512*1024;
+ async function send(t){try{if(strips&&!env.hurry?.()&&big(t))await strips.fill(t,t.image,()=>!env.hurry?.()&&t.image.width>0);renderer.initTexture(t);if(t.userData.unpacked){t.userData.unpacked=false;t.image.close();}}catch(e){}await drained();}
  const steps=async w=>{let q;while(!(q=w.next()).done)await pause();return q.value;};
  const {own,row,end}=await steps(barnSteps(M));scene.add(own,row,end);row.visible=end.visible=false;
  const view=buildView(tex);scene.add(view);await pause();
@@ -250,6 +253,8 @@ export async function createStage(canvas,env){
    await ready(()=>{o.visible=true;try{return compiled(o);}finally{o.visible=v;}});
    if(o.castShadow&&o.isMesh)await ready(()=>{o.visible=true;o.material=o.customDepthMaterial||(Array.isArray(own)?own.map(coat):coat(own));try{return compiled(o);}finally{o.material=own;o.visible=v;}});}
   for(const o of post.pieces())await ready(()=>compiled(o,post.cam,post.room));
+  /* each finished program is asked once, alone: at its first drawing the answer would hold a frame */
+  for(const p of [...renderer.info.programs])if(p.program&&p.isReady()){p.getUniforms();await drained();}
   const made=new Set(renderer.info.programs);
   const texs=new Set();scene.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))for(const q in m){const t=m[q];if(t&&t.isTexture&&!t.isRenderTargetTexture&&t.image)texs.add(t);}});for(const t of texs)if(!renderer.properties.get(t).__webglTexture)await send(t);
   const run=S.running;if(run)return;const w=160,h=90;renderer.setSize(w,h,false);post.resize(w,h);camera.aspect=16/9;S.view='stall';settle(HOME());arrange();

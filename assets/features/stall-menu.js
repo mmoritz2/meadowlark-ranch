@@ -123,7 +123,12 @@ export function install(G){
  function tooSlow(ms=180000){if(slow++)return fail(null,'too slow on this computer');rest=performance.now()+ms;console.info('stall picture: this computer is busy, the still picture for a while');stage?.stop();alive(false);}
  const stillOnly=()=>broken||(st.force!=='live'&&(resting()||G.gfx?.get?.()==='low'||st.force==='still'||weak()));
  /* made ready a little at a time: a slice of work whenever the ranch has a moment to spare, or at once when you are waiting */
- const moment=()=>new Promise(r=>st.on||document.hidden?setTimeout(r,0):'requestIdleCallback'in window?requestIdleCallback(()=>r(),{timeout:70}):setTimeout(r,30));
+ /* and only while the picture of the ranch stands still: a slice can hold a frame for 30 to 100 ms, which nobody sees who stands and everybody who gallops */
+ const seat={x:0,y:0,z:0,a:0,b:0,at:0,still:0},settled=()=>{const c=G.camera,p=c?.position,q=c?.quaternion,now=performance.now();if(!p||!q)return true;
+  if(now-seat.at>=200){const k=(now-seat.at)/1000,far=Math.hypot(p.x-seat.x,p.y-seat.y,p.z-seat.z)/k,turn=(Math.abs(q.x-seat.a)+Math.abs(q.y-seat.b))/k;Object.assign(seat,{x:p.x,y:p.y,z:p.z,a:q.x,b:q.y,at:now});if(far>.25||turn>.06)seat.still=0;else seat.still||=now;}
+  return seat.still>0&&now-seat.still>=600;};
+ const moment=async()=>{while(!st.on&&!document.hidden&&!settled())await wait(200);await idle();};
+ const idle=()=>new Promise(r=>st.on||document.hidden?setTimeout(r,0):'requestIdleCallback'in window?requestIdleCallback(()=>r(),{timeout:70}):setTimeout(r,30));
  let until=0;const spare=async()=>{if(performance.now()<until)return;await moment();until=performance.now()+(st.on?10:5);};
  function fail(e,why){broken=why||String(e&&e.message||e);console.warn('stall picture: '+broken+', the still one stays');try{stage?.dispose?.();}catch(x){}stage=null;alive(false);}
  function alive(on){st.live=on;root.classList.toggle('live',on);if(st.on&&st.view==='aisle')paintAisle();}
@@ -131,7 +136,7 @@ export function install(G){
   if(stage)return Promise.resolve(stage);if(making)return making;if(stillOnly())return Promise.resolve(null);
   const t0=performance.now(),times={};
   return making=(async()=>{const mod=await import('../menu-stall/stage.mjs?v=dragon-akhal-1');times.load=performance.now()-t0;
-   const s=await mod.createStage(canvas,{G,calm,soft:G.gfx?.get?.()!=='high'||matchMedia('(pointer:coarse)').matches,pause:spare,tag,
+   const s=await mod.createStage(canvas,{G,calm,soft:G.gfx?.get?.()!=='high'||matchMedia('(pointer:coarse)').matches,pause:spare,hurry:()=>st.on||document.hidden,tag,
     hover(id){hoverWord(id);},pick(id){thing(id);},step(d){walk(st.sel+d);},tooSlow(){tooSlow();},lost(){fail(null,'the graphics chip gave up');}});
    times.built=performance.now()-t0;performance.mark('stall built');await spare();const h=ridden();if(h)await s.setRidden(live(h));times.horse=performance.now()-t0;performance.mark('stall horse');await spare();
    await s.setPet(G.pets?.active?.()||null).catch(()=>{});await s.warmUp();times.ready=performance.now()-t0;performance.mark('stall ready');s.times=times;stage=s;return s;
