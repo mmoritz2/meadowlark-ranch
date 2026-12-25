@@ -28,14 +28,12 @@ The app copy is checked while it is packed: `mobile/runtime-assets.json` names w
 
 ## To be looked at by an adult, or replaced
 
-- Pictures made with FLUX.2 [dev] on our own computer: `assets/textures/realism` (roof, rock, boards, forest floor, two leaf
-  pictures), `assets/textures/pastoral` (riding sand, bridle path), `ground_dirt.jpg`, `horse_fur.jpg`. Licence v2.0 (25 November 2025, read
-  24 December 2026): section 2(d) allows its pictures "for any purpose (including for commercial purposes)", but section 4(a) forbids
-  commercial use of "any data produced by" the model. The two do not fit together cleanly. Safest: CC0 scans in their place.
 - Models made with Hunyuan3D 2 (`assets/models/*_textured.glb`, `horse_*_rigged.glb`): the licence (section 5(c)) does not allow its
   results in the European Union, the United Kingdom and South Korea. The app leaves them all out.
 - European Dragon: the page (uploader Regina Cachoa) says CC BY 4.0, the file itself names Nonexistent 101 as its author, also with CC BY 4.0.
   Ask the uploader before a release whether both are the same maker.
-- `assets/textures/waterfall/cascade-foam-v1.png` and `.webp` (the same picture, smaller), made with an image tool: check that tool's terms.
+- `assets/textures/waterfall/cascade-foam-v1.png` and `.webp` (the same picture, smaller): the foam in our waterfalls, made with the
+  picture tool built into the coding app that wrote the falls (prompt beside it). It is only a grey density pattern, no picture anybody
+  would recognise. Read that tool's terms before a release.
 - `assets/arrival/1.webp` to `6.webp` (loading screen): photographs of our own running game, taken 24 December 2026. No dragon or horse with a non-commercial licence is in them.
 - `assets/models/rider/connected/boots-*.json`: the shaft is ours, where the foot came from is not written down.

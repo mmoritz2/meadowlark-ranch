@@ -29,7 +29,7 @@ import {drapeRoadSurface} from '../road-terrain-drape.mjs?v=terrain-drape-1';
 import {repairRouteClearance} from '../route-clearance.mjs?v=swept-river-road-1';
 import {villageCourtZones,inVillageCourt} from '../village-forecourts.js?v=coaching-inn-1';
 import {homeWay} from '../endless/land.mjs?v=larkgate-1';
-import {COTTONWOOD_PUBLIC,cottonwoodReserved,clipVillageRoads} from '../cottonwood-layout.js?v=village-gardens-1';
+import {COTTONWOOD_PUBLIC,cottonwoodReserved} from '../cottonwood-layout.js?v=village-gardens-1';
 export const id='world-paths';
 export function install(G){
  const {THREE,scene}=G;
@@ -291,53 +291,8 @@ export function install(G){
  const onAnyRoad=(x,z,m)=>trackDist(x,z)<m||W.pathDist(x,z)<m;
 
  /* ================= 2. the road surface =================
-    The same mineral albedo and relief as the ranch bridleways keep junctions coherent.
-    A small generated mask adds quiet wheel wear and feathered verges; it does not
-    replace photographed soil with a second, brighter painted road material. */
- const TW=256,TH=128;
- function lattice(L){                                          // wraps in u so the road has no seam
-  const rows=Math.ceil(TH/(TW/L))+2, a=new Float32Array(L*rows);
-  for(let j=0;j<rows;j++)for(let i=0;i<L;i++)a[j*L+i]=hash01(i*3.1+L*7.7,j*5.3+L*2.9);
-  return {a,L,rows,cs:TW/L};
- }
- const LAT=lattice(6);
- function vn(n,i,j){
-  const x=i/n.cs,y=j/n.cs,ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
-  const sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy),L=n.L;
-  const g=(a,b)=>n.a[Math.min(n.rows-1,b)*L+(((a%L)+L)%L)];
-  const p=g(ix,iy),q=g(ix+1,iy),r=g(ix,iy+1),s=g(ix+1,iy+1);
-  return p+(q-p)*sx+(r-p)*sy+(p-q-r+s)*sx*sy;
- }
- const roadWear=(()=>{
-  const c=document.createElement('canvas');c.width=TW;c.height=TH;
-  const ctx=c.getContext('2d'),img=ctx.createImageData(TW,TH),d=img.data;
-  for(let j=0;j<TH;j++){
-   const fy=j/(TH-1), across=Math.abs(fy*2-1);
-   for(let i=0;i<TW;i++){
-    const edge=0.88+0.055*(vn(LAT,i,4)-0.5);
-    const a=1-sstep(across,edge-0.32,0.99);
-    const rut=Math.max(Math.exp(-Math.pow((fy-0.325)/0.085,2)),Math.exp(-Math.pow((fy-0.675)/0.085,2)))
-             *(0.72+0.28*vn(LAT,i,2));
-    const med=Math.exp(-Math.pow((fy-0.5)/0.070,2))*sstep(vn(LAT,i,9),0.42,0.78);
-    const o=(j*TW+i)*4;
-    d[o]=rut*255;d[o+1]=med*255;d[o+2]=0;
-    d[o+3]=Math.max(0,Math.min(1,a))*255;
-   }
-  }
-  ctx.putImageData(img,0,0);
-  const t=new THREE.CanvasTexture(c);
-  t.colorSpace=THREE.NoColorSpace; t.wrapS=THREE.RepeatWrapping; t.wrapT=THREE.ClampToEdgeWrapping;
-  try{t.anisotropy=Math.min(8,G.renderer.capabilities.getMaxAnisotropy());}catch(e){}
-  return t;
- })();
- const roadLoader=new THREE.TextureLoader();
- function roadTexture(kind,color=false){
-  const t=roadLoader.load('./assets/textures/pastoral/bridleway_'+kind+'.jpg');
-  t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;
-  t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;
-  t.anisotropy=Math.min(8,G.renderer.capabilities.getMaxAnisotropy());
-  return t;
- }
+    The terrain draws the track (ground-realism.mjs). What is built here is the survey of it: where
+    each route runs, how it drapes and how much of it covers the ground. It is never drawn. */
  /* Which country the road is passing through, mirrored off the smoothsteps in terrain-realism.js
     so a track through Ochre Reach is red dust and a track over Frostpine is grey grit.
 
@@ -415,23 +370,7 @@ export function install(G){
   geo.setAttribute('color',new THREE.Float32BufferAttribute(draped.colors,4));
   geo.setAttribute('roadStrokeMask',new THREE.Float32BufferAttribute(draped.strokeMask,1));
   geo.setIndex(draped.indices); geo.computeVertexNormals(); geo.computeBoundingSphere();
-  const mat=new THREE.MeshStandardMaterial({map:roadTexture('albedo',true),color:0xb29878,
-   normalMap:roadTexture('normal'),normalScale:new THREE.Vector2(.28,.28),roughnessMap:roadTexture('roughness'),
-   vertexColors:true,transparent:true,roughness:1,
-   metalness:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-6});
-  mat.onBeforeCompile=sh=>{
-   sh.uniforms.roadWear={value:roadWear};
-   sh.vertexShader='attribute float roadStrokeMask; varying float vRoadStrokeMask;\n'+sh.vertexShader;
-   sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRoadStrokeMask=roadStrokeMask;');
-   sh.fragmentShader='uniform sampler2D roadWear; varying float vRoadStrokeMask;\n'+sh.fragmentShader;
-   sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-    vec4 trackWear=texture2D(roadWear,vec2(vMapUv.x/3.0,vMapUv.y));
-    diffuseColor.rgb*=1.0-trackWear.r*.14;
-    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.82,.96,.76),trackWear.g*.22);
-    diffuseColor.a*=mix(trackWear.a,1.0,vRoadStrokeMask);`);
-  };
-  mat.customProgramCacheKey=()=> 'world-paths-mineral-bounded-v2';
-  clipVillageRoads(mat);
+  const mat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false});
   const mesh=new THREE.Mesh(geo,mat);
   /* Ahead of the river and the creek in the transparent pass: both of those also draw with
      depthWrite off, and whichever goes last wins. The road goes first and the water covers it. */

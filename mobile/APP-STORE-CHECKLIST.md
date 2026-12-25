@@ -22,7 +22,10 @@ The game runs as a real iPhone app **in the iPhone Simulator on a Mac**. It has 
 
 ### Must be fixed first
 
-- [ ] **The last pictures with an unclear licence.** Some ground, roof and wood pictures were made with an image tool whose licence contradicts itself (`asset-rights.md` lists them). We swap them for free scans. An adult then reads the whole list once.
+- [x] **The ground, stone, roof, wood and leaf pictures are free scans now** (25 December 2026, `tools/ranch-scans.py`). The old ones came from an image tool
+  whose licence contradicts itself; no page loads them any more and packing leaves them out.
+- [ ] **An adult reads the whole rights list once** (`asset-rights.md`), with the three things still open there: the foam picture in the
+  waterfalls, the maker of the European Dragon, the foot of the riding boots.
 - [ ] **Try it on a real iPhone.** Is it smooth? Does it get hot? Does it run out of memory? The Simulator cannot answer these.
 - [ ] **Loading takes too long** and needs to be faster.
 - [ ] **Try it on an iPad**, or make the app iPhone-only.

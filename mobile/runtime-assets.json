@@ -122,7 +122,9 @@
       "reason": "Ground textures replaced by scanned ones.",
       "paths": [
         "assets/textures/scanned/leafy_grass_*.webp",
-        "assets/textures/pastoral/meadow_*.jpg"
+        "assets/textures/pastoral/meadow_*.jpg",
+        "assets/textures/pastoral/bridleway_*.jpg",
+        "assets/textures/horse_fur.jpg"
       ]
     },
     {
