@@ -8,6 +8,7 @@ import {bladeGeometry,strawMaterial,strawSteps,bakeStraw} from './straw.mjs?v=st
 import {createPost} from './post.mjs?v=stall-menu-3';
 import {createStable,lookOf} from './horses.mjs?v=light-step-1';
 import {createPictureStrips,plainPicture} from '../picture-strips.mjs?v=no-hitch-1';
+import {createPictureKeeper} from '../picture-press.mjs?v=quick-start-1';
 import {thingSteps,hangTack,hangSteps,doorPlate,buildNest,buildBlanket} from './props.mjs?v=stall-menu-3';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,mod=(a,n)=>((a%n)+n)%n;
@@ -19,7 +20,7 @@ export async function createStage(canvas,env){
  const shape=()=>innerHeight<=500&&innerWidth>innerHeight?'phone':innerWidth<innerHeight*.85?'tall':'wide';
  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
  if(!renderer.capabilities.isWebGL2||!renderer.extensions.has('EXT_color_buffer_float')&&!renderer.extensions.has('EXT_color_buffer_half_float'))throw new Error('no float targets');
- renderer.setPixelRatio(1);renderer.toneMapping=THREE.NoToneMapping;/* the lens (post.mjs) writes the finished colours itself: said here too, so that no shader is made ahead for the wrong kind of picture and then made again */renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.compare=/sampler2DShadow/.test(THREE.ShaderChunk.shadowmap_pars_fragment);/* the game's own shadow filter (world-shadow-filter.js) wants depth maps it can compare */renderer.setClearColor(0x000000,1);renderer.info.autoReset=false;
+ const keeper=createPictureKeeper({renderer});renderer.setPixelRatio(1);renderer.toneMapping=THREE.NoToneMapping;/* the lens (post.mjs) writes the finished colours itself: said here too, so that no shader is made ahead for the wrong kind of picture and then made again */renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.compare=/sampler2DShadow/.test(THREE.ShaderChunk.shadowmap_pars_fragment);/* the game's own shadow filter (world-shadow-filter.js) wants depth maps it can compare */renderer.setClearColor(0x000000,1);renderer.info.autoReset=false;
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();env.lost();});
  renderer.debug.checkShaderErrors=location.search.includes('qa');const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(46,16/9,.05,60);
  const {M}=createMaterials();
@@ -237,7 +238,7 @@ export async function createStage(canvas,env){
   if(S.slow>1800&&S.q>.62){S.q=Math.max(.62,S.q*.85);S.slow=0;resize();}else if(S.slow>3500&&S.avg>62){stop();env.tooSlow();}
   /* a busy moment passes: after five calm seconds the picture gets its sharpness back, twice at most */
   S.calm=S.avg<18?(S.calm||0)+ms:0;if(S.calm>5000&&S.q<1&&S.back<2){S.back++;S.calm=0;S.q=Math.min(1,S.q/.85);resize();}}
- function frame(now){if(!S.running)return;raf=requestAnimationFrame(frame);const ms=now-last;last=now;if(S.hold)return;pace(ms);if(!S.running)return;S.raw=ms/1000;try{step(clamp(ms/1000,.001,.05));S.err=0;}catch(e){if(!S.err++)console.warn('stall picture',e);if(S.err>8){stop();env.lost();}}}
+ function frame(now){if(!S.running)return;raf=requestAnimationFrame(frame);const ms=now-last;last=now;if(S.hold)return;pace(ms);if(!S.running)return;S.raw=ms/1000;try{keeper.update('stage');step(clamp(ms/1000,.001,.05));S.err=0;}catch(e){if(!S.err++)console.warn('stall picture',e);if(S.err>8){stop();env.lost();}}}
  function start(){if(S.running)return;S.running=true;S.back=S.calm=0;S.avg=16;S.slow=0;S.floor=50;S.fade=S.fadeTo=1;resize();last=performance.now();}
  /* go() after start(): the first picture is drawn at once, so that nothing blinks */
  function go(){step(.016,true);cancelAnimationFrame(raf);raf=requestAnimationFrame(t=>{last=t;frame(t);});}

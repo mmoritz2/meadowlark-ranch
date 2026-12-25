@@ -1,0 +1,32 @@
+<!doctype html><meta charset=utf-8><title>Picture press check</title><canvas id=c width=8 height=8></canvas>
+<script type=module>
+// Packs pictures on the graphics card, draws both forms and counts the difference. Used by tools/picture-press-check.cjs.
+import {createPicturePress} from '../assets/picture-press.mjs';
+const gl=c.getContext('webgl2'),kinds=new URLSearchParams(location.search).get('kind')?.split(',');
+const press=createPicturePress(gl,kinds);const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const show=(()=>{const s=(t,x)=>{const h=gl.createShader(t);gl.shaderSource(h,x);gl.compileShader(h);return h;},p=gl.createProgram();
+ gl.attachShader(p,s(gl.VERTEX_SHADER,`#version 300 es
+void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,0.,1.);}`));
+ gl.attachShader(p,s(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;uniform sampler2D t;uniform int l;out vec4 o;void main(){o=texelFetch(t,ivec2(gl_FragCoord.xy),l);}`));gl.linkProgram(p);return p;})();
+const va=gl.createVertexArray();
+function pixels(t,l,w,h){const out=gl.createTexture(),f=gl.createFramebuffer();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,out);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,out,0);
+ gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST_MIPMAP_NEAREST);gl.useProgram(show);gl.bindVertexArray(va);gl.viewport(0,0,w,h);gl.uniform1i(gl.getUniformLocation(show,'l'),l);gl.drawArrays(gl.TRIANGLES,0,3);
+ const a=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);gl.deleteTexture(out);return a;}
+window.check=async(url,{srgb=false,levels=[0,2],repeat=0}={})=>{
+ while(!press.ready()){if(press.state.failed)throw Error('the program does not work');await wait(20);}
+ const im=await createImageBitmap(await (await fetch(url)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),w=im.width,h=im.height;if(w%4||h%4)return {url,w,h,odd:1};
+ const n=Math.floor(Math.log2(Math.max(w,h)))+1,t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
+ // Compared as the stored bytes, so the plain format here even when the picture is a colour picture.
+ gl.texStorage2D(gl.TEXTURE_2D,n,gl.RGBA8,w,h);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);
+ const b=pixels(t,0,1,1);let ms=0;if(repeat){const s=performance.now();for(let i=0;i<repeat;i++)gl.deleteTexture(press.press(t,{width:w,height:h,levels:n,srgb}));const m=performance.now()-s;pixels(t,0,1,1);ms=[m/repeat,(performance.now()-s)/repeat].map(x=>+x.toFixed(2));}
+ const p=press.press(t,{width:w,height:h,levels:n,srgb:false}),r={url,w,h,ms,db:[],alpha:[],worst:0,error:gl.getError()};
+ for(const l of levels){const lw=Math.max(1,w>>l),lh=Math.max(1,h>>l),A=pixels(t,l,lw,lh),B=pixels(p,l,lw,lh);let e=0,ea=0,seen=0,big=0;for(let i=0;i<A.length;i+=4){const a=A[i+3];ea+=(a-B[i+3])**2;if(a>8){seen++;for(let k=0;k<3;k++){const d=A[i+k]-B[i+k];e+=d*d;if(Math.abs(d)>12)big++;}}}
+  const db=(s,c)=>s?+(10*Math.log10(65025/(s/c))).toFixed(1):99;r.db.push(db(e,seen*3));r.alpha.push(db(ea,A.length/4));r['big'+l]=+(100*big/(seen*3||1)).toFixed(2);}
+ gl.deleteTexture(t);gl.deleteTexture(p);im.close();return r;};
+window.view=async(url,x,y,s)=>{ // a piece of both forms side by side, four times as big
+ while(!press.ready()){if(press.state.failed)throw Error('the program does not work');await wait(20);}const im=await createImageBitmap(await (await fetch(url)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),w=im.width,h=im.height,t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,im);
+ const p=press.press(t,{width:w,height:h,levels:1,srgb:false}),out=document.createElement('canvas');out.width=s*8+8;out.height=s*4;const g=out.getContext('2d');g.imageSmoothingEnabled=false;
+ [t,p].forEach((q,i)=>{const a=pixels(q,0,w,h);for(let k=3;k<a.length;k+=4)a[k]=255;const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(a.buffer),w,h),0,0);g.drawImage(o,x,y,s,s,i*(s*4+8),0,s*4,s*4);});return out.toDataURL('image/png');};
+window.kind=press?.state.kind||'none';window.R=kind;
+</script>

@@ -44,8 +44,9 @@ export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1
   const response=await fetch(url(file));if(!response.ok)throw Error('Resident texture '+file+' '+response.status);
   const plain={premultiplyAlpha:'none',colorSpaceConversion:'none'};let image;
   try{
-   image=await createImageBitmap(await response.blob(),plain);
+   const file=await response.blob();image=await createImageBitmap(file,plain);
    if(scale<1){const full=image;image=await createImageBitmap(full,{...plain,resizeWidth:Math.round(full.width*scale),resizeHeight:Math.round(full.height*scale),resizeQuality:'high'});full.close();}
+   image.file=file;                                      // the unpacked pixels need not stay (picture-press.mjs)
   }catch{return images.loadAsync(url(file));}             // older Safari lacks these options
   const texture=new THREE.Texture(image);texture.addEventListener('dispose',()=>image.close());return texture;
  }

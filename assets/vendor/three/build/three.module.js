@@ -24702,6 +24702,7 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 			const webglTexture = webglTextures[ textureProperties.__cacheKey ];
 			webglTexture.usedTimes --;
+			webglTexture.users.delete( textureProperties );
 
 			// the WebGLTexture object is not used anymore, remove it
 
@@ -25098,7 +25099,9 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 				webglTextures[ textureCacheKey ] = {
 					texture: filled || _gl.createTexture(),
-					usedTimes: 0
+					usedTimes: 0,
+					users: new Set(), // Meadowlark: so that it can be exchanged for a packed one (picture-press.mjs)
+					packed: false
 				};
 				textureProperties.__filled = filled !== null;
 
@@ -25121,6 +25124,7 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 			if ( webglTexture !== undefined ) {
 
 				webglTextures[ textureProperties.__cacheKey ].usedTimes --;
+				webglTexture.users.delete( textureProperties );
 
 				if ( webglTexture.usedTimes === 0 ) {
 
@@ -25134,10 +25138,43 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 			textureProperties.__cacheKey = textureCacheKey;
 			textureProperties.__webglTexture = webglTextures[ textureCacheKey ].texture;
+			webglTextures[ textureCacheKey ].users.add( textureProperties );
+
+		}
+
+		// Meadowlark: a packed picture cannot be written over. One that changes gets an ordinary texture again.
+		const entry = webglTextures[ textureCacheKey ];
+
+		if ( entry.packed === true && source.version !== properties.get( source ).__version ) {
+
+			_gl.deleteTexture( entry.texture );
+			entry.texture = _gl.createTexture();
+			entry.packed = false;
+			for ( const user of entry.users ) user.__webglTexture = entry.texture;
+			forceUpload = true;
 
 		}
 
 		return forceUpload;
+
+	}
+
+	// Meadowlark: `packed` is another texture of the graphics card with the same picture; it takes the place of `entry.texture`
+	// for all who use it. `texture` is any of them; it says how the picture is to be read (filters, repeats).
+	function exchangeTexture( texture, entry, packed ) {
+
+		if ( entry.packed === true || entry.usedTimes === 0 ) return false;
+
+		state.bindTexture( _gl.TEXTURE_2D, packed, _gl.TEXTURE0 );
+		setTextureParameters( _gl.TEXTURE_2D, texture, true );
+		state.unbindTexture();
+
+		_gl.deleteTexture( entry.texture );
+		entry.texture = packed;
+		entry.packed = true;
+		for ( const user of entry.users ) user.__webglTexture = packed;
+
+		return true;
 
 	}
 
@@ -25556,6 +25593,7 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 			sourceProperties.__version = source.version;
 
 			if ( texture.onUpdate ) texture.onUpdate( texture );
+			if ( info.pictureArrived ) info.pictureArrived( texture, _sources.get( source )[ textureProperties.__cacheKey ] ); // Meadowlark: to be packed later (picture-press.mjs)
 
 		}
 
@@ -26519,6 +26557,7 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 	this.resetTextureUnits = resetTextureUnits;
 
 	this.setTexture2D = setTexture2D;
+	this.exchangeTexture = exchangeTexture;
 	this.setTexture2DArray = setTexture2DArray;
 	this.setTexture3D = setTexture3D;
 	this.setTextureCube = setTextureCube;
@@ -29194,6 +29233,7 @@ class WebGLRenderer {
 			_this.renderLists = renderLists;
 			_this.shadowMap = shadowMap;
 			_this.state = state;
+			info.unpackedPictures = ImageBitmapLoader.unpacked; // Meadowlark: to be let go when nobody uses them (picture-press.mjs)
 			_this.info = info;
 
 		}
@@ -31524,6 +31564,12 @@ class WebGLRenderer {
 			if ( level === 0 && dstTexture.generateMipmaps ) _gl.generateMipmap( glTarget );
 
 			state.unbindTexture();
+
+		};
+
+		this.exchangeTexture = function ( texture, entry, packed ) {
+
+			return textures.exchangeTexture( texture, entry, packed );
 
 		};
 
@@ -47662,6 +47708,8 @@ const TEXTURE_FILTER = {
 
 class ImageBitmapLoader extends Loader {
 
+	static unpacked = new Map(); // Meadowlark: pictures of models that no graphics card has seen yet, since when (picture-press.mjs)
+
 	constructor( manager ) {
 
 		super( manager );
@@ -47749,7 +47797,12 @@ class ImageBitmapLoader extends Loader {
 
 		} ).then( function ( blob ) {
 
-			return createImageBitmap( blob, Object.assign( scope.options, { colorSpaceConversion: 'none' } ) );
+			return createImageBitmap( blob, Object.assign( scope.options, { colorSpaceConversion: 'none' } ) ).then( function ( imageBitmap ) {
+
+				imageBitmap.file = blob; // Meadowlark: so that the unpacked pixels need not be kept (picture-press.mjs)
+				return imageBitmap;
+
+			} );
 
 		} ).then( function ( imageBitmap ) {
 

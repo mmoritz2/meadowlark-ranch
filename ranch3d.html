@@ -874,6 +874,7 @@ import {createProgramWarmup} from './assets/program-warmup.mjs?v=no-hitch-1';
 import {createQuietStart} from './assets/quiet-start.mjs?v=quiet-start-1';
 import {askEarly,fetchAhead,pageAsks} from './assets/early-files.mjs?v=free-scans-1';
 import {createPicturesAhead} from './assets/pictures-ahead.mjs?v=safari-ahead-1';
+import {createPictureKeeper} from './assets/picture-press.mjs?v=quick-start-1';
 import {createLampLight} from './assets/lamp-light.mjs?v=lamp-light-1';
 import {butterflyWing,troutBody} from './assets/small-life.mjs?v=creatures-1';
 import {createWorldRenderBatches} from './assets/world-render-batches.mjs?v=world-render-batches-8';
@@ -15303,6 +15304,7 @@ function tickWorld(stepSeconds){
  const characterCovered=!renderer.xr.isPresenting&&document.body.classList.contains('se-char-open')||stallCovers();
  // Spread first-use GPU work while covered; final readiness always gets its own draw.
  const loadingCovered=!renderer.xr.isPresenting&&!!ld&&!curtainWarmDraw&&performance.now()<loadingCurtainNextWarmDraw;
+ if(!loadingCovered)pictureKeeper.update(!!ld);
  let worldDrawn=false,drawsBlind=false;
  if(!characterCovered&&!loadingCovered){
   const drawStarted=performance.now();
@@ -15310,7 +15312,7 @@ function tickWorld(stepSeconds){
   G.world.outerLandscape?.sunShadows?.update(sunOff);
   if(hollowpeakStartupReady&&!ld)worldRenderBatches.update();
   if(hollowpeakStartupReady||ld){programWarmup.update({covered:!!ld});picturesAhead.add(programWarmup.met());picturesAhead.update(!!ld);}
-  drawsBlind=!renderer.xr.isPresenting&&quietStart.blind(!!ld,loadingReady,programWarmup.state.left+picturesAhead.state.left);
+  drawsBlind=!renderer.xr.isPresenting&&quietStart.blind(!!ld,loadingReady,programWarmup.state.left+picturesAhead.state.left+pictureKeeper.state.left);
   aimTreeWindow(frameDt);
   G.lampLight.update(dt);
   if(!drawsBlind)waterReflections.update();
@@ -15533,7 +15535,7 @@ const MERGE_STATS=mergeStatics();
 // Render-only batches and cached shadows for everything that stands still.
 const worldRenderBatches=G.renderBatches=createWorldRenderBatches({THREE,scene,camera,renderer,quality:()=>quality,changingMaterials:()=>glowPanes});
 sun.shadow.stillCasters=worldRenderBatches.state.shadow;
-const picturesAhead=G.picturesAhead=createPicturesAhead({renderer}),programWarmup=G.programWarmup=createProgramWarmup({renderer,scene,elsewhere:picturesAhead.takes}),quietStart=G.quietStart=createQuietStart({renderer});
+const pictureKeeper=G.pictureKeeper=createPictureKeeper({renderer}),picturesAhead=G.picturesAhead=createPicturesAhead({renderer}),programWarmup=G.programWarmup=createProgramWarmup({renderer,scene,elsewhere:picturesAhead.takes}),quietStart=G.quietStart=createQuietStart({renderer});
 endless.ready=G.photoscans.ready.then(()=>endless.install()).then(()=>{G.on('tick',endless.tick);}).catch(error=>{console.error('Larkgate Valley stays closed',error);G.errors.push({id:'endless',error:String(error)});});
 renderer.domElement.addEventListener('webglcontextrestored',()=>worldRenderBatches.restore());
 G.world.fixedPaintedBoards=ranchPaintedTimber.instanceFixedBoards({parent:scene,meshes:FIXED_PAINTED_BOARDS});
