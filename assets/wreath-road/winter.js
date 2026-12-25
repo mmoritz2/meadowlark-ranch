@@ -117,8 +117,8 @@ export function letItSnow(G){
  }
  function ground(m){
   const before=m.onBeforeCompile,key=m.customProgramCacheKey.bind(m);
-  m.onBeforeCompile=function(sh,r){before.call(this,sh,r);const f=sh.fragmentShader;if(f.includes('wrLie'))return;if(!f.includes(GROUND)){report.missed=(report.missed||0)+1;return;}sh.uniforms.wrNight={value:night};sh.fragmentShader=NIGHT+'\n'+f.replace(GROUND,COVER+GROUND).replace(VALLEY[0],VALLEY[0]+'vec3 wrWhite=surface;').replace(VALLEY[1],'surface=mix(surface,wrWhite,snow);valleySlope*=1.0-snow;valleyBare*=1.0-snow;\n      '+VALLEY[1]).replace(/\bc=snowTex\*vec3\(/g,'c=mix(vec3(1.),vec3(.43,.46,.53),wrNight[0])*snowTex*vec3(');};
-  m.customProgramCacheKey=()=>key()+'-feast-snow-3';m.needsUpdate=true;
+  m.onBeforeCompile=function(sh,r){before.call(this,sh,r);const f=sh.fragmentShader;if(f.includes('wrLie'))return;if(!f.includes(GROUND)){report.missed=(report.missed||0)+1;return;}sh.uniforms.wrNight={value:night};sh.fragmentShader=NIGHT+'\n'+f.replace(GROUND,COVER+GROUND).replace(VALLEY[0],VALLEY[0]+'vec3 wrWhite=surface;').replace(VALLEY[1],'surface=mix(surface,wrWhite,snow);valleySlope*=1.0-snow;valleyBare*=1.0-snow;\n      '+VALLEY[1]).replace(/snowTex\*(?=(?:vec3|mix)\()/g,'mix(vec3(1.),vec3(.43,.46,.53),wrNight[0])*snowTex*');};
+  m.customProgramCacheKey=()=>key()+'-feast-snow-4';m.needsUpdate=true;
  }
  return report;
 }

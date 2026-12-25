@@ -84,4 +84,9 @@ test('the chosen meadow in the crook of the road',()=>{
  const herd=createHerd({road:m.road,heaps:m.heaps,members:HERD,rider:{...m.rider,scale:1}});assert.equal(herd.horses.length,7);let t=0,least=9,person=9;
  while(!herd.arrived()&&t<100){herd.step(.05,{...m.rider,scale:1});t+=.05;for(const a of herd.horses){person=Math.min(person,bodyGap(a,{...m.rider,scale:1}));for(const b of herd.horses)if(b.i>a.i)least=Math.min(least,bodyGap(a,b));}}
  assert(herd.arrived()&&t<70,`arrived ${t}`);assert(least>.12,`horses ${least}`);assert(person>.6,`rider ${person}`);console.log('  chosen',t.toFixed(0)+'s',least.toFixed(2),person.toFixed(2),herd.horses.map(h=>[h.x.toFixed(1),h.z.toFixed(1)].join('/')).join(' '));});
+test('at night every kind of snow on the ground is darker: fresh, wind-packed, trodden on a trail, and on a bank',()=>{
+ const text=f=>fs.readFileSync(new URL('../assets/'+f,import.meta.url),'utf8'),rule=text('wreath-road/winter.js').match(/\.replace\(\/(snowTex[^\n]*?)\/g,'([^']*)'\)/);assert(rule);
+ for(const [f,places] of [['terrain-realism.js',4],['ground-realism.mjs',2]]){const s=text(f).replace(new RegExp(rule[1],'g'),rule[2]);
+  assert.equal((s.match(/wrNight\[0\]\)\*snowTex\*/g)||[]).length,places,f);assert.equal((s.match(/snowTex\*/g)||[]).length,places,f+': one kind of snow would shine at night');}
+});
 console.log(n+' checks passed');
