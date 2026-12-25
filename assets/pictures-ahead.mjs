@@ -9,6 +9,8 @@
 //
 // Before the first use a tiny picture with half-clear pixels is sent the same way and read back. When a browser does
 // not return exactly the bytes that were packed, this stays off and pictures are unpacked at their first draw as before.
+// Safari gives solid pixels back exactly and half-clear ones a little changed (it takes the clearness in and out again, and
+// what lies under a clear pixel is lost: dark rims round every leaf). There only files without any clearness go this way.
 // During the ride a big picture goes up in strips, one a frame (assets/picture-strips.mjs).
 //
 // `beforeDrawn(texture)`: for whoever has just loaded a big picture and is about to put it on (a horse that comes into
@@ -41,12 +43,19 @@ function startWorker(){
  try{const url=URL.createObjectURL(new Blob(['('+unpack+')()'],{type:'text/javascript'})),w=new Worker(url);URL.revokeObjectURL(url);return w;}catch{return null;}
 }
 const askFile=async url=>{const r=await fetch(url);if(!r.ok)throw Error(String(r.status));return r.blob();};
+// Has this file (its first bytes) no room for clear pixels at all? What is not known counts as clear.
+export function solidFile(b){
+ if(b[0]===0xFF&&b[1]===0xD8)return true;                                                             // JPEG
+ const word=i=>String.fromCharCode(b[i],b[i+1],b[i+2],b[i+3]);
+ if(b.length>=30&&word(0)==='RIFF'&&word(8)==='WEBP'){const kind=word(12);return kind==='VP8 '||kind==='VP8X'&&!(b[20]&0x10)||kind==='VP8L'&&!(b[24]&0x10);}
+ return false;
+}
 // Two rows, two half-clear and one nearly clear pixel: (200,100,50,128) (7,250,90,3) / (0,0,255,255) (13,14,15,77)
 export const SAMPLE=[[200,100,50,128,7,250,90,3],[0,0,255,255,13,14,15,77]];
 const SAMPLE_URL='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGklEQVR4nGM4kWLUwP4ripmBgeH/f14+fl8AOVUFssByDuoAAAAASUVORK5CYII=';
 export function createPicturesAhead({renderer,worker=startWorker(),now=()=>performance.now(),times=PICTURES_AHEAD,sample=SAMPLE_URL,file=askFile,first=true,strips=createPictureStrips({renderer})}={}){
  const waiting=[],here=[],out=new Map(),known=new WeakSet(),given=new WeakSet(),unseen=new Set();let number=0,unpacking=0,trusted=null,last=0,covered=true;
- const state={on:!!worker,trusted:null,strips:false,left:0,unpacked:0,used:0,late:0,failed:0,uploadMs:0};
+ const state={on:!!worker,trusted:null,solidOnly:false,strips:false,left:0,unpacked:0,used:0,late:0,failed:0,clear:0,uploadMs:0};
  const count=()=>{state.left=state.on?waiting.length+out.size:0;};
  const off=()=>{state.on=false;waiting.length=here.length=0;for(const j of out.values()){j.off=true;j.done?.();}worker?.terminate?.();count();};
  const uploaded=t=>{const p=renderer.properties;return p.get(t).__version===t.version||p.get(t.source).__version===t.source.version;};
@@ -60,7 +69,9 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
    renderer.state.bindFramebuffer(gl.FRAMEBUFFER,frame);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);gl.readPixels(0,0,2,2,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
   }finally{renderer.state.bindFramebuffer(gl.FRAMEBUFFER,null);renderer.state.unbindTexture();gl.deleteFramebuffer(frame);gl.deleteTexture(tex);}
   // The worker has turned it over; the graphics card must not turn it back (the standard says so).
-  return [...SAMPLE[1],...SAMPLE[0]].every((v,i)=>bytes[i]===v);
+  const want=[...SAMPLE[1],...SAMPLE[0]];if(want.every((v,i)=>bytes[i]===v))return 'all';
+  // The solid pixel exactly, the half-clear ones nearly (the last one, 3 of 255, may have become anything).
+  return want.slice(0,4).every((v,i)=>bytes[i]===v)&&want.slice(4,12).every((v,i)=>Math.abs(bytes[i+4]-v)<=3)&&bytes[15]===want[15]?'solid':'';
  }
  // Something else may have happened to it meanwhile: then the ordinary way is right.
  const same=({texture,url,version,flip})=>isPicture(texture)&&texture.version===version&&texture.flipY===flip&&(texture.image.currentSrc||texture.image.src)===url&&!uploaded(texture);
@@ -73,7 +84,9 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
  // The file first (small, several at a time), then its pixels (16 MB for a big one, so only a few at a time).
  function send(job){
   const id=++number;out.set(id,job);
-  file(job.url).then(bytes=>{if(job.off||!state.on)return;here.push({id,file:bytes,flip:job.flip});hand();},error=>{if(!job.off)answer({id,error:String(error)});});
+  const on=bytes=>{if(job.off||!state.on)return;here.push({id,file:bytes,flip:job.flip});hand();};
+  file(job.url).then(bytes=>{if(!state.solidOnly||job.test){on(bytes);return;}
+   bytes.slice(0,32).arrayBuffer().then(b=>solidFile(new Uint8Array(b))).then(solid=>{if(solid)on(bytes);else if(!job.off)answer({id,leave:true});},error=>{if(!job.off)answer({id,error:String(error)});});},error=>{if(!job.off)answer({id,error:String(error)});});
  }
  function hand(){while(here.length&&unpacking<times.atOnce){unpacking++;worker.postMessage(here.shift());}}
  // Pictures that somebody else has unpacked already (ImageBitmap) only need the strips.
@@ -92,17 +105,18 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
   }
   count();
  }
- function answer({id,picture,error}){
+ function answer({id,picture,error,leave}){
   const job=out.get(id);out.delete(id);
   if(state.strips&&!covered&&picture&&job?.texture&&!job.off&&state.on&&plainPicture(job.texture)){
    state.unpacked++;strips.fill(job.texture,picture,()=>same(job)).then(ok=>{state[ok?'used':'late']++;picture.close?.();given.add(job.texture);job.done?.();});pump();return;
   }
   if(job?.texture)given.add(job.texture);
+  if(leave){state.clear++;job.done?.();pump();return;}
   try{take(job,picture,error);}finally{job?.done?.();}
  }
  function take(job,picture,error){
   if(!job||job.off||!state.on){picture?.close?.();count();return;}
-  if(job.test){let ok=false;try{ok=!!picture&&sameBytes(picture);state.strips=ok&&!!strips&&sameBytes(picture,true);}catch{}picture?.close?.();trusted=state.trusted=ok;if(!ok)off();pump();return;}
+  if(job.test){let ok=false;try{const how=picture?sameBytes(picture):'';ok=!!how;state.solidOnly=how==='solid';state.strips=ok&&!!strips&&!!sameBytes(picture,true);}catch{}picture?.close?.();trusted=state.trusted=ok;if(!ok)off();pump();return;}
   if(error){state.failed++;if(state.failed>5)off();}
   else{state.unpacked++;try{upload(job,picture);}catch(problem){state.failed++;console.warn('Picture ahead',problem);}finally{picture.close?.();}}
   pump();
