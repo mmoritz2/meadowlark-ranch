@@ -6,7 +6,7 @@
  *
  * She is the good horses' body and bones made small (tale-foal-body, -rig, -steps), with a pair of growing wings
  * (tale-foal-wings), and does what is written in tale-foal-acts and tale-foal-flight. Step 4 is the game's own pegasus. */
-import {loadTaleBody,dressTaleFoal,dressGrownFoal} from './tale-foal-body.mjs?v=akhal-live-1';
+import {loadTaleBody,loadTaleGrown,dressTaleFoal,dressGrownFoal} from './tale-foal-body.mjs?v=tale-grown-1';
 import {createFoalFigure} from './tale-foal-figure.mjs?v=tale-foal-1';
 import {createAct,ACTS,ACT_NAMES,LYING} from './tale-foal-acts.mjs?v=tale-foal-1';
 import {createFoalFlight,createFoalSteering,turnTo} from './tale-foal-flight.mjs?v=tale-foal-1';
@@ -25,7 +25,7 @@ export const TALE_COATS=Object.freeze([
 export function taleHorseTraits(coatId){const c=TALE_COATS.find(c=>c.id===coatId)||TALE_COATS[0];return {breed:'pegasus',colors:{body:c.body,mane:c.mane},mark:c.mark,markCol:c.markCol,wings:true,ability:'fly'};}
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ease=(v,to,rate,dt)=>v+(to-v)*(1-Math.exp(-rate*dt)),finite=(...n)=>n.every(Number.isFinite);
 const specOf=step=>FOAL_STEPS[Math.max(1,Math.min(4,Math.round(step)||1))-1];
-async function bodyFor(G,step){const lib=G.horse.breedModels;return step<4?loadTaleBody(lib,step):lib.load(specOf(step).key);}
+async function bodyFor(G,step){const lib=G.horse.breedModels;return step<4?loadTaleBody(lib,step):loadTaleGrown(lib);}
 /** true when a step can be shown without a wait. */
 export function preloadTaleFoal(G,step){return bodyFor(G,step).then(a=>!!a,e=>{console.warn('Tale foal body',step,e);return false;});}
 
