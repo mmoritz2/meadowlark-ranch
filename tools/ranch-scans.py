@@ -45,21 +45,27 @@ def boards():                                                                  #
         return (g*(1-.10*orange)+c*(1-orange)+np.array([5,1,-7])*orange)*(ao[...,None]/ao.mean())**1.6
     tile('distressed_painted_planks','siding','realism/siding',.75,pre=pre,chroma=.7)
 
-def beds():                                                                    # limestone lies in beds: the scanned face, cut into uneven layers that stand out and step back a little
-    r=np.random.default_rng(3);c0=level(small(load('worn_rock_natural_01_diff_2k.jpg')),N/9,.5);h0=small(load('worn_rock_natural_01_disp_2k.jpg',True));h0=h0-blur(h0,40)
-    def wave(amp,n0,n1):x=np.arange(N)*2*math.pi/N;return sum(amp/k**.75*np.sin(k*x+r.uniform(0,6.3)) for k in range(n0,n1))
-    tall=r.permutation([54,64,72,82,92,104,118,132,146,160]).astype(float);tall*=N/tall.sum();base=np.concatenate([[0],np.cumsum(tall)]);n=len(tall)
-    line=[base[i]+wave(5.5,2,24)+wave(2.2,24,90) for i in range(n)];line.append(line[0]+N);Y=np.arange(N)[:,None];col=np.zeros((N,N,3),np.float32);hei=np.zeros((N,N),np.float32)
+def beds():
+    """limestone lies in beds: the scanned face, cut into uneven layers that stand out and step back a little. Each bed carries the fine
+    level laminae of such stone (the scan itself, drawn out sideways), and its seam opens and closes along the way instead of being a line."""
+    r=np.random.default_rng(3);c0=level(small(load('worn_rock_natural_01_diff_2k.jpg')),N/9,.5);h0=small(load('worn_rock_natural_01_disp_2k.jpg',True));h0=(h0-blur(h0,40))/h0.std();g0=c0.mean(2)
+    X=np.arange(N)*2*math.pi/N
+    def wave(n0,n1,fall):w=sum(k**-fall*np.sin(k*X+r.uniform(0,6.3)) for k in range(n0,n1));return w/np.abs(w).max()
+    def drawn(q,fx,fy,sh):                                                      # fx times as long, fy times as thin, still a tile: whole copies of the scan side by side
+        t=cv2.resize(q,(N*fx,N//fy),interpolation=cv2.INTER_AREA);t=np.roll(t,sh,(0,1));out=np.zeros((N,N),np.float32);w=(1-np.cos(X))/2;h=np.vstack([t]*fy)
+        return (h[:,:N]*w+h[:,N//2+N:N//2+2*N]*(1-w))/np.sqrt(w*w+(1-w)**2)     # two far parts blended over, so left meets right
+    lam=drawn(g0-g0.mean(),6,4,(11,300));lam=lam/lam.std();lam2=drawn(h0,4,2,(0,900));lam2=lam2/lam2.std()
+    tall=r.permutation([46,58,66,78,90,100,112,128,150,196]).astype(float);tall*=N/tall.sum();base=np.concatenate([[0],np.cumsum(tall)]);n=len(tall)
+    line=[base[i]+3.2*wave(1,7,.4)+2.6*wave(9,60,.5)+1.2*wave(60,220,.2) for i in range(n)];line.append(line[0]+N)
+    gape=[np.clip(.55+.75*wave(2,26,.35),.08,1) for _ in range(n)];gape.append(gape[0]);Y=np.arange(N)[:,None];col=np.zeros((N,N,3),np.float32);hei=np.zeros((N,N),np.float32)
     for i in range(n):
-        top,bot=line[i],line[i+1]
-        for lift in (0,-N,N):                                                    # the last bed runs over the edge of the tile
-            t,b=top+lift,bot+lift;m=(Y>=t)&(Y<b);up,down=np.maximum(Y-t[None],0),np.maximum(b[None]-Y,0)
-            sh=(int(r.integers(N)),int(r.integers(N))) if lift==0 else sh;age=r.normal(0,1,3) if lift==0 else age
-            wide=lambda q:np.roll(q[:,::-1] if i%2 else q,sh,(0,1))
-            c,h=wide(c0),wide(h0);under=np.clip(up/(9+4*math.sin(i*2.3)),0,1)**.75;lip=np.exp(-((down-5)/6)**2)
-            v=(c+age[0]*np.array([9,9,8.5]))*(.44+.56*under)[...,None]*(1+.13*lip*(down>1.5))[...,None];g=h*.16+age[1]*2.2+np.minimum(up,14)*.42-np.exp(-down/2.4)*4.5
-            col=np.where(m[...,None],v,col);hei=np.where(m,g,hei)
-    save(tone(col,'rock',.35),'realism/rock_albedo.jpg');save(from_height(blur(hei,.8),'rock'),'realism/rock_normal.jpg',84);save(rough(small(load('worn_rock_natural_01_rough_2k.jpg',True)),'rock'),'realism/rock_roughness.jpg',80)
+        sh=(int(r.integers(N)),int(r.integers(N)));age=r.normal(0,1,2);flip=r.random()<.5;c=np.roll(c0[:,::-1] if flip else c0,sh,(0,1));h=np.roll(h0[:,::-1] if flip else h0,sh,(0,1))
+        for lift in (0,-N,N):
+            t,b=line[i]+lift,line[i+1]+lift;m=(Y>=t)&(Y<b);up,down=np.maximum(Y-t[None],0),np.maximum(b[None]-Y,0);o1,o2=gape[i][None],gape[i+1][None]
+            under=1-o1*(.62*np.exp(-up/2.2)+.26*np.exp(-up/9));lip=1+.10*o2*np.exp(-((down-4)/4)**2)
+            col=np.where(m[...,None],(c+age[0]*np.array([7,7,6.6])+lam[...,None]*7)*(under*lip)[...,None],col)
+            hei=np.where(m,h*3.4+lam*.16+lam2*.55+age[1]*1.2-o1*4.2*np.exp(-up/3)-o2*3.0*np.exp(-down/2.2),hei)
+    save(tone(col,'rock',.35),'realism/rock_albedo.jpg');save(from_height(blur(hei,.7),'rock'),'realism/rock_normal.jpg',84);save(rough(small(load('worn_rock_natural_01_rough_2k.jpg',True)),'rock'),'realism/rock_roughness.jpg',80)
 
 # The roof's own geometry follows these rows and upright joints (assets/ranch-roof-courses.mjs, profile "cedar"): keep them.
 BUTTS=[0,131,255,386,509,642,767,898,1024]

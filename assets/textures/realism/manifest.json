@@ -102,10 +102,10 @@
    ],
    "normal_scale": 0.7,
    "roughness": 0.94,
-   "work": "the scanned face cut into uneven beds that step in and out, own height and normal",
+   "work": "the scanned face cut into uneven beds that step in and out, with fine level layers drawn from the same scan; own height and normal",
    "files": {
-    "rock_albedo.jpg": "9b1553e50c5e6ff967664344f93ee3dbef7da7550a2739c2bcaeb8719fde822f",
-    "rock_normal.jpg": "8a686980f970a964d1a31ddac133b3442a19b371311e37fc45df06b7e388c63f",
+    "rock_albedo.jpg": "0a911c47ceb9fe62c5a94393ceeba194a965ca42cb06c220533e474c237b60e9",
+    "rock_normal.jpg": "f3720af6aee74aafda09a0e9249f581f5d3ddc7592b03c6851a0bccca3e8767b",
     "rock_roughness.jpg": "799f9bc2c4124f5de931f5d0373218c67843bffb7e1ebaa8d2f164ce15137985"
    }
   },
