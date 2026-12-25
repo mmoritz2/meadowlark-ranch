@@ -7,10 +7,10 @@
  * Metres, +Z forward, +Y up; the left of the horse is +X and its bones end in L. */
 import {applyHorseCoatSurface} from './horse-coat-surface.js?v=coat-surface-1';
 import {applyHorseEyeSurface} from './horse-eye-surface.js?v=eye-surface-1';
-import {AKHAL_BODY_ON,AKHAL_BODY_KEYS} from './akhal-switch.js?v=akhal-1';
+import {AKHAL_BODY_ON,AKHAL_BODY_KEYS} from './akhal-switch.js?v=breeds-20261224';
 import {createAkhalTackModes,createAkhalRiderBridge} from './akhal-rider.js?v=akhal-3';
 import {createAkhalWings} from './akhal-wings.js?v=akhal-wings-3';
-import {AKHAL_GAITS,AKHAL_STEPS,akhalClipNames,createAkhalMotion,loadAkhalMoves} from './akhal-motion.js?v=akhal-motion-1';
+import {AKHAL_GAITS,AKHAL_STEPS,akhalClipNames,createAkhalMotion,loadAkhalMoves} from './akhal-motion.js?v=breeds-20261224';
 export {AKHAL_BODY_ON,AKHAL_BODY_KEYS};
 
 export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='11';
