@@ -3,7 +3,9 @@
 // A world-space distance alone cannot catch a wide plate grazing the near plane.
 export function guardFloatingLabel(sprite,{role=null}={}){
  const material=sprite.material;
- if(!material?.isSpriteMaterial||material.userData.cameraSafeLabel)return sprite;
+ if(!material?.isSpriteMaterial)return sprite;
+ sprite.renderOrder=Math.max(sprite.renderOrder||0,8); // water and spray behind a sign are painted before it, or they cover it
+ if(material.userData.cameraSafeLabel)return sprite;
  const wide=role==='wild-actor'||sprite.scale.x>=1.6,near=wide?2.6:1.5,far=wide?5.4:3;
  const previous=material.onBeforeCompile,cache=material.customProgramCacheKey();
  material.userData.cameraSafeLabel={near,far};

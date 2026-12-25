@@ -851,7 +851,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
   }
   async function installRocks(){
     const parts=pieces(await load('rock_moss_set_01'),true);
-    outerRockParts=parts;
+    outerRockParts=state.mossPieces=parts;
     rocks.forEach((rock,i)=>{
       const piece=parts[i%parts.length],p=rock.userData.scanPlacement;
       if(!p)return;
@@ -1049,7 +1049,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
         const mesh=instances(piece,[matrix],'Photoscan weathered rock face');patch(mesh,at.x,at.z,240);state.cliffs++;
         W.climbables.push({mesh,x:at.x,z:at.z,r:at.r*1.95,y:W.groundH(at.x,at.z),kind:'outcrop'});
       }
-      if(id==='namaqualand_cliff_02')installPrincipalOasisFace(piece);
+      if(id==='namaqualand_cliff_02'){state.cliffPiece=piece;installPrincipalOasisFace(piece);}
     }
   }
   let previousSelection=new Set(),previousNearSelection=new Set(),previousMiddleSelection=new Set(),previousCrownSelection=new Set(),previousMode=null;

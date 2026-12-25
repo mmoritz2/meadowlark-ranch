@@ -895,6 +895,7 @@ import {installGroundStoneRenderView} from './assets/ground-stone-render-view.mj
 import {installWorldPhotoscans} from './assets/world-photoscans.js?v=character-foundation99-20261021-fast1';
 import {aimSeeThrough,createFigureJoints,patchSeeThroughWood,seeThroughMaterial} from './assets/see-through.mjs?v=see-through-2';
 import {installOchreArch} from './assets/ochre-static-arch.mjs?v=ochre-static-arch-1';
+import {installGrandFalls} from './assets/grand-falls.mjs?v=grand-falls-1';
 import {createWaterReflections} from './assets/water-reflections.js?v=still-casters-1-fast2-spin-along-1';
 import {createRiderLibrary} from './assets/rider-model.js?v=riding-boots-1';
 import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.mjs?v=starter-tack-2';
@@ -1337,7 +1338,7 @@ const CHESTS=[
 const CHEST_REOPEN=72*3600*1000;
 const COLL_SETS={
  shells:{label:'🐚 Loon Lake shells',col:'#f2c9d6',pts:[[14,10],[26,11],[27,23],[15,24],[20,26]],reward:{g:5,k:1}},
- feathers:{label:'🪶 Kestrel feathers',col:'#eef2f7',pts:[[-140,-190],[-170,-215],[-150,-235],[-185,-195],[-125,-220]],reward:{g:5,k:1}},
+ feathers:{label:'🪶 Kestrel feathers',col:'#eef2f7',pts:[[-140,-190],[-170,-215],[-159,-224.6],[-185,-195],[-125,-220]],reward:{g:5,k:1}},
  crystals:{label:'💎 Canyon crystals',col:'#8fe0ff',pts:[[-200,110],[-235,145],[-260,126],[-215,175],[-185,150]],reward:{g:5,k:1}},
  jars:{label:'🫙 Barleyfold seed jars',col:'#e8b04a',pts:[[195,-90],[230,-120],[250,-95],[215,-135],[240,-70]],reward:{g:5,k:1}},
 };
@@ -15542,7 +15543,7 @@ ranchBuilderArt.ready.then(()=>queueMicrotask(()=>{
  for(const o of decorObjs){if(!DECOR_CAT[o.d.t].flat){const n=solidWorld.register(o.g,{primitives:true});o.coll.precise=n>0;}}
  solidWorld.refresh();solidWorld.registerParts(scene);
 }));
-G.world.hollowpeakRuntimeReady=finishHollowpeakRuntime({G,FALLS,runtime:hollowpeakRuntime}).then(async value=>{finalizeHollowpeakAnchorGrounding({G,runtime:value});G.photoscans?.installSnowpeakBoulderContact?.({source:snowpeakBoulderSource,runtime:value});await installOchreArch(G);if(G.world.ochreArch?.status==='applied'&&configureOchreCoverFrame(G.world.ochreArch.root?.matrixWorld?.elements))nearGrass?.invalidate();try{G.makeRoom.begin();}catch(e){console.error('make room',e);}hollowpeakStartupReady=true;if(!USE_GEN_HORSE||(RIG.ready&&!RIG.loadingBreed&&RIG.attachedTo===player.mesh)){window.__setLoad?.(1,'ready!');requestLoadingCurtainRelease();}return value;}).catch(error=>{G.world.hollowpeakRuntimeError=error.message;console.error('Hollowpeak landscape could not finish',error);window.GameLoading?.fail('The mountain landscape could not finish loading.');return null;});
+G.world.hollowpeakRuntimeReady=finishHollowpeakRuntime({G,FALLS,runtime:hollowpeakRuntime}).then(async value=>{finalizeHollowpeakAnchorGrounding({G,runtime:value});G.photoscans?.installSnowpeakBoulderContact?.({source:snowpeakBoulderSource,runtime:value});await installOchreArch(G);try{await installGrandFalls({G});}catch(e){console.error('grand falls',e);}if(G.world.ochreArch?.status==='applied'&&configureOchreCoverFrame(G.world.ochreArch.root?.matrixWorld?.elements))nearGrass?.invalidate();try{G.makeRoom.begin();}catch(e){console.error('make room',e);}hollowpeakStartupReady=true;if(!USE_GEN_HORSE||(RIG.ready&&!RIG.loadingBreed&&RIG.attachedTo===player.mesh)){window.__setLoad?.(1,'ready!');requestLoadingCurtainRelease();}return value;}).catch(error=>{G.world.hollowpeakRuntimeError=error.message;console.error('Hollowpeak landscape could not finish',error);window.GameLoading?.fail('The mountain landscape could not finish loading.');return null;});
 // The visible sky is asked for at once, so that it is there when the loading picture goes; the existing PMREM maps
 // still light the ranch. Whatever waits for daylightSkyReady still comes after the whole ranch, as before.
 const skyPicture=Promise.resolve().then(async()=>{
