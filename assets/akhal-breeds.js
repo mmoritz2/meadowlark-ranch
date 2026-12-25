@@ -29,6 +29,17 @@ export const BREED_KINDS=Object.freeze({
  percheron:kind(['#a8adb4','#6a6f78'],[.070,.072,.080],{tip:[.16,.163,.172]}),
  shire:kind(['#3a3530','#1d1a17'],black,{feather:[.66,.585,.48]}),
  clyde:kind(['#7a4526','#2e2018'],[.020,.014,.011],{feather:[.66,.585,.48]}),
+ // Rows that the game once drew on another breed: how tall each is stands here.
+ connemara:kind(['#565a63','#1e1d22'],[.032,.033,.038],{tall:1.42}),
+ suffolk:kind(['#a8561f','#c47a42'],[.34,.170,.074],{tall:1.68,tip:[.46,.26,.13]}),
+ rockymtn:kind(['#4a3226','#e6d6b4'],[.54,.46,.33],{tall:1.50,tip:[.66,.59,.46]}),
+ hanover:kind(['#a0552a','#7a3c1c'],[.125,.053,.024],{tall:1.68,short:true}),
+ camargue:kind(['#c9cac5','#e6e4de'],[.58,.555,.51],{tall:1.42,tip:[.67,.65,.61]}),
+ lusitano:kind(['#7a4a2a','#231811'],black,{tall:1.58}),
+ dutchwarmblood:kind(['#71432e','#241a16'],black,{tall:1.69,short:true}),
+ tennesseewalker:kind(['#614737','#e7d4b0'],[.55,.465,.335],{tall:1.55,tip:[.67,.60,.47]}),
+ dales:kind(['#292d32','#13171c'],black,{tall:1.44}),
+ belgian:kind(['#ba753d','#f3dfb2'],[.62,.545,.415],{tall:1.75,tip:[.72,.66,.54]}),
 });
 /** Which of these bodies a row of the catalogue stands on: its own breed, or the one it borrows. */
 export const breedShapeOf=(key,row)=>BREED_KINDS[key]?key:BREED_KINDS[row?.foundation]?row.foundation:null;

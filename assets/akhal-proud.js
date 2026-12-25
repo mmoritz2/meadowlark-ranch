@@ -48,7 +48,7 @@ const FINISH={
 
 /** Another breed: his height is that of his row, everything else is measured on his shape when it is there. */
 function breedProfile(key,row){
- const shape=breedShapeOf(key,row),kind={...BREED_KINDS[shape],shape,colors:[row.nativeRosterColors?.body||BREED_KINDS[shape].colors[0],row.nativeRosterColors?.mane||BREED_KINDS[shape].colors[1]]},tall=row.withersM||1.6;
+ const shape=breedShapeOf(key,row),kind={...BREED_KINDS[shape],shape,colors:[row.nativeRosterColors?.body||BREED_KINDS[shape].colors[0],row.nativeRosterColors?.mane||BREED_KINDS[shape].colors[1]]},tall=kind.tall||row.withersM||1.6;
  // A row that only borrows the shape has colours of its own: his coat is dyed.
  if(shape!==key&&!row.sameCoat)kind.plain=false;
  return {...lean.akhalProfile(key,row),file:PROUD_FILE,sha256:PROUD_BUILD,breedShape:shape,coat:row.coat,description:row.description,withersM:tall,artWithersM:1.60,akhalFit:{...FIT,withersM:tall,treadDrop:Math.min(.625,.10+.42*tall)},

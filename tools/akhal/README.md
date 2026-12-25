@@ -1,10 +1,13 @@
-# The body of the Friesians and the winged horses
+# The body of all horses
 
 Rights and origin: `assets/models/akhal/ATTRIBUTION.md`. Nothing of the WildMesh horse is used in it, and nothing may be.
 
 - **Who wears it:** `PROUD_KINDS` in `assets/akhal-proud.js` (`coat` = the picture under the colour, `plain` = that picture is
   the breed's own look, `colors` = body and mane in the lists). `assets/akhal-switch.js`: `?body=old` shows everyone as before,
-  `?body=akhal` gives the lean golden body to the Akhal-Teke too.
+  `?body=proud` changes only the Friesians and the winged horses.
+- **All other breeds:** `BREED_KINDS` in `assets/akhal-breeds.js`. A new breed: a row of measures in `breeds.py`, a row of colours in
+  `breed_coat.py`, `python3 -I tools/akhal/breed.py KEY` (`--shape` or `--coat` for one of the two), a row in `BREED_KINDS`. A breed
+  without a row of its own wears the shape of the breed it is founded on. Raise `BREEDS_BUILD` when files change.
 - **Coat, dye, markings, mane colours:** `assets/akhal-looks.js`. Markings are painted in metres on the standing horse
   (`PAINT`), one number per marking in `MARKS` / `MARKS2`; two-coloured manes in `MANES`; the hair over the hooves in `LEGS`.
 - **Hair:** `assets/akhal-hair.js`; `_HANG.y` says what a strand is: 0 mane, 1 forelock, 2 tail, 3 feather.

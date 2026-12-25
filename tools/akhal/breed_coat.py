@@ -22,7 +22,7 @@ COATS = {
  'pinto': dict(coat=(.150, .066, .030), points=.6, patches=dict(size=.52, cover=.50), socks=(.46, .46, .52, .52), face=('blaze', 1.1), seed=6),
  'appaloosa': dict(coat=(.142, .070, .034), points=.7, spots='blanket', roan=.25, face=('star',), seed=5),
  'sunset': dict(coat=(.215, .086, .037), light=(.33, .155, .070), dapple=.22, belly=.2, bed=(.52, .41, .235), face=('blaze', .7), socks=(0, .21, .24, .22)),
- 'iceland': dict(coat=(.062, .031, .0185), light=(.150, .088, .055), dapple=.75, size=.064, bed=(.45, .38, .27), mealy=.2),
+ 'iceland': dict(coat=(.062, .031, .0185), light=(.108, .060, .037), dapple=.60, size=.058, bed=(.45, .38, .27), mealy=.2),
  'welsh': dict(coat=(.270, .135, .060), light=(.36, .21, .11), dapple=.55, size=.060, bed=(.60, .52, .38), face=('blaze', .9), socks=(.22, .20, .24, .24)),
  'stock': dict(coat=(.200, .092, .040), sooty=.3, points=.35, face=('blaze', .55), socks=(0, 0, .22, 0), bed=(.060, .030, .018)),
  'fjord': dict(coat=(.455, .330, .185), belly=.42, light=(.62, .52, .37), points=.55, high=.50, pointcol=(.075, .055, .040), stripe=1., bars=.8, mealy=.6, bed=(.05, .040, .032), back=.05),
@@ -35,6 +35,16 @@ COATS = {
  'percheron': dict(coat=(.350, .352, .355), net=(.065, .068, .076), dapple=1., size=.086, points=.85, high=1.02, pointcol=(.042, .044, .050), mask=.5, bed=(.055, .057, .063), back=0., belly=0.),
  'shire': dict(coat=(.0125, .0112, .0108), socks=(.50, .50, .62, .62), ragged=.030, face=('blaze', 1.25), back=0., belly=.3, light=(.022, .0175, .0150)),
  'clyde': dict(coat=(.128, .054, .0245), points=.25, high=.80, socks=(.56, .60, .80, .70), ragged=.045, face=('blaze', 1.6), dapple=.25, splash=1., seed=8),
+ 'connemara': dict(coat=(.235, .240, .255), net=(.040, .043, .051), dapple=.95, size=.070, points=.85, high=1.0, pointcol=(.026, .028, .034), mask=.55, bed=(.030, .031, .036), back=.1, belly=.05, seed=13),
+ 'suffolk': dict(coat=(.196, .080, .034), light=(.32, .155, .072), dapple=.25, belly=.2, bed=(.26, .125, .055), face=('star',), seed=14),
+ 'rockymtn': dict(coat=(.056, .0275, .0165), light=(.128, .070, .042), dapple=.65, size=.066, bed=(.50, .42, .30), mealy=.2, seed=15),
+ 'hanover': dict(coat=(.158, .066, .030), light=(.27, .125, .060), belly=.2, bed=(.110, .048, .022), face=('blaze', .75), socks=(0, 0, .24, .28), seed=16),
+ 'camargue': dict(coat=(.525, .510, .480), net=(.31, .305, .30), dapple=.22, size=.070, back=0., belly=0., bed=(.56, .54, .50), points=.22, high=.6, pointcol=(.24, .235, .23), seed=17),
+ 'lusitano': dict(coat=(.104, .047, .0245), points=1., high=.66, dapple=.30, size=.066, sooty=.25, mealy=.15, seed=18),
+ 'dutchwarmblood': dict(coat=(.080, .0365, .0205), light=(.150, .072, .037), points=1., high=.64, dapple=.15, mealy=.3, face=('blaze', .45), socks=(0, 0, 0, .24), seed=19),
+ 'tennesseewalker': dict(coat=(.088, .046, .0275), light=(.180, .105, .065), dapple=.35, belly=.22, bed=(.52, .44, .32), face=('blaze', .6), socks=(0, .20, .22, 0), seed=20),
+ 'dales': dict(coat=(.0150, .0138, .0135), light=(.028, .0235, .0215), belly=.3, back=0., face=('star',), seed=21),
+ 'belgian': dict(coat=(.335, .165, .068), light=(.47, .265, .125), dapple=.35, belly=.24, mealy=.45, bed=(.60, .53, .41), face=('blaze', 1.3), socks=(.26, .24, .34, .32), ragged=.02, seed=22),
 }
 
 

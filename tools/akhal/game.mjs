@@ -5,7 +5,7 @@ import {register} from 'node:module';import {readFile,writeFile} from 'node:fs/p
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),V=pathToFileURL(ROOT+'/assets/vendor/three/').href;
 register('data:text/javascript,'+encodeURIComponent(`export async function resolve(s,c,n){if(s==='three')return n('${V}build/three.module.js',c);if(s.startsWith('three/addons/'))return n('${V}examples/jsm/'+s.slice(13),c);const r=await n(s.split('?')[0],c);return r;}
 export async function load(u,c,n){if(u.startsWith('file:')&&/\\.(js|mjs)$/.test(u)&&!u.includes('node_modules'))return n(u,{...c,format:'module'});return n(u,c);}`));
-globalThis.location={search:'?body=akhal',href:'http://localhost/?body=akhal'};globalThis.self=globalThis;
+globalThis.location={search:'',href:'http://localhost/'};globalThis.self=globalThis;
 const ctx=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='createImageData'||k==='getImageData'?(a,b,c,d)=>{const w=c||a,h=d||b;return {width:w,height:h,data:new Uint8ClampedArray(w*h*4)};}:k==='measureText'?()=>({width:10}):/Gradient|Pattern/.test(k)?()=>({addColorStop(){}}):()=>{},set:(t,k,v)=>{t[k]=v;return true;}});
 globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:()=>ctx,addEventListener(){}}),createElementNS:()=>{const on={};return {style:{},width:4,height:4,removeEventListener(){},addEventListener(k,f){on[k]=f;},set src(_){setTimeout(()=>on.load?.call(this,{}));}};},getElementById:()=>null};
 globalThis.ProgressEvent??=class{};

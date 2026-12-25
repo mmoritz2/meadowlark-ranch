@@ -1,7 +1,8 @@
 # Akhal-Teke body
 
 Files: `akhal-proud.glb`, `proud-black.webp`, `proud-white.webp`, `motion.bin`: the Friesians and all winged horses, in the game
-since 24 December 2026. `akhal.glb`, `akhal-gold.webp`, `akhal-bay.webp`: the lean Akhal-Teke, only while the address says `?body=akhal`.
+since 24 December 2026. `breeds/*.bin`, `breeds/*.webp`: the shape and hair and the coat of every other breed, and `akhal.glb`,
+`akhal-gold.webp`, `akhal-bay.webp`: the lean Akhal-Teke, in the game since 25 December 2026.
 Made by `tools/akhal/make.py` (a first horse that stays outside the project), then `stand.py` and `lean.py`; the movements by
 `motion_make.py`. An Akhal-Teke wears the gold or the bay picture, whichever is nearer
 to the colour the game gave him.
@@ -30,7 +31,7 @@ The maker does not endorse this game. The model's page carries the label **"Gene
 | Places for seat, treads and bit, and the edge of each sole that must stay on the ground | measured on this body by `assets/akhal-body.js` |
 | Wings, where a horse has them | ours: the game's feathered wings (`assets/feathered-wings.js`, `assets/wing-motion.mjs`), hung on this body by `assets/akhal-wings.js` |
 
-Nothing here comes from the horse by WildMesh 3D (CC BY-NC 4.0) that the other horses use: no mesh, skeleton, weights,
+Nothing here comes from the horse by WildMesh 3D (CC BY-NC 4.0) that the game had before: no mesh, skeleton, weights,
 layout, picture, eye, movement or tack.
 
 ## The proud horse: Friesian black and pearl grey
@@ -50,6 +51,19 @@ horse and the same muzzle (`stand.py`), so the credit, the licence and the note 
 
 No part of the shape, the hair or the coats was taken from the proud horses the game had before (WildMesh 3D, CC BY-NC 4.0).
 
+## All other breeds, from Shetland to Shire
+
+Files: `breeds/KEY.bin` (where every point of the proud horse stands on this breed, and his own mane, tail, forelock and feather) and
+`breeds/KEY.webp` (his coat). Made by `tools/akhal/breed.py`. The body, the joints and the weights are those of the proud horse
+above, so his credit, his licence and the note "Generated with AI" belong to these files too.
+
+| Part | Comes from |
+| --- | --- |
+| Shape of each breed | ours: the model above reshaped by the numbers in `tools/akhal/breeds.py` (height, length of leg, neck and back, depth, width, head), which we chose by what is generally known of each breed, not measured on another model |
+| Coats: colour, dapples, patches, spots, blazes, socks, dorsal stripe | ours, painted from nothing by `tools/akhal/breed_coat.py` |
+| Mane, forelock, tail, feather | ours, drawn from nothing by `tools/akhal/hair.py` |
+| Movements | the same `motion.bin`; how long a stride and how far down the grass is, is worked out for each horse (`assets/akhal-motion.js`) |
+
 ## May it be sold? The whole picture, part by part
 
 "Yes" means: the licence written down for it allows selling. "CC BY" always asks for the credit to be shown.
@@ -57,7 +71,7 @@ No part of the shape, the hair or the coats was taken from the proud horses the 
 | What is seen on or around the new horse | May be sold | Why |
 | --- | --- | --- |
 | Horse body, bones, weights, skin relief, lashes, tongue | yes, with credit | CC BY 4.0, the model above |
-| All four coats (gold, bay, black, pearl grey), mane, tail, feathers, forelock, eyes, all movements, wings | yes | ours (three helpers for the movements from the model above, CC BY 4.0) |
+| All coats, the shapes of all breeds, mane, tail, feathers, forelock, eyes, all movements, wings | yes | ours (three helpers for the movements from the model above, CC BY 4.0) |
 | Saddle, pad, girth, stirrups, bridle and reins as this horse wears them | yes | ours, built by code (`assets/tack-collection-models.js`, `basic-riding-tack.mjs`, `tack-surface.js`, `akhal-rider.js`); no part of the WildMesh saddle is drawn on this body |
 | Rider "Rain": face, body, hair, clothes she came with | yes, with credit | Rain Rig, Blender Studio, CC BY 4.0 |
 | Riders made from the Human Base Meshes and from Quaternius, their animations | yes | CC0 |
@@ -68,13 +82,14 @@ Still in the game and **not** free to sell:
 
 | Part | Why not |
 | --- | --- |
-| Every other horse the player, the neighbours and the wild herds ride or are: all breeds that do not wear this body, foals, unicorns, winged horses with a coloured coat, with their coats, eyes, manes, saddle and bridle | made from "HORSE - Realistic 3D Model (DEMO FREE)" by WildMesh 3D, CC BY-NC 4.0 |
+| Foals (the little one of the story too), the club's prize horses, the horses far away in the landscape, the photographs of tack in the shop and `hero-horse.html` | made from "HORSE - Realistic 3D Model (DEMO FREE)" by WildMesh 3D, CC BY-NC 4.0 |
 | All movements in `horse-motions/`, also those of the older artist horses | same licence, says `horse-motions/README.md` |
 | The three horse-shaped dragons | their body is the WildMesh horse; scales, wings and horns are ours |
 | Black Dragon | 3DHaupt, CC BY-NC 4.0, and its maker forbids use with AI |
 | Fjord Pony and "unicorn" (maryna287887) sculptures in `horse-imports/` | not used by the game as far as we found; CGTrader Royalty Free with a "no AI" condition, so leave them out of a shop version |
 
-Without the address switch the game loads all of these as before; with it only three breeds change (Akhal-Teke, Friesian, Pegasus).
+`?body=old` in the address shows all horses as they were, to compare: a version for sale must leave that out, and with it the folders
+`horse-look/`, `horse-imports/`, `horse-motions/`, `native-roster/` and `dragon-look/`.
 
 ## Not certain
 

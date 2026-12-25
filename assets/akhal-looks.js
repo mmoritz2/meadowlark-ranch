@@ -28,7 +28,7 @@ export function proudLook({THREE,key,profile,horse=null,row=null}){
  const want={body:hex(horse?.colors?.body),mane:hex(horse?.colors?.mane),tail:hex(horse?.tailCol)},color=v=>new THREE.Color(v);
  const mark=horse?.mark!=null&&horse.mark!==(flags.mark||'none')?horse.mark:null,markColor=hex(horse?.markCol),recolored=!!markColor&&!same(markColor,hex(flags.markCol)||'#f2ece0');
  const dyed=!same(want.body,own.body),marked=!!(MARKS[mark??(recolored?flags.mark:'')]);
- const out={theme:null,ember:false,horn:!!magic.horn,wings:!!magic.wings,dragon:!!magic.dragon,paint:kind.coat,tint:[1,1,1],dye:null,mark:0,markColor:markColor||hex(flags.markCol)||'#f2ece0',mark2:MARKS2[horse?.mark2]||0,seed:Array.from(String(horse?.id||1)).reduce((n,c)=>(n*31+c.charCodeAt(0))%97,0),over};
+ const out={theme:null,ember:false,horn:!!magic.horn,wings:!!magic.wings,dragon:!!magic.dragon,paint:kind.coat,tint:[1,1,1],dye:null,mark:0,markColor:markColor||(mark&&!['points','sooty','dun'].includes(mark)&&flags.mark!==mark?null:hex(flags.markCol))||'#f2ece0',mark2:MARKS2[horse?.mark2]||0,seed:Array.from(String(horse?.id||1)).reduce((n,c)=>(n*31+c.charCodeAt(0))%97,0),over};
  // A chosen colour or marking goes over the plain horse, as on every other horse; without one the magic coat stays.
  if((magic.theme||magic.ember)&&!dyed&&mark===null&&!recolored){out.theme=magic.ember?null:magic.theme;out.ember=!!magic.ember;out.paint='white';out.gain=GAIN[key]??(magic.theme==='fire'?.6:1);}
  else{
@@ -104,8 +104,13 @@ const PAINT=`
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.63,.59)*(akDyed>.5||akL>.2?clamp(.40+akL*1.25,.45,1.0):1.0),white*step(.052,akP.y+wave*.3));
   }
  }`;
-/** No hair is as strongly coloured as a dye in a pot. */
-const hairy=c=>{const l=light(c),h=c.getHSL({}),brown=h.h>.02&&h.h<.12&&h.s<.75,k=brown?.17:.10;c.r+=(l-c.r)*k;c.g+=(l-c.g)*k;c.b+=(l-c.b)*k;if(brown)c.g*=1.10;return c;};
+/** No hair is as strongly coloured as a dye in a pot. Brown hair is never red: beside so much red it always holds two fifths as much
+ * green and a sixth as much blue, whatever the pot says. */
+const hairy=c=>{
+ const l=light(c),h=c.getHSL({},'srgb'),up=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);},brown=up(.025,.05,h.h)*(1-up(.11,.14,h.h))*(1-up(.76,.9,h.s));
+ c.r+=(l-c.r)*.10;c.g+=(l-c.g)*.10;c.b+=(l-c.b)*.10;
+ if(brown){const g=Math.max(c.g,c.g+(.41*c.r-c.g)*.9*brown),b=Math.max(c.b,c.b+(.17*c.r-c.b)*.9*brown),k=Math.pow(light(c)/Math.max(1e-4,light({r:c.r,g,b})),.6);c.setRGB(c.r*k,g*k,b*k,'srgb-linear');}
+ return c;};
 /** Lays colour, shade and markings over `base` in a material of this horse alone. `scale`: metres in the game per metre of the model. */
 export function markedCoat(THREE,base,look,scale,shared=false){
  const m=base.clone(),before=base.onBeforeCompile,key=base.customProgramCacheKey(),c=v=>new THREE.Color(v||'#ffffff');
@@ -113,7 +118,7 @@ export function markedCoat(THREE,base,look,scale,shared=false){
  m.onBeforeCompile=function(shader,...rest){before?.call(m,shader,...rest);Object.assign(shader.uniforms,u);
   shader.vertexShader=(shared?'attribute vec3 akAt;\n':'')+'varying vec3 akPlace;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nakPlace=${shared?'akAt':'position'}*${scale.toFixed(5)};`);
   shader.fragmentShader=PARS+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+PAINT);};
- m.customProgramCacheKey=()=>key+'|akhal-marks-3'+(shared?'b':'');m.userData=base.userData;m.needsUpdate=true;
+ m.customProgramCacheKey=()=>key+'|akhal-marks-4'+(shared?'b':'');m.userData=base.userData;m.needsUpdate=true;
  // On a dyed coat the sun shines in the colour of the coat, and softer than on deep black.
  if(look.dye){const d=c(look.dye),top=Math.max(d.r,d.g,d.b,.02);m.roughness=Math.max(m.roughness,.60);m.specularIntensity*=.62;m.specularColor.multiply(new THREE.Color(.45+.55*d.r/top,.45+.55*d.g/top,.45+.55*d.b/top));}
  return m;
