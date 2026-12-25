@@ -1,17 +1,19 @@
-"""python3 -I tools/akhal/lean.py [glb] [gold] [bay]  -  the finished Akhal-Teke: assets/models/akhal/akhal.glb and his coats.
+"""python3 -I tools/akhal/lean.py [glb] [gold] [bay]  -  the lean Akhal-Teke, akhal.glb in the work folder, and his coats.
+
+breed.py makes the file of the game out of him (breeds/akhal.bin), motion_make.py fits the movements to him.
 
 Starts from the standing horse of stand.py like the proud one and keeps every bone but those of the tail, which hang closer.
 The body keeps its make: only ribs, the hollow at the point of the hip, the folds in front of the saddle and the withers are
 softer, the underside of the neck and the belly get a slight curve. The hair is drawn by hair.py: a short fine mane that
-lies to his left, a small forelock, a tail that is full from the root. Raise AKHAL_BUILD in assets/akhal-body.js after it."""
+lies to his left, a small forelock, a tail that is full from the root."""
 import sys, pathlib
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent)]
 import numpy as np
 import hair, proud, proud_shape as ps
-from horse import normals
+from horse import normals, WORK
 from pack import OUT
 
-FILE = OUT / 'akhal.glb'; unit, ease = ps.unit, ps.ease; bump = lambda x, c, r: np.exp(-((x - c) / r) ** 2)
+FILE = WORK / 'akhal.glb'; unit, ease = ps.unit, ps.ease; bump = lambda x, c, r: np.exp(-((x - c) / r) ** 2)
 # dock and long hair close to the buttocks, (ahead, height)
 TAIL = [(-.640, 1.420), (-.728, 1.408), (-.792, 1.376), (-.838, 1.330), (-.866, 1.272), (-.880, 1.210), (-.888, 1.150), (-.893, 1.090), (-.905, .900), (-.915, .700), (-.920, .500)]
 
@@ -51,7 +53,7 @@ class Lean(proud.Proud):
 
 
 if __name__ == '__main__':
-    p = Lean(); what = sys.argv[1:] or ['glb', 'gold', 'bay']; p.hair = p.hairs()
+    p = Lean(); what = sys.argv[1:] or ['glb']; p.hair = p.hairs()
     if 'glb' in what: proud.write(p, FILE)
     for k in ('gold', 'bay'):
         if k in what: import lean_coat; lean_coat.paint(p, k)

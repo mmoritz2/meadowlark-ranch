@@ -8,6 +8,7 @@ import {equineAppearance} from './native-horse-fantasy.js?v=equestrian-style-202
 import {pearlShade} from './native-horse-customization.js?v=horse-surface-1';
 import {FANTASY_PAINT,FANTASY_PAINT_GLSL} from './fantasy-coat-paint.js?v=creatures-1';
 import {naturalPointStrength} from './horse-coat-surface.js?v=coat-surface-1';
+import {naturalCoat,ownShade,grownHair} from './akhal-coats.js?v=coats-1';
 
 /** Markings that a breed's own picture already shows. */
 const PATTERNED=new Set(['pinto','appaloosa','leopard','dapple']);
@@ -32,34 +33,39 @@ export function proudLook({THREE,key,profile,horse=null,row=null}){
  // A chosen colour or marking goes over the plain horse, as on every other horse; without one the magic coat stays.
  if((magic.theme||magic.ember)&&!dyed&&mark===null&&!recolored){out.theme=magic.ember?null:magic.theme;out.ember=!!magic.ember;out.paint='white';out.gain=GAIN[key]??(magic.theme==='fire'?.6:1);}
  else{
-  // A breed whose picture has a pattern puts it off for another marking; on the others a marking is laid over the picture.
-  out.mark=marked?MARKS[mark??flags.mark]:0;const c=color(want.body||own.body),plain=kind.plain&&!dyed&&!(kind.breed&&PATTERNED.has(flags.mark)&&(mark!==null||recolored));if(plain&&kind.breed)out.paint='breed:'+kind.shape;
+  // His own picture, if he has the colour of his breed: with the marking it shows, or with none where it shows none. On a picture
+  // without a pattern another marking is laid over it. Any other natural colour is one of the coats all breeds share.
+  out.mark=marked?MARKS[mark??flags.mark]:0;const body=want.body||own.body,sign=horse?.mark??flags.mark??'none',mild=!PATTERNED.has(sign)&&sign!=='roan'&&sign!=='dun',patterned=PATTERNED.has(flags.mark)||PATTERNED.has(kind.mark);
+  const c=color(body),mane=want.mane||own.mane,other=kind.breed||dyed||marked?naturalCoat({body,mane,mark:sign,markColor:markColor||(flags.mark===sign?hex(flags.markCol):null)}):null;
+  const near=kind.plain&&kind.breed?ownShade(kind.colors[0],body,kind.colors[1],mane):null,shows=near&&(sign===kind.mark&&!recolored||!kind.mark&&mild||sign===(flags.mark||'none')&&!recolored)&&!(other&&other.far+.35<near.far),plain=kind.breed?!!near&&(shows||!patterned&&!other):kind.plain&&!dyed;
+  const pearl=!plain&&!(other&&sign==='dapple')&&kind.coat==='white'&&kind.plain&&!kind.breed?pearlShade(THREE,{finish:{tone:true}},body,own.body):null,grown=plain||pearl?null:other;
+  if(plain&&kind.breed){out.paint='breed:'+kind.shape;out.tint=near.shade;if(shows)out.mark=0;}
   if(!plain){
-   const pearl=kind.coat==='white'&&kind.plain&&!kind.breed?pearlShade(THREE,{finish:{tone:true}},want.body||own.body,own.body):null;
    if(pearl)out.tint=[pearl,pearl,pearl];
+   else if(grown){out.paint=grown.paint;out.tint=grown.tint;out.mark=0;out.grown=true;out.leg=grown.leg;}
    // Nearly black: the painted black coat in that shade keeps its muscles and its gleam.
-   else if(Math.max(c.r,c.g,c.b)<.036){out.paint='black';const b=color('#26262e'),part=(v,w)=>Math.min(2.4,Math.max(.6,(v+.004)/(w+.004)));out.tint=[part(c.r,b.r),part(c.g,b.g),part(c.b,b.b)];}
-   else{out.paint=light(c)<.09?'dark':'white';out.dye=want.body||own.body;const mane=want.mane||own.mane;out.points=out.mark?0:naturalPointStrength(THREE,out.dye,mane)*.92;out.pointColor='#'+color(mane).lerp(color('#1b1410'),.5).getHexString();}
+   else if(Math.max(c.r,c.g,c.b)<.036){out.paint='black';if(sign==='metal'||sign==='sooty')out.mark=0;const b=color('#26262e'),part=(v,w)=>Math.min(2.4,Math.max(.6,(v+.004)/(w+.004)));out.tint=[part(c.r,b.r),part(c.g,b.g),part(c.b,b.b)];}
+   else{out.paint=light(c)<.09?'dark':'white';out.dye=want.body||own.body;if(!out.mark&&kind.breed&&['pinto','appaloosa','leopard'].includes(sign))out.mark=MARKS[sign];const mane=want.mane||own.mane;out.points=out.mark?0:naturalPointStrength(THREE,out.dye,mane)*.92;out.pointColor='#'+color(mane).lerp(color('#1b1410'),.5).getHexString();}
   }else if(kind.tint)out.tint=kind.tint;
  }
- out.hair=hairOf({THREE,key,out,kind,own,want,magic,light});out.eye=(FANTASY_PAINT[out.theme]||(out.ember?FANTASY_PAINT.fire:null))?.eye||null;
+ out.hair=hairOf({THREE,key,out,kind,own,want,magic,light,born:horse?.maneAppearance?.source!=='dyed'});out.eye=(FANTASY_PAINT[out.theme]||(out.ember?FANTASY_PAINT.fire:null))?.eye||null;
  // White socks run down into the long hair over the hoof.
  if(out.mark2===3||out.mark2===4)out.hair.feather=[.80,.77,.70];
  return out;
 }
 /** Mane, tail and the hair over the hooves: colour, how it gets lighter to the points, own light. */
-function hairOf({THREE,key,out,kind,own,want,magic}){
- const rgb=v=>{const c=new THREE.Color(v);return [c.r,c.g,c.b];},maneDyed=!!want.mane&&want.mane!==own.mane,times=(a,k)=>a.map(v=>v*k),paint=out.theme?FANTASY_PAINT[out.theme]:out.ember?FANTASY_PAINT.fire:null;
+function hairOf({THREE,key,out,kind,own,want,magic,born}){
+ const rgb=v=>{const c=new THREE.Color(v);return [c.r,c.g,c.b];},maneDyed=!!want.mane&&want.mane!==own.mane&&!(kind.breed&&kind.plain&&born&&out.paint==='breed:'+kind.shape&&ownShade(own.mane,want.mane)),times=(a,k)=>a.map(v=>v*k),paint=out.theme?FANTASY_PAINT[out.theme]:out.ember?FANTASY_PAINT.fire:null;
  let hair=null;
  if(!maneDyed&&(paint||key==='alicorn'&&!out.dye)&&(MANES[key]&&(out.ember||key==='alicorn')))hair={...MANES[key],pale:true};
  else if(paint){const [root,tip,glow]=paint.hair,m=rgb(maneDyed?want.mane:hex(magic.mane)||own.mane);hair={root:times(m,.20+.62*root),tip:times(m,1.02*tip),glow:maneDyed?0:glow,pale:true};}
  else{if(kind.breed&&!maneDyed&&kind.plain)return {root:[...kind.hair],tip:kind.tip?[...kind.tip]:null,glow:0,pale:!!kind.tip,...(kind.feather&&!out.dye?{feather:kind.feather}:{}),...(want.tail?{tail:natural(THREE,want.tail).root}:{})};
- const kept=!maneDyed||kind.coat==='white'&&!!pearlShade(THREE,{finish:{tone:true}},want.mane,own.mane);hair=kept&&kind.plain?{own:kind.coat}:natural(THREE,want.mane||own.mane);}
- if(paint)hair.leg=out.ember?[.024,.021,.022]:LEGS[out.theme]||null;else if(out.points>.3)hair.leg=times(rgb(out.pointColor),.9);else if(out.dye&&!hair.own)hair.leg=times(rgb(out.dye),.42);
+ const kept=!maneDyed||kind.coat==='white'&&!!pearlShade(THREE,{finish:{tone:true}},want.mane,own.mane);hair=kept&&kind.plain?{own:kind.coat}:natural(THREE,want.mane||own.mane,born&&!paint&&(out.grown||out.paint.startsWith('breed:')));}
+ if(paint)hair.leg=out.ember?[.024,.021,.022]:LEGS[out.theme]||null;else if(out.grown)hair.feather=out.leg;else if(out.points>.3)hair.leg=times(rgb(out.pointColor),.9);else if(out.dye&&!hair.own)hair.leg=times(rgb(out.dye),.42);
  if(want.tail)hair.tail=natural(THREE,want.tail).root;return hair;
 }
-function natural(THREE,v){
- const c=new THREE.Color(v),l=light(c);if(l<.013)return {root:[c.r*1.35+.002,c.g*1.35+.002,c.b*1.35+.002],tip:null,glow:0,pale:false};
+function natural(THREE,v,grown=false){
+ const c=new THREE.Color(v);if(grown)c.setRGB(...grownHair(v),'srgb-linear');const l=light(c);if(l<.013)return {root:[c.r*1.35+.002,c.g*1.35+.002,c.b*1.35+.002],tip:null,glow:0,pale:false};
  // A deep strong colour is not lit up as a pale one is: dark red hair stays dark red.
  const deep=l<.12?Math.min(1,(Math.max(c.r,c.g,c.b)-Math.min(c.r,c.g,c.b))/Math.max(c.r,c.g,c.b,.01)):0;c.r+=(l-c.r)*.22*deep;c.g+=(l-c.g)*.22*deep;c.b+=(l-c.b)*.22*deep;
  const k=(l>.5?1.28:1.42)*(1-.42*deep),lift=l>.5?.80:1.12;return {root:[c.r*k,c.g*k,c.b*k],tip:[c.r*k*lift,c.g*k*lift,c.b*k*lift],glow:0,pale:true};
@@ -101,7 +107,7 @@ const PAINT=`
    else if(akMark2<3.5)white=1.0-smoothstep(.235,.250,akP.y+wave*1.6);
    else if(akMark2<4.5)white=1.0-smoothstep(.455,.475,akP.y+wave*2.4);
    else white=(1.0-smoothstep(.70,.84,abs(x/.030)*.8+abs((akP.y-1.985)/.040)+wave*9.0))*smoothstep(-.05,-.03,akFront);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.63,.59)*(akDyed>.5||akL>.2?clamp(.40+akL*1.25,.45,1.0):1.0),white*step(.052,akP.y+wave*.3));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.63,.59)*(akDyed<-.5?1.0:akDyed>.5||akL>.2?clamp(.40+akL*1.25,.45,1.0):1.0),white*step(.052,akP.y+wave*.3));
   }
  }`;
 /** No hair is as strongly coloured as a dye in a pot. Brown hair is never red: beside so much red it always holds two fifths as much
@@ -114,11 +120,11 @@ const hairy=c=>{
 /** Lays colour, shade and markings over `base` in a material of this horse alone. `scale`: metres in the game per metre of the model. */
 export function markedCoat(THREE,base,look,scale,shared=false){
  const m=base.clone(),before=base.onBeforeCompile,key=base.customProgramCacheKey(),c=v=>new THREE.Color(v||'#ffffff');
- const u={akDye:{value:hairy(c(look.dye))},akTint:{value:new THREE.Vector3(...look.tint)},akMarkColor:{value:c(look.markColor)},akDyed:{value:look.dye?1:0},akMark:{value:look.mark},akMark2:{value:look.mark2},akSeed:{value:look.seed},akPoints:{value:look.points||0},akPointColor:{value:c(look.pointColor||'#1b1410')}};
+ const u={akDye:{value:hairy(c(look.dye))},akTint:{value:new THREE.Vector3(...look.tint)},akMarkColor:{value:c(look.markColor)},akDyed:{value:look.dye?1:look.grown||look.paint.startsWith('breed:')?-1:0},akMark:{value:look.mark},akMark2:{value:look.mark2},akSeed:{value:look.seed},akPoints:{value:look.points||0},akPointColor:{value:c(look.pointColor||'#1b1410')}};
  m.onBeforeCompile=function(shader,...rest){before?.call(m,shader,...rest);Object.assign(shader.uniforms,u);
   shader.vertexShader=(shared?'attribute vec3 akAt;\n':'')+'varying vec3 akPlace;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nakPlace=${shared?'akAt':'position'}*${scale.toFixed(5)};`);
   shader.fragmentShader=PARS+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+PAINT);};
- m.customProgramCacheKey=()=>key+'|akhal-marks-4'+(shared?'b':'');m.userData=base.userData;m.needsUpdate=true;
+ m.customProgramCacheKey=()=>key+'|akhal-marks-5'+(shared?'b':'');m.userData=base.userData;m.needsUpdate=true;
  // On a dyed coat the sun shines in the colour of the coat, and softer than on deep black.
  if(look.dye){const d=c(look.dye),top=Math.max(d.r,d.g,d.b,.02);m.roughness=Math.max(m.roughness,.60);m.specularIntensity*=.62;m.specularColor.multiply(new THREE.Color(.45+.55*d.r/top,.45+.55*d.g/top,.45+.55*d.b/top));}
  return m;

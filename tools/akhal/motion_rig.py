@@ -8,7 +8,7 @@ import numpy as np
 from glb import Glb, skinned
 from horse import WORK
 
-FILE = pathlib.Path(__file__).resolve().parents[2] / 'assets/models/akhal/akhal.glb'; FIRST = WORK / 'first.glb'          # the first packed file still holds the maker's trot and gallop
+FILE = WORK / 'akhal.glb'; FIRST = WORK / 'first.glb'          # the first packed file still holds the maker's trot and gallop
 FEET = ('FL', 'FR', 'HL', 'HR')
 FORE = ('scapula', 'humerus', 'radius', 'metacarpus', 'fore_pastern', 'fore_hoof'); HIND = ('femur', 'tibia', 'metatarsus', 'hind_pastern', 'hind_hoof')
 rad = np.radians

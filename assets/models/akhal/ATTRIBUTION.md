@@ -1,11 +1,11 @@
 # Akhal-Teke body
 
 Files: `akhal-proud.glb`, `proud-black.webp`, `proud-white.webp`, `motion.bin`: the Friesians and all winged horses, in the game
-since 24 December 2026. `breeds/*.bin`, `breeds/*.webp`: the shape and hair and the coat of every other breed, and `akhal.glb`,
-`akhal-gold.webp`, `akhal-bay.webp`: the lean Akhal-Teke, in the game since 25 December 2026.
-Made by `tools/akhal/make.py` (a first horse that stays outside the project), then `stand.py` and `lean.py`; the movements by
-`motion_make.py`. An Akhal-Teke wears the gold or the bay picture, whichever is nearer
-to the colour the game gave him.
+since 24 December 2026. `breeds/*.bin`, `breeds/*.webp`: the shape and hair and the coat of every other breed, the Akhal-Teke among them; `breeds/coat-*.webp`:
+natural coats that any breed may wear; `far-coats.webp`: all of these coats once more, small, for horses far away. In the game since
+25 December 2026.
+Made by `tools/akhal/make.py` (a first horse that stays outside the project), then `stand.py`, `lean.py`, `proud.py` and `breed.py`; the
+movements by `motion_make.py`.
 
 ## The model it is made from
 
@@ -21,7 +21,7 @@ The maker does not endorse this game. The model's page carries the label **"Gene
 | --- | --- |
 | Body shape, skeleton, skin weights | the model above; thinned from 105,098 to 36,000 triangles with our own decimator, finer again round the mouth (46,484 / 13,000 / 4,200), belly smoothed, folds and ribs softer, neck set higher (`tools/akhal/carriage.py`, `soft.py`, `lean.py`) |
 | Muzzle, lips and nostrils | shape ours (`tools/akhal/face.py`), pressed into the net of the model above, whose own mouth was torn on one side |
-| Coats gold and bay, and how they shine | ours, painted from nothing by `tools/akhal/lean_coat.py`; from the model's picture only the light and dark of the single hairs, never its colours |
+| Coat of the Akhal-Teke, and how it shines | ours, painted from nothing by `tools/akhal/lean_coat.py`; from the model's picture only the light and dark of the single hairs, never its colours |
 | Relief of the coat | the model above; baked onto a new layout of our own, folds, veins and the relief behind the elbow smoothed (`paint.py`, `elbow.py`) |
 | Eyes | shape ours (two spheres drawn by our tool), painted by the game's own eye shader (`assets/horse-eye-surface.js`), the one soft light on them ours (`assets/akhal-eye.js`) |
 | Eyelashes and their picture | the model above, made smaller |

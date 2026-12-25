@@ -6,5 +6,3 @@ const asked=(/[?&]body=(\w+)/.exec(globalThis.location?.search||'')||[])[1];
 export const AKHAL_BODY_ON=asked!=='old';
 /** All natural breeds and the magic horses built on them (akhal-breeds.js). */
 export const AKHAL_BREEDS_ON=AKHAL_BODY_ON&&asked!=='proud';
-/** Breeds that wear the lean body. */
-export const AKHAL_BODY_KEYS=Object.freeze(AKHAL_BREEDS_ON?['akhal']:[]);

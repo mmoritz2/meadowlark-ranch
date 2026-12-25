@@ -91,6 +91,12 @@ export function warmWorldHorsePoses({THREE,renderer,template}){
   finally{renderer.setRenderTarget(state.target,state.cube,state.mip);renderer.setViewport(state.viewport);renderer.setScissor(state.scissor);renderer.setScissorTest(state.scissorTest);renderer.setClearColor(state.clear,state.alpha);renderer.autoClear=state.auto;renderer.xr.enabled=state.xr;renderer.shadowMap.enabled=state.shadows;target.dispose();}
  });
 }
+/** The new body (akhal-far.js) makes a small figure of itself, one step between two pictures. */
+const AKHAL_ENTRIES=6,AKHAL_BYTES=14*1024*1024;
+async function bakeAkhal({THREE,asset,instantiate}){
+ const seed=()=>asset.key+'|'+WORLD_HORSE_LOD_VERSION+'|'+(++visualEpoch),rig=withHorseVisualRandom(seed(),()=>{const r=instantiate(asset);r.nativeMotion=createNativeHorseMotion({THREE,root:r.nativeRoot,clips:r.animations,profile:r.profile});return r;});
+ try{return {key:asset.key,...await rig.bakeFar({motion:rig.nativeMotion,rest:()=>new Promise(done=>{const next=globalThis.requestAnimationFrame;next?next(()=>setTimeout(done,0)):setTimeout(done,0);})})};}finally{disposeMountedRig(rig);}
+}
 export function createWorldHorseLOD({THREE,models,instantiate,renderer,camera,player,fullDress,fullTick,undress,getFallback,getDefinition,budgetBytes=64*1024*1024,maxEntries=2}){
  const external=new Map(),cache=new Map(),actors=new Map(),pending=new Map(),modelPending=new Map(),failures=new Map();let reservedBytes=0,bakeCount=0,evictions=0,rejected=0,lastBuildMs=0,lastFullAt=-Infinity;
  const api={update,release,fullReady,resumeFull,loadFull,supportsBreed,stats,reserveExternal,estimateTemplateBytes:(asset,targets=6)=>estimateWorldHorseTemplateBytes(asset,renderer.capabilities.maxTextureSize,targets),actors:()=>Array.from(actors.values()).map(s=>({ent:s.ent,group:s.parts.group,representation:s.mode,requestedBreed:s.breed,template:s.entry?.template.key||null,standIn:!!s.entry&&s.entry.template.key!==models.resolve(s.breed)}))};
@@ -99,10 +105,10 @@ export function createWorldHorseLOD({THREE,models,instantiate,renderer,camera,pl
  function currentBytes(){return Array.from(cache.values()).reduce((n,e)=>n+e.template.residentBytes,0)+Array.from(external.values()).reduce((n,e)=>n+e.bytes,0);}
  function reserveExternal(key,bytes){if(external.has(key)||!Number.isFinite(bytes)||bytes<0||cache.size+pending.size+external.size>=maxEntries||currentBytes()+reservedBytes+bytes>budgetBytes)return null;const entry={bytes};external.set(key,entry);let released=false;return{resize(next){if(released||!Number.isFinite(next)||next<0||currentBytes()-entry.bytes+reservedBytes+next>budgetBytes)return false;entry.bytes=next;return true;},release(){if(released)return;released=true;if(external.get(key)===entry)external.delete(key);}};}
  function request(asset){const key=cacheKey(asset);if(cache.has(key))return cache.get(key);if(pending.has(key)||performance.now()<(failures.get(key)||0))return null;
-  if(cache.size+pending.size+external.size>=maxEntries){const old=Array.from(cache.values()).filter(e=>!e.refs).sort((a,b)=>a.used-b.used)[0];if(old){old.template.dispose();cache.delete(old.key);evictions++;}else{rejected++;return null;}}
-  const estimate=estimateWorldHorseTemplateBytes(asset,renderer.capabilities.maxTextureSize);if(currentBytes()+reservedBytes+estimate>budgetBytes){rejected++;return null;}reservedBytes+=estimate;
-  const promise=Promise.resolve().then(()=>{
-   const start=performance.now(),template=bakeWorldHorsePoses({THREE,asset,instantiate,maxTextureSize:renderer.capabilities.maxTextureSize});
+  const own=!!asset.profile.akhalBody,most=own?AKHAL_ENTRIES:maxEntries;if(cache.size+pending.size+external.size>=most){const old=Array.from(cache.values()).filter(e=>!e.refs).sort((a,b)=>a.used-b.used)[0];if(old){old.template.dispose();cache.delete(old.key);evictions++;}else{rejected++;return null;}}
+  const estimate=own?AKHAL_BYTES:estimateWorldHorseTemplateBytes(asset,renderer.capabilities.maxTextureSize);if(currentBytes()+reservedBytes+estimate>budgetBytes){rejected++;return null;}reservedBytes+=estimate;
+  const promise=Promise.resolve().then(async()=>{
+   const start=performance.now(),template=own?await bakeAkhal({THREE,asset,instantiate}):bakeWorldHorsePoses({THREE,asset,instantiate,maxTextureSize:renderer.capabilities.maxTextureSize});
    // The finished size is the true one: remembered, a horse that does not fit is not built again until there is room.
    if(currentBytes()+template.residentBytes>budgetBytes){templateBytes.set(asset,{key:renderer.capabilities.maxTextureSize+'|6',scene:asset.scene,bytes:template.residentBytes});template.dispose();throw Error('Far horse cache budget exceeded');}
    try{warmWorldHorsePoses({THREE,renderer,template});}catch(error){template.dispose();throw error;}const entry={key,template,refs:0,used:performance.now()};cache.set(key,entry);bakeCount++;lastBuildMs=performance.now()-start;return entry;
@@ -112,6 +118,11 @@ export function createWorldHorseLOD({THREE,models,instantiate,renderer,camera,pl
  function release(ent){const state=actors.get(ent);if(!state)return;state.request=null;clearVisual(state);actors.delete(ent);ent.worldHorseLOD=null;}
  function createFar(state,entry){clearVisual(state);withHorseVisualRandom('actor|'+state.breed+'|'+(++visualEpoch),()=>{
   const group=new THREE.Group();group.name='Approved native far horse';group.userData.nativeWorldHorseLOD=true;const materials=[];let skin=null;
+  if(entry.template.akhal){
+   const row=getDefinition?.(state.breed),flags=row?.[7]||{},own=entry.template.key===models.resolve(state.breed);materials.push(...entry.template.make({horse:{breed:state.breed,colors:state.colors,mark:state.opts.mark??(own?undefined:flags.mark),markCol:state.opts.markCol,id:state.opts.seed||1},row,key:state.breed,profile:models.profile?.(state.breed)}));
+   entry.template.rows.forEach((part,i)=>{const mesh=new THREE.Mesh(part.geometry,materials[i]);mesh.name='Native far '+part.name;mesh.userData={nativeWorldHorseLOD:true};mesh.matrixAutoUpdate=false;mesh.matrix.copy(part.matrix);mesh.castShadow=part.body;mesh.receiveShadow=true;group.add(mesh);});
+   state.parts.group.traverse(o=>{if(o.isMesh)o.visible=false;});if(state.ent.rig)undress(state.ent);state.parts.group.scale.setScalar(1);state.parts.group.add(group);state.group=group;state.materials=materials;state.appearance=null;state.entry=entry;entry.refs++;state.mode='far';state.ent.worldHorseLOD=state;pose(state,0,state.lastSpeed||0,state.lastGraze||0);return;
+  }
   for(const row of entry.template.rows){const material=Array.isArray(row.material)?row.material.map(cloneMaterial):cloneMaterial(row.material);materials.push(...(Array.isArray(material)?material:[material]));const mesh=new THREE.Mesh(row.geometry,material);mesh.name='Native far '+row.name;mesh.userData={...row.userData};mesh.matrixAutoUpdate=false;mesh.matrix.copy(row.matrix);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=true;mesh.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});mesh.customDistanceMaterial=new THREE.MeshDistanceMaterial();materials.push(mesh.customDepthMaterial,mesh.customDistanceMaterial);group.add(mesh);if(row.geometry.attributes.position.count===entry.template.profile.bodyVertexCount)skin=mesh;}
   const profile={...entry.template.profile,nativeRoster:true};const appearance={scene:group,skin,baseMat:skin.material,profile,materials};const flags=getDefinition?.(state.breed)?.[7]||{};
   const bounds=skin.geometry.boundingBox;skin.geometry.boundingBox=entry.template.rows.find(row=>row.geometry===skin.geometry).sourceBounds;
@@ -139,7 +150,7 @@ export function createWorldHorseLOD({THREE,models,instantiate,renderer,camera,pl
   if(wantsFull&&!waitsTurn){const undressed=!ent.rig;constructFull(ent,parts,colors,opts);if(ent.rig){if(undressed)lastFullAt=performance.now();fullReady(ent);state.mode='full';fullTick(ent,speed,dt,t,graze);return;}}
   const own=models.get(state.breed),fallback=getFallback?.(),asset=safeTemplateAsset(own)?own:safeTemplateAsset(fallback)?fallback:null;if(asset){
    let entry=request(asset)||state.entry;if(!entry&&cache.size)entry=cache.values().next().value;if(entry&&(!state.group||state.entry!==entry)&&!wantsFull)createFar(state,entry);
-   if(!models.get(state.breed)&&models.loadVisual&&!state.request&&performance.now()>(state.retryAt||0)&&cache.size+pending.size+modelPending.size<maxEntries){const token={parts};state.request=token;const load=models.loadVisual(state.breed,fn=>withHorseVisualRandom('load|'+state.breed,fn));modelPending.set(state.breed,load);load.then(()=>{if(actors.get(ent)===state&&state.request===token){state.request=null;state.retryAt=performance.now()+6000;}},()=>{if(actors.get(ent)===state&&state.request===token){state.request=null;state.retryAt=performance.now()+6000;}}).finally(()=>modelPending.delete(state.breed));}
+   if(!models.get(state.breed)&&models.loadVisual&&!state.request&&performance.now()>(state.retryAt||0)&&cache.size+pending.size+modelPending.size<(asset.profile.akhalBody?AKHAL_ENTRIES:maxEntries)){const token={parts};state.request=token;const load=models.loadVisual(state.breed,fn=>withHorseVisualRandom('load|'+state.breed,fn));modelPending.set(state.breed,load);load.then(()=>{if(actors.get(ent)===state&&state.request===token){state.request=null;state.retryAt=performance.now()+6000;}},()=>{if(actors.get(ent)===state&&state.request===token){state.request=null;state.retryAt=performance.now()+6000;}}).finally(()=>modelPending.delete(state.breed));}
   }
   if(state.group){pose(state,dt,speed,graze);return;}
   if(ent.rig)fullTick(ent,speed,dt,t,graze);

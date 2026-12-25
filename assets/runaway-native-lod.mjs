@@ -106,6 +106,8 @@ export function createRunawayNativeLOD({THREE:T,models,instantiate,worldLOD,rend
    while(!(asset=models.get('bay'))){if(!covered()||performance.now()>=residentDeadline)throw Error('Natural bay not resident before covered deadline');await yieldCovered();}
    await Promise.race([Promise.resolve().then(ownersReady),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Owner readiness timeout')),Math.max(0,deadline-performance.now()));})]);clearTimeout(timer);
    deadline=Math.min(deadline,performance.now()+15000);
+   // The body of akhal-proud.js draws itself with fewer points far away: his runaways stay as they are.
+   if(asset?.profile?.akhalBody)throw Error('Own far levels');
    if(token!==epoch||!covered()||asset?.key!=='bay'||models.resolve('bay')!=='bay')throw Error('Exact bay not ready under curtain');
    // The old manager owns the aggregate cache ceiling, including this lease.
    const estimate=worldLOD.estimateTemplateBytes(asset,5);lease=worldLOD.reserveExternal('strict-runaway-bay',estimate);if(!lease)throw Error('Shared horse template budget unavailable');

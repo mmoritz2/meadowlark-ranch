@@ -7,13 +7,10 @@
  * Metres, +Z forward, +Y up; the left of the horse is +X and its bones end in L. */
 import {applyHorseCoatSurface} from './horse-coat-surface.js?v=coat-surface-1';
 import {applyHorseEyeSurface} from './horse-eye-surface.js?v=eye-surface-1';
-import {AKHAL_BODY_ON,AKHAL_BODY_KEYS} from './akhal-switch.js?v=breeds-20261224';
 import {createAkhalTackModes,createAkhalRiderBridge} from './akhal-rider.js?v=akhal-3';
 import {createAkhalWings} from './akhal-wings.js?v=akhal-wings-3';
 import {AKHAL_GAITS,AKHAL_STEPS,akhalClipNames,createAkhalMotion,loadAkhalMoves} from './akhal-motion.js?v=breeds-20261224';
-export {AKHAL_BODY_ON,AKHAL_BODY_KEYS};
 
-export const AKHAL_FILE='./models/akhal/akhal.glb',AKHAL_BUILD='11';
 /** Bones, by the names the tack and the head camera ask for. */
 const ALIAS={head_019:'DEF-head',jaw_020:'DEF-jaw',upperarm_l_0204:'DEF-humerusL',upperleg_l_0405:'DEF-femurL',ear_01_l_051:'DEF-ear_01L',ear_01_r_055:'DEF-ear_01R'};
 /** Where the seat is and what hangs from it, in metres of the horse in the game (withers 1.59 m). */
@@ -25,7 +22,7 @@ const lift=Array.from({length:23},(_,i)=>{const t=i/22*JUMP,u=(t-.24)/(.86-.24);
 export function akhalProfile(key,row={}){
  return {id:key,name:row.name||'Akhal-Teke',label:row.label||row.name||'Akhal-Teke',family:row.family||'breed',coat:row.coat||'Metallic golden buckskin',conformation:row.conformation,
   description:'Lithe golden Akhal-Teke with a metallic coat, his own way of going.',
-  akhalBody:true,nativeBreed:true,nativeRoster:false,artistBreed:false,hero:false,referenceMotion:false,nativeKind:'horse',file:AKHAL_FILE,sha256:AKHAL_BUILD,
+  akhalBody:true,nativeBreed:true,nativeRoster:false,artistBreed:false,hero:false,referenceMotion:false,nativeKind:'horse',
   nativeHoofFlex:false,nativeExpressions:false,nativeSupportsJump:true,nativeSupportsGallop:true,
   withersM:AKHAL_FIT.withersM,fitScale:1,fitY:0,displayScale:1,nativeScale:1,nativeTranslation:[0,0,0],nativeSourceSeat:[0,1.5,0],
   nativeHeadBone:'DEF-head',nativeSeatBone:'DEF-spine_02',nativeIdleClip:'Akhal Stand',jointCount:87,bodyVertexCount:0,hairVertexCount:0,tackVertexCount:0,

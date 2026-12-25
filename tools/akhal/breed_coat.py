@@ -15,7 +15,7 @@ BASE = dict(back=.22, belly=.16, light=None, points=0., high=.62, pointcol=BLACK
 COATS = {
  'bay-sporthorse': dict(coat=(.118, .051, .0245), points=1., face=('star',), socks=(0, 0, .20, 0)),
  'bay': dict(coat=(.172, .083, .036), points=1., high=.58, sooty=.25, face=('star',), mealy=.2),
- 'chestnut': dict(coat=(.190, .079, .034), light=(.30, .150, .070), dapple=.35, mealy=.45, bed=(.26, .125, .055), face=('blaze', .8)),
+ 'chestnut': dict(roan=.42, coat=(.180, .074, .032), light=(.30, .150, .070), dapple=.35, mealy=.45, bed=(.26, .125, .055), face=('blaze', .8)),
  'palomino': dict(coat=(.485, .285, .112), sooty=.30, dapple=.25, net=(.30, .165, .065), belly=.25, mealy=.3, bed=(.60, .52, .38), face=('star',)),
  'haflinger': dict(coat=(.330, .165, .067), light=(.47, .26, .11), dapple=.38, belly=.24, mealy=.35, bed=(.62, .55, .43), face=('blaze', 1.)),
  'grey': dict(coat=(.440, .440, .435), net=(.090, .094, .104), dapple=1., size=.076, points=.75, high=.95, pointcol=(.060, .063, .070), mask=.25, bed=(.10, .104, .115), back=0., belly=0., mealy=0.),
@@ -24,7 +24,7 @@ COATS = {
  'sunset': dict(coat=(.215, .086, .037), light=(.33, .155, .070), dapple=.22, belly=.2, bed=(.52, .41, .235), face=('blaze', .7), socks=(0, .21, .24, .22)),
  'iceland': dict(coat=(.062, .031, .0185), light=(.108, .060, .037), dapple=.60, size=.058, bed=(.45, .38, .27), mealy=.2),
  'welsh': dict(coat=(.270, .135, .060), light=(.36, .21, .11), dapple=.55, size=.060, bed=(.60, .52, .38), face=('blaze', .9), socks=(.22, .20, .24, .24)),
- 'stock': dict(coat=(.200, .092, .040), sooty=.3, points=.35, face=('blaze', .55), socks=(0, 0, .22, 0), bed=(.060, .030, .018)),
+ 'stock': dict(roan=.26, coat=(.200, .092, .040), sooty=.3, points=.35, face=('blaze', .55), socks=(0, 0, .22, 0), bed=(.060, .030, .018)),
  'fjord': dict(coat=(.455, .330, .185), belly=.42, light=(.62, .52, .37), points=.55, high=.50, pointcol=(.075, .055, .040), stripe=1., bars=.8, mealy=.6, bed=(.05, .040, .032), back=.05),
  'morgan': dict(coat=(.060, .0290, .0165), points=.9, high=.55, back=.3, mealy=.3, light=(.115, .054, .027)),
  'thoro': dict(coat=(.125, .050, .0225), points=1., high=.55, face=('blaze', .5), socks=(0, 0, 0, .23), dapple=.12),
@@ -45,6 +45,34 @@ COATS = {
  'tennesseewalker': dict(coat=(.088, .046, .0275), light=(.180, .105, .065), dapple=.35, belly=.22, bed=(.52, .44, .32), face=('blaze', .6), socks=(0, .20, .22, 0), seed=20),
  'dales': dict(coat=(.0150, .0138, .0135), light=(.028, .0235, .0215), belly=.3, back=0., face=('star',), seed=21),
  'belgian': dict(coat=(.335, .165, .068), light=(.47, .265, .125), dapple=.35, belly=.24, mealy=.45, bed=(.60, .53, .41), face=('blaze', 1.3), socks=(.26, .24, .34, .32), ragged=.02, seed=22),
+}
+
+
+# Natural coats that any breed may wear (a foal has those of the parents, a horse from the shop one of his breed's list): no star, no blaze, no sock,
+# those are laid over it in the game. All breeds share one layout of the picture. Names: assets/akhal-coats.js.
+CREAM, FLAX = (.60, .55, .45), (.56, .47, .32)
+NATURAL = {
+ 'bay': dict(coat=(.150, .069, .030), light=(.27, .145, .070), points=1., high=.60, sooty=.18, dapple=.12, mealy=.25),
+ 'darkbay': dict(coat=(.066, .0315, .0185), light=(.140, .070, .036), points=1., high=.66, sooty=.35, dapple=.18, mealy=.35),
+ 'chestnut': dict(coat=(.182, .077, .034), light=(.30, .145, .068), dapple=.28, belly=.2, bed=(.150, .064, .029)),
+ 'flax': dict(coat=(.205, .092, .040), light=(.33, .170, .080), dapple=.35, belly=.24, mealy=.35, bed=FLAX),
+ 'liver': dict(coat=(.076, .036, .0215), light=(.145, .075, .045), dapple=.40, size=.064, belly=.2, bed=FLAX),
+ 'cream': dict(coat=(.555, .465, .325), light=(.60, .54, .42), back=.06, belly=.15, bed=CREAM, skin=(.36, .22, .18)),
+ 'buckskin': dict(coat=(.420, .270, .118), light=(.56, .41, .22), points=1., high=.58, sooty=.28, dapple=.18, mealy=.35, bed=BLACK),
+ 'champagne': dict(coat=(.400, .270, .150), light=(.52, .39, .245), dapple=.40, belly=.22, bed=CREAM, skin=(.24, .15, .12), back=.12),
+ 'blueroan': dict(coat=(.0190, .0180, .0190), points=1., high=.66, roan=.62, mask=.95, bed=BLACK, back=0., belly=.05),
+ 'redroan': dict(coat=(.165, .068, .030), points=.8, high=.62, pointcol=(.115, .045, .020), roan=.62, mask=.75, bed=(.125, .053, .024), back=0., belly=.05),
+ 'grulla': dict(coat=(.190, .172, .150), light=(.30, .275, .245), belly=.24, points=1., high=.66, stripe=1., bars=.9, mask=.55, mealy=.15, bed=(.020, .018, .017), back=.05),
+ 'reddun': dict(coat=(.400, .225, .110), light=(.52, .345, .20), belly=.28, points=.75, high=.58, pointcol=(.170, .070, .032), stripe=1., bars=.9, mask=.25, mealy=.2, bed=(.165, .070, .033), back=.05),
+ 'leopard': dict(coat=(.045, .027, .019), spots='leopard', skin=(.12, .085, .072), seed=12),
+ 'fewspot': dict(coat=(.120, .070, .045), spots='few', skin=(.20, .125, .10), seed=15),
+ 'snowflake': dict(coat=(.052, .032, .0225), light=(.105, .068, .048), points=.7, spots='snow', roan=.10, bed=(.030, .020, .015), seed=17),
+ 'fleabitten': dict(coat=(.545, .530, .500), net=(.36, .355, .35), dapple=.06, back=0., belly=0., mealy=0., spots='flea', bed=(.56, .54, .50), points=.10, high=.6, pointcol=(.30, .295, .29), seed=19),
+ 'rosegrey': dict(coat=(.440, .375, .345), net=(.150, .088, .070), dapple=.85, size=.074, points=.7, high=.95, pointcol=(.085, .052, .042), mask=.4, bed=(.17, .125, .11), back=0., belly=0.),
+ 'pinto-black': dict(coat=(.0160, .0142, .0135), patches=dict(size=.55, cover=.50), socks=(.46, .50, .55, .52), bed=BLACK, back=0., seed=23),
+ 'pinto-gold': dict(coat=(.440, .255, .100), light=(.55, .37, .18), patches=dict(size=.50, cover=.46), socks=(.46, .46, .55, .52), dapple=.2, bed=CREAM, seed=27),
+ 'pinto-red': dict(coat=(.182, .077, .034), light=(.30, .145, .068), patches=dict(size=.50, cover=.50), socks=(.50, .46, .52, .58), dapple=.2, bed=(.150, .064, .029), seed=31),
+ 'pinto-grey': dict(coat=(.235, .245, .265), net=(.055, .058, .068), dapple=.55, size=.074, points=.6, pointcol=(.05, .052, .06), patches=dict(size=.54, cover=.46), socks=(.46, .50, .55, .52), bed=(.07, .072, .08), back=0., seed=37),
 }
 
 
@@ -97,9 +125,12 @@ def paint(p, path, size=2048):
     if k['spots']:
         def dots(s, r, q, keep): from scipy.spatial import cKDTree; g = np.random.default_rng(q); lo, hi = X.min(0) - s, X.max(0) + s; n = np.ceil((hi - lo) / s).astype(int); m = np.stack(np.meshgrid(*[np.arange(v) for v in n], indexing='ij'), -1).reshape(-1, 3); at = lo + (m + g.uniform(.1, .9, m.shape)) * s; rad = r * g.uniform(.55, 1.25, len(at)) * (g.uniform(size=len(at)) < keep); shape = 1 + .16 * wob(.035, q); d, i = cKDTree(at).query(X * [1, 1, 1], 3); return ((d * shape[:, None]) / np.maximum(rad[i], 1e-4)).min(1)
         if k['spots'] == 'blanket': area = ease((-.10 + .10 * wob(.12, 45) + .05 * fray - z) / .04) * ease((y - .84 - .10 * wob(.10, 46)) / .05) * (1 - head); d = np.minimum(dots(.105, .030, 61, .85), dots(.075, .016, 62, .5)); paint_white(area * ease((d - 1.) / .10)); halo = area * ease((d - .9) / .2) * (1 - ease((d - 1.25) / .35)); rosy = np.maximum(rosy, halo)
+        elif k['spots'] == 'few': d = np.minimum(dots(.150, .0230, 63, .42), dots(.090, .0110, 64, .30)); paint_white(ease((d - 1.) / .10) * (1 - .9 * ease(edge)) * (1 - .55 * ease((.42 - y) / .12) * (z < .2)))
+        elif k['spots'] == 'snow': d = np.minimum(dots(.066, .0150, 63, .72), dots(.036, .0072, 64, .60)); paint_white((1 - ease((d - .70) / .45)) * trunk * np.clip(.75 + 1.1 * cloud + .5 * ease((-z) / .4), 0, 1))
+        elif k['spots'] == 'flea': d = np.minimum(dots(.026, .0036, 63, .62), dots(.016, .0020, 64, .50)); c = mix(c, (.150, .078, .050), .80 * (1 - ease((d - .7) / .5)) * (1 - f['muzzle']) * ease((y - .30) / .3))
         else: d = np.minimum(dots(.100, .0285, 63, .92), dots(.070, .0150, 64, .55)); less = 1 - .55 * ease((.50 - y) / .2); paint_white(ease((d / less - 1.) / .10) * (1 - .9 * ease(edge)))
     hair_white = np.array(WHITE) * (1 + .05 * cloud)[:, None]; pink = white * ease(edge) * .8; hair_white = mix(hair_white, PINK, pink); hair_white = mix(hair_white, np.array(WHITE) * .55, .5 * rosy); line = 4 * white * (1 - white); c = mix(c, hair_white, white); c = c * (1 - .10 * line)[:, None]
-    if k['spots'] == 'leopard': c = mix(c, np.array(k['skin']), .55 * f['lid'])
+    if k['spots'] in ('leopard', 'few'): c = mix(c, np.array(k['skin']), .55 * f['lid'])
     c = mix(c, (.052, .045, .042), .80 * f['rim']); c = mix(c, np.minimum(c * .55 + .01, .4), .55 * f['ear']); c = c * grains(p, on, size, f, k['grain'])[:, None]
     ring = 1 + .045 * np.sin(take(p.R)[:, 1] * 2 * np.pi / .0085 + 5 * wob(.05, 4)) + .10 * noise(X * [1, .15, 1], .010, 6); c = c * (1 - f['horn'][:, None]) + horn * (ring * (.8 + .25 * ease(y / .07)))[:, None] * f['horn'][:, None]; c = mix(c, np.array(SKIN) * .30, .7 * f['lips']); c = mix(c, (.0058, .0046, .0044), .97 * f['hole'])
     im = spread(c, on, size, coat); path.write_bytes(webp(im, 86)); print(path.name, round(path.stat().st_size / 1e3), 'KB', flush=True); return im

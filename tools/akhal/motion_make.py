@@ -5,6 +5,7 @@ turns of its `rot` bones (x y z of the turn away from the standing horse in the 
 out), then the shifts of its `pos` bones in tenths of a millimetre. Turns away from standing, so that a horse with the same
 bones who stands differently (the proud one) keeps his own carriage in every movement."""
 import json, sys, time
+import pathlib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
@@ -14,7 +15,7 @@ from motion_paces import PACES, ROUND, mirrored
 from motion_act import Jump, ACTS, Stand
 import motion_idle
 
-OUT = FILE.with_name('motion.bin'); FRAMES = {'Walk': 30, 'Trot': 24, 'Cante': 28, 'Gallo': 28}
+OUT = pathlib.Path(__file__).resolve().parents[2] / 'assets/models/akhal/motion.bin'; FRAMES = {'Walk': 30, 'Trot': 24, 'Cante': 28, 'Gallo': 28}
 
 
 def mul(a, b): return np.stack([a[..., 3] * b[..., 0] + a[..., 0] * b[..., 3] + a[..., 1] * b[..., 2] - a[..., 2] * b[..., 1], a[..., 3] * b[..., 1] - a[..., 0] * b[..., 2] + a[..., 1] * b[..., 3] + a[..., 2] * b[..., 0], a[..., 3] * b[..., 2] + a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0] + a[..., 2] * b[..., 3], a[..., 3] * b[..., 3] - a[..., 0] * b[..., 0] - a[..., 1] * b[..., 1] - a[..., 2] * b[..., 2]], -1)

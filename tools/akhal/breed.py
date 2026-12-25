@@ -1,5 +1,6 @@
 """python3 -I tools/akhal/breed.py KEY [KEY ...] [--shape] [--coat]  -  every other breed, made from the finished Akhal-Teke:
 assets/models/akhal/breeds/KEY.bin (shape, bones and hair) and KEY.webp (his coat, breed_coat.py). Both without an option.
+`--natural [NAME ...]`: the coats that any breed may wear, coat-NAME.webp.
 
 `BreedMap` is one map of space again (see proud_shape.py): skin, eyes, lashes, tongue, the bones and the root of the tail all go
 through it. A breed is a row of measures in breeds.py, each a share of the Akhal-Teke's own: 1 = as his. The neck is natural: it
@@ -98,6 +99,15 @@ class Breed(lean.Lean):
         if b['feather']: hair.feather(o, skin, self.index, self.legs(), r, locks=int(165 * b['feather']), long=b['feather_long'])
         return o.done()
 
+class Teke(lean.Lean):
+    """the Akhal-Teke himself: the lean horse as he is, only brought to the height of the others in the files"""
+    key, b = 'akhal', dict(tall=1.59, seat=.115)
+
+    def shape(self):
+        super().shape(); self.leg0 = self.W0[self.index['DEF-radius.L'], 1, 3]; tops = (np.abs(self.R[:, 0]) < .05) & (np.abs(self.R[:, 2] - .47) < .03) & (self.headshare < .1); k = self.size = 1.60 / self.R[tops, 1].max()
+        self.R, self.o, self.chain = self.R * k, self.o * k, np.asarray(self.chain) * k; self.W1[:, :3, 3] *= k; self.map.head = lambda P: np.array(P, float) * k; self.map.along = lambda z: z
+
+
 def small(a, bits=16):
     """numbers between a lowest and a highest one, in whole steps: (bytes, lowest, size of a step) for each column"""
     a = np.asarray(a, float); lo, hi = a.min(0), a.max(0); step = np.maximum((hi - lo) / (2 ** bits - 1), 1e-12); return np.round((a - lo) / step).astype(np.uint16), lo, step
@@ -123,7 +133,13 @@ def pack(p, path):
 
 if __name__ == '__main__':
     asked = [a for a in sys.argv[1:] if not a.startswith('--')]; OUT = proud.OUT / 'breeds'; OUT.mkdir(exist_ok=True); both = len(asked) == len(sys.argv) - 1
-    for key in asked or BREEDS:
-        p = Breed(key); p.hair = p.hairs()
+    if '--natural' in sys.argv:                  # coats that any breed may wear: breeds/coat-NAME.webp
+        import breed_coat; p = Breed('bay-sporthorse')
+        for name in asked or breed_coat.NATURAL: p.key = 'coat-' + name; breed_coat.COATS[p.key] = breed_coat.NATURAL[name]; breed_coat.paint(p, OUT / f'{p.key}.webp')
+        sys.exit()
+    for key in asked or [*BREEDS, 'akhal']:
+        p = Teke() if key == 'akhal' else Breed(key); p.hair = p.hairs()
         if both or '--shape' in sys.argv: pack(p, OUT / f'{key}.bin')
-        if both or '--coat' in sys.argv: import breed_coat; breed_coat.paint(p, OUT / f'{key}.webp')
+        if both or '--coat' in sys.argv:
+            if key == 'akhal': import lean_coat; q = lean.Lean(); q.hair = None; lean_coat.paint(q, 'gold', out=OUT); (OUT / 'akhal-gold.webp').replace(OUT / 'akhal.webp')
+            else: import breed_coat; breed_coat.paint(p, OUT / f'{key}.webp')
