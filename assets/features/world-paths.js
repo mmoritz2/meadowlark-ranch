@@ -833,7 +833,7 @@ export function install(G){
     landed that boot. trackDist answers with the distance to the nearest SAMPLE and the samples are
     2.6 m apart, so the clearance asked for carries that slack on top of the radius. */
  const TRACE_R={woodpile:1.05,trough:1.15,cart:1.30,bench:0.85,leanpost:0,cairn:0.62,barrels:0.72};
- let traceN=0;
+ let traceN=0;P.traceSpots=[];                               // what stands where, and which plain pieces draw it, for the finish that replaces them
  function scatter(tr,every){
   for(let d=22;d<tr.len-20;d+=every){
    const t=d/tr.len, s=along(tr,t), r1=hash01(tr.id.length*13+d,7.7);
@@ -846,13 +846,27 @@ export function install(G){
    if(SIGNS.some(sp=>hyp(x,z,sp.x,sp.z)<7))continue;
    if(W.colliders.some(c=>!c.decor&&c.r>0.3&&hyp(x,z,c.x,c.z)<c.r+2.2))continue;
    const yaw=Math.atan2(s.tx,s.tz)+(hash01(d,11.3)-0.5)*1.2;
-   let rad=0; try{rad=TRACES[kind](x,z,gh(x,z),yaw)||0;}catch(e){console.error('trace '+kind,e);continue;}
+   const from={box:BAT.box.length,cyl:BAT.cyl.length,stone:BAT.stone.length};let rad=0; try{rad=TRACES[kind](x,z,gh(x,z),yaw)||0;}catch(e){console.error('trace '+kind,e);continue;}
+   P.traceSpots.push({kind,x,z,yaw,country:countryAt(x,z),load:countryAt(x,z)==='desert'?'stones':'logs',from,to:{box:BAT.box.length,cyl:BAT.cyl.length,stone:BAT.stone.length}});
    if(rad>0)W.colliders.push({x,z,r:rad});
    traceN++;
   }
  }
  for(const tr of TRACKS)if(tr.id!=='clover')scatter(tr,25);
  for(const k in OLD)scatter(Object.assign({id:k},OLD[k]),30);
+ // Nothing grows up through a cart, a barrel or a stack of wood (grass may lean against them).
+ P.clearedAroundTraces=0;
+ for(const kind of ['scrub','juni','sage','brack','succ','oco']){
+  const mesh=G.floraPkg?.bank?.[kind]?.im;if(!mesh)continue;let n=0;
+  for(let i=0;i<mesh.instanceMatrix.count;i++){
+   mesh.getMatrixAt(i,plantMatrix);if(Math.abs(plantMatrix.determinant())<1e-8)continue;
+   plantPoint.setFromMatrixPosition(plantMatrix);
+   for(const t of P.traceSpots){const dx=plantPoint.x-t.x,dz=plantPoint.z-t.z;if(dx*dx+dz*dz>9)continue;
+    const along=dx*Math.sin(t.yaw)+dz*Math.cos(t.yaw),r=(TRACE_R[t.kind]||.3)+.45;
+    if(Math.hypot(dx,dz)<r||(t.kind==='cart'&&along>0&&along<2.7&&Math.abs(dx*Math.cos(t.yaw)-dz*Math.sin(t.yaw))<.8)){mesh.setMatrixAt(i,hiddenPlant);n++;break;}}
+  }
+  if(n){mesh.instanceMatrix.needsUpdate=true;P.clearedAroundTraces+=n;}
+ }
  /* Hay in the fields either side of Barleyfold, which is the one thing a farm cannot do without.
     These build their own merged geometry, so a handful of them and no more. */
  try{
@@ -1028,7 +1042,7 @@ export function install(G){
  // course-clear runs a second boot sweep at 400ms. Its legacy geometry must
  // remain present for that sweep even when all local models load from cache.
  const courseCleanupReady=new Promise(resolve=>G.on('boot',()=>setTimeout(()=>setTimeout(resolve,0),450)));
- P.roadsideReady=Promise.resolve().then(async()=>{
+ P.renderedBatches=renderedBatches;P.roadsideReady=Promise.resolve().then(async()=>{
   await Promise.all([G.photoscans?.ready,G.worldDetails?.ready,G.undergrowth?.ready,
    W.ranchBuilderArt.ready,G.quartersPkg?.saplingsReady,G.worldPkg?.oasisReady,courseCleanupReady]);
   try{

@@ -1,9 +1,10 @@
+import {LANE_THINGS} from '../assets/lane-things.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import * as T from '../assets/vendor/three/build/three.module.js';
-import {plank,upright,splitRail,driftwood,looseInto,pile,readFence,paddockFence,corral,arenaFloor,arenaSand,wallRuns,wallStretch,wallPier,joinGeometries,copeInto,pierCap,gateArch,wallMaterial,TOWN_DRESS} from '../assets/town-dress.mjs';
+import {plank,upright,splitRail,driftwood,looseInto,pile,readFence,paddockFence,corral,arenaFloor,arenaSand,wallRuns,wallStretch,laneWall,wallPier,joinGeometries,copeInto,pierCap,gateArch,wallMaterial,TOWN_DRESS} from '../assets/town-dress.mjs';
 import {ESTATE_LOOKS} from '../assets/estate-outbuildings.mjs';
 const root=new URL('../',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8'),hill=(x,z)=>Math.sin(x*.05)*1.4+Math.cos(z*.07)*.9;
 const outward=s=>{let v=0;for(let i=0;i<s.position.length;i+=9){const p=s.position,a=[p[i],p[i+1],p[i+2]],b=[p[i+3],p[i+4],p[i+5]],c=[p[i+6],p[i+7],p[i+8]];v+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;}return v;};
@@ -56,8 +57,15 @@ test('the wall leans in, faces outwards on both sides and is closed by its cope 
  const run={a:[0,0],dir:[1,0],length:24.4},q=wallStretch(T,run,{ground:hill}),g=q.geometry,p=g.attributes.position,n=g.attributes.normal;finite(g);
  for(let i=0;i<p.count;i++)assert.ok(n.getZ(i)*p.getZ(i)>0,'normals point away from the core');
  const w=q.cope.reduce((s,c)=>s+c.w/1.16,0);assert.ok(w>23.5&&w<25.2,'stones shoulder to shoulder '+w);for(const c of q.cope)assert.ok(c.d>=.58);
- const pl=pile(T);copeInto(T,pl,q.cope,run.dir);pierCap(T,pl,{x:0,z:0,dir:run.dir,y:2.6});finite(pl.geometry());
+ const pl=pile(T);copeInto(T,pl,q.cope);pierCap(T,pl,{x:0,z:0,dir:run.dir,y:2.6});finite(pl.geometry());
  const j=joinGeometries(T,[g,wallPier(T,{x:0,z:0,dir:[1,0],ground:hill})]);finite(j);assert.ok(Math.max(...j.index.array)<j.attributes.position.count);
+});
+test('a lane wall follows its bends, stays low enough to jump and is closed at both ends',()=>{
+ const line=Array.from({length:14},(_,i)=>[i*1.1,Math.sin(i*.35)*3]),w=laneWall(T,line,{ground:hill}),g=w.geometry,p=g.attributes.position,I=g.index.array;finite(g);assert.ok(w.length>14&&w.length<19);
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),d=Math.min(...line.map(q=>Math.hypot(q[0]-x,q[1]-z)));assert.ok(d<.85,'near its line '+d);assert.ok(p.getY(i)-hill(x,z)<.80);}
+ let v=0;const at=k=>[p.getX(k),p.getY(k),p.getZ(k)];for(let i=0;i<I.length;i+=3){const[a,b,c]=[at(I[i]),at(I[i+1]),at(I[i+2])];v+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;}
+ for(const c of w.cope)assert.ok(c.y+c.h/2-hill(c.x,c.z)<1.12,'a stone sticks up too far');
+ const n=g.attributes.normal,first=p.count-10;for(let k=0;k<2;k++){const i=p.count-20+k*10+2,dir=k?1:-1;assert.ok(n.getX(i)*dir>.7,'the end faces away from the wall');}
 });
 test('two stretches of one run meet without a step',()=>{
  const run={a:[5,9],dir:[0,1],length:48.8},a=wallStretch(T,run,{from:0,to:24.4,ground:hill}).geometry.attributes.position,b=wallStretch(T,run,{from:24.4,to:48.8,ground:hill}).geometry.attributes.position;
@@ -73,3 +81,14 @@ test('the four pictures are free ones, unchanged since they were listed',()=>{
  for(const q of list)for(const f of q.files){const at=new URL('assets/textures/towns/'+f.output.file,root);assert.ok(names.delete(f.output.file));assert.equal(statSync(at).size,f.output.bytes);assert.equal(createHash('sha256').update(readFileSync(at)).digest('hex'),f.output.sha256);}assert.equal(names.size,0);
 });
 test('every look a town asks for exists',()=>{for(const f of['assets/features/world.js','assets/features/world-quarters.js','assets/features/market-summon-keys-pets.js'])for(const m of read(f).matchAll(/look:'([a-z]+)'/g))assert.ok(ESTATE_LOOKS[m[1]],m[1]);});
+test('the things beside the lanes are whole, stand on the ground and stay inside the room the road keeps for them',()=>{
+ const flatGround=()=>0,room={woodpile:1.25,barrels:.85,cart:2.75,trough:1.45,cairn:.95,leanpost:1.6},tall={woodpile:1.35,barrels:1,cart:1.75,trough:1.35,cairn:1.8,leanpost:1.35};
+ assert.deepEqual(Object.keys(LANE_THINGS).sort(),Object.keys(room).sort());
+ for(const[kind,make]of Object.entries(LANE_THINGS))for(const[x,z,yaw,ground]of[[0,0,0,flatGround],[41,-17,2.1,flatGround],[-23,8,-1.2,hill]])for(const load of['logs','stones']){
+  const p=pile(T);make(T,p,{x,z,yaw,ground,load,country:'desert'});const g=p.geometry(),q=g.attributes.position,n=g.attributes.normal;finite(g);assert.ok(p.triangles>40&&p.triangles<3500,kind+' has '+p.triangles);
+  let top=-9,wrong=0;for(let i=0;i<q.count;i++){const X=q.getX(i),Z=q.getZ(i);assert.ok(Math.hypot(X-x,Z-z)<room[kind]+.12,kind+' reaches '+Math.hypot(X-x,Z-z));top=Math.max(top,q.getY(i)-ground(X,Z));}
+  assert.ok(top>.8&&top<tall[kind]+.35,kind+' is '+top);
+  for(let i=0;i<q.count;i+=3){const v=k=>new T.Vector3().fromBufferAttribute(q,i+k),a=v(0),f=v(1).sub(a).cross(v(2).sub(a));if(f.lengthSq()>1e-12&&f.dot(new T.Vector3().fromBufferAttribute(n,i))<=0)wrong++;}
+  assert.equal(wrong,0,kind+' has faces turned inside out');
+ }
+});

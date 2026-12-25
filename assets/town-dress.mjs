@@ -129,23 +129,42 @@ export function wallRuns(records,{piece=6.1,reach=1.6}={}){
  for(const[q,k]of ends)q['free'+k]=!ends.some(([o,j])=>o.run!==q.run&&Math.hypot(o[j][0]-q[k][0],o[j][1]-q[k][1])<reach);
  return runs.map(({a,b,dir,length,freea,freeb,run})=>({a,b,dir,length,freeA:freea,freeB:freeb,run}));
 }
-/** One stretch of wall, both faces, leaning in as it rises, following the ground; and the stones set on edge along its top. */
-export function wallStretch(T,{a,dir,length},{from=0,to=length,ground,height=2.05,foot=.44,head=.29,step=.5}){
- const P=[],N=[],U=[],C=[],I=[],side=[-dir[1],dir[0]],at=s=>[a[0]+dir[0]*s,a[1]+dir[1]*s],bed=s=>{let y=0;for(const q of[-1.2,-.4,.4,1.2]){const[x,z]=at(clamp(s+q,0,length));y+=ground(x,z)/4;}return y;},ids=(a[0]*3+a[1]*7),top=s=>height+.06*(cloud(s*.7+ids,3)-.5);
- const levels=[-.45,0,.42,.86,1.3,1.72,1],cols=Math.max(1,Math.round((to-from)/step));
+/** Both faces of a wall whose middle line is place(s) = {x,z,y,side:[x,z],dir:[x,z]}; it leans in as it rises. Closed ends where asked. */
+function masonry(T,{place,from,to,step,levels,top,foot,head,height,ids,ends=[false,false]}){
+ const P=[],U=[],C=[],I=[],cols=Math.max(1,Math.round((to-from)/step)),n=levels.length,m=TOWN_DRESS.wallMetres;
+ const put=(q,w,y,u,s,f)=>{const damp=clamp(1-y/.55)*.38+.10*cloud(s*.4,y*2+f),moss=clamp((cloud(s*.62+f*9,y*1.3+ids)-.52)*3)*clamp(1.25-y*.55)*.55,tone=(1.02+.24*(cloud(s*.21+f*5,y*.5)-.5))*(1-damp);
+  P.push(q.x+q.side[0]*w,q.y+y,q.z+q.side[1]*w);U.push(u,(y+ids)/m);C.push(tone*mix(1,.74,moss),tone*mix(1,.98,moss),tone*mix(.97,.52,moss));};
+ const wide=(s,j,y,h,f)=>mix(foot,head,clamp(y/height))+(cloud(s*.55+ids,j*.9+f*11)-.5)*.085*(j===n-1?.4:1);
  for(const f of[-1,1]){const base=P.length/3;
-  for(let i=0;i<=cols;i++){const s=mix(from,to,i/cols),[x,z]=at(s),y0=bed(s),h=top(s);
-   for(let j=0;j<levels.length;j++){const y=j===levels.length-1?h:levels[j],t=clamp(y/height),belly=(cloud(s*.55+ids,j*.9+f*11)-.5)*.085*(j===levels.length-1?.4:1),w=mix(foot,head,t)+belly;
-    P.push(x+side[0]*w*f,y0+y,z+side[1]*w*f);U.push(f*s/TOWN_DRESS.wallMetres+(f>0?.37:0),(y+ids)/TOWN_DRESS.wallMetres);
-    const damp=clamp(1-y/.55)*.38+.10*cloud(s*.4,y*2+f),moss=clamp((cloud(s*.62+f*9,y*1.3+ids)-.52)*3)*clamp(1.25-y*.55)*.55,tone=(1.02+.24*(cloud(s*.21+f*5,y*.5)-.5))*(1-damp);
-    C.push(tone*mix(1,.74,moss),tone*mix(1,.98,moss),tone*mix(.97,.52,moss));N.push(0,0,0);}}
-  const n=levels.length;for(let i=0;i<cols;i++)for(let j=0;j<n-1;j++){const p=base+i*n+j,q=p+n;if(f>0)I.push(p,q,q+1,p,q+1,p+1);else I.push(p,q+1,q,p,p+1,q+1);}
+  for(let i=0;i<=cols;i++){const s=mix(from,to,i/cols),q=place(s),h=top(s);for(let j=0;j<n;j++){const y=j===n-1?h:levels[j];put(q,wide(s,j,y,h,f)*f,y,f*s/m+(f>0?.37:0),s,f);}}
+  for(let i=0;i<cols;i++)for(let j=0;j<n-1;j++){const p=base+i*n+j,q=p+n;if(f>0)I.push(p,q,q+1,p,q+1,p+1);else I.push(p,q+1,q,p,p+1,q+1);}
  }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();g.computeBoundingSphere();
- // Upright cope stones, shoulder to shoulder, each one its own; they lean on one another and close the wall.
+ for(const[k,s]of[[0,from],[1,to]])if(ends[k]){const base=P.length/3,q=place(s),h=top(s),o=k?1:-1,e={...q,x:q.x+q.dir[0]*o*.02,z:q.z+q.dir[1]*o*.02};
+  for(const f of[-1,1])for(let j=0;j<n;j++){const y=j===n-1?h:levels[j],w=wide(s,j,y,h,f)*f;put(e,w,y,w/m+s*.31+.2,s,f);}
+  for(let j=0;j<n-1;j++){const p=base+j,q=p+n;if(k)I.push(p,q+1,q,p,p+1,q+1);else I.push(p,q,q+1,p,q+1,p+1);}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();g.computeBoundingSphere();return g;
+}
+/** Upright cope stones, shoulder to shoulder, each one its own; they lean on one another and close the wall. */
+function copeStones({place,from,to,top,head,ids,wide=[.13,.12],tall=[.27,.16],lean=.16}){
  const cope=[];let s=from+.02,k=Math.round(from*10)+Math.round(ids);
- while(s<to-.06){const w=.13+chance(k,1)*.12,h=.27+chance(k,2)*.16+(chance(k,3)>.8?.08:0),m=Math.min(s+w/2,to-w/2),[x,z]=at(m);cope.push({x,z,y:bed(m)+top(m)+h*.40,w:w*1.16,h,d:head*2+.10+chance(k,4)*.10,lean:.16+(chance(k,5)-.5)*.22,yaw:(chance(k,6)-.5)*.22,k});s+=w;k++;}
- return{geometry:g,cope};
+ while(s<to-.06){const w=wide[0]+chance(k,1)*wide[1],h=tall[0]+chance(k,2)*tall[1]+(chance(k,3)>.8?tall[0]*.3:0),m=Math.min(s+w/2,to-w/2),q=place(m);
+  cope.push({x:q.x,z:q.z,y:q.y+top(m)+h*.40,w:w*1.16,h,d:head*2+.10+chance(k,4)*.10,lean:lean+(chance(k,5)-.5)*.22,yaw:(chance(k,6)-.5)*.22,dir:q.dir,k});s+=w;k++;}
+ return cope;
+}
+/** One stretch of the farm wall, following the ground, and the stones set on edge along its top. */
+export function wallStretch(T,{a,dir,length},{from=0,to=length,ground,height=2.05,foot=.44,head=.29,step=.5}){
+ const side=[-dir[1],dir[0]],at=s=>[a[0]+dir[0]*s,a[1]+dir[1]*s],bed=s=>{let y=0;for(const q of[-1.2,-.4,.4,1.2])y+=ground(...at(clamp(s+q,0,length)))/4;return y;};
+ const ids=a[0]*3+a[1]*7,top=s=>height+.06*(cloud(s*.7+ids,3)-.5),place=s=>{const[x,z]=at(s);return{x,z,y:bed(s),side,dir};};
+ return{geometry:masonry(T,{place,from,to,step,levels:[-.45,0,.42,.86,1.3,1.72,1],top,foot,head,height,ids}),cope:copeStones({place,from,to,top,head,ids})};
+}
+/** A low field wall along a lane: line = points it runs through. Low enough to jump, with a finished end at both sides. */
+export function laneWall(T,line,{ground,height=.70,foot=.31,head=.245,step=.4}){
+ let L=line.map(q=>[...q]);for(let r=0;r<2;r++){const o=[L[0]];for(let i=0;i<L.length-1;i++){const[p,q]=[L[i],L[i+1]];o.push([p[0]*.75+q[0]*.25,p[1]*.75+q[1]*.25],[p[0]*.25+q[0]*.75,p[1]*.25+q[1]*.75]);}o.push(L[L.length-1]);L=o;}   // corners cut round, ends kept
+ const far=[0];for(let i=1;i<L.length;i++)far.push(far[i-1]+Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]));const length=far[far.length-1];
+ const at=s=>{s=clamp(s,0,length);let i=1;while(i<L.length-1&&far[i]<s)i++;const t=(s-far[i-1])/((far[i]-far[i-1])||1);return[mix(L[i-1][0],L[i][0],t),mix(L[i-1][1],L[i][1],t)];};
+ const ids=L[0][0]*3+L[0][1]*7,top=s=>height+.05*(cloud(s*.8+ids,3)-.5),place=s=>{const p=at(s-.45),q=at(s+.45),l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,dir=[(q[0]-p[0])/l,(q[1]-p[1])/l],[x,z]=at(s);let y=0;for(const d of[-.5,0,.5])y+=ground(...at(s+d))/3;return{x,z,y,dir,side:[-dir[1],dir[0]]};};
+ const o={place,from:0,to:length,top,head,ids};
+ return{length,geometry:masonry(T,{...o,step,levels:[-.35,0,.24,.48,1],foot,height,ends:[true,true]}),cope:copeStones({...o,wide:[.10,.09],tall:[.19,.10]})};
 }
 /** A gate pier: four faces of the same masonry. */
 export function wallPier(T,{x,z,dir,ground,width=.98,height=2.62}){
@@ -181,9 +200,9 @@ export function looseInto(T,p,kind,items){
   else p.add(driftwood(i,o.sx,Math.max(o.sy,o.sz)*.62),{at:[o.x,o.y-.02,o.z],turn,hex:['#8f8371','#9a8d79','#857862'][i%3],shade:.9+chance(i,5)*.25,round:true});
  }
 }
-export function copeInto(T,p,cope,dir){
- const yaw=Math.atan2(-dir[1],dir[0]),inks=['#a8987f','#b3a288','#978a76','#a39377','#8d8676'];
- for(const c of cope)p.add(stone(c.k),{at:[c.x,c.y,c.z],size:[c.w,c.h*1.15,c.d],turn:new T.Quaternion().setFromEuler(new T.Euler(0,yaw+c.yaw,c.lean,'YXZ')),hex:inks[Math.floor(chance(c.k,8)*inks.length)],kind:STONE,shade:.80+chance(c.k,9)*.34});
+export function copeInto(T,p,cope){
+ const inks=['#a8987f','#b3a288','#978a76','#a39377','#8d8676'];
+ for(const c of cope)p.add(stone(c.k),{at:[c.x,c.y,c.z],size:[c.w,c.h*1.15,c.d],turn:new T.Quaternion().setFromEuler(new T.Euler(0,Math.atan2(-c.dir[1],c.dir[0])+c.yaw,c.lean,'YXZ')),hex:inks[Math.floor(chance(c.k,8)*inks.length)],kind:STONE,shade:.80+chance(c.k,9)*.34});
 }
 /** Capstone of a pier: a thick slab and a low worn pyramid on it. */
 export function pierCap(T,p,{x,z,dir,y}){const turn=new T.Quaternion().setFromEuler(new T.Euler(0,Math.atan2(-dir[1],dir[0]),0));p.add(upright(square(1.20,.03),[[0,.97],[.03,1],[.13,1],[.16,.95]]),{at:[x,y,z],turn,hex:'#a89a82',kind:STONE,shade:.95});p.add(upright(square(1.0,.03),[[.15,1],[.24,.9],[.42,.18]]),{at:[x,y,z],turn,hex:'#a89a82',kind:STONE,shade:1.02});}

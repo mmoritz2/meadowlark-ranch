@@ -1,5 +1,5 @@
 import {createWorldFenceRendering} from '../world-fence-render-batch.mjs?v=fixed-world-fences-1';
-import {installTowns} from '../town-dress-install.mjs?v=town-dress-1';
+import {installTowns,installLaneWalls} from '../town-dress-install.mjs?v=town-dress-1';
 import {ranchProgress} from '../ranch-progress.mjs?v=ranch-progress-1';
 import {createCoyoteBootPlanning} from '../coyote-boot-planning.mjs?v=coyote-macroform-5-connected-landforms-1';
 import {wildTamingInteraction,saveWildTaming} from './wild-taming-rules.mjs?v=wild-bond-1';
@@ -1239,4 +1239,5 @@ export function install(G){
  P.townDress=null;P.barleyfoldWallArtReady=P.townDressReady=Promise.resolve().then(()=>Promise.all([W.ranchBuilderArt?.ready,G.courseClear?.ready])).catch(()=>null).then(()=>G.vistas?.dressReady).then(()=>
   installTowns(G,{records:farmWallRecords,wallGroup:farmWallGroups[0],gates:farmGates,arenas:arenaRings,sanctuaries:SANCTUARIES,anisotropy:W.renderer?.capabilities?.getMaxAnisotropy?.()})).then(d=>P.townDress=d)
   .catch(error=>{P.townDressError=String(error?.message||error);console.warn('The towns keep their plain walls and rails',error);return null;});
+ P.laneWallsReady=P.townDressReady.then(async d=>{if(!d)return null;await G.worldPaths?.roadsideReady;return P.laneWalls=await installLaneWalls(G,d);}).catch(error=>{P.laneWallsError=String(error?.message||error);console.warn('The lanes keep their old walls',error);return null;});
 }

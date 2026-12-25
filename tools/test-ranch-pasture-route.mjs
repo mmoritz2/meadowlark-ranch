@@ -44,11 +44,11 @@ function geometry(){
  const shellMatch=core.match(/const shell=ranchArchitecture\.buildOutbuilding\((\{width:4\.6[^;]+\})\);/);assert(shellMatch);
  const shell=add(architecture.buildOutbuilding(Function(`return (${shellMatch[1]});`)()),horse.x,horse.z,Math.PI);
  const stand=add(art.create('grandstand'),STAND.x,STAND.z,STAND.rotation);
- const circles=[{...horse,r:2.7},{x:-6,z:-18,r:1.1},{x:TROUGH.x,z:TROUGH.z,r:TROUGH.radius},{x:-21.8,z:-12.25,r:1.2},{x:-50.7,z:-17.5,r:1.4},{x:-46,z:-4,r:.8},{x:-46,z:-6,r:1.1},{x:-36,z:-1,r:1.1}];
+ const circles=[{...horse,r:2.7},{x:-6,z:-18.62,r:1.1},{x:TROUGH.x,z:TROUGH.z,r:TROUGH.radius},{x:-21.8,z:-12.25,r:1.2},{x:-50.7,z:-17.5,r:1.4},{x:-46,z:-4,r:.8},{x:-46,z:-6,r:1.1},{x:-36,z:-1,r:1.1}];
  assert(core.includes('colliders.push({x,z,r:2.7})'),'unchanged horse-stall physical radius');
  for(const s of['{x:-21.8,z:-12.25,r:1.2}','{x:-50.7,z:-17.5,r:1.4}','{x:-46,z:-4,r:0.8}','{x:-46,z:-6,s:1,r:0.35}','{x:-36,z:-1,s:1,r:1.6}'])assert(core.includes(s),'unchanged authored obstacle '+s);
  add(art.create('trough'),TROUGH.x,TROUGH.z,0,TROUGH.scale);
- add(art.create('trough'),-46,-6,.35,1.25);add(art.create('trough'),-36,-1,1.6,1.25);add(art.create('trough'),-6,-18,0,1.3);
+ add(art.create('trough'),-46,-6,.35,1.25);add(art.create('trough'),-36,-1,1.6,1.25);add(art.create('trough'),-6,-18.62,0,1.3);
  for(const [x,z,ry,scale]of[[-21.8,-13,.13,1],[-21.8,-11.5,-.18,1],[-50,-18,.15,1.15],[-51.4,-17,-.24,1]])add(art.create('haybale'),x,z,ry,scale);
  const shelter=art.create('shelter');shelter.scale.x=1.5;shelter.position.set(-59,0,-19);shelter.rotation.y=2.2;scene.add(shelter);solid.register(shelter,{primitives:true});
  // Existing practice fences/planters are not removed to make a route pass.

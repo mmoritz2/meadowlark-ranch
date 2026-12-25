@@ -50,7 +50,7 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
  straw.color.setRGB(1.8,1.4,.72);straw.userData.metres=.45;straw.normalScale.set(.30,.30);
  snow.normalMap=cloth.normalMap;snow.normalScale=new T.Vector2(.12,.12);snow.userData.metres=.45;
  const bronze=material('patinated bronze','#54675b',.53,.73),rubber=material('rubber','#303734',.96);
- const water=new T.MeshPhysicalMaterial({name:'Builder | water',color:'#527c79',roughness:.13,metalness:.18,clearcoat:1,transparent:true,opacity:.78,depthWrite:false});
+ const water=new T.MeshPhysicalMaterial({name:'Builder | water',color:'#24373a',roughness:.07,metalness:0,ior:1.33,transparent:true,opacity:.90,depthWrite:false});
  const glass=new T.MeshPhysicalMaterial({name:'Builder | glass',color:'#d5d9ce',roughness:.13,metalness:.1,transparent:true,opacity:.22,depthWrite:false});
  const glow=material('warm lamp flame','#d9a85a',.6);glow.emissive.set('#ffb45c');glow.emissiveIntensity=1.7;
  const roof=architecture.roofMaterial;roof.userData.metres=1.8;
@@ -110,6 +110,16 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
  function planter(b){const hasScan=scan(b,'planter_box_01',{width:1.28});const top=hasScan?new T.Box3().setFromObject(b.root).max.y-.045:.39;if(!hasScan){boards(b,1.28,.40,.075,aged,0,.22,-.24,true);boards(b,1.28,.40,.075,aged,0,.22,.24,true);for(const x of[-.62,.62])b.box(.075,.4,.55,aged,x,.22,0);for(const x of[-.56,.56])for(const z of[-.25,.25])b.box(.085,.48,.085,oak,x,.24,z);}b.box(1.1,.045,.40,soil,0,top,0);flowers(b,-.3,0,8,top+.01);flowers(b,.3,0,8,top+.01);}
  function lamp(b,x=0,y=0,z=0,scale=1){if(scan(b,'wooden_lantern_01',{height:.49*scale,x,y,z})){b.cylinder(.031*scale,.035*scale,.12*scale,cloth,x,y+.10*scale,z);b.sphere(.015*scale,.042*scale,.015*scale,glow,x,y+.195*scale,z);return;}const w=.23*scale;b.box(w,.035*scale,w,iron,x,y+.02*scale,z);b.box(w*.88,.28*scale,w*.88,glass,x,y+.18*scale,z);for(const dx of[-1,1])for(const dz of[-1,1])b.beam([x+dx*w*.46,y+.03*scale,z+dz*w*.46],[x+dx*w*.46,y+.34*scale,z+dz*w*.46],.018*scale,.018*scale,iron);b.cylinder(0,w*.8,.14*scale,iron,x,y+.4*scale,z,null,4);b.sphere(.025*scale,.07*scale,.025*scale,glow,x,y+.18*scale,z);}
  function basin(b,r=.6,h=.35,x=0,y=0,z=0,m=stone){const wall=Math.min(.11,r*.18),floor=h*.20;b.lathe([[0,0],[r*.86,0],[r,h*.18],[r,h*.85],[r-.025,h],[r-wall,h],[r-wall-.02,floor],[0,floor]],m,x,y,z);if(m!==iron)b.cylinder(r-wall-.02,r-wall-.02,.008,water,x,y+h*.72,z);}
+ // A galvanised stock tank: round ends, two rolled ribs, a rolled rim, the wall seen from inside too and still water in it.
+ function stockTank(b,half,r,y0,h){
+  const N=12,ring=(out,y)=>{const o=[];for(const s of[1,-1])for(let i=0;i<=N;i++){const a=(i/N-.5)*Math.PI;o.push([s*(half-r)+s*Math.cos(a)*(r+out),y,s*Math.sin(a)*(r+out)]);}return o;};
+  const wall=[[-.030,0],[-.004,.004],[0,.03],[0,.13],[.007,.14],[.011,.155],[.007,.17],[0,.18],[0,.31],[.007,.32],[.011,.335],[.007,.35],[0,.36],[0,h-.035],[.012,h-.030],[.021,h-.016],[.019,h-.003],[.007,h+.003],[-.006,h-.005],[-.011,h-.022],[-.012,h-.06],[-.012,.03]];
+  const P=[],I=[],M=2*(N+1);for(const[o,y]of wall)for(const q of ring(o,y0+y))P.push(...q);
+  for(let k=0;k<wall.length-1;k++)for(let i=0;i<M;i++){const p=k*M+i,q=k*M+(i+1)%M;I.push(p,p+M,q,q,p+M,q+M);}
+  for(const[k,up]of[[0,false],[wall.length-1,true]]){const c=P.length/3;P.push(...ring(wall[k][0],y0+wall[k][1]).flat());for(let i=1;i<M-1;i++)up?I.push(c,c+i+1,c+i):I.push(c,c+i,c+i+1);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(P.length/3*2),2));g.setIndex(I);g.computeVertexNormals();b.mesh(g,steel);
+  const W=ring(-.014,y0+h-.085),f=new T.BufferGeometry(),J=[];for(let i=1;i<M-1;i++)J.push(0,i+1,i);f.setAttribute('position',new T.Float32BufferAttribute(W.flat(),3));f.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(W.length*2),2));f.setIndex(J);f.computeVertexNormals();b.mesh(f,water);
+ }
  function stoneCourses(b,r,h,x=0,z=0){for(let row=0;row<4;row++)for(let i=0;i<14;i++){const a=(i+(row%2)*.5)*Math.PI/7;b.box(r*.40,h/4-.008,.21,stone,x+Math.sin(a)*r,row*h/4+h/8,z+Math.cos(a)*r,[0,a,0],.025);}}
  function wheel(b,x,y,z,r=.3){b.torus(r,.025,iron,x,y,z);b.torus(r-.04,.032,aged,x,y,z);for(let i=0;i<10;i++){const a=i*Math.PI/5;b.beam([x,y,z],[x+Math.sin(a)*(r-.05),y+Math.cos(a)*(r-.05),z],.026,.027,oak);}b.cylinder(.06,.06,.16,iron,x,y,z,[Math.PI/2,0,0]);}
  function pumpkin(b,x,y,z,r){const geo=new T.SphereGeometry(1,40,20),p=geo.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),rr=1+.065*Math.cos(a*10);p.setXYZ(i,p.getX(i)*rr,p.getY(i),p.getZ(i)*rr);}geo.computeVertexNormals();b.mesh(geo,yellow,x,y,z,null,[r,r*.8,r],false);b.tube([[x,y+r*.73,z],[x+.015,y+r*1.02,z],[x+.055,y+r*1.06,z+.014]],r*.10,aged);}
@@ -402,7 +412,8 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
    case 'tulip_bed':b.box(1.8,.10,1.0,soil,0,.035,0);for(const z of[-.5,.5])b.box(1.85,.14,.065,aged,0,.06,z);flowers(b,-.45,0,12,.1);flowers(b,.4,0,12,.1);break;
    case 'butterfly_house':b.box(.10,1.6,.10,aged,0,.76,0);boards(b,.42,.65,.10,paint,0,1.63,0,true);for(const x of[-.22,.22])b.box(.055,.66,.32,oak,x,1.63,0);for(const x of[-.12,0,.12])b.box(.018,.34,.012,iron,x,1.66,.059);b.box(.56,.065,.4,roof,0,2,0,[0,0,.09]);break;
    case 'blossom_tree':tree(b,false,true);break;
-   case 'trough':for(const x of[-.57,.57])b.box(.18,.22,.57,stone,x,.08,0);b.box(1.55,.06,.65,steel,0,.19,0,null,.03);for(const z of[-.32,.32]){b.box(1.55,.45,.045,steel,0,.4,z,null,.02);b.box(1.61,.035,.062,steel,0,.64,z);}for(const x of[-.76,.76])b.box(.045,.45,.64,steel,x,.4,0);b.box(1.44,.01,.56,water,0,.52,0);b.tube([[.79,.24,0],[.82,.7,0],[.62,.74,0],[.60,.66,0]],.02,brass);for(const x of[-.68,.68])for(const z of[-.345,.345])for(const y of[.26,.56])b.bolt(x,y,z,.009);break;
+   case 'trough':for(const x of[-.52,.52])b.box(.20,.20,.60,stone,x,.07,0);stockTank(b,.775,.325,.16,.50);
+    b.tube([[.87,-.05,0],[.87,.40,0],[.87,.74,0],[.84,.80,0],[.76,.81,0]],.016,steel);b.tube([[.77,.81,0],[.70,.81,0],[.665,.79,0],[.66,.72,0]],.021,brass);b.cylinder(.012,.012,.07,brass,.74,.85,0);b.box(.095,.014,.022,iron,.74,.888,0);for(const y of[.30,.58])b.box(.09,.03,.05,iron,.825,y,0);break;
    case 'wash_rack':b.box(2.4,.09,2.4,stone,0,.018,0);for(const x of[-1.05,1.05])b.tube([[x,.03,.9],[x,1.25,.9],[x,1.4,.4],[x,1.4,-.9],[x,2.2,-1.0]],.032,steel);b.tube([[-1.05,2.2,-1.0],[0,2.2,-1.0],[1.05,2.2,-1]],.032,steel);b.tube([[.8,1.9,-.95],[.55,1.55,-.86],[.7,.42,-.64],[.86,.37,-.66],[.97,1.13,-.62]],.012,rubber);for(let i=0;i<15;i++)b.box(.045,.018,.30,iron,-.36+i*.05,.073,.2);break;
    case 'muck_cart':case 'harvest_wagon':{
     const big=type==='harvest_wagon',w=big?2.1:1.1,d=big?1.2:.7,h=big?.55:.42;
