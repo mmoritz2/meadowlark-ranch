@@ -38,7 +38,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   function registerRow(key){
     if(!manifest)return;const row=extraRows.get(key),to=extraAliases[key]||row?.[7]?.body;
     const dragon=dragonProfile(NATIVE_BREED_PROFILES,key,row);if(dragon){manifest.breeds[key]=dragon;return;}
-    const existed=!!manifest.breeds[key];let original=manifest.breeds[key]||manifest.breeds[to];if(!existed&&original?.insteadOf)original=original.insteadOf;if(!original?.nativeRoster)return;
+    const existed=!!manifest.breeds[key];let original=manifest.breeds[key]||manifest.breeds[to];if(original?.insteadOf&&(!existed||row&&!ready.has(key)&&!pending.has(key)))original=original.insteadOf;if(!original?.nativeRoster)return;
     // A borrowed body stays the plain one: a hand-shaped look belongs to its own breed.
     if(!existed&&original.nativeLook)original=plainBodies.get(original.id);
     const flags=row?.[7]||{};manifest.breeds[key]={...original,id:key,name:row?.[1]||original.name,label:row?.[1]||original.label,

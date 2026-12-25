@@ -30,6 +30,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
+import {MAGIC_BREED_ROWS} from './assets/magic-breed-rows.js?v=1';
 import {createBreedLibrary} from './assets/breed-models.js?v=horse-surface-1';
 import {breedPortrait} from './assets/native-breed-profiles.js?v=dragon-acting-1';
 import {CLUB_HORSE_BREEDS} from './assets/club-horses.js?v=club-horses-1';
@@ -76,6 +77,7 @@ const fill=new THREE.DirectionalLight(0xe8f0ff,1.15);fill.position.set(4,3,-2);s
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0xb4b8aa,roughness:1}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
 const ring=new THREE.Mesh(new THREE.RingGeometry(1.74,1.755,100),new THREE.MeshBasicMaterial({color:0xbcb992,side:THREE.DoubleSide,transparent:true,opacity:.45}));ring.rotation.x=-Math.PI/2;ring.position.y=.002;scene.add(ring);
 const lib=createBreedLibrary({THREE,GLTFLoader,clone});
+for(const row of MAGIC_BREED_ROWS)lib.register(row);
 for(const row of CLUB_HORSE_BREEDS)lib.alias(row[0],row[7].body,row);
 registerExpansionHorseCoats();
 for(const row of EXPANSION_HORSE_BREEDS)lib.alias(row[0],row[7].body,row);

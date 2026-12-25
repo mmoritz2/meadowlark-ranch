@@ -7,7 +7,7 @@
 const BLACK=[.0125,.0112,.0106],WHITE=[.62,.585,.52],kind=(paint,group,mane,colors,leg,near=36,mark=null)=>({paint,group,mane,leg,near,mark,colors:colors.map(v=>[parseInt(v.slice(0,2),16),parseInt(v.slice(2,4),16),parseInt(v.slice(4,6),16)])});
 /** group: the marking that is part of the picture; mane: which manes grow with it; leg: the long hair over the hooves; near: how far off a
  * colour may be (little for the greys: a breath of pink or blue is no grey); mark: only with this marking. */
-const NATURAL=[
+export const NATURAL=[
  kind('coat:bay','plain','dark',['8a5a2b','9a6a3a','a06a3a'],BLACK),
  kind('coat:darkbay','plain','dark',['7a4a28','5a3a24','6b3f1f'],BLACK),
  kind('coat:chestnut','plain','own',['9c4f23','a85a2a','8a4a25'],[.150,.064,.029]),
@@ -16,7 +16,7 @@ const NATURAL=[
  kind('breed:palomino','plain','light',['d9a85c','d8a868','c9a24a','c98643'],[.60,.52,.38]),
  kind('coat:buckskin','plain','dark',['c2a06a','d9a85c','c89a4a','b88a3a'],BLACK),
  kind('coat:champagne','plain','light',['c9a97a','b89a6a'],[.52,.43,.30]),
- kind('coat:cream','plain','light',['d7caa6','d6cdb8','efe0b8','f2e8d0'],[.60,.55,.45]),
+ kind('coat:cream','plain','light',['d7caa6','d6cdb8','efe0b8','f2e8d0'],[.60,.55,.45],26),
  kind('breed:grey','plain',null,['b9bec6','c9ccd2','a8adb4','8a8e96'],[.10,.104,.115],24,'dapple'),
  kind('breed:connemara','plain',null,['7a828c','565a63','66707a'],[.030,.031,.036],24),
  kind('breed:lipiz','plain',null,['d3d1cb','d6d3cc','e8e6df','cfcec9'],[.60,.585,.55],13),

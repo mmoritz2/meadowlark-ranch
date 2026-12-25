@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {register} from 'node:module';
+globalThis.location??={search:'?body=old',href:'http://localhost/?body=old'};   // this test measures the older body, which foals and dragons still have
 const threeURL=new URL('../assets/vendor/three/build/three.module.js',import.meta.url).href;
 register('data:text/javascript,'+encodeURIComponent(`export async function resolve(s,c,n){if(s==='three')return {url:${JSON.stringify(threeURL)},shortCircuit:true};return n(s,c);}`));
 const THREE=await import(threeURL),{GLTFLoader}=await import('../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js'),{clone}=await import('../assets/vendor/three/examples/jsm/utils/SkeletonUtils.js');

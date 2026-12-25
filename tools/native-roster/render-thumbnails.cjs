@@ -18,6 +18,8 @@ const nativeThumbnailReady=(async()=>{
  // The alicorn, the ashwing and the other magical roster horses the studio's own list leaves out.
  const {registerRosterPreviews}=await import('./assets/features/horse-roster.js?v=wild-bond-1-loon-lake-4');
  for(const row of registerRosterPreviews(lib))if(!nativeThumbnailRows.has(row[0]))nativeThumbnailRows.set(row[0],row);
+ const {registerClubHorsePreviews}=await import('./assets/features/clubs-boards.js?thumbnails=1'),{registerMarketHorsePreviews}=await import('./assets/features/market-summon-keys-pets.js?thumbnails=1');
+ for(const row of [...registerClubHorsePreviews(lib),...registerMarketHorsePreviews(lib)])if(!nativeThumbnailRows.has(row[0]))nativeThumbnailRows.set(row[0],row);
 })();
 window.nativeRosterThumbnail=async key=>{
  await nativeThumbnailReady;

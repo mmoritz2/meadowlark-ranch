@@ -5,6 +5,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {register} from 'node:module';
 import {createHash} from 'node:crypto';
+globalThis.location??={search:'?body=old',href:'http://localhost/?body=old'};   // this test measures the older body, which foals and dragons still have
 const root=process.cwd(),threeURL=pathToFileURL(path.join(root,'assets/vendor/three/build/three.module.js')).href;
 register('data:text/javascript,'+encodeURIComponent(`export async function resolve(s,c,n){if(s==='three')return {url:${JSON.stringify(threeURL)},shortCircuit:true};return n(s,c);}`));
 const THREE=await import(threeURL),{GLTFLoader}=await import('../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js'),{clone}=await import('../assets/vendor/three/examples/jsm/utils/SkeletonUtils.js');
