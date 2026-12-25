@@ -3,28 +3,29 @@
   "errors": [],
   "records": [
     {
-      "key": "emberdrake",
-      "sha256": "7c74e6fa30c2eda21b1f4d375e9bc53aff33defa609d60a4d3697351d593fee8",
-      "bytes": 24562,
+      "key": "grey",
+      "sha256": "9ac39d2329e13ff4e29ee12b03a31c7cde093729e706b1eab9ac856176145b24",
+      "bytes": 14760,
       "bones": 87,
-      "vertices": 87503,
+      "vertices": 77605,
       "projectedBounds": {
-        "left": -0.5050735468351276,
-        "right": 0.6005802284405829,
-        "top": 0.8194969719156628,
-        "bottom": -0.8373118328299314
+        "left": -0.49087855479856723,
+        "right": 0.6418624874121015,
+        "top": 0.8031822392336658,
+        "bottom": -0.8371055838460014
       },
       "asset": {
-        "file": "./models/dragon-look/dragon-horse.bin",
-        "sha256": "ce2358178d8cdc95989831bd0c1011218553de1643efaafe735225b397cbc98f",
+        "file": "./models/akhal/akhal-proud.glb",
+        "sha256": "7",
         "artist": "Animal Animator",
         "license": "CC BY 4.0",
         "current": true,
         "artistBreed": false,
         "nativeBreed": true,
         "referenceMotion": false,
-        "geometryHash": "a0e82a4",
-        "coat": "fire",
+        "geometryHash": "2160b977",
+        "conformation": "Baroque riding horse, rounded muscular quarters",
+        "coat": "Dapple grey with charcoal points",
         "bones": 87,
         "bodyMesh": "AkhalBody",
         "availableClips": [
@@ -49,28 +50,29 @@
       }
     },
     {
-      "key": "verdant",
-      "sha256": "03fb8a2bde7239e548c941540f013b020336d544f3d84b996bfdbbf947241f0c",
-      "bytes": 26356,
+      "key": "percheron",
+      "sha256": "92836446ffc9f249c1361d8dd98de295314aacf7f2096d4819407230fd95c6f7",
+      "bytes": 14954,
       "bones": 87,
-      "vertices": 86345,
+      "vertices": 75758,
       "projectedBounds": {
-        "left": -0.5386978447093792,
-        "right": 0.6562352852595412,
-        "top": 0.8326756967529029,
-        "bottom": -0.8373054304967578
+        "left": -0.4965341965971923,
+        "right": 0.6587222028858662,
+        "top": 0.7915649376423534,
+        "bottom": -0.8368618180624341
       },
       "asset": {
-        "file": "./models/dragon-look/dragon-horse.bin",
-        "sha256": "ce2358178d8cdc95989831bd0c1011218553de1643efaafe735225b397cbc98f",
+        "file": "./models/akhal/akhal-proud.glb",
+        "sha256": "7",
         "artist": "Animal Animator",
         "license": "CC BY 4.0",
         "current": true,
         "artistBreed": false,
         "nativeBreed": true,
         "referenceMotion": false,
-        "geometryHash": "a0e82a4",
-        "coat": "aurora",
+        "geometryHash": "d5cfa60e",
+        "conformation": "Deep powerful draft frame and broad muscular quarters",
+        "coat": "Steel dapple grey",
         "bones": 87,
         "bodyMesh": "AkhalBody",
         "availableClips": [
@@ -95,28 +97,311 @@
       }
     },
     {
-      "key": "frostdrake",
-      "sha256": "e06cf51e3d7ec82f385f653a4e7b61a42813431e299d52a234d7f9e43235ee23",
-      "bytes": 23182,
+      "key": "connemara",
+      "sha256": "9139719092bb8ad4b75989a378fa726116725751e279d139ff9898ca7d239a45",
+      "bytes": 16030,
       "bones": 87,
-      "vertices": 88448,
+      "vertices": 75745,
       "projectedBounds": {
-        "left": -0.5261005222006743,
-        "right": 0.6314047903711606,
-        "top": 0.8110580266719467,
-        "bottom": -0.8370624218022995
+        "left": -0.5093530690744826,
+        "right": 0.6934381419441089,
+        "top": 0.807387338024156,
+        "bottom": -0.8371278357925889
       },
       "asset": {
-        "file": "./models/dragon-look/dragon-horse.bin",
-        "sha256": "ce2358178d8cdc95989831bd0c1011218553de1643efaafe735225b397cbc98f",
+        "file": "./models/akhal/akhal-proud.glb",
+        "sha256": "7",
         "artist": "Animal Animator",
         "license": "CC BY 4.0",
         "current": true,
         "artistBreed": false,
         "nativeBreed": true,
         "referenceMotion": false,
-        "geometryHash": "a0e82a4",
-        "coat": "ice",
+        "geometryHash": "4dc57b6a",
+        "conformation": "Robust small riding horse, strong broad back and loin",
+        "coat": "Mouse dun with dark dorsal stripe",
+        "bones": 87,
+        "bodyMesh": "AkhalBody",
+        "availableClips": [
+          "Akhal Walk",
+          "Akhal Trot",
+          "Akhal Canter",
+          "Akhal Canter Right",
+          "Akhal Gallop",
+          "Akhal Gallop Right",
+          "Akhal Stand",
+          "Akhal Jump"
+        ],
+        "supportedModes": [
+          "rest",
+          "stand",
+          "walk",
+          "trot",
+          "canter",
+          "gallop",
+          "jump"
+        ]
+      }
+    },
+    {
+      "key": "iceland",
+      "sha256": "cfb3738c099dd3fe374735be7902176030e4457e1471d313d98aaacc6a5d561c",
+      "bytes": 16926,
+      "bones": 87,
+      "vertices": 78479,
+      "projectedBounds": {
+        "left": -0.5304044038266541,
+        "right": 0.7095802674803778,
+        "top": 0.7969531572344872,
+        "bottom": -0.8369200911726096
+      },
+      "asset": {
+        "file": "./models/akhal/akhal-proud.glb",
+        "sha256": "7",
+        "artist": "Animal Animator",
+        "license": "CC BY 4.0",
+        "current": true,
+        "artistBreed": false,
+        "nativeBreed": true,
+        "referenceMotion": false,
+        "geometryHash": "b62f9fa",
+        "conformation": "Robust small riding horse, strong broad back and loin",
+        "coat": "Mouse dun with dark dorsal stripe",
+        "bones": 87,
+        "bodyMesh": "AkhalBody",
+        "availableClips": [
+          "Akhal Walk",
+          "Akhal Trot",
+          "Akhal Canter",
+          "Akhal Canter Right",
+          "Akhal Gallop",
+          "Akhal Gallop Right",
+          "Akhal Stand",
+          "Akhal Jump"
+        ],
+        "supportedModes": [
+          "rest",
+          "stand",
+          "walk",
+          "trot",
+          "canter",
+          "gallop",
+          "jump"
+        ]
+      }
+    },
+    {
+      "key": "rockymtn",
+      "sha256": "22c80ff2022fcb20be58ddbbff0fb3849e4e3ba215cc2367dc2f2a6c542c1668",
+      "bytes": 16550,
+      "bones": 87,
+      "vertices": 73237,
+      "projectedBounds": {
+        "left": -0.49860718105819224,
+        "right": 0.6636883621442157,
+        "top": 0.8072749423138662,
+        "bottom": -0.8371882043615541
+      },
+      "asset": {
+        "file": "./models/akhal/akhal-proud.glb",
+        "sha256": "7",
+        "artist": "Animal Animator",
+        "license": "CC BY 4.0",
+        "current": true,
+        "artistBreed": false,
+        "nativeBreed": true,
+        "referenceMotion": false,
+        "geometryHash": "f3c9fc7b",
+        "conformation": "Compact strong short-backed horse",
+        "coat": "Seal bay with black points",
+        "bones": 87,
+        "bodyMesh": "AkhalBody",
+        "availableClips": [
+          "Akhal Walk",
+          "Akhal Trot",
+          "Akhal Canter",
+          "Akhal Canter Right",
+          "Akhal Gallop",
+          "Akhal Gallop Right",
+          "Akhal Stand",
+          "Akhal Jump"
+        ],
+        "supportedModes": [
+          "rest",
+          "stand",
+          "walk",
+          "trot",
+          "canter",
+          "gallop",
+          "jump"
+        ]
+      }
+    },
+    {
+      "key": "welsh",
+      "sha256": "f611577b42ec666538058563561698ecc25430db023df05fcc2a41353c695aaf",
+      "bytes": 17188,
+      "bones": 87,
+      "vertices": 78479,
+      "projectedBounds": {
+        "left": -0.5176999728732655,
+        "right": 0.6893046803191638,
+        "top": 0.7958126300741452,
+        "bottom": -0.8369369582113305
+      },
+      "asset": {
+        "file": "./models/akhal/akhal-proud.glb",
+        "sha256": "7",
+        "artist": "Animal Animator",
+        "license": "CC BY 4.0",
+        "current": true,
+        "artistBreed": false,
+        "nativeBreed": true,
+        "referenceMotion": false,
+        "geometryHash": "b4af07e",
+        "conformation": "Refined compact pony, deep ribs, strong coupling",
+        "coat": "Warm grey with dapples",
+        "bones": 87,
+        "bodyMesh": "AkhalBody",
+        "availableClips": [
+          "Akhal Walk",
+          "Akhal Trot",
+          "Akhal Canter",
+          "Akhal Canter Right",
+          "Akhal Gallop",
+          "Akhal Gallop Right",
+          "Akhal Stand",
+          "Akhal Jump"
+        ],
+        "supportedModes": [
+          "rest",
+          "stand",
+          "walk",
+          "trot",
+          "canter",
+          "gallop",
+          "jump"
+        ]
+      }
+    },
+    {
+      "key": "haflinger",
+      "sha256": "3e281aa62553b0aa205258b16c521f1c46b6bb6dad41dc333e99171e399c5ef9",
+      "bytes": 16696,
+      "bones": 87,
+      "vertices": 78479,
+      "projectedBounds": {
+        "left": -0.522759676864897,
+        "right": 0.6998335875993621,
+        "top": 0.80113943935887,
+        "bottom": -0.8370117597638641
+      },
+      "asset": {
+        "file": "./models/akhal/akhal-proud.glb",
+        "sha256": "7",
+        "artist": "Animal Animator",
+        "license": "CC BY 4.0",
+        "current": true,
+        "artistBreed": false,
+        "nativeBreed": true,
+        "referenceMotion": false,
+        "geometryHash": "67187680",
+        "conformation": "Small athletic muscular horse, harmonious rounded barrel",
+        "coat": "Copper chestnut with flaxen mane and blaze",
+        "bones": 87,
+        "bodyMesh": "AkhalBody",
+        "availableClips": [
+          "Akhal Walk",
+          "Akhal Trot",
+          "Akhal Canter",
+          "Akhal Canter Right",
+          "Akhal Gallop",
+          "Akhal Gallop Right",
+          "Akhal Stand",
+          "Akhal Jump"
+        ],
+        "supportedModes": [
+          "rest",
+          "stand",
+          "walk",
+          "trot",
+          "canter",
+          "gallop",
+          "jump"
+        ]
+      }
+    },
+    {
+      "key": "belgian",
+      "sha256": "8457798405352a8845f4ecf3587628c73b0fa47f0b46dd74a58b6dbebe4e5e74",
+      "bytes": 15478,
+      "bones": 87,
+      "vertices": 75758,
+      "projectedBounds": {
+        "left": -0.49526054857345814,
+        "right": 0.656583744158604,
+        "top": 0.7880939441071935,
+        "bottom": -0.8368036181419267
+      },
+      "asset": {
+        "file": "./models/akhal/akhal-proud.glb",
+        "sha256": "7",
+        "artist": "Animal Animator",
+        "license": "CC BY 4.0",
+        "current": true,
+        "artistBreed": false,
+        "nativeBreed": true,
+        "referenceMotion": false,
+        "geometryHash": "d498be80",
+        "conformation": "Deep powerful draft frame and broad muscular quarters",
+        "coat": "Golden chestnut with flaxen hair",
+        "bones": 87,
+        "bodyMesh": "AkhalBody",
+        "availableClips": [
+          "Akhal Walk",
+          "Akhal Trot",
+          "Akhal Canter",
+          "Akhal Canter Right",
+          "Akhal Gallop",
+          "Akhal Gallop Right",
+          "Akhal Stand",
+          "Akhal Jump"
+        ],
+        "supportedModes": [
+          "rest",
+          "stand",
+          "walk",
+          "trot",
+          "canter",
+          "gallop",
+          "jump"
+        ]
+      }
+    },
+    {
+      "key": "tennesseewalker",
+      "sha256": "1050a73cca8ceaaec262640a9fe84e68303d7f580fa038e21f1786494fb5d8aa",
+      "bytes": 14902,
+      "bones": 87,
+      "vertices": 70928,
+      "projectedBounds": {
+        "left": -0.48156974304258876,
+        "right": 0.6373711497558611,
+        "top": 0.8133948441091579,
+        "bottom": -0.837322961833386
+      },
+      "asset": {
+        "file": "./models/akhal/akhal-proud.glb",
+        "sha256": "7",
+        "artist": "Animal Animator",
+        "license": "CC BY 4.0",
+        "current": true,
+        "artistBreed": false,
+        "nativeBreed": true,
+        "referenceMotion": false,
+        "geometryHash": "a836a26f",
+        "conformation": "Compact strong short-backed horse",
+        "coat": "Chocolate with a flaxen mane",
         "bones": 87,
         "bodyMesh": "AkhalBody",
         "availableClips": [

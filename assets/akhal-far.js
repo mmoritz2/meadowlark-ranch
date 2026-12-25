@@ -10,7 +10,7 @@ export const FAR_BYTES=14*1024*1024;
 
 /** One small picture holds all coats (tools/akhal/far_coats.py), so a herd of many colours needs one picture and none of the large ones. */
 let sheet=null;const coats=new Map();
-const coatSheet=THREE=>sheet||(sheet=new THREE.TextureLoader().loadAsync(new URL('./models/akhal/far-coats.webp?v=1',import.meta.url).href).then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;return t;}).catch(e=>{sheet=null;throw e;}));
+const coatSheet=THREE=>sheet||(sheet=new THREE.TextureLoader().loadAsync(new URL('./models/akhal/far-coats.webp?v=2',import.meta.url).href).then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;return t;}).catch(e=>{sheet=null;throw e;}));
 function coatIn(all,name){
  if(coats.has(name))return coats.get(name);const i=FAR_COATS.names.indexOf(name),n=FAR_COATS.across;if(i<0)return null;
  // A copy is a window on the same picture: it must not be sent to the graphics chip once more.

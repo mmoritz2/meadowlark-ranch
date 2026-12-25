@@ -49,7 +49,9 @@ const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemar
 export const foalShapeOf=shape=>STURDY.has(shape)?'foal-sturdy':'foal';
 /** Which of these bodies a row of the catalogue stands on: its own breed, or the one it borrows. */
 export const breedShapeOf=(key,row)=>BREED_KINDS[key]?key:BREED_KINDS[row?.foundation]?row.foundation:null;
-const at=(name,ending)=>{const u=new URL(`./models/akhal/breeds/${name}.${ending}`,import.meta.url);u.searchParams.set('build',BREEDS_BUILD);return u.href;};
+/** Coats painted anew since: only these are fetched again by whoever has been here before. */
+const PAINTED=Object.fromEntries(['grey','percheron','connemara','iceland','rockymtn','welsh','haflinger','belgian','tennesseewalker','coat-liver','coat-champagne','coat-rosegrey','coat-pinto-grey','coat-flax'].map(k=>[k+'.webp','2']));
+const at=(name,ending)=>{const u=new URL(`./models/akhal/breeds/${name}.${ending}`,import.meta.url);u.searchParams.set('build',PAINTED[name+'.'+ending]||BREEDS_BUILD);return u.href;};
 export const breedCoatFile=name=>at(name,'webp');
 
 const files=new Map();
