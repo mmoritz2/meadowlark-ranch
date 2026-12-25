@@ -3,7 +3,7 @@
  * materials. Actor axes: +Z forward, +Y up. */
 import {OLD_HORSE as OLD} from './old-horse-kit.mjs?v=1';
 import {breedRows} from './breed-rows.mjs?v=1';
-import {AKHAL_BODY_ON} from './akhal-switch.js?v=breeds-20261224';
+import {AKHAL_BODY_ON} from './akhal-switch.js?v=iphone-1';
 import {fillOutTail,fillOutMane} from './horse-hair-volume.js';
 import {applyNativeHorseMaterials,finishNativeHorseSurfaces} from './native-horse-materials.js?v=horse-surface-1';
 import {NATIVE_BREED_PROFILES,nativeBreedProfile} from './native-breed-profiles.js?v=dragon-acting-1';
@@ -16,7 +16,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
   let manifest=null,revision='';
   const variantFiles=new Map(),coatFiles=new Map(),lookFiles=new Map(),extraRows=new Map(),lookCatalog=OLD.lookCatalog?.()||null,dragonCatalog=dragonHorseCatalog();let plainBodies=new Map(),looks=null;
   // The Friesians and the winged horses have a body of their own (akhal-switch.js).
-  let akhal=null;const akhalBody=AKHAL_BODY_ON?import('./akhal-proud.js?v=dapple-1').then(m=>akhal=m):null;
+  let akhal=null;const akhalBody=AKHAL_BODY_ON?import('./akhal-proud.js?v=iphone-1').then(m=>akhal=m):null;
   // The two catalogues are read once for the whole visit, so a lost request is repeated here.
   const patientFetch=async(url,options)=>{for(let attempt=1;;attempt++){try{const r=await fetch(url,options);if(r.ok||r.status<500||attempt>=4)return r;}catch(error){if(attempt>=4)throw error;}await new Promise(r=>setTimeout(r,attempt*700));}};
   const rosterCatalog=OLD.rosterCatalog?.(patientFetch)||null;
