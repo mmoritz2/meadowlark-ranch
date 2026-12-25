@@ -3,7 +3,7 @@
  *
  * Every breed is baked once, in small steps between two pictures; what colour a horse has is said by his own materials. */
 import {hangingPoint} from './akhal-hair.js?v=akhal-hair-3';
-import {FAR_COATS} from './akhal-far-coats.js?v=far-1';
+import {FAR_COATS} from './akhal-far-coats.js?v=dapple-1';
 /** Triangles of mane and tail that are left; the hairs lie in the file so that the first ones cover him best. */
 const HAIR=7200;
 export const FAR_BYTES=14*1024*1024;
