@@ -323,6 +323,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       triangles:uprightParts.reduce((n,p)=>n+(p.geo.index?.count||p.geo.attributes.position.count)/3,0)};
     variants.push(uprightSource);
     const sourceFor=t=>{
+      if(t.authoredLookout)return variants[4]; // the pine at Harrier Knowe
       if(t.authoredOrchard)return orchardSource;
       if(t.authoredWoodlandEdge)return t.upright?uprightSource:t.height>=9?matureLeafSource:variants[0];
       if(alpineSnowAt(t.x,t.z)>.35)return t.height>=6.2&&rnd(t.x,t.z,31)>.42?variants[4]:variants[1+Math.floor(rnd(t.x,t.z,17)*3)];
@@ -436,6 +437,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       }
     }
     for(const t of G.quartersPkg?.scanTrees||[])add({...t});
+    for(const t of G.vistas?.lookoutTrees||[])add({...t});
     state.replacedQuarterTrees=(G.quartersPkg?.scanTrees||[]).length;
     const snags=banks?.snag;
     if(snags){

@@ -53,5 +53,88 @@
         }
       }
     ]
+  },
+  {
+    "id": "rock_boulder_dry",
+    "page": "https://polyhaven.com/a/rock_boulder_dry",
+    "authors": {
+      "Dimitrios Savva": "Photography",
+      "Rico Cilliers": "Processing"
+    },
+    "license": "CC0-1.0",
+    "licenseURL": "https://polyhaven.com/license",
+    "scaleMetres": 1.8,
+    "retrieved": "2026-12-25",
+    "files": [
+      {
+        "role": "diff",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_boulder_dry/rock_boulder_dry_diff_1k.jpg",
+        "sourceMD5": "da794cd9be3db91e3160cf081109f322",
+        "sourceSHA256": "20f653a42fb24f42aa40641663070d578678da49af18cc1049dbdd4ed8679f3c",
+        "sourceBytes": 859211,
+        "output": {
+          "file": "limestone_diff.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 227092,
+          "sha256": "59e57194e6f55bc7f5c6b2653fddde6b22d8a6503e18690ac336bbb8060a95ee"
+        }
+      },
+      {
+        "role": "nor_gl",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_boulder_dry/rock_boulder_dry_nor_gl_1k.jpg",
+        "sourceMD5": "6f1c575ceed560ae253f65518cf748e2",
+        "sourceSHA256": "5915fea28a97357c78a04fb31c2516f1f7ed1b3a9cef4ae25aa93e4655e6c595",
+        "sourceBytes": 802497,
+        "output": {
+          "file": "limestone_nor.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 136298,
+          "sha256": "3cf71a4b4486e8d7aa9e776e9912950c20197a5c5ab1b92618fb270da00916be"
+        }
+      }
+    ]
+  },
+  {
+    "id": "rusty_metal_sheet",
+    "page": "https://polyhaven.com/a/rusty_metal_sheet",
+    "authors": {
+      "Amal Kumar": "All"
+    },
+    "license": "CC0-1.0",
+    "licenseURL": "https://polyhaven.com/license",
+    "scaleMetres": 2,
+    "retrieved": "2026-12-25",
+    "files": [
+      {
+        "role": "diff",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_diff_1k.jpg",
+        "sourceMD5": "ccbfebdd62b6d021d1b3f890ab0e5a6d",
+        "sourceSHA256": "ecfacdea466b43162b63867b419576b7d35d34ea37c96969cf05e5a07faeb705",
+        "sourceBytes": 793031,
+        "output": {
+          "file": "steel_diff.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 126722,
+          "sha256": "2362fc99dcf93c80fb8cf29b49242ca94e76b03cc8d8b1e7a8a7795ca6f30594"
+        }
+      },
+      {
+        "role": "nor_gl",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_nor_gl_1k.jpg",
+        "sourceMD5": "ace5dbc3f612ed8f46e70a0bef3c162e",
+        "sourceSHA256": "473e8ec4079a8be8c9bef59df8d95f61fd43f9961f4ec42421f21dee07713a5d",
+        "sourceBytes": 409291,
+        "output": {
+          "file": "steel_nor.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 5662,
+          "sha256": "5fe48a8b48b89241c2a816b33ade6383d195b60fc1ecc0db516a6fec2774a7fc"
+        }
+      }
+    ]
   }
 ]

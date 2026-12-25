@@ -1,9 +1,10 @@
+import {undoLandmarkDress} from './landmark-dress-source-guard.mjs';
 import {undoNorthRimSource} from './north-rim-source-guard.cjs';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {T,old,next,oldHeight,height,step,noRNG,sha} from './coyote-macroform-fixture.mjs';
 import {createCoyoteBootPlanning} from '../assets/coyote-boot-planning.mjs';
 import {COTTONWOOD_TRACKS} from '../assets/cottonwood-routes.mjs';import {COTTONWOOD_PUBLIC} from '../assets/cottonwood-layout.js';import {RUSH_ROUTE_OVERRIDES} from '../assets/features/ranch-rush-rules.mjs';
-const f=JSON.parse(fs.readFileSync(new URL('./fixtures/coyote-macro-8042555/vistas-site.json',import.meta.url))),before=fs.readFileSync(new URL('./fixtures/coyote-macro-8042555/world-vistas.js',import.meta.url),'utf8'),source=undoNorthRimSource(fs.readFileSync(new URL('../assets/features/world-vistas.js',import.meta.url),'utf8'),'assets/features/world-vistas.js');
+const f=JSON.parse(fs.readFileSync(new URL('./fixtures/coyote-macro-8042555/vistas-site.json',import.meta.url))),before=fs.readFileSync(new URL('./fixtures/coyote-macro-8042555/world-vistas.js',import.meta.url),'utf8'),source=undoNorthRimSource(undoLandmarkDress(fs.readFileSync(new URL('../assets/features/world-vistas.js',import.meta.url),'utf8')),'assets/features/world-vistas.js');
 const make=(m,h)=>{const colliders=[],art=m.createCanyonLandscape({THREE:T,scene:new T.Scene(),heightAt:h,terrainStep:step,material:new T.MeshStandardMaterial(),colliders});return{art,colliders};},oldArt=make(old,oldHeight),newArt=make(next,height);
 const {pathDist}=new Function('COTTONWOOD_TRACKS','COTTONWOOD_PUBLIC',f.snippets.paths+'return {pathDist};')(COTTONWOOD_TRACKS,COTTONWOOD_PUBLIC),{RANCHES,SLOTS}=new Function(f.snippets.ranches+'return {RANCHES,SLOTS};')(),RACE_ROUTES=new Function(f.snippets.routes+'return RACE_ROUTES;')(),GAUNTLET_SEASONS=new Function(f.snippets.gauntlets+'return GAUNTLET_SEASONS;')();
 Object.assign(RACE_ROUTES,{ll:[[-10,31],[22,26],[23,50],[2,58],[-22,46]],xc1:[[272,-60],[318,-46],[340,-84],[348,-130],[300,-160],[270,-128],[270,-92]],xc2:[[-60,-215],[-35,-250],[-60,-285],[-105,-290],[-140,-278],[-112,-245],[-90,-228]],...RUSH_ROUTE_OVERRIDES});

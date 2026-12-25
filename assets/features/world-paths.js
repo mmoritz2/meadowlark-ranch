@@ -244,7 +244,7 @@ export function install(G){
  }
  P.trackDist=trackDist;
  // Publish the sampler before mask redraw calls managedGrass through woodland skirts.
- scene.getObjectByName('Pasture terrain')?.material.userData.setPaths?.([...(W.groundPaths||[]),...TRACKS.map(t=>({pts:t.pts,width:t.w})),{pts:homeWay(),width:2.2}]);   // the last one leads out to Larkgate Valley
+ scene.getObjectByName('Pasture terrain')?.material.userData.setPaths?.([...(W.groundPaths||[]),...(G.vistas?.wornGround||[]),...TRACKS.map(t=>({pts:t.pts,width:t.w})),{pts:homeWay(),width:2.2}]);   // the last one leads out to Larkgate Valley
  // The older planting pass runs before roads are surveyed. Remove its soft
  // cover once the final paths exist; quality changes preserve these matrices.
  P.clearedPlantInstances=0;
@@ -553,7 +553,11 @@ export function install(G){
  // own, so everything planted after it stays exactly where it has always been.
  {const random=Math.random;let s=0x6c61726b;Math.random=()=>{s=(Math.imul(s,1664525)+1013904223)|0;return (s>>>0)/4294967296;};
   const sp={id:'larkgate',x:243.5,z:243.5,arms:[['LARKGATE VALLEY',262,247.6],['WILLOWMERE',310,300],['RIVER BRIDGE',0,120]]};
-  try{P.signs.push(buildSign(sp));SIGNS.push(sp);}catch(e){console.error('signpost larkgate',e);}finally{Math.random=random;}}
+  try{P.signs.push(buildSign(sp));SIGNS.push(sp);}catch(e){console.error('signpost larkgate',e);}
+  // The post on Larkspur Head: every arm points truly at what it names.
+  const h=G.vistas?.headPost,to=b=>[h.x+Math.sin(b)*4000,h.z+Math.cos(b)*4000];
+  if(h)try{const head={id:'larkspur',x:h.x,z:h.z,arms:[['KESTREL HORN',...to(h.horn)],['THE SISTERS',...to(h.sisters)],['AMBERSGATE',...to(h.ambersgate)],['MEADOWLARK RANCH',0,0],['COTTONWOOD',47,-50]]};P.signs.push(buildSign(head));SIGNS.push(head);}catch(e){console.error('signpost larkspur',e);}
+  Math.random=random;}
 
  /* ================= 5. field boundaries =================
     Open grass either side of a road is countryside; a hedge with a gate in it is farmland, and
