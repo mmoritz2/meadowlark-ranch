@@ -290,6 +290,24 @@ export function install(G){
   CH.holder.scale.setScalar(0.91);
   if(G.onFoot&&G.onFoot.pose)G.onFoot.pose(R,0,0,0,tt,look);
  }
+ /* The first drawing used to stop everything for half a second: programs were linked and her pictures handed to the
+    graphics card in one go. Now the programs are linked beside the game and the pictures follow one in a frame; until
+    then the stage is shown without her. three.js's own compileAsync trips over a material that is changed meanwhile. */
+ function warmStage(R){
+  const r=CH.renderer,w=CH.warm={R,done:false,until:performance.now()+2500,programs:[],maps:[]};
+  try{r.compile(CH.scene,CH.cam);w.programs=[...r.info.programs];}catch(e){w.done=true;return w;}
+  const maps=new Set();CH.scene.traverse(o=>{if(o.visible)for(const m of [o.material].flat())if(m)for(const v of [...Object.values(m),...Object.values(m.uniforms||{}).map(u=>u?.value)])if(v?.isTexture&&v.image&&!v.isRenderTargetTexture)maps.add(v);});w.maps=[...maps];
+  return w;
+ }
+ function stageWarm(R){
+  const w=CH.warm?.R===R?CH.warm:CH.warm?.done?{done:true}:warmStage(R);
+  if(w.done)return true;
+  if(performance.now()<w.until){
+   if(w.programs.some(p=>!p.isReady()))return false;
+   const next=w.maps.pop();if(next){try{CH.renderer.initTexture(next);}catch(e){}return false;}
+  }
+  return w.done=true;
+ }
  const portraitFocus=new THREE.Vector3();
  function frame(t){
   if(!CH.open||!CH.renderer)return;
@@ -314,7 +332,7 @@ export function install(G){
    }else{CH.cam.position.set(0,1.40+lift,1.35);CH.cam.lookAt(0,1.36+lift,0);}
   }
   else{CH.cam.position.set(0,1.00+lift*.5,4.1);CH.cam.lookAt(0,0.80+lift*.5,0);}
-  R?.rig?.updateHairMass?.();CH.renderer.render(CH.scene,CH.cam);
+  R?.rig?.updateHairMass?.();CH.holder.visible=stageWarm(R);CH.renderer.render(CH.scene,CH.cam);
  }
  /* Thumbnail jobs share the stage renderer sequentially. Only the visible body/category
     owns a job; a cancelled job finishes its awaited load/compile before its successor starts. */
@@ -573,7 +591,7 @@ export function install(G){
   // Hide the old stage immediately, but return its context only after that promise settles.
   retireThumbRenderer(CH.renderer,CH.disp||[]);
   try{const cv=$('chCanvas');if(cv)cv.remove();}catch(e){}
-  CH.renderer=null; CH.scene=null; CH.disp=[];
+  CH.renderer=null; CH.scene=null; CH.disp=[]; CH.warm=null;
  }
  function saveChar(){
   const d=CH.draft, name=String($('chName').value||'').trim().slice(0,14);

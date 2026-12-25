@@ -105,9 +105,10 @@ const FINAL=`
             *mix(vec3(1.0),vec3(.98,.80,.58),amber*.75)*mix(vec3(1.0),vec3(.60,.64,.56),marsh*.85);
           gDirt*=1.0-canopy*.20;
           if(gCold>.003){
-            // Trodden snow packs grey over dark earth instead of vanishing.
+            // Trodden snow packs a little greyer than the fresh snow beside it, most in the two walked lines. Its
+            // tint is neutral: a cyan white over brown earth would come out green.
             float gPack=smoothstep(.34,.72,gCold*.62+gSoilHigh*.22+stand*.26);
-            gDirt=mix(gDirt*vec3(.72,.80,.88),snowTex*vec3(.80,.86,.94),gPack*.86);
+            gDirt=mix(gDirt*vec3(.80,.80,.84),snowTex*mix(vec3(.905,.89,.93),vec3(.805,.79,.835),gRut*.8),gPack*.94);
           }
           // Rain stands in the ruts and hollows of bare ground.
           if(wetWeather>.004)gPool=wetWeather*gWant*(1.0-gCold)*(1.0-smoothstep(.04,.13,grade))*smoothstep(.45,.55,tNoise(p*.47+vec2(23.0,5.0))*.62+gFine*.16+gRut*.12+clamp(gHollow,0.0,1.0)*.20);
@@ -126,7 +127,7 @@ const FINAL=`
           vec3 gShore=mix(gSoil*vec3(.62,.63,.58),gStone*vec3(1.02,1.0,.95),gShingle);
           float gSoak=1.0-smoothstep(.05,1.0,gNear);
           gShore*=mix(vec3(1.0),vec3(.50,.52,.50),gSoak)*mix(vec3(1.0),vec3(.52,.62,.50),1.0-smoothstep(-2.6,-.1,gShoreD));
-          gShore=mix(gShore,snowTex*vec3(.80,.87,.95),gCold*(1.0-gSoak)*.8);
+          gShore=mix(gShore,snowTex*vec3(.87,.88,.92),gCold*(1.0-gSoak)*.8);
           surface=mix(surface,gShore,gBeach);
           gSlope=mix(gSlope,mix(gSoilSlope,gStoneSlope,gShingle),gBeach);
           gRough=mix(gRough,mix(.92,.42,gSoak),gBeach);gBare=max(gBare,gBeach);

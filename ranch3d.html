@@ -3165,12 +3165,13 @@ const tileTex=canvasTex(256,256,(c,w,h)=>{
   }
  }
 },2);
-const dustTex=canvasTex(64,64,(c,w,h)=>{
+const puffTex=rgb=>canvasTex(64,64,(c,w,h)=>{
  const g=c.createRadialGradient(32,32,2,32,32,30);
- g.addColorStop(0,'rgba(214,196,158,0.55)');
- g.addColorStop(1,'rgba(214,196,158,0)');
+ g.addColorStop(0,'rgba('+rgb+',0.55)');
+ g.addColorStop(1,'rgba('+rgb+',0)');
  c.fillStyle=g;c.fillRect(0,0,w,h);
 });
+const dustTex=puffTex('214,196,158'),snowPuffTex=puffTex('236,241,250');   // dust from dry ground, powder from snow
 
 const groundMaskRoutes=sampleGroundBasePaths(PATHS);
 const terrainSurface=createTerrainSurface({THREE,renderer,grass:groundTex,bump:bumpTexture,managedAt:managedGrass});
@@ -9222,8 +9223,8 @@ for(let i=0;i<26;i++){
 let dustIdx=0;
 const nativeJumpInput=createJumpBuffer(.18),hoofContacts=createHoofContacts();
 const rideFeedback={contacts:0,dust:0,surface:'grass',bufferedJump:0};
-function puffDust(x,y,z,{size=1,opacity=.8}={}){
- const d=dustPool[dustIdx++%dustPool.length];
+function puffDust(x,y,z,{size=1,opacity=.8,snow=false}={}){
+ const d=dustPool[dustIdx++%dustPool.length];d.sp.material.map=snow?snowPuffTex:dustTex;
  d.sp.position.set(x+(Math.random()-0.5)*0.5,y+0.15,z+(Math.random()-0.5)*0.5);
  d.sp.scale.setScalar((0.5+Math.random()*0.4)*size);
  d.opacity=opacity;
@@ -14490,16 +14491,16 @@ function tickWorld(stepSeconds){
   const active=!player.onFoot&&!player.flying&&!ridingIntent.locked;
   const hits=hoofContacts.update({phase,gait:mode,lead:motion?.lead||'left',profile:native?RIG.profile:null,grounded:native?!!motion?.grounded:player.y<=0,active,speed:sp,reverse:player.speed<0,dt,mountKey:String(myHorses[rideIdx]?.id)+'|'+RIG.modelKey});
   const water=G.onFoot?.waterAt?.(player.pos.x,player.pos.z);
-  const surface=ridingSurface({waterDepth:water?.depth||0,pathDistance:pathDist(player.pos.x,player.pos.z),arena:Math.abs(player.pos.x)<24&&player.pos.z>-22&&player.pos.z<22,bridge:Math.abs(player.pos.x)<2.3&&player.pos.z>BR_A&&player.pos.z<BR_B});
+  const surface=ridingSurface({waterDepth:water?.depth||0,pathDistance:pathDist(player.pos.x,player.pos.z),arena:Math.abs(player.pos.x)<24&&player.pos.z>-22&&player.pos.z<22,bridge:Math.abs(player.pos.x)<2.3&&player.pos.z>BR_A&&player.pos.z<BR_B,snow:!!G.hoofPrints?.white(player.pos.x,player.pos.z)}),snow=surface==='snow';
   rideFeedback.surface=surface;
   for(const hit of hits.contacts){
    rideFeedback.contacts++;player.alt=!player.alt;sHoof(player.alt,surface,hit.feet.length>1?1.15:.82,hit.at*Math.min(dt,.04));
-   if(surface==='soil'&&sp>2){
+   if(surface==='soil'&&sp>2||snow&&sp>4){
     const foot=hit.feet[0],side=foot.endsWith('L')?-.24:.24,fore=foot.startsWith('F')?.72:-.72;
-    puffDust(player.pos.x+Math.cos(player.heading)*side+dx*fore,gy+.025,player.pos.z-Math.sin(player.heading)*side+dz*fore,{size:Math.min(.85,.35+sp*.012),opacity:.45});rideFeedback.dust++;
+    puffDust(player.pos.x+Math.cos(player.heading)*side+dx*fore,gy+.025,player.pos.z-Math.sin(player.heading)*side+dz*fore,{size:Math.min(.85,.35+sp*.012),opacity:snow?.7:.45,snow});rideFeedback.dust++;
    }
   }
-  if(hits.landed){sHoof(false,surface,1.3);if(surface==='soil'){puffDust(player.pos.x,gy,player.pos.z,{size:.85,opacity:.55});rideFeedback.dust++;}}
+  if(hits.landed){sHoof(false,surface,1.3);if(surface==='soil'||snow){puffDust(player.pos.x,gy,player.pos.z,{size:.85,opacity:snow?.8:.55,snow});rideFeedback.dust++;}}
  }
  $('gaitEl').textContent=player.flying?'🪽':player.y>0?'🌟':sp>7?'💨':sp>2?'🏇':sp>0.2?'🚶':'🧍';
  for(const d of dustPool){

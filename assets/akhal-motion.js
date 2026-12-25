@@ -6,6 +6,7 @@
  * that a clip is looked up here when it is played: each gait is mixed from a slow and a fast stride by the speed he really
  * goes, so that the hooves stand still on the ground; walking and turning on the spot flow into each other; and his eyes
  * blink and his ears play whatever he does. Metres, +Z forward, +Y up, left = +X. */
+import {tellTouch} from './hoof-touch.mjs?v=snow-light-1';
 export const AKHAL_MOVES='./models/akhal/motion.bin',AKHAL_MOVES_BUILD='4';
 let moves=null,coming=null;
 export function readAkhalMoves(bytes){
@@ -193,6 +194,7 @@ export function createAkhalMotion({THREE,bones,root=null,random=Math.random,sole
    let up=Math.max(0,-leg.y-Math.max(0,raise)),touching=0;slip.set(0,0,0);
    leg.list.forEach((p,i)=>{const o=leg.soles[i];point.fromArray(p).applyMatrix4(leg.hoof.matrixWorld).applyMatrix4(frame);const y=point.y+liftM+up;point.applyMatrix4(here);const on=y<TOUCH;if(on&&o.w>0){slip.x+=point.x-o.x;slip.z+=point.z-o.z;touching++;}o.set(point.x,y,point.z,on?1:0);});
    if(touching)slip.multiplyScalar(1/touching);const speed=dt>0?slip.length()/dt:0,swings=!free&&touching>0&&speed>Math.max(.5,s.v*.3);
+   tellTouch(leg,here,root,s.v,free,swings);
    if(free||speed>40){leg.stepping=0;leg.off.multiplyScalar(calm);}
    else if(leg.stepping>0){leg.stepping=Math.min(1,leg.stepping+dt/.42);const t=leg.stepping;leg.off.copy(leg.from).multiplyScalar(1-soft(.1,.9,t));up+=Math.sin(Math.PI*t)*Math.min(.05,leg.from.length()*.45);if(t>=1||!still)leg.stepping=0;}
    else if(touching&&!swings){leg.off.sub(slip);const l=leg.off.length();if(l>REACH)leg.off.multiplyScalar(REACH/l);if(still&&!busy&&l>.012&&(!worst||l>worst.off.length()))worst=leg;}

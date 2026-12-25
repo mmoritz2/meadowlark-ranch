@@ -68,25 +68,26 @@ export function createHoofContacts(){
  };
 }
 
-export function ridingSurface({waterDepth=0,pathDistance=Infinity,arena=false,bridge=false}={}){
+export function ridingSurface({waterDepth=0,pathDistance=Infinity,arena=false,bridge=false,snow=false}={}){
  if(bridge)return 'wood';
  if(waterDepth>.03)return 'water';
+ if(snow)return 'snow';
  return arena||pathDistance<3?'soil':'grass';
 }
 
-/* A short filtered impact, with a softer body on turf and a clearer clop on
-   timber. Uses the game's existing audio context, mute switch and volume. */
+/* A short filtered impact, with a softer body on turf, a dull crunch in snow and a
+   clearer clop on timber. Uses the game's existing audio context, mute switch and volume. */
 const noiseBuffers=new WeakMap();
 export function playHoofImpact(context,{surface='soil',strength=1,volume=1,alternate=false,delay=0}={}){
  if(!context||!(volume>0))return;
- const t=context.currentTime+Math.max(0,delay),water=surface==='water',wood=surface==='wood',grass=surface==='grass';
+ const t=context.currentTime+Math.max(0,delay),water=surface==='water',wood=surface==='wood',snow=surface==='snow',grass=surface==='grass'||snow;
  let noise=noiseBuffers.get(context);
  if(!noise){noise=context.createBuffer(1,Math.ceil(context.sampleRate*.12),context.sampleRate);const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;noiseBuffers.set(context,noise);}
  const amount=Math.max(.35,Math.min(1.4,strength))*volume,source=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();
- source.buffer=noise;filter.type='lowpass';filter.frequency.value=water?1700:wood?2800:grass?650:1300;filter.Q.value=.5;
- gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime((water?.06:grass?.025:.055)*amount,t+.003);gain.gain.exponentialRampToValueAtTime(.0001,t+(water?.1:.055));
+ source.buffer=noise;filter.type='lowpass';filter.frequency.value=water?1700:wood?2800:snow?2300:grass?650:1300;filter.Q.value=.5;
+ gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime((water?.06:snow?.034:grass?.025:.055)*amount,t+(snow?.016:.003));gain.gain.exponentialRampToValueAtTime(.0001,t+(water?.1:snow?.115:.055));
  source.connect(filter);filter.connect(gain);gain.connect(context.destination);source.start(t);source.stop(t+.12);
  const osc=context.createOscillator(),body=context.createGain(),pitch=(wood?185:grass?78:105)*(alternate?1.12:.94);
  osc.type='sine';osc.frequency.setValueAtTime(pitch,t);osc.frequency.exponentialRampToValueAtTime(pitch*.48,t+.065);
- body.gain.setValueAtTime((water?.016:.075)*amount,t);body.gain.exponentialRampToValueAtTime(.0001,t+.075);osc.connect(body);body.connect(context.destination);osc.start(t);osc.stop(t+.085);
+ body.gain.setValueAtTime((water?.016:snow?.045:.075)*amount,t);body.gain.exponentialRampToValueAtTime(.0001,t+.075);osc.connect(body);body.connect(context.destination);osc.start(t);osc.stop(t+.085);
 }
