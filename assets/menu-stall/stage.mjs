@@ -26,8 +26,8 @@ export async function createStage(canvas,env){
  /* the graphics card draws the ranch as well: it gets one piece of work from here at a time, and the next when that is done */
  async function drained(){const gl=renderer.getContext(),f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();for(const t=performance.now();f&&performance.now()-t<1500&&gl.getSyncParameter(f,gl.SYNC_STATUS)!==gl.SIGNALED;)await new Promise(r=>setTimeout(r,8));gl.deleteSync(f);await pause();}
  /* a big picture goes up in strips, one a frame, unless somebody waits for the stall (then in one piece, which is sooner done) */
- const strips=G.picturesAhead?.state.strips?createPictureStrips({renderer}):null,big=t=>typeof ImageBitmap!=='undefined'&&t.image instanceof ImageBitmap&&t.version>0&&plainPicture(t)&&t.image.width*t.image.height>=512*1024;
- async function send(t){try{if(strips&&!env.hurry?.()&&big(t))await strips.fill(t,t.image,()=>!env.hurry?.()&&t.image.width>0);renderer.initTexture(t);if(t.userData.unpacked){t.userData.unpacked=false;t.image.close();}}catch(e){}await drained();}
+ const early=env.early||(async f=>f()),strips=G.picturesAhead?.state.strips?createPictureStrips({renderer}):null,big=t=>typeof ImageBitmap!=='undefined'&&t.image instanceof ImageBitmap&&t.version>0&&plainPicture(t)&&t.image.width*t.image.height>=512*1024;
+ async function send(t){try{if(strips&&!env.hurry?.()&&big(t))await strips.fill(t,t.image,()=>!env.hurry?.()&&t.image.width>0);await early(()=>renderer.initTexture(t));if(t.userData.unpacked){t.userData.unpacked=false;t.image.close();}}catch(e){}await drained();}
  const steps=async w=>{let q;while(!(q=w.next()).done)await pause();return q.value;};
  const {own,row,end}=await steps(barnSteps(M));scene.add(own,row,end);row.visible=end.visible=false;
  const view=buildView(tex);scene.add(view);await pause();
@@ -254,7 +254,7 @@ export async function createStage(canvas,env){
    if(o.castShadow&&o.isMesh)await ready(()=>{o.visible=true;o.material=o.customDepthMaterial||(Array.isArray(own)?own.map(coat):coat(own));try{return compiled(o);}finally{o.material=own;o.visible=v;}});}
   for(const o of post.pieces())await ready(()=>compiled(o,post.cam,post.room));
   /* each finished program is asked once, alone: at its first drawing the answer would hold a frame */
-  for(const p of [...renderer.info.programs])if(p.program&&p.isReady()){p.getUniforms();await drained();}
+  for(const p of [...renderer.info.programs])if(p.program&&p.isReady()){await early(()=>p.getUniforms());await pause();}
   const made=new Set(renderer.info.programs);
   const texs=new Set();scene.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))for(const q in m){const t=m[q];if(t&&t.isTexture&&!t.isRenderTargetTexture&&t.image)texs.add(t);}});for(const t of texs)if(!renderer.properties.get(t).__webglTexture)await send(t);
   const run=S.running;if(run)return;const w=160,h=90;renderer.setSize(w,h,false);post.resize(w,h);camera.aspect=16/9;S.view='stall';settle(HOME());arrange();

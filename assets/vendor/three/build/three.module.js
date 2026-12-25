@@ -32910,7 +32910,10 @@ class SkinnedMesh extends Mesh {
 
 		_basePosition.copy( vector ).applyMatrix4( this.bindMatrix );
 
-		vector.set( 0, 0, 0 );
+		// Meadowlark: the point goes through the two matrices of each joint one after the other. Multiplying the matrices
+		// for every point first cost four times as much, and a horse that comes near has tens of thousands of points.
+		const x = _basePosition.x, y = _basePosition.y, z = _basePosition.z;
+		let sx = 0, sy = 0, sz = 0;
 
 		for ( let i = 0; i < 4; i ++ ) {
 
@@ -32919,14 +32922,21 @@ class SkinnedMesh extends Mesh {
 			if ( weight !== 0 ) {
 
 				const boneIndex = _skinIndex.getComponent( i );
+				const a = skeleton.boneInverses[ boneIndex ].elements, b = skeleton.bones[ boneIndex ].matrixWorld.elements;
 
-				_matrix4.multiplyMatrices( skeleton.bones[ boneIndex ].matrixWorld, skeleton.boneInverses[ boneIndex ] );
+				const u = a[ 0 ] * x + a[ 4 ] * y + a[ 8 ] * z + a[ 12 ];
+				const v = a[ 1 ] * x + a[ 5 ] * y + a[ 9 ] * z + a[ 13 ];
+				const w = a[ 2 ] * x + a[ 6 ] * y + a[ 10 ] * z + a[ 14 ];
 
-				vector.addScaledVector( _vector3.copy( _basePosition ).applyMatrix4( _matrix4 ), weight );
+				sx += weight * ( b[ 0 ] * u + b[ 4 ] * v + b[ 8 ] * w + b[ 12 ] );
+				sy += weight * ( b[ 1 ] * u + b[ 5 ] * v + b[ 9 ] * w + b[ 13 ] );
+				sz += weight * ( b[ 2 ] * u + b[ 6 ] * v + b[ 10 ] * w + b[ 14 ] );
 
 			}
 
 		}
+
+		vector.set( sx, sy, sz );
 
 		return vector.applyMatrix4( this.bindMatrixInverse );
 

@@ -128,6 +128,9 @@ export function install(G){
   if(now-seat.at>=200){const k=(now-seat.at)/1000,far=Math.hypot(p.x-seat.x,p.y-seat.y,p.z-seat.z)/k,turn=(Math.abs(q.x-seat.a)+Math.abs(q.y-seat.b))/k;Object.assign(seat,{x:p.x,y:p.y,z:p.z,a:q.x,b:q.y,at:now});if(far>.25||turn>.06)seat.still=0;else seat.still||=now;}
   return seat.still>0&&now-seat.still>=600;};
  const moment=async()=>{while(!st.on&&!document.hidden&&!settled())await wait(200);await idle();};
+ /* what waits for an answer of the graphics card is asked at the start of a step of the ranch: then the card has done the last picture and not yet got the next */
+ const asks=[];G.on?.('tick',()=>{asks.shift()?.();});
+ const early=ask=>new Promise((r,no)=>{const go=()=>{try{ask();r();}catch(e){no(e);}};if(st.on||document.hidden||!G.on)go();else{asks.push(go);setTimeout(()=>{const i=asks.indexOf(go);if(i>=0){asks.splice(i,1);go();}},400);}});
  const idle=()=>new Promise(r=>st.on||document.hidden?setTimeout(r,0):'requestIdleCallback'in window?requestIdleCallback(()=>r(),{timeout:70}):setTimeout(r,30));
  let until=0;const spare=async()=>{if(performance.now()<until)return;await moment();until=performance.now()+(st.on?10:5);};
  function fail(e,why){broken=why||String(e&&e.message||e);console.warn('stall picture: '+broken+', the still one stays');try{stage?.dispose?.();}catch(x){}stage=null;alive(false);}
@@ -136,7 +139,7 @@ export function install(G){
   if(stage)return Promise.resolve(stage);if(making)return making;if(stillOnly())return Promise.resolve(null);
   const t0=performance.now(),times={};
   return making=(async()=>{const mod=await import('../menu-stall/stage.mjs?v=no-hitch-1');times.load=performance.now()-t0;
-   const s=await mod.createStage(canvas,{G,calm,soft:G.gfx?.get?.()!=='high'||matchMedia('(pointer:coarse)').matches,pause:spare,hurry:()=>st.on||document.hidden,tag,
+   const s=await mod.createStage(canvas,{G,calm,soft:G.gfx?.get?.()!=='high'||matchMedia('(pointer:coarse)').matches,pause:spare,hurry:()=>st.on||document.hidden,early,tag,
     hover(id){hoverWord(id);},pick(id){thing(id);},step(d){walk(st.sel+d);},tooSlow(){tooSlow();},lost(){fail(null,'the graphics chip gave up');}});
    times.built=performance.now()-t0;performance.mark('stall built');await spare();const h=ridden();if(h)await s.setRidden(live(h));times.horse=performance.now()-t0;performance.mark('stall horse');await spare();
    await s.setPet(G.pets?.active?.()||null).catch(()=>{});await s.warmUp();times.ready=performance.now()-t0;performance.mark('stall ready');s.times=times;stage=s;return s;

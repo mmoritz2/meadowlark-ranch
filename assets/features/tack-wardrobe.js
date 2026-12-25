@@ -294,7 +294,7 @@ export function install(G){
     graphics card in one go. Now the programs are linked beside the game and the pictures follow one in a frame; until
     then the stage is shown without her. three.js's own compileAsync trips over a material that is changed meanwhile. */
  function warmStage(R){
-  const r=CH.renderer,w=CH.warm={R,done:false,until:performance.now()+2500,programs:[],maps:[]};
+  const r=CH.renderer,w=CH.warm={R,done:false,until:performance.now()+2500,programs:[],maps:[],asked:0};
   try{r.compile(CH.scene,CH.cam);w.programs=[...r.info.programs];}catch(e){w.done=true;return w;}
   const maps=new Set();CH.scene.traverse(o=>{if(o.visible)for(const m of [o.material].flat())if(m)for(const v of [...Object.values(m),...Object.values(m.uniforms||{}).map(u=>u?.value)])if(v?.isTexture&&v.image&&!v.isRenderTargetTexture)maps.add(v);});w.maps=[...maps];
   return w;
@@ -304,6 +304,8 @@ export function install(G){
   if(w.done)return true;
   if(performance.now()<w.until){
    if(w.programs.some(p=>!p.isReady()))return false;
+   // Each program is asked once before the first drawing needs all the answers in one frame.
+   for(const end=performance.now()+8;w.asked<w.programs.length;){const p=w.programs[w.asked++];if(p.program)p.getUniforms();if(performance.now()>=end)return false;}
    const next=w.maps.pop();if(next){try{CH.renderer.initTexture(next);}catch(e){}return false;}
   }
   return w.done=true;
