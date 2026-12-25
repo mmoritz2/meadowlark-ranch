@@ -69,3 +69,12 @@ test('a coat asked for in the ride goes up in strips before the horse puts it on
  let closed=0;worker.onmessage({data:{id:worker.asked.at(-1).id,picture:{close(){closed++;}}}});await null;assert.equal(on,false,'not before the last strip');assert.equal(fills.length,1);assert.equal(fills[0].still(),true);
  fills[0].kept(true);await new Promise(r=>setImmediate(r));assert.equal(on,true);assert.equal(closed,1);assert.equal(a.takes(t),false);assert.ok(props);
 });
+test('Safari: where only solid pixels come back exactly, only files without any clearness go this way',async()=>{
+ const {solidFile}=await import('../assets/pictures-ahead.mjs'),webp=(kind,at=0,bits=0)=>{const b=new Uint8Array(32);b.set([...'RIFF'].map(c=>c.charCodeAt(0)),0);b.set([...('WEBP'+kind)].map(c=>c.charCodeAt(0)),8);if(at)b[at]=bits;return b;};
+ assert.deepEqual([solidFile(webp('VP8 ')),solidFile(webp('VP8X')),solidFile(webp('VP8X',20,0x10)),solidFile(webp('VP8L')),solidFile(webp('VP8L',24,0x10)),solidFile(new Uint8Array([0xFF,0xD8,0xFF])),solidFile(new Uint8Array(32)),solidFile(new Uint8Array(3))],[true,true,false,true,false,true,false,false]);
+ const s=setup({bytes:[0,0,255,255,13,13,16,77,199,99,49,128,0,255,85,3]});s.answer(s.asked[0]);assert.deepEqual([s.a.state.trusted,s.a.state.solidOnly,s.a.state.on],[true,true,true]);
+ const files={'https://x/coat.webp':webp('VP8 '),'https://x/leaf.webp':webp('VP8X',20,0x10)},worker={asked:[],postMessage:m=>worker.asked.push(m),terminate(){}};
+ const a=createPicturesAhead({renderer:s.renderer,worker,now:()=>0,file:url=>({then(ok){ok(files[url]?new Blob([files[url]]):url);}})});worker.onmessage({data:{id:worker.asked[0].id,picture:{close(){}}}});
+ const coat=s.texture('https://x/coat.webp'),leaf=s.texture('https://x/leaf.webp');a.add([s.wear(coat,leaf)]);a.update(true);await new Promise(r=>setTimeout(r,20));
+ assert.equal(worker.asked.length,2,'the leaf stays with its first drawing');assert.deepEqual([a.takes(coat),a.takes(leaf),a.state.clear,a.state.failed],[true,false,1,0]);
+});
