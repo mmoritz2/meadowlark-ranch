@@ -1,5 +1,6 @@
 /* Real production loader, source clips and native hair controls. No browser,
  * WebGL, network, generated model writes or saved game. */
+import './old-horse.mjs'; // measures the horse body of before 24 December 2026
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';

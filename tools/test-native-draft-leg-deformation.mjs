@@ -1,5 +1,6 @@
 /* Actual native Trot skin regression. No browser, synthetic joint poses or
  * edited source weights: compare each shaped leg with the same original pose. */
+import './old-horse.mjs'; // measures the horse body of before 24 December 2026
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';

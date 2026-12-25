@@ -1,5 +1,6 @@
 // Geometry-only regression: real GLTFLoader names/skin, no browser or WebGL.
 // Texture references are omitted while parsing fixtures; this does not test art.
+import './old-horse.mjs'; // measures the horse body of before 24 December 2026
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';

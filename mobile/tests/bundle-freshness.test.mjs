@@ -152,8 +152,8 @@ test('approved horse hashes and native development gates cannot be relaxed by fr
 });
 test('staging retains the exact native-only save API injection and captures compiler inputs before building',async()=>{
  const stage=await readFile(new URL('../scripts/stage.mjs',import.meta.url),'utf8');
- assert(stage.includes("const saveConfirmation='save:{KEY:SAVE_KEY,fresh:freshSave,sync:syncSave,ensure(fn)';"));
- assert(stage.includes("html=html.replace(saveConfirmation,'save:{KEY:SAVE_KEY,fresh:freshSave,sync:syncSave,awaitConfirmedFresh:()=>window.MeadowlarkNative.confirmedSave(SAVE_KEY),ensure(fn)');"));
+ assert(stage.includes("const saveConfirmation='sync:syncSave,ensure(fn)';"));
+ assert(stage.includes("html=html.replace(saveConfirmation,'sync:syncSave,awaitConfirmedFresh:()=>window.MeadowlarkNative.confirmedSave(SAVE_KEY),ensure(fn)');"));
  assert(stage.indexOf('const buildInputs=await captureBuildInputs(root)')<stage.indexOf('for(const directory of spec.roots)'));
  assert(stage.indexOf('const buildInputs=await captureBuildInputs(root)')<stage.indexOf('const nativeBuild=await build('));
  assert(stage.includes('await assertBuildInputsUnchanged(root,buildInputs)'));assert(stage.includes('nativeBuild.metafile.inputs'));assert(stage.includes('releaseReady:false'));

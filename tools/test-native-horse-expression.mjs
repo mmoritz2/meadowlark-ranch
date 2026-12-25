@@ -1,3 +1,4 @@
+import './old-horse.mjs'; // measures the horse body of before 24 December 2026
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from '../assets/vendor/three/build/three.module.js';

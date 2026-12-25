@@ -24,7 +24,8 @@ const server=http.createServer((req,res)=>{const rel=decodeURIComponent(new URL(
   // Existing online player profiles must not reconnect in the native edition.
   await page.evaluate(()=>{const p=MeadowlarkNative,s=JSON.parse(p.storage.getItem('starRanchFable_v1'));s.playerName='Native Offline Test';s.coins=731;p.storage.setItem('starRanchFable_v1',JSON.stringify(s));});
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__features&&JSON.parse(render_game_to_text()).graphics?.horseReady,null,{timeout:120000});
-  await page.waitForTimeout(3500);
+  // Behind the loading picture the start still draws its last far-away pictures; a pause is measured once the ranch is open.
+  await page.waitForFunction(()=>!document.getElementById('load'),null,{timeout:120000});await page.waitForTimeout(4000);
   const after=await page.evaluate(()=>({social:__features.net.SOCIAL,save:JSON.parse(MeadowlarkNative.storage.getItem('starRanchFable_v1')),sockets:window.__socketAttempts,featureErrors:__features.errors,quality:__features.gfx.get()}));
   assert.equal(after.social,false);assert.equal(after.save.coins,731);assert.equal(after.sockets.length,0);assert.equal(after.featureErrors.length,0);
   assert.equal(after.quality,'low');

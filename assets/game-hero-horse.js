@@ -1,5 +1,5 @@
+import {OLD_HORSE as OLD} from './old-horse-kit.mjs?v=1';
 import {dueForDetail} from './render-detail.mjs?v=render-detail-1';
-import {createNativeRidingGroom} from './native-riding-groom.mjs?v=horse-surface-1';
 import {createArtistMotion,ARTIST_GAITS} from './artist-horse-motion.js?v=gaits-2';
 import {finishHeroCoat} from './hero-horse-coat.js?v=hero-ranch-1';
 import {createHeroHorseGroom} from './hero-horse-groom.js?v=hero-ranch-1';
@@ -18,8 +18,6 @@ export function finishNativeHorseGrooms(){
     pendingNativeFeatherGrooms.delete(feathers);feathers.update(frame.dt,frame.state);}
 }
 import {captureNativeActionSeat} from './native-action-runtime.mjs?v=horse-actions-20261009';
-import {createNativeDraftFeathers} from './native-draft-feathers.js?v=horse-surface-1-one-fit-1';
-import {createNativeFlowingGroom} from './native-flowing-groom.js?v=horse-realism-20261020a-native-riding-locks-1';
 
 // Adapts the approved raw-space hero to the ranch's +Z-forward mount space.
 // Existing horse models continue using their own renderer and animation path.
@@ -141,11 +139,11 @@ export function gameHeroSeat(rig,mount){
 export function nativeGroomFacade({THREE,scene,skin,mount,profile,deferUpdate=false}={}){
   let root=scene||skin;if(!scene)while(root?.parent&&root.parent!==mount)root=root.parent;
   const meshes=[];root?.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.dragonBald&&(o.userData.nativeFjordCrest||o.userData.nativeEquestrianGroom||profile?.hairVertexCount&&o.geometry.attributes.position.count===profile.hairVertexCount))meshes.push(o);});
-  const riding=profile?.nativeLook?null:createNativeRidingGroom({THREE,scene:root,skin,profile});
+  const riding=profile?.nativeLook?null:OLD.ridingGroom?.({THREE,scene:root,skin,profile});
   if(riding&&!meshes.includes(riding.mesh))meshes.push(riding.mesh);
-  const flowing=profile?.dragonLook?null:createNativeFlowingGroom({THREE,scene:root,skin,profile,skipAirborneGroundChecks:true});
+  const flowing=profile?.dragonLook?null:OLD.flowingGroom?.({THREE,scene:root,skin,profile,skipAirborneGroundChecks:true});
   for(const mesh of flowing?.meshes||[])if(!meshes.includes(mesh))meshes.push(mesh);
-  const feathers=createNativeDraftFeathers({THREE,scene:root,skin,profile});if(feathers)meshes.push(...feathers.meshes);
+  const feathers=OLD.draftFeathers?.({THREE,scene:root,skin,profile});if(feathers)meshes.push(...feathers.meshes);
   const secondary=flowing||feathers?{disposed:false,update(dt,state){root.updateWorldMatrix(true,false);root.updateMatrixWorld(true);flowing?.update(dt,state,{finalizedPose:true,easyNormals:true});feathers?.update(dt,state);},reset(){flowing?.reset();feathers?.reset();},dispose(){if(this.disposed)return;this.disposed=true;flowing?.dispose();riding?.dispose();feathers?.dispose();}}:null;
   const group={get visible(){return meshes.some(m=>m.visible);},set visible(v){for(const mesh of meshes)mesh.visible=v;}};
   return {mane:group,tail:group,meshes,feathers,flowing,setColors(options){feathers?.setColors(options);},

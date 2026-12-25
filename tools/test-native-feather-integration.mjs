@@ -1,6 +1,7 @@
 /* Production facade/queue orchestration with actual THREE transforms and spy
  * motion/feather boundaries. No browser, network, saved game or source mutation.
  * The helper's physical deformation is covered separately by feather geometry QA. */
+import './old-horse.mjs'; // measures the horse body of before 24 December 2026
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
@@ -23,7 +24,7 @@ const production=[
 ].join('\n');
 const events=[],created=[],createdFlowing=[],motionOptions=[];
 let finishSource=()=>{};
-const make=new Function('dueForDetail','createNativeRidingGroom','createNativeDraftFeathers','createNativeFlowingGroom','finishNativeSourceGrooms','createNativeHorseMotion','captureNativeActionSeat','tickNativeHorse',production+'\nreturn {nativeGroomFacade,initGameHero,tickGameHero,disposeMountedRig,finishNativeHorseGrooms};');
+const make=new Function('dueForDetail','ridingGroom','draftFeathers','flowingGroom','finishNativeSourceGrooms','createNativeHorseMotion','captureNativeActionSeat','tickNativeHorse','const OLD={ridingGroom,draftFeathers,flowingGroom};'+production+'\nreturn {nativeGroomFacade,initGameHero,tickGameHero,disposeMountedRig,finishNativeHorseGrooms};');
 const api=make(dueForDetail,
  ()=>null, // This queue spy keeps the separate riding geometry boundary inert.
  ({scene,profile})=>{

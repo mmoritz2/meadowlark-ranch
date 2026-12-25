@@ -1,6 +1,6 @@
 // Pure storage core. The native backend stores alternating verified snapshots.
 // Checksums detect damaged writes; they are not authentication or encryption.
-export const SAVE_KEYS=Object.freeze(['starRanchFable_v1','starRanchFable_before_v1','starRanchFable_photos_v1','mlrVRCtrl','mlrHinted','mlrHudGoalExpanded','mk_sjy','mk_sev']);
+export const SAVE_KEYS=Object.freeze(['starRanchFable_v1','starRanchFable_before_v1','starRanchFable_photos_v1','mlrVRCtrl','mlrHinted','mlrHudGoalExpanded','mk_sjy','mk_sev','meadowlarkStartTook']);
 const allowed=new Set(SAVE_KEYS);
 function checksum(text){let h=2166136261;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);return (h>>>0).toString(16);}
 export function encodeSnapshot(revision,values){const body=JSON.stringify({format:1,revision,values});return JSON.stringify({body,checksum:checksum(body)});}

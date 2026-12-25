@@ -1,4 +1,5 @@
 /* Real GLTFLoader + packed draft shapes. No browser, network or saved game. */
+import './old-horse.mjs'; // measures the horse body of before 24 December 2026
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,7 +30,7 @@ const vector=new THREE.Vector3(),peerVector=new THREE.Vector3();
 function world(mesh,i,out){mesh.getVertexPosition(i,out);return mesh.localToWorld(out);}
 const fingerprint=rig=>hash(Buffer.concat(meshes(rig.scene).flatMap(m=>Object.values(m.geometry.attributes).map(a=>Buffer.from(a.array.buffer,a.array.byteOffset,a.array.byteLength)))));
 const hero=fs.readFileSync('assets/game-hero-horse.js','utf8'),start=hero.indexOf('export function nativeGroomFacade('),end=hero.indexOf('// The approved groom',start);assert(start>=0&&end>start);
-const facadeFactory=new Function('createNativeRidingGroom','createNativeDraftFeathers','createNativeFlowingGroom',hero.slice(start,end).replace('export function','function')+';return nativeGroomFacade;')(()=>null,()=>null,()=>null);
+const facadeFactory=new Function('OLD',hero.slice(start,end).replace('export function','function')+';return nativeGroomFacade;')({ridingGroom:()=>null,draftFeathers:()=>null,flowingGroom:()=>null});
 try{
  await library.manifestReady;
  library.register(NEW_BREEDS.find(row=>row[0]==='rimewalker'));

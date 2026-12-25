@@ -1,5 +1,6 @@
 /* Actual Fjord deformation and native controller/groom regression, no WebGL.
  * Run from the repository: node tools/test-native-fjord-groom-motion.mjs */
+import './old-horse.mjs'; // measures the horse body of before 24 December 2026
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -48,7 +49,7 @@ function clipsFrom(file){
 // comparator. Source mixer, authored hoof flex and action paths remain real.
 const motionURL=pathToFileURL(process.cwd()+'/assets/native-horse-motion.js');
 let plainSource=fs.readFileSync(motionURL,'utf8'),replacements=0;
-plainSource=plainSource.replace(/import \{createNativeGroomLayer\} from '[^']+';/,()=>{replacements++;return 'const createNativeGroomLayer=()=>null;';});
+plainSource=plainSource.replace(/import \{OLD_HORSE as OLD\} from ('[^']+');/,(_,from)=>{replacements++;return 'import {OLD_HORSE} from '+from+';const OLD={...OLD_HORSE,groomLayer:()=>null};';});
 assert.equal(replacements,1);plainSource=plainSource.replace(/from '(\.\/[^']+)'/g,(_,s)=>'from '+JSON.stringify(new URL(s,motionURL).href));
 const {createNativeHorseMotion:createPlainMotion}=await import('data:text/javascript;base64,'+Buffer.from(plainSource).toString('base64'));
 const extra=clipsFrom('assets/'+profile.motionFile),replaced=new Set(extra.map(c=>c.name)),clips=[...clipsFrom(source).filter(c=>!replaced.has(c.name)),...extra];
@@ -79,7 +80,7 @@ const skeleton=live.crest.skeleton,foreign=skeleton.clone();foreign.bones[0]=for
 // The production Hair facade must control the added shell and original cards
 // together without hiding any body, eyes or tack. Extract only its real function.
 const hero=fs.readFileSync('assets/game-hero-horse.js','utf8'),facadeStart=hero.indexOf('export function nativeGroomFacade('),facadeEnd=hero.indexOf('// The approved groom',facadeStart);assert(facadeStart>=0&&facadeEnd>facadeStart);
-const nativeGroomFacade=new Function('createNativeRidingGroom','createNativeDraftFeathers','createNativeFlowingGroom',hero.slice(facadeStart,facadeEnd).replace('export function','function')+';return nativeGroomFacade;')(()=>null,createNativeDraftFeathers,()=>null);
+const nativeGroomFacade=new Function('OLD',hero.slice(facadeStart,facadeEnd).replace('export function','function')+';return nativeGroomFacade;')({ridingGroom:()=>null,draftFeathers:createNativeDraftFeathers,flowingGroom:()=>null});
 const facade=nativeGroomFacade({THREE,scene:live.scene,skin:live.body,profile});assert.equal(facade.meshes.length,2);assert(facade.meshes.includes(live.crest)&&facade.meshes.includes(live.hair));
 facade.mane.visible=false;assert(!live.crest.visible&&!live.hair.visible);assert(live.meshes.filter(m=>m!==live.crest&&m!==live.hair).every(m=>m.visible),'Hair toggle preserves body/eye/tack visibility');facade.tail.visible=true;assert(live.crest.visible&&live.hair.visible);facade.dispose();
 const beforeLive=geometryState(live.meshes),beforePlain=geometryState(plain.meshes);

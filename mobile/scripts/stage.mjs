@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 import {captureBuildInputs,assertBuildInputsUnchanged,currentRevision,verifyBundleFreshness} from './bundle-freshness.mjs';
 import {isExcluded,unusedRules,namedExclusions} from './asset-exclusions.mjs';
-import {adaptScript,adaptPage,adaptGame,showsMoney} from './native-edition.mjs';
+import {adaptScript,adaptPage,adaptGame,showsMoney,notForSale,OTHER_PLAYERS} from './native-edition.mjs';
 
 const mobile=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),root=path.dirname(mobile),out=path.join(mobile,'www');
 const spec=JSON.parse(await readFile(path.join(mobile,'runtime-assets.json'),'utf8'));
@@ -58,12 +58,12 @@ html=html.replace(runner,"runner.textContent='await window.MeadowlarkNative.read
 html=html.replace('<script id="gameModule" type="text/plain">','<script src="native-bootstrap.js"></script>\n<script id="gameModule" type="text/plain">');
 // Only the generated native edition exposes asynchronous device confirmation.
 // Production web receipts keep their established browser-storage readback.
-const saveConfirmation='save:{KEY:SAVE_KEY,fresh:freshSave,sync:syncSave,ensure(fn)';
+const saveConfirmation='sync:syncSave,ensure(fn)';
 if(html.split(saveConfirmation).length!==2)throw Error('Save API changed; review native reward confirmation integration');
-html=html.replace(saveConfirmation,'save:{KEY:SAVE_KEY,fresh:freshSave,sync:syncSave,awaitConfirmedFresh:()=>window.MeadowlarkNative.confirmedSave(SAVE_KEY),ensure(fn)');
+html=html.replace(saveConfirmation,'sync:syncSave,awaitConfirmedFresh:()=>window.MeadowlarkNative.confirmedSave(SAVE_KEY),ensure(fn)');
 const featureLoop='for(const f of FEATURES){';
 if(!html.includes(featureLoop))throw Error('Feature installation changed; native social scope must be reviewed');
-html=html.replace(featureLoop,"for(const f of FEATURES){\n  if(['social-play','club-membership','club-chat','club-activities','clubhouse-ui','ui2-club'].includes(f.id))continue;");
+html=html.replace(featureLoop,"for(const f of FEATURES){\n  if("+JSON.stringify(OTHER_PLAYERS)+".includes(f.id))continue;");
 const close='</script>\n<script>\n(()=>{\n const src=document.getElementById(\'gameModule\');';
 if(!html.includes(close))throw Error('Game end changed; native lifecycle hook must be reviewed');
 if(!html.includes('releaseAll:releaseAllRidingControls'))throw Error('Input release API changed; native lifecycle must be reviewed');
@@ -77,11 +77,13 @@ window.MeadowlarkNative.attachGame({
 html=html.replace(close,lifecycle+close);
 html=html.replace('</head>','<style>body #installBtn,body #vrBtn,body #netBtn,body #chatFeed,body #chatBar{display:none!important}html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}input,textarea,select{-webkit-user-select:auto;user-select:auto}</style>\n</head>');
 sources.push(['ranch3d.html',html]);
-const holes=namedExclusions(excluded.map(f=>f.path),sources);
+const holes=namedExclusions(excluded.map(f=>f.path),sources,rows.map(f=>f.path));
 if(holes.length)throw Error('Left-out assets are named by bundled code. Bundle them again in runtime-assets.json:\n'+holes.join('\n'));
 const stale=unusedRules(spec,excluded.map(f=>f.path));
 if(stale.length)console.warn('Exclusions that no longer match any file: '+stale.join(', '));
 for(const [file,code] of sources){const word=showsMoney(code);if(word)throw Error('Native edition would show a store or price: '+file+' contains "'+word+'"');}
+const unsellable=sources.map(([file,code])=>[file,notForSale(code)]).filter(row=>row[1]);
+if(unsellable.length)throw Error('Native edition would credit work that may not be sold:\n'+unsellable.map(([file,word])=>file+' contains "'+word+'"').join('\n'));
 await writeFile(path.join(out,'index.html'),html);
 // Keep both paths for existing relative links and transferred browser save URLs.
 await writeFile(path.join(out,'ranch3d.html'),html);

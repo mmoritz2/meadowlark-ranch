@@ -1,175 +1,6 @@
-import {createNativeHorseCarriage,CARRIAGE_SHARE,RUN_SHARE,PROUD_BREAST} from './native-horse-look.mjs?v=pegasus-6';
+import {OLD_HORSE as OLD} from './old-horse-kit.mjs?v=1';
 import {createNativeHorseFlight,AKHAL_FLIGHT} from './native-horse-flight.mjs?v=akhal-live-1';
-import {createNativeHorseTail} from './native-horse-tail.mjs?v=air-tricks-1';
-import {createNativeHorseExpression} from './native-horse-expression.mjs?v=horse-expression-1';
-import {createNativeHorseIdle} from './native-horse-idle.mjs?v=horse-polish-20261008';
-import {createNativeGroomLayer} from './native-groom-layer.mjs?v=kept-pieces-1';
-import {prepareNativeHoofFlex} from './native-hoof-flex.mjs?v=native-roster-1';
-import {createNativeHorseActionClips} from './native-horse-actions.mjs?v=gestures-ahead-1';
-import {NATIVE_GROOM_AUDIT} from './native-groom-controls.mjs?v=native-secondary-1';
-import {NATIVE_HOOF_CONTROLS} from './native-hoof-controls.mjs?v=native-hoof-flex-2';
 
-// Only the 129 audited terminal joints of these exact native horse sources.
-// Their animated parents and every world-matrix/palette update remain live.
-const NATIVE_TERMINAL_SOURCES=new Set(["b188f5ea0c985c673c678daebf5e36daa1147a18693cec15ecc1bca439740a07","611b009fcdd348f8e5ccd58be7d9e3bc6829a54180bf94ef59abeba281272979","feb8e040cfb385eafade0bcfa03e6dcde5b5a5b48589074960a8cba9329d707f"]);
-const NATIVE_TERMINAL_PAIRS=`ankle_middleslider_00_out_l_end_end_end_0649 ankle_middleslider_00_out_l_end_end_0434
-ankle_middleslider_00_out_r_end_end_end_0663 ankle_middleslider_00_out_r_end_end_0503
-ankle_middleslider_01_out_l_end_end_end_0650 ankle_middleslider_01_out_l_end_end_0438
-ankle_middleslider_01_out_r_end_end_end_0664 ankle_middleslider_01_out_r_end_end_0506
-bottomlip_end_end_end_0550 bottomlip_end_end_026
-breeching_end_end_end_0674 breeching_end_end_0545
-chestiddleslider_00_end_end_end_0594 chestiddleslider_00_end_end_0193
-chestiddleslider_01_l_end_end_end_0597 chestiddleslider_01_l_end_end_0202
-chestiddleslider_01_r_end_end_end_0595 chestiddleslider_01_r_end_end_0196
-chestiddleslider_02_end_end_end_0596 chestiddleslider_02_end_end_0199
-dyn_bounce_tail_08_back_end_end_end_0643 dyn_bounce_tail_08_back_end_end_0404
-dyn_bounce_tail_08_front_end_end_end_0622 dyn_bounce_tail_08_front_end_end_0397
-dyn_bounce_tail_08_left_end_end_end_0640 dyn_bounce_tail_08_left_end_end_0383
-dyn_bounce_tail_08_right_end_end_end_0621 dyn_bounce_tail_08_right_end_end_0390
-dyn_head_end_left_03_end_end_end_0552 dyn_head_end_left_03_end_end_037
-dyn_head_end_right_03_end_end_end_0551 dyn_head_end_right_03_end_end_032
-dyn_new_head_neck_03_end_end_end_0563 dyn_new_head_neck_03_end_end_077
-dyn_new_neck_02_04_end_end_end_0585 dyn_new_neck_02_04_end_end_0162
-dyn_new_neck_03_04_end_end_end_0584 dyn_new_neck_03_04_end_end_0156
-dyn_new_neck_041_04_end_end_end_0576 dyn_new_neck_041_04_end_end_0123
-dyn_new_neck_04_04_end_end_end_0578 dyn_new_neck_04_04_end_end_0132
-dyn_new_neck_05_03_end_end_end_0573 dyn_new_neck_05_03_end_end_0111
-dyn_new_rivet_neck_04_04_end_end_end_0579 dyn_new_rivet_neck_04_04_end_end_0138
-dyn_tail_08_end_end_end_0639 dyn_tail_08_end_end_0376
-dynamic_sim_space_end_end_end_0589 dynamic_sim_space_end_end_0176
-ear_02_l_end_end_end_0557 ear_02_l_end_end_054
-ear_02_r_end_end_end_0558 ear_02_r_end_end_058
-elbow_middleslider_00_out_l_end_end_end_0603 elbow_middleslider_00_out_l_end_end_0233
-elbow_middleslider_00_out_r_end_end_end_0618 elbow_middleslider_00_out_r_end_end_0299
-elbow_middleslider_01_out_l_end_end_end_0604 elbow_middleslider_01_out_l_end_end_0237
-elbow_middleslider_01_out_r_end_end_end_0619 elbow_middleslider_01_out_r_end_end_0303
-eyeend_l_end_end_end_0559 eyeend_l_end_end_062
-eyeend_r_end_end_end_0560 eyeend_r_end_end_066
-fingers_02_middleslider_00_out_l_end_end_end_0599 fingers_02_middleslider_00_out_l_end_end_0216
-fingers_02_middleslider_00_out_r_end_end_end_0614 fingers_02_middleslider_00_out_r_end_end_0282
-fingers_02_middleslider_02_out_l_end_end_end_0600 fingers_02_middleslider_02_out_l_end_end_0220
-fingers_02_middleslider_02_out_r_end_end_end_0615 fingers_02_middleslider_02_out_r_end_end_0286
-fingers_end_l_end_end_end_0598 fingers_end_l_end_end_0211
-fingers_end_r_end_end_end_0613 fingers_end_r_end_end_0277
-foot_twist_l_end_end_end_0651 foot_twist_l_end_end_0421
-foot_twist_r_end_end_end_0665 foot_twist_r_end_end_0509
-hand_twist_l_end_end_end_0605 hand_twist_l_end_end_0240
-hand_twist_r_end_end_end_0620 hand_twist_r_end_end_0306
-head_middleslider_00_end_end_end_0553 head_middleslider_00_end_end_041
-head_middleslider_01_l_end_end_end_0556 head_middleslider_01_l_end_end_050
-head_middleslider_01_r_end_end_end_0554 head_middleslider_01_r_end_end_044
-head_middleslider_02_end_end_end_0555 head_middleslider_02_end_end_047
-hip_middleslider_00_out_l_end_end_end_0657 hip_middleslider_00_out_l_end_end_0465
-hip_middleslider_00_out_r_end_end_end_0671 hip_middleslider_00_out_r_end_end_0533
-hip_middleslider_01_out_l_end_end_end_0658 hip_middleslider_01_out_l_end_end_0469
-hip_middleslider_01_out_r_end_end_end_0672 hip_middleslider_01_out_r_end_end_0537
-hip_middleslider_02_out_l_end_end_end_0659 hip_middleslider_02_out_l_end_end_0473
-hip_middleslider_02_out_r_end_end_end_0673 hip_middleslider_02_out_r_end_end_0542
-jaw_end_end_end_end_0549 jaw_end_end_end_023
-knee_middleslider_00_out_l_end_end_end_0654 knee_middleslider_00_out_l_end_end_0453
-knee_middleslider_00_out_r_end_end_end_0668 knee_middleslider_00_out_r_end_end_0521
-knee_middleslider_01_out_l_end_end_end_0653 knee_middleslider_01_out_l_end_end_0449
-knee_middleslider_01_out_r_end_end_end_0667 knee_middleslider_01_out_r_end_end_0517
-lowerarm_middleslider_00_out_l_end_end_end_0606 lowerarm_middleslider_00_out_l_end_end_0245
-lowerarm_middleslider_00_out_r_end_end_end_0601 lowerarm_middleslider_00_out_r_end_end_0311
-lowerarm_middleslider_01_out_l_end_end_end_0607 lowerarm_middleslider_01_out_l_end_end_0249
-lowerarm_middleslider_01_out_r_end_end_end_0602 lowerarm_middleslider_01_out_r_end_end_0315
-lowerarm_twist_01_l_end_end_end_0608 lowerarm_twist_01_l_end_end_0252
-lowerarm_twist_01_r_end_end_end_0623 lowerarm_twist_01_r_end_end_0318
-lowerarm_twist_02_l_end_end_end_0609 lowerarm_twist_02_l_end_end_0256
-lowerarm_twist_02_r_end_end_end_0624 lowerarm_twist_02_r_end_end_0321
-lowereyelid_l_end_end_end_0567 lowereyelid_l_end_end_091
-lowereyelid_r_end_end_end_0569 lowereyelid_r_end_end_097
-lowerleg_twist_l_end_end_end_0652 lowerleg_twist_l_end_end_0444
-lowerleg_twist_r_end_end_end_0666 lowerleg_twist_r_end_end_0512
-mountpoint_01_end_end_end_0634 mountpoint_01_end_end_0352
-mouthcorner_l_end_end_end_0571 mouthcorner_l_end_end_0103
-mouthcorner_r_end_end_end_0570 mouthcorner_r_end_end_0100
-neckOff_middleslider_00_end_end_end_0593 neckOff_middleslider_00_end_end_0189
-neckOff_middleslider_01_l_end_end_end_0591 neckOff_middleslider_01_l_end_end_0183
-neckOff_middleslider_01_r_end_end_end_0592 neckOff_middleslider_01_r_end_end_0186
-neck_01_middleslider_01_end_end_end_0588 neck_01_middleslider_01_end_end_0173
-neck_02_middleslider_02_end_end_end_0590 neck_02_middleslider_02_end_end_0179
-neck_03_middleslider_00_end_end_end_0580 neck_03_middleslider_00_end_end_0141
-neck_03_middleslider_01_end_end_end_0561 neck_03_middleslider_01_end_end_0144
-neck_04_middleslider_01_end_end_end_0577 neck_04_middleslider_01_end_end_0126
-outernostril_l_end_end_end_0564 outernostril_l_end_end_081
-outernostril_r_end_end_end_0565 outernostril_r_end_end_085
-reins_01_inner_l_end_end_end_0629 reins_01_inner_l_end_end_0341
-reins_01_inner_r_end_end_end_0631 reins_01_inner_r_end_end_0349
-reins_01_outer_l_end_end_end_0587 reins_01_outer_l_end_end_0169
-reins_01_outer_r_end_end_end_0586 reins_01_outer_r_end_end_0165
-reins_01_posFix_l_end_end_end_0633 reins_01_posFix_l_end_end_05
-reins_01_posFix_r_end_end_end_0632 reins_01_posFix_r_end_end_02
-reins_02_l_end_end_end_0562 reins_02_l_end_end_0147
-reins_02_r_end_end_end_0583 reins_02_r_end_end_0150
-reins_03_l_end_end_end_0574 reins_03_l_end_end_0114
-reins_03_r_end_end_end_0575 reins_03_r_end_end_0117
-reins_04_l_end_end_end_0540 reins_04_l_end_end_069
-reins_04_r_end_end_end_0541 reins_04_r_end_end_072
-rootmountpoint_01_end_end_end_0675 rootmountpoint_01_end_end_0548
-spine_01_middleslider_00_end_end_end_0635 spine_01_middleslider_00_end_end_0356
-spine_01_middleslider_01_l_end_end_end_0637 spine_01_middleslider_01_l_end_end_0362
-spine_01_middleslider_01_r_end_end_end_0638 spine_01_middleslider_01_r_end_end_0365
-spine_01_middleslider_02_end_end_end_0636 spine_01_middleslider_02_end_end_0359
-stirrup_02_l_end_end_end_0628 stirrup_02_l_end_end_0337
-stirrup_02_r_end_end_end_0630 stirrup_02_r_end_end_0345
-toes_01_middleslider_00_out_l_end_end_end_0647 toes_01_middleslider_00_out_l_end_end_0425
-toes_01_middleslider_00_out_r_end_end_end_0661 toes_01_middleslider_00_out_r_end_end_0494
-toes_01_middleslider_01_out_l_end_end_end_0648 toes_01_middleslider_01_out_l_end_end_0429
-toes_01_middleslider_01_out_r_end_end_end_0662 toes_01_middleslider_01_out_r_end_end_0498
-toes_02_middleslider_00_out_l_end_end_end_0645 toes_02_middleslider_00_out_l_end_end_0417
-toes_02_middleslider_00_out_r_end_end_end_0641 toes_02_middleslider_00_out_r_end_end_0486
-toes_02_middleslider_02_out_l_end_end_end_0646 toes_02_middleslider_02_out_l_end_end_0401
-toes_02_middleslider_02_out_r_end_end_end_0642 toes_02_middleslider_02_out_r_end_end_0490
-toes_end_l_end_end_end_0644 toes_end_l_end_end_0412
-toes_end_r_end_end_end_0660 toes_end_r_end_end_0461
-upperarm_middleslider_00_out_l_end_end_end_0611 upperarm_middleslider_00_out_l_end_end_0264
-upperarm_middleslider_00_out_r_end_end_end_0626 upperarm_middleslider_00_out_r_end_end_0329
-upperarm_middleslider_01_out_l_end_end_end_0612 upperarm_middleslider_01_out_l_end_end_0247
-upperarm_middleslider_01_out_r_end_end_end_0627 upperarm_middleslider_01_out_r_end_end_0332
-upperarm_twist_01_l_end_end_end_0610 upperarm_twist_01_l_end_end_0259
-upperarm_twist_01_r_end_end_end_0625 upperarm_twist_01_r_end_end_0324
-uppereyelid_l_end_end_end_0566 uppereyelid_l_end_end_088
-uppereyelid_r_end_end_end_0568 uppereyelid_r_end_end_094
-upperleg_twist_00_l_end_end_end_0656 upperleg_twist_00_l_end_end_0460
-upperleg_twist_00_r_end_end_end_0670 upperleg_twist_00_r_end_end_0528
-upperleg_twist_01_l_end_end_end_0655 upperleg_twist_01_l_end_end_0457
-upperleg_twist_01_r_end_end_end_0669 upperleg_twist_01_r_end_end_0525
-upperlip_end_end_end_0572 upperlip_end_end_0106
-wrist_middleslider_00_out_l_end_end_end_0582 wrist_middleslider_00_out_l_end_end_0228
-wrist_middleslider_00_out_r_end_end_end_0617 wrist_middleslider_00_out_r_end_end_0294
-wrist_middleslider_01_out_l_end_end_end_0581 wrist_middleslider_01_out_l_end_end_0224
-wrist_middleslider_01_out_r_end_end_end_0616 wrist_middleslider_01_out_r_end_end_0290`.split('\n').map(row=>row.split(' '));
-const NATIVE_TERMINAL_WRITERS=new Set([
- ...NATIVE_GROOM_AUDIT.controls.map(c=>c.name),
- ...Object.values(NATIVE_HOOF_CONTROLS).flatMap(p=>Object.values(p).flatMap(c=>c.bones)),
- 'ear_01_l_051','ear_01_r_055','uppereyelid_l_086','lowereyelid_l_089','uppereyelid_r_092','lowereyelid_r_095',
- 'chestiddleslider_00_0191','chestiddleslider_01_r_0194','chestiddleslider_02_0197','chestiddleslider_01_l_0200'
-]);
-function holdNativeTerminalLocals({THREE,profile,rest,bindings}){
- const noop=()=>{};
- if(profile.nativeKind!=='horse'||profile.jointCount!==677||profile.bodyVertexCount!==16159||!NATIVE_TERMINAL_SOURCES.has(profile.sha256))return noop;
- const objects=rest.map(r=>r[0]),members=new Set(objects),bodies=objects.filter(o=>o.isSkinnedMesh&&o.geometry?.attributes.position?.count===16159);
- if(bodies.length!==1)return noop;
- const bones=bodies[0].skeleton?.bones;
- if(bones?.length!==677||new Set(bones).size!==677||bones.some(b=>!b.isBone||!members.has(b)))return noop;
- const byName=new Map(bones.map(b=>[b.name,b]));
- if(byName.size!==677||NATIVE_TERMINAL_PAIRS.length!==129)return noop;
- const leaves=NATIVE_TERMINAL_PAIRS.map(([name,parent])=>{const b=byName.get(name);return b?.parent?.isBone&&b.parent.name===parent&&b.children.length===0?b:null;});
- if(leaves.some(b=>!b||b.matrixAutoUpdate!==true||b.matrixWorldAutoUpdate!==true||NATIVE_TERMINAL_WRITERS.has(b.name)))return noop;
- const leafNames=new Set(leaves.map(b=>b.name)),leafTargets=new Set(leaves.flatMap(b=>[b.name,b.uuid]));
- if(objects.some(o=>leafNames.has(o.name)&&byName.get(o.name)!==o))return noop;
- // All live action/idle/gait bindings already collected for the rest target.
- // Reject unfamiliar binding shapes rather than guessing their target owner.
- for(const name of bindings){let p;try{p=THREE.PropertyBinding.parseTrackName(name);}catch{return noop;}
-  if(!p.nodeName||p.objectName!==undefined||p.objectIndex!==undefined||p.propertyIndex!==undefined||!['position','quaternion','scale'].includes(p.propertyName)||leafTargets.has(p.nodeName))return noop;
- }
- const saved=leaves.map(b=>[b,b.matrixAutoUpdate]);
- for(const [b]of saved)b.updateMatrix();
- for(const [b]of saved)b.matrixAutoUpdate=false;
- return ()=>{for(const [b,flag]of saved)b.matrixAutoUpdate=flag;};
-}
 // The Ranch finishes these after all actor travel and terrain transforms.
 const pendingHorseGrooms=new Set();
 export function finishNativeHorseGrooms(){for(const finish of pendingHorseGrooms)finish();}
@@ -203,10 +34,10 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
  if(profile.nativeKind!=='horse')return createCreatorMotion({THREE,root,clips,profile});
  const rest=[];root.traverse(o=>rest.push([o,o.position.clone(),o.quaternion.clone(),o.scale.clone()]));
  // A body may bring clips that answer to its speed (akhal-motion.js); its gestures come with them.
- const own=clips?.own||null,actionBundle=own?{clips:[],actions:own.actions}:createNativeHorseActionClips({THREE,root,profile}),actionRecords=Object.fromEntries(Object.entries(actionBundle.actions||{}).map(([type,record])=>[type,Object.freeze({...record})]));
- const ambientIdle=createNativeHorseIdle({THREE,root,profile});
+ const own=clips?.own||null,actionBundle=own?{clips:[],actions:own.actions}:OLD.actionClips?.({THREE,root,profile})||{clips:[],actions:{}},actionRecords=Object.fromEntries(Object.entries(actionBundle.actions||{}).map(([type,record])=>[type,Object.freeze({...record})]));
+ const ambientIdle=OLD.idle?.({THREE,root,profile});
  clips=[...clips,...actionBundle.clips,...(ambientIdle?[ambientIdle.clip]:[])];
- const hoofBundle=prepareNativeHoofFlex({THREE,root,clips,profile});clips=hoofBundle.clips;const hoofFlex=hoofBundle.layer;
+ const hoofBundle=OLD.hoofFlex?.({THREE,root,clips,profile});if(hoofBundle)clips=hoofBundle.clips;const hoofFlex=hoofBundle?.layer||null;
  const mixer=new THREE.AnimationMixer(root),records=profile.nativeGaits||{},actions={},sourceClips={};
  const add=(mode,name,duration)=>{if(!name)return;const clip=THREE.AnimationClip.findByName(clips,name);if(!clip||duration&&Math.abs(clip.duration-duration)>1e-5)throw new Error('Missing or mismatched native clip '+name);sourceClips[mode]=clip;actions[mode]=mixer.clipAction(clip);};
  add('stand',profile.nativeIdleClip||ambientIdle?.clip.name);add('sit',profile.nativeSitClip);
@@ -218,14 +49,14 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
   add('action:'+type,record.clip,record.durationS);
  }
  const supportedActions=Object.freeze(Object.keys(actionRecords));
- const expression=createNativeHorseExpression({THREE,root,profile});
- const carriage=createNativeHorseCarriage({THREE,root,profile});
+ const expression=OLD.expression?.({THREE,root,profile});
+ const carriage=OLD.carriage?.({THREE,root,profile});
  // A proud breed that can fly folds and trails its legs in the air instead of trotting on nothing.
  // Any other horse gets it with its wings (enableFlight), from the way he stood before the first clip moved him.
  let flight=profile.nativeLook?.proud?createNativeHorseFlight({THREE,root,clips:sourceClips}):null,flightAsked=!!flight;
- const enableFlight=()=>{if(!flightAsked){flightAsked=true;flight=createNativeHorseFlight({THREE,root,clips:sourceClips,rest,...own?{look:AKHAL_FLIGHT}:{}});tail||=flight&&!own?createNativeHorseTail({THREE,root,rest}):null;}return !!flight;};
+ const enableFlight=()=>{if(!flightAsked){flightAsked=true;flight=createNativeHorseFlight({THREE,root,clips:sourceClips,rest,...own?{look:AKHAL_FLIGHT}:{}});tail||=flight&&!own&&OLD.tail?.({THREE,root,rest})||null;}return !!flight;};
  // His long tail streams out behind him at the gallop and in the air, clear of the hind legs.
- let tail=profile.nativeLook?.proud?createNativeHorseTail({THREE,root}):null;
+ let tail=profile.nativeLook?.proud&&OLD.tail?.({THREE,root})||null;
  const actionByClip=new Map(Object.values(actionRecords).map(record=>[record.clip,record]));
  // Use the original default values through the same bindings as the source
  // clips. This is a static rest target, not a fabricated creator idle clip.
@@ -244,16 +75,16 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
  const availableModes=['rest','stand',...(profile.nativeSitClip?['sit']:[]),...Object.keys(records).filter(k=>! /^(canter|gallop)/.test(k)),...['canter','gallop'].filter(k=>records[k+'Left']),...(actions.jump?['jump']:[])];
  const fadeSeconds=.20,active=new Map(),transientActions=new Set();
  // How much of the breed's own neck carriage the clips playing now leave room for.
- let carriageShares=null;function carriageShare(){if(!carriageShares){carriageShares=new Map([[actions.rest,1]]);for(const [name,action]of Object.entries(actions))carriageShares.set(action,CARRIAGE_SHARE[name]??(name==='action:look'||name==='action:nuzzle'?.6:0));}let sum=0,total=0;for(const [action,weight]of active){sum+=weight*(carriageShares.get(action)??0);total+=weight;}return total>1e-6?sum/total:1;}
+ let carriageShares=null;function carriageShare(){if(!carriageShares){carriageShares=new Map([[actions.rest,1]]);for(const [name,action]of Object.entries(actions))carriageShares.set(action,OLD.CARRIAGE_SHARE[name]??(name==='action:look'||name==='action:nuzzle'?.6:0));}let sum=0,total=0;for(const [action,weight]of active){sum+=weight*(carriageShares.get(action)??0);total+=weight;}return total>1e-6?sum/total:1;}
  // How much of it is a run: a proud breed lifts its neck for that.
- let runShares=null;function runShare(){if(!profile.nativeLook?.proud)return 0;if(!runShares){runShares=new Map();for(const [name,share]of Object.entries(RUN_SHARE))if(actions[name])runShares.set(actions[name],share);}let sum=0,total=0;for(const [action,weight]of active){sum+=weight*(runShares.get(action)??0);total+=weight;}return total>1e-6?sum/total:0;}
- const groomInertia=createNativeGroomLayer({THREE,rig:{nativeRoot:root,profile}});
+ let runShares=null;function runShare(){if(!profile.nativeLook?.proud)return 0;if(!runShares){runShares=new Map();for(const [name,share]of Object.entries(OLD.RUN_SHARE))if(actions[name])runShares.set(actions[name],share);}let sum=0,total=0;for(const [action,weight]of active){sum+=weight*(runShares.get(action)??0);total+=weight;}return total>1e-6?sum/total:0;}
+ const groomInertia=OLD.groomLayer?.({THREE,rig:{nativeRoot:root,profile}})||null;
  let pendingGroomDt=null;
  function finishGroomPose(){if(pendingGroomDt===null)return;root.updateWorldMatrix(true,true);groomInertia?.afterPose(pendingGroomDt);pendingGroomDt=null;}
  if(groomInertia&&deferGroom)pendingHorseGrooms.add(finishGroomPose);
  let mode='rest',key='rest',lead='left',speedMps=0,turn=0,disposed=false,transition=null,jumpReturn='stand',actionType=null,recoveringAction=null;
  actions.rest.setEffectiveWeight(1).play();active.set(actions.rest,1);mixer.update(0);carriage?.afterPose(carriageShare());root.updateMatrixWorld(true);groomInertia?.beforePose();groomInertia?.afterPose(0);
- const releaseTerminalLocals=holdNativeTerminalLocals({THREE,profile,rest,bindings});
+ const releaseTerminalLocals=OLD.holdTerminals?.({THREE,profile,rest,bindings})||(()=>{});
  function assertLive(){if(disposed)throw new Error('Native motion disposed');}
  function stopAction(action){action.stop();active.delete(action);if(transientActions.delete(action))mixer.uncacheAction(action.getClip(),root);}
  function restore(){pendingGroomDt=null;expression?.reset();carriage?.reset();flight?.reset();tail?.reset();hoofFlex?.reset();groomInertia?.reset();mixer.stopAllAction();for(const action of transientActions)mixer.uncacheAction(action.getClip(),root);transientActions.clear();active.clear();transition=null;actionType=null;recoveringAction=null;for(const[o,p,q,s]of rest){o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);}root.updateMatrixWorld(true);}
@@ -317,7 +148,7 @@ export function createNativeHorseMotion({THREE,root,clips,profile,deferGroom=fal
    for(const[action,start]of transition.start){const weight=start+(action===transition.target?1-start:-start)*s;action.setEffectiveWeight(weight);active.set(action,weight);}
   }
   // Mixer time is wall time. Each gait's own time scale controls its playback.
-  own?.step(dt);finishGroomPose();groomInertia?.beforePose();expression?.beforePose();hoofFlex?.beforePose();tail?.beforePose();flight?.beforePose();carriage?.beforePose();mixer.update(dt);{const run=runShare();carriage?.afterPose(carriageShare(),run,Math.max(run,(flight?.landing||0)*PROUD_BREAST.landing));flight?.afterPose();tail?.afterPose(dt,{run,air:flight?.weight||0,speedMps});}root.updateMatrixWorld(true);own?.settle(root,dt,key==='jump'?sampleNativeJumpLift(jumpRecord,actions.jump.time):0,!!actionType,flight?.weight||0);hoofFlex?.afterPose(active);
+  own?.step(dt);finishGroomPose();groomInertia?.beforePose();expression?.beforePose();hoofFlex?.beforePose();tail?.beforePose();flight?.beforePose();carriage?.beforePose();mixer.update(dt);{const run=runShare();carriage?.afterPose(carriageShare(),run,Math.max(run,(flight?.landing||0)*OLD.PROUD_BREAST.landing));flight?.afterPose();tail?.afterPose(dt,{run,air:flight?.weight||0,speedMps});}root.updateMatrixWorld(true);own?.settle(root,dt,key==='jump'?sampleNativeJumpLift(jumpRecord,actions.jump.time):0,!!actionType,flight?.weight||0);hoofFlex?.afterPose(active);
   if(expression){
    const standWeight=active.get(actions.stand)||0;let actionWeight=0,groundedWeight=0;
    for(const [action,weight]of active){const record=actionByClip.get(action.getClip().name);if(record){actionWeight+=weight;if(record.dismountedOnly)groundedWeight+=weight;}}

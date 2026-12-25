@@ -5,6 +5,7 @@
  * QA_LEG_BASELINE=/tmp/snapshot (manifest.json and <breed>.bin)
  * QA_LEG_REPORT=/tmp/report.json node tools/test-native-draft-thigh-deformation.mjs
  * No rejected candidate report belongs in the repository. */
+import './old-horse.mjs'; // measures the horse body of before 24 December 2026
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
