@@ -12,8 +12,16 @@
     "signingAndDeveloperAccountReady": false
   },
   "blockingAssets": [
-    {"source": "WildMesh 3D horse and native roster derivatives", "license": "CC BY-NC 4.0", "resolution": "Retain current models in development. Obtain suitable written distribution rights or an explicitly approved replacement before commercial release."},
-    {"source": "3DHaupt Black Dragon", "license": "CC BY-NC 4.0; NoAI", "resolution": "Retain source restrictions. Resolve distribution rights before release."}
+    {
+      "source": "WildMesh 3D horse and native roster derivatives",
+      "license": "CC BY-NC 4.0",
+      "resolution": "Since 24 December 2026 no page of the game loads these models; every horse stands on the CC BY 4.0 body in assets/models/akhal. Keep the old files out of the release bundle (see asset-rights.md) and remove the two manifests still read at start."
+    },
+    {
+      "source": "3DHaupt Black Dragon",
+      "license": "CC BY-NC 4.0; NoAI",
+      "resolution": "Retain source restrictions. Build the release with USE_RESTRICTED_BLACK_DRAGON=false or replace the body (see asset-rights.md)."
+    }
   ],
   "note": "This file records outstanding evidence, not Apple approval. Do not set gates true without the corresponding release evidence. The development bundle ID is not asserted to be owned or registered."
 }

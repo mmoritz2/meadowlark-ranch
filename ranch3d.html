@@ -4807,7 +4807,7 @@ function placeFoliage(name){
    m.compose(p,q,sc); inst.setMatrixAt(i,m);
   });
   inst.instanceMatrix.needsUpdate=true;
-  if(name!=='bush'&&name!=='flowerbush'&&name!=='boulder'){scene.add(...partitionStaticInstances(THREE,inst));inst.dispose();}
+  scene.add(...partitionStaticInstances(THREE,inst));inst.dispose();
   console.log('placed',list.length,'generated',name);
   if(typeof rebuildDecor==='function')rebuildDecor();   // decor made of this prop can appear now
   G.makeRoom?.grown();
@@ -4817,7 +4817,7 @@ function placeFoliage(name){
 // An actual horse failure also settles this gate; Retry starts a fresh arrival.
 HORSE_ARRIVAL.ready.then(()=>{
  ranchBuilderArt.startLoading();
- ['bush','flowerbush','cactus','cactus2','haybale','trough','barrel','boulder','stump'].forEach(placeFoliage);
+ ['cactus','cactus2','haybale','trough','barrel','stump'].forEach(placeFoliage);   // bushes and boulders are drawn by the shrub library and by geology.js
 });
 for(const name of ['bush','flowerbush','boulder','stump'])for(let i=FOLIAGE[name].length-1;i>=0;i--){
  const p=FOLIAGE[name][i];if(!cottonwoodReserved(p.x,p.z,2))continue;
@@ -6647,13 +6647,11 @@ function _fit(obj,scalar){obj.scale.setScalar(1);obj.position.set(0,0,0);obj.rot
  const bb=new THREE.Box3().setFromObject(obj);obj.userData.bbMinY=bb.min.y;obj.scale.setScalar(scalar);}
 // Stylized procedural English saddle (the generated saddle GLB was malformed). Built in
 // player.mesh-local frame: origin = seat centre, +z = head/front, +x = right, +y = up.
-/* Generated saddles. Each is a Hunyuan3D mesh from a FLUX.2 reference, textured and
-   smoothed like the rider: real fenders, stirrups and straps instead of boxes. The file
-   is fitted here so the group's origin is the seat, which is what everything else
-   (placement, bareback, the rider's seat) already assumes. Until a file is in, the
-   procedural saddle stands in; when it arrives the mount re-dresses itself. */
+/* Room for a saddle from a file, by style. There is none any more: every horse wears the collection's own saddles
+   (tack-collection.mjs), and whoever cannot wear those gets the one built below. A file is fitted
+   here so the group's origin is the seat, which is what everything else assumes. */
 const WESTERN_SEAT={dy:.03,dz:-.04};   // how far the rider's hip drops and slides back in a Western saddle
-const SADDLE_GLB={files:{western:'assets/models/saddle2_textured.glb',english:'assets/models/saddle_en_textured.glb'},fit:{western:{s:0.46,sy:0.36,ry:Math.PI/2,y:-0.18,z:0.0},english:{s:0.46,sy:0.40,ry:Math.PI/2,y:-0.20,z:0.0}}};
+const SADDLE_GLB={files:{},fit:{western:{s:0.46,sy:0.36,ry:Math.PI/2,y:-0.18,z:0.0},english:{s:0.46,sy:0.40,ry:Math.PI/2,y:-0.20,z:0.0}}};
 for(const st in SADDLE_GLB.files){
  new GLTFLoader().load(SADDLE_GLB.files[st],g=>{
   let m=null; g.scene.traverse(o=>{if(o.isMesh&&!m)m=o;}); if(!m)return;
