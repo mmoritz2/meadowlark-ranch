@@ -127,11 +127,11 @@ const KEY_DOORS=[
   loot:[['tack',70],['tackEpic',25],['tackLeg',5]],always:'100🪙, a Tack Toolkit II and 12-24✨ dust'},
  {id:'cottonwood',x:40,z:-46,label:'The Cottonwood auction door',region:'Cottonwood Village',
   loot:[['horse',10],['tackEpic',20],['gems6',25],['dust40',30],['keys2',15]]},
- {id:'barleyfold',x:205,z:-100,label:'The Barleyfold grain cellar',region:'Barleyfold Farms',
+ {id:'barleyfold',x:205,z:-100,label:'The Barleyfold grain cellar',look:'farm',region:'Barleyfold Farms',
   loot:[['coins250',25],['dust25',30],['gems3',20],['tack',15],['keys2',10]]},
- {id:'canyon',x:-208,z:118,label:'The Coyote outpost strongbox',region:'Coyote Canyon',
+ {id:'canyon',x:-208,z:118,label:'The Coyote outpost strongbox',look:'desert',region:'Coyote Canyon',
   loot:[['dust40',30],['gems6',25],['tackEpic',20],['keys2',15],['horse',10]]},
- {id:'hollowpeak',x:-150,z:-200,label:'The Hollowpeak icehouse vault',region:'Hollowpeak',
+ {id:'hollowpeak',x:-150,z:-200,label:'The Hollowpeak icehouse vault',look:'frost',region:'Hollowpeak',
   loot:[['horse',15],['tackLeg',15],['gems10',30],['dust60',25],['keys2',15]]},
 ];
 /* The Basin Exchange. Coins into gems is capped at three trades a day so riding stays the
@@ -518,7 +518,7 @@ export function install(G){
   const g=new THREE.Group(), x=d.x, z=d.z;
   let labelY=3;
   try{
-   const shell=W.ranchArchitecture.buildOutbuilding({width:3.2,depth:2.6,height:2.6,animatedDoorOpening:{width:1.0,height:1.9}});
+   const shell=W.ranchArchitecture.buildOutbuilding({width:3.2,depth:2.6,height:2.6,look:d.look||'estate',animatedDoorOpening:{width:1.0,height:1.9}});
    g.add(shell); labelY=(shell.userData&&shell.userData.architecture&&shell.userData.architecture.suggestedLabelY)||3;
   }catch(e){ W.box(3.2,2.6,2.6,mats.plankBrownMat,0,1.3,0,g); }
   const door=W.box(1.0,1.9,0.09,mats.plankBrownMat,0,0.95,1.32,g);

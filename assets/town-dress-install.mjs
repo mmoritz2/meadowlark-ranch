@@ -1,6 +1,6 @@
 // Puts the towns' walls, rails, corrals and sanded arenas (town-dress.mjs) where the plain boxes stand. The boxes keep every
 // contact: they only leave the picture (layer mask 0, as world-fence-render-batch.mjs did). All pieces are made before any is swapped.
-import {readFence,paddockFence,corral,arenaFloor,arenaSand,wallRuns,wallStretch,wallPier,joinGeometries,copeInto,pierCap,gateArch,pile,wallMaterial,loadTowns,TOWN_DRESS} from './town-dress.mjs?v=town-dress-1';
+import {readFence,paddockFence,corral,arenaFloor,arenaSand,wallRuns,wallStretch,wallPier,joinGeometries,copeInto,pierCap,gateArch,pile,wallMaterial,loadTowns,looseInto,TOWN_DRESS} from './town-dress.mjs?v=town-dress-1';
 import {dressArenaFooting} from './ground-realism.mjs?v=natural-ground-8';
 const CHUNK=24.4;
 export async function installTowns(G,{records=[],wallGroup=null,gates=[],arenas=[],sanctuaries=[],anisotropy=4,load}={}){
@@ -34,6 +34,10 @@ export async function installTowns(G,{records=[],wallGroup=null,gates=[],arenas=
    const g=s.fence.root,ground=(x,z)=>W.groundH(g.position.x+x,g.position.z+z)-g.position.y,p=corral(T,readFence(T,s.fence.sources),{ground,troughAt:s.fence.troughAt,cribAt:s.fence.cribAt});
    put(p.geometry(),timber,'Sanctuary | larch corral | '+s.id,g);for(const m of[...s.fence.sources,...s.fence.plain])hide.push(m);
    const hay=W.ranchBuilderArt?.create?.('haybale');if(hay){const[x,z]=s.fence.cribAt;hay.position.set(x,ground(x,z),z);hay.scale.multiplyScalar(.92);hay.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.userData.collisionIgnore=true;}});made.push([hay,g]);}
+  });
+  const Q=G.quartersPkg;for(const[i,l]of(Q?.loose||[]).entries())if(l.mesh)part('Ochre Reach '+l.kind,()=>{
+   const x=l.mesh.boundingSphere.center.x,z=l.mesh.boundingSphere.center.z,p=pile(T),mid=new T.Vector3(x,0,z);looseInto(T,p,l.kind,l.items.map(o=>({...o,x:o.x-x,z:o.z-z})));
+   const m=put(p.geometry(),timber,`Ochre Reach | ${l.kind==='stone'?'red sandstone rubble':'washed-up driftwood'} ${i}`,scene,mid);m.castShadow=l.kind!=='stone'||l.mesh.castShadow;Q.fade?.(m,x,z,l.far+l.mesh.boundingSphere.radius);hide.push(l.mesh);
   });
   let clay=0;scene.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])if(m&&/sunbaked adobe/.test(m.name)&&m.map!==art.adobe){m.map=art.adobe;m.normalMap=art.adobeLie;clay++;}});state.clay=clay;
  }finally{Math.random=keepRandom;}

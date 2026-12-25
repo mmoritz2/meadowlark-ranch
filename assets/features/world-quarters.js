@@ -993,7 +993,7 @@ vQMistUV=uv;
    m.rotation.y=Math.atan2(x1-x0,z1-z0);m.castShadow=false;
    for(let i=0;i<6;i++){const f=rnd(),x=x0+(x1-x0)*f+rr(-3.4,3.4),z=z0+(z1-z0)*f+rr(-3.4,3.4);
     cobbles.push({x,y:groundH(x,z)+0.14,z,sx:rr(0.22,0.66),sy:rr(0.16,0.4),sz:rr(0.22,0.66),ry:rr(0,6.28),c:i%2?'#b09776':'#93765a'});}}
-  scatter(G_LUMP,WHITE,cobbles,false,170);
+  P.loose=[{kind:'stone',items:cobbles,mesh:scatter(G_LUMP,WHITE,cobbles,false,170),far:170}];
 
   /* The post and the barn: the two doors on the reach. */
   const post=building({id:'ochre:post',x:F.at(11,-9)[0],z:F.at(11,-9)[1],rot:F.yaw+0.4,r:3.0,
@@ -1071,7 +1071,7 @@ vQMistUV=uv;
   for(let i=0;i<32;i++){const a=rr(0,6.28),d=rr(14,72),x=F.cx+Math.cos(a)*d,z=F.cz+Math.sin(a)*d;
    if(Math.hypot(x,z)>452)continue;
    bones.push({x,y:groundH(x,z)+0.14,z,sx:rr(1.4,3.4),sy:rr(0.14,0.26),sz:rr(0.14,0.26),ry:rr(0,6.28),rz:rr(-0.1,0.1),c:i%3?'#c9bda0':'#ddd3b8'});}
-  scatter(G_LOG,WHITE,bones,false,200);
+  P.loose.push({kind:'driftwood',items:bones,mesh:scatter(G_LOG,WHITE,bones,false,200),far:200});
   /* Red rubble: a lot of small stuff, a few big blocks, and every third one a slab lying the way
      it broke. Two earlier passes were wrong in opposite directions — flattened to a fifth they
      were painted circles on the sand, and then all at one size and one shape they were a field
@@ -1083,7 +1083,7 @@ vQMistUV=uv;
     sx:s*rr(0.9,1.5)*(slab?1.5:1),sy:s*rr(0.55,1.05)*(slab?0.42:1),sz:s*rr(0.9,1.5)*(slab?1.4:1),
     ry:rr(0,6.28),rx:rr(-0.28,0.28),rz:rr(-0.28,0.28),
     c:['#96512f','#7a3d26','#b3724b','#a06a44','#6d3521','#c08658'][(rnd()*6)|0]});}
-  scatter(G_LUMP,WHITE,rocks,true,300);
+  P.loose.push({kind:'stone',items:rocks,mesh:scatter(G_LUMP,WHITE,rocks,true,300),far:300});P.fade=fade;   // town-dress-install.mjs lays real stones and driftwood there
   bake(solid,true);
   for(const m of bake(flat,false))fade(m,F.cx,F.cz,220);
 

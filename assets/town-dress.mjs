@@ -160,7 +160,27 @@ export function joinGeometries(T,list){
  for(const q of list){for(const n of names)arrays[n].set(q.attributes[n].array,at*(n==='uv'?2:3));for(const i of q.index.array)I.push(i+at);at+=q.attributes.position.count;q.dispose();}
  for(const n of names)g.setAttribute(n,new T.BufferAttribute(arrays[n],n==='uv'?2:3));g.setIndex(I);g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
-const STONES=new Map();const stone=(k,n=2)=>{const id=k%9;if(!STONES.has(id))STONES.set(id,stoneArrays(id+3,n));return STONES.get(id);};
+const STONES=new Map();const stone=(k,n=2)=>{const id=k%9,at=id+n*16;if(!STONES.has(at))STONES.set(at,stoneArrays(id+3,n));return STONES.get(at);};
+/** A trunk the flood left: along x, bent, thinner to its far end, both ends torn, one broken branch standing off it. */
+export function driftwood(k,L,r){
+ const n=8,quads=[],tris=[],bend=(chance(k,1)-.5)*L*.13,rise=(chance(k,2)-.3)*L*.05,trunk=t=>[(t-.5)*L,Math.sin(t*3.1)*rise,Math.sin(t*2.9+chance(k,3))*bend];
+ const limb=(at,ra,rb,parts,along,across,s)=>{const rings=[];
+  for(let i=0;i<=parts;i++){const t=i/parts,c=at(t),w=mix(ra,rb,t)*(1+.16*(chance(k*3+s,i)-.5)),ring=[];
+   for(let j=0;j<n;j++){const a=j/n*Math.PI*2,q=w*(1+.20*(chance(k+j*5+s,i*2)-.5)),torn=i===0||i===parts?(chance(k+j,i+s)-.5)*w*1.5:0,u=Math.cos(a)*q,v=Math.sin(a)*q;ring.push([c[0]+along[0]*torn+across[0][0]*u+across[1][0]*v,c[1]+along[1]*torn+across[0][1]*u+across[1][1]*v,c[2]+along[2]*torn+across[0][2]*u+across[1][2]*v]);}rings.push(ring);}
+  for(let i=0;i<parts;i++)for(let j=0;j<n;j++){const b=(j+1)%n;quads.push([rings[i][j],rings[i][b],rings[i+1][b],rings[i+1][j]]);}
+  for(let j=1;j<n-1;j++)tris.push([rings[0][0],rings[0][j+1],rings[0][j]],[rings[parts][0],rings[parts][j],rings[parts][j+1]]);};
+ limb(trunk,r*1.35,r*.55,7,[1,0,0],[[0,1,0],[0,0,1]],0);
+ const t=.35+chance(k,7)*.35,c=trunk(t),side=chance(k,8)>.5?1:-1,l=r*(3+chance(k,9)*4),d=[.55,.42,.72*side],dl=Math.hypot(...d),a=d.map(v=>v/dl),h=Math.hypot(a[0],a[2]),u=[-a[2]/h,0,a[0]/h],v=[a[1]*u[2]-a[2]*u[1],a[2]*u[0]-a[0]*u[2],a[0]*u[1]-a[1]*u[0]];
+ limb(q=>c.map((p,i)=>p+a[i]*l*q),r*.42,r*.14,3,a,[u,v],31);
+ return facets(quads,tris);
+}
+/** Loose stones and washed-up trunks lying about: items = where the old plain shapes lay ({x,y,z,sx,sy,sz,rx,ry,rz,c}). */
+export function looseInto(T,p,kind,items){
+ for(const[i,o]of items.entries()){const turn=new T.Quaternion().setFromEuler(new T.Euler(o.rx||0,o.ry||0,o.rz||0));
+  if(kind==='stone')p.add(stone(i+Math.round(o.sx*40),Math.max(o.sx,o.sz)>.7?4:3),{at:[o.x,o.y,o.z],size:[o.sx*1.9,o.sy*1.9,o.sz*1.9],turn,hex:o.c,kind:STONE,shade:.86+chance(i,4)*.28});
+  else p.add(driftwood(i,o.sx,Math.max(o.sy,o.sz)*.62),{at:[o.x,o.y-.02,o.z],turn,hex:['#8f8371','#9a8d79','#857862'][i%3],shade:.9+chance(i,5)*.25,round:true});
+ }
+}
 export function copeInto(T,p,cope,dir){
  const yaw=Math.atan2(-dir[1],dir[0]),inks=['#a8987f','#b3a288','#978a76','#a39377','#8d8676'];
  for(const c of cope)p.add(stone(c.k),{at:[c.x,c.y,c.z],size:[c.w,c.h*1.15,c.d],turn:new T.Quaternion().setFromEuler(new T.Euler(0,yaw+c.yaw,c.lean,'YXZ')),hex:inks[Math.floor(chance(c.k,8)*inks.length)],kind:STONE,shade:.80+chance(c.k,9)*.34});

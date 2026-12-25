@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import * as T from '../assets/vendor/three/build/three.module.js';
-import {plank,upright,splitRail,pile,readFence,paddockFence,corral,arenaFloor,arenaSand,wallRuns,wallStretch,wallPier,joinGeometries,copeInto,pierCap,gateArch,wallMaterial,TOWN_DRESS} from '../assets/town-dress.mjs';
+import {plank,upright,splitRail,driftwood,looseInto,pile,readFence,paddockFence,corral,arenaFloor,arenaSand,wallRuns,wallStretch,wallPier,joinGeometries,copeInto,pierCap,gateArch,wallMaterial,TOWN_DRESS} from '../assets/town-dress.mjs';
 import {ESTATE_LOOKS} from '../assets/estate-outbuildings.mjs';
 const root=new URL('../',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8'),hill=(x,z)=>Math.sin(x*.05)*1.4+Math.cos(z*.07)*.9;
 const outward=s=>{let v=0;for(let i=0;i<s.position.length;i+=9){const p=s.position,a=[p[i],p[i+1],p[i+2]],b=[p[i+3],p[i+4],p[i+5]],c=[p[i+6],p[i+7],p[i+8]];v+=(a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;}return v;};
@@ -23,6 +23,10 @@ test('a board and a post are closed solids that face outwards',()=>{
 test('the old boxes are read as posts and rails, and a hidden one is left out',()=>{
  const s=ring(),f=readFence(T,s);assert.equal(f.posts.length,21);assert.equal(f.rails.length,34);s[0].visible=false;assert.equal(readFence(T,s).posts.length,20);
  for(const r of f.rails)assert.ok(Math.abs(Math.hypot(r.a[0]/20,r.a[2]/15)-1)<.01,'a rail runs from post to post');
+});
+test('driftwood is a closed trunk facing outwards, and every loose stone lies where the plain one lay',()=>{
+ for(let k=0;k<12;k++){const s=driftwood(k,2.4,.16),v=outward(s);assert.ok(v>2.4*.16*.16*1.4&&v<2.4*.16*.16*5,k+' '+v);}
+ const p=pile(T);looseInto(T,p,'stone',[{x:10,y:1,z:5,sx:1,sy:.6,sz:1,c:'#96512f'}]);const g=p.geometry(),b=g.boundingBox;finite(g);assert.ok(b.min.x>8.8&&b.max.x<11.2&&b.min.y>.2&&b.max.y<1.8);
 });
 test('the show fence stands on the hill and leaves the way in open',()=>{
  const p=paddockFence(T,readFence(T,ring()),{ground:hill}),g=p.geometry();finite(g);const a=g.attributes.position;let low=0;
@@ -68,4 +72,4 @@ test('the four pictures are free ones, unchanged since they were listed',()=>{
  const list=JSON.parse(read('assets/textures/towns/manifest.json'));assert.deepEqual(list.map(q=>q.license),['CC0-1.0','CC0-1.0']);const names=new Set(Object.values(TOWN_DRESS.files).map(f=>f.split('/').pop()));
  for(const q of list)for(const f of q.files){const at=new URL('assets/textures/towns/'+f.output.file,root);assert.ok(names.delete(f.output.file));assert.equal(statSync(at).size,f.output.bytes);assert.equal(createHash('sha256').update(readFileSync(at)).digest('hex'),f.output.sha256);}assert.equal(names.size,0);
 });
-test('every look a town asks for exists',()=>{for(const f of['assets/features/world.js','assets/features/world-quarters.js'])for(const m of read(f).matchAll(/look:'([a-z]+)'/g))assert.ok(ESTATE_LOOKS[m[1]],m[1]);});
+test('every look a town asks for exists',()=>{for(const f of['assets/features/world.js','assets/features/world-quarters.js','assets/features/market-summon-keys-pets.js'])for(const m of read(f).matchAll(/look:'([a-z]+)'/g))assert.ok(ESTATE_LOOKS[m[1]],m[1]);});

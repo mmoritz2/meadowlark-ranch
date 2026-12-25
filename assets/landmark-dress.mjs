@@ -140,7 +140,7 @@ const SURFACE=`
  if(dressKind==1){
   vec3 t=textureGrad(map,dressUv,dressX,dressY).rgb;dressLie=textureGrad(normalMap,dressUv,dressX,dressY).rgb;
   // Moss and rain marks: green where water stays, dark where it runs.
-  float cloud=dressCloud(vDressAt.xz*1.7+vDressAt.y*.9)*.6+dressCloud(vDressAt.zx*5.3+vDressAt.y*3.1)*.4,moss=smoothstep(.50,.74,cloud+.22*inverseTransformDirection(normalize(vNormal),viewMatrix).y);
+  float cloud=dressCloud(vDressAt.xz*1.7+vDressAt.y*.9)*.6+dressCloud(vDressAt.zx*5.3+vDressAt.y*3.1)*.4,moss=smoothstep(.50,.74,cloud+.22*inverseTransformDirection(normalize(vNormal),viewMatrix).y)*(1.0-smoothstep(.51,.62,(vColor.r-vColor.b)/max(vColor.r,.001)));   // none on red desert stone
   dressInk=t*mix(vec3(dressLight),vColor,.75)*3.0;dressInk=mix(dressInk,t*vec3(.42,.58,.20),moss*.55);dressRough=.95;
  }else if(dressKind==2){
   vec3 t=textureGrad(dressWood,dressUv,dressX,dressY).rgb;dressLie=textureGrad(dressWoodLie,dressUv,dressX,dressY).rgb;float l=dot(t,vec3(.2126,.7152,.0722));
@@ -177,7 +177,7 @@ export function dressMaterial(T,material,{anisotropy=4}={}){
    .replace('#include <normal_fragment_maps>',chunk.replace(READ_NORMAL,`vec3 mapN=dressLie*2.0-1.0;
     if(dressKind==4){mapN=vec3(dressRipple(vDressAt.xz),1.0);}`));
  };
- material.customProgramCacheKey=()=>DRESS.profile+'-fresh';material.needsUpdate=true;
+ material.customProgramCacheKey=()=>DRESS.profile+'-fresh-dry';material.needsUpdate=true;
  const dress={status:'plain',uniforms,ready:null};
  dress.load=async({load=u=>new T.TextureLoader().loadAsync(u),wood=null}={})=>{
   const names=Object.keys(DRESS.files),made=await Promise.all(names.map(n=>load(new URL(DRESS.files[n],import.meta.url).href))),of=Object.fromEntries(names.map((n,i)=>[n,made[i]]));
