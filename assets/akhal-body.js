@@ -8,7 +8,7 @@
 import {applyHorseCoatSurface} from './horse-coat-surface.js?v=coat-surface-1';
 import {applyHorseEyeSurface} from './horse-eye-surface.js?v=eye-surface-1';
 import {createAkhalTackModes,createAkhalRiderBridge} from './akhal-rider.js?v=akhal-3';
-import {createAkhalWings} from './akhal-wings.js?v=akhal-wings-3';
+import {createAkhalWings} from './akhal-wings.js?v=foals-1';
 import {AKHAL_GAITS,AKHAL_STEPS,akhalClipNames,createAkhalMotion,loadAkhalMoves} from './akhal-motion.js?v=breeds-20261224';
 
 /** Bones, by the names the tack and the head camera ask for. */
