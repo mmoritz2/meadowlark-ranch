@@ -78,18 +78,15 @@ above, so his credit, his licence and the note "Generated with AI" belong to the
 | Rider "Canino" | yes, with credit | Canino3d Studio, CC BY 4.0 |
 | Riding clothes and helmet | yes | ours, cut on the CC0 bodies or drawn by code |
 
-Still in the game and **not** free to sell:
+Still in the free web game and **not** free to sell (the app leaves it out):
 
 | Part | Why not |
 | --- | --- |
-| Foals (the little one of the story too), the club's prize horses, the horses far away in the landscape, the photographs of tack in the shop and `hero-horse.html` | made from "HORSE - Realistic 3D Model (DEMO FREE)" by WildMesh 3D, CC BY-NC 4.0 |
-| All movements in `horse-motions/`, also those of the older artist horses | same licence, says `horse-motions/README.md` |
-| The three horse-shaped dragons | their body is the WildMesh horse; scales, wings and horns are ours |
 | Black Dragon | 3DHaupt, CC BY-NC 4.0, and its maker forbids use with AI |
-| Fjord Pony and "unicorn" (maryna287887) sculptures in `horse-imports/` | not used by the game as far as we found; CGTrader Royalty Free with a "no AI" condition, so leave them out of a shop version |
 
-`?body=old` in the address shows all horses as they were, to compare: a version for sale must leave that out, and with it the folders
-`horse-look/`, `horse-imports/`, `horse-motions/`, `native-roster/` and `dragon-look/`.
+Since 25 December 2026 nothing of the older horse body (WildMesh 3D, CC BY-NC 4.0) is loaded by any page: foals, prize horses,
+horses far away, the horse-shaped dragons and all movements stand on this body. Its folders `horse-look/`, `horse-imports/wildmesh-*`,
+`horse-motions/` and `native-roster/` are only read by tests, through `tools/old-horse.mjs`.
 
 ## Not certain
 
@@ -99,5 +96,4 @@ licence, is not said on the page. The licence given on the page is what this fil
 Not traced, so do not count on them before somebody has looked: the foot of the riding boots
 (`rider/connected/boots-*.json`: the shaft is drawn by us, the file does not say from which model the foot was taken);
 the old props `saddle2_textured.glb`, `saddle_en_textured.glb`, `rider_seat_textured.glb` and the other `*_textured.glb`
-files (hay bale, barrel, trough, cactus, bushes): no source is written down. The two old saddles are loaded by the game but
-are not drawn on this body.
+files (hay bale, barrel, trough, cactus, bushes): no source is written down. The app leaves them all out.

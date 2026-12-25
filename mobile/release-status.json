@@ -15,12 +15,12 @@
     {
       "source": "WildMesh 3D horse and native roster derivatives",
       "license": "CC BY-NC 4.0",
-      "resolution": "Since 24 December 2026 no page of the game loads these models; every horse stands on the CC BY 4.0 body in assets/models/akhal. Keep the old files out of the release bundle (see asset-rights.md) and remove the two manifests still read at start."
+      "resolution": "Out of the game and out of the app bundle since 25 December 2026; every horse stands on the CC BY 4.0 body in assets/models/akhal. The files stay in the repository for tests only. Staging stops if bundled code names their maker (scripts/stage.mjs)."
     },
     {
       "source": "3DHaupt Black Dragon",
       "license": "CC BY-NC 4.0; NoAI",
-      "resolution": "Retain source restrictions. Build the release with USE_RESTRICTED_BLACK_DRAGON=false or replace the body (see asset-rights.md)."
+      "resolution": "Not in the app bundle: staging writes USE_RESTRICTED_BLACK_DRAGON=false and leaves its files out; the five dragons use the CC BY 4.0 European Dragon. Still shown on the free website."
     }
   ],
   "note": "This file records outstanding evidence, not Apple approval. Do not set gates true without the corresponding release evidence. The development bundle ID is not asserted to be owned or registered."

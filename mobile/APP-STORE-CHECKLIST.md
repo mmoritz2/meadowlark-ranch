@@ -16,10 +16,13 @@ The game runs as a real iPhone app **in the iPhone Simulator on a Mac**. It has 
 - [x] The app is about 40% smaller: unused files are left out.
 - [x] No store, prices, accounts, chat or clubs in the app version.
 - [x] The app has the game's own icon, not the sample one.
+- [x] **We know of nothing in the app that is "non-commercial only" any more** (25 December 2026). Every horse has a new body that may be sold (CC BY 4.0), the old horse is out of the game, and the five black dragons use a body that may be sold. Packing leaves the old files out by name, and stops if the app's code still names their makers. It cannot recognise a new file from somebody else, so every new model still needs its licence checked.
+- [x] The art credits page names every artist and says what we changed.
+- [x] No gift codes, no club buttons that lead nowhere, no links to a website in the settings.
 
 ### Must be fixed first
 
-- [ ] **The horses.** Our horse body and most coats come from a model that is "non-commercial only" (WildMesh, CC BY-NC). So does the Black Dragon, which also says "no AI". We need written permission from the artists, or different models. A free app can still count as commercial, so do not skip this.
+- [ ] **The last pictures with an unclear licence.** Some ground, roof and wood pictures were made with an image tool whose licence contradicts itself (`asset-rights.md` lists them). We swap them for free scans. An adult then reads the whole list once.
 - [ ] **Try it on a real iPhone.** Is it smooth? Does it get hot? Does it run out of memory? The Simulator cannot answer these.
 - [ ] **Loading takes too long** and needs to be faster.
 - [ ] **Try it on an iPad**, or make the app iPhone-only.
@@ -41,7 +44,6 @@ The game runs as a real iPhone app **in the iPhone Simulator on a Mac**. It has 
 - [ ] Screenshots, a description and keywords. Only show what is really in the game.
 - [ ] Test with friends through TestFlight (needs step 2).
 - [ ] Final check of the app name, icon and opening screen. The icon was enlarged from the 512-pixel one, so a freshly drawn 1024-pixel one would be better.
-- [ ] Finish the art credits page and check every artist is on it.
 
 ## Where today's game would break Apple's rules
 
@@ -53,7 +55,7 @@ The app version leaves most of these out. This table matters if we put them back
 | **Summoning** (random horses and tack) | Fine while it only uses coins and gems earned by playing. If anyone can **buy** the gems, it is a loot box: show the odds before buying, and the age rating is at least 9+. | In, earned coins and gems only, odds shown |
 | **Chat and clubs** | Needs a word filter, a report button, blocking, and a person who answers. Chat also changes the age rating. Ours uses a public server anyone could read, so it needs replacing. | Left out |
 | **Accounts** | If you can make an account, you must be able to delete it in the app. | Left out |
-| **Gift codes** (in Settings) | Apps may not use their own codes to unlock things. Ours are free gifts, but Apple may still object. Safest to remove them. | **Still in** |
+| **Gift codes** (in Settings) | Apps may not use their own codes to unlock things. Ours are free gifts, but Apple may still object. | Left out |
 | **Links to artists' web pages** (credits) | Fine in a normal app. In the Kids Category, a grown-up check must come first. | **Still in** |
 | **It is a web page inside an app** | It must feel like a real app, not just a website. | Works offline, saves on the phone |
 

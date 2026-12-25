@@ -1,6 +1,6 @@
 # Who made what, and may it be sold
 
-State of 24 December 2026. Made by listing every file the game fetched in a long session (start, all pages, mounts,
+State of 25 December 2026. Made by listing every file the game fetched in a long session (start, all pages, mounts,
 menus) and reading the credit file beside each. It is a working list, not legal advice: an adult has to go through
 it before a release. The gate `runtimeAssetRightsCleared` stays false until then.
 
@@ -20,8 +20,11 @@ it before a release. The gate `runtimeAssetRightsCleared` stays false until then
 
 | What | Why | State |
 | --- | --- | --- |
-| Black Dragon by 3DHaupt (Black, Storm, Gloomflight, Elder, Polaris) | CC BY-NC, NoAI | still in the web game; `USE_RESTRICTED_BLACK_DRAGON=false` in `assets/native-breed-profiles.js` takes it out |
-| Horse by WildMesh 3D and everything made from it: `horse-imports/wildmesh-*`, `native-roster`, `horse-motions`, `horse-look` | CC BY-NC | no page loads its models any more; two lists (`manifest.json`) are still read at start; the files must stay out of the app |
+| Black Dragon by 3DHaupt (Black, Storm, Gloomflight, Elder, Polaris) | CC BY-NC, NoAI | still in the free web game; **not in the app**: its copy is made with `USE_RESTRICTED_BLACK_DRAGON=false`, and the files stay out |
+| Horse by WildMesh 3D and everything made from it: `horse-imports/wildmesh-*`, `native-roster`, `horse-motions`, `horse-look` | CC BY-NC | **out of the game since 25 December**: no page loads a file or a line of its code any more, only tests do (`tools/old-horse.mjs`); **not in the app** |
+
+The app copy is checked while it is packed: `mobile/runtime-assets.json` names what stays out ("MAY NOT BE SOLD",
+"NOT ALLOWED IN EVERY COUNTRY"), and `scripts/stage.mjs` stops if the app's code still names one of these makers. A new file by somebody else is not recognised: check its licence by hand.
 
 ## To be looked at by an adult, or replaced
 
@@ -30,8 +33,7 @@ it before a release. The gate `runtimeAssetRightsCleared` stays false until then
   24 December 2026): section 2(d) allows its pictures "for any purpose (including for commercial purposes)", but section 4(a) forbids
   commercial use of "any data produced by" the model. The two do not fit together cleanly. Safest: CC0 scans in their place.
 - Models made with Hunyuan3D 2 (`assets/models/*_textured.glb`, `horse_*_rigged.glb`): the licence (section 5(c)) does not allow its
-  results in the European Union, the United Kingdom and South Korea. The game loads none of them any more, except the old rider figure
-  if the real one fails (`?oldrider`). Leave them all out of the app.
+  results in the European Union, the United Kingdom and South Korea. The app leaves them all out.
 - European Dragon: the page (uploader Regina Cachoa) says CC BY 4.0, the file itself names Nonexistent 101 as its author, also with CC BY 4.0.
   Ask the uploader before a release whether both are the same maker.
 - `assets/textures/waterfall/cascade-foam-v1.png` and `.webp` (the same picture, smaller), made with an image tool: check that tool's terms.
