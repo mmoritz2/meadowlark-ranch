@@ -50,7 +50,7 @@ export function install(G){
   const c=chapterOf(tale.ch),done=tale.ch>=DONE,on=c&&(tale.ch>1||tale.step!=='rook')&&tale.step===c.steps[0]?STARTS[c.id][1]:'';look();
   return {open,ch:tale.ch,step:tale.step,done,pct:done?100:open?Math.round(progress(tale)*100):0,title:c?.title||'',minutes:c?.minutes||0,line:tale.book.length?TALE[tale.book.at(-1)-1].line:'',book:[...tale.book],scarf:tale.scarf,name:tale.name,horseId:tale.horseId,next:on&&CARD.next+': '+on[0].toLowerCase()+on.slice(1)+'.',where:director?.life.text()||(tale.ch>=4&&tale.ch<9?CARD.stall:tale.ch===0||done?'':c?STARTS[c.id][1]+'.':''),notches:notchesAt(tale.ch,tale.step),with:!!director?.life.with,running:!!director?.run};
  }
- const picture=ch=>new URL('../foal-tale/'+ch+'.jpg?v=foal-tale-1',import.meta.url).href;
+ const picture=ch=>new URL('../foal-tale/'+ch+'.jpg?v=foal-tale-2',import.meta.url).href;
  /** The card beside the main story, and what opens when it is touched. */
  function card(){const o=state(),c=chapterOf(o.ch);return {pct:o.open?o.pct:null,locked:o.open?null:CARD.closed,sub:o.done?CARD.done:o.ch>1||o.step!=='rook'?c?.title||'':CARD.waiting,status:o.next?(o.with?o.where+' ':'')+o.next:o.where||o.line,art:picture(o.book.at(-1)||0),isNew:o.open&&o.ch===1&&o.step==='rook',sig:'tale1'};}
  async function sheet(){const o=state();if(!o.open){G.toast?.(CARD.closed);return false;}const d=await load();if(!d)return false;const c=chapterOf(o.ch),lost=o.ch===9&&!['high','gone'].includes(o.step);

@@ -40,7 +40,7 @@ function gettingUp(u,{side=1,tries=1}={}){
    wing {open,show,ruffle,flap,hang}, stance (where the hooves should be put), cue (a word for whoever makes the sound). */
 export const ACTS=Object.freeze({
  // ---- held
- hide:{held:true,into:2.3,out:1.6,hold:(e,t,c)=>over(down(e,{side:c.side}),{y:-.72*smooth(e*1.05),bend:16*c.side*e,neckLow:64*smooth((e-.40)/.6),neckHigh:6*smooth((e-.4)/.6),neckYaw:52*c.side*smooth((e-.35)/.65),neckRoll:-14*c.side*e,head:-24*smooth((e-.4)/.6),headYaw:16*c.side*e,ears:34*e,earsOut:22*e,lids:.10*e,wing:{snug:e}})},
+ hide:{held:true,into:2.3,out:1.6,hold:(e,t,c)=>over(down(e,{side:c.side}),{y:-.72*smooth(e*1.05),bend:20*c.side*e,neckLow:64*smooth((e-.40)/.6),neckHigh:36*smooth((e-.4)/.6),neckYaw:56*c.side*smooth((e-.35)/.65),neckRoll:-8*c.side*e,head:10*smooth((e-.4)/.6),headYaw:18*c.side*e,ears:34*e,earsOut:22*e,lids:.10*e,wing:{snug:e}})},
  lie:{held:true,into:2.3,out:1.6,hold:(e,t,c)=>over(down(e,{side:c.side}),{neckYaw:6*sin(t*.31)*e,headYaw:5*sin(t*.47+1)*e,ears:6*sin(t*.9)*e})},
  sleep:{held:true,into:3.0,out:2.2,hold:(e,t,c)=>{const n=smooth((e-.45)/.55),b=sin(t*TAU/5.2);return over(down(e,{side:c.side,roll:12}),{y:-.72*smooth(e*1.05)+.004*b*n,bend:20*c.side*n,neckLow:82*n+.7*b*n,neckHigh:16*n,neckYaw:108*c.side*n,neckRoll:-12*c.side*n,head:-34*n+.4*b*n,headYaw:26*c.side*n,ears:26*n,earsOut:30*n,lids:n,wing:{snug:.4*n}});}},
  restHead:{held:true,into:1.5,out:1.1,hold:(e,t,c)=>({neckLow:14*e,neckHigh:6*e,head:-6*e,ears:14*e,earsOut:16*e,lids:(.42+.10*sin(t*.7))*e,aim:.92*e,y:-.006*e+.004*sin(t*1.3)*e})},
