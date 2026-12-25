@@ -6,7 +6,9 @@
   "ios": {
     "contentInset": "never",
     "backgroundColor": "#87a9bd",
-    "preferredContentMode": "mobile"
+    "preferredContentMode": "mobile",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
   },
   "server": {"hostname": "localhost", "iosScheme": "capacitor"}
 }

@@ -10,9 +10,24 @@ const platform={mode:'native-development',native,social:false,paused:false,stora
  confirmedSave(key){return confirmGameSave(platform,key);},
  attachGame(hooks){game=hooks;if(platform.paused)game.pause?.();},
  async reload(){try{await platform.flush();location.replace(location.pathname);}catch(error){showStatus({state:'error',message:error.message});}},
- async reset(){platform.storage.clear();await platform.reload();}
+ async reset(){platform.storage.clear();await platform.reload();},
+ // Another page inside the app replaces the game, so the ranch must be on the phone's storage first.
+ async openPage(url){try{await platform.flush();location.assign(url);}catch(error){showStatus({state:'error',message:error.message});}}
 };
 Object.defineProperty(window,'MeadowlarkNative',{value:platform,writable:false});
+// The app is one window. A link that asks for a new tab would go to iOS, which cannot open the app's
+// own pages, so nothing would happen. Pages inside the app open here; web addresses still go to Safari.
+function insidePage(href){
+ try{const url=new URL(href,location.href);return url.protocol===location.protocol&&url.host===location.host&&url.pathname!==location.pathname?url.href:null;}catch{return null;}
+}
+if(native){
+ const open=window.open.bind(window);
+ window.open=(url,...rest)=>{const page=url?insidePage(String(url)):null;if(page){void platform.openPage(page);return null;}return open(url,...rest);};
+ document.addEventListener('click',event=>{
+  const link=event.target instanceof Element?event.target.closest('a[href]'):null,page=link?insidePage(link.href):null;
+  if(page){event.preventDefault();void platform.openPage(page);}
+ },true);
+}
 function showStatus(status){
  window.dispatchEvent(new CustomEvent('meadowlark:save-status',{detail:status}));
  if(!document.body)return;

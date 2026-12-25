@@ -53,7 +53,7 @@ export function install(G){
 
  /* ---------------------------------------------------------------- the frame -------------- */
  const root=document.createElement('div'); root.id='seOv';
- root.innerHTML='<div class="sv-top"><button class="sv-circ" data-se="close" data-care-back="true" title="Back" aria-label="Back">↩</button>'
+ root.innerHTML='<div class="sv-top"><button class="sv-circ" data-se="close" data-care-back="true" title="Back" aria-label="Back">↩\uFE0E</button>'
   +'<div class="sv-title"><i>🐎</i>Horse Overview</div><div class="sv-sp"></div>'
   +'<div class="sv-pill" title="Coins"><b>🪙</b><span id="seOvCoins">0</span></div>'
   +'<div class="sv-pill" title="Gems"><b>💎</b><span id="seOvGems">0</span></div>'
