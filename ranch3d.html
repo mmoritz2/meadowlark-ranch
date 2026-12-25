@@ -9225,6 +9225,7 @@ const nativeJumpInput=createJumpBuffer(.18),hoofContacts=createHoofContacts();
 const rideFeedback={contacts:0,dust:0,surface:'grass',bufferedJump:0};
 function puffDust(x,y,z,{size=1,opacity=.8,snow=false}={}){
  const d=dustPool[dustIdx++%dustPool.length];d.sp.material.map=snow?snowPuffTex:dustTex;
+ d.sp.material.color.setScalar(Math.min(1,.26+.2*sun.intensity*Math.max(0,sun.position.y-sun.target.position.y)/sunOff.length()));   // a puff has no light of its own: in the evening it is dim like the ground
  d.sp.position.set(x+(Math.random()-0.5)*0.5,y+0.15,z+(Math.random()-0.5)*0.5);
  d.sp.scale.setScalar((0.5+Math.random()*0.4)*size);
  d.opacity=opacity;
@@ -14497,10 +14498,10 @@ function tickWorld(stepSeconds){
    rideFeedback.contacts++;player.alt=!player.alt;sHoof(player.alt,surface,hit.feet.length>1?1.15:.82,hit.at*Math.min(dt,.04));
    if(surface==='soil'&&sp>2||snow&&sp>4){
     const foot=hit.feet[0],side=foot.endsWith('L')?-.24:.24,fore=foot.startsWith('F')?.72:-.72;
-    puffDust(player.pos.x+Math.cos(player.heading)*side+dx*fore,gy+.025,player.pos.z-Math.sin(player.heading)*side+dz*fore,{size:Math.min(.85,.35+sp*.012),opacity:snow?.7:.45,snow});rideFeedback.dust++;
+    puffDust(player.pos.x+Math.cos(player.heading)*side+dx*fore,gy+.025,player.pos.z-Math.sin(player.heading)*side+dz*fore,{size:Math.min(.85,.35+sp*.012),opacity:snow?.55:.45,snow});rideFeedback.dust++;
    }
   }
-  if(hits.landed){sHoof(false,surface,1.3);if(surface==='soil'||snow){puffDust(player.pos.x,gy,player.pos.z,{size:.85,opacity:snow?.8:.55,snow});rideFeedback.dust++;}}
+  if(hits.landed){sHoof(false,surface,1.3);if(surface==='soil'||snow){puffDust(player.pos.x,gy,player.pos.z,{size:.85,opacity:snow?.7:.55,snow});rideFeedback.dust++;}}
  }
  $('gaitEl').textContent=player.flying?'🪽':player.y>0?'🌟':sp>7?'💨':sp>2?'🏇':sp>0.2?'🚶':'🧍';
  for(const d of dustPool){

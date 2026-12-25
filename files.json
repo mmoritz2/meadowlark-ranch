@@ -1,6 +1,6 @@
 {"note":"made by tools/make-file-list.mjs; make it again before every ship",
 "pages":{
-"ranch3d.html":"e73c9e79e6e9f0d0"},"files":{
+"ranch3d.html":"3693d367b88fe525"},"files":{
 "assets/air-school-art.mjs":"989eb5539b3d4bd3",
 "assets/air-school-courses.mjs":"fb427aaad9e27caa",
 "assets/air-school-rules.mjs":"4b7e84abc65478f0",
@@ -399,7 +399,7 @@
 "assets/features/expansion-horses.js":"390bc423ef475bc8",
 "assets/features/foal-tale.js":"327cde33bea044b2",
 "assets/features/hidden-treasures.js":"6f9ac88b7c40072d",
-"assets/features/hoof-prints.js":"51f697fd1bcc24d5",
+"assets/features/hoof-prints.js":"65b20c99398e9248",
 "assets/features/horse-roster.js":"459179959cd0879e",
 "assets/features/horse-stand.mjs":"845b29f4237f28a3",
 "assets/features/index.js":"1dc6133ee846c188",
@@ -570,7 +570,7 @@
 "assets/hollowpeak-water-behavior.mjs":"34378f55c00af990",
 "assets/hollowpeak-water-response.mjs":"4a7e5cd25ea4b928",
 "assets/hollowpeak-wildlife.mjs":"3afc2549ac1bcd7a",
-"assets/hoof-prints.mjs":"15ccc29b2f4fdeb2",
+"assets/hoof-prints.mjs":"7897150ad4fa68c1",
 "assets/hoof-touch.mjs":"a095d7bbfe55a6f9",
 "assets/horn-relief.mjs":"c002680148da15be",
 "assets/horse-arrival.js":"9e66d6e71d598eca",
@@ -2027,8 +2027,8 @@
 "review/native-trot-reference-kit/white/trot-pilot-side.png":"699f6999b7067716",
 "review/native-trot-reference-kit/white/trot-shipped-hoof.png":"80d11a331f4139d9",
 "review/native-trot-reference-kit/white/trot-shipped-side.png":"eabcdd76a331d993",
-"start/687b984a558fbdb4.js":"6538dca0757c2b94",
-"start/pack.json":"b0fa43d37cf1108a",
+"start/3ff6f7969ef2b794.js":"338d8226a01ff474",
+"start/pack.json":"37a448caf9c24436",
 "start/part-22NONQCM.js":"8af91271f413c037",
 "start/part-3NVMITL6.js":"9133738e56536449",
 "start/part-3XBTAZRE.js":"649a9908dc551598",

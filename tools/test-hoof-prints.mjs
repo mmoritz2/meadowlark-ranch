@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
-import {hoofHeight,bootHeight,hoofEdge,reliefPixels,createHoofPrints,PRINTS} from '../assets/hoof-prints.mjs';
+import {hoofHeight,bootHeight,hoofEdge,reliefPixels,createHoofPrints} from '../assets/hoof-prints.mjs';
 import {hoofTouch,tellTouch} from '../assets/hoof-touch.mjs';
 const V=(x,z,w=1)=>new THREE.Vector4(x,0,z,w),sole=(x,z,r=.066)=>Array.from({length:8},(_,k)=>V(x+r*Math.cos(k*Math.PI/4),z+r*Math.sin(k*Math.PI/4)));
-const world=(kindAt=()=>({deep:1,white:1}),heightAt=()=>0)=>{const scene=new THREE.Scene(),sun=new THREE.DirectionalLight(0xffffff,3),hemi=new THREE.HemisphereLight(0xffffff,0x888888,1);sun.castShadow=true;sun.position.set(3,4,0);scene.add(sun,hemi);return {scene,sun,hemi,prints:createHoofPrints({THREE,scene,heightAt,kindAt})};};
+const world=(kindAt=()=>({deep:1,white:1}),heightAt=()=>0)=>{const scene=new THREE.Scene(),sun=new THREE.DirectionalLight(0xffffff,3),hemi=new THREE.HemisphereLight(0xffffff,0x888888,1);sun.castShadow=true;sun.position.set(3,4,0);scene.add(sun,hemi);return {scene,sun,hemi,prints:createHoofPrints({THREE,scene,heightAt,kindAt,most:200})};};
 const at=(p,i)=>{const m=new THREE.Matrix4();p.mesh.getMatrixAt(i,m);return new THREE.Vector3().setFromMatrixPosition(m);};
 
 test('a hoof and a boot press a hollow with a rim, and leave the ground beside it alone',()=>{
@@ -39,7 +39,7 @@ test('a hind hoof set in the print of the fore hoof wipes it out',()=>{
  assert.equal(how.getY(0),0);assert.ok(how.getY(1)>0&&how.getY(2)>0);
 });
 test('one draw call, a fixed number of prints, the oldest go first, and uploads stay small',()=>{
- const {scene,prints}=world();assert.equal(prints.mesh.count,1,'ready to be compiled before the first hoof');assert.equal(scene.children.filter(o=>o.isMesh).length,1);
+ const PRINTS=200,{scene,prints}=world();assert.equal(prints.mesh.count,1,'ready to be compiled before the first hoof');assert.equal(scene.children.filter(o=>o.isMesh).length,1);
  for(let i=0;i<PRINTS+40;i++){prints.press(0,i,0,[0,1]);assert.ok(prints.mesh.instanceMatrix.updateRanges.length<=65);}
  assert.equal(prints.mesh.count,PRINTS);assert.ok(Math.abs(at(prints,39).x-(PRINTS+39))<.02);assert.equal(prints.mesh.material.uniforms.head.value,PRINTS+40);prints.clear();assert.equal(prints.mesh.count,1);
 });
@@ -48,5 +48,5 @@ test('the light is that of the sun of the world',()=>{
 });
 test('horses in the menus leave nothing in the world, and the parts share one module',()=>{
  const f=fs.readFileSync(new URL('../assets/features/hoof-prints.js',import.meta.url),'utf8'),m=fs.readFileSync(new URL('../assets/akhal-motion.js',import.meta.url),'utf8'),ask=/hoof-touch\.mjs\?v=[\w-]+/;
- assert.match(f,/o===G\.scene/);assert.equal(f.match(ask)[0],m.match(ask)[0]);
+ assert.match(f,/o===G\.scene/);assert.match(f,/mine\?own:others/);assert.equal(f.match(ask)[0],m.match(ask)[0]);
 });

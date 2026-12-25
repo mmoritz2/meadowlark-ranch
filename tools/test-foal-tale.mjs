@@ -44,7 +44,7 @@ await test('no luck, no gems, no waiting clock anywhere in the tale',()=>{
  for(const f of files){const s=fs.readFileSync(root+f,'utf8');assert.ok(!/Math\.random|crypto\.getRandom/.test(s),f+' asks for luck');assert.ok(!/\bgems?\b|spendGems|\.coins|payReward/i.test(s),f+' speaks of gems or coins');assert.ok(!/setInterval|getTime\(|Date\.now\(\)\s*[-<>]|[-<>]\s*Date\.now\(\)/.test(s),f+' watches a clock');assert.ok(!/https?:\/\//.test(s),f+' asks somebody outside');}
  assert.ok(fs.statSync(root+'assets/features/foal-tale.js').size<12000,'the part that is always there stays small');
 });
-await test('the lines in the game itself',()=>{const h=fs.readFileSync(root+'ranch3d.html','utf8');assert.ok(h.includes("if(h.taleFoal){msg='She is family. She is not for sale.'"));assert.ok(/setSky:\(mode,sec\)=>/.test(h)&&/ctx:\(\)=>AC/.test(h));const i=fs.readFileSync(root+'assets/features/index.js','utf8');assert.ok(/airSchool,foalTale,(wreathRoad,)?noEmoji/.test(i));});
+await test('the lines in the game itself',()=>{const h=fs.readFileSync(root+'ranch3d.html','utf8');assert.ok(h.includes("if(h.taleFoal){msg='She is family. She is not for sale.'"));assert.ok(/setSky:\(mode,sec\)=>/.test(h)&&/ctx:\(\)=>AC/.test(h));const i=fs.readFileSync(root+'assets/features/index.js','utf8');assert.ok(/airSchool,foalTale,(wreathRoad,)?(hoofPrints,)?noEmoji/.test(i));});
 // ---------------------------------------------------------------- the whole tale
 const listeners={keydown:[],keyup:[],blur:[]};globalThis.addEventListener=(k,f)=>listeners[k]?.push(f);globalThis.removeEventListener=(k,f)=>{const l=listeners[k],i=l?.indexOf(f);if(i>=0)l.splice(i,1);};
 const key=(k,code)=>[...listeners[k]].forEach(g=>g({code}));

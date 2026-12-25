@@ -4,7 +4,6 @@
  * much lighter or darker the ground gets there, worked out from the shape of the hollow (made below, no picture is loaded),
  * the sun, the sky and the shadows of the world. So the same tile is a print in white snow, in yellow sand or in brown
  * earth, at noon and in the evening. All prints are one draw call; the oldest ones close again when new ones come. */
-export const PRINTS=720;
 const HOOF=.24,BOOT=.34;                      // metres across one tile
 const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
 const noise=(()=>{const h=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s);};return (x,y)=>{const X=Math.floor(x),Y=Math.floor(y),u=smooth(0,1,x-X),v=smooth(0,1,y-Y);return (h(X,Y)*(1-u)+h(X+1,Y)*u)*(1-v)+(h(X,Y+1)*(1-u)+h(X+1,Y+1)*u)*v;};})();
@@ -44,7 +43,7 @@ export function reliefPixels(size=128){
 }
 const VERTEX=`
 attribute vec4 how;                             // which kind, how deep, its number, how white the ground is
-uniform float head;uniform vec3 sunWay;
+uniform float head,most;uniform vec3 sunWay;
 varying vec2 vAt;varying vec3 vHow;varying vec3 vSun;varying vec3 vEye;
 #include <common>
 #include <shadowmap_pars_vertex>
@@ -56,7 +55,7 @@ void main(){
  #include <worldpos_vertex>
  #include <shadowmap_vertex>
  vAt=vec2((position.x+.5+how.x)*.5,position.z+.5);
- vHow=vec3(how.y,(1.-smoothstep(${(PRINTS*.8).toFixed(1)},${(PRINTS-6).toFixed(1)},head-how.z))*(1.-smoothstep(38.,60.,-mvPosition.z)),how.w);
+ vHow=vec3(how.y,(1.-smoothstep(most*.8,most-6.,head-how.z))*(1.-smoothstep(38.,60.,-mvPosition.z)),how.w);
  mat3 tile=mat3(normalize(instanceMatrix[0].xyz),normalize(instanceMatrix[1].xyz),normalize(instanceMatrix[2].xyz));
  vSun=sunWay*tile;vEye=(cameraPosition-(instanceMatrix*vec4(position,1.)).xyz)*tile/length(instanceMatrix[0].xyz);
 }`,FRAGMENT=`
@@ -95,12 +94,13 @@ void main(){
  f*=mix(vec3(1.),mix(vec3(.72,.69,.66),vec3(.77,.83,.91),vHow.z),floorAt);        // pressed earth is darker, pressed snow hardly
  gl_FragColor=vec4(mix(vec3(1.),f,vHow.y),1.);
 }`;
-/** `heightAt(x,z)` is the ground; `kindAt(x,z)` answers null or {deep, white, lift}: how deep a hoof
+let shape=null;                               // one picture of the hollows for all of them
+/** `most` prints lie there at a time. `heightAt(x,z)` is the ground; `kindAt(x,z)` answers null or {deep, white, lift}: how deep a hoof
  * sinks in there, how white the ground is, and how high above `heightAt` its surface is drawn. */
-export function createHoofPrints({THREE,scene,heightAt,kindAt}){
- const T=THREE,g=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),how=new T.InstancedBufferAttribute(new Float32Array(PRINTS*4),4),relief=new T.DataTexture(reliefPixels(),256,128,T.RGBAFormat);
+export function createHoofPrints({THREE,scene,heightAt,kindAt,most:PRINTS=720}){
+ const T=THREE,g=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),how=new T.InstancedBufferAttribute(new Float32Array(PRINTS*4),4),relief=shape||=new T.DataTexture(reliefPixels(),256,128,T.RGBAFormat);
  how.setUsage(T.DynamicDrawUsage);g.setAttribute('how',how);relief.generateMipmaps=true;relief.minFilter=T.LinearMipmapLinearFilter;relief.magFilter=T.LinearFilter;relief.anisotropy=4;relief.needsUpdate=true;
- const uniforms=T.UniformsUtils.merge([T.UniformsLib.lights,{head:{value:0},sunWay:{value:new T.Vector3(0,1,0)},sunPower:{value:2},skyPower:{value:1},relief:{value:null}}]);uniforms.relief.value=relief;
+ const uniforms=T.UniformsUtils.merge([T.UniformsLib.lights,{head:{value:0},most:{value:PRINTS},sunWay:{value:new T.Vector3(0,1,0)},sunPower:{value:2},skyPower:{value:1},relief:{value:null}}]);uniforms.relief.value=relief;
  const m=new T.ShaderMaterial({name:'Hoof prints | snow',uniforms,vertexShader:VERTEX,fragmentShader:FRAGMENT,lights:true,transparent:true,depthWrite:false,toneMapped:false,blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6});
  const mesh=new T.InstancedMesh(g,m,PRINTS);mesh.name='Hoof prints';mesh.count=1;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;mesh.renderOrder=1.2;mesh.raycast=()=>{};mesh.matrixAutoUpdate=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
  const M=new T.Matrix4().makeScale(0,0,0);mesh.setMatrixAt(0,M);how.setXYZW(0,0,0,-PRINTS,0);scene.add(mesh);     // one empty print, so the way to draw them is ready before the first hoof lands

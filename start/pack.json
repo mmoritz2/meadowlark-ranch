@@ -1,8 +1,8 @@
 {
  "note": "made by tools/make-start-pack.mjs from ranch3d.html and the files below; make it again before every ship",
- "id": "687b984a558fbdb4",
+ "id": "3ff6f7969ef2b794",
  "files": [
-  "687b984a558fbdb4.js",
+  "3ff6f7969ef2b794.js",
   "part-22NONQCM.js",
   "part-3NVMITL6.js",
   "part-3XBTAZRE.js",
@@ -214,7 +214,7 @@
   "assets/features/expansion-horses.js": "390bc423ef475bc8",
   "assets/features/foal-tale.js": "327cde33bea044b2",
   "assets/features/hidden-treasures.js": "6f9ac88b7c40072d",
-  "assets/features/hoof-prints.js": "51f697fd1bcc24d5",
+  "assets/features/hoof-prints.js": "65b20c99398e9248",
   "assets/features/horse-roster.js": "459179959cd0879e",
   "assets/features/horse-stand.mjs": "845b29f4237f28a3",
   "assets/features/index.js": "1dc6133ee846c188",
@@ -367,7 +367,7 @@
   "assets/hollowpeak-water-behavior.mjs": "34378f55c00af990",
   "assets/hollowpeak-water-response.mjs": "4a7e5cd25ea4b928",
   "assets/hollowpeak-wildlife.mjs": "3afc2549ac1bcd7a",
-  "assets/hoof-prints.mjs": "15ccc29b2f4fdeb2",
+  "assets/hoof-prints.mjs": "7897150ad4fa68c1",
   "assets/hoof-touch.mjs": "a095d7bbfe55a6f9",
   "assets/horn-relief.mjs": "c002680148da15be",
   "assets/horse-arrival.js": "9e66d6e71d598eca",
