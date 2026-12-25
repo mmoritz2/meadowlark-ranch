@@ -199,7 +199,9 @@ export function createGeology({THREE,scene=null,groundH=()=>0,loadTextures=true,
       const a=random()*TAU,rr=radius*(.74+random()*.34)*outline(a);
       const size=radius*(hoodoo?.075:.065)*( .45+random()*.90);
       const frag=rockGeometry(size,seed+k*977,{grounded:true,flatness:.50+random()*.35});
-      const y=Math.max(-.025,height*.065*(1-(rr/radius-.7)/.45));
+      // Each fragment lies on the apron itself, sunk by a third of its size: the slope falls away under its outer edge.
+      const out=rr/(radius*(outline(a)+.02*Math.sin(a*23))),j=out<fans[1].r?0:1,on=fans[j].y+(fans[j+1].y-fans[j].y)*Math.max(0,(out-fans[j].r)/(fans[j+1].r-fans[j].r));
+      const y=Math.max(-.025,height*on*(.88+.12*Math.sin(a*9+phase)))-size*.3;
       const matrix=new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a)*rr,y,Math.sin(a)*rr*ellipse),
         new THREE.Quaternion().setFromEuler(new THREE.Euler((random()-.5)*.18,random()*TAU,(random()-.5)*.2)),new THREE.Vector3(1,1,1));
       frag.applyMatrix4(matrix);pieces.push(frag);
