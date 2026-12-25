@@ -12,7 +12,7 @@ import {COTTONWOOD_PLOTS} from '../cottonwood-layout.js?v=village-gardens-1';
    Owned by this package: this file plus five one-line hot spots in ranch3d.html (G.anim,
    G.wild + the stray-spawn guard, the companion foal guard, G.petComp, ev.at in startCourse).
    Nothing runs at import time. */
-import {guardFloatingLabel} from '../label-visibility.js?v=camera-safe-label-1-wild-actor-label-1';
+import {guardFloatingLabel} from '../label-visibility.js?v=grand-falls-1';
 import {configureWildActorLabel,WILD_ACTOR_LABEL_ROLE} from '../wild-actor-labels.mjs?v=wild-actor-label-1';
 import {paintNamePlate} from '../name-plate.mjs?v=leather-plate-1';
 import {fallsAllowsHorse} from '../falls-landscape.js?v=hollowpeak-cascades-1-connected-landforms-1';
