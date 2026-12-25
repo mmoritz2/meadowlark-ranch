@@ -130,7 +130,7 @@ export function install(G){
  const moment=async()=>{while(!st.on&&!document.hidden&&!settled())await wait(200);await idle();};
  /* what waits for an answer of the graphics card is asked at the start of a step of the ranch: then the card has done the last picture and not yet got the next */
  const asks=[];G.on?.('tick',()=>{asks.shift()?.();});
- const early=ask=>new Promise((r,no)=>{const go=()=>{try{ask();r();}catch(e){no(e);}};if(st.on||document.hidden||!G.on)go();else{asks.push(go);setTimeout(()=>{const i=asks.indexOf(go);if(i>=0){asks.splice(i,1);go();}},400);}});
+ const early=ask=>new Promise((r,no)=>{const go=()=>{try{ask();r();}catch(e){no(e);}};if(st.on||document.hidden||!G.on)go();else{asks.push(go);setTimeout(()=>{const i=asks.indexOf(go);if(i>=0){asks.splice(i,1);go();}},120);}});
  const idle=()=>new Promise(r=>st.on||document.hidden?setTimeout(r,0):'requestIdleCallback'in window?requestIdleCallback(()=>r(),{timeout:70}):setTimeout(r,30));
  let until=0;const spare=async()=>{if(performance.now()<until)return;await moment();until=performance.now()+(st.on?10:5);};
  function fail(e,why){broken=why||String(e&&e.message||e);console.warn('stall picture: '+broken+', the still one stays');try{stage?.dispose?.();}catch(x){}stage=null;alive(false);}

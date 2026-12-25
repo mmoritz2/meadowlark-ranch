@@ -58,3 +58,14 @@ test('who sends a picture: this helper from the first moment until it had its tu
  s.held[0]();s.answer(s.asked[1]);assert.equal(takes(t),false);t.version=2;assert.equal(takes(t),false,'a new version of it is sent by the page');
  const off=setup({bytes:[...SAMPLE[0],...SAMPLE[1]]});off.answer(off.asked[0]);assert.equal(off.a.takes(off.texture('https://x/a.webp')),false);
 });
+test('a coat asked for in the ride goes up in strips before the horse puts it on; behind the loading picture nobody waits',async()=>{
+ const s=setup();s.answer(s.asked[0]);assert.equal(s.a.state.strips,true);
+ const fills=[],strips={state:{left:0},strip(){},fill(texture,picture,still){return new Promise(kept=>fills.push({texture,picture,still,kept}));}};
+ const props=s.renderer.properties,worker={postMessage:m=>worker.asked.push(m),asked:[],terminate(){}},a=createPicturesAhead({renderer:s.renderer,worker,now:()=>0,file:url=>({then(ok){ok(url);}}),strips});
+ worker.onmessage({data:{id:worker.asked[0].id,picture:{close(){}}}});assert.equal(a.state.trusted,true);
+ const plain=url=>Object.assign(s.texture(url),{format:1023,type:1009,mipmaps:[]}),early=plain('https://x/early.webp');assert.equal(await a.soon(early),early,'covered: at once');
+ a.update(false);assert.equal(worker.asked.at(-1).file,'https://x/early.webp','it follows in the first quiet frame of the ride');
+ const t=plain('https://x/coat.webp');let on=false;a.soon(t).then(()=>{on=true;});assert.equal(worker.asked.at(-1).file,'https://x/coat.webp');assert.equal(a.takes(t),true,'nobody else sends it meanwhile');
+ let closed=0;worker.onmessage({data:{id:worker.asked.at(-1).id,picture:{close(){closed++;}}}});await null;assert.equal(on,false,'not before the last strip');assert.equal(fills.length,1);assert.equal(fills[0].still(),true);
+ fills[0].kept(true);await new Promise(r=>setImmediate(r));assert.equal(on,true);assert.equal(closed,1);assert.equal(a.takes(t),false);assert.ok(props);
+});

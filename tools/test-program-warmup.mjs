@@ -56,3 +56,10 @@ test('a picture of the horse out of sight that is unpacked beside the page is le
  for(let i=0;i<4;i++)await frame();assert.deepEqual(w.sent,['here']);assert.equal(there,false);
  beside.elsewhere=false;w.renderer.properties.get(beside).__version=beside.version;for(let i=0;i<3;i++)await frame();assert.deepEqual(w.sent,['here'],'the other side has sent it');assert.equal(there,true);
 });
+test('every finished program is asked early, never one that the driver still works on',()=>{
+ const w=world(),asked=[],make=(name,ready=true)=>({name,ready,isReady(){return this.ready;},getUniforms(){asked.push(name);clock+=1;}});w.renderer.info={programs:[make('a'),make('b',false),make('c')]};
+ clock+=10000;w.warmup.update({covered:true});assert.deepEqual(asked,['a','c']);assert.equal(w.warmup.state.unasked,1);
+ w.renderer.info.programs[1].ready=true;w.warmup.update({covered:true});w.warmup.update({covered:true});assert.deepEqual(asked,['a','c','b'],'each one once');assert.equal(w.warmup.state.unasked,0);
+ for(let i=0;i<4;i++)w.renderer.info.programs.push(make('late'+i));let most=0;for(let f=0;f<6;f++){const n=asked.length;clock+=17;w.warmup.update();most=Math.max(most,asked.length-n);}
+ assert.equal(most,1,'one a frame in the ride');assert.equal(asked.length,7);
+});

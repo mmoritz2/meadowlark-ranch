@@ -254,7 +254,7 @@ export async function createStage(canvas,env){
    if(o.castShadow&&o.isMesh)await ready(()=>{o.visible=true;o.material=o.customDepthMaterial||(Array.isArray(own)?own.map(coat):coat(own));try{return compiled(o);}finally{o.material=own;o.visible=v;}});}
   for(const o of post.pieces())await ready(()=>compiled(o,post.cam,post.room));
   /* each finished program is asked once, alone: at its first drawing the answer would hold a frame */
-  for(const p of [...renderer.info.programs])if(p.program&&p.isReady()){await early(()=>p.getUniforms());await pause();}
+  for(const p of [...renderer.info.programs]){if(env.hurry?.())break;if(p.program&&p.isReady()){await early(()=>p.getUniforms());await pause();}}
   const made=new Set(renderer.info.programs);
   const texs=new Set();scene.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))for(const q in m){const t=m[q];if(t&&t.isTexture&&!t.isRenderTargetTexture&&t.image)texs.add(t);}});for(const t of texs)if(!renderer.properties.get(t).__webglTexture)await send(t);
   const run=S.running;if(run)return;const w=160,h=90;renderer.setSize(w,h,false);post.resize(w,h);camera.aspect=16/9;S.view='stall';settle(HOME());arrange();
