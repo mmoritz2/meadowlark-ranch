@@ -1,5 +1,5 @@
 {
-  "processing": "Eight orthographic albedo and object-space normal views of the existing CC0 scans. Mature pine twig exposure matches the runtime material multiplier [1.7,2.1,1.5]; bark retains source color. Broadleaf albedo includes original leaf-area-based sky occlusion, also evaluated once for detailed runtime meshes. Broadleaf summer pigmentation uses the shared summer-leaf-pigment helper after the retained [0.82,1,0.66] base tint; per-entry metadata binds helper provenance. Island leaf surfaces use the shared bounded surface-growth helper before canopy occlusion; both channels share its geometry and original source material cutout threshold. Detailed runtime may use a lower cutoff as a separate mip-coverage policy. Live directional lighting is applied by the game. normalProfile view-facing-material-v1 uses face-visible source material normals with the runtime normal map scale and canopy normal blend, in source-world coordinates; accepted normal samples are opaque before MSAA coverage. normalProfile crown-light-v1 (conifers, tools/asset-gen/bake-crown-views.cjs): colour without any light, at 4x supersampling with filled margins, and a light picture whose rgb is the direction of the open sky (58%) blended with the needle normal and whose alpha is the visible share of the sky, from 220 shadow views of the same CC0 scan.",
+  "processing": "Eight orthographic albedo and object-space normal views of the existing CC0 scans. Mature pine twig exposure matches the runtime material multiplier [1.7,2.1,1.5]; bark retains source color. Broadleaf albedo includes original leaf-area-based sky occlusion, also evaluated once for detailed runtime meshes. Broadleaf summer pigmentation uses the shared summer-leaf-pigment helper after the retained [0.82,1,0.66] base tint; per-entry metadata binds helper provenance. Island leaf surfaces use the shared bounded surface-growth helper before canopy occlusion; both channels share its geometry and original source material cutout threshold. Detailed runtime may use a lower cutoff as a separate mip-coverage policy. Live directional lighting is applied by the game. normalProfile view-facing-material-v1 uses face-visible source material normals with the runtime normal map scale and canopy normal blend, in source-world coordinates; accepted normal samples are opaque before MSAA coverage. normalProfile crown-light-v1 (conifers, tools/asset-gen/bake-crown-views.cjs): colour without any light, at 4x supersampling with filled margins, and a light picture whose rgb is the direction of the open sky (58%) blended with the needle normal and whose alpha is the visible share of the sky, from 220 shadow views of the same CC0 scan. normalProfile crown-leaf-v1 (leafy trees, same tool): the same two pictures from the tree as the game puts it together (summer pigment, crown shade, grown leaves, apples), leaf cutoff .22 as at runtime; sunlight through the leaves follows assets/leaf-through.mjs.",
   "trees": [
     {
       "id": "fir_sapling_medium",
@@ -87,14 +87,14 @@
         "max": 1
       },
       "views": {
-        "file": "tree_small_02_views.webp",
-        "bytes": 1260234,
-        "sha256": "2809ea95e78581b2c1426ab2fb773bf99b1243d2dfe103aabd0560fe0342508b"
+        "file": "tree_small_02_crown.webp",
+        "bytes": 621086,
+        "sha256": "9d4722354c7b1620c871fcf6c1f3b22664ccacb316b4cc7a60987c17d2937d0f"
       },
       "normals": {
-        "file": "tree_small_02_normals.webp",
-        "bytes": 894002,
-        "sha256": "460fbdd768334ba52bd92d79027940d5b75d5a91087f1c48370444316f22420f"
+        "file": "tree_small_02_light.webp",
+        "bytes": 300304,
+        "sha256": "f01d18390f568b497225c0897e7b0c7e92a96991186a8cbf1606b6d55495cf05"
       },
       "source": "tree_small_02.glb",
       "sourcePage": "https://polyhaven.com/a/tree_small_02",
@@ -105,7 +105,8 @@
         "helperSha256": "94b76f3a8616f83a7bff6bdff59515745ead3f9c5595b66a8706f2a42ea7e944",
         "operation": "Shared runtime/baker broadleaf-only linear-luminance-preserving summer pigment; 58% authored chroma blend, original texture contrast, alpha, wood, fruit and normals retained.",
         "sourceLicenseUnchanged": true
-      }
+      },
+      "normalProfile": "crown-leaf-v1"
     },
     {
       "id": "tree_small_02_mature_leaves",
@@ -124,14 +125,14 @@
         "max": 1
       },
       "views": {
-        "file": "tree_small_02_mature_leaves_views.webp",
-        "bytes": 1459724,
-        "sha256": "0db1490c3d6389a2b81dcb4129e081f9116333eb09409d444b274aeaf735ed68"
+        "file": "tree_small_02_mature_leaves_crown.webp",
+        "bytes": 597586,
+        "sha256": "2e9957c1b036e12ce83ae5d5d2e7ed302f6def8facc4e46c679424502b1a79d8"
       },
       "normals": {
-        "file": "tree_small_02_mature_leaves_normals.webp",
-        "bytes": 1023118,
-        "sha256": "49fd352873b27c38fdce87d312cb3a1869c0016b846b337f010f93dcb56ef413"
+        "file": "tree_small_02_mature_leaves_light.webp",
+        "bytes": 313158,
+        "sha256": "a9c015ba7e598efac87109b9f12a6188b25808e58c028b6ffb4e65324d5abc95"
       },
       "source": "tree_small_02.glb",
       "sourcePage": "https://polyhaven.com/a/tree_small_02",
@@ -143,7 +144,8 @@
         "helperSha256": "94b76f3a8616f83a7bff6bdff59515745ead3f9c5595b66a8706f2a42ea7e944",
         "operation": "Shared runtime/baker broadleaf-only linear-luminance-preserving summer pigment; 58% authored chroma blend, original texture contrast, alpha, wood, fruit and normals retained.",
         "sourceLicenseUnchanged": true
-      }
+      },
+      "normalProfile": "crown-leaf-v1"
     },
     {
       "id": "jacaranda_tree",
@@ -162,14 +164,14 @@
         "max": 1
       },
       "views": {
-        "file": "jacaranda_tree_views.webp",
-        "bytes": 1895512,
-        "sha256": "a1ec2c4ec7fd17dea2b8d06283acd7b93bfa380c25ed15b64c43e528c5ab9b77"
+        "file": "jacaranda_tree_crown.webp",
+        "bytes": 604856,
+        "sha256": "eeb72d3a8ff58ccbb0e3e4eba6c5b8fde5c6be5a0bfc0c69039957a632671077"
       },
       "normals": {
-        "file": "jacaranda_tree_normals.webp",
-        "bytes": 1282060,
-        "sha256": "d00cb7ab589752591d2028dbc79c5ab904ece1c41f928e5f8b429128647af9eb"
+        "file": "jacaranda_tree_light.webp",
+        "bytes": 502586,
+        "sha256": "9edaddc7be26d9cfb15744bd37dba71edda0d837ae98a19276045d961b0901e7"
       },
       "source": "jacaranda_tree.glb",
       "sourcePage": "https://polyhaven.com/a/jacaranda_tree",
@@ -180,7 +182,8 @@
         "helperSha256": "94b76f3a8616f83a7bff6bdff59515745ead3f9c5595b66a8706f2a42ea7e944",
         "operation": "Shared runtime/baker broadleaf-only linear-luminance-preserving summer pigment; 58% authored chroma blend, original texture contrast, alpha, wood, fruit and normals retained.",
         "sourceLicenseUnchanged": true
-      }
+      },
+      "normalProfile": "crown-leaf-v1"
     },
     {
       "id": "upright_broadleaf_01",
@@ -190,7 +193,7 @@
       "bottom": -0.5255277094244957,
       "sourceHeight": 9.425189882516861,
       "viewCount": 8,
-      "normalProfile": "view-facing-material-v1",
+      "normalProfile": "crown-leaf-v1",
       "canopyShading": {
         "triangles": 96609,
         "area": 96.31502124446105,
@@ -200,14 +203,14 @@
         "max": 1
       },
       "views": {
-        "file": "upright_broadleaf_01_views.webp",
-        "bytes": 2402358,
-        "sha256": "51002274a90a9683dfe70c09a0819892dad79d21c56c7bdf549a5e88dc08d341"
+        "file": "upright_broadleaf_01_crown.webp",
+        "bytes": 1077182,
+        "sha256": "f7faec5af5b396260be8705dc8a4578f6eced309127d033c26d8e4bcfd80cf35"
       },
       "normals": {
-        "file": "upright_broadleaf_01_normals.webp",
-        "bytes": 1956770,
-        "sha256": "61778bb9022cfaa0d00d7ce507f096c65df1549f079ec7a2d1a3a84ceed456ba"
+        "file": "upright_broadleaf_01_light.webp",
+        "bytes": 518320,
+        "sha256": "9c34888f3144a6f1490b510f370ee91fd4939533d84e1fb695ac24707ef7cc01"
       },
       "source": "upright_broadleaf_01.glb",
       "sourcePage": "https://quaternius.com/packs/stylizednaturemegakit.html",
@@ -243,14 +246,14 @@
         "max": 1
       },
       "views": {
-        "file": "island_tree_01_views.webp",
-        "bytes": 2489702,
-        "sha256": "4e0bcf171bcf9c87026b4af4cf57729fad9c08e70611c3bd1a0adbb5b90313ec"
+        "file": "island_tree_01_crown.webp",
+        "bytes": 809184,
+        "sha256": "11c196c977f91eb856762800f9d37e0b0f687ded4119b09c8d20ca33e6e1e5b2"
       },
       "normals": {
-        "file": "island_tree_01_normals_matched.webp",
-        "bytes": 1840458,
-        "sha256": "c9f532c15071fe492d7dfd98e951341af8984b9be2c6278605b205ecc5b0da84"
+        "file": "island_tree_01_light.webp",
+        "bytes": 562064,
+        "sha256": "8918d37b234213f0bfc14024eb1c06275dc39342ccb5424cf0a77626a434186c"
       },
       "source": "island_tree_01.glb",
       "sourcePage": "https://polyhaven.com/a/island_tree_01",
@@ -281,7 +284,7 @@
         "operation": "Shared runtime/baker broadleaf-only linear-luminance-preserving summer pigment; 58% authored chroma blend, original texture contrast, alpha, wood, fruit and normals retained.",
         "sourceLicenseUnchanged": true
       },
-      "normalProfile": "view-facing-material-v1"
+      "normalProfile": "crown-leaf-v1"
     },
     {
       "id": "orchard_apple",
@@ -368,14 +371,14 @@
         "max": 1
       },
       "views": {
-        "file": "orchard_apple_views.webp",
-        "bytes": 2494570,
-        "sha256": "bbfd6ab8ef3464c2bb71f64fb7ea7c0d1932c9dcd0a1638b035dad7ef1a1df39"
+        "file": "orchard_apple_crown.webp",
+        "bytes": 811784,
+        "sha256": "d264914e819c138607be09624e7bf0c34278a3e30095e82a3b19428ef0afb047"
       },
       "normals": {
-        "file": "orchard_apple_normals.webp",
-        "bytes": 1847030,
-        "sha256": "fc969164c3132f2e0ce27ebe9e61c519d10c9745cd3318b16de91e79d65e9ebf"
+        "file": "orchard_apple_light.webp",
+        "bytes": 562764,
+        "sha256": "89d2bf734e0c57168d5ea56b017de00e5645fb081e62c1b3cccc0e664b1c390b"
       },
       "source": "island_tree_01.glb",
       "sourcePage": "https://polyhaven.com/a/island_tree_01",
@@ -406,7 +409,8 @@
         "helperSha256": "94b76f3a8616f83a7bff6bdff59515745ead3f9c5595b66a8706f2a42ea7e944",
         "operation": "Shared runtime/baker broadleaf-only linear-luminance-preserving summer pigment; 58% authored chroma blend, original texture contrast, alpha, wood, fruit and normals retained.",
         "sourceLicenseUnchanged": true
-      }
+      },
+      "normalProfile": "crown-leaf-v1"
     },
     {
       "id": "pine_tree_01",

@@ -20,6 +20,7 @@ import {patchLeafCameraClearance} from './leaf-camera-clearance.mjs?v=leaf-camer
 import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-2';
 import {markBranchPieces} from './branch-pieces.mjs?v=branch-pieces-1';
 import {patchSummerLeafPigment,isSummerLeafMaterial} from './summer-leaf-pigment.mjs?v=summer-leaf-pigment-1';
+import {patchLeafThrough} from './leaf-through.mjs?v=leaf-through-1';
 import {SETTLEMENT_WOODLAND_BELTS,SETTLEMENT_WOODLAND_MAX,terrainAwareWoodEnvelope,settlementWoodlandCandidates,settlementWoodlandPlants} from './settlement-woodland.mjs?v=settlement-woodland-1';
 import {coyoteCoverDryWeight} from './biome-weights.mjs?v=dry-foothills-1';
 import {selectPastoralWoodland,isOrdinaryTrunkCircle} from './pastoral-woodland.mjs?v=pastoral-woodland-1';
@@ -187,7 +188,8 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         vec3 canopyUp=normalize(mat3(viewMatrix)*vec3(0.0,1.0,0.0));
         normal=normalize(mix(normal,canopyUp,.42));`);
-      sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
+      if(isSummerLeafMaterial(mat.name))patchLeafThrough(THREE,sh);
+      else sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
         #if NUM_DIR_LIGHTS > 0
           float scanBack=pow(max(0.0,dot(-normal,directionalLights[0].direction)),2.0);
           outgoingLight+=diffuseColor.rgb*directionalLights[0].color*scanBack*.055;
@@ -197,7 +199,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       patchSeeThrough(sh,{grain:mat.name==='pine_tree_01_twig'?[28,16]:0});
       patchFoliageCoverage(sh,activeRenderer);
     };
-    mat.customProgramCacheKey=()=> 'photoscan-seasonal-foliage-v6-'+!!mat.userData.hasCanopyShade+'-summer-leaf-pigment-1-'+isSummerLeafMaterial(mat.name)+'-leaf-camera-clearance-1-'+(mat.name==='island_tree_01_leaves')+'-living-day-leaf-2-'+!!(isSummerLeafMaterial(mat.name)&&pasturePaletteDay)+'-see-through-1-'+(mat.name==='pine_tree_01_twig');
+    mat.customProgramCacheKey=()=> 'photoscan-seasonal-foliage-v7-'+!!mat.userData.hasCanopyShade+'-summer-leaf-pigment-1-'+isSummerLeafMaterial(mat.name)+'-leaf-camera-clearance-1-'+(mat.name==='island_tree_01_leaves')+'-living-day-leaf-2-'+!!(isSummerLeafMaterial(mat.name)&&pasturePaletteDay)+'-see-through-1-'+(mat.name==='pine_tree_01_twig');
     const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:mat.map,alphaTest:mat.alphaTest,side:THREE.DoubleSide});
     depth.onBeforeCompile=deform;depth.customProgramCacheKey=()=> 'photoscan-foliage-depth-v1';
     mat.userData.scanDepth=depth;
@@ -265,7 +267,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
   function patch(mesh,x,z,range=150){detailPatches.push({mesh,x,z,range});}
   let treeMeshes=[],treeCards=[];
   async function installTrees(){
-    const catalog=await fetch('./assets/models/world/realism/tree-impostors.json?v=crown-light-1').then(r=>{if(!r.ok)throw Error('Tree view catalog unavailable');return r.json();});
+    const catalog=await fetch('./assets/models/world/realism/tree-impostors.json?v=crown-leaf-1').then(r=>{if(!r.ok)throw Error('Tree view catalog unavailable');return r.json();});
     const textureLoader=new THREE.TextureLoader(),views=new Map(catalog.trees.map(m=>[m,Promise.all([m.views,m.normals].map(v=>textureLoader.loadAsync('./assets/models/world/realism/'+v.file+'?v='+v.sha256)))]));
     for(const pair of views.values())pair.catch(()=>{});
     const broad=await load('tree_small_02'),pine=await load('fir_sapling_medium'),mature=await load('pine_tree_01'),leafy=await load('island_tree_01'),woodland=await load('jacaranda_tree');

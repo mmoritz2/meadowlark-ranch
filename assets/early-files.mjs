@@ -28,7 +28,7 @@ export async function askEarly({files=EARLY_FILES,get=globalThis.fetch,kept=!!gl
 // still. So on a first visit a worker, which is not kept busy, fetches the files the start needs next, in the order in
 // which they will be needed. The page then finds them in the browser's cache, or joins the fetch that is under way.
 const M='./assets/models/',T='./assets/textures/',W=M+'world/realism/',P=M+'rider/',each=(before,names,after='')=>names.split(' ').map(n=>before+n+after);
-export const AHEAD_VIEWS=W+'tree-impostors.json?v=crown-light-1';
+export const AHEAD_VIEWS=W+'tree-impostors.json?v=crown-leaf-1';
 export const AHEAD_FILES=[
  // she and her horse
  ...each(P,'rider-f rider-hair rider-anims stylized-f-head portrait99-f connected/body-f','.glb?v=character-polish-20261009'),
