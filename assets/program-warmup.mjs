@@ -6,9 +6,12 @@
 // Pictures are sent early as well. Whoever turned round for the first time in the far valley
 // had twenty of them on the way to the graphics chip in one frame, half a second of standing
 // still. Now they go behind the loading picture, and what comes later one by one.
+// A finished program still has to be ASKED once (is it sound, what are its inputs called), and that answer comes from the
+// graphics process. three.js asks at the first draw: in a ride that waits for all the drawing before it, 13 to 54 ms for
+// each new surface and often several in one frame. Asked behind the loading picture it is about one millisecond.
 // `elsewhere(picture)` says that somebody else unpacks and sends it (assets/pictures-ahead.mjs, beside the page).
 export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>false}){
- const known=new WeakMap(),state={started:0,scans:0,left:0,pictures:0,waiting:0};
+ const known=new WeakMap(),state={started:0,scans:0,left:0,pictures:0,waiting:0,asked:0,unasked:0,askMs:0};
  let list=[],at=0,scanned=-Infinity,met=[],pictures=[],sentAt=0;
  // What tells two draws with one material apart; see variantKey in the renderer.
  const kind=o=>{const a=o.geometry.attributes,m=o.geometry.morphAttributes;return (o.isInstancedMesh?(o.instanceColor?2:1):0)+(o.isSkinnedMesh?4:0)+(o.isPoints?8:0)+(a.tangent?16:0)+(a.color?.itemSize===4?32:0)+(a.uv1?64:0)+(m?.position?128+m.position.length*256:0);};
@@ -44,6 +47,18 @@ export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>fal
    if(sentAt>=end)break;
   }
   state.waiting=pictures.length;
+ }
+ // Every program is asked as soon as the driver has finished it, for at most `milliseconds` a frame.
+ const answered=new WeakSet();let count=0;
+ function askPrograms(milliseconds){
+  const programs=renderer.info?.programs;if(!programs)return;
+  const begin=performance.now();let left=0,spent=false;
+  for(let i=0;i<programs.length;i++){
+   const program=programs[i];if(answered.has(program))continue;
+   if(spent||!program.isReady()){left++;continue;}
+   answered.add(program);program.getUniforms();state.asked++;spent=performance.now()-begin>=milliseconds;
+  }
+  state.unasked=left;if(state.asked!==count){count=state.asked;state.askMs+=performance.now()-begin;}
  }
  // A horse that is put together out of sight, the next one she rides, say. Its programs and pictures go before all
  // others, and the promise is kept when the driver has finished them: then it can come without holding a picture up.
@@ -82,6 +97,7 @@ export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>fal
   update({covered=false}={}){
    if(at>=list.length&&performance.now()-scanned>(covered?900:every))scan();
    if(pictures.length&&(covered||performance.now()-sentAt>150))send(covered?150:0);
+   askPrograms(covered?60:0);
    const next=serve();
    upcoming.milliseconds=at<list.length||next?(covered?300:next?8:3):0;
   }};

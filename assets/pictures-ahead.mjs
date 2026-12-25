@@ -9,7 +9,12 @@
 //
 // Before the first use a tiny picture with half-clear pixels is sent the same way and read back. When a browser does
 // not return exactly the bytes that were packed, this stays off and pictures are unpacked at their first draw as before.
-export const PICTURES_AHEAD=Object.freeze({atOnce:4,filesAtOnce:8,smallest:256*256,rideEvery:150});
+// `beforeDrawn(texture)`: for whoever has just loaded a big picture and is about to put it on (a horse that comes into
+// sight wears a coat of 2048 x 2048, 50 to 60 ms at its first draw). The promise is kept when it is on the graphics card,
+// at once where there is no helper or the loading picture still covers everything.
+let helper=null;
+export const beforeDrawn=texture=>helper?helper.soon(texture):Promise.resolve(texture);
+export const PICTURES_AHEAD=Object.freeze({atOnce:4,filesAtOnce:8,smallest:256*256,rideEvery:150,patience:2500});
 const isPicture=t=>typeof HTMLImageElement!=='undefined'&&t?.isTexture&&t.isRenderTargetTexture!==true&&t.image instanceof HTMLImageElement;
 // Every texture a material carries: its own properties and the uniforms of its compiled program.
 export function texturesOf(material,uniforms,out=new Set()){
@@ -35,11 +40,11 @@ const askFile=async url=>{const r=await fetch(url);if(!r.ok)throw Error(String(r
 // Two rows, two half-clear and one nearly clear pixel: (200,100,50,128) (7,250,90,3) / (0,0,255,255) (13,14,15,77)
 export const SAMPLE=[[200,100,50,128,7,250,90,3],[0,0,255,255,13,14,15,77]];
 const SAMPLE_URL='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGklEQVR4nGM4kWLUwP4ripmBgeH/f14+fl8AOVUFssByDuoAAAAASUVORK5CYII=';
-export function createPicturesAhead({renderer,worker=startWorker(),now=()=>performance.now(),times=PICTURES_AHEAD,sample=SAMPLE_URL,file=askFile}={}){
+export function createPicturesAhead({renderer,worker=startWorker(),now=()=>performance.now(),times=PICTURES_AHEAD,sample=SAMPLE_URL,file=askFile,first=true}={}){
  const waiting=[],here=[],out=new Map(),known=new WeakSet(),given=new WeakSet(),unseen=new Set();let number=0,unpacking=0,trusted=null,last=0,covered=true;
  const state={on:!!worker,trusted:null,left:0,unpacked:0,used:0,late:0,failed:0,uploadMs:0};
  const count=()=>{state.left=state.on?waiting.length+out.size:0;};
- const off=()=>{state.on=false;waiting.length=here.length=0;for(const j of out.values())j.off=true;worker?.terminate?.();count();};
+ const off=()=>{state.on=false;waiting.length=here.length=0;for(const j of out.values()){j.off=true;j.done?.();}worker?.terminate?.();count();};
  const uploaded=t=>{const p=renderer.properties;return p.get(t).__version===t.version||p.get(t.source).__version===t.source.version;};
  const wanted=t=>t.version>0&&t.image.complete&&t.image.naturalWidth*t.image.naturalHeight>=times.smallest&&Math.max(t.image.naturalWidth,t.image.naturalHeight)<=(renderer.capabilities?.maxTextureSize||4096)&&/^https?:/.test(t.image.currentSrc||t.image.src);
  // Does a packed pixel arrive on the graphics card exactly as it is in the file?
@@ -78,6 +83,9 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
  }
  function answer({id,picture,error}){
   const job=out.get(id);out.delete(id);if(job?.texture)given.add(job.texture);
+  try{take(job,picture,error);}finally{job?.done?.();}
+ }
+ function take(job,picture,error){
   if(!job||job.off||!state.on){picture?.close?.();count();return;}
   if(job.test){let ok=false;try{ok=!!picture&&sameBytes(picture);}catch{}picture?.close?.();trusted=state.trusted=ok;if(!ok)off();pump();return;}
   if(error){state.failed++;if(state.failed>5)off();}
@@ -88,7 +96,7 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
   worker.onmessage=e=>{unpacking--;answer(e.data);hand();};
   worker.onerror=off;send({test:true,url:sample,flip:true});count();
  }
- return {state,
+ const own={state,
   // Is this picture on its way here, or will it be? Then nobody else needs to send it. One that had its turn is no longer ours.
   takes:t=>state.on&&isPicture(t)&&!given.has(t)&&wanted(t),
   // `materials`: the surfaces met since the last call, with the objects that wear them.
@@ -108,5 +116,14 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
     if(!open)unseen.delete(x);
    }
    pump();
+  },
+  soon(texture){
+   if(!state.on||trusted!==true||covered||!isPicture(texture)||uploaded(texture)||!wanted(texture))return Promise.resolve(texture);
+   known.add(texture);const i=waiting.indexOf(texture);if(i>=0)waiting.splice(i,1);
+   return new Promise(kept=>{
+    const late=setTimeout(()=>kept(texture),times.patience);
+    send({texture,url:texture.image.currentSrc||texture.image.src,flip:texture.flipY,version:texture.version,done(){clearTimeout(late);kept(texture);}});count();
+   });
   }};
+ if(first)helper=own;return own;
 }

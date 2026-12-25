@@ -10,6 +10,7 @@ import {dressHair,hairLevels} from './akhal-hair.js?v=akhal-hair-3';
 import {bakeAkhalFar} from './akhal-far.js?v=far-1';
 import {proudLook,markedCoat} from './akhal-looks.js?v=breeds-20261225b';
 import {AKHAL_BREEDS_ON} from './akhal-switch.js?v=breeds-20261224';
+import {beforeDrawn} from './pictures-ahead.mjs?v=no-hitch-1';
 import {BREED_KINDS,foalShapeOf,breedShapeOf,breedCoatFile,readBreed,wearBreed} from './akhal-breeds.js?v=foals-1';
 
 export const PROUD_FILE='./models/akhal/akhal-proud.glb',PROUD_BUILD='7';
@@ -74,7 +75,7 @@ const PLACES=[['head_end_027','DEF-head',[2.165,1.06]],['head_019','DEF-head',[1
 /** Pictures of the coats; one that begins with `breed:` is a breed's own, with `coat:` one that any breed may wear. */
 const FILES={black:'proud-black',white:'proud-white'};
 const pictures=new Map(),coatOf=(THREE,name)=>{let u;if(name.includes(':'))u=new URL(breedCoatFile(name.replace('breed:','').replace(':','-')));else{u=new URL(`./models/akhal/${FILES[name]}.webp`,import.meta.url);u.searchParams.set('build',PROUD_BUILD);}
- if(!pictures.has(u.href))pictures.set(u.href,new THREE.TextureLoader().loadAsync(u.href).then(t=>{t.name='Akhal coat '+name;t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=4;return t;}).catch(e=>{pictures.delete(u.href);throw e;}));return pictures.get(u.href);};
+ if(!pictures.has(u.href))pictures.set(u.href,new THREE.TextureLoader().loadAsync(u.href).then(t=>{t.name='Akhal coat '+name;t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=4;return beforeDrawn(t);}).catch(e=>{pictures.delete(u.href);throw e;}));return pictures.get(u.href);};
 const painted=new Map(),paintNow=(THREE,name)=>coatOf(THREE,name).then(t=>{painted.set(name,t);return t;});
 /* The proud breeds differ in what they wear, not in shape: the file is read and measured once for all of them. */
 const bodies=new Map(),shared=new Map(),MEASURED=['akhalFit','akhalPlaces','akhalStride','bodyVertexCount','jointCount','akhalSoles','fitScale','nativeTranslation','nativeSourceSeat','akhalContacts'];

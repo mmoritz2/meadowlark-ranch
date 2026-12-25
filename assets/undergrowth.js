@@ -78,10 +78,10 @@ export function installUndergrowth(G,{flowerShrubs=[],staticShrubs=[]}={}){
     for(let i=0;i<count;i++){if(source.isInstancedMesh){source.getMatrixAt(i,m);m.premultiply(source.matrixWorld)}else m.copy(source.matrixWorld);if(Math.abs(m.determinant())<1e-8)continue;if(source.instanceColor)source.getColorAt(i,color);else color.copy(white);
      const r=record(m,color,kind,meta);if(r){if(!skipRecord)state.records.push(r);if(kind==='sage')distant.push({matrix:m.clone(),color:color.clone(),x:r.x,z:r.z});}else fallback.push({matrix:m.clone(),color:color.clone(),x:m.elements[12],z:m.elements[14]});
     }
-    const back=new T.InstancedMesh(source.geometry,source.material,Math.max(1,fallback.length+distant.length));back.name='Retained cold/dry cover | '+kind;back.castShadow=false;back.receiveShadow=source.receiveShadow;back.frustumCulled=false;back.count=0;group.add(back);
+    const back=new T.InstancedMesh(source.geometry,source.material,Math.max(1,fallback.length+distant.length));back.name='Retained cold/dry cover | '+kind;back.setColorAt(0,white);back.castShadow=false;back.receiveShadow=source.receiveShadow;back.frustumCulled=false;back.count=0;group.add(back);
     state.sources.push({source,kind,back,fallback,distant,skipRecord:!!skipRecord,previousVisible:source.visible});
    }
-   const local=W.nearGroundCover.fern,localFallback=new T.InstancedMesh(local.geometry,local.material,local.instanceMatrix.count);localFallback.name='Retained local cold/dry cover';localFallback.castShadow=false;localFallback.receiveShadow=true;localFallback.frustumCulled=false;localFallback.count=0;group.add(localFallback);
+   const local=W.nearGroundCover.fern,localFallback=new T.InstancedMesh(local.geometry,local.material,local.instanceMatrix.count);localFallback.name='Retained local cold/dry cover';localFallback.setColorAt(0,white);localFallback.castShadow=false;localFallback.receiveShadow=true;localFallback.frustumCulled=false;localFallback.count=0;group.add(localFallback);
    const maxLocal=local.instanceMatrix.count;
    for(let i=0;i<models.length;i++){
     const model=models[i],card=cards[i],mat=model.mat;
@@ -94,7 +94,8 @@ export function installUndergrowth(G,{flowerShrubs=[],staticShrubs=[]}={}){
     const near=new T.InstancedMesh(model.geo,mat,Math.ceil(480000/model.triangles)),far=new T.InstancedMesh(card.geo,card.mat,state.records.filter(r=>r.index===i).length+maxLocal);
     if(model.kind==='woody'){const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:mat.map,alphaTest:mat.alphaTest,side:T.DoubleSide});patch(depth,true,model.id+'-depth');near.customDepthMaterial=depth;}
     near.name='Undergrowth detail | '+model.id;far.name='Undergrowth distance | '+model.id;
-    for(const mesh of[near,far]){mesh.count=0;mesh.castShadow=false;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.userData.fineGroundCover=model.kind!=='woody';mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(mesh);}
+    // Coloured from the start: with the first colour comes another program, and that one would be built in the middle of a ride.
+    for(const mesh of[near,far]){mesh.setColorAt(0,white);mesh.count=0;mesh.castShadow=false;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.userData.fineGroundCover=model.kind!=='woody';mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(mesh);}
     state.templates.push({...meta[i],near,far});
    }
    let lastX=Infinity,lastZ=Infinity,lastTier=null,lastVersion=-1,localFallbackRecords=[];

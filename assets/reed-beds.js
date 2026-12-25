@@ -64,7 +64,8 @@ export function createReedBeds({THREE:T,scene,sources,player,getQuality=()=> 'hi
  wind(mat,true);wind(farMat,false);
  const detail=new T.InstancedMesh(geo,mat,320),far=new T.InstancedMesh(active[0]?.geometry.clone()||new T.PlaneGeometry(1,1),farMat,Math.max(1,records.length));
  detail.name='Reed beds | living bulrushes';far.name='Reed beds | distant stems';
- for(const mesh of[detail,far]){mesh.count=0;mesh.castShadow=false;mesh.receiveShadow=true;mesh.frustumCulled=false;scene.add(mesh);}
+ // Coloured from the start: the first colour asks for another program, and that would be built in the middle of a ride.
+ for(const mesh of[detail,far]){mesh.setColorAt(0,new T.Color(1,1,1));mesh.count=0;mesh.castShadow=false;mesh.receiveShadow=true;mesh.frustumCulled=false;scene.add(mesh);}
  let oldX=Infinity,oldZ=Infinity,oldQuality=null,disposed=false;
  const state={detail,far,records,sources:active,stats:{sites:records.length,detailTriangles:geo.index.count/3,capacity:320},
   update(dt,time){if(disposed)return;clock.value=time;const p=player.pos||player,q=getQuality();
