@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
+import './old-horse.mjs';
+import {OLD_HORSE} from '../assets/old-horse-kit.mjs?v=1';
 import {receiveNativeAction,syncNativeActionEmote} from '../assets/native-action-runtime.mjs';
 
 // Exercise the real mixer/controller with a tiny skeleton and an isolated clip
 // generator dependency. Visual quality of the full 677-joint clips has its own
 // asset review; these fixtures make lifecycle failures small and reproducible.
 const file=new URL('../assets/native-horse-motion.js',import.meta.url);
+OLD_HORSE.actionClips=({profile})=>profile.testActionBundle||{clips:[],actions:{}};
 let source=await readFile(file,'utf8');
-source=source.replace(/import \{createNativeHorseActionClips\} from '[^']+';/,
- 'const createNativeHorseActionClips=({profile})=>profile.testActionBundle||{clips:[],actions:{}};');
 source=source.replace(/from '(\.\/[^']+)'/g,(_,path)=>`from '${new URL(path,file).href}'`);
 const {createNativeHorseMotion,tickNativeHorse,startNativeHorseJump}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 

@@ -53,6 +53,14 @@ const SCRIPT_EDITS={
   ["Club mates\\' entries are real and arrive over your club topic; the rest are the valley\\'s own ranch families.","The others are the valley\\'s own ranch families."],
   ["entering publishes it to your club\\'s board.","it joins this week\\'s competition."],
  ],
+ // Settings: no gift codes (Apple: nothing may be unlocked by a code of our own), no link to a website, no keys to set without a keyboard.
+ 'assets/features/account-economy.js':[
+  ["['controls','⌨️ Controls'],['access','♿ Accessibility'],['codes','🎁 Codes'],","...(document.body.classList.contains('touch')?[]:[['controls','⌨️ Controls']]),['access','♿ Accessibility'],"],
+  ['<button data-fx="acct:exportLink">🔗 Copy hand-off link</button>',''],
+  [', or send yourself the link.</div>','.</div>'],
+  ['accessibility options and a place to type gift codes.','and accessibility options.'],
+  ['Nothing yet. Gift codes, prizes,','Nothing yet. Prizes,'],
+ ],
  // Leaving the ranch for another page waits for the save to reach the phone's storage first (se-frame.js above).
 };
 // The store feature is replaced whole: nothing can open it and its menu entries hide themselves.
