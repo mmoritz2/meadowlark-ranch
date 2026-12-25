@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
-import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,dressDragonHorse,loadDragonHorse,useDragonHorses} from '../assets/dragon-horse.js?v=snow-light-1';
+import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,dressDragonHorse,loadDragonHorse,useDragonHorses} from '../assets/dragon-horse.js?v=light-step-1';
 import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-akhal-1';
 import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-akhal-1';
 import {TEAR,TEAR_PANELS,TEAR_ROWS,TEAR_SLOTS,WING_TEARS,nearTear,tearFrame,tearParts,wingTears} from '../assets/wing-tears.js?v=dragon-akhal-1';

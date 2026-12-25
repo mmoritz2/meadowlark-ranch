@@ -87,7 +87,7 @@ test('actual full-grid terrain seats all source contact vertices, repeated groun
 });
 
 test('actual production legacy controller preserves ground blocking and exterior footprints, while only the two measured tops permit deliberate overflight',()=>{
- const start=source.indexOf(' /* Legacy trunks and rocks retain their footprints; authored structures use part geometry. */'),current=source.slice(source.indexOf(' for(const c of colliders){',start),source.indexOf(' /* A fence',start));assert.equal(current,contract.sourceSnippets.legacyColliders);const resolve=new Function('player','colliders','groundH',current+'return player.pos;');
+ const start=source.indexOf('function keepOutOfRound(){'),current=source.slice(start,source.indexOf('function keepOutOfFences(){',start));assert.ok(start>0);/* the same as contract.sourceSnippets.legacyColliders: test-light-step.mjs */const resolve=new Function('player','colliders','groundH',current+'keepOutOfRound();return player.pos;');
  for(let i=0;i<pair.a.colliders.length;i++){
   const old=pair.a.colliders[i],next=pair.b.colliders[i],changed=next.height!==old.height;
   for(let angle=0;angle<Math.PI*2;angle+=.19)for(const radius of [.01,old.r*.3,old.r+.2,old.r+.55,old.r+.9]){

@@ -18,6 +18,7 @@ import {normalizeStarterTackSource,normalizePublishedCacheSource} from './starte
 const root=new URL('../',import.meta.url),source=fs.readFileSync(new URL('ranch3d.html',root),'utf8');
 const sha=v=>createHash('sha256').update(v).digest('hex');
 function section(a,b){const start=source.indexOf(a),end=source.indexOf(b,start);assert(start>=0&&end>start,'Production seam exists: '+a);return source.slice(start,end);}
+const keepOut=section('function keepOutOfRound(){','let trustWasShown=true;');
 const travel=section(' solidWorld.updateDynamic();',' const winged='),drive=section('function driveRig(','/* Breed colour is done in the shader now'),sample=section(' driveRig(sp,grounded,t,dt);',' driveRider(sp,t,dt);');
 const ground=source.match(/^ if\(ridingTravel\.ground>0\)distAcc\+=ridingTravel\.ground;$/m)?.[0];assert(ground,'Lifetime credit uses the measured ground seam');
 const credit=section(' if(ridingTravel.gallop>0){',' /* drinking at water */');
@@ -31,7 +32,7 @@ function fixture({x=0,z=0,speed=10,heading=0,native=true,solid=false,walls=[],co
   myHorses:[{id:'horse-one'},{id:'horse-two'}],rideIdx:0,ridingIntent:{locked:false},nativeCap:native?{native:true}:null,mission:{type:'gallop'},pose:{gait:'gallop',grounded:true},TACK:{},
   tickGameHero(rig){rig.heroMotion.state={...ctx.pose};rig.heroMotion.mode=ctx.pose.gait;return ctx.pose;},syncNativeActionEmote(){},hideProceduralBody(){},
   questEvt:(type,value)=>events.push({type,value,kind:'quest'}),dailyEvt:(type,value)=>{assert(Number.isFinite(value)&&value>0,'A zero event would become one in production dailyEvt');events.push({type,value,kind:'daily'});},trainXp:value=>events.push({kind:'xp',value})});
- vm.runInContext(drive+`\nfunction frame(dt,afterMovement){const turn=0,yawRate=0,agMul=1;\n${travel}\nif(afterMovement)afterMovement();const sp=Math.abs(player.speed),grounded=player.y<=0,t=0;\n${sample}\n${ground}\nconst m=mission;\n${credit}\nreturn G.horse.frameTravel;}\nfunction flushLifetime(s){${flush}}`,ctx);
+ vm.runInContext(drive+'\n'+keepOut+`\nfunction frame(dt,afterMovement){const turn=0,yawRate=0,agMul=1;\n${travel}\nif(afterMovement)afterMovement();const sp=Math.abs(player.speed),grounded=player.y<=0,t=0;\n${sample}\n${ground}\nconst m=mission;\n${credit}\nreturn G.horse.frameTravel;}\nfunction flushLifetime(s){${flush}}`,ctx);
  return {ctx,player,RIG,G,events,step:(dt=.1,afterMovement=null)=>ctx.frame(dt,afterMovement),flush:s=>ctx.flushLifetime(s)};
 }
 const near=(actual,expected,tolerance=1e-8)=>assert(Math.abs(actual-expected)<=tolerance,`${actual} differs from ${expected}`);

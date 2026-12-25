@@ -78,7 +78,7 @@ test('all original native contour inputs bind through one declared baseline-only
  proof.barriers={original:A.art.barriers.length,candidate:B.art.barriers.length,oldNorth:A.art.barriers.filter(isNorth).length,newNorth:B.art.barriers.filter(isNorth).length,minRouteClearanceM:minRoute,otherOwnersExact:true};
 });
 test('actual retained mounted circle law stops at new barriers and permits deliberate above-top flight',()=>{
- const source=read('./fixtures/legacy-collider-source.txt').toString(),html=fs.readFileSync(new URL('ranch3d.html',root),'utf8');assert.equal(html.split(source).length,2);const resolve=new Function('player','colliders','groundH',source+'return player;');let contacts=0;
+ const html=fs.readFileSync(new URL('ranch3d.html',root),'utf8'),from=html.indexOf('function keepOutOfRound(){'),source=html.slice(from,html.indexOf('function keepOutOfFences(){',from));assert.equal(html.split('\n keepOutOfRound();\n').length,2,'the ride asks it once a step');/* the same as fixtures/legacy-collider-source.txt: test-light-step.mjs */const resolve=new Function('player','colliders','groundH',source+'keepOutOfRound();return player;');let contacts=0;
  for(const c of B.art.barriers.filter((_,i)=>i%3===0))for(const angle of[0,.7,1.8,3.1,4.9]){const d=c.r+.3,x=c.x+Math.sin(angle)*d,z=c.z+Math.cos(angle)*d,p={pos:{x,z},y:0,heading:angle};resolve(p,[c],newHeight);assert(Math.abs(Math.hypot(p.pos.x-c.x,p.pos.z-c.z)-(c.r+.55))<1e-10);contacts++;const fly={pos:{x,z},y:Math.max(0,c.topY-newHeight(x,z))+.01,heading:angle};resolve(fly,[c],newHeight);assert.deepEqual(fly.pos,{x,z});}
  proof.retainedMountedLaw={contacts,aboveTopCases:contacts,scope:'Actual current main inline legacy circle law; does not certify every riding controller or gait.'};
 });
