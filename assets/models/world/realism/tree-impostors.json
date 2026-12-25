@@ -1,5 +1,5 @@
 {
-  "processing": "Eight orthographic albedo and object-space normal views of the existing CC0 scans. Mature pine twig exposure matches the runtime material multiplier [1.7,2.1,1.5]; bark retains source color. Broadleaf albedo includes original leaf-area-based sky occlusion, also evaluated once for detailed runtime meshes. Broadleaf summer pigmentation uses the shared summer-leaf-pigment helper after the retained [0.82,1,0.66] base tint; per-entry metadata binds helper provenance. Island leaf surfaces use the shared bounded surface-growth helper before canopy occlusion; both channels share its geometry and original source material cutout threshold. Detailed runtime may use a lower cutoff as a separate mip-coverage policy. Live directional lighting is applied by the game. normalProfile view-facing-material-v1 uses face-visible source material normals with the runtime normal map scale and canopy normal blend, in source-world coordinates; accepted normal samples are opaque before MSAA coverage.",
+  "processing": "Eight orthographic albedo and object-space normal views of the existing CC0 scans. Mature pine twig exposure matches the runtime material multiplier [1.7,2.1,1.5]; bark retains source color. Broadleaf albedo includes original leaf-area-based sky occlusion, also evaluated once for detailed runtime meshes. Broadleaf summer pigmentation uses the shared summer-leaf-pigment helper after the retained [0.82,1,0.66] base tint; per-entry metadata binds helper provenance. Island leaf surfaces use the shared bounded surface-growth helper before canopy occlusion; both channels share its geometry and original source material cutout threshold. Detailed runtime may use a lower cutoff as a separate mip-coverage policy. Live directional lighting is applied by the game. normalProfile view-facing-material-v1 uses face-visible source material normals with the runtime normal map scale and canopy normal blend, in source-world coordinates; accepted normal samples are opaque before MSAA coverage. normalProfile crown-light-v1 (conifers, tools/asset-gen/bake-crown-views.cjs): colour without any light, at 4x supersampling with filled margins, and a light picture whose rgb is the direction of the open sky (58%) blended with the needle normal and whose alpha is the visible share of the sky, from 220 shadow views of the same CC0 scan.",
   "trees": [
     {
       "id": "fir_sapling_medium",
@@ -10,18 +10,19 @@
       "sourceHeight": 8.826878041028976,
       "viewCount": 8,
       "views": {
-        "file": "fir_sapling_medium_0_views.webp",
-        "bytes": 659334,
-        "sha256": "6061c78ed30b09814676180961d22cd5cf3099e66a21bf4aba876f737291f6b7"
+        "file": "fir_sapling_medium_0_crown.webp",
+        "bytes": 509722,
+        "sha256": "750e4433dbf389824fbf27b5aaab8c02e11ddeccf818ff3c0a8286825d0d01ea"
       },
       "normals": {
-        "file": "fir_sapling_medium_0_normals.webp",
-        "bytes": 1090988,
-        "sha256": "6344f5abf5cf4ee37a13708b3a92a41d8cfdb9cb066e95e2dd96f8416349d251"
+        "file": "fir_sapling_medium_0_light.webp",
+        "bytes": 300926,
+        "sha256": "a10d6921b80564fca022e134ce62a6d3f2d187613c176c7d6a85f43a273a9606"
       },
       "source": "fir_sapling_medium.glb",
       "sourcePage": "https://polyhaven.com/a/fir_sapling_medium",
-      "license": "CC0-1.0"
+      "license": "CC0-1.0",
+      "normalProfile": "crown-light-v1"
     },
     {
       "id": "fir_sapling_medium",
@@ -32,18 +33,19 @@
       "sourceHeight": 7.796119146049023,
       "viewCount": 8,
       "views": {
-        "file": "fir_sapling_medium_1_views.webp",
-        "bytes": 616624,
-        "sha256": "8f672923ca7dde4eee087da795c07629e61124059a76179ae46d7119ea3dd0a6"
+        "file": "fir_sapling_medium_1_crown.webp",
+        "bytes": 414898,
+        "sha256": "06d5d89708b190022571f39b3430dc5e739a1d34e7bf76ac5bbab7a29f0ff05e"
       },
       "normals": {
-        "file": "fir_sapling_medium_1_normals.webp",
-        "bytes": 1010742,
-        "sha256": "b1554bafa8ce5ab431bf77e3fdbb57dfedbf1b948934e75c0b8ffe8fc93988b7"
+        "file": "fir_sapling_medium_1_light.webp",
+        "bytes": 263244,
+        "sha256": "73788eda665173ef385fae4e9fa9a2964639cf075c68b59f53465bd70ecd12fe"
       },
       "source": "fir_sapling_medium.glb",
       "sourcePage": "https://polyhaven.com/a/fir_sapling_medium",
-      "license": "CC0-1.0"
+      "license": "CC0-1.0",
+      "normalProfile": "crown-light-v1"
     },
     {
       "id": "fir_sapling_medium",
@@ -54,18 +56,19 @@
       "sourceHeight": 5.908071726560593,
       "viewCount": 8,
       "views": {
-        "file": "fir_sapling_medium_2_views.webp",
-        "bytes": 806972,
-        "sha256": "d0eaa210661566e84224bbc0cd85456c03434c903ca977d607cce389bb53e76f"
+        "file": "fir_sapling_medium_2_crown.webp",
+        "bytes": 369484,
+        "sha256": "0e4dbd0c477afca128b6d470fb53e78f7f654813ac7dc8fa28543344619ffccd"
       },
       "normals": {
-        "file": "fir_sapling_medium_2_normals.webp",
-        "bytes": 1257786,
-        "sha256": "47859b54702fe3d174522308032a577d45a8b4359f1afbc41e6688f0c9087f3a"
+        "file": "fir_sapling_medium_2_light.webp",
+        "bytes": 230346,
+        "sha256": "588ed5bce999364b36503ad915065d00dd3f8d738ff1adc95e49884a6daa5bf5"
       },
       "source": "fir_sapling_medium.glb",
       "sourcePage": "https://polyhaven.com/a/fir_sapling_medium",
-      "license": "CC0-1.0"
+      "license": "CC0-1.0",
+      "normalProfile": "crown-light-v1"
     },
     {
       "id": "tree_small_02",
@@ -419,14 +422,14 @@
       "sourceHeight": 20.54156145453453,
       "viewCount": 8,
       "views": {
-        "file": "pine_tree_01_0_views.webp",
-        "bytes": 1088942,
-        "sha256": "97f3f70048af3af8edc53d259910ec5a028a09998247c61547b8e9ab5b91c7d7"
+        "file": "pine_tree_01_0_crown.webp",
+        "bytes": 843604,
+        "sha256": "137efa759d7d7967fde83b12031af04dd744089c1a5a5b7a52b82c97a500882b"
       },
       "normals": {
-        "file": "pine_tree_01_0_normals.webp",
-        "bytes": 1329950,
-        "sha256": "ce0a257390067f0eaecf4f795cd35eae65f1326f86786f73943b2452b94e147f"
+        "file": "pine_tree_01_0_light.webp",
+        "bytes": 514558,
+        "sha256": "0a1269f851d86bed07db002b244e3c1f9569372089d1d3ac5a6b10f1092f2d30"
       },
       "source": "pine_tree_01.glb",
       "sourcePage": "https://polyhaven.com/a/pine_tree_01",
@@ -442,7 +445,8 @@
           "triangles": 19180,
           "mixed": 0
         }
-      }
+      },
+      "normalProfile": "crown-light-v1"
     }
   ]
 }

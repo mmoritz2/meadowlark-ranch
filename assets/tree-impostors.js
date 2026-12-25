@@ -87,7 +87,7 @@ export function patchSeasonalFoliage(shader,atlas=false,daylight=null) {
 // Matching albedo/normal views of each source scan. The normal is rotated with
 // the tree, so a distant crown keeps its volume as the sun and camera move.
 export function treeImpostor({THREE,albedo,normals,width,height,bottom,normalProfile,pasturePaletteDay=null,daylightLeaf=false}) {
-  const matchedNormals=normalProfile==='view-facing-material-v1';
+  const matchedNormals=normalProfile==='view-facing-material-v1',crownLight=normalProfile==='crown-light-v1';
   const geo=new THREE.PlaneGeometry(width,height);geo.translate(0,bottom+height*.5,0);
   const mat=new THREE.MeshStandardMaterial({map:albedo,alphaTest:.22,side:THREE.DoubleSide,roughness:1,envMapIntensity:.48});
   enableOpaqueFoliageCoverage(THREE,mat);
@@ -118,13 +118,14 @@ export function treeImpostor({THREE,albedo,normals,width,height,bottom,normalPro
       treeN=treeLength2>1e-6?treeN*inversesqrt(treeLength2):vec3(0.0,1.0,0.0);
       // Partly covered atlas texels include unreliable edge normals. Reduce
       // their lighting contrast without filtering the crown's colour or shape.
-      treeN=mix(vec3(0.0,1.0,0.0),treeN,smoothstep(.2,.85,treeNormalSample.a));
+      ${crownLight?'':'treeN=mix(vec3(0.0,1.0,0.0),treeN,smoothstep(.2,.85,treeNormalSample.a));'}
       // A little canopy averaging softens the lighting of individual leaf cards.
-      ${matchedNormals?'// Matched material normal already includes the near-leaf canopy blend.':'treeN=mix(treeN,vec3(treeN.x,.8,treeN.z),.30);'}
+      ${crownLight?'// The direction of the open sky already averages the needles.':matchedNormals?'// Matched material normal already includes the near-leaf canopy blend.':'treeN=mix(treeN,vec3(treeN.x,.8,treeN.z),.30);'}
       float canopyLength2=dot(treeN,treeN);
       treeN=canopyLength2>1e-6?treeN*inversesqrt(canopyLength2):vec3(0.0,1.0,0.0);
       treeN=vec3(treeN.x*treeHeading.y+treeN.z*treeHeading.x,treeN.y,-treeN.x*treeHeading.x+treeN.z*treeHeading.y);
       normal=normalize(mat3(viewMatrix)*treeN);
+      ${crownLight?'vec3 crownWay=normal;float crownOpen=treeNormalSample.a;':''}
       // Baked upward leaf directions can face behind the eye. Bring their view
       // component into the visible hemisphere continuously; flipping the entire
       // normal would abruptly swap sky/ground lighting as the camera passed it.
@@ -135,6 +136,19 @@ export function treeImpostor({THREE,albedo,normals,width,height,bottom,normalPro
       // full grazing reflection washed out every shaded leaf in the atlas.
       material.specularColor=vec3(.012);
       material.specularF90=.12;`);
+    // Each spot of the picture knows how much of the sky it sees, and where: deep inside the crown neither sun nor sky arrive.
+    if(crownLight)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+        // Needles stand every way, so the crown takes the sun from any side, and a little always shines through.
+        // The numbers are measured against the full tree standing on the same spot, at noon and in the evening.
+        vec3 crownBeam=directionalLights[0].color*BRDF_Lambert(material.diffuseColor);
+        float crownFacing=max(dot(crownWay,directionalLights[0].direction),0.0);
+        float crownSun=smoothstep(-.12,.72,dot(crownWay,directionalLights[0].direction)-(1.0-crownOpen));
+        vec3 crownLamps=max(reflectedLight.directDiffuse-crownBeam*max(dot(normal,directionalLights[0].direction),0.0),vec3(0.0));
+        reflectedLight.directDiffuse=crownLamps*crownOpen+crownBeam*(mix(crownFacing,.5,.6)*crownSun*.8+.2*crownOpen);
+        reflectedLight.directSpecular*=crownSun;
+      #endif
+      reflectedLight.indirectDiffuse*=(.10+.90*crownOpen)*1.1;reflectedLight.indirectSpecular*=crownOpen;`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
       #if NUM_DIR_LIGHTS > 0
         float backlit=pow(max(dot(normalize(vViewPosition),-directionalLights[0].direction),0.0),4.0);
@@ -144,7 +158,7 @@ export function treeImpostor({THREE,albedo,normals,width,height,bottom,normalPro
     patchSeeThrough(sh,{corners:0,grain:[108,60]});
     patchFoliageCoverage(sh,renderer);
   };
-  mat.customProgramCacheKey=()=> 'scan-tree-canopy-lighting-v7-see-through-1-'+matchedNormals+'-living-day-leaf-2-'+!!(daylightLeaf&&pasturePaletteDay);
+  mat.customProgramCacheKey=()=> 'scan-tree-canopy-lighting-v7-see-through-1-'+(crownLight?'crown-1':matchedNormals)+'-living-day-leaf-2-'+!!(daylightLeaf&&pasturePaletteDay);
   const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:albedo,alphaTest:.22,side:THREE.DoubleSide});
   depth.onBeforeCompile=vertex;depth.customProgramCacheKey=()=> 'scan-tree-normal-depth-v2';mat.userData.scanDepth=depth;
   return {geo,mat};

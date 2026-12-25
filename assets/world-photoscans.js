@@ -265,7 +265,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
   function patch(mesh,x,z,range=150){detailPatches.push({mesh,x,z,range});}
   let treeMeshes=[],treeCards=[];
   async function installTrees(){
-    const catalog=await fetch('./assets/models/world/realism/tree-impostors.json?v=pine-photo-island-1-island-matched-normal-1').then(r=>{if(!r.ok)throw Error('Tree view catalog unavailable');return r.json();});
+    const catalog=await fetch('./assets/models/world/realism/tree-impostors.json?v=crown-light-1').then(r=>{if(!r.ok)throw Error('Tree view catalog unavailable');return r.json();});
     const textureLoader=new THREE.TextureLoader(),views=new Map(catalog.trees.map(m=>[m,Promise.all([m.views,m.normals].map(v=>textureLoader.loadAsync('./assets/models/world/realism/'+v.file+'?v='+v.sha256)))]));
     for(const pair of views.values())pair.catch(()=>{});
     const broad=await load('tree_small_02'),pine=await load('fir_sapling_medium'),mature=await load('pine_tree_01'),leafy=await load('island_tree_01'),woodland=await load('jacaranda_tree');
