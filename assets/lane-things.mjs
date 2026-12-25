@@ -1,7 +1,7 @@
 // What people left beside the lanes: carts, barrels, firewood, a trough, cairns, an old post. Every piece is laid into a
 // pile() (town-dress.mjs), so a whole stretch of lane stays one mesh on the lookouts' stone, timber, steel and water.
-import {PLAIN,STONE,STEEL,WATER,stoneArrays,turned} from './landmark-dress.mjs?v=town-dress-1';
-import {plank,upright} from './town-dress.mjs?v=town-dress-1';
+import {PLAIN,STONE,STEEL,WATER,stoneArrays,turned} from './landmark-dress.mjs?v=lane-dress-1';
+import {plank,upright} from './town-dress.mjs?v=lane-dress-1';
 const fract=v=>v-Math.floor(v),chance=(a,b=0)=>fract(Math.sin(a*127.1+b*311.7+5.3)*43758.5453),mix=(a,b,t)=>a+(b-a)*t;
 const IRON='#4b4640',OAK=['#8b7a62','#9a886e','#7c6d58'],STAVE=['#8f7352','#9c8060','#836a4c'],PALE=['#b89a70','#a98c66','#c4a67c'];
 const round=(r,k,n=8,rough=.12)=>Array.from({length:n},(_,i)=>{const a=-i/n*Math.PI*2,q=r*(1-rough/2+rough*chance(k,i));return[Math.cos(a)*q,Math.sin(a)*q];});
