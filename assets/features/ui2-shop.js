@@ -319,7 +319,7 @@ body.summoning #s2Vig.on{opacity:.42}
   }
   /* the prose the old renderers left lying about */
   Array.from(p.children).forEach(el=>{
-   if(el.classList.contains('evrow')||el.classList.contains('crow')||el.classList.contains('s2-wallet'))return;
+   if(el.classList.contains('evrow')||el.classList.contains('crow')||el.classList.contains('s2-wallet')||el.classList.contains('s2-head'))return;   // our own headings are no footnotes when the shop is dressed a second time
    if(el.querySelector&&el.querySelector('.evrow,button,select'))return;
    const fs=parseFloat(el.style&&el.style.fontSize)||0;
    if(el.tagName==='DIV'&&fs>=12)el.classList.add('s2-sub');
