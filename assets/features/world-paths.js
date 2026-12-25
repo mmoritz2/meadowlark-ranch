@@ -2,6 +2,7 @@ import {hollowpeakSourceDecisionGround} from '../hollowpeak-tree-cohort.mjs?v=st
 import {installCoursedFieldWalls} from '../coursed-field-wall.mjs?v=coursed-field-wall-4';
 import {createPathStoneRenderView} from '../path-stone-render-view.mjs?v=path-stone-render-view-2';
 import {patchSeeThrough,seeThroughMaterial} from '../see-through.mjs?v=see-through-2';
+import {hedgeRecord,installRoadsideHedges} from '../roadside-hedge.mjs?v=roadside-hedge-1';
 /* Feature package 'world-paths' — the ground between places.
 
    The basin already had six worn tracks baked into ranch3d.html, and every one of them stops at
@@ -40,7 +41,7 @@ export function install(G){
  if(typeof W.hollowpeakDecisionHeightAt==='function'&&typeof W.hollowpeakDecisionAffectsCell!=='function')throw Error('Hollowpeak route planning requires its owned-cell predicate');
  const decisionGh=(x,z)=>W.hollowpeakDecisionAffectsCell?.(x,z)?hollowpeakSourceDecisionGround(W,x,z):gh(x,z);
  const villageCourts=[...COTTONWOOD_PUBLIC,...villageCourtZones(G.worldPkg?.LANDMARKS||[])];
- const P={clearance:{},benches:[],signBoardData:[],dryStoneCourses:[]}; G.worldPaths=P;                                  // this package's live state, for QA
+ const P={clearance:{},benches:[],signBoardData:[],dryStoneCourses:[],hedgePlants:[]}; G.worldPaths=P;                                  // this package's live state, for QA
  const hyp=(ax,az,bx,bz)=>Math.hypot(ax-bx,az-bz);
  const sstep=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
  /* One deterministic hash for every scatter decision in the file, so two boots of the same world
@@ -713,7 +714,7 @@ export function install(G){
        a real hedgerow does when nobody lays it for a few years. */
     const thin=hash01(i*4.3,6.1);
     if(thin>0.90){closeRun();lastX=x;lastZ=z;continue;}
-    const bushy=0.72+thin*0.62;
+    const bushy=0.72+thin*0.62, firstLeafRow=BAT.leaves.length; let tall=0;
     for(let k2=0;k2<2;k2++){
      const jx=hash01(i*9+k2,4.1), jy=hash01(i*5+k2,8.3);
      const bw=(0.80+jx*0.62)*bushy, bh=(0.70+jy*0.52)*bushy;
@@ -722,11 +723,14 @@ export function install(G){
       jx>0.82?'#6c7a3e':(hash01(i,k2+5)>0.5?LEAF:LEAF2));
      put('leaves',x+s.tx*(k2?0.30:-0.30),y+bh*1.66,z+s.tz*(k2?0.30:-0.30),
       bw*0.78,bh*0.80,bw*0.82,0,hash01(i,k2+2)*3.1,0,jy>0.86?'#7d7a44':LEAF2);
+     tall=Math.max(tall,bh*2.02);
     }
+    P.hedgePlants.push({...hedgeRecord({x,z,tx:s.tx,tz:s.tz,nx:s.nx,nz:s.nz},tall),rows:[firstLeafRow,firstLeafRow+1,firstLeafRow+2,firstLeafRow+3]});
     if(hash01(i*7.7,2.9)>0.91){                                 // a standard left to grow out of the line
      put('cyl',x,y+1.15,z,0.10,2.30,0.10,0,0,0,TIMBER2);
      put('stone',x,y+2.55,z,1.50,1.35,1.46,0,hash01(i,9)*3.1,0,LEAF);
      put('stone',x+0.3,y+3.20,z-0.2,1.05,0.95,1.02,0,hash01(i,11)*3.1,0,LEAF2);
+     P.hedgePlants.push({x,z,tx:s.tx,tz:s.tz,nx:s.nx,nz:s.nz,h:3.55,d:1.1,standard:true,rows:[BAT.leaves.length-2,BAT.leaves.length-1]});
     }
     if(i%9===4)put('cyl',x,y+0.55,z,0.07,1.10,0.07,0,0,0,TIMBER2);   // the old fence the hedge grew over
    }
@@ -1026,6 +1030,11 @@ export function install(G){
   try{
   P.fieldWallArt=await installCoursedFieldWalls({THREE,scene,legacy:renderedBatches.stone,records:P.dryStoneCourses,groundH:gh,anisotropy:Math.min(8,G.renderer.capabilities.getMaxAnisotropy()),walls:W.walls});
   }catch(error){P.fieldWallArt={status:'failed',unitCount:0,units:[],error:String(error)};G.errors.push({id:'world-paths:field-walls',error:String(error)});console.error('Field wall finish',error);}
+
+  try{
+  P.hedgeArt=await installRoadsideHedges({THREE,scene,legacy:renderedBatches.leaves,records:P.hedgePlants,groundH:gh,camera:G.camera,anisotropy:Math.min(8,G.renderer.capabilities.getMaxAnisotropy()),
+   daylight:scene.getObjectByName('Pasture terrain')?.material?.userData?.pasturePaletteDay??null,on:G.on});
+  }catch(error){P.hedgeArt={status:'failed',plants:0,error:String(error)};G.errors.push({id:'world-paths:hedges',error:String(error)});console.error('Hedge finish',error);}
 
   P.stoneRenderView=createPathStoneRenderView({THREE,legacy:renderedBatches.stone,enabled:W.compactPathStoneRendering===true});
 

@@ -1,3 +1,4 @@
+import {hedgeBush} from './roadside-hedge.mjs?v=roadside-hedge-1';
 // Original, metre-scale arrival landscape. A designed court, short lawn and
 // layered woody borders share the existing ground surface and never own physics.
 export const ARRIVAL_LANDSCAPE_PROFILE='ranch-estate-arrival-1';
@@ -232,18 +233,24 @@ export function installRanchArrivalLandscape(G){
  const turf=new T.InstancedMesh(turfGeo,turfMat,turfRows.length);turf.name='Arrival | dense short lawn';turf.receiveShadow=true;turf.castShadow=false;turf.userData.fineGroundCover=true;turf.userData.collisionIgnore=true;
  turfRows.forEach((p,i)=>{position.set(p.x,p.y-.008,p.z);q.setFromAxisAngle(up,p.yaw);scale.set(p.scale,p.scale,p.scale);matrix.compose(position,q,scale);turf.setMatrixAt(i,matrix);color.setRGB(.87+hash(p.x,p.z)*.10,.97,.88);turf.setColorAt(i,color);});turf.instanceMatrix.needsUpdate=true;if(turf.instanceColor)turf.instanceColor.needsUpdate=true;turf.computeBoundingSphere();group.add(turf);state.turfRoots=turfRows;
  const leaves=leafGeometry(T),twigs=new T.CylinderGeometry(.011,.018,1,5),leafBatch=batch(T),woodBatch=batch(T),rnd=random(827139),local=new T.Vector3(),direction=new T.Vector3();
+ // The beds grow the same leafy hedge as the lanes; the folded shoots below stand in only if its pictures could not be had.
+ const hedge=G.worldPaths?.hedgeArt,leafy=hedge?.status==='ready';
  const palette=['#41592e','#536a35','#617a42','#71844a','#3d5733','#7a8750'];
  for(const bed of ARRIVAL_BORDERS){const length=Math.hypot(bed.b[0]-bed.a[0],bed.b[1]-bed.a[1]),dx=(bed.b[0]-bed.a[0])/length,dz=(bed.b[1]-bed.a[1])/length,plants=[];
- for(let t=.3;t<length;t+=1.02)for(let row=0;row<2;row++){const offset=(row-.5)*bed.width*.40+(rnd()-.5)*.28,x=bed.a[0]+dx*t-dz*offset,z=bed.a[1]+dz*t+dx*offset,height=bed.height*(.65+rnd()*.35)*(row===1?1:.78),radius=.54+rnd()*.18,reason=arrivalPlantingReason(G,x,z,radius+.18,height);if(reason){state.rejected.push({bed:bed.id,x,z,reason});continue;}const root={x,y:W.groundH(x,z)-.025,z,height,radius,bed:bed.id};plants.push(root);
+ for(let t=.3;t<length;t+=1.02)for(let row=0;row<2;row++){const offset=(row-.5)*bed.width*.40+(rnd()-.5)*.28,x=bed.a[0]+dx*t-dz*offset,z=bed.a[1]+dz*t+dx*offset,height=bed.height*(.65+rnd()*.35)*(row===1?1:.78),radius=.54+rnd()*.18,reason=arrivalPlantingReason(G,x,z,radius+.18,height);if(reason){state.rejected.push({bed:bed.id,x,z,reason});continue;}const root={x,y:W.groundH(x,z)-.025,z,height,radius,bed:bed.id};plants.push(root);if(leafy)continue;
  // Fan-shaped woody shoots carry individual folded leaves. No opaque sphere core.
  for(let shoot=0;shoot<6;shoot++){const a=shoot*2.399+rnd()*.42,h=height*(.5+rnd()*.5),reach=radius*(.45+rnd()*.45),start=new T.Vector3(x,root.y+.03,z),end=new T.Vector3(x+Math.cos(a)*reach,root.y+h,z+Math.sin(a)*reach),len=start.distanceTo(end);direction.subVectors(end,start).normalize();q.setFromUnitVectors(up,direction);position.copy(start).add(end).multiplyScalar(.5);scale.set(1,len,1);matrix.compose(position,q,scale);woodBatch.add(twigs,matrix,'#5c5940');
  for(let j=0;j<17;j++){const along=.28+(j/17)*.74,side=j%2?1:-1,leafA=a+side*(.8+rnd()*.6),length=.12+rnd()*.065;local.lerpVectors(start,end,along);local.x+=Math.cos(leafA)*.035;local.z+=Math.sin(leafA)*.035;position.copy(local);euler.set(.5+rnd()*.95,leafA,(rnd()-.5)*.36);q.setFromEuler(euler);scale.set(length*.58,length,length);matrix.compose(position,q,scale);leafBatch.add(leaves,matrix,palette[(shoot+j+row)%palette.length]);}
  }
  }
+ if(leafy)for(let row=0;row<2;row++){const side=plants.filter(p=>Math.sign((p.x-bed.a[0])*-dz+(p.z-bed.a[1])*dx)===(row?1:-1));hedge.plant(side.map(p=>hedgeBush({x:p.x,z:p.z,tx:dx,tz:dz,height:p.height,radius:p.radius})),group,'Arrival | leafy hedge').forEach(s=>{s.mesh.userData.arrivalLandscape=s.mesh.userData.collisionIgnore=true;ownedGeometry.push(s.mesh.geometry);});}
  state.borders.push({id:bed.id,plants});}
+ if(!leafy){
  const leafMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.91,envMapIntensity:.42});leafMat.name='Arrival | modelled broadleaf hedge';
  const woodMat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,envMapIntensity:.32});woodMat.name='Arrival | living woody stems';ownedMaterials.push(leafMat,woodMat);
- add('Arrival | layered hedge leaves',leafBatch.finish(),leafMat,true);add('Arrival | branching boundary stems',woodBatch.finish(),woodMat,true);leaves.dispose();twigs.dispose();
+ add('Arrival | layered hedge leaves',leafBatch.finish(),leafMat,true);add('Arrival | branching boundary stems',woodBatch.finish(),woodMat,true);
+ }
+ leaves.dispose();twigs.dispose();
  const restore=terrain?.material?enhanceLawn(terrain.material):()=>{},coverMask=installArrivalCoverMask(G);state.coverMask=coverMask;scene.add(group);
  group.traverse(o=>{if(o.isMesh){state.draws++;state.triangles+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);}});
  state.court={quads:quads.length,ribbonSegments,continuousWidth:true,continuousCurvedBoundary:true,palette:'resident-cool-limestone',setts:stones.length,surfaceOffset:.012,edgeTopMax:.016,gateWidth:5.6,terrainAuthorityUnchanged:true};state.plants=state.borders.reduce((n,b)=>n+b.plants.length,0);state.resources={draws:state.draws,triangles:state.triangles,materials:ownedMaterials.length,textures:ownedTextures.length,newNetworkLoads:0};

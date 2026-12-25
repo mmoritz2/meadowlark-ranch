@@ -1,3 +1,4 @@
+import {gazaniaCushions} from './gazania-cushion.mjs?v=gazania-cushion-1';
 import {installFloweringBorders} from './village-planting.js?v=village-gardens-1';
 import {cottonwoodReserved} from './cottonwood-layout.js?v=village-gardens-1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -138,7 +139,6 @@ export function installRanchWorldDetails(G,{shrubs=[]}={}) {
     // outside paths, courses, building slots and solid scenery.
     try{
       const flower=await loader.loadAsync('./assets/models/world/builder/flower_gazania.glb');
-      flower.scene.updateMatrixWorld(true);
       function plantVariants(root){
         root.updateMatrixWorld(true);
         const sources=[];root.traverse(o=>{if(o.isMesh)sources.push(o);});
@@ -153,7 +153,8 @@ export function installRanchWorldDetails(G,{shrubs=[]}={}) {
           return {geo,mat,width};
         });
       }
-      const variants=plantVariants(flower.scene);
+      let gazania=null;flower.scene.traverse(o=>{gazania??=o.isMesh?o.material:null;});
+      const variants=gazaniaCushions(THREE,gazania,Math.min(8,G.renderer.capabilities.getMaxAnisotropy()));
       const gardenFlower=await loader.loadAsync('./assets/models/world/gardens/periwinkle_plant.glb');
       const gardenVariants=plantVariants(gardenFlower.scene);
       state.gardenAsset='periwinkle_plant';
@@ -197,7 +198,7 @@ export function installRanchWorldDetails(G,{shrubs=[]}={}) {
         if(!available(x,z,.16)||Math.abs(z-W.riverZ(x))<10||z<163&&Math.abs(x-W.streamX(z))<7)continue;
         const variant=i%variants.length,key=Math.floor(x/45)+','+Math.floor(z/45)+':'+variant;
         if(!beds.has(key))beds.set(key,{variant,points:[]});
-        const point={x,z,y:W.groundH(x,z),height:.20+rand()*.22,yaw:rand()*Math.PI*2};
+        const point={x,z,y:W.groundH(x,z),height:.82+rand()*.42,yaw:rand()*Math.PI*2};
         beds.get(key).points.push(point);state.flowerPositions.push({x,z});
       }
       const matrix=new THREE.Matrix4(),v=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);

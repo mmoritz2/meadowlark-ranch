@@ -1,0 +1,11 @@
+{
+  "what": "Four leafy shoots for the hedges, seen from the front. hedge_shoots_diff: colour and outline. hedge_shoots_light: red and green = how each leaf lies, blue = how much of the sky it sees.",
+  "source": "Poly Haven, tree_small_02",
+  "url": "https://polyhaven.com/a/tree_small_02",
+  "licence": "CC0 1.0",
+  "made_with": "tools/asset-gen/bake-hedge-sprigs.cjs OUTDIR 30:0 28:0 18:0 13:0",
+  "files": {
+    "hedge_shoots_diff.webp": "73ea90ffd207b7a2a81339421262ee77fcbcf47168c0f3b88810a2c01b583c0c",
+    "hedge_shoots_light.webp": "2fbf544e23baed8b8ec63e92804e153f75b6d601972f1a4f26baeb2e3d156a88"
+  }
+}
