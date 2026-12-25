@@ -207,21 +207,26 @@ function closestTriangle(t,x,z){
  }
  return best;
 }
+const around=new WeakMap();
 function prepareTriangles(list){
  if(!Array.isArray(list))throw new TypeError('Water triangles must be an array of {id,kind,a,b,c} records');
- return list.map((t,i)=>{
+ const ready=list.map((t,i)=>{
   if(!t||!['a','b','c'].every(k=>Array.isArray(t[k])&&t[k].length===3&&t[k].every(finite)))throw new TypeError('Finite XYZ water triangle required at '+i);
   const out={...t,a:t.a.slice(),b:t.b.slice(),c:t.c.slice()};
   if(!weights(out,out.a[0],out.a[2]))throw new RangeError('Degenerate XZ water triangle at '+i);
   out.bounds={x0:Math.min(out.a[0],out.b[0],out.c[0]),x1:Math.max(out.a[0],out.b[0],out.c[0]),z0:Math.min(out.a[2],out.b[2],out.c[2]),z1:Math.max(out.a[2],out.b[2],out.c[2])};
   return out;
  });
+ // The box round all of them: whoever is not near the mountain gets the answer at once.
+ const all={x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity};for(const {bounds:b} of ready){all.x0=Math.min(all.x0,b.x0);all.x1=Math.max(all.x1,b.x1);all.z0=Math.min(all.z0,b.z0);all.z1=Math.max(all.z1,b.z1);}
+ around.set(ready,all);return ready;
 }
 const plannedTriangles=prepareTriangles(templates);
 function footprintQuery(triangles,x,z,pad,out,source){
  checkedPoint(x,z,pad);
  let best=null,nearest=Infinity,minLevel=Infinity,maxLevel=-Infinity,overlaps=0;
- for(let i=0;i<triangles.length;i++){
+ const all=around.get(triangles),near=!all||!(x<all.x0-pad-EPS||x>all.x1+pad+EPS||z<all.z0-pad-EPS||z>all.z1+pad+EPS);
+ for(let i=0;near&&i<triangles.length;i++){
   const t=triangles[i];if(t.swimmable===false||t.kind==='fall')continue;
   const b=t.bounds;if(x<b.x0-pad-EPS||x>b.x1+pad+EPS||z<b.z0-pad-EPS||z>b.z1+pad+EPS)continue;
   const p=closestTriangle(t,x,z);if(!p?.weights||p.distance>pad+EPS)continue;

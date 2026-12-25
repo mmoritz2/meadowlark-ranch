@@ -1712,7 +1712,7 @@ export function install(G){
    const n=callEl.querySelector('.ev2n'), tx=READ?'':c.cd<=0.6?'GO!':String(Math.ceil(c.cd));
    if(n&&n.textContent!==tx)n.textContent=tx;
   }else{
-   document.body.classList.remove('ev2Count');
+   if(document.body.classList.contains('ev2Count'))document.body.classList.remove('ev2Count');   // taking away what is not there also counts as a change of the page
    if(c&&c.started&&(c.t||0)<0.5&&callEl.classList.contains('on'))callEl.classList.add('fade');
    else callEl.classList.remove('on','fade','go');
   }

@@ -86,19 +86,29 @@ export function createNativeTackModes({THREE,rig,mount=rig.scene.parent,collecti
 /* A strap of real leather: four edges, 19 mm wide and 3.4 mm thick, so that it never vanishes when it is seen from its
  * edge. Its flat always lies against the side of the horse (`out`), which turns smoothly wherever the strap runs.
  * `tongue`: the last part of a free end narrows to a rounded point. */
+/** What BufferGeometry.computeVertexNormals works out, without an object for every corner. */
+export function faceNormals(p,index,n){
+  n.fill(0);
+  for(let i=0;i<index.length;i+=3){
+    const a=index[i]*3,b=index[i+1]*3,c=index[i+2]*3,bx=p[b],by=p[b+1],bz=p[b+2],ux=p[c]-bx,uy=p[c+1]-by,uz=p[c+2]-bz,vx=p[a]-bx,vy=p[a+1]-by,vz=p[a+2]-bz;
+    const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;
+    n[a]+=x;n[a+1]+=y;n[a+2]+=z;n[b]+=x;n[b+1]+=y;n[b+2]+=z;n[c]+=x;n[c+1]+=y;n[c+2]+=z;
+  }
+  for(let i=0;i<n.length;i+=3){const x=n[i],y=n[i+1],z=n[i+2],l=Math.sqrt(x*x+y*y+z*z)||1;n[i]=x/l;n[i+1]=y/l;n[i+2]=z/l;}
+}
 export function ribbon(THREE, group, material, name, width, count=42, tongue=0){
   const thick=.0034,geometry=new THREE.BufferGeometry(),position=new Float32Array((count+1)*8*3),indices=[];
   // Two points on each edge, one for either face, keep the four faces apart in the light.
   for(let i=0;i<count;i++)for(let k=0;k<4;k++){const a=i*8+k*2,b=a+1,c=a+8,d=b+8;indices.push(a,c,b,b,c,d);}
   const last=count*8;indices.push(last,last+2,last+4,last,last+4,last+6,0,4,2,0,6,4);
   geometry.setAttribute('position',new THREE.BufferAttribute(position,3).setUsage(THREE.DynamicDrawUsage));
-  geometry.setIndex(indices);
+  geometry.setIndex(indices);geometry.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(position.length),3).setUsage(THREE.DynamicDrawUsage));
   const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.frustumCulled=false;mesh.castShadow=true;group.add(mesh);
-  let centerline=[];const across=new THREE.Vector3(),flat=new THREE.Vector3(),tangent=new THREE.Vector3(),old=new THREE.Vector3();
+  // Drawn anew in every picture: the same points and the same curve are used again, and the light is worked out on plain numbers.
+  const centerline=Array.from({length:count+1},()=>new THREE.Vector3()),curve=new THREE.CatmullRomCurve3([],false,'centripetal');let drawn=false;const across=new THREE.Vector3(),flat=new THREE.Vector3(),tangent=new THREE.Vector3(),old=new THREE.Vector3();
   function update(knots,out){
-    const curve=new THREE.CatmullRomCurve3(knots,false,'centripetal');
-    centerline=[];
-    for(let i=0;i<=count;i++)centerline.push(curve.getPoint(i/count));
+    curve.points=knots;drawn=true;
+    for(let i=0;i<=count;i++)curve.getPoint(i/count,centerline[i]);
     for(let i=0;i<=count;i++){
       tangent.copy(centerline[Math.min(count,i+1)]).sub(centerline[Math.max(0,i-1)]).normalize();
       across.crossVectors(tangent,out);const clear=across.length();if(clear>1e-4)across.divideScalar(clear);
@@ -109,9 +119,9 @@ export function ribbon(THREE, group, material, name, width, count=42, tongue=0){
       for(let k=0;k<4;k++){const a=k===0||k===3?half:-half,b=k<2?thick/2:-thick/2,x=c.x+across.x*a+flat.x*b,y=c.y+across.y*a+flat.y*b,z=c.z+across.z*a+flat.z*b;
         for(const at of [k*2,(k*2+7)%8]){position[j+at*3]=x;position[j+at*3+1]=y;position[j+at*3+2]=z;}}
     }
-    geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals();
+    geometry.attributes.position.needsUpdate=true;faceNormals(position,indices,geometry.attributes.normal.array);geometry.attributes.normal.needsUpdate=true;
   }
-  return {mesh,widthM:width,update,get centerline(){return centerline;}};
+  return {mesh,widthM:width,update,get centerline(){return drawn?centerline:[];}};
 }
 
 export function createNativeRiderReins({THREE,scene,tack,anchors,rider,contactPoint,seatFollower,tackModes,mount}) {

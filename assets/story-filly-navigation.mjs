@@ -9,14 +9,17 @@ export const STORY_FILLY_FOOTPRINT=Object.freeze({
 const TAU=Math.PI*2,wrap=a=>{if(Math.abs(a)>TAU*8)a=((a+Math.PI)%TAU+TAU)%TAU-Math.PI;while(a>Math.PI)a-=TAU;while(a<-Math.PI)a+=TAU;return a;};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const finitePose=p=>p&&[p.x,p.z,p.heading].every(Number.isFinite);
-const segmentDistance=(x,z,w)=>{const dx=w.x2-w.x1,dz=w.z2-w.z1,l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((x-w.x1)*dx+(z-w.z1)*dz)/l)):0;return Math.hypot(x-w.x1-dx*t,z-w.z1-dz*t);};
+const segmentDistance=(x,z,w)=>{const dx=w.x2-w.x1,dz=w.z2-w.z1,l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((x-w.x1)*dx+(z-w.z1)*dz)/l)):0;const ox=x-w.x1-dx*t,oz=z-w.z1-dz*t;return Math.sqrt(ox*ox+oz*oz);};
+// Asked for every obstacle of the whole ranch in every picture: plain numbers only, nothing that has to be cleared away.
+function circleNear(c,poses,reach){const x=c.x,z=c.z,r=c.r;if(!(r>=0)||!Number.isFinite(x+z+r))return false;const far=r+reach,far2=far*far;for(let i=0;i<poses.length;i++){const dx=poses[i].x-x,dz=poses[i].z-z;if(dx*dx+dz*dz<=far2)return true;}return false;}
+function wallNear(w,poses,reach){if(!Number.isFinite(w.x1+w.z1+w.x2+w.z2))return false;for(let i=0;i<poses.length;i++)if(segmentDistance(poses[i].x,poses[i].z,w)<=reach)return true;return false;}
 function context(world,poses,shape,options={}){
  if(typeof world?.groundH!=='function')throw new TypeError('Filly navigation requires groundH');
  const extent=Math.max(...shape.probes.map(p=>Math.hypot(p.x,p.z)))+shape.radius;
- const reach=extent+Math.max(6,options.movementReach||0),nearCircle=c=>poses.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<=c.r+reach);
- const circles=[],walls=[];let circleScans=0,wallScans=0;
- for(const c of world.colliders||[]){circleScans++;if(c&&!c.precise&&[c.x,c.z,c.r].every(Number.isFinite)&&c.r>=0&&nearCircle(c))circles.push(c);}
- for(const w of world.walls||[]){wallScans++;if(w&&[w.x1,w.z1,w.x2,w.z2].every(Number.isFinite)&&poses.some(p=>segmentDistance(p.x,p.z,w)<=reach))walls.push(w);}
+ const reach=extent+Math.max(6,options.movementReach||0),allCircles=world.colliders||[],allWalls=world.walls||[];
+ const circles=[],walls=[],circleScans=allCircles.length,wallScans=allWalls.length;
+ for(let i=0;i<circleScans;i++){const c=allCircles[i];if(c&&!c.precise&&circleNear(c,poses,reach))circles.push(c);}
+ for(let i=0;i<wallScans;i++){const w=allWalls[i];if(w&&wallNear(w,poses,reach))walls.push(w);}
  return {world,shape,circles,walls,extent,limit:options.maxProbeTests??640,steps:options.maxSubsteps??128,
   stats:{circleScans,wallScans,circles:circles.length,walls:walls.length,probeTests:0,solidQueries:0,sweepSteps:0,budgetExhausted:false}};
 }
@@ -31,7 +34,7 @@ function clear(p,q){
   for(const obstacle of q.circles){
    const top=obstacle.topY??(Number.isFinite(obstacle.height)?q.world.groundH(obstacle.x,obstacle.z)+obstacle.height:Infinity);
    if(Number.isFinite(top)&&h+q.shape.bottom>=top)continue;
-   if(Math.hypot(x-obstacle.x,z-obstacle.z)<obstacle.r+r)return false;
+   const ox=x-obstacle.x,oz=z-obstacle.z,near=obstacle.r+r;if(ox*ox+oz*oz<near*near)return false;
   }
   for(const w of q.walls)if(segmentDistance(x,z,w)<r)return false;
   if(q.world.resolveSolid){

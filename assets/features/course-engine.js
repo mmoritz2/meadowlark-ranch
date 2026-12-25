@@ -563,7 +563,7 @@ export function install(G){
   if(R.slide&&player.mesh){const p=Math.min(1,R.slide.t/R.slide.dur),env=Math.sin(p*Math.PI); player.mesh.rotation.x+=-0.22*env; player.mesh.position.y-=0.12*env;
    R.slide.dust+=dt; if(R.slide.dust>0.1&&W.puffDust){R.slide.dust=0;const gy=W.groundH(player.pos.x,player.pos.z);for(const sgn of[-1,1])W.puffDust(player.pos.x-Math.sin(player.heading)*0.9+Math.cos(player.heading)*0.3*sgn,gy,player.pos.z-Math.cos(player.heading)*0.9-Math.sin(player.heading)*0.3*sgn);}}
   /* HUD: gait icon, stamina bar states, grade flash */
-  const ge=$('gaitEl'); if(ge&&!player.flying){ if(R.slide)ge.textContent='🛑'; else if(R.dashT>0)ge.textContent='🚀'; else if(R.sprinting)ge.textContent='⚡'; }
+  G.gaitMark=R.slide?'🛑':R.dashT>0?'🚀':R.sprinting?'⚡':null;   // the page writes it instead of the gait
   const sw=$('stamWrap'); if(sw){ if(R.sprinting||R.dashT>0){sw.style.display='block';$('stamFill').style.width=Math.round(player.stam*100)+'%';} sw.classList.toggle('sprint',!!R.sprinting); if(R.inspFlash>0){R.inspFlash-=dt;sw.classList.add('insp');sw.style.display='block';}else sw.classList.remove('insp'); }
   if(flashT>0){flashT-=dt;if(flashT<=0)gradeFlash.classList.remove('on');}
   if(FP.on&&!HER.outside&&player.rider?.g){const film=inFilm()&&!player.onFoot;if(player.rider.g.visible!==film)player.rider.g.visible=film;}

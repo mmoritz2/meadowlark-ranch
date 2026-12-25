@@ -979,7 +979,7 @@ export function install(G){
  ensureTrustHud();
  function tickTrustHud(){
   if(!hud)return;ensureTrustHud();
-  const sp=Math.abs(player.speed),button=$('wildTameAction');button.hidden=true;
+  const sp=Math.abs(player.speed),button=$('wildTameAction'),say=(el,text)=>{if(el.textContent!==text)el.textContent=text;};let act=false;
   let tr=null,txt='',sub='',bad=false;
   const k=G.wild&&G.wild.get&&G.wild.get();
   if(k){const wd=hyp(player.pos.x,player.pos.z,k.pos.x,k.pos.z);if(wd<20){tr=G.wild.trust();bad=k.flee>0;txt=bad?'Spooked — slow down!':wd<5.5&&sp<2?'Earning her trust… '+Math.round(tr)+'%':'Walk closer, gently · trust '+Math.round(tr)+'%';sub=k.wb&&k.wb.kestrel?'the Silver Kestrel':'a wild horse';}}
@@ -989,11 +989,12 @@ export function install(G){
    sub=m.taming?(m.pending?'Your choice is waiting to be saved. ':ready.eligible?'Choose a home, or keep walking together. ':ready.reason+' '):'Stand quietly nearby. Carrots are optional. ';
    if(!m.taming&&m.follow)sub='Keep a gentle pace and stay close to build trust. ';
    sub+=(m.wb.variant||H.breedLabel(m.wb.breed))+' · '+m.herd.label+(m.coop&&!m.taming?' · shy: '+(hn.length?hn.join(', ')+' helping':'needs two riders; local trust up to 60%'):'');
-   if(m.taming){button.hidden=false;button.disabled=!ready.eligible;button.textContent=m.pending?'Retry save':ready.eligible?'Befriend '+m.name:ready.status==='far'?'Walk closer to befriend':'Stop to befriend';}
+   if(m.taming){act=true;if(button.disabled===!!ready.eligible)button.disabled=!ready.eligible;say(button,m.pending?'Retry save':ready.eligible?'Befriend '+m.name:ready.status==='far'?'Walk closer to befriend':'Stop to befriend');}
   }
+  if(button.hidden===act)button.hidden=!act;
   if(tr==null){hud.style.display='none';return;}
   hud.style.display='block';hud.classList.toggle('bad',bad);
-  $('tameTxt').textContent=txt;$('tameSub').textContent=sub;$('tameFill').style.width=Math.round(tr)+'%';
+  say($('tameTxt'),txt);say($('tameSub'),sub);$('tameFill').style.width=Math.round(tr)+'%';
  }
  P.effTrust=effTrust;P.helpers=helpers;P.wildInteraction=wildInteraction;
  if(G.wild)G.wild.strays=false;   // the herds replace the single stray; the Kestrel still comes for the story

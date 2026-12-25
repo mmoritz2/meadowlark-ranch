@@ -1548,6 +1548,8 @@ let coins=save?Math.floor(save.coins):0;
 let gems=save?save.gems:0;
 let muted=save?!!save.muted:false;
 const $=id=>document.getElementById(id);
+// Writes only what is not there already: every writing has the page lay itself out again, and the emoji in it drawn anew.
+const say=(el,text)=>{text=String(text);if(el&&el.textContent!==text)el.textContent=text;};
 $('coinEl').textContent=coins;
 $('gemEl').textContent=gems;
 $('muteBtn').textContent=muted?'🔇':'🔊';
@@ -14133,6 +14135,34 @@ function tick(stepSeconds){
  insideTick=true;inputBlockedInTick=null;
  try{tickWorld(stepSeconds);}finally{insideTick=false;inputBlockedInTick=null;quietStart.stepped(hidden);}
 }
+/* Trunks and rocks push the horse out of their circle. On its own, away from the very long step below: the browser makes
+   small functions fast, and this one looks at every trunk of the ranch several times in every picture. */
+function keepOutOfRound(){
+ const pos=player.pos,up=player.y;let x=pos.x,z=pos.z;
+ for(let i=0,n=colliders.length;i<n;i++){
+  const c=colliders[i],rad=c.r+.55,ox=x-c.x,oz=z-c.z,d2=ox*ox+oz*oz;
+  if(!(d2<rad*rad)||c.precise||up>=(c.height??Math.max(2.5,c.r*2.5)))continue;
+  if(c.terrainCliff&&groundH(x,z)+up>=c.topY)continue;
+  if(c.climb&&player.onFoot)continue;   // rock she can climb: on foot the rock's own surface stops her or carries her (on-foot)
+  const d=Math.sqrt(d2);
+  if(d<.02){x=c.x+Math.sin(player.heading+Math.PI)*rad;z=c.z+Math.cos(player.heading+Math.PI)*rad;}
+  else{x=c.x+ox/d*rad;z=c.z+oz/d*rad;}
+  pos.x=x;pos.z=z;
+ }
+}
+function keepOutOfFences(){
+ const pos=player.pos,rad=.65;let x=pos.x,z=pos.z;
+ for(let i=0,n=walls.length;i<n;i++){
+  const w=walls[i],abx=w.x2-w.x1,abz=w.z2-w.z1,at=((x-w.x1)*abx+(z-w.z1)*abz)/(abx*abx+abz*abz),tt=Math.max(0,Math.min(1,at));
+  const cx=w.x1+abx*tt,cz=w.z1+abz*tt,ox=x-cx,oz=z-cz,d2=ox*ox+oz*oz;
+  if(!(d2<rad*rad))continue;
+  const d=Math.sqrt(d2);
+  if(d<.02){const nl=Math.hypot(abz,abx)||1;x=cx+(-abz/nl)*rad;z=cz+(abx/nl)*rad;}
+  else{x=cx+ox/d*rad;z=cz+oz/d*rad;}
+  pos.x=x;pos.z=z;
+ }
+}
+let trustWasShown=true;
 function tickWorld(stepSeconds){
  // The animation loop supplies a timestamp; explicit test steps use a separate flag.
  // Preserve elapsed travel even on slow frames; long stalls remain bounded.
@@ -14269,23 +14299,7 @@ function tickWorld(stepSeconds){
  const rr=Math.hypot(player.pos.x,player.pos.z);
  if(rr>WORLD_R&&!G.endless?.hold(player.pos)){player.pos.x*=WORLD_R/rr;player.pos.z*=WORLD_R/rr;} // behind Willowmere the land goes on
  /* Legacy trunks and rocks retain their footprints; authored structures use part geometry. */
- for(const c of colliders){
-  if(c.precise||player.y>=(c.height??Math.max(2.5,c.r*2.5)))continue;
-  if(c.terrainCliff&&groundH(player.pos.x,player.pos.z)+player.y>=c.topY)continue;
-  if(c.climb&&player.onFoot)continue;   // rock she can climb: on foot the rock's own surface stops her or carries her (on-foot)
-  const ox=player.pos.x-c.x,oz=player.pos.z-c.z;
-  const d2=ox*ox+oz*oz,rad=c.r+0.55;
-  if(d2<rad*rad){
-   const d=Math.sqrt(d2);
-   if(d<0.02){
-    player.pos.x=c.x+Math.sin(player.heading+Math.PI)*rad;
-    player.pos.z=c.z+Math.cos(player.heading+Math.PI)*rad;
-   }else{
-    player.pos.x=c.x+ox/d*rad;
-    player.pos.z=c.z+oz/d*rad;
-   }
-  }
- }
+ keepOutOfRound();
  /* A fence's top rail stands at 0.95 m and the horse's barrel rides about a metre above
     this height, so it is over the rail well before the top of its arc. Blocking up to 1.0 m
     asked for the exact apex of a perfect jump and refused everything else. At 0.62 m a
@@ -14301,24 +14315,7 @@ function tickWorld(stepSeconds){
     height test it was tuned for. */
  const jumpAir=(RIG.heroJumpAge!==null&&RIG.heroJumpAge<1.25)||(RIG.heroJumpGrace>0);   // from the button, and for a moment after she lands
  if(player.y<0.62&&!jumpAir){
-  for(const w of walls){
-   const abx=w.x2-w.x1,abz=w.z2-w.z1;
-   const tt=THREE.MathUtils.clamp(((player.pos.x-w.x1)*abx+(player.pos.z-w.z1)*abz)/(abx*abx+abz*abz),0,1);
-   const cx=w.x1+abx*tt,cz=w.z1+abz*tt;
-   const ox=player.pos.x-cx,oz=player.pos.z-cz;
-   const d2=ox*ox+oz*oz,rad=0.65;
-   if(d2<rad*rad){
-    const d=Math.sqrt(d2);
-    if(d<0.02){
-     const nl=Math.hypot(abz,abx)||1;
-     player.pos.x=cx+(-abz/nl)*rad;
-     player.pos.z=cz+(abx/nl)*rad;
-    }else{
-     player.pos.x=cx+ox/d*rad;
-     player.pos.z=cz+oz/d*rad;
-    }
-   }
-  }
+  keepOutOfFences();
  }
  const foot=player.onFoot&&Number.isFinite(G.onFoot?.height)?G.onFoot.height:groundH(player.pos.x,player.pos.z)+player.y;
  const bodyBottom=foot+(player.onFoot?.22:.38);
@@ -14503,7 +14500,7 @@ function tickWorld(stepSeconds){
   }
   if(hits.landed){sHoof(false,surface,1.3);if(surface==='soil'||snow){puffDust(player.pos.x,gy,player.pos.z,{size:.85,opacity:snow?.7:.55,snow});rideFeedback.dust++;}}
  }
- $('gaitEl').textContent=player.flying?'🪽':player.y>0?'🌟':sp>7?'💨':sp>2?'🏇':sp>0.2?'🚶':'🧍';
+ say($('gaitEl'),player.flying?'🪽':G.gaitMark||(player.y>0?'🌟':sp>7?'💨':sp>2?'🏇':sp>0.2?'🚶':'🧍'));
  for(const d of dustPool){
   if(d.life<=0)continue;
   d.life-=dt;
@@ -14648,11 +14645,11 @@ function tickWorld(stepSeconds){
  tickThings(dt); tickTrail(dt); tickParty(dt); tickRunaways(dt,t);
  const rl=runawayLabel(),postAction=G.clubPostRelay?.context()||G.cottonwoodPost?.context();
  $('ctx').style.display=(postAction?.inReach||nearNPC||nearThing||rl)?'block':'none';
- if(postAction?.inReach)$('ctx').textContent=postAction.label+' (E)';else if(nearNPC)$('ctx').textContent='💬 Talk to '+nearNPC.def.name+' (E)'; else if(nearThing)$('ctx').textContent=thingLabel(nearThing); else if(rl)$('ctx').textContent=rl;
+ if(postAction?.inReach)say($('ctx'),postAction.label+' (E)');else if(nearNPC)say($('ctx'),'💬 Talk to '+nearNPC.def.name+' (E)'); else if(nearThing)say($('ctx'),thingLabel(nearThing)); else if(rl)say($('ctx'),rl);
  const giver=m?(NPC_DEFS.find(x=>x.id===(m.npc||'wren'))||NPC_DEFS[0]):null;
- $('questTrack').textContent=G.run('questPill',m)||(m?
+ say($('questTrack'),G.run('questPill',m)||(m?
   ('📜 '+(m.ch?m.ch+' · ':'')+m.label+(missionDone()?' ✅ → tell '+giver.name.replace('Grandpa ','').replace('Farmer ','').replace('Sheriff ','')+'!':(m.goal>1?' ('+Math.floor(storyProg)+'/'+m.goal+')':''))):
-  '📜 Story complete! 🏆');   // a package may own the pill (story percentage, next chapter)
+  '📜 Story complete! 🏆'));   // a package may own the pill (story percentage, next chapter)
  if(m&&m.type==='visit'&&storyProg<m.goal&&Math.hypot(player.pos.x-m.x,player.pos.z-m.z)<m.r){
   storyProg=m.goal;saveStory();
   toast('📜 Spot visited — tell '+giver.name+'!');
@@ -14736,8 +14733,9 @@ function tickWorld(stepSeconds){
    wild3.parts.group.rotation.y=wild3.heading;
   }
  }
- $('tameHud').style.display=trustShown?'block':'none';
- if(trustShown)$('tameHud').textContent='🤝 Earning trust… '+Math.round(wildTrust)+'% — stay close & calm';
+ if(trustShown||trustWasShown)$('tameHud').style.display=trustShown?'block':'none';   // else it belongs to the wild herds (world.js), who would show it again right after
+ trustWasShown=trustShown;
+ if(trustShown)say($('tameHud'),'🤝 Earning trust… '+Math.round(wildTrust)+'% — stay close & calm');
  /* visiting riders */
  for(const v of visitors){
   const wp=v.WAY[v.wi];

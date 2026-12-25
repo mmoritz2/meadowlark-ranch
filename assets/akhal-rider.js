@@ -57,7 +57,7 @@ function createReins({THREE,scene,rig,mount,rider,contact}){
    r.ids.forEach(([mesh,i],k)=>{const hair=mesh!==skin;if(hair)hangingPoint(THREE,mesh,i,p,sway);else mesh.getVertexPosition(i,p);const at=r.skinAt[k].copy(mount.worldToLocal(p.applyMatrix4(mesh.matrixWorld))),near=Math.hypot(at.y-to.y,at.z-to.z);if(hair)at.x=sign*(underHand(at.x*sign,flat,near)+.010);else if(near<.06)flat=Math.max(flat,at.x*sign+.008);});
    rig.proudHair?.hand(side,mount.localToWorld(p.set(sign*flat,to.y,to.z)));
    const long=from.distanceTo(to);
-   const wide=q=>{let far=q.x*sign;for(const v of r.skinAt){const d=Math.hypot(v.y-q.y,v.z-q.z);if(d<.09)far=Math.max(far,v.x*sign+.019-.22*d);}return far;},outside=q=>{q.x=sign*wide(q);return mount.localToWorld(q);};
+   const wide=q=>{const at=r.skinAt,y=q.y,z=q.z;let far=q.x*sign;for(let i=0;i<at.length;i++){const v=at[i],dy=v.y-y,dz=v.z-z,d2=dy*dy+dz*dz;if(d2<.0081)far=Math.max(far,v.x*sign+.019-.22*Math.sqrt(d2));}return far;},outside=q=>{q.x=sign*wide(q);return mount.localToWorld(q);};
    // A strap under pull is straight from one place where it touches to the next: it never dips in between two of them.
    const line=[{t:0,x:from.x*sign}];for(const t of [.12,.24,.36,.47,.57,.66,.75,.83,.90]){if((1-t)*long<.15)break;const q=from.clone().lerp(to,t);q.y-=.022*Math.sin(Math.PI*t);line.push({t,q,x:wide(q)});}   // the last stretch belongs to the hand
    line.push({t:1,x:to.x*sign});for(let n=0;n<14;n++)for(let i=1;i<line.length-1;i++){const a=line[i-1],b=line[i],c=line[i+1];b.x=Math.max(b.x,a.x+(c.x-a.x)*(b.t-a.t)/(c.t-a.t));}

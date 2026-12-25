@@ -669,10 +669,10 @@ body.se-riding-flight #seRidePace,body.se-riding-foot #seRidePace{display:none}
   }catch(e){ return null; }
  }
  const _wv=new G.THREE.Vector3();
- let wayAt=0,wayHeld=null;   // the save is read for this, so four times a second is plenty
+ let wayAt=0,wayHeld=null,wayQuest=null;   // the save is read for this, so four times a second is plenty
  function tickWay(){
   if(G.course?.spinning?.())return;            // the view turns along in a trick: the marker waits where it is instead of racing round the edge
-  const wayNow=performance.now();if(wayNow-wayAt>250){wayAt=wayNow;wayHeld=wayTarget();}
+  const wayNow=performance.now();if(wayNow-wayAt>250){wayAt=wayNow;wayHeld=wayTarget();wayQuest=wayHeld?$('questTrack')?.getBoundingClientRect():null;}
   const tg=wayHeld, cam=G.camera, p=G.horse&&G.horse.player;
   let show=!!(tg&&cam&&p)&&!(G.course&&G.course.get&&G.course.get())&&!menu.classList.contains('on');
   if(show){
@@ -696,7 +696,7 @@ body.se-riding-flight #seRidePace,body.se-riding-foot #seRidePace{display:none}
     }
     const sx=(nx*0.5+0.5)*W;let sy=(-ny*0.5+0.5)*H;
     // Keep the direction marker legible when a phone's quest card crosses its path.
-    const quest=$('questTrack')?.getBoundingClientRect();
+    const quest=wayQuest;
     if(quest?.height&&sx+24>quest.left&&sx-24<quest.right&&sy+24>quest.top&&sy-24<quest.bottom)sy=quest.bottom+28;
     way.style.transform='translate('+sx.toFixed(1)+'px,'+sy.toFixed(1)+'px) translate(-50%,-50%)';
     const ang=off?Math.atan2(nx,ny):0;          // up when they are ahead of you, round toward them when not
