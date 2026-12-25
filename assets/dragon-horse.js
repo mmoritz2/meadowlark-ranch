@@ -13,8 +13,8 @@ import {buildLeatherWings} from './leather-wings.js?v=dragon-akhal-1';
 import {tearParts} from './wing-tears.js?v=dragon-akhal-1';
 import {createFlightBody} from './dragon-flight-body.mjs?v=dragon-akhal-1';
 import {airBeat} from './air-tricks.mjs?v=air-tricks-2';
-import {AKHAL_FIT,akhalProfile,prepareAkhalBody,dressAkhalBody} from './akhal-body.js?v=christmas-fir-1';
-import {loadAkhalMoves} from './akhal-motion.js?v=tale-akhal-1';
+import {AKHAL_FIT,akhalProfile,prepareAkhalBody,dressAkhalBody} from './akhal-body.js?v=snow-light-1';
+import {loadAkhalMoves} from './akhal-motion.js?v=snow-light-1';
 let state=null;
 export const dragonHorseCatalog=()=>!HORSE_SHAPED_DRAGONS_ON?Promise.resolve(null):patientFetch(new URL('./models/dragon-look/manifest.json',import.meta.url),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
 /** Told once by the breed library: the catalogue of their parts. */

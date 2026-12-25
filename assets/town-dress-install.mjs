@@ -2,7 +2,7 @@
 // contact: they only leave the picture (layer mask 0, as world-fence-render-batch.mjs did). All pieces are made before any is swapped.
 import {LANE_THINGS} from './lane-things.mjs?v=town-dress-1';
 import {readFence,paddockFence,corral,arenaFloor,arenaSand,wallRuns,wallStretch,laneWall,wallPier,joinGeometries,copeInto,pierCap,gateArch,pile,wallMaterial,loadTowns,looseInto,TOWN_DRESS} from './town-dress.mjs?v=lane-dress-1';
-import {dressArenaFooting} from './ground-realism.mjs?v=natural-ground-8';
+import {dressArenaFooting} from './ground-realism.mjs?v=snow-light-1';
 const CHUNK=24.4;
 export async function installTowns(G,{records=[],wallGroup=null,gates=[],arenas=[],sanctuaries=[],anisotropy=4,load}={}){
  const T=G.THREE,W=G.world,scene=G.scene||W.scene,state={status:'waiting',profile:TOWN_DRESS.profile,meshes:[],triangles:0,errors:[],dispose};
