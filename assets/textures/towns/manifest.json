@@ -1,0 +1,78 @@
+[
+  {
+    "id": "rustic_stone_wall_02",
+    "page": "https://polyhaven.com/a/rustic_stone_wall_02",
+    "authors": {
+      "Amal Kumar": "All"
+    },
+    "license": "CC0-1.0",
+    "licenseURL": "https://polyhaven.com/license",
+    "scaleMetres": 1.5,
+    "retrieved": "2026-12-25",
+    "files": [
+      {
+        "role": "diff",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rustic_stone_wall_02/rustic_stone_wall_02_diff_2k.jpg",
+        "sourceMD5": "b2459f26bf75da47d7b828044049d3cd",
+        "output": {
+          "file": "drystone_diff.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 180232,
+          "sha256": "e3e67466c8903f60e4146e2271502c1b0ab9c5b4b412c571c6db1a0918bc3471"
+        }
+      },
+      {
+        "role": "nor_gl",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rustic_stone_wall_02/rustic_stone_wall_02_nor_gl_2k.jpg",
+        "sourceMD5": "96aa0239100b00082b64f952d53819dd",
+        "output": {
+          "file": "drystone_nor.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 435512,
+          "sha256": "57fbe5d68ec3fc2e154854713005bdd9c4a4cb0884c4a9241bea3e2d7e8b0a22"
+        }
+      }
+    ],
+    "note": "ambient occlusion from the arm picture is worked into the colour"
+  },
+  {
+    "id": "clay_plaster",
+    "page": "https://polyhaven.com/a/clay_plaster",
+    "authors": {
+      "Amal Kumar": "All"
+    },
+    "license": "CC0-1.0",
+    "licenseURL": "https://polyhaven.com/license",
+    "scaleMetres": 2.0,
+    "retrieved": "2026-12-25",
+    "files": [
+      {
+        "role": "diff",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_diff_2k.jpg",
+        "sourceMD5": "8e16660ba21ffad2e5fb93282b28015b",
+        "output": {
+          "file": "adobe_diff.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 39582,
+          "sha256": "e0ed6a709f83034d80aae6b58bc8151a4769d8bbcfedc1f490f12774463a75fd"
+        }
+      },
+      {
+        "role": "nor_gl",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_nor_gl_2k.jpg",
+        "sourceMD5": "f4f2819724ee89c7aaa189d11fd7cb88",
+        "output": {
+          "file": "adobe_nor.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 184328,
+          "sha256": "595c45918f378e329c408ebe06db2a9fce026b3cbf6a08e7f3aaa873b184af24"
+        }
+      }
+    ],
+    "note": "lightened; height and ambient occlusion are worked into the colour"
+  }
+]

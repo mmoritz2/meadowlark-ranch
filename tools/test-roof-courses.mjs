@@ -25,6 +25,8 @@ const geometryStats=g=>{const p=g.attributes.position,n=g.attributes.normal,uv=g
 const uvBox=({width,height,depth,patch,x=0,z=0,turnUV=false})=>{const g=new T.BoxGeometry(width,height,depth),p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;
  for(let i=0;i<p.count;i++){const nx=Math.abs(n.getX(i)),ny=Math.abs(n.getY(i));u.setXY(i,((ny>.5&&turnUV)||nx>.5?p.getZ(i)+z:p.getX(i)+x)/patch,(ny>.5?(turnUV?p.getX(i)+x:p.getZ(i)+z):p.getY(i))/patch);}return g;
 };
+// The way each corner's own triangle faces. The stored normals of the thin course edges lean upwards on purpose (town-dress-1).
+const faceNormals=g=>{const p=g.attributes.position,I=g.index.array,o=Array(p.count),v=k=>new T.Vector3().fromBufferAttribute(p,k);for(let i=0;i<I.length;i+=3){const a=v(I[i]),f=v(I[i+1]).sub(a).cross(v(I[i+2]).sub(a)).normalize();for(let j=0;j<3;j++)o[I[i+j]]=f;}return o;};
 // Generic helper unit cases include slate; the actual factory below must leave every slate byte unchanged.
 const specs=[
  {name:'stable main +Z',width:7.76,height:.12,depth:3.747,patch:1.8,axis:'z',downSlope:1,style:'cedar',z:1.565},
@@ -46,16 +48,18 @@ test('original cover identities, RNG, closed envelopes, hard normals, valid UVs 
   const mesh=new T.Mesh(g,new T.MeshStandardMaterial());mesh.updateMatrixWorld(true);
   for(let ix=0;ix<7;ix++)for(let iz=0;iz<7;iz++){const x=-spec.width*.43+spec.width*.86*(ix+.371)/7,z=-spec.depth*.43+spec.depth*.86*(iz+.263)/7,
    hits=new T.Raycaster(new T.Vector3(x,1,z),new T.Vector3(0,-1,0)).intersectObject(mesh);assert.equal(hits.length,1,'no overlapping or missing upward covering');assert(hits[0].point.y<=spec.height/2+1e-6&&hits[0].point.y>=spec.height/2-receipt.relief-receipt.jointDepth-1e-6);}
-  const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,fit=receipt.uvProjection;
-  for(let i=0;i<p.count;i++)if(n.getY(i)>.1)for(let k=0;k<2;k++){const want=fit[k][0]*p.getX(i)+fit[k][1]*p.getZ(i)+fit[k][2];assert(Math.abs((k?u.getY(i):u.getX(i))-want)<2e-7,'resident texture retains exact affine projection');}
+  const p=g.attributes.position,n=faceNormals(g),u=g.attributes.uv,fit=receipt.uvProjection;
+  for(let i=0;i<p.count;i++)if(n[i]?.y>.1)for(let k=0;k<2;k++){const want=fit[k][0]*p.getX(i)+fit[k][1]*p.getZ(i)+fit[k][2];assert(Math.abs((k?u.getY(i):u.getX(i))-want)<2e-7,'resident texture retains exact affine projection');}
  }
 });
 
 test('generic helper course laps retain resident texture seam phase and fine metre scale',()=>{
- for(const spec of specs){const g=uvBox(spec),r=dressRoofCoverBox(T,g,spec),p=g.attributes.position,n=g.attributes.normal,profile=RANCH_ROOF_PHOTO_PROFILES[spec.style];let laps=0;
-  for(let i=0;i<p.count;i++)if(Math.abs(n.getY(i))<.01&&Math.abs(p.getX(i))<spec.width/2-.006&&Math.abs(p.getZ(i))<spec.depth/2-.006){
+ for(const spec of specs){const g=uvBox(spec),r=dressRoofCoverBox(T,g,spec),p=g.attributes.position,n=faceNormals(g),lit=g.attributes.normal,uv=g.attributes.uv,profile=RANCH_ROOF_PHOTO_PROFILES[spec.style];let laps=0;
+  for(let i=0;i<p.count;i++)if(n[i]&&Math.abs(n[i].y)<.01&&Math.abs(p.getX(i))<spec.width/2-.006&&Math.abs(p.getZ(i))<spec.depth/2-.006){
    const v=r.uvProjection[1][0]*p.getX(i)+r.uvProjection[1][1]*p.getZ(i)+r.uvProjection[1][2],pixel=((1-v)%1+1)%1*1024;
    assert(profile.butts.some(y=>Math.min(Math.abs(pixel-y),Math.abs(pixel-y-1024),Math.abs(pixel-y+1024))<.002),'every interior lap matches a resident texture row boundary');laps++;
+   assert(lit.getY(i)>.5,'a course edge catches nearly the light of the roof, so distant roofs do not band');
+   const worn=((1-uv.getY(i))%1+1)%1*1024;assert(profile.butts.every(y=>Math.min(Math.abs(worn-y),Math.abs(worn-y-1024),Math.abs(worn-y+1024))>1.5),'and does not wear the dark groove between two rows');
   }assert(laps>0);
  }
  const bad=uvBox({width:2.6,height:.14,depth:3.5,patch:1.8}),positions=bad.attributes.position;

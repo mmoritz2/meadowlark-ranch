@@ -1,5 +1,5 @@
 import {createWorldFenceRendering} from '../world-fence-render-batch.mjs?v=fixed-world-fences-1';
-import {installBarleyfoldFarmWall,waitForBarleyfoldWallTextures} from '../barleyfold-farm-wall.mjs?v=barleyfold-farm-wall-1';
+import {installTowns} from '../town-dress-install.mjs?v=town-dress-1';
 import {ranchProgress} from '../ranch-progress.mjs?v=ranch-progress-1';
 import {createCoyoteBootPlanning} from '../coyote-boot-planning.mjs?v=coyote-macroform-5-connected-landforms-1';
 import {wildTamingInteraction,saveWildTaming} from './wild-taming-rules.mjs?v=wild-bond-1';
@@ -238,9 +238,9 @@ export function install(G){
   {id:'barleyfold',region:'barleyfold',name:'Barleyfold Farms',cx:215,cz:-105,
    buildings:[
     {id:'breedbarn',kind:'barn',x:236,z:-120,rot:0.6,label:'💞 Barleyfold Breeding Barn',r:5.4,open:()=>UI.openShop('breed'),door:'💞 Visit the breeding barn',glyph:'💞'},
-    {id:'grain',kind:'outbuilding',x:196,z:-118,rot:-0.4,label:'🌾 Barleyfold grain store',r:2.8,open:()=>UI.openShop('food'),door:'🌾 Buy feed at the grain store'},
+    {id:'grain',kind:'outbuilding',x:196,z:-118,rot:-0.4,label:'🌾 Barleyfold grain store',r:2.8,opts:{look:'farm'},open:()=>UI.openShop('food'),door:'🌾 Buy feed at the grain store'},
     {id:'farmhouse',kind:'cottage',x:200,z:-86,rot:2.4,variant:1,label:'🏠 Otto\'s farmhouse',r:2.6},
-    {id:'gatehouse',kind:'outbuilding',x:186,z:-72,rot:0.0,label:'🚪 Barleyfold gatehouse',r:2.6,opts:{width:3.2,depth:2.6,height:2.8}},
+    {id:'gatehouse',kind:'outbuilding',x:186,z:-72,rot:0.0,label:'🚪 Barleyfold gatehouse',r:2.6,opts:{width:3.2,depth:2.6,height:2.8,look:'farm'}},
    ],
    walls:{x1:180,z1:-146,x2:256,z2:-64,gaps:[[180,-96,180,-82],[214,-146,232,-146],[256,-112,256,-98]]},
    folk:[
@@ -250,9 +250,9 @@ export function install(G){
    ]},
   {id:'coyote',region:'coyote',name:'Coyote Canyon outpost',cx:-220,cz:130,
    buildings:[
-    {id:'saddlery',kind:'outbuilding',x:-206,z:112,rot:0.4,label:'🧵 Bea\'s Saddlery',r:2.9,open:()=>UI.openShop('tack'),door:'🧵 Browse the saddlery',glyph:'🧵',opts:{width:5.2,depth:3.4,height:3.2,animatedDoorOpening:{width:1.1,height:1.9}}},
-    {id:'outpost',kind:'outbuilding',x:-230,z:116,rot:-0.7,label:'🤠 Sheriff\'s outpost',r:2.9,open:()=>UI.openQuests(),door:'🤠 Read the bounty board',glyph:'🤠'},
-    {id:'trading',kind:'outbuilding',x:-236,z:140,rot:0.2,label:'🏜️ Dry Gulch trading post',r:2.8,open:()=>UI.openShop('food'),door:'🏜️ Trade at the post'},
+    {id:'saddlery',kind:'outbuilding',x:-206,z:112,rot:0.4,label:'🧵 Bea\'s Saddlery',r:2.9,open:()=>UI.openShop('tack'),door:'🧵 Browse the saddlery',glyph:'🧵',opts:{look:'desert',width:5.2,depth:3.4,height:3.2,animatedDoorOpening:{width:1.1,height:1.9}}},
+    {id:'outpost',kind:'outbuilding',x:-230,z:116,rot:-0.7,label:'🤠 Sheriff\'s outpost',r:2.9,open:()=>UI.openQuests(),door:'🤠 Read the bounty board',glyph:'🤠',opts:{look:'desert'}},
+    {id:'trading',kind:'outbuilding',x:-236,z:140,rot:0.2,label:'🏜️ Dry Gulch trading post',r:2.8,open:()=>UI.openShop('food'),door:'🏜️ Trade at the post',opts:{look:'desert'}},
    ],
    rail:{x:-218,z:120},
    oasis:OASIS,
@@ -269,7 +269,7 @@ export function install(G){
     {id:'hp_bjorn',name:'Bjørn',icon:'🧔',hat:'#3a3a4a',shirt:'#4a6a8a',idle:'Snow on the pass by morning. The falls freeze at the edges — beautiful, and treacherous.',path:[[-160,-200],[-152,-194],[-146,-208],[-158,-214]]},
    ]},
  ];
- const farmWallRecords=[],farmWallGroups=[];
+ const farmWallRecords=[],farmWallGroups=[],farmGates=[],arenaRings=[];
  P.TOWNS=TOWNS; P.LANDMARKS=[]; P.townsfolk=[];
  function buildTown(tn){
   const rg=regionById(tn.region);
@@ -296,7 +296,8 @@ export function install(G){
      const seg=box(6.1,2.2,0.9,'#b8a98a',0,0,0,g);seg.position.set(x,gy+1.1,z);seg.rotation.y=ry;seg.castShadow=true;seg.receiveShadow=true;
      const cap=box(6.2,0.25,1.1,'#8a7a62',0,0,0,g);cap.position.set(x,gy+2.3,z);cap.rotation.y=ry;
      W.colliders.push({x,z,r:3.0});n++;farmWallRecords.push({run:runs.indexOf(r),x,z,groundY:gy,rotation:ry,body:seg,cap});}}
-   for(const gp of w.gaps){const gx=(gp[0]+gp[2])/2,gz=(gp[1]+gp[3])/2;post(gp[0],gp[1],g,3.2,'#8a7a62');post(gp[2],gp[3],g,3.2,'#8a7a62');const arch=sign('BARLEYFOLD',3.2,0.5);arch.position.set(gx,groundH(gx,gz)+3.4,gz);arch.rotation.y=Math.atan2(gp[2]-gp[0],gp[3]-gp[1])+Math.PI/2;g.add(arch);}
+   for(const gp of w.gaps){const gx=(gp[0]+gp[2])/2,gz=(gp[1]+gp[3])/2;const arch=sign('BARLEYFOLD',3.2,0.5);arch.position.set(gx,groundH(gx,gz)+3.4,gz);arch.rotation.y=Math.atan2(gp[2]-gp[0],gp[3]-gp[1])+Math.PI/2;g.add(arch);farmGates.push({x:gx,z:gz,dir:[(gp[2]-gp[0])/Math.hypot(gp[2]-gp[0],gp[3]-gp[1]),(gp[3]-gp[1])/Math.hypot(gp[2]-gp[0],gp[3]-gp[1])],sign:arch});
+    for(const s of[-2.75,2.75]){const q=farmGates[farmGates.length-1];W.colliders.push({x:gx+q.dir[0]*s,z:gz+q.dir[1]*s,r:.3,keep:true});}}   // the two posts of the arch
    scene.add(g);W.followCamera.register(g);tn.wallSegs=n;farmWallGroups.push(g);
   }
   if(tn.rail){const g=new THREE.Group();post(-1.4,0,g,1.1,'#6b4a2a');post(1.4,0,g,1.1,'#6b4a2a');box(3.2,0.09,0.09,'#8a6a4a',0,1.05,0,g);g.position.set(tn.rail.x,groundH(tn.rail.x,tn.rail.z),tn.rail.z);scene.add(g);}
@@ -333,7 +334,7 @@ export function install(G){
  for(const tn of TOWNS){try{buildTown(tn);}catch(e){console.error('town '+tn.id,e);}}
  /* Arenas: a fenced ring round each town's jumping ellipse, a grandstand and a sign. Venue coords
     are what startCourse now reads from ev.at. */
- const ARENAS=[];
+ const ARENAS=[];G.arenaWay=(x,z)=>arenaRings.some(a=>((x-a.x)/(a.A+3))**2+((z-a.z)/(a.B+3))**2<1||Math.abs(x-a.x)<6&&z<a.z&&z>a.z-a.B-15);G.arenaSand=(x,z)=>arenaRings.some(a=>((x-a.x)/(a.A-.4))**2+((z-a.z)/(a.B-.4))**2<1);
  for(const rg of T.REGIONS){
   if(!rg.venue||rg.id==='ranch')continue;
   const v=rg.venue,g=new THREE.Group(),A=20,B=15,gy=groundH(v.x,v.z);
@@ -341,7 +342,7 @@ export function install(G){
   /* Every post and rail stands on the ground under it. The ring used to be one flat hoop at the height
      of its centre, so on the gentlest slope half the rail floated and the other half was buried. */
   const dy=(x,z)=>groundH(v.x+x,v.z+z)-gy;
-  let prev=null;for(let k=0;k<=36;k++){const th=k/36*Math.PI*2,x=Math.cos(th)*A,z=Math.sin(th)*B,y=dy(x,z);if(k%2===0)fenceBox(0.18,1.1,0.18,'#dcd3bd',x,y+0.55,z,g);if(prev){const mx=(x+prev.x)/2,mz=(z+prev.z)/2,len=Math.hypot(x-prev.x,z-prev.z);const rail=fenceBox(len,0.09,0.07,'#f2ecdc',mx,(y+prev.y)/2+0.9,mz,g);rail.rotation.set(0,Math.atan2(x-prev.x,z-prev.z)+Math.PI/2,Math.atan2(prev.y-y,len));}prev={x,z,y};}
+  let prev=null;for(let k=0;k<=36;k++){const th=k/36*Math.PI*2,x=Math.cos(th)*A,z=Math.sin(th)*B,y=dy(x,z);if(k%2===0)fenceBox(0.18,1.1,0.18,'#dcd3bd',x,y+0.55,z,g);if(prev&&k!==27&&k!==28){const mx=(x+prev.x)/2,mz=(z+prev.z)/2,len=Math.hypot(x-prev.x,z-prev.z);const rail=fenceBox(len,0.09,0.07,'#f2ecdc',mx,(y+prev.y)/2+0.9,mz,g);rail.rotation.set(0,Math.atan2(x-prev.x,z-prev.z)+Math.PI/2,Math.atan2(prev.y-y,len));}prev={x,z,y};}
   const townName=(rg.name.slice(rg.name.indexOf(' ')+1)).split(' ')[0].toUpperCase();
   const sgY=dy(0,-B-1.5);const sg=sign(townName+' ARENA',4.4,0.5);sg.position.set(0,sgY+3.1,-B-1.5);g.add(sg);for(const px of[-2.3,2.3])fenceBox(0.18,3.0,0.18,'#8a7a62',px,dy(px,-B-1.5)+1.5,-B-1.5,g);
   /* The grandstand stands back from the rail. Its round collider (r 5.5 at B+4.5) reached a metre inside
@@ -366,7 +367,7 @@ export function install(G){
   const lbl=rg.name.slice(rg.name.indexOf(' ')+1).split(' ')[0]+' Arena';
   door('grandstand:'+rg.id,v.x,v.z+SC,8,'🏆 '+lbl+' grandstand — see the events',()=>UI.openEvents());
   ARENAS.push({id:rg.id,x:v.x,z:v.z,label:lbl,g});
-  fixedFenceOwners.push({id:rg.id,kind:'arena',root:g,sources:fenceSources});
+  fixedFenceOwners.push({id:rg.id,kind:'arena',root:g,sources:fenceSources});arenaRings.push({id:rg.id,x:v.x,z:v.z,A,B,root:g,sources:fenceSources});
   P.LANDMARKS.push({id:'arena:'+rg.id,region:rg.id,x:v.x,z:v.z,label:'🏟️ '+lbl,glyph:'🏟️',kind:'arena',grp:g});
  }
  P.ARENAS=ARENAS;
@@ -1007,14 +1008,14 @@ export function install(G){
   const at=findClear(sc.x,sc.z,sc.r+3,60,(x,z)=>offCourse(x,z,sc.r+6));sc.x=at[0];sc.z=at[1];PLACED.push({id:'sanctuary:'+sc.id,x:sc.x,z:sc.z,need:sc.r+6});
   const g=new THREE.Group(),fenceSources=[],onRoad=(x,z)=>!!sc.road?.some((b,i)=>{const a=sc.road[i-1];if(!a)return false;const dx=b[0]-a[0],dz=b[1]-a[1],px=sc.x+x-a[0],pz=sc.z+z-a[1],t=Math.max(0,Math.min(1,(px*dx+pz*dz)/(dx*dx+dz*dz)));return Math.hypot(px-dx*t,pz-dz*t)<2.9;});railRing(g,sc.r,22,-0.25,sc.mouth||0.25,'#e2d3ae',fenceSources,onRoad);
   const sg=sign(sc.label.slice(sc.label.indexOf(' ')+1).toUpperCase(),4.2,0.46);sg.position.set(sc.r+0.4,2.6,-2.6);sg.rotation.y=-Math.PI/2;g.add(sg);post(sc.r+0.4,-4.8,g,2.8,'#8a7a62',fenceSources);post(sc.r+0.4,-0.4,g,2.8,'#8a7a62',fenceSources);
-  box(2.2,0.7,0.9,'#8a6a45',0,0.35,-sc.r+2.5,g);box(2.0,0.2,0.7,'#b8a040',0,0.75,-sc.r+2.5,g);   // hay feeder
-  const trough=box(1.8,0.5,0.7,'#6b6b6b',-sc.r+3,0.25,3,g);const wat=new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.5),new THREE.MeshStandardMaterial({color:0x4f9ad6}));wat.rotation.x=-Math.PI/2;wat.position.set(-sc.r+3,0.48,3);g.add(wat);
-  const ring=new THREE.Mesh(new THREE.CircleGeometry(sc.r,30),new THREE.MeshBasicMaterial({color:0x8fd070,transparent:true,opacity:0.12,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=0.05;g.add(ring);
+  const plain=[box(2.2,0.7,0.9,'#8a6a45',0,0.35,-sc.r+2.5,g),box(2.0,0.2,0.7,'#b8a040',0,0.75,-sc.r+2.5,g)];   // hay feeder
+  const trough=box(1.8,0.5,0.7,'#6b6b6b',-sc.r+3,0.25,3,g);const wat=new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.5),new THREE.MeshStandardMaterial({color:0x4f9ad6}));wat.rotation.x=-Math.PI/2;wat.position.set(-sc.r+3,0.48,3);g.add(wat);plain.push(trough,wat);
+  const ring=new THREE.Mesh(new THREE.CircleGeometry(sc.r,30),new THREE.MeshBasicMaterial({color:0x8fd070,transparent:true,opacity:0.12,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=0.05;g.add(ring);plain.push(ring);
   labelAt(g,sc.label,3.4);
   g.position.set(sc.x,groundH(sc.x,sc.z),sc.z);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(g);W.followCamera.register(g);
   for(let k=0;k<22;k++){const a=k/22*Math.PI*2;if(a>-0.25&&a<(sc.mouth||0.25)||onRoad(Math.cos(a)*sc.r,Math.sin(a)*sc.r))continue;W.colliders.push({x:sc.x+Math.cos(a)*sc.r,z:sc.z+Math.sin(a)*sc.r,r:0.35});}
   sc.g=g;sc.horses=[];
-  fixedFenceOwners.push({id:sc.id,kind:'sanctuary',root:g,sources:fenceSources});
+  fixedFenceOwners.push({id:sc.id,kind:'sanctuary',root:g,sources:fenceSources});sc.fence={root:g,sources:fenceSources,plain,troughAt:[-sc.r+3,3],cribAt:[0,-sc.r+2.5]};
   W.addThing({kind:'sanctuary',id:sc.id,x:sc.x,z:sc.z,g:null,reach:sc.r+4,label:()=>{const n=((S.fresh()||{}).sanctuary||{})[sc.id]||[];return '🏕️ '+sc.label.slice(sc.label.indexOf(' ')+1)+' — '+n.length+' horse'+(n.length===1?'':'s')+' (E to visit)';},use:()=>openSanctuary(sc)});
   MK.push({x:sc.x,z:sc.z,glyph:'🏕️',kind:'sanctuary'});
   P.LANDMARKS.push({id:'sanctuary:'+sc.id,region:sc.region,x:sc.x,z:sc.z,label:sc.label,glyph:'🏕️',kind:'sanctuary',grp:g});
@@ -1234,9 +1235,8 @@ export function install(G){
  P.fixedFenceRendering=createWorldFenceRendering({THREE,scene,owners:fixedFenceOwners,enabled:W.instanceFixedWorldFences===true});
  // Defer Three allocations until existing layout/sky and course clearing have settled.
  P.fixedFenceRendering.ready=W.instanceFixedWorldFences===true?Promise.resolve().then(()=>Promise.all([G.courseClear?.ready,W.daylightSkyReady,G.photoscans?.ferryLandingReservationReady,P.barleyfoldWallArtReady])).then(()=>P.fixedFenceRendering.install()).catch(error=>P.fixedFenceRendering.retain(error)):Promise.resolve(P.fixedFenceRendering);
- P.barleyfoldWallArtReady=Promise.resolve().then(()=>Promise.all([W.countrysideFieldsReady,G.photoscans?.countrysideVistaReady,W.ranchBuilderArt?.ready,W.courseTurf?.ready])).then(async()=>{
-  await waitForBarleyfoldWallTextures(W.ranchBuilderArt.materials.stone,{errors:()=>W.ranchBuilderArt.errors||[]});
-  if(farmWallGroups.length!==1)throw Error('Expected one original Barleyfold wall group');
-  P.barleyfoldWallArt=installBarleyfoldFarmWall(G,{group:farmWallGroups[0],records:farmWallRecords});return P.barleyfoldWallArt;
- }).catch(error=>{P.barleyfoldWallArtError=error.message;console.warn('Barleyfold keeps original wall render',error);return null;});
+ // Walls, arenas and corrals get their real materials when the lookouts' stone and timber are there; until then the plain boxes show.
+ P.townDress=null;P.barleyfoldWallArtReady=P.townDressReady=Promise.resolve().then(()=>Promise.all([W.ranchBuilderArt?.ready,G.courseClear?.ready])).catch(()=>null).then(()=>G.vistas?.dressReady).then(()=>
+  installTowns(G,{records:farmWallRecords,wallGroup:farmWallGroups[0],gates:farmGates,arenas:arenaRings,sanctuaries:SANCTUARIES,anisotropy:W.renderer?.capabilities?.getMaxAnisotropy?.()})).then(d=>P.townDress=d)
+  .catch(error=>{P.townDressError=String(error?.message||error);console.warn('The towns keep their plain walls and rails',error);return null;});
 }

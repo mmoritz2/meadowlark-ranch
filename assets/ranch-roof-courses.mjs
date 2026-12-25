@@ -56,12 +56,16 @@ export function dressRoofCoverBox(T,g,{width,height,depth,axis='z',downSlope=1,s
    out[0]-=grad[1]*drop;out[1]+=grad[0]*drop;
   }return out;
  };
- const face=(input,hint)=>{
+ // A course is one or two centimetres thick. From across a yard those edges are thinner than a pixel; lit as true uprights,
+ // and wearing the photograph's dark groove that lies exactly there, they beat against the bright slates in black and white
+ // bands. They keep their shape, lean their light, and wear the middle of the longer slate beside them (slide, along the slope).
+ const lean=style==='slate'?.22:.45;
+ const face=(input,hint,soft=1,slide=0)=>{
   let points=input.filter((p,i)=>!i||!same(p,input[i-1]));if(points.length>2&&same(points[0],points.at(-1)))points.pop();if(points.length<3)return;
   let n=null;for(let i=1;i<points.length-1;i++){const q=cross(points[0],points[i],points[i+1]);if(Math.hypot(...q)>1e-12){n=q;break;}}if(!n)return;
   if(n[0]*hint[0]+n[1]*hint[1]+n[2]*hint[2]<0){points=points.slice().reverse();n=n.map(v=>-v);}
-  const len=Math.hypot(...n);n=n.map(v=>v/len);const offset=P.length/3;
-  for(const p of points){P.push(...p);N.push(...n);U.push(...uv(p,n));}
+  const len=Math.hypot(...n);n=n.map(v=>v/len);const offset=P.length/3,q=[n[0]*soft,n[1]*soft+1-soft,n[2]*soft],ql=Math.hypot(...q),lit=soft<1?q.map(v=>v/ql):n;
+  for(const p of points){P.push(...p);N.push(...lit);U.push(...uv(slide?(axis==='z'?[p[0],p[1],p[2]+slide*downSlope]:[p[0]+slide*downSlope,p[1],p[2]]):p,n));}
   for(let i=1;i<points.length-1;i++){if(Math.hypot(...cross(points[0],points[i],points[i+1]))>1e-12)I.push(offset,offset+i,offset+i+1);}
  };
  const across=axis==='z'?width:depth,run=axis==='z'?depth:width,
@@ -94,13 +98,13 @@ export function dressRoofCoverBox(T,g,{width,height,depth,axis='z',downSlope=1,s
  }
  let lapFaces=0;
  for(let row=0;row<=courses.length;row++){
-  const upper=courses[row-1],lower=courses[row],t=lower?.t0??hi,
+  const upper=courses[row-1],lower=courses[row],t=lower?.t0??hi,above=upper?upper.t1-upper.t0:0,below=lower?lower.t1-lower.t0:0,
    edges=[...new Set([...(upper?.edges??[]),...(lower?.edges??[])])].sort((a,b)=>a-b);
   for(let col=0;col<edges.length-1;col++){
    const a=edges[col],b=edges[col+1],ua=upper?upper.level(a,t):half,ub=upper?upper.level(b,t):half,
     da=lower?lower.level(a,t):half,db=lower?lower.level(b,t):half;
    if(Math.max(Math.abs(ua-da),Math.abs(ub-db))<1e-10)continue;
-   face([point(a,t,ua),point(b,t,ub),point(b,t,db),point(a,t,da)],toward(0,Math.sign((ua+ub-da-db)/2)));lapFaces++;
+   face([point(a,t,ua),point(b,t,ub),point(b,t,db),point(a,t,da)],toward(0,Math.sign((ua+ub-da-db)/2)),lean,below>=above?below*.5:above*-.5);lapFaces++;
   }
  }
  g.setIndex(I);g.clearGroups();g.setAttribute('position',new T.Float32BufferAttribute(P,3));

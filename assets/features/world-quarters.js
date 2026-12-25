@@ -425,7 +425,7 @@ export function install(G){
   /* The three buildings you can walk into. */
   const lodge=building({id:'amber:lodge',x:F.at(9,-13)[0],z:F.at(9,-13)[1],rot:F.yaw+0.5,r:5.4,label:'🛏️ The Amberwood Lodge',build:barn,
    open:()=>UI.openCare(),door:'🛏️ Rest your horse at the lodge'});
-  const office=building({id:'amber:office',x:F.at(-2,13)[0],z:F.at(-2,13)[1],rot:F.yaw-0.55,r:2.9,label:'📋 Amberwood mill office',build:outbuilding({width:5.0,depth:3.4,height:3.2}),
+  const office=building({id:'amber:office',x:F.at(-2,13)[0],z:F.at(-2,13)[1],rot:F.yaw-0.55,r:2.9,label:'📋 Amberwood mill office',build:outbuilding({width:5.0,depth:3.4,height:3.2,look:'timber'}),
    open:()=>UI.openQuests(),door:'📋 Read the mill\'s work board'});
   const cott=building({id:'amber:cottage',x:F.at(17,17)[0],z:F.at(17,17)[1],rot:F.yaw+2.5,r:2.7,label:'🏠 The cutter\'s cottage',build:cottage(1)});
 
@@ -652,7 +652,7 @@ export function install(G){
 
   /* The boathouse is the one building on dry land, because a slipway needs a bank to run up. */
   const bh=building({id:'willow:boathouse',x:F.at(8,-11)[0],z:F.at(8,-11)[1],rot:F.yaw+0.7,r:3.0,flat:0.5,
-   label:'🛶 Willowmere boathouse',build:outbuilding({width:5.4,depth:3.6,height:3.4,animatedDoorOpening:{width:1.9,height:2.3}}),
+   label:'🛶 Willowmere boathouse',build:outbuilding({look:'waterside',width:5.4,depth:3.6,height:3.4,animatedDoorOpening:{width:1.9,height:2.3}}),
    open:()=>UI.openShop('food'),door:'🧺 Buy feed at the boathouse'});
   P.willowSettlement.boathouse=bh;P.willowSettlement.boathouseYaw=F.yaw+0.7;
   door('willow:eelhouse',eel[0],eel[1],5.9,'🏠 Go up into the eel house',()=>G.clubHub?G.clubHub.open():UI.openOnline());
@@ -816,7 +816,7 @@ vQMistUV=uv;
   const bunk=building({id:'frost:bunk',x:F.at(2,-8)[0],z:F.at(2,-8)[1],rot:F.yaw+0.35,r:2.8,flat:0.45,
    label:'🔥 The Frostpine bunkhouse',build:cottage(0),open:()=>UI.openCare(),door:'🔥 Warm up in the bunkhouse'});
   const store=building({id:'frost:store',x:F.at(4,9)[0],z:F.at(4,9)[1],rot:F.yaw-0.4,r:3.0,flat:0.45,
-   label:'🐎 Warden\'s winter store',build:outbuilding({width:5.0,depth:3.6,height:3.3}),open:()=>UI.openShop('tack'),door:'🐎 Winter studs at the warden\'s store'});
+   label:'🐎 Warden\'s winter store',build:outbuilding({width:5.0,depth:3.6,height:3.3,look:'frost'}),open:()=>UI.openShop('tack'),door:'🐎 Winter studs at the warden\'s store'});
   smoke(bunk[0],groundH(bunk[0],bunk[1])+4.4,bunk[1],{rise:2.8,h:14,drift:0.9});
 
   const shed=pad(F.at(-3,17)[0],F.at(-3,17)[1],4,0.7),shy=F.yaw+0.9,sg3=new THREE.Group();
@@ -997,7 +997,7 @@ vQMistUV=uv;
 
   /* The post and the barn: the two doors on the reach. */
   const post=building({id:'ochre:post',x:F.at(11,-9)[0],z:F.at(11,-9)[1],rot:F.yaw+0.4,r:3.0,
-   label:'🤝 Ochre Reach trading post',build:outbuilding({width:5.6,depth:3.8,height:3.4,animatedDoorOpening:{width:1.3,height:2.1}}),
+   label:'🤝 Ochre Reach trading post',build:outbuilding({look:'desert',width:5.6,depth:3.8,height:3.4,animatedDoorOpening:{width:1.3,height:2.1}}),
    open:()=>UI.openShop('market'),door:'🤝 Trade at the Ochre post'});
   const bn=building({id:'ochre:barn',x:F.at(15,13)[0],z:F.at(15,13)[1],rot:F.yaw-0.5,r:5.3,
    label:'🐴 Juno\'s string',build:barn,open:()=>UI.openShop('horses'),door:'🐴 Look over the trader\'s string'});

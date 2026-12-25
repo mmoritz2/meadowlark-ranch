@@ -103,6 +103,8 @@ export function install(G){
  /* inside a town arena's ring (with a metre to spare, and the collider's own radius): a jump course is laid
     all round it, so a cactus or a tree standing in there is in the way wherever the fences go */
  const inTownArena=(x,z,r)=>ARENA.some(a=>a.town&&((x-a.x)/(a.A+1+r))**2+((z-a.z)/(a.B+1+r))**2<1);
+ /* the way in, under the sign on the ring's north side: a tree there would shut the gate, even one that leans on a post */
+ const inApproach=(x,z,r)=>ARENA.some(a=>a.town&&Math.abs(x-a.x)<4.2+r&&z<a.z-10&&z>a.z-28);
  let treasureSpots=[]; try{treasureSpots=(G.treasures&&G.treasures.spots&&G.treasures.spots())||[];}catch(e){}
  const box=new THREE.Box3(), ctr=new THREE.Vector3(), size=new THREE.Vector3(), wp=new THREE.Vector3();
  function objectsNear(x,z,rad){
@@ -175,7 +177,7 @@ export function install(G){
  function clearColliders(){
   for(let i=W.colliders.length-1;i>=0;i--){
    const c=W.colliders[i]; if(!c||c.keep||c.landform||c.r>=40)continue;   // landform: a mesa or the falls' rock face, never cleared (reroute rides round those)
-   if(c.r<=1.0&&inZone(c.x,c.z)){const pl=instances.filter(it=>it.canOwnCollider&&it.R>=0.9&&Math.hypot(it.x-c.x,it.z-c.z)<Math.max(0.9,c.r+0.4));if(pl.length){pl.forEach(hideInst);W.colliders.splice(i,1);stats.collidersCleared++;stats.zoneCleared=(stats.zoneCleared||0)+1;continue;}}   // only with its tree: a visible bush keeps its body
+   if(c.r<=1.0&&(inZone(c.x,c.z)||inApproach(c.x,c.z,c.r))){const pl=instances.filter(it=>it.canOwnCollider&&it.R>=0.9&&Math.hypot(it.x-c.x,it.z-c.z)<Math.max(0.9,c.r+0.4));if(pl.length){pl.forEach(hideInst);W.colliders.splice(i,1);stats.collidersCleared++;stats.zoneCleared=(stats.zoneCleared||0)+1;continue;}}   // only with its tree: a visible bush keeps its body
    let d=lineDist(c.x,c.z);
    /* a desert cactus from ranch3d.html's own planting says so on its collider; its model loads later, so it is taken
       here by the tag, and the model is laid without it when it arrives (or hidden now if it already has) */

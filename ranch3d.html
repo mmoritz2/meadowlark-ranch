@@ -3499,6 +3499,7 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
   if(Math.abs(x)>470||Math.abs(z)>470)return false;
   if(canyonCliffAt(x,z,terrainH)||fallsExcludesDryPlants(x,z,terrainH)||G.waterPkg?.excludesPlants(x,z))return false;
   if(Math.abs(x)<25&&Math.abs(z)<20&&!(trackEdge&&(x/23.9)**2+(z/18.9)**2>1))return false;   // the arena stays sandy; short turf fills its corners
+  if(G.arenaSand?.(x,z))return false;                            // nor in the towns' sanded show rings
   if(Math.abs(z-riverZ(x))<6.5&&(Math.abs(z-riverZ(x))<4.2||groundRealism.field.shoreAt(x,z)<.55))return false;   // not in the river, but right down to its real bank
   if(Math.abs(x)<3.2&&z>BR_A-2&&z<BR_B+2)return false;     // not on the bridge
   if(!hasMeadowCover(x,z,terrainH))return false;                  // match the terrain's transition zones

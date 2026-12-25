@@ -470,7 +470,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       const side=rnd(x,z,82)>.5?1:-1;
       for(const edgeSide of [side,-side])for(let j=0;j<4;j++){
         const off=edgeSide*(9+j*2.6+rnd(x+j,z,83)*3.5),tx=x+nx*off+(rnd(x,z+j,84)-.5)*11,tz=z+nz*off+(rnd(x+j,z,85)-.5)*11;
-        if(!clear(tx,tz,2.6)||trees.some(t=>Math.hypot(tx-t.x,tz-t.z)<5.5))continue;
+        if(!clear(tx,tz,2.6)||G.arenaWay?.(tx,tz)||trees.some(t=>Math.hypot(tx-t.x,tz-t.z)<5.5))continue;
         const height=9+rnd(tx,tz,86)*4;
         add({x:tx,z:tz,height,yaw:rnd(tx,tz,87)*Math.PI*2,kind:'woodland'});
         state.trailTrees.push({x:tx,z:tz,height});
@@ -969,7 +969,8 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       const x=p.x+4.5,z=p.z+3.1;if(!clear(x,z,2.4,decisionHeightAt))continue;
       const scale=.48+rnd(x,z)*.25,mat=placement(log,x,z,scale,rnd(x,z,5)*Math.PI*2,.10);
       const mesh=instances(log,[mat],'Photoscan fallen timber');patch(mesh,x,z);
-      const collider={x,z,r:1.25};W.colliders.push(collider);
+      const collider={x,z,r:1.25},ring=[[0,0],[2,0],[-2,0],[0,2],[0,-2]].some(q=>G.arenaSand?.(x+q[0],z+q[1]));
+      if(ring)mesh.layers.mask=0;else W.colliders.push(collider);   // nobody leaves a tree trunk lying in a riding ring
       const member=remember('forest-log:'+placed,'log','dead_tree_trunk_02',[log],mat,{sourceIndex:placed,x,z,collider,forestPoint:p});
       logs.push(member);banks.push({mesh,records:[member]});mesh.userData.hollowpeakMembers=[member];placed++;
     }

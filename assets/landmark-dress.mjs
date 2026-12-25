@@ -144,8 +144,8 @@ const SURFACE=`
   dressInk=t*mix(vec3(dressLight),vColor,.75)*3.0;dressInk=mix(dressInk,t*vec3(.42,.58,.20),moss*.55);dressRough=.95;
  }else if(dressKind==2){
   vec3 t=textureGrad(dressWood,dressUv,dressX,dressY).rgb;dressLie=textureGrad(dressWoodLie,dressUv,dressX,dressY).rgb;float l=dot(t,vec3(.2126,.7152,.0722));
-  float paint=smoothstep(.45,.6,dressLight);   // a painted board shows its grain, and bare wood where the paint has gone
-  dressInk=mix(t*mix(vec3(1.0),vColor/max(dressLight,.001),.35)*(1.05+dressLight*3.2),vColor*(.66+l*2.6),paint*smoothstep(.045,.085,l));dressRough=.88;
+  float paint=smoothstep(.45,.6,dressLight),fresh=smoothstep(.80,.90,dressLight)*.90;   // a painted board shows its grain, and bare wood where the paint has gone (hardly any where it is fresh and white)
+  dressInk=mix(t*mix(vec3(1.0),vColor/max(dressLight,.001),.35)*(1.05+dressLight*3.2),vColor*(.66+l*2.6),paint*max(fresh,smoothstep(.045,.085,l)));dressRough=.88;
  }else if(dressKind==3||dressKind==5){
   vec2 at=dressKind==5?dressUv*.5:dressUv,ax=dressKind==5?dressX*.5:dressX,ay=dressKind==5?dressY*.5:dressY;
   vec3 t=textureGrad(dressSteel,at,ax,ay).rgb;dressLie=textureGrad(dressSteelLie,at,ax,ay).rgb;
@@ -177,7 +177,7 @@ export function dressMaterial(T,material,{anisotropy=4}={}){
    .replace('#include <normal_fragment_maps>',chunk.replace(READ_NORMAL,`vec3 mapN=dressLie*2.0-1.0;
     if(dressKind==4){mapN=vec3(dressRipple(vDressAt.xz),1.0);}`));
  };
- material.customProgramCacheKey=()=>DRESS.profile;material.needsUpdate=true;
+ material.customProgramCacheKey=()=>DRESS.profile+'-fresh';material.needsUpdate=true;
  const dress={status:'plain',uniforms,ready:null};
  dress.load=async({load=u=>new T.TextureLoader().loadAsync(u),wood=null}={})=>{
   const names=Object.keys(DRESS.files),made=await Promise.all(names.map(n=>load(new URL(DRESS.files[n],import.meta.url).href))),of=Object.fromEntries(names.map((n,i)=>[n,made[i]]));

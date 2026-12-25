@@ -2,6 +2,16 @@ import {setTimberBoxUV,applyTimberGrain} from './timber-cladding.mjs?v=timber-cl
 import {dressTimberBox} from './ranch-timber-joinery.mjs?v=ranch-timber-joinery-2';
 import {dressRoofCoverBox} from './ranch-roof-courses.mjs?v=ranch-roof-courses-3';
 
+// How a service building looks where it stands. paint: how much the colour covers the photographed boards.
+export const ESTATE_LOOKS=Object.freeze({
+  estate:{},
+  farm:{small:'#8a4334',wide:'#7d3527',paint:.88,cream:'#e8dfc8',oak:'#8a7458',slate:'#7f8a90'},          // barn red and limewash
+  timber:{small:'#a57c4e',wide:'#946a3f',paint:.62,cream:'#d9c9a4',oak:'#7a5f42',slate:'#8d8478'},        // honey larch, for the autumn woods
+  waterside:{small:'#8fa0a3',wide:'#81949a',paint:.82,cream:'#efece0',oak:'#a49a86',slate:'#87949a'},     // silvered blue-grey
+  frost:{small:'#5d4a3a',wide:'#54412f',paint:.72,cream:'#c9b591',oak:'#8d7453',slate:'#7a858c'},          // dark tarred larch against the snow
+  desert:{adobe:true,small:'#2f7f83',wide:'#2f7f83',paint:.86,cream:'#eccfa8',oak:'#8d7152',slate:'#cdbfae',stone:'#e6c79f'},
+});
+
 // UUID generation is isolated from world placement randomness, but advances
 // between models so resource/object identities never repeat across instances.
 let presentationSeed=0x45535441;
@@ -18,7 +28,7 @@ export function installEstateOutbuildings({THREE:T,architecture}={}){
   const wrapped=function(...args){
     const root=original.apply(this,args);
     if(root.userData.architecture?.exterior==='village')return root;
-    dressEstateOutbuilding({THREE:T,architecture,root});
+    dressEstateOutbuilding({THREE:T,architecture,root,look:args[0]?.look});
     state.replacements++;return root;
   };
   architecture.buildOutbuilding=wrapped;
@@ -27,14 +37,14 @@ export function installEstateOutbuildings({THREE:T,architecture}={}){
   architecture.estateOutbuildings=state;return state;
 }
 
-export function dressEstateOutbuilding({THREE:T,architecture,root}={}){
+export function dressEstateOutbuilding({THREE:T,architecture,root,look='estate'}={}){
   if(!T||!architecture?.materials||!root?.userData?.architecture)
     throw new TypeError('Dress an existing authored outbuilding root');
   if(root.userData.estateOutbuilding||root.userData.architecture.exterior==='village')return root;
   const data=root.userData.architecture;
   if(data.kind!=='outbuilding')throw new TypeError('Estate dressing requires an outbuilding shell');
   const visual=buildEstateOutbuilding({THREE:T,architecture,width:data.width,depth:data.depth,
-    height:data.wallHeight,animatedDoorOpening:data.animatedDoorOpening,name:root.name});
+    height:data.wallHeight,animatedDoorOpening:data.animatedDoorOpening,name:root.name,look});
   // The original factory registers this live colour with the world's evening
   // lighting. Keep that controller while replacing its old window geometry.
   const interior=root.children.find(child=>child.isMesh&&child.material?.name==='Ranch | window interior')?.material;
@@ -51,7 +61,7 @@ export function dressEstateOutbuilding({THREE:T,architecture,root}={}){
 }
 
 export function buildEstateOutbuilding({THREE:T,architecture,width=4.6,depth=3.2,height=3.4,
-  animatedDoorOpening={width:2.3,height:2.5},name='Meadowlark estate service building'}={}){
+  animatedDoorOpening={width:2.3,height:2.5},name='Meadowlark estate service building',look='estate'}={}){
   if(!T||!architecture?.materials)throw new TypeError('Estate outbuildings require resident architecture materials');
   const w=width,d=depth,h=height,spec=animatedDoorOpening===true?{}:(animatedDoorOpening||{}),
     dw=spec.width??spec.w??Math.min(2.3,w*.5),dh=spec.height??spec.h??Math.min(2.5,h-.55),dx=spec.x??0;
@@ -59,11 +69,12 @@ export function buildEstateOutbuilding({THREE:T,architecture,width=4.6,depth=3.2
     dw+Math.abs(dx)*2>w-.42||dh>h-.27)throw new RangeError('Finite fitted estate shell and doorway dimensions required');
   const random=Math.random;let seed=presentationSeed;
   Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  try{return build(T,architecture,{w,d,h,dw,dh,dx,name});}
+  if(!ESTATE_LOOKS[look])throw new RangeError('Unknown look for a service building: '+look);
+  try{return build(T,architecture,{w,d,h,dw,dh,dx,name,look:ESTATE_LOOKS[look],style:look});}
   finally{presentationSeed=seed;Math.random=random;}
 }
 
-function build(T,architecture,{w,d,h,dw,dh,dx,name}){
+function build(T,architecture,{w,d,h,dw,dh,dx,name,look,style}){
   const source=n=>architecture.materials.get(n),owned=new Set(),batches=new Map(),roofReceipts=[];
   const make=(n,base,opts={})=>{
     const m=new T.MeshStandardMaterial({roughness:.94,envMapIntensity:.58,...opts});
@@ -74,22 +85,25 @@ function build(T,architecture,{w,d,h,dw,dh,dx,name}){
   const timber=make('muted sage board cladding',source('Ranch | weathered timber siding'),
     {color:'#d4d1be',normalScale:new T.Vector2(.24,.24),roughness:1});
   timber.userData.timber=true;timber.userData.siding=true;applyTimberGrain(timber,T);
-  const grain=timber.onBeforeCompile,pigment=new T.Color(w<=3.6?'#677567':'#586d60').toArray().map(v=>v.toFixed(8)).join(',');
+  const grain=timber.onBeforeCompile,pigment=new T.Color(w<=3.6?look.small||'#677567':look.wide||'#586d60').toArray().map(v=>v.toFixed(8)).join(',');
   timber.onBeforeCompile=function(shader,renderer){
     grain.call(this,shader,renderer);
     shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',
       '#include <alphatest_fragment>\nfloat estateBoardGrain=clamp(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*2.0,0.0,1.0);\n'+
-      'diffuseColor.rgb=mix(diffuseColor.rgb,vec3('+pigment+')*(.82+.18*estateBoardGrain),.94);');
+      'diffuseColor.rgb=mix(diffuseColor.rgb,vec3('+pigment+')*(.82+.18*estateBoardGrain),'+(look.paint??.94).toFixed(2)+');');
   };
-  timber.customProgramCacheKey=()=>w<=3.6?'estate-service-sage-small-v1':'estate-service-sage-wide-v1';
-  const oak=make('smoked oak joinery',source('Ranch | oiled oak doors'),{color:'#a18a6e',roughness:.88});
+  timber.customProgramCacheKey=()=>(w<=3.6?'estate-service-sage-small-v1':'estate-service-sage-wide-v1')+(style==='estate'?'':'-'+style);
+  // Sun-dried clay, thrown on by hand. town-dress.mjs brings its pictures; until then it is one plain clay colour.
+  let clay=null;if(look.adobe){const dot=(r,g,b,srgb)=>{const t=new T.DataTexture(new Uint8Array([r,g,b,255]),1,1);if(srgb)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t;};
+    clay=make('sunbaked adobe',null,{color:'#ffe3c4',map:dot(212,185,153,true),normalMap:dot(128,128,255),normalScale:new T.Vector2(.75,.75),roughness:.97});clay.userData.patchMetres=2;}
+  const oak=make('smoked oak joinery',source('Ranch | oiled oak doors'),{color:look.oak||'#a18a6e',roughness:.88});
   oak.userData.timber=true;applyTimberGrain(oak,T);
   const cream=make('warm mineral gable and trim',source('Village | limewashed plaster 0'),
-    {color:'#d5ceb6',normalScale:new T.Vector2(.16,.16)});
+    {color:look.cream||'#d5ceb6',normalScale:new T.Vector2(.16,.16)});
   const stone=make('buff limestone plinth and quoins',source('Ranch | dressed limestone'),
-    {color:'#bab29d',normalScale:new T.Vector2(.30,.30)});
-  const slate=make('aged blue slate',source('Village | blue grey slate'),
-    {color:'#89989d',normalScale:new T.Vector2(.56,.56),roughness:.97});
+    {color:look.stone||'#bab29d',normalScale:new T.Vector2(.30,.30)});
+  const slate=make(clay?'sunbaked clay tiles':'aged blue slate',source(clay?'Village | weathered clay tiles':'Village | blue grey slate'),
+    {color:look.slate||'#89989d',normalScale:new T.Vector2(.56,.56),roughness:.97});
   const iron=make('dark forged iron and rainwater goods',null,{color:'#293330',roughness:.62,metalness:.66});
   const recess=make('interior shadow',null,{color:'#303b36',roughness:1});
   const glass=make('deep opaque casement glass',null,{color:'#718780',roughness:.24,metalness:.35,envMapIntensity:1.1});
@@ -121,7 +135,7 @@ function build(T,architecture,{w,d,h,dw,dh,dx,name}){
       if(m===timber&&height>.25&&width>.10&&depth<.22)
         dressTimberBox(T,g,{width,height,depth,x,y,z,radius:.003,siding:true,lengthMetres:2.4});
     }
-    if(m===slate&&roofAxis){const q=dressRoofCoverBox(T,g,{width,height,depth,axis:roofAxis,downSlope:roofDown,style:'slate'});if(q)roofReceipts.push(q);}
+    if(m===slate&&roofAxis&&!clay){const q=dressRoofCoverBox(T,g,{width,height,depth,axis:roofAxis,downSlope:roofDown,style:'slate'});if(q)roofReceipts.push(q);}
     const q=rotation instanceof T.Quaternion?rotation:new T.Quaternion().setFromEuler(rotation||new T.Euler()),
       transform=new T.Matrix4().compose(new T.Vector3(x,y,z),q,new T.Vector3(1,1,1));
     if(frame)transform.premultiply(frame);add(g,m,transform);
@@ -157,8 +171,8 @@ function build(T,architecture,{w,d,h,dw,dh,dx,name}){
       for(const[lo,hi]of intervals){
         if(hi-lo<1e-6)continue;
         const split=Math.max(lo,Math.min(hi,plinth));
-        if(split>lo)box(right-left,split-lo,.18,stone,mid,(lo+split)/2,0,null,frame);
-        if(hi>split)box(right-left,hi-split,.18,timber,mid,(split+hi)/2,0,null,frame);
+        if(split>lo)box(right-left,split-lo,clay?.24:.18,stone,mid,(lo+split)/2,0,null,frame);
+        if(hi>split)box(right-left,hi-split,.18,clay||timber,mid,(split+hi)/2,0,null,frame);
       }
     }
     for(const o of openings)if(o.type!=='door')window(o,frame);
@@ -201,6 +215,10 @@ function build(T,architecture,{w,d,h,dw,dh,dx,name}){
   box(dw+.13,.055,.20,oak,dx,dh+.023,front-.015);
   // Coursed quoins and restrained corner posts frame genuinely modeled boards.
   for(const x of[-w/2,w/2])for(const z of[back,front]){
+    if(clay){   // a clay house has no corner posts: its corners are thick, round and lean outwards at the foot
+      const g=new T.CylinderGeometry(.17,.30,h-.16,14,3),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*.75,u.getY(i)*(h-.16)/2);
+      add(g,clay,new T.Matrix4().makeTranslation(x*(1-.10/w*2),(h+.16)/2,z*(1-.10/d*2)));continue;
+    }
     box(.15,h-.15,.15,oak,x,(h+.15)/2,z);
     for(let row=0;row<3;row++)box(.23,.145,.23,stone,x,.19+row*.155,z);
   }
@@ -213,7 +231,7 @@ function build(T,architecture,{w,d,h,dw,dh,dx,name}){
     hole.lineTo(ventW/2,ventY+ventH/2);hole.lineTo(ventW/2,ventY-ventH/2);hole.closePath();sh.holes.push(hole);
     const g=new T.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:false}),p=g.attributes.position,u=g.attributes.uv;
     for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)/2,p.getY(i)/2);
-    const frame=face(0,atZ,reverse?Math.PI:0);add(g,cream,new T.Matrix4().makeTranslation(0,0,-.08).premultiply(frame));
+    const frame=face(0,atZ,reverse?Math.PI:0);add(g,clay||cream,new T.Matrix4().makeTranslation(0,0,-.08).premultiply(frame));
     box(w+.06,.13,.17,oak,0,h+.006,.02,null,frame);
     box(ventW+.08,ventH+.06,.025,recess,0,ventY,-.105,null,frame);
     for(let k=0;k<4;k++)box(ventW+.08,.035,.09,oak,0,ventY-ventH/2+.035+k*(ventH-.035)/3,.025,new T.Euler(.24,0,0),frame);
@@ -223,6 +241,8 @@ function build(T,architecture,{w,d,h,dw,dh,dx,name}){
     beam([w*.40,h+.05,.045],[0,ridge-.15,.045],.075,.08,oak,frame);
   }
   gable(front);gable(back,true);
+  // Roof beams that come out through the clay wall.
+  if(clay)for(const atZ of[front,back])for(let k=0,n=Math.max(3,Math.round(w/.85));k<n;k++){const x=-w/2+.42+k*(w-.84)/(n-1),s=Math.sign(atZ);pipe([x,h-.20,atZ-s*.05],[x,h-.22,atZ+s*(.30+(k%3)*.035)],.062,oak);}
   const over=.23,run=w/2+over,pitch=Math.atan2(ridge-h,w/2),low=ridge-run*Math.tan(pitch),length=run/Math.cos(pitch),roofD=d+over*2;
   for(const s of[-1,1]){
     box(length+.015,.12,roofD,slate,s*run/2,(ridge+low)/2,0,new T.Euler(0,0,-s*pitch),null,'x',s);
@@ -268,7 +288,7 @@ function build(T,architecture,{w,d,h,dw,dh,dx,name}){
     bytes+=g.index.array.byteLength+Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0);
     const mesh=new T.Mesh(g,m);mesh.name=m.name;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
   }
-  group.userData.estateOutbuilding={version:'estate-outbuildings-1',originalDesign:true,width:w,depth:d,
+  group.userData.estateOutbuilding={version:'estate-outbuildings-1',originalDesign:true,look:style,width:w,depth:d,
     wallHeight:h,ridgeHeight:ridge,roofOrientation:'front-facing-gable',drawCalls:batches.size,triangles,geometryBytes:bytes,parts,
     animatedDoorOpening:{x:dx,width:dw,height:dh,bottomY:0,frontZ:front},
     windows:{front:frontWindows.map(o=>({...o})),back:backWindows.map(o=>({...o})),side:{...sideWindow}},
