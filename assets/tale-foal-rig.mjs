@@ -4,6 +4,14 @@
  * A pose is a short list of numbers (see POSE below). Lengths are shares of her height at the withers, so the same
  * pose fits the little one and the grown one; angles are radians, + is nose down, turned to her left, leaning right.
  * Every number is laid over the clip of the moment, so a pose of nothing but zeros is simply that clip. */
+/* The same joints on the body that may be sold. It has one bone less in the back and one less at the root of the neck. */
+import {jointNamed} from './horse-joints.mjs?v=akhal-4';
+const OTHER={spine_02_010:'DEF-spine_01',spine_03_011:'DEF-spine_02',jaw_020:'DEF-jaw',
+ clavicle_l_0203:'DEF-scapulaL',upperarm_l_0204:'DEF-humerusL',lowerarm_l_0205:'DEF-radiusL',fingers_02_l_0208:'DEF-fore_hoofL',clavicle_r_0269:'DEF-scapulaR',upperarm_r_0270:'DEF-humerusR',lowerarm_r_0271:'DEF-radiusR',fingers_02_r_0274:'DEF-fore_hoofR',
+ upperleg_l_0405:'DEF-femurL',lowerleg_l_0406:'DEF-tibiaL',toes_02_l_0409:'DEF-hind_hoofL',upperleg_r_0474:'DEF-femurR',lowerleg_r_0475:'DEF-tibiaR',toes_02_r_0478:'DEF-hind_hoofR',
+ uppereyelid_l_086:'DEF-lid_upperL',lowereyelid_l_089:'DEF-lid_lowerL',uppereyelid_r_092:'DEF-lid_upperR',lowereyelid_r_095:'DEF-lid_lowerR'};
+/** Her joint of that name, on either body; null where a body has none. */
+export const foalJoint=(bones,name)=>jointNamed(bones,name)||(OTHER[name]?bones.find(b=>b.name===OTHER[name]):null)||null;
 const NECK_LOW=['neckOff_01_013','neck_01_014','neck_02_015'],NECK_HIGH=['neck_03_016','neck_04_017','neck_05_018'];
 const SPINE=['spine_01_09','spine_02_010','spine_03_011','spine_04_012'],TAIL=['tail_01_0367','tail_02_0368','tail_03_0369','tail_04_0370','tail_05_0371'];
 export const FEET=['FL','FR','HL','HR'];
@@ -31,12 +39,13 @@ export function pack(o,out=blankPose()){
 }
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t;
 export function createFoalRig({THREE,frame,inst}){
- const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion(),find=n=>inst.bones.find(b=>b.name===n)||null,X=new THREE.Vector3(1,0,0),Z=new THREE.Vector3(0,0,1),ONE=new THREE.Quaternion();
+ const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion(),find=n=>foalJoint(inst.bones,n),has=n=>!!find(n),X=new THREE.Vector3(1,0,0),Z=new THREE.Vector3(0,0,1),ONE=new THREE.Quaternion();
  const joints=[],byName=new Map(),byBone=new Map();
  function joint(name){if(byName.has(name))return byName.get(name);const bone=find(name);if(!bone)throw Error('Foal joint missing: '+name);const j={name,bone,parent:null,p0:V(),q0:Q(),qp:Q(),D:Q(),P:V(),lq:Q(),lp:V(),rest:Q(),index:joints.length};let up=bone.parent;while(up&&!byBone.has(up))up=up.parent;j.parent=up?byBone.get(up):null;byName.set(name,j);byBone.set(bone,j);joints.push(j);return j;}
- const pelvis=joint('pelvis_08'),spine=SPINE.map(joint),chest=spine[3],low=NECK_LOW.map(joint),high=NECK_HIGH.map(joint),head=joint('head_019'),jaw=joint('jaw_020'),ears=[joint('ear_01_l_051'),joint('ear_01_r_055')],tail=TAIL.map(joint);
+ const pelvis=joint('pelvis_08'),spine=SPINE.filter(has).map(joint),chest=spine.at(-1),low=NECK_LOW.filter(has).map(joint),high=NECK_HIGH.map(joint),head=joint('head_019'),jaw=joint('jaw_020'),ears=[joint('ear_01_l_051'),joint('ear_01_r_055')],tail=TAIL.map(joint);
  const legs=Object.fromEntries(FEET.map(f=>[f,{name:f,front:f[0]==='F',side:f[1]==='L'?1:-1,top:CHAINS[f][0]&&joint(CHAINS[f][0]),chain:CHAINS[f].slice(1).map(joint),neutral:V(),toe:V(),height:0,reachLength:0,goal:V(),tip:0,error:0,phi:[0,0,0,0]}]));
  const lids=LIDS.map(([u,l,e])=>({upper:find(u),lower:find(l),eye:find(e),axis:V(),gap:0})).filter(l=>l.upper&&l.lower&&l.eye);for(const l of lids){l.uq=Q();l.lq=Q();l.up=V();l.lp=V();}
+ const own=inst.animations?.own?.closed?.()||[],closed=new Map(own.filter(c=>c.quaternion).map(c=>[c.bone,Q().fromArray(c.quaternion)])),balls=own.filter(c=>c.back).map(c=>({bone:c.bone,back:V().fromArray(c.back),was:V()}));   // a body that says itself how its lids lie when they are shut
  const inv=new THREE.Matrix4(),m=new THREE.Matrix4(),s1=V(),v1=V(),v2=V(),v3=V(),q1=Q(),q2=Q(),q3=Q(),euler=new THREE.Euler(0,0,0,'YXZ'),turn=(out,pitch,yaw=0,roll=0)=>out.setFromEuler(euler.set(pitch,yaw,roll,'YXZ'));
  let applied=false,size=1;
  function read(){
@@ -135,11 +144,11 @@ export function createFoalRig({THREE,frame,inst}){
  function trunk(pose,lift){
   const g=k=>pose[AT[k]],mid=v3.copy(pelvis.p0).add(chest.p0).multiplyScalar(.5);mid.y+=.02*size;
   turn(pelvis.D,g('pitch'),g('yaw'),g('roll'));pelvis.P.copy(pelvis.p0).sub(mid).applyQuaternion(pelvis.D).add(mid);pelvis.P.x+=g('x')*size;pelvis.P.y+=g('y')*size+lift;pelvis.P.z+=g('z')*size;
-  spine.forEach((j,i)=>{const t=(i+1)/4;under(j,q1.copy(pelvis.D).multiply(turn(q2,g('arch')*t,g('bend')*t,g('twist')*t)));});
+  spine.forEach((j,i)=>{const t=(i+1)/spine.length;under(j,q1.copy(pelvis.D).multiply(turn(q2,g('arch')*t,g('bend')*t,g('twist')*t)));});
   const breath=g('breath');
   // The neck begins from the chest, but gives way to the level of the world, the way a horse carries it.
   const flat=turn(q3,0,Math.atan2(2*(chest.D.w*chest.D.y+chest.D.x*chest.D.z),1-2*(chest.D.y**2+chest.D.x**2)),0),from=(neckBase||=Q()).copy(chest.D);const tilt=clamp((1-2*(chest.D.x**2+chest.D.z**2)-.05)/.6),level=tilt*tilt*(3-2*tilt);from.slerp(flat,.45*level);
-  low.forEach((j,i)=>{const t=(i+1)/3,b=i===0?.45:t;under(j,q1.copy(chest.D).slerp(from,t).multiply(turn(q2,g('neckLow')*b,g('neckYaw')*.48*t,g('neckRoll')*.4*t)));});
+  low.forEach((j,i)=>{const t=(i+1)/low.length,b=i===0?.45:t;under(j,q1.copy(chest.D).slerp(from,t).multiply(turn(q2,g('neckLow')*b,g('neckYaw')*.48*t,g('neckRoll')*.4*t)));});
   high.forEach((j,i)=>{const t=(i+1)/3;under(j,q1.copy(from).multiply(turn(q2,g('neckLow')+g('neckHigh')*t,g('neckYaw')*(.48+.52*t),g('neckRoll')*(.4+.6*t))));});
   // the head keeps its own level, wherever the neck goes
   const headBase=(headFrom||=Q()).copy(from);headBase.slerp(flat,.7*level);
@@ -190,11 +199,13 @@ export function createFoalRig({THREE,frame,inst}){
   // into the bones
   for(const j of joints){const b=j.bone;q1.copy(j.parent&&j.parent.bone===b.parent?j.parent.D:j.parent?j.parent.D:ONE).multiply(j.qp).invert();b.quaternion.copy(q1.multiply(q2.copy(j.D).multiply(j.q0))).normalize();}
   m.multiplyMatrices(inv,pelvis.bone.parent.matrixWorld).invert();pelvis.bone.position.copy(v1.copy(pelvis.P).applyMatrix4(m));
-  const shut=clamp(pose[AT.lids]);for(const l of lids){l.uq.copy(l.upper.quaternion);l.lq.copy(l.lower.quaternion);if(shut>0){const own=q3.setFromAxisAngle(l.axis,-api.lidAngle*.78*shut);l.upper.quaternion.premultiply(own);l.lower.quaternion.premultiply(q3.setFromAxisAngle(l.axis,api.lidAngle*.22*shut));}}
+  const shut=clamp(pose[AT.lids]);for(const b of balls){b.was.copy(b.bone.position);b.bone.position.addScaledVector(b.back,shut);}
+  for(const l of lids){l.uq.copy(l.upper.quaternion);l.lq.copy(l.lower.quaternion);if(shut>0&&closed.has(l.upper)){l.upper.quaternion.slerp(closed.get(l.upper),shut);if(closed.has(l.lower))l.lower.quaternion.slerp(closed.get(l.lower),shut);}
+   else if(shut>0){const own=q3.setFromAxisAngle(l.axis,-api.lidAngle*.78*shut);l.upper.quaternion.premultiply(own);l.lower.quaternion.premultiply(q3.setFromAxisAngle(l.axis,api.lidAngle*.22*shut));}}
   applied=true;
  }
  /** Before the clips move on, everything is put back the way they left it. */
- function restore(){if(!applied)return;for(const j of joints){j.bone.quaternion.copy(j.lq);j.bone.position.copy(j.lp);}for(const l of lids){l.upper.quaternion.copy(l.uq);l.lower.quaternion.copy(l.lq);}applied=false;}
+ function restore(){if(!applied)return;for(const j of joints){j.bone.quaternion.copy(j.lq);j.bone.position.copy(j.lp);}for(const l of lids){l.upper.quaternion.copy(l.uq);l.lower.quaternion.copy(l.lq);}for(const b of balls)b.bone.position.copy(b.was);applied=false;}
  const toeOf=(f,out=V())=>{const L=legs[f];return out.copy(L.toe).applyQuaternion(L.chain[4].D.clone().multiply(L.chain[4].q0).multiply(L.chain[4].rest.clone().invert())).add(L.chain[4].P);};
  const api={toeOf,measure,read,apply,restore,legs,joints,samples,lidAngle:.9,touch:0,get size(){return size;},joint:n=>byName.get(n)||null,/* where things are while she only stands */stands:(n,out=V())=>out.copy(n==='muzzle'?muzzle:byName.get(n).p0),at:(n,out=V())=>out.copy(byName.get(n).P),errors:()=>FEET.map(f=>legs[f].error),muzzleNow,behind:()=>{readSamples();return lowestOf(false,true);},lowest:()=>{readSamples();return {body:lowestOf(false),head:lowestOf(true),bodyPart:partBody.name,headPart:partHead.name};}};
  return api;

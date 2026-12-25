@@ -87,6 +87,7 @@ function contactMesh(THREE,inst){
  for(const t of c.treads)ring('treads',t,c.half,'DEF-spine_02',true);for(const b of c.bits)ring('bits',b,.012,'DEF-head',false);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(J,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(W,4));g.setIndex(Array.from({length:P.length/3},(_,i)=>i));
  const mesh=new THREE.SkinnedMesh(g,new THREE.MeshBasicMaterial({visible:false}));mesh.name='Akhal contacts';mesh.visible=false;mesh.frustumCulled=false;mesh.bind(inst.skin.skeleton,inst.skin.bindMatrix);inst.skin.parent.add(mesh);inst.materials.push(mesh.material);
+ mesh.material.addEventListener('dispose',()=>g.dispose());   // made for this horse only: it goes when his materials go
  return {mesh,treadRanges:{left:ranges.treads[0],right:ranges.treads[1]},bitRanges:{left:ranges.bits[0],right:ranges.bits[1]}};
 }
 

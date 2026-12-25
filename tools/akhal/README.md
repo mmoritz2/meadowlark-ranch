@@ -11,6 +11,10 @@ Rights and origin: `assets/models/akhal/ATTRIBUTION.md`. Nothing of the WildMesh
 - **Foals:** rows `foal` and `foal-sturdy` in `breeds.py` (short body, long legs, round forehead, woolly mane). `foalShapeOf` in
   `assets/akhal-breeds.js` says which breed's foal is a sturdy one; `foalProfile` in `assets/akhal-proud.js` puts the parents' coat
   on it. A foal is kept in grown size and scaled by .65 where it stands in the world.
+- **The foal of the story:** rows `foal`, `foal-2` and `foal-3` are her three ages; her mother, and she herself when she is grown,
+  is the game's own pegasus. `breed_coat.py` paints her three coats, then `foal_wool.py` lays the baby wool over them
+  (`breeds/KEY-wool.bin`, listed with checksums in `foal-wool.json`). `assets/tale-foal-body.mjs` dresses her,
+  `node tools/test-tale-foal.mjs` checks body, feet, wings and every act.
 - **Natural coats:** `NATURAL` in `breed_coat.py`, painted by `breed.py --natural [NAME]`; which natural colour is shown as which
   painted coat: `assets/akhal-coats.js`.
 - **Far away:** `assets/akhal-far.js` bakes six poses of a horse in small steps; `far_coats.py` puts all coats into one small picture.

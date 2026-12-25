@@ -9,6 +9,8 @@ import {createNativeHorseFantasy} from './native-horse-fantasy.js?v=equestrian-s
  * how much of the point is taken from the feather ends; `under`, with somebody in the saddle: 1 the wing hangs outside her leg
  * like a cloak, 0 it lies on his side as if nobody sat there. */
 export const SHUT={short:.70,round:.6,under:1};
+/** How far the shut wing is turned outwards, or his hip would come through the long feathers. */
+const LEAN=.055;
 const rounded=new WeakMap();
 /** Shut, the game's feathers end in a long point. Here their ends are fuller: the second number of `fwEdge` is how slim they get. */
 function roundEnds(THREE,pair){
@@ -48,7 +50,9 @@ export function createAkhalWings({THREE,inst,at,tone=null,born=false,places=[]})
   on=standing(()=>createNativeHorseFantasy({THREE,inst:view,key:name,appearanceOverride:over}));if(!on){return null;}
   // A foal's wings and horn have still to grow.
   if(inst.profile.foal){on.wingMount?.scale.multiplyScalar(.56);for(const w of on.pair||[])w.position.x=w.position.x/.56+w.userData.sgn*.05;on.horn?.scale.multiplyScalar(.45);}
-  if(on.pair&&!over.dragon)roundEnds(THREE,on.pair);const life=on.life,seen={};if(life){const move=life.update;life.update=(dt,s)=>{const m=move(dt,s),open=Math.min(1,m.open*2);Object.assign(seen,m);seen.ride=m.ride*(SHUT.under+(1-SHUT.under)*open);return seen;};
+  if(on.pair&&!over.dragon){roundEnds(THREE,on.pair);if(!inst.profile.foal)for(const w of on.pair)w.userData.lean=LEAN;}
+  /** For whoever moves these wings himself, or more like them (tale-foal-wings.mjs): as they lie on this body. */
+  on.lay=(pair=on.pair,fresh=false)=>{if(fresh&&!over.dragon){roundEnds(THREE,pair);pair[0].userData.lean=pair[1].userData.lean=LEAN;}drawIn(pair);};const life=on.life,seen={};if(life){const move=life.update;life.update=(dt,s)=>{const m=move(dt,s),open=Math.min(1,m.open*2);Object.assign(seen,m);seen.ride=m.ride*(SHUT.under+(1-SHUT.under)*open);return seen;};
    const update=on.update;on.update=function(...now){const out=update.apply(this,now);drawIn(on.pair);return out;};drawIn(on.pair);}
   inst.nativeFantasy=on;inst.fantasyAppearance=on.appearance;return on;
  }

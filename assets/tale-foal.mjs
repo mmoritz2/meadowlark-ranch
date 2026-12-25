@@ -7,6 +7,7 @@
  * She is the good horses' body and bones made small (tale-foal-body, -rig, -steps), with a pair of growing wings
  * (tale-foal-wings), and does what is written in tale-foal-acts and tale-foal-flight. Step 4 is the game's own pegasus. */
 import {loadTaleBody,loadTaleGrown,dressTaleFoal,dressGrownFoal} from './tale-foal-body.mjs?v=tale-grown-1';
+import {foalJoint} from './tale-foal-rig.mjs?v=tale-foal-1';
 import {createFoalFigure} from './tale-foal-figure.mjs?v=tale-foal-1';
 import {createAct,ACTS,ACT_NAMES,LYING} from './tale-foal-acts.mjs?v=tale-foal-1';
 import {createFoalFlight,createFoalSteering,turnTo} from './tale-foal-flight.mjs?v=tale-foal-1';
@@ -54,7 +55,7 @@ export function createTaleFoal(G,{step=1,coat=null,scarf=null,x=0,z=0,heading=0,
  function strip(){cloth?.dispose();cloth=null;for(const o of Object.values(anchors))root.add(o);dress?.dispose?.();fig?.dispose();fig=null;}
  /* The seven places others hold on to ride along on her bones. */
  function fit(){
-  const rig=fig.rig,at=(name,bone,p)=>{const b=fig.inst.bones.find(b=>b.name===bone);if(!b)return;const o=anchors[name];o.position.copy(p).applyMatrix4(fig.frame.matrixWorld);root.updateWorldMatrix(true,false);b.updateWorldMatrix(true,false);b.worldToLocal(o.position);b.add(o);o.quaternion.identity();};
+  const rig=fig.rig,at=(name,bone,p)=>{const b=foalJoint(fig.inst.bones,bone);if(!b)return;const o=anchors[name];o.position.copy(p).applyMatrix4(fig.frame.matrixWorld);root.updateWorldMatrix(true,false);b.updateWorldMatrix(true,false);b.worldToLocal(o.position);b.add(o);o.quaternion.identity();};
   const s=spec.withers,j=n=>rig.stands(n);root.updateMatrixWorld(true);fig.inst.skin.skeleton.update();const top=(zAt,w=.05)=>{const q=fig.inst.skin.geometry.attributes.position,inv=fig.frame.matrixWorld.clone().invert();let y=0;for(let i=0;i<q.count;i+=2){fig.inst.skin.getVertexPosition(i,v).applyMatrix4(fig.inst.skin.matrixWorld).applyMatrix4(inv);if(Math.abs(v.z-zAt)<w*s&&Math.abs(v.x)<.04*s&&v.y>y)y=v.y;}return new THREE.Vector3(0,y,zAt);};
   const chest=j('spine_04_012'),back=j('spine_02_010');const nose=rig.stands('muzzle');at('muzzle','head_019',nose.clone());
   const head=j('head_019');at('forehead','head_019',head.clone().lerp(nose,.30).add(new THREE.Vector3(0,.075*s,.045*s)));

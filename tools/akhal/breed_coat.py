@@ -45,6 +45,10 @@ COATS = {
  'tennesseewalker': dict(coat=(.088, .046, .0275), light=(.180, .105, .065), dapple=.35, belly=.22, bed=(.52, .44, .32), face=('blaze', .6), socks=(0, .20, .22, 0), seed=20),
  'dales': dict(coat=(.0150, .0138, .0135), light=(.028, .0235, .0215), belly=.3, back=0., face=('star',), seed=21),
  'belgian': dict(coat=(.335, .165, .068), light=(.47, .265, .125), dapple=.35, belly=.24, mealy=.45, bed=(.60, .53, .41), face=('blaze', 1.3), socks=(.26, .24, .34, .32), ragged=.02, seed=22),
+ # The winged foal of the tale, three times on her way to her own colour: mouse grey, dove grey, silver. Dark legs, pale round the nose and below.
+ 'foal': dict(coat=(.205, .180, .168), light=(.375, .338, .312), belly=.26, mealy=.62, back=.16, points=.72, high=.60, pointcol=(.066, .054, .053), dapple=0., bed=(.120, .102, .094), skin=(.044, .034, .037), grain=.6, seed=5),
+ 'foal-2': dict(coat=(.262, .239, .224), light=(.440, .404, .374), belly=.24, mealy=.55, back=.14, points=.66, high=.58, pointcol=(.088, .075, .073), dapple=.10, size=.066, net=(.170, .156, .148), bed=(.185, .170, .160), skin=(.050, .040, .043), seed=9),
+ 'foal-3': dict(coat=(.335, .322, .311), light=(.500, .480, .460), belly=.20, mealy=.45, back=.10, points=.55, high=.60, pointcol=(.150, .134, .130), dapple=.30, size=.070, net=(.255, .243, .234), bed=(.300, .288, .278), skin=(.060, .050, .053), seed=13),
 }
 
 

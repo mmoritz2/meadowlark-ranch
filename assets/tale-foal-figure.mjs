@@ -11,7 +11,9 @@ const LEGS=['FL','FR','HL','HR'],LEG_AT=new Set(POSE.map((k,i)=>k.includes('.')?
 const LOOK={yaw:1.15,up:.55,down:.75};
 export function createFoalFigure({THREE,inst,withers=.96,ground=()=>0,wings=null,seed=7,heavy=0,gestures=null}){
  const group=new THREE.Group(),frame=new THREE.Group();group.name='The little one';group.add(frame);frame.add(inst.scene);
- const motion=createNativeHorseMotion({THREE,root:inst.nativeRoot,clips:inst.animations,profile:inst.profile});motion.set('rest');motion.update(.001);
+ // The body that may be sold sets its hooves itself; here that is the rig's work.
+ const mine=inst.animations.own,clips=mine?Object.assign([...inst.animations],{own:{...mine,settle(){}}}):inst.animations;
+ const motion=createNativeHorseMotion({THREE,root:inst.nativeRoot,clips,profile:inst.profile});motion.set('rest');motion.update(.001);
  const rig=createFoalRig({THREE,frame,inst}).measure(withers),neutral=Object.fromEntries(LEGS.map(f=>[f,rig.legs[f].neutral.clone()])),steps=createFoalSteps({neutral,withers,ground}),wing=createWingMotion({seed:((seed*.6180339)%1+1)%1||.5});
  const pos=new THREE.Vector3(),old=new THREE.Vector3(),v=new THREE.Vector3(),w=new THREE.Vector3(),goals={FL:{},FR:{},HL:{},HR:{},floor:0},inv=new THREE.Matrix4();
  const shown=blankPose(),from=blankPose(),want=blankPose(),own=blankPose();let heading=0,blend=1,blendS=.35,pace=null,slope=0,across=0,clock=seed*3.1,last='',airborne=false,touchdown=9,breathAt=seed*.37%1,breath=0,lookYaw=0,lookPitch=0,lookWeight=0,wingOpen=0,tremble=0,flap=0;
@@ -40,7 +42,7 @@ export function createFoalFigure({THREE,inst,withers=.96,ground=()=>0,wings=null
   // Lying down she lies the way the bank goes, along it and across it; standing, her legs make up for it.
   const lay=clamp(shown[AT.sit]);{const side=.20*withers,a=flat?ground(pos.x+cs*side,pos.z-sn*side):0,b=flat?ground(pos.x-cs*side,pos.z+sn*side):0;across=ease(across,flat?clamp(Math.atan2(a-b,side*2),-.45,.45):0,7,dt);}
   frame.rotation.x=-slope*mix(.72,1,lay);frame.rotation.z=across*lay;group.updateWorldMatrix(true,true);
-  rig.restore();motion.setTurn(clamp(turnRate/1.6,-1,1));motion.update(dt,{rate:rec&&pace?pace.rate*rec.durationS:quick});
+  rig.restore();mine?.pace({gait:gait.replace(/Left|Right/,''),lead:gait.endsWith('Right')?'right':'left',speed:speed/(withers/1.60)/(inst.profile.akhalStride||1),turn:clamp(turnRate/1.6,-1,1),dt,frame:null,lengthS:rec?.durationS||1});motion.setTurn(clamp(turnRate/1.6,-1,1));motion.update(dt,{rate:rec&&pace?pace.rate*rec.durationS:quick});
   // -- where the hooves are
   const vx=sn*speed,vz=cs*speed;
   if(air){airborne=true;touchdown=0;}

@@ -336,7 +336,7 @@ export function createFeatheredWings(THREE){
   if(furl>.001){const F=POSE.air;tuck=mix(tuck,up*.97,furl);lean*=1-furl;for(let i=0;i<3;i++){const w=FURL[i]=smooth(0,1,clamp01(furl*1.10-[.10,.04,0][i]*(1-furl)));slerp(Q[i],Q[i],F.q[i],w);LEN[i]=mix(LEN[i],F.len[i],w);}for(let n=0;n<3;n++)ROOT[n]=mix(ROOT[n],F.root[n],FURL[0]);}else FURL[0]=FURL[1]=FURL[2]=0;
   // The two wings share their feathers. The one that goes first is carried a little ahead of the other.
   // Half drawn in, as in a dive, both are held up a little, or the hands would droop.
-  {const ahead=(M.early||0)*k,up=.95*furl*(1-furl);for(const p of pair){const g=p.userData.sgn,a=g*ahead;p.rotation.set(0,a*.55,g*(up-a*.9));}}
+  {const ahead=(M.early||0)*k,up=.95*furl*(1-furl);for(const p of pair){const g=p.userData.sgn,a=g*ahead;p.rotation.set(0,a*.55-g*(p.userData.lean||0)*shut,g*(up-a*.9));}}
   arm(S,ROOT,LEN,Q,k);
   // At a gallop the fan stays open; its tips stream back instead (sweep, below).
   const load=drop[2]*1.25-lifting[1]*.75+(M.glide*.62+M.flare*.5)*k;

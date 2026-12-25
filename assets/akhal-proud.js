@@ -64,7 +64,7 @@ export function akhalProfile(key,row={}){
 }
 /** The foal of a horse on this body: `own` is the profile of the grown one. What he wears is what his breed wears (`proud.key`). */
 export function foalProfile(id,own){
- return {...own,id,foal:true,breedShape:foalShapeOf(own.breedShape),artWithersM:1.60,akhalLidsMore:6,proud:{...own.proud,key:own.id,short:true}};
+ return {...own,id,foal:true,breedShape:foalShapeOf(own.breedShape),artWithersM:1.60,akhalLidsMore:20,proud:{...own.proud,key:own.id,short:true}};
 }
 /** Joints that horns, dragon crests and cinders are hung on: name, bone, height and place on the standing horse in metres of the game. */
 /** Height at the withers of the file of the proud horse, in its own metres. */

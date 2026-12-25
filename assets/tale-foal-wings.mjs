@@ -37,6 +37,7 @@ export function createTaleFoalWings({THREE,plumage='down',coat='#8f8b89',skin=nu
  const down=plumage==='down'?downPlumes(THREE,lib.rows.covert.length):null,half=lib.rows.covert.filter(r=>!r.lod).length;
  // how high each one lies over the skin when the wing is shut
  const over=rows.map((list,kind)=>list.map(r=>down?(r.under?.004:r.body?.010:.012+.040*clamp((r.lift+.02)/.09)):r.under?.004:!kind?.030-.0007*(r.deep||0):r.body?.012:.030+.062*clamp((r.lift+.02)/.095)));
+ const body=rows.map(list=>list.map(r=>r.body));
  let disposed=false;
  function make(){
   const pair=lib.build({shoulder:true,coat}),u=pair[0].userData;
@@ -66,11 +67,14 @@ export function createTaleFoalWings({THREE,plumage='down',coat='#8f8b89',skin=nu
     // The feather is laid a little aside and a little up before it is cut, so that down lies like down.
     if(k.tilt||k.lift){const lx=A[e],ly=A[e+1],lz=A[e+2],L=Math.hypot(lx,ly,lz)||1,W=Math.hypot(A[e+8],A[e+9],A[e+10])||1,s=k.tilt*L/W,n=k.lift*L/W;A[e]+=A[e+8]*s+A[e+4]*n;A[e+1]+=A[e+9]*s+A[e+5]*n;A[e+2]+=A[e+10]*s+A[e+6]*n;}
     A[e]*=a;A[e+1]*=a;A[e+2]*=a;for(let q=4;q<11;q++)if(q!==7)A[e+q]*=b;X[i*3]*=r;X[i*3+1]*=r;
+    // a small feather that the fold has drawn narrow would hang there like a thread
+    if(kind){const l2=A[e]**2+A[e+1]**2+A[e+2]**2,w2=A[e+8]**2+A[e+9]**2+A[e+10]**2;if(w2<l2*.05){const z=smooth(.015,.05,w2/(l2||1));for(let q=0;q<11;q++)if(q!==3&&q!==7)A[e+q]*=z;if(!z)continue;}}
     if(shut>.001){
-     const py=A[e+13],pz=A[e+14],dy=A[e+1],dz=A[e+2],lie=over[kind][i],x0=skin(py,pz)+lie,L=Math.hypot(A[e],dy,dz)||1,x1=skin(py+dy,pz+dz)+lie+.012,nx=clamp(x1-x0,-.34*L,.30*L);
-     A[e]=mix(A[e],nx,shut);A[e+12]=mix(A[e+12],x0,shut);if(!kind){X[i*3]*=1-.8*shut;}
+     const py=A[e+13],pz=A[e+14],dz=A[e+2],dy=skin.top?mix(A[e+1],Math.min(A[e+1],Math.max(-.06,skin.top(pz+dz)-py-.05)),shut):A[e+1],lie=over[kind][i],x0=skin(py,pz)+lie,L=Math.hypot(A[e],dy,dz)||1,x1=skin(py+dy,pz+dz)+lie+.012,nx=clamp(x1-x0,-.34*L,.30*L);
+     A[e+1]=dy;A[e]=mix(A[e],nx,shut);A[e+12]=mix(A[e+12],x0,shut);if(!kind){X[i*3]*=1-.8*shut;}
      // and its face is turned square to its new way again
-     let ux=A[e]/L,uy=dy/L,uz=dz/L;const u1=1/Math.hypot(ux,uy,uz);ux*=u1;uy*=u1;uz*=u1;let X4=A[e+4],Y4=A[e+5],Z4=A[e+6];const N4=Math.hypot(X4,Y4,Z4)||1,W4=Math.hypot(A[e+8],A[e+9],A[e+10])||1,q=X4*ux+Y4*uy+Z4*uz;X4-=q*ux;Y4-=q*uy;Z4-=q*uz;const k4=1/(Math.hypot(X4,Y4,Z4)||1);X4*=k4;Y4*=k4;Z4*=k4;
+     let ux=A[e]/L,uy=dy/L,uz=dz/L;const u1=1/Math.hypot(ux,uy,uz);ux*=u1;uy*=u1;uz*=u1;let X4=A[e+4],Y4=A[e+5],Z4=A[e+6];const N4=Math.hypot(X4,Y4,Z4)||1,out=body[kind][i]?.92*shut:0;if(out){X4=mix(X4/N4,1,out)*N4;Y4*=1-out;Z4*=1-out;}   // the ones round her shoulder show their face too, not their edge
+     const W4=Math.hypot(A[e+8],A[e+9],A[e+10])||1,q=X4*ux+Y4*uy+Z4*uz;X4-=q*ux;Y4-=q*uy;Z4-=q*uz;const k4=1/(Math.hypot(X4,Y4,Z4)||1);X4*=k4;Y4*=k4;Z4*=k4;
      A[e+4]=X4*N4;A[e+5]=Y4*N4;A[e+6]=Z4*N4;A[e+8]=(uy*Z4-uz*Y4)*W4;A[e+9]=(uz*X4-ux*Z4)*W4;A[e+10]=(ux*Y4-uy*X4)*W4;
     }}
   }
@@ -91,8 +95,8 @@ export function wrapGrownWings({THREE,fantasy}){
  const pair=fantasy?.pair;if(!pair)return null;const lib=library(THREE);let alone=null,gone=false;
  return {plumage:'grown',group:fantasy.wingMount,get pairs(){return alone?[pair,alone]:[pair];},get ready(){return lib.ready;},
   pose(left,right,t){if(gone)return;const same=!right||right===left||Math.abs(right.open-left.open)<.002&&Math.abs((right.motion?.show||0)-(left.motion?.show||0))<.002&&right.beat===left.beat;
-   if(!same&&!alone){alone=lib.build({shoulder:true,coat:fantasy.appearance?.body||null});alone.forEach((w,i)=>{w.position.copy(pair[i].position);fantasy.wingMount.add(w);});}
+   if(!same&&!alone){alone=lib.build({shoulder:true,coat:fantasy.appearance?.body||null});alone.forEach((w,i)=>{w.position.copy(pair[i].position);fantasy.wingMount.add(w);});fantasy.lay?.(alone,true);}
    if(alone){pair[1].visible=same;alone[0].visible=false;alone[1].visible=!same;}
-   const first=same?left:right;lib.pose(pair,first.open,first.beat,t,first.motion);if(!same)lib.pose(alone,left.open,left.beat,t,left.motion);},
+   const first=same?left:right;lib.pose(pair,first.open,first.beat,t,first.motion);fantasy.lay?.();if(!same){lib.pose(alone,left.open,left.beat,t,left.motion);fantasy.lay?.(alone);}},
   dispose(){if(gone)return;gone=true;if(alone){lib.disposePair(alone);for(const w of alone)w.removeFromParent();}}};
 }
