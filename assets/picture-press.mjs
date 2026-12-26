@@ -9,6 +9,7 @@
 // Each block looks for the line through its 16 colours that misses them least, and is improved twice.
 // tools/picture-press-check.cjs compares every picture of the ranch with its packed form.
 import {plainPicture} from './picture-strips.mjs?v=quick-load-1';
+import {SCENERY,sleepPicture} from './sleeping-pictures.mjs?v=phone-sleep-1';
 export const PRESS_KINDS=Object.freeze(['astc','bc7']);
 /* ---- the tables ASTC needs: 192 levels are written as six bits and a digit of three, five such digits in eight bits ---- */
 const digits=T=>{const b=(n,k=1)=>T>>n&(1<<k)-1;let C,t0,t1,t2,t3,t4;
@@ -253,19 +254,19 @@ export function createPicturePress(gl,kinds){
 /* ---- the ranch's pictures ------------------------------------------------------------------------------------------- */
 // What stays as it is: the paper copies of far people and bushes. They are small, seen pixel for pixel, and every pixel
 // of their second picture is a direction of its own, which no line through sixteen colours can follow.
-const WHOLE=/\/npc-distance\/|\/undergrowth\//;
+const WHOLE=/\/npc-distance\/|\/undergrowth\//,COLOURS=/-albedo\./; // (where memory is small their colours are packed all the same: 16 MB)
 // Blocks at one go: behind the loading picture (48 million pixels), during a ride, on a stage with nothing else to draw, and
 // after the graphics card came back with everything unpacked.
 export const PRESSING=Object.freeze({smallest:128*128,covered:3<<20,ride:1<<14,stage:1<<16,back:1<<18,gently:24<<20,restAfter:600,filesAtOnce:3,unusedAfter:20000,unusedLook:120});
 const isFile=im=>typeof HTMLImageElement!=='undefined'&&im instanceof HTMLImageElement,isBitmap=im=>typeof ImageBitmap!=='undefined'&&im instanceof ImageBitmap;
 // A sign or a name plate: painted by the page, once and for all (texture.userData.paintedOnce). Only packed where memory is small.
 const isPainted=t=>!!t.userData?.paintedOnce&&typeof HTMLCanvasElement!=='undefined'&&t.image instanceof HTMLCanvasElement;
-export const staysWhole=t=>!!t.userData?.whole||isFile(t.image)&&(t.image.whole||WHOLE.test(t.image.currentSrc||t.image.src));
+export const staysWhole=(t,small=false)=>!!t.userData?.whole||isFile(t.image)&&!(small&&COLOURS.test(t.image.currentSrc||t.image.src))&&(t.image.whole||WHOLE.test(t.image.currentSrc||t.image.src));
 // Safari's engine, also in an app, where it does not call itself Safari, and in every browser of an iPhone.
 const WEBKIT=typeof navigator!=='undefined'&&/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\/|Android/.test(navigator.userAgent);
 /** How big is the picture to be packed? Null for one that is not to be packed at all: whatever the page paints or changes itself. */
 export function pressSize(texture,most=4096,painted=false){
- const im=texture.image,file=isFile(im);if(!file&&!isBitmap(im)&&!im?.bytes&&!(painted&&isPainted(texture))||!plainPicture(texture)||staysWhole(texture))return null;
+ const im=texture.image,file=isFile(im);if(!file&&!isBitmap(im)&&!im?.bytes&&!(painted&&isPainted(texture))||!plainPicture(texture)||staysWhole(texture,painted))return null;
  const width=file?im.naturalWidth:im.width,height=file?im.naturalHeight:im.height;
  return width*height>=PRESSING.smallest&&Math.max(width,height)<=most&&pressable(width,height)?{width,height}:null;
 }
@@ -285,7 +286,9 @@ export function createPictureKeeper({renderer,kinds,halve=0,times=PRESSING,make=
  const going=new WeakSet(),line=[];let busy=0;
  // `undrawn`: only the worker's pixels went to the graphics card (pictures-ahead.mjs); the <img> itself was never unpacked.
  function free(texture,undrawn){
-  const source=texture.source,old=source.data,bitmap=isBitmap(old);if(undrawn&&!bitmap)return;
+  const source=texture.source,old=source.data,bitmap=isBitmap(old);
+  if(halve&&!state.hold&&isFile(old)&&!old.file&&SCENERY.test(old.currentSrc||old.src)&&!going.has(old)&&sleepPicture(old))return; // scenery: not even the file stays
+  if(undrawn&&!bitmap||old?.asleep)return;
   // Nobody paints on it again, and a graphics card that was lost means a new start there (small-memory.mjs): the canvas can go.
   if(halve&&isPainted(texture)){state.freed+=old.width*old.height*4;old.width=old.height=0;return;}
   if(!(bitmap?old.file:WEBKIT&&isFile(old)&&(old.file||/^(https?|capacitor):/.test(old.currentSrc||old.src)))||going.has(old))return;
@@ -315,7 +318,7 @@ export function createPictureKeeper({renderer,kinds,halve=0,times=PRESSING,make=
  const still=({texture,entry,version},raw=entry.texture)=>entry.usedTimes>0&&!entry.packed&&entry.texture===raw&&texture.source.version===version;
  function next(){
   while(queue.length){
-   const q=queue.shift(),{texture,entry,halved,size:{width,height}}=q;if(!still(q)||staysWhole(texture)){state.late++;continue;}
+   const q=queue.shift(),{texture,entry,halved,size:{width,height}}=q;if(!still(q)||staysWhole(texture,halve>0)){state.late++;continue;}
    const small=texture.generateMipmaps&&texture.minFilter!==1003&&texture.minFilter!==1006,raw=entry.texture;
    // `halve`: pictures with at least so many pixels lose their largest size (small-memory.mjs). Most come without it already (pictures-ahead.mjs).
    const without=small&&halve&&!halved&&width*height>=halve&&pressable(width>>1,height>>1)?1:0,work=press.begin(raw,{width,height,levels:small?Math.floor(Math.log2(Math.max(width,height)))+1:1,srgb:texture.colorSpace==='srgb',...without&&{without}});
@@ -329,12 +332,14 @@ export function createPictureKeeper({renderer,kinds,halve=0,times=PRESSING,make=
    * Where memory is small, before a scene is drawn for the first time in one go: its pictures go up a few at a time, and each few are packed
    * before the next. All at once they were 220 MB for the first little portrait of the Character screen, right after the ranch had opened.
    */
-  bring(scene){
+  bring(scene){ // (a picture that sleeps comes a moment later)
    if(!halve||!press||press.state.failed||state.hold||renderer.getContext().isContextLost()||!press.ready())return 0;
    let room=times.gently,sent=0;const pack=()=>{for(let i=0;i<64&&state.left>0;i++)own.update(true);room=times.gently;};
    scene.traverseVisible(o=>{for(const m of o.material?[o.material].flat():[])for(const k in m){const t=m[k];if(!fresh(t))continue;renderer.initTexture(t);sent++;room-=(t.image.naturalWidth||t.image.width||0)*(t.image.naturalHeight||t.image.height||0)*4;if(room<=0)pack();}});
    if(sent)pack();return sent;
   },
+  /** Is this one just getting a fresh address? */
+  busy:image=>going.has(image),
   /** Once a frame, before anything is drawn. `where`: true behind the loading picture, 'stage' on a small stage, else a ride. */
   update(where){
    // A graphics card that was taken away and given back starts with nothing: the packer as well.

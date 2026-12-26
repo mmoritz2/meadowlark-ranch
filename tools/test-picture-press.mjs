@@ -82,7 +82,7 @@ test('the renderer, the loaders and the page are joined up',()=>{
  const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8'),three=read('assets/vendor/three/build/three.module.js'),gltf=read('assets/vendor/three/examples/jsm/loaders/GLTFLoader.js'),page=read('ranch3d.html');
  for(const part of ['info.pictureArrived( texture,','this.exchangeTexture = function','info.unpackedPictures = ImageBitmapLoader.unpacked','imageBitmap.file = blob'])assert.ok(three.includes(part),part);
  for(const part of ['ImageBitmapLoader.unpacked.set( texture.source','texture.image.file = file','binary.body = binary.content = null','isSafari || WEBKIT || ImageBitmapLoader.late'])assert.ok(gltf.includes(part),part);
- assert.match(page,/if\(!loadingCovered\)pictureKeeper\.update\(!!ld\);/);assert.match(page,/pictureKeeper\.state\.left/);assert.match(page,/THREE\.ImageBitmapLoader\.late=!!SMALL/);for(const f of ['assets/features/tack-wardrobe.js','assets/menu-stall/stage.mjs'])assert.match(read(f),/keeper\??\.update\('stage'\)/);
+ assert.match(page,/if\(!loadingCovered\)pictureKeeper\.update\(!!ld\);/);assert.match(page,/pictureKeeper\.state\.left/);assert.match(page,/THREE\.ImageBitmapLoader\.late=renderer\.shadowMap\.slight=!!SMALL/);for(const f of ['assets/features/tack-wardrobe.js','assets/menu-stall/stage.mjs'])assert.match(read(f),/keeper\??\.update\('stage'\)/);
 });
 test('where memory is small: big pictures lose their largest size, and signs the page painted once are packed and their canvas goes',()=>{
  globalThis.HTMLCanvasElement=class{constructor(w=512,h=128){this.width=w;this.height=h;}};
@@ -98,4 +98,12 @@ test('where memory is small, a new little scene brings its pictures a few at a t
  const scene={traverseVisible(f){f({});f({material:{map:ts[0],normalMap:ts[1]}});f({material:[{map:ts[2],extra:late},{map:ts[3]}]});f({material:{map:ts[4],aoMap:ts[5],again:ts[0]}});}};
  assert.equal(s.keeper.bring(scene),6);assert.equal(s.exchanged.length,6);assert.equal(log.length,6);assert.ok(log[2]>=2,'the first two are packed before the third goes up');assert.equal(s.keeper.bring(scene),0,'nothing new');
  const big=setup(P);assert.equal(big.keeper.bring(scene),0,'a computer does not need it');
+});
+test('where memory is small the colours of far bushes and people are packed too, their directions never',()=>{
+ const fern=k=>texture(new HTMLImageElement('https://x/assets/models/world/undergrowth/fern-1-'+k+'.png',1024,512));
+ assert.equal(P.pressSize(fern('albedo')),null);assert.deepEqual(P.pressSize(fern('albedo'),4096,true),{width:1024,height:512});assert.equal(P.pressSize(fern('normals'),4096,true),null);assert.equal(P.staysWhole(fern('albedo')),true,'they are not made smaller');
+});
+test('where memory is small a scenery picture gives its file back once it is packed',()=>{
+ const s=setup(P,{halve:1<<20}),im=new HTMLImageElement('https://x/assets/textures/scanned/rock.webp',1024),t=texture(im);s.arrive(t);assert.equal(s.keeper.state.left,1);for(let i=0;i<3;i++)s.keeper.update(true);assert.equal(s.exchanged.length,1);assert.ok(im.asleep);assert.equal(im.width,1024);
+ const big=setup(P),own=new HTMLImageElement('https://x/assets/textures/scanned/rock.webp',1024);big.arrive(texture(own));for(let i=0;i<3;i++)big.keeper.update(true);assert.ok(!own.asleep,'a computer keeps it');
 });

@@ -10,4 +10,4 @@ The [generation prompt](generation-prompt.txt) describes fine natural foam and t
 - One shared texture, two fragment lookups; no extra falling-water draw
 - Missing or failed texture uses the original procedural flow shader.
 
-The game loads `cascade-foam-v1.webp`: the same picture, 1,731,654 bytes, `cwebp -exact -near_lossless 60 -z 9` (no value differs by more than 2 of 255). The world cannot be built before it is there, so the page asks for it first.
+The game loads `cascade-foam-v1.webp`: the same picture made smaller, 1024 × 1024, across its own edges so that it still joins on every side; 1,254,472 bytes, `cwebp -exact -near_lossless 60 -z 9`. Whole blocks of 4 × 4 let the graphics card keep it packed (1.3 MB instead of 8). The world cannot be built before it is there, so the page asks for it first.

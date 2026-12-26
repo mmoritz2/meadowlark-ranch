@@ -164,7 +164,7 @@ export function installOuterSunShadows(G){
     // multiply them by pixelRatio even with a target bound. Let target binding
     // select this target's full viewport and disabled scissor without touching
     // that separate screen state (essential at Low's fractional pixel ratio).
-    renderer.setRenderTarget(renderTarget);renderer.setClearColor(0xffffff,1);renderer.render(scene,camera);
+    renderer.setRenderTarget(renderTarget);renderer.shadowMap.keepDepthOnly?.(renderTarget);renderer.setClearColor(0xffffff,1);renderer.render(scene,camera);
     previousSun.copy(sun);rendered=true;uniforms.outerSunEnabled.value=elevation;state.currentSun=sun.toArray();state.updates++;state.mapRendered=true;state.stats.updates=state.updates;state.stats.normalBias=uniforms.outerSunNormalBias.value;state.stats.span=[camera.right-camera.left,camera.top-camera.bottom];
    }catch(error){uniforms.outerSunEnabled.value=0;state.failed=true;state.errors.push(error.message);console.warn('Outer sun pass unavailable:',error);}
    finally{

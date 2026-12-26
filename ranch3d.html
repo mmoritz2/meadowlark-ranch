@@ -882,6 +882,7 @@ import {smallMemory} from './assets/small-memory.mjs?v=phone-memory-1';
 import {createArrayRest} from './assets/array-rest.mjs?v=phone-peak-1';
 import {createSlimBuffers} from './assets/slim-buffers.mjs?v=phone-peak-1';
 import {createShapeFolds} from './assets/folded-shapes.mjs?v=phone-peak-1';
+import {createPictureSleep} from './assets/sleeping-pictures.mjs?v=phone-sleep-1';
 import {createLampLight} from './assets/lamp-light.mjs?v=lamp-light-1';
 import {butterflyWing,troutBody} from './assets/small-life.mjs?v=creatures-1';
 import {createWorldRenderBatches} from './assets/world-render-batches.mjs?v=phone-peak-1';
@@ -1832,7 +1833,7 @@ followCamera.register=root=>{registerCamera(root);solidWorld.register(root,{prim
 const renderer=new THREE.WebGLRenderer({antialias:/OculusBrowser|Quest|Pico/i.test(navigator.userAgent),preserveDrawingBuffer:true});
 // An iPhone closes an app that takes too much memory: there the numbers of the shapes lie on the graphics card only. Should it
 // ever be taken away, they are gone, and the ranch opens anew where the player was.
-const SMALL=smallMemory();THREE.ImageBitmapLoader.late=!!SMALL;const arrayRest=SMALL?createArrayRest({renderer}):null,slimBuffers=SMALL?createSlimBuffers({renderer}):null,shapeFolds=SMALL?createShapeFolds({scene:()=>scene,onCard:arrayRest.onCard}):null;let shapesFolded=0;
+const SMALL=smallMemory();THREE.ImageBitmapLoader.late=renderer.shadowMap.slight=!!SMALL;const arrayRest=SMALL?createArrayRest({renderer}):null,slimBuffers=SMALL?createSlimBuffers({renderer}):null,shapeFolds=SMALL?createShapeFolds({scene:()=>scene,onCard:arrayRest.onCard}):null,pictureSleep=SMALL&&!/[?&]whole\b/.test(location.search)?createPictureSleep({renderer,scene:()=>scene,busy:image=>pictureKeeper.busy(image)}):null;let shapesFolded=0;
 if(arrayRest)renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());
 paintPictures(renderer);
 renderer.debug.checkShaderErrors=location.search.includes('qa');   // asking for the logs makes the first sight of every material wait for its shader
@@ -15312,13 +15313,13 @@ function tickWorld(stepSeconds){
  }
  const loadingReady=hollowpeakStartupReady&&(!ld||G.world.daylightSky!==undefined&&worldRenderBatches.state.cycle>=8&&worldRenderBatches.state.building===0||performance.now()>loadingBatchDeadline)&&(!USE_GEN_HORSE||(RIG.ready&&!RIG.loadingBreed&&RIG.attachedTo===player.mesh));
  if(ld&&loadingReady)requestLoadingCurtainRelease();
- if(shapeFolds&&ld&&loadingReady&&shapesFolded<1+Math.min(1,quietStart.state.seen))shapeFolds.now(shapesFolded++>0); // before the first real frame fills the graphics card, and after it
+ if(shapeFolds&&ld&&loadingReady&&shapesFolded<1+Math.min(1,quietStart.state.seen)){shapeFolds.now(shapesFolded++>0);pictureSleep?.now();} // before the first real frame fills the graphics card, and after it
  const curtainWarmDraw=!!ld&&loadingCurtainReleaseRequested&&loadingReady;
  // The opaque Character screen owns its own renderer; the ranch still ticks.
  const characterCovered=!renderer.xr.isPresenting&&document.body.classList.contains('se-char-open')||stallCovers();
  // Spread first-use GPU work while covered; final readiness always gets its own draw.
  const loadingCovered=!renderer.xr.isPresenting&&!!ld&&!curtainWarmDraw&&performance.now()<loadingCurtainNextWarmDraw;
- if(!loadingCovered)pictureKeeper.update(!!ld);if(!ld){arrayRest?.update();shapeFolds?.update();}
+ if(!loadingCovered)pictureKeeper.update(!!ld);if(!ld){arrayRest?.update();shapeFolds?.update();pictureSleep?.update();}
  let worldDrawn=false,drawsBlind=false;
  if(!characterCovered&&!loadingCovered){
   const drawStarted=performance.now();
@@ -15549,7 +15550,7 @@ const MERGE_STATS=mergeStatics();
 // Render-only batches and cached shadows for everything that stands still.
 const worldRenderBatches=G.renderBatches=createWorldRenderBatches({THREE,scene,camera,renderer,quality:()=>quality,changingMaterials:()=>glowPanes});
 sun.shadow.stillCasters=worldRenderBatches.state.shadow;
-G.arrayRest=arrayRest;G.slimBuffers=slimBuffers;G.shapeFolds=shapeFolds;const pictureKeeper=G.pictureKeeper=createPictureKeeper({renderer,halve:SMALL?.halve||0}),picturesAhead=G.picturesAhead=createPicturesAhead({renderer,halve:SMALL?.halve||0}),programWarmup=G.programWarmup=createProgramWarmup({renderer,scene,elsewhere:picturesAhead.takes}),quietStart=G.quietStart=createQuietStart({renderer});
+G.arrayRest=arrayRest;G.slimBuffers=slimBuffers;G.shapeFolds=shapeFolds;G.pictureSleep=pictureSleep;const pictureKeeper=G.pictureKeeper=createPictureKeeper({renderer,halve:SMALL?.halve||0}),picturesAhead=G.picturesAhead=createPicturesAhead({renderer,halve:SMALL?.halve||0}),programWarmup=G.programWarmup=createProgramWarmup({renderer,scene,elsewhere:picturesAhead.takes}),quietStart=G.quietStart=createQuietStart({renderer});
 endless.ready=G.photoscans.ready.then(()=>endless.install()).then(()=>{G.on('tick',endless.tick);}).catch(error=>{console.error('Larkgate Valley stays closed',error);G.errors.push({id:'endless',error:String(error)});});
 renderer.domElement.addEventListener('webglcontextrestored',()=>worldRenderBatches.restore());
 G.world.fixedPaintedBoards=ranchPaintedTimber.instanceFixedBoards({parent:scene,meshes:FIXED_PAINTED_BOARDS});

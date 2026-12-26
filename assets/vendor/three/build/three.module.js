@@ -22582,7 +22582,8 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 	function comparePars( width, height ) {
 
-		const depthTexture = new DepthTexture( width, height, UnsignedIntType );
+		// 16 bits tell heights along the light to 6 mm (380 m deep), a fifth of what the edges are pushed off for
+		const depthTexture = new DepthTexture( width, height, scope.slight === true ? UnsignedShortType : UnsignedIntType );
 		depthTexture.compareFunction = LessEqualCompare;
 		depthTexture.minFilter = depthTexture.magFilter = LinearFilter;
 		return { minFilter: NearestFilter, magFilter: NearestFilter, format: RedFormat, depthTexture };
@@ -22662,6 +22663,21 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 	this.needsUpdate = false;
 
 	this.compare = false;
+	this.slight = false; // where memory is small: depth in 16 bits, and no colour beside it
+
+	// Nothing ever reads the colour of a target whose depth is compared. `target` is the one being drawn into.
+	this.keepDepthOnly = function ( target ) {
+
+		if ( scope.slight !== true || target.depthOnly === true || ! target.depthTexture ) return;
+
+		const gl = _renderer.getContext(), colour = _renderer.properties.get( target.texture ).__webglTexture;
+
+		target.depthOnly = true;
+		gl.framebufferTexture2D( gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0 );
+		gl.drawBuffers( [ gl.NONE ] );
+		if ( colour ) gl.deleteTexture( colour );
+
+	};
 
 	this.type = PCFShadowMap;
 	let _previousType = this.type;
@@ -22862,7 +22878,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 
 				if ( part.live === false || part.still === false ) continue;
 
-				if ( open === false ) _renderer.setRenderTarget( cache.map );
+				if ( open === false ) { _renderer.setRenderTarget( cache.map ); scope.keepDepthOnly( cache.map ); }
 				open = true;
 
 				openPart( part );
@@ -22875,6 +22891,7 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 			}
 
 			_renderer.setRenderTarget( shadow.map );
+			scope.keepDepthOnly( shadow.map );
 
 			const gl = _renderer.getContext();
 			const from = _renderer.properties.get( cache.map ).__webglFramebuffer;
@@ -24935,6 +24952,14 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 	//
 
+	// Meadowlark: a texture that shares its picture with one already on the graphics card needs nothing sent.
+	function pixelsWanted( texture ) {
+
+		const known = _sources.get( texture.source );
+		return known === undefined || known[ getTextureCacheKey( texture ) ] === undefined || properties.get( texture.source ).__version !== texture.source.version;
+
+	}
+
 	function setTexture2D( texture, slot ) {
 
 		const textureProperties = properties.get( texture );
@@ -24948,6 +24973,10 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 			if ( image === null ) {
 
 				console.warn( 'THREE.WebGLRenderer: Texture marked for update but no image data found.' );
+
+			} else if ( image.asleep && pixelsWanted( texture ) ) {
+
+				image.asleep.wake(); // Meadowlark: only its address is left (sleeping-pictures.mjs); it comes in a moment
 
 			} else if ( image.complete === false ) {
 
@@ -29651,6 +29680,7 @@ class WebGLRenderer {
 			const shadowMapNeedsUpdate = shadowMap.needsUpdate;
 			const shadowMapType = shadowMap.type;
 			const shadowMapCompare = shadowMap.compare; // Meadowlark: forgotten, every lit surface stayed away
+			const shadowMapSlight = shadowMap.slight;
 
 			initGLContext();
 
@@ -29660,6 +29690,7 @@ class WebGLRenderer {
 			shadowMap.needsUpdate = shadowMapNeedsUpdate;
 			shadowMap.type = shadowMapType;
 			shadowMap.compare = shadowMapCompare;
+			shadowMap.slight = shadowMapSlight;
 
 		}
 
