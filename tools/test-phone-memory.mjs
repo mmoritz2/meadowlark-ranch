@@ -52,7 +52,7 @@ test('drawn once: only the picture stays (or only the depth); a renderer that en
 });
 test('the renderer tells of its buffers, and the page only lets go where memory is small',()=>{
  const three=read('assets/vendor/three/build/three.module.js'),page=read('ranch3d.html');assert.match(three,/info\.bufferMade/);assert.match(three,/info\.bufferGone/);
- assert.match(page,/const SMALL=smallMemory\(\),arrayRest=SMALL\?createArrayRest\(\{renderer\}\):null;/);assert.match(page,/halve:SMALL\?\.halve\|\|0/);
+ assert.match(page,/const SMALL=smallMemory\(\);THREE\.ImageBitmapLoader\.late=!!SMALL;const arrayRest=SMALL\?createArrayRest\(\{renderer\}\):null;/);assert.match(page,/halve:SMALL\?\.halve\|\|0/);
  const stall=read('assets/features/stall-menu.js');assert.match(stall,/if\(!st\.on&&!SMALL\)await prepare\(\)/,'a computer makes the stall ahead, a phone when the menu opens');assert.match(stall,/stage\.dispose\(\);stage=null;const fresh=canvas\.cloneNode\(false\)/);
 });
 test('a finished building keeps no list of its numbers, a finished saddle no measures of the horse',()=>{
