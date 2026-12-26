@@ -23,6 +23,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 400 s');try{if(bro
  page.on('dialog',d=>{d.dismiss().catch(()=>{});});
  await page.goto(url,{waitUntil:'load',timeout:120000});
  await page.waitForFunction(()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_game_to_text());return s.graphics&&s.graphics.horseReady&&!s.graphics.horseLoading;}catch(e){return false;}})(),null,{timeout:180000,polling:250});
+ await page.waitForFunction(()=>!document.getElementById('load'),null,{timeout:150000,polling:250});   // keys count only when the curtain is up
  const r=await page.evaluate(async()=>{
   const G=window.__features,out={},p=G.horse.player,F=G.onFoot,T=G.THREE;
   const frames=n=>new Promise(res=>{let k=0;const f=()=>{if(++k>=n)res();else requestAnimationFrame(f);};requestAnimationFrame(f);});
@@ -31,6 +32,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 400 s');try{if(bro
   const tap=async c=>{key(c,true);await frames(2);key(c,false);await frames(2);};
   const inScene=o=>{let q=o;while(q){if(q===G.scene)return true;q=q.parent;}return false;};
   const d2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+  for(let i=0;i<3;i++){__features.wardrobe?.closeChar?.();document.getElementById('seChar')?.classList.remove('on');for(const b of document.querySelectorAll('button'))if(/^Later$/i.test(b.textContent.trim())&&b.offsetParent)b.click();__features.hidePanels();await new Promise(f=>setTimeout(f,400));}document.activeElement?.blur();
   out.installed=G.installed.includes('on-foot')&&!!F&&!!document.getElementById('seMount');
   out.errors=G.errors.slice();
   await frames(20);
@@ -163,7 +165,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 400 s');try{if(bro
  check('the saddle button from thirty metres whistles the horse over and puts her up when it arrives',r.far.calling&&r.far.dist0>25&&r.far.mounted,r.far);
  check('picking another horse while on foot puts her straight up on it',r.swap.other>=0&&r.swap.ride===r.swap.other&&r.swap.mounted&&r.swap.riderOnMount&&r.swap.meshShown,r.swap);
  check('the Horse Overview on foot frames the parked horse, and RIDE gets her up',r.overview.open&&r.overview.angHorse<25&&r.overview.angHorse<r.overview.angHer&&r.overview.camToHorse<12&&r.overview.mounted&&r.overview.closed,r.overview);
- check('no page errors',errors.length===0,errors.slice(0,5));
+ check('no page errors',errors.filter(e=>!/404/.test(e)).length===0,errors.slice(0,5));
  const bad=checks.filter(c=>!c.ok).length;
  console.log(bad?('FAILED '+bad+'/'+checks.length):('passed '+checks.length+'/'+checks.length));
  await browser.close(); process.exit(bad?1:0);

@@ -292,6 +292,7 @@ export function install(G){
  function applyParkedLook(force){const e=G.onFoot?.entity?.(),own=e&&G.horse.myHorses[e.idx];if(own&&own.id===e.id&&e.rig?.skin)try{applyLook(e.rig,e.parts.group,own,force);}catch(err){}}
  G.on('attachTack',()=>{applyPlayerLook();revalidateRidingMode();applyWild();});
  G.on('coat',()=>{applyPlayerLook();});
+ G.on('restyled',()=>{applyParkedLook(true);});
  G.on('rebuild',()=>{applyPlayerLook();revalidateRidingMode();applyWild();});
  let herdT=0, lookT=0;
  G.on('tick',(dt,t)=>{
@@ -402,7 +403,7 @@ export function install(G){
 
  /* ===== 6. Actions ==================================================================== */
  function mirror(){ const fs=fresh(); const hh=fs&&fs.horses[rideIdx()], mh=G.horse.myHorses[rideIdx()]; if(hh&&mh){mh.hair=hh.hair;mh.acc=hh.acc;mh.fx=hh.fx;mh.colors=hh.colors;mh.maneAppearance=hh.maneAppearance;mh.tailCol=hh.tailCol;mh.bareback=hh.bareback;mh.hairCol=hh.hairCol;} }
- function refreshLook(){ mirror(); try{G.horse.applyCoat();}catch(e){} try{G.horse.hairColour();}catch(e){} applyPlayerLook(true); applyParkedLook(true); }
+ function refreshLook(){ mirror(); try{G.horse.applyCoat();}catch(e){} try{G.horse.hairColour();}catch(e){} applyPlayerLook(true); G.run?.('restyled'); }
  const gifted=(h,part,d)=>part==='mane'&&d.id==='braid'&&!!h.lvGift?.[35];   // the gift of level 35 (level-gifts.js)
  /* a cut nobody would see: a dragon has spines and scales where others have hair */
  const bare=(h,part)=>unfit(h,part)&&'a dragon has no '+part+' to cut';
@@ -473,7 +474,7 @@ export function install(G){
  let styleTab='hair';
  const view=createStyleView({G,THREE,panel:()=>document.getElementById('stylePanel')});
  const CUT_PICS='1';   // raise when assets/hair-cuts changes
- {const st=document.createElement('style');st.id='hairCutCss';st.textContent=`
+ function cards(){if(document.getElementById('hairCutCss'))return;const st=document.createElement('style');st.id='hairCutCss';st.textContent=`
 #stylePanel .hcHead{font-weight:800;font-size:15px;margin:10px 0 0}#stylePanel .hcHead span{font-weight:600;font-size:12px;color:#8c7a63;margin-left:4px}
 #stylePanel .hcGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:10px}
 #stylePanel .hcTile{position:relative;display:flex;flex-direction:column;border-radius:13px;background:#fffdf7;box-shadow:0 1px 4px rgba(60,40,15,.22);overflow:hidden}
@@ -491,7 +492,7 @@ export function install(G){
 #stylePanel .hcTile i{position:absolute;right:6px;top:6px;font-style:normal;font-weight:800;font-size:11px;background:#5e9c3f;color:#fff;border-radius:999px;padding:3px 9px}
 @media(pointer:coarse){#stylePanel .hcTile button.hcBuy{min-height:44px!important}}
 @media(max-width:950px){#stylePanel .hcGrid{grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:8px}#stylePanel.se-fr>.mk-panel-body{padding:12px 12px 26px!important}#stylePanel .hcPic b{font-size:12px;padding:6px 7px 7px}}`;document.head.appendChild(st);}
- function renderStyle(p,s){
+ function renderStyle(p,s){ view.prepare();cards();
   const h=s&&s.horses[rideIdx()]; if(!h)return '<div class="ph">🎀 Style</div><span>No horse to dress.</span>';
   const M=masteryOf(s,h.breed), fan=isFantasy(h.breed), hair=h.hair||{mane:'natural',tail:'natural'}, acc=h.acc||{}, fx=h.fx||{};
   const tabs=[['hair','💇 Hair'],['dye','🎨 Dyes'],['acc','🎀 Accessories'],['fx','✨ Fantasy']];

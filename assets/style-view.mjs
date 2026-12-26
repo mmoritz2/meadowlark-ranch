@@ -23,7 +23,7 @@ export const VIEWS=Object.freeze({
 export const viewOf=part=>part==='mane'||part==='mask'||part==='brow'||part==='neck'||part==='horn'?'mane':part==='tail'?'tail':part==='legs'?'legs':'whole';
 
 export function createStyleView({G,THREE,panel}){
- const st=document.createElement('style');st.id='styleViewCss';st.textContent=CSS;document.head.appendChild(st);
+ let ready=false;
  const others=createOverviewVisibility(),S={on:false,view:'whole',snap:true,turn:0,rider:null,fov:null,heading:null,side:0},eye=new THREE.Vector3(),at=new THREE.Vector3(),goal=new THREE.Vector3(),look=new THREE.Vector3(),bone=new THREE.Vector3(),gap={l:.1,r:.5,t:.1,b:1};
  const shown=()=>{const p=panel();return !!p&&p.classList.contains('se-fr')&&p.style.display!=='none'&&p.style.display!=='';};
  function measure(){const W=innerWidth||1,H=innerHeight||1,p=panel(),body=p.querySelector(':scope>.mk-panel-body'),head=p.querySelector(':scope>.mk-panel-head,:scope>.ph')||body,tabs=p.querySelector('.se-tabcol'),top=document.getElementById('seFrameTop');if(!body)return;
@@ -55,6 +55,8 @@ export function createStyleView({G,THREE,panel}){
  const down=e=>{if(e.target!==panel()||!S.on)return;from={x:e.clientX,turn:S.turn};panel().classList.add('turning');try{e.target.setPointerCapture(e.pointerId);}catch{}};
  const move=e=>{if(from)S.turn=from.turn-(e.clientX-from.x)/Math.max(240,innerWidth*.35)*Math.PI*(S.side<0?-1:1);};
  const up=()=>{from=null;panel()?.classList.remove('turning');};
- addEventListener('pointerdown',down);addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('resize',()=>{S.measured=0;});
- return{show(part){const v=viewOf(part);if(v!==S.view){S.view=v;S.turn=0;}S.measured=0;},state:()=>({on:S.on,view:S.view,turn:S.turn,gap:{...gap}})};
+ /* once, when the screen is drawn for the first time: its look and the finger that turns the horse */
+ function prepare(){if(ready)return;ready=true;const st=document.createElement('style');st.id='styleViewCss';st.textContent=CSS;document.head.appendChild(st);
+  addEventListener('pointerdown',down);addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);addEventListener('resize',()=>{S.measured=0;});}
+ return{prepare,show(part){const v=viewOf(part);if(v!==S.view){S.view=v;S.turn=0;}S.measured=0;},state:()=>({on:S.on,view:S.view,turn:S.turn,gap:{...gap}})};
 }
