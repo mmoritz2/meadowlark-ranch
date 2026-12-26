@@ -30,6 +30,7 @@
      hips spine chest neck head nose  shoulderL elbowL wristL toeL  hipL kneeL hockL toeHL  tail1 tail2 tail3 tailTip
    The scene it returns: one group, a root bone at the ground under the hips, SkinnedMeshes on one skeleton,
    bones named ar_<joint>; scene.userData.autorig says what was found (for QA). */
+import {createPlaces} from './same-place.mjs?v=quick-colours-1';
 const LEGS={fL:['shoulderL','elbowL','wristL','toeL'],fR:['shoulderR','elbowR','wristR','toeR'],hL:['hipL','kneeL','hockL','toeHL'],hR:['hipR','kneeR','hockR','toeHR']};
 const BONES=[['root',null,null],['hips','root','spine'],['spine','hips','chest'],['chest','spine','neck'],['neck','chest','head'],['head','neck','nose'],
  ['shoulderL','chest','elbowL'],['elbowL','shoulderL','wristL'],['wristL','elbowL','toeL'],['shoulderR','chest','elbowR'],['elbowR','shoulderR','wristR'],['wristR','elbowR','toeR'],
@@ -151,13 +152,13 @@ export function autorig({THREE,scene,animations,entry,key,options}){
   if(n>n0)for(const nm of names){const at=g.attributes[nm],s=at.itemSize,f=new Float32Array(n*s);f.set(at.array.subarray(0,n0*s));f.set(extra[nm],n0*s);g.setAttribute(nm,new THREE.BufferAttribute(f,s));}
   g.setIndex(out);g.clearGroups();}
  function dropIslands(pos,keep,frac){const n=pos.count,par=new Int32Array(n).map((_,i)=>i),f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;},un=(a,b)=>{a=f(a);b=f(b);if(a!==b)par[a]=b;};
-  const q=1e4/Math.max(1e-9,Hs0),key=new Map();for(let i=0;i<n;i++){const k=Math.round(pos.getX(i)*q)+'_'+Math.round(pos.getY(i)*q)+'_'+Math.round(pos.getZ(i)*q);if(key.has(k))un(i,key.get(k));else key.set(k,i);}
+  const q=1e4/Math.max(1e-9,Hs0),places=createPlaces(n),first=[];for(let i=0;i<n;i++){const k=places.of(Math.round(pos.getX(i)*q),Math.round(pos.getY(i)*q),Math.round(pos.getZ(i)*q));if(k<first.length)un(i,first[k]);else first.push(i);}
   for(let t=0;t<keep.length;t+=3){un(keep[t],keep[t+1]);un(keep[t+1],keep[t+2]);}const cnt=new Map();for(let t=0;t<keep.length;t+=3){const r=f(keep[t]);cnt.set(r,(cnt.get(r)||0)+1);}
   let bc=0;for(const c of cnt.values())bc=Math.max(bc,c);const out=[];for(let t=0;t<keep.length;t+=3)if(cnt.get(f(keep[t]))>=bc*frac)out.push(keep[t],keep[t+1],keep[t+2]);return out;}
  function texel(m){const img=m&&m.map&&m.map.image;if(!img||typeof document==='undefined')return null;try{const PW=256,cv=document.createElement('canvas');cv.width=cv.height=PW;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,PW,PW);const px=cx.getImageData(0,0,PW,PW).data;
   return (u,v)=>{const x=Math.min(PW-1,Math.max(0,Math.floor((((u%1)+1)%1)*PW))),y=Math.min(PW-1,Math.max(0,Math.floor((((v%1)+1)%1)*PW))),o=4*(y*PW+x);return [px[o]/255,px[o+1]/255,px[o+2]/255];};}catch(e){return null;}}
  function capOpenings({m,g},yc,SO){SO=SO||{};const pos=g.attributes.position,uv=g.attributes.uv,ix=g.index.array,n=pos.count,eps=1e-6*Hs0+1e-7;
-  const q=1e5/Math.max(1e-9,Hs0),key=new Map(),wid=new Int32Array(n);let nw=0;for(let i=0;i<n;i++){const k=Math.round(pos.getX(i)*q)+'_'+Math.round(pos.getY(i)*q)+'_'+Math.round(pos.getZ(i)*q);let w=key.get(k);if(w===undefined){w=nw++;key.set(k,w);}wid[i]=w;}
+  const q=1e5/Math.max(1e-9,Hs0),places=createPlaces(n),wid=new Int32Array(n);for(let i=0;i<n;i++)wid[i]=places.of(Math.round(pos.getX(i)*q),Math.round(pos.getY(i)*q),Math.round(pos.getZ(i)*q));const nw=places.count;
   const rep=new Int32Array(nw);for(let i=n-1;i>=0;i--)rep[wid[i]]=i;
   const on=w=>Math.abs(pos.getY(rep[w])-yc)<=eps,cnt=new Map(),ek=(a,b)=>a<b?a*nw+b:b*nw+a;
   for(let t=0;t<ix.length;t+=3)for(let k=0;k<3;k++){const a=wid[ix[t+k]],b=wid[ix[t+(k+1)%3]];if(a===b)continue;const e=ek(a,b);cnt.set(e,(cnt.get(e)||0)+1);}
@@ -201,10 +202,12 @@ export function autorig({THREE,scene,animations,entry,key,options}){
     const Vt=pts.map(p=>p.slice()),T=earcut(pts).map(t=>t.slice()),isRimE=(a,b)=>a<m0&&b<m0&&(Math.abs(a-b)===1||Math.abs(a-b)===m0-1);
     let rimL=0;for(let i=0;i<m0;i++){const a=pts[i],b=pts[(i+1)%m0];rimL+=Math.hypot(a[0]-b[0],a[1]-b[1]);}
     const Lt=Math.max(3*rimL/m0,Math.sqrt(Math.abs(A2)/2)/5),el=(a,b)=>Math.hypot(Vt[a][0]-Vt[b][0],Vt[a][1]-Vt[b][1]);
-    for(let guard=0;guard<6000;guard++){let bi=-1,bk=0,bL=Lt;for(let t=0;t<T.length;t++)for(let k=0;k<3;k++){const a=T[t][k],b=T[t][(k+1)%3];if(isRimE(a,b))continue;const d=el(a,b);if(d>bL){bL=d;bi=t;bk=k;}}
+    /* how long each side of each piece is (a rim edge never counts); only the pieces that change are measured again */
+    const Ls=[],gauge=t=>{for(let k=0;k<3;k++){const a=T[t][k],b=T[t][(k+1)%3];Ls[t*3+k]=isRimE(a,b)?-1:el(a,b);}};for(let t=0;t<T.length;t++)gauge(t);
+    for(let guard=0;guard<6000;guard++){let bi=-1,bk=0,bL=Lt;for(let i=0;i<Ls.length;i++)if(Ls[i]>bL){bL=Ls[i];bi=(i/3)|0;bk=i%3;}
      if(bi<0)break;const a=T[bi][bk],b=T[bi][(bk+1)%3],mi=Vt.length;Vt.push([(Vt[a][0]+Vt[b][0])/2,(Vt[a][1]+Vt[b][1])/2]);
      for(let t=T.length-1;t>=0;t--){const tr=T[t],ka=tr.indexOf(a),kb=tr.indexOf(b);if(ka<0||kb<0)continue;const c=tr[3-ka-kb];
-      if((ka+1)%3===kb){T[t]=[a,mi,c];T.push([mi,b,c]);}else{T[t]=[b,mi,c];T.push([mi,a,c]);}}}
+      if((ka+1)%3===kb){T[t]=[a,mi,c];T.push([mi,b,c]);}else{T[t]=[b,mi,c];T.push([mi,a,c]);}gauge(t);gauge(T.length-1);}}
     const nb2=Vt.map(()=>new Set());for(const [a,b,c] of T){nb2[a].add(b).add(c);nb2[b].add(a).add(c);nb2[c].add(a).add(b);}
     for(let it=0;it<3;it++)for(let i=m0;i<Vt.length;i++){let sx=0,sz=0;for(const o of nb2[i]){sx+=Vt[o][0];sz+=Vt[o][1];}const k=nb2[i].size||1;Vt[i][0]=0.5*Vt[i][0]+0.5*sx/k;Vt[i][1]=0.5*Vt[i][1]+0.5*sz/k;}
     const dR=p=>{let d=Infinity;for(let i=0;i<m0;i++){const a=pts[i],b=pts[(i+1)%m0],ex=b[0]-a[0],ez=b[1]-a[1],t=Math.min(1,Math.max(0,((p[0]-a[0])*ex+(p[1]-a[1])*ez)/Math.max(1e-18,ex*ex+ez*ez)));d=Math.min(d,Math.hypot(a[0]+ex*t-p[0],a[1]+ez*t-p[1]));}return d;};
@@ -491,8 +494,10 @@ export function autorig({THREE,scene,animations,entry,key,options}){
     on the lower part of the body), and the clip carries its own contact with the grass */
  let lowV=null;const lifts={};
  function lift(s){if(!lowV){lowV=[];for(const sm of meshes){const g=sm.geometry,pos=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
-    for(let i=0;i<pos.count;i++){const y=pos.getY(i);if(y>ground+0.3*Hs||(i%3&&y>ground+0.04*Hs))continue;const e=[pos.getX(i),y,pos.getZ(i)];for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>0.01)e.push(names[si.getComponent(i,k)],w);}lowV.push(e);}}}
-  let mn=Infinity;const v=V(0,0,0);for(const e of lowV){let y=0;for(let k=3;k<e.length;k+=2){const n=e[k];v.set(e[0],e[1],e[2]).sub(rest[n]).applyQuaternion(s.Rw[n]);y+=e[k+1]*(s.P[n].y+v.y);}if(y<mn)mn=y;}
+    for(let i=0;i<pos.count;i++){const y=pos.getY(i);if(y>ground+0.3*Hs||(i%3&&y>ground+0.04*Hs))continue;const e=[pos.getX(i),y,pos.getZ(i)];for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>0.01)e.push(si.getComponent(i,k),w);}lowV.push(e);}}}
+  /* only the height of each turned point is asked for (Vector3.applyQuaternion's y, in the same order) */
+  let mn=Infinity;const J=names.length,at=new Float64Array(J*8);for(let j=0;j<J;j++){const n=names[j],r=rest[n],q=s.Rw[n],P=s.P[n];if(!r||!q||!P)continue;at[j*8]=r.x;at[j*8+1]=r.y;at[j*8+2]=r.z;at[j*8+3]=q.x;at[j*8+4]=q.y;at[j*8+5]=q.z;at[j*8+6]=q.w;at[j*8+7]=P.y;}
+  for(const e of lowV){let y=0;for(let k=3;k<e.length;k+=2){const o=e[k]*8,vx=e[0]-at[o],vy=e[1]-at[o+1],vz=e[2]-at[o+2],qx=at[o+3],qy=at[o+4],qz=at[o+5],qw=at[o+6],tx=2*(qy*vz-qz*vy),ty=2*(qz*vx-qx*vz),tz=2*(qx*vy-qy*vx);y+=e[k+1]*(at[o+7]+(vy+qw*ty+qz*tx-qx*tz));}if(y<mn)mn=y;}
   return mn<ground?ground-mn:0;}
  function bake(name,T,N,poseAt,travel,floor){const times=new Float32Array(N+1),qv={},pv=new Float32Array((N+1)*3);for(const n of names)qv[n]=new Float32Array((N+1)*4);
   for(let i=0;i<=N;i++){const ph=i/N;times[i]=ph*T;const pz=poseAt(ph%1,(travel||0)*ph);let s=solve(pz);

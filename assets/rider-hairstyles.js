@@ -1,3 +1,4 @@
+import {createPlaces} from './same-place.mjs?v=quick-colours-1';
 import {createHeadSurface,createTriangleSurface} from './rider-head-surface.js?v=character-polish-20261009';
 /* New styles are fitted in the Head bone's space, using the same scalp, strand
    materials and helmet deformation as the original character. */
@@ -762,27 +763,29 @@ export function gatheredCrown(THREE,source,kit){
 function smoothHairNormals(geo){
  // Reshaping changes the lighting frame, even when the shared source already has tangents.
  geo.deleteAttribute('tangent');
- geo.computeVertexNormals();const p=geo.attributes.position,n=geo.attributes.normal,groups=new Map();
- for(let i=0;i<p.count;i++){const key=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*100000)).join(',');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);}
- for(const ids of groups.values()){let x=0,y=0,z=0;for(const i of ids){x+=n.getX(i);y+=n.getY(i);z+=n.getZ(i);}const length=Math.hypot(x,y,z)||1;for(const i of ids)n.setXYZ(i,x/length,y/length,z/length);}
+ geo.computeVertexNormals();const p=geo.attributes.position,n=geo.attributes.normal,places=createPlaces(p.count),group=new Uint32Array(p.count),at=i=>Math.round(i*100000);
+ for(let i=0;i<p.count;i++)group[i]=places.of(at(p.getX(i)),at(p.getY(i)),at(p.getZ(i)));
+ const sum=new Float64Array(places.count*3);
+ for(let i=0;i<p.count;i++){const g=group[i]*3;sum[g]+=n.getX(i);sum[g+1]+=n.getY(i);sum[g+2]+=n.getZ(i);}
+ for(let i=0;i<p.count;i++){const g=group[i]*3,x=sum[g],y=sum[g+1],z=sum[g+2],length=Math.hypot(x,y,z)||1;n.setXYZ(i,x/length,y/length,z/length);}
 }
 
 /* Subdivide the source locks once, sharing positional adjacency across UV seams.
    UVs stay on their own charts; scalp projection keeps the crown above the head. */
 export function polishHairSurface(THREE,source,kit,name='Hair_Long'){
- const pos=source.attributes.position,uv=source.attributes.uv,weld=new Map(),vertices=[],ids=[];
+ const pos=source.attributes.position,uv=source.attributes.uv,weld=createPlaces(pos.count),vertices=[],ids=[];
  for(let i=0;i<pos.count;i++){
-  const p=new THREE.Vector3().fromBufferAttribute(pos,i),key=[p.x,p.y,p.z].map(v=>Math.round(v*1e5)).join(',');
-  if(!weld.has(key)){weld.set(key,vertices.length);vertices.push({p,near:new Set(),boundary:new Set()});}ids.push(weld.get(key));
+  const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),id=weld.of(Math.round(x*1e5),Math.round(y*1e5),Math.round(z*1e5));
+  if(id===vertices.length)vertices.push({p:new THREE.Vector3(x,y,z),near:[],boundary:[]});ids.push(id);
  }
- const indices=source.index?Array.from(source.index.array):Array.from({length:pos.count},(_,i)=>i),edges=new Map();
- const edgeKey=(a,b)=>a<b?a+':'+b:b+':'+a;
- for(let i=0;i<indices.length;i+=3){const tri=indices.slice(i,i+3).map(n=>ids[n]);for(let j=0;j<3;j++){
-  const a=tri[j],b=tri[(j+1)%3],opposite=tri[(j+2)%3];if(a===b)continue;
-  vertices[a].near.add(b);vertices[b].near.add(a);const key=edgeKey(a,b);
-  if(!edges.has(key))edges.set(key,{a,b,opposite:[]});edges.get(key).opposite.push(opposite);
- }}
- for(const e of edges.values())if(e.opposite.length===1){vertices[e.a].boundary.add(e.b);vertices[e.b].boundary.add(e.a);}
+ const indices=source.index?Array.from(source.index.array):Array.from({length:pos.count},(_,i)=>i),edgeIds=createPlaces(indices.length),edges=[];
+ const add=(list,n)=>{if(!list.includes(n))list.push(n);},edgeOf=(a,b)=>a<b?edgeIds.of(a,b):edgeIds.of(b,a);
+ for(let i=0;i<indices.length;i+=3)for(let j=0;j<3;j++){
+  const a=ids[indices[i+j]],b=ids[indices[i+(j+1)%3]],opposite=ids[indices[i+(j+2)%3]];if(a===b)continue;
+  add(vertices[a].near,b);add(vertices[b].near,a);const id=edgeOf(a,b);
+  if(id===edges.length)edges.push({a,b,opposite:[opposite]});else edges[id].opposite.push(opposite);
+ }
+ for(const e of edges)if(e.opposite.length===1){add(vertices[e.a].boundary,e.b);add(vertices[e.b].boundary,e.a);}
  const constrain=p=>{
   if(p.y>.09){const scalp=scalpPoint(THREE,kit,p,.0025),center=new THREE.Vector3(kit.head.cx,kit.head.cy,kit.head.cz),distance=p.distanceTo(center),skinDistance=scalp.distanceTo(center);
    if(distance<skinDistance)p.copy(scalp);
@@ -790,21 +793,22 @@ export function polishHairSurface(THREE,source,kit,name='Hair_Long'){
   return p;
  };
  const smooth=vertices.map(v=>{
-  const ns=[...v.near],bs=[...v.boundary],p=v.p.clone();
+  const ns=v.near,bs=v.boundary,p=v.p.clone();
   if(bs.length===2){p.multiplyScalar(.75);for(const n of bs)p.addScaledVector(vertices[n].p,.125);}
   else if(bs.length===0&&ns.length>2){const beta=ns.length===3?3/16:3/(8*ns.length);p.multiplyScalar(1-ns.length*beta);for(const n of ns)p.addScaledVector(vertices[n].p,beta);}
   return constrain(p);
  });
- for(const e of edges.values()){
+ for(const e of edges){
   e.p=vertices[e.a].p.clone().add(vertices[e.b].p).multiplyScalar(e.opposite.length===2?.375:.5);
   if(e.opposite.length===2)for(const n of e.opposite)e.p.addScaledVector(vertices[n].p,.125);constrain(e.p);
  }
- const positions=[],uvs=[],faces=[],seams=new Map();
+ const positions=[],uvs=[],faces=[],seams=createPlaces(indices.length*2),points=[],us=new Float64Array(6),vs=new Float64Array(6),turns=[0,3,5,3,1,4,5,4,2,3,4,5],near=v=>Math.round(v*1e6);
  for(let i=0;i<indices.length;i+=3){
-  const original=indices.slice(i,i+3),v=original.map(n=>ids[n]);if(new Set(v).size<3)continue;
-  const points=v.map(n=>smooth[n]),tex=original.map(n=>new THREE.Vector2(uv.getX(n),uv.getY(n)));
-  for(let j=0;j<3;j++){points.push(edges.get(edgeKey(v[j],v[(j+1)%3])).p);tex.push(tex[j].clone().lerp(tex[(j+1)%3],.5));}
-  for(const tri of [[0,3,5],[3,1,4],[5,4,2],[3,4,5]])for(const n of tri){const values=[...points[n].toArray(),...tex[n].toArray()],key=values.map(v=>Math.round(v*1e6)).join(',');if(!seams.has(key)){seams.set(key,positions.length/3);positions.push(...values.slice(0,3));uvs.push(...values.slice(3));}faces.push(seams.get(key));}
+  const v0=ids[indices[i]],v1=ids[indices[i+1]],v2=ids[indices[i+2]];if(v0===v1||v1===v2||v0===v2)continue;
+  points[0]=smooth[v0];points[1]=smooth[v1];points[2]=smooth[v2];points[3]=edges[edgeOf(v0,v1)].p;points[4]=edges[edgeOf(v1,v2)].p;points[5]=edges[edgeOf(v2,v0)].p;
+  for(let j=0;j<3;j++){us[j]=uv.getX(indices[i+j]);vs[j]=uv.getY(indices[i+j]);}
+  for(let j=0;j<3;j++){const k=(j+1)%3;us[3+j]=us[j]+(us[k]-us[j])*.5;vs[3+j]=vs[j]+(vs[k]-vs[j])*.5;}
+  for(const n of turns){const p=points[n],id=seams.of(near(p.x),near(p.y),near(p.z),near(us[n]),near(vs[n]));if(id*3===positions.length){positions.push(p.x,p.y,p.z);uvs.push(us[n],vs[n]);}faces.push(id);}
  }
  const geo=new THREE.BufferGeometry();geo.setIndex(faces);geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
  smoothHairNormals(geo);geo.computeBoundingSphere();if(name==='Hair_Long')kit.long98RawArtistSource=source;return geo;

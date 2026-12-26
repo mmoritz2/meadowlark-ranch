@@ -1,6 +1,7 @@
 /* The feast on the real ground: reads the paths, the water, the walls and the trees of the
    running world and gives back where every post stands and where the hay lies. */
 import {PLAN,roadLines,placePosts,distanceToLine,findMeadow,meadowAt} from './road.mjs?v=wreath-road-4';
+import {nearThings} from '../near-things.mjs?v=quick-colours-1';
 const hyp=Math.hypot;
 /* The planted borders round the ranch (assets/ranch-arrival-landscape.mjs, ARRIVAL_BORDERS). They have
    no walls, so the survey has to be told: x, z to x, z, and half their width. */
@@ -29,7 +30,9 @@ export function survey(G){
  const stretches=PLAN.map(q=>{const line=lines[q.id],posts=placePosts(line,{spacing:q.spacing,side:q.side,room});return {...q,line,posts};});
  // a horse needs dry, level, empty ground; a road under its feet is fine
  const wet=(x,z)=>{try{return !!G.onFoot?.waterAt?.(x,z);}catch(e){return false;}},trees=W.forestPoints||[],arena=(x,z)=>Math.abs(x)<25.5&&z>-23.5&&z<23.5;
- const open=(x,z)=>{if(arena(x,z)||wet(x,z))return 0;let g=1;for(const c of W.colliders||[]){const d=hyp(c.x-x,c.z-z)-c.r;if(d<1.2)return 0;g=Math.min(g,.4+d*.12);}for(const t of trees){const d=hyp(t.x-x,t.z-z);if(d<1.8)return 0;g=Math.min(g,.4+d*.1);}for(const w of W.walls||[]){const dx=w.x2-w.x1,dz=w.z2-w.z1,t=Math.max(0,Math.min(1,((x-w.x1)*dx+(z-w.z1)*dz)/(dx*dx+dz*dz||1)));if(hyp(w.x1+dx*t-x,w.z1+dz*t-z)<1.5)return 0;}return g;};
+ // What stands more than five or six metres away changes nothing, so each place asks only its neighbours; the search looks at thousands of places.
+ const colliders=nearThings(W.colliders,c=>{const r=c.r+5.01;return [c.x-r,c.z-r,c.x+r,c.z+r];}),woods=nearThings(trees,t=>[t.x-6.01,t.z-6.01,t.x+6.01,t.z+6.01]),walls=nearThings(W.walls,w=>[Math.min(w.x1,w.x2)-1.51,Math.min(w.z1,w.z2)-1.51,Math.max(w.x1,w.x2)+1.51,Math.max(w.z1,w.z2)+1.51]);
+ const open=(x,z)=>{if(arena(x,z)||wet(x,z))return 0;let g=1;for(const c of colliders(x,z)){const d=hyp(c.x-x,c.z-z)-c.r;if(d<1.2)return 0;g=Math.min(g,.4+d*.12);}for(const t of woods(x,z)){const d=hyp(t.x-x,t.z-z);if(d<1.8)return 0;g=Math.min(g,.4+d*.1);}for(const w of walls(x,z)){const dx=w.x2-w.x1,dz=w.z2-w.z1,t=Math.max(0,Math.min(1,((x-w.x1)*dx+(z-w.z1)*dz)/(dx*dx+dz*dz||1)));if(hyp(w.x1+dx*t-x,w.z1+dz*t-z)<1.5)return 0;}return g;};
  // where the road comes down to the ranch; if that is built over, beside another lit road
  const paths=[...(W.groundPaths||[]).map(p=>[p,1.45]),...(G.worldPaths?.tracks||[]).map(t=>[t.pts,(t.w||2.6)/2])].filter(p=>p[0]?.length>1),path=(x,z)=>paths.reduce((m,[l,h])=>Math.min(m,distanceToLine(l,x,z)-h),99);
  let meadow=meadowAt([...lines.pines].reverse(),{open});if(!meadow)for(const [id,back] of [['pines',true],['home',false],['home',true],['barley',true]]){const L=back?[...lines[id]].reverse():lines[id];meadow=findMeadow(L,{open,heightAt:H,path});if(meadow)break;}

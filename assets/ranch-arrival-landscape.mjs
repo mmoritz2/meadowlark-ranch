@@ -1,3 +1,4 @@
+import {nearThings} from './near-things.mjs?v=quick-colours-1';
 import {hedgeBush} from './roadside-hedge.mjs?v=roadside-hedge-1';
 // Original, metre-scale arrival landscape. A designed court, short lawn and
 // layered woody borders share the existing ground surface and never own physics.
@@ -61,10 +62,11 @@ export function arrivalPlantingReason(G,x,z,r=.55,height=1){
  return null;
 }
 function groundClear(G,x,z,margin=0){const W=G.world;if(W.loonLake?.containsWater(x,z,margin+.35)||G.quartersPkg?.pondContains?.(x,z))return false;if(G.photoscans?.excludesGroundCover?.(x,z))return false;return Number.isFinite(W.groundH(x,z));}
-function turfClear(G,x,z){
+// `near`: the colliders that may matter at a place; thirteen thousand places are asked in one go.
+function turfClear(G,x,z,near){
  const W=G.world;if(arrivalLawnAt(x,z)<.04||inCourt(x,z,.45)||inYard(x,z,.35)||!groundClear(G,x,z,.3))return false;
  if(W.pathDist(x,z)<3.1||(G.worldPaths?.trackDist(x,z)??Infinity)<3.4)return false;
- if((W.colliders||[]).some(c=>Math.hypot(c.x-x,c.z-z)<(c.r||0)+.3))return false;
+ for(const c of near(x,z))if(Math.hypot(c.x-x,c.z-z)<(c.r||0)+.3)return false;
  if(Object.values(G.ranch?.SLOTS||{}).some(s=>Math.abs(s.x-x)<6.3&&Math.abs(s.z-z)<6.3))return false;
  return true;
 }
@@ -227,7 +229,7 @@ export function installRanchArrivalLandscape(G){
  add('Arrival | flowing limestone court',surfaceGeometry(T,G,quads),surfaceMat);
  add('Arrival | fitted ground-level stone edging',settGeometry(T,G,stones),stoneMat);
  }
- const turfRows=[];for(let z=-43;z<43;z+=.78)for(let x=-51;x<44;x+=.78){const rx=x+(hash(x,z)-.5)*.55,rz=z+(hash(z,x)-.5)*.55,w=arrivalLawnAt(rx,rz);if(!turfClear(G,rx,rz)||hash(rx+3,rz)>w*.95)continue;turfRows.push({x:rx,z:rz,y:W.groundH(rx,rz),scale:.84+hash(rx,rz+11)*.30,yaw:hash(rx+31,rz)*TAU});}
+ const turfRows=[],nearColliders=nearThings(W.colliders,c=>{const r=(c.r||0)+.31;return [c.x-r,c.z-r,c.x+r,c.z+r];});for(let z=-43;z<43;z+=.78)for(let x=-51;x<44;x+=.78){const rx=x+(hash(x,z)-.5)*.55,rz=z+(hash(z,x)-.5)*.55,w=arrivalLawnAt(rx,rz);if(!turfClear(G,rx,rz,nearColliders)||hash(rx+3,rz)>w*.95)continue;turfRows.push({x:rx,z:rz,y:W.groundH(rx,rz),scale:.84+hash(rx,rz+11)*.30,yaw:hash(rx+31,rz)*TAU});}
  if(turfRows.length>3800){const stride=turfRows.length/3800,selected=Array.from({length:3800},(_,i)=>turfRows[Math.floor(i*stride)]);turfRows.splice(0,turfRows.length,...selected);}
  const turfGeo=shortTurfGeometry(T),turfMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,envMapIntensity:.4});turfMat.name='Arrival | clipped living turf';ownedGeometry.push(turfGeo);ownedMaterials.push(turfMat);
  const turf=new T.InstancedMesh(turfGeo,turfMat,turfRows.length);turf.name='Arrival | dense short lawn';turf.receiveShadow=true;turf.castShadow=false;turf.userData.fineGroundCover=true;turf.userData.collisionIgnore=true;

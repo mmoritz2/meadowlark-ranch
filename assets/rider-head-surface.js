@@ -15,6 +15,16 @@ function alreadySorted(position,index,first,count){
  }
  return null;
 }
+// The numbers 0, 1, 2 … in the order of their values; level ones stay as they were. Runs of eight, then two and two together.
+function byValue(value){
+ const n=value.length;let from=new Uint32Array(n),to=new Uint32Array(n);for(let i=0;i<n;i++)from[i]=i;
+ for(let start=0;start<n;start+=8)for(let i=start+1,end=Math.min(n,start+8);i<end;i++){const t=from[i],v=value[t];let k=i-1;while(k>=start&&value[from[k]]>v){from[k+1]=from[k];k--;}from[k+1]=t;}
+ for(let run=8;run<n;run*=2){
+  for(let start=0;start<n;start+=run*2){const middle=Math.min(n,start+run),end=Math.min(n,start+run*2);let a=start,b=middle;for(let k=start;k<end;k++)to[k]=a<middle&&(b>=end||value[from[a]]<=value[from[b]])?from[a++]:from[b++];}
+  const swap=from;from=to;to=swap;
+ }
+ return from;
+}
 export function createTriangleSurface(THREE,geometry){
  const started=performance.now(),position=geometry.attributes.position,index=geometry.index,draw=geometry.drawRange||{start:0,count:Infinity};
  const available=index?index.count:(position?.count||0),first=Math.max(0,draw.start||0),end=Math.min(available,first+(draw.count??Infinity)),count=Math.max(0,Math.floor((end-first)/3));
@@ -22,22 +32,36 @@ export function createTriangleSurface(THREE,geometry){
  let vertices=kept?.vertices||new Float64Array(count*9),normals=kept?.normals||new Float64Array(count*3),corners=kept?.corners||new Uint32Array(count*3),bounds=kept?null:new Float64Array(count*6),centroids=kept?null:new Float64Array(count*3),order=kept?.order||new Uint32Array(count),nodes=kept?.nodes||null;
  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),normal=new THREE.Vector3(),hit=new THREE.Vector3(),ray=new THREE.Ray();
  if(!kept)for(let triangle=0;triangle<count;triangle++){
-  const offset=first+triangle*3,points=[a,b,c];
-  for(let k=0;k<3;k++){const id=index?index.getX(offset+k):offset+k;corners[triangle*3+k]=id;points[k].fromBufferAttribute(position,id).toArray(vertices,triangle*9+k*3);}
+  const offset=first+triangle*3,o=triangle*9;
+  for(let k=0;k<3;k++){const id=index?index.getX(offset+k):offset+k;corners[triangle*3+k]=id;vertices[o+k*3]=position.getX(id);vertices[o+k*3+1]=position.getY(id);vertices[o+k*3+2]=position.getZ(id);}
+  a.fromArray(vertices,o);b.fromArray(vertices,o+3);c.fromArray(vertices,o+6);
   THREE.Triangle.getNormal(a,b,c,normal).toArray(normals,triangle*3);
-  for(let axis=0;axis<3;axis++){const x=vertices[triangle*9+axis],y=vertices[triangle*9+3+axis],z=vertices[triangle*9+6+axis];bounds[triangle*6+axis]=Math.min(x,y,z);bounds[triangle*6+3+axis]=Math.max(x,y,z);centroids[triangle*3+axis]=(x+y+z)/3;}
+  for(let axis=0;axis<3;axis++){const x=vertices[o+axis],y=vertices[o+3+axis],z=vertices[o+6+axis];bounds[triangle*6+axis]=Math.min(x,y,z);bounds[triangle*6+3+axis]=Math.max(x,y,z);centroids[triangle*3+axis]=(x+y+z)/3;}
   order[triangle]=triangle;
  }
  // A tree of boxes: six numbers of a box (low, high), and beside them its first and last triangle and the two boxes in it (or -1).
  let leaves=kept?.leaves||0,made=0;const boxes=[],links=[];
- function build(start,finish){
-  const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity],clo=[Infinity,Infinity,Infinity],chi=[-Infinity,-Infinity,-Infinity];
-  for(let i=start;i<finish;i++){const t=order[i];for(let axis=0;axis<3;axis++){lo[axis]=Math.min(lo[axis],bounds[t*6+axis]);hi[axis]=Math.max(hi[axis],bounds[t*6+3+axis]);clo[axis]=Math.min(clo[axis],centroids[t*3+axis]);chi[axis]=Math.max(chi[axis],centroids[t*3+axis]);}}
-  const id=made++;boxes.push(...lo,...hi);links.push(start,finish,-1,-1);if(finish-start<=8){leaves++;return id;}
-  const spans=chi.map((v,k)=>v-clo[k]),axis=spans.indexOf(Math.max(...spans));order.subarray(start,finish).sort((x,y)=>centroids[x*3+axis]-centroids[y*3+axis]||x-y);
-  const middle=(start+finish)>>>1;links[id*4+2]=build(start,middle);links[id*4+3]=build(middle,finish);return id;
+ // Each box is cut across its longest side, half of its triangles to either hand, by their middles (and their numbers, where
+ // two are level). They are sorted once for each of the three sides; a cut then only deals the other two lists out in two
+ // heaps, each still in order. `order` has the triangles of a box as the cut that made it left them.
+ let lists=null,hand=null,spare=null;
+ function build(start,finish,from){
+  let ax=Infinity,ay=Infinity,az=Infinity,bx=-Infinity,by=-Infinity,bz=-Infinity,cx=Infinity,cy=Infinity,cz=Infinity,dx=-Infinity,dy=-Infinity,dz=-Infinity;
+  for(let i=start;i<finish;i++){
+   const t=from[i],o=t*6,m=t*3;
+   ax=Math.min(ax,bounds[o]);ay=Math.min(ay,bounds[o+1]);az=Math.min(az,bounds[o+2]);bx=Math.max(bx,bounds[o+3]);by=Math.max(by,bounds[o+4]);bz=Math.max(bz,bounds[o+5]);
+   const x=centroids[m],y=centroids[m+1],z=centroids[m+2];cx=Math.min(cx,x);cy=Math.min(cy,y);cz=Math.min(cz,z);dx=Math.max(dx,x);dy=Math.max(dy,y);dz=Math.max(dz,z);
+  }
+  const id=made++;boxes.push(ax,ay,az,bx,by,bz);links.push(start,finish,-1,-1);
+  if(finish-start<=8){leaves++;for(let i=start;i<finish;i++)order[i]=from[i];return id;}
+  lists||=sortedLists();
+  const x=dx-cx,y=dy-cy,z=dz-cz,most=Math.max(x,y,z),axis=x===most?0:y===most?1:2,middle=(start+finish)>>>1,chosen=lists[axis];
+  for(let i=start;i<finish;i++)hand[chosen[i]]=i<middle?0:1;
+  for(let k=0;k<3;k++){if(k===axis)continue;const list=lists[k];let left=start,right=0;for(let i=start;i<finish;i++){const t=list[i];if(hand[t])spare[right++]=t;else list[left++]=t;}for(let i=0;i<right;i++)list[left+i]=spare[i];}
+  links[id*4+2]=build(start,middle,chosen);links[id*4+3]=build(middle,finish,chosen);return id;
  }
- if(count&&!kept){build(0,count);nodes={count:made,box:Float64Array.from(boxes),link:Int32Array.from(links)};boxes.length=links.length=0;sorted.push({count,first,vertices,normals,corners,order,nodes,leaves});if(sorted.length>KEPT)sorted.shift();}bounds=null;centroids=null;const nodeCount=nodes?.count||0;let box=nodes?.box,link=nodes?.link,stack=new Int32Array(nodeCount),disposed=false;
+ function sortedLists(){hand=new Uint8Array(count);spare=new Uint32Array(count);return [0,1,2].map(axis=>{const middle=new Float64Array(count);for(let t=0;t<count;t++)middle[t]=centroids[t*3+axis];return byValue(middle);});}
+ if(count&&!kept){build(0,count,order);lists=hand=spare=null;nodes={count:made,box:Float64Array.from(boxes),link:Int32Array.from(links)};boxes.length=links.length=0;sorted.push({count,first,vertices,normals,corners,order,nodes,leaves});if(sorted.length>KEPT)sorted.shift();}bounds=null;centroids=null;const nodeCount=nodes?.count||0;let box=nodes?.box,link=nodes?.link,stack=new Int32Array(nodeCount),disposed=false;
  const metrics={triangleCount:count,nodeCount,leafCount:leaves,buildMs:performance.now()-started,queries:0,hits:0,misses:0,trianglesTested:0,nodesVisited:0};
  function entry(node,limit){
   let near=0,far=limit+1e-12;for(let axis=0;axis<3;axis++){const origin=ray.origin.getComponent(axis),d=ray.direction.getComponent(axis),lo=box[node*6+axis]-1e-12,hi=box[node*6+3+axis]+1e-12;if(d===0){if(origin<lo||origin>hi)return Infinity;continue;}let one=(lo-origin)/d,two=(hi-origin)/d;if(one>two){const swap=one;one=two;two=swap;}near=Math.max(near,one);far=Math.min(far,two);if(near>far)return Infinity;}return near;
