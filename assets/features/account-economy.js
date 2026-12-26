@@ -6,8 +6,8 @@
    free version of a paid membership) with its shop and event bonus, and every Merit Star source
    the club ladder promises. Everything runs inside install(G); nothing at import time.
    See assets/features/index.js for the contract this file is written against. */
-import {cleanImport,readSaveCode,ranchFacts,codeFacts,wordBook} from '../safe-import.mjs?v=own-names-1';
-import {kindsOf} from '../ranch-shape.mjs?v=own-names-1';
+import {cleanImport,readSaveCode,ranchFacts,codeFacts,wordBook} from '../safe-import.mjs?v=course-plans-1';
+import {kindsOf} from '../ranch-shape.mjs?v=course-plans-1';
 import {createRanchKeeper} from '../ranch-keeper.mjs?v=safe-chat-5';
 import {waitFor} from '../ask-first.mjs?v=safe-chat-3';
 import {wantsTurn} from '../first-person-turn.mjs?v=first-person-turn-1';
