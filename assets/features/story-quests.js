@@ -385,7 +385,7 @@ export function install(G){
    d.style.display='block'; $('dlgBtn').onclick=()=>{d.style.display='none';}; return true;
   }
   if(m.type==='cine'){
-   d.innerHTML=dlgHead(def)+chLine(m)+'<p>'+(cine.on?'The sky… kiddo, get her under the roof —':txt(m.text))+'</p>'+closeBtn('…');
+   d.innerHTML=dlgHead(def)+chLine(m)+'<p>'+(cine.on?'Hush, kiddo. Look, up on the ridge…':txt(m.text))+'</p>'+closeBtn('…');
    d.style.display='block'; $('dlgBtn').onclick=()=>{d.style.display='none';}; return true;
   }
   if(m.type==='roundup'||m.type==='side'||STORY_BRIDGE.has(m.type)){
@@ -516,14 +516,21 @@ export function install(G){
  /* The evening she goes: an overlay the tick drives with dt, so a headless advanceTime plays it too. */
  const cine={on:false,t:0,step:-1};
  const CINE_LINES=['At dusk the wild herd came down from Hollowpeak and stood along the ridge, calling.','She touched her nose to your hand, and then she ran to them. You let her go.','Two summers later…'];
- let cineEl=null;
- function cineDom(){ if(cineEl)return cineEl; const st=document.createElement('style'); st.textContent='#sqCine{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 88%,#b5623c 0,#5a3350 34%,#181330 72%);color:#fff3e2;display:none;align-items:center;justify-content:center;text-align:center;padding:40px;font-family:var(--display,serif);font-size:clamp(20px,3.4vw,34px);line-height:1.4;opacity:0;transition:opacity .7s ease}#sqCine.show{display:flex;opacity:1}#sqCine i{display:block;font-size:14px;opacity:.7;margin-top:18px;font-style:normal}'; document.head.appendChild(st); cineEl=document.createElement('div'); cineEl.id='sqCine'; document.body.appendChild(cineEl); return cineEl; }
- function startCine(){ if(cine.on)return; cine.on=true; cine.t=0; cine.step=-1; const el=cineDom(); el.innerHTML=''; el.classList.add('show'); try{toast('🐎 The wild herd is calling — there she goes!');}catch(e){} if(foal){foal.heading=Math.atan2(-160-foal.x,-210-foal.z);foal.bolt=4;} }
+ /* One picture from the game behind each line. They are asked for while the gallop before the scene is
+    running; without them the evening colours behind stay. */
+ const CINE_PICS=['dusk-herd','dusk-filly','way-home'].map(n=>'assets/story/'+n+'.webp?v=1');
+ let cineEl=null,cineAsked=null;
+ function askCinePics(){ if(!cineAsked)cineAsked=CINE_PICS.map(src=>{const i=new Image();i.decoding='async';i.fetchPriority='low';i.alt='';i.src=src;return i;}); return cineAsked; }
+ function cineDom(){ if(cineEl)return cineEl; const st=document.createElement('style'); st.textContent='#sqCine{position:fixed;inset:0;z-index:40;overflow:hidden;background:radial-gradient(ellipse at 50% 88%,#b5623c 0,#5a3350 34%,#181330 72%);color:#fff3e2;display:none;opacity:0;transition:opacity .7s ease}#sqCine.show{display:block;opacity:1}'
+   +'#sqCine img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:46% 62%;opacity:0;transition:opacity 1.1s ease}#sqCine img.on{opacity:1;animation:sqDrift 6s ease-out both}@keyframes sqDrift{from{transform:scale(1.07)}to{transform:scale(1)}}'
+   +'#sqCine::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,11,32,.72) 0,rgba(14,11,32,.42) 34%,rgba(14,11,32,0) 62%)}#sqCine.day::after{background:linear-gradient(180deg,rgba(18,44,92,.6) 0,rgba(18,44,92,.28) 24%,rgba(18,44,92,0) 44%)}'
+   +'#sqCine>div{position:absolute;z-index:1;left:0;right:0;top:max(9vh,env(safe-area-inset-top));margin:auto;max-width:min(860px,84vw);text-align:center;text-wrap:balance;font-family:var(--display,serif);font-size:clamp(19px,3.2vw,34px);line-height:1.4;text-shadow:0 2px 14px rgba(8,6,20,.85),0 1px 3px rgba(8,6,20,.7)}#sqCine i{display:block;font-size:max(14px,.48em);opacity:.92;margin-top:12px;font-style:normal}@media (prefers-reduced-motion:reduce){#sqCine img.on{animation:none}}'; document.head.appendChild(st); cineEl=document.createElement('div'); cineEl.id='sqCine'; document.body.appendChild(cineEl); return cineEl; }
+ function startCine(){ if(cine.on)return; cine.on=true; cine.t=0; cine.step=-1; const el=cineDom(); el.replaceChildren(...askCinePics(),document.createElement('div')); el.classList.add('show'); try{toast('🐎 The wild herd is calling — there she goes!');}catch(e){} if(foal){foal.heading=Math.atan2(-160-foal.x,-210-foal.z);foal.bolt=4;} }
  function tickCine(dt){
   if(!cine.on)return; cine.t+=dt; const el=cineDom();
-  const step=cine.t<3.4?0:cine.t<6.8?1:cine.t<9.6?2:3;
-  if(step!==cine.step){cine.step=step; if(step<3){el.innerHTML='<div>'+CINE_LINES[step]+(step===2?'<i>Kestrel Basin · Meadowlark Ranch</i>':'')+'</div>';}
-   else {el.classList.remove('show'); cine.on=false; removeFoal(); S.sync(s=>{s.story.era=2;}); Q.questEvt('cine',1); try{toast('📜 Two summers later. Tell Grandpa Wren you are home.');}catch(e){}}}
+  const step=cine.t<3.9?0:cine.t<7.6?1:cine.t<10.7?2:3;
+  if(step!==cine.step){cine.step=step; if(step<3){el.lastElementChild.innerHTML=CINE_LINES[step]+(step===2?'<i>Kestrel Basin · Meadowlark Ranch</i>':''); cineAsked?.forEach((p,i)=>p.classList.toggle('on',i<=step)); el.classList.toggle('day',step===2);}
+   else {el.classList.remove('show'); el.replaceChildren(); cineAsked=null; cine.on=false; removeFoal(); S.sync(s=>{s.story.era=2;}); Q.questEvt('cine',1); try{toast('📜 Two summers later. Tell Grandpa Wren you are home.');}catch(e){}}}
  }
  /* the old stall beside the barn: a Brass Key opens it once, and the bay inside gets a name and a coat */
  let stall=null;
@@ -764,6 +771,7 @@ export function install(G){
  G.on('tick',(dt,t)=>{
   tickFoal(dt,t); tickCine(dt);
   const m=cur(); const i=idx();
+  if(m&&m.ch===PRO&&m.type==='gallop'&&!cineAsked)askCinePics();
   if(m&&m.type==='cine'&&prog()<m.goal&&!cine.on&&fresh().story.era!==2)startCine();
   pillT+=dt; const sig=i+':'+prog()+':'+STORY.length; if(pillT>0.25||!pillTxt||sig!==pillSig){pillT=0;pillSig=sig;
    let s2;
