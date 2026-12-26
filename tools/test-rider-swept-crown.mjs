@@ -6,7 +6,7 @@ import path from 'node:path';
 const runtime=process.env.RIDER_RUNTIME_ROOT||fileURLToPath(new URL('../',import.meta.url));
 const owner=process.env.RIDER_SWEPT_CROWN_SOURCE||path.join(runtime,'assets/rider-swept-crown.mjs');
 const T=await import(pathToFileURL(path.join(runtime,'assets/vendor/three/build/three.module.js')));
-const text=readFileSync(owner,'utf8').replace("'./rider-hairstyles.js?v=rider-details-20261009'",JSON.stringify(pathToFileURL(path.join(runtime,'assets/rider-hairstyles.js')).href+'?v=rider-details-20261009'));
+const text=readFileSync(owner,'utf8').replace(/'\.\/rider-hairstyles\.js\?v=[\w-]+'/,JSON.stringify(pathToFileURL(path.join(runtime,'assets/rider-hairstyles.js')).href+'?v=rider-details-20261009'));
 const {installSweptCrown,createSweptCrownGeometry}=await import('data:text/javascript;base64,'+Buffer.from(text).toString('base64'));
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),created=[];
 function kitFor(body='f'){
