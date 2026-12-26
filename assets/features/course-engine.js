@@ -19,7 +19,7 @@
 import {createNativeJumpCrossingSampler} from '../native-jump-crossing.mjs';
 import {verifiedRibbonAward} from '../ribbon-awards.mjs?v=final-ribbon-1';
 import {createSpeedPad,PAD_REST} from '../speed-pad.mjs?v=speed-pad-1';
-import {COURSE_PLANS,planRow,planRoute} from '../course-plans.mjs?v=long-ride-1';
+import {COURSE_PLANS,planRow,planRoute} from '../course-plans.mjs?v=homestead-1';
 import {FP_TURN,wantsTurn,createFirstPersonTurn,carryView,pivot,undone} from '../first-person-turn.mjs?v=first-person-turn-1';
 export const id='course-engine';
 export function install(G){
