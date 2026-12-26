@@ -17,6 +17,7 @@ The game runs as a real iPhone app **in the iPhone Simulator on a Mac**. It has 
 - [x] No store, prices, accounts, chat or clubs in the app version.
 - [x] The app has the game's own icon, not the sample one.
 - [x] **We know of nothing in the app that is "non-commercial only" any more** (25 December 2026). Every horse has a new body that may be sold (CC BY 4.0), the old horse is out of the game, and the five black dragons use a body that may be sold. Packing leaves the old files out by name, and stops if the app's code still names their makers. It cannot recognise a new file from somebody else, so every new model still needs its licence checked.
+- [x] **All names are our own** (26 December 2026). About 40 names that sounded like another horse game were replaced, and a test stops them from coming back.
 - [x] The art credits page names every artist and says what we changed.
 - [x] No gift codes, no club buttons that lead nowhere, no links to a website in the settings.
 
