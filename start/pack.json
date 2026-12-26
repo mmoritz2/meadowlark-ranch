@@ -1,8 +1,8 @@
 {
  "note": "made by tools/make-start-pack.mjs from ranch3d.html and the files below; make it again before every ship",
- "id": "911a13d70c58758e",
+ "id": "273dcca32685a0ac",
  "files": [
-  "911a13d70c58758e.js",
+  "273dcca32685a0ac.js",
   "part-3NVMITL6.js",
   "part-3XBTAZRE.js",
   "part-3ZD6RKQO.js",
@@ -222,7 +222,7 @@
   "assets/features/hoof-prints.js": "65b20c99398e9248",
   "assets/features/horse-roster.js": "c21c06beee2e0136",
   "assets/features/horse-stand.mjs": "845b29f4237f28a3",
-  "assets/features/index.js": "c044f8a53a9a831b",
+  "assets/features/index.js": "a55f7da089683733",
   "assets/features/jump-training-rules.mjs": "c5741b964239d1cc",
   "assets/features/jump-training.js": "2ace2b2917d78baa",
   "assets/features/level-gifts.js": "273b60ac1c00c3bd",
@@ -270,7 +270,7 @@
   "assets/features/stats-progression.js": "724446225e80e67d",
   "assets/features/story-guidance.js": "b024896a39a08462",
   "assets/features/story-help.js": "f881d1eb1d55fb69",
-  "assets/features/story-quests.js": "ab01062392cfe53d",
+  "assets/features/story-quests.js": "b5252502469f55f4",
   "assets/features/tack-collection.js": "ad264b0e2fe3506e",
   "assets/features/tack-summon-ceremony.js": "f5d1c7b23ea59d2b",
   "assets/features/tack-summon-stall.js": "8ecbd02dc5691cd4",
