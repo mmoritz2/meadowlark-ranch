@@ -1,3 +1,4 @@
+import {jumpRate,jumpRateAt} from './jump-reach.mjs?v=1';
 import {OLD_HORSE as OLD} from './old-horse-kit.mjs?v=1';
 import {createNativeHorseFlight,AKHAL_FLIGHT} from './native-horse-flight.mjs?v=akhal-live-1';
 
@@ -256,7 +257,7 @@ export function tickNativeHorse(rig,speed,dt,turn=0){
   if(actual>.25||rig.nativeFlying||rig.nativeReverse)motion.cancelAction();
   else{motion.setTurn(0);motion.update(dt);const state=motion.state;rig.phase=state.phase01;rig.heroJumpAge=null;rig.heroJumpExtra=0;rig.heroRate=1;return state;}
  }
- if(motion.mode==='jump'){motion.set('jump',{speedMps:actual});motion.setTurn(turn);motion.update(dt,{rate:1});const state=motion.state;rig.phase=state.phase01;rig.heroJumpAge=state.gait==='jump'?state.jumpTimeS:null;rig.heroJumpExtra=state.bodyLiftM*cap.worldScale*(rig.nativeJumpHeightScale||1);rig.heroRate=1;if(state.gait!=='jump')rig.heroJumpGrace=.20;return state;}
+ if(motion.mode==='jump'){motion.set('jump',{speedMps:actual});motion.setTurn(turn);motion.update(dt,{rate:jumpRateAt(rig.profile.nativeJump,rig.nativeJumpTime||0,rig.nativeJumpRate||1)});const state=motion.state;rig.phase=state.phase01;rig.nativeJumpTime=state.jumpTimeS;rig.heroJumpAge=state.gait==='jump'?(rig.heroJumpAge||0)+dt:null;rig.heroJumpExtra=state.bodyLiftM*cap.worldScale*(rig.nativeJumpHeightScale||1);rig.heroRate=1;if(state.gait!=='jump')rig.heroJumpGrace=.20;return state;}
  // A slow rein turn must move the feet instead of rotating a standing statue.
  // Travel/score stay at their real measured speed; only the ordinary walk pose steps.
  const turningInPlace=cap.paced&&!rig.nativeFlying&&!rig.nativeReverse&&actual<.18&&Math.abs(turn)>.08;
@@ -310,8 +311,11 @@ export function sampleNativeJumpLift(record,time){
  for(let i=1;i<keys.length;i++){if(time<=keys[i][0]){const a=keys[i-1],b=keys[i],t=(time-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*t;}}
  return keys.at(-1)[1];
 }
-export function startNativeHorseJump(rig,{heightScale=1}={}){
+// `railsS`: seconds until he is over the fence in front of him (jump-reach.mjs); the highest moment comes then. The age of a jump is
+// time that has passed, not the place in the stored movement.
+export function startNativeHorseJump(rig,{heightScale=1,railsS=null}={}){
  const motion=rig?.heroMotion;if(!rig?.profile?.nativeJump||!motion||motion.mode==='jump'||motion.action||motion.blocksTravel)return false;
  rig.nativeJumpHeightScale=Number.isFinite(heightScale)?Math.max(.8,Math.min(1.5,heightScale)):1;
+ rig.nativeJumpRate=jumpRate(rig.profile.nativeJump,railsS);rig.nativeJumpTime=0;
  rig.heroJumpAge=0;rig.heroJumpExtra=0;motion.set('jump');return true;
 }

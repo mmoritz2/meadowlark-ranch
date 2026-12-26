@@ -872,6 +872,8 @@ import {createWorldFinish} from './assets/world-rendering.js?v=sun-and-air-4';
 import {createWorldShadows} from './assets/world-shadows.js?v=sun-parts-6';
 import {createWorldAmbient} from './assets/world-ambient.js?v=clock-ambient-1';
 import {createRainStreaks} from './assets/rain-streaks.js?v=soft-rain-1';
+import {secondsToRails} from './assets/jump-reach.mjs?v=1';
+import {createWayArrow} from './assets/way-arrow.mjs?v=1';
 import {createProgramWarmup} from './assets/program-warmup.mjs?v=timber-gates-1';
 import {createQuietStart} from './assets/quiet-start.mjs?v=dress-first-1';
 import {askEarly,fetchAhead,pageAsks} from './assets/early-files.mjs?v=soft-trees-1';
@@ -7800,6 +7802,8 @@ const jumps=[];
 /* The five practice fences live in the arena permanently. A course drops its own numbered
    fences in the same space, so during an event both sets were standing and you could not
    tell which one you were meant to take next. */
+// the fence he is about to take: the next one of the round, else one of the practice fences (assets/jump-reach.mjs)
+function railsAhead(){const c=G.course?.get?.();return secondsToRails(c?.jumps?c.jumps.slice(c.idx,c.idx+1):jumps.filter(j=>j.g?.visible!==false),player);}
 function setPracticeJumps(on){for(const j of jumps){if(j.g)j.g.visible=on;j.prevSide=0;}}
 function makeJump(x,z,rotY){
  const g=arrivalArt.buildPracticeJump();
@@ -9571,9 +9575,7 @@ function styleGates(c,t){
  }
 }
 let course=null;
-const arrow=new THREE.Mesh(new THREE.ConeGeometry(0.28,0.65,8),new THREE.MeshBasicMaterial({color:0xffd166}));
-arrow.rotation.x=Math.PI;
-arrow.visible=false;
+const arrow=createWayArrow({THREE,player,camera});
 scene.add(arrow);
 function eventPar(ev){return ev.par||(ev.n?ev.n*9:0)||40;}
 function startCourse(ev,di){
@@ -14356,7 +14358,7 @@ function tickWorld(stepSeconds){
    const rawPressed=!!(keys.Space||touch.jump)||!!RIDE.askJump&&!nativeCap.canFly,pressed=rawPressed&&!RIDE.noJump;
    if(nativeCap.canFly){nativeJumpInput.reset();if(pressed&&!RIG.heroJumpHeld)setFlying(true);}
    else if(nativeCap.canJump){
-    if(nativeJumpInput.update({pressed:rawPressed,blocked:RIDE.noJump,dt,mountKey:String(myHorses[rideIdx]?.id)+'|'+RIG.modelKey,canStart:RIG.heroMotion?.mode!=='jump'&&player.y<=.01})&&startGameHeroJump(RIG,{heightScale:Math.max(.8,Math.min(1.5,jpMul/.968))})){
+    if(nativeJumpInput.update({pressed:rawPressed,blocked:RIDE.noJump,dt,mountKey:String(myHorses[rideIdx]?.id)+'|'+RIG.modelKey,canStart:RIG.heroMotion?.mode!=='jump'&&player.y<=.01})&&startGameHeroJump(RIG,{heightScale:Math.max(.8,Math.min(1.5,jpMul/.968)),railsS:railsAhead()})){
      if(!pressed)rideFeedback.bufferedJump++;nativeJumpInput.consume();sJump();
     }
    }else{
