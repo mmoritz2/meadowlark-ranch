@@ -9,7 +9,48 @@ export function hairRoots(THREE,geometry){
  for(let i=0;i<n;){const v0=uv.getY(i);let row=i;while(row<n&&Math.abs(uv.getY(row)-v0)<1e-4)row++;const m=[0,0,0];for(let k=i;k<row;k++){m[0]+=p.getX(k);m[1]+=p.getY(k);m[2]+=p.getZ(k);}
   let end=row,last=v0;while(end<n&&uv.getY(end)>last-1e-4&&!(uv.getY(end)<=v0+1e-4)){last=uv.getY(end);end++;}
   for(let k=i;k<end;k++)for(let c=0;c<3;c++)out[k*3+c]=m[c]/(row-i);i=end;}
- geometry.setAttribute('akRoot',new THREE.BufferAttribute(out,3));const hang=geometry.attributes._hang;let poll=0;for(let i=0;i<n;i++)if(hang.getY(i)<.5)poll=Math.max(poll,out[i*3+2]);geometry.userData.akPoll=poll;
+ geometry.setAttribute('akRoot',new THREE.BufferAttribute(out,3));const hang=geometry.attributes._hang;let poll=0;for(let i=0;i<n;i++)if(hang.getY(i)<.5)poll=Math.max(poll,out[i*3+2]);geometry.userData.akPoll=poll;geometry.userData.akLines=hairLines(geometry);
+}
+/** Least squares y = a + b x + c x x. */
+function arch(list){
+ const m=[0,0,0,0,0],r=[0,0,0];for(const [x,y]of list){let q=1;for(let k=0;k<5;k++){m[k]+=q;if(k<3)r[k]+=q*y;q*=x;}}
+ const a=[[m[0],m[1],m[2],r[0]],[m[1],m[2],m[3],r[1]],[m[2],m[3],m[4],r[2]]];
+ for(let c=0;c<3;c++){let p=c;for(let k=c+1;k<3;k++)if(Math.abs(a[k][c])>Math.abs(a[p][c]))p=k;[a[c],a[p]]=[a[p],a[c]];if(Math.abs(a[c][c])<1e-9)return[0,0,0];for(let k=0;k<3;k++)if(k!==c){const f=a[k][c]/a[c][c];for(let q=c;q<4;q++)a[k][q]-=f*a[c][q];}}
+ return a.map((l,i)=>l[3]/l[i]);
+}
+/** The line of the crest (height over z, from the roots of the mane) and the middle of the tail (z over height), with the height of the dock. */
+function hairLines(geometry){
+ const p=geometry.attributes.position,h=geometry.attributes._hang,r=geometry.attributes.akRoot,crest=[],sum=new Map();let dock=0;
+ for(let i=0;i<p.count;i++){const part=h.getY(i);if(part<.5)crest.push([r.getZ(i),r.getY(i)]);else if(part>1.5&&part<2.5){dock=Math.max(dock,r.getY(i));const k=Math.round(p.getY(i)/.05),q=sum.get(k)||[0,0,0];q[0]+=p.getY(i);q[1]+=p.getZ(i);q[2]++;sum.set(k,q);}}
+ const reach=[],uv=geometry.attributes.uv;let tips=0,rise=0,end=0;for(let i=0;i<uv.count;i++)if(h.getY(i)<.5)end=Math.max(end,uv.getY(i));for(let i=0;i<p.count;i++)if(h.getY(i)<.5&&Math.abs(uv.getY(i)-end)<.03){tips++;rise+=p.getY(i)-r.getY(i);reach.push(Math.hypot(p.getX(i)-r.getX(i),p.getY(i)-r.getY(i),p.getZ(i)-r.getZ(i)));}reach.sort((a,b)=>a-b);
+ return{long:reach[Math.floor(reach.length*.7)]||.5,up:rise/Math.max(1,tips)>0,crest:arch(crest),tail:arch([...sum.values()].filter(q=>q[2]>12).map(q=>[q[0]/q[2],q[1]/q[2]])),dock};
+}
+/** A living neck is not the same left and right: under the mane this one is up to four centimetres thicker on the right. For every
+ * point of the mane: twice the middle of the neck at that place, so that a lock laid to the other side lies on the skin there, too.
+ * Worked out once, when somebody wears such a cut for the first time. */
+function findMiddle(THREE,mesh,skin){
+ const g=mesh.geometry.userData.hairLevels?.[0]||mesh.geometry;if(g.attributes.akMiddle||!skin)return;const cell=.025,at=skin.geometry.attributes.position,L=new Map(),key=(y,z)=>y*4096+z,a=g.attributes.position,h=g.attributes._hang;
+ for(let i=0;i<at.count;i++){const z=at.getZ(i),x=at.getX(i);if(z<.1||Math.abs(x)<.004)continue;const k=key(Math.round(at.getY(i)/cell),Math.round(z/cell)),q=L.get(k)||[0,0];if(x>0)q[0]=Math.max(q[0],x);else q[1]=Math.max(q[1],-x);L.set(k,q);}
+ const seen=new Map(),mid=(y,z)=>{const k=key(y,z);let v=seen.get(k);if(v!==undefined)return v;let sum=0,n=0;for(let r=2;r<=6&&!n;r+=2)for(let b=-r;b<=r;b++)for(let c=-r;c<=r;c++){const q=L.get(key(y+b,z+c));if(!q||!q[0]||!q[1])continue;const w=1/(1+b*b+c*c);sum+=(q[0]-q[1])*w;n+=w;}seen.set(k,v=n?sum/n:0);return v;};
+ const out=new Float32Array(a.count);for(let i=0;i<a.count;i++){if(h.getY(i)>=.5)continue;const y=a.getY(i)/cell,z=a.getZ(i)/cell,y0=Math.floor(y),z0=Math.floor(z),f=y-y0,q=z-z0;out[i]=(mid(y0,z0)*(1-q)+mid(y0,z0+1)*q)*(1-f)+(mid(y0+1,z0)*(1-q)+mid(y0+1,z0+1)*q)*f;}
+ const attribute=new THREE.BufferAttribute(out,1);for(const c of g.userData.hairLevels||[g])c.setAttribute('akMiddle',attribute);
+}
+/** Does this lock hang on the other side of the neck in the cut he wears? The same as SWAPPED in the shader. */
+export function swappedLock(mesh,i){const side=mesh.userData.akShape?.phBunch.w||0;if(!side||mesh.geometry.attributes._hang.getY(i)>=.5)return false;if(side<1.5)return true;const f=mesh.geometry.attributes.hairMass.getW(i)*43.7+7;return f-Math.floor(f)>.5;}
+/** The cut of one point, as in the shader; the small swing of waves is left out. `root` changes sides with it. */
+function shapePoint(mesh,i,out,root){
+ const U=mesh.userData.akShape,g=mesh.geometry.attributes,part=g._hang.getY(i),mane=part<.5;if(!mane&&(part<1.5||part>=2.5))return;
+ const ease=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);},far=out.distanceTo(root),hem=(mane?U.phHemM:U.phHemT).x;
+ if(mane&&U.phBunch.x>0){const c=mesh.geometry.userData.akPoll-(Math.floor((mesh.geometry.userData.akPoll-root.z)/U.phBunch.x)+.5)*U.phBunch.x,k=U.phBunch.y*ease(0,U.phBunch.z,far)*(1-.62*ease(U.phBunch.z,U.phBunch.z+.2,far)),l=U.phCrest;out.y+=(l.y+l.z*(c+root.z))*(c-root.z)*k;out.z+=(c-out.z)*k;}
+ if(swappedLock(mesh,i)){const m=g.akMiddle?g.akMiddle.getX(i):0;out.x=m-out.x;root.x=m-root.x;}
+ if(hem>0&&far>hem)out.sub(root).multiplyScalar(hem/far).add(root);
+}
+/** The cuts of mane and tail: see SHAPES. Only what differs from hair as it grew is written down. `to`: a mane shorter than so many metres grows until it can wear the cut. `bunch`, `pinch`: metres from band to band. */
+const CUT={wave:[0,0,0,0],hem:[0,0,0,0]};
+function layShape(u,mesh,shape){
+ const m=shape?.mane||null,t=shape?.tail||null,l=mesh.geometry.userData.akLines,all={phWaveM:m?.wave||CUT.wave,phWaveT:t?.wave||CUT.wave,phHemM:m?.hem||CUT.hem,phHemT:t?.hem||CUT.hem,phBunch:[...(m?.bunch||[0,0,0]),m?.side||0],phPinch:t?.pinch||[0,0,1,1],phAxisZ:[...l.tail,t?.calm??1],phCrest:[...l.crest,l.dock]};
+ for(const [k,v]of Object.entries(all))u[k].value.set(v[0]||0,v[1]||0,v[2]||0,v[3]||0);
+ mesh.userData.akShape=m||t?u.shapes:null;
 }
 /** Fewer locks farther away: the most needed ones come first in the file. All levels share what is noted about the hair:
  * a horse may get his other coat while he is far off. */
@@ -22,18 +63,20 @@ export function hairLevels(THREE,mesh){
  * `high`): beside the head and behind the cheek, never over the face; and how much less turns right behind the ears. */
 export const HANG={long:{bend:.28,over:.42,low:.05,high:.25,ears:.0,draw:0},short:{bend:.36,over:.5,low:0,high:0,ears:.3,draw:.75}};
 const hangOf=g=>HANG[g.userData.akShort?'short':'long'];
+/** How much of its own length this point has in the cut he wears; the same as phCutOf below. */
+function lockCut(mesh,i){const c=mesh.userData.akCut;if(!c)return 1;const g=mesh.geometry.attributes,part=g._hang.getY(i);if(part>=1.5)return part<2.5?c[1]:1;if(c[0]<=1)return c[0];const l=mesh.geometry.userData.akPoll,t=Math.min(1,Math.max(0,(g.akRoot.getZ(i)-l+.6)/.3));return 1+(c[0]-1)*(.3+.7*t*t*(3-2*t));}
 /** The same way of hanging as in the shader below, for one point: where the strap of the rein finds the mane. Mesh space. */
 export function hangingPoint(THREE,mesh,i,out,sway){
  const g=mesh.geometry.attributes,sk=mesh.skeleton,w=hangingPoint.w||(hangingPoint.w={m:new THREE.Matrix4(),s:new THREE.Matrix4(),b:new THREE.Vector4(),j:new THREE.Vector4(),o:new THREE.Vector3(),g:new THREE.Vector3(),a:new THREE.Vector3(),c:new THREE.Vector3()}),e=w.s.elements;
  e.fill(0);w.j.fromBufferAttribute(g.skinIndex,i);w.b.fromBufferAttribute(g.skinWeight,i);for(let k=0;k<4;k++){const f=w.b.getComponent(k);if(!f)continue;const n=w.j.getComponent(k);w.m.multiplyMatrices(sk.bones[n].matrixWorld,sk.boneInverses[n]);for(let q=0;q<16;q++)e[q]+=w.m.elements[q]*f;}
- w.s.premultiply(mesh.bindMatrixInverse).multiply(mesh.bindMatrix);out.fromBufferAttribute(g.position,i);w.a.fromBufferAttribute(g.akRoot,i);const cut=mesh.userData.akCut?.[g._hang.getY(i)>=1.5&&g._hang.getY(i)<2.5?1:0]??1;if(cut!==1&&(g._hang.getY(i)<.5||g._hang.getY(i)>=1.5&&g._hang.getY(i)<2.5))out.sub(w.a).multiplyScalar(cut).add(w.a);w.o.copy(out).sub(w.a);out.applyMatrix4(w.s);if(g._hang.getY(i)>=.5)return out;
- const H=hangOf(mesh.geometry),raw=g._hang.getX(i)/255,turn=v=>{const x=v.x,y=v.y,z=v.z;return v.set(e[0]*x+e[4]*y+e[8]*z,e[1]*x+e[5]*y+e[9]*z,e[2]*x+e[6]*y+e[10]*z);},ease=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
+ w.s.premultiply(mesh.bindMatrixInverse).multiply(mesh.bindMatrix);out.fromBufferAttribute(g.position,i);w.a.fromBufferAttribute(g.akRoot,i);const cut=lockCut(mesh,i);if(cut!==1&&(g._hang.getY(i)<.5||g._hang.getY(i)>=1.5&&g._hang.getY(i)<2.5)){out.sub(w.a).multiplyScalar(cut);if(cut>1&&g._hang.getY(i)<.5)out.z*=(1+(cut-1)*.25)/cut;out.add(w.a);}if(mesh.userData.akShape)shapePoint(mesh,i,out,w.a);w.o.copy(out).sub(w.a);out.applyMatrix4(w.s);if(g._hang.getY(i)>=.5)return out;
+ const H=mesh.userData.akHang||hangOf(mesh.geometry),raw=g._hang.getX(i)/255,turn=v=>{const x=v.x,y=v.y,z=v.z;return v.set(e[0]*x+e[4]*y+e[8]*z,e[1]*x+e[5]*y+e[9]*z,e[2]*x+e[6]*y+e[10]*z);},ease=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
  turn(w.o);turn(w.g.set(0,-1,0)).normalize();const poll=mesh.geometry.userData.akPoll,z=g.akRoot.getZ(i),all=Math.acos(Math.min(1,Math.max(-.85,-w.g.y))),t=1-Math.cos(all),up=ease(poll-.62,poll-.04,z);
  // turned about the root by more and more of the angle
  const crown=ease(poll-.16,poll-.05,z);const angle=all*ease(0,H.bend,Math.sqrt(raw/3))*(1-H.ears*crown*(1-ease(.15,.7,raw))),c=Math.cos(angle),q=Math.sin(angle);w.a.crossVectors(w.g,w.c.set(0,-1,0)).normalize();const dot=w.a.dot(w.o)*(1-c),n=w.c.crossVectors(w.a,w.o).multiplyScalar(q).addScaledVector(w.o,c).addScaledVector(w.a,dot).multiplyScalar(1-H.draw*crown*ease(.12,.62,t));
  n.x*=1+.55*t;n.x+=Math.sign(w.o.x)*(.022+.048*ease(0,.45,raw))*Math.min(t,1);
  const back=ease(.12,.62,t)*ease(0,H.over,raw*Math.min(cut,1))*(H.low+(H.high-H.low)*up)*(1+.13*Math.sin(z*47));n.x+=w.g.x*back;n.z+=w.g.z*back;n.y*=1-.10*ease(.12,.62,t)*up;
- out.add(n.sub(w.o));if(sway){const z2=ease(.56,.84,z),f=raw*raw*cut*.80*(.35+.65*z2),s=out.x<0?-1:1;out.x+=f*(sway.x*.35+s*(Math.abs(sway.z)*.34+Math.abs(sway.y)*.18));out.y+=f*sway.y;out.z+=f*sway.z;}return out;
+ out.add(n.sub(w.o));if(sway){const z2=ease(.56,.84,z),f=raw*raw*Math.min(cut,1.5)*.80*(.35+.65*z2),s=out.x<0?-1:1;out.x+=f*(sway.x*.35+s*(Math.abs(sway.z)*.34+Math.abs(sway.y)*.18));out.y+=f*sway.y;out.z+=f*sway.z;}return out;
 }
 /** High over a fence her hands lie on the neck, and the mane that falls there goes under them: how far out (`x`) a hair lies that
  * hangs `r` metres from a hand, when hair under the hand lies at `flat`. The shader below does the same. */
@@ -43,7 +86,7 @@ const SWAY=`
   float phH=_hang.x/255.0,phR=_hang.y,phMade=phCutOf(_hang.y),phMine=.82+.36*(hairMass.w*.5+.5);
   if(phR<.5){
    // Down as it was for the standing horse, where the neck has taken it, and by and by back to where down is.
-   vec3 akG=normalize((skinMatrix*vec4(0.0,-1.0,0.0,0.0)).xyz),akO=(skinMatrix*vec4((position-akRoot)*phMade,0.0)).xyz;float akAll=acos(clamp(-akG.y,-.85,1.0));
+   vec3 akG=normalize((skinMatrix*vec4(0.0,-1.0,0.0,0.0)).xyz),akO=(skinMatrix*vec4(phO,0.0)).xyz;float akAll=acos(clamp(-akG.y,-.85,1.0));
    if(akAll>.02){
     float akT=1.0-cos(akAll),akLow=smoothstep(.12,.62,akT),akCrown=smoothstep(phPoll-.16,phPoll-.05,akRoot.z),akUp=smoothstep(phPoll-.62,phPoll-.04,akRoot.z);
     float akR=akAll*smoothstep(0.0,phHang.x,sqrt(phH/3.0))*(1.0-phEars.x*akCrown*(1.0-smoothstep(.15,.7,phH))),akC=cos(akR);vec3 akA=normalize(cross(akG,vec3(0.0,-1.0,0.0))+vec3(1.0e-6,0.0,0.0));
@@ -55,7 +98,7 @@ const SWAY=`
    }
   }
   // Long hair lags behind the horse and streams back when he runs; what lies on the neck slides along it, never into it.
-  phH*=phH*(phR>2.5?.30:phR>1.5?.75:1.0)*phMine*phLong*phMade;
+  phH*=phH*(phR>2.5?.30:phR>1.5?.75*phAxisZ.w:1.0)*phMine*phLong*min(phMade,1.5);
   vec3 phD=phSway*phH;if(phR>.5&&phR<1.5)phD=vec3(phD.x*.6,min(phD.y,0.0)*.3,phD.z*.12);   // the forelock stays on the forehead
  if(phR<.5)phD*=.80*mix(.35,1.0,smoothstep(.56,.84,akRoot.z));   // near the withers, where her hands are, the mane lies quieter
  float phOut=transformed.x<0.0?-1.0:1.0;if(phR<.5)phD.x=phD.x*.35+phOut*(abs(phD.z)*.34+abs(phD.y)*.18);
@@ -63,24 +106,66 @@ const SWAY=`
   transformed+=phD;
   if(phR<.5)for(int i=0;i<2;i++){vec4 akH=phHands[i];float akS=akH.x<0.0?-1.0:1.0,akX=transformed.x*akS,akI=akH.x*akS;if(akX>akI)transformed.x=akS*mix(akX,akI,akH.w*(1.0-smoothstep(.05,.15,distance(transformed.yz,akH.yz))));}
  }`;
-const PARS='varying float phPart;uniform float phEven;attribute vec2 _hang;attribute vec3 akRoot;uniform vec3 phSway;uniform float phTime,phWind,phLong,phPoll;uniform vec4 phHands[2],phHang;uniform vec2 phEars;uniform vec3 phCut;\nfloat phCutOf(float r){return r>2.5?1.0-smoothstep(phCut.z-.012,phCut.z+.012,akRoot.y):r>1.5?phCut.y:r>.5?(phCut.x<.01?1.0:mix(1.0,phCut.x,.55)):phCut.x;}\n';
+/* Cuts and curls: numbers of the one shader all horses share, so a new cut needs no new shader and no new model.
+ * `phWaveM`, `phWaveT` (mane, tail): how far a lock swings (metres), 2 pi / length of a wave, how much of a corkscrew it is, how strongly
+ * the single hairs are crimped. `phHemM`, `phHemT`: cut off at so many metres from the root, by a pattern (0 straight, 1 scallops,
+ * 2 points, 3 longer to the withers), its size in metres, its depth. `phBunch`: the mane drawn together every x metres, how
+ * tightly, how far below the root; w: 1 on the other side of the neck, 2 parted down the middle. `phPinch`: the tail tied every x metres from y below
+ * the dock on, down to the share z; w: how full it is between. `phAxisZ`: middle of the tail (z = a + b y + c y*y) and how freely it swings. */
+const SHAPES='uniform vec4 phWaveM,phWaveT,phHemM,phHemT,phBunch,phPinch,phAxisZ;uniform vec4 phCrest;varying vec4 phLie;\n';
+const SWAPPED='(_hang.y<.5&&(phBunch.w>1.5?fract(hairMass.w*43.7+7.0)>.5:phBunch.w>.5))';
+const PARS=SHAPES+'varying float phPart;uniform float phEven;attribute vec2 _hang;attribute vec3 akRoot;attribute float akMiddle;uniform vec3 phSway;uniform float phTime,phWind,phLong,phPoll;uniform vec4 phHands[2],phHang;uniform vec2 phEars;uniform vec3 phCut;\nfloat phCutOf(float r){return r>2.5?1.0-smoothstep(phCut.z-.012,phCut.z+.012,akRoot.y):r>1.5?phCut.y:r>.5?(phCut.x<.01?1.0:mix(1.0,min(phCut.x,1.35),.55)):phCut.x>1.0?1.0+(phCut.x-1.0)*mix(.30,1.0,smoothstep(phPoll-.60,phPoll-.30,akRoot.z)):phCut.x;}\n';
 /** A lock that is cut shorter, or grown longer, ends sooner or later on its own line; the tail never drags over the ground. */
-const LENGTH='#include <begin_vertex>\n transformed=akRoot+(position-akRoot)*phCutOf(_hang.y);if(_hang.y>1.5&&_hang.y<2.5&&phCut.y>1.0&&transformed.y<.30)transformed.y=.05+.25*exp((transformed.y-.30)/.25);\n if(_hang.y<.5&&phCut.x<.62&&phCut.x>.01){float phB=(1.0-smoothstep(.36,.62,phCut.x));transformed.x=mix(transformed.x,akRoot.x+(transformed.x-akRoot.x)*.35,phB);transformed.y+=phB*.105*smoothstep(0.0,1.0,sqrt(_hang.x/255.0));}   // a mane cut that short stands up';
+const LENGTH=`#include <begin_vertex>
+ {float phK0=phCutOf(_hang.y);transformed=akRoot+(position-akRoot)*phK0;if(_hang.y<.5&&phK0>1.0)transformed.z=akRoot.z+(position.z-akRoot.z)*(1.0+(phK0-1.0)*.25);}if(_hang.y>1.5&&_hang.y<2.5&&phCut.y>1.0&&transformed.y<.30)transformed.y=.05+.25*exp((transformed.y-.30)/.25);
+ if(_hang.y<.5&&phCut.x<.62&&phCut.x>.01){float phB=(1.0-smoothstep(.36,.62,phCut.x));transformed.x=mix(transformed.x,akRoot.x+(transformed.x-akRoot.x)*.35,phB);transformed.y+=phB*.105*smoothstep(0.0,1.0,sqrt(_hang.x/255.0));}   // a mane cut that short stands up
+ vec3 phRt=akRoot;phLie=vec4(0.0);
+ if(_hang.y<.5||_hang.y>1.5&&_hang.y<2.5){
+  bool phIsM=_hang.y<.5;vec3 phQ=transformed-phRt;float phL=length(phQ);
+  if(phIsM&&phBunch.x>0.0){   // drawn together under a band, and loose again below it
+   float phC=phPoll-(floor((phPoll-akRoot.z)/phBunch.x)+.5)*phBunch.x,phG=phBunch.y*smoothstep(0.0,phBunch.z,phL)*(1.0-.62*smoothstep(phBunch.z,phBunch.z+.20,phL));
+   float phY=(phCrest.y+phCrest.z*(phC+akRoot.z))*(phC-akRoot.z);transformed.z=mix(transformed.z,phC,phG);transformed.y+=phY*phG;
+  }
+  if(!phIsM&&phPinch.x>0.0){   // tied again and again, full in between
+   float phD0=phCrest.w-transformed.y-phPinch.y,phU=phD0/phPinch.x,phK=phD0<0.0?mix(1.0,phPinch.z,smoothstep(-.10,0.0,phD0)):mix(phPinch.z,phPinch.w,pow(max(sin(3.14159*fract(phU)),0.0),.62));
+   float phZ=phAxisZ.x+transformed.y*(phAxisZ.y+transformed.y*phAxisZ.z);transformed.x*=phK;transformed.z=phZ+(transformed.z-phZ)*phK;
+  }
+  vec4 phW=phIsM?phWaveM:phWaveT;
+  if(phW.x>0.0){
+   float phA=phW.x*smoothstep(.03,.20,phL),phP=phL*phW.y+(phIsM?akRoot.z*7.0:akRoot.y*5.0+floor(hairMass.w*2.0)*1.6)+hairMass.w*(1.0-.4*phW.z)*1.5,phS=sin(phP),phCo=cos(phP),phO1=phIsM?(phQ.x<0.0?-1.0:1.0):sign(hairMass.x+1.0e-5);
+   transformed.z+=phA*phS;transformed.x+=phO1*phA*phW.z*(1.0+phCo);transformed.y+=phA*.55*phW.z*phS;phLie.z=phCo*min(phA*phW.y,1.4);
+  }
+  if(SWAPPED_HERE){transformed.x=akMiddle-transformed.x;phRt.x=akMiddle-phRt.x;}
+  phLie.x=phL;phLie.y=position.z;phLie.w=1.0;
+#ifdef PH_SHADOW
+  {float phH1=phIsM?phHemM.x:phHemT.x;if(phH1>0.0&&phL>phH1)transformed=phRt+(transformed-phRt)*(phH1/phL);}
+#endif
+ }
+ vec3 phO=transformed-phRt;`.replace('SWAPPED_HERE',SWAPPED);
 /** The shadow of the hair falls from where the hair hangs, not from where it lay on the standing horse; it is made by the first locks alone. */
 function shade(THREE,mesh,uniforms){
  const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),fewer=mesh.geometry.userData.hairLevels?.at(-1).drawRange.count;m.name='ProudHair shadow';
- m.onBeforeCompile=shader=>{Object.assign(shader.uniforms,uniforms);shader.vertexShader='attribute vec4 hairMass;'+PARS+shader.vertexShader.replace('#include <begin_vertex>',LENGTH).replace('#include <skinning_vertex>',`#include <skinning_vertex>
- mat4 skinMatrix=bindMatrixInverse*(skinWeight.x*boneMatX+skinWeight.y*boneMatY+skinWeight.z*boneMatZ+skinWeight.w*boneMatW)*bindMatrix;`+SWAY);};m.customProgramCacheKey=()=>'akhal-hair-shadow-8';
+ m.onBeforeCompile=shader=>{Object.assign(shader.uniforms,uniforms);shader.vertexShader='#define PH_SHADOW\nattribute vec4 hairMass;'+PARS+shader.vertexShader.replace('#include <begin_vertex>',LENGTH).replace('#include <skinning_vertex>',`#include <skinning_vertex>
+ mat4 skinMatrix=bindMatrixInverse*(skinWeight.x*boneMatX+skinWeight.y*boneMatY+skinWeight.z*boneMatZ+skinWeight.w*boneMatW)*bindMatrix;`+SWAY);};m.customProgramCacheKey=()=>'akhal-hair-shadow-9';
  mesh.customDepthMaterial?.dispose();mesh.customDepthMaterial=m;let count=0;
  if(fewer){mesh.onBeforeShadow=(r,o,c,s,geometry)=>{count=geometry.drawRange.count;geometry.drawRange.count=Math.min(count,fewer);};mesh.onAfterShadow=(r,o,c,s,geometry)=>{geometry.drawRange.count=count;};}
 }
 function swing(THREE,inst,mesh,material,{sun=0,long=1,even=1,tail=[1,1,1],feather=[1,1,1],leg=null,glow=0}){
- const H=hangOf(mesh.geometry),u={phSway:{value:new THREE.Vector3()},phTime:{value:0},phWind:{value:0},phLong:{value:long},phSun:{value:sun},phEven:{value:even},phTail:{value:new THREE.Vector3(...tail)},phFeather:{value:new THREE.Vector3(...feather)},phGlow:{value:glow},phLeg:{value:new THREE.Vector4(...leg||[0,0,0],leg?1:0)},phPoll:{value:mesh.geometry.userData.akPoll},phHang:{value:new THREE.Vector4(H.bend,H.over,H.low,H.high)},phEars:{value:new THREE.Vector2(H.ears,H.draw)},phHands:{value:[new THREE.Vector4(),new THREE.Vector4()]},phCut:{value:new THREE.Vector3(1,1,9)},phFx:{value:new THREE.Vector4()},phFxA:{value:new THREE.Color()},phFxB:{value:new THREE.Color()}},previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+ const H=hangOf(mesh.geometry),u={phSway:{value:new THREE.Vector3()},phTime:{value:0},phWind:{value:0},phLong:{value:long},phSun:{value:sun},phEven:{value:even},phTail:{value:new THREE.Vector3(...tail)},phFeather:{value:new THREE.Vector3(...feather)},phGlow:{value:glow},phLeg:{value:new THREE.Vector4(...leg||[0,0,0],leg?1:0)},phPoll:{value:mesh.geometry.userData.akPoll},phHang:{value:new THREE.Vector4(H.bend,H.over,H.low,H.high)},phEars:{value:new THREE.Vector2(H.ears,H.draw)},phHands:{value:[new THREE.Vector4(),new THREE.Vector4()]},phCut:{value:new THREE.Vector3(1,1,9)},phFx:{value:new THREE.Vector4()},phFxA:{value:new THREE.Color()},phFxB:{value:new THREE.Color()}},shapes={},previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.onBeforeCompile=function(shader,...rest){previous?.call(this,shader,...rest);Object.assign(shader.uniforms,u);shader.vertexShader=PARS+shader.vertexShader.replace('#include <begin_vertex>',LENGTH).replace('#include <skinning_vertex>','#include <skinning_vertex>'+SWAY);
   // Pale hair takes the colour of the sun as the coat does: warm in the evening.
-  shader.vertexShader=shader.vertexShader.replace('hhMass=hairMass;','hhMass=hairMass;hhMass.w*=phEven;phPart=_hang.y;');
+  shader.vertexShader=shader.vertexShader.replace('hhMass=hairMass;','hhMass=hairMass;hhMass.w*=phEven;phPart=_hang.y;').replace('objectNormal=hairMass.xyz;','objectNormal=hairMass.xyz;if('+SWAPPED+')objectNormal.x=-objectNormal.x;');
   // The tail and the hair over the hooves may have a colour of their own; magic hair glows a little towards its points.
-  shader.fragmentShader='varying float phPart;uniform vec3 phTail,phFeather,phFxA,phFxB;uniform vec4 phLeg,phFx;uniform float phGlow,phTime;vec3 phLit=vec3(0.0);\nvec3 phHue(float h){return clamp(abs(fract(vec3(h)+vec3(0.0,2.0/3.0,1.0/3.0))*6.0-3.0)-1.0,0.0,1.0);}\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  shader.fragmentShader=SHAPES+'varying float phPart;uniform vec3 phTail,phFeather,phFxA,phFxB;uniform vec4 phLeg,phFx;uniform float phGlow,phTime,phPoll;vec3 phLit=vec3(0.0);\nvec3 phHue(float h){return clamp(abs(fract(vec3(h)+vec3(0.0,2.0/3.0,1.0/3.0))*6.0-3.0)-1.0,0.0,1.0);}\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+ vec4 phW=phPart>1.5?phWaveT:phWaveM,phH=phPart>1.5?phHemT:phHemM;float phCr=0.0;
+#ifdef USE_MAP
+ {
+  // Crimped hair: the single hairs bend inside their lock; near its edges they stay, so no lock borrows hair from its neighbour in the picture.
+  vec2 phUv=vMapUv;if(phLie.w>.5&&phW.w>0.0){float phSt=fract(phUv.x*8.0),phP=phLie.x*140.0+hhMass.w*9.0;phCr=cos(phP)*smoothstep(.0,.12,phLie.x);phUv.x+=phW.w*.125*sin(phP)*smoothstep(0.0,.3,phSt)*smoothstep(1.0,.7,phSt)*smoothstep(.0,.12,phLie.x);}
+  vec4 sampledDiffuseColor=texture2D(map,phUv,phW.w>0.0?-.6:0.0);diffuseColor*=sampledDiffuseColor;
+  diffuseColor.rgb*=1.0+.20*phLie.z+.15*phCr*min(phW.w*4.0,1.0);
+ }
+#endif
  diffuseColor.rgb*=phPart>2.5?phFeather:phPart>1.5?phTail:vec3(1.0);
  if(phPart>2.5)diffuseColor.rgb=mix(diffuseColor.rgb,phLeg.rgb*texture2D(map,vMapUv).g*2.5,phLeg.a*(1.0-smoothstep(.10,.72,hhLay.x)));   // on the leg it still has the colour of the leg
 // Magic manes from the shop: the colour runs along every lock, the hairs keep their own light and dark.
@@ -91,12 +176,19 @@ function swing(THREE,inst,mesh,material,{sun=0,long=1,even=1,tail=[1,1,1],feathe
   else phC+=.6*pow(max(0.0,sin(phT*60.0+phTime*2.3+hhMass.w*31.0)*sin(phT*37.0-phTime*1.1+hhMass.w*53.0)),12.0)*phS;
   diffuseColor.rgb=mix(diffuseColor.rgb,phC*phS*.50,.90);phLit=phC*phS*phG*(.05+.20*phT*phT);
  }`)
+      .replace('#include <alphatest_fragment>',`if(phLie.w>.5&&phH.x>0.0){   // cut with scissors, a hair more here and there
+  float phE=phH.x;if(phH.y>2.5)phE*=mix(1.35,.72,smoothstep(phPoll-.62,phPoll-.02,phLie.y));else if(phH.y>1.5)phE-=phH.w*abs(fract(phLie.y/phH.z)*2.0-1.0);else if(phH.y>.5)phE-=phH.w*(1.0-abs(sin(3.14159*phLie.y/phH.z)));
+  phE+=(texture2D(map,vMapUv*vec2(3.0,.7)).g-.35)*.020+hhMass.w*.006;diffuseColor.a*=clamp((phE-phLie.x)/.005,0.0,1.0);
+ }
+#include <alphatest_fragment>`)
+   .replace('tbn=mat3(normalize(cross(hhDown,normal)),hhDown,normal);','normal=normalize(normal-hhDown*(.42*phLie.z+.30*phCr*min(phW.w*4.0,1.0)));tbn=mat3(normalize(cross(hhDown,normal)),hhDown,normal);')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*phGlow*(.12+.88*hhLay.x*hhLay.x)+phLit;');
   if(sun)shader.fragmentShader='uniform float phSun;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`#if NUM_DIR_LIGHTS>0
  {vec3 phC=directionalLights[0].color;phC/=max(max(phC.r,max(phC.g,phC.b)),1.0e-4);float phLow=1.0-phC.b;outgoingLight*=mix(vec3(1.0),phC/max(dot(phC,vec3(.2126,.7152,.0722)),.05),phSun)*(1.0+.20*phLow);}
  #endif
 #include <opaque_fragment>`);};
- material.customProgramCacheKey=()=>key+'|akhal-hair-10'+(sun?'-sun':'');
+ material.customProgramCacheKey=()=>key+'|akhal-hair-11'+(sun?'-sun':'');
+ for(const k of ['phWaveM','phWaveT','phHemM','phHemT','phBunch','phPinch','phAxisZ','phCrest']){u[k]={value:new THREE.Vector4()};shapes[k]=u[k].value;}Object.defineProperty(u,'shapes',{value:shapes});
  const bone=inst.boneMap['DEF-neck_03'],p=new THREE.Vector3(),o=new THREE.Vector3(),turn=new THREE.Quaternion(),place=new THREE.Vector3(),size=new THREE.Vector3(),last=new THREE.Vector3(),root=new THREE.Vector3(),v=new THREE.Vector3(),speed=new THREE.Vector3(),s=new THREE.Vector3(),ds=new THREE.Vector3(),pull=new THREE.Vector3(),p2=new THREE.Vector3();let then=0,held=0,leap=0;
  const levels=mesh.geometry.userData.hairLevels;
  mesh.onBeforeRender=()=>{
@@ -115,14 +207,15 @@ function swing(THREE,inst,mesh,material,{sun=0,long=1,even=1,tail=[1,1,1],feathe
  };
  shade(THREE,mesh,u);
  // One and the same object as long as he lives: every copy of the horse holds on to it, and what he has on stays on when his coat changes.
- const P=inst.proudHair||(inst.proudHair={worn:{mane:1,tail:1,fx:null,mask:3},up:{mane:0,tail:0,legs:[]},
-  /** `mane`, `tail`: length as a share of his own; `fx`: {a,b,glow,mode} or null; `mask`: 1 mane, 2 tail, 3 both. */
+ const P=inst.proudHair||(inst.proudHair={worn:{mane:1,tail:1,fx:null,mask:3,shape:null},up:{mane:0,tail:0,legs:[]},
+  /** `mane`, `tail`: length as a share of his own; `shape`: {mane,tail}, a cut each (see SHAPES) or null; `fx`: {a,b,glow,mode} or null; `mask`: 1 mane, 2 tail, 3 both. */
   wear(w){Object.assign(P.worn,w);P.lay();},
   /** Hair that is plaited up no longer hangs loose. */
   tuck(part,on){P.up[part]=Math.max(0,P.up[part]+(on?1:-1));P.lay();},
   /** Leg wraps lie over the long hair of the leg: what grows above `height` (metres over the ground, in the hair's own measure) is under them. */
   under(height){P.up.legs.push(height);P.lay();return()=>{P.up.legs.splice(P.up.legs.indexOf(height),1);P.lay();};},
-  lay(){const w=P.worn,f=w.fx,c=P.uniforms.phCut.value.set(P.up.mane?0:w.mane,P.up.tail?.14:w.tail,Math.min(9,...P.up.legs));P.mesh.userData.akCut=c.x===1&&c.y===1?null:[c.x,c.y];P.uniforms.phFx.value.set(f?1:0,f?f.mode:0,w.mask,f?f.glow:0);if(f){P.uniforms.phFxA.value.set(f.a);P.uniforms.phFxB.value.set(f.b);}}});
+  lay(){const w=P.worn,f=w.fx,own=P.mesh.geometry.userData.akLines.long,to=w.shape?.mane?.to||0,most=P.mesh.geometry.userData.akLines.up?1.35:3.2,c=P.uniforms.phCut.value.set(P.up.mane?0:Math.min(most,Math.max(w.mane,to?Math.min(to/own,most):0)),P.up.tail?.14:w.tail,Math.min(9,...P.up.legs));P.mesh.userData.akCut=c.x===1&&c.y===1?null:[c.x,c.y];{const G=P.mesh.geometry,h=P.mesh.userData.akHang=G.userData.akShort&&own*c.x>.30?HANG.long:hangOf(G);P.uniforms.phHang.value.set(h.bend,h.over,h.low,h.high);P.uniforms.phEars.value.set(h.ears,h.draw);}   // a short mane that has grown long also falls like a long one when he grazes
+  if(w.shape?.mane?.side)findMiddle(THREE,P.mesh,inst.skin);layShape(P.uniforms,P.mesh,P.up.mane||P.up.tail?{mane:P.up.mane?null:w.shape?.mane,tail:P.up.tail?null:w.shape?.tail}:w.shape);P.uniforms.phFx.value.set(f?1:0,f?f.mode:0,w.mask,f?f.glow:0);if(f){P.uniforms.phFxA.value.set(f.a);P.uniforms.phFxB.value.set(f.b);}}});
  Object.assign(P,{mesh,uniforms:u,levels,hand(side,world){held=performance.now()/1000;const q=mesh.worldToLocal(p2.copy(world));u.phHands.value[side==='left'?0:1].set(q.x,q.y,q.z,1);}});P.lay();
 }
 

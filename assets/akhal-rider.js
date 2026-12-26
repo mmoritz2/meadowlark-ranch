@@ -1,7 +1,7 @@
 /* What the rider holds on to when the horse is the Akhal-Teke body: seat, stirrup treads, bit, and the reins from the
  * bit along the neck to her fists. The same names as native-rider.js, for a horse without hidden source tack. */
 import {ribbon} from './native-rider.js?v=mount-frame-reins-20261008';
-import {hangingPoint,underHand} from './akhal-hair.js?v=akhal-hair-3';
+import {hangingPoint,underHand,swappedLock} from './akhal-hair.js?v=akhal-hair-3';
 
 /** Saddled, bareback or wild, and where she sits without a saddle. */
 export function createAkhalTackModes({THREE,rig,mount=rig.scene.parent,collectionOwned=false}={}){
@@ -41,9 +41,10 @@ function createReins({THREE,scene,rig,mount,rider,contact}){
   const sign=side==='left'?-1:1,bit=mount.worldToLocal(contact(side)),cells=new Map();
   for(let i=0;i<local.length;i++){const q=local[i],x=q.x*sign;if(x<.045||q.y<bit.y-.62||q.z>bit.z-.06||q.z<seat.z+.17)continue;const cell=Math.round(q.y/.045)+','+Math.round(q.z/.045),old=cells.get(cell);if(old===undefined||x>local[old].x*sign)cells.set(cell,i);}
   // Over a long mane the strap lies on the hair: the same grid once more, from the locks that hang farthest out.
-  const ids=[...cells.values()].map(i=>[skin,i]);if(hair){const heap=new Map();for(let i=0;i<hair.at.length;i++){const q=hair.at[i],x=q.x*sign;if(x<.03||q.y<bit.y-.62||q.z>bit.z-.06||q.z<seat.z+.10)continue;const cell=Math.round(q.y/.045)+','+Math.round(q.z/.045);if(!heap.has(cell))heap.set(cell,[]);heap.get(cell).push([x,i]);}for(const list of heap.values())if(list.length>7)ids.push([hair.mesh,list.sort((a,b)=>a[0]-b[0])[Math.floor(list.length*.95)][1]]);}
+  const own=[...cells.values()].map(i=>[skin,i]),pick=()=>{const ids=own.slice();if(hair){const heap=new Map();for(let i=0;i<hair.at.length;i++){const q=hair.at[i],x=q.x*(swappedLock(hair.mesh,i)?-sign:sign);if(x<.03||q.y<bit.y-.62||q.z>bit.z-.06||q.z<seat.z+.10)continue;const cell=Math.round(q.y/.045)+','+Math.round(q.z/.045);if(!heap.has(cell))heap.set(cell,[]);heap.get(cell).push([x,i]);}for(const list of heap.values())if(list.length>7)ids.push([hair.mesh,list.sort((a,b)=>a[0]-b[0])[Math.floor(list.length*.95)][1]]);}return ids;};
+  const ids=pick();
   const skinAt=ids.map(()=>new THREE.Vector3());
-  sides[side]={sign,ids,skinAt,main:ribbon(THREE,group,strap,side+' bit-to-fist rein',.019),loose:ribbon(THREE,group,leather,side+' loose rein end',.019,20,.16),bit:null,hand:null};
+  sides[side]={sign,ids,skinAt,pick,parting:hair?.mesh.userData.akShape?.phBunch.w||0,main:ribbon(THREE,group,strap,side+' bit-to-fist rein',.019),loose:ribbon(THREE,group,leather,side+' loose rein end',.019,20,.16),bit:null,hand:null};
  }
  const frame=new THREE.Quaternion(),offset=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(frame);
  function update(){
@@ -54,6 +55,7 @@ function createReins({THREE,scene,rig,mount,rider,contact}){
    // A mane that streams back in the wind and in the jump takes the strap along on its outside.
    // Under her hand it lies flat on the neck; the points of the skin come first in the list.
    let flat=to.x*sign-.012;
+   const parting=hair?.mesh.userData.akShape?.phBunch.w||0;if(parting!==r.parting){r.parting=parting;r.ids=r.pick();r.skinAt=r.ids.map(()=>new THREE.Vector3());}   // the mane has been laid to the other side
    r.ids.forEach(([mesh,i],k)=>{const hair=mesh!==skin;if(hair)hangingPoint(THREE,mesh,i,p,sway);else mesh.getVertexPosition(i,p);const at=r.skinAt[k].copy(mount.worldToLocal(p.applyMatrix4(mesh.matrixWorld))),near=Math.hypot(at.y-to.y,at.z-to.z);if(hair)at.x=sign*(underHand(at.x*sign,flat,near)+.010);else if(near<.06)flat=Math.max(flat,at.x*sign+.008);});
    rig.proudHair?.hand(side,mount.localToWorld(p.set(sign*flat,to.y,to.z)));
    const long=from.distanceTo(to);
