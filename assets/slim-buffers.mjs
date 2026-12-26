@@ -36,13 +36,15 @@ export function slimKind(attribute,name,corners=false){
  if(/^uv\d?$/.test(name))return n===2&&all(a,0,1)?SLIM.places:null;
  return name==='skinWeight'&&n===4&&all(a,0,1)?SLIM.pulls:null;
 }
+/** The address says ?whole: nothing is shortened, to compare. */
+export const WHOLE=typeof location!=='undefined'&&/[?&]whole\b/.test(location.search);
 export function createSlimBuffers({renderer,kind=slimKind}){
- const state={made:0,savedMB:0};let room=new ArrayBuffer(1<<20);
+ const state={made:0,savedMB:0,hold:WHOLE};let room=new ArrayBuffer(1<<20);
  // The short numbers are only on their way: they are written into one and the same place each time.
  const write=(k,array)=>{const n=k.length(array.length),bytes=n*k.Kind.BYTES_PER_ELEMENT;if(room.byteLength<bytes)room=new ArrayBuffer(bytes);const to=new k.Kind(room,0,n);k.into(array,to);return to;};
  const own={state,write,kind,
   /** Asked by the renderer for every new buffer. */
-  choose(attribute,name,corners){const k=kind(attribute,name,corners);if(!k)return null;state.made++;state.savedMB+=(attribute.array.byteLength-k.length(attribute.array.length)*k.Kind.BYTES_PER_ELEMENT)/1048576;return k;},
+  choose(attribute,name,corners){const k=state.hold?null:kind(attribute,name,corners);if(!k)return null;state.made++;state.savedMB+=(attribute.array.byteLength-k.length(attribute.array.length)*k.Kind.BYTES_PER_ELEMENT)/1048576;return k;},
   /** The largest room is given back (after the ranch has opened). */
   done(){room=new ArrayBuffer(1<<16);}};
  renderer.info.slim=own;return own;

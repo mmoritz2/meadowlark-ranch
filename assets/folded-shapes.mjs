@@ -4,7 +4,7 @@
 // of 12, a direction in 4 instead of 12, a place on a picture in 4 instead of 8, corners in 2 instead of 4. Whoever asks for
 // `attribute.array` gets them unfolded, or the old ones if somebody still holds those. Nothing in the game has to know about it.
 // What lies on the graphics card is not touched here: array-rest.mjs looks after that.
-import {SLIM,slimKind} from './slim-buffers.mjs?v=phone-peak-1';
+import {slimKind,WHOLE} from './slim-buffers.mjs?v=phone-peak-1';
 export const FOLDING=Object.freeze({smallest:1536,lookEvery:20000,quiet:15000,aFrame:1.2,most:12});
 // How far the folded numbers may be from the real ones, half a step: metres for points, picture widths for places.
 const STEP={position:.0006,uv:1/8192,uv1:1/8192,uv2:1/8192};
@@ -27,7 +27,7 @@ export function foldNumbers(attribute,name,corners=false){
  const short=new Uint16Array(a.length);between(a,size,low,step,short);return {slim:null,short,size,low,step};
 }
 export function createShapeFolds({onCard=()=>false,scene,now=()=>performance.now(),times=FOLDING}={}){
- const state={folded:0,savedMB:0,opened:0,openMs:0,longestMs:0,cannot:0,looks:0,who:[]},same=new WeakMap(),seen=new WeakMap();let waiting=[],looked=-Infinity;
+ const state={folded:0,savedMB:0,opened:0,openMs:0,longestMs:0,cannot:0,looks:0,who:[],hold:WHOLE},same=new WeakMap(),seen=new WeakMap();let waiting=[],looked=-Infinity;
  const plain=(attribute,array)=>Object.defineProperty(attribute,'array',{value:array,writable:true,enumerable:true,configurable:true});
  const up=(attribute,note)=>{notes.delete(attribute);state.folded--;state.savedMB-=note.saved;const s=seen.get(attribute);s.at=now();s.times++;};
  function open(attribute,note){
@@ -56,10 +56,10 @@ export function createShapeFolds({onCard=()=>false,scene,now=()=>performance.now
    * Many at once, behind the loading picture. Just before the first real frame: what is not drawn itself. `all`, just after it: whatever has
    * not come into view either (its first draw unfolds it, about a millisecond for a big one).
    */
-  now(all=false){for(const p of parts(all))fold(...p);looked=now();},
+  now(all=false){if(state.hold)return;for(const p of parts(all))fold(...p);looked=now();},
   /** Once a frame while the player rides: a few of those that were opened, or whose owner has been put away since. */
   update(){
-   const t=now();if(t-looked>times.lookEvery&&!waiting.length){looked=t;waiting=parts(true);}
+   if(state.hold)return;const t=now();if(t-looked>times.lookEvery&&!waiting.length){looked=t;waiting=parts(true);}
    while(waiting.length){const p=waiting.pop(),s=seen.get(p[0]);if(s&&(s.never||t-s.at<times.quiet*(1+s.times)))continue;if(fold(...p)&&now()-t>times.aFrame)break;if(now()-t>times.aFrame)break;}
   }};
 }
