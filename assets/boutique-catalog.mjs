@@ -147,7 +147,7 @@ export const BOUTIQUE=Object.freeze([
  /* legs and hooves */
  C('bq_socks_berry','horse','horse','Berry striped socks','Four knitted socks with turned-down tops.','Common',200,{slot:'legs',make:'socks',col:'#a5324a',col2:'#f4efe4'}),
  C('bq_socks_sky','horse','horse','Sky striped socks','Blue and cream stripes from the knee to the fetlock.','Common',200,{slot:'legs',make:'socks',col:'#4f7fa8',col2:'#f4efe4'}),
- C('bq_socks_pompom','horse','horse','Pompom socks','Pine green socks, each with a white pompom.','Uncommon',300,{slot:'legs',make:'socks',col:'#2e5a44',col2:'#f4efe4',deco:'pom',...H}),
+ C('bq_socks_pompom','horse','horse','Pompom socks','Pine green socks, each with a berry red pompom.','Uncommon',300,{slot:'legs',make:'socks',pom:'#b3262e',col:'#2e5a44',col2:'#f4efe4',deco:'pom',...H}),
  C('bq_boots_dark','horse','horse','Dark tendon boots','Smooth guards with a soft lining and three straps.','Uncommon',420,{slot:'legs',make:'tendonboots',col:'#26262b',col2:'#4a3020',col3:'#3a3a42'}),
  C('bq_boots_chestnut','horse','horse','Chestnut tendon boots','Warm brown guards lined with fleece.','Uncommon',420,{slot:'legs',make:'tendonboots',col:'#6b3f24',col2:'#3a2216',col3:'#8a5a34',metal:'#c9a045'}),
  C('bq_boots_white','horse','horse','White show boots','Snow white guards for the big ring.','Rare',560,{slot:'legs',make:'tendonboots',col:'#ece8de',col2:'#2c3a55',col3:'#ffffff',fleece:'#ffffff'}),
