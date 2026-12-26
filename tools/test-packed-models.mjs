@@ -35,3 +35,8 @@ test('the loader takes the packed copy, and the model itself when the copy is mi
  assert.deepEqual(run({'p.bin':'packed','m.glb':'plain'}),{asked:['p.bin'],got:['unpacked'],errors:[]});assert.deepEqual(run({'m.glb':'plain'}),{asked:['p.bin','m.glb'],got:['plain'],errors:[]});
  assert.deepEqual(run({'p.bin':'broken','m.glb':'plain'}).got,['plain']);assert.deepEqual(run({}).errors,['404']);
 });
+test('a packed model is only ever read by the loader, which unpacks it',()=>{
+ const walk=d=>readdirSync(new URL(d,root),{withFileTypes:true}).flatMap(e=>e.isDirectory()?/^(vendor|models|textures|packed)$/.test(e.name)?[]:walk(d+e.name+'/'):/\.m?js$/.test(e.name)?[d+e.name]:[]);
+ for(const file of [...walk('assets/'),'ranch3d.html','breeds.html','tack-studio.html']){if(/early-files|packed-/.test(file))continue;const code=readFileSync(new URL(file,root),'utf8');if(!code.includes('arrayBuffer('))continue;
+  for(const name of PACK.models){const at=code.indexOf(name.split('/').pop());if(at>=0&&/fetch|Url=|URL=/.test(code.slice(Math.max(0,at-90),at+90)))assert.fail(file+' reads '+name+' itself: take it off the list in tools/pack-models.json');}}
+});

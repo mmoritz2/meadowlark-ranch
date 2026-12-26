@@ -23,7 +23,6 @@ export const PACKED={
  "world/fern_02.glb": "78502c604254",
  "world/gardens/periwinkle_plant.glb": "c653525cacfa",
  "world/grass_medium_02.glb": "976c825559fe",
- "world/grass_medium_02_specimens.glb": "540cbf7585c9",
  "world/realism/dead_tree_trunk_02.glb": "a6fec01787de",
  "world/realism/fir_sapling_medium.glb": "bcee7ec78911",
  "world/realism/island_tree_01.glb": "b6f25cb50710",

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+import {packedAddress} from '../../assets/packed-models.mjs';
 import {isExcluded,unusedRules,namedExclusions} from '../scripts/asset-exclusions.mjs';
 import {adaptScript,adaptPage,adaptGame,editedFiles,showsMoney,notForSale} from '../scripts/native-edition.mjs';
 
@@ -30,8 +32,10 @@ test('exclusions match one folder only and never the files the game builds names
  const rules={excluded:[{reason:'old',paths:['assets/a/*.glb','assets/b/one.png']}]};
  assert(isExcluded(rules,'assets/a/x.glb'));assert(isExcluded(rules,'assets/b/one.png'));
  for(const file of ['assets/a/deeper/x.glb','assets/a/x.glb.json','assets/b/two.png','assets/aXx.glb'])assert(!isExcluded(rules,file),file);
+ // A big model travels as its packed copy; that copy has to be there.
+ assert(isExcluded(spec,'assets/models/akhal/akhal-proud.glb'));const copy=packedAddress('assets/models/akhal/akhal-proud.glb');assert(existsSync(new URL('../../'+copy,import.meta.url)));assert(!isExcluded(spec,copy));
  for(const file of ['assets/models/artist-breeds/manifest.json','assets/models/rider/outfit-peasant-m.glb','assets/models/rider/connected/breeches99-f.bin',
-  'assets/models/akhal/akhal-proud.glb','assets/models/akhal/motion.bin','assets/models/horse-imports/dragon-skin/elder-shape.bin','assets/models/horse-imports/european-dragon/game/european-dragon-2k-candidate.glb',
+  'assets/models/akhal/motion.bin','assets/models/world/grass_medium_02_specimens.glb','assets/models/horse-imports/dragon-skin/elder-shape.bin','assets/models/horse-imports/european-dragon/game/european-dragon-2k-candidate.glb',
   'assets/textures/horse-hair/strand-atlas.png','assets/breed-thumbnails/elder-stormdrake.webp','assets/models/world/props/wooden_ladder.glb'])assert(!isExcluded(spec,file),file);
 });
 test('nothing that may not be sold is in the app',async()=>{
