@@ -13,7 +13,7 @@
    ready after the ranch has loaded. On Low, on a weak graphics chip, or when anything in it fails, a photograph of the
    same stall stands behind the same words. */
 import {icon} from '../menu-stall/icons.mjs?v=stall-menu-3';
-import {smallMemory} from '../small-memory.mjs?v=phone-memory-1';
+import {smallMemory} from '../small-memory.mjs?v=hair-cuts-1';
 /* what the player last pressed, heard before any screen can keep the key to itself (the wardrobe and Horse Overview do) */
 let ears=null;for(const k of['pointerdown','click','keydown'])addEventListener(k,e=>ears?.(e),true);
 export const id='stall-menu';
@@ -143,7 +143,7 @@ export function install(G){
  function prepare(){
   if(stage)return Promise.resolve(stage);if(making)return making;if(stillOnly())return Promise.resolve(null);
   const t0=performance.now(),times={};
-  return making=(async()=>{const mod=await import('../menu-stall/stage.mjs?v=phone-sleep-1');times.load=performance.now()-t0;
+  return making=(async()=>{const mod=await import('../menu-stall/stage.mjs?v=hair-cuts-1');times.load=performance.now()-t0;
    const s=await mod.createStage(canvas,{G,calm,soft:G.gfx?.get?.()!=='high'||matchMedia('(pointer:coarse)').matches,pause:spare,hurry:()=>st.on||document.hidden,early,tag,
     hover(id){hoverWord(id);},pick(id){thing(id);},step(d){walk(st.sel+d);},tooSlow(){tooSlow();},lost(){fail(null,'the graphics chip gave up');}});
    times.built=performance.now()-t0;performance.mark('stall built');await spare();const h=ridden();if(h)await s.setRidden(live(h));times.horse=performance.now()-t0;performance.mark('stall horse');await spare();

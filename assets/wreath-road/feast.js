@@ -8,7 +8,7 @@ import {survey} from './site.js?v=quick-load-1';
 import * as Art from './art.js?v=christmas-fir-1';
 import {createGlow,createPools} from './glow.js?v=wreath-road-4';
 import {createSnowfall} from './snow.js?v=wreath-road-4';
-import {createFeastUI} from './ui.js?v=wreath-road-4';
+import {createFeastUI} from './ui.js?v=hair-cuts-1';
 import {WORDS} from './words.mjs?v=wreath-road-4';
 const breathe=()=>new Promise(r=>setTimeout(r,0)),cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,hyp=Math.hypot;
 const wrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};

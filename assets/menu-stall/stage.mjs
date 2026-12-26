@@ -6,12 +6,12 @@ import {V,rng,createMaterials,texturesReady,tex} from './kit.mjs?v=stall-menu-3'
 import {barnSteps,buildView,strawH,slotX,L,SUN} from './barn.mjs?v=stall-menu-3';
 import {bladeGeometry,strawMaterial,strawSteps,bakeStraw} from './straw.mjs?v=phone-memory-1';
 import {createPost} from './post.mjs?v=phone-memory-1';
-import {createStable,lookOf} from './horses.mjs?v=phone-memory-1';
+import {createStable,lookOf} from './horses.mjs?v=hair-cuts-1';
 import {createPictureStrips,plainPicture} from '../picture-strips.mjs?v=quick-load-1';
-import {createPictureKeeper} from '../picture-press.mjs?v=phone-sleep-1';
+import {createPictureKeeper} from '../picture-press.mjs?v=hair-cuts-1';
 import {paintPictures} from '../picture-painter.mjs?v=quick-colours-1';
 import {ownsItsObjects} from '../drawn-once.mjs?v=phone-memory-1';
-import {smallMemory} from '../small-memory.mjs?v=phone-memory-1';
+import {smallMemory} from '../small-memory.mjs?v=hair-cuts-1';
 import {thingSteps,hangTack,hangSteps,doorPlate,buildNest,buildBlanket} from './props.mjs?v=phone-memory-1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,mod=(a,n)=>((a%n)+n)%n;
