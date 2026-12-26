@@ -814,7 +814,7 @@ export function install(G){
    G.save.sync(s=>{ s.lastRun={ev:LAST.ev.id,name:LAST.ev.name,t:LAST.t,rib:LAST.rib,gold:LAST.gold,
     place:LAST.place,field:LAST.field,acc:+LAST.acc.toFixed(3),pay:LAST.pay,at:LAST.at}; });
    if(cardT)clearTimeout(cardT);
-   cardT=setTimeout(()=>{ cardT=null; openCard(); },350);
+   cardT=setTimeout(()=>{ cardT=null; const next=G.course.get(); if(!next||next.done)openCard(); },350);   // whoever is already in the next round does not get the last one's card over it
   }catch(e){ console.error('ladder courseFinish',e); }
  });
  function openCard(){

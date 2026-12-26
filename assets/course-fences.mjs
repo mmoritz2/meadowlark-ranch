@@ -416,22 +416,28 @@ export function createCourseFences({THREE:T,kit,groundH=()=>0,hedge=()=>null,tru
 
  /* ---- where a round begins ---- */
  let startSign=null,lime=null;
+ /** The start box: a rail on both sides, the sign and the line of lime. The same box is moved from start to start, so there
+  * `fit(ground)` lays it down anew: ground(x,z) is how much higher the ground is at that place of the box than in its middle. */
  function startPen(){
-  const F=new Fence();
-  for(const s of[-1,1]){
-   for(const z of[-3.2,-1.6,0]){F.box(.13,1.16,.13,painted,{x:s*3.1,y:.58,z,tint:'#f1ece0'});F.box(.17,.035,.17,painted,{x:s*3.1,y:1.175,z,tint:'#3a6c95'});F.put(new T.SphereGeometry(.058,14,10),painted,{x:s*3.1,y:1.235,z,tint:'#3a6c95'});}
-   for(const y of[.46,.94])F.box(.055,.12,3.16,painted,{x:s*3.1,y,z:-1.6,tint:'#f1ece0'});
-  }
-  const root=new T.Group(),pen=F.finish();for(const o of pen.children.slice()){o.geometry.userData.kept=true;root.add(o);}
+  const F=new Fence(),root=new T.Group(),rails=[];
+  for(const z of[-3.2,-1.6,0]){F.box(.13,1.36,.13,painted,{y:.48,z,tint:'#f1ece0'});F.box(.17,.035,.17,painted,{y:1.175,z,tint:'#3a6c95'});F.put(new T.SphereGeometry(.058,14,10),painted,{y:1.235,z,tint:'#3a6c95'});}
+  for(const y of[.46,.94])F.box(.055,.12,3.16,painted,{y,z:-1.6,tint:'#f1ece0'});
+  {const one=F.finish();for(const s of[-1,1]){const rail=s<0?one:one.clone(true);rail.name='Course | start rail';rail.position.x=s*3.1;rails.push(rail);root.add(rail);}}
   if(!startSign){const c=document.createElement('canvas');c.width=512;c.height=160;const x=c.getContext('2d');x.fillStyle='#f4efe2';x.fillRect(0,0,512,160);for(let i=0;i<26;i++)for(const r of[0,1]){x.fillStyle=(i+r)%2?'#23303d':'#f4efe2';x.fillRect(i*20,r*14,20,14);x.fillRect(i*20,132+r*14,20,14);}
    x.fillStyle='#1d2833';x.font='800 88px Georgia, "Times New Roman", serif';x.textAlign='center';x.textBaseline='middle';x.fillText('START',256,83);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=anisotropy;t.userData.paintedOnce=true;startSign=new T.MeshStandardMaterial({name:'Course | start sign',map:t,roughness:.72});}
-  const S=new Fence();S.box(.07,1.98,.07,painted,{y:.99,z:.06,tint:'#f1ece0'});S.box(1.16,.42,.045,painted,{y:1.76,tint:'#3a6c95'});for(const f of[-1,1]){const p=new T.PlaneGeometry(1.08,.3375);if(f<0)p.rotateY(Math.PI);S.put(p,startSign,{y:1.76,z:f*.0245});}
+  const S=new Fence();S.box(.07,2.18,.07,painted,{y:.89,z:.06,tint:'#f1ece0'});S.box(1.16,.42,.045,painted,{y:1.76,tint:'#3a6c95'});for(const f of[-1,1]){const p=new T.PlaneGeometry(1.08,.3375);if(f<0)p.rotateY(Math.PI);S.put(p,startSign,{y:1.76,z:f*.0245});}
   const sign=S.finish();sign.name='Course | start sign';sign.position.set(3.72,0,.12);sign.rotation.y=-.12;root.add(sign);
   // the line is lime on the grass, thin and broken where hooves have been
   if(!lime){const c=document.createElement('canvas');c.width=512;c.height=64;const x=c.getContext('2d');for(let i=0;i<5200;i++){const u=rough(i,1),v=rough(i,2),e=1-Math.pow(Math.abs(v*2-1),3);x.fillStyle=`rgba(250,248,240,${.16+.5*e*rough(i,3)})`;const r=1+3.2*rough(i,4);x.beginPath();x.arc(u*512,6+v*52,r,0,7);x.fill();}
    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=anisotropy;t.userData.paintedOnce=true;lime=new T.MeshStandardMaterial({name:'Course | lime line',map:t,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});}
-  const line=new T.Mesh(new T.PlaneGeometry(6.2,.34,16,1).rotateX(-Math.PI/2),lime);line.geometry.userData.kept=true;line.position.set(0,.035,.1);line.receiveShadow=true;line.renderOrder=2;line.name='Course | start line';line.userData.boxLine=true;root.add(line);
-  return{root,sign,line};
+  const line=new T.Mesh(new T.PlaneGeometry(6.2,.34,24,1).rotateX(-Math.PI/2),lime);line.geometry.attributes.position.setUsage(T.DynamicDrawUsage);line.position.set(0,.04,.1);line.receiveShadow=true;line.renderOrder=2;line.name='Course | start line';line.userData.boxLine=true;root.add(line);
+  const fit=ground=>{
+   for(const rail of rails){const a=ground(rail.position.x,0);rail.position.y=a;rail.rotation.x=Math.atan2(ground(rail.position.x,-3.2)-a,3.2);}
+   sign.position.y=ground(sign.position.x,sign.position.z);
+   const p=line.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,ground(p.getX(i),p.getZ(i)+.1));
+   p.needsUpdate=true;line.geometry.computeVertexNormals();line.geometry.computeBoundingSphere();
+  };
+  return{root,sign,line,fit};
  }
 
  /* ---- a rail comes down ---- */

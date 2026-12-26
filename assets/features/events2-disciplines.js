@@ -371,7 +371,7 @@ export function install(G){
     because that is where a test actually begins. */
  function buildStartBox(x,z,rotY){
   const real=fences()?.startPen();
-  if(real){const g=grp(x,z,rotY);g.add(...real.root.children.slice());g.userData.ev2StartBox=true;g.userData.sign=real.sign;g.userData.realSign=true;return g;}
+  if(real){const g=grp(x,z,rotY);g.add(...real.root.children.slice());g.userData.ev2StartBox=true;g.userData.sign=real.sign;g.userData.realSign=true;g.userData.fit=real.fit;return g;}
   const g=grp(x,z,rotY), m=W.mats.whitePaintMat;
   for(const s of[-1,1]){
    for(const dz of[-3.2,-1.6,0])W.box(0.14,1.05,0.14,m,s*3.1,0.52,dz,g);
@@ -408,7 +408,9 @@ export function install(G){
    const sg=SBOX.userData.sign; if(sg&&SBOX.userData.realSign)sg.scale.set(1/k[0],1/k[1],1/k[2]); else if(sg)sg.scale.set(SIGN[0]/k[0],SIGN[1]/k[1],1);
    /* in a ring the rider may stand beside another fence: there the box is only its start line and its sign, so no post
       or rail of it runs up under a fence */
-   for(const ch of SBOX.children)if(ch.isMesh&&!ch.userData.boxLine)ch.visible=!small;
+   for(const ch of SBOX.children)if(ch!==sg&&!ch.userData.boxLine)ch.visible=!small;
+   // its line, rails and sign lie on the ground of this place, which is hardly ever quite level
+   if(SBOX.userData.fit){const co=Math.cos(rotY),si=Math.sin(rotY),mid=SBOX.position.y;SBOX.userData.fit((a,b)=>{a*=k[0];b*=k[2];return W.groundH(x+a*co+b*si,z-a*si+b*co)-mid;});}
   }catch(e){ console.error('ev2 start box',e); }
   return null;                                           // deliberately not addFx's to dispose
  }
