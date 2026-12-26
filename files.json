@@ -1,6 +1,6 @@
 {"note":"made by tools/make-file-list.mjs; make it again before every ship",
 "pages":{
-"ranch3d.html":"06328ce5cf3ffdd4"},"files":{
+"ranch3d.html":"fc3672e065469c18"},"files":{
 "assets/air-school-art.mjs":"989eb5539b3d4bd3",
 "assets/air-school-courses.mjs":"fb427aaad9e27caa",
 "assets/air-school-rules.mjs":"4b7e84abc65478f0",
@@ -1523,7 +1523,7 @@
 "assets/ranch-builder-art.js":"33466ea701cf634d",
 "assets/ranch-fieldstones.mjs":"b46f46c4f25af561",
 "assets/ranch-grounds.mjs":"1459f5799525f57a",
-"assets/ranch-intro.css":"00859151d34e3b67",
+"assets/ranch-intro.css":"4d0da4e793fab2a4",
 "assets/ranch-keeper.mjs":"909a4770dbf522a3",
 "assets/ranch-letters.mjs":"e8b0867068a40c0e",
 "assets/ranch-painted-timber.mjs":"e3715bf17b3e85fc",
