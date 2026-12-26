@@ -23,8 +23,10 @@ export const OUTER_LANDFORMS=Object.freeze([
  ['west-drain',[[-1000,-30,0,80,90],[-895,-15,-6,88,95],[-760,-70,-10,62,74],[-630,-35,-7,50,66],[-526,-65,0,50,60]]],
 ].map(([id,nodes])=>Object.freeze({id,nodes:Object.freeze(nodes.map(Object.freeze))})));
 const smooth=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
+// How far each path reaches; outside that box its height is nothing (and most points are outside).
+const reach=new Map(OUTER_LANDFORMS.map(({nodes})=>{const w=Math.max(...nodes.map(n=>Math.max(n[3],n[4]))),x=nodes.map(n=>n[0]),z=nodes.map(n=>n[1]);return [nodes,[Math.min(...x)-w,Math.max(...x)+w,Math.min(...z)-w,Math.max(...z)+w]];}));
 function pathHeight(x,z,nodes){
- let selected=0;
+ let selected=0;const box=reach.get(nodes);if(x<box[0]||x>box[1]||z<box[2]||z>box[3])return selected;
  for(let i=1;i<nodes.length;i++){
   const a=nodes[i-1],b=nodes[i],dx=b[0]-a[0],dz=b[1]-a[1];
   const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));

@@ -334,7 +334,10 @@ export function install(G){
  for(const tn of TOWNS){try{buildTown(tn);}catch(e){console.error('town '+tn.id,e);}}
  /* Arenas: a fenced ring round each town's jumping ellipse, a grandstand and a sign. Venue coords
     are what startCourse now reads from ev.at. */
- const ARENAS=[];G.arenaWay=(x,z)=>arenaRings.some(a=>((x-a.x)/(a.A+3))**2+((z-a.z)/(a.B+3))**2<1||Math.abs(x-a.x)<6&&z<a.z&&z>a.z-a.B-15);G.arenaSand=(x,z)=>arenaRings.some(a=>((x-a.x)/(a.A-.4))**2+((z-a.z)/(a.B-.4))**2<1);
+ const ARENAS=[];
+ // (asked for every blade of grass and every hoof print: plain loops, and most places are too far away to need the sums)
+ const inRing=(x,z,more)=>{for(let i=0;i<arenaRings.length;i++){const a=arenaRings[i],A=a.A+more,B=a.B+more,u=x-a.x,v=z-a.z;if(u<A&&u>-A&&v<B&&v>-B&&(u/A)*(u/A)+(v/B)*(v/B)<1)return true;}return false;};
+ G.arenaWay=(x,z)=>inRing(x,z,3)||arenaRings.some(a=>Math.abs(x-a.x)<6&&z<a.z&&z>a.z-a.B-15);G.arenaSand=(x,z)=>inRing(x,z,-.4);
  for(const rg of T.REGIONS){
   if(!rg.venue||rg.id==='ranch')continue;
   const v=rg.venue,g=new THREE.Group(),A=20,B=15,gy=groundH(v.x,v.z);

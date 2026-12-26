@@ -61,10 +61,12 @@ function exactRetirementOwner(t,refs,W){
  const p=refs.forestPoint,walled=!!refs.collider&&!refs.ambiguous&&W.colliders.filter(c=>c===refs.collider).length===1;
  return !!p&&(walled||['seed','flora'].includes(refs.kind)&&(refs.kind==='seed'||!!refs.collider)&&wallAlreadyGone(W,refs.collider,refs.collider?.x??p.x,refs.collider?.z??p.z))&&W.forestPoints.filter(p=>p===refs.forestPoint).length===1;
 }
+// Which wood parts an owner has. The one big list holds fifty thousand parts and fifteen thousand of them are asked for, twice.
+function partKeeper(){const lists=new Map();return link=>{const list=link.owner.userData.solidParts;let set=lists.get(list);if(!set)lists.set(list,set=new Set(list));return set.has(link.part);};}
 export function applyHollowpeakTreeCohort(G,trees,{commit=true,prepared=null}={}){
  const W=G.world,queries=W.fallsLandscape?.ownedQueries;if(!queries)throw Error('Owned queries must be bound before tree source allocation');
  if(prepared){const pending=preparedTrees.get(prepared);if(!pending||pending.G!==G||pending.trees!==trees)throw Error('Unknown tree cohort preflight');return commitTreeCohort(G,pending.members);}
- const members=[],blocked=[],seenColliders=new Set(),seenPoints=new Set(),seenParts=new Set();
+ const kept=partKeeper(),members=[],blocked=[],seenColliders=new Set(),seenPoints=new Set(),seenParts=new Set();
  for(let id=0;id<trees.length;id++){
   const t=trees[id];if(!t.hollowpeakActualNominalMatrix)continue;
   if(t.retiredFallsFlora||t.retiredCountrysideVista){members.push({id,status:'original-retirement-preserved'});continue;}
@@ -72,7 +74,7 @@ export function applyHollowpeakTreeCohort(G,trees,{commit=true,prepared=null}={}
   const nominal=t.hollowpeakActualNominalMatrix,plan=planHollowpeakSourceFoot({id:'tree:'+id,parts:t.source.parts,matrix:nominal,queries,role:'tree',sourceKey:t.source.key}),refs=ownedRefs(t,W),parts=t.hollowpeakSolidParts||[];
   if(plan.action==='retire'&&!exactRetirementOwner(t,refs,W))blocked.push({id,source:t.source.key,x:t.x,z:t.z,reason:'retirement requires unique exact original collider and forest point',ownerKind:refs.kind});
   if(plan.action==='retire'){if(refs.collider&&seenColliders.has(refs.collider)||seenPoints.has(refs.forestPoint))blocked.push({id,reason:'shared collider or forest-point retirement owner'});if(refs.collider)seenColliders.add(refs.collider);seenPoints.add(refs.forestPoint);}
-  for(const link of parts){if(!link.owner.userData.solidParts.includes(link.part)||seenParts.has(link.part))blocked.push({id,reason:'missing or duplicate original registered wood part'});seenParts.add(link.part);}
+  for(const link of parts){if(!kept(link)||seenParts.has(link.part))blocked.push({id,reason:'missing or duplicate original registered wood part'});seenParts.add(link.part);}
   members.push({id,t,plan,refs,parts});
  }
  if(blocked.length)return{status:'blocked-before-mutation',blocked,members:members.map(({t,refs,parts,...p})=>p)};
@@ -80,8 +82,8 @@ export function applyHollowpeakTreeCohort(G,trees,{commit=true,prepared=null}={}
  return commitTreeCohort(G,members);
 }
 function commitTreeCohort(G,members){
- const W=G.world;
- for(const {t,plan,refs,parts}of members){if(!t)continue;if(t.hollowpeakCohort)throw Error('Tree cohort commit must run once');if(plan.action==='retire'&&!exactRetirementOwner(t,refs,W))throw Error('Tree physical ownership changed after preflight');for(const link of parts)if(!link.owner.userData.solidParts.includes(link.part))throw Error('Tree wood owner changed after preflight');}
+ const W=G.world,kept=partKeeper();
+ for(const {t,plan,refs,parts}of members){if(!t)continue;if(t.hollowpeakCohort)throw Error('Tree cohort commit must run once');if(plan.action==='retire'&&!exactRetirementOwner(t,refs,W))throw Error('Tree physical ownership changed after preflight');for(const link of parts)if(!kept(link))throw Error('Tree wood owner changed after preflight');}
  const owners=new Set();for(const member of members){const{t,plan,refs,parts}=member;if(!t)continue;
   if(t.hollowpeakCohort)throw Error('Tree cohort commit must run once');
   // Numerical view of the exact original matrix, with no extra Three resource.

@@ -19,10 +19,12 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
 function spline(a,b,c,d,t){return .5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);}
 function sampledPath(nodes){const samples=[];for(let i=0;i<nodes.length-1;i++){const a=nodes[Math.max(0,i-1)],b=nodes[i],c=nodes[i+1],d=nodes[Math.min(nodes.length-1,i+2)],steps=Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/12);for(let k=0;k<steps;k++){const t=k/steps;samples.push([spline(a[0],b[0],c[0],d[0],t),spline(a[1],b[1],c[1],d[1],t),Math.max(0,spline(a[2],b[2],c[2],d[2],t)),Math.max(24,spline(a[3],b[3],c[3],d[3],t)),Math.max(24,spline(a[4],b[4],c[4],d[4],t))]);}}samples.push(nodes.at(-1));return samples;}
-const ridges=OUTER_WATERSHED_RIDGES.map(r=>sampledPath(r.nodes));
-const drains=OUTER_WATERSHED_DRAINS.map(r=>sampledPath(r.nodes));
+// Each path knows how far it reaches: outside that box it adds nothing at all (and most points are outside).
+function withReach(points){let w=0,x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(const p of points){w=Math.max(w,p[3],p[4]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1]);}points.x0=x0-w;points.x1=x1+w;points.z0=z0-w;points.z1=z1+w;return points;}
+const ridges=OUTER_WATERSHED_RIDGES.map(r=>withReach(sampledPath(r.nodes)));
+const drains=OUTER_WATERSHED_DRAINS.map(r=>withReach(sampledPath(r.nodes)));
 function crossSection(t){if(t>=1)return 0;const q=clamp(t);return Math.pow(1-q*q,2)*(1-.16*q);}
-function pathRelief(x,z,points){let value=0;for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz));const ox=x-a[0]-dx*t,oz=z-a[1]-dz*t,left=a[3]+(b[3]-a[3])*t,right=a[4]+(b[4]-a[4])*t,perpendicular=(dx*(z-a[1])-dz*(x-a[0]))/Math.hypot(dx,dz),width=right+(left-right)*smooth((perpendicular+12)/24);value=Math.max(value,(a[2]+(b[2]-a[2])*t)*crossSection(Math.hypot(ox,oz)/width));}return value;}
+function pathRelief(x,z,points){let value=0;if(x<points.x0||x>points.x1||z<points.z0||z>points.z1)return value;for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz));const ox=x-a[0]-dx*t,oz=z-a[1]-dz*t,left=a[3]+(b[3]-a[3])*t,right=a[4]+(b[4]-a[4])*t,perpendicular=(dx*(z-a[1])-dz*(x-a[0]))/Math.hypot(dx,dz),width=right+(left-right)*smooth((perpendicular+12)/24);value=Math.max(value,(a[2]+(b[2]-a[2])*t)*crossSection(Math.hypot(ox,oz)/width));}return value;}
 // A fourth-power union has an exact zero identity. Unlike a polynomial soft
 // maximum, a newly entering ridge cannot add a constant at its support edge.
 function joinedRidge(a,b){return Math.pow(a*a*a*a+b*b*b*b,.25);}

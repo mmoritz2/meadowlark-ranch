@@ -1,5 +1,5 @@
-import {ranchLandcoverTurfAt} from './ranch-grounds.mjs?v=ranch-actors-2';
-import {meadowGrazingAt} from './pastoral-fields.mjs?v=hollowpeak-cascades-1-commons-landscape-1-connected-landforms-1';
+import {ranchLandcoverTurfAt,RANCH_TURF_BOXES} from './ranch-grounds.mjs?v=ranch-actors-2';
+import {meadowGrazingAt,MEADOW_OPENINGS} from './pastoral-fields.mjs?v=hollowpeak-cascades-1-commons-landscape-1-connected-landforms-1';
 
 // Canvas rows increase with world Z. The terrain sampler already supplies the
 // corresponding texture Y flip; flipping here as well would mirror the fields.
@@ -12,15 +12,20 @@ function checkSize(size){
 
 // Cache the returned pixels once per terrain surface. Red/green begin empty;
 // subsequent tree/path redraws copy these pixels before adding their own fields.
+// Where meadowGrazingAt can be anything but nothing, as boxes [west,east,north,south] round its ellipses.
+const ellipse=(x,z,rx,rz,yaw,d)=>{const co=Math.cos(yaw),si=Math.sin(yaw),a=d*Math.hypot(rx*co,rz*si),b=d*Math.hypot(rx*si,rz*co);return Object.freeze([x-a,x+a,z-b,z+b]);};
+export const GRAZING_BOXES=Object.freeze([...MEADOW_OPENINGS.map(c=>ellipse(c.x,c.z,c.rx,c.rz,c.yaw,1.05+.055+.035)),ellipse(-54,43,22,16,0,1.12+.06),ellipse(70,-50,18,18,0,1.13+.035),ellipse(58,-66,5.8,5.8,0,1)]);
 export function createMeadowGrazingPixels(size=1024){
   checkSize(size);
   const data=new Uint8ClampedArray(size*size*4),step=WORLD_METRES/size;
-  for(let row=0;row<size;row++){
+  for(let index=3;index<data.length;index+=4)data[index]=255;
+  // Nine tenths of the world are neither grazed nor mown: only the boxes round the meadows and lawns are asked.
+  const at=v=>Math.max(0,Math.min(size-1,Math.floor((v-WORLD_MIN)/step)));
+  for(const [west,east,north,south] of [...GRAZING_BOXES,...RANCH_TURF_BOXES])for(let row=at(north),last=at(south);row<=last;row++){
     const z=WORLD_MIN+(row+.5)*step;
-    for(let column=0;column<size;column++){
-      const x=WORLD_MIN+(column+.5)*step,index=(row*size+column)*4;
-      data[index+2]=Math.round(clamp01(Math.max(meadowGrazingAt(x,z),ranchLandcoverTurfAt(x,z)))*255);
-      data[index+3]=255;
+    for(let column=at(west),end=at(east);column<=end;column++){
+      const x=WORLD_MIN+(column+.5)*step;
+      data[(row*size+column)*4+2]=Math.round(clamp01(Math.max(meadowGrazingAt(x,z),ranchLandcoverTurfAt(x,z)))*255);
     }
   }
   return data;

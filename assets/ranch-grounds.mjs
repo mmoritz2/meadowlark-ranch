@@ -14,6 +14,7 @@ export const RANCH_TURF_YARDS=Object.freeze([
  Object.freeze({id:'barleyfold-gate-approach',x:223,z:-131,halfX:2.5,halfZ:15,feather:3}),
 ]);
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*t*(t*(t*6-15)+10);};
+export const RANCH_TURF_BOXES=Object.freeze([Object.freeze([-53,63,-44,48]),Object.freeze([210.5,229.5,-149,-100])]); // [west,east,north,south]: nothing outside
 export function ranchTurfAt(x,z){
  // Keep the established home-yard bound and the separate farm arrival corridor.
  if((x< -53||x>63||z< -44||z>48)&&(x<210.5||x>229.5||z< -149||z> -100))return 0;

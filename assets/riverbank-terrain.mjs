@@ -28,13 +28,15 @@ export function configureRiverBanks({rawHeightAt,heightAt,terrainStep=STEP}){
  const reference=new Map(),protectedVertices=new Set();
  const boxes=RIVERBANK_REACHES.map(([lo,hi])=>{let low=Infinity,high=-Infinity;for(let x=lo-6;x<=hi+6;x+=1){low=Math.min(low,riverZ(x)-16.4);high=Math.max(high,riverZ(x)+16.4);}return{ix0:Math.floor((lo-6+500)/STEP),ix1:Math.ceil((hi+6+500)/STEP),iz0:Math.floor((low+500)/STEP),iz1:Math.ceil((high+500)/STEP)};});
  for(const b of boxes)for(let iz=b.iz0;iz<=b.iz1;iz++)for(let ix=b.ix0;ix<=b.ix1;ix++){const x=ix*STEP-500,z=iz*STEP-500,h=Math.fround(rawHeightAt(x,z));if(!Number.isFinite(h))throw Error('Nonfinite river planning grid');reference.set(iz*N+ix,h);}
+ // Six triangles share a corner: each corner's distance to the roads is worked out once.
+ const nearRoad=new Map(),onRoad=(id,p)=>{let near=nearRoad.get(id);if(near===undefined)nearRoad.set(id,near=corridorDistance(p.x,p.z)<5.9);return near;};
  const protectTriangle=ids=>{
   const points=ids.map(id=>{const ix=id%N,iz=Math.floor(id/N),x=ix*STEP-500,z=iz*STEP-500;return{x,z,h:reference.get(id)};});
   if(points.some(p=>!Number.isFinite(p.h)))return;
   // Every original shoreline/interior-water terrain triangle stays exact. A
   // wet vertex anywhere in the physical ribbon pins all three support vertices.
   if(points.some(p=>Math.abs(p.z-riverZ(p.x))<8&&p.h-level(p.x)<=.04))for(const id of ids)protectedVertices.add(id);
-  if(points.some(p=>corridorDistance(p.x,p.z)<5.9))for(const id of ids)protectedVertices.add(id);
+  if(points.some((p,i)=>onRoad(ids[i],p)))for(const id of ids)protectedVertices.add(id);
  };
  for(const b of boxes)for(let iz=b.iz0;iz<b.iz1;iz++)for(let ix=b.ix0;ix<b.ix1;ix++){const a=iz*N+ix;protectTriangle([a,a+1,a+N]);protectTriangle([a+1,a+N+1,a+N]);}
  for(const id of RIVERBANK_PROTECTED_SUPPORTS)if(reference.has(id))protectedVertices.add(id);

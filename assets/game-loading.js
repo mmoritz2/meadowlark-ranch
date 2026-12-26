@@ -1,3 +1,13 @@
+/* Safari's own Math.hypot takes 16 billionths of a second where a square root takes 2, and building the ranch asks for some
+   seventy million distances. Same answers to the last digit but one; sizes a square cannot hold still go the long way. */
+(()=>{
+ if(typeof navigator==='undefined'||!/apple/i.test(navigator.vendor||''))return;
+ const whole=Math.hypot,root=Math.sqrt;
+ Math.hypot=function hypot(a,b,c){
+  const n=arguments.length,r=n===2?root(a*a+b*b):n===3?root(a*a+b*b+c*c):NaN;
+  return r>1e-140&&r<1e150?r:whole.apply(Math,arguments);
+ };
+})();
 /* Slow connections are still loading; only an actual failure displays an error. */
 (()=>{
  performance.setResourceTimingBufferSize?.(5000); // the browser remembers 250 files by itself; assets/kept-files.js needs all their names

@@ -42,7 +42,9 @@ function sourceParts(parts){
   for(let i=0;i<count;i++)if(!Number.isInteger(at(i))||at(i)<0||at(i)>=p.count)throw Error('Invalid resident source wood index');
   const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
   for(let i=0;i<p.count;i++)for(let k=0;k<3;k++){const v=k===0?p.getX(i):k===1?p.getY(i):p.getZ(i);if(!finite(v))throw Error('Nonfinite resident source wood');lo[k]=Math.min(lo[k],v);hi[k]=Math.max(hi[k],v);}
-  result.push({p,at,count,lo,hi,rungs:null});sourceVertices+=p.count;
+  // plain lists are read directly: a tree has a hundred thousand corners
+  const plain=!p.isInterleavedBufferAttribute&&!p.normalized&&p.itemSize===3&&p.array instanceof Float32Array&&index?.isBufferAttribute&&!index.isInterleavedBufferAttribute&&!index.normalized&&ArrayBuffer.isView(index.array);
+  result.push({p,at,count,lo,hi,rungs:null,points:plain?p.array:null,corners:plain?index.array:null});sourceVertices+=p.count;
  }
  if(!result.length)throw Error('Actual resident source wood triangles required');
  const out={parts:result,sourceVertices};cache.set(parts,out);return out;
@@ -116,8 +118,8 @@ export function planHollowpeakSourceFoot({id,parts,matrix,queries,supportAt=null
  let low=Infinity,high=-Infinity;
  const foot=polygonList(),b=bounds(),tri=scratch[0],lower3=scratch[1];let originalBandVertices=0;
  // One triangle of the wood, at its place in the world, cut to the low band.
- const take=(part,first)=>{const p=part.p;
-  for(let k=0;k<3;k++){const j=part.at(first+k),x=p.getX(j),y=p.getY(j),z=p.getZ(j);tri[k*3]=x*e[0]+y*e[4]+z*e[8]+e[12];tri[k*3+1]=x*e[1]+y*e[5]+z*e[9]+e[13];tri[k*3+2]=x*e[2]+y*e[6]+z*e[10]+e[14];far[k]=low+POLICY.bandM-tri[k*3+1];}
+ const take=(part,first)=>{const p=part.p,points=part.points,corners=part.corners;
+  for(let k=0;k<3;k++){const j=points?corners[first+k]:part.at(first+k),x=points?points[j*3]:p.getX(j),y=points?points[j*3+1]:p.getY(j),z=points?points[j*3+2]:p.getZ(j);tri[k*3]=x*e[0]+y*e[4]+z*e[8]+e[12];tri[k*3+1]=x*e[1]+y*e[5]+z*e[9]+e[13];tri[k*3+2]=x*e[2]+y*e[6]+z*e[10]+e[14];far[k]=low+POLICY.bandM-tri[k*3+1];}
   const n=cut(tri,3,lower3);if(!n)return;foot.add(lower3,n);
   for(let i=0;i<n;i++){const x=lower3[i*3],z=lower3[i*3+2];b.x0=Math.min(b.x0,x);b.x1=Math.max(b.x1,x);b.z0=Math.min(b.z0,z);b.z1=Math.max(b.z1,z);}
  };

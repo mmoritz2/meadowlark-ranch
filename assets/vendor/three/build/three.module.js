@@ -4654,6 +4654,27 @@ class Box3 {
 
 		this.makeEmpty();
 
+		if ( plainPoints( attribute ) ) { // Meadowlark
+
+			const p = _plainArray, step = _plainStep;
+			let ax = Infinity, ay = Infinity, az = Infinity, bx = - Infinity, by = - Infinity, bz = - Infinity;
+
+			for ( let i = _plainStart, l = _plainStart + attribute.count * step; i < l; i += step ) {
+
+				const x = p[ i ], y = p[ i + 1 ], z = p[ i + 2 ];
+
+				ax = Math.min( ax, x ); ay = Math.min( ay, y ); az = Math.min( az, z );
+				bx = Math.max( bx, x ); by = Math.max( by, y ); bz = Math.max( bz, z );
+
+			}
+
+			this.min.set( ax, ay, az );
+			this.max.set( bx, by, bz );
+
+			return this;
+
+		}
+
 		for ( let i = 0, il = attribute.count; i < il; i ++ ) {
 
 			this.expandByPoint( _vector$b.fromBufferAttribute( attribute, i ) );
@@ -10102,6 +10123,37 @@ const DataUtils = {
 const _vector$9 = /*@__PURE__*/ new Vector3();
 const _vector2$1 = /*@__PURE__*/ new Vector2();
 
+// Meadowlark: plain points (three whole floats each, one after the other or among other numbers) are read straight out of
+// their list. Asking the attribute for each single number cost ten times as much, and building the ranch asks for
+// hundreds of millions. The sums are the same ones in the same order, so every result is the same to the last bit.
+let _plainArray = null, _plainStart = 0, _plainStep = 0;
+
+function plainPoints( attribute ) {
+
+	if ( attribute === undefined || attribute.itemSize !== 3 || attribute.normalized !== false ) return false;
+
+	if ( attribute.isInterleavedBufferAttribute === true ) {
+
+		if ( attribute.getX !== InterleavedBufferAttribute.prototype.getX ) return false;
+
+		_plainArray = attribute.data.array;
+		_plainStart = attribute.offset;
+		_plainStep = attribute.data.stride;
+
+	} else {
+
+		if ( attribute.getX !== BufferAttribute.prototype.getX || attribute.setXYZ !== BufferAttribute.prototype.setXYZ ) return false;
+
+		_plainArray = attribute.array;
+		_plainStart = 0;
+		_plainStep = 3;
+
+	}
+
+	return _plainArray instanceof Float32Array;
+
+}
+
 class BufferAttribute {
 
 	constructor( array, itemSize, normalized = false ) {
@@ -10235,6 +10287,27 @@ class BufferAttribute {
 
 	applyMatrix4( m ) {
 
+		if ( plainPoints( this ) ) {
+
+			const p = _plainArray, e = m.elements;
+			const e0 = e[ 0 ], e1 = e[ 1 ], e2 = e[ 2 ], e3 = e[ 3 ], e4 = e[ 4 ], e5 = e[ 5 ], e6 = e[ 6 ], e7 = e[ 7 ];
+			const e8 = e[ 8 ], e9 = e[ 9 ], e10 = e[ 10 ], e11 = e[ 11 ], e12 = e[ 12 ], e13 = e[ 13 ], e14 = e[ 14 ], e15 = e[ 15 ];
+
+			for ( let i = 0, l = this.count * 3; i < l; i += 3 ) {
+
+				const x = p[ i ], y = p[ i + 1 ], z = p[ i + 2 ];
+				const w = 1 / ( e3 * x + e7 * y + e11 * z + e15 );
+
+				p[ i ] = ( e0 * x + e4 * y + e8 * z + e12 ) * w;
+				p[ i + 1 ] = ( e1 * x + e5 * y + e9 * z + e13 ) * w;
+				p[ i + 2 ] = ( e2 * x + e6 * y + e10 * z + e14 ) * w;
+
+			}
+
+			return this;
+
+		}
+
 		for ( let i = 0, l = this.count; i < l; i ++ ) {
 
 			_vector$9.fromBufferAttribute( this, i );
@@ -10250,6 +10323,27 @@ class BufferAttribute {
 	}
 
 	applyNormalMatrix( m ) {
+
+		if ( plainPoints( this ) ) {
+
+			const p = _plainArray, e = m.elements;
+			const e0 = e[ 0 ], e1 = e[ 1 ], e2 = e[ 2 ], e3 = e[ 3 ], e4 = e[ 4 ], e5 = e[ 5 ], e6 = e[ 6 ], e7 = e[ 7 ], e8 = e[ 8 ];
+
+			for ( let i = 0, l = this.count * 3; i < l; i += 3 ) {
+
+				const x = p[ i ], y = p[ i + 1 ], z = p[ i + 2 ];
+				const u = e0 * x + e3 * y + e6 * z, v = e1 * x + e4 * y + e7 * z, w = e2 * x + e5 * y + e8 * z;
+				const k = 1 / ( Math.sqrt( u * u + v * v + w * w ) || 1 );
+
+				p[ i ] = u * k;
+				p[ i + 1 ] = v * k;
+				p[ i + 2 ] = w * k;
+
+			}
+
+			return this;
+
+		}
 
 		for ( let i = 0, l = this.count; i < l; i ++ ) {
 
@@ -10736,6 +10830,70 @@ const _box$2 = /*@__PURE__*/ new Box3();
 const _boxMorphTargets = /*@__PURE__*/ new Box3();
 const _vector$8 = /*@__PURE__*/ new Vector3();
 
+// Meadowlark: the loops of computeVertexNormals for plain points. Normals that lie among other numbers, corners in unusual
+// lists and triangles that are not complete stay with the slow way.
+function addPlainNormals( index, position, normal ) {
+
+	if ( normal.isInterleavedBufferAttribute === true || ! plainPoints( normal ) ) return false;
+
+	const n = _plainArray;
+
+	if ( ! plainPoints( position ) ) return false;
+
+	const p = _plainArray, start = _plainStart, step = _plainStep;
+
+	if ( n === p ) return false;
+
+	if ( index ) {
+
+		if ( index.isInterleavedBufferAttribute === true || index.itemSize !== 1 || index.normalized !== false || index.getX !== BufferAttribute.prototype.getX || index.count % 3 !== 0 ) return false;
+
+		const c = index.array;
+
+		for ( let i = 0, l = index.count; i < l; i += 3 ) {
+
+			const a0 = c[ i ], b0 = c[ i + 1 ], c0 = c[ i + 2 ];
+			const pa = start + a0 * step, pb = start + b0 * step, pc = start + c0 * step;
+			const bx = p[ pb ], by = p[ pb + 1 ], bz = p[ pb + 2 ];
+			const ux = p[ pc ] - bx, uy = p[ pc + 1 ] - by, uz = p[ pc + 2 ] - bz;
+			const vx = p[ pa ] - bx, vy = p[ pa + 1 ] - by, vz = p[ pa + 2 ] - bz;
+			const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+			const na = a0 * 3, nb = b0 * 3, nc = c0 * 3;
+			// all three are read before one is written: two corners may be the same point
+			const ax = n[ na ] + x, ay = n[ na + 1 ] + y, az = n[ na + 2 ] + z;
+			const ex = n[ nb ] + x, ey = n[ nb + 1 ] + y, ez = n[ nb + 2 ] + z;
+			const fx = n[ nc ] + x, fy = n[ nc + 1 ] + y, fz = n[ nc + 2 ] + z;
+
+			n[ na ] = ax; n[ na + 1 ] = ay; n[ na + 2 ] = az;
+			n[ nb ] = ex; n[ nb + 1 ] = ey; n[ nb + 2 ] = ez;
+			n[ nc ] = fx; n[ nc + 1 ] = fy; n[ nc + 2 ] = fz;
+
+		}
+
+	} else {
+
+		if ( position.count % 3 !== 0 ) return false;
+
+		for ( let i = 0, l = position.count * 3, k = start; i < l; i += 9, k += 3 * step ) {
+
+			const pb = k + step, pc = pb + step;
+			const bx = p[ pb ], by = p[ pb + 1 ], bz = p[ pb + 2 ];
+			const ux = p[ pc ] - bx, uy = p[ pc + 1 ] - by, uz = p[ pc + 2 ] - bz;
+			const vx = p[ k ] - bx, vy = p[ k + 1 ] - by, vz = p[ k + 2 ] - bz;
+			const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+
+			n[ i ] = n[ i + 3 ] = n[ i + 6 ] = x;
+			n[ i + 1 ] = n[ i + 4 ] = n[ i + 7 ] = y;
+			n[ i + 2 ] = n[ i + 5 ] = n[ i + 8 ] = z;
+
+		}
+
+	}
+
+	return true;
+
+}
+
 class BufferGeometry extends EventDispatcher {
 
 	constructor() {
@@ -11138,11 +11296,27 @@ class BufferGeometry extends EventDispatcher {
 
 			let maxRadiusSq = 0;
 
-			for ( let i = 0, il = position.count; i < il; i ++ ) {
+			if ( plainPoints( position ) ) { // Meadowlark
 
-				_vector$8.fromBufferAttribute( position, i );
+				const p = _plainArray, step = _plainStep, cx = center.x, cy = center.y, cz = center.z;
 
-				maxRadiusSq = Math.max( maxRadiusSq, center.distanceToSquared( _vector$8 ) );
+				for ( let i = _plainStart, l = _plainStart + position.count * step; i < l; i += step ) {
+
+					const dx = cx - p[ i ], dy = cy - p[ i + 1 ], dz = cz - p[ i + 2 ];
+
+					maxRadiusSq = Math.max( maxRadiusSq, dx * dx + dy * dy + dz * dz );
+
+				}
+
+			} else {
+
+				for ( let i = 0, il = position.count; i < il; i ++ ) {
+
+					_vector$8.fromBufferAttribute( position, i );
+
+					maxRadiusSq = Math.max( maxRadiusSq, center.distanceToSquared( _vector$8 ) );
+
+				}
 
 			}
 
@@ -11369,11 +11543,29 @@ class BufferGeometry extends EventDispatcher {
 
 				// reset existing normals to zero
 
-				for ( let i = 0, il = normalAttribute.count; i < il; i ++ ) {
+				if ( normalAttribute.isInterleavedBufferAttribute !== true && plainPoints( normalAttribute ) ) { // Meadowlark
 
-					normalAttribute.setXYZ( i, 0, 0, 0 );
+					_plainArray.fill( 0, 0, normalAttribute.count * 3 );
+
+				} else {
+
+					for ( let i = 0, il = normalAttribute.count; i < il; i ++ ) {
+
+						normalAttribute.setXYZ( i, 0, 0, 0 );
+
+					}
 
 				}
+
+			}
+
+			if ( addPlainNormals( index, positionAttribute, normalAttribute ) ) { // Meadowlark
+
+				this.normalizeNormals();
+
+				normalAttribute.needsUpdate = true;
+
+				return;
 
 			}
 
@@ -11446,6 +11638,24 @@ class BufferGeometry extends EventDispatcher {
 	normalizeNormals() {
 
 		const normals = this.attributes.normal;
+
+		if ( normals.isInterleavedBufferAttribute !== true && plainPoints( normals ) ) { // Meadowlark
+
+			const n = _plainArray;
+
+			for ( let i = 0, l = normals.count * 3; i < l; i += 3 ) {
+
+				const x = n[ i ], y = n[ i + 1 ], z = n[ i + 2 ], k = 1 / ( Math.sqrt( x * x + y * y + z * z ) || 1 );
+
+				n[ i ] = x * k;
+				n[ i + 1 ] = y * k;
+				n[ i + 2 ] = z * k;
+
+			}
+
+			return;
+
+		}
 
 		for ( let i = 0, il = normals.count; i < il; i ++ ) {
 
@@ -19863,30 +20073,29 @@ function filterEmptyLine( string ) {
 
 }
 
-function replaceLightNums( string, parameters ) {
+// Meadowlark: one walk through the text for all of these names instead of thirteen; hundreds of shaders with 60,000 letters
+// each are written at the start. (NUM_SPOT_LIGHT_SHADOWS_WITH_MAPS stands before NUM_SPOT_LIGHT_SHADOWS, as it did.)
+const lightNums = /NUM_(?:DIR_LIGHTS|SPOT_LIGHTS|SPOT_LIGHT_MAPS|SPOT_LIGHT_COORDS|RECT_AREA_LIGHTS|POINT_LIGHTS|HEMI_LIGHTS|DIR_LIGHT_SHADOWS|SPOT_LIGHT_SHADOWS_WITH_MAPS|SPOT_LIGHT_SHADOWS|POINT_LIGHT_SHADOWS|CLIPPING_PLANES)|UNION_CLIPPING_PLANES/g;
 
-	const numSpotLightCoords = parameters.numSpotLightShadows + parameters.numSpotLightMaps - parameters.numSpotLightShadowsWithMaps;
+function replaceNums( string, parameters ) {
 
-	return string
-		.replace( /NUM_DIR_LIGHTS/g, parameters.numDirLights )
-		.replace( /NUM_SPOT_LIGHTS/g, parameters.numSpotLights )
-		.replace( /NUM_SPOT_LIGHT_MAPS/g, parameters.numSpotLightMaps )
-		.replace( /NUM_SPOT_LIGHT_COORDS/g, numSpotLightCoords )
-		.replace( /NUM_RECT_AREA_LIGHTS/g, parameters.numRectAreaLights )
-		.replace( /NUM_POINT_LIGHTS/g, parameters.numPointLights )
-		.replace( /NUM_HEMI_LIGHTS/g, parameters.numHemiLights )
-		.replace( /NUM_DIR_LIGHT_SHADOWS/g, parameters.numDirLightShadows )
-		.replace( /NUM_SPOT_LIGHT_SHADOWS_WITH_MAPS/g, parameters.numSpotLightShadowsWithMaps )
-		.replace( /NUM_SPOT_LIGHT_SHADOWS/g, parameters.numSpotLightShadows )
-		.replace( /NUM_POINT_LIGHT_SHADOWS/g, parameters.numPointLightShadows );
+	const nums = {
+		NUM_DIR_LIGHTS: parameters.numDirLights,
+		NUM_SPOT_LIGHTS: parameters.numSpotLights,
+		NUM_SPOT_LIGHT_MAPS: parameters.numSpotLightMaps,
+		NUM_SPOT_LIGHT_COORDS: parameters.numSpotLightShadows + parameters.numSpotLightMaps - parameters.numSpotLightShadowsWithMaps,
+		NUM_RECT_AREA_LIGHTS: parameters.numRectAreaLights,
+		NUM_POINT_LIGHTS: parameters.numPointLights,
+		NUM_HEMI_LIGHTS: parameters.numHemiLights,
+		NUM_DIR_LIGHT_SHADOWS: parameters.numDirLightShadows,
+		NUM_SPOT_LIGHT_SHADOWS_WITH_MAPS: parameters.numSpotLightShadowsWithMaps,
+		NUM_SPOT_LIGHT_SHADOWS: parameters.numSpotLightShadows,
+		NUM_POINT_LIGHT_SHADOWS: parameters.numPointLightShadows,
+		NUM_CLIPPING_PLANES: parameters.numClippingPlanes,
+		UNION_CLIPPING_PLANES: parameters.numClippingPlanes - parameters.numClipIntersection
+	};
 
-}
-
-function replaceClippingPlaneNums( string, parameters ) {
-
-	return string
-		.replace( /NUM_CLIPPING_PLANES/g, parameters.numClippingPlanes )
-		.replace( /UNION_CLIPPING_PLANES/g, ( parameters.numClippingPlanes - parameters.numClipIntersection ) );
+	return string.replace( lightNums, name => nums[ name ] );
 
 }
 
@@ -19894,9 +20103,17 @@ function replaceClippingPlaneNums( string, parameters ) {
 
 const includePattern = /^[ \t]*#include +<([\w\d./]+)>/gm;
 
+const withoutIncludes = new Set(); // Meadowlark: pieces that were read before and ask for no others
+
 function resolveIncludes( string ) {
 
-	return string.replace( includePattern, includeReplacer );
+	if ( withoutIncludes.has( string ) ) return string;
+
+	const resolved = string.replace( includePattern, includeReplacer );
+
+	if ( resolved === string && string.length < 40000 ) withoutIncludes.add( string );
+
+	return resolved;
 
 }
 
@@ -20491,12 +20708,10 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 	}
 
 	vertexShader = resolveIncludes( vertexShader );
-	vertexShader = replaceLightNums( vertexShader, parameters );
-	vertexShader = replaceClippingPlaneNums( vertexShader, parameters );
+	vertexShader = replaceNums( vertexShader, parameters );
 
 	fragmentShader = resolveIncludes( fragmentShader );
-	fragmentShader = replaceLightNums( fragmentShader, parameters );
-	fragmentShader = replaceClippingPlaneNums( fragmentShader, parameters );
+	fragmentShader = replaceNums( fragmentShader, parameters );
 
 	vertexShader = unrollLoops( vertexShader );
 	fragmentShader = unrollLoops( fragmentShader );
@@ -33656,9 +33871,19 @@ class InstancedMesh extends Mesh {
 		this.boundingBox = null;
 		this.boundingSphere = null;
 
-		for ( let i = 0; i < count; i ++ ) {
+		if ( this.setMatrixAt === InstancedMesh.prototype.setMatrixAt ) { // Meadowlark: the list is full of zeros already
 
-			this.setMatrixAt( i, _identity );
+			const places = this.instanceMatrix.array;
+
+			for ( let i = 0, l = count * 16; i < l; i += 16 ) places[ i ] = places[ i + 5 ] = places[ i + 10 ] = places[ i + 15 ] = 1;
+
+		} else {
+
+			for ( let i = 0; i < count; i ++ ) {
+
+				this.setMatrixAt( i, _identity );
+
+			}
 
 		}
 
