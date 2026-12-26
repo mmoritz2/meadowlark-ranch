@@ -3476,7 +3476,7 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
  nearMat.envMapIntensity=0.5;nearMat.alphaToCoverage=true; windy(nearMat,0.24,true);installPastureLighting(nearMat,{daylight:terrainSurface.material.userData.pasturePaletteDay});
  const flMat=new THREE.MeshStandardMaterial({map:flowerTex,alphaTest:0.5,side:THREE.DoubleSide,roughness:1});
  flMat.envMapIntensity=0.6; windy(flMat,0.18);
- const fernMat=new THREE.MeshStandardMaterial({map:texLoad('assets/textures/realism/foliage_branch_rgba.png',1),alphaTest:0.42,side:THREE.DoubleSide,roughness:0.94});
+ const fernMat=new THREE.MeshStandardMaterial({map:texLoad('assets/textures/realism/foliage_branch_rgba.webp',1),alphaTest:0.42,side:THREE.DoubleSide,roughness:0.94});
  fernMat.envMapIntensity=0.55; windy(fernMat,0.13);
  // Preserve the legacy canvas's random draws so other world placements stay stable.
  reedTex.dispose();
@@ -4260,8 +4260,8 @@ function leatherMat(hex){
 /* ================= scenery ================= */
 // Original continuous ridges, beyond the playable valley.
 installBackdrop({THREE,scene});
-loadFoliageAtlas({THREE,url:'assets/textures/realism/foliage_branch_rgba.png'});
-loadFoliageAtlas({THREE,url:'assets/textures/realism/foliage_needle_rgba.png',species:['pine','snowpine']});
+loadFoliageAtlas({THREE,url:'assets/textures/realism/foliage_branch_rgba.webp'});
+loadFoliageAtlas({THREE,url:'assets/textures/realism/foliage_needle_rgba.webp',species:['pine','snowpine']});
 // The woodland below supplies the actual trees and their distant views.
 // Removed the extra backdrop layer that visibly shrank into the ground on approach.
 // trees: leafy (billboard canopies) + pines, with a dense pine treeline to the north

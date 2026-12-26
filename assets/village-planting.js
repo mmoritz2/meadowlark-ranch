@@ -65,7 +65,7 @@ export function cypressGeometry(T,seed=5017){
 }
 
 export async function installVillageEvergreens(G,trees,wind){
- const T=G.THREE,texture=await new T.TextureLoader().loadAsync('./assets/textures/realism/foliage_needle_rgba.png');
+ const T=G.THREE,texture=await new T.TextureLoader().loadAsync('./assets/textures/realism/foliage_needle_rgba.webp');
  texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=Math.min(8,G.renderer.capabilities.getMaxAnisotropy());
  const foliage=new T.MeshStandardMaterial({map:texture,alphaTest:.44,side:T.DoubleSide,roughness:1,envMapIntensity:.48,vertexColors:true});
  enableOpaqueFoliageCoverage(T,foliage);

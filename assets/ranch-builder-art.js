@@ -159,7 +159,7 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
    }
    return;
   }
-  b.cylinder(.045,.095,1.6,aged,0,.8,0);const branchMap=tex('assets/textures/realism/foliage_branch_rgba.png',true);const lm=new T.MeshStandardMaterial({name:'Builder | leaf sprays',map:branchMap,alphaTest:.38,side:T.DoubleSide,roughness:.94,color:blossom?'#b4a792':'#c7cfb6'});
+  b.cylinder(.045,.095,1.6,aged,0,.8,0);const branchMap=tex('assets/textures/realism/foliage_branch_rgba.webp',true);const lm=new T.MeshStandardMaterial({name:'Builder | leaf sprays',map:branchMap,alphaTest:.38,side:T.DoubleSide,roughness:.94,color:blossom?'#b4a792':'#c7cfb6'});
   if(frost)applySaplingSnowShader(lm);
   for(let i=0;i<30;i++){const a=i*2.399,r=.2+.4*Math.sin(i*1.13)**2,y=1.4+.8*(i%7)/7;const x=Math.sin(a)*r,z=Math.cos(a)*r;b.beam([0,y-.35,0],[x,y,z],.015,.015,aged);b.mesh(new T.PlaneGeometry(.58,.58),lm,x,y,z,[.1,a,.25]);}
  }

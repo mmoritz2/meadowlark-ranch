@@ -98,7 +98,13 @@
         "B": "Roughness in [0,1]; source ARM G unchanged",
         "A": "Ambient occlusion in [0,1]; source ARM R unchanged"
       },
-      "modifications": "Lossless channel packing of decoded JPEG bytes; no resize, colour adjustment, rotation or inversion."
+      "modifications": "Lossless channel packing of decoded JPEG bytes; no resize, colour adjustment, rotation or inversion.",
+      "web": {
+        "file": "sandy_gravel_02_surface.webp",
+        "bytes": 1268910,
+        "sha256": "7ee824d1cce8f51ee751907b1cc03da794d605b83ad20c60f56ea747bd8b6908",
+        "made": "cwebp -near_lossless 40 -exact -z 9: no value moves by more than 4 of 255. The game loads this one."
+      }
     }
   ],
   "runtime_texture_bytes": 3752513,

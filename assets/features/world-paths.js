@@ -967,7 +967,7 @@ export function install(G){
   g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(idx);g.computeBoundingSphere();return g;
  })();
- const hedgeTexture=new THREE.TextureLoader().load('./assets/textures/realism/foliage_branch_rgba.png');
+ const hedgeTexture=new THREE.TextureLoader().load('./assets/textures/realism/foliage_branch_rgba.webp');
  hedgeTexture.colorSpace=THREE.SRGBColorSpace;hedgeTexture.anisotropy=4;
  const hedgeMaterial=new THREE.MeshStandardMaterial({map:hedgeTexture,alphaTest:.40,side:THREE.DoubleSide,roughness:1,envMapIntensity:.6});
  seeThroughMaterial(hedgeMaterial,patchSeeThrough,{corners:6,grain:6});

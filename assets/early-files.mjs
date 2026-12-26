@@ -44,10 +44,10 @@ export const AHEAD_FILES=[
  // her horse
  M+'akhal/akhal-proud.glb?build=7',M+'akhal/motion.bin?build=4',M+'akhal/breeds/bay-sporthorse.bin?build=1',
  // the ground
- ...each(T+'ground/','ground_albedo ground_relief','.webp'),...each(T+'pasture/','grass_diff grass_nor_gl grass_arm','.webp'),T+'dry-ground/sandy_gravel_02_diff_1k.jpg',T+'dry-ground/sandy_gravel_02_surface.png',
+ ...each(T+'ground/','ground_albedo ground_relief','.webp'),...each(T+'pasture/','grass_diff grass_nor_gl grass_arm','.webp'),T+'dry-ground/sandy_gravel_02_diff_1k.jpg',T+'dry-ground/sandy_gravel_02_surface.webp',
  ...each(T+'pastoral/','arena_albedo arena_normal','.jpg'),
  ...each(T,'canyon/cliff_side_diff canyon/cliff_side_nor_gl falls/mountain_rock_diff falls/mountain_rock_nor_gl village-paving/patterned_cobblestone_diff village-paving/patterned_cobblestone_nor_gl scanned/pine_sapling_small_bark_diff scanned/pine_sapling_small_bark_nor_gl','.webp'),
- ...each(T+'realism/','siding_albedo.jpg siding_normal.jpg foliage_branch_rgba.png foliage_needle_rgba.png'),
+ ...each(T+'realism/','siding_albedo.jpg siding_normal.jpg foliage_branch_rgba.webp foliage_needle_rgba.webp'),
  ...EARLY_FILES,
  // the trees and stones, the sky
  ...each(W,'tree_small_02 pine_tree_01 island_tree_01 fir_sapling_medium jacaranda_tree','.glb'),W+'upright_broadleaf_01.glb?v=full-crown-2',T+'sky/kloofendal48d_2k.hdr',

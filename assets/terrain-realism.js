@@ -135,7 +135,7 @@ export function createTerrainSurface({THREE, renderer, grass, bump, managedAt=()
   // Albedo still loads in the original slot; optional detail stays inactive until
   // the matching detail map is ready, retaining a valid fallback during loading.
   queueMicrotask(()=>{
-    const t=loader.load('./assets/textures/dry-ground/sandy_gravel_02_surface.png',()=>{
+    const t=loader.load('./assets/textures/dry-ground/sandy_gravel_02_surface.webp',()=>{
       soilSurface.loaded=1;soilReady.value=1;
     },undefined,error=>soilSurface.errors.push(String(error?.message||'Failed soil surface texture')));
     t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.NoColorSpace;

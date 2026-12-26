@@ -115,7 +115,9 @@
         "assets/textures/realism/*_preview.jpg",
         "assets/textures/horse-hair/strand-atlas-preview.png",
         "assets/models/world/realism/island_tree_01_normals.webp",
-        "assets/models/world/undergrowth/*.png"
+        "assets/models/world/undergrowth/*.png",
+        "assets/textures/dry-ground/sandy_gravel_02_surface.png",
+        "assets/textures/realism/foliage_*_rgba.png"
       ]
     },
     {

@@ -215,13 +215,16 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
   // the other, between two pictures. Until then such a branch only breaks off where the window is.
   const toMark=[],markNext=()=>{const [geo,name,options]=toMark.shift();(state.branchPieces??={})[name]=markBranchPieces(THREE,geo,options);if(toMark.length)setTimeout(markNext,90);};
   const markWood=(key,parts,bounds)=>{for(const p of parts)if(!/leaves|twig/.test(p.mat.name)&&toMark.push([p.geo,key+' | '+p.mat.name,{height:bounds.max.y-bounds.min.y,trunk:!thinWood.test(p.mat.name)}])===1)setTimeout(markNext,90);};
+  // Somebody may be dressing her rider in front of the picture: then a frame comes between two pieces of the work.
+  const breath=()=>document.getElementById('load')?.classList.contains('behind')?new Promise(ok=>setTimeout(ok,0)):null;
   async function load(id){
     if(loaded.has(id))return loaded.get(id);
-    const asset=await ask(id);
+    const asset=await ask(id);await breath();
     asset.scene.updateMatrixWorld(true);
     if(id==='island_tree_01')asset.scene.traverse(o=>{if(o.isMesh&&o.material.name==='island_tree_01_leaves'){
       (state.leafSurfaces??={})[id]=applyIslandLeafSurfaces(THREE,o.geometry);
     }});
+    await breath();
     const canopyStarted=performance.now(),canopyShade=prepareCanopyShade(THREE,asset.scene);
     if(canopyShade)(state.canopyShading??={})[id]={...canopyShade,prepareMs:performance.now()-canopyStarted};
     const mats=new Set();asset.scene.traverse(o=>{if(o.isMesh)for(const mat of Array.isArray(o.material)?o.material:[o.material])mats.add(mat);});
@@ -276,14 +279,17 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       ['pine_tree_01',0,mature.children[0],'mature-pine'],
       ['island_tree_01',-1,leafy,'canopy-broadleaf'],
       ['jacaranda_tree',-1,woodland,'woodland-broadleaf']];
-    const variants=specs.map(([id,variant,root,key])=>{
+    const variants=[];
+    for(const [id,variant,root,key] of specs){
+      await breath();
       const parts=pieces(root,variant>=0),bounds=new THREE.Box3();parts.forEach(p=>bounds.union(p.bounds));
       markWood(key,parts,bounds);
       const meta=catalog.trees.find(t=>t.id===id&&t.variant===variant);
       if(!meta)throw Error('Missing tree view metadata: '+id);
       const triangles=parts.reduce((n,p)=>n+(p.geo.index?.count||p.geo.attributes.position.count)/3,0);
-      return {parts,bounds,key,meta,triangles};
-    });
+      variants.push({parts,bounds,key,meta,triangles});
+    }
+    await breath();
     const island=variants.find(v=>v.key==='canopy-broadleaf');
     const fruit=createOrchardFruit({THREE,branchGeometry:island.parts.find(p=>p.mat.name.endsWith('_branches')).geo,sourceHeight:island.meta.sourceHeight,forageArt:W.forageArt});
     const orchardParts=[...island.parts,...pieces(fruit.root)],orchardBounds=new THREE.Box3();orchardParts.forEach(p=>orchardBounds.union(p.bounds));
@@ -292,7 +298,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     variants.push(orchardSource);
     // Mature fallbacks retain the original wood and its collision envelope.
     // Only the leaf surface patches grow; the material/depth preparation stays shared.
-    let matureLeafPart;const matureStarted=performance.now(),identity=new THREE.Matrix4();
+    await breath();let matureLeafPart;const matureStarted=performance.now(),identity=new THREE.Matrix4();
     broad.traverse(o=>{
       if(!o.isMesh||o.material.name!=='tree_small_02_leaves')return;
       if(matureLeafPart||!o.matrixWorld.equals(identity))throw Error('Unexpected mature leaf source frame');
@@ -307,6 +313,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
       matureLeafPart={geo,mat:o.material,name:o.name,bounds:geo.boundingBox.clone()};
     });
     if(!matureLeafPart)throw Error('Missing original mature leaf primitive');
+    await breath();
     const matureLeafParts=variants[0].parts.map(p=>p.mat.name==='tree_small_02_leaves'?matureLeafPart:p),matureLeafBounds=new THREE.Box3();
     matureLeafParts.forEach(p=>matureLeafBounds.union(p.bounds));
     const matureLeafMeta=catalog.trees.find(t=>t.id===MATURE_LEAF_ALIAS&&t.variant===-1);
@@ -321,7 +328,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     if(!uprightMeta)throw Error('Missing upright broadleaf view metadata');
     const uprightSource={parts:uprightParts,bounds:uprightBounds,key:'upright-broadleaf',meta:uprightMeta,
       triangles:uprightParts.reduce((n,p)=>n+(p.geo.index?.count||p.geo.attributes.position.count)/3,0)};
-    variants.push(uprightSource);
+    variants.push(uprightSource);await breath();
     const sourceFor=t=>{
       if(t.authoredLookout)return variants[4]; // the pine at Harrier Knowe
       if(t.authoredOrchard)return orchardSource;
@@ -1119,8 +1126,6 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     // After every package has taken its place, but no longer after the horse: the picture stays up until both are there.
     await null;
     for(const id of ['rock_moss_set_01','tree_small_02','fir_sapling_medium','pine_tree_01','island_tree_01','jacaranda_tree','upright_broadleaf_01','pine_sapling_small','dead_tree_trunk_02','rock_face_02','namaqualand_cliff_02'])ask(id);
-    // Somebody may be dressing her rider in front of the picture: then a frame comes between two of these.
-    const breath=()=>document.getElementById('load')?.classList.contains('behind')?new Promise(ok=>setTimeout(ok,0)):null;
     for(const install of [installRocks,installTrees,installWillows,installOak,installDeadwood,installForestFloor,installRockFaces]){
       await breath();
       try{await install();}catch(e){state.errors.push(e.message);console.warn('World scan unavailable:',e);}
