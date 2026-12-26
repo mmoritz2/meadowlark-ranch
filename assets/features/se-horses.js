@@ -517,9 +517,9 @@ export function install(G){
  function closeModal(){ if(st.petsOnly&&st.modal==='pets'){st.petsOnly=false;st.modal=null;root.classList.remove('m');modal.innerHTML='';msheet();setTimeout(closeAll,0);return;} st.petsOnly=false; st.modal=null; root.classList.remove('m'); modal.innerHTML=''; msheet(); }
  function petPic(k){ try{if(G.petArt&&typeof G.petArt.svg==='function'){const v=String(G.petArt.svg(k,30)||'');if(/^\s*<svg[\s>]/i.test(v)&&!/<script|on\w+=/i.test(v))return v;}}catch(e){} return K.line('paw','#f1ecff',2.1); }
  function petsModal(){
-  const s=S(), L=s.petList||[]; let act=null; try{act=G.pets&&G.pets.active?G.pets.active():s.activePet;}catch(e){}
+  const s=S(), L=s.petList||[]; let act=[]; try{act=G.pets&&G.pets.out?G.pets.out():[s.activePet];}catch(e){}
   if(!L.length){openModal('pets','Pets','<p>No pets yet. Adopt one in the Market.</p><div class="shs-mact"><button class="se-gold" data-shs="petmarket">Market</button></div>');return;}
-  openModal('pets','Pets',L.map(k=>{let nm=k;try{nm=G.pets.cfg(k).name;}catch(e){}const on=act===k;
+  openModal('pets','Pets',L.map(k=>{let nm=k;try{nm=G.pets.cfg(k).name;}catch(e){}const on=act.includes(k);
    return '<div class="shs-mrow"><span class="shs-pet">'+petPic(k)+'</span><span class="sp"><b>'+esc(nx(nm).trim()||'Pet')+'</b><small>'+(on?'Following you':'At the ranch')+'</small></span>'
     +'<button class="'+(on?'se-gold':'se-cream')+'" data-shs="pet:'+esc(k)+'">'+(on?'Following':'Follow')+'</button></div>';}).join(''));
  }

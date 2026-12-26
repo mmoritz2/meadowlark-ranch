@@ -2448,7 +2448,7 @@ function buildVRShop(rows,sv){
  if(vrShopTab==='pets'){
   const own=sv.petList||[];
   PETS3.forEach(P=>{
-   const have=own.includes(P.key),active=activePet===P.key;
+   const have=own.includes(P.key),active=petsOut().includes(P.key);
    rows.push(y=>{
     vrListRow(c0,y,P.emoji,P.name,have?(active?'following you ✓':'at the ranch'):'a loyal little friend');
     vrButton(c0,have?'petfollow:'+P.key:'buy:pet:'+P.key,have?(active?'Following':'Follow'):P.price+' 🪙',760,y+13,228,48,active?'dark':'',24);
@@ -11277,9 +11277,9 @@ function openShop(tab){
   }).join('')+'<span style="font-size:11px;color:#8c7a63">'+s.horses.length+' horses and counting · no limits — new friends graze in the Home Pasture</span>';
  }else if(shopTab3==='pets'){
   const owned=s.petList||[];
-  html+='<span style="font-size:12px;color:#8c7a63">Adopt a companion — they trot along beside you as you ride! 🐾 (one follows at a time)</span>'
+  html+='<span style="font-size:12px;color:#8c7a63">Adopt a companion — they trot along beside you as you ride! 🐾 (up to three at once)</span>'
   +PETS3.map(P=>{
-   const have=owned.includes(P.key),active=activePet===P.key;
+   const have=owned.includes(P.key),active=petsOut().includes(P.key);
    return '<div class="evrow">'+P.emoji+' <b>'+P.name+'</b><span>'+(have?(active?'· following you ✓':'· owned'):'a loyal little friend')+'</span>'
    +(have?'<button data-petfollow="'+P.key+'"'+(active?' class="claimBtn"':'')+'>'+(active?'🐾 Following':'🐾 Follow')+'</button>':'<button data-buypet="'+P.key+'">'+P.price+' 🪙</button>')+'</div>';
   }).join('');
@@ -12881,33 +12881,40 @@ function makePet(key){
  contactShadow(g);
  return {group:g,legs,tail,head};
 }
-let petComp=null;  // {key,parts,pos,heading,phase} (+ st, airborne, alt, framed, place from pet-models)
+let petComp=null,petMates=[];  // {key,parts,pos,heading,phase} (+ st, airborne, alt, framed, place from pet-models); the first pet, and the second and third
 G.petComp=()=>petComp;   // world package: the follower push-out keeps the pet out of the barn
-let activePet=(freshSave()||{}).activePet||null;
+G.petComps=()=>petComp?[petComp,...petMates]:petMates;
+let activePet=(freshSave()||{}).activePet||null,petCrew=((freshSave()||{}).petMates||[]).filter(k=>typeof k==='string');
 function ownedPets(){const s=freshSave();return (s&&s.petList)||[];}
+/* how many come along at once: three, two on a phone, one on a phone that has already had to be spared */
+const petRoom=()=>SMALL?(SMALL.light>0?1:2):3;
+const petsOut=()=>[...new Set([activePet,...petCrew])].filter(Boolean).slice(0,petRoom());
 /* The pet a save names is often one the market package adds, and the save is read long before any
    package installs — drawing it then built a puppy in its place. So nothing is drawn before boot, and
    the model is rebuilt whenever what it was built from changes: the pet itself, the model package
    arriving, or its row turning up in PETS3. After boot a key nobody knows falls back to the first pet. */
-let petBooted=false,petBuiltFor='',petMoveBroken=false;
-const petTag=()=>activePet+'|'+(G.petModels?1:0)+'|'+(PETS3.some(p=>p.key===activePet)?1:0)+'|'+(petBooted?1:0);
+let petBooted=false,petBuiltFor='',petBuiltOf='',petMoveBroken=false;
+const petOf=()=>(G.petModels?1:0)+'|'+petsOut().map(k=>PETS3.some(p=>p.key===k)?1:0).join('')+'|'+(petBooted?1:0),petTag=()=>activePet+'|'+petCrew.join()+'|'+petRoom()+'|'+(G.petModels?1:0)+'|'+(petBooted?1:0)+'|'+PETS3.length;
 G.on('boot',()=>{petBooted=true;rebuildPet();});
 function rebuildPet(){
- const old=petComp;
- if(old){scene.remove(old.parts.group);petComp=null;}
- petBuiltFor=petTag();
- if(!activePet||!petBooted)return;
- const parts=makePet(activePet);
- scene.add(parts.group);
- const keep=old&&old.key===activePet;   // the same pet redrawn stays where it stood; a new one comes running from out of sight
- const px=keep?old.pos.x:(player?player.pos.x+2:0),pz=keep?old.pos.z:(player?player.pos.z-2:0);
- petComp={key:activePet,parts,pos:new THREE.Vector3(px,0,pz),heading:keep?old.heading:(player?player.heading:0),phase:0,fresh:!keep};
+ const had=G.petComps(),of=petOf(),same=petBuiltOf.split('|')[0]===of.split('|')[0]&&petBuiltFor.split('|').pop()===String(PETS3.length);   // what the bodies are made from has not changed: a pet that stays is left as it is
+ petBuiltFor=petTag();petBuiltOf=of;
+ const next=(petBooted?petsOut():[]).map(key=>{
+  const old=had.find(c=>c.key===key);if(old&&same)return old;
+  const parts=makePet(key);scene.add(parts.group);
+  /* the same pet redrawn stays where it stood; a new one comes running from out of sight */
+  return {key,parts,pos:new THREE.Vector3(old?old.pos.x:(player?player.pos.x+2:0),0,old?old.pos.z:(player?player.pos.z-2:0)),heading:old?old.heading:(player?player.heading:0),phase:0,fresh:!old};
+ });
+ for(const c of had)if(!next.includes(c))scene.remove(c.parts.group);
+ next.forEach((c,i)=>{c.order=i;});petComp=next[0]||null;petMates=next.slice(1);
 }
+/* one more comes along, or the one that is along goes home; when there is no room the one that has been along longest goes home */
+function joinPet(key){const L=petsOut().filter(k=>k!==key),home=[];L.push(key);while(L.length>petRoom())home.push(L.shift());return [L,home];}
+function keepPets(L){activePet=L[0]||null;petCrew=L.slice(1);syncSave(s=>{s.activePet=activePet;s.petMates=petCrew.slice();});rebuildPet();}
 function setActivePet(key){
- activePet=(activePet===key)?null:key;
- syncSave(s=>{s.activePet=activePet;});
- rebuildPet();
- toast(activePet?'🐾 '+petCfg(activePet).name+' is following you!':'🐾 Your pet stays home.');
+ if(!key||petsOut().includes(key)){const L=petsOut().filter(k=>key&&k!==key);keepPets(L);toast('🐾 '+(key?petCfg(key).name+' stays home.':'Your pets stay home.'));return;}
+ const [L,home]=joinPet(key);keepPets(L);
+ toast('🐾 '+petCfg(key).name+' is coming along!'+(home.length?' '+home.map(k=>petCfg(k).name).join(' and ')+(home.length>1?' go':' goes')+' home for a nap.':''));
 }
 function buyPet(key){
  const P=petCfg(key);let ok=false,msg='';
@@ -12917,14 +12924,14 @@ function buyPet(key){
   if(s.coins<P.price){msg='Not enough coins — ride events to earn more!';return;}
   s.coins-=P.price;s.petList.push(key);ok=true;
  });
- if(ok){refreshWallet();sChime();activePet=key;syncSave(s=>{s.activePet=key;});rebuildPet();toast('🐾 '+P.name+' joined your ranch and is following you!');}
+ if(ok){refreshWallet();sChime();keepPets(joinPet(key)[0]);toast('🐾 '+P.name+' joined your ranch and is following you!');}
  else toast(msg);
 }
 function updatePet(dt,t){
  if(petBuiltFor!==petTag())rebuildPet();
  if(!petComp)return;
  const M=G.petModels;
- if(M&&M.move&&!petMoveBroken){try{if(M.move(petComp,dt,t))return;}catch(e){petMoveBroken=true;console.error('pet move',e);}}
+ if(M&&M.move&&!petMoveBroken){try{let all=M.move(petComp,dt,t);for(let i=0;i<petMates.length;i++)M.move(petMates[i],dt,t);if(all)return;}catch(e){petMoveBroken=true;console.error('pet move',e);}}
  const off=2.2;
  const bx=player.pos.x-Math.sin(player.heading)*off+Math.cos(player.heading)*0.9;
  const bz=player.pos.z-Math.cos(player.heading)*off-Math.sin(player.heading)*0.9;
@@ -12991,8 +12998,8 @@ function renderStable(){
   /* each pet is shown by its drawn portrait (G.petArt, pet-models.js); the emoji is only the fallback */
   const pic=(k,n)=>G.petArt?'<span class="pet-port" data-petart="'+k+'">'+G.petArt.svg(k,n||30)+'</span>':petCfg(k).emoji+' ';
   if(!pets.length)return '<div class="ph" style="font-size:14px;margin-top:6px">🐾 Pets</div><span style="font-size:12px;color:#8c7a63">No pets yet. Adopt one in the Shop, Pets tab: '+['dog','fox','cat','bunny'].map(k=>pic(k,24)).join('')+' They walk beside you, and the birds fly with a winged horse.</span>';
-  return '<div class="ph" style="font-size:14px;margin-top:6px">🐾 Pets <span style="color:#8c7a63;font-size:12px;font-weight:600">pick who follows</span></div>'
-  +pets.map(k=>{const P=petCfg(k);const active=activePet===k;return '<div class="evrow pet-row">'+pic(k)+'<b>'+P.name+'</b><span>'+(active?'following you':'at the ranch')+(P.wings?' · flies when you fly':'')+'</span><button data-pet="'+k+'"'+(active?' class="claimBtn"':'')+'>'+(active?'Following':'Follow')+'</button></div>';}).join('');
+  return '<div class="ph" style="font-size:14px;margin-top:6px">🐾 Pets <span style="color:#8c7a63;font-size:12px;font-weight:600">up to '+['','one','two','three'][petRoom()]+' come along</span></div>'
+  +pets.map(k=>{const P=petCfg(k);const active=petsOut().includes(k);return '<div class="evrow pet-row">'+pic(k)+'<b>'+P.name+'</b><span>'+(active?'following you':'at the ranch')+(P.wings?' · flies when you fly':'')+'</span><button data-pet="'+k+'"'+(active?' class="claimBtn"':'')+'>'+(active?'Following':'Follow')+'</button></div>';}).join('');
  })();
  bindFx(p);
  p.querySelectorAll('[data-pet]').forEach(b=>{b.onclick=()=>{setActivePet(b.dataset.pet);renderStable();};});
@@ -15487,7 +15494,7 @@ function installFeatures(){
    hotkey(code,fn){PANEL_HOTKEYS[code]=fn;},
    openShop,openCare,openEvents,openStable,openQuests,openOnline,openLB,openBuild,renderCare,renderStable,renderQuests,renderLB,renderMoney,drawVRMenu,TABS,VR_BUILDERS},
   summon:{open:openSummon,start:startSummon,roll:summonRoll,pool:summonPool,breed:summonBreed,state:SUMMON,STALL:SUMMON_STALL,ORDER:SUMMON_ORDER,COL:SUMMON_COL},
-  pets:{PETS3,cfg:petCfg,make:makePet,comp:()=>petComp,active:()=>activePet,setActive:setActivePet,buy:buyPet,rebuild:rebuildPet},
+  pets:{PETS3,cfg:petCfg,make:makePet,comp:()=>petComp,comps:()=>G.petComps(),active:()=>activePet,out:()=>petsOut(),room:petRoom,setActive:setActivePet,buy:buyPet,rebuild:rebuildPet},
   key:keyOf,
  });
  G.ranchSys={lastBuild:()=>rebuildAll.last,BARN_ROW,PAST,buildBarnRow,refreshBarn,resetBarn,barnHorses:()=>barnHorses,disposeHorseEnt,takeAway,plateFor,tickRig,animateHorse,GAITS,horseScale,decorObjs,build,spawnDecor,decorOk,startPlace,startMove,startMoveMode,startRemove,endBuild,liftDecor,removeDecor,pickDecor,decorPts,ranchPts,ranchLevel,ranchMul,

@@ -236,7 +236,7 @@ export function createBoutiqueWear({THREE:T,kit:Q,G}){
  let itemOf=()=>null;import('./boutique-catalog.mjs?v=outfits-1').then(m=>{itemOf=m.boutiqueItem;});
 
  /* ================================ the pet ================================ */
- let collar=null;const dropCollar=()=>{if(collar){collar.removeFromParent();collar.traverse(o=>{if(o.isMesh)o.geometry.dispose();});collar=null;}};
+ /* every pet that is out wears its own */ const collars=new Map(),dropCollar=id=>{const o=collars.get(id)?.g;if(o){o.removeFromParent();o.traverse(m=>{if(m.isMesh)m.geometry.dispose();});}collars.delete(id);};
  /* posed() for a whole animal at once: every bone's matrix is worked out one time, not once a vertex */
  function posedFast(mesh,inv){if(mesh.morphTargetInfluences&&mesh.morphTargetInfluences.length)return posed(mesh,inv);const g=mesh.geometry.attributes,P=g.position,J=g.skinIndex,W=g.skinWeight,sk=mesh.skeleton,n=P.count,out=new Float32Array(n*3),pre=inv.clone().multiply(mesh.matrixWorld).multiply(mesh.bindMatrixInverse),M=sk.bones.map((b,i)=>pre.clone().multiply(b.matrixWorld).multiply(sk.boneInverses[i]).multiply(mesh.bindMatrix).elements);
   for(let i=0;i<n;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);let a=0,b=0,c=0;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(!w)continue;const e=M[J.getComponent(i,k)];a+=w*(e[0]*x+e[4]*y+e[8]*z+e[12]);b+=w*(e[1]*x+e[5]*y+e[9]*z+e[13]);c+=w*(e[2]*x+e[6]*y+e[10]*z+e[14]);}out[i*3]=a;out[i*3+1]=b;out[i*3+2]=c;}return out;}
@@ -285,12 +285,13 @@ export function createBoutiqueWear({THREE:T,kit:Q,G}){
    /* cloth that hangs below the strap: where it lies on the chest it moves with the chest, where it hangs free with the strap */
    const out=v.addScaledVector(d,-al),gap=out.length()-on('skin',Math.atan2(out.dot(y),out.dot(x)),al),s=smooth(.20*mean,.07*mean,gap)*smooth(half,half*2,Math.abs(al));if(s<.02)return A;
    const sum=new Map();for(const[l,f]of[[A,1-s],[w(p),s]])for(const[j,q]of l)sum.set(j,(sum.get(j)||0)+q*f);const top=[...sum].sort((p,q)=>q[1]-p[1]).slice(0,4),all=top.reduce((q,z)=>q+z[1],0);return top.map(([j,q])=>[j,q/all]);},g=new T.Group();g.name='Boutique | collar';g.matrixAutoUpdate=false;to.parent.add(g);for(const o of bindAll({...F,to},parts.map(({g,m,pin})=>({g,m,w:pin?(z=>()=>z)(across(pin)):across}))))g.add(o);return g;}};}
- function pet(c,on,key){const P=c&&c.parts;if(!on||!P||!P.group){if(collar)dropCollar();return'';}const real=P.real&&P.real.state==='ready'&&P.real.inst&&!P.real.inst.restOnly?P.real.inst:null,next=[on,P.group.uuid,real?real.root.uuid:'drawn'].join('|');if(next===key&&(!collar||collar.parent))return key;dropCollar();const item=itemOf(on);if(!item)return'';P.group.updateWorldMatrix(true,true);
+ function pets(list,on){for(const id of[...collars.keys()])if(!on||!list.some(c=>c.key===id))dropCollar(id);if(on)for(const c of list)pet(c,on);}
+ function pet(c,on){const P=c.parts,id=c.key,had=collars.get(id),collar=had?.g,key=had?.key||'';if(!P||!P.group){if(had)dropCollar(id);return'';}const keep=(k,g=null)=>{collars.set(id,{key:k,g});return k;};const real=P.real&&P.real.state==='ready'&&P.real.inst&&!P.real.inst.restOnly?P.real.inst:null,next=[on,P.group.uuid,real?real.root.uuid:'drawn'].join('|');if(next===key&&(!collar||collar.parent))return key;dropCollar(id);const item=itemOf(on);if(!item)return'';P.group.updateWorldMatrix(true,true);
   const pts=[];let bone=null,at,dir,size,R,fit=null;const o0=V().setFromMatrixPosition(P.group.matrixWorld),fr=worldFrame(o0,P.group);
-  if(real){fit=standingFit(real);if(fit===undefined)return'';if(!fit)return next;R=fit.R;size=fit.size;}
+  if(real){fit=standingFit(real);if(fit===undefined)return'';if(!fit)return keep(next);R=fit.R;size=fit.size;}
   else{bone=P.headGroup||P.head;const h=P.spec.head||{at:[0,.4,.2]},s=P.spec.grow||1;P.body&&P.body.geometry&&posedStatic(P.body,fr.inv,pts);P.group.traverse(m=>{if(m.isMesh&&m!==P.body&&m.visible&&m.geometry.attributes.position.count>200)posedStatic(m,fr.inv,pts);});at=V(h.at[0],h.at[1]-.085,h.at[2]-.055).multiplyScalar(s);dir=V(0,.72,.69);
    let hgt=.2;for(let i=1;i<pts.length;i+=3)hgt=Math.max(hgt,pts[i]);
-  const q=ring(pts,at,dir,V(0,-.4,1),{slab:hgt*.03,max:hgt*.38,bins:28,pct:.86});if(!q)return next;const mid=Array.from({length:28},(_,i)=>q.at(i/28*2*PI)).sort((x,y)=>x-y)[13];R={...q,at:t=>Math.min(mid*1.24,q.at(t))};
+  const q=ring(pts,at,dir,V(0,-.4,1),{slab:hgt*.03,max:hgt*.38,bins:28,pct:.86});if(!q)return keep(next);const mid=Array.from({length:28},(_,i)=>q.at(i/28*2*PI)).sort((x,y)=>x-y)[13];R={...q,at:t=>Math.min(mid*1.24,q.at(t))};
    R.point=(t,e=0,al=0)=>{const r=R.at(t)+e;return at.clone().addScaledVector(q.x,Math.cos(t)*r).addScaledVector(q.y,Math.sin(t)*r).addScaledVector(q.axis,al);};R.drape=(t,e,down)=>R.point(t,e).add(V(0,-down,0));size=clamp(R.at(0)+R.at(PI),.05,.26);}
   const parts=[],k=size/.14,front=t=>R.point(t,.008*k),tile=Q.TILE[item.fabric]||.2,brass=Q.plain('polished brass',item.make==='star'?item.col2:'#c9a045',.26,.92);
   const band=(m,w)=>parts.push({g:strap(R,w*k,.004*k,{thick:.0035*k,n:56}),m});
@@ -304,10 +305,10 @@ export function createBoutiqueWear({THREE:T,kit:Q,G}){
   else{const m=Q.fabric(item.fabric,item.col,item.col2);band(m,.020);
    if(item.make==='bandana'){const g=new T.PlaneGeometry(.13*k,.095*k,12,8),p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++){const v=.5-p.getY(i)/(.095*k),w=1-v,t=p.getX(i)/(.065*k)*w*.95;const q=R.drape(t,.009*k+.004*k*v+.012*k*Math.sin(PI*Math.min(1,v*1.25)),.080*k*v);u.setXY(i,p.getX(i)*w/tile,v*.095*k/tile);p.setXYZ(i,q.x,q.y,q.z);}g.computeVertexNormals();parts.push({g,m});const kn=R.point(PI,.010*k);parts.push({g:ball(kn,.011*k,[1.2,.9,.9]),m});}
    else{const cv=[];for(let i=0;i<20;i++)cv.push(R.point(i/20*2*PI,.012*k));const t=new T.TubeGeometry(new T.CatmullRomCurve3(cv,true),60,.0135*k,9,true),u=t.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*.45*k/tile,u.getY(i)*.085*k/tile);parts.push({g:t,m});for(const[x,l]of[[-.016,.085],[.012,.066]]){const g=clothStrip(V(),l*k,.027*k,tile),P2=g.attributes.position;for(let i=0;i<P2.count;i++){const v=-P2.getY(i),q=R.drape(.45,.020*k+.008*k*Math.min(1,Math.max(0,v)/(.03*k)),Math.max(0,v));P2.setXYZ(i,q.x+(x*k)+P2.getX(i),q.y,q.z+P2.getZ(i));}g.computeVertexNormals();parts.push({g,m});}}}
-  collar=fit?fit.bind(parts,real):hang(bone,fr,parts,'collar');collar.traverse(o=>{o.userData.boutique=true;});return next;}
+  const made=fit?fit.bind(parts,real):hang(bone,fr,parts,'collar');made.traverse(o=>{o.userData.boutique=true;});return keep(next,made);}
  function posedStatic(m,inv,out){const p=V(),A=m.geometry.attributes.position,M=inv.clone().multiply(m.matrixWorld);for(let i=0;i<A.count;i++){p.fromBufferAttribute(A,i).applyMatrix4(M);out.push(p.x,p.y,p.z);}}
 
  /* scarf ends and the cape lift with speed */
  let spd=0;function tick(dt,t){if(!sway.length)return;const s=Math.abs(G.horse.player.speed||0);spd+=(s-spd)*Math.min(1,dt*2.5);const k=smooth(1,13,spd);for(const w of sway)w.o.rotation.x=w.rest+w.max*k+w.flap*(.35+k)*Math.sin(t*(2.2+k*7)),w.o.rotation.z=w.flap*.5*Math.sin(t*(1.6+k*5)+1);}
- return{horse,house,hairdo,rider,pet,tick,fitOf:real=>standingFit(real),worn:()=>worn,collar:()=>collar,frame,crest,ring};
+ return{horse,house,hairdo,rider,pets,tick,fitOf:real=>standingFit(real),worn:()=>worn,collar:id=>(id?collars.get(id):[...collars.values()].find(x=>x.g))?.g||null,frame,crest,ring};
 }

@@ -359,7 +359,7 @@ export function install(G){
    toast('🐾 '+rar+'! '+pick.emoji+' '+pick.name+' trots out of the stall — 🛍️ Shop → 🐾 Pets to take it with you.');
    /* setActive TOGGLES. Calling it blind sends the pet home again whenever the stall hands
       you the one already at your heel, which is exactly what a run of calls tends to do. */
-   try{if(G.pets.active()!==pick.key)G.pets.setActive(pick.key);}catch(e){}
+   try{if(!G.pets.out().includes(pick.key))G.pets.setActive(pick.key);}catch(e){}
   }
   G.quest.dailyEvt('summon',1);
   if(shopCall)U.openShop('summon');                       // called from the Market: put the banners back
@@ -457,10 +457,10 @@ export function install(G){
    +'<div class="s2-trail"><div class="s2-trail-row">'+(btn||'')+'</div></div></div>';
  }
  U.shopTab({id:'pets',label:'🐾 Pets',render(s){
-  const owned=s.petList||[], active=(()=>{try{return G.pets.active();}catch(e){return null;}})();
-  let html='<span style="font-size:12px;color:#8c7a63">Adopt a companion. One follows you at a time, the birds fly beside you on a winged horse, and a pet that matches your horse makes them both glow. '+owned.length+'/'+PETS3.length+' found.</span>';
+  const owned=s.petList||[], out=(()=>{try{return G.pets.out();}catch(e){return [];}})();
+  let html='<span style="font-size:12px;color:#8c7a63">Adopt a companion. Up to three come along at once, the birds fly beside you on a winged horse, and a pet that matches your horse makes them both glow. '+owned.length+'/'+PETS3.length+' found.</span>';
   html+=PETS3.map(P=>{
-   const have=owned.includes(P.key), on=active===P.key;
+   const have=owned.includes(P.key), on=out.includes(P.key);
    const pair=P.pairs&&byKey(P.pairs);
    const note=esc(P.note||'')+(pair?' · pairs with '+esc(pair[1]):'')+(P.wings?' · flies with a winged horse':'');
    let btn,locked=false,cant=false;
@@ -717,8 +717,9 @@ export function install(G){
  let dustAcc=0;
  G.on('tick',dt=>{
   dustAcc+=dt; if(dustAcc>1){dustAcc=0;auditDust();}      // pays the Merit Stars a dust spend earned
-  let P=null; try{P=G.pets.comp();}catch(e){}
-  const h=G.horse.ridden();
+  const h=G.horse.ridden(); let L=[]; try{L=G.pets.comps();}catch(e){}
+  /* the one of them that belongs with this horse; while its light fades out it stays the one */
+  const P=L.find(c=>h&&PET_PAIRS[h.breed]===c.key)||L.find(c=>c.combo>0.01)||L[0]||null;
   const want=P&&h&&PET_PAIRS[h.breed]===P.key;
   if(!P){ if(aura&&aura.group.parent)aura.group.parent.remove(aura.group); if(ring)ring.mat.opacity=0; petGlow(0); toldCombo=false; return; }
   if(!want&&(!P.combo||P.combo<0.01)){ if(ring)ring.mat.opacity=0; if(aura)aura.mat.opacity=0; petGlow(0); return; }
@@ -754,8 +755,8 @@ export function install(G){
  /* a paired pet gentles the horse faster */
  G.addMul('bond',(s,h)=>{
   if(!h)return 1;
-  let a=null; try{a=G.pets.active();}catch(e){}
-  return (a&&PET_PAIRS[h.breed]===a)?1.15:1;
+  let a=[]; try{a=G.pets.out();}catch(e){}
+  return a.includes(PET_PAIRS[h.breed])?1.15:1;
  });
  /* riding with a companion is a daily */
  let petAcc=0;

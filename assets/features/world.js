@@ -730,7 +730,7 @@ export function install(G){
      where it had chosen to be seen), never while a bird is in the air (a flat push-out at twenty metres
      up means nothing, and re-seating it on the ground slammed it out of the sky), and it re-seats itself
      through place(), which keeps its height, its hop and its float on water. */
-  const pet=G.petComp&&G.petComp();if(pet&&pet.pos&&!pet.airborne){const before=pet.pos.x+':'+pet.pos.z;pushOut(pet,0.4);if(!pet.framed)clearOfCamera(pet,dt,2.4);if(before!==pet.pos.x+':'+pet.pos.z){if(pet.place)pet.place();else pet.parts.group.position.set(pet.pos.x,groundH(pet.pos.x,pet.pos.z),pet.pos.z);}}
+  for(const pet of G.petComps?G.petComps():[])if(pet&&pet.pos&&!pet.airborne){const before=pet.pos.x+':'+pet.pos.z;pushOut(pet,0.4);if(!pet.framed)clearOfCamera(pet,dt,2.4);if(before!==pet.pos.x+':'+pet.pos.z){if(pet.place)pet.place();else pet.parts.group.position.set(pet.pos.x,groundH(pet.pos.x,pet.pos.z),pet.pos.z);}}
  }
  P.companionEntry=null;
  const findCompanion=()=>{const cid=(S.fresh()||{}).companion;P.companionEntry=null;P.companionId=cid;if(cid==null)return;for(const a of H.herd()){const hh=H.myHorses[a.idx];if(hh&&hh.id===cid){P.companionEntry=a;break;}}};

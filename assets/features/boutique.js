@@ -96,8 +96,8 @@ export function install(G){
  G.on('courseStart',c=>{const type=(fresh().boutique||{wear:{}}).wear.jumps;if(!type||!c||c.race||c.dressage)return;for(const j of c.jumps||[])if(j.g&&!j.ring)skinFence(j.g,type);});
 
  /* ---- putting everything that is on, on ---- */
- let on={},gearKey='',petKey='';
- function apply(){on={...((fresh().boutique||{}).wear||{})};trails.set(boutiqueItem(on.trail)?.make||null);applyFences(on.jumps||null);gearKey='';petKey='';slow=1;}
+ let on={},gearKey='';
+ function apply(){on={...((fresh().boutique||{}).wear||{})};trails.set(boutiqueItem(on.trail)?.make||null);applyFences(on.jumps||null);gearKey='';slow=1;}
  G.photoFrame=src=>{const i=boutiqueItem(on.frame);if(!i)return src;const s=fresh(),d=new Date();const out=frames.compose(src,i.make,{ranch:s.ranchName||'Meadowlark Ranch',date:d.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})});showPrint(out,i);return out;};
  let printT=0;
  function showPrint(cv,i){const now=performance.now();if(now-printT<1500)return;printT=now;let el=document.getElementById('bqPrint');if(!el){el=document.createElement('div');el.id='bqPrint';el.setAttribute('aria-hidden','true');el.style.cssText='position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:60;pointer-events:none;transform:translate(-50%,12px);opacity:0;transition:opacity .3s,transform .3s;filter:drop-shadow(0 8px 18px rgba(20,12,6,.45))';document.body.appendChild(el);}
@@ -109,7 +109,7 @@ export function install(G){
   trails.tick(dt,t,pos,G.camera||G.cam&&G.cam.camera,calmQ.matches);
   slow+=dt;if(slow>.4){slow=0;const d=G.time.dayT(),elev=-12+66*(.5-.5*Math.cos(d*Math.PI*2));decor.setNight(1-smooth(-4,14,elev));if(++laps%5===0)layLight();
    const R=player.rider;try{gearKey=wear.rider(R,on,gearKey);}catch(e){if(!wear.warned){wear.warned=1;console.warn('boutique rider gear',e);}}
-   try{petKey=wear.pet(G.pets&&G.pets.comp&&G.pets.comp(),on.collar,petKey);}catch(e){if(!wear.warnedPet){wear.warnedPet=1;console.warn('boutique collar',e);}}}
+   try{wear.pets(G.pets&&G.pets.comps?G.pets.comps():[],on.collar);}catch(e){if(!wear.warnedPet){wear.warnedPet=1;console.warn('boutique collar',e);}}}
   if(!calmQ.matches)animate(dt,t);
  });
  /* lamplight follows the ground under each piece, and under a piece that was just moved */

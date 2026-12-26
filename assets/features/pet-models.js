@@ -49,6 +49,8 @@
    A pet comp gains .airborne (a bird off the ground: world.js leaves it alone), .alt (metres above its
    own ground), .framed (it keeps itself in the picture, so no camera push-out), .place() and .st.
    Nothing runs at import time. */
+import {createPoser,poseLegs} from '../pet-pose.mjs';
+import {pose as petPose,MOVE_T} from '../pet-moves.mjs';
 import {createKeepAsking,again} from '../keep-asking.mjs?v=kept-1';
 import {patientFetch} from '../patient-fetch.mjs?v=1';
 export const id='pet-models';
@@ -762,7 +764,8 @@ export function install(G){
     pixels back), so it costs a fraction of a millisecond. A spot on the far side of a fence or inside
     a building is never chosen. The best spot wins and the pet moves smoothly to it. */
  const SLOTS={wide:[[1.5,0.5],[2.2,-0.4],[1.1,2.0],[1.9,1.3]],narrow:[[0.95,1.75],[0.85,2.35],[1.3,0.9],[1.0,-0.95]],foot:[[0.95,0.45],[0.75,1.3],[1.35,-0.1]],
-  near:[[0.8,2.6],[0.8,3.4],[1.6,2.4]],close:[[0.6,3.0],[0.6,3.8],[0.05,3.4]],deck:[[0.55,2.5],[0.5,3.3]],wingNarrow:[[1.3,3.1],[1.5,2.4],[0.9,3.5]]};   // on a phone beside a pegasus: ahead, where the lens sees over its folded wings
+  near:[[0.8,2.6],[0.8,3.4],[1.6,2.4]],close:[[0.6,3.0],[0.6,3.8],[0.05,3.4]],deck:[[0.55,2.5],[0.5,3.3]],wingNarrow:[[1.3,3.1],[1.5,2.4],[0.9,3.5]],
+  more:[[2.5,1.0],[1.7,2.7],[2.9,-0.3],[1.25,-1.95],[2.2,-1.5]],moreFoot:[[1.7,0.9],[1.5,-0.9],[0.8,-1.4],[1.9,0.1]]};   /* the second and the third have further places to choose from */ //   // on a phone beside a pegasus: ahead, where the lens sees over its folded wings
  const _v=new THREE.Vector3(), _c=new THREE.Vector3();
  const HUD_IDS=['stickZone','seJump','seEmote','seMount','seWhistle','jumpBtn','galBtn','flyBtn','ctx','questTrack','sjyTrack'];
  let hudRects=[],hudT=-1,hudSig='';
@@ -889,8 +892,13 @@ export function install(G){
   for(const fy of FY){const ty=y+S.h*fy;let blk=horseBlock(R,cam,x,ty,z);if(blk<1)blk=1-(1-blk)*(1-sceneBlock(cam,x,ty,z,fol,useCol));hid+=blk/3;}
   return hid;}
 
- const CAND=[];for(let i=0;i<40;i++)CAND.push([0,0,0,0,0]);
+ const CAND=[];for(let i=0;i<60;i++)CAND.push([0,0,0,0,0]);
  const TUNE={};
+ /* a place beside the horse belongs to one pet: the ones before it have chosen already, and it keeps clear of them */
+ function crowded(st,S,lx,lz){let bad=0;for(let i=0;i<PACK.length;i++){const o=PACK[i];if(o.st===st||!o.st||!o.st.slot||(o.order|0)>=(st.order|0)||o.airborne)continue;const need=o.st.room+st.room+0.28,d=Math.hypot(o.st.slot[0]-lx,o.st.slot[1]-lz);if(d<need)bad+=1.2+2.4*(1-d/need);}return bad;}
+ let PACK=[];
+ /* and two of them never stand in one another */
+ function apart(c,st,dt){for(let i=0;i<PACK.length;i++){const o=PACK[i];if(o===c||!o.st||o.airborne||c.airborne)continue;const dx=c.pos.x-o.pos.x,dz=c.pos.z-o.pos.z,d=Math.hypot(dx,dz),need=(o.st.room+st.room)*0.82;if(d>=need)continue;const k=Math.min(1,dt*9)*(need-d)*((c.order|0)>(o.order|0)?0.85:0.15),ux=d>0.01?dx/d:1,uz=d>0.01?dz/d:0;c.pos.x+=ux*k;c.pos.z+=uz*k;}}
  function chooseSlot(st,S,R,t){
   /* which side the camera is on — only believed once it has stayed there a while, so the swing of the
      camera through a turn does not send the pet running round the horse and back */
@@ -907,11 +915,13 @@ export function install(G){
   const Wd=innerWidth,Hd=innerHeight,frame=[Wd*0.05,Hd*0.12,Wd*0.95,Hd*0.89],HR=hud(t);
   const onDeck=deckAt(R.x,R.z,0)!=null;
   let n=0;const add=(lx,lz,id,s,pen)=>{if(n>=CAND.length)return;const c=CAND[n++];c[0]=lx;c[1]=lz;c[2]=id;c[3]=s;c[4]=pen;};
+  const home=st.order===1&&PACK[0]&&PACK[0].st&&PACK[0].st.slot?-Math.sign(PACK[0].st.slot[0]||1):st.side;   // the second pet belongs on the other side of the horse from the first
   for(const s of [st.side,-st.side]){const o=s>0?0:100;
    if(camClose)SLOTS.close.forEach((sl,i)=>add(s*sl[0],sl[1],o+40+i,s,0));
    list.forEach((sl,i)=>{let lx=sl[0]+grow,lz=sl[1]+fwd;if(narrow&&R.wingX&&riding&&lz>1.2&&lx<1.3)lx=1.6;if(camNear&&!camClose&&lz<1.6)lz+=0.9;add(s*lx,lz,o+i,s,camClose?0.5:0);});   // on a phone, a pegasus's folded wings hide the spots just ahead of its shoulder
    if(camNear&&!camClose)SLOTS.near.forEach((sl,i)=>add(s*sl[0],sl[1]+fwd,o+20+i,s,0.05));
    if(narrow&&R.wingX&&riding)SLOTS.wingNarrow.forEach((sl,i)=>add(s*sl[0],sl[1],o+30+i,s,0));
+   if(st.order)(R.onFoot?SLOTS.moreFoot:SLOTS.more).forEach((sl,i)=>add(s*(sl[0]+grow+(riding?R.wingX*0.5:0)),sl[1]+(sl[1]>0?fwd:0),o+60+i,s,camClose?0.5:0));
    if(onDeck)SLOTS.deck.forEach((sl,i)=>add(s*sl[0],sl[1]+fwd,o+50+i,s,0));}   // on the boardwalk: the planks ahead, rather than the water beside it
   const slow=R.spd<5,fol=slow?folGather(R.x,R.z,7):null;horseBoxes(R);
   /* crossing to the other side of the horse costs something (it is out of the picture for a moment on the
@@ -929,7 +939,7 @@ export function install(G){
      ho=hiddenAt(R,x,z,y,S,fol,true);
      const cur=st.slotI===c[2],pass=cur?(inF>0.9&&hu<0.08&&ho<0.35):(inF>0.97&&hu<0.03&&ho<0.2);   // the spot it is already in keeps it a little longer
      const bad=st.bad&&st.bad[c[2]]>t,wa=y>gH(x,z)+0.05?null:waterAt(x,z),deep=wa&&wa.depth>(S.wade||0.3)?(S.swim?0.3:0.8):0;   // a swimming pet shows only its head
-     sc=inF*2-hu*1.6-ho*1.6-(c[2]%10)*0.25-(c[3]!==st.side?0.6:0)-(pSide&&Math.sign(c[0])!==pSide&&!(!TUNE.noInside&&st.turnT>=0.5&&c[3]===st.side)?crossCost:0)+(pass?1:0)+(cur?0.15:0)-c[4]-(bad?2.5:0)-deep;}}
+     sc=inF*2-hu*1.6-ho*1.6-(c[2]%10)*0.25-(c[3]!==home?(st.order===1?1.5:0.6):0)-(pSide&&Math.sign(c[0])!==pSide&&!(st.order===1&&c[3]===home)&&!(!TUNE.noInside&&st.turnT>=0.5&&c[3]===st.side)?crossCost:0)+(pass?1:0)+(cur?0.15:0)-c[4]-(bad?2.5:0)-deep-crowded(st,S,c[0],c[1]);}}
    if(dbg)st.cands.push([c[2],+sc.toFixed(2),+ho.toFixed(2)]);
    if(sc>bestS){bestS=sc;best=c;bestH=ho;}}
   if(best){if(!st.slot)st.slot=[0,0];st.slot[0]=best[0];st.slot[1]=best[1];st.slotI=best[2];st.slotHid=bestH;}
@@ -992,6 +1002,7 @@ export function install(G){
   dt=Math.min(dt,0.1);
   folTick(t);
   const R=rider(st,dt);
+  st.order=c.order|0;if(!st.order)PACK=G.petComps?G.petComps():[c];st.room=Math.max(S.rad,Math.min(0.62,S.len*0.42*(S.grow||1)));
   st.pc=c.pos;st.frameT-=dt;if(st.frameT<=0||!st.slot){st.frameT=0.3;chooseSlot(st,S,R,t);}
   /* the birds' part in a flight */
   if(S.wings){
@@ -1004,15 +1015,38 @@ export function install(G){
   st.wasFlying=R.flying;st.landT+=dt;
   if(st.air==='ground'||st.air==='wait')groundStep(c,st,S,R,dt,t);else flyStep(c,st,S,R,dt,t);
   c.airborne=!(st.air==='ground'||st.air==='wait');
+  if(st.act){if(c.airborne)endAct(st,false);else actStep(c,st,dt);}
   animate(c,st,S,R,dt,t);
   realTick(c,st,dt);   // the real animal's body, when this pet has one
   return true;
  }
  function freeDir(h,px,pz,look,rad){const x=px+Math.sin(h)*look,z=pz+Math.cos(h)*look;return !blockedAt(x,z,rad+0.15)&&!wallAt(x,z,rad+0.1);}
+ /* tricks (features/pet-tricks.js): perform(comp, move, {T, side, x, z, far, done}) has a pet that is on its feet do one of
+    the moves of assets/pet-moves.mjs where it stands; x and z send it somewhere first or meanwhile. done(finished) is
+    told how it went: false when the horse walked off or the pet had to follow */
+ function endAct(st,ok){const A=st.act;st.act=null;st.idleWait=2.5;if(A&&A.done)try{A.done(ok);}catch(e){console.warn('pet trick',e);}}
+ function perform(c,name,o){const st=c&&c.st,R=c&&c.parts&&c.parts.real;if(!st||!R||R.state!=='ready'||R.inst.restOnly||c.airborne)return false;if(st.act)endAct(st,false);
+  st.idle=null;st.act=Object.assign({move:name,T:MOVE_T[name]||2,t:0,side:Math.random()<0.5?-1:1,x:c.pos.x,z:c.pos.z,far:8},o||{});return true;}
+ function actStep(c,st,dt){const A=st.act;if(!A)return;st.idle=null;if(A.hold)return;const u0=Math.min(1,A.t/A.T);A.t+=dt;const u=Math.min(1,A.t/A.T);
+  if(A.move==='spin'){const f=x=>x*x*(3-2*x);c.heading+=A.side*TAU*2*(f(u)-f(u0));}
+  if(u>=1)endAct(st,true);}
+ const _aq=new THREE.Quaternion(),_ae=new THREE.Euler(0,0,0,'YXZ'),_av=new THREE.Vector3();
+ function actBody(c,st,P,R,I,M){
+  if(!M){if(R.moved){R.moved=false;I.root.quaternion.identity();I.root.scale.setScalar(1);I.root.position.x=I.root.position.z=0;}return;}
+  if(R.poser&&M.Q)R.poser.apply(M.Q);
+  const B=M.body,d=I.dims,roll=B.roll,low=Math.abs(roll)>0.001&&P.spec.kind!=='bird',mid=low?d.h*0.3:d.h*0.5;R.moved=true;
+  /* rolling over: its body goes over the grass like a barrel, so the pet travels sideways by what it rolls */
+  if(low&&st.act&&st.act.move==='roll'){const r0=st.act.rolled||0,dx=(roll-r0)*d.w*0.42;st.act.rolled=roll;const hx=Math.cos(c.heading),hz=-Math.sin(c.heading);c.pos.x-=hx*dx;c.pos.z-=hz*dx;st.act.x-=hx*dx;st.act.z-=hz*dx;P.group.position.x-=hx*dx;P.group.position.z-=hz*dx;}
+  _ae.set(B.pitch,B.yaw,roll);I.root.quaternion.setFromEuler(_ae);I.root.scale.setScalar(B.s);_av.set(0,mid*B.s,0).applyQuaternion(I.root.quaternion);
+  I.root.position.x=-_av.x;I.root.position.z=-_av.z;I.root.position.y+=mid-_av.y+B.y*d.h/0.5;
+  /* on its side and on its back it lies on the grass with whatever is lowest: a few hundred points of its own skin say where that is */
+  if(low&&I.body){const m=I.body,n=m.geometry.attributes.position.count,step=Math.max(1,Math.floor(n/260));P.group.updateMatrixWorld(true);let lo=1e9;for(let i=0;i<n;i+=step){m.getVertexPosition(i,_av).applyMatrix4(m.matrixWorld);if(_av.y<lo)lo=_av.y;}
+   I.root.position.y-=(lo-P.group.position.y+0.012)*Math.min(1,Math.abs(Math.sin(roll))*2+(Math.cos(roll)<0?1:0));}}
  function groundStep(c,st,S,R,dt,t){
   const sl=st.slot||[1.5,0.5];
   let tx=R.x+R.rx*sl[0]+R.fx*sl[1],tz=R.z+R.rz*sl[0]+R.fz*sl[1];
   {const q=clearSpot(tx,tz,S.rad+0.2);tx=q[0];tz=q[1];}
+  const A=st.act;if(A){if(R.flying||R.spd>2.2||Math.hypot(A.x-R.x,A.z-R.z)>(A.far||8))endAct(st,false);else{tx=A.x;tz=A.z;}}   // busy with a trick: it stays where it is, or goes where the trick sends it
   /* crossing to the other side goes round the horse, never through it: round the front — behind the horse
      is below the bottom edge of the riding picture, so going round the tail took it out of sight for a
      second or more — unless it is already behind the horse */
@@ -1065,6 +1099,7 @@ export function install(G){
   /* the bunny and the hare cover their ground in the air, and barely creep while their feet are down */
   const hk=S.kind==='bunny'&&!swim&&!st.hop&&st.hopAir>=0?hopCreep(c.parts,st):1;
   c.pos.x+=st.vx*dt*hk;c.pos.z+=st.vz*dt*hk;
+  if(PACK.length>1)apart(c,st,dt);
   pushOutPet(c,S,!!st.hop);
   /* keep out of the horse itself */
   if(!R.flying&&!R.onFoot&&(R.y-R.gy)<0.6){const px=(c.pos.x-R.x)*R.rx+(c.pos.z-R.z)*R.rz,pz=(c.pos.x-R.x)*R.fx+(c.pos.z-R.z)*R.fz,hw=0.46+S.w*0.5+(R.wingX||0)*0.25;
@@ -1077,7 +1112,7 @@ export function install(G){
   /* close to its spot but not getting there (a tree trunk between them): give that spot up while the rider stays here */
   if(d>0.35&&d<4&&R.spd<1.5&&!st.hop&&st.slotI>=0){if(st.progS!==st.slotI||d<(st.progD||1e9)-0.3){st.progS=st.slotI;st.progD=d;st.blockT=0;}else{st.blockT=(st.blockT||0)+dt;if(st.blockT>1.6){st.bad=st.bad||{};st.bad[st.slotI]=t+8;st.badAt=[R.x,R.z];st.frameT=0;st.blockT=0;st.progD=1e9;}}}else{st.blockT=0;st.progD=1e9;}
   st.spd=Math.hypot(st.vx,st.vz);
-  const spinning=st.idle&&st.idle.name==='spin';
+  const spinning=st.idle&&st.idle.name==='spin'||st.act&&st.act.move==='spin';
   /* (bird lane) a pet with a "turn" of its own (the real chick and duckling, walked by clips that step straight ahead)
      faces the way it goes down to a creep, so a slow shuffle to a new spot is stepped, not glided sideways; a short slow
      shuffle straight back (an overshoot as the horse halts) it steps backwards, facing on, for up to a second */
@@ -1092,7 +1127,7 @@ export function install(G){
   else{
    /* standing still: after a moment it turns three-quarters towards the camera, angled towards the rider,
       so from the saddle you see its face and not its back */
-   if(!spinning){let want=R.h;if((st.still||0)>1.0){const cp=G.camera.position,sd=((c.pos.x-R.x)*R.rx+(c.pos.z-R.z)*R.rz)>=0?1:-1;want=Math.atan2(cp.x-c.pos.x,cp.z-c.pos.z)-sd*0.85;}
+   if(!spinning){let want=R.h;if((st.still||0)>1.0){const cp=G.camera.position,sd=((c.pos.x-R.x)*R.rx+(c.pos.z-R.z)*R.rz)>=0?1:-1;want=Math.atan2(cp.x-c.pos.x,cp.z-c.pos.z)-sd*(st.faceK!=null?st.faceK:0.85);}
     c.heading+=cl1(wrap(want-c.heading),1.6*dt);}
    st.yawRate=damp(st.yawRate,0,6,dt);}
   /* (bird lane) it turns on its feet, not round the middle of its body: a real chick or duckling's feet are not under
@@ -1143,8 +1178,8 @@ export function install(G){
    if(narrow){}   /* on a phone the bird flies close above the rider: the spot picker below keeps it in the picture */
    else if(st.side!==st.flySide){st.flySideT=(st.flySideT||0)+dt;if(st.flySideT>3){st.flySide=st.side;st.flySideT=0;}}else st.flySideT=0;
    let ox,oz,oy;
-   if(narrow){st.flyT-=dt;if(st.flyT<=0||!st.flySlot){st.flyT=0.3;st.flySlot=flySlotNarrow(st,S,R,t);}ox=st.flySlot[0];oz=st.flySlot[1];oy=st.flySlot[2];}
-   else{ox=(Wg.boxX+0.25)*st.flySide;oz=-0.9;oy=1.9;
+   if(narrow){st.flyT-=dt;if(st.flyT<=0||!st.flySlot){st.flyT=0.3;st.flySlot=flySlotNarrow(st,S,R,t);}ox=st.flySlot[0];oz=st.flySlot[1];oy=st.flySlot[2];if(st.order){ox*=st.order===1?-1:0.4;oz-=0.75*st.order;oy+=0.3*st.order;}}
+   else{ox=(Wg.boxX+0.25)*st.flySide*(st.order===1?-1:1);oz=-0.9;oy=1.9;if(st.order===2){ox+=0.7*Math.sign(ox);oz=-2.7;oy=2.7;}
     const lx=(p3.x-R.x)*R.rx+(p3.z-R.z)*R.rz,lz=(p3.x-R.x)*R.fx+(p3.z-R.z)*R.fz;
     if(lx*ox<0&&lz>-2.4){ox=Math.sign(lx)*Math.max(Math.abs(lx),1);oz=-3.0;}}   // changing sides: round behind the wings
    tx=R.x+R.rx*ox+R.fx*oz;tz=R.z+R.rz*ox+R.fz*oz;
@@ -1268,7 +1303,7 @@ export function install(G){
   st.lookY=damp(st.lookY||0,lookK*clamp(hyTo,-yawLim,yawLim),4,dt);st.lookP=damp(st.lookP||0,lookK*clamp(hpTo,-0.3,0.6),4,dt);
   q.hy+=st.lookY;q.hp+=st.lookP;
   /* idles */
-  if(still&&!st.swim&&S.idles){
+  if(still&&!st.swim&&S.idles&&!st.act){
    if(!st.idle){st.idleWait-=dt;if(st.idleWait<=0&&st.still>1.5){
     let tot=0;for(const i of S.idles)if(i[0]!==st.lastIdle)tot+=i[1];let r=Math.random()*tot,pick=null;for(const i of S.idles){if(i[0]===st.lastIdle)continue;if(!pick)pick=i[0];r-=i[1];if(r<=0){pick=i[0];break;}}
     st.idle={name:pick,T:(IDLE_T[pick]||2)*(0.85+Math.random()*0.3),u:0,side:Math.random()<0.5?-1:1};st.lastIdle=pick;}}
@@ -1623,12 +1658,17 @@ export function install(G){
   let mps=st.spd||0;
   if(I.gait){const gp=P.group.position;if(R.pPrev&&dt>0){const d=Math.hypot(gp.x-R.pPrev.x,gp.z-R.pPrev.z)/dt;if(d<25)R.mv=R.mv==null?d:R.mv+(d-R.mv)*Math.min(1,dt/0.035);}R.pPrev=(R.pPrev||new THREE.Vector3()).copy(gp);
    mps=Math.max(R.mv!=null?R.mv:mps,Math.min(0.5,Math.abs(turnRate)*0.25));}
+  if(R.poser===undefined){const cfg=poseLegs(I.asset.entry);R.poser=cfg?createPoser(THREE,{model:I.model,root:I.root,cfg}):null;if(cfg&&!R.poser)console.warn('pet models: '+P.key+' has no legs to pose');}
+  const A=st.act,M=A&&!A.hold&&!flying?petPose(A.move,R.poser?S.kind:'bird',clamp(A.t/A.T,0,1),A.t,A.side):null;
+  if(M&&M.flap&&I.has('fly')){const f=M.flap;for(const s in w)w[s]*=1-f;w.fly=(w.fly||0)+f;sp.fly=clamp(((S.wings&&S.wings.hz)||3)/I.hz('fly'),0.5,2.5);}
+  if(R.poser)R.poser.restore();
   I.update(dt,{w,phase,phased,speed:sp,restart,snap:R.first||(birdAir&&restart==='takeoff'&&air==='takeoff'),mps,turn:turnRate,fade});R.first=false;R.air=air;
   /* (owl lane) the game puts a bird 0.35 m up on the first frame of a takeoff: the real body climbs to it from the
      grass over 0.15 s instead, pushing off in its takeoff pose */
   if(birdAir){if(firstAir){R.pop=Math.max(0,(c.alt||0)-(R.altPrev||0));R.popT=0;}
    R.popC=0;if(R.popT!=null){R.popT+=dt;const k=1-sstep(0,0.15,R.popT);R.popC=R.pop*k;I.root.position.y-=R.popC;if(k<=0)R.popT=null;}R.altPrev=c.alt||0;}
-  I.look(birdAir?clamp(st.lookY||0,-0.9,0.9):(st.lookY||0),st.lookP||0);
+  {const lk=M?M.look:1;I.look((birdAir?clamp(st.lookY||0,-0.9,0.9):(st.lookY||0))*lk,(st.lookP||0)*lk);}
+  actBody(c,st,P,R,I,M);
   R.clip=I.state;
   R.gPrev=(R.gPrev||new THREE.Vector3()).copy(P.group.position);if(!onFeet)R.mvC=null;   // where it stood, for the next frame's ground covered
   if(S.turn&&R.foot==null&&onFeet&&!R.sk&&(st.spd||0)<0.05&&(I.weights.idle||0)>0.97){P.group.updateMatrixWorld(true);const f=soleSpot(I,P);R.foot=f||false;if(f&&Math.abs(f.z)<S.len*0.5){P.spec.footZ=+f.z.toFixed(4);P.spec.footX=+Math.max(0.01,f.x).toFixed(4);}}   // (bird lane) its feet, once, standing in its idle
@@ -1641,7 +1681,7 @@ export function install(G){
  const _gc=new THREE.Color();
  /* a second copy of a real body, full size and standing still, that nobody sees: for measuring it (boutique-wear.js) */
  function standing(asset){if(!REAL.now||!asset)return null;const I=REAL.now.instantiate(asset);I.update(0,{w:{idle:1},snap:true});I.root.updateMatrixWorld(true);return I;}
- G.petModels={standing,make,move,place:c=>{if(c&&c.parts&&c.parts.spec)place(c);},SPECIES,version:2,debug:false,
+ G.petModels={standing,make,move,perform,stop:c=>{if(c&&c.st&&c.st.act)endAct(c.st,false);},place:c=>{if(c&&c.parts&&c.parts.spec)place(c);},SPECIES,version:2,debug:false,
   kinds:()=>Object.fromEntries(Object.keys(SPECIES).map(k=>[k,SPECIES[k].kind])),
   flying:k=>!!(SPECIES[k]&&SPECIES[k].wings),
   glow:(amount,colour)=>{const a=clamp(+amount||0,0,1);if(a<0.002){PETGLOW.value.setRGB(0,0,0);return;}_gc.set(colour||'#8fe8ff');PETGLOW.value.copy(_gc).multiplyScalar(a*0.55);},

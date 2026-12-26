@@ -51,7 +51,7 @@ export function installTackSummonCeremony(G,{summon,equip,horseOf,rewardOf,onRet
   const actors=[...safeList(()=>H.herd?.()),...safeList(()=>G.ranch?.standing?.()),
    ...safeList(()=>G.ranchSys?.barnHorses?.()),...safeList(()=>Object.values(H.remotes||{})),
    ...safeList(()=>W.visitors),...safeList(()=>[G.onFoot?.horse?.()]),
-   ...safeList(()=>[G.pets?.comp?.()]),...safeList(()=>[G.petComp?.()]),...safeList(()=>[G.wild?.get?.()]),
+   ...safeList(()=>[G.pets?.comp?.()]),...safeList(()=>G.petComps?.()),...safeList(()=>[G.wild?.get?.()]),
    ...safeList(()=>G.worldPkg?.herds).flatMap(herd=>safeList(()=>herd?.members))];
   const center=G.summon?.STALL;G.camera.getWorldPosition(cameraPoint);
   if(Number.isFinite(center?.x)&&Number.isFinite(center?.z))for(const actor of actors){
