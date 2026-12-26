@@ -1,0 +1,5 @@
+// node tools/picture-painter-check.cjs [PORT of a server at the repository's root] : a colour picture that was painted from a plain one
+// (assets/picture-painter.mjs) is the same as one sent the long way: every value, whole pictures, their smaller copies, in strips.
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({headless:true,args:['--use-angle=metal','--ignore-gpu-blocklist']});const p=await b.newPage();p.on('console',m=>{if(m.type()!=='log')console.log(m.type(),m.text().slice(0,300));});
+await p.goto('http://127.0.0.1:'+(process.argv[2]||8536)+'/tools/picture-painter-check.html');await p.waitForFunction(()=>window.result,null,{timeout:120000});const r=await p.evaluate(()=>window.result);await b.close();if(r.error){console.log(r.error);process.exit(1);}
+let worst=0;for(const x of r.out){console.log(JSON.stringify(x));worst=Math.max(worst,x.most||0);}console.log('painted',r.painted,'largest difference',worst);process.exit(worst>1||!r.painted?1:0);})();

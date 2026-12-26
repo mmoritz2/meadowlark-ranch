@@ -877,6 +877,7 @@ import {createQuietStart} from './assets/quiet-start.mjs?v=quiet-start-1';
 import {askEarly,fetchAhead,pageAsks} from './assets/early-files.mjs?v=phone-memory-1';
 import {createPicturesAhead} from './assets/pictures-ahead.mjs?v=safari-ahead-1';
 import {createPictureKeeper} from './assets/picture-press.mjs?v=phone-memory-1';
+import {paintPictures} from './assets/picture-painter.mjs?v=quick-colours-1';
 import {smallMemory} from './assets/small-memory.mjs?v=phone-memory-1';
 import {createArrayRest} from './assets/array-rest.mjs?v=phone-memory-1';
 import {createLampLight} from './assets/lamp-light.mjs?v=lamp-light-1';
@@ -1831,6 +1832,7 @@ const renderer=new THREE.WebGLRenderer({antialias:/OculusBrowser|Quest|Pico/i.te
 // ever be taken away, they are gone, and the ranch opens anew where the player was.
 const SMALL=smallMemory(),arrayRest=SMALL?createArrayRest({renderer}):null;
 if(arrayRest)renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());
+paintPictures(renderer);
 renderer.debug.checkShaderErrors=location.search.includes('qa');   // asking for the logs makes the first sight of every material wait for its shader
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(renderPixelRatio(innerWidth,innerHeight,devicePixelRatio));
@@ -15544,7 +15546,7 @@ const MERGE_STATS=mergeStatics();
 // Render-only batches and cached shadows for everything that stands still.
 const worldRenderBatches=G.renderBatches=createWorldRenderBatches({THREE,scene,camera,renderer,quality:()=>quality,changingMaterials:()=>glowPanes});
 sun.shadow.stillCasters=worldRenderBatches.state.shadow;
-G.arrayRest=arrayRest;const pictureKeeper=G.pictureKeeper=createPictureKeeper({renderer,halve:SMALL?.halve||0}),picturesAhead=G.picturesAhead=createPicturesAhead({renderer}),programWarmup=G.programWarmup=createProgramWarmup({renderer,scene,elsewhere:picturesAhead.takes}),quietStart=G.quietStart=createQuietStart({renderer});
+G.arrayRest=arrayRest;const pictureKeeper=G.pictureKeeper=createPictureKeeper({renderer,halve:SMALL?.halve||0}),picturesAhead=G.picturesAhead=createPicturesAhead({renderer,halve:SMALL?.halve||0}),programWarmup=G.programWarmup=createProgramWarmup({renderer,scene,elsewhere:picturesAhead.takes}),quietStart=G.quietStart=createQuietStart({renderer});
 endless.ready=G.photoscans.ready.then(()=>endless.install()).then(()=>{G.on('tick',endless.tick);}).catch(error=>{console.error('Larkgate Valley stays closed',error);G.errors.push({id:'endless',error:String(error)});});
 renderer.domElement.addEventListener('webglcontextrestored',()=>worldRenderBatches.restore());
 G.world.fixedPaintedBoards=ranchPaintedTimber.instanceFixedBoards({parent:scene,meshes:FIXED_PAINTED_BOARDS});

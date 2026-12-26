@@ -1,12 +1,12 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {inflateSync} from 'node:zlib';
 globalThis.HTMLImageElement=class{constructor(url,w=2048,h=w){this.src=this.currentSrc=url;this.complete=true;this.naturalWidth=this.width=w;this.naturalHeight=this.height=h;}};
-const {createPicturesAhead,texturesOf,SAMPLE,PICTURES_AHEAD}=await import('../assets/pictures-ahead.mjs');
+const {createPicturesAhead,texturesOf,SAMPLE,PICTURES_AHEAD}=await import('../assets/pictures-ahead.mjs');const {halfPicture}=await import('../assets/pictures-ahead.mjs');
 // `file` answers at once with the address as its bytes, or when the test says so (late), or not at all (lost).
-function setup({bytes=[...SAMPLE[1],...SAMPLE[0]],late=false}={}){
+function setup({bytes=[...SAMPLE[1],...SAMPLE[0]],late=false,halve=0,file:own=null,waits=0}={}){
  let t=0;const props=new WeakMap(),uploads=[],asked=[],get=o=>{let p=props.get(o);if(!p)props.set(o,p={});return p;};
- const gl=new Proxy({readPixels:(...a)=>a.at(-1).set(bytes)},{get:(o,k)=>o[k]??(/^[A-Z_0-9]+$/.test(String(k))?String(k):()=>({}))});
+ const gl=new Proxy({getBufferSubData:(...a)=>a.at(-1).set(bytes),clientWaitSync:()=>waits-->0?'TIMEOUT_EXPIRED':'CONDITION_SATISFIED'},{get:(o,k)=>o[k]??(/^[A-Z_0-9]+$/.test(String(k))?String(k):()=>({}))});
  const renderer={capabilities:{maxTextureSize:4096},properties:{get},getContext:()=>gl,state:{bindTexture(){},bindFramebuffer(){},unbindTexture(){}},initTexture(x){uploads.push([x,x.image,x.flipY]);get(x).__version=x.version;get(x.source).__version=x.source.version;}};
- const worker={postMessage:m=>asked.push(m),terminate(){this.over=true;}},files=[],file=url=>({then(ok,no){files.push(url);if(/lost/.test(url))no(Error('404'));else if(late&&!url.startsWith('data:'))held.push(()=>ok(url));else ok(url);}}),held=[],a=createPicturesAhead({renderer,worker,file,now:()=>t});
+ const worker={postMessage:m=>asked.push(m),terminate(){this.over=true;}},files=[],file=url=>({then(ok,no){files.push(url);if(/lost/.test(url))no(Error('404'));else if(late&&!url.startsWith('data:'))held.push(()=>ok(url));else ok(url);}}),held=[],a=createPicturesAhead({renderer,worker,file:own||file,halve,now:()=>t});
  const answer=(m,more={})=>{const picture={width:2048,closed:0,close(){this.closed++;}};worker.onmessage({data:{id:m.id,picture,...more}});return picture;};
  const texture=(url,size)=>{const source={data:new HTMLImageElement(url,size),version:1};return {isTexture:true,isRenderTargetTexture:false,version:1,flipY:true,source,get image(){return this.source.data;}};};
  const scene={visible:true,parent:null},wear=(...ts)=>{const material={map:ts[0]},object={visible:true,parent:scene};get(material).uniforms={extra:{value:ts.slice(1)}};return {material,object};};
@@ -32,7 +32,7 @@ test('small, hidden, missing and already drawn pictures are left to the first dr
  late.version=1;far.object.visible=true;s.a.update(true);assert.deepEqual(s.asked.slice(1).map(m=>m.file),['https://x/l.webp','https://x/h.webp']);
 });
 test('the worker has no way to ask for a file by itself, and the page asks with the ordinary rules',()=>{
- const s=readFileSync(new URL('../assets/pictures-ahead.mjs',import.meta.url),'utf8'),worker=s.slice(s.indexOf('function unpack()'),s.indexOf('function startWorker()'));assert.ok(worker.length>100);assert.ok(!/fetch|url|XMLHttp|importScripts/i.test(worker));assert.match(s,/const askFile=async url=>\{const r=await fetch\(url\);/);
+ const s=readFileSync(new URL('../assets/pictures-ahead.mjs',import.meta.url),'utf8'),worker=s.slice(s.indexOf('/* runs in the worker */'),s.indexOf('// Several of them share the work'));assert.ok(worker.length>100);assert.ok(!/fetch|url|XMLHttp|importScripts/i.test(worker));assert.match(s,/const askFile=async url=>\{const r=await fetch\(url\);/);
 });
 test('lost files: each is left to its first draw, and after six the helper stops',()=>{
  const s=setup();s.answer(s.asked[0]);const t=s.texture('https://x/lost0'),u=s.texture('https://x/a.webp');s.a.add([s.wear(t,u)]);s.a.update(true);assert.deepEqual([s.a.state.failed,s.a.state.on,s.a.state.left],[1,true,1]);s.answer(s.asked[1]);assert.equal(s.uploads[0][0],u);assert.equal(s.a.state.left,0);
@@ -44,9 +44,11 @@ test('files that arrive after the helper has stopped go nowhere',()=>{
 test('a texture that was changed meanwhile is not overwritten',()=>{
  const s=setup();s.answer(s.asked[0]);const t=s.texture('https://x/a.webp');s.a.add([s.wear(t)]);s.a.update(true);t.version=2;const p=s.answer(s.asked[1]);assert.deepEqual([s.uploads.length,s.a.state.late,p.closed],[0,1,1]);
 });
-test('at most four unpacked pictures at once behind the curtain (eight files on their way), one now and then in the ride',()=>{
- const s=setup();s.answer(s.asked[0]);const ts=Array.from({length:9},(_,i)=>s.texture('https://x/'+i));s.a.add([s.wear(...ts)]);s.a.update(true);assert.equal(s.asked.length-1,PICTURES_AHEAD.atOnce);assert.equal(s.files.length-1,PICTURES_AHEAD.filesAtOnce);s.answer(s.asked[1]);assert.equal(s.asked.length-1,PICTURES_AHEAD.atOnce+1);assert.equal(s.files.length-1,9);
- for(let i=1;i<=4;i++)s.a.update(false);for(let i=2;i<s.asked.length;i++)s.answer(s.asked[i]);assert.equal(s.uploads.length,9);assert.equal(s.a.state.left,0);s.a.add([s.wear(...Array.from({length:5},(_,i)=>s.texture('https://x/ride'+i)))]);const n=s.asked.length;s.go(PICTURES_AHEAD.rideEvery+1);s.a.update(false);s.a.update(false);assert.equal(s.asked.length-n,1);s.answer(s.asked.at(-1));s.a.update(false);assert.equal(s.asked.length-n,1);s.go(PICTURES_AHEAD.rideEvery+1);s.a.update(false);assert.equal(s.asked.length-n,2);
+test('behind the curtain at most 64 MB of pixels are on their way at once, and as many files as shall keep the worker busy; one now and then in the ride',()=>{
+ const four=PICTURES_AHEAD.pixels/(2048*2048*4),n=PICTURES_AHEAD.filesAtOnce;assert.equal(four,4);{const s=setup();s.answer(s.asked[0]);s.a.add([s.wear(...Array.from({length:n+5},(_,i)=>s.texture('https://x/'+i)))]);s.a.update(true);assert.equal(s.files.length-1,n);assert.equal(s.asked.length-1,four);s.answer(s.asked[1]);assert.equal(s.files.length-1,n+1);assert.equal(s.asked.length-1,four+1);}
+ {const s=setup();s.answer(s.asked[0]);s.a.add([s.wear(...Array.from({length:20},(_,i)=>s.texture('https://x/'+i,1024)))]);s.a.update(true);assert.equal(s.asked.length-1,16,'small ones: more at once');}
+ const s=setup();s.answer(s.asked[0]);const ts=Array.from({length:9},(_,i)=>s.texture('https://x/'+i));s.a.add([s.wear(...ts)]);s.a.update(true);s.answer(s.asked[1]);
+ for(let i=1;i<=4;i++)s.a.update(false);for(let i=2;i<s.asked.length;i++)s.answer(s.asked[i]);assert.equal(s.uploads.length,9);assert.equal(s.a.state.left,0);s.a.add([s.wear(...Array.from({length:5},(_,i)=>s.texture('https://x/ride'+i)))]);const m=s.asked.length;s.go(PICTURES_AHEAD.rideEvery+1);s.a.update(false);s.a.update(false);assert.equal(s.asked.length-m,1);s.answer(s.asked.at(-1));s.a.update(false);assert.equal(s.asked.length-m,1);s.go(PICTURES_AHEAD.rideEvery+1);s.a.update(false);assert.equal(s.asked.length-m,2);
 });
 test('all textures of a surface are found: its own, lists, and those of its compiled program',()=>{
  const t=n=>({isTexture:true,n});assert.deepEqual([...texturesOf({map:t(1),list:[t(2),3],color:{}},{a:{value:t(4)},b:{value:[t(5)]},c:{value:null},d:null})].map(x=>x.n),[1,2,4,5]);
@@ -77,4 +79,23 @@ test('Safari: where only solid pixels come back exactly, only files without any 
  const a=createPicturesAhead({renderer:s.renderer,worker,now:()=>0,file:url=>({then(ok){ok(files[url]?new Blob([files[url]]):url);}})});worker.onmessage({data:{id:worker.asked[0].id,picture:{close(){}}}});
  const coat=s.texture('https://x/coat.webp'),leaf=s.texture('https://x/leaf.webp');a.add([s.wear(coat,leaf)]);a.update(true);await new Promise(r=>setTimeout(r,20));
  assert.equal(worker.asked.length,2,'the leaf stays with its first drawing');assert.deepEqual([a.takes(coat),a.takes(leaf),a.state.clear,a.state.failed],[true,false,1,0]);
+});
+test('half a picture: the mean of four pixels, for colours the mean of their light',()=>{
+ const w=8,h=8,from=new Uint8ClampedArray(w*h*4).map((_,i)=>(i*73+(i>>3)*29)%256),light=v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;},number=v=>255*(v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055);
+ for(const srgb of [true,false]){const to=halfPicture(from,w,h,srgb);assert.equal(to.length,w*h);
+  for(let y=0;y<4;y++)for(let x=0;x<4;x++)for(let c=0;c<4;c++){const four=[0,4,w*4,w*4+4].map(d=>from[(y*2*w+x*2)*4+d+c]),mean=srgb&&c<3?number(four.reduce((a,v)=>a+light(v),0)/4):four.reduce((a,v)=>a+v,0)/4;assert.ok(Math.abs(to[(y*4+x)*4+c]-mean)<=.75,[srgb,x,y,c,to[(y*4+x)*4+c],mean].join());}}
+ const room=new Uint8ClampedArray(w*h);assert.equal(halfPicture(from,w,h,true,room),room,'in a room that was there already');
+});
+test('where memory is small the worker sends bytes, halves the big ones, does models as well, and gets its room back',async()=>{
+ const solid=new Blob([new Uint8Array(64).fill(255,0,1).fill(0xD8,1,2)]),s=setup({halve:1024*1024,file:async()=>solid});const nap=()=>new Promise(k=>setTimeout(k,5));await nap();
+ const sent=(m,picture,more={})=>s.worker.onmessage({data:{id:m.id,room:true,picture,...more}});sent(s.asked[0],{width:2,height:2,close(){}});assert.equal(s.a.state.bytes,true);
+ class ImageBitmapStandIn{constructor(){this.width=this.height=1024;this.file=solid;}close(){}}globalThis.ImageBitmap=ImageBitmapStandIn;
+ const t=s.texture('https://x/a.webp'),model=s.texture('https://x/m.webp');t.generateMipmaps=model.generateMipmaps=true;t.minFilter=model.minFilter=1008;t.premultiplyAlpha=model.premultiplyAlpha=false;t.format=model.format=1023;t.type=model.type=1009;t.colorSpace='srgb';t.mipmaps=model.mipmaps=[];model.source.data=new ImageBitmapStandIn();model.flipY=false;
+ s.a.add([s.wear(t,model)]);s.a.update(true);await nap();const letters=s.asked.slice(1).filter(m=>m.file);assert.equal(letters.length,2);assert.deepEqual(letters.map(m=>[m.bytes,m.halve,m.srgb,m.flip]),[[true,1048576,true,true],[true,1048576,false,false]]);
+ const own=t.image,bytes=new Uint8Array(1024*1024*4);sent(letters[0],{bytes,width:1024,height:1024,halved:true});assert.equal(s.uploads.at(-1)[1].bytes,bytes);assert.equal(t.image,own);assert.equal(s.asked.at(-1).back,bytes.buffer,'the room goes back');
+ sent(letters[1],{bytes:new Uint8Array(4),width:1,height:1,halved:false});assert.equal(s.uploads.length,2);assert.equal(s.a.state.left,0);delete globalThis.ImageBitmap;
+});
+test('nobody stands and waits for the answer of the graphics card, and the start knows that something is still open',async()=>{
+ const s=setup({waits:2}),t=s.texture('https://x/a.webp');s.a.add([s.wear(t)]);s.a.update(true);const p=s.answer(s.asked[0]);assert.deepEqual([p.closed,s.a.state.trusted,s.asked.length,s.a.state.left],[1,null,1,2]);
+ await new Promise(k=>setTimeout(k,60));assert.deepEqual([s.a.state.trusted,s.asked.length,s.a.state.left],[true,2,1]);
 });

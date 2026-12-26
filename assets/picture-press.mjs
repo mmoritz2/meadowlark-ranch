@@ -260,12 +260,12 @@ export const PRESSING=Object.freeze({smallest:128*128,covered:3<<20,ride:1<<14,s
 const isFile=im=>typeof HTMLImageElement!=='undefined'&&im instanceof HTMLImageElement,isBitmap=im=>typeof ImageBitmap!=='undefined'&&im instanceof ImageBitmap;
 // A sign or a name plate: painted by the page, once and for all (texture.userData.paintedOnce). Only packed where memory is small.
 const isPainted=t=>!!t.userData?.paintedOnce&&typeof HTMLCanvasElement!=='undefined'&&t.image instanceof HTMLCanvasElement;
-const staysWhole=t=>!!t.userData?.whole||isFile(t.image)&&(t.image.whole||WHOLE.test(t.image.currentSrc||t.image.src));
+export const staysWhole=t=>!!t.userData?.whole||isFile(t.image)&&(t.image.whole||WHOLE.test(t.image.currentSrc||t.image.src));
 // Safari's engine, also in an app, where it does not call itself Safari, and in every browser of an iPhone.
 const WEBKIT=typeof navigator!=='undefined'&&/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg\/|Android/.test(navigator.userAgent);
 /** How big is the picture to be packed? Null for one that is not to be packed at all: whatever the page paints or changes itself. */
 export function pressSize(texture,most=4096,painted=false){
- const im=texture.image,file=isFile(im);if(!file&&!isBitmap(im)&&!(painted&&isPainted(texture))||!plainPicture(texture)||staysWhole(texture))return null;
+ const im=texture.image,file=isFile(im);if(!file&&!isBitmap(im)&&!im?.bytes&&!(painted&&isPainted(texture))||!plainPicture(texture)||staysWhole(texture))return null;
  const width=file?im.naturalWidth:im.width,height=file?im.naturalHeight:im.height;
  return width*height>=PRESSING.smallest&&Math.max(width,height)<=most&&pressable(width,height)?{width,height}:null;
 }
@@ -310,14 +310,14 @@ export function createPictureKeeper({renderer,kinds,halve=0,times=PRESSING,make=
  }
  // `entry`: the renderer's own note about this texture of the graphics card (WebGLTextures). It is followed and not the
  // three.js texture, because the first surface that wore a picture may be gone when its turn comes, and others wear it still.
- const arrived=(texture,entry)=>{renderer.info.unpackedPictures?.delete(texture.source);const size=press&&!press.state.failed?pressSize(texture,most,halve>0):null;if(size)queue.push({texture,entry,size,version:texture.source.version});else free(texture);count();};renderer.info.pictureArrived=arrived;
+ const arrived=(texture,entry)=>{renderer.info.unpackedPictures?.delete(texture.source);const size=press&&!press.state.failed?pressSize(texture,most,halve>0):null;if(size)queue.push({texture,entry,size,version:texture.source.version,halved:!!texture.image.halved});else free(texture);count();};renderer.info.pictureArrived=arrived;
  const still=({texture,entry,version},raw=entry.texture)=>entry.usedTimes>0&&!entry.packed&&entry.texture===raw&&texture.source.version===version;
  function next(){
   while(queue.length){
-   const q=queue.shift(),{texture,entry,size:{width,height}}=q;if(!still(q)||staysWhole(texture)){state.late++;continue;}
+   const q=queue.shift(),{texture,entry,halved,size:{width,height}}=q;if(!still(q)||staysWhole(texture)){state.late++;continue;}
    const small=texture.generateMipmaps&&texture.minFilter!==1003&&texture.minFilter!==1006,raw=entry.texture;
-   // `halve`: pictures with at least so many pixels lose their largest size (small-memory.mjs).
-   const without=small&&halve&&width*height>=halve&&pressable(width>>1,height>>1)?1:0,work=press.begin(raw,{width,height,levels:small?Math.floor(Math.log2(Math.max(width,height)))+1:1,srgb:texture.colorSpace==='srgb',...without&&{without}});
+   // `halve`: pictures with at least so many pixels lose their largest size (small-memory.mjs). Most come without it already (pictures-ahead.mjs).
+   const without=small&&halve&&!halved&&width*height>=halve&&pressable(width>>1,height>>1)?1:0,work=press.begin(raw,{width,height,levels:small?Math.floor(Math.log2(Math.max(width,height)))+1:1,srgb:texture.colorSpace==='srgb',...without&&{without}});
    if(work)return {...q,raw,work};
   }
   return null;

@@ -23118,6 +23118,8 @@ function WebGLState( gl, extensions, capabilities ) {
 
 		return {
 
+			mask: () => currentColorMask !== false, // Meadowlark: for picture-painter.mjs
+
 			setMask: function ( colorMask ) {
 
 				if ( currentColorMask !== colorMask && ! locked ) {
@@ -24420,6 +24422,7 @@ function WebGLState( gl, extensions, capabilities ) {
 
 		scissor: scissor,
 		viewport: viewport,
+		currentViewport: currentViewport, // Meadowlark: asking the graphics card for it would wait for all it has to do (picture-painter.mjs)
 
 		reset: reset
 
@@ -25574,7 +25577,15 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 						}
 
-						state.texSubImage2D( _gl.TEXTURE_2D, 0, 0, 0, glFormat, glType, image );
+						// Meadowlark: colour pictures by way of a plain one, much quicker (assets/picture-painter.mjs)
+						// ... and bytes that were unpacked beside the page and are the right way up already (assets/pictures-ahead.mjs)
+						if ( image.bytes ) {
+
+							_gl.pixelStorei( _gl.UNPACK_FLIP_Y_WEBGL, false );
+							_gl.texSubImage2D( _gl.TEXTURE_2D, 0, 0, 0, image.width, image.height, glFormat, glType, image.bytes );
+
+						} else if ( ! ( glInternalFormat === _gl.SRGB8_ALPHA8 && info.paintPicture && info.paintPicture( textureProperties.__webglTexture, image, glFormat, glType ) ) )
+							state.texSubImage2D( _gl.TEXTURE_2D, 0, 0, 0, glFormat, glType, image );
 
 					} else {
 

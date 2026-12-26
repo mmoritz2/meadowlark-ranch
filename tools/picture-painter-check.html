@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><title>picture painter</title><script type=module>
+import * as THREE from '../assets/vendor/three/build/three.module.js';
+import {createPicturePainter} from '../assets/picture-painter.mjs';
+import {createPictureStrips} from '../assets/picture-strips.mjs';
+import {createPicturesAhead,solidFile} from '../assets/pictures-ahead.mjs';
+const FILES=['falls/mountain_rock_diff.webp','builder/coated_pine_diff.webp','realism/foliage_branch_rgba.png','pastoral/arena_albedo.jpg'];
+const nap=ms=>new Promise(k=>setTimeout(k,ms));
+(async()=>{const make=()=>{const r=new THREE.WebGLRenderer();r.info.pictureArrived=null;return r;};const old=make(),now=make(),gl=now.getContext(),painter=createPicturePainter(gl);
+ for(let i=0;i<400&&!painter.ready();i++)await nap(10);now.info.painter=painter;now.info.paintPicture=painter.fill;const out=[];
+ const read=(r,t,level,w,h)=>{const g=r.getContext(),f=g.createFramebuffer(),px=new Uint8Array(w*h*4);g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,r.properties.get(t).__webglTexture,level);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,px);g.bindFramebuffer(g.FRAMEBUFFER,null);g.deleteFramebuffer(f);return px;};
+ const compare=(name,a,b,w,h)=>{for(let l=0;w>>l>0&&l<4;l++){const x=read(old,a,l,w>>l,h>>l),y=read(now,b,l,w>>l,h>>l);let most=0,n=0;for(let i=0;i<x.length;i++){const d=Math.abs(x[i]-y[i]);if(d){n++;most=Math.max(most,d);}}out.push({name,level:l,most,different:n,of:x.length});}};
+ // every value of every colour, and every clearness
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),im=x.createImageData(256,256);for(let i=0;i<65536;i++){im.data[i*4]=i&255;im.data[i*4+1]=i>>8;im.data[i*4+2]=(i*7)&255;im.data[i*4+3]=255;}x.putImageData(im,0,0);
+ const bitmap=await createImageBitmap(im,{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+ const texture=(image,flip,mips=true)=>{const t=new THREE.Texture(image);t.colorSpace='srgb';t.flipY=flip;t.generateMipmaps=mips;t.needsUpdate=true;return t;};
+ {const a=texture(bitmap,false),b=texture(bitmap,false);old.initTexture(a);now.initTexture(b);compare('all values',a,b,256,256);}
+ {const a=texture(c,true),b=texture(c,true);old.initTexture(a);now.initTexture(b);compare('canvas, turned over',a,b,256,256);}
+ for(const f of FILES){const img=new Image();img.src='../assets/textures/'+f;await img.decode();const w=img.naturalWidth,h=img.naturalHeight;const a=texture(img,true),b=texture(img,true);old.initTexture(a);now.initTexture(b);compare(f,a,b,w,h);
+  const blob=await(await fetch(img.src)).blob(),bm=await createImageBitmap(blob,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'}),s=texture(bm,true);const strips=createPictureStrips({renderer:now,frame:k=>setTimeout(k,0)}),ok=await strips.fill(s,bm);out.push({name:f+' in strips taken: '+ok});compare(f+' in strips',a,s,w,h);}
+ // in the middle of a drawn frame nothing else may change: the same scene, old and new way, pixel for pixel
+ const shot=async r=>{r.setSize(400,300,false);const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,4/3,.1,50);cam.position.z=4;scene.background=new THREE.Color('#334455');scene.add(new THREE.HemisphereLight('#fff','#345',2));const target=new THREE.WebGLRenderTarget(400,300);const loader=new THREE.TextureLoader();
+  for(let i=0;i<6;i++){const t=await loader.loadAsync('../assets/textures/'+FILES[i%4]);t.colorSpace='srgb';const m=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial({map:t,transparent:i%2===1,opacity:i%2?.6:1,side:i%3?0:2}));m.position.set(i%3-1,(i/3|0)-.5,-i*.2);m.rotation.set(i,i*.7,0);scene.add(m);}
+  r.setRenderTarget(target);r.setViewport(20,10,300,250);r.render(scene,cam);r.render(scene,cam);const px=new Uint8Array(400*300*4);r.readRenderTargetPixels(target,0,0,400,300,px);r.setRenderTarget(null);return [px,r.getContext().getError()];};
+ const [p1,e1]=await shot(old),[p2,e2]=await shot(now);let most=0,n=0;for(let i=0;i<p1.length;i++){const d=Math.abs(p1[i]-p2[i]);if(d){n++;most=Math.max(most,d);}}out.push({name:'pictures arriving in the middle of a frame',most,different:n,of:p1.length,errors:[e1,e2]});
+ // The worker's way (assets/pictures-ahead.mjs) with halving, as on a phone: each solid picture against the ordinary way and the graphics card's own half
+ const phone=make(),ahead=createPicturesAhead({renderer:phone,halve:1024*1024,first:false});for(let i=0;i<300&&ahead.state.trusted===null;i++)await nap(10);out.push({name:'worker',...ahead.state});ahead.update(false);
+ if(ahead.state.bytes)for(const [f,srgb] of [['falls/mountain_rock_diff.webp',true],['pastoral/arena_albedo.jpg',true],['pastoral/arena_normal.jpg',false],['landmarks/steel_nor.webp',false]]){
+  const load=async()=>{const img=new Image();img.src=new URL('../assets/textures/'+f,location.href).href;await img.decode();return img;},a=texture(await load(),true),b=texture(await load(),true);if(!srgb)a.colorSpace=b.colorSpace='';old.initTexture(a);await ahead.soon(b);
+  const w=a.image.naturalWidth,h=a.image.naturalHeight,made=phone.properties.get(b).__webglTexture;if(!made){out.push({name:f+' never came',most:999});continue;}
+  const k=w*h>=1024*1024?1:0,size=[w>>k,h>>k],x=read(old,a,k,...size),r=phone,y=read(r,b,0,...size);let most=0,n=0,sum=0;for(let i=0;i<x.length;i++){const d=Math.abs(x[i]-y[i]);if(d){n++;sum+=d;most=Math.max(most,d);}}out.push({name:f+(k?' halved':' as it is'),most,different:n,of:x.length,error:r.getContext().getError()});
+ }
+ window.result={painted:painter.state.painted,out};})().catch(e=>{window.result={error:String(e.stack||e)};});
+</script>
