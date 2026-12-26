@@ -30,7 +30,7 @@ test('exclusions match one folder only and never the files the game builds names
  const rules={excluded:[{reason:'old',paths:['assets/a/*.glb','assets/b/one.png']}]};
  assert(isExcluded(rules,'assets/a/x.glb'));assert(isExcluded(rules,'assets/b/one.png'));
  for(const file of ['assets/a/deeper/x.glb','assets/a/x.glb.json','assets/b/two.png','assets/aXx.glb'])assert(!isExcluded(rules,file),file);
- for(const file of ['assets/models/artist-breeds/manifest.json','assets/models/rider/outfit-peasant-m.glb','assets/models/rider/connected/breeches99-f.json',
+ for(const file of ['assets/models/artist-breeds/manifest.json','assets/models/rider/outfit-peasant-m.glb','assets/models/rider/connected/breeches99-f.bin',
   'assets/models/akhal/akhal-proud.glb','assets/models/akhal/motion.bin','assets/models/horse-imports/dragon-skin/elder-shape.bin','assets/models/horse-imports/european-dragon/game/european-dragon-2k-candidate.glb',
   'assets/textures/horse-hair/strand-atlas.png','assets/breed-thumbnails/elder-stormdrake.webp','assets/models/world/props/wooden_ladder.glb'])assert(!isExcluded(spec,file),file);
 });
