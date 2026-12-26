@@ -20,8 +20,9 @@ export const VIEWS=Object.freeze({
  whole:Object.freeze({y:.98,z:.17,w:3.0,h:2.25,from:[1,.34,.10]}),
  mane:Object.freeze({y:1.56,z:.74,w:1.45,h:1.15,from:[1,.34,.16],neck:true}),
  tail:Object.freeze({y:.88,z:-.90,w:1.15,h:1.60,from:[.62,-1,.14]}),
+ bags:Object.freeze({y:1.28,z:-.36,w:1.75,h:1.25,from:[1,-.42,.30]}),
  legs:Object.freeze({y:.48,z:.02,w:2.1,h:1.15,from:[1,.42,.10]})});
-export const viewOf=part=>part==='mane'||part==='mask'||part==='brow'||part==='neck'||part==='horn'?'mane':part==='tail'?'tail':part==='legs'?'legs':'whole';
+export const viewOf=part=>part==='mane'||part==='mask'||part==='brow'||part==='neck'||part==='horn'?'mane':part==='tail'?'tail':part==='legs'?'legs':part==='bags'?'bags':'whole';
 
 export function createStyleView({G,THREE,panel}){
  let ready=false;

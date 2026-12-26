@@ -195,7 +195,7 @@ export function install(G){
  const DYE_NATURAL=[['#151515','Black'],['#f4e6c5','Flaxen'],['#8a4a25','Chestnut'],['#5a3a24','Liver'],['#efe6d2','Cream'],['#d8dde3','Silver'],['#6b4a2b','Bay brown'],['#b9bec6','Grey']];
  const DYE_BOLD=[['#5affc8','Aurora mint'],['#ff7a2e','Ember'],['#9a6cff','Violet'],['#ffb6c1','Rose gold'],['#1b2a6b','Midnight'],['#c0f0ff','Glacier'],['#b8860b','Copper'],['#ffffff','Snow white']];
  const RIBBON_COLS=[['#e8a0b8','Rose'],['#3b6fd6','Lake blue'],['#ffd166','Gold'],['#f4efe4','White'],['#1e8449','Meadow green'],['#7d3c98','Plum']];
- const ACC_SLOTS=[['mane','💇 Mane'],['mask','🎭 Face'],['legs','🧦 Legs'],['tail','🎀 Tail'],['neck','📿 Neck'],['blanket','🧣 Back'],['brow','💫 Brow']];
+ const ACC_SLOTS=[['mane','💇 Mane'],['brow','💫 Hats and brow'],['mask','🎭 Face and ears'],['neck','📿 Neck and chest'],['legs','🧦 Legs'],['bags','🧺 Behind the saddle'],['blanket','🧣 Back'],['tail','🎀 Tail']];
  const ACC=[
   {id:'flymask-blue',slot:'mask',lbl:'Fly mask',desc:'Cotton mesh in Meadowlark blue',c:300,col:'#3b6fd6',col2:'#f4efe4'},
   {id:'flymask-rose',slot:'mask',lbl:'Rose fly mask',desc:'For the show ring at Cottonwood',c:300,col:'#e8a0b8',col2:'#ffffff'},
@@ -429,8 +429,8 @@ export function install(G){
  function setRibbon(hex){ sync(s=>{const h=s.horses[rideIdx()];if(h){h.hairCol=h.hairCol||{};h.hairCol.ribbon=hex;}}); refreshLook(); }
  /* wool, plaits and tack are cut to a horse. A dragon with the body of a horse wears them too, only it has no hair to plait; on a lizard nothing would be seen.
     The body decides: the free Black Dragon and European Dragon carry no dragon mark in the breed list */
- function unfit(h,slot){ const body=h&&G.horse.breedModels?.profile(h.breed); if(!h||!(h.dragon||(breedRow(h.breed)?.[7]||{}).dragon||body?.nativeDragon))return ''; if(!body?.dragonLook)return 'a dragon cannot wear this'; return slot==='mane'||slot==='tail'?'a dragon has no '+slot+' to dress':''; }
- function accAvailable(s,h,def){ if(def.season&&G.time.seasonNow().def.id!==def.season)return {ok:false,why:'back in '+(T.SEASONS.find(x=>x.id===def.season)||{}).name}; if(def.west&&h.saddleStyle!=='western')return {ok:false,why:'needs a western saddle'}; if(def.dragon&&!h.dragon)return {ok:false,why:'dragons only'}; const no=(def.boutique||!G.horse.breedModels?.profile(h.breed)?.dragonLook)&&unfit(h,def.slot); if(no)return {ok:false,why:def.dragon?'it needs a dragon with the body of a horse':no}; return {ok:true}; }   // the older pieces: on a dragon with a body of its own not one of them is drawn
+ function unfit(h,slot,def){ if(h&&def?.wide&&(h.wings||(breedRow(h.breed)?.[7]||{}).wings||h.dragon))return 'the folded wings need that room'; const body=h&&G.horse.breedModels?.profile(h.breed); if(!h||!(h.dragon||(breedRow(h.breed)?.[7]||{}).dragon||body?.nativeDragon))return ''; if(!body?.dragonLook)return 'a dragon cannot wear this'; return slot==='mane'||slot==='tail'?'a dragon has no '+slot+' to dress':''; }
+ function accAvailable(s,h,def){ if(def.season&&G.time.seasonNow().def.id!==def.season)return {ok:false,why:'back in '+(T.SEASONS.find(x=>x.id===def.season)||{}).name}; if(def.west&&h.saddleStyle!=='western')return {ok:false,why:'needs a western saddle'}; if(def.dragon&&!h.dragon)return {ok:false,why:'dragons only'}; const no=(def.boutique||!G.horse.breedModels?.profile(h.breed)?.dragonLook)&&unfit(h,def.slot,def); if(no)return {ok:false,why:def.dragon?'it needs a dragon with the body of a horse':no}; return {ok:true}; }   // the older pieces: on a dragon with a body of its own not one of them is drawn
  function buyAcc(id){
   const def=accDef(id); if(!def)return false; let ok=false,msg='';
   sync(s=>{ const h=s.horses[rideIdx()]; if(!h){msg='No horse to dress.';return;} if(s.accInv[id]){msg='Already owned.';return;} const av=accAvailable(s,h,def); if(!av.ok){msg='🔒 '+def.lbl+' — '+av.why+'.';return;}
@@ -471,7 +471,8 @@ export function install(G){
   if(canWild(s,h))x+='<div class="crow" style="gap:4px"><span class="lbl" style="font-size:11px">Free Run</span><button data-care="wild:toggle"'+(wild?' class="claimBtn"':'')+'>'+(wild?'🐎 You are the horse · saddle up':'🐎 Ride as '+esc(h.name)+' ('+keyLabel(G.key('wild'))+')')+'</button></div>';
   return x;
  });
- let styleTab='hair';
+ const PLACE={mane:'Mane',brow:'Hats',mask:'Face',neck:'Neck',legs:'Legs',bags:'Bags',blanket:'Back',tail:'Tail'};
+ let styleTab='hair',place='all';
  const view=createStyleView({G,THREE,panel:()=>document.getElementById('stylePanel')});
  const CUT_PICS='1';   // raise when assets/hair-cuts changes
  function cards(){if(document.getElementById('hairCutCss'))return;const st=document.createElement('style');st.id='hairCutCss';st.textContent=`
@@ -486,6 +487,7 @@ export function install(G){
 #stylePanel .hcTile.lock .hcPic b{padding-bottom:5px}
 #stylePanel .hcTile button.hcBuy{margin:0 7px 7px!important;min-height:34px!important;padding:5px 8px!important;border-radius:9px!important;border:0!important;background:#dfc27f!important;color:#432e1e!important;font-weight:800!important}
 #stylePanel .hcTile button.hcBuy:disabled{background:#ebe4d4!important;color:#8c7a63!important;opacity:1!important}
+#stylePanel .hcPlaces{display:flex;gap:5px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}#stylePanel .hcPlaces::-webkit-scrollbar{display:none}#stylePanel .hcPlaces button{flex:0 0 auto!important;min-height:40px!important;padding:6px 11px!important;font-size:12.5px!important}
 #stylePanel .hcHead{display:flex;align-items:center;gap:6px}#stylePanel .hcHead button{margin-left:auto!important;min-height:34px!important;padding:4px 12px!important;font-size:12.5px!important}
 #stylePanel .hcTile.sq .hcPic img{aspect-ratio:1;background:#ecdfc6}#stylePanel .hcTile i.own{background:#8c7a63}
 #stylePanel .hcPic small{display:block;padding:0 9px 6px;font-size:11.5px!important;line-height:1.25;color:#a0563a!important}
@@ -515,12 +517,13 @@ export function install(G){
    }
   }else if(styleTab==='acc'){
    const season=G.time.seasonNow().def;
-   x+='<div style="font-size:12px;color:#8c7a63">You have '+(s.dust||0)+'✨ dust. Seasonal things can be bought in their own season ('+season.emoji+' '+season.name+' now) and stay yours for good.</div>';
-   for(const [slot,lbl] of ACC_SLOTS){
+   x+='<div class="hcPlaces" role="group" aria-label="Where it is worn">'+[['all','All'],...ACC_SLOTS.map(r=>[r[0],PLACE[r[0]]||r[1]])].map(([k,l])=>'<button class="tabbtn'+(place===k?' on':'')+'" aria-pressed="'+(place===k)+'" data-fx="style:place:'+k+'">'+l+'</button>').join('')+'</div>';
+   for(const [slot,lbl] of ACC_SLOTS){if(place!=='all'&&place!==slot)continue;
     const worn=acc[slot],rows=ACC.filter(a=>a.slot===slot).sort((a,b)=>!!s.accInv[b.id]-!!s.accInv[a.id]);
     x+='<div class="hcHead">'+lbl+' <span>'+rows.length+' things</span>'+(worn?btn('style:off:'+slot,'Take off'):'')+'</div><div class="hcGrid">'+rows.map(a=>{const own=!!s.accInv[a.id],av=accAvailable(s,h,a),on=worn===a.id,price=a.c?a.c+'🪙':a.g?a.g+'💎':a.dust+'✨',face='<img src="assets/boutique/'+a.id+'.webp?v=2" width="256" height="256" loading="lazy" decoding="async" alt=""><b>'+esc(a.lbl)+'</b>';
      return '<div class="hcTile sq'+(on?' on':'')+(own?'':' lock')+'" title="'+esc(a.desc||a.lbl)+'"><button class="hcPic"'+(own?' data-fx="style:'+(on?'off:'+slot:'wear:'+slot+':'+a.id)+'"':' disabled')+'>'+face+(av.ok||own?'':'<small>'+esc(av.why)+'</small>')+'</button>'+(own?on?'<i>On</i>':'<i class="own">Yours</i>':btn('style:buy:'+a.id,price,{dis:!av.ok,title:(a.desc||'')+(av.ok?'':' ('+av.why+')')}).replace('<button ','<button class="hcBuy" '))+'</div>';}).join('')+'</div>';
    }
+   x+='<div style="font-size:11px;color:#8c7a63">You have '+(s.dust||0)+'✨ dust. Seasonal things can be bought in their own season ('+season.emoji+' '+season.name+' now) and stay yours for good.</div>';
    x+='<div style="font-size:11px;color:#8c7a63">Western pieces need a western saddle (🛍️ Tack). Dragon pieces fit dragons. Everything here is cosmetic.</div>';
   }else{
    if(!fan)x+='<div style="font-size:12px;color:#8c7a63">Exclusive effect accessories belong to fantasy horses — a Glacier Percheron\'s frostfall mane, a Shadow Mare\'s night mask, a unicorn\'s prism horn. They come with that horse\'s own five-rung mastery.</div>';
@@ -544,6 +547,7 @@ export function install(G){
  G.ui.action('style',(a)=>{
   const op=a[0];
   if(op==='tab'){styleTab=a[1];view.show('whole');G.ui.rerender('stylePanel');return;}
+  if(op==='place'){place=ACC_SLOTS.some(r=>r[0]===a[1])?a[1]:'all';view.show(place==='all'?'whole':place);const row=()=>document.querySelector('#stylePanel .hcPlaces'),x=row()?.scrollLeft||0;G.ui.rerender('stylePanel');requestAnimationFrame(()=>{const r=row(),b=r?.querySelector('.on');if(b)r.scrollLeft=Math.max(0,Math.min(x,b.offsetLeft-r.offsetLeft-8),b.offsetLeft-r.offsetLeft+b.offsetWidth+8-r.clientWidth);});return;}
   if(op==='open'){G.ui.open('stylePanel');return;}
   const at=op==='mane'||op==='tail'?op:op==='cut'||op==='dye'||op==='fx'||op==='wear'||op==='off'?a[1]:op==='buy'?accDef(a[1])?.slot:null;if(at)view.show(at);   // the camera goes to what is being changed
   if(op==='mane'||op==='tail')setHair(op,a[1]);

@@ -21,7 +21,7 @@ const C=(id,kind,cat,name,desc,rarity,price,more={})=>Object.freeze({id,kind,cat
 const H={holiday:true};
 const tack=(leather,cloth,metal,accent,pattern,trim,ornament,profile)=>Object.freeze({leather,cloth,metal,accent,lining:'#e2d9c6',pattern,trim,ornament,profile,variant:0});
 export const BOUTIQUE_CATS=Object.freeze([
- ['all','Everything'],['holiday','Winter holiday'],['horse','Horse wear'],['rider','Rider'],['lights','Lanterns & lights'],['garden','Yard & garden'],
+ ['all','Everything'],['holiday','Winter holiday'],['horse','Horse wear'],['head','Hats & ears'],['neck','Neck & chest'],['legs','Legs'],['back','Bags & rugs'],['plaits','Mane & tail'],['rider','Rider'],['lights','Lanterns & lights'],['garden','Yard & garden'],
  ['buildings','Buildings'],['pets','Pets'],['jumps','Jump sets'],['magic','Magic trails'],['photo','Photo frames'],
 ].map(Object.freeze));
 export const BOUTIQUE=Object.freeze([
@@ -117,6 +117,52 @@ export const BOUTIQUE=Object.freeze([
  /* neck and brow */
  C('bq_neck_roses','horse','horse','Winner\'s rose garland','A thick garland of roses, the kind laid over a champion.','Epic',1600,{slot:'neck',make:'rosegarland',col:'#97383f',col2:'#4d6845'}),
  C('bq_neck_bells','horse','horse','Jingle-bell collar','A wide leather strap of polished brass bells.','Rare',520,{slot:'neck',make:'bells',col:'#5b2f24',col2:'#d0ab5a',...H}),
+ /* hats with room for the ears, and what sparkles between them */
+ C('bq_hat_daisy','horse','horse','Daisy straw hat','Braided straw with two bound holes for the ears and a ring of daisies.','Uncommon',420,{slot:'brow',make:'hat',hat:'straw',col:'#d9b46a',col2:'#c49a50',col3:'#5d7fae',deco:'daisies'}),
+ C('bq_hat_sunflower','horse','horse','Sunflower straw hat','A sun hat with one big sunflower tucked into the ribbon.','Uncommon',460,{slot:'brow',make:'hat',hat:'straw',col:'#e2c27e',col2:'#c49a50',col3:'#f2ead8',deco:'sunflower'}),
+ C('bq_hat_cherry','horse','horse','Cherry picnic hat','Straw with a red checked ribbon and four shiny cherries.','Uncommon',460,{slot:'brow',make:'hat',hat:'straw',col:'#d9b46a',col2:'#c49a50',col3:'#b3202c',check:true,deco:'cherries'}),
+ C('bq_hat_birthday','horse','horse','Birthday cone','A striped paper cone with a woolly pompom, for the best day of the year.','Common',160,{slot:'brow',make:'hat',hat:'cone',fabric:'paperstripe',col:'#d9728f',col2:'#fff4e0',top:'pom',band:'#f4efe4'}),
+ C('bq_hat_moon','horse','horse','Stargazer hat','Midnight blue with gold stars, and a little bent at the tip.','Rare',900,{slot:'brow',make:'hat',hat:'cone',fabric:'stars',tile:.2,tall:.24,bend:.09,brim:true,col:'#2a2d5e',col2:'#e3c96a',band:'#c9a045'}),
+ C('bq_hat_bobble','horse','horse','Red bobble hat','Warm red wool with a fluffy white rim, made for snowy mornings.','Uncommon',320,{slot:'brow',make:'hat',hat:'cone',fabric:'wool',tall:.20,bend:.10,col:'#a3282c',col2:'#7c1c20',band:'fur',top:'pom',...H}),
+ C('bq_tiara_gold','horse','horse','Golden tiara','A fine gold arch set with blue stones and pearls.','Epic',1700,{slot:'brow',make:'tiara',col:'#d8b24a',col2:'#5f9fd8'}),
+ C('bq_tiara_rose','horse','horse','Rose stone tiara','Silver points with stones the colour of rose hips.','Epic',1700,{slot:'brow',make:'tiara',col:'#d5dade',col2:'#c43d5e'}),
+ /* crocheted bonnets for the ears */
+ C('bq_bonnet_navy','horse','horse','Navy ear bonnet','Crocheted cotton with a cream cord, for a calm horse at a loud show.','Uncommon',340,{slot:'mask',make:'bonnet',col:'#26375c',col2:'#f0e8da'}),
+ C('bq_bonnet_wine','horse','horse','Wine red ear bonnet','Deep red crochet, a gold cord and a drop of amber glass.','Rare',560,{slot:'mask',make:'bonnet',col:'#7a2433',col2:'#e3c070',gem:'#f2c25a'}),
+ C('bq_bonnet_sage','horse','horse','Sage ear bonnet','Soft green cotton with a little tassel on the forehead.','Uncommon',340,{slot:'mask',make:'bonnet',col:'#7c9474',col2:'#f4efe0'}),
+ C('bq_bonnet_lilac','horse','horse','Lilac ear bonnet','Pale lilac crochet with a violet stone.','Rare',540,{slot:'mask',make:'bonnet',col:'#b49ccb',col2:'#fbf6ff',gem:'#7a4fb0'}),
+ C('bq_bonnet_berry','horse','horse','Winter berry bonnet','Red crochet with a snow white edge and tassel.','Uncommon',360,{slot:'mask',make:'bonnet',col:'#9c2b30',col2:'#fbf8f1',...H}),
+ /* round the neck and over the chest */
+ C('bq_bandana_red','horse','horse','Red bandana','A big printed cloth with a knot behind the shoulder.','Common',180,{slot:'neck',make:'bandana',fabric:'paisley',col:'#a3262b',col2:'#f7f1e6'}),
+ C('bq_bandana_blue','horse','horse','Blue bandana','The same bold print in faded trail blue.','Common',180,{slot:'neck',make:'bandana',fabric:'paisley',col:'#2f5484',col2:'#f1f0ea'}),
+ C('bq_bandana_dots','horse','horse','Pink dotted bandana','Pink cotton with little cream dots.','Common',180,{slot:'neck',make:'bandana',fabric:'dots',col:'#d8809a',col2:'#fff6ee'}),
+ C('bq_bandana_check','horse','horse','Sunny checked bandana','Yellow and white checks that smell of lemonade.','Common',180,{slot:'neck',make:'bandana',fabric:'gingham',col:'#d79a22',col2:'#fffaf0'}),
+ C('bq_muffler_forest','horse','horse','Forest horse scarf','A very long scarf in green and cream, with fringes.','Uncommon',360,{slot:'neck',make:'scarf',fabric:'knitstripe',col:'#2f5d4a',col2:'#efe5cf'}),
+ C('bq_muffler_dusk','horse','horse','Dusk horse scarf','Plum and apricot stripes, knitted by the fire.','Uncommon',360,{slot:'neck',make:'scarf',fabric:'knitstripe',col:'#6a3f63',col2:'#e3a878'}),
+ C('bq_muffler_candy','horse','horse','Candy cane horse scarf','Red and white stripes to match your own.','Uncommon',360,{slot:'neck',make:'scarf',fabric:'knitstripe',col:'#a5282d',col2:'#f7f1e6',...H}),
+ C('bq_breast_heart','horse','horse','Silver heart breastplate','Chestnut leather with cream stitching and a silver heart.','Uncommon',460,{slot:'neck',make:'breast',col:'#6b3f24',col2:'#e9dfc9',metal:'#d5dade',deco:'heart'}),
+ C('bq_breast_star','horse','horse','Star breastplate','Dark leather with a brass star on the chest.','Uncommon',460,{slot:'neck',make:'breast',col:'#2f221b',col2:'#b9a27c',metal:'#c9a045',metal2:'#f0e2b8'}),
+ C('bq_breast_rope','horse','horse','Braided cotton collar','Thick braided cotton with tassels at the shoulders.','Rare',620,{slot:'neck',make:'breast',rope:true,col:'#e9dfc9',col2:'#7a4a2c',deco:'tassels'}),
+ C('bq_breast_fringe','horse','horse','Fringed bead collar','Beads of turquoise and clay over a long leather fringe.','Rare',720,{slot:'neck',make:'breast',col:'#4a2c1c',col2:'#d9c7a2',col3:'#2f8f8c',metal:'#d5dade',deco:'beads',fringe:'#6b4429'}),
+ /* legs and hooves */
+ C('bq_socks_berry','horse','horse','Berry striped socks','Four knitted socks with turned-down tops.','Common',200,{slot:'legs',make:'socks',col:'#a5324a',col2:'#f4efe4'}),
+ C('bq_socks_sky','horse','horse','Sky striped socks','Blue and cream stripes from the knee to the fetlock.','Common',200,{slot:'legs',make:'socks',col:'#4f7fa8',col2:'#f4efe4'}),
+ C('bq_socks_pompom','horse','horse','Pompom socks','Pine green socks, each with a white pompom.','Uncommon',300,{slot:'legs',make:'socks',col:'#2e5a44',col2:'#f4efe4',deco:'pom',...H}),
+ C('bq_boots_dark','horse','horse','Dark tendon boots','Smooth guards with a soft lining and three straps.','Uncommon',420,{slot:'legs',make:'tendonboots',col:'#26262b',col2:'#4a3020',col3:'#3a3a42'}),
+ C('bq_boots_chestnut','horse','horse','Chestnut tendon boots','Warm brown guards lined with fleece.','Uncommon',420,{slot:'legs',make:'tendonboots',col:'#6b3f24',col2:'#3a2216',col3:'#8a5a34',metal:'#c9a045'}),
+ C('bq_boots_white','horse','horse','White show boots','Snow white guards for the big ring.','Rare',560,{slot:'legs',make:'tendonboots',col:'#ece8de',col2:'#2c3a55',col3:'#ffffff',fleece:'#ffffff'}),
+ C('bq_bells_rose','horse','horse','Rose bell boots','Pink cups over the hooves with a fluffy rim.','Common',240,{slot:'legs',make:'bellboots',col:'#c4536f',col2:'#f7f1ea'}),
+ C('bq_bells_star','horse','horse','Starry bell boots','Night blue cups with three gold stars on each.','Uncommon',320,{slot:'legs',make:'bellboots',col:'#27345e',col2:'#e9e2d2',deco:'stars'}),
+ C('bq_anklet_daisy','horse','horse','Daisy anklets','A ring of white and pink daisies above every hoof.','Uncommon',340,{slot:'legs',make:'anklets',col:'#fdf9f0',col2:'#f2a8bd'}),
+ C('bq_anklet_rose','horse','horse','Rosebud anklets','Tiny roses in cream and apricot.','Uncommon',360,{slot:'legs',make:'anklets',flower:'rose',col:'#f1dcc4',col2:'#e2946c'}),
+ C('bq_anklet_bells','horse','horse','Little bell anklets','Soft leather with nine brass bells to each leg.','Uncommon',340,{slot:'legs',make:'anklets',deco:'bells',col:'#5b2f24',col2:'#d0ab5a'}),
+ /* behind the saddle */
+ C('bq_bags_chestnut','horse','horse','Chestnut saddlebags','Two roomy leather bags with brass buckles.','Uncommon',520,{slot:'bags',make:'saddlebags',wide:true,col:'#6f4226',col2:'#432818',metal:'#c5a25a'}),
+ C('bq_bags_trail','horse','horse','Long trail bags','Black bags with silver stars, and a bright blanket rolled on top.','Epic',1500,{slot:'bags',make:'saddlebags',wide:true,col:'#2b2320',col2:'#181412',metal:'#c9ccd0',deco:'star',roll:{fabric:'serape',col:'#a8432e',col2:'#e2c792'}}),
+ C('bq_roll_tartan','horse','horse','Tartan bedroll','A wool blanket rolled up tight, for a night under the stars.','Uncommon',380,{slot:'bags',make:'bedroll',fabric:'tartan',col:'#2c4a3a',col2:'#1f2c47'}),
+ C('bq_roll_canyon','horse','horse','Canyon bedroll','Bands of rust, turquoise and gold, held by two straps.','Uncommon',380,{slot:'bags',make:'bedroll',fabric:'serape',col:'#a8432e',col2:'#e2c792'}),
+ C('bq_basket_flowers','horse','horse','Flower baskets','Two willow baskets heaped with meadow flowers.','Rare',880,{slot:'bags',make:'baskets',wide:true,col:'#b98a4e',fill:'flowers',cols:['#f2a8bd','#fdf9f0','#e7b93a','#c98a90','#9c86c9']}),
+ C('bq_basket_orchard','horse','horse','Orchard baskets','Apples and carrots on a checked cloth. No nibbling!','Rare',820,{slot:'bags',make:'baskets',wide:true,col:'#a87a44',fill:'apples',cloth:'#b3262b'}),
  C('bq_brow_flowers','horse','horse','Flower crown','Small roses and leaves across the forehead.','Uncommon',360,{slot:'brow',make:'crown',col:'#e2c3c6',col2:'#dbb85e'}),
  /* ---- saddle pads and bridles: the look of the tack only. The saddle room's own piece stays on
     underneath with its bonus, and choosing another one there shows that one again. ---- */
@@ -187,6 +233,8 @@ export const BOUTIQUE=Object.freeze([
 ]);
 const byId=new Map(BOUTIQUE.map(i=>[i.id,i]));
 export const boutiqueItem=id=>byId.get(id)||null;
-export const inBoutiqueCat=(item,cat)=>cat==='all'||(cat==='holiday'?!!item.holiday:item.cat===cat);
+/* the shelves of the horse wear: every piece stands on "Horse wear" and on the shelf of the place where it is worn */
+const SHELF={head:['brow','mask'],neck:['neck'],legs:['legs'],back:['bags','blanket','pad','bridle'],plaits:['mane','tail']};
+export const inBoutiqueCat=(item,cat)=>cat==='all'||(cat==='holiday'?!!item.holiday:SHELF[cat]?item.kind==='horse'&&SHELF[cat].includes(item.slot):item.cat===cat);
 /* wear[slot] in the save, for the kinds that are worn or switched on */
 export const wearSlot=item=>item.kind==='gear'?item.slot:['trail','frame','collar','jumps'].includes(item.kind)?item.kind:null;

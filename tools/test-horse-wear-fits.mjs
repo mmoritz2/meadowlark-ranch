@@ -9,7 +9,7 @@ import {NATIVE_MODEL_CHOICES} from '../assets/features/native-horses.js';
 import {DRAGON_VARIANTS,dragonProfile} from '../assets/dragon-roster.js';
 import {BOUTIQUE} from '../assets/boutique-catalog.mjs';
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8'),src=read('assets/features/mastery-style.js');
-const body=src.match(/ function unfit\(h,slot\)\{.*\}\n/)[0],slots=[...new Set(BOUTIQUE.filter(i=>i.kind==='horse').map(i=>i.slot))];
+const body=src.match(/ function unfit\(h,slot,def\)\{.*\}\n/)[0],slots=[...new Set(BOUTIQUE.filter(i=>i.kind==='horse').map(i=>i.slot))];
 const rows={verdant:['verdant','Verdant Dragon','Epic',0,0,'#276e61','#94b99b',{dragon:true,coat:'aurora'}]};
 const profile=k=>NATIVE_BREED_PROFILES[k]||(DRAGON_VARIANTS[k]?dragonProfile(NATIVE_BREED_PROFILES,k,rows[k]):null);
 const unfit=new Function('G','breedRow',body+'return unfit;')({horse:{breedModels:{profile}}},k=>rows[k]);
@@ -22,6 +22,8 @@ test('every slot of the shelf is refused on a dragon with a body of its own',()=
 test('a dragon with the body of a horse wears all but mane and tail; no horse and unknown horses are not refused',()=>{
  const horseShaped=!!profile('verdant').dragonLook;
  for(const slot of slots)assert.equal(!!unfit({breed:'verdant',dragon:true},slot),!horseShaped||slot==='mane'||slot==='tail',slot);
+ /* bags at the sides would sit in folded wings; a roll across the back would not */
+ for(const i of BOUTIQUE.filter(i=>i.slot==='bags')){assert.equal(!!i.wide,i.make!=='bedroll',i.id);assert.equal(!!unfit({breed:'pegasus',wings:true},i.slot,i),!!i.wide,i.id);assert.equal(unfit({breed:'not-in-any-list'},i.slot,i),'',i.id);}
  assert.equal(unfit(null,'neck'),'');assert.equal(unfit({breed:'not-in-any-list'},'neck'),'');
 });
 test('buying asks the same rule as the shelf, for the older pieces too',()=>{
@@ -31,5 +33,5 @@ test('buying asks the same rule as the shelf, for the older pieces too',()=>{
  assert.deepEqual(available({},{breed:'stormdrake',dragon:true},drake),{ok:false,why:'it needs a dragon with the body of a horse'});
  if(profile('verdant').dragonLook){const h={breed:'verdant',dragon:true};assert.deepEqual([old,tail,drake,rug,bow].map(d=>available({},h,d).ok),[true,true,true,true,false]);}
  for(const breed of ['bay-western','bay'])for(const def of [old,tail,rug,bow])assert.equal(available({},{breed},def).ok,true);assert.equal(available({},{breed:'bay'},drake).ok,false);
-assert.match(read('assets/features/boutique.js'),/G\.mastery\.unfit\(G\.horse\.ridden\(\),i\.slot\)/);
+assert.match(read('assets/features/boutique.js'),/G\.mastery\.unfit\(G\.horse\.ridden\(\),i\.slot,i\)/);
 });

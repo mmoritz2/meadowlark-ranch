@@ -35,7 +35,7 @@ export function install(G){
  if(G.ranch&&G.ranch.BUILDINGS)for(const i of byKind('building'))G.ranch.BUILDINGS[i.id]={label:i.name,emoji:ICON.buildings,price:i.coins,pts:i.pts,r:0,precise:true,blurb:i.desc,boutique:true,mk:()=>{const m=art.create(i.id);if(m)built.add(m);return m;}};
  const HS=G.mastery&&G.mastery.HS;
  if(HS){
-  for(const i of byKind('horse'))G.mastery.ACC.push({id:i.id,slot:i.slot,lbl:i.name,desc:i.desc,c:i.coins,col:i.col,col2:i.col2,boutique:true,...(i.up?{up:true}:{}),...(i.loose?{loose:true}:{})});
+  for(const i of byKind('horse'))G.mastery.ACC.push({id:i.id,slot:i.slot,lbl:i.name,desc:i.desc,c:i.coins,col:i.col,col2:i.col2,boutique:true,...(i.up?{up:true}:{}),...(i.loose?{loose:true}:{}),...(i.wide?{wide:true}:{})});
   /* what other riders may see goes through the gate by id (safe-wire.mjs), so the gate has to know these ids too */
   const words=G.net&&G.net.words;if(words){words.add('horseWear',byKind('horse').map(i=>i.id));words.add('tack',byKind('horse').filter(i=>TACKY(i.slot)&&i.design).map(i=>i.id));}
   const accessory=HS.accessory,decor=HS.decor,hands=(rig,mount)=>({hairMeshes:()=>HS.hairMeshes(rig,mount),prepare:HS.prepareGeometry});
@@ -66,7 +66,7 @@ export function install(G){
  function buy(id,quiet,pay){const i=boutiqueItem(id);if(!i)return false;if(i.kind==='decor'||i.kind==='building')return place(id,pay);if(i.kind==='horse'){const ok=G.mastery.buyAcc(id);if(ok&&TACKY(i.slot))use(id,true);return ok;}
   let ok=false,msg='';S.sync(s=>{s.boutique=s.boutique||{own:{},wear:{}};if(s.boutique.own[id]){msg='You already have the '+i.name+'.';return;}if(inGems(i,pay)){if((s.gems||0)<i.gems){msg='You have '+(s.gems||0)+' of the '+i.gems+' 💎 for this.';return;}s.gems-=i.gems;}else{if((s.coins||0)<i.coins){msg='You have '+(s.coins||0).toLocaleString('en-US')+' of the '+i.coins.toLocaleString('en-US')+' 🪙 for this.';return;}s.coins-=i.coins;}s.boutique.own[id]=Date.now();ok=true;});
   if(ok){M.refreshWallet();G.sCoin();use(id,true);msg=i.name+' is yours.';}if(!quiet||!ok)toast(msg);return ok;}
- const cap=t=>t[0].toUpperCase()+t.slice(1),notFor=i=>i.kind==='horse'?G.mastery.unfit(G.horse.ridden(),i.slot):'';   // a dragon wears only what its body can carry: none is sold or put on that would not be seen
+ const cap=t=>t[0].toUpperCase()+t.slice(1),notFor=i=>i.kind==='horse'?G.mastery.unfit(G.horse.ridden(),i.slot,i):'';   // a dragon wears only what its body can carry: none is sold or put on that would not be seen
  function use(id,quiet){const i=boutiqueItem(id);if(!i||!owned(id))return false;if(notFor(i)){toast(i.name+': '+notFor(i)+'. Ride a horse to put it on.');return false;}if(i.kind==='horse'){const ok=G.mastery.wearAcc(i.slot,id);if(ok&&TACKY(i.slot)){let g='';S.sync(s=>{const h=s.horses[rideIdx()];g=gearOf(h,i.slot);h.accGear={...h.accGear,[i.slot]:g};});const live=G.horse.ridden();if(live)live.accGear={...live.accGear,[i.slot]:g};retack();}return ok;}
   if(i.kind==='outfit'){S.sync(s=>{s.rider=s.rider||{};if(!BOUTIQUE.some(o=>o.kind==='outfit'&&outfitOn(o,s)))s.boutique.before={outfit:s.rider.outfit||'riding',shirt:s.rider.shirt||null,pants:s.rider.pants||null,boots:s.rider.boots||null,helmet:s.rider.helmet||null};Object.assign(s.rider,i.look);});dress();}
   else{const k=wearSlot(i);if(!k)return false;S.sync(s=>{s.boutique.wear[k]=id;});apply();}
@@ -143,5 +143,5 @@ export function install(G){
   redraw(op==='cat'?null:id);});
  G.on('boot',()=>{apply();retack();});G.on('state',o=>{o.boutique={own:Object.keys((fresh().boutique||{own:{}}).own),wear:{...on},trail:trails.live()};});
  G.on('attachTack',()=>{gearKey='';});G.on('rebuild',()=>{gearKey='';});
- G.boutique={dress:dressTack,piece,items:BOUTIQUE,cats:BOUTIQUE_CATS,item:boutiqueItem,owned,worn,buy,use,off,place,row,apply,render,open:c=>{if(c)cat=c;U.openShop('boutique');},wear,trails,frames,kit,decor};
+ G.boutique={wearKit:()=>wear,dress:dressTack,piece,items:BOUTIQUE,cats:BOUTIQUE_CATS,item:boutiqueItem,owned,worn,buy,use,off,place,row,apply,render,open:c=>{if(c)cat=c;U.openShop('boutique');},wear,trails,frames,kit,decor};
 }
