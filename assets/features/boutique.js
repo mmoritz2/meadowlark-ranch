@@ -8,10 +8,10 @@
      gear, collar, trail, frame, jumps -> s.boutique, drawn by the modules imported below
    Nothing here is random, timed or sold for real money, and nothing changes how fast a horse is.
    G.boutique = {items, cats, item, owned, worn, price, buy, use, off, place, row, wear}. */
-import {BOUTIQUE,BOUTIQUE_CATS,boutiqueItem,inBoutiqueCat,wearSlot} from '../boutique-catalog.mjs?v=hair-cuts-1';
-import {createBoutiqueKit} from '../boutique-kit.js?v=boutique-1';
+import {BOUTIQUE,BOUTIQUE_CATS,boutiqueItem,inBoutiqueCat,wearSlot} from '../boutique-catalog.mjs?v=outfits-1';
+import {createBoutiqueKit} from '../boutique-kit.js?v=outfits-1';
 import {registerBoutiqueDecor} from '../boutique-decor.js?v=boutique-3';
-import {createBoutiqueWear} from '../boutique-wear.js?v=hair-cuts-1';
+import {createBoutiqueWear} from '../boutique-wear.js?v=outfits-1';
 import {createBoutiqueTrails} from '../boutique-trails.js?v=boutique-2';
 import {createBoutiqueFrames} from '../boutique-frames.js?v=boutique-1';
 import {createKeepAsking,again} from '../keep-asking.mjs?v=kept-1';

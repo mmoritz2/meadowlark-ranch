@@ -16,7 +16,7 @@
    (masteryOf, the mastery block of renderCare, riderSeat's bareback line, riderLegs' saddle
    test, grantStatXp's 'sxp' factor). See index.js for the contract. Nothing runs at import. */
 import {createHorseStyle} from '../horse-style.js?v=hair-cuts-1';
-import {createStyleView} from '../style-view.mjs?v=hair-cuts-1';
+import {createStyleView} from '../style-view.mjs?v=outfits-1';
 export const id='mastery-style';
 export function install(G){
  const {THREE,$}=G, T=G.tables, player=G.horse.player;
