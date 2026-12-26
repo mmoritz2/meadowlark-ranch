@@ -9,6 +9,7 @@ import {createPost} from './post.mjs?v=phone-memory-1';
 import {createStable,lookOf} from './horses.mjs?v=phone-memory-1';
 import {createPictureStrips,plainPicture} from '../picture-strips.mjs?v=quick-load-1';
 import {createPictureKeeper} from '../picture-press.mjs?v=quick-load-1';
+import {paintPictures} from '../picture-painter.mjs?v=quick-colours-1';
 import {ownsItsObjects} from '../drawn-once.mjs?v=phone-memory-1';
 import {smallMemory} from '../small-memory.mjs?v=phone-memory-1';
 import {thingSteps,hangTack,hangSteps,doorPlate,buildNest,buildBlanket} from './props.mjs?v=phone-memory-1';
@@ -22,7 +23,7 @@ export async function createStage(canvas,env){
  const shape=()=>innerHeight<=500&&innerWidth>innerHeight?'phone':innerWidth<innerHeight*.85?'tall':'wide';
  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
  if(!renderer.capabilities.isWebGL2||!renderer.extensions.has('EXT_color_buffer_float')&&!renderer.extensions.has('EXT_color_buffer_half_float'))throw new Error('no float targets');
- const giveBack=ownsItsObjects(renderer),gone=new AbortController(),here={signal:gone.signal},keeper=createPictureKeeper({renderer,halve:smallMemory()?.halve||0});renderer.setPixelRatio(1);renderer.toneMapping=THREE.NoToneMapping;/* the lens (post.mjs) writes the finished colours itself: said here too, so that no shader is made ahead for the wrong kind of picture and then made again */renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.compare=/sampler2DShadow/.test(THREE.ShaderChunk.shadowmap_pars_fragment);/* the game's own shadow filter (world-shadow-filter.js) wants depth maps it can compare */renderer.setClearColor(0x000000,1);renderer.info.autoReset=false;
+ const giveBack=ownsItsObjects(renderer),gone=new AbortController(),here={signal:gone.signal},keeper=createPictureKeeper({renderer,halve:smallMemory()?.halve||0});paintPictures(renderer);renderer.setPixelRatio(1);renderer.toneMapping=THREE.NoToneMapping;/* the lens (post.mjs) writes the finished colours itself: said here too, so that no shader is made ahead for the wrong kind of picture and then made again */renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.compare=/sampler2DShadow/.test(THREE.ShaderChunk.shadowmap_pars_fragment);/* the game's own shadow filter (world-shadow-filter.js) wants depth maps it can compare */renderer.setClearColor(0x000000,1);renderer.info.autoReset=false;
  canvas.addEventListener('webglcontextlost',e=>{if(gone.signal.aborted)return;e.preventDefault();stop();env.lost();});
  renderer.debug.checkShaderErrors=location.search.includes('qa');const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(46,16/9,.05,60);
  const {M}=createMaterials();

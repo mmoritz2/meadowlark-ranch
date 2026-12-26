@@ -121,7 +121,7 @@ test('a worker of the page is no page of a build: it too never gets the browserâ
 test('pictures that are unpacked ahead are asked for by the page, so after an update they are the new ones',async()=>{
  const w=world();for(const f of all)w.own.set(HOME+f,ONE.files[f.split('?')[0]]);w.server=TWO;await w.visit('p2');await load(w,'p2',[...all,'assets/d.js']);w.asked();
  globalThis.HTMLImageElement??=class{};const {createPicturesAhead,SAMPLE}=await import('../assets/pictures-ahead.mjs');
- const props=new Map(),get=o=>props.get(o)||props.set(o,{}).get(o),sent=[],worker={postMessage:m=>sent.push(m),terminate(){}},gl=new Proxy({readPixels:(...a)=>a.at(-1).set([...SAMPLE[1],...SAMPLE[0]])},{get:(o,k)=>o[k]??(()=>({}))});
+ const props=new Map(),get=o=>props.get(o)||props.set(o,{}).get(o),sent=[],worker={postMessage:m=>sent.push(m),terminate(){}},gl=new Proxy({getBufferSubData:(...a)=>a.at(-1).set([...SAMPLE[1],...SAMPLE[0]])},{get:(o,k)=>o[k]??(()=>({}))});
  const image=Object.assign(new HTMLImageElement(),{src:HOME+all[0],currentSrc:HOME+all[0],complete:true,naturalWidth:2048,naturalHeight:2048}),source={data:image,version:1},t={isTexture:true,version:1,flipY:true,source,image};
  const ahead=createPicturesAhead({worker,file:async url=>url.startsWith('data:')?'sample':w.ask(url,{client:'p2'}),renderer:{capabilities:{},properties:{get},getContext:()=>gl,initTexture(){},state:{bindTexture(){},bindFramebuffer(){},unbindTexture(){}}}});
  const settle=async()=>{for(let i=0;i<20;i++)await new Promise(ok=>setImmediate(ok));},material={map:t},object={visible:true};object.parent={visible:true};get(material).uniforms={};

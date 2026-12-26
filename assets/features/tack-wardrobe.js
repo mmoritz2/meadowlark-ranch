@@ -12,6 +12,7 @@
    and strip, market stall, English/Western saddles and headstalls) is inline in ranch3d.html
    because the boot pass pays tack rewards before any package installs. */
 import {createPictureKeeper} from '../picture-press.mjs?v=quick-load-1';
+import {paintPictures} from '../picture-painter.mjs?v=quick-colours-1';
 import {ownsItsObjects} from '../drawn-once.mjs?v=phone-memory-1';
 import {smallMemory} from '../small-memory.mjs?v=phone-memory-1';
 import {buildHair} from '../rider-hair.js?v=character-polish-20261009';   // the old sculpt's hair, for the fallback rider only
@@ -272,7 +273,7 @@ export function install(G){
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(1.2,48),new THREE.ShadowMaterial({opacity:0.35}));shadow.rotation.x=-Math.PI/2;shadow.position.y=0.002;shadow.receiveShadow=true;sc.add(shadow);
   const holder=new THREE.Group(); holder.scale.setScalar(0.91); sc.add(holder);
   const cam=new THREE.PerspectiveCamera(30,1,0.05,50);
-  CH.renderer=r; thumbRendererState(r).giveBack=ownsItsObjects(r); CH.keeper=createPictureKeeper({renderer:r,halve:smallMemory()?.halve||0}); CH.scene=sc; CH.cam=cam; CH.stage=stage; CH.holder=holder; CH.disp=[floorTex,floor.geometry,floor.material,shadow.geometry,shadow.material,sc.background];
+  CH.renderer=r; thumbRendererState(r).giveBack=ownsItsObjects(r); paintPictures(r); CH.keeper=createPictureKeeper({renderer:r,halve:smallMemory()?.halve||0}); CH.scene=sc; CH.cam=cam; CH.stage=stage; CH.holder=holder; CH.disp=[floorTex,floor.geometry,floor.material,shadow.geometry,shadow.material,sc.background];
   sizeStage();
  }
  function sizeStage(){
