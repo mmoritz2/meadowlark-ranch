@@ -158,6 +158,16 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   return m;
  }
  const read=(a,i,k)=>k===0?a.getX(i):k===1?a.getY(i):a.getZ(i);
+ // The first `size` numbers of every corner as a plain list: most shapes have one already (`list`, every `step`th), for the others it is made.
+ let lent=new Float64Array(0);
+ const plain=(a,size)=>{
+  if(a.isBufferAttribute&&!a.normalized&&a.array instanceof Float32Array)return {list:a.array,step:a.itemSize};
+  const n=a.count;if(lent.length<n*size)lent=new Float64Array(n*size);for(let i=0;i<n;i++)for(let k=0;k<size;k++)lent[i*size+k]=read(a,i,k);return {list:lent,step:size};
+ };
+ // Each corner at its place in the world. Three small loops of their own, because one long one is never made quick.
+ function placePoints(p,w,to,at){const {list,step}=plain(p,3),n=p.count,[a,b,c,,d,e,f,,g,h,j,,l,m,o]=w;for(let i=0,s=0,k=at*3;i<n;i++,s+=step,k+=3){const x=list[s],y=list[s+1],z=list[s+2];to[k]=a*x+d*y+g*z+l;to[k+1]=b*x+e*y+h*z+m;to[k+2]=c*x+f*y+j*z+o;}}
+ function placeNormals(p,q,to,at,n){const {list,step}=plain(p,3);for(let i=0,s=0,k=at*4;i<n;i++,s+=step,k+=4){const a=list[s],b=list[s+1],d=list[s+2],nx=q[0]*a+q[3]*b+q[6]*d,ny=q[1]*a+q[4]*b+q[7]*d,nz=q[2]*a+q[5]*b+q[8]*d,l=127/(Math.hypot(nx,ny,nz)||1);to[k]=Math.round(nx*l);to[k+1]=Math.round(ny*l);to[k+2]=Math.round(nz*l);}}
+ function placeUv(p,f,to,at,n){const {list,step}=plain(p,2);for(let i=0,s=0,k=at*2;i<n;i++,s+=step,k+=2){const a=list[s],b=list[s+1];if(f){to[k]=f[0]*a+f[3]*b+f[6];to[k+1]=f[1]*a+f[4]*b+f[7];}else{to[k]=a;to[k+1]=b;}}}
  function*bake(cls){
   const list=[...cls.members].filter(e=>!e.dead);
   if(!list.length)return null;
@@ -176,12 +186,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
    }else{sphere.center.copy(e.center);sphere.radius=e.radius;cluster.sphere.union(sphere);}
    cluster.min=e.radius;
    m3.getNormalMatrix(e.mesh.matrixWorld);const q=m3.elements,count0=p.count;
-   for(let i=0;i<count0;i++){
-    const o=(at+i)*3,x=read(p,i,0),y=read(p,i,1),z=read(p,i,2);
-    position[o]=w[0]*x+w[4]*y+w[8]*z+w[12];position[o+1]=w[1]*x+w[5]*y+w[9]*z+w[13];position[o+2]=w[2]*x+w[6]*y+w[10]*z+w[14];
-    if(lit&&n){const a=read(n,i,0),b=read(n,i,1),d=read(n,i,2);let nx=q[0]*a+q[3]*b+q[6]*d,ny=q[1]*a+q[4]*b+q[7]*d,nz=q[2]*a+q[5]*b+q[8]*d;const l=127/(Math.hypot(nx,ny,nz)||1),k=(at+i)*4;normal[k]=Math.round(nx*l);normal[k+1]=Math.round(ny*l);normal[k+2]=Math.round(nz*l);}
-    if(hasUv&&t){const a=read(t,i,0),b=read(t,i,1),k=(at+i)*2,f=e.transform;if(f){uv[k]=f[0]*a+f[3]*b+f[6];uv[k+1]=f[1]*a+f[4]*b+f[7];}else{uv[k]=a;uv[k+1]=b;}}
-   }
+   placePoints(p,w,position,at);if(lit&&n)placeNormals(n,q,normal,at,count0);if(hasUv&&t)placeUv(t,e.transform,uv,at,count0);
    if(bakes){
     const base=mat.color,rough=mat.roughness===undefined?1:mat.roughness,metal=mat.metalness||0,env=mat.envMapIntensity===undefined?1:mat.envMapIntensity,bump=mat.normalScale?mat.normalScale.x:1,own=mat.vertexColors&&c;
     const to=65535/COLOR_SCALE,R=base.r*to,G=base.g*to,B=base.b*to,A=Math.round(Math.min(1,rough)*65535);
