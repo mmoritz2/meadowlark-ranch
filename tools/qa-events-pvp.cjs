@@ -249,8 +249,9 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  const r7=await page.evaluate(async()=>{
   const G=window.__features, E=G.events, out={};
   const tix0=E.tix(G.save.fresh());
-  /* a rival's challenge arrives over the club chat */
-  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'qa-rival',n:'Ada',t:'🏁 challenges you',race:{e:'pp',at:Date.now()+3000,seed:77}}));
+  /* a rival's challenge arrives over the club chat: only from a real rider's id, and only in the club I am in */
+  const ownClub=G.net.net.club; G.net.net.club='qa';
+  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'pqarival1',n:'Ada',t:'🏁 challenges you',race:{e:'pp',at:Date.now()+3000,seed:77}}));
   out.offer=E.PVP.offer?E.PVP.offer.ev.id:null; out.by=E.PVP.offer&&E.PVP.offer.by;
   E.joinPvp();
   const c=G.course.get();
@@ -266,20 +267,20 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   /* the shield, then a rival's mud slick */
   G.tables.RACE_ITEMS.shield.fx();
   out.shield=JSON.parse(render_game_to_text()).player.shield;
-  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'qa-rival',n:'Ada',t:'mud',race:{hit:'mud'}}));
+  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'pqarival1',n:'Ada',t:'mud',race:{hit:'mud'}}));
   out.slipWhileShielded=JSON.parse(render_game_to_text()).player.slip;
   G.horse.player.shieldT=0;
-  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'qa-rival',n:'Ada',t:'mud',race:{hit:'mud'}}));
+  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'pqarival1',n:'Ada',t:'mud',race:{hit:'mud'}}));
   out.slip=JSON.parse(render_game_to_text()).player.slip;
   /* a bale thrown onto the track becomes a hazard */
   const hz0=(G.course.get().hazards||[]).length;
-  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'qa-rival',n:'Ada',t:'bale',race:{hz:[G.horse.player.pos.x+2,G.horse.player.pos.z]}}));
+  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'pqarival1',n:'Ada',t:'bale',race:{hz:[G.horse.player.pos.x+2,G.horse.player.pos.z]}}));
   out.baleAdded=(G.course.get().hazards||[]).length-hz0;
   G.course.cancelCourse();
   window.advanceTime(80);
   /* a race quit before the gate drops hands the ticket back */
   const tixA=E.tix(G.save.fresh());
-  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'qa-rival',n:'Ada',t:'again',race:{e:'pp',at:Date.now()+9000,seed:78}}));
+  G.net.onMessage('srf1/qa/chat',JSON.stringify({id:'pqarival1',n:'Ada',t:'again',race:{e:'pp',at:Date.now()+9000,seed:78}}));
   E.joinPvp();
   out.tixTaken=tixA-E.tix(G.save.fresh());
   out.notStarted=!G.course.get().started;
@@ -297,9 +298,10 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   out.spend=[E.spendTicket(),E.spendTicket(),E.spendTicket()];
   out.left=E.tix(G.save.fresh());
   G.save.sync(s=>{s.tix.n=3;});
+  G.net.net.club=ownClub;
   return out;
  });
- check('a club challenge arrives and can be joined',r7.offer==='pp'&&r7.by==='Ada'&&r7.joined&&r7.joined.pvp,{offer:r7.offer,joined:r7.joined});
+ check('a club challenge arrives and can be joined',r7.offer==='pp'&&/^Ada( \d+)?$/.test(r7.by||'')&&r7.joined&&r7.joined.pvp,{offer:r7.offer,joined:r7.joined});
  check('joining a challenge race spends one ticket',r7.tixSpent===1,r7.tixSpent);
  check('the countdown is aligned to the shared start',r7.joined&&r7.joined.cd>1&&r7.joined.cd<=4,r7.joined&&r7.joined.cd);
  check('live placement puts you behind a rival who is ahead',r7.place===2&&r7.field===1,{place:r7.place,field:r7.field});
@@ -359,7 +361,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   const txt=document.getElementById('lbPanel').innerText;
   out.weekTab=txt.includes("This week's leaderboard events");
   out.goldRule=/gold ribbon/i.test(txt);
-  out.ladderShown=txt.includes('101st–1000th');
+  out.ladderShown=txt.includes('51st and below');
   out.evShown=txt.includes(ev.name);
   document.getElementById('lbBtn').click();
   /* Monday: settle last week */

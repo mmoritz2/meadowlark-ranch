@@ -36,5 +36,5 @@ export function install(G){
  });
  G.ui.stableHeader(()=>'<div class="evrow"><b>New horses and dragons</b><span>'+keys.length+' free choices · preview their available movements</span><button data-fx="native-horses:open">Free models</button></div>');
  G.ui.section('shopHorseRow',row=>keys.includes(row?.[0])?' · Free model choice':'');
- G.on('state',state=>{state.nativeModels=keys.map(key=>({key,name:NATIVE_BREED_PROFILES[key].name,gaits:Object.keys(NATIVE_BREED_PROFILES[key].nativeGaits),price:0}));});
+ G.on('state',state=>{state.nativeModels=keys.map(key=>({key,name:NATIVE_BREED_PROFILES[key].name,gaits:Object.keys(NATIVE_BREED_PROFILES[key].nativeGaits||{}),price:0}));});
 }
