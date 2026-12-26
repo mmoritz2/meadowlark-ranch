@@ -129,7 +129,7 @@ test('photo mode in the middle of a trick begins outside, with the whole animal 
 });
 test('the friendly line goes in front of the messages that wait',()=>{
  const g=game({});film(g,'roll');assert.equal(g.told.first.length,1);assert.match(g.told.first[0],/Dizzy/);
- const shown=[],timers=[],P={document:{createElement:()=>({classList:{add(){}},remove(){}})},$:()=>({replaceChildren:t=>shown.push(t.textContent)}),setTimeout:f=>timers.push(f),window:{}};
+ const shown=[],timers=[],P={document:{createElement:()=>({classList:{add(){}},remove(){}})},$:()=>({replaceChildren:t=>shown.push(t.textContent)}),setTimeout:f=>timers.push(f),window:{},touchWords:t=>t};
  const toast=new Function(...Object.keys(P),cut(read('ranch3d.html'),'const toastQueue=[]','/* ================= tiny sounds')+'\nreturn toast;')(...Object.values(P));
  for(const m of ['one','two','three'])toast(m);toast('dizzy',true);for(let i=0;i<20&&timers.length;i++)timers.shift()();assert.deepEqual(shown,['one','dizzy','two','three']);
 });
