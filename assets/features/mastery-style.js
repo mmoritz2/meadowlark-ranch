@@ -176,11 +176,20 @@ export function install(G){
  G.on('grantHorse',(s,h,opts)=>masteryBump(s,h,!opts?.silent)); G.on('foal',(s,f)=>masteryBump(s,f));
 
  /* ===== 4. Looks: styles, dyes, accessories, fantasy effects ============================ */
- const MANE=[{id:'natural',lbl:'Natural',t:0,len:1},{id:'flowing',lbl:'Flowing',t:1,len:1.25},{id:'roached',lbl:'Roached',t:1,len:.35},{id:'trim',lbl:'Show trim',t:1,len:.7},
+ const MANE=[{id:'natural',lbl:'Natural',t:0,len:1},{id:'flowing',lbl:'Flowing',t:1,len:1.25,shape:{to:.45}},{id:'roached',lbl:'Roached',t:1,len:.35},{id:'trim',lbl:'Show trim',t:1,len:.7},
+  // cuts and curls of his own hair (SHAPES in akhal-hair.js); `to`: a short mane grows to so many metres first
+  {id:'waves',lbl:'Soft waves',t:1,len:1,shape:{to:.42,wave:[.022,30,.35,0]}},{id:'curls',lbl:'Ringlets',t:1,len:.85,shape:{to:.45,wave:[.024,44,.9,0]}},{id:'crimped',lbl:'Crimped',t:1,len:1,shape:{to:.42,wave:[0,0,0,.3]}},
+  {id:'otherside',lbl:'Over to the right',t:1,len:1,shape:{to:.32,side:1}},{id:'parted',lbl:'Middle parting',t:1,len:1,shape:{to:.42,side:2}},{id:'partwaves',lbl:'Parted waves',t:2,len:1.1,shape:{to:.52,side:2,wave:[.021,26,.35,0]}},
+  {id:'blunt',lbl:'Blunt cut',t:1,len:1,shape:{to:.42,hem:[.25,0,0,0]}},{id:'scallop',lbl:'Scalloped edge',t:2,len:1,shape:{to:.5,hem:[.36,1,.13,.12]}},{id:'zigzag',lbl:'Zigzag edge',t:2,len:1,shape:{to:.5,hem:[.37,2,.12,.16]}},
+  {id:'swept',lbl:'Long at the withers',t:1,len:1,shape:{to:.5,hem:[.30,3,0,0]}},{id:'bunches',lbl:'Little bunches',t:2,len:1,shape:{to:.42,bunch:[.085,.8,.05]}},{id:'storybook',lbl:'Storybook long',t:2,len:1.35,shape:{to:.7,wave:[.02,22,.3,0]}},
   {id:'braid',lbl:'Running braid',t:2,len:.55,decor:'braid'},{id:'banded',lbl:'Banded',t:2,len:.8,decor:'bands'},{id:'ribbons',lbl:'Ribbon plaits',t:2,len:.6,decor:'ribbons'}];
  const TAIL=[{id:'natural',lbl:'Natural',t:0,len:1},{id:'full',lbl:'Full & flowing',t:1,len:1.2},{id:'banged',lbl:'Banged',t:1,len:.7},
+  {id:'waves',lbl:'Soft waves',t:1,len:1,shape:{wave:[.03,22,.35,0]}},{id:'curls',lbl:'Ringlets',t:1,len:.9,shape:{wave:[.025,25,.8,0]}},{id:'crimped',lbl:'Crimped',t:1,len:1,shape:{wave:[0,0,0,.3]}},
+  {id:'blunt',lbl:'Blunt end',t:1,len:1,shape:{hem:[.62,0,0,0]}},{id:'sleek',lbl:'Slim and tied',t:2,len:1,shape:{pinch:[9,.10,.45,.45],calm:.6}},{id:'bubble',lbl:'Bubble tail',t:2,len:1,shape:{pinch:[.17,.14,.3,1.25],calm:.3}},
   {id:'plait',lbl:'Plaited dock',t:2,len:.9,decor:'braid'},{id:'mudknot',lbl:'Mud knot',t:2,len:.45,decor:'knot'},{id:'bow',lbl:'Ribbon bow',t:2,len:1,decor:'bow'}];
  T.HAIR_STYLES.mane.splice(0,T.HAIR_STYLES.mane.length,...MANE); T.HAIR_STYLES.tail.splice(0,T.HAIR_STYLES.tail.length,...TAIL);
+ /* every cut comes with mastery, or for coins at once; bought, it is there for every horse of the ranch (save.accInv) */
+ const CUT_PRICE=[0,300,550],cutKey=(part,d)=>'cut-'+part+'-'+d.id,CUTS=[...MANE.map(d=>['mane',d]),...TAIL.map(d=>['tail',d])].filter(([,d])=>d.t).map(([part,d])=>({id:cutKey(part,d),part,cut:d.id,c:CUT_PRICE[d.t]}));
  const styleDef=(part,id)=>(part==='mane'?MANE:TAIL).find(x=>x.id===id)||(part==='mane'?MANE:TAIL)[0];
  const DYE_NATURAL=[['#151515','Black'],['#f4e6c5','Flaxen'],['#8a4a25','Chestnut'],['#5a3a24','Liver'],['#efe6d2','Cream'],['#d8dde3','Silver'],['#6b4a2b','Bay brown'],['#b9bec6','Grey']];
  const DYE_BOLD=[['#5affc8','Aurora mint'],['#ff7a2e','Ember'],['#9a6cff','Violet'],['#ffb6c1','Rose gold'],['#1b2a6b','Midnight'],['#c0f0ff','Glacier'],['#b8860b','Copper'],['#ffffff','Snow white']];
@@ -256,10 +265,10 @@ export function install(G){
   let theme=null, mask=3;
   const fm=fx.mane&&fxDef(h.breed,fx.mane), ft=fx.tail&&fxDef(h.breed,fx.tail), fh=fx.hair&&fxDef(h.breed,fx.hair);
   if(fh){theme=fh.theme;mask=3;} else if(fm&&ft){theme=fm.theme;mask=3;} else if(fm){theme=fm.theme;mask=1;} else if(ft){theme=ft.theme;mask=2;}
-  try{ L.hair=HS.hair(rig,mount,{maneLen:md.len,tailLen:td.len,fx:theme,fxMask:mask}); }catch(e){console.warn('hair style',e);}
-  const rib=(h.hairCol&&h.hairCol.ribbon)||'#e8a0b8';
-  if(md.decor){const d=HS.decor(rig,mount,'mane',md.decor,md.decor==='ribbons'?rib:md.decor==='braid'?'#f2ece0':'#3a2a1a',maneTint(rig,h));if(d)L.decor.push(d);}
-  if(td.decor){const d=HS.decor(rig,mount,'tail',td.decor,td.decor==='bow'?rib:td.decor==='knot'?'#3a2a1a':'#f2ece0');if(d)L.decor.push(d);}
+  const rib=(h.hairCol&&h.hairCol.ribbon)||'#e8a0b8',piece=slot=>{const d=acc[slot]&&accDef(acc[slot]);return d&&(d.up||d.loose)?d:null;},mw=piece('mane'),tw=piece('tail');   // plaits and pins from the shop take the place of the grooming table's plaits
+  try{ L.hair=HS.hair(rig,mount,{maneLen:mw&&md.decor?1:md.len,tailLen:tw&&td.decor?1:td.len,shape:{mane:md.shape||null,tail:td.shape||null,tie:rib},fx:theme,fxMask:mask}); }catch(e){console.warn('hair style',e);}
+  if(md.decor&&!mw){const d=HS.decor(rig,mount,'mane',md.decor,md.decor==='ribbons'?rib:md.decor==='braid'?'#f2ece0':'#3a2a1a',maneTint(rig,h));if(d)L.decor.push(d);}
+  if(td.decor&&!tw){const d=HS.decor(rig,mount,'tail',td.decor,td.decor==='bow'?rib:td.decor==='knot'?'#3a2a1a':'#f2ece0');if(d)L.decor.push(d);}
   for(const slot in acc){ const def=accDef(acc[slot]); if(!def||def.slot!==slot)continue; const a=HS.accessory(def,rig,mount); if(a)L.acc.push(a); }
   const fmask=fx.mask&&fxDef(h.breed,fx.mask); if(fmask&&!acc.mask){const a=HS.accessory({slot:'mask',col:fmask.col,col2:fmask.col2,glow:fmask.glow},rig,mount);if(a)L.acc.push(a);}
   const fbrow=fx.brow&&fxDef(h.breed,fx.brow); if(fbrow&&!acc.brow){const a=HS.accessory({slot:'brow',col:fbrow.col,glow:fbrow.glow},rig,mount);if(a)L.acc.push(a);}
@@ -385,8 +394,14 @@ export function install(G){
  const gifted=(h,part,d)=>part==='mane'&&d.id==='braid'&&!!h.lvGift?.[35];   // the gift of level 35 (level-gifts.js)
  function setHair(part,styleId){
   let msg=null; sync(s=>{ const h=s.horses[rideIdx()]; if(!h)return; const d=styleDef(part,styleId); const M=masteryOf(s,h.breed); const need=d.t===2?NEED.styleT2(h.breed):d.t===1?NEED.styleT1(h.breed):0;
-   if(M<need&&!gifted(h,part,d)){msg='🔒 '+d.lbl+' needs '+breedLabel(h.breed)+' mastery '+need+'.';return;} h.hair=h.hair||{mane:'natural',tail:'natural'}; h.hair[part]=d.id; msg='💇 '+h.name+' wears a '+d.lbl.toLowerCase()+' '+part+'.'; });
+   if(M<need&&!gifted(h,part,d)&&!s.accInv[cutKey(part,d)]){msg='🔒 '+d.lbl+' needs '+breedLabel(h.breed)+' mastery '+need+', or '+CUT_PRICE[d.t]+' coins.';return;} h.hair=h.hair||{mane:'natural',tail:'natural'}; h.hair[part]=d.id; msg='💇 '+h.name+'’s new '+part+': '+d.lbl+'.'; });
   const ok=!!msg&&!msg.startsWith('🔒'); if(ok){refreshLook();G.sChime();G.quest.dailyEvt('style',1);} if(msg)toast(msg); return ok;
+ }
+ /* a cut for coins: yours for good, for every horse, and worn at once */
+ function buyCut(part,styleId){
+  const d=styleDef(part,styleId),key=cutKey(part,d);let ok=false,msg='';if(!d.t)return setHair(part,styleId);
+  sync(s=>{if(s.accInv[key]){ok=true;return;}if((s.coins||0)<CUT_PRICE[d.t]){msg='Not enough coins!';return;}s.coins-=CUT_PRICE[d.t];s.accInv[key]=true;ok=true;});
+  if(!ok){toast(msg);return false;}G.money.refreshWallet();G.sCoin();return setHair(part,styleId);
  }
  function setDye(part,hex){
   let ok=false,msg=''; sync(s=>{ const h=s.horses[rideIdx()]; if(!h)return; if(h.breed==='bay-sporthorse'){msg='This horse keeps its natural bay hair.';return;} const M=masteryOf(s,h.breed);
@@ -490,6 +505,7 @@ export function install(G){
   if(op==='tab'){styleTab=a[1];G.ui.rerender('stylePanel');return;}
   if(op==='open'){G.ui.open('stylePanel');return;}
   if(op==='mane'||op==='tail')setHair(op,a[1]);
+  else if(op==='cut')buyCut(a[1],a[2]);
   else if(op==='ribbon')setRibbon(a[1]);
   else if(op==='dye')setDye(a[1],a[2]);
   else if(op==='buy'){const d=accDef(a[1]);G.askGems(d&&!G.save.fresh()?.accInv?.[a[1]]?d.g||0:0,d?'The '+d.lbl:'',()=>buyAcc(a[1]));}
@@ -513,7 +529,7 @@ export function install(G){
 
  /* ===== 8. Quests, achievements, state, QA ============================================ */
  G.quest.addDaily({type:'style',icon:'🎀',label:'Change a mane, tail or accessory',goal:1,r:{c:60,p:10}});
- G.quest.addAch({id:'style3',icon:'🎀',label:'Dressed up',desc:'Own 3 horse accessories',v:s=>Object.keys(s.accInv||{}).length,goal:3,r:{c:200}});
+ G.quest.addAch({id:'style3',icon:'🎀',label:'Dressed up',desc:'Own 3 horse accessories',v:s=>Object.keys(s.accInv||{}).filter(k=>!k.startsWith('cut-')).length,goal:3,r:{c:200}});
  G.quest.addAch({id:'hair1',icon:'💇',label:'New do',desc:'Give a horse a mane or tail style',v:s=>s.horses.some(h=>h.hair&&(h.hair.mane!=='natural'||h.hair.tail!=='natural'))?1:0,goal:1,r:{c:100}});
  G.quest.addAch({id:'fx1',icon:'✨',label:'Enchanted',desc:'Wear a fantasy accessory',v:s=>s.horses.some(h=>h.fx&&Object.values(h.fx).some(Boolean))?1:0,goal:1,r:{g:2}});
  G.quest.addAch({id:'bare1',icon:'🐎',label:'Bareback',desc:'Ride a horse bareback',v:s=>s.horses.some(h=>h.bareback)?1:0,goal:1,r:{c:200}});
@@ -524,5 +540,5 @@ export function install(G){
   o.mastery=Object.assign({},sv.mastery||{}); o.ridingMastery=h.breed?masteryOf(sv,h.breed):0; o.masteryMax=h.breed?maxOf(h.breed):10;
   o.perks=PK?PK.ids.slice():[]; o.hair=h.hair||null; o.acc=h.acc||null; o.fx=h.fx||null; o.bareback=!!h.bareback; o.wild=wild;
   o.style={hairMeshes:L&&L.hair?L.hair.meshes.length:0,decor:L?L.decor.length:0,acc:L?L.acc.reduce((n,a)=>n+a.handles.length,0):0}; });
- G.mastery={isFantasy,maxOf,ladderOf,perkRows,PERKS,BREED_PERKS,computePerks,refreshPerks,perks:()=>PK,canWild,toggleWild,isWild:()=>wild,ridingModeStatus,selectRidingMode,setBareback,applyRidingMode:applyWild,setHair,setDye,setRibbon,buyAcc,wearAcc,setFx,applyPlayerLook,applyLook,LOOKS,ACC,FANTASY_ACC,fantasyAcc,MANE,TAIL,DYE_NATURAL,DYE_BOLD,NEED,HS,masteryBump,accAvailable,unfit,lastToast:()=>lastToast,renderStyle:()=>G.ui.rerender('stylePanel')};
+ G.mastery={isFantasy,maxOf,ladderOf,perkRows,PERKS,BREED_PERKS,computePerks,refreshPerks,perks:()=>PK,canWild,toggleWild,isWild:()=>wild,ridingModeStatus,selectRidingMode,setBareback,applyRidingMode:applyWild,setHair,buyCut,CUTS,setDye,setRibbon,buyAcc,wearAcc,setFx,applyPlayerLook,applyLook,LOOKS,ACC,FANTASY_ACC,fantasyAcc,MANE,TAIL,DYE_NATURAL,DYE_BOLD,NEED,HS,masteryBump,accAvailable,unfit,lastToast:()=>lastToast,renderStyle:()=>G.ui.rerender('stylePanel')};
 }

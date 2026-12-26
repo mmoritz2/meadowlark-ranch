@@ -43,7 +43,7 @@ export const KINDS={
  trait:G=>keys(G.horse.roster.TRAITS3),
  classTrait:G=>keys(G.breeding.CLASS_TRAITS).filter(k=>G.breeding.CLASS_TRAITS[k].cls!=='prestige'),prestigeTrait:G=>keys(G.breeding.CLASS_TRAITS).filter(k=>G.breeding.CLASS_TRAITS[k].cls==='prestige'),
  pers:G=>G.tables.PERS_KEYS,stat:G=>G.tables.STAT_KEYS,
- worn:G=>G.mastery.ACC.map(a=>a.slot+':'+a.id),accessory:G=>ids(G.mastery.ACC),                                       // "mask:flymask-blue"
+ worn:G=>G.mastery.ACC.map(a=>a.slot+':'+a.id),accessory:G=>[...ids(G.mastery.ACC),...ids(G.mastery.CUTS)],                                       // "mask:flymask-blue"
  fantasy:G=>flat(G.mastery.FANTASY_ACC).map(a=>a.fx+':'+a.id),
  slot:G=>G.tables.GEAR_SLOTS,noun:G=>Object.entries(G.tables.GEAR_NOUN),rarity:G=>G.tables.RARITIES,tackSet:G=>keys(G.tables.TACK_SETS),
  tackStyle:G=>G.tables.TACK_STYLES,statAdj:G=>Object.entries(G.tables.STAT_ADJ),statOf:G=>Object.entries(G.tables.STAT_OF),

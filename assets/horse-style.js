@@ -145,7 +145,7 @@ export function createHorseStyle({THREE}){
  }
  /* look = {maneLen, tailLen, fx:'ice'|null, fxMask:1|2|3} */
  function hair(rig,mount,look){
-  if(rig.proudHair){rig.proudHair.wear({mane:look.maneLen??1,tail:look.tailLen??1,fx:look.fx&&FX[look.fx]||null,mask:look.fxMask??3});return{meshes:[rig.proudHair.mesh],materials:[rig.proudHair.mesh.material]};}   // this hair knows its own roots
+  if(rig.proudHair){rig.proudHair.wear({mane:look.maneLen??1,tail:look.tailLen??1,shape:look.shape||null,fx:look.fx&&FX[look.fx]||null,mask:look.fxMask??3});return{meshes:[rig.proudHair.mesh],materials:[rig.proudHair.mesh.material]};}   // this hair knows its own roots
   const list=hairMeshes(rig,mount); if(!list.length)return null;
   if(rig.profile?.nativeRoster&&(look.maneLen??1)===1&&(look.tailLen??1)===1&&!look.fx&&list.every(({mesh})=>(Array.isArray(mesh.material)?mesh.material:[mesh.material]).every(m=>!m.userData.hairStyle)))return{meshes:list.map(x=>x.mesh),materials:[]};
   const mats=new Set();

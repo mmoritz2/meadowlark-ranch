@@ -35,7 +35,7 @@ export function install(G){
  if(G.ranch&&G.ranch.BUILDINGS)for(const i of byKind('building'))G.ranch.BUILDINGS[i.id]={label:i.name,emoji:ICON.buildings,price:i.coins,pts:i.pts,r:0,precise:true,blurb:i.desc,boutique:true,mk:()=>{const m=art.create(i.id);if(m)built.add(m);return m;}};
  const HS=G.mastery&&G.mastery.HS;
  if(HS){
-  for(const i of byKind('horse'))G.mastery.ACC.push({id:i.id,slot:i.slot,lbl:i.name,desc:i.desc,c:i.coins,col:i.col,col2:i.col2,boutique:true});
+  for(const i of byKind('horse'))G.mastery.ACC.push({id:i.id,slot:i.slot,lbl:i.name,desc:i.desc,c:i.coins,col:i.col,col2:i.col2,boutique:true,...(i.up?{up:true}:{}),...(i.loose?{loose:true}:{})});
   /* what other riders may see goes through the gate by id (safe-wire.mjs), so the gate has to know these ids too */
   const words=G.net&&G.net.words;if(words){words.add('horseWear',byKind('horse').map(i=>i.id));words.add('tack',byKind('horse').filter(i=>TACKY(i.slot)&&i.design).map(i=>i.id));}
   const accessory=HS.accessory,decor=HS.decor,hands=(rig,mount)=>({hairMeshes:()=>HS.hairMeshes(rig,mount),prepare:HS.prepareGeometry});
