@@ -1,4 +1,4 @@
-import {scalpPoint} from './rider-hairstyles.js?v=rider-details-20261009';
+import {scalpPoint} from './rider-hairstyles.js?v=quick-load-1';
 
 // Tied styles used independent fringe slabs over a separate gathered scalp.
 // One continuous fitted shell supplies their crown, sweep and tapered temples.

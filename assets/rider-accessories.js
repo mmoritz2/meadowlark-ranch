@@ -1,6 +1,6 @@
 /* Small, independently selectable pieces, fitted to the shared rider skeleton.
    Every mesh belongs to one rider; switching or removing a piece frees its resources. */
-import {scalpPoint} from './rider-hairstyles.js?v=character-redesign98-20261020';
+import {scalpPoint} from './rider-hairstyles.js?v=quick-load-1';
 import {surfaceSampler} from './rider-fit.js?v=tailored-coats69-20261010';
 import {createTriangleSurface} from './rider-head-surface.js?v=character-polish-20261009';
 const item=(id,label,col)=>({id,label,col});

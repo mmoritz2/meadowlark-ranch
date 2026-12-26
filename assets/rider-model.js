@@ -7,7 +7,7 @@ export * from './rider-model-braids.js?v=character-foundation99-20261021';
 import {installSideflow7} from './rider-long-framing.js?v=hair-flow76-20261012';
 import {finishRiderComplexion} from './rider-complexion.mjs?v=character-foundation99-20261021';
 import {riderMaterialLifecycle15} from './rider-material-lifecycle.js?v=character-polish-20261009';
-import {installSweptCrown} from './rider-swept-crown.mjs?v=continuous-crown-20261020';
+import {installSweptCrown} from './rider-swept-crown.mjs?v=quick-load-1';
 import {refineRiderNeckNormals} from './rider-neck-normals.mjs?v=neck-fairing-20261020';
 function createLegacyRiderLibrary(options){
  const lifecycle=options.riderMaterialLifecycle||riderMaterialLifecycle15;

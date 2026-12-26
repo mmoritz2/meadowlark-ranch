@@ -11,13 +11,13 @@
    exclusive). The tack economy itself (rarity patterns, names, 26 sets, upgrades, toolkits, merge
    and strip, market stall, English/Western saddles and headstalls) is inline in ranch3d.html
    because the boot pass pays tack rewards before any package installs. */
-import {createPictureKeeper} from '../picture-press.mjs?v=phone-memory-1';
+import {createPictureKeeper} from '../picture-press.mjs?v=quick-load-1';
 import {ownsItsObjects} from '../drawn-once.mjs?v=phone-memory-1';
 import {smallMemory} from '../small-memory.mjs?v=phone-memory-1';
 import {buildHair} from '../rider-hair.js?v=character-polish-20261009';   // the old sculpt's hair, for the fallback rider only
-import {RIDER_HAIR,RIDER_OUTFITS,RIDER_EYES,riderHairId} from '../rider-model.js?v=riding-boots-1';
+import {RIDER_HAIR,RIDER_OUTFITS,RIDER_EYES,riderHairId} from '../rider-model.js?v=quick-load-1';
 import {outfitPalette} from '../rider-clothes.js?v=tailored-coats69-20261010';
-import {RIDER_ACCESSORIES,accessoryFit,accessoryId} from '../rider-accessories.js?v=character-foundation99-20261021';
+import {RIDER_ACCESSORIES,accessoryFit,accessoryId} from '../rider-accessories.js?v=quick-load-1';
 export const id='tack-wardrobe';
 export function install(G){
  const {$,toast,THREE}=G;

@@ -8,7 +8,7 @@
 //    clearness 8 steps.
 // Each block looks for the line through its 16 colours that misses them least, and is improved twice.
 // tools/picture-press-check.cjs compares every picture of the ranch with its packed form.
-import {plainPicture} from './picture-strips.mjs?v=no-hitch-1';
+import {plainPicture} from './picture-strips.mjs?v=quick-load-1';
 export const PRESS_KINDS=Object.freeze(['astc','bc7']);
 /* ---- the tables ASTC needs: 192 levels are written as six bits and a digit of three, five such digits in eight bits ---- */
 const digits=T=>{const b=(n,k=1)=>T>>n&(1<<k)-1;let C,t0,t1,t2,t3,t4;

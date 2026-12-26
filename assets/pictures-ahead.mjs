@@ -19,8 +19,8 @@
 // `beforeDrawn(texture)`: for whoever has just loaded a big picture and is about to put it on (a horse that comes into
 // sight wears a coat of 2048 x 2048, 50 to 60 ms at its first draw). The promise is kept when it is on the graphics card,
 // at once where there is no helper or the loading picture still covers everything.
-import {createPictureStrips,plainPicture} from './picture-strips.mjs?v=no-hitch-1';
-import {staysWhole} from './picture-press.mjs?v=phone-memory-1';
+import {createPictureStrips,plainPicture} from './picture-strips.mjs?v=quick-load-1';
+import {staysWhole} from './picture-press.mjs?v=quick-load-1';
 let helper=null;
 export const beforeDrawn=texture=>helper?helper.soon(texture):Promise.resolve(texture);
 export const PICTURES_AHEAD=Object.freeze({pixels:64<<20,filesAtOnce:48,smallest:256*256,rideEvery:150,patience:2500});
