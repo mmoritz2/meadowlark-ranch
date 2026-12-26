@@ -357,19 +357,19 @@ export function install(G){
   const vf=36*Math.PI/180, hf=2*Math.atan(Math.tan(vf/2)*(cam.aspect||1.33)), w=Math.max(0.18,GAP.r-GAP.l), cx=(GAP.l+GAP.r)/2;
   const hh=Math.max(0.2,GAP.b-GAP.t), cy=(GAP.t+GAP.b)/2;
   /* Far enough back that her whole length fits the free gap and her whole height fits the frame,
-     from her right, which is the side the mane falls on, and a touch ahead of square. */
+     from the side the mane falls on, and a touch ahead of square. */
   const d=Math.max(2.3*sc/(2*0.86*w*Math.tan(hf/2)),2.15*sc/(2*0.80*hh*Math.tan(vf/2)));
   const Fx=Math.sin(h),Fz=Math.cos(h);
   _at.set(sx,gy+0.95*sc,sz);
-  /* Her right is the side the mane falls on, so that is the side to stand; but a fence or a wall
-     behind that spot would pull the camera in until she fills the screen, so if the right side
-     has no room the left side is used instead, and the choice is kept for as long as it is open
+  /* The mane falls on the left (unless it is laid over), so that is the side to stand; but a fence or a wall
+     behind that spot would pull the camera in until she fills the screen, so if that side
+     has no room the other side is used instead, and the choice is kept for as long as it is open
      so the view does not flip from one side to the other between frames. */
   const place=(side,out)=>{const Sx=-Math.cos(h)*side,Sz=Math.sin(h)*side;
    out.set(sx+Sx*d+Fx*0.30*d,gy+1.15*sc+0.05*d,sz+Sz*d+Fz*0.30*d);
    try{G.world.followCamera.resolve(_at,out,out);}catch(e){}
    return out.distanceTo(_at);};
-  if(ST.side==null){const want=Math.hypot(d,0.30*d);const r=place(1,_eye),l=place(-1,_alt);ST.side=(r>=0.9*want||r>=l)?1:-1;}
+  if(ST.side==null){const want=Math.hypot(d,0.30*d),side=G.horse.RIG?.()?.proudHair?.worn?.shape?.mane?.side===1?1:-1,a=place(side,_eye),b=place(-side,_alt);ST.side=(a>=0.9*want||a>=b)?side:-side;}
   place(ST.side,_eye);
   /* Smoothed on its own copy, then written outright: lerping the live camera would be tugging
      against anything else that moved it this frame and settle wherever the two agreed. */

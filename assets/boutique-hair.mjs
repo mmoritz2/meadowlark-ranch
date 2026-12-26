@@ -68,6 +68,11 @@ export function createHairPieces({T,Q,K}){
    const e=c.getPointAt(1),d=c.getTangentAt(1);parts.push(tie(e,d,.018,gold,w),tie(e.clone().addScaledVector(d,.007),d,.018,gold,w));brush(parts,e.clone().addScaledVector(d,.008),.075,.018,hair,w,r,6);}
   return bindAll(F,parts);}
  function hairTail(item,F,o){const L0=tailLine(F);if(!L0)return null;const {line,w,back}=L0,parts=[],hair=hairMat(o),r=Q.rand(43),L=line[line.length-1].clone(),satin=Q.satin(item.col);
+   /* the grooming table's plaited dock: a plait down the outside of the tail, his loose hair falls out below the ribbon */
+   if(item.make==='dockplait'){const H=hairs(o,F,2);if(H.length<50)return null;const l=tailAxis(o,F),pts=[],n=9,long=.33;
+    for(let i=0;i<=n;i++){const y=l.dock-.012-long*i/n,q=[];for(const h of H)if(Math.abs(h[2]-y)<.022&&Math.abs(h[1])<.024)q.push(h[3]);q.sort((a,b)=>a-b);pts.push(V(0,y,(q.length>8?q[Math.floor(q.length*.02)]:(pts[i-1]||line[0]).z)));}
+    for(let k=0;k<2;k++)for(let i=1;i<n;i++)pts[i].z=Math.min(pts[i].z+.004,(pts[i-1].z+2*pts[i].z+pts[i+1].z)/4);for(const p of pts)p.z-=.013;pts[0].z+=.030;pts[0].y+=.014;
+    parts.push({g:Q.plait(pts,.034,9.5,.30,8),m:hair,w});const e=pts[n],d=e.clone().sub(pts[n-1]).normalize();parts.push(tie(e,d,.0225,satin,w,.006));brush(parts,e.clone().addScaledVector(d,.006),.13,.023,hair,w,r,7);parts.push({g:facing(Q.bow({tails:.9,width:.34}),e.clone().add(V(0,.004,-.026)),back,V(0,1,0),.10),m:satin,w});return bindAll(F,parts);}
   if(item.make==='taillace'){const H=hairs(o,F,2);if(H.length<50)return null;const l=tailAxis(o,F),mid=l.mid,BIN=20,rings=[],top=l.dock-.045,long=.50,nr=14;
    for(let k=0;k<=nr;k++){const y=top-long*k/nr,B=Array.from({length:BIN},()=>[]);for(const h of H){if(Math.abs(h[2]-y)>.032)continue;const x=h[1],z=h[3]-mid(h[2]);B[Math.floor(((Math.atan2(x,-z)/(2*PI)+1)%1)*BIN)%BIN].push(Math.hypot(x,z));}let R=B.map(q=>{q.sort((a,b)=>a-b);return q.length?q[Math.floor((q.length-1)*.985)]:0;});const m=Math.max(.02,R.reduce((a,b)=>a+b,0)/(R.filter(Boolean).length||1));R=R.map(v=>v||m);for(let s=0;s<2;s++)R=R.map((v,i)=>Math.max(v*.96,(R[(i+BIN-1)%BIN]+2*v+R[(i+1)%BIN])/4));rings.push(R);}
    const at=(y,a,e)=>{const f=clamp((top-y)/long*nr,0,nr-.001),k=Math.floor(f),g=((a/(2*PI)+2)%1)*BIN-.5,i=Math.floor(g),q=g-i,pick=R=>R[(i+BIN)%BIN]*(1-q)+R[(i+1+BIN)%BIN]*q,R=pick(rings[k])*(1-(f-k))+pick(rings[k+1])*(f-k)+e;return V(Math.sin(a)*R,y,mid(y)-Math.cos(a)*R);};
@@ -81,5 +86,5 @@ export function createHairPieces({T,Q,K}){
   else{const pts=[...line,L.clone().add(V(0,-.12,-.004)),L.clone().add(V(0,-.24,.002))];for(const g of twist(pts,.054,4.6,.46,10))parts.push({g,m:hair,w});const c=new T.CatmullRomCurve3(pts),pearl=Q.plain('hair pearls',item.col2||'#f3ece2',.18,0);for(let i=0;i<12;i++){const t=(i+.6)/13,p=c.getPointAt(t);for(const s of i%2?[0]:[-.7,.7])parts.push({g:ball(p.clone().add(V(Math.sin(s)*.052*(1-.44*t),0,-Math.cos(s)*.052*(1-.44*t))),.0105,[1,1,1],12),m:pearl,w});}
    const e=c.getPointAt(1);parts.push(tie(e,V(0,1,0),.030,satin,w,.0065));brush(parts,e.clone().add(V(0,-.008,0)),.16,.029,hair,w,r,8);}
   return bindAll(F,parts);}
- return{waterfall:hairMane,net:hairMane,beads:hairMane,loops:hairMane,rope:hairMane,fishtail:hairTail,taillace:hairTail,twinplaits:hairTail,tailrope:hairTail,manepins:manePins,tailpins:tailPins};
+ return{waterfall:hairMane,net:hairMane,beads:hairMane,loops:hairMane,rope:hairMane,fishtail:hairTail,taillace:hairTail,dockplait:hairTail,twinplaits:hairTail,tailrope:hairTail,manepins:manePins,tailpins:tailPins};
 }

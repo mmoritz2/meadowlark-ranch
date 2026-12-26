@@ -48,7 +48,7 @@ const HELPERS=()=>{
 (async()=>{
  const {BOUTIQUE:ALL}=await import('../assets/boutique-catalog.mjs'),only=(process.env.QA_KINDS||'').split(',').filter(Boolean),BOUTIQUE=only.length?ALL.filter(i=>only.includes(i.kind)):ALL;
  /* ---- the shared data file ---- */
- const noPic=BOUTIQUE.filter(i=>{try{return fs.statSync(path.join(ROOT,i.pic)).size<900;}catch(e){return true;}}).map(i=>i.id);
+ const noPic=BOUTIQUE.filter(i=>{try{return fs.statSync(path.join(ROOT,i.pic.split('?')[0])).size<900;}catch(e){return true;}}).map(i=>i.id);
  check('at least 60 new items, every id once',BOUTIQUE.length>=60&&new Set(BOUTIQUE.map(i=>i.id)).size===BOUTIQUE.length,BOUTIQUE.length);
  check('each has a name, a one-line description, a rarity, a category and a price in coins, so nothing needs gems',BOUTIQUE.every(i=>i.name&&i.desc&&i.desc.length<=140&&/^(Common|Uncommon|Rare|Epic|Legendary)$/.test(i.rarity)&&i.cat&&i.coins>0&&(i.gems===undefined||i.gems>0)),BOUTIQUE.filter(i=>!i.desc||i.desc.length>140||!(i.coins>0)).map(i=>i.id));
  check('each has its own picture file',noPic.length===0,noPic);

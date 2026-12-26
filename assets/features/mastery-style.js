@@ -16,6 +16,7 @@
    (masteryOf, the mastery block of renderCare, riderSeat's bareback line, riderLegs' saddle
    test, grantStatXp's 'sxp' factor). See index.js for the contract. Nothing runs at import. */
 import {createHorseStyle} from '../horse-style.js?v=own-names-1';
+import {createStyleView} from '../style-view.mjs?v=hair-cuts-1';
 export const id='mastery-style';
 export function install(G){
  const {THREE,$}=G, T=G.tables, player=G.horse.player;
@@ -194,7 +195,7 @@ export function install(G){
  const DYE_NATURAL=[['#151515','Black'],['#f4e6c5','Flaxen'],['#8a4a25','Chestnut'],['#5a3a24','Liver'],['#efe6d2','Cream'],['#d8dde3','Silver'],['#6b4a2b','Bay brown'],['#b9bec6','Grey']];
  const DYE_BOLD=[['#5affc8','Aurora mint'],['#ff7a2e','Ember'],['#9a6cff','Violet'],['#ffb6c1','Rose gold'],['#1b2a6b','Midnight'],['#c0f0ff','Glacier'],['#b8860b','Copper'],['#ffffff','Snow white']];
  const RIBBON_COLS=[['#e8a0b8','Rose'],['#3b6fd6','Lake blue'],['#ffd166','Gold'],['#f4efe4','White'],['#1e8449','Meadow green'],['#7d3c98','Plum']];
- const ACC_SLOTS=[['mask','🎭 Face'],['legs','🧦 Legs'],['tail','🎀 Tail'],['neck','📿 Neck'],['blanket','🧣 Back'],['brow','💫 Brow']];
+ const ACC_SLOTS=[['mane','💇 Mane'],['mask','🎭 Face'],['legs','🧦 Legs'],['tail','🎀 Tail'],['neck','📿 Neck'],['blanket','🧣 Back'],['brow','💫 Brow']];
  const ACC=[
   {id:'flymask-blue',slot:'mask',lbl:'Fly mask',desc:'Cotton mesh in Meadowlark blue',c:300,col:'#3b6fd6',col2:'#f4efe4'},
   {id:'flymask-rose',slot:'mask',lbl:'Rose fly mask',desc:'For the show ring at Cottonwood',c:300,col:'#e8a0b8',col2:'#ffffff'},
@@ -253,25 +254,33 @@ export function install(G){
  const LOOKS=new WeakMap();
  function lookKey(h,rig){ if(!h)return ''; return JSON.stringify([h.id,h.hair,h.fx,h.acc,h.horn,rig&&rig.skin&&rig.skin.uuid,(rig&&HS.hairMeshes(rig,null).length)||0].concat(h.hair?.mane==='braid'?h.colors?.mane:[])); }
  const maneTint=(rig,h)=>h.colors?.mane||rig.profile?.nativeRosterColors?.mane||(breedRow(h.breed)||[])[6]||'#4a3a2c';
- const takeOff=L=>{for(const d of L.decor)try{d.dispose();}catch(e){} for(const a of L.acc)try{a.dispose();}catch(e){}};
+ const undress=p=>{try{p.made.dispose();}catch(e){}},takeOff=L=>{for(const p of L.on.values())undress(p);L.on.clear();};
+ /* Each piece has a sign of its own (what it is and the hair it was made for), and only what has changed is made again:
+    a new blanket does not have the plaits and the leg wraps sewn a second time. */
  function applyLook(rig,mount,h,force){
   if(!rig||!rig.skin||!mount||!h)return null;
   const key=lookKey(h,rig); let L=LOOKS.get(rig);
   if(L&&L.key===key&&!force)return L;
-  if(L)takeOff(L);
-  L={key,decor:[],acc:[],hair:null}; LOOKS.set(rig,L);
+  if(L&&L.skin!==rig.skin){takeOff(L);L=null;}
+  const was=L?L.on:new Map(); L={key,skin:rig.skin,on:new Map(),hair:null}; LOOKS.set(rig,L);
   const hair=h.hair||{mane:'natural',tail:'natural'}, fx=h.fx||{}, acc=h.acc||{};
   const md=styleDef('mane',hair.mane), td=styleDef('tail',hair.tail);
   let theme=null, mask=3;
   const fm=fx.mane&&fxDef(h.breed,fx.mane), ft=fx.tail&&fxDef(h.breed,fx.tail), fh=fx.hair&&fxDef(h.breed,fx.hair);
   if(fh){theme=fh.theme;mask=3;} else if(fm&&ft){theme=fm.theme;mask=3;} else if(fm){theme=fm.theme;mask=1;} else if(ft){theme=ft.theme;mask=2;}
   const rib=(h.hairCol&&h.hairCol.ribbon)||'#e8a0b8',piece=slot=>{const d=acc[slot]&&accDef(acc[slot]);return d&&(d.up||d.loose)?d:null;},mw=piece('mane'),tw=piece('tail');   // plaits and pins from the shop take the place of the grooming table's plaits
+  const tone=[].concat(HS.hairMeshes(rig,mount)[0]?.mesh.material||[])[0]?.color?.getHexString(), combed=JSON.stringify([md.id,td.id,rib,fx.mane,fx.tail,fx.hair,h.colors?.mane,h.tailCol,mw?.id,tw?.id,tone]);
+  const want=[], add=(kind,slot,sign,make)=>want.push({name:kind+slot,kind,sign:sign+(slot==='mane'||slot==='tail'?combed:''),make});
+  if(md.decor&&!mw)add('decor','mane','',()=>HS.decor(rig,mount,'mane',md.decor,md.decor==='ribbons'?rib:md.decor==='braid'?'#f2ece0':'#3a2a1a',maneTint(rig,h)));
+  if(td.decor&&!tw)add('decor','tail','',()=>HS.decor(rig,mount,'tail',td.decor,td.decor==='bow'?rib:td.decor==='knot'?'#3a2a1a':'#f2ece0'));
+  for(const slot in acc){ const def=accDef(acc[slot]); if(!def||def.slot!==slot)continue; add('acc',slot,def.id,()=>HS.accessory(def,rig,mount)); }
+  const fmask=fx.mask&&fxDef(h.breed,fx.mask); if(fmask&&!acc.mask)add('acc','mask','fx'+fx.mask,()=>HS.accessory({slot:'mask',col:fmask.col,col2:fmask.col2,glow:fmask.glow},rig,mount));
+  const fbrow=fx.brow&&fxDef(h.breed,fx.brow); if(fbrow&&!acc.brow)add('acc','brow','fx'+fx.brow,()=>HS.accessory({slot:'brow',col:fbrow.col,glow:fbrow.glow},rig,mount));
+  for(const w of want){const p=was.get(w.name);if(p&&p.sign===w.sign){w.kept=p;was.delete(w.name);}}
+  for(const p of was.values())undress(p);   // off first, then the hair, then what is pinned into it
   try{ L.hair=HS.hair(rig,mount,{maneLen:mw&&md.decor?1:md.len,tailLen:tw&&td.decor?1:td.len,shape:{mane:md.shape||null,tail:td.shape||null,tie:rib},fx:theme,fxMask:mask}); }catch(e){console.warn('hair style',e);}
-  if(md.decor&&!mw){const d=HS.decor(rig,mount,'mane',md.decor,md.decor==='ribbons'?rib:md.decor==='braid'?'#f2ece0':'#3a2a1a',maneTint(rig,h));if(d)L.decor.push(d);}
-  if(td.decor&&!tw){const d=HS.decor(rig,mount,'tail',td.decor,td.decor==='bow'?rib:td.decor==='knot'?'#3a2a1a':'#f2ece0');if(d)L.decor.push(d);}
-  for(const slot in acc){ const def=accDef(acc[slot]); if(!def||def.slot!==slot)continue; const a=HS.accessory(def,rig,mount); if(a)L.acc.push(a); }
-  const fmask=fx.mask&&fxDef(h.breed,fx.mask); if(fmask&&!acc.mask){const a=HS.accessory({slot:'mask',col:fmask.col,col2:fmask.col2,glow:fmask.glow},rig,mount);if(a)L.acc.push(a);}
-  const fbrow=fx.brow&&fxDef(h.breed,fx.brow); if(fbrow&&!acc.brow){const a=HS.accessory({slot:'brow',col:fbrow.col,glow:fbrow.glow},rig,mount);if(a)L.acc.push(a);}
+  for(const w of want){const made=w.kept?w.kept.made:w.make();if(made)L.on.set(w.name,{sign:w.sign,made});}
+  L.decor=want.filter(w=>w.kind==='decor'&&L.on.has(w.name)).map(w=>L.on.get(w.name).made); L.acc=want.filter(w=>w.kind==='acc'&&L.on.has(w.name)).map(w=>L.on.get(w.name).made);
   return L;
  }
  let worn=null;
@@ -279,6 +288,8 @@ export function install(G){
   if(worn&&worn!==rig){const old=LOOKS.get(worn);LOOKS.delete(worn);if(old)takeOff(old);} worn=rig;   // the horse ridden before gives back its braid and bows
   const L=applyLook(rig,player.mesh,h,force);
   try{ const horn=rig.nativeFantasy?.horn||(player.parts&&player.parts.horn); if(horn)HS.horn(horn,!!(h.fx&&h.fx.horn)); }catch(e){} return L; }
+ /* The horse standing by while you walk is another copy of yours: it keeps its cut, its plaits and what it wears. */
+ function applyParkedLook(force){const e=G.onFoot?.entity?.(),own=e&&G.horse.myHorses[e.idx];if(own&&own.id===e.id&&e.rig?.skin)try{applyLook(e.rig,e.parts.group,own,force);}catch(err){}}
  G.on('attachTack',()=>{applyPlayerLook();revalidateRidingMode();applyWild();});
  G.on('coat',()=>{applyPlayerLook();});
  G.on('rebuild',()=>{applyPlayerLook();revalidateRidingMode();applyWild();});
@@ -286,7 +297,8 @@ export function install(G){
  G.on('tick',(dt,t)=>{
   HS.tick(t);
   /* the hero groom loads after the mount does: look again once a second until the hair is in */
-  lookT+=dt; if(lookT>1){lookT=0;applyPlayerLook();}
+  lookT+=dt; if(lookT>1){lookT=0;applyPlayerLook();applyParkedLook();}
+  const by=G.onFoot?.entity?.()?.rig; if(by?.skin&&!LOOKS.has(by))applyParkedLook();   // at once when you get off
   herdT+=dt; if(herdT>1.5){herdT=0; const herd=G.horse.herd()||[]; for(const e of herd){ if(!e.rig||!e.rig.skin||!e.parts)continue; const h=G.horse.myHorses[e.idx]; if(!h)continue; try{applyLook(e.rig,e.parts.group,h);}catch(err){} } }
   /* perks with per-frame state */
   if(PK){ if(player.blown&&player.stam>PK.blownAt)player.blown=false;
@@ -390,8 +402,10 @@ export function install(G){
 
  /* ===== 6. Actions ==================================================================== */
  function mirror(){ const fs=fresh(); const hh=fs&&fs.horses[rideIdx()], mh=G.horse.myHorses[rideIdx()]; if(hh&&mh){mh.hair=hh.hair;mh.acc=hh.acc;mh.fx=hh.fx;mh.colors=hh.colors;mh.maneAppearance=hh.maneAppearance;mh.tailCol=hh.tailCol;mh.bareback=hh.bareback;mh.hairCol=hh.hairCol;} }
- function refreshLook(){ mirror(); try{G.horse.applyCoat();}catch(e){} try{G.horse.hairColour();}catch(e){} applyPlayerLook(true); }
+ function refreshLook(){ mirror(); try{G.horse.applyCoat();}catch(e){} try{G.horse.hairColour();}catch(e){} applyPlayerLook(true); applyParkedLook(true); }
  const gifted=(h,part,d)=>part==='mane'&&d.id==='braid'&&!!h.lvGift?.[35];   // the gift of level 35 (level-gifts.js)
+ /* a cut nobody would see: a dragon has spines and scales where others have hair */
+ const bare=(h,part)=>unfit(h,part)&&'a dragon has no '+part+' to cut';
  function setHair(part,styleId){
   let msg=null; sync(s=>{ const h=s.horses[rideIdx()]; if(!h)return; const d=styleDef(part,styleId); const M=masteryOf(s,h.breed); const need=d.t===2?NEED.styleT2(h.breed):d.t===1?NEED.styleT1(h.breed):0;
    if(M<need&&!gifted(h,part,d)&&!s.accInv[cutKey(part,d)]){msg='🔒 '+d.lbl+' needs '+breedLabel(h.breed)+' mastery '+need+', or '+CUT_PRICE[d.t]+' coins.';return;} h.hair=h.hair||{mane:'natural',tail:'natural'}; h.hair[part]=d.id; msg='💇 '+h.name+'’s new '+part+': '+d.lbl+'.'; });
@@ -399,7 +413,7 @@ export function install(G){
  }
  /* a cut for coins: yours for good, for every horse, and worn at once */
  function buyCut(part,styleId){
-  const d=styleDef(part,styleId),key=cutKey(part,d);let ok=false,msg='';if(!d.t)return setHair(part,styleId);
+  const d=styleDef(part,styleId),key=cutKey(part,d);let ok=false,msg='';if(!d.t)return setHair(part,styleId);const no=bare(ridden(),part);if(no){toast('🐉 '+no[0].toUpperCase()+no.slice(1)+'.');return false;}
   sync(s=>{if(s.accInv[key]){ok=true;return;}if((s.coins||0)<CUT_PRICE[d.t]){msg='Not enough coins!';return;}s.coins-=CUT_PRICE[d.t];s.accInv[key]=true;ok=true;});
   if(!ok){toast(msg);return false;}G.money.refreshWallet();G.sCoin();return setHair(part,styleId);
  }
@@ -457,6 +471,26 @@ export function install(G){
   return x;
  });
  let styleTab='hair';
+ const view=createStyleView({G,THREE,panel:()=>document.getElementById('stylePanel')});
+ const CUT_PICS='1';   // raise when assets/hair-cuts changes
+ {const st=document.createElement('style');st.id='hairCutCss';st.textContent=`
+#stylePanel .hcHead{font-weight:800;font-size:15px;margin:10px 0 0}#stylePanel .hcHead span{font-weight:600;font-size:12px;color:#8c7a63;margin-left:4px}
+#stylePanel .hcGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:10px}
+#stylePanel .hcTile{position:relative;display:flex;flex-direction:column;border-radius:13px;background:#fffdf7;box-shadow:0 1px 4px rgba(60,40,15,.22);overflow:hidden}
+#stylePanel .hcTile.on{box-shadow:0 0 0 3px #5e9c3f,0 2px 6px rgba(60,40,15,.25)}
+#stylePanel .hcTile button.hcPic{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;flex:1;width:100%;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;color:#432e1e!important;text-align:left;cursor:pointer;opacity:1!important}
+#stylePanel .hcPic:disabled{cursor:default}
+#stylePanel .hcPic img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:#c3ddda}
+#stylePanel .hcPic b{display:block;font-size:13px;line-height:1.2;padding:7px 9px 9px;font-weight:700}
+#stylePanel .hcTile.lock .hcPic b{padding-bottom:5px}
+#stylePanel .hcTile button.hcBuy{margin:0 7px 7px!important;min-height:34px!important;padding:5px 8px!important;border-radius:9px!important;border:0!important;background:#dfc27f!important;color:#432e1e!important;font-weight:800!important}
+#stylePanel .hcTile button.hcBuy:disabled{background:#ebe4d4!important;color:#8c7a63!important;opacity:1!important}
+#stylePanel .hcHead{display:flex;align-items:center;gap:6px}#stylePanel .hcHead button{margin-left:auto!important;min-height:34px!important;padding:4px 12px!important;font-size:12.5px!important}
+#stylePanel .hcTile.sq .hcPic img{aspect-ratio:1;background:#ecdfc6}#stylePanel .hcTile i.own{background:#8c7a63}
+#stylePanel .hcPic small{display:block;padding:0 9px 6px;font-size:11.5px!important;line-height:1.25;color:#a0563a!important}
+#stylePanel .hcTile i{position:absolute;right:6px;top:6px;font-style:normal;font-weight:800;font-size:11px;background:#5e9c3f;color:#fff;border-radius:999px;padding:3px 9px}
+@media(pointer:coarse){#stylePanel .hcTile button.hcBuy{min-height:44px!important}}
+@media(max-width:950px){#stylePanel .hcGrid{grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:8px}#stylePanel.se-fr>.mk-panel-body{padding:12px 12px 26px!important}#stylePanel .hcPic b{font-size:12px;padding:6px 7px 7px}}`;document.head.appendChild(st);}
  function renderStyle(p,s){
   const h=s&&s.horses[rideIdx()]; if(!h)return '<div class="ph">🎀 Style</div><span>No horse to dress.</span>';
   const M=masteryOf(s,h.breed), fan=isFantasy(h.breed), hair=h.hair||{mane:'natural',tail:'natural'}, acc=h.acc||{}, fx=h.fx||{};
@@ -465,11 +499,12 @@ export function install(G){
   x+='<div class="crow" style="gap:6px;flex-wrap:wrap">'+tabs.map(t=>'<button class="tabbtn '+(styleTab===t[0]?'on':'')+'" data-fx="style:tab:'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
   if(styleTab==='hair'){
    const t1=NEED.styleT1(h.breed), t2=NEED.styleT2(h.breed);
-   x+='<div style="font-size:12px;color:#8c7a63">Mane and tail styles come with mastery: tier I at '+t1+', tier II at '+t2+'. Mix any mane with any tail and any dye.</div>';
+   x+='<div style="font-size:12px;color:#8c7a63">Free with mastery '+t1+' and '+t2+', or buy one now for all your horses.</div>';
    for(const [part,list] of [['mane',MANE],['tail',TAIL]]){
-    x+='<div class="crow" style="gap:4px;flex-wrap:wrap"><span class="lbl" style="font-size:11px">'+(part==='mane'?'💇 Mane':'🎀 Tail')+'</span>'+list.map(d=>{const need=d.t===2?t2:d.t===1?t1:0;const lock=M<need&&!gifted(h,part,d);return btn('style:'+part+':'+d.id,(lock?'🔒 ':'')+d.lbl,{on:hair[part]===d.id,dis:lock,title:lock?'Tier '+d.t+' — '+breedLabel(h.breed)+' mastery '+need:d.lbl});}).join('')+'</div>';
+    x+='<div class="hcHead">'+(part==='mane'?'💇 Mane':'🎀 Tail')+' <span>'+list.length+' cuts</span></div><div class="hcGrid">'+list.map(d=>{const need=d.t===2?t2:d.t===1?t1:0,lock=M<need&&!gifted(h,part,d)&&!s.accInv[cutKey(part,d)],no=d.id!=='natural'&&bare(h,part),on=hair[part]===d.id,price=CUT_PRICE[d.t],poor=(s.coins||0)<price;
+     return '<div class="hcTile'+(on?' on':'')+(lock?' lock':'')+'"><button class="hcPic" data-fx="style:'+part+':'+d.id+'"'+(lock||no?' disabled':'')+' title="'+esc(d.lbl)+(no?' ('+no+')':'')+'"><img src="assets/hair-cuts/'+part+'-'+d.id+'.webp?v='+CUT_PICS+'" width="256" height="192" loading="lazy" decoding="async" alt=""><b>'+esc(d.lbl)+'</b></button>'+(lock?'<button class="hcBuy" data-fx="style:cut:'+part+':'+d.id+'"'+(poor||no?' disabled':'')+' title="'+(no?no+'. ':poor?'Costs '+price+' coins. ':'')+'Free at '+esc(breedLabel(h.breed))+' mastery '+need+'">'+price+'🪙</button>':on?'<i>On</i>':'')+'</div>';}).join('')+'</div>';
    }
-   x+='<div class="crow" style="gap:4px;flex-wrap:wrap"><span class="lbl" style="font-size:11px">Ribbon</span>'+RIBBON_COLS.map(c=>btn('style:ribbon:'+c[0],dot(c[0]),{on:(h.hairCol&&h.hairCol.ribbon)===c[0],title:c[1]})).join('')+'<span style="font-size:11px;color:#8c7a63">for plaits and bows</span></div>';
+   x+='<div class="crow" style="gap:4px;flex-wrap:wrap;margin-top:8px"><span class="lbl" style="font-size:11px">Ribbon</span>'+RIBBON_COLS.map(c=>btn('style:ribbon:'+c[0],dot(c[0]),{on:(h.hairCol&&h.hairCol.ribbon)===c[0],title:c[1]})).join('')+'<span style="font-size:11px;color:#8c7a63">for bunches, bubbles, plaits and bows</span></div>';
   }else if(styleTab==='dye'){
    const n1=NEED.dye1(h.breed), n2=NEED.dye2(h.breed);
    x+='<div style="font-size:12px;color:#8c7a63">Mastery dyes are free. Natural shades at '+n1+', bold shades at '+n2+'. The paid palette stays in the 🛍️ Shop.</div>';
@@ -479,12 +514,11 @@ export function install(G){
    }
   }else if(styleTab==='acc'){
    const season=G.time.seasonNow().def;
-   x+='<div style="font-size:12px;color:#8c7a63">Wallet: '+(s.coins||0)+'🪙 · '+(s.gems||0)+'💎 · '+(s.dust||0)+'✨ dust. Seasonal pieces are in the Seasonal Store only during their season ('+season.emoji+' '+season.name+' now); once bought they are yours for good.</div>';
+   x+='<div style="font-size:12px;color:#8c7a63">You have '+(s.dust||0)+'✨ dust. Seasonal things can be bought in their own season ('+season.emoji+' '+season.name+' now) and stay yours for good.</div>';
    for(const [slot,lbl] of ACC_SLOTS){
-    const worn=acc[slot]; const rows=ACC.filter(a=>a.slot===slot);
-    x+='<div class="crow" style="gap:4px;flex-wrap:wrap"><span class="lbl" style="font-size:11px">'+lbl+'</span>'+btn('style:off:'+slot,'none',{on:!worn})+rows.map(a=>{ const own=!!s.accInv[a.id]; const av=accAvailable(s,h,a);
-     if(own)return btn('style:wear:'+slot+':'+a.id,dot(a.col)+' '+a.lbl,{on:worn===a.id,title:a.desc});
-     const price=a.c?a.c+'🪙':a.g?a.g+'💎':a.dust+'✨'; return btn('style:buy:'+a.id,dot(a.col)+' '+a.lbl+' · '+price,{dis:!av.ok,title:a.desc+(av.ok?'':' — '+av.why)}); }).join('')+'</div>';
+    const worn=acc[slot],rows=ACC.filter(a=>a.slot===slot).sort((a,b)=>!!s.accInv[b.id]-!!s.accInv[a.id]);
+    x+='<div class="hcHead">'+lbl+' <span>'+rows.length+' things</span>'+(worn?btn('style:off:'+slot,'Take off'):'')+'</div><div class="hcGrid">'+rows.map(a=>{const own=!!s.accInv[a.id],av=accAvailable(s,h,a),on=worn===a.id,price=a.c?a.c+'🪙':a.g?a.g+'💎':a.dust+'✨',face='<img src="assets/boutique/'+a.id+'.webp?v=2" width="256" height="256" loading="lazy" decoding="async" alt=""><b>'+esc(a.lbl)+'</b>';
+     return '<div class="hcTile sq'+(on?' on':'')+(own?'':' lock')+'" title="'+esc(a.desc||a.lbl)+'"><button class="hcPic"'+(own?' data-fx="style:'+(on?'off:'+slot:'wear:'+slot+':'+a.id)+'"':' disabled')+'>'+face+(av.ok||own?'':'<small>'+esc(av.why)+'</small>')+'</button>'+(own?on?'<i>On</i>':'<i class="own">Yours</i>':btn('style:buy:'+a.id,price,{dis:!av.ok,title:(a.desc||'')+(av.ok?'':' ('+av.why+')')}).replace('<button ','<button class="hcBuy" '))+'</div>';}).join('')+'</div>';
    }
    x+='<div style="font-size:11px;color:#8c7a63">Western pieces need a western saddle (🛍️ Tack). Dragon pieces fit dragons. Everything here is cosmetic.</div>';
   }else{
@@ -500,10 +534,17 @@ export function install(G){
  }
  G.ui.panel({id:'stylePanel',title:'🎀 Style',dock:{label:'🎀 Style',after:'stableBtn',title:'Mane, tail, dyes & accessories'},render:renderStyle,
   vr:{tab:'style',label:'Style',build(rows,sv){const h=sv&&sv.horses[rideIdx()];if(!h)return 'No horse';const hair=h.hair||{};rows.push?.(['Mane: '+(styleDef('mane',hair.mane).lbl),'Tail: '+(styleDef('tail',hair.tail).lbl)]);return 'Style is set from the flat game.';}}});
+ /* drawn anew after a choice: the pictures stay the ones already there, and the list stays where it was */
+ function redrawStyle(){
+  const p=document.getElementById('stylePanel'),list=()=>p?.querySelector('.mk-panel-body'),y=list()?.scrollTop||0,had=new Map([...p?.querySelectorAll('.hcPic img')||[]].map(i=>[i.getAttribute('src'),i]));
+  G.ui.rerender('stylePanel');p?.querySelectorAll('.hcPic img').forEach(i=>{const k=had.get(i.getAttribute('src'));if(k)i.replaceWith(k);});
+  requestAnimationFrame(()=>{const l=list();if(l)l.scrollTop=y;});   // after ui-kit has put the list together again
+ }
  G.ui.action('style',(a)=>{
   const op=a[0];
-  if(op==='tab'){styleTab=a[1];G.ui.rerender('stylePanel');return;}
+  if(op==='tab'){styleTab=a[1];view.show('whole');G.ui.rerender('stylePanel');return;}
   if(op==='open'){G.ui.open('stylePanel');return;}
+  const at=op==='mane'||op==='tail'?op:op==='cut'||op==='dye'||op==='fx'||op==='wear'||op==='off'?a[1]:op==='buy'?accDef(a[1])?.slot:null;if(at)view.show(at);   // the camera goes to what is being changed
   if(op==='mane'||op==='tail')setHair(op,a[1]);
   else if(op==='cut')buyCut(a[1],a[2]);
   else if(op==='ribbon')setRibbon(a[1]);
@@ -513,7 +554,7 @@ export function install(G){
   else if(op==='off')wearAcc(a[1],null);
   else if(op==='fx')setFx(a[1],a[2]);
   else if(op==='wild')toggleWild();
-  G.ui.rerender('stylePanel');
+  redrawStyle();
  });
  /* the mastery tab of 📜 Quests: every breed, its rungs, what is next */
  G.ui.questTab({id:'mastery',label:'🎖️ Mastery',render(s){
@@ -540,5 +581,5 @@ export function install(G){
   o.mastery=Object.assign({},sv.mastery||{}); o.ridingMastery=h.breed?masteryOf(sv,h.breed):0; o.masteryMax=h.breed?maxOf(h.breed):10;
   o.perks=PK?PK.ids.slice():[]; o.hair=h.hair||null; o.acc=h.acc||null; o.fx=h.fx||null; o.bareback=!!h.bareback; o.wild=wild;
   o.style={hairMeshes:L&&L.hair?L.hair.meshes.length:0,decor:L?L.decor.length:0,acc:L?L.acc.reduce((n,a)=>n+a.handles.length,0):0}; });
- G.mastery={isFantasy,maxOf,ladderOf,perkRows,PERKS,BREED_PERKS,computePerks,refreshPerks,perks:()=>PK,canWild,toggleWild,isWild:()=>wild,ridingModeStatus,selectRidingMode,setBareback,applyRidingMode:applyWild,setHair,buyCut,CUTS,setDye,setRibbon,buyAcc,wearAcc,setFx,applyPlayerLook,applyLook,LOOKS,ACC,FANTASY_ACC,fantasyAcc,MANE,TAIL,DYE_NATURAL,DYE_BOLD,NEED,HS,masteryBump,accAvailable,unfit,lastToast:()=>lastToast,renderStyle:()=>G.ui.rerender('stylePanel')};
+ G.mastery={view,isFantasy,maxOf,ladderOf,perkRows,PERKS,BREED_PERKS,computePerks,refreshPerks,perks:()=>PK,canWild,toggleWild,isWild:()=>wild,ridingModeStatus,selectRidingMode,setBareback,applyRidingMode:applyWild,setHair,buyCut,CUTS,setDye,setRibbon,buyAcc,wearAcc,setFx,applyPlayerLook,applyLook,LOOKS,ACC,FANTASY_ACC,fantasyAcc,MANE,TAIL,DYE_NATURAL,DYE_BOLD,NEED,HS,masteryBump,accAvailable,unfit,lastToast:()=>lastToast,renderStyle:()=>G.ui.rerender('stylePanel')};
 }

@@ -198,7 +198,7 @@ export function createHorseStyle({THREE}){
   return{scene,body,bone,point,put,radius};
  }
  function nativeDecor(rig,part,kind,col,hairCol){
-  if(part==='mane'&&kind==='braid'){let b=null;try{b=createCrestBraid({THREE,rig,hair:hairCol,tie:col});}catch(e){console.warn('running braid',e);}if(b){const down=tuckMane({THREE,rig}),away=b.dispose;b.dispose=()=>{down();away();};return b;}}
+  if(part==='mane'&&kind==='braid'){let b=null;try{const c=new THREE.Color(hairCol),l=.3*c.r+.6*c.g+.1*c.b,k=rig.proudHair?Math.min(1,Math.max(0,(l-.10)/.32)):0;c.r*=1+.95*k;c.g*=1+.80*k;c.b*=1+.55*k;b=createCrestBraid({THREE,rig,hair:c,tie:col});}catch(e){console.warn('running braid',e);}if(b){const down=tuckMane({THREE,rig}),away=b.dispose;b.dispose=()=>{down();away();};return b;}}
   const F=nativeStyleFrame(rig),handles=[],materials=[mat(col||'#e8b4c8')],M=materials[0],g=group('decor:'+part+':'+kind);
   const put=(bone,pos,mesh)=>{F.put(bone,pos,null,mesh);handles.push(mesh);};
   const bead=(r)=>new THREE.Mesh(new THREE.SphereGeometry(r,10,8),M);

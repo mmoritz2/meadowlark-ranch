@@ -10,8 +10,11 @@ body :is(#seHs,#seJy,#seEv,#seOv,#seChar){left:var(--cut-l)!important;right:var(
 /* Framed panels (Build, Settings, Inbox, Leaderboards...): top bar, side tabs and page. */
 body .se-strip#seFrameTop{padding-left:max(16px,var(--cut-l));padding-right:max(16px,var(--cut-r))}
 body .se-fr.se-fr{padding-left:var(--cut-l)!important;padding-right:var(--cut-r)!important}
+/* Only where the tabs stand down the side: held upright they lie in a row under the bar (menu-frame.css, up to 760px). */
+@media (min-width:761px){
 body .se-fr.se-fr-tabs{padding-left:calc(var(--sef-side) + var(--cut-l))!important}
 body .se-fr .mk-panel-body>.crow.se-tabcol{width:calc(var(--sef-side) + var(--cut-l))!important;padding-left:calc(6px + var(--cut-l))!important}
+}
 
 /* Market top bar. Its department list and shelves are below, from the width where the list is a side column. */
 body #seMkTop{padding-left:max(24px,var(--cut-l));padding-right:max(24px,var(--cut-r))}

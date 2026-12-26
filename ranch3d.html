@@ -501,7 +501,7 @@ body.touch #stickZone{display:block}
 </style>
 <link rel="preload" as="image" href="assets/arrival/1.webp" fetchpriority="high">
 <link rel="stylesheet" href="assets/ranch-intro.css?v=dress-first-2">
-<link rel="stylesheet" href="assets/phone-landscape.css?v=1">
+<link rel="stylesheet" href="assets/phone-landscape.css?v=2">
 </head>
 <body>
 <section id="load" aria-label="Welcome to Meadowlark Ranch" aria-busy="true">
@@ -5614,7 +5614,7 @@ function hairColourFor(colors,coat,tailCol){
  const mane=new THREE.Color(colors?.mane||'#332214');
  return {mane,tail:tailCol?new THREE.Color(tailCol):mane.clone()};
 }
-function hairColour(){hairColourInner();G.run('coat',myHorses[rideIdx]);}   // the 'coat' hook fires after every recolour
+function hairColour(){hairColourInner();const by=G.onFoot?.entity?.(),own=by&&myHorses[by.idx];if(by?.rig?.proudHair&&own?.id===by.id)configureArtistCustomization(by.rig,own);G.run('coat',myHorses[rideIdx]);}   // the 'coat' hook fires after every recolour
 function hairColourInner(){
  const h=myHorses[rideIdx]; if(!h)return;
  if(RIG.profile?.artistBreed||RIG.profile?.nativeRoster||RIG.profile?.nativeDragon||RIG.profile?.akhalBody){configureArtistCustomization(RIG,h);return;}
