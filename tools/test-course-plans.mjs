@@ -50,6 +50,27 @@ test('the shortest way keeps its radius and a bow never turns tighter than asked
 test('a course in a town arena starts inside the rails, with the horse clear of them',()=>{
  for(const p of COURSE_PLANS.filter(p=>p.small)){const f=p.fences[0],a=f[2]*Math.PI/180,x=f[0]-Math.sin(a)*10,z=f[1]-Math.cos(a)*10;assert.ok((x/22)**2+(z/17)**2<.6,p.id+' starts at '+x.toFixed(1)+','+z.toFixed(1));}
 });
+// the white boards of the home ring stand on an ellipse of 23.2 x 18.2 (ranch3d.html, 'white kickboard ring')
+test('a jumping round at home stays inside the white boards, start and all',()=>{
+ for(const p of COURSE_PLANS.filter(p=>p.sort==='show'&&!p.small&&!p.field)){const f=p.fences[0],a=f[2]*Math.PI/180,x=f[0]-Math.sin(a)*10,z=f[1]-Math.cos(a)*10,e=(x,z)=>(x/22)**2+(z/17)**2;
+  assert.ok(e(x,z)<1,p.id+' starts at '+x.toFixed(1)+','+z.toFixed(1));for(const leg of rows.find(r=>r.id===p.id).plan.legs)for(const q of leg)assert.ok(e(q[0],q[1])<1.12,`${p.id} leaves the ring at ${q.map(v=>Math.round(v))}`);}
+});
+test('at home nobody is ridden over: every way keeps clear of the people and boards in the ring',()=>{
+ const text=f=>readFileSync(new URL('../assets/features/'+f,import.meta.url),'utf8'),story=text('story-quests.js'),at=(t,re)=>{const m=re.exec(t);assert.ok(m,'not found: '+re);return[+m[1],+m[2]];};
+ const stand=[['June',...at(story,/id:'june',name:'[^']+',icon:'[^']+',x:(-?[\d.]+),z:(-?[\d.]+)/),.4],['the quest board',...at(story,/const g=new THREE\.Group\(\); const x=(-?[\d.]+),z=(-?[\d.]+);/),1],['Wren',-11,-15.8,.4],['Wick',-15.4,-7.1,.4],['the bounty board',...at(text('season-hunts.js'),/POST=\{x:(-?[\d.]+),z:(-?[\d.]+)/),.9]];
+ for(const r of rows.filter(r=>COURSE_PLANS.some(p=>p.id===r.id&&p.sort==='show'&&!p.small&&!p.field)))for(const[who,x,z,size]of stand){
+  for(const leg of r.plan.legs)for(const p of leg)assert.ok(Math.hypot(p[0]-x,p[1]-z)-size>1.5,`${r.id} rides into ${who}`);
+  for(const o of r.plan.obstacles)for(const k of[-2.4,0,2.4])assert.ok(Math.hypot(o.x+Math.cos(o.rotY)*k-x,o.z-Math.sin(o.rotY)*k-z)-size>.9,`${r.id} puts a fence on ${who}`);}
+});
+test('no way runs into the signpost of the Larkgate',()=>{
+ const m=/id:'larkgate',x:([\d.]+),z:([\d.]+)/.exec(readFileSync(new URL('../assets/features/world-paths.js',import.meta.url),'utf8'));assert.ok(m);
+ for(const r of rows)for(const leg of r.plan.legs)for(const p of leg)assert.ok(Math.hypot(p[0]-m[1],p[1]-m[2])>2.4,r.id);
+});
+// world-vistas.js looks for the first place where the chalk hill touches no course; a way across its slope would send the hill, the white mare and her map sign elsewhere
+test('no way crosses the chalk hill, so it stays where riders know it',()=>{
+ const X=-69,Z=213,f=Math.atan2(X,Z),c=Math.cos(f),s=Math.sin(f);
+ for(const r of rows.filter(r=>r.route))for(const p of planRoute(r)){const dx=p[0]-X,dz=p[1]-Z,u=Math.max(0,Math.abs(dx*c-dz*s)-56),v=Math.max(0,Math.abs(dx*s+dz*c)-38);assert.ok(Math.hypot(u,v)>9,`${r.id} crosses the hill at ${p.map(v=>Math.round(v))}`);}
+});
 // ranch3d.html holds the horse inside 455 m of the middle (WORLD_R): a fence or a turn beyond it can never be ridden
 test('no course leads past the end of the world',()=>{
  for(const r of rows)for(const leg of r.plan.legs)for(const p of leg)assert.ok(Math.hypot(p[0],p[1])<440,`${r.id} goes to ${p.map(v=>Math.round(v))}`);
