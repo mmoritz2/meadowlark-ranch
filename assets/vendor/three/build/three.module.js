@@ -20497,8 +20497,9 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 	// console.log( '*VERTEX*', vertexGlsl );
 	// console.log( '*FRAGMENT*', fragmentGlsl );
 
-	const glVertexShader = WebGLShader( gl, gl.VERTEX_SHADER, vertexGlsl );
-	const glFragmentShader = WebGLShader( gl, gl.FRAGMENT_SHADER, fragmentGlsl );
+	// Meadowlark: let, they are given up after the first use (onFirstUse).
+	let glVertexShader = WebGLShader( gl, gl.VERTEX_SHADER, vertexGlsl );
+	let glFragmentShader = WebGLShader( gl, gl.FRAGMENT_SHADER, fragmentGlsl );
 
 	gl.attachShader( program, glVertexShader );
 	gl.attachShader( program, glFragmentShader );
@@ -20595,12 +20596,14 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 
 		// Clean up
 
-		// Crashes in iOS9 and iOS10. #18402
-		// gl.detachShader( program, glVertexShader );
-		// gl.detachShader( program, glFragmentShader );
+		// Meadowlark: a finished program does not need its two texts any more. As long as they are attached, or as long as
+		// anybody still holds the two objects, the browser keeps the whole text of each (56 million letters for the ranch).
+		gl.detachShader( program, glVertexShader );
+		gl.detachShader( program, glFragmentShader );
 
 		gl.deleteShader( glVertexShader );
 		gl.deleteShader( glFragmentShader );
+		self.vertexShader = self.fragmentShader = glVertexShader = glFragmentShader = null;
 
 		cachedUniforms = new WebGLUniforms( gl, program );
 		cachedAttributes = fetchAttributeLocations( gl, program );

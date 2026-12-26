@@ -37,6 +37,12 @@ async function findEsbuild(root){
  for(const p of places)if(existsSync(p))return createRequire(join(p,'package.json'))(p);
  throw Error('esbuild is not there. Run: npm ci --prefix mobile   (or set ESBUILD to its folder)');
 }
+// esbuild writes the letters of texts as \u2192 and so on, but leaves those inside of /patterns/ as they are. There the same way of writing
+// means the same, too. In a tagged template (String.raw`→`) it would not, so such a place stops the packer.
+export function plainLetters(code){
+ const tagged=code.match(/[\w$)\]]`(?:[^`\\]|\\[^])*`/g)?.find(t=>/[^\x00-\x7f]/.test(t));if(tagged)throw Error('A tagged template with a special letter cannot be packed: '+tagged.slice(0,120));
+ return code.replace(/(\\*)([^\x00-\x7f])/g,(all,slashes,letter)=>{if(slashes.length%2)slashes=slashes.slice(1);return slashes+'\\u'+letter.charCodeAt(0).toString(16).padStart(4,'0');});
+}
 export async function makeStartPack(root,out=join(root,'start'),{edit=x=>x}={}){
  const es=await findEsbuild(root),html=edit(readFileSync(join(root,'ranch3d.html'),'utf8')),{map,code,id}=readPage(html),find=resolver(map),inputs={},open=[];
  const plugin={name:'page',setup(p){
@@ -48,9 +54,10 @@ export async function makeStartPack(root,out=join(root,'start'),{edit=x=>x}={}){
    for(const m of s.matchAll(/(?<![\w.$*/'"`])import\((?!\s*['"][^'"]*['"]\s*\))[^)]*\)/g))if(!/^\s*(\*|\/\/)/.test(s.slice(s.lastIndexOf('\n',m.index)+1,m.index)))open.push(path+': '+m[0]);
    return {contents:s,loader:'js'};
   });}};
- const r=await es.build({entryPoints:{[id]:'game'},bundle:true,format:'esm',splitting:true,outdir:out,entryNames:'[name]',chunkNames:'part-[hash]',plugins:[plugin],write:false,metafile:true,target:'es2022',minifyWhitespace:true,minifySyntax:true,legalComments:'none',logLevel:'error',charset:'utf8',banner:{js:'const __home=p=>new URL(p,document.baseURI).href;'}});
+ // ascii: a single wide letter (an arrow, an emoji) in a file of ten million makes the browser keep two bytes for every letter of it.
+ const r=await es.build({entryPoints:{[id]:'game'},bundle:true,format:'esm',splitting:true,outdir:out,entryNames:'[name]',chunkNames:'part-[hash]',plugins:[plugin],write:false,metafile:true,target:'es2022',minifyWhitespace:true,minifySyntax:true,legalComments:'none',logLevel:'error',charset:'ascii',banner:{js:'const __home=p=>new URL(p,document.baseURI).href;'}});
  if(open.length)throw Error('An import with an address put together at run time cannot be packed (see PUT_TOGETHER):\n  '+open.join('\n  '));
- const files=r.outputFiles.map(f=>({name:basename(f.path),bytes:f.text.includes('__again(')?Buffer.from(askAgain(f.text)):f.contents}));
+ const files=r.outputFiles.map(f=>({name:basename(f.path),bytes:Buffer.from(plainLetters(f.text.includes('__again(')?askAgain(f.text):f.text))}));
  mkdirSync(out,{recursive:true});for(const f of readdirSync(out))if(/^(part-[A-Z0-9]+|[0-9a-f]{16})\.js$/.test(f)||f==='pack.json')rmSync(join(out,f));
  for(const f of files)writeFileSync(join(out,f.name),f.bytes);
  const pack={note:'made by tools/make-start-pack.mjs from ranch3d.html and the files below; make it again before every ship',id,files:files.map(f=>f.name).sort(),inputs:Object.fromEntries(Object.entries(inputs).sort(([a],[b])=>a<b?-1:1))};
