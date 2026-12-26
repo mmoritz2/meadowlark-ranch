@@ -29,11 +29,17 @@ export async function askEarly({files=EARLY_FILES,get=globalThis.fetch,kept=!!gl
 // which they will be needed. The page then finds them in the browser's cache, or joins the fetch that is under way.
 const M='./assets/models/',T='./assets/textures/',W=M+'world/realism/',P=M+'rider/',each=(before,names,after='')=>names.split(' ').map(n=>before+n+after);
 export const AHEAD_VIEWS=W+'tree-impostors.json?v=crown-leaf-1';
-export const AHEAD_FILES=[
- // she and her horse
- ...each(P,'rider-f rider-hair rider-anims stylized-f-head portrait99-f connected/body-f','.glb?v=character-polish-20261009'),
- P+'rain-f.glb?v=rain-character110-20261023',M+'akhal/akhal-proud.glb?build=7',M+'akhal/motion.bin?build=4',M+'akhal/breeds/bay-sporthorse.bin?build=1',
+// The rider comes before everything else and has the line to herself: a new player dresses her while the ranch is built.
+export const RIDER_FILES=[
+ ...each(P,'rider-f rider-hair rider-anims stylized-f-head portrait99-f connected/body-f connected/neck-guide-f connected/contact-neck-f','.glb?v=character-polish-20261009'),
+ P+'rain-f.glb?v=rain-character110-20261023',
  ...each(P+'connected/','cloth-f mask-f pants-f pants-mask boots-f cotton76-f garment99-f breeches99-f','.bin?v=packed-1'),
+ P+'rain-surface112.bin?v=rain-surface112-1',P+'rain-strands112.bin?v=rain-strands112-1',P+'rain-layers112.bin?v=rain-layers112-2',
+];
+export const AHEAD_FILES=[
+ ...RIDER_FILES,
+ // her horse
+ M+'akhal/akhal-proud.glb?build=7',M+'akhal/motion.bin?build=4',M+'akhal/breeds/bay-sporthorse.bin?build=1',
  // the ground
  ...each(T+'ground/','ground_albedo ground_relief','.webp'),...each(T+'pasture/','grass_diff grass_nor_gl grass_arm','.webp'),T+'dry-ground/sandy_gravel_02_diff_1k.jpg',T+'dry-ground/sandy_gravel_02_surface.png',
  ...each(T+'pastoral/','arena_albedo arena_normal','.jpg'),
@@ -45,13 +51,13 @@ export const AHEAD_FILES=[
  ...each(W,'pine_sapling_small rock_moss_set_01 dead_tree_trunk_02 rock_face_02 namaqualand_cliff_02','.glb'),...each(M+'world/undergrowth/','fern_02 shrub_03','.glb'),...each(M+'world/hedge/','hedge_shoots_diff hedge_shoots_light','.webp'),M+'world/builder/wild_rooibos_bush.glb',M+'oasis/next_spring_palm.glb',
 ];
 function runner(){
- const queue=[],AT_ONCE=6;let busy=0,stopped=false;
- const next=()=>{while(!stopped&&busy<AT_ONCE&&queue.length){const f=queue.shift();busy++;take(f).catch(()=>{}).then(()=>{busy--;next();if(!busy&&!queue.length)close();});}if(stopped&&!busy)close();};
+ const queue=[],AT_ONCE=6;let busy=0,stopped=false,first=0,begun=0,ended=0; // nothing else begins before the `first` files are here
+ const next=()=>{while(!stopped&&busy<AT_ONCE&&queue.length&&(begun<first||ended>=first)){const f=queue.shift();busy++;begun++;take(f).catch(()=>{}).then(()=>{busy--;ended++;next();if(!busy&&!queue.length)close();});}if(stopped&&!busy)close();};
  // Read and let go at once: the bytes shall lie in the browser's cache, not in memory.
  async function take(f){const r=await fetch(f,{priority:'low'});if(!r.ok||!r.body)return;const b=r.body.getReader();while(!(await b.read()).done);}
  onmessage=async e=>{
   if(e.data.stop){stopped=true;next();return;}
-  queue.push(...e.data.files);next();
+  first=e.data.first||0;queue.push(...e.data.files);next();
   try{const base=e.data.views,list=await(await fetch(base)).json();for(const t of list.trees)for(const v of [t.views,t.normals])queue.push(new URL(v.file+'?v='+v.sha256,base).href);next();}catch{}
  };
 }
@@ -60,7 +66,7 @@ export function fetchAhead({files=AHEAD_FILES,views=AHEAD_VIEWS,kept=!!globalThi
  if(ahead||kept||!/^https?:/.test(base||''))return false;
  try{
   if(make)ahead=make();else{const url=URL.createObjectURL(new Blob(['('+runner+')()'],{type:'text/javascript'}));ahead=new Worker(url);URL.revokeObjectURL(url);}
-  ahead.onerror=()=>{};ahead.postMessage({files:files.map(f=>new URL(f,base).href),views:new URL(views,base).href});return true;
+  ahead.onerror=()=>{};ahead.postMessage({first:files===AHEAD_FILES?RIDER_FILES.length:0,files:files.map(f=>new URL(f,base).href),views:new URL(views,base).href});return true;
  }catch{ahead=null;return false;}
 }
 // Chrome joins two requests for one file, Safari fetches it twice: there the worker begins nothing new once the page asks for itself.

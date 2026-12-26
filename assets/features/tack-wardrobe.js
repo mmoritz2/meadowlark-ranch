@@ -178,14 +178,18 @@ export function install(G){
  }});
  /* Done (the old panel) and SAVE (the Character screen) finish the same way: a name if there is
  none, the rider marked made, and on the first time Grandma's old saddle on the horse. */
+ /* While the ranch is still being built behind the Character screen all is kept at once, and she is greeted when she gets there. */
+ let greeting=null;
  function finishCreator(v){let first=false;
   G.save.sync(s=>{s.playerName=v||s.playerName||RIDER_NAMES[Math.floor(Math.random()*RIDER_NAMES.length)];if(!s.rider.made)first=true;s.rider.made=true;
    if(!s.tw.starter){s.tw.starter=1;s.tack=s.tack||[];const g=G.horse.genGear('Common','saddle',{style:'english'});g.name='Grandma\'s Old Saddle';s.tack.push(g);const h=s.horses[G.horse.rideIdx()];if(h){h.gear=h.gear||{};if(!h.gear.saddle)h.gear.saddle=g.id;}}});
   const saved=G.save.fresh();
   if(!saved?.rider?.made){toast('Your rider could not be saved. Please try again.');return;}
-  G.horse.refreshTack();G.horse.attachTack();G.horse.dressSaddle();applyLocal();G.hidePanels();G.sChime();
+  G.horse.refreshTack();G.horse.attachTack();G.horse.dressSaddle();if(!$('load')||G.horse.player.rider)applyLocal();else refreshLocal();G.hidePanels();
+  const greet=()=>{G.sChime();
   toast(first?'🐴 Welcome, '+(G.net.myName())+'! Grandma\'s old saddle is on your horse — the Tack tab will show you more.':'Saved. 🧢');
-  if(first)G.run('riderCreated',{name:saved.playerName});
+  if(first)G.run('riderCreated',{name:saved.playerName});};
+  if($('load'))greeting=greet;else greet();
  }
  /* ---- the Character screen ---------------------------------------------------------------
     The riding game this one is modelled on dresses its rider on one full screen: the rider
@@ -233,7 +237,7 @@ export function install(G){
   +'<div class="ch-stage" id="chStage">'
   +'<div class="ch-tools"><button class="ch-tool" data-ch="zoom" title="Zoom">'+SVGI(ICO.zoom)+'</button><button class="ch-tool" data-ch="dice" title="Surprise me">'+SVGI(ICO.dice)+'</button>'
   +'<button class="ch-tool" data-ch="body" title="Switch body">'+SVGI(ICO.body)+'</button><button class="ch-tool" data-ch="turn" title="Turn">'+SVGI(ICO.turn)+'</button></div>'
-  +'<a href="assets/models/rider/rain-LICENSE.txt" target="_blank" rel="noopener" style="position:absolute;left:12px;bottom:3px;font-size:10px;color:#ced4da">Character art credits</a><div class="ch-name"><span>Name</span><input id="chName" maxlength="14" placeholder="Rider"><button data-ch="rname" title="Random name">'+SVGI(ICO.dice)+'</button></div></div>'
+  +'<a href="assets/models/rider/rain-LICENSE.txt" target="_blank" rel="noopener" style="position:absolute;left:12px;bottom:3px;font-size:10px;color:#ced4da">Character art credits</a><div class="ch-name"><span>Name</span><input id="chName" maxlength="14" placeholder="Rider"><button data-ch="rname" title="Random name">'+SVGI(ICO.dice)+'</button></div><div class="ch-note" id="chNote" role="status" hidden></div></div>'
   +'<div class="ch-panel"><div class="ch-main"><nav class="ch-groups" id="chGroups" aria-label="Customize your rider"></nav><nav class="ch-strip" id="chStrip" aria-label="Appearance categories"></nav><div class="ch-head" id="chHead"></div><div class="ch-filters" id="chFilters" hidden></div><div class="ch-grid" id="chGrid"></div>'
   +'<div class="ch-foot"><button class="ch-btn ch-undo" data-ch="undo">Undo</button><button class="ch-btn ch-save" data-ch="save" id="chSave">Save</button></div></div>'
   +'</div>';
@@ -579,6 +583,7 @@ export function install(G){
   try{G.hidePanels();}catch(e){}
   CH.draft=fitOf(s); if(tab)CH.tab=tab; CH.onBack=typeof options.onBack==='function'?options.onBack:null;
   CH.open=true; chRoot.classList.add('on'); document.body.classList.add('se-char-open');
+  const load=$('load');if(load){load.classList.add('behind');$('chNote').textContent='Your ranch is being built while you choose';$('chNote').hidden=false;}else $('chNote').hidden=true;
   $('chName').value=String(s.playerName||'');
   if(!CH.renderer)buildStage(); else sizeStage();
   stageRider();
@@ -590,7 +595,7 @@ export function install(G){
  function closeChar(){
   if(!CH.open)return;
   CH.open=false; CH.onBack=null; cancelThumbJob();
-  chRoot.classList.remove('on'); document.body.classList.remove('se-char-open');
+  chRoot.classList.remove('on'); document.body.classList.remove('se-char-open');$('load')?.classList.remove('behind');
   cancelAnimationFrame(CH.raf);
   if(CH.R){CH.holder.remove(CH.R.g);dropRider(CH.R);CH.R=null;}
   // compileAsync retains material-program references until its polling finishes.
@@ -725,7 +730,16 @@ export function install(G){
  /* ---- per frame: apply the look once the sculpt is in, pay mission kits, open the creator */
  let lastIdx=-1, acc=0, creatorChecked=false;
  const autoCreator=!(location.search.includes('qa=')&&!location.search.includes('qa=tack'));
+ /* A new player does not wait for the whole ranch: as soon as the rider's files are in she can be dressed, in front of
+    the loading picture, and the ranch goes on being built behind it (class "behind" in ranch-intro.css). */
+ const riderWaits=()=>{const load=$('load');return !!load&&!load.classList.contains('load-failed')&&!!G.horse.riderLib?.ready?.('f')&&!!G.horse.makeRider;};
+ const greetNewcomer=()=>{creatorChecked=true;const s=G.save.fresh();if(s&&autoCreator&&!(s.rider&&s.rider.made))openChar();};
  G.on('tick',(dt,t)=>{
+  if(!creatorChecked&&riderWaits())greetNewcomer();
+  if(!$('load')){
+   if(greeting){const greet=greeting;greeting=null;greet();}
+   if(CH.open&&!$('chNote').hidden&&!CH.noted){CH.noted=true;$('chNote').textContent='Your ranch is ready';setTimeout(()=>{$('chNote').hidden=true;},6000);}
+  }
   const R=G.horse.player.rider;
   if(R&&R.mesh&&R._twLook!==localLook){if(!localFit)refreshLocal();
    /* the character says no to another body: rebuild her, once per look */
@@ -735,7 +749,7 @@ export function install(G){
   if(idx!==lastIdx){lastIdx=idx;
    for(const m of [M1,M2]){const at=G.quest.STORY.indexOf(m);if(at>=0&&at<idx){let paid=false;G.save.sync(s=>{s.mig=s.mig||{};const tag='tw-kit-'+m.twKit+'-'+m.goal;if(s.mig[tag])return;s.mig[tag]=1;s.items=s.items||{};s.items[m.twKit]=(s.items[m.twKit]||0)+1;paid=true;});
     if(paid)toast('🧰 Bo tucks a Tack Toolkit '+({kit1:'I',kit2:'II',kit3:'III'})[m.twKit]+' into your saddlebag.');}}}
-  if(!creatorChecked&&!$('load')){creatorChecked=true;const s=G.save.fresh();if(s&&autoCreator&&!(s.rider&&s.rider.made))openChar();}   // the Character screen, the first time
+  if(!creatorChecked&&!$('load'))greetNewcomer();   // the Character screen, the first time
  });
  G.on('rebuild',()=>{refreshLocal();});
  G.on('boot',s=>{refreshLocal(s);});

@@ -24,13 +24,13 @@
  for(const kind of ['error','unhandledrejection'])window.addEventListener?.(kind,()=>{broken=true;});
  window.addEventListener?.('pagehide',()=>{if(!failed&&!broken)window.GameLoading.slow?.();});
  document.addEventListener('keydown',e=>{
-  if(e.key!=='Tab'||!get('load'))return;
+  if(e.key!=='Tab'||!get('load')||get('load').classList.contains('behind'))return;
   e.preventDefault();if(retry&&!retry.hidden)retry.focus();
  });
  function offerRetry(message){if(help){help.textContent=message;help.hidden=false;}if(retry)retry.hidden=false;}
  window.GameLoading={
   stage(label){if(failed||finished)return;const text=get('loadpct');if(text)text.textContent=label;},
-  fail(message){if(finished)return;failed=true;get('load')?.classList.add('load-failed');const title=get('loadTitle');if(title)title.textContent='Let’s try that again';const text=get('loadpct');if(text)text.textContent=message;offerRetry('Your saved ranch is safe. Check your connection, then retry.');},
+  fail(message){if(finished)return;failed=true;get('load')?.classList.add('load-failed');get('load')?.classList.remove('behind');const title=get('loadTitle');if(title)title.textContent='Let’s try that again';const text=get('loadpct');if(text)text.textContent=message;offerRetry('Your saved ranch is safe. Check your connection, then retry.');},
   ready(){if(failed)return;finished=true;if(watched)try{localStorage.setItem('meadowlarkStartTook',Math.round(performance.now()-began));}catch{}if(retry)retry.hidden=true;if(help){help.hidden=true;help.textContent='';}get('load')?.classList.add('load-ready');const text=get('loadpct');if(text)text.textContent='Your horse is ready';},
  };
  function tick(){

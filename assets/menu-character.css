@@ -58,3 +58,5 @@
 @media (max-width:760px){#seChar .ch-stage{right:0;bottom:52%}#seChar .ch-panel{top:48%;width:100%}#seChar .ch-pill{display:none}
  #seChar .ch-grid{grid-template-columns:repeat(3,1fr);gap:8px;padding:8px}#seChar .ch-name{bottom:8px}#seChar .ch-name input{width:110px;font-size:16px}
  #seChar .ch-tools{right:10px;top:10px;gap:8px}}
+#seChar .ch-note{position:absolute;left:14px;top:12px;max-width:min(60%,300px);padding:7px 14px;border-radius:17px;background:#36271cda;color:#f3e7cc;font-size:13px;line-height:1.35;pointer-events:none}
+#seChar .ch-note[hidden]{display:none}

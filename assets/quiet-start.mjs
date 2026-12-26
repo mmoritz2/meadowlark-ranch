@@ -13,6 +13,7 @@ export const QUIET_START=Object.freeze({
  realFrames:2,         // real frames drawn behind the picture before it goes, so that the graphics card has caught up
  patience:8000,        // the longest wait for the driver once everything else is ready
  wholeWalk:400,        // ms one hidden step may spend on walking the ranch for its shared batches
+ shortWalk:60,         // the same while somebody is busy in front of the picture
 });
 export function createQuietStart({renderer,now=()=>performance.now(),times=QUIET_START}){
  let nextStep=0,readySince=0,idle=false;
@@ -49,8 +50,8 @@ export function createQuietStart({renderer,now=()=>performance.now(),times=QUIET
   drawnEnough(blind){return !blind&&state.seen>=times.realFrames;},
   // One whole walk of the ranch per hidden step, so that the number of steps does not decide when the shared
   // batches are done; still ONE walk per step, because the maker finds out by walking what has not moved.
-  walkOnce(batches){
-   const cycle=batches.state.cycle,end=now()+times.wholeWalk;
+  walkOnce(batches,short=false){
+   const cycle=batches.state.cycle,end=now()+(short?times.shortWalk:times.wholeWalk);
    do batches.update({covered:true}); while(now()<end&&(batches.state.cycle===cycle||batches.state.cycle>=8&&batches.state.building>0));
   }};
 }

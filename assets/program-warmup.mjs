@@ -93,7 +93,7 @@ export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>fal
   return null;
  }};
  renderer.upcoming=upcoming;
- return {state,soon,
+ return {state,soon,ask:askPrograms,
   // The surfaces met since the last call, each with an object that wears it (for assets/pictures-ahead.mjs).
   met(){const m=met;met=[];return m;},
   // Called before each frame. Behind the loading picture there is time for many at once.

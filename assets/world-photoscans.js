@@ -1119,13 +1119,16 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     // After every package has taken its place, but no longer after the horse: the picture stays up until both are there.
     await null;
     for(const id of ['rock_moss_set_01','tree_small_02','fir_sapling_medium','pine_tree_01','island_tree_01','jacaranda_tree','upright_broadleaf_01','pine_sapling_small','dead_tree_trunk_02','rock_face_02','namaqualand_cliff_02'])ask(id);
+    // Somebody may be dressing her rider in front of the picture: then a frame comes between two of these.
+    const breath=()=>document.getElementById('load')?.classList.contains('behind')?new Promise(ok=>setTimeout(ok,0)):null;
     for(const install of [installRocks,installTrees,installWillows,installOak,installDeadwood,installForestFloor,installRockFaces]){
+      await breath();
       try{await install();}catch(e){state.errors.push(e.message);console.warn('World scan unavailable:',e);}
       finally{if(install===installTrees&&!edge.settled)finishEdge({trees:[],plants:[],failed:true,error:state.errors.at(-1)||'tree setup incomplete',physicsReady:false,artOnly:true});}
     }
     state.willows?.update();state.thunderOak?.update();updateTrees();
     try{installOuterRockClusters(G,outerRockParts,mergeGeometries);}catch(e){state.errors.push(e.message);console.warn('Scenic rock setup unavailable:',e);}
-    installYoungOuterWoodland(G,youngOuterSources);
+    await breath();installYoungOuterWoodland(G,youngOuterSources);await breath();
     try{installOuterCanopyShade(G);}catch(e){state.errors.push(e.message);console.warn('Outer woodland shelter unavailable:',e);}
     installOuterSunShadows(G);
     loaded.clear();   // the world has its own copies of what it uses; the models as they came were another 75 MB

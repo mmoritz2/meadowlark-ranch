@@ -6443,9 +6443,10 @@ async function requestPlayerBreed(breed){
  }
  if(ticket!==breedRequest)return;
  // Somebody is playing already. She keeps the horse she sits on until the next one stands there complete.
- const ahead=HORSE_ARRIVAL.settled&&!!asset.profile.nativeBreed,waits=nextRide?.asset===asset?nextRide:null;let inst=null;
+ // The same while a new player dresses her rider in front of the loading picture: there a pause would be felt.
+ const ahead=(HORSE_ARRIVAL.settled||dressing())&&!!asset.profile.nativeBreed,waits=nextRide?.asset===asset?nextRide:null;let inst=null;
  if(waits){nextRide=null;inst=await waits.body;}
- if(!inst)inst=ahead?await newBody(asset,b=>myHorses[rideIdx]&&ridingVisualPieces(myHorses[rideIdx],b),{rank:()=>0,alive:()=>ticket===breedRequest}):instantiateArtistBreed(asset);
+ if(!inst)inst=ahead?await newBody(asset,b=>myHorses[rideIdx]&&ridingVisualPieces(myHorses[rideIdx],b),{here:HORSE_ARRIVAL.settled,rank:()=>0,alive:()=>ticket===breedRequest}):instantiateArtistBreed(asset);
  if(!inst)return;
  if(ahead&&ticket!==breedRequest){disposeMountedRig(inst);return;}
  disposeCollectionTack(RIG);
@@ -6524,6 +6525,8 @@ function basicRidingSlotActive(h,slot){
    pictures: the ridden horse first, then the others from near to far, and what a horse close by would wear under its
    rider is cut before anybody gets on it. Until its new tack is ready a horse keeps what it wears. */
 const SLICES=createSlices();
+// A new player dresses the rider while the ranch is still being built (tack-wardrobe.js): what is built then goes in small pieces.
+const dressing=()=>!!$('load')?.classList.contains('behind');
 const tackFar=mount=>mount?.parent&&player.pos?Math.hypot(mount.matrixWorld.elements[12]-player.pos.x,mount.matrixWorld.elements[14]-player.pos.z):1e5;
 function wearTack(rig,mount,pieces,key){
  const kit=rig.collectionTack,work=rig._tackWork;
@@ -14115,7 +14118,7 @@ const stallCovers=()=>!!G.stallCover&&!renderer.xr.isPresenting&&!$('load')&&(G.
 function tick(stepSeconds){
  if(G.stallCover==='menu'&&!manualStepping&&stallCovers()&&(stallTurn=(stallTurn+1)%10))return;
  const hidden=!manualStepping&&!renderer.xr.isPresenting&&!!$('load');
- if(quietStart.resting(hidden,hollowpeakStartupReady))return;
+ if(quietStart.resting(hidden,hollowpeakStartupReady)){if(dressing()){if(SLICES.busy)SLICES.run(()=>28);else programWarmup.ask(20);}return;}
  insideTick=true;inputBlockedInTick=null;
  try{tickWorld(stepSeconds);}finally{insideTick=false;inputBlockedInTick=null;quietStart.stepped(hidden);}
 }
@@ -15309,14 +15312,14 @@ function tickWorld(stepSeconds){
   // most, or twenty with the draws in between. After an update a single draw may take longer
   // than six, because every shader is new to the computer.
   if(!loadingBatchDeadline){loadingBatchDeadline=performance.now()+6000;loadingBatchLimit=loadingBatchDeadline+14000;}
-  scene.updateMatrixWorld();quietStart.walkOnce(worldRenderBatches);
+  scene.updateMatrixWorld();quietStart.walkOnce(worldRenderBatches,dressing());
  }
  const loadingReady=hollowpeakStartupReady&&(!ld||G.world.daylightSky!==undefined&&worldRenderBatches.state.cycle>=8&&worldRenderBatches.state.building===0||performance.now()>loadingBatchDeadline)&&(!USE_GEN_HORSE||(RIG.ready&&!RIG.loadingBreed&&RIG.attachedTo===player.mesh));
  if(ld&&loadingReady)requestLoadingCurtainRelease();
  if(shapeFolds&&ld&&loadingReady&&shapesFolded<1+Math.min(1,quietStart.state.seen)){shapeFolds.now(shapesFolded++>0);pictureSleep?.now();} // before the first real frame fills the graphics card, and after it
  const curtainWarmDraw=!!ld&&loadingCurtainReleaseRequested&&loadingReady;
  // The opaque Character screen owns its own renderer; the ranch still ticks.
- const characterCovered=!renderer.xr.isPresenting&&document.body.classList.contains('se-char-open')||stallCovers();
+ const characterCovered=!ld&&!renderer.xr.isPresenting&&document.body.classList.contains('se-char-open')||stallCovers();   // a new player opens it in front of the loading picture: there the start has to go on
  // Spread first-use GPU work while covered; final readiness always gets its own draw.
  const loadingCovered=!renderer.xr.isPresenting&&!!ld&&!curtainWarmDraw&&performance.now()<loadingCurtainNextWarmDraw;
  if(!loadingCovered)pictureKeeper.update(!!ld);if(!ld){arrayRest?.update();shapeFolds?.update();pictureSleep?.update();}
