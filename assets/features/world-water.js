@@ -4,7 +4,7 @@ import {buildLoonLakeLandscape,replaceLoonLakeGeometry,retargetLoonLakeScatter,r
 import {remodelRibbonFallsCliff} from '../ribbon-falls-landform.mjs?v=ribbon-falls-2';
 import {installFerryBankApproach} from '../ferry-bank-approach.mjs?v=ferry-bank-approach-2';
 import {createBankRushGeometry} from '../bank-rushes.mjs?v=bank-rushes-1';
-import {conformRiverBankGeometry,dressRiverBankMaterial} from '../riverbank-surface.mjs?v=river-banks-1';
+import {conformRiverBankGeometry,dressRiverBankMaterial} from '../riverbank-surface.mjs?v=quick-build-1';
 /* Feature package 'world-water' — the wet half of Kestrel Basin.
 
    The river was a flat blue ribbon laid on the ground: a hard straight line where the water met

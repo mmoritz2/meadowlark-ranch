@@ -1,7 +1,7 @@
-import {outerWatershedHeight,reseatOuterWoodland} from './outer-watershed.mjs?v=northern-watershed-2';
+import {outerWatershedHeight,reseatOuterWoodland} from './outer-watershed.mjs?v=quick-build-1';
 import {createOuterRockData,retainRockClearWoodland} from './outer-rock-clusters.mjs?v=outer-rock-clusters-3';
 import {patchOuterGroundSurface} from './outer-ground-surface.mjs?v=outer-ground-sward-5';
-import {outerCountrysideRelief} from './outer-countryside-relief.mjs?v=outer-countryside-relief-3';
+import {outerCountrysideRelief} from './outer-countryside-relief.mjs?v=quick-build-1';
 import {selectOuterWoodland,OUTER_GROVES_GLSL} from './outer-woodland.mjs?v=branching-groves-2';
 // Original foothills connect the fixed riding terrain to the distant skyline.
 // The innermost ring copies every terrain edge vertex; nothing inside is altered.

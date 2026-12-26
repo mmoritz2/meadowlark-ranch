@@ -1,4 +1,4 @@
-import {RIVERBANK_REACHES} from './riverbank-terrain.mjs?v=river-banks-1';
+import {RIVERBANK_REACHES} from './riverbank-terrain.mjs?v=quick-build-1';
 export const RIVERBANK_SURFACE_PROFILE='river-bank-soil-skin-1';
 const STEP=1000/512;
 const touchesReach=vs=>RIVERBANK_REACHES.some(([lo,hi])=>Math.max(...vs.map(v=>v.x))>lo&&Math.min(...vs.map(v=>v.x))<hi);

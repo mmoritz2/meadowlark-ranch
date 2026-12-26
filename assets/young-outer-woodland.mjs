@@ -1,6 +1,6 @@
 import {createOuterCanopyShadePixels} from './outer-canopy-shade.mjs?v=outer-canopy-shelter-1';
-import {reseatOuterWoodland} from './outer-watershed.mjs?v=northern-watershed-2';
-import {patchOuterFog} from './outer-landscape.js?v=northern-watershed-2';
+import {reseatOuterWoodland} from './outer-watershed.mjs?v=quick-build-1';
+import {patchOuterFog} from './outer-landscape.js?v=quick-build-1';
 export const YOUNG_OUTER_WOODLAND_PROFILE='young-outer-woodland-3';
 export const YOUNG_OUTER_WOODLAND_LIMITS=Object.freeze({trees:180,triangles:360,draws:6,pocket:30});
 // Unequal low woodland pockets leave wide meadow bays between the mature groves.

@@ -1,5 +1,5 @@
 import {planHollowpeakSourceFoot,planHollowpeakRebasedSourceFoot,permitsHollowpeakMember} from './hollowpeak-source-foot.mjs?v=hollowpeak-owned-ecology-1';
-import {wallAlreadyGone} from './hollowpeak-tree-cohort.mjs?v=start-join-3';
+import {wallAlreadyGone} from './hollowpeak-tree-cohort.mjs?v=quick-build-1';
 // Standing deadwood derived from the existing licensed tree scans. A compact
 // solid far mesh keeps the same silhouette and footing without facing the camera.
 export function installDeadwoodArt(G,{bank,catalog,sources,snagOwners=[]}){

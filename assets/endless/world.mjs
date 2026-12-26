@@ -9,7 +9,7 @@ import {createGateScenery,readRing,tendOldGrowth} from './gate-scenery.mjs?v=lar
 import {createValleyTrees} from './trees.mjs?v=larkgate-1';
 import {createFlowers} from './flowers.mjs?v=larkgate-1';
 import {OPEN_AT,SHUT_AT,FORGET_AT,gapInView,decide,veiled,unveiled} from './opening.mjs?v=larkgate-1';
-import {foothillHeight,patchOuterFog} from '../outer-landscape.js?v=northern-watershed-2';
+import {foothillHeight,patchOuterFog} from '../outer-landscape.js?v=quick-build-1';
 import {regionalProfileAt} from '../regional-landscape.mjs?v=regional-relief-1';
 import {createTerrainCameraClearance} from '../terrain-camera-clearance.mjs?v=terrain-camera-clearance-1';
 const N=TILE+1,[MX,MZ]=GATE.centre;
