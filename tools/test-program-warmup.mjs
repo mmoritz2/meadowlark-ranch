@@ -63,3 +63,7 @@ test('every finished program is asked early, never one that the driver still wor
  for(let i=0;i<4;i++)w.renderer.info.programs.push(make('late'+i));let most=0;for(let f=0;f<6;f++){const n=asked.length;clock+=17;w.warmup.update();most=Math.max(most,asked.length-n);}
  assert.equal(most,1,'one a frame in the ride');assert.equal(asked.length,7);
 });
+test('two trees share a surface: when the first is put away, the pictures come with the other',()=>{
+ const w=world(),shared={visible:true,version:0,map:w.picture('leaves',{version:0})},near=w.add({}),far=w.add({});near.material=far.material=shared;clock+=10000;w.warmup.update({covered:true});while(w.renderer.upcoming?.next());assert.deepEqual(w.sent,[]);
+ near.visible=false;shared.map.version=1;for(let i=0;i<3;i++){clock+=1000;w.warmup.update({covered:true});}assert.deepEqual(w.sent,['leaves']);
+});

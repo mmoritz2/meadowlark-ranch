@@ -92,3 +92,10 @@ test('where memory is small: big pictures lose their largest size, and signs the
  assert.deepEqual(s.jobs.map(j=>[j.size.width,j.size.levels,j.size.without||0]),[[512,1,0],[1024,11,1],[512,10,0]]);assert.equal(s.exchanged.length,3);assert.deepEqual([a.image.width,a.image.height],[0,0]);
  const c=setup(),b=sign();c.arrive(b);c.keeper.update(true);assert.equal(c.jobs.length,0);assert.equal(b.image.width,512);
 });
+test('where memory is small, a new little scene brings its pictures a few at a time, each few packed before the next',()=>{
+ const s=setup(P,{halve:1024}),known=new Map(),log=[];s.renderer.properties={get:o=>known.get(o)||known.set(o,{}).get(o)};s.renderer.initTexture=t=>{log.push(s.exchanged.length);s.renderer.properties.get(t).__version=t.version;s.arrive(t);};
+ const ts=Array.from({length:6},(_,i)=>texture(new HTMLImageElement('https://x/'+i,2048))),late=texture(new HTMLImageElement('https://x/late',2048));late.image.complete=false;
+ const scene={traverseVisible(f){f({});f({material:{map:ts[0],normalMap:ts[1]}});f({material:[{map:ts[2],extra:late},{map:ts[3]}]});f({material:{map:ts[4],aoMap:ts[5],again:ts[0]}});}};
+ assert.equal(s.keeper.bring(scene),6);assert.equal(s.exchanged.length,6);assert.equal(log.length,6);assert.ok(log[2]>=2,'the first two are packed before the third goes up');assert.equal(s.keeper.bring(scene),0,'nothing new');
+ const big=setup(P);assert.equal(big.keeper.bring(scene),0,'a computer does not need it');
+});

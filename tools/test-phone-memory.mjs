@@ -3,6 +3,7 @@
 // live on in a function somebody keeps.  node --test --expose-gc tools/test-phone-memory.mjs  (without --expose-gc one test less)
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,readdirSync} from 'node:fs';
 import {smallMemory} from '../assets/small-memory.mjs';import {createArrayRest} from '../assets/array-rest.mjs';import {drawnOnce,ownsItsObjects} from '../assets/drawn-once.mjs';
+import {SLIM,slimKind,createSlimBuffers} from '../assets/slim-buffers.mjs';import {FOLDING,foldNumbers,createShapeFolds,numbersOf} from '../assets/folded-shapes.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('phones and tablets are told from computers',()=>{
  const is=(agent,touch=0,search='',screen={width:390,height:844})=>smallMemory({agent,touch,search,screen});
@@ -52,7 +53,7 @@ test('drawn once: only the picture stays (or only the depth); a renderer that en
 });
 test('the renderer tells of its buffers, and the page only lets go where memory is small',()=>{
  const three=read('assets/vendor/three/build/three.module.js'),page=read('ranch3d.html');assert.match(three,/info\.bufferMade/);assert.match(three,/info\.bufferGone/);
- assert.match(page,/const SMALL=smallMemory\(\);THREE\.ImageBitmapLoader\.late=!!SMALL;const arrayRest=SMALL\?createArrayRest\(\{renderer\}\):null;/);assert.match(page,/halve:SMALL\?\.halve\|\|0/);
+ assert.match(page,/const SMALL=smallMemory\(\);THREE\.ImageBitmapLoader\.late=!!SMALL;const arrayRest=SMALL\?createArrayRest\(\{renderer\}\):null,slimBuffers=SMALL\?createSlimBuffers\(\{renderer\}\):null,shapeFolds=SMALL\?createShapeFolds\(/);assert.match(page,/halve:SMALL\?\.halve\|\|0/);
  const stall=read('assets/features/stall-menu.js');assert.match(stall,/if\(!st\.on&&!SMALL\)await prepare\(\)/,'a computer makes the stall ahead, a phone when the menu opens');assert.match(stall,/stage\.dispose\(\);stage=null;const fresh=canvas\.cloneNode\(false\)/);
 });
 test('a finished building keeps no list of its numbers, a finished saddle no measures of the horse',()=>{
@@ -60,4 +61,46 @@ test('a finished building keeps no list of its numbers, a finished saddle no mea
  for(const f of ['willowmere-art.js','marsh-dressing.js','thunder-oak-art.js'])assert.match(read('assets/'+f),/batches\.clear\(\);/,f);
  const tack=read('assets/tack-collection-models.js'),inside=tack.slice(tack.indexOf('function* tailorSteps('),tack.indexOf('export function* tackCollectionSteps('));assert.ok(inside.length>1000);
  assert.doesNotMatch(inside,/onBeforeCompile\s*=|customProgramCacheKey\s*=/,'a function born inside tailorSteps holds every measure of that horse: make it outside');
+});
+const numbers=(Kind,n,f)=>Kind.from({length:n},(_,i)=>f(i)),wave=i=>Math.sin(i*1.7),attribute=(array,itemSize,more={})=>({array,itemSize,count:array.length/itemSize,usage:35044,version:1,isBufferAttribute:true,...more});
+test('short ways of writing: nobody can see the difference, and what does not fit stays as it is',()=>{
+ const directions=new Float32Array(1200);for(let i=0;i<1200;i+=3){const v=[wave(i),wave(i+1),wave(i+2)],l=Math.hypot(...v);v.forEach((x,k)=>directions[i+k]=x/l);}
+ const there=(a,name,corners)=>{const k=slimKind(a,name,corners),short=new k.Kind(k.length(a.array.length)),back=new a.array.constructor(a.array.length);k.into(a.array,short);k.out(short,back);return {k,back,saved:1-short.byteLength/a.array.byteLength};};
+ {const r=there(attribute(directions,3),'normal');assert.equal(r.k,SLIM.directions);assert.ok(r.saved>.66);for(let i=0;i<1200;i+=3){const a=directions.subarray(i,i+3),b=r.back.subarray(i,i+3),dot=(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/Math.hypot(...b);assert.ok(Math.acos(Math.min(1,dot))<.0025,'a seventh of a degree at most');}}
+ for(const [name,size,kind] of [['uv',2,'places'],['skinWeight',4,'pulls'],['color',4,'pulls'],['color',3,'colours']]){const a=attribute(numbers(Float32Array,1200,i=>i/1199),size),r=there(a,name);assert.equal(r.k,SLIM[kind]);const most=Math.max(...r.back.map((v,i)=>Math.abs(v-a.array[i])));assert.ok(most<(kind==='colours'?.0006:.00001),name+' '+most);assert.equal(r.back[1199],1);assert.equal(r.back[0],0);}
+ {const r=there(attribute(numbers(Uint32Array,1200,i=>i*54),1),'',true);assert.deepEqual([r.back[1199],r.back[7]],[1199*54,378]);}
+ const plain=numbers(Float32Array,1200,i=>i/1199),no=(a,name,corners)=>assert.equal(slimKind(a,name,corners),null);
+ no(attribute(plain,3),'position');no(attribute(numbers(Float32Array,1200,i=>i/1000),2),'uv');no(attribute(numbers(Float32Array,1200,i=>i/500),3),'color');no(attribute(numbers(Uint32Array,1200,i=>i*60),1),'',true);no(attribute(plain.slice(0,300),2),'uv');
+ for(const more of [{usage:35048},{normalized:true},{isInstancedBufferAttribute:true},{countedInBytes:true}])no(attribute(plain,2,more),'uv');no(attribute(numbers(Float32Array,1200,()=>NaN),2),'uv');
+ const renderer={info:{}},own=createSlimBuffers({renderer});assert.equal(renderer.info.slim,own);const a=attribute(plain,2),k=own.choose(a,'uv',false),sent=own.write(k,a.array);assert.ok(sent instanceof Uint16Array&&sent.length===1200&&sent[1199]===65535);assert.equal(own.write(k,a.array).buffer,sent.buffer,'the same room again');assert.equal(own.state.made,1);
+});
+test('numbers that rest in a short form on the graphics card come back long',{skip:!globalThis.gc&&'needs --expose-gc'},async()=>{
+ const s=setup(),a={...attribute(numbers(Float32Array,3000,i=>i/2999),2)},was=[a.array[7],a.array[2999]],k=slimKind(a,'uv'),short=new Uint16Array(3000);k.into(a.array,short);const d=s.send(a,'a');s.card.set('a',short);d.slim=k;s.later(1);s.later(13000);assert.equal(s.rest.about(a),'rests');
+ for(let i=0;i<4;i++){await new Promise(r=>setTimeout(r));gc();}const back=a.array;assert.equal(s.rest.state.woken,1);assert.ok(back instanceof Float32Array&&back.length===3000&&Math.abs(back[7]-was[0])<1e-5&&back[2999]===1);
+});
+function ranch(){
+ let t=0;const scene={visible:true,children:[]},onCard=new Set(),folds=createShapeFolds({scene:()=>scene,onCard:a=>onCard.has(a),now:()=>t});
+ const add=(more={},position=numbers(Float32Array,3000,i=>18*wave(i)))=>{const a=attribute(position,3),o={visible:true,children:[],geometry:{attributes:{position:a},index:null},...more};scene.children.push(o);return {a,o,was:Array.from(position)};};
+ return {scene,folds,onCard,add,later(ms){t+=ms;for(let i=0;i<9;i++)folds.update();}};
+}
+const folded=a=>!!Object.getOwnPropertyDescriptor(a,'array').get;
+test('shapes that are not drawn themselves are folded; whoever asks gets them, less than a third of a millimetre off',{skip:!globalThis.gc&&'needs --expose-gc'},async()=>{
+ const r=ranch(),member=r.add({renderRecord:{entry:{baked:true}}}),hidden=r.add({visible:false}),seen=r.add(),card=r.add({visible:false});r.onCard.add(card.a);r.folds.now();
+ assert.deepEqual([member,hidden,seen,card].map(x=>folded(x.a)),[true,true,false,false]);assert.equal(r.folds.state.folded,2);assert.ok(Math.abs(r.folds.state.savedMB-2*3000*2/1048576)<1e-9,'half of it');
+ for(let i=0;i<4;i++){await new Promise(x=>setTimeout(x));gc();}
+ const peek=numbersOf(member.a);assert.ok(folded(member.a),'only looked at: it stays folded');assert.equal(peek.length,3000);
+ const back=member.a.array;assert.ok(back instanceof Float32Array&&back!==peek);let most=0;for(let i=0;i<3000;i++)most=Math.max(most,Math.abs(back[i]-member.was[i]),Math.abs(peek[i]-member.was[i]));assert.ok(most<=FOLDING_HALF,'off by '+most);assert.equal(member.a.array,back);assert.equal(r.folds.state.opened,1);
+ r.folds.now(true);assert.ok(folded(seen.a),'after the first frame: whatever has not come into view');assert.ok(!folded(card.a));
+});
+const FOLDING_HALF=.00031;
+test('folded again after a quiet while, never for ever; new numbers end it; what cannot be folded is asked once',()=>{
+ const r=ranch(),x=r.add({visible:false}),wide=r.add({visible:false},numbers(Float32Array,3000,i=>900*wave(i))),bad=r.add({visible:false},numbers(Float32Array,3000,i=>i===5?NaN:1)),busy=r.add({visible:false});busy.a.usage=35048;
+ r.folds.now();assert.deepEqual([x,wide,bad,busy].map(k=>folded(k.a)),[true,false,false,false]);assert.equal(r.folds.state.cannot,2);const held=x.a.array;assert.equal(held[7],Math.fround(x.was[7]),'nothing was cleared up yet: the very same numbers');assert.ok(!folded(x.a));
+ r.later(10000);assert.ok(!folded(x.a));let rounds=0;for(let i=0;i<400;i++){r.later(21000);if(folded(x.a)){rounds++;x.a.array;}}assert.equal(rounds,FOLDING.most-1);assert.equal(r.folds.state.cannot,2);
+ const y=r.add({visible:false});r.folds.now();const other=new Float32Array(9);y.a.array=other;assert.equal(y.a.array,other);assert.ok(!folded(y.a));assert.equal(r.folds.state.folded,0);
+});
+test('two shapes with the same numbers, places far outside a picture, one height for all',()=>{
+ const r=ranch(),x=r.add({visible:false}),y=r.add({visible:false},x.a.array);r.folds.now();assert.ok(folded(x.a)&&folded(y.a));assert.equal(x.a.array,y.a.array);
+ const flat=foldNumbers(attribute(numbers(Float32Array,3000,i=>i%3===1?4.5:i/200),3),'position');assert.equal(flat.step[1],0);assert.equal(flat.low[1],4.5);
+ assert.ok(foldNumbers(attribute(numbers(Float32Array,3000,i=>i/400),2),'uv'));assert.equal(foldNumbers(attribute(numbers(Float32Array,3000,i=>i/40),2),'uv'),null);assert.equal(foldNumbers(attribute(numbers(Float32Array,3000,i=>i),4),'surf'),null);
 });

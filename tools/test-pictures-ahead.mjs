@@ -109,3 +109,8 @@ test('a picture that is only its file goes to the worker as it is, right way up,
  const url=globalThis.URL.createObjectURL,Im=globalThis.Image;globalThis.Image=class{set src(v){this.address=v;queueMicrotask(()=>v?this.onload():this.onerror());}};
  try{const im=await pictureFromFile(jpeg);assert.equal(im.file,jpeg);assert.equal(im.onload,null);}finally{globalThis.Image=Im;globalThis.URL.createObjectURL=url;}
 });
+test('see-through pictures of a phone (left to the page by Safari) go a few at a time behind the curtain, and the start waits for them',()=>{
+ const s=setup({halve:1024}),ts=Array.from({length:5},(_,i)=>s.texture('https://x/leaf'+i,2048));s.answer(s.asked[0]);s.a.add([s.wear(...ts)]);s.a.update(true);
+ for(let i=1;i<s.asked.length;i++)s.worker.onmessage({data:{id:s.asked[i].id,leave:true}});assert.equal(s.a.state.clear,5);const before=s.uploads.length;assert.equal(before,0);
+ const each=2048*2048*4,most=Math.ceil(PICTURES_AHEAD.gently/each);s.a.update(true);assert.equal(s.uploads.length,most);assert.ok(s.a.state.left>0,'still waiting');for(let i=0;i<5;i++)s.a.update(true);assert.equal(s.uploads.length,5);assert.equal(s.a.state.left,0);assert.equal(s.a.state.gently,5);
+});
