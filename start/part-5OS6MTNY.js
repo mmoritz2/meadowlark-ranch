@@ -1,2 +1,0 @@
-const __home=p=>new URL(p,document.baseURI).href;
-import{GLTFLoader}from"./part-FI4QCUUI.js";import"./part-YNTAF4KT.js";import"./part-AE5S3IUX.js";import"./part-JHOVJJN5.js";export{GLTFLoader};
