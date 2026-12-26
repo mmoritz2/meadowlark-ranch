@@ -29,7 +29,12 @@ The game runs as a real iPhone app **in the iPhone Simulator on a Mac**. It has 
 - [ ] **Try it on a real iPhone.** Is it smooth? Does it get hot? Does it run out of memory? The Simulator cannot answer these.
 - [ ] **Loading still takes too long.** Better since 26 December 2026, but not good enough: about 25 seconds on a Mac (it was 32) and about
   29 seconds in our iPhone stand-in on a Mac (it was 40). A new player can dress the rider after about 10 to 12 seconds, while the
-  ranch is still being built. On the website the first visit downloads about 180 MB. A real iPhone has not been measured.
+  ranch is still being built. On the website the first visit downloads about 147 MB
+  (it was 180). A real iPhone has not been measured.
+- [ ] **The website needs another home before it earns money (an adult decides).** GitHub Pages, where it lives now, is free but
+  [has limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits): a site may be 1 GB at most (ours was
+  about 1.6 GB, since 26 December 2026 it is about 0.6 GB), about 100 GB may be downloaded in a month (roughly 680 first visits), and it may not
+  be used to run an online business. The iPhone app brings its own files and does not need it.
 - [ ] **Loading may need more memory than an iPhone gives.** Better since 25 December 2026: in our stand-in on a Mac the highest point was
   4 GB and more, now it is about 2.3 to 2.6 GB. When the browser clears up often, it is about 1.7 GB while loading and 1.5 GB after it. People report that
   iPhones close a page somewhere between 1.5 and 3 GB. Only a real iPhone can tell.
