@@ -23,7 +23,7 @@
 import {publicName} from './safe-names.mjs?v=safe-chat-2';
 import {TACK_PIECES} from './tack-collection.mjs?v=tack-summon-20261007';
 import {JOURNEY_CHAPTERS,journeyGearId} from './features/rider-journey-rules.mjs?v=rider-journey-1';
-import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=boutique-2';
+import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=hair-cuts-1';
 import {TALE,SCARVES,COATS,FEARS} from './foal-tale-rules.mjs?v=foal-tale-1';
 
 const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v),keys=o=>Object.keys(o||{}),ids=(l,k='id')=>(l||[]).map(x=>x[k]),flat=o=>Object.values(o||{}).flat();

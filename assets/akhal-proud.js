@@ -3,11 +3,11 @@
  *
  * Same bones, same movements, same way into the game as akhal-body.js; this file says what each coat needs, and for the
  * proud one also another file and the measures of a broader horse. Metres, +Z forward, +Y up. */
-import * as lean from './akhal-body.js?v=own-names-1';
+import * as lean from './akhal-body.js?v=hair-cuts-1';
 import {loadAkhalMoves} from './akhal-motion.js?v=snow-light-1';
 import {akhalEye} from './akhal-eye.js?v=akhal-eye-1';
-import {dressHair,hairLevels} from './akhal-hair.js?v=akhal-hair-3';
-import {bakeAkhalFar} from './akhal-far.js?v=dapple-1';
+import {dressHair,hairLevels} from './akhal-hair.js?v=hair-cuts-1';
+import {bakeAkhalFar} from './akhal-far.js?v=hair-cuts-1';
 import {proudLook,markedCoat} from './akhal-looks.js?v=breeds-20261225b';
 import {AKHAL_BREEDS_ON} from './akhal-switch.js?v=iphone-1';
 import {beforeDrawn} from './pictures-ahead.mjs?v=phone-sleep-1';
