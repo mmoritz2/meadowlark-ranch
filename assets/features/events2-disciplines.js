@@ -56,7 +56,7 @@
    elimination rule. And it does not touch the inline dressage scorer — it feeds that scorer
    evidence in its own currency (f.good / f.total) instead, which is why handling and strictness
    land on the mark without a single edit to ranch3d.html. */
-import {createCourseFences} from '../course-fences.mjs?v=timber-gates-1';
+import {createCourseFences} from '../course-fences.mjs?v=long-ride-1';
 
 export const id='events2-disciplines';
 export function install(G){
