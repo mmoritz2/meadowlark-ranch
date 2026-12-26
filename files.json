@@ -1,6 +1,6 @@
 {"note":"made by tools/make-file-list.mjs; make it again before every ship",
 "pages":{
-"ranch3d.html":"7733572ffca4ba83"},"files":{
+"ranch3d.html":"6ac3d4f2895bf109"},"files":{
 "assets/air-school-art.mjs":"989eb5539b3d4bd3",
 "assets/air-school-courses.mjs":"fb427aaad9e27caa",
 "assets/air-school-rules.mjs":"4b7e84abc65478f0",
@@ -324,7 +324,7 @@
 "assets/countryside-field-composition.mjs":"6b6bfc85c3f86ab7",
 "assets/countryside-vista-owners.mjs":"1188ee02ea5757ba",
 "assets/course-fences.mjs":"5ae0b3afa17eb078",
-"assets/course-plans.mjs":"aa344d8530ef6a70",
+"assets/course-plans.mjs":"4216eada0445a2e0",
 "assets/course-turf.mjs":"19d10e3a3e69366f",
 "assets/coursed-field-wall.mjs":"0a13c22d799d7783",
 "assets/coyote-boot-planning.mjs":"7d7f6fcc08cf6a33",
@@ -398,7 +398,7 @@
 "assets/features/cottonwood-post-rules.mjs":"24e5beeac7df2cdf",
 "assets/features/cottonwood-post.js":"efea0a69d2e9dcd2",
 "assets/features/course-clear.js":"134582a6f15ebcfa",
-"assets/features/course-engine.js":"1bc7ca8ec63a5db5",
+"assets/features/course-engine.js":"0b5cd8348b0e8623",
 "assets/features/course-guide.js":"373e98e07317b1c0",
 "assets/features/dialogue-focus.js":"eb30f3fbdb77f4ef",
 "assets/features/event-horse-comparison.mjs":"7667bbd2fe772e03",
@@ -2135,8 +2135,8 @@
 "review/native-trot-reference-kit/white/trot-pilot-side.png":"699f6999b7067716",
 "review/native-trot-reference-kit/white/trot-shipped-hoof.png":"80d11a331f4139d9",
 "review/native-trot-reference-kit/white/trot-shipped-side.png":"eabcdd76a331d993",
-"start/8349845cbf66657a.js":"ad11d7c92a8460cf",
-"start/pack.json":"873382ba748c1bc4",
+"start/043c0c5bf5b139cc.js":"4fd9df28f682a445",
+"start/pack.json":"d8934f5b3af83ba7",
 "start/part-3CRHTEEP.js":"9f9a295204a6e6d8",
 "start/part-3NVMITL6.js":"9133738e56536449",
 "start/part-3XBTAZRE.js":"649a9908dc551598",

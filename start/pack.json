@@ -1,8 +1,8 @@
 {
  "note": "made by tools/make-start-pack.mjs from ranch3d.html and the files below; make it again before every ship",
- "id": "8349845cbf66657a",
+ "id": "043c0c5bf5b139cc",
  "files": [
-  "8349845cbf66657a.js",
+  "043c0c5bf5b139cc.js",
   "part-3CRHTEEP.js",
   "part-3NVMITL6.js",
   "part-3XBTAZRE.js",
@@ -139,7 +139,7 @@
   "assets/countryside-field-composition.mjs": "6b6bfc85c3f86ab7",
   "assets/countryside-vista-owners.mjs": "1188ee02ea5757ba",
   "assets/course-fences.mjs": "5ae0b3afa17eb078",
-  "assets/course-plans.mjs": "aa344d8530ef6a70",
+  "assets/course-plans.mjs": "4216eada0445a2e0",
   "assets/course-turf.mjs": "19d10e3a3e69366f",
   "assets/coursed-field-wall.mjs": "0a13c22d799d7783",
   "assets/coyote-boot-planning.mjs": "7d7f6fcc08cf6a33",
@@ -210,7 +210,7 @@
   "assets/features/cottonwood-post-rules.mjs": "24e5beeac7df2cdf",
   "assets/features/cottonwood-post.js": "efea0a69d2e9dcd2",
   "assets/features/course-clear.js": "134582a6f15ebcfa",
-  "assets/features/course-engine.js": "1bc7ca8ec63a5db5",
+  "assets/features/course-engine.js": "0b5cd8348b0e8623",
   "assets/features/course-guide.js": "373e98e07317b1c0",
   "assets/features/dialogue-focus.js": "eb30f3fbdb77f4ef",
   "assets/features/event-horse-comparison.mjs": "7667bbd2fe772e03",
