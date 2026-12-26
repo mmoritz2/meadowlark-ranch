@@ -418,17 +418,29 @@ export function install(G){
   {id:'willowmere', x:261, z:267,  arms:[['WILLOWMERE',310,300],['RIVER BRIDGE',0,120]]},
  ];
  const BW=2.45, BH=0.40;                                       // board, metres
+ const CW=512,CH=112;
+ /* The grain of the wood for every board, squeezed to a board's size once: first all fronts, then all backs. Safari's engine
+    copies the whole picture for each drawImage; 92 boards out of a 2048 picture were 1.5 GB for a moment on a phone. */
+ let grainOf=null,grainStrips=null;
+ function boardGrain(wood){
+  if(!wood?.width)return null;
+  if(grainOf===wood)return grainStrips;
+  const rows=Math.max(...SIGNS.map(s=>s.arms.length)),narrow=document.createElement('canvas'),strips=document.createElement('canvas');
+  narrow.width=CW;narrow.height=wood.height;narrow.getContext('2d').drawImage(wood,0,0,CW,wood.height);
+  strips.width=CW;strips.height=CH*rows*2;const ctx=strips.getContext('2d');
+  for(let row=0;row<rows*2;row++){const sy=(row%rows*241+(row>=rows?97:0))%Math.max(1,wood.height-96),h=Math.min(96,wood.height-sy);ctx.drawImage(narrow,0,sy,CW,h,0,row*CH,CW,CH);}
+  narrow.width=narrow.height=0;grainOf=wood;return grainStrips=strips;
+ }
  function buildSign(sp){
-  const n=sp.arms.length,CW=512,CH=112;
+  const n=sp.arms.length;
   const c=document.createElement('canvas');c.width=CW;c.height=CH*n*2;
   const ctx=c.getContext('2d');
-  function paintBoards(grain=null){
+  function paintBoards(strips=null){
+   ctx.fillStyle='#3a4a40';ctx.fillRect(0,0,CW,c.height);
+   if(strips){ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.28;
+    ctx.drawImage(strips,0,0,CW,n*CH,0,0,CW,n*CH);ctx.drawImage(strips,0,strips.height/2,CW,n*CH,0,n*CH,CW,n*CH);ctx.restore();}
    for(let row=0;row<n*2;row++){
     const i=row%n,back=row>=n,y0=row*CH,tip=CW-6,tail=6,notch=CH*.5;
-    ctx.fillStyle='#3a4a40';ctx.fillRect(0,y0,CW,CH);
-    if(grain?.width){ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.28;
-     const sy=(i*241+(back?97:0))%Math.max(1,grain.height-96);
-     ctx.drawImage(grain,0,sy,grain.width,Math.min(96,grain.height-sy),0,y0,CW,CH);ctx.restore();}
     ctx.save();if(back){ctx.translate(CW,0);ctx.scale(-1,1);}
     ctx.beginPath();ctx.moveTo(tail,y0+8);ctx.lineTo(tip-notch,y0+8);ctx.lineTo(tip,y0+CH/2);
     ctx.lineTo(tip-notch,y0+CH-8);ctx.lineTo(tail,y0+CH-8);ctx.closePath();
@@ -462,7 +474,7 @@ export function install(G){
   const m=new THREE.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;m.name='sign:'+sp.id;
   const y=gh(sp.x,sp.z);m.position.set(sp.x,y,sp.z);scene.add(m);
   P.signBoardData.push({id:sp.id,data,mesh:m,finish(){
-   const aged=W.ranchBuilderArt.materials.aged;paintBoards(aged.map?.image);tex.userData.paintedOnce=true;tex.needsUpdate=true;
+   const aged=W.ranchBuilderArt.materials.aged;paintBoards(boardGrain(aged.map?.image));tex.userData.paintedOnce=true;tex.needsUpdate=true;
    material.normalMap=aged.normalMap;material.normalScale.set(.22,.22);material.roughnessMap=aged.roughnessMap;
    material.aoMap=aged.aoMap;material.aoMapIntensity=.28;material.needsUpdate=true;
   }});
@@ -1021,6 +1033,7 @@ export function install(G){
    for(const support of sign.data.supports)supports.push({sign,support});
    for(const fastener of sign.data.fasteners)fasteners.push({sign,fastener});
   }
+  if(grainStrips)grainStrips.width=grainStrips.height=0;grainOf=grainStrips=null;
   if(supports.length){
    const mesh=new THREE.InstancedMesh(GEOS.box,materials.iron,supports.length);
    supports.forEach(({sign,support},i)=>{probe.fromArray(support.matrix);

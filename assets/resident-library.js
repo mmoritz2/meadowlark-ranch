@@ -2,7 +2,7 @@
    Meshes, textures and motion come from the Microsoft Rocketbox Avatar Library (MIT); see
    models/residents/ATTRIBUTION.md. One person is one draw call and one texture pair. Four detail
    levels live in a single index buffer, so walking away from somebody only moves a draw range. */
-import {beforeDrawn} from './pictures-ahead.mjs?v=quick-load-1';
+import {beforeDrawn,pictureFromFile} from './pictures-ahead.mjs?v=quick-load-1';
 import {RESIDENT_CAST,castFor} from './resident-cast.js?v=residents-4';
 import {createResidentProps} from './resident-props.js?v=residents-4';
 import {enableOpaqueFoliageCoverage,patchFoliageCoverage} from './tree-impostors.js?v=canopy-lighting-1';
@@ -38,13 +38,15 @@ export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1
  const url=file=>new URL(file+'?v='+stamp,base).href,loader=new GLTFLoader(),images=new THREE.TextureLoader();
  const once=(map,key,make)=>{let p=map.get(key);if(!p){p=make();map.set(key,p);p.catch(()=>map.delete(key));}return p;};
  const motion=body=>once(motions,body,async()=>{const r=await fetch(url('motion-'+body+'.bin'));if(!r.ok)throw Error('Resident motion '+r.status);return readMotion(await r.arrayBuffer());});
+ // Where memory is small a picture stays a file until it is wanted; pictures-ahead.mjs unpacks it then, also away from the main thread.
+ const late=()=>!!THREE.ImageBitmapLoader?.late;
  /* Decode and shrink away from the main thread; smaller devices keep the same faces in less memory. */
  async function picture(file,scale){
   if(typeof createImageBitmap!=='function')return images.loadAsync(url(file));
   const response=await fetch(url(file));if(!response.ok)throw Error('Resident texture '+file+' '+response.status);
   const plain={premultiplyAlpha:'none',colorSpaceConversion:'none'};let image;
   try{
-   const file=await response.blob();image=await createImageBitmap(file,plain);
+   const file=await response.blob();if(late()&&scale>=1)return new THREE.Texture(await pictureFromFile(file));image=await createImageBitmap(file,plain);
    if(scale<1){const full=image;image=await createImageBitmap(full,{...plain,resizeWidth:Math.round(full.width*scale),resizeHeight:Math.round(full.height*scale),resizeQuality:'high'});full.close();}
    image.file=file;                                      // the unpacked pixels need not stay (picture-press.mjs)
   }catch{return images.loadAsync(url(file));}             // older Safari lacks these options

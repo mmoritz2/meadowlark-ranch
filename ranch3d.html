@@ -1830,7 +1830,7 @@ followCamera.register=root=>{registerCamera(root);solidWorld.register(root,{prim
 const renderer=new THREE.WebGLRenderer({antialias:/OculusBrowser|Quest|Pico/i.test(navigator.userAgent),preserveDrawingBuffer:true});
 // An iPhone closes an app that takes too much memory: there the numbers of the shapes lie on the graphics card only. Should it
 // ever be taken away, they are gone, and the ranch opens anew where the player was.
-const SMALL=smallMemory(),arrayRest=SMALL?createArrayRest({renderer}):null;
+const SMALL=smallMemory();THREE.ImageBitmapLoader.late=!!SMALL;const arrayRest=SMALL?createArrayRest({renderer}):null;
 if(arrayRest)renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());
 paintPictures(renderer);
 renderer.debug.checkShaderErrors=location.search.includes('qa');   // asking for the logs makes the first sight of every material wait for its shader

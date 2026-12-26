@@ -283,8 +283,9 @@ export function createPictureKeeper({renderer,kinds,halve=0,times=PRESSING,make=
  // wanted again. Safari's engine keeps the pixels of every <img> that was drawn for as long as the element lives, so there
  // those change places with a fresh one too; other browsers clear up by themselves.
  const going=new WeakSet(),line=[];let busy=0;
- function free(texture){
-  const source=texture.source,old=source.data,bitmap=isBitmap(old);
+ // `undrawn`: only the worker's pixels went to the graphics card (pictures-ahead.mjs); the <img> itself was never unpacked.
+ function free(texture,undrawn){
+  const source=texture.source,old=source.data,bitmap=isBitmap(old);if(undrawn&&!bitmap)return;
   // Nobody paints on it again, and a graphics card that was lost means a new start there (small-memory.mjs): the canvas can go.
   if(halve&&isPainted(texture)){state.freed+=old.width*old.height*4;old.width=old.height=0;return;}
   if(!(bitmap?old.file:WEBKIT&&isFile(old)&&(old.file||/^(https?|capacitor):/.test(old.currentSrc||old.src)))||going.has(old))return;
@@ -310,7 +311,7 @@ export function createPictureKeeper({renderer,kinds,halve=0,times=PRESSING,make=
  }
  // `entry`: the renderer's own note about this texture of the graphics card (WebGLTextures). It is followed and not the
  // three.js texture, because the first surface that wore a picture may be gone when its turn comes, and others wear it still.
- const arrived=(texture,entry)=>{renderer.info.unpackedPictures?.delete(texture.source);const size=press&&!press.state.failed?pressSize(texture,most,halve>0):null;if(size)queue.push({texture,entry,size,version:texture.source.version,halved:!!texture.image.halved});else free(texture);count();};renderer.info.pictureArrived=arrived;
+ const arrived=(texture,entry)=>{renderer.info.unpackedPictures?.delete(texture.source);const size=press&&!press.state.failed?pressSize(texture,most,halve>0):null;if(size)queue.push({texture,entry,size,version:texture.source.version,halved:!!texture.image.halved,undrawn:!!texture.image.bytes});else free(texture);count();};renderer.info.pictureArrived=arrived;
  const still=({texture,entry,version},raw=entry.texture)=>entry.usedTimes>0&&!entry.packed&&entry.texture===raw&&texture.source.version===version;
  function next(){
   while(queue.length){
@@ -340,7 +341,7 @@ export function createPictureKeeper({renderer,kinds,halve=0,times=PRESSING,make=
     const packed=job.work.step(left);left-=job.work.blocks;if(packed){done.push([job,packed]);job=null;}else break;
    }
    renderer.resetState();
-   for(const [{texture,entry},packed] of done){if(renderer.exchangeTexture(texture,entry,packed)){state.packed++;free(texture);}else renderer.getContext().deleteTexture(packed);}
+   for(const [{texture,entry,undrawn},packed] of done){if(renderer.exchangeTexture(texture,entry,packed)){state.packed++;free(texture,undrawn);}else renderer.getContext().deleteTexture(packed);}
    state.savedMB=Math.round(press.state.saved/1048576);count();
   }};
 }

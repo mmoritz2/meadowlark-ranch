@@ -2493,23 +2493,6 @@ const _identityMatrix = new Matrix4();
 
 const WEBKIT = typeof navigator !== 'undefined' && /AppleWebKit/.test( navigator.userAgent ) && ! /Chrome|Chromium|Edg|Android/.test( navigator.userAgent );
 
-function hasClearness( b ) {
-
-	if ( b[ 0 ] === 0xFF && b[ 1 ] === 0xD8 ) return false; // JPEG
-	const word = i => String.fromCharCode( b[ i ], b[ i + 1 ], b[ i + 2 ], b[ i + 3 ] );
-	if ( b.length >= 30 && word( 0 ) === 'RIFF' && word( 8 ) === 'WEBP' ) {
-
-		const kind = word( 12 );
-		if ( kind === 'VP8 ' ) return false;
-		if ( kind === 'VP8X' ) return ( b[ 20 ] & 0x10 ) !== 0;
-		if ( kind === 'VP8L' ) return ( b[ 24 ] & 0x10 ) !== 0;
-
-	}
-
-	return true;
-
-}
-
 class GLTFParser {
 
 	constructor( json = {}, options = {} ) {
@@ -2557,7 +2540,10 @@ class GLTFParser {
 
 		}
 
-		if ( typeof createImageBitmap === 'undefined' || isSafari || ( isFirefox && firefoxVersion < 98 ) ) {
+		// Meadowlark: an ImageBitmap lies there unpacked until it is drawn; 220 of them were 750 MB on a phone. An <img> that was not
+		// drawn yet is only its file, which is unpacked beside the page when it is wanted (pictures-ahead.mjs). Safari's engine, also in
+		// an app where it does not say "Safari", moreover loses what lies under clear pixels in an ImageBitmap (dark rims round leaves).
+		if ( typeof createImageBitmap === 'undefined' || isSafari || WEBKIT || ImageBitmapLoader.late || ( isFirefox && firefoxVersion < 98 ) ) {
 
 			this.textureLoader = new TextureLoader( this.options.manager );
 
@@ -3242,14 +3228,6 @@ class GLTFParser {
 
 				isObjectURL = true;
 				const blob = file = new Blob( [ bufferView ], { type: sourceDef.mimeType } );
-
-				// Meadowlark: WebKit loses what lies under clear pixels when it unpacks to an ImageBitmap (dark rims round
-				// every leaf). It says "Safari" in Safari only, not in an app; there such pictures go through an <img> too.
-				if ( loader.isImageBitmapLoader === true && WEBKIT && hasClearness( new Uint8Array( bufferView, 0, Math.min( 32, bufferView.byteLength ) ) ) ) {
-
-					loader = parser.clearLoader || ( parser.clearLoader = new TextureLoader( options.manager ) );
-
-				}
 
 				sourceURI = URL.createObjectURL( blob );
 				return sourceURI;

@@ -26,6 +26,12 @@ export const beforeDrawn=texture=>helper?helper.soon(texture):Promise.resolve(te
 export const PICTURES_AHEAD=Object.freeze({pixels:64<<20,filesAtOnce:48,smallest:256*256,rideEvery:150,patience:2500});
 const isBitmap=t=>typeof ImageBitmap!=='undefined'&&t?.image instanceof ImageBitmap&&t.image.width>0&&plainPicture(t);
 const isPicture=t=>typeof HTMLImageElement!=='undefined'&&t?.isTexture&&t.isRenderTargetTexture!==true&&t.image instanceof HTMLImageElement;
+/** A picture that is only its file: loaded, but not unpacked before somebody draws it. (An ImageBitmap lies there unpacked: 16 MB for 2048 x 2048.) */
+export async function pictureFromFile(file){
+ const image=new Image(),url=URL.createObjectURL(file);
+ try{await new Promise((yes,no)=>{image.onload=yes;image.onerror=()=>no(Error('Picture'));image.src=url;});}finally{image.onload=image.onerror=null;URL.revokeObjectURL(url);}
+ image.file=file;return image;
+}
 // Every texture a material carries: its own properties and the uniforms of its compiled program.
 export function texturesOf(material,uniforms,out=new Set()){
  const take=v=>{if(v?.isTexture)out.add(v);else if(Array.isArray(v))for(const x of v)if(x?.isTexture)out.add(x);};
@@ -93,7 +99,7 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
  let testing=false;const count=()=>{state.left=state.on?waiting.length+out.size+(testing?1:0):0;};
  const off=()=>{state.on=false;waiting.length=here.length=0;for(const j of out.values()){j.off=true;j.done?.();}worker?.terminate?.();count();};
  const uploaded=t=>{const p=renderer.properties;return p.get(t).__version===t.version||p.get(t.source).__version===t.source.version;};
- const wanted=t=>t.version>0&&t.image.complete&&t.image.naturalWidth*t.image.naturalHeight>=times.smallest&&Math.max(t.image.naturalWidth,t.image.naturalHeight)<=(renderer.capabilities?.maxTextureSize||4096)&&/^https?:/.test(t.image.currentSrc||t.image.src);
+ const wanted=t=>t.version>0&&t.image.complete&&t.image.naturalWidth*t.image.naturalHeight>=times.smallest&&Math.max(t.image.naturalWidth,t.image.naturalHeight)<=(renderer.capabilities?.maxTextureSize||4096)&&(!!t.image.file||/^(https?|capacitor):/.test(t.image.currentSrc||t.image.src));
  // A model's picture was unpacked when the model was read, but its file is still there (three.module.js, ImageBitmapLoader).
  const fromModel=t=>state.bytes&&isBitmap(t)&&!!t.image.file&&t.version>0&&t.image.width*t.image.height>=times.smallest;
  const halves=t=>halve&&t.generateMipmaps&&t.minFilter!==1003&&t.minFilter!==1006&&!staysWhole(t)?halve:0;
@@ -129,7 +135,7 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
   testing=true;look();count();
  }
  // Something else may have happened to it meanwhile: then the ordinary way is right.
- const same=({texture,url,model,version,flip})=>(model?texture.image===model:isPicture(texture)&&texture.flipY===flip&&(texture.image.currentSrc||texture.image.src)===url)&&texture.version===version&&!uploaded(texture);
+ const same=({texture,url,model,bitmap,version,flip})=>(model?texture.image===model&&(bitmap||texture.flipY===flip):isPicture(texture)&&texture.flipY===flip&&(texture.image.currentSrc||texture.image.src)===url)&&texture.version===version&&!uploaded(texture);
  function upload(job,picture){
   if(!same(job)){state.late++;return;}
   const {texture}=job,t=now(),source=texture.source,image=source.data;
@@ -139,12 +145,13 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
  // The file first (small, several at a time), then its pixels (16 MB for a big one, so only a few at a time).
  // Bytes that have done their work go back to the worker: 16 MB would otherwise lie about until somebody clears up.
  const spent=picture=>{if(picture?.close)picture.close();else if(picture?.halved&&picture.bytes.byteLength){const back=picture.bytes.buffer;worker.postMessage({back},[back]);}};
- const letter=texture=>{const model=isBitmap(texture)?texture.image:null;return {texture,model,url:model?'':texture.image.currentSrc||texture.image.src,flip:!model&&texture.flipY,version:texture.version,halve:halves(texture),srgb:texture.colorSpace==='srgb'};};
+ // `model`: a picture whose file is at hand, unpacked already (bitmap) or not (pictureFromFile, and the models' pictures in Safari's engine).
+ const letter=texture=>{const {image}=texture,bitmap=isBitmap(texture),model=bitmap||image.file?image:null;return {texture,model,bitmap,url:model?'':image.currentSrc||image.src,flip:!bitmap&&texture.flipY,version:texture.version,halve:halves(texture),srgb:texture.colorSpace==='srgb'};};
  function send(job){
   const id=++number;out.set(id,job);
   const on=(bytes,clear)=>{if(job.off||!state.on)return;here.push({id,file:bytes,flip:job.flip,...state.bytes&&!clear&&!job.test&&plainPicture(job.texture)&&{bytes:true,halve:job.halve,srgb:job.srgb}});hand();};
   (job.model?Promise.resolve(job.model.file):file(job.url)).then(bytes=>{if(!state.solidOnly&&!state.bytes||job.test){on(bytes);return;}
-   bytes.slice(0,32).arrayBuffer().then(b=>solidFile(new Uint8Array(b))).then(solid=>{if(solid)on(bytes);else if(!state.solidOnly&&!job.model)on(bytes,true);else if(!job.off)answer({id,leave:true});},error=>{if(!job.off)answer({id,error:String(error)});});},error=>{if(!job.off)answer({id,error:String(error)});});
+   bytes.slice(0,32).arrayBuffer().then(b=>solidFile(new Uint8Array(b))).then(solid=>{if(solid)on(bytes);else if(!state.solidOnly&&!job.bitmap)on(bytes,true);else if(!job.off)answer({id,leave:true});},error=>{if(!job.off)answer({id,error:String(error)});});},error=>{if(!job.off)answer({id,error:String(error)});});
  }
  // So many bytes of pixels may be on their way at once: four pictures of 2048 x 2048, or many small ones. The page is busy while the
  // ranch is built and looks at its post only every second or two, so few at a time would leave the worker without work.
