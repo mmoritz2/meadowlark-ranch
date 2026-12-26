@@ -170,12 +170,12 @@ body.se-course.se-hud #toasts{top:calc(170px + env(safe-area-inset-top))!importa
 /* The course readout on a phone. With the camera up over her head, gate one stands higher in the picture, and the old
    places for the readout (212 px upright, 154-196 px on its side) lay straight across its ring and the arrow over it.
    Upright it goes up under the map, in the band between the map and the sky over the gate, a size smaller; on its side it
-   goes up under the call in the top strip; and the messages on a short screen go to the foot of the screen between the
-   stick and the jump button, over the horse's quarters, instead of dropping onto the joystick or the jump button. */
+   goes up under the call in the top strip; and the messages on a short screen stand at the right edge below that strip:
+   the foot of the screen belongs to the stick, the pace bar and the jump button. */
 @media (max-width:720px){body.se-course.se-hud #courseHud{top:calc(128px + env(safe-area-inset-top))!important;font-size:12.5px!important;padding:6px 12px!important;gap:8px!important}
  body.se-course.se-hud #stamWrap{width:96px!important}}
 @media (max-height:500px) and (min-width:721px){body.se-course.se-hud #courseHud{top:calc(46px + env(safe-area-inset-top))!important;left:50%!important;transform:translateX(-50%)!important;font-size:12.5px!important;padding:5px 12px!important;gap:8px!important}
- body.se-course.se-hud #toasts{top:auto!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(340px,40vw)!important;align-items:stretch!important}}
+ body.se-course.se-hud #toasts{top:calc(88px + env(safe-area-inset-top))!important;bottom:auto!important;left:auto!important;right:calc(12px + env(safe-area-inset-right))!important;transform:none!important;width:min(230px,28vw)!important;align-items:stretch!important}}
 /* the objective marker: a white arrow over the distance, floating toward whoever the mission
    wants you to see next, pinned to the screen edge when they are behind you or out of shot */
 #seWay{position:fixed;left:0;top:0;display:none;flex-direction:column;align-items:center;gap:1px;pointer-events:none;z-index:5;
@@ -308,7 +308,7 @@ body.se-course :is(#seNavPlate,#seQuickToggle,#seQuickPanel,#seGoal){display:non
  body.se-hud:not(.se-course) #toasts{top:auto!important;bottom:calc(234px + env(safe-area-inset-bottom))!important;left:14px!important;right:14px!important;width:auto!important;max-width:none}
 }
 @media(max-height:500px) and (min-width:600px){
- body.se-hud:not(.se-course) #toasts{top:auto!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(340px,40vw)!important}
+ body.se-hud:not(.se-course) #toasts{top:auto!important;bottom:calc(80px + env(safe-area-inset-bottom))!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(340px,40vw)!important}
 }
 body.se-hud:is(.se-screen-open,.se-market-open,.se-ov-open) #toasts{top:auto!important;bottom:calc(16px + env(safe-area-inset-bottom))!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(360px,calc(100vw - 32px))!important;max-width:none}
 `;

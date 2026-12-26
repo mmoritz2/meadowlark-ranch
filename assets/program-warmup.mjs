@@ -9,8 +9,9 @@
 // A finished program still has to be ASKED once (is it sound, what are its inputs called), and that answer comes from the
 // graphics process. three.js asks at the first draw: in a ride that waits for all the drawing before it, 13 to 54 ms for
 // each new surface and often several in one frame. Asked behind the loading picture it is about one millisecond.
-// `elsewhere(picture)` says that somebody else unpacks and sends it (assets/pictures-ahead.mjs, beside the page).
-export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>false}){
+// `elsewhere(picture)` says that somebody else unpacks and sends it (assets/pictures-ahead.mjs, beside the page), and `bring(picture)` asks
+// that somebody for it now: of what is still out of sight nobody there would think by himself.
+export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>false,bring=()=>{}}){
  const known=new WeakMap(),worn=new WeakMap(),state={started:0,scans:0,left:0,pictures:0,waiting:0,asked:0,unasked:0,askMs:0};
  let list=[],at=0,scanned=-Infinity,met=[],pictures=[],sentAt=0;
  // What tells two draws with one material apart; see variantKey in the renderer.
@@ -65,14 +66,14 @@ export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>fal
  }
  // A horse that is put together out of sight, the next one she rides, say. Its programs and pictures go before all
  // others, and the promise is kept when the driver has finished them: then it can come without holding a picture up.
- // Nobody waits longer than `wait` milliseconds for it.
- const asked=[];
- function soon(object,wait=1500){
-  const mine={objects:[],pictures:new Set(),materials:new Set()};
+ // Nobody waits longer than `wait` milliseconds for it. `files`: also for pictures that are still on their way over the network.
+ const asked=[],coming=t=>t?.isTexture&&t.version===0&&!t.isRenderTargetTexture&&!t.isDepthTexture&&!t.isCubeTexture;
+ function soon(object,wait=1500,{files=false}={}){
+  const mine={objects:[],pictures:new Set(),brought:new Set(),materials:new Set()};
   object.traverse(o=>{
    if(!o.material||!o.geometry||!(o.isMesh||o.isLine||o.isPoints||o.isSprite))return;
    mine.objects.push(o);
-   for(const m of Array.isArray(o.material)?o.material:[o.material])if(m&&m.visible!==false){mine.materials.add(m);for(const key in m)if(unsent(m[key]))mine.pictures.add(m[key]);}
+   for(const m of Array.isArray(o.material)?o.material:[o.material])if(m&&m.visible!==false){mine.materials.add(m);for(const key in m)if(unsent(m[key])||files&&coming(m[key]))mine.pictures.add(m[key]);}
   });
   return new Promise(kept=>{
    const late=setTimeout(()=>mine.done(),wait);
@@ -83,7 +84,10 @@ export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>fal
  const started=m=>{const program=renderer.properties.get(m).currentProgram;return !program?.isReady||program.isReady();};
  function serve(){
   const mine=asked[0];if(!mine)return false;
-  for(const picture of mine.pictures){if(unsent(picture)&&elsewhere(picture))continue;mine.pictures.delete(picture);if(unsent(picture)){renderer.initTexture(picture);state.pictures++;sentAt=performance.now();break;}}
+  for(const picture of mine.pictures){
+   if(coming(picture))continue;
+   if(unsent(picture)&&elsewhere(picture)){if(!mine.brought.has(picture)){mine.brought.add(picture);bring(picture);}continue;}
+   mine.pictures.delete(picture);if(unsent(picture)){renderer.initTexture(picture);state.pictures++;sentAt=performance.now();break;}}
   if(!mine.objects.length&&!mine.pictures.size&&[...mine.materials].every(started))mine.done();
   return !!asked[0]?.objects.length;
  }

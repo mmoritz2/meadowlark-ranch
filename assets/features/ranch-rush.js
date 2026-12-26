@@ -23,7 +23,7 @@ export function install(G) {
   function removeSceneGroup(group){
     if(!group)return;
     G.scene.remove(group);
-    group.traverse?.(o=>{if(o.isMesh&&o.geometry)o.geometry.dispose();});
+    group.traverse?.(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.kept)o.geometry.dispose();});
   }
   function makeLog(x,z,heading,number) {
     const g=new THREE.Group(),mat=W.mats.plankBrownMat;

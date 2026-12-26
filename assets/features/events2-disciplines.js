@@ -231,11 +231,56 @@ export function install(G){
   try{
    const made=make.make(r.kind,{x:r.j.x,z:r.j.z,rotY:r.j.rotY,...r.o}), parts=made.children.slice(), hall=new THREE.Group();
    hall.add(...parts); r.g.add(hall); r.g.userData.rails=made.userData.rails; r.g.userData.courseFence=r.kind;
-   const soon=!r.c.started&&G.programWarmup?.soon; if(soon){hall.visible=false;soon(hall).then(()=>{hall.visible=true;});r.g.userData.hall=hall;}
+   const soon=!r.c.started&&G.programWarmup?.soon; if(soon){hall.visible=false;soon(hall,6000,{files:true}).then(()=>{hall.visible=true;});r.g.userData.hall=hall;}
   }catch(e){console.error('ev2 fence '+r.kind,e);}
   return true;
  }
+ /* The seasonal trial: events-pvp says what stands where, its stand-in shapes make room for the real thing. */
+ const TRIAL={fence:[['rails',true],['brush',true],['coop',true]],log:[['log',true],['trunk',true],['bales',true]],cone:[['barrel',false]],weave:[['poles',false]]};
+ function raiseTrial(c){
+  const f=(c.ce&&c.ce.diff&&c.ce.diff.fence)||1,n={},season=seasonKey(),colours={bloom:['berry','leaf'],sun:['sun','sky'],ember:['clay','sun'],frost:['frost','night']}[season]||['sun','sky'];
+  c.jumps.forEach((j,i)=>{const set=TRIAL[j.gtKind];if(!set||!j.g)return;const k=n[j.gtKind]=(n[j.gtKind]||0)+1,[kind,wild]=set[(k-1)%set.length];
+   for(const o of j.g.children.slice()){j.g.remove(o);o.geometry?.dispose();} j.g.rotation.y=j.rotY; j.g.scale.y=1;
+   RAISING.push({c,j,g:j.g,kind,o:{wild,f:wild?f:1,number:i+1,colours:colours[k%colours.length]}});});
+ }
+ /* Ranch Rush marks its low logs itself; here they get bark. */
+ function raiseRush(c){
+  let n=0;c.jumps.forEach((j,i)=>{if(j.kind!=='fence'||!j.g)return;for(const o of j.g.children.slice()){j.g.remove(o);if(o.isSprite){o.material?.map?.dispose();o.material?.dispose();}else o.geometry?.dispose();}
+   RAISING.push({c,j,g:j.g,kind:n++%2?'trunk':'log',o:{wild:true,f:1,number:i+1,colours:(TOWN_COLOURS[c.ev.town]||['leaf'])[0]}});});
+ }
+ /* The gates of a race or a cross country as timber gateways. ranch3d.html sets up each gate with a plain pair of posts and the
+    gold ring; the ring stays, the plain posts give way as soon as the timber is ready to be drawn. */
+ let GATES=null;
+ function dropGates(){ if(!GATES)return; const g=GATES; GATES=null; if(g.root)G.scene.remove(g.root); for(const m of g.made)m.dispose(); }
+ /* A log or a bale on the track lies the way the ground does; what the race laid there itself stays as the place, no longer to be seen. */
+ function layLitter(M,lies,i){
+  lies.laid=true; const o=fences().litter(lies.bale?'bale':i%2?'bole':'trunk'), r=lies.g.rotation.y, c=Math.cos(r)*1.2, s=Math.sin(r)*1.2;
+  o.position.set(lies.x,W.groundH(lies.x,lies.z),lies.z); o.rotation.set(0,r,Math.atan2(W.groundH(lies.x+c,lies.z-s)-W.groundH(lies.x-c,lies.z+s),2.4),'YXZ'); M.root.add(o); M.old.push(lies.g); return o;
+ }
+ function raiseGates(c){
+  dropGates(); const mine=GATES={c,made:[],old:[],root:null,items:null}, make=fences(); if(!make){GATES=null;return;}
+  if(c.gauntlet)raiseTrial(c); else if(c.ev.rush)raiseRush(c);
+  const list=[]; c.jumps.forEach((j,i)=>{if(j.g?.userData.plainGate){list.push({x:j.x,z:j.z,rotY:j.rotY,number:i+1});mine.old.push(j.g.userData.plainGate,...j.g.children.filter(o=>o.isSprite));}});
+  const root=mine.root=new THREE.Group(); root.name='Course | furniture';
+  try{
+   if(list.length){const g=make.gateways(list,{colours:(TOWN_COLOURS[c.ev.town]||['leaf'])[0],finish:!c.ev.plan}); mine.made.push(g); root.add(g.root);}
+   mine.items=make.pickups(c.items||[],G.camera.position); if(mine.items){mine.made.push(mine.items); root.add(mine.items.root);}
+   (c.hazards||[]).forEach((lies,i)=>layLitter(mine,lies,i));
+  }catch(e){console.error('ev2 course furniture',e);}
+  if(!root.children.length)return;
+  mine.show=()=>{if(GATES!==mine||mine.shown)return;root.visible=mine.shown=true;for(const o of mine.old)o.visible=false;};
+  root.visible=false; G.scene.add(root);
+  // Nothing is shown before the graphics card has its wood, bark and straw: all at once in one frame they were a quarter of a second.
+  let left=0; mine.prepare=o=>{left++;G.programWarmup.soon(o,6000,{files:true}).then(()=>{if(!--left)mine.show();});};
+  if(!c.started&&G.programWarmup?.soon)mine.prepare(root); else mine.show();
+ }
  function tickFences(dt,c){
+  if(c?c!==GATES?.c&&c.jumps?.length:GATES){if(c)raiseGates(c);else dropGates();}
+  if(c?.started&&GATES?.show&&!GATES.shown)GATES.show();
+  if(GATES?.root&&c?.hazards)for(let i=0;i<c.hazards.length;i++)if(!c.hazards[i].laid){
+   const M=GATES,lies=c.hazards[i],o=layLitter(M,lies,i);
+   if(!M.shown)M.prepare?.(o); else if(G.programWarmup?.soon){o.visible=false;G.programWarmup.soon(o,6000,{files:true}).then(()=>{o.visible=true;lies.g.visible=false;});} else lies.g.visible=false;}
+  GATES?.items?.update(dt);
   while(RAISING.length&&RAISING[0].c!==c)RAISING.shift();
   if(RAISING.length)do{if(!raiseFence())break;}while(c.started&&RAISING.length);
   if(c?.started&&c.ev2Fences!==true){c.ev2Fences=true;for(const j of c.jumps||[])if(j.g?.userData.hall)j.g.userData.hall.visible=true;}
@@ -275,7 +320,6 @@ export function install(G){
    pts:[[-70,-10],[-71,-25],[-80,-37],[-96,-35],[-103,-20],[-103,-4],[-101,12],[-86,18],[-72,17],[-66,4]]},
  };
  const GT_BASE=GAUNTLET_SEASONS.sun.pts;
- const DECOR_COL={petal:['#ffd1e8','#ffb3d9'],dust:['#d9c49a','#c9ab7a'],leaf:['#c9772f','#a8541f'],frost:['#dff1ff','#bcd9ef']};
  /* events-pvp's GTD is not a copy of the live season's row, it IS GAUNTLETS[whatever season was
     running when the page loaded]. Writing the new season's name through GTD therefore overwrites
     that row for good, and the year comes round to a spring loop still calling itself the frost
@@ -308,13 +352,12 @@ export function install(G){
   toast('⏳ The seasonal trial has changed — '+(ev?ev.name:'a new loop')+': '+def.twist);
  });
  function buildDecor(c,kind,pts){
-  const cols=DECOR_COL[kind]||DECOR_COL.petal, g=new THREE.Group();
+  const spots=[], make=fences();
   for(let i=0;i<48;i++){
    const a=pts[i%pts.length], b=pts[(i+1)%pts.length], f=hash('d'+kind+i);
-   const x=a[0]+(b[0]-a[0])*f+(hash('dx'+i)-0.5)*7, z=a[1]+(b[1]-a[1])*f+(hash('dz'+i)-0.5)*7;
-   const m=W.box(0.5+hash('s'+i)*0.5,kind==='frost'?0.06:0.12,0.5+hash('t'+i)*0.5,W.mats.paintMat(cols[i%2]),x,W.groundH(x,z)+0.05,z,g);
-   m.rotation.y=hash('r'+i)*Math.PI;
+   spots.push([a[0]+(b[0]-a[0])*f+(hash('dx'+i)-0.5)*7,a[1]+(b[1]-a[1])*f+(hash('dz'+i)-0.5)*7]);
   }
+  const g=make?make.strewn(kind,spots):new THREE.Group();
   G.scene.add(g); return g;
  }
 
@@ -327,6 +370,8 @@ export function install(G){
     behind the first obstacle for anything with obstacles, and outside A facing C for a test,
     because that is where a test actually begins. */
  function buildStartBox(x,z,rotY){
+  const real=fences()?.startPen();
+  if(real){const g=grp(x,z,rotY);g.add(...real.root.children.slice());g.userData.ev2StartBox=true;g.userData.sign=real.sign;g.userData.realSign=true;return g;}
   const g=grp(x,z,rotY), m=W.mats.whitePaintMat;
   for(const s of[-1,1]){
    for(const dz of[-3.2,-1.6,0])W.box(0.14,1.05,0.14,m,s*3.1,0.52,dz,g);
@@ -360,7 +405,7 @@ export function install(G){
    if(!SBOX.parent)G.scene.add(SBOX);
    SBOX.position.set(x,W.groundH(x,z),z); SBOX.rotation.y=rotY; SBOX.visible=true;
    const k=small?BOX_RING:BOX_FULL; SBOX.scale.set(k[0],k[1],k[2]);
-   const sg=SBOX.userData.sign; if(sg)sg.scale.set(SIGN[0]/k[0],SIGN[1]/k[1],1);
+   const sg=SBOX.userData.sign; if(sg&&SBOX.userData.realSign)sg.scale.set(1/k[0],1/k[1],1/k[2]); else if(sg)sg.scale.set(SIGN[0]/k[0],SIGN[1]/k[1],1);
    /* in a ring the rider may stand beside another fence: there the box is only its start line and its sign, so no post
       or rail of it runs up under a fence */
    for(const ch of SBOX.children)if(ch.isMesh&&!ch.userData.boxLine)ch.visible=!small;
@@ -1115,7 +1160,7 @@ export function install(G){
   /* five of the eleven routes had no hand-placed hazards at all, so a rider who worked up to the
      Ridge Chase found a blanker track than the beginner's pasture dash. */
   const pts=T.RACE_ROUTES[c.ev.route]||[];
-  if(pts.length&&(!c.hazards||c.hazards.length<3)){
+  if(pts.length&&!c.ev.plan&&(!c.hazards||c.hazards.length<3)){   // a course laid out by hand has its fences, and nothing lies between them
    c.hazards=c.hazards||[];
    /* every leg is offered several places to put a log, and the first that is clear of the gates,
       the pads, the water and anything solid takes it — the legs are short on some loops */

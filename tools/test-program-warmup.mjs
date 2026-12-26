@@ -56,6 +56,16 @@ test('a picture of the horse out of sight that is unpacked beside the page is le
  for(let i=0;i<4;i++)await frame();assert.deepEqual(w.sent,['here']);assert.equal(there,false);
  beside.elsewhere=false;w.renderer.properties.get(beside).__version=beside.version;for(let i=0;i<3;i++)await frame();assert.deepEqual(w.sent,['here'],'the other side has sent it');assert.equal(there,true);
 });
+test('whoever unpacks beside the page is asked for what is still out of sight, once, and files on their way are waited for if wished',async()=>{
+ const w=world(),asked=[],beside=w.picture('beside',{elsewhere:true}),far=w.picture('far',{version:0}),warmup=createProgramWarmup({renderer:w.renderer,scene:w.scene,elsewhere:t=>t.elsewhere===true,bring:t=>asked.push(t.name)});
+ const o={isMesh:true,visible:true,parent:{},cullState:0,material:{visible:true,version:0,map:beside,normalMap:far},geometry:{attributes:{},morphAttributes:{}}};let there=false,quick=false;
+ warmup.soon({traverse(f){f(o);}},60000,{files:true}).then(()=>{there=true;});
+ const frame=async()=>{clock+=17;warmup.update();if(w.renderer.upcoming.milliseconds)while(w.renderer.upcoming.next());w.renderer.properties.get(o.material).currentProgram={isReady:()=>true};await new Promise(r=>setImmediate(r));};
+ for(let i=0;i<4;i++)await frame();assert.deepEqual(asked,['beside']);assert.equal(there,false);
+ w.renderer.properties.get(beside).__version=beside.version;for(let i=0;i<3;i++)await frame();assert.equal(there,false,'one file has not arrived');
+ far.version=1;for(let i=0;i<3;i++)await frame();assert.equal(there,true);assert.deepEqual(w.sent,['far']);
+ far.version=0;warmup.soon({traverse(f){f(o);}},60000).then(()=>{quick=true;});for(let i=0;i<3;i++)await frame();assert.equal(quick,true,'nobody waits for a file unasked');
+});
 test('every finished program is asked early, never one that the driver still works on',()=>{
  const w=world(),asked=[],make=(name,ready=true)=>({name,ready,isReady(){return this.ready;},getUniforms(){asked.push(name);clock+=1;}});w.renderer.info={programs:[make('a'),make('b',false),make('c')]};
  clock+=10000;w.warmup.update({covered:true});assert.deepEqual(asked,['a','c']);assert.equal(w.warmup.state.unasked,1);

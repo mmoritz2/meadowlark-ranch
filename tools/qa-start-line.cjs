@@ -170,7 +170,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
    {moved:r.moveddist,pos:r.pos,start:r.start?[r.start.x,r.start.z]:null,
     toast:(r.toasts||[]).filter(t=>/Lined up/.test(t))[0]||null});
   check(name+' — a start box is standing on the ground under her, and it is the only one in the scene',
-   !!r.box&&r.boxes===1&&r.box.inScene&&r.box.visible&&r.box.sprites===1&&r.box.meshes>=10
+   !!r.box&&r.boxes===1&&r.box.inScene&&r.box.visible&&(r.box.sprites===0&&r.box.meshes>=4||r.box.sprites===1&&r.box.meshes>=10)
    &&r.boxOffRider<1.2&&r.boxOnGround<0.01&&Math.abs(r.box.rotY-r.heading)<0.02,
    {box:r.box,boxes:r.boxes,off:r.boxOffRider,onGround:r.boxOnGround});
   check(name+' — the ground she is on is ground: out of the water, clear of colliders and walls, not a cliff',

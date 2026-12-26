@@ -326,7 +326,7 @@ export function install(G){
  function disposeGroup(g){
   if(!g)return;
   G.scene.remove(g);
-  g.traverse(o=>{if(o.isMesh&&o.geometry)o.geometry.dispose();if(o.isSprite&&o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});
+  g.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.kept)o.geometry.dispose();if(o.isSprite&&o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});
  }
  function convertGauntlet(c){
   const diffF=(c.ce&&c.ce.diff&&c.ce.diff.fence)||1;
@@ -551,7 +551,6 @@ export function install(G){
   if(c.hazards){
    for(const h of c.hazards){
     if(h.cd>0){h.cd-=dt;continue;}
-    h.g.rotation.y+=dt*0.2;
     if(Math.hypot(player.pos.x-h.x,player.pos.z-h.z)<1.7&&Math.abs(player.speed)>1.5){
      h.cd=3;
      if((player.shieldT||0)>0){toast('🛡️ Straight through it.');}

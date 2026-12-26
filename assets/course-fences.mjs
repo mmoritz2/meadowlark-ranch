@@ -71,8 +71,8 @@ export function createCourseFences({THREE:T,kit,groundH=()=>0,hedge=()=>null,tru
   put(g,m,{x=0,y=0,z=0,rot=null,tint=null,into=null}={}){
    if(g.index){const n=g.toNonIndexed();g.dispose();g=n;}
    if(rot)g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...rot)));if(x||y||z)g.translate(x,y,z);
-   if(m.vertexColors){const c=colour(tint||'#f1ece0'),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b;}g.setAttribute('color',new T.BufferAttribute(a,3));}
-   else if(g.attributes.color)g.deleteAttribute('color');
+   if(m.vertexColors&&tint!==false){const c=colour(tint||'#f1ece0'),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b;}g.setAttribute('color',new T.BufferAttribute(a,3));}
+   else if(!m.vertexColors&&g.attributes.color)g.deleteAttribute('color');
    const into_=into||this.parts;if(!into_.has(m))into_.set(m,[]);into_.get(m).push(g);return this;
   }
   // a sawn piece with broken edges; its grain runs along the longest side
@@ -228,6 +228,16 @@ export function createCourseFences({THREE:T,kit,groundH=()=>0,hedge=()=>null,tru
   picnic:{label:'picnic table',mul:1.25,build(F,f){if(!F.scan('wooden_picnic_table',{width:2.2,y:0}))return WILD.bank.build(F,f);for(const s of[-1,1])F.log(.12,1.0*f,{x:s*1.62,y:.5*f,tilt:Math.PI/2,seed:s+50});F.log(.075,3.5,{y:.90*f,z:-.36,seed:52});}},
  };
 
+ /* ---- what a seasonal trial is ridden round ---- */
+ const MARKS={
+  // one barrel on its end, to be turned round, with a pennant to see it by
+  barrel:{label:'barrel',build(F,f,P){const prof=[[0,0],[.80,0],[.80,.03],[.90,.20],[1,.5],[.90,.80],[.80,.97],[.80,1],[.70,1],[.70,.965],[0,.965]].map(([a,b])=>new T.Vector2(a*.32,b*.92)),g=new T.LatheGeometry(prof,30);polish(g,.74);F.put(g,painted,{tint:P[0]});
+    for(const[y,k]of[[.13,.875],[.34,.965],[.58,.965],[.79,.875]])F.put(new T.CylinderGeometry(.32*k+.006,.32*k+.006,.04,30,1,true),C.steel,{y});F.put(new T.CylinderGeometry(.326,.326,.12,30,1,true),painted,{y:.46,tint:P[1]});
+    F.box(.035,1.55,.035,painted,{y:1.62,tint:'#f1ece0',edge:.006});const q=new T.PlaneGeometry(.62,.34,8,3),p=q.attributes.position;for(let i=0;i<p.count;i++){const t=p.getX(i)/.62+.5;p.setXYZ(i,.02+t*.62,p.getY(i)*(1-.85*t)-.05*t*t,.05*t*Math.sin(t*6));}q.computeVertexNormals();F.put(q,flagCloth,{y:2.20,tint:P[0]});}},
+  // three bending poles on their feet, one behind the other
+  poles:{label:'bending poles',build(F,f,P){for(let i=0;i<3;i++){const z=(i-1)*2.1;const foot=new T.CylinderGeometry(.21,.25,.10,24);polish(foot,.74);F.put(foot,painted,{y:.05,z,tint:P[0]});const n=8,h=1.92;for(let k=0;k<n;k++){const g=new T.CylinderGeometry(.024,.024,h/n,12,1,k<n-1);polish(g,.74);F.put(g,painted,{y:.10+(k+.5)*h/n,z,tint:k%2?P[0]:P[1]});}F.put(new T.SphereGeometry(.05,14,10),painted,{y:.12+h,z,tint:P[i%2?1:0]});}}},
+ };
+
  /* ---- one fence, once ---- */
  let blossom=null;
  // the flower scan as one shape for each of its surfaces, to be set out many at a time
@@ -236,7 +246,7 @@ export function createCourseFences({THREE:T,kit,groundH=()=>0,hedge=()=>null,tru
   b.root.updateMatrixWorld(true);const out=[];b.root.traverse(o=>{if(o.isMesh)out.push({geometry:o.geometry,material:o.material,matrix:o.matrixWorld.clone()});});for(const p of out)p.geometry.userData.kept=true;return blossom=out;
  }
  function template(kind,{wild=false,f=1,colours='sky',wide=true}={}){
-  const row=(wild?WILD:SHOW)[kind]||(wild?WILD.log:SHOW.vertical),key=[wild?'w':'s',kind,f,wild&&kind!=='barrels'?'':colours,wide].join('|');if(kept.has(key))return kept.get(key);
+  const row=(wild?WILD:SHOW)[kind]||MARKS[kind]||(wild?WILD.log:SHOW.vertical),key=[wild?'w':'s',kind,f,wild&&kind!=='barrels'?'':colours,wide].join('|');if(kept.has(key))return kept.get(key);
   const F=new Fence();row.build(F,f,COURSE_COLOURS[colours]||COURSE_COLOURS.sky,wide);const root=F.finish();root.name='Course | '+row.label;
   const all=F.extraFlowers,look=all&&blossoms();
   if(look)for(const p of look){const m=new T.InstancedMesh(p.geometry,p.material,all.length),q=new T.Matrix4(),e=new T.Euler(),r=new T.Quaternion(),s=new T.Vector3();all.forEach(([x,y,z,a,h],i)=>{q.compose(new T.Vector3(x,y,z),r.setFromEuler(e.set(0,a,0)),s.setScalar(h)).multiply(p.matrix);m.setMatrixAt(i,q);});m.name='Course | flowers';m.castShadow=false;m.receiveShadow=true;m.computeBoundingSphere();root.add(m);}
@@ -270,6 +280,160 @@ export function createCourseFences({THREE:T,kit,groundH=()=>0,hedge=()=>null,tru
   g.userData.rails=body.children.filter(o=>o.userData.rail);g.userData.courseFence=kind;return g;
  }
 
+ /* ---- the gateways of a race ---- */
+ // Two posts with stones packed round the foot, a beam high enough for rider and camera, and the gate's number on top. A route has
+ // up to two dozen of them, so all posts, all beams and all number plates of a course are each drawn in one go.
+ const GATE_HALF=2.6,gateParts=new Map();
+ const pieces=F=>F.finish().children.map(o=>({geometry:o.geometry,material:o.material}));
+ function gatePost(side){
+  if(gateParts.has(side))return gateParts.get(side);const F=new Fence();
+  F.log(.125,4.0,{y:1.92,tilt:Math.PI/2,seed:side*3+5,taper:.12});
+  for(let i=0;i<7;i++){const a=i*.9+side,k=rough(i,side+4),r=.21+.05*k;F.put(chamfer(.24+.10*k,.17+.09*rough(i,6),.20+.06*k,.035,1.4,i*3+side),dry,{x:Math.cos(a)*r,y:.055,z:Math.sin(a)*r,rot:[(k-.5)*.3,-a+k*.5,(k-.5)*.3]});}
+  F.log(.052,1.16,{x:-side*.40,y:3.52,z:.02,tilt:side<0?Math.PI/4:-Math.PI/4,seed:side+21});
+  F.box(.045,.05,.30,C.iron,{x:0,y:3.86,edge:.008});
+  // a long pennant on the outer side: red on her right hand, white on her left
+  const g=new T.PlaneGeometry(1.05,.50,10,4),p=g.attributes.position;for(let i=0;i<p.count;i++){const t=p.getX(i)/1.05+.5,y=p.getY(i);p.setXYZ(i,side*(.10+t*1.05),y*(1-.80*t)-.10*t*t,.10*t*Math.sin(t*6.2+side*1.3)+.02*Math.sin(y*9));}g.computeVertexNormals();
+  F.put(g,flagCloth,{y:3.42,tint:side<0?'#96282b':'#ddd3b8'});
+  const out=pieces(F);gateParts.set(side,out);return out;
+ }
+ function gateBeam(colours){
+  const key='beam '+colours;if(gateParts.has(key))return gateParts.get(key);const F=new Fence(),P=COURSE_COLOURS[colours]||COURSE_COLOURS.leaf;
+  F.log(.105,6.35,{y:3.98,seed:11,taper:.08});for(const s of[-1,1])F.box(.10,.52,.05,C.aged,{x:s*.24,y:4.26,z:0});
+  F.box(.74,.62,.06,painted,{y:4.50,tint:P[0]});F.box(.84,.07,.13,painted,{y:4.84,tint:P[1]});
+  const out=pieces(F);gateParts.set(key,out);return out;
+ }
+ // black and white cloth under the beam of the last gate
+ let chequers=null;
+ function finishCloth(at){
+  if(!chequers){const c=document.createElement('canvas');c.width=512;c.height=64;const x=c.getContext('2d');for(let i=0;i<32;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#1f2730':'#f1ede2';x.fillRect(i*16,j*16,16,16);}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=anisotropy;t.userData.paintedOnce=true;chequers=new T.MeshStandardMaterial({name:'Course | finish cloth',map:t,side:T.DoubleSide,roughness:.9});}
+  const g=new T.PlaneGeometry(3.5,.44,42,4),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),t=.5-p.getY(i)/.44,swag=1-Math.pow(Math.abs(Math.sin(x*2.7)),.6);p.setXYZ(i,x,3.90-t*(.40+.05*swag)-.035*(1-swag),(Math.sin(x*5.4)*.045+Math.sin(x*12+1)*.014)*(.25+t));}
+  g.computeVertexNormals();g.applyMatrix4(at);const o=new T.Mesh(g,chequers);o.castShadow=o.receiveShadow=true;o.name='Course | finish cloth';return o;
+ }
+ /** Gateways at `list` ({x, z, rotY, number}). The answer has `root` for the scene and `dispose` for the end of the course. */
+ function gateways(list,{colours='leaf',finish=true}={}){
+  const root=new T.Group(),n=list.length,base=new T.Matrix4(),m=new T.Matrix4(),t=new T.Matrix4(),qt=new T.Quaternion(),at=new T.Vector3(),one=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0),along=new T.Vector3(0,0,1);root.name='Course | gateways';
+  const sets=[[gatePost(-1),[]],[gatePost(1),[]],[gateBeam(colours),[]]],plates=[];
+  for(const{x,z,rotY,number}of list){
+   const c=Math.cos(rotY),s=Math.sin(rotY),y=groundH(x,z),a=groundH(x-c*GATE_HALF,z+s*GATE_HALF)-y,b=groundH(x+c*GATE_HALF,z-s*GATE_HALF)-y;base.compose(at.set(x,y,z),qt.setFromAxisAngle(up,rotY),one);
+   sets[0][1].push(m.multiplyMatrices(base,t.makeTranslation(-GATE_HALF,a,0)).clone());sets[1][1].push(m.multiplyMatrices(base,t.makeTranslation(GATE_HALF,b,0)).clone());
+   const beam=m.multiplyMatrices(base,t.compose(at.set(0,(a+b)/2,0),qt.setFromAxisAngle(along,Math.atan2(b-a,GATE_HALF*2)),one)).clone();sets[2][1].push(beam);
+   const i=(number-1)%32;for(const side of[-1,1]){const q=new T.PlaneGeometry(.50,.50),u=q.attributes.uv;for(let k=0;k<4;k++)u.setXY(k,(i%8+u.getX(k))/8,1-((i>>3)+1-u.getY(k))/4);if(side<0)q.rotateY(Math.PI);q.translate(0,4.50,side*.0325);q.applyMatrix4(beam);plates.push(q);}
+  }
+  for(const[parts,at]of sets)for(const p of parts){const o=new T.InstancedMesh(p.geometry,p.material,n);at.forEach((k,i)=>o.setMatrixAt(i,k));o.computeBoundingSphere();o.castShadow=o.receiveShadow=true;o.name=p.material.name||'Course | gateway part';root.add(o);}
+   if(finish&&n>1)root.add(finishCloth(sets[2][1][n-1]));
+  const all=mergeGeometries(plates);for(const q of plates)q.dispose();const o=new T.Mesh(all,numberMaterial());o.receiveShadow=true;o.name='Course | gate numbers';root.add(o);
+  return{root,dispose(){for(const k of root.children){if(k.isInstancedMesh)k.dispose();else k.geometry.dispose();}}};
+ }
+
+ /* ---- what lies on the track ---- */
+ // A fallen trunk with the stubs of its branches; two of them, so a route does not show the same one seven times.
+ const LITTER={
+  trunk:F=>{F.log(.25,2.75,{y:.20,seed:31,taper:.22});F.log(.062,.62,{x:.42,y:.50,z:.12,turn:.5,tilt:1.0,seed:7,taper:.3});F.log(.05,.44,{x:-.55,y:.40,z:-.16,turn:-.7,tilt:2.0,seed:9,taper:.3});F.green(.32,.15,.24,{x:-.92,z:.30,k:.30,seed:3,step:.34});},
+  bole:F=>{F.log(.29,2.45,{y:.23,seed:47,taper:.12});F.log(.105,1.35,{x:.28,y:.12,z:.52,turn:.32,seed:52,taper:.3});F.log(.055,.50,{x:-.62,y:.55,z:.05,turn:-.3,tilt:1.25,seed:5,taper:.3});F.green(.26,.13,.22,{x:.95,z:-.32,k:.28,seed:8,step:.34});},
+  bale:F=>{F.box(1.12,.50,.56,C.straw,{y:.26,edge:.05});for(const x of[-.27,.27])F.box(.022,.515,.575,painted,{x,y:.26,tint:'#8c7440',edge:.004});},
+ };
+ const litterKept=new Map();
+ function litter(kind){if(!litterKept.has(kind)){const F=new Fence();(LITTER[kind]||LITTER.trunk)(F);litterKept.set(kind,F.finish());}const g=litterKept.get(kind).clone(true);if(kind==='bale')g.scale.setScalar(1.35);g.name='Course | '+kind;return g;}
+
+ /* ---- the pick-ups of a race ---- */
+ // Small things to ride through, floating at the height of the rider's boot: each kind is one shape, drawn once for the whole course.
+ const cloth=new T.MeshStandardMaterial({name:'Course | pick-up',vertexColors:true,side:T.DoubleSide,roughness:.55,envMapIntensity:.8});
+ const gold=new T.MeshStandardMaterial({name:'Course | gold',color:'#d9a441',metalness:.92,roughness:.28,envMapIntensity:1.25});
+ let dial=null;
+ function dialMaterial(){
+  if(dial)return dial;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#f6f1e4';x.fillRect(0,0,256,256);x.translate(128,128);x.strokeStyle='#23303d';
+  for(let i=0;i<60;i++){x.save();x.rotate(i*Math.PI/30);x.lineWidth=i%5?2:6;x.beginPath();x.moveTo(0,-112);x.lineTo(0,i%5?-101:-92);x.stroke();x.restore();}
+  x.fillStyle='#23303d';x.font='700 30px Georgia, serif';x.textAlign='center';x.textBaseline='middle';for(let i=0;i<4;i++)x.fillText(['60','15','30','45'][i],Math.sin(i*Math.PI/2)*72,-Math.cos(i*Math.PI/2)*72);
+  x.lineCap='round';x.lineWidth=8;x.strokeStyle='#96282b';x.beginPath();x.moveTo(-10,26);x.lineTo(30,-76);x.stroke();x.beginPath();x.arc(0,0,9,0,7);x.fillStyle='#96282b';x.fill();
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=anisotropy;t.userData.paintedOnce=true;return dial=new T.MeshStandardMaterial({name:'Course | watch face',map:t,roughness:.35,envMapIntensity:.9});
+ }
+ const lathe=(rows,k=28)=>new T.LatheGeometry(rows.map(([r,y])=>new T.Vector2(Math.max(r,.0001),y)),k);
+ // a leaf in its own plane, y up from the stalk; `at(t)` = half its width
+ function leaf(l,at,{n=8,curl=.1,fold=.12}={}){const p=[],i=[];for(let k=0;k<=n;k++){const t=k/n,w=at(t)*l;for(const s of[-1,0,1])p.push(s*w,t*l,curl*l*Math.sin(t*2.4)+Math.abs(s)*w*fold);if(k<n)for(const s of[0,1]){const a=k*3+s;i.push(a,a+1,a+3,a+1,a+4,a+3);}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(p.length/3*2),2));g.setIndex(i);g.computeVertexNormals();return g;}
+ const sheet=(p,ix,c)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(p.length/3*2),2));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();return g;};
+ const TREATS={
+  // three carrots tied into a bunch
+  carrot(F){for(let k=0;k<3;k++){const a=k*2.094+.5,x=Math.sin(a)*.068,z=Math.cos(a)*.068,out=.13+.05*rough(k,2),rows=[],l=.40+.06*rough(k,5);for(let i=0;i<=18;i++){const t=i/18;rows.push([(.010+.062*Math.pow(t,.60)*(1-.62*Math.pow(t,16)))*(1+.030*Math.sin(t*43+k*2)+.02*Math.sin(t*17+k)),-l+t*(l+.02)]);}rows.push([0,.022]);
+    F.put(lathe(rows,18),cloth,{x,y:.06,z,rot:[-Math.cos(a)*out,k*2,Math.sin(a)*out],tint:['#d97725','#df8230','#cf6c1f'][k]});
+    for(let i=0;i<6;i++){const b=i*1.047+k*.35,g=leaf(.27+.12*rough(k,i),t=>.070*Math.sin(Math.PI*Math.min(1,t*.92+.06))*(1+.42*Math.sin(t*44)),{n:22,curl:.30});F.put(g.rotateX(.16+.34*rough(i,k)),cloth,{x:x*.55,y:.075,z:z*.55,rot:[0,b,0],tint:['#4f7d35','#68963f','#5a8a38'][i%3]});}}
+   for(const y of[.098,.110])F.put(new T.TorusGeometry(.066,.0075,7,24),cloth,{y,rot:[Math.PI/2+.05,0,0],tint:'#b08d57'});},
+  // a gold stop-watch
+  watch(F){const rim=lathe([[0,-.045],[.235,-.045],[.262,-.03],[.27,0],[.262,.03],[.24,.045],[.225,.045],[.222,.03],[0,.03]],44);F.put(rim,gold,{rot:[Math.PI/2,0,0]});for(const s of[0,1]){const f=new T.CircleGeometry(.223,40);F.put(f,dialMaterial(),{z:s?-.047:.034,rot:[0,s?Math.PI:0,0]});}
+   F.put(lathe([[0,0],[.028,0],[.028,.05],[.045,.055],[.045,.10],[.036,.112],[0,.112]],18),gold,{y:.262});for(const s of[-1,1])F.put(lathe([[0,0],[.018,0],[.018,.035],[.028,.04],[.028,.065],[0,.07]],14),gold,{x:s*.16,y:.205,rot:[0,0,-s*.66]});F.put(new T.TorusGeometry(.062,.010,8,26),gold,{y:.405});},
+  // a clover with four leaves
+  clover(F){for(let q=0;q<4;q++){const l=.25,p=[],c=[],ix=[],n=9,m=8,k=new T.Color(),deep=new T.Color(q%2?'#3f7d33':'#468a39'),pale=new T.Color('#a9cf8d');
+    for(let i=0;i<=n;i++){const t=i/n,w=l*.56*Math.sin(Math.PI*.5*Math.min(1,.10+t*1.25))*(1-.30*Math.pow(t,5));for(let j=0;j<=m;j++){const u=j/m*2-1,a=Math.abs(u),y=t*l*(1-.17*Math.pow(1-a,3)*t-.16*Math.pow(a,5)*t);p.push(u*w,y+.012,-.05*l*Math.sin(t*3)+a*l*.16*(1-.4*t)-.10*l*t*t);
+     const band=Math.max(0,1-Math.abs(t-(.60-.24*a))*9);k.copy(deep).lerp(pale,.55*band+(a<.02?.30:0)+.08*t);c.push(k.r,k.g,k.b);if(i<n&&j<m){const e=i*(m+1)+j;ix.push(e,e+1,e+m+1,e+1,e+m+2,e+m+1);}}}
+    F.put(sheet(p,ix,c).rotateX(-.22),cloth,{tint:false,y:.05,rot:[0,0,q*Math.PI/2+.62]});}
+   const stalk=new T.TubeGeometry(new T.CatmullRomCurve3([[0,.05,-.01],[.012,-.08,-.03],[.05,-.22,-.02],[.055,-.34,.02]].map(q=>new T.Vector3(...q))),16,.0105,8);F.put(stalk,cloth,{tint:'#6fa24e'});},
+  // a falcon's feather, rust with dark bars
+  feather(F){const l=.78,n=52,p=[],c=[],ix=[],rust=new T.Color('#b0673a'),dark=new T.Color('#2b211d'),pale=new T.Color('#efe3cf'),k=new T.Color();for(let i=0;i<=n;i++){const t=i/n,w=l*.105*Math.pow(Math.sin(Math.PI*Math.min(1,t*.93+.05)),.55),notch=i%9===4?.72:1;for(const s of[-1,-.5,0,.5,1]){const v=Math.abs(s),h=t-.07*v;p.push(s*w*(s<0?.72:1.1)*notch+.10*Math.sin(t*2)*l*.4,-l/2+h*l,.06*Math.sin(t*3)*l-.02*v*v);const bar=t>.86?dark:t<.16?pale:Math.sin(t*46)>.35&&v>.2?dark:rust;k.copy(bar).lerp(pale,t>.955?.8:0);c.push(k.r,k.g,k.b);}
+    if(i<n)for(let j=0;j<4;j++){const a=i*5+j;ix.push(a,a+1,a+5,a+1,a+6,a+5);}}
+   F.put(sheet(p,ix,c),cloth,{tint:false,rot:[0,0,-.32]});
+   const quill=new T.TubeGeometry(new T.CatmullRomCurve3([0,.2,.5,.8,1.02].map(t=>new T.Vector3(.10*Math.sin((1-t)*2)*l*.4,l/2-t*l,.06*Math.sin((1-t)*3)*l+.004))),20,.008,6);F.put(quill,cloth,{rot:[0,0,-.32],tint:'#efe6d2'});},
+  // a wooden pail of mud
+  pail(F){const wall=lathe([[0,-.19],[.145,-.19],[.150,-.17],[.198,.17],[.200,.19],[.180,.19],[.170,.10]],26);polish(wall,.74);F.put(wall,cask);F.put(new T.CircleGeometry(.176,26).rotateX(-Math.PI/2),C.soil,{y:.125});
+   for(const[y,r]of[[-.12,.163],[.10,.192]])F.put(new T.CylinderGeometry(r+.004,r-.002,.028,26,1,true),C.iron,{y});F.put(new T.TorusGeometry(.19,.0085,8,30,Math.PI),C.iron,{y:.17,rot:[.5,0,0]});},
+  bale(F){F.box(.58,.27,.30,C.straw,{edge:.03});for(const x of[-.14,.14])F.box(.014,.28,.31,painted,{x,tint:'#8c7440',edge:.003});},
+ };
+ const TREAT_OF={boost:'carrot',time:'watch',clover:'clover',shield:'feather',mud:'pail',ladSlick:'pail',bale:'bale',ladBale:'bale'},treatKept=new Map(),FLAT=new Set(['watch','clover','feather']);   // these have a face, and it swings to and fro before the rider
+ function treat(kind){if(!treatKept.has(kind)){const F=new Fence();TREATS[kind](F);treatKept.set(kind,pieces(F));}return treatKept.get(kind);}
+ let halo=null;
+ function haloMaterial(){
+  if(halo)return halo;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,255,255,.75)');g.addColorStop(.35,'rgba(255,255,255,.26)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return halo=new T.PointsMaterial({name:'Course | glow',map:t,size:1.9,vertexColors:true,transparent:true,opacity:.62,depthWrite:false,fog:true});
+ }
+ /** The pick-ups of a course: `items` are the engine's own ({m, type}); each m stays where it is and says where and whether it is to be seen. */
+ function pickups(items,eye=null){
+  const root=new T.Group(),rows=[],by=new Map(),none=new T.Matrix4().makeScale(0,0,0),m=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),k=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0);root.name='Course | pick-ups';
+  for(const it of items){const kind=TREAT_OF[it.type];if(!kind||!it.m)continue;const list=by.get(kind)||by.set(kind,[]).get(kind);rows.push({it,kind,i:list.length,seen:null});list.push(it);}
+  if(!rows.length)return null;
+  const sets=new Map();for(const[kind,list]of by)sets.set(kind,treat(kind).map(p=>{const o=new T.InstancedMesh(p.geometry,p.material,list.length);o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;o.name='Course | '+kind;root.add(o);return o;}));
+  const spot=new Float32Array(rows.length*3),tone=new Float32Array(rows.length*3),glow=new T.BufferGeometry();glow.setAttribute('position',new T.BufferAttribute(spot,3));glow.setAttribute('color',new T.BufferAttribute(tone,3));
+  const TONE={carrot:'#ffb45e',watch:'#ffe08a',clover:'#9dea8c',feather:'#a9d4ff',pail:'#c79a6a',bale:'#ffd98a'};rows.forEach((r,i)=>{const c=colour(TONE[r.kind]);tone[i*3]=c.r;tone[i*3+1]=c.g;tone[i*3+2]=c.b;});
+  const points=new T.Points(glow,haloMaterial());points.frustumCulled=false;points.name='Course | glow';root.add(points);
+  let clock=0;
+  function update(dt){
+   clock+=dt;rows.forEach((r,i)=>{const o=r.it.m,seen=o.visible;if(!seen&&r.seen===false)return;r.seen=seen;
+    if(seen){v.copy(o.position);v.y+=.10*Math.sin(clock*2.1+i*1.7);const flat=eye&&FLAT.has(r.kind),a=flat?Math.atan2(eye.x-v.x,eye.z-v.z)+.55*Math.sin(clock*1.6+i):o.rotation.y*.5+i;m.compose(v,q.setFromAxisAngle(up,a),k.setScalar(1.35));spot[i*3]=v.x;spot[i*3+1]=v.y;spot[i*3+2]=v.z;}else spot[i*3+1]=-999;
+    for(const mesh of sets.get(r.kind)){mesh.setMatrixAt(r.i,seen?m:none);mesh.instanceMatrix.needsUpdate=true;}});
+   glow.attributes.position.needsUpdate=true;
+  }
+  for(const r of rows){r.it.m.material.visible=false;}
+  update(0);
+  return{root,update,dispose(){for(const o of root.children)if(o.isInstancedMesh)o.dispose();glow.dispose();}};
+ }
+
+ /* ---- petals, straw, leaves or frost blown over a seasonal course ---- */
+ function strewn(kind,spots){
+  const look={petal:['#f3b9cf','#fbdce6',.055,.5],dust:['#d6bd80','#b99a5a',.16,.09],leaf:['#b5611f','#8a3f1a',.085,.42],frost:['#e6f1f7','#c4d9e6',.07,.34]}[kind]||['#f3b9cf','#fbdce6',.055,.5],per=34,n=spots.length*per;
+  const g=leaf(1,t=>look[3]*Math.sin(Math.PI*Math.min(1,t*.94+.05)),{n:4,curl:.20,fold:.25});g.translate(0,-.5,0);g.rotateX(-Math.PI/2);if(g.attributes.uv)g.deleteAttribute('uv');
+  const mat=new T.MeshStandardMaterial({name:'Course | strewn '+kind,side:T.DoubleSide,roughness:kind==='frost'?.45:.9}),o=new T.InstancedMesh(g,mat,n),m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),k=new T.Vector3(),a=colour(look[0]),b=colour(look[1]),c=new T.Color();
+  let i=0;spots.forEach(([x,z],s)=>{for(let j=0;j<per;j++,i++){const u=rough(i,s),w=rough(s,j+3),r=1.5*Math.sqrt(u),t=w*6.283,X=x+Math.cos(t)*r,Z=z+Math.sin(t)*r*.8;m.compose(v.set(X,groundH(X,Z)+.03+.02*rough(j,s),Z),q.setFromEuler(e.set((rough(j,7)-.5)*.9,rough(i,9)*6.283,(rough(i,11)-.5)*.9)),k.setScalar(look[2]*(.7+.6*rough(i,13))));o.setMatrixAt(i,m);o.setColorAt(i,c.copy(a).lerp(b,rough(i,17)));}});
+  o.receiveShadow=true;o.computeBoundingSphere();o.name='Course | strewn '+kind;const root=new T.Group();root.add(o);root.name='Course | season';return root;
+ }
+
+ /* ---- where a round begins ---- */
+ let startSign=null,lime=null;
+ function startPen(){
+  const F=new Fence();
+  for(const s of[-1,1]){
+   for(const z of[-3.2,-1.6,0]){F.box(.13,1.16,.13,painted,{x:s*3.1,y:.58,z,tint:'#f1ece0'});F.box(.17,.035,.17,painted,{x:s*3.1,y:1.175,z,tint:'#3a6c95'});F.put(new T.SphereGeometry(.058,14,10),painted,{x:s*3.1,y:1.235,z,tint:'#3a6c95'});}
+   for(const y of[.46,.94])F.box(.055,.12,3.16,painted,{x:s*3.1,y,z:-1.6,tint:'#f1ece0'});
+  }
+  const root=new T.Group(),pen=F.finish();for(const o of pen.children.slice()){o.geometry.userData.kept=true;root.add(o);}
+  if(!startSign){const c=document.createElement('canvas');c.width=512;c.height=160;const x=c.getContext('2d');x.fillStyle='#f4efe2';x.fillRect(0,0,512,160);for(let i=0;i<26;i++)for(const r of[0,1]){x.fillStyle=(i+r)%2?'#23303d':'#f4efe2';x.fillRect(i*20,r*14,20,14);x.fillRect(i*20,132+r*14,20,14);}
+   x.fillStyle='#1d2833';x.font='800 88px Georgia, "Times New Roman", serif';x.textAlign='center';x.textBaseline='middle';x.fillText('START',256,83);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=anisotropy;t.userData.paintedOnce=true;startSign=new T.MeshStandardMaterial({name:'Course | start sign',map:t,roughness:.72});}
+  const S=new Fence();S.box(.07,1.98,.07,painted,{y:.99,z:.06,tint:'#f1ece0'});S.box(1.16,.42,.045,painted,{y:1.76,tint:'#3a6c95'});for(const f of[-1,1]){const p=new T.PlaneGeometry(1.08,.3375);if(f<0)p.rotateY(Math.PI);S.put(p,startSign,{y:1.76,z:f*.0245});}
+  const sign=S.finish();sign.name='Course | start sign';sign.position.set(3.72,0,.12);sign.rotation.y=-.12;root.add(sign);
+  // the line is lime on the grass, thin and broken where hooves have been
+  if(!lime){const c=document.createElement('canvas');c.width=512;c.height=64;const x=c.getContext('2d');for(let i=0;i<5200;i++){const u=rough(i,1),v=rough(i,2),e=1-Math.pow(Math.abs(v*2-1),3);x.fillStyle=`rgba(250,248,240,${.16+.5*e*rough(i,3)})`;const r=1+3.2*rough(i,4);x.beginPath();x.arc(u*512,6+v*52,r,0,7);x.fill();}
+   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=anisotropy;t.userData.paintedOnce=true;lime=new T.MeshStandardMaterial({name:'Course | lime line',map:t,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});}
+  const line=new T.Mesh(new T.PlaneGeometry(6.2,.34,16,1).rotateX(-Math.PI/2),lime);line.geometry.userData.kept=true;line.position.set(0,.035,.1);line.receiveShadow=true;line.renderOrder=2;line.name='Course | start line';line.userData.boxLine=true;root.add(line);
+  return{root,sign,line};
+ }
+
  /* ---- a rail comes down ---- */
  const falling=[],q=new T.Quaternion(),v=new T.Vector3(),e=new T.Euler();
  /** Knocks the top piece out of its cups. push: +1 the way she rides. */
@@ -290,5 +454,5 @@ export function createCourseFences({THREE:T,kit,groundH=()=>0,hedge=()=>null,tru
  }
  /** Every rail back in its cups. */
  function restore(g){for(const r of g.userData.rails||[]){r.userData.down=false;r.position.set(0,0,0);r.quaternion.identity();const i=falling.findIndex(o=>o.r===r);if(i>=0)falling.splice(i,1);}}
- return{SHOW,WILD,make,template,knock,update,restore,flag,numberBoard,materials:{painted,bark,brick},state:{kept,falling}};
+ return{SHOW,WILD,MARKS,make,template,gateways,litter,pickups,strewn,startPen,TREAT_OF,knock,update,restore,flag,numberBoard,materials:{painted,bark,brick},state:{kept,falling}};
 }

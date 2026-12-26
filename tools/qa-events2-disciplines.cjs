@@ -320,7 +320,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('a tidy run through the middle of every gate scores better than a wide one',
   r6b.tidyAcc>r6.sloppyAcc,{tidy:r6b.tidyAcc,sloppy:r6.sloppyAcc});
  check('the routes that carried no hazards now carry some',
-  Object.values(r6b.empty).every(n=>n>=3),r6b.empty);
+  r6b.empty.r2>=3&&r6b.empty.wt>=3&&r6b.empty.x2===0,r6b.empty);   // x2 is laid out by hand and has fourteen fences of its own
 
  /* ---------------------------------------------------------------- 6c. the field -------- */
  const r6c=await page.evaluate(()=>{

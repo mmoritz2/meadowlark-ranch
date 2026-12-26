@@ -9530,13 +9530,14 @@ function makeGate(x,z,rotY){
  /* Each post stands on its own ground. The whole gate used to sit at the height of its centre, so
     on a slope one post floated in the air and the other was sunk to its flag. */
  const y0=groundH(x,z), c=Math.cos(rotY), sn=Math.sin(rotY);
+ const plain=new THREE.Group();g.add(plain);g.userData.plainGate=plain;   // events2-disciplines puts timber gateways in their place
  for(const s of[-1,1]){
   const dy=groundH(x+s*2.6*c,z-s*2.6*sn)-y0;
-  tube(0.05,0.06,2.6,whitePaintMat,s*2.6,dy+1.3,0,g);
+  tube(0.05,0.06,2.6,whitePaintMat,s*2.6,dy+1.3,0,plain);
   const flag=new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.42),
    new THREE.MeshBasicMaterial({color:s<0?0xc0392b:0x2e86c1,side:THREE.DoubleSide}));
   flag.position.set(s*2.6+(s<0?0.35:-0.35),dy+2.35,0);
-  g.add(flag);
+  plain.add(flag);
  }
  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.6,0.07,8,24),
   new THREE.MeshBasicMaterial({color:0xffd166,transparent:true}));   // transparent from the start: styleGates dims the gates still to come
@@ -9549,8 +9550,9 @@ function makeGate(x,z,rotY){
 }
 /* Which gate is next. Every gate not yet passed used to be the same gold ring, so at a loop's start the last gate, standing
    big beside the start box, looked every bit as much the target as gate one ahead; only the small number said otherwise.
-   Now the next ring is brighter than white-hot gold (above 1.0, so the bloom catches it), bigger, and breathes; the gates
-   after it are dimmed and a little smaller; the passed ones stay green. Run every frame after whoever owns course progress
+   Now the next ring is brighter than white-hot gold (above 1.0, so the bloom catches it), bigger, and breathes; the one
+   after it is dimmed and a little smaller, those beyond show only their timber; a passed one turns green and fades.
+   Run every frame after whoever owns course progress
    (the inline race loop or course-engine), so it never matters who recoloured what. A ring grows about its own bottom so it
    never sinks into the ground. Stand-in rings (the gauntlet's cones) are not meshes and are left alone. */
 const GATE_NEXT=new THREE.Color(0xffe89a), GATE_AHEAD=new THREE.Color(0xa89c7c), GATE_DONE=new THREE.Color(0x69db7c);
@@ -9560,9 +9562,11 @@ function styleGates(c,t){
  for(let i=0;i<c.jumps.length;i++){
   const r=c.jumps[i]&&c.jumps[i].ring; if(!r||!r.isMesh||!r.material)continue;
   const m=r.material; let k=1;
+  if(i>=c.idx)r.userData.passedAt=null;else if(r.userData.passedAt==null)r.userData.passedAt=t;
   if(i===c.idx){m.color.copy(GATE_NEXT).multiplyScalar(1.35+0.45*beat);m.opacity=1;k=1.22+0.08*beat;}
-  else if(i<c.idx){m.color.copy(GATE_DONE);m.opacity=0.85;}
-  else{m.color.copy(GATE_AHEAD);m.opacity=0.42;k=0.88;}
+  else if(i<c.idx){m.color.copy(GATE_DONE);m.opacity=Math.max(0,0.85-(t-r.userData.passedAt)*0.6);}
+  else{m.color.copy(GATE_AHEAD);m.opacity=i===c.idx+1?0.42:0;k=0.88;}
+  if(!r.userData.cgLens)r.visible=m.opacity>0.01;     // course-guide.js hides a ring the lens is in
   r.scale.setScalar(k); r.position.y=1.6*k;
  }
 }
@@ -9583,7 +9587,7 @@ function startCourse(ev,di){
  let par;
  if(ev.plan){                                              // laid out by hand (assets/course-plans.mjs)
   ev.plan.obstacles.forEach((o,i)=>{
-   const made=o.kind==='gate'?makeGate(o.x,o.z,o.rotY):null,g=made?made.g:new THREE.Group();
+   const made=ev.plan.wild&&o.kind==='gate'?makeGate(o.x,o.z,o.rotY):null,g=made?made.g:new THREE.Group();
    if(!made){g.position.set(o.x,groundH(o.x,o.z),o.z);g.rotation.y=o.rotY;scene.add(g);}
    jumps3.push({x:o.x,z:o.z,rotY:o.rotY,g,plan:o,prevSide:0,...(made&&{ring:made.ring})});
   });
@@ -15552,7 +15556,7 @@ const MERGE_STATS=mergeStatics();
 // Render-only batches and cached shadows for everything that stands still.
 const worldRenderBatches=G.renderBatches=createWorldRenderBatches({THREE,scene,camera,renderer,quality:()=>quality,changingMaterials:()=>glowPanes});
 sun.shadow.stillCasters=worldRenderBatches.state.shadow;
-G.arrayRest=arrayRest;G.slimBuffers=slimBuffers;G.shapeFolds=shapeFolds;G.pictureSleep=pictureSleep;const pictureKeeper=G.pictureKeeper=createPictureKeeper({renderer,halve:SMALL?.halve||0}),picturesAhead=G.picturesAhead=createPicturesAhead({renderer,halve:SMALL?.halve||0}),programWarmup=G.programWarmup=createProgramWarmup({renderer,scene,elsewhere:picturesAhead.takes}),quietStart=G.quietStart=createQuietStart({renderer});
+G.arrayRest=arrayRest;G.slimBuffers=slimBuffers;G.shapeFolds=shapeFolds;G.pictureSleep=pictureSleep;const pictureKeeper=G.pictureKeeper=createPictureKeeper({renderer,halve:SMALL?.halve||0}),picturesAhead=G.picturesAhead=createPicturesAhead({renderer,halve:SMALL?.halve||0}),programWarmup=G.programWarmup=createProgramWarmup({renderer,scene,elsewhere:picturesAhead.takes,bring:picturesAhead.soon}),quietStart=G.quietStart=createQuietStart({renderer});
 endless.ready=G.photoscans.ready.then(()=>endless.install()).then(()=>{G.on('tick',endless.tick);}).catch(error=>{console.error('Larkgate Valley stays closed',error);G.errors.push({id:'endless',error:String(error)});});
 renderer.domElement.addEventListener('webglcontextrestored',()=>worldRenderBatches.restore());
 G.world.fixedPaintedBoards=ranchPaintedTimber.instanceFixedBoards({parent:scene,meshes:FIXED_PAINTED_BOARDS});

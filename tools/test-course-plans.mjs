@@ -48,5 +48,9 @@ test('the shortest way keeps its radius and a bow never turns tighter than asked
   const s=bow(a,b,5,1);if(s)assert.ok(Math.hypot(s.at(-1)[0]-b[0],s.at(-1)[1]-b[1])<.01);}
 });
 test('a course in a town arena starts inside the rails, with the horse clear of them',()=>{
- for(const p of COURSE_PLANS.filter(p=>p.small)){const f=p.fences[0],a=f[2]*Math.PI/180,x=f[0]-Math.sin(a)*10,z=f[1]-Math.cos(a)*10;assert.ok((x/22)**2+(z/17)**2<.85,p.id+' starts at '+x.toFixed(1)+','+z.toFixed(1));}
+ for(const p of COURSE_PLANS.filter(p=>p.small)){const f=p.fences[0],a=f[2]*Math.PI/180,x=f[0]-Math.sin(a)*10,z=f[1]-Math.cos(a)*10;assert.ok((x/22)**2+(z/17)**2<.6,p.id+' starts at '+x.toFixed(1)+','+z.toFixed(1));}
+});
+// ranch3d.html holds the horse inside 455 m of the middle (WORLD_R): a fence or a turn beyond it can never be ridden
+test('no course leads past the end of the world',()=>{
+ for(const r of rows)for(const leg of r.plan.legs)for(const p of leg)assert.ok(Math.hypot(p[0],p[1])<440,`${r.id} goes to ${p.map(v=>Math.round(v))}`);
 });
