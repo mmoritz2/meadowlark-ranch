@@ -5,7 +5,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import {rea
 const source=readFileSync(new URL('../assets/vendor/three/build/three.module.js',import.meta.url),'utf8');
 test('a new shadow maker gets every setting of the old one',()=>{
  const maker=source.slice(source.indexOf('function WebGLShadowMap('),source.indexOf('this.render = function ( lights, scene, camera )'));
- const settings=[...maker.matchAll(/^\tthis\.(\w+) = /gm)].map(m=>m[1]);
+ const settings=[...maker.matchAll(/^\tthis\.(\w+) = (?!function)/gm)].map(m=>m[1]);
  assert.ok(settings.includes('compare')&&settings.includes('type')&&settings.length>=5,settings.join());
  const from=source.indexOf('function onContextRestore('),back=source.slice(from,source.indexOf('function onContextCreationError(',from)),[before,after]=back.split('initGLContext();');
  for(const name of settings){
