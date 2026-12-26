@@ -583,7 +583,7 @@ export function install(G){
   try{G.hidePanels();}catch(e){}
   CH.draft=fitOf(s); if(tab)CH.tab=tab; CH.onBack=typeof options.onBack==='function'?options.onBack:null;
   CH.open=true; chRoot.classList.add('on'); document.body.classList.add('se-char-open');
-  const load=$('load');if(load){load.classList.add('behind');$('chNote').textContent='Your ranch is being built while you choose';$('chNote').hidden=false;}else $('chNote').hidden=true;
+  const load=$('load');if(load){load.classList.add('behind');$('chNote').textContent='Your ranch is being built';$('chNote').hidden=false;}else $('chNote').hidden=true;
   $('chName').value=String(s.playerName||'');
   if(!CH.renderer)buildStage(); else sizeStage();
   stageRider();
