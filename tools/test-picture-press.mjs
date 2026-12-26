@@ -68,6 +68,10 @@ test('Safari keeps the pixels of a drawn <img> as long as it lives: the same ele
  const gone=new HTMLImageElement('https://x/lost.webp',512),g=texture(gone);s.arrive(g);s.keeper.update(true);await settle();assert.equal(gone.src,'https://x/lost.webp','not to be had again: it stays as it is');
  const c=setup(P),own=new HTMLImageElement('https://x/b.webp',512);asked.length=0;c.arrive(texture(own));c.keeper.update(true);await settle();assert.deepEqual([own.src,asked.length],['https://x/b.webp',0],'other browsers clear up by themselves');
 });
+test('Safari: a picture whose pixels came from the worker was never unpacked itself, so it stays as it is',async()=>{
+ const s=setup(SAFARI),im=new HTMLImageElement('https://x/assets/coat.webp',1024),t=texture(im);asked.length=0;t.source.data={bytes:new Uint8Array(4),width:512,height:512,halved:true};s.arrive(t);t.source.data=im;s.keeper.update(true);await settle();
+ assert.deepEqual([s.keeper.state.packed,im.src,asked.length,t.image===im],[1,'https://x/assets/coat.webp',0,true]);
+});
 test('model pictures nobody has used after a while are let go too, those on the graphics card are not touched twice',async()=>{
  const s=setup(),b=new ImageBitmap(1024),t=texture(b),young=new ImageBitmap(1024),y=texture(young),seen=texture(new ImageBitmap(1024));b.file=young.file={w:1024,h:1024};
  s.info.unpackedPictures.set(t.source,performance.now()-P.PRESSING.unusedAfter-1);s.info.unpackedPictures.set(y.source,performance.now());s.info.unpackedPictures.set(seen.source,0);s.arrive(seen);assert.equal(s.info.unpackedPictures.size,2);
@@ -77,8 +81,8 @@ test('model pictures nobody has used after a while are let go too, those on the 
 test('the renderer, the loaders and the page are joined up',()=>{
  const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8'),three=read('assets/vendor/three/build/three.module.js'),gltf=read('assets/vendor/three/examples/jsm/loaders/GLTFLoader.js'),page=read('ranch3d.html');
  for(const part of ['info.pictureArrived( texture,','this.exchangeTexture = function','info.unpackedPictures = ImageBitmapLoader.unpacked','imageBitmap.file = blob'])assert.ok(three.includes(part),part);
- for(const part of ['ImageBitmapLoader.unpacked.set( texture.source','texture.image.file = file','binary.body = binary.content = null'])assert.ok(gltf.includes(part),part);
- assert.match(page,/if\(!loadingCovered\)pictureKeeper\.update\(!!ld\);/);assert.match(page,/pictureKeeper\.state\.left/);for(const f of ['assets/features/tack-wardrobe.js','assets/menu-stall/stage.mjs'])assert.match(read(f),/keeper\??\.update\('stage'\)/);
+ for(const part of ['ImageBitmapLoader.unpacked.set( texture.source','texture.image.file = file','binary.body = binary.content = null','isSafari || WEBKIT || ImageBitmapLoader.late'])assert.ok(gltf.includes(part),part);
+ assert.match(page,/if\(!loadingCovered\)pictureKeeper\.update\(!!ld\);/);assert.match(page,/pictureKeeper\.state\.left/);assert.match(page,/THREE\.ImageBitmapLoader\.late=!!SMALL/);for(const f of ['assets/features/tack-wardrobe.js','assets/menu-stall/stage.mjs'])assert.match(read(f),/keeper\??\.update\('stage'\)/);
 });
 test('where memory is small: big pictures lose their largest size, and signs the page painted once are packed and their canvas goes',()=>{
  globalThis.HTMLCanvasElement=class{constructor(w=512,h=128){this.width=w;this.height=h;}};

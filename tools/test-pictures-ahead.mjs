@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {inflateSync} from 'node:zlib';
 globalThis.HTMLImageElement=class{constructor(url,w=2048,h=w){this.src=this.currentSrc=url;this.complete=true;this.naturalWidth=this.width=w;this.naturalHeight=this.height=h;}};
-const {createPicturesAhead,texturesOf,SAMPLE,PICTURES_AHEAD}=await import('../assets/pictures-ahead.mjs');const {halfPicture}=await import('../assets/pictures-ahead.mjs');
+const {createPicturesAhead,pictureFromFile,texturesOf,SAMPLE,PICTURES_AHEAD}=await import('../assets/pictures-ahead.mjs');const {halfPicture}=await import('../assets/pictures-ahead.mjs');
 // `file` answers at once with the address as its bytes, or when the test says so (late), or not at all (lost).
 function setup({bytes=[...SAMPLE[1],...SAMPLE[0]],late=false,halve=0,file:own=null,waits=0}={}){
  let t=0;const props=new WeakMap(),uploads=[],asked=[],get=o=>{let p=props.get(o);if(!p)props.set(o,p={});return p;};
@@ -98,4 +98,14 @@ test('where memory is small the worker sends bytes, halves the big ones, does mo
 test('nobody stands and waits for the answer of the graphics card, and the start knows that something is still open',async()=>{
  const s=setup({waits:2}),t=s.texture('https://x/a.webp');s.a.add([s.wear(t)]);s.a.update(true);const p=s.answer(s.asked[0]);assert.deepEqual([p.closed,s.a.state.trusted,s.asked.length,s.a.state.left],[1,null,1,2]);
  await new Promise(k=>setTimeout(k,60));assert.deepEqual([s.a.state.trusted,s.asked.length,s.a.state.left],[true,2,1]);
+});
+test('a picture that is only its file goes to the worker as it is, right way up, also in the app; nobody has to unpack it before',async()=>{
+ const jpeg=new Blob([new Uint8Array(64).fill(255,0,1).fill(0xD8,1,2)]),leaf=new Blob([new Uint8Array(64)]),far=new Blob([new Uint8Array(65)]),s=setup({halve:1024*1024,file:async()=>far}),nap=()=>new Promise(k=>setTimeout(k,5));await nap();
+ const sent=(m,picture,more={})=>s.worker.onmessage({data:{id:m.id,room:true,picture,...more}});sent(s.asked[0],{width:2,height:2,close(){}});
+ const make=(file,flipY)=>{const t=Object.assign(s.texture('blob:gone',2048),{flipY,generateMipmaps:true,minFilter:1008,premultiplyAlpha:false,format:1023,type:1009,colorSpace:'srgb',mipmaps:[]});t.image.file=file;return t;};
+ const coat=make(jpeg,false),crown=make(leaf,false),app=s.texture('capacitor://localhost/a.webp',512);s.a.add([s.wear(coat,crown,app)]);s.a.update(true);await nap();
+ const letters=s.asked.slice(1);assert.deepEqual(letters.map(m=>[m.file===jpeg?'coat':m.file===leaf?'crown':'app',!!m.bytes,m.flip]).sort(),[['app',false,true],['coat',true,false],['crown',false,false]]);
+ const own=coat.image,l=letters.find(m=>m.file===jpeg);sent(l,{bytes:new Uint8Array(1024*1024*4),width:1024,height:1024,halved:true});assert.equal(s.uploads.at(-1)[1].halved,true);assert.equal(coat.image,own,'the picture itself is still only a file');
+ const url=globalThis.URL.createObjectURL,Im=globalThis.Image;globalThis.Image=class{set src(v){this.address=v;queueMicrotask(()=>v?this.onload():this.onerror());}};
+ try{const im=await pictureFromFile(jpeg);assert.equal(im.file,jpeg);assert.equal(im.onload,null);}finally{globalThis.Image=Im;globalThis.URL.createObjectURL=url;}
 });
