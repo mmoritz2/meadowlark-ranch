@@ -28,7 +28,7 @@
 //  16 still caster      32 nothing below casts and moves
 //  64 skip in mirror   128 skip whole subtree in mirror
 // 256 nothing below is a still caster
-import {createWorldRenderViews} from './world-render-views.mjs?v=world-render-views-3';
+import {createWorldRenderViews} from './world-render-views.mjs?v=phone-peak-1';
 import {createWorldInstancePools} from './world-instance-pools.mjs?v=world-instance-pools-2';
 import {setRenderDetail,clearRenderDetail} from './render-detail.mjs?v=render-detail-1';
 import {numbersOf} from './folded-shapes.mjs?v=phone-peak-1';

@@ -11,7 +11,7 @@
    exclusive). The tack economy itself (rarity patterns, names, 26 sets, upgrades, toolkits, merge
    and strip, market stall, English/Western saddles and headstalls) is inline in ranch3d.html
    because the boot pass pays tack rewards before any package installs. */
-import {createPictureKeeper} from '../picture-press.mjs?v=phone-load-1';
+import {createPictureKeeper} from '../picture-press.mjs?v=phone-peak-1';
 import {paintPictures} from '../picture-painter.mjs?v=quick-colours-1';
 import {ownsItsObjects} from '../drawn-once.mjs?v=phone-memory-1';
 import {smallMemory} from '../small-memory.mjs?v=phone-memory-1';
