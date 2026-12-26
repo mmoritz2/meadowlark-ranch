@@ -60,4 +60,4 @@
  #seChar .ch-tools{right:10px;top:10px;gap:8px}}
 #seChar .ch-note{position:absolute;left:14px;top:12px;max-width:min(27%,300px);padding:7px 14px;border-radius:15px;background:#36271cda;color:#f3e7cc;font-size:13px;line-height:1.35;pointer-events:none}
 #seChar .ch-note[hidden]{display:none}
-@media (max-width:760px) and (orientation:landscape){#seChar .ch-tools{top:6px;gap:7px}#seChar .ch-name{bottom:6px}#seChar .ch-name input{width:110px}}
+@media (max-width:760px) and (orientation:landscape){#seChar .ch-tools{top:6px;gap:7px}#seChar .ch-name{bottom:20px;padding-top:4px;padding-bottom:4px}#seChar .ch-name input{width:110px}}
