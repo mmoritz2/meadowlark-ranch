@@ -13,14 +13,14 @@
       "views": 8,
       "files": {
         "albedo": {
-          "file": "fern-0-albedo.png",
-          "bytes": 320205,
-          "sha256": "2bf094d3a4ea19934ae927ee059d41195f442aa94804d370b8ac47c499121863"
+          "file": "fern-0-albedo.webp",
+          "bytes": 195684,
+          "sha256": "50d9968d52fce980aa9a7a4c4e393fd3712b2d5c4ce5533dcf0fd755d217f988"
         },
         "normals": {
-          "file": "fern-0-normals.png",
-          "bytes": 403414,
-          "sha256": "5830651d3c910997833fe44a2094f4f59b2b82d461488462940de87a90acd9a5"
+          "file": "fern-0-normals.webp",
+          "bytes": 334162,
+          "sha256": "81bc4b982332c4f5b20a58f11199d44bd06c38a11b45ae16d019eed30f1dda29"
         }
       }
     },
@@ -36,14 +36,14 @@
       "views": 8,
       "files": {
         "albedo": {
-          "file": "fern-1-albedo.png",
-          "bytes": 331363,
-          "sha256": "e4dfee263cf74297c09694368c98b67b6320d425b16d52fcc4827083ba556b3e"
+          "file": "fern-1-albedo.webp",
+          "bytes": 202150,
+          "sha256": "121be858c1a404d0fb0062d6bfbf0d238e688ee509a862b08920e7ad74d52f9b"
         },
         "normals": {
-          "file": "fern-1-normals.png",
-          "bytes": 415063,
-          "sha256": "a70dc1bfddb577df8a9fa75311af161362e4b50109b11dc1beaa1de103de66d4"
+          "file": "fern-1-normals.webp",
+          "bytes": 341206,
+          "sha256": "be88a341c029feefd401da2ec5635d7494baa40cef51d8cb674b28c8913b9deb"
         }
       }
     },
@@ -59,14 +59,14 @@
       "views": 8,
       "files": {
         "albedo": {
-          "file": "fern-2-albedo.png",
-          "bytes": 273378,
-          "sha256": "277a1155e6af8610d76652f7440981745ded970f445cf9f144c22ee2c705199e"
+          "file": "fern-2-albedo.webp",
+          "bytes": 158846,
+          "sha256": "e4026407a949b4ea1e33f991bd2d62b12645acc0150780ac436379abadbddee4"
         },
         "normals": {
-          "file": "fern-2-normals.png",
-          "bytes": 328933,
-          "sha256": "304241886e1e5f8b06180ba60c952660afc295d9b66ee813633fb0765483a698"
+          "file": "fern-2-normals.webp",
+          "bytes": 258030,
+          "sha256": "3e9191cd2e1ea500863b5a9351cf18e44c10475eac63e086926b42b142d4c3f1"
         }
       }
     },
@@ -82,14 +82,14 @@
       "views": 8,
       "files": {
         "albedo": {
-          "file": "fern-3-albedo.png",
-          "bytes": 304731,
-          "sha256": "40514a7f02c9f48d68f557b55563516f22b66d5405d6accbee239a873d053d8e"
+          "file": "fern-3-albedo.webp",
+          "bytes": 175840,
+          "sha256": "25c8b01cd34bc73bfde4bdfafccc279ec0e88bb1b191a85447d471a6ff31cce2"
         },
         "normals": {
-          "file": "fern-3-normals.png",
-          "bytes": 374868,
-          "sha256": "333c45278dcc1fb7809825f2f46adba3fe28bcb7fde3126a7bc61cb5ceeb591e"
+          "file": "fern-3-normals.webp",
+          "bytes": 280764,
+          "sha256": "8bc064602a8f657da4c2e562beeddb5d34306b8f113d195b1b0413844580389c"
         }
       }
     },
@@ -105,14 +105,14 @@
       "views": 8,
       "files": {
         "albedo": {
-          "file": "shrub-0-albedo.png",
-          "bytes": 331439,
-          "sha256": "c51421ef00113366df789cfccc17c8e469bf7381be9d6a44b93180871610536d"
+          "file": "shrub-0-albedo.webp",
+          "bytes": 182932,
+          "sha256": "92777aa3d860a0a9767fdfab942c9410f1ec18053437d38faebe0f49521a4aa1"
         },
         "normals": {
-          "file": "shrub-0-normals.png",
-          "bytes": 361925,
-          "sha256": "63b6b142c11b140c502cc0e7e72100feca1ec176a525beb929206b7f21c9233a"
+          "file": "shrub-0-normals.webp",
+          "bytes": 254272,
+          "sha256": "c30c866ac51e391904b51393d1ac7050d2809332a6424e5a1e7e4cf419536b03"
         }
       }
     },
@@ -128,14 +128,14 @@
       "views": 8,
       "files": {
         "albedo": {
-          "file": "shrub-1-albedo.png",
-          "bytes": 336585,
-          "sha256": "3fd63e90995e24fe5a5b19ab1c53dbc75964e3829dff86f85e0fecad7dff9d09"
+          "file": "shrub-1-albedo.webp",
+          "bytes": 188890,
+          "sha256": "982998e8cb8cc82731712f3cdd47d8048ce8900c3a45cebf6516da01501900f6"
         },
         "normals": {
-          "file": "shrub-1-normals.png",
-          "bytes": 367786,
-          "sha256": "82b409a66e515d3972648fb381f68619f23c842e8cb31bbd342df0fa534a5033"
+          "file": "shrub-1-normals.webp",
+          "bytes": 260656,
+          "sha256": "152dd9e427d124d7e0761ad7499d38b1f8082b2c69023a6dcdff4f4d93f42f3e"
         }
       }
     },
@@ -151,14 +151,14 @@
       "views": 8,
       "files": {
         "albedo": {
-          "file": "woody-0-albedo.png",
-          "bytes": 431416,
-          "sha256": "94fb1cb650e61c7501b299a750a9d97073b8aea5a766a1580ec8eff28152b47b"
+          "file": "woody-0-albedo.webp",
+          "bytes": 210432,
+          "sha256": "421108a55e10c2aaf17d3462525fd8b0e99267be949a7515dd380672ce224219"
         },
         "normals": {
-          "file": "woody-0-normals.png",
-          "bytes": 475041,
-          "sha256": "5df1a699c61a12d5bd00b779cbccaebfbd898cb3bd4b79785dbf018d376fbe52"
+          "file": "woody-0-normals.webp",
+          "bytes": 293026,
+          "sha256": "9225fc052fcc9bdd44603626c61087cea0954f178dcacba8d761865de5b4833e"
         }
       }
     },
@@ -174,14 +174,14 @@
       "views": 8,
       "files": {
         "albedo": {
-          "file": "woody-1-albedo.png",
-          "bytes": 413726,
-          "sha256": "0659db26589057382b2527a75f818e6d88e7f63fd570f663c50cb1292ca41f62"
+          "file": "woody-1-albedo.webp",
+          "bytes": 215498,
+          "sha256": "e0ff98a91120e321811827606111824538903c0548eaede07eef32cfd2bf03bb"
         },
         "normals": {
-          "file": "woody-1-normals.png",
-          "bytes": 461821,
-          "sha256": "c769667fcae36e753cef98e5ecf9d819cfc0eecef8f006f766cbfd13873335ab"
+          "file": "woody-1-normals.webp",
+          "bytes": 300024,
+          "sha256": "44ee81d7af17b8a00d09025b09fc15cde1982b1d402f2662fe5c450a1c75e38e"
         }
       }
     }

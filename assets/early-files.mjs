@@ -1,6 +1,9 @@
 // Files that the start asks for one after the other, late, each time with a wait for the line. On a first visit they
 // are fetched into the browser's cache as soon as the world block is done, beside the big files; the code that needs
 // them finds them there. The addresses must be exactly those the code uses (tools/test-early-files.mjs).
+import {packedAddress} from './packed-models.mjs';
+// Big models are asked for in their packed form, as GLTFLoader does.
+const sent=f=>packedAddress(f)||f;
 export const EARLY_FILES=[
  './assets/models/world/realism/island_tree_01_medium.glb?v=island-medium-canopy-1',
  './assets/models/world/ochre-arch-model5.bin?v=3458e896c0b8a90f4b31874f2b3f39cc327d8abf235665baf7e30101ba940b83',
@@ -20,7 +23,7 @@ export const EARLY_FILES=[
 // A returning player has them on this computer already: sw.js answers, nothing to hurry.
 export async function askEarly({files=EARLY_FILES,get=globalThis.fetch,kept=!!globalThis.navigator?.serviceWorker?.controller}={}){
  if(kept||!get)return 0;let n=0;
- await Promise.all(files.map(async f=>{try{const r=await get(f,{priority:'low'});if(r.ok){await r.arrayBuffer();n++;}}catch{}}));
+ await Promise.all(files.map(async f=>{try{const r=await get(sent(f),{priority:'low'});if(r.ok){await r.arrayBuffer();n++;}}catch{}}));
  return n;
 }
 
@@ -66,7 +69,7 @@ export function fetchAhead({files=AHEAD_FILES,views=AHEAD_VIEWS,kept=!!globalThi
  if(ahead||kept||!/^https?:/.test(base||''))return false;
  try{
   if(make)ahead=make();else{const url=URL.createObjectURL(new Blob(['('+runner+')()'],{type:'text/javascript'}));ahead=new Worker(url);URL.revokeObjectURL(url);}
-  ahead.onerror=()=>{};ahead.postMessage({first:files===AHEAD_FILES?RIDER_FILES.length:0,files:files.map(f=>new URL(f,base).href),views:new URL(views,base).href});return true;
+  ahead.onerror=()=>{};ahead.postMessage({first:files===AHEAD_FILES?RIDER_FILES.length:0,files:files.map(f=>new URL(sent(f),base).href),views:new URL(views,base).href});return true;
  }catch{ahead=null;return false;}
 }
 // Chrome joins two requests for one file, Safari fetches it twice: there the worker begins nothing new once the page asks for itself.

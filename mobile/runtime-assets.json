@@ -114,7 +114,8 @@
         "assets/textures/pastoral/*_preview.jpg",
         "assets/textures/realism/*_preview.jpg",
         "assets/textures/horse-hair/strand-atlas-preview.png",
-        "assets/models/world/realism/island_tree_01_normals.webp"
+        "assets/models/world/realism/island_tree_01_normals.webp",
+        "assets/models/world/undergrowth/*.png"
       ]
     },
     {

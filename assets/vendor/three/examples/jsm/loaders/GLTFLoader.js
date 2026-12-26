@@ -66,6 +66,7 @@ import {
 	InstancedBufferAttribute
 } from 'three';
 import { toTrianglesDrawMode } from '../utils/BufferGeometryUtils.js';
+import { packedAddress, unpackModel } from '../../../../../packed-models.mjs'; // Meadowlark
 
 class GLTFLoader extends Loader {
 
@@ -232,7 +233,7 @@ class GLTFLoader extends Loader {
 		loader.setRequestHeader( this.requestHeader );
 		loader.setWithCredentials( this.withCredentials );
 
-		loader.load( url, function ( data ) {
+		const parse = function ( data ) {
 
 			try {
 
@@ -250,7 +251,19 @@ class GLTFLoader extends Loader {
 
 			}
 
-		}, onProgress, _onError );
+		};
+
+		// Meadowlark: the big models lie packed beside the game (packed-models.mjs). A packed copy that is missing or damaged
+		// is no loss: then the model itself is fetched.
+		const packed = packedAddress( url ), plain = () => loader.load( url, parse, onProgress, _onError );
+		if ( packed ) loader.load( packed, function ( data ) {
+
+			let model;
+			try { model = unpackModel( data ); } catch ( e ) { console.warn( 'Packed model damaged:', packed ); return plain(); }
+			parse( model );
+
+		}, onProgress, plain );
+		else plain();
 
 	}
 

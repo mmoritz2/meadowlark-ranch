@@ -1,7 +1,8 @@
 # Keep Jekyll 3's default build-only exclusions when adding local exclusions.
-# The live native horse GLBs and fitting metadata still live under review/;
-# never exclude that parent directory. These five older studies are not loaded
-# by the game or the retained review viewers. Source stays in Git.
+# GitHub Pages wants a site below 1 GB, so what no page loads stays in Git and off the site: studies,
+# tools, the old horse body, first drafts. The iPhone app leaves out the same files (mobile/runtime-assets.json).
+# An entry is a beginning ("review/native-" = everything that starts so) or a pattern in which * also matches "/".
+# tools/test-pages-exclusions.mjs checks that no file the game asks for is on this list.
 exclude:
   - .sass-cache
   - .jekyll-cache
@@ -13,8 +14,43 @@ exclude:
   - vendor/cache
   - vendor/gems
   - vendor/ruby
-  - review/native-breed-targets
-  - review/native-bay-sporthorse-canter
-  - review/native-bay-sporthorse-canter-cubic
-  - review/native-bay-sporthorse-trot
-  - review/native-white-canter-continuous
+  # Studies and tools
+  - review/native-
+  - review/target-native-
+  - review/dragon-
+  - tools
+  - mobile
+  # the old horse body (WildMesh 3D, CC BY-NC) and everything measured or painted on it
+  - "assets/models/native-roster/*"
+  - "assets/models/horse-look/*"
+  - "assets/models/horse-motions/*"
+  - "assets/models/horse-motion-sources/mesh2motion/*"
+  - "assets/models/horse-imports/wildmesh-white-western/*"
+  - "assets/models/horse-imports/wildmesh-white-western/game/native-candidate/*"
+  - "assets/breed-thumbnails/artist-study.webp"
+  # NOT ALLOWED IN EVERY COUNTRY
+  - "assets/models/*_textured.glb"
+  - "assets/models/horse_*_rigged.glb"
+  # First-generation breed models and coats
+  - "assets/models/artist-breeds/*.glb"
+  - "assets/models/artist-breeds/*.png"
+  # Earlier rider drafts
+  - "assets/models/rider/canino-f.glb"
+  - "assets/models/rider/connected/*.json"
+  - "assets/models/rider/outfit-ranger-*.glb"
+  - "assets/rider-authored-head*94.*"
+  # First horse prototypes and their textures.
+  - "assets/textures/horse_natural_*.png"
+  # Full-size originals and preview pictures for artists; the game loads the finished versions beside them.
+  - "assets/textures/pastoral/source/*.png"
+  - "assets/textures/pastoral/*_preview.jpg"
+  - "assets/textures/realism/*_preview.jpg"
+  - "assets/textures/horse-hair/strand-atlas-preview.png"
+  - "assets/models/world/realism/island_tree_01_normals.webp"
+  # Ground textures replaced by scanned ones.
+  - "assets/textures/scanned/leafy_grass_*.webp"
+  - "assets/textures/pastoral/meadow_*.jpg"
+  - "assets/textures/pastoral/bridleway_*.jpg"
+  - "assets/textures/horse_fur.jpg"
+  # The plants' views as PNG; the game loads the WebP beside them
+  - "assets/models/world/undergrowth/*.png"

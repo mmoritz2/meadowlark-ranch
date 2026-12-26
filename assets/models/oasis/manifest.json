@@ -7,11 +7,11 @@
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
   "attributionRequired": true,
   "file": "next_spring_palm.glb",
-  "sha256": "4bcaa3d80c4fdde168e8af439e1324ef3e7a50862652c5704e27b4ee4e658cd3",
-  "bytes": 5097836,
+  "sha256": "6e21ba15b1f6d5766722601178f9c6b5bdc1e64605a6c38287a098793d936020",
+  "bytes": 2063960,
   "triangles": 27152,
   "textureResolution": 1024,
-  "sourceFileModified": false,
+  "sourceFileModified": "The three pictures were saved again as WebP (quality 95). Shapes unchanged.",
   "runtimeAdaptation": "Unit-height normalization, varied scale and yaw, instancing, albedo tint, roughness and opaque alpha-coverage material settings. Seven local instances, three shared materials and geometry parts.",
   "credit": "credits.html, linked from in-game Settings; original author/source/license also remain embedded in the GLB."
 }
