@@ -1071,7 +1071,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     const p=H.player.pos,tier=G.gfx.get(),enabled=!renderer.xr.isPresenting;
     const range=tier==='high'?58:tier==='low'?26:40,budget=tier==='high'?12:tier==='low'?4:6;
     const distance=t=>(t.x-p.x)**2+(t.z-p.z)**2;
-    const triangleBudget=tier==='high'?1800000:750000;
+    const light=G.small?G.small.trees:1,triangleBudget=G.small?750000*light:tier==='high'?1800000:750000;   // a phone draws fewer whole trees and more of their pictures
     const authoredTriangles=(state.villageEvergreens?.triangles||0)+(state.willows?.triangles||0)+(state.thunderOak?.triangles||0);
     const middleRange=tier==='high'?105:tier==='low'?70:85,middleLimit=tier==='high'?14:tier==='low'?6:10;
     if(G.camera?.getWorldDirection)G.camera.getWorldDirection(crownView);
@@ -1136,7 +1136,10 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
     await breath();installYoungOuterWoodland(G,youngOuterSources);await breath();
     try{installOuterCanopyShade(G);}catch(e){state.errors.push(e.message);console.warn('Outer woodland shelter unavailable:',e);}
     installOuterSunShadows(G);
-    loaded.clear();   // the world has its own copies of what it uses; the models as they came were another 75 MB
+    // The world has its own copies of what it uses; the models as they came were another 75 MB. Safari's engine keeps the finished
+    // work of this function for good, and with it every model: so they are emptied, not only forgotten.
+    const nothing=new THREE.BufferGeometry();for(const root of loaded.values())root.traverse(o=>{if(o.isMesh)o.geometry=nothing;});
+    loaded.clear();
     return state.assets;
   })();
   // Keep the narrow scan/detail dependency contract: scans never await details.

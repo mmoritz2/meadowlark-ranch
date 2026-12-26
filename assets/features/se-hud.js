@@ -248,13 +248,16 @@ body.se-hud #seMenuBtn .se-pip{position:static!important;display:flex;align-item
 #seQuickToggle::after,#seGoalToggle::after{content:'⌄';font:700 17px/1 system-ui;margin-left:auto}
 #seQuickToggle[aria-expanded="true"]::after,#seGoalToggle[aria-expanded="true"]::after{content:'⌃'}
 #seQuickToggle:hover,#seQuickToggle[aria-expanded="true"]{background:rgba(233,240,221,.14)}
-#seQuickPanel{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(134px + env(safe-area-inset-top));display:flex;gap:6px;padding:7px;width:292px;
+#seQuickPanel{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(134px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:6px;padding:7px;width:292px;
  border:1px solid rgba(233,240,221,.25);border-radius:12px;background:rgba(27,49,38,.95);box-shadow:0 5px 16px rgba(0,0,0,.15)}
 #seQuickPanel[hidden]{display:none!important}
 body.se-hud #seQuickPanel>.se-hexbtn{position:relative!important;inset:auto!important;flex:1;width:auto!important;height:44px!important;min-height:44px!important;
  border:1px solid rgba(233,240,221,.2)!important;border-radius:8px!important;background-color:rgba(233,240,221,.08)!important;
  background-size:26px 24px!important;background-position:4px center!important;filter:none!important;box-shadow:none!important}
 body.se-hud #seQuickPanel>.se-hexbtn::after{display:block!important;position:absolute;left:32px;right:3px;top:0;height:42px;color:#fff;font:800 11px/42px Nunito,system-ui,sans-serif!important;letter-spacing:0;text-transform:none}
+body.se-hud #seFirst{order:9;flex:1 0 100%;min-height:44px;border:1px solid rgba(233,240,221,.2);border-radius:8px;background:rgba(233,240,221,.08);color:#fff;font:800 12px/1 Nunito,system-ui,sans-serif;box-shadow:none;cursor:pointer}
+body.fpv #seFirst{background:rgba(245,241,221,.94);color:#294333}
+body.on-foot #seFirst{display:none}
 body.se-hud #stableBtn.se-hexbtn::after{content:'Horses'!important}
 body.se-hud #questBtn.se-hexbtn::after{content:'Journey'!important}
 body.se-hud #eventsBtn.se-hexbtn::after{content:'Events'!important}
@@ -262,7 +265,8 @@ body.se-hud .se-hexbtn .mk-dk-lbl{display:none!important}
 body.se-hud .se-hexbtn .pip,body.se-hud .se-hexbtn .badge{top:-5px!important;right:-4px!important;min-width:16px;height:16px;padding:0 4px;font-size:10px!important;line-height:13px!important;box-shadow:none!important}
 #seGoal{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(134px + env(safe-area-inset-top));width:min(286px,calc(100vw - 28px));pointer-events:none!important}
 #seGoal[hidden]{display:none!important}
-body.se-shortcuts-open #seGoal{top:calc(200px + env(safe-area-inset-top))}
+body.se-shortcuts-open #seGoal{top:calc(250px + env(safe-area-inset-top))}
+@media(min-width:740px) and (max-height:500px){#seQuickPanel{width:474px}body.se-hud #seQuickPanel>.se-hexbtn{flex:1 0 86px}body.se-hud #seFirst{flex:1 1 140px}body.se-shortcuts-open #seGoal{top:calc(200px + env(safe-area-inset-top))}}
 #seGoalToggle{display:flex;align-items:center;gap:10px;width:196px;min-height:44px;padding:0 13px;border:1px solid rgba(233,240,221,.22);border-radius:11px;
  background:rgba(27,49,38,.78);color:#e9eedf;font:700 12px/1 Nunito,system-ui,sans-serif;box-shadow:none;cursor:pointer;pointer-events:auto}
 #seGoalToggle[aria-expanded="true"]{width:100%;border-radius:11px 11px 0 0;border-bottom-color:rgba(233,240,221,.12);color:#fff}
@@ -430,6 +434,9 @@ body.se-riding-flight #seRidePace,body.se-riding-foot #seRidePace{display:none}
   if(restoreFocus)quickToggle.focus({preventScroll:true});
  }
  quickToggle.onclick=()=>setQuick(!quickOpen);
+ /* Seeing through the rider's own eyes was a key only (T); a phone has no keys. */
+ const firstPerson=document.createElement('button');firstPerson.id='seFirst';firstPerson.type='button';firstPerson.textContent='Look through my eyes';firstPerson.title='First person (T)';quickPanel.appendChild(firstPerson);
+ firstPerson.onclick=()=>{const c=G.course;if(c?.setFP)c.setFP(!document.body.classList.contains('fpv'));};
  quickPanel.addEventListener('click',e=>{if(e.target.closest('button'))setQuick(false);},true);
  for(const el of[quickToggle,quickPanel])el.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&quickOpen){e.preventDefault();e.stopPropagation();setQuick(false,true);}

@@ -27,6 +27,9 @@ body:is(.se-screen-open,.freecam,.posing,.summoning,.dialogue-open,.wr-film) :is
 @media(max-height:500px){.wrPage{display:flex;flex-direction:column}.wrPage .wrDo{order:-1}.wrPage p{margin:4px 0}#wrSign{padding:6px 14px 6px 8px;font-size:14px;gap:9px;top:calc(8px + env(safe-area-inset-top))}#wrArrow{width:32px;height:32px}#wrSign small{font-size:12px}
 #wrCard{top:calc(62px + env(safe-area-inset-top));width:min(400px,calc(100vw - 40px));padding:11px 16px 12px;font-size:14.5px;line-height:1.34}body:not(.wr-ride) #wrCard{top:calc(8px + env(safe-area-inset-top))}#wrCard h3{font-size:18px;margin-bottom:3px}#wrCard .wrRow{margin-top:9px}#wrCard .wrGift{padding:7px 10px;margin-top:5px}#wrCard p{margin-bottom:3px}#wrCard button{min-height:44px;font-size:15px}#wrFilm b{font-size:18px;bottom:calc(8.5vh + 10px)}}
 @media(max-width:600px) and (min-height:501px){#wrSign{top:calc(128px + env(safe-area-inset-top))}#wrCard{top:calc(196px + env(safe-area-inset-top))}}
+/* On a small phone the first card is only a title and two buttons, so the stick and the menu stay free. */
+@media(max-height:400px) and (max-width:760px){body:not(.wr-ride) #wrCard{left:auto!important;right:calc(12px + env(safe-area-inset-right));transform:none!important;width:300px}body:not(.wr-ride) #wrCard.wrFirst p+p{display:none}}
+@media(max-width:600px) and (min-height:501px) and (max-height:640px){#wrCard{padding:11px 16px 12px;font-size:14.5px;line-height:1.34}#wrCard.wrFirst p+p{display:none}#wrCard h3{font-size:18px;margin-bottom:3px}}
 `;d.head.appendChild(css);
  const add=(tag,id,html='')=>{const e=d.createElement(tag);e.id=id;e.innerHTML=html;d.body.appendChild(e);return e;};
  const sign=add('div','wrSign','<span id="wrArrow"><i></i></span><span><span id="wrName"></span><small id="wrHow"></small><span id="wrDots"></span></span><button id="wrStop" type="button">\u2715</button>'),hang=add('button','wrHang','<span>Hang the wreath</span><kbd>E</kbd>'),card=add('div','wrCard'),veil=add('div','wrVeil'),film=add('div','wrFilm','<b></b><button id="wrSkip" type="button">Skip</button>');
@@ -44,7 +47,7 @@ body:is(.se-screen-open,.freecam,.posing,.summoning,.dialogue-open,.wr-film) :is
    const key=o.lit.map(v=>v?1:0).join('');if(key!==shownDots){shownDots=key;dots.innerHTML=o.lit.map(v=>'<i'+(v?' class="lit"':'')+'></i>').join('');}},
   reach(on){hang.classList.toggle('on',!!on);d.body.classList.toggle('wr-reach',!!on);},
   card(o){clearTimeout(cardTimer);if(!o){card.classList.remove('on');return;}
-   card.innerHTML='<h3>'+esc(o.title)+'</h3>'+(o.lines||[]).map(l=>'<p>'+esc(l)+'</p>').join('')+(o.gift?'<div class="wrGift">'+esc(o.gift)+'</div>':'')+(o.buttons?.length?'<div class="wrRow">'+o.buttons.map((b,i)=>'<button type="button" data-i="'+i+'"'+(b.main?' class="main"':'')+'>'+esc(b.label)+'</button>').join('')+'</div>':'');
+   card.classList.toggle('wrFirst',!!o.first);card.innerHTML='<h3>'+esc(o.title)+'</h3>'+(o.lines||[]).map(l=>'<p>'+esc(l)+'</p>').join('')+(o.gift?'<div class="wrGift">'+esc(o.gift)+'</div>':'')+(o.buttons?.length?'<div class="wrRow">'+o.buttons.map((b,i)=>'<button type="button" data-i="'+i+'"'+(b.main?' class="main"':'')+'>'+esc(b.label)+'</button>').join('')+'</div>':'');
    card.classList.add('on');for(const b of card.querySelectorAll('button'))b.onclick=e=>{e.stopPropagation();const pick=o.buttons[+b.dataset.i];api.card(null);b.blur();pick.go?.();};
    if(o.seconds)cardTimer=setTimeout(()=>api.card(null),o.seconds*1000);},
   get cardOpen(){return card.classList.contains('on');},

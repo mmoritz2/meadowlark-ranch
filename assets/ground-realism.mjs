@@ -308,7 +308,7 @@ async function pixels(url,width,height,toWidth=width,toHeight=height){
  const out=[read(width,height)];if(toWidth!==width)out.push(read(toWidth,toHeight));bitmap.close();return out;
 }
 
-export function installGroundRealism({THREE,renderer,material,routes,courts=[],heights,segments,heightAt,waters}){
+export function installGroundRealism({THREE,renderer,material,routes,courts=[],heights,segments,heightAt,waters,layer=1024}){
  // Texture ids come from Math.random; the seeded world must not notice them.
  const ambient=Math.random;let uuid=0;Math.random=()=>(uuid=(uuid+.6180339887)%1);
  try{
@@ -319,13 +319,14 @@ export function installGroundRealism({THREE,renderer,material,routes,courts=[],h
    t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;
    t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;t.userData.size=size;return t;
   };
-  const layers=array(1024,true,[150,130,105,128,192,172,142,128,128,118,105,128,102,97,60,128]),relief=array(512,false,[128,128,128,255,128,128,128,255,128,128,128,255,128,128,128,255]),ready={value:0};
+  const layers=array(layer,true,[150,130,105,128,192,172,142,128,128,118,105,128,102,97,60,128]),relief=array(512,false,[128,128,128,255,128,128,128,255,128,128,128,255,128,128,128,255]),ready={value:0};
   const uniforms={groundField:{value:field.texture},groundWorld:{value:bakeGroundWorld({THREE,renderer})},groundLayers:{value:layers},groundRelief:{value:relief},groundReady:ready,groundSnowPad:{value:new THREE.Vector3(1e5,1e5,0)}};
   const state={profile:GROUND_REALISM,field,uniforms,installed:null,errors:[],ready:null,
    setSnowPad(x,z,r){uniforms.groundSnowPad.value.set(x,z,r);},
    // Where hooves and boots pass every day: round buildings, gates, troughs.
    treadAround(solids,busy=[]){field.setTread([...solids.filter(c=>c.r>1.6&&!c.landform&&!c.plant&&!c.decor).map(c=>({x:c.x,z:c.z,r:c.r+.2,spread:1.7,strength:.62})),...busy]);}};
-  state.ready=Promise.all([pixels('./assets/textures/ground/ground_albedo.webp',1024,4096),pixels('./assets/textures/ground/ground_relief.webp',512,2048,1024,4096)]).then(([[tone],[slope,high]])=>{
+  state.ready=Promise.all([pixels('./assets/textures/ground/ground_albedo.webp',1024,4096,layer,layer*4),pixels('./assets/textures/ground/ground_relief.webp',512,2048,1024,4096)]).then(([tones,[slope,full]])=>{
+   const tone=tones.pop(),high=layer===512?slope:full;   // a phone with little memory takes the smaller layers
    // Each scan's height travels with its colour: one read tells both.
    for(let k=3;k<tone.length;k+=4)tone[k]=high[k-1];
    for(const [texture,data] of [[layers,tone],[relief,slope]]){const size=texture.userData.size;texture.dispose();texture.image={data,width:size,height:size,depth:4};texture.needsUpdate=true;}

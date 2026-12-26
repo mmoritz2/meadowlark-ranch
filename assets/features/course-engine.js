@@ -127,13 +127,14 @@ export function install(G){
   +'#stamWrap.sprint{border-color:#ffd166}'
   +'#fpHint{display:none;pointer-events:none;position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:9;background:var(--dark);color:#fff8ea;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600}'
   +'body.fpv #fpHint{display:block;animation:fpHintOut .8s 7s forwards}@keyframes fpHintOut{to{opacity:0;visibility:hidden}}body.fpv #dock{opacity:.35}'
+  +'body.touch.fpv #fpHint{pointer-events:auto;cursor:pointer;animation:none;top:calc(12px + env(safe-area-inset-top));bottom:auto;min-height:44px;display:flex;align-items:center;padding:0 18px;font-size:14px}body.touch.fpv.se-screen-open #fpHint{display:none}'
   +'#gradeFlash{position:fixed;top:36%;left:50%;transform:translate(-50%,-50%);z-index:8;font-family:var(--display);font-size:38px;font-weight:700;color:#fff8ea;text-shadow:0 4px 18px rgba(40,25,5,.55);opacity:0;pointer-events:none;transition:opacity .25s}'
   +'#gradeFlash.on{opacity:1}'
   +'.evcard{width:100%;font-size:11px;color:#6b5a45;line-height:1.5}.evcard b{color:#3d2f22}'
   +'.evdiff{display:flex;gap:4px;flex:none;flex-wrap:wrap;justify-content:flex-end}.evdiff button{font-size:11px;padding:4px 8px}'
   +'#tSpr{opacity:.6}';
  document.head.appendChild(style);
- const fpHint=document.createElement('div'); fpHint.id='fpHint'; fpHint.textContent='👁️ First person · drag to look around · T back to the saddle camera'; document.body.appendChild(fpHint);
+ const fpHint=document.createElement('div'); fpHint.id='fpHint'; fpHint.textContent='👁️ First person · drag to look around · T back to the saddle camera'; document.body.appendChild(fpHint); fpHint.addEventListener('click',()=>{if(FP.on&&document.body.classList.contains('touch'))setFP(false);});
  const gradeFlash=document.createElement('div'); gradeFlash.id='gradeFlash'; document.body.appendChild(gradeFlash);
  let flashT=0;
  function flash(txt){gradeFlash.textContent=txt;gradeFlash.classList.add('on');flashT=0.9;}

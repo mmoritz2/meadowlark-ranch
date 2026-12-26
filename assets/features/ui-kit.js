@@ -220,7 +220,7 @@ export function install(G){
   const out=[];
   try{
    for(const id of (G.ui.panels||[]))if(id){const p=document.getElementById(id);if(p)out.push(p);}
-   document.querySelectorAll('.fpanel,[id$="Panel"]').forEach(p=>{if(out.indexOf(p)<0)out.push(p);});
+   document.querySelectorAll('.fpanel,[id$="Panel"]').forEach(p=>{if(p.id!=='seQuickPanel'&&out.indexOf(p)<0)out.push(p);});   // the shortcuts are a row of buttons, not a panel with a cross
   }catch(e){}
   return out;
  }

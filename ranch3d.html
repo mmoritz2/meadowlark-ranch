@@ -880,7 +880,8 @@ import {askEarly,fetchAhead,pageAsks} from './assets/early-files.mjs?v=soft-tree
 import {createPicturesAhead} from './assets/pictures-ahead.mjs?v=phone-sleep-1';
 import {createPictureKeeper} from './assets/picture-press.mjs?v=phone-sleep-1';
 import {paintPictures} from './assets/picture-painter.mjs?v=quick-colours-1';
-import {smallMemory} from './assets/small-memory.mjs?v=phone-memory-1';
+import {smallMemory,clearUp} from './assets/small-memory.mjs?v=phone-memory-1';
+import {touchWords,watchWords} from './assets/touch-words.mjs?v=hair-cuts-1';
 import {createArrayRest} from './assets/array-rest.mjs?v=phone-peak-1';
 import {createSlimBuffers} from './assets/slim-buffers.mjs?v=phone-peak-1';
 import {createShapeFolds} from './assets/folded-shapes.mjs?v=phone-peak-1';
@@ -959,7 +960,7 @@ let save=null;
    the multiplier registry, the save-shape ensures and the shared tables. Nothing here reads
    a const declared further down. */
 const HOOKS={};
-const G={
+const G={small:null,   // on a phone or tablet: how light the ranch is (assets/small-memory.mjs)
  on(name,fn){(HOOKS[name]=HOOKS[name]||[]).push(fn);return fn;},
  off(name,fn){const a=HOOKS[name];if(!a)return;const i=a.indexOf(fn);if(i>=0)a.splice(i,1);},
  run(name,...args){const a=HOOKS[name];if(!a||!a.length)return undefined;let out;for(const f of a){try{const r=f(...args);if(r&&out===undefined)out=r;}catch(e){console.error('hook '+name,e);}}return out;},
@@ -1584,7 +1585,7 @@ function showNextToast(){
  setTimeout(()=>{t.classList.add('out');setTimeout(()=>{t.remove();activeToast=null;showNextToast();},400);},Math.min(4800,1800+msg.length*20));
 }
 function toast(msg,next=false){   // next: in front of those that wait
- msg=String(msg);
+ msg=touchWords(String(msg));
  {const NE=window.__noEmoji; if(NE&&NE.on&&/\S/.test(msg)&&!NE.clean(msg).trim())return;}   // a notice that was only emoji would be an empty pill with emoji off
  // Rewards are credited by their callers immediately; only their notices wait.
  if(msg!==activeToast&&!toastQueue.includes(msg)){if(next===true)toastQueue.unshift(msg);else toastQueue.push(msg);showNextToast();}
@@ -1835,12 +1836,13 @@ followCamera.register=root=>{registerCamera(root);solidWorld.register(root,{prim
 const renderer=new THREE.WebGLRenderer({antialias:/OculusBrowser|Quest|Pico/i.test(navigator.userAgent),preserveDrawingBuffer:true});
 // An iPhone closes an app that takes too much memory: there the numbers of the shapes lie on the graphics card only. Should it
 // ever be taken away, they are gone, and the ranch opens anew where the player was.
-const SMALL=smallMemory();THREE.ImageBitmapLoader.late=renderer.shadowMap.slight=!!SMALL;const arrayRest=SMALL?createArrayRest({renderer}):null,slimBuffers=SMALL?createSlimBuffers({renderer}):null,shapeFolds=SMALL?createShapeFolds({scene:()=>scene,onCard:arrayRest.onCard}):null,pictureSleep=SMALL&&!/[?&]whole\b/.test(location.search)?createPictureSleep({renderer,scene:()=>scene,busy:image=>pictureKeeper.busy(image)}):null;let shapesFolded=0;
+const SMALL=smallMemory();G.small=SMALL;THREE.ImageBitmapLoader.late=renderer.shadowMap.slight=!!SMALL;const arrayRest=SMALL?createArrayRest({renderer}):null,slimBuffers=SMALL?createSlimBuffers({renderer}):null,shapeFolds=SMALL?createShapeFolds({scene:()=>scene,onCard:arrayRest.onCard}):null,pictureSleep=SMALL&&!/[?&]whole\b/.test(location.search)?createPictureSleep({renderer,scene:()=>scene,busy:image=>pictureKeeper.busy(image)}):null;let shapesFolded=0;
+if(SMALL)renderer.domElement.addEventListener('webglcontextlost',()=>{if(document.visibilityState!=='hidden')SMALL.life.tooMuch();});   // too much for this phone: the next start is lighter
 if(arrayRest)renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());
 paintPictures(renderer);
 renderer.debug.checkShaderErrors=location.search.includes('qa');   // asking for the logs makes the first sight of every material wait for its shader
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(renderPixelRatio(innerWidth,innerHeight,devicePixelRatio));
+renderer.setPixelRatio(renderPixelRatio(innerWidth,innerHeight,devicePixelRatio,'high',SMALL?.phone?SMALL.ratio:0));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -2858,7 +2860,7 @@ const sunOff=sunDir.clone().multiplyScalar(95);
 sun.position.copy(sunOff);
 scene.add(sun);scene.add(sun.target);
 G.lampLight=createLampLight({THREE,scene,camera});   // every other light: ask it for a lamp, never add a light to the scene
-const worldShadows=createWorldShadows({THREE,renderer,light:sun,heightAt:groundH});
+const worldShadows=createWorldShadows({THREE,renderer,light:sun,heightAt:groundH,most:SMALL?.cell});
 G.worldShadows=worldShadows;
 
 const composer=new EffectComposer(renderer);
@@ -2977,7 +2979,7 @@ function applyQuality(q){
  quality=q;
  sky.material.uniforms.cloudSteps.value=q==='high'?12:q==='medium'?8:5;
  worldFinish.setQuality(q);setHorseCoatDetail(q);
- const pr=renderPixelRatio(innerWidth,innerHeight,devicePixelRatio,q);
+ const pr=renderPixelRatio(innerWidth,innerHeight,devicePixelRatio,q,SMALL?.phone?SMALL.ratio:0);
  renderer.setPixelRatio(pr);
  composer.setPixelRatio(pr);
  renderer.setSize(innerWidth,innerHeight);
@@ -3189,7 +3191,7 @@ const dustTex=puffTex('214,196,158'),snowPuffTex=puffTex('236,241,250');   // du
 const groundMaskRoutes=sampleGroundBasePaths(PATHS);
 const terrainSurface=createTerrainSurface({THREE,renderer,grass:groundTex,bump:bumpTexture,managedAt:managedGrass});
 terrainSurface.setPaths(groundMaskRoutes,PATH_W);
-const groundRealism=installGroundRealism({THREE,renderer,material:terrainSurface.material,routes:groundMaskRoutes.map(pts=>({pts,width:PATH_W})),courts:arrivalGroundRoutes(),
+const groundRealism=installGroundRealism({THREE,renderer,layer:SMALL?.ground,material:terrainSurface.material,routes:groundMaskRoutes.map(pts=>({pts,width:PATH_W})),courts:arrivalGroundRoutes(),
  heights:TERRAIN_HEIGHTS,segments:TERRAIN_SEGMENTS,heightAt:terrainH,waters:[
   {bounds:{minX:-500,maxX:500,minZ:64,maxZ:176},levelAt:(x,z)=>Math.abs(z-riverZ(x))<8.5?riverLevel(x):null},
   {bounds:{minX:88,maxX:148,minZ:-330,maxZ:STREAM_JOIN},levelAt:(x,z)=>Math.abs(x-streamX(z))<4.5?streamLevel(z):null},
@@ -10507,7 +10509,7 @@ function uiRender(id){
  const def=PANEL_DEFS[id], p=$(id); if(!def||!p)return;
  let html='';
  try{html=def.render?def.render(p,freshSave()):'';}catch(e){console.error('panel '+id,e);html='<span>Something went wrong drawing this panel.</span>';}
- if(typeof html==='string'&&html!=='')p.innerHTML=html;
+ if(typeof html==='string'&&html!=='')p.innerHTML=touchWords(html);
  bindFx(p);
 }
 function uiOpen(id){const p=$(id);if(!p)return;hidePanels();if(PANEL_DEFS[id])uiRender(id);p.style.display='flex';}
@@ -14156,7 +14158,7 @@ function keepOutOfFences(){
 }
 let trustWasShown=true;
 // On a phone there is no key to press: the prompt drops its "(E)".
-function noKey(text){return document.body.classList.contains('touch')?String(text).replace(/ \([A-Z]\)$/,''):text;}
+function noKey(text){return touchWords(String(text));}
 function tickWorld(stepSeconds){
  // The animation loop supplies a timestamp; explicit test steps use a separate flag.
  // Preserve elapsed travel even on slow frames; long stalls remain bounded.
@@ -15321,7 +15323,7 @@ function tickWorld(stepSeconds){
  }
  const loadingReady=hollowpeakStartupReady&&(!ld||G.world.daylightSky!==undefined&&worldRenderBatches.state.cycle>=8&&worldRenderBatches.state.building===0||performance.now()>loadingBatchDeadline)&&(!USE_GEN_HORSE||(RIG.ready&&!RIG.loadingBreed&&RIG.attachedTo===player.mesh));
  if(ld&&loadingReady)requestLoadingCurtainRelease();
- if(shapeFolds&&ld&&loadingReady&&shapesFolded<1+Math.min(1,quietStart.state.seen)){shapeFolds.now(shapesFolded++>0);pictureSleep?.now();} // before the first real frame fills the graphics card, and after it
+ if(shapeFolds&&ld&&loadingReady&&shapesFolded<1+Math.min(1,quietStart.state.seen)){shapeFolds.now(shapesFolded++>0);pictureSleep?.now();if(shapesFolded===1){clearUp();setTimeout(clearUp,9000);}} // before the first real frame fills the graphics card, and after it
  const curtainWarmDraw=!!ld&&loadingCurtainReleaseRequested&&loadingReady;
  // The opaque Character screen owns its own renderer; the ranch still ticks.
  const characterCovered=!ld&&!renderer.xr.isPresenting&&document.body.classList.contains('se-char-open')||stallCovers();   // a new player opens it in front of the loading picture: there the start has to go on
@@ -15356,6 +15358,7 @@ function tickWorld(stepSeconds){
  if(ld&&curtainWarmDraw&&worldDrawn&&quietStart.drawnEnough(drawsBlind)){
   // First-use shaders, uploads and selected-quality passes run before uncovering.
   ld.remove();loadingCurtainReleaseRequested=false;
+  if(SMALL){SMALL.life.riding();if(SMALL.life.fell)setTimeout(()=>toast('Your phone closed the ranch last time, so the world is a little lighter now. You can change it in Settings, Graphics.'),4000);}
  }
 }
 // Leaves between the riding camera and her horse let go (assets/see-through.mjs). Where the
@@ -15506,6 +15509,7 @@ function installFeatures(){
  if(location.search.includes('qa'))window.__features=G;   // headless verification without touching the MERGE_STATS injection
 }
 installFeatures();
+for(const id of ['dlg','questTrack','seWay','sgFocus','fpHint','bigmapWrap'])watchWords($(id));   // on a phone nothing may ask for a key
 for(const material of waterfallArt.mistMaterials)G.atmos?.registerMist(material);
 installVillageForecourts(G,villageGroundZones,{shrubs:naturalFlowerShrubs});
 installRanchWorldDetails(G,{shrubs:FOLIAGE.bush});
@@ -15545,7 +15549,7 @@ G.world.hollowpeakRuntimeReady=finishHollowpeakRuntime({G,FALLS,runtime:hollowpe
 // still light the ranch. Whatever waits for daylightSkyReady still comes after the whole ranch, as before.
 const skyPicture=Promise.resolve().then(async()=>{
  const {enablePastoralDaylightDisplay}=await import('./assets/enable-daylight-sky.mjs?v=photographic-daylight-1');
- return enablePastoralDaylightDisplay({THREE,material:sky.material,url:new URL('./assets/textures/sky/kloofendal48d_2k.hdr',location.href).href,initialStrength:1});
+ return enablePastoralDaylightDisplay({THREE,material:sky.material,url:new URL('./assets/textures/sky/kloofendal48d_2k.hdr',location.href).href,initialStrength:1,shrink:SMALL?.sky});
 }).then(display=>{G.world.daylightSky=display;arrayRest?.picture(sky.material.uniforms.daylightPhoto?.value);return display;}).catch(error=>{console.warn('Daylight sky image could not load',error);G.world.daylightSky=null;return null;});
 G.world.daylightSkyReady=G.world.hollowpeakRuntimeReady.then(async runtime=>{
  if(!runtime)return null;
@@ -15558,7 +15562,8 @@ const MERGE_STATS=mergeStatics();
 // Render-only batches and cached shadows for everything that stands still.
 const worldRenderBatches=G.renderBatches=createWorldRenderBatches({THREE,scene,camera,renderer,quality:()=>quality,changingMaterials:()=>glowPanes});
 sun.shadow.stillCasters=worldRenderBatches.state.shadow;
-G.arrayRest=arrayRest;G.slimBuffers=slimBuffers;G.shapeFolds=shapeFolds;G.pictureSleep=pictureSleep;const pictureKeeper=G.pictureKeeper=createPictureKeeper({renderer,halve:SMALL?.halve||0}),picturesAhead=G.picturesAhead=createPicturesAhead({renderer,halve:SMALL?.halve||0}),programWarmup=G.programWarmup=createProgramWarmup({renderer,scene,elsewhere:picturesAhead.takes,bring:picturesAhead.soon}),quietStart=G.quietStart=createQuietStart({renderer});
+G.arrayRest=arrayRest;G.slimBuffers=slimBuffers;G.shapeFolds=shapeFolds;G.pictureSleep=pictureSleep;const pictureKeeper=G.pictureKeeper=createPictureKeeper({renderer,halve:SMALL?.halve||0,scenery:SMALL?.scenery||0}),picturesAhead=G.picturesAhead=createPicturesAhead({renderer,halve:SMALL?.halve||0,scenery:SMALL?.scenery||0}),programWarmup=G.programWarmup=createProgramWarmup({renderer,scene,elsewhere:picturesAhead.takes,bring:picturesAhead.soon}),quietStart=G.quietStart=createQuietStart({renderer});
+if(SMALL)G.photoscans.ready.finally(()=>clearUp());   // the trees and rocks as they came
 endless.ready=G.photoscans.ready.then(()=>endless.install()).then(()=>{G.on('tick',endless.tick);}).catch(error=>{console.error('Larkgate Valley stays closed',error);G.errors.push({id:'endless',error:String(error)});});
 renderer.domElement.addEventListener('webglcontextrestored',()=>worldRenderBatches.restore());
 G.world.fixedPaintedBoards=ranchPaintedTimber.instanceFixedBoards({parent:scene,meshes:FIXED_PAINTED_BOARDS});
@@ -15567,7 +15572,7 @@ addEventListener('resize',()=>{
  if(renderer.xr.isPresenting)return;   // the headset owns the framebuffer while presenting
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
- const pr=renderPixelRatio(innerWidth,innerHeight,devicePixelRatio,quality);
+ const pr=renderPixelRatio(innerWidth,innerHeight,devicePixelRatio,quality,SMALL?.phone?SMALL.ratio:0);
  renderer.setPixelRatio(pr);composer.setPixelRatio(pr);
  renderer.setSize(innerWidth,innerHeight);
  composer.setSize(innerWidth,innerHeight);

@@ -17,7 +17,7 @@ const PRESETS={
   medium:{cell:1536,radius:76,wideEvery:3,hold:7,nearHold:2.2},
   high:{cell:2048,radius:100,wideEvery:3,hold:9,nearHold:2.6},
 };
-export function createWorldShadows({THREE,renderer,light,heightAt}) {
+export function createWorldShadows({THREE,renderer,light,heightAt,most=Infinity}) {   // most: a phone holds smaller maps
   installWorldShadowFilter(THREE,renderer,CASCADE_RATIO);
   const state={tier:'high',mapSize:0,cell:0,span:0,nearSpan:0,normalBias:0,ground:0,wideDraws:0,nearDraws:0,wideStills:0,nearStills:0};
   let preset=PRESETS.high,sinceWide=0;
@@ -37,7 +37,7 @@ export function createWorldShadows({THREE,renderer,light,heightAt}) {
 
   function setQuality(tier){
     state.tier=tier;preset=PRESETS[tier]||PRESETS.high;
-    const cell=Math.min(preset.cell,Math.floor(renderer.capabilities.maxTextureSize/2));
+    const cell=Math.min(preset.cell,most||Infinity,Math.floor(renderer.capabilities.maxTextureSize/2));
     if(state.cell!==cell){
       shadow.mapSize.set(cell*2,cell);
       if(shadow.map){shadow.map.dispose();shadow.map=null;}

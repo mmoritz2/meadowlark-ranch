@@ -41,6 +41,9 @@ body #seMenu.se-main{padding-left:max(10px,var(--cut-l));padding-right:max(10px,
  #load .intro-eyebrow{font-size:10px}#load .intro-bottom{font-size:9px}#load .intro-location{font-size:11px}
 }
 
+/* Watching a friend or the arena: the buttons are for a thumb. */
+body.touch #specHud button,body.touch #tourHud button{min-height:44px;min-width:44px;padding:0 16px;font-size:14px}
+
 /* Riding Events on a phone: the card fills the space that is really there, arrows sit at its sides.
    (The route strip was meant to be hidden at this height; its own rule was the stronger one.) */
 @media(min-width:761px) and (max-height:480px){

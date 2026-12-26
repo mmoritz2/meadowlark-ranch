@@ -64,7 +64,7 @@ export async function dressValley({G,feast,open}){
   if(next==='some')return back(b.some(q.name,R.litCount(rec,q),q.posts.length),words.rideOn,setOut);
   if(next==='next')return back(b.next(q.name),words.rideOn,setOut);
   if(next==='none')return ui.card({title:words.title,lines:[b.none],seconds:24,buttons:[{label:words.rideOut,main:true,go:setOut},{label:words.later}]});
-  ui.card({title:words.hint.title,lines:words.hint.lines,seconds:24,buttons:[{label:words.hint.go,main:true,go:open},{label:words.hint.later}]});};
+  ui.card({first:true,title:words.hint.title,lines:words.hint.lines,seconds:24,buttons:[{label:words.hint.go,main:true,go:open},{label:words.hint.later}]});};
  feast.undress=()=>{for(const f of undo)f();for(let i=W.colliders.length-1;i>=0;i--)if(W.colliders[i].feast)W.colliders.splice(i,1);for(let i=W.things.length-1;i>=0;i--)if(W.things[i].id==='wreathSledge')W.things.splice(i,1);const mk=W.mapMarkers;if(mk)for(let i=mk.length-1;i>=0;i--)if(mk[i].kind==='feast')mk.splice(i,1);};
  feast.sledge=sledge;feast.firs=firs;
 }

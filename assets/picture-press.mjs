@@ -275,7 +275,7 @@ export function pressSize(texture,most=4096,painted=false){
  * small piece in each frame of a ride. Afterwards the unpacked pixels a model's picture still keeps in the page's memory
  * (16 MB for 2048 x 2048) make room for the file they came from; whoever needs the picture again gets it from there.
  */
-export function createPictureKeeper({renderer,kinds,halve=0,times=PRESSING,make=()=>createPicturePress(renderer.getContext(),kinds)}){
+export function createPictureKeeper({renderer,kinds,halve=0,scenery=0,times=PRESSING,make=()=>createPicturePress(renderer.getContext(),kinds)}){
  let press=make(),lost=false,rush=false; // rush: everything has just come back unpacked
  const queue=[],state={kind:press?.state.kind||'none',hold:typeof location!=='undefined'&&/[?&]whole\b/.test(location.search),left:0,packed:0,late:0,unused:0,freed:0,savedMB:0};let job=null,quiet=0,looks=0;
  const most=Math.min(4096,renderer.capabilities?.maxTextureSize||4096);
@@ -321,7 +321,7 @@ export function createPictureKeeper({renderer,kinds,halve=0,times=PRESSING,make=
    const q=queue.shift(),{texture,entry,halved,size:{width,height}}=q;if(!still(q)||staysWhole(texture,halve>0)){state.late++;continue;}
    const small=texture.generateMipmaps&&texture.minFilter!==1003&&texture.minFilter!==1006,raw=entry.texture;
    // `halve`: pictures with at least so many pixels lose their largest size (small-memory.mjs). Most come without it already (pictures-ahead.mjs).
-   const without=small&&halve&&!halved&&width*height>=halve&&pressable(width>>1,height>>1)?1:0,work=press.begin(raw,{width,height,levels:small?Math.floor(Math.log2(Math.max(width,height)))+1:1,srgb:texture.colorSpace==='srgb',...without&&{without}});
+   const least=scenery&&isFile(texture.image)&&SCENERY.test(texture.image.currentSrc||texture.image.src)?scenery:halve,without=small&&halve&&!halved&&width*height>=least&&pressable(width>>1,height>>1)?1:0,work=press.begin(raw,{width,height,levels:small?Math.floor(Math.log2(Math.max(width,height)))+1:1,srgb:texture.colorSpace==='srgb',...without&&{without}});
    if(work)return {...q,raw,work};
   }
   return null;

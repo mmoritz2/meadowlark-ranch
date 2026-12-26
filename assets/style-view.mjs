@@ -9,9 +9,10 @@ const CSS=`
 #stylePanel.se-fr.turning{cursor:grabbing}
 #stylePanel.se-fr>*{width:min(600px,50vw)!important;margin-inline:auto 18px!important;cursor:auto;touch-action:auto}
 #stylePanel.se-fr>.mk-panel-body{touch-action:pan-y}
-@media(max-width:760px){
+@media(max-width:760px) and (min-height:441px){
  #stylePanel.se-fr{background:linear-gradient(180deg,#36271c00 45%,#36271c80 100%)!important;padding-top:calc(var(--sef-top) + 62px + 33vh)!important}
- #stylePanel.se-fr>*{width:calc(100% - 16px)!important;margin-inline:auto!important}}`;
+ #stylePanel.se-fr>*{width:calc(100% - 16px)!important;margin-inline:auto!important}}
+@media(max-height:440px){#stylePanel.se-fr>.mk-panel-head{display:none!important}#stylePanel.se-fr>.mk-panel-body{border-radius:14px 14px 0 0!important;padding-top:10px!important}}`;
 
 /* what each view looks at, in metres of a horse of ordinary size: up, along (forward is positive), the width and height that
    must fit, and from where: out to his side, forward, up */
@@ -26,9 +27,9 @@ export function createStyleView({G,THREE,panel}){
  let ready=false;
  const others=createOverviewVisibility(),S={on:false,view:'whole',snap:true,turn:0,rider:null,fov:null,heading:null,side:0},eye=new THREE.Vector3(),at=new THREE.Vector3(),goal=new THREE.Vector3(),look=new THREE.Vector3(),bone=new THREE.Vector3(),gap={l:.1,r:.5,t:.1,b:1};
  const shown=()=>{const p=panel();return !!p&&p.classList.contains('se-fr')&&p.style.display!=='none'&&p.style.display!=='';};
- function measure(){const W=innerWidth||1,H=innerHeight||1,p=panel(),body=p.querySelector(':scope>.mk-panel-body'),head=p.querySelector(':scope>.mk-panel-head,:scope>.ph')||body,tabs=p.querySelector('.se-tabcol'),top=document.getElementById('seFrameTop');if(!body)return;
-  const b=(head||body).getBoundingClientRect(),t=tabs?.getBoundingClientRect(),bar=top?.getBoundingClientRect().bottom||0;
-  if(W<=760){gap.l=0;gap.r=1;gap.t=(t?.bottom||bar)/H;gap.b=Math.min(1,b.top/H);}else{gap.l=(t?.right||0)/W;gap.r=body.getBoundingClientRect().left/W;gap.t=bar/H;gap.b=1;}}
+ function measure(){const W=innerWidth||1,H=innerHeight||1,p=panel(),body=p.querySelector(':scope>.mk-panel-body'),head=p.querySelector(':scope>.mk-panel-head,:scope>.ph'),tabs=p.querySelector('.se-tabcol'),top=document.getElementById('seFrameTop');if(!body)return;
+  const b=(head?.offsetHeight?head:body).getBoundingClientRect(),t=tabs?.getBoundingClientRect(),bar=top?.getBoundingClientRect().bottom||0;
+  if(b.left<W*.3){gap.l=0;gap.r=1;gap.t=(t?.bottom||bar)/H;gap.b=Math.min(1,b.top/H);}else{gap.l=t&&t.right<W*.4?t.right/W:0;gap.r=body.getBoundingClientRect().left/W;gap.t=Math.max(bar,t&&t.right>=W*.4?t.bottom:0)/H;gap.b=1;}}
  function begin(){const p=G.horse.player;S.on=true;document.body.classList.add('se-ov-open');   // as in the Horse Overview: every other camera steps aside
   S.snap=true;S.turn=0;S.view='whole';S.side=0;S.heading=p?.heading??null;S.fov=G.camera?.fov??null;S.rider=p?.rider?.g?p.rider.g.visible:null;S.measured=0;}
  function end(){S.on=false;document.body.classList.remove('se-ov-open');others.restore();const p=G.horse.player;if(p?.rider?.g&&S.rider!=null)p.rider.g.visible=S.rider;if(G.camera&&S.fov){G.camera.fov=S.fov;G.camera.updateProjectionMatrix();}}

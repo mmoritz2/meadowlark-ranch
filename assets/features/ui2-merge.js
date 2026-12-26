@@ -55,7 +55,7 @@ const XRE = /^\s*(?:✖|✕|×|✗)\s*$/;
 function panels() {
   const out = [];
   document.querySelectorAll('.fpanel,[id$="Panel"]').forEach(p => {
-    if (out.indexOf(p) < 0) out.push(p);
+    if (p.id !== 'seQuickPanel' && out.indexOf(p) < 0) out.push(p);
   });
   return out;
 }

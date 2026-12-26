@@ -145,7 +145,7 @@ export function installOuterSunShadows(G){
    // until the directional key is high enough for this bounded countryside pass.
    const elevation=Math.max(0,Math.min(1,(sun.y-.025)/.075));
    if(elevation<=0){uniforms.outerSunEnabled.value=0;rendered=false;return false;}
-   const wanted=Math.min(G.gfx?.get()==='low'?1024:2048,renderer.capabilities.maxTextureSize);
+   const wanted=Math.min(G.gfx?.get()==='low'?1024:2048,G.small?.outerSun||2048,renderer.capabilities.maxTextureSize);
    if(wanted!==size)makeTarget(wanted);
    if(!force&&rendered&&previousSun.dot(sun)>=SUN_STEP){uniforms.outerSunEnabled.value=elevation;return false;}
    camera.up.set(0,Math.abs(sun.y)>.98?0:1,Math.abs(sun.y)>.98?1:0);camera.position.copy(centre).addScaledVector(sun,4000);camera.lookAt(centre);camera.updateMatrixWorld(true);

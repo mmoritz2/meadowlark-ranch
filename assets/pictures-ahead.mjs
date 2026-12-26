@@ -35,6 +35,8 @@ export async function pictureFromFile(file){
  try{await new Promise((yes,no)=>{image.onload=yes;image.onerror=()=>no(Error('Picture'));image.src=url;});}finally{image.onload=image.onerror=null;URL.revokeObjectURL(url);}
  image.file=file;return image;
 }
+// Whoever is always close to the eye keeps the finer pictures also where the scenery is lighter: rider, horse and tack.
+const OWN=/akhal|coat|rain|rider|hair|head|face|body|jeans|eye|tack|saddle|bridle|\/horse|\/builder\/|menu/i;
 // Every texture a material carries: its own properties and the uniforms of its compiled program.
 export function texturesOf(material,uniforms,out=new Set()){
  const take=v=>{if(v?.isTexture)out.add(v);else if(Array.isArray(v))for(const x of v)if(x?.isTexture)out.add(x);};
@@ -67,7 +69,7 @@ function unpack(halfPicture){
    if(!paper){paper=new OffscreenCanvas(width,height);brush=paper.getContext('2d',{willReadFrequently:true});}else if(paper.width!==width||paper.height!==height){paper.width=width;paper.height=height;}
    brush.globalCompositeOperation='copy';brush.drawImage(picture,0,0);picture.close();
    let data=brush.getImageData(0,0,width,height).data,w=width,h=height;
-   if(halve&&width*height>=halve&&!(width&7)&&!(height&7)){const k=spare.findIndex(b=>b.byteLength===width*height),to=k>=0?new Uint8ClampedArray(spare.splice(k,1)[0]):undefined;data=halfPicture(data,width,height,srgb,to);w>>=1;h>>=1;}
+   while(halve&&w*h>=halve&&!(w&7)&&!(h&7)){const k=spare.findIndex(b=>b.byteLength===w*h),to=k>=0?new Uint8ClampedArray(spare.splice(k,1)[0]):undefined;data=halfPicture(data,w,h,srgb,to);w>>=1;h>>=1;}
    self.postMessage({id,room,picture:{bytes:new Uint8Array(data.buffer),width:w,height:h,halved:w!==width}},[data.buffer]);
   }catch(error){self.postMessage({id,error:String(error)});}
  }
@@ -96,7 +98,7 @@ export function solidFile(b){
 // Two rows, two half-clear and one nearly clear pixel: (200,100,50,128) (7,250,90,3) / (0,0,255,255) (13,14,15,77)
 export const SAMPLE=[[200,100,50,128,7,250,90,3],[0,0,255,255,13,14,15,77]];
 const SAMPLE_URL='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGklEQVR4nGM4kWLUwP4ripmBgeH/f14+fl8AOVUFssByDuoAAAAASUVORK5CYII=';
-export function createPicturesAhead({renderer,worker=startWorker(),now=()=>performance.now(),times=PICTURES_AHEAD,sample=SAMPLE_URL,file=askFile,first=true,halve=0,strips=createPictureStrips({renderer})}={}){
+export function createPicturesAhead({renderer,worker=startWorker(),now=()=>performance.now(),times=PICTURES_AHEAD,sample=SAMPLE_URL,file=askFile,first=true,halve=0,scenery=0,strips=createPictureStrips({renderer})}={}){
  const waiting=[],here=[],gently=[],out=new Map(),known=new WeakSet(),given=new WeakSet(),unseen=new Set();let number=0,unpacking=0,trusted=null,last=0,covered=true;
  const state={on:!!worker,trusted:null,solidOnly:false,bytes:false,strips:false,left:0,unpacked:0,used:0,late:0,failed:0,clear:0,gently:0,uploadMs:0};
  let testing=false;const count=()=>{state.left=state.on?waiting.length+out.size+gently.length+(testing?1:0):0;};
@@ -105,7 +107,7 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
  const wanted=t=>t.version>0&&t.image.complete&&t.image.naturalWidth*t.image.naturalHeight>=times.smallest&&Math.max(t.image.naturalWidth,t.image.naturalHeight)<=(renderer.capabilities?.maxTextureSize||4096)&&(!!t.image.file||/^(https?|capacitor):/.test(t.image.currentSrc||t.image.src));
  // A model's picture was unpacked when the model was read, but its file is still there (three.module.js, ImageBitmapLoader).
  const fromModel=t=>state.bytes&&isBitmap(t)&&!!t.image.file&&t.version>0&&t.image.width*t.image.height>=times.smallest;
- const halves=t=>halve&&t.generateMipmaps&&t.minFilter!==1003&&t.minFilter!==1006&&!staysWhole(t)?halve:0;
+ const halves=t=>halve&&t.generateMipmaps&&t.minFilter!==1003&&t.minFilter!==1006&&!staysWhole(t)?scenery&&!OWN.test((t.name||'')+(isBitmap(t)?'':t.image.currentSrc||t.image.src||''))?scenery:halve:0;
  // Does a packed pixel arrive on the graphics card exactly as it is in the file? `inStrips`: also row by row?
  // The graphics card writes them down when it gets there; to stand and wait for it cost a third of a second.
  function askBytes(picture,inStrips=false){

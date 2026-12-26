@@ -209,7 +209,7 @@ export function createEndless({G,THREE:T,scene,renderer,camera}){
  function watch(p){
   const d=gateDistance(p),cut=Math.hypot(p.x-wasX,p.z-wasZ)>30;wasX=p.x;wasZ=p.z;
   // Made when she comes near, or else in a quiet moment: the map can set her down right before the gap.
-  if(state.phase==='idle'&&(d<FORGET_AT||!document.getElementById('load')&&++calm>900))begin();
+  if(state.phase==='idle'&&(d<FORGET_AT||!G.small&&!document.getElementById('load')&&++calm>900))begin();   // a phone (small-memory.mjs) only holds the valley of whoever rides there
   const near=d<FORGET_AT;if(!near)fresh=false;else if(!fresh&&!state.open){fresh=true;ask();}
   rehearse(near);
   if(state.phase!=='ready'||state.still)return;
