@@ -27,8 +27,9 @@ The game runs as a real iPhone app **in the iPhone Simulator on a Mac**. It has 
 - [ ] **An adult reads the whole rights list once** (`asset-rights.md`), with the three things still open there: the foam picture in the
   waterfalls, the maker of the European Dragon, the foot of the riding boots.
 - [ ] **Try it on a real iPhone.** Is it smooth? Does it get hot? Does it run out of memory? The Simulator cannot answer these.
-- [ ] **Loading still takes too long.** Better since 25 December 2026, but not good enough: about 28 seconds on a Mac (it was 32) and about
-  37 seconds in our iPhone stand-in on a Mac (it was 40). A real iPhone has not been measured.
+- [ ] **Loading still takes too long.** Better since 26 December 2026, but not good enough: about 25 seconds on a Mac (it was 32) and about
+  29 seconds in our iPhone stand-in on a Mac (it was 40). A new player can dress the rider after about 10 to 12 seconds, while the
+  ranch is still being built. On the website the first visit downloads about 180 MB. A real iPhone has not been measured.
 - [ ] **Loading may need more memory than an iPhone gives.** Better since 25 December 2026: in our stand-in on a Mac the highest point was
   4 GB and more, now it is about 2.3 to 2.6 GB. When the browser clears up often, it is about 1.7 GB while loading and 1.5 GB after it. People report that
   iPhones close a page somewhere between 1.5 and 3 GB. Only a real iPhone can tell.

@@ -15,7 +15,7 @@ test('a mishap brings the loading picture with its message back in front of the 
  vm.createContext(context);vm.runInContext(read('assets/game-loading.js'),context);
  els.load.classList.add('behind');window.GameLoading.fail('The mountain could not finish');
  assert.ok(els.load.classList.contains('load-failed'));assert.ok(!els.load.classList.contains('behind'));
- assert.match(read('assets/ranch-intro.css'),/#load\.behind\{display:none\}/);
+ assert.match(read('assets/ranch-intro.css'),/#load\.behind\{visibility:hidden;pointer-events:none\}/);
 });
 test('while somebody dresses her rider one hidden step walks the ranch only for a moment',()=>{
  let now=0;const quiet=createQuietStart({renderer:{info:{programs:[]}},now:()=>now}),walk=short=>{let n=0;const batches={state:{cycle:1,building:0},update(){n++;now+=24;}};quiet.walkOnce(batches,short);return n;};
