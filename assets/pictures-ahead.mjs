@@ -14,6 +14,9 @@
 // There the worker sends the BYTES of a solid picture and not the picture itself: 2 ms for 2048 x 2048 instead of 19. It does
 // the same with the pictures models bring along. On a phone or tablet (`halve`, small-memory.mjs) it leaves out the largest size
 // at once, in the light and not in the numbers, as the graphics card does it, so the big one never gets there.
+// Pictures with clear parts (leaves, hair) must be unpacked by Safari itself. On a phone they used to come all in the first real frame, 250 MB
+// at the very moment when memory is fullest anyway; now a few at a time go up behind the loading picture, and the picture press makes
+// them small before the next few come (`gently`).
 // During the ride a big picture goes up in strips, one a frame (assets/picture-strips.mjs).
 //
 // `beforeDrawn(texture)`: for whoever has just loaded a big picture and is about to put it on (a horse that comes into
@@ -23,7 +26,7 @@ import {createPictureStrips,plainPicture} from './picture-strips.mjs?v=quick-loa
 import {staysWhole} from './picture-press.mjs?v=phone-load-1';
 let helper=null;
 export const beforeDrawn=texture=>helper?helper.soon(texture):Promise.resolve(texture);
-export const PICTURES_AHEAD=Object.freeze({pixels:64<<20,filesAtOnce:48,smallest:256*256,rideEvery:150,patience:2500});
+export const PICTURES_AHEAD=Object.freeze({pixels:64<<20,gently:24<<20,filesAtOnce:48,smallest:256*256,rideEvery:150,patience:2500});
 const isBitmap=t=>typeof ImageBitmap!=='undefined'&&t?.image instanceof ImageBitmap&&t.image.width>0&&plainPicture(t);
 const isPicture=t=>typeof HTMLImageElement!=='undefined'&&t?.isTexture&&t.isRenderTargetTexture!==true&&t.image instanceof HTMLImageElement;
 /** A picture that is only its file: loaded, but not unpacked before somebody draws it. (An ImageBitmap lies there unpacked: 16 MB for 2048 x 2048.) */
@@ -94,10 +97,10 @@ export function solidFile(b){
 export const SAMPLE=[[200,100,50,128,7,250,90,3],[0,0,255,255,13,14,15,77]];
 const SAMPLE_URL='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGklEQVR4nGM4kWLUwP4ripmBgeH/f14+fl8AOVUFssByDuoAAAAASUVORK5CYII=';
 export function createPicturesAhead({renderer,worker=startWorker(),now=()=>performance.now(),times=PICTURES_AHEAD,sample=SAMPLE_URL,file=askFile,first=true,halve=0,strips=createPictureStrips({renderer})}={}){
- const waiting=[],here=[],out=new Map(),known=new WeakSet(),given=new WeakSet(),unseen=new Set();let number=0,unpacking=0,trusted=null,last=0,covered=true;
- const state={on:!!worker,trusted:null,solidOnly:false,bytes:false,strips:false,left:0,unpacked:0,used:0,late:0,failed:0,clear:0,uploadMs:0};
- let testing=false;const count=()=>{state.left=state.on?waiting.length+out.size+(testing?1:0):0;};
- const off=()=>{state.on=false;waiting.length=here.length=0;for(const j of out.values()){j.off=true;j.done?.();}worker?.terminate?.();count();};
+ const waiting=[],here=[],gently=[],out=new Map(),known=new WeakSet(),given=new WeakSet(),unseen=new Set();let number=0,unpacking=0,trusted=null,last=0,covered=true;
+ const state={on:!!worker,trusted:null,solidOnly:false,bytes:false,strips:false,left:0,unpacked:0,used:0,late:0,failed:0,clear:0,gently:0,uploadMs:0};
+ let testing=false;const count=()=>{state.left=state.on?waiting.length+out.size+gently.length+(testing?1:0):0;};
+ const off=()=>{state.on=false;waiting.length=here.length=gently.length=0;for(const j of out.values()){j.off=true;j.done?.();}worker?.terminate?.();count();};
  const uploaded=t=>{const p=renderer.properties;return p.get(t).__version===t.version||p.get(t.source).__version===t.source.version;};
  const wanted=t=>t.version>0&&t.image.complete&&t.image.naturalWidth*t.image.naturalHeight>=times.smallest&&Math.max(t.image.naturalWidth,t.image.naturalHeight)<=(renderer.capabilities?.maxTextureSize||4096)&&(!!t.image.file||/^(https?|capacitor):/.test(t.image.currentSrc||t.image.src));
  // A model's picture was unpacked when the model was read, but its file is still there (three.module.js, ImageBitmapLoader).
@@ -178,6 +181,7 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
   if(state.strips&&!covered&&picture&&job?.texture&&!job.off&&state.on&&plainPicture(job.texture)){
    state.unpacked++;strips.fill(job.texture,picture,()=>same(job)).then(ok=>{state[ok?'used':'late']++;spent(picture);given.add(job.texture);job.done?.();});pump();return;
   }
+  if(leave&&halve&&covered&&!job.done){state.clear++;gently.push(job.texture);pump();return;}
   if(job?.texture)given.add(job.texture);
   if(leave){state.clear++;job.done?.();pump();return;}
   try{take(job,picture,error,room);}finally{job?.done?.();}
@@ -188,6 +192,12 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
   if(error){state.failed++;if(state.failed>5)off();}
   else{state.unpacked++;try{upload(job,picture);}catch(problem){state.failed++;console.warn('Picture ahead',problem);}finally{spent(picture);}}
   pump();
+ }
+ function sendGently(){
+  for(let room=times.gently;gently.length&&(room>0||!covered);){
+   const t=gently.shift();given.add(t);if(!covered||!t.image||t.version===0||uploaded(t))continue; // in the ride each comes with its first draw
+   const at=now();try{renderer.initTexture(t);state.gently++;}catch(problem){console.warn('Picture ahead',problem);}state.uploadMs+=now()-at;room-=weigh({texture:t});
+  }
  }
  if(worker){
   worker.onmessage=e=>{const {id}=e.data;unpacking-=weight.get(id)||0;weight.delete(id);answer(e.data);hand();};
@@ -214,7 +224,7 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
    }
    // Asked for behind the loading picture by somebody who was not to be seen there (a horse on the pasture, say).
    if(!covered&&later.size&&!out.size&&!strips?.state.left)for(const t of later){later.delete(t);if(t.version>0&&!uploaded(t)&&(!isPicture(t)||wanted(t))){own.soon(t);break;}}
-   pump();
+   sendGently();pump();
   },
   soon(texture){
    if(covered){later.add(texture);return Promise.resolve(texture);}

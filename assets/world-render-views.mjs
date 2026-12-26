@@ -97,7 +97,7 @@ export function createWorldRenderViews({THREE:T,camera,renderer,farthest:reachOf
   const next=starts.slice(),sorted=p.count>65535?new Uint32Array(total):new Uint16Array(total);
   for(let i=0;i<tri;i++){const o=next[owner[i]]++*3;sorted[o]=index?index[i*3]:i*3;sorted[o+1]=index?index[i*3+1]:i*3+1;sorted[o+2]=index?index[i*3+2]:i*3+2;}
   const list=[...boxes].sort((a,b)=>a[0]-b[0]).map(([id,q])=>{const s=new T.Sphere(new T.Vector3((q[0]+q[3])/2,(q[1]+q[4])/2,(q[2]+q[5])/2));s.radius=Math.hypot(q[3]-q[0],q[4]-q[1],q[5]-q[2])/2+.6;return {start:starts[id]*3,count:(starts[id+1]-starts[id])*3,sphere:s};});
-  const attribute=new T.BufferAttribute(sorted,1);attribute.onUpload(function(){this.array=null;});
+  const attribute=new T.BufferAttribute(sorted,1);attribute.countedInBytes=true;attribute.onUpload(function(){this.array=null;});
   const ranges={starts:new Int32Array(list.length),counts:new Int32Array(list.length),count:0},bytes=sorted.BYTES_PER_ELEMENT,geometry=shareGeometry(g,attribute);
   const view={active:true,count:0,geometry,ranges,mesh,source:g,kind:'cells',version:p.version,indexArray:g.index?.array,indexVersion:g.index?.version,matrix:w.elements.slice(),
    dispose(){geometry.attributes={};geometry.dispose();}};

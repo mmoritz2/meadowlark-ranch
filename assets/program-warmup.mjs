@@ -11,7 +11,7 @@
 // each new surface and often several in one frame. Asked behind the loading picture it is about one millisecond.
 // `elsewhere(picture)` says that somebody else unpacks and sends it (assets/pictures-ahead.mjs, beside the page).
 export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>false}){
- const known=new WeakMap(),state={started:0,scans:0,left:0,pictures:0,waiting:0,asked:0,unasked:0,askMs:0};
+ const known=new WeakMap(),worn=new WeakMap(),state={started:0,scans:0,left:0,pictures:0,waiting:0,asked:0,unasked:0,askMs:0};
  let list=[],at=0,scanned=-Infinity,met=[],pictures=[],sentAt=0;
  // What tells two draws with one material apart; see variantKey in the renderer.
  const kind=o=>{const a=o.geometry.attributes,m=o.geometry.morphAttributes;return (o.isInstancedMesh?(o.instanceColor?2:1):0)+(o.isSkinnedMesh?4:0)+(o.isPoints?8:0)+(a.tangent?16:0)+(a.color?.itemSize===4?32:0)+(a.uv1?64:0)+(m?.position?128+m.position.length*256:0);};
@@ -25,6 +25,9 @@ export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>fal
    for(const m of !o.material||o.cullState&1?[]:Array.isArray(o.material)?o.material:[o.material]){
     if(!m||m.visible===false||looked.has(m)||!shown(o))continue;
     looked.add(m);for(const key in m)if(unsent(m[key]))found.add(m[key]);
+    // Trees and stones of one kind wear the same surface, and those near the player are switched on while others go off: who waits for
+    // the pictures of a surface (pictures-ahead.mjs) gets another object that wears it when the one it knows has been put away.
+    const w=worn.get(m);if(w&&w!==o&&!shown(w)){worn.set(m,o);met.push({material:m,object:o});}
    }
    // A piece that is drawn as part of a shared batch never needs a program of its own.
    if(!o.material||!o.geometry||o.cullState&1||!(o.isMesh||o.isLine||o.isPoints||o.isSprite))return;
@@ -32,7 +35,7 @@ export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>fal
    for(const m of Array.isArray(o.material)?o.material:[o.material]){
     if(!m||m.visible===false)continue;
     let kinds=known.get(m);if(!kinds)known.set(m,kinds=new Set());
-    const id=k+'|'+m.version;if(!kinds.has(id)){kinds.add(id);fresh=true;met.push({material:m,object:o});}
+    const id=k+'|'+m.version;if(!kinds.has(id)){kinds.add(id);fresh=true;worn.set(m,o);met.push({material:m,object:o});}
    }
    if(fresh)list.push(o);
   });

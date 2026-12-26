@@ -13744,7 +13744,7 @@ function WebGLAttributes( gl, capabilities, info = {} ) {
 
 	const buffers = new WeakMap();
 
-	function createBuffer( attribute, bufferType ) {
+	function createBuffer( attribute, bufferType, name ) {
 
 		const array = attribute.array;
 		const usage = attribute.usage;
@@ -13753,7 +13753,9 @@ function WebGLAttributes( gl, capabilities, info = {} ) {
 		const buffer = gl.createBuffer();
 
 		gl.bindBuffer( bufferType, buffer );
-		gl.bufferData( bufferType, array, usage );
+		// Meadowlark: where memory is small the card gets shorter numbers (slim-buffers.mjs)
+		const slim = info.slim ? info.slim.choose( attribute, name, bufferType === gl.ELEMENT_ARRAY_BUFFER ) : null;
+		gl.bufferData( bufferType, slim === null ? array : info.slim.write( slim, array ), usage );
 
 		attribute.onUploadCallback();
 
@@ -13815,21 +13817,47 @@ function WebGLAttributes( gl, capabilities, info = {} ) {
 
 		return {
 			buffer: buffer,
-			type: type,
-			bytesPerElement: array.BYTES_PER_ELEMENT,
+			type: slim === null ? type : gl[ slim.type ],
+			bytesPerElement: slim === null ? array.BYTES_PER_ELEMENT : slim.Kind.BYTES_PER_ELEMENT,
 			version: attribute.version,
-			size: size
+			size: size,
+			slim: slim
 		};
 
 	}
 
-	function updateBuffer( buffer, attribute, bufferType ) {
+	function updateBuffer( buffer, attribute, bufferType, data, name ) {
 
 		const array = attribute.array;
 		const updateRange = attribute._updateRange; // deprecated
 		const updateRanges = attribute.updateRanges;
 
 		gl.bindBuffer( bufferType, buffer );
+
+		// Meadowlark: short numbers are written anew as a whole. If the new ones do not fit any more, the buffer takes the full
+		// numbers, and every vertex array is described again (WebGLBindingStates looks at `turned`).
+		if ( data.slim ) {
+
+			if ( info.slim.kind( attribute, name, bufferType === gl.ELEMENT_ARRAY_BUFFER ) === data.slim ) {
+
+				gl.bufferSubData( bufferType, 0, info.slim.write( data.slim, array ) );
+
+			} else {
+
+				gl.bufferData( bufferType, array, attribute.usage );
+				data.slim = null;
+				data.type = array instanceof Uint32Array ? gl.UNSIGNED_INT : gl.FLOAT;
+				data.bytesPerElement = array.BYTES_PER_ELEMENT;
+				own.turned ++;
+
+			}
+
+			attribute.clearUpdateRanges();
+			updateRange.count = - 1;
+			attribute.onUploadCallback();
+			return;
+
+		}
 
 		if ( updateRange.count === - 1 && updateRanges.length === 0 ) {
 
@@ -13911,7 +13939,7 @@ function WebGLAttributes( gl, capabilities, info = {} ) {
 
 	}
 
-	function update( attribute, bufferType ) {
+	function update( attribute, bufferType, name ) {
 
 		if ( attribute.isGLBufferAttribute ) {
 
@@ -13938,7 +13966,7 @@ function WebGLAttributes( gl, capabilities, info = {} ) {
 
 		if ( data === undefined ) {
 
-			const made = createBuffer( attribute, bufferType );
+			const made = createBuffer( attribute, bufferType, name );
 			buffers.set( attribute, made );
 			if ( info.bufferMade ) info.bufferMade( attribute, made ); // Meadowlark: array-rest.mjs
 
@@ -13950,7 +13978,7 @@ function WebGLAttributes( gl, capabilities, info = {} ) {
 
 			}
 
-			updateBuffer( data.buffer, attribute, bufferType );
+			updateBuffer( data.buffer, attribute, bufferType, data, name );
 
 			data.version = attribute.version;
 
@@ -13958,13 +13986,16 @@ function WebGLAttributes( gl, capabilities, info = {} ) {
 
 	}
 
-	return {
+	const own = {
 
+		turned: 0,
 		get: get,
 		remove: remove,
 		update: update
 
 	};
+
+	return own;
 
 }
 
@@ -15302,10 +15333,18 @@ function WebGLBindingStates( gl, extensions, attributes, capabilities ) {
 	const defaultState = createBindingState( null );
 	let currentState = defaultState;
 	let forceUpdate = false;
+	let turned = 0;
 
 	function setup( object, material, program, geometry, index ) {
 
 		let updateBuffers = false;
+
+		if ( attributes.turned !== turned ) { // Meadowlark: a buffer has changed its way of writing (WebGLAttributes)
+
+			turned = attributes.turned;
+			dispose();
+
+		}
 
 		if ( vaoAvailable ) {
 
@@ -15745,7 +15784,11 @@ function WebGLBindingStates( gl, extensions, attributes, capabilities ) {
 
 						gl.bindBuffer( gl.ARRAY_BUFFER, buffer );
 
-						for ( let i = 0; i < programAttribute.locationSize; i ++ ) {
+						if ( attribute.slim ) { // Meadowlark: slim-buffers.mjs
+
+							vertexAttribPointer( programAttribute.location, attribute.slim.size, type, true, attribute.slim.stride, 0, false );
+
+						} else for ( let i = 0; i < programAttribute.locationSize; i ++ ) {
 
 							vertexAttribPointer(
 								programAttribute.location + i,
@@ -17702,7 +17745,7 @@ function WebGLGeometries( gl, attributes, info, bindingStates ) {
 
 		for ( const name in geometryAttributes ) {
 
-			attributes.update( geometryAttributes[ name ], gl.ARRAY_BUFFER );
+			attributes.update( geometryAttributes[ name ], gl.ARRAY_BUFFER, name );
 
 		}
 

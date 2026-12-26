@@ -31,6 +31,7 @@
 import {createWorldRenderViews} from './world-render-views.mjs?v=world-render-views-3';
 import {createWorldInstancePools} from './world-instance-pools.mjs?v=world-instance-pools-2';
 import {setRenderDetail,clearRenderDetail} from './render-detail.mjs?v=render-detail-1';
+import {numbersOf} from './folded-shapes.mjs?v=phone-peak-1';
 const SELF=1,TREE=2,NOCAST=4,NOCAST_TREE=8,STILL=16,STILL_TREE=32,MIRROR=64,MIRROR_TREE=128,MOVING_TREE=256,REST=512;
 const OWN=SELF|NOCAST|STILL|MIRROR,TREES=TREE|NOCAST_TREE|STILL_TREE|MIRROR_TREE|MOVING_TREE;
 const MAPS=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','bumpMap','alphaMap','lightMap','displacementMap'];
@@ -161,7 +162,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  // The first `size` numbers of every corner as a plain list: most shapes have one already (`list`, every `step`th), for the others it is made.
  let lent=new Float64Array(0);
  const plain=(a,size)=>{
-  if(a.isBufferAttribute&&!a.normalized&&a.array instanceof Float32Array)return {list:a.array,step:a.itemSize};
+  if(a.isBufferAttribute&&!a.normalized){const list=numbersOf(a);if(list instanceof Float32Array)return {list,step:a.itemSize};}
   const n=a.count;if(lent.length<n*size)lent=new Float64Array(n*size);for(let i=0;i<n;i++)for(let k=0;k<size;k++)lent[i*size+k]=read(a,i,k);return {list:lent,step:size};
  };
  // Each corner at its place in the world. Three small loops of their own, because one long one is never made quick.
@@ -188,16 +189,16 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
    m3.getNormalMatrix(e.mesh.matrixWorld);const q=m3.elements,count0=p.count;
    placePoints(p,w,position,at);if(lit&&n)placeNormals(n,q,normal,at,count0);if(hasUv&&t)placeUv(t,e.transform,uv,at,count0);
    if(bakes){
-    const base=mat.color,rough=mat.roughness===undefined?1:mat.roughness,metal=mat.metalness||0,env=mat.envMapIntensity===undefined?1:mat.envMapIntensity,bump=mat.normalScale?mat.normalScale.x:1,own=mat.vertexColors&&c;
+    const base=mat.color,rough=mat.roughness===undefined?1:mat.roughness,metal=mat.metalness||0,env=mat.envMapIntensity===undefined?1:mat.envMapIntensity,bump=mat.normalScale?mat.normalScale.x:1,own=mat.vertexColors&&c?plain(c,3):null;
     const to=65535/COLOR_SCALE,R=base.r*to,G=base.g*to,B=base.b*to,A=Math.round(Math.min(1,rough)*65535);
     for(let i=0;i<count0;i++){
      const k=(at+i)*4;
-     color[k]=Math.min(65535,Math.round(own?R*read(c,i,0):R));color[k+1]=Math.min(65535,Math.round(own?G*read(c,i,1):G));color[k+2]=Math.min(65535,Math.round(own?B*read(c,i,2):B));color[k+3]=A;
+     color[k]=Math.min(65535,Math.round(own?R*own.list[i*own.step]:R));color[k+1]=Math.min(65535,Math.round(own?G*own.list[i*own.step+1]:G));color[k+2]=Math.min(65535,Math.round(own?B*own.list[i*own.step+2]:B));color[k+3]=A;
      surface[k]=Math.round(metal*255);surface[k+1]=Math.round(env/4*255);surface[k+2]=Math.round(bump/4*255);surface[k+3]=255;
     }
-   }else if(colored)for(let i=0;i<count0;i++)for(let k=0;k<3;k++)color[(at+i)*3+k]=read(c,i,k);
+   }else if(colored){const own=plain(c,3);for(let i=0;i<count0;i++)for(let k=0;k<3;k++)color[(at+i)*3+k]=own.list[i*own.step+k];}
    const start=put;
-   if(g.index){const a=g.index.array;for(let i=0;i<a.length;i++)index[put++]=at+a[i];}else for(let i=0;i<count0;i++)index[put++]=at+i;
+   if(g.index){const a=numbersOf(g.index);for(let i=0;i<a.length;i++)index[put++]=at+a[i];}else for(let i=0;i<count0;i++)index[put++]=at+i;
    cluster.entries.push({e,start,count:put-start,radius:e.radius});cluster.count=put-cluster.start;
    e.stamp=e.mesh.worldVersion;at+=count0;since+=count0;
    if(since>12000){since=0;yield;}
@@ -208,7 +209,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   const add=(name,array,size,normalized)=>{const a=new T.BufferAttribute(array,size,normalized);if(name)geometry.setAttribute(name,a);else geometry.setIndex(a);a.onUpload(free);return a;};
   add('position',position,3,false);if(normal)add('normal',normal,4,true);if(uv)add('uv',uv,2,false);
   if(bakes){add('bakedColor',color,4,true);add('bakedSurface',surface,4,true);}else if(colored)add('color',color,3,false);
-  add(null,index,1,false);
+  add(null,index,1,false);geometry.index.countedInBytes=true; // `bytes`
   const whole=clusters[0].sphere.clone();for(const c of clusters)whole.union(c.sphere);
   geometry.boundingSphere=whole;geometry.boundingBox=whole.getBoundingBox(new T.Box3());
   return {geometry,clusters,list,bytes:index.BYTES_PER_ELEMENT,triangles:count/3,verts};

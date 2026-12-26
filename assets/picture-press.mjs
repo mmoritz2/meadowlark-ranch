@@ -256,7 +256,7 @@ export function createPicturePress(gl,kinds){
 const WHOLE=/\/npc-distance\/|\/undergrowth\//;
 // Blocks at one go: behind the loading picture (48 million pixels), during a ride, on a stage with nothing else to draw, and
 // after the graphics card came back with everything unpacked.
-export const PRESSING=Object.freeze({smallest:128*128,covered:3<<20,ride:1<<14,stage:1<<16,back:1<<18,restAfter:600,filesAtOnce:3,unusedAfter:20000,unusedLook:120});
+export const PRESSING=Object.freeze({smallest:128*128,covered:3<<20,ride:1<<14,stage:1<<16,back:1<<18,gently:24<<20,restAfter:600,filesAtOnce:3,unusedAfter:20000,unusedLook:120});
 const isFile=im=>typeof HTMLImageElement!=='undefined'&&im instanceof HTMLImageElement,isBitmap=im=>typeof ImageBitmap!=='undefined'&&im instanceof ImageBitmap;
 // A sign or a name plate: painted by the page, once and for all (texture.userData.paintedOnce). Only packed where memory is small.
 const isPainted=t=>!!t.userData?.paintedOnce&&typeof HTMLCanvasElement!=='undefined'&&t.image instanceof HTMLCanvasElement;
@@ -323,7 +323,18 @@ export function createPictureKeeper({renderer,kinds,halve=0,times=PRESSING,make=
   }
   return null;
  }
- return {state,
+ const fresh=t=>t?.isTexture&&t.version>0&&!t.isRenderTargetTexture&&t.image&&t.image.complete!==false&&renderer.properties.get(t).__version!==t.version;
+ const own={state,
+  /**
+   * Where memory is small, before a scene is drawn for the first time in one go: its pictures go up a few at a time, and each few are packed
+   * before the next. All at once they were 220 MB for the first little portrait of the Character screen, right after the ranch had opened.
+   */
+  bring(scene){
+   if(!halve||!press||press.state.failed||state.hold||renderer.getContext().isContextLost()||!press.ready())return 0;
+   let room=times.gently,sent=0;const pack=()=>{for(let i=0;i<64&&state.left>0;i++)own.update(true);room=times.gently;};
+   scene.traverseVisible(o=>{for(const m of o.material?[o.material].flat():[])for(const k in m){const t=m[k];if(!fresh(t))continue;renderer.initTexture(t);sent++;room-=(t.image.naturalWidth||t.image.width||0)*(t.image.naturalHeight||t.image.height||0)*4;if(room<=0)pack();}});
+   if(sent)pack();return sent;
+  },
   /** Once a frame, before anything is drawn. `where`: true behind the loading picture, 'stage' on a small stage, else a ride. */
   update(where){
    // A graphics card that was taken away and given back starts with nothing: the packer as well.
@@ -343,5 +354,5 @@ export function createPictureKeeper({renderer,kinds,halve=0,times=PRESSING,make=
    renderer.resetState();
    for(const [{texture,entry,undrawn},packed] of done){if(renderer.exchangeTexture(texture,entry,packed)){state.packed++;free(texture,undrawn);}else renderer.getContext().deleteTexture(packed);}
    state.savedMB=Math.round(press.state.saved/1048576);count();
-  }};
+  }};return own;
 }

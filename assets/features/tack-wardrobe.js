@@ -428,7 +428,7 @@ export function install(G){
   if(card){let img=card.querySelector('img');if(img)img.src=url;else{img=document.createElement('img');img.alt='';img.src=url;const icon=card.querySelector('.ic');if(icon)icon.replaceWith(img);else card.prepend(img);}}
  }
  function readThumb(job,scene,camera,rt,buf){
-  const renderer=job.renderer,target=renderer.getRenderTarget();
+  const renderer=job.renderer,target=renderer.getRenderTarget();if(renderer===CH.renderer)CH.keeper?.bring(scene);
   try{renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.readRenderTargetPixels(rt,0,0,rt.width,rt.height,buf);}
   finally{renderer.setRenderTarget(target);}
  }

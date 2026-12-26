@@ -11,14 +11,15 @@ export function createArrayRest({renderer,times=ARRAY_REST,now=()=>performance.n
  function wake(attribute,note){
   let array=note.array.deref();
   if(!array){
-   const t=now();array=new note.Kind(note.length);gl.bindBuffer(gl.COPY_READ_BUFFER,note.buffer);gl.getBufferSubData(gl.COPY_READ_BUFFER,0,array);gl.bindBuffer(gl.COPY_READ_BUFFER,null);
+   const t=now(),k=note.slim,short=k&&new k.Kind(k.length(note.length));array=new note.Kind(note.length);gl.bindBuffer(gl.COPY_READ_BUFFER,note.buffer);gl.getBufferSubData(gl.COPY_READ_BUFFER,0,short||array);gl.bindBuffer(gl.COPY_READ_BUFFER,null);
+   if(k)k.out(short,array); // written with fewer digits there (slim-buffers.mjs)
    const ms=now()-t;state.woken++;state.wokenMB+=note.bytes/1048576;state.wakeMs+=ms;state.longestMs=Math.max(state.longestMs,ms);if((times.tell||globalThis.__tellWakes)&&state.who.length<200)state.who.push([Math.round(now()),note.bytes,Math.round(ms*10)/10,new Error().stack]);
   }
   up(attribute,note);plain(attribute,array);return array;
  }
  function up(attribute,note){note.asleep=false;note.array=null;note.quiet=now();count(note,-1);if(note.gone){gl.deleteBuffer(note.gone);note.gone=null;}}
  function rest(attribute,note,data){
-  const array=attribute.array;Object.assign(note,{asleep:true,naps:note.naps+1,buffer:data.buffer,Kind:array.constructor,length:array.length,bytes:array.byteLength,array:new WeakRef(array)});
+  const array=attribute.array;Object.assign(note,{asleep:true,naps:note.naps+1,buffer:data.buffer,slim:data.slim||null,Kind:array.constructor,length:array.length,bytes:array.byteLength,array:new WeakRef(array)});
   Object.defineProperty(attribute,'array',{configurable:true,enumerable:true,get(){return wake(attribute,note);},set(value){up(attribute,note);plain(attribute,value);}});count(note,1);
  }
  // The renderer tells of every buffer it makes and of every one it is about to throw away (WebGLAttributes).
@@ -35,6 +36,8 @@ export function createArrayRest({renderer,times=ARRAY_REST,now=()=>performance.n
   picture(texture){if(!texture?.isTexture)return;const known=renderer.properties.get(texture),before=texture.onUpdate;if(texture.version>0&&known.__version===texture.version){dropped(texture);return;}texture.onUpdate=t=>{before?.(t);texture.onUpdate=before;dropped(t);};},
   /** What is known of one attribute (for tests). */
   about(attribute){const n=notes.get(attribute);return !n?'not on the card':n.asleep?'rests':n.changes>4?'changes often':n.naps>=times.naps?'woken often':!n.data?'thrown away':'waits';},
+  /** Has the graphics card these numbers? */
+  onCard(attribute){const n=notes.get(attribute);return !!n&&(n.asleep||!!n.data);},
   /** Once a frame while the player rides: looks at a few and lets go what nobody has changed for a while. */
   update(){
    if(!forgotten||gl.isContextLost())return;state.known=list.length;const t=now();
