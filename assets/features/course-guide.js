@@ -375,7 +375,7 @@ export function install(G){
  /* SP is the leg being ridden, as a polyline of at most three points with its arc lengths.
     Everything is a plain array reused in place; the only new objects made after install are the
     ones THREE hands back. */
- const SP={wx:[0,0,0,0,0],wz:[0,0,0,0,0],cum:[0,0,0,0,0],ang:[0,0,0,0],n:0,len:0,spacing:3,built:0,pad:PAD,
+ const SP={wx:new Array(48).fill(0),wz:new Array(48).fill(0),cum:new Array(48).fill(0),ang:new Array(48).fill(0),n:0,len:0,spacing:3,built:0,pad:PAD,
   mode:-1,a:-1,b:-1,free:true};
  const _v=new THREE.Vector3(), _q=new THREE.Quaternion(), _sc=new THREE.Vector3(1,1,1), _m=new THREE.Matrix4(), _up=new THREE.Vector3(0,1,0), _col=new THREE.Color();
  const _p={x:0,z:0,a:0}, _pr={s:0,d:0};
@@ -452,7 +452,8 @@ export function install(G){
  /* ---------------------------------------------------------------- reading the course --- */
  /* PL is filled in place every frame; a plan that allocated its own waypoints would be three
     arrays and a string of garbage sixty times a second for the length of a cross country run. */
- const PL={pts:[[0,0],[0,0],[0,0],[0,0],[0,0]],n:0,tx:0,tz:0,scored:false,mode:-1,a:-1,b:-1,ok:false,
+ /* Forty-eight points: a course laid out by hand bends its line through that many at most. */
+ const PL={pts:Array.from({length:48},()=>[0,0]),n:0,tx:0,tz:0,scored:false,mode:-1,a:-1,b:-1,ok:false,
   circle:false,cx:0,cz:0,cr:0,letter:'',dir:1};
  function plan(c){
   PL.ok=false;
@@ -524,7 +525,10 @@ export function install(G){
   }
   const S=c.ce, lap=(S&&S.lap)||1;
   const L=S&&S.line&&c.idx>0?S.line[c.idx]:null;    // the same condition course-engine lays and penalises on
-  if(L){
+  if(L?.pts){
+   PL.n=Math.min(PL.pts.length,L.pts.length);for(let i=0;i<PL.n;i++){const p=L.pts[i===PL.n-1?L.pts.length-1:i];PL.pts[i][0]=p[0];PL.pts[i][1]=p[1];}
+   PL.scored=true;PL.mode=1;
+  }else if(L){
    PL.pts[0][0]=L.x1; PL.pts[0][1]=L.z1; PL.pts[1][0]=L.x2; PL.pts[1][1]=L.z2; PL.n=2;
    /* a fence's scored leg ends six metres out; the run carries on to the rails themselves so the
       last thing a rider sees is the take-off, and that hop is inside the tolerance by geometry */

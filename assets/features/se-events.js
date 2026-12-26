@@ -254,7 +254,8 @@ export function install(G){
   const R=(ev.race||ev.xc||ev.gauntlet)&&routeOf(ev);
   if(R){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of R){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1]);}
    const cx=(x0+x1)/2,cz=(z0+z1)/2,E=Math.max((x1-x0)/1.6,z1-z0)*1.18+30,g=gh(cx,cz);
-   return {key:'m:'+ev.route+(ev.rev?':r':''),pos:[cx,g+E*1.08,cz+0.01],look:[cx,g,cz],up:[0,0,-1],fov:50,marks:R,kind:'route'};}
+   return {key:'m:'+ev.route+(ev.rev?':r':''),pos:[cx,g+E*1.08,cz+0.01],look:[cx,g,cz],up:[0,0,-1],fov:50,marks:ev.plan?[...R,...ev.plan.obstacles.map(o=>[o.x,o.z])]:R,line:ev.plan&&R.length,kind:'route'};}
+  if(ev.plan){const g=gh(ev.at[0],ev.at[1]),way=ev.plan.legs.flat();return {key:'m:'+ev.id,pos:[ev.at[0],g+(ev.plan.field?74:58),ev.at[1]+0.01],look:[ev.at[0],g,ev.at[1]],up:[0,0,-1],fov:50,marks:[...way,...ev.plan.obstacles.map(o=>[o.x,o.z])],line:way.length,kind:'route'};}
   const at=ev.at||[2,1], cx=at[0], cz=at[1], g=gh(cx,cz), N=ev.n||0;
   const A=Math.min(17,11+N*0.6), B=Math.min(13,8+N*0.5), marks=[];
   if(N&&!ev.dressage)for(let i=0;i<N;i++){const th=i/N*Math.PI*2+0.4;marks.push([cx+Math.cos(th)*A,cz+Math.sin(th)*B]);}
@@ -482,7 +483,7 @@ export function install(G){
   }else{
    const rb=ribbonsOf(ev,s), DF=DIFFS(), di=clamp(st.diff==null?1:st.diff,0,DF.length-1), d=DF[di];
    const mv=mapView(ev), me=K.snap(mv);
-   const bits=ev.n?(ev.n+' fences'+(ev.laps>1?' × '+ev.laps+' laps':'')):ev.dressage?(ev.kind==='show'?'turnout and figures':'dressage test'):(routeOf(ev)?routeOf(ev).length+' gates':'');
+   const bits=ev.n?(ev.n+' fences'+(ev.laps>1?' × '+ev.laps+' laps':'')):ev.dressage?(ev.kind==='show'?'turnout and figures':'dressage test'):ev.xc?(ev.plan?ev.plan.obstacles.length:(routeOf(ev)||[]).length*2)+' obstacles':(routeOf(ev)?routeOf(ev).length+' gates':'');
    main+='<div class="sev-plaque">Lv '+ev.lvl+(bits?' · '+esc(bits):'')+'</div>';
    main+='<div class="sev-prow"><div class="sev-map">'+snapImg(mv,'')+'<svg class="sev-course" id="sevCourse" viewBox="0 0 1000 625" preserveAspectRatio="xMidYMid slice"></svg></div><div class="sev-diffs">'
     +DF.map((x,i)=>{const l=x.lvlAdd&&lvl<ev.lvl+x.lvlAdd;const pay=Math.round((ev.reward||0)*x.rewMul*(featured().includes(ev.id)?1.5:1));
@@ -532,9 +533,9 @@ export function install(G){
   const P=e.pts.map(p=>[p[0]*1000,p[1]*625]);
   let s='';
   if(mv.kind==='route'){
-   const d='M'+P.map(p=>f1(p[0])+' '+f1(p[1])).join('L');
+   const d='M'+(mv.line?P.slice(0,mv.line):P).map(p=>f1(p[0])+' '+f1(p[1])).join('L');
    s+='<path d="'+d+'" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/><path d="'+d+'" fill="none" stroke="#fff" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1 0"/>';
-   P.forEach((p,i)=>{s+='<circle cx="'+f1(p[0])+'" cy="'+f1(p[1])+'" r="15" fill="'+(i===0?'#23703a':i===P.length-1?'#b3362a':'#26245e')+'" stroke="#fff" stroke-width="3"/><text x="'+f1(p[0])+'" y="'+f1(p[1]+5.5)+'" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="15" fill="#fff">'+(i===0?'S':i+'')+'</text>';});
+   const at=mv.line?P.slice(mv.line):P;at.forEach((p,i)=>{s+='<circle cx="'+f1(p[0])+'" cy="'+f1(p[1])+'" r="15" fill="'+(i===0?'#23703a':i===at.length-1?'#b3362a':'#26245e')+'" stroke="#fff" stroke-width="3"/><text x="'+f1(p[0])+'" y="'+f1(p[1]+5.5)+'" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="15" fill="#fff">'+(mv.line?i+1:i===0?'S':i+'')+'</text>';});
   }else if(mv.kind==='fences'){
    const d='M'+P.map(p=>f1(p[0])+' '+f1(p[1])).join('L')+'Z';
    s+='<path d="'+d+'" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="9" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="14 9" stroke-linejoin="round"/>';

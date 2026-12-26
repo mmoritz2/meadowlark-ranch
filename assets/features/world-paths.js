@@ -569,7 +569,7 @@ export function install(G){
     gauntlet runs round to its first element. A plain race finishes at its last gate, so its closing leg
     is ridden by nobody and gets no gap. */
  const courseSegs=[];
- try{const loops=new Set((T.EVENTS3||[]).filter(ev=>ev&&(ev.xc||ev.gauntlet||ev.kind==='gauntlet')).map(ev=>ev.route));
+ try{const loops=new Set((T.EVENTS3||[]).filter(ev=>ev&&(ev.xc&&!ev.plan||ev.gauntlet||ev.kind==='gauntlet')).map(ev=>ev.route));
   for(const k in (T.RACE_ROUTES||{})){const R=T.RACE_ROUTES[k];if(!Array.isArray(R)||R.length<2)continue;for(let i=0;i<R.length;i++){const a=R[i],b=R[(i+1)%R.length];if(a&&b&&(i<R.length-1||(R.length>2&&loops.has(k))))courseSegs.push([a[0],a[1],b[0],b[1]]);}}}catch(e){}
  const crossT=(ax,az,bx,bz,cx,cz,dx,dz)=>{const d=(bx-ax)*(dz-cz)-(bz-az)*(dx-cx);if(Math.abs(d)<1e-9)return null;const t=((cx-ax)*(dz-cz)-(cz-az)*(dx-cx))/d,u=((cx-ax)*(bz-az)-(cz-az)*(bx-ax))/d;return (t>=0&&t<=1&&u>=0&&u<=1)?t:null;};
  P.courseGaps=[];

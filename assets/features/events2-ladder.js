@@ -311,10 +311,11 @@ export function install(G){
    const savedPool=recovered.map(r=>T.NEIGHBOURS.find(row=>row[0]===r.n)).filter(Boolean);
    const pool=[...savedPool,...ranked.filter(row=>!savedPool.some(s=>s[0]===row[0]))].slice(0,n);
    let lanes=[]; try{ lanes=G.events2&&G.events2.startLanes?G.events2.startLanes(c,pool.length):[]; }catch(e){}
+   /* A cross country is ridden one at a time: the others are names and times on the board, not horses at the same log. */
    const rivals=pool.map(([nm,str],i)=>{
     const h=hash('pace'+ev.id+wk+dk+nm);
     const target=par*laps*(0.90+0.42*h)/clamp(str,0.78,1.28)*tighten;
-    const r={n:nm,str,target:+target.toFixed(1),pen:0,prog:0,slowT:0,done:false,i:0,g:rivalMesh(i,nm),y:hash('bob'+nm)*6};
+    const r={n:nm,str,target:+target.toFixed(1),pen:0,prog:0,slowT:0,done:false,i:0,g:ev.xc?null:rivalMesh(i,nm),y:hash('bob'+nm)*6};
     /* on the start line for the count, not at the world origin, and a run-in from there to gate one */
     const ln=lanes[i];
     if(ln&&r.g){ r.lane=ln; r.run=Math.max(1,-ln.s0); let y=0; try{y=W.groundH(ln.x,ln.z);}catch(e){} r.g.position.set(ln.x,y,ln.z); r.g.rotation.y=ln.h; }
@@ -484,7 +485,7 @@ export function install(G){
  const runKey=r=>r?.runId||('legacy:'+r?.ev+':'+r?.at);
  const sameRun=(r,expected)=>!!r&&runKey(r)===(typeof expected==='string'?expected:runKey(expected));
  const resumeContext=c=>resumeEntry&&c?.ev?.id===resumeEntry.ev?resumeEntry:null;
- const courseLayout=ev=>JSON.stringify([ev.route||null,!!ev.rev,ev.at||null,ev.n||null,ev.laps||1,T.RACE_ROUTES?.[ev.route]||null]);
+ const courseLayout=ev=>JSON.stringify([ev.route||null,!!ev.rev,ev.at||null,ev.n||null,ev.laps||1,T.RACE_ROUTES?.[ev.route]||null,...(ev.plan?[ev.plan.obstacles.map(o=>[o.x,o.z,o.rotY])]:[])]);
  function checkpoint(c){
   if(!c||c.dressage||c.done||c.finished||c.ev?.rush||(!c.started&&!c.resumedStarted))return false;
   const S=c.ce||{},field=FIELD?.c===c?FIELD.rivals.map(r=>({n:r.n,target:r.target,pen:r.pen,prog:r.prog,

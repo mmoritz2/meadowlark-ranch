@@ -9505,13 +9505,17 @@ const RACE_ROUTES={
    row ridden before that is a time on a different course. The weekly board rows are keyed with the revision (boardKey), so
    an old-course time left on the club's board is simply never read again; and the save forgets its own old-course times
    once (retireOldRouteTimes, below). Redraw a route again and bump its number here, and the same two things follow. */
-const ROUTE_REV={rr:2,r1:2,pp:2,bd:2,wt:2,ll:2,xc1:2,xc2:2,gt:2,gt_bloom:2,gt_sun:2,gt_ember:2,gt_frost:2};
+const ROUTE_REV={rr:2,r1:2,pp:2,bd:2,wt:2,ll:2,xc1:2,x2:3,gt:2,gt_bloom:2,gt_sun:2,gt_ember:2,gt_frost:2};
 const ROUTE_REV_EVENTS=['rr','r1','r2','pp','bd','wt','l1','a2','x2'];   // and every gauntlet, whose ids start 'gt'
 function routeRevOf(ev){const r=ev&&ev.route&&ROUTE_REV[ev.route];return r?'_r'+r:'';}
 function boardKey(ev,wk){return 'wk_'+(wk||weekKey())+'_'+ev.id+routeRevOf(ev);}
 SAVE_ENSURES.push(function retireOldRouteTimes(s){
- if(!s)return; s.mig=s.mig||{}; if(s.mig['routes-r2'])return; s.mig['routes-r2']=1;
- const hit=id=>ROUTE_REV_EVENTS.includes(id)||/^gt/.test(String(id));
+ if(!s)return; s.mig=s.mig||{};
+ retireRoutes(s,'routes-r2',id=>ROUTE_REV_EVENTS.includes(id)||/^gt/.test(String(id)),true);
+ retireRoutes(s,'routes-r3',id=>id==='x2');           // 26 December: the Ridge Chase has a new way, under the rock instead of over it
+});
+function retireRoutes(s,step,hit,gaunt){
+ if(s.mig[step])return; s.mig[step]=1;
  const drop=(o,week)=>{if(!o||(week&&o.week!==weekKey()))return;for(const k of ['times','gold'])if(o[k])for(const id of Object.keys(o[k]))if(hit(id))delete o[k][id];};
  if(s.bestTimes)for(const id of Object.keys(s.bestTimes))if(hit(id))delete s.bestTimes[id];
  /* This week's board rows go; last week's stay, because Monday's settlement has yet to pay them and they were ridden against
@@ -9519,8 +9523,8 @@ SAVE_ENSURES.push(function retireOldRouteTimes(s){
     s.weekly, so both copies go together. */
  drop(s.weekly,true); drop(s.lad&&s.lad.wk,true);
  if(s.runSaved&&hit(s.runSaved.ev))s.runSaved=null;   // a half-ridden round resumes at a gate number, on the old course's gates
- if(s.ev2&&s.ev2.gaunt)s.ev2.gaunt={};                // the seasonal gauntlet's best time, per season
-});
+ if(gaunt&&s.ev2&&s.ev2.gaunt)s.ev2.gaunt={};         // the seasonal gauntlet's best time, per season
+}
 function makeGate(x,z,rotY){
  const g=new THREE.Group();
  /* Each post stands on its own ground. The whole gate used to sit at the height of its centre, so
@@ -9577,7 +9581,14 @@ function startCourse(ev,di){
  player.stam=1; player.blown=false; player.boostT=0;
  const jumps3=[];
  let par;
- if(ev.race){
+ if(ev.plan){                                              // laid out by hand (assets/course-plans.mjs)
+  ev.plan.obstacles.forEach((o,i)=>{
+   const made=o.kind==='gate'?makeGate(o.x,o.z,o.rotY):null,g=made?made.g:new THREE.Group();
+   if(!made){g.position.set(o.x,groundH(o.x,o.z),o.z);g.rotation.y=o.rotY;scene.add(g);}
+   jumps3.push({x:o.x,z:o.z,rotY:o.rotY,g,plan:o,prevSide:0,...(made&&{ring:made.ring})});
+  });
+  par=ev.par;
+ }else if(ev.race){
   let pts=RACE_ROUTES[ev.route].map(p=>p.slice());
   if(ev.rev)pts=pts.slice().reverse();
   let len=0;
@@ -9606,15 +9617,7 @@ function startCourse(ev,di){
    const th=i/N*Math.PI*2+0.4;
    const x=cx+Math.cos(th)*A,z=cz+Math.sin(th)*B;
    const rotY=Math.atan2(-A*Math.sin(th),B*Math.cos(th));
-   const g=new THREE.Group();
-   box(0.17,1.1,0.17,paintMat('#2e86c1'),-1.5,0.55,0,g);
-   box(0.17,1.1,0.17,paintMat('#2e86c1'),1.5,0.55,0,g);
-   box(3,0.13,0.1,whitePaintMat,0,0.55,0,g);
-   box(3,0.13,0.1,whitePaintMat,0,0.9,0,g);
-   const num=nameSprite(String(i+1));
-   num.position.y=1.7;
-   num.scale.set(1.1,0.34,1);
-   g.add(num);
+   const g=new THREE.Group();                             // events2-disciplines builds the fence in its place
    g.position.set(x,groundH(x,z),z);
    g.rotation.y=rotY;
    scene.add(g);
@@ -9640,7 +9643,7 @@ function cancelCourse(){
  for(const j of course.jumps){
   scene.remove(j.g);
   j.g.traverse(o=>{
-   if(o.isMesh&&o.geometry)o.geometry.dispose();
+   if(o.isMesh&&o.geometry&&!o.geometry.userData.kept)o.geometry.dispose();
    if(o.isSprite&&o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}
   });
  }
@@ -10403,7 +10406,7 @@ function openEvents(){
     }).join('')+'</span></div>';}
  html+=EVENTS3.map((ev,i)=>{
   const won=tr[ev.id],gate=G.run('eventGate',ev,myHorses[rideIdx])||{ok:lvl>=ev.lvl,html:''},ok=gate.ok, isF=featIds.has(ev.id), r=rb[ev.id]||0, wr=wk.rib[ev.id]||0, gold=!!(sw.ribbonGold&&sw.ribbonGold[ev.id]);
-  return '<div class="evrow'+(isF?' done':'')+'">'+(won?'🏆':'▫️')+' <b>'+ev.name+'</b>'+(isF?' <span class="badge">FEATURED</span>':'')+'<span>'+ev.town+' · '+(ev.blurb?ev.blurb:ev.dressage?'🎽 dressage · '+DRESSAGE_TESTS[ev.id].length+' figures'+(sw.bestScore&&sw.bestScore[ev.id]?' · best '+Math.round(sw.bestScore[ev.id]*100)+'%':''):ev.xc?'🌲 cross country · '+RACE_ROUTES[ev.route].length+' gates · '+RACE_ROUTES[ev.route].length+' fences':ev.race?'🏁 race · '+RACE_ROUTES[ev.route].length+' gates':ev.n+' jumps'+(ev.laps>1?' × '+ev.laps+' laps':''))+' · Lv '+ev.lvl+(r?' · '+'🎀'.repeat(Math.min(3,r-(gold?1:0)))+(gold?'🥇':''):'')+(isF&&wr<4?' · '+wr+'/4 this week':'')+'</span>'+sect('eventRow',ev,sw,myHorses[rideIdx])+
+  return '<div class="evrow'+(isF?' done':'')+'">'+(won?'🏆':'▫️')+' <b>'+ev.name+'</b>'+(isF?' <span class="badge">FEATURED</span>':'')+'<span>'+ev.town+' · '+(ev.blurb?ev.blurb:ev.dressage?'🎽 dressage · '+DRESSAGE_TESTS[ev.id].length+' figures'+(sw.bestScore&&sw.bestScore[ev.id]?' · best '+Math.round(sw.bestScore[ev.id]*100)+'%':''):ev.plan?.wild?'🌲 cross country · '+ev.plan.obstacles.length+' obstacles':ev.xc?'🌲 cross country · '+RACE_ROUTES[ev.route].length+' gates · '+RACE_ROUTES[ev.route].length+' fences':ev.race?'🏁 race · '+RACE_ROUTES[ev.route].length+' gates':ev.n+' jumps'+(ev.laps>1?' × '+ev.laps+' laps':''))+' · Lv '+ev.lvl+(r?' · '+'🎀'.repeat(Math.min(3,r-(gold?1:0)))+(gold?'🥇':''):'')+(isF&&wr<4?' · '+wr+'/4 this week':'')+'</span>'+sect('eventRow',ev,sw,myHorses[rideIdx])+
    (ok?(G.run('eventEnter',ev,i,{won,isF,sw})||'<button data-ev="'+i+'">'+(won?'Again':'Enter · '+(isF?Math.round(ev.reward*1.5):ev.reward)+'🪙')+'</button>'):'<span style="flex:none">🔒'+(gate.html||'')+'</span>')+'</div>';
  }).join('')+'<div class="evrow"><span>Jump every numbered fence in order — follow the golden arrow! Three green ribbons: finish · two stars · three stars. The gold: 95% accuracy with nothing down.</span><button id="evClose">Close</button></div>';
  p.innerHTML=html;

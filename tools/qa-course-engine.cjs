@@ -50,7 +50,7 @@ const ready=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   out.installed=G.installed.includes('course-engine'); out.errors=G.errors.slice();
   /* ---- tables and save fields ---- */
   const E=G.tables.EVENTS3;
-  out.tables={x2:!!Q.ev('x2'),a2xc:!!(Q.ev('a2').xc&&Q.ev('a2').route==='xc1'),xc1:G.tables.RACE_ROUTES.xc1.length,xc2:G.tables.RACE_ROUTES.xc2.length,diffs:G.course.DIFFS.length,h2laps:Q.ev('h2').laps,h2req:Q.ev('h2').req,lineRows:E.filter(e=>e.line).length};
+  out.tables={x2:!!Q.ev('x2'),a2xc:!!(Q.ev('a2').xc&&Q.ev('a2').route==='xc1'),xc1:G.tables.RACE_ROUTES.xc1.length,xc2:G.tables.RACE_ROUTES.x2.length,diffs:G.course.DIFFS.length,h2laps:Q.ev('h2').laps,h2req:Q.ev('h2').req,lineRows:E.filter(e=>e.line).length};
   const s0=G.save.fresh(); out.save={bestAcc:!!s0.bestAcc,ribbonGold:!!s0.ribbonGold,ribbonsBy:!!s0.ribbonsBy,evDiff:s0.evDiff};
   out.quests={daily:['lineclean','gold','xc'].every(t=>G.quest.DAILYQ.some(d=>d.type===t)),ach:['acc95','gold5','slide10','xc3','elite1'].every(i=>G.quest.ACHS.some(a=>a.id===i)),types:typeof G.quest.types.gold==='function'&&typeof G.quest.types.ribbons==='function'};
   out.worldPads=G.world.things.filter(t=>t.kind==='pad').length;
@@ -74,8 +74,8 @@ const ready=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   for(const k of G.tables.STAT_KEYS)h.stats[k]=10; G.save.sync(s=>{const hh=s.horses[G.horse.rideIdx()];for(const k of G.tables.STAT_KEYS)hh.stats[k]=10;});
   document.getElementById('eventsBtn').click(); const a2b=rowOf('a2'); out.a2open=!!(a2b&&a2b.querySelectorAll('button[data-ev]').length===3); G.hidePanels();
   /* ---- difficulty scales par ---- */
-  G.course.startCourse(Q.ev('h1'),0); const cN=G.course.get(); const parN=cN.par, dN=cN.ce.diff.k, hN=cN.jumps[0].g.scale.y;
-  G.course.startCourse(Q.ev('h1'),2); const cE=G.course.get(); const parE=cE.par, dE=cE.ce.diff.k, hE=cE.jumps[0].g.scale.y;
+  G.course.startCourse(Q.ev('h1'),0); const cN=G.course.get(); const parN=cN.par, dN=cN.ce.diff.k, hN=cN.jumps[0].g.userData.raised;
+  G.course.startCourse(Q.ev('h1'),2); const cE=G.course.get(); const parE=cE.par, dE=cE.ce.diff.k, hE=cE.jumps[0].g.userData.raised;
   G.course.startCourse(Q.ev('h1'),1); const parO=G.course.get().par;
   out.diff={dN,dE,ratioN:+(parN/parO).toFixed(2),ratioE:+(parE/parO).toFixed(2),hN,hE,evDiff:G.save.fresh().evDiff};
   G.course.cancelCourse();

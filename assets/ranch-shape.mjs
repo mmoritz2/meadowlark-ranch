@@ -210,7 +210,7 @@ export const RANCH=obj({
  story:obj({idx:int(999),prog:num(9990),v:int(9),era:int(9),name:either(nil,name('horse')),clues:set(one('npc')),rbase:count,tries:obj({k:one('mission'),n:int(999)}),help:obj({k:one('mission'),kind:one(['time','easy','told'])}),told:set(one('missionLabel'),30)}),named:yes,keysGiven:yes,starterCoat:obj({id:one('starterCoat'),chosen:yes}),met:marks('npc'),
  side:obj({active:map(one('sideQuest'),obj({p:num(9990),at:time})),done:map(one('sideQuest'),either(yes,week)),n:count}),builderBonus:count,unlocked:marks('region'),
  flags:map(either(one(['seen-world','seen-hunts','seen-x','larkgate','bredOnce','bottles-all','sp-welcome']),form(/^q-seen-(.+)$/,one('region')),form(/^x2-(.+)$/,day),form(/^clubpw-(.+)$/,week),form(/^(?:sq-)?encore-(.+)-(S\d{1,3}|[a-z]+-\d{4})$/,one('breed'),SEASON)),either(yes,time)),
- mig:map(either(one(['routes-r2','sq-init','sq-prologue','sq-builder','sq-ribbons','sq-search1','sq-search2','tw-m1','tw-m2','breeding-tutorial']),form(/^tw-kit-kit[123]-(\d{1,3})$/,digits(100))),yes),
+ mig:map(either(one(['routes-r2','routes-r3','sq-init','sq-prologue','sq-builder','sq-ribbons','sq-search1','sq-search2','tw-m1','tw-m2','breeding-tutorial']),form(/^tw-kit-kit[123]-(\d{1,3})$/,digits(100))),yes),
  stats:obj(Object.fromEntries(COUNTED.map(k=>[k,num(99900000)]))),life:map(either(one(['since','help','fishSold','breedToken']),one('deed')),digit((v,c,o,k)=>k==='since'?time(v):num(99900000)(v))),
  streakN:int(999),streakLast:day,cal:obj({m:month,i:int(31),claimed:steps(32),day}),dq:DQ,
  giftDays:map(either(one(['gift','streak','ticket','tix']),form(/^post-(.+)$/,one('house'))),set(date,60)),streaks:map(date,int(999),62),kept:KEPT,seasonSeen:SEASON,

@@ -19,6 +19,7 @@
 import {createNativeJumpCrossingSampler} from '../native-jump-crossing.mjs';
 import {verifiedRibbonAward} from '../ribbon-awards.mjs?v=final-ribbon-1';
 import {createSpeedPad,PAD_REST} from '../speed-pad.mjs?v=speed-pad-1';
+import {COURSE_PLANS,planRow,planRoute} from '../course-plans.mjs?v=course-plans-1';
 import {FP_TURN,wantsTurn,createFirstPersonTurn,carryView,pivot,undone} from '../first-person-turn.mjs?v=first-person-turn-1';
 export const id='course-engine';
 export function install(G){
@@ -76,16 +77,13 @@ export function install(G){
  };
  for(const ev of T.EVENTS3){const x=EV_EXTRA[ev.id];if(x)Object.assign(ev,x);}
  delete T.EVENTS3.find(e=>e.id==='a2').n;
- if(!T.EVENTS3.some(e=>e.id==='x2'))T.EVENTS3.push({id:'x2',town:'Hollowpeak',name:'Hollowpeak Ridge Chase',lvl:7,xc:true,race:true,route:'xc2',line:true,req:{stamina:7,jump:6},reward:950});
- /* Cross-country loops. Both sit well clear of the river (z≈75–165) and the Barleyfold stream (x≈118±22).
-    The first Barleyfold loop started inside the walled town, rode out through its south wall and set its
-    last fence against the west wall, crossing the roadside hedges five times on the way; the first
-    Hollowpeak loop ran through the hamlet, where the lodge stood on the approach to fence four. Both are
-    now laid in open country: Barleyfold's in the fields east of the walls, Hollowpeak's on the snowfield
-    north-east of the hamlet and behind the falls, well clear of the buildings (which settle a metre or
-    two differently from one load to the next) and of the town arenas. */
+ /* The courses that were laid out by hand, fence by fence. Their rows go in here, before the world's packages ask which ground
+    must stay clear; a cross country and a course in an open field bring the line they are ridden on. */
+ for(const p of COURSE_PLANS){if(T.EVENTS3.some(e=>e.id===p.id))continue;const row=planRow(p);T.EVENTS3.push(row);if(row.route)T.RACE_ROUTES[row.route]=planRoute(row);}
+ /* The first Barleyfold loop started inside the walled town, rode out through its south wall and set its last fence against
+    the west wall, crossing the roadside hedges five times on the way. It is laid in open country: the fields east of the walls,
+    well clear of the Barleyfold stream (x≈118±22) and of the town's arena. */
  T.RACE_ROUTES.xc1=T.RACE_ROUTES.xc1||[[272,-60],[318,-46],[340,-84],[348,-130],[300,-160],[270,-128],[270,-92]];
- T.RACE_ROUTES.xc2=T.RACE_ROUTES.xc2||[[-60,-215],[-35,-250],[-60,-285],[-105,-290],[-140,-278],[-112,-245],[-90,-228]];
 
  /* ---------------------------------------------------------------- save ---------------- */
  G.save.ensure(s=>{ s.bestAcc=s.bestAcc||{}; s.ribbonGold=s.ribbonGold||{}; s.ribbonsBy=s.ribbonsBy||{}; if(s.evDiff==null)s.evDiff=1; s.gradeLog=s.gradeLog||{}; });
@@ -393,7 +391,7 @@ export function install(G){
   /* difficulty: rail height */
   for(const j of c.jumps){ if(!j.ring&&j.g)j.g.scale.y=diff.fence; j.kind=j.ring?'gate':'fence'; j.refuseCd=0; }
   /* cross country: a natural fence in the middle of every leg, gate–fence–gate–fence */
-  if(ev.xc){
+  if(ev.xc&&!ev.plan){
    const gates=c.jumps.slice(); const out=[];
    gates.forEach((g,i)=>{ const nx=gates[(i+1)%gates.length]; out.push(g);
     const mx=(g.x+nx.x)/2, mz=(g.z+nx.z)/2, rotY=Math.atan2(nx.x-g.x,nx.z-g.z);
@@ -403,9 +401,11 @@ export function install(G){
    c.par=len/6.5*diff.parMul; S.timeAllowed=c.par*1.4;
   }
   /* speed pads at 0.55 of every race leg */
-  if(ev.race){ const gates=c.jumps.filter(j=>j.kind==='gate'); gates.forEach((g,i)=>{const nx=gates[(i+1)%gates.length]; const x=g.x+(nx.x-g.x)*0.55, z=g.z+(nx.z-g.z)*0.55; const whirl=makePad(x,z);c.items.push({x,z,type:'pad',pad:true,cd:0,whirl,m:whirl.object});}); }
+  const pad=(x,z)=>{const whirl=makePad(x,z);c.items.push({x,z,type:'pad',pad:true,cd:0,whirl,m:whirl.object});};
+  if(ev.plan?.wild)ev.plan.legs.forEach((l,i)=>{if(i%4===2){const p=l[Math.floor(l.length*.38)];pad(p[0],p[1]);}});
+  else if(ev.race){ const gates=c.jumps.filter(j=>j.kind==='gate'); gates.forEach((g,i)=>{const nx=gates[(i+1)%gates.length]; const x=g.x+(nx.x-g.x)*0.55, z=g.z+(nx.z-g.z)*0.55; pad(x,z);}); }
   /* the ideal line: legs between consecutive obstacles (fences get a 6 m approach point) */
-  if(ev.line){ S.line=c.jumps.map((j,i)=>{ const p=c.jumps[(i-1+c.jumps.length)%c.jumps.length]; const ax=j.kind==='fence'?j.x-Math.sin(j.rotY)*6:j.x, az=j.kind==='fence'?j.z-Math.cos(j.rotY)*6:j.z; return {x1:p.x,z1:p.z,x2:ax,z2:az,tol:j.kind==='fence'&&!ev.xc?LINE_TOL.jump:LINE_TOL.race}; });
+  if(ev.line){ S.line=c.jumps.map((j,i)=>{ const p=c.jumps[(i-1+c.jumps.length)%c.jumps.length]; const ax=j.kind==='fence'?j.x-Math.sin(j.rotY)*6:j.x, az=j.kind==='fence'?j.z-Math.cos(j.rotY)*6:j.z; return {x1:p.x,z1:p.z,x2:ax,z2:az,tol:j.kind==='fence'&&!ev.xc?LINE_TOL.jump+(ev.plan?2:0):LINE_TOL.race,pts:ev.plan?ev.plan.legs[i]:null}; });
    S.lineMesh=new THREE.InstancedMesh(disc,lineMat,24); S.lineMesh.count=0; G.scene.add(S.lineMesh); }
   c.payMul=diff.rewMul; c.rb={acc:1,lineOff:0,refusals:0,diff:diff.k,par:c.par};
   const total=c.jumps.length*S.laps;
@@ -427,10 +427,13 @@ export function install(G){
   if(Rg.heroMotion){ const a=nativeCrossing.age??Rg.heroJumpAge; if(a==null||a>1.25)return player.y>0.4?'good':'fault'; if(a>=0.58&&a<=0.96)return 'perfect'; if(a>=0.42&&a<=1.12)return 'good'; return a<0.42?'late':'early'; }
   const y=player.y; if(y<=0.4)return 'fault'; if(y>0.85&&y<1.7)return 'perfect'; if(y>0.62)return 'good'; return player.vy<0?'early':'late';
  }
- function segDist(px,pz,L){const abx=L.x2-L.x1,abz=L.z2-L.z1;const l2=abx*abx+abz*abz||1;const tt=clamp(((px-L.x1)*abx+(pz-L.z1)*abz)/l2,0,1);return Math.hypot(px-(L.x1+abx*tt),pz-(L.z1+abz*tt));}
+ /* A course laid out by hand has a line with turns in it (L.pts), the others go straight from one obstacle to the next. */
+ function segDist(px,pz,L){
+  if(L.pts){let best=1e9;for(let i=1;i<L.pts.length;i++){const a=L.pts[i-1],b=L.pts[i],dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz||1,t=clamp(((px-a[0])*dx+(pz-a[1])*dz)/l,0,1),d=Math.hypot(px-a[0]-dx*t,pz-a[1]-dz*t);if(d<best)best=d;}return best;}
+  const abx=L.x2-L.x1,abz=L.z2-L.z1;const l2=abx*abx+abz*abz||1;const tt=clamp(((px-L.x1)*abx+(pz-L.z1)*abz)/l2,0,1);return Math.hypot(px-(L.x1+abx*tt),pz-(L.z1+abz*tt));}
  function layLine(S,L){
   const n=S.lineMesh.count=24, dx=(L.x2-L.x1)/n, dz=(L.z2-L.z1)/n;
-  for(let i=0;i<n;i++){const x=L.x1+dx*(i+0.5),z=L.z1+dz*(i+0.5);_v.set(x,W.groundH(x,z)+0.06,z);_m4.compose(_v,_q,_s);S.lineMesh.setMatrixAt(i,_m4);}
+  for(let i=0;i<n;i++){let x=L.x1+dx*(i+0.5),z=L.z1+dz*(i+0.5);if(L.pts){const u=(i+.5)/n*(L.pts.length-1),k=Math.floor(u),a=L.pts[k],b=L.pts[k+1];x=a[0]+(b[0]-a[0])*(u-k);z=a[1]+(b[1]-a[1])*(u-k);}_v.set(x,W.groundH(x,z)+0.06,z);_m4.compose(_v,_q,_s);S.lineMesh.setMatrixAt(i,_m4);}
   S.lineMesh.instanceMatrix.needsUpdate=true;
  }
  function finalize(c,S){
@@ -443,7 +446,7 @@ export function install(G){
  function advance(c,S){
   c.idx++;
   if(c.idx<c.jumps.length)return false;
-  if(S.lap<S.laps){S.lap++;c.idx=0;for(const j of c.jumps){j.prevSide=0;j.approached=false;if(j.ring)j.ring.material.color.set(0xffd166);}toast('🔁 Lap '+S.lap+' of '+S.laps);G.sChime();return false;}
+  if(S.lap<S.laps){S.lap++;c.idx=0;for(const j of c.jumps){j.prevSide=0;j.approached=false;if(j.ring)j.ring.material.color.set(0xffd166);}G.run('railsUp',c);toast('🔁 Lap '+S.lap+' of '+S.laps);G.sChime();return false;}
   finalize(c,S); G.course.finishCourse(); return true;
  }
  G.on('courseTick',(c,dt,t)=>{
@@ -478,7 +481,7 @@ export function install(G){
      S.lastJumpTiming=Object.freeze({fenceIndex:c.idx,lap:S.lap,grade:g,
       frameAge:Number.isFinite(frameAge)?frameAge:null,railAge:nativeCrossing.age,interpolated:nativeCrossing.age!==null});
      const insp=g==='perfect', offline=!j.approached;
-     if(g==='fault'){ c.faults=(c.faults||0)+1; G.beep(90,120,0.18,'square',0.09); flash('💥 Rails down'); }
+     if(g==='fault'){ c.faults=(c.faults||0)+1; G.run?.('railsDown',j); G.beep(90,120,0.18,'square',0.09); flash('💥 Rails down'); }
      else{ G.sChime(); G.money.statBump('jumps',1); flash(GRADE[g].icon+' '+GRADE[g].text); }
      if(insp){ S.insp++; c.t=Math.max(0,c.t-0.8); player.stam=Math.min(1,player.stam+0.18); R.inspFlash=0.4; G.xp.passAdd(2); toast(c.ev.rush?'✨ Perfect jump! Chain bonus · stamina back':'✨ Inspiring jump! −0.8 s · stamina back'); }
      if(offline){ S.off++; c.t+=1.0; toast('↪️ Off the line — +1 s'); }

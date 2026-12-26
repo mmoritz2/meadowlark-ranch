@@ -56,6 +56,8 @@
    elimination rule. And it does not touch the inline dressage scorer — it feeds that scorer
    evidence in its own currency (f.good / f.total) instead, which is why handling and strictness
    land on the mark without a single edit to ranch3d.html. */
+import {createCourseFences} from '../course-fences.mjs?v=course-plans-1';
+
 export const id='events2-disciplines';
 export function install(G){
  const THREE=G.THREE, $=G.$, T=G.tables, W=G.world, player=G.horse.player;
@@ -93,6 +95,7 @@ export function install(G){
  function obstacleCount(ev){
   const d=discOf(ev);
   if(d.k==='dressage'||d.k==='show')return ((G.course.DRESSAGE_TESTS||{})[ev.id]||[]).length;
+  if(ev.plan)return ev.plan.obstacles.length;
   if(d.k==='xc')return ((T.RACE_ROUTES[ev.route]||[]).length)*2;
   if(d.k==='race'||d.k==='gauntlet')return (T.RACE_ROUTES[ev.route]||[]).length;
   return (ev.n||0)*(ev.laps||1);
@@ -138,7 +141,7 @@ export function install(G){
  /* Dressage and showmanship rows had no venue, so every class in the valley was ridden in the
     ranch arena whatever town the card named. world.js only assigns ev.at to jumping rows. */
  const VENUE_OF={};
- for(const ev of T.EVENTS3)if(ev.at&&ev.town&&!VENUE_OF[ev.town])VENUE_OF[ev.town]=ev.at.slice();
+ for(const ev of T.EVENTS3)if(ev.at&&ev.town&&!ev.plan&&!VENUE_OF[ev.town])VENUE_OF[ev.town]=ev.at.slice();
  try{for(const rg of (T.REGIONS||[]))if(rg.venue&&rg.id!=='ranch'){const nm=rg.name.slice(rg.name.indexOf(' ')+1).split(' ')[0];if(!VENUE_OF[nm])VENUE_OF[nm]=[rg.venue.x,rg.venue.z];}}catch(e){}
  for(const ev of T.EVENTS3){ if(ev.at||!ev.dressage)continue; const at=VENUE_OF[ev.town]; if(at)ev.at=at.slice(); }
  /* The blurb the flat renderer prints, now that a row knows its own discipline. */
@@ -152,110 +155,94 @@ export function install(G){
  function grp(x,z,rotY){const g=new THREE.Group();g.position.set(x,W.groundH(x,z),z);g.rotation.y=rotY||0;G.scene.add(g);return g;}
  function disposeGroup(g){
   if(!g)return; G.scene.remove(g);
-  g.traverse(o=>{if(o.isMesh&&o.geometry)o.geometry.dispose();if(o.isSprite&&o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});
+  g.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.kept)o.geometry.dispose();if(o.isSprite&&o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});
  }
- const POLE='#f4f0e6';
- /* Every fence is built in the group's own frame: local X runs along the rails, local Z is the
-    direction of travel. The crossing test in course-engine fires inside |along|<1.8 and
-    |across|<1.3, so a spread never reaches further than ±0.6 in Z — a real oxer to look at and
-    to ride, and not one millimetre outside the judging window the sister file owns. */
+ /* The fences themselves are carpentry, not boxes: assets/course-fences.mjs builds every kind at its real height, with rails
+    that lie loose in their cups and come down when a horse hits them. Local X runs along the rails, local Z is the direction
+    of travel, and nothing jumpable reaches past the window course-engine judges in (|along|<1.8, |across|<1.3).
+    `from` is the level of round a kind first turns up in; a course laid out by hand (ev.plan) names its own kinds. */
  const FENCE_TYPES=[
-  {k:'vertical',label:'vertical',icon:'▮',spread:0,mul:1,build(g,f){
-   for(const s of[-1,1])W.box(0.17,1.15*f,0.17,M().paintMat('#2e86c1'),s*1.6,0.58*f,0,g);
-   W.box(3.2,0.13,0.1,M().whitePaintMat,0,0.6*f,0,g); W.box(3.2,0.13,0.1,M().whitePaintMat,0,0.95*f,0,g);
-  }},
-  {k:'oxer',label:'oxer',icon:'▯▯',spread:0.55,mul:1.25,build(g,f){
-   for(const s of[-1,1])for(const z of[-0.55,0.55])W.box(0.17,1.2*f,0.17,M().paintMat('#c0392b'),s*1.6,0.6*f,z,g);
-   W.box(3.2,0.13,0.1,M().whitePaintMat,0,0.62*f,-0.55,g);
-   W.box(3.2,0.13,0.1,M().whitePaintMat,0,1.0*f,0.55,g);
-   W.box(3.2,0.13,0.1,M().whitePaintMat,0,0.66*f,0.55,g);
-  }},
-  {k:'wall',label:'wall',icon:'🧱',spread:0.3,mul:1.2,build(g,f){
-   for(let r=0;r<3;r++)W.box(2.9-r*0.15,0.28*f,0.5,M().paintMat(r%2?'#b5633a':'#c9784a'),0,0.16*f+r*0.29*f,0,g);
-   W.box(3.05,0.1,0.6,M().paintMat('#8a5030'),0,0.94*f,0,g);
-   for(const s of[-1,1])W.box(0.16,1.0*f,0.16,M().paintMat('#8a5030'),s*1.65,0.5*f,0,g);
-  }},
-  {k:'planks',label:'planks',icon:'▤',spread:0,mul:1.1,build(g,f){
-   for(const s of[-1,1])W.box(0.17,1.2*f,0.17,M().paintMat('#6b4a2f'),s*1.6,0.6*f,0,g);
-   for(let r=0;r<3;r++)W.box(3.0,0.26,0.07,M().paintMat(r%2?'#f4f0e6':'#e6d6b8'),0,0.38*f+r*0.3*f,0,g);
-  }},
-  {k:'gate',label:'gate',icon:'⛩️',spread:0,mul:1.15,build(g,f){
-   for(const s of[-1,1])W.box(0.17,1.25*f,0.17,M().paintMat('#5a3d22'),s*1.6,0.62*f,0,g);
-   W.box(3.0,0.12,0.08,M().whitePaintMat,0,0.95*f,0,g); W.box(3.0,0.12,0.08,M().whitePaintMat,0,0.42*f,0,g);
-   for(const x of[-0.9,0,0.9])W.box(0.11,0.55*f,0.07,M().whitePaintMat,x,0.68*f,0,g);
-  }},
-  {k:'water',label:'water tray',icon:'💧',spread:0.6,mul:1.35,build(g,f){
-   const tray=W.box(3.2,0.05,1.2,M().paintMat('#4aa3d8'),0,0.03,0.25,g); tray.receiveShadow=true;
-   W.box(3.3,0.1,0.12,M().paintMat('#e6d6b8'),0,0.06,-0.38,g); W.box(3.3,0.1,0.12,M().paintMat('#e6d6b8'),0,0.06,0.88,g);
-   for(const s of[-1,1])W.box(0.16,0.85*f,0.16,M().paintMat('#2e8b57'),s*1.6,0.43*f,-0.5,g);
-   W.box(3.1,0.12,0.09,M().whitePaintMat,0,0.62*f,-0.5,g);
-  }},
-  {k:'brush',label:'brush',icon:'🌿',spread:0.35,mul:1.1,build(g,f){
-   for(const s of[-1,1])W.box(0.17,1.0*f,0.17,M().paintMat('#6b4a2f'),s*1.6,0.5*f,0,g);
-   W.box(3.0,0.5*f,0.45,M().paintMat('#4f7a3a'),0,0.3*f,0,g);
-   for(const x of[-1.0,-0.35,0.35,1.0]){const b=W.box(0.7,0.32,0.42,M().paintMat('#6aa15a'),x,0.66*f,0,g);b.rotation.z=0.12;}
-   W.box(3.1,0.11,0.08,M().whitePaintMat,0,0.82*f,-0.22,g);
-  }},
+  {k:'vertical',label:'vertical',icon:'▮',mul:1},
+  {k:'oxer',label:'oxer',icon:'▯▯',mul:1.25},
+  {k:'wall',label:'wall',icon:'🧱',mul:1.2},
+  {k:'planks',label:'planks',icon:'▤',mul:1.1},
+  {k:'gate',label:'gate',icon:'⛩️',mul:1.15},
+  {k:'water',label:'water tray',icon:'💧',mul:1.35},
+  {k:'brush',label:'brush',icon:'🌿',mul:1.1},
+  {k:'flowers',label:'flower boxes',icon:'🌼',mul:1.05},
+  {k:'pickets',label:'picket fence',icon:'▥',mul:1.05},
+  {k:'barrels',label:'barrels',icon:'🛢️',mul:1.15,from:3},
+  {k:'rustic',label:'rustic rails',icon:'🪵',mul:1.1,from:3},
+  {k:'triple',label:'triple bar',icon:'▯▯▯',mul:1.4,from:5},
  ];
- /* Cross country asks a different question: nothing here falls down, so the fences are the
-    ground itself — a ditch, a step up onto a bank, a corner and brush over a log. */
+ /* Cross country asks a different question: nothing here falls down, so the fences are the ground itself and what a farm
+    leaves standing about on it. */
  const XC_TYPES=[
-  {k:'log',label:'log',icon:'🪵',mul:1,build(g,f){
-   const log=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,3.4,10),M().plankBrownMat); log.rotation.z=Math.PI/2; log.position.y=0.86*f; g.add(log);
-   for(const s of[-1,1])W.box(0.22,1.0*f,0.22,M().plankBrownMat,s*1.6,0.5*f,0,g);
-   W.box(3.2,0.1,0.1,M().whitePaintMat,0,0.45*f,0,g);
-  }},
-  {k:'ditch',label:'ditch',icon:'〰️',mul:1.3,build(g,f){
-   W.box(3.4,0.5,1.0,M().paintMat('#2b2118'),0,-0.24,0.1,g);
-   W.box(3.4,0.12,0.16,M().plankBrownMat,0,0.06,-0.45,g); W.box(3.4,0.12,0.16,M().plankBrownMat,0,0.06,0.65,g);
-   const rail=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,3.4,8),M().plankBrownMat); rail.rotation.z=Math.PI/2; rail.position.set(0,0.62*f,-0.5); g.add(rail);
-   for(const s of[-1,1])W.box(0.2,0.7*f,0.2,M().plankBrownMat,s*1.6,0.35*f,-0.5,g);
-  }},
-  {k:'bank',label:'bank',icon:'⬆️',mul:1.2,build(g,f){
-   W.box(3.6,0.44*f,1.3,M().paintMat('#7a6a4a'),0,0.22*f,0,g);
-   W.box(3.8,0.12,1.4,M().paintMat('#5d8a4a'),0,0.48*f,0,g);
-   W.box(3.6,0.14,0.2,M().plankBrownMat,0,0.5*f,-0.62,g);
-  }},
-  {k:'corner',label:'corner',icon:'📐',mul:1.35,build(g,f){
-   const a=W.box(2.4,0.15,0.13,M().plankBrownMat,-0.55,0.8*f,0.2,g); a.rotation.y=0.36;
-   const b=W.box(2.4,0.15,0.13,M().plankBrownMat,0.55,0.8*f,-0.2,g); b.rotation.y=-0.36;
-   W.box(2.6,0.4*f,0.5,M().paintMat('#4f7a3a'),0,0.22*f,0,g);
-   for(const s of[-1,1])W.box(0.2,0.9*f,0.2,M().plankBrownMat,s*1.65,0.45*f,s*0.4,g);
-  }},
-  {k:'brush',label:'brush',icon:'🌿',mul:1.15,build(g,f){
-   const log=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,3.4,8),M().plankBrownMat); log.rotation.z=Math.PI/2; log.position.y=0.5*f; g.add(log);
-   for(const x of[-1.1,-0.4,0.4,1.1]){const b=W.box(0.8,0.36,0.4,M().paintMat('#5d9e4f'),x,0.85*f,0,g);b.rotation.z=-0.1;}
-   for(const s of[-1,1])W.box(0.2,0.75*f,0.2,M().plankBrownMat,s*1.7,0.38*f,0,g);
-  }},
+  {k:'log',label:'log',icon:'🪵',mul:1},
+  {k:'ditch',label:'ditch',icon:'〰️',mul:1.3},
+  {k:'bank',label:'table',icon:'⬆️',mul:1.2},
+  {k:'corner',label:'corner',icon:'📐',mul:1.35},
+  {k:'brush',label:'brush',icon:'🌿',mul:1.15},
+  {k:'stone',label:'stone wall',icon:'🪨',mul:1.2},
+  {k:'bales',label:'straw bales',icon:'🌾',mul:1.05},
+  {k:'coop',label:'coop',icon:'🔺',mul:1.15},
+  {k:'barrels',label:'barrels',icon:'🛢️',mul:1.1},
+  {k:'woodpile',label:'woodpile',icon:'🪵',mul:1.2},
+  {k:'rails',label:'post and rails',icon:'🚧',mul:1.25},
+  {k:'trunk',label:'fallen tree',icon:'🌳',mul:1.2},
+  {k:'cart',label:'farm cart',icon:'🛞',mul:1.3},
+  {k:'picnic',label:'picnic table',icon:'🧺',mul:1.25},
  ];
  /* A course designer walks a whole set before repeating one, so no course is five verticals by
     accident, and the opener is always inviting. The order is a hash of the event id, so the
     Cottonwood Welcome Jump is the same five fences every time you ride it. */
  function fenceSet(ev,n,types){
-  const order=types.map((t,i)=>[t,hash(ev.id+'|f'+i)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
-  const out=[]; for(let i=0;i<n;i++)out.push(order[i%order.length]);
-  if(out.length)out[0]=types[0];                          // fence one is a plain vertical, or a log
+  const fit=types.filter((t,i)=>i&&!(t.from>(ev.lvl||1)));      // the plain one opens every course, so it does not come round again before the others have
+  const order=fit.map((t,i)=>[t,hash(ev.id+'|f'+i)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  const out=n?[types[0]]:[]; for(let i=1;i<n;i++)out.push(i%(order.length+1)?order[i%(order.length+1)-1]:types[0]);   // fence one is a plain vertical, or a log
   return out;
  }
- function numberSprite(g,i,h,inv){ const sp=G.nameSprite(String(i+1)); sp.position.y=h; sp.scale.set(1.1,0.34/(inv||1),1); g.add(sp); return sp; }
- function reskinFences(c,types,numbered){
-  const f=(c.ce&&c.ce.diff&&c.ce.diff.fence)||1;
-  const targets=c.jumps.filter(j=>j.kind!=='gate');
-  const set=fenceSet(c.ev,targets.length,types);
-  let n=0;
+ const TOWN_COLOURS={Cottonwood:['sky','berry','sun'],Barleyfold:['leaf','sun','clay'],Coyote:['clay','sun','night'],Hollowpeak:['frost','night','sky'],'Kestrel Basin':['plum','sky','berry']};
+ let FENCES=null;
+ function fences(){
+  if(FENCES)return FENCES; const kit=G.world.ranchBuilderArt?.kit; if(!kit)return null;
+  let trunk; G.scene.traverse(o=>{if(o.isMesh&&o.name==='Photoscan fallen timber')trunk=trunk||o;});
+  return FENCES=createCourseFences({THREE,kit,groundH:W.groundH,hedge:()=>G.worldPaths?.hedgeArt?.material||null,trunk:()=>trunk||null,anisotropy:Math.min(8,G.renderer.capabilities.getMaxAnisotropy())});
+ }
+ /* Every obstacle gets its kind at once, and its fence one a frame while the horse waits for the start: a dozen of them in one
+    frame was a pause to be felt. A fence shows itself when its surfaces are ready to be drawn, and at the latest when she rides off. */
+ let RAISING=[];
+ function reskinFences(c,types){
+  const f=(c.ce&&c.ce.diff&&c.ce.diff.fence)||1, wild=types===XC_TYPES, R=ringOf(c), byKind=Object.fromEntries(types.map(t=>[t.k,t]));
+  const set=fenceSet(c.ev,c.jumps.filter(j=>j.kind!=='gate').length,types), colours=TOWN_COLOURS[c.ev.town]||['leaf','sky','sun'];
+  let n=0; RAISING=[];
   for(let i=0;i<c.jumps.length;i++){
    const j=c.jumps[i]; if(j.kind==='gate')continue;
-   const ft=set[n++]; disposeGroup(j.g);
-   const g=grp(j.x,j.z,j.rotY);
-   try{ft.build(g,1);}catch(e){console.error('ev2 fence '+ft.k,e);}
-   g.traverse(o=>{if(o.isMesh){o.castShadow=true;}});
-   /* the difficulty raises the whole fence the way course-engine raises a rail — the number on
-      it is counter-scaled so an Elite course does not stretch its own signage */
-   g.scale.y=f;
-   if(numbered)numberSprite(g,i,1.75,f);
-   j.g=g; j.fenceType=ft.k; j.fenceLabel=ft.label; j.fenceMul=ft.mul||1; j.fenceIcon=ft.icon;
+   const ft=(j.plan&&byKind[j.plan.kind])||set[n]; disposeGroup(j.g);
+   const g=j.g=grp(j.x,j.z,j.rotY), cs=Math.cos(j.rotY), sn=Math.sin(j.rotY); g.userData.raised=f;
+   /* wings only where there is ground for them inside the ring's rail */
+   const wide=[-2.7,2.7].every(a=>inRing(R,j.x+cs*a,j.z-sn*a,0.5));
+   j.fenceType=ft.k; j.fenceLabel=ft.label; j.fenceMul=ft.mul||1; j.fenceIcon=ft.icon;
+   RAISING.push({c,j,g,kind:ft.k,o:{wild,f,wide,number:i+1,colours:j.plan?.colours||colours[n%colours.length]}}); n++;
   }
  }
+ function raiseFence(){
+  const r=RAISING[0],make=fences(); if(!make)return false; RAISING.shift(); if(r.j.g!==r.g)return true;
+  try{
+   const made=make.make(r.kind,{x:r.j.x,z:r.j.z,rotY:r.j.rotY,...r.o}), parts=made.children.slice(), hall=new THREE.Group();
+   hall.add(...parts); r.g.add(hall); r.g.userData.rails=made.userData.rails; r.g.userData.courseFence=r.kind;
+   const soon=!r.c.started&&G.programWarmup?.soon; if(soon){hall.visible=false;soon(hall).then(()=>{hall.visible=true;});r.g.userData.hall=hall;}
+  }catch(e){console.error('ev2 fence '+r.kind,e);}
+  return true;
+ }
+ function tickFences(dt,c){
+  while(RAISING.length&&RAISING[0].c!==c)RAISING.shift();
+  if(RAISING.length)do{if(!raiseFence())break;}while(c.started&&RAISING.length);
+  if(c?.started&&c.ev2Fences!==true){c.ev2Fences=true;for(const j of c.jumps||[])if(j.g?.userData.hall)j.g.userData.hall.visible=true;}
+  FENCES?.update(dt);
+ }
+ G.on('railsDown',j=>{if(j?.g?.userData.rails)FENCES?.knock(j.g,1);});
+ G.on('railsUp',c=>{for(const j of c.jumps)if(j.g?.userData.rails)FENCES?.restore(j.g);});
 
  /* ================================================================= the seasonal trials === */
  /* One loop, four names was the whole of the seasonal programme. Each season now gets its own
@@ -719,9 +706,11 @@ export function install(G){
    let parts=null; try{parts=G.horse.makeHorse({colors:{body:col[0],mane:col[1]},seed:Math.floor(hash('gd'+nm)*9)});}catch(e){parts=null;}
    if(!parts||!parts.group)continue;
    const sp=G.nameSprite(nm);   /* the name alone, big enough to read: the call already says who they are */ sp.position.y=2.9; sp.scale.set(2.3,0.36,1); parts.group.add(sp);   // four metres off the rider now: at the old size a tag filled a quarter of the screen
+   /* the plain stand-in body stays out of sight while the painted one is on its way; only a model that does not come lets it be seen */
+   const plain=[]; parts.group.traverse?.(o=>{if(o.isMesh&&o.visible){o.visible=false;plain.push(o);}});
    G.scene.add(parts.group);
    const ln=lanes[GH.list.length]||{s0:-GH.run,lat:4.4};
-   const g={nm,parts,col,s:ln.s0,lat:ln.lat,v:ghostPace(c,GH.len,nm,str,k),phase:hash('gf'+nm)*6,done:false,rt:0,cool:0,coolTo:5+3.5*GH.list.length,slowT:0,ft:null};
+   const g={nm,parts,col,plain,wait:0,s:ln.s0,lat:ln.lat,v:ghostPace(c,GH.len,nm,str,k),phase:hash('gf'+nm)*6,done:false,rt:0,cool:0,coolTo:5+3.5*GH.list.length,slowT:0,ft:null};
    GH.list.push(g); placeGhost(g,0,0,0);
   }
   GH.on=GH.list.length>0;
@@ -755,6 +744,7 @@ export function install(G){
      until the model is in, and nothing once it has been fitted */
   try{ if(!g.rig&&G.horse.dressWithRig)G.horse.dressWithRig(g,g.parts,{body:g.col[0],mane:g.col[1]},{breed:g.col[2],seed:Math.floor(hash('gd'+g.nm)*9)}); }catch(e){}
   if(!dt)return;
+  if(g.rig)g.plain=null; else if(g.plain&&(g.wait+=dt)>7){for(const o of g.plain)o.visible=true;g.plain=null;}
   const RS=G.ranchSys, A=G.anim||RS;
   try{
    if(g.rig&&A&&A.tickRig)A.tickRig(g,sp,dt,t,0);
@@ -1030,9 +1020,9 @@ export function install(G){
   }
   if(!S)return;                                          // a course nobody graded — leave it alone
   /* ---- the obstacles ---- */
-  if(S.kind==='jump'&&!c.ev.gauntlet){ try{reskinFences(c,FENCE_TYPES,true);}catch(e){console.error('ev2 fences',e);} }
+  if(S.kind==='jump'&&!c.ev.gauntlet){ try{reskinFences(c,FENCE_TYPES);}catch(e){console.error('ev2 fences',e);} }
   if(S.kind==='xc'){
-   try{reskinFences(c,XC_TYPES,false);}catch(e){console.error('ev2 xc',e);}
+   try{reskinFences(c,XC_TYPES);}catch(e){console.error('ev2 xc',e);}
    S.xcModel=true; S.xcOpt=c.par;                        // an optimum time, not an allowance
   }
   /* ---- the gauntlet's season ---- */
@@ -1671,7 +1661,7 @@ export function install(G){
   return true;
  });
  G.on('tick',(dt,t)=>{
-  const c=G.course.get();
+  const c=G.course.get(); tickFences(dt,c);
   /* A course that ended with nothing after it is tidied here. A course that was replaced in the same
      frame (cancel and start again, as a restart does) was already tidied by courseStart, which then
      laid the new one: tidying again here threw the new round's field, box and caption away before a

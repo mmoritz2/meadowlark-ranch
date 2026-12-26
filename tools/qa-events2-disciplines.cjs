@@ -166,7 +166,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   out.distinct=[...new Set(out.types)].length;
   out.meshes=c.jumps.map(j=>{let n=0;j.g.traverse(o=>{if(o.isMesh)n++;});return n;});
   out.meshSpread=[...new Set(out.meshes)].length;
-  out.spritesKept=c.jumps.every(j=>{let s=0;j.g.traverse(o=>{if(o.isSprite)s++;});return s===1;});
+  out.numbered=c.jumps.every((j,i)=>{let s=0;j.g.traverse(o=>{if(o.name==='Course | number '+(i+1))s++;});return s===1;});
   out.hud0=Q.hud();
   /* two clean fences, then walk through the third's rails */
   Q.cross(c.jumps[0],0.9); Q.cross(c.jumps[1],0.9);
@@ -178,8 +178,8 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   return out;
  });
  check('a jumping course is built from several kinds of fence, not one rail repeated',
-  r4.distinct>=3&&r4.meshSpread>=3,{types:r4.types,meshes:r4.meshes});
- check('every fence keeps its number',r4.spritesKept,r4.meshes);
+  r4.distinct>=4&&r4.meshes.every(n=>n>=4),{types:r4.types,meshes:r4.meshes});
+ check('every fence keeps its number',r4.numbered,r4.meshes);
  check('the HUD names the discipline and the fence that is coming',
   /^⤴️ Fence 1\/5/.test(r4.hud0)&&/next /.test(r4.hud0),r4.hud0);
  check('knocking a rail down is priced in faults and shown',

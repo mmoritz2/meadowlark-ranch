@@ -39,7 +39,7 @@ export function install(G){
    /* a loop (cross country, the gauntlet) is ridden back to its start: course-engine sets its last fence on that leg. A plain
       race finishes at its last gate and nobody rides its closing leg, however short, so that leg is neither mown nor cleared
       (it used to be whenever it was under 80 m, which took trees and colliders off ground no course crosses) */
-   {const a=pl[pl.length-1],b=pl[0],xcUse=(T.EVENTS3||[]).some(ev=>ev&&ev.route===k&&(ev.xc||ev.gauntlet||ev.kind==='gauntlet'));if(a&&b&&pl.length>2&&xcUse)SEG.push({ax:a[0],az:a[1],bx:b[0],bz:b[1],route:k,closing:true});}
+   {const a=pl[pl.length-1],b=pl[0],xcUse=(T.EVENTS3||[]).some(ev=>ev&&ev.route===k&&(ev.xc&&!ev.plan||ev.gauntlet||ev.kind==='gauntlet'));if(a&&b&&pl.length>2&&xcUse)SEG.push({ax:a[0],az:a[1],bx:b[0],bz:b[1],route:k,closing:true});}
    /* the start box: the riders line up a few lengths back from the first gate and the camera sits behind them, so the
       track is mown back through there too */
    if(pl.length>1&&pl[0]&&pl[1]){const a=pl[0],b=pl[1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;SEG.push({ax:a[0]-dx/L*14,az:a[1]-dz/L*14,bx:a[0],bz:a[1],route:k,runIn:true});}}
@@ -240,7 +240,7 @@ export function install(G){
   for(const k in T.RACE_ROUTES){
    const pl=T.RACE_ROUTES[k]; if(!Array.isArray(pl)||pl.length<2)continue;
    let changed=false;
-   const loop=pl.length>2&&(T.EVENTS3||[]).some(ev=>ev&&ev.route===k&&(ev.xc||ev.gauntlet||ev.kind==='gauntlet'));
+   const loop=pl.length>2&&(T.EVENTS3||[]).some(ev=>ev&&ev.route===k&&(ev.xc&&!ev.plan||ev.gauntlet||ev.kind==='gauntlet'));
    /* a gate standing inside something is moved out to clear ground (not into the river) */
    for(const p of pl){for(const c of big){const dd=Math.hypot(p[0]-c.x,p[1]-c.z),need=c.r+(c.r>=BIG?5:2.5);if(dd<need){const ux=dd>0.01?(p[0]-c.x)/dd:1,uz=dd>0.01?(p[1]-c.z)/dd:0,nx=+(c.x+ux*need).toFixed(1),nz=+(c.z+uz*need).toFixed(1);if(wet(nx,nz))continue;p[0]=nx;p[1]=nz;changed=true;}}}
    /* a leg that runs through something gets a turn beside it; the leg into the new turn is checked again
