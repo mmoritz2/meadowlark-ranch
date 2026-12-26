@@ -4,7 +4,7 @@ import {ranchProgress} from '../ranch-progress.mjs?v=ranch-progress-1';
    quest patterns, six dailies and the umbrella, the NPC roster, and horse naming.
 
    Story shape. A prologue (era 1): you name a grey filly Grandpa Wren pulled out of the spring
-   flood, ride with her, and lose her in a storm; two summers pass. Era 2 is the game as it was,
+   flood, ride with her, and see her go off with the wild herd; two summers pass. Era 2 is the game as it was,
    braided into two tracks — 🔎 Search (the grey mare, chapter by chapter, region by region) and
    🏆 Qualify (ribbons, the Championship, the builder chapter) — with a book that arrives with each
    new season. Missions insert before an index once per save (s.mig tags), so an old save keeps
@@ -79,7 +79,7 @@ export function install(G){
   s.mig=s.mig||{}; if(s.mig['sq-init'])return; s.mig['sq-init']=1;
   const earned=(s.stats&&s.stats.earned)||0;
   /* Judging a save brand new is destructive — it re-runs the prologue behind the player and used
-     to confiscate their Silver Keys — so it must not rest on "has not picked a carrot yet". A
+     to confiscate their Brass Keys — so it must not rest on "has not picked a carrot yet". A
      player who had been taking the daily gift for weeks without ever landing a jump, entering an
      event, buying a second horse or placing a decoration satisfied every clause above and was sent
      back to the prologue with their keys zeroed. Keys are never sold for gems
@@ -181,16 +181,16 @@ export function install(G){
  RIDERS.forEach((d,i)=>{const v=W.visitors[i]; Object.assign(d,{x:0,z:0,rider:true}); NPC_DEFS.push(d); if(v&&v.parts&&v.parts.group)W.npcList.push({def:d,g:v.parts.group});});
  const REGION_OF={wren:'Meadowlark Ranch',ada:'Cottonwood Village',otto:'Barleyfold Farms',bea:'Coyote Canyon',ilse:'Hollowpeak'};
  for(const d of ROSTER.concat(RIDERS))REGION_OF[d.id]=d.region;
- const ROLE_LBL={june:'auction & market · Silver Keys',bram:'saddler',hesper:'breeder',rook:'angler',tamsin:'ranger',mia:'rider · Comet',theo:'rider · Pepper',wren:'your grandfather',ada:'village gardener',otto:'farmer',bea:'sheriff',ilse:'snow reader'};
+ const ROLE_LBL={june:'auction & market · Brass Keys',bram:'saddler',hesper:'breeder',rook:'angler',tamsin:'ranger',mia:'rider · Comet',theo:'rider · Pepper',wren:'your grandfather',ada:'village gardener',otto:'farmer',bea:'sheriff',ilse:'snow reader'};
  const wren=npcDef('wren'); if(wren)wren.idle='We pulled that grey filly out of the spring flood as a yearling, you know. Half drowned and silver as the moon. Fine day for a ride, kiddo.';
 
  /* ---------- the prologue ---------- */
  const PRO='Prologue: The Spring Flood';
  const PROLOGUE=[
   {ch:PRO,book:'Prologue',track:'search',npc:'wren',label:'Name the grey foal',type:'name',goal:1,reward:{c:50,items:{carrot:3}},text:'Kiddo, come look at her. We pulled this grey filly out of the spring flood as a yearling — half drowned, silver as the moon, and she has not left your side since. She is yours to name.'},
-  {ch:PRO,book:'Prologue',track:'search',npc:'wren',label:'Ride with {name}: gallop 300 m',type:'gallop',goal:300,reward:{c:80,xp:20},text:'{name} follows you like a shadow. Take her out — open up to a full gallop for 300 metres and let her run beside you. Mind the sky, though; there is weather coming off Hollowpeak.'},
-  {ch:PRO,book:'Prologue',track:'search',npc:'wren',label:'The storm',type:'cine',goal:1,reward:{c:100},text:'That storm came in faster than any I have seen. She bolted into the rain and never came back. Two summers, and not a hoofprint. I am glad you are home, kiddo.'},
-  {ch:PRO,book:'Prologue',track:'qualify',npc:'june',label:'Meet Auntie June at the auction tent',type:'talk',talk:'june',goal:1,reward:{c:80,items:{apple:2}},text:'There you are! Your grandmother left something with me for the day you came back: her Silver Key. There is an old stall by the barn it fits, and a bay horse waiting inside it.'},
+  {ch:PRO,book:'Prologue',track:'search',npc:'wren',label:'Ride with {name}: gallop 300 m',type:'gallop',goal:300,reward:{c:80,xp:20},text:'{name} follows you like a shadow. Take her out — open up to a full gallop for 300 metres and let her run beside you. Watch her ears, though: the wild herd is down from Hollowpeak, and she has been listening all day.'},
+  {ch:PRO,book:'Prologue',track:'search',npc:'wren',label:'The wild herd',type:'cine',goal:1,reward:{c:100},text:'She heard something in that herd that you and I cannot hear, and she went to find out what it was. You let her go, and that took some heart. Two summers, and not a hoofprint. I am glad you are home, kiddo.'},
+  {ch:PRO,book:'Prologue',track:'qualify',npc:'june',label:'Meet Auntie June at the auction tent',type:'talk',talk:'june',goal:1,reward:{c:80,items:{apple:2}},text:'There you are! Your grandmother left something with me for the day you came back: her Brass Key. There is an old stall by the barn it fits, and a bay horse waiting inside it.'},
   {ch:PRO,book:'Prologue',track:'qualify',npc:'wren',label:'Open the old stall',type:'door',door:'starter',goal:1,reward:{c:100,g:5,gear:'Common',items:{carrot:5,apple:2}},text:'June gave you the key? Then go and open that stall — the bay in there is yours, saddle and all. Give her a name and we will start you off properly: coins, a few gems, and a piece of tack from the locker.'},
  ];
  Q.story.insertBefore(0,PROLOGUE,'sq-prologue');
@@ -199,10 +199,10 @@ export function install(G){
  /* ---------- the braid: builder chapter, search interleaves, ribbon gates ---------- */
  const at=pred=>{const i=STORY.findIndex(pred);return i<0?STORY.length:i;};   // a missing anchor appends instead of splicing at -1
  const BUILDER=[
-  {ch:'Build It Back Up Again',track:'qualify',npc:'wren',label:'Place 3 fence sections',type:'build',item:'fence',goal:3,reward:{c:150,pts:12},text:'The ranch has gone to seed while you were away. Open 🏗️ Build and put up three fence sections wherever the pasture wants them — I will pay you builder points for every one.'},
-  {ch:'Build It Back Up Again',track:'qualify',npc:'wren',label:'Place a lantern post and a water trough',type:'build2',goal:2,reward:{c:200,pts:20,items:{hay:3}},text:'Good fencing. Now something for the evenings: a lantern post, and a water trough so the horses stop drinking from the river. Both are in the Build catalogue.'},
-  {ch:'Build It Back Up Again',track:'qualify',npc:'wren',label:'Reach ranch level 2',type:'ranchlvl',goal:2,reward:{c:250,g:1,pts:20},text:'Builder points add up to a ranch level, and the level does real things: a closer bond from every bit of care, faster XP. Keep placing pieces until Meadowlark reaches level 2.'},
-  {ch:'Build It Back Up Again',track:'qualify',npc:'wren',label:'Brave Builder: place 10 pieces',type:'build',goal:10,reward:{c:400,g:2,pts:30,xp:60},text:'Your grandmother built this place with her own hands. Ten more pieces, any you like, and it will look like a ranch again. Brave builder!'},
+  {ch:'Hammer and Nails',track:'qualify',npc:'wren',label:'Place 3 fence sections',type:'build',item:'fence',goal:3,reward:{c:150,pts:12},text:'The ranch has gone to seed while you were away. Open 🏗️ Build and put up three fence sections wherever the pasture wants them — I will pay you builder points for every one.'},
+  {ch:'Hammer and Nails',track:'qualify',npc:'wren',label:'Place a lantern post and a water trough',type:'build2',goal:2,reward:{c:200,pts:20,items:{hay:3}},text:'Good fencing. Now something for the evenings: a lantern post, and a water trough so the horses stop drinking from the river. Both are in the Build catalogue.'},
+  {ch:'Hammer and Nails',track:'qualify',npc:'wren',label:'Reach ranch level 2',type:'ranchlvl',goal:2,reward:{c:250,g:1,pts:20},text:'Builder points add up to a ranch level, and the level does real things: a closer bond from every bit of care, faster XP. Keep placing pieces until Meadowlark reaches level 2.'},
+  {ch:'Hammer and Nails',track:'qualify',npc:'wren',label:'Brave Builder: place 10 pieces',type:'build',goal:10,reward:{c:400,g:2,pts:30,xp:60},text:'Your grandmother built this place with her own hands. Ten more pieces, any you like, and it will look like a ranch again. Brave builder!'},
  ];
  // Preserve mission identity, saved progress and chapter order for existing riders.
  // Building remains a choice; finishing a real ride is an equally valid contribution.
@@ -219,9 +219,9 @@ export function install(G){
  ];
  Q.story.insertBefore(at(m=>m.label==='Tame a wild horse'&&!m.ch),SEARCH2,'sq-search2');
  const RIBBONS=[
-  {ch:'Let the Show Begin',track:'qualify',npc:'ada',label:'Earn 5 show-jumping ribbons',type:'ribbons',disc:'jump',goal:5,reward:{c:350,g:2,xp:60},text:'The Basin Championship takes ribbons, not promises. Five show-jumping ribbons from the 🏆 Events board — each event pays up to four, so ride them clean.'},
-  {ch:'Making a Name',track:'qualify',npc:'ada',label:'Earn 15 ribbons of any kind',type:'ribbons',disc:'any',goal:15,reward:{c:500,g:3,sxp:{speed:20},gear:'Rare'},text:'People are starting to say your name in the village. Fifteen ribbons, any discipline, and they will say it at the Championship too.'},
-  {ch:'Are You Qualified?',track:'qualify',npc:'wren',label:'Earn 12 riding-event ribbons (races & dressage)',type:'ribbons',disc:'riding',goal:12,reward:{c:700,g:3,xp:120},text:'The Final is not a jumping show, kiddo — it is a horse race with a test in it. Twelve ribbons from races and dressage tests, and I will put your name down myself.'},
+  {ch:'First Bell',track:'qualify',npc:'ada',label:'Earn 5 show-jumping ribbons',type:'ribbons',disc:'jump',goal:5,reward:{c:350,g:2,xp:60},text:'The Basin Championship takes ribbons, not promises. Five show-jumping ribbons from the 🏆 Events board — each event pays up to four, so ride them clean.'},
+  {ch:'Ribbons on the Wall',track:'qualify',npc:'ada',label:'Earn 15 ribbons of any kind',type:'ribbons',disc:'any',goal:15,reward:{c:500,g:3,sxp:{speed:20},gear:'Rare'},text:'People are starting to say your name in the village. Fifteen ribbons, any discipline, and they will say it at the Championship too.'},
+  {ch:'A Place at the Start',track:'qualify',npc:'wren',label:'Earn 12 riding-event ribbons (races & dressage)',type:'ribbons',disc:'riding',goal:12,reward:{c:700,g:3,xp:120},text:'The Final is not a jumping show, kiddo — it is a horse race with a test in it. Twelve ribbons from races and dressage tests, and I will put your name down myself.'},
  ];
  Q.story.insertBefore(at(m=>m.type==='event'&&m.ev==='w2'),RIBBONS,'sq-ribbons');
 
@@ -405,7 +405,7 @@ export function install(G){
   const m=cur();
   if(m&&m.type==='clues'&&prog()<m.goal){const c=(m.clues||[]).find(c=>c.npc===def.id);
    if(c){const have=(s.story&&s.story.clues)||[]; out+=have.includes(def.id)?'<p style="font-size:12px;color:#5a4a3a">📝 '+txt(c.text)+'</p>':'<p style="font-size:13px;color:#5a4a3a">🔍 '+txt(c.text)+'</p><button data-fx="sq:clue:'+def.id+'" class="claimBtn">Note it 📝</button>';}}
-  if(def.id==='june'&&!s.keysGiven){out+='<p style="font-size:13px">🗝️ "And this is yours — your grandmother\'s Silver Key. Keep it safe."</p>';}
+  if(def.id==='june'&&!s.keysGiven){out+='<p style="font-size:13px">🗝️ "And this is yours — your grandmother\'s Brass Key. Keep it safe."</p>';}
   out+=sideDlgHtml(def,s);
   return out;
  });
@@ -419,10 +419,10 @@ export function install(G){
   else if(op==='board'){openSideTab();}
   else if(op==='tab'){try{G.ui.openQuests();}catch(e){}const b=document.querySelector('[data-q="tab:'+a[1]+'"]');if(b)b.click();}
  });
- /* June hands over the first Silver Key in person. */
- const june=npcDef('june'); if(june)june.onTalk=(def,s)=>{if(s.keysGiven)return;S.sync(sv=>{if(sv.keysGiven)return;sv.keysGiven=true;sv.keys=(sv.keys||0)+1;});M.refreshWallet();G.sGem();toast('🗝️ Auntie June presses a Silver Key into your hand.');};
+ /* June hands over the first Brass Key in person. */
+ const june=npcDef('june'); if(june)june.onTalk=(def,s)=>{if(s.keysGiven)return;S.sync(sv=>{if(sv.keysGiven)return;sv.keysGiven=true;sv.keys=(sv.keys||0)+1;});M.refreshWallet();G.sGem();toast('🗝️ Auntie June presses a Brass Key into your hand.');};
 
- /* ---------- the prologue horse, the storm, the old stall, the starter coat ---------- */
+ /* ---------- the prologue horse, the wild herd, the old stall, the starter coat ---------- */
  let foal=null;
  function setFoalName(n){if(!foal)return;try{foal.group.remove(foal.tag);}catch(e){}foal.tag=G.nameSprite('✨ '+n);foal.tag.position.y=2.7;foal.group.add(foal.tag);}
  function spawnFoal(){
@@ -513,19 +513,19 @@ export function install(G){
   if(foal.parts.legs)foal.parts.legs.forEach((l,k)=>{if(l&&l.rotation)l.rotation.x=(mv>0?Math.sin(foal.phase+k*Math.PI/2)*0.5:0);});
   rigFoal(dt,t,mv);
  }
- /* The storm: an overlay the tick drives with dt, so a headless advanceTime plays it too. */
+ /* The evening she goes: an overlay the tick drives with dt, so a headless advanceTime plays it too. */
  const cine={on:false,t:0,step:-1};
- const CINE_LINES=['The storm came in off Hollowpeak faster than anyone had seen.','She bolted into the rain. You called until your voice went. She did not come back.','Two summers later…'];
+ const CINE_LINES=['At dusk the wild herd came down from Hollowpeak and stood along the ridge, calling.','She touched her nose to your hand, and then she ran to them. You let her go.','Two summers later…'];
  let cineEl=null;
- function cineDom(){ if(cineEl)return cineEl; const st=document.createElement('style'); st.textContent='#sqCine{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 30%,#1d2a4a,#05070f 70%);color:#eef2ff;display:none;align-items:center;justify-content:center;text-align:center;padding:40px;font-family:var(--display,serif);font-size:clamp(20px,3.4vw,34px);line-height:1.4;opacity:0;transition:opacity .7s ease}#sqCine.show{display:flex;opacity:1}#sqCine.flash{animation:sqFlash .5s steps(2) 3}@keyframes sqFlash{50%{background:#dfe8ff;color:#05070f}}#sqCine i{display:block;font-size:14px;opacity:.7;margin-top:18px;font-style:normal}'; document.head.appendChild(st); cineEl=document.createElement('div'); cineEl.id='sqCine'; document.body.appendChild(cineEl); return cineEl; }
- function startCine(){ if(cine.on)return; cine.on=true; cine.t=0; cine.step=-1; const el=cineDom(); el.innerHTML=''; el.classList.add('show','flash'); try{toast('⛈️ Thunder over Hollowpeak — she is bolting!');}catch(e){} if(foal){foal.heading=Math.atan2(-160-foal.x,-210-foal.z);foal.bolt=4;} }
+ function cineDom(){ if(cineEl)return cineEl; const st=document.createElement('style'); st.textContent='#sqCine{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 88%,#b5623c 0,#5a3350 34%,#181330 72%);color:#fff3e2;display:none;align-items:center;justify-content:center;text-align:center;padding:40px;font-family:var(--display,serif);font-size:clamp(20px,3.4vw,34px);line-height:1.4;opacity:0;transition:opacity .7s ease}#sqCine.show{display:flex;opacity:1}#sqCine i{display:block;font-size:14px;opacity:.7;margin-top:18px;font-style:normal}'; document.head.appendChild(st); cineEl=document.createElement('div'); cineEl.id='sqCine'; document.body.appendChild(cineEl); return cineEl; }
+ function startCine(){ if(cine.on)return; cine.on=true; cine.t=0; cine.step=-1; const el=cineDom(); el.innerHTML=''; el.classList.add('show'); try{toast('🐎 The wild herd is calling — there she goes!');}catch(e){} if(foal){foal.heading=Math.atan2(-160-foal.x,-210-foal.z);foal.bolt=4;} }
  function tickCine(dt){
   if(!cine.on)return; cine.t+=dt; const el=cineDom();
   const step=cine.t<3.4?0:cine.t<6.8?1:cine.t<9.6?2:3;
-  if(step!==cine.step){cine.step=step; if(step<3){el.innerHTML='<div>'+CINE_LINES[step]+(step===2?'<i>Kestrel Basin · Meadowlark Ranch</i>':'')+'</div>'; if(step>0)el.classList.remove('flash');}
-   else {el.classList.remove('show','flash'); cine.on=false; removeFoal(); S.sync(s=>{s.story.era=2;}); Q.questEvt('cine',1); try{toast('📜 Two summers later. Tell Grandpa Wren you are home.');}catch(e){}}}
+  if(step!==cine.step){cine.step=step; if(step<3){el.innerHTML='<div>'+CINE_LINES[step]+(step===2?'<i>Kestrel Basin · Meadowlark Ranch</i>':'')+'</div>';}
+   else {el.classList.remove('show'); cine.on=false; removeFoal(); S.sync(s=>{s.story.era=2;}); Q.questEvt('cine',1); try{toast('📜 Two summers later. Tell Grandpa Wren you are home.');}catch(e){}}}
  }
- /* the old stall beside the barn: a Silver Key opens it once, and the bay inside gets a name and a coat */
+ /* the old stall beside the barn: a Brass Key opens it once, and the bay inside gets a name and a coat */
  let stall=null;
  function mkStall(){
   const g=new THREE.Group(); const x=-3,z=-26;
@@ -541,7 +541,7 @@ export function install(G){
    use:()=>{const s=fresh();const m=cur();
     if(s.doors&&s.doors.starter){try{G.ui.openStable();}catch(e){}return;}
     if(!(m&&m.type==='door')){toast('Grandpa Wren has the story of this stall — ask him.');return;}
-    if((s.keys||0)<1){toast('You need a Silver Key — Auntie June has your grandmother\'s.');return;}
+    if((s.keys||0)<1){toast('You need a Brass Key — Auntie June has your grandmother\'s.');return;}
     S.sync(sv=>{sv.keys=(sv.keys||0)-1;sv.doors=sv.doors||{};sv.doors.starter=nowMs();}); M.refreshWallet(); G.sGem(); door.rotation.y=-1.3;
     toast('🔐 The door swings open. A bay mare lifts her head.');
     openStarterNaming();

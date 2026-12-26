@@ -4,7 +4,7 @@
    inbox and news, the settings screen (audio, graphics, controls remap, accessibility, codes,
    account), the touch emote strip, the Enter chat hotkey, the currency overview, race tickets
    and double stakes, the gem exchange, double-gem weekends, the welcome week, Ranch Prestige
-   (perks, shop, event bonus) and the Star Point sources. A second load seeds a veteran save
+   (perks, shop, event bonus) and the Merit Star sources. A second load seeds a veteran save
    with a pending letter and a closed week, then imports the first ranch's save code.
 
    Usage:  QA_PORT=8431 NODE_PATH=$(npm root -g) node tools/qa-account-economy.cjs */
@@ -101,7 +101,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyJ'})); out.remap.jDead=document.getElementById('questPanel').style.display; G.hidePanels();
   A.remapKey('quests','KeyJ'); out.remap.cleared=sv().keymap.quests===undefined;
   window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyJ'})); out.remap.jBack=document.getElementById('questPanel').style.display; G.hidePanels();
-  out.remap.clash=A.remapKey('shop','KeyJ')===false&&A.remapKey('quests','KeyZ')===false&&sv().keymap.quests===undefined;   // J is Quests, Z is Wild mode
+  out.remap.clash=A.remapKey('shop','KeyJ')===false&&A.remapKey('quests','KeyZ')===false&&sv().keymap.quests===undefined;   // J is Quests, Z is Free Run
   /* Enter opens the chat bar */
   window.dispatchEvent(new KeyboardEvent('keydown',{code:'Enter'}));
   out.chat={bar:document.getElementById('chatBar').style.display,focus:!!document.activeElement?.closest('#chatBar')};
@@ -132,7 +132,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   out.prestige={pts:A.prestigePts(s)-s.prestige.pts,deeds:s.prestige.pts,lvl:A.prestigeLevel(s),state:st().prestige.lvl,p10:A.hasPerk(s,'pasture10'),gold:A.hasPerk(s,'gold'),ev:A.eventMul(s),savedLvl:s.prestige.lvl,title:A.titleOf(s)};
   G.ui.openLB(); const lp=document.getElementById('lbPanel'); const pt=lp.querySelector('[data-lbtab="prestige"]'); out.prestige.tab=!!pt; if(pt)pt.click();
   out.prestige.text=/Ten horses out in the pasture/.test(lp.textContent)&&/✅ Prestige 4/.test(lp.textContent)&&/🔒 Prestige 5/.test(lp.textContent);
-  lp.querySelector('[data-lbtab="week"]').click(); out.spBreakdown=/Where the Star Points came from/.test(lp.textContent)&&/dailies/.test(lp.textContent);
+  lp.querySelector('[data-lbtab="week"]').click(); out.spBreakdown=/Where the Merit Stars came from/.test(lp.textContent)&&/dailies/.test(lp.textContent);
   lp.querySelector('[data-lbtab="pass"]').click(); out.passX2=/Double-gem weekend/.test(lp.textContent);
   G.hidePanels();
   /* prestige 7: the shop opens, level-8 rows stay locked, a helmet is worn */
@@ -160,7 +160,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   out.x2.next=A.nextBonus()>Date.now()-864e5;
   /* money panel: the overview and the free-income baseline */
   document.getElementById('coinEl').parentElement.click(); const mp=document.getElementById('moneyPanel');
-  out.money=['Every currency','Prestige','Cosmetic dust','Star Points','Builder points','Breeding tokens','Race tickets','Gems today','Keys this week','Silver Key is'].filter(t=>!mp.textContent.includes(t));
+  out.money=['Every currency','Prestige','Cosmetic dust','Merit Stars','Builder points','Breeding tokens','Race tickets','Gems today','Keys this week','Brass Key is'].filter(t=>!mp.textContent.includes(t));
   G.hidePanels();
   /* online panel: player id, version */
   G.ui.openOnline(); const op=document.getElementById('onlinePanel');

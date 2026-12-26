@@ -1,7 +1,7 @@
 /* The magic horses of BREEDS3 in ranch3d.html once more, for the pages that show horses without the game (breeds.html).
  * tools/test-akhal-coats.mjs says when the two differ. */
 export const MAGIC_BREED_ROWS=[
- ["aether","Aether Friesian","Mythic",0,15,"#1a1a2e","#b79dff",{"coat":"galaxy","glow":true,"ability":"swift","size":1.06}],
+ ["aether","Starlace Friesian","Mythic",0,15,"#1a1a2e","#b79dff",{"coat":"galaxy","glow":true,"ability":"swift","size":1.06}],
  ["sunspear","Sunspear Arabian","Mythic",0,14,"#3a1410","#ffb04a",{"coat":"fire","glow":true,"ability":"swift","size":0.98}],
  ["meadowlight","Meadowlight Quarter Horse","Mythic",0,13,"#143038","#7df0c4",{"coat":"aurora","glow":true,"ability":"leap","size":1}],
  ["tempest","Tempest Clydesdale","Mythic",0,16,"#241830","#a07ce0",{"coat":"shadow","glow":true,"ability":"leap","size":1.12}],

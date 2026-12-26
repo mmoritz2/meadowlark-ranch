@@ -19,7 +19,7 @@ export const id='horse-roster';
    --------------------------------------------------------------------------------------- */
 const STAR='⭐';
 const SRC_LABEL={shop:'🛍️ Shop',summon:'✨ Starfall Call at the Summoning Stall',season:'🎟️ Season track',
- weekly:'🏅 A champion week on the weekly board (550 SP)',club:'🏰 Top of the club\'s weekly Star Points board',photo:'📷 First place in the weekly photo gallery',
+ weekly:'🏅 A champion week on the weekly board (550 ⭐)',club:'🏰 Top of the club\'s weekly Merit Stars board',photo:'📷 First place in the weekly photo gallery',
  breed:'💞 Breeding only',story:'📜 The story',exclusive:'🎁 Exclusive reward',market:'🤝 Market',wild:'🐎 Tamed in the wild'};
 
 /* Named coats. [id, label, body, mane, mark?, markCol?]. A named coat is still its breed for
@@ -100,19 +100,19 @@ const BREED_PERKS={
  lipiz:{5:{label:'Airs above the ground',jp:.06},10:{label:'Piaffe',ag:.06}}, sport:{5:{label:'Sporting scope',jp:.05},10:{label:'Powerhouse',sp:.04}},
  akhal:{5:{label:'Metallic sheen',sp:.03},10:{label:'Desert endurance',stam:.8}}, percheron:{5:{label:'Draft heart',stam:.85},10:{label:'Gentle giant',ac:.06}},
  shire:{5:{label:'Draft heart',stam:.85},10:{label:'Shire power',ac:.06}}, clyde:{5:{label:'Draft heart',stam:.85},10:{label:'Clyde stride',sp:.03}},
- aether:{5:{label:'Starlit stride',sp:.04},10:{label:'Aether wind',stam:.8}}, sunspear:{5:{label:'Sun-forged',ac:.06},10:{label:'Solar sprint',sp:.05}},
+ aether:{5:{label:'Starlit stride',sp:.04},10:{label:'Star wind',stam:.8}}, sunspear:{5:{label:'Sun-forged',ac:.06},10:{label:'Solar sprint',sp:.05}},
  meadowlight:{5:{label:'Meadow spring',jp:.06},10:{label:'Aurora bound',ag:.06}}, tempest:{5:{label:'Storm hooves',ac:.06},10:{label:'Thunderhead',jp:.06}},
  eclipse:{5:{label:'Corona burst',ac:.06},10:{label:'Totality',sp:.05}}, glacier:{5:{label:'Ice heart',stam:.85},10:{label:'Glacial calm',ag:.06}},
- unicorn:{5:{label:'Moonlit grace',ag:.05},10:{label:'Horn of plenty',stam:.85}}, pegasus:{5:{label:'Wing tuck',ag:.04},10:{label:'Soaring speed',sp:.05}},
+ unicorn:{5:{label:'Moonlit grace',ag:.05},10:{label:'Horn of plenty',stam:.85}}, pegasus:{5:{label:'Folded dive',ag:.04},10:{label:'Tailwind',sp:.05}},
  celestial:{5:{label:'Star glow',stam:.9},10:{label:'Constellation',ag:.06}}, ember:{5:{label:'Kindled',ac:.06},10:{label:'Wildfire',sp:.05}},
  frost:{5:{label:'Frost bound',stam:.88},10:{label:'Ice leap',jp:.06}}, aurora:{5:{label:'Aurora wings',ag:.05},10:{label:'Northern lights',jp:.06}},
  phoenix:{5:{label:'Rekindle',stam:.85},10:{label:'Rising flame',ac:.08}}, shadowmare:{5:{label:'Night step',ac:.06},10:{label:'Shadow dash',sp:.05}},
  kestrel:{5:{label:'Silver wind',sp:.04},10:{label:'Basin legend',stam:.8}},
  frostdrake:{5:{label:'Frostflight',stam:.85},10:{label:'Blizzard',jp:.06}}, emberdrake:{5:{label:'Cinderhorn',ac:.06},10:{label:'Inferno',sp:.05}},
  amethyst:{5:{label:'Crystal wing',ag:.05},10:{label:'Geode',stam:.8}}, stormdrake:{5:{label:'Stormflight',sp:.04},10:{label:'Lightning',ac:.08}},
- verdant:{5:{label:'Canopy leap',jp:.06},10:{label:'Old growth',stam:.8}}, glimmerdrake:{5:{label:'Glimmerflight',sp:.04},10:{label:'Golden hour',ac:.07}},
- thorndrake:{5:{label:'Thornflight',jp:.06},10:{label:'Bramble',stam:.8}}, tidedrake:{5:{label:'Tideflight',ag:.06},10:{label:'Riptide',stam:.8}},
- gloomdrake:{5:{label:'Gloomflight',ac:.07},10:{label:'Nightfall',sp:.05}}, tidewalker:{5:{label:'Sea legs',stam:.85},10:{label:'Undertow',ag:.07}},
+ verdant:{5:{label:'Canopy leap',jp:.06},10:{label:'Old growth',stam:.8}}, glimmerdrake:{5:{label:'Gilded glide',sp:.04},10:{label:'Golden hour',ac:.07}},
+ thorndrake:{5:{label:'Hedge leap',jp:.06},10:{label:'Bramble',stam:.8}}, tidedrake:{5:{label:'Salt-wind turn',ag:.06},10:{label:'Riptide',stam:.8}},
+ gloomdrake:{5:{label:'Dusk dash',ac:.07},10:{label:'Nightfall',sp:.05}}, tidewalker:{5:{label:'Sea legs',stam:.85},10:{label:'Undertow',ag:.07}},
  alicorn:{5:{label:'Twin blessing',sp:.04},10:{label:'Ascendant',stam:.75}}, ancientdrake:{5:{label:'Elder scale',ac:.06},10:{label:'Ancient fire',sp:.06}},
  duskmustang:{5:{label:'Dusk runner',sp:.04},10:{label:'Board champion',ac:.07}}, kilnfriesian:{5:{label:'Kiln heat',ac:.06},10:{label:'Club forge',sp:.05}},
  larkunicorn:{5:{label:'Lark song',ag:.05},10:{label:'Golden hour',stam:.85}},
@@ -120,7 +120,7 @@ const BREED_PERKS={
  sunflare:{5:{label:'Sun flare',ac:.06},10:{label:'High noon',sp:.05}}, noonshade:{5:{label:'Shade seeker',stam:.88},10:{label:'Dust devil',ag:.06}}, heliosdrake:{5:{label:'Heliosflight',sp:.04},10:{label:'Corona',ac:.08}},
  harvestmoon:{5:{label:'Harvest heart',stam:.85},10:{label:'Moon pull',ac:.06}}, cinderlark:{5:{label:'Cinder step',ac:.06},10:{label:'Ember song',sp:.05}}, ashwing:{5:{label:'Ash wing',ag:.05},10:{label:'Smoke trail',jp:.06}},
  snowlark:{5:{label:'Snow tölt',ag:.06},10:{label:'Winter coat',stam:.8}}, rimewalker:{5:{label:'Rime heart',stam:.85},10:{label:'Frost pull',ac:.06}}, polarisdrake:{5:{label:'Polarisflight',jp:.06},10:{label:'North star',sp:.05}},
- /* Three horses reach BREEDS3 from other packages — the Luminous Spirit from the summoning
+ /* Three horses reach BREEDS3 from other packages — the Lanternmare from the summoning
     stall, the Ember Friesian from the club and the Larksong Unicorn from the photo board — and
     BREEDS3.push is theirs to use, so their perks have to be met here. Without a row perkFor
     returns null and perkLine renders nothing, which means the three most prestigious horses in
@@ -130,13 +130,13 @@ const BREED_PERKS={
  emberfriesian:{5:{label:'Ember temper',ac:.06},10:{label:'Banner bearer',sp:.05}},
  larksong:{5:{label:'Camera-ready',ag:.05},10:{label:'Cover star',stam:.85}},
 };
-const FLIGHT_UNLOCKS={1:'Flying Leap — taking off costs no stamina',4:'Wing Tuck — Shift dives 25% faster',7:'Aerial Acrobatics — Q rolls and R spins in flight score pass points',10:'Soaring Speed — +15% cruise, boosts last 30% longer, gallop drains 30% less'};
+const FLIGHT_UNLOCKS={1:'Cloud hop — taking off costs no stamina',4:'Folded dive — Shift dives 25% faster',7:'Sky tumbler — Q rolls and R spins in flight score pass points',10:'Tailwind — +15% cruise, boosts last 30% longer, gallop drains 30% less'};
 
 /* Acquisition traits (the breeding package adds its own class of traits to the same registry). */
 const TRAITS3={
- prospector:{label:'The Prospector',icon:'⛏️',desc:'+1 to every stat in Coyote Canyon and Barleyfold; forage there sometimes doubles',regions:['Coyote','Barleyfold'],all:1,forage:.5,roster:true},
+ prospector:{label:'Treasure Nose',icon:'⛏️',desc:'+1 to every stat in Coyote Canyon and Barleyfold; forage there sometimes doubles',regions:['Coyote','Barleyfold'],all:1,forage:.5,roster:true},
  earlybird:{label:'Early Bird',icon:'🌅',desc:'+12% speed on the first leg of any race or course',firstGate:.12,roster:true},
- focus:{label:'Hyper Focus',icon:'🎯',desc:'+1 to every stat, everywhere',all:1,roster:true},
+ focus:{label:'Clear Eye',icon:'🎯',desc:'+1 to every stat, everywhere',all:1,roster:true},
  nimble:{label:'Nimble',icon:'🌀',desc:'+2 agility, everywhere',agility:2,roster:true},
  lasso:{label:'Lasso',icon:'🪢',desc:'+2 acceleration and +2 agility during a Runaway Roundup or while taming a wild horse',hud:['roundHud','tameHud'],accel:2,agility:2,roster:true},
  surefoot:{label:'Surefoot',icon:'🏔️',desc:'+10% speed and +1 agility around Hollowpeak — snow, rock and falls',regions:['Hollowpeak'],speed:.10,agility:1,roster:true},
@@ -157,7 +157,7 @@ const VARIANT_RECIPES=[
  {a:'emberdrake',b:{breed:'tidewalker'},child:'tidedrake',hint:'a Tidewalker Arabian'},
  {a:'stormdrake',b:{coat:'eclipse'},child:'gloomdrake',hint:'an eclipse coat'},
  {a:'unicorn',b:{breed:'pegasus'},child:'alicorn',hint:'a Unicorn and a Pegasus'},
- {a:'gloomdrake',b:{breed:'glimmerdrake'},child:'ancientdrake',hint:'a Gloomflight with a Glimmerflight'},
+ {a:'gloomdrake',b:{breed:'glimmerdrake'},child:'ancientdrake',hint:'a Duskscale with a Gildwing'},
  {a:'ancientdrake',b:{coat:'fire'},child:'emberdrake',egg:true,hint:'the Elder Dragon and a fire coat — hatches from an egg'},
  {a:'ancientdrake',b:{coat:'ice'},child:'frostdrake',egg:true,hint:'the Elder Dragon and an ice coat — hatches from an egg'},
  {a:'ancientdrake',b:{coat:'tide'},child:'tidedrake',egg:true,hint:'the Elder Dragon and a tide coat — hatches from an egg'},
@@ -232,10 +232,10 @@ NEW_THEMES.petal.fx=`float pet;{vec2 g=vMapUv*18.0;vec2 c=floor(g),f=fract(g)-0.
    exclusive, bredOnly, egg, traits (fixed), body (foundation model) and the usual look. */
 export const NEW_BREEDS=[
  ['tidewalker','Tidewalker Arabian','Mythic',0,0,'#1c4f63','#7fe0d8',{coat:'tide',glow:true,ability:'swim',size:0.98,src:'summon',body:'sunset'}],
- ['glimmerdrake','Glimmerflight Dragon','Dragon',0,0,'#3a2a08','#ffe08a',{wings:true,dragon:true,coat:'glimmer',glow:true,ability:'fly',src:'breed',body:'akhal'}],
- ['thorndrake','Thornflight Dragon','Dragon',0,0,'#143008','#d8ff7a',{wings:true,dragon:true,coat:'thorn',glow:true,ability:'fly',src:'breed',body:'stock'}],
- ['tidedrake','Tideflight Dragon','Dragon',0,0,'#062a3a','#a8fff0',{wings:true,dragon:true,coat:'tide',glow:true,ability:'fly',src:'breed',body:'sunset'}],
- ['gloomdrake','Gloomflight Dragon','Dragon',0,0,'#12081e','#a070ff',{wings:true,dragon:true,coat:'gloom',glow:true,ability:'fly',src:'breed',body:'clyde'}],
+ ['glimmerdrake','Gildwing Dragon','Dragon',0,0,'#3a2a08','#ffe08a',{wings:true,dragon:true,coat:'glimmer',glow:true,ability:'fly',src:'breed',body:'akhal'}],
+ ['thorndrake','Briarback Dragon','Dragon',0,0,'#143008','#d8ff7a',{wings:true,dragon:true,coat:'thorn',glow:true,ability:'fly',src:'breed',body:'stock'}],
+ ['tidedrake','Brinewing Dragon','Dragon',0,0,'#062a3a','#a8fff0',{wings:true,dragon:true,coat:'tide',glow:true,ability:'fly',src:'breed',body:'sunset'}],
+ ['gloomdrake','Duskscale Dragon','Dragon',0,0,'#12081e','#a070ff',{wings:true,dragon:true,coat:'gloom',glow:true,ability:'fly',src:'breed',body:'clyde'}],
  ['alicorn','Alicorn','Ascendant',0,0,'#f8f4ff','#e0c8ff',{horn:true,wings:true,rainbow:true,glow:true,ability:'fly',bredOnly:true,src:'breed',body:'grey',size:1.06}],
  ['ancientdrake','Elder Dragon','Ascendant',0,0,'#0d0a12','#ffb44a',{wings:true,dragon:true,coat:'eclipse',glow:true,ability:'fly',bredOnly:true,egg:true,src:'breed',body:'clyde',size:1.14}],
  ['duskmustang','Dusk Mustang','Mythic',0,0,'#2a2a4a','#eef3ff',{coat:'moonlit',glow:true,ability:'swift',src:'weekly',exclusive:'weekly',body:'palomino'}],
@@ -522,7 +522,7 @@ export function install(G){
    const M=cur.M, FR=cur.fr||{1:1,4:4,7:7,10:10};
    if(!cur.wasFlying){cur.wasFlying=true;if(M<FR[1])p.stam=Math.max(0,(p.stam==null?1:p.stam)-0.15);}
    if(R.gallop&&R.fwd){p.stam=Math.max(0,(p.stam==null?1:p.stam)-dt*0.02*(M>=FR[10]?0.7:1)*drain);R.regen=0;}   // a fast flight spends stamina; a glide gets it back
-   if(M>=FR[4]&&R.gallop&&(p.climbInput||0)<0)p.flyAlt=Math.max(0,(p.flyAlt||0)-4*dt);   // Wing Tuck: a dive, not level flight
+   if(M>=FR[4]&&R.gallop&&(p.climbInput||0)<0)p.flyAlt=Math.max(0,(p.flyAlt||0)-4*dt);   // Folded dive: a dive, not level flight
    if(M>=FR[10]&&R.fwd)R.target*=1.15;
    if(M>=FR[10]&&p.boostT>0)p.boostT+=dt*0.3;
    if(p.stam<=0.05)R.target=Math.min(R.target,7);
@@ -556,7 +556,7 @@ export function install(G){
    glowLight.color.set(({galaxy:0xc8b0ff,petal:0xffb0d8,fire:0xffa040,ice:0xa0e0ff,aurora:0x80ffd0,moonlit:0xc0d0ff,solar:0xffd080,tide:0x80fff0,glimmer:0xffe080}[cur.h&&cur.h.coat])||0xc8b0ff);
   }else if(glowLight&&glowLight.parent){glowLight.parent.remove(glowLight);}
   /* acrobatics in flight */
-  const tr=p.trick; if(tr&&tr!==cur.lastTrick){cur.lastTrick=tr;if(p.flying&&cur.M>=(cur.fr?cur.fr[7]:7)){G.xp.passAdd(2);cur.trickN++;if(cur.trickN%5===1)toast('🪽 Aerial Acrobatics! +2 pass points');}}
+  const tr=p.trick; if(tr&&tr!==cur.lastTrick){cur.lastTrick=tr;if(p.flying&&cur.M>=(cur.fr?cur.fr[7]:7)){G.xp.passAdd(2);cur.trickN++;if(cur.trickN%5===1)toast('🪽 Sky tumbler! +2 pass points');}}
   if(!tr)cur.lastTrick=null;
   /* eggs sit where the foal stands */
   if(eggs.length)for(const e of eggs){if(e.ent&&e.ent.parts&&e.ent.parts.group){const g=e.ent.parts.group;g.visible=false;e.mesh.position.set(g.position.x,G.world.groundH(g.position.x,g.position.z),g.position.z);e.mesh.rotation.y=Math.sin(t*1.3+e.ph)*0.06;}}
@@ -582,11 +582,11 @@ export function install(G){
  });
  G.on('coat',()=>refreshCur());
  G.on('grantHorse',()=>{setTimeout(refreshCur,0);});
- G.on('forage',(item)=>{                                              // The Prospector: gathering luck
+ G.on('forage',(item)=>{                                              // Treasure Nose: gathering luck
   const Tk=cur.traits.map(k=>TRAITS[k]).find(x=>x&&x.forage);
   if(!Tk||!regionMatch(Tk.regions)||Math.random()>=Tk.forage)return;
   G.save.sync(s=>{s.items=s.items||{};s.items[item]=(s.items[item]||0)+1;});
-  toast('⛏️ The Prospector finds a second one!');
+  toast('⛏️ Your Treasure Nose finds a second one!');
  });
  G.on('courseFinish',(o)=>{ if(cur.traits.indexOf('showstopper')>=0){G.xp.passAdd(10);} });   // Showstopper: +20% of a 50-point finish
  G.on('courseStart',()=>{ const c=G.course.get(); if(!c||!c.ev)return; const hit=cur.traits.filter(k=>TRAITS[k]&&TRAITS[k].regions&&TRAITS[k].regions.some(n=>(c.ev.town||'').indexOf(n)>=0));
@@ -733,19 +733,19 @@ export function install(G){
  if(T.PASS_FREE[29]&&!T.PASS_FREE[29].seasonHorse)T.PASS_FREE[29].seasonHorse='pass';
  if(T.PASS_GOLD[19]&&!T.PASS_GOLD[19].seasonHorse)T.PASS_GOLD[19].seasonHorse='deluxe';
  /* The week closes: a champion week (the top wage tier) earns the Dusk Mustang, first place in the
-    weekly photo gallery the Meadowlark Unicorn, and topping the club's weekly Star Points board the
+    weekly photo gallery the Meadowlark Unicorn, and topping the club's weekly Merit Stars board the
     Kiln Friesian. Each once per week key; grantExclusive keeps the ledger. The 'weekRoll' hook fires
     with the closing week still in s.wk; the boot pass looks at s.wkLast in case the roll happened
     before this package existed. */
  const CHAMPION_SP=(T.WAGE_TIERS[T.WAGE_TIERS.length-1]||{sp:550}).sp;
- G.world.addBoard({k:'wsp',g:'ride',label:'Star points this week',rate:30,cap:900,val:s=>(s.wk&&s.wk.sp)||0});
+ G.world.addBoard({k:'wsp',g:'ride',label:'Merit stars this week',rate:30,cap:900,val:s=>(s.wk&&s.wk.sp)||0});
  function clubTopIsMe(){ try{const d=(G.net.lbData||{}).wsp||{};const me=G.net.myName();const names=Object.keys(d);if(names.length<2||!(me in d))return false;return names.every(n=>n===me||d[n]<d[me]);}catch(e){return false;} }
  function weeklyCheck(s,w){
   if(!s||!w||!w.week)return [];
   const got=[];
   if((w.sp||0)>=CHAMPION_SP){const h=grantExclusive(s,'duskmustang',w.week,'🏅 A champion week on the weekly board');if(h)got.push(h);}
   if(w.place===1){const h=grantExclusive(s,'larkunicorn',w.week,'📷 First place in the weekly photo gallery');if(h)got.push(h);}
-  if(w.clubTop||clubTopIsMe()){const h=grantExclusive(s,'kilnfriesian',w.week,'🏰 Top of the club\'s weekly Star Points board');if(h)got.push(h);}
+  if(w.clubTop||clubTopIsMe()){const h=grantExclusive(s,'kilnfriesian',w.week,'🏰 Top of the club\'s weekly Merit Stars board');if(h)got.push(h);}
   return got;
  }
  G.on('weekRoll',s=>{ try{const got=weeklyCheck(s,s.wk);if(got.length)setTimeout(()=>{try{G.horse.reloadHorses();for(const h of got)toast('🎁 '+h.name+' the '+G.horse.breedLabel(h.breed)+' — '+(h.exclusive||'an exclusive horse')+'!');}catch(e){}},1200);}catch(e){} });
@@ -903,7 +903,7 @@ export function install(G){
  G.quest.addAch({id:'trait3',icon:'✦',label:'Talent scout',desc:'Own a horse with 2 traits',v:s=>ownedOf(s,h=>traitsOf(h).length>=2),goal:1,r:{c:250}});
  G.quest.addAch({id:'season1',icon:'🗓️',label:'Season rider',desc:'Earn a season horse',v:s=>ownedOf(s,h=>!!flagsOf(h).season),goal:1,r:{g:3}});
  G.quest.addAch({id:'swim500',icon:'🏊',label:'Strong swimmer',desc:'Swim 500 m',v:s=>Math.floor((s.life&&s.life.swim)||0),goal:500,r:{c:300,g:1}});
- G.quest.addAch({id:'peg10',icon:'🪽',label:'Soaring speed',desc:'Master a winged horse',v:s=>Math.max(0,...s.horses.filter(h=>h.wings).map(h=>Math.round(10*G.xp.masteryOf(s,h.breed)/mxOf(h.breed))),0),goal:10,r:{g:5}});
+ G.quest.addAch({id:'peg10',icon:'🪽',label:'Tailwind',desc:'Master a winged horse',v:s=>Math.max(0,...s.horses.filter(h=>h.wings).map(h=>Math.round(10*G.xp.masteryOf(s,h.breed)/mxOf(h.breed))),0),goal:10,r:{g:5}});
 
  /* ---- 10. exports for the other packages ----------------------------------------------- */
  /* SRC_LABEL is shared so a later package can add the words for a source of its own (new-breeds: a week of riding) */

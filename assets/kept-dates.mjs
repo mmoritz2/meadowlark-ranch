@@ -25,7 +25,7 @@ const DATED=[
  ['day',8,plain('dq',v=>v.date)],['day',8,plain('shoes',v=>v.date)],['day',8,some('bounty','key',['done'])],['day',14,plain('mk.gemx',v=>v.d)],
  ['day',14,plain('photoComp')],['day',14,plain('turtleDate')],['day',14,plain('pkgDate')],
  ['week',4,plain('weekly',v=>v.week)],['week',4,plain('lad.wk',v=>v.week)],['week',4,some('lad.rib','week',['wkTotal'])],['week',8,plain('roundup',v=>v.week)],['week',14,plain('tw.kitWeek')],
- /* the star points of the week, and which of their prizes were taken (they lie with the other claims) */
+ /* the merit stars of the week, and which of their prizes were taken (they lie with the other claims) */
  ['week',8,{path:'sp',date:v=>v.week,read:s=>s.sp&&{...s.sp,got:starRows(s)},write(s,{got,...v}){s.sp=v;s.lbClaims=s.lbClaims||{};for(const k of starRows(s))delete s.lbClaims[k];for(const k of got||[])s.lbClaims[k]=1;}}],
  ['iso',14,plain('keyWeek')],['iso',8,plain('brw',v=>v.wk)],
  ['month',14,{path:'cal',date:v=>v.m,read:s=>s.cal&&{m:s.cal.m,i:s.cal.i,day:s.cal.day,c:bits(s.cal.claimed)},write(s,{c,...v}){s.cal={...v,claimed:unbits(c)};}}],

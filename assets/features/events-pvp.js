@@ -9,8 +9,8 @@
      showmanship    three judged turnout classes: half the mark is how the horse is presented
                     (coat, mane and tail, tack, a matching set, manners) and half is a quiet
                     walked pattern between the arena letters
-     dressage       four more scored tests (d3–d6) with a 'lengthen' figure, and the Dance of
-                    Harmony — a shared routine any club rider can call and everyone scores at home
+     dressage       four more scored tests (d3–d6) with a 'lengthen' figure, and the Meadow
+                    Reel — a shared routine any club rider can call and everyone scores at home
      freestyle      the arena letters stand up on their own with no clock, six formation calls
                     that go out over the club, and a seat in the grandstand to watch from
      gauntlet       a seasonal trial: one mixed obstacle loop per season (gates, rails, cones,
@@ -65,7 +65,7 @@ export function install(G){
   {id:'s3',town:'Hollowpeak',name:'Hollowpeak Best In Show',lvl:9,kind:'show',dressage:true,par:120,reward:1100},
  ];
 
- /* --- more dressage, and the Dance of Harmony ------------------------------------------- */
+ /* --- more dressage, and the Meadow Reel ------------------------------------------- */
  const NEW_TESTS={
   d3:[{at:'A',gait:'trot',text:'Enter at A at a working trot'},{at:'K',gait:'trot',text:'Serpentine: trot to K'},{at:'E',gait:'walk',text:'Walk the loop at E'},{at:'H',gait:'trot',text:'Pick the trot up again to H'},{at:'C',gait:'canter',text:'Canter on to C'},{at:'X',gait:'halt',hold:2,text:'Halt at X and salute'}],
   d4:[{at:'A',gait:'canter',text:'Enter at A in canter'},{at:'B',gait:'canter',circle:true,text:'Canter a circle at B'},{at:'E',gait:'canter',circle:true,text:'Change the rein — circle at E'},{at:'M',gait:'canter',fast:true,text:'Lengthen the stride to M'},{at:'C',gait:'trot',text:'Come back to a trot at C'},{at:'X',gait:'halt',hold:3,text:'Halt at X, three seconds'}],
@@ -79,7 +79,7 @@ export function install(G){
   {id:'d5',town:'Hollowpeak',name:'Hollowpeak Medium Test',lvl:8,dressage:true,par:110,reward:900},
   {id:'d6',town:'Kestrel Basin',name:'Basin Freestyle to Music',lvl:9,dressage:true,par:120,reward:1100},
  ];
- const DANCE_EV={id:'dance',town:'Meadowlark Ranch',name:'Dance of Harmony',lvl:1,dressage:true,par:60,reward:220};
+ const DANCE_EV={id:'dance',town:'Meadowlark Ranch',name:'Meadow Reel',lvl:1,dressage:true,par:60,reward:220};
  const FIGURE_CALLS=['Circle at B','Circle at E','Serpentine A to C','Halt at X','Down the centre line','Half-pass to M','Change the rein at X'];
  G.net.words?.add('figure',FIGURE_CALLS);
 
@@ -120,19 +120,19 @@ export function install(G){
  ];
 
  /* --- the weekly leaderboard prize ladder ------------------------------------------------ */
- /* The ladder is Star Equestrian's shape, in Meadowlark's money. Three thousand gems is two
-    hundred times this game's whole economy, so the gem numbers are scaled by LB_GEM_SCALE and
-    the key numbers by LB_KEY_SCALE — the ladder is printed as it stands and paid as it fits. */
- const LB_GEM_SCALE=0.01, LB_KEY_SCALE=0.3;
+ /* What a place on a weekly board pays. The lines are printed as they are paid. */
  const LB_PRIZES=[
-  {place:1,   label:'1st',      excl:1,   g:0,    k:0},
-  {place:2,   label:'2nd',      excl:0.5, g:3000, k:0},
-  {place:3,   label:'3rd',      excl:0.25,g:2500, k:0},
-  {place:10,  label:'4th–10th', excl:0,   g:0,    k:10},
-  {place:25,  label:'11th–25th',excl:0,   g:0,    k:5},
-  {place:100, label:'26th–100th',excl:0,  g:0,    k:3},
-  {place:1000,label:'101st–1000th',excl:0,g:0,    k:2},
+  {place:1,   label:'1st',           excl:1,  g:0, k:0},
+  {place:2,   label:'2nd',           excl:0.6,g:32,k:0},
+  {place:3,   label:'3rd',           excl:0.35,g:26,k:0},
+  {place:6,   label:'4th–6th',       excl:0,  g:0, k:4},
+  {place:15,  label:'7th–15th',      excl:0,  g:0, k:3},
+  {place:50,  label:'16th–50th',     excl:0,  g:0, k:2},
+  {place:1000,label:'51st and below',excl:0,  g:0, k:1},
  ];
+ // Prizes won before the ladder changed may still wait in a save: they were written down a hundred gems for one, ten keys for three.
+ const LB_OLD_TIERS=['4th–10th','11th–25th','26th–100th','101st–1000th'];
+ const lbPay=p=>({g:p.g>999?Math.round(p.g*.01):p.g||0,k:LB_OLD_TIERS.includes(p.tier)?Math.max(1,Math.round(p.k*.3)):p.k||0});
  const EXCL_BREEDS=['kestrel','aurora','tempest','meadowlight'];
 
  /* --- themed bundles --------------------------------------------------------------------- */
@@ -190,7 +190,7 @@ export function install(G){
  T.RACE_ITEMS.mud={col:0x7a5a3a,label:'🪣 Mud slick — thrown!',fx:()=>{sendRaceHit('mud');}};
  T.RACE_ITEMS.bale={col:0xd9a441,label:'🌾 Hay bale — dropped on the track!',fx:()=>{dropBale();}};
  const ITEM_HELP=[['🥕','Carrot boost','three seconds of pace and a little wind back'],
-  ['⏱️','Clock back','a second and a half off your time'],['🍀','Second wind','the stamina bar filled'],
+  ['⏱️','Clock back','a second and a half off your time'],['🍀','Fresh air','the stamina bar filled'],
   ['🛡️','Kestrel feather','six seconds proof against mud, bales and hazards'],
   ['🪣','Mud slick','every rival without a shield loses most of their speed for two seconds'],
   ['🌾','Hay bale','drops where you stand; rivals who hit it lose a second and a half']];
@@ -482,13 +482,13 @@ export function install(G){
   return PVP.place;
  }
 
- /* ================================================================= Dance of Harmony ===== */
+ /* ================================================================= Meadow Reel ===== */
  function startDance(by,remote){
   if(G.course.get()){if(!remote)toast('💃 Finish what you are riding first.');return;}
   if(freestyle)setFreestyle(false);
   G.course.startDressage(DANCE_EV);
-  toast('💃 Dance of Harmony'+(by?' — called by '+by:'')+': five figures, everyone at once.');
-  if(!remote&&G.net.SOCIAL)G.net.sendChat('💃 calls the Dance of Harmony at the arena!',{dance:1});
+  toast('💃 Meadow Reel'+(by?' — called by '+by:'')+': five figures, everyone at once.');
+  if(!remote&&G.net.SOCIAL)G.net.sendChat('💃 calls the Meadow Reel at the arena!',{dance:1});
  }
 
  /* ================================================================= course hooks ========= */
@@ -694,8 +694,8 @@ export function install(G){
   const bits=[];
   if(p.excl>=1)bits.push('an exclusive (horse or Legendary tack)');
   else if(p.excl>0)bits.push(Math.round(p.excl*100)+'% chance of the exclusive');
-  if(p.g)bits.push(p.g+'💎 (paid as '+Math.max(1,Math.round(p.g*LB_GEM_SCALE))+'💎)');
-  if(p.k)bits.push(p.k+'🗝️ (paid as '+Math.max(1,Math.round(p.k*LB_KEY_SCALE))+'🗝️)');
+  if(p.g)bits.push(p.g+'💎'+(p.excl?' if not':''));
+  if(p.k)bits.push(p.k+'🗝️');
   return bits.join(' · ')||'—';
  }
  /* A week is over. Work out where its gold rounds placed on its own board and put the prizes aside.
@@ -743,10 +743,10 @@ export function install(G){
    const L=s.lbLast; if(!L||L.claimed||!L.prizes||!L.prizes.length)return;
    const bits=[], paid=s.lbPaid=lbPaid(s);
    for(const p of L.prizes){
-    const week=p.week||L.week; (paid[week]=paid[week]||[]).push(p.ev);
+    const week=p.week||L.week, pay=lbPay(p); (paid[week]=paid[week]||[]).push(p.ev);
     if(p.excl>0&&(p.excl>=1||hash('x'+week+p.ev+(s.pid||''))<p.excl))bits.push(grantExclusive(s,week+p.ev));
-    else if(p.excl>0&&p.g){const g=Math.max(1,Math.round(p.g*LB_GEM_SCALE));G.money.grantGems(s,g);bits.push(g+'💎');}
-    if(p.k){const k=Math.max(1,Math.round(p.k*LB_KEY_SCALE));s.keys=(s.keys||0)+k;bits.push(k+'🗝️');}
+    else if(p.excl>0&&pay.g){G.money.grantGems(s,pay.g);bits.push(pay.g+'💎');}
+    if(pay.k){s.keys=(s.keys||0)+pay.k;bits.push(pay.k+'🗝️');}
    }
    for(const k of Object.keys(paid).sort((a,b)=>weekNo(a)-weekNo(b)).slice(0,-20))delete paid[k];
    L.claimed=true; ok=true; msg=bits.join(' · ');
@@ -803,11 +803,11 @@ export function install(G){
   let html=champHtml(s);
   html+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">'+GTD.icon+' '+GTD.name+' · seasonal trial</b>'
    +'<span class="epvpCard">'+GTD.blurb+' One loop of '+GT_ROUTE.length+' mixed obstacles — gates, rails, cones, a weave and logs — inside '+GT_LIMIT+' seconds. Best time is kept per season. Enter it from the event list below.</span></div>';
-  html+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">🎽 Freestyle arena &amp; the Dance of Harmony</b>'
+  html+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">🎽 Freestyle arena &amp; the Meadow Reel</b>'
    +'<span class="epvpCard">The letters go up with no clock and no judge. Call a figure and everyone in your club hears it; sit in the grandstand on the west rail (E) to watch instead of ride.</span>'
    +'<span class="epvpGrid"><button data-fx="epvp:free">'+(freestyle?'Put the letters away':'🎽 Open the freestyle arena')+'</button>'
    +'<button data-fx="epvp:call">📣 Call a figure (9)</button>'
-   +'<button data-fx="epvp:dance">💃 Dance of Harmony</button></span></div>';
+   +'<button data-fx="epvp:dance">💃 Meadow Reel</button></span></div>';
   /* bundles */
   html+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">🎁 Themed kits</b>'
    +'<span class="epvpCard">Take the trophy at every event in a set and the whole kit comes to you — a horse, four matching pieces of tack, the outfit and a hamper. Nothing here costs real money; it is won.</span>';
@@ -897,8 +897,7 @@ export function install(G){
   /* the ladder itself */
   html+='<div class="bGroup">🏅 The prize ladder</div>'
    +LB_PRIZES.map(p=>'<div class="evrow"><b>'+p.label+'</b><span style="font-size:11px">'+prizeLabel(p)+'</span></div>').join('')
-   /* (Design note: the printed numbers are the reference game's ladder; LB_GEM_SCALE / LB_KEY_SCALE pay them at this valley's size.) */
-   +'<div class="sub">Gems and keys on this ladder are paid at the valley\'s rate: '+Math.round(LB_GEM_SCALE*100)+'% of the gems and '+Math.round(LB_KEY_SCALE*100)+'% of the keys printed, as each line shows. The exclusive is the real prize.</div></div>';
+   +'<div class="sub">Everybody who rode a gold round that week gets something. The exclusive is the real prize.</div></div>';
   /* last week's settlement */
   const L=s.lbLast;
   if(L&&L.prizes&&L.prizes.length&&!L.claimed){
@@ -913,7 +912,7 @@ export function install(G){
  G.ui.onlineSection(s=>'<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">🏁 Race the riders near you</b>'
   +'<span class="epvpCard">A friendly race costs nothing and pays nothing — call one and whoever is close enough gets the same countdown. A challenge race (🏁 Race Club) takes a ticket and counts toward your racing rank.</span>'
   +'<span class="epvpGrid"><button data-fx="epvp:friendly:pp">🤝 Friendly · pasture loop</button><button data-fx="epvp:friendly:rr">🤝 Friendly · river run</button>'
-  +'<button data-fx="epvp:dance">💃 Call the Dance of Harmony</button>'+(PVP.offer?'<button data-fx="epvp:join">🏁 Join '+PVP.offer.by+'</button>':'')+'</span></div>');
+  +'<button data-fx="epvp:dance">💃 Call the Meadow Reel</button>'+(PVP.offer?'<button data-fx="epvp:join">🏁 Join '+PVP.offer.by+'</button>':'')+'</span></div>');
 
  /* a ticket stall in the shop */
  G.ui.shopTab({id:'race',label:'🎟️ Racing',render(s){
@@ -978,7 +977,7 @@ export function install(G){
 
  /* handles for QA and sister packages */
  G.events={CHAMP_VENUES,champQualified,SHOW_PARTS,turnoutOf,SHOW_TESTS,NEW_TESTS,GAUNTLETS,GTD,GT_KINDS,GT_LIMIT,
-  RACE_RANKS,rankIdx,claimRank,LB_PRIZES,LB_GEM_SCALE,LB_KEY_SCALE,prizeFor,weeklyRows,myPlace,settleWeek,claimLbPrizes,
+  RACE_RANKS,rankIdx,claimRank,LB_PRIZES,LB_OLD_TIERS,prizeFor,weeklyRows,myPlace,settleWeek,claimLbPrizes,
   BUNDLES3,bundleHave,claimBundle,TIX_DAILY,TIX_MAX,tix,spendTicket,hostPvp,joinPvp,startFriendly,startDance,
   setFreestyle,callFigure,FIGURE_CALLS,setSpectate,PVP,raceTraitMul,traitMatches,RACE_HAZARDS,ITEM_HELP,isFreestyle:()=>freestyle};
 }

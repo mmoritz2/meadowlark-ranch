@@ -6,14 +6,14 @@
    A new letter in the game gets a line here; tools/test-safe-chat-import.mjs reads the sources and fails without it.
    Pure text in, text out. Runs in node. */
 const GIFT='(?:a running braid|a title|a new way of standing|a golden name plate)',GIFTS=GIFT+'(?:(?:, '+GIFT+')* and '+GIFT+')?',FIND=' You find them under 🐎 My Horses, or in Care under 🎁 Level gifts\\.';
-const WHY='An exclusive horse|🎟️ (?<season>[^:]{1,40}) (?:pass|deluxe|banner) horse|🏅 A champion week on the weekly board|📷 First place in the weekly photo gallery|🏰 Top of the club\'s weekly Star Points board|Five days of riding in one week';
+const WHY='An exclusive horse|🎟️ (?<season>[^:]{1,40}) (?:pass|deluxe|banner) horse|🏅 A champion week on the weekly board|📷 First place in the weekly photo gallery|🏰 Top of the club\'s weekly (?:Merit Stars|Star Points) board|Five days of riding in one week';
 const RANCH='Meadowlark Ranch',WREN='Grandpa Wren',re=t=>new RegExp('^'+t+'$','u');
 const FORMS=[
  [/^horse-/,RANCH,re('🐴 (?<name>.{1,40}) has come to the ranch'),re('(?:'+WHY+'): (?<name>.{1,40}) the (?<breed>[^:]{1,40})\\.')],
  [/^horses-/,RANCH,re('🎟️ \\d{1,3}💎 for you'),re('You already have every (?:pass|deluxe|banner) horse of the four seasons\\. Here are \\d{1,3}💎 instead\\.')],
  [/^row-/,RANCH,re('🎟️ Prizes from your last row'),re('Your last row of prizes ended on tier \\d{1,2}\\. You had not picked up everything, so here it is, all of it yours: (?<prizes>.+)\\.')],
  [/^month-/,RANCH,re('📅 Squares from your last calendar'),re('You had opened these and not picked them up, so here they are, all yours: (?<prizes>.+)\\.')],
- [/^week-/,WREN,re('📅 Your week is in'),re('\\d{1,6} Star Points over \\d days?\\. The wages are in the 🏅 panel under Week\\.')],
+ [/^week-/,WREN,re('📅 Your week is in'),re('\\d{1,6} (?:Merit Stars|Star Points) over \\d days?\\. The wages are in the 🏅 panel under Week\\.')],
  [/^lvgift-/,WREN,re('🎁 A gift for (?<name>.{1,40})'),re('(?<name>.{1,40}) is level \\d{1,2} now, and a horse that has learned so much deserves something of its own: '+GIFTS+'\\.'+FIND)],
  [/^lvgift-/,WREN,re('🎁 Gifts for (?:\\d{1,3} horses|(?<names>.{1,130}))'),re('Horses that have learned so much deserve something of their own\\. (?<each>(?:.{1,40}?: '+GIFTS+'\\. ?)+)(?:And \\d{1,3} more\\.)?'+FIND)],
 ];

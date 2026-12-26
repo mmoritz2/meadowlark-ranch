@@ -3,7 +3,7 @@
    graphics, controls remap, accessibility, codes, account), the touch emote strip, the Enter
    hotkey for chat, the currency overview and free-income telemetry, race tickets, the gem
    exchange, double-gem weekends, the first-week welcome track, the Ranch Prestige track (the
-   free version of a paid membership) with its shop and event bonus, and every Star Point source
+   free version of a paid membership) with its shop and event bonus, and every Merit Star source
    the club ladder promises. Everything runs inside install(G); nothing at import time.
    See assets/features/index.js for the contract this file is written against. */
 import {cleanImport,readSaveCode,ranchFacts,codeFacts,wordBook} from '../safe-import.mjs?v=safe-chat-8';
@@ -60,7 +60,7 @@ export function install(G){
  const ECON={gemsPerDay:18,keyGems:8};
  /* The gem exchange — the sinks a premium currency is for, rescaled to this economy. */
  const GEM_SHOP=[
-  {id:'key',g:ECON.keyGems,label:'🗝️ Silver Key',sub:'Opens a tack chest at the shop',r:{k:1}},
+  {id:'key',g:ECON.keyGems,label:'🗝️ Brass Key',sub:'Opens a tack chest at the shop',r:{k:1}},
   {id:'btok',g:12,label:'🧬 Breeding token',sub:'One breeding at the barn',r:{btok:1}},
   {id:'ticket',g:3,label:'🎫 Race ticket',sub:'Double stakes on one event',r:{tickets:1}},
   {id:'dust',g:5,label:'✨ 25 cosmetic dust',sub:'Dyes and the wardrobe',r:{dust:25}},
@@ -82,7 +82,7 @@ export function install(G){
  ];
  const WELCOME=[{c:100,g:2},{g:3},{gear:'Uncommon'},{k:1},{g:4},{c:250,gear:'Uncommon'},{g:6,k:1,gear:'Rare'}];
  const FORAGE_SP={lettuce:1,pumpkin:2,orange:3,truffle:4};      // trader and picnic food gives none
- const KEY_LABELS={care:'🐴 Care',shop:'🛍️ Shop',events:'🏆 Events',stable:'🐎 Stable',quests:'📜 Quests',club:'🌐 Club',boards:'🏅 Boards',chat:'💬 Chat',pet:'🐶 Call the pet',whistle:'🎶 Whistle',slide:'🛑 Sliding stop',wild:'🌿 Wild mode',firstPerson:'👁️ First person',emoteBar:'🦄 Emote bar',kick:'🦵 Kick emote',brush:'🧹 Brush emote',guitar:'🎸 Guitar',sprint:'💨 Sprint'};
+ const KEY_LABELS={care:'🐴 Care',shop:'🛍️ Shop',events:'🏆 Events',stable:'🐎 Stable',quests:'📜 Quests',club:'🌐 Club',boards:'🏅 Boards',chat:'💬 Chat',pet:'🐶 Call the pet',whistle:'🎶 Whistle',slide:'🛑 Sliding stop',wild:'🌿 Free run',firstPerson:'👁️ First person',emoteBar:'🦄 Emote bar',kick:'🦵 Kick emote',brush:'🧹 Brush emote',guitar:'🎸 Guitar',sprint:'💨 Sprint'};
  const PANEL_KEYS={care:'openCare',shop:'openShop',events:'openEvents',stable:'openStable',quests:'openQuests',club:'openOnline',boards:'openLB'};
  const FIXED_KEYS=[['W / ↑','Ride forward'],['S / ↓','Slow, back up'],['A / D','Steer'],['Shift','Gallop'],['Space','Jump'],['Ctrl','Collect to a walk'],['E','Talk, open, mount'],['M','World map'],['C','Free camera'],['P','Photo'],['F','Fly (a winged horse)'],['Q / R / V','Tricks in the air'],['1 – 5','Horse emotes'],['Esc','Close everything']];
 
@@ -110,8 +110,8 @@ export function install(G){
  function eventMul(s){return 1+(hasPerk(s,'ev25')?0.25:hasPerk(s,'ev10')?0.10:0);}
  let PL=1;                                                  // cached prestige level for the per-frame paths
  function addSPx(s,n,why){if(!n)return;X.addSP(s,n,why);s.sp.src=s.sp.src||{};s.sp.src[why]=(s.sp.src[why]||0)+n;}
- /* The wallet watch: a ledger that turns things other systems already do into the Star
-    Points and telemetry this package promises, without editing any of them. Gems that go
+ /* The wallet watch: a ledger that turns things other systems already do into the Merit
+   Stars and telemetry this package promises, without editing any of them. Gems that go
     down were spent (1 SP per 10), gems and keys that go up are today's income, a new daily
     claim is 10 SP, the umbrella 40, a tack level gained is one SP per rarity star. Runs on
     every wallet refresh and every 30 s save pass; it is a handful of comparisons. */
@@ -335,7 +335,7 @@ export function install(G){
     if(hasPerk(s,'gem')&&!isVIP(s)){s.gems+=1;msgs.push('🎖️ Prestige: +1💎 on the daily gift.');}
     if(s.story?.era===2)msgs.push('🎫 A race ticket for today — double stakes on one event in 🏆 Events.');
    }
-   if(info&&info.wkClosed&&nextWage(s)){const w=info.wkClosed;inboxPush(s,{id:'week-'+w.week,from:'Grandpa Wren',title:'📅 Your week is in',body:(w.sp||0)+' Star Points over '+(w.days||0)+' day'+(w.days===1?'':'s')+'. The wages are in the 🏅 panel under Week.',open:'lbPanel'});}
+   if(info&&info.wkClosed&&nextWage(s)){const w=info.wkClosed;inboxPush(s,{id:'week-'+w.week,from:'Grandpa Wren',title:'📅 Your week is in',body:(w.sp||0)+' Merit Stars over '+(w.days||0)+' day'+(w.days===1?'':'s')+'. The wages are in the 🏅 panel under Week.',open:'lbPanel'});}
    if(s.story?.era===2&&gemMul()>1&&s.flags['x2-'+ds]==null){s.flags['x2-'+ds]=1;msgs.unshift('✨ Double-gem weekend is on — every gem you earn today counts twice!');}
   });
   msgs.forEach((m,i)=>setTimeout(()=>{try{if(U.canAnnounce())toast(m);}catch(e){}},5200+i*2200));
@@ -497,7 +497,7 @@ export function install(G){
   const w=s.ww||{}; const gToday=w.d===day()?(w.gt||0):0, kToday=w.d===day()?(w.kt||0):0;
   const hist=(w.hist||[]); const gWeek=hist.reduce((a,r)=>a+(r.g||0),0)+gToday, kWeek=hist.reduce((a,r)=>a+(r.k||0),0)+kToday;
   const days=Math.max(1,hist.length+1); const gPerDay=gWeek/days; const keyDays=gPerDay>0?(ECON.keyGems/gPerDay):null;
-  const cur=[['🪙',Math.floor(s.coins),'Coins','events, trails, chores'],['💎',s.gems||0,'Gems','dailies, events, chests'+(gemMul()>1?' · ×2 today':'')],['🗝️',s.keys||0,'Silver Keys','open tack chests'],['⭐',(s.sp&&s.sp.pts)||0,'Star Points','this week, for the club'],
+  const cur=[['🪙',Math.floor(s.coins),'Coins','events, trails, chores'],['💎',s.gems||0,'Gems','dailies, events, chests'+(gemMul()>1?' · ×2 today':'')],['🗝️',s.keys||0,'Brass Keys','open tack chests'],['⭐',(s.sp&&s.sp.pts)||0,'Merit Stars','this week, for the club'],
    ['🎟️',pts,'Pass points','tier '+tier+' of '+PASS_TIERS],['🏗️',rp,'Builder points','ranch level '+rl],['🧬',s.btok||0,'Breeding tokens','one per foal'],['✨',s.dust||0,'Cosmetic dust','dyes and the wardrobe'],['🎖️',prestigePts(s),'Prestige','level '+prestigeLevel(s)+' · '+esc(titleOf(s))],['🎫',s.tickets||0,'Race tickets','double stakes']];
   return '<div class="passCard" style="margin-top:6px"><div class="ph"><b>👛 Every currency</b><span style="font-size:11px;color:#8c7a63">nine kinds, one ranch</span></div><div class="curGrid">'
    +cur.map(([i,v,l,sub])=>'<div class="curRow"><i>'+i+'</i><div><b>'+v+'</b> '+l+'<small>'+sub+'</small></div></div>').join('')+'</div>'
@@ -505,7 +505,7 @@ export function install(G){
    +'<div class="passCard" style="margin-top:6px"><div class="ph"><b>💎 Free income</b><span style="font-size:11px;color:#8c7a63">target ~'+ECON.gemsPerDay+' gems a day</span></div>'
    +'<div class="evrow" style="margin-top:4px"><b>Gems today</b><span>'+gToday+'💎 · '+gWeek+'💎 this week</span></div>'
    +'<div class="evrow"><b>Keys this week</b><span>'+kWeek+'🗝️ (+'+kToday+' today)</span></div>'
-   +'<div class="sub" style="margin:5px 0 0">A Silver Key is '+ECON.keyGems+'💎 at the exchange'+(keyDays!=null?' — about '+(keyDays<1?'half a day':keyDays.toFixed(1)+' days')+' of play at your pace':'')+'. Dailies pay ~'+ECON.gemsPerDay+'💎 a day with the gift and the umbrella; the double-gem weekend '+(gemMul()>1?'is on now':'is next on '+new Date(nextBonus()).toLocaleDateString())+'.</div></div>';
+   +'<div class="sub" style="margin:5px 0 0">A Brass Key is '+ECON.keyGems+'💎 at the exchange'+(keyDays!=null?' — about '+(keyDays<1?'half a day':keyDays.toFixed(1)+' days')+' of play at your pace':'')+'. Dailies pay ~'+ECON.gemsPerDay+'💎 a day with the gift and the umbrella; the double-gem weekend '+(gemMul()>1?'is on now':'is next on '+new Date(nextBonus()).toLocaleDateString())+'.</div></div>';
  });
 
  /* ---- 5f. Events: the bonus line and double stakes -------------------------------- */
@@ -525,7 +525,7 @@ export function install(G){
   if(ok){M.refreshWallet();G.sGem();toast('💎 '+it.label+' — yours. '+M.rewardLabel(it.r));U.openShop('gems');}
  }
  U.shopTab({id:'gems',label:'💎 Exchange',render(s){
-  return '<span style="font-size:11.5px;color:#8c7a63">This exchange uses gems earned in play. Purchased gems have a separate balance in Gems &amp; VIP. Every 10 earned gems spent here is a Star Point for the club.</span>'
+  return '<span style="font-size:11.5px;color:#8c7a63">This exchange uses gems earned in play. Purchased gems have a separate balance in Gems &amp; VIP. Every 10 earned gems spent here is a Merit Star for the club.</span>'
    +GEM_SHOP.map(it=>'<div class="evrow"><b>'+it.label+'</b><span>'+esc(it.sub)+'</span><button data-fx="acct:gem:'+it.id+'" '+((s.gems||0)<it.g?'disabled':'class="claimBtn"')+'>'+it.g+'💎</button></div>').join('')
    +'<span style="font-size:11px;color:#8c7a63">You have '+(s.gems||0)+'💎 · '+(s.keys||0)+'🗝️ · '+(s.btok||0)+'🧬 · '+(s.tickets||0)+'🎫 · '+(s.dust||0)+'✨</span>';
  }});
@@ -559,7 +559,7 @@ export function install(G){
     return '<div class="evrow"><b>'+esc(it.label)+'</b><span>'+esc(it.sub)+' · Prestige '+it.lvl+(own?' · owned':'')+'</span><button data-fx="acct:pbuy:'+it.id+'" '+(locked||(own&&it.kind!=='outfit'&&it.kind!=='title')?'disabled':'class="claimBtn"')+'>'+(locked?'🔒':own?(it.kind==='outfit'?'Wear':it.kind==='title'?'Use':'✅'):price)+'</button></div>';}).join('');
  }});
 
- /* ---- 5h. Leaderboard panel: the Prestige tab and the Star Point breakdown -------- */
+ /* ---- 5h. Leaderboard panel: the Prestige tab and the Merit Star breakdown -------- */
  U.lbTab({id:'prestige',label:'🎖️ Prestige',render(s){
   const L=prestigeLevel(s), pts=prestigePts(s), parts=prestigeParts(s), vip=isVIP(s);
   const next=L<10?P_LEVELS[L]:null, prev=P_LEVELS[L-1]; const pct=next?Math.min(100,Math.round((pts-prev)/(next-prev)*100)):100;
@@ -578,7 +578,7 @@ export function install(G){
   const lbl={daily:'📋 dailies',umbrella:'🌂 umbrella',forage:'🌿 foraging',tack:'🧰 tack',gems:'💎 gems spent'};
   const chips=Object.keys(src).filter(k=>src[k]).map(k=>'<span class="bE">'+(lbl[k]||k)+' '+src[k]+'</span>');
   if(pts-known>0)chips.push('<span class="bE">🏇 ribbons, levels, stats, drills, building '+(pts-known)+'</span>');
-  return '<div class="passCard" style="margin-top:6px"><div class="ph"><b>⭐ Where the Star Points came from</b><span style="font-size:11px;color:#8c7a63">'+pts+' this week</span></div>'
+  return '<div class="passCard" style="margin-top:6px"><div class="ph"><b>⭐ Where the Merit Stars came from</b><span style="font-size:11px;color:#8c7a63">'+pts+' this week</span></div>'
    +'<div class="crow" style="gap:5px;flex-wrap:wrap;margin-top:4px">'+(chips.length?chips.join(''):'<span class="bE">none yet this week</span>')+'</div>'
    +'<div class="sub" style="margin-top:5px">A horse level is worth twice the new level; a stat rise, the value reached; a daily quest 10 and the umbrella 40; forage 1–4 by rarity (shop food none); a tack level, one per rarity star; a ribbon, one each (four a race); every 10💎 spent, one.</div></div>';
  });

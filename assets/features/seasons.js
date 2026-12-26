@@ -340,7 +340,7 @@ export function install(G){
    {id:'frost-tint',kind:'tint',cost:40,label:'Frost saddle paint',blurb:'the season colour, free on every saddle from now on'},
    {id:'frost-ice',kind:'decor',cost:55,label:'Ice sculpture',emoji:'🧊',pts:16,r:0.7,mk:IceMk,blurb:'it does not melt; this is a video game'},
    {id:'frost-set',kind:'tack',set:'Rimewalk',cost:120,label:'Rimewalk tack set',blurb:'four Epic pieces — jump and stamina'},
-   {id:'frost-sp',kind:'pay',r:{sp:60,g:2},cost:30,label:'A purse of star points',blurb:'sixty for the club board, and two gems'}],
+   {id:'frost-sp',kind:'pay',r:{sp:60,g:2},cost:30,label:'A purse of merit stars',blurb:'sixty for the club board, and two gems'}],
  };
  const ALL_ITEMS=[].concat(...Object.keys(STORE).map(k=>STORE[k]));
  const itemById=id=>ALL_ITEMS.find(i=>i.id===id)||null;
@@ -455,10 +455,10 @@ export function install(G){
   sun:{id:'sun-roundup',icon:'☀️',label:'The Long Sun Roundup',blurb:'loose horses on the flats and the canyon herd carrying coats you will not see again',
    go(){try{G.course.startRoundup();return '🤠 Bring them in!';}catch(e){U.openEvents();return '';}},
    status(s){const n=(s.stats&&s.stats.tamedWild)||0;return n?'🐎 '+n+' wild horse'+(n===1?'':'s')+' gentled.':'🐎 No wild horses gentled yet — carrots, and patience.';}},
-  ember:{id:'ember-festival',icon:'🍂',label:'The Harmony Festival',blurb:'lanterns down the valley, a visitor with something to ask, and everybody dancing at once',
+  ember:{id:'ember-festival',icon:'🍂',label:'The Ember Lantern Fair',blurb:'lanterns down the valley, a visitor with something to ask, and everybody dancing at once',
    go(){U.openQuests();return '📜 See what the festival wants of you.';},
    status(s){const n=(s.life&&s.life.emote)||0;return n>=6?'🎭 You have played your part in the festival.':'🎭 '+n+' of 6 emotes played for company this season.';}},
-  frost:{id:'frost-trials',icon:'❄️',label:'The Dragon Trials',blurb:'one mixed gauntlet against the clock, and four houses arguing over who rides it best',
+  frost:{id:'frost-trials',icon:'❄️',label:'The Frost Gauntlet',blurb:'one mixed gauntlet against the clock, and four houses arguing over who rides it best',
    go(){const ev=(T.EVENTS3||[]).find(e=>e.id==='gt');if(ev){try{G.course.startCourse(ev);return '🐉 '+ev.name+' — ride!';}catch(e){}}U.openEvents();return '';},
    status(s){const rb=(s.ribbons&&s.ribbons.gt)||0;return rb?'🎀 '+rb+' ribbon'+(rb===1?'':'s')+' from the gauntlet.':'🎀 The gauntlet is waiting — no ribbons from it yet.';}},
  };

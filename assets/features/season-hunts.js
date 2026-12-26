@@ -297,7 +297,7 @@ export function install(G){
  }
  makeHunt({id:'lantern',kind:'hunt-lantern',season:'ember',glyph:'🏮',col:'#e07a3c',n:15,lift:0,bob:0,spin:false,gated:true,
   noun:'lantern',pickup:'Lift the festival lantern',found:'A festival lantern!',near:'A light, somewhere in the dark',
-  label:'Harmony Festival Lanterns',blurb:'Fifteen lanterns lit across the valley each week of the festival — once the festival has opened.',
+  label:'Ember Fair Lanterns',blurb:'Fifteen lanterns lit across the valley each week of the festival — once the festival has opened.',
   locked:'the festival questline has not lit them yet',opened:'The lanterns are lit across the valley — go and gather them in.',
   pay:{c:30,tok:6},ladder:[[5,{k:1}],[10,{g:1}]],all:{g:3,k:1},
   build:()=>({}),mesh:lanternMesh,

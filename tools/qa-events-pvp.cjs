@@ -166,7 +166,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   out.moved=Math.abs(cam1.x-cam0.x)>3||Math.abs(cam1.z-cam0.z)>3;
   out.spectating=JSON.parse(render_game_to_text()).arena.spectate;
   E.setSpectate(false);
-  /* the Dance of Harmony */
+  /* the Meadow Reel */
   E.startDance('QA',true);
   const c=G.course.get();
   out.dance=c?c.ev.id:null; out.danceFigs=c?c.figs.length:0;
@@ -178,7 +178,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('a formation call is announced',await toasted('You call:'));
  check('the letters come down again',r4.after===0,r4.after);
  check('the grandstand seat moves the camera to the stand',r4.moved&&r4.spectating,{moved:r4.moved});
- check('the Dance of Harmony starts as a shared routine',r4.dance==='dance'&&r4.danceFigs===5,{id:r4.dance,figs:r4.danceFigs});
+ check('the Meadow Reel starts as a shared routine',r4.dance==='dance'&&r4.danceFigs===5,{id:r4.dance,figs:r4.danceFigs});
 
  /* ---------------------------------------------------------------- 5. gauntlet --------- */
  const r5=await page.evaluate(async()=>{
@@ -382,8 +382,8 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('a finish without a gold ribbon is not ranked',r9.noGold===0,r9.noGold);
  check('a gold ribbon puts you on the weekly board, sorted by time',r9.place>0&&r9.rows>=9&&r9.sorted,{place:r9.place,rows:r9.rows});
  check('the Week tab lists the leaderboard events, the gold rule and the ladder',r9.weekTab&&r9.goldRule&&r9.ladderShown&&r9.evShown,r9);
- check('the ladder is the seven-step SE ladder',JSON.stringify(r9.ladderTiers)==='[1,2,3,10,25,100,1000]',r9.ladderTiers);
- check('a place maps to the right rung',r9.prizeFor.p1==='1st'&&r9.prizeFor.p7==='4th–10th'&&r9.prizeFor.p40==='26th–100th'&&r9.prizeFor.p900==='101st–1000th',r9.prizeFor);
+ check('the ladder has seven steps',JSON.stringify(r9.ladderTiers)==='[1,2,3,6,15,50,1000]',r9.ladderTiers);
+ check('a place maps to the right rung',r9.prizeFor.p1==='1st'&&r9.prizeFor.p7==='7th–15th'&&r9.prizeFor.p40==='16th–50th'&&r9.prizeFor.p900==='51st and below',r9.prizeFor);
  check('Monday settles last week into claimable prizes',r9.settled>=1&&r9.place2>0,{n:r9.settled,place:r9.place2});
  check('claiming pays out and marks the week claimed',(r9.k1>r9.k0||r9.g1>r9.g0||r9.h1>r9.h0||r9.tk1>r9.tk0)&&r9.claimed,
   {keys:[r9.k0,r9.k1],gems:[r9.g0,r9.g1],horses:[r9.h0,r9.h1],tack:[r9.tk0,r9.tk1]});

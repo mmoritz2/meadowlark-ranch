@@ -80,7 +80,7 @@ test('guidance exposes both choices without changing progress or spending money'
  const f=guideFixture(),before=JSON.stringify(f.save),step=f.G.storyGuidance.describe();
  assert.equal(step.action,'builder-ride');assert.equal(step.label,'Ride instead');
  assert.match(step.hint,/or choose Build instead/);assert.match(step.title,/or finish one ride/);
- const html=storyFocusCard(step,'Build It Back Up Again');
+ const html=storyFocusCard(step,'Hammer and Nails');
  assert.match(html,/data-fx="story-guide">Ride instead/);assert.match(html,/data-fx="story-build">Build instead/);
  f.actions['story-guide']();assert.deepEqual(f.calls,['rush:meadow-run']);
  f.calls.length=0;globalThis.requestAnimationFrame=fn=>fn();

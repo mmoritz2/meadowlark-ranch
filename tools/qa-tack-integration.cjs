@@ -55,7 +55,7 @@ function check(value,message){assert(value,message);assertions++;}
  ctx.syncCollectionTack(RIG,player.mesh,h);ctx.refreshTack();
  check(RIG.collectionTack===first&&first.applies===0,'unchanged equipment does not rebuild geometry');
  h.bareback=true;wild=true;ctx.updateCollectionTack(RIG,.016);
- check(first.updates.at(-1).bareback&&first.updates.at(-1).wild,'bareback and Wild Mode reach renderer');
+ check(first.updates.at(-1).bareback&&first.updates.at(-1).wild,'bareback and Free Run reach renderer');
  h.bareback=false;wild=false;
  catalog.equipTackPiece(save,alternate.id,1);ctx.refreshTack();
  check(RIG.collectionTack===first&&first.applies===1,'changing one slot reapplies without replacing controller');
@@ -90,7 +90,7 @@ function check(value,message){assert(value,message);assertions++;}
  check(Object.keys(remote.collectionPieces).join(',')==='bridle','remote packets accept only known IDs in their matching slot');
  check(remote.nativeTack.saddle&&remote.nativeTack.bridle,'remote normal riding foundations stay visible');
  check(JSON.stringify(save)===before,'remote appearance never changes ownership or save');
- remote.collectionWild=true;ctx.updateCollectionTack(remote,.02);check(remote.collectionTack.updates.at(-1).wild,'remote Wild Mode reaches renderer');
+ remote.collectionWild=true;ctx.updateCollectionTack(remote,.02);check(remote.collectionTack.updates.at(-1).wild,'remote Free Run reaches renderer');
 
  // The first Western piece must not build once on English and again on Western.
  ctx.syncCollectionTack(RIG,player.mesh,{gear:{}});RIG.profile={artistBreed:true};RIG.key='artist-bay';

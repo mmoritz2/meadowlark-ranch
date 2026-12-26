@@ -50,7 +50,7 @@ const output=path.join(__dirname,'../review/native-fast-travel');
     // Reset position between warm-up pieces; the measured interval below is
     // continuous and stays wholly inside the clear line even at maximum pace.
     // Keep an exhaustion fixture below recovery-perk thresholds during warmup.
-    // Long speed suites can earn Second Wind before reaching this final case.
+    // Long speed suites can earn Fresh Air before reaching this final case.
     for(let i=0;i<8;i++){if(keepExhausted){p.stam=.03;p.blown=true;}advanceTime(500);p.pos.set(lane.x,0,lane.z);p.heading=lane.heading;}
     if(keepExhausted){p.stam=.03;p.blown=true;}
     const start=p.pos.clone(),startStamina=p.stam;advanceTime(sampleMs);

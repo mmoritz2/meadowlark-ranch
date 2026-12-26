@@ -128,7 +128,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   out.panel={shown:p.style.display,btnAfter:document.getElementById('catalogBtn').previousElementSibling.id,afterStable:!!(document.getElementById('stableBtn').compareDocumentPosition(document.getElementById('catalogBtn'))&Node.DOCUMENT_POSITION_FOLLOWING),title:/Horse Catalogue/.test(p.textContent),alicornBred:/Alicorn/.test(p.textContent)&&/Bred from/.test(p.textContent),stars:(p.textContent.match(/⭐/g)||[]).length};
   const tab=t=>{p.querySelector('[data-fx="roster:tab:'+t+'"]').click();return p.textContent;};
   const coats=tab('coats'); out.coats={seen:/coats.*seen/.test(coats),qh:/Quarter Horse/.test(coats),buttons:p.querySelectorAll('[data-fx^="roster:coat:"]').length,mark2:p.querySelectorAll('[data-fx^="roster:mark2:"]').length};
-  const tr=tab('traits'); out.traits=/The Prospector/.test(tr)&&/Early Bird/.test(tr)&&/Lasso/.test(tr)&&/Waterborn/.test(tr);
+  const tr=tab('traits'); out.traits=/Treasure Nose/.test(tr)&&/Early Bird/.test(tr)&&/Lasso/.test(tr)&&/Waterborn/.test(tr);
   const li=tab('lineage'); out.lineage={frost:/Rimefell Dragon/.test(li),unknown:/unknown/.test(li),egg:/🥚/.test(li)};
   const se=tab('seasons'); out.seasons={cur:/Season of/.test(se),call:!!p.querySelector('[data-fx="roster:call"]'),odds:/60%/.test(se),calendar:/Release calendar/.test(se)};
   /* the Season Call: 30 gems, published odds, pity on the third */
@@ -140,7 +140,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   G.ui.openShop('horses'); const sp=document.getElementById('shopPanel');
   const rowText=b=>{const el=[...sp.querySelectorAll('.evrow')].find(r=>r.textContent.includes(b));return el?el.textContent:'';};
   const buyNames=[...sp.querySelectorAll('[data-buyh]')].map(b=>b.closest('.evrow').querySelector('b').textContent);
-  out.shop={qhStars:/⭐⭐/.test(rowText('Quarter Horse')),qhCoats:/12 coats/.test(rowText('Quarter Horse')),aetherBuy:buyNames.includes('Aether Friesian'),alicornBuy:buyNames.includes('Alicorn'),notOnShelf:/Not on the shelf/.test(sp.textContent),alicornListed:/Alicorn/.test(sp.textContent)&&/Bred from/.test(sp.textContent),buyN:buyNames.length,chips:sp.querySelectorAll('[data-fx^="roster:stars:"]').length};
+  out.shop={qhStars:/⭐⭐/.test(rowText('Quarter Horse')),qhCoats:/12 coats/.test(rowText('Quarter Horse')),aetherBuy:buyNames.includes('Starlace Friesian'),alicornBuy:buyNames.includes('Alicorn'),notOnShelf:/Not on the shelf/.test(sp.textContent),alicornListed:/Alicorn/.test(sp.textContent)&&/Bred from/.test(sp.textContent),buyN:buyNames.length,chips:sp.querySelectorAll('[data-fx^="roster:stars:"]').length};
   sp.querySelector('[data-fx="roster:stars:4"]').click();
   out.shop.buy4=document.getElementById('shopPanel').querySelectorAll('[data-buyh]').length;
   document.getElementById('shopPanel').querySelector('[data-fx="roster:stars:0"]').click();
@@ -148,7 +148,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   /* the care header and the stable chips */
   G.save.sync(sv=>{sv.horses[G.horse.rideIdx()].traits=['prospector','earlybird'];}); G.horse.reloadHorses(); R.refreshCur();
   G.ui.openCare(); const ct=document.getElementById('carePanel').textContent;
-  out.care={stars:/⭐/.test(ct),rarity:/Common/.test(ct),trait:/The Prospector/.test(ct)&&/Early Bird/.test(ct),perks:/perks/.test(ct)&&/Steady partner/.test(ct)};
+  out.care={stars:/⭐/.test(ct),rarity:/Common/.test(ct),trait:/Treasure Nose/.test(ct)&&/Early Bird/.test(ct),perks:/perks/.test(ct)&&/Steady partner/.test(ct)};
   G.ui.openStable(); const st=document.getElementById('stablePanel').textContent;
   out.stable={stars:(st.match(/⭐/g)||[]).length>=5,variantShown:/Sorrel|Palomino|Buckskin|Blue Roan|Grulla|Red Dun|Champagne|Bay Points|Flaxen Chestnut|Smoky Black|Leopard|Tobiano/.test(st),egg:/🥚 egg/.test(st)};
   G.hidePanels();
@@ -183,7 +183,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
  /* Coyote Canyon is a locked region on a fresh save — it opens after book one of the story or at
     ranch level 3 — and the world package's soft boundary quite correctly carries a rider who is
     standing deep inside a locked region out to the nearest open fast-travel spot. Dropping the
-    horse at the canyon and riding off therefore measured the Prospector at Ochre Reach, where its
+    horse at the canyon and riding off therefore measured the Treasure Nose at Ochre Reach, where its
     region list does not match and it is supposed to do nothing. Write the unlock the game itself
     writes (world.js ensureUnlocks stamps s.unlocked[id] the first time a rule comes true) so the
     horse is allowed to stand where the trait applies. */
@@ -193,7 +193,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
  await placeAt(-220,130,[]); const canyonPlain=await gallopFor(5000,true);
  await placeAt(-40,-10,['prospector']); const ranchP=await gallopFor(5000,true);
  await placeAt(-40,-10,[]); const ranchPlain=await gallopFor(5000,true);
- check('The Prospector: faster in Coyote Canyon than without the trait, and no bonus at the ranch',canyon.player.region==='coyote'&&canyon.player.speed>canyonPlain.player.speed*1.015&&Math.abs(ranchP.player.speed-ranchPlain.player.speed)<0.25,{canyon:canyon.player.speed,plain:canyonPlain.player.speed,ranch:ranchP.player.speed,ranchPlain:ranchPlain.player.speed,at:canyon.player.region,atRanch:ranchP.player.region});
+ check('Treasure Nose: faster in Coyote Canyon than without the trait, and no bonus at the ranch',canyon.player.region==='coyote'&&canyon.player.speed>canyonPlain.player.speed*1.015&&Math.abs(ranchP.player.speed-ranchPlain.player.speed)<0.25,{canyon:canyon.player.speed,plain:canyonPlain.player.speed,ranch:ranchP.player.speed,ranchPlain:ranchPlain.player.speed,at:canyon.player.region,atRanch:ranchP.player.region});
  const early=await page.evaluate(async()=>{
   const G=window.__features,p=G.horse.player; const run=async(traits)=>{
    /* The catalogue and care panels are left open by the UI section above, and a course started
@@ -279,14 +279,14 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   G.save.sync(sv=>{sv.mastery.pegasus=10;}); G.horse.roster.refreshCur(); out.M=G.horse.roster.cur.M; out.mx=G.horse.roster.mxOf('pegasus'); out.top=G.horse.roster.rungOf('pegasus',10); p.stam=1;p.blown=false;
   down(); window.advanceTime(4000);
   const s3=JSON.parse(render_game_to_text()); out.stam10=s3.stamina; out.speed10=s3.player.speed; out.stillFlying10=s3.player.flying; up();
-  G.ui.openCare(); out.careFlight=/Soaring Speed/.test(document.getElementById('carePanel').textContent)&&/Flying Leap/.test(document.getElementById('carePanel').textContent); G.hidePanels();
+  G.ui.openCare(); out.careFlight=/Tailwind/.test(document.getElementById('carePanel').textContent)&&/Cloud hop/.test(document.getElementById('carePanel').textContent); G.hidePanels();
   G.save.sync(sv=>{sv.mastery.pegasus=0;}); G.horse.roster.refreshCur();
   return out;});
  check('Pegasus arrives in a named coat',fly.coats,fly.variant);
  const pegCoats=await page.evaluate(()=>{const G=window.__features;G.ui.open('catalogPanel');const p=document.getElementById('catalogPanel');p.querySelector('[data-fx="roster:tab:coats"]').click();const c0=G.save.fresh().coins;const b=p.querySelectorAll('[data-fx^="roster:coat:"]');const cur=G.horse.ridden().variant;const other=[...b].find(x=>!x.dataset.fx.endsWith(':'+cur));other.click();const s=G.save.fresh();const out={buttons:b.length,mark2:p.querySelectorAll('[data-fx^="roster:mark2:"]').length,changed:s.horses[G.horse.rideIdx()].variant,was:cur,cost:c0-s.coins};p.querySelector('[data-fx="roster:mark2:blaze"]').click();out.mark2Set=G.save.fresh().horses[G.horse.rideIdx()].mark2;G.hidePanels();return out;});
  check('catalogue coats tab: five Pegasus coats, a change costs 120 coins and takes, face/leg layer switches',pegCoats.buttons===5&&pegCoats.mark2===6&&pegCoats.changed!==pegCoats.was&&pegCoats.cost===120&&pegCoats.mark2Set==='blaze',pegCoats);
- check('flight: takes off and climbs; Flying Leap (mastery 1, the first pegasus) makes the take-off free',fly.flying===true&&fly.y>2&&fly.flyAlt>2&&fly.stamAfterTakeoff===1&&fly.M0>=1,{flying:fly.flying,y:fly.y,alt:fly.flyAlt,stam:fly.stamAfterTakeoff,M0:fly.M0});
- check('flight economy: a fast flight drains stamina; Soaring Speed (top mastery rung) drains 30% less and cruises faster',fly.stillFlying0&&fly.stillFlying10&&fly.stam0<0.95&&(1-fly.stam10)<(1-fly.stam0)*0.75&&fly.speed10>fly.speed0*1.05&&fly.M===fly.mx&&fly.M>=fly.top,{M:fly.M,mx:fly.mx,stam0:fly.stam0,stam10:fly.stam10,speed0:fly.speed0,speed10:fly.speed10,f0:fly.stillFlying0,f10:fly.stillFlying10});
+ check('flight: takes off and climbs; Cloud hop (mastery 1, the first pegasus) makes the take-off free',fly.flying===true&&fly.y>2&&fly.flyAlt>2&&fly.stamAfterTakeoff===1&&fly.M0>=1,{flying:fly.flying,y:fly.y,alt:fly.flyAlt,stam:fly.stamAfterTakeoff,M0:fly.M0});
+ check('flight economy: a fast flight drains stamina; Tailwind (top mastery rung) drains 30% less and cruises faster',fly.stillFlying0&&fly.stillFlying10&&fly.stam0<0.95&&(1-fly.stam10)<(1-fly.stam0)*0.75&&fly.speed10>fly.speed0*1.05&&fly.M===fly.mx&&fly.M>=fly.top,{M:fly.M,mx:fly.mx,stam0:fly.stam0,stam10:fly.stam10,speed0:fly.speed0,speed10:fly.speed10,f0:fly.stillFlying0,f10:fly.stillFlying10});
  check('care panel lists the flying mastery track',fly.careFlight);
 
  /* ---- every new theme compiles on the rigged body: a pasture full of them ------------- */

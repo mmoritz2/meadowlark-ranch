@@ -13,10 +13,10 @@
      · Pets of the Basin — twelve companions, a pet call with its own published odds, pets
        on the pass and in the collectible sets, and three horse-and-pet pairs that light each
        other up when they stand side by side;
-     · five Silver Key doors across Kestrel Basin, each with its loot table printed before
+     · five Brass Key doors across Kestrel Basin, each with its loot table printed before
        you spend the key, and the ✨ cosmetic dust they pay out;
      · the dust economy: doors and chests make it, the wardrobe and the style room spend it,
-       and every 10 dust spent is a Star Point for the club.
+       and every 10 dust spent is a Merit Star for the club.
 
    Owned by this package: this file, SUMMON_TIERS/summonPool/startSummon's draw hooks, the
    key-door things, PETS3 and the shop tabs listed above. Nothing runs at import time. */
@@ -38,7 +38,7 @@ const BANNERS=[
   odds:{Common:0,Uncommon:0,Rare:0,Epic:0,Legendary:100},
   pool:b=>!!(b[7].coat&&!b[7].wings&&!b[7].dragon),
   blurb:'Coats made of weather and night sky. Nothing here has an ordinary colour.'},
- {id:'majestic',label:'The Majestic Stable',emoji:'👑',gems:13,pity:15,featured:'akhal',
+ {id:'majestic',label:'The Crown Stable',emoji:'👑',gems:13,pity:15,featured:'akhal',
   odds:{Common:0,Uncommon:0,Rare:25,Epic:60,Legendary:15},
   pool:b=>!b[7].coat&&!b[7].wings&&!b[7].dragon,
   blurb:'The great show horses of the basin — real breeds, at their very best.'},
@@ -96,8 +96,8 @@ const PET_ODDS={Common:60,Rare:30,Epic:10};
 const PET_PITY=10;                     // ten calls without an Epic and the next one is Epic
 const PET_DUP_DUST=15;
 
-/* The Luminous Spirit: the horse half of the pair. */
-const LUMEN=['lumen','Luminous Spirit','Mythic',0,0,'#dfe9f7','#9fe4ff',
+/* The Lanternmare: the horse half of the pair. */
+const LUMEN=['lumen','Lanternmare','Mythic',0,0,'#dfe9f7','#9fe4ff',
  {coat:'moonlit',glow:true,ability:'glow',src:'summon',body:'lipiz',size:1.02,pairPet:'glimmerfox'}];
 
 // The fitting room registers its model only; no summon, currency, or pet hooks.
@@ -114,7 +114,7 @@ const LOOT={
  gems3:    {lbl:'3 gems',                     icon:'💎'},
  gems6:    {lbl:'6 gems',                     icon:'💎'},
  gems10:   {lbl:'10 gems',                    icon:'💎'},
- keys2:    {lbl:'2 more Silver Keys',         icon:'🗝️'},
+ keys2:    {lbl:'2 more Brass Keys',         icon:'🗝️'},
  dust25:   {lbl:'25 cosmetic dust',           icon:'✨'},
  dust40:   {lbl:'40 cosmetic dust',           icon:'✨'},
  dust60:   {lbl:'60 cosmetic dust',           icon:'✨'},
@@ -138,7 +138,7 @@ const KEY_DOORS=[
    real source; gems into coins is the other way and always open. */
 const GEM_EXCHANGE=[{c:600,g:1},{c:2800,g:5},{c:6500,g:12}];
 const GEMX_CAP=3, GEM_TO_COIN=260;
-const DUST_SP=10;                      // 10 ✨ spent = 1 ⭐ Star Point for the club
+const DUST_SP=10;                      // 10 ✨ spent = 1 ⭐ Merit Star for the club
 
 /* ---------------------------------------------------------------------------------------
    INSTALL
@@ -478,7 +478,7 @@ export function install(G){
   return html;
  }});
 
- /* ---- 8. Silver Key doors -------------------------------------------------------------- */
+ /* ---- 8. Brass Key doors -------------------------------------------------------------- */
  const doorOddsText=d=>(d.loot||[]).map(l=>(LOOT[l[0]]?LOOT[l[0]].icon:'•')+l[1]+'%').join(' ');
  const doorOddsRows=d=>(d.loot||[]).map(l=>'<span class="sumOdd" style="background:#f3ead8;color:#4a3526">'+(LOOT[l[0]]?LOOT[l[0]].icon+' '+LOOT[l[0]].lbl:l[0])+' '+l[1]+'%</span>').join('');
  function rollLoot(d){
@@ -566,7 +566,7 @@ export function install(G){
   });
   if(!ok){
    const sv=S.fresh();
-   toast(sv&&sv.doors&&sv.doors[t.id]===wk?'🔐 '+d.label+' opens again on Monday.':'You need a Silver Key — dailies, the boards, chests and the free weekly claim all pay one.');
+   toast(sv&&sv.doors&&sv.doors[t.id]===wk?'🔐 '+d.label+' opens again on Monday.':'You need a Brass Key — dailies, the boards, chests and the free weekly claim all pay one.');
    return;
   }
   t.anim=2.6;
@@ -584,8 +584,8 @@ export function install(G){
  }
  U.shopTab({id:'doors',label:'🔐 Doors',pos:10,render(s){
   const wk=G.time.isoWeekKey();
-  let html='<span style="font-size:11.5px;color:#8c7a63">Five locked doors across the basin. One Silver Key each, one open per door per week, and the odds are printed before you spend anything. Keys are never sold for gems — they come from dailies, the boards, chests, the season pass and the free weekly claim.</span>'
-   +'<div class="evrow">🗝️ <b>Silver Keys: '+(s.keys||0)+'</b><span>'+(KEY_DOORS.filter(d=>(s.doors||{})[d.id]!==(d.inline?G.time.weekKey():wk)).length)+' of 5 doors are shut and waiting</span>'
+  let html='<span style="font-size:11.5px;color:#8c7a63">Five locked doors across the basin. One Brass Key each, one open per door per week, and the odds are printed before you spend anything. Keys are never sold for gems — they come from dailies, the boards, chests, the season pass and the free weekly claim.</span>'
+   +'<div class="evrow">🗝️ <b>Brass Keys: '+(s.keys||0)+'</b><span>'+(KEY_DOORS.filter(d=>(s.doors||{})[d.id]!==(d.inline?G.time.weekKey():wk)).length)+' of 5 doors are shut and waiting</span>'
    +(s.keyWeek!==wk?'<button data-tk="freekey" class="claimBtn">🎁 Free weekly key</button>':'<span style="font-size:11px;color:#8c7a63">weekly key claimed</span>')+'</div>';
   html+=KEY_DOORS.map(d=>{
    const used=(s.doors||{})[d.id]===(d.inline?G.time.weekKey():wk);
@@ -597,9 +597,9 @@ export function install(G){
   return html;
  }});
 
- /* ---- 9. dust: what it is, and the Star Points it feeds -------------------------------- */
+ /* ---- 9. dust: what it is, and the Merit Stars it feeds -------------------------------- */
  /* Dust is made here and spent by the wardrobe and the style room, so the ledger is kept
-    by watching the balance move: every 10 ✨ spent is a Star Point for the club, exactly as
+    by watching the balance move: every 10 ✨ spent is a Merit Star for the club, exactly as
     the spec asks, without either of those packages having to know about it. Nothing is
     written until the number actually changes. */
  let dustLast=null, dustPend=0;
@@ -614,7 +614,7 @@ export function install(G){
    sp=Math.floor(after/DUST_SP)-Math.floor(before/DUST_SP);
    if(sp>0)G.xp.addSP(s,sp,'dust');
   });
-  if(sp>0){toast('⭐ +'+sp+' Star Point'+(sp===1?'':'s')+' for the club — spending ✨ dust counts.');try{M.refreshWallet();}catch(e){}}
+  if(sp>0){toast('⭐ +'+sp+' Merit Star'+(sp===1?'':'s')+' for the club — spending ✨ dust counts.');try{M.refreshWallet();}catch(e){}}
  }
  G.on('wallet',s=>{
   try{U.hud.badge('shopBtn',(s.keyWeek!==G.time.isoWeekKey())?true:0);}catch(e){}   // the unclaimed weekly key
@@ -639,11 +639,11 @@ export function install(G){
    +'<span class="sumOdd" style="background:#e8e2d2;color:#4a3526">🗝️ '+(s.keys||0)+'</span>'
    +'<span class="sumOdd" style="background:#ece0ff;color:#3a2a4a">✨ '+(s.dust||0)+' dust</span></div></div>';
   html+='<div class="passCard" style="margin-top:6px"><div class="ph"><b>🎁 Free this week</b><span style="font-size:11px;color:#8c7a63">resets Monday · '+daysToMonday()+' day'+(daysToMonday()===1?'':'s')+' left</span></div>'
-   +'<div class="evrow">🗝️ <b>Weekly Silver Key</b><span>'+(freeKey?'waiting for you — one a week, free, forever':'claimed; the next one is on Monday')+'</span>'
+   +'<div class="evrow">🗝️ <b>Weekly Brass Key</b><span>'+(freeKey?'waiting for you — one a week, free, forever':'claimed; the next one is on Monday')+'</span>'
    +(freeKey?'<button data-tk="freekey" class="claimBtn">Claim 🗝️</button>':'<span style="font-size:11px;color:#8c7a63">✓ claimed</span>')+'</div>'
    +'<div class="evrow">🧰 <b>Weekly toolkit</b><span>Bo leaves one in the Tack tab</span><button data-fx="shop:tack">🐎 Tack</button></div>'
    +'<div class="evrow">📅 <b>Daily gift &amp; quests</b><span>gems, coins and a key most days</span><button data-fx="open:questPanel">📋 Quests</button></div>'
-   +'<div class="evrow">🏅 <b>Week wages &amp; boards</b><span>Star Points pay coins, gems and keys on Monday</span><button data-fx="open:lbPanel">🏅 Boards</button></div></div>';
+   +'<div class="evrow">🏅 <b>Week wages &amp; boards</b><span>Merit Stars pay coins, gems and keys on Monday</span><button data-fx="open:lbPanel">🏅 Boards</button></div></div>';
   html+='<div class="passCard" style="margin-top:6px"><div class="ph"><b>🔁 The Basin Exchange</b><span style="font-size:11px;color:#8c7a63">'+left+' of '+GEMX_CAP+' trades left today</span></div>'
    +'<div class="sub">Coins into gems, three trades a day — riding is still the real source. Gems back into coins any time you like.</div>'
    +GEM_EXCHANGE.map((x,i)=>'<div class="evrow">💎 <b>'+x.g+' gems</b><span>for '+x.c+'🪙</span><button data-fx="mk:gemx:'+i+'"'+((s.coins<x.c||left<=0)?' disabled':' class="claimBtn"')+'>'+x.c+' 🪙</button></div>').join('')
@@ -716,7 +716,7 @@ export function install(G){
  }
  let dustAcc=0;
  G.on('tick',dt=>{
-  dustAcc+=dt; if(dustAcc>1){dustAcc=0;auditDust();}      // pays the Star Points a dust spend earned
+  dustAcc+=dt; if(dustAcc>1){dustAcc=0;auditDust();}      // pays the Merit Stars a dust spend earned
   let P=null; try{P=G.pets.comp();}catch(e){}
   const h=G.horse.ridden();
   const want=P&&h&&PET_PAIRS[h.breed]===P.key;
@@ -767,7 +767,7 @@ export function install(G){
  });
 
  /* ---- 13. quests, achievements, the stall keeper --------------------------------------- */
- G.quest.addDaily({type:'door',icon:'🔐',label:'Open a Silver Key door',goal:1,r:{c:180,g:2,p:20}});
+ G.quest.addDaily({type:'door',icon:'🔐',label:'Open a Brass Key door',goal:1,r:{c:180,g:2,p:20}});
  G.quest.addDaily({type:'compan',icon:'🐾',label:'Ride with a companion for 2 minutes',goal:120,r:{c:120,g:1,p:12}});
  G.quest.addAch({id:'summon25',icon:'✨',label:'Called down the stars',desc:'Answer 25 calls at the stables',v:s=>(s.stats&&s.stats.summons)||0,goal:25,r:{g:4}});
  G.quest.addAch({id:'painted1',icon:'🎨',label:'One of a kind',desc:'Own a painted horse',v:s=>s.horses.filter(h=>h.painted).length,goal:1,r:{g:2}});
@@ -784,7 +784,7 @@ export function install(G){
  /* ---- 14. boot: tell the player what is waiting ----------------------------------------- */
  G.on('boot',s=>{
   if(!s)return;
-  try{ if(s.story?.era===2&&s.keyWeek!==G.time.isoWeekKey())setTimeout(()=>{if(U.canAnnounce())toast('🎁 Your free Silver Key is waiting — 🛍️ Shop → 🎁 Free.');},4200); }catch(e){}
+  try{ if(s.story?.era===2&&s.keyWeek!==G.time.isoWeekKey())setTimeout(()=>{if(U.canAnnounce())toast('🎁 Your free Brass Key is waiting — 🛍️ Shop → 🎁 Free.');},4200); }catch(e){}
   try{U.hud.badge('shopBtn',(s.keyWeek!==G.time.isoWeekKey())?true:0);}catch(e){}
  });
  G.on('state',o=>{

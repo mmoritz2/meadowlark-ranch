@@ -680,9 +680,9 @@ export function install(G){
    try{G.ui.renderLB();}catch(e){}}
   else toast('🎀 Not yet.');
  }
- /* A friendly race and the Dance of Harmony are not in the events table at all, so their ribbons
-    can never be seen on a card — but they were still counted into s.ribbonTotal, the week's Star
-    Points and the 'five gold ribbons' achievement. No stakes means no stakes. */
+ /* A friendly race and the Meadow Reel are not in the events table at all, so their ribbons
+    can never be seen on a card — but they were still counted into s.ribbonTotal, the week's Merit Stars and
+    the 'five gold ribbons' achievement. No stakes means no stakes. */
  function stripResidue(ev){
   setTimeout(()=>{ try{ G.save.sync(s=>{
    const r=(s.ribbons||{})[ev.id]||0;
@@ -691,9 +691,9 @@ export function install(G){
    if(s.bestAcc)delete s.bestAcc[ev.id];
    if(s.ribbonsBy)for(const k of Object.keys(s.ribbonsBy))if(k.indexOf(ev.id+':')===0)delete s.ribbonsBy[k];
    if(r)s.ribbonTotal=Math.max(0,(s.ribbonTotal||0)-r);
-   /* awardRibbons also runs the ribbons through addSP, which is the week's Star Point tally and
+   /* awardRibbons also runs the ribbons through addSP, which is the week's Merit Star tally and
       the wage it pays — take those back too, or a friendly race with no stakes is still the
-      cheapest Star Points in the game. s.ribbons[ev.id] is deleted on every one of these, so the
+      cheapest Merit Stars in the game. s.ribbons[ev.id] is deleted on every one of these, so the
       high-water mark is always exactly what this round handed out and r is never an over-count. */
    if(r){ if(s.sp)s.sp.pts=Math.max(0,(s.sp.pts||0)-r); if(s.wk)s.wk.sp=Math.max(0,(s.wk.sp||0)-r); }
    if(s.weekly&&s.weekly.rib)delete s.weekly.rib[ev.id];

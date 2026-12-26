@@ -7,7 +7,7 @@
    hairstyles as real meshes on the head bone), the Season Store (outfits and a Western tack set for
    🎟️ season tokens), the prestige set with a 👑 badge other riders see, Bo the Saddler with the two
    tack tutorial missions, the tack dailies and achievements, and the /pos fields that let club mates
-   see all of it, plus the week's top Star Points milestone (a Legendary piece: the leaderboard
+   see all of it, plus the week's top Merit Stars milestone (a Legendary piece: the leaderboard
    exclusive). The tack economy itself (rarity patterns, names, 26 sets, upgrades, toolkits, merge
    and strip, market stall, English/Western saddles and headstalls) is inline in ranch3d.html
    because the boot pass pays tack rewards before any package installs. */
@@ -711,8 +711,8 @@ export function install(G){
   o.tack={n:inv.length,maxLvl:inv.reduce((m,t)=>Math.max(m,t.lvl||1),0),parts:s.parts||0,kits:{kit1:(s.items&&s.items.kit1)||0,kit2:(s.items&&s.items.kit2)||0,kit3:(s.items&&s.items.kit3)||0},saddleStyle:T&&T.saddle?T.saddle.userData.style||null:null,sets:Object.keys(G.tables.TACK_SETS).length};});
  /* ---- Bo the Saddler, the tack missions, dailies and achievements ------------------------ */
  G.quest.types.tacklvl=(m,val,prog)=>Math.max(prog,typeof val==='number'?val:0);   // snapshot: the highest level any piece has reached
- const M1={ch:'Upgrade Your Tack!',npc:'saddler',label:'Raise a piece of tack to Lv 2',text:'Bo here. Every upgrade adds +0.5 to the piece’s main stat, and +0.25 to its second stat if it has one. Open 🛍️ Shop → 🐎 Tack, buy a Toolkit I from me (or take the free weekly one), and press ⬆ on any piece. Bring it to Lv 2, then equip it to improve your horse’s effective stats. The tack room previews the gain before you pay.',type:'tacklvl',goal:2,reward:{c:200,xp:40},twKit:'kit1'};
- const M2={ch:'Tack Technician',npc:'saddler',label:'Raise a piece of tack to Lv 8',text:'You have the hands for it. Take one piece all the way to Lv 8 — Toolkit II from Lv 4, Toolkit III for the last step. Chests, my stall and stripped spares will get you the kits.',type:'tacklvl',goal:8,reward:{c:600,g:3,xp:120},twKit:'kit3'};
+ const M1={ch:'Bo’s Workbench',npc:'saddler',label:'Raise a piece of tack to Lv 2',text:'Bo here. Every upgrade adds +0.5 to the piece’s main stat, and +0.25 to its second stat if it has one. Open 🛍️ Shop → 🐎 Tack, buy a Toolkit I from me (or take the free weekly one), and press ⬆ on any piece. Bring it to Lv 2, then equip it to improve your horse’s effective stats. The tack room previews the gain before you pay.',type:'tacklvl',goal:2,reward:{c:200,xp:40},twKit:'kit1'};
+ const M2={ch:'The Old Toolkit',npc:'saddler',label:'Raise a piece of tack to Lv 8',text:'You have the hands for it. Take one piece all the way to Lv 8 — Toolkit II from Lv 4, Toolkit III for the last step. Chests, my stall and stripped spares will get you the kits.',type:'tacklvl',goal:8,reward:{c:600,g:3,xp:120},twKit:'kit3'};
  G.quest.story.insertBefore(Math.min(4,G.quest.STORY.length),[M1],'tw-m1');
  G.quest.story.insertBefore(Math.min(14,G.quest.STORY.length),[M2],'tw-m2');
  G.world.addNPC({id:'saddler',name:'Bo the Saddler',icon:'🧰',x:56,z:-42,hat:'#5a3d22',shirt:'#8a6a45',idle:'Leather wants oil and a saddle wants a rider. Show me what you are sitting on and I will make it better.',role:{open:'tack',label:'🧰 Saddlery'}});
@@ -720,7 +720,7 @@ export function install(G){
  G.quest.addDaily({type:'tackup',icon:'🧰',label:'Upgrade or merge a piece of tack',goal:1,r:{c:120,g:2,p:15}});
  const maxLvl=s=>(s.tack||[]).reduce((m,t)=>Math.max(m,t.lvl||1),0);
  const legendFull=s=>{const inv=s.tack||[];return s.horses.some(h=>{const c={};for(const sl of G.tables.GEAR_SLOTS){const it=h.gear&&inv.find(t=>t.id===h.gear[sl]);const st=it&&G.horse.gearSet(it);if(st&&G.tables.TACK_SETS[st].rarity==='Legendary')c[st]=(c[st]||0)+1;}return Object.values(c).some(n=>n>=4);})?1:0;};
- /* leaderboard exclusive: the top rung of the weekly Star Points ladder is a Legendary piece */
+ /* leaderboard exclusive: the top rung of the weekly Merit Stars ladder is a Legendary piece */
  {const sp=G.tables.MILES&&G.tables.MILES.sp;if(sp&&!sp.tiers.some(t=>t[0]===800))sp.tiers.push([800,{g:12,k:2,gear:'Legendary'}]);}
  G.quest.addAch({id:'tack10',icon:'🐎',label:'Well stocked',desc:'Own 10 pieces of tack',v:s=>(s.tack||[]).length,goal:10,r:{k:1}});
  G.quest.addAch({id:'merge5',icon:'🔀',label:'Saddler\'s apprentice',desc:'Merge tack 5 times',v:s=>(s.stats&&s.stats.merges)||0,goal:5,r:{c:300}});

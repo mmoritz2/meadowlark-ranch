@@ -47,7 +47,7 @@ const bodyPaint={
   float cpDapple=cpNoise(cpRel.zy*56.0+cpRel.x*7.0);
   cpPearl*=.94+.06*smoothstep(.32,.69,cpDapple);
   diffuseColor.rgb=mix(vec3(.055,.050,.068),cpPearl,cpHoof)*cpDetail;
-  // An understated constellation sits over each hip, with silver star points
+  // An understated constellation sits over each hip, with silver stars
   // and faint blue-grey links. It is a small flank motif, never a body stripe.
   vec2 cpP=cpFlank;
   float cpLinks=max(max(cpLine(cpP,vec2(-.28,-.06),vec2(-.08,.20),.006),cpLine(cpP,vec2(-.08,.20),vec2(.14,.10),.006)),max(cpLine(cpP,vec2(.14,.10),vec2(.30,.28),.006),cpLine(cpP,vec2(.14,.10),vec2(.23,-.18),.006)));

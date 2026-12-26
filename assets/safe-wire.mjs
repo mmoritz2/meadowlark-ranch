@@ -156,7 +156,7 @@ export function createSafeWire(ctx){
   if(m.sync)return '✨ wants to '+(W.label('emote',m.sync.type)||'dance')+' together';
   if(m.like)return '⭐ liked '+m.like+"'s ranch";
   if(m.fig)return '🎽 calls '+m.fig;
-  if(m.dance)return '💃 calls the Dance of Harmony at the arena!';
+  if(m.dance)return '💃 calls the Meadow Reel at the arena!';
   if(m.race){const r=m.race;
    if(r.hz)return '🌾 dropped a bale on the track';
    if(r.hit)return '🪣 threw a mud slick';

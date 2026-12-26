@@ -314,7 +314,7 @@ export function install(G){
    +'<div style="margin-top:2px">'+RANCH_STAR_RULES.map(([lbl,fn])=>{let ok=false;try{ok=fn(sv);}catch(e){}return '<span style="margin-right:8px;color:'+(ok?'#3a7a3a':'#b8a888')+'">'+(ok?'✅':'☆')+' '+lbl+'</span>';}).join('')+'</div></div>';
   html+='<div style="font-size:12px;color:#8c7a63">'+partyLine(sv)+'</div>';
   html+='<details style="font-size:12px"><summary style="cursor:pointer">Level perks — for you and for the horses in the stalls</summary><div style="margin:2px 0">'+Object.keys(T.RANCH_PERKS).map(k=>'<div style="color:'+(L>=+k?'#3a7a3a':'#b8a888')+'">'+(L>=+k?'✅':'🔒')+' Lv '+k+' · you: '+T.RANCH_PERKS[k]+' · stalls: '+(RANCH_STALL_PERKS[k]||'')+'</div>').join('')+'</div>'
-   +'<div style="color:#8c7a63">Points follow the price: 1 per 10🪙, 3 per 💎. Half of them are Star Points for the club board, and every 10💎 spent on decor is 1 more ⭐.</div></details>';
+   +'<div style="color:#8c7a63">Points follow the price: 1 per 10🪙, 3 per 💎. Half of them are Merit Stars for the club board, and every 10💎 spent on decor is 1 more ⭐.</div></details>';
   html+=G.ranchShed?.buttons(sv)||'';                              // in the list, not in the bar at the foot: that bar stays in view and has to stay small
   html+='<div class="crow" style="gap:4px;flex-wrap:wrap">'+CATS.map(([k,l])=>'<button class="tabbtn '+(buildCat===k?'on':'')+'" style="font-size:11px;padding:4px 9px" data-fx="ranch:cat:'+k+'">'+l+'</button>').join('')+'</div>';
   const keys=Object.keys(DC).filter(k=>{const c=DC[k];const ct=c.cat||'yard';if(buildCat==='all')return ct!=='seasonal'||c.season===sid||sv.decor.some(d=>d.t===k);if(buildCat==='seasonal')return ct==='seasonal'&&(c.season===sid||sv.decor.some(d=>d.t===k));return ct===buildCat;});
@@ -411,7 +411,7 @@ export function install(G){
  G.quest.addAch({id:'host3',icon:'🎉',label:'Party host',desc:'Throw 3 ranch parties',v:s=>(s.stats&&s.stats.parties)||0,goal:3,r:{c:300}});
  G.quest.addAch({id:'hitch1',icon:'⛓️',label:'Tied up',desc:'Hitch a horse to a post',v:s=>(s.life&&s.life.hitch)||0,goal:1,r:{c:80}});
  /* Daily rows. story-quests normalises every row it can see to sp:10 when it installs, and
-    it installs before this package — so these carry their Star Points themselves. A row
+    it installs before this package — so these carry their Merit Stars themselves. A row
     whose type another package already claimed (story-quests owns 'build') is left alone:
     two rows sharing a type would share one progress counter and one claim. */
  for(const row of [{type:'stallin',icon:'🏠',label:'Bring a horse into the barn',goal:1,r:{c:60,g:2,p:10,sp:10}},

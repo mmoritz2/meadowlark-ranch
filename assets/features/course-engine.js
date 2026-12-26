@@ -39,9 +39,9 @@ export function install(G){
   slide:{lvl:3,icon:'🛑',label:'Sliding stop',desc:'X (or a hard S) from a gallop plants her hind feet and slides to a halt'},
  };
  const RIDE_PERKS={
-  forwardMomentum:{lvl:4,icon:'🏃',label:'Forward Momentum',desc:'Stamina trickles back even at a gallop',regenMoving:0.008},
-  durableDashes:{lvl:7,icon:'🚀',label:'Durable Dashes',desc:'Dashes last half as long again',dashMul:1.5},
-  secondWind:{lvl:10,icon:'🌬️',label:'Second Wind',desc:'A blown horse gallops again at a quarter tank instead of a third',blownAt:0.25},
+  forwardMomentum:{lvl:4,icon:'🏃',label:'Rolling Stride',desc:'Stamina trickles back even at a gallop',regenMoving:0.008},
+  durableDashes:{lvl:7,icon:'🚀',label:'Lasting Burst',desc:'Dashes last half as long again',dashMul:1.5},
+  secondWind:{lvl:10,icon:'🌬️',label:'Fresh Air',desc:'A blown horse gallops again at a quarter tank instead of a third',blownAt:0.25},
  };
  /* Breed riding rules, looked up by the ridden horse's breed key; BREEDS3 rows are untouched. */
  const BREED_RIDE_MODS={

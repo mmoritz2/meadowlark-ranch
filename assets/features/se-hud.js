@@ -1,7 +1,6 @@
 /* Feature package 'se-hud' — the dashboard laid out the way a mobile riding game lays it out.
 
-   The owner asked for one thing above everything else: that this game LOOK like Star Equestrian.
-   The first thing anybody sees is the HUD, and ours was the part that looked least like it — a
+   The first thing anybody sees is the HUD, and ours once looked like a web page — a
    web app's cream tab bar across the bottom of the screen, a white horse card in one corner, a
    white strip of currencies in the other, a minimap in the wrong corner and a line of keyboard
    hints under everything. The riding game it is measured against has none of that. It floats a

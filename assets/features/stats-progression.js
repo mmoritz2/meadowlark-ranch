@@ -40,17 +40,17 @@ const CEIL_ROWS={
 const BREED_SXP={bay:{accel:1.25},thoro:{speed:1.2},black:{agility:1.15},sunset:{stamina:1.2},grey:{agility:1.15},shire:{jump:1.2},
  palomino:{stamina:1.15},akhal:{speed:1.15},knab:{jump:1.15},fjord:{stamina:1.2},stock:{jump:1.15},sport:{accel:1.15},morgan:{accel:1.1},
  meadowlight:{jump:1.2},aether:{speed:1.2},tempest:{jump:1.2},eclipse:{speed:1.2},unicorn:{agility:1.15},pegasus:{jump:1.15}};
-const TRAIT_LBL={bay:'Quick Learner',thoro:'Born to Run',black:'Dancer',sunset:'Desert Heart',grey:'Ballet Blood',shire:'Mighty Spring',palomino:'Range Tough',
+const TRAIT_LBL={bay:'Bright Spark',thoro:'Born to Run',black:'Dancer',sunset:'Desert Heart',grey:'Ballet Blood',shire:'Mighty Spring',palomino:'Range Tough',
  akhal:'Golden Stride',knab:'Spotted Spring',fjord:'Fjord Lungs',stock:'Stockman\'s Leap',sport:'Arena Bred',morgan:'Willing',meadowlight:'Aurora Leap',
  aether:'Starlight Stride',tempest:'Storm Spring',eclipse:'Night Runner',unicorn:'Moonlit Grace',pegasus:'Sky Bound'};
 
 /* Feed bags: a fixed chunk of horse XP, five rarities. */
 const FEED_BAGS={
- bag1:{label:'Meadow Feed Bag',rar:'Common',xp:40,emoji:'🛍️',price:60},
- bag2:{label:'Barley Feed Bag',rar:'Uncommon',xp:200,emoji:'🛍️',price:250},
- bag3:{label:'Canyon Feed Bag',rar:'Rare',xp:500,emoji:'🎒',price:0},
- bag4:{label:'Alpine Feed Bag',rar:'Epic',xp:1000,emoji:'🎒',price:0},
- bag5:{label:'Kestrel Feed Bag',rar:'Legendary',xp:2000,emoji:'👝',price:0},
+ bag1:{label:'Meadow Feed Bag',rar:'Common',xp:60,emoji:'🛍️',price:60},
+ bag2:{label:'Barley Feed Bag',rar:'Uncommon',xp:240,emoji:'🛍️',price:250},
+ bag3:{label:'Canyon Feed Bag',rar:'Rare',xp:560,emoji:'🎒',price:0},
+ bag4:{label:'Alpine Feed Bag',rar:'Epic',xp:1150,emoji:'🎒',price:0},
+ bag5:{label:'Kestrel Feed Bag',rar:'Legendary',xp:2300,emoji:'👝',price:0},
 };
 const FEED_TIER_SXP={1:6,2:12,3:24,4:48};   // 1:2:4:8 like the original, scaled to statNeed 20+10v
 /* The stat foods. Existing rows are re-tiered to the table; new rows fill every tier × stat.
@@ -407,11 +407,11 @@ export function install(G){
   if(!G.mastery&&X.masteryOf(s,h.breed)>=5)bits.push('🎖️ mastery 5: +5% stat XP');
   if((h.bond||0)>=80)bits.push('❤️ bond 80+: +5% stat XP, steady around wildlife');
   if(s.perks&&s.perks.sxp)bits.push('🏅 Scholar perk: +10% stat XP');
-  if(s.perks&&s.perks.xp)bits.push('🏅 Quick study perk: +10% horse XP');
+  if(s.perks&&s.perks.xp)bits.push('🏅 Sharp Ears perk: +10% horse XP');
   return bits.length?'<div style="font-size:11px;color:#5a4a3a;margin-top:4px">'+bits.join(' · ')+'</div>':'';
  });
  const maxLevel=s=>s.horses.reduce((a,h)=>Math.max(a,h.level||1),1);
- Q.addAch({id:'lvl10',icon:'📈',label:'Quick study',desc:'Raise a horse to level 10 (+10% horse XP forever)',v:maxLevel,goal:10,r:{c:300,perk:'xp'}});
+ Q.addAch({id:'lvl10',icon:'📈',label:'Sharp Ears',desc:'Raise a horse to level 10 (+10% horse XP forever)',v:maxLevel,goal:10,r:{c:300,perk:'xp'}});
  Q.addAch({id:'lvl25',icon:'📚',label:'Scholar of the Basin',desc:'Raise a horse to level 25 (+10% stat XP forever)',v:maxLevel,goal:25,r:{g:5,perk:'sxp'}});
  Q.addAch({id:'lvl50',icon:'🏔️',label:'Full potential',desc:'Raise a horse to level 50',v:maxLevel,goal:50,r:{g:10,k:2,bag:'bag5'}});
  Q.addAch({id:'forage50',icon:'🧺',label:'Gatherer',desc:'Forage 50 wild foods',v:s=>(s.life&&s.life.forage)||0,goal:50,r:{c:300,bag:'bag2'}});

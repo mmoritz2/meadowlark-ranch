@@ -8,7 +8,7 @@ const {TRIES,isRide,isStoryRide,countTry,triesOf,helpOf,keyOf,choicesFor,taleOf,
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
 
 const race={id:'h2',name:'Meadow Dash',race:true,lvl:1},jump={id:'h1',name:'Welcome Jump',n:6,lvl:1},final={id:'w2',name:'Final',race:true,lvl:15,champ:true};
-const M={dash:{ch:'The Cottonwood Ribbon',npc:'ada',label:'Win the Cottonwood Meadow Dash',type:'event',ev:'h2',goal:1},ribbons:{ch:'Let the Show Begin',npc:'ada',label:'Earn 5 show-jumping ribbons',type:'ribbons',disc:'jump',goal:5},
+const M={dash:{ch:'The Cottonwood Ribbon',npc:'ada',label:'Win the Cottonwood Meadow Dash',type:'event',ev:'h2',goal:1},ribbons:{ch:'First Bell',npc:'ada',label:'Earn 5 show-jumping ribbons',type:'ribbons',disc:'jump',goal:5},
  clean:{label:'Land 6 clean jumps',npc:'ilse',type:'cleanjump',goal:6},round:{label:'Pen 5 runaways in a Roundup',type:'roundup',goal:5},wild:{label:'Tame a wild horse',type:'tame',goal:1},kestrel:{label:'Find and tame the Silver Kestrel',npc:'ilse',type:'kestrel',goal:1},talk:{label:'Talk to June',type:'talk',goal:1}};
 
 function game(story,{ok=true}={}){

@@ -32,10 +32,10 @@ const CLASS_TRAITS={
  highstep:{cls:'pure',label:'High Step',icon:'🦵',desc:'+2 jump per level',jump:2},
  longstride:{cls:'pure',label:'Long Stride',icon:'💨',desc:'+2 speed per level',speed:2},
  catfoot:{cls:'pure',label:'Cat Foot',icon:'🐾',desc:'+2 agility per level',agility:2},
- extraagility:{cls:'cross',label:'Extra Agility',icon:'🌀',desc:'+15% agility XP per level, once grown',sxp:{agility:.15}},
+ extraagility:{cls:'cross',label:'Quicksilver Feet',icon:'🌀',desc:'+15% agility XP per level, once grown',sxp:{agility:.15}},
  longwind:{cls:'cross',label:'Long Wind',icon:'🌬️',desc:'The gallop drains 12% less stamina per level',drain:.12},
- quicklearner:{cls:'cross',label:'Quick Learner',icon:'📚',desc:'+10% XP per level',xp:.10},
- secondwind:{cls:'cross',label:'Second Wind',icon:'🔁',desc:'Stamina comes back 15% faster per level',regen:.15},
+ quicklearner:{cls:'cross',label:'Bright Spark',icon:'📚',desc:'+10% XP per level',xp:.10},
+ secondwind:{cls:'cross',label:'Fresh Air',icon:'🔁',desc:'Stamina comes back 15% faster per level',regen:.15},
  hardy:{cls:'cross',label:'Hardy',icon:'🌿',desc:'+10% to every stat\'s XP per level',sxp:{all:.10}},
  sprintheart:{cls:'cross',label:'Sprint Heart',icon:'❤️‍🔥',desc:'+20% speed and acceleration XP per level',sxp:{speed:.2,accel:.2}},
  /* combinations: two different traits can fuse into one of these */

@@ -82,9 +82,9 @@ function check(value,message){assert(value,message);assertions++;}
  ctx.syncCollectionTack(RIG,player.mesh,h);ctx.refreshTack();
  check(RIG.collectionTack===first&&first.applies===0,'unchanged equipment does not rebuild geometry');
  h.bareback=true;wild=true;ctx.updateCollectionTack(RIG,.016);
- check(first.updates.at(-1).bareback&&first.updates.at(-1).wild,'bareback and Wild Mode reach renderer');
- check(!nativeRiderBridge.visible&&!nativeRiderBridge.reinsVisible&&!TACK.saddle.visible,'Wild Mode hides native source tack, display reins and stirrup IK');
- check(first.updates.at(-1).reinsMode==='none','Wild Mode hides the resting pair too');
+ check(first.updates.at(-1).bareback&&first.updates.at(-1).wild,'bareback and Free Run reach renderer');
+ check(!nativeRiderBridge.visible&&!nativeRiderBridge.reinsVisible&&!TACK.saddle.visible,'Free Run hides native source tack, display reins and stirrup IK');
+ check(first.updates.at(-1).reinsMode==='none','Free Run hides the resting pair too');
  wild=false;ctx.updateCollectionTack(RIG,.016);check(!TACK.saddle.visible&&nativeRiderBridge.reinsVisible,'bareback can retain an equipped bridle but no stirrup IK');
  player.onFoot=true;ctx.updateCollectionTack(RIG,.016);check(!nativeRiderBridge.reinsVisible,'dismount hides rider display reins');
  check(first.updates.at(-1).reinsMode==='resting','dismount hands bridle over to exactly one resting pair');
@@ -136,7 +136,7 @@ function check(value,message){assert(value,message);assertions++;}
  check(!remote.collectionPieces.saddle&&!remote.collectionPieces.pad,'remote default-tack flag cannot add unequipped source parts');
  ctx.syncCollectionTack(remote,mount(),{bareback:false},{});check(!!remote.collectionTack&&!Object.keys(remote.collectionPieces).length,'empty remote appearance stays bare with a live controller');
  check(JSON.stringify(save)===before,'remote appearance never changes ownership or save');
- remote.collectionWild=true;ctx.updateCollectionTack(remote,.02);check(remote.collectionTack.updates.at(-1).wild,'remote Wild Mode reaches renderer');
+ remote.collectionWild=true;ctx.updateCollectionTack(remote,.02);check(remote.collectionTack.updates.at(-1).wild,'remote Free Run reaches renderer');
 
  // The first Western piece must not build once on English and again on Western.
  ctx.syncCollectionTack(RIG,player.mesh,{gear:{}});RIG.profile={artistBreed:true};RIG.key='artist-bay';

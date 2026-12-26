@@ -55,4 +55,4 @@ const awards=hooks.filter(h=>h[0]==='starPoints');
 assert.equal(awards.length,1);assert.equal(awards[0][1],save);
 assert.deepEqual(awards[0].slice(2),[7,'event']);
 assert.equal(sent.length,0,'The fixture sends no real or simulated player messages');
-console.log('Club routing: room cleanup, stale packets, same-room reconnect and single Star Point hook passed.');
+console.log('Club routing: room cleanup, stale packets, same-room reconnect and single Merit Star hook passed.');

@@ -1,5 +1,5 @@
 /* mastery-style package check: the breed mastery ladder, per-breed perks, the compressed
-   fantasy ladder, bareback riding, Wild Mode, the Mastery tab, mastery dyes, mane/tail styles,
+   fantasy ladder, bareback riding, Free Run, the Mastery tab, mastery dyes, mane/tail styles,
    the Style panel with accessories, and the exclusive fantasy accessories.
 
    Three seeded saves are booted (a Quarter Horse family at mastery 5, nine Lipizzaners with
@@ -47,7 +47,7 @@ async function boot(page,save,tag){
   const s0=st(); out.mastery=s0.mastery; out.riding=s0.ridingMastery; out.max=s0.masteryMax; out.perks=s0.perks; out.fantasyMax=M.maxOf('meadowlight');
   const s=G.save.fresh(),h=s.horses[0];
   out.sxpAccel=G.mul('sxp',s,h,'accel'); out.sxpSpeed=G.mul('sxp',s,h,'speed'); out.drain=G.mul('stamDrain',null,h,{});
-  /* stat XP wiring: the pumpkin trains acceleration, Quick Learner is +25% */
+  /* stat XP wiring: the pumpkin trains acceleration, Bright Spark is +25% */
   let sx=null; G.save.sync(sv=>{const hh=sv.horses[0];hh.level=Math.max(hh.level||1,10);hh.stats.accel=3;hh.sxp.accel=0;G.xp.grantStatXp(sv,hh,'accel',100);sx={v:hh.stats.accel,left:hh.sxp.accel};}); out.sxpGain=sx;   // Lv10 lifts the level cap to 6; 156 XP (1.25 perk × 1.25 breed trait): 50 to reach 4, 60 to reach 5, 46 left
   /* the perk table for a breed the player does not ride */
   const p3=M.computePerks(Object.assign({},s,{mastery:{},horses:[{id:91,breed:'palomino'},{id:92,breed:'palomino'},{id:93,breed:'palomino'}]}),{id:91,breed:'palomino',gear:{}});
@@ -100,10 +100,10 @@ async function boot(page,save,tag){
  check('package installed without error',A.installed&&A.errors.length===0,A.errors);
  check('family counting: 4 Quarter Horses + 1 Meadowlight = bay mastery 5, meadowlight 1/5',A.mastery&&A.mastery.bay===5&&A.mastery.meadowlight===1&&A.riding===5&&A.max===10&&A.fantasyMax===5,{mastery:A.mastery,riding:A.riding,max:A.max,fmax:A.fantasyMax});
  check('bay perks at mastery 5: rungs 1,3,5',A.perks&&A.perks.join()==='quickStart,secondWind,quickLearner',A.perks);
- check("Quick Learner: 'sxp' factor 1.25 × the Quarter Horse accel trait 1.25 on accel, 1 on speed, and 100 stat XP lands as 156 (3→5, 46 left)",Math.abs(A.sxpAccel-1.5625)<0.001&&A.sxpSpeed===1&&A.sxpGain&&A.sxpGain.v===5&&A.sxpGain.left===46,{a:A.sxpAccel,s:A.sxpSpeed,gain:A.sxpGain});
+ check("Bright Spark: 'sxp' factor 1.25 × the Quarter Horse accel trait 1.25 on accel, 1 on speed, and 100 stat XP lands as 156 (3→5, 46 left)",Math.abs(A.sxpAccel-1.5625)<0.001&&A.sxpSpeed===1&&A.sxpGain&&A.sxpGain.v===5&&A.sxpGain.left===46,{a:A.sxpAccel,s:A.sxpSpeed,gain:A.sxpGain});
  check('Free Runner at palomino mastery 3 (−25% drain), not at 1',A.palomino&&A.palomino.ids.includes('freeRunner')&&A.palomino.drain===0.75&&A.palomino1.join()==='xcCompetitor',A.palomino);
- check('ladders: 10 rungs real, 5 fantasy, Epic rung 9 adds Wild Mode; every breed has perks',A.ladder10===10&&A.ladder5===5&&/Wild Mode/.test(A.ladderEpic9)&&A.perkBreeds===A.breeds,{l10:A.ladder10,l5:A.ladder5,epic:A.ladderEpic9,perkBreeds:A.perkBreeds,breeds:A.breeds});
- check('Care panel: ladder line, perk chips, Style button, studs at 4, no bareback below 9',/Quarter Horse mastery 5\/10/.test(A.careText)&&/next at 6/.test(A.careText)&&/Quick Learner/.test(A.careText)&&A.careStyleBtn&&A.careStuds===4&&A.careBare===0&&A.careWild===0&&A.careOldTail===0,{studs:A.careStuds,bare:A.careBare,wild:A.careWild,tail:A.careOldTail});
+ check('ladders: 10 rungs real, 5 fantasy, Epic rung 9 adds Free Run; every breed has perks',A.ladder10===10&&A.ladder5===5&&/Free Run/.test(A.ladderEpic9)&&A.perkBreeds===A.breeds,{l10:A.ladder10,l5:A.ladder5,epic:A.ladderEpic9,perkBreeds:A.perkBreeds,breeds:A.breeds});
+ check('Care panel: ladder line, perk chips, Style button, studs at 4, no bareback below 9',/Quarter Horse mastery 5\/10/.test(A.careText)&&/next at 6/.test(A.careText)&&/Bright Spark/.test(A.careText)&&A.careStyleBtn&&A.careStuds===4&&A.careBare===0&&A.careWild===0&&A.careOldTail===0,{studs:A.careStuds,bare:A.careBare,wild:A.careWild,tail:A.careOldTail});
  check('Style panel opens from the dock; 7 mane + 6 tail styles; tier I open, tier II locked at 5',A.styleShown==='flex'&&A.maneBtns===7&&A.tailBtns===6&&A.roachedEnabled&&A.braidLocked,{shown:A.styleShown,m:A.maneBtns,t:A.tailBtns,r:A.roachedEnabled,b:A.braidLocked});
  check('roached mane + banged tail: saved, shader uniforms 0.35/0.7 on styled groom meshes, root attributes present',A.hairSaved&&A.hairSaved.mane==='roached'&&A.hairSaved.tail==='banged'&&A.lookMeshes>0&&A.uniforms&&A.uniforms.mane===0.35&&A.uniforms.tail===0.7&&A.attrs&&A.attrs.length===0,{hair:A.hairSaved,meshes:A.lookMeshes,u:A.uniforms,missingAttrs:A.attrs});
  check('a forced tier-II style is refused below mastery 8',A.forcedTier2===false&&A.hairAfterForce==='roached',{forced:A.forcedTier2,mane:A.hairAfterForce});
@@ -123,7 +123,7 @@ async function boot(page,save,tag){
  check('reload keeps the roached mane, the mask and mastery 6',P.hair&&P.hair.mane==='roached'&&P.acc&&P.acc.mask==='flymask-blue'&&P.mastery===6&&P.mask>0&&P.mane===0.35,P);
  await settle(page); await page.context().close();
 
- /* ---------- B. nine Lipizzaners, bareback, Wild Mode -------------------------------- */
+ /* ---------- B. nine Lipizzaners, bareback, Free Run -------------------------------- */
  page=await newPage();
  await boot(page,mkSave([['lipiz',9,null]],{}),'lipiz');
  const B=await page.evaluate(async()=>{
@@ -136,7 +136,7 @@ async function boot(page,save,tag){
   const y1=G.horse.player.rider.g.position.y; out.seat={y0,y1,drop:y0-y1,scale:G.horse.player.mesh.scale.x}; out.saddleHidden=G.horse.TACK().saddle.visible===false; out.stateBare=st().bareback;
   out.bareOff=!!document.getElementById('carePanel').querySelector('[data-care="bare:off"]');
   G.hidePanels();
-  /* Wild Mode on the wild key */
+  /* Free Run on the wild key */
   window.dispatchEvent(new KeyboardEvent('keydown',{code:G.key('wild')})); window.advanceTime(100);
   out.wildOn={wild:st().wild,rider:G.horse.player.rider.g.visible,saddle:G.horse.TACK().saddle.visible,bridle:G.horse.TACK().bridle.visible,saved:G.save.fresh().wildMode};
   const x0=G.horse.player.pos.x,z0=G.horse.player.pos.z; window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'})); window.advanceTime(2500); window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));
@@ -150,16 +150,16 @@ async function boot(page,save,tag){
   out.wildAgain=M.toggleWild(); out.stateWild=st().wild; out.dailyWild=(G.save.fresh().life||{}).wild;
   return out;
  });
- check('nine Lipizzaners = mastery 9: bareback and Wild Mode rows in Care',B.mastery===9&&B.bareBtn&&B.wildBtn,{m:B.mastery,bare:B.bareBtn,wild:B.wildBtn});
+ check('nine Lipizzaners = mastery 9: bareback and Free Run rows in Care',B.mastery===9&&B.bareBtn&&B.wildBtn,{m:B.mastery,bare:B.bareBtn,wild:B.wildBtn});
  check('bareback: saddle hidden, rider seat drops ~0.10/scale, toggle shows current state',B.saddleHidden&&B.stateBare&&B.bareOff&&B.seat&&Math.abs(B.seat.drop-0.10/B.seat.scale)<0.02,B.seat);
- check('Wild Mode on: rider, saddle and bridle hidden, persisted; the horse still drives',B.wildOn&&B.wildOn.wild&&!B.wildOn.rider&&!B.wildOn.saddle&&!B.wildOn.bridle&&B.wildOn.saved&&B.moved>3,{on:B.wildOn,moved:B.moved,speed:B.speed});
- check('Wild Mode off: rider back, saddle stays hidden (bareback)',B.wildOff&&!B.wildOff.wild&&B.wildOff.rider&&!B.wildOff.saddle,B.wildOff);
+ check('Free Run on: rider, saddle and bridle hidden, persisted; the horse still drives',B.wildOn&&B.wildOn.wild&&!B.wildOn.rider&&!B.wildOn.saddle&&!B.wildOn.bridle&&B.wildOn.saved&&B.moved>3,{on:B.wildOn,moved:B.moved,speed:B.speed});
+ check('Free Run off: rider back, saddle stays hidden (bareback)',B.wildOff&&!B.wildOff.wild&&B.wildOff.rider&&!B.wildOff.saddle,B.wildOff);
  check('gate: eight Lipizzaners cannot go wild and the toast says mastery 9; nine can',B.gate&&!B.gate.can&&B.gate.toggled===false&&!B.gate.wild&&/mastery 9/.test(B.gate.toast)&&B.wildAgain===true&&B.stateWild&&B.dailyWild>=1,B.gate);
  await settle(page);
  await page.goto(base+'/ranch3d.html?qa=mastery-style&wildreload='+Date.now(),{waitUntil:'load',timeout:120000});
  await page.waitForFunction(READY,null,{timeout:150000,polling:250}); stage('wild reload horseReady');
  const W=await page.evaluate(()=>{const G=window.__features;window.advanceTime(300);const st=JSON.parse(render_game_to_text());return {wild:st.wild,rider:G.horse.player.rider.g.visible,saddle:G.horse.TACK().saddle.visible};});
- check('Wild Mode survives a reload: rider hidden after boot',W.wild&&!W.rider&&!W.saddle,W);
+ check('Free Run survives a reload: rider hidden after boot',W.wild&&!W.rider&&!W.saddle,W);
  await settle(page); await page.context().close();
 
  /* ---------- C. two Celestial Unicorns: the five-rung fantasy ladder ------------------ */
@@ -188,10 +188,10 @@ async function boot(page,save,tag){
   return out;
  });
  check('two Celestial Unicorns: mastery 2/5, a fantasy ladder',C.mastery===2&&C.max===5&&C.fantasy&&/mastery 2\/5/.test(C.careText),{m:C.mastery,max:C.max});
- check('Fantasy tab: Rainbow Mane & Tail open at 2, Rainbow Horn locked until 4, no dye rows',C.rows===2&&C.hairOpen&&C.hornLocked&&C.noTailDye,{rows:C.rows,hair:C.hairOpen,horn:C.hornLocked,noDye:C.noTailDye});
+ check('Fantasy tab: Prism Mane & Tail open at 2, Prism Horn locked until 4, no dye rows',C.rows===2&&C.hairOpen&&C.hornLocked&&C.noTailDye,{rows:C.rows,hair:C.hairOpen,horn:C.hornLocked,noDye:C.noTailDye});
  check('rainbow hair: saved, the groom materials carry fx=rainbow, state dump shows it; forced horn refused',C.fxSaved&&C.fxSaved.hair==='rainbow-hair'&&C.matFx&&C.matFx.length>0&&C.matFx.every(f=>f==='rainbow')&&C.stateFx&&C.stateFx.hair==='rainbow-hair'&&C.forcedHorn===false&&C.fxAfterForce===null,{fx:C.fxSaved,mat:C.matFx,forced:C.forcedHorn});
- check('four of them: Rainbow Horn unlocks and recolours the horn',C.mastery4===4&&C.hornOpen&&C.horn&&C.horn.fx==='rainbow'&&C.horn.saved==='rainbow-horn',{m4:C.mastery4,open:C.hornOpen,horn:C.horn});
- check('five: Wild Mode opens on the fantasy ladder (not at four); Breed master achievement',!C.canWild4&&C.canWild5&&C.wild===true&&C.stateWild&&C.achFx===1&&C.achMaster===1&&/mastery 5\/5/.test(C.careText5),{c4:C.canWild4,c5:C.canWild5,wild:C.wild,ach:[C.achFx,C.achMaster]});
+ check('four of them: Prism Horn unlocks and recolours the horn',C.mastery4===4&&C.hornOpen&&C.horn&&C.horn.fx==='rainbow'&&C.horn.saved==='rainbow-horn',{m4:C.mastery4,open:C.hornOpen,horn:C.horn});
+ check('five: Free Run opens on the fantasy ladder (not at four); Breed master achievement',!C.canWild4&&C.canWild5&&C.wild===true&&C.stateWild&&C.achFx===1&&C.achMaster===1&&/mastery 5\/5/.test(C.careText5),{c4:C.canWild4,c5:C.canWild5,wild:C.wild,ach:[C.achFx,C.achMaster]});
  await settle(page); await page.context().close();
 
  check('no console/page errors',errors.length===0,errors.slice(0,6));

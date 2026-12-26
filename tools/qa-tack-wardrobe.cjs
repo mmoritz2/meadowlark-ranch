@@ -4,7 +4,7 @@
    upgrade levels with toolkits, merge and strip, the market stall and chest odds, English/Western
    saddles and the rider's seat, the two tack missions, the rider creator, the wardrobe (live recolour,
    dust unlocks, helmet off, hairstyles), the Season Store, the prestige set and its badge on remotes,
-   the Western headstall (no noseband), the Star Points Legendary rung, the tack-room toolkit, VR outfit
+   the Western headstall (no noseband), the Merit Stars Legendary rung, the tack-room toolkit, VR outfit
    parity, the GLB saddle tint, and the render_game_to_text keys. A second load checks the creator shows
    once for an old save.
 
@@ -151,7 +151,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
    const nosebands=()=>{const o=[];Q.TACK.bridle&&Q.TACK.bridle.traverse(x=>{if(x.isMesh&&/^noseband$/i.test(x.name))o.push(x.visible);});return o;};
    Q.tackAct('on:'+wb);out.headstall={hasBridle:!!Q.TACK.bridle,western:Q.TACK.bridle&&Q.TACK.bridle.userData.western,noseW:nosebands()};
    Q.tackAct('on:'+eb);out.headstall.english=Q.TACK.bridle&&Q.TACK.bridle.userData.western;out.headstall.noseE=nosebands();}
-  /* Q. leaderboard exclusive: 800 Star Points in a week pays a Legendary piece */
+  /* Q. leaderboard exclusive: 800 Merit Stars in a week pays a Legendary piece */
   {const sp=Q.MILES.sp.tiers;const i=sp.findIndex(t=>t[0]===800);out.miles={i,gear:i>=0&&sp[i][1].gear};
    G.save.sync(s=>{s.sp={week:Q.weekKey(),pts:800};s.lbClaims=s.lbClaims||{};delete s.lbClaims['sp_'+i];});const n0=Q.freshSave().tack.length;
    Q.setLb('boards','miles');G.ui.openLB();const b=document.querySelector('#lbPanel [data-claim="sp_'+i+'"]');out.miles.btn=!!b;if(b)b.click();
@@ -226,7 +226,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
  check('M prestige set gated, then worn with boots band + state flag',r.prestige&&r.prestige.before===false&&r.prestige.btn&&r.prestige.after.helmet==='#d4af37'&&r.prestige.after.boots==='#3b2a14'&&r.prestige.after.bootHex==='3b2a14'&&r.prestige.after.state===true,r.prestige);
  check('M remote rider: badge tag, Western saddle, hairstyle/body/boots applied and live outfit propagation',r.remote&&r.remote.exists&&r.remote.badge===true&&r.remote.tag&&r.remote.saddleStyle==='western'&&r.remote.shirt1==='4a7ab3'&&r.remote.boot==='a8322a'&&r.remote.hair==='hair-crop'&&r.remote.male===true&&r.remote.shirt2==='8a5ab3'&&r.remote.badge2===false&&r.remote.hair2==='hair-bun'&&r.remote.male2===false&&r.remote.profile===true,r.remote);
  check('P Western bridle hides the noseband; English shows it',r.headstall&&r.headstall.hasBridle&&r.headstall.western===true&&r.headstall.noseW.length>0&&r.headstall.noseW.every(v=>v===false)&&r.headstall.english===false&&r.headstall.noseE.every(v=>v===true),r.headstall);
- check('Q weekly Star Points ladder tops out with a Legendary piece (leaderboard exclusive)',r.miles&&r.miles.i>=0&&r.miles.gear==='Legendary'&&r.miles.btn&&r.miles.added===1&&r.miles.rarity==='Legendary'&&r.miles.claimed,r.miles);
+ check('Q weekly Merit Stars ladder tops out with a Legendary piece (leaderboard exclusive)',r.miles&&r.miles.i>=0&&r.miles.gear==='Legendary'&&r.miles.btn&&r.miles.added===1&&r.miles.rarity==='Legendary'&&r.miles.claimed,r.miles);
  check('R tack room pays a Rare+ piece and a Toolkit II for a key',r.room&&r.room.found&&r.room.kit2===1&&r.room.piece===1&&r.room.keys===0&&['Rare','Epic','Legendary'].includes(r.room.rarity),r.room);
  check('S VR outfit mirror: shirt/pants/helmet/skin/hair rows, 5 skin tones',r.vr&&r.vr.rows.join()==='shirt,pants,helmet,skin,hair'&&r.vr.skins===5&&r.vr.hair===8,r.vr);
  if(r.glb&&r.glb.loaded)check('T GLB saddle has its own material and takes the set tint',r.glb.own&&r.glb.tinted===r.glb.want&&r.glb.plain==='1.25',r.glb);else check('T GLB saddle file present (skipped tint check: not loaded)',true,r.glb);

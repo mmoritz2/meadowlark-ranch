@@ -2,7 +2,7 @@
    Boots ranch3d.html?qa=clubs-boards, waits for the horse, then drives every feature of the
    package through window.__features, the DOM and synthetic MQTT messages fed straight to
    G.net.onMessage: naming and joining a club, the roster from presence cards, the notice
-   board, the chat log and mute list, the weekly club ladder on Star Points, the chest tiers
+   board, the chat log and mute list, the weekly club ladder on Merit Stars, the chest tiers
    and their published odds, the Champions chests, the club-exclusive Ember Friesian, the
    weekly event board with its rank bands, the photo contest series with club entries, past
    winners and prizes, and photo mode (film looks, world freeze, free camera).
@@ -206,7 +206,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   return out;
  });
  stage('ladder + chests');
- check('club-weekly-leaderboard: the club total sums every member’s Star Points',b.total===360&&b.totalBoardOnly===360,{merged:b.total,boardOnly:b.totalBoardOnly});
+ check('club-weekly-leaderboard: the club total sums every member’s Merit Stars',b.total===360&&b.totalBoardOnly===360,{merged:b.total,boardOnly:b.totalBoardOnly});
  check('club-weekly-leaderboard: the club week is the ISO Monday-00:00-UTC week',/^\d{4}-\d{2}-\d{2}$/.test(b.isoWeek)&&b.msToMonday>0&&b.msToMonday<=7*864e5,{isoWeek:b.isoWeek,ms:b.msToMonday});
  check('club-weekly-leaderboard: real clubs rank highest first with NPC rivals kept separate',b.rowCount===2&&b.noNpc&&b.npcSeparate&&b.topIsReal&&b.sortedDesc&&b.rankWithReal===2,b);
  check('club-weekly-leaderboard: a card from another club week is ignored',b.staleIgnored,b.staleIgnored);

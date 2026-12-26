@@ -333,8 +333,7 @@ banks, and warmer earth tracks. Near tufts use twelve blades rather than sixteen
 Only planted flower instances are submitted to the GPU; revisiting a cell restores
 the same stems and colours. `qa-country-world.cjs` checks that compaction, path
 clearance, grounded placement and repeatable layouts. This is an incremental
-visual pass toward the official Star Equestrian countryside reference; matching
-the entire reference world remains ongoing work.
+visual pass toward a full, natural countryside, which remains ongoing work.
 
 The pasture relief now has wider rotated footprints and three lower connecting
 shoulders. Five irregular meadow openings separate tree groups and reveal the

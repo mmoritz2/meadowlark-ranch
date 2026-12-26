@@ -84,7 +84,7 @@ check('Remote mode is applied on every packet, including cleared flags and repea
 });
 check('On-foot production guard blocks wild dismount; parked build forwards the saved bareback preference',()=>{
  const source=fs.readFileSync(new URL('../assets/features/on-foot.js',import.meta.url),'utf8'),why=source.slice(source.indexOf(' function why(){'),source.indexOf(' function dismount(){'));
- const c=client(),ST={on:false};c.player.rider.sk={};c.G.mastery.selectRidingMode('wild');const guard=Function('ST','G','player','document',why+';return why;')(ST,c.G,c.player,document);assert.match(guard(),/Leave Wild Mode/);
+ const c=client(),ST={on:false};c.player.rider.sk={};c.G.mastery.selectRidingMode('wild');const guard=Function('ST','G','player','document',why+';return why;')(ST,c.G,c.player,document);assert.match(guard(),/End the Free Run/);
  c.G.mastery.selectRidingMode('bareback');assert.equal(guard(),'');
  const build=source.slice(source.indexOf(' function buildHorse('),source.indexOf(" G.on('ridingModeChanged'"));let options;
  const H={myHorses:[{id:1,breed:'epic',bareback:true,colors:{}}],rideIdx:()=>0,makeHorse:()=>({group:new THREE.Group()}),dressWithRig:(e,p,col,opts)=>{options=opts;}};

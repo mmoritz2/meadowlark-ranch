@@ -5,7 +5,7 @@
     2. a legacy save — the story-index migration, side quests (take / progress / turn in / cap),
        the #dlg rename and the arrival naming prompt, the quest board, the ridden story horse's
        moonlit coat, the state dump;
-    3. a save parked on 'Let the Show Begin' — the ribbon snapshot type and awardRibbons wiring;
+    3. a save parked on 'First Bell' — the ribbon snapshot type and awardRibbons wiring;
     4. a save parked on the builder chapter — real placements through the pointer, builder points,
        ranch level, then the clue hunt across Mia, Theo and Wren, and the season cadence.
 
@@ -100,7 +100,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
   window.advanceTime(400); const cineEl=()=>$('sqCine')||{classList:{contains:()=>false}}; out.cineOn=SQ.cine.on&&cineEl().classList.contains('show');
   window.advanceTime(10500); const s3=sv(); out.cine={on:SQ.cine.on,shown:cineEl().classList.contains('show'),era:s3.story.era,prog:s3.story.prog,foalGone:!SQ.foal(),name:s3.story.name};
   out.claim2=claim(); out.idx3=sv().story.idx;
-  /* mission 3: June and the Silver Key */
+  /* mission 3: June and the Brass Key */
   out.juneTalk=talk(9,-11); out.juneDlg=dlgText().slice(0,60); const s4=sv(); out.june={keys:s4.keys,keysGiven:s4.keysGiven,claimable:/Claim/.test(dlgText())}; click('#dlgBtn');
   const s5=sv(); out.idx4=s5.story.idx; out.keys4=s5.keys; out.apples=s5.items.apple; out.coins5=s5.coins;
   /* mission 4: the old stall */
@@ -168,7 +168,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
  check('the storm plays as an overlay driven by the tick',r1.cineOn===true);
  check('storm ends: era 2, foal gone, cine mission done, name kept',r1.cine&&!r1.cine.on&&!r1.cine.shown&&r1.cine.era===2&&r1.cine.prog===1&&r1.cine.foalGone&&r1.cine.name==='Snowfall',r1.cine);
  check('mission 2 claimed',r1.claim2&&r1.idx3===3,r1.idx3);
- check('Auntie June hands over the first Silver Key in person',r1.juneTalk&&r1.june.keys===1&&r1.june.keysGiven&&r1.june.claimable,r1.june);
+ check('Auntie June hands over the first Brass Key in person',r1.juneTalk&&r1.june.keys===1&&r1.june.keysGiven&&r1.june.claimable,r1.june);
  check('June mission claimed (+2 🍎)',r1.idx4===4&&r1.keys4===1&&r1.apples===4,{idx:r1.idx4,keys:r1.keys4,apples:r1.apples});
  check('Wren explains the old stall',r1.wrenDoor&&r1.doorDlg);
  check('old stall prompt + naming with three coats',/old stall/.test(r1.ctx)&&r1.stallDlg.open==='block'&&r1.stallDlg.nameIn&&r1.stallDlg.def==='Clover'&&r1.stallDlg.coats===3,{ctx:r1.ctx,dlg:r1.stallDlg});
@@ -259,7 +259,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
  check('state dump: side counts and daily count',r2.state&&r2.state.side&&r2.state.side.done===1&&r2.state.daily===6&&r2.state.available>=55,r2.state);
  check('no native prompt()/confirm() fired',dialogs===0,dialogs);
 
- /* ================= 3. parked on 'Let the Show Begin': ribbon gates ================= */
+ /* ================= 3. parked on 'First Bell': ribbon gates ================= */
  const seed3=await page.evaluate(()=>{const G=window.__features;const s=G.save.fresh();const i=G.quest.STORY.findIndex(m=>m.type==='ribbons'&&m.disc==='jump');const jumps=G.tables.EVENTS3.filter(e=>!e.race&&!e.dressage).map(e=>e.id);return {i,mig:s.mig,jumps};});
  await page.waitForLoadState('networkidle',{timeout:60000}).catch(()=>{}); await page.waitForTimeout(800);
  await page.evaluate(seed=>{

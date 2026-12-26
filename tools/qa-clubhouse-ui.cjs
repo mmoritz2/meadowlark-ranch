@@ -49,7 +49,7 @@ const out=path.resolve(process.env.QA_OUT||path.join(__dirname,'../review/clubho
   await tab('rankings');report.periods={};
   for(const period of ['all','week','last']){await page.locator('[data-period="'+period+'"]').click();report.periods[period]=await page.locator('.ch-rank-board tbody tr').count();assert.equal(report.periods[period],2);assert.doesNotMatch(await page.locator('.ch-rank-board').innerText(),/Hollowpeak Highriders/);}
   await page.locator('[data-period=week]').click();await shot('leaderboard-desktop');
-  await tab('rewards');assert.match(await page.locator('.ch-four-rewards').innerText(),/4 random rewards/i);assert.match(await page.locator('.ch-champion-poster').innerText(),/top 50 real clubs/);assert.match(await page.locator('.ch-champion-poster').innerText(),/100 Star Points/);
+  await tab('rewards');assert.match(await page.locator('.ch-four-rewards').innerText(),/4 random rewards/i);assert.match(await page.locator('.ch-champion-poster').innerText(),/top 50 real clubs/);assert.match(await page.locator('.ch-champion-poster').innerText(),/100 Merit Stars/);
   await page.locator('.ch-odds summary').click();await shot('rewards-desktop');
   await page.locator('[data-chub=claim-chest]').click();report.chest=await page.evaluate(()=>__features.save.fresh().clubWeekLast);assert.equal(report.chest.rewards.length,4);assert.ok(report.chest.claimed);
   await show('activities');const before=await page.evaluate(()=>({coins:__features.save.fresh().coins,gems:__features.save.fresh().gems}));await page.locator('[data-chub=claim-goal][data-goal=events]').click();

@@ -14,7 +14,7 @@ function controller(source,{x=0,z=-6,heading=0,idx=0,bolt=0,away=false,world={}}
  const W={colliders:[],walls:[],groundH:()=>0,avoid(){calls.avoid++;},pushOut(){calls.push++;},...world};
  const H={player:{pos:{x:-2.8,z:5},heading:0},dressWithRig(){}};
  const G={course:{get:()=>state.course},anim:{tickRig(_f,speed){calls.speeds.push(speed);}},scene:{remove(){calls.removed++;}}};
- const start=source.indexOf(' let foal=null;'),end=source.indexOf(' /* The storm:',start);assert.ok(start>0&&end>start);
+ const start=source.indexOf(' let foal=null;'),end=source.search(/ \/\* The (?:evening she goes|storm):/);assert.ok(start>0&&end>start);
  const body=source.slice(start+' let foal=null;'.length,end);
  const q=new Function('initial','H','W','G','idx','PRO_N','stepStoryFillyNavigation','fallsAllowsHorse',`let foal=initial;\n${body}\nreturn {tick:tickFoal,current:()=>foal};`)(actor,H,W,G,()=>state.idx,6,step,()=>true);
  return {q,actor,H,W,G,calls,state,tick(dt=.016,t=1){q.tick(dt,t);},snapshot(){const f=q.current();return f?{x:f.x,z:f.z,heading:f.heading,phase:f.phase,bolt:f.bolt,away:f.away,visible:f.group.visible,position:{x:f.group.position.x,y:f.group.position.y,z:f.group.position.z},legs:f.parts.legs.map(l=>l.rotation.x)}:null;}};

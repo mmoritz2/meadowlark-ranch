@@ -30,7 +30,7 @@ test('raw grading hooks are pure: provisional gold does not write ribbons or pro
 test('a genuinely tidy race saves four ribbons and posts its gold only after the confirmed write',()=>{
  const f=fixture({gate:.97}),r=f.finish();assert.equal(r.rib,4);assert.equal(r.gold,true);assert.equal(f.saved.ribbonGold.pp,true);assert.equal(f.saved.ribbonsBy['pp:open'],4);assert.equal(f.saved.ribbonAwards.byDifficulty['pp:open'].bestGold,true);assert.equal(events(f,'ribbons')[0].val,4);assert.equal(events(f,'gold').filter(e=>e.kind==='quest').length,1);assert.equal(events(f,'gold').filter(e=>e.kind==='daily').length,1);assert(Object.isFrozen(receipt(f)));assert(Object.isFrozen(receipt(f).ev));assert.equal(f.writes,1);
 });
-test('the same actual course and cloned post-signal cannot pay ribbon totals, Star Points or gold twice',()=>{
+test('the same actual course and cloned post-signal cannot pay ribbon totals, Merit Stars or gold twice',()=>{
  const f=fixture({gate:.97}),first=f.finish(),state=JSON.stringify(f.saved),signal=receipt(f),count=f.emitted.length;
  const retry=f.finish();assert.equal(retry.receipt.id,first.receipt.id);assert.equal(JSON.stringify(f.saved),state);assert.equal(f.writes,1);assert.equal(f.emitted.length,count);f.G.run('ribbonsAwarded',{...signal});assert.equal(events(f,'ribbons').length,1);assert.equal(events(f,'gold').length,2);
 });

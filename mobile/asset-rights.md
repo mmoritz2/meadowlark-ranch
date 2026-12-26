@@ -20,7 +20,7 @@ it before a release. The gate `runtimeAssetRightsCleared` stays false until then
 
 | What | Why | State |
 | --- | --- | --- |
-| Black Dragon by 3DHaupt (Black, Storm, Gloomflight, Elder, Polaris) | CC BY-NC, NoAI | still in the free web game; **not in the app**: its copy is made with `USE_RESTRICTED_BLACK_DRAGON=false`, and the files stay out |
+| Black Dragon by 3DHaupt (Black, Storm, Duskscale, Elder, Polaris) | CC BY-NC, NoAI | still in the free web game; **not in the app**: its copy is made with `USE_RESTRICTED_BLACK_DRAGON=false`, and the files stay out |
 | Horse by WildMesh 3D and everything made from it: `horse-imports/wildmesh-*`, `native-roster`, `horse-motions`, `horse-look` | CC BY-NC | **out of the game since 25 December**: no page loads a file or a line of its code any more, only tests do (`tools/old-horse.mjs`); **not in the app** |
 
 The app copy is checked while it is packed: `mobile/runtime-assets.json` names what stays out ("MAY NOT BE SOLD",

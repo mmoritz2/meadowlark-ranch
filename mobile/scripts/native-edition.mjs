@@ -26,7 +26,7 @@ const SCRIPT_EDITS={
   ["premium&&!staticStore?'store.html?tab=tack'+(paidSets.length===1?'&product='+encodeURIComponent(paidSets[0].productId):''):",''],
  ],
  /* The Black Dragon by 3DHaupt is CC BY-NC and NoAI: neither the model nor its name for the file may be in the app. Its five dragons
-  * (Black, Storm, Gloomflight, Elder, Polaris) are the elder build of the CC BY European Dragon here, whatever the website shows. */
+  * (Black, Storm, Duskscale, Elder, Polaris) are the elder build of the CC BY European Dragon here, whatever the website shows. */
  'assets/native-breed-profiles.js':[
   ['export const USE_RESTRICTED_BLACK_DRAGON=true;','export const USE_RESTRICTED_BLACK_DRAGON=false;'],
   [/^const asked=[^\n]*blackdragon=[^\n]*$/gm,'const asked=null;'],

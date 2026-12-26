@@ -14,7 +14,7 @@ const BASE_NATIVE_BREED_PROFILES=Object.freeze({
  * The Black Dragon by 3DHaupt is CC BY-NC with a NoAI condition: it may not be in a game that earns money.
  * true  = today's game, unchanged.
  * false = that model, its textures and its motion file are never requested. Every dragon that used it
- *         (Black, Storm, Gloomflight, Elder, Polaris) becomes the elder build of the CC BY 4.0 European
+ *         (Black, Storm, Duskscale, Elder, Polaris) becomes the elder build of the CC BY 4.0 European
  *         Dragon. Breed ids, names, saves, eggs, dyes, prices, riding and breath stay the same.
  * To look at the other setting without editing: open the game with ?blackdragon=elder or =original. */
 export const USE_RESTRICTED_BLACK_DRAGON=true;

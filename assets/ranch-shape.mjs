@@ -56,7 +56,7 @@ export const KINDS={
  decor:G=>[...keys(G.tables.DECOR_CAT),...flat(G.seasons.STORE).filter(x=>x.kind==='decor').map(x=>x.id),...G.account.PRESTIGE_SHOP.filter(x=>x.decor).map(x=>x.decor)],
  building:G=>keys(G.ranch.BUILDINGS),plot:G=>keys(G.ranch.SLOTS),ranch:G=>ids(G.ranch.RANCHES),
  pet:G=>ids(G.tables.PETS3,'key'),
- event:G=>G.tables.EVENTS3.map(e=>[e.id,e.name]),diff:G=>ids(G.course.DIFFS,'k'),rideRank:G=>G.events.RACE_RANKS.map((r,i)=>String(i)),prizeTier:G=>ids(G.events.LB_PRIZES,'label'),bundle:G=>ids(G.events.BUNDLES3),
+ event:G=>G.tables.EVENTS3.map(e=>[e.id,e.name]),diff:G=>ids(G.course.DIFFS,'k'),rideRank:G=>G.events.RACE_RANKS.map((r,i)=>String(i)),prizeTier:G=>[...ids(G.events.LB_PRIZES,'label'),...G.events.LB_OLD_TIERS],bundle:G=>ids(G.events.BUNDLES3),
  deed:G=>[...new Set([...ids(G.quest.DAILYQ,'type'),...ids(G.storyQuests.SIDEQ,'type'),...ids(G.quest.STORY,'type'),...ids(flat(G.seasons.CHALLENGES),'type'),...ids(G.breeding.FOAL_STORY,'type'),
   ...ids(G.tables.BOARDS,'k').filter(k=>k.startsWith('life_')).map(k=>k.slice(5))])],
  mission:G=>G.quest.STORY.map(m=>m.ch+'|'+m.label),missionLabel:G=>ids(G.quest.STORY,'label'),
@@ -179,7 +179,7 @@ function piece(v,c){
 piece.whole=TACK;
 
 /* ------------------------------------------------------------------ the ranch ---------- */
-const EARNED=proof(map(one(['daily','umbrella','forage','tack','gems']),count));                                                // where the star points came from: these names are drawn
+const EARNED=proof(map(one(['daily','umbrella','forage','tack','gems']),count));                                                // where the merit stars came from: these names are drawn
 const WEEK=obj({week,sp:count,photos:count,events:count,days:int(7),lastDay:day,place:int(99),claimed:yes}),SOLD=obj({day,sold:set(int(20))}),RUN=obj({plays:count,bestScore:num(99900),score:num(99900),bestTime:num(3600),time:num(3600),medal:one(['none','bronze','silver','gold']),
  bestCombo:int(32),penned:int(9),splits:gone,layout:COURSE,lastRunId:gone});
 const nil=v=>v===null?null:undefined,EVENTS=map(one('event'),num(9990)),steps=max=>map(index(max),either(yes,time));

@@ -295,7 +295,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   const s3=sv(); const idx=s3.horses.findIndex(h=>h.id===1); const [gone]=s3.horses.splice(idx,1); localStorage.setItem(K,JSON.stringify(s3)); G.horse.reloadHorses();
   G.ui.dispatch('breed:tree:'+s3.horses.findIndex(h=>h.id===foal.id)); out.ghost=/Ash/.test($('treePanel').textContent)&&/no longer on the ranch/.test($('treePanel').textContent);
   /* recipes: shop tab + filter */
-  G.ui.openShop('recipes'); const sp=$('shopPanel'); out.rec={alicorn:/Alicorn/.test(sp.textContent)&&/Unicorn × /.test(sp.textContent),celestial:/Celestial Unicorn/.test(sp.textContent)&&/Unicorn × (✅ )?Aether Friesian/.test(sp.textContent)&&/50%/.test(sp.textContent),egg:/hatches from an egg/.test(sp.textContent),owned:/✅ Amethyst Dragon/.test(sp.textContent)};
+  G.ui.openShop('recipes'); const sp=$('shopPanel'); out.rec={alicorn:/Alicorn/.test(sp.textContent)&&/Unicorn × /.test(sp.textContent),celestial:/Celestial Unicorn/.test(sp.textContent)&&/Unicorn × (✅ )?Starlace Friesian/.test(sp.textContent)&&/50%/.test(sp.textContent),egg:/hatches from an egg/.test(sp.textContent),owned:/✅ Amethyst Dragon/.test(sp.textContent)};
   sp.querySelector('[data-fx="breed:recfilter:6"]').click(); const sp2=$('shopPanel'); out.rec.six={alicorn:/Alicorn/.test(sp2.textContent),celestial:/Celestial/.test(sp2.textContent)};
   /* breed tab in the shop still works (VR/legacy) */
   G.ui.openShop('breed'); out.shopBreed=/Foaling Barn/.test($('shopPanel').textContent)&&!!$('shopPanel').querySelector('[data-fxin="breed:pick:a"]');

@@ -94,6 +94,11 @@ test('years of playing keep the save small, and time that simply passes changes 
  const s=g.get();assert.equal(s.streakN,800);for(const k in s.kept)assert(Object.keys(s.kept[k]).length<=14,k);assert(Object.keys(s.wks).length<=8);assert(s.wkOwed.length<=30);assert(Object.keys(s.streaks).length<=61);
  const {inbox,...rest}=s,size=JSON.stringify({kept:s.kept,wks:s.wks,wkOwed:s.wkOwed,wkPaid:s.wkPaid,streaks:s.streaks}).length;assert(size<14000,'bytes: '+size);
 });
+test('prizes that were won before the ladder changed still pay what they were worth',()=>{
+ const src=fs.readFileSync(new URL('../assets/features/events-pvp.js',import.meta.url),'utf8'),i=src.indexOf(' const LB_PRIZES='),{lbPay,LB_PRIZES,LB_OLD_TIERS}=new Function(src.slice(i,src.indexOf(' const EXCL_BREEDS=',i))+'return {lbPay,LB_PRIZES,LB_OLD_TIERS};')();
+ assert.deepEqual([{tier:'2nd',g:3000,k:0},{tier:'3rd',g:2500,k:0},{tier:'4th–10th',g:0,k:10},{tier:'11th–25th',g:0,k:5},{tier:'26th–100th',g:0,k:3},{tier:'101st–1000th',g:0,k:2}].map(lbPay),[{g:30,k:0},{g:25,k:0},{g:0,k:3},{g:0,k:2},{g:0,k:1},{g:0,k:1}]);
+ for(const p of LB_PRIZES)assert.deepEqual(lbPay({...p,tier:p.label}),{g:p.g,k:p.k});assert(!LB_PRIZES.some(p=>LB_OLD_TIERS.includes(p.label)));
+});
 test('the weekly leaderboards: each week is settled on its own board, and each prize is paid once',()=>{
  const src=fs.readFileSync(new URL('../assets/features/events-pvp.js',import.meta.url),'utf8'),part=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);if(i<0||j<0)throw Error('events-pvp.js no longer holds: '+(i<0?a:b));return src.slice(i,j);};
  const g=ranch({weekly:{week:'',times:{},gold:{}}}),paid=[];

@@ -1,7 +1,7 @@
 /* Feature package 'clubs-boards' — the clubhouse and the boards.
    Named clubs you create and join by code, a club roster built from retained presence cards, a
-   pinned notice board, a scrollable chat log with a mute list, the weekly club ladder on Star
-   Points (Monday 00:00 UTC), club chests with published odds, Champions chests for the top
+   pinned notice board, a scrollable chat log with a mute list, the weekly club ladder on Merit
+   Stars (Monday 00:00 UTC), club chests with published odds, Champions chests for the top
    50 clubs with a 100-SP personal minimum, four club-only prize horses, the weekly event leaderboard with rank-band rewards, the
    monthly photo contest series with real club entries and a past-winners archive, and photo mode
    proper: six film looks, a world freeze and the free camera.
@@ -71,8 +71,8 @@ export function install(G){
   ['Home Pasture Pony Club',0.62],['Kestrel Basin Rangers',1.24],
  ];
  const RIVAL_BASE=700;
- /* Weekly event board reward bands. Star Equestrian ranks the top 1,000 riders; the Basin
-    fields a valley's worth, so the bands are named by placing rather than by a round number. */
+ /* Weekly event board reward bands. The Basin fields a valley's
+    worth of riders, so the bands are named by placing rather than by a round number. */
  const WEEK_RANK_REWARDS=[
   {rank:1,label:'🥇 Winner',r:{g:6,k:2,p:80}},
   {rank:3,label:'🥈 Podium',r:{g:3,k:1,p:50}},
@@ -803,7 +803,7 @@ export function install(G){
    :'<span style="font-size:11.5px;color:#8c7a63">No club mates have checked in yet. Everyone who connects with your code publishes a presence card, and they show up here even when they are offline.</span>';
   /* -- the week -------------------------------------------------------------------- */
   h+='<div class="passCard" style="margin-top:6px"><div class="ph"><b>🏇 This club week</b><span style="font-size:11px;color:#8c7a63">closes in '+fmtLeft(msToMonday())+'</span></div>'
-   +'<div class="crow" style="gap:5px;flex-wrap:wrap;margin-top:3px"><span class="bE me">⭐ '+clubTotal(s)+' club star points</span><span class="bE">#'+rank.rank+' of '+rank.of+'</span><span class="bE">📦 chest tier '+chestTier(clubTotal(s))+'</span></div>'
+   +'<div class="crow" style="gap:5px;flex-wrap:wrap;margin-top:3px"><span class="bE me">⭐ '+clubTotal(s)+' club merit stars</span><span class="bE">#'+rank.rank+' of '+rank.of+'</span><span class="bE">📦 chest tier '+chestTier(clubTotal(s))+'</span></div>'
    +'<div class="sub" style="margin-top:4px">The full ladder, the chest odds and the Champions chests are in 🏅 → 🏇 Club.</div>'
    +'<button data-fx="open:lbPanel" style="margin-top:5px">🏅 Open the club board</button></div>';
   /* -- chat log --------------------------------------------------------------------- */
@@ -837,10 +837,10 @@ export function install(G){
   const tot=clubTotal(s), r=myClubRank(s), tier=chestTier(tot), nx=nextTier(tot), L=s.clubWeekLast;
   const nm=clubName(s)||('club "'+(N.net.club||s.club||'—')+'"');
   let h='<div class="passCard"><div class="ph"><b>🏇 '+esc(nm)+'</b><span style="font-size:11px;color:#8c7a63">club week closes Monday 00:00 UTC · '+fmtLeft(msToMonday())+'</span></div>'
-   +'<div class="crow" style="gap:5px;flex-wrap:wrap;margin-top:3px"><span class="bE me">⭐ '+tot+' star points</span><span class="bE">👥 '+memberCount()+' riders</span><span class="bE">#'+r.rank+' of '+r.of+'</span><span class="bE">📦 tier '+tier+'</span></div>'
-   +(nx?'<div class="cbar" style="margin:6px 0 2px"><div class="cfill" style="width:'+Math.min(100,Math.round(tot/nx.sp*100))+'%;background:#c98a3c"></div></div><div class="sub">'+(nx.sp-tot)+' more club star points for a tier '+nx.t+' chest.</div>'
+   +'<div class="crow" style="gap:5px;flex-wrap:wrap;margin-top:3px"><span class="bE me">⭐ '+tot+' merit stars</span><span class="bE">👥 '+memberCount()+' riders</span><span class="bE">#'+r.rank+' of '+r.of+'</span><span class="bE">📦 tier '+tier+'</span></div>'
+   +(nx?'<div class="cbar" style="margin:6px 0 2px"><div class="cfill" style="width:'+Math.min(100,Math.round(tot/nx.sp*100))+'%;background:#c98a3c"></div></div><div class="sub">'+(nx.sp-tot)+' more club merit stars for a tier '+nx.t+' chest.</div>'
         :'<div class="sub" style="margin-top:5px">Tier 5 — the best chest in the game. Nothing above this.</div>')
-   +'<div class="sub" style="margin-top:4px">Every member\'s Star Points add up here. Rankings finalise Monday 00:00 UTC, the same instant for every club in the Basin, and the chest lands in this tab.</div></div>';
+   +'<div class="sub" style="margin-top:4px">Every member\'s Merit Stars add up here. Rankings finalise Monday 00:00 UTC, the same instant for every club in the Basin, and the chest lands in this tab.</div></div>';
   /* the collect card */
   if(L&&!L.claimed){
    const lt=chestTier(L.total||0), champs=championsForWeek(L);
@@ -866,7 +866,6 @@ export function install(G){
    +(mem.length?mem.map(x=>'<div class="clubRow">🐴 <b>'+esc(x)+'</b><span class="cv">'+(clubMembers[x].sp||0)+'⭐</span></div>').join('')
      :'<span style="font-size:11.5px;color:#8c7a63">Just you this week. Share your club code from 🌐 Club — every rider who joins adds their week to this total.</span>');
   /* the chest odds for the tier in progress */
-  /* (Design note: the tiers are the reference game's 20k/50k/100k rescaled to this ranch's economy.) */
   h+='<div class="bGroup">This week\'s chest — tier '+tier+'</div>'+oddsHtml(tier)
    +'<div class="sub" style="margin-top:3px">Tiers at '+CLUB_CHEST_TIERS.map(x=>x.sp+'⭐→T'+x.t).join(' · ')+'. A champion week on your own is about 550⭐, so every rider who joins moves the chest up.</div>';
   const vouchers=s.clubHorseVoucher||0;

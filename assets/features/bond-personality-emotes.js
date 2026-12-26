@@ -270,7 +270,7 @@ export function install(G){
  /* ---- exhaustion ----------------------------------------------------------------------------- */
  let wasBlown=false, moodSprite=null, recovMul=1;
  function refreshRecov(){try{const s=G.save.fresh();const h=ridden();recovMul=persOf(h).recover*((h&&G.xp.masteryOf(s,h.breed)>=7)?1.3:1);}catch(e){recovMul=1;}}
- if(!/Second wind/.test(G.tables.MASTERY_UNLOCKS[7]||''))G.tables.MASTERY_UNLOCKS[7]=(G.tables.MASTERY_UNLOCKS[7]?G.tables.MASTERY_UNLOCKS[7]+' · ':'')+'Second wind: recover from blown 30% faster';   // mastery-style also labels slot 7 (Breed perk IV): keep both
+ if(!/Fresh air/.test(G.tables.MASTERY_UNLOCKS[7]||''))G.tables.MASTERY_UNLOCKS[7]=(G.tables.MASTERY_UNLOCKS[7]?G.tables.MASTERY_UNLOCKS[7]+' · ':'')+'Fresh air: recover from blown 30% faster';   // mastery-style also labels slot 7 (Breed perk IV): keep both
  function onBlown(){
   const h=ridden(); if(!h)return; const P=persOf(h);
   if(P.exhaust==='stop'){player.exhaustT=2.4;G.horse.horseEmote(P.exhaustEmote||'toss',{force:true});toast((P.emoji||'😤')+' '+h.name+' is blown and plants its feet!');}

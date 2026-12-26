@@ -1,5 +1,5 @@
 /* Package check: market hub, summon stables, pity and no-repeat draws, the Painted Stable,
-   the horse catalogue, Silver Keys and the free weekly claim, key doors, gem dust, pets and
+   the horse catalogue, Brass Keys and the free weekly claim, key doors, gem dust, pets and
    the horse-and-pet pairs.
 
    Usage:  QA_PORT=8444 NODE_PATH=$(npm root -g) node tools/qa-market-summon-keys-pets.cjs
@@ -63,7 +63,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('summon stables: the three calls plus the themed banners',one.tiers.length>=9&&['winged','mystic','majestic','dragon','painted','pets','limited'].every(k=>one.tiers.indexOf(k)>=0),one.tiers);
  check('every themed pool keeps its theme and never leaks a story horse',Object.keys(one.poolBad).length===0,one.poolBad);
  check('twelve or more pets in PETS3',one.petCount>=12,one.petCount);
- check('the Luminous Spirit row is in BREEDS3',one.lumen);
+ check('the Lanternmare row is in BREEDS3',one.lumen);
  check('four key doors stand in the world',one.doorThings===4,one.doorThings);
  check('every door loot table sums to 100%',one.doorSums.every(n=>n===100),one.doorSums);
  check('save fields ensured',Object.values(one.save).every(Boolean),one.save);
@@ -206,7 +206,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   t.use(t);
   window.advanceTime(3000);
   const s=G.save.fresh();
-  /* the door pays a random loot, and one of the entries is "2 more Silver Keys" — so the key
+  /* the door pays a random loot, and one of the entries is "2 more Brass Keys" — so the key
      it charged is only visible once you subtract what the roll handed back. */
   out.open={keys0:before.keys,keys1:s.keys,loot:(s.mk.lastDoor||{}).kind,
    keyLoot:((s.mk.lastDoor||{}).kind==='keys2')?2:0,
@@ -230,7 +230,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  });
  check('the Doors tab publishes all five loot tables',doorTab.cards>=5&&doorTab.pcts>=20,doorTab);
 
- /* ---- 9. gem dust: made by doors, spent by the wardrobe, worth Star Points --------------- */
+ /* ---- 9. gem dust: made by doors, spent by the wardrobe, worth Merit Stars --------------- */
  const dust=await page.evaluate(async()=>{
   const G=window.__features;
   G.save.sync(s=>{s.dust=200;s.sp=s.sp||{pts:0};});
@@ -242,7 +242,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   const s=G.save.fresh();
   return {sp0,sp1:(s.sp||{}).pts||0,spent:s.mk.dustSpent,dust:s.dust,earned:s.mk.dustEarned,hud:document.getElementById('dustEl').textContent};
  });
- check('40 dust spent is 4 Star Points for the club',dust.sp1===dust.sp0+4&&dust.spent>=40,dust);
+ check('40 dust spent is 4 Merit Stars for the club',dust.sp1===dust.sp0+4&&dust.spent>=40,dust);
  check('dust earned is tallied and shown in the HUD',dust.earned>0&&/160/.test(dust.hud),dust);
 
  /* ---- 10. pets: the shop tab, the pet call, the pass reward ------------------------------ */
@@ -286,7 +286,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
    s.mk.combos=0; s.stats=s.stats||{}; s.stats.combos=0;
   });
   G.horse.reloadHorses();
-  const sel=document.getElementById('horseSel'); sel.value='0'; sel.onchange();     // ride the Luminous Spirit
+  const sel=document.getElementById('horseSel'); sel.value='0'; sel.onchange();     // ride the Lanternmare
   if(G.pets.active()!=='glimmerfox')G.pets.setActive('glimmerfox');   // setActive toggles, so only when it is not already out
   window.advanceTime(6000);
   const P=G.pets.comp(), s=G.save.fresh();

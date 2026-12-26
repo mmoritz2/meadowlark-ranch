@@ -184,7 +184,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
  check('petting: +1 bond (challenging), level 2, animation matches PET_ANIMS, live copy synced, panel closed',r.pet.bond===40&&r.pet.live===40&&r.pet.lv===2&&r.pet.emote===r.pet.anim&&r.pet.lifePet===1&&r.pet.levelToast&&r.pet.careClosed==='none',r.pet);
  check('riding raises bond within the daily cap',r.ride.bond1>r.ride.bond0&&r.ride.bond1-r.ride.bond0<=8&&r.ride.day&&r.ride.day.n>0,r.ride);
  check('exhaustion: challenging horse blows, plants its feet (< 0.6 m/s) and rears',r.ride.blownAt!==null&&r.ride.minSpAfter<0.6&&r.ride.rearSeen&&r.ride.exhaustSeen&&r.ride.maxSp>8,r.ride);
- check('Second wind mastery unlock listed',/Second wind/.test(r.ride.mastery7||''),r.ride.mastery7);
+ check('Fresh air mastery unlock listed',/Fresh air/.test(r.ride.mastery7||''),r.ride.mastery7);
  check('whistle: aloof Juniper at Lv 1 ignores it, stays put',r.whistle.w1===false&&r.whistle.ignoreToast&&Math.abs(r.whistle.junD1-r.whistle.junD0)<5,r.whistle);
  check('whistle: relaxed Maple gallops over within 3.5 units',r.whistle.w2===true&&r.whistle.arrived&&r.whistle.btn,r.whistle);
  check('wildlife spooks a non-fearless horse (speed cut, toast, counter)',r.spook.spT>0&&r.spook.lifeSpook>=1&&r.spook.toast,r.spook);

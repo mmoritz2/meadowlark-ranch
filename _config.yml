@@ -19,6 +19,9 @@ exclude:
   - review/target-native-
   - review/dragon-
   - tools
+  - docs
+  - README.md
+  - progress.md
   - mobile
   # the old horse body (WildMesh 3D, CC BY-NC) and everything measured or painted on it
   - "assets/models/native-roster/*"

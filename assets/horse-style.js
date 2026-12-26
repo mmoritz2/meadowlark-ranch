@@ -7,12 +7,12 @@
                             where its root sits on the bone it is skinned to, and a length
                             factor pulls the strand toward that root (0.35 = roached, 1.25 =
                             flowing). A fragment injection paints the strand from root to tip
-                            for the icicle / lava / rainbow manes.
+                            for the ice / coal / prism manes.
      decor(rig,mount,look)  braids, bands and ribbons: small meshes hung on the neck and dock
                             bones, so they ride the animation for free.
      accessory(def,rig,mount) fly masks, leg wraps, tail bows, quarter sheets, collars, brow
                             charms — likewise hung on bones from the breed's own anchors.
-     horn(mesh,on)          the rainbow horn.
+     horn(mesh,on)          the prism horn.
 
    Pure module: THREE is injected, nothing is read from the game at import time, and every
    builder returns a handle with dispose(). The work is per rig, once; per frame it is one
@@ -371,7 +371,7 @@ export function createHorseStyle({THREE}){
   return {handles,dispose(){for(const m of handles){m.parent?.remove(m);m.geometry.dispose();} mats.forEach(m=>m.dispose());}};
  }
 
- /* ---- the rainbow horn ---------------------------------------------------------------- */
+ /* ---- the prism horn ---------------------------------------------------------------- */
  function horn(mesh,on){
   if(!mesh)return;
   if(!mesh.isMesh){mesh.traverse?.(child=>{if(child.isMesh)horn(child,on);});return;}

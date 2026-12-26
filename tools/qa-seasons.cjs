@@ -290,7 +290,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   await new Promise(r=>setTimeout(r,150));                   // the hoist runs on a MutationObserver microtask
   const txt=p.innerText||'';
   const card=p.querySelector('#snSpecialCard');
-  out.card={label:/Harmony Festival/.test(txt),status:/QA STATUS LINE/.test(txt),next:/Season of Frost/.test(txt),
+  out.card={label:/Ember Lantern Fair/.test(txt),status:/QA STATUS LINE/.test(txt),next:/Season of Frost/.test(txt),
    hoisted:!!card&&card===p.children[1],index:card?Array.prototype.indexOf.call(p.children,card):-1,
    kids:p.children.length};
   out.statusId=sawStatus;

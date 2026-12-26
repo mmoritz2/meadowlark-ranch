@@ -5,8 +5,8 @@
    climbs five and counts only duplicates of itself. The rungs unlock, in order: a breed perk,
    the natural hair dyes, a second perk, the first tier of mane and tail styles, a third perk,
    the bold dyes, a fourth perk, the second tier of styles, bareback riding, and the master
-   perk. Fantasy horses get exclusive effect accessories (icicle manes, phantom masks, rainbow
-   horns) instead of dyes, and Wild Mode — riding as the horse, no rider — at the top.
+   perk. Fantasy horses get exclusive effect accessories (frostfall manes, night masks, prism
+   horns) instead of dyes, and Free Run — riding as the horse, no rider — at the top.
 
    Perks are exposed only as G.addMul factors and the 'ride' hook, so the movement code, the
    course engine and the stat system never see them. Looks are rendered by
@@ -36,13 +36,13 @@ export function install(G){
   1:{id:'perk1',label:'Breed perk I',icon:'🎯'},2:{id:'dye1',label:'Natural hair dyes',icon:'🎨'},
   3:{id:'perk2',label:'Breed perk II',icon:'🎯'},4:{id:'style1',label:'Mane & tail styles I · browband studs',icon:'💇'},
   5:{id:'perk3',label:'Breed perk III',icon:'🎯'},6:{id:'dye2',label:'Bold hair dyes · sparkle trail',icon:'🌈'},
-  7:{id:'perk4',label:'Breed perk IV · Second wind',icon:'🎯'},8:{id:'style2',label:'Mane & tail styles II · stable badge 🎖️',icon:'💇'},
+  7:{id:'perk4',label:'Breed perk IV · Fresh air',icon:'🎯'},8:{id:'style2',label:'Mane & tail styles II · stable badge 🎖️',icon:'💇'},
   9:{id:'bare',label:'Bareback riding',icon:'🐎'},10:{id:'perk5',label:'Master perk · +10% XP',icon:'👑'}};
  const LADDER_F={1:{id:'perk1',label:'Breed perk I',icon:'🎯'},2:{id:'acc1',label:'Exclusive accessory I · styles I',icon:'✨'},
   3:{id:'perk2',label:'Breed perk II',icon:'🎯'},4:{id:'acc2',label:'Exclusive accessory II · styles II · bold dyes',icon:'✨'},
-  5:{id:'wild',label:'Wild Mode · master perk',icon:'🐎'}};
- function ladderOf(b){ if(isFantasy(b))return LADDER_F; const r=breedRow(b); if(r&&r[2]==='Epic'){const L=Object.assign({},LADDER);L[9]={id:'bare',label:'Bareback riding · Wild Mode',icon:'🐎'};return L;} return LADDER; }
- Object.assign(T.MASTERY_UNLOCKS,{1:'Breed perk',2:'Natural hair dyes',3:'Breed perk II',4:'Mane & tail styles I + browband studs',5:'Breed perk III',6:'Bold hair dyes + sparkle trail',7:'Breed perk IV · Second wind: recover from blown 30% faster',8:'Mane & tail styles II + stable badge 🎖️',9:'Bareback riding',10:'Master perk + 10% XP'});
+  5:{id:'wild',label:'Free Run · master perk',icon:'🐎'}};
+ function ladderOf(b){ if(isFantasy(b))return LADDER_F; const r=breedRow(b); if(r&&r[2]==='Epic'){const L=Object.assign({},LADDER);L[9]={id:'bare',label:'Bareback riding · Free Run',icon:'🐎'};return L;} return LADDER; }
+ Object.assign(T.MASTERY_UNLOCKS,{1:'Breed perk',2:'Natural hair dyes',3:'Breed perk II',4:'Mane & tail styles I + browband studs',5:'Breed perk III',6:'Bold hair dyes + sparkle trail',7:'Breed perk IV · Fresh air: recover from blown 30% faster',8:'Mane & tail styles II + stable badge 🎖️',9:'Bareback riding',10:'Master perk + 10% XP'});
  /* what each cosmetic needs, by ladder */
  const NEED={styleT1:b=>isFantasy(b)?2:4, styleT2:b=>isFantasy(b)?4:8, dye1:b=>2, dye2:b=>isFantasy(b)?4:6, studs:b=>isFantasy(b)?2:4, trail:b=>isFantasy(b)?3:6, bare:b=>isFantasy(b)?5:9};
  function canWild(s,h){ if(!h)return false; const M=masteryOf(s,h.breed); if(isFantasy(h.breed))return M>=5; const r=breedRow(h.breed); return !!r&&r[2]==='Epic'&&M>=9; }
@@ -58,32 +58,32 @@ export function install(G){
   topGear:{label:'Top Gear',desc:'+6% top speed',fx:{speed:1.06}},
   surefoot:{label:'Surefooted',desc:'+10% agility in the turns',fx:{agility:1.10}},
   springHeels:{label:'Spring Heels',desc:'+12% jump',fx:{jump:1.12}},
-  secondWind:{label:'Second Wind',desc:'recovers from a blown gallop sooner',fx:{blownAt:.22}},
-  durableDash:{label:'Durable Dash',desc:'race boosts last half as long again',fx:{boostMul:1.5}},
-  momentum:{label:'Forward Momentum',desc:'the longer the gallop, the less it costs (to −30%)',fx:{momentum:1}},
+  secondWind:{label:'Fresh Air',desc:'recovers from a blown gallop sooner',fx:{blownAt:.22}},
+  durableDash:{label:'Lasting Burst',desc:'race boosts last half as long again',fx:{boostMul:1.5}},
+  momentum:{label:'Rolling Stride',desc:'the longer the gallop, the less it costs (to −30%)',fx:{momentum:1}},
   freeRunner:{label:'Free Runner',desc:'−25% stamina at the gallop',fx:{drain:.75}},
   steadyHeart:{label:'Steady Heart',desc:'+15% stamina recovery',fx:{regen:1.15}},
   ironLungs:{label:'Iron Lungs',desc:'−15% stamina at the gallop',fx:{drain:.85}},
-  quickLearner:{label:'Quick Learner',desc:'+25% acceleration XP from food',fx:{sxp:{accel:.25}}},
+  quickLearner:{label:'Bright Spark',desc:'+25% acceleration XP from food',fx:{sxp:{accel:.25}}},
   keenStudent:{label:'Keen Student',desc:'+25% agility XP from food',fx:{sxp:{agility:.25}}},
   strongBack:{label:'Strong Back',desc:'+25% stamina XP from food',fx:{sxp:{stamina:.25}}},
   fleetStudy:{label:'Fleet Study',desc:'+25% speed XP from food',fx:{sxp:{speed:.25}}},
   bigJumper:{label:'Big Jumper',desc:'+25% jump XP from food',fx:{sxp:{jump:.25}}},
-  xcCompetitor:{label:'Cross-Country Competitor',desc:'+30% XP from races',fx:{evXp:{race:.3}}},
+  xcCompetitor:{label:'Race Day Heart',desc:'+30% XP from races',fx:{evXp:{race:.3}}},
   showJumper:{label:'Show Jumper',desc:'+30% XP from jumping courses',fx:{evXp:{jump:.3}}},
   dressageMind:{label:'Dressage Mind',desc:'+30% XP from dressage tests',fx:{evXp:{dressage:.3}}},
-  stylishRecovery:{label:'Stylish Recovery',desc:'+10% stamina recovery per Epic or better tack piece',fx:{perTack:{regen:.10}}},
-  topOfClass:{label:'Top of the Class',desc:'+7.5% XP per Epic or better tack piece',fx:{perTack:{xp:.075}}},
-  quickStudy:{label:'Quick Study',desc:'+10% XP',fx:{xp:.10}},
-  flyingLeap:{label:'Flying Leap',desc:'+12% jump',fx:{jump:1.12}},
-  aerialAcrobat:{label:'Aerial Acrobat',desc:'+10% speed in the air',fx:{flySpeed:1.10}},
-  soaringSpeed:{label:'Soaring Speed',desc:'+20% speed in the air',fx:{flySpeed:1.20}},
+  stylishRecovery:{label:'Dressed for Distance',desc:'+10% stamina recovery per Epic or better tack piece',fx:{perTack:{regen:.10}}},
+  topOfClass:{label:'Polished Pupil',desc:'+7.5% XP per Epic or better tack piece',fx:{perTack:{xp:.075}}},
+  quickStudy:{label:'Sharp Ears',desc:'+10% XP',fx:{xp:.10}},
+  flyingLeap:{label:'Cloud Hop',desc:'+12% jump',fx:{jump:1.12}},
+  aerialAcrobat:{label:'Light Feather',desc:'+10% speed in the air',fx:{flySpeed:1.10}},
+  soaringSpeed:{label:'Tailwind',desc:'+20% speed in the air',fx:{flySpeed:1.20}},
   prizePurse:{label:'Prize Purse',desc:'+5% coins while riding this breed',fx:{coin:1.05}},
   trueBond:{label:'True Bond',desc:'+15% bond from care',fx:{bond:1.15}},
   ponyPower:{label:'Pony Power',desc:'+10% acceleration, −8% stamina cost',fx:{accel:1.10,drain:.92}},
   heavyHaul:{label:'Heavy Haul',desc:'race boosts last a quarter longer',fx:{boostMul:1.25}},
   worthyOnly:{label:'Only the Worthy',desc:'+15% XP once the bond is 80 or better',fx:{worthy:.15}},
-  battleBond:{label:'Battle-tested Bond',desc:'+25% bond from care',fx:{bond:1.25}},
+  battleBond:{label:'Thick and Thin',desc:'+25% bond from care',fx:{bond:1.25}},
  };
  /* per breed: rungs [1,3,5,7,10] for a real breed, [1,3,5] for a fantasy one */
  const BREED_PERKS={
@@ -213,19 +213,19 @@ export function install(G){
  const FA=(id,lbl,fx,theme,extra)=>Object.assign({id,lbl,fx,theme},extra||{});
  const FANTASY_ACC={
   aether:[FA('stardust-mane','Stardust Mane','mane','galaxy'),FA('comet-tail','Comet Tail','tail','galaxy')],
-  celestial:[FA('rainbow-hair','Rainbow Mane & Tail','hair','rainbow'),FA('rainbow-horn','Rainbow Horn','horn','rainbow')],
-  unicorn:[FA('rainbow-hair','Rainbow Mane & Tail','hair','rainbow'),FA('rainbow-horn','Rainbow Horn','horn','rainbow')],
+  celestial:[FA('rainbow-hair','Prism Mane & Tail','hair','rainbow'),FA('rainbow-horn','Prism Horn','horn','rainbow')],
+  unicorn:[FA('rainbow-hair','Prism Mane & Tail','hair','rainbow'),FA('rainbow-horn','Prism Horn','horn','rainbow')],
   amethyst:[FA('stardust-mane','Stardust Mane','mane','galaxy'),FA('nebula-mask','Nebula Mask','mask','galaxy',{col:'#2a1a5a',col2:'#d8c0ff',glow:'#9a6cff'})],
-  sunspear:[FA('lava-mane','Lava Mane','mane','fire'),FA('cinder-mask','Cinder Mask','mask','fire',{col:'#3a1410',col2:'#ffd257',glow:'#ff5a1a'})],
-  ember:[FA('lava-mane','Lava Mane','mane','fire'),FA('ember-tail','Ember Tail','tail','fire')],
-  emberdrake:[FA('lava-mane','Lava Mane','mane','fire'),FA('cinder-mask','Cinder Mask','mask','fire',{col:'#3a1410',col2:'#ffd257',glow:'#ff5a1a'})],
-  phoenix:[FA('lava-mane','Lava Mane','mane','fire'),FA('ember-tail','Ember Tail','tail','fire')],
-  glacier:[FA('icicle-mane','Icicle Mane','mane','ice'),FA('frost-mask','Frost Mask','mask','ice',{col:'#cfe9f6',col2:'#ffffff',glow:'#8fd0ff'})],
-  frost:[FA('icicle-mane','Icicle Mane','mane','ice'),FA('icicle-tail','Icicle Tail','tail','ice')],
-  frostdrake:[FA('icicle-mane','Icicle Mane','mane','ice'),FA('frost-mask','Frost Mask','mask','ice',{col:'#cfe9f6',col2:'#ffffff',glow:'#8fd0ff'})],
-  tempest:[FA('phantom-mask',"Phantom's Mask",'mask','shadow',{col:'#170f2a',col2:'#b48cff',glow:'#7a4aff'}),FA('shadow-mane','Shadow Mane','mane','shadow')],
-  shadowmare:[FA('phantom-mask',"Phantom's Mask",'mask','shadow',{col:'#170f2a',col2:'#b48cff',glow:'#7a4aff'}),FA('shadow-mane','Shadow Mane','mane','shadow')],
-  stormdrake:[FA('phantom-mask',"Phantom's Mask",'mask','shadow',{col:'#170f2a',col2:'#b48cff',glow:'#7a4aff'}),FA('shadow-mane','Shadow Mane','mane','shadow')],
+  sunspear:[FA('lava-mane','Glowcoal Mane','mane','fire'),FA('cinder-mask','Cinder Mask','mask','fire',{col:'#3a1410',col2:'#ffd257',glow:'#ff5a1a'})],
+  ember:[FA('lava-mane','Glowcoal Mane','mane','fire'),FA('ember-tail','Ember Tail','tail','fire')],
+  emberdrake:[FA('lava-mane','Glowcoal Mane','mane','fire'),FA('cinder-mask','Cinder Mask','mask','fire',{col:'#3a1410',col2:'#ffd257',glow:'#ff5a1a'})],
+  phoenix:[FA('lava-mane','Glowcoal Mane','mane','fire'),FA('ember-tail','Ember Tail','tail','fire')],
+  glacier:[FA('icicle-mane','Frostfall Mane','mane','ice'),FA('frost-mask','Frost Mask','mask','ice',{col:'#cfe9f6',col2:'#ffffff',glow:'#8fd0ff'})],
+  frost:[FA('icicle-mane','Frostfall Mane','mane','ice'),FA('icicle-tail','Frostfall Tail','tail','ice')],
+  frostdrake:[FA('icicle-mane','Frostfall Mane','mane','ice'),FA('frost-mask','Frost Mask','mask','ice',{col:'#cfe9f6',col2:'#ffffff',glow:'#8fd0ff'})],
+  tempest:[FA('phantom-mask','Night Mask','mask','shadow',{col:'#170f2a',col2:'#b48cff',glow:'#7a4aff'}),FA('shadow-mane','Shadow Mane','mane','shadow')],
+  shadowmare:[FA('phantom-mask','Night Mask','mask','shadow',{col:'#170f2a',col2:'#b48cff',glow:'#7a4aff'}),FA('shadow-mane','Shadow Mane','mane','shadow')],
+  stormdrake:[FA('phantom-mask','Night Mask','mask','shadow',{col:'#170f2a',col2:'#b48cff',glow:'#7a4aff'}),FA('shadow-mane','Shadow Mane','mane','shadow')],
   meadowlight:[FA('aurora-mane','Aurora Mane','mane','aurora'),FA('aurora-tail','Aurora Tail','tail','aurora')],
   aurora:[FA('aurora-mane','Aurora Mane','mane','aurora'),FA('aurora-tail','Aurora Tail','tail','aurora')],
   verdant:[FA('aurora-mane','Aurora Mane','mane','aurora'),FA('verdant-mask','Verdant Mask','mask','aurora',{col:'#143038',col2:'#b8ffe8',glow:'#5affc8'})],
@@ -286,7 +286,7 @@ export function install(G){
   if(wild)enforceWild();
  });
 
- /* ===== 5. Wild Mode and bareback ==================================================== */
+ /* ===== 5. Free Run and bareback ==================================================== */
  let wild=false, reins=null, changingMode=false, modeHorseId=null, restRig=null, restModeBlocked=false;
  function findReins(){ if(reins)return reins; reins=[]; for(const o of G.scene.children){ if(o.isMesh&&o.geometry&&o.geometry.boundingSphere&&o.geometry.boundingSphere.radius===1e4)reins.push(o); } return reins; }
  const currentMode=()=>wild?'wild':ridden()?.bareback?'bareback':'saddled';
@@ -312,16 +312,16 @@ export function install(G){
   if(id!=='wild'&&wild&&restModeReason())return restModeReason();
   if(id==='bareback'&&masteryOf(s,h.breed)<NEED.bare(h.breed))return 'Bareback riding needs '+modeRequirement(id,h)+'.';
   if(id==='wild'&&!wild){
-   if(player.onFoot||G.onFoot?.on)return 'Mount your horse before entering Wild Mode.';
-   if(G.renderer?.xr?.isPresenting)return 'Wild Mode is available outside VR.';
-   if(G.course.get())return 'Finish or leave the course before entering Wild Mode.';
-   if(!canWild(s,h))return 'Wild Mode needs '+modeRequirement(id,h)+'.';
+   if(player.onFoot||G.onFoot?.on)return 'Mount your horse before starting a Free Run.';
+   if(G.renderer?.xr?.isPresenting)return 'Free Run is available outside VR.';
+   if(G.course.get())return 'Finish or leave the course before starting a Free Run.';
+   if(!canWild(s,h))return 'Free Run needs '+modeRequirement(id,h)+'.';
   }
   return '';
  }
  function ridingModeStatus(){
   const s=fresh(),h=s?.horses?.[rideIdx()],mode=currentMode();
-  return {mode,mastery:h?masteryOf(s,h.breed):0,max:h?maxOf(h.breed):10,options:[['saddled','Saddled'],['bareback','Bareback'],['wild','Wild Mode']].map(([id,label])=>{
+  return {mode,mastery:h?masteryOf(s,h.breed):0,max:h?maxOf(h.breed):10,options:[['saddled','Saddled'],['bareback','Bareback'],['wild','Free Run']].map(([id,label])=>{
    const reason=modeReason(id,s,h);return {id,label,available:!reason,reason,requirement:modeRequirement(id,h),selected:id===mode};
   })};
  }
@@ -343,7 +343,7 @@ export function install(G){
   }catch(e){toast('Your riding mode could not be saved. Please try again.');return false;}
   finally{changingMode=false;}
   applyWild();modeChanged();
-  if(nextWild&&!wasWild){G.quest.dailyEvt('wild',1);toast('Wild Mode — you are the horse. '+keyLabel(G.key('wild'))+' returns to riding.');}
+  if(nextWild&&!wasWild){G.quest.dailyEvt('wild',1);toast('Free Run — you are the horse. '+keyLabel(G.key('wild'))+' returns to riding.');}
   else toast(nextBare?'Riding bareback — saddle off, bridle and reins on.':'Saddled up.');
   return true;
  }
@@ -438,7 +438,7 @@ export function install(G){
   if(M>=NEED.studs(h.breed))x+='<div class="crow" style="gap:4px;flex-wrap:wrap"><span class="lbl" style="font-size:11px">Studs</span>'+T.STUD_COLS.map(c=>'<button data-care="stud:'+c[0]+'" title="'+c[1]+'"'+(h.studCol===c[0]?' class="claimBtn"':'')+'>'+dot(c[0])+' '+c[1]+'</button>').join('')+'</div>';
   if(M>=NEED.trail(h.breed))x+='<div class="crow" style="gap:4px"><span class="lbl" style="font-size:11px">Trail</span><button data-care="trail:'+(h.trail?'off':'on')+'">'+(h.trail?'✨ Sparkle trail on':'Sparkle trail off')+'</button></div>';
   if(M>=NEED.bare(h.breed))x+='<div class="crow" style="gap:4px"><span class="lbl" style="font-size:11px">Saddle</span><button data-care="bare:'+(h.bareback?'off':'on')+'">'+(h.bareback?'🐎 Bareback':'Saddled')+'</button></div>';
-  if(canWild(s,h))x+='<div class="crow" style="gap:4px"><span class="lbl" style="font-size:11px">Wild Mode</span><button data-care="wild:toggle"'+(wild?' class="claimBtn"':'')+'>'+(wild?'🐎 You are the horse · saddle up':'🐎 Ride as '+esc(h.name)+' ('+keyLabel(G.key('wild'))+')')+'</button></div>';
+  if(canWild(s,h))x+='<div class="crow" style="gap:4px"><span class="lbl" style="font-size:11px">Free Run</span><button data-care="wild:toggle"'+(wild?' class="claimBtn"':'')+'>'+(wild?'🐎 You are the horse · saddle up':'🐎 Ride as '+esc(h.name)+' ('+keyLabel(G.key('wild'))+')')+'</button></div>';
   return x;
  });
  let styleTab='hair';
@@ -473,12 +473,12 @@ export function install(G){
    }
    x+='<div style="font-size:11px;color:#8c7a63">Western pieces need a western saddle (🛍️ Tack). Dragon pieces fit dragons. Everything here is cosmetic.</div>';
   }else{
-   if(!fan)x+='<div style="font-size:12px;color:#8c7a63">Exclusive effect accessories belong to fantasy horses — a Glacier Percheron\'s icicle mane, a Shadow Mare\'s phantom mask, a unicorn\'s rainbow horn. They come with that horse\'s own five-rung mastery.</div>';
+   if(!fan)x+='<div style="font-size:12px;color:#8c7a63">Exclusive effect accessories belong to fantasy horses — a Glacier Percheron\'s frostfall mane, a Shadow Mare\'s night mask, a unicorn\'s prism horn. They come with that horse\'s own five-rung mastery.</div>';
    else{
-    x+='<div style="font-size:12px;color:#8c7a63">'+esc(breedLabel(h.breed))+' climbs five rungs, counting only duplicates of this exact horse. Rung 2 and 4 pay an exclusive accessory; rung 5 opens Wild Mode.</div>';
+    x+='<div style="font-size:12px;color:#8c7a63">'+esc(breedLabel(h.breed))+' climbs five rungs, counting only duplicates of this exact horse. Rung 2 and 4 pay an exclusive accessory; rung 5 opens Free Run.</div>';
     for(const d of fantasyAcc(h.breed)){ const on=fx[d.fx]===d.id, lock=M<d.m;
      x+='<div class="evrow"><b>'+esc(d.lbl)+'</b><span>'+(d.fx==='hair'?'mane & tail':d.fx)+' · '+(lock?'unlocks at mastery '+d.m:'mastery '+d.m)+'</span>'+btn('style:fx:'+d.fx+':'+(on?'off':d.id),lock?'🔒':on?'✨ On':'Wear',{on,dis:lock})+'</div>'; }
-    x+='<div class="evrow"><b>🐎 Wild Mode</b><span>ride as the horse, no rider · mastery 5</span>'+btn('style:wild',M>=5?(wild?'Saddle up':'Go wild'):'🔒',{dis:M<5,on:wild})+'</div>';
+    x+='<div class="evrow"><b>🐎 Free Run</b><span>ride as the horse, no rider · mastery 5</span>'+btn('style:wild',M>=5?(wild?'Saddle up':'Go wild'):'🔒',{dis:M<5,on:wild})+'</div>';
    }
   }
   return x;
@@ -517,7 +517,7 @@ export function install(G){
  G.quest.addAch({id:'hair1',icon:'💇',label:'New do',desc:'Give a horse a mane or tail style',v:s=>s.horses.some(h=>h.hair&&(h.hair.mane!=='natural'||h.hair.tail!=='natural'))?1:0,goal:1,r:{c:100}});
  G.quest.addAch({id:'fx1',icon:'✨',label:'Enchanted',desc:'Wear a fantasy accessory',v:s=>s.horses.some(h=>h.fx&&Object.values(h.fx).some(Boolean))?1:0,goal:1,r:{g:2}});
  G.quest.addAch({id:'bare1',icon:'🐎',label:'Bareback',desc:'Ride a horse bareback',v:s=>s.horses.some(h=>h.bareback)?1:0,goal:1,r:{c:200}});
- G.quest.addAch({id:'wild1',icon:'🐎',label:'Born free',desc:'Ride as your horse in Wild Mode',v:s=>(s.life&&s.life.wild)||0,goal:1,r:{g:5}});
+ G.quest.addAch({id:'wild1',icon:'🐎',label:'Born free',desc:'Ride as your horse in Free Run',v:s=>(s.life&&s.life.wild)||0,goal:1,r:{g:5}});
  G.quest.addAch({id:'mastery10',icon:'👑',label:'Breed master',desc:'Master a breed to the top of its ladder',v:s=>Object.keys(s.mastery||{}).filter(b=>(s.mastery[b]||0)>=maxOf(b)).length,goal:1,r:{g:10,k:1}});
  G.quest.addAch({id:'mastery5',icon:'🎖️',label:'Stable of stables',desc:'Reach mastery 5 with three breeds',v:s=>Object.keys(s.mastery||{}).filter(b=>(s.mastery[b]||0)>=5).length,goal:3,r:{c:600,g:3}});
  G.on('state',o=>{ const sv=fresh()||{}; const h=ridden()||{}; const rig=RIG(); const L=rig&&LOOKS.get(rig);

@@ -454,7 +454,7 @@ export function install(G){
   toast(set.label+' '+cnt+'/'+n+(done?' — set complete! +'+M.rewardLabel(set.reward):''));if(done)G.sGem();
  }
  Q.types.coll=(m,val,prog)=>val===m.set?Math.min(m.goal,prog+1):prog;   // a story mission can ask for a set piece: {type:'coll',set:'badges',goal:3}
- /* The rare toy unicorn, behind the falls where the mist is thickest. Not on the map. */
+ /* The little cloth unicorn, behind the falls where the mist is thickest. Not on the map. */
  const TOY_UNICORN={x:-173,z:-230,r:1.6};P.TOY_UNICORN=TOY_UNICORN;
  {
   const g=new THREE.Group(),c='#f2d9ec',m='#c9a0e8';
@@ -464,7 +464,7 @@ export function install(G){
   blob(0.05,0.12,0.2,m,0,0.74,0.1,g);blob(0.05,0.05,0.22,m,0,0.42,-0.36,g);
   g.position.set(TOY_UNICORN.x,groundH(TOY_UNICORN.x,TOY_UNICORN.z),TOY_UNICORN.z);g.scale.setScalar(0.9);scene.add(g);
   W.addThing({kind:'toy',id:'unicorn',g,x:TOY_UNICORN.x,z:TOY_UNICORN.z,reach:0,label:()=>'',tick(dt,t,d){if(!g.visible)return;g.rotation.y+=dt*0.8;if(d<TOY_UNICORN.r&&player.y<1.2){g.visible=false;S.sync(s=>{s.toyUnicorn=Date.now();M.payReward(s,{g:10,k:2});});M.refreshWallet();G.sGem();G.xp.addXp3D(50);G.xp.passAdd(40);
-   loreCard('🦄 A rare toy unicorn','Tucked in a dry crevice behind the falls: a little cloth unicorn, mane stitched from purple wool, one bead eye. On its belly, in faded ink: <b>for the one who looked</b>.','<div style="font-size:12px;color:#8c7a63">+10💎 +2🗝️ +50 XP</div>');toast('🦄 You found Grandma\'s toy unicorn! +10💎 +2🗝️');}}});
+   loreCard('🦄 A little cloth unicorn','Tucked in a dry crevice behind the falls: a little cloth unicorn, mane stitched from purple wool, one bead eye. On its belly, in faded ink: <b>for the one who looked</b>.','<div style="font-size:12px;color:#8c7a63">+10💎 +2🗝️ +50 XP</div>');toast('🦄 You found Grandma\'s toy unicorn! +10💎 +2🗝️');}}});
   P.toyMesh=g;
  }
  /* Restore what an older session already found. */
@@ -483,12 +483,12 @@ export function install(G){
   html+=row('🍾','Messages in a bottle',bottles/BOTTLES.length*100,bottles+'/'+BOTTLES.length+((s.setsDone&&s.setsDone.bottles)?' ✅':' → 5💎 1🗝️'),perRegion(BOTTLES.map(b=>[b.x,b.z]),i=>(s.bottles||[]).includes(BOTTLES[i].id))+(fishB?' · '+fishB+' fished up':''));
   for(const k of Object.keys(T.COLL_SETS)){const set=T.COLL_SETS[k],n=set.n||5,have=(s.sets&&s.sets[k]||[]),done=s.setsDone&&s.setsDone[k];
    html+=row(set.label.split(' ')[0],set.label.slice(set.label.indexOf(' ')+1),have.length/n*100,have.length+'/'+n+(done?' ✅':' → '+M.rewardLabel(set.reward)),perRegion(set.pts,i=>have.includes(i)));}
-  html+=row('🦄','A rare toy unicorn',s.toyUnicorn?100:0,s.toyUnicorn?'found ✅':'?/1',s.toyUnicorn?'Grandma\'s, from behind the falls':'One of a kind, hidden somewhere the mist is thickest. Read the bottles.');
+  html+=row('🦄','A little cloth unicorn',s.toyUnicorn?100:0,s.toyUnicorn?'found ✅':'?/1',s.toyUnicorn?'Grandma\'s, from behind the falls':'One of a kind, hidden somewhere the mist is thickest. Read the bottles.');
   const opened=T.CHESTS.filter(c=>s.chests&&s.chests[c.id]).length;
   html+=row('🎁','Treasure chests',opened/T.CHESTS.length*100,opened+'/'+T.CHESTS.length+' found · refill in 3 days','');
   const fish=s.fish||{n:0,bottles:0};
   html+='<div class="qrow"><span class="qico">🎣</span><span class="qmain"><b>Loon Lake</b><span style="font-size:11px;color:#8c7a63;font-weight:600">'+fish.n+' fish caught</span></span></div>';
-  html+='<div class="qrow"><span class="qico">🔐</span><span class="qmain"><b>Grandma\'s tack room</b><span style="font-size:11px;color:#8c7a63;font-weight:600">'+((s.doors&&s.doors.tackroom)===G.time.weekKey()?'opened this week':'a Silver Key opens it: rare tack at least, once a week')+'</span></span></div>';
+  html+='<div class="qrow"><span class="qico">🔐</span><span class="qmain"><b>Grandma\'s tack room</b><span style="font-size:11px;color:#8c7a63;font-weight:600">'+((s.doors&&s.doors.tackroom)===G.time.weekKey()?'opened this week':'a Brass Key opens it: rare tack at least, once a week')+'</span></span></div>';
   const sanct=Object.keys(s.sanctuary||{}).reduce((a,k)=>a+(s.sanctuary[k]||[]).length,0);
   html+='<div class="qrow"><span class="qico">🏕️</span><span class="qmain"><b>Sanctuaries</b><span style="font-size:11px;color:#8c7a63;font-weight:600">'+sanct+' horse'+(sanct===1?'':'s')+' released · '+((s.stats&&s.stats.tamedWild)||0)+' wild horses tamed</span></span></div>';
   const locked=T.REGIONS.filter(r=>r.unlock&&!regionUnlocked(r,s));

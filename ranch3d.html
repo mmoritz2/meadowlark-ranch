@@ -526,7 +526,7 @@ body.touch #stickZone{display:block}
   <span class="w" title="Coins"><i>🪙</i><b id="coinEl">0</b></span>
   <span class="w" title="Gems"><i>💎</i><b id="gemEl">0</b></span>
   <span class="w" id="vipEl" title="VIP" style="display:none">👑<b id="vipDaysEl"></b></span>
-  <span class="w" title="Silver Keys open tack chests"><i>🗝️</i><b id="keyEl">0</b></span>
+  <span class="w" title="Brass Keys open tack chests"><i>🗝️</i><b id="keyEl">0</b></span>
   <span class="w" id="dustEl" style="display:none"></span><span class="w" id="btokEl" style="display:none"></span><span class="w" id="tokEl" style="display:none"></span>
  </div>
  <div id="sysBtns">
@@ -1229,7 +1229,7 @@ const WAGE_TIERS=[
  {sp:550, c:2200, g:7, k:2, label:'A champion week'},
 ];
 function weekTier(sp){let t=WAGE_TIERS[0]; for(const x of WAGE_TIERS)if((sp||0)>=x.sp)t=x; return t;}
-/* What the week is worth: the tier for the star points earned, plus a bonus for where the
+/* What the week is worth: the tier for the merit stars earned, plus a bonus for where the
    photo competition put you, plus a little for turning up on more days. */
 function weekPayout(w){
  const t=weekTier(w.sp), place=w.place||0;
@@ -1326,7 +1326,7 @@ function bondGain(h,x,kind){const p=h&&PERS[h.pers]; let m=1; if(p&&p[kind])m*=p
 const MASTERY_UNLOCKS={2:'Tail colours',4:'Browband stud colours',6:'Sparkle trail at the gallop',8:'Stable badge 🎖️',9:'Bareback riding',10:'+10% XP for this breed'};
 const TAIL_COLS=[['#f4e6c5','Flaxen'],['#151515','Black'],['#d8dde3','Silver'],['#8a4a25','Chestnut'],['#e8b4c8','Rose'],['#3b6fd6','Lake blue']];
 const STUD_COLS=[['#d8b24a','Gold'],['#d9dde3','Silver'],['#e8a0b8','Rose'],['#7fd0e8','Ice']];
-/* A named coat variant counts toward its base breed's ladder (an Aether Friesian is still a
+/* A named coat variant counts toward its base breed's ladder (a Starlace Friesian is still a
    Friesian) while keeping its own; the mastery-style package caps fantasy horses at five
    rungs through G.masteryMax. */
 const BREED_FAMILY={aether:'black',sunspear:'sunset',meadowlight:'bay',tempest:'clyde',eclipse:'thoro',glacier:'percheron'};
@@ -1378,7 +1378,7 @@ function grantStatXp(s,h,k,xp,why){
 /* Tack as gear. A horse wears four pieces: saddle, saddle pad, bridle, horseshoes. Each piece
    has a rarity, and a rarity means up to three stat bonuses; the bonuses sit on top of the
    trained stats and improve riding and event entry. Pieces level up to eight with coins and toolkits, or
-   by merging a spare of the same slot into them. Silver Keys open a tack chest (rarity rolled
+   by merging a spare of the same slot into them. Brass Keys open a tack chest (rarity rolled
    on the weights below); keys come from daily quests, the Trail Pass, achievements and one free
    key a week, never from money. A plain piece of any slot can also just be ordered for coins. */
 const GEAR_SLOTS=['saddle','pad','bridle','shoes'];
@@ -2420,7 +2420,7 @@ function buildVRShop(rows,sv){
  }
  if(vrShopTab==='doors'){
   const K=(G.market&&G.market.KEY_DOORS)||[];
-  rows.push(y=>vrListRow(c0,y,'🗝️','Silver Keys: '+(sv.keys||0),'one key opens one door, once a week'));
+  rows.push(y=>vrListRow(c0,y,'🗝️','Brass Keys: '+(sv.keys||0),'one key opens one door, once a week'));
   for(const d of K){
    const odds=d.loot.map(l=>((G.market.LOOT[l[0]]||{}).lbl||l[0])+' '+l[1]+'%').join('  ·  ');
    rows.push(y=>vrListRow(c0,y,'🔐',d.label,odds));
@@ -6948,7 +6948,7 @@ const _rdA=new THREE.Vector3(),_rdB=new THREE.Vector3(),_rdC=new THREE.Vector3()
       _rdT=new THREE.Vector3(),_rdQ=new THREE.Quaternion();
 /* feet into the irons, heels down */
 function riderLegs(R,F,U,Rt,reachPass=0){
- const st=TACK.saddle&&TACK.saddle.visible&&TACK.saddle.userData&&TACK.saddle.userData.stir, B=R.sk.by;   // no saddle (bareback, Wild Mode): the legs hang, no irons to find
+ const st=TACK.saddle&&TACK.saddle.visible&&TACK.saddle.userData&&TACK.saddle.userData.stir, B=R.sk.by;   // no saddle (bareback, Free Run): the legs hang, no irons to find
  if(!st){
   R._seat(R.pose.lean,R.pose.side,R.pose.head,R.pose.rise,R.pose.spread);R.fitG.updateMatrixWorld(true);
   // Native bareback legs hang a little lower and behind the normal iron fit.
@@ -9593,7 +9593,7 @@ function startCourse(ev,di){
    jumps3.push({x:p[0],z:p[1],rotY,g:made.g,ring:made.ring,prevSide:0});
   });
   par=len/7.2;
-  /* Pickups along each leg: a boost, time back, or a second wind, in turn. */
+  /* Pickups along each leg: a boost, time back, or fresh air, in turn. */
   var raceItems=[]; const kinds=Object.keys(RACE_ITEMS);
   pts.forEach((p,i)=>{ const nx=pts[(i+1)%pts.length];
    [0.42,0.72].forEach((f,k)=>{ const x=p[0]+(nx[0]-p[0])*f, z=p[1]+(nx[1]-p[1])*f, type=kinds[(i*2+k)%kinds.length];
@@ -9653,7 +9653,7 @@ function cancelCourse(){
 /* Ribbons and the week. Every finish earns one to four ribbons: one for finishing, one for
    two stars, one for three, one for a clean round. Four events are featured each week, two
    over fences and two races, chosen from the calendar by the week number, and pay half as
-   much again; ribbons earned on them count toward four weekly prize tiers. Star Points are
+   much again; ribbons earned on them count toward four weekly prize tiers. Merit Stars are
    the week's score for you and your club: a point a ribbon, two a level per level-up, the
    new value of a stat when it rises, half the builder points of anything placed. They sit
    on the club board beside the other milestones and reset on Monday like everything else. */
@@ -9718,7 +9718,7 @@ function judgeJump(j,y){
  const insp=y>0.85&&y<1.7, offline=!j.approached;
  return {insp,offline,dt:(insp?-0.8:0)+(offline?1.0:0)};
 }
-const RACE_ITEMS={boost:{col:0xff9a3a,label:'🥕 Boost!',fx:()=>{player.boostT=3;player.stam=Math.min(1,player.stam+0.3);}},time:{col:0x6fd0ff,label:'⏱️ −1.5 s',fx:()=>{if(course)course.t=Math.max(0,course.t-1.5);}},clover:{col:0x7fe08a,label:'🍀 Second wind',fx:()=>{player.stam=1;player.blown=false;}}};
+const RACE_ITEMS={boost:{col:0xff9a3a,label:'🥕 Boost!',fx:()=>{player.boostT=3;player.stam=Math.min(1,player.stam+0.3);}},time:{col:0x6fd0ff,label:'⏱️ −1.5 s',fx:()=>{if(course)course.t=Math.max(0,course.t-1.5);}},clover:{col:0x7fe08a,label:'🍀 Fresh air',fx:()=>{player.stam=1;player.blown=false;}}};
 /* Dressage. The arena wears its letters, and a test is a list of figures: enter at A at a
    walk, halt at X, trot to C, canter a circle at B. Each figure is scored by how much of it
    was ridden in the gait it asked for, out of ten; a circle has to be swept most of the way
@@ -9841,8 +9841,7 @@ function finishCourse(){
  cancelCourse();
 }
 /* ===== The Runaway Roundup ==================================================
-   Star Equestrian runs a bronco bounty: loose horses out on the range, and you bring them
-   in. This is that, in our pasture, and it is the first thing in the game where riding
+   Loose horses out on the range, and you bring them in. It is the first thing in the game where riding
    POSITION is the skill rather than riding fast — a loose horse runs from whatever is
    nearest, so you have to get on the far side of one and push it toward the gate. Charging
    straight at it just sends it further out.
@@ -10383,7 +10382,7 @@ function openEvents(){
  const wkRib=Object.values(wk.rib).reduce((a,b)=>a+b,0);
  let html='<b style="font-size:16px">🏆 Basin Championship — ride the course before the clock!</b>';
  html+=sect('eventCard',sw,myHorses[rideIdx]);
- html+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">📅 This week · '+wkRib+'/16 ribbons · ⭐ '+((sw.sp&&sw.sp.pts)||0)+' Star Points</b>'
+ html+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">📅 This week · '+wkRib+'/16 ribbons · ⭐ '+((sw.sp&&sw.sp.pts)||0)+' Merit Stars</b>'
   +'<span style="width:100%;font-size:11px;color:#8c7a63">Four featured events, half as much again in coins. Ribbons on them fill the tiers; everything resets Monday.</span>'
   +'<span style="width:100%;display:flex;gap:5px;flex-wrap:wrap">'+WEEK_TIERS.map((t,i)=>{const cl=wk.claimed[i]; const rw=(t[1].k?t[1].k+'🗝️ ':'')+(t[1].c?t[1].c+'🪙 ':'')+(t[1].g?t[1].g+'💎 ':'')+(t[1].gear?t[1].gear+' tack':'');
     return cl?'<span style="font-size:11px;color:#8c7a63">✅ '+t[0]+'</span>':wkRib>=t[0]?'<button data-wk="'+i+'" style="font-size:11px;padding:3px 8px">Claim '+rw+' ('+t[0]+'🎀)</button>':'<span style="font-size:11px;color:#b8a98a">🔒 '+t[0]+'🎀 → '+rw+'</span>';}).join('')+'</span></div>';
@@ -10612,7 +10611,7 @@ function placeAt(x,z){
   if(gems){ if((sv.gems||0)<gems){toast('Not enough gems — '+gems+'💎');return;} sv.gems-=gems; }
   else if(sv.coins<c.price){toast('Not enough coins — '+c.price+'🪙');return;} else sv.coins-=c.price;
   d={id:Math.random().toString(36).slice(2,8),t,x:+x.toFixed(2),z:+z.toFixed(2),ry:+build.rot.toFixed(3)}; if(gems&&c.price)d.pay='gems'; sv.decor.push(d);
-  sp=Math.ceil(decorPts(c)/2)+(gems?Math.max(1,Math.floor(gems/10)):0);   // half the builder points, and a Star Point per 10 gems of premium decor
+  sp=Math.ceil(decorPts(c)/2)+(gems?Math.max(1,Math.floor(gems/10)):0);   // half the builder points, and a Merit Star per 10 gems of premium decor
   addSP(sv,sp,'build'); sv.stats=sv.stats||{}; sv.stats.decorGems=(sv.stats.decorGems||0)+gems; sv.stats.decorSpend=(sv.stats.decorSpend||0)+(gems?0:c.price||0); ok=true; });
  if(!ok)return false;
  spawnDecor(d); refreshWallet(); sCoin();
@@ -10817,7 +10816,7 @@ function tickRunaways(dt,t){
 }
 function runawayLabel(){ const r=runaways.find(r=>!r.caught&&Math.hypot(player.pos.x-r.x,player.pos.z-r.z)<4.5); return r?'🐎 Calming the runaway… '+Math.round(r.calm*100)+'% (stand still)':null; }
 setTimeout(spawnRunaways,25000);
-/* Feed comes in tiers, the way Star Equestrian's does: the everyday stuff, what you forage
+/* Feed comes in tiers, from plain to fine: the everyday stuff, what you forage
    out in the regions, and the good feed. The tier is what the sxp numbers were already
    saying quietly — it is written down and shown on the shelf now, so it is possible to tell
    at a glance which bag is worth buying. */
@@ -10986,8 +10985,7 @@ const BREEDS3=[
  ['pinto','Paint Horse','Rare',265,0,'#7d4f24','#3a2a1a',{mark:'pinto',markCol:'#f4efe4'}],
  ['appaloosa','Appaloosa','Rare',310,0,'#8a6a4a','#4a3a2a',{mark:'appaloosa',markCol:'#f2ece0'}],
  ['sunset','Sunset Arabian','Epic',480,0,'#c96a4f','#ffd166',{mark:'dapple',size:0.98}],
- /* The rest of the stable. Star Equestrian's roster is about fourteen real breeds with
-    fantasy re-skins over them; this is twenty-three, each with its own build and its own
+ /* The rest of the stable: twenty-three real breeds, each with its own build and its own
     markings rather than its own pair of colours. */
  ['iceland','Icelandic Horse','Common',70,0,'#6a4a32','#d8c49a',{mark:'roan',markCol:'#e6d8c0',size:0.84}],
  ['welsh','Welsh Mountain Pony','Common',75,0,'#8d6742','#efe3c8',{mark:'dapple',size:0.86}],
@@ -11002,11 +11000,9 @@ const BREEDS3=[
  ['sport','Friesian Sporthorse','Epic',520,0,'#2a2a30','#14141a',{mark:'sooty',size:1.06}],
  ['akhal','Akhal-Teke','Epic',560,0,'#c9a24a','#e8d79a',{mark:'metal',markCol:'#fff2c0',size:1.02}],
  ['percheron','Percheron','Draft',50,0,'#a8adb4','#6a6f78',{mark:'dapple',size:1.14}],
- /* Star Equestrian's signature line is a real breed wearing a mythic coat — their Aesir
-    Friesian, Sahar Arabian, Paradise Quarter Horse, Maelstrom Clydesdale. These are ours,
-    under our own names: the same idea, but each keeps its breed's true build, so a mythic
+ /* Real breeds in a mythic coat. Each keeps its breed's true build, so a mythic
     Percheron still stands a head above a mythic Arabian. */
- ['aether','Aether Friesian','Mythic',0,15,'#1a1a2e','#b79dff',{coat:'galaxy',glow:true,ability:'swift',size:1.06}],
+ ['aether','Starlace Friesian','Mythic',0,15,'#1a1a2e','#b79dff',{coat:'galaxy',glow:true,ability:'swift',size:1.06}],
  ['sunspear','Sunspear Arabian','Mythic',0,14,'#3a1410','#ffb04a',{coat:'fire',glow:true,ability:'swift',size:0.98}],
  ['meadowlight','Meadowlight Quarter Horse','Mythic',0,13,'#143038','#7df0c4',{coat:'aurora',glow:true,ability:'leap',size:1.00}],
  ['tempest','Tempest Clydesdale','Mythic',0,16,'#241830','#a07ce0',{coat:'shadow',glow:true,ability:'leap',size:1.12}],
@@ -11092,7 +11088,7 @@ function makeFoal(s,a,b,opts){
 }
 const SHOP_TABS=[['horses','🐴 Horses'],['market','🤝 Market'],['pets','🐾 Pets'],['food','🧺 Food'],['tack','🐎 Tack'],['style','🎨 Style'],['breed','💞 Breed'],['outfit','🧢 Outfit']];
 /* ===== The Market ==========================================================
-   Star Equestrian has a market; this game had no way to let a horse go at all. That was
+   This game once had no way to let a horse go at all. That was
    survivable while horses only arrived by being bought on purpose — but the Summoning
    Stall hands you whatever it likes, the stable holds twelve, and a duplicate Shetland you
    did not choose should not be a dead end.
@@ -11432,7 +11428,7 @@ function tackLockerHtml(s){
  const ti=tackIdx(s), h=s.horses[ti]; if(h)ensureStats(h);   // ranch package: the locker can dress any stalled horse
  const inv=s.tack||[]; const keys=s.keys||0; const tw=s.tw||{}; const items=s.items||{};
  const freeKey=(s.keyWeek!==isoWeekKey()), freeKit=(tw.kitWeek!==weekKey());   // the key week is Monday-anchored
- let html='<div class="evrow">🗝️ <b>Silver Keys: '+keys+'</b><span style="font-size:11px">A key opens a tack chest: one piece, rarity rolled (Common 52% · Uncommon 28% · Rare 13% · Epic 5.5% · Legendary 1.5%). Keys come from events, taming, breeding, the Trail Pass and trophies. Tack also comes from the market stall below, world chests, Grandma\'s tack room, Bo\'s missions and the top rung of the weekly ⭐ Star Points ladder.</span>'
+ let html='<div class="evrow">🗝️ <b>Brass Keys: '+keys+'</b><span style="font-size:11px">A key opens a tack chest: one piece, rarity rolled (Common 52% · Uncommon 28% · Rare 13% · Epic 5.5% · Legendary 1.5%). Keys come from events, taming, breeding, the Trail Pass and trophies. Tack also comes from the market stall below, world chests, Grandma\'s tack room, Bo\'s missions and the top rung of the weekly ⭐ Merit Stars ladder.</span>'
   +'<span style="flex:none;display:flex;gap:4px"><button data-tk="chest" '+(keys>0?'':'disabled')+'>Open chest 🗝️</button>'+(freeKey?'<button data-tk="freekey">🎁 Weekly key</button>':'')+'</span></div>';
  html+=sect('tackHeader',s,ti);   // the horse picker (ranch package)
  html+='<div class="evrow">🧰 <b>Bo\'s Saddlery</b><span style="font-size:11px">Toolkits I·II·III: '+(items.kit1||0)+' · '+(items.kit2||0)+' · '+(items.kit3||0)+' — an upgrade needs one (I up to Lv 3, II to Lv 6, III to Lv 8). 🔧 Parts: <b>'+(s.parts||0)+'</b> from stripped spares. Bigger kits drop from chests and quests.</span>'
@@ -11484,7 +11480,7 @@ function tackAct(cmd){
   }
   const maxLvl=()=>s.tack.reduce((m,t)=>Math.max(m,t.lvl||1),1);
   if(op==='chest'){ if((s.keys||0)<1){msg='No keys — finish an event or a daily.';return;} s.keys--; got=genGear(); s.tack.push(got); msg='🗝️ '+got.rarity+'! '+got.name; ok=true; }
-  else if(op==='freekey'){ if(s.keyWeek===isoWeekKey()){msg='Already claimed this week.';return;} s.keyWeek=isoWeekKey(); s.keys=(s.keys||0)+1; msg='🎁 A Silver Key — see you Monday!'; ok=true; }
+  else if(op==='freekey'){ if(s.keyWeek===isoWeekKey()){msg='Already claimed this week.';return;} s.keyWeek=isoWeekKey(); s.keys=(s.keys||0)+1; msg='🎁 A Brass Key — see you Monday!'; ok=true; }
   else if(op==='buykit'){ const K=TOOLKITS[arg||'kit1']; if(!K)return; if(s.coins<K.price){msg='Not enough coins!';return;} if((s.parts||0)<K.parts){msg='Bo needs '+K.parts+' parts for that kit — strip spare tack.';return;} s.coins-=K.price; s.parts-=K.parts; s.items[arg||'kit1']=(s.items[arg||'kit1']||0)+1; msg='🧰 Bo hands over a '+K.label+'.'; ok=true; }
   else if(op==='freekit'){ if(s.tw.kitWeek===weekKey()){msg='Bo already gave you this week\'s kit.';return;} s.tw.kitWeek=weekKey(); s.items.kit1=(s.items.kit1||0)+1; msg='🎁 A Tack Toolkit I on the house — see you next week!'; ok=true; }
   else if(op==='mkt'){ const stock=marketTackStock(), it=stock[+arg]; if(!it)return; s.tw.market=(s.tw.market&&s.tw.market.day===marketDay())?s.tw.market:{day:marketDay(),sold:[]}; if(s.tw.market.sold.includes(+arg)){msg='Sold already.';return;} if(s.coins<it.price){msg='Not enough coins!';return;} s.coins-=it.price; s.tw.market.sold.push(+arg); got=Object.assign({},it,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)}); delete got.price; s.tack.push(got); s.stats=s.stats||{}; s.stats.tackBought=(s.stats.tackBought||0)+1; msg='🤝 Bought the '+got.name+'.'; ok=true; }
@@ -12175,7 +12171,7 @@ const MILES={
  shoes:{label:'🍀 Horseshoes',tiers:[[6,{c:200}],[12,{g:6}]]},
  horses:{label:'🐴 Herd size',tiers:[[3,{c:150}],[6,{g:4}],[10,{g:8}]]},
  bond:{label:'❤️ Best bond',tiers:[[60,{c:100}],[100,{g:4}]]},
- sp:{label:'⭐ Star Points this week',tiers:[[100,{c:200,k:1}],[250,{g:4,k:1}],[500,{g:8,k:2,gear:'Rare'}]]},
+ sp:{label:'⭐ Merit Stars this week',tiers:[[100,{c:200,k:1}],[250,{g:4,k:1}],[500,{g:8,k:2,gear:'Rare'}]]},
 };
 function statVal(s,k){
  if(k==='sp')return (s.sp&&s.sp.week===weekKey())?(s.sp.pts||0):0;
@@ -12406,7 +12402,7 @@ function renderLB(){
    const pay=wageLeft(s,L,weekPayout);
    html+='<div class="passCard" style="background:linear-gradient(180deg,#f4fbea,#e6f3d6)"><div class="ph"><b>📅 '+(L===s.wkLast?'Last week is settled':'An earlier week is settled')+'</b><span style="font-size:11px;color:#4a3526">'+pay.label+'</span></div>'
     +'<div class="bList" style="margin:5px 0">'
-    +'<span class="bE">⭐ '+pay.sp+' star points</span><span class="bE">📸 '+pay.photos+' photos</span>'
+    +'<span class="bE">⭐ '+pay.sp+' merit stars</span><span class="bE">📸 '+pay.photos+' photos</span>'
     +'<span class="bE">🏆 '+pay.events+' events</span><span class="bE">📆 '+pay.days+' days</span>'
     +(pay.place?'<span class="bE me">📸 photo comp #'+pay.place+'</span>':'')+'</div>'
     +'<button data-week="claim" class="claimBtn">Collect '+pay.c+'🪙'+(pay.g?' + '+pay.g+'💎':'')+(pay.k?' + '+pay.k+'🗝️':'')+'</button></div>';
@@ -12414,12 +12410,12 @@ function renderLB(){
   const proj=weekPayout(Object.assign({},W,{place:0}));
   html+='<div class="passCard" style="margin-top:6px"><div class="ph"><b>📅 This week so far</b><span style="font-size:11px;color:#8c7a63">'+proj.label+'</span></div>'
    +'<div class="bList" style="margin:5px 0">'
-   +'<span class="bE">⭐ '+(W.sp||0)+' star points</span><span class="bE">📸 '+(W.photos||0)+' photos</span>'
+   +'<span class="bE">⭐ '+(W.sp||0)+' merit stars</span><span class="bE">📸 '+(W.photos||0)+' photos</span>'
    +'<span class="bE">🏆 '+(W.events||0)+' events</span><span class="bE">📆 '+(W.days||0)+' days ridden</span></div>'
    +'<div class="sub">On this pace Monday pays about '+proj.c+'🪙'+(proj.g?' and '+proj.g+'💎':'')+'.</div>'
    +'<div class="bGroup" style="margin-top:6px">The tiers</div>'
    +WAGE_TIERS.map(t=>'<div class="evrow"><b'+((W.sp||0)>=t.sp?' style="color:#3f5f2c"':'')+'>'+((W.sp||0)>=t.sp?'✅ ':'')+t.label+'</b><span>'+t.sp+'⭐ → '+t.c+'🪙'+(t.g?' '+t.g+'💎':'')+(t.k?' '+t.k+'🗝️':'')+'</span></div>').join('')
-   +'<div class="sub" style="margin:6px 0 0">Star points come from events, trails, building and looking after your horses. Riding on more days pays more.</div></div>';
+   +'<div class="sub" style="margin:6px 0 0">Merit stars come from events, trails, building and looking after your horses. Riding on more days pays more.</div></div>';
  }
  if(!xl&&lbTab==='boards'){
  html+='<div class="lbTabs">'+[['ranks','📊 Ranks'],['miles','🎯 Milestones'],['times','⏱️ Times']].map(([k,l])=>
@@ -13185,7 +13181,7 @@ const ACHS=[
  {id:'rib60',icon:'🎀',label:'Ribbon hall',desc:'Earn 60 ribbons',v:s=>s.ribbonTotal||0,goal:60,r:{g:3,k:2}},
  {id:'build6',icon:'🏡',label:'Dream ranch',desc:'Reach ranch level 6',v:s=>ranchLevel(s),goal:6,r:{g:4,k:2}},
  {id:'bond100',icon:'❤️',label:'Soulmates',desc:'Reach 100 bond with a horse',v:s=>Math.round(s.horses.reduce((m,h)=>Math.max(m,h.bond||0),0)),goal:100,r:{g:1}},
- {id:'lvl5',icon:'⭐',label:'Rising star',desc:'Train a horse to level 5',v:s=>s.horses.reduce((m,h)=>Math.max(m,h.level||1),1),goal:5,r:{c:200}},
+ {id:'lvl5',icon:'⭐',label:'Fifth step',desc:'Train a horse to level 5',v:s=>s.horses.reduce((m,h)=>Math.max(m,h.level||1),1),goal:5,r:{c:200}},
  {id:'dist25k',icon:'🧭',label:'Trail blazer',desc:'Ride 25 km in total',v:s=>(s.stats&&s.stats.dist)||0,goal:25000,r:{g:1}},
  {id:'friend1',social:true,icon:'🤝',label:'Club pal',desc:'Add a friend',v:s=>Object.keys(s.friends||{}).length,goal:1,r:{c:100}},
  {id:'shoe25',icon:'🍀',label:'Lucky streak',desc:'Find 25 golden horseshoes',v:s=>(s.stats&&s.stats.shoesFound)||0,goal:25,r:{g:2}},
@@ -13238,7 +13234,7 @@ function renderQuests(){
    return '<div class="qrow'+(done?' claimed':'')+'"><span class="qico">'+COLL_SETS[k].label.split(' ')[0]+'</span><span class="qmain"><b>'+COLL_SETS[k].label.slice(COLL_SETS[k].label.indexOf(' ')+1)+'</b><span class="qbar"><span class="qfill" style="width:'+have*20+'%"></span></span></span><span style="font-size:11px;color:#8c7a63">'+have+'/5'+(done?' ✅':' → '+rewardLabel(COLL_SETS[k].reward))+'</span></div>';}).join('');
   html+='<div class="qrow"><span class="qico">🎁</span><span class="qmain"><b>Treasure chests</b><span class="qbar"><span class="qfill" style="width:'+Math.round(100*opened/CHESTS.length)+'%"></span></span></span><span style="font-size:11px;color:#8c7a63">'+opened+'/'+CHESTS.length+' found · refill in 3 days</span></div>';
   html+='<div class="qrow"><span class="qico">🎣</span><span class="qmain"><b>Loon Lake</b><span style="font-size:11px;color:#8c7a63;font-weight:600">'+fish.n+' fish caught · '+fish.bottles+' bottle'+(fish.bottles===1?'':'s')+' found</span></span></div>';
-  html+='<div class="qrow"><span class="qico">🔐</span><span class="qmain"><b>Grandma\'s tack room</b><span style="font-size:11px;color:#8c7a63;font-weight:600">'+((s.doors&&s.doors.tackroom)===weekKey()?'opened this week':'a Silver Key opens it: rare tack at least, once a week')+'</span></span></div>';
+  html+='<div class="qrow"><span class="qico">🔐</span><span class="qmain"><b>Grandma\'s tack room</b><span style="font-size:11px;color:#8c7a63;font-weight:600">'+((s.doors&&s.doors.tackroom)===weekKey()?'opened this week':'a Brass Key opens it: rare tack at least, once a week')+'</span></span></div>';
  }else if(questTab==='daily'){
   html+='<span style="font-size:12px;color:#8c7a63">'+DAILY_N+' fresh quests every day — each pays gems and club points; they reset at midnight!</span>'
   +todayDaily().map(q=>{
@@ -13528,7 +13524,7 @@ function openDlg(){
  const head='<b>'+def.icon+' '+def.name+'</b>';
  const giver=m?(m.npc||'wren'):null, mine=m&&giver===def.id;
  /* The conversation is the mission. It is marked done here, before the dialogue is chosen, so the reward branch below
-    would win and the whole point of the visit — what the person came to say (Auntie June's Silver Key) — was never
+    would win and the whole point of the visit — what the person came to say (Auntie June's Brass Key) — was never
     shown. talkNow carries that through: the story text is printed with the reward, or with the pointer back to the giver. */
  const talkNow=!!(m&&m.type==='talk'&&m.talk===def.id&&storyProg<m.goal);
  if(talkNow){storyProg=m.goal;saveStory();}
@@ -13619,7 +13615,7 @@ const NPC_DEFS=[
 /* Treasure. Twelve chests hidden across the Basin, marked on the map as a treasure map
    should be, opened at the press of a key and refilled three days later. Four sets of five
    collectibles, one set to a region, each set worth gems and a key when complete. A locked
-   tack room by the barn that a Silver Key opens once a week for a piece that is rare at
+   tack room by the barn that a Brass Key opens once a week for a piece that is rare at
    least. And Loon Lake to fish, with a bite to catch and, now and then, a bottle. */
 const discoveryArt=createDiscoveryArt({THREE,materials:ranchBuilderArt.materials});
 const things=[];   // {kind,id,g,x,z,...}
@@ -13646,7 +13642,7 @@ function mkCollectible(set,i,pt){
  g.position.set(pt[0],groundH(pt[0],pt[1]),pt[1]); scene.add(g); return {kind:'coll',set,i,id:set+'_'+i,g,m,x:pt[0],z:pt[1]};
 }
 /* ===== The Summoning Stall =====================================================
-   Star Equestrian calls a horse out of a stall with a whole ceremony around it, and the
+   A horse is called out of a stall with a whole ceremony around it, and the
    ceremony IS the feature — paying gems and having a horse appear in your list is not the
    same experience at all. Three calls at three prices, and the reveal is a held breath:
    the light under the door climbs through the rarity colours one step at a time, pausing
@@ -13772,7 +13768,7 @@ let nearThing=null, fishing=null;
 function thingLabel(t){
  if(typeof t.label==='function'){try{return t.label(t)||'';}catch(e){return '';}}
  if(t.kind==='chest'){const sv=freshSave(); const at=sv&&sv.chests&&sv.chests[t.id]; const open=at&&Date.now()-at<CHEST_REOPEN; return open?'🎁 Chest (refills in '+Math.ceil((CHEST_REOPEN-(Date.now()-at))/3600000)+'h)':'🎁 Open the chest (E)';}
- if(t.kind==='room'){const sv=freshSave(); const used=sv&&sv.doors&&sv.doors.tackroom===weekKey(); return used?'🔐 Tack room (opens again next week)':'🔐 Unlock with a Silver Key (E)';}
+ if(t.kind==='room'){const sv=freshSave(); const used=sv&&sv.doors&&sv.doors.tackroom===weekKey(); return used?'🔐 Tack room (opens again next week)':'🔐 Unlock with a Brass Key (E)';}
  if(t.kind==='summon')return SUMMON.on?'✨ …something is coming':G.tackSummon?'✨ Summon horses or tack (E)':'✨ Call a horse (E)';
  if(t.kind==='fish')return fishing?(fishing.bit?'❗ BITE — reel in (E)!':'🎣 Waiting for a bite…'):'🎣 Fish (E)';
  return '';
@@ -13796,7 +13792,7 @@ function useThing(){
  }else if(t.kind==='room'){
   let ok=false,piece=null,dust=0;
   syncSave(sv=>{ if(sv.doors.tackroom===weekKey())return; if((sv.keys||0)<1)return; sv.keys--; sv.doors.tackroom=weekKey(); const r=Math.random(); piece=genGear(r<0.05?'Legendary':r<0.3?'Epic':'Rare'); sv.tack=sv.tack||[]; sv.tack.push(piece); sv.coins+=100; sv.items=sv.items||{}; sv.items.kit2=(sv.items.kit2||0)+1; dust=12+Math.floor(Math.random()*13); sv.dust=(sv.dust||0)+dust; ok=true; });   // and a Tack Toolkit II (tack-wardrobe)
-  if(!ok){const sv=freshSave(); toast(sv&&sv.doors&&sv.doors.tackroom===weekKey()?'Grandma\'s tack room opens once a week.':'You need a Silver Key.');return;}
+  if(!ok){const sv=freshSave(); toast(sv&&sv.doors&&sv.doors.tackroom===weekKey()?'Grandma\'s tack room opens once a week.':'You need a Brass Key.');return;}
   t.door.rotation.y=-1.3; refreshWallet(); refreshTack(); sGem(); toast('🔐 '+piece.rarity+'! '+piece.name+' — a Tack Toolkit II, 100🪙 and '+dust+'✨ dust in the tin');
  }else if(t.kind==='summon'){
   openSummon();
@@ -14769,7 +14765,7 @@ function tickWorld(stepSeconds){
    syncSave(s=>{s.items=s.items||{};s.items[f.item]=(s.items[f.item]||0)+1;});
    sCoin(); passAdd(2); dailyEvt('carrots',1); dailyEvt('forage',1); questEvt('forage',f.item); G.run('forage',f.item,f);   // traits: gathering luck
    const fd=FOODS3[f.item]||{emoji:'🧺',label:f.item,tier:1};
-   syncSave(s=>addSP(s,Math.max(1,Math.min(4,fd.tier||1)),'forage'));            // only wild-picked food earns club Star Points, by rarity
+   syncSave(s=>addSP(s,Math.max(1,Math.min(4,fd.tier||1)),'forage'));            // only wild-picked food earns club Merit Stars, by rarity
    toast(fd.emoji+' '+fd.label+(fd.stat?' — trains '+STAT_LBL[fd.stat]:'')+' · +'+Math.max(1,Math.min(4,fd.tier||1))+'⭐');
   }
  }
