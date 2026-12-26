@@ -27,7 +27,10 @@ The game runs as a real iPhone app **in the iPhone Simulator on a Mac**. It has 
 - [ ] **An adult reads the whole rights list once** (`asset-rights.md`), with the three things still open there: the foam picture in the
   waterfalls, the maker of the European Dragon, the foot of the riding boots.
 - [ ] **Try it on a real iPhone.** Is it smooth? Does it get hot? Does it run out of memory? The Simulator cannot answer these.
-- [ ] **Loading takes too long** and needs to be faster.
+- [ ] **Loading still takes too long.** Better since 25 December 2026, but not good enough: about 28 seconds on a Mac (it was 32) and about
+  37 seconds in our iPhone stand-in on a Mac (it was 40). A real iPhone has not been measured.
+- [ ] **Loading may need more memory than an iPhone gives.** Riding needs about 2 to 3 GB in our stand-in, loading up to 4 GB and more. People report that iPhones
+  close a page somewhere between 1.5 and 3 GB. Only a real iPhone can tell.
 - [ ] **Try it on an iPad**, or make the app iPhone-only.
 
 ## Steps for an adult
