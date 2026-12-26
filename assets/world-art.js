@@ -1,5 +1,5 @@
 /* Original pastoral environment art. All geometry and foliage are authored here;
-   no imagery or models from other games are bundled. */
+   no imagery or models from the reference game are bundled. */
 import {dressLandscape} from './landscape-surface.js?v=regional-relief-1';
 import {regionalProfile,regionalShoulder} from './regional-landscape.mjs?v=regional-relief-1';
 import {northernFoothillWeight,northernFoothillRelief} from './northern-foothills.mjs?v=northern-skyline-2';

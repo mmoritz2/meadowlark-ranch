@@ -6,13 +6,13 @@
    free version of a paid membership) with its shop and event bonus, and every Merit Star source
    the club ladder promises. Everything runs inside install(G); nothing at import time.
    See assets/features/index.js for the contract this file is written against. */
-import {cleanImport,readSaveCode,ranchFacts,codeFacts,wordBook} from '../safe-import.mjs?v=safe-chat-8';
-import {kindsOf} from '../ranch-shape.mjs?v=safe-chat-8';
+import {cleanImport,readSaveCode,ranchFacts,codeFacts,wordBook} from '../safe-import.mjs?v=own-names-1';
+import {kindsOf} from '../ranch-shape.mjs?v=own-names-1';
 import {createRanchKeeper} from '../ranch-keeper.mjs?v=safe-chat-5';
 import {waitFor} from '../ask-first.mjs?v=safe-chat-3';
 import {wantsTurn} from '../first-person-turn.mjs?v=first-person-turn-1';
 import {firstToday} from '../season-calendar.mjs?v=real-seasons-1';
-import {nextWage} from '../kept-dates.mjs?v=kept-dates-2';
+import {nextWage} from '../kept-dates.mjs?v=own-names-1';
 export const id='account-economy';
 export function install(G){
  const {$,toast}=G, S=G.save, M=G.money, T=G.tables, U=G.ui, X=G.xp;

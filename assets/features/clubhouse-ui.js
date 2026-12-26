@@ -1,5 +1,5 @@
-import {createClubHorseCollection} from '../club-horse-collection.js?v=stall-menu-3';
-import {createClubRallyView} from '../club-rally-view.js?v=stall-menu-3';
+import {createClubHorseCollection} from '../club-horse-collection.js?v=own-names-1';
+import {createClubRallyView} from '../club-rally-view.js?v=own-names-1';
 import {createClubSocialView} from '../club-social-view.js?v=stall-menu-3';
 import {createClubJoinView,codeFrom} from '../club-join-view.js?v=safe-chat-2';
 import {isClosedRoom,isGuessable,CLOSED_WORDS} from '../club-code.mjs?v=safe-chat-3';

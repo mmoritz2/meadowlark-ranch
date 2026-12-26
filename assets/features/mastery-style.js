@@ -15,7 +15,7 @@
    Owned by that package: edit only this file and the inline hot spots assigned to it
    (masteryOf, the mastery block of renderCare, riderSeat's bareback line, riderLegs' saddle
    test, grantStatXp's 'sxp' factor). See index.js for the contract. Nothing runs at import. */
-import {createHorseStyle} from '../horse-style.js?v=akhal-live-1';
+import {createHorseStyle} from '../horse-style.js?v=own-names-1';
 export const id='mastery-style';
 export function install(G){
  const {THREE,$}=G, T=G.tables, player=G.horse.player;

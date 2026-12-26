@@ -4,7 +4,7 @@
  * hangs them on the other horses (native-horse-fantasy.js). That code looks for a joint `wing_root` between the
  * shoulders: a small empty one is set there, on the bone that carries the withers. */
 import {createNativeHorseFantasy} from './native-horse-fantasy.js?v=equestrian-style-20261012';
-import {CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=club-prize-horses-1';
+import {CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=own-names-1';
 
 /** How the shut wing lies on this body: `short`, how far its hand is drawn in, so that the tips end at the root of the tail; `round`,
  * how much of the point is taken from the feather ends; `under`, with somebody in the saddle: 1 the wing hangs outside her leg
