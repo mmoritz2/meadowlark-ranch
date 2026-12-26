@@ -14118,7 +14118,7 @@ const stallCovers=()=>!!G.stallCover&&!renderer.xr.isPresenting&&!$('load')&&(G.
 function tick(stepSeconds){
  if(G.stallCover==='menu'&&!manualStepping&&stallCovers()&&(stallTurn=(stallTurn+1)%10))return;
  const hidden=!manualStepping&&!renderer.xr.isPresenting&&!!$('load');
- if(quietStart.resting(hidden,hollowpeakStartupReady)){if(dressing()){if(SLICES.busy)SLICES.run(()=>28);else programWarmup.ask(20);}return;}
+ if(quietStart.resting(hidden,hollowpeakStartupReady)){if(SLICES.busy&&!HORSE_ARRIVAL.settled)SLICES.run(()=>dressing()?28:200);else if(dressing())programWarmup.ask(20);return;}
  insideTick=true;inputBlockedInTick=null;
  try{tickWorld(stepSeconds);}finally{insideTick=false;inputBlockedInTick=null;quietStart.stepped(hidden);}
 }

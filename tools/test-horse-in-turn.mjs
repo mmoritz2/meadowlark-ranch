@@ -12,7 +12,7 @@ function world(){
  let pictures=0;const log=[],scene=new THREE.Scene(),assets=new Map(),SLICES=createSlices(()=>0),HORSE_ARRIVAL={settled:true,begin(){},mounted(){},failed(){}};
  const breed=name=>{const a={key:name,profile:{nativeBreed:true,nativeKind:'horse'}};assets.set(name,a);return a;};
  const instantiateArtistBreed=a=>{log.push('body '+a.key);const s=new THREE.Group();s.name=a.key;const m=new THREE.Mesh();m.name='coat';s.add(m);return {key:a.key,profile:a.profile,scene:s,skin:m,bones:[new THREE.Bone()]};};
- const G={},env={THREE,G,scene,SLICES,HORSE_ARRIVAL,worldHorseCanDress,beginWorldHorseLoad,settleWorldHorseLoad,instantiateArtistBreed,BREED_MODELS:{get:b=>assets.get(b),load:async b=>assets.get(b),resolve:b=>b,profile:()=>null},
+ const G={},env={dressing:()=>false,THREE,G,scene,SLICES,HORSE_ARRIVAL,worldHorseCanDress,beginWorldHorseLoad,settleWorldHorseLoad,instantiateArtistBreed,BREED_MODELS:{get:b=>assets.get(b),load:async b=>assets.get(b),resolve:b=>b,profile:()=>null},
   RIG:{ready:true,modelKey:null,bones:[]},player:{pos:new THREE.Vector3(),mesh:new THREE.Group()},myHorses:[{id:1,breed:'bay'},{id:2,breed:'black'},{id:3,breed:'grey'}],
   rigCalibrate:(r=env.RIG)=>{r.calibrated=true;},initGameHero:(T,r,later)=>{log.push('motion '+r.key);r.heroMotion={};const hair=()=>{log.push('hair '+r.key);r.groom={};};if(later)later.push(hair);else hair();},
   cutTackAhead:function*({designs}){for(const k of Object.keys(designs)){log.push('cut '+k);yield;}},collectionPieces:h=>h.tack||{},ridingVisualPieces:h=>h.tack||{},withBasicRidingTack:(h,pieces)=>pieces,
@@ -20,7 +20,7 @@ function world(){
   attachRig(){env.player.mesh.add(env.RIG.scene);env.RIG.attachedTo=env.player.mesh;},applyCoat(){},attachTack(){},window:{},hollowpeakStartupReady:false,requestLoadingCurtainRelease(){},setTimeout(){},preloadBreeds(){},console:{...console,error(...a){assert.fail(a.join(' '));}},performance};
  const src='let rideIdx=0,worldRigCount=0,WORLD_HORSE_LOD=null,manualStepping=false,breedRequest=0,nativeRiderBridge=null;'+cut('const tackFar=','function wearTack(')+cut('function newBody(','/* Straight after the ridden horse')
   +cut('function undressRig(','function loadWorldHorseBreed(')+'const loadWorldHorseBreed=(e,b)=>BREED_MODELS.load(b);'+cut('const takesTurn=','function placeWorldHorseRider(');
- const api=new Function(...Object.keys(env),src+'return {dressWithRig,requestPlayerBreed,readyNextRide,dropNextRide,ride:i=>{rideIdx=i;},step:v=>{manualStepping=v;}};')(...Object.values(env));
+ const api=new Function(...Object.keys(env),src+'return {dress:v=>{dressing=()=>v;},dressWithRig,requestPlayerBreed,readyNextRide,dropNextRide,ride:i=>{rideIdx=i;},step:v=>{manualStepping=v;}};')(...Object.values(env));
  const ent=(x=0)=>{const group=new THREE.Group(),old=new THREE.Mesh();group.position.x=x;group.add(old);scene.add(group);scene.updateMatrixWorld(true);return {parts:{group},old};};
  return Object.assign(api,{env,log,breed,ent,SLICES,HORSE_ARRIVAL,picture:async()=>{assert.ok(++pictures<200,'it never ends');const n=SLICES.run(()=>0);await flush();return n;}});
 }
@@ -64,6 +64,10 @@ const opts=(b,id)=>({inTurn:true,mine:true,breed:b,seed:id});
  // she changes her mind on the way
  W.ride(2);W.log.length=0;const first=W.requestPlayerBreed('grey');await flush();await W.picture();await W.picture();W.ride(0);const second=W.requestPlayerBreed('bay');await flush();
  while(W.SLICES.busy)await W.picture();await Promise.all([first,second]);assert.equal(RIG.modelKey,'bay');assert.ok(W.log.includes('away grey'),'the half made one goes');assert.ok(!W.log.includes('hair grey'));}
+{// the very first horse, while a new player dresses her rider in front of the loading picture: in pieces, and complete when it stands there
+ const W=world(),{RIG,player}=W.env;W.breed('bay');W.env.myHorses[0].tack={saddle:{}};W.HORSE_ARRIVAL.settled=false;W.dress(true);const done=W.requestPlayerBreed('bay');await flush();let n=0;while(W.SLICES.busy){assert.equal(RIG.modelKey,null,'nothing half made');await W.picture();n++;}
+ await done;assert.ok(n>=4,'spread over '+n+' pictures');assert.equal(RIG.modelKey,'bay');assert.ok(RIG.scene.parent===player.mesh&&RIG.groom&&RIG.restQ&&RIG.heroMotion);assert.ok(W.log.includes('cut saddle'));}
+
 {// the horse behind the doors is put together before it is asked for, once, and gets under her without another wait
  const W=world(),{RIG}=W.env;for(const b of ['bay','black','grey'])W.breed(b);
  W.HORSE_ARRIVAL.settled=false;assert.equal(W.readyNextRide(W.env.myHorses[1],()=>1),null,'not behind the loading curtain');await W.requestPlayerBreed('bay');W.HORSE_ARRIVAL.settled=true;W.log.length=0;

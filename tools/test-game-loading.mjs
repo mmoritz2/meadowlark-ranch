@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const source=await readFile(new URL('../assets/game-loading.js',import.meta.url),'utf8');
 function fixture({arriving}={}){
  let now=0,next,reloads=0,files=0;const flow={arriving};
- const nodes=Object.fromEntries(['load','loadTitle','loadpct','loadRetry','loadHelp'].map(id=>[id,{hidden:true,textContent:'',classList:new Set()}]));
+ const nodes=Object.fromEntries(['load','loadTitle','loadpct','loadRetry','loadHelp'].map(id=>[id,{hidden:true,textContent:'',classList:Object.assign(new Set(),{remove(c){this.delete(c);},contains(c){return this.has(c);}})}]));
  const document={visibilityState:'visible',getElementById:id=>nodes[id],addEventListener(){}};
  const heard={},window={addEventListener:(kind,fn)=>{(heard[kind]??=[]).push(fn);}};
  vm.runInNewContext(source,{window,document,performance:{now:()=>now,...(arriving?{getEntriesByType:()=>({length:flow.arriving?++files:files})}:{})},location:{reload:()=>reloads++},setTimeout:fn=>{next=fn;}});
