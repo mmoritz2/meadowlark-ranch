@@ -1,6 +1,6 @@
 {"note":"made by tools/make-file-list.mjs; make it again before every ship",
 "pages":{
-"ranch3d.html":"1737ea108d228dfe"},"files":{
+"ranch3d.html":"6a397d3c757eafab"},"files":{
 "assets/air-school-art.mjs":"989eb5539b3d4bd3",
 "assets/air-school-courses.mjs":"fb427aaad9e27caa",
 "assets/air-school-rules.mjs":"4b7e84abc65478f0",
@@ -497,7 +497,7 @@
 "assets/features/hoof-prints.js":"65b20c99398e9248",
 "assets/features/horse-roster.js":"c21c06beee2e0136",
 "assets/features/horse-stand.mjs":"845b29f4237f28a3",
-"assets/features/index.js":"cc96519d1917b449",
+"assets/features/index.js":"f29c47fc44298966",
 "assets/features/jump-training-rules.mjs":"c5741b964239d1cc",
 "assets/features/jump-training.js":"2ace2b2917d78baa",
 "assets/features/level-gifts.js":"273b60ac1c00c3bd",
@@ -548,7 +548,7 @@
 "assets/features/stats-progression.js":"724446225e80e67d",
 "assets/features/story-guidance.js":"b024896a39a08462",
 "assets/features/story-help.js":"f881d1eb1d55fb69",
-"assets/features/story-quests.js":"b5252502469f55f4",
+"assets/features/story-quests.js":"19698b697a4d3f3e",
 "assets/features/tack-collection.js":"ad264b0e2fe3506e",
 "assets/features/tack-summon-ceremony.js":"2d8b9758649cbd8f",
 "assets/features/tack-summon-stall.js":"8ecbd02dc5691cd4",
@@ -2466,8 +2466,8 @@
 "review/native-trot-reference-kit/white/trot-pilot-side.png":"699f6999b7067716",
 "review/native-trot-reference-kit/white/trot-shipped-hoof.png":"80d11a331f4139d9",
 "review/native-trot-reference-kit/white/trot-shipped-side.png":"eabcdd76a331d993",
-"start/1aaadd3a749864af.js":"c7a4bf7fc75352d5",
-"start/pack.json":"f4a7e5d391816fe3",
+"start/f893f7cd235a10cc.js":"6f3da4a29f674077",
+"start/pack.json":"00687b8206d1ec6c",
 "start/part-2XZHHPEV.js":"1e783ade2c9101cb",
 "start/part-3CRHTEEP.js":"9f9a295204a6e6d8",
 "start/part-3NVMITL6.js":"9133738e56536449",
