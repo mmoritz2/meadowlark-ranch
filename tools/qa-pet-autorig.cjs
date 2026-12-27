@@ -50,6 +50,7 @@ const errors=[];
  stage('boot');
  await page.goto(QA.BASE+'/ranch3d.html?qa=autorig&fresh='+Date.now(),{waitUntil:'load',timeout:120000});
  await page.waitForFunction(()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_game_to_text());return s.graphics&&s.graphics.horseReady&&!s.graphics.horseLoading;}catch(e){return false;}})(),null,{timeout:240000,polling:250});
+ await page.waitForFunction(()=>!document.getElementById('load'),null,{timeout:240000,polling:250});   // keys count once the curtain is up
  await page.waitForTimeout(1000);
  stage('booted');
  /* ---- 1 and 2: the library on its own, with the game's THREE ------------------------------------- */

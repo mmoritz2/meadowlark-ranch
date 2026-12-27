@@ -49,6 +49,7 @@ const HOME={x:-100,z:400,h:Math.PI};
  stage('boot');
  await page.goto(QA.BASE+'/ranch3d.html?qa=petlib&petManifest=tools/fixtures/pets/manifest.test.json&fresh='+Date.now(),{waitUntil:'load',timeout:120000});
  await page.waitForFunction(()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_game_to_text());return s.graphics&&s.graphics.horseReady&&!s.graphics.horseLoading;}catch(e){return false;}})(),null,{timeout:240000,polling:250});
+ await page.waitForFunction(()=>!document.getElementById('load'),null,{timeout:240000,polling:250});   // keys count once the curtain is up
  await page.waitForTimeout(1200);
  stage('booted');
  await page.evaluate(()=>{
