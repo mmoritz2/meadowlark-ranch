@@ -182,7 +182,7 @@ export function install(G){
   riderPanel:['character','Your Rider'],stylePanel:['style','Horse Style'],treePanel:['studio','Bloodlines'],sheetPanel:['collection','Horse Sheet'],resultPanel:['podium','Event Card'],
   ev2CardPanel:['events','Class'],ev2ResultPanel:['podium','Results'],ev2SheetPanel:['events','Score Sheet'],
   /* More care… and Settings opened the old centred cream card with the whole live HUD still round it */
-  carePanel:['care','Horse Care'],settingsPanel:['gear','Settings'],giftsPanel:['season','Level Gifts'],petPanel:['paw','Pets'],storyHelpPanel:['journey','A Helping Hand'],shedPanel:['build','The Shed']
+  carePanel:['care','Horse Care'],settingsPanel:['gear','Settings'],giftsPanel:['season','Level Gifts'],petPanel:['paw','Pets'],storyHelpPanel:['journey','A Helping Hand'],shedPanel:['build','The Shed'],feastPanel:['season','Feast days']
  };
  let current=null; const backTo={};
  const top=bar({icon:'journey',title:'',close:()=>closePanel(current),back:()=>goBack()}); top.id='seFrameTop'; document.body.appendChild(top);
@@ -294,6 +294,7 @@ export function install(G){
    {k:'horses',t:'My horses',s:'Your stable and favourite rides',g:2,big:true,source:'stableBtn',go:clickId('stableBtn')},
    {k:'journey',t:'Journey',s:'Story, quests and daily goals',g:3,big:true,source:'questBtn',go:clickId('questBtn')},
    {k:'events',t:'Riding events',s:'Courses, races and challenges',g:1,source:'eventsBtn',go:clickId('eventsBtn')},
+   {k:'feasts',icon:'special',t:'Feast days',s:'Letter Day, the Wreath Road and more',g:1,need:()=>!!G.openFeasts,go:()=>G.openFeasts()},
    {k:'market',t:'Market',s:'Horses, tack and supplies',g:1,big:true,source:'shopBtn',go:clickId('shopBtn')},
    {k:'ranch',t:'Build your ranch',s:'Buildings, furniture and land',g:1,source:'buildBtn',go:clickId('buildBtn')},
    {k:'character',t:'Your rider',s:'Clothes, hair and accessories',g:3,source:'charBtn',go:clickId('charBtn')},

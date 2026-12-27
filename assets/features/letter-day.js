@@ -4,10 +4,12 @@
    The letterbox by the ranch gate stays all year. */
 import * as R from '../letter-day/rules.mjs?v=letters-1';
 import {WORDS} from '../letter-day/words.mjs?v=letters-1';
+import {installFeastsPage} from '../feasts-page.mjs?v=feasts-1';
 export const id='letter-day';
 export function install(G){
  const S=G.save,search=typeof location==='undefined'?'':location.search,runs=()=>R.lettersRun(search,new Date()),year=()=>new Date().getFullYear();
  let feast=null,opening=null,gifts=null,making=null,booted=false;
+ installFeastsPage(G);   // "Feast days" in the menu: every feast of the year on one page
  const kept=()=>R.sanitizeLetters(S.fresh()?.letterDay),worn=(r,g)=>!!r.gifts[g]&&r.wear[g]!==false;
  const openGifts=()=>making||=import('../letter-day/gifts.js?v=letters-1').then(m=>gifts=m.createLetterGifts({G,shared:()=>feast}));
  function open(){
@@ -36,6 +38,7 @@ export function install(G){
 
  /* ---- the ranch calendar and the page ---- */
  G.ui?.lbWeekSection?.(()=>{const on=runs(),n=R.daysLeft(new Date()),C=WORDS.calendar;return '<div class="passCard" style="background:linear-gradient(180deg,#fdf0ea,#f2d9cd)"><div class="ph"><b>'+WORDS.title+'</b><span style="font-size:11px;color:#8a3a2c">'+(on&&n?C.on(n):WORDS.when)+'</span></div><div class="sub">'+C.text+(on?'':' '+C.early)+'</div><button data-fx="letters:panel"'+(on?' class="claimBtn"':'')+'>'+C.open+'</button></div>';});
+ (G.feasts||=[]).push({id:'letters',title:WORDS.title,picture:'assets/feasts/letter-day.webp?v=1',now:()=>{const on=runs(),n=R.daysLeft(new Date()),C=WORDS.calendar;return {on,when:on&&n?C.on(n):WORDS.when,text:C.text+(on?'':' '+C.early),open:'letters:panel',button:C.open,main:true};}});
  const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));let U=null;
  function openPanel(){feast?.ui.card(null);import('../letter-day/ui.js?v=letters-1').then(u=>{U=u;u.styleOnce();G.ui?.open?.('letterPanel');G.ui.rerender?.('letterPanel');});}
  const read=()=>{G.hidePanels?.();open().then(f=>f?.read());};

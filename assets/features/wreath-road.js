@@ -30,6 +30,8 @@ export function install(G){
  /* ---- the ranch calendar ---- */
  G.ui?.lbWeekSection?.(()=>{const on=runs(),r=kept(),n=daysLeft(new Date());
   return '<div class="passCard" style="background:linear-gradient(180deg,#fff6e2,#f3e3c0)"><div class="ph"><b>'+WORDS.calendar.title+'</b><span style="font-size:11px;color:#7a5a2c">'+(on&&n?WORDS.calendar.on(n):WORDS.calendar.when)+'</span></div><div class="sub">'+(on||!r||r.herd?.year?WORDS.calendar.before:WORDS.calendar.after)+'</div>'+(on?'<button data-fx="wreath:panel" class="claimBtn">'+WORDS.calendar.open+'</button>':GIFTS.some(g=>r?.gifts?.[g])?'<button data-fx="wreath:panel">'+WORDS.calendar.gifts+'</button>':'')+'</div>';});
+ (G.feasts||=[]).push({id:'wreath',title:WORDS.calendar.title,picture:'assets/feasts/wreath-road.webp?v=1',now:()=>{const on=runs(),r=kept(),n=daysLeft(new Date()),C=WORDS.calendar,gift=GIFTS.some(g=>r?.gifts?.[g]);
+  return {on,when:on&&n?C.on(n):C.when,text:on||!r||r.herd?.year?C.before:C.after,open:on||gift?'wreath:panel':'',button:on?C.open:C.gifts,note:C.wait};}});
  // Between two winters the gifts can still be put on and taken off.
  function wear(g){if(!GIFTS.includes(g))return;S.sync(s=>{const r=s.wreathRoad;if(r?.gifts?.[g])(r.wear||={})[g]=r.wear[g]===false;});openGifts().then(o=>o.refresh(kept()));G.ui.rerender?.('wreathPanel');}
  function openPanel(){G.ui?.open?.('wreathPanel');}

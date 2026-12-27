@@ -22,7 +22,7 @@ export const WORDS={
  film:['Snow is falling. The road is waiting.','There! They have seen your lights.','They are coming home.'],skip:'Skip',
  home:{title:'The herd is home',lines:['They found the way because of you. Stay with them as long as you like.']},
  friend:'She knows who lit the road.',
- calendar:{title:'The Wreath Road',when:'21 December to 6 January',on:n=>n===1?'Today is the last day':n+' days to go',before:'Snow, little lanterns, and a wild herd that needs to find the way home. Every winter.',after:'Not finished? Your lights are still there next winter.',open:'Open',gifts:'My feast gifts'},
+ calendar:{title:'The Wreath Road',when:'21 December to 6 January',on:n=>n===1?'Today is the last day':n+' days to go',before:'Snow, little lanterns, and a wild herd that needs to find the way home. Every winter.',after:'Not finished? Your lights are still there next winter.',open:'Open',gifts:'My feast gifts',wait:'Begins again with the first snow, on 21 December.'},
  people:{
   wren:['Your grandmother always hung the first wreath by the north gate. She would like to see you do it.','Look at that road. I have not seen it shine like this for a long time.'],
   june:['I tied red ribbons on the wreaths. Well, on most of them. The snow took one.','You did it! I counted the lights twice from the arena.'],

@@ -3715,7 +3715,7 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
   for(const im of[near,flow,fern,reed,rock,lupin]){if(im===near&&owned)continue;im.instanceMatrix.needsUpdate=true; if(im.instanceColor)im.instanceColor.needsUpdate=true;}
   nearGrass?.groundStoneRenderView?.refresh();
  };
- let swardAccentColliders=null;
+ let swardAccentColliders=null;const turfHSL={h:0,s:0,l:0};
  const swardSource={cells:grassCells,key:()=>grassSourceVersion,busy:()=>growing.length>0||planted,planted:()=>plantedWhole,spent:()=>grassSpent,vr:()=>grassVR,
   canCourseTurf:(x,z,r)=>{
    if(!Number.isFinite(x+z+r)||!(r>0&&r<=.5))return false;
@@ -3730,6 +3730,8 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
   turfAt:(x,z,color)=>{const y=groundH(x,z),b=biomeAt(x,z);meadowBladeColor(color,x,z,.5);
    let growth=b==='meadow'||b==='water'||b==='marsh'?1:b==='amber'?.7:0;
    if(growth)growth*=(1-THREE.MathUtils.smoothstep(coldWoodlandWeights(x,z).weight,.04,.5))*(1-THREE.MathUtils.smoothstep(coyoteCoverDryWeight(x,z),.2,.75));
+   // Where the pasture is dry (its blades turn from green to straw) the earth shows through.
+   if(growth&&b==='meadow'){color.getHSL(turfHSL);growth*=1-.82*THREE.MathUtils.smoothstep(.240-turfHSL.h,.004,.040);}
    return {y,growth:growth>.02&&okGrass(x,z,true,true,true)?growth:0};},
   courseTurfColor:(x,z,sample,color)=>meadowBladeColor(color,x,z,sample),
   canBasal:(x,z)=>biomeAt(x,z)==='meadow'&&coldWoodlandWeights(x,z).weight<=.08&&coyoteCoverDryWeight(x,z)<.35&&managedGrass(x,z)<.58,
@@ -15543,7 +15545,11 @@ G.world.mixedSward=installMixedSward(G);
 installChalkCoverRefresh(G);
 installPastoralCoverRefresh(G);
 G.world.courseTurf=installCourseTurf(G);
-G.world.turfCarpet=installTurfCarpet({THREE,scene,field:groundRealism.field.texture,coverAt:nearGrass.swardSource.turfAt,rider:()=>player.pos,quality:()=>quality,time:()=>performance.now()/1000,vr:()=>renderer.xr.isPresenting});
+G.world.courseTurf.ready.then(turf=>{const g=turf?.mesh?.geometry;   // clover as big as clover, and as dark: at a hand's breadth across it looked like cut paper
+ if(g?.userData.mownCourseTurf){const P=g.attributes.position,C=g.attributes.color;
+  for(const r of g.userData.mownCourseTurf.leafRanges)if(r.kind==='clover')for(let i=r.vertexStart;i<r.vertexStart+r.vertexCount;i++){P.setXYZ(i,P.getX(i)*.42,P.getY(i)*.55,P.getZ(i)*.42);C.setXYZ(i,C.getX(i)*.62,C.getY(i)*.80,C.getZ(i)*.60);}
+  P.needsUpdate=C.needsUpdate=true;g.computeVertexNormals();}});
+G.world.turfCarpet=installTurfCarpet({THREE,scene,field:groundRealism.field.texture,coverAt:nearGrass.swardSource.turfAt,rider:()=>player.pos,camera,quality:()=>quality,time:()=>performance.now()/1000,vr:()=>renderer.xr.isPresenting});
 G.on('tick',G.world.turfCarpet.tick);
 {const lit=[groundMat];scene.traverse(o=>{if(o.isMesh&&(o.material?.map===grassBladeTex||/grass|turf|sward|clover|straw|leaf litter/i.test(o.name+' '+(o.material?.name||''))))lit.push(o.material);});firelit(lit.flat(),.55,.6);}   // ground and grass take the light of a dragon's fire
 groundRealism.treadAround(colliders,[{x:RANCH_PASTURE_GATE.x,z:(RANCH_PASTURE_GATE.z1+RANCH_PASTURE_GATE.z2)/2,r:1.6,spread:3.4,strength:1},{x:RANCH_PASTURE_TROUGH.x,z:RANCH_PASTURE_TROUGH.z,r:1.4,spread:2.6,strength:1},{x:(NORTH_GATE.x1+NORTH_GATE.x2)/2,z:-20,r:1.6,spread:3,strength:.9},{x:-6,z:-18,r:1.3,spread:2.2,strength:.9}]);

@@ -51,3 +51,18 @@ test('words: no lost parcels, no pressure, nothing that is gone for ever',()=>{
  const all=JSON.stringify(W.WORDS)+JSON.stringify(W.LETTERS)+JSON.stringify(W.NOTES);for(const bad of [/\bfor ever\b/i,/last chance/i,/miss out/i,/hurry/i,/—/,/\bbuy now\b/i])assert.ok(!bad.test(all),String(bad));
  for(const f of ['post-colour.webp','post-relief.webp','signs-colour.webp','signs-relief.webp'])assert.ok(fs.statSync(new URL('../assets/letter-day/'+f,import.meta.url)).size>1e5);
 });
+
+test('feast days: every feast has its card, its picture and a way in from the menu',async()=>{
+ const fs=await import('node:fs'),read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
+ const {installFeastsPage}=await import('../assets/feasts-page.mjs');
+ const panels={},G={ui:{panel:p=>{panels[p.id]=p;},action(){},open(){},rerender(){}},feasts:[
+  {id:'a',title:'A <b>',picture:'a.webp',now:()=>({on:false,when:'later',text:'t',open:'',note:'Begins again'})},
+  {id:'b',title:'B',picture:'b.webp',now:()=>({on:true,when:'now',text:'t',open:'b:panel',button:'Open'})}]};
+ globalThis.document={createElement:()=>({}),head:{append(){}}};
+ try{installFeastsPage(G);const html=panels.feastPanel.render();
+  assert(html.indexOf('b.webp')<html.indexOf('a.webp'),'the feast that is on comes first');
+  assert(html.includes('A &lt;b&gt;'));assert(html.includes('Begins again'));assert(html.includes('data-fx="b:panel"'));assert.equal(typeof G.openFeasts,'function');
+ }finally{delete globalThis.document;}
+ for(const f of ['letter-day','wreath-road']){const src=read('assets/features/'+f+'.js'),pic=/picture:'(assets\/feasts\/[a-z-]+\.webp)/.exec(src);assert(pic,f+' brings a card');assert(fs.statSync(new URL('../'+pic[1],import.meta.url)).size<140000);}
+ assert(read('assets/features/se-frame.js').includes("t:'Feast days'"));
+});
