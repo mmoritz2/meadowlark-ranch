@@ -1,9 +1,9 @@
 /* Feature package 'hands-on': she can touch her own horse. By his head (E), with the pet key anywhere near him, or with
    the ✋ on the screen she strokes him; then she may scratch his withers, lay her forehead on his, or hug him, as far as
    the two know each other. ../hands-on.mjs does the work, ../hands-bar.mjs the row of pictures. Nothing runs at import time. */
-import {createTouch,TOUCHES,touchOf,STROKE} from '../hands-on.mjs?v=brush-1';
-import {createHandsBar} from '../hands-bar.mjs?v=brush-1';
-import {createHandSounds} from '../hands-sounds.mjs?v=brush-1';
+import {createTouch,TOUCHES,touchOf,STROKE} from '../hands-on.mjs?v=treat-1';
+import {createHandsBar} from '../hands-bar.mjs?v=treat-1';
+import {createHandSounds} from '../hands-sounds.mjs?v=treat-1';
 export const id='hands-on';
 const PICS='1';                                   // the number in the addresses of the four pictures (assets/hands)
 const AGAIN=75;                                   // seconds until the same touch counts for the friendship again
