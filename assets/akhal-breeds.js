@@ -42,10 +42,15 @@ export const BREED_KINDS=Object.freeze({
  tennesseewalker:kind(['#614737','#e7d4b0'],[.55,.465,.335],{tall:1.55,tip:[.67,.60,.47]}),
  dales:kind(['#292d32','#13171c'],black,{tall:1.44}),
  belgian:kind(['#ba753d','#f3dfb2'],[.62,.545,.415],{tall:1.75,tip:[.72,.66,.54]}),
+ highland:kind(['#8e8475','#38332f'],[.052,.048,.046],{mark:'dun',tall:1.42,tip:[.20,.19,.18],feather:[.16,.145,.125]}),
+ exmoor:kind(['#5c4028','#1d1714'],[.0165,.0130,.0112],{tall:1.26}),
+ blackforest:kind(['#44291c','#ecdcbb'],[.60,.515,.375],{tall:1.52,tip:[.71,.64,.51],feather:[.46,.36,.24]}),
+ noriker:kind(['#ece6dc','#3a332f'],[.060,.052,.048],{mark:'leopard',tall:1.62,tip:[.34,.32,.30],feather:[.62,.58,.52]}),
+ przewalski:kind(['#a4774c','#2a211c'],[.030,.023,.019],{tall:1.34,up:true,core:[.022,.018,.016]}),
 });
 /** The young ones: light foals of riding horses and winged horses, sturdy ones of ponies and heavy horses. A foal has a shape of its own
  * (tools/akhal/breeds.py, FOAL) and the coat of his breed. His body is as tall as his breed's: whoever sets him down makes him smaller. */
-const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian']);
+const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski']);
 export const foalShapeOf=shape=>STURDY.has(shape)?'foal-sturdy':'foal';
 /** Which of these bodies a row of the catalogue stands on: its own breed, or the one it borrows. */
 export const breedShapeOf=(key,row)=>BREED_KINDS[key]?key:BREED_KINDS[row?.foundation]?row.foundation:null;

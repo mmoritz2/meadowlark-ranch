@@ -54,16 +54,16 @@ function client(seed={}){
  const boot=()=>G.run('boot');boot();
  return {G,hooks,ensures,horseEnsures,aliases,sources,sections,geneticCalls,boot,get save(){return save;},migrate(){ensures.forEach(f=>f(save));},grant:(id,opts)=>G.horse.grantHorse(save,id,opts),foal:(a,b,opts)=>G.horse.makeFoal(save,a,b,opts)};
 }
-test('six catalog entries have complete native shape, coin-shop and stat definitions',()=>{
- assert.equal(ROWS.length,6);assert.equal(new Set(KEYS).size,6);
- assert.deepEqual(KEYS,['dutchwarmblood','tennesseewalker','dales','belgian','seaglass','starweave']);
+test('eleven catalog entries have complete native shape, coin-shop and stat definitions',()=>{
+ assert.equal(ROWS.length,11);assert.equal(new Set(KEYS).size,11);
+ assert.deepEqual(KEYS,['dutchwarmblood','tennesseewalker','dales','belgian','highland','exmoor','blackforest','noriker','przewalski','seaglass','starweave']);
  for(const row of ROWS){
   const [id,name,rarity,coins,gems,body,mane,flags]=row,detail=DETAILS[id];
-  assert(name&&rarity&&flags.description&&flags.coatLabel&&detail.strength);assert(Number.isInteger(coins)&&coins>0);assert.equal(gems,0);assert.equal(flags.src,'shop');
-  assert(['thoro','morgan','iceland','percheron','palomino','lipiz'].includes(flags.body));assert.match(body,/^#[a-f0-9]{6}$/i);assert.match(mane,/^#[a-f0-9]{6}$/i);
+  assert(name&&rarity&&flags.description&&flags.coatLabel&&detail.strength);assert(Number.isInteger(coins));assert.equal(coins>0,flags.src==='shop');assert.equal(gems,0);assert.equal(flags.src,id==='przewalski'?'wild':'shop');
+  assert(['thoro','morgan','iceland','percheron','palomino','lipiz','fjord','welsh','haflinger'].includes(flags.body));assert.match(body,/^#[a-f0-9]{6}$/i);assert.match(mane,/^#[a-f0-9]{6}$/i);
   assert.deepEqual(Object.keys(detail.stats).sort(),STATS.slice().sort());for(const n of Object.values(detail.stats))assert(Number.isInteger(n)&&n>=1&&n<=10);
   assert.equal(detail.description,flags.description);
-  if(flags.family==='horse'){assert(detail.coats.length>=3);assert(detail.genes);assert.equal(new Set(detail.coats.map(c=>c[0])).size,detail.coats.length);}
+  if(flags.family==='horse'){assert(detail.coats.length>=(flags.src==='wild'?2:3));assert(detail.genes);assert.equal(new Set(detail.coats.map(c=>c[0])).size,detail.coats.length);}
   else {assert(flags.coat);assert.equal(flags.glow,true);}
  }
 });
@@ -89,7 +89,7 @@ test('new horses remain direct coin purchases and do not leak into randomized ac
  const c=client();assert.equal(c.sources.length,1);
  for(const row of ROWS){
   assert.equal(c.sources[0]('market',row),false);assert.equal(c.sources[0]('summon',row),false);assert.equal(c.sources[0]('shop',row),undefined);
-  assert.equal(c.G.tables.BREEDS3.find(b=>b[0]===row[0])[7].src,'shop');
+  assert.equal(c.G.tables.BREEDS3.find(b=>b[0]===row[0])[7].src,row[0]==='przewalski'?'wild':'shop');
  }
  assert.equal(c.sources[0]('market',c.G.tables.BREEDS3[0]),undefined);assert.equal(c.sources[0]('summon',null),undefined);
 });
@@ -100,7 +100,7 @@ test('natural grants preserve the named coat chosen by the preceding roster hook
   assert.equal(h.breed,row[0]);assert.equal(h.variant,coat[0]);assert.deepEqual(h.colors,{body:coat[2],mane:coat[3]});assert.equal(h.mark,coat[4]||'none');
   assert.equal(h.foal,false);assert.equal(h.level,1);assert.equal(h.bond,10);
  }
- assert.equal(c.save.horses.length,4);
+ assert.equal(c.save.horses.length,9);
 });
 test('fantasy arrivals retain their full signature after a preceding random appearance roll',()=>{
  const c=client();

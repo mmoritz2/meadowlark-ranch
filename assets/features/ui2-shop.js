@@ -26,6 +26,7 @@
    <button> nodes are MOVED, never rebuilt, so every onclick the game bound still fires and
    every data- attribute, element id and QA selector (including .evrow, which buyHorse3 uses
    for its flash) survives.  Reduced motion is honoured throughout. */
+import {breedNote} from '../breed-notes.mjs?v=five-breeds-1';
 export const id='ui2-shop';
 export function install(G){
  const T=G.tables||{}, K=(G.ui&&G.ui.k)||{};
@@ -165,7 +166,7 @@ export function install(G){
 /* --- locked: on the shelf it is not, and the row says so quietly --- */
 #shopPanel .s2-row.s2-locked{background:repeating-linear-gradient(135deg,#fdfaf3 0 9px,#f8f2e5 9px 18px);
  border-style:dashed;opacity:.9}
-#shopPanel .s2-row.s2-locked .mk-thumb,#shopPanel .s2-row.s2-locked .s2-glyph{filter:saturate(.3) brightness(1.03)}
+#shopPanel .s2-row.s2-locked .mk-thumb,#shopPanel .s2-row.s2-locked .s2-glyph{filter:none}
 #shopPanel .s2-row.s2-locked::before{background:color-mix(in srgb,var(--rar) 45%,#e8dcc3)}
 #shopPanel .s2-row.s2-locked .s2-title::after{content:'🔒';font-size:11px;opacity:.5;margin-left:2px}
 .s2-need{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;
@@ -363,6 +364,7 @@ body.summoning #s2Vig.on{opacity:.42}
   const sell=row.querySelector('[data-mktsell]');
   const mbuy=row.querySelector('[data-mktbuy]');
   if(buy){const b=BREEDS()[+buy.dataset.buyh]; if(b){key=b[0];rar=b[2];}}
+  else if(row.dataset.breed){const b=BREEDS().find(x=>x[0]===row.dataset.breed);if(b){key=b[0];rar=b[2];}}
   else if(row.dataset.nativeChoice){const b=BREEDS().find(x=>x[0]===row.dataset.nativeChoice);if(b){key=b[0];rar=b[2];}}
   else if(sell){
    const h=(s.horses||[])[+sell.dataset.mktsell];
@@ -401,6 +403,11 @@ body.summoning #s2Vig.on{opacity:.42}
    meta.forEach(x=>m.appendChild(x));
    if(rar)stripRarity(m,rar);
    wrap.appendChild(m);
+  }
+  /* what is special about this horse, on every card that sells or shows a breed */
+  if(buy||row.dataset.breed){
+   const line=breedNote(BREEDS().find(x=>x[0]===key));
+   if(line){const n=document.createElement('div');n.className='nb-desc';n.textContent=line;wrap.appendChild(n);}
   }
 
   const tr=document.createElement('div'); tr.className='s2-trail';

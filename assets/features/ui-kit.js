@@ -24,7 +24,7 @@ import {breedPortrait} from '../native-breed-profiles.js?v=dragon-acting-1';
 export const id='uikit';
 export function install(G){
  const S=G.save, T=G.tables||{};
- const DIR='assets/breed-thumbnails/', VER='?v=pegasus-4-dragon-horse-10-akhal-1-dapple-1-heavy-1';
+ const DIR='assets/breed-thumbnails/', VER='?v=pegasus-4-dragon-horse-10-akhal-1-dapple-1-heavy-1-five-1';
  const EMOJI_FALLBACK='🐴';
 
  /* ================= 0. baseline css =================
@@ -249,6 +249,7 @@ export function install(G){
   try{
    if(row.dataset&&row.dataset.mkbreedkey)return {key:row.dataset.mkbreedkey,rarity:row.dataset.mkrarity};
    const B=T.BREEDS3||[];
+   if(row.dataset&&row.dataset.breed){const b=B.find(x=>x[0]===row.dataset.breed);if(b)return {key:b[0],rarity:b[2]};}
    const buy=row.querySelector('[data-buyh]');
    if(buy){const b=B[+buy.dataset.buyh];if(b&&b[0])return {key:b[0],rarity:b[2]};}
    const horses=(s&&s.horses)||[];

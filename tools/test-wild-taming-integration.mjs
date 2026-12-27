@@ -47,7 +47,7 @@ function fixture(options={}){
  const hyp=(ax,az,bx,bz)=>Math.hypot(ax-bx,az-bz);
  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
  const {steer,pushOut,avoid}=Function('W','P','hyp','wrap','fallsAllowsHorse',steeringCode+'return {steer,pushOut,avoid};')(W,P,hyp,wrap,()=>true);
- const bindings={...rules,G,W,H,S,M,Q,N,UI:G.ui,P,player,scene,$,document,localStorage,THREE:{Vector3:class{constructor(x=0,y=0,z=0){Object.assign(this,vec(x,y,z));}}},T:{REWARD_KINDS:{c:{pay(s,n){s.coins+=n;}},g:{pay(s,n){s.gems+=n;}},p:{pay(s,n){s.pass.pts+=n;}}},WILD_BREEDS:[{breed:'appaloosa',variant:'River Paint',body:'#b87742',mane:'#312314',base:5}]},groundH:()=>0,findClear:(x,z)=>[x,z],fallsAllowsHorse:()=>true,plate:()=>({position:vec()}),rnd:(a,b)=>(a+b)/2,hyp,steer,pushOut,avoid,clearOfCamera(){},refreshSanctuary:sc=>trace.sanctuary.push(sc.id),SANCTUARIES:[{id:'pines',x:-62,z:-90,label:'🌲 Pines Horse Sanctuary'}],toast:m=>trace.toasts.push(m),performance:{now:()=>now},Math:Object.assign(Object.create(Math),{random:()=>random}),setTimeout:fn=>fn(),clearTimeout(){}};
+ const bindings={...rules,WILD_ACTOR_LABEL_ROLE:'wild-actor',G,W,H,S,M,Q,N,UI:G.ui,P,player,scene,$,document,localStorage,THREE:{Vector3:class{constructor(x=0,y=0,z=0){Object.assign(this,vec(x,y,z));}}},T:{REWARD_KINDS:{c:{pay(s,n){s.coins+=n;}},g:{pay(s,n){s.gems+=n;}},p:{pay(s,n){s.pass.pts+=n;}}},WILD_BREEDS:[{breed:'appaloosa',variant:'River Paint',body:'#b87742',mane:'#312314',base:5}]},groundH:()=>0,findClear:(x,z)=>[x,z],fallsAllowsHorse:()=>true,plate:()=>({position:vec()}),rnd:(a,b)=>(a+b)/2,hyp,steer,pushOut,avoid,clearOfCamera(){},refreshSanctuary:sc=>trace.sanctuary.push(sc.id),SANCTUARIES:[{id:'pines',x:-62,z:-90,label:'🌲 Pines Horse Sanctuary'}],toast:m=>trace.toasts.push(m),performance:{now:()=>now},Math:Object.assign(Object.create(Math),{random:()=>random}),setTimeout:fn=>fn(),clearTimeout(){}};
  const escape=Function('G','$','document','hidePanels','freeCam','toggleFreeCam','build','endBuild','toggleMap','setPosing','e',escapeCode);
  const api=Function(...Object.keys(bindings),herdCode+'\nreturn {offerCarrot,checkTame,tameMember,tickHerds,tickTrustHud,useWildMember:typeof useWildMember===\"function\"?useWildMember:null,wildInteraction:typeof wildInteraction===\"function\"?wildInteraction:null};')(...Object.values(bindings));
  const hd=P.herds.find(h=>h.def.id===(options.herdId||'pines')),m=hd.members[options.memberIndex||0];hd.members=[m];hd.seen=true;P.herds=[hd];W.things=[m.thing];player.pos.set(m.pos.x,0,m.pos.z+1);
@@ -236,4 +236,15 @@ for(const dismissal of ['Later','Escape'])test('stale wild dialog ownership cann
 test('a saved remote finisher closes this encounter’s still-live wild choice',()=>{
  const f=fixture({herdId:'coyote'});cooperativeReady(f);f.use();assert(f.$('dlg').querySelector('#wTameHome'));
  helperDone(f);assert.equal(f.$('dlg').style.display,'none');assert.equal(f.trace.confirm.length,1);
+});
+
+test('a shy herd stops at sixty for one horse and comes when a second horse of yours walks along',()=>{
+ const f=fixture({herdId:'coyote'});f.member.trust=100;f.member.follow=true;
+ assert.equal(f.P.effTrust(f.member),60);f.api.checkTame(f.member);assert(!f.member.taming);
+ f.P.companionEntry={idx:0};assert.equal(f.P.effTrust(f.member),100);f.api.checkTame(f.member);assert(f.member.taming);
+});
+
+test('the takhi herd is one breed only and trusts a rider alone',()=>{
+ const f=fixture({herdId:'takhi'});assert.equal(f.member.wb.breed,'przewalski');assert.equal(f.member.coop,false);
+ f.member.trust=100;f.api.checkTame(f.member);assert(f.member.taming);
 });

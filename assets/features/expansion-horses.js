@@ -86,6 +86,7 @@ export function install(G){
  let foalHookReady=false;
  G.on('boot',()=>{
   const genes=G.breeding?.BREED_GENES;
+  const rare=G.breeding?.WILD_COATS;if(rare&&!rare.przewalski)rare.przewalski={label:'Pale Steppe',body:'#c2a072',mane:'#3a2f26',mark:'none'};
   if(genes)for(const row of rows){const d=details[row[0]];if(d.genes&&!genes[row[0]])genes[row[0]]={...d.genes};}
   // Breeding installs later than the roster. Run after its genetic appearance
   // hook, and register only once if the boot signal is repeated.
@@ -93,7 +94,7 @@ export function install(G){
  });
 
  G.ui?.section?.('shopHorseRow',row=>{
-  if(!byKey.has(row?.[0]))return '';
+  if(!byKey.has(row?.[0])||byKey.get(row[0])[7].src!=='shop')return '';
   const d=details[row[0]];
   return '<br><span data-expansion-horse="'+esc(row[0])+'">'+esc(d.strength)+' · Earn with coins</span><br><small>'+esc(d.description)+'</small>';
  });

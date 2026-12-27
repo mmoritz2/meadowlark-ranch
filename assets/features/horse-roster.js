@@ -12,6 +12,7 @@ import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=hollo
    lightness the coat palette is allowed to reach, the moonlit coat's one true silver, and the
    finish on the mane and tail. Nothing here runs at import time — everything happens in install(G). */
 import {registerFantasyTheme,registerFantasyAppearance} from '../equine-fantasy.js?v=artist-breeds-1';
+import {breedNote} from '../breed-notes.mjs?v=five-breeds-1';
 export const id='horse-roster';
 
 /* ---------------------------------------------------------------------------------------
@@ -800,12 +801,20 @@ export function install(G){
   }).join('');
   const locked=BREEDS3.filter(b=>!G.horse.breedAvailable(b,'shop')&&(!shopStars||starsOfBreed(b)===shopStars));
   html+='<div style="font-size:12px;color:#8c7a63;margin:8px 0 2px">🔒 Not on the shelf · '+locked.length+' horses come from play — <button data-fx="open:catalogPanel" style="font-size:11px;padding:2px 8px">📖 Catalogue</button></div>';
-  html+=locked.map(b=>'<div class="evrow" style="opacity:.85">'+icoOf(b)+' <b>'+esc(b[1])+'</b>'+badgeOf(b)+'<span><span style="color:#d9a520;letter-spacing:-2px">'+STAR.repeat(starsOfBreed(b))+'</span> '+howToGet(b)+'</span></div>').join('');
+  html+=locked.map(b=>'<div class="evrow" data-breed="'+esc(b[0])+'" style="opacity:.85">'+icoOf(b)+' <b>'+esc(b[1])+'</b>'+badgeOf(b)+'<span><span style="color:#d9a520;letter-spacing:-2px">'+STAR.repeat(starsOfBreed(b))+'</span> '+howToGet(b)+'</span></div>').join('');
   html+='<span style="font-size:11px;color:#8c7a63">'+s.horses.length+' horses and counting · no limits — new friends graze in the Home Pasture</span>';
   return html;
  }});
 
  /* the catalogue panel: roster, coats, traits, lineage, seasons */
+ if(!document.getElementById('catCss')){const st=document.createElement('style');st.id='catCss';
+  st.textContent='#catalogPanel .evrow[data-breed]{display:grid!important;grid-template-columns:auto auto 1fr;column-gap:12px;row-gap:2px;align-items:center;justify-items:start}'
+   +'#catalogPanel .evrow[data-breed]>.mk-thumb{grid-column:1;grid-row:1/4;width:84px;height:64px;border-radius:10px}'
+   +'#catalogPanel .evrow[data-breed]>b{grid-column:2;grid-row:1}'
+   +'#catalogPanel .evrow[data-breed]>span:not(.mk-thumb){grid-column:2/4;grid-row:2}'
+   +'#catalogPanel .evrow[data-breed]>b+span[style*="linear-gradient"]{grid-column:3;grid-row:1;flex:none}'
+   +'#catalogPanel .evrow[data-breed]>.cat-note{grid-column:2/4;grid-row:3;font-size:12.5px;line-height:1.35;color:#6b5a46;font-weight:600}';
+  document.head.appendChild(st);}
  let catTab='roster';
  const TABS=[['roster','⭐ Roster'],['coats','🎨 Coats'],['traits','✦ Traits'],['lineage','🐉 Lineage'],['seasons','🗓️ Seasons']];
  function catalogHtml(s){
@@ -820,7 +829,7 @@ export function install(G){
     const rows=BREEDS3.filter(b=>starsOfBreed(b)===n);
     if(!rows.length)continue;
     html+='<div style="font-size:12px;color:#8c7a63;margin:8px 0 2px"><span style="color:#d9a520;letter-spacing:-2px">'+STAR.repeat(n)+'</span> '+({6:'Ascendant & limited — bred or won',5:'Legendary — the Starfall Call, the seasons and the boards',4:'Epic',3:'Rare',2:'Common & Draft'}[n])+' · '+rows.filter(b=>owned(b[0])).length+'/'+rows.length+' owned</div>';
-    html+=rows.map(b=>{const o=owned(b[0]),src=G.horse.breedSrc(b);return '<div class="evrow'+(o?' done':'')+'">'+icoOf(b)+' <b>'+esc(b[1])+'</b>'+badgeOf(b)+'<span><span style="color:#d9a520;letter-spacing:-2px">'+STAR.repeat(n)+'</span> '+b[2]+abOf(b)+' · '+howToGet(b)+(o?' · owned ×'+o:'')+(coatsFor(b[0]).length?' · '+coatsFor(b[0]).length+' coats':'')+'</span></div>';}).join('');
+    html+=rows.map(b=>{const o=owned(b[0]),src=G.horse.breedSrc(b);return '<div class="evrow'+(o?' done':'')+'" data-breed="'+esc(b[0])+'">'+icoOf(b)+' <b>'+esc(b[1])+'</b>'+badgeOf(b)+'<span><span style="color:#d9a520;letter-spacing:-2px">'+STAR.repeat(n)+'</span> '+b[2]+abOf(b)+' · '+howToGet(b)+(o?' · owned ×'+o:'')+(coatsFor(b[0]).length?' · '+coatsFor(b[0]).length+' coats':'')+'</span>'+(breedNote(b)?'<small class="cat-note">'+esc(breedNote(b))+'</small>':'')+'</div>';}).join('');
    }
    html+='<div style="font-size:11px;color:#8c7a63;margin-top:6px">Stars set a horse\'s stat ceilings, where it can come from and how many traits it carries. Six-star horses are bred, never bought.</div>';
   }else if(catTab==='coats'){

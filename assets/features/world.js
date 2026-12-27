@@ -750,10 +750,12 @@ export function install(G){
   {id:'meadow',region:'meadows',x:118,z:52,r:24,n:4,label:'River meadow herd'},
   {id:'coyote',region:'coyote',x:-246,z:150,r:26,n:4,exclusive:true,coop:true,label:'Canyon herd'},
   {id:'hollowpeak',region:'hollowpeak',x:-128,z:-222,r:22,n:3,exclusive:true,coop:true,label:'Snowfield herd'},
+  /* The last wild horses keep to themselves: one breed, no mixing, and calm enough for a rider alone. */
+  {id:'takhi',region:'takhi',x:-262,z:-178,r:20,n:4,label:'Takhi herd',own:{breed:'przewalski',variant:'Przewalski’s Horse',body:'#a4774c',mane:'#2a211c',base:6}},
  ];
  G.net?.words?.add('herd',WILD_HERDS.map(h=>h.id));P.WILD_HERDS=WILD_HERDS;P.herds=[];let wildSerial=0,wildFeedSerial=0;
  const NAMES=['Comet','Misty','River','Blaze','Willow','Storm','Maple','Echo','Sage','Juniper','Ember','Sorrel','Dune','Frost','Reed'];
- function pickWb(herd){const pool=T.WILD_BREEDS.filter(w=>!w.region||w.region===herd.region);const ex=pool.filter(w=>w.region===herd.region);const src=(herd.exclusive&&ex.length&&Math.random()<0.6)?ex:pool;return src[Math.floor(Math.random()*src.length)];}
+ function pickWb(herd){if(herd.own)return herd.own;const pool=T.WILD_BREEDS.filter(w=>!w.region||w.region===herd.region);const ex=pool.filter(w=>w.region===herd.region);const src=(herd.exclusive&&ex.length&&Math.random()<0.6)?ex:pool;return src[Math.floor(Math.random()*src.length)];}
  function spawnMember(herd,i){
   const wb=pickWb(herd);const a=Math.random()*Math.PI*2,r=Math.random()*herd.r*0.7;
   let x=herd.x+Math.cos(a)*r,z=herd.z+Math.sin(a)*r;const at=findClear(x,z,1.5,herd.r,fallsAllowsHorse);x=at[0];z=at[1];
@@ -794,11 +796,11 @@ export function install(G){
   toast(m.name+' takes the carrot. Trust '+Math.round(effTrust(m))+'%.');
   Q.dailyEvt('feed',1);checkTame(m);return true;
  }
- /* Shy herds retain their two-rider rule. Reaching full trust latches the earned
+ /* Shy herds keep their rule of two: two riders, or your own second horse taken along. Reaching full trust latches the earned
     encounter; a helper leaving cannot revoke the choice before it is saved. */
  function effTrust(m){
   if(!m)return 0;if(m.taming)return 100;
-  const now=performance.now();let tot=m.coop?Math.min(60,m.trust):m.trust;
+  const now=performance.now();let tot=m.coop&&!P.companionEntry?Math.min(60,m.trust):m.trust;   // a shy herd trusts two: two riders, or one rider with a second horse walking along
   for(const id in m.remote){const r=m.remote[id];if(now-r.at>4000){delete m.remote[id];continue;}tot+=Math.min(60,r.tr);}
   return Math.min(100,tot);
  }
@@ -991,7 +993,7 @@ export function install(G){
    txt=m.taming?m.name+' trusts you · 100%':bad?'Spooked — slow down!':m.follow?m.name+' is following · '+Math.round(tr)+'%':wd<5.5&&sp<2?'Earning '+m.name+'’s trust… '+Math.round(tr)+'%':'Walk closer, gently · trust '+Math.round(tr)+'%';
    sub=m.taming?(m.pending?'Your choice is waiting to be saved. ':ready.eligible?'Choose a home, or keep walking together. ':ready.reason+' '):'Stand quietly nearby. Carrots are optional. ';
    if(!m.taming&&m.follow)sub='Keep a gentle pace and stay close to build trust. ';
-   sub+=(m.wb.variant||H.breedLabel(m.wb.breed))+' · '+m.herd.label+(m.coop&&!m.taming?' · shy: '+(hn.length?hn.join(', ')+' helping':'needs two riders; local trust up to 60%'):'');
+   sub+=(m.wb.variant||H.breedLabel(m.wb.breed))+' · '+m.herd.label+(m.coop&&!m.taming?' · shy: '+(hn.length?hn.join(', ')+' helping':P.companionEntry?'your second horse shows it is safe':'comes closer when a second horse is with you'):'');
    if(m.taming){act=true;if(button.disabled===!!ready.eligible)button.disabled=!ready.eligible;say(button,m.pending?'Retry save':ready.eligible?'Befriend '+m.name:ready.status==='far'?'Walk closer to befriend':'Stop to befriend');}
   }
   if(button.hidden===act)button.hidden=!act;
