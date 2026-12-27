@@ -4,7 +4,7 @@
    What a piece can do stands in ../ranch-things.mjs. Nothing runs at import time. */
 import {SEATS,LAMPS,FLOORS,RESTS,seatOf,sway,swayed} from '../ranch-things.mjs?v=ranch-alive-1';
 import {createCoatWater} from '../coat-water.mjs?v=ranch-alive-1';
-import {createWash} from '../wash-bay.mjs?v=ranch-alive-1';
+import {createWash} from '../wash-bay.mjs?v=hands-on-1';
 import {createRacks,RACKS} from '../ranch-racks.mjs?v=ranch-alive-1';
 import {createMusicBox} from '../music-box.mjs?v=ranch-alive-1';
 import {createRests} from '../ranch-rest.mjs?v=ranch-alive-1';
