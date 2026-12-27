@@ -187,7 +187,7 @@ const nil=v=>v===null?null:undefined,EVENTS=map(one('event'),num(9990)),steps=ma
 const COUNTED=['earned','dist','jumps','carrots','built','shoesFound','grown','foals','skyHigh','summons','slides','helped','wildPhotos','chests','tackBought','tackUps','merges','strips','tack','rounded','trails','side','named','cases','builderQ','drills',
  'balloons','ferry','tamedWild','released','stallXp','expeditions','tours','parties','partied','privParties','spectated','synced','coopTames','clubChests','clubChamp','clubBreeds','posts','petcalls','doors','combos','draws','hatched','recipes','wildFoals',
  'pairings','foalPlays','xc','gauntlet','buildings','ranchSpend','landSpend','decorGems','decorSpend','shoots','arenas','awards','strays','tackSummons'];
-const ROADS=['home','barley','pines','peak','falls'],GIFTS=['wreath','lantern','bell'],RUSHES=['rush-pasture','rush-river','rush-trail'],FLIGHTS=['meadow','reed','mill','river','mare','canyon','falls','herd'];
+const ROADS=['home','barley','pines','peak','falls'],GIFTS=['wreath','lantern','bell'],POST=['home','barley','peak','pines'],RUSHES=['rush-pasture','rush-river','rush-trail'],FLIGHTS=['meadow','reed','mill','river','mare','canyon','falls','herd'];
 export const DEVICE_KEYS=['muted','sfxVol','quality','qualityLocked','gfxStart','lookGrade','keymap','a11y','south'];
 /* What belongs to one day, one week or one row waits on a shelf under its date (kept-dates.mjs), and is there what it is on its place. */
 /* off: a lamp that is put out; tack: the saddle that hangs on a rack */
@@ -248,6 +248,7 @@ export const RANCH=obj({
  sanctuary:map(one('sanctuary'),list(need(['breed','body','mane','name'],obj({breed:one('breed'),variant,body:hex,mane:hex,name:name('horse'),from:one(['wild']),at:time,wildEncounter:gone})),400)),wildSeen:tally('herd'),expDone:tally('expedition'),
  photoWins:count,photoHist:list(need(['theme'],obj({week,place:int(99),theme:one('contest'),score:num(9990)})),8,'week'),photoClaims:marks('photoPrize'),photoFrame:yes,photoComp:day,ranchLikes:count,clubHorseVoucher:int(99),
  wreathRoad:obj({v:int(9),lit:map(one(ROADS),mask(14)),done:map(one(ROADS),winter),gifts:map(one(GIFTS),winter),wear:map(one(GIFTS),yes),herd:obj({year:winter,times:int(99)}),told:winter}),        // the winter feast (wreath-road/rules.mjs)
+ letterDay:obj({v:int(9),bag:map(one(POST),mask(6)),done:map(one(POST),winter),hand:map(one(POST),winter),gifts:map(one(['bag','box']),winter),wear:map(one(['bag','box']),yes),wrote:either(int(3),v=>v===-1?-1:undefined),bench:winter,times:int(99),told:winter,miss:int(99),ribbon:winter,day:either(day,one(['']))}),        // the kind post (letter-day/rules.mjs)
  airSchool:obj({v:int(9),best:map(one(FLIGHTS),obj({feathers:int(3),rings:int(99),rings_of:int(99),soft:yes,grades:map(one(['easy','middle','hard']),int(3))})),taught:map(one(['glide','lift','land']),yes)}),        // the flying school (air-school-rules.mjs)
  foalTale:obj({v:int(9),opened:either(yes,time),ch:int(TALE.length+1),step:either(one(['']),one('taleStep')),body:int(4),scarf:one(SCARVES),fear:one(FEARS),coat:one(COATS),name:name('horse'),horseId:horse,notches:int(4),at:obj({x:at(460),z:at(460)}),book:set(int(TALE.length)),done:either(yes,time),waits:int(99)}),        // the foal who learns to fly (foal-tale-rules.mjs)
  vip:obj({until,bought:either(yes,time,count)}),

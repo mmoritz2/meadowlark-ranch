@@ -12,7 +12,7 @@ test('runs from 21 December to 6 January, every year',()=>{
  for(const y of [2026,2027,2028,2035]){assert(!R.feastOn(day(y,12,20,23)));assert(R.feastOn(day(y,12,21,0)));assert(R.feastOn(day(y,12,24)));assert(R.feastOn(day(y,12,31,23)));assert(R.feastOn(day(y+1,1,1,0)));assert(R.feastOn(day(y+1,1,6,23)));assert(!R.feastOn(day(y+1,1,7,0)));assert(!R.feastOn(day(y,7,1)));
   assert.equal(R.feastYear(day(y,12,21)),y);assert.equal(R.feastYear(day(y+1,1,6)),y);}
  assert(!R.feastOn(day(2028,2,29)));assert.equal(R.daysLeft(day(2026,12,21)),17);assert.equal(R.daysLeft(day(2027,1,6,10)),1);assert.equal(R.daysLeft(day(2027,3,6)),0);});
-test('a test address shows or hides it on any day',()=>{assert(R.feastRuns('?qa&feast=on',day(2026,7,1)));assert(!R.feastRuns('?feast=off&qa',day(2026,12,24)));assert(R.feastRuns('?qa',day(2026,12,24)));assert(!R.feastRuns('?qa',day(2026,7,1)));assert(!R.feastRuns('?feaston',day(2026,7,1)));});
+test('a test address shows or hides it on any day',()=>{assert(R.feastRuns('?qa&feast=on',day(2026,7,1)));assert(!R.feastRuns('?feast=off&qa',day(2026,12,24)));assert(R.feastRuns('?qa',day(2026,12,24)));assert(!R.feastRuns('?feast=letters',day(2026,12,24)));assert(!R.feastRuns('?qa',day(2026,7,1)));assert(!R.feastRuns('?feaston',day(2026,7,1)));});
 const S=PLAN.map((p,i)=>({...p,posts:Array.from({length:6+i},(_,k)=>[k*12,(k%2?3:-3)+i*50,0])}));
 test('every wreath counts once, stretches open in order, gifts come once',()=>{
  let rec=R.sanitizeWreaths(null,S);assert.equal(R.currentStretch(rec,S).id,'home');assert.equal(R.hang(rec,S,'barley',0,2026),null);

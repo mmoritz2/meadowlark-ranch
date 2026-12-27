@@ -7,7 +7,7 @@ const TAU=Math.PI*2,sin=Math.sin,cos=Math.cos;
 /* left, top, width, height in post-colour.webp */
 const TILE={wood:[0,0,.5,.5],tin:[.5,0,.5,.25],rust:[.5,.25,.5,.25],plank:[0,.5,.5,.5],bark:[.5,.5,.125,.5],zinc:[.625,.5,.125,.5],paper:[.75,.5,.125,.5],leather:[.875,.5,.125,.5]};
 /* how rough the bare thing is, how rough its paint is, how much metal it is, whether the colour takes all of it (1) or only the paint (0) */
-const S={wood:[.90,.62,0,0],tin:[.62,.34,.55,0],rust:[.86,.42,.35,0],plank:[.88,.88,0,1],bark:[.95,.95,0,1],zinc:[.44,.44,.85,1],iron:[.55,.55,.7,1],paper:[.86,.86,0,1],leaf:[.62,.62,0,1],dark:[1,1,0,1],leather:[.55,.55,0,1],wax:[.30,.30,0,1]};
+const S={wood:[.90,.62,0,0],tin:[.62,.34,.55,0],rust:[.86,.42,.35,0],plank:[.88,.88,0,1],bark:[.95,.95,0,1],zinc:[.44,.44,.85,1],iron:[.55,.55,.7,1],paper:[.86,.86,0,1],leaf:[.62,.62,0,1],dark:[1,1,0,1],leather:[.55,.55,0,1],wax:[.52,.52,0,1]};
 export class Boxes extends Pile{
  at(p,n,u,v,tile,tint=[1,1,1],surf=S.plank){const t=TILE[tile],e=.006;u=e+Math.min(1,Math.max(0,u))*(1-2*e);v=e+Math.min(1,Math.max(0,v))*(1-2*e);return this.raw(p,n,t[0]+u*t[2],1-(t[1]+(1-v)*t[3]),tint,surf);}
  /* a board or a sheet with its own piece of the picture: at c, half sizes h, turned by a frame. du, dv: how much of the tile lies on a metre */
@@ -24,7 +24,12 @@ const wrap=t=>{const m=((t%2)+2)%2;return m>1?2-m:m;};
 const turnZ=a=>(p)=>[p[0]*cos(a)-p[1]*sin(a),p[0]*sin(a)+p[1]*cos(a),p[2]],turnX=a=>(p)=>[p[0],p[1]*cos(a)-p[2]*sin(a),p[1]*sin(a)+p[2]*cos(a)];
 const shade=(c,k)=>[c[0]*k,c[1]*k,c[2]*k],lin=h=>[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);});
 const OAK=[1.15,1.12,1.06],IRON=[.42,.40,.39];
-export const SIGN={x:.40,y:1.93,r:.245,z:.012},MOUTH=[.42,1.33,0],FLAG=[.06,1.36,.20],HEIGHT=2.32;
+export const SIGN={x:.40,y:1.93,r:.245,z:.012},MOUTH=[.40,1.33,0],HEIGHT=2.32;
+/* the order of the pictures on the sheet of signs (tools/letter-day-pictures.mjs) */
+export const ORDER=['acorn','fish','apple','heart','bell','wheat','pumpkin','bee','horseshoe','corn','carrot','mountain','fox','cactus','sun','soup','badge','mushroom','star','moon','hedgehog','owl','goose','bench','hoof'];
+/* where the little red flag turns: beside the box, clear of the eaves. The last number is where its pin comes out of the box. */
+export const FLAGS={tin:[.10,1.30,.108,.090],house:[.10,1.212,.168,.120],churn:[.09,1.30,.134,.095],log:[.10,1.212,.162,.095]};
+export const flagOf=key=>FLAGS[KINDS[key][0]];
 /* kind, colour, and for the tin ones which sheet */
 export const KINDS={acorn:['log','#5b7a3a'],fish:['churn','#2f7f93'],apple:['house','#a8322a'],heart:['tin','#a02c2a'],bell:['tin','#c28a26','rust'],
  wheat:['house','#c79a3e'],pumpkin:['tin','#b9581c'],bee:['log','#c79a2a'],horseshoe:['churn','#7d2320'],corn:['tin','#4f7a3a','rust'],carrot:['house','#3f6f94'],
@@ -130,7 +135,7 @@ function log(p,r,fine,col){
   for(let k=0;k<16;k++){const w=.30+r()*.30,q=.1+r()*.75,a=w*TAU,R=R0*bump(w,q);p.ball([x0+(x1-x0)*q,y+sin(a)*R,cos(a)*R],.010+r()*.012,6,4,'paper',[.13+r()*.08,.20+r()*.08,.03],S.bark,.7);}}
 }
 const MAKE={tin,house,churn,log};
-export function buildBox(p,key,{fine=true,seed=1}={}){const r=randomOf(seed*911+key.length*37+key.charCodeAt(0)),[kind,hex,sheet]=KINDS[key];post(p,r,fine);MAKE[kind](p,r,fine,lin(hex),sheet);flowers(p,r,fine);return p;}
+export function buildBox(p,key,{fine=true,seed=1}={}){const r=randomOf(seed*911+key.length*37+key.charCodeAt(0)),[kind,hex,sheet]=KINDS[key];post(p,r,fine);MAKE[kind](p,r,fine,lin(hex),sheet);const f=FLAGS[kind];p.tube([[f[0],f[1],f[3]],[f[0],f[1],f[2]]],.0055,fine?7:4,'zinc',{surf:S.iron,tint:shade(IRON,1.3)});flowers(p,r,fine);return p;}
 /* The enamel plate, slightly domed, both faces the right way round, with a rolled rim. cell: its place among the 25. */
 export function buildSign(p,cell,{fine=true}={}){
  const n=fine?36:16,{x,y,r}=SIGN,cx=(cell%5+.5)/5,cy=1-(Math.floor(cell/5)+.5)/5,k=.0965;
@@ -143,9 +148,27 @@ const unit=v=>{const l=Math.hypot(...v)||1;return v.map(c=>c/l);};
 export function buildFlag(p){p.board([-.055,0,0],[.062,.0055,.0022],'zinc',{surf:S.iron,tint:shade(IRON,1.4)});p.board([-.100,.030,0],[.030,.026,.0016],'tin',{surf:S.tin,tint:lin('#c4302a'),off:[.2,.1]});p.ball([0,0,.002],.009,8,5,'zinc',shade(IRON,1.8),S.iron,1);return p;}
 /* A letter: a folded sheet with a flap and a seal of wax. Lies in the X-Y plane, 21 by 14 cm. */
 export function buildLetter(p,{wax='#9b1f1f'}={}){
- const w=.105,h=.070,t=.0016,C=lin('#f3e8cf');p.board([0,0,0],[w,h,t],'paper',{tint:[1.02,1,.96],surf:S.paper});
- for(const [a,b,c] of [[[-w,h],[w,h],[0,-.012]],[[-w,-h],[-w,h],[-.018,0]],[[w,h],[w,-h],[.018,0]]]){const n=[0,0,1],z=a===undefined?0:t+.0008+(c[0]===0?.0008:0),q=[a,b,c].map(v=>p.at([v[0],v[1],z],n,.5+v[0]*3,.5+v[1]*3,'paper',c[0]===0?[.98,.96,.90]:[.93,.90,.84],S.paper));p.tri(q[0],q[1],q[2]);}
- const c=lin(wax),blob=[];for(let i=0;i<18;i++){const a=i/18*TAU;blob.push(1+.08*sin(a*3+1)+.05*sin(a*7));}p.grid(3,18,(q,u,i,j)=>{const a=u*TAU,R=.021*q*blob[j%18];p.at([cos(a)*R,-.012+sin(a)*R,t+.0022+.0038*Math.sqrt(Math.max(0,1-q*q))-(q<.55?.0012:0)],unit([cos(a)*q,sin(a)*q,1.1-q]),.5,.5,'paper',shade(c,1.1),S.wax);});return p;
+ const w=.105,h=.070,t=.0016,C=lin('#f3e8cf');p.board([0,0,0],[w,h,t],'paper',{tint:[1.10,1.16,1.30],surf:S.paper});
+ for(const [a,b,c] of [[[-w,h],[w,h],[0,-.012]],[[-w,-h],[-w,h],[-.018,0]],[[w,h],[w,-h],[.018,0]]]){const n=[0,0,1],z=a===undefined?0:t+.0008+(c[0]===0?.0008:0),q=[a,b,c].map(v=>p.at([v[0],v[1],z],n,.5+v[0]*3,.5+v[1]*3,'paper',c[0]===0?[1.07,1.11,1.22]:[.98,1.01,1.09],S.paper));p.tri(q[0],q[1],q[2]);}
+ const c=lin(wax),N=22,blob=[];for(let i=0;i<N;i++){const a=i/N*TAU;blob.push(1+.07*sin(a*3+1)+.04*sin(a*7));}
+ // a drop of wax, pressed flat in the middle: height and slope over the way from its centre to its edge
+ const tall=q=>q<.62?.0030:q<.80?.0030+.0022*sin((q-.62)/.18*Math.PI):.0030*Math.sqrt(Math.max(0,1-((q-.80)/.20)**2)),rows=10;
+ p.grid(rows,N,(q,u,i,j)=>{const a=u*TAU,R=.0225*q*blob[j%N],e=.02,sl=Math.max(-1.6,Math.min(1.6,(tall(Math.min(1,q+e))-tall(Math.max(0,q-e)))/(2*e*.0225)));p.at([cos(a)*R,-.012+sin(a)*R,t+.0018+tall(q)],unit([-cos(a)*sl,-sin(a)*sl,1]),.3+cos(a)*q*.1,.5+sin(a)*q*.1,'paper',shade(c,1.15),S.wax);});
+ return p;
+}
+/* Grandma's bench: thick old planks on two trestles, a low back, moss in the corners. One sits looking along +Z. Nobody ever painted it. */
+export const SEAT=.455;
+export function buildBench(p){
+ const r=randomOf(77),off=()=>[r(),r()],W=.80;
+ for(const s of [-1,1]){const x=s*.60;p.board([x,.215,.145],[.034,.235,.036],'plank',{tint:shade(OAK,.80),turn:turnX(-.10),off:off()});p.board([x,.41,-.185],[.034,.47,.036],'plank',{tint:shade(OAK,.80),turn:turnX(-.17),off:off()});p.board([x,.395,-.02],[.030,.035,.205],'plank',{tint:shade(OAK,.72),off:off()});p.board([x,.15,-.02],[.024,.026,.17],'plank',{tint:shade(OAK,.68),off:off()});
+  for(const [y,z] of [[.395,.145],[.395,-.17]])p.ball([x+s*.035,y,z],.010,7,5,'zinc',shade(IRON,1.1),S.iron,.6);}
+ for(let i=0;i<4;i++)p.board([(r()-.5)*.02,SEAT-.020-.004*(i===0||i===3?1:0),.165-i*.112],[W-r()*.02,.020,.052],'plank',{tint:shade([1.12,1.12,1.12],.88+r()*.2),off:off(),scale:1.1});
+ for(let i=0;i<3;i++)p.board([(r()-.5)*.02,.585+i*.118,-.205-i*.020],[W-.01-r()*.02,.050,.015],'plank',{tint:shade([1.12,1.12,1.12],.86+r()*.2),turn:turnX(-.17),off:off(),scale:1.1});
+ p.board([0,.215,-.02],[.60,.030,.022],'plank',{tint:shade(OAK,.70),off:off()});
+ for(let k=0;k<26;k++){const s=r()<.5?-1:1;p.ball([s*(.52+r()*.2),r()<.6?SEAT-.004:.02+r()*.16,-.17+r()*.12],.010+r()*.014,6,4,'paper',[.12+r()*.07,.19+r()*.08,.03],S.bark,.5);}
+ // snowdrops all round it, more than anywhere else
+ for(let k=0;k<9;k++){const q=new Boxes();flowers(q,r,k%2===0);const a=(k/9)*TAU,cx=cos(a)*(.98+r()*.3),cz=-.05+sin(a)*(.62+r()*.2);const base=p.count;for(let i=0;i<q.count;i++)p.raw([q.p[i*3]+cx,q.p[i*3+1],q.p[i*3+2]+cz],[q.n[i*3],q.n[i*3+1],q.n[i*3+2]],q.u[i*2],q.u[i*2+1],[q.c[i*3],q.c[i*3+1],q.c[i*3+2]],[q.s[i*4],q.s[i*4+1],q.s[i*4+2],q.s[i*4+3]]);for(let i=0;i<q.i.length;i+=3)p.tri(base+q.i[i],base+q.i[i+1],base+q.i[i+2]);}
+ return p;
 }
 /* ================= materials ================= */
 let shared=null;

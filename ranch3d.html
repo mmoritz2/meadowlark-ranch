@@ -2904,7 +2904,7 @@ const C_FOG_DAY=new THREE.Color(0xc2dce9),C_FOG_GOLD=new THREE.Color(0xd9bfa4),C
 const _fogCol=new THREE.Color(),_moonDir=new THREE.Vector3();
 /* Declared up here, not beside nameSprite(): the function is hoisted and called long
    before its own line runs, so a const declared next to it is still in the dead zone. */
-const nameSprites=[];
+const nameSprites=[];let namesAway=false;
 let nightNow=0;                      // 0 = day, 1 = deep night (read by ambient-life updates)
 const stars=(()=>{
  const N=1100,pos=new Float32Array(N*3);
@@ -9273,7 +9273,7 @@ addEventListener('keydown',e=>{
   return;
  }
  if(e.code==='KeyC'&&!e.repeat)toggleFreeCam();
- if(/^Digit[1-5]$/.test(e.code||'')&&!e.repeat&&!freeCam&&!G.hands?.now)horseEmote(['rear','bow','liedown','nuzzle','toss'][+e.code[5]-1]);
+ if(/^Digit[1-5]$/.test(e.code||'')&&!e.repeat&&!freeCam&&!G.hands?.now&&!G.letterDay?.bag)horseEmote(['rear','bow','liedown','nuzzle','toss'][+e.code[5]-1]);
  if(build.type||build.remove||build.move){const rs=e.shiftKey?Math.PI/16:Math.PI/4;if(e.code==='KeyR'||e.code==='KeyE'){build.rot+=rs;if(build.ghost)build.ghost.rotation.y=build.rot;return;}if(e.code==='KeyQ'){build.rot-=rs;if(build.ghost)build.ghost.rotation.y=build.rot;return;}}
  if(!e.repeat&&!freeCam&&!player.onFoot&&['BracketLeft','BracketRight'].includes(e.code)){shiftRidingGait(e.code==='BracketRight'?1:-1);e.preventDefault();return;}
  if(G.run('key',e))return;                                  // a package swallowed the key
@@ -15165,6 +15165,7 @@ function tickWorld(stepSeconds){
  hemi.groundColor.copy(C_GROUND_NIGHT).lerp(C_GROUND_DAY,dayF);
  // sprites ignore lighting entirely; dim them by hand or they glow like UI after dark
  for(const s of nameSprites)s.material.color.setScalar(0.30+0.70*dayF);
+ const filming=document.body.matches('.wr-film,.ld-film');if(filming!==namesAway){namesAway=filming;for(const s of nameSprites)s.layers.mask=filming?0:1;}   // no name plates in the little films of the feasts
  // fog matches the sky: powder blue -> warm gold at the horizon hours -> deep night blue
  _fogCol.copy(C_FOG_DAY).lerp(C_FOG_GOLD,golden);
  _fogCol.lerp(C_FOG_NIGHT,nightNow);

@@ -11,6 +11,7 @@ export const WORDS={
  back:{title:'The post bag is waiting',some:(n,of)=>n+' of '+of+' letters are in their boxes.',hand:who=>'There is still a letter for '+who+' in your bag.',bench:'One letter is left. It has no name on it, only a drawing.',next:road=>'The next letters go '+road+'.'},
  bye:'The bag hangs in the tack room. The letters wait for you.',
  sign:{post:'Post it!',near:'Which picture?',metres:n=>n+' m to the next box',land:'Land beside the box',hand:who=>'A letter for '+who,give:'Give the letter',bench:'Who sits by a lake?',lay:'Lay it on the bench',left:n=>n===1?'1 letter in the bag':n+' letters in the bag'},
+ carried:(to,from)=>'For '+to+', from '+from,holding:key=>'The letter with the '+key,
  wrong:['Not mine! That is for the {held}.','The box hands it back. It wants the {box}.','Hop, back in the bag. Look at the seal again.'],
  roads:{home:'from the ranch to Cottonwood',barley:'from Cottonwood to Barleyfold',peak:'from the pines up to Hollowpeak',pines:'through the pines and home'},
  rounds:{home:'The Home Lane',barley:'The Barley Road',peak:'The Climb',pines:'The Dark Pines'},
@@ -29,11 +30,11 @@ export const WORDS={
   ilse:'… I thought nobody saw that. Well. Tonight I will go round once more, and I will walk a little more loudly.',
  },
  /* the one letter a player writes: a sentence is picked, never typed */
- write:{title:'What do you want to write to Grandpa Wren?',from:'From: you',
+ write:{title:'What do you want to write to Grandpa Wren?',from:'From: you',sign:'Your post rider',
   lines:['Thank you for every single morning.','You always know which horse needs a friend. Me too.','Your jokes about hay are the best in the valley.','I like it here. I wanted you to know.'],
   says:['Every single … Well, kiddo. Then I will be up early tomorrow as well.','That is because I have needed one myself. And then you came riding up.','I have a new one! What does a horse say when the hay is all gone? … Nothing. It looks at you.','Now you have made an old man very happy, and he has no hanky.'],
   bench:'You found the one with the bench on it, then. That letter is mine. I write it every year, and every year I take it out of the bag again. Would you ride it down to the lake for me? My knees, you know.'},
- benchDone:{title:'The letter lies on the bench',lines:['It is very quiet here. The lake smells of cold and of spring.','Wait. There is another letter on the bench already. It has a hoof print on it, and your name.'],go:'Open it'},
+ benchDone:{title:'The letter lies on the bench',lines:['It is very quiet here. Only the water says something now and then.','Wait. There is another letter on the bench already. It has a hoof print on it, and your name.'],go:'Open it'},
  yours:{title:'For you',end:'You are the best post rider we have ever had. Come and have soup.'},
  bed:{title:'Letter Day is done',lines:['Twenty-eight letters. Twenty-eight people who will sleep well tonight. Twenty-nine, with you.']},
  gifts:{bag:'A gift from Ada: the red post bag. It is yours now.',box:'A gift from everybody: your own letterbox, by the ranch gate. Look inside whenever the flag is up!'},
@@ -75,7 +76,7 @@ export const BY_HAND={
  barley:['Farmer Otto','Lotte','You always say you are only an old farmer. So I made a list of what you can do. Whistle. Bake. Mend a cart. Sleep standing up. Find me when I hide. It is a long list.'],
  peak:['Ilse','Tamsin','You read all the tracks and tell us who came by. Nobody reads yours, but I do. Every evening they go round every house, to see if the lamps are lit. We all sleep better because of your boots.'],
 };
-export const BENCH=['her','Grandpa Wren','The lake is still here. So is the bench. I have not painted it, because you liked it like this. The kiddo is a good one. Rides like you, a bit too fast. The mares came back early this year. I wanted you to know.'];
+export const BENCH=['','Grandpa Wren','The lake is still here. So is the bench. I have not painted it, because you liked it like this. The kiddo is a good one. Rides like you, a bit too fast. The mares came back early this year. I wanted you to know.'];
 /* The letter for the player: made of what was really done. Each line has somebody who says it. n is a true number. */
 export const FOR_YOU=[
  {who:'Hesper',if:f=>f.horses>1,text:f=>'You have '+f.horses+' horses, and you know what every one of them is afraid of.'},

@@ -18,7 +18,7 @@ test('every letter can be brought, and only into its own box',()=>{
   assert.equal(R.next(rec).step,'hand');assert.equal(R.post(rec,q.id,0,0),null);
   if(q.hand==='wren'){assert.equal(R.handOver(rec,2027),null);assert.equal(R.handOver(rec,2027,9),null);}
   const h=R.handOver(rec,2027,q.hand==='wren'?2:null);assert.equal(h.to,q.hand);assert.equal(h.gift,q.id==='home'?'bag':null);given++;}
- assert.equal(given,27);assert.equal(R.postedAll(rec),27);assert.equal(rec.wrote,2);assert.equal(R.next(rec).step,'bench');assert.deepEqual(R.layOnBench(rec,2027),{gift:'box'});assert.equal(R.next(rec).step,'done');assert.equal(R.layOnBench(rec,2027),null);
+ assert.equal(given,27);assert.equal(R.postedAll(rec),27);assert.equal(rec.wrote,2);assert.equal(R.next(rec).step,'bench');assert.deepEqual(R.layOnBench(rec,2027),{gift:'box',ribbon:false});assert.equal(R.next(rec).step,'done');assert.equal(R.layOnBench(rec,2027),null);
  R.startAgain(rec);assert.equal(R.postedAll(rec),0);assert.equal(rec.gifts.bag,2027);assert.equal(rec.gifts.box,2027);assert.equal(rec.wrote,2);assert.equal(rec.times,1);
 });
 test('a broken save becomes a whole one, and a finished road stays finished',()=>{
@@ -45,7 +45,7 @@ test('the letter for the rider only says what is true',()=>{
  const much={horses:12,foals:3,wild:2,lights:40,jumps:2400,shoes:7,built:30,pet:'Biscuit'},b=R.yourLines(W.FOR_YOU,much);assert.equal(b.length,6);assert.ok(b[0].text.includes('12 horses'));assert.ok(b.some(l=>l.text.startsWith('Biscuit')));assert.ok(!JSON.stringify(b).includes('undefined'));
 });
 test('the letterbox at home has another line every day and goes round',()=>{
- const n=W.NOTES.length,seen=new Set();let last=-1;for(let i=0;i<n*8;i++){const k=R.noteFor(R.dayOf(new Date(2027,1,8+i,12)),n);assert.ok(k>=0&&k<n);if(k===last)assert.ok(i%n===0||true);last=k;if(i<n*2)seen.add(k);}assert.equal(seen.size,n);
+ const n=W.NOTES.length,seen=new Set();let last=-1;for(let i=0;i<n*8;i++){const k=R.noteFor(R.dayOf(new Date(2027,1,8+i,12)),n);assert.ok(k>=0&&k<n);assert.ok(k!==last,'the same line on two days running');last=k;if(i<n*2)seen.add(k);}assert.equal(seen.size,n);
 });
 test('words: no lost parcels, no pressure, nothing that is gone for ever',()=>{
  const all=JSON.stringify(W.WORDS)+JSON.stringify(W.LETTERS)+JSON.stringify(W.NOTES);for(const bad of [/\bfor ever\b/i,/last chance/i,/miss out/i,/hurry/i,/—/,/\bbuy now\b/i])assert.ok(!bad.test(all),String(bad));

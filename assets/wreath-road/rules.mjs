@@ -7,8 +7,8 @@ export const GIFTS=['wreath','lantern','bell'];
 export function feastOn(date=new Date()){const m=date.getMonth(),d=date.getDate();return m===11&&d>=21||m===0&&d<=6;}
 /* One feast runs over New Year, so it is named after its December. */
 export function feastYear(date=new Date()){return date.getMonth()===0?date.getFullYear()-1:date.getFullYear();}
-/* ?feast=on shows it on any day, ?feast=off hides it. */
-export function feastOverride(search=''){const m=/[?&]feast=(on|off|1|0)\b/i.exec(String(search));return m?/on|1/i.test(m[1]):null;}
+/* ?feast=on shows it on any day, ?feast=off hides it, and so does ?feast=letters, which shows Letter Day. */
+export function feastOverride(search=''){const m=/[?&]feast=(on|off|letters|1|0)\b/i.exec(String(search));return m?/^(on|1)$/i.test(m[1]):null;}
 export function feastRuns(search='',date=new Date()){const o=feastOverride(search);return o===null?feastOn(date):o;}
 export function daysLeft(date=new Date()){if(!feastOn(date))return 0;const end=new Date(date.getMonth()===11?date.getFullYear()+1:date.getFullYear(),0,7);return Math.max(1,Math.ceil((end-date)/864e5));}
 

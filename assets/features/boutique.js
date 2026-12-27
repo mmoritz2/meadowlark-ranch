@@ -8,7 +8,7 @@
      gear, collar, trail, frame, jumps -> s.boutique, drawn by the modules imported below
    Nothing here is random, timed or sold for real money, and nothing changes how fast a horse is.
    G.boutique = {items, cats, item, owned, worn, price, buy, use, off, place, row, wear}. */
-import {BOUTIQUE,BOUTIQUE_CATS,boutiqueItem,inBoutiqueCat,wearSlot} from '../boutique-catalog.mjs?v=ranch-alive-1';
+import {BOUTIQUE,GIFT_WEAR,BOUTIQUE_CATS,boutiqueItem,inBoutiqueCat,wearSlot} from '../boutique-catalog.mjs?v=ranch-alive-1';
 import {createBoutiqueKit} from '../boutique-kit.js?v=outfits-1';
 import {registerBoutiqueDecor} from '../boutique-decor.js?v=ranch-alive-1';
 import {createBoutiqueWear} from '../boutique-wear.js?v=ranch-alive-1';
@@ -24,7 +24,7 @@ export function install(G){
  const scene=G.scene||W.scene,player=G.horse.player;
  const trails=createBoutiqueTrails({THREE,scene,kit,groundH:W.groundH}),frames=createBoutiqueFrames({kit}),wear=createBoutiqueWear({THREE,kit,G});
  const TACKY=slot=>slot==='pad'||slot==='bridle',gearOf=(h,slot)=>(h.gear&&h.gear[slot])||'';
- const byKind=k=>BOUTIQUE.filter(i=>i.kind===k),toast=m=>G.toast(m);
+ const byKind=k=>[...BOUTIQUE,...GIFT_WEAR].filter(i=>i.kind===k),toast=m=>G.toast(m);
  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  S.ensure(s=>{const b=s.boutique=s.boutique||{};b.own=b.own||{};b.wear=b.wear||{};s.accInv=s.accInv||{};});
 
@@ -35,7 +35,7 @@ export function install(G){
  if(G.ranch&&G.ranch.BUILDINGS)for(const i of byKind('building'))G.ranch.BUILDINGS[i.id]={label:i.name,emoji:ICON.buildings,price:i.coins,pts:i.pts,r:0,precise:true,blurb:i.desc,boutique:true,mk:()=>{const m=art.create(i.id);if(m)built.add(m);return m;}};
  const HS=G.mastery&&G.mastery.HS;
  if(HS){
-  for(const i of byKind('horse'))G.mastery.ACC.push({id:i.id,slot:i.slot,lbl:i.name,desc:i.desc,c:i.coins,col:i.col,col2:i.col2,boutique:true,...(i.up?{up:true}:{}),...(i.loose?{loose:true}:{}),...(i.wide?{wide:true}:{})});
+  for(const i of byKind('horse'))G.mastery.ACC.push({id:i.id,slot:i.slot,lbl:i.name,desc:i.desc,c:i.coins,col:i.col,col2:i.col2,boutique:true,...(i.up?{up:true}:{}),...(i.loose?{loose:true}:{}),...(i.wide?{wide:true}:{}),...(i.gift?{gift:i.gift}:{})});
   /* what other riders may see goes through the gate by id (safe-wire.mjs), so the gate has to know these ids too */
   const words=G.net&&G.net.words;if(words){words.add('horseWear',byKind('horse').map(i=>i.id));words.add('tack',byKind('horse').filter(i=>TACKY(i.slot)&&i.design).map(i=>i.id));}
   const accessory=HS.accessory,decor=HS.decor,hands=(rig,mount)=>({hairMeshes:()=>HS.hairMeshes(rig,mount),prepare:HS.prepareGeometry});

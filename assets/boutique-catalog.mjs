@@ -232,7 +232,11 @@ export const BOUTIQUE=Object.freeze([
  C('bq_sleigh','decor','holiday','Gift sleigh','A red painted sleigh full of presents.','Epic',2600,{r:1.3,...H}),
  C('bq_snow_pony','decor','holiday','Snow pony','A pony sculpted out of packed snow. It never melts.','Epic',[3100,12],{r:.7,...H}),
 ]);
-const byId=new Map(BOUTIQUE.map(i=>[i.id,i]));
+/* Given, never sold: these are worn like everything else, but no shelf of the shop holds them. from: how one gets it. */
+export const GIFT_WEAR=Object.freeze([
+ C('bq_bags_post','horse','horse','Red post bag','Ada\'s own post bag, red leather with a brass star. For the kindest letters in the valley.','Rare',0,{slot:'bags',make:'saddlebags',wide:true,col:'#8e2f27',col2:'#4d1512',metal:'#d0a550',deco:'star',gift:'a gift on Letter Day'}),
+]);
+const byId=new Map([...BOUTIQUE,...GIFT_WEAR].map(i=>[i.id,i]));
 export const boutiqueItem=id=>byId.get(id)||null;
 /* the shelves of the horse wear: every piece stands on "Horse wear" and on the shelf of the place where it is worn */
 const SHELF={head:['brow','mask'],neck:['neck'],legs:['legs'],back:['bags','blanket','pad','bridle'],plaits:['mane','tail']};
