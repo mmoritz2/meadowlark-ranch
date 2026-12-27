@@ -33,7 +33,7 @@ export function install(G){
  let beat=0,offerT=0,busy=false;
  let rubT=0,taught=false,lookT=0;
  // the menu's own grooming makes him shine as well, and he goes on shining however often his coat is put on anew
- G.on('careDone',(k,ok,h)=>{if(k!=='groom'||!ok||busy||!h?.id||touch.now)return;const s=touch.brush.shineOf(h.id);s.fill(1);s.gloss=1;s.film=0;});
+ G.on('careDone',(k,ok,h)=>{if(k!=='groom'||!ok||busy||!h?.id||touch.now)return;touch.brush.polish(h.id);});
  let came=null;      // he came at her whistle: E is for riding then, until she has walked a step or two of her own (the small button strokes him all the same)
  G.on('tick',(a,b)=>{const dt=Math.min(typeof a==='number'&&a<1?a:.016,.1);
   if(wish){wish.t+=dt;if(touch.now||wish.t>3||!F.on&&wish.t>.6)wish=null;else if(touch.begin(wish.kind)){if(wish.paid)touch.state.paid=true;wish=null;}}

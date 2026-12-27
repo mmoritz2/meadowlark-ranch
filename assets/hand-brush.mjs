@@ -75,6 +75,8 @@ export function createBrushing(G,{toWorld,inHis}){
 
  const api={
   shineOf,get state(){return B;},
+  /** all of him shines at once */
+  polish(id){const m=shineOf(id);m.fill(1);m.gloss=1;m.film=0;},
   /** a place on him as it is now (for the tests) */
   debug:(z,y)=>({...at(B.S,z,y,V(),V())}),
   /** begin on this side of him. S: what hands-on.mjs knows about the two */
