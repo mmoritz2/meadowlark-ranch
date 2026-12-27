@@ -8,7 +8,7 @@ import {TACK_COLLECTIONS,TACK_PIECES,TACK_SLOTS,getTackPiece} from './tack-colle
 import {premiumTackSet} from './premium-tack.mjs';
 import {registerRosterPreviews} from './features/horse-roster.js?v=own-names-1';
 import {registerClubHorsePreviews} from './features/clubs-boards.js?v=own-names-1';
-import {registerMarketHorsePreviews} from './features/market-summon-keys-pets.js?v=own-names-1';
+import {registerMarketHorsePreviews} from './features/market-summon-keys-pets.js?v=pet-pals-1';
 import {registerNewBreedPreviews} from './features/new-breeds.js?v=native-tack-fit-1';
 import {configureNativeCustomization} from './native-horse-customization.js?v=horse-surface-1';
 import {EXPANSION_HORSE_BREEDS} from './expansion-horses.js?v=horses-expansion-1';
