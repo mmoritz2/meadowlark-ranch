@@ -20,7 +20,7 @@ body.touch #handsBar button em.key{display:none}
 #handsBtn{all:unset;box-sizing:border-box;cursor:pointer;position:fixed;left:50%;bottom:calc(136px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;display:none;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 5px;border-radius:24px;background:rgba(20,20,30,.66);border:1.5px solid rgba(255,255,255,.55);color:#fff;font:800 15px/1 Nunito,system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #handsBtn.on{display:flex}
 #handsBtn b{width:36px;height:36px;border-radius:50%;background:#5b4a3a center/cover no-repeat}
-body.hands-on .se-act:not(#photoBtn),body.hands-on #touch>:not(#photoBtn){display:none!important}
+body.hands-on .se-act:not(#photoBtn),body.hands-on #touch>:not(#photoBtn),body.hands-on #wrCard,body.hands-on #wrSign,body.hands-on #seWay{display:none!important}
 body.se-ov-open :is(#handsBar,#handsBtn),body.se-screen-open :is(#handsBar,#handsBtn),body.freecam :is(#handsBar,#handsBtn),body.posing :is(#handsBar,#handsBtn),body.pet-view :is(#handsBar,#handsBtn),body.summoning :is(#handsBar,#handsBtn){display:none!important}
 @media (max-height:480px){#handsBar{bottom:calc(8px + env(safe-area-inset-bottom));gap:5px}#handsBar button{width:66px;gap:3px}#handsBar button b{width:52px;height:52px}#handsBar button span{font-size:11.5px}#handsBar .hb-row{gap:8px}#handsBtn{bottom:calc(112px + env(safe-area-inset-bottom))}body.hands-on.se-hud:not(.se-course):not(.se-ov-open) #toasts{top:calc(8px + env(safe-area-inset-top))!important;bottom:auto!important}}
 @media (max-width:420px){#handsBar button{width:70px}#handsBar button b{width:58px;height:58px}#handsBar .hb-row{gap:6px}}`;
