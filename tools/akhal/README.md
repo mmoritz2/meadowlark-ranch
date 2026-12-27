@@ -8,6 +8,11 @@ Rights and origin: `assets/models/akhal/ATTRIBUTION.md`. Nothing of the WildMesh
 - **All other breeds:** `BREED_KINDS` in `assets/akhal-breeds.js`. A new breed: a row of measures in `breeds.py`, a row of colours in
   `breed_coat.py`, `python3 -I tools/akhal/breed.py KEY` (`--shape` or `--coat` for one of the two), a row in `BREED_KINDS`. A breed
   without a row of its own wears the shape of the breed it is founded on. Raise `BREEDS_BUILD` when files change.
+- **Heavy horses and ponies:** a row with `outline=` does not stretch the Akhal-Teke by measures but traces the outline of a real horse:
+  `KIND` in `outline.py` holds three of them (`draft`, `light`, `shetland`) in percent of the height at the withers, `outline=dict(draft=.7, light=.3)`
+  mixes them. The feet stand around the same middle as every other horse's (`slide`), the hip stays nearly over the stifle (else the hind
+  feet fly up), the neck is evened out left and right. `plume` = the bell of feather, `mane='up'` = the Fjord's mane, dark in the middle
+  (`core` in `BREED_KINDS`). A changed file needs a new number in `PAINTED` (`assets/akhal-breeds.js`), a changed coat also `far_coats.py`.
 - **Foals:** rows `foal` and `foal-sturdy` in `breeds.py` (short body, long legs, round forehead, woolly mane). `foalShapeOf` in
   `assets/akhal-breeds.js` says which breed's foal is a sturdy one; `foalProfile` in `assets/akhal-proud.js` puts the parents' coat
   on it. A foal is kept in grown size and scaled by .65 where it stands in the world.
