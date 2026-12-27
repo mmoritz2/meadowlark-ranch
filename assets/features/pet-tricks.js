@@ -55,7 +55,7 @@ export function install(G){
  const ui_={open:false,key:null,riding:null,note:''},panel=()=>document.getElementById('petPanel');
  const here=k=>pets.comps().find(c=>c.key===k)||null,chosen=()=>ui_.key&&here(ui_.key),view=createPetView({G,THREE,panel,petOf:chosen});
  const busy=c=>!!(c&&c.st&&c.st.act&&!c.st.act.hold);
- function stay(){const c=chosen(),q=view.spot();if(!c||!c.st||!q||!view.on()||c.st.perch)return;c.st.faceK=.5;PM.perform(c,'stay',{hold:true,x:q.x,z:q.z,far:60});}
+ function stay(){const c=chosen(),q=view.spot();if(!c||!c.st||!q||!view.on()||c.st.perch||fetching())return;c.st.faceK=.5;PM.perform(c,'stay',{hold:true,x:q.x,z:q.z,far:60});}
  function show(t,quiet){const c=chosen(),q=view.spot();if(!c||!q||c.st?.perch||fetching())return false;if(t.move==='speak')voice(c.key);
   return PM.perform(c,t.move,{x:q.x,z:q.z,far:60,done:()=>setTimeout(()=>{if(!c.st?.act)stay();},0)});}
  view.change(on=>{ui_.open=on;ui_.note='';if(on){flush();stay();}else{endBall();for(const c of pets.comps())if(c.st){c.st.faceK=null;if(!c.st.perch)PM.stop(c);}pets.guest(null);}});
@@ -79,8 +79,8 @@ export function install(G){
   else if(B.step==='pick'){if(B.t>.42){B.held=true;}if(B.t>.8){B.step='back';B.t=0;PM.perform(c,'run',{hold:true,x:q.x,z:q.z,far:60});}}
   else if(B.step==='back'){if(Math.hypot(c.pos.x-q.x,c.pos.z-q.z)<.25&&c.st.spd<.5||B.t>6){B.step='drop';B.t=0;PM.perform(c,'pick',{x:q.x,z:q.z,far:60});}}
   else if(B.step==='drop'){if(B.t>.45&&B.held){B.held=false;B.vy=0;}if(B.t>1){const k=c.key;endBall();play(k,BALL);PM.perform(c,'happy',{x:q.x,z:q.z,far:60,done:()=>setTimeout(()=>{if(!c.st?.act)stay();},0)});view.love(3);draw();return;}}
-  if(B&&B.held&&PM.mouth(c,mouth)){const H=c.heading;ball.position.set(mouth.x+Math.sin(H)*B.r*.15,mouth.y-B.r*.75,mouth.z+Math.cos(H)*B.r*.15);ball.rotation.x=0;}
-  else if(B&&(B.step==='drop')){const y=g.y(ball.position.x,ball.position.z)+B.r;B.vy-=9*dt;ball.position.y=Math.max(y,ball.position.y+B.vy*dt);}});
+  if(B&&!B.held&&B.step==='drop'){const y=g.y(ball.position.x,ball.position.z)+B.r;B.vy-=9*dt;ball.position.y=Math.max(y,ball.position.y+B.vy*dt);}});
+ G.on('camera',()=>{if(!B||!B.held)return;B.c.parts.group.updateMatrixWorld(true);if(PM.mouth(B.c,mouth)){const H=B.c.heading;ball.position.set(mouth.x+Math.sin(H)*B.r*.15,mouth.y-B.r*.75,mouth.z+Math.cos(H)*B.r*.15);ball.rotation.x=0;}});   // after the pet has moved, so that the ball never trails behind it
 
  /* a small pet hops up behind the saddle and rides along until it is asked down */
  const seatFree=()=>{const h=G.horse.ridden(),b=h&&G.tables.BREEDS3.find(b=>b[0]===h.breed);if(G.onFoot?.on)return 'Get on your horse first.';if(b&&b[7]&&b[7].wings||G.horse.RIG?.()?.wings)return 'There is no room between the wings.';if(h?.acc?.bags==='bedroll')return 'The bedroll is in the way.';return '';};
