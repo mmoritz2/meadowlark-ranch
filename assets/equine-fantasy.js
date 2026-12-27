@@ -1,5 +1,5 @@
 // Shared fantasy horse artwork, extracted from the ranch renderer.
-import {fantasyPaint,paintFantasyCoat} from './fantasy-coat-paint.js?v=creatures-1';
+import {fantasyPaint,paintFantasyCoat,paintName} from './fantasy-coat-paint.js?v=creatures-1';
 import {createFeatheredWings} from './feathered-wings.js?v=tale-akhal-1';
 const FANTASY_CFG={
  fire:  {ramp:['#2a0c04','#d23a10','#ffd24a'], glow:0.85, rough:0.82},
@@ -67,7 +67,7 @@ const SCALES_REST=`
   diffuseColor.rgb*=mix(1.0,mix(1.14,.50,seam),fine);diffuseColor.rgb+=lip*.05*D*fine;glow*=mix(1.0,.55,seam*fine);}`;
 export function registerFantasyAppearance(key,appearance){if(key&&appearance)EQUINE_FANTASY_APPEARANCE[key]=appearance;return EQUINE_FANTASY_APPEARANCE[key];}
 export function fantasyThemes(){return Object.keys(FANTASY_CFG);}
-/* options: neutral (the horse's pigment-free anatomy atlas) and withers (metres). A theme with a
+/* options: neutral (the horse's pigment-free anatomy atlas), withers (metres) and own (his breed, which may have a coat of its own). A theme with a
    painted coat in fantasy-coat-paint.js uses it; any other registered theme still runs its own fx. */
 export function createEquineFantasyCoat(THREE, baseMat, type, scaly=false, options={}){
  const cfg=FANTASY_CFG[type]||FANTASY_CFG.galaxy;
@@ -75,10 +75,11 @@ export function createEquineFantasyCoat(THREE, baseMat, type, scaly=false, optio
  const m=baseMat.clone(); m.color.set(0xffffff); m.roughness=cfg.rough; m.metalness=0;
  const C0=new THREE.Color(cfg.ramp[0]),C1=new THREE.Color(cfg.ramp[1]),C2=new THREE.Color(cfg.ramp[2]);
  const time={value:0};
- m.name='EquineFantasy_'+type+(scaly?'_scales':'');
+ const painted=paintName(type,options.own);
+ m.name='EquineFantasy_'+painted+(scaly?'_scales':'');
  m.userData.update=t=>{time.value=t;};
  if(options.neutral)m.map=options.neutral;
- if(fantasyPaint(type))return paintFantasyCoat(THREE,m,baseMat,type,{withers:options.withers,time,after:scaly?SCALES_REST:''});
+ if(fantasyPaint(painted))return paintFantasyCoat(THREE,m,baseMat,painted,{withers:options.withers,time,after:scaly?SCALES_REST:''});
  const before=baseMat.onBeforeCompile,beforeKey=baseMat.customProgramCacheKey.call(baseMat);
  m.customProgramCacheKey=()=>m.name+'|'+beforeKey;
  m.onBeforeCompile=function(sh,renderer){

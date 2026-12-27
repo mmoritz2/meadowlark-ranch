@@ -74,7 +74,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
  }else if(config.clubPrize){
   clubPrize=createClubPrizeHorse({THREE,inst,id:config.clubPrize});material=clubPrize.material;
  }else if(config.theme){
-  material=createEquineFantasyCoat(THREE,original,config.theme,!!config.dragon,{neutral:inst.nativeNeutralCoat,withers:Number(inst.profile.artWithersM||inst.profile.withersM)||1.6});
+  material=createEquineFantasyCoat(THREE,original,config.theme,!!config.dragon,{neutral:inst.nativeNeutralCoat,withers:Number(inst.profile.artWithersM||inst.profile.withersM)||1.6,own:key});
   if(config.dragon&&!material.userData.fantasyPaint){
    // This horse's UV islands cover less of the atlas than the older body did.
    // Keep the reused scale pattern fine enough to read as skin texture.

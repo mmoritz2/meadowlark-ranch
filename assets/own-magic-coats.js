@@ -1,0 +1,283 @@
+/* Magic coats that belong to one horse alone.
+ *
+ * A theme (fantasy-coat-paint.js) is an element: fire, ice, moonlight. Several breeds share one, and with the same paint
+ * they were the same horse under different names. Here each of them has a picture of its own that comes out of its name.
+ * The theme stays what it was for everything else: wings, stardust, the dragon it can hatch, what a foal inherits. A foal
+ * of another breed that only inherits the element wears the plain paint of the theme.
+ *
+ * Written like the paints of the themes:  P  metres on the standing horse,  q  the same on a horse of 1.6 m (y up, z to the
+ * nose),  D  the sculpted detail,  px  the size of a screen pixel; colours are linear. `of`: the theme it stands for;
+ * `legs`: the colour of the long hair over the hooves; `strands`: roots and points of mane and tail, and their own light. */
+
+export const OWN_COAT_GLSL=`
+/* three random numbers for the price of one, and a noise that gives three at once: to bend a place without asking three times */
+vec3 fcH3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+vec3 fcV(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(fcH3(i),fcH3(i+vec3(1,0,0)),f.x),mix(fcH3(i+vec3(0,1,0)),fcH3(i+vec3(1,1,0)),f.x),f.y),
+  mix(mix(fcH3(i+vec3(0,0,1)),fcH3(i+vec3(1,0,1)),f.x),mix(fcH3(i+vec3(0,1,1)),fcH3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+/* x: how far it is to the nearest of the scattered stones; y: how far to the seam between two of them, 0 on it */
+vec2 fcStone(vec3 p,float n){vec3 g=p*n,b=floor(g-.5);float a=9.0,c2=9.0;
+ for(int i=0;i<8;i++){vec3 c=b+vec3(float(i&1),float((i>>1)&1),float((i>>2)&1)),o=c+.22+.56*fcH3(c)-g;
+  float d=dot(o,o);if(d<a){c2=a;a=d;}else c2=min(c2,d);}
+ a=sqrt(a);return vec2(a,sqrt(c2)-a);}
+/* a line of a given half width that stays a line from afar: it fades instead of breaking up */
+float fcLine(float d,float w,float soft){return (1.0-smoothstep(w,w+soft,d))*min(1.0,w*2.2/(w+soft));}
+/* five-petalled flowers strewn over his side: x petals, y the yellow heart, z the flower's own number */
+vec3 fcBloom(vec2 p,float n,float density,float size,float px){
+ vec2 g=p*n,c=floor(g),f=g-c;float r=fcH(vec3(c,3.7));if(r>density)return vec3(0.0,0.0,r);
+ vec2 o=.34+.32*vec2(fcH(vec3(c,11.3)),fcH(vec3(c,27.1)));vec2 d=f-o;
+ float s=size*(.62+.38*fcH(vec3(c,41.7))),a=atan(d.y,d.x)+6.28*fcH(vec3(c,55.1)),l=length(d)/s,e=px*n/s*.8+.05;
+ float edge=.60+.40*pow(abs(cos(a*2.5)),.62);
+ return vec3(1.0-smoothstep(edge-e,edge+e,l),1.0-smoothstep(.20-e*.5,.20+e*.5,l),fcH(vec3(c,71.9)));}
+/* his skin rolled out: a picture laid on it is not drawn long over chest, croup and back */
+vec2 fcSkin(vec3 p){float x=abs(p.x);return vec2(p.z-.85*x*(smoothstep(-.95,.95,p.z)*2.0-1.0)+step(0.0,p.x)*3.7,p.y-.85*x);}
+/* long pointed strokes, one in each cell of a grid that is laid along it (x along the stroke, y across it): 1 on the stroke */
+float fcSpear(vec2 at,vec2 cell,float density,float wide,float px){
+ vec2 g=at/cell;float row=floor(g.y);g.x+=fcH(vec3(row,8.0,3.0))*7.0;float col=floor(g.x);vec2 f=vec2(g.x-col,g.y-row);float r=fcH(vec3(col,row,5.7));if(r>density)return 0.0;
+ float from=.04+.22*fcH(vec3(col,row,21.0)),to=.72+.25*fcH(vec3(col,row,33.0)),u=clamp((f.x-from)/(to-from),0.0,1.0);
+ float lies=.34+.32*fcH(vec3(col,row,47.0)),w=wide*(.45+.55*fcH(vec3(col,row,59.0)))*smoothstep(0.0,.16,u)*pow(1.0-u,.75),e=px/cell.y+.03;
+ return (1.0-smoothstep(w-e,w+e,abs(f.y-lies)))*smoothstep(0.0,.06,w);}
+`;
+
+export const OWN_COATS={
+ /* The first spears of sun over the desert: red copper, and light of leaf gold that streams back over him from the chest. */
+ sunspear:{of:'fire',gain:.50,rough:.34,metal:.30,sheen:['#ffd08a',.20],skin:'#24120c',eye:'#d08a2c',hair:[.60,1.12,.05],legs:[.030,.014,.008],strands:{root:[.34,.125,.020],tip:[1.0,.62,.17],glow:.05},paint:`
+  coat=mix(vec3(.170,.034,.010),vec3(.43,.110,.023),smoothstep(.62,1.50,q.y));
+  coat=mix(coat,vec3(.62,.215,.045),smoothstep(.42,.72,fcF(P*vec3(1.8,3.2,1.5)))*trunk*.40);
+  coat=mix(coat,vec3(.028,.012,.007),points*.90);
+  float fall=q.y+.34*(q.z-.40)*(q.z-.40)*step(q.z,.40)*.55-.62*max(q.z-.40,0.0)+.020*(fcN(P*5.0)-.5);
+  vec2 at=vec2(-q.z+.10*fcN(P*2.0),fall);
+  float g=max(fcSpear(at,vec2(.52,.066),.66,.30,px),fcSpear(at+vec2(.21,.033),vec2(.36,.043),.55,.24,px)*.85);
+  float side=smoothstep(.72,.98,q.y)*(1.0-points)*(1.0-head)*(.45+.55*smoothstep(-.75,.10,q.z));
+  float gold=g*side;
+  coat=mix(coat,vec3(1.0,.60,.170)*(.70+.45*fcN(P*vec3(70.0,34.0,30.0))),gold*.90);
+  coat=mix(coat,vec3(.84,.43,.095),smoothstep(1.40,1.68,q.y)*(1.0-head)*.55);
+  coat=mix(coat,vec3(.70,.32,.075),head*(1.0-muzzle)*.35);
+  glow=vec3(1.0,.50,.12)*gold*(.050+.035*sin(uTime*.7+q.z*5.0));`},
+
+ /* Ash over live coals. He is grey as a cold hearth until the light of the seams comes through. */
+ cinderlark:{of:'fire',gain:.56,rough:.70,metal:0,sheen:['#ffb48a',.10],skin:'#17120f',eye:'#e0702a',hair:[.4,1.1,.06],legs:[.030,.027,.026],strands:{root:[.075,.062,.058],tip:[.95,.36,.10],glow:.11},paint:`
+  float ash=fcF(P*vec3(4.2,5.4,3.6)+3.0),low=1.0-smoothstep(.55,1.35,q.y);
+  coat=mix(vec3(.060,.055,.054),vec3(.190,.180,.174),smoothstep(.55,1.55,q.y));
+  coat=mix(coat,vec3(.43,.415,.40),smoothstep(.44,.70,ash)*smoothstep(.62,1.10,q.y)*.78);
+  coat=mix(coat,vec3(.022,.019,.018),points*.86);
+  float open=smoothstep(.50-.16*low,.70-.12*low,fcN(P*3.1+vec3(0.0,0.0,uTime*.03))*.66+fcN(P*7.4+9.0)*.34)*(1.0-head*.9)*smoothstep(.10,.30,q.y);
+  if(open>.001){
+   vec3 w=P*vec3(1.0,.78,1.0)+.075*(fcV(P*7.0)-.5)+.020*fcV(P*24.0);
+   float d=fcStone(w,6.4).y,thin=.006+.030*open*fcN(P*9.0+2.0);
+   float seam=fcLine(d,thin,.018+px*7.0)*smoothstep(.04,.34,open),warm=(1.0-smoothstep(.0,.26,d))*open;
+   float breath=.70+.30*sin(uTime*.9+P.z*3.0+P.y*2.0);
+   coat=mix(coat,vec3(.032,.020,.016),warm*.60);
+   coat+=vec3(.62,.140,.020)*seam*.50;
+   glow=vec3(1.0,.24,.030)*(seam*.66+warm*warm*.045)*breath;}`},
+
+ /* Fired clay: a black glaze with a breath of copper where the flame touched it, its cracks filled with gold. */
+ kilnfriesian:{of:'fire',gain:.62,rough:.24,metal:.10,sheen:['#ff9a5a',.10],skin:'#0b0808',eye:'#d8772a',hair:[.3,1.1,.05],legs:[.012,.009,.009],strands:{root:[.050,.016,.009],tip:[.92,.30,.055],glow:.06},paint:`
+  float flame=smoothstep(.40,.72,fcN(P*vec3(2.4,1.7,2.1)+1.0)*.64+fcN(P*vec3(5.3,3.8,4.6)+8.0)*.36);
+  coat=mix(vec3(.010,.009,.011),vec3(.021,.017,.018),smoothstep(.6,1.55,q.y));
+  coat=mix(coat,vec3(.150,.034,.012),flame*(1.0-smoothstep(.95,1.50,q.y))*smoothstep(.40,.80,q.y)*.62);
+  coat=mix(coat,vec3(.012,.036,.046),flame*smoothstep(1.15,1.60,q.y)*.55);
+  float where=(1.0-head*.95)*smoothstep(.40,.72,q.y)*smoothstep(.30,.42,fcN(P*1.9+6.0)),vein=0.0;
+  if(px<.006&&q.y>.40){float d2=fcStone(P,19.0).y,close=1.0-smoothstep(.0015,.006,px);
+   coat*=1.0-.34*fcLine(d2,.030,.060+px*19.0)*close;coat+=vec3(.040,.018,.008)*fcLine(d2,.018,.040+px*19.0)*trunk*close*.55;}
+  if(where>.001){vec3 w=P*vec3(.8,.85,1.0)+.150*(fcV(P*4.2)-.5)+.028*fcV(P*19.0);
+   vein=fcLine(fcStone(w,3.3).y,.004+.015*fcN(P*7.0+4.0),.008+px*3.4)*where;}
+  coat=mix(coat,vec3(1.05,.60,.165),vein*.94);
+  glow=vec3(1.0,.42,.09)*vein*(.080+.045*sin(uTime*.8+P.z*4.0));`},
+
+ /* A river of ice: fresh snow along his back, and the deeper you look the bluer he gets. */
+ glacier:{of:'ice',gain:.62,rough:.36,metal:.03,sheen:['#dff4ff',.18],skin:'#2c4658',eye:'#7fc4e4',hair:[.6,1.1,.02],legs:[.46,.58,.65],strands:{root:[.36,.55,.66],tip:[.90,.97,1.0],glow:.018},paint:`
+  float h=q.y+.085*(fcN(P*vec3(3.4,2.2,3.4))-.5)*2.0+.030*(fcN(P*vec3(15.0,2.0,15.0))-.5);
+  float snow=smoothstep(1.235,1.330,h+.050*(fcN(P*21.0)-.5)+.050*(fcN(P*vec3(9.0,3.0,9.0))-.5));
+  if(snow<1.0){
+   coat=mix(vec3(.022,.078,.122),vec3(.070,.205,.285),smoothstep(.08,.72,h));
+   coat=mix(coat,vec3(.330,.520,.610),smoothstep(.70,1.20,h));
+   float layer=fcN(vec3(P.x*1.6,h*30.0,P.z*1.6))*.6+fcN(vec3(P.x*2.6,h*74.0,P.z*2.6))*.4,band=fcN(vec3(P.x*.8,h*8.0+3.0,P.z*.8));
+   coat*=1.0+(.70*(layer-.5)+.50*(band-.5))*(1.0-smoothstep(1.10,1.34,h));
+   float cell=fcStone(P*vec3(1.0,.46,1.0)+.060*(fcV(P*5.0)-.5),6.5).y,deep=smoothstep(.30,.62,fcN(P*2.3+3.0));
+   float rift=fcLine(cell,.012,.018+px*6.0)*(1.0-snow)*smoothstep(.12,.40,q.y)*(.30+.70*deep);
+   coat=mix(coat,vec3(.62,.80,.87),rift*.62);
+   coat=mix(coat,coat*vec3(.55,.80,.98),(1.0-smoothstep(.0,.30,cell))*deep*.50);
+   glow=vec3(.12,.44,.66)*(rift*.045+(1.0-smoothstep(.20,1.15,h))*.010);
+   if(q.y<.46){vec3 u=vec3(P.x*30.0,P.y*12.0,P.z*30.0)+fcN(P*13.0)*2.0;float frost=smoothstep(.52,.74,fcN(u)*.62+fcN(u*2.2+7.0)*.38)*(1.0-smoothstep(.10,.46,q.y))*.75;coat=mix(coat,vec3(.80,.88,.92),frost);}}
+  coat=mix(coat,vec3(.880,.915,.940),max(snow,head*.70)*(1.0-muzzle*.6));
+  vec2 g=fcStar(P,64.0,.30,.05,.10,px);
+  float glint=g.x*pow(max(0.0,sin(g.y*43.0+dot(normalize(vViewPosition),vec3(17.0,23.0,11.0)))),6.0);
+  coat+=vec3(.45)*glint;
+  glow+=vec3(.80,.92,1.0)*glint*.45;`},
+
+ /* He has stood out in the night of the first hard frost: a dark blue roan, white with rime wherever the sky could see him. */
+ rimewalker:{of:'ice',gain:.56,rough:.60,metal:0,sheen:['#cfe4f4',.16],skin:'#151d26',eye:'#9ccbe2',hair:[.6,1.1,.02],legs:[.42,.50,.57],strands:{root:[.140,.200,.260],tip:[.84,.92,.97],glow:.010},paint:`
+  coat=mix(vec3(.020,.032,.050),vec3(.060,.088,.124),smoothstep(.45,1.45,q.y));
+  float hairs=.22;if(px<.0042)hairs=mix(smoothstep(.58,.84,fcN(P*vec3(330.0,96.0,330.0))*.6+fcN(P*vec3(170.0,60.0,170.0))*.4),.22,smoothstep(.0011,.0042,px));
+  coat=mix(coat,vec3(.25,.32,.39),hairs*.5);
+  float sky=smoothstep(1.04,1.62,q.y+.22*(fcN(P*3.4)-.5)*2.0),low=1.0-smoothstep(.16,.54,q.y),rime=0.0;
+  if(sky+low+head>.001){
+   vec3 u=vec3(P.x*34.0,P.y*17.0,P.z*34.0)+fcN(P*17.0)*2.2;
+   float fern=fcF(u)*.72+fcN(u*2.6+5.0)*.28;
+   rime=smoothstep(.72-.50*sky,.92-.42*sky,fern)*smoothstep(.02,.34,sky);
+   rime=max(rime,smoothstep(.42,.64,fern)*low*.90);
+   rime=max(rime,smoothstep(.46,.70,fern)*head*.62*(1.0-muzzle));}
+  coat=mix(coat,vec3(.80,.875,.925),rime*.92);
+  vec2 g=fcStar(P,70.0,.30,.05,.10,px);
+  float glint=g.x*rime*pow(max(0.0,sin(g.y*43.0+dot(normalize(vViewPosition),vec3(17.0,23.0,11.0)))),6.0);
+  coat+=vec3(.5)*glint;
+  glow=vec3(.80,.92,1.0)*glint*.55+vec3(.35,.60,.85)*rime*.012;`},
+
+ /* Lanternmare: skin like paper with a small blue flame kept behind it, and motes of its light that wander off. */
+ lumen:{of:'moonlit',gain:.66,rough:.50,metal:.02,sheen:['#d8f4ff',.18],skin:'#39485a',eye:'#6fc8ee',hair:[.6,1.1,.05],legs:[.080,.180,.270],strands:{root:[.30,.56,.72],tip:[.72,.95,1.0],glow:.09},paint:`
+  coat=mix(vec3(.30,.40,.50),vec3(.66,.72,.775),smoothstep(.45,1.35,q.y));
+  coat=mix(coat,vec3(.080,.150,.215),points*.80);
+  float r=length(vec3(q.x*.8,(q.y-1.16)*1.15,(q.z-.02)*.62));
+  float flame=exp(-r*r*8.0)*(.88+.12*sin(uTime*.6)+.24*(fcN(P*vec3(3.0,2.2,3.0)+vec3(0.0,-uTime*.25,0.0))-.5));
+  coat=mix(coat,vec3(.50,.83,.95),flame*.62);
+  vec3 up=P-vec3(0.0,uTime*.020,0.0)+.02*vec3(sin(uTime*.4+P.y*6.0),0.0,cos(uTime*.33+P.y*5.0));
+  vec2 a=fcStar(up,9.0,.60,.055,.125,px),b=fcStar(up,9.0,.60,.26,.30,px);
+  float where=smoothstep(.30,.80,q.y)*(1.0-muzzle),pulse=.66+.34*sin(uTime*(.6+a.y*.7)+a.y*44.0);
+  coat=mix(coat,vec3(.36,.80,.98),b.x*where*.30);
+  coat+=vec3(.36,.62,.72)*a.x*where*.75;
+  glow=vec3(.12,.58,.95)*(flame*.300+(a.x*1.10+b.x*b.x*.20)*where*pulse);`},
+
+ /* The sun has just gone: black hills about his knees, the last fire above them, the first stars on his back. */
+ duskmustang:{of:'moonlit',gain:.52,rough:.46,metal:.03,sheen:['#c8b0ff',.13],skin:'#120d18',eye:'#d89a5a',hair:[.4,1.0,.03],legs:[.010,.008,.017],strands:{root:[.014,.013,.040],tip:[.150,.120,.330],glow:.012},paint:`
+  float along=P.z*1.0+P.x*.6;
+  float far=.86+.105*(fcN(vec3(along*3.4,1.0,0.0))-.5)*2.0+.040*(fcN(vec3(along*11.0,4.0,0.0))-.5)*2.0;
+  float near=.70+.120*(fcN(vec3(along*4.6,7.0,2.0))-.5)*2.0+.045*(fcN(vec3(along*17.0,9.0,2.0))-.5)*2.0;
+  float y=q.y+.05*(fcF(P*3.0)-.5);
+  vec3 sky=mix(vec3(.98,.37,.075),vec3(.76,.155,.140),smoothstep(.86,1.02,y));
+  sky=mix(sky,vec3(.270,.070,.235),smoothstep(1.00,1.18,y));
+  sky=mix(sky,vec3(.045,.040,.165),smoothstep(1.16,1.38,y));
+  sky=mix(sky,vec3(.010,.013,.055),smoothstep(1.36,1.66,y));
+  sky=mix(sky,sky*vec3(1.35,1.05,1.0)+vec3(.05,.012,.012),smoothstep(.52,.74,fcF(vec3(P.x*2.0,P.y*13.0,P.z*2.2)))*(1.0-smoothstep(1.1,1.4,y))*.6);
+  coat=mix(sky,vec3(.012,.013,.048),head*.80);
+  coat=mix(coat,vec3(.060,.022,.060),1.0-smoothstep(far-.010,far+.010+px,q.y));
+  coat=mix(coat,vec3(.011,.009,.019),1.0-smoothstep(near-.010,near+.010+px,q.y));
+  vec2 a=fcStar(P,14.0,.66,.068,.140,px);
+  float st=a.x*smoothstep(1.20,1.46,q.y)*(1.0-muzzle)*(.72+.28*sin(uTime*(.6+a.y)+a.y*40.0));
+  coat+=vec3(.80,.84,1.0)*st*.85;
+  glow=vec3(.86,.90,1.0)*st*1.0+vec3(1.0,.32,.07)*exp(-pow((q.y-.95)/.075,2.0))*step(far,q.y)*(1.0-head)*.050;`},
+
+ /* The big low moon over the stubble field: warm gold with its grey seas and small round craters. */
+ harvestmoon:{of:'moonlit',gain:.64,rough:.56,metal:.03,sheen:['#ffe6b0',.18],skin:'#3b2c1e',eye:'#a8752e',hair:[.6,1.1,.02],legs:[.120,.080,.045],strands:{root:[.170,.110,.060],tip:[.86,.66,.36],glow:.008},paint:`
+  coat=mix(vec3(.46,.285,.115),vec3(.92,.670,.320),smoothstep(.55,1.45,q.y));
+  float sea=smoothstep(.490,.570,fcF(P*vec3(2.3,2.7,2.3)+vec3(2.0,5.0,1.0)))*smoothstep(.80,1.06,q.y)*(1.0-head);
+  coat=mix(coat,vec3(.440,.325,.200)*(.85+.3*fcN(P*9.0)),sea*.72);
+  float some=smoothstep(.42,.56,fcN(P*3.2+8.0))*trunk,more=smoothstep(.50,.66,fcN(P*4.4+2.0))*trunk,c1=9.0,c2=9.0;
+  if(some>.001)c1=fcStone(P+.010*fcN(P*26.0),6.5).x;if(more>.001)c2=fcStone(P+4.0,14.0).x;
+  coat=mix(coat,coat*vec3(.62,.58,.55),(1.0-smoothstep(.15,.23,c1))*some*.80);
+  coat=mix(coat,vec3(1.0,.86,.55),exp(-pow((c1-.255)/.024,2.0))*some*.80);
+  coat=mix(coat,coat*vec3(.66,.62,.60),(1.0-smoothstep(.14,.21,c2))*more*.70);
+  coat=mix(coat,vec3(1.0,.85,.53),exp(-pow((c2-.240)/.032,2.0))*more*.38);
+  coat=mix(coat,vec3(.105,.070,.040),points*.86);
+  float stripe=(1.0-smoothstep(.022,.036,abs(q.x)+.010*(fcN(P*30.0)-.5)))*smoothstep(1.30,1.42,q.y)*(1.0-head);
+  coat=mix(coat,vec3(.090,.060,.036),stripe*.80);
+  glow=vec3(1.0,.72,.34)*(smoothstep(1.05,1.60,q.y)*.020+fres*.035)*(1.0-sea*.6);`},
+
+ /* Snow lark: a small white bird of a horse, each feather with its dark mark at the tip. */
+ snowlark:{of:'moonlit',gain:.78,rough:.54,metal:0,sheen:['#f4f8ff',.16],skin:'#2a2b30',eye:'#c89a3c',hair:[.7,1.05,.01],legs:[.72,.73,.75],strands:{root:[.52,.53,.56],tip:[.94,.95,.98],glow:0},paint:`
+  coat=mix(vec3(.60,.625,.67),vec3(.835,.84,.85),smoothstep(.40,1.35,q.y));
+  vec2 k=fcSkin(P);float lean=.10*sin(P.z*5.0+1.0)+.075*(fcN(P*7.0)-.5)*2.0+.030*(fcN(P*19.0)-.5)*2.0;
+  vec2 u=vec2(-(k.x+lean*.6)*16.0,(k.y+lean*.35)*12.0);float row=floor(u.x);u.y+=mod(row,2.0)*.5+.5*fcH(vec3(row,2.0,5.0));
+  vec2 c=vec2(row,floor(u.y)),v=vec2(u.x-row,u.y-c.y-.5);float r1=fcH(vec3(c,9.1)),r2=fcH(vec3(c,23.0));
+  v+=vec2(.20*(r2-.5),.24*(r1-.5));float along=v.x+v.y*v.y*(1.1+.9*r2);
+  float where=smoothstep(.30,.66,fcN(P*2.1+7.0)+.22*smoothstep(1.1,1.6,q.y))*smoothstep(.98,1.34,q.y+.12*fcN(P*5.0))*(1.0-smoothstep(1.00,1.16,q.z))*(1.0-head);
+  float fine=1.0-smoothstep(.25,.85,px*15.0);
+  float thick=.10+.13*r1,bar=smoothstep(.56-thick*.5,.63-thick*.5,along)*(1.0-smoothstep(.60+thick*.5,.71+thick*.5,along))*(1.0-smoothstep(.17+.18*r2,.30+.18*r2,abs(v.y)));
+  bar*=smoothstep(r2-.10,r2+.16,where*1.18);
+  coat=mix(coat,mix(vec3(.080,.068,.062),vec3(.270,.225,.190),r1),bar*fine*.90);
+  coat*=1.0-.11*smoothstep(.80,1.0,along)*(1.0-smoothstep(1.0,1.2,along))*smoothstep(.90,1.10,q.y)*(1.0-head)*fine-.16*where*(1.0-fine);
+  vec2 h=fcStar(P*vec3(1.0,.8,1.0),40.0,.46,.16,.26,px);
+  coat=mix(coat,vec3(.14,.12,.105),smoothstep(.2,.6,h.x)*head*(1.0-muzzle)*smoothstep(1.62,1.86,q.y)*.70);
+  coat=mix(coat,vec3(.30,.30,.33),muzzle*.35);
+  glow=vec3(.70,.80,1.0)*fres*.022;`},
+
+ /* The clear bright air above the clouds, where stars are still being made. */
+ aether:{of:'galaxy',gain:.56,rough:.42,metal:.05,sheen:['#d8b8ff',.15],skin:'#1a1430',eye:'#9a86f0',hair:[.4,1.1,.07],legs:[.030,.022,.095],strands:{root:[.240,.105,.430],tip:[.86,.66,1.0],glow:.07},paint:`
+  vec3 w=P*vec3(1.7,2.3,1.5)+vec3(1.0,0.0,uTime*.012);w+=.62*(fcV(w*1.5)-.5)+.24*(fcV(w*3.4+7.0)-.5);
+  vec3 a=fcV(w+2.0)*.50+fcV(w*2.4+9.0)*.27;a+=fcV(w*vec3(5.2,7.4,4.6)+a*2.2)*.23;
+  coat=mix(vec3(.032,.024,.110),vec3(.090,.055,.235),smoothstep(.50,1.45,q.y));
+  float up=smoothstep(.55,1.00,q.y);
+  coat=mix(coat,vec3(.520,.110,.400),smoothstep(.45,.63,a.x)*up*.86);
+  coat=mix(coat,vec3(.060,.360,.560),smoothstep(.46,.65,a.y)*up*.82);
+  coat=mix(coat,vec3(.90,.66,.80),smoothstep(.54,.70,a.x*.6+a.z*.4)*up*.62);
+  coat*=1.0-.52*smoothstep(.55,.72,a.z*.7+(1.0-a.x)*.3)*up;
+  coat=mix(coat,vec3(.060,.040,.170),head*.45);
+  glow=coat*.085*up;
+  vec2 s=fcStar(P,16.0,.56,.040,.125,px);
+  float st=s.x*(.72+.28*sin(uTime*(.7+s.y)+s.y*40.0))*smoothstep(.35,.85,q.y)*(1.0-muzzle*.7);
+  coat+=vec3(1.0,.95,1.0)*st*.55;
+  glow+=vec3(1.0,.94,1.0)*st*.70;`},
+
+ /* A thunderhead on four feathered legs: grey towers above, rain below, and now and then a slow light inside. */
+ tempest:{of:'shadow',gain:.54,rough:.56,metal:0,sheen:['#c4ccdc',.13],skin:'#0f1116',eye:'#b8c8f0',hair:[.4,1.0,.03],legs:[.34,.36,.41],strands:{root:[.060,.066,.088],tip:[.60,.63,.74],glow:.012},paint:`
+  vec3 w=P*vec3(3.0,3.4,2.8)+vec3(0.0,0.0,uTime*.020);w+=.9*(fcV(w*1.4)-.5);
+  float big=fcF(w),small=fcN(w*2.9+3.0)*.6+fcN(w*6.1+9.0)*.4,puff=1.0-abs(big*.62+small*.38-.5)*2.0;
+  float tower=smoothstep(.70,1.60,q.y);
+  coat=mix(vec3(.026,.031,.045),vec3(.200,.215,.250),tower);
+  coat=mix(coat,vec3(.500,.520,.560),smoothstep(.50,.66,big*.6+small*.4)*tower*.80);
+  coat*=1.0-.52*smoothstep(.80,.98,puff)*smoothstep(.75,1.05,q.y);
+  if(q.y<.92){float rain=smoothstep(.55,.80,fcN(vec3(P.x*110.0,P.y*9.0+uTime*.55,P.z*110.0)))*(1.0-smoothstep(.45,.92,q.y))*smoothstep(.10,.20,q.y);coat=mix(coat,vec3(.30,.33,.39),rain*.42);}
+  float zone=smoothstep(.62,.86,q.y)*(1.0-smoothstep(1.52,1.70,q.y))*(1.0-head);
+  if(zone>.001){vec2 k=fcSkin(P);float u=k.x*2.1+.4,id=floor(u),y=q.y;
+  float way=.5+.36*(fcN(vec3(id*7.0,y*4.2,1.0))-.5)*2.0+.17*(fcN(vec3(id*7.0,y*13.0,2.5))-.5)*2.0+.060*(fcN(vec3(id*7.0,y*41.0,4.5))-.5)*2.0;
+  float d=abs(u-id-way)/2.1,fork=1.02+.34*fcH(vec3(id,3.0,8.0)),turn=sign(fcH(vec3(id,5.0,2.0))-.5);
+  float twig=abs(u-id-way-turn*(fork-y)*(.55+.5*fcN(vec3(id*3.0,y*15.0,7.0))))/2.1+step(fork,y)*9.0;
+  float fork2=fork+.16,twig2=abs(u-id-way+turn*(fork2-y)*(.42+.6*fcN(vec3(id*3.0,y*19.0,9.0))))/2.1+step(fork2,y)*9.0+(1.0-smoothstep(fork2-.30,fork2-.12,y))*.10;
+  float line=max(fcLine(d,.0034,.0050+px*1.6),max(fcLine(twig,.0020,.0036+px*1.6)*.75,fcLine(twig2,.0014,.0030+px*1.6)*.60));
+  float f=u-id;line*=smoothstep(0.0,.07,f)*(1.0-smoothstep(.93,1.0,f));
+  float t=fract(uTime*.085+fcH(vec3(id,1.0,4.0))),flash=smoothstep(0.0,.10,t)*(1.0-smoothstep(.16,.62,t));
+  float lit=flash*zone;
+  coat+=vec3(.42,.45,.60)*line*zone*(.10+lit);
+  glow=vec3(.60,.68,1.0)*(line*zone*(.02+flash*1.05)+exp(-d*17.0)*lit*.115);}`},
+
+ /* Sunrise in the long grass: he is the colour of the light, and the meadow comes up to his belly. */
+ meadowlight:{of:'aurora',gain:.60,rough:.50,metal:.03,sheen:['#f4ffd0',.17],skin:'#3a3626',eye:'#8fa84a',hair:[.6,1.1,.02],legs:[.070,.190,.050],strands:{root:[.32,.50,.230],tip:[.90,.95,.62],glow:.012},paint:`
+  coat=mix(vec3(.62,.560,.250),vec3(.96,.850,.560),smoothstep(.75,1.52,q.y));
+  coat=mix(coat,vec3(1.0,.72,.330),smoothstep(.42,.74,fcF(P*vec3(1.8,3.4,1.6)))*smoothstep(.95,1.2,q.y)*.66);
+  coat=mix(coat,vec3(.98,.86,.58),head*(1.0-muzzle)*.6);
+  float t1=.62+.66*fcN(vec3(P.x*23.0,P.y*.9,P.z*23.0)),t2=.42+.74*fcN(vec3(P.x*41.0+5.0,P.y*1.4,P.z*41.0));
+  float fine=1.0-smoothstep(.004,.014,px);
+  float g1=1.0-smoothstep(t1-.035,t1+.035,q.y),g2=1.0-smoothstep(t2-.030,t2+.030,q.y);
+  coat=mix(coat,mix(vec3(.060,.165,.045),vec3(.380,.560,.130),smoothstep(.25,1.08,q.y)),g1*.90);
+  coat=mix(coat,mix(vec3(.024,.090,.030),vec3(.190,.390,.080),smoothstep(.10,.92,q.y)),g2*.88);
+  coat*=1.0+.42*(fcN(vec3(P.x*90.0,P.y*3.0,P.z*90.0))-.5)*max(g1,g2)*fine;
+  vec2 side=fcSkin(P);float zone=smoothstep(.52,.78,q.y)*(1.0-smoothstep(1.02,1.26,q.y+.10*(fcN(P*5.0)-.5)))*(1.0-head);
+  vec3 f=fcBloom(side,14.5,.46,.38,px),k=fcBloom(side+3.3,24.0,.46,.37,px);
+  vec3 ink=f.z<.34?vec3(.92,.92,.88):(f.z<.62?vec3(.94,.62,.070):(f.z<.82?vec3(.42,.170,.640):vec3(.86,.130,.150)));
+  coat=mix(coat,ink,f.x*zone*.94);coat=mix(coat,f.z>.34&&f.z<.62?vec3(.60,.28,.040):vec3(.90,.62,.10),f.y*zone);
+  coat=mix(coat,k.z<.5?vec3(.90,.89,.84):vec3(.92,.70,.12),k.x*zone*.88);
+  vec2 dew=fcStar(P,44.0,.22,.05,.11,px);
+  float drop=dew.x*max(g1,g2)*pow(max(0.0,sin(dew.y*37.0+uTime*.4+dot(normalize(vViewPosition),vec3(13.0,19.0,7.0)))),6.0);
+  coat+=vec3(.5)*drop;
+  glow=vec3(1.0,.90,.52)*(drop*.50+smoothstep(1.20,1.66,q.y)*.026);`},
+
+ /* An orchard in the one week of the year: cream, with the blossom come down over his back. */
+ petalmane:{of:'petal',gain:.68,rough:.54,metal:0,sheen:['#ffe8ee',.17],skin:'#5c3a36',eye:'#7f5638',hair:[.6,1.1,.01],legs:[.135,.075,.060],strands:{root:[.62,.235,.330],tip:[.97,.74,.80],glow:.006},paint:`
+  coat=mix(vec3(.66,.50,.43),vec3(.90,.810,.745),smoothstep(.55,1.45,q.y));
+  float bark=fcF(vec3(P.x*34.0,P.y*8.0,P.z*34.0));
+  coat=mix(coat,mix(vec3(.175,.095,.070),vec3(.075,.040,.033),smoothstep(.40,.62,bark)),points*.93);
+  vec2 side=fcSkin(P);
+  vec3 b=P*vec3(2.2,2.7,2.2)+.34*(fcV(P*6.0)-.5);
+  float twig=abs(fcN(b+5.0)-.5),high=smoothstep(.92,1.26,q.y+.14*(fcN(P*3.0)-.5))*(1.0-head);
+  float near=1.0-smoothstep(.05,.24,twig),thick=max(near,smoothstep(1.24,1.60,q.y)*.85)*high;
+  coat=mix(coat,vec3(.180,.100,.075),fcLine(twig,.006+.010*fcN(P*8.0),.010+px*3.0)*high*.72);
+  vec3 f=fcBloom(side,9.5,.80,.45,px),k=fcBloom(side+5.1,14.0,.74,.44,px),m=fcBloom(side+9.7,25.0,.40,.34,px);
+  coat=mix(coat,vec3(.93,.62,.68),m.x*high*.75);
+  float a=k.x*smoothstep(.16,.34,thick),c=f.x*smoothstep(.20,.40,thick);
+  coat=mix(coat,mix(vec3(.80,.290,.400),vec3(.94,.62,.70),k.z),a*.94);coat=mix(coat,vec3(.52,.090,.180),k.y*a*.85);
+  coat=mix(coat,mix(vec3(.90,.430,.540),vec3(1.0,.84,.87),f.z),c*.96);coat=mix(coat,vec3(.62,.110,.210),f.y*c*.90);
+  glow=vec3(1.0,.60,.70)*max(a,c)*.012;`},
+
+ /* Midday under a big tree: gold where the sun comes through the leaves, cool green shade where it does not. */
+ noonshade:{of:'glimmer',gain:.56,rough:.40,metal:.18,sheen:['#fff0b8',.18],skin:'#2a2115',eye:'#a8842c',hair:[.55,1.1,.02],legs:[.035,.030,.014],strands:{root:[.120,.082,.026],tip:[.86,.66,.250],glow:.014},paint:`
+  coat=mix(vec3(.165,.110,.032),vec3(.330,.235,.078),smoothstep(.55,1.50,q.y));
+  vec3 w=P+vec3(.012*sin(uTime*.35+P.z*3.0),0.0,.016*sin(uTime*.28+P.y*4.0));
+  float leaf=fcN(w*vec3(17.0,19.0,17.0)),gap=smoothstep(.34,.64,fcN(w*vec3(2.3,2.7,2.1)+4.0)*.66+fcN(w*vec3(5.4,6.1,5.0)+9.0)*.34+.10*smoothstep(1.0,1.6,q.y));
+  float a=fcStone(w,4.6).x,b=fcStone(w+6.0,7.4).x,c=fcStone(w+11.0,12.5).x;
+  float sun=(1.0-smoothstep(.20,.52,a))*.62+(1.0-smoothstep(.20,.50,b))*.50+(1.0-smoothstep(.20,.48,c))*.30;
+  sun=clamp(sun*(.35+1.05*gap)*(.82+.36*leaf),0.0,1.0)*smoothstep(.62,.95,q.y)*mix(1.0,.55,head);
+  coat=mix(coat,coat*vec3(.50,.70,.52)+vec3(.012,.024,.006),(1.0-gap)*smoothstep(.70,1.0,q.y)*.62);
+  coat=mix(coat,mix(vec3(.86,.54,.130),vec3(1.0,.84,.420),smoothstep(.95,1.55,q.y)),sun*.95);
+  coat=mix(coat,vec3(.040,.031,.013),points*.84);
+  glow=vec3(1.0,.76,.30)*sun*.030;`},
+};

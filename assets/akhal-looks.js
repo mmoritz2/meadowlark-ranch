@@ -6,7 +6,7 @@
  * no spot is cut by a seam of the picture. Metres, +Z forward, +Y up. */
 import {equineAppearance} from './native-horse-fantasy.js?v=equestrian-style-20261012';
 import {pearlShade} from './native-horse-customization.js?v=horse-surface-1';
-import {FANTASY_PAINT,FANTASY_PAINT_GLSL} from './fantasy-coat-paint.js?v=creatures-1';
+import {FANTASY_PAINT,FANTASY_PAINT_GLSL,paintName} from './fantasy-coat-paint.js?v=creatures-1';
 import {naturalPointStrength} from './horse-coat-surface.js?v=coat-surface-1';
 import {naturalCoat,ownShade,grownHair} from './akhal-coats.js?v=coats-1';
 
@@ -31,7 +31,7 @@ export function proudLook({THREE,key,profile,horse=null,row=null}){
  const dyed=!same(want.body,own.body),marked=!!(MARKS[mark??(recolored?flags.mark:'')]);
  const out={theme:null,ember:false,horn:!!magic.horn,wings:!!magic.wings,dragon:!!magic.dragon,paint:kind.coat,tint:[1,1,1],dye:null,mark:0,markColor:markColor||(mark&&!['points','sooty','dun'].includes(mark)&&flags.mark!==mark?null:hex(flags.markCol))||'#f2ece0',mark2:MARKS2[horse?.mark2]||0,seed:Array.from(String(horse?.id||1)).reduce((n,c)=>(n*31+c.charCodeAt(0))%97,0),over};
  // A chosen colour or marking goes over the plain horse, as on every other horse; without one the magic coat stays.
- if((magic.theme||magic.ember)&&!dyed&&mark===null&&!recolored){out.theme=magic.ember?null:magic.theme;out.ember=!!magic.ember;out.paint='white';out.gain=GAIN[key]??(magic.theme==='fire'?.6:1);}
+ if((magic.theme||magic.ember)&&!dyed&&mark===null&&!recolored){out.theme=magic.ember?null:magic.theme;out.ember=!!magic.ember;out.paint='white';const name=magic.ember?null:paintName(magic.theme,key);if(FANTASY_PAINT[name]?.of)out.own=name;out.gain=out.own?1:GAIN[key]??(magic.theme==='fire'?.6:1);}
  else{
   // His own picture, if he has the colour of his breed: with the marking it shows, or with none where it shows none. On a picture
   // without a pattern another marking is laid over it. Any other natural colour is one of the coats all breeds share.
@@ -48,20 +48,21 @@ export function proudLook({THREE,key,profile,horse=null,row=null}){
    else{out.paint=light(c)<.09?'dark':'white';out.dye=want.body||own.body;if(!out.mark&&kind.breed&&['pinto','appaloosa','leopard'].includes(sign))out.mark=MARKS[sign];const mane=want.mane||own.mane;out.points=out.mark?0:naturalPointStrength(THREE,out.dye,mane)*.92;out.pointColor='#'+color(mane).lerp(color('#1b1410'),.5).getHexString();}
   }else if(kind.tint)out.tint=kind.tint;
  }
- out.hair=hairOf({THREE,key,out,kind,own,want,magic,light,born:horse?.maneAppearance?.source!=='dyed'});out.eye=(FANTASY_PAINT[out.theme]||(out.ember?FANTASY_PAINT.fire:null))?.eye||null;
+ out.hair=hairOf({THREE,key,out,kind,own,want,magic,light,born:horse?.maneAppearance?.source!=='dyed'});out.eye=(FANTASY_PAINT[out.own||out.theme]||(out.ember?FANTASY_PAINT.fire:null))?.eye||null;
  // White socks run down into the long hair over the hoof.
  if(out.mark2===3||out.mark2===4)out.hair.feather=[.80,.77,.70];
  return out;
 }
 /** Mane, tail and the hair over the hooves: colour, how it gets lighter to the points, own light. */
 function hairOf({THREE,key,out,kind,own,want,magic,born}){
- const rgb=v=>{const c=new THREE.Color(v);return [c.r,c.g,c.b];},maneDyed=!!want.mane&&want.mane!==own.mane&&!(kind.breed&&kind.plain&&born&&out.paint==='breed:'+kind.shape&&ownShade(own.mane,want.mane)),times=(a,k)=>a.map(v=>v*k),paint=out.theme?FANTASY_PAINT[out.theme]:out.ember?FANTASY_PAINT.fire:null;
+ const rgb=v=>{const c=new THREE.Color(v);return [c.r,c.g,c.b];},maneDyed=!!want.mane&&want.mane!==own.mane&&!(kind.breed&&kind.plain&&born&&out.paint==='breed:'+kind.shape&&ownShade(own.mane,want.mane)),times=(a,k)=>a.map(v=>v*k),paint=out.theme?FANTASY_PAINT[out.own||out.theme]:out.ember?FANTASY_PAINT.fire:null;
  let hair=null;
  if(!maneDyed&&(paint||key==='alicorn'&&!out.dye)&&(MANES[key]&&(out.ember||key==='alicorn')))hair={...MANES[key],pale:true};
+ else if(paint?.strands&&!maneDyed)hair={...paint.strands,pale:true};
  else if(paint){const [root,tip,glow]=paint.hair,m=rgb(maneDyed?want.mane:hex(magic.mane)||own.mane);hair={root:times(m,.20+.62*root),tip:times(m,1.02*tip),glow:maneDyed?0:glow,pale:true};}
  else{if(kind.breed&&!maneDyed&&kind.plain)return {root:[...kind.hair],tip:kind.tip?[...kind.tip]:null,glow:0,pale:!!kind.tip,...(kind.core?{core:[...kind.core]}:{}),...(out.grown?{feather:out.leg}:kind.feather&&!out.dye&&out.paint!=='black'?{feather:[...kind.feather]}:{}),...(want.tail?{tail:natural(THREE,want.tail).root}:{})};
  const kept=!maneDyed||kind.coat==='white'&&!!pearlShade(THREE,{finish:{tone:true}},want.mane,own.mane);hair=kept&&kind.plain?{own:kind.coat}:natural(THREE,want.mane||own.mane,born&&!paint&&(out.grown||out.paint.startsWith('breed:')));}
- if(paint)hair.leg=out.ember?[.024,.021,.022]:LEGS[out.theme]||null;else if(out.grown)hair.feather=out.leg;else if(kind.feather&&!out.dye&&out.paint==='breed:'+kind.shape)hair.feather=[...kind.feather];else if(out.points>.3)hair.leg=times(rgb(out.pointColor),.9);else if(out.dye&&!hair.own)hair.leg=times(rgb(out.dye),.42);
+ if(paint)hair.leg=out.ember?[.024,.021,.022]:paint.legs||LEGS[out.theme]||null;else if(out.grown)hair.feather=out.leg;else if(kind.feather&&!out.dye&&out.paint==='breed:'+kind.shape)hair.feather=[...kind.feather];else if(out.points>.3)hair.leg=times(rgb(out.pointColor),.9);else if(out.dye&&!hair.own)hair.leg=times(rgb(out.dye),.42);
  if(want.tail)hair.tail=natural(THREE,want.tail).root;return hair;
 }
 function natural(THREE,v,grown=false){

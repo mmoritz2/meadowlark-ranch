@@ -13,6 +13,8 @@
  * nose),  D  sculpted detail around 1,  uTime,  fres,  and writes  coat  (reflected colour, linear)
  * and  glow  (emitted light). */
 
+import {OWN_COATS,OWN_COAT_GLSL} from './own-magic-coats.js?v=own-magic-1';
+
 export const FANTASY_PAINT_GLSL=`
 float fcH(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float fcN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
@@ -279,6 +281,10 @@ export const FANTASY_PAINT={
   glow=vec3(.78,.74,.92)*fres*.026;`},
 };
 
+// The coats of single horses stand beside the themes as 'theme/horse'.
+for(const [key,paint] of Object.entries(OWN_COATS))FANTASY_PAINT[paint.of+'/'+key]=paint;
+/** The name of the paint this horse wears: his own, while he wears the element his breed was born with, or that of the theme. */
+export function paintName(theme,key){return key&&OWN_COATS[key]?.of===theme?theme+'/'+key:theme;}
 export function fantasyPaint(type){return FANTASY_PAINT[type]||null;}
 
 const HEAD=`uniform vec3 uFcSkin,uFcTint;uniform float uTime,uGlow,uFcScale,uFcGain;
@@ -295,7 +301,7 @@ export function paintFantasyCoat(THREE,material,base,type,{withers=1.6,tint,time
  material.userData.fantasyPaint=type;material.userData.fantasyUniforms=uniforms;
  material.onBeforeCompile=function(shader,renderer){
   previous?.call(this,shader,renderer);Object.assign(shader.uniforms,uniforms);
-  let head=HEAD+FANTASY_PAINT_GLSL;
+  let head=HEAD+FANTASY_PAINT_GLSL+(P.of?OWN_COAT_GLSL:'');
   if(!/varying vec3 ncCoatRest;/.test(shader.fragmentShader)){
    // An older or simplified body without the rest attribute: its bind pose is the same standing horse.
    shader.vertexShader='varying vec3 ncCoatRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nncCoatRest=position;');
