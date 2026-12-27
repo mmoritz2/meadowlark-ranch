@@ -460,7 +460,7 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
    case 'well':stoneCourses(b,.72,.86);b.torus(.72,.095,stone,0,.88,0,[Math.PI/2,0,0]);b.cylinder(.57,.57,.02,water,0,.28,0);for(const x of[-.91,.91])b.box(.15,2.22,.15,aged,x,1.07,0);for(const s of[-1,1])b.box(2.2,.10,.86,roof,0,2.21,s*.35,[s*-.38,0,0]);b.cylinder(.065,.065,1.92,oak,0,1.65,0,[0,0,Math.PI/2]);b.tube([[0,1.67,0],[0,1.15,0],[0,.58,0]],.012,cloth);b.cylinder(.17,.13,.24,steel,.34,1.52,0);b.torus(.14,.012,iron,.34,1.70,0);break;
    default:{const more=extra.get(type);if(!more)return null;more.make(b);const built=b.finish();return more.after?more.after(built):built;}
   }
-  const root=b.finish();return type==='grandstand'?dressGrandstand(root):['shelter','stall'].includes(type)?dressShelter(root,type):root;
+  finishing.get(type)?.(b);const root=b.finish();return type==='grandstand'?dressGrandstand(root):['shelter','stall'].includes(type)?dressShelter(root,type):root;
  }
  /* the scans a template had to do without (key -> ids): when one of them arrives, that template is made again */
  let lacking=new Set();const without=new Map();
@@ -470,6 +470,7 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
     and scans as everything here, and `needs` lists GLB files that are fetched the first time one is placed; `after` may tidy the finished model.
     A file that is lost on the way is asked for again until it has come (keep-asking.mjs). Until then the piece stands there
     with whatever its maker draws instead, and changes into the real thing by itself. */
+ const finishing=new Map();   // type -> a last hand at one of the pieces above, before it is put together
  const extra=new Map(),jobs=new Map(),standing=new Set(),fillers=new Set();
  function extend(type,make,needs=[],after=null){extra.set(type,{make,needs,after});}
  function fetchScan(id,url,prepare){if(!jobs.has(id))jobs.set(id,want(id,n=>gltf.loadAsync(again(url,n)).then(data=>{const root=prepare(data);if(!scans.has(id)){scans.set(id,root);state.models.push(id);}arrived(id);return root;})));return jobs.get(id);}
@@ -515,5 +516,5 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
  state.startLoading=()=>modelLoad.start();
  if(!deferModels)state.startLoading();
  const kit={T,Model,scan,lamp,flowers,boards,basin,hay,fabric,wheel,tree,pumpkin,fence,shelter,tex,material,mats:{oak,aged,paint,iron,steel,brass,stone,mortar,soil,leather,cloth,red,blue,leaf,petal,yellow,straw,snow,bronze,rubber,water,glass,glow,roof}};
- return Object.assign(state,{create,extend,status,fetch:bring,onFill(f){fillers.add(f);return()=>fillers.delete(f);},kit,materials:{oak,aged,iron,steel,stone,cloth,leather,water},templates});
+ return Object.assign(state,{create,extend,finishing,status,fetch:bring,onFill(f){fillers.add(f);return()=>fillers.delete(f);},kit,materials:{oak,aged,iron,steel,stone,cloth,leather,water},templates});
 }

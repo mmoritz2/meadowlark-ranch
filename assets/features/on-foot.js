@@ -1,4 +1,5 @@
 import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=hollowpeak-owned-water-1';
+import {wayTo} from '../ranch-things.mjs?v=ranch-alive-1';
 /* Feature package 'on-foot' — getting off the horse and walking about.
 
    In the riding game this one is modelled on, a small saddle button beside the jump lets you
@@ -283,6 +284,7 @@ export function install(G){
  function mount(opt){
   if(!ST.on)return false;
   if(horseActions.deferDeparture('mount',opt))return true;
+  standUp(true);
   const e=ST.horse;
   dropHorseCols();
   if(opt&&opt.here){/* the course or the new horse has already put her where she should be */}
@@ -375,8 +377,59 @@ export function install(G){
   if(rk&&rk.h>h){h=rk.h;kind='rock';rock=rk.c;}
   return {h,kind,rock,water:wa};
  }
+ /* ---------------------------------------------------------------- sitting down ---------- */
+ /* A seat is {x,z,h, seat, floor, back?, move?, view?}: where the middle of the seat is, which way she
+    looks from it, how high it is above `floor` (the height of the ground there), and for a rocking chair or a swing
+    move(t, amount) -> {pitch, y, z, feet}: how far the seat has tipped about (y, z) from the seat's own foot.
+    She turns her back to it, sits down, and any step or jump gets her up again. */
+ const SIT_BACK=.285, sitRot=new THREE.Vector3();   // her hips end this far behind where her feet stood
+ function sit(spot){
+  if(!spot)return false;
+  if(!ST.on&&!dismount())return false;
+  if(ST.sit||ST.air||ST.climbing||!ST.R?.locomote)return false;
+  ST.sit={spot,way:wayTo(spot,player.pos,SIT_BACK),t:0,turn:0,w:0,up:false,held:true,h0:player.heading,ph:0,amt:0,x:player.pos.x,z:player.pos.z,sp:0};
+  player.speed=0;ST.call=null;document.body.classList.add('sitting');
+  try{G.run?.('sit',spot);}catch(e){}
+  return true;
+ }
+ function standUp(now){
+  const s=ST.sit;if(!s)return false;
+  if(now){ST.sit=null;document.body.classList.remove('sitting');if(ST.W)ST.W.rotation.set(0,player.heading,0);try{G.run?.('stand',s.spot);}catch(e){}}
+  else if(!s.up){s.up=true;try{G.run?.('stand',s.spot);}catch(e){}}
+  return true;
+ }
+ function sitTick(dt,t,R){
+  const s=ST.sit,q=s.spot,ez=k=>k*k*(3-2*k);
+  s.t+=dt;
+  if(s.way.length&&!s.up){                                            // the few steps to it, and round it if need be
+   const to=s.way[0],dx=to.x-s.x,dz=to.z-s.z,d=Math.hypot(dx,dz),last=s.way.length===1,v=Math.min(last?Math.max(.5,d*2.6):1.5,1.5);
+   s.sp+=(v-s.sp)*Math.min(1,dt*7);const go=Math.min(d,s.sp*dt);if(d>1e-4){s.x+=dx/d*go;s.z+=dz/d*go;}
+   if(d>.12)player.heading+=clamp(angDiff(Math.atan2(dx,dz)-player.heading),-dt*7,dt*7);
+   if(d-go<(last?.02:.12)){s.way.shift();if(!s.way.length){s.h0=player.heading;s.sp=0;}}
+  }else if(!s.up&&s.turn<1){s.turn=Math.min(1,s.turn+dt/.45);player.heading=s.h0+angDiff(q.h-s.h0)*ez(s.turn);}
+  if(!s.up)s.w=s.turn<1?0:Math.min(1,s.w+dt/.62);else s.w=Math.max(0,s.w-dt/.5);
+  s.amt+=((s.up?0:s.w)-s.amt)*Math.min(1,dt*(s.up?7:.9));             // a swing needs a moment to get going
+  s.ph+=dt;
+  player.speed=0;ST.target=0;player.pos.x=s.x;player.pos.z=s.z;
+  ST.prev={x:player.pos.x,z:player.pos.z};ST.air=false;ST.vy=0;ST.mode='ground';ST.climbing=false;
+  const g=Wd.groundH(player.pos.x,player.pos.z),floor=q.floor??g;ST.fy=g+(floor-g)*s.w;
+  const m=q.move?q.move(s.ph,s.amt):null;
+  ST.W.position.set(player.pos.x,ST.fy,player.pos.z);ST.W.rotation.order='YXZ';ST.W.rotation.set(0,player.heading,0);
+  if(m){                                                              // tipped with the seat, about the seat's own hinge
+   sitRot.set(0,-m.y,SIT_BACK-m.z).applyAxisAngle(sitX,m.pitch);sitRot.y+=m.y;sitRot.z+=m.z-SIT_BACK+(m.slide||0);
+   ST.W.rotation.x=m.pitch;ST.W.position.y+=sitRot.y;ST.W.position.x+=Math.sin(player.heading)*sitRot.z;ST.W.position.z+=Math.cos(player.heading)*sitRot.z;}
+  ST.amp=0;ST.run=0;ST.swimW=ST.airW=ST.climbW=0;ST.look+=(Math.sin(t*.31)*.34+Math.sin(t*.83+1)*.10-ST.look)*Math.min(1,dt*1.2);
+  R.locomote(dt,{speed:s.way.length&&!s.up?s.sp:0,look:ST.look*s.w,sit:ez(s.w),seat:q.seat,ankle:(m?m.feet||0:0)+(q.feet||0)});
+  if(s.up&&s.w<=0){ST.sit=null;document.body.classList.remove('sitting');ST.W.rotation.x=0;}
+ }
+ const sitX=new THREE.Vector3(1,0,0);
  G.on('ride',RIDE=>{
   if(!ST.on)return;
+  if(ST.sit){
+   const s=ST.sit,go=!!(RIDE.fwd||RIDE.back||RIDE.jump);
+   if(go&&!s.held)standUp(s.w<=0);s.held=go;                       // the key that brought her here does not lift her up again
+   RIDE.target=0;RIDE.noJump=true;RIDE.drain=0;ST.target=0;ST.jumpHeld=!!RIDE.jump;return;
+  }
   const m=ST.mode||'ground';
   let tg=RIDE.fwd?(RIDE.gallop?RUN:WALK):(RIDE.back?-0.9:0);
   if(m==='swim')tg=RIDE.fwd?(RIDE.gallop?SWIM_FAST:SWIM):(RIDE.back?-0.5:0);
@@ -417,6 +470,7 @@ export function install(G){
   /* A person pulls up in a stride or two, not in the three lengths a horse takes. The movement
      code slows everything at a horse's rate, so the rest of the stop is taken here. */
   if(Math.abs(ST.target||0)<Math.abs(player.speed||0)){player.speed+=((ST.target||0)-player.speed)*Math.min(1,dt*7);if(Math.abs(player.speed)<0.05&&!ST.target)player.speed=0;}
+  if(ST.sit){sitTick(dt,t,R);tickRipples(dt);tickHorse(dt,t);return;}
   const sp=Math.abs(player.speed||0);
   if(ST.fy==null)resetBody();
   /* Put somewhere, not walked there (fast travel, a quest, a story scene): three metres in one frame is
@@ -565,9 +619,11 @@ export function install(G){
      stand back (the riding camera's own orbit, G.world.camOrbit, which swings back behind her as she
      walks on, as it does behind the horse). Its riding numbers scaled to a person: 6.2 m and 0.27 rad
      behind a horse is 3.4 m and 0.21 behind her. */
-  const O=Wd.camOrbit, yawOff=O?O.yaw:0, pitch=O?Math.max(0.02,O.pitch-0.06):0.21, dist=O?O.dist*0.55:3.4;
-  const ang=ST.camYaw+yawOff, hd=dist*Math.cos(pitch);
-  const fy=ST.fy!=null?ST.fy:gy, lookH=fy+(ST.mode==='swim'?0.4:1.22);   // up a rock or down in the water, the camera is on her
+  const O=Wd.camOrbit, yawOff=O?O.yaw:0, pitch=O?Math.max(0.02,O.pitch-0.06):0.21, dist=(O?O.dist*0.55:3.4)*(1-.2*(ST.sitW||0));
+  /* sitting: the view goes round to where her face is, and stays free to turn */
+  ST.sitW=(ST.sitW||0)+((ST.sit&&!ST.sit.up?1:0)-(ST.sitW||0))*(1-Math.exp(-2.6*dt));
+  const ang=ST.camYaw+yawOff+(ST.sitW>.002?(ST.sit?.spot.view??ST.sitView??2.55)*ST.sitW:0), hd=dist*Math.cos(pitch);if(ST.sit)ST.sitView=ST.sit.spot.view??2.55;
+  const fy=ST.fy!=null?ST.fy:gy, lookH=fy+(ST.mode==='swim'?0.4:1.22-.36*ST.sitW);   // up a rock or down in the water, the camera is on her
   _at.set(px,lookH,pz);
   _eye.set(px-Math.sin(ang)*hd,lookH+dist*Math.sin(pitch),pz-Math.cos(ang)*hd);
   try{Wd.followCamera.resolve(_at,_eye,_eye);}catch(e){}
@@ -633,7 +689,7 @@ export function install(G){
   if(t.closest('#seWhistle')||t.closest('#whistleBtn')){e.stopPropagation();e.preventDefault();callHorse(false);}
  },true);
 
- G.onFoot={get height(){return ST.fy;},get on(){return ST.on;},dismount,mount,toggle,callHorse,horseActionTarget:horseActions.target,playHorseAction,pose:(R,ph,amp,run,t,look)=>R&&R.locomote?R.locomote(0.016,{speed:0,look}):pose(R,ph,amp,run,t,look),
+ G.onFoot={get height(){return ST.fy;},get on(){return ST.on;},sit,standUp,get sitting(){return ST.sit?.spot||null;},get seated(){return ST.sit?ST.sit.w:0;},seatMotion:()=>ST.sit?{ph:ST.sit.ph,amt:ST.sit.amt}:null,dismount,mount,toggle,callHorse,horseActionTarget:horseActions.target,playHorseAction,pose:(R,ph,amp,run,t,look)=>R&&R.locomote?R.locomote(0.016,{speed:0,look}):pose(R,ph,amp,run,t,look),
   horse:()=>ST.horse?{x:ST.horse.x,z:ST.horse.z,heading:ST.horse.heading,sc:ST.horse.sc,group:ST.horse.parts.group,...horseActions.snapshot()}:null,entity:()=>ST.on?ST.horse:null,
   walker:()=>ST.W,footing:(x,z)=>footing(x,z),waterAt:(x,z)=>waterAt(x,z),standingOn:()=>ST.on&&ST.mode==='rock'?ST.rockOn:null,
   state:()=>({on:ST.on,horse:ST.horse?{x:+ST.horse.x.toFixed(2),z:+ST.horse.z.toFixed(2),hop:!!ST.horse.hop,...horseActions.snapshot()}:null,calling:!!ST.call,

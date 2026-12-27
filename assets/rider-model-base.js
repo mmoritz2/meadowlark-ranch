@@ -1092,6 +1092,7 @@ float rwSkinZ,rwBoot,rwSole,rwMetal,rwRough;`)
   };
   // Build support hulls during adoption, not the first walking frame.
   rig.root.traverse(m=>{if(m.isSkinnedMesh&&(m.userData.riderSurfaceRole==='footwear'||/Feet/.test(m.name)))groundSupport.prepare(m);});
+  const SIT_HIP=.062,SIT_ANKLE=.075;   // hip joint above the seat, ankle joint above the sole, metres
   R.locomote=(dt,o)=>{
    o=o||{}; const sp=Math.abs(o.speed||0), back=(o.speed||0)<-0.05;
    if(mode!=='clip'){mode='clip';rig.mixer.stopAllAction();for(const k in rig.actions){rig.actions[k].play();rig.actions[k].setEffectiveWeight(0);}}
@@ -1101,11 +1102,14 @@ float rwSkinZ,rwBoot,rwSole,rwMetal,rwRough;`)
    const roll=rig.action('Roll'),swimF=rig.action('Swim_Fwd_Loop'),swimI=rig.action('Swim_Idle_Loop');
    const mv=sm(0.05,0.55,sp),run=sm(1.9,2.9,sp),fast=sm(3.9,5.0,sp);
    let rem=1; const take=v=>{v=Math.max(0,Math.min(rem,v||0));rem-=v;return v;};
+   /* sitting down (a bench, a log, a swing): o.sit (0..1) how far down she is, o.seat how high the seat
+      is above the ground at her feet, in metres; o.ankle (radians) lets the feet hang when it swings */
+   const wSit=take(o.sit), sitting=wSit>.001?rig.action('sit'):null;
    const wSwim=take(o.swim), wRoll=take(o.roll!=null?1-sm(0.82,1,o.roll):0), wAir=take(o.air), wLand=take(o.land!=null?1-sm(0.5,1,o.land):0);
    const ground=rem, sm2=Math.max(0,Math.min(1,o.swimMove||0));
    const w={idle:(1-mv)*ground,walk:mv*(1-run)*ground,jog:mv*run*(1-fast)*ground,sprint:mv*run*fast*ground,
     Jump_Loop:wAir,Jump_Land:wLand,Roll:wRoll,Swim_Fwd_Loop:wSwim*sm2,Swim_Idle_Loop:wSwim*(1-sm2)};
-   w[idleK]=w.idle;
+   w[idleK]=w.idle; if(sitting)w.sit=wSit;
    for(const k in rig.actions)rig.actions[k].setEffectiveWeight(w[k]||0);
    // Keep one phase even when a gait has zero weight. Snapping the dominant
    // jog to an independently advancing walk caused a jerk when slowing down.
@@ -1135,13 +1139,27 @@ float rwSkinZ,rwBoot,rwSole,rwMetal,rwRough;`)
     }
     const hd=B.Head; if(hd){_q.setFromAxisAngle(V(1,0,0),-0.32*cw);hd.quaternion.multiply(_q);}
    }
+   /* Down on the seat: the clip sits on a chair of its own height. Her thighs slope to the seat she is
+      on, and her shins hang straight down from there, so her soles meet the ground when they can reach it. */
+   if(sitting){
+    rig.root.getWorldQuaternion(_wq);const toW=v=>v.applyQuaternion(_wq),B=rig.bones,far=(a,b)=>a.getWorldPosition(_a0).distanceTo(b.getWorldPosition(_a1));
+    const hip=(o.seat||.45)+SIT_HIP,swing=o.ankle||0;
+    for(const s of [1,-1]){const sd=s>0?'l':'r',th=B['thigh_'+sd],ca=B['calf_'+sd],ft=B['foot_'+sd];if(!th||!ca||!ft)continue;
+     const T=far(th,ca),C=far(ca,ft),a=Math.asin(Math.max(-.62,Math.min(.42,(C*Math.cos(swing)+SIT_ANKLE-hip)/T)));
+     aimW(th,ca,toW(V(.13*s,Math.sin(a),Math.cos(a))),wSit);
+     aimW(ca,ft,toW(V(.02*s,-Math.cos(swing+.05),Math.sin(swing+.05))),wSit);
+    }
+   }
    /* a turn of the head when she is standing about */
    if(o.look){const hd=rig.bones.Head;_q.setFromAxisAngle(V(0,1,0),o.look*0.6);hd.quaternion.multiply(_q);}
    rig.root.updateMatrixWorld(true);
    syncBack();
    /* stand her on the ground: the group's origin at her feet */
-   const soleLift=ground>.999&&!(o.climb>.01)?-lowestSole()*R.fitG.scale.y:0;
+   const soleLift=ground>.999&&!(o.climb>.01)?-lowestSole()*R.fitG.scale.y:sitting?R._soleLift||0:0;if(ground>.999)R._soleLift=soleLift;
    R.g.position.set(-R.fitG.position.x,-R.fitG.position.y+soleLift,-R.fitG.position.z);
+   if(sitting&&R.g.parent){   // her hips come down onto the seat
+    R.g.updateWorldMatrix(true,false);rig.root.updateMatrixWorld(true);const k=R.g.parent.getWorldScale(_a1).y||1;   // (in her own frame, so a seat that tips takes her with it)
+    R.g.position.y+=(((o.seat||.45)+SIT_HIP)/k-R.g.parent.worldToLocal(rig.bones.pelvis.getWorldPosition(_a1)).y)*wSit;R.g.updateMatrixWorld(true);}
    rig.updateHairMass();
   };
   R.play=(name,opt2)=>{const a=rig.action(name);return a;};
