@@ -375,7 +375,11 @@ async function rigSkinned({THREE,scene,animations,O}){
  toRest();
  /* the down: the texture's detail laid over a chick's yellow, legs, beak and eyes kept as they are */
  const D=O.down||{};
- if(D.yellow!==false){const g=mesh.geometry,pos=g.attributes.position,N=pos.count,mat0=Array.isArray(mesh.material)?mesh.material[0]:mesh.material,TX=texSampler(mat0&&mat0.map);
+ if(D.yellow!==false){
+  /* its own geometry (the numbers themselves stay shared): the chick and the Cinder Chick come out of one file, and the one that was
+     painted last gave its colour to both */
+  const g=new THREE.BufferGeometry(),g0=mesh.geometry;for(const k in g0.attributes)g.setAttribute(k,g0.attributes[k]);g.setIndex(g0.index);Object.assign(g.morphAttributes,g0.morphAttributes);g.morphTargetsRelative=g0.morphTargetsRelative;for(const q of g0.groups)g.addGroup(q.start,q.count,q.materialIndex);g.boundingBox=g0.boundingBox;g.boundingSphere=g0.boundingSphere;g.name=g0.name;Object.assign(g.userData,g0.userData);mesh.geometry=g;
+  const pos=g.attributes.position,N=pos.count,mat0=Array.isArray(mesh.material)?mesh.material[0]:mesh.material,TX=texSampler(mat0&&mat0.map);
   const uv=g.attributes.uv;const tint=new Float32Array(N*4),amt=new Float32Array(N);const yc=new THREE.Color(D.yellow||'#f6c431');
   /* where each vertex is in the bird's frame, in its rest pose (the bind pose skinned) */
   const vtx=V(),keep=D.keep||{},legY=keep.belowY!=null?+keep.belowY:0.3,bk=keep.beak||null;

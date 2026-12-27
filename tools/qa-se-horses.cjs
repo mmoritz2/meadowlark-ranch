@@ -238,9 +238,9 @@ const BOOT=async(page,url)=>{
   out.classic.back=await until(()=>st().on,1500);
   /* Pets */
   $('seHs').querySelector('[data-shs="pets"]').click(); await wait(250);
-  const m=$('shsModal'); out.pets={open:st().modal==='pets'&&vis(m),none:/No pets yet/.test(m.textContent),market:!!m.querySelector('[data-shs="petmarket"]')};
+  const m=$('petPanel'); await until(()=>G.seFrame.framed()==='petPanel',1500); out.pets={open:G.seFrame.framed()==='petPanel'&&vis(m),none:/No pets yet/i.test(m.textContent),market:!!m.querySelector('[data-fx="pet:market"]')};
   out.emojiModal=window.__qh.emoji();
-  window.__qh.esc(); await wait(250); out.pets.closed=st().modal===null&&st().on;
+  $('seFrameTop').querySelector('[data-se="back"]').click(); out.pets.closed=await until(()=>st().on,1500);
   /* the hero proxy */
   const hero=document.querySelector('[data-st="hero"]');
   out.hero={ours:!!(hero&&hero.closest('#seHs')),dataSt:document.querySelectorAll('#seHs [data-st]').length,dataFx:document.querySelectorAll('#seHs [data-fx]').length,
@@ -250,7 +250,7 @@ const BOOT=async(page,url)=>{
  check('14. a foal has no Ride (its gold button is Follow me); its Details opens the horse sheet, framed, and Back comes back on the foal',f.foal.pri==='Follow me'&&!f.foal.ride&&f.foal.sheet&&f.foal.back,f.foal);
  check('15. Get Horse opens the Market on the Quarter Horse, outlined; the Market\'s Back comes back here',f.get.flex&&f.get.outlined&&!f.get.screen&&f.get.back,f.get);
  check('16. the Full list shows the old list, framed as "My Horses"; its Back comes back here',f.classic.framed&&f.classic.title==='My Horses'&&!f.classic.screen&&f.classic.back,f.classic);
- check('17. Pets opens its sheet ("No pets yet" and a Market button); Escape closes it and the screen stays',f.pets.open&&f.pets.none&&f.pets.market&&f.pets.closed,f.pets);
+ check('17. Pets opens the Pets screen ("No pets yet" and a Market button); Back leads to My Horses again',f.pets.open&&f.pets.none&&f.pets.market&&f.pets.closed,f.pets);
  await page.click('[data-st="hero"]'); await page.waitForTimeout(600);
  const h1=await page.evaluate(()=>({count:window.__qh.sv().horses.length,id:window.__qh.sv().ridingHorseId,on:window.__qh.st().on}));
  await page.evaluate(()=>window.__qh.open()); await page.waitForTimeout(300);
@@ -324,10 +324,10 @@ const BOOT=async(page,url)=>{
   /* Pets: Follow makes the pet follow and the sheet says so; a second tap lets it go */
   if(!st().on){G.ui.openStable();await wait(400);} if(st().drawer)$('shsDr').querySelector('[data-shs="drclose"]').click(); await wait(150);
   $('seHs').querySelector('[data-shs="pets"]').click(); await wait(250);
-  const pf=$('shsModal').querySelector('[data-shs="pet:dog"]'); out.pets={btn:!!pf};
-  if(pf){pf.click();await wait(400);out.pets.active=G.pets&&G.pets.active&&G.pets.active();out.pets.following=[...$('shsModal').querySelectorAll('.shs-mrow')].some(r=>/Following/.test(r.textContent));out.pets.modal=st().modal;
-   const pf2=$('shsModal').querySelector('[data-shs="pet:dog"]'); if(pf2)pf2.click(); await wait(400); out.pets.after=G.pets&&G.pets.active&&G.pets.active();}
-  out.emojiPets=window.__qh.emoji(); esc(); await wait(200);
+  await until(()=>G.seFrame.framed()==='petPanel',1500); $('petPanel').querySelector('[data-fx="pet:pick:dog"]')?.click(); await wait(300); const pf=$('petPanel').querySelector('[data-fx="pet:out"]'); out.pets={btn:!!pf};
+  if(pf){pf.click();await wait(400);out.pets.active=G.pets&&G.pets.active&&G.pets.active();out.pets.following=/Stay home/.test($('petPanel').textContent);out.pets.modal=G.seFrame.framed();
+   const pf2=$('petPanel').querySelector('[data-fx="pet:out"]'); if(pf2)pf2.click(); await wait(400); out.pets.after=G.pets&&G.pets.active&&G.pets.active();}
+  out.emojiPets=window.__qh.emoji(); $('seFrameTop').querySelector('[data-se="back"]').click(); await until(()=>st().on,1500);
   /* Get Horse on a season breed: Season Pass closes this screen and opens the quest panel on the season */
   const gs=document.querySelector('.shs-card.get[data-shs="get:petalmane"]'); gs.scrollIntoView({block:'center'}); gs.click(); await wait(250);
   const sb=$('shsModal').querySelector('[data-shs="season"]'); out.season={modal:st().modal,btn:!!sb};
@@ -356,7 +356,7 @@ const BOOT=async(page,url)=>{
  check('36. a 14-letter name fits its card and the panel title with no ellipsis; the foot summary is whole with the panel open',x.names.cardFits&&x.names.titleFits&&x.names.card==='Moonlight Star'&&(x.sum.tight||x.sum.fits),{names:x.names,sum:x.sum});
  check('37. a barn stall opens that horse once; opening the panel again later does not bring the old stall horse back',x.stall.first&&x.stall.again.on&&!x.stall.again.drawer&&x.stall.again.sel===null,x.stall);
  check('39. the Care button on a needy horse opens the Overview\'s feeding tab, and its Back comes back on that horse',x.care.btn&&x.care.ov&&!x.care.on&&x.care.back&&x.care.tab==='feeding',x.care);
- check('40. Pets: Follow makes the pet follow and the sheet says Following; a second tap lets it go',x.pets.btn&&x.pets.active==='dog'&&x.pets.following&&x.pets.modal==='pets'&&x.pets.after!=='dog',x.pets);
+ check('40. Pets: Come along makes the pet follow and the button turns to Stay home; a second tap lets it go',x.pets.btn&&x.pets.active==='dog'&&x.pets.following&&x.pets.modal==='petPanel'&&x.pets.after!=='dog',x.pets);
  check('41. Get Horse on a season breed offers the Season Pass, which closes this screen and opens the quest panel',x.season.modal==='info'&&x.season.btn&&!x.season.on&&x.season.quest==='flex',x.season);
  check('25c. no emoji in what we draw (tiles, popover, story sheet, pets)',x.emoji.length===0&&x.emojiPets.length===0,{emoji:x.emoji,pets:x.emojiPets});
  /* Breed Studio opens in a new tab */

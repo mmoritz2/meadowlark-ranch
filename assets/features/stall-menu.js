@@ -182,7 +182,7 @@ export function install(G){
   if(id==='inbox'||id==='settings')return press(id);
   if(id==='gethorse')return leave('gethorse',()=>G.ui.openShop('horses'));
   if(!await lean(id))return;
-  if(id==='pets'){const s=S();return (s.petList||[]).length?leave('pets',()=>H.pets()):leave('pets',()=>G.ui.openShop('pets'));}
+  if(id==='pets'){const s=S();return (s.petList||[]).length?leave('pets',()=>G.petPals?G.petPals.open():H.pets()):leave('pets',()=>G.ui.openShop('pets'));}
   const p=PLACES.find(x=>x.id===id),k=p?.tiles?.find(x=>M.has(x));if(k)press(k);
  }
  const press=k=>M.press(k);                                 // the old menu's own button: it calls leaving(k), closes the menu and opens the screen

@@ -48,7 +48,7 @@
    "creator": "kenchoo (after \"Fripouille\" by guillaume.bolis)",
    "creatorUrl": "https://sketchfab.com/kenchoo",
    "sourceUrl": "https://sketchfab.com/3d-models/bicolor-cat-e623a618ca344a8393d7ba4d63ec23cf",
-   "credit": "\"Bicolor Cat\" by kenchoo (https://sketchfab.com/kenchoo), after \"Fripouille\" by guillaume.bolis, CC BY 4.0, adapted (recoloured grey, scaled, textures to 1024, walked by the game's bone gait) for Meadowlark Ranch.",
+   "credit": "\"Bicolor Cat\" by kenchoo (https://sketchfab.com/kenchoo), after \"Fripouille\" by guillaume.bolis, CC BY 4.0, adapted (recoloured grey, scaled, textures to 1024, skin fastened to its bones anew, walked by the game's bone gait) for Meadowlark Ranch.",
    "source": {"file": "bicolor_cat.glb", "bytes": 4395336, "sha256": "baf23535aef5bc082d20d8c2ff9830a3809484fc885cd140e041adf394677844", "downloaded": "2026-09-30"},
    "restrictions": [],
    "fit": {"groundOffset": 0},

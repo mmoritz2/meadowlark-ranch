@@ -38,7 +38,7 @@ the corgi; scaled; textures to 1024 JPEG; clips trimmed to standing and sitting;
 trotted and galloped by the game's bone gait) for Meadowlark Ranch.
 "Bicolor Cat" by kenchoo (https://sketchfab.com/kenchoo), after "Fripouille" by
 guillaume.bolis, CC BY 4.0, adapted (recoloured grey, scaled, textures to 1024 JPEG,
-walked by the game's bone gait) for Meadowlark Ranch.
+the skin fastened to its bones anew by tools/reskin-cat.py, walked by the game's bone gait) for Meadowlark Ranch.
 "Piglet" by sgrosjean (https://sketchfab.com/sgrosjean), CC BY 4.0, adapted (material
 converted to metallic-roughness, recoloured pink, scaled, trotted and galloped by the
 game's bone gait) for Meadowlark Ranch.

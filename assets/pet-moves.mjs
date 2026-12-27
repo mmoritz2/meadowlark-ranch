@@ -2,7 +2,7 @@
    pose for assets/pet-pose.mjs (Q) and what the whole body does (body: up in metres of a pet of ordinary size, turns in
    radians). kind: 'quad' | 'bunny' | 'bird'; u runs 0..1 through the trick, t is in seconds, side is 1 or -1. */
 const PI=Math.PI,TAU=PI*2,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);},hold=(u,a,b)=>ss(0,a,u)*(1-ss(b,1,u));
-export const MOVE_T=Object.freeze({sit:4.2,speak:2.0,spin:1.9,lie:5.6,paw:4.4,jump:1.7,roll:3.4,tall:4.4,thump:1.8,nose:3.2,twirl:1.7,dip:3.0,nest:5.0,fluff:2.4,flap:2.4,hopdance:2.6,flip:1.5,bow:3.2,dig:2.6,happy:1.6});
+export const MOVE_T=Object.freeze({sit:4.2,speak:2.0,spin:1.9,lie:5.6,paw:4.4,jump:1.7,roll:3.4,tall:4.4,thump:1.8,nose:3.2,twirl:1.7,dip:3.0,nest:5.0,fluff:2.4,flap:2.4,hopdance:2.6,flip:1.5,bow:3.2,dig:2.6,pick:.9,happy:1.6});
 const lieQ=k=>({k,deep:1,hip:-.60,sho:-.56,feet:[[.05,0,.42],[.05,0,.42],[.16,0,.46],[.16,0,.46]],head:.06,curl:.06});
 const sitQ=(k,t)=>({k,hip:-.50,sho:.0,z:-.06,feet:[[-.02,0,-.10],[-.02,0,-.10],[.11,0,.22],[.11,0,.22]],head:-.04,curl:.16,wag:.34*Math.sin(t*9)});
 export function pose(name,kind,u,t,side=1){
@@ -30,6 +30,7 @@ export function pose(name,kind,u,t,side=1){
   case'flap':flap=e;body.y=.05*e*Math.abs(Math.sin(t*9));body.pitch=-.18*e;look=.3;break;
   case'hopdance':{hop(4,.11);body.yaw=.6*side*Math.sin(u*TAU*2)*e;body.roll=.12*Math.sin(u*TAU*4)*e;if(!bird)Q={k:e,wag:.4*Math.sin(t*12),head:-.1};break;}
   case'flip':{const a=clamp((u-.16)/.68);body.y=.40*Math.sin(PI*a);body.pitch=-TAU*ss(0,1,a);flap=a>0&&a<1?.8:0;look=0;break;}
+  case'pick':{const d=hold(u,.45,.6);if(bird){body.pitch=.55*d;}else Q={k:d,sho:kind==='bunny'?-.08:-.30,feet:kind==='bunny'?null:[[.03,0,.10],[.03,0,.10],[0,0,0],[0,0,0]],head:.55};look=0;break;}
   case'dig':{const s=Math.sin(t*17);if(bird){body.pitch=(.45+.25*Math.max(0,Math.sin(t*10)))*e;}else Q={k:e,hip:.04,sho:-.34,feet:[[0,Math.max(0,.24*s),.30+.16*s],[0,Math.max(0,-.24*s),.30-.16*s],[.04,0,0],[.04,0,0]],head:.42,tail:-.4,wag:.5*Math.sin(t*13)};look=0;break;}
  }
  return{Q,body,look,flap};
@@ -40,7 +41,7 @@ export const rollLift=(a,h,w,c)=>{const co=Math.cos(a),si=Math.abs(Math.sin(a));
 /* the ten steps of friendship, and what each kind of animal learns at every step */
 export const STEPS=Object.freeze([0,30,80,160,270,420,620,880,1200,1600]);
 export const stepOf=p=>{let n=1;for(let i=1;i<STEPS.length;i++)if(p>=STEPS[i])n=i+1;return n;};
-const T=(id,name,move)=>Object.freeze({id,name,move:move||id}),COMMON={spin:T('spin','Turn around'),fetch:T('fetch','Fetch the ball'),nose:T('nose','Treasure nose')};
+const T=(id,name,move)=>Object.freeze({id,name,move:move||id}),COMMON={spin:T('spin','Turn around'),fetch:T('fetch','Fetch the ball'),nose:T('nose','Treasure nose','dig')};
 /* key: which pet, kind: 'quad' | 'bunny' | 'bird', small: light enough to ride behind the saddle */
 export function ladder(key,kind,small){
  const L=kind==='bunny'?[T('sit','Perk up','tall'),T('speak','Thump','thump'),COMMON.spin,T('lie','Lie down'),T('paw','Wiggle your nose','nose'),T('jump','Jump for joy'),COMMON.fetch,T('roll','Twirl in the air','twirl')]

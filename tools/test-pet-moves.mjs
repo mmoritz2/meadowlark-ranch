@@ -1,0 +1,11 @@
+/* The pets' tricks and their friendship, as numbers: node --test tools/test-pet-moves.mjs */
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+import {pose,MOVE_T,STEPS,stepOf,ladder} from '../assets/pet-moves.mjs';
+const ROOT=new URL('../',import.meta.url),PETS=[['dog','quad'],['cat','quad',1],['bunny','bunny',1],['snowhare','bunny',1],['owl','bird',1],['wyvern','quad'],['emberling','quad'],['goat','quad']];
+test('friendship climbs ten steps and never needs a purchase',()=>{assert.equal(STEPS.length,10);for(let i=1;i<10;i++)assert.ok(STEPS[i]>STEPS[i-1]);assert.equal(stepOf(0),1);assert.equal(stepOf(29),1);assert.equal(stepOf(30),2);assert.equal(stepOf(1599),9);assert.equal(stepOf(9e9),10);
+ const src=fs.readFileSync(new URL('assets/features/pet-tricks.js',ROOT),'utf8');assert.ok(!/s\.(coins|gems)\s*-=/.test(src));});
+test('every kind of animal learns ten different tricks, each with a move the game has',()=>{for(const [k,kind,small] of PETS){const L=ladder(k,kind,!!small);assert.equal(L.length,10);assert.equal(new Set(L.map(t=>t.id)).size,10);assert.equal(new Set(L.map(t=>t.name)).size,10);for(const t of L)assert.ok(MOVE_T[t.move]||t.move==='fetch'||t.move==='ride',k+' '+t.move);}});
+test('every move starts and ends standing square, and stays finite in between',()=>{for(const m in MOVE_T)for(const kind of ['quad','bunny','bird'])for(let i=0;i<=40;i++){const u=i/40,r=pose(m,kind,u,u*MOVE_T[m],i%2?1:-1),b=r.body;for(const v of [b.y,b.pitch,b.roll,b.yaw,b.s,r.look,r.flap])assert.ok(Number.isFinite(v),m);assert.ok(b.y>-.12&&b.y<.6,m+' '+b.y);
+ if(i===0||i===40){const turn=v=>Math.abs(Math.sin(v/2));assert.ok(Math.abs(b.y)<.01&&turn(b.pitch)<.02&&turn(b.roll)<.02&&turn(b.yaw)<.02&&Math.abs(b.s-1)<.01,m+' '+kind+' at '+u);}}});
+test('a picture of every pet doing every trick',()=>{const man=JSON.parse(fs.readFileSync(new URL('assets/models/pets/manifest.json',ROOT),'utf8')),keys=Object.keys(man.pets);assert.ok(keys.length>=20,keys.join());
+ for(const k of keys)for(const t of ladder(k,'quad',false)){const f=new URL(`assets/pets/tricks/${k}-${t.id}.webp`,ROOT);assert.ok(fs.existsSync(f)&&fs.statSync(f).size>1500,k+' '+t.id);}});

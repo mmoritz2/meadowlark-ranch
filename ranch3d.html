@@ -12894,12 +12894,14 @@ const petsOut=()=>[...new Set([activePet,...petCrew])].filter(Boolean).slice(0,p
    the model is rebuilt whenever what it was built from changes: the pet itself, the model package
    arriving, or its row turning up in PETS3. After boot a key nobody knows falls back to the first pet. */
 let petBooted=false,petBuiltFor='',petBuiltOf='',petMoveBroken=false;
-const petOf=()=>(G.petModels?1:0)+'|'+petsOut().map(k=>PETS3.some(p=>p.key===k)?1:0).join('')+'|'+(petBooted?1:0),petTag=()=>activePet+'|'+petCrew.join()+'|'+petRoom()+'|'+(G.petModels?1:0)+'|'+(petBooted?1:0)+'|'+PETS3.length;
+/* a pet from the ranch may be called for a while, for the Pets screen: it goes home again when the screen shuts */
+let petGuest=null;const petsShown=()=>{const L=petsOut();return petGuest&&!L.includes(petGuest)?[...(SMALL?L.slice(0,petRoom()-1):L),petGuest]:L;};
+const petOf=()=>(G.petModels?1:0)+'|'+petsShown().map(k=>PETS3.some(p=>p.key===k)?1:0).join('')+'|'+(petBooted?1:0),petTag=()=>petsShown().join()+'|'+petRoom()+'|'+(G.petModels?1:0)+'|'+(petBooted?1:0)+'|'+PETS3.length;
 G.on('boot',()=>{petBooted=true;rebuildPet();});
 function rebuildPet(){
  const had=G.petComps(),of=petOf(),same=petBuiltOf.split('|')[0]===of.split('|')[0]&&petBuiltFor.split('|').pop()===String(PETS3.length);   // what the bodies are made from has not changed: a pet that stays is left as it is
  petBuiltFor=petTag();petBuiltOf=of;
- const next=(petBooted?petsOut():[]).map(key=>{
+ const next=(petBooted?petsShown():[]).map(key=>{
   const old=had.find(c=>c.key===key);if(old&&same)return old;
   const parts=makePet(key);scene.add(parts.group);
   /* the same pet redrawn stays where it stood; a new one comes running from out of sight */
@@ -15494,7 +15496,7 @@ function installFeatures(){
    hotkey(code,fn){PANEL_HOTKEYS[code]=fn;},
    openShop,openCare,openEvents,openStable,openQuests,openOnline,openLB,openBuild,renderCare,renderStable,renderQuests,renderLB,renderMoney,drawVRMenu,TABS,VR_BUILDERS},
   summon:{open:openSummon,start:startSummon,roll:summonRoll,pool:summonPool,breed:summonBreed,state:SUMMON,STALL:SUMMON_STALL,ORDER:SUMMON_ORDER,COL:SUMMON_COL},
-  pets:{PETS3,cfg:petCfg,make:makePet,comp:()=>petComp,comps:()=>G.petComps(),active:()=>activePet,out:()=>petsOut(),room:petRoom,setActive:setActivePet,buy:buyPet,rebuild:rebuildPet},
+  pets:{PETS3,cfg:petCfg,make:makePet,comp:()=>petComp,comps:()=>G.petComps(),active:()=>activePet,out:()=>petsOut(),room:petRoom,guest(key){petGuest=key||null;},join(key){keepPets(joinPet(key)[0]);},setActive:setActivePet,buy:buyPet,rebuild:rebuildPet},
   key:keyOf,
  });
  G.ranchSys={lastBuild:()=>rebuildAll.last,BARN_ROW,PAST,buildBarnRow,refreshBarn,resetBarn,barnHorses:()=>barnHorses,disposeHorseEnt,takeAway,plateFor,tickRig,animateHorse,GAITS,horseScale,decorObjs,build,spawnDecor,decorOk,startPlace,startMove,startMoveMode,startRemove,endBuild,liftDecor,removeDecor,pickDecor,decorPts,ranchPts,ranchLevel,ranchMul,

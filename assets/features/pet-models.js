@@ -49,8 +49,8 @@
    A pet comp gains .airborne (a bird off the ground: world.js leaves it alone), .alt (metres above its
    own ground), .framed (it keeps itself in the picture, so no camera push-out), .place() and .st.
    Nothing runs at import time. */
-import {createPoser,poseLegs} from '../pet-pose.mjs';
-import {pose as petPose,MOVE_T} from '../pet-moves.mjs';
+import {createPoser,poseLegs} from '../pet-pose.mjs?v=pet-pals-1';
+import {pose as petPose,MOVE_T} from '../pet-moves.mjs?v=pet-pals-1';
 import {createKeepAsking,again} from '../keep-asking.mjs?v=kept-1';
 import {patientFetch} from '../patient-fetch.mjs?v=1';
 export const id='pet-models';
@@ -1002,6 +1002,8 @@ export function install(G){
   dt=Math.min(dt,0.1);
   folTick(t);
   const R=rider(st,dt);
+  if(st.perch&&perchStep(c,st,S,R,dt,t)){animate(c,st,S,R,dt,t);realTick(c,st,dt);return true;}
+  if(st.drop){const D=st.drop;D.t+=dt;const k=Math.min(1,D.t/0.45);st.hopY=D.h*(1-k*k);if(k>=1){st.drop=null;st.hopY=0;}}
   st.order=c.order|0;if(!st.order)PACK=G.petComps?G.petComps():[c];st.room=Math.max(S.rad,Math.min(0.62,S.len*0.42*(S.grow||1)));
   st.pc=c.pos;st.frameT-=dt;if(st.frameT<=0||!st.slot){st.frameT=0.3;chooseSlot(st,S,R,t);}
   /* the birds' part in a flight */
@@ -1020,14 +1022,37 @@ export function install(G){
   realTick(c,st,dt);   // the real animal's body, when this pet has one
   return true;
  }
+ /* one point of a body's living skin, in the world: the vertex is chosen once (pick), then followed as the body moves. The
+    whole body may have moved since its joints were last worked out, so the point is read against the body it hangs on */
+ const _pm=new THREE.Matrix4(),_pv=new THREE.Vector3(),_pw=new THREE.Vector3();
+ function skinPick(skin,root,score){root.updateWorldMatrix(true,true);_pm.copy(root.matrixWorld).invert();const n=skin.geometry.attributes.position.count;let best=-1,at=-1e9;for(let i=0;i<n;i++){skin.getVertexPosition(i,_pv).applyMatrix4(skin.matrixWorld).applyMatrix4(_pm);const v=score(_pv);if(v>at){at=v;best=i;}}return best;}
+ function skinAt(skin,root,i,out){skin.getVertexPosition(i,out).applyMatrix4(skin.matrixWorld);_pm.copy(root.matrixWorld).invert();out.applyMatrix4(_pm);root.updateWorldMatrix(true,false);return out.applyMatrix4(root.matrixWorld);}
+ /* the foremost point of its face, looked for on the body as it was modelled: standing square, its head straight (as it stands
+    in the meadow with its head turned, the foremost point is an ear) */
+ function noseOf(m,I,g,low){const scene=I.asset&&I.asset.scene;let o=null;if(scene)scene.traverse(x=>{if(!o&&x.isMesh&&x.name===m.name&&x.geometry.attributes.position.count===m.geometry.attributes.position.count)o=x;});if(!o)return skinPick(m,g,v=>v.z);
+  scene.updateMatrixWorld(true);const Q=new THREE.Matrix4().makeRotationY(I.asset.yaw||0).multiply(new THREE.Matrix4().makeRotationFromEuler(I.asset.rotate)),n=o.geometry.attributes.position.count,L=new Float32Array(n*3);let lo=1e9,hi=-1e9;
+  for(let i=0;i<n;i++){o.getVertexPosition(i,_pv).applyMatrix4(o.matrixWorld).applyMatrix4(Q);_pv.toArray(L,i*3);lo=Math.min(lo,_pv.y);hi=Math.max(hi,_pv.y);}
+  const k=(hi-lo)||1;let best=0,at=-1e9;for(let i=0;i<n;i++){if((L[i*3+1]-lo)/k>low&&Math.abs(L[i*3])<k*0.09&&L[i*3+2]>at){at=L[i*3+2];best=i;}}return best;}
+ /* riding along: a small pet sits on the horse's croup, behind the saddle, and goes wherever the skin under it goes */
+ function seatOf(){const p=G.horse.player,rig=G.horse.RIG&&G.horse.RIG(),skin=rig&&rig.skin,root=p&&p.mesh;if(!skin||!root||!skin.geometry.attributes.position.array)return null;
+  if(seatOf.skin!==skin){const k=root.scale.x||1,at=z=>skinPick(skin,root,v=>{const x=v.x,dz=v.z-z;return Math.abs(x)<0.03&&Math.abs(dz)<0.03?v.y-Math.abs(dz)-Math.abs(x):-1e8;});seatOf.skin=skin;seatOf.i=at(-0.60);seatOf.j=at(-0.74);seatOf.k=k;}
+  return seatOf;}
+ function perch(c,on){const st=c&&c.st;if(!st)return false;if(on){if(!c.parts.real||c.parts.real.state!=='ready'||!seatOf())return false;if(st.act)endAct(st,false);st.idle=null;st.perch={t:0,from:c.parts.group.position.clone(),h0:c.heading,seat:new THREE.Vector3(),pitch:0,skin:seatOf.skin};return true;}
+  if(st.perch){const R=st.R,y=c.parts.group.position.y,side=st.side||1;st.perch=null;st.act=null;if(c.parts.shadow)c.parts.shadow.visible=true;if(R){c.pos.x=R.x+R.rx*0.75*side-R.fx*0.9;c.pos.z=R.z+R.rz*0.75*side-R.fz*0.9;}st.baseY=null;st.slot=null;st.drop={t:0,h:Math.max(0,y-gH(c.pos.x,c.pos.z))};}return true;}
+ function perchStep(c,st,S,R,dt,t){const Q=st.perch,s=seatOf(),root=G.horse.player.mesh;if(!s||s.skin!==Q.skin||R.onFoot||!root.visible){perch(c,false);return false;}
+  Q.t+=dt;const k=Math.min(1,Q.t/0.62),e=k*k*(3-2*k);skinAt(s.skin,root,s.i,_pv);skinAt(s.skin,root,s.j,_pw);const run=Math.hypot(_pv.x-_pw.x,_pv.z-_pw.z)||0.14,p=clamp(Math.atan2(_pw.y-_pv.y,run)-0.12,-0.4,0.4);
+  Q.pitch=damp(Q.pitch,p*0.7,9,dt);Q.seat.copy(_pv);Q.seat.y-=0.012;if(k<1){Q.seat.lerpVectors(Q.from,Q.seat,e);Q.seat.y+=Math.sin(Math.PI*k)*0.42;}
+  c.heading=k<1?Q.h0+wrap(R.h-Q.h0)*e:R.h;c.pos.x=Q.seat.x;c.pos.z=Q.seat.z;st.vx=st.vz=st.spd=0;st.air='ground';st.skim=0;st.hopY=0;st.hop=null;st.needReloc=false;st.teleT=0;st.stuckT=0;st.yawRate=0;st.still=2;st.park=true;c.airborne=false;
+  if(k>=0.8&&!st.act)perform(c,Q.pose||(S.kind==='bird'?'nest':S.kind==='bunny'?'lie':'sit'),{keep:true});if(st.act)actStep(c,st,dt);
+  if(c.parts.shadow)c.parts.shadow.visible=false;return true;}
  function freeDir(h,px,pz,look,rad){const x=px+Math.sin(h)*look,z=pz+Math.cos(h)*look;return !blockedAt(x,z,rad+0.15)&&!wallAt(x,z,rad+0.1);}
  /* tricks (features/pet-tricks.js): perform(comp, move, {T, side, x, z, far, done}) has a pet that is on its feet do one of
     the moves of assets/pet-moves.mjs where it stands; x and z send it somewhere first or meanwhile. done(finished) is
     told how it went: false when the horse walked off or the pet had to follow */
  function endAct(st,ok){const A=st.act;st.act=null;st.idleWait=2.5;if(A&&A.done)try{A.done(ok);}catch(e){console.warn('pet trick',e);}}
  function perform(c,name,o){const st=c&&c.st,R=c&&c.parts&&c.parts.real;if(!st||!R||R.state!=='ready'||R.inst.restOnly||c.airborne)return false;if(st.act)endAct(st,false);
-  st.idle=null;st.act=Object.assign({move:name,T:MOVE_T[name]||2,t:0,side:Math.random()<0.5?-1:1,x:c.pos.x,z:c.pos.z,far:8},o||{});return true;}
- function actStep(c,st,dt){const A=st.act;if(!A)return;st.idle=null;if(A.hold)return;const u0=Math.min(1,A.t/A.T);A.t+=dt;const u=Math.min(1,A.t/A.T);
+  st.idle=null;st.act=Object.assign({move:name,T:MOVE_T[name]||2,t:0,s:0,side:Math.random()<0.5?-1:1,x:c.pos.x,z:c.pos.z,far:8},o||{});return true;}
+ function actStep(c,st,dt){const A=st.act;if(!A)return;st.idle=null;if(A.hold)return;A.s+=dt;if(A.keep&&A.t>=A.T*0.5)return;const u0=Math.min(1,A.t/A.T);A.t+=dt;const u=Math.min(1,A.t/A.T);
   if(A.move==='spin'){const f=x=>x*x*(3-2*x);c.heading+=A.side*TAU*2*(f(u)-f(u0));}
   if(u>=1)endAct(st,true);}
  const _aq=new THREE.Quaternion(),_ae=new THREE.Euler(0,0,0,'YXZ'),_av=new THREE.Vector3();
@@ -1233,6 +1258,7 @@ export function install(G){
  }
  function place(c){
   const P=c.parts,S=P.spec,st=c.st,root=P.group;if(!st){root.position.set(c.pos.x,standY(c.pos.x,c.pos.z),c.pos.z);root.rotation.set(0,c.heading,0);return;}
+  if(st.perch){root.position.copy(st.perch.seat);root.rotation.set(st.perch.pitch,c.heading,0);c.alt=0;return;}
   const x=c.pos.x,z=c.pos.z,gy=gH(x,z);
   if(!(st.air==='ground'||st.air==='wait')){
    root.position.set(x,st.p3.y,z);root.rotation.set(st.flyPitch,c.heading,st.bank);
@@ -1659,7 +1685,7 @@ export function install(G){
   if(I.gait){const gp=P.group.position;if(R.pPrev&&dt>0){const d=Math.hypot(gp.x-R.pPrev.x,gp.z-R.pPrev.z)/dt;if(d<25)R.mv=R.mv==null?d:R.mv+(d-R.mv)*Math.min(1,dt/0.035);}R.pPrev=(R.pPrev||new THREE.Vector3()).copy(gp);
    mps=Math.max(R.mv!=null?R.mv:mps,Math.min(0.5,Math.abs(turnRate)*0.25));}
   if(R.poser===undefined){const cfg=poseLegs(I.asset.entry);R.poser=cfg?createPoser(THREE,{model:I.model,root:I.root,cfg}):null;if(cfg&&!R.poser)console.warn('pet models: '+P.key+' has no legs to pose');}
-  const A=st.act,M=A&&!A.hold&&!flying?petPose(A.move,R.poser?S.kind:'bird',clamp(A.t/A.T,0,1),A.t,A.side):null;
+  const A=st.act,M=A&&!A.hold&&!flying?petPose(A.move,R.poser?S.kind:'bird',clamp(A.t/A.T,0,1),A.s,A.side):null;
   if(M&&M.flap&&I.has('fly')){const f=M.flap;for(const s in w)w[s]*=1-f;w.fly=(w.fly||0)+f;sp.fly=clamp(((S.wings&&S.wings.hz)||3)/I.hz('fly'),0.5,2.5);}
   if(R.poser)R.poser.restore();
   I.update(dt,{w,phase,phased,speed:sp,restart,snap:R.first||(birdAir&&restart==='takeoff'&&air==='takeoff'),mps,turn:turnRate,fade});R.first=false;R.air=air;
@@ -1681,7 +1707,9 @@ export function install(G){
  const _gc=new THREE.Color();
  /* a second copy of a real body, full size and standing still, that nobody sees: for measuring it (boutique-wear.js) */
  function standing(asset){if(!REAL.now||!asset)return null;const I=REAL.now.instantiate(asset);I.update(0,{w:{idle:1},snap:true});I.root.updateMatrixWorld(true);return I;}
- G.petModels={standing,make,move,perform,stop:c=>{if(c&&c.st&&c.st.act)endAct(c.st,false);},place:c=>{if(c&&c.parts&&c.parts.spec)place(c);},SPECIES,version:2,debug:false,
+ G.petModels={standing,make,move,perform,perch,ground:{open:(x,z,r)=>!blockedAt(x,z,r)&&!wallAt(x,z,r)&&!((waterAt(x,z)||{}).depth>0.05),free:freeDir,y:standY},
+  /* the tip of its nose or beak, in the world: where it carries something */
+  mouth(c,out){const R=c.parts.real,I=R&&R.inst,m=I&&I.body,g=c.parts.group;if(!m)return null;if(R.noseOf!==m){R.noseOf=m;R.nose=c.key==='owl'?skinPick(m,g,v=>v.y>I.dims.h*0.64&&Math.abs(v.x)<I.dims.w*0.2?v.z:-1e8):noseOf(m,I,g,/^(piglet|raccoon)$/.test(c.key)?0.33:0.56);}return skinAt(m,g,R.nose,out);},stop:c=>{if(c&&c.st&&c.st.act)endAct(c.st,false);},place:c=>{if(c&&c.parts&&c.parts.spec)place(c);},SPECIES,version:2,debug:false,
   kinds:()=>Object.fromEntries(Object.keys(SPECIES).map(k=>[k,SPECIES[k].kind])),
   flying:k=>!!(SPECIES[k]&&SPECIES[k].wings),
   glow:(amount,colour)=>{const a=clamp(+amount||0,0,1);if(a<0.002){PETGLOW.value.setRGB(0,0,0);return;}_gc.set(colour||'#8fe8ff');PETGLOW.value.copy(_gc).multiplyScalar(a*0.55);},
