@@ -11,32 +11,32 @@ import proud_shape as ps
 BLACK, WHITE = (.0125, .0112, .0106), (.60, .575, .53)
 SKIN, PINK, HORN, PALEHORN = (.030, .026, .025), (.42, .235, .19), (.045, .038, .033), (.30, .235, .16)
 # back = darker over the topline, belly = lighter below; points = strength of black legs and how high (m); mealy = pale nose and flanks
-BASE = dict(back=.22, belly=.16, light=None, points=0., high=.62, pointcol=BLACK, mealy=0., dapple=0., net=None, size=.060, sooty=0., grain=.50, face=None, socks=(0, 0, 0, 0), patches=None, spots=None, stripe=0., bars=0., mask=0., bed=None, skin=SKIN, roan=0., ragged=.012, seed=3)
+BASE = dict(back=.22, belly=.16, light=None, points=0., high=.62, pointcol=BLACK, mealy=0., dapple=0., net=None, size=.060, tight=0., steel=0., tobiano=None, sooty=0., grain=.50, face=None, socks=(0, 0, 0, 0), patches=None, spots=None, stripe=0., bars=0., mask=0., bed=None, skin=SKIN, roan=0., ragged=.012, seed=3)
 COATS = {
  'bay-sporthorse': dict(coat=(.118, .051, .0245), points=1., face=('star',), socks=(0, 0, .20, 0)),
  'bay': dict(coat=(.172, .083, .036), points=1., high=.58, sooty=.25, face=('star',), mealy=.2),
- 'chestnut': dict(roan=.42, coat=(.180, .074, .032), light=(.30, .150, .070), dapple=.35, mealy=.45, bed=(.26, .125, .055), face=('blaze', .8)),
+ 'chestnut': dict(roan=.10, coat=(.205, .078, .031), light=(.36, .175, .080), dapple=.22, belly=.24, mealy=.55, sooty=.12, bed=(.26, .125, .055), face=None),
  'palomino': dict(coat=(.485, .285, .112), sooty=.30, dapple=.25, net=(.30, .165, .065), belly=.25, mealy=.3, bed=(.60, .52, .38), face=('star',)),
- 'haflinger': dict(coat=(.330, .165, .067), light=(.47, .26, .11), dapple=.38, belly=.24, mealy=.35, bed=(.62, .55, .43), face=('blaze', 1.)),
+ 'haflinger': dict(coat=(.300, .132, .048), light=(.44, .235, .100), dapple=.30, belly=.26, mealy=.45, bed=(.62, .55, .43), face=('blaze', .9)),
  'grey': dict(coat=(.440, .440, .435), net=(.118, .122, .132), dapple=.96, size=.060, points=.75, high=.95, pointcol=(.060, .063, .070), mask=.25, bed=(.10, .104, .115), back=0., belly=0., mealy=0.),
  'pinto': dict(coat=(.150, .066, .030), points=.6, patches=dict(size=.52, cover=.50), socks=(.46, .46, .52, .52), face=('blaze', 1.1), seed=6),
  'appaloosa': dict(coat=(.142, .070, .034), points=.7, spots='blanket', roan=.25, face=('star',), seed=5),
  'sunset': dict(coat=(.215, .086, .037), light=(.33, .155, .070), dapple=.22, belly=.2, bed=(.52, .41, .235), face=('blaze', .7), socks=(0, .21, .24, .22)),
  'iceland': dict(coat=(.062, .031, .0185), light=(.108, .060, .037), dapple=.60, size=.058, bed=(.45, .38, .27), mealy=.2),
- 'welsh': dict(coat=(.270, .135, .060), light=(.36, .21, .11), dapple=.55, size=.060, bed=(.60, .52, .38), face=('blaze', .9), socks=(.22, .20, .24, .24)),
+ 'welsh': dict(coat=(.235, .102, .040), light=(.36, .185, .085), dapple=.42, size=.058, belly=.22, mealy=.35, bed=(.60, .52, .38), face=('blaze', .9), socks=(.22, .20, .24, .24)),
  'stock': dict(roan=.26, coat=(.200, .092, .040), sooty=.3, points=.35, face=('blaze', .55), socks=(0, 0, .22, 0), bed=(.060, .030, .018)),
- 'fjord': dict(coat=(.455, .330, .185), belly=.42, light=(.62, .52, .37), points=.55, high=.50, pointcol=(.075, .055, .040), stripe=1., bars=.8, mealy=.6, bed=(.05, .040, .032), back=.05),
+ 'fjord': dict(coat=(.405, .278, .150), belly=.34, light=(.60, .485, .33), points=.62, high=.50, pointcol=(.075, .055, .040), stripe=1., bars=.9, mealy=.5, bed=(.05, .040, .032), back=.16, sooty=.10),
  'morgan': dict(coat=(.060, .0290, .0165), points=.9, high=.55, back=.3, mealy=.3, light=(.115, .054, .027)),
  'thoro': dict(coat=(.125, .050, .0225), points=1., high=.55, face=('blaze', .5), socks=(0, 0, 0, .23), dapple=.12),
  'knab': dict(coat=(.055, .036, .026), spots='leopard', skin=(.10, .070, .060), seed=9),
- 'vanner': dict(coat=(.0200, .0150, .0125), patches=dict(size=.60, cover=.46), socks=(.62, .62, .80, .80), face=('blaze', 1.4), bed=(.60, .56, .49), back=0., belly=.1, seed=4),
+ 'vanner': dict(coat=(.0200, .0150, .0125), tobiano=((0, .66, 1.12, .19, .27), (1, -.22, 1.20, .34, .26), (-1, -.40, 1.16, .30, .30), (-1, .16, 1.20, .15, .16), (1, .92, 1.52, .10, .22), (0, .98, 1.72, .12, .20), (0, -.62, 1.40, .10, .10)), socks=(.70, .74, .92, .92), ragged=.03, face=('blaze', 1.2), bed=(.60, .56, .49), back=0., belly=.1, seed=4),
  'marwari': dict(coat=(.150, .064, .029), points=.5, patches=dict(size=.44, cover=.38), face=('blaze', 1.), socks=(.40, .24, .46, .30), seed=11),
  'lipiz': dict(coat=(.560, .545, .515), net=(.36, .355, .35), dapple=.10, back=0., belly=.0, mealy=0., bed=(.60, .585, .55), points=.12, high=.7, pointcol=(.30, .295, .29)),
- 'percheron': dict(coat=(.350, .352, .355), net=(.085, .088, .097), dapple=.96, size=.068, points=.85, high=1.02, pointcol=(.042, .044, .050), mask=.5, bed=(.055, .057, .063), back=0., belly=0.),
- 'shire': dict(coat=(.0125, .0112, .0108), socks=(.50, .50, .62, .62), ragged=.030, face=('blaze', 1.25), back=0., belly=.3, light=(.022, .0175, .0150)),
- 'clyde': dict(coat=(.128, .054, .0245), points=.25, high=.80, socks=(.56, .60, .80, .70), ragged=.045, face=('blaze', 1.6), dapple=.25, splash=1., seed=8),
- 'connemara': dict(coat=(.235, .240, .255), net=(.050, .053, .062), dapple=.94, size=.056, points=.85, high=1.0, pointcol=(.026, .028, .034), mask=.55, bed=(.030, .031, .036), back=.1, belly=.05, seed=13),
- 'suffolk': dict(coat=(.196, .080, .034), light=(.32, .155, .072), dapple=.25, belly=.2, bed=(.26, .125, .055), face=('star',), seed=14),
+ 'percheron': dict(coat=(.470, .473, .480), net=(.060, .063, .071), dapple=.84, size=.050, tight=.8, steel=.80, points=.88, high=.98, pointcol=(.036, .038, .044), mask=.45, bed=(.055, .057, .063), back=0., belly=.10),
+ 'shire': dict(coat=(.0125, .0112, .0108), socks=(.47, .50, .66, .62), ragged=.030, face=('blaze', 1.15), back=0., belly=.3, light=(.022, .0175, .0150)),
+ 'clyde': dict(coat=(.112, .044, .0185), light=(.21, .092, .042), points=.55, high=.74, socks=(.52, .60, .82, .70), ragged=.050, face=('blaze', 1.5), dapple=.20, sooty=.30, belly=.26, roan=.05, seed=8),
+ 'connemara': dict(coat=(.420, .423, .432), net=(.055, .058, .067), dapple=.78, size=.045, tight=.8, steel=.62, points=.85, high=1.0, pointcol=(.026, .028, .034), mask=.5, bed=(.030, .031, .036), back=.06, belly=.12, seed=13),
+ 'suffolk': dict(coat=(.190, .070, .027), light=(.31, .140, .060), dapple=.20, belly=.22, mealy=.2, bed=(.26, .125, .055), face=('star',), seed=14),
  'rockymtn': dict(coat=(.056, .0275, .0165), light=(.128, .070, .042), dapple=.65, size=.066, bed=(.50, .42, .30), mealy=.2, seed=15),
  'hanover': dict(coat=(.158, .066, .030), light=(.27, .125, .060), belly=.2, bed=(.110, .048, .022), face=('blaze', .75), socks=(0, 0, .24, .28), seed=16),
  'camargue': dict(coat=(.525, .510, .480), net=(.31, .305, .30), dapple=.22, size=.070, back=0., belly=0., bed=(.56, .54, .50), points=.22, high=.6, pointcol=(.24, .235, .23), seed=17),
@@ -44,7 +44,7 @@ COATS = {
  'dutchwarmblood': dict(coat=(.080, .0365, .0205), light=(.150, .072, .037), points=1., high=.64, dapple=.15, mealy=.3, face=('blaze', .45), socks=(0, 0, 0, .24), seed=19),
  'tennesseewalker': dict(coat=(.088, .046, .0275), light=(.180, .105, .065), dapple=.35, belly=.22, bed=(.52, .44, .32), face=('blaze', .6), socks=(0, .20, .22, 0), seed=20),
  'dales': dict(coat=(.0150, .0138, .0135), light=(.028, .0235, .0215), belly=.3, back=0., face=('star',), seed=21),
- 'belgian': dict(coat=(.335, .165, .068), light=(.47, .265, .125), dapple=.35, belly=.24, mealy=.45, bed=(.60, .53, .41), face=('blaze', 1.3), socks=(.26, .24, .34, .32), ragged=.02, seed=22),
+ 'belgian': dict(coat=(.262, .108, .039), light=(.42, .205, .088), dapple=.28, belly=.26, mealy=.5, bed=(.60, .53, .41), face=('blaze', 1.2), socks=(.24, .22, .32, .30), ragged=.02, seed=22),
  # The winged foal of the tale, three times on her way to her own colour: mouse grey, dove grey, silver. Dark legs, pale round the nose and below.
  'foal': dict(coat=(.205, .180, .168), light=(.375, .338, .312), belly=.26, mealy=.62, back=.16, points=.72, high=.60, pointcol=(.066, .054, .053), dapple=0., bed=(.120, .102, .094), skin=(.044, .034, .037), grain=.6, seed=5),
  'foal-2': dict(coat=(.262, .239, .224), light=(.440, .404, .374), belly=.24, mealy=.55, back=.14, points=.66, high=.58, pointcol=(.088, .075, .073), dapple=.10, size=.066, net=(.170, .156, .148), bed=(.185, .170, .160), skin=(.050, .040, .043), seed=9),
@@ -80,9 +80,10 @@ NATURAL = {
 }
 
 
-def rounds(P, skin, size, seed):
+def rounds(P, skin, size, seed, tight=0.):
     """Dapples as they grow: light rounds lying close together, large on the quarters and the barrel, small on shoulder and neck, each as
-    strong as it likes and soft at the edge, with the dark left over between them. 0 in the middle of the strongest, 1 in the net."""
+    strong as it likes and soft at the edge, with the dark left over between them; `tight` = 1: they touch and only a fine net is left between them. 0 in the middle
+    of the strongest, 1 in the net."""
     from scipy.spatial import cKDTree
     wide = lambda q: size * np.interp(q[:, 2], [-.45, .05, .42, .80], [1.06, 1., .80, .62]) * np.interp(q[:, 1], [.80, 1.05], [.80, 1.])
     r = np.random.default_rng(seed); C = skin[r.permutation(len(skin))] + r.normal(0, .004, skin.shape); room = wide(C) * r.uniform(.80, 1.16, len(C)); keep = []; tree = {}; cell = lambda q: tuple(np.floor(q / size).astype(int))
@@ -94,8 +95,8 @@ def rounds(P, skin, size, seed):
     for _ in range(2):                           # each moves to the middle of the skin that is his, so that none is left alone
         i = cKDTree(c).query(some)[1]; n = np.bincount(i, minlength=len(c)); at = np.stack([np.bincount(i, some[:, a], len(c)) for a in range(3)], 1) / np.maximum(n, 1)[:, None]; c = np.where(n[:, None] > 0, c + .8 * (at - c), c)
     d, i = cKDTree(c).query(P, 5); d = d / (m[i] * .5); o = np.argsort(d, 1); d = np.take_along_axis(d, o, 1); first = np.take_along_axis(i, o, 1)[:, 0]
-    border = 2 * d[:, 0] / (d[:, 0] + d[:, 1] + 1e-6); light = 1 - ease((.45 * border + .55 * np.minimum(d[:, 0], 1.3) - .20) / .74)
-    return 1 - light * (.42 + .58 * r.uniform(0, 1, len(c)) ** .7)[first]
+    border = 2 * d[:, 0] / (d[:, 0] + d[:, 1] + 1e-6); light = 1 - ease((.45 * border + .55 * np.minimum(d[:, 0], 1.3) - .20) / .74); own = r.uniform(0, 1, len(c))
+    return 1 - light * (.42 + .58 * own ** .7)[first] * (1 - tight) - tight * (1 - ease((border - .46 - .14 * own[first]) / .46)) * (.60 + .40 * own)[first]
 
 
 def paint(p, path, size=2048):
@@ -108,8 +109,9 @@ def paint(p, path, size=2048):
     if k['mealy']: c = mix(c, light * 1.15, np.clip(k['mealy'] * (ease((f['muzzle'] - .02) / .4) * (1 - ease((f['muzzle'] - .55) / .3)) + .55 * f['halo'] + .6 * below), 0, .8))
     if k['sooty']: c = c * (1 - k['sooty'] * np.clip(ease((y - 1.10) / .34) * trunk * (.6 + .9 * cloud) + .45 * head * ease((down - .10) / .3), 0, 1))[:, None]
     if k['dapple']:
-        bend = np.stack([wob(.045, 21), wob(.045, 22), wob(.045, 23)], 1); hairs = noise(X * [1, .28, 1], .0034, 24); net = rounds(X + .006 * bend + .0032 * hairs[:, None] * [0, 1, .6], p.P[(p.headshare < .1) & (p.P[:, 1] > .7)], k['size'], 9 + k['seed']); area = trunk * np.clip(.25 + ease((1.55 - np.abs(y - 1.18) * 2.2) / 1.) * .9 + .5 * cloud, 0, 1) * (.62 + .38 * ease((.25 - z) / .5)) * (1 - .8 * ease((n0[:, 2] - .45) / .35) * ease((z - .30) / .15) * (1 - ease((np.abs(x) - .09) / .09))); dark = np.array(k['net']) if k['net'] else coat * .52
-        if k['net']: c = mix(c, dark, np.clip(k['dapple'] * area * (.06 + .94 * net) * (.74 + .5 * cloud), 0, .93))
+        bend = np.stack([wob(.045, 21), wob(.045, 22), wob(.045, 23)], 1); hairs = noise(X * [1, .28, 1], .0034, 24); net = rounds(X + (.006 + .008 * k['tight']) * bend + (.0032 + .003 * k['tight']) * hairs[:, None] * [0, 1, .6], p.P[(p.headshare < .1) & (p.P[:, 1] > .7)], k['size'], 9 + k['seed'], k['tight']); area = trunk * np.clip(.25 + ease((1.55 - np.abs(y - 1.18) * 2.2) / 1.) * .9 + .5 * cloud, 0, 1) * (.62 + .38 * ease((.25 - z) / .5)) * (1 - .8 * ease((n0[:, 2] - .45) / .35) * ease((z - .30) / .15) * (1 - ease((np.abs(x) - .09) / .09))); dark = np.array(k['net']) if k['net'] else coat * .52
+        if k['steel']: c = mix(c, dark, np.clip(k['steel'] * trunk * (.95 * ease((-z - .12 + .10 * cloud) / .36) + .45 * ease((z - .38 + .08 * cloud) / .24) * (1 - ease((y - 1.42) / .2)) + .25 * ease((y - 1.34) / .12)), 0, .8))      # the quarters and the shoulder keep the dark of his youth longest
+        if k['net']: c = mix(c, dark, np.clip(k['dapple'] * area * (.06 + .94 * net) * (.74 + .5 * cloud) * (1 + k['tight'] * .7 * wob(.07, 25)), 0, .93))
         else: c = mix(c, light, np.clip(k['dapple'] * area * (1 - net) * 1.15 * (.8 + .5 * cloud), 0, .9)); c = mix(c, dark, np.clip(.30 * k['dapple'] * area * ease((net - .5) / .4), 0, 1))
     if k['mask']: c = mix(c, k['pointcol'], np.clip(k['mask'] * head * (.35 + .9 * ease((down - .16) / .26)), 0, .9))
     if k['points']:
@@ -132,6 +134,10 @@ def paint(p, path, size=2048):
         paint_white(m * ease((out - .15) / .15) * head)
     if k['patches']:
         d = k['patches']; big = noise(X * [1.15, .85, 1.0], d['size'], 50) + .42 * noise(X, d['size'] * .42, 51) + .10 * noise(X, .055, 52) + .035 * noise(X, .018, 53); area = (1 - head) * ease((y - .55) / .08); cut = np.quantile(big[area > .5], 1 - d['cover']); m = ease((big - cut) / .018 + .5); paint_white(m * (1 - ease((head - .2) / .3)))
+    if k['tobiano']:                             # large dark fields with a round, sharp edge on white: (left side or right or both, ahead, height, half length, half height)
+        field = np.full(len(X), -9.)
+        for side, az, ay, rz, ry in k['tobiano']: own = (x * side > -.02) if side else np.ones(len(X), bool); field = np.maximum(field, np.where(own, 1 - np.hypot((z - az) / rz, (y - ay) / ry), -9.))
+        field = field + .20 * noise(X, .16, 71) + .10 * noise(X, .06, 72) + .035 * noise(X, .018, 73); paint_white((1 - ease(field / .022 + .5)) * (1 - ease((head - .2) / .3)))
     if k.get('splash'): m = ease((.955 + .05 * fray + .05 * wob(.2, 54) - y) / .014) * (1 - np.clip(low * 1.5, 0, 1)) * (1 - head); paint_white(m * (wob(.24, 55) > -.35))
     if k['spots']:
         def dots(s, r, q, keep): from scipy.spatial import cKDTree; g = np.random.default_rng(q); lo, hi = X.min(0) - s, X.max(0) + s; n = np.ceil((hi - lo) / s).astype(int); m = np.stack(np.meshgrid(*[np.arange(v) for v in n], indexing='ij'), -1).reshape(-1, 3); at = lo + (m + g.uniform(.1, .9, m.shape)) * s; rad = r * g.uniform(.55, 1.25, len(at)) * (g.uniform(size=len(at)) < keep); shape = 1 + .16 * wob(.035, q); d, i = cKDTree(at).query(X * [1, 1, 1], 3); return ((d * shape[:, None]) / np.maximum(rad[i], 1e-4)).min(1)

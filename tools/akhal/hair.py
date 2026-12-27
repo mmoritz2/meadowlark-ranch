@@ -106,7 +106,7 @@ def _ribbons(o, skin, L, flat, width, strip, W, role, rank, r, cols, bow, hang, 
     for j in range(n): o.add(L[j], nn[j], width[j], strip[j], W[j], hang[j], role, rank[j], cols[j], bow, flip=bool(r.integers(2)), shade=None if shade is None else shade[j])
 
 
-def mane(o, skin, crest, bones, r, main=1, locks=300, other=.25, long=.86, wave=.021, pitch=.235, thick=.040):
+def mane(o, skin, crest, bones, r, main=1, locks=300, other=.25, long=.86, wave=.021, pitch=.235, thick=.040, stop=.50):
     """long and thick, two thirds and more of it on the side `main` (+1 = his left), some strands on the other"""
     n = locks; far = int(round(n * other)); side = np.r_[np.full(n - far, main), np.full(far, -main)]; s = np.r_[even(n - far, r), even(far, r)]; layer = np.r_[(np.arange(n - far) * .6180339887) % 1, (np.arange(far) * .6180339887 + .3) % 1]; q, t, up = crest.at(s); small = side != main
     # the parting: a lock begins on the far side of the ridge and crosses over it, the upper hair from farthest over, so that no line of skin is open
@@ -116,7 +116,7 @@ def mane(o, skin, crest, bones, r, main=1, locks=300, other=.25, long=.86, wave=
         k = np.flatnonzero(side == sg); m = (np.arange(c) + .5 + r.uniform(-.34, .34, c)) / c; hank[k] = np.abs(s[k][:, None] - m).argmin(1) + len(beat); beat += list(r.uniform(0, 2 * np.pi, c)); reach += list(r.uniform(.80, 1.08, c))
     beat, reach = np.array(beat), np.array(reach); length = long * np.interp(s, [0, .10, .30, .60, .85, 1], [.74, .92, 1.04, 1.04, .95, .80]) * reach[hank] * r.uniform(.90, 1.05, n) * np.where(small, .72, 1.) * (.86 + .14 * layer)
     first = up * (.55 * r.uniform(.5, 1, n) * (.35 + .65 * soft))[:, None] + np.stack([side * 1.0, np.zeros(n), np.zeros(n)], 1) + t * r.normal(-.10, .12, n)[:, None]; rows = 24; gap = .004 + layer * thick * (.55 + .45 * soft) * np.where(small, .55, 1.)
-    sweep = np.stack([side * .10, np.zeros(n), np.interp(s, [0, .3, .7, 1], [.16, .20, .16, .02]) + r.normal(0, .05, n)], 1); stop = .50 + .10 * r.uniform(size=n) * ease(s / .4)
+    sweep = np.stack([side * .10, np.zeros(n), np.interp(s, [0, .3, .7, 1], [.16, .20, .16, .02]) + r.normal(0, .05, n)], 1); stop = stop + .10 * r.uniform(size=n) * ease(s / .4)
     def guide(p, k): p = p.copy(); p[:, 2] = np.maximum(p[:, 2], np.minimum(stop, root[:, 2])); return p       # nothing reaches back under the saddle
     L = calm(fall(skin, root, first, length, rows, gap, sweep, guide=guide), 2); u = np.linspace(0, 1, rows); d = u[None] * length[:, None]
     # hanks draw together, then wave as one; every lock keeps a little will of its own
@@ -134,10 +134,10 @@ def mane(o, skin, crest, bones, r, main=1, locks=300, other=.25, long=.86, wave=
     _ribbons(o, skin, L, np.stack([side * .5, side * 0 + .12, side * 0], 1), wide[:, None] * ROOTED(u)[None], strip, W, MANE, (layer + small * .05) , r, cols, .05, hang, roll=.07, shade=unit(np.stack([side * .93, side * 0 + .37, side * 0], 1)))      # each lock keeps its own depth and all take the light alike: crossing ribbons read as scales
 
 
-def short(o, skin, crest, bones, r, main=1, locks=250, long=.265):
+def short(o, skin, crest, bones, r, main=1, locks=250, long=.265, stop=.50):
     """the thin mane of a fine-skinned horse: single silky strands of uneven length, all lying flat to the side `main`"""
     n = locks; s = even(n, r); layer = (np.arange(n) * .6180339887) % 1; q, t, up = crest.at(s); root = q + np.stack([-main * (.016 * layer - .004), np.full(n, .02), np.zeros(n)], 1); b, nn, _ = skin.at(root); root = b - nn * .004; rows = 14; u = np.linspace(0, 1, rows); slow = np.interp(s, np.linspace(0, 1, 23), r.uniform(.70, 1.18, 23)); length = long * np.interp(s, [0, .08, .25, .60, .88, 1], [.40, .66, .98, 1.08, .95, .72]) * slow * r.uniform(.55, 1.12, n) * (.80 + .20 * layer)
-    first = up * (.24 + .22 * layer)[:, None] + np.array([main * 1., 0, 0]) - t * (.42 + r.normal(0, .10, n))[:, None]; L = calm(fall(skin, root, first, length, rows, .0025 + .0105 * layer, np.stack([np.full(n, main * .04), np.zeros(n), np.full(n, -.10) + r.normal(0, .05, n)], 1), stiff=.60, guide=lambda p, k: np.stack([p[:, 0], p[:, 1], np.maximum(p[:, 2], .50)], 1)), 2); d = u[None] * length[:, None]; beat = np.interp(s, np.linspace(0, 1, 15), r.uniform(0, 6.3, 15)); L += t[:, None] * (.0050 * np.clip(u * 3, 0, 1)[None] * np.sin(2 * np.pi * d / .19 + beat[:, None]))[..., None]
+    first = up * (.24 + .22 * layer)[:, None] + np.array([main * 1., 0, 0]) - t * (.42 + r.normal(0, .10, n))[:, None]; L = calm(fall(skin, root, first, length, rows, .0025 + .0105 * layer, np.stack([np.full(n, main * .04), np.zeros(n), np.full(n, -.10) + r.normal(0, .05, n)], 1), stiff=.60, guide=lambda p, k: np.stack([p[:, 0], p[:, 1], np.maximum(p[:, 2], stop)], 1)), 2); d = u[None] * length[:, None]; beat = np.interp(s, np.linspace(0, 1, 15), r.uniform(0, 6.3, 15)); L += t[:, None] * (.0050 * np.clip(u * 3, 0, 1)[None] * np.sin(2 * np.pi * d / .19 + beat[:, None]))[..., None]
     L = crest.press(L, .008); L[:, 1:] = skin.push(L[:, 1:].reshape(-1, 3), np.repeat((.002 + .008 * layer)[:, None], rows - 1, 1).reshape(-1)).reshape(L[:, 1:].shape); W = skin.weights(L.reshape(-1, 3)).reshape(n, rows, -1)
     for k_, name in enumerate(skin.names):
         if any(w in name for w in ('scapula', 'humerus', 'pectoral', 'shoulder')): W[..., bones['DEF-spine_03']] += W[..., k_]; W[..., k_] = 0
@@ -146,8 +146,8 @@ def short(o, skin, crest, bones, r, main=1, locks=250, long=.265):
 
 
 def brush(o, skin, crest, bones, r, locks=420, long=.13):
-    """a mane cut short that stands up along the ridge, highest in the middle of the neck: the Fjord horse"""
-    n = locks; s = even(n, r); lane = r.uniform(-1, 1, n); q, t, up = crest.at(s); root = q + np.stack([lane * .020, np.full(n, .02), np.zeros(n)], 1); b, nn, _ = skin.at(root); root = b - nn * .006; rows = 6; u = np.linspace(0, 1, rows); tall = long * np.interp(s, [0, .10, .35, .7, .92, 1], [.30, .62, 1., 1., .80, .55]) * r.uniform(.93, 1.03, n) * (1 - .10 * np.abs(lane)); way = unit(up + np.stack([lane * .10, 0 * s, 0 * s], 1) + t * (.10 + r.normal(0, .035, n))[:, None])
+    """a mane cut short that stands up along the ridge, highest in the middle of the neck: the Fjord horse. The hair of the middle (roots within 7 mm of the ridge) is dark in the game"""
+    n = locks; s = even(n, r); lane = r.uniform(-1, 1, n); q, t, up = crest.at(s); q[:, 0] *= 0; mid = np.abs(lane) < .34; lane = np.where(mid, lane * .8, np.sign(lane) * (.55 + (np.abs(lane) - .34) * .68)); root = q + np.stack([lane * .020, np.full(n, .02), np.zeros(n)], 1); b, nn, _ = skin.at(root); root = b - nn * .006; root[:, 0] = lane * .020; rows = 6; u = np.linspace(0, 1, rows); tall = long * np.interp(s, [0, .10, .35, .7, .92, 1], [.30, .62, 1., 1., .80, .55]) * np.where(mid, r.uniform(1.0, 1.06, n), r.uniform(.82, .89, n) * (1 - .10 * np.abs(lane))); way = unit(up + np.stack([lane * .10, 0 * s, 0 * s], 1) + t * (.10 + r.normal(0, .035, n))[:, None])
     L = root[:, None] + way[:, None] * (u[None] * tall[:, None])[..., None]; W = np.repeat(skin.weights(root)[:, None], rows, 1)
     for k_, name in enumerate(skin.names):
         if any(w in name for w in ('jaw', 'cheek', 'larynx', 'ear_')): W[..., bones['DEF-neck_05']] += W[..., k_]; W[..., k_] = 0
@@ -219,3 +219,23 @@ def feather(o, skin, bones, legs, r, locks=165, long=.275):
         L += ac[:, None] * ((r.uniform(.002, .007, locks)[:, None] * u[None]) * np.sin(2 * np.pi * u[None] * length[:, None] / r.uniform(.07, .12, locks)[:, None] + cell[:, None] * 1.7))[..., None]; L[..., 1] = np.maximum(L[..., 1], .006 + .012 * deep[:, None]); L[:, 1:] = skin.push(L[:, 1:].reshape(-1, 3), np.tile(np.full(rows - 1, .004), locks)).reshape(L[:, 1:].shape)
         W = np.repeat(skin.weights(P[pick])[:, None], rows, 1); hoof = [i for i in ids if 'hoof' in skin.names[i]][0]; lay = ease((.095 - L[..., 1]) / .06)[..., None] * .55; H = np.zeros(len(skin.names)); H[hoof] = 1; W = W * (1 - lay) + H * lay; wide = np.where(deep < .7, .027, .013) * r.uniform(.75, 1.25, locks); strip = np.where(deep < .25, r.integers(2, 4, locks), np.where(deep < .7, r.integers(4, 6, locks), r.integers(6, 8, locks)))
         for j in range(locks): a = r.uniform(.30, .52); o.add(L[j], np.repeat(unit(n[j] + [0, .1, 0])[None], rows, 0), wide[j] * np.interp(u, [0, .17, .34, .6, 1], [.05, .62, .95, .90, .30]), strip[j], W[j], .30 * ease((u - .2) / .8), FEATHER, .9 * (j / locks), 2, 0, v=(a, 1.), flip=bool(r.integers(2)))
+
+
+def plume(o, skin, bones, legs, r, locks=300, long=.30, wide=1., high=(.44, .56), all_round=.45, rows=7):
+    """the feather of a heavy horse: a soft thick bell from behind knee and hock down, all round the fetlock, over the hoof to the ground. `high` = where it begins
+    behind (fore, hind); `wide` = how far it stands out; `all_round` = how much of it grows in front. Two coats: a dense one below, loose ends over it."""
+    P, N = skin.P, skin.N
+    for at, (words, line) in enumerate(legs):
+        ids = [i for i, k in enumerate(skin.names) if any(k == w for w in words)]; share = skin.S[:, ids].sum(1); y = P[:, 1]; top = high[0] if at < 2 else high[1]; own = np.flatnonzero((share > .5) & (y > .088) & (y < top)); mx, mz = (np.interp(y[own], line[:, 1], line[:, k]) for k in (0, 2)); way = unit(np.stack([P[own, 0] - mx, P[own, 2] - mz], 1)); rear = -way[:, 1]
+        h = y[own]; w = np.interp(h, [.088, .15, .20, .28, top - .06, top], [1, 1, .80, .46, .24, .01]) * np.where(h > .17, ease((rear + .10 - .60 * (h - .17) / (top - .17)) / .55), np.interp(rear, [-1, 0, 1], [all_round, .85, 1.1])); a = r.permutation(len(own))[:locks * 6]; k = a[np.argsort(-w[a] * r.uniform(.05, 1, len(a)))[:locks]]; n = len(k); pick = own[k]; behind = ease((rear[k] + .6) / 1.4); h = P[pick, 1]; deep = (np.arange(n) * .6180339887) % 1; d = np.stack([way[k, 0], np.zeros(n), way[k, 1]], 1)
+        # a hair ends a little over the ground if it can reach it; those from higher up lie over the ones below
+        length = np.minimum(long * np.interp(h, [.09, .16, .26, top], [.62, 1., .95, .55]) * r.uniform(.78, 1.12, n), (h - .012) * r.uniform(.96, 1.16, n) + .03); stand = wide * np.interp(h, [.09, .16, .26, top], [.7, 1., .70, .22]) * (.45 + .55 * behind); u = np.linspace(0, 1, rows)
+        out = d * (stand * (.016 + .058 * deep))[:, None]; L = P[pick][:, None] - N[pick][:, None] * .004 + d[:, None] * 0; fallen = u[None] * length[:, None]; bell = ease(u / .75) ** .8; L = L + out[:, None] * (.35 * ease(u / .25) + .65 * bell)[None, :, None] * 1.25; L[..., 1] -= fallen * (1 - .10 * np.exp(-u * 6))
+        hoofward = ease((.115 - L[..., 1]) / .10)[..., None]; L = L + d[:, None] * hoofward * (.020 + .020 * wide) * np.array([1, 0, 1]); L = calm(L, 1)
+        cell = np.round(np.arctan2(d[:, 0], d[:, 2]) / .30) + 40 * np.round(h / .075)                     # locks: neighbours draw together and wave as one
+        for c in np.unique(cell): m = cell == c; e = L[m].mean(0); L[m] += (e - L[m]) * np.array([1, 0, 1]) * (.42 * ease((u - .25) / .75))[None, :, None]
+        ac = unit(np.cross(d, [0, 1., 0])); beat = np.sin(cell * 12.9898) * 3.; L += ac[:, None] * ((.0035 + .0045 * r.uniform(size=n))[:, None] * u[None] * np.sin(2 * np.pi * fallen / .105 + beat[:, None]))[..., None]
+        L[:, 1:] = skin.push(L[:, 1:].reshape(-1, 3), np.repeat((.003 + .010 * deep)[:, None], rows - 1, 1).reshape(-1)).reshape(L[:, 1:].shape); L[..., 1] = np.maximum(L[..., 1], .004 + .010 * deep[:, None])
+        W = np.repeat(skin.weights(P[pick])[:, None], rows, 1); hoof = [i for i in ids if 'hoof' in skin.names[i]][0]; lay = ease((.105 - L[..., 1]) / .08)[..., None] * .5; H = np.zeros(len(skin.names)); H[hoof] = 1; W = W * (1 - lay) + H * lay
+        broad = np.where(deep < .55, .058, np.where(deep < .85, .040, .020)) * r.uniform(.8, 1.2, n) * (.8 + .2 * wide); strip = np.where(deep < .55, r.integers(0, 4, n), np.where(deep < .85, r.integers(2, 6, n), r.integers(5, 8, n))); shade = unit(d + np.array([0, .32, 0]))
+        for j in range(n): v = r.uniform(.22, .40); o.add(L[j], np.repeat(unit(d[j] * .8 + N[pick[j]] * .4 + [0, .15, 0])[None], rows, 0), broad[j] * np.interp(u, [0, .12, .4, .75, 1], [.30, .75, 1, .90, .42]), strip[j], W[j], .30 * ease((u - .2) / .8), FEATHER, .9 * (j / n), 2, 0, v=(v, 1.), flip=bool(r.integers(2)), shade=shade[j])
