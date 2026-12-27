@@ -8,9 +8,9 @@ import {SPOTS,spotsOf,elbow} from '../assets/hand-touch.mjs';
 import {patchOf,downFrom,createFeel} from '../assets/hand-feel.mjs';
 import {RIM,rimAt,lidTurn} from '../assets/rider-lids.mjs';
 
-test('five touches: two for everybody, the others each ask for a little more friendship than the one before',()=>{
- assert.deepEqual(TOUCHES.map(t=>t.id),['stroke','brush','scratch','face','hug']);assert.equal(touchOf('stroke').level,0);assert.equal(touchOf('brush').level,0);
- for(let i=2;i<TOUCHES.length;i++)assert.ok(TOUCHES[i].level>TOUCHES[i-1].level);
+test('six touches: three for everybody, the others each ask for a little more friendship than the one before',()=>{
+ assert.deepEqual(TOUCHES.map(t=>t.id),['stroke','brush','treat','scratch','face','hug']);for(const id of ['stroke','brush','treat'])assert.equal(touchOf(id).level,0);
+ for(let i=3;i<TOUCHES.length;i++)assert.ok(TOUCHES[i].level>TOUCHES[i-1].level);
 });
 test('a stroke goes down him with the palm on, comes back through the air, and never jumps',()=>{
  let last=strokeAt(0);assert.equal(last.at,0);assert.equal(last.off,0);

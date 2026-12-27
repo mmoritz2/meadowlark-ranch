@@ -89,10 +89,10 @@ export function createHands(T,root){
  }
  /** She stands with both soles on the ground where they are planted (steps: from side-step.mjs), her hips down by `drop` and
   * back by `back`, bent forward in the hips by `tilt`: she can bend and shift her weight, and no foot slides. */
- function stand(g,{drop=0,back=0,tilt=0,ahead,right,feet,k=1}){if(!legs())return;low=drop*k;fwd.copy(ahead);side.copy(right);const s0=g.parent?.getWorldScale(t).y||1;
+ function stand(g,{drop=0,back=0,tilt=0,ahead,right,feet,k=1,knee=.968,round=.03}){if(!legs())return;low=drop*k;fwd.copy(ahead);side.copy(right);const s0=g.parent?.getWorldScale(t).y||1;
   g.position.y-=drop*k/s0;g.position.z-=back*k/s0;g.updateMatrixWorld(true);if(tilt)turn('pelvis',right,-tilt*k);
   // no leg is ever quite straight: her hips come down as far as the foot that is farther away needs it
-  let dip=0;for(const s of ['l','r']){const S=at('thigh_'+s,t),R=(S.distanceTo(at('calf_'+s,a))+a.distanceTo(at('foot_'+s,b)))*.968,f=feet[s],flat=Math.hypot(S.x-f.x,S.z-f.z),d=S.y-f.y-Math.sqrt(Math.max(.01,R*R-flat*flat));dip=dip>d+.03?dip:d>dip+.03?d:(dip+d)/2+(dip-d)*(dip-d)/.12+.015;}
+  let dip=0;for(const s of ['l','r']){const S=at('thigh_'+s,t),R=(S.distanceTo(at('calf_'+s,a))+a.distanceTo(at('foot_'+s,b)))*knee,f=feet[s],flat=Math.hypot(S.x-f.x,S.z-f.z),d=S.y-f.y-Math.sqrt(Math.max(.01,R*R-flat*flat));dip=dip>d+round?dip:d>dip+round?d:(dip+d)/2+(dip-d)*(dip-d)/round/4+round/4;}
   if(dip>0){low+=dip*k;g.position.y-=dip*k/s0;g.updateMatrixWorld(true);}
   for(const s of ['l','r']){const T0=B['thigh_'+s],C=B['calf_'+s],F=B['foot_'+s],ball=B['ball_'+s],S=at('thigh_'+s,V()),A=S.distanceTo(at('calf_'+s,a)),L=a.distanceTo(at('foot_'+s,b)),f=feet[s],sd=s==='l'?-1:1;
    u.set(f.x,f.y,f.z).sub(S);const far=u.length();u.divideScalar(far||1);const j=elbow(A,L,ease(far,(A+L)*.999,.012));w.copy(fwd).addScaledVector(side,sd*.22);w.addScaledVector(u,-w.dot(u)).normalize();const E=V().copy(S).addScaledVector(u,j.x).addScaledVector(w,j.out),Y=V().copy(S).addScaledVector(u,j.r);

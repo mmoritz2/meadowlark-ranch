@@ -5,9 +5,10 @@ import {spotsOf,skinAt,along,createHands} from './hand-touch.mjs?v=brush-1';
 import {createFeel} from './hand-feel.mjs?v=1';
 import {createLids} from './rider-lids.mjs?v=1';
 import {createBrushing} from './hand-brush.mjs?v=1';
-export const TOUCHES=[{id:'stroke',level:0,word:'Stroke'},{id:'brush',level:0,word:'Brush'},{id:'scratch',level:1,word:'Scratch'},{id:'face',level:2,word:'Nuzzle'},{id:'hug',level:3,word:'Hug'}];
+import {createFeeding} from './hand-feed.mjs?v=1';
+export const TOUCHES=[{id:'stroke',level:0,word:'Stroke'},{id:'brush',level:0,word:'Brush'},{id:'treat',level:0,word:'Treat'},{id:'scratch',level:1,word:'Scratch'},{id:'face',level:2,word:'Nuzzle'},{id:'hug',level:3,word:'Hug'}];
 export const touchOf=id=>TOUCHES.find(t=>t.id===id);
-const REST={down:0,nod:0,yaw:0,tip:0,ears:0,lids:0,lip:0};
+const REST={down:0,nod:0,yaw:0,tip:0,ears:0,lids:0,lip:0,jaw:0,grind:0,chew:0};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,ez=k=>{k=clamp(k,0,1);return k*k*(3-2*k);};
 /** One stroke: down along him with the palm on, then back through the air. u in seconds → {at 0..1, off} */
 export const STROKE=2.7;
@@ -32,7 +33,7 @@ export function createTouch(G){
  const can=e=>!!(e&&e.rig?.heroMotion?.own?.felt&&bodyOf(e));
  const level=()=>G.horse.bondLevel?.(G.horse.ridden()||{})||0,name=()=>G.horse.ridden()?.name||'your horse',calm=()=>!(P.flying||(P.y||0)>.5||G.course?.get?.());
  const inHis=(e,x,z)=>({x:(x-e.x)*Math.cos(e.heading)-(z-e.z)*Math.sin(e.heading),z:(x-e.x)*Math.sin(e.heading)+(z-e.z)*Math.cos(e.heading)}),toWorld=(e,a)=>({x:e.x+a.x*Math.cos(e.heading)+a.z*Math.sin(e.heading),z:e.z-a.x*Math.sin(e.heading)+a.z*Math.cos(e.heading)});
- const spot=(i,a,b)=>skinAt(T,S.mesh,i,a,b),brush=createBrushing(G,{toWorld,inHis});
+ const spot=(i,a,b)=>skinAt(T,S.mesh,i,a,b),brush=createBrushing(G,{toWorld,inHis}),feed=createFeeding(G,{toWorld,inHis});
  /* Her hand settles by itself: the palm until it lies on him, each finger until its tip does. What it has learned in one
     picture it uses in the next. how: 'flat' the whole hand, 'tips' only the fingertips (she scratches). */
  const fp=V(),fq=V(),fd=V(),TIPS=['index','middle','ring','pinky'];
@@ -58,6 +59,7 @@ export function createTouch(G){
  function place(id,side){
   const e=S.e,g=W.groundH(e.x,e.z),size=S.size;
   if(id==='brush')return {...brush.place(S),h:-side*Math.PI/2};
+  if(id==='treat')return feed.place(S);
   if(id==='face'){spot(S.at.brow,p);const b=inHis(e,p.x,p.z),r=Math.hypot(b.z-S.root.z,p.y-g-S.root.y),y=clamp(S.brow-S.root.y,-r*.4,r*.95);return {x:0,z:S.root.z+Math.sqrt(Math.max(.01,r*r-y*y))+.20,h:Math.PI};}   // the last few inches she and he find together
   if(id==='hug'){along(T,S.mesh,S.at.neck[side],.80,p,n);const a=inHis(e,p.x,p.z);return {x:a.x+side*.27,z:a.z+.05,h:-side*(Math.PI/2-.16)};}
   if(id==='scratch'){spot(S.at.crest[1],p,n);const a=inHis(e,p.x,p.z);spot(S.at.shoulder[side],q);const b=inHis(e,q.x,q.z);return {x:Math.max(S.room,b.x*side+.27)*side,z:a.z+.02,h:-side*(Math.PI/2-.12)};}
@@ -73,13 +75,13 @@ export function createTouch(G){
   S.horn=!!(h.horn||e.parts.group.getObjectByName('NativeUnicornHorn'));                   // a unicorn: her forehead on his nose, the horn above her
   F.lead?.(null);e.grazeT=1e9;e.graze=0;last=null;
   // to a small horse she kneels down, as far as his height asks for
-  spot(S.at.brow,p);const tall=p.y-g;along(T,S.mesh,S.at.neck[S.side],.5,p,n);const side=p.y-g,H=handsOf(),deep=H?H.kneel(W.groundH(P.pos.x,P.pos.z)):0,down=need=>need>KNEEL?deep:0;S.low={face:down(1.50-.88*tall),hug:down(1.36-side),stroke:down((1.26-side)*.9),scratch:down((1.26-side)*.8),brush:0};
+  spot(S.at.brow,p);const tall=p.y-g;along(T,S.mesh,S.at.neck[S.side],.5,p,n);const side=p.y-g,H=handsOf(),deep=H?H.kneel(W.groundH(P.pos.x,P.pos.z)):0,down=need=>need>KNEEL?deep:0;S.low={face:down(1.50-.88*tall),hug:down(1.36-side),stroke:down((1.26-side)*.9),scratch:down((1.26-side)*.8),brush:0,treat:0};
   spot(S.at.shoulder[S.side],p);S.room=Math.abs(inHis(e,p.x,p.z).x)+.13;                  // nearer she cannot stand: his shoulder is there
   return change(id);
  }
  function change(id){
   if(!S||!touchOf(id)||S.id===id)return false;if(touchOf(id).level>level()&&!S.free)return false;
-  if(S.id==='brush')brush.leave();if(id==='brush')brush.enter(S);return go(id);
+  if(S.id==='brush')brush.leave();if(S.id==='treat')feed.leave();if(id==='brush')brush.enter(S);if(id==='treat')feed.enter(S);return go(id);
  }
  function go(id){
   S.H?.letGo();S.drop=S.low[id];S.brow=1.50-S.drop;
@@ -87,10 +89,10 @@ export function createTouch(G){
   F.standUp(true);if(!F.sit(one)){end();return false;}
   S.id=id;S.spot=one;S.t=0;S.k=0;S.fit={};S.come=true;S.slip=0;S.top=null;S.lean=id==='face'?.14:.06;S.tuck=0;S.slide=0;S.hat=id==='face'||id==='hug';return true;
  }
- function end(){if(!S)return false;if(S.id==='brush')brush.leave();last={e:S.e,felt:S.felt,t:0,H:S.H};S.H?.letGo();if(F.sitting===S.spot)F.standUp(true);const e=S.e;S=null;if(e.grazeT>1e6)e.grazeT=4;return true;}
+ function end(){if(!S)return false;if(S.id==='brush')brush.leave();if(S.id==='treat')feed.leave();last={e:S.e,felt:S.felt,t:0,H:S.H};S.H?.letGo();if(F.sitting===S.spot)F.standUp(true);const e=S.e;S=null;if(e.grazeT>1e6)e.grazeT=4;return true;}
  function handsOf(){const R=F.rider;let H=hands.get(R);if(!H&&R?.g){H=createHands(T,R.g);if(H)hands.set(R,H);}return H||null;}
  /* what he does with it: towards a wish, softly */
- function answer(dt,e,now,want,speed=2.2){const o=e.rig?.heroMotion?.own?.felt;if(!o)return true;let far=0;const k=1-Math.exp(-dt*speed);for(const i in REST){now[i]+=(want[i]-now[i])*k;o[i]=now[i];far=Math.max(far,Math.abs(now[i])*(i==='lip'?200:i==='lids'?30:1));}o.on=far>.05;return !o.on;}
+ function answer(dt,e,now,want,speed=2.2){const o=e.rig?.heroMotion?.own?.felt;if(!o)return true;let far=0;const k=1-Math.exp(-dt*speed),quick=1-Math.exp(-dt*24);for(const i in REST){now[i]+=(want[i]-now[i])*(i==='jaw'||i==='grind'||i==='chew'?quick:k);if(i!=='chew')o[i]=i==='lip'?now.lip+now.chew:now[i];far=Math.max(far,Math.abs(now[i])*(i==='lip'||i==='chew'?200:i==='lids'?30:1));}o.on=far>.05;return !o.on;}
 
  /* Her helmet: she lifts it off with one hand and lets it down into the grass beside her; when she goes, it is back on. */
  let hat=null;const hv=V(),hq=new T.Quaternion(),hm=new T.Matrix4(),hn=V();
@@ -167,6 +169,7 @@ export function createTouch(G){
    Object.assign(w,{down:7+3*fore+1.2*Math.sin(S.t*1.7),nod:3-8*itch,yaw:side*(4+7*fore),tip:side*(2+5*itch),ears:14,lids:clamp((S.t-1.5)*.15,0,.34)+.12*itch,lip:.022*itch});
    if(!S.come&&!B.way&&!B.hand&&brush.done(side)>.94){if(brush.done(-side)<.94){S.side=-side;const L=B.ways[S.side][0][0];B.z=L.z;B.y=L.y;B.hz=B.hy=undefined;B.last=null;brush.rest();go('brush');}else S.shone=true;}
   }
+  if(S.id==='treat')feed.work(dt,H,{ahead,right,K,pose,elbow:elbowOut,spot},w);
   hatTick(dt,H,R);
   H.done();F.rider.settleHair?.();
   answer(dt,e,S.felt,w,S.id==='face'?3.2:2.0);
@@ -187,10 +190,10 @@ export function createTouch(G){
  function camera(c){
   if(S&&F.rider?.g&&!F.rider.g.visible)F.rider.g.visible=true;                       // also who rides in first person sees the two of them now
   view+=((S?1:0)-view)*(1-Math.exp(-2.6*Math.min(c.dt||.016,.1)));if(view<.004||!S&&!mid.lengthSq())return false;
-  const O=W.camOrbit;if(S){const e=S.e,g=W.groundH(e.x,e.z),face=S.id==='face',s=S.side,size=S.size,rub=S.id==='brush',round=rub?swing(s,Math.min(c.dt||.016,.05)):S.round=s,yaw=O?O.yaw-(S.yaw??=O.yaw-.5*(S.from=s))+.5*(round-S.from):0,r=(face?1.95:rub?(G.camera.aspect>1.9?2.55:G.camera.aspect<.8?3.5:2.95):2.15)*Math.sqrt(size)*(O?clamp(O.dist/6.2,.6,1.5):1),a=(face?s*1.32:rub?round*1.88:s*.34)+yaw,pit=clamp(O?O.pitch-.14:.12,-.05,.8);
+  const O=W.camOrbit;if(S){const e=S.e,g=W.groundH(e.x,e.z),face=S.id==='face',eat=S.id==='treat',s=S.side,size=S.size,rub=S.id==='brush',round=rub?swing(s,Math.min(c.dt||.016,.05)):S.round=s,yaw=O?O.yaw-(S.yaw??=O.yaw-.5*(S.from=s))+.5*(round-S.from):0,r=(face?1.95:eat?2.05:rub?(G.camera.aspect>1.9?2.55:G.camera.aspect<.8?3.5:2.95):2.15)*Math.sqrt(size)*(O?clamp(O.dist/6.2,.6,1.5):1),a=(face?s*1.32:eat?s*1.22:rub?round*1.88:s*.34)+yaw,pit=clamp(O?O.pitch-.14:.12,-.05,.8);
    if(rub){const z=brush.state.z*.8+.10;S.camZ=S.camZ===undefined?z:S.camZ+(z-S.camZ)*(1-Math.exp(-1.6*Math.min(c.dt||.016,.1)));}
-   const c0=toWorld(e,{x:(face?0:rub?round*.30:s*.26)*size,z:(face?1.42:rub?S.camZ:.86)*size});to.set(c0.x,g+(rub?1.22:1.36)*Math.sqrt(size),c0.z);const w=e.heading+a;eyeV.set(to.x+Math.sin(w)*r*Math.cos(pit),to.y+.10+r*Math.sin(pit),to.z+Math.cos(w)*r*Math.cos(pit));try{W.followCamera.resolve(to,eyeV,eyeV);}catch(err){}mid.copy(to);}
+   const c0=toWorld(e,{x:(face||eat?0:rub?round*.30:s*.26)*size,z:(face?1.42:eat?1.46:rub?S.camZ:.86)*size});to.set(c0.x,g+(rub?1.22:eat?1.20:1.36)*Math.sqrt(size),c0.z);const w=e.heading+a;eyeV.set(to.x+Math.sin(w)*r*Math.cos(pit),to.y+.10+r*Math.sin(pit),to.z+Math.cos(w)*r*Math.cos(pit));try{W.followCamera.resolve(to,eyeV,eyeV);}catch(err){}mid.copy(to);}
   const cam=G.camera,k=ez(view),d=to.distanceTo(cam.position),look=cam.getWorldDirection(V()).multiplyScalar(d).add(cam.position);cam.position.lerp(eyeV,k);look.lerp(to,k);cam.lookAt(look);if(!S&&view<.01)mid.set(0,0,0);return true;
  }
- return {begin,change,end,tick,camera,brush,can:()=>can(F.parked),level,get now(){return S?.id||null;},get state(){return S;},get coming(){return !!S?.come;}};
+ return {begin,change,end,tick,camera,brush,feed,can:()=>can(F.parked),level,get now(){return S?.id||null;},get state(){return S;},get coming(){return !!S?.come;}};
 }

@@ -41,7 +41,7 @@ export function akhalClipNames(){return ['Akhal Stand','Akhal Jump',...Object.va
 export function createAkhalMotion({THREE,bones,root=null,random=Math.random,soles=null,lidsMore=0}){
  const n=Math.max(bones.length,87),rest=new Float32Array(n*7),Q=new Float32Array(n*4),P=new Float32Array(n*3),plain=b=>b.name.replace(/[.\s]/g,'');
  // His standing pose: what every movement starts from.
- const saved=bones.map(b=>[...b.quaternion.toArray(),...b.position.toArray()]),slot=new Int16Array(n).fill(-1),axes={},wings=[],dips=[],nods=[],lips=[];
+ const saved=bones.map(b=>[...b.quaternion.toArray(),...b.position.toArray()]),slot=new Int16Array(n).fill(-1),axes={},wings=[],dips=[],nods=[],lips=[],jaws=[];
  let awake=false,version=0,lids=[],balls=[];
  const s={walk:{go:1,x:2,step:0,left:0,right:0,back:0,round:0},trot:{x:2,round:0},canter:{x:2,round:0},gallop:{x:2,round:0},jump:.5,lead:'left',flare:0,breath:0,bend:0,wish:0,yaw:0,heading:null,blink:0,shut:0,next:1.5+2*random(),since:0,ears:[{now:0,to:0,speed:0,wait:1+3*random()},{now:0,to:0,speed:0,wait:2+3*random()}]};
  function wake(){
@@ -54,6 +54,7 @@ export function createAkhalMotion({THREE,bones,root=null,random=Math.random,sole
   // For a hand that touches him: neck and head down or up (x), tipped to one side (z), and the upper lip he stretches out.
   for(const [k,share]of [['DEF-neck_01',.34],['DEF-neck_02',.28],['DEF-neck_03',.20],['DEF-neck_04',.18],['DEF-head',0]]){const b=bones[at.get(k)];if(!b)continue;const own=turn(b).invert(),j=moves.bones.indexOf(k),x=new THREE.Vector3(1,0,0).applyQuaternion(own),z=new THREE.Vector3(0,0,1).applyQuaternion(own);nods.push({share,x:[j,x.x,x.y,x.z],z:[j,z.x,z.y,z.z]});}
   for(const k of LIPS){const b=bones[at.get(k)];if(!b)continue;const a=new THREE.Vector3(0,.35,1).normalize();if(b.parent?.isBone)a.applyQuaternion(turn(b.parent).invert());lips.push([moves.bones.indexOf(k),a.x,a.y,a.z]);}
+  {const b=bones[at.get('DEF-jaw')];if(b){const own=turn(b).invert(),j=moves.bones.indexOf('DEF-jaw'),x=new THREE.Vector3(1,0,0).applyQuaternion(own),z=new THREE.Vector3(0,.5,.87).applyQuaternion(own);jaws.push([j,x.x,x.y,x.z],[j,z.x,z.y,z.z]);}}   // his jaw: open, and to the side as he grinds
   // Nostrils: which way the wings go, metres, when they are wide open.
   // the big eyes of a foal go a little back when the lids shut over them, or they would come through
   const eye=['DEF-eyeL','DEF-eyeR'].map(k=>at.get(k));if(lidsMore&&eye.every(k=>k>=0)){const a=new THREE.Vector3().fromArray(saved[eye[0]],4),b=new THREE.Vector3().fromArray(saved[eye[1]],4),d=b.sub(a).normalize();balls=[[eye[0],1],[eye[1],-1]].map(([k,s])=>[moves.bones.indexOf(plain(bones[k])),d.x*EYE*s,d.y*EYE*s,d.z*EYE*s]).filter(e=>e[0]>=0);}
@@ -111,9 +112,9 @@ export function createAkhalMotion({THREE,bones,root=null,random=Math.random,sole
 
  /** What a hand on his coat does to him (hand-touch.mjs): degrees of neck `down`, head `nod` (face more upright or flatter), both
   * to his left (`yaw`) and tipped (`tip`), ears out to the sides, lids 0..1, the upper lip out in metres. On top of whatever he does. */
- const felt={on:false,down:0,nod:0,yaw:0,tip:0,ears:0,lids:0,lip:0};
+ const felt={on:false,down:0,nod:0,yaw:0,tip:0,ears:0,lids:0,lip:0,jaw:0,grind:0};
  function feel(){for(const a of nods){if(a.share){twine(a.x,felt.down*a.share);twine(a.z,felt.tip*a.share*.4);}else{twine(a.x,felt.nod);twine(a.z,felt.tip*.6);}}for(const k in axes)if(axes[k][4])twist(k,felt.yaw*axes[k][4]);
-  if(axes['DEF-ear_01L'])twist('DEF-ear_01L',felt.ears);if(axes['DEF-ear_01R'])twist('DEF-ear_01R',-felt.ears);if(felt.lip)for(const [j,x,y,z]of lips){P[j*3]+=x*felt.lip;P[j*3+1]+=y*felt.lip;P[j*3+2]+=z*felt.lip;}}
+  if(axes['DEF-ear_01L'])twist('DEF-ear_01L',felt.ears);if(axes['DEF-ear_01R'])twist('DEF-ear_01R',-felt.ears);if(felt.lip)for(const [j,x,y,z]of lips){P[j*3]+=x*felt.lip;P[j*3+1]+=y*felt.lip;P[j*3+2]+=z*felt.lip;}if(jaws.length&&(felt.jaw||felt.grind)){twine(jaws[0],felt.jaw);twine(jaws[1],felt.grind);}}
 
  // Bones that never move need no line in the clips. If the file is not there yet, all of them get one.
  const used=(()=>{if(!moves)return null;const turn=new Set(moves.lids.map(l=>l[0])),go=new Set();for(const c of Object.values(moves.clips)){for(const b of c.rot)turn.add(b);for(const b of c.pos)go.add(b);}NOSTRILS.forEach(q=>go.add(moves.bones.indexOf(q[0])));LIPS.forEach(q=>go.add(moves.bones.indexOf(q)));if(lidsMore)for(const k of ['DEF-eyeL','DEF-eyeR'])go.add(moves.bones.indexOf(k));const own=v=>new Set([...v].map(i=>moves.bones[i]));return {quaternion:own(turn),position:own(go)};})();
