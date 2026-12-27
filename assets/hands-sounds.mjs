@@ -5,6 +5,8 @@ export function createHandSounds(G){
   const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime+at,v=vol*G.audio.vol();s.buffer=noise;s.loop=true;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(from,t);f.frequency.linearRampToValueAtTime(to,t+len);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+len*rise);g.gain.linearRampToValueAtTime(.0001,t+len);s.connect(f).connect(g).connect(c.destination);s.start(t,Math.random());s.stop(t+len+.03);}
  return {
   stroke(){puff(0,1.45,{from:1500,to:900,q:.8,vol:.030});},
+  /** bristles over a coat; much: 0..1, how fast */
+  brush(much){puff(0,.24,{from:3100+500*much,to:2300,q:.55,vol:.010+.020*much,rise:.35});puff(.01,.20,{from:900,to:700,q:.7,vol:.008*much,rise:.4});},
   scratch(){for(let i=0;i<4;i++)puff(i*.11+Math.random()*.02,.085,{from:2600,to:1900,q:1.2,vol:.030,rise:.2});},
   /** he lets his breath go through his nose */
   sigh(deep=1){puff(0,.95*deep,{from:620,to:300,q:.7,vol:.085,type:'lowpass',rise:.22});puff(.03,.6*deep,{from:1500,to:900,q:.9,vol:.014});},

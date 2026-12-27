@@ -434,7 +434,7 @@ export function install(G){
    ST.W.rotation.x=m.pitch;ST.W.position.y+=sitRot.y;ST.W.position.x+=Math.sin(player.heading)*sitRot.z;ST.W.position.z+=Math.cos(player.heading)*sitRot.z;}
   ST.amp=0;ST.run=0;ST.swimW=ST.airW=ST.climbW=0;ST.look+=(Math.sin(t*.31)*.34+Math.sin(t*.83+1)*.10-ST.look)*Math.min(1,dt*1.2);
   const arm=q.stand&&s.turn>=1&&!s.up?q.arm?.():null;s.armK=(s.armK||0)+((arm?1:0)-(s.armK||0))*Math.min(1,dt*6);if(arm)s.arm=arm;
-  let back=false,slid=0;if(q.stand&&s.to&&!s.way.length&&s.turn>=1){const dx=s.to.x-s.x,dz=s.to.z-s.z,d=Math.hypot(dx,dz);const soft=s.to.soft;if(d<(soft?.003:.015))s.to=null;else if(soft){const g=Math.min(d,dt*Math.min(.22,.02+d*5));s.x+=dx/d*g;s.z+=dz/d*g;}   // she only shifts her weight: no step for that
+  let back=false,slid=0;if(q.stand&&s.to&&!s.way.length&&s.turn>=1){const dx=s.to.x-s.x,dz=s.to.z-s.z,d=Math.hypot(dx,dz);const soft=s.to.soft;if(d<(soft?.003:.015)){s.to=null;s.pace=0;}else if(soft){let v=Math.min(soft===true?.22:soft,.02+d*(soft===true?5:3.4));if(soft!==true)v=s.pace=Math.min(v,(s.pace||0)+dt*1.8);const g=Math.min(d,dt*v);s.x+=dx/d*g;s.z+=dz/d*g;}   // she only shifts her weight: no step for that
    else{const g=Math.min(d,dt*.75);s.x+=dx/d*g;s.z+=dz/d*g;slid=.7;back=dx*Math.sin(player.heading)+dz*Math.cos(player.heading)<0;}}
   R.locomote(dt,{speed:s.way.length&&!s.up?s.sp:back?-slid:slid,point:s.arm?.dir,pointK:s.armK,both:s.arm?.both,elbow:s.arm?.elbow,look:ST.look*(q.stand?.3:s.w),sit:ez(s.w),seat:q.seat,ankle:(m?m.feet||0:0)+(q.feet||0)});
   if(s.up&&s.w<=0){ST.sit=null;document.body.classList.remove('sitting');ST.W.rotation.x=0;}

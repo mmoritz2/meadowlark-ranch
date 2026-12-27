@@ -9407,6 +9407,7 @@ const camDesired=new THREE.Vector3(),camSafe=new THREE.Vector3();
    kept overwriting the drag origin and the camera lurched every time either
    finger moved. The stick lives in its own element and captures its own pointer,
    so it never reaches this handler at all. */
+renderer.domElement.style.touchAction='none';    // else the browser takes a finger that moves for scrolling, and the view stops turning after a few centimetres
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(camDrag||gameInputBlocked())return;    // one pointer, and only while riding
  camDrag={id:e.pointerId,x:e.clientX,y:e.clientY};

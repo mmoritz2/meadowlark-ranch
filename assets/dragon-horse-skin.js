@@ -5,6 +5,7 @@
  * surface leans, how far a dot is from the edge of its scale, and a tone of its own for every scale. Horn, plates and
  * skin are worked out here, so they stay sharp however near the camera comes. */
 import {FIRE_PARS,fireTerm,fireUniforms} from './dragon-breath.js?v=dragon-horse-8';
+import {SHINE_PARS,SHINE_VERTEX_PARS,shineUniforms,shineVertex} from './coat-shine.mjs?v=1';
 import {TEAR_PARS,TEAR_SIDE,TEAR_VERTEX,WING_TEARS,tearShadow,wingTears} from './wing-tears.js?v=dragon-akhal-1';
 const NOISE=`float dhH(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float dhN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(dhH(i),dhH(i+vec3(1,0,0)),f.x),mix(dhH(i+vec3(0,1,0)),dhH(i+vec3(1,1,0)),f.x),f.y),mix(mix(dhH(i+vec3(0,0,1)),dhH(i+vec3(1,0,1)),f.x),mix(dhH(i+vec3(0,1,1)),dhH(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -20,7 +21,7 @@ export const DRAGON_HORSE_PALETTES=Object.freeze({
  verdant:{main:'#335a38',dark:'#1d2f23',accent:'#5e4632',hoof:'#1d1816',web:'#47323a',glow:'#b0705a',heat:'#7fe0c4',horn:'#7c6a52',root:'#1c1611',eye:'#d9bb3e',mouth:'#5c322e',wing:'#794a2c',drift:.016,tears:WING_TEARS.verdant},
  frostdrake:{main:'#8f9699',dark:'#6b7276',accent:'#c6cccd',hoof:'#979fa3',web:'#5c6b75',glow:'#7fd4ff',heat:'#a8e4ff',horn:'#c9d1d4',root:'#565d61',eye:'#6fd0f4',mouth:'#5a4250',wing:'#4b4970',drift:-.084,storm:.14,tears:WING_TEARS.frostdrake},
 });
-const PARS=`uniform vec4 dhWater;uniform float dhClock;uniform vec3 dhMain,dhDark,dhAccent,dhWeb,dhGlow,dhHorn,dhRoot,dhMouth,dhHoof,dhEmber,dhSheen;uniform vec3 dhHem;uniform float dhWarm,dhPale,dhStorm;uniform sampler2D dhMask,dhVeins;uniform float dhTime,dhHeat,dhFold,dhFrost;varying vec4 vDh;varying vec3 vDhRest;
+const PARS=`${SHINE_PARS}uniform vec4 dhWater;uniform float dhClock;uniform vec3 dhMain,dhDark,dhAccent,dhWeb,dhGlow,dhHorn,dhRoot,dhMouth,dhHoof,dhEmber,dhSheen;uniform vec3 dhHem;uniform float dhWarm,dhPale,dhStorm;uniform sampler2D dhMask,dhVeins;uniform float dhTime,dhHeat,dhFold,dhFrost;varying vec4 vDh;varying vec3 vDhRest;
 `+NOISE+`float dhKeep(vec3 q){vec3 w=fwidth(q);return 1.0-smoothstep(.07,.24,max(w.x,max(w.y,w.z)));}                       // grain is left out before a grain is smaller than a few dots
 float dhG(vec3 q){return mix(.5,dhN(q),dhKeep(q));}
 // One order of side veins along a bone: d metres away from it, a metres along it; gap between them, how far they lean, reach and half thickness.
@@ -149,8 +150,8 @@ const COLOUR=`
  diffuseColor.rgb=dhC;`;
 function wire(shader,uniforms,skinned,torn){
  Object.assign(shader.uniforms,uniforms,fireUniforms);
- shader.vertexShader='attribute vec4 dhPart;varying vec4 vDh;varying vec3 vDhRest;\n'+(skinned?'':TEAR_VERTEX)+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- vDh=vec4(dhPart.x,dhPart.yzw/255.0);vDhRest=position${skinned?'*.01':''};`+(skinned?'':TEAR_SIDE));
+ shader.vertexShader='attribute vec4 dhPart;varying vec4 vDh;varying vec3 vDhRest;\n'+(skinned?SHINE_VERTEX_PARS:SHINE_PARS+TEAR_VERTEX)+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ vDh=vec4(dhPart.x,dhPart.yzw/255.0);vDhRest=position${skinned?'*.01':''};`+(skinned?shineVertex('position'):'csShine=0.0;'+TEAR_SIDE));
  // The skin of a wing is thinner than one dot of the sun's shadow picture: it would lie half in its own shadow, in rows of
  // bright and dark dashes. It asks for its shadow a hand's breadth in front of its own face.
  if(!skinned)shader.vertexShader=shader.vertexShader.replace('#include <shadowmap_vertex>',`#include <shadowmap_vertex>
@@ -162,6 +163,10 @@ function wire(shader,uniforms,skinned,torn){
   .replace('#include <map_fragment>',COLOUR)
   .replace('#include <roughnessmap_fragment>',`float dhDots=max(length(dFdx(vNormalMapUv)),length(dFdy(vNormalMapUv)))*2048.0,dhFar=dhK<.5?smoothstep(1.6,9.0,dhDots):0.0;
  float roughnessFactor=clamp(dhRough+.14*dhFar,.05,1.0),dhWet=0.0,dhFoam=0.0,dhLift=0.0;
+ if(csLook.x+csLook.y>.001&&dhK<4.5){   // dust between his scales, and scales that were rubbed bright
+  float film=${skinned?'csLook.x*(1.0-csShine)':'0.0'}*(.45+.7*dhN(vDhRest*${skinned?'900.0':'9.0'})),sleek=${skinned?'csLook.y*csShine':'0.0'};
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.235,.19)+diffuseColor.rgb*.25,clamp(film*.40,0.0,.6));roughnessFactor=clamp(roughnessFactor+film*.24-sleek*.12,.12,1.0);
+ }
  if(dhWater.x+dhWater.y>.002){
   vec3 dhAt=vDhRest${skinned?'*100.0':''};   // metres
   dhWet=smoothstep(0.0,.55,dhWater.x*1.45-(1.0-dhWater.x)*(dhN(dhAt*9.0)*.9+.3)-.02)${skinned?'*(1.0-smoothstep(dhWater.z-.035,dhWater.z+.035,dhAt.y/1.66+(dhN(dhAt*7.0)-.5)*.10))':'*step(1.0,dhWater.z)'};
@@ -226,11 +231,11 @@ export function wingSkin(THREE,colour,drift=0,into={}){
  return Object.assign(into,{skin:c,hem:at(drift,h.s*.92,h.l*1.14+.012),glow:at(drift*1.2,h.s*1.30+.02,h.l*.98+.07)});
 }
 export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
- const u={dhWater:{value:new THREE.Vector4(0,0,2,0)},dhClock:{value:0},dhTime:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhWarm:{value:0},dhPale:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
+ const u={...shineUniforms(THREE),dhWater:{value:new THREE.Vector4(0,0,2,0)},dhClock:{value:0},dhTime:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhWarm:{value:0},dhPale:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth','Hoof','Ember','Sheen'])u['dh'+k]={value:new THREE.Color()};
  const sail={...u,dhWeb:{value:new THREE.Color()},dhHem:{value:new THREE.Color()},dhGlow:{value:new THREE.Color()},dhStorm:{value:0},dhTear:{value:wingTears(palette?.tears)}};u.dhHem=sail.dhHem;u.dhStorm=sail.dhStorm;     // the wings' own skin
  const make=(label,skinned,torn)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,skinned?u:sail,skinned,torn);if(torn)m.defines.DH_TORN='';m.customProgramCacheKey=()=>'dragon-hide-30-'+skinned+!!torn;return m;};
- const hide=make('Body',true);hide.userData.water={wet:u.dhWater,clock:u.dhClock};const wing=make('Wing',false),torn=make('WingTorn',false,true),shadow=tearShadow(THREE,sail,NOISE);
+ const hide=make('Body',true);hide.userData.water={wet:u.dhWater,clock:u.dhClock};hide.userData.shine=u;const wing=make('Wing',false),torn=make('WingTorn',false,true),shadow=tearShadow(THREE,sail,NOISE);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{deIris:eyeLight,deHeat:u.dhHeat,deWarm:u.dhWarm,deMain:u.dhMain,deDark:u.dhDark});

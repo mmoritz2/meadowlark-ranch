@@ -10,6 +10,7 @@
  * Two small tiling pictures made here (combed strands; dapples, soft tone and
  * veins) are laid along that flow in rest space. They move with the skin, stay
  * sharp at any distance from the camera and filter away far off. */
+import {SHINE_PARS,SHINE_VERTEX_PARS,shineUniforms,shineVertex} from './coat-shine.mjs?v=1';
 export const HORSE_COAT_SURFACE_VERSION='coat-surface-1';
 const prepared=new WeakMap(),topologies=new Map(),pictures=new WeakMap();
 /** 0 plain (phones on Low), 1 one hair scale, 2 everything. */
@@ -117,8 +118,8 @@ export function prepareHorseCoatSurface({THREE,geometry,rest,eyes}={}){
 
 const VERTEX_PARS=`attribute vec3 HC_REST;attribute vec4 coatFlow,coatForm,coatRelief;
 uniform float hcMuscle;varying vec3 hcRest;varying vec4 hcFlow,hcForm;varying float hcInner;
-`;
-const FRAGMENT_PARS=`uniform vec4 hcWater;uniform float hcClock;uniform sampler2D hcStrands,hcPattern;uniform float hcDetail,hcHeight,hcDapple,hcDust,hcFiber;uniform vec3 hcDustColor,hcPointColor;uniform float hcPoints,hcSoft;
+${SHINE_VERTEX_PARS}`;
+const FRAGMENT_PARS=`${SHINE_PARS}uniform vec4 hcWater;uniform float hcClock;uniform sampler2D hcStrands,hcPattern;uniform float hcDetail,hcHeight,hcDapple,hcDust,hcFiber;uniform vec3 hcDustColor,hcPointColor;uniform float hcPoints,hcSoft;
 varying vec3 hcRest;varying vec4 hcFlow,hcForm;varying float hcInner;
 vec3 hcDx,hcDy;
 // Water on him (hcWater: how wet, how much lather, up to which part of his height, how hard it is running).
@@ -210,6 +211,13 @@ const SURFACE=`
  // Hoof horn grows in faint rings.
  float hcRing=sin(hcRest.y*690.0+hcMark.y*9.0+hcMark.z*7.0)*(1.0-smoothstep(.0008,.003,hcPx));
  diffuseColor.rgb*=1.0+hcHoof*(.028*hcRing+(hcMark.z-.5)*.45);
+ // The brush raises the dust that lies in the hair, and where it has been the coat is flat, deep and bright.
+ float hcFilm=0.0,hcSleek=0.0;
+ if(csLook.x+csLook.y>.001){
+  float on=(1.0-hcInner)*(1.0-hcSkin)*(1.0-hcHoof)*(1.0-smoothstep(.44,.52,hcRest.z/hcHeight));
+  hcFilm=csLook.x*(1.0-csShine)*(.45+.75*hcMark.y+.35*(hcMark.z-.5))*on;hcSleek=csLook.y*csShine*on;
+  diffuseColor.rgb=mix(diffuseColor.rgb,hcDustColor*(.95+.35*hcMark.z)+diffuseColor.rgb*.25,clamp(hcFilm*(.20+.30*smoothstep(0.0,.055,dot(diffuseColor.rgb,vec3(.3,.6,.1)))),0.0,.66));diffuseColor.rgb*=1.0-.06*hcSleek;hcSlope*=1.0-.34*hcSleek;hcTone*=1.0-.20*hcSleek;
+ }
  float hcWet=0.0,hcFoam=0.0;
  if(hcWater.x+hcWater.y>.002){
   // Wet hair lies in darker, shining locks. It dries in patches, from the thin places first.
@@ -229,7 +237,7 @@ const SURFACE=`
  }
 `;
 const ROUGHNESS=`#include <roughnessmap_fragment>
- roughnessFactor=clamp(roughnessFactor-hcTone.y*.16*hcHair+(hcMark.y-.5)*.10+hcDirt*.30-hcSkin*.06-hcHoof*.16,.34,.95);
+ roughnessFactor=clamp(roughnessFactor-hcTone.y*.16*hcHair+(hcMark.y-.5)*.10+hcDirt*.30-hcSkin*.06-hcHoof*.16+hcFilm*.26-hcSleek*.16,.28,.95);
  roughnessFactor=mix(mix(roughnessFactor,.25,hcWet*.86),.62,hcFoam);`;
 const NORMALS=`#include <normal_fragment_maps>
  // Carry rest-space directions into view space through the pixel's own frame.
@@ -252,13 +260,13 @@ export function applyHorseCoatSurface({THREE,material,geometry,rest,restName='na
  // The key survives chaining but not a plain clone, exactly like the hook.
  if(!THREE||!material||material.customProgramCacheKey().includes(HORSE_COAT_SURFACE_VERSION))return false;
  const report=prepareHorseCoatSurface({THREE,geometry,rest,eyes});if(!report)return false;
- const set=horseCoatPictures(THREE),chosen={...HORSE_COAT_LOOK,...look},uniforms={hcStrands:{value:set.strands},hcPattern:{value:set.pattern},hcDetail:horseCoatDetail,hcHeight:{value:report.heightM},hcMuscle:{value:chosen.muscle},hcDapple:{value:chosen.dapple},hcDust:{value:chosen.dust},hcFiber:{value:chosen.fiber},hcDustColor:{value:new THREE.Color(chosen.dustColor)},hcPoints:{value:0},hcSoft:{value:chosen.soft},hcWater:{value:new THREE.Vector4(0,0,2,0)},hcClock:{value:0},hcPointColor:{value:new THREE.Color('#1b1410')},...(chosen.bounce?{hcBounce:{value:new THREE.Vector3().fromArray(chosen.bounce)}}:{})};
+ const set=horseCoatPictures(THREE),chosen={...HORSE_COAT_LOOK,...look},uniforms={hcStrands:{value:set.strands},hcPattern:{value:set.pattern},hcDetail:horseCoatDetail,hcHeight:{value:report.heightM},hcMuscle:{value:chosen.muscle},hcDapple:{value:chosen.dapple},hcDust:{value:chosen.dust},hcFiber:{value:chosen.fiber},hcDustColor:{value:new THREE.Color(chosen.dustColor)},hcPoints:{value:0},hcSoft:{value:chosen.soft},hcWater:{value:new THREE.Vector4(0,0,2,0)},hcClock:{value:0},...shineUniforms(THREE),hcPointColor:{value:new THREE.Color('#1b1410')},...(chosen.bounce?{hcBounce:{value:new THREE.Vector3().fromArray(chosen.bounce)}}:{})};
  const previous=material.onBeforeCompile,previousKey=material.customProgramCacheKey();
  const hook=function(shader,...rest){
   previous?.call(this,shader,...rest);Object.assign(shader.uniforms,uniforms);
   shader.vertexShader=VERTEX_PARS.replaceAll('HC_REST',restName)+shader.vertexShader
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal+coatRelief.xyz*hcMuscle*(1.0-coatRelief.w));')
-   .replace('#include <begin_vertex>',`#include <begin_vertex>\nhcRest=${restName};hcFlow=coatFlow;hcForm=coatForm;hcInner=coatRelief.w;`);
+   .replace('#include <begin_vertex>',`#include <begin_vertex>\nhcRest=${restName};hcFlow=coatFlow;hcForm=coatForm;hcInner=coatRelief.w;${shineVertex(restName)}`);
   shader.fragmentShader=(chosen.painted?'#define HC_PAINTED\n':'')+(chosen.bounce?'#define HC_BOUNCE\nuniform vec3 hcBounce;\n':'')+FRAGMENT_PARS+shader.fragmentShader.replace('#include <roughnessmap_fragment>',SURFACE+ROUGHNESS).replace('#include <normal_fragment_maps>',NORMALS)
    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n metalnessFactor*=1.0-max(hcFoam,hcWet*.7);')
    .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
