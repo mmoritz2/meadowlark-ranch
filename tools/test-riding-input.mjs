@@ -19,5 +19,9 @@ r.lock('dialogue',false);assert(r.resolve({keys:{KeyW:true}}).locked,'closing di
 r.lock('screen',false);assert(r.resolve({keys:{KeyW:true}}).forward);assert.equal(r.state().selected,'gallop');
 assert.equal(r.resolve({onFoot:true,keys:{KeyW:true}}).gallop,false);
 assert.equal(r.resolve({flying:true,keys:{KeyW:true}}).gallop,false);
+// on foot the stick has no Shift: at its rim she jogs, and keeps on while the thumb gives way a little; in the saddle the gait bar decides
+{const f=createRidingInput(),on=(goA,x={})=>f.resolve({onFoot:true,touch:{go:goA>.06,analog:true,goA},...x}).gallop;
+ assert.deepEqual([on(.5),on(.9),on(1),on(.85),on(.7),on(.9)],[false,false,true,true,false,false]);on(1);assert.equal(on(0),false);
+ f.select('walk');assert.equal(f.resolve({touch:{go:true,analog:true,goA:1}}).gallop,false);}
 assert.equal(r.cameraReady(.8,true),false);assert.equal(r.cameraReady(1,false),false);assert.equal(r.cameraReady(.5,false),true);
 console.log('riding input: four gaits, temporary modifiers, brake-before-reverse, stop, foot/flight, camera grace passed');

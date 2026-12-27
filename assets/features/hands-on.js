@@ -48,7 +48,7 @@ export function install(G){
  let came=null;      // he came at her whistle: E is for riding then, until she has walked a step or two of her own (the small button strokes him all the same)
  G.on('tick',(a,b)=>{const dt=Math.min(typeof a==='number'&&a<1?a:.016,.1);
   if(wish){wish.t+=dt;if(touch.now||wish.t>3||!F.on&&wish.t>.6)wish=null;else if(touch.begin(wish.kind)){if(wish.paid)touch.state.paid=true;wish=null;}}
-  const e=F.parked;if(e&&!came&&!touch.now&&touch.can()){const r=1.02*(e.sc||1);thing.x=e.x+Math.sin(e.heading)*r;thing.z=e.z+Math.cos(e.heading)*r;}else{thing.x=0;thing.z=1e9;}
+  const e=F.parked;if(e&&!came&&!touch.now&&touch.can()&&!(G.leading?.on&&Math.abs(P.speed||0)>.2)){const r=1.02*(e.sc||1);thing.x=e.x+Math.sin(e.heading)*r;thing.z=e.z+Math.cos(e.heading)*r;}else{thing.x=0;thing.z=1e9;}
   touch.tick(dt,b);if((lookT-=dt)<0){lookT=.7;const h=horse();if(h&&!touch.now)touch.brush.dress(F.parked?.rig||G.horse.RIG?.(),h.id);}
   const S=touch.state;if(F.calling)came={x:P.pos.x,z:P.pos.z};else if(came&&(!F.on||S||Math.hypot(P.pos.x-came.x,P.pos.z-came.z)>1.1))came=null;bar.show(S?S.id:null);if((offerT-=dt)<0){offerT=.25;const ctx=document.getElementById('ctx');bar.offer(!S&&!wish&&beside()&&Math.abs(P.speed||0)<1.2&&!(document.body.classList.contains('ctx-on')&&/Stroke /.test(ctx?.textContent||'')));}
   if(!S||touch.coming){beat=0;return;}

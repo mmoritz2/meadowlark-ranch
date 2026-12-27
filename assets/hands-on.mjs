@@ -195,5 +195,5 @@ export function createTouch(G){
    const c0=toWorld(e,{x:(face||eat?0:rub?round*.30:s*.26)*size,z:(face?1.42:eat?1.46:rub?S.camZ:.86)*size});to.set(c0.x,g+(rub?1.22:eat?1.20:1.36)*Math.sqrt(size),c0.z);const w=e.heading+a;eyeV.set(to.x+Math.sin(w)*r*Math.cos(pit),to.y+.10+r*Math.sin(pit),to.z+Math.cos(w)*r*Math.cos(pit));try{W.followCamera.resolve(to,eyeV,eyeV);}catch(err){}mid.copy(to);}
   const cam=G.camera,k=ez(view),d=to.distanceTo(cam.position),look=cam.getWorldDirection(V()).multiplyScalar(d).add(cam.position);cam.position.lerp(eyeV,k);look.lerp(to,k);cam.lookAt(look);if(!S&&view<.01)mid.set(0,0,0);return true;
  }
- return {begin,change,end,tick,camera,brush,feed,can:()=>can(F.parked),level,get now(){return S?.id||null;},get state(){return S;},get coming(){return !!S?.come;}};
+ return {begin,change,end,tick,camera,brush,feed,hands:handsOf,can:()=>can(F.parked),level,get now(){return S?.id||null;},get state(){return S;},get coming(){return !!S?.come;}};
 }

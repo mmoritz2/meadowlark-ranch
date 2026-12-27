@@ -52,8 +52,8 @@ export function createHands(T,root){
  /** turns a bone about an upright or level line of the world */
  function turn(name,axis,angle){const o=B[name];if(!o||Math.abs(angle)<1e-4)return;q.setFromAxisAngle(axis,angle);o.getWorldQuaternion(q2).premultiply(q);setWorld(o,q2,1);}
  /** One hand to a place. p: where the middle of the palm touches; n: away from the skin; f: where the fingers would like
-  * to point; k: how much; curl: how bent the fingers are (0 flat); off: how far the palm stays away; pole: where the elbow goes. */
- function reach(s,{p,n,f,k=1,curl=0,off=0,pole=null,spread=.05,wave=null,soft=0,hook=0}){
+  * to point; k: how much; curl: how bent the fingers are (0 flat), grip: 1 = the thumb closes over them; off: how far the palm stays away; pole: where the elbow goes. */
+ function reach(s,{p,n,f,k=1,curl=0,off=0,pole=null,spread=.05,wave=null,soft=0,hook=0,grip=0}){
   if(k<.003)return 0;const H=made[s],U=B['upperarm_'+s],F=B['lowerarm_'+s],h=B['hand_'+s],size=h.getWorldScale(t).x,long=H.long*size,S=at('upperarm_'+s,V()),A=S.distanceTo(at('lowerarm_'+s,a)),L=a.distanceTo(at('hand_'+s,b));
   // along the skin, between where the arm comes from and where they should point
   d.copy(p).sub(S);d.addScaledVector(n,-d.dot(n));const go=V();if(d.lengthSq()>1e-6)go.copy(d.normalize()).multiplyScalar(.35);go.addScaledVector(d.copy(f).addScaledVector(n,-f.dot(n)).normalize(),1).normalize();
@@ -70,7 +70,8 @@ export function createHands(T,root){
   const cross=V().crossVectors(go,palm).multiplyScalar(s==='l'?-1:1);   // to the side of the first finger
   FINGERS.forEach((name,i)=>{const bend=curl+(wave?wave(i):0);for(let g=1;g<4;g++){const o=B[`${name}_0${g}_${s}`],kid=B[g<3?`${name}_0${g+1}_${s}`:`${name}_04_leaf_${s}`];if(!o||!kid)continue;const an=.05+g*.05+bend*(.35+g*.42)-(g===1?bend*.35:0)+(g===3?hook:g===2?hook*.12:0);
     e.copy(go).multiplyScalar(Math.cos(an)).addScaledVector(palm,Math.sin(an)).addScaledVector(cross,(1.5-i)*spread);aim(o,kid,e,k);}});
-  for(let g=1;g<4;g++){const o=B[`thumb_0${g}_${s}`],kid=B[g<3?`thumb_0${g+1}_${s}`:`thumb_04_leaf_${s}`];if(o&&kid)aim(o,kid,e.copy(go).multiplyScalar(.80).addScaledVector(cross,g===1?.75:.42).addScaledVector(palm,.12+curl*.3),k);}
+  for(let g=1;g<4;g++){const o=B[`thumb_0${g}_${s}`],kid=B[g<3?`thumb_0${g+1}_${s}`:`thumb_04_leaf_${s}`];if(o&&kid){e.copy(go).multiplyScalar(.80).addScaledVector(cross,g===1?.75:.42).addScaledVector(palm,.12+curl*.3);
+   if(grip)e.lerp(d.copy(go).multiplyScalar([.80,.88,.62][g-1]).addScaledVector(cross,[.62,.10,-.42][g-1]).addScaledVector(palm,[.42,.62,.70][g-1]),grip);aim(o,kid,e,k);}}   // round something she holds the thumb closes over her fingers
   return Math.max(0,far-(A+L));                                                  // how much too far away it is
  }
  /** How far her hips come down when she kneels: the right thigh upright, that knee on the ground. */

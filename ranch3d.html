@@ -6569,7 +6569,7 @@ function updateCollectionTack(rig,dt=0){
  // One rein owner per outfit: the rider's hand-following ribbons while
  // mounted, otherwise the bridle's draped pair (also used by herd/remotes).
  const handReins=rig===RIG&&!player.onFoot&&!!player.rider?.g?.visible&&(!rig.profile?.nativeBreed||!!nativeRiderBridge?.readyForReins)&&!!rig.collectionTack;
- const reinsMode=!wild&&rig.collectionPieces?.bridle?(handReins?'ridden':'resting'):'none';
+ const reinsMode=!wild&&rig.collectionPieces?.bridle?(handReins?'ridden':rig.reinsHeld?'held':'resting'):'none';
  if(rig.profile?.nativeKind==='horse'&&rig.collectionHorse){
   // A ready collection owns every original material group, including the empty
   // outfit. Never reveal unpartitioned originals while the rider is loading.

@@ -1094,9 +1094,10 @@ float rwSkinZ,rwBoot,rwSole,rwMetal,rwRough;`)
   rig.root.traverse(m=>{if(m.isSkinnedMesh&&(m.userData.riderSurfaceRole==='footwear'||/Feet/.test(m.name)))groundSupport.prepare(m);});
   const SIT_HIP=.062,SIT_ANKLE=.075;   // hip joint above the seat, ankle joint above the sole, metres
   const _pt=new THREE.Vector3(),_pu=new THREE.Vector3();R.boneAt=(name,out)=>{const b=rig.bones[name];if(!b)return null;return b.getWorldPosition(out);};
+  const strides=new Array(20).fill(0);let runLift=null,softLift=null;   // how high she must be for the lower foot to stand, once round a stride
   R.locomote=(dt,o)=>{
    o=o||{}; const sp=Math.abs(o.speed||0), back=(o.speed||0)<-0.05;
-   if(mode!=='clip'){mode='clip';rig.mixer.stopAllAction();for(const k in rig.actions){rig.actions[k].play();rig.actions[k].setEffectiveWeight(0);}}
+   const fresh=mode!=='clip';if(fresh){mode='clip';rig.mixer.stopAllAction();for(const k in rig.actions){rig.actions[k].play();rig.actions[k].setEffectiveWeight(0);}}
    const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
    const pose=o.pose||null, idleK=pose||'idle';
    const idle=rig.action(idleK),walk=rig.action('walk'),jog=rig.action('jog'),sprint=rig.action('sprint'),inAir=rig.action('Jump_Loop'),landing=rig.action('Jump_Land');
@@ -1160,7 +1161,17 @@ float rwSkinZ,rwBoot,rwSole,rwMetal,rwRough;`)
    rig.root.updateMatrixWorld(true);
    syncBack();
    /* stand her on the ground: the group's origin at her feet */
-   const soleLift=ground>.999&&!(o.climb>.01)?-lowestSole()*R.fitG.scale.y:sitting?R._soleLift||0:0;if(ground>.999)R._soleLift=soleLift;
+   let soleLift=ground>.999&&!(o.climb>.01)?-lowestSole()*R.fitG.scale.y:sitting?R._soleLift||0:0;
+   /* Running, both feet are off the ground between two steps. Setting the lower one down in every picture would pull her
+      hips up and down by a hand's breadth, so then one height counts for the whole stride: that of the foot she stands on. */
+   if(ground>.999&&run>0&&mv>0){if(runLift===null)strides.fill(soleLift);strides[Math.floor(gaitPhase*strides.length)%strides.length]=soleLift;let top=-Infinity;for(const v of strides)if(v>top)top=v;runLift=runLift===null?soleLift:runLift+(top-runLift)*(1-Math.exp(-step*(top>runLift?16:5)));
+    // the jog of the library hops: half of that, evenly round the stride
+    let sum=0,much=0;const at=gaitPhase*strides.length-.5;for(let i=0;i<strides.length;i++){let d=Math.abs(i-at);d=Math.min(d,strides.length-d);if(d>3.5)continue;const g=Math.cos(d/3.5*Math.PI/2)**2;sum+=strides[i]*g;much+=g;}
+    const low=Math.min(runLift,sum/much+.004);soleLift+=(runLift+(low-runLift)*.52*(1-fast)-soleLift)*run;}
+   else runLift=null;
+   // setting off and coming to a halt the weight goes from one foot to the other in a single picture: she does not drop with it
+   if(ground>.999&&!(o.climb>.01)){softLift=softLift===null||fresh||dt>.3?soleLift:softLift+(soleLift-softLift)*(1-Math.exp(-step*30));soleLift=softLift;}else softLift=null;
+   if(ground>.999)R._soleLift=soleLift;
    R.g.position.set(-R.fitG.position.x,-R.fitG.position.y+soleLift,-R.fitG.position.z);
    if(sitting&&R.g.parent){   // her hips come down onto the seat
     R.g.updateWorldMatrix(true,false);rig.root.updateMatrixWorld(true);const k=R.g.parent.getWorldScale(_a1).y||1;   // (in her own frame, so a seat that tips takes her with it)
