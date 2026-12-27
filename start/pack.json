@@ -1,8 +1,8 @@
 {
  "note": "made by tools/make-start-pack.mjs from ranch3d.html and the files below; make it again before every ship",
- "id": "56c98892eebdc5bf",
+ "id": "ff78a8121887c427",
  "files": [
-  "56c98892eebdc5bf.js",
+  "ff78a8121887c427.js",
   "part-2XZHHPEV.js",
   "part-3CRHTEEP.js",
   "part-3NVMITL6.js",
@@ -299,7 +299,7 @@
   "assets/features/tack-summon.js": "0e0643a3366854e2",
   "assets/features/tack-wardrobe.js": "74f32f06f60ed79e",
   "assets/features/training-drills.js": "d68aff66ef9e22d2",
-  "assets/features/ui-kit.js": "274ed83e8fb723d4",
+  "assets/features/ui-kit.js": "1b4d0ddc62c1169d",
   "assets/features/ui2-club.js": "56f557fd9dba702f",
   "assets/features/ui2-compete.js": "2e8ab37b9c6d0a48",
   "assets/features/ui2-horse.js": "2ac79beeae8b13c0",
