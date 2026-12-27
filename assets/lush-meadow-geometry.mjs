@@ -150,20 +150,18 @@ function createReconciledDryCover(T,{profile,leafCount,seeded}){
   leafRanges.push({vertexStart:start,vertexCount:P.length/3-start,indexStart,indexCount:I.length-indexStart,rootIndex,root:[...root],segments:rings-1,bent:curved,upright:accent,recovery,sourceLeaf:leaf,progressive:rings===5,transverseRoll:curved});
  }
  if(I.length/3!==leafTriangles)throw Error('Dry-cover leaf budget mismatch');
+ // Two flowering stalks, fourteen faces each: a stem that bends under its head, and an open head of
+ // slender spikelets that leave it by turns to both sides and end in a drooping tip.
  if(seeded)for(let stem=0;stem<2;stem++){
-  const a=stem===0?.81:3.97,dx=Math.cos(a),dz=Math.sin(a),rx=stem===0?.024:-.038,rz=stem===0?-.021:.032;
-  const height=stem===0?1.35:1.52,lean=stem===0?.21:.17,base=P.length/3;
-  for(let ring=0;ring<2;ring++)for(let side=0;side<4;side++){
-   const angle=a+side*Math.PI*.5,radius=ring?.0028:.004;
-   emit([rx+dx*lean*ring+Math.cos(angle)*radius,height*ring,rz+dz*lean*ring+Math.sin(angle)*radius],side/3,ring,.32+ring*.54,.15);
-  }
-  for(let side=0;side<4;side++){const b=base+side,c=base+(side+1)%4,d=base+4+side,e=base+4+(side+1)%4;I.push(b,d,c,c,d,e);}
-  const x=rx+dx*lean,z=rz+dz*lean,length=stem===0?.075:.065,width=stem===0?.009:.007;
-  const grain=[{p:[x,height-.004,z],u:.5,v:.80,shade:.95,dry:.65}];
-  for(let side=0;side<3;side++){const angle=a+side*Math.PI*2/3;grain.push({p:[x+dx*.014+Math.cos(angle)*width,height+length*.36,z+dz*.014+Math.sin(angle)*width],u:side/2,v:.9,shade:1,dry:.8});}
-  grain.push({p:[x+dx*.038,height+length,z+dz*.038],u:.5,v:1,shade:1,dry:.85});
-  for(let side=0;side<3;side++)for(const ids of [[0,1+side,1+(side+1)%3],[1+side,4,1+(side+1)%3]]){
-   const at=P.length/3;for(const id of ids){const q=grain[id];emit(q.p,q.u,q.v,q.shade,q.dry);}I.push(at,at+1,at+2);
+  const a=stem?3.97:.81,dx=Math.cos(a),dz=Math.sin(a),rx=stem?-.038:.024,rz=stem?.032:-.021,height=stem?1.40:1.26,lean=stem?.20:.25,turn=a+1.1+stem*.7,sx=-Math.sin(turn),sz=Math.cos(turn),base=P.length/3;
+  const along=t=>[rx+dx*lean*(.25*t+.75*t*t*t),height*(t-.075*t*t*t*t),rz+dz*lean*(.25*t+.75*t*t*t)],times=[0,.52,1];
+  times.forEach((t,i)=>{const p=along(t),w=[.0038,.0029,.0018][i];for(const side of [-1,1])emit([p[0]+sx*w*side,p[1],p[2]+sz*w*side],(side+1)/2,t,.34+.52*t,.15+.35*t);});
+  for(let i=0;i<2;i++){const k=base+i*2;I.push(k,k+1,k+2,k+1,k+3,k+2);}
+  for(let g=0;g<10;g++){
+   const t=.880+g*.0133,p=along(Math.min(1,t)),last=g===9,q=a+(g%2?1.35:-1.35)+g*.62,open=last?.10:.62-.045*g,len=(last?.052:.050-.0024*g)*(1+(g*7%5)*.05),ux=Math.cos(q)*open+dx*.35,uz=Math.sin(q)*open+dz*.35,uy=last?.75:.92-.02*g,n=Math.hypot(ux,uy,uz),w=last?.0032:.0040;
+   const at=P.length/3,nx=-Math.sin(q),nz=Math.cos(q),m=[p[0]+ux/n*len*.42,p[1]+uy/n*len*.42,p[2]+uz/n*len*.42];
+   emit(p,.5,t,.80,.55);emit([m[0]+nx*w,m[1],m[2]+nz*w],1,t,.96,.80);emit([p[0]+ux/n*len,p[1]+uy/n*len-(last?.008:.003),p[2]+uz/n*len],.5,1,1.02,.92);
+   I.push(at,at+1,at+2);
   }
  }
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(P,3));geometry.setAttribute('color',new T.Float32BufferAttribute(C,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(U,2));geometry.setIndex(I);geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();

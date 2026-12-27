@@ -831,6 +831,7 @@ import {installChalkCoverRefresh} from './assets/chalk-cover-refresh.mjs?v=chalk
 import {applyPastoralSourceMesh} from './assets/pastoral-cover.mjs?v=pastoral-cover-1-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-final-environment-1';
 import {installPastoralCoverRefresh} from './assets/pastoral-cover-refresh.mjs?v=pastoral-cover-1-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-loon-lake-4-final-environment-1';
 import {meadowFlowerBankAt,meadowFlowerHeightAt,MEADOW_LUPIN_HEIGHT,LEGACY_LUPIN_HEIGHT} from './assets/meadow-flowers.mjs?v=lupin-rounded-1';
+import {createWildflowers} from './assets/wild-flowers.mjs?v=wild-flowers-1';
 import {managedGroundsAt,ranchTurfHeightAt,ranchTurfReachAt} from './assets/ranch-grounds.mjs?v=ranch-actors-2';
 import {pastureRise,meadowBloomAt,meadowGrazingAt,meadowSwardGrazingAt} from './assets/pastoral-fields.mjs?v=hollowpeak-cascades-1-commons-landscape-1-connected-landforms-1';
 import {canyonRelief,canyonPlanningRelief,canyonMacroPlanningRelief,createCanyonPlacementPlan,canyonReplacesFormation,canyonCliffAt,createCanyonLandscape} from './assets/canyon-landscape.js?v=coyote-macroform-5-connected-landforms-1';
@@ -3742,13 +3743,21 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
    if(G.world.walls.some(w=>{const dx=w.x2-w.x1,dz=w.z2-w.z1,t=THREE.MathUtils.clamp(((x-w.x1)*dx+(z-w.z1)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-w.x1-t*dx,z-w.z1-t*dz)<r+.20;}))return false;
    const y=groundH(x,z);return [[r,0],[-r,0],[0,r],[0,-r]].every(([dx,dz])=>Math.abs(groundH(x+dx,z+dz)-y)<.08);
   }};
- nearGrass={near,flow,fern,reed,rock,lupin,meadowDistance,swardSource,invalidate:()=>{cx0=cz0=1e9;meadowDistance.invalidate();},
+ // Real wildflowers (assets/wild-flowers.mjs) stand where the painted cards of `flow` stood; those are kept as rows only.
+ const wildflowers=createWildflowers({THREE,scene,heightAt:groundH,low:quality==='low'||smallMemory(),seat:m=>respondChalkFlowerMatrix(m.elements,0),grassAt:(x,z)=>meadowGrowthAt(x,z)*(.98-.64*managedGrass(x,z)),
+  allowed:(x,z)=>{
+   if(endless?.grassAt(x,z)!==undefined)return 0;   // Larkgate Valley sows its own
+   const b=biomeAt(x,z);if(b!=='meadow'&&b!=='marsh'&&b!=='water')return 0;
+   if(managedGrass(x,z)>.58||coldWoodlandWeights(x,z).weight>.08||!okGrass(x,z))return 0;
+   return (1-.95*coyoteCoverDryWeight(x,z))*(1-.85*THREE.MathUtils.smoothstep(meadowGrazingAt(x,z),.35,.85))*(b==='meadow'?1:.5);}});
+ flow.visible=false;
+ nearGrass={near,flow,fern,reed,rock,lupin,wildflowers,meadowDistance,swardSource,invalidate:()=>{cx0=cz0=1e9;meadowDistance.invalidate();wildflowers.invalidate();},
   // Plants the cells that match again, the furthest last, a few in every frame.
-  replant:test=>{const waiting=new Set(growing.map(c=>c[0]+','+c[1]));for(let j=0;j<NG_W;j++)for(let i=0;i<NG_W;i++){const ci=cx0+i,cj=cz0+j;if(!waiting.has(ci+','+cj)&&test((ci+.5)*NG_CELL,(cj+.5)*NG_CELL))growing.unshift([ci,cj]);}meadowDistance.replant(test);},
+  replant:test=>{const waiting=new Set(growing.map(c=>c[0]+','+c[1]));for(let j=0;j<NG_W;j++)for(let i=0;i<NG_W;i++){const ci=cx0+i,cj=cz0+j;if(!waiting.has(ci+','+cj)&&test((ci+.5)*NG_CELL,(cj+.5)*NG_CELL))growing.unshift([ci,cj]);}meadowDistance.replant(test);wildflowers.invalidate(test);},
   // Behind the loading picture every new thing on the ground has it planted again (chalk, ferry, pasture, fields, arch);
   // only the last planting is ever seen, so the first tick of the finished ranch does it once for all of them.
-  tick:(t,px,pz)=>{if(!hollowpeakStartupReady)return;grassStarted=performance.now();meadowDistance.tick(t,px,pz);nearU.uTime.value=t;nearU.uPlayer.value.set(px,0,pz);update(px,pz);grassSpent=performance.now()-grassStarted;},
-  setVR:on=>{grassVR=on;meadowDistance.mesh.visible=!on;near.count=on?Math.floor(grassDrawCount*.5):grassDrawCount;}};
+  tick:(t,px,pz)=>{if(!hollowpeakStartupReady)return;grassStarted=performance.now();meadowDistance.tick(t,px,pz);nearU.uTime.value=t;nearU.uPlayer.value.set(px,0,pz);update(px,pz);wildflowers.tick(t,px,pz,camera.position.x,camera.position.z);grassSpent=performance.now()-grassStarted;},
+  setVR:on=>{grassVR=on;meadowDistance.mesh.visible=!on;wildflowers.setVR(on);near.count=on?Math.floor(grassDrawCount*.5):grassDrawCount;}};
  update(0,0);
  const flowerGeo=new THREE.IcosahedronGeometry(0.025,1);
  const flowerMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
@@ -3771,7 +3780,7 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
   flowers.setMatrixAt(i,m4);
   flowers.setColorAt(i,fc.set(palette[i%palette.length]));
  }
- flowers.instanceColor.needsUpdate=true;
+ flowers.instanceColor.needsUpdate=true;flowers.visible=false;   // small white balls once stood for flowers; the rows stay, wild-flowers.mjs draws the real ones
  scene.add(flowers);
 }
 

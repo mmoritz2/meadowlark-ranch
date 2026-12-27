@@ -72,7 +72,7 @@ const GROUND='float amber  = 1.0-smoothstep(86.0,132.0,',COVER=`
 const VALLEY=['vec2 valleySlope=vec2(0.0);float valleyBare=0.0;','surface*=1.0-wetWeather*.10*valleyBare;'];
 const KEEP=/wreath road|horse|native far|rider|groom|\bskin|\bhair|\bmane|\btail|\btack|saddle|bridle(?!way)|water|river|lake|pond|pool|falls|cascade|foam|glass|window|flame|\blamps?\b|lantern|bulb|\bsky|cloud|\bstars?\b|\bmoon|\bsun\b|\bsigns?\b|label|\bplate|banner|bunting|\bflags?\b|\bnpc|people|resident|villager|dragon|\bwings?\b|feather|\bfish|\bbirds?\b|critter|\bhens?\b|\bpets?\b|\blamb|\bdeer|ember|\bfire\b|glow|\brain|snow|indoor|interior|inside|bedding|straw|floor|balloon|painted board/i;
 // Summer flowers and petals lie under the snow.
-const UNDER=/flora_petal|Seeded pasture flower clumps|Modelled meadow lupins|Trail garden \| gazania|Larkgate Valley \| (?:far )?flowers/;
+const UNDER=/flora_petal|Wildflowers \||Seeded pasture flower clumps|Modelled meadow lupins|Trail garden \| gazania|Larkgate Valley \| (?:far )?flowers/;
 export function letItSnow(G){
  const T=G.THREE,C=T.ShaderChunk;if(C.wreathSnow)return null;C.wreathSnow=true;C.normal_fragment_maps+=CHUNK;C.clipping_planes_pars_fragment+=PARS;
  // one number for all of them: a typed array is handed on as it is when a shader takes its uniforms
