@@ -88,8 +88,8 @@ for node in N:
     for p in J['meshes'][node['mesh']]['primitives']:
         A = p['attributes']; P = read(A['POSITION'], 3).astype(float); n = len(P); M = len(joints)
         head = T[-1]
-        if n < 1000:                                   # the eyes (and two empty rings on the floor): with the head
-            W = np.zeros((n, M)); W[:, head] = 1
+        if n < 1000:                                   # the eyes: with the head; and two small rings left on the floor by its maker, which stay there
+            W = np.zeros((n, M)); low = P[:, 1] < .1; W[~low, head] = 1; W[low, 0] = 1
         else:
             D = np.full((n, M), 1e3)
             for k in SEG: D[:, k] = near(P, k)
