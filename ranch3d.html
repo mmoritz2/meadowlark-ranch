@@ -10807,10 +10807,14 @@ function tickRunaways(dt,t){
    r.wander-=dt; if(r.wander<=0){r.wander=3+Math.random()*4; r.heading=Math.random()*Math.PI*2;}
    if(d>6&&r.wander>2){ sp=1.2; r.x+=Math.sin(r.heading)*sp*dt; r.z+=Math.cos(r.heading)*sp*dt; }
   }else{
-   const tx=player.pos.x-Math.sin(player.heading)*5, tz=player.pos.z-Math.cos(player.heading)*5;
+   let tx=player.pos.x-Math.sin(player.heading)*5, tz=player.pos.z-Math.cos(player.heading)*5;
+   // It waits a little way off while she sits, washes or feeds her own horse.
+   if(G.onFoot?.sitting&&d<20){ const far=d<7?8/Math.max(d,.05):1; tx=player.pos.x+(r.x-player.pos.x)*far; tz=player.pos.z+(r.z-player.pos.z)*far; }
    const dd=Math.hypot(tx-r.x,tz-r.z);
    if(dd>45){ r.x=player.pos.x-Math.sin(player.heading)*20; r.z=player.pos.z-Math.cos(player.heading)*20; }   // fell far behind: it catches up out of sight
-   if(dd>1.5){ sp=Math.min(15,dd*1.8); r.heading=Math.atan2(tx-r.x,tz-r.z); r.x+=Math.sin(r.heading)*sp*dt; r.z+=Math.cos(r.heading)*sp*dt; }
+   if(dd>1.5){ sp=Math.min(15,dd*1.8); const turn=Math.atan2(tx-r.x,tz-r.z)-r.heading; r.heading+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*5); r.x+=Math.sin(r.heading)*sp*dt; r.z+=Math.cos(r.heading)*sp*dt; }
+   { const own=G.onFoot?.parked,ox=own?r.x-own.x:9,oz=own?r.z-own.z:9,o=Math.hypot(ox,oz); if(o<2.6&&o>.01){ const k=Math.min(1,dt*4)*(2.6-o)/o; r.x+=ox*k; r.z+=oz*k; }   // never into her own horse, a tree or a wall
+     if(G.world?.pushOut){ const a={pos:{x:r.x,z:r.z}}; G.world.pushOut(a,.7); r.x=a.pos.x; r.z=a.pos.z; } }
    if(Math.hypot(r.x-SANCTUARY.x,r.z-SANCTUARY.z)<SANCTUARY.r){
     disposeHorseEnt(r); r.done=true;
     addCoins(200); syncSave(sv=>{sv.keys=(sv.keys||0)+1; sv.roundup={week:weekKey(),delivered:(sv.roundup&&sv.roundup.week===weekKey()?sv.roundup.delivered||0:0)+1}; addSP(sv,5,'roundup');}); refreshWallet(); sGem();
@@ -14577,7 +14581,11 @@ function tickWorld(stepSeconds){
     a.pos.x=player.pos.x-fdx/fd*18;
     a.pos.z=player.pos.z-fdz/fd*18;
    }
-   if(fd>3.4){
+   if(G.onFoot?.sitting&&fd<=60){   // while she sits, washes or feeds her own horse: behind her, out of the way
+    const sn=Math.sin(player.heading),cs=Math.cos(player.heading),side=fdz*sn-fdx*cs<0?-1:1;
+    a.tx=player.pos.x-sn*4.2+cs*side*2.2; a.tz=player.pos.z-cs*4.2-sn*side*2.2;
+    a.rest=Math.hypot(a.tx-a.pos.x,a.tz-a.pos.z)<1.1?Math.max(a.rest,.5):0;
+   }else if(fd>3.4){
     a.rest=0;
     a.tx=player.pos.x-fdx/fd*2.5;
     a.tz=player.pos.z-fdz/fd*2.5;

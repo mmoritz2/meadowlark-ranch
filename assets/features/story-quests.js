@@ -502,8 +502,10 @@ export function install(G){
    if(foal.side==null)foal.side=cs>0?-1:1;
    else if(cs*foal.side>2.5){foal.flipT=(foal.flipT||0)+dt;if(foal.flipT>1.5){foal.side=-foal.side;foal.flipT=0;}}else foal.flipT=0;}
   const sd=(foal.side||1)*2.8;
-  const target={x:p.pos.x+Math.sin(p.heading)*0.4+Math.cos(p.heading)*sd,
-   z:p.pos.z+Math.cos(p.heading)*0.4-Math.sin(p.heading)*sd,heading:p.heading};
+  // While the rider sits, washes or feeds her own horse, she waits behind her, out of the way.
+  const ahead=G.onFoot?.sitting?-3.8:.4;
+  const target={x:p.pos.x+Math.sin(p.heading)*ahead+Math.cos(p.heading)*sd,
+   z:p.pos.z+Math.cos(p.heading)*ahead-Math.sin(p.heading)*sd,heading:p.heading};
   const mv=navigateFoal(target,dt,{reentry:back});
   if(mv>0)foal.phase+=dt*(mv>6?12:7);
   const bob=mv>0&&!foal.rig?Math.abs(Math.sin(foal.phase))*0.09:0;
