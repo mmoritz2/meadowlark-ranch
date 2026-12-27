@@ -6,6 +6,7 @@ const H=Math.PI/2;
 /* wide: how far to the side one has to go round it. move: a seat that rocks or swings. feet: how far they are stretched
    forward (radians). apart: the seats stand by themselves round something else one can use. */
 export const SEATS={
+ bed:{at:[{x:0,z:.50,h:0}],wide:1.1},
  bench:{at:[{x:0,z:-.03,h:0}],wide:.95},
  stump:{at:[{x:0,z:0}],wide:.8,round:.13,feet:.5},
  haybale:{at:[{x:0,z:.08,h:0},{x:0,z:-.08,h:Math.PI}],wide:.75},
@@ -18,6 +19,15 @@ export const SEATS={
  bq_garden_set:{at:[{x:-.02,z:-.60,h:0},{x:.04,z:.60,h:Math.PI}],wide:.8},
  bq_fire_circle:{at:[.6,2.7,4.8].map(a=>({x:Math.cos(a)*1.43,z:Math.sin(a)*1.43,h:Math.atan2(-Math.cos(a),-Math.sin(a))})),wide:.5,look:2.2,apart:true},
 };
+/* What the other pieces do for whoever comes to them (ranch-rest.mjs). horse: he eats or drinks there, his feet that far
+   in front of the middle; pet: one of the pets lies down in it, that high; cup: she takes one; opens: a screen. */
+export const RESTS={
+ bed:{sleep:true},
+ trough:{horse:'drink',lip:.587,at:.02,far:1.42},bq_hay_feeder:{horse:'eat',lip:.86,at:.50,far:1.62,view:.02},pond:{horse:'drink',lip:.045,at:1.02,far:2.35},   // lip: how high the water or the hay is; at: how far from the middle
+ bq_pet_cushion:{pet:'lie',y:.068},bq_pet_basket:{pet:'nest',y:.15},bq_pet_tent:{pet:'lie',y:.070,door:1.05},bq_pet_house:{pet:'lie',y:.125,door:1.05},
+ bq_cocoa_cart:{cup:'cocoa',front:.98},lemonade_stand:{cup:'lemonade',front:.92},
+ wardrobe:{opens:'clothes'},tack_hook:{opens:'tack'},feed_bin:{opens:'feed'},
+};
 /* light: how strong (1 = a lantern) and how far it shines at night; fire: it flickers. */
 export const LAMPS={
  lantern:{light:1,far:9},lamp:{light:.8,far:7},ice_lantern:{light:.5,far:5,color:'#ffd9a8'},fireplace:{light:1.3,far:9,fire:1,word:'fire'},ember_brazier:{light:1.4,far:10,fire:1,word:'fire'},
@@ -26,7 +36,7 @@ export const LAMPS={
  bq_fire_circle:{light:1.7,far:12,fire:1,word:'fire'},
 };
 /* Pieces with a floor of their own: no grass grows through them. */
-export const FLOORS=new Set(['wash_rack','floor','rug','stall','shelter','bed','fireplace','bq_pet_house','bq_pet_tent','bq_sleigh','bq_snowy_logs','paddling_pool','pond','fountain','bq_fountain']);
+export const FLOORS=new Set(['wash_rack','floor','rug','stall','shelter','bed','fireplace','bq_pet_cushion','bq_pet_basket','bq_pet_house','bq_pet_tent','bq_sleigh','bq_snowy_logs','paddling_pool','pond','fountain','bq_fountain']);
 const turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 /** The seat of a piece that is nearest to somebody, in the world. piece {t,x,z,ry}, who {x,z} */
 export function seatOf(piece,who){

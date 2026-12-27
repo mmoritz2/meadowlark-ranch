@@ -20,11 +20,13 @@ export const DRAGON_HORSE_PALETTES=Object.freeze({
  verdant:{main:'#335a38',dark:'#1d2f23',accent:'#5e4632',hoof:'#1d1816',web:'#47323a',glow:'#b0705a',heat:'#7fe0c4',horn:'#7c6a52',root:'#1c1611',eye:'#d9bb3e',mouth:'#5c322e',wing:'#794a2c',drift:.016,tears:WING_TEARS.verdant},
  frostdrake:{main:'#8f9699',dark:'#6b7276',accent:'#c6cccd',hoof:'#979fa3',web:'#5c6b75',glow:'#7fd4ff',heat:'#a8e4ff',horn:'#c9d1d4',root:'#565d61',eye:'#6fd0f4',mouth:'#5a4250',wing:'#4b4970',drift:-.084,storm:.14,tears:WING_TEARS.frostdrake},
 });
-const PARS=`uniform vec3 dhMain,dhDark,dhAccent,dhWeb,dhGlow,dhHorn,dhRoot,dhMouth,dhHoof,dhEmber,dhSheen;uniform vec3 dhHem;uniform float dhWarm,dhPale,dhStorm;uniform sampler2D dhMask,dhVeins;uniform float dhTime,dhHeat,dhFold,dhFrost;varying vec4 vDh;varying vec3 vDhRest;
+const PARS=`uniform vec4 dhWater;uniform float dhClock;uniform vec3 dhMain,dhDark,dhAccent,dhWeb,dhGlow,dhHorn,dhRoot,dhMouth,dhHoof,dhEmber,dhSheen;uniform vec3 dhHem;uniform float dhWarm,dhPale,dhStorm;uniform sampler2D dhMask,dhVeins;uniform float dhTime,dhHeat,dhFold,dhFrost;varying vec4 vDh;varying vec3 vDhRest;
 `+NOISE+`float dhKeep(vec3 q){vec3 w=fwidth(q);return 1.0-smoothstep(.07,.24,max(w.x,max(w.y,w.z)));}                       // grain is left out before a grain is smaller than a few dots
 float dhG(vec3 q){return mix(.5,dhN(q),dhKeep(q));}
 // One order of side veins along a bone: d metres away from it, a metres along it; gap between them, how far they lean, reach and half thickness.
 float dhTwig(float d,float a,float gap,float lean,float reach,float half_,float seed){float w=(a-d*lean)/gap+(dhN(vec3(a*6.0,d*8.0,seed))-.5)*1.5+(dhN(vec3(a*19.0,d*17.0,seed+9.0))-.5)*.20,r=dhH(vec3(floor(w),seed,3.7)),far=reach*(.35+.65*r),x=abs(fract(w)-.5)*gap,px=max(fwidth(w)*gap,1e-5),wide=half_*(1.0-.80*clamp(d/far,0.0,1.0));return smoothstep(wide+px,max(0.0,wide-px*.5),x)*min(1.0,wide*2.2/px)*(1.0-smoothstep(far*.72,far,d));}
+// Water and lather on it, as on a coat (horse-coat-surface.js): dhWater = how wet, how much lather, up to which height, how hard it runs.
+float dhLather(vec3 p){return dhN(p*6.0)*.36+dhN(p*17.0)*.30+dhN(p*46.0)*.20+dhN(p*118.0)*.14;}
 vec3 dhBump(vec3 n,float h,float fd){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1)*fd;vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
 `;
 const COLOUR=`
@@ -159,7 +161,16 @@ function wire(shader,uniforms,skinned,torn){
   .replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\n'+FIRE_PARS+PARS+(torn?TEAR_PARS:''))
   .replace('#include <map_fragment>',COLOUR)
   .replace('#include <roughnessmap_fragment>',`float dhDots=max(length(dFdx(vNormalMapUv)),length(dFdy(vNormalMapUv)))*2048.0,dhFar=dhK<.5?smoothstep(1.6,9.0,dhDots):0.0;
- float roughnessFactor=clamp(dhRough+.14*dhFar,.05,1.0);`)
+ float roughnessFactor=clamp(dhRough+.14*dhFar,.05,1.0),dhWet=0.0,dhFoam=0.0,dhLift=0.0;
+ if(dhWater.x+dhWater.y>.002){
+  vec3 dhAt=vDhRest${skinned?'*100.0':''};   // metres
+  dhWet=smoothstep(0.0,.55,dhWater.x*1.45-(1.0-dhWater.x)*(dhN(dhAt*9.0)*.9+.3)-.02)${skinned?'*(1.0-smoothstep(dhWater.z-.035,dhWater.z+.035,dhAt.y/1.66+(dhN(dhAt*7.0)-.5)*.10))':'*step(1.0,dhWater.z)'};
+  diffuseColor.rgb*=mix(vec3(1.0),vec3(.70,.69,.70),dhWet);roughnessFactor=mix(roughnessFactor,min(roughnessFactor,.17),dhWet*.8);
+  if(dhWater.w>.01)dhLift+=dhN(dhAt*vec3(52.0,5.0,52.0)+vec3(0.0,dhClock*7.0,0.0))*.0016*dhWater.w*dhWet;
+  if(dhWater.y>.002){float h=dhLather(dhAt),cover=dhWater.y*${skinned?'(1.0-smoothstep(.40,.50,dhAt.z/1.66))*smoothstep(.16,.46,dhAt.y/1.66)':'.62'},low=.98-cover*.64;
+   dhFoam=smoothstep(low,low+.34,h+(dhN(dhAt*vec3(150.0,90.0,150.0))-.5)*.16)*(1.0-step(5.5,dhK)*step(dhK,6.5));dhLift+=h*.012*dhFoam;
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.455,.475)*(.45+1.10*h),dhFoam*.92);roughnessFactor=mix(roughnessFactor,.62,dhFoam);}
+ }`)
   .replace('#include <metalnessmap_fragment>','float metalnessFactor=dhMetal;')
   .replace('#include <normal_fragment_maps>',`
 #ifdef USE_NORMALMAP_TANGENTSPACE
@@ -176,6 +187,7 @@ function wire(shader,uniforms,skinned,torn){
  if(dhK>8.5){vec3 sun=directionalLights[0].direction;float lit=dot(plain,sun),over=dot(normal,sun)-lit-.16*smoothstep(-.02,.40,lit);if(over>0.0)normal=normalize(normal-sun*over);}
 #endif
  }
+ if(dhLift>0.0)normal=dhBump(normal,dhLift,faceDirection);
  // A smoothed surface seen from behind its own horizon would mirror the sky.
  {vec3 toEye=normalize(vViewPosition);float facing=dot(normal,toEye);if(facing<.08)normal=normalize(normal+toEye*(.08-facing));}`)
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=dhLight;')
@@ -196,7 +208,7 @@ function wire(shader,uniforms,skinned,torn){
  // Sky from above and grass from below would paint a grey-blue skin turquoise: half of the time it keeps its own colour.
  if(dhK>8.5){const vec3 eye_=vec3(.25,.60,.15);outgoingLight=mix(outgoingLight,dhC/(dot(dhC,eye_)+1e-4)*dot(outgoingLight,eye_),.50);}
  // The game's film curve turns a deep red in the shade, and any red under a pink evening sky, into raspberry. A red hide keeps its own warmth.
- if(dhWarm>0.0){bool skin=dhK<.5&&vDh.z<.5||dhK>1.5&&dhK<4.5||dhK>6.5&&dhK<7.5;float rb=outgoingLight.r/max(outgoingLight.b,1e-5),red=(skin?smoothstep(.90,1.35,rb):smoothstep(1.3,2.8,rb))*(1.0-step(5.5,dhK)*step(dhK,6.5));
+ if(dhWarm>0.0&&dhFoam<.5){bool skin=dhK<.5&&vDh.z<.5||dhK>1.5&&dhK<4.5||dhK>6.5&&dhK<7.5;float rb=outgoingLight.r/max(outgoingLight.b,1e-5),red=(skin?smoothstep(.90,1.35,rb):smoothstep(1.3,2.8,rb))*(1.0-step(5.5,dhK)*step(dhK,6.5));
 #ifdef TONE_MAPPING
   // drawn straight to the screen (menus, breed studio): the game's colour print is not there to turn the rust into blood red
   outgoingLight.g*=mix(1.0,mix(.56,1.0,smoothstep(.28,.50,outgoingLight.g/max(outgoingLight.r,1e-5))),red);outgoingLight.b=max(outgoingLight.b,outgoingLight.g*.52*red);
@@ -214,11 +226,11 @@ export function wingSkin(THREE,colour,drift=0,into={}){
  return Object.assign(into,{skin:c,hem:at(drift,h.s*.92,h.l*1.14+.012),glow:at(drift*1.2,h.s*1.30+.02,h.l*.98+.07)});
 }
 export function createDragonHide(THREE,{palette,pictures,name='DragonHide'}={}){
- const u={dhTime:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhWarm:{value:0},dhPale:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
+ const u={dhWater:{value:new THREE.Vector4(0,0,2,0)},dhClock:{value:0},dhTime:{value:0},dhHeat:{value:0},dhFold:{value:1},dhFrost:{value:0},dhWarm:{value:0},dhPale:{value:0},dhMask:{value:pictures.mask},dhVeins:{value:pictures.web}};
  for(const k of ['Main','Dark','Accent','Web','Glow','Horn','Root','Mouth','Hoof','Ember','Sheen'])u['dh'+k]={value:new THREE.Color()};
  const sail={...u,dhWeb:{value:new THREE.Color()},dhHem:{value:new THREE.Color()},dhGlow:{value:new THREE.Color()},dhStorm:{value:0},dhTear:{value:wingTears(palette?.tears)}};u.dhHem=sail.dhHem;u.dhStorm=sail.dhStorm;     // the wings' own skin
- const make=(label,skinned,torn)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,skinned?u:sail,skinned,torn);if(torn)m.defines.DH_TORN='';m.customProgramCacheKey=()=>'dragon-hide-29-'+skinned+!!torn;return m;};
- const hide=make('Body',true),wing=make('Wing',false),torn=make('WingTorn',false,true),shadow=tearShadow(THREE,sail,NOISE);
+ const make=(label,skinned,torn)=>{const m=new THREE.MeshStandardMaterial({name:name+label,color:0xffffff,roughness:.5,metalness:0,normalMap:pictures.relief,envMapIntensity:.85});m.normalScale.set(1.1,1.1);m.userData.firelit=true;m.onBeforeCompile=s=>wire(s,skinned?u:sail,skinned,torn);if(torn)m.defines.DH_TORN='';m.customProgramCacheKey=()=>'dragon-hide-30-'+skinned+!!torn;return m;};
+ const hide=make('Body',true);hide.userData.water={wet:u.dhWater,clock:u.dhClock};const wing=make('Wing',false),torn=make('WingTorn',false,true),shadow=tearShadow(THREE,sail,NOISE);
  const eyeLight={value:new THREE.Color()},eye=new THREE.MeshPhysicalMaterial({name:name+'Eye',color:0xffffff,roughness:.14,metalness:0,clearcoat:.8,clearcoatRoughness:.05,envMapIntensity:.42});
  eye.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{deIris:eyeLight,deHeat:u.dhHeat,deWarm:u.dhWarm,deMain:u.dhMain,deDark:u.dhDark});

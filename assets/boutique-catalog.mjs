@@ -47,6 +47,7 @@ export const BOUTIQUE=Object.freeze([
  C('bq_hay_feeder','decor','garden','Slatted hay feeder','An oak hay rack with a tin roof to keep it dry.','Uncommon',360,{r:.9}),
  C('bq_garden_set','decor','garden','Garden table and chairs','A small table and two chairs for lemonade in the sun.','Uncommon',520,{r:.9}),
  C('bq_fire_circle','decor','garden','Campfire circle','A stone fire pit with split-log seats and a real flicker.','Rare',780,{r:1.1}),
+ C('bq_music_box','decor','garden','Music box','Six small tunes on a steel comb, and a little horse that turns to them.','Rare',740,{r:.4}),
  C('bq_porch_swing','decor','garden','Garden swing seat','A cushioned swing seat hung from an oak frame.','Rare',880,{r:1.0}),
  C('bq_fountain','decor','garden','Lion fountain','Water runs from a stone lion into a deep basin.','Epic',3200,{r:1.1}),
  C('bq_horse_statue','decor','garden','Grand horse statue','A tall bronze horse on a stone plinth. The one everybody saves for.','Legendary',9000,{r:.95}),

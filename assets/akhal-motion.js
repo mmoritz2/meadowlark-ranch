@@ -71,20 +71,29 @@ export function createAkhalMotion({THREE,bones,root=null,random=Math.random,sole
  function twine(a,degrees){if(!a||Math.abs(degrees)<.01)return;const h=degrees*Math.PI/360,t=Math.sin(h),j=a[0]*4,x=a[1]*t,y=a[2]*t,z=a[3]*t,w=Math.cos(h),X=Q[j],Y=Q[j+1],Z=Q[j+2],W=Q[j+3];Q[j]=W*x+X*w+Y*z-Z*y;Q[j+1]=W*y-X*z+Y*w+Z*x;Q[j+2]=W*z+X*y-Y*x+Z*w;Q[j+3]=W*w-X*x-Y*y-Z*z;}
  /** He grazes with his lips in the grass, however long his legs and his neck are: the neck goes less far down for a pony,
   * further for a tall one. `reach`: degrees more at the lowest moment, found once from his own bones. */
- let reach=null;const depth=()=>{const j=dips[0][0]*4;return 2*Math.asin(Math.min(1,Math.hypot(Q[j],Q[j+1],Q[j+2])));};
+ let reach=null,low=null,dish=1,dishTo=1;const depth=()=>{const j=dips[0][0]*4;return 2*Math.asin(Math.min(1,Math.hypot(Q[j],Q[j+1],Q[j+2])));};
  function graze(u){
-  add('Act graze',u,1);if(!awake||!dips.length||!moves.clips['Act graze'])return;
-  if(reach===null){
-   const lips=bones.filter(b=>/lip/i.test(b.name)),chain=[];for(let b=lips[0];b?.isBone;b=b.parent)chain.push([b,moves.bones.indexOf(plain(b))]);reach={by:0,deep:1};if(!lips.length)return;
-   const M=new THREE.Matrix4(),L=new THREE.Matrix4(),q=new THREE.Quaternion(),d=new THREE.Quaternion(),p=new THREE.Vector3(),one=new THREE.Vector3(1,1,1),frame=new THREE.Matrix4(),top=chain.at(-1)[0].parent;
-   for(let o=top;o&&o!==root;o=o.parent){o.updateMatrix();frame.premultiply(o.matrix);}
-   const low=(t,by)=>{Q.fill(0);P.fill(0);for(let i=0;i<n;i++)Q[i*4+3]=1;add('Act graze',t,1);const deep=depth();for(const a of dips)twine(a,by/dips.length);M.identity();
-    for(const [b,i]of chain){const v=saved[bones.indexOf(b)];q.fromArray(v);p.fromArray(v,4);if(i>=0){d.set(Q[i*4],Q[i*4+1],Q[i*4+2],Q[i*4+3]).normalize();q.multiply(d);p.x+=P[i*3];p.y+=P[i*3+1];p.z+=P[i*3+2];}M.premultiply(L.compose(p,q,one));}
-    return [new THREE.Vector3().setFromMatrixPosition(M).applyMatrix4(frame).y,deep];};
-   let t=.5,y=Infinity;for(let k=0;k<=24;k++){const l=low(k/24,0);if(l[0]<y)[y,t]=[l[0],k/24];}
-   let a=0,b=4,ya=y,yb=low(t,b)[0];for(let k=0;k<5&&Math.abs(yb-GRASS)>.001&&Math.abs(yb-ya)>1e-6;k++){const c=clamp(b+(GRASS-yb)*(b-a)/(yb-ya),-30,30);a=b;ya=yb;b=c;yb=low(t,b)[0];}
-   reach={by:b,deep:low(t,0)[1],from:y,to:yb};Q.fill(0);P.fill(0);for(let i=0;i<n;i++)Q[i*4+3]=1;add('Act graze',u,1);}
+  add('Act graze',u,dish);if(!awake||!dips.length||!moves.clips['Act graze'])return;
+  if(reach===null){measure();Q.fill(0);P.fill(0);for(let i=0;i<n;i++)Q[i*4+3]=1;add('Act graze',u,dish);}
   if(Math.abs(reach.by)>.2){const by=reach.by*Math.min(1.1,depth()/reach.deep);for(const a of dips)twine(a,by/dips.length);}}
+ function measure(){
+  const lips=bones.filter(b=>/lip/i.test(b.name)),chain=[];for(let b=lips[0];b?.isBone;b=b.parent)chain.push([b,moves.bones.indexOf(plain(b))]);reach={by:0,deep:1};if(!lips.length)return;
+  const M=new THREE.Matrix4(),L=new THREE.Matrix4(),q=new THREE.Quaternion(),d=new THREE.Quaternion(),p=new THREE.Vector3(),one=new THREE.Vector3(1,1,1),frame=new THREE.Matrix4(),top=chain.at(-1)[0].parent;
+  for(let o=top;o&&o!==root;o=o.parent){o.updateMatrix();frame.premultiply(o.matrix);}
+  low=(t,by,much=1)=>{Q.fill(0);P.fill(0);for(let i=0;i<n;i++)Q[i*4+3]=1;add('Act graze',t,much);const deep=depth();for(const a of dips)twine(a,by*(much===1?1:deep/reach.deep)/dips.length);M.identity();
+   for(const [b,i]of chain){const v=saved[bones.indexOf(b)];q.fromArray(v);p.fromArray(v,4);if(i>=0){d.set(Q[i*4],Q[i*4+1],Q[i*4+2],Q[i*4+3]).normalize();q.multiply(d);p.x+=P[i*3];p.y+=P[i*3+1];p.z+=P[i*3+2];}M.premultiply(L.compose(p,q,one));}
+   const at=new THREE.Vector3().setFromMatrixPosition(M).applyMatrix4(frame);return [at.y,deep,at.z];};
+  let t=.5,y=Infinity;for(let k=0;k<=24;k++){const l=low(k/24,0);if(l[0]<y)[y,t]=[l[0],k/24];}
+  let a=0,b=4,ya=y,yb=low(t,b)[0];for(let k=0;k<5&&Math.abs(yb-GRASS)>.001&&Math.abs(yb-ya)>1e-6;k++){const c=clamp(b+(GRASS-yb)*(b-a)/(yb-ya),-30,30);a=b;ya=yb;b=c;yb=low(t,b)[0];}
+  reach={by:b,deep:low(t,0)[1],from:y,to:yb,at:t};
+ }
+ /** What he eats next does not lie on the ground: his lips come down to `h` metres above his feet (water in a trough, hay
+  * in a rack) and no further. → how far before the middle of his body they are then, in metres. null: grass again. */
+ function dine(h){
+  if(h==null){dishTo=1;return null;}if(!wake()||!dips.length||!moves.clips['Act graze'])return null;if(reach===null)measure();if(!low)return null;
+  const size=root.getWorldScale(new THREE.Vector3()).y||1,y=h/size;let a=0,b=1;if(low(reach.at,reach.by)[0]<y)for(let k=0;k<12;k++){const m=(a+b)/2;if(low(reach.at,reach.by,m)[0]>y)a=m;else b=m;}
+  dish=dishTo=b;return low(reach.at,reach.by,b)[2]*size;
+ }
  const drowsy=u=>.30*soft(.42,.50,u)*(1-soft(.70,.76,u));
  const recipes={
   'Akhal Stand':[STAND,u=>add('Stand',u,1),drowsy],
@@ -122,7 +131,7 @@ export function createAkhalMotion({THREE,bones,root=null,random=Math.random,sole
 
  /** his own clock: blinking, ears, the neck into the bend. Once per picture, before the clips are played. */
  function step(dt){
-  version++;dt=Math.min(dt,.1);
+  version++;dt=Math.min(dt,.1);if(dish!==dishTo)dish=Math.abs(dishTo-dish)<.004?dishTo:dish+(dishTo-dish)*(1-Math.exp(-3*dt));
   s.since+=dt;if(s.since>s.next){s.since=0;s.shut=.001;s.next=random()<.18?.32:2+4.5*random();}
   if(s.shut>0){s.shut+=dt;const t=s.shut/.26;s.blink=t>=1?0:t<.36?soft(0,.36,t):1-soft(.44,1,t);if(t>=1)s.shut=0;}
   for(const e of s.ears){e.wait-=dt;if(e.wait<0){e.to=random()<.45?0:-10+42*random();e.wait=(e.to?.35:1)+2.6*random();}e.speed+=dt*(260*(e.to-e.now)-26*e.speed);e.now+=dt*e.speed;}
@@ -214,6 +223,6 @@ export function createAkhalMotion({THREE,bones,root=null,random=Math.random,sole
  }
  /** How the lids lie when they are shut: [{bone,quaternion}], for a foal that sleeps (tale-foal-rig.mjs). */
  function closed(){if(!wake())return [];const q=new THREE.Quaternion(),d=new THREE.Quaternion();return lids.map(([bone,v])=>{const i=slot[bone];d.set(...v,Math.sqrt(Math.max(0,1-v[0]*v[0]-v[1]*v[1]-v[2]*v[2])));return {bone:bones[i],quaternion:q.fromArray(saved[i]).multiply(d).toArray()};}).concat(balls.map(([b,x,y,z])=>({bone:bones[slot[b]],back:[x,y,z]})));}
- clips.own=Object.freeze({get reach(){return reach;},closed,step,pace,align,settle,pasture,state:s,actions:Object.freeze(Object.fromEntries(Object.entries(AKHAL_ACTIONS).map(([k,[clip,durationS,label]])=>[k,Object.freeze({clip:'Akhal '+clip,durationS,label})])))});
+ clips.own=Object.freeze({get reach(){return reach;},closed,step,pace,align,settle,pasture,dine,state:s,actions:Object.freeze(Object.fromEntries(Object.entries(AKHAL_ACTIONS).map(([k,[clip,durationS,label]])=>[k,Object.freeze({clip:'Akhal '+clip,durationS,label})])))});
  return clips;
 }

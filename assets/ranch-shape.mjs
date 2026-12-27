@@ -190,7 +190,8 @@ const COUNTED=['earned','dist','jumps','carrots','built','shoesFound','grown','f
 const ROADS=['home','barley','pines','peak','falls'],GIFTS=['wreath','lantern','bell'],RUSHES=['rush-pasture','rush-river','rush-trail'],FLIGHTS=['meadow','reed','mill','river','mare','canyon','falls','herd'];
 export const DEVICE_KEYS=['muted','sfxVol','quality','qualityLocked','gfxStart','lookGrade','keymap','a11y','south'];
 /* What belongs to one day, one week or one row waits on a shelf under its date (kept-dates.mjs), and is there what it is on its place. */
-const PIECE={id:no('decor'),t:one('decor'),x:at(2000),z:at(2000),ry:at(1000)},BOARD=marks('event');
+/* off: a lamp that is put out; tack: the saddle that hangs on a rack */
+const PIECE={id:no('decor'),t:one('decor'),x:at(2000),z:at(2000),ry:at(1000),off:yes,tack:either(one(['none','basic']),one(TACK_PIECES.filter(p=>p.slot==='saddle').map(p=>p.id)))},BOARD=marks('event');
 const DQ=obj({date:day,prog:map(one('daily'),num(9990)),claimed:map(one('daily'),yes),roll:set(one('daily'),12),umbrella:yes,paid:int(99),umbPaid:yes}),SHOES=obj({date:day,got:set(int(40))}),GEMX=obj({d:day,n:int(9)});
 const BOUNTY=set(form(/^(.+)#(\d)$/,day,digits(9))),WEEKLY=obj({week,rib:EVENTS,claimed:steps(20),times:EVENTS,gold:BOARD}),LADWK=obj({week,times:EVENTS,gold:BOARD,score:EVENTS}),ROUNDUP=obj({week,delivered:int(9)}),BRW=obj({wk:week,n:num(999),awards:gone});
 const KEPT=both({dq:map(day,DQ,8),shoes:map(day,SHOES,8),bounty:map(day,obj({key:day,done:BOUNTY}),8),'mk.gemx':map(day,GEMX,14),photoComp:map(day,yes,14),turtleDate:map(day,yes,14),pkgDate:map(day,yes,14),

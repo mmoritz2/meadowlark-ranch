@@ -906,7 +906,7 @@ import {installGrandFalls} from './assets/grand-falls.mjs?v=grey-rock-1';
 import {createWaterReflections} from './assets/water-reflections.js?v=still-casters-1-fast2-spin-along-1';
 import {createRiderLibrary} from './assets/rider-model.js?v=quick-load-1';
 import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.mjs?v=starter-tack-2';
-import {createTackCollection,cutTackAhead} from './assets/tack-collection-models.js?v=horse-surface-1';
+import {createTackCollection,cutTackAhead,pieceAlone} from './assets/tack-collection-models.js?v=horse-surface-1';
 import {createSlices} from './assets/work-slices.mjs?v=1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
@@ -10938,7 +10938,7 @@ function careAct(k){
    renderCare();}});
   return;
  }
- if(!FOODS3[k]&&k!=='water'&&k!=='groom'&&k!=='pet'){if(G.run('careAct',k,freshSave(),myHorses[rideIdx]))return;}   // a package's own care action
+ if(!FOODS3[k]&&k!=='water'&&k!=='hay'&&k!=='groom'&&k!=='pet'){if(G.run('careAct',k,freshSave(),myHorses[rideIdx]))return;}   // a package's own care action
  let msg='',ok=false,statUp=null;
  syncSave(s=>{
   const h=s.horses[rideIdx];if(!h)return;
@@ -10959,6 +10959,9 @@ function careAct(k){
   }else if(k==='water'){
    N.thirst=Math.min(100,N.thirst+50);
    {const bg=bondGain(h,1,'water'); h.bond=Math.min(100,h.bond+bg); msg=h.name+' drinks deep 💧 +'+bg+' bond';} ok=true;
+  }else if(k==='hay'){                                    // from his own hay rack: free, like the water
+   N.hunger=Math.min(100,N.hunger+30);
+   {const bg=bondGain(h,1,'water'); h.bond=Math.min(100,h.bond+bg); msg=h.name+' munches the hay 🌾 +'+bg+' bond';} ok=true;
   }else if(k==='groom'){
    N.clean=Math.min(100,N.clean+50);
    N.happy=Math.min(100,N.happy+5);
@@ -10975,7 +10978,7 @@ function careAct(k){
   {const fs=freshSave();if(fs&&fs.horses[rideIdx]&&myHorses[rideIdx]){myHorses[rideIdx].stats=fs.horses[rideIdx].stats;myHorses[rideIdx].sxp=fs.horses[rideIdx].sxp;}}   // the ride reads the live copy
   if(statUp){sGem();questEvt('train',1);dailyEvt('train',1);}
   sChime();
-  const xp=FOODS3[k]?(FOODS3[k].xp||0):({water:3,groom:5,pet:2}[k]||0);   // every food's XP comes off the table
+  const xp=FOODS3[k]?(FOODS3[k].xp||0):({water:3,hay:3,groom:5,pet:2}[k]||0);   // every food's XP comes off the table
   if(xp)addXp3D(xp);
   passAdd(3);
   dailyEvt(FOODS3[k]?'feed':k,1);
@@ -15460,7 +15463,9 @@ function installFeatures(){
    DECOR_CAT,RANCH_LEVELS,RANCH_PERKS,TACK_SETS,RARITIES,GEAR_SLOTS,GEAR_NOUN,GEAR_ADJ,RAR_SELL,RAR_W,RAR_COL,SUMMON_TIERS,SUMMON_POOL,PETS3,BOARDS,MILES,NEIGHBOURS,WILD_BREEDS,
    EMOTES,MASTERY_UNLOCKS,TAIL_COLS,STUD_COLS,DYE_HAIR,DYE_BODY,DYE_MARK,MARKS,STAT_KEYS,STAT_LBL,CHESTS,COLL_SETS,FT,REGIONS,TRAIL_STOPS,TACK_ROOM,NAMES3,STAT_ADJ,STAT_OF,TACK_STYLES,GEAR_WORDS:[...Object.values(STAT_ADJ),...Object.values(STAT_OF),...TACK_STYLES,...TACK_PIECES.map(p=>p.name+' '+p.theme)],
    TRAITS,BREED_CEIL,HAIR_STYLES,KEYMAP,REWARD_KINDS,TIER_STARS,MARKS2,FANTASY_CFG,FANTASY_FX,FANTASY_COAT,COAT_BASE,DRAGON_TINT,WING_TINT,ELEM_OF},
-  tackCollectionModels:{refresh:refreshCollectionTack,pieces:collectionPieces,sync:syncCollectionTack,update:updateCollectionTack,pending:rig=>!!rig?._tackWork},
+  tackCollectionModels:{refresh:refreshCollectionTack,pieces:collectionPieces,sync:syncCollectionTack,update:updateCollectionTack,pending:rig=>!!rig?._tackWork,
+   // a piece by itself, for a rack: 'basic' is the everyday saddle. Cut for a horse that is near, between the pictures.
+   alone(id,done){const piece=id==='basic'?withBasicRidingTack({},{}).saddle:getTackPiece(id),fits=r=>r?.collectionTack&&r.profile?.nativeKind==='horse'&&r.skin,own=fits(RIG)?{rig:RIG,mount:player.mesh}:[...herd,...barnHorses].filter(e=>fits(e.rig)).map(e=>({rig:e.rig,mount:e.parts.group}))[0];if(!piece||!own||SLICES.busy)return null;return SLICES.add(pieceAlone({THREE,...own,piece}),{rank:()=>40,alive:()=>!own.rig.collectionTack?.disposed,done,failed:()=>done(null)});}},
   horse:{arrivalReady:HORSE_ARRIVAL.ready,myHorses,rideIdx:()=>rideIdx,ridden:()=>myHorses[rideIdx],RIG:()=>RIG,TACK:()=>TACK,player,herd:()=>herd,remotes,
    registerBreed(row){if(!Array.isArray(row)||typeof row[0]!=='string'||row.length<8)throw Error('Invalid breed row');const found=BREEDS3.find(b=>b[0]===row[0]);if(found)return found;BREEDS3.push(row);BREED_MODELS.register(row);return row;},
    nativeRiderInspect(){return nativeRiderBridge?.inspect()||null;},

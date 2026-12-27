@@ -435,7 +435,7 @@ export function install(G){
   ST.amp=0;ST.run=0;ST.swimW=ST.airW=ST.climbW=0;ST.look+=(Math.sin(t*.31)*.34+Math.sin(t*.83+1)*.10-ST.look)*Math.min(1,dt*1.2);
   const arm=q.stand&&s.turn>=1&&!s.up?q.arm?.():null;s.armK=(s.armK||0)+((arm?1:0)-(s.armK||0))*Math.min(1,dt*6);if(arm)s.arm=arm;
   let back=false,slid=0;if(q.stand&&s.to&&!s.way.length&&s.turn>=1){const dx=s.to.x-s.x,dz=s.to.z-s.z,d=Math.hypot(dx,dz);if(d<.015)s.to=null;else{const g=Math.min(d,dt*.75);s.x+=dx/d*g;s.z+=dz/d*g;slid=.7;back=dx*Math.sin(player.heading)+dz*Math.cos(player.heading)<0;}}
-  R.locomote(dt,{speed:s.way.length&&!s.up?s.sp:back?-slid:slid,point:s.arm?.dir,pointK:s.armK,both:s.arm?.both,look:ST.look*(q.stand?.3:s.w),sit:ez(s.w),seat:q.seat,ankle:(m?m.feet||0:0)+(q.feet||0)});
+  R.locomote(dt,{speed:s.way.length&&!s.up?s.sp:back?-slid:slid,point:s.arm?.dir,pointK:s.armK,both:s.arm?.both,elbow:s.arm?.elbow,look:ST.look*(q.stand?.3:s.w),sit:ez(s.w),seat:q.seat,ankle:(m?m.feet||0:0)+(q.feet||0)});
   if(s.up&&s.w<=0){ST.sit=null;document.body.classList.remove('sitting');ST.W.rotation.x=0;}
  }
  const sitX=new THREE.Vector3(1,0,0);

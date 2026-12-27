@@ -79,6 +79,32 @@ export function* cutTackAhead({THREE,rig,mount,designs={},tack={}}={}){
  const options={THREE,rig,mount,tack},body=bodyOf(options,true);for(const slot of SLOTS)if(isCut(designs[slot],!rig.ownRider)){yield* pieceFor(body,slot,designs[slot],options,true);yield;}
 }
 
+/* A piece that nobody wears: the same leather, cut for this horse and standing as it lies on his back, in plain meshes
+ * without bones, for a rack. `without` names the parts that stay away (a girth hangs under nobody). The value is
+ * {group, box, dispose} in metres, his nose to +z, or null when this horse cannot be measured. */
+export function* pieceAlone({THREE,rig,mount,slot='saddle',piece,tack={},without=/girth/i}={}){
+ const nativeHorse=!!(rig?.profile?.nativeBreed&&rig.profile.nativeKind==='horse');if(!nativeHorse||!rig.skin?.isSkinnedMesh||!mount||!isCut(piece,!rig.ownRider))return null;
+ const options={THREE,rig,mount,tack},body=bodyOf(options,true),cut=wearPiece(yield* pieceFor(body,slot,piece,options,true)),at=body.print.at,group=new THREE.Group(),own=[],box=new THREE.Box3();group.name='Tack alone | '+(piece.catalogId||piece.id);
+ yield;
+ for(const m of cut.meshes){
+  const g=m.geometry,P=g.attributes.position,N=g.attributes.normal,J=g.attributes.skinIndex,W=g.attributes.skinWeight,pos=new Float32Array(P.count*3),nor=new Float32Array(P.count*3),e=new Float64Array(12);
+  for(let i=0;i<P.count;i++){
+   e.fill(0);for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(!w)continue;const o=J.getComponent(i,k)*16;for(let c=0;c<4;c++)for(let r=0;r<3;r++)e[c*3+r]+=at[o+c*4+r]*w;}
+   const x=P.getX(i),y=P.getY(i),z=P.getZ(i),a=N.getX(i),b=N.getY(i),c=N.getZ(i);let l=0;
+   for(let r=0;r<3;r++){pos[i*3+r]=e[r]*x+e[3+r]*y+e[6+r]*z+e[9+r];const n=e[r]*a+e[3+r]*b+e[6+r]*c;nor[i*3+r]=n;l+=n*n;}l=Math.sqrt(l)||1;for(let r=0;r<3;r++)nor[i*3+r]/=l;
+  }
+  const flat=new THREE.BufferGeometry();flat.setAttribute('position',new THREE.BufferAttribute(pos,3));flat.setAttribute('normal',new THREE.BufferAttribute(nor,3));for(const n of ['uv','uv1','color'])if(g.attributes[n])flat.setAttribute(n,g.attributes[n].clone());
+  const from=g.index?g.index.array:Uint32Array.from({length:P.count},(_,i)=>i),ranges=m.userData.partRanges,parts=m.userData.parts,index=[];
+  const gone=ranges&&parts?ranges.filter((r,i)=>without?.test(parts[i])):without?.test(m.name)?[{start:0,count:P.count}]:[];   // ranges count points, not corners
+  for(let k=0;k+2<from.length;k+=3){const v=from[k];if(!gone.some(r=>v>=r.start&&v<r.start+r.count))index.push(v,from[k+1],from[k+2]);}
+  yield;if(!index.length){flat.dispose();continue;}
+  flat.setIndex(index);for(const v of index)box.expandByPoint(new THREE.Vector3(pos[v*3],pos[v*3+1],pos[v*3+2]));
+  const c=m.material.clone();if(Object.prototype.hasOwnProperty.call(m.material,'onBeforeCompile'))c.onBeforeCompile=m.material.onBeforeCompile;if(Object.prototype.hasOwnProperty.call(m.material,'customProgramCacheKey'))c.customProgramCacheKey=m.material.customProgramCacheKey;
+  const mesh=new THREE.Mesh(flat,c);mesh.name=m.name;mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);own.push(flat,c);yield;
+ }
+ return {group,box,dispose(){for(const o of own)o.dispose();dropPiece(cut);group.removeFromParent();}};
+}
+
 // Outside of tailorSteps on purpose: a function that is born in there keeps all the measures of that horse alive for as long as
 // the material lives (some 25 MB in Safari's engine), whoever has put them away long since.
 function underMane(own,before,key){

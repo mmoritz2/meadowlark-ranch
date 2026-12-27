@@ -18,6 +18,7 @@ export function createCoatWater(G){
  function lay(rig,w){
   const u=rig?.horseCoat?.uniforms;
   if(u?.hcWater){const wet=w.wet>.004||w.foam>.004;u.hcWater.value.set(wet?w.wet:0,w.foam,w.line>=2?2:w.line,w.run);u.hcClock.value=clock%400;if(w.clean&&u.hcDust){if(!dust.has(u))dust.set(u,u.hcDust.value);u.hcDust.value=0;}}
+  const d=rig?.skin?.material?.userData?.water;if(d?.wet?.value?.set){d.wet.value.set(w.wet>.004?w.wet:0,w.foam,w.line>=2?2:w.line,w.run);d.clock.value=clock%400;}   // a dragon's hide (dragon-horse-skin.js)
   const h=rig?.proudHair?.mesh?.material?.hairWater;if(h)h.value.set(w.line>=2?w.wet:0,w.foam);
  }
  return {of,all,

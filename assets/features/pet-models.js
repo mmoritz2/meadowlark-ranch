@@ -1096,12 +1096,13 @@ export function install(G){
   if(d>0.05){vx+=ex/d*gain;vz+=ez/d*gain;}
   /* (bird lane) a pet with a "turn" stays put at its spot until the spot is a good step away, rather than inching after a
      creeping horse a few millimetres at a time (each nudge was a flick of its head round and a twitch of its legs) */
-  {const park=R.spd<0.25&&d<(S.turn&&st.park?0.32:0.18);if(park){vx=0;vz=0;}st.park=park;}
+  {const park=R.spd<0.25&&d<(st.act&&st.act.into?0.05:S.turn&&st.park?0.32:0.18);if(park){vx=0;vz=0;}st.park=park;}
   const onDeck=deckAt(c.pos.x,c.pos.z,0)!=null,wa=onDeck?null:waterAt(c.pos.x,c.pos.z),swim=wa&&wa.depth>(S.wade||0.3);
   if(swim&&!S.swim){const k=R.flying?0.5:0.75;vx*=k;vz*=k;}
   let spd=Math.hypot(vx,vz);
   /* a whisker ahead: round a tree or a rock on the side away from the horse, so it never swerves across the horse's nose */
-  if(spd>0.3&&!st.hop){const h0=Math.atan2(vx,vz),look=Math.min(2.4,0.6+spd*0.18);
+  const into=!!(A&&A.into&&st.act===A&&Math.hypot(A.x-c.pos.x,A.z-c.pos.z)<1.5);   // into its bed: what stands there is where it wants to be
+  if(spd>0.3&&!st.hop&&!into){const h0=Math.atan2(vx,vz),look=Math.min(2.4,0.6+spd*0.18);
    if(!freeDir(h0,c.pos.x,c.pos.z,look,S.rad)){const out=((c.pos.x-R.x)*R.rx+(c.pos.z-R.z)*R.rz)>=0?1:-1;let pick=null;
     for(const a of [0.5,0.9,1.3]){const hA=h0+a,hB=h0-a,oA=(Math.sin(hA)*R.rx+Math.cos(hA)*R.rz)*out,oB=(Math.sin(hB)*R.rx+Math.cos(hB)*R.rz)*out,h1=oA>=oB?hA:hB,h2=oA>=oB?hB:hA;
      if(freeDir(h1,c.pos.x,c.pos.z,look,S.rad)){pick=h1;break;}if(freeDir(h2,c.pos.x,c.pos.z,look,S.rad)){pick=h2;break;}}
@@ -1126,7 +1127,7 @@ export function install(G){
   const hk=S.kind==='bunny'&&!swim&&!st.hop&&st.hopAir>=0?hopCreep(c.parts,st):1;
   c.pos.x+=st.vx*dt*hk;c.pos.z+=st.vz*dt*hk;
   if(PACK.length>1)apart(c,st,dt);
-  pushOutPet(c,S,!!st.hop);
+  if(!into)pushOutPet(c,S,!!st.hop);
   /* keep out of the horse itself */
   if(!R.flying&&!R.onFoot&&(R.y-R.gy)<0.6){const px=(c.pos.x-R.x)*R.rx+(c.pos.z-R.z)*R.rz,pz=(c.pos.x-R.x)*R.fx+(c.pos.z-R.z)*R.fz,hw=0.46+S.w*0.5+(R.wingX||0)*0.25;
    if(Math.abs(px)<hw&&pz>-1.55&&pz<1.15){   /* the horse from tail to nose (measured), no further: in front of its chest is the way across */const push=(Math.sign(px)||1)*hw-px;c.pos.x+=R.rx*push*Math.min(1,dt*12);c.pos.z+=R.rz*push*Math.min(1,dt*12);}}
@@ -1153,7 +1154,7 @@ export function install(G){
   else{
    /* standing still: after a moment it turns three-quarters towards the camera, angled towards the rider,
       so from the saddle you see its face and not its back */
-   if(!spinning){let want=R.h;if((st.still||0)>1.0){const cp=G.camera.position,sd=((c.pos.x-R.x)*R.rx+(c.pos.z-R.z)*R.rz)>=0?1:-1;want=Math.atan2(cp.x-c.pos.x,cp.z-c.pos.z)-sd*(st.faceK!=null?st.faceK:0.85);}
+   if(!spinning){let want=R.h;if((st.still||0)>1.0){const cp=G.camera.position,sd=((c.pos.x-R.x)*R.rx+(c.pos.z-R.z)*R.rz)>=0?1:-1;want=Math.atan2(cp.x-c.pos.x,cp.z-c.pos.z)-sd*(st.faceK!=null?st.faceK:0.85);}if(st.act&&st.act.face!=null)want=st.act.face;
     c.heading+=cl1(wrap(want-c.heading),1.6*dt);}
    st.yawRate=damp(st.yawRate,0,6,dt);}
   /* (bird lane) it turns on its feet, not round the middle of its body: a real chick or duckling's feet are not under
@@ -1267,7 +1268,7 @@ export function install(G){
    c.alt=st.p3.y-g2;return;
   }
   /* the planks of a boardwalk, or the ground; stepping up onto the planks is quick but not a jump cut */
-  const base0=standY(x,z),onDeck=base0>gy+0.02;
+  const bed=st.act&&st.act.into?st.act.up*clamp((0.62-Math.hypot(st.act.x-x,st.act.z-z))/0.3,0,1):0,base0=standY(x,z)+bed,onDeck=base0>gy+0.02;
   const jump=st.baseY==null?0:Math.abs(st.baseY-base0);
   st.baseY=(jump>0.15&&jump<1.5)?damp(st.baseY,base0,16,0.016):base0;   // only a step up onto the planks (or down off them) is eased; the ground itself is followed exactly
   let y=st.baseY;const wa=onDeck?null:waterAt(x,z);

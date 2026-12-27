@@ -2,19 +2,24 @@
    chairs and hay, rocks in the rocking chair, swings on the swing; every lamp and every fire can be put out and lit
    again, and at night they really shine on what stands beside them.
    What a piece can do stands in ../ranch-things.mjs. Nothing runs at import time. */
-import {SEATS,LAMPS,FLOORS,seatOf,sway,swayed} from '../ranch-things.mjs?v=ranch-alive-1';
+import {SEATS,LAMPS,FLOORS,RESTS,seatOf,sway,swayed} from '../ranch-things.mjs?v=ranch-alive-1';
 import {createCoatWater} from '../coat-water.mjs?v=ranch-alive-1';
 import {createWash} from '../wash-bay.mjs?v=ranch-alive-1';
+import {createRacks,RACKS} from '../ranch-racks.mjs?v=ranch-alive-1';
+import {createMusicBox} from '../music-box.mjs?v=ranch-alive-1';
+import {createRests} from '../ranch-rest.mjs?v=ranch-alive-1';
+import {TACK_PIECES,getTackPiece,ownedTackPiece} from '../tack-collection.mjs?v=tack-summon-20261007';
 export const id='ranch-use';
 export function install(G){
  const {THREE}=G,W=G.world,RS=G.ranchSys,S=G.save,player=G.horse?.player;if(!THREE||!W?.things||!RS?.decorObjs||!player||!G.onFoot?.sit)return;
  const NEAR=70,SHINE=42,noKey=s=>s,list=new Map(),movers=new Map(),toast=m=>G.toast(m);
- let slow=0,night=0;const water=createCoatWater(G),wash=createWash(G,{water}),horseName=()=>G.horse.ridden?.()?.name||'your horse';
+ let slow=0,night=0;const water=createCoatWater(G),wash=createWash(G,{water}),horseName=()=>G.horse.ridden?.()?.name||'your horse',racks=createRacks(G,{pieces:TACK_PIECES,find:getTackPiece,owned:ownedTackPiece}),music=createMusicBox(G),rests=createRests(G,{sitOn,water}),MUSIC='bq_music_box';
+ const jobOf=t=>SEATS[t]||LAMPS[t]||RESTS[t]||RACKS[t]||t==='wash_rack'||t===MUSIC,taken=()=>wash.busy||rests.busy;
 
  /* ---- the pieces round about: one thing to press E at for each that can do something ---- */
  function refresh(){
   const here=new Set();
-  for(const o of RS.decorObjs){const t=o.d.t;if(!SEATS[t]&&!LAMPS[t]&&t!=='wash_rack')continue;if(Math.hypot(o.g.position.x-player.pos.x,o.g.position.z-player.pos.z)>NEAR)continue;here.add(o);
+  for(const o of RS.decorObjs){const t=o.d.t;if(!jobOf(t))continue;const far=Math.hypot(o.g.position.x-player.pos.x,o.g.position.z-player.pos.z);if(far>NEAR)continue;here.add(o);if(RACKS[t])racks.near(o,far);
    let e=list.get(o);if(!e){e=make(o);list.set(o,e);}
    const ry=o.g.rotation.y,c=Math.cos(ry),s=Math.sin(ry);for(const k of e.things){const a=k.at;k.x=o.g.position.x+(a?a.x*c+a.z*s:0);k.z=o.g.position.z+(a?a.z*c-a.x*s:0);}
    if(LAMPS[t])shineOf(e);}
@@ -24,9 +29,13 @@ export function install(G){
  function make(o){
   const e={o,things:[],lamp:null,dark:null,parts:-1},t=o.d.t,add=k=>{k.g=null;k.piece=o;e.things.push(k);W.things.push(k);};
   const A=SEATS[t]?.apart;
-  if(SEATS[t])for(const [i,at] of (A?SEATS[t].at:[null]).entries())add({kind:'seat',id:'seat-'+o.d.id+(i||''),at,reach:A?1.7:Math.max(2.4,SEATS[t].wide+1.5),tick:(dt,k)=>{if(G.onFoot.sitting?.piece===o){k.x=player.pos.x;k.z=player.pos.z;}},label:()=>wash.busy?'':G.onFoot.sitting?'🪑 Get up (E)':Math.abs(player.speed||0)<3?'🪑 Sit down (E)':'',use:()=>sitOn(o)});
+  if(SEATS[t]&&!RESTS[t]?.sleep)for(const [i,at] of (A?SEATS[t].at:[null]).entries())add({kind:'seat',id:'seat-'+o.d.id+(i||''),at,reach:A?1.7:Math.max(2.4,SEATS[t].wide+1.5),tick:(dt,k)=>{if(G.onFoot.sitting?.piece===o){k.x=player.pos.x;k.z=player.pos.z;}},label:()=>taken()?'':G.onFoot.sitting?'🪑 Get up (E)':Math.abs(player.speed||0)<3?'🪑 Sit down (E)':'',use:()=>sitOn(o)});
   if(LAMPS[t]&&(A||!SEATS[t]))add({kind:'lamp',id:'lamp-'+o.d.id,reach:A?1.5:2.6,label:()=>wash.busy?'':G.onFoot.sitting?'🪑 Get up (E)':o.d.off?'💡 Light the '+word(t)+' (E)':'💡 Put out the '+word(t)+' (E)',use:()=>G.onFoot.sitting?G.onFoot.standUp():toggle(o)});
-  if(t==='wash_rack')add({kind:'wash',id:'wash-'+o.d.id,reach:3.6,label:()=>wash.busy?wash.bay===o?wash.label():'':G.onFoot.sitting?'':Math.abs(player.speed||0)<4?'🚿 Wash '+horseName()+' (E)':'',use:()=>wash.start(o),tick:(dt,k)=>{if(wash.bay===o){k.x=player.pos.x;k.z=player.pos.z;}}});
+  if(RACKS[t])add({kind:'rack',id:'rack-'+o.d.id,reach:2.0,label:()=>taken()||G.onFoot.sitting?'':racks.label(o),use:()=>racks.next(o)});
+  if(t===MUSIC)add({kind:'music',id:'music-'+o.d.id,reach:2.1,label:()=>{if(taken())return '';const p=music.playing;return p?.where===o?'🎵 '+p.tune.name+' · next (E)':'🎵 Play the music box (E)';},use:()=>{const n=music.next(o);if(n)toast('🎵 '+n.name);}});
+  if(RESTS[t])add(rests.thing(o));
+  if(t==='wash_rack')add({kind:'wash',id:'wash-'+o.d.id,reach:3.6,label:()=>wash.busy?wash.bay===o?wash.label():'':G.onFoot.sitting?'':Math.abs(player.speed||0)<4?'🚿 Wash '+horseName()+' (E)':'',use:()=>wash.start(o),tick:(dt,k)=>{const h=G.horse.ridden?.(),r=o.g.rotation.y;if(wash.bay===o){k.x=player.pos.x;k.z=player.pos.z;}   // while he is still wet the way on to his back comes first, and the bay is at its tap
+   else if(h&&water.of(h.id).wet>.12&&G.onFoot.on){k.x=o.g.position.x-1.6*Math.cos(r);k.z=o.g.position.z+1.6*Math.sin(r);}else{k.x=o.g.position.x;k.z=o.g.position.z;}}});
   return e;
  }
  /* the floors round about, for the mask that keeps the grass off them (ranch-arrival-landscape.mjs) */
@@ -38,7 +47,7 @@ export function install(G){
   for(const [,o] of near){const s=sizeOf(o);if(!s)continue;const r=o.g.rotation.y,c=Math.cos(r),q=Math.sin(r),x=o.g.position.x+s.x*c+s.z*q,z=o.g.position.z-s.x*q+s.z*c,e=Math.hypot(s.hx,s.hz);U.placedBox.value[n].set(x,z,s.hx,s.hz);U.placedTurn.value[n++].set(q,c);x0=Math.min(x0,x-e);x1=Math.max(x1,x+e);z0=Math.min(z0,z-e);z1=Math.max(z1,z+e);}
   U.placedAll.value.set((x0+x1)/2||0,(z0+z1)/2||0,n?((x1-x0)**2+(z1-z0)**2)/4:-1,n);
  }
- function drop(o,e){for(const k of e.things){const i=W.things.indexOf(k);if(i>=0)W.things.splice(i,1);}if(e.lamp){e.lamp.removeFromParent();e.lamp.dispose();}list.delete(o);movers.delete(o);}
+ function drop(o,e){racks.drop(o);if(music.playing?.where===o)music.stop();for(const k of e.things){const i=W.things.indexOf(k);if(i>=0)W.things.splice(i,1);}if(e.lamp){e.lamp.removeFromParent();e.lamp.dispose();}list.delete(o);movers.delete(o);}
  const word=t=>LAMPS[t].word||(/lantern/.test(t)?'lantern':/fairy|jar|arch|tree|tent|posts/.test(t)?'lights':'lamp');
 
  /* ---- sitting ---- */
@@ -103,10 +112,11 @@ export function install(G){
   dt=Math.min(dt||.016,.1);slow-=dt;
   if(slow<=0){slow=.5;const d=G.time.dayT(),e=-12+66*(.5-.5*Math.cos(d*Math.PI*2)),k=Math.max(0,Math.min(1,(e+4)/18));night=1-k*k*(3-2*k);refresh();}
   if(movers.size)moveSeats(dt);
-  wash.light(1-.72*night);wash.tick(dt,t);water.tick(dt);
+  wash.light(1-.72*night);wash.tick(dt,t);water.tick(dt);rests.tick(dt,t);
+  {const p=music.playing;if(p){const g=p.where.g;music.tick(dt,Math.hypot(g.position.x-player.pos.x,g.position.z-player.pos.z));const pony=g.getObjectByName('Boutique | music box horse');if(pony)pony.rotation.y+=dt*.9;}}
   if(night>.02)for(const e of list.values())if(e.lamp&&!e.dark){const L=LAMPS[e.o.d.t];e.lamp.intensity=night*L.light*6*(L.fire?.86+.10*Math.sin(t*9.1+e.o.g.position.x)+.07*Math.sin(t*17.3+e.o.g.position.z):1);}
  });
- G.on('camera',c=>wash.camera(c));
- G.on('decorRemoved',d=>{slow=0;if(wash.bay?.d===d)wash.stop(false);});
- G.ranchUse={sitOn,toggle,wash,water,refresh:()=>{slow=0;refresh();},pieces:()=>[...list.values()],night:()=>night};
+ G.on('camera',c=>{if(!wash.camera(c))rests.camera(c);});
+ G.on('decorRemoved',d=>{slow=0;if(wash.bay?.d===d)wash.stop(false);rests.gone(d);});
+ G.ranchUse={sitOn,toggle,wash,water,racks,music,rests,refresh:()=>{slow=0;refresh();},pieces:()=>[...list.values()],night:()=>night};
 }
