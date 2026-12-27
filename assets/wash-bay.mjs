@@ -105,7 +105,7 @@ export function createWash(G,{water}){
   return true;
  }
  function tick(dt,t){
-  if(last){last.t+=dt;props.nozzle.visible=props.sponge.visible=props.hose.visible=false;const w=last.s.w;w.foam=Math.max(0,w.foam-dt*.4);props.wetFloor.material.opacity=Math.max(0,props.wetFloor.material.opacity-dt*.02);fly(dt,last.s.bay.y+.05);if(!S&&last.t>30&&props.wetFloor.material.opacity<=0){props.g.visible=false;last=null;}}
+  if(last){last.t+=dt;props.nozzle.visible=props.sponge.visible=props.hose.visible=false;const w=last.s.w;w.foam=Math.max(0,w.foam-dt*.4);props.wetFloor.material.opacity=G.ranchSys.decorObjs.includes(last.s.o)?Math.max(0,props.wetFloor.material.opacity-dt*.02):0;fly(dt,last.s.bay.y+.05);if(!S&&last.t>30&&props.wetFloor.material.opacity<=0){props.g.visible=false;last=null;}}
   if(!S)return;
   const {bay,dir,e,w}=S,P=props;S.t+=dt;if(!F.sitting||F.sitting!==S.spot||F.parked!==e){stop(false);return;}
   if(S.step<0){if(S.there&&F.arrived!==false&&S.t>.5&&F.settled)go(0);}
