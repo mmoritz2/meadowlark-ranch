@@ -11,7 +11,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,ez=k=>{k=clamp(k,0,1);return k*k*(3-2*k);};
 /** One stroke: down along him with the palm on, then back through the air. u in seconds → {at 0..1, off} */
 export const STROKE=2.7;
 const KNEEL=.19;                                 // so much too tall for him, and she goes down on one knee
-export function strokeAt(t){const u=(t/STROKE)%1,on=.66;return u<on?{at:ez(u/on),off:0,on:true}:{at:1-ez((u-on)/(1-on)),off:.075*Math.sin(Math.PI*(u-on)/(1-on)),on:false};}
+export function strokeAt(t){const u=(t/STROKE)%1,on=.66;return u<on?{at:ez(u/on),off:0,on:true}:{at:1-ez((u-on)/(1-on)),off:.075*Math.sin(Math.PI*(u-on)/(1-on))**2,on:false};}
 /** Which side of him she is on: 1 = his left. */
 export const sideOf=(e,p)=>(p.x-e.x)*Math.cos(e.heading)-(p.z-e.z)*Math.sin(e.heading)>=0?1:-1;
 /** The way round him to a place, never through him: points beside his shoulder and before his nose. Places in his own frame {x: to his left, z: ahead}. */
@@ -35,14 +35,17 @@ export function createTouch(G){
  /* Her hand settles by itself: the palm until it lies on him, each finger until its tip does. What it has learned in one
     picture it uses in the next. how: 'flat' the whole hand, 'tips' only the fingertips (she scratches). */
  const fp=V(),fq=V(),fd=V(),TIPS=['index','middle','ring','pinky'];
- const fit=s=>S.fit[s]||(S.fit[s]={off:0,tilt:0,bend:[0,0,0,0]});
+ const fit=s=>S.fit[s]||(S.fit[s]={off:0,tilt:0,t:0,bend:[0,0,0,0]});
  function settleHand(H,s,i,how,dt,palm=.022,tip=.009){
-  if(S.k<.5||(S.n&1)===(s==='l'?0:1))return;dt*=2;                                   // one hand in each picture
-  const o=fit(s),P=feel.follow(S.mesh,feel.patch(S.mesh,i)),k=1-Math.exp(-dt*7),tips=TIPS.map(f=>{const b=H.bones[f+'_04_leaf_'+s];return b?feel.gap(P,b.getWorldPosition(fp)):null;});
-  if(how==='tips'){const m=Math.min(...tips.map(g=>g===null?9:g));if(m<8)o.off=clamp(o.off+(.004-m)*k,-.10,.10);return;}
-  H.at('hand_'+s,fp).lerp(H.at('middle_01_'+s,fq),.7);const g=feel.gap(P,fp);if(g!==null)o.off=clamp(o.off+(palm-g)*k,-.06,.14);
-  const all=tips.filter(g=>g!==null);if(all.length)o.tilt=clamp(o.tilt+(all.reduce((x,y)=>x+y,0)/all.length-tip)*3*k,-.7,.4);
-  tips.forEach((g,j)=>{if(g!==null)o.bend[j]=clamp(o.bend[j]+(g-tip)*8*k,-.75,.8);});
+  if(S.k<.5||(S.n&1)===(s==='l'?0:1))return;                                            // one hand in each picture
+  const o=fit(s);o.t+=dt*2;const calm=how==='tips'?.5:o.t<2?1:Math.max(.03,Math.exp((2-o.t)*1.6));   // it learns, and then it lies still
+  const P=feel.follow(S.mesh,feel.patch(S.mesh,i)),step=1-Math.exp(-dt*20),tips=TIPS.map(f=>{const b=H.bones[f+'_04_leaf_'+s];return b?feel.gap(P,b.getWorldPosition(fp)):null;}),near=(g,to)=>{const d=g-to;return clamp(d,-.025,.025)*step*Math.max(calm,clamp((Math.abs(d)-.008)*30,0,.35));};   // only what is clearly off still moves
+  if(how==='tips'){const m=Math.min(...tips.map(g=>g===null?9:g));if(m<8)o.off=clamp(o.off-near(m,.004),-.10,.10);return;}
+  H.at('hand_'+s,fp).lerp(H.at('middle_01_'+s,fq),.7);const g=feel.gap(P,fp);if(g!==null)o.off=clamp(o.off-near(g,palm),-.05,.10);
+  const all=tips.filter(g=>g!==null);if(all.length)o.tilt=clamp(o.tilt+near(all.reduce((x,y)=>x+y,0)/all.length,tip)*5,-.95,.35);
+  tips.forEach((g,j)=>{if(g!==null)o.bend[j]=clamp(o.bend[j]+near(g,tip)*8,-.4,.6);});
+  // fingers of one hand: none lies far from its neighbours
+  for(let j=0;j<4;j++){const a=o.bend[Math.max(0,j-1)],b=o.bend[Math.min(3,j+1)],m=(a+b)/2;o.bend[j]=clamp(o.bend[j],m-.16,m+.16);}
  }
  const bends=s=>g=>S.fit[s]?S.fit[s].bend[g]:0;
  /** The first place along a line of his points that this hand can reach. */
@@ -65,6 +68,7 @@ export function createTouch(G){
   const root=V(),g=W.groundH(e.x,e.z),nb=e.rig.bones?.find?.(b=>/neck_01/.test(b.name))||body.skeleton.bones.find(b=>/neck_01/.test(b.name));nb.getWorldPosition(root);
   const r=inHis(e,root.x,root.z);
   S={id:null,e,h,mesh:body,at:spotsOf(body.geometry.attributes.position.count),side:sideOf(e,P.pos),t:0,k:0,felt:{...REST},want:{...REST},root:{y:root.y-g,z:r.z},size:clamp((root.y-g)/1.19,.6,1.35),brow:1.50,drop:0,lean:0,near:0,since:0,strokes:0,n:0,fit:{},slip:0,top:null};
+  S.horn=!!(h.horn||e.parts.group.getObjectByName('NativeUnicornHorn'));                   // a unicorn: her forehead on his nose, the horn above her
   F.lead?.(null);e.grazeT=1e9;e.graze=0;last=null;
   // to a small horse she kneels down, as far as his height asks for
   spot(S.at.brow,p);const tall=p.y-g;along(T,S.mesh,S.at.neck[S.side],.5,p,n);const side=p.y-g,H=handsOf(),deep=H?H.kneel(W.groundH(P.pos.x,P.pos.z)):0,down=need=>need>KNEEL?deep:0;S.low={face:down(1.50-.88*tall),hug:down(1.36-side),stroke:down((1.26-side)*.9),scratch:down((1.26-side)*.8)};
@@ -108,7 +112,7 @@ export function createTouch(G){
  function eyes(dt,R,want){const rig=R?.rig;if(!rig?.rain109)return;if(!want&&!shut&&G.camera.position.distanceToSquared(P.pos)>36)return;let L=lids.get(rig);if(L===undefined){try{L=createLids(T,rig);}catch(e){L=null;}lids.set(rig,L);}if(!L)return;
   shut+=(want-shut)*(1-Math.exp(-dt*(want>shut?3.2:7)));if(shut<.004)shut=0;blink-=dt;if(blink<-.24)blink=2+Math.random()*3.6;const b=blink<0?Math.sin(Math.PI*Math.min(1,-blink/.24)):0;L.close(Math.max(shut,b));}
  /* The last inches: she leans, and if that is not enough she shifts her feet. gap: how far away what should touch him still is. */
- function closeIn(dt,gap,side,rest,lo,hi){if(S.t<=0)return;S.lean=clamp(S.lean+gap*3.4*dt,lo,hi);S.slide-=dt;const step=clamp((S.lean-rest)*.55+(S.lean>=hi||S.lean<=lo?gap*.8:0),-.2,.2);if(S.slide<0&&(Math.abs(step)>.028||Math.abs(side)>.03)){S.slide=.45;const x=P.pos.x+ahead.x*step+right.x*side,z=P.pos.z+ahead.z*step+right.z*side;if(step>0&&S.id!=='face'&&inHis(S.e,x,z).x*S.side<S.room)return;F.slide({x,z});}}
+ function closeIn(dt,gap,side,rest,lo,hi){if(S.t<=0)return;S.lean=clamp(S.lean+gap*3.4*dt,lo,hi);S.slide-=dt;const step=clamp((S.lean-rest)*.55+(S.lean>=hi||S.lean<=lo?gap*.8:0),-.2,.2);if(S.slide<0&&(Math.abs(step)>.028||Math.abs(side)>.03)){S.slide=.45;const x=P.pos.x+ahead.x*step+right.x*side,z=P.pos.z+ahead.z*step+right.z*side;if(step>0&&S.id!=='face'&&inHis(S.e,x,z).x*S.side<S.room)return;F.slide({x,z,soft:Math.hypot(x-P.pos.x,z-P.pos.z)<.4});}}
  /** Near enough for this hand to reach a place: she comes closer until it does. */
  const comeTo=(dt,H,s,u,list,way)=>{way(u,fd);along(T,S.mesh,list,u,fp,fq);const g=H.short(s,fp,fq,fd)+.015;closeIn(dt,g>0?g:Math.min(0,g+.07),0,.07,.0,.20);};
 
@@ -140,8 +144,8 @@ export function createTouch(G){
    // he lowers his brow to hers and tucks his chin so that his face stands along hers; she bows her head to him
    h2.copy(ahead).multiplyScalar(1).addScaledVector(up,-.30);H.at('Head',h1);q.copy(h1).addScaledVector(up,.07).addScaledVector(h2,2);pose(H,S.lean,0,q,K);
    spot(S.at.brow,p,n);spot(S.at.nose,m);const slope=Math.atan2(-(m.x-p.x)*ahead.x-(m.z-p.z)*ahead.z,p.y-m.y)/Math.PI*180;
-   p.lerp(m,S.slip||0);m.set(0,.150,.084);H.bones.Head.localToWorld(m);const dy=p.y-m.y,gap=(p.x-m.x)*ahead.x+(p.z-m.z)*ahead.z,off=(p.x-m.x)*right.x+(p.z-m.z)*right.z,slow=S.t>0?1:.45;
-   S.down=clamp((S.down||0)+dy*85*dt*slow,-8,52);if(S.down>=52||S.slip)S.slip=clamp((S.slip||0)+dy*5*dt*slow,0,.7);S.tuck=clamp(S.tuck+(slope-13)*1.3*dt*slow,0,34);
+   p.lerp(m,S.horn?.86:S.slip||0);m.set(0,.150,.084);H.bones.Head.localToWorld(m);const dy=p.y-m.y,gap=(p.x-m.x)*ahead.x+(p.z-m.z)*ahead.z,off=(p.x-m.x)*right.x+(p.z-m.z)*right.z,slow=S.t>0?1:.45;
+   S.down=clamp((S.down||0)+dy*85*dt*slow,-8,52);if(S.down>=52||S.slip)S.slip=clamp((S.slip||0)+dy*5*dt*slow,0,.7);S.tuck=clamp(S.tuck+(slope-(S.horn?27:13))*1.3*dt*slow,0,34);
    Object.assign(w,{down:S.down,nod:S.tuck,ears:12,lids:ez((S.t-.8)/1.6)*.98});if(!(S.n&1))S.brow1=Math.abs(gap)<.12?feel.gap(feel.follow(S.mesh,feel.patch(S.mesh,S.at.brow,.30,.035)),m):null;closeIn(dt,(S.brow1??gap)-.006,off,.15,.02,.27);
    for(const s of ['l','r']){const g=s==='l'?-1:1;spot(S.at.jaw[g],p,n);f.copy(up).multiplyScalar(.9).addScaledVector(ahead,.5);lay(H,s,S.at.jaw[g],dt,{p,n,f,k:K*free(s),curl:.14,pole:elbowOut(s,.5)});}
   }else if(S.id==='hug'){
@@ -171,7 +175,7 @@ export function createTouch(G){
  function camera(c){
   if(S&&F.rider?.g&&!F.rider.g.visible)F.rider.g.visible=true;                       // also who rides in first person sees the two of them now
   view+=((S?1:0)-view)*(1-Math.exp(-2.6*Math.min(c.dt||.016,.1)));if(view<.004||!S&&!mid.lengthSq())return false;
-  const O=W.camOrbit;if(S){const e=S.e,g=W.groundH(e.x,e.z),face=S.id==='face',s=S.side,size=S.size,yaw=O?O.yaw:0,r=(face?1.95:2.15)*Math.sqrt(size)*(O?clamp(O.dist/6.2,.6,1.5):1),a=(face?s*1.32:s*.34)+yaw,pit=clamp(O?O.pitch-.14:.12,-.05,.8);
+  const O=W.camOrbit;if(S){const e=S.e,g=W.groundH(e.x,e.z),face=S.id==='face',s=S.side,size=S.size,yaw=O?O.yaw-(S.yaw??=O.yaw-.5*s):0,r=(face?1.95:2.15)*Math.sqrt(size)*(O?clamp(O.dist/6.2,.6,1.5):1),a=(face?s*1.32:s*.34)+yaw,pit=clamp(O?O.pitch-.14:.12,-.05,.8);
    const c0=toWorld(e,{x:s*(face?0:.26)*size,z:(face?1.42:.86)*size});to.set(c0.x,g+1.36*Math.sqrt(size),c0.z);const w=e.heading+a;eyeV.set(to.x+Math.sin(w)*r*Math.cos(pit),to.y+.10+r*Math.sin(pit),to.z+Math.cos(w)*r*Math.cos(pit));try{W.followCamera.resolve(to,eyeV,eyeV);}catch(err){}mid.copy(to);}
   const cam=G.camera,k=ez(view),d=to.distanceTo(cam.position),look=cam.getWorldDirection(V()).multiplyScalar(d).add(cam.position);cam.position.lerp(eyeV,k);look.lerp(to,k);cam.lookAt(look);if(!S&&view<.01)mid.set(0,0,0);return true;
  }

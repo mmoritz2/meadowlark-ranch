@@ -434,7 +434,8 @@ export function install(G){
    ST.W.rotation.x=m.pitch;ST.W.position.y+=sitRot.y;ST.W.position.x+=Math.sin(player.heading)*sitRot.z;ST.W.position.z+=Math.cos(player.heading)*sitRot.z;}
   ST.amp=0;ST.run=0;ST.swimW=ST.airW=ST.climbW=0;ST.look+=(Math.sin(t*.31)*.34+Math.sin(t*.83+1)*.10-ST.look)*Math.min(1,dt*1.2);
   const arm=q.stand&&s.turn>=1&&!s.up?q.arm?.():null;s.armK=(s.armK||0)+((arm?1:0)-(s.armK||0))*Math.min(1,dt*6);if(arm)s.arm=arm;
-  let back=false,slid=0;if(q.stand&&s.to&&!s.way.length&&s.turn>=1){const dx=s.to.x-s.x,dz=s.to.z-s.z,d=Math.hypot(dx,dz);if(d<.015)s.to=null;else{const g=Math.min(d,dt*.75);s.x+=dx/d*g;s.z+=dz/d*g;slid=.7;back=dx*Math.sin(player.heading)+dz*Math.cos(player.heading)<0;}}
+  let back=false,slid=0;if(q.stand&&s.to&&!s.way.length&&s.turn>=1){const dx=s.to.x-s.x,dz=s.to.z-s.z,d=Math.hypot(dx,dz);const soft=s.to.soft;if(d<(soft?.003:.015))s.to=null;else if(soft){const g=Math.min(d,dt*Math.min(.22,.02+d*5));s.x+=dx/d*g;s.z+=dz/d*g;}   // she only shifts her weight: no step for that
+   else{const g=Math.min(d,dt*.75);s.x+=dx/d*g;s.z+=dz/d*g;slid=.7;back=dx*Math.sin(player.heading)+dz*Math.cos(player.heading)<0;}}
   R.locomote(dt,{speed:s.way.length&&!s.up?s.sp:back?-slid:slid,point:s.arm?.dir,pointK:s.armK,both:s.arm?.both,elbow:s.arm?.elbow,look:ST.look*(q.stand?.3:s.w),sit:ez(s.w),seat:q.seat,ankle:(m?m.feet||0:0)+(q.feet||0)});
   if(s.up&&s.w<=0){ST.sit=null;document.body.classList.remove('sitting');ST.W.rotation.x=0;}
  }
@@ -708,7 +709,7 @@ export function install(G){
   if(t.closest('#seWhistle')||t.closest('#whistleBtn')){e.stopPropagation();e.preventDefault();callHorse(false);}
  },true);
 
- G.onFoot={get height(){return ST.fy;},get on(){return ST.on;},sit,standUp,lead,get leading(){return !!ST.lead;},get parked(){return ST.on?ST.horse:null;},get rider(){return ST.on?ST.R:null;},slide(to){if(ST.sit)ST.sit.to=to;},get settled(){return !!ST.sit&&!ST.sit.way.length&&ST.sit.turn>=1;},free(){if(ST.horse&&ST.horse.grazeT>1e6)ST.horse.grazeT=2;},get sitting(){return ST.sit?.spot||null;},get seated(){return ST.sit?ST.sit.w:0;},seatMotion:()=>ST.sit?{ph:ST.sit.ph,amt:ST.sit.amt}:null,dismount,mount,toggle,callHorse,horseActionTarget:horseActions.target,playHorseAction,pose:(R,ph,amp,run,t,look)=>R&&R.locomote?R.locomote(0.016,{speed:0,look}):pose(R,ph,amp,run,t,look),
+ G.onFoot={get height(){return ST.fy;},get on(){return ST.on;},sit,standUp,lead,get leading(){return !!ST.lead;},get calling(){return !!ST.call;},get parked(){return ST.on?ST.horse:null;},get rider(){return ST.on?ST.R:null;},slide(to){if(ST.sit)ST.sit.to=to;},get settled(){return !!ST.sit&&!ST.sit.way.length&&ST.sit.turn>=1;},free(){if(ST.horse&&ST.horse.grazeT>1e6)ST.horse.grazeT=2;},get sitting(){return ST.sit?.spot||null;},get seated(){return ST.sit?ST.sit.w:0;},seatMotion:()=>ST.sit?{ph:ST.sit.ph,amt:ST.sit.amt}:null,dismount,mount,toggle,callHorse,horseActionTarget:horseActions.target,playHorseAction,pose:(R,ph,amp,run,t,look)=>R&&R.locomote?R.locomote(0.016,{speed:0,look}):pose(R,ph,amp,run,t,look),
   horse:()=>ST.horse?{x:ST.horse.x,z:ST.horse.z,heading:ST.horse.heading,sc:ST.horse.sc,group:ST.horse.parts.group,...horseActions.snapshot()}:null,entity:()=>ST.on?ST.horse:null,
   walker:()=>ST.W,footing:(x,z)=>footing(x,z),waterAt:(x,z)=>waterAt(x,z),standingOn:()=>ST.on&&ST.mode==='rock'?ST.rockOn:null,
   state:()=>({on:ST.on,horse:ST.horse?{x:+ST.horse.x.toFixed(2),z:+ST.horse.z.toFixed(2),hop:!!ST.horse.hop,...horseActions.snapshot()}:null,calling:!!ST.call,
