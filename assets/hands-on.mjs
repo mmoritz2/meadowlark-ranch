@@ -1,7 +1,7 @@
 /* Touching the horse: a hand down his neck, a scratch at the withers, forehead to forehead, and a hug. He answers with
    his neck, his ears, his lids and his lip (`felt` in akhal-motion.js); her hands are laid on by hand-touch.mjs after
    both have been posed for the picture. She stays as long as she likes; a step away ends it at once. */
-import {spotsOf,skinAt,along,createHands} from './hand-touch.mjs?v=1';
+import {spotsOf,skinAt,along,createHands} from './hand-touch.mjs?v=brush-1';
 import {createFeel} from './hand-feel.mjs?v=1';
 import {createLids} from './rider-lids.mjs?v=1';
 import {createBrushing} from './hand-brush.mjs?v=1';

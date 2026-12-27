@@ -2,7 +2,7 @@
    over him by herself, from the neck to the croup, and then round to his other side. Where the brush was the dust is gone
    and the coat shines (coat-shine.mjs). hands-on.mjs calls this while she brushes; places on him are given in his resting
    place (z ahead, y up, metres), so that they stay where they are whichever way he stands. */
-import {skinAt,spotsOf} from './hand-touch.mjs?v=1';
+import {skinAt,spotsOf} from './hand-touch.mjs?v=brush-1';
 import {createShine} from './coat-shine.mjs?v=1';
 import {createSteps} from './side-step.mjs?v=1';
 const GZ=27,GY=20,Z0=-.92,Z1=1.16,Y0=.66,Y1=1.99,DZ=(Z1-Z0)/(GZ-1),DY=(Y1-Y0)/(GY-1);
