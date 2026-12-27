@@ -3,7 +3,7 @@
    way down to the hay; the player hangs wreaths with little lanterns along five stretches of
    road, and on the last evening the herd comes home between the lights.
    There is no clock, nothing can be missed, and every light stays where it was hung. */
-import * as R from './rules.mjs?v=wreath-road-4';
+import * as R from './rules.mjs?v=letters-1';
 import {survey} from './site.js?v=quick-load-1';
 import * as Art from './art.js?v=christmas-fir-1';
 import {createGlow,createPools} from './glow.js?v=wreath-road-4';
