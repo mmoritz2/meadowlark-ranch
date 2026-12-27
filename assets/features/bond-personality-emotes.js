@@ -174,6 +174,7 @@ export function install(G){
  G.on('key',e=>{
   if(e.repeat)return;
   if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
+  if(G.letterDay?.bag&&/^(Digit|Numpad)[1-6]$/.test(e.code))return;   // Letter Day: 1 to 6 are the letters in the bag
   if(G.hands?.key(e.code))return true;                              // she stands with her horse: 1 to 4 are touches
   if(e.code===G.key('kick')){G.horse.horseEmote('kick');return true;}
   if(e.code===G.key('brush')){riderEmote('brush');return true;}

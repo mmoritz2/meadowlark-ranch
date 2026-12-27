@@ -14,7 +14,7 @@ export function install(G){
   if(feast)return Promise.resolve(feast);if(opening)return opening;
   opening=(async()=>{const [m,g]=await Promise.all([import('../letter-day/feast.js?v=letters-1'),openGifts()]);feast=await m.openLetters({G,year,gifts:g});g.refresh(feast.rec);G.ui.rerender?.('letterPanel');return feast;})().catch(e=>{console.error('letter day',e);return null;}).finally(()=>{opening=null;});return opening;
  }
- const plain=()=>!(G.input?.blocked?.()||document.body.classList.contains('se-screen-open')||G.dialogue?.active);
+ const plain=()=>!(G.input?.blocked?.()||document.body.classList.contains('se-screen-open')||G.dialogue?.active||G.wreathRoad?.feast?.ride?.on);
  /* Said once a year to somebody who has not begun, and to a rider who left letters in the bag. */
  async function greet(){
   const f=await open();if(!f)return;const w=R.welcome(f.rec,year());if(w==='none'||w===null||w==='again')return;

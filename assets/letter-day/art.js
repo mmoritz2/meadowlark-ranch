@@ -145,7 +145,7 @@ export function buildSign(p,cell,{fine=true}={}){
 }
 const unit=v=>{const l=Math.hypot(...v)||1;return v.map(c=>c/l);};
 /* The little red flag: its pivot is the origin, lying flat along -X until there is post. */
-export function buildFlag(p){p.board([-.055,0,0],[.062,.0055,.0022],'zinc',{surf:S.iron,tint:shade(IRON,1.4)});p.board([-.100,.030,0],[.030,.026,.0016],'tin',{surf:S.tin,tint:lin('#c4302a'),off:[.2,.1]});p.ball([0,0,.002],.009,8,5,'zinc',shade(IRON,1.8),S.iron,1);return p;}
+export function buildFlag(p,{tint='#c4302a',grow=1}={}){const q=grow;p.board([-.055*q,0,0],[.062*q,.0055*q,.0022],'zinc',{surf:S.iron,tint:shade(IRON,1.4)});p.board([-.100*q,.030*q,0],[.030*q,.026*q,.0016],'tin',{surf:S.tin,tint:lin(tint),off:[.2,.1]});p.ball([0,0,.002],.009,8,5,'zinc',shade(IRON,1.8),S.iron,1);return p;}
 /* A letter: a folded sheet with a flap and a seal of wax. Lies in the X-Y plane, 21 by 14 cm. */
 export function buildLetter(p,{wax='#9b1f1f'}={}){
  const w=.105,h=.070,t=.0016,C=lin('#f3e8cf');p.board([0,0,0],[w,h,t],'paper',{tint:[1.10,1.16,1.30],surf:S.paper});

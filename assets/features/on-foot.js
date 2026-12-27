@@ -686,7 +686,7 @@ export function install(G){
   if(e.code===wh){e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)callHorse(false);return;}
   const b=G.ranchSys?.build;if(b&&(b.type||b.remove||b.move))return;   // putting a piece down: Q and R turn it, on foot as in the saddle
   if(e.code==='KeyR'&&!e.repeat)G.leading?.toggle();
-  if(/^Digit[1-8]$/.test(e.code)||['KeyQ','KeyR','KeyV','KeyB','KeyX'].includes(e.code)){e.stopImmediatePropagation();}
+  if(/^Digit[1-8]$/.test(e.code)&&!G.letterDay?.bag||['KeyQ','KeyR','KeyV','KeyB','KeyX'].includes(e.code)){e.stopImmediatePropagation();}
  },true);
 
  /* ---------------------------------------------------------------- the saddle button ----- */

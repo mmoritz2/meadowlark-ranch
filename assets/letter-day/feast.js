@@ -133,7 +133,7 @@ export async function openLetters({G,year,gifts}){
  function shoot(){
   const f=film;if(!f?.seen)return false;const k=ease(cl((f.t-1.6)/4.4)),s=-f.side,u=1-k,c=(a,b,d)=>u*u*a+2*u*k*b+k*k*d;   // from behind the bench round its end, until both letters lie in the light
   at(eye,s*c(.9,2.9,2.0),c(1.6,1.5,1.34),c(-2.6,-1.6,1.0));eye.y=Math.max(eye.y,ground(eye.x,eye.z)+.6);at(look,-s*(.6-.42*k),.72-.38*k,1.0*(1-k)-.05*k);
-  camera.position.copy(eye);camera.lookAt(look);if(camera.fov!==46){camera.fov=46;camera.updateProjectionMatrix();}return true;
+  camera.position.copy(eye);camera.lookAt(look);const wide=camera.aspect<.8?60:46;if(camera.fov!==wide){camera.fov=wide;camera.updateProjectionMatrix();}return true;
  }
  function cut(){film=null;ui.film(false);if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}W.followCamera?.reset?.();G.followCam?.reset?.();}
  G.on('camera',()=>shoot());

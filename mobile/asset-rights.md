@@ -14,6 +14,7 @@ it before a release. The gate `runtimeAssetRightsCleared` stays false until then
 | Residents, also far away | Microsoft Rocketbox | MIT | `assets/models/residents`, `assets/models/npc-distance` |
 | Pets | several makers | CC BY 4.0, one CC BY 3.0, one CC0 | `assets/models/pets/ATTRIBUTION.md` |
 | Trees, plants, rocks, props, most ground and building pictures, sky | Poly Haven, ambientCG, Quaternius | CC0 | the README beside each |
+| Letterboxes, signs and bench of Letter Day | shapes and pictures ours; four scans (Wood Peeling Paint Weathered, Green Metal Rust, Rusty Metal 04, Weathered Planks) from Poly Haven | CC0 | `tools/bake-letter-day.py` |
 | Saddles, clothes, wings, scales, coats, manes, movements, buildings | ours | - | - |
 
 ## Not in a game that earns money

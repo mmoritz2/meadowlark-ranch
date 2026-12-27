@@ -7,7 +7,7 @@ import {WORDS,NOTES} from './words.mjs?v=letters-1';
 import {surveyRoom} from '../wreath-road/site.js?v=quick-load-1';
 export const BAG='bq_bags_post';
 /* by the north gate of the ranch, looking across at the lane */
-const GATE={x:6.7,z:-25.2,rot:Math.PI};
+const GATE={x:4.95,z:-22.7,rot:Math.PI};
 export function createLetterGifts({G,shared}){
  const T=G.THREE,W=G.world,S=G.save;let rec=null,box=null,loading=null,clock=0,up=0,paper=null,looked=0;
  const has=g=>!!rec?.gifts?.[g]&&rec.wear?.[g]!==false,today=()=>R.dayOf(new Date());
@@ -20,7 +20,7 @@ export function createLetterGifts({G,shared}){
   loading=(async()=>{const maps=await Art.loadArt(T),mats=shared?.()?.mats||Art.createMaterials(T,maps),own=mats!==shared?.()?.mats,room=surveyRoom(G);
    let at=GATE;if(!(room(GATE.x,GATE.z,{own:1.2})>.3))search:for(let r=.8;r<=9;r+=.8)for(let k=0;k<12;k++){const x=GATE.x+Math.cos(k*Math.PI/6)*r,z=GATE.z+Math.sin(k*Math.PI/6)*r;if(room(x,z,{own:1.2})>.3){at={x,z,rot:GATE.rot};break search;}}
    const g=new T.Group(),y=W.groundH(at.x,at.z),put=(pile,m)=>{const o=new T.Mesh(pile.geometry(T),m);o.castShadow=o.receiveShadow=true;o.raycast=()=>{};g.add(o);return o;};g.name='Letterbox at home';g.position.set(at.x,y,at.z);g.rotation.y=at.rot;g.userData.collisionIgnore=true;
-   const p=new Art.Boxes(),s=new Art.Boxes(),f=new Art.Boxes();Art.buildBox(p,'apple',{seed:3});Art.buildSign(s,Art.ORDER.indexOf('hoof'));Art.buildFlag(f);put(p,mats.post);put(s,mats.signs);const flag=put(f,mats.post);flag.position.set(...Art.flagOf('apple'));
+   const p=new Art.Boxes(),s=new Art.Boxes(),f=new Art.Boxes();Art.buildBox(p,'apple',{seed:3});Art.buildSign(s,Art.ORDER.indexOf('hoof'));Art.buildFlag(f,{tint:'#f4b325',grow:1.55});put(p,mats.post);put(s,mats.signs);const flag=put(f,mats.post);flag.position.set(...Art.flagOf('apple'));
    for(const o of g.children){o.userData.collisionIgnore=true;o.userData.fineGroundCover=true;}
    if(G.programWarmup?.soon){g.visible=false;G.scene.add(g);await G.programWarmup.soon(g,6000,{files:true});g.visible=true;}else G.scene.add(g);
    const thing=W.addThing({kind:'letterbox',id:'letterbox',x:at.x,z:at.z,g:null,reach:3.4,label:()=>WORDS.homeBox.label,use:open});
