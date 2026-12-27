@@ -640,10 +640,10 @@ body.touch #stickZone{display:block}
   "./assets/features/stats-progression.js?v=leafy-orchard-1": "./assets/features/stats-progression.js?v=own-names-1",
   "./assets/cold-woodland.mjs?v=cold-woodland-1-final-environment-1": "./assets/cold-woodland.mjs?v=hollowpeak-thaw-floor-1",
   "./assets/meadow-biomes.js?v=dry-foothills-1": "./assets/meadow-biomes.js?v=hollowpeak-thaw-floor-1",
-  "./assets/meadow-cover.js?v=grass-ribbon-5-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/meadow-cover.js?v=wild-flowers-1",
-  "./assets/meadow-cover.js?v=vibrant-countryside-2": "./assets/meadow-cover.js?v=wild-flowers-1",
-  "./assets/meadow-cover.js": "./assets/meadow-cover.js?v=wild-flowers-1",
-  "./assets/mixed-sward.mjs?v=grass-ribbon-5-commons-landscape-1-grazed-natural-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/mixed-sward.mjs?v=wild-flowers-1",
+  "./assets/meadow-cover.js?v=grass-ribbon-5-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/meadow-cover.js?v=larkgate-1",
+  "./assets/meadow-cover.js?v=vibrant-countryside-2": "./assets/meadow-cover.js?v=larkgate-1",
+  "./assets/meadow-cover.js": "./assets/meadow-cover.js?v=larkgate-1",
+  "./assets/mixed-sward.mjs?v=grass-ribbon-5-commons-landscape-1-grazed-natural-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1": "./assets/mixed-sward.mjs?v=fast-cover-1",
   "./assets/features/world-flora.js?v=coyote-macroform-5-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-loon-lake-4-final-environment-1": "./assets/features/world-flora.js?v=see-through-2-sage-1",
   "./assets/features/world-flora.js?v=hollowpeak-connected-runtime-1-ocotillo-bank-culling-1": "./assets/features/world-flora.js?v=see-through-2-sage-1",
   "./assets/features/world-flora.js?v=hollowpeak-connected-runtime-1-agave-bank-culling-1": "./assets/features/world-flora.js?v=see-through-2-sage-1",
@@ -831,7 +831,7 @@ import {installChalkCoverRefresh} from './assets/chalk-cover-refresh.mjs?v=chalk
 import {applyPastoralSourceMesh} from './assets/pastoral-cover.mjs?v=pastoral-cover-1-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-final-environment-1';
 import {installPastoralCoverRefresh} from './assets/pastoral-cover-refresh.mjs?v=pastoral-cover-1-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-loon-lake-4-final-environment-1';
 import {meadowFlowerBankAt,meadowFlowerHeightAt,MEADOW_LUPIN_HEIGHT,LEGACY_LUPIN_HEIGHT} from './assets/meadow-flowers.mjs?v=lupin-rounded-1';
-import {createWildflowers} from './assets/wild-flowers.mjs?v=wild-flowers-1';
+import {createWildflowers,withGrassEars} from './assets/wild-flowers.mjs?v=wild-flowers-1';
 import {managedGroundsAt,ranchTurfHeightAt,ranchTurfReachAt} from './assets/ranch-grounds.mjs?v=ranch-actors-2';
 import {pastureRise,meadowBloomAt,meadowGrazingAt,meadowSwardGrazingAt} from './assets/pastoral-fields.mjs?v=hollowpeak-cascades-1-commons-landscape-1-connected-landforms-1';
 import {canyonRelief,canyonPlanningRelief,canyonMacroPlanningRelief,createCanyonPlacementPlan,canyonReplacesFormation,canyonCliffAt,createCanyonLandscape} from './assets/canyon-landscape.js?v=coyote-macroform-5-connected-landforms-1';
@@ -15551,6 +15551,7 @@ installRanchWorldDetails(G,{shrubs:FOLIAGE.bush});
 installWorldPhotoscans(G,{seedTrees:seedTreeInsts,rocks:scannedRockTargets,pinePoints:[...FOLIAGE.pine,...FOLIAGE.snowpine]});
 installUndergrowth(G,{flowerShrubs:naturalFlowerShrubs,staticShrubs:STATIC_MERGE.filter(g=>/ shrub$/.test(g.name))});
 G.world.mixedSward=installMixedSward(G);
+G.world.mixedSward.ready.then(sward=>{const tall=sward?.basalMeshes?.[2];if(tall)tall.geometry=withGrassEars(THREE,tall.geometry);}).catch(()=>{});   // real ears on the flowering stalks
 installChalkCoverRefresh(G);
 installPastoralCoverRefresh(G);
 G.world.courseTurf=installCourseTurf(G);

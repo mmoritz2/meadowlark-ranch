@@ -1,8 +1,8 @@
 import {hollowpeakThawFloorAt,respondHollowpeakThawMatrix} from './hollowpeak-thaw-floor.mjs?v=hollowpeak-thaw-floor-1';
-import {createGrazedSwardGeometry,createLowGrazedSwardGeometry,selectsGrazedSward,GRAZED_SWARD} from './grazed-sward.mjs?v=wild-flowers-1';
+import {createGrazedSwardGeometry,createLowGrazedSwardGeometry,selectsGrazedSward,GRAZED_SWARD} from './grazed-sward.mjs?v=grass-ribbon-5-commons-landscape-1-grazed-natural-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-fine-pasture-1-final-environment-1';
 import {respondChalkGrassMatrix,getChalkGrazingField} from './chalk-grazing.mjs?v=chalk-grazing-1';
 import {pastoralSourceRows,respondPastoralGrassMatrix,respondPastoralGrassColor,getPastoralCoverRevision} from './pastoral-cover.mjs?v=pastoral-cover-1-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-final-environment-1';
-import {createGrassFamilyGeometry,GRASS_FAMILIES} from './grass-families.mjs?v=wild-flowers-1';
+import {createGrassFamilyGeometry,GRASS_FAMILIES} from './grass-families.mjs?v=grass-ribbon-5-fine-pasture-1';
 // Three original meadow forms share stable source roots and the existing grass budget.
 // Resident CC0 Poly Haven grass_medium_02 specimens; source material/maps remain owned by ranch-world-details.
 export const MIXED_SWARD = Object.freeze({high:96,medium:48,low:0,radius:18,partingRadius:1.75,fadeZeroRadius:39.48,retireRadius:40.98,sourceTriangles:40,sourceGeometryBytes:3056,richTriangles:70,maxTriangleRatio:1.20,fullFrom:17,fullTo:29,variantTriangles:Object.freeze([450,649,595,633,626]),variantVertices:Object.freeze([432,716,614,743,710]),assetSha256:'357008b2584a93e6db0709faadac7b41745843dbffc38b09b230b4f3bb514902'});

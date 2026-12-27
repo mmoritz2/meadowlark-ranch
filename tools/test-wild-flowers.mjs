@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../assets/vendor/three/build/three.module.js';
-import {KINDS,driftAt,createWildflowerGeometry,createWildflowers} from '../assets/wild-flowers.mjs';
+import {KINDS,driftAt,createWildflowerGeometry,createWildflowers,withGrassEars} from '../assets/wild-flowers.mjs';
+import {createGrassFamilyGeometry} from '../assets/grass-families.mjs';
 const page=readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8');
 test('every kind is a whole plant, close up and far off',()=>{
  assert.equal(KINDS.length,6);
@@ -40,6 +41,12 @@ test('grazed to the ground means gone, and a change of the land is sown again',(
  let free=true;const w=createWildflowers({THREE:T,scene:new T.Group(),heightAt:()=>0,allowed:()=>free?1:0,seat:m=>{if(m.elements[12]>30)m.elements[5]*=.1;}});
  w.tick(0,30,20);const rows=()=>[...w.near,...w.far].reduce((n,m)=>n+m.count,0);for(const m of [...w.near,...w.far])for(let i=0;i<m.count;i++)assert(m.instanceMatrix.array[i*16+12]<=30);assert(rows()>40);
  free=false;w.invalidate();w.tick(0,30,20);assert.equal(rows(),0);free=true;w.invalidate(()=>true);for(let i=0;i<400;i++)w.tick(0,30,20);assert(rows()>40);
+});
+test('the tall grass gets real ears for as many faces, and keeps its leaves',()=>{
+ const old=createGrassFamilyGeometry(T,2),g=withGrassEars(T,old),leaves=(old.index.count-84);assert.equal(g.index.count,old.index.count);assert.deepEqual([...g.index.array.slice(0,leaves)],[...old.index.array.slice(0,leaves)]);
+ const kept=Math.max(...old.index.array.slice(0,leaves))+1;for(const [k,n] of [['position',3],['normal',3],['color',3],['uv',2]]){assert.equal(g.attributes[k].count,g.attributes.position.count);assert(g.attributes[k].array.every(Number.isFinite));if(k!=='normal')assert.deepEqual([...g.attributes[k].array.slice(0,kept*n)],[...old.attributes[k].array.slice(0,kept*n)],k);}
+ assert(Math.max(...g.index.array)<g.attributes.position.count);assert(Math.abs(g.boundingBox.max.y-old.boundingBox.max.y)<.30&&g.boundingBox.min.y>=-1e-6);assert.equal(g.userData.grassFamily.id,2);
+ assert.match(page,/mixedSward\.ready\.then\(sward=>\{const tall=sward\?\.basalMeshes\?\.\[2\];if\(tall\)tall\.geometry=withGrassEars/);
 });
 test('the ranch uses them in place of the painted cards, and snow covers them',()=>{
  assert.match(page,/createWildflowers\(\{THREE,scene,heightAt:groundH/);assert.match(page,/flow\.visible=false;/);assert.match(page,/wildflowers\.tick\(t,px,pz,camera\.position\.x,camera\.position\.z\)/);

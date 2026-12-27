@@ -120,6 +120,26 @@ export function createWildflowerGeometry(T,kind,rich=true){
 }
 /** Building these takes nothing from the shared stream of chance, so the rest of the ranch stays where it is. */
 const quiet=(seed,build)=>{const old=Math.random;let s=seed|0;Math.random=()=>{s=(Math.imul(s,1664525)+1013904223)|0;return (s>>>0)/4294967296;};try{return build();}finally{Math.random=old;}};
+/** The tall meadow grass (grass-families.mjs) with new flowering stalks: a stem that bends under its head, and an open head
+    of slender spikelets that leave it by turns to both sides. As many faces as the two stalks it had, the leaves stay as they are. */
+export function withGrassEars(T,grass){
+ const STALKS=28,leaves=grass.index.count-STALKS*3,I=Array.from(grass.index.array.slice(0,leaves)),kept=Math.max(...I)+1,take=(k,n)=>Array.from(grass.attributes[k].array.slice(0,kept*n)),P=take('position',3),C=take('color',3),U=take('uv',2);
+ const emit=(p,u,v,shade,dry)=>{P.push(...p);U.push(u,v);C.push(shade*(.90+dry*.12),shade*(1-dry*.04),shade*(.73-dry*.16));};
+ for(let stem=0;stem<2;stem++){
+  const a=stem?3.97:.81,dx=Math.cos(a),dz=Math.sin(a),rx=stem?-.038:.024,rz=stem?.032:-.021,height=stem?1.40:1.26,lean=stem?.20:.25,turn=a+1.1+stem*.7,sx=-Math.sin(turn),sz=Math.cos(turn),base=P.length/3;
+  const along=t=>[rx+dx*lean*(.25*t+.75*t*t*t),height*(t-.075*t*t*t*t),rz+dz*lean*(.25*t+.75*t*t*t)];
+  [0,.52,1].forEach((t,i)=>{const p=along(t),w=[.0038,.0029,.0018][i];for(const side of [-1,1])emit([p[0]+sx*w*side,p[1],p[2]+sz*w*side],(side+1)/2,t,.34+.52*t,.15+.35*t);});
+  for(let i=0;i<2;i++){const k=base+i*2;I.push(k,k+1,k+2,k+1,k+3,k+2);}
+  for(let g=0;g<10;g++){
+   const t=.880+g*.0133,p=along(Math.min(1,t)),last=g===9,q=a+(g%2?1.35:-1.35)+g*.62,open=last?.10:.62-.045*g,len=(last?.052:.050-.0024*g)*(1+(g*7%5)*.05),ux=Math.cos(q)*open+dx*.35,uz=Math.sin(q)*open+dz*.35,uy=last?.75:.92-.02*g,n=Math.hypot(ux,uy,uz),w=last?.0032:.0040,at=P.length/3;
+   emit(p,.5,t,.80,.55);emit([p[0]+ux/n*len*.42-Math.sin(q)*w,p[1]+uy/n*len*.42,p[2]+uz/n*len*.42+Math.cos(q)*w],1,t,.96,.80);emit([p[0]+ux/n*len,p[1]+uy/n*len-(last?.008:.003),p[2]+uz/n*len],.5,1,1.02,.92);I.push(at,at+1,at+2);
+  }
+ }
+ return quiet(0x5eed4ea5,()=>{
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+  Object.assign(g.userData,grass.userData);g.userData.grassEars={profile:'grass-ears-1',faces:STALKS};return g;
+ });
+}
 const CELL=6,WIDTH=14,HALF=CELL*WIDTH/2;
 /** `allowed(x,z)` 0..1 says how gladly flowers grow at a place, `grassAt(x,z)` how tall the grass is there (1 = full), `seat(matrix)` may change a finished matrix (grazed chalk). */
 export function createWildflowers({THREE:T,scene,allowed,heightAt,grassAt=()=>.6,seat=null,low=false}){
