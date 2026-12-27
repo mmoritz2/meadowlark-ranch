@@ -4,7 +4,7 @@
    A gift that is worn (neck wreath, saddle lantern, stall bell) stays all year. */
 import {feastRuns,feastYear,feastOn,daysLeft,GIFTS} from '../wreath-road/rules.mjs?v=letters-1';
 import {WORDS,giftRows} from '../wreath-road/words.mjs?v=feasts-1';
-const winter=feastRuns(typeof location==='undefined'?'':location.search,new Date())?import('../wreath-road/winter.js?v=grey-rock-1').catch(()=>null):null;
+const winter=feastRuns(typeof location==='undefined'?'':location.search,new Date())?import('../wreath-road/winter.js?v=wild-flowers-1').catch(()=>null):null;
 export const id='wreath-road';
 export function install(G){
  const T=G.THREE,S=G.save,search=typeof location==='undefined'?'':location.search,runs=()=>feastRuns(search,new Date());
