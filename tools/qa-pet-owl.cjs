@@ -177,7 +177,7 @@ const HOME={x:-100,z:400,h:Math.PI};
  const settle=async()=>{let s=null;for(let i=0;i<120;i++){s=await page.evaluate(()=>{window.advanceTime(100);return window.__OWL.info();});if(s.real==='ready'||s.real==='failed'||s.real==='none')break;await page.waitForTimeout(100);}return s;};
  await page.evaluate(()=>{const Q=window.__OWL;Q.G.hidePanels&&Q.G.hidePanels();if(!Q.G.horse.ridden().wings)Q.ride('pegasus');});
  await page.waitForFunction(()=>{try{const s=JSON.parse(render_game_to_text());return s.graphics&&s.graphics.horseReady&&!s.graphics.horseLoading;}catch(e){return false;}},null,{timeout:120000,polling:250});
- await page.evaluate(([H])=>{const Q=window.__OWL,G=Q.G;G.save.sync(s=>{s.petList=Array.from(new Set([...(s.petList||[]),'owl']));});Q.reset(H.x,H.z,H.h);if(G.pets.active()!=='owl')G.pets.setActive('owl');else G.pets.rebuild();Q.key('KeyW',true);window.advanceTime(600);Q.key('KeyW',false);},[HOME]);
+ await page.evaluate(([H])=>{const Q=window.__OWL,G=Q.G;G.save.sync(s=>{s.petList=Array.from(new Set([...(s.petList||[]),'owl']));});Q.reset(H.x,H.z,H.h);for(const o of G.pets.out())if(o!=='owl')G.pets.setActive(o);if(G.pets.active()!=='owl')G.pets.setActive('owl');else G.pets.rebuild();Q.key('KeyW',true);window.advanceTime(600);Q.key('KeyW',false);},[HOME]);
  const s0=await settle();
  check('owl in game: the real owl loads and replaces the drawn one',s0.real==='ready'&&!s0.drawn,s0);
  const ground=w=>(w.idle||0)+(w.walk||0),lifted=w=>(w.takeoff||0)+(w.fly||0)+(w.glide||0);

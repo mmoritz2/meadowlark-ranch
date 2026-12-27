@@ -287,7 +287,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   });
   G.horse.reloadHorses();
   const sel=document.getElementById('horseSel'); sel.value='0'; sel.onchange();     // ride the Lanternmare
-  if(G.pets.active()!=='glimmerfox')G.pets.setActive('glimmerfox');   // setActive toggles, so only when it is not already out
+  for(const o of G.pets.out())if(o!=='glimmerfox')G.pets.setActive(o);if(G.pets.active()!=='glimmerfox')G.pets.setActive('glimmerfox');   // setActive toggles, so only when it is not already out
   window.advanceTime(6000);
   const P=G.pets.comp(), s=G.save.fresh();
   const near={combo:P?P.combo:0,key:P&&P.key,breed:G.horse.ridden().breed,combos:s.mk.combos};

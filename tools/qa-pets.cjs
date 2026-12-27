@@ -124,7 +124,7 @@ async function probe(page){
    if(!G.horse.ridden().wings)Q.ride('pegasus');
    out.horse=G.horse.ridden().breed;out.wings=!!G.horse.ridden().wings;
    Q.reset(H.x,H.z,H.h);
-   if(G.pets.active()!==k)G.pets.setActive(k);
+   for(const o of G.pets.out())if(o!==k)G.pets.setActive(o);if(G.pets.active()!==k)G.pets.setActive(k);
    Q.run([],3000,1000,'stand',true);
    const S=[];const fs=(keys,ms,tag)=>{const r=Q.run(keys,ms,250,tag,true);for(const o of r){const g=G.pets.comp().parts.group,h=p.heading,rx=-Math.cos(h),rz=Math.sin(h),fx=Math.sin(h),fz=Math.cos(h),ry=G.world.groundH(p.pos.x,p.pos.z)+(p.y||0);
      const lx=(g.position.x-p.pos.x)*rx+(g.position.z-p.pos.z)*rz,lz=(g.position.x-p.pos.x)*fx+(g.position.z-p.pos.z)*fz,ly=g.position.y-ry;
@@ -193,7 +193,7 @@ const HOME={x:-100,z:400,h:Math.PI};   // an open meadow, riding south: seven cl
    if(S.tail&&S.tail.fused&&P.tail){const tm=P.tail.children.find(o=>o.isMesh&&o.geometry.attributes.position.count>200);if(tm)cov(tm.geometry,S.tail.fused,'tail');}}
   /* ten rebuilds of the follower do not leak geometry or materials */
   G.save.sync(s=>{s.petList=out.keys.slice();s.companion=null;});
-  if(G.pets.active()!=='owl')G.pets.setActive('owl');window.advanceTime(50);
+  for(const o of G.pets.out())if(o!=='owl')G.pets.setActive(o);if(G.pets.active()!=='owl')G.pets.setActive('owl');window.advanceTime(50);
   G.renderer.render(G.scene,G.camera);const m0={g:G.renderer.info.memory.geometries,t:G.renderer.info.memory.textures};
   for(let i=0;i<10;i++){G.pets.rebuild();window.advanceTime(20);}
   G.renderer.render(G.scene,G.camera);out.mem={before:m0,after:{g:G.renderer.info.memory.geometries,t:G.renderer.info.memory.textures}};
@@ -220,7 +220,7 @@ const HOME={x:-100,z:400,h:Math.PI};   // an open meadow, riding south: seven cl
  if(RUN('models')){
   const col={};
   for(const k of ['chick','duck','cat']){
-   const set=await page.evaluate(k=>{const G=window.__features,Q=window.__QP;G.hidePanels();if(G.pets.active())G.pets.setActive(G.pets.active());Q.reset(-12,-8,0);
+   const set=await page.evaluate(k=>{const G=window.__features,Q=window.__QP;G.hidePanels();for(const o of G.pets.out())G.pets.setActive(o);Q.reset(-12,-8,0);
     try{window._setDay&&window._setDay(0.5);}catch(e){}const x=8,z=5,gy=G.world.groundH(x,z);   /* the open arena: full sun, no tree's shade */const P=G.pets.make(k);P.group.position.set(x,gy,z);P.group.rotation.set(0,0.7,0);G.scene.add(P.group);window.__qm=P;
     window.__qcam={pos:[x,gy+0.6,z+1.5],look:[x,gy+P.spec.h*0.5,z],fov:40};window.advanceTime(200);window.__qrect=null;return true;},k);
    await page.waitForTimeout(150);
@@ -254,7 +254,7 @@ const HOME={x:-100,z:400,h:Math.PI};   // an open meadow, riding south: seven cl
   const cost=await page.evaluate(([H])=>{const G=window.__features,Q=window.__QP;G.hidePanels();
    const R=G.renderer,o2=R.readRenderTargetPixels;let reads=0;R.readRenderTargetPixels=function(...a){reads++;return o2.apply(R,a);};
    const M2=G.petModels,om=M2.move,ts=[];M2.move=function(c,dt,t){const a=performance.now();const r=om(c,dt,t);ts.push(performance.now()-a);return r;};
-   try{if(G.pets.active()!=='dog')G.pets.setActive('dog');Q.reset(H.x,H.z,H.h);Q.run([],6000,1000,'still',true);Q.run(['KeyW','ShiftLeft'],3000,1000,'run',true);Q.run([],3000,1000,'still',true);}
+   try{for(const o of G.pets.out())if(o!=='dog')G.pets.setActive(o);if(G.pets.active()!=='dog')G.pets.setActive('dog');Q.reset(H.x,H.z,H.h);Q.run([],6000,1000,'still',true);Q.run(['KeyW','ShiftLeft'],3000,1000,'run',true);Q.run([],3000,1000,'still',true);}
    finally{R.readRenderTargetPixels=o2;M2.move=om;}
    ts.sort((a,b)=>a-b);return {reads,frames:ts.length,median:+ts[ts.length>>1].toFixed(3),p99:+ts[Math.floor(ts.length*0.99)].toFixed(3),max:+ts[ts.length-1].toFixed(2)};},[HOME]);
   check('following a pet reads no pixels back from the GPU, and moves it in well under a millisecond a frame',cost.reads===0&&cost.frames>300&&cost.median<0.6&&cost.p99<3,cost);
@@ -269,7 +269,7 @@ const HOME={x:-100,z:400,h:Math.PI};   // an open meadow, riding south: seven cl
  for(let i=0;i<fkeys.length;i++){
   const k=fkeys[i];const R=per[k]={};
   R.via=i%2?'market':'stable';
-  await page.evaluate(([k,H])=>{const Q=window.__QP,G=Q.G;G.hidePanels();if(G.horse.ridden().breed!==Q.homeBreed)Q.ride(Q.homeBreed);if(G.pets.active())G.pets.setActive(G.pets.active());Q.reset(H.x,H.z,H.h);},[k,HOME]);
+  await page.evaluate(([k,H])=>{const Q=window.__QP,G=Q.G;G.hidePanels();if(G.horse.ridden().breed!==Q.homeBreed)Q.ride(Q.homeBreed);for(const o of G.pets.out())G.pets.setActive(o);Q.reset(H.x,H.z,H.h);},[k,HOME]);
   if(R.via==='stable'){
    await page.evaluate(()=>{window.__features.ui.openStable();});
    const b=await page.$('#stablePanel [data-pet="'+k+'"]');R.button=!!b;if(b)await page.evaluate(k=>document.querySelector('#stablePanel [data-pet="'+k+'"]').click(),k);
@@ -332,7 +332,7 @@ const HOME={x:-100,z:400,h:Math.PI};   // an open meadow, riding south: seven cl
   stage('places');
   const all={};
   for(const k of ['dog','chick','owl'].filter(k=>!ONLY||ONLY.includes(k))){
-   all[k]=await page.evaluate(([k,FT,H])=>{const Q=window.__QP,G=Q.G,p=Q.p,out=[];G.hidePanels();if(G.pets.active()!==k)G.pets.setActive(k);Q.reset(H.x,H.z,H.h);Q.run([],2000,2000,'pre',true);
+   all[k]=await page.evaluate(([k,FT,H])=>{const Q=window.__QP,G=Q.G,p=Q.p,out=[];G.hidePanels();for(const o of G.pets.out())if(o!==k)G.pets.setActive(o);if(G.pets.active()!==k)G.pets.setActive(k);Q.reset(H.x,H.z,H.h);Q.run([],2000,2000,'pre',true);
     for(const f of FT){const btn=document.querySelector('#ftBar [data-ft="'+f.i+'"]');if(btn&&btn.onclick)btn.onclick();else p.pos.set(f.x,0,f.z);
      const a=Q.run([],4000,500,'ft '+f.name);const c=G.pets.comp(),L=a[a.length-1];out.push({name:f.name,looks:a.map(o=>o.seen?1:0).join(''),ok:a.slice(-3).filter(o=>o.seen&&o.dist<=4.5).length>=2,dist:L.dist,visFrac:L.visFrac,inView:L.inView,at:[L.lx,L.lz],idle:c.st&&c.st.idle?c.st.idle.name:null,footY:L.footY,rider:[+p.pos.x.toFixed(1),+p.pos.z.toFixed(1)]});}
     return out;},[k,FT,HOME]);
@@ -340,7 +340,7 @@ const HOME={x:-100,z:400,h:Math.PI};   // an open meadow, riding south: seven cl
   }
   const fk=Object.keys(all);
   if(fk.length)check('every fast-travel point ('+FT.length+'), for the dog, the chick and the owl: the pet is back and seen on two of the last three looks',fk.every(k=>all[k].length===FT.length&&all[k].every(o=>o.ok)),Object.fromEntries(fk.map(k=>[k,all[k].filter(o=>!o.ok)])));
-  const pl=await page.evaluate(([H])=>{const Q=window.__QP,G=Q.G,p=Q.p,out={};G.hidePanels();if(G.pets.active()!=='dog')G.pets.setActive('dog');
+  const pl=await page.evaluate(([H])=>{const Q=window.__QP,G=Q.G,p=Q.p,out={};G.hidePanels();for(const o of G.pets.out())if(o!=='dog')G.pets.setActive(o);if(G.pets.active()!=='dog')G.pets.setActive('dog');
    /* Willowmere: stood on the boardwalk, the pet is on the planks beside the rider, not in the water under them */
    const W=Q.G.tables.FT.find(f=>/Willowmere/.test(f[0]));Q.reset(W[1],W[2],0);
    const w=Q.run([],4000,500,'willowmere');const c=G.pets.comp(),dk=G.petModels.deckAt(c.pos.x,c.pos.z),gy=G.world.groundH(c.pos.x,c.pos.z);
@@ -376,7 +376,7 @@ const HOME={x:-100,z:400,h:Math.PI};   // an open meadow, riding south: seven cl
   const pr={};
   for(const [b,k] of [['lumen','glimmerfox'],['frost','snowhare'],['pegasus','owl']]){
    if(ONLY&&!ONLY.includes(k))continue;
-   pr[k]=await page.evaluate(([b,k,H])=>{const Q=window.__QP,G=Q.G;G.hidePanels();Q.ride(b);Q.reset(H.x,H.z,H.h);if(G.pets.active()!==k)G.pets.setActive(k);Q.run([],4000,1000,'pair stand',true);
+   pr[k]=await page.evaluate(([b,k,H])=>{const Q=window.__QP,G=Q.G;G.hidePanels();Q.ride(b);Q.reset(H.x,H.z,H.h);for(const o of G.pets.out())if(o!==k)G.pets.setActive(o);if(G.pets.active()!==k)G.pets.setActive(k);Q.run([],4000,1000,'pair stand',true);
     const GAL=['KeyW','ShiftLeft'];Q.run(GAL,2000,500,'pair gal',true);const t=[...Q.run([...GAL,'KeyA'],4000,250,'pair A',true),...Q.run([...GAL,'KeyD'],4000,250,'pair D',true)];
     const inTurn=t.filter((o,i)=>i%16>=4);const out={breed:G.horse.ridden().breed,combo:+(inTurn.reduce((a,o)=>a+o.combo,0)/inTurn.length).toFixed(2),min:Math.min(...inTurn.map(o=>o.combo))};Q.ride(Q.homeBreed);return out;},[b,k,HOME]);
   }
@@ -453,14 +453,14 @@ const HOME={x:-100,z:400,h:Math.PI};   // an open meadow, riding south: seven cl
   const mob={};
   for(const k of ['dog','chick','owl','goat'].filter(k=>!ONLY||ONLY.includes(k))){
    mob[k]=await mp.evaluate(([k,H])=>{const Q=window.__QP,G=Q.G;G.save.sync(s=>{s.petList=G.pets.PETS3.map(p=>p.key);s.companion=null;});G.hidePanels();Q.reset(H.x,H.z,H.h);
-    if(G.pets.active()!==k)G.pets.setActive(k);
+    for(const o of G.pets.out())if(o!==k)G.pets.setActive(o);if(G.pets.active()!==k)G.pets.setActive(k);
     const st=Q.run([],4000,500,'stand');const gal=Q.run(['KeyW','ShiftLeft'],5000,500,'gallop');const st2=Q.run([],3000,500,'stop');
     return {stand:{seen:st.slice(-3).filter(o=>o.seen).length>=2,looks:st.slice(-3).map(o=>o.seen?1:0).join(''),dist:st[st.length-1].dist},gallopSeen:Q.frac(gal.slice(4)),stop:{seen:st2.slice(-3).filter(o=>o.seen).length>=2,looks:st2.slice(-3).map(o=>o.seen?1:0).join(''),dist:st2[st2.length-1].dist}};},[k,HOME]);
   }
   /* a cancelled course: seen, and not under the buttons and the prompt */
   const cc={};
   for(const k of ['dog','chick','owl','goat'].filter(k=>!ONLY||ONLY.includes(k))){
-   cc[k]=await mp.evaluate(([k,H,ev])=>{const Q=window.__QP,G=Q.G;G.hidePanels();Q.reset(H.x,H.z,H.h);if(G.pets.active()!==k)G.pets.setActive(k);Q.run([],1500,1500,'settle',true);
+   cc[k]=await mp.evaluate(([k,H,ev])=>{const Q=window.__QP,G=Q.G;G.hidePanels();Q.reset(H.x,H.z,H.h);for(const o of G.pets.out())if(o!==k)G.pets.setActive(o);if(G.pets.active()!==k)G.pets.setActive(k);Q.run([],1500,1500,'settle',true);
     const E=G.tables.EVENTS3.find(x=>x.id===ev);try{G.course.startCourse(E,1);}catch(e){}Q.run([],3000,1000,'count',true);try{G.course.cancelCourse();}catch(e){}
     const a=Q.run([],5000,500,'cancelled');const last=a.slice(-3);return {looks:last.map(o=>o.seen?1:0).join(''),ui:last.map(o=>o.ui),ok:last.filter(o=>o.seen&&o.ui<=0.34).length>=2,dist:a[a.length-1].dist};},[k,HOME,ev]);
   }

@@ -168,7 +168,7 @@ const HOME={x:-100,z:400,h:Math.PI};
  await page.evaluate(()=>{const Q=window.__BIRD;Q.G.hidePanels&&Q.G.hidePanels();if(!Q.G.horse.ridden().wings)Q.ride('pegasus');});
  await page.waitForFunction(()=>{try{const s=JSON.parse(render_game_to_text());return s.graphics&&s.graphics.horseReady&&!s.graphics.horseLoading;}catch(e){return false;}},null,{timeout:120000,polling:250});
  await page.evaluate(([H,KEY])=>{const Q=window.__BIRD,G=Q.G;if(Q.p.flying){const fb=document.getElementById('flyBtn');if(fb)fb.click();for(let i=0;i<300&&Q.p.flying;i++)Q.step(50);}
-  G.save.sync(s=>{s.petList=Array.from(new Set([...(s.petList||[]),KEY]));});Q.reset(H.x,H.z,H.h);if(G.pets.active()!==KEY)G.pets.setActive(KEY);else G.pets.rebuild();Q.key('KeyW',true);window.advanceTime(600);Q.key('KeyW',false);},[HOME,KEY]);
+  G.save.sync(s=>{s.petList=Array.from(new Set([...(s.petList||[]),KEY]));});Q.reset(H.x,H.z,H.h);for(const o of G.pets.out())if(o!==KEY)G.pets.setActive(o);if(G.pets.active()!==KEY)G.pets.setActive(KEY);else G.pets.rebuild();Q.key('KeyW',true);window.advanceTime(600);Q.key('KeyW',false);},[HOME,KEY]);
  const s0=await settle();
  check(KEY+' in game: the real bird loads and replaces the drawn one',s0.real==='ready'&&!s0.drawn,s0);
  const ground=w=>(w.idle||0)+(w.walk||0)+(w.run||0),lifted=w=>(w.takeoff||0)+(w.fly||0)+(w.glide||0);

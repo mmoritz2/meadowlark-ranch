@@ -143,7 +143,7 @@ const errors=[];
   const info=()=>{const c=G.pets.comp(),r=G.petModels.real(c);return {key:c.key,real:r.state,clip:r.clip,err:r.err,drawn:c.parts.bodyPivot.visible,spd:+(c.st.spd||0).toFixed(2),restOnly:r.info&&r.info.restOnly,hop:c.st.hopAir};};
   window.__AR={G,p,key,reset,info};});
  for(const k of PETS){
-  await page.evaluate(k=>{const A=window.__AR,G=A.G;G.hidePanels&&G.hidePanels();G.save.sync(s=>{s.petList=Array.from(new Set([...(s.petList||[]),k]));});A.reset(-100,400,Math.PI);if(G.pets.active()!==k)G.pets.setActive(k);else G.pets.rebuild();A.key('KeyW',true);window.advanceTime(600);A.key('KeyW',false);},k);
+  await page.evaluate(k=>{const A=window.__AR,G=A.G;G.hidePanels&&G.hidePanels();G.save.sync(s=>{s.petList=Array.from(new Set([...(s.petList||[]),k]));});A.reset(-100,400,Math.PI);for(const o of G.pets.out())if(o!==k)G.pets.setActive(o);if(G.pets.active()!==k)G.pets.setActive(k);else G.pets.rebuild();A.key('KeyW',true);window.advanceTime(600);A.key('KeyW',false);},k);
   let st=null;for(let i=0;i<80;i++){st=await page.evaluate(()=>{window.advanceTime(100);return window.__AR.info();});if(st.real==='ready'||st.real==='failed'||st.real==='none')break;await page.waitForTimeout(250);}
   check(k+' in game: the real body loads and replaces the drawn pet',st.real==='ready'&&!st.drawn&&!st.restOnly,st);
   if(st.real!=='ready')continue;

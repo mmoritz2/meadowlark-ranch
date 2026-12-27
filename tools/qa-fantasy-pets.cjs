@@ -131,7 +131,7 @@ const shots=[];
  const per={};
  for(const k of ONLY){
   stage('follow '+k);
-  await page.evaluate(([k,H])=>{const Q=window.__QF,G=Q.G;G.hidePanels();window.__qcam=null;if(G.horse.ridden().breed!==Q.home)Q.ride(Q.home);Q.reset(H.x,H.z,H.h);G.pets.setActive(k);Q.run([],600,300,'settle');},[k,HOME]);
+  await page.evaluate(([k,H])=>{const Q=window.__QF,G=Q.G;G.hidePanels();window.__qcam=null;if(G.horse.ridden().breed!==Q.home)Q.ride(Q.home);Q.reset(H.x,H.z,H.h);for(const o of G.pets.out())if(o!==k)G.pets.setActive(o);if(G.pets.active()!==k)G.pets.setActive(k);Q.run([],600,300,'settle');},[k,HOME]);
   const rs=await waitReal(page,k);
   const r=await page.evaluate(([k,H])=>{const Q=window.__QF,G=Q.G;Q.reset(H.x,H.z,H.h);const stand=Q.run([],5000,500,'stand');return {active:G.pets.active(),stand};},[k,HOME]);r.realState=rs;
   const st=r.stand,last=st[st.length-1];
@@ -177,7 +177,7 @@ const shots=[];
  /* ---- 3. flight on a pegasus ---- */
  for(const k of FLY.filter(k=>ONLY.includes(k))){
   stage('flight '+k);
-  await page.evaluate(([k,H])=>{const Q=window.__QF,G=Q.G;G.hidePanels();window.__qcam=null;if(!G.horse.ridden().wings)Q.ride('pegasus');Q.reset(H.x,H.z,H.h);if(G.pets.active()!==k)G.pets.setActive(k);Q.run([],600,300,'settle');},[k,HOME]);
+  await page.evaluate(([k,H])=>{const Q=window.__QF,G=Q.G;G.hidePanels();window.__qcam=null;if(!G.horse.ridden().wings)Q.ride('pegasus');Q.reset(H.x,H.z,H.h);for(const o of G.pets.out())if(o!==k)G.pets.setActive(o);if(G.pets.active()!==k)G.pets.setActive(k);Q.run([],600,300,'settle');},[k,HOME]);
   await waitReal(page,k);
   const F=await page.evaluate(([k,H])=>{const Q=window.__QF,G=Q.G,p=Q.p;Q.reset(H.x,H.z,H.h);Q.run([],3000,1000,'stand');
    const S=[];const fs=(keys,ms,tag)=>{const r=Q.run(keys,ms,250,tag);for(const o of r){o.flying=!!p.flying;o.py=+(p.y||0).toFixed(2);S.push(o);}};

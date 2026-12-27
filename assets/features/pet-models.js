@@ -765,7 +765,7 @@ export function install(G){
     a building is never chosen. The best spot wins and the pet moves smoothly to it. */
  const SLOTS={wide:[[1.5,0.5],[2.2,-0.4],[1.1,2.0],[1.9,1.3]],narrow:[[0.95,1.75],[0.85,2.35],[1.3,0.9],[1.0,-0.95]],foot:[[0.95,0.45],[0.75,1.3],[1.35,-0.1]],
   near:[[0.8,2.6],[0.8,3.4],[1.6,2.4]],close:[[0.6,3.0],[0.6,3.8],[0.05,3.4]],deck:[[0.55,2.5],[0.5,3.3]],wingNarrow:[[1.3,3.1],[1.5,2.4],[0.9,3.5]],
-  more:[[2.5,1.0],[1.7,2.7],[2.9,-0.3],[1.25,-1.95],[2.2,-1.5]],moreFoot:[[1.7,0.9],[1.5,-0.9],[0.8,-1.4],[1.9,0.1]]};   /* the second and the third have further places to choose from */ //   // on a phone beside a pegasus: ahead, where the lens sees over its folded wings
+  more:[[2.5,1.0],[1.7,2.7],[2.9,-0.3],[1.25,-1.95],[2.2,-1.5]],moreFoot:[[1.7,0.9],[1.5,-0.9],[0.8,-1.4],[1.9,0.1]],deckMore:[[0.35,-2.3],[0.5,4.1],[0.3,-3.2]]};   /* the second and the third have further places to choose from */ //   // on a phone beside a pegasus: ahead, where the lens sees over its folded wings
  const _v=new THREE.Vector3(), _c=new THREE.Vector3();
  const HUD_IDS=['stickZone','seJump','seEmote','seMount','seWhistle','jumpBtn','galBtn','flyBtn','ctx','questTrack','sjyTrack'];
  let hudRects=[],hudT=-1,hudSig='';
@@ -922,6 +922,7 @@ export function install(G){
    if(camNear&&!camClose)SLOTS.near.forEach((sl,i)=>add(s*sl[0],sl[1]+fwd,o+20+i,s,0.05));
    if(narrow&&R.wingX&&riding)SLOTS.wingNarrow.forEach((sl,i)=>add(s*sl[0],sl[1],o+30+i,s,0));
    if(st.order)(R.onFoot?SLOTS.moreFoot:SLOTS.more).forEach((sl,i)=>add(s*(sl[0]+grow+(riding?R.wingX*0.5:0)),sl[1]+(sl[1]>0?fwd:0),o+60+i,s,camClose?0.5:0));
+   if(onDeck&&st.order)SLOTS.deckMore.forEach((sl,i)=>add(s*sl[0],sl[1],o+70+i,s,0));   // behind, in single file
    if(onDeck)SLOTS.deck.forEach((sl,i)=>add(s*sl[0],sl[1]+fwd,o+50+i,s,0));}   // on the boardwalk: the planks ahead, rather than the water beside it
   const slow=R.spd<5,fol=slow?folGather(R.x,R.z,7):null;horseBoxes(R);
   /* crossing to the other side of the horse costs something (it is out of the picture for a moment on the
@@ -939,7 +940,7 @@ export function install(G){
      ho=hiddenAt(R,x,z,y,S,fol,true);
      const cur=st.slotI===c[2],pass=cur?(inF>0.9&&hu<0.08&&ho<0.35):(inF>0.97&&hu<0.03&&ho<0.2);   // the spot it is already in keeps it a little longer
      const bad=st.bad&&st.bad[c[2]]>t,wa=y>gH(x,z)+0.05?null:waterAt(x,z),deep=wa&&wa.depth>(S.wade||0.3)?(S.swim?0.3:0.8):0;   // a swimming pet shows only its head
-     sc=inF*2-hu*1.6-ho*1.6-(c[2]%10)*0.25-(c[3]!==home?(st.order===1?1.5:0.6):0)-(pSide&&Math.sign(c[0])!==pSide&&!(st.order===1&&c[3]===home)&&!(!TUNE.noInside&&st.turnT>=0.5&&c[3]===st.side)?crossCost:0)+(pass?1:0)+(cur?0.15:0)-c[4]-(bad?2.5:0)-deep-crowded(st,S,c[0],c[1]);}}
+     sc=inF*2-hu*1.6-ho*1.6-(c[2]%10)*0.25-(c[3]!==home?(st.order===1?1.5:0.6):0)-(pSide&&Math.sign(c[0])!==pSide&&!(st.order===1&&c[3]===home)&&!(!TUNE.noInside&&st.turnT>=0.5&&c[3]===st.side)?crossCost:0)+(pass?1:0)+(cur?0.15:0)-c[4]-(bad?2.5:0)-deep-(st.order&&onDeck&&wa&&wa.depth>0.05?1.4:0)-crowded(st,S,c[0],c[1]);}}
    if(dbg)st.cands.push([c[2],+sc.toFixed(2),+ho.toFixed(2)]);
    if(sc>bestS){bestS=sc;best=c;bestH=ho;}}
   if(best){if(!st.slot)st.slot=[0,0];st.slot[0]=best[0];st.slot[1]=best[1];st.slotI=best[2];st.slotHid=bestH;}

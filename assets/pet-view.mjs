@@ -37,13 +37,13 @@ export function createPetView({G,THREE,panel,petOf}){
   const pet=petOf(),spec=pet?.parts?.spec,d0=pet?.parts?.real?.inst?.dims,h=d0?.h||(spec?.h||.4)*(spec?.grow||1),len=Math.max(h*.8,d0?.len||(spec?.len||.5)),dt=c.dt||.016,near=pet&&Math.hypot(pet.pos.x-q.x,pet.pos.z-q.z)<1.3;
   // what must fit: the pet with room to jump and stretch; and the ball, and the pet on its way, while they are out there
   const px=near?pet.pos.x:q.x,pz=near?pet.pos.z:q.z,ground=G.world.groundH(px,pz);goal.set(px,ground+h*.56,pz);let w=Math.max(len*1.25,h*1.25),hh=h*1.75;
-  if(S.ball&&pet){const g2=G.world.groundH(pet.pos.x,pet.pos.z),k=.72;goal.set(q.x+(pet.pos.x-q.x)*k,ground+(g2-ground)*k+h*.6,q.z+(pet.pos.z-q.z)*k);w=Math.max(w*1.7,1.7);hh=Math.max(hh*1.5,1.2);}
+  if(S.ball&&pet){const g2=G.world.groundH(pet.pos.x,pet.pos.z),k=.94;goal.set(q.x+(pet.pos.x-q.x)*k,ground+(g2-ground)*k+h*.6,q.z+(pet.pos.z-q.z)*k);w=Math.max(w*1.9,2);hh=Math.max(hh*1.5,1.2);}
   /* up behind the saddle: from his flank, with the horse's back and the rider in the picture */
   const up=pet?.st?.perch,H=G.horse.player.heading+2.05;let qx=q.ox,qz=q.oz;if(up){const g=pet.parts.group.position;goal.set(g.x,g.y+h*.35,g.z);w=1.7;hh=1.5;qx=Math.sin(H);qz=Math.cos(H);}
   const vf=32*TURN,tv=Math.tan(vf/2),th=tv*(cam.aspect||1.5),fw=Math.max(.2,gap.r-gap.l),fh=Math.max(.2,gap.b-gap.t),d=Math.max(1.15,w/(2*.84*fw*th)+len*.4,hh/(2*.84*fh*tv)+len*.4);
-  if(S.snap)look.copy(goal);else look.lerp(goal,1-Math.exp(-(S.ball?2.6:4)*dt));
+  if(S.snap)look.copy(goal);else look.lerp(goal,1-Math.exp(-(S.ball?Math.min(7.5,S.chase=(S.chase||2)+dt*9):(S.chase=2,4))*dt));
   const a=S.turn+.16,cs=Math.cos(a),sn=Math.sin(a),ox=qx*cs+qz*sn,oz=qz*cs-qx*sn;at.set(look.x+ox*d,look.y+d*.17,look.z+oz*d);at.y=Math.max(at.y,G.world.groundH(at.x,at.z)+.16);
-  if(S.snap){eye.copy(at);S.snap=false;}else eye.lerp(at,1-Math.exp(-(S.ball?2.4:4)*dt));
+  if(S.snap){eye.copy(at);S.snap=false;}else eye.lerp(at,1-Math.exp(-(S.ball?S.chase:4)*dt));
   cam.position.copy(eye);cam.lookAt(look);cam.rotateY(Math.atan(((gap.l+gap.r)/2-.5)*2*th));cam.rotateX(Math.atan(((gap.t+gap.b)/2-.5)*2*tv));
   if(Math.abs(cam.fov-32)>.05){cam.fov=32;cam.updateProjectionMatrix();}return true;});
  let from=null;

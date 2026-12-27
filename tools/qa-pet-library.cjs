@@ -68,7 +68,7 @@ const HOME={x:-100,z:400,h:Math.PI};
  });
  /* wait (in game time and real time) until the pet's real body is settled */
  const settle=async(ms=8000)=>{let s=null;for(let i=0;i<ms/100;i++){s=await page.evaluate(()=>{window.advanceTime(100);return window.__PL.real();});if(s.state==='ready'||s.state==='failed'||s.state==='none')break;await page.waitForTimeout(40);}return s;};
- const activate=async k=>{await page.evaluate(([k,H])=>{const Q=window.__PL,G=Q.G;G.hidePanels();G.save.sync(s=>{s.petList=Array.from(new Set([...(s.petList||[]),k]));});Q.reset(H.x,H.z,H.h);if(G.pets.active()!==k)G.pets.setActive(k);else G.pets.rebuild();window.advanceTime(50);},[k,HOME]);return settle();};
+ const activate=async k=>{await page.evaluate(([k,H])=>{const Q=window.__PL,G=Q.G;G.hidePanels();G.save.sync(s=>{s.petList=Array.from(new Set([...(s.petList||[]),k]));});Q.reset(H.x,H.z,H.h);for(const o of G.pets.out())if(o!==k)G.pets.setActive(o);if(G.pets.active()!==k)G.pets.setActive(k);else G.pets.rebuild();window.advanceTime(50);},[k,HOME]);return settle();};
 
  /* ---- 1. make() stays drawn and synchronous -------------------------------------------------------- */
  /* the wild animals and the goats load their own bodies while the game starts: only what make() asks for counts here */

@@ -88,6 +88,7 @@ export function install(G){
 
  /* ---- the screen ----------------------------------------------------------------------------- */
  const CSS=`
+#petPanel.se-fr .mk-panel-head{display:none!important}
 #petPanel .ptRow{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 8px;scrollbar-width:none}#petPanel .ptRow::-webkit-scrollbar{display:none}
 #petPanel .ptRow button{flex:0 0 60px!important;width:60px;height:60px;min-height:60px!important;padding:5px!important;margin:0!important;border-radius:50%!important;position:relative;background:#fffdf7!important;border:0!important;box-shadow:0 1px 4px rgba(60,40,15,.25)!important}
 #petPanel .ptRow button.on{box-shadow:0 0 0 3px #5e9c3f,0 2px 6px rgba(60,40,15,.25)!important}#petPanel .ptRow svg{width:100%;height:100%;display:block}
@@ -102,7 +103,7 @@ export function install(G){
 #petPanel .ptGrid img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;background:#b9d3a2}#petPanel .ptGrid b{font-size:12.5px;line-height:1.2;padding:6px 8px 8px;color:#432e1e}
 #petPanel .ptGrid .lock img{filter:grayscale(.85) brightness(1.06) contrast(.72);opacity:.6}#petPanel .ptGrid .lock b{color:#8c7a63}#petPanel .ptGrid em{position:absolute;left:6px;top:6px;font:800 11px/1 "Nun",Nunito,system-ui,sans-serif;background:#432e1ed9;color:#fff;border-radius:8px;padding:4px 7px}
 @media(max-height:440px){#petPanel .ptRow button{flex-basis:46px!important;width:46px;height:46px;min-height:46px!important}#petPanel .ptHead{margin:0 0 4px}#petPanel .ptHead b{font-size:21px}#petPanel .ptSay{margin:5px 0 7px}#petPanel .ptDo{margin-bottom:9px}}
-body.pet-view #toasts{left:16px!important;right:auto!important;transform:none!important;align-items:flex-start!important;max-width:44vw}@media(max-width:760px) and (min-height:441px){body.pet-view #toasts{top:calc(var(--sef-top,56px) + 10px)!important;bottom:auto!important;max-width:86vw}}
+html body.pet-view.pet-view.pet-view #toasts{left:16px!important;right:auto!important;transform:none!important;align-items:flex-start!important;max-width:44vw!important}@media(max-width:760px) and (min-height:441px){html body.pet-view.pet-view.pet-view #toasts{top:calc(var(--sef-top,56px) + 10px)!important;bottom:auto!important;max-width:86vw}}
 #petPanel .ptGrid button.on{box-shadow:0 0 0 3px #5e9c3f,0 2px 6px rgba(60,40,15,.25)!important}`;
  const face=k=>{try{const v=String(G.petArt?.svg(k,50)||'');if(/^\s*<svg[\s>]/i.test(v))return v;}catch{}return '';};
  function render(){view.prepare();if(!document.getElementById('petTricksCss')){const st=document.createElement('style');st.id='petTricksCss';st.textContent=CSS;document.head.appendChild(st);}
