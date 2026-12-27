@@ -305,6 +305,7 @@ body.se-hud .toast{font-size:12px!important;line-height:1.45!important;padding:1
 body.se-hud .toast .mk-toast-ico{width:22px;height:22px;font-size:13px}
 body.se-hud .toast.se-passive-notice{display:none!important}
 body.se-hud:is(.freecam,.summoning,.posing) #stickZone{display:none!important}
+body.sitting :is(#rushQuick,#seGoal,#questTrack){visibility:hidden!important;pointer-events:none!important}
 body.se-course :is(#seNavPlate,#seQuickToggle,#seQuickPanel,#seGoal){display:none!important}
 @media(max-width:760px){
  body.se-hud #wallet{flex-direction:column!important;align-items:flex-end!important;gap:6px!important}
@@ -313,6 +314,7 @@ body.se-course :is(#seNavPlate,#seQuickToggle,#seQuickPanel,#seGoal){display:non
 }
 @media(max-height:500px) and (min-width:600px){
  body.se-hud:not(.se-course) #toasts{top:auto!important;bottom:calc(80px + env(safe-area-inset-bottom))!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(340px,40vw)!important}
+ body.se-hud.ctx-on:not(.se-course) #toasts{bottom:calc(130px + env(safe-area-inset-bottom))!important}
 }
 body.se-hud:is(.se-screen-open,.se-market-open,.se-ov-open) #toasts{top:auto!important;bottom:calc(16px + env(safe-area-inset-bottom))!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(360px,calc(100vw - 32px))!important;max-width:none}
 `;

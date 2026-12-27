@@ -1,6 +1,6 @@
 /* Washing a horse in the wash bay: he is led in, she takes the hose, then the sponge, then the hose again, and he
    shakes himself. E goes on to the next step, and it goes on by itself too; a step away ends it at any time. */
-const SIDE=1.24,NEAR=.70,HX=-.20,BACK=-.42;                                     // where she stands with the hose and with the sponge, his middle (all in the bay's own x), and how far behind his middle she is
+const SIDE=1.24,NEAR=.70,HX=-.20,BACK=-.42,WINGED={side:1.34,near:.86,back:.46,mid:.52,sweep:.30};                                     // where she stands with the hose and with the sponge, his middle (all in the bay's own x), and how far behind his middle she is
 export const STEPS=[{id:'water',s:5.2},{id:'soap',s:6.4},{id:'rinse',s:5.6},{id:'shake',s:1.9}];
 /** The way into the bay from where he is; he goes in at the end he is nearer to. bay {x,z,ry}, who {x,z} */
 export function wayIn(bay,who){
@@ -78,9 +78,9 @@ export function createWash(G,{water}){
   const bay={x:o.g.position.x,y:o.g.position.y,z:o.g.position.z,ry:o.g.rotation.y};
   if(Math.hypot(e.x-bay.x,e.z-bay.z)>30){G.toast('🐴 '+name()+' is too far away. Whistle, or bring '+name()+' here first.');return false;}
   build();last=null;const in_=wayIn(bay,e),lift=bay.y+.063-W.groundH(bay.x,bay.z);
-  S={o,bay,dir:in_.dir,e,h,step:-1,t:0,there:false,here:false,w:water.of(h.id),rub:0,hit:new T.Vector3(),floorA:0};S.w.hold=true;
+  S={o,bay,dir:in_.dir,e,h,step:-1,t:0,there:false,here:false,w:water.of(h.id),rub:0,hit:new T.Vector3(),floorA:0};S.w.hold=true;S.wings=!!(h.wings||h.dragon);S.back=S.wings?WINGED.back:BACK;S.side=S.wings?WINGED.side:SIDE;S.big=h.dragon?1.22:h.wings?1.08:1;   // folded wings lie along his flank: there she stands at his shoulder, in front of them
   F.standUp(true);
-  const at=in_.at(SIDE,in_.dir*BACK),me=p.pos,c=Math.cos(bay.ry),s=Math.sin(bay.ry),lx=(me.x-bay.x)*c-(me.z-bay.z)*s,lz=(me.x-bay.x)*s+(me.z-bay.z)*c,way=[];
+  const at=in_.at(S.side,in_.dir*S.back),me=p.pos,c=Math.cos(bay.ry),s=Math.sin(bay.ry),lx=(me.x-bay.x)*c-(me.z-bay.z)*s,lz=(me.x-bay.x)*s+(me.z-bay.z)*c,way=[];
   if(lx<.4)way.push(in_.at(Math.max(1.9,lx),lz<0?Math.min(lz,-1.9):Math.max(lz,1.9)),in_.at(1.9,lz<0?-1.6:1.6));       // not through the wall, and not through him
   const spot={stand:true,x:at.x,z:at.z,h:bay.ry-Math.PI/2,floor:bay.y+.06,seat:.45,way,arm};S.spot=spot;
   if(!F.sit(spot)){S=null;return false;}
@@ -92,7 +92,7 @@ export function createWash(G,{water}){
  function arm(){return S&&S.step>=0&&S.step<3?{dir:aim,both:S.step!==1}:null;}
  function next(){if(!S||S.step<0||S.t<1.4)return false;return go(S.step+1);}
  function go(i){
-  S.step=i;S.t=0;if(i<STEPS.length)undress();const near=STEPS[i]?.id==='soap';F.slide?.(local(S.bay,near?NEAR:SIDE,0,S.dir*(near?BACK+.22:BACK),new T.Vector3()));
+  S.step=i;S.t=0;if(i<STEPS.length)undress();const near=STEPS[i]?.id==='soap';F.slide?.(local(S.bay,near?S.wings?WINGED.near:NEAR:S.side,0,S.dir*(near&&!S.wings?BACK+.22:S.back),new T.Vector3()));
   if(STEPS[i]?.id==='shake'){rush(false);try{F.playHorseAction('toss');}catch(e){}S.w.clean=true;S.w.foam=0;}
   if(i>=STEPS.length)return stop(true);
   return true;
@@ -113,7 +113,7 @@ export function createWash(G,{water}){
   const id=S.step>=0?STEPS[S.step].id:'lead',wetting=id==='water'||id==='rinse';
   // where the water or the sponge is just now: over his neck, his back, his side and his legs
   const sweep=Math.sin(S.t*1.25-1.2),yy=id==='soap'?1.22+.24*Math.sin(S.t*5.2):1.17+.25*Math.sin(S.t*2.6),side=dir,ch=Math.cos(e.heading),sh=Math.sin(e.heading),lift=bay.y-W.groundH(e.x,e.z);
-  const hz=id==='soap'?.12+.42*Math.sin(S.t*.9)+.10*Math.cos(S.t*5.2):.10+.62*sweep,hx=side*.30;S.hit.set(e.x+hx*ch+hz*sh,W.groundH(e.x,e.z)+lift+yy,e.z-hx*sh+hz*ch);
+  const hz=S.wings?WINGED.mid+WINGED.sweep*(id==='soap'?Math.sin(S.t*.9):sweep)+(id==='soap'?.08*Math.cos(S.t*5.2):0):id==='soap'?.12+.42*Math.sin(S.t*.9)+.10*Math.cos(S.t*5.2):.10+.62*sweep,hx=side*.30;S.hit.set(e.x+hx*ch+hz*sh,W.groundH(e.x,e.z)+lift+yy,e.z-hx*sh+hz*ch);
   const M=F.rider;if(M?.boneAt){M.boneAt('upperarm_r',v);dirV.copy(S.hit).sub(v);aim.lerp(dirV.normalize(),Math.min(1,dt*9));M.boneAt('hand_r',hand);}
   const out=v.set(side*ch,0,-side*sh);                                 // away from him, to her
   P.nozzle.visible=id!=='soap'&&id!=='shake';P.sponge.visible=id==='soap';P.hose.visible=id!=='shake';
@@ -139,8 +139,8 @@ export function createWash(G,{water}){
  const eye=new T.Vector3(),to=new T.Vector3();
  function camera(c){
   view+=((S&&!document.body.classList.contains('fpv')?1:0)-view)*(1-Math.exp(-2.4*Math.min(c.dt||.016,.1)));if(view<.004||!S&&!last)return false;
-  const s=S||last.s,O=W.camOrbit,yaw=(O?O.yaw:0),r=3.9*(O?clamp(O.dist/6.2,.65,1.5):1),a=(s.dir>0?.40:Math.PI-.40)+yaw,up=1.02+r*Math.sin(clamp(O?O.pitch-.10:.17,.03,.9));
-  local(s.bay,.16+Math.sin(a)*r,up,Math.cos(a)*r,eye);local(s.bay,.16,.98,s.dir*.22,to);try{W.followCamera.resolve(to,eye,eye);}catch(e){}
+  const s=S||last.s,O=W.camOrbit,yaw=(O?O.yaw:0),r=3.9*s.big*(O?clamp(O.dist/6.2,.65,1.12):1),round=s.wings?.02:.40,a=(s.dir>0?round:Math.PI-round)+yaw,up=1.02+r*Math.sin(clamp(O?O.pitch-.10:.17,.03,.9));
+  local(s.bay,.16+Math.sin(a)*r,up,Math.cos(a)*r,eye);local(s.bay,.16,.98*s.big+(s.h.dragon?.12:0),s.dir*.22,to);try{W.followCamera.resolve(to,eye,eye);}catch(e){}
   const cam=G.camera,k=ez(clamp(view,0,1));if(props){const h=G.renderer?.getDrawingBufferSize?.(q2);if(h)props.drops.material.uniforms.tall.value.copy(h);}
   q.copy(cam.position);const look=cam.getWorldDirection(new T.Vector3()).multiplyScalar(to.distanceTo(q)).add(q);cam.position.lerp(eye,k);look.lerp(to,k);cam.lookAt(look);return true;
  }

@@ -14652,7 +14652,7 @@ function tickWorld(stepSeconds){
  for(const q of npcList){const nd=Math.hypot(player.pos.x-q.g.position.x,player.pos.z-q.g.position.z);if(nd<ndb){ndb=nd;nearNPC=q;}}
  tickThings(dt); tickTrail(dt); tickParty(dt); tickRunaways(dt,t);
  const rl=runawayLabel(),postAction=G.clubPostRelay?.context()||G.cottonwoodPost?.context();
- $('ctx').style.display=(postAction?.inReach||nearNPC||nearThing||rl)?'block':'none';
+ const offer=!!(postAction?.inReach||nearNPC||(nearThing?thingLabel(nearThing):rl));$('ctx').style.display=offer?'block':'none';document.body.classList.toggle('ctx-on',offer);
  if(postAction?.inReach)say($('ctx'),noKey(postAction.label+' (E)'));else if(nearNPC)say($('ctx'),noKey('💬 Talk to '+nearNPC.def.name+' (E)')); else if(nearThing)say($('ctx'),noKey(thingLabel(nearThing))); else if(rl)say($('ctx'),noKey(rl));
  const giver=m?(NPC_DEFS.find(x=>x.id===(m.npc||'wren'))||NPC_DEFS[0]):null;
  say($('questTrack'),G.run('questPill',m)||(m?
