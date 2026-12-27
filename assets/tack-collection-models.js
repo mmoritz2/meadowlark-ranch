@@ -109,7 +109,7 @@ export function* pieceAlone({THREE,rig,mount,slot='saddle',piece,tack={},without
 // the material lives (some 25 MB in Safari's engine), whoever has put them away long since.
 function underMane(own,before,key){
  own.onBeforeCompile=function(shader,renderer){before?.call(this,shader,renderer);shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
- {vec4 trUnder=projectionMatrix*vec4(mvPosition.xyz*(1.0+.09*smoothstep(.40,.45,uv.y)/max(length(mvPosition.xyz),.2)),1.0);gl_Position.z=trUnder.z/trUnder.w*gl_Position.w;}`);};
+ {vec4 trUnder=projectionMatrix*vec4(mvPosition.xyz*(1.0+.007*smoothstep(.40,.45,uv.y)/max(length(mvPosition.xyz),.2)),1.0);gl_Position.z=trUnder.z/trUnder.w*gl_Position.w;}`);};
   own.customProgramCacheKey=()=>key+'|rein-under-mane';
 }
 /* The tailor of one body: measures it and cuts pieces for it. */

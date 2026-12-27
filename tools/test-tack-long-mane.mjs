@@ -7,14 +7,14 @@ function tube(line,size,round=20){const points=[],triangles=[],curve=new THREE.C
 test('only a horse whose hair says so takes this tack',()=>{
  const g=new THREE.Group(),m=new THREE.Mesh(new THREE.BufferGeometry());g.add(m);assert.equal(longManeOf(g),null);assert.equal(longManeOf(null),null);m.geometry.userData.nativeReinOverMane=.07;assert.equal(longManeOf(g),m);
 });
-test('the resting rein is one soft loop beside the neck, never in it, and ends below the crest',()=>{
+test('the resting rein is one soft loop beside the neck, never in it, and ends under the hair or on the crest',()=>{
  const neck=tube([V(0,1.35,.45),V(0,1.75,.72),V(0,1.95,.80)],t=>.26-.10*t),radius=new THREE.Triangle();
  for(const side of [1,-1]){
   const bit=V(side*.055,1.62,1.12),r=restingReinLine({THREE,...neck,hair:neck.points.filter(p=>p.z<.70).map(p=>p.clone().multiplyScalar(1).setX(p.x*1.15)),bit,side,crestZ:.52}),path=r.path;
   assert.equal(path.length,49);assert.ok(path[0].distanceTo(bit)<1e-9);assert.ok(path.every(p=>p.x*side>-.03),'on its own side');
   const low=Math.min(...path.map(p=>p.y)),i=path.findIndex(p=>p.y===low);assert.ok(low<bit.y-.05&&i>4&&i<36,'it hangs');for(let k=1;k<path.length;k++)assert.ok(k<=i?path[k].y<=path[k-1].y+.004:path[k].y>=path[k-1].y-.004,'down once and up once '+k);
-  for(let k=1;k<path.length-1;k++){const a=path[k].clone().sub(path[k-1]).normalize(),b=path[k+1].clone().sub(path[k]).normalize();assert.ok(a.angleTo(b)<.35,'no corner '+k+' '+a.angleTo(b));}
-  let top=-9;for(const p of neck.points)if(Math.abs(p.z-.52)<.035)top=Math.max(top,p.y);assert.ok(path.at(-1).y<top-.02,'its end stays under the hair');assert.ok(r.under>.3&&r.under<=1&&r.outward.every(o=>Math.abs(o.length()-1)<1e-6));
+  for(let k=1;k<path.length-1;k++){const a=path[k].clone().sub(path[k-1]).normalize(),b=path[k+1].clone().sub(path[k]).normalize();assert.ok(a.angleTo(b)<(k>40&&r.under===1?.42:.35),'no corner '+k+' '+a.angleTo(b));}
+  let top=-9;for(const p of neck.points)if(Math.abs(p.z-.52)<.035)top=Math.max(top,p.y);if(r.under<1)assert.ok(path.at(-1).y<top-.02,'its end stays under the hair');else assert.ok(path.at(-1).y>top-.05&&Math.abs(path.at(-1).x)<.02,'with no hair over it, it goes up to the other rein');assert.ok(r.under>.3&&r.under<=1&&r.outward.every(o=>Math.abs(o.length()-1)<1e-6));
  }
 });
 test('the headstall is a tight strap round the head behind the ears',()=>{

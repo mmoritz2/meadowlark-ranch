@@ -26,6 +26,7 @@ export const AKHAL_GAITS=Object.freeze({walk:row('Akhal Walk',1.06,1.6,WALK),tro
 /** The ground under the faster strides, metres per second: for horses far away, which are moved without `pace`. */
 export const AKHAL_STEPS=Object.freeze({walk:1.62,trot:4.4,canterLeft:7.8,canterRight:7.8,gallopLeft:15,gallopRight:15});
 export const AKHAL_ACTIONS=Object.freeze({nuzzle:['Nuzzle',3.2,'Nuzzle'],toss:['Toss',2.4,'Head toss'],graze:['Graze',7.2,'Graze'],rear:['Rear',3.8,'Rear'],bow:['Bow',4.4,'Bow'],kick:['Kick',2.9,'Kick'],paw:['Paw',4.6,'Paw ground'],look:['Look',5.4,'Look around']});
+const LIPS=['DEF-lip_upperC','DEF-lip_upperL','DEF-lip_upperR'];
 const STAND=16,JUMP=1.1,EYE=.006,GRASS=.012,NOSTRILS=[['DEF-nostril_dilatorL',.013,.003,-.005],['DEF-nostril_dilatorR',-.013,.003,-.005],['DEF-nostril_liftL',.005,.008,-.004],['DEF-nostril_liftR',-.005,.008,-.004]];
 /** The strides of each gait from slow to fast, and the one on a curve. */
 const STRIDES={walk:['Walk small','Walk slow','Walk'],trot:['Trot slow','Trot middle','Trot']},ROUND={walk:'Walk round',trot:'Trot round'};
@@ -40,7 +41,7 @@ export function akhalClipNames(){return ['Akhal Stand','Akhal Jump',...Object.va
 export function createAkhalMotion({THREE,bones,root=null,random=Math.random,soles=null,lidsMore=0}){
  const n=Math.max(bones.length,87),rest=new Float32Array(n*7),Q=new Float32Array(n*4),P=new Float32Array(n*3),plain=b=>b.name.replace(/[.\s]/g,'');
  // His standing pose: what every movement starts from.
- const saved=bones.map(b=>[...b.quaternion.toArray(),...b.position.toArray()]),slot=new Int16Array(n).fill(-1),axes={},wings=[],dips=[];
+ const saved=bones.map(b=>[...b.quaternion.toArray(),...b.position.toArray()]),slot=new Int16Array(n).fill(-1),axes={},wings=[],dips=[],nods=[],lips=[];
  let awake=false,version=0,lids=[],balls=[];
  const s={walk:{go:1,x:2,step:0,left:0,right:0,back:0,round:0},trot:{x:2,round:0},canter:{x:2,round:0},gallop:{x:2,round:0},jump:.5,lead:'left',flare:0,breath:0,bend:0,wish:0,yaw:0,heading:null,blink:0,shut:0,next:1.5+2*random(),since:0,ears:[{now:0,to:0,speed:0,wait:1+3*random()},{now:0,to:0,speed:0,wait:2+3*random()}]};
  function wake(){
@@ -50,6 +51,9 @@ export function createAkhalMotion({THREE,bones,root=null,random=Math.random,sole
   const turn=b=>{const own=new THREE.Quaternion().fromArray(saved[bones.indexOf(b)]);return b.parent?.isBone?turn(b.parent).multiply(own):own;};
   for(const [k,share]of [['DEF-neck_01',.22],['DEF-neck_02',.30],['DEF-neck_03',.22],['DEF-neck_04',.12],['DEF-head',.14],['DEF-ear_01L',0],['DEF-ear_01R',0]]){const b=bones[at.get(k)];if(!b)continue;const a=new THREE.Vector3(0,1,0).applyQuaternion(turn(b).invert());axes[k]=[moves.bones.indexOf(k),a.x,a.y,a.z,share];}
   for(const k of ['DEF-neck_01','DEF-neck_02']){const b=bones[at.get(k)];if(!b)continue;const a=new THREE.Vector3(1,0,0).applyQuaternion(turn(b).invert());dips.push([moves.bones.indexOf(k),a.x,a.y,a.z]);}
+  // For a hand that touches him: neck and head down or up (x), tipped to one side (z), and the upper lip he stretches out.
+  for(const [k,share]of [['DEF-neck_01',.34],['DEF-neck_02',.28],['DEF-neck_03',.20],['DEF-neck_04',.18],['DEF-head',0]]){const b=bones[at.get(k)];if(!b)continue;const own=turn(b).invert(),j=moves.bones.indexOf(k),x=new THREE.Vector3(1,0,0).applyQuaternion(own),z=new THREE.Vector3(0,0,1).applyQuaternion(own);nods.push({share,x:[j,x.x,x.y,x.z],z:[j,z.x,z.y,z.z]});}
+  for(const k of LIPS){const b=bones[at.get(k)];if(!b)continue;const a=new THREE.Vector3(0,.35,1).normalize();if(b.parent?.isBone)a.applyQuaternion(turn(b.parent).invert());lips.push([moves.bones.indexOf(k),a.x,a.y,a.z]);}
   // Nostrils: which way the wings go, metres, when they are wide open.
   // the big eyes of a foal go a little back when the lids shut over them, or they would come through
   const eye=['DEF-eyeL','DEF-eyeR'].map(k=>at.get(k));if(lidsMore&&eye.every(k=>k>=0)){const a=new THREE.Vector3().fromArray(saved[eye[0]],4),b=new THREE.Vector3().fromArray(saved[eye[1]],4),d=b.sub(a).normalize();balls=[[eye[0],1],[eye[1],-1]].map(([k,s])=>[moves.bones.indexOf(plain(bones[k])),d.x*EYE*s,d.y*EYE*s,d.z*EYE*s]).filter(e=>e[0]>=0);}
@@ -105,8 +109,14 @@ export function createAkhalMotion({THREE,bones,root=null,random=Math.random,sole
  for(const [clip,seconds]of Object.values(AKHAL_ACTIONS))recipes['Akhal '+clip]=[seconds,u=>add('Act '+clip.toLowerCase(),u,1)];
  recipes['Akhal Graze'][1]=graze;
 
+ /** What a hand on his coat does to him (hand-touch.mjs): degrees of neck `down`, head `nod` (face more upright or flatter), both
+  * to his left (`yaw`) and tipped (`tip`), ears out to the sides, lids 0..1, the upper lip out in metres. On top of whatever he does. */
+ const felt={on:false,down:0,nod:0,yaw:0,tip:0,ears:0,lids:0,lip:0};
+ function feel(){for(const a of nods){if(a.share){twine(a.x,felt.down*a.share);twine(a.z,felt.tip*a.share*.4);}else{twine(a.x,felt.nod);twine(a.z,felt.tip*.6);}}for(const k in axes)if(axes[k][4])twist(k,felt.yaw*axes[k][4]);
+  if(axes['DEF-ear_01L'])twist('DEF-ear_01L',felt.ears);if(axes['DEF-ear_01R'])twist('DEF-ear_01R',-felt.ears);if(felt.lip)for(const [j,x,y,z]of lips){P[j*3]+=x*felt.lip;P[j*3+1]+=y*felt.lip;P[j*3+2]+=z*felt.lip;}}
+
  // Bones that never move need no line in the clips. If the file is not there yet, all of them get one.
- const used=(()=>{if(!moves)return null;const turn=new Set(moves.lids.map(l=>l[0])),go=new Set();for(const c of Object.values(moves.clips)){for(const b of c.rot)turn.add(b);for(const b of c.pos)go.add(b);}NOSTRILS.forEach(q=>go.add(moves.bones.indexOf(q[0])));if(lidsMore)for(const k of ['DEF-eyeL','DEF-eyeR'])go.add(moves.bones.indexOf(k));const own=v=>new Set([...v].map(i=>moves.bones[i]));return {quaternion:own(turn),position:own(go)};})();
+ const used=(()=>{if(!moves)return null;const turn=new Set(moves.lids.map(l=>l[0])),go=new Set();for(const c of Object.values(moves.clips)){for(const b of c.rot)turn.add(b);for(const b of c.pos)go.add(b);}NOSTRILS.forEach(q=>go.add(moves.bones.indexOf(q[0])));LIPS.forEach(q=>go.add(moves.bones.indexOf(q)));if(lidsMore)for(const k of ['DEF-eyeL','DEF-eyeR'])go.add(moves.bones.indexOf(k));const own=v=>new Set([...v].map(i=>moves.bones[i]));return {quaternion:own(turn),position:own(go)};})();
  function clip(name,[seconds,mix,sleepy,bend=0]){
   let last=-1,seen=-1;const q=new Float32Array(n*4),p=new Float32Array(n*3);
   function sample(t){
@@ -116,7 +126,7 @@ export function createAkhalMotion({THREE,bones,root=null,random=Math.random,sole
    if(bend&&s.bend)for(const k in axes)if(axes[k][4])twist(k,s.bend*bend*axes[k][4]);
    if(bend)for(const [i,k]of [[0,'DEF-ear_01L'],[1,'DEF-ear_01R']])twist(k,s.ears[i].now*(i?-1:1));
    if(s.flare>.01){const open=s.flare*(bend&&bend<1?.8+.2*Math.cos(u*Math.PI*2):1);for(const [bone,x,y,z]of wings){const j=bone*3;P[j]+=x*open;P[j+1]+=y*open;P[j+2]+=z*open;}}
-   const shut=Math.max(s.blink,sleepy?sleepy(u):0);if(shut>.002)for(const [bone,x,y,z]of balls){P[bone*3]+=x*shut;P[bone*3+1]+=y*shut;P[bone*3+2]+=z*shut;}
+   if(felt.on)feel();const shut=Math.max(s.blink,sleepy?sleepy(u):0,felt.on?felt.lids:0);if(shut>.002)for(const [bone,x,y,z]of balls){P[bone*3]+=x*shut;P[bone*3+1]+=y*shut;P[bone*3+2]+=z*shut;}
    if(shut>.002)for(const [bone,v]of lids){const j=bone*4;for(let m=0;m<3;m++)Q[j+m]+=(v[m]-Q[j+m])*shut;Q[j+3]+=(Math.sqrt(Math.max(0,1-v[0]*v[0]-v[1]*v[1]-v[2]*v[2]))-Q[j+3])*shut;}
    for(let i=0;i<n;i++){const j=i*4,o=slot[i];if(o<0)continue;let x=Q[j],y=Q[j+1],z=Q[j+2],w=Q[j+3];const l=1/Math.sqrt(x*x+y*y+z*z+w*w);x*=l;y*=l;z*=l;w*=l;const r=i*7,a=rest[r],b=rest[r+1],c=rest[r+2],d=rest[r+3],e=o*4;
     q[e]=d*x+a*w+b*z-c*y;q[e+1]=d*y-a*z+b*w+c*x;q[e+2]=d*z+a*y-b*x+c*w;q[e+3]=d*w-a*x-b*y-c*z;for(let m=0;m<3;m++)p[o*3+m]=rest[r+4+m]+P[i*3+m];}
@@ -223,6 +233,6 @@ export function createAkhalMotion({THREE,bones,root=null,random=Math.random,sole
  }
  /** How the lids lie when they are shut: [{bone,quaternion}], for a foal that sleeps (tale-foal-rig.mjs). */
  function closed(){if(!wake())return [];const q=new THREE.Quaternion(),d=new THREE.Quaternion();return lids.map(([bone,v])=>{const i=slot[bone];d.set(...v,Math.sqrt(Math.max(0,1-v[0]*v[0]-v[1]*v[1]-v[2]*v[2])));return {bone:bones[i],quaternion:q.fromArray(saved[i]).multiply(d).toArray()};}).concat(balls.map(([b,x,y,z])=>({bone:bones[slot[b]],back:[x,y,z]})));}
- clips.own=Object.freeze({get reach(){return reach;},closed,step,pace,align,settle,pasture,dine,state:s,actions:Object.freeze(Object.fromEntries(Object.entries(AKHAL_ACTIONS).map(([k,[clip,durationS,label]])=>[k,Object.freeze({clip:'Akhal '+clip,durationS,label})])))});
+ clips.own=Object.freeze({felt,get reach(){return reach;},closed,step,pace,align,settle,pasture,dine,state:s,actions:Object.freeze(Object.fromEntries(Object.entries(AKHAL_ACTIONS).map(([k,[clip,durationS,label]])=>[k,Object.freeze({clip:'Akhal '+clip,durationS,label})])))});
  return clips;
 }

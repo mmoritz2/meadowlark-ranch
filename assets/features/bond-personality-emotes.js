@@ -54,7 +54,7 @@ const PERS_FILL={
 };
 const BOND_LEVELS=[0,20,40,60,80,100];
 const BOND_NAMES=['Stranger','Acquaintance','Companion','Partner','Kindred','Heart-bonded'];
-const BOND_UNLOCKS={1:'Whistle answers (most temperaments) · 🦵 Kick trick',2:'💨 Sprint burst · 🙇 Bow trick · withers-scratch petting',3:'🛑 Sliding stop · 😴 Lie-down trick · aloof horses answer the whistle',4:'Treat-bow petting · 8% less stamina drain',5:'Lie-down cuddle · heart sparkle at the gallop · 10% less stamina drain'};
+const BOND_UNLOCKS={1:'Whistle answers (most temperaments) · 🦵 Kick trick · ✋ scratching the withers',2:'💨 Sprint burst · 🙇 Bow trick · ✋ a nuzzle, forehead to forehead',3:'🛑 Sliding stop · 😴 Lie-down trick · ✋ a real hug · aloof horses answer the whistle',4:'✋ hugs you back with its whole neck · 8% less stamina drain',5:'Heart sparkle at the gallop · 10% less stamina drain'};
 const RIDE_BOND_CAP=8;          // bond a day from riding alone
 const PET_ANIMS=[{id:'stroke',lvl:0,em:'nuzzle',label:'Stroke the neck'},{id:'scratch',lvl:2,em:'toss',label:'Withers scratch'},{id:'treat',lvl:4,em:'bow',label:'Treat bow'},{id:'cuddle',lvl:5,em:'liedown',label:'Lie-down cuddle'}];
 
@@ -174,6 +174,7 @@ export function install(G){
  G.on('key',e=>{
   if(e.repeat)return;
   if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
+  if(G.hands?.key(e.code))return true;                              // she stands with her horse: 1 to 4 are touches
   if(e.code===G.key('kick')){G.horse.horseEmote('kick');return true;}
   if(e.code===G.key('brush')){riderEmote('brush');return true;}
   if(e.code===G.key('guitar')){riderEmote('guitar');return true;}
@@ -202,6 +203,7 @@ export function install(G){
  /* ---- petting ------------------------------------------------------------------------------ */
  function petAnimFor(h){const lv=bondLevel(h);return PET_ANIMS.filter(p=>p.lvl<=lv).pop();}
  function playPet(h){
+  if(player.onFoot&&G.hands&&(G.hands.now||G.hands.beside()&&G.hands.start('stroke',true)))return;   // on foot beside him she really strokes him
   const RIG=G.horse.RIG(); const p=petAnimFor(h);
   // Petting uses the new native nuzzle; it never makes a mounted horse lie down.
   const native=!!RIG.profile?.nativeBreed;
@@ -221,8 +223,10 @@ export function install(G){
  });
  function petNearby(){
   if(player.y>0||Math.abs(player.speed)>=2)return;
+  if(G.hands?.now||G.hands?.beside()&&G.hands.start())return;       // her own horse beside her: a hand on his neck (hands-on.js)
   let best=null,bd=3.2;
   for(const a of G.horse.herd()){const d=Math.hypot(a.pos.x-player.pos.x,a.pos.z-player.pos.z);if(d<bd){bd=d;best=a;}}
+  if(!best&&!player.onFoot&&G.hands?.start())return;                 // nobody else near: down from the saddle, to him
   if(!best){toast('Walk up to a pasture horse and press '+G.key('pet').replace('Key','')+' to pet it');return;}
   const hh=G.horse.myHorses[best.idx]; if(!hh)return;
   if(petNearby._t&&Date.now()-petNearby._t<2500)return; petNearby._t=Date.now();
@@ -550,5 +554,5 @@ export function install(G){
  G.on('boot',()=>{refreshRecov();syncLiveBond();});
 
  /* ---- exports for the other packages ---------------------------------------------------------- */
- Object.assign(G.horse,{bondLevel,persOf,addBond,drink,persWhistleOk,persExhaust,persFearless,persRecover,persTraits,horseEmotes,riderEmote,emoteOwned,emoteUnlocked,doWhistle,petNearby,RIDER_EMOTES,PET_ANIMS,BOND_LEVELS,BOND_NAMES,BOND_UNLOCKS,PERS_DEFAULT,spook,whistle,applyDirt,flushBondToasts:flushToasts,syncLiveBond,log:LOG});
+ Object.assign(G.horse,{burst,flushBondToasts:flushToasts,bondLevel,persOf,addBond,drink,persWhistleOk,persExhaust,persFearless,persRecover,persTraits,horseEmotes,riderEmote,emoteOwned,emoteUnlocked,doWhistle,petNearby,RIDER_EMOTES,PET_ANIMS,BOND_LEVELS,BOND_NAMES,BOND_UNLOCKS,PERS_DEFAULT,spook,whistle,applyDirt,flushBondToasts:flushToasts,syncLiveBond,log:LOG});
 }

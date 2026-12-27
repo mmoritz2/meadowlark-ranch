@@ -56,7 +56,7 @@ export function headstallLine({THREE,points,triangles,isEar,ears,cheek,lift=.008
  */
 export function restingReinLine({THREE,points,triangles,skin=skinFinder(THREE,points,triangles,()=>true),hair=[],bit,side,crestZ,sag=.21,lift=.010,count=49}){
  const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
- // The top of the neck there, found from above. The loop ends a hand's breadth below it, where the hair is thick.
+ // The top of the neck there, found from above. Under a thick mane the loop ends a hand's breadth below it.
  let top=V(0,-9,crestZ);for(const p of points)if(Math.abs(p.z-crestZ)<.035&&Math.abs(p.x)<.06&&p.y>top.y)top=V(p.x,p.y,crestZ);
  // Only what lies beside the way of the strap is looked through again and again.
  const from=Math.min(bit.z,top.z)-.04,to=Math.max(bit.z,top.z)+.04,beside=points.filter(p=>p.x*side>0&&p.z>from&&p.z<to),loose=hair.filter(h=>h.z>from&&h.z<to);
@@ -70,10 +70,16 @@ export function restingReinLine({THREE,points,triangles,skin=skinFinder(THREE,po
  for(let k=0;k<14;k++){const o=x.slice();for(let i=1;i<n;i++)x[i]=Math.max((o[i-1]+2*o[i]+o[i+1])/4,i>=land?wide[i]+lift*.6:-9);}
  for(let i=0;i<=n;i++)rough[i].x=side*x[i];rough[0].copy(bit);
  for(let i=land+2;i<=n;i++){const s=skin(rough[i]);if(s)rough[i].copy(s.point).addScaledVector(s.normal,lift);}
- soften(rough,6);const path=even(THREE,rough,count);path[0].copy(bit);
+ soften(rough,11);let path=even(THREE,rough,count);path[0].copy(bit);
  const outward=path.map(p=>{const s=skin(p,.05),free=V(side,.15,0).normalize();return s?free.lerp(s.normal,smooth(.05,.015,s.distance)).normalize():free;});
- // Under the first locks it is gone: hair within three centimetres outside it, three points running.
+ // Under the mane it is gone, from where the hair closes over it for good: looked for from the crest downwards, so that a
+ // parting between two locks lower down does not cut it off. Hair counts within three centimetres outside it.
  let under=1;const near=i=>{let c=0;for(const h of loose)if(Math.abs(h.y-path[i].y)<.03&&Math.abs(h.z-path[i].z)<.022&&(h.x-path[i].x)*side>-.02)c++;return c>2;};
- for(let i=Math.round(count*.25);i<count-3;i++)if(near(i)&&near(i+1)&&near(i+2)){under=(i+2.5)/(count-1);break;}
- return {path,outward,under,land:land/n};
+ {let i=count-4;while(i>count*.25&&(near(i)||near(i-1)))i--;if(i<count-7)under=(i+4.5)/(count-1);}
+ // Where no hair hides its end (or only the last inch of it) it goes on over the crest, to the buckle that joins it to the other rein.
+ let far=land/n;const thin=under<1&&under>.86;if(thin)under=1;if(under===1){const long=[...path],end0=path[count-1],crown=skin(V(0,top.y,top.z-.012),.14),top1=crown?crown.point.clone().addScaledVector(crown.normal,lift*(thin?1.1:.3)).setX(side*(thin?-.006:.010)):V(side*.006,top.y,top.z-.012),high=lift*(thin?2:1.1);let l=0;for(let i=1;i<count;i++)l+=path[i].distanceTo(path[i-1]);
+  for(let i=1;i<=7;i++){const a=i/7*Math.PI/2,p=V(mix(top1.x,end0.x,Math.cos(a)),mix(end0.y,top1.y,Math.sin(a)),mix(end0.z,top1.z,i/7)),s=i<7?skin(p,.08):null;if(s&&s.point.y>end0.y-.01&&s.point.x*side>-.004)p.copy(s.point).addScaledVector(s.normal,high);long.push(p);}
+  soften(long,4);let more=0;for(let i=count;i<long.length;i++)more+=long[i].distanceTo(long[i-1]);path=even(THREE,long,count);path[0].copy(bit);far*=l/(l+more);
+  outward.length=0;path.forEach((p,i)=>{const s=skin(p,.05),free=V(side,.15,0).normalize();outward.push(s?free.lerp(s.normal,i>count*.82?1:smooth(.05,.015,s.distance)).normalize():free);});if(crown)outward[count-1].copy(crown.normal);else outward[count-1].set(0,1,0);}
+ return {path,outward,under,land:far};
 }

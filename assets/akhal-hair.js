@@ -75,7 +75,7 @@ export function hangingPoint(THREE,mesh,i,out,sway){
  turn(w.o);turn(w.g.set(0,-1,0)).normalize();const poll=mesh.geometry.userData.akPoll,z=g.akRoot.getZ(i),all=Math.acos(Math.min(1,Math.max(-.85,-w.g.y))),t=1-Math.cos(all),up=ease(poll-.62,poll-.04,z);
  // turned about the root by more and more of the angle
  const crown=ease(poll-.16,poll-.05,z);const angle=all*ease(0,H.bend,Math.sqrt(raw/3))*(1-H.ears*crown*(1-ease(.15,.7,raw))),c=Math.cos(angle),q=Math.sin(angle);w.a.crossVectors(w.g,w.c.set(0,-1,0)).normalize();const dot=w.a.dot(w.o)*(1-c),n=w.c.crossVectors(w.a,w.o).multiplyScalar(q).addScaledVector(w.o,c).addScaledVector(w.a,dot).multiplyScalar(1-H.draw*crown*ease(.12,.62,t));
- n.x*=1+.55*t;n.x+=Math.sign(w.o.x)*(.022+.048*ease(0,.45,raw))*Math.min(t,1);
+ n.x*=1+.55*t;n.x+=Math.sign(w.o.x)*(.022+.048*ease(0,.45,raw))*Math.min(1,1.6*Math.sqrt(Math.min(t,1)*(2-Math.min(t,1))))+Math.sign(w.o.x)*.03*ease(0,.2,t)*(1-ease(.35,.8,t))*ease(0,.03,w.o.length());
  turn(w.g2.set(0,0,1)).normalize();n.x+=Math.sign(w.o.x)*.56*(1-ease(poll-.62,poll-.24,z))*Math.max(0,-((n.x-w.o.x)*w.g2.x+(n.y-w.o.y)*w.g2.y+(n.z-w.o.z)*w.g2.z));
  const back=ease(.12,.62,t)*ease(0,H.over,raw*Math.min(cut,1))*(H.low+(H.high-H.low)*up)*(1+.13*Math.sin(z*47));n.x+=w.g.x*back;n.z+=w.g.z*back;n.y*=1-.10*ease(.12,.62,t)*up;
  out.add(n.sub(w.o));{const l=mesh.userData.akPull,d=w.o.length();if(l&&l.w>0)out.x+=(w.o.x<0?-1:1)*l.z*l.w*(1-ease(poll-.53,poll-.27,z))*ease(0,.035,d)*(1-.4*ease(.22,.5,d));}if(sway){const z2=ease(.56,.84,z),f=raw*raw*Math.min(cut,1.5)*.80*(.35+.65*z2),s=out.x<0?-1:1;out.x+=f*(sway.x*.35+s*(Math.abs(sway.z)*.34+Math.abs(sway.y)*.18));out.y+=f*sway.y;out.z+=f*sway.z;}return out;
@@ -94,7 +94,7 @@ const SWAY=`
     float akT=1.0-cos(akAll),akLow=smoothstep(.12,.62,akT),akCrown=smoothstep(phPoll-.16,phPoll-.05,akRoot.z),akUp=smoothstep(phPoll-.62,phPoll-.04,akRoot.z);
     float akR=akAll*smoothstep(0.0,phHang.x,sqrt(phH/3.0))*(1.0-phEars.x*akCrown*(1.0-smoothstep(.15,.7,phH))),akC=cos(akR);vec3 akA=normalize(cross(akG,vec3(0.0,-1.0,0.0))+vec3(1.0e-6,0.0,0.0));
     vec3 akN=(akO*akC+cross(akA,akO)*sin(akR)+akA*dot(akA,akO)*(1.0-akC))*(1.0-phEars.y*akCrown*akLow);
-    akN.x*=1.0+.55*akT;akN.x+=sign(akO.x)*(.022+.048*smoothstep(0.0,.45,phH))*min(akT,1.0);   // round the neck, not through it
+    akN.x*=1.0+.55*akT;akN.x+=sign(akO.x)*(.022+.048*smoothstep(0.0,.45,phH))*min(1.0,1.6*sqrt(min(akT,1.0)*(2.0-min(akT,1.0))))+sign(akO.x)*.03*smoothstep(0.0,.2,akT)*(1.0-smoothstep(.35,.8,akT))*smoothstep(0.0,.03,length(akO));   // round the neck, not through it
     // near the withers a lock that turns down comes to lie over the shoulder, and he is broader there
     akN.x+=sign(akO.x)*.56*(1.0-smoothstep(phPoll-.62,phPoll-.24,akRoot.z))*max(0.0,-dot(akN-akO,normalize((skinMatrix*vec4(0.0,0.0,1.0,0.0)).xyz)));
     // and across the neck to its underside: the mane hangs beside the head and behind the cheek, not over the face

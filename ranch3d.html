@@ -9273,7 +9273,7 @@ addEventListener('keydown',e=>{
   return;
  }
  if(e.code==='KeyC'&&!e.repeat)toggleFreeCam();
- if(/^Digit[1-5]$/.test(e.code||'')&&!e.repeat&&!freeCam)horseEmote(['rear','bow','liedown','nuzzle','toss'][+e.code[5]-1]);
+ if(/^Digit[1-5]$/.test(e.code||'')&&!e.repeat&&!freeCam&&!G.hands?.now)horseEmote(['rear','bow','liedown','nuzzle','toss'][+e.code[5]-1]);
  if(build.type||build.remove||build.move){const rs=e.shiftKey?Math.PI/16:Math.PI/4;if(e.code==='KeyR'||e.code==='KeyE'){build.rot+=rs;if(build.ghost)build.ghost.rotation.y=build.rot;return;}if(e.code==='KeyQ'){build.rot-=rs;if(build.ghost)build.ghost.rotation.y=build.rot;return;}}
  if(!e.repeat&&!freeCam&&!player.onFoot&&['BracketLeft','BracketRight'].includes(e.code)){shiftRidingGait(e.code==='BracketRight'?1:-1);e.preventDefault();return;}
  if(G.run('key',e))return;                                  // a package swallowed the key
