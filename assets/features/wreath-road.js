@@ -3,7 +3,7 @@
    by the date of the device, every year again, or with ?feast=on for a look at any time.
    A gift that is worn (neck wreath, saddle lantern, stall bell) stays all year. */
 import {feastRuns,feastYear,feastOn,daysLeft,GIFTS} from '../wreath-road/rules.mjs?v=letters-1';
-import {WORDS,giftRows} from '../wreath-road/words.mjs?v=wreath-road-4';
+import {WORDS,giftRows} from '../wreath-road/words.mjs?v=feasts-1';
 const winter=feastRuns(typeof location==='undefined'?'':location.search,new Date())?import('../wreath-road/winter.js?v=grey-rock-1').catch(()=>null):null;
 export const id='wreath-road';
 export function install(G){
@@ -16,8 +16,8 @@ export function install(G){
  async function openGifts(){if(gifts)return gifts;const m=await import('../wreath-road/gifts.js?v=christmas-fir-1');gifts=m.createGifts({G,lamp:()=>lights[lights.length-1]||lamp(),shared:()=>feast});return gifts;}
  async function open(){
   if(feast||opening||!runs())return opening;while(lights.length<2)lamp();
-  opening=(async()=>{const [m,g]=await Promise.all([import('../wreath-road/feast.js?v=letters-1'),openGifts()]);feast=await m.openFeast({G,lights,gifts:g,season:()=>feastYear(new Date())});g.refresh(feast.rec);
-   const v=await import('../wreath-road/valley.js?v=letters-1');await v.dressValley({G,feast,kept,open:openPanel});})().catch(e=>{console.error('wreath road',e);}).finally(()=>{opening=null;});return opening;
+  opening=(async()=>{const [m,g]=await Promise.all([import('../wreath-road/feast.js?v=feasts-1'),openGifts()]);feast=await m.openFeast({G,lights,gifts:g,season:()=>feastYear(new Date())});g.refresh(feast.rec);
+   const v=await import('../wreath-road/valley.js?v=feasts-1');await v.dressValley({G,feast,kept,open:openPanel});})().catch(e=>{console.error('wreath road',e);}).finally(()=>{opening=null;});return opening;
  }
  // Snow on the ground, on roofs and trees: decided while the game is still loading.
  let whiter=null;const whiten=()=>{if(!winter)return;winter.then(w=>{if(!w)return;whiter||=w.letItSnow(G);whiter?.pass?.();if(document.getElementById('load'))setTimeout(whiten,400);});};

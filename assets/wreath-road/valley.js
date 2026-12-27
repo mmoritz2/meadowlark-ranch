@@ -1,7 +1,7 @@
 /* The valley in its feast clothes: the wreath sledge at the ranch, a fir with lights in every
    village, a few own words from the people, and a first kind hint. */
 import * as R from './rules.mjs?v=letters-1';
-import {giftRows} from './words.mjs?v=wreath-road-4';
+import {giftRows} from './words.mjs?v=feasts-1';
 const hyp=Math.hypot,esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export async function dressValley({G,feast,open}){
  const T=G.THREE,W=G.world,P=G.horse.player,{land,stretches,Art,mats,group,words,ui}=feast,ground=W.groundH,breathe=()=>new Promise(r=>setTimeout(r,0));
