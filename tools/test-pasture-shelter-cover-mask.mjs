@@ -60,7 +60,7 @@ test('current instance root follows refills, retains the existing court GLSL and
     const shader=compile(m);assert(shader.fragmentShader.includes('// chained '+m.name));
     assert(shader.vertexShader.includes('estateCoverRoot=instanceMatrix*estateCoverRoot;'));
     assert(shader.vertexShader.includes('estateShelterWorldInverse*modelMatrix*estateCoverRoot'));
-    assert(shader.fragmentShader.includes('if(estateHardscape(vEstateCoverRoot)>.5)discard;'));
+    assert(shader.fragmentShader.includes('if(vPlaced>.5||estateHardscape(vEstateCoverRoot)>.5)discard;'));
     assert(shader.fragmentShader.includes('if(abs(vEstateShelterRoot.x)<2.0&&abs(vEstateShelterRoot.y)<1.625)discard;'));
     assert.equal(Object.keys(shader.uniforms).filter(k=>k==='estateShelterWorldInverse').length,1);
     assert(m.customProgramCacheKey().includes('|pasture-shelter-floor-1'));
@@ -88,6 +88,6 @@ test('a missing pasture shelter preserves the prior cover shader/cache behavior'
   const{G,grass}=sceneFixture(false),mask=installArrivalCoverMask(G),shader=compile(grass.material);
   assert.equal(mask.pastureShelterFootprint,false);assert.equal(shader.uniforms.estateShelterWorldInverse,undefined);
   assert(!shader.vertexShader.includes('vEstateShelterRoot'));assert(!shader.fragmentShader.includes('vEstateShelterRoot'));
-  assert.equal(grass.material.customProgramCacheKey(),'fine grass-prior|estate-hardscape-mask-1');
-  assert(shader.fragmentShader.includes('if(estateHardscape(vEstateCoverRoot)>.5)discard;'));mask.dispose();
+  assert.equal(grass.material.customProgramCacheKey(),'fine grass-prior|estate-hardscape-mask-2');
+  assert(shader.fragmentShader.includes('if(vPlaced>.5||estateHardscape(vEstateCoverRoot)>.5)discard;'));mask.dispose();
 });

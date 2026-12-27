@@ -1,6 +1,6 @@
 # New arrivals
 
-122 things to buy with coins earned by playing. Four of them can be paid for in gems instead, if the player likes. One data file, `assets/boutique-catalog.mjs`, holds
+123 things to buy with coins earned by playing. Four of them can be paid for in gems instead, if the player likes. One data file, `assets/boutique-catalog.mjs`, holds
 every item (id, name, one line, picture, rarity, price, shelf). The shop and any later iPhone build
 read the same file.
 
@@ -32,7 +32,7 @@ What the game pays today, read from the code:
 | Photo quest / wildlife in the picture | 60 to 120 / 25 coins | `ranch3d.html` |
 | Gem income the game aims for | about 18 gems a day | `ECON.gemsPerDay` in `account-economy.js` |
 
-**First ten minutes.** 150 + 100 + 100 + 150 + 20 clean jumps x 10 = **700 coins**. 82 of the 122 cost
+**First ten minutes.** 150 + 100 + 100 + 150 + 20 clean jumps x 10 = **700 coins**. 82 of the 123 cost
 700 or less, and 15 cost 150 or less, so a first session can buy a collar (90), a lantern (120), an instant photo
 frame (60) and polo wraps (180), 450 in all, with 250 left.
 
