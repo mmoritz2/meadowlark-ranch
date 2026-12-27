@@ -2,28 +2,41 @@
    chairs and hay, rocks in the rocking chair, swings on the swing; every lamp and every fire can be put out and lit
    again, and at night they really shine on what stands beside them.
    What a piece can do stands in ../ranch-things.mjs. Nothing runs at import time. */
-import {SEATS,LAMPS,seatOf,sway,swayed} from '../ranch-things.mjs?v=ranch-alive-1';
+import {SEATS,LAMPS,FLOORS,seatOf,sway,swayed} from '../ranch-things.mjs?v=ranch-alive-1';
+import {createCoatWater} from '../coat-water.mjs?v=ranch-alive-1';
+import {createWash} from '../wash-bay.mjs?v=ranch-alive-1';
 export const id='ranch-use';
 export function install(G){
  const {THREE}=G,W=G.world,RS=G.ranchSys,S=G.save,player=G.horse?.player;if(!THREE||!W?.things||!RS?.decorObjs||!player||!G.onFoot?.sit)return;
  const NEAR=70,SHINE=42,noKey=s=>s,list=new Map(),movers=new Map(),toast=m=>G.toast(m);
- let slow=0,night=0;
+ let slow=0,night=0;const water=createCoatWater(G),wash=createWash(G,{water}),horseName=()=>G.horse.ridden?.()?.name||'your horse';
 
  /* ---- the pieces round about: one thing to press E at for each that can do something ---- */
  function refresh(){
   const here=new Set();
-  for(const o of RS.decorObjs){const t=o.d.t;if(!SEATS[t]&&!LAMPS[t])continue;if(Math.hypot(o.g.position.x-player.pos.x,o.g.position.z-player.pos.z)>NEAR)continue;here.add(o);
+  for(const o of RS.decorObjs){const t=o.d.t;if(!SEATS[t]&&!LAMPS[t]&&t!=='wash_rack')continue;if(Math.hypot(o.g.position.x-player.pos.x,o.g.position.z-player.pos.z)>NEAR)continue;here.add(o);
    let e=list.get(o);if(!e){e=make(o);list.set(o,e);}
    const ry=o.g.rotation.y,c=Math.cos(ry),s=Math.sin(ry);for(const k of e.things){const a=k.at;k.x=o.g.position.x+(a?a.x*c+a.z*s:0);k.z=o.g.position.z+(a?a.z*c-a.x*s:0);}
    if(LAMPS[t])shineOf(e);}
+  layFloors();
   for(const [o,e] of list)if(!here.has(o))drop(o,e);
  }
  function make(o){
   const e={o,things:[],lamp:null,dark:null,parts:-1},t=o.d.t,add=k=>{k.g=null;k.piece=o;e.things.push(k);W.things.push(k);};
   const A=SEATS[t]?.apart;
-  if(SEATS[t])for(const [i,at] of (A?SEATS[t].at:[null]).entries())add({kind:'seat',id:'seat-'+o.d.id+(i||''),at,reach:A?1.7:Math.max(2.4,SEATS[t].wide+1.5),label:()=>G.onFoot.sitting?'🪑 Get up (E)':Math.abs(player.speed||0)<3?'🪑 Sit down (E)':'',use:()=>sitOn(o)});
-  if(LAMPS[t]&&(A||!SEATS[t]))add({kind:'lamp',id:'lamp-'+o.d.id,reach:A?1.5:2.6,label:()=>G.onFoot.sitting?'🪑 Get up (E)':o.d.off?'💡 Light the '+word(t)+' (E)':'💡 Put out the '+word(t)+' (E)',use:()=>G.onFoot.sitting?G.onFoot.standUp():toggle(o)});
+  if(SEATS[t])for(const [i,at] of (A?SEATS[t].at:[null]).entries())add({kind:'seat',id:'seat-'+o.d.id+(i||''),at,reach:A?1.7:Math.max(2.4,SEATS[t].wide+1.5),tick:(dt,k)=>{if(G.onFoot.sitting?.piece===o){k.x=player.pos.x;k.z=player.pos.z;}},label:()=>wash.busy?'':G.onFoot.sitting?'🪑 Get up (E)':Math.abs(player.speed||0)<3?'🪑 Sit down (E)':'',use:()=>sitOn(o)});
+  if(LAMPS[t]&&(A||!SEATS[t]))add({kind:'lamp',id:'lamp-'+o.d.id,reach:A?1.5:2.6,label:()=>wash.busy?'':G.onFoot.sitting?'🪑 Get up (E)':o.d.off?'💡 Light the '+word(t)+' (E)':'💡 Put out the '+word(t)+' (E)',use:()=>G.onFoot.sitting?G.onFoot.standUp():toggle(o)});
+  if(t==='wash_rack')add({kind:'wash',id:'wash-'+o.d.id,reach:3.6,label:()=>wash.busy?wash.bay===o?wash.label():'':G.onFoot.sitting?'':Math.abs(player.speed||0)<4?'🚿 Wash '+horseName()+' (E)':'',use:()=>wash.start(o),tick:(dt,k)=>{if(wash.bay===o){k.x=player.pos.x;k.z=player.pos.z;}}});
   return e;
+ }
+ /* the floors round about, for the mask that keeps the grass off them (ranch-arrival-landscape.mjs) */
+ let laid='';const size=new WeakMap();
+ function sizeOf(o){let s=size.get(o.g);if(!s){const r=o.g.rotation.y;o.g.rotation.y=0;o.g.updateWorldMatrix(true,true);const b=new THREE.Box3().setFromObject(o.g);o.g.rotation.y=r;o.g.updateWorldMatrix(true,true);if(b.isEmpty())return null;s={x:(b.min.x+b.max.x)/2-o.g.position.x,z:(b.min.z+b.max.z)/2-o.g.position.z,hx:(b.max.x-b.min.x)/2-.02,hz:(b.max.z-b.min.z)/2-.02};if(o.d.t==='wash_rack')Object.assign(s,{x:.02,z:0,hx:1.42,hz:1.54});size.set(o.g,s);}return s;}
+ function layFloors(){
+  const U=G.placedFloors;if(!U)return;const near=RS.decorObjs.filter(o=>FLOORS.has(o.d.t)&&o.g.visible).map(o=>[Math.hypot(o.g.position.x-player.pos.x,o.g.position.z-player.pos.z),o]).filter(a=>a[0]<NEAR).sort((a,b)=>a[0]-b[0]).slice(0,16),key=near.map(([,o])=>o.d.t+o.g.position.x.toFixed(2)+o.g.position.z.toFixed(2)+o.g.rotation.y.toFixed(2)).join();
+  if(key===laid)return;laid=key;let n=0,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+  for(const [,o] of near){const s=sizeOf(o);if(!s)continue;const r=o.g.rotation.y,c=Math.cos(r),q=Math.sin(r),x=o.g.position.x+s.x*c+s.z*q,z=o.g.position.z-s.x*q+s.z*c,e=Math.hypot(s.hx,s.hz);U.placedBox.value[n].set(x,z,s.hx,s.hz);U.placedTurn.value[n++].set(q,c);x0=Math.min(x0,x-e);x1=Math.max(x1,x+e);z0=Math.min(z0,z-e);z1=Math.max(z1,z+e);}
+  U.placedAll.value.set((x0+x1)/2||0,(z0+z1)/2||0,n?((x1-x0)**2+(z1-z0)**2)/4:-1,n);
  }
  function drop(o,e){for(const k of e.things){const i=W.things.indexOf(k);if(i>=0)W.things.splice(i,1);}if(e.lamp){e.lamp.removeFromParent();e.lamp.dispose();}list.delete(o);movers.delete(o);}
  const word=t=>LAMPS[t].word||(/lantern/.test(t)?'lantern':/fairy|jar|arch|tree|tent|posts/.test(t)?'lights':'lamp');
@@ -90,8 +103,10 @@ export function install(G){
   dt=Math.min(dt||.016,.1);slow-=dt;
   if(slow<=0){slow=.5;const d=G.time.dayT(),e=-12+66*(.5-.5*Math.cos(d*Math.PI*2)),k=Math.max(0,Math.min(1,(e+4)/18));night=1-k*k*(3-2*k);refresh();}
   if(movers.size)moveSeats(dt);
+  wash.light(1-.72*night);wash.tick(dt,t);water.tick(dt);
   if(night>.02)for(const e of list.values())if(e.lamp&&!e.dark){const L=LAMPS[e.o.d.t];e.lamp.intensity=night*L.light*6*(L.fire?.86+.10*Math.sin(t*9.1+e.o.g.position.x)+.07*Math.sin(t*17.3+e.o.g.position.z):1);}
  });
- G.on('decorRemoved',()=>{slow=0;});
- G.ranchUse={sitOn,toggle,refresh:()=>{slow=0;refresh();},pieces:()=>[...list.values()],night:()=>night};
+ G.on('camera',c=>wash.camera(c));
+ G.on('decorRemoved',d=>{slow=0;if(wash.bay?.d===d)wash.stop(false);});
+ G.ranchUse={sitOn,toggle,wash,water,refresh:()=>{slow=0;refresh();},pieces:()=>[...list.values()],night:()=>night};
 }

@@ -1093,6 +1093,7 @@ float rwSkinZ,rwBoot,rwSole,rwMetal,rwRough;`)
   // Build support hulls during adoption, not the first walking frame.
   rig.root.traverse(m=>{if(m.isSkinnedMesh&&(m.userData.riderSurfaceRole==='footwear'||/Feet/.test(m.name)))groundSupport.prepare(m);});
   const SIT_HIP=.062,SIT_ANKLE=.075;   // hip joint above the seat, ankle joint above the sole, metres
+  const _pt=new THREE.Vector3(),_pu=new THREE.Vector3();R.boneAt=(name,out)=>{const b=rig.bones[name];if(!b)return null;return b.getWorldPosition(out);};
   R.locomote=(dt,o)=>{
    o=o||{}; const sp=Math.abs(o.speed||0), back=(o.speed||0)<-0.05;
    if(mode!=='clip'){mode='clip';rig.mixer.stopAllAction();for(const k in rig.actions){rig.actions[k].play();rig.actions[k].setEffectiveWeight(0);}}
@@ -1150,6 +1151,10 @@ float rwSkinZ,rwBoot,rwSole,rwMetal,rwRough;`)
      aimW(ca,ft,toW(V(.02*s,-Math.cos(swing+.05),Math.sin(swing+.05))),wSit);
     }
    }
+   /* A hose or a sponge in her hand: o.point (a direction in the world) is where the right arm goes, o.pointK how much. */
+   if(o.point&&o.pointK>.01){const B=rig.bones,p=_pt.copy(o.point).normalize(),k=Math.min(1,o.pointK);
+    aimW(B.upperarm_r,B.lowerarm_r,_pu.copy(p).add(V(0,-.55,0)),k);aimW(B.lowerarm_r,B.hand_r,p.clone().add(V(0,.10,0)),k);
+    if(o.both){aimW(B.upperarm_l,B.lowerarm_l,_pu.copy(p).add(V(0,-.75,0)),k*.9);aimW(B.lowerarm_l,B.hand_l,p.clone().add(V(0,.02,0)),k*.9);}}
    /* a turn of the head when she is standing about */
    if(o.look){const hd=rig.bones.Head;_q.setFromAxisAngle(V(0,1,0),o.look*0.6);hd.quaternion.multiply(_q);}
    rig.root.updateMatrixWorld(true);

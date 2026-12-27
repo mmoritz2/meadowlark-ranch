@@ -143,13 +143,14 @@ export function installArrivalCoverMask(G){
  // 4 x 3.25 m slab, including the existing 1.5 X scale and 2.2 radian yaw.
  const shelter=G.scene.getObjectByName('Pasture | run-in shelter');let shelterInverse=null;
  if(shelter){shelter.updateWorldMatrix(true,false);shelterInverse=new G.THREE.Matrix4().copy(shelter.matrixWorld).invert();}
+ const floors=G.placedFloors||={placedAll:{value:new G.THREE.Vector4(0,0,-1,0)},placedBox:{value:Array.from({length:16},()=>new G.THREE.Vector4())},placedTurn:{value:Array.from({length:16},()=>new G.THREE.Vector2(0,1))}};   // floors the player has put down (features/ranch-use.js)
  function patch(material){
   if(!material||materials.has(material))return;materials.add(material);
   const previous=material.onBeforeCompile,key=material.customProgramCacheKey;
   material.onBeforeCompile=(shader,renderer)=>{
    previous.call(material,shader,renderer);
-   if(shelterInverse)shader.uniforms.estateShelterWorldInverse={value:shelterInverse};
-   shader.vertexShader='varying vec2 vEstateCoverRoot;\n'+(shelterInverse?'uniform mat4 estateShelterWorldInverse;\nvarying vec2 vEstateShelterRoot;\n':'')+shader.vertexShader;
+   if(shelterInverse)shader.uniforms.estateShelterWorldInverse={value:shelterInverse};Object.assign(shader.uniforms,floors);
+   shader.vertexShader='varying vec2 vEstateCoverRoot;\nuniform vec4 placedAll,placedBox[16];uniform vec2 placedTurn[16];varying float vPlaced;\n'+(shelterInverse?'uniform mat4 estateShelterWorldInverse;\nvarying vec2 vEstateShelterRoot;\n':'')+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`vec4 estateCoverRoot=vec4(0.0,0.0,0.0,1.0);
     #ifdef USE_INSTANCING
       estateCoverRoot=instanceMatrix*estateCoverRoot;
@@ -157,12 +158,13 @@ export function installArrivalCoverMask(G){
       estateCoverRoot=vec4(transformed,1.0);
     #endif
     vEstateCoverRoot=(modelMatrix*estateCoverRoot).xz;
+    vPlaced=0.0;{vec2 pd=vEstateCoverRoot-placedAll.xy;if(dot(pd,pd)<placedAll.z)for(int i=0;i<16;i++){if(float(i)>=placedAll.w)break;vec2 q=vEstateCoverRoot-placedBox[i].xy,t=placedTurn[i];if(abs(q.x*t.y-q.y*t.x)<placedBox[i].z&&abs(q.x*t.x+q.y*t.y)<placedBox[i].w)vPlaced=1.0;}}
     ${shelterInverse?'vEstateShelterRoot=(estateShelterWorldInverse*modelMatrix*estateCoverRoot).xz;':''}
     #include <project_vertex>`);
-   shader.fragmentShader=(shelterInverse?'varying vec2 vEstateShelterRoot;\n':'')+ARRIVAL_COVER_MASK_GLSL+shader.fragmentShader;
-   shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(estateHardscape(vEstateCoverRoot)>.5)discard;'+(shelterInverse?'\nif(abs(vEstateShelterRoot.x)<2.0&&abs(vEstateShelterRoot.y)<1.625)discard;':''));
+   shader.fragmentShader='varying float vPlaced;\n'+(shelterInverse?'varying vec2 vEstateShelterRoot;\n':'')+ARRIVAL_COVER_MASK_GLSL+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vPlaced>.5||estateHardscape(vEstateCoverRoot)>.5)discard;'+(shelterInverse?'\nif(abs(vEstateShelterRoot.x)<2.0&&abs(vEstateShelterRoot.y)<1.625)discard;':''));
   };
-  material.customProgramCacheKey=()=>key.call(material)+'|estate-hardscape-mask-1'+(shelterInverse?'|pasture-shelter-floor-1':'');material.needsUpdate=true;
+  material.customProgramCacheKey=()=>key.call(material)+'|estate-hardscape-mask-2'+(shelterInverse?'|pasture-shelter-floor-1':'');material.needsUpdate=true;
   restores.push(()=>{material.onBeforeCompile=previous;material.customProgramCacheKey=key;material.needsUpdate=true;});
  }
  G.scene.traverse(mesh=>{

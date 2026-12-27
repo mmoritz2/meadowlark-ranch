@@ -1,3 +1,4 @@
+import {buildWashBay} from './wash-bay-art.mjs?v=ranch-alive-1';
 import {createEstateShelterDresser} from './estate-shelters.mjs?v=phone-memory-1';
 import {createEstateGrandstandDresser} from './estate-grandstand.mjs?v=phone-memory-1';
 import {setTimberBoxUV,applyTimberGrain} from './timber-cladding.mjs?v=timber-cladding-1';
@@ -414,7 +415,7 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
    case 'blossom_tree':tree(b,false,true);break;
    case 'trough':for(const x of[-.52,.52])b.box(.20,.20,.60,stone,x,.07,0);stockTank(b,.775,.325,.16,.50);
     b.tube([[.87,-.05,0],[.87,.40,0],[.87,.74,0],[.84,.80,0],[.76,.81,0]],.016,steel);b.tube([[.77,.81,0],[.70,.81,0],[.665,.79,0],[.66,.72,0]],.021,brass);b.cylinder(.012,.012,.07,brass,.74,.85,0);b.box(.095,.014,.022,iron,.74,.888,0);for(const y of[.30,.58])b.box(.09,.03,.05,iron,.825,y,0);break;
-   case 'wash_rack':b.box(2.4,.09,2.4,stone,0,.018,0);for(const x of[-1.05,1.05])b.tube([[x,.03,.9],[x,1.25,.9],[x,1.4,.4],[x,1.4,-.9],[x,2.2,-1.0]],.032,steel);b.tube([[-1.05,2.2,-1.0],[0,2.2,-1.0],[1.05,2.2,-1]],.032,steel);b.tube([[.8,1.9,-.95],[.55,1.55,-.86],[.7,.42,-.64],[.86,.37,-.66],[.97,1.13,-.62]],.012,rubber);for(let i=0;i<15;i++)b.box(.045,.018,.30,iron,-.36+i*.05,.073,.2);break;
+   case 'wash_rack':buildWashBay(b,kit);break;   // the bay a horse walks through (wash-bay-art.mjs)
    case 'muck_cart':case 'harvest_wagon':{
     const big=type==='harvest_wagon',w=big?2.1:1.1,d=big?1.2:.7,h=big?.55:.42;
     boards(b,w,.07,d,aged,0,.51,0);for(const z of[-d/2,d/2])for(let j=0;j<3;j++)b.box(w,.12,.055,oak,0,.59+j*.14,z);

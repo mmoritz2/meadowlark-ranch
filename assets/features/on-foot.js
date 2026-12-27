@@ -274,7 +274,7 @@ export function install(G){
   resetBody();
   document.body.classList.add('on-foot');
   placeHorseCols();
-  ST.thing={kind:'mount',id:'on-foot-horse',g:null,x:ST.horse.x,z:ST.horse.z,reach:2.9,label:()=>'🐴 Ride '+name()+' (E)',use:()=>mount()};
+  ST.thing={kind:'mount',id:'on-foot-horse',g:null,x:ST.horse.x,z:ST.horse.z,reach:2.9,label:()=>ST.sit||ST.lead?'':'🐴 Ride '+name()+' (E)',use:()=>ST.sit||ST.lead?undefined:mount()};
   Wd.things.push(ST.thing);
   try{if(Wd.miniMarkers){ST.mini={x:ST.horse.x,z:ST.horse.z,col:'#f5d63d',r:3};Wd.miniMarkers.push(ST.mini);}}catch(e){}
   syncButton();
@@ -299,7 +299,7 @@ export function install(G){
   if(ST.W){scene.remove(ST.W);ST.W=null;}
   if(ST.thing){const k=Wd.things.indexOf(ST.thing);if(k>=0)Wd.things.splice(k,1);ST.thing=null;}
   if(ST.mini&&Wd.miniMarkers){const k=Wd.miniMarkers.indexOf(ST.mini);if(k>=0)Wd.miniMarkers.splice(k,1);ST.mini=null;}
-  player.onFoot=false; ST.on=false; ST.call=null; ST.mountOnArrive=false; ST.R=null; ST.mesh=null;
+  player.onFoot=false; ST.on=false; ST.call=null; ST.lead=ST.stood=null; ST.lift=0; ST.mountOnArrive=false; ST.R=null; ST.mesh=null;
   document.body.classList.remove('on-foot');
   syncButton();
   try{G.sNeigh&&G.sNeigh();}catch(err){}
@@ -387,7 +387,7 @@ export function install(G){
   if(!spot)return false;
   if(!ST.on&&!dismount())return false;
   if(ST.sit||ST.air||ST.climbing||!ST.R?.locomote)return false;
-  ST.sit={spot,way:wayTo(spot,player.pos,SIT_BACK),t:0,turn:0,w:0,up:false,held:true,h0:player.heading,ph:0,amt:0,x:player.pos.x,z:player.pos.z,sp:0};
+  ST.sit={spot,way:spot.stand?[...(spot.way||[]),{x:spot.x,z:spot.z}]:wayTo(spot,player.pos,SIT_BACK),t:0,turn:0,w:0,up:false,held:true,h0:player.heading,ph:0,amt:0,x:player.pos.x,z:player.pos.z,sp:0};
   player.speed=0;ST.call=null;document.body.classList.add('sitting');
   try{G.run?.('sit',spot);}catch(e){}
   return true;
@@ -398,6 +398,20 @@ export function install(G){
   else if(!s.up){s.up=true;try{G.run?.('stand',s.spot);}catch(e){}}
   return true;
  }
+ /* Somebody else walks the parked horse to a place: {path:[{x,z}…], h, lift, done}. He goes there by himself, through
+    whatever stands in the way if need be, and never takes longer than ten seconds; then he stands with his nose to h. */
+ function lead(to){if(!ST.on||!ST.horse)return false;ST.call=null;ST.lead=to?{...to,path:[...to.path],t:0}:null;if(!to)ST.stood=null;return true;}
+ function leadTick(e,dt){
+  const L=ST.lead;L.t+=dt;const last=L.path.length===1,p=L.path[0];
+  if(L.t>10){e.x=L.path.at(-1).x;e.z=L.path.at(-1).z;e.heading=L.h;e.speed=0;return leadDone(L);}
+  if(!p){const d=angDiff(L.h-e.heading);e.heading+=clamp(d,-dt*1.8,dt*1.8);if(Math.abs(d)<.02&&e.speed<.15)leadDone(L);return Math.abs(d)>.12?.55:0;}
+  const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz),way=Math.atan2(dx,dz),off=angDiff(way-e.heading);
+  e.heading+=clamp(off,-dt*2.4,dt*2.4);const want=last?Math.min(1.7,.35+d*1.3):d>7?3.4:1.9,v=want*Math.max(.22,1-Math.abs(off)*.9),go=Math.min(d,v*dt);
+  if(last&&d<1.2){e.x+=dx/(d||1)*go;e.z+=dz/(d||1)*go;}else{e.x+=Math.sin(e.heading)*go;e.z+=Math.cos(e.heading)*go;}
+  if(d-go<(last?.03:.6))L.path.shift();
+  return v;
+ }
+ function leadDone(L){ST.lead=null;ST.stood={x:ST.horse.x,z:ST.horse.z,lift:L.lift||0};ST.horse.graze=0;ST.horse.grazeT=1e9;try{L.done?.();}catch(err){console.warn('lead',err);}return 0;}
  function sitTick(dt,t,R){
   const s=ST.sit,q=s.spot,ez=k=>k*k*(3-2*k);
   s.t+=dt;
@@ -407,19 +421,21 @@ export function install(G){
    if(d>.12)player.heading+=clamp(angDiff(Math.atan2(dx,dz)-player.heading),-dt*7,dt*7);
    if(d-go<(last?.02:.12)){s.way.shift();if(!s.way.length){s.h0=player.heading;s.sp=0;}}
   }else if(!s.up&&s.turn<1){s.turn=Math.min(1,s.turn+dt/.45);player.heading=s.h0+angDiff(q.h-s.h0)*ez(s.turn);}
-  if(!s.up)s.w=s.turn<1?0:Math.min(1,s.w+dt/.62);else s.w=Math.max(0,s.w-dt/.5);
+  if(!s.up)s.w=s.turn<1||q.stand?0:Math.min(1,s.w+dt/.62);else s.w=Math.max(0,s.w-dt/.5);
   s.amt+=((s.up?0:s.w)-s.amt)*Math.min(1,dt*(s.up?7:.9));             // a swing needs a moment to get going
   s.ph+=dt;
   player.speed=0;ST.target=0;player.pos.x=s.x;player.pos.z=s.z;
   ST.prev={x:player.pos.x,z:player.pos.z};ST.air=false;ST.vy=0;ST.mode='ground';ST.climbing=false;
-  const g=Wd.groundH(player.pos.x,player.pos.z),floor=q.floor??g;ST.fy=g+(floor-g)*s.w;
+  const g=Wd.groundH(player.pos.x,player.pos.z),floor=q.floor??g;ST.fy=g+(floor-g)*(q.stand?s.turn:s.w);
   const m=q.move?q.move(s.ph,s.amt):null;
   ST.W.position.set(player.pos.x,ST.fy,player.pos.z);ST.W.rotation.order='YXZ';ST.W.rotation.set(0,player.heading,0);
   if(m){                                                              // tipped with the seat, about the seat's own hinge
    sitRot.set(0,-m.y,SIT_BACK-m.z).applyAxisAngle(sitX,m.pitch);sitRot.y+=m.y;sitRot.z+=m.z-SIT_BACK+(m.slide||0);
    ST.W.rotation.x=m.pitch;ST.W.position.y+=sitRot.y;ST.W.position.x+=Math.sin(player.heading)*sitRot.z;ST.W.position.z+=Math.cos(player.heading)*sitRot.z;}
   ST.amp=0;ST.run=0;ST.swimW=ST.airW=ST.climbW=0;ST.look+=(Math.sin(t*.31)*.34+Math.sin(t*.83+1)*.10-ST.look)*Math.min(1,dt*1.2);
-  R.locomote(dt,{speed:s.way.length&&!s.up?s.sp:0,look:ST.look*s.w,sit:ez(s.w),seat:q.seat,ankle:(m?m.feet||0:0)+(q.feet||0)});
+  const arm=q.stand&&s.turn>=1&&!s.up?q.arm?.():null;s.armK=(s.armK||0)+((arm?1:0)-(s.armK||0))*Math.min(1,dt*6);if(arm)s.arm=arm;
+  let back=false,slid=0;if(q.stand&&s.to&&!s.way.length&&s.turn>=1){const dx=s.to.x-s.x,dz=s.to.z-s.z,d=Math.hypot(dx,dz);if(d<.015)s.to=null;else{const g=Math.min(d,dt*.75);s.x+=dx/d*g;s.z+=dz/d*g;slid=.7;back=dx*Math.sin(player.heading)+dz*Math.cos(player.heading)<0;}}
+  R.locomote(dt,{speed:s.way.length&&!s.up?s.sp:back?-slid:slid,point:s.arm?.dir,pointK:s.armK,both:s.arm?.both,look:ST.look*(q.stand?.3:s.w),sit:ez(s.w),seat:q.seat,ankle:(m?m.feet||0:0)+(q.feet||0)});
   if(s.up&&s.w<=0){ST.sit=null;document.body.classList.remove('sitting');ST.W.rotation.x=0;}
  }
  const sitX=new THREE.Vector3(1,0,0);
@@ -551,8 +567,9 @@ export function install(G){
   const e=ST.horse; if(!e)return;
   if(!e.rig)e.dress();
   const acting=horseActions.beforeTick(dt);
-  let sp=0;
-  if(ST.call&&!acting){
+  let sp=0;const led=!!ST.lead&&!acting;
+  if(led)sp=leadTick(e,dt);
+  else if(ST.call&&!acting){
    let dx=player.pos.x-e.x,dz=player.pos.z-e.z,d=Math.hypot(dx,dz)||0.001;
    if(d>90){e.x=player.pos.x-dx/d*45;e.z=player.pos.z-dz/d*45;dx=player.pos.x-e.x;dz=player.pos.z-e.z;d=Math.hypot(dx,dz)||0.001;}
    if(d>2.4&&ST.call.t>0){
@@ -571,20 +588,22 @@ export function install(G){
    }
   }
   /* keep off the buildings and the trees on the way over */
-  if(sp>0)for(const c of Wd.colliders){if(c.onFoot||c.precise)continue;const ox=e.x-c.x,oz=e.z-c.z,r=c.r+0.9,d2=ox*ox+oz*oz;if(d2<r*r&&d2>1e-6){const d=Math.sqrt(d2);e.x=c.x+ox/d*r;e.z=c.z+oz/d*r;}}
+  if(sp>0&&!led)for(const c of Wd.colliders){if(c.onFoot||c.precise)continue;const ox=e.x-c.x,oz=e.z-c.z,r=c.r+0.9,d2=ox*ox+oz*oz;if(d2<r*r&&d2>1e-6){const d=Math.sqrt(d2);e.x=c.x+ox/d*r;e.z=c.z+oz/d*r;}}
   /* and out of the rails, the way the game keeps the ridden horse out of them, except in the air over one */
   let hopY=0;
   if(e.hop){e.hop.t+=dt;const k=e.hop.t/e.hop.dur;if(k>=1)e.hop=null;else hopY=Math.sin(k*Math.PI)*1.15*(e.sc||1);}
-  else if(sp>0)for(const w of (Wd.walls||[])){
+  else if(sp>0&&!led)for(const w of (Wd.walls||[])){
    const ex=w.x2-w.x1,ez=w.z2-w.z1,tt=clamp(((e.x-w.x1)*ex+(e.z-w.z1)*ez)/(ex*ex+ez*ez||1),0,1);
    const cx=w.x1+ex*tt,cz=w.z1+ez*tt,ox=e.x-cx,oz=e.z-cz,d2=ox*ox+oz*oz,r=0.7;
    if(d2<r*r&&d2>1e-6){const d=Math.sqrt(d2);e.x=cx+ox/d*r;e.z=cz+oz/d*r;}
   }
-  if(sp>0){const pos={x:e.x,z:e.z},foot=Wd.groundH(e.x,e.z)+hopY;Wd.solidWorld?.resolve(pos,{bottom:foot+(e.hop?1.45:.38),top:foot+2.65,radius:.55});e.x=pos.x;e.z=pos.z;}
+  if(sp>0&&!led){const pos={x:e.x,z:e.z},foot=Wd.groundH(e.x,e.z)+hopY;Wd.solidWorld?.resolve(pos,{bottom:foot+(e.hop?1.45:.38),top:foot+2.65,radius:.55});e.x=pos.x;e.z=pos.z;}
   if(acting)e.speed=0;else e.speed+=(sp-e.speed)*Math.min(1,dt*4);
   /* standing about it grazes now and then */
   if(acting)e.graze=0;
   else if(e.speed<0.3){e.grazeT-=dt;if(e.grazeT<=0){e.graze=e.graze?0:1;e.grazeT=e.graze?5+Math.random()*7:3+Math.random()*6;}}else e.graze=0;
+  /* on a floor somebody led him to, he stands on it and not in it */
+  {const s=ST.stood,on=s&&Math.hypot(e.x-s.x,e.z-s.z)<1.3?s.lift:0;ST.lift=(ST.lift||0)+(on-(ST.lift||0))*Math.min(1,dt*5);if(s&&!on&&!ST.lead){ST.stood=null;if(e.grazeT>1e6)e.grazeT=3;}hopY+=ST.lift;}
   e.parts.group.position.set(e.x,Wd.groundH(e.x,e.z)+hopY,e.z); e.parts.group.rotation.y=e.heading;
   if(!e.rig)e.dress();
   try{
@@ -621,7 +640,7 @@ export function install(G){
      behind a horse is 3.4 m and 0.21 behind her. */
   const O=Wd.camOrbit, yawOff=O?O.yaw:0, pitch=O?Math.max(0.02,O.pitch-0.06):0.21, dist=(O?O.dist*0.55:3.4)*(1-.2*(ST.sitW||0));
   /* sitting: the view goes round to where her face is, and stays free to turn */
-  ST.sitW=(ST.sitW||0)+((ST.sit&&!ST.sit.up?1:0)-(ST.sitW||0))*(1-Math.exp(-2.6*dt));
+  ST.sitW=(ST.sitW||0)+((ST.sit&&!ST.sit.up&&!ST.sit.spot.stand?1:0)-(ST.sitW||0))*(1-Math.exp(-2.6*dt));
   const ang=ST.camYaw+yawOff+(ST.sitW>.002?(ST.sit?.spot.view??ST.sitView??2.55)*ST.sitW:0), hd=dist*Math.cos(pitch);if(ST.sit)ST.sitView=ST.sit.spot.view??2.55;
   const fy=ST.fy!=null?ST.fy:gy, lookH=fy+(ST.mode==='swim'?0.4:1.22-.36*ST.sitW);   // up a rock or down in the water, the camera is on her
   _at.set(px,lookH,pz);
@@ -689,7 +708,7 @@ export function install(G){
   if(t.closest('#seWhistle')||t.closest('#whistleBtn')){e.stopPropagation();e.preventDefault();callHorse(false);}
  },true);
 
- G.onFoot={get height(){return ST.fy;},get on(){return ST.on;},sit,standUp,get sitting(){return ST.sit?.spot||null;},get seated(){return ST.sit?ST.sit.w:0;},seatMotion:()=>ST.sit?{ph:ST.sit.ph,amt:ST.sit.amt}:null,dismount,mount,toggle,callHorse,horseActionTarget:horseActions.target,playHorseAction,pose:(R,ph,amp,run,t,look)=>R&&R.locomote?R.locomote(0.016,{speed:0,look}):pose(R,ph,amp,run,t,look),
+ G.onFoot={get height(){return ST.fy;},get on(){return ST.on;},sit,standUp,lead,get leading(){return !!ST.lead;},get parked(){return ST.on?ST.horse:null;},get rider(){return ST.on?ST.R:null;},slide(to){if(ST.sit)ST.sit.to=to;},get settled(){return !!ST.sit&&!ST.sit.way.length&&ST.sit.turn>=1;},free(){if(ST.horse&&ST.horse.grazeT>1e6)ST.horse.grazeT=2;},get sitting(){return ST.sit?.spot||null;},get seated(){return ST.sit?ST.sit.w:0;},seatMotion:()=>ST.sit?{ph:ST.sit.ph,amt:ST.sit.amt}:null,dismount,mount,toggle,callHorse,horseActionTarget:horseActions.target,playHorseAction,pose:(R,ph,amp,run,t,look)=>R&&R.locomote?R.locomote(0.016,{speed:0,look}):pose(R,ph,amp,run,t,look),
   horse:()=>ST.horse?{x:ST.horse.x,z:ST.horse.z,heading:ST.horse.heading,sc:ST.horse.sc,group:ST.horse.parts.group,...horseActions.snapshot()}:null,entity:()=>ST.on?ST.horse:null,
   walker:()=>ST.W,footing:(x,z)=>footing(x,z),waterAt:(x,z)=>waterAt(x,z),standingOn:()=>ST.on&&ST.mode==='rock'?ST.rockOn:null,
   state:()=>({on:ST.on,horse:ST.horse?{x:+ST.horse.x.toFixed(2),z:+ST.horse.z.toFixed(2),hop:!!ST.horse.hop,...horseActions.snapshot()}:null,calling:!!ST.call,

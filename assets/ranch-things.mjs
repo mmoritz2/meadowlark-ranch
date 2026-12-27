@@ -25,6 +25,8 @@ export const LAMPS={
  bq_street_lamp:{light:1.6,far:13},bq_fairy_canopy:{light:1.2,far:11},bq_rose_arch:{light:.9,far:9},bq_pet_tent:{light:.3,far:4},bq_garland_arch:{light:.8,far:8},bq_holiday_tree:{light:1,far:10},
  bq_fire_circle:{light:1.7,far:12,fire:1,word:'fire'},
 };
+/* Pieces with a floor of their own: no grass grows through them. */
+export const FLOORS=new Set(['wash_rack','floor','rug','stall','shelter','bed','fireplace','bq_pet_house','bq_pet_tent','bq_sleigh','bq_snowy_logs','paddling_pool','pond','fountain','bq_fountain']);
 const turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 /** The seat of a piece that is nearest to somebody, in the world. piece {t,x,z,ry}, who {x,z} */
 export function seatOf(piece,who){

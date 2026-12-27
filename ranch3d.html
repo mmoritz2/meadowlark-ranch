@@ -6586,7 +6586,7 @@ function updateCollectionTack(rig,dt=0){
    for(const mesh of rig._nativeCollectionMeshes)mesh.visible=visible;
   }
  }
- rig.collectionTack?.update(dt,{bareback:!!h?.bareback,wild,reinsMode});
+ rig.collectionTack?.update(dt,{bareback:!!h?.bareback||!!rig.unsaddled,wild,reinsMode});   // unsaddled: he is being washed (wash-bay.mjs)
 }
 function syncCollectionTack(rig,mount,h,remoteIds=null){
  if(!rig?.scene||!rig.skin||!mount)return;
