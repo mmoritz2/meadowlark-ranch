@@ -229,14 +229,17 @@ export function install(G){
    check:'This is my own ranch. Bring its names, my club and my friends too.',no:'No, keep my ranch',yes:'Yes, load it',onYes:own=>loadRanch(o,own)});
   return true;
  }
+ /* From the moment another ranch is written until the new page is here, this page is only in the way: it must not take the
+    offer to bring the old one back, nor say that the new one runs. */
+ let leaving=false;
  function loadRanch(o,own){
   let ok=false;try{ok=keeper.load(cleanImport(o,{here:S.fresh(),own,game:outside(),knowsStop:p=>!!G.net.words?.has('stop',p)}));}catch(e){console.error('import',e);}
   if(!ok){toast('That ranch could not be loaded. Nothing has changed.');return false;}
-  location.replace(location.pathname);return true;
+  leaving=true;location.replace(location.pathname);return true;
  }
  function bringBack(i){
   if(!keeper.bringBack(i)){toast('That ranch could not be brought back. Nothing has changed.');return false;}
-  location.replace(location.pathname);return true;
+  leaving=true;location.replace(location.pathname);return true;
  }
  function keptHtml(){
   const list=keeper.kept();if(!list.length)return '';
@@ -345,7 +348,7 @@ export function install(G){
   try{const imp=new URLSearchParams(location.search).get('import');if(imp){history.replaceState(null,'',location.pathname);waitFor(()=>!$('load'),()=>importBlob(imp));}}catch(e){}
   /* A ranch was just loaded: it runs, and the one from before is one tap away. */
   waitFor(()=>!$('load'),()=>setTimeout(()=>{
-   keeper.settle();const was=keeper.offer();if(!was)return;
+   if(leaving)return;keeper.settle();const was=keeper.offer();if(!was)return;
    U.ask({title:'This is the ranch you loaded',lines:['Your ranch from before is put away safely: '+has(was)+'.','You can bring it back now, or later in Settings, under Account.'],no:'Keep this one',yes:'Bring my ranch back',onYes:()=>bringBack(was.i)});
   },2500));
  });

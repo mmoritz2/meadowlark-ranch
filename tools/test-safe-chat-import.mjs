@@ -84,7 +84,7 @@ const rich=copy(richRanch());
 {
  const {ranch:got,left}=shapeRanch(rich,TABLES);assert.deepEqual(left,[]);assert.deepEqual(got,rich);assert.deepEqual(shapeRanch(got,TABLES).ranch,rich,'and once more');
  const said=cleanImport(rich,{here:null,game});for(const k of Object.keys(rich))assert.deepEqual(said[k],rich[k],k);
- assert.equal(new Set(got.horses.map(h=>h.breed)).size,94);assert.ok(got.horses.length>480&&got.tack.length>340&&got.decor.length>=60);
+ assert.equal(new Set(got.horses.map(h=>h.breed)).size,99);assert.ok(got.horses.length>480&&got.tack.length>340&&got.decor.length>=60);
  const missing=[];(function walk(r,vals,at){vals=vals.filter(v=>v!=null);if(r.places)for(const [k,x] of Object.entries(r.places)){if(x.gone)continue;const v=vals.map(o=>o[k]).filter(o=>o!=null);if(!v.length)missing.push(at+k);else walk(x,v,at+k+'.');}
   else for(const x of r.of||[])if(x.places||x.of)walk(x,x.places&&vals.some(o=>Object.keys(x.places).some(k=>typeof o==='object'&&k in o))?vals:vals.flatMap(o=>typeof o==='object'?Object.values(o):[]),at);})(RANCH,[rich],'');
  assert.deepEqual(missing,[],'the rich ranch has every place that has a rule');
@@ -320,6 +320,8 @@ assert.equal(readSaveCode(' '+code(ranch())+' \n').coins,4321);
 {const got=cleanImport(JSON.parse('{"v":2,"horses":[{"name":"Honey"}],"__proto__":{"x":1},"items":{"constructor":{"a":1},"carrot":7,"apple":"7"}}'),{here,game});assert.ok(!Object.hasOwn(got,'__proto__'));assert.ok(!Object.hasOwn(got.items,'constructor'));assert.deepEqual(got.items,{carrot:7});}
 
 /* 5. The ranch that was here. */
+/* The page that is left while the next one loads may not take the offer: both ways out say so, and the clock asks. */
+{const src=fs.readFileSync(new URL('../assets/features/account-economy.js',import.meta.url),'utf8');assert.equal(src.split('leaving=true;location.replace(location.pathname)').length,3);assert.ok(src.includes('if(leaving)return;keeper.settle();'));}
 function shelf(room=1e9){const m=new Map();return {m,getItem:k=>m.has(k)?m.get(k):null,setItem(k,v){let n=v.length;for(const [q,w] of m)if(q!==k)n+=w.length;if(n>room)throw Error('full');m.set(k,v);},removeItem:k=>m.delete(k)};}
 const KEY='save',text=s=>JSON.stringify(s),A=text(here),L=cleanImport(ranch(),{here,game});
 {
