@@ -1,10 +1,10 @@
 /* Touching the horse: a hand down his neck, a scratch at the withers, forehead to forehead, and a hug. He answers with
    his neck, his ears, his lids and his lip (`felt` in akhal-motion.js); her hands are laid on by hand-touch.mjs after
    both have been posed for the picture. She stays as long as she likes; a step away ends it at once. */
-import {spotsOf,skinAt,along,createHands} from './hand-touch.mjs?v=treat-1';
+import {spotsOf,skinAt,along,createHands} from './hand-touch.mjs?v=lead-1';
 import {createFeel} from './hand-feel.mjs?v=1';
 import {createLids} from './rider-lids.mjs?v=1';
-import {createBrushing} from './hand-brush.mjs?v=treat-1';
+import {createBrushing} from './hand-brush.mjs?v=lead-1';
 import {createFeeding} from './hand-feed.mjs?v=1';
 export const TOUCHES=[{id:'stroke',level:0,word:'Stroke'},{id:'brush',level:0,word:'Brush'},{id:'treat',level:0,word:'Treat'},{id:'scratch',level:1,word:'Scratch'},{id:'face',level:2,word:'Nuzzle'},{id:'hug',level:3,word:'Hug'}];
 export const touchOf=id=>TOUCHES.find(t=>t.id===id);
