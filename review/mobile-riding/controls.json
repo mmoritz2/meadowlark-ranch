@@ -1,0 +1,61 @@
+{
+  "context": {
+    "width": 844,
+    "height": 390,
+    "hasTouch": true,
+    "isMobile": true
+  },
+  "errors": [],
+  "gaits": [],
+  "bounds": {
+    "stickZone": {
+      "x": 6,
+      "y": 222,
+      "w": 160,
+      "h": 160
+    },
+    "questTrack": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "seJump": {
+      "x": 748,
+      "y": 292,
+      "w": 80,
+      "h": 80
+    },
+    "seRidePace": {
+      "x": 289.125,
+      "y": 318,
+      "w": 265.75,
+      "h": 54
+    },
+    "seGaitDown": {
+      "x": 294.125,
+      "y": 323,
+      "w": 44,
+      "h": 44
+    },
+    "seGaitUp": {
+      "x": 444.125,
+      "y": 323,
+      "w": 44,
+      "h": 44
+    },
+    "seStop": {
+      "x": 496.125,
+      "y": 323,
+      "w": 53.75,
+      "h": 44
+    },
+    "seMount": {
+      "x": 684,
+      "y": 318,
+      "w": 48,
+      "h": 48
+    }
+  },
+  "failure": "locator.tap: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('#seGaitLabel')\n    - locator resolved to <button id=\"seGaitLabel\" aria-haspopup=\"true\" aria-expanded=\"false\" aria-controls=\"seGaitChoices\">…</button>\n  - attempting tap action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <img alt=\"\" decoding=\"async\" fetchpriority=\"low\" src=\"assets/arrival/6.webp\"/> from <section id=\"load\" aria-busy=\"true\" aria-label=\"Welcome to Meadowlark Ranch\">…</section> subtree intercepts pointer events\n    - retrying tap action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <img alt=\"\" decoding=\"async\" fetchpriority=\"low\" src=\"assets/arrival/6.webp\"/> from <section id=\"load\" aria-busy=\"true\" aria-label=\"Welcome to Meadowlark Ranch\">…</section> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 100ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <img alt=\"\" decoding=\"async\" fetchpriority=\"low\" src=\"assets/arrival/6.webp\"/> from <section id=\"load\" aria-busy=\"true\" aria-label=\"Welcome to Meadowlark Ranch\">…</section> subtree intercepts pointer events\n    - retrying tap action\n      - waiting 500ms\n    46 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <img alt=\"\" decoding=\"async\" fetchpriority=\"low\" src=\"assets/arrival/6.webp\"/> from <section id=\"load\" aria-busy=\"true\" class=\"load-ready\" aria-label=\"Welcome to Meadowlark Ranch\">…</section> subtree intercepts pointer events\n     - retrying tap action\n       - waiting 500ms\n\n    at /Users/mbphome/Desktop/meadowlark-workshop/scratchpad/wt/pets/tools/qa-mobile-riding.cjs:23:52"
+}

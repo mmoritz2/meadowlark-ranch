@@ -84,7 +84,7 @@ const HELPERS=()=>{
    if(i.kind==='outfit'){step(2);riderShot(p1);}
    if(i.kind==='building'){G.hidePanels();const ok=G.ranch.placeBuilding(sid,i.id);if(!ok)return{why:'would not build',sid};}
    else{btn.click();const yes=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Buy'&&b.getClientRects().length&&!b.closest('[data-bq]'));if(yes)yes.click();
-    if(i.kind==='decor'){for(let k=0;k<200&&G.world.ranchBuilderArt.status(i.id)!=='ready';k++)await __bq.wait(100);let done=false;for(let k=0;k<260&&!done;k++){const x=-62+(k%20)*6.2,z=62+Math.floor(k/20)*6.2;if(R.decorOk(i.id,x,z))continue;R.startPlace(i.id);R.build.rot=0;done=R.placeAt(x,z);}R.endBuild();if(!done)return{why:'no room'};}}
+    if(i.kind==='decor'){for(let k=0;k<200&&G.world.ranchBuilderArt.status(i.id)!=='ready';k++)await __bq.wait(100);let done=false;for(let k=0;k<260&&!done;k++){const x=-62+(k%20)*6.2,z=62+Math.floor(k/20)*6.2;if(R.decorOk(i.id,x,z)||Object.values(G.ranch.built).some(b=>Math.hypot(b.g.position.x-x,b.g.position.z-z)<7.5))continue;R.startPlace(i.id);R.build.rot=0;done=R.placeAt(x,z);}R.endBuild();if(!done)return{why:'no room'};}}
    G.hidePanels();const m1=money(),s=G.save.fresh(),have=B.owned(i.id,s),paid=[m0[0]-m1[0],m0[1]-m1[1]];let v=await seen(i.id);if(i.kind==='outfit'&&v){await __bq.wait(60);step(1);riderShot(p2);v=diff();}
    return{label,paid,have,on:['decor','building'].includes(i.kind)||B.worn(i.id,s),v};},{i,sid:i.kind==='building'?slots[plot++]:null});
   px[i.id]=r.v;const want=[i.coins,0];
