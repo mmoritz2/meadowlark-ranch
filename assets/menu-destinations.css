@@ -615,3 +615,4 @@ body.se-market-open #toasts{z-index:12!important}
 @media (max-width:350px){#shopPanel.se-mk{grid-template-columns:minmax(0,1fr)}#seMkTop .mt-pill{font-size:14px}}
 @media (prefers-reduced-motion:reduce){#shopPanel.se-mk *,#seMkTop *{transition:none!important;animation:none!important}}
 #shopPanel.se-mk .se-mk-heading{flex-wrap:wrap}#shopPanel.se-mk .se-mk-clear[hidden]{display:none}#seMkTop .mt-back{min-height:44px}
+@media(max-width:480px){#seEv .sev-side{gap:5px;padding:0 10px}#seEv .sev-side button{flex:1 1 auto;padding:0 8px;font-size:13px}#seEv .sev-side button svg{display:none}}

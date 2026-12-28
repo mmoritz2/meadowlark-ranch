@@ -55,10 +55,10 @@ test('a rider on the short cut stays on it, and counts the metres of the course'
   for(let s=line.a;s<line.b;s+=1){way.at(s,p);assert.ok(nearest(cut,p[0],p[1])[1]<3.2,route+' wanders off at '+s.toFixed(0));}}
 });
 test('it is wired in: mown ground, the measured jump, the places, the riders, the page',()=>{
- assert.ok(html.includes('riddenTracks:[KIP_TRACK,...CUT_TRACKS]'));assert.ok(html.includes('...G.raceCuts?.next()||[]'));
+ assert.ok(html.includes('riddenTracks:[KIP_TRACK,...CUT_TRACKS'));assert.ok(html.includes('...G.raceCuts?.next()||[]'));
  assert.ok(read('assets/features/events2-disciplines.js').includes('G.raceCuts?.arc(c,player.pos,GH)||0'));assert.ok(read('assets/features/race-riders.js').includes('G.raceCuts?.of?.(c)'));
  const page=read('assets/features/se-events.js');assert.ok(page.includes('G.raceCuts?.plan(ev)')&&page.includes('sev-cut'));assert.ok(read('assets/menu-destinations.css').includes('.sev-cut'));
- const index=read('assets/features/index.js');assert.match(index,/valleyTales,raceCuts,raceRiders,menuPolish/);
+ const index=read('assets/features/index.js');assert.match(index,/valleyTales,raceCuts,raceRiders,(raceTogether,)?menuPolish/);
  // logs lie on legs that are ridden, and the plain races no longer bring a list of places beside today's tracks
  const pvp=read('assets/features/events-pvp.js').match(/const RACE_HAZARDS=\{[\s\S]*?\n \};/)[0];assert.deepEqual([...pvp.matchAll(/^\s+(\w+):\[\[/gm)].map(m=>m[1]),['gt']);
 });

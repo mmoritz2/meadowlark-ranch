@@ -5,7 +5,7 @@ import {cutOf,nearest,clears,KNOCK,HIGHER} from '../race-cuts.mjs?v=1';
 export function install(G){
  const W=G.world,P=G.horse.player,plans=new Map();let live=null;
  function plan(ev){
-  if(!ev?.race||ev.rush||ev.plan||ev.gauntlet||ev.xc||(ev.laps||1)>1)return null;const n=(G.tables.RACE_ROUTES[ev.route]||[]).length,key=ev.route+(ev.rev?'<':'')+n;
+  if(!ev?.race||ev.rush||ev.plan||ev.gauntlet||ev.xc)return null;const n=(G.tables.RACE_ROUTES[ev.route]||[]).length,key=ev.route+(ev.rev?'<':'')+n;
   if(!plans.has(key))plans.set(key,n>3?cutOf(ev.route,!!ev.rev,n):null);return plans.get(key);
  }
  function away(){if(!live)return;for(const g of live.made)G.scene.remove(g);live=null;}       // the shapes belong to the fence builder and are used again
@@ -49,6 +49,8 @@ export function install(G){
   crossing(c,dt);
  });
  G.on('tick',()=>{if(live&&G.course.get()!==live.c)away();});
+ /* the second time round: the fence stands again, and may be jumped again */
+ G.on('railsUp',c=>{if(!live||live.c!==c)return;live.next=0;live.over=false;for(const f of live.fences){f.prevSide=0;f.cd=0;if(f.g)G.courseFences?.()?.restore?.(f.g);}});
  G.raceCuts={
   plan,of:c=>c?plan(c.ev):null,
   /* the fence in front of her, for a horse that measures its jump */
@@ -56,7 +58,7 @@ export function install(G){
   /* how far round the race somebody on the short cut is, in the metres of the course; 0 when not on it */
   arc(c,p,GH){
    if(!open(c)||!GH?.cum?.length)return 0;const {cut}=live,[m,off]=nearest(cut,p.x,p.z);if(off>4.5||m<3)return 0;
-   const a=GH.cum[cut.from],b=GH.cum[cut.to];return a+(b-a)*m/cut.length;
+   const a=GH.cum[cut.from],b=GH.cum[cut.to];return a+(b-a)*m/cut.length+((c.ce?.lap||1)-1)*GH.len;
   },
   state:()=>live&&{route:live.cut.route,next:live.next,over:live.over,made:live.made.length,shown:live.made.filter(g=>g.visible).length,fences:live.fences.map(f=>({x:f.x,z:f.z,rotY:f.rotY,look:f.look})),sign:live.cut.sign}
  };

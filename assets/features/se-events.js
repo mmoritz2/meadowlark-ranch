@@ -465,7 +465,7 @@ export function install(G){
   const pageScroll=sameView?page.querySelector('.sev-main')?.scrollTop||0:0;
   const focus=page.contains(document.activeElement)?document.activeElement.closest('[data-sev]')?.dataset.sev:null;
   let side='<div class="sev-side"><button class="on" data-sev="tab:event">'+K.line('events','currentColor',2)+'Event</button>'
-   +(ev.special?'':'<button data-sev="tab:board">'+K.line('podium','currentColor',2)+'Board</button><button data-sev="tab:card">'+K.line('info','currentColor',2)+'Full card</button>')+'</div>';
+   +(ev.special?'':'<button data-sev="tab:board">'+K.line('podium','currentColor',2)+'Board</button><button data-sev="tab:card">'+K.line('info','currentColor',2)+'Full card</button>'+(G.raceTogether?.races().includes(ev)?'<button data-sev="tab:together">'+K.line('race','currentColor',2)+'Together</button>':''))+'</div>';
   let main='<div class="sev-main"><div class="sev-ptitle">'+esc(D.t)+'</div>';
   if(ev.special==='drill'){
    const P=$('eventsPanel'), btns=P?[...P.querySelectorAll('button[data-drill]')]:[];
@@ -602,7 +602,8 @@ export function install(G){
   else if(k==='tab'){
    const ev=evById(st.page); if(!ev)return;
    const again=()=>{const eb=$('eventsBtn');if(eb){eb.click();setTimeout(()=>openPage(ev),40);}};
-   if(a==='board'){G.hidePanels();K.setBack('lbPanel',again);setTimeout(()=>{const lb=$('lbBtn');if(lb)lb.click();},30);}
+   if(a==='together'){K.setBack('pvpPanel',again);G.raceTogether.openPage(ev.id);}
+   else if(a==='board'){G.hidePanels();K.setBack('lbPanel',again);setTimeout(()=>{const lb=$('lbBtn');if(lb)lb.click();},30);}
    else if(a==='card'){
     K.setBack('ev2CardPanel',again);
     if(!via('[data-fx="ev2:card:'+ev.id+'"]')){

@@ -59,10 +59,11 @@ export function install(G){
   const cached=finalFields.get(c);if(cached)return cached;
   let place=0,field=0,rows=[];
   if(FIELD&&FIELD.c===c){
-   field=FIELD.rivals.length;
+   const folk=G.raceTogether?.finals?.(c)||[];                  // friends who rode along
+   field=FIELD.rivals.length+folk.length;
    rows=FIELD.rivals.map(r=>({n:r.n,proj:+(r.gh?ghostProj(r,c):r.target+r.pen).toFixed(1)}));
-   rows.push({n:'You',proj:+(c.t||0).toFixed(1),me:true});
-   rows.sort((a,b)=>a.proj-b.proj);
+   rows.push({n:'You',proj:+(c.t||0).toFixed(1),me:true},...folk);
+   rows.sort((a,b)=>!!a.gone-!!b.gone||a.proj-b.proj);
    place=placeIn(rows);
   }else if((c.pvp||c.friendly)&&E().PVP){place=E().PVP.place||0;field=E().PVP.field||0;}
   else return null;
@@ -182,7 +183,7 @@ export function install(G){
  /* ================================================================= styles + HUD ========= */
  const style=document.createElement('style');
  style.textContent='#ladHud{display:none;position:fixed;top:96px;right:10px;z-index:9;background:var(--dark,#3b2d1e);color:#fff8ea;padding:6px 10px;border-radius:12px;font-size:11.5px;font-weight:600;max-width:44vw;text-align:right;line-height:1.5}'
-  +'#ladHud.on{display:block}#ladHud.on:empty{display:none}#ladHud .me{color:#ffd166}#ladHud i{font-style:normal;opacity:.65;margin-left:5px}@media (max-height:480px){#ladHud{right:auto;left:10px;top:64px;text-align:left}}'   // up for the count with nothing in it yet, it was a small dark blob by the sky
+  +'#ladHud.on{display:block}#ladHud.on:empty{display:none}#ladHud .me{color:#ffd166}#ladHud .pal{color:#a8e6b0}#ladHud em{font-style:normal;font-size:9px;letter-spacing:.02em;opacity:.78;margin-left:5px;padding:0 5px 1px;border-radius:7px;background:rgba(255,248,234,.16)}#ladHud i{font-style:normal;opacity:.65;margin-left:5px}@media (max-width:720px){#ladHud{top:calc(188px + env(safe-area-inset-top))}}@media (max-height:480px){#ladHud{right:auto;left:calc(10px + env(safe-area-inset-left));top:104px;text-align:left}}'   // up for the count with nothing in it yet, it was a small dark blob by the sky
   +'#resultPanel{gap:8px}'
   +'.ladCard{width:100%;font-size:11px;color:#6b5a45;line-height:1.5;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}'
   +'.ladCard b{color:#3d2f22}.ladCard button{font-size:10.5px;padding:3px 8px}'
@@ -324,6 +325,10 @@ export function install(G){
    });
    FIELD={c,loop,laps,rivals,total:c.jumps.length*laps};
   }
+  if(!c.mix)dealItems(c);                                       // with friends it is not known yet who will be there
+  ladHud.classList.add('on');
+ }
+ function dealItems(c){
   /* The two aggressive pick-ups are downgraded to carrots when there is nobody to use them on.
      There is somebody now — but events-pvp's own mud and bale talk to the club over chat, so the
      solo race gets its own pair that act on the field that is actually here. */
@@ -335,7 +340,11 @@ export function install(G){
     it.type=t; const col=T.RACE_ITEMS[t].col;
     try{it.m.material.color.setHex(col);it.m.material.emissive.setHex(col);}catch(e){} });
   }catch(e){}
-  ladHud.classList.add('on');
+ }
+ /* The places are given away: only who really rides stays on the board. Among friends mud and bales are thrown at friends. */
+ function refield(c){
+  if(!FIELD||FIELD.c!==c)return;const GHs=ghostField(),list=GHs?.list||[];
+  FIELD.rivals=FIELD.rivals.filter(r=>!r.gh||list.includes(r.gh));if(GHs)FIELD.ghosts=GHs;if(c.mix&&!c.mix.shared)dealItems(c);
  }
  function clearField(){
   if(!FIELD)return;
@@ -355,7 +364,7 @@ export function install(G){
   if(FIELD.ghosts){
    const GH=FIELD.ghosts, L=Math.max(1,GH.fin+GH.run), me=meArc(c), f=clamp((me+GH.run)/L,0,1);
    const rows=FIELD.rivals.map(r=>({n:r.n,proj:ghostProj(r,c),prog:clamp((r.gh.s+GH.run)/L,0,1),arc:r.gh.s,v:r.gh.v,done:!!r.gh.done,slow:(r.gh.slowT||0)>0}));
-   rows.push({n:'You',proj:f>0.02?t/f:Math.max(t,c.par||40),prog:f,arc:me+0.5,me:true});
+   rows.push({n:'You',proj:f>0.02?t/f:Math.max(t,c.par||40),prog:f,arc:me+0.5,me:true},...(G.raceTogether?.rows?.(c)||[]));
    rows.sort((a,b)=>(b.arc-a.arc)||(a.proj-b.proj));
    return rows;
   }
@@ -420,11 +429,11 @@ export function install(G){
    if(c.ev&&c.ev.rush){if(cardT)clearTimeout(cardT);cardT=null;return;}
    /* A gauntlet is a trial against a hard limit and a dressage test is judged alone; neither wants
       a field. A challenge or friendly race already has one, and it is made of real people. */
-   if(!c.race||c.dressage||c.pvp||c.friendly||c.ev.friendly||c.ev.gauntlet||restored?.pvp)return;
+   if(!c.race||c.dressage||((c.pvp||c.friendly||c.ev.friendly)&&!c.mix)||c.ev.gauntlet||restored?.pvp)return;
    if(!c.jumps||c.jumps.length<3)return;
    spawnField(c);
    const n=FIELD?FIELD.rivals.length:0;
-   if(n)toast('🏁 '+n+' riders line up beside you — '+FIELD.rivals.map(r=>G.raceRiders?.name(r.n)||r.n).join(', ')+(c.ladRematch?' · rematch, and they are riding for it':''));
+   if(n&&!c.mix)toast('🏁 '+n+' riders line up beside you — '+FIELD.rivals.map(r=>G.raceRiders?.name(r.n)||r.n).join(', ')+(c.ladRematch?' · rematch, and they are riding for it':''));
   }catch(e){ console.error('ladder courseStart',e); }
  });
  G.on('courseTick',(c,dt,t)=>{
@@ -461,18 +470,18 @@ export function install(G){
    try{const P2=E().PVP; if(P2&&P2.rivals)P2.rivals[r.n]={n:r.n,i:r.i,t:+(r.prog*(r.target+r.pen)).toFixed(1),done:r.done,ai:true};}catch(e){}
   }
   const rows=fieldRows(c), me=rows.findIndex(x=>x.me);
-  FIELD.place=me+1; FIELD.n=FIELD.rivals.length;
+  FIELD.place=me+1; FIELD.n=rows.length-1;
   /* The list is in track order, so the gap has to be in track order too: how far up or down the
      route a rider is, priced in seconds at the course's own par pace. A projected finish time read
      against a position-ordered list gives a leader who appears to be losing. */
   const paceSpan=Math.max(4,(c.par||40)*FIELD.laps), myRow=rows[me]||{};
   ladHud.classList.add('on');
-  ladHud.innerHTML='🏁 <b>P'+(me+1)+'/'+(FIELD.rivals.length+1)+'</b>'+(c.ladRematch?' · rematch':'')+'<br>'
-   +rows.slice(0,5).map((r,i)=>{
+  ladHud.innerHTML='🏁 <b>P'+(me+1)+'/'+rows.length+'</b>'+(c.ladRematch?' · rematch':'')+'<br>'
+   +rows.slice(0,c.mix?8:5).map((r,i)=>{
      /* on the pace-setters: the metres between you, in seconds at her own pace */
      const gap=clamp(FIELD.ghosts?(r.arc-(myRow.arc-0.5))/Math.max(1,r.v||7):(r.prog-P.frac)*paceSpan,-99,99);
-     return '<span class="'+(r.me?'me':'')+'">'+(i+1)+' '+esc(r.me?r.n:nameOf(r.n))+(r.slow?' 🪣':'')
-      +'<i>'+(r.me?'—':(gap>=0?'+':'')+s1(gap)+'s')+'</i></span>';
+     return '<span class="'+(r.me?'me':r.human?'pal':'')+'">'+(i+1)+' '+esc(r.me||r.human?r.n:nameOf(r.n))+(r.slow?' 🪣':'')+(c.mix&&!r.me&&!r.human?'<em>computer</em>':'')
+      +'<i>'+(r.me?'—':r.gone?'left':(gap>=0?'+':'')+s1(gap)+'s')+'</i></span>';
     }).join('<br>')
    +((player.shieldT||0)>0?'<br>🛡️ '+s1(player.shieldT):'');
  });
@@ -488,7 +497,7 @@ export function install(G){
  const resumeContext=c=>resumeEntry&&c?.ev?.id===resumeEntry.ev?resumeEntry:null;
  const courseLayout=ev=>JSON.stringify([ev.route||null,!!ev.rev,ev.at||null,ev.n||null,ev.laps||1,T.RACE_ROUTES?.[ev.route]||null,...(ev.plan?[ev.plan.obstacles.map(o=>[o.x,o.z,o.rotY])]:[])]);
  function checkpoint(c){
-  if(!c||c.dressage||c.done||c.finished||c.ev?.rush||(!c.started&&!c.resumedStarted))return false;
+  if(!c||c.dressage||c.done||c.finished||c.ev?.rush||c.ev?.friendly||(!c.started&&!c.resumedStarted))return false;
   const S=c.ce||{},field=FIELD?.c===c?FIELD.rivals.map(r=>({n:r.n,target:r.target,pen:r.pen,prog:r.prog,
    slowT:r.slowT,done:!!r.done,i:r.i})):[];
   const r={version:2,runId:c.ladRunId||(c.ladRunId=newRunId()),seq:(c.ladWrite||0)+1,
@@ -796,7 +805,7 @@ export function install(G){
    }
    const ribTotal=tallyRibbons(ev,(RB&&RB.rib)||0);
    if(ev.friendly||ev.id==='dance'||ev.id==='fr')stripResidue(ev);
-   LAST={ev:{id:ev.id,name:ev.name,town:ev.town,race:!!ev.race,xc:!!ev.xc,dressage:!!ev.dressage,show:ev.kind==='show',
+   LAST={mix:!!c.mix,ev:{id:ev.id,name:ev.name,town:ev.town,race:!!ev.race,xc:!!ev.xc,dressage:!!ev.dressage,show:ev.kind==='show',
      champ:!!ev.champ,friendly:!!ev.friendly,gauntlet:!!ev.gauntlet,reward:ev.reward||0},
     t:+(c.t||0).toFixed(1),par:+((c.par||0)).toFixed(1),allowed:+((S.timeAllowed||0)).toFixed(1),
     faults:c.faults||0,acc:dressage?(pct||0):((c.rb&&c.rb.acc)||0),grades:(S.grades||[]).slice(),
@@ -818,6 +827,12 @@ export function install(G){
    cardT=setTimeout(()=>{ cardT=null; const next=G.course.get(); if(!next||next.done)openCard(); },350);   // whoever is already in the next round does not get the last one's card over it
   }catch(e){ console.error('ladder courseFinish',e); }
  });
+ /* A friend came home after me: their true time instead of the guess, and the places as they are. */
+ function arrived(n,t){
+  if(!LAST?.mix||!LAST.rows.some(r=>r.human&&r.n===n))return;
+  LAST.rows=LAST.rows.map(r=>r.human&&r.n===n?{n,proj:+t.toFixed(1),human:true}:r).sort((a,b)=>!!a.gone-!!b.gone||a.proj-b.proj);LAST.place=placeIn(LAST.rows)||LAST.place;
+  if($('resultPanel')?.style.display!=='none')G.ui.rerender('resultPanel');
+ }
  function openCard(){
   if(!LAST)return;
   try{
@@ -908,7 +923,7 @@ export function install(G){
   return '<div class="ph"><b>🏁 The field — you finished P'+L.place+' of '+(L.field+1)+'</b>'
    +(L.rematch?'<span class="ladChip me">🎟️ rematch</span>':'')+'</div>'
    +'<div class="ladSheet">'+L.rows.map((r,i)=>'<div'+(r.me?' style="font-weight:800;color:#3d2f22"':'')+'><span>'
-    +(i===0?'👑':i===1?'🥈':i===2?'🥉':'#'+(i+1))+' '+esc(r.me?r.n:tagOf(r.n))+'</span><span>'+s1(r.proj)+'s</span></div>').join('')+'</div>';
+    +(i===0?'👑':i===1?'🥈':i===2?'🥉':'#'+(i+1))+' '+esc(r.me||r.human?r.n:tagOf(r.n))+(L.mix&&!r.me?' <span class="ladChip">'+(r.human?'friend':'computer')+'</span>':'')+'</span><span>'+(r.gone?'left the race':s1(r.proj)+'s')+'</span></div>').join('')+'</div>';
  }
  function rankBlock(L,s){
   const RR=E().RACE_RANKS, ri=E().rankIdx;
@@ -1041,8 +1056,8 @@ export function install(G){
     +'<button data-fx="lad:why:'+esc(want.id)+'">What it pays</button></div>';
    else h+='<button data-fx="lad:events">Choose an event</button>';}
   h+='<div class="ladGrid" style="margin-top:6px">'
-   +'<button class="claimBtn" data-fx="lad:again:'+esc(L.ev.id)+'">Ride it again</button>';
-  if(L.ev.race&&!L.ev.gauntlet&&!L.ev.friendly&&(E().tix?E().tix(s):0)>0)
+   +(L.mix?'<button class="claimBtn" data-fx="rt:again">Race again</button>':'<button class="claimBtn" data-fx="lad:again:'+esc(L.ev.id)+'">Ride it again</button>');
+  if(L.ev.race&&!L.mix&&!L.ev.gauntlet&&!L.ev.friendly&&(E().tix?E().tix(s):0)>0)
    h+='<button data-fx="lad:rematch:'+esc(L.ev.id)+'" title="A ticket buys a faster field and double racing points — the ordinary race is always free">🎟️ Rematch · faster field, double points</button>';
   h+='<button data-fx="lad:boards">🏅 The ladder</button><button data-fx="close:resultPanel">Close</button></div>';
   return h;
@@ -1286,5 +1301,5 @@ export function install(G){
  /* handles for QA and sister packages */
  G.ladder={FIELD:()=>FIELD,fieldRows,finalField,judgedOfWeek,judgedRows,placeIn,weekLeft,routeLen,goldOf,
   writeWeekly,tallyRibbons,RIB_TIERS,claimRibTier,ribTierReady,finalStandings,champPath,nextVenueHint,
-  resumeRun,dropRun,checkpoint,resumeContext,openCard,last:()=>LAST,FIELD_N,featuredNow,entryLock};
+  resumeRun,dropRun,checkpoint,resumeContext,openCard,refield,arrived,last:()=>LAST,FIELD_N,featuredNow,entryLock};
 }

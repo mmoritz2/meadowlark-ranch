@@ -356,7 +356,7 @@ export function install(G){
   const c=G.course.get(); if(!c)return;
   const x=+player.pos.x.toFixed(1), z=+player.pos.z.toFixed(1);
   addBale(x,z);
-  G.net.sendChat('🌾 dropped a bale on the track',{race:{hz:[x,z]}});
+  G.net.sendChat('',{race:{hz:[x,z]}});                       // no speech bubble over the track: whoever it concerns is told
  }
  function addBale(x,z){
   const c=G.course.get(); if(!c)return;
@@ -392,9 +392,10 @@ export function install(G){
 
  /* ================================================================= PvP lobby ============ */
  const PVP={offer:null,pending:null,seed:0,rivals:{},settleT:0,place:0,field:0};
- const pvpRaces=()=>T.EVENTS3.filter(e=>e.race&&!e.gauntlet);
+ const pvpRaces=()=>T.EVENTS3.filter(e=>e.race&&!e.gauntlet&&!e.xc&&!e.plan);   // the loops with a short cut: open ground where eight can ride side by side
  function hostPvp(evId){
   const ev=evById(evId); if(!ev)return;
+  if(G.raceTogether)return G.raceTogether.call({ev:evId,ticket:true});
   if(!G.net.SOCIAL||!G.net.net.client||!G.net.net.client.connected){toast('🌐 Connect in 🌐 Club first — a challenge race needs a club.');return;}
   const gate=G.course.eventOk?G.course.eventOk(ev):{ok:true};
   if(!gate.ok){toast('🔒 '+ev.name+' is above this horse just now.');return;}
@@ -406,6 +407,7 @@ export function install(G){
  }
  function joinPvp(){
   const o=PVP.offer; if(!o){toast('🏁 No challenge is open.');return;}
+  if(G.raceTogether)return G.raceTogether.join();
   if(Date.now()>o.at+4000){toast('🏁 That race has already gone.');PVP.offer=null;return;}
   if(!spendTicket())return;
   PVP.pending={ev:o.ev,at:o.at,seed:o.seed,host:false}; PVP.offer=null;
@@ -419,7 +421,10 @@ export function install(G){
   PVP.pending=null;
  }
  let pvpStart=null;
+ /* race-together.js has gathered everybody: to the line. False when the course would not have her. */
+ function ride(p){ PVP.rivals={}; PVP.place=0; PVP.field=0; pvpStart=p; G.course.startCourse(p.ev); const off=!pvpStart; pvpStart=null; return off; }
  function startFriendly(route){
+  if(G.raceTogether)return G.raceTogether.call({route});
   const base=pvpRaces().find(e=>e.route===route)||pvpRaces()[0]; if(!base)return;
   const seed=Math.floor(Math.random()*1e6);
   const ev={id:'fr',town:base.town,name:'Friendly · '+base.name,lvl:1,race:true,route:base.route,rev:!!base.rev,reward:0,friendly:true,traits:base.traits};
@@ -430,7 +435,7 @@ export function install(G){
  }
  function sendRaceHit(kind){
   const c=G.course.get(); if(!c)return;
-  G.net.sendChat('🪣 threw a mud slick',{race:{hit:kind}});
+  G.net.sendChat('',{race:{hit:kind}});
  }
  /* chat piggy-back: challenges, friendly calls, hits, bales, finishes and formation calls */
  G.on('chat',(m,nm)=>{
@@ -445,12 +450,12 @@ export function install(G){
    return;
   }
   if(r.hz&&c&&(c.pvp||c.friendly)){addBale(+r.hz[0]||0,+r.hz[1]||0);toast('🌾 '+nm+' dropped a bale ahead.');return;}
-  if(r.done!=null){
+  if(r.done!=null&&!c?.mix){
    PVP.rivals[nm]={i:9999,t:+r.done||0,done:true,n:nm};
    if(c&&(c.pvp||c.friendly))toast('🏁 '+nm+' is home in '+(+r.done).toFixed(1)+'s');
    return;
   }
-  if(r.e){
+  if(r.e&&!G.raceTogether){
    const ev=r.fr?{id:'fr',town:'Kestrel Basin',name:'Friendly race',lvl:1,race:true,route:r.rt||'pp',reward:0,friendly:true}:evById(r.e);
    if(!ev)return;
    PVP.offer={ev,at:+r.at||Date.now()+9000,seed:r.seed||0,by:nm,friendly:!!r.fr};
@@ -461,7 +466,7 @@ export function install(G){
  /* live placement rides on the position packet */
  G.on('netPos',(payload)=>{
   const c=G.course.get();
-  if(c&&(c.pvp||c.friendly)&&c.started)payload.rc={e:c.ev.id,i:c.idx,t:+c.t.toFixed(1)};
+  if(c&&(c.pvp||c.friendly)&&c.started)payload.rc={e:c.ev.id,i:c.idx,t:+c.t.toFixed(1),...(c.mix&&{s:+(G.events2?.playerArc?.(c)||0).toFixed(1),k:c.mix.seed})};
  });
  G.on('remote',(m,r)=>{ if(m.rc)r.rc=m.rc; });
  function pvpField(c){
@@ -471,6 +476,7 @@ export function install(G){
   return out;
  }
  function pvpPlace(c){
+  if(c.mix){const f=G.ladder?.FIELD?.(),rows=f?.c===c?G.ladder.fieldRows(c):null;if(rows){PVP.field=rows.length-1;return PVP.place=rows.findIndex(r=>r.me)+1;}}   // the board knows who is where, to the metre
   const field=pvpField(c); let ahead=0;
   for(const f of field){ if(f.done)ahead++; else if(f.i>c.idx||(f.i===c.idx&&f.t<c.t))ahead++; }
   PVP.field=field.length; PVP.place=ahead+1;
@@ -516,14 +522,15 @@ export function install(G){
   c.traitMul=raceTraitMul(c.ev,h); c.traitMatch=traitMatches(c.ev,h);
   if(c.ev.traits&&c.ev.traits.length)toast('🏇 Favours '+c.ev.traits.map(k=>T.STAT_LBL[k]).join(', ')+(c.traitMatch.length?' — '+c.traitMatch.length+' matched, +'+Math.round((c.traitMul-1)*100)+'% pace':''));
   /* hazards, and a PvP or friendly context if one was being set up */
-  if(!c.ev.rush)buildHazards(c);
+  if(!c.ev.rush&&c.ev.logs!==false)buildHazards(c);
   player.shieldT=0; player.slipT=0;
   if(pvpStart&&(pvpStart.ev.id===c.ev.id)){
    c.pvp=!pvpStart.friendly; c.friendly=!!pvpStart.friendly; c.seed=pvpStart.seed;
    c.cd=Math.max(1,(pvpStart.at-Date.now())/1000);           // both riders leave the box together
-   c.tixSpent=!pvpStart.friendly;
+   c.tixSpent=!pvpStart.friendly; c.mix=pvpStart.mix||null;
    pvpStart=null;
-   pvpHud.classList.add('on');
+   if(!c.mix)pvpHud.classList.add('on');
+   else if(c.ev.gifts===false){for(const it of c.items||[])G.scene.remove(it.m);c.items=[];}
   }else{
    c.pvp=false; c.friendly=!!c.ev.friendly;
    /* a mud slick with nobody to throw it at is just a carrot */
@@ -564,7 +571,7 @@ export function install(G){
   /* the PvP board */
   if((c.pvp||c.friendly)&&c.started){
    const place=pvpPlace(c);
-   pvpHud.classList.add('on');
+   if(!c.mix)pvpHud.classList.add('on');                     // with a board on the screen nobody needs the small sign
    pvpHud.innerHTML='🏁 P'+place+'/'+(PVP.field+1)+(c.friendly?' · friendly':'')
     +((player.shieldT||0)>0?' · 🛡️'+player.shieldT.toFixed(1):'')
     +((player.slipT||0)>0?' · 🪣':'');
@@ -600,20 +607,22 @@ export function install(G){
   /* --- racing: points, rank, breeding tokens, PvP result --- */
   if(ev.race||ev.gauntlet){
    let place=1, field=0;
-   if(c.pvp||c.friendly){ place=pvpPlace(c); field=PVP.field;
+   if(c.pvp||c.friendly){ const end=c.mix&&G.ladder?.finalField?.(c); if(end){PVP.place=end.place;PVP.field=end.field;} place=end?end.place:pvpPlace(c); field=PVP.field;
     G.net.sendChat('🏁 finished '+ev.name+' in '+c.t.toFixed(1)+'s',{race:{done:+c.t.toFixed(1),e:ev.id}}); }
    const matched=(c.traitMatch||[]).length;
-   const gained=Math.round((10+5*(stars||1)+15*Math.max(0,field-(place-1)))*(ev.friendly?0.4:1));
+   const beat=ev.friendly&&c.mix?(G.raceTogether?.finals?.(c)||[]).filter(r=>r.gone||r.proj>c.t).length:Math.max(0,field-(place-1));   // for fun: only friends count, not the riders of the computer
+   const gained=Math.round((10+5*(stars||1)+15*beat)*(ev.friendly?0.4:1));
    let rankBefore=0,rankAfter=0;
    G.save.sync(s=>{
     s.racing=s.racing||{pts:0,races:0,wins:0,pvp:0,claimed:{}};
     rankBefore=rankIdx(s.racing.pts||0);
     s.racing.races++; s.racing.pts=(s.racing.pts||0)+gained;
-    if(c.pvp||c.friendly)s.racing.pvp=(s.racing.pvp||0)+1;
-    if(place===1&&field>0)s.racing.wins=(s.racing.wins||0)+1;
+    const real=!ev.friendly||!c.mix||c.mix.shared;
+    if((c.pvp||c.friendly)&&real)s.racing.pvp=(s.racing.pvp||0)+1;
+    if(place===1&&field>0&&real)s.racing.wins=(s.racing.wins||0)+1;
     rankAfter=rankIdx(s.racing.pts);
     /* breeding tokens: one for a three-star race, one for winning a challenge */
-    let bt=0; if(!ev.friendly&&(stars>=3))bt++; if(place===1&&field>0)bt++;
+    let bt=0; if(!ev.friendly&&(stars>=3))bt++; if(place===1&&field>0&&!ev.friendly)bt++;
     if(bt){s.btok=(s.btok||0)+bt;s.life=s.life||{};s.life.breedToken=(s.life.breedToken||0)+bt;}
     c.btGained=bt;
    });
@@ -838,23 +847,15 @@ export function install(G){
    s=s||{}; const R=s.racing||{pts:0,races:0,wins:0,claimed:{}};
    const ri=rankIdx(R.pts||0), nx=rankNext(R.pts||0);
    let html='<div class="ph">🏁 Race Club<span class="chip" style="font-size:12px;padding:3px 10px">'+RACE_RANKS[ri].icon+' '+RACE_RANKS[ri].label+' · '+(R.pts||0)+' pts</span><button data-fx="close:pvpPanel" style="margin-left:auto">✖</button></div>';
-   /* tickets */
-   html+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">🎟️ Race tickets · '+tix(s)+'</b>'
-    +'<span class="epvpCard">A challenge race against other riders takes one ticket. '+TIX_DAILY+' are waiting for you every day, quests and the rank ladder pay more, and the book holds '+TIX_MAX+'. <b>Riding a course on your own is always free</b> — tickets are only for racing people.</span>'
-    +'<span class="epvpGrid"><button data-fx="epvp:buytix">Buy one · '+TIX_PRICE+'🪙</button></span></div>';
-   /* the challenge lobby */
-   const off=PVP.offer;
-   html+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">🏇 Challenge races</b>'
-    +'<span class="epvpCard">Everyone in your club gets nine seconds\' warning and the same gate drop. Placement is live, hazards are on the track, and two of the six pick-ups are thrown at the riders behind you.</span>'
-    +(off?'<span class="epvpGrid"><button data-fx="epvp:join">Join '+off.by+'\'s '+off.ev.name+'</button></span>':'<span class="epvpCard">No open challenge right now.</span>')
-    +'<span class="epvpGrid">'+pvpRaces().map(e=>'<button data-fx="epvp:host:'+e.id+'" style="font-size:11px;padding:3px 8px" title="'+e.town+'">Host · '+e.name+'</button>').join('')+'</span></div>';
-   /* friendly races */
-   html+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">🤝 Friendly races</b>'
-    +'<span class="epvpCard">No ticket, no ribbon, no coins — just a route and whoever is near enough to hear you call it.</span>'
-    +'<span class="epvpGrid">'+[...new Set(pvpRaces().map(e=>e.route))].map(rt=>'<button data-fx="epvp:friendly:'+rt+'" style="font-size:11px;padding:3px 8px">'+rt.toUpperCase()+' loop</button>').join('')+'</span></div>';
+   /* lining up with friends and the riders of the other ranches */
+   html+=G.raceTogether?.page(s)||'';
    /* the item set */
    html+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">🎁 What is on the track</b><span class="epvpCard">'
     +ITEM_HELP.map(([ic,n,d])=>ic+' <b>'+n+'</b> — '+d).join('<br>')+'</span></div>';
+   /* tickets */
+   html+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">🎟️ Race tickets · '+tix(s)+'</b>'
+    +'<span class="epvpCard">A race for points takes one ticket. '+TIX_DAILY+' are waiting for you every day, quests and the rank ladder give more, and the book holds '+TIX_MAX+'. <b>Friendly races and every course on your own are always free.</b></span>'
+    +'<span class="epvpGrid"><button data-fx="epvp:buytix">Buy one · '+TIX_PRICE+'🪙</button></span></div>';
    /* the rank ladder */
    html+='<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">🏇 Racing ranks · '+(R.races||0)+' races · '+(R.wins||0)+' wins</b>'
     +'<span class="epvpCard">Points come from every race you finish: ten to start, five a star, and fifteen for every rival you beat.'+(nx?' Next: <b>'+nx.label+'</b> at '+nx.at+' ('+Math.max(0,nx.at-(R.pts||0))+' to go).':' You are at the top of the ladder.')+'</span>';
@@ -902,11 +903,11 @@ export function install(G){
   return html;
  });
 
- /* the Club panel gets the friendly-race call and the dance */
+ /* the Club panel gets the way to the start line and the dance */
  G.ui.onlineSection(s=>'<div class="evrow" style="flex-wrap:wrap"><b style="width:100%">🏁 Race the riders near you</b>'
-  +'<span class="epvpCard">A friendly race costs nothing and pays nothing — call one and whoever is close enough gets the same countdown. A challenge race (🏁 Race Club) takes a ticket and counts toward your racing rank.</span>'
-  +'<span class="epvpGrid"><button data-fx="epvp:friendly:pp">🤝 Friendly · pasture loop</button><button data-fx="epvp:friendly:rr">🤝 Friendly · river run</button>'
-  +'<button data-fx="epvp:dance">💃 Call the Meadow Reel</button>'+(PVP.offer?'<button data-fx="epvp:join">🏁 Join '+PVP.offer.by+'</button>':'')+'</span></div>');
+  +'<span class="epvpCard">Pick a race and line up: whoever is near gets a card and a few seconds to come, and riders from the other ranches fill the free places. Friendly races are free.</span>'
+  +'<span class="epvpGrid"><button data-fx="rt:open">🏁 Choose a race</button>'
+  +'<button data-fx="epvp:dance">💃 Call the Meadow Reel</button>'+(PVP.offer?'<button data-fx="rt:join">🏁 Ride along with '+PVP.offer.by+'</button>':'')+'</span></div>');
 
  /* a ticket stall in the shop */
  G.ui.shopTab({id:'race',label:'🎟️ Racing',render(s){
@@ -972,6 +973,6 @@ export function install(G){
  /* handles for QA and sister packages */
  G.events={CHAMP_VENUES,champQualified,SHOW_PARTS,turnoutOf,SHOW_TESTS,NEW_TESTS,GAUNTLETS,GTD,GT_KINDS,GT_LIMIT,
   RACE_RANKS,rankIdx,claimRank,LB_PRIZES,LB_OLD_TIERS,prizeFor,weeklyRows,myPlace,settleWeek,claimLbPrizes,
-  BUNDLES3,bundleHave,claimBundle,TIX_DAILY,TIX_MAX,tix,spendTicket,hostPvp,joinPvp,startFriendly,startDance,
+  BUNDLES3,bundleHave,claimBundle,TIX_DAILY,TIX_MAX,tix,spendTicket,refundTicket,ride,hostPvp,joinPvp,startFriendly,startDance,
   setFreestyle,callFigure,FIGURE_CALLS,setSpectate,PVP,raceTraitMul,traitMatches,RACE_HAZARDS,ITEM_HELP,isFreestyle:()=>freestyle};
 }

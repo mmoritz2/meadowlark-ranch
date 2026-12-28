@@ -258,12 +258,12 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   out.joined=c?{pvp:!!c.pvp,id:c.ev.id,cd:+c.cd.toFixed(1)}:null;
   out.tixSpent=tix0-E.tix(G.save.fresh());
   window.advanceTime(4200);
-  /* a rival three gates ahead puts us second */
-  E.PVP.rivals['Ada']={n:'Ada',i:3,t:4};
+  /* a rival far ahead puts us second; riders of the other ranches fill the places nobody took */
+  G.net.onMessage('srf1/qa/pos',JSON.stringify({id:'pqarival1',n:'Ada',x:-60,z:-10,h:0,s:0,b:'bay',rc:{e:'pp',i:3,t:4,s:60,k:77}}));
   window.advanceTime(200);
   let st=JSON.parse(render_game_to_text());
   out.place=st.course&&st.course.place; out.field=st.course&&st.course.field;
-  out.hud=document.getElementById('pvpHud').textContent;
+  out.hud=document.getElementById('ladHud').innerText.replace(/\n/g,' ');
   /* the shield, then a rival's mud slick */
   G.tables.RACE_ITEMS.shield.fx();
   out.shield=JSON.parse(render_game_to_text()).player.shield;
@@ -304,8 +304,8 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('a club challenge arrives and can be joined',r7.offer==='pp'&&/^Ada( \d+)?$/.test(r7.by||'')&&r7.joined&&r7.joined.pvp,{offer:r7.offer,joined:r7.joined});
  check('joining a challenge race spends one ticket',r7.tixSpent===1,r7.tixSpent);
  check('the countdown is aligned to the shared start',r7.joined&&r7.joined.cd>1&&r7.joined.cd<=4,r7.joined&&r7.joined.cd);
- check('live placement puts you behind a rival who is ahead',r7.place===2&&r7.field===1,{place:r7.place,field:r7.field});
- check('the PvP HUD shows the placing',/P2\/2/.test(r7.hud||''),r7.hud);
+ check('live placement puts you behind a rival who is ahead',r7.place===2&&r7.field===4,{place:r7.place,field:r7.field});
+ check('the race board shows the placing, the rival and who is a computer rider',/P2\/5/.test(r7.hud||'')&&/Ada/.test(r7.hud||'')&&/computer/.test(r7.hud||''),r7.hud);
  check('the shield blocks a rival mud slick',r7.shield>5&&r7.slipWhileShielded===0,{shield:r7.shield,slip:r7.slipWhileShielded});
  check('an unshielded rider is slicked',r7.slip>1,r7.slip);
  check('a rival hay bale becomes a hazard on your track',r7.baleAdded===1,r7.baleAdded);

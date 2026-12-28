@@ -727,8 +727,7 @@ export function install(G){
   const recovery=G.ladder?.resumeContext?.(c),savedGhosts=recovery?.discipline?.ghosts;
   if(recovery?.pvp)return; // A disconnected club race cannot recreate its live opponents.
   if(recovery?.version===2&&Array.isArray(savedGhosts)&&!savedGhosts.length)return;
-  if(!G.horse.makeHorse||c.pvp||c.friendly||c.ev?.rush)return;
-  try{ if(!savedGhosts?.length&&Object.keys(G.horse.remotes||{}).length)return; }catch(e){}   // a real field is already out there
+  if(!G.horse.makeHorse||((c.pvp||c.friendly)&&!c.mix)||c.ev?.rush)return;   // with friends the free places are filled (race-together.js), a friend who only rides about nearby is no field
   let pts=(T.RACE_ROUTES[c.ev.route]||[]).map(p=>p.slice()); if(pts.length<3)return;
   if(c.ev.rev)pts=pts.reverse();
   GH.cum=[0]; GH.len=0;
@@ -744,10 +743,10 @@ export function install(G){
      these same horses rather than building a second field of its own, so it is the ladder's size
      (three, four on Elite) whenever the ladder is installed. */
   const FN=G.ladder&&G.ladder.FIELD_N, dk=(c.ce&&c.ce.diff&&c.ce.diff.k)||'open';
-  const n=Math.min(pool.length,savedGhosts?.length||((FN&&FN[dk])||2+Math.floor(hash('gn'+c.ev.id+wk)*3)));
+  const n=Math.min(pool.length,c.mix?c.mix.names.length:savedGhosts?.length||((FN&&FN[dk])||2+Math.floor(hash('gn'+c.ev.id+wk)*3)));
   const lanes=startLanes(c,n); GH.run=lanes.length?-lanes[0].s0:10;
   for(let k=0;k<n;k++){
-   const savedPick=savedGhosts?.[k]?pool.findIndex(row=>row[0]===savedGhosts[k].nm):-1;
+   const savedPick=c.mix?pool.findIndex(row=>row[0]===c.mix.names[k]):savedGhosts?.[k]?pool.findIndex(row=>row[0]===savedGhosts[k].nm):-1;
    const pick=savedPick>=0?savedPick:Math.floor(hash('gp'+c.ev.id+wk+k)*pool.length)%pool.length;
    const row=pool.splice(pick,1)[0]; if(!row)break;
    const nm=row[0], str=row[1]||1, who=G.raceRiders?.who(nm), col=who?[who.body,who.mane,who.breed]:GHOST_COATS[Math.floor(hash('gc'+nm)*GHOST_COATS.length)%GHOST_COATS.length];
@@ -758,11 +757,19 @@ export function install(G){
    const plain=[]; parts.group.traverse?.(o=>{if(o.isMesh&&o.visible){o.visible=false;plain.push(o);}});
    G.scene.add(parts.group);
    const ln=lanes[GH.list.length]||{s0:-GH.run,lat:4.4};
-   const g={nm,who,parts,col,plain,wait:0,s:ln.s0,lat:ln.lat,v:G.raceRiders?.pace(c,GH,k,hash('gl'+c.ev.id+wk+nm))||ghostPace(c,GH.len,nm,str,k),phase:hash('gf'+nm)*6,done:false,rt:0,cool:0,coolTo:5+3.5*GH.list.length,slowT:0,ft:null};
+   const g={nm,who,parts,col,plain,wait:0,s:ln.s0,lat:ln.lat,v:G.raceRiders?.pace(c,GH,k,hash('gl'+(c.mix?c.mix.seed:c.ev.id+wk)+nm))||ghostPace(c,GH.len,nm,str,k),phase:hash('gf'+nm)*6,done:false,rt:0,cool:0,coolTo:5+3.5*GH.list.length,slowT:0,ft:null};
    GH.list.push(g); placeGhost(g,0,0,0);
   }
   GH.on=GH.list.length>0;
   G.raceRiders?.lineUp(GH,c,{loop:loopAt,place:placeGhost});
+  if(c.mix)G.raceTogether?.hold(GH,c,{free:laneFree,place:placeGhost});
+ }
+ /* A race with friends: they have come and stand in their lanes, so fewer places are free. The rest of the field takes the lanes that are left. */
+ function refield(c,n,skip){
+  const gone=GH.list.splice(Math.max(0,n)); for(const g of gone)putAway(g); GH.on=GH.list.length>0;
+  const lanes=startLanes(c,GH.list.length,skip); GH.list.forEach((g,i)=>{ if(lanes[i])g.lat=lanes[i].lat; g.s+=g.up||0; });
+  if(GH.on)G.raceRiders?.lineUp(GH,c,{loop:loopAt,place:placeGhost});
+  for(const g of GH.list)g.s-=g.up||0;                       // they are still on their way up to the line
  }
  /* The names that will stand on the line of this race this week, before anybody has entered it. */
  function fieldNames(ev,di){
@@ -821,18 +828,21 @@ export function install(G){
     if(g.slowT>0){ sp*=0.45; g.slowT=Math.max(0,g.slowT-dt); }
     g.s+=sp*dt;
     if(g.s>=GH.fin){g.s=GH.fin;g.done=true;g.ft=+(c.t||0).toFixed(2);}   // her time over the line, for the result card
-   }else if(g.done&&g.cool<g.coolTo){ sp=RR?RR.coolDown(g):1.5; g.cool=Math.min(g.coolTo,g.cool+sp*dt); }   // walks on through the finish to her own spot, not left standing in its ring or in another horse
+   }else if(!c.started&&g.up>0)sp=G.raceTogether?.rideUp(g,c,dt)||0;   // still on the way to the line, behind you
+   else if(g.done&&g.cool<g.coolTo){ sp=RR?RR.coolDown(g):1.5; g.cool=Math.min(g.coolTo,g.cool+sp*dt); }   // walks on through the finish to her own spot, not left standing in its ring or in another horse
    placeGhost(g,sp,dt,t);
   }
   RR?.watch(c,mine);
  }
  function clearGhosts(){
   if(G.raceRiders?.leave(GH.list)){GH.list=[];GH.on=false;return;}   // she is through: they ride on for a moment (race-riders.js puts them away)
-  for(const g of GH.list){
-   try{ if(g.rig&&G.ranchSys&&G.ranchSys.disposeHorseEnt)G.ranchSys.disposeHorseEnt(g); else G.scene.remove(g.parts.group); }catch(e){try{G.scene.remove(g.parts.group);}catch(e2){}}
-  }
+  for(const g of GH.list)putAway(g);
   GH.list=[]; GH.on=false;
   G.raceRiders?.over();
+ }
+ function putAway(g){
+  G.raceRiders?.away?.(g);
+  try{ if(g.rig&&G.ranchSys&&G.ranchSys.disposeHorseEnt)G.ranchSys.disposeHorseEnt(g); else G.scene.remove(g.parts.group); }catch(e){try{G.scene.remove(g.parts.group);}catch(e2){}}
  }
  /* where the rider is round the loop, so the placing is the same arithmetic for everyone. On the
     run-in that is how far short of gate one she is along its approach, a negative number like the
@@ -847,6 +857,7 @@ export function install(G){
  }
  function ghostPlace(c){
   if(!GH.on)return null;
+  if(c.mix&&G.events?.PVP?.place)return {place:G.events.PVP.place,field:G.events.PVP.field+1};   // friends ride along: the board counts them too
   const me=playerArc(c); let ahead=0;
   for(const g of GH.list)if(g.s>me+0.5)ahead++;               // half a metre: level on the line is level
   return {place:ahead+1,field:GH.list.length+1};
@@ -1098,7 +1109,7 @@ export function install(G){
   /* wrapped because the hazards, the field and the countdown caption all come after it, and a
      start line nobody could build must not cost the rider the rest of her round */
   try{addFx(marshal(c));}catch(e){console.error('ev2 marshal',e);}
-  if(c.race&&!c.ev.rush)tidyHazards(c);                  // Rush owns its signposted obstacles.
+  if(c.race&&!c.ev.rush&&c.ev.logs!==false)tidyHazards(c);                  // Rush owns its signposted obstacles.
   if(S.kind==='race'&&!c.ev.gauntlet)buildGhosts(c);
   caption(c);
  });
@@ -1110,8 +1121,8 @@ export function install(G){
      157 px on a laptop and gate one's gold ring, with the camera raised, stands from 154 px. A phone
      drops the names too, which the standings carry once the race is on. */
   callEl.innerHTML='<div class="ev2c1"><b class="ev2n"></b><span class="ev2ic">'+d.icon+' </span><span class="ev2nm"><b>'+c.ev.name+'</b> · </span>'+d.label+' · '+c.ev.town
-   +(diff?' · <span class="ev2ic">'+diff.icon+' </span>'+diff.label:'')+(c.pvp||c.friendly?' · a field is on the line':'')+'</div>'
-   +(GH.on?'<div class="ev2c2">'+GH.list.length+(GH.list[0].who?' riders':' pace-setters')+'<span class="ev2names">: '+GH.list.map(g=>g.who?g.who.name:g.nm).join(', ')+'</span></div>':'');
+   +(diff?' · <span class="ev2ic">'+diff.icon+' </span>'+diff.label:'')+((c.pvp||c.friendly)&&!c.mix?' · a field is on the line':'')+'</div>'
+   +(GH.on&&!c.mix?'<div class="ev2c2">'+GH.list.length+(GH.list[0].who?' riders':' pace-setters')+'<span class="ev2names">: '+GH.list.map(g=>g.who?g.who.name:g.nm).join(', ')+'</span></div>':'');
   callEl.classList.remove('fade','go'); callEl.classList.add('on');
  }
  /* Hang the caption a few pixels under wherever the course readout is standing this frame, and the
@@ -1817,7 +1828,7 @@ export function install(G){
   routeLen,fixPars,rewardLine,allowedLine,SCORE_BANDS,reqLine,openCard(id){cardFor=evById(id);if(cardFor)G.ui.open('ev2CardPanel');},
   openSheet(){G.ui.open('ev2SheetPanel');},setFilter(k){FILTER=k;applyFilter();},filter:()=>FILTER,fixRows,applyFilter,
   state:CUR,shiftArena,homeArena,ARENA_HOME,tidyHazards,marshal,marshalTest,findSpot,standable,wet,onWall,snapshotResume,resumeCourse,
-  startBox:()=>SBOX,hideBox,ghosts:GH,ghostPlace,playerArc,startLanes,fieldNames,
+  startBox:()=>SBOX,hideBox,ghosts:GH,ghostPlace,playerArc,startLanes,fieldNames,refield,
   /* the last finish's sheet, for the ladder's one result card; the town layout and the ring test
      for anything that wants to know where a class or a start line is allowed to stand */
   result:()=>RESULT,TOWN_LETTERS,townArena,ringOf,inRing,reading:()=>!!READ};

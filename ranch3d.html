@@ -781,6 +781,7 @@ import {RANCH_PASTURE_ROUTE,RANCH_PASTURE_ROAD,RANCH_PASTURE_GATE,RANCH_GRANDSTA
 import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
 import {clearTaleGlades,taleGlade} from './assets/foal-tale-places.mjs?v=foal-tale-1';
 import {CUT_TRACKS} from './assets/race-cuts.mjs?v=1';
+import {BACK_TRACKS} from './assets/race-together.mjs?v=1';
 import {plantTaleTree,gateGlade,TRACK as KIP_TRACK} from './assets/valley-tales/places.mjs?v=kip-1';
 import {seasonAt,seasonByNumber,rowAt,rowTier,turnRow,payOldRows,firstToday,ROW_DAYS} from './assets/season-calendar.mjs?v=real-seasons-1';
 import {keepDates,streakToday,oldSquares,turnWeek,nextWage,wageLeft,takeWage} from './assets/kept-dates.mjs?v=own-names-1';
@@ -9666,7 +9667,7 @@ function startCourse(ev,di){
  $('eventsPanel').style.display='none';
  $('courseHud').style.display='flex';
  $('courseHudTxt').textContent='🏆 '+ev.name+' — get ready!';
- if(net.client&&net.client.connected)netSendChat('🏁 started '+ev.name+' — join from 🏆 Events and race me!',{gm:{k:'start',e:ev.id}});
+ if(net.client&&net.client.connected&&!G.raceTogether?.calling)netSendChat('🏁 started '+ev.name+' — join from 🏆 Events and race me!',{gm:{k:'start',e:ev.id}});
  G.run('courseStart',course);
 }
 function cancelCourse(){
@@ -9852,7 +9853,7 @@ function finishCourse(){
  const par=c.par||ev.n*9;
  const stars=c.t<par?'⭐⭐⭐':c.t<par*1.4?'⭐⭐':'⭐';
  let first=false;
- try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));first=!!(s&&!(s.trophies&&s.trophies[ev.id]));}catch(e){}
+ try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));first=!!(s&&!ev.friendly&&!(s.trophies&&s.trophies[ev.id]));}catch(e){}   // a friendly race leaves no trophy, so it would be the first one every time
  const RB=awardRibbons(ev,c.t,c.faults||0,c.rb||null);
  const pay=Math.round((RB.featured?ev.reward*1.5:ev.reward)*(c.payMul||1));
  G.run('courseFinish',{c,ev,stars:stars.length,RB,pay,dressage:false});
@@ -9874,7 +9875,7 @@ function finishCourse(){
   s.bestTimes=s.bestTimes||{};
   if(c.helped!=='easy'&&(!s.bestTimes[ev.id]||finishTime<s.bestTimes[ev.id])){s.bestTimes[ev.id]=+finishTime.toFixed(1);newBest=true;}
  });
- if(newBest&&!ev.rush){toast('⏱️ New personal best on '+ev.name+'!');publishMyBoards();}
+ if(newBest&&!ev.rush&&!ev.friendly){toast('⏱️ New personal best on '+ev.name+'!');publishMyBoards();}
  questEvt('event',ev.id);
  dailyEvt('event',1);
  cancelCourse();
@@ -15537,7 +15538,7 @@ function installFeatures(){
       base height), and mark the matching collider climb:true so it does not shove her off it */
    climbables:[],
    /* tracks somebody of the valley rides every day: course-clear.js mows them */
-   riddenTracks:[KIP_TRACK,...CUT_TRACKS],
+   riddenTracks:[KIP_TRACK,...CUT_TRACKS,...BACK_TRACKS],
    mats:{plankBrownMat,whitePaintMat,paintMat},makeGate,buildPen,buildDecorMesh,addThing,addNPC,addFT,addRegion,addBuilding,addForageSpot,addBoard,
    npcList,npcCharacters,sunDir,practiceJumps:jumps,visitors,spawnCritter,CRITTER_DEFS,critters,updateShoes,regionAt,mapMarkers:MAP_MARKERS,miniMarkers:MINI_MARKERS,carrots,forage,forageArt,FORAGE_SPOTS,FORAGE_MK,nearThing:()=>nearThing,buildFtBar,
    /* Every tree in the basin as {x,z,s}. The follow camera needs it: followCamera.frame()

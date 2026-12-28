@@ -26,29 +26,29 @@ export function install(G){
 
  function lineUp(GH,c,by){
   put(out);out=[];const L=GH.fin+GH.run,gates=GH.cum.slice(0,GH.pts.length),raw=s=>{if(s<0)return [GH.g0[0]+GH.dir[0]*s,GH.g0[1]+GH.dir[1]*s];return by.loop(s);};
-  if(!GH.list.length||GH.laps!==1)return;
-  const way=layWay({raw,from:-GH.run-32,to:GH.fin+60,fin:GH.fin,gates});field={GH,c,by,way,list:GH.list};
+  if(!GH.list.length)return;const lap=GH.len,every=l=>{const r=[];for(let k=0;k<GH.laps;k++)for(const s of l)r.push(s+k*lap);return r;};
+  const way=layWay({raw,from:-GH.run-32,to:GH.fin+60,fin:GH.fin,gates:every(gates)});field={GH,c,by,way,list:GH.list,every};
   const here=[...GH.list].sort((a,b)=>a.lat-b.lat),k0=(here.length-1)/2;
   GH.list.forEach((g,i)=>{const w=riderOf(g.nm);if(!w)return;
-   g.who=w;g.entry=person(w);g.rider={g:new T.Object3D()};g.parts.group.add(g.rider.g);g.home=clamp((here.indexOf(g)-k0)*1.25,-ROOM,ROOM);g.off=null;g.coolTo=17+4.5*i;g.shape=paceTable(way,-GH.run,GH.fin,w.temper);g.hoofs=createHoofContacts();g.told=0;g.gap=null;g.entry.g.visible=false;call(g.entry);});
+   g.who=w;g.entry=person(w);if(!g.rider){g.rider={g:new T.Object3D()};g.parts.group.add(g.rider.g);}g.v=g.v0??=g.v;g.cut=null;g.home=clamp((here.indexOf(g)-k0)*1.25,-ROOM,ROOM);g.off??=null;g.coolTo=17+4.5*i;g.shape=paceTable(way,-GH.run,GH.fin,w.temper);g.hoofs=createHoofContacts();g.told=0;g.gap=null;g.entry.g.visible=false;call(g.entry);});
   bold(raw,gates,L);field.lies=new Map();company_();talk.rest=.7;talk.count=0;finished=null;
  }
  /* One of them, now and then two, takes the short cut (race-cuts.mjs) and is a little slower everywhere else: it changes the
     race, not the result. */
  function bold(raw,gates,L){
   const {GH,c}=field,cut=G.raceCuts?.of?.(c);if(!cut)return;const wk=G.time.weekKey(),luck=n=>{let h=2166136261;for(const ch of c.ev.id+wk+n+'cut')h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0)/4294967296;};
-  const line=cutLine(cut,raw,GH.cum),way=layWay({raw:line.raw,from:-GH.run-32,to:GH.fin+60,fin:GH.fin,gates:[...gates.filter((s,i)=>i!==cut.skip),...line.at].sort((a,b)=>a-b),fences:line.at});
+  const line=cutLine(cut,raw,GH.cum),way=layWay({raw:line.raw,from:-GH.run-32,to:GH.fin+60,fin:GH.fin,gates:[...field.every(gates).filter((s,i)=>i!==cut.skip),...line.at].sort((a,b)=>a-b),fences:line.at});   // in the first round, when there are two
   for(const i of daring(GH.list.map(g=>({name:g.nm,temper:g.who?.temper})),luck)){const g=GH.list[i];if(!g?.who)continue;g.cut={...line,way,jumped:0};g.v*=(L-cut.saves)/L;g.shape=paceTable(way,-GH.run,GH.fin,g.who.temper);}
   // they start on the side where it goes off, so that nobody has to cross in front of anybody
   const spots=GH.list.map(g=>[g.lat,g.home,g.s]).sort((a,b)=>(b[0]-a[0])*cut.side);
   [...GH.list].sort((a,b)=>!!b.cut-!!a.cut||(b.lat-a.lat)*cut.side).forEach((g,i)=>{[g.lat,g.home,g.s]=spots[i];});
  }
  /* How fast: a mean speed that fits this rider's own best time here, spent as their temper likes. */
- function pace(c,GH,rank,luck){const s=G.save?.fresh?.()||{};return meanSpeed(GH.fin+GH.run,+(s.bestTimes||{})[c.ev.id]||0,rank,luck);}
+ function pace(c,GH,rank,luck){const s=G.save?.fresh?.()||{},best=c.mix?c.mix.best*GH.laps:+(s.bestTimes||{})[c.ev.id]||0;return meanSpeed(GH.fin+GH.run,best,rank,luck);}   // with friends it is the caller's best time, the same for everybody
  const frac=(g,GH)=>clamp((g.s+GH.run)/Math.max(1,GH.fin+GH.run),0,1);
  function speed(g,me){
   if(!g.shape||!field)return g.v;const GH=field.GH,f=frac(g,GH);
-  return Math.min(12.4,g.v*g.shape(g.s)*(me===null?1:company(g.s-me,f)))*(g.held||1);
+  return Math.min(12.4,g.v*g.shape(g.s)*(me===null||field.c.mix?.shared?1:company(g.s-me,f)))*(g.held||1);   // with friends nobody waits for anybody: the same race on every screen
  }
  /* Past the finish: out of the gallop, and quietly to a stand some way on, off the track. */
  const coolDown=g=>g.who?clamp(g.v*.92*(1-g.cool/(g.coolTo*.92)),1.3,12):1.5;
@@ -56,14 +56,14 @@ export function install(G){
  const at=[0,0,0],q=[0,0,0];
  /* What lies on the track: a log across it is jumped, a bale or a log lying along it is ridden round. Measured once. */
  function lying(h){
-  let l=field.lies.get(h);if(l)return l;const {way,GH}=field;let d=1e9,s0=0;for(let s=-GH.run;s<=GH.fin;s+=.5){way.at(s,q);const e=(q[0]-h.x)**2+(q[1]-h.z)**2;if(e<d){d=e;s0=s;}}
+  let l=field.lies.get(h);if(l)return l;const {way,GH}=field;let d=1e9,s0=0;for(let s=-GH.run;s<=Math.min(GH.fin,GH.len);s+=.5){way.at(s,q);const e=(q[0]-h.x)**2+(q[1]-h.z)**2;if(e<d){d=e;s0=s;}}
   way.at(s0,q);const r=h.g?.rotation.y||0,across=Math.abs(Math.cos(r-q[2]));
   field.lies.set(h,l={s:s0,side:(h.x-q[0])*Math.cos(q[2])-(h.z-q[1])*Math.sin(q[2]),on:d<16,log:!h.bale&&across>.55,half:.35+1.4*across});return l;
  }
  function underway(g,s,near){
   const sp=g.sp||0,cut=g.cut;
   if(cut)for(const at of cut.at){const d=(at-s)/cut.k;if(d>.4&&sp>2.4&&d/sp<.64&&g.rig&&g.rig.heroJumpAge==null&&G.anim.jump(g.rig,{railsS:d/sp})){g.rig.nativeJumpHeightScale=1.08;if(!cut.jumped++&&(g.far??99)<30)say(g,'cut');}}
-  for(const h of field.c.hazards||[]){const l=lying(h);if(!l.on||cut&&l.s>cut.a&&l.s<cut.b)continue;const d=l.s-s;if(d<-3||d>14)continue;
+  for(const h of field.c.hazards||[]){const l=lying(h);if(!l.on)continue;let d=l.s-s;const lap=field.GH.len;while(d<-3&&s+d+lap<=field.GH.fin)d+=lap;if(d<-3||d>14||cut&&s+d>cut.a&&s+d<cut.b)continue;
    if(!l.log){near.push([d>6.4?6.4:d,l.side]);continue;}
    if(d>.4&&sp>2.4&&d/sp<.62&&Math.abs(g.off-l.side)<l.half+.25&&g.rig&&g.rig.heroJumpAge==null&&G.anim.jump(g.rig,{railsS:d/sp}))g.rig.nativeJumpHeightScale=.58;}
  }
@@ -78,6 +78,7 @@ export function install(G){
     for(const o of field.list)if(o!==g&&o.off!==null){const two=cut||o.cut;if(!two||cut===o.cut||s<=two.a||s>=two.b+12){const d=(o.s+o.cool-s)/(cut&&s>cut.a&&s<cut.b?cut.k:1);if(Math.abs(d)<3.4&&s>4)beside(o.parts.group.position);else near.push([d,o.off]);continue;}   // in a bend the metres along the way say little about who is close
      beside(o.parts.group.position);if(s>two.b-24&&s<two.b)near.push([o.s-s,(o.cut?.85:-.85)*two.side]);}      // where the ways part, only what is really there counts; before they meet again each keeps to the side it comes from
     if(!P.onFoot&&!P.flying)beside(P.pos,true);
+    for(const p of G.raceTogether?.near?.()||[])beside(p,true);
     if(!g.done)underway(g,s,near);
     const r=s<-1?funnel(s,GH.run):way.room(s);({want,wait}=lane(g.done?(g.home<0?-ROOM:ROOM):s<4?want0:clamp(g.home,-r,r),g.off,near,r,s<-1?GATE:Math.min(r,way.room(s+9))));
    }
@@ -148,10 +149,12 @@ body.se-ov-open #rrSay,body.se-frame-open #rrSay,body.se-screen-open #rrSay,body
   if(out.length&&field)rideOut(dt,t);speak(dt);
  });
  let idle=0;
+ /* one of them is not needed: a friend has taken the place */
+ const away=g=>{if(g.entry)dismiss(g.entry);G.anim.dropReins?.(g);if(talk.who===g)talk.left=0;};
  /* a race that was given up: nobody rides on */
  const over=()=>{if(!out.length){field=null;talk.left=0;}};
 
- G.raceRiders={who:riderOf,name:n=>riderOf(n)?.name||n,tag:n=>{const w=riderOf(n);return w?w.name+' · '+n:n;},expect,lineUp,pace,speed,coolDown,where,dress,sit,watch,leave,over,say,
+ G.raceRiders={who:riderOf,name:n=>riderOf(n)?.name||n,tag:n=>{const w=riderOf(n);return w?w.name+' · '+n:n;},expect,lineUp,pace,speed,coolDown,where,dress,sit,watch,leave,over,away,say,
   way:()=>field?.way||null,lies:()=>field?(field.c.hazards||[]).map(h=>({x:h.x,z:h.z,...lying(h)})):[],
   state:()=>({field:!!field,bold:field?field.list.filter(g=>g.cut).map(g=>[g.nm,g.cut.jumped]):[],out:out.length,people:[...people.values()].map(e=>({id:e.def.id,there:!!crew?.get?.(e.def.id),shown:e.g.visible})),talk:talk.left>0?wordEl.textContent:null})};
 }

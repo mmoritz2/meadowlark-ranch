@@ -127,7 +127,11 @@ export function createSafeWire(ctx){
    if(r.e==='fr'||W.label('event',r.e))q.e=r.e;
    if(W.has('route',r.rt))q.rt=r.rt;put(q,'at',num(r.at));put(q,'seed',num(r.seed));if(r.fr)q.fr=1;
    if(r.hit)q.hit=1;put(q,'done',num(r.done,0,5999));
-   if(q.hz||q.e||q.hit||q.done!==undefined)o.race=q;}
+   // races that always start (race-together.mjs): the call with its settings, the caller's new list, "I ride along", "without me"
+   if(q.e){if(W.label('event',r.ev))q.ev=r.ev;put(q,'w',whole(r.w,0,20000));put(q,'lap',whole(r.lap,1,2));for(const k of ['log','gift'])if(r[k]!==undefined)q[k]=flag(r[k]);if(r.fo)q.fo=1;if(r.up)q.up=1;
+    const best=num(r.bt,0,5999);if(best!==undefined)q.bt=+best.toFixed(1);if(Array.isArray(r.ids))q.ids=r.ids.slice(0,9).map(x=>ident(x,24)).filter(Boolean);}
+   put(q,'in',whole(r.in,0,1e7));put(q,'out',whole(r.out,0,1e7));
+   if(q.hz||q.e||q.hit||q.done!==undefined||q.in!==undefined||q.out!==undefined)o.race=q;}
   if(W.has('figure',m.fig))o.fig=m.fig;
   if(m.dance)o.dance=1;
   if(isObject(m.house)&&W.has('house',m.house.h))o.house={h:m.house.h,p:num(m.house.p,0,1e7)||0};
@@ -158,6 +162,8 @@ export function createSafeWire(ctx){
   if(m.fig)return '🎽 calls '+m.fig;
   if(m.dance)return '💃 calls the Meadow Reel at the arena!';
   if(m.race){const r=m.race;
+   if(r.up||r.out!==undefined)return '';                                       // news for the start line, not for the chat
+   if(r.in!==undefined)return '🏁 rides along!';
    if(r.hz)return '🌾 dropped a bale on the track';
    if(r.hit)return '🪣 threw a mud slick';
    if(r.done!==undefined)return '🏁 finished '+(ev(r.e)||'the race')+' in '+r.done.toFixed(1)+'s';
@@ -198,7 +204,7 @@ export function createSafeWire(ctx){
   if(isObject(m.horseAction)&&(m.horseAction.type===null||W.has('emote',m.horseAction.type)))o.horseAction={seq:num(m.horseAction.seq,0,9e15)||0,type:m.horseAction.type,elapsedS:num(m.horseAction.elapsedS,0,60)||0};
   o.crs=Array.isArray(m.crs)?[K.word('eventName',m.crs[0],'a round'),whole(m.crs[1],0,99)||0,num(m.crs[2],0,5999)||0,whole(m.crs[3],0,99)||0]:0;
   if(Array.isArray(m.tr2))o.tr2=[K.word('ride',m.tr2[0],'a trail ride'),whole(m.tr2[1],0,20)||0,whole(m.tr2[2],0,20)||0];
-  if(isObject(m.rc)&&(m.rc.e==='fr'||W.label('event',m.rc.e)))o.rc={e:m.rc.e,i:whole(m.rc.i,0,99)||0,t:num(m.rc.t,0,5999)||0};
+  if(isObject(m.rc)&&(m.rc.e==='fr'||W.label('event',m.rc.e)))o.rc=put(put({e:m.rc.e,i:whole(m.rc.i,0,99)||0,t:num(m.rc.t,0,5999)||0},'s',num(m.rc.s,-99,99999)),'k',whole(m.rc.k,0,1e7));
   put(o,'rg',whole(m.rg,0,99));put(o,'rp',whole(m.rp,0,99999));
   return o;
  }
