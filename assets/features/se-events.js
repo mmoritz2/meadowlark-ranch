@@ -253,8 +253,8 @@ export function install(G){
  function mapView(ev){
   const R=(ev.race||ev.xc||ev.gauntlet)&&routeOf(ev);
   if(R){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of R){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1]);}
-   const cx=(x0+x1)/2,cz=(z0+z1)/2,E=Math.max((x1-x0)/1.6,z1-z0)*1.18+30,g=gh(cx,cz);
-   return {key:'m:'+ev.route+(ev.rev?':r':''),pos:[cx,g+E*1.08,cz+0.01],look:[cx,g,cz],up:[0,0,-1],fov:50,marks:ev.plan?[...R,...ev.plan.obstacles.map(o=>[o.x,o.z])]:R,line:ev.plan&&R.length,kind:'route'};}
+   const cx=(x0+x1)/2,cz=(z0+z1)/2,E=Math.max((x1-x0)/1.6,z1-z0)*1.18+30,g=gh(cx,cz),cut=G.raceCuts?.plan(ev);
+   return {key:'m:'+ev.route+(ev.rev?':r':''),pos:[cx,g+E*1.08,cz+0.01],look:[cx,g,cz],up:[0,0,-1],fov:50,marks:ev.plan?[...R,...ev.plan.obstacles.map(o=>[o.x,o.z])]:cut?[...R,...cut.pts]:R,line:ev.plan&&R.length,cut:cut?R.length:0,kind:'route'};}
   if(ev.plan){const g=gh(ev.at[0],ev.at[1]),way=ev.plan.legs.flat();return {key:'m:'+ev.id,pos:[ev.at[0],g+(ev.plan.field?74:58),ev.at[1]+0.01],look:[ev.at[0],g,ev.at[1]],up:[0,0,-1],fov:50,marks:[...way,...ev.plan.obstacles.map(o=>[o.x,o.z])],line:way.length,kind:'route'};}
   const at=ev.at||[2,1], cx=at[0], cz=at[1], g=gh(cx,cz), N=ev.n||0;
   const A=Math.min(17,11+N*0.6), B=Math.min(13,8+N*0.5), marks=[];
@@ -490,6 +490,7 @@ export function install(G){
      return '<button class="sev-diff'+(i===di?' on':'')+(l?' lock':'')+'" data-sev="diff:'+i+'"><span class="d-ic">'+esc(x.icon||'')+'</span><span><span class="d-t">'+esc(x.label)+'</span>'
       +'<span class="d-s">'+esc(l?('Opens at Lv '+(ev.lvl+x.lvlAdd)):(x.desc||''))+'</span><span class="d-rib">'+[0,1,2,3].map(k=>ribbonMini(k<rb.per[i],k===3&&rb.perGold[i])).join('')+'</span></span>'
       +'<span class="d-pay">'+K.COIN+fmt(pay)+'</span></button>';}).join('')+'</div></div>';
+   const cut=G.raceCuts?.plan(ev);if(cut)main+='<p class="sev-cut"><b>Short cut</b> over '+esc(cut.over)+': jump clean and you save a corner. A knock costs 1.5 seconds.</p>';
    const field=G.events2?.fieldNames?.(ev,di)||[];if(field.length&&G.raceRiders){G.raceRiders.expect(field);main+='<p class="sev-field"><b>Riding against you</b> '+field.map(n=>{const w=G.raceRiders.who(n);return '<span>'+esc(w.name)+' on '+esc(w.horse)+'<small>'+esc(n)+'</small></span>';}).join('')+'</p>';}
    main+='<div class="sev-ribs"><span>'+rb.per[di]+' of 4 ribbons earned</span>'+[0,1,2,3].map(k=>'<span class="rs'+(k<rb.per[di]?'':' off')+'" title="'+(k<3?['Finish','Two stars','Three stars'][k]:(rb.per[di]>=4&&!rb.perGold[di]?'Older fourth ribbon record':ev.race?'Gold: 95% race accuracy, 90% gate centering, clean round':'Gold: 95% accuracy, nothing down'))+'">'+(k<3||!rb.perGold[di]?K.RIBBON('#3fae5a','#2a7d40'):K.RIBBON('#e6b53a','#b8831d'))+'</span>').join('')+'</div>';
    let tA=0; try{tA=G.course.eventTimeAllowed?G.course.eventTimeAllowed(ev,di):0;}catch(e){}
@@ -531,11 +532,12 @@ export function install(G){
  function ribbonMini(on,gold){return '<svg viewBox="0 0 40 48" style="opacity:'+(on?1:.3)+'">'+K.RIBBON(gold?'#e6b53a':'#3fae5a',gold?'#b8831d':'#2a7d40').replace(/^<svg[^>]*>|<\/svg>$/g,'')+'</svg>';}
  function drawCourse(ev,mv){
   const svg=$('sevCourse'), e=K.snaps.get(mv.key); if(!svg||!e||!e.pts)return;
-  const P=e.pts.map(p=>[p[0]*1000,p[1]*625]);
+  const all=e.pts.map(p=>[p[0]*1000,p[1]*625]),P=mv.cut?all.slice(0,mv.cut):all;
   let s='';
   if(mv.kind==='route'){
    const d='M'+(mv.line?P.slice(0,mv.line):P).map(p=>f1(p[0])+' '+f1(p[1])).join('L');
    s+='<path d="'+d+'" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/><path d="'+d+'" fill="none" stroke="#fff" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1 0"/>';
+   if(mv.cut){const k='M'+all.slice(mv.cut).map(p=>f1(p[0])+' '+f1(p[1])).join('L');s+='<path d="'+k+'" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="9" stroke-linecap="round" stroke-dasharray="2 15"/><path d="'+k+'" fill="none" stroke="#ffd34d" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 15"/>';}
    const at=mv.line?P.slice(mv.line):P;at.forEach((p,i)=>{s+='<circle cx="'+f1(p[0])+'" cy="'+f1(p[1])+'" r="15" fill="'+(i===0?'#23703a':i===at.length-1?'#b3362a':'#26245e')+'" stroke="#fff" stroke-width="3"/><text x="'+f1(p[0])+'" y="'+f1(p[1]+5.5)+'" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="15" fill="#fff">'+(mv.line?i+1:i===0?'S':i+'')+'</text>';});
   }else if(mv.kind==='fences'){
    const d='M'+P.map(p=>f1(p[0])+' '+f1(p[1])).join('L')+'Z';

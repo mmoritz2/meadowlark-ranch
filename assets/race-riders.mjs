@@ -5,32 +5,32 @@ const set=name=>({saddle:'tc_'+name+'_saddle',pad:'tc_'+name+'_pad',bridle:'tc_'
 export const RIDERS={
  'Willowbrook':{id:'rr_maren',name:'Maren',horse:'Hazel',breed:'dutchwarmblood',body:'#5f3d27',mane:'#1f1611',tack:set('mossgrove'),temper:'front',side:1,
   ready:['Hazel likes to be first. So do I!','We always start fast. Come along!'],pass:['Hello and goodbye!','Hazel has wings today!'],passed:['Hey, wait for us!','Oh no, we went too fast again!'],
-  won:['What a ride! Hazel and I are out of breath.','You waited for the right moment. Clever!'],lost:['First! Hazel gets a carrot.','That was close. Race us again?']},
+  cut:['Hazel knows a quicker way!'],won:['What a ride! Hazel and I are out of breath.','You waited for the right moment. Clever!'],lost:['First! Hazel gets a carrot.','That was close. Race us again?']},
  'Copper Creek':{id:'rr_cass',name:'Cass',horse:'Penny',breed:'bay',body:'#7a4a2c',mane:'#1f1510',tack:set('copperspur'),temper:'corner',side:-1,
   ready:['Penny turns on a coin. Watch the corners!','Good luck out there!'],pass:['See you after the bend!','Inside line, thank you!'],passed:['Wow, look at you go!','We get you back in the corner!'],
-  won:['Good race! Penny says so too.','I have to practise my straights.'],lost:['The corners did it!','Good girl, Penny!']},
+  cut:['No bend at all, even better!'],won:['Good race! Penny says so too.','I have to practise my straights.'],lost:['The corners did it!','Good girl, Penny!']},
  'Thistledown':{id:'rr_isla',name:'Isla',horse:'Bramble',breed:'connemara',body:'#b9b8b4',mane:'#d9d6cf',tack:set('thistlewing'),temper:'late',side:1,
   ready:['Bramble is small, but wait until the end!','We start slowly. You will see why.'],pass:['Now we wake up!','Told you!'],passed:['Not yet, Bramble. Not yet.','Go on, we are right behind you!'],
-  won:['One more corner and we had you!','You did not leave us any room. Well done!'],lost:['Bramble saves the best for last!','Little pony, big heart!']},
+  cut:['Little legs, short way!'],won:['One more corner and we had you!','You did not leave us any room. Well done!'],lost:['Bramble saves the best for last!','Little pony, big heart!']},
  'Ash Hollow':{id:'rr_arlo',name:'Arlo',horse:'Smoke',breed:'grey',body:'#8d9096',mane:'#55585e',tack:set('stormkite'),temper:'even',side:-1,
   ready:['Fifty years in the saddle. Let us have some fun.','Smoke and I take it steady.'],pass:['Steady does it.','Mind your reins, friend.'],passed:['Lovely riding!','My horse wants to know your secret.'],
-  won:['Beautifully ridden. I mean that.','You made these old bones work!'],lost:['Slow and steady, like the story.','Smoke still has it!']},
+  cut:['Old Smoke still jumps like a foal!'],won:['Beautifully ridden. I mean that.','You made these old bones work!'],lost:['Slow and steady, like the story.','Smoke still has it!']},
  'Redgate':{id:'rr_vera',name:'Vera',horse:'Comet',breed:'thoro',body:'#6b3a20',mane:'#1b1210',tack:set('dragonfire'),temper:'front',side:-1,
   ready:['Comet has won here before. Just saying.','Try to keep up!'],pass:['Too slow!','Comet, show them how!'],passed:['What? No!','Comet, that is our place!'],
-  won:['All right. That was good. Again tomorrow?','Nobody beats Comet. Well, almost nobody.'],lost:['Comet again!','You were quicker than I thought.']},
+  cut:['The corner is for the others!'],won:['All right. That was good. Again tomorrow?','Nobody beats Comet. Well, almost nobody.'],lost:['Comet again!','You were quicker than I thought.']},
  'Silverbirch':{id:'rr_finn',name:'Finn',horse:'Domino',breed:'appaloosa',body:'#8a6f5b',mane:'#3d2f28',tack:set('frostlace'),temper:'even',side:1,
   ready:['My first summer of races! I am so nervous.','Domino ate my ribbon this morning.'],pass:['We are passing somebody! Domino, look!','Sorry! Excuse me!'],passed:['You make it look so easy!','Can you teach me that?'],
-  won:['That was the best race ever!','I was so close to you!'],lost:['We won? We really won?','Domino! You did it!']},
+  cut:['Are we allowed to do this?'],won:['That was the best race ever!','I was so close to you!'],lost:['We won? We really won?','Domino! You did it!']},
  'Fernmere':{id:'rr_linus',name:'Linus',horse:'Acorn',breed:'morgan',body:'#4f3020',mane:'#1a120e',tack:set('forestguardian'),temper:'late',side:-1,
   ready:['Acorn walked all the way here through the woods.','Listen to the birds. Then we ride.'],pass:['The wood path makes strong legs!','Here comes Acorn!'],passed:['Good pace! We follow you.','Easy, Acorn, there is time.'],
-  won:['You ride like the wind in the trees.','A fine horse you have there.'],lost:['Acorn grew into a tree today!','Good race, friend!']},
+  cut:['Over the top, like a deer!'],won:['You ride like the wind in the trees.','A fine horse you have there.'],lost:['Acorn grew into a tree today!','Good race, friend!']},
  'Hollypark':{id:'rr_noor',name:'Noor',horse:'Saffron',breed:'akhal',body:'#c79a52',mane:'#8a6432',tack:set('goldleaf'),temper:'corner',side:1,
   ready:['Saffron shines, and we ride to match.','Hold on tight!'],pass:['Gold coming through!','Did you see that turn?'],passed:['Oh, you are good!','Saffron, did you see that?'],
-  won:['I will tell everybody at Hollypark about you.','That last bit was perfect!'],lost:['Saffron, you star!','You were on my heels all the way!']}
+  cut:['Fly, Saffron!'],won:['I will tell everybody at Hollypark about you.','That last bit was perfect!'],lost:['Saffron, you star!','You were on my heels all the way!']}
 };
 export const riderOf=ranch=>RIDERS[ranch]||null;
 /* metres: a horse's width with its rider's knees, how far off the way they go, and how far between two gate posts */
-export const WIDTH=1.65,ROOM=2.6,GATE=1.45;
+export const WIDTH=1.65,ROOM=2.6,GATE=1.45,FENCE=.7,TIGHT=1.25,SPARE=.6;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t*t*(3-2*t),turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---- the way ---- The route is a row of gates with straight lines between them. A horse does not turn on the spot, so the way
@@ -38,7 +38,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t*t*(3-2*t),turn=a=>Math.
    It is laid once for a race, a row every half metre. `raw(s)` gives the route, `gates` the metres where the gates stand.
    The last gate is the finish: they ride straight through it, and only then come round in a wide bend to the route home. */
 export const BEND=6,STEP=.5;
-export function layWay({raw:route,from,to,fin=to,gates=[]}){
+export function layWay({raw:route,from,to,fin=to,gates=[],fences=[]}){
  const last=route(fin),before=route(fin-1),raw=s=>s<=fin?route(s):[last[0]+(last[0]-before[0])*(s-fin),last[1]+(last[1]-before[1])*(s-fin)];
  const n=Math.ceil((to-from)/STEP)+1,X=new Float32Array(n),Z=new Float32Array(n),H=new Float32Array(n),soft=s=>{let x=0,z=0,w=0;for(let i=-4;i<=4;i++){const p=raw(s+i/4*BEND),k=1-.55*(i/4)**2;x+=p[0]*k;z+=p[1]*k;w+=k;}return [x/w,z/w];};
  const pull=gates.map(g=>{const p=raw(g),q=soft(g);return [g,p[0]-q[0],p[1]-q[1]];});
@@ -52,7 +52,7 @@ export function layWay({raw:route,from,to,fin=to,gates=[]}){
  };
  const a=[0,0,0],b=[0,0,0];
  return {from,to,at,bend(s){at(s-2.5,a);at(s+2.5,b);return Math.abs(turn(b[2]-a[2]))/5;},      // how much it turns, radians a metre
-  room(s){let d=99;for(const g of gates)d=Math.min(d,Math.abs(s-g));return GATE+(ROOM-GATE)*ease(clamp((d-3)/7,0,1));}};      // how far to the side they may ride: less between two gate posts
+  room(s){let d=99;for(const g of gates)d=Math.min(d,Math.abs(s-g));let r=GATE+(ROOM-GATE)*ease(clamp((d-3)/7,0,1));for(const f of fences)r=Math.min(r,FENCE+(ROOM-FENCE)*ease(clamp((Math.abs(s-f)-4)/9,0,1)));return r;}};      // how far to the side they may ride: less between two gate posts, and a fence is jumped near its middle
 }
 /* ---- the pace ---- Everybody has a mean speed; how they spend it is their temper. */
 export const TEMPERS={
@@ -83,15 +83,31 @@ export function company(gap,f){
  return 1-Math.sign(gap)*far*.10*honest;
 }
 /* ---- side by side ---- Lanes are metres to the side of the way. Nobody rides through anybody: whoever is close along the
-   way wants a horse's width beside them, and who finds no room stays behind. `others` rows are [metres ahead, their lane]. */
-export function lane(home,now,others,room=ROOM){
- let want=home,wait=false;
- for(const [ahead,side] of others){
-  if(ahead<-2.6||ahead>6.5)continue;const d=now-side;
-  if(Math.abs(want-side)<WIDTH){const away=(Math.abs(d)>.12?Math.sign(d):home>=side?1:-1);want=side+away*WIDTH;if(Math.abs(want)>room)want=side-away*WIDTH;}
-  if(ahead>.4&&ahead<3.3&&Math.abs(d)<1.15)wait=true;
+   way wants a horse's width beside them, and who finds no room drops back. `others` rows are [metres ahead, their lane, true
+   when they will not make room (the player)]. The nearest free lane to one's own is taken that can be reached without riding
+   through whoever is level; when three want to ride where two fit, the hindmost drops back. */
+export function lane(home,now,others,room=ROOM,soon=room){                       // soon: the room there will be a few strides on
+ let wait=0;const level=[],before=[];
+ // of two exactly level, on the start line, the outer one is the hinder one
+ const ahead=([a,side])=>a>0||a===0&&Math.abs(now)>Math.abs(side);
+ for(const o of others){const [a,side]=o;if(a<-2.6||a>6.5)continue;(a<2.6?level:before).push(o);if(a>.4&&a<3.3&&Math.abs(now-side)<1.15)wait++;}
+ let lo=-room,hi=room;for(const [,side] of level){if(side===now?home>=side:side<now)lo=Math.max(lo,side+WIDTH);else hi=Math.min(hi,side-WIDTH);}
+ if(lo>hi+1e-9){                                        // no room for all of them: keep one's own ground, never closer than TIGHT, and whoever has most horses before them drops back most
+  let want=clamp(now,-room,room);for(const [,side] of level){if(side<now)want=Math.max(want,side+TIGHT);else if(side>now)want=Math.min(want,side-TIGHT);}
+  for(const [,side] of level)if(side!==now&&(side<now?want<side+TIGHT-1e-9:want>side-TIGHT+1e-9))want=now;                      // pressed from both sides
+  return {want:clamp(want,-room-SPARE,room+SPARE),wait:level.filter(ahead).length};
  }
- return {want:clamp(want,-room,room),wait};
+ if(Math.max(lo,-soon)>Math.min(hi,soon)+1e-9)wait=Math.max(wait,level.filter(ahead).length);
+ lo=clamp(lo,-room,room);hi=clamp(hi,-room,room);
+ const own=clamp(home,lo,hi),free=v=>before.every(([,side])=>Math.abs(v-side)>=WIDTH-1e-9);let want=own,best=1e9;
+ if(!free(own))for(const [,side] of before)for(const v of [side-WIDTH,side+WIDTH])if(v>=lo-1e-9&&v<=hi+1e-9&&free(v)){const cost=Math.abs(v-own)+Math.abs(v-now)*.6;if(cost<best){best=cost;want=v;}}
+ return {want,wait};
 }
+/* How much slower somebody rides who waits: the more horses are before them, the more, else two who wait would stay side by side.
+   What they lose that way (`owed`, metres) they may ride back a little faster than their pace. */
+export const holding=(held,wait,dt,owed=0)=>wait?Math.max(wait>2?.5:wait>1?.62:.86,held-dt*1.2):Math.min(owed>0?1.05:1,held+dt*.5);
+/* How much room there is before the race has found its lanes: the start line is wide, gate one is not, and it narrows evenly so
+   that whoever will not fit through beside the others falls in behind them on the way there. */
+export const funnel=(s,run)=>GATE+8*(1-ease(clamp((s+run)/Math.max(1,run-1),0,1)));
 /* From the lane on the start line into the lane of the race. */
 export const startLane=(s,run,from,to)=>s>=4?to:from+(to-from)*ease(clamp((s+run)/(run+4),0,1));

@@ -449,6 +449,22 @@ export function createCourseFences({THREE:T,kit,groundH=()=>0,hedge=()=>null,tru
   return{root,sign,line,fit};
  }
 
+ /* ---- the signpost of a short cut ---- a post with one board that ends in a point; `side` +1 points to the rider's left. It is
+    read by whoever comes riding towards +z, so the board looks towards -z. */
+ const cutSigns={};let cutWords=null;
+ function cutSign(side=1){
+  if(!cutSigns[side]){
+   if(!cutWords){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='#f4efe2';x.fillRect(0,0,512,128);x.fillStyle='#1d2833';x.textAlign='center';x.textBaseline='middle';x.font='800 74px Georgia, "Times New Roman", serif';x.fillText('SHORT CUT',256,68,484);
+    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=anisotropy;t.userData.paintedOnce=true;cutWords=new T.MeshStandardMaterial({name:'Course | short cut',map:t,roughness:.72});}
+   const F=new Fence();F.log(.075,2.55,{y:1.16,tilt:Math.PI/2,seed:5,taper:.08});
+   const board=(half,tall,deep)=>{const s=new T.Shape();s.moveTo(-half,-tall);s.lineTo(half-.02,-tall);s.lineTo(half+tall*.95,0);s.lineTo(half-.02,tall);s.lineTo(-half,tall);s.closePath();const g=new T.ExtrudeGeometry(s,{depth:deep,bevelEnabled:false});g.translate(0,0,-deep/2);if(side<0)g.rotateY(Math.PI);return g;};
+   F.put(board(.80,.27,.05),painted,{x:side*.10,y:2.02,z:-.10,tint:'#b3362a'});F.put(board(.765,.225,.056),painted,{x:side*.10,y:2.02,z:-.10,tint:'#f4efe2'});
+   F.put(new T.PlaneGeometry(1.42,.355).rotateY(Math.PI),cutWords,{x:side*.085,y:2.02,z:-.1295});
+   for(let i=0;i<6;i++){const a=i*1.05,k=rough(i,9);F.put(chamfer(.20+.08*k,.15+.07*rough(i,6),.17+.05*k,.03,1.4,i+40),dry,{x:Math.cos(a)*.19,y:.05,z:Math.sin(a)*.19,rot:[(k-.5)*.3,-a,(k-.5)*.3]});}
+   cutSigns[side]=F.finish();cutSigns[side].name='Course | signpost';}
+  const g=new T.Group();g.name='Course | signpost';g.add(...cutSigns[side].clone(true).children);return g;
+ }
+
  /* ---- a rail comes down ---- */
  const falling=[],q=new T.Quaternion(),v=new T.Vector3(),e=new T.Euler();
  /** Knocks the top piece out of its cups. push: +1 the way she rides. */
@@ -469,5 +485,5 @@ export function createCourseFences({THREE:T,kit,groundH=()=>0,hedge=()=>null,tru
  }
  /** Every rail back in its cups. */
  function restore(g){for(const r of g.userData.rails||[]){r.userData.down=false;r.position.set(0,0,0);r.quaternion.identity();const i=falling.findIndex(o=>o.r===r);if(i>=0)falling.splice(i,1);}}
- return{SHOW,WILD,MARKS,make,template,gateways,litter,pickups,strewn,startPen,TREAT_OF,knock,update,restore,flag,numberBoard,materials:{painted,bark,brick},state:{kept,falling}};
+ return{SHOW,WILD,MARKS,make,template,gateways,litter,pickups,strewn,startPen,cutSign,TREAT_OF,knock,update,restore,flag,numberBoard,materials:{painted,bark,brick},state:{kept,falling}};
 }

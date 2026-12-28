@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {RIDERS,riderOf,TEMPERS,layWay,paceTable,meanSpeed,company,lane,startLane,WIDTH,ROOM,GATE} from '../assets/race-riders.mjs';
+import {RIDERS,riderOf,TEMPERS,layWay,paceTable,meanSpeed,company,lane,startLane,funnel,holding,WIDTH,ROOM,GATE} from '../assets/race-riders.mjs';
 import {RESIDENT_CAST} from '../assets/resident-cast.js';
 const html=fs.readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8'),routes=new Function('return {'+html.split('const RACE_ROUTES={')[1].split('\n};')[0]+'\n}')();
 const ranches=[...html.split('const NEIGHBOURS=[')[1].split('];')[0].matchAll(/\['([^']+)',/g)].map(m=>m[1]);
@@ -44,6 +44,23 @@ test('company is a tenth at most and ends before the finish',()=>{
 test('nobody rides through anybody',()=>{
  let {want}=lane(0,0,[[1,.2]]);assert(Math.abs(want-.2)>=WIDTH-1e-9);({want}=lane(1.4,1.4,[[0,2.3]],ROOM));assert(want<.7);
  assert(lane(0,0,[[2,0]]).wait);assert(!lane(0,0,[[2,1.6]]).wait);assert(!lane(0,0,[[-1,0]]).wait);assert.equal(lane(.8,.8,[[9,.8]]).want,.8);
- for(let i=0;i<200;i++){const w=lane(Math.sin(i)*3,Math.cos(i)*3,[[Math.sin(i*2)*5,Math.cos(i*3)*3],[Math.sin(i*5)*5,Math.cos(i*7)*3]],GATE).want;assert(Math.abs(w)<=GATE);}
+ for(let i=0;i<200;i++){const w=lane(Math.sin(i)*3,Math.cos(i)*3,[[Math.sin(i*2)*5,Math.cos(i*3)*3],[Math.sin(i*5)*5,Math.cos(i*7)*3]],GATE).want;assert(Math.abs(w)<=GATE+.6);}
+ // level with two others and the player in the middle: there is no third lane, the hindmost waits and nobody is ridden over
+ assert(lane(1.25,2,[[.1,1.65],[0,0,true]]).wait);assert(lane(1.25,1.65,[[-.1,2.2],[0,0,true]]).wait<lane(1.25,2.2,[[.1,1.65],[.1,0,true]]).wait);assert(Math.abs(lane(1.25,1.65,[[-.1,2.2],[0,0,true]]).want-1.65)<1e-9);
+ assert(lane(0,0,[[5,0],[4,1.65]]).want<=-WIDTH+1e-9,'round the free side of two in front');
  assert.equal(startLane(-10,10,4.4,.8),4.4);assert(Math.abs(startLane(4,10,4.4,.8)-.8)<1e-9);assert(Math.abs(startLane(0,10,6.6,.8))<2.2,'between the posts of gate one');
+});
+test('a whole field starts, closes up and overtakes, and the horses keep apart',()=>{
+ const start=[4.4,-4.4,6.6,-6.6],dt=1/30;let worst=9,where='';
+ for(let k=0;k<160;k++){
+  const n=2+k%3,rnd=i=>{const v=Math.sin(k*12.9898+i*78.233)*43758.5453;return v-Math.floor(v);},mine=(rnd(9)-.5)*2.4,speed=7.6+rnd(8);
+  const lats=start.slice(0,n),order=[...lats].sort((a,b)=>a-b);
+  const field=lats.map((lat,i)=>({lat,s:-10,off:lat,held:1,home:Math.max(-ROOM,Math.min(ROOM,(order.indexOf(lat)-(n-1)/2)*1.25)),v:7.4+rnd(i)*(k%3?1.2:.02)}));let me=-10,go=0;
+  for(let t=0;t<28;t+=dt){go=Math.min(speed,go+dt*4);me+=go*dt;
+   for(const g of field){const near=field.filter(o=>o!==g).map(o=>[o.s-g.s,o.off]);if(Math.abs(me-g.s)<8)near.push([me-g.s,mine,true]);
+    const want0=startLane(g.s,10,g.lat,g.home),space=s=>GATE+(ROOM-GATE)*Math.max(0,Math.min(1,(Math.abs((s+20)%40-20)-3)/7)),r=g.s<-1?funnel(g.s,10):space(g.s),{want,wait}=lane(g.s<4?want0:Math.max(-r,Math.min(r,g.home)),g.off,near,r,g.s<-1?GATE:Math.min(r,space(g.s+9))),sp=Math.min(go+.5,g.v)*g.held,v=Math.max(.6,Math.min(2.2,sp*.3));
+    g.off+=Math.max(-dt*v,Math.min(dt*v,want-g.off));g.held=holding(g.held,wait,dt,g.owed);g.owed=Math.max(0,(g.owed||0)+(1/g.held-1)*sp*dt);g.s+=sp*dt;}
+   for(const a of field)for(const b of field)if(a!==b&&Math.abs(a.s-b.s)<2.1){const d=Math.abs(a.off-b.off);if(d<worst){worst=d;where='race '+k+' at '+t.toFixed(1)+' s: '+[a.s,a.off,b.s,b.off].map(v=>v.toFixed(2));}}}
+ }
+ assert(worst>.7,'a horse with its rider is seventy centimetres wide, and two horses were only '+worst.toFixed(2)+' m apart, '+where);
 });

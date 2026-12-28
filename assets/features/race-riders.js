@@ -2,7 +2,8 @@
    of the valley's other ranches sends its own rider on its own horse (assets/race-riders.mjs says who they are): they sit in
    the saddle like everybody else, ride through bends, leave each other and you room, say a word when somebody goes past,
    and ride on for a moment after the finish. events2-disciplines.js keeps the field; it asks here for everything about people. */
-import {riderOf,layWay,paceTable,meanSpeed,company,lane,startLane,ROOM} from '../race-riders.mjs?v=race-riders-1';
+import {riderOf,layWay,paceTable,meanSpeed,company,lane,startLane,funnel,holding,ROOM,GATE} from '../race-riders.mjs?v=race-riders-1';
+import {cutLine,daring} from '../race-cuts.mjs?v=1';
 import {createHoofContacts,playHoofImpact} from '../riding-feedback.js?v=snow-light-1';
 import {smallMemory} from '../small-memory.mjs?v=hair-cuts-1';
 export function install(G){
@@ -30,7 +31,17 @@ export function install(G){
   const here=[...GH.list].sort((a,b)=>a.lat-b.lat),k0=(here.length-1)/2;
   GH.list.forEach((g,i)=>{const w=riderOf(g.nm);if(!w)return;
    g.who=w;g.entry=person(w);g.rider={g:new T.Object3D()};g.parts.group.add(g.rider.g);g.home=clamp((here.indexOf(g)-k0)*1.25,-ROOM,ROOM);g.off=null;g.coolTo=17+4.5*i;g.shape=paceTable(way,-GH.run,GH.fin,w.temper);g.hoofs=createHoofContacts();g.told=0;g.gap=null;g.entry.g.visible=false;call(g.entry);});
-  field.lies=new Map();company_();talk.rest=.7;talk.count=0;finished=null;
+  bold(raw,gates,L);field.lies=new Map();company_();talk.rest=.7;talk.count=0;finished=null;
+ }
+ /* One of them, now and then two, takes the short cut (race-cuts.mjs) and is a little slower everywhere else: it changes the
+    race, not the result. */
+ function bold(raw,gates,L){
+  const {GH,c}=field,cut=G.raceCuts?.of?.(c);if(!cut)return;const wk=G.time.weekKey(),luck=n=>{let h=2166136261;for(const ch of c.ev.id+wk+n+'cut')h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0)/4294967296;};
+  const line=cutLine(cut,raw,GH.cum),way=layWay({raw:line.raw,from:-GH.run-32,to:GH.fin+60,fin:GH.fin,gates:[...gates.filter((s,i)=>i!==cut.skip),...line.at].sort((a,b)=>a-b),fences:line.at});
+  for(const i of daring(GH.list.map(g=>({name:g.nm,temper:g.who?.temper})),luck)){const g=GH.list[i];if(!g?.who)continue;g.cut={...line,way,jumped:0};g.v*=(L-cut.saves)/L;g.shape=paceTable(way,-GH.run,GH.fin,g.who.temper);}
+  // they start on the side where it goes off, so that nobody has to cross in front of anybody
+  const spots=GH.list.map(g=>[g.lat,g.home,g.s]).sort((a,b)=>(b[0]-a[0])*cut.side);
+  [...GH.list].sort((a,b)=>!!b.cut-!!a.cut||(b.lat-a.lat)*cut.side).forEach((g,i)=>{[g.lat,g.home,g.s]=spots[i];});
  }
  /* How fast: a mean speed that fits this rider's own best time here, spent as their temper likes. */
  function pace(c,GH,rank,luck){const s=G.save?.fresh?.()||{};return meanSpeed(GH.fin+GH.run,+(s.bestTimes||{})[c.ev.id]||0,rank,luck);}
@@ -50,23 +61,28 @@ export function install(G){
   field.lies.set(h,l={s:s0,side:(h.x-q[0])*Math.cos(q[2])-(h.z-q[1])*Math.sin(q[2]),on:d<16,log:!h.bale&&across>.55,half:.35+1.4*across});return l;
  }
  function underway(g,s,near){
-  const sp=g.sp||0;for(const h of field.c.hazards||[]){const l=lying(h);if(!l.on)continue;const d=l.s-s;if(d<-3||d>14)continue;
+  const sp=g.sp||0,cut=g.cut;
+  if(cut)for(const at of cut.at){const d=(at-s)/cut.k;if(d>.4&&sp>2.4&&d/sp<.64&&g.rig&&g.rig.heroJumpAge==null&&G.anim.jump(g.rig,{railsS:d/sp})){g.rig.nativeJumpHeightScale=1.08;if(!cut.jumped++&&(g.far??99)<30)say(g,'cut');}}
+  for(const h of field.c.hazards||[]){const l=lying(h);if(!l.on||cut&&l.s>cut.a&&l.s<cut.b)continue;const d=l.s-s;if(d<-3||d>14)continue;
    if(!l.log){near.push([d>6.4?6.4:d,l.side]);continue;}
    if(d>.4&&sp>2.4&&d/sp<.62&&Math.abs(g.off-l.side)<l.half+.25&&g.rig&&g.rig.heroJumpAge==null&&G.anim.jump(g.rig,{railsS:d/sp}))g.rig.nativeJumpHeightScale=.58;}
  }
  function where(g,dt){
-  if(!g.entry||!field)return null;const {way,GH}=field,s=g.s+g.cool;way.at(s,at);
+  if(!g.entry||!field)return null;const cut=g.cut,{GH}=field,way=cut?.way||field.way;if(cut&&dt&&!g.done&&g.s>cut.a&&g.s<cut.b)g.s+=(g.sp||0)*dt*(cut.k-1);
+  const s=g.s+g.cool;way.at(s,at);
   const [x0,z0,h]=at,want0=startLane(s,GH.run,g.lat,g.home);if(g.off===null||!dt)g.off=want0;
   if(dt){
-   let want=want0,wait=false;
-   if(s>-GH.run+1.5){
-    const near=[];for(const o of field.list)if(o!==g&&o.off!==null)near.push([o.s+o.cool-s,o.off]);
-    if(!P.onFoot&&!P.flying){const dx=P.pos.x-x0,dz=P.pos.z-z0,a=dx*Math.sin(h)+dz*Math.cos(h),b=dx*Math.cos(h)-dz*Math.sin(h);if(Math.abs(a)<8&&Math.abs(b)<5)near.push([a,b]);}
+   let want=want0,wait=0;
+   if(s>-GH.run+.3){
+    const near=[],beside=(p,firm)=>{const dx=p.x-x0,dz=p.z-z0,a=dx*Math.sin(h)+dz*Math.cos(h),b=dx*Math.cos(h)-dz*Math.sin(h);if(Math.abs(a)<8&&Math.abs(b)<5)near.push([a,b,firm]);};
+    for(const o of field.list)if(o!==g&&o.off!==null){const two=cut||o.cut;if(!two||cut===o.cut||s<=two.a||s>=two.b+12){const d=(o.s+o.cool-s)/(cut&&s>cut.a&&s<cut.b?cut.k:1);if(Math.abs(d)<3.4&&s>4)beside(o.parts.group.position);else near.push([d,o.off]);continue;}   // in a bend the metres along the way say little about who is close
+     beside(o.parts.group.position);if(s>two.b-24&&s<two.b)near.push([o.s-s,(o.cut?.85:-.85)*two.side]);}      // where the ways part, only what is really there counts; before they meet again each keeps to the side it comes from
+    if(!P.onFoot&&!P.flying)beside(P.pos,true);
     if(!g.done)underway(g,s,near);
-    const r=s<4?ROOM:way.room(s);({want,wait}=lane(g.done?(g.home<0?-ROOM:ROOM):s<4?want0:clamp(g.home,-r,r),g.off,near,s<0?99:r));
+    const r=s<-1?funnel(s,GH.run):way.room(s);({want,wait}=lane(g.done?(g.home<0?-ROOM:ROOM):s<4?want0:clamp(g.home,-r,r),g.off,near,r,s<-1?GATE:Math.min(r,way.room(s+9))));
    }
    const v=Math.max(.6,Math.min(2.2,(g.sp||0)*.3)),step=clamp(want-g.off,-dt*v,dt*v),was=g.off;g.off+=step;
-   g.held=wait?Math.max(.72,(g.held||1)-dt*.6):Math.min(1,(g.held||1)+dt*.5);
+   g.held=holding(g.held||1,wait,dt,g.owed);g.owed=Math.max(0,(g.owed||0)+(1/g.held-1)*(g.sp||0)*dt);
    const slide=Math.atan2(g.off-was,Math.max(.02,(g.sp||0)*dt));g.lean=(g.lean||0)+(clamp(slide,-.42,.42)*Math.min(1,(g.sp||0)/2)-(g.lean||0))*(1-Math.exp(-dt*5));
   }
   return [x0+Math.cos(h)*g.off,z0-Math.sin(h)*g.off,h+(g.lean||0)];
@@ -137,5 +153,5 @@ body.se-ov-open #rrSay,body.se-frame-open #rrSay,body.se-screen-open #rrSay,body
 
  G.raceRiders={who:riderOf,name:n=>riderOf(n)?.name||n,tag:n=>{const w=riderOf(n);return w?w.name+' · '+n:n;},expect,lineUp,pace,speed,coolDown,where,dress,sit,watch,leave,over,say,
   way:()=>field?.way||null,lies:()=>field?(field.c.hazards||[]).map(h=>({x:h.x,z:h.z,...lying(h)})):[],
-  state:()=>({field:!!field,out:out.length,people:[...people.values()].map(e=>({id:e.def.id,there:!!crew?.get?.(e.def.id),shown:e.g.visible})),talk:talk.left>0?wordEl.textContent:null})};
+  state:()=>({field:!!field,bold:field?field.list.filter(g=>g.cut).map(g=>[g.nm,g.cut.jumped]):[],out:out.length,people:[...people.values()].map(e=>({id:e.def.id,there:!!crew?.get?.(e.def.id),shown:e.g.visible})),talk:talk.left>0?wordEl.textContent:null})};
 }

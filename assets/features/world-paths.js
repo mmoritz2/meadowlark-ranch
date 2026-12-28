@@ -614,6 +614,9 @@ export function install(G){
   const gaps=(f.gates||[]).map(g=>f.cross?g*total:((g-f.t0)/(f.t1-f.t0))*total).filter(d=>d>3&&d<total-3);
   const cgaps=[];   // metres along this line where a course crosses it
   for(let i=1;i<=n;i++)for(const sg of courseSegs){const t=crossT(line[i-1][0],line[i-1][1],line[i][0],line[i][1],sg[0],sg[1],sg[2],sg[3]);if(t!=null){const d=cum[i-1]+(cum[i]-cum[i-1])*t;cgaps.push(d);P.courseGaps.push([Math.round((line[i-1][0]+(line[i][0]-line[i-1][0])*t)*10)/10,Math.round((line[i-1][1]+(line[i][1]-line[i-1][1])*t)*10)/10]);}}
+  /* a boundary that ends on a course does not cross it, and still stood in the way: the field wall by the windmill ran out five
+     centimetres short of the Grand Loop's line. Such an end opens like a crossing. */
+  for(const [d,p] of [[0,line[0]],[total,line[n]]])if(courseSegs.some(([ax,az,bx,bz])=>{const ex=bx-ax,ez=bz-az,t=Math.max(0,Math.min(1,((p[0]-ax)*ex+(p[1]-az)*ez)/(ex*ex+ez*ez||1)));return Math.hypot(p[0]-ax-ex*t,p[1]-az-ez*t)<2.2;})&&!cgaps.some(g=>Math.abs(g-d)<COURSE_W/2))cgaps.push(d);
   let lastX=null,lastZ=null,lastOpen=false;
   /* Where the current unbroken stretch of fence began. A wall is still only emitted every third
      sample — one long segment costs the per-frame sweep exactly what a short one does — but it now

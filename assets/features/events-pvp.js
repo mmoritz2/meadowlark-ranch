@@ -100,12 +100,7 @@ export function install(G){
  const TRAIT_MATCH_AT=7;                                    // a stat of 7+ counts as a match
  /* Natural hazards laid on the track: a fallen log, a rut, a puddle. Hit one and you lose a
     second and most of your speed — unless you are carrying a shield. */
- const RACE_HAZARDS={
-  rr:[[0,94],[30,148],[90,145],[40,40]],
-  r1:[[0,94],[100,150],[148,40],[60,-130],[-115,-50],[-45,70]],
-  pp:[[-26,-18],[-70,-50],[-115,-10],[-90,32],[-45,26]],
-  bd:[[-90,55],[-160,80],[-232,116],[-160,156],[-88,104]],
-  wt:[[-70,-90],[-136,-146],[-196,-202],[-186,-242],[-64,-140]],
+ const RACE_HAZARDS={                                       // the plain races get theirs from events2-disciplines, on the legs they are ridden on today
   gt:[[-31,-35],[-86,-49],[-112,-7],[-69,29],[-24,11]],
  };
  const HAZ_TIME=1.0, HAZ_SLOW=0.4;

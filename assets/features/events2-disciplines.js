@@ -843,7 +843,7 @@ export function install(G){
   const lap=((c.ce&&c.ce.lap)||1)-1;
   if(lap===0&&c.idx===0)return Math.max(-GH.run-20,(player.pos.x-j.x)*GH.dir[0]+(player.pos.z-j.z)*GH.dir[1]);
   const rem=Math.hypot(player.pos.x-j.x,player.pos.z-j.z);
-  return Math.max(0,lap*GH.len+(GH.cum[Math.min(c.idx,GH.cum.length-1)]||0)-rem);
+  return Math.max(0,lap*GH.len+(GH.cum[Math.min(c.idx,GH.cum.length-1)]||0)-rem,G.raceCuts?.arc(c,player.pos,GH)||0);
  }
  function ghostPlace(c){
   if(!GH.on)return null;
@@ -1149,10 +1149,10 @@ export function install(G){
   for(const it of (c.items||[]))if(it&&it.pad)out.push([it.x,it.z]);
   return out;
  }
- function makeHazardLog(x,z,seed){
+ function makeHazardLog(x,z,rot){
   const g=new THREE.Group(), m=W.mats.plankBrownMat;
   const log=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.26,2.8,8),m); log.rotation.z=Math.PI/2; log.position.y=0.26; g.add(log);
-  g.position.set(x,W.groundH(x,z),z); g.rotation.y=hash(seed)*Math.PI; G.scene.add(g);
+  g.position.set(x,W.groundH(x,z),z); g.rotation.y=rot; G.scene.add(g);
   return {x,z,g,cd:0,bale:false};
  }
  function clearOf(x,z){
@@ -1178,21 +1178,23 @@ export function install(G){
   if(pts.length&&!c.ev.plan&&(!c.hazards||c.hazards.length<3)){   // a course laid out by hand has its fences, and nothing lies between them
    c.hazards=c.hazards||[];
    /* every leg is offered several places to put a log, and the first that is clear of the gates,
-      the pads, the water and anything solid takes it — the legs are short on some loops */
-   const FRACS=[0.3,0.7,0.44,0.85,0.18];
-   for(let i=0;i<pts.length&&c.hazards.length<7;i++){
+      the pads, the water and anything solid takes it — the legs are short on some loops. It lies across the way, a little to
+      one side: jump it, or ride round its free end. Nobody rides the leg back to gate one, so nothing lies there, and a race
+      for beginners has three. */
+   const FRACS=[0.3,0.7,0.44,0.85,0.18],most=(c.ev.lvl||1)<2?3:6;
+   for(let i=0;i<pts.length-1&&c.hazards.length<most;i++){
     const a=pts[i], b=pts[(i+1)%pts.length], len=Math.hypot(b[0]-a[0],b[1]-a[1]);
     if(len<10)continue;
     const off=Math.floor(hash('hz'+c.ev.route+i)*FRACS.length);
     for(let k=0;k<FRACS.length;k++){
      const f=FRACS[(off+k)%FRACS.length];
-     const x=+(a[0]+(b[0]-a[0])*f).toFixed(1), z=+(a[1]+(b[1]-a[1])*f).toFixed(1);
-     if(Math.min(f,1-f)*len<4.5)continue;
+     const o=hash('hs'+c.ev.route+i)<.5?-1.1:1.1, x=+(a[0]+(b[0]-a[0])*f+(b[1]-a[1])/len*o).toFixed(1), z=+(a[1]+(b[1]-a[1])*f-(b[0]-a[0])/len*o).toFixed(1);
+     if(Math.min(f,1-f)*len<7)continue;
      if(!clearOf(x,z))continue;
      if(pads.some(q=>Math.hypot(x-q[0],z-q[1])<4))continue;
      if(c.jumps.some(j=>Math.hypot(x-j.x,z-j.z)<4.5))continue;
      if((c.hazards||[]).some(h=>Math.hypot(x-h.x,z-h.z)<10))continue;
-     c.hazards.push(makeHazardLog(x,z,'gen'+c.ev.route+i));
+     c.hazards.push(makeHazardLog(x,z,Math.atan2(b[0]-a[0],b[1]-a[1])+(hash('gen'+c.ev.route+i)-.5)*.5));
      break;
     }
    }
