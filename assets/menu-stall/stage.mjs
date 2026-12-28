@@ -12,7 +12,7 @@ import {createPictureKeeper} from '../picture-press.mjs?v=hair-cuts-1';
 import {paintPictures} from '../picture-painter.mjs?v=quick-colours-1';
 import {ownsItsObjects} from '../drawn-once.mjs?v=phone-memory-1';
 import {smallMemory} from '../small-memory.mjs?v=hair-cuts-1';
-import {thingSteps,hangTack,hangSteps,doorPlate,buildNest,buildBlanket} from './props.mjs?v=phone-memory-1';
+import {thingSteps,hangTack,hangSteps,doorPlate,buildNest,buildBlanket} from './props.mjs?v=stall-photos-1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,mod=(a,n)=>((a%n)+n)%n;
 const TALL=1.94,PET=V(-.18,0,-1.18);
