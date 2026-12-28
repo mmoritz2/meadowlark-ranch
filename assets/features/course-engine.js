@@ -373,7 +373,7 @@ export function install(G){
  function makePad(x,z){const whirl=createSpeedPad({THREE,groundH:W.groundH,x,z});G.scene.add(whirl.object);return whirl;}
  function runPad(pad,dt,dist){
   if(pad.cd>0)pad.cd-=dt;
-  else if(dist<1.6&&Math.abs(player.speed)>1){pad.cd=PAD_REST;player.boostT=Math.max(player.boostT||0,2.2);G.sCoin();flash('⚡ Speed pad!');}
+  else if(dist<1.6&&Math.abs(player.speed)>1){pad.cd=PAD_REST;player.boostT=Math.max(player.boostT||0,2.2+(player.padMore||0));G.sCoin();flash('⚡ Speed pad!');}
   pad.whirl.update(dt,pad.cd);
  }
  function makeLogFence(x,z,rotY,fence){
@@ -461,7 +461,7 @@ export function install(G){
   }
   const j=c.jumps[c.idx];
   if(j&&j.kind==='gate'){
-   if(Math.hypot(player.pos.x-j.x,player.pos.z-j.z)<4.6){ j.ring.material.color.set(0x69db7c); G.sCoin(); if(advance(c,S))return true; }
+   if(Math.hypot(player.pos.x-j.x,player.pos.z-j.z)<4.6+(c.gateMore||0)){ j.ring.material.color.set(0x69db7c); G.sCoin(); if(advance(c,S))return true; }
   }else if(j){
    const lx=player.pos.x-j.x,lz=player.pos.z-j.z;
    const along=lx*Math.cos(j.rotY)-lz*Math.sin(j.rotY);

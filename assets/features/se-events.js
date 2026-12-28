@@ -417,7 +417,7 @@ export function install(G){
     +'<p class="sev-horse-entry'+(plan.ready?'':' locked')+'">'+esc(plan.ready?'Meets this event’s entry requirements':plan.reason||'Preparation needed')+'</p>'
     +(deficits.length?'<p>'+esc(deficits.map(row=>(row.key==='level'?'Level':statLbl(row.key).replace(/^\S+\s/,''))+' '+row.have+' / '+row.need).join(' · '))+'</p>':'')
     +'<table class="sev-horse-stats"><caption class="sr-only">'+esc(plan.name)+' trained and equipped stats</caption><thead><tr><th scope="col">Stat</th><th scope="col">Equipped total</th><th scope="col">Required</th></tr></thead><tbody>'+plan.rows.map(row=>'<tr><th scope="row">'+esc(row.label)+'</th><td><b>'+statNumber(row.total)+'</b><small>'+statNumber(row.base)+' trained + '+statNumber(row.tack)+' tack</small></td><td class="'+(row.met===false?'bad':'')+'">'+(row.need===null?'—':statNumber(row.need))+'</td></tr>').join('')+'</tbody></table>'
-    +'<div class="sev-horse-effects">'+favourLine(plan)+partnership(plan)+'</div>'
+    +'<div class="sev-horse-effects">'+(G.raceWishes?.line?.(ev,h)||favourLine(plan))+partnership(plan)+'</div>'
     +(plan.training.length?'<p class="sev-horse-train">'+esc(plan.training[0].hint)+'</p>':'')
     +'<div class="sev-horse-actions">'+action('select',isCurrent?'Use this horse':'Choose '+plan.name,'',true)+action('bond','Bond & feed')+action('tack','Compare tack')+(training&&G.trainingDrills?.startForEvent?action('train','Train '+training.label,'data-stat="'+esc(training.key)+'"'):'')+'</div></article>';
   }
@@ -491,8 +491,9 @@ export function install(G){
       +'<span class="d-s">'+esc(l?('Opens at Lv '+(ev.lvl+x.lvlAdd)):(x.desc||''))+'</span><span class="d-rib">'+[0,1,2,3].map(k=>ribbonMini(k<rb.per[i],k===3&&rb.perGold[i])).join('')+'</span></span>'
       +'<span class="d-pay">'+K.COIN+fmt(pay)+'</span></button>';}).join('')+'</div></div>';
    const cut=G.raceCuts?.plan(ev);if(cut)main+='<p class="sev-cut"><b>Short cut</b> over '+esc(cut.over)+': jump clean and you save a corner. A knock costs 1.5 seconds.</p>';
+   const wishes=G.raceWishes?.section?.(ev,h,s)||'';
    const field=G.events2?.fieldNames?.(ev,di)||[];if(field.length&&G.raceRiders){G.raceRiders.expect(field);main+='<p class="sev-field"><b>Riding against you</b> '+field.map(n=>{const w=G.raceRiders.who(n);return '<span>'+esc(w.name)+' on '+esc(w.horse)+'<small>'+esc(n)+'</small></span>';}).join('')+'</p>';}
-   main+='<div class="sev-ribs"><span>'+rb.per[di]+' of 4 ribbons earned</span>'+[0,1,2,3].map(k=>'<span class="rs'+(k<rb.per[di]?'':' off')+'" title="'+(k<3?['Finish','Two stars','Three stars'][k]:(rb.per[di]>=4&&!rb.perGold[di]?'Older fourth ribbon record':ev.race?'Gold: 95% race accuracy, 90% gate centering, clean round':'Gold: 95% accuracy, nothing down'))+'">'+(k<3||!rb.perGold[di]?K.RIBBON('#3fae5a','#2a7d40'):K.RIBBON('#e6b53a','#b8831d'))+'</span>').join('')+'</div>';
+   main+=wishes+'<div class="sev-ribs"><span>'+rb.per[di]+' of 4 ribbons earned</span>'+[0,1,2,3].map(k=>'<span class="rs'+(k<rb.per[di]?'':' off')+'" title="'+(k<3?['Finish','Two stars','Three stars'][k]:(rb.per[di]>=4&&!rb.perGold[di]?'Older fourth ribbon record':ev.race?'Gold: 95% race accuracy, 90% gate centering, clean round':'Gold: 95% accuracy, nothing down'))+'">'+(k<3||!rb.perGold[di]?K.RIBBON('#3fae5a','#2a7d40'):K.RIBBON('#e6b53a','#b8831d'))+'</span>').join('')+'</div>';
    let tA=0; try{tA=G.course.eventTimeAllowed?G.course.eventTimeAllowed(ev,di):0;}catch(e){}
    if(rb.historical[di])main+='<p class="sev-hint">Finish another judged round to confirm this older ribbon record.</p>';
    const best=(s.bestTimes||{})[ev.id], bestS=(ev.dressage||ev.kind==='show')?((s.bestScore||{})[ev.id]||(s.showBest||{})[ev.id]):null;
@@ -512,7 +513,7 @@ export function install(G){
     +(prep.levelHint?'<p class="sev-prep-note">'+esc(prep.levelHint)+'</p>':'')+horseGrowthMarkup(prep,h)
     +prep.training.map(plan=>'<div class="sev-prep-step"><p class="sev-prep-note"><strong>'+esc(plan.label)+'</strong> · '+esc(plan.hint)+'</p>'+(plan.canTrain&&(prep.growth||plan!==firstTraining)?'<button class="se-cream" style="min-height:44px;margin-top:8px" data-sev="train:'+esc(plan.key)+'"'+(G.trainingDrills?.startForEvent&&!selection.blocked?'':' disabled')+'>Train '+esc(plan.label)+'</button>':'')+'</div>').join('')
     +(prep.training.length?'<div class="sev-stats" aria-label="Other ways to prepare"><button class="se-cream" data-sev="prepare:equipment"'+(G.seCare?.open?'':' disabled')+'>Compare tack</button>'+(prep.hasReadyAlternative?'<button class="se-cream" data-sev="prepare:myhorses"'+(G.seCare?.open?'':' disabled')+'>Choose a ready horse</button>':'')+'</div>':'')+'</details>'
-    +'<div class="sev-partnership">'+favourLine(comparison)+partnership(comparison)+'<div class="sev-stats"><button class="se-cream" data-sev="prepare:myhorses">Choose horse</button><button class="se-cream" data-sev="prepare:feeding"'+(G.seCare?.open&&!selection.blocked?'':' disabled')+'>Bond & feed</button></div></div>'
+    +'<div class="sev-partnership">'+(G.raceWishes?.of?.(ev)?'':favourLine(comparison))+partnership(comparison)+'<div class="sev-stats"><button class="se-cream" data-sev="prepare:myhorses">Choose horse</button><button class="se-cream" data-sev="prepare:feeding"'+(G.seCare?.open&&!selection.blocked?'':' disabled')+'>Bond & feed</button></div></div>'
     +'<div class="sev-entry-facts"><div><span>Entry</span><b>Free</b></div><div><span>Listed purse'+(prep.featured?' · Featured ×1.5':'')+'</span><b>'+fmt(prep.purse)+' coins</b></div>'
     +'<div><span>'+(prep.judged?'Scoring':'Course format')+'</span><b>'+esc(scoring)+'</b></div>'
     +'<div><span>Personal best</span><b>'+(prep.judged?(bestS?Math.round((bestS>1?bestS:bestS*100))+'%':'No score yet'):(best?tBest(best):'No time yet'))+'</b></div></div>'
@@ -617,6 +618,7 @@ export function install(G){
   else if(k==='horse'){try{const id=JSON.parse(b.dataset.horseId);if(['select','bond','tack','train'].includes(a))selectEventHorse(id,a,b.dataset.stat);}catch{G.toast('Reopen your horse comparison and try again.');}}
   else if(k==='prepare')prepareHorse(a);
   else if(k==='train')trainForEvent(a);
+  else if(k==='wish')trainForWish(a);
   else if(k==='xp')growForEvent(b);
   else if(k==='ride'){const ev=evById(st.page);if(ev)ride(ev,st.diff==null?1:st.diff);}
   else if(k==='round'){if(!via('button[data-round="go"]'))G.toast('🐎 The roundup is not ready yet.');}
@@ -647,6 +649,11 @@ export function install(G){
   const plan=prep.training.find(plan=>plan.key===stat);
   if(!plan?.canTrain||mountSelection.state().blocked){paintPage();return false;}
   return G.trainingDrills.startForEvent(stat,{eventId:ev.id,eventName:ev.name,difficulty:diff,onBack:eventReturn(ev,diff,'[data-sev="train:'+stat+'"]')});
+ }
+ /* a strength the race wishes for this week, whatever the entry asks */
+ function trainForWish(stat){
+  const ev=evById(st.page),di=clamp(st.diff==null?1:st.diff,0,DIFFS().length-1);if(!ev||!G.trainingDrills?.startForEvent||mountSelection.state().blocked)return false;
+  return G.trainingDrills.startForEvent(stat,{eventId:ev.id,eventName:ev.name,difficulty:di,onBack:eventReturn(ev,di,'[data-sev="wish:'+stat+'"]')});
  }
  function growForEvent(button){
   const ev=evById(st.page);if(!ev||ev.special||!st.on||!G.trainingDrills?.startForEvent)return false;

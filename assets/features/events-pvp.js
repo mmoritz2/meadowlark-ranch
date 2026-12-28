@@ -520,7 +520,7 @@ export function install(G){
   /* favoured traits */
   const h=ridden();
   c.traitMul=raceTraitMul(c.ev,h); c.traitMatch=traitMatches(c.ev,h);
-  if(c.ev.traits&&c.ev.traits.length)toast('🏇 Favours '+c.ev.traits.map(k=>T.STAT_LBL[k]).join(', ')+(c.traitMatch.length?' — '+c.traitMatch.length+' matched, +'+Math.round((c.traitMul-1)*100)+'% pace':''));
+  if(c.ev.traits&&c.ev.traits.length&&!G.raceWishes?.of(c.ev))toast('🏇 Favours '+c.ev.traits.map(k=>T.STAT_LBL[k]).join(', ')+(c.traitMatch.length?' — '+c.traitMatch.length+' matched, +'+Math.round((c.traitMul-1)*100)+'% pace':''));
   /* hazards, and a PvP or friendly context if one was being set up */
   if(!c.ev.rush&&c.ev.logs!==false)buildHazards(c);
   player.shieldT=0; player.slipT=0;
@@ -556,6 +556,7 @@ export function install(G){
     if(Math.hypot(player.pos.x-h.x,player.pos.z-h.z)<1.7&&Math.abs(player.speed)>1.5&&!((player.y||0)>.3)){   // whoever jumps it has cleared it
      h.cd=3;
      if((player.shieldT||0)>0){toast('🛡️ Straight through it.');}
+     else if(c.calm>0){c.calm--;toast('🎀 '+(ridden()?.name||'Your horse')+' stays calm. No time lost!');}
      else{player.speed*=HAZ_SLOW;c.t+=HAZ_TIME;toast((h.bale?'🌾 Hay bale':'🪵 Hazard')+' — +'+HAZ_TIME.toFixed(1)+'s');G.beep(80,110,0.16,'square',0.07);}
     }
    }

@@ -31,7 +31,7 @@ export function install(G){
    G.toast('🛑 Too high without a jump! '+(document.body.classList.contains('touch')?'Tap Jump':'Press Space')+' on the way to it, or ride round by the gate.');
   }else if(f.prevSide<0&&now>0&&Math.abs(side)<1.9&&ahead<1.6){
    const age=rig?.heroJumpAge,clean=P.flying||(rig?.heroMotion&&age!=null?clears(age,well()):(P.y||0)>.45);
-   if(!clean){c.t+=KNOCK;c.cutKnocks=(c.cutKnocks||0)+1;f.cd=3;G.run('railsDown',f);G.beep(90,120,.18,'square',.09);G.toast('💥 Knocked it! +'+KNOCK+' s');}else G.sChime?.();
+   if(!clean){const cost=KNOCK*(c.railShare??1);c.t+=cost;c.cutKnocks=(c.cutKnocks||0)+1;f.cd=3;G.run('railsDown',f);G.beep(90,120,.18,'square',.09);G.toast(cost?'💥 Knocked it! +'+cost+' s':'🎀 Knocked it, but it costs nothing');}else G.sChime?.();
    f.prevSide=0;if(++L.next>=L.fences.length)through(c,clean);return;
   }
   f.prevSide=Math.abs(ahead)>.05?now:f.prevSide;

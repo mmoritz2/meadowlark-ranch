@@ -234,7 +234,7 @@ export const RANCH=obj({
  /* events */
  trophies:marks('event'),ribbons:EVENTS,ribbonTotal:count,ribbonGold:marks('event'),ribbonsBy:map(form(/^([^:]+):([^:]+)$/,one('event'),one('diff')),count),evDiff:int(2),
  bestTimes:EVENTS,bestAcc:EVENTS,bestScore:EVENTS,showBest:EVENTS,showPerfect:marks('event'),magnif:count,magnifEv:marks('event'),
- racing:obj({pts:count,races:count,wins:count,pvp:count,claimed:map(one('rideRank'),yes)}),tix:obj({date:day,n:int(99)}),weekly:WEEKLY,lbPaid:map(week,set(one('event')),20),
+ racing:obj({pts:count,races:count,wins:count,pvp:count,claimed:map(one('rideRank'),yes)}),raceWish:obj({week,got:map(one('event'),int(6))}),tix:obj({date:day,n:int(99)}),weekly:WEEKLY,lbPaid:map(week,set(one('event')),20),
  lbLast:obj({week,prizes:list(need(['ev'],obj({week,t:num(3600),ev:one('event'),name:nameOf('event','ev'),place:int(999),tier:one('prizeTier'),excl:num(1),g:count,k:count})),40,['week','ev']),claimed:yes}),lbClaims:map(either(one('milestone'),form(/^wr_([\d-]+)_(.+)$/,week,one('event'))),either(yes,time)),
  bundles:marks('bundle'),wkRanks:obj({week,ranks:map(one('event'),int(999))}),wkRanksLast:obj({week,ranks:map(one('event'),int(999))}),
  ev2:obj({xcBest:EVENTS,handling:EVENTS,gaunt:map(SEASON,num(3600)),clean:count}),

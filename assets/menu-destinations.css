@@ -616,3 +616,15 @@ body.se-market-open #toasts{z-index:12!important}
 @media (prefers-reduced-motion:reduce){#shopPanel.se-mk *,#seMkTop *{transition:none!important;animation:none!important}}
 #shopPanel.se-mk .se-mk-heading{flex-wrap:wrap}#shopPanel.se-mk .se-mk-clear[hidden]{display:none}#seMkTop .mt-back{min-height:44px}
 @media(max-width:480px){#seEv .sev-side{gap:5px;padding:0 10px}#seEv .sev-side button{flex:1 1 auto;padding:0 8px;font-size:13px}#seEv .sev-side button svg{display:none}}
+/* the three wishes of the week (features/race-wishes.js) */
+.rwDots{display:inline-flex;gap:4px;vertical-align:-1px;text-decoration:none}.rwDot{display:block;width:12px;height:12px;border-radius:50%;border:2px solid #b9a888;box-sizing:border-box;text-decoration:none}
+.rwDot.s1{border-color:var(--c);background:linear-gradient(90deg,var(--c) 50%,transparent 50%)}.rwDot.s2{border-color:var(--c);background:var(--c)}
+#seEv .rwCard{flex:none;width:min(1060px,100%);margin:16px 0 0;padding:16px 18px 14px;border:1px solid var(--menu-border);border-radius:12px;background:var(--menu-paper);color:var(--menu-ink);box-sizing:border-box}
+#seEv .rwHead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}#seEv .rwHead h3{margin:0;font:24px/1.2 "Stix",Georgia,serif}#seEv .rwHead b{font:800 14px/1.2 "Nun",Nunito,system-ui,sans-serif;color:#7a5a1c;white-space:nowrap}
+#seEv .rwRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 0}
+#seEv .rwWish{display:flex;gap:11px;padding:12px;border:1px solid #dccdb2;border-radius:11px;background:#f8f2e4}#seEv .rwWish.s1,#seEv .rwWish.s2{background:#fffaf0;border-color:#d8b566}#seEv .rwWish.s2{box-shadow:inset 0 0 0 1px #d8b566}
+#seEv .rwWish>div{min-width:0;display:flex;flex-direction:column;align-items:flex-start}#seEv .rwWish b{font:800 15px/1.25 "Nun",Nunito,system-ui,sans-serif}#seEv .rwWish p{margin:4px 0 0;font:14px/1.42 "Nun",Nunito,system-ui,sans-serif;color:var(--menu-muted)}#seEv .rwWish .rwHelp{color:#5c4635;font-weight:700}
+#seEv .rwRos{flex:none;width:40px;height:49px}#seEv .rwRos.s0{opacity:.42;filter:saturate(.45)}#seEv .rwWish button{min-height:44px;margin-top:auto;padding:0 16px;transform:translateY(4px)}#seEv .rwWish .rwHelp+button{margin-top:10px}
+#seEv .rwFoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:11px;font:700 14px/1.4 "Nun",Nunito,system-ui,sans-serif;color:var(--menu-muted)}#seEv .rwFoot button{min-height:44px;padding:0 16px}
+#seEv .rwLine{display:flex;align-items:center;gap:8px;font-weight:700}
+@media(max-width:760px),(max-height:480px){#seEv .rwCard{padding:12px}#seEv .rwHead h3{font-size:20px}#seEv .rwRow{grid-template-columns:1fr;gap:8px}#seEv .rwWish{padding:10px}#seEv .rwRos{width:32px;height:39px}}

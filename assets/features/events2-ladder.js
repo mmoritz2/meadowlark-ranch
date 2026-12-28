@@ -1024,7 +1024,7 @@ export function install(G){
    +'<span class="ladChip'+(L.gold?' on':'')+'">'+(L.gold?'🥇 Gold ribbon':L.rib+' ribbon'+(L.rib===1?'':'s'))+'</span>'
    +'<span class="ladChip">'+'⭐'.repeat(clamp(L.stars,1,3))+'</span></div>';
   h+=horseGrowthBlock(L,s);
-  h+=fieldBlock(L);
+  h+=fieldBlock(L)+(G.raceWishes?.result?.(L)||'');
   h+='<div class="ph"><b>📋 The score</b></div>'+scoreSheet(L);
   h+='<div class="ph"><b>💰 What the round paid</b></div><div class="ladGrid">'
    +'<span class="ladChip">Purse '+L.pay+'🪙</span>'

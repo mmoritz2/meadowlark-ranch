@@ -29,6 +29,6 @@ test('it leaves the world without leaving anything behind',()=>{
 test('races and the ranch use the same pad, with the boost as before',()=>{
  const engine=fs.readFileSync(new URL('../assets/features/course-engine.js',import.meta.url),'utf8');
  assert.equal(engine.split('makePad(').length-1,3);assert.equal(engine.split('runPad(').length-1,3);
- assert.match(engine,/dist<1\.6&&Math\.abs\(player\.speed\)>1/);assert.match(engine,/Math\.max\(player\.boostT\|\|0,2\.2\)/);assert.equal(PAD_REST,4);
+ assert.match(engine,/dist<1\.6&&Math\.abs\(player\.speed\)>1/);assert.match(engine,/Math\.max\(player\.boostT\|\|0,2\.2\+\(player\.padMore\|\|0\)\)/);assert.equal(PAD_REST,4);
 });
 console.log(passed+' tests passed');
