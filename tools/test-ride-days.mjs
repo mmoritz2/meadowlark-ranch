@@ -75,7 +75,7 @@ test('a gift can be opened once it is earned and not before',()=>{
  assert.equal(K.clean({stamps:7,opened:5}).opened,0,'nobody can have opened more than was earned');
 });
 test('odd saves are read calmly',()=>{
- for(const x of [null,undefined,3,'x',[],{stamps:-4,opened:'a',calm:7,windy:{most:99,fast:-1}},{stamps:NaN},{stamps:1e99}]){const c=K.clean(x);assert.ok(c.stamps>=0&&c.stamps<=999999&&c.opened>=0&&c.windy.most<=9);assert.ok(Number.isInteger(c.stamps));}
+ for(const x of [null,undefined,3,'x',[],{stamps:-4,opened:'a',calm:7,windy:{most:99,fast:-1}},{stamps:NaN},{stamps:1e99}]){const c=K.clean(x);assert.ok(c.stamps>=0&&c.stamps<=99999&&c.opened>=0&&c.windy.most<=9);assert.ok(Number.isInteger(c.stamps));}
 });
 test('a round is written down, the best time only for the whole tower',()=>{
  let r=K.record(null,{mode:'calm',given:7,time:61.4,stamps:7});assert.ok(r.first&&!r.more&&!r.quick);assert.deepEqual(r.rec.calm,{rounds:1,most:7,fast:0});r=K.record(r.rec,{mode:'calm',given:9,time:80.2,stamps:11});assert.ok(r.more&&r.quick);assert.equal(r.rec.calm.fast,80);r=K.record(r.rec,{mode:'calm',given:9,time:90,stamps:11});assert.ok(!r.quick);assert.equal(r.rec.stamps,29);assert.equal(r.rec.windy.rounds,0);
