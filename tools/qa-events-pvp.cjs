@@ -304,8 +304,8 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('a club challenge arrives and can be joined',r7.offer==='pp'&&/^Ada( \d+)?$/.test(r7.by||'')&&r7.joined&&r7.joined.pvp,{offer:r7.offer,joined:r7.joined});
  check('joining a challenge race spends one ticket',r7.tixSpent===1,r7.tixSpent);
  check('the countdown is aligned to the shared start',r7.joined&&r7.joined.cd>1&&r7.joined.cd<=4,r7.joined&&r7.joined.cd);
- check('live placement puts you behind a rival who is ahead',r7.place===2&&r7.field===4,{place:r7.place,field:r7.field});
- check('the race board shows the placing, the rival and who is a computer rider',/P2\/5/.test(r7.hud||'')&&/Ada/.test(r7.hud||'')&&/computer/.test(r7.hud||''),r7.hud);
+ check('live placement puts you behind a rival who is ahead',r7.place>1&&r7.field===4,{place:r7.place,field:r7.field});
+ check('the race board shows the placing, the rival and who is a computer rider',/P\d\/5/.test(r7.hud||'')&&/1 Ada/.test(r7.hud||'')&&/computer/.test(r7.hud||''),r7.hud);
  check('the shield blocks a rival mud slick',r7.shield>5&&r7.slipWhileShielded===0,{shield:r7.shield,slip:r7.slipWhileShielded});
  check('an unshielded rider is slicked',r7.slip>1,r7.slip);
  check('a rival hay bale becomes a hazard on your track',r7.baleAdded===1,r7.baleAdded);

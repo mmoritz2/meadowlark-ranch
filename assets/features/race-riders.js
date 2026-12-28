@@ -21,7 +21,9 @@ export function install(G){
  const dismiss=e=>{e.g.visible=false;e.g.position.set(AWAY,0,AWAY);};
 
  /* ---- before the race ---- Whoever opens a race's card will probably ride it: their people and horses are fetched then. */
- function expect(names){if(!company_())return;for(const n of names||[]){const w=riderOf(n);if(!w)continue;call(person(w));H.breedModels?.load?.(w.breed)?.catch?.(()=>{});}waiting=30;}
+ function expect(names){if(!company_())return;const come=new Set((names||[]).map(n=>riderOf(n)?.id));
+  for(const [id,e] of people)if(!come.has(id)&&!field?.list.some(g=>g.entry===e))dismiss(e);      // the small company has room for one race: who was only expected before stays at home
+  for(const n of names||[]){const w=riderOf(n);if(!w)continue;call(person(w));H.breedModels?.load?.(w.breed)?.catch?.(()=>{});}waiting=30;}
  let waiting=0;
 
  function lineUp(GH,c,by){

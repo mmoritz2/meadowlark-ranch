@@ -18,11 +18,14 @@ export function install(G){
  function friendly(base,o){return {id:'fr',town:base.town,name:base.name+' · friendly',lvl:1,race:true,route:base.route,rev:!!base.rev,reward:0,friendly:true,traits:base.traits,laps:o.laps,logs:o.logs,gifts:o.gifts,base:base.id};}
  const someone=who=>online()&&who!=='me'&&Object.values(H.remotes||{}).some(r=>who!=='friends'||N.isFriend?.(r.name));
  function ticketFor(ev){const ok=G.course.eventOk?G.course.eventOk(ev):{ok:true};if(!ok.ok){G.toast('🔒 '+ev.name+' is above this horse just now.');return false;}return E().spendTicket();}
+ /* The next race's riders are drawn as soon as the page or a result card is open: their people and horses are there before anybody lines up. */
+ let next=0;
+ function prepare(){if(!next){next=1+Math.floor(Math.random()*9e6);G.raceRiders?.expect(R.field(next,ranches(),R.filled(1)));}}
  function call({ev,route,ticket=false,...wish}={}){
   const base=race(ev)||races().find(e=>e.route===route)||races()[0];if(!base)return false;
   if(ticket&&!ticketFor(base))return false;
-  const o=R.wishes(wish),near=someone(o.who),seed=1+Math.floor(Math.random()*9e6),best=+((G.save.fresh()||{}).bestTimes||{})[base.id]||0,me=N.net.id,e=ticket?base:friendly(base,o);
-  last={ev:base.id,ticket,...o};
+  const o=R.wishes(wish),near=someone(o.who),seed=next||1+Math.floor(Math.random()*9e6),best=+((G.save.fresh()||{}).bestTimes||{})[base.id]||0,me=N.net.id,e=ticket?base:friendly(base,o);
+  last={ev:base.id,ticket,...o};next=0;
   if(!begin({ev:e,base,seed,best,ticket,caller:me,at:now()+(near?R.CALL:R.ALONE),ids:[me],open:near}))return false;
   W.word={e:ticket?base.id:'fr',ev:base.id,rt:base.route,seed,bt:best,lap:o.laps,log:+o.logs,gift:+o.gifts,...(!ticket&&{fr:1}),...(o.who==='friends'&&{fo:1})};W.near=near;W.friends=o.who==='friends';
   if(near)N.sendChat(ticket?'🏁 challenges the club to '+base.name+'!':'🏁 calls a friendly race',{race:{...W.word,w:R.left(W,now())}});
@@ -175,6 +178,7 @@ ${`§{color:#4a3526;margin:0 0 14px;padding:16px 18px 18px;border-radius:18px;ba
   if(offer){const l=R.left(offer,t);if(l<500||!calm())(l<500?drop:card)();else{const el=$('rtLeft'),n=String(Math.ceil(l/1000));if(!el)card();else if(el.textContent!==n)el.textContent=n;}}
   if(!W)return;
   if(c!==W.c){
+   if(W.c?.finished&&!W.done){W.done=true;prepare();}
    if(W.c?.finished)after={until:t+90000,ids:new Set(folk().filter(i=>look(i).t==null&&!W.gone.has(i)))};else if(W.ids.length>1)said({out:W.seed});
    W=null;paint();return;
   }
@@ -190,7 +194,7 @@ ${`§{color:#4a3526;margin:0 0 14px;padding:16px 18px 18px;border-radius:18px;ba
  const metres=ev=>{let r=(T.RACE_ROUTES[ev.route]||[]),d=0;for(let i=0;i<r.length-1;i++)d+=Math.hypot(r[i+1][0]-r[i][0],r[i+1][1]-r[i][1]);return Math.round(d/10)*10;};
  const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
  function page(s){
-  const K=G.seFrame,view=G.seEvents?.venueView,tix=E().tix(s||{}),club=online();
+  prepare();const K=G.seFrame,view=G.seEvents?.venueView,tix=E().tix(s||{}),club=online();
   const cards=races().map(ev=>{const v=K&&view?view(ev):null,shot=v?K.snap(v):null,cut=G.raceCuts?.plan(ev);
    return '<button type="button" class="rtpCard" data-fx="rt:ev:'+ev.id+'" aria-pressed="'+(pick.ev===ev.id)+'">'+(v?'<img alt="" data-snap="'+esc(v.key)+'"'+(shot?.url?' src="'+shot.url+'"':'')+'>':'')+'<b>'+esc(ev.name)+'</b><small>'+esc(ev.town)+' · '+metres(ev)+' m'+(cut?'<br>Short cut: '+esc(cut.over):'')+'</small></button>';}).join('');
   const seg=(key,label,list)=>'<div><span>'+label+'</span><div class="rtpSeg" role="group" aria-label="'+label+'">'+list.map(([v,t])=>'<button type="button" data-fx="rt:set:'+key+':'+v+'" aria-pressed="'+(String(pick[key])===String(v))+'">'+t+'</button>').join('')+'</div></div>';
