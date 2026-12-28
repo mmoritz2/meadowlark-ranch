@@ -25,6 +25,7 @@ import {TACK_PIECES} from './tack-collection.mjs?v=tack-summon-20261007';
 import {JOURNEY_CHAPTERS,journeyGearId} from './features/rider-journey-rules.mjs?v=rider-journey-1';
 import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=stall-photos-1';
 import {TALE,SCARVES,COATS,FEARS} from './foal-tale-rules.mjs?v=foal-tale-1';
+import {TALE_IDS,STEPS} from './valley-tales/rules.mjs?v=valley-tales-1';
 
 const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v),keys=o=>Object.keys(o||{}),ids=(l,k='id')=>(l||[]).map(x=>x[k]),flat=o=>Object.values(o||{}).flat();
 const DAY_MS=864e5,FIRST=Date.UTC(2024,0,1);
@@ -251,6 +252,7 @@ export const RANCH=obj({
  letterDay:obj({v:int(9),bag:map(one(POST),mask(6)),done:map(one(POST),winter),hand:map(one(POST),winter),gifts:map(one(['bag','box']),winter),wear:map(one(['bag','box']),yes),wrote:either(int(3),v=>v===-1?-1:undefined),bench:winter,times:int(99),told:winter,miss:int(99),ribbon:winter,day:either(day,one(['']))}),        // the kind post (letter-day/rules.mjs)
  airSchool:obj({v:int(9),best:map(one(FLIGHTS),obj({feathers:int(3),rings:int(99),rings_of:int(99),soft:yes,grades:map(one(['easy','middle','hard']),int(3))})),taught:map(one(['glide','lift','land']),yes)}),        // the flying school (air-school-rules.mjs)
  foalTale:obj({v:int(9),opened:either(yes,time),ch:int(TALE.length+1),step:either(one(['']),one('taleStep')),body:int(4),scarf:one(SCARVES),fear:one(FEARS),coat:one(COATS),name:name('horse'),horseId:horse,notches:int(4),at:obj({x:at(460),z:at(460)}),book:set(int(TALE.length)),done:either(yes,time),waits:int(99)}),        // the foal who learns to fly (foal-tale-rules.mjs)
+ tales:obj({v:int(9),at:map(one(TALE_IDS),one(STEPS)),done:map(one(TALE_IDS),day),follow:one(TALE_IDS)}),        // the tales of the valley (valley-tales/rules.mjs)
  vip:obj({until,bought:either(yes,time,count)}),
  /* how the game is set on this device stays as it is here (safe-import.mjs) */
  ...Object.fromEntries(DEVICE_KEYS.map(k=>[k,gone])),stake:yes,wildMode:yes,

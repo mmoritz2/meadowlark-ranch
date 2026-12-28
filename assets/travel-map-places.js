@@ -49,6 +49,7 @@ export function drawTravelMapPlaces(ctx,{G,project,zoom=1,width,height}){
     ctx.fillRect(x-4.5,y-3.5,9,7);ctx.strokeRect(x-4.5,y-3.5,9,7);
     ctx.beginPath();ctx.moveTo(x-4.5,y-1);ctx.lineTo(x+4.5,y-1);ctx.moveTo(x,y-3.5);ctx.lineTo(x,y+3.5);ctx.stroke();count++;
    }else if(String(row.glyph||'').trim()){
+    if(row.ring>0){const e=project(row.x+row.ring,row.z),r=Math.max(iconRadius+5,Math.hypot(e.x-x,e.y-y));ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle='rgba(255,236,180,.34)';ctx.fill();ctx.strokeStyle='#a9752a';ctx.lineWidth=1.5;ctx.stroke();ctx.lineWidth=1;}      // somewhere in here, and no closer than that
     ctx.beginPath();ctx.arc(x,y,iconRadius,0,Math.PI*2);ctx.fillStyle='rgba(250,245,229,.90)';ctx.fill();ctx.strokeStyle='rgba(107,110,88,.50)';ctx.stroke();
     ctx.font=fontSize+'px system-ui, sans-serif';ctx.fillStyle='#46574c';ctx.fillText(row.glyph,x,y+.5);count++;
    }

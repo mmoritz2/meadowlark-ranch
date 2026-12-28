@@ -1,0 +1,39 @@
+/* The book of the valley tales: opens a tale when somebody asks for it or comes near its place, keeps the way sign,
+   and turns the page when it has ended. */
+import {createStage} from './stage.js?v=valley-tales-1';
+import {ABOUT,NAMES,UI,GATE,LETTER} from './words.mjs?v=valley-tales-1';
+import * as gate from './gate.js?v=valley-tales-1';
+import * as letter from './letter.js?v=valley-tales-1';
+const PARTS={gate:{open:gate.createGate,ask:gate.ask,after:gate.after,ready:G=>!!G.worldPkg?.townDress?.timber&&!!G.lampLight},letter:{open:letter.createLetter,ask:letter.ask,after:letter.after,ready:G=>!!G.waterPkg?.jetty}};
+const LINES={gate:GATE.idle,letter:LETTER.idle};
+export function openBook(G,store){
+ const S=createStage(G,{onStop:()=>store.follow(null)}),{P,W,camera=G.camera}=Object.assign(S,{}),T=G.THREE,open={},opening={},v=new T.Vector3();let signIn=0;
+ /** The set of a tale: built once, when it is needed. */
+ function set(id){
+  if(open[id])return Promise.resolve(open[id]);if(opening[id])return opening[id];const p=PARTS[id];if(!p?.ready(G))return Promise.resolve(null);
+  return opening[id]=p.open(G,S,stage).then(o=>open[id]=o).catch(e=>{console.error('valley tale '+id,e);return null;}).finally(()=>{if(!open[id])setTimeout(()=>delete opening[id],20000);else delete opening[id];});
+ }
+ const stage={step:store.step,advance(id,from){const to=store.advance(id,from);if(to){refresh();}return to;},
+  /** The last step. Returns what was earned: nothing the second time. */
+  finish(id,from){const won=store.finish(id,from);refresh();return won;},
+  page(id,won){return new Promise(done=>S.ui.page({title:ABOUT[id].title,line:ABOUT[id].page,picture:store.picture(id),gift:won?UI.reward+': '+won:''},done));},
+  note(who,words){S.ui.note(NAMES[who],words,1.8+words.length*.06);}};
+ function refresh(){for(const o of Object.values(open))o.show();lines();}
+ /* What people say from then on. */
+ function lines(){for(const id of Object.keys(LINES))if(store.step(id)==='done')for(const [who,t] of Object.entries(LINES[id])){const e=W.npcList.find(n=>n.def?.id===who);if(e&&e.def.idle!==t)e.def.idle=t;}}
+ async function begin(id){
+  if(S.busy||store.step(id))return false;const set1=set(id);const ok=await S.play(id+':ask',async S=>{if(await PARTS[id].ask(S)){store.begin(id);await PARTS[id].after(S);S.endTalk();}},{film:false});await set1;refresh();return ok;
+ }
+ const free=()=>!(S.busy||G.dialogue?.active||G.input?.blocked?.()||P.flying&&P.y>3||G.course?.get?.()||G.foalTale?.busy||G.wreathRoad?.feast?.ride?.on||G.letterDay?.feast?.ride?.on);
+ function target(){const id=store.following;if(!id)return null;const s=store.step(id);if(s==='done')return null;const o=open[id],p=s?o?.target(s):teller(id);return p?{...p,id,step:s}:null;}
+ const teller=id=>{const e=W.npcList.find(n=>n.def?.id===store.teller(id));return e&&{x:e.g.position.x,z:e.g.position.z};};
+ function sign(dt){
+  signIn-=dt;if(signIn>0)return;signIn=.12;const g=free()?target():null;if(!g){S.ui.sign(null);return;}
+  const d=Math.hypot(g.x-P.pos.x,g.z-P.pos.z),A=ABOUT[g.id],here=g.r&&d<g.r;camera.getWorldDirection(v);
+  S.ui.sign({name:A.sign[g.step],how:here?A.steps[g.step]:d>12?UI.metres(Math.round(d/5)*5):A.steps[g.step],here,turn:S.wrap(Math.atan2(g.x-P.pos.x,g.z-P.pos.z)-Math.atan2(v.x,v.z))});
+ }
+ function tick(dt){S.tick(dt);for(const o of Object.values(open))o.tick(dt);sign(dt);}
+ lines();
+ return {S,open,set,begin,refresh,tick,target,free,talk(id,tale){const o=open[tale];return !!o&&!S.busy&&o.talk(id,store.step(tale));},key:c=>S.key(c),again(id){S.ui.page({title:ABOUT[id].title,line:ABOUT[id].page,picture:store.picture(id)},()=>{});},
+  get state(){return {busy:S.busy,run:S.run?.id||null,said:S.ui.said,sign:S.ui.signed,page:S.ui.paged,sets:Object.fromEntries(Object.entries(open).map(([k,o])=>[k,o.state]))};}};
+}

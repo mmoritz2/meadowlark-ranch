@@ -1010,7 +1010,7 @@ export function install(G){
    const g=q&&q.g; if(!g||!g.parent)continue;
    const dx=g.position.x-cp.x, dz=g.position.z-cp.z, d2=dx*dx+dz*dz, was=!!g.userData.cgLens, pad=was?0.35:0;
    let hide=false;
-   if(d2<36&&!(G.talkView?.on&&G.dialogue.speaker===q)){   // the one who is talking to you is who the camera came for
+   if(d2<36&&!G.valleyTales?.filming&&!(G.talkView?.on&&G.dialogue.speaker===q)){   // the one who is talking to you is who the camera came for
     if(d2<(1.5+pad)*(1.5+pad))hide=true;
     else{const t=(dx*vx+dz*vz)/l2;if(t>0&&t<0.85){const ox=dx-vx*t, oz=dz-vz*t;if(ox*ox+oz*oz<(0.75+pad)*(0.75+pad))hide=true;}}
    }

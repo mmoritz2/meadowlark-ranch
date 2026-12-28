@@ -67,5 +67,6 @@ export function richRanch(k=KINDS){
   letterDay:{v:1,bag:{home:31,barley:63,peak:63,pines:5},done:{home:2026,barley:2026,peak:2026},hand:{home:2026,barley:2026,peak:2026},gifts:{bag:2026,box:2025},wear:{bag:true,box:false},wrote:2,bench:0,times:1,told:2026,miss:3,ribbon:2025,day:DAY},
   airSchool:{v:1,best:Object.fromEntries(['meadow','reed','mill','river','mare','canyon','falls','herd'].map((c,i)=>[c,{feathers:3,rings:7+i,rings_of:7+i,soft:i%2>0,grades:{easy:3,middle:2,hard:1}}])),taught:{glide:1,lift:1,land:1}},
   foalTale:{v:1,opened:AT,ch:13,step:'',body:4,scarf:'red',fear:'storm',coat:'rain',name:lark.name,horseId:lark.id,notches:4,at:{x:-88.25,z:140.5},book:[1,2,3,4,5,6,7,8,9,10,11,12],done:AT,waits:0},
+  tales:{v:1,at:{letter:'walk'},done:{gate:DAY},follow:'letter'},
   vip:{until:AT+864e5*20,bought:1},questDate:DAY,totalRaces:41,wildTrust:0,stake:true,wildMode:false};
 }

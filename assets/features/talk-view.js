@@ -95,8 +95,8 @@ body.dialogue-open.talk-side #dlg{left:auto!important;right:max(28px,5vw)!import
   /* The middle of what we want to see goes to the middle of the free room; the eye sinks with it, so the picture stays nearly level. */
   const mid=(q.def.rider?.38:.26)*S.size-S.tall*S.size/2;S.low=mid+down*reach*.62;
   if(!S.t||S.wait&&personOf(q)){
-   S.wait=!personOf(q)&&!q.def.rider;const p=G.horse.player.pos,solid=things(reach);
-   const best=chooseAngle({who:at,toward:Math.atan2(p.x-at.x,p.z-at.z),reach,bodies:bodies(at,q.g,q.def.rider),sun:W.sunDir||null,seen:a=>open(a,reach,solid),
+   S.wait=!personOf(q)&&!q.def.rider;const p=G.horse.player.pos,solid=things(reach),sits=q.sit>.5;      // somebody who sits does not turn round: the camera walks round to them
+   const best=chooseAngle({who:at,toward:sits?q.g.rotation.y:Math.atan2(p.x-at.x,p.z-at.z),want:sits?.45:0,most:sits?1.05:9,reach,bodies:bodies(at,q.g,q.def.rider),sun:W.sunDir||null,seen:a=>open(a,reach,solid),
     clear:a=>{place(a,reach,eye);return W.followCamera?W.followCamera.resolve(at,eye,safe):1;}});
    S.angle=best.angle;S.reach=reach;S.best=best;
   }
@@ -108,7 +108,7 @@ body.dialogue-open.talk-side #dlg{left:auto!important;right:max(28px,5vw)!import
   aim.set(at.x,at.y+mid,at.z);cam.lookAt(aim);
   cam.rotateY(Math.atan(((free.x0+free.x1)/w-1)*tan*cam.aspect));cam.rotateX(Math.atan(down));
   /* They look at you, and a little toward the viewer. */
-  const p=G.horse.player.pos,look=Math.atan2(p.x-at.x,p.z-at.z)+gazeOf(S.best.off);S.gaze.x=at.x+Math.sin(look)*3;S.gaze.z=at.z+Math.cos(look)*3;
+  const p=G.horse.player.pos,look=q.sit>.5?S.angle-S.best.off*.25:Math.atan2(p.x-at.x,p.z-at.z)+gazeOf(S.best.off);S.gaze.x=at.x+Math.sin(look)*3;S.gaze.z=at.z+Math.cos(look)*3;
   return true;
  });
  /* The picture of a wild horse that has just chosen you (dialogue-focus.js): from the side where nobody stands in front of it. */

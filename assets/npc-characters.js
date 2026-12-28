@@ -115,20 +115,32 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
   rig.action('idle').setEffectiveWeight((1-movement)-tw);
   rig.action('talk')?.setEffectiveWeight(tw);
   const walk=rig.action('walk');if(walk){walk.setEffectiveWeight(movement);walk.timeScale=clamp(r.speed/(rig.walkSpeed?rig.walkSpeed*r.fit.scale:1.3),.55,1.5);}
-  rig.mixer.update(dt);
+  if(r.bent){for(const [b,o] of r.bent)b.quaternion.copy(o);r.bent=null;}      // the clips get their own pose back first
+  rig.mixer.update(dt);const sit=r.entry.sit||0;
   if(talking&&gaze)player=gaze;                        // face to face: a little toward the viewer too
+  if(r.entry.gaze)player=r.entry.gaze;                 // in a scene they look at each other
   const g=r.entry.g,desired=player?npcAngle(Math.atan2(player.x-g.position.x,player.z-g.position.z)-g.rotation.y):0;
   // Walking folk retain their path heading. Only a stationary speaker turns their whole body.
-  const want=talking&&(!r.entry.def.folk||r.speed<.15)?desired:0;
+  const want=sit>.01?0:talking&&(!r.entry.def.folk||r.speed<.15)?desired:0;            // nobody turns round on a bucket
   r.turn+=clamp(npcAngle(want-r.turn),-dt*1.25,dt*1.25);rig.root.rotation.y=r.turn;
   rig.root.updateMatrixWorld(true);
   // The shared clips already contain the standing pose and relaxed fingers.
   // Keep NPCs aligned with the player's and wardrobe's authored motion.
-  if(r.distance<7&&player){
-   const look=clamp(npcAngle(desired-r.turn),-.7,.7);
+  if(sit>.01)sitDown(r,sit);
+  if((r.distance<7||r.entry.gaze)&&player){
+   const look=clamp(npcAngle(desired-r.turn),sit>.01?-1.1:-.7,sit>.01?1.1:.7);
    axis.set(0,1,0);turnWorld(rig.bones.neck_01,look*.25);turnWorld(rig.bones.Head,look*.5);
   }
   rig.root.updateMatrixWorld(true);groundSoles(r);rig.updateHairMass?.();
+ }
+ /* Sitting on something as high as a pail: thighs forward, shins down, a little round in the back, hands on the knees.
+    The feet stay on the ground, because the soles are set down afterwards as for everybody else. entry.sit is 0 to 1. */
+ const SIT=[['Spine',.10],['Spine1',.07],['L_Thigh',-1.50,.10],['R_Thigh',-1.50,-.10],['L_Calf',1.36],['R_Calf',1.36],['L_Foot',.02],['R_Foot',.02],['L_UpperArm',-.50,.06],['R_UpperArm',-.50,-.06],['L_Forearm',-.36,-.12],['R_Forearm',-.36,.12]];
+ function sitDown(r,k){
+  const {bones,root}=r.rig,yaw=r.entry.g.rotation.y+root.rotation.y,cx=Math.cos(yaw),sx=Math.sin(yaw);r.bent=[];
+  for(const [name,bend,out=0] of SIT){const b=bones[name];if(!b)continue;r.bent.push([b,b.quaternion.clone()]);
+   axis.set(cx,0,-sx);turnWorld(b,bend*k);if(out){axis.set(0,1,0);turnWorld(b,out*k);}}
+  root.updateMatrixWorld(true);
  }
  async function build(r){
   pending=r;
@@ -171,7 +183,7 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
    const p=r.entry.g.position;r.distance=Math.hypot(player.x-p.x,player.z-p.z);
    const moved=Math.hypot(p.x-r.lastX,p.z-r.lastZ);r.lastX=p.x;r.lastZ=p.z;
    // A warp or an external root reset is not a sprint animation.
-   const speed=dt>0&&moved<2?moved/dt:0;r.speed+=(speed-r.speed)*(1-Math.exp(-dt*10));
+   const speed=dt>0&&moved<2&&!(r.entry.sit>.01)?moved/dt:0;r.speed+=(speed-r.speed)*(1-Math.exp(-dt*10));
    if(r.distance<keepRadius)r.lastSeen=clock;
    if(r.rig&&r.distance>keepRadius&&clock-r.lastSeen>3)release(r);
    if(r.rig){

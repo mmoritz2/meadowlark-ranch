@@ -561,9 +561,12 @@ export function install(G){
   /* -- key light. Strong and warm against a cool sky fill: that ratio is what
      gives a shape its light side and its shade. A shower takes the sun away and
      leaves a bright, soft sky. -- */
+  // The sun goes out as it goes down, and the moon comes up as slowly on the other side. Between the two only the sky
+  // gives light. (It used to shine on from under the horizon, and every fence and wood turned blood red.)
+  const up=e>-3?lerp(.05,1,sstep(e,-1.2,8.5)):lerp(.05,1,sstep(-e,3,7));
   const low=K.horizon*(1-K.night),mixed=name=>lerp(lerp(lerp(LIGHT.noon[name],LIGHT.low[name],low),LIGHT.rain[name],rain),LIGHT.night[name],nightReadability);
   if(sun){
-   SM.key+=(mixed('key')*lerp(.80,1,sstep(e,-1,6)+K.night)-SM.key)*blend(3.5);
+   SM.key+=(mixed('key')*up-SM.key)*blend(3.5);
    sun.intensity=SM.key*(0.74+0.26*(A.cloud||1));   // a cloud passing over dims the world, not only the turf
    sun.color.copy(_sun).lerp(WHITE,rain*.6).lerp(C_RIDE_MOON,nightReadability);
    // Shadow coverage is owned by the terrain-following quality controller.
@@ -575,7 +578,7 @@ export function install(G){
    hemi.color.copy(C_HEMI_NIGHT).lerp(_tmp,K.day).lerp(C_RIDE_SKY,nightReadability);
    _tmp.copy(C_GRND_NOON).lerp(C_GRND_GOLD,h*pm).lerp(C_GRND_DAWN,h*K.morning).lerp(C_GRND_RAIN,rain);
    hemi.groundColor.copy(C_GRND_NIGHT).lerp(_tmp,K.day).lerp(C_RIDE_BOUNCE,nightReadability);
-   SM.fill+=(mixed('fill')-SM.fill)*blend(3.5);
+   SM.fill+=(mixed('fill')+(1-up)*(1-rain)*1.25-SM.fill)*blend(3.5);
    hemi.intensity=SM.fill;
   }
   SM.eye+=(mixed('eye')-SM.eye)*blend(1.6);

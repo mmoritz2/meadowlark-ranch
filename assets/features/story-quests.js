@@ -488,7 +488,7 @@ export function install(G){
      returns to a clear spot at the rider's shoulder. */
   if(G.course&&G.course.get&&G.course.get()){foal.group.visible=false;foal.away=true;return;}
   const back=!!foal.away; foal.away=false;
-  if(i>PRO_N-4){
+  if(i>PRO_N-4||G.valleyTales?.filming){              // in a scene she stands where the scene has put her
    navigateFoal({x:foal.x,z:foal.z,heading:foal.heading},dt,{mode:'idle'});
    placeFoal();rigFoal(dt,t,0);return;
   }   // she only follows in the first two beats

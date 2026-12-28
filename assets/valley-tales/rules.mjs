@@ -1,0 +1,33 @@
+/* Valley Tales: small stories about the people of the Basin, a few minutes each. What is kept is only how far each
+   one has come, which one the rider is following, and the day it ended. Pure: no page, no storage, runs in node. */
+export const TALES=Object.freeze([
+ {id:'gate',teller:'bf_lotte',people:['bf_lotte','otto','almanac'],steps:['shut','hook','glass','lantern','hang'],reward:{c:400,g:5}},
+ {id:'letter',teller:'june',people:['june','rook'],steps:['rook','tell','walk'],reward:{c:300,g:5}}
+]);
+export const TALE_IDS=TALES.map(t=>t.id),STEPS=[...new Set(TALES.flatMap(t=>t.steps))];
+export const taleOf=id=>TALES.find(t=>t.id===id)||null;
+const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v),isDay=v=>typeof v==='string'&&!isNaN(new Date(v))&&new Date(v).toDateString()===v;
+/** Whatever stands in the save becomes something the tales can work with. */
+export function sanitize(v){
+ const at={},done={};
+ for(const t of TALES){
+  if(isMap(v?.done)&&isDay(v.done[t.id]))done[t.id]=v.done[t.id];
+  else if(isMap(v?.at)&&t.steps.includes(v.at[t.id]))at[t.id]=v.at[t.id];
+ }
+ const follow=v?.follow;return {v:1,at,done,follow:TALE_IDS.includes(follow)&&!done[follow]?follow:null};
+}
+/** '' = nobody has told it yet, a step = under way, 'done' = it has ended. */
+export const stepOf=(r,id)=>r.done[id]?'done':r.at[id]||'';
+export function begin(r,id){const t=taleOf(id);if(!t||stepOf(r,id))return false;r.at[id]=t.steps[0];r.follow=id;return true;}
+/** On to the next step. Only the step that is on now can end, so a second tap or a second window changes nothing. */
+export function advance(r,id,from,today){
+ const t=taleOf(id),i=t?t.steps.indexOf(from):-1;if(i<0||r.at[id]!==from)return false;
+ if(i+1<t.steps.length){r.at[id]=t.steps[i+1];r.follow=id;return t.steps[i+1];}
+ delete r.at[id];r.done[id]=today;if(r.follow===id)r.follow=null;return 'done';
+}
+export function follow(r,id){if(id&&(!taleOf(id)||r.done[id]))return false;r.follow=id||null;return true;}
+/** Told again from the start: what it changed in the valley stays, and there is no second reward. */
+export const share=(r,id)=>{const t=taleOf(id),s=stepOf(r,id);return !t||!s?0:s==='done'?1:(t.steps.indexOf(s)+1)/(t.steps.length+1);};
+export const finished=r=>TALES.filter(t=>r.done[t.id]).length;
+/* The Barleyfold tale needs the village to be open, the letter only that the rider has met the two. */
+export const mayStart=(id,{story=0,open=()=>true}={})=>id==='gate'?open('barleyfold'):id==='letter'?story>=3:false;

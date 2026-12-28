@@ -416,7 +416,7 @@ export function install(G){
     kind: 'tab' opens the quest list on that tab; 'disc' a discipline's next event; others below. */
  const DISC_T={jump:'Show Jumping',xc:'Cross Country',race:'Racing',dressage:'Dressage',show:'Showmanship'};
  const CARD={
-  story:{t:'Main Story',tab:'story',big:true}, tale:{t:'The Foal Who Learns to Fly'},
+  story:{t:'Main Story',tab:'story',big:true}, tale:{t:'The Foal Who Learns to Fly'}, vale:{t:'Valley Tales',tab:'tales'},
   jump:{t:'Show Jumping',disc:'jump'}, xc:{t:'Cross Country',disc:'xc'}, race:{t:'Racing',disc:'race'}, dressage:{t:'Dressage',disc:'dressage'}, show:{t:'Showmanship',disc:'show'},
   daily:{t:'Repeatable Quests',tab:'daily'}, side:{t:'Side Stories',tab:'side'}, ranch:{t:'Ranch Builder'},
   foal:{t:'Foal\'s First Steps',tab:'foal'}, welcome:{t:'Welcome Week',tab:'welcome'}, special:{t:''},
@@ -429,12 +429,13 @@ export function install(G){
   for(const k of ['daily','side','ranch','foal','season','hunts','ach','coll','vistalog','mastery','coop','special'])run(k,()=>F[k](s));
   if(welcomeOn(s))run('welcome',()=>F.welcome(s));
   if(G.foalTale)run('tale',()=>G.foalTale.card());
+  if(G.valleyTales)run('vale',()=>G.valleyTales.card());
   return o;
  }
  function order(s,fg){
   const FS=G.breeding.FOAL_STORY||[], foalOn=!!(s.foalq&&FS[s.foalq.idx]), wel=!!fg.welcome;
   const feat=foalOn?'foal':wel?'welcome':'special';
-  const L=['story',...(fg.tale?['tale']:[]),'jump','daily','xc','side','ranch',feat];
+  const L=['story',...(fg.tale?['tale']:[]),...(fg.vale?['vale']:[]),'jump','daily','xc','side','ranch',feat];
   if(wel&&feat!=='welcome')L.push('welcome');
   L.push('race','season','dressage','hunts');
   if(feat!=='special')L.push('special');
@@ -445,7 +446,7 @@ export function install(G){
  function artFor(id,f,s){
   const season=sid();
   switch(id){
-   case 'tale':return {k:'tale:'+f.art,svg:'<image href="'+f.art+'" x="-94" y="0" width="427" height="240" preserveAspectRatio="xMidYMid slice"/>'};
+   case 'vale':case 'tale':return {k:id+':'+f.art,svg:'<image href="'+f.art+'" x="-94" y="0" width="427" height="240" preserveAspectRatio="xMidYMid slice"/>'};
    case 'story':{const ph=phone();return {k:'story:'+season+(ph?':p':''),svg:A.story({season,phone:ph})};}
    case 'jump':case 'xc':case 'race':case 'dressage':case 'show':return {k:id,svg:scene(id,hash('sjy-'+id))};
    case 'daily':return {k:'daily:'+(f.x||0),svg:A.daily({claimed:f.x||0})};
@@ -548,7 +549,7 @@ export function install(G){
   const s=S(), fg=figures(s), o=order(s,fg);
   st.figs=fg; st.order=o.list; st.feat=o.feat;
   strip.setTitle('My Journey',s.streakN>1?'Day '+s.streakN+' streak':'','journey'); strip.paint();
-  const groups=[['continue','Continue your journey',id=>id==='story'||id==='tale'||id===o.feat],['ride','Ride & compete',id=>/^(jump|xc|race|dressage|show)$/.test(id)],['discover','Around the valley',()=>true]];
+  const groups=[['continue','Continue your journey',id=>id==='story'||id==='tale'||id==='vale'||id===o.feat],['ride','Ride & compete',id=>/^(jump|xc|race|dressage|show)$/.test(id)],['discover','Around the valley',()=>true]];
   for(const [key,title] of groups){if(!rail.querySelector('[data-group="'+key+'"]')){const section=document.createElement('section');section.className='sjy-section';section.dataset.group=key;section.innerHTML='<h2>'+title+'</h2><div class="sjy-grid"></div>';rail.appendChild(section);}}
   const previous=new Map(); let total=0;
 

@@ -45,9 +45,10 @@ export const gazeOf=off=>Math.abs(off)<1.1?off*.42:off-Math.sign(off)*.62;
 /* who {x,z}: the face. toward: the way they look. reach: the camera's distance. clear(angle) -> 0..1: how much of the way is
    free of walls. seen(angle) -> 0..1: nothing small stands in the picture. bodies: horses and people around. sun {x,z}: the lit side wins when both are free.
    want: how far beside their line of sight it would stand best (a horse is loveliest three quarters from the front). */
-export function chooseAngle({who,toward,reach,bodies=[],clear=()=>1,seen=()=>1,sun=null,want=0}){
+export function chooseAngle({who,toward,reach,bodies=[],clear=()=>1,seen=()=>1,sun=null,want=0,most=9}){
  let best=null;
  for(const off of ANGLES){
+  if(Math.abs(off)>most)continue;
   const a=toward+off,free=clamp(clear(a),0,1),cam={x:who.x+Math.sin(a)*reach*free,z:who.z+Math.cos(a)*reach*free};
   let cost=Math.abs(Math.abs(off)-want)*.55+(1-free)*3.2+(free*reach<.9?4:0)+(1-clamp(seen(a),0,1))*2.6;
   for(const b of bodies){

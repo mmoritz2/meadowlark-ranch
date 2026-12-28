@@ -13568,6 +13568,7 @@ function openDlg(){
  syncPendingTrainingStory();
  const q=nearNPC||npcList[0], def=q.def, openedIdx=storyIdx, m=STORY[storyIdx], d=$('dlg');
  G.dialogue?.setSpeaker(q);
+ if(G.run('talk',def,q))return;   // somebody a tale is about speaks about that first (valley-tales.js)
  const head='<b>'+def.icon+' '+def.name+'</b>';
  const giver=m?(m.npc||'wren'):null, mine=m&&giver===def.id;
  /* The conversation is the mission. It is marked done here, before the dialogue is chosen, so the reward branch below
@@ -13600,6 +13601,7 @@ function openDlg(){
   const g=NPC_DEFS.find(x=>x.id===giver)||NPC_DEFS[0];
   d.innerHTML=head+'<p>'+(talkNow&&!m.handoff?storyText(m.text):def.idle)+'</p><span style="color:#8c7a63;font-size:13px">📜 '+storyText(m.label)+' — '+(missionDone()?'tell '+npcShort(g):'ask '+npcShort(g)+' about it')+'</span><br><br>'+extra+roleBtn+'<button id="dlgBtn">See you!</button>';
  }
+ G.run('dlgOpen',def,d);   // a question a package puts beside the last button
  d.style.display='block';
  bindFx(d);
  {const rb=$('dlgRole');if(rb)rb.onclick=()=>{d.style.display='none';openShop(def.role.open);};}
@@ -13855,7 +13857,7 @@ function tickThings(dt){
  for(const t of things){ const d=Math.hypot(player.pos.x-t.x,player.pos.z-t.z);
   if(typeof t.tick==='function'){try{t.tick(dt,t,d);}catch(e){}}   // a package's own kind
   if(t.kind==='coll'){ if(t.g.visible){t.m.rotation.y+=dt*1.5; if(d<1.6&&player.y<1.2)collect(t);} continue; }
-  const reach=t.reach||(t.kind==='fish'?8:t.kind==='room'?5.2:3.2); if(d<reach&&d<best){best=d;nearThing=t;} }   // the room has a collider, so its reach starts outside it
+  const reach=t.reach||(t.kind==='fish'?8:t.kind==='room'?5.2:3.2); if(d<reach&&d-(t.first?99:0)<best){best=d-(t.first?99:0);nearThing=t;} }   // the room has a collider, so its reach starts outside it
  if(fishing){ if(Math.abs(player.speed)>0.6||!nearThing||nearThing.kind!=='fish'){fishing=null;toast('The line went slack.');}
   else if(!fishing.bit){fishing.t-=dt; if(fishing.t<=0){fishing.bit=true;fishing.win=1.0;sChime();toast('❗ Bite! Press E');}}
   else {fishing.win-=dt; if(fishing.win<=0){fishing=null;toast('It got away…');}} }
@@ -14689,8 +14691,9 @@ function tickWorld(stepSeconds){
  /* story missions & NPC */
  const m=STORY[storyIdx];
  nearNPC=null; let ndb=3.5;
- for(const q of npcList){const nd=Math.hypot(player.pos.x-q.g.position.x,player.pos.z-q.g.position.z);if(nd<ndb){ndb=nd;nearNPC=q;}}
+ for(const q of npcList){if(q.quiet)continue;const nd=Math.hypot(player.pos.x-q.g.position.x,player.pos.z-q.g.position.z);if(nd<ndb){ndb=nd;nearNPC=q;}}
  tickThings(dt); tickTrail(dt); tickParty(dt); tickRunaways(dt,t);
+ if(nearThing?.first)nearNPC=null;   // what a tale is waiting for comes before a talk with somebody who happens to pass
  const rl=runawayLabel(),postAction=G.clubPostRelay?.context()||G.cottonwoodPost?.context();
  const offer=!!(postAction?.inReach||nearNPC||(nearThing?thingLabel(nearThing):rl));$('ctx').style.display=offer?'block':'none';document.body.classList.toggle('ctx-on',offer);
  if(postAction?.inReach)say($('ctx'),noKey(postAction.label+' (E)'));else if(nearNPC)say($('ctx'),noKey('💬 Talk to '+nearNPC.def.name+' (E)')); else if(nearThing)say($('ctx'),noKey(thingLabel(nearThing))); else if(rl)say($('ctx'),noKey(rl));
@@ -15317,7 +15320,7 @@ function tickWorld(stepSeconds){
    rx<pcx-139?mc.moveTo(q[0],q[1]):mc.lineTo(q[0],q[1]);
   }
   mc.stroke();
-  for(const mk of MINI_MARKERS){if(Math.abs(mk.x-pcx)>140||Math.abs(mk.z-pcz)>140)continue;if(typeof mk.hidden==='function'&&mk.hidden())continue;const q=W2(mk.x,mk.z);mc.fillStyle=mk.col||'#ffd166';mc.beginPath();mc.arc(q[0],q[1],mk.r||2.5,0,7);mc.fill();}
+  for(const mk of MINI_MARKERS){if(Math.abs(mk.x-pcx)>140||Math.abs(mk.z-pcz)>140)continue;if(typeof mk.hidden==='function'&&mk.hidden())continue;const q=W2(mk.x,mk.z);if(mk.ring){mc.beginPath();mc.arc(q[0],q[1],Math.max(9,mk.ring*S),0,7);mc.fillStyle='rgba(255,241,201,.26)';mc.fill();mc.strokeStyle=mk.col||'#ffd166';mc.lineWidth=2;mc.stroke();continue;}mc.fillStyle=mk.col||'#ffd166';mc.beginPath();mc.arc(q[0],q[1],mk.r||2.5,0,7);mc.fill();}
   // golden horseshoes sparkle on the map when you ride near them
   mc.fillStyle='#ffd166';
   for(const sh of shoes){
