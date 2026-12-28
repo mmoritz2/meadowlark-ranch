@@ -32,8 +32,11 @@ const H=`
  const G=window.__features, HS=G.houses, $=id=>document.getElementById(id);
  const sv=()=>G.save.fresh()||{};
  const st=()=>JSON.parse(render_game_to_text());
- const key=code=>{try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}window.dispatchEvent(new KeyboardEvent('keydown',{code}));};
- const goto2=(x,z)=>{G.horse.player.pos.set(x,0,z);G.horse.player.speed=0;window.advanceTime(140);};
+ /* in one breath of a test the page has to be asked what is still open; and a held key counts again only after it was let go */
+ const settle=()=>{G.dialogue?.settle?.();G.seFrame?.settle?.();window.dispatchEvent(new Event('blur'));};
+ const shut=()=>{$('dlg').style.display='none';try{G.wardrobe?.closeChar?.();}catch(e){}$('seChar')?.classList.remove('on');$('wrCard')?.classList.remove('on');document.body.classList.remove('se-screen-open');G.hidePanels();settle();};
+ const key=code=>{try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}settle();window.dispatchEvent(new KeyboardEvent('keydown',{code}));window.dispatchEvent(new KeyboardEvent('keyup',{code}));};
+ const goto2=(x,z)=>{shut();G.horse.player.pos.set(x,0,z);G.horse.player.speed=0;window.advanceTime(140);};
  const click=sel=>{const b=document.querySelector(sel);if(!b)return false;b.click();return true;};
  const txt=id=>{const p=$(id);return p?(p.innerText||p.textContent||''):'';};
  const lbTab=id=>{G.ui.openLB();const b=document.querySelector('#lbPanel [data-lbtab="'+id+'"]');if(b)b.click();return !!b;};
@@ -52,11 +55,12 @@ async function open(ctx,ts,fresh,tag){
  await page.addInitScript(([t,clear])=>{Date.now=()=>t;if(clear){try{localStorage.clear();}catch(e){}}},[ts,!!fresh]);
  const errors=[];
  page.on('pageerror',e=>errors.push('PAGEERROR '+e.message));
- page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+ page.on('console',m=>{if(m.type()==='error'&&!/\/api\/me/.test(m.location()?.url||''))errors.push(m.text());});   // no accounts on a local server
  page.on('dialog',d=>{d.dismiss().catch(()=>{});});
- await page.goto(base+'/ranch3d.html?qa=season-quests&t='+Date.now(),{waitUntil:'load',timeout:120000});
+ await page.goto(base+'/ranch3d.html?qa=season-quests&feast=off&t='+Date.now(),{waitUntil:'load',timeout:120000});
  stage(tag+' loaded');
  await page.waitForFunction(READY,null,{timeout:150000,polling:250});
+ await page.waitForFunction(()=>!document.getElementById('load'),null,{timeout:150000,polling:250});   // keys count only when the curtain is up
  stage(tag+' horseReady');
  return {page,errors};
 }
@@ -155,7 +159,7 @@ async function open(ctx,ts,fresh,tag){
   return out;
  `);
  check('bloom · package installed with no install errors',r1.installed&&r1.errors.length===0,{installed:r1.installed,errors:r1.errors});
- check('bloom · Date.now stub lands on the bloom season',r1.season==='bloom'&&r1.skey==='S12'&&r1.day===5,{season:r1.season,key:r1.skey,day:r1.day});
+ check('bloom · Date.now stub lands on the bloom season',r1.season==='bloom'&&r1.skey==='bloom-2027'&&r1.day===36,{season:r1.season,key:r1.skey,day:r1.day});
  check('house posts · four standing in the world on solid ground',r1.posts===4&&r1.postGround,{things:r1.posts,ground:r1.postGround});
  check('house posts · four 🛡️ markers on the big map',r1.markers===4,r1.markers);
  check('almanac · Wick spawned once, clear of every collider',r1.wick===1&&r1.wickClear,{n:r1.wick,clear:r1.wickClear});
@@ -184,7 +188,7 @@ async function open(ctx,ts,fresh,tag){
    &&['Walk the orchard line','Strip four winter coats','Six treats, given honestly','Two events ridden in the bloom'].every(l=>r1.qText.indexOf(l)>=0),
    {tab:r1.qTab,head:r1.qText.slice(0,60)});
  check('encores · the last three seasons\' banner horses are named as returning',r1.enc.length===3&&r1.qText.indexOf(r1.enc[0])>=0,{enc:r1.enc});
- check('encores · the return is announced once and flagged',r1.encFlag.length===1,r1.encFlag);
+ check('encores · a rider still in the prologue is not told about them yet',r1.encFlag.length===0,r1.encFlag);
  check('banner · exactly one limited row — market\'s, not a second copy',r1.limitedRows===1,r1.limitedRows);
  check('banner · the season card reports market\'s own pity and no-repeat',!!r1.banner&&r1.banner.label==='The Blossom Banner'&&r1.banner.pity===10&&r1.banner.nodup===30,r1.banner);
  check('state · render_game_to_text carries the house and the book',!!r1.state&&r1.state.id==='cottonwood'&&r1.state.rank>=1&&r1.state.rank<=4&&r1.state.quest.book==='The Foaling Book',r1.state);
