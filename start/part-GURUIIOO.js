@@ -299,4 +299,4 @@ tkRest=tackRest;tkCut=tackCut;`),shader.fragmentShader=PARS+shader.fragmentShade
 			);
 
 		}
-	`};export{paintPictures,smallMemory,clearUp,FXAAShader,withBasicRidingTack,isBasicRidingTack,createTackCollection,cutTackAhead,pieceAlone,tackCollectionSteps,drawnOnce,ownsItsObjects};
+	`};export{paintPictures,smallMemory,clearUp,FXAAShader,BASIC_RIDING_TACK,withBasicRidingTack,isBasicRidingTack,createTackCollection,cutTackAhead,pieceAlone,tackCollectionSteps,drawnOnce,ownsItsObjects};
