@@ -111,7 +111,7 @@ export const MAKE={
  stack(g){const x=(R.SAIL_BALES[0]+R.SAIL_BALES[1])/2;g.bale([x,-.01,0],[.52,.23,.26],{turn:1.52,seed:11});g.bale([x-.52,-.01,.05],[.50,.23,.26],{turn:1.6,seed:12});g.bale([x-.22,.44,.02],[.50,.22,.25],{turn:1.45,seed:13});g.bale([x-.28,.87,-.02],[.46,.21,.24],{turn:.1,seed:14});},
 };
 /** the crooked alley: sacks stacked on both sides of the line, some standing, some lying on the others */
-export function alleyGeometry(T,bend){return bakeGoods(T,g=>{const rnd=randomOf(bend>0?41:43),L=R.ALLEY.long;for(const s of [-1,1]){let n=s>0?0:50;const at=(z,o)=>[R.line({bend},z)+s*(R.ALLEY.half+o),z],way=z=>Math.atan2(R.line({bend},z+.1)-R.line({bend},z-.1),.2)+Math.PI/2;
+function makeAlley(T,bend){return bakeGoods(T,g=>{const rnd=randomOf(bend>0?41:43),L=R.ALLEY.long;for(const s of [-1,1]){let n=s>0?0:50;const at=(z,o)=>[R.line({bend},z)+s*(R.ALLEY.half+o),z],way=z=>Math.atan2(R.line({bend},z+.1)-R.line({bend},z-.1),.2)+Math.PI/2;
   /* a row lying along the way, a shorter one on top of it, and here and there one that stands */
   for(let z=.45,i=0;z<L-.2;z+=.90,i++,n++){const [x]=at(z,.27),stand=(i+(s>0?0:2))%4===1;
    if(stand)g.sack([x,-.02,z],{r:.30,h:.95,seed:n+20,turn:s>0?1.9+rnd()*.4:-1.2+rnd()*.4,print:true,fine:.7,tint:shade([1,1,1],.92+rnd()*.14)});
@@ -119,7 +119,10 @@ export function alleyGeometry(T,bend){return bakeGoods(T,g=>{const rnd=randomOf(
    if(!stand&&(i+(s>0?0:2))%4!==0&&z<L-1.2){const [X]=at(z+.40,.31);g.sack([X,.30,z+.34],{r:.29,h:.92,seed:n+60,turn:way(z+.4)+(rnd()-.5)*.24,lie:true,fine:.62,tint:shade([1,1,1],.94+rnd()*.16)});}}}},Mill);}
 const kept=new Map();
 export const thing=(T,k)=>{if(!kept.has(k))kept.set(k,bakeGoods(T,MAKE[k],Mill));return kept.get(k);};
+export const alleyGeometry=(T,bend)=>{const k='alley'+(bend>0?1:-1);if(!kept.has(k))kept.set(k,makeAlley(T,bend));return kept.get(k);};
 /** the rope along the track: posts and what hangs between them. P: [[x,y,z,yaw],…] on one side */
 export function ropeGeometry(T,sides){return bakeGoods(T,g=>{for(const P of sides){P.forEach(([x,y,z],i)=>{g.turned([x,y-.2,z],[[.052,0],[.048,.2],[.043,1.12],[.056,1.14],[.056,1.20],[0,1.25]],'plank',{tint:i%2?OLD:shade(OLD,1.12),times:1,seg:9,up:1.6});if(i){const a=P[i-1],b=P[i];for(const [h,s] of [[.93,.10]])g.rope(arc([a[0],a[1]+h,a[2]],[b[0],b[1]+h,b[2]],s,6),.013,{sides:5});}});}},Mill);}
 /** the pole with the ribbon one may take back */
 export const poleGeometry=T=>{if(!kept.has('pole'))kept.set('pole',bakeGoods(T,g=>{g.beam([0,-.2,0],[0,2.55,0],.09,.09,{off:.3});g.beam([0,2.42,0],[.62,2.42,0],.06,.07,{off:.7});g.beam([0,2.08,0],[.34,2.40,0],.045,.045,{off:.1});g.ballAt([0,2.55,0],[0,1,0],.07,1,'silk',lin('#d9a441'));foot(g,0,0,.5);},Mill));return kept.get('pole');};
+/** all of it beforehand, a piece a frame: together they would hold the picture up for a tenth of a second */
+export async function makeAhead(T){for(const f of [...Object.keys(MAKE).map(k=>()=>thing(T,k)),()=>alleyGeometry(T,1),()=>alleyGeometry(T,-1),()=>poleGeometry(T)]){f();await new Promise(r=>setTimeout(r,16));}}

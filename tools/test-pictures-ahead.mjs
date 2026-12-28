@@ -50,6 +50,14 @@ test('behind the curtain at most 64 MB of pixels are on their way at once, and a
  const s=setup();s.answer(s.asked[0]);const ts=Array.from({length:9},(_,i)=>s.texture('https://x/'+i));s.a.add([s.wear(...ts)]);s.a.update(true);s.answer(s.asked[1]);
  for(let i=1;i<=4;i++)s.a.update(false);for(let i=2;i<s.asked.length;i++)s.answer(s.asked[i]);assert.equal(s.uploads.length,9);assert.equal(s.a.state.left,0);s.a.add([s.wear(...Array.from({length:5},(_,i)=>s.texture('https://x/ride'+i)))]);const m=s.asked.length;s.go(PICTURES_AHEAD.rideEvery+1);s.a.update(false);s.a.update(false);assert.equal(s.asked.length-m,1);s.answer(s.asked.at(-1));s.a.update(false);assert.equal(s.asked.length-m,1);s.go(PICTURES_AHEAD.rideEvery+1);s.a.update(false);assert.equal(s.asked.length-m,2);
 });
+test('scenery that is put away gets its pictures beforehand: in the ride only, one at a time, when nothing else is wanted',()=>{
+ const s=setup(),times=PICTURES_AHEAD;s.answer(s.asked[0]);const tree=s.wear(s.texture('https://x/t1.webp'),s.texture('https://x/t2.webp')),coat=s.wear(s.texture('https://x/coat.webp')),late=s.wear(s.texture('https://x/l.webp'));for(const x of [tree,coat,late])x.object.visible=false;tree.object.isInstancedMesh=late.object.isInstancedMesh=true;
+ const im=late.material.map.source;const file=im.data;im.data=null;late.material.map.version=0;const step=ms=>{s.go(ms);s.a.update(false);return s.asked.slice(1).map(m=>m.file.slice(10));};
+ s.a.add([late,tree,coat]);s.go(9000);s.a.update(true);assert.equal(s.asked.length,1,'not behind the loading picture');assert.deepEqual(step(1),[],'the ride has just begun');assert.deepEqual(step(times.quietAfter),[],'its file is still on its way: the next one first');
+ assert.deepEqual(step(times.quietEvery),['t1.webp']);step(times.quietEvery*3);assert.deepEqual(step(1),['t1.webp'],'one at a time');s.answer(s.asked[1]);assert.deepEqual(step(times.quietEvery*4),['t1.webp','t2.webp']);s.answer(s.asked[2]);
+ im.data=file;late.material.map.version=1;for(let i=0;i<4;i++)step(times.quietEvery);assert.deepEqual(step(times.quietEvery),['t1.webp','t2.webp','l.webp'],'and then the late one');s.answer(s.asked[3]);for(let i=0;i<9;i++)step(times.quietEvery);
+ assert.equal(s.asked.length,4,'a coat that nobody wears stays where it is');assert.equal(s.uploads.length,3);tree.object.visible=late.object.visible=true;step(1000);assert.equal(s.asked.length,4,'nothing twice when it comes into sight');coat.object.visible=true;assert.deepEqual(step(1000).at(-1),'coat.webp');
+});
 test('all textures of a surface are found: its own, lists, and those of its compiled program',()=>{
  const t=n=>({isTexture:true,n});assert.deepEqual([...texturesOf({map:t(1),list:[t(2),3],color:{}},{a:{value:t(4)},b:{value:[t(5)]},c:{value:null},d:null})].map(x=>x.n),[1,2,4,5]);
 });

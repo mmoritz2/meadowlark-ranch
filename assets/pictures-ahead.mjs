@@ -18,6 +18,8 @@
 // at the very moment when memory is fullest anyway; now a few at a time go up behind the loading picture, and the picture press makes
 // them small before the next few come (`gently`).
 // During the ride a big picture goes up in strips, one a frame (assets/picture-strips.mjs).
+// The near form of trees, stones and undergrowth is put away until somebody comes close. Its pictures used to come all in the one
+// frame in which it was first seen (seven of a tree: 190 ms). Now they go up beforehand, one at a time, while nothing else is wanted.
 //
 // `beforeDrawn(texture)`: for whoever has just loaded a big picture and is about to put it on (a horse that comes into
 // sight wears a coat of 2048 x 2048, 50 to 60 ms at its first draw). The promise is kept when it is on the graphics card,
@@ -26,7 +28,7 @@ import {createPictureStrips,plainPicture} from './picture-strips.mjs?v=quick-loa
 import {staysWhole} from './picture-press.mjs?v=hair-cuts-1';
 let helper=null;
 export const beforeDrawn=texture=>helper?helper.soon(texture):Promise.resolve(texture);
-export const PICTURES_AHEAD=Object.freeze({pixels:64<<20,gently:24<<20,filesAtOnce:48,smallest:256*256,rideEvery:150,patience:2500});
+export const PICTURES_AHEAD=Object.freeze({pixels:64<<20,gently:24<<20,filesAtOnce:48,smallest:256*256,rideEvery:150,quietAfter:3000,quietEvery:500,patience:2500});
 const isBitmap=t=>typeof ImageBitmap!=='undefined'&&t?.image instanceof ImageBitmap&&t.image.width>0&&plainPicture(t);
 const isPicture=t=>typeof HTMLImageElement!=='undefined'&&t?.isTexture&&t.isRenderTargetTexture!==true&&t.image instanceof HTMLImageElement;
 /** A picture that is only its file: loaded, but not unpacked before somebody draws it. (An ImageBitmap lies there unpacked: 16 MB for 2048 x 2048.) */
@@ -99,8 +101,8 @@ export function solidFile(b){
 export const SAMPLE=[[200,100,50,128,7,250,90,3],[0,0,255,255,13,14,15,77]];
 const SAMPLE_URL='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAGklEQVR4nGM4kWLUwP4ripmBgeH/f14+fl8AOVUFssByDuoAAAAASUVORK5CYII=';
 export function createPicturesAhead({renderer,worker=startWorker(),now=()=>performance.now(),times=PICTURES_AHEAD,sample=SAMPLE_URL,file=askFile,first=true,halve=0,scenery=0,strips=createPictureStrips({renderer})}={}){
- const waiting=[],here=[],gently=[],out=new Map(),known=new WeakSet(),given=new WeakSet(),unseen=new Set();let number=0,unpacking=0,trusted=null,last=0,covered=true;
- const state={on:!!worker,trusted:null,solidOnly:false,bytes:false,strips:false,left:0,unpacked:0,used:0,late:0,failed:0,clear:0,gently:0,uploadMs:0};
+ const waiting=[],here=[],gently=[],out=new Map(),known=new WeakSet(),given=new WeakSet(),early=new WeakSet(),unseen=new Set();let number=0,unpacking=0,trusted=null,last=0,covered=true,calm=0;
+ const state={on:!!worker,trusted:null,solidOnly:false,bytes:false,strips:false,left:0,unpacked:0,used:0,late:0,failed:0,clear:0,gently:0,quiet:0,uploadMs:0};
  let testing=false;const count=()=>{state.left=state.on?waiting.length+out.size+gently.length+(testing?1:0):0;};
  const off=()=>{state.on=false;waiting.length=here.length=gently.length=0;for(const j of out.values()){j.off=true;j.done?.();}worker?.terminate?.();count();};
  const uploaded=t=>{const p=renderer.properties;return p.get(t).__version===t.version||p.get(t.source).__version===t.source.version;};
@@ -185,7 +187,7 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
   }
   if(leave&&halve&&covered&&!job.done){state.clear++;gently.push(job.texture);pump();return;}
   if(job?.texture)given.add(job.texture);
-  if(leave){state.clear++;job.done?.();pump();return;}
+  if(leave){state.clear++;if(early.has(job.texture)&&same(job))try{renderer.initTexture(job.texture);}catch(problem){console.warn('Picture ahead',problem);}job.done?.();pump();return;} // (Safari, clear parts: one alone, instead of a whole tree at once)
   try{take(job,picture,error,room);}finally{job?.done?.();}
  }
  function take(job,picture,error,room){
@@ -211,10 +213,12 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
   // `materials`: the surfaces met since the last call, with the objects that wear them.
   add(materials){for(const x of materials)unseen.add(x);},
   update(hidden){
+   if(hidden)calm=0;else if(!calm)calm=now()+times.quietAfter;
    covered=hidden;if(!state.on)return;
+   const quiet=!covered&&trusted===true&&now()>=calm&&!waiting.length&&!out.size&&!bitmaps.size&&!strips?.state.left;let ahead=null;
    for(const x of unseen){
     const {material,object}=x;let shown=true;for(let o=object;o;o=o.parent)if(!o.visible){shown=false;break;}
-    if(!object.parent){unseen.delete(x);for(const t of texturesOf(material))if(!known.has(t))given.add(t);continue;}if(!shown)continue; // nobody pays for what is put away
+    if(!object.parent){unseen.delete(x);for(const t of texturesOf(material))if(!known.has(t))given.add(t);continue;}if(!shown){if(quiet&&!ahead&&object.isInstancedMesh)ahead=x.ahead===undefined?x:null;continue;} // nobody pays for what is put away, but for scenery that waits for its turn
     const compiled=renderer.properties.get(material).uniforms;if(!compiled)continue;
     let open=false;
     for(const t of texturesOf(material,compiled)){
@@ -223,6 +227,10 @@ export function createPicturesAhead({renderer,worker=startWorker(),now=()=>perfo
      known.add(t);if(!uploaded(t)&&(isPicture(t)?wanted(t):fromModel(t)))waiting.push(t);else if(!covered&&bigBitmap(t))bitmap(t);
     }
     if(!open)unseen.delete(x);
+   }
+   if(ahead){
+    const t=[...texturesOf(ahead.material,renderer.properties.get(ahead.material).uniforms)].find(t=>!known.has(t)&&!t.isRenderTargetTexture&&t.image&&t.version>0&&!uploaded(t)&&(isPicture(t)?wanted(t):fromModel(t)||bigBitmap(t)));
+    if(t){known.add(t);early.add(t);calm=now()+times.quietEvery;state.quiet++;if(isPicture(t)||fromModel(t))waiting.push(t);else bitmap(t);}else if([...texturesOf(ahead.material)].some(t=>!known.has(t)&&!t.isRenderTargetTexture&&!t.image)){unseen.delete(ahead);unseen.add(ahead);calm=now()+times.quietEvery;}else ahead.ahead=true; // a file is still on its way: the others first; or all are there
    }
    // Asked for behind the loading picture by somebody who was not to be seen there (a horse on the pasture, say).
    if(!covered&&later.size&&!out.size&&!strips?.state.left)for(const t of later){later.delete(t);if(t.version>0&&!uploaded(t)&&(!isPicture(t)||wanted(t))){own.soon(t);break;}}

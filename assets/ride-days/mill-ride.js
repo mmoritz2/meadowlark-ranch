@@ -2,14 +2,14 @@
    Whatever one bumps into takes a ribbon; one of them may be fetched back. Nobody falls off, and the ride always ends at home. */
 import * as R from './mill-run.mjs?v=1';
 import {measure,WORDS,ROPE,START_AT,TRACK,SLOTS,SPARE_AT,SPARE_SIDE,GATE} from './mill-course.mjs?v=1';
-import {thing,alleyGeometry,ropeGeometry,poleGeometry} from './mill-things.js?v=1';
+import {thing,alleyGeometry,ropeGeometry,poleGeometry,makeAhead} from './mill-things.js?v=1';
 import {loadParcels} from './parcels.js?v=1';
 import {createUI} from './ui.js?v=1';
 import {createSaddleRibbons} from '../saddle-ribbons.mjs?v=2';
 import {clears} from '../race-cuts.mjs?v=1';
 const COL=['#c0392f','#e2a52c','#3f8a94'],clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),TAU=Math.PI*2;
 export async function createMillRide({G,onDone,onCard,random=Math.random}){
- const T=G.THREE,W=G.world,P=G.horse.player,ground=W.groundH,warm=g=>Promise.resolve(G.programWarmup?.soon?.(g,6000,{files:true})),mat=await loadParcels(T),kit=G.boutique?.kit;
+ const T=G.THREE,W=G.world,P=G.horse.player,ground=W.groundH,warm=g=>Promise.resolve(G.programWarmup?.soon?.(g,6000,{files:true})),mat=await loadParcels(T),kit=G.boutique?.kit;await makeAhead(T);
  const ui=createUI({G,onStop:()=>stop(),onCard}),ribbons=kit&&createSaddleRibbons({THREE:T,scene:G.scene,kit});
  const mesh=(geo,name)=>{const m=new T.Mesh(geo,mat);m.name='Mill run | '+name;m.castShadow=m.receiveShadow=true;m.raycast=()=>{};m.userData.collisionIgnore=true;return m;};
  let S=null,clock=0,lastOrder='';
