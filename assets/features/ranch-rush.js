@@ -1,7 +1,7 @@
 /* Install after course-engine/events-pvp and before events2-disciplines. This package adds
    obstacle rows and observes the standard engine; it does not move the horse, grade a jump,
    advance a course, or pay a second purse. UI lives in ranch-rush-ui.js. */
-import {RUSH_DEFINITIONS,RUSH_ROUTE_OVERRIDES,sanitizeRushSave,createRushRun,scoreRushCrossing,scoreRushRefusal,finishRushRun,recordRushResult,medalForScore,nextRushMedal} from './ranch-rush-rules.mjs?v=ranch-rush-1';
+import {RUSH_DEFINITIONS,RUSH_ROUTE_OVERRIDES,sanitizeRushSave,createRushRun,scoreRushCrossing,scoreRushRefusal,finishRushRun,recordRushResult,medalForScore,nextRushMedal} from './ranch-rush-rules.mjs?v=race-riders-1';
 export const id='ranch-rush';
 export function install(G) {
   const T=G.tables, W=G.world, player=G.horse.player, THREE=G.THREE;
