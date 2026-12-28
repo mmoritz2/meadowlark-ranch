@@ -43,6 +43,8 @@ export function install(G){
    /* the start box: the riders line up a few lengths back from the first gate and the camera sits behind them, so the
       track is mown back through there too */
    if(pl.length>1&&pl[0]&&pl[1]){const a=pl[0],b=pl[1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1;SEG.push({ax:a[0]-dx/L*14,az:a[1]-dz/L*14,bx:a[0],bz:a[1],route:k,runIn:true});}}
+  /* tracks that somebody of the valley rides every day (W.riddenTracks): mown and cleared like a course, but no event goes there */
+  for(const pl of W.riddenTracks||[])for(let i=0;i<pl.length-1;i++)SEG.push({ax:pl[i][0],az:pl[i][1],bx:pl[i+1][0],bz:pl[i+1][1],route:'ridden'});
   const seen=new Set();
   for(const ev of (T.EVENTS3||[])){if(!ev||ev.race||ev.xc||ev.gauntlet)continue;const at=ev.at||[2,1],k=Math.round(at[0])+','+Math.round(at[1]);if(seen.has(k))continue;seen.add(k);ARENA.push({x:at[0],z:at[1],A:21,B:16.5,town:!!ev.at&&Math.hypot(at[0]-2,at[1]-1)>30});}
   for(const s of SEG){const pad=TALL+2;const i0=Math.floor((Math.min(s.ax,s.bx)-pad)/CELL),i1=Math.floor((Math.max(s.ax,s.bx)+pad)/CELL),j0=Math.floor((Math.min(s.az,s.bz)-pad)/CELL),j1=Math.floor((Math.max(s.az,s.bz)+pad)/CELL);

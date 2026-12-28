@@ -780,7 +780,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RANCH_PASTURE_ROUTE,RANCH_PASTURE_ROAD,RANCH_PASTURE_GATE,RANCH_GRANDSTAND,RANCH_PASTURE_TROUGH,ranchPastureReserved} from './assets/ranch-pasture-route.mjs?v=ranch-pasture-route-2';
 import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
 import {clearTaleGlades,taleGlade} from './assets/foal-tale-places.mjs?v=foal-tale-1';
-import {plantTaleTree,gateGlade} from './assets/valley-tales/places.mjs?v=valley-tales-1';
+import {plantTaleTree,gateGlade,TRACK as KIP_TRACK} from './assets/valley-tales/places.mjs?v=valley-tales-1';
 import {seasonAt,seasonByNumber,rowAt,rowTier,turnRow,payOldRows,firstToday,ROW_DAYS} from './assets/season-calendar.mjs?v=real-seasons-1';
 import {keepDates,streakToday,oldSquares,turnWeek,nextWage,wageLeft,takeWage} from './assets/kept-dates.mjs?v=own-names-1';
 import {createRidingInput} from './assets/riding-input.js?v=lead-1';
@@ -7109,7 +7109,7 @@ function riderHands(R,F,U,Rt,tm,pat){
 }
 /* Everybody else who rides past sits as she does (assets/world-riders.mjs). */
 const WORLD_RIDERS=createWorldRiders({THREE,camera,ikChain,boneAim,riderLegs,ribbon,seat:sampleMountedSeat,elbow:S=>RIDER_HINGE['elbow'+S],
- look:ent=>G.dialogue?.speaker?.g===ent.parts.group&&G.talkView?.gaze||player.pos});
+ look:ent=>ent.gaze||G.dialogue?.speaker?.g===ent.parts.group&&G.talkView?.gaze||player.pos});
 function driveRider(sp,tm,dt){   // live seat: fold, posting, hands, feet in the irons, reins
  if(!USE_GEN_HORSE||!USE_GEN_TACK)return;   // procedural-mount fallback drives the rider itself
  const R=player.rider;
@@ -14052,7 +14052,7 @@ const GAITS={
  gallop:{off:[0,0.45,Math.PI+0.3,Math.PI],amp:0.95,rate:1.55,len:5.8},
 };
 function gaitFor(sp){return sp<2.8?GAITS.walk:sp<7?GAITS.trot:GAITS.gallop;}
-G.anim={animateHorse,tickRig,GAITS,gaitFor};   // world package: wild herds and sanctuary horses animate through the same functions
+G.anim={animateHorse,tickRig,GAITS,gaitFor,seat:placeWorldHorseRider,carry:WORLD_RIDERS.carry,dropReins:WORLD_RIDERS.drop,jump:startGameHeroJump};   // world package: wild herds and sanctuary horses animate through the same functions
 function animateHorse(parts,phase,amp,gait,grounded,t,grazing,dt){
  const k=dt?Math.min(1,dt*14):1;
  for(let i=0;i<4;i++){
@@ -15528,6 +15528,8 @@ function installFeatures(){
    /* rock she can climb on foot: packages push {mesh,x,z,r,y} (the mesh to stand on, a circle round it, its
       base height), and mark the matching collider climb:true so it does not shove her off it */
    climbables:[],
+   /* tracks somebody of the valley rides every day: course-clear.js mows them */
+   riddenTracks:[KIP_TRACK],
    mats:{plankBrownMat,whitePaintMat,paintMat},makeGate,buildPen,buildDecorMesh,addThing,addNPC,addFT,addRegion,addBuilding,addForageSpot,addBoard,
    npcList,npcCharacters,sunDir,practiceJumps:jumps,visitors,spawnCritter,CRITTER_DEFS,critters,updateShoes,regionAt,mapMarkers:MAP_MARKERS,miniMarkers:MINI_MARKERS,carrots,forage,forageArt,FORAGE_SPOTS,FORAGE_MK,nearThing:()=>nearThing,buildFtBar,
    /* Every tree in the basin as {x,z,s}. The follow camera needs it: followCamera.frame()

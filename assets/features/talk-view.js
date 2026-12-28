@@ -29,7 +29,7 @@ body.dialogue-open.talk-side #dlg{left:auto!important;right:max(28px,5vw)!import
  function bodies(at,me,rider){
   const p=G.horse.player,list=[],near=(x,z)=>Math.hypot(x-at.x,z-at.z)<8;
   if(G.onFoot?.on)list.push(manPoint(p.pos.x,p.pos.z));else list.push(...horseLines(p.pos.x,p.pos.z,p.heading,G.horse.ridden?.()?.parts?.group?.scale?.x||1));
-  for(const group of [G.horse.herd?.(),W.visitors,...(G.worldPkg?.herds||[]).map(h=>h.members)])for(const a of group||[])if(a?.pos&&a.parts?.group&&a.parts.group!==me&&near(a.pos.x,a.pos.z)&&a.parts.group.visible!==false)list.push(...boxOf(a));
+  for(const group of [G.horse.herd?.(),W.visitors,W.ponies,...(G.worldPkg?.herds||[]).map(h=>h.members)])for(const a of group||[])if(a?.pos&&a.parts?.group&&a.parts.group!==me&&near(a.pos.x,a.pos.z)&&a.parts.group.visible!==false)list.push(...boxOf(a));
   const filly=G.storyQuests?.filly;if(filly?.group?.parent&&filly.group.visible&&near(filly.group.position.x,filly.group.position.z))list.push(...horseLines(filly.group.position.x,filly.group.position.z,filly.group.rotation.y,filly.group.scale.x));
   for(const k of W.colliders||[]){const d=Math.hypot(k.x-at.x,k.z-at.z);if(k.r<=1&&d<6&&d>k.r)list.push({a:k,b:k,r:Math.min(.6,k.r)*.7});}   // posts, bushes and trunks
   if(rider){const h=me.rotation.y,s=Math.sin(h),c=Math.cos(h);list.push({a:{x:at.x+s*.7,z:at.z+c*.7},b:{x:at.x+s*1.7,z:at.z+c*1.7},r:.3});}   // and the head of the horse somebody sits on
@@ -39,7 +39,7 @@ body.dialogue-open.talk-side #dlg{left:auto!important;right:max(28px,5vw)!import
  /* Jumps, tables and barrels no wall list knows: every solid small thing round them is asked once, when the talk begins. */
  const ray=new T.Raycaster(),ball=new T.Sphere(),dir=V(),spot=V(),HITS=[];
  function things(reach){
-  const list=[],skip=new Set([G.horse.player.mesh,S.q.g,...(W.visitors||[]).map(v=>v.parts.group),...(G.horse.herd?.()||[]).map(a=>a.parts?.group)]);
+  const list=[],skip=new Set([G.horse.player.mesh,S.q.g,...(W.visitors||[]).map(v=>v.parts.group),...(W.ponies||[]).map(v=>v.parts.group),...(G.horse.herd?.()||[]).map(a=>a.parts?.group)]);
   const visit=o=>{
    if(!o.visible||skip.has(o))return;
    const g=o.geometry,m=o.material;
@@ -73,11 +73,13 @@ body.dialogue-open.talk-side #dlg{left:auto!important;right:max(28px,5vw)!import
   if(Math.hypot(p.x-stood.x,p.z-stood.z)<1.5){cam.position.copy(before);cam.quaternion.copy(S.turned);}
   S=null;document.body.classList.remove('talk-view','talk-side');
  }
+ /* 0 by day, 1 at night. */
+ const dark=d=>{const s=(a,b)=>{const k=Math.max(0,Math.min(1,(d-a)/(b-a)));return k*k*(3-2*k);};return Math.max(s(.82,.89),1-s(.19,.25));};
  /* A soft light on the one who speaks: they often stand with their back to the sun or under a roof. */
  function shine(dt){
   const rig=S?personOf(S.q):null;if(rig&&rig!==lit){lit?.setTalkLight?.(0);lit=rig;light=0;}
   light+=((S?1:0)-light)*(1-Math.exp(-dt*(S?5:9)));if(!S&&light<.01){light=0;lit?.setTalkLight?.(0);lit=null;return;}
-  lit?.setTalkLight?.(light);
+  lit?.setTalkLight?.(light*(1-.68*dark(G.time?.dayT?.()??.4)));                 // by moonlight a little is enough: at full strength a face looked like chalk
  }
  G.on('camera',c=>{
   const dt=Math.min(.1,Math.max(0,c.dt||0)),q=G.dialogue?.speaker||null;

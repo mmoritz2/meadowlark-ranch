@@ -64,16 +64,39 @@ export function createWorldRiders({THREE,camera,ikChain,boneAim,riderLegs,elbow,
   }
   R._sync();W.set=true;
   if(rig.reinsHeld!==away<REIN_NEAR)rig.reinsHeld=away<REIN_NEAR;              // the pair that lies on the neck is put away while these are in the hands
-  if(away<REIN_NEAR){
-   const r=reins(ent,mount);r.group.visible=true;R.fitG.updateMatrixWorld(true);
-   for(const [strap,bit,fist] of [[r.left,c.bitL,R.handL],[r.right,c.bitR,R.handR]]){
-    const from=mount.worldToLocal(bit.clone()),end=mount.worldToLocal(fist.getWorldPosition(V())),sign=Math.sign(end.x)||1,knots=[from];
-    for(const [t,out,sag] of [[.3,.115,.02],[.55,.165,.035],[.8,.135,.02]]){const p=from.clone().lerp(end,t);p.x=sign*Math.max(Math.abs(p.x),out/grow);p.y-=sag;knots.push(p);}
-    knots.push(end);strap.update(knots,v.set(sign,.12,0).normalize());strap.mesh.geometry.computeBoundingSphere();
-   }
-  }else if(ent.worldReins)ent.worldReins.group.visible=false;
+  if(away<REIN_NEAR){R.fitG.updateMatrixWorld(true);hold(ent,mount,grow,[[c.bitL,R.handL.getWorldPosition(V())],[c.bitR,R.handR.getWorldPosition(V())]]);}
+  else if(ent.worldReins)ent.worldReins.group.visible=false;
+  return true;
+ }
+ /* Two reins from the bit to the fists: [[end of the bit, fist], …] in the world. */
+ function hold(ent,mount,grow,pairs){
+  const r=reins(ent,mount);r.group.visible=true;
+  for(const [i,[bit,fist]] of pairs.entries()){
+   const strap=i?r.right:r.left,from=mount.worldToLocal(bit.clone()),end=mount.worldToLocal(fist),sign=Math.sign(end.x)||1,knots=[from];
+   for(const [t,out,sag] of [[.3,.115,.02],[.55,.165,.035],[.8,.135,.02]]){const p=from.clone().lerp(end,t);p.x=sign*Math.max(Math.abs(p.x),out/grow);p.y-=sag;knots.push(p);}
+   knots.push(end);strap.update(knots,v.set(sign,.12,0).normalize());strap.mesh.geometry.computeBoundingSphere();strap.mesh.visible=true;   // a horse that is still being dressed puts away whatever hangs on it
+  }
+ }
+ /* Somebody from the valley in the saddle (npc-characters.js `ride`): they have a body of their own, so this only says where
+    the seat, the irons and the hands are and how the horse moves them, and gives them the reins. Same rules as above. */
+ const S={seat:V(),F:V(),U:V(),X:V(),iron:{1:V(),[-1]:V()},hand:{1:V(),[-1]:V()},lean:0,side:0,look:0,dt:0};
+ function carry(ent,speed,dt,body){
+  const {rig}=ent,mount=ent.parts?.group;if(!rig||!mount||!ent.rider?.g)return false;
+  mount.updateWorldMatrix(true,false);at.setFromMatrixPosition(mount.matrixWorld);const c=contacts(rig);if(!c)return false;c.read();
+  const W=ent.carried||={post:0,look:0},s=sampleSeat({gait:rig.heroMotion?.state?.gait||'stand',phase:rig.phase||0,speed,turn:0,yawRate:0,western:false,bareback:false}),trot=rig.heroMotion?.mode==='trot'&&speed>.3,grow=mount.scale.x||1;
+  mount.getWorldQuaternion(q);S.F.set(0,0,1).applyQuaternion(q);S.U.set(0,1,0).applyQuaternion(q);S.X.set(1,0,0).applyQuaternion(q);
+  W.post+=((trot?1:0)-W.post)*(1-Math.exp(-dt*4));const to=look(ent),want=to?glance(to.x-at.x,to.z-at.z,Math.atan2(S.F.x,S.F.z)):0;W.look+=(want-W.look)*(1-Math.exp(-dt*4));
+  S.lean=(s.lean||0)+W.post*(s.postLean||0);S.side=s.side||0;S.look=W.look;S.dt=dt;
+  S.seat.copy(ent.rider.g.position);mount.localToWorld(S.seat);S.seat.addScaledVector(S.U,W.post*(s.postRise||0));
+  // which iron hangs on which side is asked of the place, not of the name
+  mount.worldToLocal(hand.copy(c.treadL));const left=hand.x>0?1:-1;S.iron[left].copy(c.treadL);S.iron[-left].copy(c.treadR);
+  mid.copy(c.bitL).add(c.bitR).multiplyScalar(.5);mount.worldToLocal(mid);if(!c.rest)c.rest=mid.clone();else c.rest.lerp(mid,.02);mid.sub(c.rest).multiplyScalar(.17);mid.applyQuaternion(q);
+  for(const side of [1,-1])S.hand[side].copy(S.seat).add(mid).addScaledVector(S.X,side*HAND.x).addScaledVector(S.U,HAND.y+.02).addScaledVector(S.F,HAND.z+.05);
+  const fists=body(S);if(!fists)return false;
+  const near=at.distanceTo(camera.position)<REIN_NEAR;if(rig.reinsHeld!==near)rig.reinsHeld=near;
+  if(near){mount.worldToLocal(hand.copy(c.bitL));const b=hand.x>0?1:-1;hold(ent,mount,grow,[[c.bitL,fists[b].clone()],[c.bitR,fists[-b].clone()]]);}else if(ent.worldReins)ent.worldReins.group.visible=false;
   return true;
  }
  function drop(ent){const r=ent.worldReins;if(!r)return;r.group.removeFromParent();r.left.mesh.geometry.dispose();r.right.mesh.geometry.dispose();ent.worldReins=null;}
- return {pose,still,drop};
+ return {pose,carry,still,drop};
 }

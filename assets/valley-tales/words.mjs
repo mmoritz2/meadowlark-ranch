@@ -1,6 +1,6 @@
 /* Every word of the valley tales. Short sentences that a child can read alone and that sound like the person who
    says them. A talk is a card: what is said, and what may be answered. A line in a scene is [who, words]. */
-export const NAMES={bf_lotte:'Lotte',otto:'Farmer Otto',almanac:'Wick',june:'Auntie June',rook:'Old Rook'};
+export const NAMES={bf_lotte:'Lotte',otto:'Farmer Otto',almanac:'Wick',june:'Auntie June',rook:'Old Rook',bf_kip:'Kip',theo:'Theo'};
 export const TITLE='Valley Tales';
 export const ABOUT={
  gate:{title:'The gate that stays open',little:'Lotte in Barleyfold has a question about a gate.',where:'Barleyfold',
@@ -10,11 +10,15 @@ export const ABOUT={
  letter:{title:'The letter June never sent',little:'Auntie June keeps a letter that never got there.',where:'Loon Lake',
   steps:{'':'Talk to Auntie June in the riding ring.',rook:'Ride past the jetty and see how Old Rook is.',tell:'Tell Auntie June what Rook said.',walk:'Walk with June to the jetty. Slowly!'},
   sign:{'':'Auntie June',rook:'Old Rook on the jetty',tell:'Auntie June',walk:'To the jetty, at a walk'},
-  page:'There are two buckets on the jetty again. Both are for sitting on.'}
+  page:'There are two buckets on the jetty again. Both are for sitting on.'},
+ kip:{title:'The wall that looks back',little:'Kip in Barleyfold could jump the big wall any day. Only not today.',where:'Barleyfold',
+  steps:{'':'Talk to Kip in Barleyfold.',theo:'Ask Theo in the ranch arena how Pepper got over the buckets.',pole:'Lay the pole on the grass, behind the breeding barn.',first:'Ride over the pole, but slowly. Kip comes after you.',second:'Once more, at a trot. Now it is a real little jump.',third:'And once more. Now it is as high as a knee.',big:'Kip wants to try the wall. Stay with him.'},
+  sign:{'':'Kip',theo:'Theo and Pepper',pole:'The small fence',first:'Over the pole',second:'Over the small jump',third:'Over the small jump',big:'Kip at the wall'},
+  page:'The pole goes up one hole every day. The wall can wait. It is good at waiting.'}
 };
 export const UI={go:'Go on',later:'Later',show:'Show me the way',rest:'Not now',again:'See it again',near:'Look around here',done:'told',reward:'For your ranch',keep:'Close',on:'under way',waits:'waits for you',
  metres:n=>n+' m',tab:'Valley Tales',intro:'Small stories about the people who live here. Every one of them changes something in the valley, and it stays that way.',
- all:'You know all the tales that have been told so far. More people are thinking about whether to tell you theirs.',ask:{gate:'What is the matter with the gate?',letter:'What have you got there?'}};
+ all:'You know all the tales that have been told so far. More people are thinking about whether to tell you theirs.',ask:{gate:'What is the matter with the gate?',letter:'What have you got there?',kip:'What are you looking at?'}};
 
 export const GATE={
  ask:['The north gate is open again. I shut it every evening, and every morning it is open.','Will you shut it for me? The bolt is so stiff.'],
@@ -84,6 +88,45 @@ export const LETTER={
  end:['','And then nobody said anything for a long time. It was the good kind of quiet.'],
  idle:{june:'I am at the jetty in the evenings now. He talks to the fish and I talk to him. One of us always answers.',rook:'She talks the whole time. The fish have never bitten so well.'},
  look:'Two buckets'
+};
+export const KIP={
+ ask:['Do you see the wall behind the barn? I could jump that any day.','Twice, if you like.'],
+ askNow:'Then show me!',askWhy:'Why do you not?',
+ excuse:'Today? No. The ground is too wet today. … Yesterday it was too dry.',before:'And the day before?',
+ spring:['The day before, there was wind. … It has been standing there since spring. I look at it every day.','It looks back.'],
+ scared:'Are you scared of it?',
+ me:['Me? Ha! … Do not tell anybody.','Theo at the ranch has a pony that was scared of buckets. Now she walks past them. How did he do that?'],
+ will:'I will ask him',
+ thanks:'But do not say that it is for me!',
+ waiting:'Have you asked him? … Not so loud!',waitingBye:'Not yet',
+ pepper:'Pepper and the buckets? Who wants to know that?',friend:'A friend',secret:'I must not say',
+ isKip:'Then it is Kip. … I did not say anything.',how:'How did you do it?',
+ dot:['The first day we stood so far away that the bucket was only a dot. Then she had a carrot, and we went home. That was all.','The next day, one step nearer. And a carrot.'],
+ long:'How long did it take?',
+ twelve:['Eleven days. On day twelve she put her whole nose in it.','Tell your friend: lay the pole on the grass. Then it is not a jump. It is only a pole. And you go first. It is easier behind somebody.'],
+ pass:'I will pass it on',
+ lay:'Lay the pole on the grass (E)',
+ laid:[['bf_kip','On the grass? But then it is not a jump at all.'],['bf_kip','Then it is … only a pole.'],['bf_kip','All right. But you go first. Button wants to see how it is done.']],
+ behind:['We are right behind you.','After you!','Button is ready. I am nearly ready.'],
+ fast:['Too fast! Slower, or we stay here.','Whoa. It is only a pole. It will not run away.','At a trot, please. Button likes a trot.'],
+ wrong:'The other way round! Or we meet in the middle.',
+ over:{first:'She did it! … I mean, of course she did it.',second:'There was air under us! Did you see the air?',third:'Did you see that? Did you SEE that?'},
+ raised:{first:[['bf_kip','One hole. Only one!']],second:[['bf_kip','Now it is as high as my knee.'],['bf_kip','… My knee is not very high.']]},
+ showOff:'Show-off.',now:'And now the other one.',
+ stay:'Stay with Kip (E)',
+ stones:[['bf_kip','Now we are warm. Now the wall.'],['bf_kip','It is only stones.']],
+ stopped:['','It was not Button who stopped.'],
+ fell:'In spring she stopped, and I did not. I went over it all alone.',hurt:'Did it hurt?',button:'And Button?',
+ arm:'My arm, for six weeks. … But that is not it.',
+ stood:['I lay there and could not get up. And she stood next to me the whole time, until Hanne came. She did not even eat the grass.','And I tell everybody that it was the wind.'],
+ three:'You jumped three today',wait:'The wall can wait',
+ small:'Three small ones. … Do small ones count?',count:'They count',
+ waits:'Can it? … It has nothing else to do, has it.',nothing:'Nothing at all',
+ then:'Then I know what we do now.',
+ again:['bf_kip','One small one every day. And every day one hole higher.'],
+ carrot:[['bf_kip','Theo says that a carrot belongs to it.'],['bf_kip','The wall can wait. It is good at waiting.']],
+ round:n=>n<1?'The small one. And again!':n<10?'Hole number '+n+'!':'And now the wall!',
+ idle:{bf_kip:n=>n<1?'Button and I did the small one again. And again. The wall can wait.':n<10?'Hole number '+n+' today! One a day. Theo says that two would be greedy.':'We have jumped it. The WALL. Button first, and I was sitting on her. You can see it any morning.',theo:'Pepper jumped a bucket today. By herself. I was only holding the carrot.'}
 };
 /** How long a line stays when nobody touches anything: long enough to be read aloud. */
 export const readTime=s=>Math.max(2.8,1.7+String(s).length*.078);

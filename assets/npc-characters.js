@@ -116,6 +116,7 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
   rig.action('talk')?.setEffectiveWeight(tw);
   const walk=rig.action('walk');if(walk){walk.setEffectiveWeight(movement);walk.timeScale=clamp(r.speed/(rig.walkSpeed?rig.walkSpeed*r.fit.scale:1.3),.55,1.5);}
   if(r.bent){for(const [b,o] of r.bent)b.quaternion.copy(o);r.bent=null;}      // the clips get their own pose back first
+  if(r.saddled){r.saddled=false;rig.root.position.set(0,0,0);}
   rig.mixer.update(dt);const sit=r.entry.sit||0;
   if(talking&&gaze)player=gaze;                        // face to face: a little toward the viewer too
   if(r.entry.gaze)player=r.entry.gaze;                 // in a scene they look at each other
@@ -127,6 +128,7 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
   // The shared clips already contain the standing pose and relaxed fingers.
   // Keep NPCs aligned with the player's and wardrobe's authored motion.
   if(sit>.01)sitDown(r,sit);
+  if(r.entry.reachK>.01&&r.entry.reach)reachOut(r,r.entry.reach,r.entry.reachK);
   if((r.distance<7||r.entry.gaze)&&player){
    const look=clamp(npcAngle(desired-r.turn),sit>.01?-1.1:-.7,sit>.01?1.1:.7);
    axis.set(0,1,0);turnWorld(rig.bones.neck_01,look*.25);turnWorld(rig.bones.Head,look*.5);
@@ -141,6 +143,48 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
   for(const [name,bend,out=0] of SIT){const b=bones[name];if(!b)continue;r.bent.push([b,b.quaternion.clone()]);
    axis.set(cx,0,-sx);turnWorld(b,bend*k);if(out){axis.set(0,1,0);turnWorld(b,out*k);}}
   root.updateMatrixWorld(true);
+ }
+ /* In the saddle. `S` comes from world-riders.mjs `carry`: where the seat, the irons and the hands are. Returns the two fists. */
+ const at=new THREE.Vector3(),joint=new THREE.Vector3(),tip=new THREE.Vector3(),reach=new THREE.Vector3(),side=new THREE.Vector3(),goal=new THREE.Vector3(),fist={1:new THREE.Vector3(),[-1]:new THREE.Vector3()};
+ const place=(b,out)=>out.setFromMatrixPosition(b.matrixWorld);
+ function aim(bone,end,x,y,z){                                               // turns `bone` so that `end`, which hangs on it, points to a place
+  place(bone,at);place(end,tip).sub(at).normalize();reach.set(x,y,z).sub(at).normalize();if(!(tip.lengthSq()>.5&&reach.lengthSq()>.5))return;
+  q.setFromUnitVectors(tip,reach);bone.getWorldQuaternion(worldQ).premultiply(q);bone.parent.getWorldQuaternion(parentQ);bone.quaternion.copy(parentQ.invert().multiply(worldQ));bone.updateMatrixWorld(true);
+ }
+ function limb(upper,lower,end,target,pole){                                 // two bones that reach a place, the joint toward `pole`
+  place(upper,at);place(lower,joint);place(end,tip);const a=at.distanceTo(joint),b=joint.distanceTo(tip),far=target.distanceTo(at),d=clamp(far,Math.abs(a-b)+.01,(a+b)*.995);
+  reach.copy(target).sub(at).normalize();const along=(a*a-b*b+d*d)/(2*d),out=Math.sqrt(Math.max(0,a*a-along*along));
+  side.copy(pole).sub(at);side.addScaledVector(reach,-side.dot(reach)).normalize();goal.copy(at).addScaledVector(reach,d);
+  joint.copy(at).addScaledVector(reach,along).addScaledVector(side,out);const gx=goal.x,gy=goal.y,gz=goal.z;aim(upper,lower,joint.x,joint.y,joint.z);aim(lower,end,gx,gy,gz);
+ }
+ /* The right hand goes out to a place: entry.reach is where, entry.reachK how far it has got, 0 to 1. */
+ function reachOut(r,to,k){
+  const {bones:B,root}=r.rig,yaw=r.entry.g.rotation.y+root.rotation.y,s=Math.sin(yaw),c=Math.cos(yaw);r.bent||=[];for(const n of ['R_UpperArm','R_Forearm','R_Hand'])r.bent.push([B[n],B[n].quaternion.clone()]);
+  place(B.R_Hand,foot).lerp(to,k);place(B.R_UpperArm,knee);knee.x+=-s*.25-c*.22;knee.y-=.7;knee.z+=-c*.25+s*.22;limb(B.R_UpperArm,B.R_Forearm,B.R_Hand,foot,knee);
+  const f=B.R_Finger2;if(f){place(f,knee);foot.set(to.x+s*.3,to.y+.02,to.z+c*.3);knee.lerp(foot,k);aim(B.R_Hand,f,knee.x,knee.y,knee.z);}root.updateMatrixWorld(true);
+ }
+ const knee=new THREE.Vector3(),foot=new THREE.Vector3(),BENT=['Spine','Spine1','L_Thigh','R_Thigh','L_Calf','R_Calf','L_Foot','R_Foot','L_UpperArm','R_UpperArm','L_Forearm','R_Forearm','L_Hand','R_Hand'];
+ const FINGERS=['1','11','2','21','3','31','4','41'];
+ function inSaddle(r,S){
+  const {rig}=r,{bones:B,root}=rig,g=r.entry.g;
+  if(r.bent){for(const [b,o] of r.bent)b.quaternion.copy(o);r.bent=null;}
+  for(const n of ['walk','talk'])rig.action(n)?.setEffectiveWeight(0);rig.action('idle').setEffectiveWeight(1);rig.mixer.update(S.dt);
+  r.bent=[];for(const n of BENT)if(B[n])r.bent.push([B[n],B[n].quaternion.clone()]);for(const h of 'LR')for(const f of FINGERS){const b=B[h+'_Finger'+f];if(b)r.bent.push([b,b.quaternion.clone()]);}
+  r.saddled=true;r.turn=0;r.speed=0;root.rotation.y=0;g.rotation.y=Math.atan2(S.F.x,S.F.z);g.updateWorldMatrix(true,false);root.updateMatrixWorld(true);
+  // the hips come down on the saddle, whatever they are doing in the clip
+  place(B.Pelvis,at);goal.copy(S.seat).addScaledVector(S.U,-.045).sub(at);parentInverse.copy(g.matrixWorld).invert();at.setFromMatrixPosition(root.matrixWorld).add(goal).applyMatrix4(parentInverse);root.position.copy(at);root.updateMatrixWorld(true);
+  axis.copy(S.X);turnWorld(B.Spine,S.lean*.6+.03);turnWorld(B.Spine1,S.lean*.4-.02);axis.copy(S.F);turnWorld(B.Spine,-S.side);
+  for(const k of [1,-1]){const n=k>0?'L':'R',iron=S.iron[k];                   // +x is the left hand of somebody who looks along +z
+   foot.copy(iron).addScaledVector(S.U,.115).addScaledVector(S.F,-.115);
+   place(B[n+'_Thigh'],knee).addScaledVector(S.F,.9).addScaledVector(S.U,.25).addScaledVector(S.X,k*.42);
+   limb(B[n+'_Thigh'],B[n+'_Calf'],B[n+'_Foot'],foot,knee);
+   place(B[n+'_Foot'],foot).addScaledVector(S.F,.30).addScaledVector(S.U,-.10).addScaledVector(S.X,k*.07);aim(B[n+'_Foot'],B[n+'_Toe0'],foot.x,foot.y,foot.z);
+   place(B[n+'_UpperArm'],knee).addScaledVector(S.U,-.6).addScaledVector(S.F,-.42).addScaledVector(S.X,k*.16);
+   limb(B[n+'_UpperArm'],B[n+'_Forearm'],B[n+'_Hand'],S.hand[k],knee);
+   const h=B[n+'_Hand'],f=B[n+'_Finger2'];if(f){place(h,foot).addScaledVector(S.F,.30).addScaledVector(S.U,-.07).addScaledVector(S.X,-k*.05);aim(h,f,foot.x,foot.y,foot.z);axis.copy(S.U);for(const m of FINGERS)turnWorld(B[n+'_Finger'+m],-k*1.05);place(f,fist[k]).addScaledVector(S.F,-.02).addScaledVector(S.X,-k*.025);}else place(h,fist[k]);
+  }
+  if(S.look){axis.set(0,1,0);turnWorld(B.neck_01,S.look*.3);turnWorld(B.Head,S.look*.45);}
+  root.updateMatrixWorld(true);return fist;
  }
  async function build(r){
   pending=r;
@@ -186,6 +230,7 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
    const speed=dt>0&&moved<2&&!(r.entry.sit>.01)?moved/dt:0;r.speed+=(speed-r.speed)*(1-Math.exp(-dt*10));
    if(r.distance<keepRadius)r.lastSeen=clock;
    if(r.rig&&r.distance>keepRadius&&clock-r.lastSeen>3)release(r);
+   if(r.rig&&r.entry.ride){updateShadows(r);r.rig.setDetail?.(r.distance);active++;r.rig.root.visible=r.entry.g.visible;for(const child of r.fallback)child.visible=false;r.distant?.update(dt,{distance:Infinity,show:false,speed:0});continue;}   // their horse moves them: `ride`
    if(r.rig){
     updateShadows(r);r.rig.setDetail?.(r.distance);active++;if(!furthest||r.distance>furthest.distance)furthest=r;
     r.rig.root.visible=r.entry.g.visible&&r.distance<keepRadius;
@@ -194,9 +239,9 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
      pose(r,Math.min(r.elapsed,.25),talking,player,gaze);r.elapsed=0;
     }
    }else if(ready&&!r.failed&&r!==pending&&r.distance<buildRadius&&(!best||r.distance<best.distance))best=r;
-   const nativeVisible=!!r.rig&&r.rig.root.visible;
+   const nativeVisible=!!r.rig&&r.rig.root.visible;if(r.distant)r.distant.root.position.y=r.entry.ride?.55:0;   // from far away: up on their horse
    r.distant?.update(dt,{distance:ready?r.distance:Infinity,show:!nativeVisible,speed:r.speed});
-   const missing=!nativeVisible&&!r.distant?.ready&&(!r.distant||r.distance<r.distant.range);
+   const missing=!nativeVisible&&!r.entry.ride&&!r.distant?.ready&&(!r.distant||r.distance<r.distant.range);
    // After a warp a person needs a moment to load. Nobody is better than a toy in their place: the
    // plain figure steps in only when their own model has failed, or is taking far too long.
    r.missing=missing?r.missing+dt:0;
@@ -208,7 +253,9 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
    if(active<limit){if(best.away)comeBack(best);else void build(best);}
   }
  }
- return {update,hasModel:id=>{const r=[...records.values()].find(r=>r.entry.def.id===id);return !!(r?.rig||r?.distant?.ready);},get:id=>[...records.values()].find(r=>r.entry.def.id===id)?.rig||null,
+ /** Somebody whose entry says `ride` sits on a horse: called once a picture, after the horse has moved. */
+ function ride(entry,S){const r=records.get(entry);return r?.rig&&entry.ride?inSaddle(r,S):null;}
+ return {update,ride,hasModel:id=>{const r=[...records.values()].find(r=>r.entry.def.id===id);return !!(r?.rig||r?.distant?.ready);},get:id=>[...records.values()].find(r=>r.entry.def.id===id)?.rig||null,
   stats:()=>({registered:records.size,active:[...records.values()].filter(r=>r.rig).length,pending:pending?.entry.def.id||null,
    failed:[...records.values()].filter(r=>r.failed).map(r=>r.entry.def.id),distance:distantCharacters?.stats()||null}),
   dispose(){disposed=true;if(turn){const go=turn;turn=null;go();}for(const r of away.splice(0)){discard(r.away.rig);r.away=null;}for(const r of records.values()){release(r);r.distant?.dispose();}records.clear();distantCharacters?.dispose();}};

@@ -1,11 +1,13 @@
 /* The book of the valley tales: opens a tale when somebody asks for it or comes near its place, keeps the way sign,
    and turns the page when it has ended. */
 import {createStage} from './stage.js?v=valley-tales-1';
-import {ABOUT,NAMES,UI,GATE,LETTER} from './words.mjs?v=valley-tales-1';
+import {ABOUT,NAMES,UI,GATE,LETTER,KIP} from './words.mjs?v=valley-tales-1';
 import * as gate from './gate.js?v=valley-tales-1';
 import * as letter from './letter.js?v=valley-tales-1';
-const PARTS={gate:{open:gate.createGate,ask:gate.ask,after:gate.after,ready:G=>!!G.worldPkg?.townDress?.timber&&!!G.lampLight},letter:{open:letter.createLetter,ask:letter.ask,after:letter.after,ready:G=>!!G.waterPkg?.jetty}};
-const LINES={gate:GATE.idle,letter:LETTER.idle};
+import * as kip from './kip.js?v=valley-tales-1';
+import {holesOf} from './rules.mjs?v=valley-tales-1';
+const PARTS={gate:{open:gate.createGate,ask:gate.ask,after:gate.after,ready:G=>!!G.worldPkg?.townDress?.timber&&!!G.lampLight},letter:{open:letter.createLetter,ask:letter.ask,after:letter.after,ready:G=>!!G.waterPkg?.jetty},kip:{open:kip.createKip,ask:kip.ask,after:kip.after,ready:G=>!!G.courseFences?.()&&!!G.anim?.carry}};
+const LINES={gate:GATE.idle,letter:LETTER.idle,kip:KIP.idle};
 export function openBook(G,store){
  const S=createStage(G,{onStop:()=>store.follow(null)}),{P,W,camera=G.camera}=Object.assign(S,{}),T=G.THREE,open={},opening={},v=new T.Vector3();let signIn=0;
  /** The set of a tale: built once, when it is needed. */
@@ -13,14 +15,14 @@ export function openBook(G,store){
   if(open[id])return Promise.resolve(open[id]);if(opening[id])return opening[id];const p=PARTS[id];if(!p?.ready(G))return Promise.resolve(null);
   return opening[id]=p.open(G,S,stage).then(o=>open[id]=o).catch(e=>{console.error('valley tale '+id,e);return null;}).finally(()=>{if(!open[id])setTimeout(()=>delete opening[id],20000);else delete opening[id];});
  }
- const stage={step:store.step,get apart(){return other;},advance(id,from){const to=store.advance(id,from);if(to){refresh();}return to;},
+ const stage={step:store.step,holes:()=>holesOf(store.rec,new Date().toDateString()),get apart(){return other;},advance(id,from){const to=store.advance(id,from);if(to){refresh();}return to;},
   /** The last step. Returns what was earned: nothing the second time. */
   finish(id,from){const won=store.finish(id,from);refresh();return won;},
   page(id,won){return new Promise(done=>S.ui.page({title:ABOUT[id].title,line:ABOUT[id].page,picture:store.picture(id),gift:won?UI.reward+': '+won:''},done));},
   note(who,words){S.ui.note(NAMES[who],words,1.8+words.length*.06);}};
  function refresh(){for(const o of Object.values(open))o.show();lines();}
  /* What people say from then on. */
- function lines(){for(const id of Object.keys(LINES))if(store.step(id)==='done')for(const [who,t] of Object.entries(LINES[id])){const e=W.npcList.find(n=>n.def?.id===who);if(e&&e.def.idle!==t)e.def.idle=t;}}
+ function lines(){for(const id of Object.keys(LINES))if(store.step(id)==='done')for(const [who,t] of Object.entries(LINES[id])){const say=typeof t==='function'?t(stage.holes()):t,e=W.npcList.find(n=>n.def?.id===who);if(e&&e.def.idle!==say)e.def.idle=say;}}
  async function begin(id){
   if(S.busy||store.step(id))return false;const set1=set(id);const ok=await S.play(id+':ask',async S=>{if(await PARTS[id].ask(S)){store.begin(id);await PARTS[id].after(S);S.endTalk();}},{film:false});await set1;refresh();return ok;
  }

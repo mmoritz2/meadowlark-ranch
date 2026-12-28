@@ -14,6 +14,8 @@ export const COURSE_COLOURS=Object.freeze({
 });
 const rough=(a,b=0)=>{const s=Math.sin(a*12.9898+b*78.233)*43758.5453;return s-Math.floor(s);};
 
+/** Where the pole of the small fence can lie: one hole every seven centimetres, from the ankle to the chest. */
+export const SCHOOL_HOLES=Object.freeze(Array.from({length:15},(_,i)=>+(.22+i*.07).toFixed(2)));
 export function createCourseFences({THREE:T,kit,groundH=()=>0,hedge=()=>null,trunk=()=>null,anisotropy=4}){
  const C=kit.mats,kept=new Map(),lin=new Map();
  const colour=c=>{if(!lin.has(c))lin.set(c,new T.Color(c));return lin.get(c);};
@@ -237,6 +239,13 @@ export function createCourseFences({THREE:T,kit,groundH=()=>0,hedge=()=>null,tru
   // three bending poles on their feet, one behind the other
   poles:{label:'bending poles',build(F,f,P){for(let i=0;i<3;i++){const z=(i-1)*2.1;const foot=new T.CylinderGeometry(.21,.25,.10,24);polish(foot,.74);F.put(foot,painted,{y:.05,z,tint:P[0]});const n=8,h=1.92;for(let k=0;k<n;k++){const g=new T.CylinderGeometry(.024,.024,h/n,12,1,k<n-1);polish(g,.74);F.put(g,painted,{y:.10+(k+.5)*h/n,z,tint:k%2?P[0]:P[1]});}F.put(new T.SphereGeometry(.05,14,10),painted,{y:.12+h,z,tint:P[i%2?1:0]});}}},
  };
+
+ /* ---- a fence to learn on ---- a row of holes in the uprights, one pole, and two cups that go into any of the holes. Pole and cups are
+    two `rail` groups (first the pole, then the cups), built one metre up: whoever owns the fence puts them at `height - 1`. */
+ MARKS.school={label:'small fence',build(F,f,P){sides(F,P,{height:1.36,cups:[],wide:true});
+  for(const y of SCHOOL_HOLES)for(const s of[-1,1]){F.box(.006,.016,.016,C.iron,{x:s*(IN-.001),y:y-.055,z:0,edge:.002});for(const z of[-.046,.046])F.box(.016,.016,.004,C.iron,{x:s*(IN+.045),y:y-.055,z,edge:.001});}
+  F.rail([0,1,0],into=>F.pole(.05,W,1,0,stripes(P),{into}));
+  F.rail([0,1,0],into=>{for(const s of[-1,1]){F.box(.055,.05,.10,C.iron,{x:s*(IN-.02),y:.925,z:0,edge:.006,into});F.box(.02,.10,.06,C.iron,{x:s*(IN-.004),y:.97,z:0,edge:.004,into});}});}};
 
  /* ---- one fence, once ---- */
  let blossom=null;

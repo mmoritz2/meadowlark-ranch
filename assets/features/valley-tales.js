@@ -4,7 +4,7 @@
 import * as R from '../valley-tales/rules.mjs?v=valley-tales-1';
 import {ABOUT,NAMES,UI,TITLE} from '../valley-tales/words.mjs?v=valley-tales-1';
 export const id='valley-tales';
-const PICTURES='1',NEAR={gate:[223,-146,230],letter:[18,17,130]},SPEAKS={letter:{rook:'rook',tell:'june'}};
+const PICTURES='1',NEAR={gate:[223,-146,230],letter:[18,17,130],kip:[233,-87,170]},SPEAKS={letter:{rook:'rook',tell:'june'},kip:{theo:'theo'}};
 export function install(G){
  const S=G.save,W=G.world,T=G.THREE,P=G.horse?.player;if(!T||!W||!S||!P)return;
  S.ensure?.(s=>{if(!s.tales||typeof s.tales!=='object')s.tales=R.sanitize(null);});
@@ -13,7 +13,7 @@ export function install(G){
  function change(f){let out=false,done=false;S.sync(s=>{const r=R.sanitize(s.tales);out=f(r,s);s.tales=r;rec=r;done=true;});if(!done)out=f(rec,null);G.ui?.rerender?.('questPanel');return out;}
  const step=t=>R.stepOf(rec,t),region=r=>{const w=G.worldPkg,rg=w?.regionById?.(r);try{return !rg||w.regionUnlocked(rg);}catch(e){return true;}};
  const may=t=>R.mayStart(t,{story:G.quest?.storyIdx?.()??0,open:region})&&!step(t);
- const store={step,get following(){return rec.follow;},teller:t=>R.taleOf(t)?.teller,picture:t=>new URL('../valley-tales/'+t+'.webp?v='+PICTURES,import.meta.url).href,
+ const store={step,get rec(){return rec;},get following(){return rec.follow;},teller:t=>R.taleOf(t)?.teller,picture:t=>new URL('../valley-tales/'+t+'.webp?v='+PICTURES,import.meta.url).href,
   begin:t=>change(r=>R.begin(r,t)),advance:(t,from)=>change(r=>R.advance(r,t,from,today())),follow:t=>change(r=>R.follow(r,t)),
   /** The end of a tale, and what it brings: once. */
   finish(t,from){let gift='';change((r,s)=>{if(R.advance(r,t,from,today())!=='done')return;const w=R.taleOf(t).reward;if(s)G.money?.payReward?.(s,w);gift=G.money?.rewardLabel?.(w)||'';});G.money?.refreshWallet?.();G.sGem?.();return gift;}};
@@ -37,7 +37,7 @@ export function install(G){
  let face=null;const bubbles=new Map();
  function paint(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),b=new Path2D('M30 14H98Q116 14 116 32V68Q116 86 98 86H70L52 110 50 86H30Q12 86 12 68V32Q12 14 30 14Z');x.shadowColor='rgba(20,14,6,.55)';x.shadowBlur=9;x.shadowOffsetY=3;x.fillStyle='#fff6df';x.fill(b);x.shadowColor='transparent';x.lineWidth=5;x.strokeStyle='#c08a3a';x.stroke(b);x.fillStyle='#8a5a22';for(const k of [40,64,88]){x.beginPath();x.arc(k,50,7.5,0,7);x.fill();}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
  function bubble(who,on){
-  let b=bubbles.get(who);if(!on){if(b)b.visible=false;return;}if(!b){const e=W.npcList?.find(n=>n.def?.id===who);if(!e)return;face||=new T.SpriteMaterial({name:'World | tale bubble',map:paint(),transparent:true,depthWrite:false});b=new T.Sprite(face);b.scale.setScalar(.5);b.position.y=2.62;b.raycast=()=>{};b.userData.lift=2.62;e.g.add(b);bubbles.set(who,b);}
+  let b=bubbles.get(who);if(!on){if(b)b.visible=false;return;}if(!b){const e=W.npcList?.find(n=>n.def?.id===who);if(!e)return;face||=new T.SpriteMaterial({name:'World | tale bubble',map:paint(),transparent:true,depthWrite:false});b=new T.Sprite(face);b.scale.setScalar(.5);b.raycast=()=>{};b.position.y=b.userData.lift=e.def.rider?3.5:2.62;e.g.add(b);bubbles.set(who,b);}
   b.visible=true;
  }
  const marks=R.TALES.map(t=>{const row={id:t.id,x:0,z:0,on:false},hidden=()=>!row.on;row.map={x:0,z:0,glyph:'\u{1F4AC}',label:ABOUT[t.id].title,hidden};row.mini={x:0,z:0,col:'#fff1c9',r:4,hidden};W.mapMarkers?.push(row.map);W.miniMarkers?.push(row.mini);return row;});
@@ -45,7 +45,7 @@ export function install(G){
   const quiet=!!(G.dialogue?.active||book?.S.busy||G.foalTale?.busy),want=new Set(quiet?[]:R.TALES.map(t=>speaker(t.id)).filter(Boolean));for(const who of new Set([...bubbles.keys(),...want]))bubble(who,want.has(who));
   for(const m of marks){const s=step(m.id);let p=null;if(rec.follow===m.id)p=book?.target?.()||null;if(!p){const who=speaker(m.id),e=who&&W.npcList?.find(n=>n.def?.id===who);if(e)p={x:e.g.position.x,z:e.g.position.z};}
    m.on=!!p&&s!=='done';if(p){m.map.x=m.mini.x=p.x;m.map.z=m.mini.z=p.z;m.map.ring=m.mini.ring=p.r||0;}}
-  if(failed>3)return;let need=false;for(const t of R.TALES){const s=step(t.id),n=NEAR[t.id],close=Math.hypot(P.pos.x-n[0],P.pos.z-n[1])<n[2];if(book?.open[t.id])continue;if(close&&(t.id==='gate'||s)||s&&s!=='done'&&rec.follow===t.id){if(book)book.set(t.id);else need=true;}}
+  if(failed>3)return;let need=false;for(const t of R.TALES){const s=step(t.id),n=NEAR[t.id],close=Math.hypot(P.pos.x-n[0],P.pos.z-n[1])<n[2];if(book?.open[t.id])continue;if(close&&(t.id!=='letter'||s)||s&&s!=='done'&&rec.follow===t.id){if(book)book.set(t.id);else need=true;}}
   if(need||rec.follow&&!book)load();
  }
  G.on('tick',dt=>{dt=Math.min(dt||0,.1);if(!(dt>0))return;book?.tick(dt);slow-=dt;if(slow<=0){slow=.5;if(!document.getElementById('load'))look();}
@@ -58,7 +58,7 @@ export function install(G){
  const css=document.createElement('style');css.textContent='.vtTales{display:grid;gap:12px;margin-top:8px}.vtTale{display:flex;gap:14px;align-items:stretch;background:#fffaf0;border:1px solid #e2d3ae;border-radius:14px;overflow:hidden;color:#3b2c1a}.vtPic{width:min(38%,250px);flex:none;overflow:hidden;background:#d9cdb2}.vtPic img{display:block;width:100%;height:100%;min-height:118px;object-fit:cover}.vtTale.shut .vtPic img{filter:blur(9px) saturate(.45) brightness(.95);transform:scale(1.12)}.vtTale>div:last-child{flex:1;min-width:0;padding:11px 14px 12px 0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}.vtTale b{font-size:17px}.vtTale small{font-weight:800;color:#8a6a3a}.vtTale p{margin:0 0 6px;font-size:14px;line-height:1.38}.vtTale button{margin-top:auto;min-height:42px}@media(max-width:600px){.vtTale{flex-direction:column;gap:0}.vtPic{width:100%;height:150px}.vtTale>div:last-child{padding:11px 14px 14px}.vtTale button{width:100%;min-height:48px}}';document.head.append(css);
  function render(){
   const all=R.finished(rec)===R.TALES.length;
-  return '<div class="vtPanel"><p style="margin:4px 0">'+esc(all?UI.all:UI.intro)+'</p><div class="vtTales">'+R.TALES.map(t=>{const s=step(t.id),A=ABOUT[t.id],done=s==='done',on=s&&!done,open=may(t.id),line=done?A.page:on?A.steps[s]:open?A.little:t.id==='gate'?'Somebody in Barleyfold has a tale. The road there is still closed.':'Somebody at the ranch has a tale, but does not know you well enough yet.';
+  return '<div class="vtPanel"><p style="margin:4px 0">'+esc(all?UI.all:UI.intro)+'</p><div class="vtTales">'+R.TALES.map(t=>{const s=step(t.id),A=ABOUT[t.id],done=s==='done',on=s&&!done,open=may(t.id),line=done?A.page:on?A.steps[s]:open?A.little:t.id==='letter'?'Somebody at the ranch has a tale, but does not know you well enough yet.':'Somebody in Barleyfold has a tale. The road there is still closed.';
    return '<div class="vtTale '+(done||on?'':'shut')+'"><div class="vtPic"><img alt="" loading="lazy" src="'+store.picture(t.id)+'"></div><div><small>'+esc(A.where)+' · '+(done?UI.done:on?UI.on:open?UI.waits:'')+'</small><b>'+esc(done||on?A.title:open?A.title:'\u2026')+'</b><p>'+esc(line)+'</p>'+(done?'<button data-fx="tales:page:'+t.id+'">'+esc(UI.again)+'</button>':on||open?'<button class="claimBtn" data-fx="tales:show:'+t.id+'">'+esc(UI.show)+'</button>':'')+'</div></div>';}).join('')+'</div></div>';
  }
  G.ui?.questTab?.({id:'tales',label:TITLE,pos:2,render});

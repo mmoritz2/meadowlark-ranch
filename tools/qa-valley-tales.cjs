@@ -1,9 +1,9 @@
-/* Plays both valley tales from the question to the page, with real keys on the computer (QA_SIZE=desktop, the default)
+/* Plays the valley tales from the question to the page, with real keys on the computer (QA_SIZE=desktop, the default)
    or real taps on a phone of 844x390 (QA_SIZE=phone). The rider is set down near each place; everything else is done
    by hand. After every step the page is loaded again, and the tale must stand where it stood. A talk is closed half
    way, a scene is skipped with Escape, the sign is put away and taken up again, and the lantern is asked for on foot.
    QA_PORT or QA_URL, QA_OUT, QA_FEAST=winter plays it in the snow,
-   QA_FROM=hook or letter plays only the rest. */
+   QA_FROM=hook, letter or kip plays only the rest. */
 const QA=require('./qa-platform.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
 const phone=process.env.QA_SIZE==='phone',winter=process.env.QA_FEAST==='winter',out=process.env.QA_OUT||'/private/tmp/meadowlark-valley-tales-'+(phone?'phone':'desktop'),ADDRESS=QA.BASE+'/ranch3d.html?qa&emoji=0&adopt=bay-sporthorse&feast='+(winter?'winter':'off&season=sun')+(phone?'&small':'');
 fs.mkdirSync(out,{recursive:true});const report={size:phone?'844x390 touch':'1280x800 keys',checks:[],errors:[]};
@@ -54,7 +54,7 @@ async function again(t,s0){
  const may=await page.evaluate(()=>[__features.valleyTales.may('gate'),__features.valleyTales.may('letter'),__features.quest.storyIdx()]);ok(may[0],'with Barleyfold open Lotte has a tale',may);report.may=may;
 
  const from=process.env.QA_FROM||'';   // hook or letter: only the rest
- if(from)await page.evaluate(f=>__features.valleyTales.change(r=>{if(f==='letter')r.done.gate=new Date().toDateString();else{r.at.gate='hook';r.follow='gate';}}),from);
+ if(from)await page.evaluate(f=>__features.valleyTales.change(r=>{const today=new Date().toDateString();if(f==='letter')r.done.gate=today;else if(f==='kip')r.done.gate=r.done.letter=today;else{r.at.gate='hook';r.follow='gate';}}),from);
  /* ---- the gate ---- */
  if(!from){
  const L=s.people.bf_lotte;await page.evaluate(()=>{const e=__features.world.npcList.find(n=>n.def.id==='bf_lotte');window.__lotte=e;});
@@ -72,7 +72,7 @@ async function again(t,s0){
  await page.evaluate(()=>{const G=__features;G.ui.open('questPanel');});await page.waitForTimeout(300);await page.evaluate(()=>{document.querySelector('[data-q="tab:tales"]')?.click();});await page.waitForTimeout(400);await shot('gate-3-page');
  ok(await page.evaluate(()=>{const b=document.querySelector('[data-fx="tales:show:gate"]');b?.click();return !!b;}),'the page leads back to it');s=await step(100,12);ok(s.rec.follow==='gate'&&!!s.sign,'and the sign is there again',s.sign);
  }
- if(from!=='letter'){
+ if(from!=='letter'&&from!=='kip'){
  // Otto gives a hint
  await page.evaluate(()=>{const e=__features.world.npcList.find(n=>n.def.id==='otto').g.position,P=__features.horse.player;P.pos.x=e.x+1.6;P.pos.z=e.z+1.5;P.heading=Math.atan2(-1.6,-1.5);});await step(100,6);
  await setDown(219.6,-141.9,3.3);s=await read();ok(/pick it up/i.test(s.ctx||''),'the hook can be picked up, also beside Otto',{ctx:s.ctx});await use();await play([],{tag:'gate-4'});s=await again('gate','glass');
@@ -87,6 +87,7 @@ async function again(t,s0){
 
  }
  /* ---- the letter ---- */
+ if(from!=='kip'){
  await setDown(11.4,-7.4,3.9);await page.evaluate(()=>{__features.valleyTales.begin('letter');});await until('June has a question',q=>q.answers.length>0||q.rec.at.letter,120);await play([],{tag:'letter-1'});s=await read();ok(s.rec.at.letter==='rook','June gives you the letter',s.rec);
  s=await again('letter','rook');await setDown(60,60,0);s=await until('Rook sits on his bucket',q=>q.people.rook.sit>.9,60);const e=await page.evaluate(()=>{const S=__features.valleyTales.book.S,q=S.jetty(-2.4);return [q.x,q.z,S.deck.h];});await setDown(e[0],e[1],e[2]);s=await read();ok(/Rook/.test(s.ctx||''),'he can be spoken to from the shore',{ctx:s.ctx});await use();await play([],{tag:'letter-2'});s=await again('letter','tell');
  await page.evaluate(()=>{const e=__features.world.npcList.find(n=>n.def.id==='june').g.position,P=__features.horse.player;P.pos.x=e.x+1.7;P.pos.z=e.z+1.4;P.heading=Math.atan2(-1.7,-1.4);P.speed=0;});await step(100,8);await use();await play([],{tag:'letter-3',stop:q=>q.rec.at.letter==='walk'&&!q.busy});s=await read();ok(s.rec.at.letter==='walk','she comes along',s.rec);
@@ -102,5 +103,34 @@ async function again(t,s0){
  ok(await page.evaluate(()=>{const t=__features.world.npcList;return /./.test(t.find(n=>n.def.id==='rook').def.idle||'')&&!__features.valleyTales.book.S.busy;}),'and have something new to say');
  await page.evaluate(()=>{const G=__features;G.ui.open('questPanel');});await page.waitForTimeout(300);await page.evaluate(()=>{document.querySelector('[data-q="tab:tales"]')?.click();});await page.waitForTimeout(500);await shot('letter-7-page');
  ok(await page.evaluate(()=>document.querySelectorAll('[data-fx^="tales:page:"]').length)===2,'both tales can be looked at again');
+ }
+ /* ---- the wall ---- */
+ const beside=(id,far=1.7)=>page.evaluate(([id,far])=>{const G=__features,e=G.world.npcList.find(n=>n.def.id===id),g=e.g.position,h=e.g.rotation.y,P=G.horse.player;P.pos.x=g.x+Math.cos(h)*far;P.pos.z=g.z-Math.sin(h)*far;P.heading=Math.atan2(g.x-P.pos.x,g.z-P.pos.z);P.speed=0;},[id,far]);
+ await page.evaluate(()=>{__features.hidePanels();__features.seFrame?.settle?.();});await setDown(236,-104,0);await beside('bf_kip');await step(100,3);await use();s=await step(100,6);
+ {const b=await page.evaluate(()=>{const b=document.querySelector('#dlg .vtAsk'),r=b?.getBoundingClientRect();return r?.width?[r.x+r.width/2,r.y+r.height/2]:null;});ok(!!b,'Kip can be asked what he is looking at',{card:s.card});await shot('kip-0-ask');await tapAt(b);}
+ await until('and he has an answer',q=>q.answers.length>0,80);await play([1,0,0,0,0],{tag:'kip-1'});s=await read();ok(s.rec.at.kip==='theo'&&s.rec.follow==='kip','he sends you to Theo',s.rec);s=await again('kip','theo');
+ await setDown(236,-104,0);await beside('bf_kip');await step(100,3);await use();seen=await play([],{});ok(seen.some(t=>/asked him/.test(t)),'asked again he only wants to know whether you have been there',seen);
+ await setDown(20,-40,0);await step(100,30);for(let i=0;i<6&&!(await read()).busy;i++){await beside('theo',2.2);await step(60,2);await use();await step(100,2);}seen=await play([1,0,0,0],{tag:'kip-2'});s=await read();ok(s.rec.at.kip==='pole'&&seen.some(t=>/bucket/.test(t)),'Theo tells of Pepper and the buckets',{rec:s.rec,seen});
+ s=await again('kip','pole');await setDown(228.4,-83.6,3.9);s=await until('Kip waits in the saddle',q=>q.sets.kip?.up&&q.sets.kip.rig,160);s=await step(100,4);ok(/pole/i.test(s.ctx||''),'the pole can be laid down',{ctx:s.ctx});await shot('kip-3-before');await use();await play([],{tag:'kip-3'});s=await again('kip','first');
+ // over the pole by one's own riding: too fast, from the wrong side, and as it should be
+ await page.evaluate(()=>{const G=__features;window.__v=0;G.on('ride',r=>{if(window.__v>0){const P=G.horse.player;r.target=window.__v;P.speed+=(window.__v-P.speed)*.2;}});});
+ const over=async(v,way=1,most=110)=>{await page.evaluate(([v,way])=>{const P=__features.horse.player;P.pos.x=226;P.pos.z=way>0?-75:-99;P.heading=way>0?Math.PI:0;P.speed=v;window.__v=v;},[v,way]);let q,note=null,air=false;for(let i=0;i<most;i++){q=await step(100);if(q.note)note=q.note;air=air||await page.evaluate(()=>__features.horse.RIG()?.heroJumpAge!=null);if(q.busy||(way>0?q.z<-97:q.z>-77))break;}await page.evaluate(()=>{window.__v=0;__features.horse.player.speed=0;});return {...q,note,air};};
+ await setDown(226,-74,Math.PI);await until('he is there',q=>q.sets.kip?.rig,160);
+ s=await over(8);ok(!s.busy&&s.rec.at.kip==='first'&&/fast|slow|trot|run away/i.test(s.note||''),'too fast does not count, and he says so',{note:s.note,rec:s.rec});await step(100,50);
+ s=await over(3.4,-1);ok(!s.busy&&s.rec.at.kip==='first'&&/other way/i.test(s.note||''),'the other way round does not count either',{note:s.note});await step(100,50);
+ for(const [at,next] of [['first','second'],['second','third'],['third','big']]){
+  s=await over(3.4);if(!s.busy)s=await step(100,12);ok(s.busy,'at a trot over '+at+', and everybody looks at Kip',{z:s.z,note:s.note,rec:s.rec});ok(at==='first'||s.air,at==='first'?'a pole on the grass is not a jump':'and the horse hops by itself');
+  const n0=s.sets.kip.crossed;seen=await play([],{tag:'kip-4-'+at});s=await read();ok(s.rec.at.kip===next&&s.sets.kip.crossed>n0,'he comes over it too, and then: '+next,{rec:s.rec,set:s.sets.kip,seen});if(next!=='big'){await setDown(226,-74,Math.PI);await step(100,6);}
+ }
+ s=await again('kip','big');
+ // the wall is a wall, unless a horse jumps it
+ await page.evaluate(()=>{const G=__features;window.__v=0;G.on('ride',r=>{if(window.__v>0){const P=G.horse.player;r.target=window.__v;P.speed+=(window.__v-P.speed)*.2;}});});
+ const wall=async jump=>{await page.evaluate(()=>{const P=__features.horse.player;P.pos.x=246;P.pos.z=-70;P.heading=Math.PI;P.speed=7.5;window.__v=7.5;});let q,done=false,note=null;for(let i=0;i<34;i++){q=await step(100);if(q.note)note=q.note;if(jump&&!done&&q.z<-81.6){done=true;await page.keyboard.down(' ');await step(60);await page.keyboard.up(' ');}}await page.evaluate(()=>{window.__v=0;__features.horse.player.speed=0;});return {...q,note};};
+ await setDown(240,-76,3.4);await until('Kip looks at the wall',q=>q.sets.kip?.up&&q.sets.kip.rig&&q.sets.kip.solid,160);s=await wall(false);ok(s.z>-87,'nobody rides through the bricks',{z:s.z});s=await wall(true);ok(s.z<-90&&/Show-off/.test(s.note||''),'but a jump goes over them, and Kip has seen it',{z:s.z,note:s.note});
+ await setDown(243.4,-92,.4);s=await until('you can stay with him',q=>/stay/i.test(q.ctx||''),60);const k0=[s.coins,s.gems];await use();if(!phone){await step(100,30);await page.keyboard.press('Escape');}seen=await play([0,0,0,0,0,0],{tag:'kip-5'});s=await read();ok(s.rec.done.kip&&seen.includes('PAGE'),'the wall can wait, and a page tells of it',{rec:s.rec,seen});ok(s.coins-k0[0]===400&&s.gems-k0[1]===5,'400 coins and 5 gems, once',{k0,now:[s.coins,s.gems]});report.wall=seen;
+ s=await again('kip','done');await setDown(236,-70,3.1,.6);await step(100,30);s=await read();ok(!s.sets.kip?.up&&!(s.ctx||'').match(/pole|stay/i),'after the tale he walks about again',{set:s.sets.kip,ctx:s.ctx});
+ const mornings=async n=>{await page.evaluate(n=>{const G=__features;G.valleyTales.change(r=>{r.done.kip=new Date(Date.now()-n*864e5).toDateString();});},n);await page.goto(ADDRESS,{waitUntil:'domcontentloaded',timeout:120000});await ready();await setDown(236,-70,3.1,.33);return until('day '+n+': in the morning he rides',q=>q.sets.kip?.up&&q.sets.kip.speed>2,220);};
+ s=await mornings(3);ok(Math.abs(s.sets.kip.level-.64)<.01,'three holes higher after three days',s.sets.kip);{let most=99;for(let i=0;i<240;i++){s=await step(100);const d=await page.evaluate(()=>{const q=__features.world.ponies.at(-1).pos,P=__features.horse.player.pos;return Math.hypot(q.x-P.x,q.z-P.z);});most=Math.min(most,d);}ok(most>2.2,'he rides round whoever stands in his way',{most});}
+ s=await mornings(11);ok(s.sets.kip.level>1.1,'and after ten days the pole is up at the top',s.sets.kip);let flown=0;for(let i=0;i<300&&!flown;i++){s=await step(100);if(s.sets.kip.u>50&&s.sets.kip.u<58)flown=await page.evaluate(()=>{const q=__features.world.ponies.at(-1);return Math.hypot(q.pos.x-246,q.pos.z+87)<1.2?q.rig.heroJumpExtra||0:0;});}ok(flown>.25,'they jump the wall',{flown});await shot('kip-6-wall');
  assert.deepEqual(report.errors,[]);ok(true,'no errors');save();clearTimeout(guard);await browser.close();console.log('DONE '+report.checks.length+' checks');
 })().catch(async e=>{console.log('FAIL '+e.message.slice(0,1500));try{await shot('fail');}catch(x){}save();await browser?.close();process.exit(1);});

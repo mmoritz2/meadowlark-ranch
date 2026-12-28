@@ -211,6 +211,7 @@ export function install(G){
  }
  /* Every obstacle gets its kind at once, and its fence one a frame while the horse waits for the start: a dozen of them in one
     frame was a pause to be felt. A fence shows itself when its surfaces are ready to be drawn, and at the latest when she rides off. */
+ G.courseFences=fences;                                  // the same poles and bricks for whoever else builds a fence
  let RAISING=[];
  function reskinFences(c,types){
   const f=(c.ce&&c.ce.diff&&c.ce.diff.fence)||1, wild=types===XC_TYPES, R=ringOf(c), byKind=Object.fromEntries(types.map(t=>[t.k,t]));
