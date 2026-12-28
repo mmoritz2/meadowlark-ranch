@@ -1,5 +1,5 @@
 import {createTravelMapArt} from './travel-map-art.js?v=travel-map-1';
-import {drawTravelMapPlaces} from './travel-map-places.js?v=travel-map-1';
+import {drawTravelMapPlaces} from './travel-map-places.js?v=valley-tales-1';
 
 const clean=s=>String(s||'').replace(/^[^\p{L}\p{N}]+/u,'').trim();
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

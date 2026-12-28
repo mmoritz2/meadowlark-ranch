@@ -1,6 +1,6 @@
 /* A talk in the Basin is face to face: the camera steps up to whoever speaks, they look at you, blink and speak,
    and the words stand underneath. It only borrows the camera: closing the card gives it back exactly as it was. */
-import {room,distanceFor,chooseAngle,horseLines,manPoint,gazeOf,stepBack} from '../talk-shot.mjs?v=talk-view-1';
+import {room,distanceFor,chooseAngle,horseLines,manPoint,gazeOf,stepBack} from '../talk-shot.mjs?v=valley-tales-1';
 export const id='talk-view';
 const TALL=.94,WIDE=.8;                                     // what the picture shows of somebody: hat to belt, and room for the hands
 export function install(G){
