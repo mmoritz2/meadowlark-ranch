@@ -1,6 +1,6 @@
 /* The gate that stays open: Barleyfold's north gate, Farmer Otto, Lotte, and somebody who walks past at night. */
 import * as Art from './props.js?v=valley-tales-1';
-import {GATE as SAY} from './words.mjs?v=valley-tales-1';
+import {GATE as SAY} from './words.mjs?v=kip-1';
 export const PLACE={x:223,z:-146};
 const WEST=220.25,EAST=225.75,Z=-146,HINGE=EAST-.17,CLOSED=Math.PI,OPEN=Math.PI*1.5+.12,GROUP=[[215,219.72],[226.28,231]];
 const FOUND={hook:[219.1,-143.9],glass:[222.9,-135.2],lantern:[225.9,-124.5]};

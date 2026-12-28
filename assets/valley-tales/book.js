@@ -1,11 +1,11 @@
 /* The book of the valley tales: opens a tale when somebody asks for it or comes near its place, keeps the way sign,
    and turns the page when it has ended. */
-import {createStage} from './stage.js?v=valley-tales-1';
-import {ABOUT,NAMES,UI,GATE,LETTER,KIP} from './words.mjs?v=valley-tales-1';
-import * as gate from './gate.js?v=valley-tales-1';
-import * as letter from './letter.js?v=valley-tales-1';
+import {createStage} from './stage.js?v=kip-1';
+import {ABOUT,NAMES,UI,GATE,LETTER,KIP} from './words.mjs?v=kip-1';
+import * as gate from './gate.js?v=kip-1';
+import * as letter from './letter.js?v=kip-1';
 import * as kip from './kip.js?v=valley-tales-1';
-import {holesOf} from './rules.mjs?v=valley-tales-1';
+import {holesOf} from './rules.mjs?v=kip-1';
 const PARTS={gate:{open:gate.createGate,ask:gate.ask,after:gate.after,ready:G=>!!G.worldPkg?.townDress?.timber&&!!G.lampLight},letter:{open:letter.createLetter,ask:letter.ask,after:letter.after,ready:G=>!!G.waterPkg?.jetty},kip:{open:kip.createKip,ask:kip.ask,after:kip.after,ready:G=>!!G.courseFences?.()&&!!G.anim?.carry}};
 const LINES={gate:GATE.idle,letter:LETTER.idle,kip:KIP.idle};
 export function openBook(G,store){

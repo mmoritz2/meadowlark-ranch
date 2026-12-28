@@ -25,7 +25,7 @@ import {TACK_PIECES} from './tack-collection.mjs?v=tack-summon-20261007';
 import {JOURNEY_CHAPTERS,journeyGearId} from './features/rider-journey-rules.mjs?v=rider-journey-1';
 import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=stall-photos-1';
 import {TALE,SCARVES,COATS,FEARS} from './foal-tale-rules.mjs?v=foal-tale-1';
-import {TALE_IDS,STEPS} from './valley-tales/rules.mjs?v=valley-tales-1';
+import {TALE_IDS,STEPS} from './valley-tales/rules.mjs?v=kip-1';
 
 const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v),keys=o=>Object.keys(o||{}),ids=(l,k='id')=>(l||[]).map(x=>x[k]),flat=o=>Object.values(o||{}).flat();
 const DAY_MS=864e5,FIRST=Date.UTC(2024,0,1);

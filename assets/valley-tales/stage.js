@@ -1,8 +1,8 @@
 /* The stage of the valley tales: people who walk where a tale needs them, talks, a camera that cuts, the hour of the
    day. A scene is an async function that waits in game time, so it stands still when the game does. It can always be
    left: Escape runs it quickly to its end, and whatever it changes has then happened. */
-import {createUI,esc} from './ui.js?v=valley-tales-1';
-import {NAMES,readTime} from './words.mjs?v=valley-tales-1';
+import {createUI,esc} from './ui.js?v=kip-1';
+import {NAMES,readTime} from './words.mjs?v=kip-1';
 export class Left extends Error{}
 const cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,ease=k=>k*k*(3-2*k),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),mix=(a,b,k)=>a+(b-a)*k;
 export function createStage(G,{onStop}={}){

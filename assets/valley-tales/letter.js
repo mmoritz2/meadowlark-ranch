@@ -1,6 +1,6 @@
 /* The letter June never sent: Auntie June, Old Rook, thirty years, and two buckets on the jetty of Loon Lake. */
 import * as Art from './props.js?v=valley-tales-1';
-import {LETTER as SAY} from './words.mjs?v=valley-tales-1';
+import {LETTER as SAY} from './words.mjs?v=kip-1';
 const HERS=[9,-9],SEAT={rook:[2.55,-.36],june:[2.55,.40]},PATH=[[10.4,-6.2],[11.6,3.2],[12.4,11.5],[14.1,17.2]];
 /* The evening is their hour: from seven until it is quite dark. */
 const EVENING=d=>d>.70&&d<.90;

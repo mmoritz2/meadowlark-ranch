@@ -1,8 +1,8 @@
 /* Valley Tales: the small part that is always there. It keeps how far each tale has come, puts the question into the
    talk of whoever has a tale to tell, a painted bubble over their head, and the page in the Journey. The tales
    themselves (assets/valley-tales/) are fetched when one of them is begun, or when you ride past what one has changed. */
-import * as R from '../valley-tales/rules.mjs?v=valley-tales-1';
-import {ABOUT,NAMES,UI,TITLE} from '../valley-tales/words.mjs?v=valley-tales-1';
+import * as R from '../valley-tales/rules.mjs?v=kip-1';
+import {ABOUT,NAMES,UI,TITLE} from '../valley-tales/words.mjs?v=kip-1';
 export const id='valley-tales';
 const PICTURES='1',NEAR={gate:[223,-146,230],letter:[18,17,130],kip:[233,-87,170]},SPEAKS={letter:{rook:'rook',tell:'june'},kip:{theo:'theo'}};
 export function install(G){
@@ -17,7 +17,7 @@ export function install(G){
   begin:t=>change(r=>R.begin(r,t)),advance:(t,from)=>change(r=>R.advance(r,t,from,today())),follow:t=>change(r=>R.follow(r,t)),
   /** The end of a tale, and what it brings: once. */
   finish(t,from){let gift='';change((r,s)=>{if(R.advance(r,t,from,today())!=='done')return;const w=R.taleOf(t).reward;if(s)G.money?.payReward?.(s,w);gift=G.money?.rewardLabel?.(w)||'';});G.money?.refreshWallet?.();G.sGem?.();return gift;}};
- const load=()=>book?Promise.resolve(book):loading||=import('../valley-tales/book.js?v=valley-tales-1').then(m=>book=m.openBook(G,store)).catch(e=>{console.warn('valley tales',e);loading=null;failed++;return null;});
+ const load=()=>book?Promise.resolve(book):loading||=import('../valley-tales/book.js?v=kip-1').then(m=>book=m.openBook(G,store)).catch(e=>{console.warn('valley tales',e);loading=null;failed++;return null;});
 
  /* ---- who has something to tell ---- */
  const speaker=t=>{const s=step(t);return s===''?(may(t)?R.taleOf(t).teller:''):SPEAKS[t]?.[s]||'';};
