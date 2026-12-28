@@ -2,7 +2,7 @@
    of the valley's other ranches sends its own rider on its own horse (assets/race-riders.mjs says who they are): they sit in
    the saddle like everybody else, ride through bends, leave each other and you room, say a word when somebody goes past,
    and ride on for a moment after the finish. events2-disciplines.js keeps the field; it asks here for everything about people. */
-import {riderOf,layWay,paceTable,meanSpeed,company,lane,startLane,funnel,holding,ROOM,GATE} from '../race-riders.mjs?v=race-riders-1';
+import {riderOf,layWay,paceTable,meanSpeed,company,lane,startLane,funnel,holding,ROOM,GATE} from '../race-riders.mjs?v=short-cuts-1';
 import {cutLine,daring} from '../race-cuts.mjs?v=1';
 import {createHoofContacts,playHoofImpact} from '../riding-feedback.js?v=snow-light-1';
 import {smallMemory} from '../small-memory.mjs?v=hair-cuts-1';
