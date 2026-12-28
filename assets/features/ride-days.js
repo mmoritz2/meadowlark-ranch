@@ -1,0 +1,112 @@
+/* Feature package 'ride-days': one page with the games of the ride days and one long row of forty gifts. This file only
+   holds the door, the page and what is remembered; a game (assets/ride-days/) is fetched when somebody wants to ride it. */
+import * as K from '../ride-days/rules.mjs?v=1';
+export const id='ride-days';
+export function install(G){
+ const S=G.save,P=G.horse?.player,T=G.tables;if(!P)return;
+ let game=null,loading=null,UI=null,last=null;
+ const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),kept=()=>K.clean(S.fresh()?.rideDays),ver='?v=1';
+ const load=()=>game?Promise.resolve(game):loading||=Promise.all([import('../ride-days/tall-ride.js?v=1'),import('../ride-days/ui.js?v=1')]).then(async([m,u])=>{UI=u;return game=await m.createTallRide({G,onDone:done,onCard:card});}).catch(e=>{console.error('ride days',e);G.toast('The post round could not be fetched. Please try again in a little while.');return null;}).finally(()=>{loading=null;});
+ /** '' when she may start now, or one short reason */
+ function why(){
+  if(P.onFoot||G.onFoot?.on)return 'Sit on your horse first.';if(P.flying)return 'Land first.';
+  if(G.course?.get?.())return 'Finish your event first.';if(G.course?.drillActive?.())return 'Finish your lesson first.';if(G.trail?.ride)return 'Finish your trail ride first.';
+  if(G.airSchool?.active?.())return 'Land first.';if(G.rescueRide?.snapshot?.().active)return 'Bring the horse home first.';if(G.roundup?.state?.().active)return 'Finish the roundup first.';
+  if(G.valleyTales?.busy)return 'Finish your tale first.';if(G.wreathRoad?.feast?.ride?.on||G.letterDay?.feast?.ride?.on)return 'Finish your ride first.';if(G.worldPkg?.vehicle?.())return 'Finish your balloon or ferry ride first.';
+  if(G.photoPause||G.cam?.isFree?.())return 'Close the camera first.';if(G.renderer?.xr?.isPresenting)return 'Take the headset off for this ride.';return '';
+ }
+ let rounds=0,asked=null;
+ async function start(mode='calm'){
+  if(asked)return false;const no=why();if(no){G.toast(no);return false;}asked=mode;
+  if(!game)G.toast('📦 Wren is fetching the parcels.');
+  const g=await load();asked=null;if(!g)return false;const late=why();if(late){G.toast(late);return false;}
+  G.hidePanels?.();G.seFrame?.settle?.();G.dialogue?.settle?.();const n=kept()[mode]?.rounds||0,bad=g.start({mode,back:n%2===1,turn:rounds++});if(bad){G.toast(bad);return false;}return true;
+ }
+ /* ---- the row ---- */
+ const FOOD=T?.FOODS3||{},label={carrot:'carrots',apple:'apples',oats:'bowls of oat mash',truffle:'truffles'};
+ function view(g){
+  if(g.k==='coins')return {name:g.n+' coins',emoji:'🪙'};if(g.k==='gems')return {name:g.n+' gems',emoji:'💎'};if(g.k==='tickets')return {name:g.n+' race tickets',emoji:'🎟️'};
+  if(g.k==='food')return {name:g.n+' '+(label[g.id]||g.id),emoji:FOOD[g.id]?.emoji||{carrot:'🥕',apple:'🍎',oats:'🥣',truffle:'🍄'}[g.id]||'🥕'};
+  const i=G.boutique?.item?.(g.id);return {name:i?.name||'Something to wear',img:i?.pic||'',text:i?.desc||''};
+ }
+ const face=(v,size=64)=>v.img?'<img src="'+esc(v.img)+'" alt="" loading="lazy" decoding="async">':'<span class="rdFace" style="font-size:'+Math.round(size*.62)+'px">'+v.emoji+'</span>';
+ /** open the next gift that has been earned. Whoever owns the piece already gets coins for it. */
+ function openGift(){
+  let out=null;S.sync(s=>{const r=K.clean(s.rideDays),w=K.row(r);if(!w.ready){s.rideDays=r;return;}const g=K.giftAt(r.opened),i=g.k==='wear'?G.boutique?.item?.(g.id):null;out={g,...view(g),place:r.opened+1};r.opened++;s.rideDays=r;
+   if(g.k==='coins')G.money.payReward(s,{c:g.n});else if(g.k==='gems')G.money.payReward(s,{g:g.n});else if(g.k==='tickets')s.tickets=(s.tickets||0)+g.n;
+   else if(g.k==='food'){s.items=s.items||{};s.items[g.id]=(s.items[g.id]||0)+g.n;}
+   else if(!i||G.boutique.owned(g.id,s)){const n=Math.max(150,Math.round((i?.coins||400)*.6/10)*10);G.money.payReward(s,{c:n});out.instead=n;}
+   else if(i.kind==='horse'){(s.accInv||={})[g.id]=true;}else{s.boutique=s.boutique||{own:{},wear:{}};(s.boutique.own||={})[g.id]=Date.now();}});
+  if(out){G.money.refreshWallet?.();G.sGem?.();last=out;G.ui?.rerender?.('rideDaysPanel');}return out;
+ }
+ const told=o=>o.instead?'You have the '+esc(o.name)+' already, so here are '+o.instead+' coins.':o.g.k==='wear'?esc(o.text||'You find it in your wardrobe.'):'It is in your bag.';
+ /* ---- after a round ---- */
+ function done(r){
+  let w=null,c=0;S.sync(s=>{w=K.record(s.rideDays,{mode:r.mode,given:r.given,time:r.time,stamps:r.stamps});s.rideDays=w.rec;c=K.coins(r.given,9,r.mode);if(c)G.money.payReward(s,{c});});
+  G.money.refreshWallet?.();G.quest?.dailyEvt?.('trail',1);G.run('rideDay','tall',r);return {coins:c,first:w?.first,more:w?.more,quick:w?.quick,row:K.row(w?.rec)};
+ }
+ const clockOf=t=>{t=Math.round(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
+ function paint(r,gift=null){
+  const p=r.paid,w=K.row(kept()),n=r.given,title=n>=9?'All nine parcels!':n>=6?'A proper post round':n>=1?'The post has arrived':'Home again',news=p.quick?'Your fastest whole tower':p.more?'More parcels than ever before':'';
+  const next=K.giftAt(w.next),nv=view(next);
+  return '<h2>'+title+'</h2><div class="rdStars" role="img" aria-label="'+r.stars+' of 3 stars">'+UI.stars(r.stars)+'</div><div class="rdParcels" role="img" aria-label="'+n+' of 9 parcels">'+Array.from({length:9},(_,i)=>'<u'+(i<n?'':' class="no"')+'></u>').join('')+'</div><p>'+n+' of 9 parcels in '+clockOf(r.time)+(p.coins?' · +'+p.coins+' coins':'')+'</p>'+(news?'<p><b>'+news+'</b></p>':'')
+   +(gift?'<div class="rdGift">'+face(gift,76)+'<div><b>'+esc(gift.name)+'</b>'+told(gift)+'</div></div>':'')
+   +'<div class="rdBar"><span>+'+r.stamps+(r.stamps===1?' stamp':' stamps')+'</span><i><u style="width:'+Math.round(Math.min(1,w.ready?1:w.have/w.need)*100)+'%"></u></i><span>'+(w.ready?(w.ready===1?'A gift is waiting':w.ready+' gifts are waiting'):w.have+' of '+w.need)+'</span></div>'+(w.ready?'':'<p style="font-size:15px">Next gift: '+esc(nv.name)+'</p>')
+   +'<div class="rdDo">'+(w.ready?'<button type="button" class="open first" data-rd="gift">Open your gift</button>':'')+'<button type="button" class="'+(w.ready?'':'first')+'" data-rd="again">Once more</button><button type="button" data-rd="page">All gifts</button><button type="button" data-rd="on">Ride on</button></div>';
+ }
+ let shown=null;
+ function card(op,r){
+  if(op==='show'){shown=r;game.ui.card(paint(r));return;}
+  if(op==='gift'){const g=openGift();if(g)game.ui.card(paint(shown,g));return;}
+  const mode=shown?.mode||'calm';shown=null;game.drop();if(op==='again')start(mode);else if(op==='page')open();
+ }
+ /* ---- the page ---- */
+ const CSS=`
+#rideDaysPanel .rpGame{display:grid;grid-template-columns:minmax(260px,1.15fr) 1fr;background:#fffaf0;border:1px solid #dcccae;border-radius:18px;overflow:hidden;box-shadow:0 2px 8px rgba(70,45,20,.12)}
+#rideDaysPanel .rpPic{position:relative;min-height:250px;background:#b9c4a4}#rideDaysPanel .rpPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#rideDaysPanel .rpText{padding:18px 22px 20px;display:flex;flex-direction:column;gap:8px}#rideDaysPanel .rpText h3{margin:0;font-size:26px;line-height:1.15;color:#33241a}#rideDaysPanel .rpText p{margin:0;font-size:16px;line-height:1.45;color:#5a4634}
+#rideDaysPanel .rpBest{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:#6b4d22;min-height:26px}#rideDaysPanel .rpBest svg{width:22px;height:22px;flex:none}
+#rideDaysPanel .rpDo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}#rideDaysPanel .rpDo div{font-size:14px;color:#6b5540;line-height:1.3;margin-top:5px}
+#rideDaysPanel.rpP .rpDo button{width:100%;min-height:50px;font-size:17px}
+#rideDaysPanel .rpRow{margin-top:18px}#rideDaysPanel .rpHead{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin:0 4px 8px}#rideDaysPanel .rpHead b{font-size:20px;white-space:nowrap;color:#fff6e2}#rideDaysPanel .rpHead span{font-size:15px;text-align:right;font-weight:700;color:#f0dfbd}
+#rideDaysPanel .rpLine{display:flex;gap:10px;overflow-x:auto;padding:4px 4px 12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+#rideDaysPanel .rpGift{position:relative;flex:0 0 128px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px 12px;border-radius:14px;background:#fffaf0;border:1px solid #dcccae;text-align:center;color:#3b2c1a;box-sizing:border-box}
+#rideDaysPanel .rpGift .rpFace{width:84px;height:84px;display:grid;place-items:center}#rideDaysPanel .rpGift img{width:84px;height:84px;object-fit:contain;display:block}#rideDaysPanel .rpGift .rdFace{line-height:1}#rideDaysPanel .rpGift .rdFace .noe{width:52px;height:52px}
+#rideDaysPanel .rpGift b{font-size:14.5px;line-height:1.2;min-height:35px;display:flex;align-items:center}#rideDaysPanel .rpGift small{font-size:13px;font-weight:700;color:#8a6a3a;min-height:20px}
+#rideDaysPanel .rpGift i.no{position:absolute;left:8px;top:7px;font:800 13px/1 inherit;font-style:normal;color:#a58a60}
+#rideDaysPanel .rpGift.had{background:#efe6d2}#rideDaysPanel .rpGift.had .rpFace,#rideDaysPanel .rpGift.had b{opacity:.55}#rideDaysPanel .rpGift.had small{color:#3f7048}
+#rideDaysPanel .rpGift.ready{border:2px solid #d08b35;background:#fff3d6;box-shadow:0 0 0 3px rgba(208,139,53,.22)}#rideDaysPanel .rpGift.next{border:2px solid #b79b68}
+#rideDaysPanel .rpGift .bar{width:100%;height:9px;border-radius:6px;background:#e6dabd;overflow:hidden}#rideDaysPanel .rpGift .bar u{display:block;height:100%;background:#d08b35;border-radius:6px}
+:root:root #rideDaysPanel .rpOpen.rpOpen{min-height:44px!important;width:100%!important;padding:0 6px!important;font-size:15px!important;background:#c77a2a!important;color:#fff!important;border:0!important;border-radius:11px!important}
+#rideDaysPanel .rpNew{display:flex;align-items:center;gap:16px;margin-top:16px;padding:12px 18px;border-radius:16px;background:#fff3d6;border:2px solid #d08b35;color:#3b2c1a}#rideDaysPanel .rpNew img{width:96px;height:96px;object-fit:contain}#rideDaysPanel .rpNew .rdFace .noe{width:60px;height:60px}#rideDaysPanel .rpNew b{display:block;font-size:20px}#rideDaysPanel .rpNew div{font-size:15px;line-height:1.4}
+@media(max-width:700px){#rideDaysPanel .rpGame{grid-template-columns:1fr}#rideDaysPanel .rpPic{min-height:0;aspect-ratio:16/9}#rideDaysPanel .rpText{padding:14px 16px 16px}#rideDaysPanel .rpText h3{font-size:23px}}
+@media(max-height:480px){#rideDaysPanel .rpPic{min-height:0}#rideDaysPanel .rpText{padding:12px 16px;gap:5px}#rideDaysPanel .rpText h3{font-size:21px}#rideDaysPanel .rpText p{font-size:14.5px;line-height:1.35}#rideDaysPanel .rpDo div{font-size:13px}#rideDaysPanel.rpP .rpDo button{min-height:44px}#rideDaysPanel .rpRow{margin-top:12px}}
+`;
+ let styled=false,slide=false;
+ function best(b){return b.rounds?'Best '+b.most+' of 9'+(b.fast?', all nine in '+clockOf(b.fast):''):'Not ridden yet';}
+ function gift(i,r,w){
+  const g=K.giftAt(i),v=view(g),had=i<r.opened,ready=!had&&i<r.opened+w.ready,next=i===w.next,first=i===r.opened&&ready;
+  return '<div class="rpGift'+(had?' had':ready?' ready':next?' next':'')+'" data-place="'+(i+1)+'"><i class="no">'+(i+1)+'</i><div class="rpFace">'+face(v,84)+'</div><b>'+esc(v.name)+'</b>'+(had?'<small>Yours</small>':first?'<button type="button" class="rpOpen" data-fx="ridedays:gift">Open</button>':ready?'<small>Waiting for you</small>':next?'<div class="bar"><u style="width:'+Math.round(w.have/w.need*100)+'%"></u></div><small>'+w.have+' of '+w.need+' stamps</small>':'<small>'+K.cost(i)+' stamps</small>')+'</div>';
+ }
+ function render(){
+  if(!styled){styled=true;const s=document.createElement('style');s.id='rideDaysPageCss';s.textContent=CSS;document.head.append(s);}
+  const r=kept(),w=K.row(r),all=Math.max(40,w.next+1),from=r.opened>=40?Math.max(0,r.opened-3):0,panel=document.getElementById('rideDaysPanel');panel?.classList.add('rpP');slide=true;const most=Math.max(r.calm.most,r.windy.most),star=n=>n>=9?3:n>=6?2:n>0?1:0;
+  const S5='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.7l-6.4 3.5L7 14.1 1.7 9.1l7.2-.9z" ';
+  setTimeout(()=>{const L=document.querySelector('#rideDaysPanel .rpLine'),q=L?.querySelector('.ready,.next');if(slide&&L&&q){slide=false;L.scrollLeft=q.offsetLeft-L.offsetLeft-L.clientWidth/2+q.offsetWidth/2;}},0);
+  return '<section class="rpGame"><div class="rpPic"><img src="assets/ride-days/tall-post.webp'+ver+'" alt="A horse with a tall tower of parcels behind the saddle"></div><div class="rpText"><h3>The Tall Post</h3><p>Nine parcels stand behind your saddle, and nine people wait for them. Ride softly: the tower leans when you turn, start and stop. A parcel that slides off lies in the grass until you ride over it.</p>'
+   +'<div class="rpBest">'+[0,1,2].map(i=>S5+'fill="'+(i<star(most)?'#e2a52c':'#e6dabd')+'"/></svg>').join('')+'</div><div class="rpDo"><div><button type="button" class="claimBtn" data-fx="ridedays:go:calm">Calm day</button><div>'+best(r.calm)+'</div></div><div><button type="button" data-fx="ridedays:go:windy">Windy day</button><div>'+(r.windy.rounds?best(r.windy):'Gusts, and more stamps')+'</div></div></div></div></section>'
+   +(last?'<div class="rpNew">'+face(last,96)+'<div><b>'+esc(last.name)+'</b>'+told(last)+'</div></div>':'')
+   +'<section class="rpRow"><div class="rpHead"><b>Forty gifts</b><span>'+(r.opened>=40?'All forty are yours. Now a purse of coins every ten stamps':'A stamp for every parcel · '+r.opened+' of 40')+'</span></div><div class="rpLine">'+Array.from({length:all-from},(_,k)=>gift(from+k,r,w)).join('')+'</div></section>';
+ }
+ G.ui?.panel?.({id:'rideDaysPanel',title:'Ride days',render});
+ function open(){last=null;G.ui?.open?.('rideDaysPanel');G.ui?.rerender?.('rideDaysPanel');}
+ G.ui?.action?.('ridedays',a=>{if(a?.[0]==='go')start(a[1]==='windy'?'windy':'calm');else if(a?.[0]==='gift')openGift();else open();});
+ /* ---- the game runs with the world ---- */
+ G.on('tick',dt=>{game?.tick(dt);});G.on('lighting',dt=>{game?.draw(dt);});G.on('ride',R=>{game?.ride(R);});
+ const gate=what=>{if(!game?.on)return;G.toast(what==='flight'?'Not with a tower on your back! Bring the post round first.':'Bring the post round first, or press the cross.');return true;};
+ G.on('activityGate',gate);G.on('courseGate',()=>gate('course'));G.on('travelGate',()=>gate('travel'));
+ G.on('escape',()=>{if(game?.ui.carded){card('on');return true;}});
+ G.on('state',o=>{if(game?.on)o.rideDays=game.state;});
+ S.ensure?.(s=>{if(s.rideDays!==undefined)s.rideDays=K.clean(s.rideDays);});
+ G.rideDays={open,start,why,openGift,load,kept,row:()=>K.row(kept()),stop:()=>game?.stop(),get game(){return game;},get state(){return game?.state||null;}};
+}

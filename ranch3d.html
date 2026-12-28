@@ -781,6 +781,7 @@ import {RANCH_PASTURE_ROUTE,RANCH_PASTURE_ROAD,RANCH_PASTURE_GATE,RANCH_GRANDSTA
 import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
 import {clearTaleGlades,taleGlade} from './assets/foal-tale-places.mjs?v=foal-tale-1';
 import {CUT_TRACKS} from './assets/race-cuts.mjs?v=1';
+import {POST_TRACKS} from './assets/ride-days/rounds.mjs?v=1';
 import {BACK_TRACKS} from './assets/race-together.mjs?v=1';
 import {plantTaleTree,gateGlade,TRACK as KIP_TRACK} from './assets/valley-tales/places.mjs?v=kip-1';
 import {seasonAt,seasonByNumber,rowAt,rowTier,turnRow,payOldRows,firstToday,ROW_DAYS} from './assets/season-calendar.mjs?v=real-seasons-1';
@@ -15538,7 +15539,7 @@ function installFeatures(){
       base height), and mark the matching collider climb:true so it does not shove her off it */
    climbables:[],
    /* tracks somebody of the valley rides every day: course-clear.js mows them */
-   riddenTracks:[KIP_TRACK,...CUT_TRACKS,...BACK_TRACKS],
+   riddenTracks:[KIP_TRACK,...CUT_TRACKS,...BACK_TRACKS,...POST_TRACKS],
    mats:{plankBrownMat,whitePaintMat,paintMat},makeGate,buildPen,buildDecorMesh,addThing,addNPC,addFT,addRegion,addBuilding,addForageSpot,addBoard,
    npcList,npcCharacters,sunDir,practiceJumps:jumps,visitors,spawnCritter,CRITTER_DEFS,critters,updateShoes,regionAt,mapMarkers:MAP_MARKERS,miniMarkers:MINI_MARKERS,carrots,forage,forageArt,FORAGE_SPOTS,FORAGE_MK,nearThing:()=>nearThing,buildFtBar,
    /* Every tree in the basin as {x,z,s}. The follow camera needs it: followCamera.frame()

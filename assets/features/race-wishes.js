@@ -3,7 +3,7 @@
    carry longer, a push at the start. It wears a ribbon behind the saddle for every wish that came true, a short one for the
    first step and a long one for the full wish. Once a week each race pays for them. */
 import * as R from '../race-wishes.mjs?v=1';
-import {createSaddleRibbons} from '../saddle-ribbons.mjs?v=1';
+import {createSaddleRibbons} from '../saddle-ribbons.mjs?v=2';
 export const id='race-wishes';
 export const COLOURS=['#c22f49','#2c69b8','#e0ab2c'];
 export function install(G){

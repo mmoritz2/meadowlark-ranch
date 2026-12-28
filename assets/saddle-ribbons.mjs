@@ -2,21 +2,21 @@
    Each ribbon is a short chain of points that hangs, is carried by the wind of the ride and rests on the horse's own back,
    which is measured once on the skin. The knot follows the bone it is tied beside. */
 const N=12,SUB=3,ROWS=N*SUB,GRID={x0:-.36,x1:.36,nx:31,z1:-.36,z0:-1.14,nz:33};
+/** F: the horse as boutique-wear.js measures it (points of the skin in the standing frame) */
+export function backOf(F){
+ const {x0,x1,nx,z0,z1,nz}=GRID,Y=new Float32Array(nx*nz).fill(-9),P=F.pts;
+ /* the triangles of the skin seen from above, highest wins */
+ const ix=F.skin.geometry.index,n=ix?ix.count:P.length/3,sx=(nx-1)/(x1-x0),sz=(nz-1)/(z1-z0);let top=-9;
+ for(let t=0;t<n;t+=3){const a=(ix?ix.getX(t):t)*3,b=(ix?ix.getX(t+1):t+1)*3,c=(ix?ix.getX(t+2):t+2)*3;if(P[a+2]>z1+.05||P[a+2]<z0-.05||P[a+1]<.5)continue;
+  const ax=(P[a]-x0)*sx,az=(P[a+2]-z0)*sz,bx=(P[b]-x0)*sx,bz=(P[b+2]-z0)*sz,cx=(P[c]-x0)*sx,cz=(P[c+2]-z0)*sz,D=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(D)<1e-9)continue;
+  for(let j=Math.max(0,Math.ceil(Math.min(az,bz,cz)-.001)),J=Math.min(nz-1,Math.floor(Math.max(az,bz,cz)+.001));j<=J;j++)for(let i=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-.001)),I=Math.min(nx-1,Math.floor(Math.max(ax,bx,cx)+.001));i<=I;i++){
+   const u=((bz-cz)*(i-cx)+(cx-bx)*(j-cz))/D,v=((cz-az)*(i-cx)+(ax-cx)*(j-cz))/D,w=1-u-v;if(u<-.01||v<-.01||w<-.01)continue;const y=u*P[a+1]+v*P[b+1]+w*P[c+1],o=j*nx+i;if(y>Y[o])Y[o]=y;if(y>top)top=y;}}
+ if(top<0)return null;
+ return (x,z)=>{const a=(x-x0)/(x1-x0)*(nx-1),b=(z-z0)/(z1-z0)*(nz-1);if(a<0||b<0||a>nx-1||b>nz-1)return -9;const i=Math.min(nx-2,a|0),j=Math.min(nz-2,b|0),u=a-i,v=b-j,A=j*nx+i;if(Math.min(Y[A],Y[A+1],Y[A+nx],Y[A+nx+1])<0)return -9;return (Y[A]*(1-u)+Y[A+1]*u)*(1-v)+(Y[A+nx]*(1-u)+Y[A+nx+1]*u)*v;};
+}
 export function createSaddleRibbons({THREE:T,scene,kit}){
  const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),group=new T.Group();group.name='Saddle ribbons';scene.add(group);
  let on=null,t=0;const now=new T.Matrix4(),back=new T.Matrix4(),p=V(),q=V(),d=V(),side=V(),up=V(),nrm=V(),acc=V(),wind=V(),right=V(),head=V();
- /** F: the horse as boutique-wear.js measures it (points of the skin in the standing frame) */
- function backOf(F){
-  const {x0,x1,nx,z0,z1,nz}=GRID,Y=new Float32Array(nx*nz).fill(-9),P=F.pts;
-  /* the triangles of the skin seen from above, highest wins */
-  const ix=F.skin.geometry.index,n=ix?ix.count:P.length/3,sx=(nx-1)/(x1-x0),sz=(nz-1)/(z1-z0);let top=-9;
-  for(let t=0;t<n;t+=3){const a=(ix?ix.getX(t):t)*3,b=(ix?ix.getX(t+1):t+1)*3,c=(ix?ix.getX(t+2):t+2)*3;if(P[a+2]>z1+.05||P[a+2]<z0-.05||P[a+1]<.5)continue;
-   const ax=(P[a]-x0)*sx,az=(P[a+2]-z0)*sz,bx=(P[b]-x0)*sx,bz=(P[b+2]-z0)*sz,cx=(P[c]-x0)*sx,cz=(P[c+2]-z0)*sz,D=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(D)<1e-9)continue;
-   for(let j=Math.max(0,Math.ceil(Math.min(az,bz,cz)-.001)),J=Math.min(nz-1,Math.floor(Math.max(az,bz,cz)+.001));j<=J;j++)for(let i=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-.001)),I=Math.min(nx-1,Math.floor(Math.max(ax,bx,cx)+.001));i<=I;i++){
-    const u=((bz-cz)*(i-cx)+(cx-bx)*(j-cz))/D,v=((cz-az)*(i-cx)+(ax-cx)*(j-cz))/D,w=1-u-v;if(u<-.01||v<-.01||w<-.01)continue;const y=u*P[a+1]+v*P[b+1]+w*P[c+1],o=j*nx+i;if(y>Y[o])Y[o]=y;if(y>top)top=y;}}
-  if(top<0)return null;
-  return (x,z)=>{const a=(x-x0)/(x1-x0)*(nx-1),b=(z-z0)/(z1-z0)*(nz-1);if(a<0||b<0||a>nx-1||b>nz-1)return -9;const i=Math.min(nx-2,a|0),j=Math.min(nz-2,b|0),u=a-i,v=b-j,A=j*nx+i;if(Math.min(Y[A],Y[A+1],Y[A+nx],Y[A+nx+1])<0)return -9;return (Y[A]*(1-u)+Y[A+1]*u)*(1-v)+(Y[A+nx]*(1-u)+Y[A+nx+1]*u)*v;};
- }
  function strip(){const g=new T.BufferGeometry(),pos=new Float32Array((ROWS+1)*2*3),uv=[],ix=[];for(let i=0;i<=ROWS;i++){uv.push(0,i/ROWS,1,i/ROWS);if(i<ROWS){const o=i*2;ix.push(o,o+1,o+2,o+1,o+3,o+2);}}
   g.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(pos.length),3).setUsage(T.DynamicDrawUsage));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);return g;}
  /* list: [{col,len}] from left to right; z: where they are tied, in metres behind the middle of the horse */
@@ -26,7 +26,7 @@ export function createSaddleRibbons({THREE:T,scene,kit}){
   const L=on={bone,at,lift,k,from:F.scene.matrixWorld.clone(),toF:F.scene.matrixWorld.clone().invert(),was:bone.matrixWorld.clone().invert(),z,cords:[],fresh:true,last:V()};
   list.forEach((r,i)=>{const x=(i-(list.length-1)/2)*.108,tied=V(x,at(x,z)+lift,z),mat=kit.satin(r.col);
    for(const s of [-1,1]){const g=strip(),m=new T.Mesh(g,mat);m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;group.add(m);const len=r.len*(s<0?1:.86);
-    L.cords.push({m,tied:tied.clone().add(V(s*.008,-.004,-.012)),step:len/N,w:r.w||.022,s,x,h:.010+(i*2+(s>0?1:0))*.0032,ph:i*1.9+(s>0?.8:0),P:Array.from({length:N+1},()=>V()),O:Array.from({length:N+1},()=>V()),lies:Array.from({length:N+1},()=>({v:V(0,1,0),k:0}))});}
+    L.cords.push({m,tied:tied.clone().add(V(s*.008,-.004,-.012)),step:len/N,w:r.w||.022,s,x,h:.018+(i*2+(s>0?1:0))*.0032,ph:i*1.9+(s>0?.8:0),P:Array.from({length:N+1},()=>V()),O:Array.from({length:N+1},()=>V()),lies:Array.from({length:N+1},()=>({v:V(0,1,0),k:0}))});}
    const b=new T.Mesh(loops,mat);b.castShadow=true;b.matrixAutoUpdate=false;b.userData.tied=new T.Matrix4().compose(tied.clone().add(V(0,.010,0)),new T.Quaternion().setFromEuler(new T.Euler(-1.12,0,(i-(list.length-1)/2)*-.34)),V(.155,.155,.155));group.add(b);});
   L.loops=loops;return true;
  }
