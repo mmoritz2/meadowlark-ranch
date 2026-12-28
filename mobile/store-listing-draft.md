@@ -1,28 +1,63 @@
 # Meadowlark Ranch — App Store listing draft
 
-**Development draft; not ready to publish.** This describes the planned offline native edition using features present in the game. Copy and screenshots must be checked against the final tested iOS build. Asset rights, metadata, privacy, signing, and device validation remain unresolved.
+**Development draft; not ready to publish.** Written on 27 December 2026 for the offline app edition that `npm run stage` makes. The numbers were counted in that edition on the same day: count them again before the text is used. Copy and screenshots must be checked against the final tested iOS build. Asset rights, metadata, privacy, signing, and device validation remain unresolved.
 
 ## Proposed listing text
 
+Apple's limits: name 30 characters, subtitle 30, promotional text 170, keywords 100, description 4,000. `tools/test-store-listing.mjs` checks them.
+
 **Name:** Meadowlark Ranch
 
-**Subtitle:** Ride, care, and explore
+**Subtitle:** Horses, pegasi and dragons
 
-**Promotional text:** Meet your horse, find your pace, and follow the next trail. Care for your horses, explore the ranch, and take on riding events in a world of your own.
+**Promotional text:** Your horse looks up when you come in. Saddle up, gallop through wildflowers, jump a course, or climb onto a pegasus and see the whole valley from above.
 
 **Description:**
 
-Welcome to Meadowlark Ranch. Saddle up, explore the countryside, and build a life with your horses.
+Your horse is waiting in the stall. Open the door and the whole valley is yours.
 
-Choose your pace from walk through gallop, guide your horse around the ranch, and practice your jumps. Follow quests, enter riding events, and earn progress as you learn the trails.
+RIDE
+Walk, trot, canter and gallop through meadows, woods, snowy hills and canyon country. Manes and tails move with every stride, hooves leave prints, and the tall grass parts in front of you.
 
-Spend time in the stable, care for your horses, and develop their skills. Save your ranch on your device and return for another ride.
+FIND YOUR HORSE
+99 breeds to discover. Friesians with feathered hooves, tall Shires, spotted Appaloosas and small, shaggy ponies. Then the magic ones: unicorns, winged pegasi, horses with starlight in their coats, and dragons you can saddle. Some you buy with coins you earned, some you raise as foals, and some run wild until they trust you.
 
-This edition is designed for offline single-player play. Its local progress stays on the device; cloud synchronization and online clubs are not included.
+FLY
+Pegasi and dragons really take off. Climb, glide, roll, flip, and land in a field you have never seen.
 
-**Candidate keywords:** horses, riding, ranch, stable, equestrian, jumping, exploration
+LOOK AFTER THEM YOURSELF
+Get down from the saddle. Hold out an apple and your horse takes it from your hand. Brush until the coat shines, lead your horse on a rope, or just stand together for a while. No horse here ever starves or gets ill because you were away.
 
-**Category proposal:** Games. Choose the final subcategories after reviewing the release build and App Store Connect's current options.
+COMPETE
+17 events: show jumping, dressage, races and more. Practise your jumps first, then ride for a ribbon.
+
+MAKE IT YOURS
+Choose your rider's face, hair and clothes. Give your horses 19 mane styles, 12 tail styles, and more than 100 things to wear. Build up your ranch and let 20 kinds of pets come along, from a fluffy chick to a small dragon.
+
+FOLLOW A STORY
+A small foal is born with wings too weak to fly. She needs somebody. Around the year the ranch has its own feast days, with letters to deliver and gifts to find.
+
+MADE TO BE CALM
+No ads. No chat with strangers. No real-money purchases. You can play without the internet, and your ranch is saved on your own device.
+
+**Keywords:** `horse,riding,pony,unicorn,pegasus,dragon,ranch,stable,foal,jumping,dressage,breeding,equestrian,pets`
+
+**Category proposal:** Games, with Simulation and Adventure (or Family) below it. Whether it should be in the Kids category is for the publisher to decide: that category has extra rules about links, data and parental gates.
+
+### Every sentence and what it stands on
+
+| Sentence | Where it comes from |
+| --- | --- |
+| 99 breeds | `BREEDS3` of the app edition: 43 natural, 30 magic, 6 unicorns, 5 winged, 15 dragons |
+| 17 events | `EVENTS3`: jumping, races, dressage and more |
+| more than 100 things to wear, 19 mane and 12 tail styles | the Market and Horse Style of the app edition (118 things) |
+| 20 kinds of pets | `PETS3` |
+| roll and flip | `assets/air-tricks.mjs` |
+| hand feeding, brushing, leading | `assets/features/hands-on.js`, `assets/features/leading.js` |
+| no horse starves or gets ill | horses have no hunger, thirst or grooming needs |
+| the foal with weak wings | `assets/features/foal-tale.js` |
+| feast days with letters | `assets/feasts-page.mjs`, `assets/features/letter-day.js` |
+| no ads, chat or purchases, offline | `mobile/scripts/native-edition.mjs`: check again on a phone in flight mode |
 
 Do not include Star Equestrian's name, branding, screenshots, artwork, or claims of equivalence in the listing. Meadowlark needs its own verified screenshots and identity. Do not claim a frame rate, minimum-device performance, an assigned age rating, full offline reliability, or cleared distribution rights without the corresponding evidence.
 
@@ -30,13 +65,20 @@ Do not include Star Equestrian's name, branding, screenshots, artwork, or claims
 
 Capture these from the actual iOS build on supported device classes, with readable game UI and no development overlays. Do not substitute desktop captures for device acceptance evidence.
 
-1. A clean landscape riding view showing the selected horse, scenery, and touch controls. Suggested caption: “Find your riding rhythm.”
-2. The stable and horse-care interaction. Suggested caption: “Make time for your horses.”
-3. A jump during a riding event, followed by the real results screen. Suggested caption: “Practice, compete, improve.”
-4. A quest objective and its visible destination in the world. Suggested caption: “Follow the next trail.”
-5. Horse progression or customization available in the final offline edition. Suggested caption: “Grow your ranch story.”
+1. Gallop through wildflowers on the Friesian. “Ride into the wildflowers”
+2. A pegasus above the valley. “Take off”
+3. A horse taking an apple from the hand. “Be there for your horse”
+4. A jump in a competition. “Clear every fence”
+5. A dragon with its wings spread. “Ride a dragon”
+6. The stall menu with the player's own horse. “Your horse is waiting”
+7. My Horses. “99 breeds to discover”
+8. Horse Style with a unicorn. “Make them yours”
+9. The Market. “Always something new”
+10. A magic horse at night. “Meet the magic ones”
 
-Confirm every pictured breed, tack item, environment asset, and text is covered by the exact distribution permissions. Capture only content accessible in the submitted build. Produce a final Meadowlark app icon; the generated iOS project's current icon is a development placeholder.
+Drafts of these pictures were taken on 27 December 2026 from the staged app copy in a computer's browser (2868 × 1320, the size for the largest iPhones). They show what the final ones should look like. **They are not the final ones**: those must come from the iOS build on a device.
+
+Confirm every pictured breed, tack item, environment asset, and text is covered by the exact distribution permissions. Capture only content accessible in the submitted build. The app icon is made from the game's own horses (`tools/app-icon/`); the owner still has to choose between four drafts.
 
 ## Fields that still need the publisher
 

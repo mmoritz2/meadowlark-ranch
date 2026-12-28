@@ -14,6 +14,7 @@
    same stall stands behind the same words. */
 import {icon} from '../menu-stall/icons.mjs?v=stall-menu-3';
 import {smallMemory} from '../small-memory.mjs?v=hair-cuts-1';
+import {photoFor} from '../menu-stall/photos.mjs?v=stall-photos-1';
 /* what the player last pressed, heard before any screen can keep the key to itself (the wardrobe and Horse Overview do) */
 let ears=null;for(const k of['pointerdown','click','keydown'])addEventListener(k,e=>ears?.(e),true);
 export const id='stall-menu';
@@ -150,10 +151,11 @@ export function install(G){
    await s.setPet(G.pets?.active?.()||null).catch(()=>{});await s.warmUp();times.ready=performance.now()-t0;performance.mark('stall ready');s.times=times;stage=s;return s;
   })().catch(e=>{fail(e);return null;}).finally(()=>{making=null;letGoLater();});
  }
- /* the photograph whose horse looks most like yours */
- const COATS={bay:'#7a4a2a',chestnut:'#a5562a',black:'#1d1a19',grey:'#c3c3c2',gold:'#d3a25c'};
- function stillFor(){const h=ridden(),rgb=c=>{const m=/^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(c||'');return m?m.slice(1).map(x=>parseInt(x,16)):[122,74,42];},a=rgb(h?.colors?.body);let best='bay',d=1e9;for(const k in COATS){const b=rgb(COATS[k]),e=(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;if(e<d){d=e;best=k;}}return !h||h.dragon||h.egg?'empty':best;}
- function paintStill(){const u='url("'+url('img/still-'+(st.view==='aisle'?'aisle':stillFor())+'.webp')+'")';if(still.style.backgroundImage!==u)still.style.backgroundImage=u;}
+ /* The photograph is of a horse of your own breed, in the shape of your screen (assets/menu-stall/photos.mjs) */
+ const stillFor=()=>url(photoFor(ridden(),innerWidth,innerHeight));
+ function paintStill(){const u='url("'+(st.view==='aisle'?url('img/still-aisle.webp'):stillFor())+'")';if(still.style.backgroundImage!==u)still.style.backgroundImage=u;}
+ /* the picture is there before you ask for it, also after you have changed horses */
+ let warm='';function warmStill(){const u=stillFor();if(u===warm)return;warm=u;const i=new Image();i.src=u;}
  async function wake(){
   if(!st.on)return;const s=await prepare();if(!s||!st.on||stillOnly()){if(stage&&stillOnly()){stage.stop();alive(false);}return;}
   const turn=st.opened;s.start();const h=ridden();
@@ -276,7 +278,7 @@ export function install(G){
  (async()=>{while($('load'))await wait(400);await wait(2600);
   try{if(sessionStorage.getItem('mlrStall')){sessionStorage.removeItem('mlrStall');if(!anyOpen())HUD.open();}}catch(e){}
   while(!st.on&&(document.hidden||elsewhere()||!G.horse.RIG?.()?.ready))await wait(700);
-  for(const k of['still-'+stillFor(),'still-aisle']){const i=new Image();i.src=url('img/'+k+'.webp');}
+  warmStill();G.on?.('interval30',()=>{if(!st.on)warmStill();});{const i=new Image();i.src=url('img/still-aisle.webp');}
   if(!st.on&&!SMALL)await prepare();})();
  G.stallMenu={tooSlow,leaving,back,go,state:()=>({on:st.on,view:st.view,sel:st.list[st.sel]?.id??null,live:st.live,broken,resting:resting(),preparing:!!making,ready:!!stage,trip:trip&&{k:trip.k,seen:!!trip.seen,last:trip.last},times:stage?.times||null}),
   get stage(){return stage;},prepare,force(v){st.force=v;broken=null;if(st.on)wake();}};

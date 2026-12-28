@@ -93,6 +93,8 @@ body.touch #specHud button,body.touch #tourHud button{min-height:44px;min-width:
 @media(min-width:761px) and (max-height:500px){
  body #shopPanel.se-mk{--market-top:56px;--market-side:176px;padding-top:calc(56px + 10px)!important;padding-left:calc(176px + 14px + var(--cut-l))!important;padding-right:calc(14px + var(--cut-r))!important}
  body #seMkTop{--market-top:56px}
+ /* a short message stands in the empty middle of the bar, never on the prices */
+ html body.se-hud.se-market-open #toasts{top:5px!important;bottom:auto!important;left:calc(var(--cut-l) + 190px)!important;transform:none!important;width:min(330px,calc(100vw - 600px))!important;align-items:flex-start!important}
  body #shopPanel.se-mk>.crow.se-mk-side{padding-top:8px!important;padding-bottom:8px!important}
 }
 /* The small iPhones are narrower than that: bar and department list in two low rows. */
@@ -104,4 +106,7 @@ body.touch #specHud button,body.touch #tourHud button{min-height:44px;min-width:
  body #shopPanel.se-mk>.crow.se-mk-side{top:54px;height:52px;padding:4px 14px!important}
  :root:root:root #shopPanel.se-mk>.crow.se-mk-side{background-color:#24180f!important}
  body #shopPanel.se-mk{padding-top:114px!important}
+ html body.se-hud.se-market-open #toasts{top:58px!important;bottom:auto!important;left:auto!important;right:14px!important;transform:none!important;width:min(360px,58vw)!important;align-items:flex-end!important}
 }
+/* The Browse bar of every narrow Market: what you scroll goes behind it, not through it. */
+@media(max-width:760px){:root:root:root #shopPanel.se-mk>.crow.se-mk-side{background-color:#24180f!important}}

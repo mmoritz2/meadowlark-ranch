@@ -31,6 +31,12 @@ exclude:
   - "assets/models/horse-imports/wildmesh-white-western/*"
   - "assets/models/horse-imports/wildmesh-white-western/game/native-candidate/*"
   - "assets/breed-thumbnails/artist-study.webp"
+  - "assets/menu-stall/img/still-bay.webp"
+  - "assets/menu-stall/img/still-black.webp"
+  - "assets/menu-stall/img/still-chestnut.webp"
+  - "assets/menu-stall/img/still-gold.webp"
+  - "assets/menu-stall/img/still-grey.webp"
+  - "assets/menu-stall/img/still-empty.webp"
   # NOT ALLOWED IN EVERY COUNTRY
   - "assets/models/*_textured.glb"
   - "assets/models/horse_*_rigged.glb"

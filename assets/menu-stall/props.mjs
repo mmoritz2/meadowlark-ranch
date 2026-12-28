@@ -102,7 +102,7 @@ export function* thingSteps({scene,M,strawMat,blade}){
   b.add(sheet((u,v)=>{const x=(u-.5)*w,y=(v-.5)*h,e=Math.pow(Math.abs(u-.5)*2,6)*.006,curl=Math.pow(1-v,5)*(.012+.022*Math.pow(u,3)),fold=.0035*Math.abs(((u*4)%1)-.5)+.003*Math.abs(((v*3)%1)-.5);const rag=(Math.sin(v*37)+Math.sin(v*91+2))*.0012*Math.pow(Math.abs(u-.5)*2,30)*Math.sign(u-.5);return V(x+rag,y+(Math.sin(u*43)+Math.sin(u*87))*.0012*Math.pow(Math.abs(v-.5)*2,30),.006+e+curl+fold);},52,44),'mapArt');
   for(const [x,y] of[[-.235,.21],[.235,.212],[-.232,-.205]])nailAt(b,x,y,.012);},{p:[0,0,.03],s:[.54,.5,.08]});
  /* Breeding: the foal in a wooden frame */
- M.photo=new THREE.MeshStandardMaterial({map:tex('menu-stall/img/foal.webp',{srgb:true,repeat:false,flipY:true}),roughness:.6});
+ M.photo=new THREE.MeshStandardMaterial({map:tex('menu-stall/img/foal.webp?v=2',{srgb:true,repeat:false,flipY:true}),roughness:.6});
  yield* make('breeding',{p:[-.42,2.055,Z],r:[-.05,0,-.02]},b=>{const w=.25,h=.25,f=.032;for(const s of[-1,1]){b.add(board(w+f*2,f,.022,{r,pine:true,ch:.004}),'pine',{p:[0,s*(h/2+f/2),.013]},[.62,.46,.34]);b.add(board(h,f,.022,{r,pine:true,ch:.004}),'pine',{p:[s*(w/2+f/2),0,.013],r:[0,0,HALF]},[.62,.46,.34]);}
   b.add(new THREE.PlaneGeometry(w+.004,h+.004),'photo',{p:[0,0,.006]});b.add(new THREE.PlaneGeometry(w,h),'glass',{p:[0,0,.012]});},{p:[0,0,.02],s:[.33,.33,.07]});
  /* Friends and Club: show ribbons on a peg rail */

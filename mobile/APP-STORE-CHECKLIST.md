@@ -48,7 +48,7 @@ The game runs as a real iPhone app **in the iPhone Simulator on a Mac**. It has 
 2. [ ] **ADULT: Join the Apple Developer Program.** 99 US dollars **every year**. You must be a legal adult where you live. If the game's maker is younger, a parent or guardian joins with their own Apple Account and legal name. That name shows on the App Store.
 3. [ ] **ADULT: Choose the app's permanent ID** (now `com.meadowlarkranch.development`, only a test name). It can't be changed after the first upload.
 4. [ ] **ADULT: Set up signing** in Xcode with the new account.
-5. [ ] **ADULT: Privacy policy and support page.** Both must be real web pages, with a way to contact a grown-up. The privacy policy must also be easy to find **inside** the app. We don't have that link yet.
+5. [ ] **ADULT: Privacy policy and support page.** Both must be real web pages, with a way to contact a grown-up. The privacy policy must also be easy to find **inside** the app. We don't have that link yet. First texts for both are in `privacy-and-support-draft.md`.
 6. [ ] **ADULT: Answer the age rating questions** truthfully. Apple works out the age (4+, 9+, 13+, 16+ or 18+).
 7. [ ] **ADULT: Answer the other forms:** privacy labels, encryption, and whether you are a "trader" in the European Union.
 8. [ ] **ADULT, only if anything is ever sold:** the Paid Apps Agreement, bank details and tax forms. A free app with nothing to buy does not need these.

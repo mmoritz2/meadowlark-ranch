@@ -9,6 +9,7 @@
    Owned by this package: this file, the breed3 delegation, the foal ride gate in renderStable
    and horseSel, and the companion sync in reloadHorses. Nothing runs at import time. */
 import {verifiedRibbonAward} from '../ribbon-awards.mjs?v=final-ribbon-1';
+import {BARN_CSS,page as barnPage,parentCard,foalCard,coatChips,potionTile,trustCard,recipeCard,stockRow,kidsRow} from '../foaling-barn.mjs?v=stall-photos-1';
 export const id='breeding';
 
 /* ---------------------------------------------------------------------------------------
@@ -268,7 +269,12 @@ export function install(G){
   return {body:jitterHex(hx[0],rnd,4,0.06),mane:jitterHex(hx[1],rnd,3,0.05),mark,markCol,label:parts.join(' '),key:parts.join(' ').toLowerCase().replace(/\s+/g,'-')};
  }
  function genotypeStr(g){if(!g)return '';return LOCI.map(L=>g[L]?g[L].join('/'):'').filter(Boolean).join(' ');}
- function likelyCoats(a,b,n){const tally={};for(let i=0;i<40;i++){const l=phenotype(mixGenes(genesOf(a),genesOf(b)),1).label;tally[l]=(tally[l]||0)+1;}return Object.entries(tally).sort((x,y)=>y[1]-x[1]).slice(0,n||3).map(([l,c])=>l+' '+Math.round(c*2.5)+'%');}
+ /* The odds of the coats for one pair, rolled once: drawn afresh with every click, the numbers would jump about */
+ const odds={key:'',list:[]};
+ function coatOdds(a,b){const key=a.id+'|'+b.id+'|'+JSON.stringify(genesOf(a))+JSON.stringify(genesOf(b));if(odds.key===key)return odds.list;const tally={},N=400;
+  for(let i=0;i<N;i++){const p=phenotype(mixGenes(genesOf(a),genesOf(b)),1),c=tally[p.label]||(tally[p.label]={label:p.label,body:p.body,mane:p.mane,n:0});c.n++;}
+  odds.key=key;return odds.list=Object.values(tally).sort((x,y)=>y.n-x.n).map(c=>({...c,pct:Math.max(1,Math.round(100*c.n/N))}));}
+ function likelyCoats(a,b,n){return coatOdds(a,b).slice(0,n||3).map(c=>c.label+' '+c.pct+'%');}
  const isFantasy=h=>!!(h&&(h.coat||h.wings||h.dragon||h.horn||(byKey(h.breed)||[])[7]&&(byKey(h.breed)[7].coat||byKey(h.breed)[7].wings||byKey(h.breed)[7].horn)));
  function noteCoat(s,label){s.coatsFound=s.coatsFound||{};const first=!s.coatsFound[label];s.coatsFound[label]=(s.coatsFound[label]||0)+1;return first;}
 
@@ -553,11 +559,16 @@ export function install(G){
 
  /* ---- 14. the breeding panel --------------------------------------------------------- */
  function optRow(s,e){const h=e.h;return '<option value="'+h.id+'">'+esc(h.name)+' · '+esc(lbl(h.breed))+' · ❤️'+Math.round(h.bond||0)+(wildWindow(h)?' · 🌿 wild '+mins(wildLeft(h)):'')+'</option>';}
+ const pic=breed=>{try{return G.ui.k.thumb(breed,{size:160,alt:lbl(breed)});}catch(e){return '';}};
+ /* what the foal of two horses can grow into, with the chances */
+ function kidsOf(a,b){const grown=dominantBreed(mixBlood(a,b)),rc=recipeFor(a,b),rr=R()&&R().resolveVariant(a,b);
+  return (rr?[{breed:rr.child,pct:100,egg:rr.egg}]:rc&&rc.child!==grown?[{breed:rc.child,pct:Math.round(rc.chance*100)},{breed:grown,pct:100-Math.round(rc.chance*100)}]:[{breed:grown,pct:100}]).map(k=>({...k,name:lbl(k.breed),thumb:pic(k.breed)}));}
+ const own=h=>STAT_KEYS.map(k=>[statShort(k),Math.max(1,Math.min(10,Math.round((h.stats&&h.stats[k])||3)))]);
  function previewHtml(s,a,b){
   const pure=isPurePair(a,b), cost=breedCost(a,b), blood=mixBlood(a,b), rc=recipeFor(a,b), rr=R()&&R().resolveVariant(a,b), wildP=[a,b].find(p=>wildWindow(p));
-  const rng=STAT_KEYS.map(k=>{const lo=Math.max(1,Math.min(10,Math.round((((a.stats&&a.stats[k])||3)+((b.stats&&b.stats[k])||3))/2)));return statShort(k)+' '+lo+'–'+Math.min(10,lo+1);}).join(' · ');
+  const stats=STAT_KEYS.map(k=>[statShort(k),Math.max(1,Math.min(10,Math.round((((a.stats&&a.stats[k])||3)+((b.stats&&b.stats[k])||3))/2)))]);
   const fant=isFantasy(a)||isFantasy(b);
-  const coats=fant?[(a.coat||b.coat)?'a themed coat':'a blended coat']:likelyCoats(a,b,3);
+  const coats=fant?'<span>'+((a.coat||b.coat)?'a themed coat':'a blended coat')+'</span>':coatChips(coatOdds(a,b).slice(0,3));
   const tcand=[a.trait,b.trait].filter(t=>t&&CLASS_TRAITS[t.id]);
   const twant=pure?'pure':'cross';
   let tline='';
@@ -566,50 +577,58 @@ export function install(G){
   else if(tcand.length===1)tline=chip(tcand[0])+' (50%) or a fresh '+CLS_LABEL[twant]+' trait';
   else tline='a fresh '+CLS_LABEL[twant]+' trait';
   if(a.prestige||b.prestige)tline+=' · 👑 30% to pass the Prestige trait'; else tline+=' · 👑 '+Math.round(PRESTIGE_CHANCE*100)+'% Prestige';
-  return '<div id="breedPreview" style="font-size:12px;border:1px dashed #d8c8a8;border-radius:12px;padding:8px 10px;background:#fffdf7">'
-   +'<div><b>'+(pure?'🏵️ Purebred':'🔀 Crossbreed')+' '+esc(lbl(rr?rr.child:rc?rc.child:dominantBreed(blood)))+'</b>'+(rr?' — the pairing always gives this'+(rr.egg?' (as an egg 🥚)':''):rc?' — '+Math.round(rc.chance*100)+'% chance, else a '+esc(lbl(dominantBreed(blood))):'')+'</div>'
-   +'<div>🩸 Purity: '+Object.entries(blood).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([k,v])=>esc(lbl(k))+' '+Math.round(v)+'%').join(' · ')+'</div>'
-   +'<div>📊 '+rng+'</div>'
-   +'<div>🎨 Likely coat: '+esc(coats.join(', '))+(wildP?' · 🌿 70% copies '+esc(wildP.name)+'\'s wild coat':'')+(ui.pot.mirror?' · 🧪 Mirror: copies '+esc((ui.mirror==='b'?b:a).name):'')+'</div>'
-   +'<div>✦ Trait: '+tline+'</div>'
-   +'<div>'+(a.wings||b.wings?'🪽 Wings pass every generation':'')+((a.horn||b.horn)&&!ui.pot.hornbud?' · 🦄 Horn 60%':'')+(ui.pot.hornbud?' · 🦄 Horn guaranteed':'')+(ui.pot.starlight?' · ✨ Glow + rainbow guaranteed':'')+'</div>'
-   +'<div style="color:#8c7a63">⏳ Gestation '+((s.stats&&s.stats.foals)?mins(cost.gestMs):'90 s for your first foal')+' · rarity '+cost.rarity+'</div></div>';
+  const grown=dominantBreed(blood),kids=kidsOf(a,b);
+  const extra=[a.wings||b.wings?'🪽 Wings pass every generation':'',ui.pot.hornbud?'🦄 Horn guaranteed':a.horn||b.horn?'🦄 Horn 60%':'',ui.pot.starlight?'✨ Glow + rainbow guaranteed':''].filter(Boolean).join(' · ');
+  return foalCard({title:(pure?'Purebred':'Crossbreed')+' '+esc(lbl(rr?rr.child:rc?rc.child:grown)),
+   note:rr?'This pairing always gives this one'+(rr.egg?', as an egg':''):rc&&rc.child!==grown?'With luck. Or else: '+esc(lbl(grown)):'What your foal can grow into',
+   kids,stats,
+   lines:[['Purity',Object.entries(blood).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([k,v])=>'<span>'+esc(lbl(k))+' '+Math.round(v)+'%</span>').join(' · ')],
+    ['Likely coat',coats+(wildP?'<span>🌿 70% copies '+esc(wildP.name)+'\'s wild coat</span>':'')+(ui.pot.mirror?'<span>🧪 Mirror: copies '+esc((ui.mirror==='b'?b:a).name)+'</span>':'')],
+    ['Trait','<span>'+tline+'</span>'],...(extra?[['Magic','<span>'+extra+'</span>']]:[]),
+    ['Foal is due in','<span>'+((s.stats&&s.stats.foals)?mins(cost.gestMs):'90 s, as it is your first')+'</span>']]});
  }
  function gestationHtml(s){
-  const br=s.breeding; const due=Date.now()-br.since>=br.ms;
-  return '<div class="evrow'+(due?' done':'')+'"><b>'+(due?'🍼 The foal is here!':'⏳ A foal on the way')+'</b><span>'+esc(br.names[0])+' × '+esc(br.names[1])+(br.pot&&br.pot.length?' · potions: '+br.pot.map(k=>POTIONS[k]?POTIONS[k].emoji:'').join(''):'')+' · '+(due?'come and meet it':'due in '+mins(br.ms-(Date.now()-br.since)))+'</span>'
-   +'<span style="flex:none;display:flex;gap:4px">'+(due?'<button data-fx="breed:collect" class="claimBtn">🍼 Meet the foal</button>':'<button data-fx="breed:hurry" title="Play-earned gems only">⏩ Hurry · '+hurryCost(br)+' 💎</button>')+'</span></div>';
+  const br=s.breeding,gone=Date.now()-br.since,due=gone>=br.ms,parent=(id,k)=>{const h=byId(s,id);return h?parentCard({side:k?'b':'a',role:k?'♀ Mother':'♂ Father',name:h.name,breed:lbl(h.breed),bond:h.bond,thumb:pic(h.breed)}):'';};
+  const A=byId(s,br.a),B=byId(s,br.b);
+  return parent(br.a,0)+parent(br.b,1)+'<section class="fb-card fb-foal"><h4>'+(due?'The foal is here!':'A foal on the way')+'<small>'+esc(br.names[0])+' × '+esc(br.names[1])+(br.pot&&br.pot.length?' · potions: '+br.pot.map(k=>POTIONS[k]?POTIONS[k].emoji:'').join(''):'')+'</small></h4>'+(A&&B?kidsRow([{...kidsOf(A,B)[0],name:due?'Come and see':'Who will it be?',pct:100,egg:false,veiled:true}]):'')
+   +'<div><div class="fb-bar"><u style="width:'+Math.max(2,Math.min(100,Math.round(100*gone/br.ms)))+'%"></u></div><span class="fb-breed">'+(due?'Come and meet it':'Due in '+mins(br.ms-gone)+'. Marta keeps watch, go for a ride meanwhile.')+'</span></div>'
+   +'<div class="fb-pay" style="padding:0">'+(due?'<button data-fx="breed:collect" class="claimBtn fb-yes">🍼 Meet the foal</button>':'<button data-fx="breed:hurry" title="Play-earned gems only">⏩ Hurry · '+hurryCost(br)+' 💎</button>')+'</div></section>'
+   +'<div class="fb-top fb-wide">One foal at a time: Marta\'s rule.</div>';
  }
- function breedHtml(s){
-  let html='<div style="font-size:12px;color:#8c7a63">💞 Tokens: <b>'+(s.btok||0)+'</b> · 🧪 Potions: '+POT_KEYS.map(k=>POTIONS[k].emoji+potCount(s,k)).join(' ')+' · <button data-fx="breed:recipes" style="padding:2px 8px">📖 Recipes</button> <button data-fx="breed:pots" style="padding:2px 8px">🧪 Marta\'s stall</button></div>';
-  if(s.breeding)return html+gestationHtml(s)+'<span style="font-size:11px;color:#8c7a63">One foal at a time — Marta\'s rule.</span>';
-  const el=eligible(s); if(el.length<2)return html+'<span style="font-size:13px">You need two grown horses who trust you (<b>❤️ '+BREED_BOND+'+</b>) — feed, groom and ride to get there. Eligible now: '+el.length+'</span>';
+ function breedHtml(s){return barnPage(barnInner(s));}
+ function barnInner(s){
+  let html='<div class="fb-top"><span>💞 Tokens <b>'+(s.btok||0)+'</b></span><span>🧪 Potions <b>'+POT_KEYS.reduce((n,k)=>n+potCount(s,k),0)+'</b></span><button data-fx="breed:recipes">📖 Recipes</button><button data-fx="breed:pots">🧪 Marta\'s stall</button></div>';
+  if(s.breeding)return html+gestationHtml(s);
+  const el=eligible(s); if(el.length<2){const near=s.horses.filter(h=>!h.foal&&!h.egg).sort((x,y)=>(y.bond||0)-(x.bond||0)).slice(0,6);
+   return html+'<div class="fb-card fb-tell"><b class="fb-name">First they have to trust you</b>A foal needs two grown horses who trust you (<b>❤️ '+BREED_BOND+'+</b>). Feed them, brush them and ride them to get there. Eligible now: '+el.length+(near.length<2?'. You need a second grown horse: tame a wild one, or look at the Market':'')+'.</div>'
+    +'<div class="fb-wide fb-trust">'+near.map(h=>trustCard({name:h.name,breed:lbl(h.breed),bond:h.bond,need:BREED_BOND,thumb:pic(h.breed)})).join('')+'</div>';}
   let st=el.filter(e=>sexOf(e.h)==='m'), ma=el.filter(e=>sexOf(e.h)==='f'); const swap=!st.length||!ma.length; if(swap){st=el;ma=el;}
   if(!ui.a||!st.some(e=>e.h.id===ui.a))ui.a=st[0].h.id; if(!ui.b||!ma.some(e=>e.h.id===ui.b)||ui.b===ui.a)ui.b=(ma.find(e=>e.h.id!==ui.a)||ma[0]).h.id;
   const a=byId(s,ui.a),b=byId(s,ui.b);
-  html+='<div class="crow"><span class="lbl">♂ Stallion</span><select data-fxin="breed:pick:a">'+st.map(e=>optRow(s,e).replace('value="'+e.h.id+'"','value="'+e.h.id+'"'+(e.h.id===ui.a?' selected':''))).join('')+'</select></div>'
-   +'<div class="crow"><span class="lbl">♀ Mare</span><select data-fxin="breed:pick:b">'+ma.map(e=>optRow(s,e).replace('value="'+e.h.id+'"','value="'+e.h.id+'"'+(e.h.id===ui.b?' selected':''))).join('')+'</select></div>'
-   +(swap?'<span style="font-size:11px;color:#8c7a63">Only one sex is ready today, so Marta will pair any two grown horses.</span>':'');
-  if(!a||!b||a===b)return html+'<span>Pick two different horses.</span>';
-  html+=previewHtml(s,a,b);
-  html+='<div class="crow" style="gap:6px;flex-wrap:wrap"><span class="lbl">🧪 Potions</span>'+POT_KEYS.map(k=>{const n=potCount(s,k);return '<label title="'+esc(POTIONS[k].desc)+'" style="font-size:12px;'+(n?'':'opacity:.5')+'"><input type="checkbox" data-fxin="breed:pot:'+k+'" '+(ui.pot[k]?'checked':'')+(n?'':' disabled')+'> '+POTIONS[k].emoji+' '+esc(POTIONS[k].label)+' ×'+n+'</label>';}).join('')
-   +(ui.pot.mirror?'<select data-fxin="breed:mirror"><option value="a"'+(ui.mirror==='a'?' selected':'')+'>copy '+esc(a.name)+'</option><option value="b"'+(ui.mirror==='b'?' selected':'')+'>copy '+esc(b.name)+'</option></select>':'')+'</div>';
+  const opts=(list,id)=>list.map(e=>optRow(s,e).replace('value="'+e.h.id+'"','value="'+e.h.id+'"'+(e.h.id===id?' selected':''))).join('');
+  if(a)html+=parentCard({side:'a',role:'♂ Stallion',label:'Stallion',name:a.name,breed:lbl(a.breed),bond:a.bond,thumb:pic(a.breed),options:opts(st,ui.a),stats:own(a)});
+  if(b)html+=parentCard({side:'b',role:'♀ Mare',label:'Mare',name:b.name,breed:lbl(b.breed),bond:b.bond,thumb:pic(b.breed),options:opts(ma,ui.b),stats:own(b)});
+  const only=swap?'<div class="fb-top fb-wide">Only one sex is ready today, so Marta will pair any two grown horses.</div>':'';
+  if(!a||!b||a===b)return html+only+'<div class="fb-card fb-tell">Pick two different horses.</div>';
+  html+=previewHtml(s,a,b)+only;
+  html+='<div class="fb-pots">'+POT_KEYS.map(k=>potionTile({k,label:POTIONS[k].label,desc:POTIONS[k].desc,n:potCount(s,k),on:!!ui.pot[k]})).join('')
+   +(ui.pot.mirror?'<select data-fxin="breed:mirror" aria-label="Which parent the draught copies"><option value="a"'+(ui.mirror==='a'?' selected':'')+'>copy '+esc(a.name)+'</option><option value="b"'+(ui.mirror==='b'?' selected':'')+'>copy '+esc(b.name)+'</option></select>':'')+'</div>';
   const cost=breedCost(a,b);
   if(ui.confirm){const m=ui.confirm;const price=m==='t'?cost.t+' 💞 token'+(cost.t>1?'s':''):m==='g'?cost.g+' 💎':cost.c+' 🪙';
-   html+='<div class="evrow done"><b>Confirm</b><span>'+esc(a.name)+' × '+esc(b.name)+' for <b>'+price+'</b>'+(POT_KEYS.some(k=>ui.pot[k])?' · potions used up: '+POT_KEYS.filter(k=>ui.pot[k]).map(k=>POTIONS[k].emoji).join(''):'')+'</span><span style="flex:none;display:flex;gap:4px"><button data-fx="breed:confirm" class="claimBtn">💞 Breed</button><button data-fx="breed:back">Back</button></span></div>';}
-  else html+='<div class="crow" style="gap:6px;flex-wrap:wrap"><span class="lbl">Pay</span><button data-fx="breed:go:c" '+((s.coins||0)>=cost.c?'':'disabled')+'>'+cost.c+' 🪙</button><button data-fx="breed:go:t" '+((s.btok||0)>=cost.t?'':'disabled')+' title="Breeding tokens">'+cost.t+' 💞</button><button data-fx="breed:go:g" '+((s.gems||0)>=cost.g?'':'disabled')+' title="Play-earned gems">'+cost.g+' 💎</button><span style="font-size:11px;color:#8c7a63">cost rises with the parents\' rarity ('+cost.rarity+')</span></div>';
+   html+='<div class="fb-card fb-pay done"><span><b>'+esc(a.name)+' and '+esc(b.name)+'</b>A foal for '+price+(POT_KEYS.some(k=>ui.pot[k])?' · potions used up: '+POT_KEYS.filter(k=>ui.pot[k]).map(k=>POTIONS[k].emoji).join(''):'')+'</span><button data-fx="breed:back">Back</button><button data-fx="breed:confirm" class="claimBtn fb-yes">💞 Breed</button></div>';}
+  else html+='<div class="fb-card fb-pay"><span><b>Shall Marta pair them?</b>The price rises with the parents\' rarity ('+cost.rarity+').</span><button data-fx="breed:go:c" '+((s.coins||0)>=cost.c?'':'disabled')+'>'+cost.c+' 🪙</button><button data-fx="breed:go:t" '+((s.btok||0)>=cost.t?'':'disabled')+' title="Breeding tokens">'+cost.t+' 💞</button><button data-fx="breed:go:g" '+((s.gems||0)>=cost.g?'':'disabled')+' title="Play-earned gems">'+cost.g+' 💎</button></div>';
   return html;
  }
- function potsHtml(s){return '<div style="font-size:12px;color:#8c7a63">🧪 Marta\'s stall — potions also drop from clean rounds, a ribbon-rich week and the foal questline. Coins only, never gems.</div>'
-  +POT_KEYS.map(k=>'<div class="evrow">'+POTIONS[k].emoji+' <b>'+esc(POTIONS[k].label)+'</b><span>'+esc(POTIONS[k].desc)+' · owned ×'+potCount(s,k)+'</span><button data-fx="breed:buypot:'+k+'" '+((s.coins||0)>=POTIONS[k].price?'':'disabled')+'>'+POTIONS[k].price+' 🪙</button></div>').join('')+'<button data-fx="breed:tab:breed">← Back to the barn</button>';}
+ function potsHtml(s){return barnPage('<div class="fb-top"><span>🧪 Potions also drop from clean rounds, a ribbon-rich week and the foal questline. Coins only, never gems.</span><button data-fx="breed:tab:breed">← Back to the barn</button></div>'
+  +POT_KEYS.map(k=>stockRow({k,label:POTIONS[k].label,desc:POTIONS[k].desc,n:potCount(s,k),button:'<button data-fx="breed:buypot:'+k+'" '+((s.coins||0)>=POTIONS[k].price?'':'disabled')+'>'+POTIONS[k].price+' 🪙</button>'})).join(''));}
  function allRecipes(){const out=FANTASY_RECIPES.map(r=>({child:r.child,a:r.parents[0],b:r.parents[1],chance:r.chance,egg:false}));const rr=R();if(rr)for(const r of rr.VARIANT_RECIPES){out.push({child:r.child,a:r.a,b:r.b.breed?r.b.breed:null,bHint:r.hint,chance:1,egg:!!r.egg});}return out;}
  function recipesHtml(s){
   const rows=allRecipes().map(r=>{const cb=byKey(r.child);if(!cb)return null;const stars=starsOfBreed(cb);const have=s.horses.some(h=>h.breed===r.child)||(s.roster&&s.roster.variantsFound&&s.roster.variantsFound[r.child]);const ownA=s.horses.some(h=>!h.foal&&h.breed===r.a),ownB=r.b?s.horses.some(h=>!h.foal&&h.breed===r.b):false;return {r,cb,stars,have,ownA,ownB};}).filter(Boolean).filter(x=>ui.rec==='all'||x.stars===+ui.rec);
-  return '<div class="crow" style="gap:4px"><span class="lbl" style="font-size:11px">Stars</span>'+['all','5','6'].map(f=>'<button class="tabbtn'+(ui.rec===f?' on':'')+'" data-fx="breed:recfilter:'+f+'" style="padding:3px 9px">'+(f==='all'?'All':'⭐'.repeat(+f))+'</button>').join('')+'</div>'
-   +'<div style="font-size:12px;color:#8c7a63">📖 Fantasy horses you can breed for. Dominant bloodlines count: a half-Unicorn foal is still a Unicorn in the barn.</div>'
-   +rows.map(({r,cb,stars,have,ownA,ownB})=>'<div class="evrow'+(have?' done':'')+'">'+(have?'✅':'🔒')+' <b>'+esc(cb[1])+'</b><span><span style="color:#d9a520;letter-spacing:-2px">'+'⭐'.repeat(stars)+'</span> '+cb[2]+' · needs '+(ownA?'✅ ':'')+esc(lbl(r.a))+' × '+(r.b?(ownB?'✅ ':'')+esc(lbl(r.b)):esc(r.bHint||'?'))+' · '+(r.chance>=1?'always':Math.round(r.chance*100)+'%')+(r.egg?' · 🥚 hatches from an egg':'')+'</span></div>').join('')
-   +'<button data-fx="breed:tab:breed">← Back to the barn</button>';
+  return barnPage('<div class="fb-top"><span><b>Fantasy horses you can breed for.</b> The strongest bloodline counts: a half-Unicorn foal is still a Unicorn in the barn.</span>'+['all','5','6'].map(f=>'<button class="tabbtn'+(ui.rec===f?' on':'')+'" data-fx="breed:recfilter:'+f+'">'+(f==='all'?'All':'⭐'.repeat(+f))+'</button>').join('')+'<button data-fx="breed:tab:breed">← Back to the barn</button></div>'
+   +'<div class="fb-list">'+rows.map(({r,cb,stars,have,ownA,ownB})=>recipeCard({name:cb[1],have,stars,rarity:cb[2],thumb:pic(cb[0]),chance:r.chance,egg:r.egg,
+     needs:(ownA?'✅ ':'')+esc(lbl(r.a))+' × '+(r.b?(ownB?'✅ ':'')+esc(lbl(r.b)):esc(r.bHint||'?')),parents:[{thumb:pic(r.a),own:ownA},...(r.b?[{thumb:pic(r.b),own:ownB}]:[])]})).join('')+'</div>');
  }
+ {const css=document.createElement('style');css.id='foalingBarnStyle';css.textContent=BARN_CSS;document.head.append(css);}
  G.ui.panel({id:'breedPanel',title:'💞 Foaling barn',dock:{label:'🍼',after:'stableBtn',title:'Marta\'s foaling barn — breeding',pip:()=>{const s=fresh();return s&&s.breeding&&Date.now()-s.breeding.since>=s.breeding.ms?true:0;}},
   render(p,s){return '<div class="ph">🍼 Marta\'s Foaling Barn <span style="color:#8c7a63;font-size:12px;font-weight:600">by the pasture gate</span><button data-fx="close:breedPanel" style="margin-left:auto">✖</button></div>'+(ui.tab==='pots'?potsHtml(s):ui.tab==='recipes'?recipesHtml(s):breedHtml(s));}});
  G.ui.shopTab({id:'breed',label:'💞 Breed',render(s){return '<div class="ph" style="font-size:14px">🍼 Marta\'s Foaling Barn</div>'+breedHtml(s);}});

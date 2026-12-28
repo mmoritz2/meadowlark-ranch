@@ -17,7 +17,7 @@
      frame     printed round your photos                    save.boutique.own / wear.frame
      collar    worn by your pets                            save.boutique.own / wear.collar
    The arithmetic behind the prices is in docs/new-arrivals.md. */
-const C=(id,kind,cat,name,desc,rarity,price,more={})=>Object.freeze({id,kind,cat,name,desc,rarity,...(Array.isArray(price)?{coins:price[0],gems:price[1]}:{coins:price}),pic:'assets/boutique/'+id+'.webp?v=2',...more});
+const C=(id,kind,cat,name,desc,rarity,price,more={})=>Object.freeze({id,kind,cat,name,desc,rarity,...(Array.isArray(price)?{coins:price[0],gems:price[1]}:{coins:price}),pic:'assets/boutique/'+id+'.webp?v='+(/^bq_(back|fit|frame|trail)_/.test(id)?3:2),...more});
 const H={holiday:true};
 const tack=(leather,cloth,metal,accent,pattern,trim,ornament,profile)=>Object.freeze({leather,cloth,metal,accent,lining:'#e2d9c6',pattern,trim,ornament,profile,variant:0});
 export const BOUTIQUE_CATS=Object.freeze([

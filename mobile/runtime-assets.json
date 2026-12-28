@@ -66,6 +66,17 @@
       ]
     },
     {
+      "reason": "MAY NOT BE SOLD: the first photographs of the stall show the old horse body. Every breed has its own now, in assets/menu-stall/photos.",
+      "paths": [
+        "assets/menu-stall/img/still-bay.webp",
+        "assets/menu-stall/img/still-black.webp",
+        "assets/menu-stall/img/still-chestnut.webp",
+        "assets/menu-stall/img/still-gold.webp",
+        "assets/menu-stall/img/still-grey.webp",
+        "assets/menu-stall/img/still-empty.webp"
+      ]
+    },
+    {
       "reason": "NOT ALLOWED IN EVERY COUNTRY: models made with Hunyuan3D 2 (its licence leaves out the European Union, the United Kingdom and South Korea). Scanned or drawn ones stand in their place.",
       "paths": [
         "assets/models/*_textured.glb",

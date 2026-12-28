@@ -20,3 +20,7 @@ test('the Market has a sideways phone layout',()=>{
  const css=read('assets/phone-landscape.css');
  assert.match(css,/@media\(min-width:600px\) and \(max-height:500px\)\{\s*body #shopPanel\.se-mk\{grid-template-columns:repeat\(auto-fill,minmax\(164px,1fr\)\)/);
 });
+test('a short message never lies on the prices of a phone',()=>{
+ const css=read('assets/phone-landscape.css');const spots=[...css.matchAll(/html body\.se-hud\.se-market-open #toasts\{([^}]*)\}/g)].map(m=>m[1]);
+ assert.equal(spots.length,2);for(const r of spots){assert.match(r,/top:\d+px!important/);assert.match(r,/bottom:auto!important/);}
+});

@@ -1,0 +1,13 @@
+/* One photograph of the stall for every breed, taken by the 3D stall itself (tools/stall-photos/): it stands behind the menu
+ * while the living picture is being made, and for good on a weak phone. PHOTO_BREEDS is written by tools/stall-photos/finish.py. */
+export const PHOTO_BUILD='1';
+export const PHOTO_BREEDS=new Set('aether akhal alicorn appaloosa ashwing aurora bay bay-sporthorse bay-sporthorse-native bay-western belgian black black-dragon-native blackforest camargue celestial chameleon chestnut cinderlark clyde connemara dales daybreak dryadwalker duskmustang dutchwarmblood eclipse ember emberdrake emberfriesian european-dragon exmoor firefly fjord frost frostdrake glacier grey haflinger hanover harvestmoon highland iceland kestrel kilnfriesian knab larksong larkunicorn lipiz lumen lusitano marwari meadowlight moonveil morgan noonshade noriker opaline palomino pegasus percheron petalmane phoenix pinto przewalski rimewalker rockymtn rosebloom seaglass shadowmare shire snowlark sport starweave stock stormglass suffolk sunflare sunset sunspear tempest tennesseewalker thoro tidewalker unicorn vanner verdant welsh white-western'.split(' '));
+/* the shape of the picture, by the same rule as the camera in stage.mjs: a phone on its side, or everything else */
+export const photoShape=(w,h)=>h<=500&&w>h?'phone':'wide';
+/* a breed that has no photograph yet: the horse whose colour comes nearest */
+const COATS={bay:'#7a4a2a',sunset:'#a5562a',black:'#1d1a19',grey:'#c3c3c2',palomino:'#d3a25c'};
+const rgb=c=>{const m=/^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(c||'');return m?m.slice(1).map(x=>parseInt(x,16)):[122,74,42];};
+export function nearest(colour){const a=rgb(colour);let best='bay',d=1e9;for(const k in COATS){const b=rgb(COATS[k]),e=(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;if(e<d){d=e;best=k;}}return best;}
+export function photoFor(h,w,tall){const k=String(h?.breed||'');
+ const name=!h||h.egg?'empty':PHOTO_BREEDS.has(k)?k:h.dragon?'empty':nearest(h.colors?.body);
+ return 'photos/'+photoShape(w,tall)+'/'+name+'.webp?v='+PHOTO_BUILD;}
