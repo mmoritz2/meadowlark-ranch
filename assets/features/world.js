@@ -732,7 +732,7 @@ export function install(G){
      through place(), which keeps its height, its hop and its float on water. */
   for(const pet of G.petComps?G.petComps():[])if(pet&&pet.pos&&!pet.airborne&&!pet.st?.act?.into){const before=pet.pos.x+':'+pet.pos.z;pushOut(pet,0.4);if(!pet.framed)clearOfCamera(pet,dt,2.4);if(before!==pet.pos.x+':'+pet.pos.z){if(pet.place)pet.place();else pet.parts.group.position.set(pet.pos.x,groundH(pet.pos.x,pet.pos.z),pet.pos.z);}}
  }
- P.companionEntry=null;
+ P.companionEntry=null;P.open=(x,z)=>!blocked(x,z,.75);   // room for a horse there (side-by-side.mjs)
  const findCompanion=()=>{const cid=(S.fresh()||{}).companion;P.companionEntry=null;P.companionId=cid;if(cid==null)return;for(const a of H.herd()){const hh=H.myHorses[a.idx];if(hh&&hh.id===cid){P.companionEntry=a;break;}}};
  G.on('rebuild',()=>setTimeout(findCompanion,0));
  /* Any horse out in the pasture can be taken along, not only a foal. */

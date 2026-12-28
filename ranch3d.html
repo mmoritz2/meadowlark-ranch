@@ -931,6 +931,7 @@ import {createChatFeed} from './assets/chat-feed.mjs?v=safe-chat-3';
 import {createRanchKeeper} from './assets/ranch-keeper.mjs?v=safe-chat-5';
 import {installAskFirst,waitFor} from './assets/ask-first.mjs?v=safe-chat-3';
 import {phraseText} from './assets/phrases.mjs?v=safe-chat-2';
+import {runAlong,PLACE as FLANK} from './assets/side-by-side.mjs?v=side-by-side-1';
 import {sharedHerdRiders,sharedHerdPressure,validateSharedHerdSnapshot} from './assets/shared-herd-physics.mjs?v=shared-herd-2';
 fetchAhead();   // a first visit: the big files come while the world is being built
 const HORSE_ARRIVAL=createHorseArrival();
@@ -14586,6 +14587,7 @@ function tickWorld(stepSeconds){
  for(const a of herd){
   const hh=myHorses[a.idx];
   const fl=hh&&hh.id===companionId;   // any horse you take along, not only a foal (world package)
+  let along=false;                    // it runs at your side (assets/side-by-side.mjs); on a course, in the air and with a horse in hand it keeps the old way, behind you
   if(fl){
    const fdx=player.pos.x-a.pos.x,fdz=player.pos.z-a.pos.z;
    const fd=Math.hypot(fdx,fdz);
@@ -14593,7 +14595,9 @@ function tickWorld(stepSeconds){
     a.pos.x=player.pos.x-fdx/fd*18;
     a.pos.z=player.pos.z-fdz/fd*18;
    }
-   if(G.onFoot?.sitting&&fd<=60){   // while she sits, washes or feeds her own horse: behind her, out of the way
+   if(fd<=60&&!player.flying&&!G.leading?.on&&!G.course?.get?.())along=runAlong(a,player,dt,{place:player.onFoot?FLANK.foot:hh.foal?FLANK.foal:FLANK.grown,pet:petComp?.pos,free:G.worldPkg?.open});
+   if(along){}
+   else if(G.onFoot?.sitting&&fd<=60){   // while she sits, washes or feeds her own horse: behind her, out of the way
     const sn=Math.sin(player.heading),cs=Math.cos(player.heading),side=fdz*sn-fdx*cs<0?-1:1;
     a.tx=player.pos.x-sn*4.2+cs*side*2.2; a.tz=player.pos.z-cs*4.2-sn*side*2.2;
     a.rest=Math.hypot(a.tx-a.pos.x,a.tz-a.pos.z)<1.1?Math.max(a.rest,.5):0;
@@ -14613,7 +14617,8 @@ function tickWorld(stepSeconds){
   }else{
    a.graze=Math.max(0,a.graze-dt*2);
    const ddx=a.tx-a.pos.x,ddz=a.tz-a.pos.z,d=Math.hypot(ddx,ddz);
-   if(d<0.5){a.rest=3+Math.random()*6;a.tx=PAST.x1+4+Math.random()*(PAST.x2-PAST.x1-8);a.tz=PAST.z1+4+Math.random()*(PAST.z2-PAST.z1-8);}
+   if(along){}
+   else if(d<0.5){a.rest=3+Math.random()*6;a.tx=PAST.x1+4+Math.random()*(PAST.x2-PAST.x1-8);a.tz=PAST.z1+4+Math.random()*(PAST.z2-PAST.z1-8);}
    else{
     const want=Math.atan2(ddx,ddz);
     let dh=want-a.heading;
