@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
-import {runAlong,PLACE} from '../assets/side-by-side.mjs';
+import {runAlong,flyAlong,PLACE} from '../assets/side-by-side.mjs';
 const foal=(x=0,z=-3)=>({pos:{x,z},heading:0,wsp:0,rest:.4});
 /* rides `seconds` with the speed and the turning given by drive(t); answers what was measured on the way */
 function ride(a,drive,seconds,o={},dt=1/60){
@@ -21,7 +21,17 @@ test('it stays on the side it is on, leaves the pet its own, and goes round a cl
  const p=foal(0,-3);assert.ok(ride(p,()=>({speed:6}),6,{pet:{x:-1.4,z:-1}}).lat>1.5);
  const wall=foal(2,-2),m=ride(wall,()=>({speed:5}),14,{free:(x,z)=>!(x>1&&z>20)});assert.ok(m.lat<-1.4,'the wall is on its side: '+m.lat);assert.ok(m.close>1.15,'through the horse: '+m.close);
  const lane=foal(2,-2),n=ride(lane,()=>({speed:5}),12,{free:(x,z)=>!(Math.abs(x)>1&&z>20)});assert.ok(Math.abs(n.lat)<.4,'in line behind you: '+n.lat);assert.ok(n.end<6);assert.ok(n.close>1.15,n.close);});
+test('with wings it takes off after you, flies beside you over hill and valley, hovers with you and lands softly',()=>{
+ const land=(x,z)=>6*Math.sin(z/40)+x*.05,a=foal(3,-3),L={pos:{x:0,z:0},heading:0,speed:0,y:0};let up=true,worst=0,touch=0,low=9,off=0;
+ for(let i=0;i<60*34;i++){const t=i/60,dt=1/60;if(t<14){L.y=Math.min(16,L.y+dt*6);L.speed=Math.min(12,L.speed+dt*5);}else if(t<20)L.speed=Math.max(0,L.speed-dt*6);else{L.y=Math.max(0,L.y-dt*4);if(!L.y)up=false;}
+  L.pos.z+=L.speed*dt;const was=a.sky;assert.equal(runAlong(a,L,dt,{place:PLACE.airFoal,hover:up||a.sky!=null})||!up,true);flyAlong(a,L,dt,land,up);
+  if(t>6&&t<20){worst=Math.max(worst,Math.hypot(a.pos.x-L.pos.x,a.pos.z-L.pos.z));low=Math.min(low,a.air);off=Math.max(off,Math.abs(a.sky-land(L.pos.x,L.pos.z)-L.y));}
+  if(was!=null&&a.sky==null)touch=was-land(a.pos.x,a.pos.z);}
+ assert.ok(worst<8,'beside you: '+worst.toFixed(1));assert.ok(worst>4,'room for the wings');assert.ok(low>8);assert.ok(off<3,'as high as you: '+off.toFixed(1));
+ assert.equal(a.sky,null,'its feet are on the ground again');assert.equal(a.air,0);assert.ok(touch<.1);
+ for(const [p,room] of[[PLACE.airFoal,3.6],[PLACE.air,5.6]]){const c=foal(p.side,4),M={pos:{x:0,z:0},heading:0,speed:0,y:9};let least=99;for(let i=0;i<1800;i++){M.speed=i<900?9:0;M.pos.z+=M.speed/60;runAlong(c,M,1/60,{place:p,hover:true,free:x=>i<400?true:i<1100?x<1:x>-1});if(i>120)least=Math.min(least,Math.hypot(c.pos.x-M.pos.x,c.pos.z-M.pos.z));}assert.ok(least>room,'changing sides in the air it keeps its wings off you: '+least.toFixed(1));}
+ const b=foal();assert.equal(flyAlong(b,{pos:{x:0,z:0},y:0},.016,land,false),0);assert.equal(b.sky??null,null);});
 test('a grown horse and you on foot have their own places, and the game uses it',async()=>{
  const g=foal(),m=ride(g,()=>({speed:10}),8,{place:PLACE.grown});assert.ok(m.end>3&&m.end<4.2);
  const w=foal(),n=ride(w,()=>({speed:1.45}),8,{place:PLACE.foot});assert.ok(n.end<2.8);
- const page=await readFile(new URL('../ranch3d.html',import.meta.url),'utf8');assert.match(page,/import \{runAlong,PLACE as FLANK\} from '\.\/assets\/side-by-side\.mjs\?v=/);assert.match(page,/runAlong\(a,player/);});
+ const page=await readFile(new URL('../ranch3d.html',import.meta.url),'utf8');assert.match(page,/import \{runAlong,flyAlong,PLACE as FLANK\} from '\.\/assets\/side-by-side\.mjs\?v=/);assert.match(page,/runAlong\(a,player/);});

@@ -10,7 +10,7 @@
 const QA=require('./qa-platform.cjs');
 const {chromium}=QA;
 const base=QA.BASE;
-const url=base+'/ranch3d.html?qa=breeding&fresh='+Date.now();
+const url=base+'/ranch3d.html?qa=breeding&season=sun&feast=off&fresh='+Date.now();
 const checks=[];
 function check(name,ok,detail){checks.push({name,ok:!!ok,detail});console.log((ok?'PASS ':'FAIL ')+name+(detail!==undefined?' — '+JSON.stringify(detail):''));}
 const t0=Date.now();
@@ -23,7 +23,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];
  page.on('pageerror',e=>errors.push('PAGEERROR '+e.message));
- page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300));});
+ page.on('console',m=>{if(m.type()==='error'&&!/\/api\/me/.test(m.location()?.url||''))errors.push(m.text().slice(0,300)+' '+(m.location()?.url||''));});   // the plain file server has no accounts
  page.on('dialog',d=>{d.dismiss().catch(()=>{});});
  stage('launch'); await page.goto(url,{waitUntil:'load',timeout:120000}); stage('loaded');
  await page.waitForFunction(READY,null,{timeout:150000,polling:250});
@@ -126,7 +126,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
  },{breedIdx:A.breedIdx,mig:A.mig});
  stage('seeded');
  await page.waitForLoadState('networkidle',{timeout:60000}).catch(()=>{}); await page.waitForTimeout(1200);
- await page.goto(base+'/ranch3d.html?qa=breeding&seeded='+Date.now(),{waitUntil:'load',timeout:120000}); stage('seeded loaded');
+ await page.goto(base+'/ranch3d.html?qa=breeding&season=sun&feast=off&seeded='+Date.now(),{waitUntil:'load',timeout:120000}); stage('seeded loaded');
  await page.waitForFunction(READY,null,{timeout:150000,polling:250});
  stage('seeded horseReady');
  const K='starRanchFable_v1';
@@ -212,11 +212,14 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
  check('Marta\'s stall: Starlight Elixir for 750 🪙',D3.stall&&D3.stall.dc===750&&D3.stall.owned===1,D3.stall);
 
  /* the foal stage: companion, prompt, play, questline, growth, ride gate */
+ await page.waitForFunction(()=>!document.getElementById('load'),null,{timeout:150000,polling:250});   // keys count only when the curtain is up
  const D4=await page.evaluate(async()=>{
   const G=window.__features,B=G.breeding,K='starRanchFable_v1',out={},$=id=>document.getElementById(id);
   const sv=()=>JSON.parse(localStorage.getItem(K));
   const s0=sv(); const fid=s0.foalq.active; const f0=s0.horses.find(h=>h.id===fid);
   out.foal={name:f0.name,companion:s0.companion===fid,out:f0.out};
+  /* the cards a new player meets first (who rides, the winter card) hold the keys: put them away as a player does */
+  G.save.sync(s=>{s.rider.made=true;});G.wardrobe?.closeChar?.();$('wrCard')?.classList.remove('on');document.body.classList.remove('se-screen-open');G.hidePanels();out.free=!G.input.blocked();
   G.horse.reloadHorses();
   const ent=G.horse.herd().find(e=>G.horse.myHorses[e.idx]&&G.horse.myHorses[e.idx].id===fid);
   out.herd=!!ent;
@@ -243,8 +246,8 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
    out.call={d0:Math.round(d0),rest0,after:e2?Math.round(Math.hypot(G.horse.player.pos.x-e2.pos.x,G.horse.player.pos.z-e2.pos.z)):-1,wsp:Math.round(peak),rest:e2&&Math.round(e2.rest)};}
   G.ui.openCare();
   /* the walk: ride with the foal at your side */
-  G.hidePanels(); window.__features.horse.player.speed=0;
-  const ent2=G.horse.herd().find(e=>G.horse.myHorses[e.idx]&&G.horse.myHorses[e.idx].id===fid); if(ent2){G.horse.player.pos.set(ent2.pos.x+1.5,0,ent2.pos.z+1.5);}
+  G.hidePanels(); G.seFrame?.settle(); await new Promise(r=>setTimeout(r,120)); G.horse.player.speed=0; window.advanceTime(100);   // the page round it closes a moment later and only then lets go of the reins
+  const ent2=G.horse.herd().find(e=>G.horse.myHorses[e.idx]&&G.horse.myHorses[e.idx].id===fid); if(ent2){const P=G.horse.player;P.pos.set(60,0,96);P.heading=2.2;ent2.pos.set(58.5,0,94.5);window.advanceTime(200);}   // open grass: beside the barn her horse may stand nose to the wall
   window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'})); window.advanceTime(3500); window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));
   out.walk={idx:sv().foalq.idx,prog:sv().foalq.prog}; if(sv().foalq.idx===3)B.foalEvt('foalwalk',300);
   out.walkDone=sv().foalq.idx;

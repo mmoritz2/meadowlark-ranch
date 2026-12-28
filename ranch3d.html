@@ -931,7 +931,7 @@ import {createChatFeed} from './assets/chat-feed.mjs?v=safe-chat-3';
 import {createRanchKeeper} from './assets/ranch-keeper.mjs?v=safe-chat-5';
 import {installAskFirst,waitFor} from './assets/ask-first.mjs?v=safe-chat-3';
 import {phraseText} from './assets/phrases.mjs?v=safe-chat-2';
-import {runAlong,PLACE as FLANK} from './assets/side-by-side.mjs?v=side-by-side-1';
+import {runAlong,flyAlong,PLACE as FLANK} from './assets/side-by-side.mjs?v=side-by-side-1';
 import {sharedHerdRiders,sharedHerdPressure,validateSharedHerdSnapshot} from './assets/shared-herd-physics.mjs?v=shared-herd-2';
 fetchAhead();   // a first visit: the big files come while the world is being built
 const HORSE_ARRIVAL=createHorseArrival();
@@ -14587,7 +14587,8 @@ function tickWorld(stepSeconds){
  for(const a of herd){
   const hh=myHorses[a.idx];
   const fl=hh&&hh.id===companionId;   // any horse you take along, not only a foal (world package)
-  let along=false;                    // it runs at your side (assets/side-by-side.mjs); on a course, in the air and with a horse in hand it keeps the old way, behind you
+  let along=false;                    // it runs at your side (assets/side-by-side.mjs); on a course and with a horse in hand it keeps the old way, behind you
+  const winged=fl&&(hh.wings||hh.dragon)&&!!a.rig&&!!getNativeHorseCapabilities(a.rig)?.canFly,aloft=winged&&player.flying&&!player.onFoot;
   if(fl){
    const fdx=player.pos.x-a.pos.x,fdz=player.pos.z-a.pos.z;
    const fd=Math.hypot(fdx,fdz);
@@ -14595,7 +14596,7 @@ function tickWorld(stepSeconds){
     a.pos.x=player.pos.x-fdx/fd*18;
     a.pos.z=player.pos.z-fdz/fd*18;
    }
-   if(fd<=60&&!player.flying&&!G.leading?.on&&!G.course?.get?.())along=runAlong(a,player,dt,{place:player.onFoot?FLANK.foot:hh.foal?FLANK.foal:FLANK.grown,pet:petComp?.pos,free:G.worldPkg?.open});
+   if(fd<=60&&!G.leading?.on&&!G.course?.get?.())along=runAlong(a,player,dt,{place:aloft?hh.foal?FLANK.airFoal:FLANK.air:player.onFoot?FLANK.foot:hh.foal?FLANK.foal:FLANK.grown,pet:petComp?.pos,free:a.air>2.5?null:G.worldPkg?.open,hover:aloft||a.sky!=null});
    if(along){}
    else if(G.onFoot?.sitting&&fd<=60){   // while she sits, washes or feeds her own horse: behind her, out of the way
     const sn=Math.sin(player.heading),cs=Math.cos(player.heading),side=fdz*sn-fdx*cs<0?-1:1;
@@ -14608,6 +14609,13 @@ function tickWorld(stepSeconds){
    }else if(fd<2.8&&a.rest<=0){
     a.rest=0.5;
    }
+  }
+  if(aloft||a.sky!=null){             // its own wings carry it: up with you, and down when you land
+   const g=a.parts.group,was=a.yaw??a.heading;flyAlong(a,player,dt,groundH,aloft);a.yaw=a.heading;g.rotation.order='YXZ';
+   const bank=a.sky==null?0:THREE.MathUtils.clamp(Math.atan2(Math.sin(a.heading-was),Math.cos(a.heading-was))/Math.max(dt,.001)*.35,-.4,.4);
+   g.rotation.x+=((a.sky==null?0:THREE.MathUtils.clamp(-a.lift*.045,-.3,.3))-g.rotation.x)*Math.min(1,dt*4);g.rotation.z+=(-bank-g.rotation.z)*Math.min(1,dt*3);
+   if(a.sky==null){g.rotation.x=g.rotation.z=0;a.yaw=null;}
+   if(a.rig){a.rig.nativeCanFly=true;a.rig.nativeFlying=a.sky!=null;a.rig.nativeLanding=a.sky!=null&&(!aloft||player.landing);a.rig.nativeAltitude=a.air;}
   }
   const resting=a.rest>0;
   a.phase+=resting?dt*1.2:((a.wsp||1.2)*dt/((a.wsp||1.2)<2.8?1.7:(a.wsp||1.2)<7?2.7:5.8))*Math.PI*2;
@@ -14648,7 +14656,7 @@ function tickWorld(stepSeconds){
   a.earT-=dt;
   if(a.earT<0){a.earT=2+Math.random()*5;a.earA=0.4;}
   if(a.earA>0){a.earA-=dt;a.parts.ears[1].rotation.x=Math.sin(a.earA*28)*0.35;}
-  a.parts.group.position.set(a.pos.x,groundH(a.pos.x,a.pos.z),a.pos.z);
+  a.parts.group.position.set(a.pos.x,a.sky??groundH(a.pos.x,a.pos.z),a.pos.z);
   a.parts.group.rotation.y=a.heading;
   /* Each procedural horse is about 80 separate meshes, so a full pasture is well over a
      thousand draw calls — which is what actually costs frames in a headset, far more than
