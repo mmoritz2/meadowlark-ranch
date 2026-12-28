@@ -19,7 +19,7 @@ const receipt=fs.readFileSync(path.join(__dirname,'../assets/features/mission-re
     dialogue:{setSpeaker(){}},riding:{releaseAll(){},lock(){}},save:{fresh:()=>s},money:{rewardLabel},storyQuests:{cine:{on:false}},
     storyGuidance:{describe:()=>({title:'Feed Willow',hint:'Give her a carrot.',action:'care',label:'Open feeding'}),activateCurrent(){activations++;}}};
    function freshSave(){return s;}function syncSave(f){f(s);}function missionDone(){return storyProg>=STORY[storyIdx].goal;}
-   function storyText(s){return s;}function npcShort(d){return d.name;}function saveStory(){}function toast(){}function bindFx(){}
+   function storyText(s){return s;}function npcShort(d){return d.name;}function saveStory(){}function syncPendingTrainingStory(){return false;}function pendingStorySync(){return null;}function nativeTrainingSavePending(){return false;}function toast(){}function bindFx(){}
    function refreshWallet(){}function refreshTack(){}function reloadHorses(){}function sGem(){}function mulOf(){return 1.5;}
    function rewardLabel(r){return Object.entries(r).map(([k,v])=>k+':'+v).join(', ')+' · Common tack · 5 carrots · 2 apples · +20 XP';}
    function payReward(s,r){payouts++;s.coins+=r.c||0;s.gems+=Math.round((r.g||0)*2);s.keys+=r.k||0;}

@@ -187,16 +187,32 @@ export function install(G){
 
  /* ---- hearts / sparkle burst -------------------------------------------------------------- */
  const bursts=[]; let heartTex=null,starTex=null;
- function glyphTex(ch){const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d');c.font='48px serif';c.textAlign='center';c.textBaseline='middle';c.fillText(ch,32,34);const tx=new THREE.CanvasTexture(cv);tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false;return tx;}
+ /* Painted here, not written: an emoji on a canvas is taken out for real players (ranch3d.html) and left them ten pale discs. */
+ function paint(draw){const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');draw(c);const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false;return tx;}
+ function heartArt(c){
+  const heart=new Path2D('M64 108C38 88 18 70 18 47C18 31 30 21 43 21C52 21 60 26 64 35C68 26 76 21 85 21C98 21 110 31 110 47C110 70 90 88 64 108Z');
+  c.shadowColor='rgba(255,150,170,.55)';c.shadowBlur=14;const g=c.createLinearGradient(30,20,96,108);g.addColorStop(0,'#ff9fb0');g.addColorStop(.45,'#ee5f7c');g.addColorStop(1,'#b92f52');c.fillStyle=g;c.fill(heart);c.shadowBlur=0;
+  c.save();c.clip(heart);const s=c.createRadialGradient(44,40,2,44,40,26);s.addColorStop(0,'rgba(255,255,255,.85)');s.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=s;c.fillRect(0,0,128,128);c.restore();
+ }
+ function glintArt(c){
+  const h=c.createRadialGradient(64,64,0,64,64,46);h.addColorStop(0,'rgba(255,244,205,.75)');h.addColorStop(.35,'rgba(255,224,150,.25)');h.addColorStop(1,'rgba(255,214,130,0)');c.fillStyle=h;c.fillRect(0,0,128,128);
+  const ray=(r,w)=>{c.beginPath();for(let k=0;k<4;k++){const a=k*Math.PI/2,b=a+Math.PI/4;c[k?'lineTo':'moveTo'](64+Math.cos(a)*r,64+Math.sin(a)*r);c.lineTo(64+Math.cos(b)*w,64+Math.sin(b)*w);}c.closePath();c.fill();};
+  c.fillStyle='rgba(255,236,178,.9)';ray(56,7);c.fillStyle='#fffdf4';ray(38,5);
+ }
  function burst(x,y,z,kind,n){
-  const tex=kind==='star'?(starTex=starTex||glyphTex('✨')):(heartTex=heartTex||glyphTex('💗'));
+  const star=kind==='star',tex=star?(starTex=starTex||paint(glintArt)):(heartTex=heartTex||paint(heartArt));
   const g=new THREE.Group();
-  for(let i=0;i<(n||10);i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sp.scale.setScalar(0.28);sp.position.set((Math.random()-0.5)*0.9,Math.random()*0.4,(Math.random()-0.5)*0.9);sp.userData.v=0.9+Math.random()*0.8;g.add(sp);}
-  g.position.set(x,y,z);G.scene.add(g);bursts.push({g,t:0,dur:1.3});
+  for(let i=0;i<(n||(star?10:7));i++){
+   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:0,rotation:star?Math.random()*.8:(Math.random()-.5)*.5}));
+   sp.position.set((Math.random()-0.5)*0.8,Math.random()*0.3,(Math.random()-0.5)*0.8);sp.scale.setScalar(.001);
+   Object.assign(sp.userData,{v:.45+Math.random()*.4,late:Math.random()*.3,size:star?.08+Math.random()*.1:.1+Math.random()*.09,sway:Math.random()*6.3,x:sp.position.x});g.add(sp);
+  }
+  g.position.set(x,y,z);G.scene.add(g);bursts.push({g,t:0,dur:1.8});
  }
  function tickBursts(dt){
   for(let i=bursts.length-1;i>=0;i--){const b=bursts[i];b.t+=dt;const p=b.t/b.dur;
-   for(const sp of b.g.children){sp.position.y+=sp.userData.v*dt;sp.material.opacity=1-p;}
+   for(const sp of b.g.children){const u=sp.userData,q=Math.max(0,Math.min(1,(p-u.late)/(1-u.late)));if(!q)continue;   // one after the other, up and away
+    sp.position.y+=u.v*(1.3-q)*dt;sp.position.x=u.x+Math.sin(u.sway+q*4)*.05*q;sp.scale.setScalar(u.size*(1-Math.pow(1-Math.min(1,q*4),3)));sp.material.opacity=Math.min(1,q*8)*(1-Math.max(0,q-.55)/.45);}
    if(p>=1){G.scene.remove(b.g);for(const sp of b.g.children)sp.material.dispose();bursts.splice(i,1);}}
  }
  function headPos(){const RIG=G.horse.RIG();const v=new THREE.Vector3();const hb=RIG.headBone||(RIG.bones&&boneOf(RIG,'head'));if(hb){hb.getWorldPosition(v);return v;}v.copy(player.pos);v.y=G.world.groundH(player.pos.x,player.pos.z)+1.6;return v;}

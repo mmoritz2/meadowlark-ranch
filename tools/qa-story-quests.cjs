@@ -25,6 +25,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
 async function boot(page,tag){
  await page.goto(base+'/ranch3d.html?qa=story-quests&'+tag+'='+Date.now(),{waitUntil:'load',timeout:120000}); stage(tag+' loaded');
  await page.waitForFunction(READY,null,{timeout:150000,polling:250}); stage(tag+' horseReady');
+ await page.waitForFunction(()=>!document.getElementById('load'),null,{timeout:150000,polling:250}); stage(tag+' curtain up');   // keys count only from here on
 }
 /* helpers evaluated in the page */
 const H=`

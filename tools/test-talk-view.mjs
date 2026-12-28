@@ -61,3 +61,6 @@ test('a friend in the plain first tack is not shown bareback',()=>{
  for(const id of ['ranch_basic_saddle','ranch_basic_pad','ranch_basic_bridle'])assert.ok(s.includes("'"+id+"'")&&read('assets/basic-riding-tack.mjs').includes("'ranch_basic_'+slot"),id);
  assert.match(read('assets/features/boutique.js'),/if\(STARTER\.has\(id\)\)return STARTER\.get\(id\)/);
 });
+test('hearts and sparkles are painted, because an emoji on a canvas becomes a disc for real players',()=>{
+ const s=read('assets/features/bond-personality-emotes.js');assert.match(s,/paint\(heartArt\)/);assert.match(s,/paint\(glintArt\)/);assert.ok(!/fillText/.test(s));
+});
