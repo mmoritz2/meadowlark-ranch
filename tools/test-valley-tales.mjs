@@ -66,5 +66,5 @@ test('one hole higher every day, and nobody has to come back for it',()=>{
 test('the ring is one round without a corner, both fences stand across it, and nothing grows on it',()=>{
  let far=0;for(let u=0;u<ROUND;u+=.5){const p=ring(u),q=ring(u+.5),d=Math.hypot(p.x-q.x,p.z-q.z);far+=d;assert.ok(d>.45&&d<.51,String(u));const turn=Math.abs(Math.atan2(Math.sin(q.h-p.h),Math.cos(q.h-p.h)));assert.ok(turn<.12,u+' '+turn);assert.ok(gateGlade(p.x,p.z)||TRACK.some(t=>Math.hypot(t[0]-p.x,t[1]-p.z)<3.5),p.x+' '+p.z);}
  for(const f of [RING.small,RING.wall]){let best=9;for(let u=0;u<ROUND;u+=.1){const p=ring(u),d=Math.hypot(p.x-f.x,p.z-f.z);if(d<best)best=d;}assert.ok(best<.1);}
- const page=read('ranch3d.html');assert.match(page,/riddenTracks:\[KIP_TRACK\]/);assert.match(read('assets/features/course-clear.js'),/riddenTracks\|\|\[\]/);
+ const page=read('ranch3d.html');assert.match(page,/riddenTracks:\[KIP_TRACK,/);assert.match(read('assets/features/course-clear.js'),/riddenTracks\|\|\[\]/);
 });
