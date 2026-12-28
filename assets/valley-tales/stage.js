@@ -59,9 +59,9 @@ export function createStage(G,{onStop}={}){
  /** eye and at are [x, height over the ground, z]; to = where they have got to after `sec`. */
  function cut(from,look,{fov=42,to=null,toLook=null,sec=9,follow=null}={}){shot={e:point(from),a:point(look),e1:point(to||from),a1:point(toLook||look),fov,sec,t:0,follow};}
  G.on('camera',c=>{
-  if(!run?.film||!shot||G.dialogue?.active)return false;const s=shot,k=ease(cl(s.t/s.sec));s.t+=Math.min(c?.dt||.016,.1);
-  eye.lerpVectors(s.e,s.e1,k);at.lerpVectors(s.a,s.a1,k);if(s.follow){const f=s.follow();if(f)at.lerp(f,1);}
-  const low=W.groundH(eye.x,eye.z)+.25;if(eye.y<low)eye.y=low;camera.position.copy(eye);camera.lookAt(at);const tall=camera.aspect<1?1.45:1,f=Math.min(78,s.fov*tall);if(Math.abs(camera.fov-f)>.02){camera.fov=f;camera.updateProjectionMatrix();}
+  if(!run?.film||!shot||G.dialogue?.active)return false;const o=shot,k=ease(cl(o.t/o.sec));o.t+=Math.min(c?.dt||.016,.1);
+  eye.lerpVectors(o.e,o.e1,k);at.lerpVectors(o.a,o.a1,k);if(o.follow){const f=o.follow();if(f)at.lerp(f,1);}
+  const low=W.groundH(eye.x,eye.z)+.25;if(eye.y<low)eye.y=low;camera.position.copy(eye);camera.lookAt(at);const tall=camera.aspect<1?1.45:1,f=Math.min(78,o.fov*tall);if(Math.abs(camera.fov-f)>.02){camera.fov=f;camera.updateProjectionMatrix();}
   return true;
  });
  function release(){shot=null;if(was.fov&&camera.fov!==was.fov){camera.fov=was.fov;camera.updateProjectionMatrix();}W.followCamera?.reset?.();G.followCam?.reset?.();}
