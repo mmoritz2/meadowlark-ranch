@@ -47,7 +47,7 @@ test('they are people of the valley',()=>{
 });
 test('the logs lie across the way, and the way is kept free of trees',()=>{
  const all=W.LOOP.filter(Array.isArray);for(const l of W.LOGS){const a=W.along(all,l.x,l.z,0);assert.ok(a.off<1.2,'off the way by '+a.off);const d=Math.atan2(Math.sin(a.to[2]-l.rotY),Math.cos(a.to[2]-l.rotY));assert.ok(Math.abs(d)<.35,'turned by '+d);}
- assert.match(html,/import \{POST_TRACKS\} from '\.\/assets\/ride-days\/rounds\.mjs\?v=/);assert.match(html,/riddenTracks:\[KIP_TRACK,[^\]]*\.\.\.POST_TRACKS\]/);assert.equal(W.POST_TRACKS.length,2);for(const t of W.POST_TRACKS)assert.ok(t.length>5&&t.every(q=>q.length===2&&q.every(Number.isFinite)));
+ assert.match(html,/import \{POST_TRACKS\} from '\.\/assets\/ride-days\/rounds\.mjs\?v=/);assert.match(html,/riddenTracks:\[KIP_TRACK,[^\]]*\.\.\.POST_TRACKS/);assert.equal(W.POST_TRACKS.length,2);for(const t of W.POST_TRACKS)assert.ok(t.length>5&&t.every(q=>q.length===2&&q.every(Number.isFinite)));
  for(const l of W.LOGS)assert.ok(W.POST_TRACKS.some(t=>W.along(t,l.x,l.z,0).off<1.5),'the log at '+l.x);
 });
 test('the arrow looks ahead on the way, and not through a fence',()=>{

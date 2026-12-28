@@ -40,7 +40,7 @@ export function createFollower({G,THREE,C,store,ui,sound,props,foal,needFoal,sce
   const f=foal();if(!f||!f.shown)return;const d=gap(),v=Math.abs(player.speed||0);
   const last=crumbs.at(-1);if(!last||Math.hypot(last.x-px(),last.z-pz())>.8){crumbs.push({x:px(),z:pz()});if(crumbs.length>90)crumbs.shift();}
   together=d<12?together+dt:0;apart=d>12?apart+dt:0;
-  if(!inScene&&(player.flying||G.worldPkg?.vehicle?.()||!inValley(px(),pz())||G.course?.get?.())){on=false;settled='';ui.say(CARD.home,'',4);return;}
+  if(!inScene&&(player.flying||G.worldPkg?.vehicle?.()||!inValley(px(),pz())||G.course?.get?.()||G.rideDays?.alone)){on=false;settled='';ui.say(CARD.home,'',4);return;}
   if(f.flying||f.acting&&!['lie','peek','look','call','shake','nuzzle'].includes(f.acting)&&v<.3)return;
   // beside her shoulder, on the side away from the eye that watches
   const h=player.heading,cam=G.camera?.position,rx=Math.cos(h),rz=-Math.sin(h),away=cam?((cam.x-px())*rx+(cam.z-pz())*rz)<-.25?1:((cam.x-px())*rx+(cam.z-pz())*rz)>.25?-1:side:side;

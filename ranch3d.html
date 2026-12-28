@@ -782,6 +782,7 @@ import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
 import {clearTaleGlades,taleGlade} from './assets/foal-tale-places.mjs?v=foal-tale-1';
 import {CUT_TRACKS} from './assets/race-cuts.mjs?v=1';
 import {POST_TRACKS} from './assets/ride-days/rounds.mjs?v=1';
+import {MILL_TRACKS} from './assets/ride-days/mill-course.mjs?v=1';
 import {BACK_TRACKS} from './assets/race-together.mjs?v=1';
 import {plantTaleTree,gateGlade,TRACK as KIP_TRACK} from './assets/valley-tales/places.mjs?v=kip-1';
 import {seasonAt,seasonByNumber,rowAt,rowTier,turnRow,payOldRows,firstToday,ROW_DAYS} from './assets/season-calendar.mjs?v=real-seasons-1';
@@ -14610,7 +14611,9 @@ function tickWorld(stepSeconds){
   const fl=hh&&hh.id===companionId;   // any horse you take along, not only a foal (world package)
   let along=false;                    // it runs at your side (assets/side-by-side.mjs); on a course and with a horse in hand it keeps the old way, behind you
   const winged=fl&&(hh.wings||hh.dragon)&&!!a.rig&&!!getNativeHorseCapabilities(a.rig)?.canFly,aloft=winged&&player.flying&&!player.onFoot;
-  if(fl){
+  const wait=fl&&G.rideDays?.alone;   // the mill run is ridden alone: whoever comes along waits at the finish
+  if(wait){if(Math.hypot(wait.x-a.pos.x,wait.z-a.pos.z)>7){a.pos.x=wait.x;a.pos.z=wait.z;}a.tx=wait.x;a.tz=wait.z;a.rest=.5;}
+  else if(fl){
    const fdx=player.pos.x-a.pos.x,fdz=player.pos.z-a.pos.z;
    const fd=Math.hypot(fdx,fdz);
    if(fd>60){ // left far behind (fast travel) — come bounding in from just out of view
@@ -15539,7 +15542,7 @@ function installFeatures(){
       base height), and mark the matching collider climb:true so it does not shove her off it */
    climbables:[],
    /* tracks somebody of the valley rides every day: course-clear.js mows them */
-   riddenTracks:[KIP_TRACK,...CUT_TRACKS,...BACK_TRACKS,...POST_TRACKS],
+   riddenTracks:[KIP_TRACK,...CUT_TRACKS,...BACK_TRACKS,...POST_TRACKS,...MILL_TRACKS],
    mats:{plankBrownMat,whitePaintMat,paintMat},makeGate,buildPen,buildDecorMesh,addThing,addNPC,addFT,addRegion,addBuilding,addForageSpot,addBoard,
    npcList,npcCharacters,sunDir,practiceJumps:jumps,visitors,spawnCritter,CRITTER_DEFS,critters,updateShoes,regionAt,mapMarkers:MAP_MARKERS,miniMarkers:MINI_MARKERS,carrots,forage,forageArt,FORAGE_SPOTS,FORAGE_MK,nearThing:()=>nearThing,buildFtBar,
    /* Every tree in the basin as {x,z,s}. The follow camera needs it: followCamera.frame()

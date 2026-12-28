@@ -6,11 +6,11 @@ const TAU=Math.PI*2,sin=Math.sin,cos=Math.cos,clamp=(v,a,b)=>Math.min(b,Math.max
 /* left, top, width, height in parcels-colour.webp */
 const TILE={kraft:[0,0,.5,.5],wicker:[.5,0,.5,.5],plank:[0,.5,.25,.5],twine:[.25,.5,.0625,.25],straw:[.3125,.5,.0625,.25],wax:[.375,.5,.125,.25],stripe:[.5,.5,.25,.25],
  check:[.75,.5,.125,.125],card:[.875,.5,.125,.125],silk:[.75,.625,.125,.125],feather:[.875,.625,.125,.125],quilt:[.25,.75,.25,.25]};
-for(let i=0;i<8;i++)TILE['label'+i]=[.5+(i%2)*.125,.75+(i>>1)*.0625,.125,.0625];
+for(let i=0;i<8;i++)TILE['label'+i]=[.5+(i%2)*.125,.75+(i>>1)*.0625,.125,.0625];TILE.burlap=[.75,.75,.1875,.25];TILE.print=[.9375,.75,.0625,.125];
 const wrap=t=>{const m=((t%2)+2)%2;return m>1?2-m:m;},ONE=[1,1,1],mix=(a,b,k)=>a+(b-a)*k,unit=a=>{const l=Math.hypot(...a)||1;return [a[0]/l,a[1]/l,a[2]/l];};
-const lin=h=>[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);}),shade=(c,k)=>[c[0]*k,c[1]*k,c[2]*k];
+export const lin=h=>[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);}),shade=(c,k)=>[c[0]*k,c[1]*k,c[2]*k];
 const TWINE=[.92,.90,.86];
-class Goods extends Pile{
+export class Goods extends Pile{
  at(p,n,u,v,tile,tint=ONE){const t=TILE[tile],e=.012;u=e+clamp(u,0,1)*(1-2*e);v=e+clamp(v,0,1)*(1-2*e);return this.raw(p,n,t[0]+u*t[2],1-(t[1]+(1-v)*t[3]),tint,[0,0,0,0]);}
  /** a box with round edges; `soft` lets its sides bulge, `dent` creases it a little.  per: metres that one tile covers */
  soft([cx,cy,cz],[hx,hy,hz],r,tile,{tint=ONE,per=.42,soft=0,dent=0,turn=0,seed=1,n=5,off=[0,0]}={}){
@@ -92,17 +92,17 @@ function rack(g,deep){const x=.205,z=.180,hide=[.37,.27,.20];for(const s of [-.1
   g.grid(1,rim.length-1,(q,_,s,k)=>{const [u,v]=rim[k];return g.at(at(u,v,s),unit([a*(u*2-1),0,v*2-1]),wrap(k*.12),q,'kraft',shade(hide,s?.75:1));});
   g.cord([...Array(7)].map((_,k)=>{const f=k/6,pz=mix(Z+.004,Z+.085,f),px=a*.115;return [px,mix(-.030,-deep(px,Math.min(.24,pz))+.010,Math.min(1,f*1.25)),pz];}),.0065,{tile:'kraft',tint:shade(hide,1.2),closed:false,sides:6});
  }}
-const bake=(T,f,...a)=>{const g=new Goods();f(g,...a);outward(g);const b=new T.BufferGeometry(),s=(n,v,k)=>b.setAttribute(n,new T.Float32BufferAttribute(v,k));s('position',g.p,3);s('normal',g.n,3);s('uv',g.u,2);s('color',g.c,3);b.setIndex(g.i);b.computeBoundingSphere();b.computeBoundingBox();return b;};
+export const bakeGoods=(T,f,Kind=Goods,...a)=>{const g=new Kind();f(g,...a);outward(g);const b=new T.BufferGeometry(),s=(n,v,k)=>b.setAttribute(n,new T.Float32BufferAttribute(v,k));s('position',g.p,3);s('normal',g.n,3);s('uv',g.u,2);s('color',g.c,3);b.setIndex(g.i);b.computeBoundingSphere();b.computeBoundingBox();return b;};
 let art=null;
 export function loadParcels(T){
- if(art)return art;const at=f=>new URL('./'+f,import.meta.url).href+'?v=1',get=(f,srgb)=>new T.TextureLoader().loadAsync(at(f)).then(t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;});
+ if(art)return art;const at=f=>new URL('./'+f,import.meta.url).href+'?v=2',get=(f,srgb)=>new T.TextureLoader().loadAsync(at(f)).then(t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;});
  return art=Promise.all([get('parcels-colour.webp',true),get('parcels-relief.webp')]).then(([map,relief])=>{
   const m=new T.MeshStandardMaterial({map,normalMap:relief,vertexColors:true,side:T.DoubleSide,roughness:1,metalness:0});m.name='Ride days parcels';m.shadowSide=T.DoubleSide;m.normalScale.set(.8,.8);
   m.onBeforeCompile=sh=>{const chunk=T.ShaderChunk.normal_fragment_maps,from='texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0';if(!chunk.includes(from))console.warn('ride days: the relief is read in another way now');
    sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',chunk.replace(from,'vec3(texture2D( normalMap, vNormalMapUv ).xy * 2.0 - 1.0,1.0)')).replace('#include <roughnessmap_fragment>','float roughnessFactor=texture2D(normalMap,vNormalMapUv).b;');};
   m.customProgramCacheKey=()=>'ride-days-1';return m;}).catch(e=>{art=null;throw e;});
 }
-const kept=new Map(),geo=(T,k,f,...a)=>{if(!kept.has(k))kept.set(k,bake(T,f,...a));return kept.get(k);};
+const kept=new Map(),geo=(T,k,f,...a)=>{if(!kept.has(k))kept.set(k,bakeGoods(T,f,Goods,...a));return kept.get(k);};
 export const parcelGeometry=(T,id)=>geo(T,id,MAKE[id]);
 export const henGeometry=T=>geo(T,'hen',hen);
-export const rackGeometry=(T,feet)=>bake(T,rack,feet);
+export const rackGeometry=(T,feet)=>bakeGoods(T,rack,Goods,feet);

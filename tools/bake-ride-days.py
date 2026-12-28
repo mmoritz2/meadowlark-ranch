@@ -1,6 +1,6 @@
 """Bakes the pictures of the ride days (assets/ride-days/): python3 -I tools/bake-ride-days.py TEXDIR
 TEXDIR holds two CC0 scans from ambientCG at 1k: Paper005 and Wicker010A (Color, NormalGL).
-parcels-colour.webp  wrapping paper, basket weave, planks, twine, quilt, stripes, wax, labels, straw
+parcels-colour.webp  wrapping paper, basket weave, planks, twine, quilt, stripes, wax, labels, straw, sackcloth and the miller's mark
 parcels-relief.webp  red and green: the relief, blue: how rough"""
 import sys, os
 import numpy as np, cv2
@@ -35,8 +35,14 @@ b = fit(q[1024:2048, 0:512], 256, 512); bl = b.mean(2, keepdims=True); b = np.cl
 # twine, 64 x 256 : strands that run aslant
 yy, xx = np.mgrid[0:256, 0:64].astype(np.float32); s = ((xx + yy * .75) % 16) / 16; ht = np.sqrt(np.clip(1 - (s * 2 - 1) ** 2, 0, 1)); fib = cv2.GaussianBlur(np.random.default_rng(3).random((256, 64)).astype(np.float32), (0, 0), .7); nx, ny = relief(ht + (fib - .5) * .35, 9)
 put(256, 512, np.clip(hexc('#b89a63') * (.55 + .5 * ht + (fib - .5) * .35)[..., None], 0, 1), nx, ny, .95)
-# straw, 64 x 256
-st = cv2.GaussianBlur(np.random.default_rng(5).random((256, 64)).astype(np.float32), (0, 0), sigmaX=.8, sigmaY=26); st = (st - st.min()) / (st.max() - st.min()); nx, ny = relief(st, 5); put(320, 512, np.clip(hexc('#d9b85f') * (.62 + .55 * st)[..., None], 0, 1), nx, ny, .8)
+# straw, 64 x 256: stalks laid over each other, pale, golden and a few brown ones, dark between them
+r5 = np.random.default_rng(5); SC = 6; Z = np.zeros((256 * SC, 64 * SC), np.float32); CT = np.zeros((256 * SC, 64 * SC, 3), np.float32) + hexc('#5d4420'); pal5 = [hexc(c) for c in ('#d9bd74', '#c9a65a', '#e6d195', '#b98f45', '#d2b066', '#a07a3c', '#dcc484')]
+for k in range(620):
+    x, y, a, l, w = r5.random() * 64 * SC, r5.random() * 256 * SC, (r5.random() - .5) * (.9 if r5.random() < .22 else .26), (18 + r5.random() * 70) * SC, (1.1 + r5.random() * 1.5) * SC; dx, dy = np.sin(a) * l / 2, np.cos(a) * l / 2; c = pal5[r5.integers(7)] * (.62 + .46 * r5.random()) * (.55 + .45 * min(1, k / 300)); lev = .25 + .75 * k / 620
+    for ox in (-64 * SC, 0, 64 * SC):
+        for oy in (-256 * SC, 0, 256 * SC):
+            for f, g in ((1., .62), (.66, .88), (.30, 1.10)): p0 = (int(x - dx + ox), int(y - dy + oy)); p1 = (int(x + dx + ox), int(y + dy + oy)); cv2.line(CT, p0, p1, tuple(float(v) for v in c * g), max(1, int(w * f)), cv2.LINE_AA); cv2.line(Z, p0, p1, float(lev * (.8 + .2 * g)), max(1, int(w * f)), cv2.LINE_AA)
+st = fit(Z, 64, 256); nx, ny = relief(st, 3.0); put(320, 512, np.clip(fit(CT, 64, 256), 0, 1), nx, ny, .93)
 # wax with a pressed ring, 128 x 256
 wx = noise(256, 128, 28, 7) * .6 + noise(256, 128, 7, 8) * .4; nx, ny = relief(wx, 2.2); put(384, 512, np.clip(hexc('#b03a26') * (.86 + .26 * wx)[..., None], 0, 1), nx, ny, .58)
 # quilt, 256 x 256 : eight patches a side, seams and quilting
@@ -79,5 +85,21 @@ for i in range(8):
     cv2.fillPoly(L, [np.int32([[418, 128], [422, 100], [430, 78], [440, 62], [446, 52], [450, 64], [462, 84], [466, 96], [456, 102], [444, 94], [448, 112], [456, 128]])], wh, cv2.LINE_AA)
     for a in (0, 9, 18): cv2.ellipse(L, (380, 86), (44 - a, 44 - a), 0, 0, 360, (.32, .30, .34), 2, cv2.LINE_AA)
     put(512 + (i % 2) * 128, 768 + (i // 2) * 64, np.clip(fit(L, 128, 64), 0, 1), None, None, .8)
+# sackcloth for the mill run, 192 x 256: thick and thin yarns over and under each other, a few of them darker
+def sackcloth(h, w, seed, P=5):
+    r = np.random.default_rng(seed); yy, xx = np.mgrid[0:h * 2, 0:w * 2].astype(np.float32) / 2; ci, ri = np.floor(xx / P).astype(int), np.floor(yy / P).astype(int)
+    wob = cv2.resize(r.random((h // 16 + 2, w // 16 + 2)).astype(np.float32), (w * 2, h * 2), interpolation=cv2.INTER_CUBIC) - .5; fx = ((xx + wob * 1.6) / P) % 1; fy = ((yy + wob * 1.3) / P) % 1
+    wa, wb = .74 + .26 * r.random(400), .74 + .26 * r.random(400); ca, cb = .80 + .30 * r.random(400), .80 + .30 * r.random(400); A1 = np.sqrt(np.clip(1 - ((fx * 2 - 1) / wa[ci % 400]) ** 2, 0, 1)); B1 = np.sqrt(np.clip(1 - ((fy * 2 - 1) / wb[ri % 400]) ** 2, 0, 1))
+    over = ((ci + ri) % 2 == 0); lift = .5 + .5 * np.cos((np.where(over, fy, fx) - .5) * np.pi); ha = A1 * np.where(over, .62 + .38 * lift, .34); hb = B1 * np.where(over, .34, .62 + .38 * lift); hh = np.maximum(ha, hb).astype(np.float32); col = np.where(ha >= hb, ca[ci % 400], cb[ri % 400]).astype(np.float32)
+    fib = cv2.GaussianBlur(r.random((h * 2, w * 2)).astype(np.float32), (0, 0), .8) - .5; spots = (noise(h * 2, w * 2, 60, seed + 1) - .5) * .16
+    c = hexc('#b79a6b') * ((.42 + .62 * hh) * col * (1 + fib * .5) + spots * .5)[..., None]; return cv2.resize(np.clip(c, 0, 1), (w, h), interpolation=cv2.INTER_AREA), cv2.resize(hh, (w, h), interpolation=cv2.INTER_AREA)
+B, bh = sackcloth(256, 192, 91); nx, ny = relief(bh, 3.2); put(768, 768, B, nx, ny, .97)
+# the miller's mark: a ring and an ear of wheat in worn blue ink on the same cloth, 64 x 128
+M, mh = sackcloth(128, 64, 92, 1.8); mean = B.mean(axis=(0, 1)); M = np.clip(mean + (M - M.mean(axis=(0, 1))) * .55, 0, 1); mh = mh.mean() + (mh - mh.mean()) * .45; K = np.zeros((512, 256), np.float32); cv2.ellipse(K, (128, 256), (112, 196), 0, 0, 360, 1, 13, cv2.LINE_AA); cv2.line(K, (128, 408), (128, 150), 1, 9, cv2.LINE_AA)
+for i in range(6):
+    for sd in (-1, 1): cv2.ellipse(K, (128 + sd * 27, 286 - i * 27), (12, 24), sd * 28, 0, 360, 1, -1, cv2.LINE_AA)
+cv2.ellipse(K, (128, 118), (12, 26), 0, 0, 360, 1, -1, cv2.LINE_AA)
+for sd in (-1, 1): cv2.ellipse(K, (128 + sd * 34, 374), (10, 44), sd * 42, 0, 360, 1, -1, cv2.LINE_AA)
+K = fit(K, 64, 128) * np.clip(.35 + .75 * mh / mh.max() + (noise(128, 64, 12, 93) - .5) * .7, 0, 1); nx, ny = relief(mh, 3.2); put(960, 768, M * (1 - .80 * K[..., None]) + hexc('#2c4a72') * .8 * (.80 * K[..., None]), nx, ny, .97)
 save = lambda n, i, q: cv2.imwrite(os.path.join(out, n), np.clip(i * 255 + .5, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q])
 save('parcels-colour.webp', A, 88); save('parcels-relief.webp', R, 88)

@@ -253,7 +253,7 @@ export const RANCH=obj({
  airSchool:obj({v:int(9),best:map(one(FLIGHTS),obj({feathers:int(3),rings:int(99),rings_of:int(99),soft:yes,grades:map(one(['easy','middle','hard']),int(3))})),taught:map(one(['glide','lift','land']),yes)}),        // the flying school (air-school-rules.mjs)
  foalTale:obj({v:int(9),opened:either(yes,time),ch:int(TALE.length+1),step:either(one(['']),one('taleStep')),body:int(4),scarf:one(SCARVES),fear:one(FEARS),coat:one(COATS),name:name('horse'),horseId:horse,notches:int(4),at:obj({x:at(460),z:at(460)}),book:set(int(TALE.length)),done:either(yes,time),waits:int(99)}),        // the foal who learns to fly (foal-tale-rules.mjs)
  tales:obj({v:int(9),at:map(one(TALE_IDS),one(STEPS)),done:map(one(TALE_IDS),day),follow:one(TALE_IDS)}),        // the tales of the valley (valley-tales/rules.mjs)
- rideDays:obj({stamps:int(99900),opened:int(99900),calm:obj({rounds:int(99900),most:int(9),fast:int(9990)}),windy:obj({rounds:int(99900),most:int(9),fast:int(9990)})}),        // the ride days (ride-days/rules.mjs)
+ rideDays:obj({stamps:int(99900),opened:int(99900),calm:obj({rounds:int(99900),most:int(9),fast:int(9990)}),windy:obj({rounds:int(99900),most:int(9),fast:int(9990)}),slow:obj({rounds:int(99900),most:int(9),fast:int(9990)}),quick:obj({rounds:int(99900),most:int(9),fast:int(9990)})}),        // the ride days (ride-days/rules.mjs)
  vip:obj({until,bought:either(yes,time,count)}),
  /* how the game is set on this device stays as it is here (safe-import.mjs) */
  ...Object.fromEntries(DEVICE_KEYS.map(k=>[k,gone])),stake:yes,wildMode:yes,
