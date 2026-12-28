@@ -1189,7 +1189,7 @@ export function install(G){
     for(let k=0;k<FRACS.length;k++){
      const f=FRACS[(off+k)%FRACS.length];
      const o=hash('hs'+c.ev.route+i)<.5?-1.1:1.1, x=+(a[0]+(b[0]-a[0])*f+(b[1]-a[1])/len*o).toFixed(1), z=+(a[1]+(b[1]-a[1])*f-(b[0]-a[0])/len*o).toFixed(1);
-     if(Math.min(f,1-f)*len<7)continue;
+     if(Math.min(f,1-f)*len<Math.max(4.5,Math.min(7,len*.29)))continue;                 // seven metres from a gate; the Gauntlet's legs are short
      if(!clearOf(x,z))continue;
      if(pads.some(q=>Math.hypot(x-q[0],z-q[1])<4))continue;
      if(c.jumps.some(j=>Math.hypot(x-j.x,z-j.z)<4.5))continue;
