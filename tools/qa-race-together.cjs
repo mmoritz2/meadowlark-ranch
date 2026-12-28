@@ -68,10 +68,12 @@ const ids=['a','b'],P={};
  check(star&&luna&&star.proj===b4.last.t&&luna.proj===a4.last.t,'both cards end with the true times of both',[a4.last,b4.last]);
  check(a4.last.place<b4.last.place,'and with the same order',[a4.last.place,b4.last.place]);
  /* a friend who is suddenly gone does not stop the race */
- await P.a.evaluate(()=>{__features.hidePanels();__pace=8;__features.raceTogether.call({ev:'bd'});});await P.b.evaluate(()=>{__features.hidePanels();__pace=8;});
+ await P.a.evaluate(()=>{__features.hidePanels();__pace=8;__features.raceTogether.call({ev:'bd',laps:2});});await P.b.evaluate(()=>{__features.hidePanels();__pace=8;});
  await P.b.waitForSelector('#rtCall.on',{timeout:8000});await P.b.locator('#rtCall [data-rt=join]').click();await P.a.waitForFunction(()=>__features.course.get()?.started,null,{timeout:25000});
  const b0=await look('b');check(b0.tix===b4.tix,'a friendly race takes no ticket',[b4.tix,b0.tix]);
+ await P.a.waitForTimeout(2500);const w=[await look('a'),await look('b')];check(w.every(x=>x.st.gone.length===0&&!/left/.test(x.board)),'after the full wait both are in the race, nobody is taken for gone',w.map(x=>x.board));
  P.a.silent='b';await P.a.waitForFunction(()=>__features.raceTogether.state()?.gone.length===1,null,{timeout:40000}).catch(()=>{});const a5=await look('a');check(a5.on&&a5.st.gone.length===1&&/left/.test(a5.board),'a friend who drops out is marked, and the race goes on',a5.board);
+ P.a.silent='';await P.a.waitForTimeout(1500);const a7=await look('a');check(!a7.on||a7.st.gone.length===0,'heard again, the friend is back in the race',a7.board);P.a.silent='b';await P.a.waitForTimeout(500);
  await P.a.waitForFunction(()=>!__features.course.get(),null,{timeout:120000});P.a.silent='';const a6=await look('a');check(a6.last.rows.find(r=>r.human)?.gone,'the card says that the friend left',a6.last);
  await P.b.evaluate(()=>__features.course.cancelCourse());
  /* friends only: a stranger of the club hears nothing */

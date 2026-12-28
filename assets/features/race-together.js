@@ -32,7 +32,7 @@ export function install(G){
   paint();return true;
  }
  function begin({ev,base,seed,best,ticket,caller,at,ids,open}){
-  const w=Object.assign(R.waiting({seed,me:N.net.id,caller,at,ids,open}),{ev,base,ticket,names:new Map(),people:new Map(),near:open,done:false}),need=Math.max(1,R.filled(w.ids.length));
+  const w=Object.assign(R.waiting({seed,me:N.net.id,caller,at,ids,open}),{ev,base,ticket,names:new Map(),people:new Map(),lost:new Set(),near:open,done:false}),need=Math.max(1,R.filled(w.ids.length));
   const mix={seed,best,shared:w.ids.length>1,names:R.field(seed,ranches(),need)};
   G.raceRiders?.expect(mix.names);W=w;
   if(!E().ride({ev,at,seed,friendly:!ticket,mix})){W=null;if(ticket)E().refundTicket();return false;}
@@ -73,8 +73,8 @@ export function install(G){
  }
  function follow(dt){
   const c=W.c,GH=G.events2.ghosts;
-  for(const i of folk()){const p=look(i),r=H.remotes?.[i],rc=r?.rc;if(rc?.k===W.seed&&typeof rc.s==='number'){if(rc.s!==p.arc)p.quiet=0;p.arc=rc.s;p.at=rc.t;}
-   p.quiet+=dt;p.breed=r?.breed||p.breed;if(p.t==null&&c.started&&p.quiet>9&&!W.gone.has(i)){if(p.arc!=null&&p.arc>GH.fin-9)p.t=p.at+1;else{W.gone.add(i);G.toast('🏁 '+nameOf(i)+' has left the race. It goes on!');}}}
+  for(const i of folk()){const p=look(i),r=H.remotes?.[i],rc=r?.rc;if(rc?.k===W.seed&&typeof rc.s==='number'){if(rc.s!==p.arc){p.quiet=0;if(W.lost.delete(i))W.gone.delete(i);}p.arc=rc.s;p.at=rc.t;}   // heard again after a while: back in the race
+   p.quiet=c.started?p.quiet+dt:0;p.breed=r?.breed||p.breed;if(p.t==null&&c.started&&p.quiet>9&&!W.gone.has(i)){if(p.arc!=null&&p.arc>GH.fin-9)p.t=p.at+1;else{W.gone.add(i);W.lost.add(i);G.toast('🏁 '+nameOf(i)+' has left the race. It goes on!');}}}
  }
  const RUN=()=>G.events2.ghosts,row=i=>{const p=look(i),GH=RUN(),gone=W.gone.has(i),arc=gone?-999:p.t!=null?GH.fin:p.arc??-GH.run;return {n:nameOf(i),arc,v:7.4,prog:Math.max(0,Math.min(1,(arc+GH.run)/Math.max(1,GH.fin+GH.run))),proj:p.t??R.comingHome(Math.max(-GH.run,arc),GH.fin,GH.run,W.c.t||0),done:p.t!=null,gone,human:true};};
  const rows=c=>W&&W.c===c?folk().map(row):[];
