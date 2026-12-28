@@ -41,7 +41,8 @@ function realHayWorld(){
  const source=readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8');
  // Execute the actual authored placements against real builder art, rather than
  // approximating the bales with guessed boxes or circles.
- const lines=source.split('\n').filter(line=>/^\s*placeRanchProp\('haybale',-(?:90|88\.6),/.test(line));assert.equal(lines.length,2);
+ // the two bales stand by the run-in shelter now; here they lie where they used to be in the way
+ const lines=[" placeRanchProp('haybale',-90,-35,.22,1.15);"," placeRanchProp('haybale',-88.6,-33.8,-.18);"];
  const roots=[];const placeRanchProp=(kind,x,z,ry=0,scale=1)=>{const root=builder.create(kind);root.position.set(x,0,z);root.rotation.y=ry;root.scale.setScalar(scale);scene.add(root);root.updateMatrixWorld(true);solidWorld.register(root);roots.push(root);};
  Function('placeRanchProp',lines.join('\n'))(placeRanchProp);assert(solidWorld.stats().parts>=2);
  return {...flatWorld(),solidWorld,roots};

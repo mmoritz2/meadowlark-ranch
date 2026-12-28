@@ -2880,6 +2880,13 @@ protectBloomInput(bloomPass);
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 createScreenAntialias(composer);
+/* One picture from somewhere else (the event cards show their venue from the air). It is drawn into the same target as the ride
+   and developed by the same pass: straight onto the canvas every surface in view needed a second program, three seconds of standing still. */
+G.drawView=view=>{
+ const film=composer.renderTarget1,was=renderer.getRenderTarget(),develop=composer.passes.find(p=>p.isOutputPass||p instanceof OutputPass),onScreen=develop.renderToScreen;
+ try{renderer.setRenderTarget(film);renderer.clear();renderer.render(scene,view);develop.renderToScreen=true;develop.render(renderer,null,film);}
+ finally{develop.renderToScreen=onScreen;renderer.setRenderTarget(was);}
+};
 /* day cycle & weather state */
 let dayT=0.34;
 const weather={mode:'clear',timer:90+Math.random()*120};
@@ -5725,7 +5732,7 @@ function dressWithRig(ent,parts,colors,opts){
   const rig=ent.rig,go=f=>opts.inSteps?opts.inSteps.push(f):f();worldRigCount++;   // inSteps: a list the stall menu works off a little at a time
   if(!ready)go(()=>{rigCalibrate(rig);initGameHero(THREE,rig,opts.inSteps);});
   go(()=>configureArtistCustomization(rig,owner||{...opts,breed:kin,colors}));
-  go(()=>{syncCollectionTack(rig,parts.group,owner||{bareback:!!opts.bareback},opts.saddle&&!opts.mine?WORLD_RIDER_TACK:null);WORLD_HORSE_LOD?.fullReady(ent);});
+  go(()=>{syncCollectionTack(rig,parts.group,owner||{bareback:!!opts.bareback},opts.saddle&&!opts.mine?opts.saddle.saddle?opts.saddle:WORLD_RIDER_TACK:null);WORLD_HORSE_LOD?.fullReady(ent);});
   return;
  }
  if(inst.profile.withersM)parts.group.scale.setScalar(inst.profile.withersM/1.45*(opts.foal?.65:1));
@@ -7787,9 +7794,9 @@ const PAST={x1:-110,x2:-33,z1:-45,z2:25};
  const shadeT3=makeBirch(1.4);
  shadeT3.position.set(-95,groundH(-95,8),8);
  scene.add(shadeT3);
- placeRanchProp('haybale',-90,-35,.22,1.15);
- placeRanchProp('haybale',-88.6,-33.8,-.18);
- placeRanchProp('trough',-100,-10,0,1.3);
+ placeRanchProp('haybale',-56.6,-6.2,.22,1.15);   // by the run-in shelter: they used to lie on the track of the Paddock Pursuit
+ placeRanchProp('haybale',-55.2,-5,-.18);
+ placeRanchProp('trough',-55.4,-9.6,0,1.3);
  const psign=arrivalArt.buildSign({text:'HOME PASTURE',width:2.8,height:.43});
  psign.rotation.y=Math.PI/2;
  psign.position.set(-33,groundH(-33,-9)+2.6,-9);

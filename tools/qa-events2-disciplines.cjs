@@ -343,7 +343,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   return out;
  });
  check('a solo race has a field of pace-setters on the track, named before the gate drops',
-  r6c.field&&r6c.field.field>=3&&r6c.inScene===r6c.field.field-1&&/pace-setters/.test(r6c.caption),
+  r6c.field&&r6c.field.field>=3&&r6c.inScene===r6c.field.field-1&&/pace-setters|riders/.test(r6c.caption),
   {field:r6c.field&&r6c.field.field,inScene:r6c.inScene,caption:r6c.caption});
  check('the pace-setters ride the loop and the HUD carries your placing',
   r6c.moved&&/P\d\/\d/.test(r6c.hud||''),{hud:r6c.hud});

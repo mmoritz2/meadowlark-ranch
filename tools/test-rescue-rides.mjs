@@ -67,7 +67,7 @@ test('save fields are bounded and the permanent hay bales and trough stay clear 
  assert.equal(sanitizeRescueSave({completions:-3,bestTime:20}).bestTime,null);
  for(let i=1;i<RESCUE_DEFINITION.route.length;i++){
   const a=RESCUE_DEFINITION.route[i-1],b=RESCUE_DEFINITION.route[i];
-  for(const [x,z] of [[-90,-35],[-88.6,-33.8],[-100,-10]]){
+  for(const [x,z] of [[-56.6,-6.2],[-55.2,-5],[-55.4,-9.6]]){
    const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));
    assert(Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z)>3);
   }

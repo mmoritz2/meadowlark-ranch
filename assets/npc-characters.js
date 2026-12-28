@@ -255,7 +255,9 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
  }
  /** Somebody whose entry says `ride` sits on a horse: called once a picture, after the horse has moved. */
  function ride(entry,S){const r=records.get(entry);return r?.rig&&entry.ride?inSaddle(r,S):null;}
- return {update,ride,hasModel:id=>{const r=[...records.values()].find(r=>r.entry.def.id===id);return !!(r?.rig||r?.distant?.ready);},get:id=>[...records.values()].find(r=>r.entry.def.id===id)?.rig||null,
+ /* A company of its own (the riders of a race): the same people's wardrobe, with its own limits, called by whoever leads it. */
+ const crew=(options={})=>createNPCCharacters({THREE,riderLibrary,residents,onError,...options});
+ return {update,ride,crew,hasModel:id=>{const r=[...records.values()].find(r=>r.entry.def.id===id);return !!(r?.rig||r?.distant?.ready);},get:id=>[...records.values()].find(r=>r.entry.def.id===id)?.rig||null,
   stats:()=>({registered:records.size,active:[...records.values()].filter(r=>r.rig).length,pending:pending?.entry.def.id||null,
    failed:[...records.values()].filter(r=>r.failed).map(r=>r.entry.def.id),distance:distantCharacters?.stats()||null}),
   dispose(){disposed=true;if(turn){const go=turn;turn=null;go();}for(const r of away.splice(0)){discard(r.away.rig);r.away=null;}for(const r of records.values()){release(r);r.distant?.dispose();}records.clear();distantCharacters?.dispose();}};

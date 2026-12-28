@@ -490,6 +490,7 @@ export function install(G){
      return '<button class="sev-diff'+(i===di?' on':'')+(l?' lock':'')+'" data-sev="diff:'+i+'"><span class="d-ic">'+esc(x.icon||'')+'</span><span><span class="d-t">'+esc(x.label)+'</span>'
       +'<span class="d-s">'+esc(l?('Opens at Lv '+(ev.lvl+x.lvlAdd)):(x.desc||''))+'</span><span class="d-rib">'+[0,1,2,3].map(k=>ribbonMini(k<rb.per[i],k===3&&rb.perGold[i])).join('')+'</span></span>'
       +'<span class="d-pay">'+K.COIN+fmt(pay)+'</span></button>';}).join('')+'</div></div>';
+   const field=G.events2?.fieldNames?.(ev,di)||[];if(field.length&&G.raceRiders){G.raceRiders.expect(field);main+='<p class="sev-field"><b>Riding against you</b> '+field.map(n=>{const w=G.raceRiders.who(n);return '<span>'+esc(w.name)+' on '+esc(w.horse)+'<small>'+esc(n)+'</small></span>';}).join('')+'</p>';}
    main+='<div class="sev-ribs"><span>'+rb.per[di]+' of 4 ribbons earned</span>'+[0,1,2,3].map(k=>'<span class="rs'+(k<rb.per[di]?'':' off')+'" title="'+(k<3?['Finish','Two stars','Three stars'][k]:(rb.per[di]>=4&&!rb.perGold[di]?'Older fourth ribbon record':ev.race?'Gold: 95% race accuracy, 90% gate centering, clean round':'Gold: 95% accuracy, nothing down'))+'">'+(k<3||!rb.perGold[di]?K.RIBBON('#3fae5a','#2a7d40'):K.RIBBON('#e6b53a','#b8831d'))+'</span>').join('')+'</div>';
    let tA=0; try{tA=G.course.eventTimeAllowed?G.course.eventTimeAllowed(ev,di):0;}catch(e){}
    if(rb.historical[di])main+='<p class="sev-hint">Finish another judged round to confirm this older ribbon record.</p>';

@@ -407,7 +407,7 @@ export function install(G){
   const cam=new THREE.PerspectiveCamera(full,cw/ch,0.5,4000);
   if(v.up)cam.up.set(v.up[0],v.up[1],v.up[2]);
   cam.position.set(v.pos[0],v.pos[1],v.pos[2]);cam.lookAt(v.look[0],v.look[1],v.look[2]);cam.updateMatrixWorld();cam.updateProjectionMatrix();
-  r.render(G.scene,cam);ctx.drawImage(cv,(cw-sw)/2,(ch-sh)/2,sw,sh,0,0,W,H);
+  if(G.drawView)G.drawView(cam);else r.render(G.scene,cam);ctx.drawImage(cv,(cw-sw)/2,(ch-sh)/2,sw,sh,0,0,W,H);
   const url=out.toDataURL('image/jpeg',0.84);if(!url?.startsWith('data:image/'))return false;
   let pts=null;
   if(v.marks){const p=new THREE.Vector3(),gh=(G.world&&G.world.groundH)||(()=>0);

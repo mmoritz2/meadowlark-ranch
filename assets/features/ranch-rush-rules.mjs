@@ -14,9 +14,8 @@ export const RUSH_DEFINITIONS = freeze([
   {id:'rush-river',name:'River Run',subtitle:'Add a little airtime',description:'Chase the riverside gates and clear two low logs. Good jumps keep your chain alive.',route:'rr',minutes:'40–75 sec',obstacles:8,fences:2,fenceLegs:[1,3],targetTime:40,reward:210,town:'Loon Lake',medals:{bronze:500,silver:1350,gold:1850}},
   {id:'rush-trail',name:'Trailblazer',subtitle:'Put it all together',description:'Ride the open Barleyfold trail, link three log jumps, and beat your own best splits.',route:'xc1',minutes:'50–90 sec',obstacles:10,fences:3,fenceLegs:[1,3,5],targetTime:50,reward:270,town:'Barleyfold',medals:{bronze:600,silver:1650,gold:2350}},
 ]);
-// The original pp south leg runs through permanent hay bales at (-90,-35) and
-// (-88.6,-33.8). Its early gate trigger can cut that corner even tighter. This
-// separate route keeps four metres inside the south fence and below both bales.
+// The south leg of pp used to run through two hay bales (they stand by the run-in shelter
+// now), so this route has a line of its own four metres inside the south fence.
 // Register before course-clear so its existing mowing pass includes this line.
 export const RUSH_ROUTE_OVERRIDES = freeze({
   'rush-pp':[[-60,16],[-100,14],[-102,-41],[-70,-41],[-42,-34],[-40,2]],

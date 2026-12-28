@@ -79,6 +79,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   const F=G.ladder.FIELD();
   out.n=F?F.rivals.length:0;
   out.named=F?F.rivals.map(r=>r.n):[];
+  out.riders=out.named.map(n=>G.raceRiders?.name(n)||n);   // a ranch is the key, the person who rides for it is what is read
   out.pacers=G.events2&&G.events2.ghosts?G.events2.ghosts.list.map(g=>g.nm):[];
   {const c0=G.course.get(), j0=c0.jumps[0]; out.atGo=F?F.rivals.map(r=>r.g?+Math.hypot(r.g.position.x-j0.x,r.g.position.z-j0.z).toFixed(1):null):[];
    out.stateNames=((JSON.parse(render_game_to_text()).ev2||{}).race||{}).pacers?JSON.parse(render_game_to_text()).ev2.race.pacers.map(g=>g.n):[];}
@@ -93,7 +94,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
   const hud=document.getElementById('ladHud');
   out.hudOn=hud.classList.contains('on');
   out.hudTxt=hud.innerText;
-  out.hudNames=out.named.filter(n=>out.hudTxt.includes(n)).length;
+  out.hudNames=out.riders.filter(n=>out.hudTxt.includes(n)).length;
   out.hudGap=/[-+]\d+\.\d+s/.test(out.hudTxt);
   out.readout=(document.getElementById('courseHudTxt')||{}).textContent||'';
   {const m1=/P(\d+)\/(\d+)/.exec(out.hudTxt), m2=/P(\d+)\/(\d+)/.exec(out.readout); out.samePlace=!!(m1&&m2&&m1[0]===m2[0]);}
@@ -115,9 +116,9 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('the rivals are horses in the scene, not numbers',r2.inScene===r2.n&&r2.moved>2,{inScene:r2.inScene,moved:+r2.moved.toFixed(1)});
  check('the live board names them and shows the gap in seconds',r2.hudOn&&r2.hudNames>=2&&r2.hudGap,{hud:r2.hudTxt});
  check('one field: the call, the line-up message, the live board, the readout and the state name the same riders, and the same placing',
-  r2.n>=3&&r2.named.every(n=>r2.caption.includes(n)&&r2.lineup.includes(n)&&r2.hudTxt.includes(n))&&r2.pacers.length===r2.n
+  r2.n>=3&&r2.riders.every(n=>r2.caption.includes(n)&&r2.lineup.includes(n)&&r2.hudTxt.includes(n))&&r2.pacers.length===r2.n
   &&r2.pacers.every(n=>r2.named.includes(n))&&r2.stateNames.join()===r2.pacers.join()&&r2.samePlace,
-  {named:r2.named,pacers:r2.pacers,state:r2.stateNames,caption:r2.caption,lineup:r2.lineup,hud:r2.hudTxt,readout:r2.readout});
+  {named:r2.named,riders:r2.riders,pacers:r2.pacers,state:r2.stateNames,caption:r2.caption,lineup:r2.lineup,hud:r2.hudTxt,readout:r2.readout});
  check('at GO nobody in the field is standing in gate one',r2.atGo.length===r2.n&&r2.atGo.every(d=>d!=null&&d>3),r2.atGo);
  check('placing moves with the race',r2.placeBehind>1&&r2.placeAhead===1&&r2.field>=3,
   {behind:r2.placeBehind,ahead:r2.placeAhead,field:r2.field});

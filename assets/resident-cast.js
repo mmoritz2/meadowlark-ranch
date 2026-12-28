@@ -40,6 +40,14 @@ export const RESIDENT_CAST={
  qo_hollis:{avatar:'male-adult-08',body:'m',look:'qo_hollis',hat:['felt','#5e4834','#2c2018'],revision:'98259d3e'},
  qo_perrin:{avatar:'male-adult-07',body:'m',look:'qo_perrin',revision:'ae0b4de4'},
  qo_juno:{avatar:'female-adult-07-hat',body:'f',look:'qo_juno',hat:['straw','#c99a5e','#5c3422'],revision:'e4ab4f8a'},
+ rr_maren:{avatar:'female-adult-04-hat',body:'f',look:'rr_maren',hat:['helmet','#2f4f38','#d9cfb6'],revision:'7e22dcb8'},
+ rr_cass:{avatar:'male-adult-08',body:'m',look:'rr_cass',hat:['helmet','#5a2f1c','#c9803f'],revision:'5bf93f88'},
+ rr_isla:{avatar:'female-adult-17-hat',body:'f',look:'rr_isla',hat:['helmet','#3f2c58','#b79ad6'],revision:'0e8740dd'},
+ rr_arlo:{avatar:'male-adult-14',body:'m',look:'rr_arlo',scale:0.99,hat:['helmet','#39414b','#cfd6dc'],revision:'f18a2e2a'},
+ rr_vera:{avatar:'female-adult-07-hat',body:'f',look:'rr_vera',hat:['helmet','#1f1a1c','#a8262c'],revision:'4b927a75'},
+ rr_finn:{avatar:'male-adult-02',body:'m',look:'rr_finn',scale:0.98,hat:['helmet','#d8dce0','#39424f'],revision:'d53ec12e'},
+ rr_linus:{avatar:'wood-male-01',body:'m',look:'rr_linus',hat:['helmet','#26361f','#8fbf5f'],revision:'28689ebd'},
+ rr_noor:{avatar:'female-adult-04-hat',body:'f',look:'rr_noor',hat:['helmet','#15302f','#c23a3a'],revision:'bd1de3ef'},
 };
 const EXTRAS=['cw_pim','cw_rosa','qo_perrin','marta','qa_sten','posy','cc_dusty','qa_ruda'];
 /* A resident added later is given somebody else's looks rather than none. */

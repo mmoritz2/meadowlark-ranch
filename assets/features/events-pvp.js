@@ -551,7 +551,7 @@ export function install(G){
   if(c.hazards){
    for(const h of c.hazards){
     if(h.cd>0){h.cd-=dt;continue;}
-    if(Math.hypot(player.pos.x-h.x,player.pos.z-h.z)<1.7&&Math.abs(player.speed)>1.5){
+    if(Math.hypot(player.pos.x-h.x,player.pos.z-h.z)<1.7&&Math.abs(player.speed)>1.5&&!((player.y||0)>.3)){   // whoever jumps it has cleared it
      h.cd=3;
      if((player.shieldT||0)>0){toast('🛡️ Straight through it.');}
      else{player.speed*=HAZ_SLOW;c.t+=HAZ_TIME;toast((h.bale?'🌾 Hay bale':'🪵 Hazard')+' — +'+HAZ_TIME.toFixed(1)+'s');G.beep(80,110,0.16,'square',0.07);}

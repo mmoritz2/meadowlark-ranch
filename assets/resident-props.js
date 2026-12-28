@@ -21,14 +21,14 @@ export function createResidentProps(THREE){
  }
  const materials=new Map();
  function material(kind){
-  if(!materials.has(kind)){const m=new THREE.MeshStandardMaterial({name:'Resident prop | '+kind,vertexColors:true,roughness:kind==='metal'?.32:.93,metalness:kind==='metal'?.85:0,side:THREE.DoubleSide,envMapIntensity:kind==='metal'?1.1:.7});
-   if(kind!=='metal'){m.normalMap=weave(kind);m.normalScale.set(.8,.8);}materials.set(kind,m);}
+  if(!materials.has(kind)){const m=new THREE.MeshStandardMaterial({name:'Resident prop | '+kind,vertexColors:true,roughness:kind==='metal'?.32:kind==='helmet'?.38:kind==='strap'?.7:.93,metalness:kind==='metal'?.85:0,side:THREE.DoubleSide,envMapIntensity:kind==='metal'?1.1:.7});
+   if(kind!=='metal'&&kind!=='helmet'&&kind!=='strap'){m.normalMap=weave(kind);m.normalScale.set(.8,.8);}materials.set(kind,m);}
   return materials.get(kind);
  }
  /* A lofted surface: rings of points around the head, each with its own shade. */
  function loft(rings,segments,tile=[10,1]){
   const p=[],c=[],uv=[],index=[],columns=segments+1;
-  rings.forEach((ring,r)=>{for(let s=0;s<=segments;s++){const a=s/segments*TAU,q=ring.at(a);p.push(...q);const k=typeof ring.shade==='function'?ring.shade(a):ring.shade??1;c.push(ring.color.r*k,ring.color.g*k,ring.color.b*k);uv.push(s/segments*tile[0],(ring.v??r*.35)*tile[1]);}});
+  rings.forEach((ring,r)=>{for(let s=0;s<=segments;s++){const a=s/segments*TAU,q=ring.at(a);p.push(...q);const k=typeof ring.shade==='function'?ring.shade(a):ring.shade??1,tone=ring.tone?ring.tone(a):ring.color;c.push(tone.r*k,tone.g*k,tone.b*k);uv.push(s/segments*tile[0],(ring.v??r*.35)*tile[1]);}});
   for(let r=0;r<rings.length-1;r++)if(!rings[r].cut)for(let s=0;s<segments;s++){const a=r*columns+s,b=a+1,d=a+columns,e=d+1;index.push(a,b,d,b,e,d);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();
   const n=g.attributes.normal;for(let r=0;r<rings.length;r++){const a=r*columns,b=a+segments,v=new THREE.Vector3(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize();n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z);}
@@ -63,6 +63,48 @@ export function createResidentProps(THREE){
   ring(.99,.002,.5,0,trim);ring(1.03,.001,.72,.4,trim);ring(1.055,.010,1,1,trim);ring(1.05,.027,1.02,2,trim);ring(1.015,.033,.68,2.4,trim);ring(1.01,.036,.8,2.7);ring(1.015,.050,1,3.4);ring(.965,.070,1.03,4.3);ring(.84,.088,1.05,5.2);ring(.62,.101,1.03,6.1);ring(.34,.109,.98,7);ring(.02,.111,.9,7.8);
   return loft(rings,40,[16,1]);
  }
+ /* A riding helmet: a smooth shell with a padded rim, a short peak, a band of the stable's second colour over the top
+    and the vents beside it. It sits low at the back, as they do. */
+ function helmet(fit,main,band){
+  const {rx,rz,x,z,top}=fit,base=top-.088,col=new THREE.Color(main),trim=new THREE.Color(band),dark=new THREE.Color('#17181a'),rings=[],X=Math.min(rx,.096)+.010,Z=Math.min(rz,.118)+.010;
+  const back=a=>Math.max(0,-Math.cos(a)),front=a=>Math.max(0,Math.cos(a));
+  const at=(k,y)=>a=>[x+Math.sin(a)*X*k,base+y-.022*back(a)+.006*front(a),z-.004+Math.cos(a)*Z*k];
+  const ring=(k,y,s,v,c=col)=>rings.push({at:at(k,y),color:c,shade:s,v}),crown=[[1.012,.013,.7],[1.02,.018,.96],[1.029,.035,1],[1.010,.056,1.03],[.957,.075,1.05],[.862,.092,1.06],[.72,.106,1.06],[.52,.1165,1.05],[.28,.123,1.04],[.02,.125,1.03]];
+  ring(.90,.004,.35,0,dark);ring(.985,-.004,.55,.3,dark);ring(1.02,.0,.8,.6,dark);ring(1.022,.010,.9,1,dark);crown.forEach(([k,y,s],i)=>ring(k,y,s,2+i));
+  const shell=loft(rings,48,[1,1]);
+  /* the band lies on the shell from the brow over the top to the nape */
+  const strip=(from,to,tone,most,lift)=>{const row=(k,y,a0,s)=>{const r=X*k,A=Math.asin(Math.min(.98,from/r)),B=Math.asin(Math.min(.98,to/r)),pts=[A,(A+B)/2,B].map(a=>at(k+lift/X,y+lift*.7)(a0?Math.PI-a:a));return {pts,s};},up=crown.filter(([k,y])=>k>most&&y>.014).map(([k,y,s])=>[k,y,s]),list=[...up.map(([k,y,s])=>row(k,y,0,s)),...(most<.3?[{pts:[from,(from+to)/2,to].map(d=>[x+d,base+.1262+lift,z-.004]),s:1.05}]:[]),...up.reverse().map(([k,y,s])=>row(k,y,1,s))];
+   const p=[],c=[],uv=[],index=[];list.forEach(({pts,s},i)=>{for(const q of pts){p.push(...q);c.push(tone.r*s,tone.g*s,tone.b*s);uv.push(0,i);}if(i)for(let e=0;e<2;e++){const a=(i-1)*3+e,b=a+1,d=a+3,f=d+1;index.push(a,b,d,b,f,d);}});
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();return g;};
+  /* the peak: two skins that meet at a thin edge, wide over the brow and gone at the temples */
+  const peak=[],reach=a=>Math.pow(Math.max(0,Math.cos(Math.max(-Math.PI/2,Math.min(Math.PI/2,a*1.18)))),.75),rim=(t,drop,s,tone)=>peak.push({color:col,tone:()=>tone,shade:s,v:t*2,at:a=>{const w=reach(a),p=at(1.015,.008)(a);return [p[0]+Math.sin(a)*.010*t*w,p[1]-(.010*t*t+.004*t)*w-drop*w,p[2]+.050*t*w];}});
+  rim(0,.004,.4,dark);rim(.6,.004,.5,dark);rim(1,.0025,.6,dark);rim(1.03,0,.95,col);rim(.6,0,1.02,col);rim(0,0,.95,col);
+  return join([shell,loft(peak,48,[1,1]),strip(-.0165,.0165,trim,.25,.0014)]);
+ }
+ /* The harness: from the rim down past the ears and under the chin, laid on this very face. `skull` holds the corners of the head. */
+ function harness(fit,skull){
+  const {rx,x,z,top}=fit,base=top-.088,n=26,mid=new THREE.Color('#1b1c1f'),path=[],Cy=base-.012;
+  for(let i=0;i<=n;i++){
+   const f=i/n*Math.PI,cx=Math.cos(f),sy=Math.sin(f),pz=z-.010+(.052*Math.pow(sy,1.4));let far=0;
+   for(const p of skull){const dx=p[0]-x,dy=p[1]-Cy;if(Math.abs(p[2]-pz)>.014||dy>.012)continue;const r=Math.hypot(dx,dy);if(r>.16)continue;const off=Math.abs(Math.atan2(-dy,dx)-f);if(off<.16)far=Math.max(far,r*Math.cos(off));}
+   path.push({f,cx,sy,pz,r:far});
+  }
+  for(let i=0;i<=n;i++)if(!path[i].r)path[i].r=(path.slice(0,i).reverse().find(q=>q.r)||path.slice(i).find(q=>q.r)||{r:rx}).r;
+  for(let k=0;k<3;k++){const r=path.map(q=>q.r);for(let i=1;i<n;i++)path[i].r=Math.max(r[i],(r[i-1]+r[i+1])/2)*.6+(r[i-1]+r[i]+r[i+1])/3*.4;}
+  const p=[],c=[],uv=[],index=[];path.forEach((q,i)=>{for(const [w,o] of [[-1,.0005],[-1,.0028],[1,.0028],[1,.0005]]){const r=q.r+o;p.push(x+q.cx*r,Cy-q.sy*r,q.pz+w*.0052);mid.toArray(c,c.length);uv.push(i*.3,w);}if(i)for(let e=0;e<3;e++){const a=(i-1)*4+e,b=a+1,d=a+4,g=d+1;index.push(a,b,d,b,g,d);}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();return g;
+ }
+ function join(list){
+  const g=new THREE.BufferGeometry(),index=[];let base=0;for(const q of list){for(const i of q.index.array)index.push(i+base);base+=q.attributes.position.count;}
+  for(const [k,n] of [['position',3],['color',3],['uv',2],['normal',3]]){const out=new Float32Array(base*n);let at=0;for(const q of list){out.set(q.attributes[k].array,at);at+=q.attributes[k].array.length;}g.setAttribute(k,new THREE.BufferAttribute(out,n));}
+  g.setIndex(index);g.computeBoundingSphere();return g;
+ }
+ /* The corners of the head in the rest pose, without the neck: only what hangs on the skull and the jaw. */
+ function skullOf(source){
+  const g=source.mesh?.geometry;if(!g)return null;const P=g.attributes.position,S=g.attributes.skinIndex,W=g.attributes.skinWeight,names=source.mesh.skeleton.bones.map(b=>b.name),body=/Neck|Spine|Clavicle|Arm|Hand|Finger|Thigh|Calf|Foot|Toe|Pelvis/,out=[];
+  for(let i=0;i<P.count;i++){let best=0,b=0;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>best){best=w;b=S.getComponent(i,k);}}if(!body.test(names[b]||''))out.push([P.getX(i),P.getY(i),P.getZ(i)]);}
+  return out;
+ }
  /* A wool scarf wound twice and tucked: two loose coils that never line up. */
  function scarf(at,main){
   const col=new THREE.Color(main),rings=[],n=8,[x,y,z,rx,rz]=at;
@@ -82,8 +124,9 @@ export function createResidentProps(THREE){
  }
  function dress(cast,source,bones){
   const worn=[],slug=cast.avatar;
-  if(cast.hat){const [kind,a,b]=cast.hat,fit=headFit(source.hat),make=kind==='flat'?flatCap:kind==='knit'?beanie:brimmed;
-   const g=cached([slug,...cast.hat].join('|'),()=>make(fit,a,b));worn.push([hang(new THREE.Mesh(g,material(kind==='flat'?'felt':kind)),bones.Head,source,'Resident hat'),4]);}
+  if(cast.hat){const [kind,a,b]=cast.hat,fit=headFit(source.hat),make=kind==='flat'?flatCap:kind==='knit'?beanie:kind==='helmet'?helmet:brimmed;
+   const g=cached([slug,...cast.hat].join('|'),()=>make(fit,a,b));worn.push([hang(new THREE.Mesh(g,material(kind==='flat'?'felt':kind)),bones.Head,source,'Resident hat'),4]);
+   const skull=kind==='helmet'&&skullOf(source);if(skull)worn.push([hang(new THREE.Mesh(cached(slug+'|harness',()=>harness(fit,skull)),material('strap')),bones.Head,source,'Resident harness'),2]);}
   if(cast.neck){const w=source.world.get('Neck').elements,x=w[12],y=w[13],z=w[14];const g=cached([slug,'scarf',...cast.neck].join('|'),()=>scarf([x,y+.012,z+.022,.071,.078],cast.neck[0]));worn.push([hang(new THREE.Mesh(g,material('knit')),bones.Neck,source,'Resident scarf'),4]);}
   if(cast.badge){
    const p=source.mesh.geometry.attributes.position,n=source.mesh.geometry.attributes.normal;let best=-1,z=-9;const x0=.088,y0=source.world.get('Neck').elements[13]-.165;

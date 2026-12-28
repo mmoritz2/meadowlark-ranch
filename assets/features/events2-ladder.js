@@ -182,7 +182,7 @@ export function install(G){
  /* ================================================================= styles + HUD ========= */
  const style=document.createElement('style');
  style.textContent='#ladHud{display:none;position:fixed;top:96px;right:10px;z-index:9;background:var(--dark,#3b2d1e);color:#fff8ea;padding:6px 10px;border-radius:12px;font-size:11.5px;font-weight:600;max-width:44vw;text-align:right;line-height:1.5}'
-  +'#ladHud.on{display:block}#ladHud.on:empty{display:none}#ladHud .me{color:#ffd166}#ladHud i{font-style:normal;opacity:.65;margin-left:5px}'   // up for the count with nothing in it yet, it was a small dark blob by the sky
+  +'#ladHud.on{display:block}#ladHud.on:empty{display:none}#ladHud .me{color:#ffd166}#ladHud i{font-style:normal;opacity:.65;margin-left:5px}@media (max-height:480px){#ladHud{right:auto;left:10px;top:64px;text-align:left}}'   // up for the count with nothing in it yet, it was a small dark blob by the sky
   +'#resultPanel{gap:8px}'
   +'.ladCard{width:100%;font-size:11px;color:#6b5a45;line-height:1.5;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}'
   +'.ladCard b{color:#3d2f22}.ladCard button{font-size:10.5px;padding:3px 8px}'
@@ -284,6 +284,7 @@ export function install(G){
     where each pace-setter actually is and how fast she is going. Our own riders are only built when
     there is no such field (a club rider in the world, or no horse maker), and then they stand in the
     next lanes along the start line and ride in from there. */
+ const nameOf=n=>G.raceRiders?.name(n)||n,tagOf=n=>G.raceRiders?.tag(n)||n;   // the ranch's name stays the key everywhere; people read who rides for it
  const ghostField=()=>{ try{ const GH=G.events2&&G.events2.ghosts; return GH&&GH.on&&GH.list&&GH.list.length?GH:null; }catch(e){ return null; } };
  const meArc=c=>{ try{ return G.events2.playerArc(c); }catch(e){ return 0; } };
  /* when a pace-setter will be over the line: her time if she is, otherwise the clock plus what is
@@ -423,7 +424,7 @@ export function install(G){
    if(!c.jumps||c.jumps.length<3)return;
    spawnField(c);
    const n=FIELD?FIELD.rivals.length:0;
-   if(n)toast('🏁 '+n+' riders line up beside you — '+FIELD.rivals.map(r=>r.n).join(', ')+(c.ladRematch?' · rematch, and they are riding for it':''));
+   if(n)toast('🏁 '+n+' riders line up beside you — '+FIELD.rivals.map(r=>G.raceRiders?.name(r.n)||r.n).join(', ')+(c.ladRematch?' · rematch, and they are riding for it':''));
   }catch(e){ console.error('ladder courseStart',e); }
  });
  G.on('courseTick',(c,dt,t)=>{
@@ -470,7 +471,7 @@ export function install(G){
    +rows.slice(0,5).map((r,i)=>{
      /* on the pace-setters: the metres between you, in seconds at her own pace */
      const gap=clamp(FIELD.ghosts?(r.arc-(myRow.arc-0.5))/Math.max(1,r.v||7):(r.prog-P.frac)*paceSpan,-99,99);
-     return '<span class="'+(r.me?'me':'')+'">'+(i+1)+' '+esc(r.n)+(r.slow?' 🪣':'')
+     return '<span class="'+(r.me?'me':'')+'">'+(i+1)+' '+esc(r.me?r.n:nameOf(r.n))+(r.slow?' 🪣':'')
       +'<i>'+(r.me?'—':(gap>=0?'+':'')+s1(gap)+'s')+'</i></span>';
     }).join('<br>')
    +((player.shieldT||0)>0?'<br>🛡️ '+s1(player.shieldT):'');
@@ -907,7 +908,7 @@ export function install(G){
   return '<div class="ph"><b>🏁 The field — you finished P'+L.place+' of '+(L.field+1)+'</b>'
    +(L.rematch?'<span class="ladChip me">🎟️ rematch</span>':'')+'</div>'
    +'<div class="ladSheet">'+L.rows.map((r,i)=>'<div'+(r.me?' style="font-weight:800;color:#3d2f22"':'')+'><span>'
-    +(i===0?'👑':i===1?'🥈':i===2?'🥉':'#'+(i+1))+' '+esc(r.n)+'</span><span>'+s1(r.proj)+'s</span></div>').join('')+'</div>';
+    +(i===0?'👑':i===1?'🥈':i===2?'🥉':'#'+(i+1))+' '+esc(r.me?r.n:tagOf(r.n))+'</span><span>'+s1(r.proj)+'s</span></div>').join('')+'</div>';
  }
  function rankBlock(L,s){
   const RR=E().RACE_RANKS, ri=E().rankIdx;

@@ -750,18 +750,26 @@ export function install(G){
    const savedPick=savedGhosts?.[k]?pool.findIndex(row=>row[0]===savedGhosts[k].nm):-1;
    const pick=savedPick>=0?savedPick:Math.floor(hash('gp'+c.ev.id+wk+k)*pool.length)%pool.length;
    const row=pool.splice(pick,1)[0]; if(!row)break;
-   const nm=row[0], str=row[1]||1, col=GHOST_COATS[Math.floor(hash('gc'+nm)*GHOST_COATS.length)%GHOST_COATS.length];
-   let parts=null; try{parts=G.horse.makeHorse({colors:{body:col[0],mane:col[1]},seed:Math.floor(hash('gd'+nm)*9)});}catch(e){parts=null;}
+   const nm=row[0], str=row[1]||1, who=G.raceRiders?.who(nm), col=who?[who.body,who.mane,who.breed]:GHOST_COATS[Math.floor(hash('gc'+nm)*GHOST_COATS.length)%GHOST_COATS.length];
+   let parts=null; try{parts=G.horse.makeHorse({colors:{body:col[0],mane:col[1]},seed:Math.floor(hash('gd'+nm)*9),...(who&&{tack:'#5a3a24',bridle:true})});}catch(e){parts=null;}
    if(!parts||!parts.group)continue;
-   const sp=G.nameSprite(nm);   /* the name alone, big enough to read: the call already says who they are */ sp.position.y=2.9; sp.scale.set(2.3,0.36,1); parts.group.add(sp);   // four metres off the rider now: at the old size a tag filled a quarter of the screen
+   const sp=G.nameSprite(who?G.raceRiders.tag(nm):nm);   /* the name alone, big enough to read: the call already says who they are */ sp.position.y=who?3.05:2.9; sp.scale.set(2.3,0.36,1); parts.group.add(sp);   // four metres off the rider now: at the old size a tag filled a quarter of the screen
    /* the plain stand-in body stays out of sight while the painted one is on its way; only a model that does not come lets it be seen */
    const plain=[]; parts.group.traverse?.(o=>{if(o.isMesh&&o.visible){o.visible=false;plain.push(o);}});
    G.scene.add(parts.group);
    const ln=lanes[GH.list.length]||{s0:-GH.run,lat:4.4};
-   const g={nm,parts,col,plain,wait:0,s:ln.s0,lat:ln.lat,v:ghostPace(c,GH.len,nm,str,k),phase:hash('gf'+nm)*6,done:false,rt:0,cool:0,coolTo:5+3.5*GH.list.length,slowT:0,ft:null};
+   const g={nm,who,parts,col,plain,wait:0,s:ln.s0,lat:ln.lat,v:G.raceRiders?.pace(c,GH,k,hash('gl'+c.ev.id+wk+nm))||ghostPace(c,GH.len,nm,str,k),phase:hash('gf'+nm)*6,done:false,rt:0,cool:0,coolTo:5+3.5*GH.list.length,slowT:0,ft:null};
    GH.list.push(g); placeGhost(g,0,0,0);
   }
   GH.on=GH.list.length>0;
+  G.raceRiders?.lineUp(GH,c,{loop:loopAt,place:placeGhost});
+ }
+ /* The names that will stand on the line of this race this week, before anybody has entered it. */
+ function fieldNames(ev,di){
+  if(!ev?.race||ev.gauntlet||ev.friendly||ev.rush||ev.xc)return [];
+  const wk=G.time.weekKey(),pool=(T.NEIGHBOURS||[]).slice(),out=[],n=G.ladder?.FIELD_N?.[['novice','open','elite'][di]]||3;
+  for(let k=0;k<n&&pool.length;k++)out.push(pool.splice(Math.floor(hash('gp'+ev.id+wk+k)*pool.length)%pool.length,1)[0][0]);
+  return out;
  }
  /* On the loop: s metres of track from gate one, wrapped by the loop's length. */
  function loopAt(s){
@@ -785,42 +793,46 @@ export function install(G){
   return [p[0]+Math.cos(p[2])*k, p[1]-Math.sin(p[2])*k, p[2]];
  }
  function placeGhost(g,sp,dt,t){
-  const [x,z,rot]=ghostAt(g.s+g.cool,g.lat);
+  const [x,z,rot]=G.raceRiders?.where(g,dt)||ghostAt(g.s+g.cool,g.lat);
   let y=0; try{y=W.groundH(x,z);}catch(e){}
   g.parts.group.position.set(x,y,z); g.parts.group.rotation.y=rot;
   /* the painted model, as the filly and every horse in the valley wear it: dressWithRig does nothing
      until the model is in, and nothing once it has been fitted */
-  try{ if(!g.rig&&G.horse.dressWithRig)G.horse.dressWithRig(g,g.parts,{body:g.col[0],mane:g.col[1]},{breed:g.col[2],seed:Math.floor(hash('gd'+g.nm)*9)}); }catch(e){}
+  try{ if(!g.rig&&G.horse.dressWithRig)G.horse.dressWithRig(g,g.parts,{body:g.col[0],mane:g.col[1]},{breed:g.col[2],seed:Math.floor(hash('gd'+g.nm)*9),...G.raceRiders?.dress(g)}); }catch(e){}
   if(!dt)return;
   if(g.rig)g.plain=null; else if(g.plain&&(g.wait+=dt)>7){for(const o of g.plain)o.visible=true;g.plain=null;}
   const RS=G.ranchSys, A=G.anim||RS;
   try{
-   if(g.rig&&A&&A.tickRig)A.tickRig(g,sp,dt,t,0);
+   if(g.rig&&A&&A.tickRig){A.tickRig(g,sp||(g.who?.001:0),dt,t,0);G.raceRiders?.sit(g,sp,dt,t);}   // a horse with somebody on it does not go to sleep on the line
    else if(RS&&RS.animateHorse){ g.phase+=dt*(sp<0.2?0.9:sp<3?1.6:7.5); RS.animateHorse(g.parts,g.phase,sp<0.2?0.05:sp<3?0.25:0.9,(RS.GAITS||{})[sp<3?'walk':'gallop'],true,t,sp<0.2?1:0); }
   }catch(e){}
  }
  function tickGhosts(c,dt,t){
   if(!GH.on)return;
+  const RR=G.raceRiders,mine=RR&&c.started?playerArc(c):null;
   for(const g of GH.list){
    let sp=0;
    if(c.started&&!g.done){
     /* from a standstill on the line, into her stride over the first second, like a horse and not a
        counter being switched on */
-    g.rt+=dt; sp=g.v*Math.min(1,g.rt/1.0);
+    g.rt+=dt; sp=(RR?RR.speed(g,mine):g.v)*Math.min(1,g.rt/1.0);
     /* the ladder's mud slick and hay bale land on the riders behind her: a horse wading through
        either goes at a bit under half pace until she is clear of it */
     if(g.slowT>0){ sp*=0.45; g.slowT=Math.max(0,g.slowT-dt); }
     g.s+=sp*dt;
     if(g.s>=GH.fin){g.s=GH.fin;g.done=true;g.ft=+(c.t||0).toFixed(2);}   // her time over the line, for the result card
-   }else if(g.done&&g.cool<g.coolTo){ sp=1.5; g.cool=Math.min(g.coolTo,g.cool+sp*dt); }   // walks on through the finish to her own spot, not left standing in its ring or in another horse
+   }else if(g.done&&g.cool<g.coolTo){ sp=RR?RR.coolDown(g):1.5; g.cool=Math.min(g.coolTo,g.cool+sp*dt); }   // walks on through the finish to her own spot, not left standing in its ring or in another horse
    placeGhost(g,sp,dt,t);
   }
+  RR?.watch(c,mine);
  }
  function clearGhosts(){
+  if(G.raceRiders?.leave(GH.list)){GH.list=[];GH.on=false;return;}   // she is through: they ride on for a moment (race-riders.js puts them away)
   for(const g of GH.list){
    try{ if(g.rig&&G.ranchSys&&G.ranchSys.disposeHorseEnt)G.ranchSys.disposeHorseEnt(g); else G.scene.remove(g.parts.group); }catch(e){try{G.scene.remove(g.parts.group);}catch(e2){}}
   }
   GH.list=[]; GH.on=false;
+  G.raceRiders?.over();
  }
  /* where the rider is round the loop, so the placing is the same arithmetic for everyone. On the
     run-in that is how far short of gate one she is along its approach, a negative number like the
@@ -1099,7 +1111,7 @@ export function install(G){
      drops the names too, which the standings carry once the race is on. */
   callEl.innerHTML='<div class="ev2c1"><b class="ev2n"></b><span class="ev2ic">'+d.icon+' </span><span class="ev2nm"><b>'+c.ev.name+'</b> · </span>'+d.label+' · '+c.ev.town
    +(diff?' · <span class="ev2ic">'+diff.icon+' </span>'+diff.label:'')+(c.pvp||c.friendly?' · a field is on the line':'')+'</div>'
-   +(GH.on?'<div class="ev2c2">'+GH.list.length+' pace-setters<span class="ev2names">: '+GH.list.map(g=>g.nm).join(', ')+'</span></div>':'');
+   +(GH.on?'<div class="ev2c2">'+GH.list.length+(GH.list[0].who?' riders':' pace-setters')+'<span class="ev2names">: '+GH.list.map(g=>g.who?g.who.name:g.nm).join(', ')+'</span></div>':'');
   callEl.classList.remove('fade','go'); callEl.classList.add('on');
  }
  /* Hang the caption a few pixels under wherever the course readout is standing this frame, and the
@@ -1803,7 +1815,7 @@ export function install(G){
   routeLen,fixPars,rewardLine,allowedLine,SCORE_BANDS,reqLine,openCard(id){cardFor=evById(id);if(cardFor)G.ui.open('ev2CardPanel');},
   openSheet(){G.ui.open('ev2SheetPanel');},setFilter(k){FILTER=k;applyFilter();},filter:()=>FILTER,fixRows,applyFilter,
   state:CUR,shiftArena,homeArena,ARENA_HOME,tidyHazards,marshal,marshalTest,findSpot,standable,wet,onWall,snapshotResume,resumeCourse,
-  startBox:()=>SBOX,hideBox,ghosts:GH,ghostPlace,playerArc,startLanes,
+  startBox:()=>SBOX,hideBox,ghosts:GH,ghostPlace,playerArc,startLanes,fieldNames,
   /* the last finish's sheet, for the ladder's one result card; the town layout and the ring test
      for anything that wants to know where a class or a start line is allowed to stand */
   result:()=>RESULT,TOWN_LETTERS,townArena,ringOf,inRing,reading:()=>!!READ};
