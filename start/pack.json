@@ -1,8 +1,8 @@
 {
  "note": "made by tools/make-start-pack.mjs from ranch3d.html and the files below; make it again before every ship",
- "id": "25db76ee27a58157",
+ "id": "98bcfc899366cb67",
  "files": [
-  "25db76ee27a58157.js",
+  "98bcfc899366cb67.js",
   "part-2XZHHPEV.js",
   "part-3CRHTEEP.js",
   "part-3K6Q5NLL.js",
@@ -241,7 +241,7 @@
   "assets/features/hoof-prints.js": "65b20c99398e9248",
   "assets/features/horse-roster.js": "3de3136864de2953",
   "assets/features/horse-stand.mjs": "845b29f4237f28a3",
-  "assets/features/index.js": "0a5e8c656af7935e",
+  "assets/features/index.js": "8e7c22f97788ef83",
   "assets/features/jump-training-rules.mjs": "c5741b964239d1cc",
   "assets/features/jump-training.js": "2ace2b2917d78baa",
   "assets/features/leading.js": "8f047b1e6aa6cd91",
@@ -264,7 +264,7 @@
   "assets/features/phrase-bar.js": "b21b3a1f9fe39562",
   "assets/features/race-cuts.js": "d83d3ebb42184ca9",
   "assets/features/race-riders.js": "a9d6412c01dabbcb",
-  "assets/features/race-together.js": "a0eacbfd24a816a0",
+  "assets/features/race-together.js": "39487017cd416918",
   "assets/features/ranch-rush-rules.mjs": "ac0d13bec24bfdf7",
   "assets/features/ranch-rush-ui.js": "84002ee1c225cf21",
   "assets/features/ranch-rush.js": "9185f8d8cb0c9acb",

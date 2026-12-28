@@ -1,6 +1,6 @@
 {"note":"made by tools/make-file-list.mjs; make it again before every ship",
 "pages":{
-"ranch3d.html":"57eb2a777294df9f"},"files":{
+"ranch3d.html":"d4861170d682874b"},"files":{
 "assets/air-school-art.mjs":"989eb5539b3d4bd3",
 "assets/air-school-courses.mjs":"fb427aaad9e27caa",
 "assets/air-school-rules.mjs":"4b7e84abc65478f0",
@@ -514,7 +514,7 @@
 "assets/features/hoof-prints.js":"65b20c99398e9248",
 "assets/features/horse-roster.js":"3de3136864de2953",
 "assets/features/horse-stand.mjs":"845b29f4237f28a3",
-"assets/features/index.js":"0a5e8c656af7935e",
+"assets/features/index.js":"8e7c22f97788ef83",
 "assets/features/jump-training-rules.mjs":"c5741b964239d1cc",
 "assets/features/jump-training.js":"2ace2b2917d78baa",
 "assets/features/leading.js":"8f047b1e6aa6cd91",
@@ -537,7 +537,7 @@
 "assets/features/phrase-bar.js":"b21b3a1f9fe39562",
 "assets/features/race-cuts.js":"d83d3ebb42184ca9",
 "assets/features/race-riders.js":"a9d6412c01dabbcb",
-"assets/features/race-together.js":"a0eacbfd24a816a0",
+"assets/features/race-together.js":"39487017cd416918",
 "assets/features/ranch-rush-rules.mjs":"ac0d13bec24bfdf7",
 "assets/features/ranch-rush-ui.js":"84002ee1c225cf21",
 "assets/features/ranch-rush.js":"9185f8d8cb0c9acb",
@@ -2760,8 +2760,8 @@
 "review/native-trot-reference-kit/white/trot-pilot-side.png":"699f6999b7067716",
 "review/native-trot-reference-kit/white/trot-shipped-hoof.png":"80d11a331f4139d9",
 "review/native-trot-reference-kit/white/trot-shipped-side.png":"eabcdd76a331d993",
-"start/25db76ee27a58157.js":"348ac4b5d6ee4162",
-"start/pack.json":"aa671a51e0fc4462",
+"start/98bcfc899366cb67.js":"9d5e096b28091b53",
+"start/pack.json":"2b64b6e676f63aee",
 "start/part-2XZHHPEV.js":"1e783ade2c9101cb",
 "start/part-3CRHTEEP.js":"9f9a295204a6e6d8",
 "start/part-3K6Q5NLL.js":"ad4042f5ef0445cf",
