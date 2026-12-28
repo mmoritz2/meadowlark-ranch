@@ -16,13 +16,15 @@ export const PURSE={k:'coins',n:200};
 export const giftAt=i=>ROW[i]||PURSE;
 /** stamps needed in all until gift i may be opened */
 export const until=i=>{let s=0;const n=Math.min(i,39);for(let k=0;k<=n;k++)s+=cost(k);return i>39?s+(i-39)*10:s;};
+/** so many gifts can be opened with these stamps */
+export const room=s=>{let i=0;while(i<40&&until(i)<=s)i++;return i<40?i:40+Math.floor((s-until(39))/10);};
 const whole=(v,max)=>{v=Math.floor(+v);return Number.isFinite(v)&&v>0?Math.min(v,max):0;};
 export const MODES=['calm','windy'];
 export function clean(r){r=r&&typeof r==='object'?r:{};const best=m=>{const b=r[m]&&typeof r[m]==='object'?r[m]:{};return {rounds:whole(b.rounds,99999),most:whole(b.most,9),fast:whole(b.fast,9999)};};
  const out={stamps:whole(r.stamps,99999),opened:whole(r.opened,99999),calm:best('calm'),windy:best('windy')};
- while(out.opened>0&&until(out.opened-1)>out.stamps)out.opened--;return out;}
+ out.opened=Math.min(out.opened,room(out.stamps));return out;}
 /** gifts that may be opened now, and the way to the next one */
-export function row(r){const c=clean(r);let ready=0;while(ready<50&&until(c.opened+ready)<=c.stamps)ready++;const i=c.opened+ready,from=i?until(i-1):0;return {opened:c.opened,ready,next:i,have:c.stamps-from,need:cost(i)};}
+export function row(r){const c=clean(r);const ready=Math.min(50,room(c.stamps)-c.opened),i=c.opened+ready,from=i?until(i-1):0;return {opened:c.opened,ready,next:i,have:c.stamps-from,need:cost(i)};}
 /** a round is written down. Returns what is new about it. */
 export function record(r,{mode='calm',given=0,time=0,stamps=0}){const c=clean(r),b=c[mode]||c.calm,first=!b.rounds,more=given>b.most,quick=given>=9&&(!b.fast||time<b.fast);b.rounds++;if(more)b.most=given;if(quick)b.fast=Math.max(1,Math.round(time));c.stamps=Math.min(99999,c.stamps+stamps);return {rec:c,first,more:more&&!first,quick:quick&&!first};}
 /** coins of one round: something for every parcel, a little more for the whole tower and for the windy day */
