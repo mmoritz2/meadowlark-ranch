@@ -38,7 +38,7 @@ export const GATE={
  seek:['otto','The storm came out of the wood. So look on this side of the wall.'],
  take:{hook:'Pick it up (E)',glass:'Look closer (E)',lantern:'Reach up (E)',lanternFoot:'Too high. From a saddle you could reach it.'},
  found:{hook:['','The lamp hook. The storm has bent it like a finger, and it points to the farm.'],
-  glass:['','Old glass, still warm from the sun. The pieces lie in a row, and the row leads to the tree.'],
+  glass:['','Old glass. The sun has found it before you did. The pieces lie in a row, and the row leads to the tree.'],
   lantern:['','There it hangs, high in the branches. Nobody on foot would ever have seen it.']},
  hints:{hook:'It must be lying near the posts. Iron does not fly far.',glass:'Follow the hook. It saw where the lamp went.',lantern:'My grandmother used to say: what the wind takes, it hangs up somewhere.',hang:'You found it! Well, up with it. My arms are not what they were.'},
  hintBye:'I will look',

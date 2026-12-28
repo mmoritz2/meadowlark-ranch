@@ -780,6 +780,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RANCH_PASTURE_ROUTE,RANCH_PASTURE_ROAD,RANCH_PASTURE_GATE,RANCH_GRANDSTAND,RANCH_PASTURE_TROUGH,ranchPastureReserved} from './assets/ranch-pasture-route.mjs?v=ranch-pasture-route-2';
 import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
 import {clearTaleGlades,taleGlade} from './assets/foal-tale-places.mjs?v=foal-tale-1';
+import {plantTaleTree,gateGlade} from './assets/valley-tales/places.mjs?v=valley-tales-1';
 import {seasonAt,seasonByNumber,rowAt,rowTier,turnRow,payOldRows,firstToday,ROW_DAYS} from './assets/season-calendar.mjs?v=real-seasons-1';
 import {keepDates,streakToday,oldSquares,turnWeek,nextWage,wageLeft,takeWage} from './assets/kept-dates.mjs?v=own-names-1';
 import {createRidingInput} from './assets/riding-input.js?v=lead-1';
@@ -4772,6 +4773,7 @@ for(const name of ['oak','birch','blossom','pine','snowpine','bush','flowerbush'
 }
 const PROP_SRC={};
 clearTaleGlades(FOLIAGE,colliders);   // the glades of the foal's tale stay open
+plantTaleTree(FOLIAGE,colliders);     // and one tree always stands behind Barleyfold's north gate
 const desertArt=createDesertArt({THREE});
 function placeDesertCacti(name,list){
  const kind=name==='cactus'?'saguaro':'barrel';
@@ -5267,7 +5269,7 @@ for(let g=0;g<8;g++){
  for(let k=0;k<6;k++){
   const x=gx+(Math.random()-0.5)*22,z=gz+(Math.random()-0.5)*22;
   if((Math.abs(x)<30&&Math.abs(z)<26)||inCoyote(x,z)||inSnow(x,z))continue;
-  if(Math.abs(z-riverZ(x))<10||taleGlade(x,z,1.5))continue;
+  if(Math.abs(z-riverZ(x))<10||taleGlade(x,z,1.5)||gateGlade(x,z,1.5))continue;
   cheapTree(x,z,0.9+Math.random()*0.8);
  }
 }
@@ -5276,7 +5278,7 @@ for(let i=0;i<44;i++){
  const x=Math.cos(a)*rr,z=Math.sin(a)*rr;
  if((Math.abs(x)<28&&Math.abs(z)<23)||Math.abs(z-riverZ(x))<8||inCoyote(x,z)||inSnow(x,z))continue;
  const shrubScale=.8+Math.random()*.3; // keep the placement draw even on a reserved shoulder
- if(ranchPastureReserved(x,z,shrubScale))continue;
+ if(ranchPastureReserved(x,z,shrubScale)||gateGlade(x,z))continue;
  const b=makeNaturalShrub({THREE,scale:shrubScale,seed:i*17});
  b.position.set(x,groundH(x,z),z);
  scene.add(b); STATIC_MERGE.push(b);

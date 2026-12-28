@@ -13,7 +13,7 @@ export function openBook(G,store){
   if(open[id])return Promise.resolve(open[id]);if(opening[id])return opening[id];const p=PARTS[id];if(!p?.ready(G))return Promise.resolve(null);
   return opening[id]=p.open(G,S,stage).then(o=>open[id]=o).catch(e=>{console.error('valley tale '+id,e);return null;}).finally(()=>{if(!open[id])setTimeout(()=>delete opening[id],20000);else delete opening[id];});
  }
- const stage={step:store.step,advance(id,from){const to=store.advance(id,from);if(to){refresh();}return to;},
+ const stage={step:store.step,get apart(){return other;},advance(id,from){const to=store.advance(id,from);if(to){refresh();}return to;},
   /** The last step. Returns what was earned: nothing the second time. */
   finish(id,from){const won=store.finish(id,from);refresh();return won;},
   page(id,won){return new Promise(done=>S.ui.page({title:ABOUT[id].title,line:ABOUT[id].page,picture:store.picture(id),gift:won?UI.reward+': '+won:''},done));},
@@ -24,7 +24,9 @@ export function openBook(G,store){
  async function begin(id){
   if(S.busy||store.step(id))return false;const set1=set(id);const ok=await S.play(id+':ask',async S=>{if(await PARTS[id].ask(S)){store.begin(id);await PARTS[id].after(S);S.endTalk();}},{film:false});await set1;refresh();return ok;
  }
- const free=()=>!(S.busy||G.dialogue?.active||G.input?.blocked?.()||P.flying&&P.y>3||G.course?.get?.()||G.foalTale?.busy||G.wreathRoad?.feast?.ride?.on||G.letterDay?.feast?.ride?.on);
+ /* While another ride is on, or high in the air, a tale offers nothing. */
+ const apart=()=>!!(P.flying&&P.y>3||G.course?.get?.()||G.course?.drillActive?.()||G.roundup?.isActive?.()||G.trail?.ride||G.foalTale?.busy||G.wreathRoad?.feast?.ride?.on||G.wreathRoad?.feast?.film?.running||G.letterDay?.feast?.ride?.on||G.letterDay?.feast?.film);
+ const free=()=>!(S.busy||G.dialogue?.active||G.input?.blocked?.()||apart());let other=false,otherIn=0;
  function target(){const id=store.following;if(!id)return null;const s=store.step(id);if(s==='done')return null;const o=open[id],p=s?o?.target(s):teller(id);return p?{...p,id,step:s}:null;}
  const teller=id=>{const e=W.npcList.find(n=>n.def?.id===store.teller(id));return e&&{x:e.g.position.x,z:e.g.position.z};};
  function sign(dt){
@@ -32,7 +34,7 @@ export function openBook(G,store){
   const d=Math.hypot(g.x-P.pos.x,g.z-P.pos.z),A=ABOUT[g.id],here=g.r&&d<g.r;camera.getWorldDirection(v);
   S.ui.sign({name:A.sign[g.step],how:here?A.steps[g.step]:d>12?UI.metres(Math.round(d/5)*5):A.steps[g.step],here,turn:S.wrap(Math.atan2(g.x-P.pos.x,g.z-P.pos.z)-Math.atan2(v.x,v.z))});
  }
- function tick(dt){S.tick(dt);for(const o of Object.values(open))o.tick(dt);sign(dt);}
+ function tick(dt){S.tick(dt);otherIn-=dt;if(otherIn<=0){otherIn=.4;const a=apart();if(a!==other){other=a;if(!S.busy)refresh();}}for(const o of Object.values(open))o.tick(dt);sign(dt);}
  lines();
  return {S,open,set,begin,refresh,tick,target,free,talk(id,tale){const o=open[tale];return !!o&&!S.busy&&o.talk(id,store.step(tale));},key:c=>S.key(c),again(id){S.ui.page({title:ABOUT[id].title,line:ABOUT[id].page,picture:store.picture(id)},()=>{});},
   get state(){return {busy:S.busy,run:S.run?.id||null,said:S.ui.said,sign:S.ui.signed,page:S.ui.paged,sets:Object.fromEntries(Object.entries(open).map(([k,o])=>[k,o.state]))};}};

@@ -13,7 +13,8 @@ export async function createLetter(G,S,store){
  // from the tip down to the water, a little farther out
  const tip=Art.ROD.tip,drop=[tip[0]+.1,level-R.position.y,tip[2]+1.15],line=Art.floatAndLine(T,tin,tip,drop);R.add(line);group.add(R);
  const boat=Art.paperBoat(T,tin);boat.scale.setScalar(1.5);group.add(boat);
- G.programWarmup?.soon?.(group,6000,{files:true});scene.add(group);
+ /* A scene lifts its curtain when everything in it can be drawn. */
+ let whole=false;Promise.resolve(G.programWarmup?.soon?.(group,6000,{files:true})).catch(()=>{}).then(()=>{whole=true;});const allHere=()=>S.until(()=>whole||S.run?.fast,6);scene.add(group);
  const step=()=>store.step('letter'),june=()=>S.person('june'),rook=()=>S.person('rook');
  const foot=id=>{const [o,s]=SEAT[id];return S.jetty(o+.0,s);};
  function sitDown(id,now=true){const p=S.person(id),s=foot(id);p.put(s.x,s.z,h);p.seat(true,now);return p;}
@@ -26,12 +27,12 @@ export async function createLetter(G,S,store){
   const want=s==='rook'||s==='tell'||s==='walk'?'rook':s==='done'&&EVENING(S.sky.now)?'both':'';if(want===place)return;
   // nobody jumps from one spot to another while somebody is looking
   if(!force&&!(away(18,17)&&away(...HERS)))return;
-  place=want;offer(s==='rook'&&want!=='');if(want){sitDown('rook');}else r.release();if(want==='both')sitDown('june');else j.release();
+  place=want;offer(s==='rook'&&want!==''&&!store.apart);if(want){sitDown('rook');}else r.release();if(want==='both')sitDown('june');else j.release();
  }
  /* The jetty is for feet, so you speak to him from the shore. */
  const shore=S.jetty(-.4),hail={kind:'tale-rook',first:true,x:shore.x,z:shore.z,reach:4.4,label:()=>S.busy?'':SAY.hail,use:()=>{if(!S.busy)S.play('letter:rook',atJetty,{film:false});}};
  function offer(on){const i=W.things.indexOf(hail);if(on&&i<0)W.things.push(hail);else if(!on&&i>=0)W.things.splice(i,1);}
- function show(){const s=step();offer(s==='rook'&&place!=='');group.visible=s!=='';R.visible=place!==''||S.busy;boat.visible=s==='done';places();}
+ function show(){const s=step();offer(s==='rook'&&place!==''&&!store.apart);group.visible=s!=='';R.visible=place!==''||S.busy;boat.visible=s==='done';places();}
 
  /* ---- the talks ---- */
  async function atJetty(S){
@@ -59,7 +60,7 @@ export async function createLetter(G,S,store){
  }
  async function jettyScene(S){
   const j=june(),r=rook(),J=(o,s=0)=>S.jetty(o,s),at=(o,s,y)=>{const q=J(o,s);return [q.x,y,q.z,S.deck.y];};
-  const lake=[J(9,-.6).x,J(9,-.6).z];await S.veil(1,.55);S.sky.hold(.785,.05);r.see(lake);j.see('rook');sitDown('rook');place='both';R.visible=true;boat.visible=false;const a=J(-1.5,.35),b=J(.7,.38);j.seat(false,true);j.put(a.x,a.z,h);const side=J(-3.6,-1.5);S.stand(side.x,side.z,h+.35);
+  const lake=[J(9,-.6).x,J(9,-.6).z];await S.veil(1,.55);await allHere();S.sky.hold(.785,.05);r.see(lake);j.see('rook');sitDown('rook');place='both';R.visible=true;boat.visible=false;const a=J(-1.5,.35),b=J(.7,.38);j.seat(false,true);j.put(a.x,a.z,h);const side=J(-3.6,-1.5);S.stand(side.x,side.z,h+.35);
   // from behind her, along the boards, with the lake in front of them
   S.cut(at(-3.1,1.5,1.95),at(3.2,.1,.75),{fov:42,to:at(-2.4,1.3,1.8),sec:8});await S.wait(.3);await S.veil(0,.7);await S.wait(.7);const come=j.walk([[b.x,b.z]],{speed:.85});await come;await S.wait(.5);
   S.cut(at(5.2,-1.0,1.02),at(1.9,.1,1.10),{fov:36,to:at(4.9,-.9,1.02),sec:10});await S.wait(.8);await S.say(...SAY.meet[0]);

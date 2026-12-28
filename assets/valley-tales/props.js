@@ -52,12 +52,13 @@ export function bentHook(T,tin){
 /** Splinters in a row, larger ones toward the far end. `floor(x,z)` is the ground, `from` and `to` are [x,z]. */
 export function shards(T,from,to,floor){
  const P=[],C=[],r=n=>{const s=Math.sin(n*127.1+4.7)*43758.5453;return s-Math.floor(s);};
- for(let k=0;k<30;k++){const q=(k+r(k)*.7)/30,x=from[0]+(to[0]-from[0])*q+(r(k+20)-.5)*.30,z=from[1]+(to[1]-from[1])*q+(r(k+40)-.5)*.30,y=floor(x,z)+.03,s=.022+q*.022+r(k+60)*.026,a=r(k+80)*6.28,t=(r(k+90)-.5)*1.3,n=3+(k%3),Q=[],put=(i,A)=>{P.push(...Q[i]);C.push(1,1,1,A);};
+ for(let k=0;k<30;k++){const q=(k+r(k)*.7)/30,x=from[0]+(to[0]-from[0])*q+(r(k+20)-.5)*.30,z=from[1]+(to[1]-from[1])*q+(r(k+40)-.5)*.30,y=floor(x,z)+.03,s=.022+q*.022+r(k+60)*.026,a=r(k+80)*6.28,t=(r(k+90)-.5)*1.3,n=3+(k%3),Q=[],mid=[x,y+s*.25+.0034,z],put=(i,A)=>{P.push(...Q[i]);C.push(1,1,1,A);},rim=(i,k)=>{P.push(...Q[i].map((v,a)=>v+(mid[a]-v)*k+(k&&a===1?.0012:0)));if(k)C.push(1,1,1,.85);else C.push(.10,.30,.27,.95);};
   for(const h of [.0028,-.0028])for(let i=0;i<n;i++){const w=a+(i+.55*r(k*5+i))/n*6.28,l=s*(.55+.95*r(k*7+i)),c=Math.cos(w)*l;Q.push([x+c,y+h+c*t+l*.25,z+Math.sin(w)*l]);}
   // the pane is hardly there; what you see of old glass is its edge
-  for(let i=1;i<n-1;i++)for(const v of [0,i+1,i])put(v,.26);for(let i=0;i<n;i++){const j=(i+1)%n;for(const v of [i,j,n+i,j,n+j,n+i])put(v,.95);}}
+  // a dark rim and a light line inside it: the one shows on snow, the other in the grass
+  for(let i=1;i<n-1;i++)for(const v of [0,i+1,i])put(v,.30);for(let i=0;i<n;i++){const j=(i+1)%n;rim(i,0);rim(j,0);rim(j,.17);rim(i,0);rim(j,.17);rim(i,.17);}for(let i=0;i<n;i++){const j=(i+1)%n;for(const v of [i,j,n+i,j,n+j,n+i])put(v,.95);}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,4));g.computeVertexNormals();g.computeBoundingSphere();
- const m=plain(new T.Mesh(g,new T.MeshStandardMaterial({name:'Valley tale | splinters',color:'#bfe3da',vertexColors:true,transparent:true,depthWrite:false,roughness:.04,metalness:0,side:T.DoubleSide,envMapIntensity:2})),false);m.name='Old glass';return m;
+ const m=plain(new T.Mesh(g,new T.MeshStandardMaterial({name:'Valley tale | splinters',color:'#b4e0d4',vertexColors:true,transparent:true,depthWrite:false,roughness:.04,metalness:0,side:T.DoubleSide,envMapIntensity:2})),false);m.name='Old glass';return m;
 }
 
 /** Five bars, a brace and two straps. It hangs at the origin and reaches along +x. */

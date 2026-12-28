@@ -30,7 +30,8 @@ export async function createGate(G,S,store){
   carried.visible=true;carried.position.set(palm.x,palm.y-Art.LAMP_RING*CARRY/Art.LAMP_SIZE,palm.z);carried.rotation.set(Math.sin(w*4.2)*.07,wick.g.rotation.y,Math.sin(w*2.1)*.05);far.position.set(palm.x,palm.y+(Art.FLAME-Art.LAMP_RING)*CARRY/Art.LAMP_SIZE,palm.z);const d=G.camera.position.distanceTo(far.position);far.scale.setScalar(.34+d*.034);far.material.opacity=Math.min(1,w*1.2)*(d>12?1:.35+.65*d/12)*(.88+.12*Math.sin(w*19));}
  const far=Art.spark(T,'#ffc27a',1.15);far.visible=false;group.add(far);
  group.traverse(o=>{if(!o.isGroup&&!o.isSprite){o.updateMatrix();}});
- G.programWarmup?.soon?.(group,6000,{files:true});scene.add(group);swing();leafWall();
+ /* A scene lifts its curtain when everything in it can be drawn. */
+ let whole=false;Promise.resolve(G.programWarmup?.soon?.(group,6000,{files:true})).catch(()=>{}).then(()=>{whole=true;});const allHere=()=>S.until(()=>whole||S.run?.fast,6);scene.add(group);swing();leafWall();
  const spot={hook:[hook.position.x,.16,hook.position.z],glass:[223.1,.2,-134.6],lantern:[LAMP.x,LAMP.y-.35,LAMP.z]};
 
  const at=id=>S.person(id),step=()=>store.step('gate');
@@ -59,7 +60,7 @@ export async function createGate(G,S,store){
   await S.say(...SAY.morning);await S.say(...SAY.seek);
  }
  async function find(what){
-  const s=spot[what];G.riding?.releaseAll?.();await S.veil(1,.25);
+  const s=spot[what];G.riding?.releaseAll?.();await S.veil(1,.25);await allHere();
   if(what==='hook'){S.stand(s[0]+.6,s[2]+2.6,Math.PI);S.cut([s[0]-.75,.75,s[2]-.62],[s[0]+.05,.06,s[2]],{fov:34,to:[s[0]-.62,.66,s[2]-.5],sec:7});}
   else if(what==='glass'){S.stand(221.0,-137.8,.6);S.cut([222.35,.62,-137.0],[222.95,.02,-135.3],{fov:38,to:[222.5,.72,-136.5],toLook:[224.2,.9,-130.5],sec:8});}
   else {S.stand(LAMP.x+LAMP.off[0],LAMP.z+LAMP.off[1],Math.atan2(-LAMP.off[0],-LAMP.off[1]));S.cut([LAMP.x+LAMP.eye[0],1.7,LAMP.z+LAMP.eye[1]],[LAMP.x,LAMP.y-.3,LAMP.z],{fov:40,to:[LAMP.x+LAMP.eye[0]*.86,1.75,LAMP.z+LAMP.eye[1]*.86],sec:7});}
@@ -67,7 +68,7 @@ export async function createGate(G,S,store){
   await S.veil(1,.25);show();await S.wait(.1);S.film(false);await S.veil(0,.35);
  }
  async function hang(S){
-  const lotte=at('bf_lotte'),otto=at('otto'),wick=at('almanac');await S.veil(1,.6);S.sky.hold(.895,.05);
+  const lotte=at('bf_lotte'),otto=at('otto'),wick=at('almanac');await S.veil(1,.6);await allHere();S.sky.hold(.895,.05);
   otto.put(219.4,-143.4,2.2);lotte?.put(219.6,-141.8,2.4);wick?.put(229.5,-172.5,-.2);S.stand(222.9,-140.4,Math.PI+.1);await S.wait(.3);
   // the arm on the post, close; the lantern comes up from below and takes hold
   const L=light.position;S.cut([L.x+1.05,2.15,Z+1.7],[L.x-.02,2.36,Z],{fov:34,to:[L.x+.95,2.12,Z+1.5],sec:9});hung.visible=true;let t=0;lift=.62;lit=0;await S.veil(0,.6);
@@ -97,7 +98,7 @@ export async function createGate(G,S,store){
  thing('hang',221.4,-143.7,4.2,()=>SAY.hang,()=>S.play('gate:hang',hang));
 
  let lit=0,burning=false,lift=0,sway=0,clock=0;
- function show(){const s=step();offer(P.flying&&P.y>3?'':s);lost.visible=['hook','glass','lantern'].includes(s);hook.visible=s==='hook';const q=spot[s];if(q)glint.position.set(q[0],ground(q[0],q[2])+q[1]+.06,q[2]);
+ function show(){const s=step();offer(store.apart?'':s);lost.visible=['hook','glass','lantern'].includes(s);hook.visible=s==='hook';const q=spot[s];if(q)glint.position.set(q[0],ground(q[0],q[2])+q[1]+.06,q[2]);
   hung.visible=halo.visible=s==='done';burning=s==='done';arm.visible=s==='done'||s==='hang';if(!S.busy)lift=0;places();}
  function tick(dt){
   clock+=dt;if(k!==to){k=to>k?Math.min(to,k+dt/1.7):Math.max(to,k-dt/1.9);swing();}
@@ -115,7 +116,7 @@ export async function createGate(G,S,store){
   get state(){return {gate:k,to,lit,burning,shown:hung.visible,otto:at('otto')?.held||false};},
   dispose(){for(const o of [light])o.removeFromParent();group.removeFromParent();}};
 }
-/** The lantern in the big tree: where it hangs, where the horse stands under it, where it is seen from. */
+/** The lantern in the big tree (places.mjs plants it): where it hangs, where the horse stands under it, where it is seen from. */
 const LAMP={x:224.6,y:3.05,z:-126.6,off:[-.9,-1.6],eye:[-3.4,-3.2]};
 /** The talk that begins it. It needs nothing of the above. */
 export async function ask(S){
