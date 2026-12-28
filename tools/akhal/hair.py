@@ -106,8 +106,8 @@ def _ribbons(o, skin, L, flat, width, strip, W, role, rank, r, cols, bow, hang, 
     for j in range(n): o.add(L[j], nn[j], width[j], strip[j], W[j], hang[j], role, rank[j], cols[j], bow, flip=bool(r.integers(2)), shade=None if shade is None else shade[j])
 
 
-def mane(o, skin, crest, bones, r, main=1, locks=300, other=.25, long=.86, wave=.021, pitch=.235, thick=.040, stop=.50):
-    """long and thick, two thirds and more of it on the side `main` (+1 = his left), some strands on the other"""
+def mane(o, skin, crest, bones, r, main=1, locks=300, other=.25, long=.86, wave=.021, pitch=.235, thick=.040, stop=.50, curl=0.):
+    """long and thick, two thirds and more of it on the side `main` (+1 = his left), some strands on the other; `curl` = 1: ringlets down to the withers too"""
     n = locks; far = int(round(n * other)); side = np.r_[np.full(n - far, main), np.full(far, -main)]; s = np.r_[even(n - far, r), even(far, r)]; layer = np.r_[(np.arange(n - far) * .6180339887) % 1, (np.arange(far) * .6180339887 + .3) % 1]; q, t, up = crest.at(s); small = side != main
     # the parting: a lock begins on the far side of the ridge and crosses over it, the upper hair from farthest over, so that no line of skin is open
     root = q + np.stack([-side * np.where(small, .010 * layer - .004, .022 * layer + .002), np.full(n, .02), np.zeros(n)], 1); b, nn, _ = skin.at(root); soft = ease(s / .16); root = b - nn * .005
@@ -122,7 +122,7 @@ def mane(o, skin, crest, bones, r, main=1, locks=300, other=.25, long=.86, wave=
     # hanks draw together, then wave as one; every lock keeps a little will of its own
     for b in np.unique(hank):
         k = hank == b; e = unit(t[k].mean(0)); a = (L[k] * e).sum(2); L[k] += e * (((a.mean(0) - a) * (.42 * ease((u - .12) / .8))[None] * r.uniform(.5, 1.15, (k.sum(), 1))))[..., None]
-    grow = np.clip(u * 3.2, 0, 1)[None]; phase = beat[hank][:, None] + r.uniform(-.55, .55, n)[:, None]; low = 1 - ease((s - .10) / .55); amp = (wave * r.uniform(.65, 1.3, n) * np.where(small, .8, 1.) * (1 - .55 * low))[:, None]; pitch = (pitch * (1 + .75 * low))[:, None]                 # low on the neck the locks fall long and smooth, else their turns read like scales
+    grow = np.clip(u * 3.2, 0, 1)[None]; phase = beat[hank][:, None] + r.uniform(-.55, .55, n)[:, None]; low = 1 - ease((s - .10) / .55); amp = (wave * r.uniform(.65, 1.3, n) * np.where(small, .8, 1.) * (1 - .55 * low * (1 - curl)))[:, None]; pitch = (pitch * (1 + .75 * low * (1 - curl)))[:, None]                 # low on the neck the locks fall long and smooth, else their turns read like scales
     L += t[:, None] * (amp * grow * np.sin(2 * np.pi * d / (pitch * r.uniform(.88, 1.14, n)[:, None]) + phase) + .0040 * grow * np.sin(2 * np.pi * d / (pitch * .52) + 5 * phase))[..., None]; out = np.stack([side, side * 0, side * 0], 1)[:, None]; L += out * (.009 * grow * (1 + np.sin(2 * np.pi * d / (pitch * 1.07) + phase + 1.6)) * (.4 + .6 * layer[:, None]))[..., None]
     L = crest.press(L, .017); L[:, 1:] = skin.push(L[:, 1:].reshape(-1, 3), np.repeat((.0025 + layer * .016)[:, None], rows - 1, 1).reshape(-1)).reshape(L[:, 1:].shape)
     own = skin.weights(root); lie = skin.weights(L.reshape(-1, 3)).reshape(n, rows, -1)

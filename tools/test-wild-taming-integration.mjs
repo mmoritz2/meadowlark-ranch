@@ -244,6 +244,10 @@ test('a shy herd stops at sixty for one horse and comes when a second horse of y
  f.P.companionEntry={idx:0};assert.equal(f.P.effTrust(f.member),100);f.api.checkTame(f.member);assert(f.member.taming);
 });
 
+test('the island ponies are one breed only and trust a rider alone',()=>{
+ const f=fixture({herdId:'islanders'});assert.equal(f.member.wb.breed,'chincoteague');assert.equal(f.member.coop,false);
+ f.member.trust=100;f.api.checkTame(f.member);assert(f.member.taming);
+});
 test('the takhi herd is one breed only and trusts a rider alone',()=>{
  const f=fixture({herdId:'takhi'});assert.equal(f.member.wb.breed,'przewalski');assert.equal(f.member.coop,false);
  f.member.trust=100;f.api.checkTame(f.member);assert(f.member.taming);

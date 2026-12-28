@@ -48,7 +48,7 @@ export function proudLook({THREE,key,profile,horse=null,row=null}){
    else{out.paint=light(c)<.09?'dark':'white';out.dye=want.body||own.body;if(!out.mark&&kind.breed&&['pinto','appaloosa','leopard'].includes(sign))out.mark=MARKS[sign];const mane=want.mane||own.mane;out.points=out.mark?0:naturalPointStrength(THREE,out.dye,mane)*.92;out.pointColor='#'+color(mane).lerp(color('#1b1410'),.5).getHexString();}
   }else if(kind.tint)out.tint=kind.tint;
  }
- out.hair=hairOf({THREE,key,out,kind,own,want,magic,light,born:horse?.maneAppearance?.source!=='dyed'});out.eye=(FANTASY_PAINT[out.own||out.theme]||(out.ember?FANTASY_PAINT.fire:null))?.eye||null;
+ out.hair=hairOf({THREE,key,out,kind,own,want,magic,light,born:horse?.maneAppearance?.source!=='dyed'});out.eye=(FANTASY_PAINT[out.own||out.theme]||(out.ember?FANTASY_PAINT.fire:null))?.eye||(kind.eye&&out.paint==='breed:'+kind.shape?kind.eye:null);
  // White socks run down into the long hair over the hoof.
  if(out.mark2===3||out.mark2===4)out.hair.feather=[.80,.77,.70];
  return out;

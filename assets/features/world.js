@@ -753,12 +753,14 @@ export function install(G){
   {id:'hollowpeak',region:'hollowpeak',x:-128,z:-222,r:22,n:3,exclusive:true,coop:true,label:'Snowfield herd'},
   /* The last wild horses keep to themselves: one breed, no mixing, and calm enough for a rider alone. */
   {id:'takhi',region:'takhi',x:-262,z:-178,r:20,n:4,label:'Takhi herd',own:{breed:'przewalski',variant:'Przewalski’s Horse',body:'#a4774c',mane:'#2a211c',base:6}},
+  /* The island ponies of the salt marsh, on the dry grass beside the first pool. */
+  {id:'islanders',region:'islanders',x:287,z:283,r:17,n:4,label:'Island pony herd',own:[['Island Gold','#d9a662','#f5ead2'],['Island Copper','#a85a2a','#e6cfa6'],['Island Storm','#2a2a30','#2a2a30'],['Island Gold','#d9a662','#f5ead2']].map(([variant,body,mane])=>({breed:'chincoteague',variant,body,mane,base:6}))},
  ];
  G.net?.words?.add('herd',WILD_HERDS.map(h=>h.id));P.WILD_HERDS=WILD_HERDS;P.herds=[];let wildSerial=0,wildFeedSerial=0;
  const NAMES=['Comet','Misty','River','Blaze','Willow','Storm','Maple','Echo','Sage','Juniper','Ember','Sorrel','Dune','Frost','Reed'];
- function pickWb(herd){if(herd.own)return herd.own;const pool=T.WILD_BREEDS.filter(w=>!w.region||w.region===herd.region);const ex=pool.filter(w=>w.region===herd.region);const src=(herd.exclusive&&ex.length&&Math.random()<0.6)?ex:pool;return src[Math.floor(Math.random()*src.length)];}
+ function pickWb(herd,i=0){if(herd.own)return Array.isArray(herd.own)?herd.own[i%herd.own.length]:herd.own;const pool=T.WILD_BREEDS.filter(w=>!w.region||w.region===herd.region);const ex=pool.filter(w=>w.region===herd.region);const src=(herd.exclusive&&ex.length&&Math.random()<0.6)?ex:pool;return src[Math.floor(Math.random()*src.length)];}
  function spawnMember(herd,i){
-  const wb=pickWb(herd);const a=Math.random()*Math.PI*2,r=Math.random()*herd.r*0.7;
+  const wb=pickWb(herd,i);const a=Math.random()*Math.PI*2,r=Math.random()*herd.r*0.7;
   let x=herd.x+Math.cos(a)*r,z=herd.z+Math.sin(a)*r;const at=findClear(x,z,1.5,herd.r,fallsAllowsHorse);x=at[0];z=at[1];
   const parts=H.makeHorse({colors:{body:wb.body,mane:wb.mane},seed:Math.floor(Math.random()*9),breed:wb.breed});
   const tag=plate('✨ wild'+(wb.variant?' · '+wb.variant:''),WILD_ACTOR_LABEL_ROLE);tag.position.y=2.7;parts.group.add(tag);   // "✨ wild · Snowline Fjord" is 24 characters and the built-in plate ate the last two

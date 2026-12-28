@@ -3,7 +3,7 @@
  * triangle, where they lie in the picture and which bones move them is the same for all and stays in akhal-proud.glb.
  *
  * `BREED_KINDS`: hair = colour of the roots in linear light, tip = lighter points, feather = colour of the long hair over the
- * hooves, core = of the hair in the middle of a mane that stands up, short = the mane lies flat to one side, colors = body and mane for the lists, mark = the marking that his own picture shows
+ * hooves, core = of the hair in the middle of a mane that stands up, short = the mane lies flat to one side, colors = body and mane for the lists, eye = colour of the iris (else nearly black), mark = the marking that his own picture shows
  * and that a horse of his own colour may name. Metres, +Z forward, +Y up. */
 export const BREEDS_BUILD='1';
 const black=[.0125,.0112,.0106],kind=(colors,hair,more={})=>Object.freeze({breed:true,coat:'white',plain:true,colors,hair,...more});
@@ -47,10 +47,15 @@ export const BREED_KINDS=Object.freeze({
  blackforest:kind(['#44291c','#ecdcbb'],[.60,.515,.375],{tall:1.52,tip:[.71,.64,.51],feather:[.46,.36,.24]}),
  noriker:kind(['#ece6dc','#3a332f'],[.060,.052,.048],{mark:'leopard',tall:1.62,tip:[.34,.32,.30],feather:[.62,.58,.52]}),
  przewalski:kind(['#a4774c','#2a211c'],[.030,.023,.019],{tall:1.34,up:true,core:[.022,.018,.016]}),
+ curly:kind(['#8a5434','#c08a5a'],[.36,.195,.095],{tall:1.50,tip:[.50,.31,.17]}),
+ americancream:kind(['#dcc191','#f6ecd6'],[.72,.655,.535],{tall:1.62,tip:[.80,.745,.635],eye:'#c98d38'}),
+ ardennes:kind(['#8d6453','#1f1815'],[.0165,.0135,.0120],{mark:'roan',tall:1.58,feather:[.034,.026,.021]}),
+ nokota:kind(['#626a76','#1b1c21'],[.0150,.0150,.0170],{mark:'roan',tall:1.50}),
+ chincoteague:kind(['#d9a662','#f5ead2'],[.70,.625,.485],{mark:'pinto',tall:1.34,tip:[.78,.715,.585],eye:'#94c6e6'}),
 });
 /** The young ones: light foals of riding horses and winged horses, sturdy ones of ponies and heavy horses. A foal has a shape of its own
  * (tools/akhal/breeds.py, FOAL) and the coat of his breed. His body is as tall as his breed's: whoever sets him down makes him smaller. */
-const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski']);
+const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski','americancream','ardennes','chincoteague']);
 export const foalShapeOf=shape=>STURDY.has(shape)?'foal-sturdy':'foal';
 /** Which of these bodies a row of the catalogue stands on: its own breed, or the one it borrows. */
 export const breedShapeOf=(key,row)=>BREED_KINDS[key]?key:BREED_KINDS[row?.foundation]?row.foundation:null;

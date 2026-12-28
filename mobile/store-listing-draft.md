@@ -20,7 +20,7 @@ RIDE
 Walk, trot, canter and gallop through meadows, woods, snowy hills and canyon country. Manes and tails move with every stride, hooves leave prints, and the tall grass parts in front of you.
 
 FIND YOUR HORSE
-99 breeds to discover. Friesians with feathered hooves, tall Shires, spotted Appaloosas and small, shaggy ponies. Then the magic ones: unicorns, winged pegasi, horses with starlight in their coats, and dragons you can saddle. Some you buy with coins you earned, some you raise as foals, and some run wild until they trust you.
+104 breeds to discover. Friesians with feathered hooves, tall Shires, spotted Appaloosas and small, shaggy ponies. Then the magic ones: unicorns, winged pegasi, horses with starlight in their coats, and dragons you can saddle. Some you buy with coins you earned, some you raise as foals, and some run wild until they trust you.
 
 FLY
 Pegasi and dragons really take off. Climb, glide, roll, flip, and land in a field you have never seen.
@@ -48,7 +48,7 @@ No ads. No chat with strangers. No real-money purchases. You can play without th
 
 | Sentence | Where it comes from |
 | --- | --- |
-| 99 breeds | `BREEDS3` of the app edition: 43 natural, 30 magic, 6 unicorns, 5 winged, 15 dragons |
+| 104 breeds | `BREEDS3` of the app edition: 48 natural, 30 magic, 6 unicorns, 5 winged, 15 dragons |
 | 17 events | `EVENTS3`: jumping, races, dressage and more |
 | more than 100 things to wear, 19 mane and 12 tail styles | the Market and Horse Style of the app edition (118 things) |
 | 20 kinds of pets | `PETS3` |
@@ -71,7 +71,7 @@ Capture these from the actual iOS build on supported device classes, with readab
 4. A jump in a competition. “Clear every fence”
 5. A dragon with its wings spread. “Ride a dragon”
 6. The stall menu with the player's own horse. “Your horse is waiting”
-7. My Horses. “99 breeds to discover”
+7. My Horses. “104 breeds to discover”
 8. Horse Style with a unicorn. “Make them yours”
 9. The Market. “Always something new”
 10. A magic horse at night. “Meet the magic ones”
