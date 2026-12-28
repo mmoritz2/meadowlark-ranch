@@ -2,7 +2,7 @@
    Meshes, textures and motion come from the Microsoft Rocketbox Avatar Library (MIT); see
    models/residents/ATTRIBUTION.md. One person is one draw call and one texture pair. Four detail
    levels live in a single index buffer, so walking away from somebody only moves a draw range. */
-import {beforeDrawn,pictureFromFile} from './pictures-ahead.mjs?v=hair-cuts-1';
+import {beforeDrawn,pictureFromFile} from './pictures-ahead.mjs?v=mill-run-1';
 import {RESIDENT_CAST,castFor} from './resident-cast.js?v=race-riders-1';
 import {createResidentProps} from './resident-props.js?v=race-riders-1';
 import {enableOpaqueFoliageCoverage,patchFoliageCoverage} from './tree-impostors.js?v=canopy-lighting-1';

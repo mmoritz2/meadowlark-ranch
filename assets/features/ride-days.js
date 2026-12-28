@@ -1,14 +1,14 @@
 /* Feature package 'ride-days': one page with the games of the ride days and one long row of forty gifts. This file only
    holds the door, the page and what is remembered; a game (assets/ride-days/) is fetched when somebody wants to ride it. */
-import * as K from '../ride-days/rules.mjs?v=1';
+import * as K from '../ride-days/rules.mjs?v=mill-run-1';
 export const id='ride-days';
 export function install(G){
  const S=G.save,P=G.horse?.player,T=G.tables;if(!P)return;
  let game=null,UI=null,last=null;const made={},loading={};   // `game` is the one that is being ridden
  const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),kept=()=>K.clean(S.fresh()?.rideDays),ver='?v=1';
- const GAME={tall:{fetch:()=>import('../ride-days/tall-ride.js?v=1').then(m=>m.createTallRide),say:'📦 Wren is fetching the parcels.',busy:'Bring the post round first, or press the cross.',fly:'Not with a tower on your back! Bring the post round first.'},
+ const GAME={tall:{fetch:()=>import('../ride-days/tall-ride.js?v=mill-run-1').then(m=>m.createTallRide),say:'📦 Wren is fetching the parcels.',busy:'Bring the post round first, or press the cross.',fly:'Not with a tower on your back! Bring the post round first.'},
   mill:{fetch:()=>import('../ride-days/mill-ride.js?v=1').then(m=>m.createMillRide),say:'The mill run is being set up.',busy:'Ride the mill run to its end first, or press the cross.',fly:'Not between the ropes! Ride the mill run to its end first.'}};
- const load=(k='tall')=>made[k]?Promise.resolve(made[k]):loading[k]||=Promise.all([GAME[k].fetch(),import('../ride-days/ui.js?v=1')]).then(async([make,u])=>{UI=u;return made[k]=await make({G,onDone:done,onCard:card});}).catch(e=>{console.error('ride days',e);G.toast('This ride could not be fetched. Please try again in a little while.');return null;}).finally(()=>{loading[k]=null;});
+ const load=(k='tall')=>made[k]?Promise.resolve(made[k]):loading[k]||=Promise.all([GAME[k].fetch(),import('../ride-days/ui.js?v=mill-run-1')]).then(async([make,u])=>{UI=u;return made[k]=await make({G,onDone:done,onCard:card});}).catch(e=>{console.error('ride days',e);G.toast('This ride could not be fetched. Please try again in a little while.');return null;}).finally(()=>{loading[k]=null;});
  /** '' when she may start now, or one short reason */
  function why(){
   if(P.onFoot||G.onFoot?.on)return 'Sit on your horse first.';if(P.flying)return 'Land first.';

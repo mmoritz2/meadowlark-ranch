@@ -10,7 +10,7 @@ import {dressHair,hairLevels} from './akhal-hair.js?v=soft-mane-1';
 import {bakeAkhalFar} from './akhal-far.js?v=curls-1';
 import {proudLook,markedCoat} from './akhal-looks.js?v=curls-1';
 import {AKHAL_BREEDS_ON} from './akhal-switch.js?v=iphone-1';
-import {beforeDrawn} from './pictures-ahead.mjs?v=hair-cuts-1';
+import {beforeDrawn} from './pictures-ahead.mjs?v=mill-run-1';
 import {BREED_KINDS,foalShapeOf,breedShapeOf,breedCoatFile,readBreed,wearBreed} from './akhal-breeds.js?v=curls-1';
 
 export const PROUD_FILE='./models/akhal/akhal-proud.glb',PROUD_BUILD='7';

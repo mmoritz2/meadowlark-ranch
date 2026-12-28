@@ -3,8 +3,8 @@
    ends anything, and nobody is cross about a parcel that is lost. */
 import * as R from './tall-post.mjs?v=1';
 import {START,LOGS,WORDS,THANKS,NONE,HOMECOMING,legsOf,along} from './rounds.mjs?v=1';
-import {createTowerArt} from './tower.js?v=1';
-import {createUI,esc} from './ui.js?v=1';
+import {createTowerArt} from './tower.js?v=mill-run-1';
+import {createUI,esc} from './ui.js?v=mill-run-1';
 import {clears} from '../race-cuts.mjs?v=1';
 const hyp=Math.hypot,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export async function createTallRide({G,onDone,onCard,random=Math.random}){

@@ -1,7 +1,7 @@
 /* The things that stand on the mill run: sacks on ropes, a turning gate, a little mill, a barrel between two ramps, buckets
    on a beam, a crooked alley of flour sacks, bales to hop. Local y 0 is the ground, z runs the way one rides, x to the left.
    Sizes are metres and come from mill-run.mjs, so what one sees is what one touches. Pictures: parcels-*.webp. */
-import {Goods,lin,shade,bakeGoods} from './parcels.js?v=1';
+import {Goods,lin,shade,bakeGoods} from './parcels.js?v=mill-run-1';
 import {randomOf} from '../wreath-road/art.js?v=christmas-fir-1';
 import * as R from './mill-run.mjs?v=1';
 const TAU=Math.PI*2,sin=Math.sin,cos=Math.cos,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),unit=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l);},wrap=t=>{const m=((t%2)+2)%2;return m>1?2-m:m;};
