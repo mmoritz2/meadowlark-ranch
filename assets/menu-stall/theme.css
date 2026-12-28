@@ -29,8 +29,14 @@
 :root:root #shopPanel.se-mk>.s2-head :is(.s2-h-n,.s2-h-n b){color:#e6dac3!important}
 :root:root #shopPanel.se-mk>.s2-sub{color:#fcf9f1!important}
 :root:root #shopPanel.se-mk>.s2-sub::after{background:var(--stall-line)!important}
-:root:root #shopPanel.se-mk>:is(.crow:not(.se-mk-side)>span,.crow:not(.se-mk-side) .lbl,.crow:not(.se-mk-side)>b){color:#efe6d3!important}
-:root:root #shopPanel.se-mk>:is(div:not([class]),.mk-panel-body>div){color:#efe6d3!important}
+/* Words that stand on the wood itself: not on a card, and not in the pale strip of round tabs. */
+:root:root #shopPanel.se-mk>.crow:not(.se-mk-side,:has(>.tabbtn)),
+:root:root #shopPanel.se-mk>.crow:not(.se-mk-side,:has(>.tabbtn))>:is(span,b,label),
+:root:root #shopPanel.se-mk>.crow:not(.se-mk-side,:has(>.tabbtn)) .lbl,
+:root:root #shopPanel.se-mk>div:not([class]),
+:root:root #shopPanel.se-mk>.mk-panel-body>:is(div:not([class]),.crow,.s2-foot),
+:root:root #shopPanel.se-mk>.mk-panel-body>.crow>:is(span,b,label){color:#efe6d3!important}
+:root:root #shopPanel.se-mk>.mk-panel-body>.s2-foot{background:none!important;border:0!important;padding-left:0!important}
 :root:root #shopPanel.se-mk>.s2-row{border-color:#d9c7a3!important;box-shadow:0 10px 26px rgba(10,5,2,.34)!important}
 :root:root #shopPanel.se-mk>.s2-row :is(.s2-title,.s2-title b){font-family:"Stix",Georgia,serif!important;font-weight:500!important;letter-spacing:0!important}
 :root:root #shopPanel.se-mk>.s2-row .s2-title{font-size:19px!important;line-height:1.25!important}

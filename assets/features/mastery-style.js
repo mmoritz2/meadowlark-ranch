@@ -489,9 +489,9 @@ export function install(G){
 #stylePanel .hcTile button.hcBuy:disabled{background:#ebe4d4!important;color:#8c7a63!important;opacity:1!important}
 #stylePanel .hcPlaces{display:flex;gap:5px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}#stylePanel .hcPlaces::-webkit-scrollbar{display:none}#stylePanel .hcPlaces button{flex:0 0 auto!important;min-height:40px!important;padding:6px 11px!important;font-size:12.5px!important}
 #stylePanel .hcHead{display:flex;align-items:center;gap:6px}#stylePanel .hcHead button{margin-left:auto!important;min-height:34px!important;padding:4px 12px!important;font-size:12.5px!important}
-#stylePanel .hcTile.sq .hcPic img{aspect-ratio:1;background:#ecdfc6}#stylePanel .hcTile i.own{background:#8c7a63}
+#stylePanel .hcTile.sq .hcPic img{aspect-ratio:1;background:#ecdfc6}#stylePanel .hcTile>i.own{background:#8c7a63}
 #stylePanel .hcPic small{display:block;padding:0 9px 6px;font-size:11.5px!important;line-height:1.25;color:#a0563a!important}
-#stylePanel .hcTile i{position:absolute;right:6px;top:6px;font-style:normal;font-weight:800;font-size:11px;background:#5e9c3f;color:#fff;border-radius:999px;padding:3px 9px}
+#stylePanel .hcTile>i{position:absolute;right:6px;top:6px;font-style:normal;font-weight:800;font-size:11px;background:#5e9c3f;color:#fff;border-radius:999px;padding:3px 9px}
 @media(pointer:coarse){#stylePanel .hcTile button.hcBuy{min-height:44px!important}}
 @media(max-width:950px){#stylePanel .hcGrid{grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:8px}#stylePanel.se-fr>.mk-panel-body{padding:12px 12px 26px!important}#stylePanel .hcPic b{font-size:12px;padding:6px 7px 7px}}`;document.head.appendChild(st);}
  function renderStyle(p,s){ view.prepare();cards();

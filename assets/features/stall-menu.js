@@ -42,7 +42,7 @@ export function install(G){
  const motion=matchMedia('(prefers-reduced-motion:reduce)'),calm=()=>motion.matches;
  const S=()=>G.save.fresh()||{},num=n=>Number(n||0).toLocaleString('en-US');
 
- for(const [k,f] of[['stallCss','stall.css?v=stall-menu-3'],['stallThemeCss','theme.css?v=stall-menu-3']])if(!$(k)){const l=document.createElement('link');l.id=k;l.rel='stylesheet';l.href=url(f);document.head.appendChild(l);}
+ for(const [k,f] of[['stallCss','stall.css?v=stall-menu-3'],['stallThemeCss','theme.css?v=market-phone-1']])if(!$(k)){const l=document.createElement('link');l.id=k;l.rel='stylesheet';l.href=url(f);document.head.appendChild(l);}
 
  /* ---------------------------------------------------------------- the words ---------------- */
  const root=document.createElement('div');root.id='stall';root.dataset.view='stall';
