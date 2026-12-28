@@ -804,7 +804,8 @@ import {createEquineFantasyCoat,applyEquineFantasyAppearance} from './assets/equ
 import {buildArtistDragonBody} from './assets/artist-horse-features.js?v=artist-breeds-1';
 import {createArtistBridle} from './assets/artist-horse-bridle.js?v=bridle-fit-1';
 import {initGameHero,artistGroomFacade,heroGroomFacade,startGameHeroJump,tickGameHero,gameHeroSeat,disposeMountedRig,getNativeHorseCapabilities,nativeGroomFacade,finishNativeHorseGrooms} from './assets/game-hero-horse.js?v=riding-foundation-1-horse-realism-20261020a-native-riding-locks-1-draft-legs-20261021-fast1';
-import {createNativeRiderBridge,createNativeTackModes} from './assets/native-rider.js?v=mount-frame-reins-20261008';
+import {createNativeRiderBridge,createNativeTackModes,ribbon} from './assets/native-rider.js?v=mount-frame-reins-20261008';
+import {createWorldRiders} from './assets/world-riders.mjs?v=talk-view-1';
 import {createIronFeet} from './assets/dragon-rider-feet.js?v=dragon-horse-8';
 import {createMountedSteering} from './assets/mounted-steering.mjs?v=riding-foundation-1';
 import {createAirMoves,makeAirTrick} from './assets/air-tricks.mjs?v=air-tricks-2';
@@ -892,7 +893,7 @@ import {butterflyWing,troutBody} from './assets/small-life.mjs?v=creatures-1';
 import {createWorldRenderBatches} from './assets/world-render-batches.mjs?v=phone-peak-1';
 import {animationStep} from './assets/render-detail.mjs?v=render-detail-1';
 import {protectBloomInput} from './assets/render-safety.js';
-import {createScreenAntialias} from './assets/screen-antialias.js';
+import {createScreenAntialias} from './assets/screen-antialias.js?v=talk-view-1';
 import {createForageArt} from './assets/forage-art.js?v=leafy-orchard-1';
 import {createDiscoveryArt} from './assets/discovery-art.js?v=discovery-art-1';
 import {createMysteryPackage,flatPlace} from './assets/mystery-package.js?v=package-1';
@@ -6963,8 +6964,8 @@ const _rdA=new THREE.Vector3(),_rdB=new THREE.Vector3(),_rdC=new THREE.Vector3()
       _rdE=new THREE.Vector3(),_rdF=new THREE.Vector3(),_rdU=new THREE.Vector3(),_rdR=new THREE.Vector3(),
       _rdT=new THREE.Vector3(),_rdQ=new THREE.Quaternion();
 /* feet into the irons, heels down */
-function riderLegs(R,F,U,Rt,reachPass=0){
- const st=TACK.saddle&&TACK.saddle.visible&&TACK.saddle.userData&&TACK.saddle.userData.stir, B=R.sk.by;   // no saddle (bareback, Free Run): the legs hang, no irons to find
+function riderLegs(R,F,U,Rt,reachPass=0,st=TACK.saddle&&TACK.saddle.visible&&TACK.saddle.userData&&TACK.saddle.userData.stir,onHorse=RIG.profile?.nativeKind==='horse'){   // st and onHorse: somebody else's irons (world-riders.mjs)
+ const B=R.sk.by;   // no saddle (bareback, Free Run): the legs hang, no irons to find
  if(!st){
   R._seat(R.pose.lean,R.pose.side,R.pose.head,R.pose.rise,R.pose.spread);R.fitG.updateMatrixWorld(true);
   // Native bareback legs hang a little lower and behind the normal iron fit.
@@ -7006,7 +7007,7 @@ function riderLegs(R,F,U,Rt,reachPass=0){
   _rdB.copy(_rdA).addScaledVector(U,0.096).addScaledVector(F,-0.206).addScaledVector(Rt,s*0.014);
   const thigh=B['thigh'+S]; thigh.getWorldPosition(_rdC);
   /* the knee leads — forward, a shade up, and out around the barrel */
-  _rdD.copy(_rdC).addScaledVector(F,0.52).addScaledVector(U,0.06).addScaledVector(Rt,s*0.36);
+  _rdD.copy(_rdC).addScaledVector(F,0.52).addScaledVector(U,0.06).addScaledVector(Rt,s*(0.36+(R.knee||0)));
   ikChain(thigh,B['shin'+S],B['foot'+S],RIDER_HINGE['knee'+S],_rdB,_rdD);
   const foot=B['foot'+S];
   _rdE.set((RJ.toe[0]-RJ.ankle[0])*s,RJ.toe[1]-RJ.ankle[1],RJ.toe[2]-RJ.ankle[2]).applyMatrix4(foot.matrixWorld);
@@ -7016,7 +7017,7 @@ function riderLegs(R,F,U,Rt,reachPass=0){
   boneAim(foot,_rdE,_rdT);                       // toe up a few degrees and turned a little out
   // The 65-joint rider kit records a skinned boot-sole contact in foot-bone
   // coordinates. Solve the tread against that actual sole, not the ankle.
-  if(RIG.profile?.nativeKind==='horse'){
+  if(onHorse){
    const sole=foot.userData.soleContact||R.rig?.kit?.seat?.footContacts?.[S];
    if(sole){foot.userData.soleContact=sole;
     for(let j=0;j<3;j++){
@@ -7033,7 +7034,7 @@ function riderLegs(R,F,U,Rt,reachPass=0){
  // A high two-point pose can put the tread beyond the rider's leg length.
  // Lower the pelvis only as far as needed to make both sole targets reachable;
  // stretching the IK chain or solving it again at the same height cannot fix it.
- if(RIG.profile?.nativeKind==='horse'&&R.pose.rise>0&&reachPass<2){
+ if(onHorse&&R.pose.rise>0&&reachPass<2){
   let lower=0;
   for(const S of ['L','R']){
    const thigh=B['thigh'+S],shin=B['shin'+S],foot=B['foot'+S],sole=foot.userData.soleContact;
@@ -7049,7 +7050,7 @@ function riderLegs(R,F,U,Rt,reachPass=0){
    const hips=B.hips,scale=hips.parent.getWorldScale(_rdC).y;
    lower=Math.min(lower,R.pose.rise*scale);R.pose.rise-=lower/scale;
    hips.getWorldPosition(_rdA).addScaledVector(U,-lower);hips.position.copy(hips.parent.worldToLocal(_rdA));
-   hips.updateMatrixWorld(true);riderLegs(R,F,U,Rt,reachPass+1);
+   hips.updateMatrixWorld(true);riderLegs(R,F,U,Rt,reachPass+1,st,onHorse);
   }
  }
 }
@@ -7092,7 +7093,7 @@ function riderHands(R,F,U,Rt,tm,pat){
   else _rdB.copy(R._handHome[i]);
   _rdB.add(_rdA);
   _rdB.z+=rel; _rdB.y+=-rel*0.30+Math.sin((tm||0)*1.1+i)*0.004;
-  _rdB.x+=-R._turn*0.024;                        // the inside hand opens a little in a turn
+  _rdB.x+=R._turn*0.024;                        // the inside hand opens a little in a turn
   if(pat>0.002&&s>0&&TACK.bitL&&TACK.bitR){      // a pat on the neck when she makes a fuss of him
    _rdC.copy(TACK.bitL.position).add(TACK.bitR.position).multiplyScalar(0.5).lerp(R._handHome[0],0.38);
    _rdC.y-=0.15; _rdB.lerp(_rdC,pat*0.92);
@@ -7104,6 +7105,9 @@ function riderHands(R,F,U,Rt,tm,pat){
   ikChain(arm,B['fore'+S],B['hand'+S],RIDER_HINGE['elbow'+S],_rdB,_rdE);
  }
 }
+/* Everybody else who rides past sits as she does (assets/world-riders.mjs). */
+const WORLD_RIDERS=createWorldRiders({THREE,camera,ikChain,boneAim,riderLegs,ribbon,seat:sampleMountedSeat,elbow:S=>RIDER_HINGE['elbow'+S],
+ look:ent=>G.dialogue?.speaker?.g===ent.parts.group&&G.talkView?.gaze||player.pos});
 function driveRider(sp,tm,dt){   // live seat: fold, posting, hands, feet in the irons, reins
  if(!USE_GEN_HORSE||!USE_GEN_TACK)return;   // procedural-mount fallback drives the rider itself
  const R=player.rider;
@@ -8681,7 +8685,7 @@ for(const s of [1,-1]){ const S=s>0?'R':'L';
 const RIDER_LIB=createRiderLibrary({THREE,GLTFLoader,clone:skeletonClone,RJ});
 const npcCharacters=createNPCCharacters({THREE,riderLibrary:RIDER_LIB,spread:true,keep:8,residents:createResidentLibrary({THREE,GLTFLoader,clone:skeletonClone,textureScale:()=>quality==='high'?1:quality==='medium'?.6:.5}),distantCharacters:createNPCImpostors({THREE})});
 const RIDER_UBC={ok:null};   // null loading, true ready, false failed (the sculpt stands in)
-const UBC_FIT={f:{s:0.94,dy:-0.077,dz:-0.089},m:{s:0.94,dy:-0.082,dz:-0.091}};
+const UBC_FIT={f:{s:0.94,dy:-0.077,dz:-0.089},m:{s:0.94,dy:-0.050,dz:-0.091,knee:.42}};   // knee: his thighs are slimmer and have to open wider to lie on the saddle and not in it
 if(/[?&]oldrider\b/.test(location.search)){RIDER_UBC.ok=false;loadSculptRider();}
 else RIDER_LIB.kit('f').then(()=>{RIDER_UBC.ok=true;const p=RIDER_MESH.pending.splice(0);p.forEach(f=>f());})
  .catch(e=>{console.warn('rider model failed to load; the old rider stands in',e);RIDER_UBC.ok=false;loadSculptRider();
@@ -8828,13 +8832,14 @@ function makeRider(custom){
  /* the seat itself: fold at the hip and let the spine take the rest of it, keep the eyes
     up as she folds, and turn the head on the neck rather than swivelling the whole girl */
  R._seat=(lean,side,look,rise,spread)=>{ if(!R.sk)return; const B=R.sk.by;
-  B.hips.rotation.set(lean*0.50,0,side*0.45);
-  B.spine.rotation.set(lean*0.30,0,side*0.30);
-  B.chest.rotation.set(lean*0.16,0,side*0.20);
+  // side and look are positive to HIS left (+x): she leans into the curve and looks where they are going
+  B.hips.rotation.set(lean*0.50,0,-side*0.45);
+  B.spine.rotation.set(lean*0.30,0,-side*0.30);
+  B.chest.rotation.set(lean*0.16,0,-side*0.20);
   /* The sculpt has her chin tucked, studying her own hands. Lift the gaze off the neck —
      a rider looks at the fence, not at the reins — and let the fold lift it further. */
-  B.neck.rotation.set(-0.105-lean*0.40,-look*0.35,-side*0.30);
-  B.head.rotation.set(-0.065-lean*0.22,-look*0.55,-side*0.25);
+  B.neck.rotation.set(-0.105-lean*0.40,look*0.35,side*0.30);
+  B.head.rotation.set(-0.065-lean*0.22,look*0.55,side*0.25);
   B.hips.position.y=B.hips.userData.rest.y+(rise||0);
   /* The riders nobody is looking at — the club, the lanes, the paddock — do not get the
      IK; there is nothing to be gained from solving a stirrup you cannot see. What they do
@@ -8860,7 +8865,7 @@ function makeRider(custom){
   const go=kit=>{
    if(R.sk||R._dead||!kit)return;
    const rig=RIDER_LIB.build(kit,fit);
-   RIDER_LIB.adoptRider(R,rig,{fit:UBC_FIT[kit.body]});
+   RIDER_LIB.adoptRider(R,rig,{fit:UBC_FIT[kit.body]});R.knee=UBC_FIT[kit.body].knee||0;
    G.run('riderReady',R);
   };
   const body=fit.body==='m'?'m':'f', k=RIDER_LIB.ready(body);
@@ -11864,6 +11869,7 @@ function remoteBridle(){
  return g;
 }
 const REMOTE_RIG_MAX=6;
+const STARTER_TACK={saddle:'ranch_basic_saddle',pad:'ranch_basic_pad',bridle:'ranch_basic_bridle'};   // what a friend rides in until she buys something: her game only names what was bought
 let remoteRigCount=0;
 function makeRemoteRig(breed){
  if(!RIG.ready)return null;
@@ -11945,7 +11951,7 @@ function remoteUpdate(m){
  if(Number.isInteger(m.hl))r.horseLv=m.hl;
  if(r.rig?.profile.artistBreed||r.rig?.profile.nativeRoster||r.rig?.profile.nativeDragon||r.rig?.profile.akhalBody){const look=JSON.stringify([m.c,m.ma,m.tailCol,m.mark,m.markCol,m.ct,m.wg,m.hrn,m.dg]);if(look!==r.artistLook){r.artistLook=look;configureArtistCustomization(r.rig,{breed,colors:m.c,maneAppearance:m.ma,tailCol:m.tailCol,mark:m.mark,markCol:m.markCol,coat:m.ct,wings:m.wg,horn:m.hrn,dragon:m.dg,id:m.id});}}
  G.run('remote',m,r);
- if(r.rig){r.rig.collectionWild=!!m.wm;syncCollectionTack(r.rig,r.parts.group,{bareback:!!m.bb},m.tc&&typeof m.tc==='object'&&!Array.isArray(m.tc)?m.tc:{});}
+ if(r.rig){r.rig.collectionWild=!!m.wm;syncCollectionTack(r.rig,r.parts.group,{bareback:!!m.bb},{...STARTER_TACK,...(m.tc&&typeof m.tc==='object'&&!Array.isArray(m.tc)?m.tc:{})});}
 }
 const dragonRiderFeet=createIronFeet(THREE,{ik:ikChain,aim:boneAim,hinge:RIDER_HINGE});
 function netTick(dt,t){
@@ -11971,7 +11977,7 @@ function netTick(dt,t){
   const r=remotes[id];
   r.lastSeen+=dt;
   if(r.lastSeen>7){
-   scene.remove(r.parts.group);
+   scene.remove(r.parts.group);WORLD_RIDERS.drop(r);
    if(r.rig){disposeMountedRig(r.rig);if(!r.rig.profile?.nativeBreed)r.rig.skin?.material?.dispose();remoteRigCount=Math.max(0,remoteRigCount-1);}   // free the slot for the next rider
    delete remotes[id];
    continue;
@@ -11998,6 +12004,7 @@ function netTick(dt,t){
   r.rider.g.rotation.x=0;
   if(r.rig?.profile?.nativeKind==='horse')nativeActionSeatRotation(THREE,r.rig,r.parts.group,r.rider.g.quaternion);
   if(r.rider.u)r.rider.u.uLean.value=0.06+0.2*Math.min(1,r.sp/6)+Math.sin(r.phase)*0.03;
+  if(!r.fly)WORLD_RIDERS.pose(r,r.sp,dt);else WORLD_RIDERS.still(r);
   dragonRiderFeet(r.rig,r.rider,r.parts.group,camera.position);
   G.run('remoteTick',r,dt,t);
  }
@@ -13583,7 +13590,7 @@ function openDlg(){
  const roleBtn=(def.role&&def.role.open)?'<button id="dlgRole" style="margin-right:6px">'+(def.role.label||'🛍️ Shop')+'</button>':'';
  if(typeof def.onTalk==='function'){try{def.onTalk(def,sv0);}catch(e){}}
  if(!m){
-  d.innerHTML=head+'<p>'+(def.id==='wren'?(G.run('storyEpilogue',def)||'You brought the Silver Kestrel home, champion. Your grandmother would have loved to see it. Ride free! 🏆'):def.idle)+'</p>'+extra+roleBtn+'<button id="dlgBtn">🐴</button>';
+  d.innerHTML=head+'<p>'+(def.id==='wren'?(G.run('storyEpilogue',def)||'You brought the Silver Kestrel home, champion. Your grandmother would have loved to see it. Ride free! 🏆'):def.idle)+'</p>'+extra+roleBtn+'<button id="dlgBtn">See you!</button>';
  }else if(mine&&missionDone()){
   const r=m.reward;
   d.innerHTML=head+(talkNow&&!m.handoff?(m.ch?'<div style="font-size:11px;color:#8c7a63;letter-spacing:.04em">'+m.ch+'</div>':'')+'<p>'+storyText(m.text)+'</p><p>Here — this is for you: <b>'+rewardLabel(r)+'</b></p>':'<p>Wonderful work! Here — you earned it: <b>'+rewardLabel(r)+'</b></p>')+'<button id="dlgBtn">Claim ✨</button>';
@@ -13591,7 +13598,7 @@ function openDlg(){
   d.innerHTML=head+(m.ch?'<div style="font-size:11px;color:#8c7a63;letter-spacing:.04em">📖 '+m.ch+'</div>':'')+'<p>'+storyText(m.text)+'</p><span style="color:#8c7a63;font-size:13px">📜 '+storyText(m.label)+(m.goal>1?' ('+Math.floor(storyProg)+'/'+m.goal+')':'')+'</span><br><br>'+(G.storyHelp?.dlgHtml?.(def)||'')+'<button id="dlgBtn">On it!</button>';
  }else{
   const g=NPC_DEFS.find(x=>x.id===giver)||NPC_DEFS[0];
-  d.innerHTML=head+'<p>'+(talkNow&&!m.handoff?storyText(m.text):def.idle)+'</p><span style="color:#8c7a63;font-size:13px">📜 '+storyText(m.label)+' — '+(missionDone()?'tell '+npcShort(g):'ask '+npcShort(g)+' about it')+'</span><br><br>'+extra+roleBtn+'<button id="dlgBtn">🐴</button>';
+  d.innerHTML=head+'<p>'+(talkNow&&!m.handoff?storyText(m.text):def.idle)+'</p><span style="color:#8c7a63;font-size:13px">📜 '+storyText(m.label)+' — '+(missionDone()?'tell '+npcShort(g):'ask '+npcShort(g)+' about it')+'</span><br><br>'+extra+roleBtn+'<button id="dlgBtn">See you!</button>';
  }
  d.style.display='block';
  bindFx(d);
@@ -14779,9 +14786,11 @@ function tickWorld(stepSeconds){
  if(trustShown)say($('tameHud'),'🤝 Earning trust… '+Math.round(wildTrust)+'% — stay close & calm');
  /* visiting riders */
  for(const v of visitors){
+  const talks=G.dialogue?.speaker?.g===v.parts.group;      // Mia and Theo stop for a talk
   const wp=v.WAY[v.wi];
   const ddx=wp[0]-v.pos.x,ddz=wp[1]-v.pos.z,dd=Math.hypot(ddx,ddz);
-  if(dd<1.5)v.wi=(v.wi+1)%v.WAY.length;
+  if(talks);
+  else if(dd<1.5)v.wi=(v.wi+1)%v.WAY.length;
   else{
    const want=Math.atan2(ddx,ddz);
    let dh=want-v.heading;
@@ -14791,9 +14800,9 @@ function tickWorld(stepSeconds){
    v.pos.x+=Math.sin(v.heading)*3.4*dt;
    v.pos.z+=Math.cos(v.heading)*3.4*dt;
   }
-  v.phase+=dt*7.5;
-  animateHorse(v.parts,v.phase,0.55,GAITS.trot,true,t,0);
-  dressWithRig(v,v.parts,v.colors,{saddle:true,keep:[v.rider&&v.rider.g]}); tickRig(v,3.4,dt,t,0); placeWorldHorseRider(v,Math.max(0,Math.sin(v.phase))*.04);
+  if(!talks)v.phase+=dt*7.5;
+  animateHorse(v.parts,v.phase,talks?0:0.55,GAITS.trot,!talks,t,0);
+  dressWithRig(v,v.parts,v.colors,{saddle:true,keep:[v.rider&&v.rider.g]}); tickRig(v,talks?0:3.4,dt,t,0); placeWorldHorseRider(v,talks?0:Math.max(0,Math.sin(v.phase))*.04);WORLD_RIDERS.pose(v,talks?0:3.4,dt);
   v.parts.group.position.set(v.pos.x,groundH(v.pos.x,v.pos.z),v.pos.z);
   v.parts.group.rotation.y=v.heading;
  }
@@ -14910,7 +14919,7 @@ function tickWorld(stepSeconds){
  tickBarn(dt,t);
  tickDrill(dt,t);
  G.run('tick',dt,t);                     // THE per-frame hook for feature packages
- npcCharacters.update(dt,{entries:npcList,player:player.pos,ready:RIG.ready&&RIG.attachedTo===player.mesh,talkingId:G.dialogue?.speaker?.def?.id||null});
+ npcCharacters.update(dt,{entries:npcList,player:player.pos,ready:RIG.ready&&RIG.attachedTo===player.mesh,talkingId:G.dialogue?.speaker?.def?.id||null,gaze:G.talkView?.gaze||null});
  for(const cl of clouds){
   cl.position.x+=dt*0.7;
   if(cl.position.x>520)cl.position.x=-520;
@@ -14948,7 +14957,7 @@ function tickWorld(stepSeconds){
   n.parts.group.rotation.y=n.heading;
   n.rider.g.rotation.x=0;
   if(n.rider.u)n.rider.u.uLean.value=0.06+0.2*Math.min(1,n.speed/6)+Math.sin(n.phase)*0.03;
-  if(n.rig)placeWorldHorseRider(n,Math.max(0,Math.sin(n.phase))*.05); else n.rider.g.position.y=1.87+Math.max(0,Math.sin(n.phase))*0.06;
+  if(n.rig){placeWorldHorseRider(n,Math.max(0,Math.sin(n.phase))*.05);WORLD_RIDERS.pose(n,n.speed,dt);} else n.rider.g.position.y=1.87+Math.max(0,Math.sin(n.phase))*0.06;
  }
  for(const gb of gltfBirds){
   gb.m.visible=dayLife;
@@ -15515,7 +15524,7 @@ function installFeatures(){
       base height), and mark the matching collider climb:true so it does not shove her off it */
    climbables:[],
    mats:{plankBrownMat,whitePaintMat,paintMat},makeGate,buildPen,buildDecorMesh,addThing,addNPC,addFT,addRegion,addBuilding,addForageSpot,addBoard,
-   npcList,npcCharacters,practiceJumps:jumps,visitors,spawnCritter,CRITTER_DEFS,critters,updateShoes,regionAt,mapMarkers:MAP_MARKERS,miniMarkers:MINI_MARKERS,carrots,forage,forageArt,FORAGE_SPOTS,FORAGE_MK,nearThing:()=>nearThing,buildFtBar,
+   npcList,npcCharacters,sunDir,practiceJumps:jumps,visitors,spawnCritter,CRITTER_DEFS,critters,updateShoes,regionAt,mapMarkers:MAP_MARKERS,miniMarkers:MINI_MARKERS,carrots,forage,forageArt,FORAGE_SPOTS,FORAGE_MK,nearThing:()=>nearThing,buildFtBar,
    /* Every tree in the basin as {x,z,s}. The follow camera needs it: followCamera.frame()
       sweeps its clearance volume against the registered ARCHITECTURE, which knows nothing
       about the wood, so a camera that orbits off the horse's spine can and does end up

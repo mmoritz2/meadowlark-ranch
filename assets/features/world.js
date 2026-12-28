@@ -378,6 +378,7 @@ export function install(G){
  function tickTownsfolk(dt){
   for(const f of P.townsfolk){
    if(hyp(player.pos.x,player.pos.z,f.x,f.z)>180)continue;
+   if(G.dialogue?.speaker?.g===f.e.g)continue;                       // nobody walks off in the middle of a talk
    if(f.pause>0){f.pause-=dt;continue;}
    const wp=f.path[f.wi],dx=wp[0]-f.x,dz=wp[1]-f.z,d=Math.hypot(dx,dz);
    if(d<0.4){f.wi=(f.wi+1)%f.path.length;f.pause=1.5+Math.random()*4;continue;}
@@ -1049,8 +1050,8 @@ export function install(G){
   const s=S.fresh()||{};const list=(s.sanctuary||{})[sc.id]||[];
   const d=$('dlg');
   d.innerHTML='<b>'+sc.label+'</b><p style="font-size:13px">A fenced meadow for horses that came in from the wild or off the roads. They stay free here — and every one you release pays its keep.</p>'
-   +(list.length?list.map(e=>'<div class="evrow">🐎 <b>'+e.name+'</b><span>'+(e.variant||G.horse.breedLabel(e.breed))+' · '+(e.from==='wild'?'tamed from the herd':'rescued')+'</span></div>').join(''):'<span style="font-size:12px;color:#8c7a63">No horses here yet. Tame one from a wild herd and choose “Release to sanctuary”.</span>')
-   +'<div style="font-size:12px;color:#8c7a63;margin-top:6px">Wild herds graze nearby: walk up slowly, halt, and offer a carrot.</div><button id="dlgBtn" style="margin-top:6px">🐴</button>';
+   +(list.length?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:8px">'+list.map(e=>'<div class="evrow" style="display:flex;align-items:center;gap:12px;margin:0;text-align:left">'+(G.ui?.k?.thumb?.(e.breed,{size:64,alt:''})||'🐎')+'<span style="display:grid;gap:2px"><b>'+e.name+'</b><span>'+(e.variant||G.horse.breedLabel(e.breed))+' · '+(e.from==='wild'?'tamed from the herd':'rescued')+'</span></span></div>').join('')+'</div>':'<span style="font-size:12px;color:#8c7a63">No horses here yet. Tame one from a wild herd and choose “Release to sanctuary”.</span>')
+   +'<div style="font-size:12px;color:#8c7a63;margin-top:6px">Wild herds graze nearby: walk up slowly, halt, and offer a carrot.</div><button id="dlgBtn" style="margin-top:6px">Close</button>';
   d.style.display='block';$('dlgBtn').onclick=()=>{d.style.display='none';};
  }
 
@@ -1094,12 +1095,12 @@ export function install(G){
  function tickLabels(dt){
   labelScanT+=dt;if(labelScanT>2){labelScanT=0;scanLabels();}
   const cx=G.camera.position.x,cy=G.camera.position.y,cz=G.camera.position.z,k=Math.min(1,dt*6);
-  let tint=-1;
+  let tint=-1;const hush=!!G.talkView?.on;                             // face to face there are no plates in the air
   for(let i=0;i<LABELS.length;i++){
    const L=LABELS[i],sp=L.sp;if(!sp.parent)continue;
    const e=sp.matrixWorld.elements,dx=e[12]-cx,dy=e[13]-cy,dz=e[14]-cz;   // one frame stale, which nobody can see in a fade
    const d=Math.sqrt(dx*dx+dy*dy+dz*dz),wide=L.role===WILD_ACTOR_LABEL_ROLE||L.bx>=1.6;
-   L.op+=(labelAlpha(d,wide)-L.op)*k;
+   L.op=hush?0:L.op+(labelAlpha(d,wide)-L.op)*k;
    /* Only ever un-hide a plate we hid ourselves. Somebody else's visible=false is a decision —
       the party banner is parked invisible at the origin between parties — and quietly turning
       it back on would hang a "🎉 Party!" sign over an empty yard. */

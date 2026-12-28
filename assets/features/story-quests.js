@@ -650,7 +650,8 @@ export function install(G){
    out+='<div class="qrow" style="margin:4px 0;font-size:12px"><span class="qico">'+q.icon+'</span><span class="qmain">'+esc(q.label)+'<span class="qbar"><span class="qfill" style="width:'+Math.round(100*Math.min(1,p/q.goal))+'%"></span></span></span><span style="font-size:11px;color:#8c7a63">'+Math.floor(Math.min(p,q.goal))+'/'+q.goal+'</span>'+(done?'<button class="claimBtn" data-fx="sq:turnin:'+q.id+'">Turn in · '+M.rewardLabel(q.reward)+'</button>':'<button data-fx="sq:drop:'+q.id+'" title="Give it up">✖</button>')+'</div>';}
   const offers=sideAvailable(s,def.id).slice(0,3);
   if(offers.length){out+='<div style="font-size:11px;color:#8c7a63;margin-top:6px;letter-spacing:.04em">📌 SIDE QUESTS'+(activeCount(s)>=SIDE_CAP?' · you have '+SIDE_CAP+' on the go':'')+'</div>';
-   for(const q of offers)out+='<div class="qrow" style="margin:4px 0;font-size:12px"><span class="qico">'+q.icon+'</span><span class="qmain">'+esc(q.label)+'<span style="font-size:11px;color:#8c7a63;font-weight:600">'+esc(q.text)+'</span></span><span style="font-size:11px;color:#8c7a63">'+M.rewardLabel(q.reward)+'</span>'+(activeCount(s)<SIDE_CAP?'<button data-fx="sq:take:'+q.id+'">Take</button>':'')+'</div>';}
+   let said='';   // they say it once, not once for every offer
+   for(const q of offers){const say=q.text&&q.text!==said?'<span class="qsay" style="font-size:11px;color:#8c7a63;font-weight:600">'+esc(said=q.text)+'</span>':'';out+='<div class="qrow" style="margin:4px 0;font-size:12px"><span class="qico">'+q.icon+'</span><span class="qmain">'+esc(q.label)+say+'</span><span style="font-size:11px;color:#8c7a63;white-space:nowrap">'+M.rewardLabel(q.reward)+'</span>'+(activeCount(s)<SIDE_CAP?'<button data-fx="sq:take:'+q.id+'">Take</button>':'')+'</div>';}}
   return out;
  }
  function takeSide(qid){const q=SIDE_BY[qid];if(!q)return;let ok=false;S.sync(s=>{if(activeCount(s)>=SIDE_CAP||s.side.active[qid]||sideDone(s,q))return;s.side.active[qid]={p:0,at:nowMs()};ok=true;});if(!ok){toast('You have '+SIDE_CAP+' side quests on the go — finish one first.');return;}G.sChime();toast('📌 '+q.label+' — for '+npcShort(q.npc));$('dlg').style.display='none';
@@ -794,5 +795,5 @@ export function install(G){
   for(const q of ['ribbons','ranchlvl','build2'])if(cur()&&cur().type===q)Q.questEvt(q,0);
  });
  /* what QA reads through window.__features */
- G.storyQuests={STORY_BOOKS,SIDEQ,SIDE_BY,STARTER_COATS,PRO_N,storyPct,ribbonCount,sideEvt,takeSide,turnInSide,sideAvailable,nameDialog,startCine,cine,nextBook,bookOpens,openStarterNaming,stall:()=>stall,foal:()=>foal,ROSTER,RIDERS,DAILY_N:6};
+ G.storyQuests={get filly(){return foal;},STORY_BOOKS,SIDEQ,SIDE_BY,STARTER_COATS,PRO_N,storyPct,ribbonCount,sideEvt,takeSide,turnInSide,sideAvailable,nameDialog,startCine,cine,nextBook,bookOpens,openStarterNaming,stall:()=>stall,foal:()=>foal,ROSTER,RIDERS,DAILY_N:6};
 }

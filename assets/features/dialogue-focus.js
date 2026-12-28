@@ -48,7 +48,7 @@ body.dialogue-open :is(#seHudRoot,#seNorth,#seMarketLbl,#hud,#mini,#mkMiniPlate,
  }
  const observer=new MutationObserver(sync);observer.observe(dlg,{attributes:true,attributeFilter:['style'],childList:true});
  // Read visibility directly as well: opening and the next key event can share a task.
- G.dialogue={get active(){return visible();},get speaker(){return visible()?speaker:null;},setSpeaker(q){speaker=q||null;},frameHorse};
+ G.dialogue={get active(){return visible();},get speaker(){return visible()?speaker:null;},get framing(){return !!horseFrame;},setSpeaker(q){speaker=q||null;},frameHorse,settle:()=>sync()};
  // A subject belongs to this exact choice, not every later conversation using #dlg.
  // Approximate the horse's body; its floating nameplate must not enlarge the shot.
  function frameHorse(group,heading){
@@ -72,11 +72,18 @@ body.dialogue-open :is(#seHudRoot,#seNorth,#seMarketLbl,#hud,#mini,#mkMiniPlate,
   const distance=Math.max(3.8*scale/(2*.82*tanH),2.7*scale/(2*.80*(gap/height)*tanV))+scale;
   const forwardX=Math.sin(shot.heading),forwardZ=Math.cos(shot.heading);
   const place=(side,out)=>{
-   out.set(shot.at.x+(-Math.cos(shot.heading)*side+forwardX*.22)*distance,shot.at.y+distance*.12,
+   if(shot.angle!=null)out.set(shot.at.x+Math.sin(shot.angle)*distance,shot.at.y+distance*.12,shot.at.z+Math.cos(shot.angle)*distance);
+   else out.set(shot.at.x+(-Math.cos(shot.heading)*side+forwardX*.22)*distance,shot.at.y+distance*.12,
     shot.at.z+(Math.sin(shot.heading)*side+forwardZ*.22)*distance);
    W?.followCamera?.resolve(shot.at,out,out);return out.distanceTo(shot.at);
   };
-  if(shot.side===null){const right=place(1,shot.desired),left=place(-1,shot.alternate);shot.side=right>=left*.95?1:-1;}
+  if(shot.side===null&&G.dialogue.pickAngle){shot.angle=G.dialogue.pickAngle({at:shot.at,heading:shot.heading,reach:distance,group:shot.group});shot.side=1;}   // talk-view.js knows who stands where
+  if(shot.side===null){
+   const right=place(1,shot.desired),left=place(-1,shot.alternate),p=G.horse?.player?.pos;
+   // Never look past the player's own horse: the far side of the newcomer is the good one while it is free.
+   const mine=p?(p.x-shot.at.x)*-Math.cos(shot.heading)+(p.z-shot.at.z)*Math.sin(shot.heading):0;
+   shot.side=Math.abs(mine)>.6&&Math.abs(mine)<9?((mine>0?left>=right*.6:!(right>=left*.6))?-1:1):right>=left*.95?1:-1;
+  }
   place(shot.side,shot.desired);
   // Other camera hooks run first. Smooth our own position so they cannot tug
   // this shot back toward the rider, and never change the player's orbit/FOV.

@@ -505,7 +505,7 @@ export function install(G){
   }).join('');
   d.innerHTML='<b>📜 Kestrel Basin bounty board</b><p style="font-size:13px">Horses off their own ground. Ride out, halt beside one and sit quiet until she settles, then slip the halter on and lead her back here. The pin on your map is a guess until you get within a hundred metres — look for hoofprints before that.</p>'
    +rows+'<div style="font-size:12px;color:#8c7a63;margin-top:6px">These are the board\'s horses, tagged 🪢. On a weekend Grandpa Wren\'s own three get out as well; those are a different job.</div>'
-   +'<button id="dlgBtn" style="margin-top:6px">🐴</button>';
+   +'<button id="dlgBtn" style="margin-top:6px">Close</button>';
   d.style.display='block'; $('dlgBtn').onclick=()=>{d.style.display='none';};
  }
  function refreshBounties(force){

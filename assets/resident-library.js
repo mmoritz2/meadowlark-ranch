@@ -82,9 +82,11 @@ export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1
  function skin(map,nr,id){
   const m=new THREE.MeshStandardMaterial({name:'Resident | '+id,map,normalMap:nr,roughness:1,metalness:0,alphaTest:.45,side:THREE.DoubleSide,envMapIntensity:.85});
   m.normalScale.set(.9,.9);enableOpaqueFoliageCoverage(THREE,m);
+  const talk=m.userData.talkLight={value:0};
   m.onBeforeCompile=(sh,renderer)=>{
+   sh.uniforms.residentTalk=talk;
    /* Red and green carry the surface normal, blue the roughness measured from the photographed gloss. */
-   sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>',`vec3 residentSurface=texture2D(normalMap,vNormalMapUv).xyz;
+   sh.fragmentShader=('uniform float residentTalk;\n'+sh.fragmentShader).replace('#include <roughnessmap_fragment>',`vec3 residentSurface=texture2D(normalMap,vNormalMapUv).xyz;
     float roughnessFactor=roughness*residentSurface.z;`)
     .replace('#include <normal_fragment_maps>',`vec2 residentXY=(residentSurface.xy*2.0-1.0)*normalScale;
     normal=normalize(tbn*vec3(residentXY,sqrt(max(.05,1.0-dot(residentXY,residentXY)))));`)
@@ -97,10 +99,12 @@ export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1
      vec3 tone=diffuseColor.rgb;float warmth=smoothstep(.02,.16,tone.r-tone.b)*smoothstep(1.02,1.25,tone.r/max(tone.g,.001))*smoothstep(.0,.05,tone.g-tone.b);
      float facing=dot(geometryNormal,directionalLights[0].direction),soft=smoothstep(-.42,.16,facing)*(1.0-smoothstep(.06,.62,facing));
      reflectedLight.directDiffuse+=warmth*soft*directionalLights[0].color*tone*vec3(.085,.028,.016);
-    #endif`);
+    #endif
+    /* The light of a talk: from beside the viewer, round the cheek, never flat. */
+    if(residentTalk>.001){float key=dot(geometryNormal,normalize(vec3(-.55,.42,.72)));reflectedLight.directDiffuse+=residentTalk*diffuseColor.rgb*vec3(1.,.94,.86)*(.14+.56*smoothstep(-.25,1.,key));}`);
    patchFoliageCoverage(sh,renderer);
   };
-  m.customProgramCacheKey=()=>'resident-skin-2';return m;
+  m.customProgramCacheKey=()=>'resident-skin-3';return m;
  }
  async function build(def){
   const cast=castFor(def),slug=cast.avatar,colour=borrow(cast.look+'.webp',true),surface=borrow(slug+'-nr.webp',false);
@@ -121,6 +125,7 @@ export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1
    const rig={root,bones,kit:{body:cast.body},resident:cast,scale:cast.scale||1,walkSpeed:source.walkSpeed,level:0,
     action(name){if(!actions[name]){const a=mixer.clipAction(source.clips[name]);a.play();a.setEffectiveWeight(0);actions[name]=a;}return actions[name];},
     mixer:{update(dt){for(const [b,q] of steered)b.quaternion.copy(q);mixer.update(dt);for(const [b,q] of steered)q.copy(b.quaternion);}},
+    setTalkLight(v){material.userData.talkLight.value=v;},
     setDetail(distance){const i=residentDetail(distance,1/Math.max(.35,textureScale())**.5);rig.level=i;geometry.setDrawRange(...source.lods[i]);worn.setDetail(i);},
     dispose(){mixer.stopAllAction();mixer.uncacheRoot(root);material.dispose();worn.dispose();colour.release();surface.release();}};
    rig.setDetail(0);return rig;

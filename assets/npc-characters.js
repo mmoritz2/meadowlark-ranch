@@ -108,7 +108,7 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
   for(const child of r.fallback)child.visible=(!residents||r.failed)&&!r.distant?.ready;
   if(r.distant?.ready)r.distant.root.visible=r.distance<r.distant.range;
  }
- function pose(r,dt,talking,player){
+ function pose(r,dt,talking,player,gaze=null){
   const rig=r.rig;if(!rig)return;
   r.talk+=(Number(talking)-r.talk)*(1-Math.exp(-dt*5));
   const movement=clamp(r.speed/.65,0,1),tw=r.talk*(1-movement);
@@ -116,9 +116,10 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
   rig.action('talk')?.setEffectiveWeight(tw);
   const walk=rig.action('walk');if(walk){walk.setEffectiveWeight(movement);walk.timeScale=clamp(r.speed/(rig.walkSpeed?rig.walkSpeed*r.fit.scale:1.3),.55,1.5);}
   rig.mixer.update(dt);
+  if(talking&&gaze)player=gaze;                        // face to face: a little toward the viewer too
   const g=r.entry.g,desired=player?npcAngle(Math.atan2(player.x-g.position.x,player.z-g.position.z)-g.rotation.y):0;
   // Walking folk retain their path heading. Only a stationary speaker turns their whole body.
-  const want=talking&&!r.entry.def.folk?desired:0;
+  const want=talking&&(!r.entry.def.folk||r.speed<.15)?desired:0;
   r.turn+=clamp(npcAngle(want-r.turn),-dt*1.25,dt*1.25);rig.root.rotation.y=r.turn;
   rig.root.updateMatrixWorld(true);
   // The shared clips already contain the standing pose and relaxed fingers.
@@ -160,7 +161,7 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
   }catch(error){release(r);r.failed=true;onError('NPC character unavailable; keeping original '+r.entry.def.id,error);}
   finally{pending=null;}
  }
- function update(dt,{entries=[],player,ready=false,talkingId=null}={}){
+ function update(dt,{entries=[],player,ready=false,talkingId=null,gaze=null}={}){
   if(turn){const go=turn;turn=null;go();}
   if(disposed||!player)return;
   dt=clamp(Number.isFinite(dt)?dt:0,0,.25);clock+=dt;
@@ -178,7 +179,7 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
     r.rig.root.visible=r.entry.g.visible&&r.distance<keepRadius;
     r.elapsed+=dt;const talking=talkingId===r.entry.def.id;
     if(r.distance<keepRadius&&r.elapsed>=(!talking&&renderDetail(r.rig.root)?.shown===false?1/6:npcUpdateInterval(r.distance,talking))){
-     pose(r,Math.min(r.elapsed,.25),talking,player);r.elapsed=0;
+     pose(r,Math.min(r.elapsed,.25),talking,player,gaze);r.elapsed=0;
     }
    }else if(ready&&!r.failed&&r!==pending&&r.distance<buildRadius&&(!best||r.distance<best.distance))best=r;
    const nativeVisible=!!r.rig&&r.rig.root.visible;

@@ -8,6 +8,7 @@
      gear, collar, trail, frame, jumps -> s.boutique, drawn by the modules imported below
    Nothing here is random, timed or sold for real money, and nothing changes how fast a horse is.
    G.boutique = {items, cats, item, owned, worn, price, buy, use, off, place, row, wear}. */
+import {BASIC_RIDING_TACK} from '../basic-riding-tack.mjs?v=starter-tack-2';
 import {BOUTIQUE,GIFT_WEAR,BOUTIQUE_CATS,boutiqueItem,inBoutiqueCat,wearSlot} from '../boutique-catalog.mjs?v=stall-photos-1';
 import {createBoutiqueKit} from '../boutique-kit.js?v=outfits-1';
 import {registerBoutiqueDecor} from '../boutique-decor.js?v=ranch-alive-1';
@@ -51,7 +52,8 @@ export function install(G){
  const tackOn=(h,slot)=>!!(h&&h.acc&&h.acc[slot]&&((h.accGear&&h.accGear[slot])||'')===gearOf(h,slot)),pieces=new Map(),retack=()=>{if(G.tackCollectionModels)G.tackCollectionModels.refresh();};
  function dressTack(h,out){for(const slot of['pad','bridle']){if(!tackOn(h,slot))continue;const i=boutiqueItem(h.acc[slot]);if(!i||!i.design)continue;out[slot]=piece(i.id);}return out;}
  /* the pad or bridle behind an id, as the game's own tack is drawn: for the ridden horse, and for another rider's */
- function piece(id){const i=boutiqueItem(id);if(!i||i.kind!=='horse'||!TACKY(i.slot)||!i.design)return null;let p=pieces.get(i.id);if(!p){p=Object.freeze({id:i.id,slot:i.slot,name:i.name,visualOnly:true,design:i.design});pieces.set(i.id,p);}return p;}
+ const STARTER=new Map(Object.values(BASIC_RIDING_TACK).map(p=>[p.id,p]));   // a friend in the plain first tack is dressed by name, too
+ function piece(id){if(STARTER.has(id))return STARTER.get(id);const i=boutiqueItem(id);if(!i||i.kind!=='horse'||!TACKY(i.slot)||!i.design)return null;let p=pieces.get(i.id);if(!p){p=Object.freeze({id:i.id,slot:i.slot,name:i.name,visualOnly:true,design:i.design});pieces.set(i.id,p);}return p;}
 
  /* ---- owning and using ---- */
  const fresh=()=>S.fresh()||{},rideIdx=()=>G.horse.rideIdx();

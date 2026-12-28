@@ -55,7 +55,9 @@ void main(){
  c+=vec3(-.40,-.05,1.0)*uCool*shade+vec3(1.0,.35,-.75)*uWarm*smoothstep(.35,.90,l2);
  vec2 v=vUv-.5;
  c*=1.0-uVignette*smoothstep(.22,.95,dot(v,v)*2.0);
- gl_FragColor=vec4(clamp(mix(src,c,uMix),0.0,1.0),tex.a);
+ // The last step before the screen: nothing may stay see-through, or the white page shines through trees and people
+ // (their alpha carries marks for the contact shade, and on phones nobody takes those off again).
+ gl_FragColor=vec4(clamp(mix(src,c,uMix),0.0,1.0),1.0);
 }`;
 
 const VERT=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
