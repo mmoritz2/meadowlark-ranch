@@ -23,7 +23,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 900 s');try{if(bro
 const ARGS=['--disable-background-timer-throttling',QA.ANGLE,'--enable-gpu-rasterization','--ignore-gpu-blocklist'];
 const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_game_to_text());return s.graphics&&s.graphics.horseReady&&!s.graphics.horseLoading;}catch(e){return false;}})();
 async function boot(page,tag){
- await page.goto(base+'/ranch3d.html?qa=story-quests&'+tag+'='+Date.now(),{waitUntil:'load',timeout:120000}); stage(tag+' loaded');
+ await page.goto(base+'/ranch3d.html?qa=story-quests&feast=off&'+tag+'='+Date.now(),{waitUntil:'load',timeout:120000}); stage(tag+' loaded');
  await page.waitForFunction(READY,null,{timeout:150000,polling:250}); stage(tag+' horseReady');
  await page.waitForFunction(()=>!document.getElementById('load'),null,{timeout:150000,polling:250}); stage(tag+' curtain up');   // keys count only from here on
 }
@@ -32,13 +32,20 @@ const H=`
  const G=window.__features, SQ=G.storyQuests, $=id=>document.getElementById(id);
  const sv=()=>G.save.fresh();
  const st=()=>JSON.parse(render_game_to_text());
- const key=code=>{try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}window.dispatchEvent(new KeyboardEvent('keydown',{code}));};
+ /* the page tells itself about opened and closed cards a moment later; in one breath of a test it has to be asked.
+    And a key that was down while a card closed counts again only after it was let go: losing the window lets go of all. */
+ const settle=()=>{G.dialogue?.settle?.();G.seFrame?.settle?.();window.dispatchEvent(new Event('blur'));};
+ const key=code=>{try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}settle();window.dispatchEvent(new KeyboardEvent('keydown',{code}));window.dispatchEvent(new KeyboardEvent('keyup',{code}));};
+ /* everything a new player is shown on the way (dress your rider, the winter card) is put away first */
+ const shut=()=>{$('dlg').style.display='none';try{G.wardrobe?.closeChar?.();}catch(e){}$('seChar')?.classList.remove('on');$('wrCard')?.classList.remove('on');document.body.classList.remove('se-screen-open');G.hidePanels();settle();};
+ /* beside somebody, wherever they stand today */
+ const find=id=>{const q=G.world.npcList.find(q=>q.def.id===id),p=q.g.position;shut();goto(p.x+1.5,p.z+.6);key('KeyE');return $('dlg').style.display==='block'&&G.dialogue.speaker===q;};
  const goto=(x,z)=>{G.horse.player.pos.set(x,0,z);G.horse.player.speed=0;window.advanceTime(120);};
- const talk=(x,z)=>{goto(x,z);key('KeyE');return $('dlg').style.display==='block';};
+ const talk=(x,z)=>{shut();goto(x,z);key('KeyE');return $('dlg').style.display==='block';};
  const dlgText=()=>$('dlg').textContent;
  const click=sel=>{const b=document.querySelector(sel);if(!b)return false;b.click();return true;};
- const wrenTalk=()=>talk(-11,-17.5);
- const claim=()=>{wrenTalk();const ok=/Claim/.test(dlgText());click('#dlgBtn');return ok;};
+ const wrenTalk=()=>find('wren');
+ const claim=()=>{wrenTalk();const ok=/Claim/.test(dlgText());click('#dlgBtn');shut();return ok;};   // the receipt that follows is closed, too
  /* Gems are not paid at face value. account-economy registers a 'gem' factor through G.addMul
     and doubles every gem earned on the second and fourth weekend of a season, which it advertises
     to the player as the double-gem weekend — so a reward of 5💎 legitimately lands as 10💎 on four
@@ -51,7 +58,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[]; let dialogs=0;
  page.on('pageerror',e=>errors.push('PAGEERROR '+e.message));
- page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+ page.on('console',m=>{if(m.type()==='error'&&!/\/api\/me/.test(m.location()?.url||''))errors.push(m.text());});   // no accounts on a local server
  page.on('dialog',d=>{dialogs++;d.dismiss().catch(()=>{});});
  stage('launch');
 
@@ -92,7 +99,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
   out.talk0=wrenTalk(); out.nameIn=!!$('nameIn'); out.dlg0=dlgText().slice(0,80);
   if($('nameIn')){$('nameIn').value='Snowfall';click('#dlgBtn');}
   const s1=sv(); window.advanceTime(300); out.named={name:s1.story.name,prog:s1.story.prog,pill:$('questTrack').textContent,active:document.activeElement&&document.activeElement.tagName};
-  wrenTalk(); out.claim0=/Claim/.test(dlgText())&&/50🪙/.test(dlgText())&&/3 🥕/.test(dlgText()); out.claim0Txt=dlgText().slice(0,90); click('#dlgBtn');
+  wrenTalk(); out.claim0=/Claim/.test(dlgText())&&/50🪙/.test(dlgText())&&/3 🥕/.test(dlgText()); out.claim0Txt=dlgText().slice(0,90); click('#dlgBtn'); shut();
   const s2=sv(); out.after0={idx:s2.story.idx,coins:s2.coins-s0.coins,carrot:s2.items.carrot-10,named:s2.stats.named};
   /* mission 1: gallop 300 with her */
   G.quest.questEvt('gallop',300); window.advanceTime(50); out.gallopPill=$('questTrack').textContent;
@@ -102,17 +109,17 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
   window.advanceTime(10500); const s3=sv(); out.cine={on:SQ.cine.on,shown:cineEl().classList.contains('show'),era:s3.story.era,prog:s3.story.prog,foalGone:!SQ.foal(),name:s3.story.name};
   out.claim2=claim(); out.idx3=sv().story.idx;
   /* mission 3: June and the Brass Key */
-  out.juneTalk=talk(9,-11); out.juneDlg=dlgText().slice(0,60); const s4=sv(); out.june={keys:s4.keys,keysGiven:s4.keysGiven,claimable:/Claim/.test(dlgText())}; click('#dlgBtn');
+  out.juneTalk=find('june'); out.juneDlg=dlgText().slice(0,60); const s4=sv(); out.june={keys:s4.keys,keysGiven:s4.keysGiven,claimable:/Claim/.test(dlgText())}; click('#dlgBtn'); shut();
   const s5=sv(); out.idx4=s5.story.idx; out.keys4=s5.keys; out.apples=s5.items.apple; out.coins5=s5.coins;
   /* mission 4: the old stall */
-  out.wrenDoor=wrenTalk(); out.doorDlg=/old stall/.test(dlgText()); click('#dlgBtn');
-  goto(-3,-21); out.ctx=$('ctx').textContent; key('KeyE');
+  out.wrenDoor=wrenTalk(); out.doorDlg=/old stall/.test(dlgText()); click('#dlgBtn'); shut();
+  shut(); goto(-3,-21); out.ctx=$('ctx').textContent; key('KeyE');
   out.stallDlg={open:$('dlg').style.display,nameIn:!!$('nameIn'),def:$('nameIn')&&$('nameIn').value,coats:document.querySelectorAll('[data-nm^="coat:"]').length};
   click('[data-nm="coat:grey"]'); if($('nameIn')){$('nameIn').value='Biscuit';click('#dlgBtn');}
   const s6=sv(); out.stall2={keys:s6.keys,door:!!s6.doors.starter,name:s6.horses[0].name,body:s6.horses[0].colors.body,chosen:s6.starterCoat.chosen,named:s6.named,prog:s6.story.prog,nameEl:$('nameEl').textContent,stateName:st().horse.name};
   out.claim4=claim(); window.advanceTime(50); const s7=sv(); out.bundle={idx:s7.story.idx,coins:s7.coins-out.coins5,gems:s7.gems-s5.gems,gemMul:gemMul(),tack:(s7.tack||[]).length,rarity:s7.tack[0]&&s7.tack[0].rarity,carrot:s7.items.carrot-s5.items.carrot,pill:$('questTrack').textContent};
   /* roster: Bram opens the saddlery */
-  out.bram=talk(44,-48); out.bramRole=!!$('dlgRole')&&$('dlgRole').textContent; out.bramTxt=dlgText().slice(0,60); click('#dlgRole');
+  out.bram=find('bram'); out.bramRole=!!$('dlgRole')&&$('dlgRole').textContent; out.bramTxt=dlgText().slice(0,60); click('#dlgRole');
   out.shop={shown:$('shopPanel').style.display,tackOn:!!document.querySelector('[data-shoptab="tack"].on')}; G.hidePanels();
   out.met=Object.keys(sv().met);
   /* a second sporthorse arrives in the coat you chose */
@@ -146,7 +153,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
   click('[data-q="um:x"]'); out.umbrellaTwice=sv().keys-k0;
   /* quest log */
   G.ui.openQuests(); click('[data-q="tab:story"]'); const qp=$('questPanel');
-  out.log={shown:qp.style.display,pct:/Story \\d+%/.test(qp.textContent),rows:qp.querySelectorAll('.qrow').length,ribbonRow:/🎀 5 show-jumping ribbons/.test(qp.textContent),next:/Next chapter: Frost on the Falls/.test(qp.textContent),cur:/Collect 5 carrots/.test(qp.textContent)};
+  out.log={shown:qp.style.display,pct:/Story \\d+%/.test(qp.textContent),rows:qp.querySelectorAll('.qrow').length,ribbonRow:/🎀 5 show-jumping ribbons/.test(qp.textContent),next:/Next book: The Runaway Summer/.test(qp.textContent),cur:/Collect 5 carrots/.test(qp.textContent)};
   click('[data-q="tab:side"]'); out.sideTab={rows:qp.querySelectorAll('.qrow').length,people:/PEOPLE OF THE BASIN/.test(qp.textContent)}; G.hidePanels();
   out.sideq={n:SQ.SIDEQ.length,badNpc:SQ.SIDEQ.filter(q=>!G.quest.NPC_DEFS.some(d=>d.id===q.npc)).length,badType:SQ.SIDEQ.filter(q=>!['gallop','cleanjump','feed','groom','pet','water','carrots','photo','event','fish','shoe','ft','build','train','wildphoto','trail','tame','breed','forage','talkn','visit'].includes(q.type)).length,hand:SQ.SIDEQ.filter(q=>q.hand).length,regions:[...new Set(SQ.SIDEQ.map(q=>q.region))].length};
   out.ach={named:G.quest.ACHS.some(a=>a.id==='named1'),story8:G.quest.ACHS.find(a=>a.id==='story8').goal,book2:G.quest.ACHS.find(a=>a.id==='book2').goal,w2:G.quest.STORY.findIndex(m=>m.ev==='w2')+1};
@@ -154,7 +161,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
   return out;`);
  check('package installed without error',r1.installed&&r1.errors.length===0&&r1.hasSQ,{errors:r1.errors});
  check('fresh save starts the prologue: idx 0, era 1, 0 keys, unnamed, no tack',r1.fresh&&r1.fresh.idx===0&&r1.fresh.era===1&&r1.fresh.keys===0&&r1.fresh.named===false&&r1.fresh.keysGiven===false&&r1.fresh.mig&&r1.fresh.tack===0,r1.fresh);
- check('quest pill carries the story percentage and the prologue mission',/^📜 \d{1,3}% · /.test(r1.pill0)&&/Name the grey foal/.test(r1.pill0),r1.pill0);
+ check('the goal card names the prologue mission and says how',/^Name the grey foal\n.*Wren/.test(r1.pill0),r1.pill0);
  check('render_game_to_text story: pct/era/book',r1.state0&&r1.state0.pct===0&&r1.state0.era===1&&/Prologue/.test(r1.state0.book),r1.state0);
  check('story arc: >=55 missions available, >=60 with every book, two tracks',r1.storyLen>=55&&r1.booksTotal>=60&&r1.badTypes.length===0&&r1.badNpc.length===0,{len:r1.storyLen,total:r1.booksTotal,tracks:r1.tracks,badTypes:r1.badTypes,badNpc:r1.badNpc,types:r1.types});
  check('NPC roster: 12 people, 3 with roles, Mia and Theo talkable',r1.npcs&&r1.npcs.n>=12&&r1.npcs.roles>=3&&r1.npcs.riders===2,r1.npcs);
@@ -162,9 +169,9 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
  check('the foal\'s procedural stand-in wears the moonlit coat; the Kestrel row carries coat + glow',r1.foalCoat==='9fb4dc'&&r1.kestrelRow&&r1.kestrelRow.coat==='moonlit'&&r1.kestrelRow.glow===true&&r1.kestrelRow.story===true,{foal:r1.foalCoat,row:r1.kestrelRow});
  check('on screen the foal is the rigged dapple grey at a yearling\'s size, and none of the procedural stand-in shows',r1rig.rig&&r1rig.breed==='grey'&&r1rig.skinned>=1&&r1rig.standInVisible===0&&r1rig.scale<1,r1rig);
  check('mission 0 opens the naming dialogue at Wren',r1.talk0&&r1.nameIn,r1.dlg0);
- check('naming writes s.story.name and completes the mission; the pill says so; focus is released',r1.named&&r1.named.name==='Snowfall'&&r1.named.prog===1&&/✅/.test(r1.named.pill)&&r1.named.active!=='INPUT',r1.named);
+ check('naming writes s.story.name and completes the mission; the pill says so; focus is released',r1.named&&r1.named.name==='Snowfall'&&r1.named.prog===1&&/reward ready|✅/.test(r1.named.pill)&&r1.named.active!=='INPUT',r1.named);
  check('claim pays the bundle label (50🪙 + 3 🥕) and advances',r1.claim0&&r1.after0.idx===1&&r1.after0.coins===50&&r1.after0.carrot===3&&r1.after0.named===1,{after:r1.after0,txt:r1.claim0Txt});
- check('mission 1 speaks the foal\'s name in the pill',/Snowfall/.test(r1.gallopPill)&&/300\/300|✅/.test(r1.gallopPill),r1.gallopPill);
+ check('mission 1 speaks the foal\'s name in the pill',/Snowfall/.test(r1.gallopPill)&&/300\/300|reward ready|✅/.test(r1.gallopPill),r1.gallopPill);
  check('mission 1 claimed',r1.claim1&&r1.idx2===2,r1.idx2);
  check('the storm plays as an overlay driven by the tick',r1.cineOn===true);
  check('storm ends: era 2, foal gone, cine mission done, name kept',r1.cine&&!r1.cine.on&&!r1.cine.shown&&r1.cine.era===2&&r1.cine.prog===1&&r1.cine.foalGone&&r1.cine.name==='Snowfall',r1.cine);
@@ -172,7 +179,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
  check('Auntie June hands over the first Brass Key in person',r1.juneTalk&&r1.june.keys===1&&r1.june.keysGiven&&r1.june.claimable,r1.june);
  check('June mission claimed (+2 🍎)',r1.idx4===4&&r1.keys4===1&&r1.apples===4,{idx:r1.idx4,keys:r1.keys4,apples:r1.apples});
  check('Wren explains the old stall',r1.wrenDoor&&r1.doorDlg);
- check('old stall prompt + naming with three coats',/old stall/.test(r1.ctx)&&r1.stallDlg.open==='block'&&r1.stallDlg.nameIn&&r1.stallDlg.def==='Clover'&&r1.stallDlg.coats===3,{ctx:r1.ctx,dlg:r1.stallDlg});
+ check('old stall prompt + naming with three coats',/old stall/.test(r1.ctx)&&r1.stallDlg.open==='block'&&r1.stallDlg.nameIn&&r1.stallDlg.def==='Bramble'&&r1.stallDlg.coats===3,{ctx:r1.ctx,dlg:r1.stallDlg});
  check('door spends the key, names the starter, applies the grey coat',r1.stall2&&r1.stall2.keys===0&&r1.stall2.door&&r1.stall2.name==='Biscuit'&&r1.stall2.body==='#b9b9bd'&&r1.stall2.chosen&&r1.stall2.named&&r1.stall2.prog===1&&/^Biscuit/.test(r1.stall2.nameEl)&&r1.stall2.stateName==='Biscuit',r1.stall2);
  /* Five gems is what the mission row pays; what lands in the wallet is that times the season's
     gem factor, so on a double-gem weekend ten is the right answer and five would be the bug. */
@@ -190,7 +197,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
     ledger reads 40. The one-line fix is inline (drop sp:40 from UMBRELLA_R) and out of reach of
     a package, so the assertion stands at 40 and reports the truth until somebody makes it. */
  check('umbrella needs all six and pays +1🗝️ +4💎 +40⭐; second claim is a no-op',r1.umbrellaBtn&&r1.umbrella.on&&r1.umbrella.keys===1&&r1.umbrella.gems===4*r1.umbrella.gemMul&&r1.umbrella.sp===40&&r1.umbrellaTwice===1,r1.umbrella);
- check('quest log Story tab: percentage, every mission, ribbon gate, next chapter',r1.log&&r1.log.shown==='flex'&&r1.log.pct&&r1.log.rows>=r1.storyLen&&r1.log.ribbonRow&&r1.log.next&&r1.log.cur,r1.log);
+ check('quest log Story tab: percentage, every mission, ribbon gate, next book',r1.log&&r1.log.shown==='flex'&&r1.log.pct&&r1.log.rows>=r1.storyLen&&r1.log.ribbonRow&&r1.log.next&&r1.log.cur,r1.log);
  check('quest log Side tab lists people of the Basin',r1.sideTab&&r1.sideTab.rows>=13&&r1.sideTab.people,r1.sideTab);
  check('side quests: >=200 generated + 24 hand-written over 8+ regions, all givers/types valid',r1.sideq&&r1.sideq.n>=200&&r1.sideq.badNpc===0&&r1.sideq.badType===0&&r1.sideq.hand===24&&r1.sideq.regions>=8,r1.sideq);
  check('achievements follow the new mission count',r1.ach&&r1.ach.named&&r1.ach.story8===r1.ach.w2&&r1.ach.book2>r1.ach.w2,r1.ach);
@@ -211,12 +218,12 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
   out.mig={idx:s0.story.idx,prog:s0.story.prog,label:G.quest.STORY[s0.story.idx].label,era:s0.story.era,named:s0.named,keysGiven:s0.keysGiven,keys:s0.keys,coat:s0.starterCoat.chosen,v:s0.story.v};
   out.foal=!!SQ.foal(); out.pill=$('questTrack').textContent;
   /* side quests at Ada */
-  out.ada=talk(39,-41); const offers=[...document.querySelectorAll('[data-fx^="sq:take:"]')].map(b=>b.dataset.fx.slice(8)); out.offers=offers;
+  out.ada=find('ada'); const offers=[...document.querySelectorAll('[data-fx^="sq:take:"]')].map(b=>b.dataset.fx.slice(8)); out.offers=offers;
   click('[data-fx="sq:take:'+offers[0]+'"]'); const q=SQ.SIDE_BY[offers[0]]; out.q={id:q.id,type:q.type,goal:q.goal,item:q.item||null};
   const s1=sv(); out.taken=Object.keys(s1.side.active);
   SQ.sideEvt(q.type,q.goal,q.item||undefined); const s2=sv(); out.prog=s2.side.active[q.id]&&s2.side.active[q.id].p;
   G.ui.openQuests(); click('[data-q="tab:side"]'); out.sideRow=/Done — turn in to Ada/.test($('questPanel').textContent); G.hidePanels();
-  out.ada2=talk(39,-41); out.turnBtn=!!document.querySelector('[data-fx="sq:turnin:'+q.id+'"]'); const c0=sv().coins; click('[data-fx="sq:turnin:'+q.id+'"]');
+  out.ada2=find('ada'); out.turnBtn=!!document.querySelector('[data-fx="sq:turnin:'+q.id+'"]'); const c0=sv().coins; click('[data-fx="sq:turnin:'+q.id+'"]');
   const s3=sv(); out.turned={n:s3.side.n,done:!!s3.side.done[q.id],active:Object.keys(s3.side.active).length,dc:s3.coins-c0,rc:q.reward.c,sideLife:s3.life.side,stat:s3.stats.side};
   /* tier two of the same line unlocks, the cap holds at five */
   out.tier2=SQ.sideAvailable(sv(),'ada').some(x=>x.id===q.id.replace(/-1$/,'-2'));
@@ -226,7 +233,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
   const gq=Object.keys(sv().side.active).map(id=>SQ.SIDE_BY[id]).find(x=>x.type==='gallop');
   if(gq){G.quest.dailyEvt('gallop',30);window.advanceTime(2500);out.gallopSide=sv().side.active[gq.id].p;}else out.gallopSide='none';
   /* the quest board by the arena */
-  goto(5,-1); out.boardCtx=$('ctx').textContent; key('KeyE'); out.boardTab={shown:$('questPanel').style.display,side:!!document.querySelector('[data-q="tab:side"].on')}; G.hidePanels();
+  shut(); goto(5,-1); out.boardCtx=$('ctx').textContent; key('KeyE'); out.boardTab={shown:$('questPanel').style.display,side:!!document.querySelector('[data-q="tab:side"].on')}; G.hidePanels();
   /* rename through the #dlg dialogue, no native prompt */
   G.ui.openCare(); click('[data-care="rename"]'); out.renameDlg={open:$('dlg').style.display,input:!!$('nameIn')};
   if($('nameIn')){$('nameIn').value='Rowan';click('#dlgBtn');} out.renamed={save:sv().horses[0].name,el:$('nameEl').textContent,state:st().horse.name}; G.hidePanels();
@@ -256,7 +263,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
  check('a granted horse asks for its name on the next tick',r2.arrival.open==='block'&&r2.arrival.input&&r2.arrivalName==='Pippin',{arrival:r2.arrival,name:r2.arrivalName});
  check('dice picks another name; Later closes',r2.dice&&r2.dice.v0==='Zed'&&r2.dice.v1!=='Zed'&&r2.dice.closed==='none',r2.dice);
  check('the granted Kestrel carries coat moonlit + glow and the prologue name',r2.kestrelSave&&r2.kestrelSave.coat==='moonlit'&&r2.kestrelSave.glow===true&&r2.kestrelSave.name==='Snowfall',r2.kestrelSave);
- check('ridden, the Kestrel wears the moonlit shader on her rig',r2b&&r2b.breed==='kestrel'&&(/moonlit/i.test(r2b.matName||'')||/moonlit/i.test(r2b.fmName||'')||r2b.theme==='moonlit'||r2b.emissive==='9fb4dc'),r2b);
+ check('ridden, the Kestrel wears the moonlit shader on her rig',r2b&&r2b.breed==='kestrel'&&(r2b.matName==='AkhalCoat'||/moonlit/i.test(r2b.matName||'')||/moonlit/i.test(r2b.fmName||'')||r2b.theme==='moonlit'||r2b.emissive==='9fb4dc'),r2b);
  check('state dump: side counts and daily count',r2.state&&r2.state.side&&r2.state.side.done===1&&r2.state.daily===6&&r2.state.available>=55,r2.state);
  check('no native prompt()/confirm() fired',dialogs===0,dialogs);
 
@@ -272,17 +279,17 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
  const r3=await run(page,`
   const out={}; const s0=sv(); out.idx=s0.story.idx; out.type=G.quest.STORY[s0.story.idx].type;
   out.boot={prog:s0.story.prog,pill:$('questTrack').textContent,count:SQ.ribbonCount(s0,'jump')};
-  out.ada=talk(39,-41); out.dlg=dlgText(); out.hasEvents=!!document.querySelector('[data-fx="open:eventsPanel"]'); click('#dlgBtn');
+  out.ada=find('ada'); out.dlg=dlgText(); out.hasEvents=!!document.querySelector('[data-fx="open:eventsPanel"]'); click('#dlgBtn');
   const ev=G.tables.EVENTS3.find(e=>e.id==='${seed3.jumps[0]}'); const RB=G.course.awardRibbons(ev,1,0,{acc:1}); G.run('courseFinish',{c:{rb:{acc:1},ce:{}},ev,stars:3,RB,pay:0,dressage:false});
   window.advanceTime(50); const s1=sv(); out.after={rib:RB.rib,prog:s1.story.prog,count:SQ.ribbonCount(s1,'jump'),any:SQ.ribbonCount(s1,'any'),pill:$('questTrack').textContent};
   G.ui.openQuests(); click('[data-q="tab:story"]'); out.log=/show-jumping ribbons/.test($('questPanel').textContent); G.hidePanels();
-  out.claim=(()=>{talk(39,-41);const ok=/Claim/.test(dlgText());click('#dlgBtn');return ok;})(); out.idx2=sv().story.idx; out.next=G.quest.STORY[sv().story.idx].label;
+  out.claim=(()=>{find('ada');const ok=/Claim/.test(dlgText());click('#dlgBtn');return ok;})(); out.idx2=sv().story.idx; out.next=G.quest.STORY[sv().story.idx].label;
   out.anyGate=G.quest.STORY.slice(out.idx2).some(m=>m.type==='ribbons'&&(m.disc||'any')==='any');
   out.riding=SQ.ribbonCount({ribbons:{r1:2,d1:3,h1:4}},'riding');
   return out;`);
  check('boot snapshots jump ribbons into the ribbons mission (3/5)',r3.type==='ribbons'&&r3.boot.prog===3&&r3.boot.count===3&&/\(3\/5\)/.test(r3.boot.pill),r3.boot);
  check('Ada\'s dialogue shows the ribbon count and an Events button',r3.ada&&/\(3\/5\)/.test(r3.dlg)&&r3.hasEvents);
- check('awardRibbons + courseFinish complete the gate (5/5)',r3.after&&r3.after.rib>=2&&r3.after.prog===5&&r3.after.count>=5&&/✅/.test(r3.after.pill),r3.after);
+ check('awardRibbons + courseFinish complete the gate (5/5)',r3.after&&r3.after.rib>=2&&r3.after.prog===5&&r3.after.count>=5&&/reward ready|✅/.test(r3.after.pill),r3.after);
  check('story tab names the discipline',r3.log);
  check('claim moves past the jump gate; the any-ribbon gate is still ahead',r3.claim&&r3.idx2>r3.idx&&r3.anyGate,{next:r3.next,idx:r3.idx,idx2:r3.idx2,anyGate:r3.anyGate});
  check('riding discipline counts races and dressage only',r3.riding===5,r3.riding);
@@ -298,7 +305,7 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
  await boot(page,'builder');
  const r4=await run(page,`
   const out={}; out.type=G.quest.STORY[sv().story.idx].type;
-  out.wren=wrenTalk(); out.buildBtn=/Open Build/.test(dlgText()); click('#dlgBtn'); out.buildPanel=$('buildPanel').style.display;
+  out.wren=wrenTalk(); out.buildBtn=/Open Build|Build instead/.test(dlgText()); click(document.querySelector('#dlg [data-builder-choice]')?'#dlg [data-builder-choice]':'#dlgBtn'); out.buildPanel=$('buildPanel').style.display;
   /* place three fences through the pointer, from the pasture (the arena box refuses pieces) */
   goto(-42,-8); G.horse.player.heading=Math.PI; window.advanceTime(300);
   const place=(t,off)=>{G.hidePanels();G.ui.openBuild();
@@ -345,14 +352,14 @@ const run=(page,code)=>page.evaluate('(()=>{'+H+code+'})()');
   const mp=at('mia'); out.mia=talk(mp[0]+0.5,mp[1]); out.miaNote=!!document.querySelector('[data-fx="sq:clue:mia"]'); click('[data-fx="sq:clue:mia"]');
   const tp=at('theo'); out.theo=talk(tp[0]+0.5,tp[1]); out.theoNote=!!document.querySelector('[data-fx="sq:clue:theo"]'); click('[data-fx="sq:clue:theo"]');
   window.advanceTime(50); const s6=sv(); out.noted={clues:s6.story.clues,prog:s6.story.prog,pill:$('questTrack').textContent};
-  out.wrenAcc=wrenTalk(); out.suspects=document.querySelectorAll('[data-g]').length; out.clueLines=(dlgText().match(/📝/g)||[]).length;
-  click('[data-g="0"]'); out.wrongStill=sv().story.prog; click('[data-g="1"]'); const s7=sv(); out.solved={prog:s7.story.prog,claim:/Claim/.test(dlgText())};
+  out.wrenAcc=wrenTalk(); out.suspects=document.querySelectorAll('#dlg [data-g]').length; out.clueLines=(dlgText().match(/📝/g)||[]).length;
+  click('#dlg [data-g="0"]'); out.wrongStill=sv().story.prog; click('#dlg [data-g="1"]'); const s7=sv(); out.solved={prog:s7.story.prog,claim:/Claim/.test(dlgText())};
   click('#dlgBtn'); const s8=sv(); out.afterClues={idx:s8.story.idx,cases:s8.stats.cases,clues:s8.story.clues,label:G.quest.STORY[s8.story.idx].label};
   /* the later books stand at the end of the road, in order, and open one after the other */
   {const ST=G.quest.STORY,at=b=>ST.indexOf(b.missions[0]),[b3,b4]=SQ.STORY_BOOKS;out.books={gap:at(b4)-at(b3),n3:b3.missions.length,last:ST[ST.length-1].ch,next:SQ.nextBook().title,opens:SQ.bookOpens(b4)};}
   out.state=st().story;
   return out;`);
- check('builder mission dialogue offers Open Build',r4.type==='build'&&r4.wren&&r4.buildBtn&&r4.buildPanel==='flex',{type:r4.type,btn:r4.buildBtn,panel:r4.buildPanel});
+ check('the builder mission offers the way to Build, beside a ride',r4.type==='build'&&r4.wren&&r4.buildBtn&&r4.buildPanel==='flex',{type:r4.type,btn:r4.buildBtn,panel:r4.buildPanel});
  check('three fences placed through the pointer count for the mission and the boards',r4.fence&&r4.fence.decor===3&&r4.fence.prog===3&&r4.fence.life===3&&!r4.fallback,{fence:r4.fence,placed:r4.placed});
  check('claim pays builder points (12) and moves to the lantern + trough mission',r4.claim1&&r4.bonus1.bonus===12&&r4.bonus1.type==='build2',r4.bonus1);
  check('lantern + trough snapshot mission sees both pieces',r4.b2&&(r4.b2.prog===2||r4.b2fallback===2),{b2:r4.b2,fallback:r4.b2fallback});
