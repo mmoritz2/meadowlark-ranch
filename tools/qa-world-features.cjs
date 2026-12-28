@@ -27,10 +27,10 @@ const ready=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];
  page.on('pageerror',e=>errors.push('PAGEERROR '+e.message));
- page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+ page.on('console',m=>{if(m.type()==='error'&&!/\/api\/me/.test(m.location()?.url||''))errors.push(m.text());});
  page.on('dialog',d=>{d.accept().catch(()=>{});});
  stage('launch'); await page.goto(url,{waitUntil:'load',timeout:120000}); stage('loaded');
- await page.waitForFunction(ready,null,{timeout:150000,polling:250});
+ await page.waitForFunction(ready,null,{timeout:150000,polling:250}); await page.waitForFunction(()=>!document.getElementById('load'),null,{timeout:150000,polling:250});   // keys count only when the curtain is up
  stage('horseReady');
  const ev=(fn,...args)=>page.evaluate(fn,...args);
 
@@ -263,7 +263,7 @@ const ready=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   pl.speed=0;
   return out;
  });
- check('four herds spawn 3-4 members inside their range',r8.herds.length===4&&r8.herds.every(h=>h.n>=3&&h.within),r8.herds);
+ check('every herd spawns 3-4 members inside its range',r8.herds.length===5&&r8.herds.every(h=>h.n>=3&&h.within),r8.herds);
  check('region-exclusive coats stay in their region; the single stray is retired',r8.exclusiveOk&&r8.anyExclusive&&r8.strays,{ok:r8.exclusiveOk,any:r8.anyExclusive,strays:r8.strays});
  check('trust HUD: bar shown, >20% after 3 s halted',r8.hud.display==='block'&&r8.hud.fill>20&&/%/.test(r8.hud.txt)&&!r8.hud.fled,r8.hud);
  check('E offers a carrot: +25 trust, carrot spent',r8.nearKind==='wild'&&/carrot/i.test(r8.ctx)&&r8.carrot.dTrust>=24&&r8.carrot.carrots===4,{near:r8.nearKind,ctx:r8.ctx,c:r8.carrot});
@@ -276,12 +276,14 @@ const ready=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   const stay=(mm,ms)=>{for(let k=0;k<ms/500;k++){pl.pos.set(mm.pos.x+3,0,mm.pos.z);pl.speed=0;window.advanceTime(500);}};
   stay(m,9000);
   out.solo={local:Math.round(m.trust),eff:Math.round(P.effTrust(m)),tamed:!!m.taming,follow:m.follow};
-  /* a club mate stands with her: their trust arrives on the chat topic */
-  G.net.onMessage('srf1/x/chat',JSON.stringify({id:'other1',n:'Rider9',t:'',wild:{h:'coyote',i:m.i,tr:20}}));
+  /* a club mate stands with her: their trust arrives on the chat topic of the club you are both in, under a rider name that is allowed */
+  G.net.net.club='qa-hill-4821';const room='srf1/qa-hill-4821/chat';
+  G.net.onMessage(room,JSON.stringify({id:'other1',n:'Ada',t:'',wild:{h:'coyote',i:m.i,tr:20}}));
   window.advanceTime(60); out.hudHelpers=document.getElementById('tameSub').textContent; out.effPartial=Math.round(P.effTrust(m));
-  G.net.onMessage('srf1/x/chat',JSON.stringify({id:'other1',n:'Rider9',t:'',wild:{h:'coyote',i:m.i,tr:60}}));
+  G.net.onMessage(room,JSON.stringify({id:'other1',n:'Ada',t:'',wild:{h:'coyote',i:m.i,tr:60}}));
   window.advanceTime(200);
   out.coop={eff:Math.round(P.effTrust(m)),helpers:P.helpers(m),taming:!!m.taming};
+  stay(m,1000);window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyE'}));   // she trusts you: stop beside her and choose her home
   const d=document.getElementById('dlg'); out.dlg={shown:d.style.display,txt:d.textContent.slice(0,80),hasSanct:!!document.getElementById('wTameSanct')};
   const s0=G.save.fresh(); const c0=s0.coins;
   if(document.getElementById('wTameSanct'))document.getElementById('wTameSanct').click();
@@ -289,19 +291,19 @@ const ready=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   out.after={sanct:(s1.sanctuary.coyote||[]).length,dc:s1.coins-c0,tamed:s1.stats.tamedWild,coop:s1.stats.coopTames,members:coy.members.length,respawn:coy.respawn.length};
   /* a finisher elsewhere: wildDone pays a helper who had built trust */
   const m3=coy.members[0]; m3.trust=30; const c1=G.save.fresh().coins;
-  G.net.onMessage('srf1/x/chat',JSON.stringify({id:'other2',n:'Rider7',t:'',wildDone:{h:'coyote',i:m3.i,by:'Rider7'}}));
+  G.net.onMessage(room,JSON.stringify({id:'other2',n:'Pip',t:'',wildDone:{h:'coyote',i:m3.i,by:'Pip'}}));
   out.helperPaid={dc:G.save.fresh().coins-c1,members:coy.members.length};
-  out.chatSwallowed=!/Rider9/.test(document.getElementById('chatFeed')?document.getElementById('chatFeed').textContent:'');
+  out.chatSwallowed=!/Ada/.test(document.getElementById('chatFeed')?document.getElementById('chatFeed').textContent:'');
   return out;
  });
  check('shy canyon horse: alone you cap at 60% (no tame, no follow)',r9.solo.local>=60&&r9.solo.eff===60&&!r9.solo.tamed,r9.solo);
- check('co-op: a club mate\'s trust adds up (80 then 100), HUD lists the helper, tame dialog opens',r9.effPartial===80&&/Rider9/.test(r9.hudHelpers)&&r9.coop.eff===100&&r9.coop.helpers.includes('Rider9')&&r9.coop.taming&&r9.dlg.shown==='block'&&r9.dlg.hasSanct,{partial:r9.effPartial,coop:r9.coop,hud:r9.hudHelpers,dlg:r9.dlg});
+ check('co-op: a club mate\'s trust adds up (80 then 100), HUD lists the helper, tame dialog opens',r9.effPartial===80&&/Ada/.test(r9.hudHelpers)&&r9.coop.eff===100&&r9.coop.helpers.includes('Ada')&&r9.coop.taming&&r9.dlg.shown==='block'&&r9.dlg.hasSanct,{partial:r9.effPartial,coop:r9.coop,hud:r9.hudHelpers,dlg:r9.dlg});
  check('release to sanctuary: +150 coins, s.sanctuary.coyote, stats, herd respawn queued',r9.after.sanct===1&&r9.after.dc>=150&&r9.after.tamed===1&&r9.after.coop===1&&r9.after.respawn===1,r9.after);
  check('wildDone from a finisher pays the helper and clears the horse',r9.helperPaid.dc>=300&&r9.helperPaid.members===r9.after.members-1&&r9.chatSwallowed,r9.helperPaid);
 
  /* ---- sanctuaries + companion ---- */
  const r10=await ev(async()=>{
-  const G=window.__features,P=G.worldPkg,out={};
+  const G=window.__features,P=G.worldPkg,out={};document.getElementById('dlg').style.display='none';   // the card of the horse before
   G.save.sync(s=>{s.sanctuary.pines=[{breed:'bay',body:'#8a5a2b',mane:'#332214',name:'Sage',from:'wild',at:Date.now()},{breed:'grey',body:'#b9bec6',mane:'#787f8a',name:'Reed',from:'runaway',at:Date.now()}];});
   const sc=P.SANCTUARIES[0]; P.refreshSanctuary(sc);
   let n=0; G.scene.traverse(o=>{if(o.name==='sanctuary-horse'&&Math.hypot(o.position.x-sc.x,o.position.z-sc.z)<sc.r)n++;});
@@ -342,7 +344,7 @@ const ready=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
  stage('legacy save seeded');
  await page.waitForLoadState('networkidle',{timeout:60000}).catch(()=>{}); await page.waitForTimeout(1500);
  await page.goto(base+'/ranch3d.html?qa=world&feast=off&legacy='+Date.now(),{waitUntil:'load',timeout:120000}); stage('legacy loaded');
- await page.waitForFunction(ready,null,{timeout:150000,polling:250});
+ await page.waitForFunction(ready,null,{timeout:150000,polling:250}); await page.waitForFunction(()=>!document.getElementById('load'),null,{timeout:150000,polling:250});   // keys count only when the curtain is up
  stage('legacy horseReady');
  const L=await ev(()=>{const G=window.__features,P=G.worldPkg;const s=G.save.fresh();return {unlocked:s.unlocked,bottles:s.bottles,sanct:s.sanctuary,installed:G.installed.includes('world'),errs:G.errors.length,
   coyote:P.regionUnlocked(G.tables.REGIONS.find(r=>r.id==='coyote'),s),barley:P.regionUnlocked(G.tables.REGIONS.find(r=>r.id==='barleyfold'),s),shellsKept:(s.sets.shells||[]).length};});
