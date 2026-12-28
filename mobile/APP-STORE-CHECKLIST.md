@@ -11,6 +11,7 @@ The game runs as a real iPhone app **in the iPhone Simulator on a Mac**. It has 
 ### Done
 
 - [x] The app builds and opens on iOS 27 (it used to crash straight away).
+- [x] The game of 28 December 2026 builds for a real iPhone in the final (Release) setup without errors: 412 MB, not signed, so it can't be put on a phone yet (that needs step 1 or 2 below).
 - [x] Riding, turning, jumping and the menus work with touch.
 - [x] Nothing important hides behind the camera cut-out.
 - [x] The app is about 40% smaller: unused files are left out.
