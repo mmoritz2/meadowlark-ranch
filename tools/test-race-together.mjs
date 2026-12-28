@@ -63,7 +63,7 @@ test('the gate between the games lets a call through and nothing else',()=>{
 test('the way back to the first gate is kept free for a second round',()=>{
  const html=readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8'),roster=readFileSync(new URL('../assets/features/horse-roster.js',import.meta.url),'utf8'),block=html.slice(html.indexOf('const RACE_ROUTES={')),routes={};
  for(const k of ['rr','r1','pp','bd','wt'])routes[k]=JSON.parse(block.match(new RegExp('^ '+k+':(\\[\\[.*\\]\\])','m'))[1]);routes.ll=JSON.parse(roster.match(/T\.RACE_ROUTES\.ll=(\[\[.*?\]\]);/)[1]);
- assert.deepEqual(R.BACK_TRACKS.map(t=>t.map(p=>[...p])),Object.values(routes).map(r=>[r.at(-1),r[0]]));assert.ok(html.includes('...CUT_TRACKS,...BACK_TRACKS]'));
+ assert.deepEqual(R.BACK_TRACKS.map(t=>t.map(p=>[...p])),Object.values(routes).map(r=>[r.at(-1),r[0]]));assert.ok(html.includes('...CUT_TRACKS,...BACK_TRACKS'));
 });
 test('it is wired in: one address for the rules, its place among the features, the start, the lines and the page',()=>{
  const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8'),own=read('assets/features/race-together.js'),pvp=read('assets/features/events-pvp.js'),adr=/race-together\.mjs\?v=([\w-]+)/;

@@ -89,7 +89,7 @@ export function install(G){
   return '<div class="rpGift'+(had?' had':ready?' ready':next?' next':'')+'" data-place="'+(i+1)+'"><i class="no">'+(i+1)+'</i><div class="rpFace">'+face(v,84)+'</div><b>'+esc(v.name)+'</b>'+(had?'<small>Yours</small>':first?'<button type="button" class="rpOpen" data-fx="ridedays:gift">Open</button>':ready?'<small>Waiting for you</small>':next?'<div class="bar"><u style="width:'+Math.round(w.have/w.need*100)+'%"></u></div><small>'+w.have+' of '+w.need+' stamps</small>':'<small>'+K.cost(i)+' stamps</small>')+'</div>';
  }
  function render(){
-  if(!styled){styled=true;const s=document.createElement('style');s.id='rideDaysPageCss';s.textContent=CSS;document.head.append(s);}
+  if(!styled){styled=true;const css=document.createElement('style');css.id='rideDaysPageCss';css.textContent=CSS;document.head.append(css);}
   const r=kept(),w=K.row(r),all=Math.max(40,w.next+1),from=r.opened>=40?Math.max(0,r.opened-3):0,panel=document.getElementById('rideDaysPanel');panel?.classList.add('rpP');slide=true;const most=Math.max(r.calm.most,r.windy.most),star=n=>n>=9?3:n>=6?2:n>0?1:0;
   const S5='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.7l-6.4 3.5L7 14.1 1.7 9.1l7.2-.9z" ';
   setTimeout(()=>{const L=document.querySelector('#rideDaysPanel .rpLine'),q=L?.querySelector('.ready,.next');if(slide&&L&&q){slide=false;L.scrollLeft=q.offsetLeft-L.offsetLeft-L.clientWidth/2+q.offsetWidth/2;}},0);
