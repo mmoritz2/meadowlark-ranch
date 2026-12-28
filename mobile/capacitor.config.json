@@ -5,7 +5,7 @@
   "loggingBehavior": "debug",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#87a9bd",
+    "backgroundColor": "#1b2925",
     "preferredContentMode": "mobile",
     "scrollEnabled": false,
     "allowsLinkPreview": false

@@ -91,7 +91,7 @@ export async function loadAkhalBody({THREE,loader,spec,clone,construct=fn=>fn()}
    own.akhalPlaces=PLACES.map(([name,by,[y,z]])=>{const bone=scene.getObjectByName(by.replace(/[.\s]/g,'')),k=FIT.withersM/PROUD_WITHERS,p=new THREE.Vector3(0,y/k,z/k).applyMatrix4(was.get(bone.name).clone().invert()).applyMatrix4(bone.matrixWorld);return [name,by,[p.y*s,p.z*s]];});}
   const out=lean.prepareAkhalBody({THREE,gltf,spec:own});
   let hair=null;out.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='ProudHair')hair=o;});const g=hair.geometry;g.userData.nativeLookHair=true;const flat=!!spec.proud.short;g.userData.akShort=flat;g.userData.nativeReinOverMane=flat?.02:.06;   // the empty saddle's rein and the headstall go under the mane (tack-long-mane.mjs)
-  hairLevels(THREE,hair);return {gltf:out,own};})).catch(e=>{bodies.delete(id);throw e;}));
+  return {gltf:out,own,hair};})).then(made=>construct(()=>{hairLevels(THREE,made.hair);return made;})).catch(e=>{bodies.delete(id);throw e;}));
  const [{gltf,own}]=await Promise.all([bodies.get(id),paintNow(THREE,spec.proud.breed&&spec.proud.plain?'breed:'+spec.proud.shape:spec.proud.coat)]);
  for(const k of MEASURED)spec[k]=own[k];return {...gltf,scene:clone(gltf.scene)};
 }

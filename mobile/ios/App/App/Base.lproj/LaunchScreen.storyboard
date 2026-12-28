@@ -16,13 +16,13 @@
                         <rect key="frame" x="0.0" y="0.0" width="667" height="375"/>
                         <autoresizingMask key="autoresizingMask"/>
                         <subviews>
-                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="Meadowlark Ranch" textAlignment="center" adjustsFontSizeToFit="YES" minimumScaleFactor="0.6" translatesAutoresizingMaskIntoConstraints="NO" id="mlR-title-01">
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" text="Meadowlark" textAlignment="center" adjustsFontSizeToFit="YES" minimumScaleFactor="0.6" translatesAutoresizingMaskIntoConstraints="NO" id="mlR-title-01">
                                 <rect key="frame" x="24" y="167" width="619" height="41"/>
-                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="34"/>
-                                <color key="textColor" red="0.1647" green="0.2510" blue="0.1804" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <fontDescription key="fontDescription" name="Georgia-Bold" family="Georgia" pointSize="40"/>
+                                <color key="textColor" red="1.0000" green="0.9569" blue="0.8667" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                             </label>
                         </subviews>
-                        <color key="backgroundColor" red="0.9412" green="0.9294" blue="0.8824" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <color key="backgroundColor" red="0.1059" green="0.1608" blue="0.1451" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="mlR-title-01" firstAttribute="leading" secondItem="snD-IY-ifK" secondAttribute="leading" constant="24" id="mlR-leading-01"/>
                             <constraint firstAttribute="trailing" secondItem="mlR-title-01" secondAttribute="trailing" constant="24" id="mlR-trailing-01"/>

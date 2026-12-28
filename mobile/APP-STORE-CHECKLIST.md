@@ -15,7 +15,8 @@ The game runs as a real iPhone app **in the iPhone Simulator on a Mac**. It has 
 - [x] Nothing important hides behind the camera cut-out.
 - [x] The app is about 40% smaller: unused files are left out.
 - [x] No store, prices, accounts, chat or clubs in the app version.
-- [x] The app has the game's own icon, not the sample one.
+- [x] The app has the game's own icon, not the sample one: drawn at 1024 pixels from the game's own horse (`tools/app-icon`).
+- [x] The first moments fit together: start screen, empty page and loading picture are the same dark green.
 - [x] **We know of nothing in the app that is "non-commercial only" any more** (25 December 2026). Every horse has a new body that may be sold (CC BY 4.0), the old horse is out of the game, and the five black dragons use a body that may be sold. Packing leaves the old files out by name, and stops if the app's code still names their makers. It cannot recognise a new file from somebody else, so every new model still needs its licence checked.
 - [x] **All names are our own** (26 December 2026). About 40 names that sounded like another horse game were replaced, and a test stops them from coming back.
 - [x] The art credits page names every artist and says what we changed.
@@ -57,7 +58,7 @@ The game runs as a real iPhone app **in the iPhone Simulator on a Mac**. It has 
 
 - [ ] Screenshots, a description and keywords. Only show what is really in the game.
 - [ ] Test with friends through TestFlight (needs step 2).
-- [ ] Final check of the app name, icon and opening screen. The icon was enlarged from the 512-pixel one, so a freshly drawn 1024-pixel one would be better.
+- [ ] Final check of the app name, icon and opening screen. The owner has not chosen between the four drawn icons yet.
 
 ## Where today's game would break Apple's rules
 
