@@ -1,9 +1,9 @@
 /* The Shadow Clock out in the valley: the evening that waits near a stone, the light that wanders to its slab, the slab that
    wakes, the hours that fly home, the clock that goes again. The page and the save belong to features/shadow-clock.js. */
-import * as R from './rules.mjs?v=1';
-import {buildClock} from './stones.js?v=1';
+import * as R from './rules.mjs?v=old-mine-1';
+import {buildClock} from './stones.js?v=old-mine-1';
 import {svgOf} from './pictures.mjs?v=1';
-import {createCard} from './card.js?v=1';
+import {createCard} from './card.js?v=old-mine-1';
 import {createSounds,TONE} from './sounds.mjs?v=1';
 import {starMark} from '../mine/star.js?v=1';
 const DAY=480,mix=(a,b,k)=>a+(b-a)*k,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),soft=k=>k*k*(3-2*k);
