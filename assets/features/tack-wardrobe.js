@@ -16,11 +16,11 @@ import {paintPictures} from '../picture-painter.mjs?v=quick-colours-1';
 import {ownsItsObjects} from '../drawn-once.mjs?v=phone-memory-1';
 import {smallMemory} from '../small-memory.mjs?v=hair-cuts-1';
 import {buildHair} from '../rider-hair.js?v=character-polish-20261009';   // the old sculpt's hair, for the fallback rider only
-import {RIDER_HAIR,RIDER_OUTFITS,RIDER_EYES,riderHairId} from '../rider-model.js?v=quick-load-1';
+import {RIDER_HAIR,RIDER_OUTFITS,RIDER_EYES,riderHairId} from '../rider-model.js?v=rider-faces-1';
 import {isLockStyle,lockFile,moveHair} from '../rider-locks.mjs?v=1';
 import {WIND,HEADING} from '../weather/wind.mjs?v=1';
 import {outfitPalette} from '../rider-clothes.js?v=tailored-coats69-20261010';
-import {RIDER_ACCESSORIES,accessoryFit,accessoryId} from '../rider-accessories.js?v=quick-load-1';
+import {RIDER_ACCESSORIES,accessoryFit,accessoryId} from '../rider-accessories.js?v=rider-faces-1';
 export const id='tack-wardrobe';
 export function install(G){
  const {$,toast,THREE}=G;

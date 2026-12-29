@@ -49,10 +49,10 @@ import {RIDER_OUTFITS,riderOutfit,CLOTH_GLSL,tailoredTop,tailoredLegs,garmentCut
 export {RIDER_OUTFITS};
 import {EXTRA_HAIR,shapeHair,hairDetails,scalpPoint,gatheredCrown,polishHairSurface} from './rider-hairstyles.js?v=quick-load-1';
 import {refineRiderProportions} from './rider-proportions.js?v=character-polish-20261009';
-import {RIDER_FACE_GLSL,riderLashGeometry} from './rider-face.js?v=character-foundation99-20261021';
-import {prepareRiderHead,patchStylizedHead,patchStylizedEyes} from './rider-heads.js?v=character-foundation99-20261021';
+import {RIDER_FACE_GLSL,riderLashGeometry} from './rider-face.js?v=rider-faces-1';
+import {prepareRiderHead,patchStylizedHead,patchStylizedEyes} from './rider-heads.js?v=rider-faces-1';
 import {prepareRiderHead as prepareLiveHead} from './rider-live-heads.js?v=character-redesign98-20261020';
-import {accessoryFit,buildAccessories} from './rider-accessories.js?v=quick-load-1';
+import {accessoryFit,buildAccessories} from './rider-accessories.js?v=rider-faces-1';
 
 /* ---- tables ------------------------------------------------------------------------------------ */
 /* mesh: a source hairstyle. scalp: a fitted crown and optional sculpted front locks.
