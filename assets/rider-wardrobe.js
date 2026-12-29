@@ -9,7 +9,7 @@ import {fitLowerLayer} from './rider-garment-layer-fit.js?v=tailored-coats69-202
 // before this becomes a complete catalog release.
 import {createRiderLibrary as createBase,RIDER_OUTFITS} from './rider-model-base.js?v=character-foundation99-20261021';
 export * from './rider-model-base.js?v=character-foundation99-20261021';
-import {CLOTH_GLSL} from './rider-clothes.js?v=tailored-coats69-20261010';
+import {CLOTH_GLSL} from './rider-clothes.js?v=rider-level-1';
 import {finishRidingBoots} from './rider-boot98-finish.js?v=character-redesign98-20261020';
 import {technicalFinish} from './rider-technical-finish.js?v=tailored-coats69-20261010';
 import {riding99Finish} from './rider-riding99-finish.js?v=character-foundation99-20261021';
@@ -17,7 +17,8 @@ import {polo99Finish} from './rider-polo99-finish.js?v=character-foundation99-20
 import {poloFinish} from './rider-polo-finish.js?v=tailored-coats69-20261010';
 import {crewneckFinish} from './rider-crewneck-finish.js?v=tailored-coats69-20261010';
 import {cardiganFinish,overallsFinish} from './rider-layered-finish.js?v=tailored-coats69-20261010';
-import {outdoorFinish} from './rider-outdoor-finish.js?v=tailored-coats69-20261010';
+import {outdoorFinish} from './rider-outdoor-finish.js?v=rider-level-1';
+import {clubJacketFinish} from './rider-club-jacket.js?v=1';
 import {longCoatFinish} from './rider-long-coat-finish.js?v=rider-fit74-20261010';
 import {overshirtFinish} from './rider-overshirt-finish.js?v=tailored-coats69-20261010';
 import {vestFinish} from './rider-vest-finish.js?v=tailored-coats69-20261010';
@@ -33,7 +34,7 @@ import {finishArtistSkin} from './rider-skin-finish.js?v=character-redesign98-20
 import {installSourceCoverage} from './rider-source-coverage.js?v=character-polish-20261009';
 
 const families={
- cardigan:'cardigan',overalls:'overalls',
+ cardigan:'cardigan',overalls:'overalls',club:'club',
  sweatshirt:'outdoor',raincoat:'outdoor',summit:'outdoor',hunter:'long-coat',tweed:'long-coat',
  denim:'overshirt',canvas:'overshirt',railroad:'overshirt',woodland:'overshirt',trailchecks:'overshirt',
  ranger:'vest',quilted:'vest',explorer:'vest',
@@ -128,7 +129,7 @@ export function createRiderLibrary(options){
     return [f[0]-raise-.008,f[1],f[2]];
    }):mask.affineSourceCutFields;
    bodyGeo.setAttribute('qaSourceCut',new T.Float32BufferAttribute(coverageFields.flat(),3));
-   const trim='#'+new T.Color(shirt).multiplyScalar(.72).getHexString(),factory=riding98Selected?riding99Finish:polo99Selected?polo99Finish:family==='cardigan'?cardiganFinish:family==='overalls'?overallsFinish:family==='outdoor'?outdoorFinish:family==='long-coat'?longCoatFinish:family==='overshirt'?overshirtFinish:family==='vest'?vestFinish:family==='tee'?crewneckFinish:family==='shirt'?(cottonPilot?cotton76ShirtFinish:shirtFinish):family==='knit'?knitFinish:family==='show'?showJacketFinish:family==='polo'||family==='short-polo'?poloFinish:technicalFinish;
+   const trim='#'+new T.Color(shirt).multiplyScalar(.72).getHexString(),factory=riding98Selected?riding99Finish:polo99Selected?polo99Finish:family==='cardigan'?cardiganFinish:family==='overalls'?overallsFinish:family==='outdoor'?outdoorFinish:family==='club'?clubJacketFinish:family==='long-coat'?longCoatFinish:family==='overshirt'?overshirtFinish:family==='vest'?vestFinish:family==='tee'?crewneckFinish:family==='shirt'?(cottonPilot?cotton76ShirtFinish:shirtFinish):family==='knit'?knitFinish:family==='show'?showJacketFinish:family==='polo'||family==='short-polo'?poloFinish:technicalFinish;
    const finish=factory(T,k,{geometry,skeleton:k.skin.skeleton,bindMatrix:k.skin.bindMatrix},data,{color:shirt,pantsColor:pants,trim:family==='tee'?shirt:trim,lapel:trim,recipe});for(const material of finish.patternMaterials||[finish.material])addPattern(material,rig,recipe);
    const top=attach('Tailored_Body',geometry,finish.material);top.userData.riderSurfaceRole=family==='cardigan'?'cotton-inset':'torso-shell';if(top.userData.riderSurfaceRole==='torso-shell')finish.material.shadowSide=T.BackSide;garments.push(top);
    for(const p of finish.pieces){if(family==='shirt'&&/Shirt_Chest_Pocket|Shirt_Folded_Collar|Shirt_Tailored_Cuffs|Cotton76_Continuous_Collar/.test(p.name))addPattern(p.material,rig,recipe);const mesh=attach(p.name,p.geometry,p.material);mesh.userData.riderSurfaceRole=p.name==='Cotton76_Continuous_Collar'?'outer-garment':['Vest_Outer_Shell','Cardigan_Open_Knit_Shell'].includes(p.name)?'outer-shell':p.name==='Overalls_Denim_Bib_And_Straps'?'bib-straps':'detail';if(mesh.userData.riderSurfaceRole==='outer-shell')p.material.shadowSide=T.BackSide;garments.push(mesh);}

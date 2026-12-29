@@ -30,6 +30,7 @@ export const RIDER_OUTFITS=[
  look('argyle','Argyle riding knit','Riding','💠','peasant',15,['#a5b7a1','#eee5d3','#3b2a14'],'Traditional diamond knit with fine crossing stitches.','sweater'),
  look('pinstripe','Pinstripe jacket','Riding','🎩','peasant',19,['#202633','#cfc6ae','#202633'],'Fine chalk stripes on a fitted competition jacket.','jacket'),
  look('tweed','Tweed hack coat','Riding','🍁','peasant',16,['#817365','#cfc6ae','#3b2a14'],'Herringbone tweed with a longer hem and neat collar.','coat'),
+ look('club','Club jacket','Riding','🛡️','peasant',0,['#eee5d3','#2e3a52','#202633'],'In the colour of your club, with its crest on the chest and on the back. The colour you choose is for the sleeves.','jacket'),
  look('team','Team jersey','Riding','🏆','riding',18,['#b34a4a','#202633','#202633'],'Contrast shoulder panels and a broad athletic chest band.'),
  look('chevron','Chevron training top','Riding','⚡','riding',22,['#8a5ab3','#2e3a52','#202633'],'A fitted training jersey with a bold chevron pattern.'),
  look('sportpolo','Two-tone polo','Riding','🎾','riding',18,['#659c99','#eee5d3','#3b2a14'],'A lightweight polo with contrast chest panels.','short'),

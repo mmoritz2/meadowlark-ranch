@@ -14,7 +14,7 @@ import {COTTONWOOD_PLOTS} from '../cottonwood-layout.js?v=village-gardens-1';
    Nothing runs at import time. */
 import {guardFloatingLabel} from '../label-visibility.js?v=grand-falls-1';
 import {configureWildActorLabel,WILD_ACTOR_LABEL_ROLE} from '../wild-actor-labels.mjs?v=wild-actor-label-1';
-import {paintNamePlate} from '../name-plate.mjs?v=leather-plate-1';
+import {paintNamePlate} from '../name-plate.mjs?v=rider-level-1';
 import {fallsAllowsHorse} from '../falls-landscape.js?v=hollowpeak-cascades-1-connected-landforms-1';
 import {OASIS,createOasisPalms,createOasisBank,createOasisWater} from '../oasis-art.js?v=living-oasis-1';
 export const id='world';

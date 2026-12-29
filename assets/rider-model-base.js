@@ -45,7 +45,7 @@ import {createHairMassResources} from './rider-hair-mass-manager.js?v=character-
    Pure module: THREE and friends are injected, nothing runs at import time. */
 
 import {HAND19} from './rider-hand-data.js?v=character-polish-20261009';
-import {RIDER_OUTFITS,riderOutfit,CLOTH_GLSL,tailoredTop,tailoredLegs,garmentCut,GARMENT_NECK_GLSL,sewnDetails,ridingBoots,waistband} from './rider-clothes.js?v=tailored-coats69-20261010';
+import {RIDER_OUTFITS,riderOutfit,CLOTH_GLSL,tailoredTop,tailoredLegs,garmentCut,GARMENT_NECK_GLSL,sewnDetails,ridingBoots,waistband} from './rider-clothes.js?v=rider-level-1';
 export {RIDER_OUTFITS};
 import {EXTRA_HAIR,shapeHair,hairDetails,scalpPoint,gatheredCrown,polishHairSurface} from './rider-hairstyles.js?v=quick-load-1';
 import {refineRiderProportions} from './rider-proportions.js?v=character-polish-20261009';

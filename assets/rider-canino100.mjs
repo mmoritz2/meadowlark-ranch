@@ -4,7 +4,7 @@ import {installCaninoFit101} from './rider-canino-fit101.mjs?v=canino-style101-2
 /* Canino3d Studio's CC BY 4.0 character, adapted to the game's canonical65 rig.
  * The artist's head, eyes, lashes, hair and upper body remain separate authored
  * surfaces. Conversion and attribution: assets/models/rider/canino-LICENSE.txt. */
-import {CLOTH_GLSL} from './rider-clothes.js?v=tailored-coats69-20261010';
+import {CLOTH_GLSL} from './rider-clothes.js?v=rider-level-1';
 import {installCaninoAccessories100} from './rider-canino-accessories100.mjs?v=canino-character100-20261021';
 import {createRiderLibrary as createWardrobe} from './rider-wardrobe.js?v=character-foundation99-20261021';
 

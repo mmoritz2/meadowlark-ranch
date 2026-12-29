@@ -182,3 +182,8 @@
  #clubHubPanel.club-menu .cr-rally-banner h2{font-size:29px}
 }
 @media(prefers-reduced-motion:reduce){#clubHubPanel.club-menu *{animation:none;transition:none}}
+#clubHubPanel.club-menu .cr-jacket{display:flex;gap:14px;align-items:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--ch-border)}
+:root:root #clubHubPanel.club-menu .cr-jacket>svg{flex:0 0 84px;width:84px;height:76px;padding:0;margin:0;stroke:#0003;stroke-width:1}
+#clubHubPanel.club-menu .cr-jacket b{font:20px "Stix",Georgia,serif;color:var(--ch-ink)}
+#clubHubPanel.club-menu .cr-jacket p{margin:2px 0 9px;font-size:14px;line-height:1.4;color:var(--ch-muted)}
+@media(min-width:851px) and (max-width:1500px){#clubHubPanel.club-menu .cr-jacket{flex-direction:column;align-items:flex-start;gap:8px}}

@@ -4,9 +4,9 @@ import {surfaceSampler,trimGarment} from './rider-fit.js?v=tailored-coats69-2026
 
 // Detail surfaces inherit the actual draped shirt's triangle weights. The
 // collar shares the literal neck edge; tape and stitching sit on that surface.
-export function outdoorFinish(T,kit,garment,data,{color='#426776',trim='#263e4b',thread='#71858c',recipe={id:'sweatshirt'}}={}){
+export function outdoorFinish(T,kit,garment,data,{color='#426776',trim='#263e4b',thread='#71858c',recipe={id:'sweatshirt'},extra=null}={}){
  const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),get=['getX','getY','getZ','getW'];
- const rain=recipe.id==='raincoat',fleece=recipe.id==='summit',ribWidth=rain?.019:.041,hemWidth=rain?.018:.034;
+ const rain=recipe.id==='raincoat',full=rain||recipe.id==='club',fleece=recipe.id==='summit',ribWidth=rain?.019:.041,hemWidth=rain?.018:.034;
  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},ga=garment.geometry.attributes;
  const neckIds=new Set(data.boundaryLoops.find(l=>l.label==='neck').ids),baseHem=Math.max(...data.boundaryLoops.find(l=>l.label==='hem').ids.map(i=>ga.position.getY(i)));
  for(let i=0;i<ga.position.count;i++){const p=V().fromBufferAttribute(ga.position,i),n=V().fromBufferAttribute(ga.normal,i),arm=smooth((Math.abs(p.x)-.18)/.17),fade=neckIds.has(i)?0:smooth((kit.zones.neckY-p.y+.004)/.075),ease=(rain?.0055:.008)*(fade*(1-arm)+arm);p.addScaledVector(n,ease);p.y-=(rain?.030:.006)*(1-arm)*(1-smooth((p.y-baseHem)/.13));ga.position.setXYZ(i,p.x,p.y,p.z);}garment.geometry.computeVertexNormals();garment.geometry.computeBoundingSphere();
@@ -32,8 +32,8 @@ export function outdoorFinish(T,kit,garment,data,{color='#426776',trim='#263e4b'
  // Two-sided folded collar faces can point inward; front attachments need outward relief.
  const fit=(x,y,offset=.001)=>{const h=sampler.cast(V(x,y,.6),V(0,0,-1));if(!h)return null;const normal=h.normal.clone();if(normal.z<0)normal.negate();return{p:h.point.clone().addScaledVector(normal,offset),joints:h.joints,weights:h.weights};};
  const ribbon=(path,width,offset=.001)=>{const vertices=[],indices=[];let previous=null;for(const [x,y]of path){const a=fit(x-width*.5,y,offset),b=fit(x+width*.5,y,offset);if(!a||!b){previous=null;continue;}const i=vertices.length;vertices.push(a,b);if(previous!==null)indices.push(previous,previous+1,i,previous+1,i+1,i);previous=i;}return geo(vertices,indices);};
- const front=neckPoints.filter(v=>v.p.z>center.z).sort((a,b)=>Math.abs(a.p.x)-Math.abs(b.p.x))[0].p,top=front.y+height-.003,bottom=rain?hemY+.010:front.y-.185,path=Array.from({length:82},(_,i)=>[0,bottom+(top-bottom)*i/81]);
- push(rain?'Raincoat_Full_Zip_Tape':'Fleece_Quarter_Zip_Tape',ribbon(path,.0055,.0011),fabric(trim));
+ const front=neckPoints.filter(v=>v.p.z>center.z).sort((a,b)=>Math.abs(a.p.x)-Math.abs(b.p.x))[0].p,top=front.y+height-.003,bottom=full?hemY+.010:front.y-.185,path=Array.from({length:82},(_,i)=>[0,bottom+(top-bottom)*i/81]);
+ push(full?'Raincoat_Full_Zip_Tape':'Fleece_Quarter_Zip_Tape',ribbon(path,.0055,.0011),fabric(trim));
  for(const p of fittedZip(T,{fit,geo,path,trim}))push(p.name,p.geometry,p.material);
  for(const side of[-1,1]){const pocketPath=Array.from({length:34},(_,i)=>[side*(.052+.042*i/33),hemY+.078+.025*i/33]);push('Outdoor_Zipped_Pocket_'+side,ribbon(pocketPath,.005,.0015),fabric(trim));}
  const seamVertices=[],seamIndices=[];
@@ -43,5 +43,6 @@ export function outdoorFinish(T,kit,garment,data,{color='#426776',trim='#263e4b'
   for(let y=bottom+.005;y<top-.012;y+=.0062)append(ribbon([[side*.0049,y],[side*.0049,y+.0028]],.00055,.0014));
  }
  push('Technical_Topstitch',geo(seamVertices,seamIndices),new T.MeshStandardMaterial({color:new T.Color(color).lerp(new T.Color(thread),.22),roughness:.94,side:T.DoubleSide}));
+ extra?.({parent,push,front,hemY,cuffX,ribWidth,hemWidth});
  sampler.dispose();parent.dispose();return {material:fabric(color),pieces,evidence:{lowerFit,style:rain?'weather shell with full zip':fleece?'soft trail fleece':'relaxed quarter-zip sweatshirt',relaxedEaseM:rain?.0055:.008,fullZip:rain,neckRoots:neck.length,neckRootOffsetM:0,collarHeightM:height,cuffRibWidthM:ribWidth,hemRibWidthM:hemWidth,quarterZipLengthM:top-bottom,detailVertices:pieces.reduce((n,p)=>n+p.geometry.attributes.position.count,0),detailTriangles:pieces.reduce((n,p)=>n+p.geometry.index.count/3,0)}};
 }

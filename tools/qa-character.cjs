@@ -154,7 +154,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
  check('accessories have actual previews, stay in the draft, save to the rider and travel in multiplayer',Object.values(r.accessories.previews).every(n=>n===6)&&r.accessories.draft&&r.accessories.draftOnly&&r.accessories.live.length===3&&r.accessories.packet,r.accessories);
  check('accessories can be removed from the draft and restored with Undo',r.accessories.removeDraft&&r.accessories.undo);
  check('new hair, natural colours and eye choices preview without saving and apply to the rider',r.expanded.appearanceDraft&&r.expanded.newHair,r.expanded);
- check('all 48 outfits have real previews and twelve looks per collection',r.expanded.thumbs===48&&r.expanded.all===48&&Object.values(r.expanded.collections).every(n=>n===12),r.expanded);
+ check('all 49 outfits have real previews and twelve looks or more per collection',r.expanded.thumbs===49&&r.expanded.all===49&&Object.values(r.expanded.collections).every(n=>n>=12),r.expanded);
  check('new garment and dye preview without saving, then SAVE dresses the live rider',r.expanded.draftOnly&&r.expanded.colourDraft&&r.expanded.saved&&r.expanded.live,r.expanded);
  await page.reload({waitUntil:'load',timeout:120000});
  await page.waitForFunction(()=>window.__features?.wardrobe,null,{timeout:120000});
@@ -166,7 +166,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
  check('Character starts with labelled Appearance categories and three clear groups',JSON.stringify(r.categories.groups)===JSON.stringify(['Appearance','Clothes','Accessories'])&&r.categories.visible.join()==='Hair style,Hair colour,Eyes,Skin colour,Freckles'&&r.categories.visible.every(Boolean)&&r.categories.selected==='true',r.categories);
  check('it opens with her standing on her own stage and a rendered preview for every style',r.open.on&&r.open.rider&&r.open.canvas&&r.open.notBackdrop>0.03&&r.open.cards===r.open.want&&r.open.imgs===r.open.want&&r.open.want===18&&r.open.cats===18&&/hair style/i.test(r.open.head||''),r.open);
  check('the rider is the character (not the old sculpt)',r.open.ubc===true,{ubc:r.open.ubc});
- check('the Outfit and Eyes categories offer 48 outfits and ten eye colours',r.kitCards&&r.kitCards.outfits===48&&r.kitCards.eyes===10,r.kitCards);
+ check('the Outfit and Eyes categories offer 49 outfits and ten eye colours',r.kitCards&&r.kitCards.outfits===49&&r.kitCards.eyes===10,r.kitCards);
  check('picks show on the draft and are not saved until SAVE',r.picks.draft.hairStyle==='curls'&&r.picks.draft.helmet==='none'&&(!r.picks.hairCol||r.picks.draft.hair===r.picks.hairCol)&&r.picks.savedStyle!=='curls'&&r.picks.savedHelmet!=='none'&&r.picks.preview,r.picks);
  check('the dice changes her',r.dice);
  check('the body switch offers the other body\'s styles',r.body.draftBody==='m'&&r.body.crop&&!r.body.braid,r.body);

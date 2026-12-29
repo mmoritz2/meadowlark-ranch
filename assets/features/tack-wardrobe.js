@@ -19,7 +19,8 @@ import {buildHair} from '../rider-hair.js?v=character-polish-20261009';   // the
 import {RIDER_HAIR,RIDER_OUTFITS,RIDER_EYES,riderHairId} from '../rider-model.js?v=brumby-1';
 import {isLockStyle,lockFile,moveHair} from '../rider-locks.mjs?v=1';
 import {WIND,HEADING} from '../weather/wind.mjs?v=1';
-import {outfitPalette} from '../rider-clothes.js?v=tailored-coats69-20261010';
+import {outfitPalette} from '../rider-clothes.js?v=rider-level-1';
+import {setClubJacket,lightJackets} from '../rider-club-jacket.js?v=1';
 import {RIDER_ACCESSORIES,accessoryFit,accessoryId} from '../rider-accessories.js?v=brumby-1';
 export const id='tack-wardrobe';
 export function install(G){
@@ -74,6 +75,9 @@ export function install(G){
  const air={x:0,z:0};
  G.on('lighting',dt=>{const b=WIND.blow.value*7;air.x=HEADING[0]*b;air.z=HEADING[1]*b;moveHair(dt,G.camera?.position,air);});
  const OUTFITS=RIDER_OUTFITS, EYES=RIDER_EYES;
+ if(G.small)lightJackets();
+ /** my club, or null while I ride for myself: the club jacket belongs to its members */
+ const myClub=()=>{const i=G.clubs?.identity?.();return i?.code&&!i.canCreate?i:null;},CLUB_FIRST='The club jacket comes with a club. Make your own in the Clubhouse, or join a friend’s.';
  const known=G.net?.words;known?.add('riderHair',RIDER_HAIR.map(h=>h.id));known?.add('outfit',OUTFITS.map(o=>o.id));known?.add('eyes',EYES.map(e=>e.id));known?.add('riderWear',Object.values(RIDER_ACCESSORIES).flat().map(a=>a.id));   // looks other riders may see
  const displayOutfit=(o,body)=>body!=='m'&&o.id==='riding'?{...o,label:'Scarf and jeans',desc:'A scarf top, fitted jeans and lace-up shoes.'}:o;
  const BODIES=[['f','👧 Cowgirl'],['m','👦 Cowboy']];
@@ -617,11 +621,11 @@ export function install(G){
    }
   }else if(CH.tab==='outfit'){
    const selected=displayOutfit(OUTFITS.find(o=>o.id===d.outfit)||OUTFITS[0],d.body),thumbs=CH.outfitThumbs[d.body||'f']||{};
-   h+='<div class="ch-look-note"><strong>'+esc(selected.label)+'</strong>'+esc(selected.desc)+'<br>All '+OUTFITS.length+' looks are yours. Choose a look, then make it your own with colours.</div>';
+   h+='<div class="ch-look-note"><strong>'+esc(selected.label)+'</strong>'+esc(selected.desc)+'<br>All '+(OUTFITS.length-1)+' looks are yours, and the jacket of your club. Choose a look, then make it your own with colours.</div>';
    for(const original of OUTFITS.filter(o=>CH.filter==='All'||o.category===CH.filter)){
     const o=displayOutfit(original,d.body);
     const on=(d.outfit||'riding')===o.id;
-    h+='<button class="ch-card'+(on?' sel':'')+'" data-ch="outfit:'+o.id+'" aria-pressed="'+on+'" title="'+esc(o.desc)+'">'+(thumbs[o.id]?'<img alt="" src="'+thumbs[o.id]+'">':'<span class="ic" style="font-size:34px;justify-content:center">'+o.icon+'</span>')+'<span class="lb">'+esc(o.label)+'</span></button>';
+    h+='<button class="ch-card'+(on?' sel':'')+'" data-ch="outfit:'+o.id+'" aria-pressed="'+on+'" title="'+esc(o.desc)+'">'+(thumbs[o.id]?'<img alt="" src="'+thumbs[o.id]+'">':'<span class="ic" style="font-size:34px;justify-content:center">'+o.icon+'</span>')+'<span class="lb">'+esc(o.label)+(o.id==='club'&&!myClub()?' · for clubs':'')+'</span></button>';
    }
   }else if(CH.tab==='looks'){
    const now=lookId(slim(fitOf({rider:d}))),free=LOOKS-CH.kept.length;
@@ -674,7 +678,7 @@ export function install(G){
   const styles=HAIRSTYLES.filter(x=>!x.body||x.body.includes(CH.draft.body||'f'));
   setDraft({hairStyle:styles[Math.floor(Math.random()*styles.length)].id,hair:pick('hair'),skin:pick('skin'),shirt:pick('shirt'),pants:pick('pants'),boots:pick('boots'),
    helmet:Math.random()<0.5?'none':pick('helmet'),eyes:EYES[Math.floor(Math.random()*EYES.length)].id,
-   outfit:OUTFITS[Math.floor(Math.random()*OUTFITS.length)].id,
+   outfit:OUTFITS.filter(o=>o.id!=='club')[Math.floor(Math.random()*(OUTFITS.length-1))].id,
    ...Object.fromEntries(Object.entries(RIDER_ACCESSORIES).map(([slot,items])=>[slot,Math.random()<({paint:.75,freckles:.5,legs:.35,feet:.35,hands:.45}[slot]||0)?'none':pickOne(items.filter(a=>hasGear(s,slot,a.id))).id]))});
  }
 
@@ -722,7 +726,7 @@ export function install(G){
   else if(op==='group'){if(lastCategory[a1]){turnFor(CH.tab,lastCategory[a1]);CH.said='';CH.tab=lastCategory[a1];comeNear();lookOnStage();renderChar();$('chGrid').scrollTop=0;}}
   else if(op==='tab'){turnFor(CH.tab,a1);CH.tab=a1;CH.away=-1;CH.said='';comeNear();lookOnStage();renderChar();$('chGrid').scrollTop=0;}
   else if(op==='style'){const other=CH.draft.hairStyle!==a1;comeNear();lookOnStage();setDraft({hairStyle:a1});if(other&&!still()&&!CH.turn)Promise.resolve(CH.R?.rig?.hairReady?.()).then(()=>{if(CH.open&&!CH.drag)CH.turn=1;},()=>{});}
-  else if(op==='outfit'){const o=OUTFITS.find(o=>o.id===a1);if(o)setDraft(outfitPalette(o));}
+  else if(op==='outfit'){const o=OUTFITS.find(o=>o.id===a1);if(o?.id==='club'&&!myClub())toast(CLUB_FIRST);else if(o)setDraft(outfitPalette(o));}
   else if(op==='filter'){CH.filter=a1;renderChar();}
   else if(op==='eyes'){comeNear();setDraft({eyes:a1});}
   else if(op==='accessory'&&RIDER_ACCESSORIES[a1]){comeNear();CH.said='';setDraft(wornAs(a1,accessoryId(a1,a2)));}
@@ -775,7 +779,7 @@ export function install(G){
   else if(op==='set'&&a[1]==='prestige'){G.save.sync(s=>{if(!prestigeOwned(s)){msg='The prestige set is not yours yet.';return;}Object.assign(s.rider,{helmet:PRESTIGE_SET.helmet,shirt:PRESTIGE_SET.shirt,pants:PRESTIGE_SET.pants,boots:PRESTIGE_SET.boots});ok=true;});if(ok){applyLocal();G.sGem();msg='👑 Dressed to the nines.';}}
   else if(op==='hair'){const hs=HAIRSTYLES.find(h=>h.id===a[1]);if(!hs)return;G.save.sync(s=>{if(hs.body&&!hs.body.includes(s.rider.body||'f')){msg='That style does not suit this body.';return;}s.rider.hairStyle=hs.id;ok=true;});if(ok){applyLocal();msg='💇 '+hs.label+'.';}}
   else if(op==='body'){G.save.sync(s=>{s.rider.body=a[1]==='m'?'m':'f';s.rider.hairStyle=riderHairId(s.rider.hairStyle,s.rider.body);ok=true;});applyLocal();msg=a[1]==='m'?'👦 Cowboy.':'👧 Cowgirl.';}
-  else if(op==='outfit'){const o=OUTFITS.find(x=>x.id===a[1]);if(!o)return;G.save.sync(s=>{Object.assign(s.rider,outfitPalette(o));ok=true;});applyLocal();msg=o.icon+' '+o.label+'.';}
+  else if(op==='outfit'){const o=OUTFITS.find(x=>x.id===a[1]);if(!o)return;if(o.id==='club'&&!myClub()){toast(CLUB_FIRST);return;}G.save.sync(s=>{Object.assign(s.rider,outfitPalette(o));ok=true;});applyLocal();msg=o.icon+' '+o.label+'.';}
   else if(op==='eyes'){const e=EYES.find(x=>x.id===a[1]);if(!e)return;G.save.sync(s=>{s.rider.eyes=e.id;ok=true;});applyLocal();msg='👁️ '+e.label+' eyes.';}
   else if(op==='name'){const v=String(el&&el.value||'').trim().slice(0,14);G.save.sync(s=>{s.playerName=v||s.playerName;});return;}
   else if(op==='dice'){const nm=RIDER_NAMES[Math.floor(Math.random()*RIDER_NAMES.length)];G.save.sync(s=>{s.playerName=nm;});const inp=$('riderPanel')&&$('riderPanel').querySelector('[data-fxin="wd:name"]');if(inp)inp.value=nm;msg='🎲 '+nm+' it is.';toast(msg);return;}
@@ -850,6 +854,7 @@ export function install(G){
    /* the character says no to another body: rebuild her, once per look */
    if(localFit&&!applyRiderLook(R,localFit)&&R.setLook&&R._twReload!==localLook){R._twReload=localLook;G.horse.reloadHorses('rider');}}
   acc+=dt; if(acc<0.5)return; acc=0;
+  setClubJacket(myClub()||{});   // a new crest or colour is on every jacket at once
   const idx=G.quest.storyIdx();
   if(idx!==lastIdx){lastIdx=idx;
    for(const m of [M1,M2]){const at=G.quest.STORY.indexOf(m);if(at>=0&&at<idx){let paid=false;G.save.sync(s=>{s.mig=s.mig||{};const tag='tw-kit-'+m.twKit+'-'+m.goal;if(s.mig[tag])return;s.mig[tag]=1;s.items=s.items||{};s.items[m.twKit]=(s.items[m.twKit]||0)+1;paid=true;});
@@ -859,5 +864,7 @@ export function install(G){
  G.on('rebuild',()=>{refreshLocal();});
  G.on('boot',s=>{refreshLocal(s);const f=localFit;if(f&&grown(f.hairStyle,f.body))lockFile(THREE,f.hairStyle+(f.helmet==='none'?'':'-h')).catch(()=>{});});   // her own hair is under way before she is
  /* handles for QA */
- G.wardrobe={GEAR,applyLocal,addClothes,WARDROBE,OUTFITS,HAIRSTYLES,EYES,ACCESSORIES:RIDER_ACCESSORIES,SEASON_OUTFITS,PRESTIGE_SET,RIDER_NAMES,applyRiderLook,prestigeOwned,fitOf,missions:[M1,M2],openChar,closeChar,stageRig:()=>CH.R?.rig||null,charState:()=>({open:CH.open,tab:CH.tab,draft:CH.draft&&Object.assign({},CH.draft),rider:!!CH.R,thumbs:Object.keys(CH.thumbs).length,outfitThumbs:Object.keys(CH.outfitThumbs[CH.draft&&CH.draft.body||'f']||{}).length,thumbnailJob:CH.thumbJob&&{id:CH.thumbJob.id,body:CH.thumbJob.body,tab:CH.thumbJob.tab,filter:CH.thumbJob.filter,cancelled:CH.thumbJob.cancelled},thumbnailScheduled:!!CH.thumbTimer,pendingShaderCompiles:CH.renderer?thumbRendererState(CH.renderer).compiles:0})};
+ /** the jacket of my club over the trousers and boots I have on; false as long as I ride for myself */
+ const wearClubJacket=()=>{if(!myClub())return false;G.save.sync(s=>{s.rider=s.rider||{};s.rider.outfit='club';s.rider.shirt=OUTFITS.find(o=>o.id==='club').palette[0];});setClubJacket(myClub());applyLocal();return true;};
+ G.wardrobe={wearClubJacket,GEAR,applyLocal,addClothes,WARDROBE,OUTFITS,HAIRSTYLES,EYES,ACCESSORIES:RIDER_ACCESSORIES,SEASON_OUTFITS,PRESTIGE_SET,RIDER_NAMES,applyRiderLook,prestigeOwned,fitOf,missions:[M1,M2],openChar,closeChar,stageRig:()=>CH.R?.rig||null,charState:()=>({open:CH.open,tab:CH.tab,draft:CH.draft&&Object.assign({},CH.draft),rider:!!CH.R,thumbs:Object.keys(CH.thumbs).length,outfitThumbs:Object.keys(CH.outfitThumbs[CH.draft&&CH.draft.body||'f']||{}).length,thumbnailJob:CH.thumbJob&&{id:CH.thumbJob.id,body:CH.thumbJob.body,tab:CH.thumbJob.tab,filter:CH.thumbJob.filter,cancelled:CH.thumbJob.cancelled},thumbnailScheduled:!!CH.thumbTimer,pendingShaderCompiles:CH.renderer?thumbRendererState(CH.renderer).compiles:0})};
 }
