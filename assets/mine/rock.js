@@ -57,7 +57,7 @@ export function createRock({THREE:T,map,normal,data,art=null}){
    float pud=smoothstep(.575,.635,mnF(mnP*vec3(.55,.1,.55)+20.)+.22*mnM.y-.10)*floor_*smoothstep(.30,.55,mnM.y)*smoothstep(${(LAKE.isle.r+.5).toFixed(1)},${(LAKE.isle.r+2).toFixed(1)},length(mnP.xz-vec2(${LAKE.isle.x.toFixed(1)},${LAKE.isle.z.toFixed(1)})))*smoothstep(${(LAKE.level+.01).toFixed(2)},${(LAKE.level+.05).toFixed(2)},mnP.y);mnWet=max(max(smoothstep(.35,.9,mnM.y+(run-.5)*.5)*.75,pud),.28*water*wall);
    {float se=dot(mnP,vec3(.150,.235,.118))+.22*mnN(mnP*.45)+.05*mnN(mnP*3.1),sq=smoothstep(.016,.004,abs(fract(se)-.5)*(1.+2.*mnN(mnP*1.7+8.)))*smoothstep(.66,.74,mnN(mnP*.27+11.)+.10*mnN(mnP*1.9))*(1.-floor_);rock=mix(rock,rock*1.5+.03,sq*.7);}
    // moss where the day falls in
-   {float dy=mnL.a*mnL.a*5.,isle=1.-smoothstep(${(LAKE.isle.r+.2).toFixed(1)},${(LAKE.isle.r+1.2).toFixed(1)},length(mnP.xz-vec2(${LAKE.isle.x.toFixed(1)},${LAKE.isle.z.toFixed(1)}))),up=mnP.y-(${LAKE.level.toFixed(2)});
+   {float dy=mnL.a*mnL.a*5.,isle=step(mnP.y,1.)*(1.-smoothstep(${(LAKE.isle.r+.2).toFixed(1)},${(LAKE.isle.r+1.2).toFixed(1)},length(mnP.xz-vec2(${LAKE.isle.x.toFixed(1)},${LAKE.isle.z.toFixed(1)})))),up=mnP.y-(${LAKE.level.toFixed(2)});
     float gr=smoothstep(.1,.9,dy)*smoothstep(.2,.8,B.y)*mix(smoothstep(.30,.60,mid*.6+big*.5)*(1.-.7*smoothstep(.3,.9,mnM.z)),smoothstep(.10,.24,up+.16*(mid-.5)),isle);rock=mix(rock,mix(vec3(.030,.055,.012),vec3(.105,.155,.035),fine*.75+.35*l2)*(.72+.5*mid),gr*.95);
     // sand at the edge of the island, dark where the water has been
     rock=mix(rock,vec3(.30,.27,.21)*(.55+.45*smoothstep(.02,.12,up))*(.85+.3*fine),isle*(1.-gr)*.85);rock*=1.-.42*isle;}
