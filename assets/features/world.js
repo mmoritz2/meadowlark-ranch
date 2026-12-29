@@ -781,7 +781,8 @@ export function install(G){
    use:()=>useWildMember(m),tick:(dt,t)=>{t.x=m.pos.x;t.z=m.pos.z;}});
   return m;
  }
- for(const herd of WILD_HERDS){const list=[];for(let i=0;i<herd.n;i++)list.push(spawnMember(herd,i));P.herds.push({def:herd,members:list,respawn:[]});}
+ P.addHerd=herd=>{const was=P.herds.find(h=>h.def.id===herd.id);if(was)return was;const list=[];for(let i=0;i<herd.n;i++)list.push(spawnMember(herd,i));P.herds.push({def:herd,members:list,respawn:[]});return P.herds.at(-1);};P.trusts=m=>checkTame(m);
+ for(const herd of WILD_HERDS)P.addHerd(herd);
  function wildBlocked(){return !!G.input?.blocked?.()||document.hidden||!!G.cam?.isFree?.()||document.body.classList.contains('posing')||!!G.course.get()||!!G.course.drillActive?.()||!!G.trail?.ride||!!G.rescueRide?.snapshot?.().active||!!(G.roundup?.isActive?G.roundup.isActive():G.roundup?.state?.().active)||!!P.veh||!!player.flying||(player.y||0)>.2;}
  function wildInteraction(m){return wildTamingInteraction({trust:m?.taming?100:effTrust(m),distance:hyp(player.pos.x,player.pos.z,m.pos.x,m.pos.z),speed:player.speed,blocked:wildBlocked(),flee:m.flee>0});}
  function useWildMember(m){

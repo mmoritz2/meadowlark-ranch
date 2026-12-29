@@ -1,7 +1,7 @@
 /* What stands where something bought stands makes room for it, and comes back (assets/make-room.mjs). No browser. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {BUILDING_PLOTS,PLOT_HALF,inTheWay,groundPlan,thingsOf,foldGrove,createMakeRoom} from '../assets/make-room.mjs';
+import {BUILDING_PLOTS,LANDMARK_SITES,PLOT_HALF,inTheWay,groundPlan,thingsOf,foldGrove,createMakeRoom} from '../assets/make-room.mjs';
 
 /* the plots are the ones the ranch package really builds on */
 const ranch=fs.readFileSync(new URL('../assets/features/ranch.js',import.meta.url),'utf8');
@@ -63,3 +63,14 @@ assert.deepEqual(new Set(colliders),before.c);assert.equal(colliders.length,befo
 /* rock heaps keep off plots and saved pieces from the start */
 assert.equal(room.keep(-40,56,1),true);assert.equal(room.keep(0,-200,3),false);
 console.log('make room: 22 plots, 200 forests, and a small world there and back');
+
+/* a landmark stands where it is written down: the strewn trees on its ground step aside, not the landmark */
+{
+ const vistas=fs.readFileSync(new URL('../assets/features/world-vistas.js',import.meta.url),'utf8');
+ for(const [id,x,z,clear]of LANDMARK_SITES){const i=vistas.indexOf("id:'"+id+"'");assert.ok(i>0,id);assert.ok(vistas.slice(i,i+260).includes(`x:${x},z:${z},clear:${clear},`),id+' stands where make-room.mjs thinks');}
+ const oak={x:-38,z:331,r:.6},far={x:60,z:200,r:.6},wall={x:-41,z:329,r:1.05},boulder={x:-44,z:326,r:1.2},W={colliders:[oak,far,wall,boulder],forestPoints:[{x:-38,z:331,s:1,r:3},{x:60,z:200,s:1,r:3}]};
+ const G2={world:W,THREE:{Matrix4},save:{fresh:()=>({})},tables:{DECOR_CAT:{}},on(){}};
+ const r=createMakeRoom({G:G2,rocks:[{mesh:{},x:-44,z:326,collider:boulder}]});
+ assert.deepEqual(W.colliders,[far,wall],'only what can step aside is lent away');assert.equal(r.stats.lent,2);
+ assert.ok(r.keep(-40,340),'no heap of rock is put on a landmark');
+}

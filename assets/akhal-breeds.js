@@ -56,6 +56,7 @@ export const BREED_KINDS=Object.freeze({
  yakut:kind(['#968f84','#dfd9cd'],[.52,.495,.445],{tall:1.40,keep:true,tip:[.72,.70,.65],feather:[.46,.44,.40]}),
  boulonnais:kind(['#c9cacd','#f3f2ee'],[.64,.63,.61],{tall:1.66,tip:[.74,.73,.71]}),
  pasofino:kind(['#c99a52','#1c1613'],black,{tall:1.46,eye:'#d79a32'}),
+ caspian:kind(['#9a5a2c','#1d1613'],[.021,.017,.0155],{tall:1.17}),
  zorse:kind(['#a47d58','#3a2a20'],[.050,.0283,.0137],{tall:1.46,keep:true,up:true,core:[.030,.017,.0082],tip:[.30,.170,.081]}),
 });
 /** The young ones: light foals of riding horses and winged horses, sturdy ones of ponies and heavy horses. A foal has a shape of its own

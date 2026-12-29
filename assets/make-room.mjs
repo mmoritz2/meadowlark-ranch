@@ -19,6 +19,11 @@ export const BUILDING_PLOTS=[[-40,56],[-40,68],[-52,56],[-52,68],[-34,80],[-22,8
  [76,42],[76,54],[76,66],[90,6],[31,36],[46,45],
  [230,-106],[230,-94],[230,-82],[230,-70],[242,-106],[242,-94],[242,-82],[242,-70]];
 
+/* The landmarks of features/world-vistas.js: where each is meant to stand and how much room it asks for. They step aside when a
+   strewn tree is in the way, so the ring of nine stones stood somewhere else at every start, and no drawing could say where. Now the
+   tree steps aside instead (tools/test-make-room.mjs compares the two lists). */
+export const LANDMARK_SITES=Object.freeze([['larkspur',-172,-4,9],['watertower',308,-20,8],['thunderoak',4,-188,7],['windmill',330,-120,8],['wrenfell',-280,-90,9],['ninesisters',-40,330,16],['harrier',164,348,8]].map(Object.freeze));
+
 /* Does a plant or stone at (x,z) have to make room for this thing? own is the radius of its body. A tree that
    was strewn at random also leaves space for its crown. A tree that stands in the same place on every visit only
    goes when its trunk is in the way: a bench put under it on purpose keeps its shade. Round a building there is room for
@@ -52,11 +57,16 @@ export function foldGrove(g,away,y=g.y-1){
   at.needsUpdate=true;}
 }
 /* glades: ground that is always kept free of trees and rocks, as {x,z,r,trees:true} */
-export function createMakeRoom({G,rocks=[],groves=[],glades=[]}){
+export function createMakeRoom({G,rocks=[],groves=[],glades:asked=[],sites=LANDMARK_SITES}){
+ const glades=[...asked,...sites.map(([,x,z,r])=>({x,z,r:r+.4,trees:true}))],lent=[];
  const W=G.world,T=G.THREE,catalogue=()=>G.tables.DECOR_CAT,zero=new T.Matrix4().makeScale(0,0,0),m=new T.Matrix4();
  const stats={begun:false,lost:0,trees:0,dead:0,floor:0,rocks:0,rows:0,cover:0,refreshes:0,ms:0};
  let plan=groundPlan([]),saved=null,owners=[],fields=[],stale=false,key='';
  const bodies=new WeakSet(),coverAway=new Map();
+
+ /* before a landmark looks for its place: the bodies of strewn trees and loose rocks on it are lent away until begin() */
+ if(sites.length){const loose=new Set([...rocks,...groves].map(o=>o.collider).filter(Boolean)),here=new Set((W.forestPoints||[]).map(q=>Math.round(q.x*4)+','+Math.round(q.z*4))),wood=c=>c.r<=1.3&&!c.decor&&!c.building&&!c.climb&&!c.landform&&!c.keep&&!c.precise&&[0,1,-1].some(i=>[0,1,-1].some(j=>here.has((Math.round(c.x*4)+i)+','+(Math.round(c.z*4)+j))));
+  const list=W.colliders||[];let k=0;for(const c of list){if((loose.has(c)||wood(c))&&sites.some(([,x,z,need])=>Math.hypot(c.x-x,c.z-z)-c.r<need+.2))lent.push(c);else list[k++]=c;}list.length=k;stats.lent=lent.length;}
 
  /* ---- what stands where ---- */
  const live=()=>[...glades,...thingsOf(((G.ranchSys&&G.ranchSys.decorObjs)||[]).map(o=>o.d),Object.keys((G.ranch&&G.ranch.built)||{}).filter(id=>G.ranch.SLOTS[id]).map(id=>[G.ranch.SLOTS[id].x,G.ranch.SLOTS[id].z]),catalogue())];
@@ -147,7 +157,7 @@ export function createMakeRoom({G,rocks=[],groves=[],glades=[]}){
   drop(W.colliders,c);if(W.forestPoints)drop(W.forestPoints,p);owners=owners.filter(o=>!lost.includes(o));stats.lost=lost.length;
   G.followCam?.invalidateTrees?.();G.scene.getObjectByName('Pasture terrain')?.material.userData.setTrees?.(W.forestPoints);
  }
- function begin(){if(stats.begun)return;stats.begun=true;gather();forgetLost();refresh();}
+ function begin(){if(stats.begun)return;stats.begun=true;W.colliders.push(...lent.splice(0));gather();forgetLost();refresh();}
  let wait=0;
  G.on('decorPlaced',refresh);G.on('decorRemoved',refresh);
  G.on('tick',dt=>{if(!stats.begun||(wait-=dt)>0)return;wait=.4;if(stale){stale=false;gatherFields(null,null);refresh();}else if(sign()!==key)refresh();});

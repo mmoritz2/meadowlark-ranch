@@ -58,6 +58,7 @@ COATS = {
  'criollo': dict(coat=(.215, .126, .062), light=(.375, .250, .140), belly=.30, points=1., high=.52, pointcol=(.019, .0155, .0145), stripe=1., bars=1.5, mask=.30, mealy=.34, sooty=.34, back=.22, dapple=.10, bed=(.018, .015, .0145), seed=43),
  'yakut': dict(coat=(.300, .272, .232), light=(.480, .450, .400), belly=.24, points=.80, high=.52, pointcol=(.070, .062, .057), stripe=.85, bars=.55, mask=.30, mealy=.55, back=.14, sooty=.10, grain=1.0, bed=(.115, .102, .092), shag=1.9, seed=44),
  'boulonnais': dict(coat=(.560, .562, .568), net=(.120, .138, .182), dapple=.88, size=.084, tight=.92, back=0., belly=0., points=.30, high=.70, pointcol=(.27, .285, .32), mask=.10, bed=(.60, .592, .575), seed=45),
+ 'caspian': dict(coat=(.262, .103, .034), light=(.415, .195, .072), points=1., high=.50, dapple=.46, size=.058, belly=.28, mealy=.38, sooty=.22, back=.12, bed=(.019, .0155, .0145), face=('star',), seed=47),
  'pasofino': dict(coat=(.352, .176, .066), light=(.485, .282, .124), points=1., high=.62, sooty=.42, dapple=.42, size=.060, belly=.22, mealy=.30, bed=BLACK, face=('star',), seed=46),
  'zorse': dict(coat=(.365, .205, .098), light=(.56, .415, .270), belly=.34, mealy=.10, tiger=1., pointcol=(.0310, .0172, .0084), stripe=1., back=.10, bed=(.031, .0172, .0084), skin=(.036, .0205, .0100), horn=(.052, .0294, .0142), seed=47),
  # The winged foal of the tale, three times on her way to her own colour: mouse grey, dove grey, silver. Dark legs, pale round the nose and below.

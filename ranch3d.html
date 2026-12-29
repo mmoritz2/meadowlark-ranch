@@ -768,6 +768,7 @@ import {CUT_TRACKS} from './assets/race-cuts.mjs?v=1';
 import {POST_TRACKS} from './assets/ride-days/rounds.mjs?v=1';
 import {MILL_TRACKS} from './assets/ride-days/mill-course.mjs?v=1';
 import {STEADY_TRACKS} from './assets/ride-days/steady-way.mjs?v=1';
+import {HOB_TRACKS} from './assets/old-maps/plan.mjs?v=1';
 import {SHADOW_TRACKS,GLADES} from './assets/shadow-clock/rules.mjs?v=old-mine-1';
 import {BACK_TRACKS} from './assets/race-together.mjs?v=1';
 import {plantTaleTree,gateGlade,TRACK as KIP_TRACK} from './assets/valley-tales/places.mjs?v=kip-1';
@@ -916,7 +917,7 @@ import {chooseRoundupApproach,chooseRoundupEscape,roundupPathClear} from './asse
 import {updateRoundupGuidance} from './assets/roundup-guidance.mjs?v=roundup-route-2';
 import {roundupPressure} from './assets/roundup-pressure.mjs?v=gentle-herd-1';
 import {createSafeWire,createWords,PUBLIC_ROOM} from './assets/safe-wire.mjs?v=full-field-1';
-import {createMakeRoom} from './assets/make-room.mjs?v=shadow-clock-1';
+import {createMakeRoom} from './assets/make-room.mjs?v=old-maps-1';
 import {publicName,isPublicName,suggestName} from './assets/safe-names.mjs?v=safe-chat-2';
 import {createRiderNames,carryName} from './assets/rider-names.mjs?v=safe-chat-4';
 import {isClosedRoom} from './assets/club-code.mjs?v=safe-chat-3';
@@ -15462,9 +15463,9 @@ function installFeatures(){
       base height), and mark the matching collider climb:true so it does not shove her off it */
    climbables:[],
    /* tracks somebody of the valley rides every day: course-clear.js mows them */
-   riddenTracks:[KIP_TRACK,...CUT_TRACKS,...BACK_TRACKS,...POST_TRACKS,...MILL_TRACKS,...STEADY_TRACKS,...SHADOW_TRACKS],
+   riddenTracks:[KIP_TRACK,...CUT_TRACKS,...BACK_TRACKS,...POST_TRACKS,...MILL_TRACKS,...STEADY_TRACKS,...HOB_TRACKS,...SHADOW_TRACKS],
    mats:{plankBrownMat,whitePaintMat,paintMat},makeGate,buildPen,buildDecorMesh,addThing,addNPC,addFT,addRegion,addBuilding,addForageSpot,addBoard,
-   npcList,npcCharacters,sunDir,sunOff,practiceJumps:jumps,visitors,spawnCritter,CRITTER_DEFS,critters,turtles,rainbow,updateShoes,regionAt,mapMarkers:MAP_MARKERS,miniMarkers:MINI_MARKERS,carrots,forage,forageArt,FORAGE_SPOTS,FORAGE_MK,nearThing:()=>nearThing,buildFtBar,
+   npcList,npcCharacters,sunDir,sunOff,discoveryArt,practiceJumps:jumps,visitors,spawnCritter,CRITTER_DEFS,critters,turtles,rainbow,updateShoes,regionAt,mapMarkers:MAP_MARKERS,miniMarkers:MINI_MARKERS,carrots,forage,forageArt,FORAGE_SPOTS,FORAGE_MK,nearThing:()=>nearThing,buildFtBar,
    /* Every tree in the basin as {x,z,s}. The follow camera needs it: followCamera.frame()
       sweeps its clearance volume against the registered ARCHITECTURE, which knows nothing
       about the wood, so a camera that orbits off the horse's spine can and does end up

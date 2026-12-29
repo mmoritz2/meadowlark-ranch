@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {EXPANSION_HORSE_BREEDS as ROWS,EXPANSION_HORSE_DETAILS as DETAILS} from '../assets/expansion-horses.js';
 import {install} from '../assets/features/expansion-horses.js';
-const copy=v=>JSON.parse(JSON.stringify(v)),KEYS=ROWS.map(b=>b[0]),STATS=['speed','stamina','jump','accel','agility'],WILD=['przewalski','chincoteague','yakut'];
+const copy=v=>JSON.parse(JSON.stringify(v)),KEYS=ROWS.map(b=>b[0]),STATS=['speed','stamina','jump','accel','agility'],WILD=['przewalski','chincoteague','yakut','caspian'];
 const game=fs.readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8');
 const extract=(a,b)=>{const from=game.indexOf(a),to=game.indexOf(b,from+a.length);assert(from>=0&&to>from,'production helper boundaries exist');return game.slice(from,to);};
 const grantSource=extract('function grantHorse(s,breedKey,opts){','function makeFoal(s,a,b,opts){');
@@ -54,9 +54,9 @@ function client(seed={}){
  const boot=()=>G.run('boot');boot();
  return {G,hooks,ensures,horseEnsures,aliases,sources,sections,geneticCalls,boot,get save(){return save;},migrate(){ensures.forEach(f=>f(save));},grant:(id,opts)=>G.horse.grantHorse(save,id,opts),foal:(a,b,opts)=>G.horse.makeFoal(save,a,b,opts)};
 }
-test('twenty-two catalog entries have complete native shape, coin-shop and stat definitions',()=>{
- assert.equal(ROWS.length,22);assert.equal(new Set(KEYS).size,22);
- assert.deepEqual(KEYS,['dutchwarmblood','tennesseewalker','dales','belgian','highland','exmoor','blackforest','noriker','przewalski','curly','americancream','ardennes','nokota','chincoteague','criollo','yakut','boulonnais','pasofino','zorse','seaglass','starweave','cavelight']);
+test('twenty-three catalog entries have complete native shape, coin-shop and stat definitions',()=>{
+ assert.equal(ROWS.length,23);assert.equal(new Set(KEYS).size,23);
+ assert.deepEqual(KEYS,['dutchwarmblood','tennesseewalker','dales','belgian','highland','exmoor','blackforest','noriker','przewalski','curly','americancream','ardennes','nokota','chincoteague','criollo','yakut','boulonnais','pasofino','caspian','zorse','seaglass','starweave','cavelight']);
  for(const row of ROWS){
   const [id,name,rarity,coins,gems,body,mane,flags]=row,detail=DETAILS[id];
   assert(name&&rarity&&flags.description&&flags.coatLabel&&detail.strength);assert(Number.isInteger(coins));assert.equal(coins>0,flags.src==='shop');assert.equal(gems,0);assert.equal(flags.src,WILD.includes(id)?'wild':id==='cavelight'?'secret':'shop');
@@ -100,7 +100,7 @@ test('natural grants preserve the named coat chosen by the preceding roster hook
   assert.equal(h.breed,row[0]);assert.equal(h.variant,coat[0]);assert.deepEqual(h.colors,{body:coat[2],mane:coat[3]});assert.equal(h.mark,coat[4]||'none');
   assert.equal(h.foal,false);assert.equal(h.level,1);assert.equal(h.bond,10);
  }
- assert.equal(c.save.horses.length,19);
+ assert.equal(c.save.horses.length,20);
 });
 test('fantasy arrivals retain their full signature after a preceding random appearance roll',()=>{
  const c=client();
