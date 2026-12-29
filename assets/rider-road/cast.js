@@ -20,11 +20,11 @@ export const createCaster=({G})=>{
   if(busy)return busy;return busy=(async()=>{const parts=H.makeHorse({colors:h.colors,seed:h.id,breed:h.breed}),ent={parts,pos:new T.Vector3(0,-60,0),heading:0,phase:0,rest:0};parts.group.name='Rider road | the model';parts.group.visible=false;parts.group.position.set(0,-60,0);G.scene.add(parts.group);
    const opts={breed:h.breed,bareback:true,foal:h.foal,horn:h.horn,wings:h.wings,coat:h.coat,dragon:h.dragon,seed:h.id,wild:true};
    try{for(let i=0;i<400&&(!ent.rig||ent.rigStandIn);i++){H.dressWithRig(ent,parts,h.colors,opts);await wait(ent.rig?120:60);}
-    const rig=ent.rig;if(!rig)return null;const hero=rig.heroMotion,can=hero?.supportsAction?.(pose);for(let i=0;i<4;i++){A.tickRig(ent,.001,1/60,i/60);await wait(16);}
+    const rig=ent.rig;if(!rig)return null;if(G.small)rig.setAkhalLevel?.(1);const hero=rig.heroMotion,can=hero?.supportsAction?.(pose);for(let i=0;i<4;i++){A.tickRig(ent,.001,1/60,i/60);await wait(16);}
     if(speed>1)for(let t=0;t<second;t+=1/30){A.tickRig(ent,speed,1/30,t);if(performance.now()%7<1)await wait(8);}
     else if(can){hero.startAction(pose);for(let t=0;t<second;t+=1/30){A.tickRig(ent,.001,1/30,t);if(performance.now()%7<1)await wait(8);}}
     parts.group.updateWorldMatrix(true,true);const back=parts.group.matrixWorld.clone().invert(),grow=parts.group.scale.x||1,list=[];
-    const meshes=[];parts.group.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.geometry?.attributes?.position||tack(o))return;for(let p=o;p&&p!==parts.group;p=p.parent)if(!p.visible)return;const m=[].concat(o.material)[0];if(!m||m.visible===false||m.transparent&&m.opacity<.2)return;meshes.push(o);});
+    const meshes=[];parts.group.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.geometry?.attributes?.position||tack(o))return;for(let p=o;p&&p!==parts.group;p=p.parent)if(!p.visible)return;const m=[].concat(o.material)[0];if(!m||m.visible===false||m.transparent&&m.opacity<.2||/lash|tongue/i.test(o.name))return;meshes.push(o);});
     for(const o of meshes){const at=await freeze(o,back);if(grow!==1)for(let i=0;i<at.length;i++)at[i]*=grow;const m=[].concat(o.material)[0];list.push({geometry:shape(o,at),hair:m.alphaTest>0&&m.map?m.map:null,name:o.name});await wait(16);}
     let low=1e9;for(const p of list)if(!p.hair)low=Math.min(low,p.geometry.boundingBox.min.y);for(const p of list)p.geometry.translate(0,-low,0);
     return list;
