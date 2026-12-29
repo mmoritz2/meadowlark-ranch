@@ -31,7 +31,7 @@ async function open(small='',view={width:1180,height:738}){
  let p=await open(),s,t,v;const st=()=>p.evaluate(()=>__features.rideDays.state);
  /* ---- the page ---- */
  await p.evaluate(()=>__features.rideDays.open());await p.waitForSelector('#rideDaysPanel .rpGame');await p.waitForTimeout(900);t=await p.locator('#rideDaysPanel').innerText();
- check(await p.locator('#rideDaysPanel .rpGame').count()===2&&/The Mill Run/.test(t)&&/Quick wheels/.test(t)&&!/undefined|NaN|\[object/.test(t),'the page shows both games',t.slice(0,500));
+ check(await p.locator('#rideDaysPanel .rpGame').count()===3&&/The Mill Run/.test(t)&&/Quick wheels/.test(t)&&!/undefined|NaN|\[object/.test(t),'the page shows it beside the others',t.slice(0,500));
  check(await p.evaluate(()=>[...document.querySelectorAll('#rideDaysPanel .rpPic img')].every(i=>i.complete&&i.naturalWidth>600)),'with their pictures');await p.screenshot({path:out+'/page.png'});
  /* ---- a child has built on the track, and a companion comes along ---- */
  v=await p.evaluate(()=>{const G=__features,Y=G.ranchSys,W=G.world,n=W.colliders.length,mk=(t,x,z,i)=>Y.spawnDecor({id:'qa'+i,t,x,z,ry:0});window.__mine=[mk('fence',-4,34,1),mk('planter',-10,45.5,2),mk('lantern',9,57,3),mk('bench',0,8,4)];G.save.sync(s=>{s.decor=(s.decor||[]).concat(__mine.filter(Boolean).map(o=>o.d));});window.__n0=n;return {made:__mine.filter(Boolean).length,more:W.colliders.length-n,walls:W.walls.length};});
