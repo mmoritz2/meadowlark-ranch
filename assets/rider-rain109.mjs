@@ -6,6 +6,7 @@ import {installRainAccessories109} from './rider-rain-accessories109.mjs?v=rain-
 import {RAIN_PAINT,RAIN_SKIN_TINT,rainSurfaceLoader,attachRainSurface,finishSkin,finishEyes,finishHair,finishBrows,finishCloth,finishGarment,finishHelmet,finishWebbing,spreadArmBends} from './rider-rain-finish112.mjs?v=rain-finish112-1';
 import {installRainHelmet109} from './rider-rain-helmet109.mjs?v=rain-finish112-1';
 import {trousersInBoots,dropFeet} from './rider-rain-boots.mjs?v=riding-boots-1';
+import {LOCK_STYLES,isLockStyle,createLocks} from './rider-locks.mjs?v=1';
 
 // These are variations of Rain's authored hair pieces, with their fitted crown
 // retained. Unsupported old saved styles fall back to the complete ponytail.
@@ -13,9 +14,10 @@ export const RAIN_HAIR_STYLES=[
  {id:'ponytail',label:'Sculpted ponytail',body:['f']},
  {id:'bun',label:'Sculpted bun',body:['f']},
  {id:'crop',label:'Swept crop',body:['f']},
+ ...LOCK_STYLES.map(({id,label})=>({id,label,body:['f']})),
 ];
 export function rainHairId(id){
- return id==='bun'||id==='lowbun'||id==='highbun'?'bun':id==='crop'||id==='short'||id==='pixie'?'crop':'ponytail';
+ return isLockStyle(id)?id:id==='bun'||id==='highbun'?'bun':id==='crop'||id==='short'||id==='pixie'?'crop':'ponytail';
 }
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 const partName=mesh=>mesh.name.replace(/^Rain[_-]/i,'').replace(/^GEO-rain-/,'').replace(/-(evaluated|preview)$/,'');
@@ -86,16 +88,19 @@ function sourceDye(T,material,kind,uniforms,state,strands=true){
 }
 
 
-function sourceHair(T,rig,parts,hat){
+function sourceHair(T,rig,parts,hat,near){
  const pony=parts.get('hair_ponytail'),strand=parts.get('hair_strand'),band=parts.get('hairband'),crown=parts.get('hair_main');
  const sources=new Map(),owned=new Set(),headId=rig.body.skeleton.bones.indexOf(rig.bones.Head),inverse=rig.body.skeleton.boneInverses[headId],bind=rig.body.bindMatrix;
  const local=inverse.clone().multiply(bind),world=local.clone().invert(),V=(...x)=>new T.Vector3(...x);
  for(const m of[pony,strand,band])if(m){const g=m.geometry.clone();m.geometry=g;owned.add(g);sources.set(m,g.attributes.position.array.slice());}
  const combed=rig.kit.rainSurface112?.strandMeshes&&pony?.geometry.attributes.rainAlong?pony.geometry.attributes.rainAlong.array.slice():null;
+ const locks=createLocks(T,rig,parts,{near});
  let key='',style='ponytail',helmet=false;
  const anchor=band?new T.Box3().setFromBufferAttribute(band.geometry.attributes.position).getCenter(V()).applyMatrix4(local):V(0,.09,-.08);
  function apply(id,on=false){
-  style=rainHairId(id);helmet=!!on;const next=style+'|'+helmet;
+  const asked=rainHairId(id),grown=isLockStyle(asked),there=grown?locks.wants(asked,!!on):(locks.off(),false);
+  // Until its file has come she keeps the ponytail; the grown hair then takes its place.
+  style=asked;helmet=!!on;const next=style+'|'+helmet+(there?'|on':'');
   // Creator staging can re-enable shadows on every mesh after construction.
   // Restore the clipped crown's depth-pass state even for an unchanged look.
   if(next===key){for(const m of[crown,strand,band])if(m)m.castShadow=!helmet;return;}key=next;
@@ -124,15 +129,17 @@ function sourceHair(T,rig,parts,hat){
    }
    if(style==='crop'&&(m===pony||m===band))m.visible=false;
    if(helmet&&m===strand)m.visible=false;
+   if(there)m.visible=m===strand&&!helmet&&!!locks.worn?.crown;
    p.needsUpdate=true;m.geometry.computeVertexNormals();m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere();
   }
-  if(crown)crown.visible=true;
+  if(crown)crown.visible=!there||!!locks.worn?.crown;
   // A clipped quiff must not remain in the unpatched depth shadow pass. Lower
   // ponytail pieces still cast below the helmet; crown/strand/band resume their
   // source shadows immediately when the helmet is removed.
   for(const m of[crown,strand,band])if(m)m.castShadow=!helmet;
  }
- return {apply,get style(){return style;},evidence:()=>({style,helmet,sourceCrownPreserved:true,variants:RAIN_HAIR_STYLES.map(s=>s.id)}),dispose(){for(const g of owned)g.dispose();sources.clear();}};
+ rig.onHair=()=>{key='';apply(style,helmet);rig.root.updateMatrixWorld(true);locks.move();};rig.hairReady=()=>locks.ready();
+ return {apply,locks,get style(){return style;},evidence:()=>({style,helmet,sourceCrownPreserved:true,variants:RAIN_HAIR_STYLES.map(s=>s.id)}),dispose(){locks.dispose();for(const g of owned)g.dispose();sources.clear();}};
 }
 
 export function installRain109(T,rig,initialLook={},lifecycle){
@@ -175,7 +182,7 @@ export function installRain109(T,rig,initialLook={},lifecycle){
  state.helmetUniforms.shape.value.set(fittedHelmet.metadata.rx,fittedHelmet.metadata.rz,0,0);
  state.helmetMetadata=fittedHelmet.metadata;
  for(const m of rig.helmet.children)if(m.visible&&m.isMesh&&!state.helmetFinished?.has(m.material)){(state.helmetFinished||=new Set()).add(m.material);if(m.name.includes('strap'))finishWebbing(m.material);else finishHelmet(T,m.material,fittedHelmet.metadata,{rim:RAIN_HELMET_RIM_GLSL});}
- const hair=sourceHair(T,rig,parts,fittedHelmet.metadata),fit=createRainWardrobeFit111(T,rig,parts);
+ const hair=sourceHair(T,rig,parts,fittedHelmet.metadata,()=>rig.hairNear?.()??true),fit=createRainWardrobeFit111(T,rig,parts);
  state.parts=parts;state.hair=hair;state.fit=fit;
  state.updateSoleContacts=()=>{if(state.adoptedR)for(const S of['L','R'])state.adoptedR.sk.by['foot'+S].userData.soleContact=rig.kit.seat.footContacts[S];};
  function updateColors(){
@@ -205,7 +212,7 @@ export function installRain109(T,rig,initialLook={},lifecycle){
  rig.refreshAccessories=(...args)=>old.refresh?.apply(rig,args);
  // The old crown is retained only for its owner's cleanup; the source hair is
  // the sole visible hair and receives all style changes.
- rig.updateHairMass=(...args)=>{old.update?.apply(rig,args);};
+ rig.updateHairMass=(...args)=>{old.update?.apply(rig,args);hair.locks.move();};
  rig.dispose=(...args)=>{if(dead)return;dead=true;fittedHelmet.dispose();hair.dispose();fit.dispose();for(const m of imported)m.removeFromParent();privateGeometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());return old.dispose.apply(rig,args);};
  rig.setLook(look);
  installRainAccessories109(T,rig,{head:parts.get('head'),eyes:[parts.get('eyes')],top:parts.get('top')});

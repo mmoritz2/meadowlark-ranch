@@ -17,6 +17,8 @@ import {ownsItsObjects} from '../drawn-once.mjs?v=phone-memory-1';
 import {smallMemory} from '../small-memory.mjs?v=hair-cuts-1';
 import {buildHair} from '../rider-hair.js?v=character-polish-20261009';   // the old sculpt's hair, for the fallback rider only
 import {RIDER_HAIR,RIDER_OUTFITS,RIDER_EYES,riderHairId} from '../rider-model.js?v=quick-load-1';
+import {isLockStyle,lockFile,moveHair} from '../rider-locks.mjs?v=1';
+import {WIND,HEADING} from '../weather/wind.mjs?v=1';
 import {outfitPalette} from '../rider-clothes.js?v=tailored-coats69-20261010';
 import {RIDER_ACCESSORIES,accessoryFit,accessoryId} from '../rider-accessories.js?v=quick-load-1';
 export const id='tack-wardrobe';
@@ -66,6 +68,11 @@ export function install(G){
  /* the rider's hairstyles (assets/rider-model.js): the pack's own, plus the drawn-back styles and curls built
     there for her head */
  const HAIRSTYLES=RIDER_HAIR.map(h=>({id:h.id,label:h.label,body:h.body}));
+ /* Her grown styles (assets/rider-locks.mjs) are files of a megabyte each: their little pictures are made beforehand
+    (tools/rider-hair/pictures.cjs), so the page of hairstyles loads only the one that is chosen. */
+ const grown=(id,body)=>body!=='m'&&isLockStyle(id),hairPicture=id=>new URL('../textures/rider-hair/'+id+'.webp?v=1',import.meta.url).href;
+ const air={x:0,z:0};
+ G.on('lighting',dt=>{const b=WIND.blow.value*7;air.x=HEADING[0]*b;air.z=HEADING[1]*b;moveHair(dt,G.camera?.position,air);});
  const OUTFITS=RIDER_OUTFITS, EYES=RIDER_EYES;
  const known=G.net?.words;known?.add('riderHair',RIDER_HAIR.map(h=>h.id));known?.add('outfit',OUTFITS.map(o=>o.id));known?.add('eyes',EYES.map(e=>e.id));known?.add('riderWear',Object.values(RIDER_ACCESSORIES).flat().map(a=>a.id));   // looks other riders may see
  const displayOutfit=(o,body)=>body!=='m'&&o.id==='riding'?{...o,label:'Scarf and jeans',desc:'A scarf top, fitted jeans and lace-up shoes.'}:o;
@@ -109,7 +116,7 @@ export function install(G){
   if(R._twHair){head.remove(R._twHair);try{R._twHairKit&&R._twHairKit.dispose();}catch(e){}R._twHair=null;R._twHairKit=null;}
   /* real hairstyles on the head bone (assets/rider-hair.js): a cap and a fringe over a bare head,
      and whatever falls from it, long, curly, bobbed, tied up or braided */
-  const OLD={long:'loose',buns:'bun',short:'quiff',beard:'crop'};   // the character's style names, in the old builder's words
+  const OLD={long:'loose',waves:'loose',boxbraids:'loose',halfup:'loose',buns:'bun',lowbun:'bun',crownbraid:'bun',twinbraids:'pigtails',fishtail:'braid',sidebraid:'braid',curlypony:'ponytail',curls:'curly',coils:'curly',short:'quiff',beard:'crop'};   // the character's style names, in the old builder's words
   const kit=buildHair(THREE,OLD[fit.hairStyle]||fit.hairStyle||'loose',fit.hair||'#4a2e1c',{helmet:fit.helmet!=='none'});
   head.add(kit.group); R._twHair=kit.group; R._twHairKit=kit;
  }
@@ -323,6 +330,7 @@ export function install(G){
   if(!CH.open||!CH.renderer)return;
   CH.raf=requestAnimationFrame(frame);CH.keeper?.update('stage');
   const R=CH.R; if(!R||!R.sk){if(CH.R&&!CH.R._looked&&CH.R.mesh){applyRiderLook(CH.R,CH.draft);CH.R._looked=true;}R?.rig?.updateHairMass?.();CH.renderer.render(CH.scene,CH.cam);return;}
+  if(R.rig)R.rig.hairStage=true;   // her hair moves with this stage, not with the valley
   const tt=(t||0)/1000, dt=CH.lastT?Math.min(0.1,tt-CH.lastT):0.016; CH.lastT=tt;
   /* she can arrive after the screen opened (her files still loading on a first launch): the busts want her */
   // Thumbnail scheduling belongs to renderChar; a frame never starts another category's work.
@@ -371,7 +379,7 @@ export function install(G){
   const key=body+':'+tab;return CH.accessoryThumbs[key]||(CH.accessoryThumbs[key]={});
  }
  function thumbItems(body,tab,filter){
-  if(tab==='style')return HAIRSTYLES.filter(h=>!h.body||h.body.includes(body));
+  if(tab==='style')return HAIRSTYLES.filter(h=>(!h.body||h.body.includes(body))&&!grown(h.id,body));
   if(tab==='outfit')return OUTFITS.filter(o=>filter==='All'||o.category===filter);
   return (RIDER_ACCESSORIES[tab]||[]).filter(a=>a.id!=='none');
  }
@@ -463,14 +471,14 @@ export function install(G){
    const cam=new THREE.PerspectiveCamera(30,W/H,.05,20),head=new THREE.Vector3();
    const neutral=hair?{body:job.body,helmet:'none',hair:'#765a46',skin:'#e3a37d',shirt:'#a19c95',pants:'#cfcac2',boots:'#8d8781',outfit:'riding',eyes:'brown',eyewear:'none',earrings:'none',neckwear:'none'}:
     outfit?{body:job.body,hairStyle:job.body==='f'?'ponytail':'short',hair:'#4a2e1c',skin:'#e3a37d',helmet:'none'}:
-    {body:job.body,hairStyle:'lowbun',hair:'#68422d',skin:'#e3a37d',helmet:'none',outfit:'riding',shirt:'#3d4a6e',eyewear:'none',earrings:'none',neckwear:'none'};
+    {body:job.body,hairStyle:job.body==='f'?'bun':'lowbun',hair:'#68422d',skin:'#e3a37d',helmet:'none',outfit:'riding',shirt:'#3d4a6e',eyewear:'none',earrings:'none',neckwear:'none'};
    const look=item=>hair?{...neutral,hairStyle:item.id}:outfit?{...neutral,...outfitPalette(item)}:{...neutral,[job.tab]:item.id};
    // Connected outfits are already local factories. Keep native imported outfits supported.
    if(outfit&&!kit.connectedWardrobe&&typeof lib.outfitFor==='function'){
     await lib.outfitFor(kit,items[0].id);if(!thumbCurrent(job))return;
    }
    if(!await thumbTurn(job))return;
-   rig=lib.build(kit,look(items[0]));sc.add(rig.root);rig.root.rotation.y=hair?1.8:outfit?.22:job.tab==='earrings'?.60:.16;
+   rig=lib.build(kit,look(items[0]));rig.hairStage=true;rig.hairNear=()=>false;sc.add(rig.root);rig.root.rotation.y=hair?1.8:outfit?.22:job.tab==='earrings'?.60:.16;
    const idle=rig.action('idle');if(idle)idle.setEffectiveWeight(1);rig.mixer.update(.05);
    if(outfit){cam.position.set(0,.97,3.9);cam.lookAt(0,.91,0);}
    else if(!hair){cam.position.set(0,(neck?1.50:1.66)+kit.proportionLift,neck?1:.78);cam.lookAt(0,(neck?1.43:1.65)+kit.proportionLift,0);}
@@ -521,7 +529,7 @@ export function install(G){
   if(CH.tab==='style'){
    const cur=riderHairId(d.hairStyle,d.body);
    for(const hs of HAIRSTYLES.filter(x=>!x.body||x.body.includes(d.body||'f'))){
-    const th=CH.thumbs[hs.id];
+    const th=CH.thumbs[hs.id]||(grown(hs.id,d.body)?hairPicture(hs.id):'');
     h+='<button class="ch-card'+(cur===hs.id?' sel':'')+'" data-ch="style:'+hs.id+'" aria-pressed="'+(cur===hs.id)+'">'+(th?'<img alt="" src="'+th+'">':'<span class="ic">'+SVGI(ICO.style)+'</span>')+'<span class="lb">'+esc(hs.label)+'</span></button>';
    }
   }else if(CH.tab==='outfit'){
@@ -752,7 +760,7 @@ export function install(G){
   if(!creatorChecked&&!$('load'))greetNewcomer();   // the Character screen, the first time
  });
  G.on('rebuild',()=>{refreshLocal();});
- G.on('boot',s=>{refreshLocal(s);});
+ G.on('boot',s=>{refreshLocal(s);const f=localFit;if(f&&grown(f.hairStyle,f.body))lockFile(THREE,f.hairStyle+(f.helmet==='none'?'':'-h')).catch(()=>{});});   // her own hair is under way before she is
  /* handles for QA */
  G.wardrobe={applyLocal,addClothes,WARDROBE,OUTFITS,HAIRSTYLES,EYES,ACCESSORIES:RIDER_ACCESSORIES,SEASON_OUTFITS,PRESTIGE_SET,RIDER_NAMES,applyRiderLook,prestigeOwned,fitOf,missions:[M1,M2],openChar,closeChar,charState:()=>({open:CH.open,tab:CH.tab,draft:CH.draft&&Object.assign({},CH.draft),rider:!!CH.R,thumbs:Object.keys(CH.thumbs).length,outfitThumbs:Object.keys(CH.outfitThumbs[CH.draft&&CH.draft.body||'f']||{}).length,thumbnailJob:CH.thumbJob&&{id:CH.thumbJob.id,body:CH.thumbJob.body,tab:CH.thumbJob.tab,filter:CH.thumbJob.filter,cancelled:CH.thumbJob.cancelled},thumbnailScheduled:!!CH.thumbTimer,pendingShaderCompiles:CH.renderer?thumbRendererState(CH.renderer).compiles:0})};
 }

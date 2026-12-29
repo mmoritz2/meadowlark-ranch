@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Rider hair</title><style>html,body{margin:0;background:#9fb4c8}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../../assets/vendor/three/build/three.module.js","three/addons/":"../../assets/vendor/three/examples/jsm/"}}</script></head><body><script type="module">
+/* The girl's rider on her own, for looking at her hair (tools/rider-hair/shoot.cjs drives this page). Dev tool only. */
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {clone} from 'three/addons/utils/SkeletonUtils.js';
+import {createRiderLibrary} from '../../assets/rider-model.js?v=riding-boots-1';
+import {HAIR_TIME,lockFile} from '../../assets/rider-locks.mjs?v=1';
+const RJ={hips:[0,-0.235,-0.250],spine:[0,-0.020,-0.230],chest:[0,0.245,-0.200],neck:[0,0.470,-0.190],head:[0,0.560,-0.165],headEnd:[0,0.930,-0.150],shoulder:[0.185,0.435,-0.170],elbow:[0.212,0.135,-0.020],wrist:[0.140,0.132,0.300],hand:[0.108,0.140,0.392],legTop:[0.115,-0.250,-0.245],knee:[0.216,-0.358,0.312],ankle:[0.168,-0.855,0.172],ball:[0.192,-0.972,0.330],toe:[0.190,-0.980,0.452]};
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.append(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fb4c8);scene.add(new THREE.HemisphereLight(0xc6d9ed,0x898467,1.05));const sun=new THREE.DirectionalLight(0xffedda,3.15);sun.position.set(2.5,5,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-1.5,right:1.5,top:1.5,bottom:-1.5,near:.5,far:15});sun.shadow.bias=-.0004;scene.add(sun);const fill=new THREE.DirectionalLight(0xdde8ff,.6);fill.position.set(-3,2,-2);scene.add(fill);
+const cam=new THREE.PerspectiveCamera(24,innerWidth/innerHeight,.05,50),lib=createRiderLibrary({THREE,GLTFLoader,clone,RJ});
+const fit={shirt:'#3d4a6e',pants:'#cfc6ae',boots:'#3b2a14',helmet:'none',skin:null,hair:null,hairStyle:'ponytail',outfit:'polo',eyes:null,body:'f'};
+const kit=await lib.kit('f'),R={g:new THREE.Group(),fitG:new THREE.Group(),handL:new THREE.Object3D(),handR:new THREE.Object3D(),pose:{lean:.05,side:0,head:0,rise:0,spread:.16}};R.g.add(R.fitG);R._rest=()=>{for(const b of R.sk.list){b.quaternion.set(0,0,0,1);b.position.copy(b.userData.rest);}};
+R._seat=(lean,side,look,rise,spread)=>{const B=R.sk.by;B.hips.rotation.set(lean*.5,0,side*.45);B.spine.rotation.set(lean*.3,0,side*.3);B.chest.rotation.set(lean*.16,0,side*.2);B.neck.rotation.set(-.105-lean*.4,-look*.35,-side*.3);B.head.rotation.set(-.065-lean*.22,-look*.55,-side*.25);B.hips.position.y=B.hips.userData.rest.y+(rise||0);if(spread){const a=spread*1.7;B.thighR.rotation.set(.6,a,0);B.thighL.rotation.set(.6,-a,0);B.shinR.rotation.set(-.7,0,0);B.shinL.rotation.set(-.7,0,0);B.footR.rotation.set(-.52,0,0);B.footL.rotation.set(-.52,0,0);}};
+const rig=lib.build(kit,fit);lib.adoptRider(R,rig,{fit:{s:1,dy:0,dz:0}});scene.add(R.g);HAIR_TIME.step=1/60;
+const head=new THREE.Vector3(),q=new THREE.Quaternion(),e=new THREE.Euler();
+window.lab={THREE,rig,R,scene,cam,renderer,fit,HAIR_TIME,
+ async wear(style,o={}){Object.assign(fit,{hairStyle:style,helmet:'none',outfit:'polo',hair:null},o);rig.setLook(fit);const grown=rig.rain109.hair.locks;const name=style+(fit.helmet==='none'?'':'-h');try{await lockFile(THREE,name);}catch{}await new Promise(r=>setTimeout(r,30));return grown.name;},
+ stand(frames=90,look=[0,0]){R.g.position.set(0,0,0);R.locomote(1/60,{speed:0});for(let i=0;i<frames;i++){R.locomote(1/60,{speed:0});if(look[0]||look[1]){rig.bones.neck_01.quaternion.multiply(q.setFromEuler(e.set(look[0]*.4,look[1]*.35,0)));rig.bones.Head.quaternion.multiply(q.setFromEuler(e.set(look[0]*.6,look[1]*.65,0)));rig.root.updateMatrixWorld(true);rig.updateHairMass();}}},
+ /** as on a horse: v metres a second forwards, bounding up and down */
+ gallop(frames=150,v=12.5,beat=.45,up=.045){for(let i=0;i<frames;i++){const t=i/60;R.g.position.set(Math.sin(t*.7)*.3,.95+Math.sin(t/beat*2*Math.PI)*up,t*v);R.pose.lean=.35+.05*Math.sin(t/beat*2*Math.PI);R._apply();R.g.updateMatrixWorld(true);rig.updateHairMass();}},
+ shot(angle,dist=+(new URLSearchParams(location.search).get('dist')||1.75),drop=dist<1.2?+(new URLSearchParams(location.search).get('drop')||.01):.13,h=.08){rig.bones.Head.getWorldPosition(head);const f=R.g.rotation.y;cam.position.set(head.x+Math.sin(angle+f)*dist,head.y+h,head.z+Math.cos(angle+f)*dist);cam.lookAt(head.x,head.y-drop,head.z);{const a=angle+f+.6;sun.position.set(head.x+Math.sin(a)*3.6,head.y+4,head.z+Math.cos(a)*3.6);}sun.target.position.copy(head);sun.target.updateMatrixWorld();renderer.render(scene,cam);return renderer.domElement.toDataURL('image/jpeg',.9);}};
+/** the little picture of a style on the Character screen: light and place as in runThumbJob (assets/features/tack-wardrobe.js) */
+lab.portrait=async style=>{
+ await lab.wear(style,{hair:'#765a46',skin:'#e3a37d',shirt:'#a19c95',pants:'#cfcac2',boots:'#8d8781',outfit:'riding',eyes:'brown'});lab.R.g.rotation.y=1.8;lab.stand(200);
+ const k=1.15,sc=new THREE.Scene(),D=(c,n,...at)=>{const l=new THREE.DirectionalLight(c,n*k);l.position.set(...at);sc.add(l);};sc.background=new THREE.Color('#e9dcbc');sc.background.r=Math.min(1,sc.background.r*k);sc.background.g=Math.min(1,sc.background.g*k);sc.background.b=Math.min(1,sc.background.b*k);
+ sc.add(new THREE.HemisphereLight(0xe4ebff,0x4a3e7a,1.35*k));D(0xfff2e2,2.3,1.6,3.2,3);D(0xa9b8ff,1.3,-2,2.6,-2.6);D(0xfff6ea,2.4,.8,1.8,2.2);
+ const c=new THREE.PerspectiveCamera(30,1,.05,20),h=new THREE.Vector3(),was=[renderer.toneMapping,renderer.shadowMap.enabled];sc.add(lab.R.g);rig.bones.Head.getWorldPosition(h);h.y+=.04;c.position.set(h.x+.07,h.y+.12,h.z+1);c.lookAt(h.x,h.y-.035,h.z);
+ renderer.toneMapping=THREE.NoToneMapping;renderer.shadowMap.enabled=false;renderer.setSize(768,768);renderer.render(sc,c);const url=renderer.domElement.toDataURL('image/png');[renderer.toneMapping,renderer.shadowMap.enabled]=was;renderer.setSize(innerWidth,innerHeight);scene.add(lab.R.g);return url;};
+document.title='ready';
+</script></body></html>
