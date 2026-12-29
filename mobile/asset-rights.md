@@ -18,6 +18,7 @@ it before a release. The gate `runtimeAssetRightsCleared` stays false until then
 | Parcels, board and page pictures of The Tall Post and The Mill Run; sacks, mill, buckets, barrel, gate, bales and ropes of The Mill Run | shapes and pictures ours; two scans (Paper005, Wicker010A) from ambientCG | CC0 | `tools/bake-ride-days.py` |
 | Page picture, nine portraits, ring and rope of Steady Now | drawn and photographed in our own game (people Microsoft Rocketbox MIT, horse body Akhal-Teke CC BY 4.0) | see the rows of the people and the horses | `assets/ride-days/faces.webp`, `steady-now.webp`, `steady-rope.js` |
 | Tunes, instruments, ribbon, flower boxes and page pictures of the show day | tunes written and instruments computed by our own code (no recordings, no samples); boxes ours on the two ambientCG scans above; pictures taken in our own game | ours, CC0 | `assets/show-day/tunes.mjs`, `band.mjs`, `stage.js` |
+| Stickers, signs, frames and film looks of the photo studio | drawn by our own code (Path2D, shaders), nothing taken from elsewhere; the pictures are taken in our own game | ours | `assets/photo-studio/stickers.mjs`, `look.js`, `soft.js` |
 | Saddles, clothes, wings, scales, coats, manes, movements, buildings | ours | - | - |
 
 ## Not in a game that earns money

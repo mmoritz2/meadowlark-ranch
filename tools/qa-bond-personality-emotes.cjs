@@ -166,7 +166,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   /* 14. quests, boards, state keys */
   G.ui.openStable(); const stTxt=document.getElementById('stablePanel').innerHTML; G.hidePanels();
   out.stable={traitTip:/title="Bonds from:/.test(stTxt),lvName:/bond Lv 2 · Companion/.test(stTxt),helpers:G.horse.persExhaust({pers:'aloof'})==='stop'&&G.horse.persFearless({pers:'relaxed'})===true&&G.horse.persRecover({pers:'energetic'})===1.15};
-  out.tables={achs:['magnif5','spook10','emote25','bond5'].filter(id=>!G.quest.ACHS.some(a=>a.id===id)),dailies:['magnif','emote','whistle'].filter(t=>!G.quest.DAILYQ.some(d=>d.type===t)),kick:!!G.tables.EMOTES.kick,pose:!!document.querySelector('#poseBar [data-pose="kick"]')};
+  out.tables={achs:['magnif5','spook10','emote25','bond5'].filter(id=>!G.quest.ACHS.some(a=>a.id===id)),dailies:['magnif','emote','whistle'].filter(t=>!G.quest.DAILYQ.some(d=>d.type===t)),kick:!!G.tables.EMOTES.kick,pose:!document.querySelector('#poseBar')&&!!G.photoStudio};
   const o=st(); out.state={keys:['bondLevel','emote','clean','persTraits'].filter(k=>o.horse[k]===undefined),top:['spook','whistle','riderEmote'].filter(k=>o[k]===undefined),blown:o.player.blown,exhaustT:o.player.exhaustT};
   out.save={emotes:!!G.save.fresh().emotes,magnif:G.save.fresh().magnif,whistleHorse:G.save.fresh().whistleHorse};
   return out;
@@ -197,7 +197,7 @@ const READY=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
     the coat shows no dirt, grooming still works, and courses are never gated. */
  check('no chores: a dirty save starts clean, the coat shows no dirt, grooming still works, no gate on courses',r.dirt.dirt0<0.2&&r.dirt.dirt1<0.2&&r.dirt.clean1>=99&&r.dirt.stateClean>=99&&r.dirt.courseOn,r.dirt);
  check('remote rider mirrors horse + rider emotes from /pos; netPos adds em/rem',r.remote.exists&&r.remote.em==='rear'&&r.remote.rem==='wave'&&r.netPos.hasEm&&r.netPos.hasRem,{remote:r.remote,netPos:r.netPos});
- check('achievements, dailies, kick emote, pose bar button',r.tables.achs.length===0&&r.tables.dailies.length===0&&r.tables.kick&&r.tables.pose,r.tables);
+ check('achievements, dailies, kick emote, photo studio',r.tables.achs.length===0&&r.tables.dailies.length===0&&r.tables.kick&&r.tables.pose,r.tables);
  check('stable rows carry the bond level name and a personality trait tooltip; template helpers exposed',r.stable.traitTip&&r.stable.lvName&&r.stable.helpers,r.stable);
  check('render_game_to_text carries bond/emote/spook/whistle keys',r.state.keys.length===0&&r.state.top.length===0,r.state);
  check('save fields ensured on an old save (emotes, magnif, whistleHorse)',r.save.emotes&&typeof r.save.magnif==='number',r.save);

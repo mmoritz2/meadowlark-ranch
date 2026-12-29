@@ -6,7 +6,7 @@ import {alpineSnowAt} from '../falls-landscape.js?v=hollowpeak-upper-ridges-3';
 export const id='hoof-prints';
 const STEP={walk:.66,run:1.25},HOME=(x,z)=>Math.abs(x)<24&&z>-22&&z<22;
 export function install(G){
- const W=G.world,player=G.horse.player,cold=(x,z)=>alpineSnowAt(x,z)>.45||Math.hypot(x+300,z+320)<96;
+ const W=G.world,player=G.horse.player,cold=(x,z)=>alpineSnowAt(x,z)>.45||Math.hypot(x+300,z+320)<96||Math.hypot(x+160,z+210)<118;
  /** Does snow lie at this place? */
  const white=(x,z)=>!HOME(x,z)&&!G.arenaSand?.(x,z)&&(!!G.wreathRoad?.white||cold(x,z));
  function kindAt(x,z){

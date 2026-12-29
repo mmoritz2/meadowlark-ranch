@@ -27,6 +27,7 @@ The game runs as a real iPhone app **in the iPhone Simulator on a Mac**. It has 
 
 - [x] **The ground, stone, roof, wood and leaf pictures are free scans now** (25 December 2026, `tools/ranch-scans.py`). The old ones came from an image tool
   whose licence contradicts itself; no page loads them any more and packing leaves them out.
+- [ ] **Photo studio on a real iPhone:** take a picture, tap *Save or share*, choose *Save Image*. The phone asks once whether the game may add photos (text in `Info.plist`). An adult decides whether children may also send pictures on through the phone's share sheet.
 - [ ] **An adult reads the whole rights list once** (`asset-rights.md`), with the three things still open there: the foam picture in the
   waterfalls, the maker of the European Dragon, the foot of the riding boots.
 - [ ] **Try it on a real iPhone.** Is it smooth? Does it get hot? Does it run out of memory? The Simulator cannot answer these.

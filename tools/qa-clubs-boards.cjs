@@ -5,7 +5,7 @@
    board, the chat log and mute list, the weekly club ladder on Merit Stars, the chest tiers
    and their published odds, the Champions chests, the club-exclusive Ember Friesian, the
    weekly event board with its rank bands, the photo contest series with club entries, past
-   winners and prizes, and photo mode (film looks, world freeze, free camera).
+   winners and prizes, and the photo studio (film looks, a world that holds still).
    It finishes by mounting both exclusives to prove their authored bodies resolve.
 
    Usage:  QA_PORT=8431 NODE_PATH=$(npm root -g) node tools/qa-clubs-boards.cjs */
@@ -320,49 +320,25 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 600 s');try{if(bro
  check('photo-contests: the champion achievement reads a win',d.ach_photo>=1,d.ach_photo);
  check('photo-contests: closing a week banks the win, the archive and the rank snapshot',d.weekClose.wins===1&&d.weekClose.hist>=1&&d.weekClose.banked,d.weekClose);
 
- /* ---------- 5. photo mode ---------- */
- const e1=await page.evaluate(()=>{
-  const G=window.__features, out={};
-  const st=()=>JSON.parse(render_game_to_text());
-  out.filters=G.clubs.filters.length;
-  document.getElementById('poseBtn').click();
-  out.bar={filterBtns:document.getElementById('poseBar').querySelectorAll('[data-pf]').length,pause:!!document.getElementById('photoPause')};
-  document.getElementById('poseBar').querySelector('[data-pf="sepia"]').click();
-  out.filter=st().photo.filter;
-  out.passEnabled=G.composer.passes.some(p=>p.mat&&p.enabled);
-  out.passBeforeOutput=G.composer.passes.findIndex(p=>!!p.mat)===G.composer.passes.length-2;
-  document.getElementById('photoPause').click();
-  out.paused=st().photo.paused;
-  out.before={x:st().player.x,z:st().player.z,day:st().graphics.day};
-  return new Promise(res=>setTimeout(()=>{const s=st();out.posing=s.photo.posing;out.free=s.camera.free;res(out);},40));
- });
- await page.keyboard.down('ArrowUp');
- await page.evaluate(()=>window.advanceTime(2000));
- await page.keyboard.up('ArrowUp');
- const e2=await page.evaluate(()=>{
-  const st=()=>JSON.parse(render_game_to_text());
-  const out={after:{x:st().player.x,z:st().player.z,day:st().graphics.day}};
-  out.png=document.querySelector('canvas').toDataURL('image/png').length;
-  return out;
+ /* ---------- 5. the photo studio (tools/qa-photo-studio.cjs looks at all of it) ---------- */
+ await page.waitForFunction(()=>!document.getElementById('load'),null,{timeout:120000});
+ const e1=await page.evaluate(async()=>{
+  const G=window.__features,out={},st=()=>JSON.parse(render_game_to_text());
+  out.filters=G.clubs.filters.length;out.open=await G.photoStudio.open();
+  document.querySelector('#psTabs [data-tab=look]').click();out.looks=document.querySelectorAll('#psBody [data-op^="look:"]').length;
+  document.querySelector('[data-op="look:sepia"]').click();const p=st();out.filter=p.photo.filter;out.on=p.photo.open;
+  const l=G.composer.passes,k=l.findIndex(q=>q.mat&&q.enabled);out.pass=k>=0;
+  out.before={x:p.player.x,z:p.player.z,day:p.graphics.day};window.advanceTime(2000);const q=st();out.after={x:q.player.x,z:q.player.z,day:q.graphics.day};
+  out.png=document.querySelector('canvas').toDataURL('image/png').length;return out;
  });
  await page.keyboard.press('Escape');
- const e3=await page.evaluate(()=>{
-  const st=()=>JSON.parse(render_game_to_text());
-  const G=window.__features;
-  const s=st();
-  return {posing:s.photo.posing,free:s.camera.free,paused:s.photo.paused,
-   moves:(()=>{const x0=st().player.x;return x0;})()};
- });
- await page.evaluate(()=>window.advanceTime(600));
- const e4=await page.evaluate(()=>JSON.parse(render_game_to_text()).graphics.day);
- stage('photo mode');
- check('photo-mode: six film looks and a freeze button live on the pose bar',e1.filters===6&&e1.bar.filterBtns===6&&e1.bar.pause,e1.bar);
- check('photo-mode: entering the mode takes the free camera with it',e1.posing&&e1.free,{posing:e1.posing,free:e1.free});
- check('photo-mode: a look is applied as a composer pass ahead of the output pass',e1.filter==='sepia'&&e1.passEnabled&&e1.passBeforeOutput,{filter:e1.filter,on:e1.passEnabled,order:e1.passBeforeOutput});
- check('photo-mode: the freeze holds the world still while 2 s are stepped',e1.paused&&e2.after.x===e1.before.x&&e2.after.z===e1.before.z&&e2.after.day===e1.before.day,{before:e1.before,after:e2.after});
- check('photo-mode: the canvas still reads back as a PNG',e2.png>1000,e2.png);
- check('photo-mode: Escape leaves the mode, the freeze and the free camera',!e3.posing&&!e3.free&&!e3.paused,e3);
- check('photo-mode: time runs again after leaving',e4!==e2.after.day,{paused:e2.after.day,after:e4});
+ const e3=await page.evaluate(()=>{window.advanceTime(1200);const s=JSON.parse(render_game_to_text());return {open:s.photo.open,filter:s.photo.filter,day:s.graphics.day};});
+ stage('photo studio');
+ check('photo-studio: six film looks lie in its tray',e1.open===true&&e1.filters===6&&e1.looks===6,e1);
+ check('photo-studio: a look is applied as a composer pass',e1.on&&e1.filter==='sepia'&&e1.pass,e1);
+ check('photo-studio: the world holds still while 2 s are stepped',JSON.stringify(e1.before)===JSON.stringify(e1.after),e1);
+ check('photo-studio: the canvas still reads back as a PNG',e1.png>1000,e1.png);
+ check('photo-studio: Escape closes it, takes the look away, and time runs again',!e3.open&&e3.filter==='none'&&e3.day!==e1.after.day,e3);
 
  /* ---------- 6. the boot pass and the club-week roll ---------- */
  const f=await page.evaluate(()=>{

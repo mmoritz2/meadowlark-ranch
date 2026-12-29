@@ -3,12 +3,11 @@
    pinned notice board, a scrollable chat log with a mute list, the weekly club ladder on Merit
    Stars (Monday 00:00 UTC), club chests with published odds, Champions chests for the top
    50 clubs with a 100-SP personal minimum, four club-only prize horses, the weekly event leaderboard with rank-band rewards, the
-   monthly photo contest series with real club entries and a past-winners archive, and photo mode
-   proper: six film looks, a world freeze and the free camera.
+   monthly photo contest series with real club entries and a past-winners archive, and the six
+   film looks of the photo studio (photo-studio.js).
 
-   Everything runs inside install(G); nothing at import time. Two tiny inline hooks in
-   ranch3d.html belong to this package: `if(G.photoPause)dt=0;` at the top of tick(), and
-   `G.cam={toggleFree,isFree}` beside tickFreeCam. See assets/features/index.js for the contract.
+   Everything runs inside install(G); nothing at import time. See
+   assets/features/index.js for the contract.
 
    The broker is public and unauthenticated: club names, notices, presence and chat are all
    honour-system. Every remote string is truncated here, the own-echo guard upstream is left
@@ -585,7 +584,7 @@ export function install(G){
   try{G.ui.renderLB();}catch(e){}
   return true;
  }
- /* takePhoto stores the shot straight after it reports the daily quest, so a task queued
+ /* photoTaken (ranch3d.html) stores the shot straight after it reports the daily quest, so a task queued
     here lands just behind it — which is where the film look gets stamped on. */
  G.on('dailyEvt',(type)=>{ if(type!=='photo')return; setTimeout(()=>{
   try{const ph=loadPhotos(); if(!ph.shots.length)return;
@@ -669,8 +668,8 @@ export function install(G){
   return true;
  }
 
- /* =============================== 10. Photo mode: looks, freeze, free camera ============== */
- let photoFilter='none', photoPause=false, freeCamByUs=false, filterPass=null;
+ /* =============================== 10. The film looks of the photo studio ============== */
+ let photoFilter='none', filterPass=null;
  function filterDef(id){return PHOTO_FILTERS.find(f=>f.id===id)||PHOTO_FILTERS[0];}
  function buildPass(){
   const THREE=G.THREE;
@@ -712,49 +711,8 @@ export function install(G){
    filterPass.mat.uniforms.uVig.value=f.vig;
    filterPass.mat.uniforms.uTint.value.set(f.tint[0],f.tint[1],f.tint[2]);
   }catch(e){console.error('photo filter',e);}
-  paintPoseBar();
  }
- function setPause(on){
-  photoPause=!!on; G.photoPause=photoPause;
-  paintPoseBar();
-  toast(photoPause?'⏸️ World frozen — frame the shot.':'▶️ The valley is moving again.');
- }
- function paintPoseBar(){
-  const bar=$('poseBar'); if(!bar)return;
-  bar.querySelectorAll('[data-pf]').forEach(b=>{b.className=(b.dataset.pf===photoFilter)?'claimBtn':'';});
-  const pb=$('photoPause'); if(pb){pb.textContent=photoPause?'▶️ Play':'⏸️ Freeze';pb.className=photoPause?'claimBtn':'';}
- }
- (function installPoseBar(){
-  const bar=$('poseBar'); if(!bar||$('photoPause'))return;
-  const anchor=$('shotTimer');
-  const mk=html=>{const d=document.createElement('span');d.innerHTML=html;const n=d.firstElementChild;bar.insertBefore(n,anchor||null);return n;};
-  mk('<span class="pl">Look</span>');
-  for(const f of PHOTO_FILTERS)mk('<button data-pf="'+f.id+'" title="'+esc(f.label)+'">'+esc(f.label)+'</button>');
-  const pause=mk('<button id="photoPause" title="Freeze the world (the camera still moves)">⏸️ Freeze</button>');
-  pause.onclick=()=>setPause(!photoPause);
-  bar.querySelectorAll('[data-pf]').forEach(b=>{b.onclick=()=>applyFilter(b.dataset.pf);});
-  paintPoseBar();
- })();
- /* Photo mode is entered from the 📷 button, the pose bar's ✖ and Escape. Watching the body
-    class catches all three without touching any of them. */
- (function watchPosing(){
-  if(typeof MutationObserver!=='function')return;
-  let was=document.body.classList.contains('posing');
-  new MutationObserver(()=>{
-   const now=document.body.classList.contains('posing');
-   if(now===was)return; was=now;
-   if(now){
-    if(G.cam&&!G.cam.isFree()){try{G.cam.toggleFree();freeCamByUs=true;}catch(e){}}
-    toast('🎬 Photo mode — WASD flies the camera, a look along the bar, ⏸️ to freeze the valley.');
-   }else{
-    if(photoPause)setPause(false);
-    if(freeCamByUs&&G.cam&&G.cam.isFree()){try{G.cam.toggleFree();}catch(e){}}
-    freeCamByUs=false;
-   }
-  }).observe(document.body,{attributes:true,attributeFilter:['class']});
- })();
- G.on('state',o=>{o.photo={posing:document.body.classList.contains('posing'),paused:photoPause,filter:photoFilter};
-  const s=S.fresh()||{};o.club={name:clubName(s),total:(s.clubWeek&&s.clubWeek.total)||0,rank:(s.clubWeek&&s.clubWeek.rank)||0,tier:chestTier((s.clubWeek&&s.clubWeek.total)||0),notice:(s.clubNotice&&s.clubNotice.t)||'',log:clubLog.length};});
+ G.on('state',o=>{const s=S.fresh()||{};o.club={name:clubName(s),total:(s.clubWeek&&s.clubWeek.total)||0,rank:(s.clubWeek&&s.clubWeek.rank)||0,tier:chestTier((s.clubWeek&&s.clubWeek.total)||0),notice:(s.clubNotice&&s.clubNotice.t)||'',log:clubLog.length};});
 
  /* =============================== 11. Styles =============================== */
  (function(){
@@ -919,7 +877,7 @@ export function install(G){
   let h='<div class="passCard"><div class="ph"><b>📸 '+(c?esc(c.name):'Weekly photo competition')+'</b><span style="font-size:11px;color:#8c7a63">'+stand.length+' entries'+(clubN?' · '+clubN+' from your club':'')+'</span></div>';
   h+=c?'<div class="sub"><b>'+esc(c.sub)+'</b> — this month\'s contest. Photograph '+esc(th||c.theme)+'. Contests run on the first club week of every month; the rest of the month keeps the rotating weekly theme.</div>'
      :'<div class="sub">A rotating weekly theme between the monthly contests. Every photo you take with 📷 lands here — pick the one to enter, and it is judged on what the game can actually see.</div>';
-  if(!ph.shots.length)h+='<div class="sub" style="margin:6px 0 0">No photos yet this week. Press 📷 (or P) while you are riding — 🎬 opens photo mode with the film looks.</div>';
+  if(!ph.shots.length)h+='<div class="sub" style="margin:6px 0 0">No photos yet this week. Press 📷 (or P) while you are riding and take one in the photo studio.</div>';
   else{
    h+='<div class="shotRow">'+ph.shots.map(x=>'<div class="shot'+(x.id===ph.entry?' pick':'')+'" data-fx="clubs:photo:'+esc(x.id)+'"><img src="'+x.thumb+'" alt="photo"><span class="sc">'+scoreShot(x.m).total+'</span>'+(x.id===ph.entry?'<span class="ent">entered</span>':'')+'</div>').join('')+'</div>'
     +'<div class="sub" style="margin:5px 0 0">Tap a photo to enter it instead — entering publishes it to your club\'s board.</div>';
@@ -983,7 +941,7 @@ export function install(G){
   claimClubChest,claimClubHorse,clubWeekRoll,touchClubWeek,pinNotice,publishClubCard,publishMyPhoto,
   clubMeta,clubMembers,clubBoard,photoData,clubLog,isMuted,toggleMute,memberCount,msToMonday,
   scoreShot,standings,enterPhoto,contestNow,claimPhotoPrize,loadPhotos,savePhotos,evRows,weeklyRanks,bandFor,claimWeekRank,
-  applyFilter,setPause,filters:PHOTO_FILTERS,filter:()=>photoFilter,paused:()=>photoPause,
+  applyFilter,filters:PHOTO_FILTERS,filter:()=>photoFilter,
   CLUB_CHEST_TIERS,CLUB_CHEST_LOOT,CHAMPION_LOOT,CHAMPION_CHESTS,RIVAL_CLUBS,PHOTO_CONTESTS,PHOTO_PRIZES,WEEK_RANK_REWARDS,
   CLUB_HORSE,CLUB_HORSE_BREEDS,CLUB_HORSE_REWARDS,PHOTO_HORSE};
 }

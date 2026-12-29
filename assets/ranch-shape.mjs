@@ -26,7 +26,9 @@ import {JOURNEY_CHAPTERS,journeyGearId} from './features/rider-journey-rules.mjs
 import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=tall-post-1';
 import {TALE,SCARVES,COATS,FEARS} from './foal-tale-rules.mjs?v=foal-tale-1';
 import {TALE_IDS,STEPS} from './valley-tales/rules.mjs?v=kip-1';
+import {ALBUMS as PHOTO_ALBUMS,TASKS as PHOTO_TASKS} from './photo-studio/albums.mjs?v=1';
 
+const PHOTOS=PHOTO_TASKS.map(t=>t.id),ALBUM_PRIZES=PHOTO_ALBUMS.flatMap(a=>[a.id+'_half',a.id+'_all']);
 const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v),keys=o=>Object.keys(o||{}),ids=(l,k='id')=>(l||[]).map(x=>x[k]),flat=o=>Object.values(o||{}).flat();
 const DAY_MS=864e5,FIRST=Date.UTC(2024,0,1);
 
@@ -254,6 +256,7 @@ export const RANCH=obj({
  foalTale:obj({v:int(9),opened:either(yes,time),ch:int(TALE.length+1),step:either(one(['']),one('taleStep')),body:int(4),scarf:one(SCARVES),fear:one(FEARS),coat:one(COATS),name:name('horse'),horseId:horse,notches:int(4),at:obj({x:at(460),z:at(460)}),book:set(int(TALE.length)),done:either(yes,time),waits:int(99)}),        // the foal who learns to fly (foal-tale-rules.mjs)
  tales:obj({v:int(9),at:map(one(TALE_IDS),one(STEPS)),done:map(one(TALE_IDS),day),follow:one(TALE_IDS)}),        // the tales of the valley (valley-tales/rules.mjs)
  rideDays:obj({stamps:int(99900),opened:int(99900),calm:obj({rounds:int(99900),most:int(9),fast:int(9990)}),windy:obj({rounds:int(99900),most:int(9),fast:int(9990)}),slow:obj({rounds:int(99900),most:int(9),fast:int(9990)}),quick:obj({rounds:int(99900),most:int(9),fast:int(9990)}),shy:obj({rounds:int(99900),most:int(9),fast:int(9990)}),wild:obj({rounds:int(99900),most:int(9),fast:int(9990)})}),        // the ride days (ride-days/rules.mjs)
+ photoBook:obj({n:int(99900),done:map(one(PHOTOS),yes),paid:map(one(ALBUM_PRIZES),yes)}),        // the photo albums: what was found, never a picture (photo-studio/keep.mjs)
  showDay:obj({first:obj({rides:int(99900),best:int(1000)}),open:obj({rides:int(99900),best:int(1000)}),grand:obj({rides:int(99900),best:int(1000)}),week,top:obj({first:int(1000),open:int(1000),grand:int(1000)})}),        // the rides to music (show-day/keep.mjs)
  vip:obj({until,bought:either(yes,time,count)}),
  /* how the game is set on this device stays as it is here (safe-import.mjs) */

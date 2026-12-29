@@ -182,8 +182,6 @@ export function install(G){
   if(e.code===G.key('whistle')){doWhistle();return true;}
   if(e.code===G.key('pet')){petNearby();return true;}
  });
- /* the photo pose bar gets the kick */
- try{const pb=$('poseBar');if(pb&&!pb.querySelector('[data-pose="kick"]')){const b=document.createElement('button');b.dataset.pose='kick';b.textContent='🦵 Kick';b.onclick=()=>{G.horse.horseEmote('kick');};pb.insertBefore(b,$('shotTimer'));}}catch(e){}
 
  /* ---- hearts / sparkle burst -------------------------------------------------------------- */
  const bursts=[]; let heartTex=null,starTex=null;

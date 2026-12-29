@@ -528,7 +528,7 @@ body.se-riding-flight #seRidePace,body.se-riding-foot #seRidePace{display:none}
     if(HEXES[b.id]||ACTS[b.id]||b.id==='shopBtn')continue;
     tiles.appendChild(b); placed.add(b.id);
     /* a system button is a bare pictogram with its name only in a tooltip; a tile needs words */
-    const L={poseBtn:'Photo mode',qualBtn:'Graphics',muteBtn:'Sound',settingsBtn:'Settings'}[b.id];
+    const L={poseBtn:'Photo studio',qualBtn:'Graphics',muteBtn:'Sound',settingsBtn:'Settings'}[b.id];
     if(L)b.dataset.seLbl=L;
    }
   }catch(e){}

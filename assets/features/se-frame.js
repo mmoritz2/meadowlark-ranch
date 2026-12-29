@@ -182,7 +182,7 @@ export function install(G){
   riderPanel:['character','Your Rider'],stylePanel:['style','Horse Style'],treePanel:['studio','Bloodlines'],sheetPanel:['collection','Horse Sheet'],resultPanel:['podium','Event Card'],
   ev2CardPanel:['events','Class'],ev2ResultPanel:['podium','Results'],ev2SheetPanel:['events','Score Sheet'],
   /* More care… and Settings opened the old centred cream card with the whole live HUD still round it */
-  carePanel:['care','Horse Care'],settingsPanel:['gear','Settings'],giftsPanel:['season','Level Gifts'],petPanel:['paw','Pets'],storyHelpPanel:['journey','A Helping Hand'],shedPanel:['build','The Shed'],feastPanel:['season','Feast days'],rideDaysPanel:['calendar','Ride days'],showDayPanel:['podium','Show day']
+  carePanel:['care','Horse Care'],settingsPanel:['gear','Settings'],giftsPanel:['season','Level Gifts'],petPanel:['paw','Pets'],storyHelpPanel:['journey','A Helping Hand'],shedPanel:['build','The Shed'],feastPanel:['season','Feast days'],rideDaysPanel:['calendar','Ride days'],showDayPanel:['podium','Show day'],photoPanel:['collection','Photo Albums']
  };
  let current=null; const backTo={};
  const top=bar({icon:'journey',title:'',close:()=>closePanel(current),back:()=>goBack()}); top.id='seFrameTop'; document.body.appendChild(top);
@@ -319,7 +319,8 @@ export function install(G){
    {k:'chat',t:'Club chat',s:'Talk to your riding club',g:4,source:'chatBtn',need:()=>!!G.net?.SOCIAL,go:clickId('chatBtn')},
    {k:'emotes',t:'Horse actions',s:'Horse tricks and rider gestures',g:1,source:'emoteBtn',go:clickId('emoteBtn')},
    {k:'account',icon:'market',t:'Ranch store',s:G.commerce?.isStaticStore?'Tack pictures, gems and VIP · online preview':'Tack sets, gems, VIP and your account',g:1,need:()=>!!G.commerce,go:()=>G.ui.dispatch('store')},
-   {k:'photo',t:'Photo mode',s:'Capture a moment on the trail',g:1,source:'poseBtn',go:clickId('poseBtn')},
+   {k:'photo',t:'Photo studio',s:'Stop time, pick a pose and take a picture',g:1,source:'poseBtn',go:clickId('poseBtn')},
+   {k:'albums',icon:'collection',t:'Photo albums',s:'Six albums with sixty pictures to find',g:1,need:()=>!!G.photoStudio,go:()=>G.photoStudio.albums()},
    {k:'graphics',t:'Graphics',s:'Adjust detail and performance',g:4,source:'qualBtn',go:()=>{clickId('settingsBtn')();setTimeout(()=>G.ui.dispatch('acct:stab:gfx'),30);}},
    {k:'settings',t:'Settings',s:'Sound, controls and preferences',g:4,source:'settingsBtn',go:clickId('settingsBtn')},
   ];

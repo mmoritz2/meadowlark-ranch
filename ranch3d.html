@@ -304,12 +304,7 @@ button.ico{width:38px;height:38px;padding:0;border-radius:50%;font-size:17px;dis
 #tameHud{position:fixed;top:calc(100px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:7;background:var(--dark);color:var(--ink-inv);padding:8px 16px;border-radius:var(--r-full);font-weight:700;display:none}
 #roundHud{position:fixed;top:calc(100px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:7;background:#3d5a2a;color:#f2ffe6;padding:8px 18px;border-radius:var(--r-full);font-weight:800;display:none;box-shadow:var(--e2)}
 #drillHud{position:fixed;top:calc(100px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:7;background:#6b3f18;color:#fff3e0;padding:8px 18px;border-radius:var(--r-full);font-weight:800;display:none;box-shadow:var(--e2)}
-#poseBar{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:12;display:none;gap:6px;align-items:center;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--glass-line);border-radius:var(--r-full);padding:7px 12px;box-shadow:var(--e2);flex-wrap:wrap;max-width:94vw}
-#poseBar .pl{font-size:12px;font-weight:800;color:var(--ink-2);padding:0 4px}
-body.posing #poseBar{display:flex}
 body.posing #dock,body.posing #questTrack,body.posing #statusCard,body.posing #mini,body.posing #hint,body.posing #ctx{display:none!important}
-#shotCount{position:fixed;inset:0;z-index:13;display:none;align-items:center;justify-content:center;pointer-events:none;font-size:150px;font-weight:800;color:#fff;text-shadow:0 6px 40px rgba(0,0,0,.55)}
-#shotCount.on{display:flex}
 #toasts{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(116px + env(safe-area-inset-bottom));z-index:9;display:flex;flex-direction:column;align-items:flex-end;width:min(350px,calc(100vw - 32px));pointer-events:none}
 .toast{background:var(--dark);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--ink-inv);padding:9px 13px;border-radius:14px;font-size:13px;line-height:var(--lh);font-weight:600;border-left:3px solid var(--brass);box-shadow:var(--e1);animation:rise .22s ease;width:100%;overflow-wrap:anywhere}
 .toast.out{opacity:0;transition:opacity .4s}
@@ -530,8 +525,8 @@ body.touch #stickZone{display:block}
   <span class="w" id="dustEl" style="display:none"></span><span class="w" id="btokEl" style="display:none"></span><span class="w" id="tokEl" style="display:none"></span>
  </div>
  <div id="sysBtns">
-  <button id="photoBtn" class="ico" title="Save a photo (P)">📷</button>
-  <button id="poseBtn" class="ico" title="Photo mode — pose and self-timer">🎬</button>
+  <button id="photoBtn" class="ico" title="Photo studio (P)">📷</button>
+  <button id="poseBtn" class="ico" title="Photo studio">🎬</button>
   <button id="qualBtn" class="ico" title="Graphics quality">🎚️</button>
   <button id="muteBtn" class="ico" title="Sound">🔊</button>
  </div>
@@ -575,17 +570,6 @@ body.touch #stickZone{display:block}
 <div id="tameHud"></div>
 <div id="roundHud"></div>
 <div id="drillHud"></div>
-<div id="poseBar">
- <span class="pl">Pose</span>
- <button data-pose="rear">🦄 Rear</button>
- <button data-pose="bow">🙇 Bow</button>
- <button data-pose="liedown">😴 Lie down</button>
- <button data-pose="nuzzle">💕 Nuzzle</button>
- <button data-pose="toss">🌀 Toss</button>
- <button id="shotTimer" class="claimBtn">📸 3…2…1</button>
- <button id="poseClose">✖</button>
-</div>
-<div id="shotCount"></div>
 <div id="dlg"></div>
 <div id="stablePanel"></div>
 <div id="questPanel"></div>
@@ -9170,26 +9154,13 @@ const npcs=[];
   npcs.push({parts,rider,route,colors:{body:d.body,mane:d.mane},wp:(d.off+1)%route.length,pos:new THREE.Vector3(start[0],0,start[1]),heading:0,phase:Math.random()*6,speed:0});
  }
 }
-/* The shutter, pulled out of the button so the self-timer can pull it too. */
-function takePhoto(){
- RUNAWAY_LOD?.forceFull('photo');
- composer.render();
- const a=document.createElement('a');
- a.href=(G.photoFrame?.(renderer.domElement)||renderer.domElement).toDataURL('image/png');   // the photo frame that is switched on, if any
- a.download='star-ranch-fable.png';
- a.click();
+/* What a photograph brings besides the picture itself: the daily errand, the animals that can be seen on it, this week's
+   gallery and the theme of the day. `pic` is a small canvas of the picture, `wild` the animals in it (assets/photo-studio/). */
+function photoTaken(pic,{wild:inShot=[]}={}){
  sCoin();
- toast('📷 Photo saved to your downloads!');
  dailyEvt('photo',1); questEvt('photo',1);
- try{   // wildlife in frame? reward the shot
-  const fr=new THREE.Frustum();
-  fr.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-  const seen=new Set();
-  for(const c of critters){
-   if(!c.p.group.visible)continue;
-   if(Math.hypot(player.pos.x-c.x,player.pos.z-c.z)>30)continue;
-   if(fr.containsPoint(c.p.group.position))seen.add(c.key);
-  }
+ try{   // animals in the picture? reward the shot
+  const seen=new Set(inShot);
   if(seen.size){
    dailyEvt('wildphoto',seen.size);
    statBump('wildPhotos',seen.size);
@@ -9202,14 +9173,8 @@ function takePhoto(){
  try{
   const wth=weekTheme();
   const ph=loadPhotos();
-  let wild=0;
-  try{ const fr2=new THREE.Frustum();
-   fr2.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-   for(const c of critters){ if(!c.p.group.visible)continue;
-    if(Math.hypot(player.pos.x-c.x,player.pos.z-c.z)>30)continue;
-    if(fr2.containsPoint(c.p.group.position))wild++; }
-  }catch(e){}
-  const shot={id:'p'+Date.now().toString(36),t:Date.now(),thumb:shrinkShot(240),
+  const wild=inShot.length;
+  const shot={id:'p'+Date.now().toString(36),t:Date.now(),thumb:shrinkShot(240,pic),
    m:{theme:!!wth.ok(),wild:wild,day:+dayT.toFixed(3),spd:+Math.abs(player.speed).toFixed(1),wx:weather.mode}};
   ph.shots.unshift(shot);
   while(ph.shots.length>PHOTO_MAX)ph.shots.pop();
@@ -9293,7 +9258,6 @@ addEventListener('keydown',e=>{
   if(freeCam)toggleFreeCam();
   if(build.type||build.remove||build.move)endBuild();
   if($('bigmapWrap').style.display==='flex')toggleMap();
-  if(document.body.classList.contains('posing'))setPosing(false);
   hidePanels();$('dlg').style.display='none';$('chatBar').style.display='none';
   document.activeElement?.blur();e.preventDefault();return;
  }
@@ -9334,7 +9298,7 @@ addEventListener('keydown',e=>{
    const d=Math.hypot(player.pos.x-r.x,player.pos.z-r.z);
    if(d<bd){bd=d;best=r;}
   }
-  if(best)openProfile(best.name);else takePhoto();
+  if(best)openProfile(best.name);else G.photoStudio?.open();
  }
  if(e.code==='KeyF')setFlying(player.landing||!player.flying);
  if(e.code==='KeyB'&&!e.repeat)keys.KeyB=true;
@@ -12160,8 +12124,8 @@ function weekTheme(){
 }
 /* A thumbnail off the canvas that was just rendered. preserveDrawingBuffer is already on
    for the download button, which is the only reason this can read the frame at all. */
-function shrinkShot(W){
- const src=G.photoFrame?.(renderer.domElement)||renderer.domElement; W=W||240;
+function shrinkShot(W,pic){
+ const src=pic||renderer.domElement; W=W||240;
  const cv=document.createElement('canvas');
  cv.width=W; cv.height=Math.max(1,Math.round(W*src.height/src.width));
  cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);
@@ -12828,40 +12792,8 @@ function claimPassTier(i,gold){
    :('🎟️ Tier '+(i+1)+': '+passRewardLabel(got)));
  renderLB();
 }
-/* ===== Photo mode ===========================================================
-   The camera already took a clean picture — the HUD is DOM, and the shot is the WebGL
-   canvas, so it was never in frame. What was missing is everything that makes a photo
-   worth taking: posing the horse, and being able to get out of the saddle-cam long enough
-   to line one up.
-
-   The poses are the emotes the game already has on the number keys. The self-timer runs
-   the same shutter the button does. */
-let posing=false, shotT=null;
-$('photoBtn').onclick=takePhoto;          // rebound: its handler is a named function now
-function setPosing(on){
- posing=!!on;
- document.body.classList.toggle('posing',posing);
- if(!posing&&shotT){clearInterval(shotT);shotT=null;$('shotCount').classList.remove('on');}
- if(posing)toast('🎬 Photo mode — pose, then 📸 for a three second timer. ✖ to come back.');
-}
-$('poseBtn').onclick=()=>setPosing(!posing);
-$('poseClose').onclick=()=>setPosing(false);
-$('poseBar').querySelectorAll('[data-pose]').forEach(b=>{
- b.onclick=()=>{ if(!horseEmote(b.dataset.pose))return; };
-});
-$('shotTimer').onclick=()=>{
- if(shotT)return;
- let k=3;
- const el=$('shotCount');
- el.textContent=String(k); el.classList.add('on');
- shotT=setInterval(()=>{
-  k--;
-  if(k>0){ el.textContent=String(k); sCoin(); return; }
-  clearInterval(shotT); shotT=null;
-  el.classList.remove('on');
-  takePhoto();
- },1000);
-};
+/* The photo studio (assets/features/photo-studio.js) opens from #photoBtn, #poseBtn and P. */
+G.photo={taken:photoTaken,ahead:()=>RUNAWAY_LOD?.forceFull('photo')};
 $('lbBtn').onclick=openLB;
 ['coinEl','gemEl','keyEl'].forEach(id=>{const e=$(id);if(e&&e.parentElement){e.parentElement.style.cursor='pointer';e.parentElement.title='Money';e.parentElement.onclick=openMoney;}});
 
@@ -14217,7 +14149,8 @@ function tickWorld(stepSeconds){
  // Movement collision checks below use short distance steps independently.
  const frameDt=manualStepping?stepSeconds:Math.min(0.25,clock.getDelta());
  let dt=frameDt;
- if(G.photoPause)dt=0;                    // photo mode's ⏸ freeze (clubs-boards): the camera still flies, the valley holds still
+ G.frameDt=frameDt;
+ if(G.photoPause){dt*=G.photoSlow||0;if(!manualStepping)clock.elapsedTime-=frameDt-dt;}   // the photo studio: the valley holds its breath, or creeps on
  if(G.stallCover==='menu'&&!manualStepping)dt=0;   // the horse waits exactly where you left it
  if(manualStepping)clock.elapsedTime+=dt;
  const t=clock.elapsedTime;
@@ -15545,7 +15478,7 @@ function installFeatures(){
    /* tracks somebody of the valley rides every day: course-clear.js mows them */
    riddenTracks:[KIP_TRACK,...CUT_TRACKS,...BACK_TRACKS,...POST_TRACKS,...MILL_TRACKS,...STEADY_TRACKS],
    mats:{plankBrownMat,whitePaintMat,paintMat},makeGate,buildPen,buildDecorMesh,addThing,addNPC,addFT,addRegion,addBuilding,addForageSpot,addBoard,
-   npcList,npcCharacters,sunDir,practiceJumps:jumps,visitors,spawnCritter,CRITTER_DEFS,critters,updateShoes,regionAt,mapMarkers:MAP_MARKERS,miniMarkers:MINI_MARKERS,carrots,forage,forageArt,FORAGE_SPOTS,FORAGE_MK,nearThing:()=>nearThing,buildFtBar,
+   npcList,npcCharacters,sunDir,practiceJumps:jumps,visitors,spawnCritter,CRITTER_DEFS,critters,turtles,rainbow,updateShoes,regionAt,mapMarkers:MAP_MARKERS,miniMarkers:MINI_MARKERS,carrots,forage,forageArt,FORAGE_SPOTS,FORAGE_MK,nearThing:()=>nearThing,buildFtBar,
    /* Every tree in the basin as {x,z,s}. The follow camera needs it: followCamera.frame()
       sweeps its clearance volume against the registered ARCHITECTURE, which knows nothing
       about the wood, so a camera that orbits off the horse's spine can and does end up
