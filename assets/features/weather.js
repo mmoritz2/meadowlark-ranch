@@ -10,7 +10,7 @@ import {createSnowfall} from '../wreath-road/snow.js?v=wreath-road-4';
 export const id='weather';
 export const WISHES=['Living','No storms','Always fair'];
 const OLD={clear:'clear',rain:'shower',rainbow:'rainbow'};
-const SAY={rain:'🌧️ A shower rolls in over Kestrel Basin…',snow:'❄️ Snow begins to fall.',hush:'🌬️ The wind lies down. A storm is coming up behind the hills.',mist:'🌫️ Mist lies in the hollows this morning.',rainbow:'🌈 A rainbow over the valley!'};
+const SAY={rain:'🌧️ A shower rolls in over Kestrel Basin…',snow:'❄️ Snow begins to fall.',hush:'🌬️ The wind lies down. A storm is coming up behind the hills.',mist:'🌫️ Mist lies in the hollows.',rainbow:'🌈 A rainbow over the valley!'};
 export function install(G){
  const T=G.THREE,W=G.world,P=G.horse.player,air=window._weather,sky=createSky(),smallScreen=!!G.small?.life,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,smooth=(v,a,b)=>{const k=cl((v-a)/(b-a));return k*k*(3-2*k);};
  const sound=createWeatherSound(G),uT={value:0};let wish=0,facts={},said='',t=0,near=1,cold=0,dry=0;
@@ -27,8 +27,8 @@ export function install(G){
   const n=sky.now,reg=G.atmos?.reg||{};
   const want=S.snowing&&sky.held?1:winter()?1:smooth(reg.snow||0,.12,.55);cold+=(want-cold)*(dt?1-Math.exp(-dt*.8):1);dry=reg.badland||0;
   const shut=smooth(n.cloud*.55+n.dark*.5,.24,.98);
-  air.rain=n.rain*(1-cold)*(1-.6*dry);air.snow=n.rain*cold;air.grey=shut;air.dark=n.dark*n.dark*(1-.35*(f.night||0));air.mist=n.mist*(1-.7*dry);air.bow=n.bow*smooth(f.sun??30,.5,4)*(1-smooth(f.sun??30,40,46))*(1-air.rain);
-  WIND.blow.value=air.wind=cl(gust(t,n.wind)*(1+.25*dry));WIND.clock.value+=dt*(.55+1.1*n.wind);
+  air.rain=n.rain*(1-cold)*(1-.6*dry);air.snow=n.rain*cold;air.grey=shut;air.dark=n.dark*n.dark*(1-.35*(f.night||0));air.mist=n.mist*(1-.7*dry);air.bow=n.bow*smooth(f.sun??30,.5,4)*(1-air.rain);
+  WIND.wet.value=air.wet;WIND.blow.value=air.wind=cl(gust(t,n.wind)*(1+.25*dry));WIND.clock.value+=dt*(.55+1.1*n.wind);
   // The ground takes the rain up quickly and gives it back slowly.
   air.wet=cl(air.wet+dt*(air.rain>.05?air.rain*.10:-.013));
   air.timer=sky.left;air.mode=sky.held?(['shower','storm','easing'].includes(sky.kind)&&!S.snowing?'rain':sky.kind==='rainbow'?'rainbow':'clear'):air.rain>.10?'rain':air.bow>.30?'rainbow':'clear';
@@ -51,14 +51,15 @@ export function install(G){
  function say(){
   const word=sky.held?'':air.rain>.12?'rain':air.snow>.16&&!winter()?'snow':sky.kind==='hush'?'hush':sky.kind==='mist'&&sky.now.mist>.4?'mist':air.mode==='rainbow'?'rainbow':'';
   if(word===said)return;const before=said;said=word;if(!word||word==='rain'&&before==='snow'||word==='snow'&&before==='rain')return;
-  if(G.input?.blocked?.()||document.body.classList.contains('dialogue-open'))return;G.toast(SAY[word]);
+  if(G.input?.blocked?.()||/dialogue-open|photo-studio|posing/.test(document.body.className))return;G.toast(SAY[word]);
  }
 
  const riders=[];
  function company(){riders.length=0;const cam=G.camera.position,rig=G.horse.RIG?.();if(rig?.ready&&!G.onFoot?.on)riders.push({rig,speed:P.speed});if(G.onFoot?.on){const e=G.onFoot.parked;if(e?.rig)riders.push({rig:e.rig,speed:0});}
   for(const e of [...(G.horse.herd?.()||[]),...(W.visitors||[])]){if(riders.length>5)break;const p=e.pos||e.parts?.group?.position;if(e.rig&&e.rigReady!==false&&p&&Math.hypot(p.x-cam.x,p.z-cam.z)<16)riders.push({rig:e.rig,speed:e.speed||0});}return riders;}
 
- let slow=0;const veil=new T.Color();
+ const FLAKES=smallScreen?3600:9500,FEWER={low:.35,medium:.62,high:1};
+ let slow=0;const veil=new T.Color(),WHITE=new T.Color(1,1,1);
  G.on('sky',(dt,time,f)=>{
   t=time;facts={sun:f.sun,morning:f.morning,night:f.night,calm:wish===1,fair:wish===2};
   // In the photo studio time may stand still; the sky you ask for comes all the same.
@@ -68,8 +69,8 @@ export function install(G){
   const cam=G.camera,indoors=document.body.classList.contains('se-screen-open')||document.body.classList.contains('summoning'),day=cl(1-(facts.night||0)),light=.16+.84*day*(1-.3*air.dark);
   if(air.rain>.03&&!indoors){splashes||=createSplashes({THREE:T,scene:G.scene,groundAt:W.groundH,waterAt:(x,z)=>G.onFoot?.waterAt?.(x,z)?.depth||0,count:smallScreen?42:96});splashes.tick(dt,{camera:cam,amount:air.rain,light});}else splashes?.tick(dt,{camera:cam,amount:0});
   /* Snow country: a little always falls there, and a storm fills the air. In the winter feast the whole valley has its own. */
-  const reg=G.atmos?.reg?.snow||0,flakes=indoors||winter()?0:cl(Math.max(smooth(reg,.05,.5)*.34,air.snow*1.15));
-  if(flakes>.02||snow?.mesh.visible){if(!snow){snow=createSnowfall(T,{uTime:uT,high:smallScreen?2400:5200});G.scene.add(snow.mesh);}uT.value=(uT.value+dt)%3600;const fog=G.scene.fog?.color;if(fog){veil.copy(fog);const l=veil.r*.3+veil.g*.6+veil.b*.1;veil.lerp(new T.Color(1,1,1),.22).multiplyScalar(l>.3?1.15:1.5);}snow.tick(dt,{camera:cam,want:flakes,sky:veil,quality:G.quality?.()||'high',height:G.renderer?.domElement?.height||900});}
+  const reg=G.atmos?.reg?.snow||0,flakes=indoors||winter()?0:cl(Math.max(smooth(reg,.05,.5)*.34,air.snow*1.7));
+  if(flakes>.02||snow?.mesh.visible){if(!snow){snow=createSnowfall(T,{uTime:uT,high:FLAKES,box:[32,15,32]});G.scene.add(snow.mesh);}uT.value=(uT.value+dt)%3600;const fog=G.scene.fog?.color;if(fog){veil.copy(fog);const l=veil.r*.3+veil.g*.6+veil.b*.1;veil.lerp(WHITE,.22).multiplyScalar(l>.3?1.15:1.5);}snow.tick(dt,{camera:cam,want:flakes>.02?.5+.5*flakes:0,sky:veil,quality:'high',height:G.renderer?.domElement?.height||900});snow.mesh.geometry.setDrawRange(0,Math.round(FLAKES*(FEWER[G.gfx?.get?.()]??1)*(.10+.90*flakes)));}
   const chill=Math.max(cold,smooth(8-(facts.sun??30),0,9)*(facts.morning?.8:.35),air.mist*.7);
   if(chill>.05){breath||=createBreath({THREE:T,scene:G.scene,count:smallScreen?28:56});breath.tick(dt,{cold:chill,riders:company(),wind:air.wind,light:.30+.70*day});}else if(breath?.mesh.visible)breath.tick(dt,{cold:0});
   slow-=dt;if(slow<=0){slow=.25;say();sound.tick({rain:indoors?air.rain*.5:Math.max(air.rain,0),wind:indoors?0:air.wind,t:time},{under:indoors});}

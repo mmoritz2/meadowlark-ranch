@@ -1,7 +1,8 @@
 /* One wind for everything that bends in it. Grass, reeds, bushes, leaves and manes read the same two numbers, so a gust
    goes through all of them together, and over a meadow it rolls like a wave over water.
-   blow: how strong it is now, 0..1; clock: its own time, which runs faster in a strong wind and never jumps. */
-export const WIND={blow:{value:.22},clock:{value:0}};
+   blow: how strong it is now, 0..1; clock: its own time, which runs faster in a strong wind and never jumps.
+   wet: how much rain hangs in the leaves; wet leaves are darker and a little cooler. */
+export const WIND={blow:{value:.22},clock:{value:0},wet:{value:0}};
 export const HEADING=[.94,.34];                                        // where it blows to: east and a little south
 export const WORDS=`uniform float windBlow,windClock;
 float windLean(){return .74+1.5*windBlow;}
@@ -25,9 +26,12 @@ const RULES=[
  [/transformed\.z\+=sin\(hedgeSway\*1\.35[^;]+;/,'transformed.xz+=windBow(hedgeAt.xz)*hedgeTip*.09;'],
  [/transformed\.z\+=cos\(flowerTime\*1\.2\+fWave\)[^;]+;/,'transformed.xz+=windIn(instanceMatrix,windBow(fRoot))*transformed.y*.7;'],
 ];
+const TINT='#include <color_fragment>';
 export function bend(sh){
  const v=sh.vertexShader;if(v.includes('windBlow'))return sh;
- for(const [say,add]of RULES)if(say.test(v)){sh.uniforms.windBlow=WIND.blow;sh.uniforms.windClock=WIND.clock;sh.vertexShader=WORDS+v.replace(say,m=>m+add.replace('$1',m.match(say)[1]||''));break;}
+ for(const [say,add]of RULES)if(say.test(v)){sh.uniforms.windBlow=WIND.blow;sh.uniforms.windClock=WIND.clock;sh.vertexShader=WORDS+v.replace(say,m=>m+add.replace('$1',m.match(say)[1]||''));
+  if(sh.fragmentShader?.includes(TINT)){sh.uniforms.windWet=WIND.wet;sh.fragmentShader='uniform float windWet;\n'+sh.fragmentShader.replace(TINT,TINT+'\ndiffuseColor.rgb*=mix(vec3(1.0),vec3(.68,.76,.72),windWet);');}
+  break;}
  return sh;
 }
 /* The same for a whole material, after everything else has had its say. */

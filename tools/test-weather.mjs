@@ -24,8 +24,8 @@ test('the wind lies down before a storm, and a storm ends in a rainbow or a clea
  const s=createSky(dice(5));s.go('hush',14);for(let i=0;i<139;i++)s.tick(.1,{sun:30});assert(s.now.wind<.09,'still '+s.now.wind);assert(s.now.dark>.4);assert.equal(NEXT.hush.to[0][0],'storm');
  const walk=['storm'];while(walk.length<6)walk.push(follow(walk.at(-1),{sun:30},()=>.1));assert.deepEqual(walk.slice(0,3),['storm','easing','rainbow']);
 });
-test('no rainbow at night or at high noon, mist only at the end of the night',()=>{
- for(let i=0;i<60;i++){const d=dice(i+1);assert.notEqual(follow('shower',{sun:-6},d),'rainbow');assert.notEqual(follow('shower',{sun:52},d),'rainbow');assert.notEqual(follow('clear',{sun:40,morning:true},d),'mist');}
+test('no rainbow at night, mist only at the end of the night',()=>{
+ for(let i=0;i<60;i++){const d=dice(i+1);assert.notEqual(follow('shower',{sun:-6},d),'rainbow');assert.notEqual(follow('clear',{sun:40,morning:true},d),'mist');}
  assert.equal(follow('shower',{sun:20},()=>.5),'rainbow');assert.equal(follow('clear',{sun:4,morning:true},()=>.9),'mist');
 });
 test('who wants no storms gets none, and who wants fair weather keeps it',()=>{
@@ -45,7 +45,7 @@ test('every plant that sways bends in the one wind, once',()=>{
  const still={uniforms:{},vertexShader:'void main(){}'};bend(still);assert.equal(still.vertexShader,'void main(){}');
 });
 test('the sky paints cloud, storm, far lightning and a rainbow opposite the sun',()=>{
- const m=createPastoralSky(THREE);for(const k of ['rain','dark','bow','flash'])assert(m.uniforms[k],k);assert.match(m.fragmentShader,/acos\(clamp\(dot\(d,-sd\)/);assert(!/`|\$\{/.test(m.fragmentShader));
+ const m=createPastoralSky(THREE);for(const k of ['rain','dark','bow','flash'])assert(m.uniforms[k],k);assert.match(m.fragmentShader,/acos\(clamp\(dot\(d,-bowSun\)/);assert(!/`|\$\{/.test(m.fragmentShader));
 });
 test('the wish about the weather belongs to the device, and the old three-line weather is gone',()=>{
  assert(DEVICE_KEYS.includes('skyWish'));const h=read('ranch3d.html');assert.equal(h.split("G.run('sky',").length,2);assert(!h.includes("weather.mode='rain'"));assert(!/weather\.mode==='rain'\?/.test(h));

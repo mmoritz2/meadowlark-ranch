@@ -864,6 +864,7 @@ import {createWorldFinish} from './assets/world-rendering.js?v=sun-and-air-4';
 import {createWorldShadows} from './assets/world-shadows.js?v=hair-cuts-1';
 import {createWorldAmbient} from './assets/world-ambient.js?v=clock-ambient-1';
 import {createRainStreaks} from './assets/rain-streaks.js?v=soft-rain-1';
+import {breezy} from './assets/weather/wind.mjs?v=1';
 import {secondsToRails} from './assets/jump-reach.mjs?v=1';
 import {createWayArrow} from './assets/way-arrow.mjs?v=1';
 import {createProgramWarmup} from './assets/program-warmup.mjs?v=timber-gates-1';
@@ -2883,7 +2884,7 @@ let dayT=0.34;
 const weather={mode:'clear',timer:90+Math.random()*120,rain:0,snow:0,grey:0,dark:0,mist:0,bow:0,wind:.22,wet:0,flash:new THREE.Vector4(0,.12,1,0)};
 window._weather=weather;
 window._setDay=v=>{dayT=((v%1)+1)%1;};   // debug/photo helper: 0=midnight 0.5=noon
-const rainStreaks=createRainStreaks({THREE,scene}),rain=rainStreaks.mesh;
+const rainStreaks=createRainStreaks({THREE,scene,count:SMALL?1300:3000}),rain=rainStreaks.mesh;
 const rainbow=new THREE.Group();
 // The bow itself is painted in the sky, opposite the sun (assets/pastoral-sky.js). This only says whether it is there.
 rainbow.position.set(-40,0,70);
@@ -15110,10 +15111,10 @@ function tickWorld(stepSeconds){
  sunOff.copy(elev>-3?sunDir:_moonDir).multiplyScalar(95);
  if(elev>-3)sun.color.copy(C_SUN_HIGH).lerp(C_SUN_LOW,lowSun);
  else sun.color.copy(C_MOON);
- stars.material.opacity=nightNow*(.92-.80*weather.grey);
+ stars.material.opacity=nightNow*.92*Math.pow(1-Math.max(weather.grey,weather.mist),1.6);
  stars.visible=stars.material.opacity>0.02;
  if(stars.visible)stars.rotation.y+=dt*0.004;
- moonS.material.opacity=Math.min(1,nightNow*1.4);
+ moonS.material.opacity=Math.min(1,nightNow*1.4)*(1-.92*weather.grey)*(1-.6*weather.mist);
  moonS.visible=nightNow>0.02;
  if(moonS.visible)moonS.position.copy(camera.position).addScaledVector(_moonDir,2600);
  // windows & lamps come on just before sunset

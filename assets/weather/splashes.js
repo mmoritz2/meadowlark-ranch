@@ -9,7 +9,7 @@ export function createSplashes({THREE:T,scene,groundAt,waterAt,count=90}){
  const mat=new T.ShaderMaterial({name:'Rain splashes',uniforms:u,transparent:true,depthWrite:false,side:T.DoubleSide,
   vertexShader:`uniform float now;attribute vec4 at;attribute vec2 how;varying vec2 vP;varying float vAge;varying float vWet;varying float vFar;
    void main(){vP=position.xz;vAge=clamp((now-at.w)/how.y,0.,1.);vWet=how.x;
-    float r=(vWet>.5?mix(.02,.17,sqrt(vAge)):mix(.012,.055,sqrt(vAge)));
+    float r=(vWet>.5?mix(.02,.17,sqrt(vAge)):mix(.022,.052,sqrt(vAge)));
     vec3 p=at.xyz+vec3(position.x*r,0.,position.z*r);vFar=1.-smoothstep(7.,11.,distance(at.xyz,cameraPosition));
     // On the ground the crown stands up a little, facing you; on the water it lies flat.
     if(vWet<.5){vec3 side=normalize(cross(vec3(0.,1.,0.),cameraPosition-at.xyz)+vec3(1e-5,0.,0.));p=at.xyz+side*position.x*r+vec3(0.,(position.z*.5+.5)*r*1.25*(1.-vAge*.4),0.);}
@@ -17,7 +17,9 @@ export function createSplashes({THREE:T,scene,groundAt,waterAt,count=90}){
   fragmentShader:`uniform vec3 color;uniform float opacity;varying vec2 vP;varying float vAge;varying float vWet;varying float vFar;
    void main(){float a;
     if(vWet>.5){float d=length(vP);a=smoothstep(.70,.86,d)*smoothstep(1.,.90,d)*(1.-vAge)*.75;}
-    else{float x=vP.x,y=vP.y*.5+.5,arm=abs(abs(x)-(.18+.72*y));a=smoothstep(.20,.02,arm)*smoothstep(1.02,.72,y+abs(x)*.12)*(1.-vAge)*(1.-vAge);a+=smoothstep(.16,.02,length(vec2(x*1.1,y-.12-.62*vAge)))*(1.-vAge)*.8;}
+    else{float x=vP.x,y=vP.y*.5+.5;a=smoothstep(.30,.0,abs(y-.05-.10*x*x))*smoothstep(.95,.35,abs(x))*(1.-vAge)*(1.-vAge)*.7;
+     // five beads thrown out of it, up and down again
+     for(int k=0;k<5;k++){float s=float(k)-2.,up=.92-.17*s*s;vec2 at2=vec2(s*.42*vAge+s*.05,.06+up*3.4*vAge*(1.-vAge));a+=smoothstep(.13,.03,length(vec2(x,y)-at2))*(1.-vAge*.7)*.85;}}
     if(a*vFar<.01)discard;gl_FragColor=vec4(color,a*vFar*opacity);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

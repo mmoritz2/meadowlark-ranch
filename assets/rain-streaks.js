@@ -1,7 +1,7 @@
 /* Rain as fine blurred streaks around the camera. The graphics card moves the
    drops, so a shower costs one draw call and no work on the processor, and it
    falls on hilltops too because it follows the camera instead of sea level. */
-export function createRainStreaks({THREE,scene,count=1700}){
+export function createRainStreaks({THREE,scene,count=3000}){
  const geo=new THREE.InstancedBufferGeometry();
  geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,0,0,1,0,0,1,1,0,-1,1,0]),3));
  geo.setIndex([0,1,2,0,2,3]);
@@ -23,7 +23,7 @@ export function createRainStreaks({THREE,scene,count=1700}){
     float want=.0032,least=far*.0011,width=max(want,least);
     p+=side*position.x*width-fall*position.y*mix(.45,.8,seed.w);
     vAcross=vec2(position.x,position.y);
-    vFade=want/width*smoothstep(1.2,3.,far)*(1.-smoothstep(9.,13.,far))*mix(.5,1.,seed.w)*1.5;
+    vFade=want/width*smoothstep(1.4,5.,far)*(1.-smoothstep(9.5,13.,far))*mix(.5,1.,seed.w)*1.5;
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    }`,
   fragmentShader:`
@@ -40,5 +40,5 @@ export function createRainStreaks({THREE,scene,count=1700}){
  let last=0;const lean=new THREE.Vector2(1.7,.9);
  return {mesh,update(t,light){const dt=Math.max(0,Math.min(.1,t-last));last=t;uniforms.time.value=t%600;uniforms.slant.value.lerp(lean,1-Math.exp(-dt*1.6));uniforms.drift.value.addScaledVector(uniforms.slant.value,dt);if(light!==undefined)uniforms.color.value.set('#dfe9f0').multiplyScalar(light);},
   /** amount 0..1: a few drops, a shower, a downpour. wind 0..1 */
-  fall(amount,wind=.3){mesh.visible=amount>.012;if(!mesh.visible)return;geo.instanceCount=Math.round(count*Math.min(1,.10+.95*amount));uniforms.opacity.value=.20+.22*amount;lean.set(.94,.34).multiplyScalar(.6+6.4*wind);}};
+  fall(amount,wind=.3){mesh.visible=amount>.012;if(!mesh.visible)return;geo.instanceCount=Math.round(count*Math.min(1,.10+.95*amount));uniforms.opacity.value=.22+.26*amount;lean.set(.94,.34).multiplyScalar(.6+6.4*wind);}};
 }

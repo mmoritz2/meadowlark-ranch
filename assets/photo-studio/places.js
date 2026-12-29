@@ -19,8 +19,10 @@ export function createPlaces({G}){
   {id:'balloon',see:c=>{if(!balloons){balloons=[];G.scene.traverse(o=>{if(o.name==='Scenery | sewn touring balloon')balloons.push(o);});}return balloons.some(b=>{b.getWorldPosition(spot);return sight(c,[2,6,10].map(y=>new T.Vector3(spot.x,spot.y+y,spot.z)),{near:95,part:1,tall:.1,slack:7});});}},
   {id:'barn',see:c=>sight(c,[V(-16,-14,3),V(-16,-14,5.5),V(-13,-14,3)],{near:220,part:1,slack:9})},
  ];
- /** the arch of the rainbow */
- function bow(cam,box){const m=box(Array.from({length:9},(_,i)=>{const a=.5+i*.27;return new T.Vector3(-40+34*Math.cos(a)*Math.cos(.9),34*Math.sin(a),70-34*Math.cos(a)*Math.sin(.9));}),cam);return !!m&&m.share>=.55;}
+ /** the arch of the rainbow: it stands 42 degrees round the point opposite the sun, as pastoral-sky.js paints it */
+ function bow(cam,box){const s=W.sunDir,flat=Math.max(Math.hypot(s.x,s.z),.05),c=new T.Vector3(-s.x,-Math.min(s.y,.24*flat),-s.z).normalize(),a=new T.Vector3(-c.z,0,c.x).normalize(),b=new T.Vector3().crossVectors(a,c),q=41.6*Math.PI/180,pts=[];
+  for(let i=0;i<=20;i++){const w=i/20*Math.PI,p=c.clone().multiplyScalar(Math.cos(q)).addScaledVector(a,Math.sin(q)*Math.cos(w)).addScaledVector(b,Math.sin(q)*Math.sin(w)*(b.y<0?-1:1));if(p.y>.05)pts.push(p.multiplyScalar(900).add(cam.position));}
+  const m=pts.length>4&&box(pts,cam);return !!m&&m.share>=.5;}
  /** how large the largest flower is that one can see, as a share of the picture */
  let beds=null;const M=new T.Matrix4();
  function flower(cam,box,seen){

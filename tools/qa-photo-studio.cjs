@@ -52,7 +52,7 @@ let nth=0;async function scene(p,label,want,make,arg){const v=await p.evaluate(m
   await scene(p,'against the sun',['light_against'],async()=>{const G=__features,s=G.world.sunDir,P=G.horse.player;__look([P.pos.x-s.x*6,1.1,P.pos.z-s.z*6],[P.pos.x,1.7,P.pos.z],46);});
   await scene(p,'under the stars',['light_moon'],async()=>{const G=__features;G.time.setDay(.93);__run(3);__near([4.5,.6,3],[0,1.7,0],56);});
   await scene(p,'rain',['light_rain'],async()=>{const G=__features;G.time.setDay(.42);document.querySelector('[data-tab=light]').click();document.querySelector('[data-op="sky:rain"]').click();__run(30);__near([2,1.6,5],[0,1.2,0],44);});
-  await scene(p,'a rainbow',['light_bow'],async()=>{const G=__features;__put(-10,20,-1);await __open();document.querySelector('[data-tab=light]').click();document.querySelector('[data-op="sky:rainbow"]').click();__run(10);__look([10,3,20],[-40,20,70],60);});
+  await scene(p,'a rainbow',['light_bow'],async()=>{const G=__features;__put(-10,20,-1);await __open();document.querySelector('[data-tab=light]').click();document.querySelector('[data-op="sky:rainbow"]').click();__run(10);const s=G.world.sunDir,f=Math.hypot(s.x,s.z),P=G.horse.player.pos;__look([P.x+s.x/f*6,3,P.z+s.z/f*6],[P.x-s.x/f*40,16,P.z-s.z/f*40],62);});
   check(await p.evaluate(()=>{const G=__features,d=G.time.dayT();document.querySelector('[data-op=now]').click();__run(3);return G.time.skyNow()==='clear'&&!document.querySelector('[data-op=now]');}),'hour and weather go back to what they were');
   await scene(p,'snow',['light_snow'],async()=>{__put(-160,-205,.6);await __open();__near([3,1.6,6],[0,1.2,0],44);});
  }

@@ -115,7 +115,7 @@ export function install(G){
  const LIGHT=A.light={
   noon:{key:4.50,fill:1.12,air:.10,eye:1.32,bloom:1.0},
   low :{key:5.30,fill:1.34,air:.42,eye:1.30,bloom:1.6},
-  rain:{key:0.95,fill:1.80,air:0,eye:1.26,bloom:1.0},
+  rain:{key:0.52,fill:1.95,air:0,eye:1.26,bloom:1.0},
   night:{key:2.20,fill:3.50,air:.04,eye:2.10,bloom:1.6},
  };
 
@@ -495,7 +495,7 @@ export function install(G){
   }
 
   /* -- the night sky -- */
-  const nightSky=cl(K.night*1.25,0,1)*(1-rain*0.8);
+  const nightSky=cl(K.night*1.25,0,1)*Math.pow(1-cl(Math.max(rain,A.mist||0),0,1),1.6);   // no star shines through a cloud
   A.nightSky=nightSky;
   starM.visible=nightSky>0.02;starM.material.uniforms.uOp.value=nightSky;
   starM.material.uniforms.uTime.value=t;
@@ -541,7 +541,9 @@ export function install(G){
  const SM={key:2.6,fill:1.1,fogD:0.00125,vale:1,eye:1,air:0};
  const _fogSm=C('#b8d8e9');
  let previousDay=null;
- G.on('lighting',elapsed=>{
+ G.on('lighting',passed=>{
+  // While a photographer holds the time still, the light of a newly chosen hour or sky comes all the same.
+  const elapsed=G.photoPause?Math.max(passed,G.frameDt||0):passed;
   readClock();
   const day=G.time.dayT(),delta=previousDay===null?1:Math.abs(day-previousDay);
   // Photo-time jumps and first load must not leave yesterday's bright haze
@@ -566,9 +568,11 @@ export function install(G){
   // The sun goes out as it goes down, and the moon comes up as slowly on the other side. Between the two only the sky
   // gives light. (It used to shine on from under the horizon, and every fence and wood turned blood red.)
   const up=e>-3?lerp(.05,1,sstep(e,-1.2,8.5)):lerp(.05,1,sstep(-e,3,7));
-  const low=K.horizon*(1-K.night),mixed=name=>lerp(lerp(lerp(LIGHT.noon[name],LIGHT.low[name],low),LIGHT.rain[name],rain),LIGHT.night[name],nightReadability);
+  // Behind a cloud the sun is soon gone, long before the sky is closed: no sharp shadows on a grey day.
+  const veiled=1-Math.pow(1-rain,1.7);
+  const low=K.horizon*(1-K.night),mixed=name=>lerp(lerp(lerp(LIGHT.noon[name],LIGHT.low[name],low),LIGHT.rain[name],name==='key'?veiled:rain),LIGHT.night[name],nightReadability);
   if(sun){
-   SM.key+=(mixed('key')*up*(1-.42*dark)*(1-.40*mist)-SM.key)*blend(3.5);
+   SM.key+=(mixed('key')*up*(1-.42*dark)*(1-.40*mist)*(1-.50*rain*nightReadability)-SM.key)*blend(3.5);
    sun.intensity=SM.key*(0.74+0.26*(A.cloud||1));   // a cloud passing over dims the world, not only the turf
    sun.color.copy(_sun).lerp(WHITE,rain*.6).lerp(C_RIDE_MOON,nightReadability);
    // Shadow coverage is owned by the terrain-following quality controller.
@@ -625,6 +629,7 @@ export function install(G){
    if(REG.snow>0.02)_fog.lerp(_tmp.setHex(0xdfe8f0).lerp(C_NIGHT_HOR,1-K.day).multiplyScalar(lum),REG.snow*0.45);
    _fogSm.lerp(_fog,blend(2.2));      // so a shower arriving is a change in weather, not a cut
    scene.fog.color.copy(_fogSm);
+   if(SU?.haze){SU.haze.value.copy(_fogSm).multiplyScalar(SM.eye);SU.mist.value=cl(mist*mist*.92+.42*(A.falls||0)+.55*(A.flurry||0),0,1);}
    /* Clear air keeps nearby subjects crisp and softens the distant ridges.
       Smaller dusk/dawn additions retain the horizon through warm light. */
    let d=0.00145+0.00035*K.horizon+0.00040*K.dawn+0.00018*K.night+.00045*rain+.0025*(A.falls||0)+.0062*(A.flurry||0)+.0078*mist*mist;

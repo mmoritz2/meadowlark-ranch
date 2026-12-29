@@ -34,7 +34,7 @@ export function follow(kind,{sun=30,morning=false,calm=false,fair=false}={},dice
  if(fair)return 'clear';
  const rows=NEXT[kindOf(kind)].to.map(([k,w])=>{
   if(k==='mist')w*=morning&&sun<16?5:sun<-2?.8:0;            // mist belongs to the end of the night
-  if(k==='rainbow'&&!(sun>2&&sun<46)){k='clear';}            // no bow without a sun behind you
+  if(k==='rainbow'&&!(sun>2)){k='clear';}                      // no bow without a sun behind you
   if(k==='hush'&&calm)k='shower';
   return [k,w];
  });
