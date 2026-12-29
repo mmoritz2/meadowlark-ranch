@@ -8,7 +8,13 @@ import {installSideflow7} from './rider-long-framing.js?v=hair-flow76-20261012';
 import {finishRiderComplexion} from './rider-complexion.mjs?v=character-foundation99-20261021';
 import {riderMaterialLifecycle15} from './rider-material-lifecycle.js?v=character-polish-20261009';
 import {installSweptCrown} from './rider-swept-crown.mjs?v=quick-load-1';
+import {createFaceLook} from './rider-face-look.mjs?v=1';
 import {refineRiderNeckNormals} from './rider-neck-normals.mjs?v=neck-fairing-20261020';
+/** freckles and face paint for the boy (the girl's are put on in rider-rain109.mjs) */
+function paintable(T,rig){
+ const face=rig.faceLook=createFaceLook(T),look=rig.setLook,dispose=rig.dispose;Object.assign(rig.u,face.uniforms);
+ rig.setLook=f=>{const r=look.call(rig,f);face.wear(f);return r;};rig.dispose=(...a)=>{face.dispose();return dispose.apply(rig,a);};
+}
 function createLegacyRiderLibrary(options){
  const lifecycle=options.riderMaterialLifecycle||riderMaterialLifecycle15;
  // Finish every material before the world receiver installs its shader hooks.
@@ -19,6 +25,7 @@ function createLegacyRiderLibrary(options){
   installSweptCrown(options.THREE,rig);
   finishRiderComplexion(rig);
   finishLegacyRider(options.THREE,rig);
+  if(rig.kit.body==='m')paintable(options.THREE,rig);
   lifecycle.trackRig(rig);
   try{return rig.kit.headAsset.portrait99?installHair99(options.THREE,rig,lifecycle):installLong98(options.THREE,rig,lifecycle);}catch(error){rig.dispose();throw error;}
  }};

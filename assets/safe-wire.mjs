@@ -197,7 +197,7 @@ export function createSafeWire(ctx){
   // the rider
   for(const k of ['s','p','hr','sk','bt'])o[k]=colour(m[k])||null;
   o.hm=m.hm==='none'?'none':colour(m.hm)||null;
-  id('rhs','riderHair');put(o,'bo',pick(m.bo,'m','f'));id('of','outfit');id('ey','eyes');id('ew','riderWear');id('er','riderWear');id('nw','riderWear');id('pt','title');
+  id('rhs','riderHair');put(o,'bo',pick(m.bo,'m','f'));id('of','outfit');id('ey','eyes');id('ew','riderWear');id('er','riderWear');id('nw','riderWear');id('fk','riderWear');id('fp','riderWear');id('pt','title');
   // what the two of them are doing
   o.em=W.has('emote',m.em)?m.em:null;o.rem=W.has('riderEmote',m.rem)?m.rem:null;
   o.he=Array.isArray(m.he)&&W.has('emote',m.he[0])?[m.he[0],num(m.he[1],0,60)||0]:0;

@@ -1,3 +1,4 @@
+import {FACE_GLSL_HEAD,faceGLSL} from './rider-face-look.mjs?v=1';
 import {PORTRAIT99} from './rider-portrait99-data.mjs?v=character-foundation99-20261021';
 import {createTriangleSurface} from './rider-head-surface.js?v=character-polish-20261009';
 import {installRiderDiffuseResponse98} from './rider-skin-lighting98.js?v=character-redesign98-20261020';
@@ -116,14 +117,16 @@ function portraitLashes(T,asset,body){
 
 export function patchPortraitHead99(material,u,asset,body){
  const cfg=asset.config,mouth=asset.portrait99.mouth;
+ // Where the face's picture (rider-face-look.mjs) lies: fitted by the eyes and the mouth, which stand elsewhere than the girl's.
+ const eye=cfg.target,k=(eye[1]-mouth.center[1])/.0675,wide=eye[0]/.033,fit=faceGLSL({where:'vec3(vPortrait99.x,vPortrait99.y,vPortrait99.z)',zc:eye[2]-.062*wide,chin:eye[1]-.1135*k,k,lip:'lip'});
  material.map=null;material.normalMap=null;material.roughness=.62;material.ior=1.4;material.specularIntensity=.30;
  material.onBeforeCompile=sh=>{
-  Object.assign(sh.uniforms,u);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 uFaceBind;varying vec3 vPortrait99;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPortrait99=(uFaceBind*vec4(position,1.0)).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uSkin;varying vec3 vPortrait99;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat portraitFront=smoothstep(.040,.072,vPortrait99.z);\nfloat lipX=vPortrait99.x/'+mouth.halfWidth.toFixed(8)+';\nfloat lipY=vPortrait99.y-'+mouth.center[1].toFixed(8)+'+.0018*pow(abs(lipX),2.0);\nfloat lip=exp(-pow(abs(lipX),6.0)-pow(lipY/.0061,4.0))*portraitFront;\nfloat cheek=exp(-pow((abs(vPortrait99.x)-.049)/.021,2.0)-pow((vPortrait99.y-.063)/.023,2.0))*portraitFront;\nvec3 portraitSkin=mix(uSkin,uSkin*vec3(1.025,.86,.85),cheek*.30);\nvec3 portraitLip=uSkin*vec3(.83,.30,.36)+vec3(.008,.001,.002);\ndiffuseColor.rgb=mix(portraitSkin,portraitLip,lip*'+(body==='f'?'.82':'.52')+');');
+  Object.assign(sh.uniforms,{uFaceSheet:{value:null},uFaceOn:{value:0},uFaceSolid:{value:0}},u);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 uFaceBind;varying vec3 vPortrait99;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPortrait99=(uFaceBind*vec4(position,1.0)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uSkin;varying vec3 vPortrait99;\n'+FACE_GLSL_HEAD);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat portraitFront=smoothstep(.040,.072,vPortrait99.z);\nfloat lipX=vPortrait99.x/'+mouth.halfWidth.toFixed(8)+';\nfloat lipY=vPortrait99.y-'+mouth.center[1].toFixed(8)+'+.0018*pow(abs(lipX),2.0);\nfloat lip=exp(-pow(abs(lipX),6.0)-pow(lipY/.0061,4.0))*portraitFront;\nfloat cheek=exp(-pow((abs(vPortrait99.x)-.049)/.021,2.0)-pow((vPortrait99.y-.063)/.023,2.0))*portraitFront;\nvec3 portraitSkin=mix(uSkin,uSkin*vec3(1.025,.86,.85),cheek*.30);\nvec3 portraitLip=uSkin*vec3(.83,.30,.36)+vec3(.008,.001,.002);\ndiffuseColor.rgb=mix(portraitSkin,portraitLip,lip*'+(body==='f'?'.82':'.52')+');\n'+fit);
   sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.63,.43,lip*.85);');
  };
- material.customProgramCacheKey=()=>'rider-portrait99-head-'+body;
+ material.customProgramCacheKey=()=>'rider-portrait99-head-face1-'+body;
  delete material.userData.riderDiffuseResponse98;installRiderDiffuseResponse98(material,{kind:'skin',strength:1});
  material.userData.riderNaturalSkin={version:99,anatomicalHead:true,geometryDeformation:false,selectedSkinUniform:true,spatialRoughness:true};
 }

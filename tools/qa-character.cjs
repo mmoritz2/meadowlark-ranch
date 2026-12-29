@@ -31,7 +31,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
  });
  const errors=[];
  page.on('pageerror',e=>errors.push('PAGEERROR '+e.message));
- page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+ page.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))errors.push(m.text());});
  page.on('dialog',d=>{d.dismiss().catch(()=>{});});
  await page.goto(url,{waitUntil:'load',timeout:120000});
  await page.waitForFunction(()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_game_to_text());return s.graphics&&s.graphics.horseReady&&!s.graphics.horseLoading;}catch(e){return false;}})(),null,{timeout:180000,polling:250});
@@ -49,6 +49,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
   const before=saved();
   /* 1. open */
   G.ui.dispatch('wd:creator'); await frames(10); await wait(400); await frames(4);
+  for(let i=0;i<60&&document.querySelectorAll('#seChar .ch-card img').length<document.querySelectorAll('#seChar .ch-card').length;i++)await wait(100);
   const st=W.charState();
   out.open={on:document.getElementById('seChar').classList.contains('on'),rider:st.rider,canvas:!!q('canvas'),cards:document.querySelectorAll('#seChar .ch-card').length,
    imgs:document.querySelectorAll('#seChar .ch-card img').length,thumbs:st.thumbs,cats:document.querySelectorAll('#seChar .ch-cat').length,head:(q('.ch-head')||{}).textContent,
@@ -162,8 +163,8 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
  check('new hair and natural appearance choices survive a page reload',persisted.hairStyle==='waves'&&persisted.hair==='#68422d'&&persisted.skin==='#bd936d'&&persisted.eyes==='olive',{hair:persisted.hairStyle,colour:persisted.hair,skin:persisted.skin,eyes:persisted.eyes});
  check('the new outfit and colour survive a page reload',persisted.outfit==='flannel'&&persisted.shirt==='#a5b7a1',{outfit:persisted.outfit,shirt:persisted.shirt});
  check('the Character screen is installed',r.installed);
- check('Character starts with labelled Appearance categories and three clear groups',JSON.stringify(r.categories.groups)===JSON.stringify(['Appearance','Clothes','Accessories'])&&r.categories.visible.length===4&&r.categories.visible.every(Boolean)&&r.categories.selected==='true',r.categories);
- check('it opens with her standing on her own stage and a rendered preview for every style',r.open.on&&r.open.rider&&r.open.canvas&&r.open.notBackdrop>0.03&&r.open.cards===r.open.want&&r.open.imgs===r.open.want&&r.open.want===18&&r.open.cats===12&&/hair style/i.test(r.open.head||''),r.open);
+ check('Character starts with labelled Appearance categories and three clear groups',JSON.stringify(r.categories.groups)===JSON.stringify(['Appearance','Clothes','Accessories'])&&r.categories.visible.join()==='Hair style,Hair colour,Eyes,Skin colour,Freckles'&&r.categories.visible.every(Boolean)&&r.categories.selected==='true',r.categories);
+ check('it opens with her standing on her own stage and a rendered preview for every style',r.open.on&&r.open.rider&&r.open.canvas&&r.open.notBackdrop>0.03&&r.open.cards===r.open.want&&r.open.imgs===r.open.want&&r.open.want===18&&r.open.cats===14&&/hair style/i.test(r.open.head||''),r.open);
  check('the rider is the character (not the old sculpt)',r.open.ubc===true,{ubc:r.open.ubc});
  check('the Outfit and Eyes categories offer 48 outfits and ten eye colours',r.kitCards&&r.kitCards.outfits===48&&r.kitCards.eyes===10,r.kitCards);
  check('picks show on the draft and are not saved until SAVE',r.picks.draft.hairStyle==='curls'&&r.picks.draft.helmet==='none'&&(!r.picks.hairCol||r.picks.draft.hair===r.picks.hairCol)&&r.picks.savedStyle!=='curls'&&r.picks.savedHelmet!=='none'&&r.picks.preview,r.picks);

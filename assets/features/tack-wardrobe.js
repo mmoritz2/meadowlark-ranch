@@ -109,7 +109,7 @@ export function install(G){
  function allowed(s,it){return !it.cost||!!(s.wardrobe&&s.wardrobe.owned[it.id]);}
  function wearing(s,slot,val){const cur=s.rider[slot];return (cur==null&&val==null)||(String(cur||'').toLowerCase()===String(val||'').toLowerCase());}
  function fitOf(s){const r=s.rider||{},body=r.body||'f';return {shirt:r.shirt||DEF_SHIRT,pants:r.pants||DEF_PANTS,hair:r.hair||null,skin:r.skin||null,helmet:r.helmet||null,boots:r.boots||null,hairStyle:riderHairId(r.hairStyle,body),body,outfit:r.outfit||'riding',eyes:r.eyes||'brown',...accessoryFit(r)};}
- const lookKey=f=>[f.shirt,f.pants,f.hair,f.skin,f.helmet,f.boots,f.hairStyle,f.body,f.outfit,f.eyes,f.eyewear,f.earrings,f.neckwear].join('|');
+ const lookKey=f=>[f.shirt,f.pants,f.hair,f.skin,f.helmet,f.boots,f.hairStyle,f.body,f.outfit,f.eyes,f.eyewear,f.earrings,f.neckwear,f.freckles,f.paint].join('|');
  /* ---- the look, applied to a rider without rebuilding the herd ---------------------------- */
  function hairMeshes(R,fit){
   const head=R.sk&&R.sk.by&&R.sk.by.head; if(!head)return;
@@ -213,6 +213,8 @@ export function install(G){
  const ICO={
   eyewear:'<circle cx="6.8" cy="12" r="4.4"/><circle cx="17.2" cy="12" r="4.4"/><path d="M11.2 11.5h1.6M2.4 10L1 7M21.6 10L23 7"/>',
   earrings:'<path d="M7 4v4M17 4v4"/><ellipse cx="7" cy="14" rx="4" ry="6"/><ellipse cx="17" cy="14" rx="4" ry="6"/>',
+  freckles:'<path d="M5 5.5C6.8 4.2 9 3.5 12 3.5s5.2.7 7 2c.9 5.7.3 9.300-1.600 11.800C16 19.300 14.100 20.500 12 20.500s-4-1.200-5.400-3.200C4.700 14.800 4.100 11.200 5 5.500z"/><path d="M12 9.500v3.500l-1 .8"/><circle cx="7.900" cy="12.200" r=".7" fill="currentColor"/><circle cx="9.300" cy="14" r=".7" fill="currentColor"/><circle cx="7.900" cy="15" r=".5" fill="currentColor"/><circle cx="16.100" cy="12.200" r=".7" fill="currentColor"/><circle cx="14.700" cy="14" r=".7" fill="currentColor"/><circle cx="16.100" cy="15" r=".5" fill="currentColor"/>',
+  paint:'<path d="M20.500 3.500c-4.500 2-8 5.200-10.300 9l2.300 2.300c3.800-2.300 7-5.800 8-11.300z"/><path d="M9.200 13.500c-2.300-.2-3.800 1.200-3.900 3.200 0 1.500-.8 2.500-2.300 2.900 2 1.300 5 1.300 6.800-.3 1.300-1.100 1.700-2.500 1.400-3.800"/>',
   neckwear:'<path d="M4 4c0 6 3 11 8 13 5-2 8-7 8-13"/><path d="M12 17l-3 3 3 3 3-3z"/>',
   style:'<path d="M7 20c-1.6-2.2-2.2-5-1.6-8C6.3 7 9 4.5 12.4 4.6c3.6.1 6.2 2.9 6.4 6.6.2 3.4-.8 6.4-2.4 8.8"/><path d="M8.2 11.5c1.8-.4 4.4-2.1 5.6-4.2.9 1.9 2.6 3.2 4.6 3.6"/><path d="M9.5 15.5c.8.7 1.6 1 2.5 1s1.7-.3 2.5-1"/>',
   hair:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-1 1.6-2.1-.5-1.3.4-2.4 1.8-2.4H18a2.5 2.5 0 0 0 2.5-2.6C20.4 8 16.6 3.5 12 3.5z"/><circle cx="7.6" cy="11.4" r="1.2"/><circle cx="10.4" cy="7.6" r="1.2"/><circle cx="14.8" cy="7.9" r="1.2"/>',
@@ -229,12 +231,12 @@ export function install(G){
   eyes:'<path d="M2.8 12c2.3-3.9 5.5-5.9 9.2-5.9s6.9 2 9.2 5.9c-2.3 3.9-5.5 5.9-9.2 5.9S5.1 15.9 2.8 12z"/><circle cx="12" cy="12" r="3.1"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   outfit:'<path d="M8.5 3.8h7l1.2 3.4 3.3 1.3-1.7 5.2-2.3-.6V20H8V13.1l-2.3.6L4 8.5l3.3-1.3z"/><path d="M8.5 3.8c.7 1.7 1.9 2.6 3.5 2.6s2.8-.9 3.5-2.6M12 6.4V20M9.3 11h1.5M9.3 14h1.5"/>'
  };
- const CATS=[['style','Hair style','appearance'],['hair','Hair colour','appearance'],['eyes','Eyes','appearance'],['skin','Skin colour','appearance'],
+ const CATS=[['style','Hair style','appearance'],['hair','Hair colour','appearance'],['eyes','Eyes','appearance'],['skin','Skin colour','appearance'],['freckles','Freckles','appearance'],
   ['outfit','Outfit','outfit'],['helmet','Helmet','outfit'],['shirt','Top colour','outfit'],['pants','Trouser colour','outfit'],['boots','Boots','outfit'],
-  ['eyewear','Glasses','accessories'],['earrings','Earrings','accessories'],['neckwear','Neckwear','accessories']];
+  ['eyewear','Glasses','accessories'],['earrings','Earrings','accessories'],['neckwear','Neckwear','accessories'],['paint','Face paint','accessories']];
  if(!$('seCharCss')){
   const st=document.createElement('link'); st.id='seCharCss';
-  st.rel='stylesheet';st.href=new URL('../menu-character.css?v=rider-hair-1',import.meta.url).href;
+  st.rel='stylesheet';st.href=new URL('../menu-character.css?v=rider-faces-1',import.meta.url).href;
   document.head.appendChild(st);
  }
  const chRoot=document.createElement('div'); chRoot.id='seChar'; chRoot.setAttribute('role','dialog'); chRoot.setAttribute('aria-label','Your rider');
@@ -261,8 +263,8 @@ export function install(G){
   c.fillStyle=g;c.fillRect(0,0,8,256);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;
  }
  /* Hair is chosen bare-headed and from close by: the helmet comes off on the stage only, and is back on for everything else. */
- const HAIR_TABS=new Set(['style','hair']),FACE_TABS=new Set(['style','hair','eyes','skin','helmet','eyewear','earrings','neckwear']);
- const bareNow=()=>CH.zoom&&HAIR_TABS.has(CH.tab)&&CH.draft?.helmet!=='none';
+ const HAIR_TABS=new Set(['style','hair']),SKIN_TABS=new Set(['freckles','paint']),FACE_TABS=new Set(['style','hair','eyes','skin','helmet','eyewear','earrings','neckwear','freckles','paint']);
+ const bareNow=()=>CH.zoom&&(HAIR_TABS.has(CH.tab)||SKIN_TABS.has(CH.tab))&&CH.draft?.helmet!=='none';
  const staged=()=>bareNow()?{...CH.draft,helmet:'none'}:CH.draft;
  function lookOnStage(){if(CH.R)applyRiderLook(CH.R,staged());const n=$('chBare');if(n)n.hidden=!bareNow()||!$('chNote').hidden;}
  function comeNear(){if(!CH.byHand)CH.zoom=FACE_TABS.has(CH.tab);}
@@ -352,9 +354,9 @@ export function install(G){
    const head=R.rig?.bones?.Head;
    if(head){
     head.getWorldPosition(portraitFocus);
-    const hair=HAIR_TABS.has(CH.tab);portraitFocus.y+=(hair?-.10:.035)*CH.holder.scale.y;
+    const hair=HAIR_TABS.has(CH.tab),skin=SKIN_TABS.has(CH.tab);portraitFocus.y+=(hair?-.10:skin?.055:.035)*CH.holder.scale.y;
     // Keep the full helmet width inside narrow portrait panels.
-    const distance=Math.max(hair?1.5:.98,(hair?.56:.48)/(2*Math.tan(THREE.MathUtils.degToRad(CH.cam.fov)/2)*CH.cam.aspect));
+    const distance=Math.max(hair?1.5:skin?.72:.98,(hair?.56:skin?.34:.48)/(2*Math.tan(THREE.MathUtils.degToRad(CH.cam.fov)/2)*CH.cam.aspect));
     nearAt.set(portraitFocus.x,portraitFocus.y+.025,portraitFocus.z+distance);
    }else{nearAt.set(0,1.40+lift,1.35);portraitFocus.set(0,1.36+lift,0);}
    CH.cam.position.lerp(nearAt,CH.near);farAt.lerp(portraitFocus,CH.near);
@@ -471,7 +473,7 @@ export function install(G){
    if(!thumbCurrent(job))return;
    const cache=thumbCache(job.body,job.tab),items=thumbItems(job.body,job.tab,job.filter).filter(i=>!cache[i.id]);
    if(!items.length)return;
-   const hair=job.tab==='style',outfit=job.tab==='outfit',neck=job.tab==='neckwear';
+   const hair=job.tab==='style',outfit=job.tab==='outfit',neck=job.tab==='neckwear',onSkin=SKIN_TABS.has(job.tab);
    const W=outfit?144:192,H=192,pixels=thumbPixels(W,H,hair?1.15:1);
    rt=new THREE.WebGLRenderTarget(W,H);
    const sc=new THREE.Scene();sc.background=new THREE.Color(hair?'#e9dcbc':'#ddd8c8');
@@ -481,7 +483,7 @@ export function install(G){
    const cam=new THREE.PerspectiveCamera(30,W/H,.05,20),head=new THREE.Vector3();
    const neutral=hair?{body:job.body,helmet:'none',hair:'#765a46',skin:'#e3a37d',shirt:'#a19c95',pants:'#cfcac2',boots:'#8d8781',outfit:'riding',eyes:'brown',eyewear:'none',earrings:'none',neckwear:'none'}:
     outfit?{body:job.body,hairStyle:job.body==='f'?'ponytail':'short',hair:'#4a2e1c',skin:'#e3a37d',helmet:'none'}:
-    {body:job.body,hairStyle:job.body==='f'?'bun':'lowbun',hair:'#68422d',skin:'#e3a37d',helmet:'none',outfit:'riding',shirt:'#3d4a6e',eyewear:'none',earrings:'none',neckwear:'none'};
+    {body:job.body,hairStyle:job.body==='f'?'bun':onSkin?'short':'lowbun',hair:onSkin?'#8a4a26':'#68422d',skin:onSkin?'#efc4a2':'#e3a37d',helmet:'none',outfit:'riding',shirt:'#3d4a6e',eyewear:'none',earrings:'none',neckwear:'none',freckles:'none',paint:'none'};
    const look=item=>hair?{...neutral,hairStyle:item.id}:outfit?{...neutral,...outfitPalette(item)}:{...neutral,[job.tab]:item.id};
    // Connected outfits are already local factories. Keep native imported outfits supported.
    if(outfit&&!kit.connectedWardrobe&&typeof lib.outfitFor==='function'){
@@ -503,6 +505,7 @@ export function install(G){
     await Promise.resolve();if(!thumbCurrent(job))return;
     rig.root.updateWorldMatrix(true,true);rig.updateHairMass?.();
     if(hair){rig.bones.Head.getWorldPosition(head);head.y+=.04;cam.position.set(head.x+.07,head.y+.12,head.z+1);cam.lookAt(head.x,head.y-.035,head.z);}
+    else if(onSkin){rig.bones.Head.getWorldPosition(head);cam.position.set(head.x+.012,head.y+.088,head.z+.60);cam.lookAt(head.x+.012,head.y+.078,head.z);}   // only the face
     if(!await compileThumb(job,sc,cam,rt))return;
     // An input event queued during compilation gets a turn before the synchronous readback.
     if(!await thumbTurn(job))return;
@@ -552,7 +555,7 @@ export function install(G){
    }
   }else if(RIDER_ACCESSORIES[CH.tab]){
    const thumbs=CH.accessoryThumbs[(d.body||'f')+':'+CH.tab]||{};
-   h+='<div class="ch-look-note">Add the finishing touches. Each piece is free to mix with any outfit.</div>';
+   h+='<div class="ch-look-note">'+(CH.tab==='paint'?'Painted on just for fun. It washes off whenever you like.':CH.tab==='freckles'?'They take the colour of your rider\u2019s own skin.':'Add the finishing touches. Each piece is free to mix with any outfit.')+'</div>';
    for(const a of RIDER_ACCESSORIES[CH.tab]){
     const on=(d[CH.tab]||'none')===a.id;
     h+='<button class="ch-card'+(on?' sel':'')+'" data-ch="accessory:'+CH.tab+':'+a.id+'" aria-pressed="'+on+'">'+(a.id==='none'?'<span class="ic">'+SVGI(ICO.bare)+'</span>':thumbs[a.id]?'<img alt="" src="'+thumbs[a.id]+'">':'<span class="ic" style="color:'+a.col+'">'+SVGI(ICO[CH.tab])+'</span>')+'<span class="lb">'+esc(a.label)+'</span></button>';
@@ -592,7 +595,7 @@ export function install(G){
   setDraft({hairStyle:styles[Math.floor(Math.random()*styles.length)].id,hair:pick('hair'),skin:pick('skin'),shirt:pick('shirt'),pants:pick('pants'),boots:pick('boots'),
    helmet:Math.random()<0.5?'none':pick('helmet'),eyes:EYES[Math.floor(Math.random()*EYES.length)].id,
    outfit:OUTFITS[Math.floor(Math.random()*OUTFITS.length)].id,
-   ...Object.fromEntries(Object.entries(RIDER_ACCESSORIES).map(([slot,items])=>[slot,items[Math.floor(Math.random()*items.length)].id]))});
+   ...Object.fromEntries(Object.entries(RIDER_ACCESSORIES).map(([slot,items])=>[slot,Math.random()<({paint:.75,freckles:.5}[slot]||0)?'none':items[Math.floor(Math.random()*items.length)].id]))});
  }
 
  /* ---- open, close, save ------------------------------------------------------------- */
@@ -704,12 +707,12 @@ export function install(G){
  });
  G.ui.careHeader((s,h)=>'<button data-fx="wd:creator" style="font-size:11px">🧑 Rider</button>');
  /* ---- what club mates see ---------------------------------------------------------------- */
- G.on('netPos',(payload,s,h)=>{const r=(s&&s.rider)||{};payload.rhs=r.hairStyle||'long';if(typeof payload.hs!=='object')payload.hs=payload.rhs;payload.bt=r.boots||null;payload.bo=r.body||'f';payload.of=r.outfit||'riding';payload.ey=r.eyes||'brown';payload.ew=accessoryId('eyewear',r.eyewear);payload.er=accessoryId('earrings',r.earrings);payload.nw=accessoryId('neckwear',r.neckwear);payload.bd=prestigeOwned(s)?1:0;payload.ss=G.horse.TACK()&&G.horse.TACK().saddle&&G.horse.TACK().saddle.userData.style==='western'?'western':'english';});
+ G.on('netPos',(payload,s,h)=>{const r=(s&&s.rider)||{};payload.rhs=r.hairStyle||'long';if(typeof payload.hs!=='object')payload.hs=payload.rhs;payload.bt=r.boots||null;payload.bo=r.body||'f';payload.of=r.outfit||'riding';payload.ey=r.eyes||'brown';payload.ew=accessoryId('eyewear',r.eyewear);payload.er=accessoryId('earrings',r.earrings);payload.nw=accessoryId('neckwear',r.neckwear);payload.fk=accessoryId('freckles',r.freckles);payload.fp=accessoryId('paint',r.paint);payload.bd=prestigeOwned(s)?1:0;payload.ss=G.horse.TACK()&&G.horse.TACK().saddle&&G.horse.TACK().saddle.userData.style==='western'?'western':'english';});
  G.on('remote',(m,r)=>{
   if(!r||!r.rider)return;
   const bo=m.bo==='m'?'m':'f';
   const fit={shirt:m.s||DEF_SHIRT,pants:m.p||DEF_PANTS,hair:m.hr||null,skin:m.sk||null,helmet:m.hm||null,boots:m.bt||null,hairStyle:riderHairId(String(m.rhs||(typeof m.hs==='string'?m.hs:'long')).slice(0,32),bo),body:bo,
-   outfit:OUTFITS.some(o=>o.id===m.of)?m.of:'riding',eyes:EYES.some(e=>e.id===m.ey)?m.ey:'brown',...accessoryFit({eyewear:m.ew,earrings:m.er,neckwear:m.nw})};
+   outfit:OUTFITS.some(o=>o.id===m.of)?m.of:'riding',eyes:EYES.some(e=>e.id===m.ey)?m.ey:'brown',...accessoryFit({eyewear:m.ew,earrings:m.er,neckwear:m.nw,freckles:m.fk,paint:m.fp})};
   const k=lookKey(fit);
   if(r.rider._twLook!==k&&!applyRiderLook(r.rider,fit)&&r.rider.setLook&&G.horse.makeRider){   // false until she is in; tries again next packet
    /* the character said no: another body is another rider, so build that one where this one sits */

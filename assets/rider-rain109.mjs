@@ -7,6 +7,7 @@ import {RAIN_PAINT,RAIN_SKIN_TINT,rainSurfaceLoader,attachRainSurface,finishSkin
 import {installRainHelmet109} from './rider-rain-helmet109.mjs?v=rain-finish112-1';
 import {trousersInBoots,dropFeet} from './rider-rain-boots.mjs?v=riding-boots-1';
 import {LOCK_STYLES,isLockStyle,createLocks} from './rider-locks.mjs?v=1';
+import {createFaceLook} from './rider-face-look.mjs?v=1';
 
 // These are variations of Rain's authored hair pieces, with their fitted crown
 // retained. Unsupported old saved styles fall back to the complete ponytail.
@@ -82,7 +83,7 @@ function sourceDye(T,material,kind,uniforms,state,strands=true){
    else if(kind==='eyebrows')finishBrows(shader,uniforms);
    else finishCloth(shader,{baked:true,tuck:kind==='jeans'?'.012*smoothstep(1.030,1.058,position.y)':'',weave:kind==='jeans'?1:0,fold:kind==='jeans'?.55:kind==='top'?.95:.2});
   };
-  m.customProgramCacheKey=()=>previousKey+'-rain112-'+kind+(kind==='hair'?strands?'-helmet-rim1':'-tie':'');m.needsUpdate=true;
+  m.customProgramCacheKey=()=>previousKey+'-rain112-'+kind+(kind==='hair'?strands?'-helmet-rim1':'-tie':kind==='head'?'-face1':'');m.needsUpdate=true;
  }
  return m;
 }
@@ -150,6 +151,7 @@ export function installRain109(T,rig,initialLook={},lifecycle){
  const color=()=>({value:new T.Color(1,1,1)}),toggle=()=>({value:0});
  const uniforms={hair:color(),shirt:color(),pants:color(),skin:color(),eyes:color(),hairOn:toggle(),shirtOn:toggle(),pantsOn:toggle(),skinOn:toggle(),eyesOn:toggle()};
  const state=rig.rain109={source:'Rain Rig (CC) Blender Foundation | studio.blender.org',imported,eyeColors:rig.rainEyeColors109||[],sourceOutfit:true,sourceUniform:{value:1},armCuff:{value:rig.kit.zones.cuffX-.012},neckCut:rig.kit.zones.neckY+.055};
+ state.face=createFaceLook(T);
  state.neckFit=measureNeckMask110(T,rig.kit.rain109,state.neckCut);
  state.sleeveMask=createRainSleeveMask111(T,rig);
  const headIndex=rig.body.skeleton.bones.indexOf(rig.bones.Head),helmetGeo=rig.kit.helmetGeo;
@@ -188,6 +190,7 @@ export function installRain109(T,rig,initialLook={},lifecycle){
  function updateColors(){
   for(const key of['hair','shirt','pants','skin']){if(look[key]){uniforms[key].value.set(look[key]);uniforms[key+'On'].value=1;}else uniforms[key+'On'].value=0;}
   const e=rig.rain109.eyeColors?.find(e=>e.id===look.eyes);if(e){uniforms.eyes.value.set(e.col);uniforms.eyesOn.value=1;}else uniforms.eyesOn.value=0;
+  state.face.wear(look);
  }
  function refresh(){
   if(dead||rig.disposed)return;
@@ -213,7 +216,7 @@ export function installRain109(T,rig,initialLook={},lifecycle){
  // The old crown is retained only for its owner's cleanup; the source hair is
  // the sole visible hair and receives all style changes.
  rig.updateHairMass=(...args)=>{old.update?.apply(rig,args);hair.locks.move();};
- rig.dispose=(...args)=>{if(dead)return;dead=true;fittedHelmet.dispose();hair.dispose();fit.dispose();for(const m of imported)m.removeFromParent();privateGeometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());return old.dispose.apply(rig,args);};
+ rig.dispose=(...args)=>{if(dead)return;dead=true;state.face.dispose();fittedHelmet.dispose();hair.dispose();fit.dispose();for(const m of imported)m.removeFromParent();privateGeometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());return old.dispose.apply(rig,args);};
  rig.setLook(look);
  installRainAccessories109(T,rig,{head:parts.get('head'),eyes:[parts.get('eyes')],top:parts.get('top')});
  state.inspect=()=>({source:state.source,sourceOutfit:state.sourceOutfit,sourceMeshCount:imported.length,hair:hair.evidence(),garmentFit:fit.evidence(),sleeveMask:state.sleeveMask.evidence(),skinCoverage:state.skinCoverage,neckMask:{center:[state.neckFit.centerX,state.neckFit.centerZ],radii:[state.neckFit.radiusX,state.neckFit.radiusZ],minY:state.neckFit.minY,sharedRingVertices:state.neckFit.sharedRingVertices,bandSamples:state.neckFit.bandSamples},trousers:parts.get('jeans').geometry.userData.boots,acceptedFace:'Rain108',canonicalDriverVisible:rig.body.visible});

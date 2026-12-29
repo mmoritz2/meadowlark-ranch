@@ -3,6 +3,7 @@
    (tools/asset-gen/bake-rain-surface.mjs, -strands and -layers); without them she still draws, plainer.
    Nothing here adds a draw call, a light or a texture. Every colour is a mix of the source paint and the
    wardrobe's chosen colour, measured against the paint's own average, so a swatch looks like its swatch. */
+import {FACE_GLSL_HEAD,faceGLSL} from './rider-face-look.mjs?v=1';
 import {askAgain,again} from './keep-asking.mjs?v=kept-1';
 
 /* Linear averages of the source paint, measured from rain-f.glb's own images. */
@@ -94,9 +95,10 @@ void RE_Direct_RainSkin(const in IncidentLight directLight,const in vec3 p,const
 #define RE_Direct RE_Direct_RainSkin`;
 /* ---- skin -------------------------------------------------------------------------------------- */
 export function finishSkin(shader,state,kind,rimGLSL){
+ if(kind==='head'){Object.assign(shader.uniforms,state.face.uniforms);swap(shader,'fragmentShader','#include <roughnessmap_fragment>',faceGLSL({where:'vRainBind',zc:-.020,chin:1.615,lip:'rnLip'})+'#include <roughnessmap_fragment>');}
  surfaceVertex(shader,.34);
  const head=kind==='head';if(head)helmetUniforms(shader,state);
- swap(shader,'fragmentShader','#include <common>','#include <common>\nvarying vec4 vRainSurface;\n'+RAIN_NOISE_GLSL+(head?HEAD_DECL(rimGLSL):''));
+ swap(shader,'fragmentShader','#include <common>','#include <common>\nvarying vec4 vRainSurface;\n'+RAIN_NOISE_GLSL+(head?FACE_GLSL_HEAD+HEAD_DECL(rimGLSL):''));
  swap(shader,'fragmentShader','#include <lights_physical_pars_fragment>',`#include <lights_physical_pars_fragment>
 ${SKIN_LIGHT}`);
  swap(shader,'fragmentShader','#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>

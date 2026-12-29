@@ -70,7 +70,7 @@ export const KINDS={
  challenge:G=>ids(flat(G.seasons.CHALLENGES)),storeItem:G=>ids(flat(G.seasons.STORE)),seasonTack:G=>[...ids(G.tables.SEASONS),...ids(G.account.PRESTIGE_SHOP).map(k=>'prestige-'+k)],
  wear:G=>[...ids(G.wardrobe.WARDROBE),...ids(flat(G.wardrobe.SEASON_OUTFITS)),...flat(G.seasons.STORE).filter(x=>x.kind==='outfit').map(x=>'sn:'+x.id),'prestige'],
  outfit:G=>ids(G.wardrobe.OUTFITS),hairStyle:G=>ids(G.wardrobe.HAIRSTYLES),eyes:G=>ids(G.wardrobe.EYES),
- eyewear:G=>ids(G.wardrobe.ACCESSORIES.eyewear),earrings:G=>ids(G.wardrobe.ACCESSORIES.earrings),neckwear:G=>ids(G.wardrobe.ACCESSORIES.neckwear),
+ eyewear:G=>ids(G.wardrobe.ACCESSORIES.eyewear),earrings:G=>ids(G.wardrobe.ACCESSORIES.earrings),neckwear:G=>ids(G.wardrobe.ACCESSORIES.neckwear),freckles:G=>ids(G.wardrobe.ACCESSORIES.freckles),facePaint:G=>ids(G.wardrobe.ACCESSORIES.paint),
  perk:G=>ids(G.account.PRESTIGE_SHOP),perkTint:G=>ids(G.account.PRESTIGE_SHOP.filter(x=>x.kind==='tint'),'val'),title:G=>G.account.TITLES,code:G=>keys(G.account.GIFT_CODES),build:G=>ids(G.account.NEWS,'v'),
  call:G=>[...ids(G.tables.SUMMON_TIERS),...ids(G.market.BANNERS),'pets'],door:G=>[...ids(G.market.KEY_DOORS),'starter'],loot:G=>keys(G.market.LOOT),
  hunt:G=>G.hunts.HUNTS.map(h=>h.def.id),house:G=>ids(G.houses.HOUSES),
@@ -207,7 +207,7 @@ export const RANCH=obj({
  coins:MONEY,gems:MONEY,keys:count,dust:count,btok:count,parts:count,tickets:count,items:tally('item'),tokens:obj({key:one('season'),n:count}),
  horses:list(HORSE,999),ridingHorseId:horse,companion:horse,whistleHorse:horse,tack:list(piece,3000),
  decor:list(need(['id','t','x','z'],obj(PIECE)),2000),decorShed:list(need(['id','t','x','z'],obj({...PIECE,tight:yes})),2000),ranches:obj({owned:set(one('ranch')),home:one('ranch')}),land:obj({owned:set(one('plot')),b:map(one('plot'),need(['t'],obj({t:one('building'),at:time})))}),
- rider:obj({shirt:hex,pants:hex,helmet:either(hex,one(['none'])),skin:hex,hair:hex,boots:either(hex,one(['none'])),body:one(['f','m']),made:yes,hairStyle:one('hairStyle'),outfit:one('outfit'),eyes:one('eyes'),eyewear:one('eyewear'),earrings:one('earrings'),neckwear:one('neckwear')}),
+ rider:obj({shirt:hex,pants:hex,helmet:either(hex,one(['none'])),skin:hex,hair:hex,boots:either(hex,one(['none'])),body:one(['f','m']),made:yes,hairStyle:one('hairStyle'),outfit:one('outfit'),eyes:one('eyes'),eyewear:one('eyewear'),earrings:one('earrings'),neckwear:one('neckwear'),freckles:one('freckles'),paint:one('facePaint')}),
  wardrobe:obj({owned:map(one('wear'),yes),worn:gone}),accInv:marks('accessory'),boutique:obj({own:marks('shelf'),wear:worn('shelfWorn'),before:obj({outfit:one('outfit'),shirt:hex,pants:hex,helmet:either(hex,one(['none'])),boots:either(hex,one(['none']))})}),emotes:marks('emote'),petList:set(one('pet')),activePet:one('pet'),petMates:set(one('pet'),2),petPals:map(one('pet'),obj({x:num(9990),d:day,t:int(9),p:int(99)})),
  prestige:obj({lvl:int(10),pts:count,owned:map(one('perk'),yes),tints:map(one('perkTint'),yes),title:either(one('title'),one(['']))}),codes:marks('code'),
  /* the story and the days */
