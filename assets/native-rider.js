@@ -166,7 +166,7 @@ export function createNativeRiderReins({THREE,scene,tack,anchors,rider,contactPo
     for(const side of ['left','right']){
       const sign=side==='left'?-1:1,r=reins[side];
       const bit=contactPoint(anchors.contacts[`${side}BitRing`].vertexIds,tack).point;
-      const hand=(side==='left'?rider.R.handL:rider.R.handR).getWorldPosition(new THREE.Vector3());
+      const hand=rider.R.holds?.[side]?.clone()||(side==='left'?rider.R.handL:rider.R.handR).getWorldPosition(new THREE.Vector3());
       // The original source strip is a useful collision-safe guide over the
       // outside of the neck. Its geometry remains skinned but is not rendered.
       const id=side==='left'?72:141;

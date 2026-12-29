@@ -11,6 +11,8 @@
      G.horse.horseEmotes.apply(rig,emote,env,t)   G.horse.riderEmote(type)   G.horse.RIDER_EMOTES
      RIG.emote = {type,t,dur}  on the ridden rig; remote rigs mirror it through the /pos packet (em, rem).
    Nothing runs at import time. */
+import {createGesturePlayer,GESTURES} from '../rider-gesture-play.js?v=1';
+import {createWaveBack} from '../wave-back.mjs?v=1';
 import {syncNativeActionEmote,nativeActionPacket,receiveNativeAction} from '../native-action-runtime.mjs?v=horse-actions-20261009';
 export const id='bond-personality-emotes';
 
@@ -21,7 +23,7 @@ export function horseActionReadiness(G){
  const supported=native?[...(motion?.supportedActions||(onFoot&&!target?mounted?.heroMotion?.supportedActions:[])||[])]:Object.keys(G.tables?.EMOTES||{}).filter(k=>k!=='graze'&&!G.tables.EMOTES[k].nativeOnly);
  const action=motion?.state?.action||motion?.action||target?.emote||null;
  const label=type=>motion?.actionDescriptor?.(type)?.label||G.tables?.EMOTES?.[type]?.label||type;
- let status='Choose an action. Your horse returns to idle when it finishes.',blocked=false;
+ let status='Pick something to do together.',blocked=false;
  if(parked?.pending||!target||mounted?.ready===false||mounted?.loadingBreed){status='Preparing your horse…';blocked=true;}
  else if(action){status=label(action.type)+(action.type==='liedown'?' · resting and getting up':' · in progress');blocked=true;}
  else if(parked?.departure||motion?.blocksTravel||motion?.state?.blocksTravel||onFoot&&motion?.state?.transitioning){status='Your horse is getting ready. Please wait a moment.';blocked=true;}
@@ -161,14 +163,14 @@ export function install(G){
  G.on('remoteTick',(r,dt,t)=>{
   if(r.rig?.profile?.nativeBreed)syncNativeActionEmote(r.rig);
   else if(r.rig&&r.rig.emote){const em=r.rig.emote;em.t+=dt;if(em.t>=em.dur)r.rig.emote=null;else if(r.rig.heroMotion)applyRigEmote(r.rig,em,emEnv(em),t);}
-  if(r.riderEmote){const e=r.riderEmote;e.t+=dt;if(e.t>=e.dur){r.riderEmote=null;hideGuitar(r.rider);}else if(r.rider&&r.rider.sk){poseRiderEmote(r.rider,e,t,dt,r.parts&&r.parts.group);if(r.rider._sync)r.rider._sync();}}
+  if(r.riderEmote){const e=r.riderEmote;e.t+=dt;if(e.t>=e.dur||!r.rider?.sk){r.riderEmote=null;gestures.clear(r.rider);r.rider?._sync?.();}else{r.rider._sync?.();gestures.pose(r.rider,e,{seat:true});hearts(e,r.rider);}}
  });
  G.on('netPos',(payload)=>{const RIG=G.horse.RIG();payload.em=RIG.emote?RIG.emote.type:null;payload.horseAction=nativeActionPacket(RIG);payload.rem=player.riderEmote?player.riderEmote.type:null;});
  G.on('remote',(m,r)=>{
   if(r.rig?.profile?.nativeBreed)receiveNativeAction(r.rig,m.horseAction,{wild:m.wm===1});
   else if(m.em&&EMOTES[m.em]&&!EMOTES[m.em].nativeOnly&&r.rig&&!(r.rig.emote&&r.rig.emote.type===m.em)&&r._lastEm!==m.em){r.rig.emote={type:m.em,t:0,dur:EMOTES[m.em].dur};}
   r._lastEm=m.em||null;
-  if(m.rem&&RIDER_EMOTES[m.rem]&&!(r.riderEmote&&r.riderEmote.type===m.rem)&&r._lastRem!==m.rem){r.riderEmote={type:m.rem,t:0,dur:RIDER_EMOTES[m.rem].dur};}
+  if(m.rem&&gestureOf(m.rem)&&!(r.riderEmote&&r.riderEmote.type===m.rem)&&r._lastRem!==m.rem){r.riderEmote={type:m.rem,t:0,dur:gestureOf(m.rem).dur};}
   r._lastRem=m.rem||null;
  });
  G.on('key',e=>{
@@ -309,7 +311,7 @@ export function install(G){
   if(player.exhaustT>0){player.exhaustT=Math.max(0,player.exhaustT-dt);R.target=0;if(player.exhaustT<=0)showMood(false);}
   if(player.blown)R.regen*=recovMul;
   if(spook.t>0){spook.t-=dt;R.target=Math.min(R.target,0);player.heading+=spook.dir*dt*1.4;}
-  if(player.riderEmote&&RIDER_EMOTES[player.riderEmote.type].still)R.target=Math.min(R.target,0);
+  if(player.riderEmote&&player.riderEmote.hold==null&&gestureOf(player.riderEmote.type).still)R.target=Math.min(R.target,0);
  });
  G.on('rebuild',()=>{refreshRecov();wasBlown=false;player.exhaustT=0;showMood(false);});
 
@@ -379,88 +381,89 @@ export function install(G){
  G.on('interval30',()=>{const s=G.save.fresh();const live=ridden();const hs=s&&s.horses[G.horse.rideIdx()];if(hs&&live)live.needs=hs.needs;applyDirt();});
 
  /* ---- rider emotes + guitar ------------------------------------------------------------------- */
+ const gestures=createGesturePlayer(THREE);
  const RIDER_EMOTES={
-  wave:{dur:2.2,label:'👋 Wave',tier:'free'},
-  point:{dur:1.8,label:'👉 Point',tier:'free'},
-  laugh:{dur:2.4,label:'😂 Laugh',tier:'free'},
-  cry:{dur:2.6,label:'😢 Cry',tier:'free'},
-  bow:{dur:2.4,label:'🙇 Bow',tier:'free'},
-  dismiss:{dur:1.8,label:'🙄 Dismissive',tier:'free'},
-  what:{dur:2.0,label:'🤷 What?',tier:'free'},
-  dance:{dur:4.5,label:'💃 Dance',tier:'free'},
-  thumbs:{dur:2.0,label:'👍 Thumbs up',tier:'earn',hint:'Earn 60 ribbons',own:s=>(s.ribbonTotal||0)>=60},
-  cheer:{dur:2.6,label:'🙌 Cheer',tier:'earn',hint:'Win a magnificent ribbon',own:s=>(s.magnif||0)>=1},
-  selfie:{dur:2.6,label:'🤳 Selfie',tier:'earn',hint:'Reach mastery 5 with any breed',own:s=>Object.values(s.mastery||{}).some(v=>v>=5)},
-  come:{dur:2.0,label:'👐 Come here',tier:'earn',hint:'Reach bond Lv 2 with any horse',own:s=>s.horses.some(h=>bondLevel(h)>=2)},
-  airguitar:{dur:4.0,label:'🎸 Air guitar',tier:'earn',hint:'Win a race trophy',own:s=>!!(s.trophies&&Object.keys(s.trophies).some(k=>/^r/.test(k)))},
-  backflip:{dur:1.6,label:'🤸 Backflip',tier:'earn',hint:'Reach bond Lv 4 with any horse',own:s=>s.horses.some(h=>bondLevel(h)>=4)},
-  brush:{dur:2.6,label:'🧽 Brush horse',tier:'free',still:true},
-  guitar:{dur:6.0,label:'🎸 Strum the guitar',tier:'earn',hint:'Season pass free track tier 20',still:true,prop:'guitar'},
+  wave:{label:'👋 Wave',tier:'free'},
+  salute:{label:'🎩 Dressage salute',tier:'free'},
+  thumbs:{label:'👍 Thumbs up',tier:'earn',hint:'Earn 60 ribbons',own:s=>(s.ribbonTotal||0)>=60},
+  clap:{label:'👏 Clap',tier:'free'},
+  cheer:{label:'🙌 Cheer',tier:'earn',hint:'Win a magnificent ribbon',own:s=>(s.magnif||0)>=1},
+  victory:{label:'✌️ Peace',tier:'free'},
+  highfive:{label:'✋ High five',tier:'free'},
+  heart:{label:'🫶 Big heart',tier:'free'},
+  kiss:{label:'😘 Blow a kiss',tier:'free'},
+  hug:{label:'🤗 Hug',tier:'free'},
+  selfie:{label:'🤳 Selfie',tier:'earn',hint:'Reach mastery 5 with any breed',own:s=>Object.values(s.mastery||{}).some(v=>v>=5)},
+  dance:{label:'💃 Dance',tier:'free'},
+  airguitar:{label:'🎸 Air guitar',tier:'earn',hint:'Win a race trophy',own:s=>!!(s.trophies&&Object.keys(s.trophies).some(k=>/^r/.test(k)))},
+  guitar:{label:'🎸 Strum the guitar',tier:'earn',hint:'Season pass free track tier 20',still:true},
+  backflip:{label:'🤸 Backflip',tier:'earn',hint:'Reach bond Lv 4 with any horse',own:s=>s.horses.some(h=>bondLevel(h)>=4)},
+  bow:{label:'🙇 Bow',tier:'free'},
+  point:{label:'👉 Point',tier:'free'},
+  look:{label:'🔭 Look far',tier:'free'},
+  come:{label:'👐 Come here',tier:'earn',hint:'Reach bond Lv 2 with any horse',own:s=>s.horses.some(h=>bondLevel(h)>=2)},
+  what:{label:'🤷 What?',tier:'free'},
+  think:{label:'🤔 Think',tier:'free'},
+  shh:{label:'🤫 Shhh',tier:'free'},
+  laugh:{label:'😂 Laugh',tier:'free'},
+  cry:{label:'😢 Cry',tier:'free'},
+  facepalm:{label:'🤦 Oh no',tier:'free'},
+  dismiss:{label:'🙄 Never mind',tier:'free'},
+  stretch:{label:'🥱 Stretch',tier:'free'},
+  brush:{label:'🧽 Brush horse',tier:'free',still:true},
  };
+ for(const k in RIDER_EMOTES)Object.assign(RIDER_EMOTES[k],{dur:GESTURES[k].dur,free:!!GESTURES[k].free});
+ /** what the game lets the rider do by itself; nobody chooses it from the page */
+ const OWN_GESTURES={yes:{dur:GESTURES.yes.dur,label:'Yes!',tier:'free'}};
+ const gestureOf=k=>RIDER_EMOTES[k]||OWN_GESTURES[k]||null;
  G.money.rewardKind('emote',(s,v)=>{s.emotes=s.emotes||{};s.emotes[v]=1;},v=>'🎭 '+((RIDER_EMOTES[v]&&RIDER_EMOTES[v].label)||v));
- G.net?.words?.add('riderEmote',Object.keys(RIDER_EMOTES));
+ G.net?.words?.add('riderEmote',[...Object.keys(RIDER_EMOTES),...Object.keys(OWN_GESTURES)]);
  try{const PF=G.tables.PASS_FREE;if(PF&&PF[19])PF[19].emote='guitar';}catch(e){}
  const emoteOwned=(s,k)=>{const E=RIDER_EMOTES[k];if(!E)return false;if(E.tier==='free')return true;if(s&&s.emotes&&s.emotes[k])return true;return !!(E.own&&s&&E.own(s));};
- const sStrum=()=>{[196,247,294,392].forEach((f,i)=>G.beep(f,f*0.98,0.35,'triangle',0.08,i*0.06));};
- function riderEmote(type){
-  const E=RIDER_EMOTES[type]; if(!E)return false;
-  const s=G.save.fresh();
-  if(!emoteOwned(s,type)){toast('🔒 '+E.label+' — '+E.hint);return false;}
-  if(!player.rider||!player.rider.sk){toast('Your rider is still saddling up…');return false;}
-  if(Math.abs(player.speed)>0.6||player.y>0||player.flying){toast('Come to a halt first.');return false;}
-  if(player.riderEmote)return false;
-  player.riderEmote={type,t:0,dur:E.dur,strum:0};
-  if(type==='guitar'){sStrum();}else if(type==='cheer'||type==='laugh'){try{G.sChime();}catch(e){}}
+ const CHORDS=[[196,247,294,392,494],[147,220,294,370,440],[165,247,330,392,494],[131,196,262,330,523]];let chord=0;
+ const sStrum=()=>{const c=CHORDS[chord++%CHORDS.length];c.forEach((f,i)=>{G.beep(f,f*.997,.55,'triangle',.055,i*.022);G.beep(f*2,f*1.994,.18,'sine',.018,i*.022);});};
+ /** Lets the rider do gesture `type`. `hold` (0..1 of its time) keeps the pose, for the photo studio; `quiet`: the game itself wants it. */
+ function riderEmote(type,{hold=null,quiet=false}={}){
+  const E=gestureOf(type); if(!E)return false;
+  const s=G.save.fresh(),on=G.onFoot?.on,R=on?G.onFoot.rider:player.rider,say=m=>{if(!quiet)toast(m);return false;};
+  if(!quiet&&!emoteOwned(s,type))return say('🔒 '+E.label+' — '+E.hint);
+  if(!R||!R.sk)return say('Your rider is still saddling up…');
+  if(hold==null){
+   const need=GESTURES[type].still||GESTURES[type].ground;
+   if(!GESTURES[type].free&&Math.abs(player.speed)>(on&&!need?2.4:.6))return say(on?'Stand still first.':'Come to a halt first: both hands are needed.');
+   if(player.y>0||player.flying)return say(player.flying?'Hold on tight up here!':'Come to a halt first.');
+   if(type==='backflip'&&!on)return say('Get off first: a backflip needs firm ground.');
+   if(on&&(G.onFoot.busy||type==='backflip'&&G.onFoot.sitting))return say('Your hands and feet are busy just now.');
+  }
+  if(player.riderEmote){if(player.riderEmote.hold==null&&!quiet)return false;endGesture();}
+  player.riderEmote={type,t:0,dur:E.dur,strum:0,hold};
+  if(hold!=null)return true;manners.answer(type);
+  if(type==='guitar'){chord=0;sStrum();}else if(type==='cheer'||type==='laugh'){try{G.sChime();}catch(e){}}
+  else if(type==='clap'){for(let i=0;i<7;i++)G.beep(1500+i%2*180,700,.035,'square',.018,.42+i/2.9);}
+  if(quiet)return true;
   G.quest.dailyEvt('emote',1);
   if(type==='brush')G.quest.dailyEvt('brush',1);
   return true;
  }
- /* arm poses: [armR, foreR, armL, foreL] Euler additions, plus head/spine; f(p,t) may animate */
- function poseRiderEmote(R,e,t,dt,mount){
-  const B=R.sk.by; if(!B)return false; const p=e.t/e.dur, env=p<0.15?p/0.15:p>0.85?(1-p)/0.15:1, w=Math.sin((t||0)*9);
-  const ty=e.type;
-  const set=(bone,x,y,z)=>{const b=B[bone];if(!b)return;b.rotation.x+=x*env;b.rotation.y+=y*env;b.rotation.z+=z*env;};
-  if(ty==='wave'){set('armR',-2.6,0,0.5);set('foreR',-0.4,0,w*0.45);set('head',0,0.3,0);}
-  else if(ty==='point'){set('armR',-1.5,-0.2,0.15);set('foreR',-0.1,0,0);set('head',0,-0.25,0);}
-  else if(ty==='laugh'){set('spine',-0.18+Math.sin(t*11)*0.06,0,0);set('head',-0.3+Math.sin(t*11)*0.08,0,0);set('armR',-0.6,0,0.6);set('armL',-0.6,0,-0.6);set('foreR',-1.4,0,0);set('foreL',-1.4,0,0);}
-  else if(ty==='cry'){set('head',0.45,0,0);set('spine',0.15,0,0);set('armR',-1.2,0,0.1);set('foreR',-1.9,0,0.2);set('armL',-1.2,0,-0.1);set('foreL',-1.9,0,-0.2);}
-  else if(ty==='bow'){set('spine',0.55,0,0);set('chest',0.35,0,0);set('head',0.25,0,0);set('armR',0.4,0,0.3);set('armL',0.4,0,-0.3);}
-  else if(ty==='dismiss'){set('armR',-1.0,0,0.9+w*0.15);set('foreR',-0.5,0,0.4);set('head',0,-0.5,0.1);}
-  else if(ty==='what'){set('armR',-0.9,0,0.9);set('armL',-0.9,0,-0.9);set('foreR',-1.2,0,0.6);set('foreL',-1.2,0,-0.6);set('head',0,0.35,0.2);}
-  else if(ty==='dance'||ty==='airguitar'){const s1=Math.sin(t*7),s2=Math.cos(t*7);set('spine',0,s1*0.2,s2*0.12);set('armR',-1.6+s1*0.5,0,0.6);set('armL',-1.6-s1*0.5,0,-0.6);set('foreR',-0.6+s2*0.5,0,0);set('foreL',-0.6-s2*0.5,0,0);set('head',0,s1*0.2,0);}
-  else if(ty==='thumbs'){set('armR',-1.4,0,0.2);set('foreR',-1.3,0,0);set('head',0,0.15,0);}
-  else if(ty==='cheer'){set('armR',-2.8+w*0.15,0,0.5);set('armL',-2.8-w*0.15,0,-0.5);set('spine',-0.15,0,0);set('head',-0.3,0,0);}
-  else if(ty==='selfie'){set('armR',-2.4,0.4,0.3);set('foreR',-0.9,0,0);set('head',-0.15,0.35,0.15);}
-  else if(ty==='come'){set('armR',-1.3,0,0.3);set('foreR',-1.2+w*0.4,0,0);set('armL',-1.3,0,-0.3);set('foreL',-1.2-w*0.4,0,0);}
-  else if(ty==='backflip'){const a=Math.sin(Math.PI*p);set('spine',-a*1.4,0,0);set('chest',-a*0.6,0,0);set('armR',-2.6*a,0,0.4);set('armL',-2.6*a,0,-0.4);if(R.g)R.g.position.y+=a*0.9;}
-  else if(ty==='brush'){const sw=Math.sin(p*Math.PI*5);set('spine',0.45,0.25,0.3);set('chest',0.2,0.2,0.2);set('head',0.35,0.35,0);set('armR',-0.5+sw*0.35,0.4,0.9);set('foreR',-0.9+sw*0.3,0,0.3);}
-  else if(ty==='guitar'){set('armL',-0.9,0.55,-0.7);set('foreL',-1.15,0,-0.35);set('armR',-0.45,-0.3,0.55);set('foreR',-0.85+Math.sin(t*14)*0.35,0,0.2);set('head',0.25,-0.3,0);showGuitar(R,true,t);}
-  return true;
+ /* the people of the valley wave back, and sometimes first */
+ const manners=createWaveBack({people:()=>G.world.npcList||[],seen:e=>!!G.world.npcCharacters?.get(e.def.id)?.root.visible,player,busy:()=>!!(G.course?.get?.()||G.photoPause||player.flying||G.dialogue?.speaker)});
+ function endGesture(){const e=player.riderEmote;player.riderEmote=null;for(const R of [player.rider,G.onFoot?.walker?.()&&G.onFoot.rider])if(R)gestures.clear(R);return e;}
+ /** hearts where they belong: from the hand after a kiss, over the arms, round the horse's neck */
+ const at=new THREE.Vector3();
+ function hearts(e,R){
+  if(e.hold!=null||e.hearts||!R.rig?.bones)return;const p=e.t/e.dur,when={kiss:.56,heart:.30,hug:.45}[e.type];if(!when||p<when)return;e.hearts=true;
+  R.rig.bones[e.type==='heart'?'Head':'hand_r'].getWorldPosition(at);if(bursts.length<6)burst(at.x,at.y+(e.type==='heart'?.42:.10),at.z,'heart',e.type==='kiss'?2:3);
  }
- function buildGuitar(){
-  const g=new THREE.Group(); g.name='guitar';
-  const wood=new THREE.MeshStandardMaterial({color:0xb9772e,roughness:0.55}), dark=new THREE.MeshStandardMaterial({color:0x3a2416,roughness:0.6});
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.05,20),wood); body.scale.set(1,1,1.25); body.rotation.x=Math.PI/2; g.add(body);
-  const waist=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.052,20),wood); waist.rotation.x=Math.PI/2; waist.position.y=0.17; g.add(waist);
-  const hole=new THREE.Mesh(new THREE.CircleGeometry(0.035,16),dark); hole.position.set(0,0.04,0.027); g.add(hole);
-  const neck=new THREE.Mesh(new THREE.BoxGeometry(0.035,0.42,0.02),dark); neck.position.set(0,0.44,0.012); g.add(neck);
-  const head=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.09,0.02),dark); head.position.set(0,0.69,0.012); g.add(head);
-  const sm=new THREE.LineBasicMaterial({color:0xe8e2d0}); const strings=[];
-  for(let i=0;i<6;i++){const x=-0.014+i*0.0056;const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,-0.1,0.03),new THREE.Vector3(x,0.66,0.026)]);const l=new THREE.Line(geo,sm);g.add(l);strings.push(l);}
-  g.userData.strings=strings; g.visible=false; return g;
- }
- function showGuitar(R,on,t){
-  if(!R._guitar){R._guitar=buildGuitar();(R.g||R.fitG).add(R._guitar);R._guitar.position.set(0.05,0.62,0.30);R._guitar.rotation.set(0.35,0,-1.1);}
-  R._guitar.visible=!!on;
-  if(on){const s=Math.sin((t||0)*40)*0.004;for(const l of R._guitar.userData.strings)l.position.z=s;}
- }
- function hideGuitar(R){if(R&&R._guitar)R._guitar.visible=false;}
- G.on('riderPose',(R,tm,dt)=>{
-  const e=player.riderEmote; if(!e)return false;
-  e.t+=dt||0.016;
-  if(e.type==='guitar'){e.strum+=dt||0.016;if(e.strum>=0.9){e.strum=0;sStrum();}}
-  if(e.t>=e.dur){player.riderEmote=null;hideGuitar(R);if(e.type==='brush')finishBrush();return false;}
-  return poseRiderEmote(R,e,tm,dt,player.mesh);
+ /* after the rider's own pose of this frame (the saddle: driveRider; the ground: on-foot.js) */
+ G.on('riderGesture',(R,tm,dt)=>{
+  const e=player.riderEmote; if(!e){if(R.holds)gestures.clear(R);return false;}
+  const on=!!G.onFoot?.on;if(R!==(on?G.onFoot.rider:player.rider))return false;
+  if(e.hold==null){
+   e.t+=dt||0;
+   if(e.type==='guitar'&&(e.strum+=dt||0)>=1.29){e.strum=0;sStrum();}
+   if(e.t>=e.dur){endGesture();if(e.type==='brush')finishBrush();return false;}
+  }
+  gestures.pose(R,e,{seat:!on,mount:player.mesh});hearts(e,R);return true;
  });
  function finishBrush(){
   try{G.ui.renderCare();const b=document.querySelector('#carePanel [data-care="groom"]');if(b)b.click();}catch(e){}
@@ -484,7 +487,8 @@ export function install(G){
  /* ---- emote panel ----------------------------------------------------------------------- */
  G.ui.action('bpe',(args)=>{
   const [what,a1]=args;
-  if(what==='rem'){G.hidePanels();riderEmote(a1);}
+  if(what==='rem'){if(emoteOwned(G.save.fresh(),a1))G.hidePanels();riderEmote(a1);}
+  else if(what==='tab'){actionTab=a1==='you'?'you':'horse';G.ui.rerender('emotePanel');$('emotePanel')?.querySelector('.ga-tabs [aria-selected=true]')?.focus?.({preventScroll:true});}
   else if(what==='hem'){if(!performHorsePanelAction(G,a1))refreshHorseActionPanel();}
   else if(what==='whistleHorse'){G.save.sync(s=>{s.whistleHorse=s.whistleHorse===+a1?null:+a1;});G.ui.renderStable();}
   else if(what==='pet'){const b=document.querySelector('#carePanel [data-care="pet"]');if(b)b.click();}
@@ -492,7 +496,29 @@ export function install(G){
   else if(what==='whistle'){G.hidePanels();doWhistle();}
  });
  const actionCss=document.createElement('style');actionCss.id='horse-action-styles';actionCss.textContent=`
- #emotePanel .horse-action-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 0 10px;color:#263d36}#emotePanel .horse-action-heading h3{font:24px/1.2 Georgia,serif;margin:0}#emotePanel .horse-action-heading small{font-size:13px;color:#62766b;white-space:nowrap}#emotePanel .horse-action-status{font-size:14px;line-height:1.5;color:#52675b;background:#f5f0e4;padding:12px;border-radius:10px;margin-bottom:12px}#emotePanel .horse-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#emotePanel .horse-action-grid button{min-width:0;min-height:48px;white-space:normal;text-align:left;padding:11px 13px;font-size:14px;line-height:1.4}#emotePanel .horse-action-grid button small{display:block;font-size:12px;margin-top:3px;color:#62766b}#emotePanel .horse-action-grid button:disabled{opacity:.6}#emotePanel .horse-action-note{font-size:13px;line-height:1.5;color:#62766b;margin:12px 0}#emotePanel .rider-actions{margin-top:14px;border-top:1px solid #d9ded3;padding-top:8px}#emotePanel .rider-actions summary{cursor:pointer;min-height:44px;display:list-item;padding:11px 0;font-size:14px;color:#263d36}#emotePanel .rider-actions p{font-size:13px;color:#62766b;line-height:1.5}#emotePanel [data-horse-action-progress]{display:block;width:100%;height:5px;accent-color:#b2944d;margin:10px 0 0}#emotePanel [data-horse-action-progress][hidden]{display:none}
+ #emotePanel .ga-part[hidden]{display:none!important}
+ #emotePanel.se-fr>.ph{display:none!important}   /* the frame has the title and the cross already */
+ :root:root #emotePanel .ga-tabs{display:flex!important;gap:8px;margin:0 0 16px!important;padding:5px!important;background:#e6e0cf!important;border-radius:14px!important;width:max-content;max-width:100%}
+ :root:root #emotePanel .ga-tabs button{min-height:44px!important;padding:9px 24px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#46584f!important;font-size:15px!important;box-shadow:none!important}
+ :root:root #emotePanel .ga-tabs button[aria-selected=true]{background:#263d36!important;color:#fffaf0!important}
+ #emotePanel .ga-grid.ga-wide{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+ #emotePanel .ga-wide .ga-pic{aspect-ratio:300/225;background:url("assets/textures/rider-gestures/horse.webp?v=1") 0 0/500% 200% #e9ddc0}
+ :root:root #emotePanel .ga-grid .ga-card:disabled{opacity:1!important}
+ :root:root #emotePanel .ga-grid .ga-card:disabled:hover{transform:none;border-color:#dcd2ba!important}
+ #emotePanel .ga-card:disabled:not([data-locked=true]) .ga-pic{opacity:.62}
+ #emotePanel .ga-say{margin:14px 0 9px;font-size:14.5px;line-height:1.45;color:#52675b}
+ #emotePanel .ga-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+ :root:root #emotePanel .ga-grid .ga-card{display:flex!important;flex-direction:column;align-items:stretch;min-width:0;padding:0!important;overflow:hidden;border:1px solid #dcd2ba!important;border-radius:13px!important;background:#fffaf0!important;text-align:center;color:#263d36!important;box-shadow:0 1px 2px #4a3a1c14!important;transition:transform .16s,border-color .16s}
+ :root:root #emotePanel .ga-grid .ga-card:hover{border-color:#c9a65a!important;transform:translateY(-2px)}
+ :root:root #emotePanel .ga-grid .ga-card:active{transform:none}
+ #emotePanel .ga-pic{display:block;width:100%;aspect-ratio:220/250;background:var(--ga-sheet) 0 0/700% 400% #e9ddc0}
+ #emotePanel .ga-name{padding:8px 6px 9px;font-size:14px;font-weight:700;line-height:1.25}
+ #emotePanel .ga-card small{padding:0 8px 10px;margin-top:-4px;font-size:12.5px;line-height:1.35;color:#62766b}
+ #emotePanel .ga-locked .ga-pic,#emotePanel [data-locked=true] .ga-pic{filter:grayscale(.9) opacity(.55)}
+ #emotePanel .horse-action-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 0 10px;color:#263d36}#emotePanel .horse-action-heading h3{font:24px/1.2 Georgia,serif;margin:0}#emotePanel .horse-action-heading small{font-size:13px;color:#62766b;white-space:nowrap}#emotePanel .horse-action-status{font-size:14px;line-height:1.5;color:#52675b;background:#f5f0e4;padding:12px;border-radius:10px;margin-bottom:12px}#emotePanel .horse-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#emotePanel .horse-action-grid button{min-width:0;min-height:48px;white-space:normal;text-align:left;padding:11px 13px;font-size:14px;line-height:1.4}#emotePanel .horse-action-grid button small{display:block;font-size:12px;margin-top:3px;color:#62766b}#emotePanel .horse-action-grid button:disabled{opacity:.6}#emotePanel .horse-action-note{font-size:13px;line-height:1.5;color:#62766b;margin:12px 0}#emotePanel .rider-actions summary{cursor:pointer;min-height:44px;display:list-item;padding:11px 0;font-size:14px;color:#263d36}#emotePanel .rider-actions p{font-size:13px;color:#62766b;line-height:1.5}#emotePanel [data-horse-action-progress]{display:block;width:100%;height:5px;accent-color:#b2944d;margin:10px 0 0}#emotePanel [data-horse-action-progress][hidden]{display:none}
+ @media(max-width:620px){#emotePanel .ga-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#emotePanel .ga-grid.ga-wide{grid-template-columns:repeat(2,minmax(0,1fr))}:root:root #emotePanel .ga-tabs{width:100%}:root:root #emotePanel .ga-tabs button{flex:1;padding:9px 12px!important;white-space:nowrap}}
+ @media(max-height:480px){:root:root #emotePanel .ga-tabs{margin:0 0 2px!important;padding:3px!important}:root:root #emotePanel .ga-tabs button{min-height:44px!important;padding:8px 20px!important}#emotePanel .horse-action-heading{margin:0 0 4px}#emotePanel .horse-action-heading h3{font-size:20px}#emotePanel .horse-action-status{padding:0 0 6px;margin:0;background:none}#emotePanel .ga-say{margin:4px 0 7px}}
+ @media(prefers-reduced-motion:reduce){:root:root #emotePanel .ga-grid .ga-card{transition:none}}
  `;document.head.appendChild(actionCss);
  const actionEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function refreshHorseActionPanel(){
@@ -504,19 +530,31 @@ export function install(G){
   const progress=p.querySelector('[data-horse-action-progress]');if(progress){progress.hidden=!state.action;progress.value=state.action?.progress??Math.min(1,(state.action?.t||0)/(state.action?.dur||1));}
   for(const button of p.querySelectorAll('[data-horse-action]'))button.disabled=state.blocked||button.dataset.locked==='true';
  }
+ /* the rider's gestures on this page: little pictures (tools/rider-gestures), in this order, seven in a row */
+ const GESTURE_PICTURES=['wave','salute','thumbs','clap','cheer','victory','highfive','heart','kiss','hug','selfie','dance','airguitar','guitar','backflip','bow','point','look','come','what','think','shh','laugh','cry','facepalm','dismiss','stretch'];
+ /* and the horse's: horse.webp, five in a row */
+ const HORSE_PICTURES=['nuzzle','toss','graze','rear','bow','kick','paw','look','come','brush'],plain=t=>String(t).replace(/^[^\p{L}]+/u,'');
+ const horsePicture=k=>{const i=HORSE_PICTURES.indexOf(k);return i<0?'':'<i class="ga-pic" style="background-position:'+i%5*25+'% '+Math.floor(i/5)*100+'%"></i>';};
+ let actionTab='horse';
+ const gestureCard=(s,k)=>{const E=RIDER_EMOTES[k],i=GESTURE_PICTURES.indexOf(k);if(!E||i<0)return '';const own=emoteOwned(s,k),name=E.label.replace(/^[^\p{L}]+/u,''),row=Math.floor(i/7);
+  return '<button class="ga-card'+(own?'':' ga-locked')+'" data-fx="bpe:rem:'+k+'" aria-label="'+actionEscape(name+(own?'':'. '+E.hint))+'"><i class="ga-pic" style="background-position:'+(i%7/6*100).toFixed(3)+'% '+(row/3*100).toFixed(3)+'%"></i><span class="ga-name">'+(own?'':'🔒 ')+actionEscape(name)+'</span>'+(own?'':'<small>'+actionEscape(E.hint)+'</small>')+'</button>';};
  G.ui.panel({id:'emotePanel',title:'Horse actions',dock:{label:'🎭',after:'chatBtn',title:'Horse actions ('+String(G.key('emoteBar')||'').replace('Key','')+')'},hotkey:G.key('emoteBar'),
   render(p,s){
    const h=s.horses[G.horse.rideIdx()]||{},state=horseActionReadiness(G),{target:rig,native,supported:actionNames}=state,wild=!!G.mastery?.isWild();
    p.dataset.horseActionOptions=actionNames.join('|');
-   const rider=Object.keys(RIDER_EMOTES).map(k=>{const E=RIDER_EMOTES[k],own=emoteOwned(s,k);return '<button data-fx="bpe:rem:'+k+'" '+(own?'':'title="'+actionEscape(E.hint)+'"')+'>'+(own?'':'🔒 ')+actionEscape(E.label)+(!own?'<small>'+actionEscape(E.hint)+'</small>':'')+'</button>';}).join('');
+   const list=GESTURE_PICTURES.filter(k=>RIDER_EMOTES[k]),cards=free=>'<div class="ga-grid">'+list.filter(k=>!!RIDER_EMOTES[k].free===free).map(k=>gestureCard(s,k)).join('')+'</div>',you=actionTab==='you'&&!wild;
+   p.style?.setProperty?.('--ga-sheet','url("assets/textures/rider-gestures/'+(s.rider?.body==='m'?'m':'f')+'.webp?v=1")');
    const horse=actionNames.map(k=>{const E=EMOTES[k];if(!E)return '';const ok=emoteUnlocked(h,k),record=rig?.heroMotion?.actionDescriptor?.(k);
-    return '<button data-fx="bpe:hem:'+k+'" data-horse-action="'+k+'" data-locked="'+(!ok)+'" '+(ok&&!state.blocked?'':'disabled')+'>'+actionEscape(E.label)+(record?.dismountedOnly&&!wild&&!(G.horse.player.onFoot||G.onFoot?.on)?'<small>Steps the rider off first</small>':'')+(!ok?'<small>'+actionEscape(E.lockHint)+'</small>':'')+'</button>';}).join('');
+    return '<button class="ga-card" data-fx="bpe:hem:'+k+'" data-horse-action="'+k+'" data-locked="'+(!ok)+'" '+(ok&&!state.blocked?'':'disabled')+'>'+horsePicture(k)+'<span class="ga-name">'+(ok?'':'🔒 ')+actionEscape(plain(E.label))+'</span>'+(record?.dismountedOnly&&!wild&&!(G.horse.player.onFoot||G.onFoot?.on)?'<small>Steps the rider off first</small>':'')+(!ok?'<small>'+actionEscape(E.lockHint)+'</small>':'')+'</button>';}).join('');
    return '<div class="ph">Horse actions <button data-fx="close" style="margin-left:auto" aria-label="Close horse actions">✖</button></div>'
-   +'<div class="horse-action-heading"><h3>'+actionEscape(h.name||'Your horse')+'</h3><small>Bond Lv '+bondLevel(h)+'</small></div>'
+   +(wild?'':'<div class="ga-tabs" role="tablist">'+[['horse','Your horse'],['you','You']].map(([k,n])=>'<button role="tab" aria-selected="'+(you===(k==='you'))+'" data-fx="bpe:tab:'+k+'">'+n+'</button>').join('')+'</div>')
+   +'<section class="ga-part"'+(you?' hidden':'')+'><div class="horse-action-heading"><h3>'+actionEscape(h.name||'Your horse')+'</h3><small>Bond Lv '+bondLevel(h)+'</small></div>'
    +'<div class="horse-action-status"><span data-horse-action-status role="status" aria-live="polite">'+actionEscape(state.status)+'</span><progress data-horse-action-progress aria-label="Horse action progress" max="1" value="'+(state.action?.progress||0)+'"'+(state.action?'':' hidden')+'></progress></div>'
-   +'<div class="horse-action-grid">'+horse+'</div>'
-   +(native&&actionNames.length?'<p class="horse-action-note">'+(wild?'Let your horse finish resting and getting up before returning to riding.':'Lie down includes resting and getting up. Mounting waits until your horse is ready.')+'</p>':'')
-   +(wild?'':'<details class="rider-actions"><summary>Rider emotes &amp; more</summary><p>Rider emotes play from a halt. Club mates can see them.</p><div class="horse-action-grid">'+rider+'<button data-fx="bpe:whistle">🎵 Whistle</button><button data-fx="bpe:brush">🧽 Brush</button></div></details>');
+   +'<div class="ga-grid ga-wide">'+horse
+   +(wild?'':[['come','bpe:whistle','Whistle'],['brush','bpe:brush','Brush']].map(([k,fx,n])=>'<button class="ga-card" data-fx="'+fx+'">'+horsePicture(k)+'<span class="ga-name">'+n+'</span></button>').join(''))+'</div>'
+   +(native&&actionNames.includes('liedown')?'<p class="horse-action-note">'+(wild?'Let your horse finish resting and getting up before returning to riding.':'Lie down includes resting and getting up. Mounting waits until your horse is ready.')+'</p>':'')
+   +'</section>'
+   +(wild?'':'<section class="ga-part rider-actions"'+(you?'':' hidden')+'><div class="horse-action-heading"><h3>Rider emotes</h3><small>'+list.filter(k=>emoteOwned(s,k)).length+' of '+list.length+'</small></div><p class="ga-say">One hand keeps the reins: do these while you ride.</p>'+cards(true)+'<p class="ga-say">These need both hands: at a halt or on foot.</p>'+cards(false)+'</section>');
   }});
  let actionPanelClock=0;
  G.on('tick',dt=>{actionPanelClock+=dt;if(actionPanelClock<.2)return;actionPanelClock=0;refreshHorseActionPanel();});
@@ -538,7 +576,7 @@ export function install(G){
  /* ---- per-frame ------------------------------------------------------------------------------- */
  let hintT=0,petHinted=false,sparkT=0;
  G.on('tick',(dt,t)=>{
-  tickBursts(dt);
+  tickBursts(dt);manners.tick(dt);
   /* heart-bonded: a little heart sparkle streams off a Lv 5 horse at the gallop */
   if(Math.abs(player.speed)>8&&player.y<=0&&!player.flying&&bondLevel()>=5){sparkT-=dt;if(sparkT<=0){sparkT=0.35;if(bursts.length<6)burst(player.pos.x-Math.sin(player.heading)*1.4,G.world.groundH(player.pos.x,player.pos.z)+1.2,player.pos.z-Math.cos(player.heading)*1.4,'heart',2);}}
   tickWhistle(dt);
@@ -554,9 +592,10 @@ export function install(G){
     if(rideAcc>=200){rideAcc-=200;bondRide(frameTravel.mountId);}
    }
   }
-  if(player.riderEmote&&Math.abs(player.speed)>1.5){player.riderEmote=null;hideGuitar(player.rider);}
+  if(player.riderEmote&&player.riderEmote.hold==null){const e=player.riderEmote;if((player.flying||player.y>.6||G.onFoot?.on&&G.onFoot.busy||Math.abs(player.speed)>(G.onFoot?.on?3:1.5)&&!GESTURES[e.type].free))endGesture();}
   if(t-hintT>45&&player.y<=0&&Math.abs(player.speed)<2){hintT=t;for(const a of G.horse.herd()){if(Math.hypot(a.pos.x-player.pos.x,a.pos.z-player.pos.z)<3.2){if(!petHinted){petHinted=true;toast('💗 Press '+String(G.key('pet')||'G').replace('Key','')+' to pet '+((G.horse.myHorses[a.idx]||{}).name||'the horse'));}break;}}}
  });
+ G.on('courseFinish',({ev,RB})=>{ if(ev?.race&&(G.course?.get?.()?.place===1||RB?.rib>=5))setTimeout(()=>{if(!player.riderEmote&&!player.flying)riderEmote('yes',{quiet:true});},250); });
  G.on('state',o=>{
   const h=ridden()||{}; const RIG=G.horse.RIG();
   o.horse=o.horse||{}; o.horse.bondLevel=bondLevel(h); o.horse.emote=RIG.emote?RIG.emote.type:null; o.horse.clean=h.needs?Math.round(h.needs.clean):null; o.horse.persTraits=h.pers?persTraits(h):null;
@@ -569,5 +608,5 @@ export function install(G){
  G.on('boot',()=>{refreshRecov();syncLiveBond();});
 
  /* ---- exports for the other packages ---------------------------------------------------------- */
- Object.assign(G.horse,{burst,flushBondToasts:flushToasts,bondLevel,persOf,addBond,drink,persWhistleOk,persExhaust,persFearless,persRecover,persTraits,horseEmotes,riderEmote,emoteOwned,emoteUnlocked,doWhistle,petNearby,RIDER_EMOTES,PET_ANIMS,BOND_LEVELS,BOND_NAMES,BOND_UNLOCKS,PERS_DEFAULT,spook,whistle,applyDirt,flushBondToasts:flushToasts,syncLiveBond,log:LOG});
+ Object.assign(G.horse,{burst,flushBondToasts:flushToasts,bondLevel,persOf,addBond,drink,persWhistleOk,persExhaust,persFearless,persRecover,persTraits,horseEmotes,riderEmote,emoteOwned,emoteUnlocked,endGesture,gestures,doWhistle,petNearby,RIDER_EMOTES,PET_ANIMS,BOND_LEVELS,BOND_NAMES,BOND_UNLOCKS,PERS_DEFAULT,spook,whistle,applyDirt,flushBondToasts:flushToasts,syncLiveBond,log:LOG});
 }

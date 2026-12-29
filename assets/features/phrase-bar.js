@@ -48,7 +48,9 @@ export function install(G){
    ...Object.entries(G.tables.EMOTES).map(([k,e])=>({label:plainLabel(e.label),icon:'horse',go:()=>{close();G.horse.horseEmote(k);}}))];
   return [];
  }
- function speak(n){if(G.social.say(n)!==false)close();}
+ /* a sentence may bring its gesture: whoever says hello, waves */
+ const SHOWS={1:'wave',2:'wave',3:'wave',4:'wave',7:'wave',10:'come',11:'come',14:'point',20:'clap',21:'clap',24:'thumbs',25:'clap',26:'yes',30:'what',32:'what',35:'thumbs',36:'dismiss',40:'yes',41:'dance',42:'hug',43:'facepalm',46:'thumbs',50:'wave',51:'wave',52:'salute',53:'heart',56:'wave',90:'wave',91:'heart',92:'laugh',93:'cheer'};
+ function speak(n){if(G.social.say(n)!==false){close();if(SHOWS[n])G.horse.riderEmote?.(SHOWS[n],{quiet:true});}}
  function riderRows(){
   const s=G.save.fresh()||{},here=[...new Set(Object.values(N.remotes).map(r=>r.name))].sort((a,b)=>a.localeCompare(b)),blocked=Object.keys(s.blocked||{});
   return (told?'<p class="phb-note phb-told" role="status">'+esc(told)+'</p>':'<p class="phb-note">Is somebody not kind? Block hides this rider. Report blocks too, but no grown-up reads it: please tell a grown-up you trust.</p>')

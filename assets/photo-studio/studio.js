@@ -57,7 +57,7 @@ export function createStudio({G,kept,onPicture,onAlbum}){
   root.classList.add('on');shot=null;shotEl.classList.remove('on');shotEl.innerHTML='';drawn='';dirty=true;count();paint();say(touch()?'One finger turns the camera, two fingers bring it closer':'Drag to turn the camera, use the wheel to come closer',5);return true;
  }
  function close(){
-  if(!on)return;on=false;root.classList.remove('on');q('#psFlash').classList.remove('on');body.classList.remove('photo-studio','posing');for(const [o,m] of hidden)o.layers.mask=m;hidden=[];stepAside(false);moment.close();G.riding?.lock?.('photo',false);G.riding?.releaseAll?.();G.clubs?.applyFilter?.('none');soft.set({amount:0});const list=G.composer.passes;for(const p of [tap,soft]){const i=list.indexOf(p);if(i>=0)list.splice(i,1);}
+  if(!on)return;on=false;root.classList.remove('on');q('#psFlash').classList.remove('on');body.classList.remove('photo-studio','posing');if(P.riderEmote?.hold!=null)G.horse.endGesture?.();for(const [o,m] of hidden)o.layers.mask=m;hidden=[];stepAside(false);moment.close();G.riding?.lock?.('photo',false);G.riding?.releaseAll?.();G.clubs?.applyFilter?.('none');soft.set({amount:0});const list=G.composer.passes;for(const p of [tap,soft]){const i=list.indexOf(p);if(i>=0)list.splice(i,1);}
   if(S.sky!=null)G.time.setSky(S.sky0||'clear',90);if(S.day!=null)G.time.setDay(S.day);cam.clearViewOffset();cam.fov=52;cam.updateProjectionMatrix();drop();G.followCam?.reset?.();body.dispatchEvent(new Event('photo-studio-closed'));
  }
  /** everybody else goes out of the picture, and comes back afterwards; whoever the camera looks at may stay */
@@ -73,10 +73,17 @@ export function createStudio({G,kept,onPicture,onAlbum}){
  const clock=d=>{const m=Math.round(d*1440)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');},pc=x=>Math.round(x*100)+' %';
  const SKY='linear-gradient(90deg,#26345e 0%,#26345e 15%,#e0a06a 22%,#8fc2ec 32%,#8fc2ec 66%,#f0a860 80%,#5a4a80 86%,#26345e 92%)';
  const frames=()=>[['','None'],['white','White edge'],['round','Round corners'],...((G.boutique?.items||[]).filter(i=>i.kind==='frame'&&(G.save.fresh()?.boutique?.own||{})[i.id]).map(i=>[i.id,i.name]))];
+ /* the rider's own gestures, held still at their best moment */
+ const HOLD={wave:.44,kiss:.34,highfive:.44,cheer:.42,laugh:.44,dismiss:.44,look:.34,dance:.30,backflip:.46,salute:.46,stretch:.46};
+ function riderRow(){
+  const H=G.horse,s=G.save.fresh(),e=P.riderEmote,mine=e?.hold!=null?e:null;if(!H.RIDER_EMOTES||P.flying||G.mastery?.isWild?.())return '';
+  const list=Object.entries(H.RIDER_EMOTES).filter(([k,E])=>k!=='brush'&&H.emoteOwned(s,k)&&!(k==='backflip'&&!G.onFoot?.on));
+  return row(chip('gest:','Hands down',{on:!mine})+list.map(([k,E])=>chip('gest:'+k,E.label.replace(/^[^\p{L}]+/u,''),{on:mine?.type===k})).join(''))+(mine?slide('gest','The gesture',.02,.98,mine.hold,'',''):'');
+ }
  function paint(){
   if(!on)return;tray.classList.toggle('shut',S.shut);for(const b of tray.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',String(!S.shut&&b.dataset.tab===S.tab));let h='';const t=S.tab,held=moment.held,pose=moment.pose;
   if(t==='who')h=row(chip('alone','Nobody else',{on:S.alone,pre:icon('alone',22)})+people().map(o=>chip('who:'+o.id,o.name,{on:who?.id===o.id})).join(''));
-  else if(t==='pose'){const list=moment.poses();h=row(chip('eyes','Look at me',{on:moment.eyes,pre:icon('eye',22)})+chip('foot',G.onFoot?.on?'Back in the saddle':'Get off',{pre:icon('foot',22),off:P.flying||!!pose})+list.map(p=>chip('pose:'+p.id,p.name,{on:pose?.type===p.id})).join(''))+(pose?.phase==='set'?slide('seek','The moment',0,1,pose.at,'',''):list.length?'':'<div class="psSay">'+(P.flying?'In the air your horse only flies. Land for the other poses.':'This one stands and looks grand.')+'</div>');}
+  else if(t==='pose'){const list=moment.poses();h=row(chip('eyes','Look at me',{on:moment.eyes,pre:icon('eye',22)})+chip('foot',G.onFoot?.on?'Back in the saddle':'Get off',{pre:icon('foot',22),off:P.flying||!!pose})+list.map(p=>chip('pose:'+p.id,p.name,{on:pose?.type===p.id})).join(''))+(pose?.phase==='set'?slide('seek','The moment',0,1,pose.at,'',''):list.length?'':'<div class="psSay">'+(P.flying?'In the air your horse only flies. Land for the other poses.':'This one stands and looks grand.')+'</div>')+riderRow();}
   else if(t==='light')h=slide('day','Hour',0,.999,G.time.dayT(),clock(G.time.dayT()),SKY)+row([['clear','Clear','light'],['grey','Clouds','cloud'],['rain','Rain','rain'],['storm','Storm','storm'],['mist','Mist','mist'],['snow','Snow','flake'],['rainbow','Rainbow','bow']].map(([k,n,i])=>chip('sky:'+k,n,{on:S.sky?S.sky===k:G.time.skyNow()===k,pre:icon(i,22)})).join('')+(S.day!=null||S.sky!=null?chip('now','As it was'):''));
   else if(t==='lens')h='<div class="psThree">'+slide('zoom','Lens',0,1,toZoom(S.lens),mm(S.lens))+slide('soft','Background',0,1,S.soft,S.soft>.02?'soft':'sharp')+slide('tilt','Tilt',-1,1,S.tilt,Math.round(S.tilt*20)+'°')+'</div>';
   else if(t==='look')h=row(LOOKS.map(([k,n,c])=>chip('look:'+k,n,{on:S.look===k,pre:'<i class="sw" style="background:'+c+'"></i>'})).join(''));
@@ -88,17 +95,18 @@ export function createStudio({G,kept,onPicture,onAlbum}){
  const toZoom=l=>(Math.log(80)-Math.log(l))/(Math.log(80)-Math.log(14)),fromZoom=z=>Math.exp(Math.log(80)-z*(Math.log(80)-Math.log(14))),mm=l=>Math.round(12/Math.tan(l*Math.PI/360))+' mm';
  const value=(k,t)=>{const e=inside.querySelector('[data-v="'+k+'"]');if(e&&e.textContent!==t)e.textContent=t;};
  function sky(k){if(S.sky==null){S.sky0=G.weather?.kind||G.time.skyNow();}S.sky=k;G.time.setSky(k,1e6);}
- inside.addEventListener('input',e=>{const k=e.target.dataset.k,x=+e.target.value;if(!k)return;if(k==='seek')moment.seek(x);else if(k==='day'){if(S.day==null)S.day=G.time.dayT();G.time.setDay(x);value(k,clock(x));}else if(k==='zoom'){S.lens=fromZoom(x);orbit.zoom(S.lens);value(k,mm(S.lens));}else if(k==='soft'){S.soft=x;value(k,x>.02?'soft':'sharp');}else if(k==='tilt'){S.tilt=Math.abs(x)<.06?0:x;orbit.tilt(-S.tilt*.35);value(k,Math.round(S.tilt*20)+'°');}});
+ inside.addEventListener('input',e=>{const k=e.target.dataset.k,x=+e.target.value;if(!k)return;if(k==='seek')moment.seek(x);else if(k==='gest'){if(P.riderEmote?.hold!=null)P.riderEmote.hold=x;}else if(k==='day'){if(S.day==null)S.day=G.time.dayT();G.time.setDay(x);value(k,clock(x));}else if(k==='zoom'){S.lens=fromZoom(x);orbit.zoom(S.lens);value(k,mm(S.lens));}else if(k==='soft'){S.soft=x;value(k,x>.02?'soft':'sharp');}else if(k==='tilt'){S.tilt=Math.abs(x)<.06?0:x;orbit.tilt(-S.tilt*.35);value(k,Math.round(S.tilt*20)+'°');}});
  inside.addEventListener('change',e=>{if(e.target.dataset.k==='day')paint();});
  inside.addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(!b)return;const i=b.dataset.op.indexOf(':'),op=i<0?b.dataset.op:b.dataset.op.slice(0,i),a=i<0?'':b.dataset.op.slice(i+1);
   if(op==='who'){choose(a);sideT=0;}else if(op==='alone'){S.alone=!S.alone;sideT=0;}else if(op==='eyes')moment.look(!moment.eyes);
   else if(op==='pose'){const no=moment.ask(a);if(no)say(no);else say('…',1);}
+  else if(op==='gest'){if(!a)G.horse.endGesture?.();else G.horse.riderEmote?.(a,{hold:HOLD[a]??.5,quiet:true});}
   else if(op==='foot')stepDown();else if(op==='sky')sky(a);else if(op==='now'){if(S.sky!=null)G.time.setSky(S.sky0||'clear',90);if(S.day!=null)G.time.setDay(S.day);S.sky=S.day=null;}
   else if(op==='look'){S.look=a;G.clubs?.applyFilter?.(a);}else if(op==='shape'){S.shape=a;dirty=true;}else if(op==='frame'){S.frame=a;dirty=true;}
   else if(op==='stick'){if(S.stickers.length>=12){say('Twelve stickers fit on one picture.');return;}S.stickers.push({id:a,x:.5+(Math.random()-.5)*.24,y:.34+(Math.random()-.5)*.16,size:.17,turn:(Math.random()-.5)*.3});S.pick=S.stickers.length-1;dirty=true;}
-  const left=inside.querySelector('.psRow')?.scrollLeft||0;paint();const r=inside.querySelector('.psRow');if(r){r.scrollLeft=left;const on=r.querySelector('.on');if(on)r.scrollLeft=Math.max(Math.min(left,on.offsetLeft-r.offsetLeft-8),on.offsetLeft-r.offsetLeft+on.offsetWidth-r.clientWidth+8,0);}});
+  const rows=()=>[...inside.querySelectorAll('.psRow')],were=rows().map(r=>r.scrollLeft);paint();rows().forEach((r,i)=>{const left=were[i]||0;r.scrollLeft=left;const on=r.querySelector('[aria-pressed=true]');if(on)r.scrollLeft=Math.max(Math.min(left,on.offsetLeft-r.offsetLeft-8),on.offsetLeft-r.offsetLeft+on.offsetWidth-r.clientWidth+8,0);});});
  q('#psTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(S.tab===b.dataset.tab)S.shut=!S.shut;else{S.tab=b.dataset.tab;S.shut=false;}if(S.tab!=='stick')S.pick=-1;dirty=true;paint();});
- function stepDown(){if(!G.onFoot)return;moment.hold(false);if(!G.onFoot.toggle?.()){}S.step=2.6;say(G.onFoot.on?'…':'…',1);}
+ function stepDown(){if(!G.onFoot)return;G.horse.endGesture?.();moment.hold(false);if(!G.onFoot.toggle?.()){}S.step=2.6;say(G.onFoot.on?'…':'…',1);}
  hold.addEventListener('click',()=>{moment.hold(!moment.held);paint();});{const c=q('#psCreep'),off=()=>{if(moment.held)moment.creep(false);};c.addEventListener('pointerdown',e=>{e.preventDefault();try{c.setPointerCapture(e.pointerId);}catch(_){}moment.creep(true);});for(const n of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(n,off);c.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();moment.creep(true);}});c.addEventListener('keyup',off);}
  q('#psClose').addEventListener('click',close);q('#psAlbum').addEventListener('click',()=>{close();onAlbum?.();});q('#psShoot').addEventListener('click',()=>take());
  bin.addEventListener('click',()=>{S.stickers.splice(S.pick,1);S.pick=-1;dirty=true;paint();});

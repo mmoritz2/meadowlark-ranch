@@ -7176,6 +7176,7 @@ function driveRider(sp,tm,dt){   // live seat: fold, posting, hands, feet in the
   riderLegs(R,_rdF,_rdU,_rdR);
   if(!G.run('riderPose',R,tm,dt))riderHands(R,_rdF,_rdU,_rdR,tm,pat);   // a rider emote (wave, guitar…) owns the arms for its duration
   if(R._sync)R._sync();   // the character's own bones take the role bones' pose (assets/rider-model.js)
+  G.run('riderGesture',R,tm,dt);   // a wave, a salute, a hug: over the seat (assets/rider-gesture-play.js)
  } else trackHead();
  /* In VR the rider is hidden, so the reins hang from your real hands instead of hers. bitL
     sits on the +x side, so pair it with whichever controller is further right. (This lived

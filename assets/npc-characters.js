@@ -4,6 +4,8 @@
 import {renderDetail} from './render-detail.mjs?v=render-detail-1';
 import {createGroundSupport} from './rider-ground-support.js?v=rider-fit74-20261010';
 import {castFor} from './resident-cast.js?v=race-riders-1';
+import {GESTURES,createGestures} from './rider-gestures.mjs?v=1';
+import {residentHands} from './wave-back.mjs?v=1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const STAND_IN=8;                                         // seconds without a model before the plain stand-in figure is shown
 export const npcAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -39,7 +41,7 @@ export function npcAppearance(def={}){
 export function npcUpdateInterval(distance,talking=false){return talking?1/30:distance<18?1/30:distance<38?1/15:1/6;}
 
 export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,buildRadius=55,keepRadius=85,distantCharacters=null,spread=false,keep=0,onError=console.warn}){
- const records=new Map(),away=[];let pending=null,disposed=false,clock=0,turn=null;
+ const records=new Map(),away=[];let pending=null,disposed=false,clock=0,turn=null,hands=null;
  // With spread, a person is built in one frame and attached and first drawn in the next, instead of both in one long frame.
  const nextUpdate=()=>new Promise(resolve=>{turn=resolve;});
  const axis=new THREE.Vector3(),q=new THREE.Quaternion(),worldQ=new THREE.Quaternion(),parentQ=new THREE.Quaternion();
@@ -115,7 +117,7 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
   rig.action('idle').setEffectiveWeight((1-movement)-tw);
   rig.action('talk')?.setEffectiveWeight(tw);
   const walk=rig.action('walk');if(walk){walk.setEffectiveWeight(movement);walk.timeScale=clamp(r.speed/(rig.walkSpeed?rig.walkSpeed*r.fit.scale:1.3),.55,1.5);}
-  if(r.bent){for(const [b,o] of r.bent)b.quaternion.copy(o);r.bent=null;}      // the clips get their own pose back first
+  r.hands?.ungesture?.();if(r.bent){for(const [b,o] of r.bent)b.quaternion.copy(o);r.bent=null;}      // the clips get their own pose back first
   if(r.saddled){r.saddled=false;rig.root.position.set(0,0,0);}
   rig.mixer.update(dt);const sit=r.entry.sit||0;
   if(talking&&gaze)player=gaze;                        // face to face: a little toward the viewer too
@@ -129,12 +131,20 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
   // Keep NPCs aligned with the player's and wardrobe's authored motion.
   if(sit>.01)sitDown(r,sit);
   if(r.entry.reachK>.01&&r.entry.reach)reachOut(r,r.entry.reach,r.entry.reachK);
-  if((r.distance<7||r.entry.gaze)&&player){
+  if((r.distance<7||r.entry.gaze||r.entry.gest)&&player){
    const look=clamp(npcAngle(desired-r.turn),sit>.01?-1.1:-.7,sit>.01?1.1:.7);
    axis.set(0,1,0);turnWorld(rig.bones.neck_01,look*.25);turnWorld(rig.bones.Head,look*.5);
   }
+  if(r.entry.gest)gesture(r,dt,sit);
   rig.root.updateMatrixWorld(true);groundSoles(r);rig.updateHairMass?.();
  }
+ /* A wave, a clap, a bow: entry.gest={type,t,wait} is played once over whatever they are doing (assets/rider-gestures.mjs, assets/wave-back.mjs). */
+ function gesture(r,dt,sit){
+  const e=r.entry.gest,g=GESTURES[e.type];if(!g){r.entry.gest=null;return;}if((e.wait=(e.wait||0)-dt)>0)return;
+  e.t=(e.t||0)+dt;if(e.t>=g.dur){r.entry.gest=null;return;}
+  hands||=createGestures(THREE);r.hands=handsOf(r);if(!r.hands||!hands.apply(r.hands,e.type,e.t))r.entry.gest=null;
+ }
+ const handsOf=r=>r.hands?.root===r.rig.root?r.hands:residentHands(r.rig);
  /* Sitting on something as high as a pail: thighs forward, shins down, a little round in the back, hands on the knees.
     The feet stay on the ground, because the soles are set down afterwards as for everybody else. entry.sit is 0 to 1. */
  const SIT=[['Spine',.10],['Spine1',.07],['L_Thigh',-1.50,.10],['R_Thigh',-1.50,-.10],['L_Calf',1.36],['R_Calf',1.36],['L_Foot',.02],['R_Foot',.02],['L_UpperArm',-.50,.06],['R_UpperArm',-.50,-.06],['L_Forearm',-.36,-.12],['R_Forearm',-.36,.12]];
@@ -167,7 +177,7 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
  const FINGERS=['1','11','2','21','3','31','4','41'];
  function inSaddle(r,S){
   const {rig}=r,{bones:B,root}=rig,g=r.entry.g;
-  if(r.bent){for(const [b,o] of r.bent)b.quaternion.copy(o);r.bent=null;}
+  r.hands?.ungesture?.();r.entry.gest=null;if(r.bent){for(const [b,o] of r.bent)b.quaternion.copy(o);r.bent=null;}
   for(const n of ['walk','talk'])rig.action(n)?.setEffectiveWeight(0);rig.action('idle').setEffectiveWeight(1);rig.mixer.update(S.dt);
   r.bent=[];for(const n of BENT)if(B[n])r.bent.push([B[n],B[n].quaternion.clone()]);for(const h of 'LR')for(const f of FINGERS){const b=B[h+'_Finger'+f];if(b)r.bent.push([b,b.quaternion.clone()]);}
   r.saddled=true;r.turn=0;r.speed=0;root.rotation.y=0;g.rotation.y=Math.atan2(S.F.x,S.F.z);g.updateWorldMatrix(true,false);root.updateMatrixWorld(true);
@@ -235,7 +245,7 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
     updateShadows(r);r.rig.setDetail?.(r.distance);active++;if(!furthest||r.distance>furthest.distance)furthest=r;
     r.rig.root.visible=r.entry.g.visible&&r.distance<keepRadius;
     r.elapsed+=dt;const talking=talkingId===r.entry.def.id;
-    if(r.distance<keepRadius&&r.elapsed>=(!talking&&renderDetail(r.rig.root)?.shown===false?1/6:npcUpdateInterval(r.distance,talking))){
+    if(r.distance<keepRadius&&r.elapsed>=(r.entry.gest?0:!talking&&renderDetail(r.rig.root)?.shown===false?1/6:npcUpdateInterval(r.distance,talking))){
      pose(r,Math.min(r.elapsed,.25),talking,player,gaze);r.elapsed=0;
     }
    }else if(ready&&!r.failed&&r!==pending&&r.distance<buildRadius&&(!best||r.distance<best.distance))best=r;

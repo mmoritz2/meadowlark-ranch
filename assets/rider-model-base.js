@@ -1046,6 +1046,7 @@ float rwSkinZ,rwBoot,rwSole,rwMetal,rwRough;`)
   /* the role rig's rotations from rest, down the chain */
   const roleWorld=()=>{for(const r of ROLES){const b=by[r],p=ROLE_PARENT[r];D[r]=D[r]||new THREE.Quaternion();if(p)D[r].multiplyQuaternions(D[p],b.quaternion);else D[r].copy(b.quaternion);}};
   R._sync=()=>{
+   rig.ungesture?.();
    if(mode!=='seat'){mode='seat';for(const k in rig.actions)rig.actions[k].setEffectiveWeight(0);}
    roleWorld();
    for(let i=0;i<order.length;i++){const e=order[i],Wp=e.pi>=0?W[e.pi]:rootParentQ;
@@ -1096,7 +1097,7 @@ float rwSkinZ,rwBoot,rwSole,rwMetal,rwRough;`)
   const _pt=new THREE.Vector3(),_pu=new THREE.Vector3();R.boneAt=(name,out)=>{const b=rig.bones[name];if(!b)return null;return b.getWorldPosition(out);};
   const strides=new Array(20).fill(0);let runLift=null,softLift=null;   // how high she must be for the lower foot to stand, once round a stride
   R.locomote=(dt,o)=>{
-   o=o||{}; const sp=Math.abs(o.speed||0), back=(o.speed||0)<-0.05;
+   rig.ungesture?.();o=o||{}; const sp=Math.abs(o.speed||0), back=(o.speed||0)<-0.05;
    const fresh=mode!=='clip';if(fresh){mode='clip';rig.mixer.stopAllAction();for(const k in rig.actions){rig.actions[k].play();rig.actions[k].setEffectiveWeight(0);}}
    const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
    const pose=o.pose||null, idleK=pose||'idle';

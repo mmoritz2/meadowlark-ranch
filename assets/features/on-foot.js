@@ -438,6 +438,7 @@ export function install(G){
   let back=false,slid=0;if(q.stand&&s.to&&!s.way.length&&s.turn>=1){const dx=s.to.x-s.x,dz=s.to.z-s.z,d=Math.hypot(dx,dz);const soft=s.to.soft;if(d<(soft?.003:.015)){s.to=null;s.pace=0;}else if(soft){let v=Math.min(soft===true?.22:soft,.02+d*(soft===true?5:3.4));if(soft!==true)v=s.pace=Math.min(v,(s.pace||0)+dt*1.8);const g=Math.min(d,dt*v);s.x+=dx/d*g;s.z+=dz/d*g;}   // she only shifts her weight: no step for that
    else{const g=Math.min(d,dt*.75);s.x+=dx/d*g;s.z+=dz/d*g;slid=.7;back=dx*Math.sin(player.heading)+dz*Math.cos(player.heading)<0;}}
   R.locomote(dt,{speed:s.way.length&&!s.up?s.sp:back?-slid:slid,point:s.arm?.dir,pointK:s.armK,both:s.arm?.both,elbow:s.arm?.elbow,look:ST.look*(q.stand?.3:s.w),sit:ez(s.w),seat:q.seat,ankle:(m?m.feet||0:0)+(q.feet||0)});
+  G.run('riderGesture',R,t,dt);
   if(s.up&&s.w<=0){ST.sit=null;document.body.classList.remove('sitting');ST.W.rotation.x=0;}
  }
  const sitX=new THREE.Vector3(1,0,0);
@@ -561,6 +562,7 @@ export function install(G){
   if(R.locomote)R.locomote(dt,{speed:ST.climbing?0:player.speed,look:ST.look,air:ST.airW,
    land:ST.land?ST.land.t/ST.land.dur:null,roll:ST.roll?ST.roll.t/ST.roll.dur:null,
    swim:ST.swimW,swimMove:clamp(sp/1.1,0,1),climb:ST.climbW,climbPh:ST.climbPh});
+  if(R.locomote)G.run('riderGesture',R,t,dt);
   else pose(R,ST.ph,ST.amp,ST.run,t,ST.look);
   tickHorse(dt,t);
  });
@@ -721,7 +723,7 @@ export function install(G){
   if(t.closest('#seWhistle')||t.closest('#whistleBtn')){e.stopPropagation();e.preventDefault();callHorse(false);}
  },true);
 
- G.onFoot={/** somebody has him by the reins: {step(e,dt)->{speed,back,free}, pace(want,now), held(dt,pushed)}, or null */leash(l){ST.leash=ST.on&&l||null;},get leashed(){return !!ST.leash;},get mode(){return ST.on?ST.mode||'ground':null;},get airborne(){return !!(ST.air||ST.climbing);},
+ G.onFoot={/** somebody has him by the reins: {step(e,dt)->{speed,back,free}, pace(want,now), held(dt,pushed)}, or null */leash(l){ST.leash=ST.on&&l||null;},get leashed(){return !!ST.leash;},get mode(){return ST.on?ST.mode||'ground':null;},/** both hands or both feet are taken: no gesture now */get busy(){return !!(ST.air||ST.climbing||ST.roll||ST.land||ST.leash||ST.mode==='swim'||ST.swimW>.2||ST.sit&&(ST.sit.up||ST.sit.turn<1||ST.sit.way.length||ST.sit.armK>.05));},get airborne(){return !!(ST.air||ST.climbing);},
   get height(){return ST.fy;},get on(){return ST.on;},sit,standUp,lead,get leading(){return !!ST.lead;},get calling(){return !!ST.call;},get parked(){return ST.on?ST.horse:null;},get rider(){return ST.on?ST.R:null;},slide(to){if(ST.sit)ST.sit.to=to;},get settled(){return !!ST.sit&&!ST.sit.way.length&&ST.sit.turn>=1;},free(){if(ST.horse&&ST.horse.grazeT>1e6)ST.horse.grazeT=2;},get sitting(){return ST.sit?.spot||null;},get seated(){return ST.sit?ST.sit.w:0;},seatMotion:()=>ST.sit?{ph:ST.sit.ph,amt:ST.sit.amt}:null,dismount,mount,toggle,callHorse,horseActionTarget:horseActions.target,playHorseAction,pose:(R,ph,amp,run,t,look)=>R&&R.locomote?R.locomote(0.016,{speed:0,look}):pose(R,ph,amp,run,t,look),
   horse:()=>ST.horse?{x:ST.horse.x,z:ST.horse.z,heading:ST.horse.heading,sc:ST.horse.sc,group:ST.horse.parts.group,...horseActions.snapshot()}:null,entity:()=>ST.on?ST.horse:null,
   walker:()=>ST.W,footing:(x,z)=>footing(x,z),waterAt:(x,z)=>waterAt(x,z),standingOn:()=>ST.on&&ST.mode==='rock'?ST.rockOn:null,

@@ -50,7 +50,7 @@ function createReins({THREE,scene,rig,mount,rider,contact}){
  function update(){
   mount.getWorldQuaternion(frame);rider.fitG?.updateMatrixWorld(true);const sway=rig.proudHair?.uniforms.phSway.value;
   for(const side of ['left','right']){
-   const r=sides[side],sign=r.sign,bit=contact(side),hand=(side==='left'?rider.handL:rider.handR).getWorldPosition(new THREE.Vector3()),knots=[bit];
+   const r=sides[side],sign=r.sign,bit=contact(side),hand=rider.holds?.[side]?.clone()||(side==='left'?rider.handL:rider.handR).getWorldPosition(new THREE.Vector3()),knots=[bit];   // holds: a hand is waving, the other one has its rein
    const from=mount.worldToLocal(bit.clone()),to=mount.worldToLocal(hand.clone());
    // A mane that streams back in the wind and in the jump takes the strap along on its outside.
    // Under her hand it lies flat on the neck; the points of the skin come first in the list.
