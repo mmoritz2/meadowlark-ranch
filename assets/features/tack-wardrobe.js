@@ -208,7 +208,7 @@ export function install(G){
     her own little scene with its own renderer, turning under your finger, and every pick shows
     on her at once. Nothing is kept until SAVE; close it and she is as she was.
     The old creator panel is still there under it (G.ui.open('riderPanel')). */
- const CH={filter:'All',outfitThumbs:{},outfitJob:null,accessoryThumbs:{},accessoryJob:null,open:false,draft:null,tab:'style',renderer:null,scene:null,cam:null,stage:null,R:null,spin:0.45,zoom:false,near:0,byHand:false,turn:0,raf:0,drag:null,thumbs:{},hairThumbs:{},hairJob:null,thumbJob:null,thumbTimer:0,thumbFailed:new Set(),thumbSerial:0,thumbKey:'',t0:0};
+ const CH={filter:'All',outfitThumbs:{},outfitJob:null,accessoryThumbs:{},accessoryJob:null,lookThumbs:{},kept:[],away:-1,said:'',open:false,draft:null,tab:'style',renderer:null,scene:null,cam:null,stage:null,R:null,spin:0.45,zoom:false,near:0,byHand:false,turn:0,raf:0,drag:null,thumbs:{},hairThumbs:{},hairJob:null,thumbJob:null,thumbTimer:0,thumbFailed:new Set(),thumbSerial:0,thumbKey:'',t0:0};
  const SVGI=p=>'<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
  const ICO={
   eyewear:'<circle cx="6.8" cy="12" r="4.4"/><circle cx="17.2" cy="12" r="4.4"/><path d="M11.2 11.5h1.6M2.4 10L1 7M21.6 10L23 7"/>',
@@ -229,14 +229,15 @@ export function install(G){
   turn:'<path d="M19.4 12A7.4 7.4 0 1 1 17 6.6"/><path d="M17.8 3.6l-.6 3.4 3.4.4"/>',
   bare:'<circle cx="12" cy="10" r="5.4"/><path d="M6 21c.8-3.4 3.3-5.3 6-5.3s5.2 1.9 6 5.3"/><path d="M4 4l16 16"/>',
   eyes:'<path d="M2.8 12c2.3-3.9 5.5-5.9 9.2-5.9s6.9 2 9.2 5.9c-2.3 3.9-5.5 5.9-9.2 5.9S5.1 15.9 2.8 12z"/><circle cx="12" cy="12" r="3.1"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  looks:'<path d="M12 8V6.900a2.100 2.100 0 1 0-2.100-2.100"/><path d="M12 8l8.700 6.500c1 .8.500 2.300-.8 2.300H4.100c-1.300 0-1.800-1.500-.8-2.300z"/>',
   outfit:'<path d="M8.5 3.8h7l1.2 3.4 3.3 1.3-1.7 5.2-2.3-.6V20H8V13.1l-2.3.6L4 8.5l3.3-1.3z"/><path d="M8.5 3.8c.7 1.7 1.9 2.6 3.5 2.6s2.8-.9 3.5-2.6M12 6.4V20M9.3 11h1.5M9.3 14h1.5"/>'
  };
  const CATS=[['style','Hair style','appearance'],['hair','Hair colour','appearance'],['eyes','Eyes','appearance'],['skin','Skin colour','appearance'],['freckles','Freckles','appearance'],
-  ['outfit','Outfit','outfit'],['helmet','Helmet','outfit'],['shirt','Top colour','outfit'],['pants','Trouser colour','outfit'],['boots','Boots','outfit'],
+  ['outfit','Outfit','outfit'],['helmet','Helmet','outfit'],['shirt','Top colour','outfit'],['pants','Trouser colour','outfit'],['boots','Boots','outfit'],['looks','My looks','outfit'],
   ['eyewear','Glasses','accessories'],['earrings','Earrings','accessories'],['neckwear','Neckwear','accessories'],['paint','Face paint','accessories']];
  if(!$('seCharCss')){
   const st=document.createElement('link'); st.id='seCharCss';
-  st.rel='stylesheet';st.href=new URL('../menu-character.css?v=rider-faces-1',import.meta.url).href;
+  st.rel='stylesheet';st.href=new URL('../menu-character.css?v=my-looks-1',import.meta.url).href;
   document.head.appendChild(st);
  }
  const chRoot=document.createElement('div'); chRoot.id='seChar'; chRoot.setAttribute('role','dialog'); chRoot.setAttribute('aria-label','Your rider');
@@ -385,7 +386,23 @@ export function install(G){
   const state=thumbRendererState(renderer);if(state.closing)return;state.closing=true;state.disposables.push(...disposables);
   disposeRetiredThumbRenderer(state);
  }
+ /* My looks: eight places for a whole rider, hair to boots. They are kept in the save at once (s.looks), not only on Save. */
+ const LOOKS=8;
+ const slim=fit=>Object.fromEntries(Object.entries(fit).filter(([,v])=>v!=null));
+ const lookId=look=>{let n=2166136261;for(const c of JSON.stringify(Object.entries(look).sort((a,b)=>a[0]<b[0]?-1:1)))n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return 'k'+n.toString(36);};
+ const readKept=s=>CH.kept=(Array.isArray(s?.looks)?s.looks:[]).slice(0,LOOKS).map(l=>{const look=slim(fitOf({rider:l||{}}));return {id:lookId(look),look,body:look.body};});
+ function keepLook(){
+  const look=slim(fitOf({rider:CH.draft})),id=lookId(look);
+  if(CH.kept.some(k=>k.id===id))CH.said='This look hangs here already.';
+  else{let full=false;G.save.sync(s=>{const L=Array.isArray(s.looks)?s.looks:[];if(L.length>=LOOKS){full=true;return;}s.looks=[...L,look];});CH.said=full?'All eight places are taken. Take one away first.':'Kept! It hangs here whenever you want it.';}
+  CH.away=-1;renderChar();
+ }
+ function dropLook(id){
+  const i=CH.kept.findIndex(k=>k.id===id);if(i<0)return;
+  G.save.sync(s=>{if(Array.isArray(s.looks))s.looks=s.looks.filter((l,j)=>j!==i);});CH.away=-1;CH.said='';renderChar();
+ }
  function thumbCache(body,tab){
+  if(tab==='looks')return CH.lookThumbs;
   if(tab==='style')return CH.hairThumbs[body]||(CH.hairThumbs[body]={});
   if(tab==='outfit')return CH.outfitThumbs[body]||(CH.outfitThumbs[body]={});
   const key=body+':'+tab;return CH.accessoryThumbs[key]||(CH.accessoryThumbs[key]={});
@@ -393,19 +410,20 @@ export function install(G){
  function thumbItems(body,tab,filter){
   if(tab==='style')return HAIRSTYLES.filter(h=>(!h.body||h.body.includes(body))&&!grown(h.id,body));
   if(tab==='outfit')return OUTFITS.filter(o=>filter==='All'||o.category===filter);
+  if(tab==='looks')return CH.kept.filter(k=>k.body===body);
   return (RIDER_ACCESSORIES[tab]||[]).filter(a=>a.id!=='none');
  }
  function thumbRequest(){
   if(!CH.open||!CH.renderer||!G.horse.riderLib||!CH.draft)return null;
-  const tab=CH.tab,body=CH.draft.body||'f',filter=tab==='outfit'?CH.filter:'';
-  if(tab!=='style'&&tab!=='outfit'&&!RIDER_ACCESSORIES[tab])return null;
+  const tab=CH.tab,looks=tab==='looks',body=looks?CH.kept.find(k=>!CH.lookThumbs[k.id]&&!CH.thumbFailed.has(k.body+'|looks|'))?.body:CH.draft.body||'f',filter=tab==='outfit'?CH.filter:'';
+  if(!body||tab!=='style'&&tab!=='outfit'&&!looks&&!RIDER_ACCESSORIES[tab])return null;
   const key=[body,tab,filter].join('|'),cache=thumbCache(body,tab);
   if(CH.thumbFailed.has(key)||thumbItems(body,tab,filter).every(i=>cache[i.id]))return null;
   return {body,tab,filter,key,renderer:CH.renderer};
  }
  function thumbCurrent(job){
   return CH.open&&CH.thumbJob===job&&!job.cancelled&&CH.renderer===job.renderer&&
-   !job.rendererState.closing&&(CH.draft.body||'f')===job.body&&CH.tab===job.tab&&
+   !job.rendererState.closing&&(job.tab==='looks'||(CH.draft.body||'f')===job.body)&&CH.tab===job.tab&&
    (job.tab!=='outfit'||CH.filter===job.filter);
  }
  function cancelThumbJob(){
@@ -447,7 +465,7 @@ export function install(G){
  function paintThumb(job,id,url){
   if(!thumbCurrent(job))return;
   thumbCache(job.body,job.tab)[id]=url;
-  const action=job.tab==='style'?'style:'+id:job.tab==='outfit'?'outfit:'+id:'accessory:'+job.tab+':'+id;
+  const action=job.tab==='looks'?'look:'+id:job.tab==='style'?'style:'+id:job.tab==='outfit'?'outfit:'+id:'accessory:'+job.tab+':'+id;
   const card=$('chGrid').querySelector('[data-ch="'+action+'"]');
   if(card){let img=card.querySelector('img');if(img)img.src=url;else{img=document.createElement('img');img.alt='';img.src=url;const icon=card.querySelector('.ic');if(icon)icon.replaceWith(img);else card.prepend(img);}}
  }
@@ -473,9 +491,9 @@ export function install(G){
    if(!thumbCurrent(job))return;
    const cache=thumbCache(job.body,job.tab),items=thumbItems(job.body,job.tab,job.filter).filter(i=>!cache[i.id]);
    if(!items.length)return;
-   const hair=job.tab==='style',outfit=job.tab==='outfit',neck=job.tab==='neckwear',onSkin=SKIN_TABS.has(job.tab);
-   const W=outfit?144:192,H=192,pixels=thumbPixels(W,H,hair?1.15:1);
-   rt=new THREE.WebGLRenderTarget(W,H);
+   const hair=job.tab==='style',kept=job.tab==='looks',outfit=kept||job.tab==='outfit',neck=job.tab==='neckwear',onSkin=SKIN_TABS.has(job.tab);
+   const W=outfit?216:192,H=outfit?288:192,pixels=thumbPixels(W,H,hair?1.15:1);
+   rt=new THREE.WebGLRenderTarget(W,H,{samples:4});
    const sc=new THREE.Scene();sc.background=new THREE.Color(hair?'#e9dcbc':'#ddd8c8');
    sc.add(new THREE.HemisphereLight(hair?0xe4ebff:0xfff7e9,hair?0x4a3e7a:0x626758,hair?1.35:2));
    const light=new THREE.DirectionalLight(0xfff2e2,hair?2.3:2.5);light.position.set(...(hair?[1.6,3.2,3]:[2,3,4]));sc.add(light);
@@ -484,10 +502,10 @@ export function install(G){
    const neutral=hair?{body:job.body,helmet:'none',hair:'#765a46',skin:'#e3a37d',shirt:'#a19c95',pants:'#cfcac2',boots:'#8d8781',outfit:'riding',eyes:'brown',eyewear:'none',earrings:'none',neckwear:'none'}:
     outfit?{body:job.body,hairStyle:job.body==='f'?'ponytail':'short',hair:'#4a2e1c',skin:'#e3a37d',helmet:'none'}:
     {body:job.body,hairStyle:job.body==='f'?'bun':onSkin?'short':'lowbun',hair:onSkin?'#8a4a26':'#68422d',skin:onSkin?'#efc4a2':'#e3a37d',helmet:'none',outfit:'riding',shirt:'#3d4a6e',eyewear:'none',earrings:'none',neckwear:'none',freckles:'none',paint:'none'};
-   const look=item=>hair?{...neutral,hairStyle:item.id}:outfit?{...neutral,...outfitPalette(item)}:{...neutral,[job.tab]:item.id};
+   const look=item=>kept?item.look:hair?{...neutral,hairStyle:item.id}:outfit?{...neutral,...outfitPalette(item)}:{...neutral,[job.tab]:item.id};
    // Connected outfits are already local factories. Keep native imported outfits supported.
    if(outfit&&!kit.connectedWardrobe&&typeof lib.outfitFor==='function'){
-    await lib.outfitFor(kit,items[0].id);if(!thumbCurrent(job))return;
+    await lib.outfitFor(kit,look(items[0]).outfit);if(!thumbCurrent(job))return;
    }
    if(!await thumbTurn(job))return;
    rig=lib.build(kit,look(items[0]));rig.hairStage=true;rig.hairNear=()=>false;sc.add(rig.root);rig.root.rotation.y=hair?1.8:outfit?.22:job.tab==='earrings'?.60:.16;
@@ -497,9 +515,10 @@ export function install(G){
    for(const item of items){
     if(!await thumbTurn(job))return;
     if(outfit&&!kit.connectedWardrobe&&typeof lib.outfitFor==='function'){
-     await lib.outfitFor(kit,item.id);if(!thumbCurrent(job))return;
+     await lib.outfitFor(kit,look(item).outfit);if(!thumbCurrent(job))return;
     }
     rig.setLook(look(item));
+    if(kept){await rig.hairReady?.();if(!thumbCurrent(job))return;}
     // Native imported outfit attachment can finish in a microtask, connected factories are synchronous.
     await Promise.resolve();if(!thumbCurrent(job))return;
     await Promise.resolve();if(!thumbCurrent(job))return;
@@ -527,16 +546,16 @@ export function install(G){
  function renderChar(){
   if(!CH.open)return;
   const s=G.save.fresh(); if(!s)return;
-  const d=CH.draft, cat=CATS.find(c=>c[0]===CH.tab)||CATS[0];
+  const d=CH.draft, cat=CATS.find(c=>c[0]===CH.tab)||CATS[0];readKept(s);
   CH.thumbs=thumbCache(d.body||'f','style');CH.thumbKey=d.body||'f';
   syncThumbJob();
   lastCategory[cat[2]]=cat[0];
   chRoot.querySelectorAll('.ch-group').forEach(b=>{const on=b.dataset.ch==='group:'+cat[2];b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
   chRoot.querySelectorAll('.ch-cat').forEach(b=>{const on=b.dataset.ch==='tab:'+CH.tab;b.hidden=b.dataset.chGroup!==cat[2];b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
   $('chStrip').setAttribute('aria-label',(CH_GROUPS.find(g=>g[0]===cat[2])||CH_GROUPS[0])[1]+' categories');
-  $('chHead').textContent=CH.tab==='outfit'?'Wardrobe · '+OUTFITS.length+' looks':cat[1];
+  $('chHead').textContent=CH.tab==='outfit'?'Wardrobe · '+OUTFITS.length+' looks':CH.tab==='looks'?'My looks · '+CH.kept.length+' of '+LOOKS:cat[1];
   $('chFilters').hidden=CH.tab!=='outfit';
-  $('chGrid').classList.toggle('ch-outfits',CH.tab==='outfit');
+  $('chGrid').classList.toggle('ch-outfits',CH.tab==='outfit'||CH.tab==='looks');
   if(CH.tab==='outfit')$('chFilters').innerHTML=['All','Riding','Ranch','Everyday','Adventure'].map(c=>'<button class="ch-filter'+(CH.filter===c?' on':'')+'" data-ch="filter:'+c+'" aria-pressed="'+(CH.filter===c)+'">'+c+'</button>').join('');
   let h='';
   if(CH.tab==='style'){
@@ -553,6 +572,15 @@ export function install(G){
     const on=(d.outfit||'riding')===o.id;
     h+='<button class="ch-card'+(on?' sel':'')+'" data-ch="outfit:'+o.id+'" aria-pressed="'+on+'" title="'+esc(o.desc)+'">'+(thumbs[o.id]?'<img alt="" src="'+thumbs[o.id]+'">':'<span class="ic" style="font-size:34px;justify-content:center">'+o.icon+'</span>')+'<span class="lb">'+esc(o.label)+'</span></button>';
    }
+  }else if(CH.tab==='looks'){
+   const now=lookId(slim(fitOf({rider:d}))),free=LOOKS-CH.kept.length;
+   h+='<div class="ch-look-note" role="status">'+(CH.said||'Keep the whole rider as you see it now, from hair to boots, and change back with one tap.')+'</div>';
+   for(const k of CH.kept){
+    const o=displayOutfit(OUTFITS.find(o=>o.id===k.look.outfit)||OUTFITS[0],k.body),on=k.id===now,th=CH.lookThumbs[k.id];
+    h+=CH.away===k.id?'<div class="ch-kept ch-asks"><b>Take this look away?</b><button class="ch-filter on" data-ch="drop:'+k.id+'">Take away</button><button class="ch-filter" data-ch="away:">Keep it</button></div>'
+     :'<div class="ch-kept"><button class="ch-card'+(on?' sel':'')+'" data-ch="look:'+k.id+'" aria-pressed="'+on+'">'+(th?'<img alt="" src="'+th+'">':'<span class="ic">'+SVGI(ICO.outfit)+'</span>')+'<span class="lb">'+esc(o.label)+'</span></button><button class="ch-away" data-ch="away:'+k.id+'" aria-label="Take this look away" title="Take away">\u2715</button></div>';
+   }
+   if(free)h+='<button class="ch-card ch-keep" data-ch="keep"><span class="ic"><svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg></span><span class="lb">Keep this look</span></button>';
   }else if(RIDER_ACCESSORIES[CH.tab]){
    const thumbs=CH.accessoryThumbs[(d.body||'f')+':'+CH.tab]||{};
    h+='<div class="ch-look-note">'+(CH.tab==='paint'?'Painted on just for fun. It washes off whenever you like.':CH.tab==='freckles'?'They take the colour of your rider\u2019s own skin.':'Add the finishing touches. Each piece is free to mix with any outfit.')+'</div>';
@@ -640,7 +668,7 @@ export function install(G){
   else if(op==='save')saveChar();
   else if(op==='undo'){const s=G.save.fresh();if(s)setDraft(fitOf(s));}
   else if(op==='group'){if(lastCategory[a1]){CH.tab=lastCategory[a1];comeNear();lookOnStage();renderChar();$('chGrid').scrollTop=0;}}
-  else if(op==='tab'){CH.tab=a1;comeNear();lookOnStage();renderChar();$('chGrid').scrollTop=0;}
+  else if(op==='tab'){CH.tab=a1;CH.away=-1;CH.said='';comeNear();lookOnStage();renderChar();$('chGrid').scrollTop=0;}
   else if(op==='style'){const other=CH.draft.hairStyle!==a1;comeNear();lookOnStage();setDraft({hairStyle:a1});if(other&&!still()&&!CH.turn)Promise.resolve(CH.R?.rig?.hairReady?.()).then(()=>{if(CH.open&&!CH.drag)CH.turn=1;},()=>{});}
   else if(op==='outfit'){const o=OUTFITS.find(o=>o.id===a1);if(o)setDraft(outfitPalette(o));}
   else if(op==='filter'){CH.filter=a1;renderChar();}
@@ -648,6 +676,10 @@ export function install(G){
   else if(op==='accessory'&&RIDER_ACCESSORIES[a1]){comeNear();setDraft({[a1]:accessoryId(a1,a2)});}
   else if(op==='pick'){comeNear();lookOnStage();setDraft({[a1]:b.dataset.ch.split(':').slice(2).join(':')});}
   else if(op==='unlock'){G.ui.dispatch('wd:unlock:'+a1);const it=itemById(a1),s=G.save.fresh();if(it&&s&&s.wardrobe.owned[it.id])setDraft({[it.slot]:it.col});else renderChar();}
+  else if(op==='keep')keepLook();
+  else if(op==='look'){const k=CH.kept.find(k=>k.id===a1);CH.away=-1;CH.said='';if(k)setDraft(fitOf({rider:k.look}));renderChar();}
+  else if(op==='away'){CH.away=a1||-1;CH.said='';renderChar();}
+  else if(op==='drop')dropLook(a1);
   else if(op==='zoom'){CH.zoom=!CH.zoom;CH.byHand=true;lookOnStage();renderChar();}
   else if(op==='dice')surprise();
   else if(op==='body')setDraft({body:CH.draft.body==='m'?'f':'m'});

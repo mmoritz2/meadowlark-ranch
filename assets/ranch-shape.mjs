@@ -202,12 +202,13 @@ const KEPT=both({dq:map(day,DQ,8),shoes:map(day,SHOES,8),bounty:map(day,obj({key
  keyWeek:map(week,yes,14),brw:map(week,BRW,8),cal:map(month,obj({m:month,i:int(31),day,c:taken(31)}),14)},either(form(/^doors\.(.+)$/,one('door')),form(/^side\.done\.(.+)$/,one('sideQuest'))),map(week,yes,6));
 const HOUSE=obj({id:one('house'),key:one('season'),pts:count,seen:count,posts:map(one('house'),day)}),BOOK=obj({key:SEASON,sid:one('seasonId'),idx:int(20),prog:num(999),claimed:steps(20),unlocked:yes,met:yes});
 const FOUND=map(one('hunt'),set(int(30))),CHALLENGE=map(one('challenge'),num(999)),CPAID=map(either(one('challenge'),form(/^week:(.+)$/,week)),yes);
+const RIDER={shirt:hex,pants:hex,helmet:either(hex,one(['none'])),skin:hex,hair:hex,boots:either(hex,one(['none'])),body:one(['f','m']),hairStyle:one('hairStyle'),outfit:one('outfit'),eyes:one('eyes'),eyewear:one('eyewear'),earrings:one('earrings'),neckwear:one('neckwear'),freckles:one('freckles'),paint:one('facePaint')};
 export const RANCH=obj({
  v:int(9),ranchName:name('ranch'),founded:time,started:yes,lastSeen:time,lastDaily:day,seenBuild:one('build'),nextId:number,
  coins:MONEY,gems:MONEY,keys:count,dust:count,btok:count,parts:count,tickets:count,items:tally('item'),tokens:obj({key:one('season'),n:count}),
  horses:list(HORSE,999),ridingHorseId:horse,companion:horse,whistleHorse:horse,tack:list(piece,3000),
  decor:list(need(['id','t','x','z'],obj(PIECE)),2000),decorShed:list(need(['id','t','x','z'],obj({...PIECE,tight:yes})),2000),ranches:obj({owned:set(one('ranch')),home:one('ranch')}),land:obj({owned:set(one('plot')),b:map(one('plot'),need(['t'],obj({t:one('building'),at:time})))}),
- rider:obj({shirt:hex,pants:hex,helmet:either(hex,one(['none'])),skin:hex,hair:hex,boots:either(hex,one(['none'])),body:one(['f','m']),made:yes,hairStyle:one('hairStyle'),outfit:one('outfit'),eyes:one('eyes'),eyewear:one('eyewear'),earrings:one('earrings'),neckwear:one('neckwear'),freckles:one('freckles'),paint:one('facePaint')}),
+ rider:obj({...RIDER,made:yes}),looks:list(obj(RIDER),8),   // looks: what is kept on the Character screen under "My looks"
  wardrobe:obj({owned:map(one('wear'),yes),worn:gone}),accInv:marks('accessory'),boutique:obj({own:marks('shelf'),wear:worn('shelfWorn'),before:obj({outfit:one('outfit'),shirt:hex,pants:hex,helmet:either(hex,one(['none'])),boots:either(hex,one(['none']))})}),emotes:marks('emote'),petList:set(one('pet')),activePet:one('pet'),petMates:set(one('pet'),2),petPals:map(one('pet'),obj({x:num(9990),d:day,t:int(9),p:int(99)})),
  prestige:obj({lvl:int(10),pts:count,owned:map(one('perk'),yes),tints:map(one('perkTint'),yes),title:either(one('title'),one(['']))}),codes:marks('code'),
  /* the story and the days */

@@ -1,6 +1,6 @@
 /* Freckles, face paint and plasters in the running game: the two shelves of the Character screen with their pictures, trying on, saving, the next
    visit, the boy, what a friend sees, no freeze when it changes, and the page on a phone. Every WebSocket is blocked.
-   QA_FROM=screen,ride,again,boy,friend,phone picks parts; pictures go to QA_OUT. */
+   QA_FROM=screen,ride,again,boy,looks,friend,phone picks parts; pictures go to QA_OUT. */
 const QA=require('./qa-platform.cjs'),fs=require('node:fs'),path=require('node:path');
 const out=process.env.QA_OUT||path.join(require('node:os').tmpdir(),'meadowlark-rider-face');fs.mkdirSync(out,{recursive:true});
 const report={checks:[],errors:[]};let browser;
@@ -51,6 +51,25 @@ const face=p=>p.evaluate(()=>__face()),wears=(p,k)=>p.waitForFunction(k=>__face(
  if(on('boy')){
   await a.evaluate(()=>{const G=__features;G.save.sync(s=>{s.rider.body='m';s.rider.hairStyle='short';s.rider.helmet='none';s.rider.paint='tiger';s.rider.freckles='few';});G.wardrobe.applyLocal();});const ok=await a.waitForFunction(()=>__features.horse.player.rider?.rig?.kit.body==='m'&&__face()?.key.startsWith('few|tiger|'),null,{timeout:60000}).then(()=>true,()=>false);check(ok,'the boy can be a tiger too',await face(a));
   await a.evaluate(()=>{const G=__features;G.save.sync(s=>{s.rider.body='f';s.rider.hairStyle='braid';});G.wardrobe.applyLocal();});check(await a.waitForFunction(()=>__features.horse.player.rider?.rig?.kit.body==='f'&&__face()?.key.startsWith('few|tiger|'),null,{timeout:60000}).then(()=>true,()=>false),'and she keeps it when she comes back',await face(a));
+ }
+ if(on('looks')){
+  // Eight places for a whole rider: hung up at once, worn with a tap, for either body, there the next day, taken away only after asking.
+  await a.evaluate(()=>{const G=__features;G.save.sync(s=>{s.rider.body='f';s.rider.hairStyle='braid';s.rider.paint='none';s.rider.freckles='none';s.looks=[];});G.wardrobe.applyLocal();G.wardrobe.openChar('looks');});await a.waitForSelector('#seChar.on [data-ch="keep"]');
+  const tap=async s=>{const e=a.locator('#seChar '+s).first();await e.scrollIntoViewIfNeeded();await e.click();await a.waitForTimeout(250);},kept=()=>a.evaluate(()=>({n:(__features.save.fresh().looks||[]).length,cards:document.querySelectorAll('#seChar .ch-kept').length,plus:!!document.querySelector('#seChar .ch-keep'),note:document.querySelector('#seChar .ch-look-note').textContent,draft:__features.wardrobe.charState().draft}));
+  await tap('[data-ch="keep"]');let q=await kept();check(q.n===1&&q.cards===1&&/^Kept/.test(q.note),'a look is hung up at once',q);
+  await tap('[data-ch="keep"]');q=await kept();check(q.n===1&&/already/.test(q.note),'the same look does not hang there twice',q);
+  for(let i=0;i<9;i++){await a.evaluate(i=>{const G=__features,O=G.wardrobe.OUTFITS[i*4+3];G.save.sync(s=>{Object.assign(s.rider,{body:i%3===2?'m':'f',hairStyle:i%3===2?'short':['braid','bun'][i%2],outfit:O.id,shirt:O.shirt,pants:O.pants,boots:O.boots||null,helmet:i%2?'none':'#2e2e38',paint:['tiger','none','hearts'][i%3],freckles:i%2?'many':'none'});});G.wardrobe.closeChar();G.wardrobe.openChar('looks');},i);await a.waitForTimeout(250);if(i<7)await tap('[data-ch="keep"]');}
+  q=await kept();check(q.n===8&&q.cards===8&&!q.plus,'eight places, and then no more',{...q,draft:0});
+  const drawn=await a.waitForFunction(()=>document.querySelectorAll('#seChar .ch-kept img').length===8,null,{timeout:90000}).then(()=>true,()=>false),pics=await a.evaluate(()=>[...document.querySelectorAll('#seChar .ch-kept img')].map(i=>i.src));check(drawn&&new Set(pics).size===8,'every look has a picture of its own, girls and boys',pics.length);
+  await a.evaluate(()=>{document.getElementById('chGrid').scrollTop=0;});await a.waitForTimeout(400);await a.screenshot({path:out+'/looks.png'});
+  const want=await a.evaluate(()=>__features.save.fresh().looks[3]);await a.locator('#seChar .ch-kept .ch-card').nth(3).scrollIntoViewIfNeeded();await a.locator('#seChar .ch-kept .ch-card').nth(3).click();await a.waitForTimeout(400);q=await kept();
+  check(Object.entries(want).every(([k,v])=>q.draft[k]===v),'a tap puts the whole look on',{want,draft:q.draft});check(await a.evaluate(()=>document.querySelectorAll('#seChar .ch-kept .ch-card')[3].classList.contains('sel')),'and marks it');
+  await a.locator('#seChar [data-ch="save"]').click();await a.waitForTimeout(500);const r=await a.evaluate(()=>__features.save.fresh().rider);check(Object.entries(want).every(([k,v])=>r[k]===v),'saved, that is what the rider wears',{want,r});
+  await a.evaluate(()=>__features.save.flush?.());await a.waitForTimeout(500);await ready(a);await a.evaluate(()=>__features.wardrobe.openChar('looks'));await a.waitForSelector('#seChar.on .ch-kept');q=await kept();check(q.n===8&&q.cards===8,'the next day all eight still hang there',{...q,draft:0});
+  await a.locator('#seChar .ch-away').nth(1).click();await a.waitForTimeout(250);let still=(await kept()).n;await a.locator('#seChar .ch-asks [data-ch="away:"]').click();await a.waitForTimeout(250);check(still===8&&(await kept()).cards===8&&!await a.locator('#seChar .ch-asks').count(),'taking one away asks first');
+  const gone=await a.evaluate(()=>JSON.stringify(__features.save.fresh().looks[1]));await a.locator('#seChar .ch-away').nth(1).click();await a.locator('#seChar .ch-asks [data-ch^="drop:"]').click();await a.waitForTimeout(250);q=await kept();check(q.n===7&&q.cards===7&&q.plus&&!(await a.evaluate(()=>__features.save.fresh().looks.map(l=>JSON.stringify(l)))).includes(gone),'and takes away the right one',{...q,draft:0});
+  await a.evaluate(()=>{const G=__features;G.save.sync(s=>{s.looks=[null,7,{hairStyle:'<b>',outfit:'no such',paint:{}},'x'];});G.wardrobe.closeChar();G.wardrobe.openChar('looks');});await a.waitForTimeout(500);check((await kept()).cards>0,'nonsense in a save does not break the shelf');
+  await a.evaluate(()=>{const G=__features;G.wardrobe.closeChar();G.save.sync(s=>{s.looks=[];s.rider.body='f';s.rider.hairStyle='braid';});G.wardrobe.applyLocal();});await a.waitForTimeout(600);
  }
  if(on('friend')){
   const b=await open(),P={a,b};
