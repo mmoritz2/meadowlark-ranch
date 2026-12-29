@@ -755,10 +755,20 @@ export function install(G){
   {id:'takhi',region:'takhi',x:-262,z:-178,r:20,n:4,label:'Takhi herd',own:{breed:'przewalski',variant:'Przewalski’s Horse',body:'#a4774c',mane:'#2a211c',base:6}},
   /* The island ponies of the salt marsh, on the dry grass beside the first pool. */
   {id:'islanders',region:'islanders',x:287,z:283,r:17,n:4,label:'Island pony herd',own:[['Island Gold','#d9a662','#f5ead2'],['Island Copper','#a85a2a','#e6cfa6'],['Island Storm','#2a2a30','#2a2a30'],['Island Gold','#d9a662','#f5ead2']].map(([variant,body,mane])=>({breed:'chincoteague',variant,body,mane,base:6}))},
+  /* The horses of the long winter, between the firs on the way from Hollowpeak to Frostpine. */
+  {id:'snowwood',region:'snowwood',x:-236,z:-251,r:18,n:4,label:'Yakutian herd',own:[['Smoke Grey','#968f84','#dfd9cd'],['Winter Bay','#7a5236','#2a1f18'],['Snow White','#c6c1b4','#f0ebdf'],['Mouse Dun','#6f6a62','#2e2a27']].map(([variant,body,mane])=>({breed:'yakut',variant,body,mane,base:6}))},
  ];
  G.net?.words?.add('herd',WILD_HERDS.map(h=>h.id));P.WILD_HERDS=WILD_HERDS;P.herds=[];let wildSerial=0,wildFeedSerial=0;
  const NAMES=['Comet','Misty','River','Blaze','Willow','Storm','Maple','Echo','Sage','Juniper','Ember','Sorrel','Dune','Frost','Reed'];
  function pickWb(herd,i=0){if(herd.own)return Array.isArray(herd.own)?herd.own[i%herd.own.length]:herd.own;const pool=T.WILD_BREEDS.filter(w=>!w.region||w.region===herd.region);const ex=pool.filter(w=>w.region===herd.region);const src=(herd.exclusive&&ex.length&&Math.random()<0.6)?ex:pool;return src[Math.floor(Math.random()*src.length)];}
+ /* A place for one horse of a herd: open ground, no tree in it, and not where another of them stands or is going. */
+ function herdSpot(herd,me,mates){
+  let best=null,most=-1e9;
+  for(let k=0;k<9&&most<4;k++){const a=Math.random()*Math.PI*2,r=Math.random()*herd.r,x=herd.x+Math.cos(a)*r,z=herd.z+Math.sin(a)*r;
+   if(!fallsAllowsHorse(x,z))continue;let room=P.open&&!P.open(x,z)?-9:9;for(const o of mates)if(o!==me)room=Math.min(room,hyp(x,z,o.pos.x,o.pos.z),hyp(x,z,o.tx,o.tz));
+   if(room>most){most=room;best=[x,z];}}
+  return best||findClear(herd.x,herd.z,1.2,herd.r,fallsAllowsHorse);
+ }
  function spawnMember(herd,i){
   const wb=pickWb(herd,i);const a=Math.random()*Math.PI*2,r=Math.random()*herd.r*0.7;
   let x=herd.x+Math.cos(a)*r,z=herd.z+Math.sin(a)*r;const at=findClear(x,z,1.5,herd.r,fallsAllowsHorse);x=at[0];z=at[1];
@@ -916,6 +926,8 @@ export function install(G){
    for(const m of hd.members){
     const previousX=m.pos.x,previousZ=m.pos.z;
     m.parts.group.visible=true;
+    // The woods are planted after the herds. Before anybody is near, each of them gets a place of its own.
+    if(!m.set){m.set=true;if(!m.follow&&!m.taming&&hyp(player.pos.x,player.pos.z,m.pos.x,m.pos.z)>30&&(P.open&&!P.open(m.pos.x,m.pos.z)||hd.members.some(o=>o!==m&&hyp(o.pos.x,o.pos.z,m.pos.x,m.pos.z)<3))){const at=herdSpot(m.herd,m,hd.members);m.pos.x=m.tx=at[0];m.pos.z=m.tz=at[1];}}
     const wd=hyp(player.pos.x,player.pos.z,m.pos.x,m.pos.z);
     if(m.fedT>0)m.fedT-=dt;
     const tolerant=G.storyHelp?.calmWild?.()?99:m.follow?9:4.5;
@@ -943,8 +955,12 @@ export function install(G){
      m.phase+=dt*(m.rest>0?1.2:4);
      if(m.rest>0)m.rest-=dt;
      else{const dd=hyp(m.tx,m.tz,m.pos.x,m.pos.z);
-      if(dd<0.6){m.rest=2+Math.random()*4;const a2=Math.random()*Math.PI*2,rr=Math.random()*m.herd.r;m.tx=m.herd.x+Math.cos(a2)*rr;m.tz=m.herd.z+Math.sin(a2)*rr;if(!fallsAllowsHorse(m.tx,m.tz)){const target=findClear(m.tx,m.tz,1.2,m.herd.r,fallsAllowsHorse);m.tx=target[0];m.tz=target[1];}}
-      else mv=steer(m,m.tx,m.tz,dt,1.1,{stop:0.6,base:1.1,gain:0,turn:2});}
+      if(dd<0.6){m.rest=2+Math.random()*4;const target=herdSpot(m.herd,m,hd.members);m.tx=target[0];m.tz=target[1];}
+      else{mv=steer(m,m.tx,m.tz,dt,1.1,{stop:0.6,base:1.1,gain:0,turn:2});
+       // Round the others, not through them.
+       for(const o of hd.members)if(o!==m){const gap=hyp(m.pos.x,m.pos.z,o.pos.x,o.pos.z);if(gap<2.6&&gap>.01){const k=dt*3*(2.6-gap)/2.6/gap;m.pos.x+=(m.pos.x-o.pos.x)*k;m.pos.z+=(m.pos.z-o.pos.z)*k;}}
+       // Against a wall or a friend and getting nowhere: somewhere else is nice too.
+       m.stuck=mv>0&&hyp(m.pos.x,m.pos.z,previousX,previousZ)<mv*dt*.35?(m.stuck||0)+dt:0;if(m.stuck>1.4){m.stuck=0;m.tx=m.pos.x;m.tz=m.pos.z;}}}
      amp=m.rest>0?0.05:0.4;
      if(!paused&&wd<5.5&&sp<2){m.trust=Math.min(100,m.trust+dt*9*(m.fedT>0?2:1));m.rest=Math.max(m.rest,0.6);   // she stands for you while you are calm beside her
       if(m.trust>=50&&!m.follow&&!m.coop){m.follow=true;toast('🐎 '+m.name+' trusts you enough to follow. Walk together at a gentle pace.');}

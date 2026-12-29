@@ -1,0 +1,39 @@
+/* The stripes of a zorse and the winter fur of a Yakutian horse belong to the breed: they stay under every colour a horse of that breed can have. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../assets/vendor/three/build/three.module.js';
+import {proudLook} from '../assets/akhal-looks.js';
+import {BREED_KINDS} from '../assets/akhal-breeds.js';
+import {laidOver} from '../assets/akhal-coats.js';
+import {EXPANSION_HORSE_BREEDS as EXPANSION_HORSES,EXPANSION_HORSE_DETAILS} from '../assets/expansion-horses.js';
+
+const look=(key,horse)=>proudLook({THREE,key,profile:{proud:{shape:key,...BREED_KINDS[key]}},row:EXPANSION_HORSES.find(r=>r[0]===key),horse:horse&&{id:1,...horse}});
+const KEPT=Object.keys(BREED_KINDS).filter(k=>BREED_KINDS[k].keep);
+
+test('the zorse and the Yakutian horse keep what makes them what they are',()=>assert.deepEqual(KEPT.sort(),['yakut','zorse']));
+
+test('every coat of theirs, every dye and every foal colour is laid over their own picture',()=>{
+ for(const key of KEPT){
+  const coats=EXPANSION_HORSE_DETAILS[key].coats.map(([, ,body,mane,mark,markCol])=>({colors:{body,mane},mark,markCol}));
+  for(const body of ['#8c5d2c','#2a2a30','#ff7ab8','#5aa0ff','#f2f5fb'])coats.push({colors:{body,mane:'#3f2b1a'},mark:'points'});
+  for(const horse of [null,...coats]){const l=look(key,horse);assert.equal(l.paint,'breed:'+key);assert.equal(l.dye,null);assert(l.tint.every(v=>v>0&&v<=6),key+' '+JSON.stringify(horse));assert(l.hair.root.every(Number.isFinite));}
+ }
+});
+
+test('its own colour is shown as it was painted, and markings can still be laid on top',()=>{
+ for(const key of KEPT){
+  const row=EXPANSION_HORSES.find(r=>r[0]===key);assert.deepEqual(look(key,null).tint,[1,1,1]);
+  assert.equal(look(key,{colors:{body:row[5],mane:row[6]},mark:'none'}).mark,0);
+  assert.notEqual(look(key,{colors:{body:row[5],mane:row[6]},mark:'pinto',markCol:'#f7f1e4'}).mark,0,'a pinto one has stripes and patches');
+ }
+});
+
+test('a brown gets the green that real browns have, a dye stays the dye',()=>{
+ const own='#a47d58',copper=laidOver(own,'#94552f'),pink=laidOver(own,'#ff3a8a');
+ assert(copper[1]/copper[0]>.8,'no red horse '+copper);assert(pink[1]<pink[0]*.5);
+});
+
+test('breeds without such a pattern still share the painted natural coats',()=>{
+ assert.equal(look('criollo',{colors:{body:'#7d7a70',mane:'#23201e'},mark:'dun',markCol:'#23201e'}).paint,'coat:grulla');
+ assert.equal(look('boulonnais',null).paint,'breed:boulonnais');
+});

@@ -88,6 +88,7 @@ export function install(G){
   const genes=G.breeding?.BREED_GENES;
   const rare=G.breeding?.WILD_COATS;if(rare&&!rare.przewalski)rare.przewalski={label:'Pale Steppe',body:'#c2a072',mane:'#3a2f26',mark:'none'};
   if(rare&&!rare.chincoteague)rare.chincoteague={label:'Sea Silver',body:'#8a8e96',mane:'#e4e6ea',mark:'pinto',markCol:'#f7f1e4'};
+  if(rare&&!rare.yakut)rare.yakut={label:'Mouse of the North',body:'#6f6a62',mane:'#2e2a27',mark:'dun',markCol:'#2e2a27'};
   if(genes)for(const row of rows){const d=details[row[0]];if(d.genes&&!genes[row[0]])genes[row[0]]={...d.genes};}
   // Breeding installs later than the roster. Run after its genetic appearance
   // hook, and register only once if the boot signal is repeated.

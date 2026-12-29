@@ -52,10 +52,15 @@ export const BREED_KINDS=Object.freeze({
  ardennes:kind(['#8d6453','#1f1815'],[.0165,.0135,.0120],{mark:'roan',tall:1.58,feather:[.034,.026,.021]}),
  nokota:kind(['#626a76','#1b1c21'],[.0150,.0150,.0170],{mark:'roan',tall:1.50}),
  chincoteague:kind(['#d9a662','#f5ead2'],[.70,.625,.485],{mark:'pinto',tall:1.34,tip:[.78,.715,.585],eye:'#94c6e6'}),
+ criollo:kind(['#a9793f','#1e1815'],[.022,.018,.016],{tall:1.44,up:true,core:[.018,.015,.014]}),
+ yakut:kind(['#968f84','#dfd9cd'],[.52,.495,.445],{tall:1.40,keep:true,tip:[.72,.70,.65],feather:[.46,.44,.40]}),
+ boulonnais:kind(['#c9cacd','#f3f2ee'],[.64,.63,.61],{tall:1.66,tip:[.74,.73,.71]}),
+ pasofino:kind(['#c99a52','#1c1613'],black,{tall:1.46,eye:'#d79a32'}),
+ zorse:kind(['#a47d58','#3a2a20'],[.050,.0283,.0137],{tall:1.46,keep:true,up:true,core:[.030,.017,.0082],tip:[.30,.170,.081]}),
 });
 /** The young ones: light foals of riding horses and winged horses, sturdy ones of ponies and heavy horses. A foal has a shape of its own
  * (tools/akhal/breeds.py, FOAL) and the coat of his breed. His body is as tall as his breed's: whoever sets him down makes him smaller. */
-const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski','americancream','ardennes','chincoteague']);
+const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski','americancream','ardennes','chincoteague','yakut','boulonnais']);
 export const foalShapeOf=shape=>STURDY.has(shape)?'foal-sturdy':'foal';
 /** Which of these bodies a row of the catalogue stands on: its own breed, or the one it borrows. */
 export const breedShapeOf=(key,row)=>BREED_KINDS[key]?key:BREED_KINDS[row?.foundation]?row.foundation:null;

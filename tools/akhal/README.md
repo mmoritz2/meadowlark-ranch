@@ -35,3 +35,5 @@ Rights and origin: `assets/models/akhal/ATTRIBUTION.md`. Nothing of the WildMesh
 - **Movement:** `motion_paces.py`, `motion_act.py`, `motion_idle.py`, then `motion_make.py`; raise `AKHAL_MOVES_BUILD`.
 - **Shape and pictures:** `make.py`, then `proud.py`; raise `PROUD_BUILD`.
 - **Small pictures for the menus:** `HORSE_THUMB_KEYS=black,pegasus QA_URL=http://127.0.0.1:PORT node tools/native-roster/render-thumbnails.cjs`.
+
+Coat fields added for the set of 29 December: `tiger` (zebra stripes, `bands()`), `shag` (winter hair as long as a finger, `shag()`), `horn` (colour of the hooves). A breed with `keep:true` in `assets/akhal-breeds.js` keeps its own picture under every colour (`laidOver` in `assets/akhal-coats.js`): paint its base, stripes, skin and hooves in one hue, or the dark parts turn blue or red when the horse is silver or copper.
