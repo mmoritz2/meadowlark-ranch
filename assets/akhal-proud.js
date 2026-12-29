@@ -7,6 +7,7 @@ import * as lean from './akhal-body.js?v=living-sky-1';
 import {loadAkhalMoves} from './akhal-motion.js?v=treat-1';
 import {akhalEye} from './akhal-eye.js?v=akhal-eye-1';
 import {dressHair,hairLevels} from './akhal-hair.js?v=living-sky-1';
+import {prepareHorseHairSurface} from './horse-hair-surface.js?v=hair-surface-1';
 import {bakeAkhalFar} from './akhal-far.js?v=living-sky-1';
 import {proudLook,markedCoat} from './akhal-looks.js?v=zorse-1';
 import {AKHAL_BREEDS_ON} from './akhal-switch.js?v=iphone-1';
@@ -91,7 +92,10 @@ export async function loadAkhalBody({THREE,loader,spec,clone,construct=fn=>fn()}
    own.akhalPlaces=PLACES.map(([name,by,[y,z]])=>{const bone=scene.getObjectByName(by.replace(/[.\s]/g,'')),k=FIT.withersM/PROUD_WITHERS,p=new THREE.Vector3(0,y/k,z/k).applyMatrix4(was.get(bone.name).clone().invert()).applyMatrix4(bone.matrixWorld);return [name,by,[p.y*s,p.z*s]];});}
   const out=lean.prepareAkhalBody({THREE,gltf,spec:own});
   let hair=null;out.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='ProudHair')hair=o;});const g=hair.geometry;g.userData.nativeLookHair=true;const flat=!!spec.proud.short;g.userData.akShort=flat;g.userData.nativeReinOverMane=flat?.02:.06;   // the empty saddle's rein and the headstall go under the mane (tack-long-mane.mjs)
-  return {gltf:out,own,hair};})).then(made=>construct(()=>{hairLevels(THREE,made.hair);return made;})).catch(e=>{bodies.delete(id);throw e;}));
+  return {gltf:out,own,hair};}))
+  // on a picture of its own, and not on the one where the first horse of this breed is dressed
+  .then(made=>construct(()=>{const {gltf:{scene},own,hair}=made;let body=null;scene.updateMatrixWorld(true);scene.traverse(o=>{if(o.isSkinnedMesh&&o.geometry.attributes.position.count===own.bodyVertexCount)body=o;});if(body)prepareHorseHairSurface({THREE,mesh:hair,body,frame:scene});return made;}))
+  .then(made=>construct(()=>{hairLevels(THREE,made.hair);return made;})).catch(e=>{bodies.delete(id);throw e;}));
  const [{gltf,own}]=await Promise.all([bodies.get(id),paintNow(THREE,spec.proud.breed&&spec.proud.plain?'breed:'+spec.proud.shape:spec.proud.coat)]);
  for(const k of MEASURED)spec[k]=own[k];return {...gltf,scene:clone(gltf.scene)};
 }

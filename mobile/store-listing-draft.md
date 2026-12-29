@@ -33,6 +33,8 @@ COMPETE
 
 Take your horse's picture in the photo studio: the valley holds still while you choose the pose, the light and the lens. Sixty pictures wait to be found for your six albums.
 
+Somewhere in the valley five old stones wait for the evening. Follow the light, wake the lost hours, and bring them home to the Shadow Clock.
+
 MAKE IT YOURS
 Choose your rider's face, hair and clothes. Give your horses 19 mane styles, 12 tail styles, and more than 100 things to wear. Build up your ranch and let 20 kinds of pets come along, from a fluffy chick to a small dragon.
 
@@ -54,6 +56,7 @@ No ads. No chat with strangers. No real-money purchases. You can play without th
 | 17 events | `EVENTS3`: jumping, races, dressage and more |
 | the show day with music | `assets/features/show-day.js`: three rides, all tunes our own |
 | the shower and the rainbow | `assets/features/weather.js`, `assets/weather/sky-plan.mjs`: breeze, clouds, showers, storms, mist, snow in the mountains, a rainbow after rain; can be set to always fair |
+| the old stones and the Shadow Clock | `assets/features/shadow-clock.js`, `assets/shadow-clock/rules.mjs`: five stones, five slabs, each shows a stone that still sleeps; the finished clock turns the day |
 | the photo studio | `assets/features/photo-studio.js`: poses, hour and weather, lens, looks, frames, stickers, six albums with ten pictures each; pictures stay on the device |
 | the three ride days | `assets/features/ride-days.js`: The Tall Post, The Mill Run, Steady Now |
 | more than 100 things to wear, 19 mane and 12 tail styles | the Market and Horse Style of the app edition (118 things) |

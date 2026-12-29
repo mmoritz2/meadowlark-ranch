@@ -24,6 +24,7 @@ export const BUILDING_PLOTS=[[-40,56],[-40,68],[-52,56],[-52,68],[-34,80],[-22,8
    goes when its trunk is in the way: a bench put under it on purpose keeps its shade. Round a building there is room for
    the crown of either. */
 export function inTheWay(thing,kind,x,z,own=0,strewn=false){
+ if(thing.trees&&kind==='bush')return false;   // a glade: the grass and the flowers stay
  const dx=Math.abs(x-thing.x),dz=Math.abs(z-thing.z),tree=kind==='tree';
  if(thing.half)return Math.max(dx,dz)<thing.half+(tree?2:0);
  const r=thing.r||.3,near=tree?Math.max(r+.5,own+r*.6)+(strewn?.3+Math.min(1.6,r*.5):0):kind==='rock'?r+Math.max(.5,own*.9+.1):r+.5;
@@ -50,18 +51,19 @@ export function foldGrove(g,away,y=g.y-1){
   if(away){p.was=at.array.slice(p.from*3,(p.from+p.count)*3);for(let i=p.from;i<p.from+p.count;i++)at.setXYZ(i,g.x,y,g.z);}else{at.array.set(p.was,p.from*3);p.was=null;}
   at.needsUpdate=true;}
 }
-export function createMakeRoom({G,rocks=[],groves=[]}){
+/* glades: ground that is always kept free of trees and rocks, as {x,z,r,trees:true} */
+export function createMakeRoom({G,rocks=[],groves=[],glades=[]}){
  const W=G.world,T=G.THREE,catalogue=()=>G.tables.DECOR_CAT,zero=new T.Matrix4().makeScale(0,0,0),m=new T.Matrix4();
- const stats={begun:false,trees:0,dead:0,floor:0,rocks:0,rows:0,cover:0,refreshes:0,ms:0};
+ const stats={begun:false,lost:0,trees:0,dead:0,floor:0,rocks:0,rows:0,cover:0,refreshes:0,ms:0};
  let plan=groundPlan([]),saved=null,owners=[],fields=[],stale=false,key='';
  const bodies=new WeakSet(),coverAway=new Map();
 
  /* ---- what stands where ---- */
- const live=()=>thingsOf(((G.ranchSys&&G.ranchSys.decorObjs)||[]).map(o=>o.d),Object.keys((G.ranch&&G.ranch.built)||{}).filter(id=>G.ranch.SLOTS[id]).map(id=>[G.ranch.SLOTS[id].x,G.ranch.SLOTS[id].z]),catalogue());
+ const live=()=>[...glades,...thingsOf(((G.ranchSys&&G.ranchSys.decorObjs)||[]).map(o=>o.d),Object.keys((G.ranch&&G.ranch.built)||{}).filter(id=>G.ranch.SLOTS[id]).map(id=>[G.ranch.SLOTS[id].x,G.ranch.SLOTS[id].z]),catalogue())];
  /* a cheap mark of all that stands there, looked at a few times a second: moving a piece has no hook of its own */
  const sign=()=>{let n=0;const l=(G.ranchSys&&G.ranchSys.decorObjs)||[];for(let i=0;i<l.length;i++){const d=l[i].d;n=(n*31+d.x*8191+d.z*127+(catalogue()[d.t]?.r||0))%1e9;}return l.length+':'+n+':'+Object.keys((G.ranch&&G.ranch.built)||{}).join();};
  function keep(x,z,r=0){
-  if(!saved){const s=G.save.fresh()||{};saved=[...BUILDING_PLOTS.map(([x,z])=>({x,z,r:PLOT_HALF*1.2})),...(s.decor||[]).filter(d=>Number.isFinite(d.x+d.z)).map(d=>({x:d.x,z:d.z,r:(catalogue()[d.t]||{}).r||1}))];}
+  if(!saved){const s=G.save.fresh()||{};saved=[...glades,...BUILDING_PLOTS.map(([x,z])=>({x,z,r:PLOT_HALF*1.2})),...(s.decor||[]).filter(d=>Number.isFinite(d.x+d.z)).map(d=>({x:d.x,z:d.z,r:(catalogue()[d.t]||{}).r||1}))];}
   return saved.some(t=>Math.hypot(t.x-x,t.z-z)<t.r+r);
  }
 
@@ -81,7 +83,8 @@ export function createMakeRoom({G,rocks=[],groves=[]}){
   for(const g of groves)if(W.colliders.includes(g.collider))list.push(own('tree',g.x,g.z,{grove:g,what:'trees',strewn:true,bodies:[g.collider],points:at('p',g.x,g.z)}));
   /* some strewn trees are cleared away while the world is made and leave their body behind: nothing to see there, but it would still stop a piece */
   const known=new Set(list.flatMap(o=>o.bodies));for(const t of S.allTrees||[])if(t.authoredOrchard||gone(t))for(const c of at('c',t.x,t.z))known.add(c);
-  for(const c of W.colliders)if(!known.has(c)&&trunk(c)&&!c.trunk&&!c.precise){const points=at('p',c.x,c.z);if(points.length)list.push(own('tree',c.x,c.z,{t:{},what:'trees',strewn:true,bodies:[c],points}));}
+  for(const c of W.colliders)if(!known.has(c)&&trunk(c)&&!c.trunk&&!c.precise){const points=at('p',c.x,c.z);if(points.length)list.push(own('tree',c.x,c.z,{t:{},lost:true,what:'trees',strewn:true,bodies:[c],points}));}
+  for(const {x,z,collider:c}of G.floraPkg?.snagOwners||[])if(c&&!known.has(c)&&W.colliders.includes(c))list.push(own('tree',x,z,{t:{},lost:true,what:'dead',bodies:[c]}));   // the same for the dead trees
   for(const o of list){o.r=o.bodies.reduce((r,c)=>Math.max(r,c.r||0),0);for(const c of o.bodies)bodies.add(c);}
   owners=list;gatherFields(at,trunk);
  }
@@ -117,7 +120,7 @@ export function createMakeRoom({G,rocks=[],groves=[]}){
   if(changed.trees)S.redrawTrees?.();if(changed.dead)S.deadwood?.update(true);if(changed.floor)S.forestFloor?.redraw?.();
   if(changed.rows)G.floraPkg?.dryPlantRendering?.refresh?.();
   /* the ferns and pebbles near the rider are planted again where something came or went */
-  const was=new Set(before.things.map(mark)),is=new Set(plan.things.map(mark)),moved=[...before.things.filter(t=>!is.has(mark(t))),...plan.things.filter(t=>!was.has(mark(t)))];
+  const was=new Set(before.things.map(mark)),is=new Set(plan.things.map(mark)),moved=[...before.things.filter(t=>!is.has(mark(t))),...plan.things.filter(t=>!was.has(mark(t)))].filter(t=>!t.trees);
   if(moved.length&&W.nearGroundCover?.replant){const spots=groundPlan(moved);W.nearGroundCover.replant((x,z)=>spots.at('bush',x,z)||moved.some(t=>Math.abs(t.x-x)<(t.half||t.r)+7&&Math.abs(t.z-z)<(t.half||t.r)+7));}
   for(const o of['trees','dead','floor','rocks'])stats[o]=owners.reduce((n,q)=>n+(q.what===o&&q.away?1:0),0);
   stats.rows=fields.reduce((n,f)=>n+f.away.size,0);stats.cover=[...coverAway.values()].reduce((n,l)=>n+l.length,0);stats.refreshes++;stats.ms=Math.round((performance.now()-t0)*10)/10;
@@ -136,7 +139,15 @@ export function createMakeRoom({G,rocks=[],groves=[]}){
   if(n)U.local.instanceMatrix.needsUpdate=true;return n;   // the undergrowth chooses again what it draws
  }
 
- function begin(){if(stats.begun)return;stats.begun=true;gather();refresh();}
+ /* A tree that was cleared away while the world was made (beside a race track, on a road) is not there: neither is its body, nor
+    the bare earth round its foot. Nobody runs into something that cannot be seen. */
+ function forgetLost(){
+  const seen=new Set(fields.flatMap(f=>[...f.bodies.values()].flat())),lost=owners.filter(o=>o.lost&&!o.bodies.some(c=>seen.has(c)));if(!lost.length)return;
+  const c=new Set(lost.flatMap(o=>o.bodies)),p=new Set(lost.flatMap(o=>o.points)),drop=(list,these)=>{let k=0;for(const o of list)if(!these.has(o))list[k++]=o;list.length=k;};
+  drop(W.colliders,c);if(W.forestPoints)drop(W.forestPoints,p);owners=owners.filter(o=>!lost.includes(o));stats.lost=lost.length;
+  G.followCam?.invalidateTrees?.();G.scene.getObjectByName('Pasture terrain')?.material.userData.setTrees?.(W.forestPoints);
+ }
+ function begin(){if(stats.begun)return;stats.begun=true;gather();forgetLost();refresh();}
  let wait=0;
  G.on('decorPlaced',refresh);G.on('decorRemoved',refresh);
  G.on('tick',dt=>{if(!stats.begun||(wait-=dt)>0)return;wait=.4;if(stale){stale=false;gatherFields(null,null);refresh();}else if(sign()!==key)refresh();});

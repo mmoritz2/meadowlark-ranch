@@ -35,10 +35,14 @@ const plants={isInstancedMesh:true,visible:true,name:'flora_juni',count:2,userDa
 const G={THREE:{Matrix4},tables:{DECOR_CAT:{seat:{r:1.2}}},save:{fresh:()=>({decor:decorObjs.map(o=>o.d)})},on:(k,f)=>{(hooks[k]=hooks[k]||[]).push(f);},scene:{traverse:f=>f(plants),getObjectByName:()=>null},
  world:{colliders,forestPoints,solidWorld:{hasSurface:()=>false,unregister(){},register(){}},nearGroundCover:{replant(){calls.replant++;}}},ranchSys:{decorObjs},ranch:{built,SLOTS:{l1:{x:-40,z:56}}},followCam:{invalidateTrees(){calls.points++;}},
  photoscans:{allTrees:[inSeat,far,onPlot,orchard],redrawTrees(){calls.trees++;},deadwood:{records:[snag],update(){calls.dead++;}},forestFloor:{members:[]}},undergrowth:{records,sources:[{fallback:[]},{fallback:[],distant:sageAway}],local:{instanceMatrix:{}}}};
-const room=createMakeRoom({G,rocks:[{mesh:rock,x:20,z:20,collider:rockBody}]});
+/* trees that were cleared off a race track while the world was made, and a dead tree: only their bodies are left. One tree is still drawn in a row. */
+const lostTree={x:-20,z:-20,r:.8},lostPoint={x:-20,z:-20,s:1},lostSnag={x:-30,z:-20,r:.5},rowTree={x:-60,z:-20,r:.6},rowPoint={x:-60,z:-20,s:1};colliders.push(lostTree,lostSnag,rowTree);forestPoints.push(lostPoint,rowPoint);G.floraPkg={snagOwners:[{x:-30,z:-20,collider:lostSnag},{x:5.5,z:5.5,collider:null}]};
+const row={...plants,name:'flora_pine',count:1,rows:[[-60,-20]].map(([x,z])=>{const m=new Matrix4();m.elements[12]=x;m.elements[14]=z;return m;}),instanceMatrix:{needsUpdate:false,count:1}};G.scene.traverse=f=>{f(plants);f(row);};
+const room=createMakeRoom({G,rocks:[{mesh:rock,x:20,z:20,collider:rockBody}],glades:[{x:-60,z:-26,r:3,trees:true}]});
 const before={c:new Set(colliders),p:new Set(forestPoints)};
 decorObjs.push({d:{t:'seat',x:5,z:5}});room.refresh();assert.equal(inSeat.madeRoom,undefined,'nothing moves before the woods are complete');
 room.begin();
+assert(!colliders.includes(lostTree)&&!forestPoints.includes(lostPoint)&&!colliders.includes(lostSnag),'nobody runs into a tree that is not there');assert(colliders.includes(rowTree)&&forestPoints.includes(rowPoint),'a tree that is drawn keeps its body');assert.equal(room.stats.lost,2);for(const c of[lostTree,lostSnag])before.c.delete(c);before.p.delete(lostPoint);
 assert.equal(inSeat.madeRoom,true);assert(!colliders.includes(inSeat.c)&&!forestPoints.includes(inSeat.p));assert.equal(snag.madeRoom,true);assert.deepEqual(records,[bushFar]);assert.deepEqual(sageAway,[{x:-80,z:1}],'nor does a sagebrush drawn from afar stand in it');assert.equal(plants.rows[0].determinant(),0);
 assert.equal(plants.rows[2].determinant(),0,'a plant that only high graphics draw stays out of the seat as well');assert.equal(plants.rows[3].determinant(),1,'an empty place in the row is left alone');
 assert(!far.madeRoom&&!onPlot.madeRoom&&!orchard.madeRoom);assert(colliders.includes(orchard.c)&&colliders.includes(wall),'an orchard tree and a wall stay');assert.equal(calls.trees,1);assert(room.covers(5,5)&&!room.covers(9,9));

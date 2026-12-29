@@ -8,23 +8,38 @@
 import {horseCoatPictures,horseCoatDetail} from './horse-coat-surface.js?v=coat-surface-1';
 export const HORSE_HAIR_SURFACE_VERSION='hair-surface-1';
 const prepared=new WeakMap(),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+/* A horse that comes near is dressed between two pictures, and its mane has tens of thousands of points: everything here goes
+   through plain rows of numbers, or the ranch stands still for a quarter of a second. */
 function restOf(THREE,mesh,frame){
- const m=new THREE.Matrix4().copy(frame.matrixWorld).invert().multiply(mesh.matrixWorld),a=mesh.geometry.attributes.position,out=new Float32Array(a.count*3),p=new THREE.Vector3();
- for(let i=0;i<a.count;i++){if(mesh.isSkinnedMesh)mesh.getVertexPosition(i,p);else p.fromBufferAttribute(a,i);p.applyMatrix4(m).toArray(out,i*3);}return out;
+ const m=new THREE.Matrix4().copy(frame.matrixWorld).invert().multiply(mesh.matrixWorld),{position:a,skinIndex:si,skinWeight:sw}=mesh.geometry.attributes,n=a.count,out=new Float32Array(n*3),p=new THREE.Vector3(),bones=mesh.isSkinnedMesh&&si&&sw&&!mesh.geometry.morphAttributes?.position?.length&&mesh.skeleton?.bones;
+ if(!bones){for(let i=0;i<n;i++){if(mesh.isSkinnedMesh)mesh.getVertexPosition(i,p);else p.fromBufferAttribute(a,i);p.applyMatrix4(m).toArray(out,i*3);}return out;}
+ // the whole way of a point, once for each joint
+ const way=new Float64Array(bones.length*16),w=new THREE.Matrix4();m.multiply(mesh.bindMatrixInverse);bones.forEach((b,k)=>w.multiplyMatrices(m,b.matrixWorld).multiply(mesh.skeleton.boneInverses[k]).multiply(mesh.bindMatrix).toArray(way,k*16));
+ for(let i=0,o=0;i<n;i++,o+=3){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);let X=0,Y=0,Z=0;
+  for(let c=0;c<4;c++){const t=sw.getComponent(i,c);if(!t)continue;const k=si.getComponent(i,c)*16;X+=t*(way[k]*x+way[k+4]*y+way[k+8]*z+way[k+12]);Y+=t*(way[k+1]*x+way[k+5]*y+way[k+9]*z+way[k+13]);Z+=t*(way[k+2]*x+way[k+6]*y+way[k+10]*z+way[k+14]);}
+  out[o]=X;out[o+1]=Y;out[o+2]=Z;}
+ return out;
 }
-const median=list=>list.length?list.sort((p,q)=>p-q)[list.length>>1]:1;
+/* The points of the body in little boxes of `cell` metres, as far as the hair reaches: find(x,y,z) -> the nearest one in the boxes round about, within `reach`. */
+function nearestOn(B,P,cell,reach){
+ const at=v=>Math.floor(v/cell),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],found={i:-1,d:0};for(let i=0;i<P.length;i++){const c=at(P[i]),k=i%3;if(c<lo[k])lo[k]=c;if(c>hi[k])hi[k]=c;}
+ const lx=lo[0]-1,ly=lo[1]-1,lz=lo[2]-1,nx=hi[0]-lx+2,ny=hi[1]-ly+2,nz=hi[2]-lz+2,size=nx*ny*nz,far=reach*reach;if(!(size>0&&size<8e6)||!B.length)return()=>{found.i=-1;return found;};
+ const box=new Int32Array(B.length/3),start=new Int32Array(size+1);for(let i=0,v=0;v<B.length;i++,v+=3){const x=at(B[v])-lx,y=at(B[v+1])-ly,z=at(B[v+2])-lz;box[i]=x<0||y<0||z<0||x>=nx||y>=ny||z>=nz?-1:(z*ny+y)*nx+x;if(box[i]>=0)start[box[i]+1]++;}
+ for(let i=0;i<size;i++)start[i+1]+=start[i];const next=start.slice(0,size),row=new Int32Array(start[size]),Q=new Float32Array(start[size]*3);for(let i=0;i<box.length;i++){if(box[i]<0)continue;const k=next[box[i]]++;row[k]=i*3;Q[k*3]=B[i*3];Q[k*3+1]=B[i*3+1];Q[k*3+2]=B[i*3+2];}
+ return(x,y,z)=>{const cx=at(x)-lx,cy=at(y)-ly,cz=at(z)-lz;let d=far,b=-1;
+  for(let r=cz-1;r<=cz+1;r++)for(let q=cy-1;q<=cy+1;q++){const k=(r*ny+q)*nx+cx;for(let v=start[k-1],e=start[k+2];v<e;v++){const o=v*3,dx=Q[o]-x,dy=Q[o+1]-y,dz=Q[o+2]-z,f=dx*dx+dy*dy+dz*dz;if(f<d){d=f;b=v;}}}
+  found.i=b<0?-1:row[b];found.d=d;return found;};
+}
+const median=list=>list.length?Float64Array.from(list).sort()[list.length>>1]:1;
 export function prepareHorseHairSurface({THREE,mesh,body,frame,bodyRest,eyes=[],along='v'}={}){
  const geometry=mesh?.geometry,a=geometry?.attributes;if(!THREE||!a?.uv||!a.normal||!geometry.index||!frame)return null;if(prepared.has(geometry))return prepared.get(geometry);
- const V=along==='u'?'getX':'getY',U=along==='u'?'getY':'getX',n=a.position.count,P=restOf(THREE,mesh,frame),B=bodyRest?.array||(body?restOf(THREE,body,frame):new Float32Array(0)),BN=body?.geometry.attributes.normal.array,ix=geometry.index.array;
- const cell=.04,grid=new Map(),key=(x,y,z)=>(x+512)*1048576+(y+512)*1024+z+512,at=v=>Math.floor(v/cell);
- for(let i=0;i<B.length;i+=3){const k=key(at(B[i]),at(B[i+1]),at(B[i+2]));if(grid.has(k))grid.get(k).push(i);else grid.set(k,[i]);}
+ const V=along==='u'?'getX':'getY',U=along==='u'?'getY':'getX',n=a.position.count,P=restOf(THREE,mesh,frame),B=bodyRest?.array||(body?restOf(THREE,body,frame):new Float32Array(0)),BN=body?.geometry.attributes.normal.array,ix=geometry.index.array,nearest=nearestOn(B,P,.04,.06);
  // Away from the body hair is a hanging column (a tail): use its own axis.
- const slices=new Map(),slice=i=>Math.floor(P[i*3+1]/.05)+(P[i*3+2]<0?1e4:0);for(let i=0;i<n;i++){const s=slice(i),q=slices.get(s)||[0,0,0];q[0]+=P[i*3];q[1]+=P[i*3+2];q[2]++;slices.set(s,q);}
+ let low=1e9,high=-1e9;for(let i=1;i<P.length;i+=3){const s=Math.floor(P[i]/.05);if(s<low)low=s;if(s>high)high=s;}
+ const tall=n?high-low+1:0,slice=new Int32Array(n),sum=new Float64Array(tall*6);for(let i=0;i<n;i++){const s=slice[i]=((P[i*3+2]<0?tall:0)+Math.floor(P[i*3+1]/.05)-low)*3;sum[s]+=P[i*3];sum[s+1]+=P[i*3+2];sum[s+2]++;}
  const gap=new Float32Array(n).fill(.08),deep=new Float32Array(n),outward=new Float32Array(n*3);
  for(let i=0;i<n;i++){
-  const j=i*3,x=P[j],y=P[j+1],z=P[j+2],cx=at(x),cy=at(y),cz=at(z);let d=.0036,b=-1;
-  for(let r=-1;r<=1;r++)for(let q=-1;q<=1;q++)for(let p=-1;p<=1;p++){const c=grid.get(key(cx+p,cy+q,cz+r));if(c)for(const v of c){const e=(B[v]-x)**2+(B[v+1]-y)**2+(B[v+2]-z)**2;if(e<d){d=e;b=v;}}}
-  const s=slices.get(slice(i)),ox=x-s[0]/s[2],oz=z-s[1]/s[2],l=Math.hypot(ox,oz)||1e-6;let nx=ox/l,ny=.12,nz=oz/l;deep[i]=clamp(l/.05,0,1);
+  const j=i*3,x=P[j],y=P[j+1],z=P[j+2],{i:b,d}=nearest(x,y,z),s=slice[i],ox=x-sum[s]/sum[s+2],oz=z-sum[s+1]/sum[s+2],l=Math.sqrt(ox*ox+oz*oz)||1e-6;let nx=ox/l,ny=.12,nz=oz/l;deep[i]=clamp(l/.05,0,1);
   if(b>=0){const m=Math.sqrt(d),w=clamp((.055-m)/.03,0,1);gap[i]=m;deep[i]=deep[i]*(1-w)+clamp(m/.030,0,1)*w;nx=nx*(1-w)+BN[b]*w;ny=ny*(1-w)+BN[b+1]*w;nz=nz*(1-w)+BN[b+2]*w;}
   outward[j]=nx;outward[j+1]=ny;outward[j+2]=nz;
  }
@@ -33,32 +48,36 @@ export function prepareHorseHairSurface({THREE,mesh,body,frame,bodyRest,eyes=[],
   const turn=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(new THREE.Matrix4().copy(frame.matrixWorld).invert().multiply(mesh.matrixWorld))).invert(),v=new THREE.Vector3();
   for(let i=0;i<n;i++)v.fromArray(outward,i*3).applyQuaternion(turn).toArray(outward,i*3);
  }
- const parent=Int32Array.from({length:n},(_,i)=>i),find=i=>{while(parent[i]!==i)i=parent[i]=parent[parent[i]];return i;},perU=[],perV=[];
+ const uvU=new Float64Array(n),uvV=new Float64Array(n);for(let i=0;i<n;i++){uvU[i]=a.uv[U](i);uvV[i]=a.uv[V](i);}
+ const parent=new Int32Array(n);for(let i=0;i<n;i++)parent[i]=i;const find=i=>{while(parent[i]!==i)i=parent[i]=parent[parent[i]];return i;},perU=[],perV=[];
  for(let i=0;i<ix.length;i+=3){
   const p=ix[i],q=ix[i+1],r=ix[i+2],root=find(p);parent[find(q)]=root;parent[find(r)]=root;if(i%21)continue;
-  const u1=a.uv[U](q)-a.uv[U](p),v1=a.uv[V](q)-a.uv[V](p),u2=a.uv[U](r)-a.uv[U](p),v2=a.uv[V](r)-a.uv[V](p),det=u1*v2-u2*v1;if(Math.abs(det)<1e-12)continue;
+  const u1=uvU[q]-uvU[p],v1=uvV[q]-uvV[p],u2=uvU[r]-uvU[p],v2=uvV[r]-uvV[p],det=u1*v2-u2*v1;if(Math.abs(det)<1e-12)continue;
   let du=0,dv=0;for(let k=0;k<3;k++){const e1=P[q*3+k]-P[p*3+k],e2=P[r*3+k]-P[p*3+k];du+=((e1*v2-e2*v1)/det)**2;dv+=((e2*u1-e1*u2)/det)**2;}perU.push(Math.sqrt(du));perV.push(Math.sqrt(dv));
  }
  // Hand-laid locks lie flush in layers: keep them one mass, not a pile of tiles.
  const drawn=!!geometry.userData.nativeLookHair,tilt=drawn?.22:.45,spread=drawn?.45:1;
- const cards=new Map();for(let i=0;i<n;i++){const k=find(i);if(cards.has(k))cards.get(k).push(i);else cards.set(k,[i]);}
- const mass=new Int8Array(n*4),lay=new Uint8Array(n*4);let number=1;
- for(const ids of cards.values()){
-  let lo=9,hi=-9;for(const i of ids){const v=a.uv[V](i);lo=Math.min(lo,v);hi=Math.max(hi,v);}
-  const range=hi-lo||1e-6,ends=[[0,0,0],[0,0,0]];for(const i of ids){const t=(a.uv[V](i)-lo)/range,e=t<.12?ends[0]:t>.88?ends[1]:null;if(e){e[0]+=P[i*3+1];e[1]+=gap[i];e[2]++;}}
-  for(const e of ends)if(e[2]){e[0]/=e[2];e[1]/=e[2];}
+ // the cards in the order of their first points, and in each its points in order
+ const card=new Int32Array(n).fill(-1),of=new Int32Array(n),many=[];for(let i=0;i<n;i++){const k=find(i);if(card[k]<0){card[k]=many.length;many.push(0);}many[of[i]=card[k]]++;}
+ const from=new Int32Array(many.length+1);for(let c=0;c<many.length;c++)from[c+1]=from[c]+many[c];const put=from.slice(),row=new Int32Array(n);for(let i=0;i<n;i++)row[put[of[i]]++]=i;
+ const mass=new Int8Array(n*4),lay=new Uint8Array(n*4),ends=new Float64Array(6);
+ for(let c=0;c<many.length;c++){
+  const s0=from[c],s1=from[c+1];let lo=9,hi=-9;for(let s=s0;s<s1;s++){const v=uvV[row[s]];if(v<lo)lo=v;if(v>hi)hi=v;}
+  const range=hi-lo||1e-6;ends.fill(0);for(let s=s0;s<s1;s++){const i=row[s],t=(uvV[i]-lo)/range,e=t<.12?0:t>.88?3:-1;if(e>=0){ends[e]+=P[i*3+1];ends[e+1]+=gap[i];ends[e+2]++;}}
+  for(const e of[0,3])if(ends[e+2]){ends[e]/=ends[e+2];ends[e+1]/=ends[e+2];}
   // The root is the end on the skin; failing that, hair hangs from its top.
-  const flip=Math.abs(ends[0][1]-ends[1][1])>.02?ends[0][1]>ends[1][1]:ends[0][0]<ends[1][0],h=Math.sin(number++*127.1)*43758.5453,hash=h-Math.floor(h);
-  const lash=ids.length<400&&eyes.some(e=>ids.every(i=>Math.hypot(P[i*3]-e[0],P[i*3+1]-e[1],P[i*3+2]-e[2])<.058))?255:0;
-  for(const i of ids){
-   let t=(a.uv[V](i)-lo)/range;if(flip)t=1-t;
+  const flip=Math.abs(ends[1]-ends[4])>.02?ends[1]>ends[4]:ends[0]<ends[3],h=Math.sin((c+1)*127.1)*43758.5453,hash=h-Math.floor(h);
+  const lash=s1-s0<400&&eyes.some(e=>{for(let s=s0;s<s1;s++){const j=row[s]*3;if(Math.hypot(P[j]-e[0],P[j+1]-e[1],P[j+2]-e[2])>=.058)return false;}return true;})?255:0;
+  for(let s=s0;s<s1;s++){
+   const i=row[s],o=i*4,j=i*3;let t=(uvV[i]-lo)/range;if(flip)t=1-t;
    // A crest is one closed roll of hair: both sides grow from its underside.
-   if(along==='u')t=.5+.5*Math.sin(a.uv.getX(i)*Math.PI*2);const o=i*4,j=i*3,c=[a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i)],side=c[0]*outward[j]+c[1]*outward[j+1]+c[2]*outward[j+2]<0?-tilt:tilt,v=[0,1,2].map(k=>outward[j+k]*.70+c[k]*side),l=Math.hypot(...v)||1;
-   for(let k=0;k<3;k++)mass[o+k]=Math.round(v[k]/l*127);mass[o+3]=Math.round((hash*2-1)*spread*127);lay[o]=Math.round(clamp(t,0,1)*255);lay[o+1]=Math.round((along==='u'?clamp(.30+.85*t,0,1):drawn?.45+.55*deep[i]:deep[i])*255);lay[o+2]=lash;
+   if(along==='u')t=.5+.5*Math.sin(a.uv.getX(i)*Math.PI*2);
+   const x=a.normal.getX(i),y=a.normal.getY(i),z=a.normal.getZ(i),side=x*outward[j]+y*outward[j+1]+z*outward[j+2]<0?-tilt:tilt,vx=outward[j]*.70+x*side,vy=outward[j+1]*.70+y*side,vz=outward[j+2]*.70+z*side,l=Math.sqrt(vx*vx+vy*vy+vz*vz)||1;
+   mass[o]=Math.round(vx/l*127);mass[o+1]=Math.round(vy/l*127);mass[o+2]=Math.round(vz/l*127);mass[o+3]=Math.round((hash*2-1)*spread*127);lay[o]=Math.round(clamp(t,0,1)*255);lay[o+1]=Math.round((along==='u'?clamp(.30+.85*t,0,1):drawn?.45+.55*deep[i]:deep[i])*255);lay[o+2]=lash;
   }
  }
  geometry.setAttribute('hairMass',new THREE.BufferAttribute(mass,4,true));geometry.setAttribute('hairLay',new THREE.BufferAttribute(lay,4,true));
- const report={vertices:n,cards:cards.size,metresPerU:median(perU),metresPerV:median(perV)};prepared.set(geometry,report);return report;
+ const report={vertices:n,cards:many.length,metresPerU:median(perU),metresPerV:median(perV)};prepared.set(geometry,report);return report;
 }
 const FRAGMENT_PARS=`uniform sampler2D hhStrands;uniform vec2 hhGrain,hhMapSize;uniform vec2 hhWater;uniform float hcDetail,hhGloss;varying vec4 hhMass;varying vec3 hhLay;
 #ifdef HH_PALE

@@ -182,7 +182,7 @@ export function install(G){
   riderPanel:['character','Your Rider'],stylePanel:['style','Horse Style'],treePanel:['studio','Bloodlines'],sheetPanel:['collection','Horse Sheet'],resultPanel:['podium','Event Card'],
   ev2CardPanel:['events','Class'],ev2ResultPanel:['podium','Results'],ev2SheetPanel:['events','Score Sheet'],
   /* More care… and Settings opened the old centred cream card with the whole live HUD still round it */
-  carePanel:['care','Horse Care'],settingsPanel:['gear','Settings'],giftsPanel:['season','Level Gifts'],petPanel:['paw','Pets'],storyHelpPanel:['journey','A Helping Hand'],shedPanel:['build','The Shed'],feastPanel:['season','Feast days'],rideDaysPanel:['calendar','Ride days'],showDayPanel:['podium','Show day'],photoPanel:['collection','Photo Albums']
+  carePanel:['care','Horse Care'],settingsPanel:['gear','Settings'],giftsPanel:['season','Level Gifts'],petPanel:['paw','Pets'],storyHelpPanel:['journey','A Helping Hand'],shedPanel:['build','The Shed'],feastPanel:['season','Feast days'],rideDaysPanel:['calendar','Ride days'],showDayPanel:['podium','Show day'],photoPanel:['collection','Photo Albums'],shadowPanel:['clock','The Shadow Clock']
  };
  let current=null; const backTo={};
  const top=bar({icon:'journey',title:'',close:()=>closePanel(current),back:()=>goBack()}); top.id='seFrameTop'; document.body.appendChild(top);
@@ -311,6 +311,7 @@ export function install(G){
    {k:'whistle',t:'Call your horse',s:'Bring your horse to you',g:1,source:'whistleBtn',go:clickId('whistleBtn')},
    {k:'season',t:'Season pass',s:'Progress and seasonal rewards',g:3,go:()=>{G.hidePanels();G.ui.openLB();document.querySelector('#lbPanel [data-lbtab="pass"]')?.click();}},
    {k:'treasure',t:'Treasures',s:'Hidden finds around the valley',g:3,need:()=>!!G.treasures,go:()=>G.run('seTreasures')},
+   {k:'shadow',icon:'clock',t:'The Shadow Clock',s:'Five tall stones, and an old clock without its hours',g:3,need:()=>!!G.shadowClock,go:()=>G.shadowClock.open()},
    {k:'map',t:'World map',s:'Find a trail or your next stop',g:1,big:true,source:'mini',go:clickId('mini')},
    {k:'podium',t:'Leaderboards',s:'Rankings and earned rewards',g:3,source:'lbBtn',go:clickId('lbBtn')},
    {k:'club',t:'Riding club',s:'Ride together with friends',g:4,big:true,source:'netBtn',need:()=>!!G.net?.SOCIAL,go:clickId('netBtn')},

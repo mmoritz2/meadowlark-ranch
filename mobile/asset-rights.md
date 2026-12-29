@@ -20,6 +20,7 @@ it before a release. The gate `runtimeAssetRightsCleared` stays false until then
 | Tunes, instruments, ribbon, flower boxes and page pictures of the show day | tunes written and instruments computed by our own code (no recordings, no samples); boxes ours on the two ambientCG scans above; pictures taken in our own game | ours, CC0 | `assets/show-day/tunes.mjs`, `band.mjs`, `stage.js` |
 | Stickers, signs, frames and film looks of the photo studio | drawn by our own code (Path2D, shaders), nothing taken from elsewhere; the pictures are taken in our own game | ours | `assets/photo-studio/stickers.mjs`, `look.js`, `soft.js` |
 | Rain, snow, mist, breath, lightning and rainbow; the sounds of rain, wind and thunder | made by our own code (shaders, noise from a small number generator), nothing taken from elsewhere | ours | `assets/weather/`, `assets/rain-streaks.js`, `assets/pastoral-sky.js` |
+| The five tall stones, the slabs, the old clock, its pictures and its bells (the Shadow Clock) | shapes grown and pictures cut by our own code; the rock on them is our own reading of the Poly Haven rock scan already in the valley; bells and grinding stone computed, no recordings | ours, CC0 | `tools/shadow-clock/bake.mjs`, `assets/shadow-clock/` |
 | Saddles, clothes, wings, scales, coats, manes, movements, buildings | ours | - | - |
 
 ## Not in a game that earns money

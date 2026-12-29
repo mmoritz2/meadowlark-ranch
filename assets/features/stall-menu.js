@@ -126,7 +126,7 @@ export function install(G){
  const stillOnly=()=>broken||(st.force!=='live'&&(resting()||G.gfx?.get?.()==='low'||st.force==='still'||weak()));
  /* made ready a little at a time: a slice of work whenever the ranch has a moment to spare, or at once when you are waiting */
  /* and only while the picture of the ranch stands still: a slice can hold a frame for 30 to 100 ms, which nobody sees who stands and everybody who gallops */
- const seat={x:0,y:0,z:0,a:0,b:0,at:0,still:0},settled=()=>{const c=G.camera,p=c?.position,q=c?.quaternion,now=performance.now();if(!p||!q)return true;
+ const seat={x:0,y:0,z:0,a:0,b:0,at:0,still:0},settled=()=>{const c=G.camera,p=c?.position,q=c?.quaternion,now=performance.now();if(!p||!q)return true;if(G.shadowClock?.moment){seat.still=0;return false;}   // the light is on its way to a sleeping stone: everybody looks
   if(now-seat.at>=200){const k=(now-seat.at)/1000,far=Math.hypot(p.x-seat.x,p.y-seat.y,p.z-seat.z)/k,turn=(Math.abs(q.x-seat.a)+Math.abs(q.y-seat.b))/k;Object.assign(seat,{x:p.x,y:p.y,z:p.z,a:q.x,b:q.y,at:now});if(far>.25||turn>.06)seat.still=0;else seat.still||=now;}
   return seat.still>0&&now-seat.still>=600;};
  const moment=async()=>{while(!st.on&&!document.hidden&&!settled())await wait(200);await idle();};

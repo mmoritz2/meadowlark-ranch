@@ -257,6 +257,7 @@ export const RANCH=obj({
  tales:obj({v:int(9),at:map(one(TALE_IDS),one(STEPS)),done:map(one(TALE_IDS),day),follow:one(TALE_IDS)}),        // the tales of the valley (valley-tales/rules.mjs)
  rideDays:obj({stamps:int(99900),opened:int(99900),calm:obj({rounds:int(99900),most:int(9),fast:int(9990)}),windy:obj({rounds:int(99900),most:int(9),fast:int(9990)}),slow:obj({rounds:int(99900),most:int(9),fast:int(9990)}),quick:obj({rounds:int(99900),most:int(9),fast:int(9990)}),shy:obj({rounds:int(99900),most:int(9),fast:int(9990)}),wild:obj({rounds:int(99900),most:int(9),fast:int(9990)})}),        // the ride days (ride-days/rules.mjs)
  photoBook:obj({n:int(99900),done:map(one(PHOTOS),yes),paid:map(one(ALBUM_PRIZES),yes)}),        // the photo albums: what was found, never a picture (photo-studio/keep.mjs)
+ shadow:obj({found:map(one(['west','tower','ring','arch','snow']),one(['west','tower','ring','arch','snow','home'])),ask:map(one(['west','tower','ring','arch','snow']),yes),seen:yes,whole:yes}),        // the Shadow Clock: which slab woke and what it showed (shadow-clock/rules.mjs)
  showDay:obj({first:obj({rides:int(99900),best:int(1000)}),open:obj({rides:int(99900),best:int(1000)}),grand:obj({rides:int(99900),best:int(1000)}),week,top:obj({first:int(1000),open:int(1000),grand:int(1000)})}),        // the rides to music (show-day/keep.mjs)
  vip:obj({until,bought:either(yes,time,count)}),
  /* how the game is set on this device stays as it is here (safe-import.mjs) */
