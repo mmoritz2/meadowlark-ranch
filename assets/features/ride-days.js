@@ -1,14 +1,15 @@
 /* Feature package 'ride-days': one page with the games of the ride days and one long row of forty gifts. This file only
    holds the door, the page and what is remembered; a game (assets/ride-days/) is fetched when somebody wants to ride it. */
-import * as K from '../ride-days/rules.mjs?v=mill-run-1';
+import * as K from '../ride-days/rules.mjs?v=steady-now-1';
 export const id='ride-days';
 export function install(G){
  const S=G.save,P=G.horse?.player,T=G.tables;if(!P)return;
- let game=null,UI=null,last=null;const made={},loading={};   // `game` is the one that is being ridden
+ let game=null,UI=null,SUI=null,last=null;const made={},loading={};   // `game` is the one that is being ridden
  const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),kept=()=>K.clean(S.fresh()?.rideDays),ver='?v=1';
- const GAME={tall:{fetch:()=>import('../ride-days/tall-ride.js?v=mill-run-1').then(m=>m.createTallRide),say:'📦 Wren is fetching the parcels.',busy:'Bring the post round first, or press the cross.',fly:'Not with a tower on your back! Bring the post round first.'},
-  mill:{fetch:()=>import('../ride-days/mill-ride.js?v=1').then(m=>m.createMillRide),say:'The mill run is being set up.',busy:'Ride the mill run to its end first, or press the cross.',fly:'Not between the ropes! Ride the mill run to its end first.'}};
- const load=(k='tall')=>made[k]?Promise.resolve(made[k]):loading[k]||=Promise.all([GAME[k].fetch(),import('../ride-days/ui.js?v=mill-run-1')]).then(async([make,u])=>{UI=u;return made[k]=await make({G,onDone:done,onCard:card});}).catch(e=>{console.error('ride days',e);G.toast('This ride could not be fetched. Please try again in a little while.');return null;}).finally(()=>{loading[k]=null;});
+ const GAME={tall:{fetch:()=>import('../ride-days/tall-ride.js?v=steady-now-1').then(m=>m.createTallRide),say:'📦 Wren is fetching the parcels.',busy:'Bring the post round first, or press the cross.',fly:'Not with a tower on your back! Bring the post round first.'},
+  mill:{fetch:()=>import('../ride-days/mill-ride.js?v=steady-now-1').then(m=>m.createMillRide),say:'The mill run is being set up.',busy:'Ride the mill run to its end first, or press the cross.',fly:'Not between the ropes! Ride the mill run to its end first.'},
+  steady:{fetch:()=>import('../ride-days/steady-ride.js?v=1').then(m=>m.createSteadyRide),say:'Somebody has lost a horse.',busy:'Bring the runaway home first, or press the cross.',fly:'Wings would frighten it even more! Bring the runaway home first.'}};
+ const load=(k='tall')=>made[k]?Promise.resolve(made[k]):loading[k]||=Promise.all([GAME[k].fetch(),import('../ride-days/ui.js?v=steady-now-1'),k==='steady'?import('../ride-days/steady-ui.js?v=1'):null]).then(async([make,u,v])=>{UI=u;if(v)SUI=v;return made[k]=await make({G,onDone:done,onCard:card});}).catch(e=>{console.error('ride days',e);G.toast('This ride could not be fetched. Please try again in a little while.');return null;}).finally(()=>{loading[k]=null;});
  /** '' when she may start now, or one short reason */
  function why(){
   if(P.onFoot||G.onFoot?.on)return 'Sit on your horse first.';if(P.flying)return 'Land first.';
@@ -44,17 +45,26 @@ export function install(G){
  const told=o=>o.instead?'You have the '+esc(o.name)+' already, so here are '+o.instead+' coins.':o.g.k==='wear'?esc(o.text||'You find it in your wardrobe.'):'It is in your bag.';
  /* ---- after a round ---- */
  function done(r){
-  const given=r.game==='mill'?r.ribbons:r.given;let w=null,c=0;S.sync(s=>{w=K.record(s.rideDays,{mode:r.mode,given,time:r.time,stamps:r.stamps});s.rideDays=w.rec;c=K.coins(given,9,r.mode);if(c)G.money.payReward(s,{c});});
+  const given=r.game==='mill'?r.ribbons:r.game==='steady'?r.hearts:r.given;let w=null,c=0;S.sync(s=>{w=K.record(s.rideDays,{mode:r.mode,given,time:r.time,stamps:r.stamps});s.rideDays=w.rec;c=K.coins(given,9,r.mode);if(c)G.money.payReward(s,{c});});
   G.money.refreshWallet?.();G.quest?.dailyEvt?.('trail',1);G.run('rideDay',r.game||'tall',r);return {coins:c,first:w?.first,more:w?.more,quick:w?.quick,row:K.row(w?.rec)};
  }
  const clockOf=t=>{t=Math.round(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
  function paint(r,gift=null){
+  if(r.game==='steady')return paintSteady(r,gift);
   const p=r.paid,w=K.row(kept()),mill=r.game==='mill',n=mill?r.ribbons:r.given,title=mill?(n>=3?'All three ribbons!':n===2?'Two ribbons home':n===1?'One brave ribbon':'Home, and dusted with flour'):n>=9?'All nine parcels!':n>=6?'A proper post round':n>=1?'The post has arrived':'Home again',news=p.quick?(mill?'Your fastest ride with all three':'Your fastest whole tower'):p.more?(mill?'More ribbons than ever before':'More parcels than ever before'):'';
-  const next=K.giftAt(w.next),nv=view(next);
-  return '<h2>'+title+'</h2><div class="rdStars" role="img" aria-label="'+r.stars+' of 3 stars">'+UI.stars(r.stars)+'</div>'+(mill?'<div class="rdRib" role="img" aria-label="'+n+' of 3 ribbons">'+UI.ribbonsPic(n)+'</div><p>'+n+' of 3 ribbons in ':'<div class="rdParcels" role="img" aria-label="'+n+' of 9 parcels">'+Array.from({length:9},(_,i)=>'<u'+(i<n?'':' class="no"')+'></u>').join('')+'</div><p>'+n+' of 9 parcels in ')+clockOf(r.time)+(p.coins?' · +'+p.coins+' coins':'')+'</p>'+(news?'<p><b>'+news+'</b></p>':'')
+  return '<h2>'+title+'</h2><div class="rdStars" role="img" aria-label="'+r.stars+' of 3 stars">'+UI.stars(r.stars)+'</div>'+(mill?'<div class="rdRib" role="img" aria-label="'+n+' of 3 ribbons">'+UI.ribbonsPic(n)+'</div><p>'+n+' of 3 ribbons in ':'<div class="rdParcels" role="img" aria-label="'+n+' of 9 parcels">'+Array.from({length:9},(_,i)=>'<u'+(i<n?'':' class="no"')+'></u>').join('')+'</div><p>'+n+' of 9 parcels in ')+clockOf(r.time)+(p.coins?' · +'+p.coins+' coins':'')+'</p>'+(news?'<p><b>'+news+'</b></p>':'')+foot(r,gift);
+ }
+ /* the lower half of the card is the same for every game: the gift, the way to the next one, and what now */
+ function foot(r,gift){
+  const w=K.row(kept()),nv=view(K.giftAt(w.next));
+  return ''
    +(gift?'<div class="rdGift">'+face(gift,76)+'<div><b>'+esc(gift.name)+'</b>'+told(gift)+'</div></div>':'')
    +'<div class="rdBar"><span>+'+r.stamps+(r.stamps===1?' stamp':' stamps')+'</span><i><u style="width:'+Math.round(Math.min(1,w.ready?1:w.have/w.need)*100)+'%"></u></i><span>'+(w.ready?(w.ready===1?'A gift is waiting':w.ready+' gifts are waiting'):w.have+' of '+w.need)+'</span></div>'+(w.ready?'':'<p style="font-size:15px">Next gift: '+esc(nv.name)+'</p>')
    +'<div class="rdDo">'+(w.ready?'<button type="button" class="open first" data-rd="gift">Open your gift</button>':'')+'<button type="button" class="'+(w.ready?'':'first')+'" data-rd="again">Once more</button><button type="button" data-rd="page">All gifts</button><button type="button" data-rd="on">Ride on</button></div>';
+ }
+ function paintSteady(r,gift){
+  const p=r.paid,n=r.hearts,news=p.quick?'Your fastest ride with all three hearts':p.more?'Calmer than ever before':'';
+  return '<h2>'+esc(r.horse)+' is home!</h2><div class="rdStars" role="img" aria-label="'+r.stars+' of 3 stars">'+UI.stars(r.stars)+'</div><div class="rdHearts" role="img" aria-label="'+n+' of 3 hearts">'+SUI.heartsPic(n)+'</div><p>'+(n>=3?'It was never frightened again':n===2?'It was frightened once':n===1?'It was frightened twice':'A hard ride, and still it came along')+' · '+clockOf(r.time)+(p.coins?' · +'+p.coins+' coins':'')+'</p>'+(r.wrong?'<p>You asked '+(r.wrong===1?'one person':r.wrong+' people')+' too many. Look at what it wears!</p>':'')+(news?'<p><b>'+news+'</b></p>':'')+foot(r,gift);
  }
  let shown=null;
  function card(op,r){
@@ -69,6 +79,7 @@ export function install(G){
 #rideDaysPanel .rpPic{position:relative;aspect-ratio:9/5;flex:none;background:#b9c4a4}#rideDaysPanel .rpPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 #rideDaysPanel .rpText{flex:1;padding:16px 20px 18px;display:flex;flex-direction:column;gap:8px}#rideDaysPanel .rpText h3{margin:0;font-size:26px;line-height:1.15;color:#33241a}#rideDaysPanel .rpText p{margin:0;font-size:16px;line-height:1.45;color:#5a4634}
 #rideDaysPanel .rpBest{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:#6b4d22;min-height:26px}#rideDaysPanel .rpBest svg{width:22px;height:22px;flex:none}
+@media(min-width:656px) and (max-width:971px){#rideDaysPanel .rpGame:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row}#rideDaysPanel .rpGame:last-child:nth-child(odd) .rpPic{flex:0 0 calc(50% - 8px)}#rideDaysPanel .rpGame:last-child:nth-child(odd) .rpPic img{height:100%;aspect-ratio:auto}#rideDaysPanel .rpGame:last-child:nth-child(odd) .rpText{flex:1}}
 #rideDaysPanel .rpDo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}#rideDaysPanel .rpDo div{font-size:14px;color:#6b5540;line-height:1.3;margin-top:5px}
 #rideDaysPanel.rpP .rpDo button{width:100%;min-height:50px;font-size:17px}
 #rideDaysPanel .rpRow{margin-top:18px}#rideDaysPanel .rpHead{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin:0 4px 8px}#rideDaysPanel .rpHead b{font-size:20px;white-space:nowrap;color:#fff6e2}#rideDaysPanel .rpHead span{font-size:15px;text-align:right;font-weight:700;color:#f0dfbd}
@@ -93,14 +104,16 @@ export function install(G){
  }
  function render(){
   if(!styled){styled=true;const css=document.createElement('style');css.id='rideDaysPageCss';css.textContent=CSS;document.head.append(css);}
-  const r=kept(),w=K.row(r),all=Math.max(40,w.next+1),from=r.opened>=40?Math.max(0,r.opened-3):0,panel=document.getElementById('rideDaysPanel');panel?.classList.add('rpP');slide=true;const most=Math.max(r.calm.most,r.windy.most),star=n=>n>=9?3:n>=6?2:n>0?1:0,ribs=Math.max(r.slow.most,r.quick.most),mills=r.slow.rounds+r.quick.rounds;
+  const r=kept(),w=K.row(r),all=Math.max(40,w.next+1),from=r.opened>=40?Math.max(0,r.opened-3):0,panel=document.getElementById('rideDaysPanel');panel?.classList.add('rpP');slide=true;const most=Math.max(r.calm.most,r.windy.most),star=n=>n>=9?3:n>=6?2:n>0?1:0,ribs=Math.max(r.slow.most,r.quick.most),mills=r.slow.rounds+r.quick.rounds,hrts=Math.max(r.shy.most,r.wild.most),runs=r.shy.rounds+r.wild.rounds;
   const S5='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.7l-6.4 3.5L7 14.1 1.7 9.1l7.2-.9z" ';
   setTimeout(()=>{const L=document.querySelector('#rideDaysPanel .rpLine'),q=L?.querySelector('.ready,.next');if(slide&&L&&q){slide=false;L.scrollLeft=q.offsetLeft-L.offsetLeft-L.clientWidth/2+q.offsetWidth/2;}},0);
   const line=n=>'<div class="rpBest">'+[0,1,2].map(i=>S5+'fill="'+(i<n?'#e2a52c':'#e6dabd')+'"/></svg>').join('')+'</div>',two=(a,ta,sa,b,tb,sb)=>'<div class="rpDo"><div><button type="button" class="claimBtn" data-fx="ridedays:go:'+a+'">'+ta+'</button><div>'+sa+'</div></div><div><button type="button" data-fx="ridedays:go:'+b+'">'+tb+'</button><div>'+sb+'</div></div></div>';
   return '<div class="rpGames"><section class="rpGame"><div class="rpPic"><img src="assets/ride-days/tall-post.webp'+ver+'" alt="A horse with a tall tower of parcels behind the saddle"></div><div class="rpText"><h3>The Tall Post</h3><p>Nine parcels stand behind your saddle, and nine people wait for them. Ride softly: the tower leans when you turn, start and stop. A parcel that slides off lies in the grass until you ride over it.</p>'
    +line(star(most))+two('calm','Calm day',best(r.calm),'windy','Windy day',r.windy.rounds?best(r.windy):'Gusts, and more stamps')+'</div></section>'
    +'<section class="rpGame"><div class="rpPic"><img src="assets/ride-days/mill-run.webp'+ver+'" alt="A horse trots between two swinging flour sacks"></div><div class="rpText"><h3>The Mill Run</h3><p>Sacks swing, sails turn, a barrel rolls and buckets tip over. Pick your moment and slip through. Every bump costs a ribbon from your saddle, and one of them can be fetched back.</p>'
-   +line(ribs>=3?3:ribs>0?2:mills?1:0)+two('slow','Slow wheels',best(r.slow,3),'quick','Quick wheels',r.quick.rounds?best(r.quick,3):'Faster, and more stamps')+'</div></section></div>'
+   +line(ribs>=3?3:ribs>0?2:mills?1:0)+two('slow','Slow wheels',best(r.slow,3),'quick','Quick wheels',r.quick.rounds?best(r.quick,3):'Faster, and more stamps')+'</div></section>'
+   +'<section class="rpGame"><div class="rpPic"><img src="assets/ride-days/steady-now.webp'+ver+'" alt="A rider gallops beside a frightened horse"></div><div class="rpText"><h3>Steady Now</h3><p>A frightened horse runs through the valley. Ride up beside it and breathe with it until it stands. Then look closely: somebody is missing it, and what it wears tells you who.</p>'
+   +line(hrts>=3?3:hrts>0?2:runs?1:0)+two('shy','Shy horse',best(r.shy,3),'wild','Wild one',r.wild.rounds?best(r.wild,3):'It shies, and more stamps')+'</div></section></div>'
    +(last?'<div class="rpNew">'+face(last,96)+'<div><b>'+esc(last.name)+'</b>'+told(last)+'</div></div>':'')
    +'<section class="rpRow"><div class="rpHead"><b>Forty gifts</b><span>'+(r.opened>=40?'All forty are yours. Now a purse of coins every ten stamps':'Every ride brings stamps · '+r.opened+' of 40')+'</span></div><div class="rpLine">'+Array.from({length:all-from},(_,k)=>gift(from+k,r,w)).join('')+'</div></section>';
  }
@@ -108,7 +121,7 @@ export function install(G){
  function open(){last=null;G.ui?.open?.('rideDaysPanel');G.ui?.rerender?.('rideDaysPanel');}
  G.ui?.action?.('ridedays',a=>{if(a?.[0]==='go')start(K.GAMES[a[1]]?a[1]:'calm');else if(a?.[0]==='gift')openGift();else open();});
  /* ---- the game runs with the world ---- */
- G.on('tick',dt=>{game?.tick(dt);});G.on('lighting',dt=>{game?.draw(dt);});G.on('ride',R=>{game?.ride(R);});
+ G.on('tick',dt=>{game?.tick(dt);});G.on('lighting',dt=>{game?.draw(dt);});G.on('ride',R=>{game?.ride(R);});G.on('camera',c=>game?.camera?.(c)||false);
  const gate=what=>{if(!game?.on)return;const g=GAME[game.game||'tall'];G.toast(what==='flight'?g.fly:g.busy);return true;};
  G.on('activityGate',gate);G.on('courseGate',()=>gate('course'));G.on('travelGate',()=>gate('travel'));
  G.on('escape',()=>{if(game?.ui.carded){card('on');return true;}});

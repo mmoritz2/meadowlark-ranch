@@ -783,6 +783,7 @@ import {clearTaleGlades,taleGlade} from './assets/foal-tale-places.mjs?v=foal-ta
 import {CUT_TRACKS} from './assets/race-cuts.mjs?v=1';
 import {POST_TRACKS} from './assets/ride-days/rounds.mjs?v=1';
 import {MILL_TRACKS} from './assets/ride-days/mill-course.mjs?v=1';
+import {STEADY_TRACKS} from './assets/ride-days/steady-way.mjs?v=1';
 import {BACK_TRACKS} from './assets/race-together.mjs?v=1';
 import {plantTaleTree,gateGlade,TRACK as KIP_TRACK} from './assets/valley-tales/places.mjs?v=kip-1';
 import {seasonAt,seasonByNumber,rowAt,rowTier,turnRow,payOldRows,firstToday,ROW_DAYS} from './assets/season-calendar.mjs?v=real-seasons-1';
@@ -917,7 +918,7 @@ import {createTackCollection,cutTackAhead,pieceAlone} from './assets/tack-collec
 import {createSlices} from './assets/work-slices.mjs?v=1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=mill-run-1';
+import {FEATURES} from './assets/features/index.js?v=steady-now-1';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -15542,7 +15543,7 @@ function installFeatures(){
       base height), and mark the matching collider climb:true so it does not shove her off it */
    climbables:[],
    /* tracks somebody of the valley rides every day: course-clear.js mows them */
-   riddenTracks:[KIP_TRACK,...CUT_TRACKS,...BACK_TRACKS,...POST_TRACKS,...MILL_TRACKS],
+   riddenTracks:[KIP_TRACK,...CUT_TRACKS,...BACK_TRACKS,...POST_TRACKS,...MILL_TRACKS,...STEADY_TRACKS],
    mats:{plankBrownMat,whitePaintMat,paintMat},makeGate,buildPen,buildDecorMesh,addThing,addNPC,addFT,addRegion,addBuilding,addForageSpot,addBoard,
    npcList,npcCharacters,sunDir,practiceJumps:jumps,visitors,spawnCritter,CRITTER_DEFS,critters,updateShoes,regionAt,mapMarkers:MAP_MARKERS,miniMarkers:MINI_MARKERS,carrots,forage,forageArt,FORAGE_SPOTS,FORAGE_MK,nearThing:()=>nearThing,buildFtBar,
    /* Every tree in the basin as {x,z,s}. The follow camera needs it: followCamera.frame()

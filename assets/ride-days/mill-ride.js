@@ -4,7 +4,7 @@ import * as R from './mill-run.mjs?v=1';
 import {measure,WORDS,ROPE,START_AT,TRACK,SLOTS,SPARE_AT,SPARE_SIDE,GATE} from './mill-course.mjs?v=1';
 import {thing,alleyGeometry,ropeGeometry,poleGeometry,makeAhead} from './mill-things.js?v=1';
 import {loadParcels} from './parcels.js?v=mill-run-1';
-import {createUI} from './ui.js?v=mill-run-1';
+import {createUI} from './ui.js?v=steady-now-1';
 import {createSaddleRibbons} from '../saddle-ribbons.mjs?v=2';
 import {clears} from '../race-cuts.mjs?v=1';
 const COL=['#c0392f','#e2a52c','#3f8a94'],clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),TAU=Math.PI*2;
