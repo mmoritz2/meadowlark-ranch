@@ -68,8 +68,9 @@ export function createLocks(T,rig,parts,{near=()=>true}={}){
  function rooms(q,E){const h=clothes(q.x,q.y,q.z);return {body:Math.min(.011,Math.max(h.side,h.up)-.001),head:Math.min(1.06,eggs(E,q.x,q.y,q.z)-.005)};}
  function measure(){for(const o of poses.values())o.m.multiplyMatrices(o.bone.matrixWorld,o.back);const H=poses.get('Head').m;H.decompose(spot,turn,scale);headBack.copy(H).invert();chestBack.copy(poses.get('spine_03').m).invert();return H;}
  /** called after her bones have moved, by herself or once a frame by the game */
- function move(){if(!current||HAIR.driven&&!rig.hairStage)return;const now=performance.now(),dt=HAIR_TIME.step??Math.min(.05,(now-last)/1000)*HAIR_TIME.scale;last=now;run(dt,near());}
- function driven(dt,eye,wind){if(!current)return;if(rig.hairStage){HAIR.live.delete(driven);return;}const b=poses.get('Head').bone;b.updateWorldMatrix(true,false);d0.setFromMatrixPosition(b.matrixWorld);run(Math.min(dt,.05),!eye||d0.distanceToSquared(eye)<HAIR.near*HAIR.near,wind);}
+ function move(){if(!current)return;if(HAIR.driven&&!rig.hairStage){HAIR.live.add(driven);return;}const now=performance.now(),dt=HAIR_TIME.step??Math.min(.05,(now-last)/1000)*HAIR_TIME.scale;last=now;run(dt,near());}
+ function driven(dt,eye,wind){if(!current)return;let top=current.mesh;while(top.parent)top=top.parent;if(rig.hairStage||!top.isScene){HAIR.live.delete(driven);return;}   // on a stage of her own, or gone home (her next pose brings her back)
+  const b=poses.get('Head').bone;b.updateWorldMatrix(true,false);d0.setFromMatrixPosition(b.matrixWorld);run(Math.min(dt,.05),!eye||d0.distanceToSquared(eye)<HAIR.near*HAIR.near,wind);}
  function run(dt,close,wind){
   if(!current||!current.mesh.visible)return;const t0=performance.now(),H=measure(),c0=current.chains[0];clock+=dt;
   if(current.fresh||!close){for(const c of current.chains)for(let i=0;i<c.p.length;i++){c.p[i].copy(c.pts[i]).applyMatrix4(H);c.was[i].copy(c.p[i]);c.from.copy(c.p[0]);}current.fresh=false;}

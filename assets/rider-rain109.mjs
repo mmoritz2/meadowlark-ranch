@@ -11,9 +11,9 @@ import {LOCK_STYLES,isLockStyle,createLocks} from './rider-locks.mjs?v=1';
 // These are variations of Rain's authored hair pieces, with their fitted crown
 // retained. Unsupported old saved styles fall back to the complete ponytail.
 export const RAIN_HAIR_STYLES=[
- {id:'ponytail',label:'Sculpted ponytail',body:['f']},
- {id:'bun',label:'Sculpted bun',body:['f']},
- {id:'crop',label:'Swept crop',body:['f']},
+ {id:'ponytail',label:'Ponytail',body:['f']},
+ {id:'bun',label:'Bun',body:['f']},
+ {id:'crop',label:'Swept short',body:['f']},
  ...LOCK_STYLES.map(({id,label})=>({id,label,body:['f']})),
 ];
 export function rainHairId(id){

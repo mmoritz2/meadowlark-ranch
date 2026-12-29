@@ -55,7 +55,7 @@ test('it lies on her clothes, not in them',async()=>{
 });
 
 test('a jump across the valley takes the hair along, time that stands still holds it, and far riders spare the work',async()=>{
- const {g,hair,head}=await wearing('long'),eye=new T.Vector3(0,1.6,3);for(let i=0;i<120;i++)moveHair(1/60,eye);
+ const {g,hair,head}=await wearing('long'),eye=new T.Vector3(0,1.6,3),valley=new T.Scene();valley.add(g);for(let i=0;i<120;i++)moveHair(1/60,eye);
  const was=tips(hair);g.position.set(300,2,-120);g.updateMatrixWorld(true);moveHair(1/60,g.position);tips(hair).forEach((p,i)=>assert(p.sub(g.position).distanceTo(was[i])<.05,'it came along'));assert(stretch(hair)<.012);
  const held=tips(hair);for(let i=0;i<30;i++)moveHair(0,g.position,{x:9,z:9});tips(hair).forEach((p,i)=>assert(p.distanceTo(held[i])<1e-6,'a photograph'));
  hair.move();tips(hair).forEach((p,i)=>assert(p.distanceTo(held[i])<1e-6,'in the game only the game moves it'));
@@ -63,6 +63,8 @@ test('a jump across the valley takes the hair along, time that stands still hold
  const s=hair.mesh.boundingSphere.clone().applyMatrix4(hair.mesh.matrixWorld);assert(s.center.distanceTo(new T.Vector3().setFromMatrixPosition(head.matrixWorld))<.01,'the camera looks for it where she is');
  // wind from the west moves it east
  const calm=tips(hair);for(let i=0;i<240;i++)moveHair(1/60,g.position,{x:6,z:0});assert(tips(hair).reduce((a,p,i)=>a+p.x-calm[i].x,0)>.05,'it feels the wind');
+ // a rider who left costs nothing any more, and comes back with the next pose
+ const all=HAIR.live.size;valley.remove(g);moveHair(1/60,g.position);assert.equal(HAIR.live.size,all-1,'gone home');valley.add(g);hair.move();assert.equal(HAIR.live.size,all,'back again');
  const n=HAIR.live.size;hair.off();assert(!hair.on);assert.equal(HAIR.live.size,n-1,'taken off, it is forgotten');hair.dispose();HAIR.driven=false;
 });
 

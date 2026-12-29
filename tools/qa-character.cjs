@@ -42,7 +42,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
   const saved=()=>JSON.parse(JSON.stringify(G.save.fresh().rider));
   /* the rider is the character (assets/rider-model.js): her hair group, the helmet on her head bone; the
      old sculpt's cap and recolour uniforms are read only if she is the fallback */
-  const hairOf=R=>R&&R.rig?(R.rig.hair&&R.rig.hair.name):(R&&R._twHair&&R._twHair.name);
+  const hairOf=R=>R?.rig?.rain109?(R.rig.rain109.hair.locks.worn?.id||'her own'):R&&R.rig?(R.rig.hair&&R.rig.hair.name):(R&&R._twHair&&R._twHair.name);
   const capOf=R=>R&&R.rig?!!(R.rig.hair&&R.rig.hair.children.length):!!(R&&R._twHair&&R._twHair.getObjectByName('haircap'));
   const bareOf=R=>R&&R.rig?(!R.rig.helmet.parent&&R.rig.u.uHelmet.value===0):!!(R&&R.mesh&&R.mesh.material.userData.u.uHelmHide.value===1);
   out.installed=!!(W&&W.openChar&&document.getElementById('seChar'));
@@ -60,7 +60,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
     for(let i=0;i<d.length;i+=16){n++;const r=d[i],g=d[i+1],b=d[i+2];if(!(b>r+40&&b>g+20))odd++;}
     out.open.notBackdrop=+(odd/n).toFixed(3); }
   /* 2. picks show on her, and are not saved */
-  q('[data-ch="style:curly"]').click(); await frames(3);
+  q('[data-ch="style:curls"]').click(); await frames(3);
   q('[data-ch="tab:helmet"]').click(); await frames(2);
   q('[data-ch="pick:helmet:none"]').click(); await frames(3);
   q('[data-ch="tab:hair"]').click(); await frames(2);
@@ -76,7 +76,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
   q('[data-ch="undo"]').click(); await frames(3);
   const du=W.charState().draft; out.undo={body:du.body,hairStyle:du.hairStyle,helmet:du.helmet,matches:du.hairStyle===(before.hairStyle||'long')&&(du.helmet||null)===(before.helmet||null)};
   /* 4. SAVE writes it and dresses the real rider */
-  q('[data-ch="style:curly"]').click(); await frames(2); q('[data-ch="tab:helmet"]').click(); await frames(2); q('[data-ch="pick:helmet:none"]').click(); await frames(2);
+  q('[data-ch="style:curls"]').click(); await frames(2); q('[data-ch="tab:helmet"]').click(); await frames(2); q('[data-ch="pick:helmet:none"]').click(); await frames(2);
   out.kitCards={};
   q('[data-ch="tab:outfit"]').click(); await frames(2); out.kitCards.outfits=document.querySelectorAll('#seChar [data-ch^="outfit:"]').length; q('[data-ch="outfit:peasant"]').click(); await frames(2);
   q('[data-ch="tab:eyes"]').click(); await frames(2); out.kitCards.eyes=document.querySelectorAll('#seChar [data-ch^="eyes:"]').length; q('[data-ch="eyes:green"]').click(); await frames(2);
@@ -115,7 +115,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
   q('[data-ch="tab:skin"]').click();q('[data-ch="pick:skin:#bd936d"]').click();
   q('[data-ch="tab:eyes"]').click();q('[data-ch="eyes:olive"]').click();
   q('[data-ch="tab:helmet"]').click();q('[data-ch="pick:helmet:none"]').click();
-  out.expanded.appearanceDraft=saved().hairStyle==='curly'&&W.charState().draft.hairStyle==='waves';
+  out.expanded.appearanceDraft=saved().hairStyle==='curls'&&W.charState().draft.hairStyle==='waves';
   out.accessories={previews:{}};
   for(const [slot,id] of Object.entries({eyewear:'round',earrings:'hoops',neckwear:'pendant'})){
    q('[data-ch="tab:'+slot+'"]').click();
@@ -128,7 +128,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
   q('[data-ch="save"]').click();await frames(5);
   for(let i=0;i<40&&G.horse.player.rider.rig?.outfit?.id!=='flannel';i++)await wait(100);
   out.expanded.saved=saved().outfit==='flannel'&&saved().shirt==='#a5b7a1';
-  out.expanded.newHair=G.horse.player.rider.rig?.hair?.name==='hair-waves';
+  out.expanded.newHair=G.horse.player.rider.rig?.rain109?.hair.locks.worn?.id==='waves';
   out.expanded.live=G.horse.player.rider.rig?.outfit?.id==='flannel'&&G.horse.player.rider.rig.u.uShirt.value.getHexString()==='a5b7a1';
   out.accessories.live=G.horse.player.rider.rig.accessories.roots.map(g=>g.name);
   const packet={};G.run('netPos',packet,G.save.fresh());out.accessories.packet=packet.rhs==='waves'&&packet.ew==='round'&&packet.er==='hoops'&&packet.nw==='pendant';
@@ -163,16 +163,16 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
  check('the new outfit and colour survive a page reload',persisted.outfit==='flannel'&&persisted.shirt==='#a5b7a1',{outfit:persisted.outfit,shirt:persisted.shirt});
  check('the Character screen is installed',r.installed);
  check('Character starts with labelled Appearance categories and three clear groups',JSON.stringify(r.categories.groups)===JSON.stringify(['Appearance','Clothes','Accessories'])&&r.categories.visible.length===4&&r.categories.visible.every(Boolean)&&r.categories.selected==='true',r.categories);
- check('it opens with her standing on her own stage and a rendered preview for every style',r.open.on&&r.open.rider&&r.open.canvas&&r.open.notBackdrop>0.03&&r.open.cards===r.open.want&&r.open.imgs===r.open.want&&r.open.want>=30&&r.open.thumbs>=r.open.want&&r.open.cats===12&&/hair style/i.test(r.open.head||''),r.open);
+ check('it opens with her standing on her own stage and a rendered preview for every style',r.open.on&&r.open.rider&&r.open.canvas&&r.open.notBackdrop>0.03&&r.open.cards===r.open.want&&r.open.imgs===r.open.want&&r.open.want===18&&r.open.cats===12&&/hair style/i.test(r.open.head||''),r.open);
  check('the rider is the character (not the old sculpt)',r.open.ubc===true,{ubc:r.open.ubc});
  check('the Outfit and Eyes categories offer 48 outfits and ten eye colours',r.kitCards&&r.kitCards.outfits===48&&r.kitCards.eyes===10,r.kitCards);
- check('picks show on the draft and are not saved until SAVE',r.picks.draft.hairStyle==='curly'&&r.picks.draft.helmet==='none'&&(!r.picks.hairCol||r.picks.draft.hair===r.picks.hairCol)&&r.picks.savedStyle!=='curly'&&r.picks.savedHelmet!=='none'&&r.picks.preview,r.picks);
+ check('picks show on the draft and are not saved until SAVE',r.picks.draft.hairStyle==='curls'&&r.picks.draft.helmet==='none'&&(!r.picks.hairCol||r.picks.draft.hair===r.picks.hairCol)&&r.picks.savedStyle!=='curls'&&r.picks.savedHelmet!=='none'&&r.picks.preview,r.picks);
  check('the dice changes her',r.dice);
  check('the body switch offers the other body\'s styles',r.body.draftBody==='m'&&r.body.crop&&!r.body.braid,r.body);
  check('UNDO goes back to what is saved',r.undo.matches,r.undo);
- check('SAVE writes it, names her, dresses the real rider bareheaded in her curls, in the Stable outfit with green eyes, and closes',r.save.closed&&r.save.style==='curly'&&r.save.helmet==='none'&&r.save.made===true&&r.save.name==='Juniper'&&r.save.hair==='hair-curly'&&r.save.cap&&r.save.bare===true&&r.save.outfit==='peasant'&&r.save.eyes==='green'&&(r.save.wearing==='peasant'||r.save.wearing==='n/a')&&r.save.released,r.save);
- check('Escape closes it without saving',r.esc.closed&&r.esc.style==='curly',r.esc);
- check('a helmet goes on over her hair',r.helmet.hair==='hair-curly'&&r.helmet.bare===false&&(r.helmet.ubc||!r.helmet.cap),r.helmet);
+ check('SAVE writes it, names her, dresses the real rider bareheaded in her curls, in the Stable outfit with green eyes, and closes',r.save.closed&&r.save.style==='curls'&&r.save.helmet==='none'&&r.save.made===true&&r.save.name==='Juniper'&&r.save.hair==='curls'&&r.save.bare===true&&r.save.outfit==='peasant'&&r.save.eyes==='green'&&(r.save.wearing==='peasant'||r.save.wearing==='n/a')&&r.save.released,r.save);
+ check('Escape closes it without saving',r.esc.closed&&r.esc.style==='curls',r.esc);
+ check('a helmet goes on over her hair',r.helmet.hair==='curls'&&r.helmet.bare===false&&(r.helmet.ubc||!r.helmet.cap),r.helmet);
  check('no page errors',errors.length===0,errors.slice(0,5));
  const bad=checks.filter(c=>!c.ok).length;
  console.log(bad?('FAILED '+bad+'/'+checks.length):('passed '+checks.length+'/'+checks.length));

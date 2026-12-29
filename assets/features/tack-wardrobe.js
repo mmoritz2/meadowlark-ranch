@@ -208,7 +208,7 @@ export function install(G){
     her own little scene with its own renderer, turning under your finger, and every pick shows
     on her at once. Nothing is kept until SAVE; close it and she is as she was.
     The old creator panel is still there under it (G.ui.open('riderPanel')). */
- const CH={filter:'All',outfitThumbs:{},outfitJob:null,accessoryThumbs:{},accessoryJob:null,open:false,draft:null,tab:'style',renderer:null,scene:null,cam:null,stage:null,R:null,spin:0.45,zoom:false,raf:0,drag:null,thumbs:{},hairThumbs:{},hairJob:null,thumbJob:null,thumbTimer:0,thumbFailed:new Set(),thumbSerial:0,thumbKey:'',t0:0};
+ const CH={filter:'All',outfitThumbs:{},outfitJob:null,accessoryThumbs:{},accessoryJob:null,open:false,draft:null,tab:'style',renderer:null,scene:null,cam:null,stage:null,R:null,spin:0.45,zoom:false,near:0,byHand:false,turn:0,raf:0,drag:null,thumbs:{},hairThumbs:{},hairJob:null,thumbJob:null,thumbTimer:0,thumbFailed:new Set(),thumbSerial:0,thumbKey:'',t0:0};
  const SVGI=p=>'<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
  const ICO={
   eyewear:'<circle cx="6.8" cy="12" r="4.4"/><circle cx="17.2" cy="12" r="4.4"/><path d="M11.2 11.5h1.6M2.4 10L1 7M21.6 10L23 7"/>',
@@ -234,7 +234,7 @@ export function install(G){
   ['eyewear','Glasses','accessories'],['earrings','Earrings','accessories'],['neckwear','Neckwear','accessories']];
  if(!$('seCharCss')){
   const st=document.createElement('link'); st.id='seCharCss';
-  st.rel='stylesheet';st.href=new URL('../menu-character.css?v=dress-first-1',import.meta.url).href;
+  st.rel='stylesheet';st.href=new URL('../menu-character.css?v=rider-hair-1',import.meta.url).href;
   document.head.appendChild(st);
  }
  const chRoot=document.createElement('div'); chRoot.id='seChar'; chRoot.setAttribute('role','dialog'); chRoot.setAttribute('aria-label','Your rider');
@@ -244,7 +244,7 @@ export function install(G){
   +'<div class="ch-stage" id="chStage">'
   +'<div class="ch-tools"><button class="ch-tool" data-ch="zoom" title="Zoom">'+SVGI(ICO.zoom)+'</button><button class="ch-tool" data-ch="dice" title="Surprise me">'+SVGI(ICO.dice)+'</button>'
   +'<button class="ch-tool" data-ch="body" title="Switch body">'+SVGI(ICO.body)+'</button><button class="ch-tool" data-ch="turn" title="Turn">'+SVGI(ICO.turn)+'</button></div>'
-  +'<a href="assets/models/rider/rain-LICENSE.txt" target="_blank" rel="noopener" style="position:absolute;left:12px;bottom:3px;font-size:10px;color:#ced4da">Character art credits</a><div class="ch-name"><span>Name</span><input id="chName" maxlength="14" placeholder="Rider"><button data-ch="rname" title="Random name">'+SVGI(ICO.dice)+'</button></div><div class="ch-note" id="chNote" role="status" hidden></div></div>'
+  +'<a href="assets/models/rider/rain-LICENSE.txt" target="_blank" rel="noopener" style="position:absolute;left:12px;bottom:3px;font-size:10px;color:#ced4da">Character art credits</a><div class="ch-name"><span>Name</span><input id="chName" maxlength="14" placeholder="Rider"><button data-ch="rname" title="Random name">'+SVGI(ICO.dice)+'</button></div><div class="ch-note" id="chNote" role="status" hidden></div><div class="ch-note ch-bare" id="chBare" role="status" hidden>Helmet off while you choose</div></div>'
   +'<div class="ch-panel"><div class="ch-main"><nav class="ch-groups" id="chGroups" aria-label="Customize your rider"></nav><nav class="ch-strip" id="chStrip" aria-label="Appearance categories"></nav><div class="ch-head" id="chHead"></div><div class="ch-filters" id="chFilters" hidden></div><div class="ch-grid" id="chGrid"></div>'
   +'<div class="ch-foot"><button class="ch-btn ch-undo" data-ch="undo">Undo</button><button class="ch-btn ch-save" data-ch="save" id="chSave">Save</button></div></div>'
   +'</div>';
@@ -260,6 +260,13 @@ export function install(G){
   const g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,'#2b1c10');g.addColorStop(0.55,'#7d5f41');g.addColorStop(0.8,'#a88a63');g.addColorStop(1,'#3f2a1a');
   c.fillStyle=g;c.fillRect(0,0,8,256);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;
  }
+ /* Hair is chosen bare-headed and from close by: the helmet comes off on the stage only, and is back on for everything else. */
+ const HAIR_TABS=new Set(['style','hair']),FACE_TABS=new Set(['style','hair','eyes','skin','helmet','eyewear','earrings','neckwear']);
+ const bareNow=()=>CH.zoom&&HAIR_TABS.has(CH.tab)&&CH.draft?.helmet!=='none';
+ const staged=()=>bareNow()?{...CH.draft,helmet:'none'}:CH.draft;
+ function lookOnStage(){if(CH.R)applyRiderLook(CH.R,staged());const n=$('chBare');if(n)n.hidden=!bareNow()||!$('chNote').hidden;}
+ function comeNear(){if(!CH.byHand)CH.zoom=FACE_TABS.has(CH.tab);}
+ const still=()=>!!G.save.fresh()?.a11y?.motion||matchMedia('(prefers-reduced-motion: reduce)').matches;
  function buildStage(){
   /* a fresh canvas every time: closing gives its GL context back, and a lost context cannot be had again */
   const stage=$('chStage'), canvas=document.createElement('canvas'); canvas.id='chCanvas'; stage.insertBefore(canvas,stage.firstChild);
@@ -294,9 +301,9 @@ export function install(G){
  function stageRider(){
   if(CH.R){CH.holder.remove(CH.R.g);dropRider(CH.R);CH.R=null;}
   if(!G.horse.makeRider)return;
-  const R=G.horse.makeRider(Object.assign({},CH.draft)); CH.holder.add(R.g); CH.R=R;
+  const R=G.horse.makeRider(Object.assign({},staged())); CH.holder.add(R.g); CH.R=R;
   R.g.traverse(o=>{if(o.isMesh){o.castShadow=true;}});
-  applyRiderLook(R,CH.draft);
+  lookOnStage();
  }
  function dropRider(R){R._dead=true;try{if(R._dispose)R._dispose();if(R._twHairKit)R._twHairKit.dispose();if(!R.rig&&R.mesh&&R.mesh.material)R.mesh.material.dispose();}catch(e){}}
  /* stand her up: the character plays her idle; the old sculpt is stood by the on-foot package's pose */
@@ -325,31 +332,34 @@ export function install(G){
   }
   return w.done=true;
  }
- const portraitFocus=new THREE.Vector3();
+ const portraitFocus=new THREE.Vector3(),nearAt=new THREE.Vector3(),farAt=new THREE.Vector3();
  function frame(t){
   if(!CH.open||!CH.renderer)return;
   CH.raf=requestAnimationFrame(frame);CH.keeper?.update('stage');
-  const R=CH.R; if(!R||!R.sk){if(CH.R&&!CH.R._looked&&CH.R.mesh){applyRiderLook(CH.R,CH.draft);CH.R._looked=true;}R?.rig?.updateHairMass?.();CH.renderer.render(CH.scene,CH.cam);return;}
+  const R=CH.R; if(!R||!R.sk){if(CH.R&&!CH.R._looked&&CH.R.mesh){lookOnStage();CH.R._looked=true;}R?.rig?.updateHairMass?.();CH.renderer.render(CH.scene,CH.cam);return;}
   if(R.rig)R.rig.hairStage=true;   // her hair moves with this stage, not with the valley
   const tt=(t||0)/1000, dt=CH.lastT?Math.min(0.1,tt-CH.lastT):0.016; CH.lastT=tt;
   /* she can arrive after the screen opened (her files still loading on a first launch): the busts want her */
   // Thumbnail scheduling belongs to renderChar; a frame never starts another category's work.
   standUp(R,dt,tt,Math.sin(tt*0.45)*0.25);
-  if(!CH.drag)CH.spin+=0;                          // she holds still unless turned
-  CH.holder.rotation.y=CH.spin;
+  // she holds still unless turned; a new hairstyle is shown once from all sides
+  if(CH.drag)CH.turn=0;else if(CH.turn>0)CH.turn=Math.max(0,CH.turn-dt/2.8);
+  CH.holder.rotation.y=CH.spin+(CH.turn>0?Math.PI*2*(1-CH.turn)*(1-CH.turn)*(1+2*CH.turn):0);
+  CH.near+=((CH.zoom?1:0)-CH.near)*(still()?1:Math.min(1,dt*5));if(Math.abs(CH.near-(CH.zoom?1:0))<.002)CH.near=CH.zoom?1:0;
   const lift=(R.rig?.kit.proportionLift||0)*CH.holder.scale.y;
-  if(CH.zoom){
+  CH.cam.position.set(0,1.00+lift*.5,4.1);farAt.set(0,.80+lift*.5,0);
+  if(CH.near>0){
    const head=R.rig?.bones?.Head;
    if(head){
     head.getWorldPosition(portraitFocus);
-    portraitFocus.y+=.035*CH.holder.scale.y;
+    const hair=HAIR_TABS.has(CH.tab);portraitFocus.y+=(hair?-.10:.035)*CH.holder.scale.y;
     // Keep the full helmet width inside narrow portrait panels.
-    const distance=Math.max(.98,.48/(2*Math.tan(THREE.MathUtils.degToRad(CH.cam.fov)/2)*CH.cam.aspect));
-    CH.cam.position.set(portraitFocus.x,portraitFocus.y+.025,portraitFocus.z+distance);
-    CH.cam.lookAt(portraitFocus);
-   }else{CH.cam.position.set(0,1.40+lift,1.35);CH.cam.lookAt(0,1.36+lift,0);}
+    const distance=Math.max(hair?1.5:.98,(hair?.56:.48)/(2*Math.tan(THREE.MathUtils.degToRad(CH.cam.fov)/2)*CH.cam.aspect));
+    nearAt.set(portraitFocus.x,portraitFocus.y+.025,portraitFocus.z+distance);
+   }else{nearAt.set(0,1.40+lift,1.35);portraitFocus.set(0,1.36+lift,0);}
+   CH.cam.position.lerp(nearAt,CH.near);farAt.lerp(portraitFocus,CH.near);
   }
-  else{CH.cam.position.set(0,1.00+lift*.5,4.1);CH.cam.lookAt(0,0.80+lift*.5,0);}
+  CH.cam.lookAt(farAt);
   R?.rig?.updateHairMass?.();CH.holder.visible=stageWarm(R);CH.renderer.render(CH.scene,CH.cam);
  }
  /* Thumbnail jobs share the stage renderer sequentially. Only the visible body/category
@@ -572,7 +582,7 @@ export function install(G){
   Object.assign(CH.draft,patch);
   CH.draft.hairStyle=riderHairId(CH.draft.hairStyle,CH.draft.body);
   /* a character of the other body is another character: build her; otherwise just dress this one */
-  if(CH.R){if(CH.R.rig&&CH.R.rig.kit.body!==(CH.draft.body==='m'?'m':'f')){stageRider();CH.thumbKey='';setTimeout(()=>{if(CH.open&&CH.tab==='style')renderChar();},400);}else applyRiderLook(CH.R,CH.draft);}
+  if(CH.R){if(CH.R.rig&&CH.R.rig.kit.body!==(CH.draft.body==='m'?'m':'f')){stageRider();CH.thumbKey='';setTimeout(()=>{if(CH.open&&CH.tab==='style')renderChar();},400);}else lookOnStage();}
   renderChar();
  }
  function surprise(){
@@ -590,6 +600,7 @@ export function install(G){
   const s=G.save.fresh(); if(!s)return;
   try{G.hidePanels();}catch(e){}
   CH.draft=fitOf(s); if(tab)CH.tab=tab; CH.onBack=typeof options.onBack==='function'?options.onBack:null;
+  CH.zoom=CH.byHand=false;CH.near=CH.turn=0;
   CH.open=true; chRoot.classList.add('on'); document.body.classList.add('se-char-open');
   const load=$('load');if(load){load.classList.add('behind');$('chNote').textContent='Your ranch is being built';$('chNote').hidden=false;}else $('chNote').hidden=true;
   $('chName').value=String(s.playerName||'');
@@ -625,16 +636,16 @@ export function install(G){
   else if(op==='close')closeChar();
   else if(op==='save')saveChar();
   else if(op==='undo'){const s=G.save.fresh();if(s)setDraft(fitOf(s));}
-  else if(op==='group'){if(lastCategory[a1]){CH.tab=lastCategory[a1];renderChar();$('chGrid').scrollTop=0;}}
-  else if(op==='tab'){CH.tab=a1;renderChar();$('chGrid').scrollTop=0;}
-  else if(op==='style')setDraft({hairStyle:a1});
+  else if(op==='group'){if(lastCategory[a1]){CH.tab=lastCategory[a1];comeNear();lookOnStage();renderChar();$('chGrid').scrollTop=0;}}
+  else if(op==='tab'){CH.tab=a1;comeNear();lookOnStage();renderChar();$('chGrid').scrollTop=0;}
+  else if(op==='style'){const other=CH.draft.hairStyle!==a1;comeNear();lookOnStage();setDraft({hairStyle:a1});if(other&&!still()&&!CH.turn)Promise.resolve(CH.R?.rig?.hairReady?.()).then(()=>{if(CH.open&&!CH.drag)CH.turn=1;},()=>{});}
   else if(op==='outfit'){const o=OUTFITS.find(o=>o.id===a1);if(o)setDraft(outfitPalette(o));}
   else if(op==='filter'){CH.filter=a1;renderChar();}
-  else if(op==='eyes')setDraft({eyes:a1});
-  else if(op==='accessory'&&RIDER_ACCESSORIES[a1])setDraft({[a1]:accessoryId(a1,a2)});
-  else if(op==='pick')setDraft({[a1]:b.dataset.ch.split(':').slice(2).join(':')});
+  else if(op==='eyes'){comeNear();setDraft({eyes:a1});}
+  else if(op==='accessory'&&RIDER_ACCESSORIES[a1]){comeNear();setDraft({[a1]:accessoryId(a1,a2)});}
+  else if(op==='pick'){comeNear();lookOnStage();setDraft({[a1]:b.dataset.ch.split(':').slice(2).join(':')});}
   else if(op==='unlock'){G.ui.dispatch('wd:unlock:'+a1);const it=itemById(a1),s=G.save.fresh();if(it&&s&&s.wardrobe.owned[it.id])setDraft({[it.slot]:it.col});else renderChar();}
-  else if(op==='zoom'){CH.zoom=!CH.zoom;renderChar();}
+  else if(op==='zoom'){CH.zoom=!CH.zoom;CH.byHand=true;lookOnStage();renderChar();}
   else if(op==='dice')surprise();
   else if(op==='body')setDraft({body:CH.draft.body==='m'?'f':'m'});
   else if(op==='turn')CH.spin+=Math.PI/2;
@@ -762,5 +773,5 @@ export function install(G){
  G.on('rebuild',()=>{refreshLocal();});
  G.on('boot',s=>{refreshLocal(s);const f=localFit;if(f&&grown(f.hairStyle,f.body))lockFile(THREE,f.hairStyle+(f.helmet==='none'?'':'-h')).catch(()=>{});});   // her own hair is under way before she is
  /* handles for QA */
- G.wardrobe={applyLocal,addClothes,WARDROBE,OUTFITS,HAIRSTYLES,EYES,ACCESSORIES:RIDER_ACCESSORIES,SEASON_OUTFITS,PRESTIGE_SET,RIDER_NAMES,applyRiderLook,prestigeOwned,fitOf,missions:[M1,M2],openChar,closeChar,charState:()=>({open:CH.open,tab:CH.tab,draft:CH.draft&&Object.assign({},CH.draft),rider:!!CH.R,thumbs:Object.keys(CH.thumbs).length,outfitThumbs:Object.keys(CH.outfitThumbs[CH.draft&&CH.draft.body||'f']||{}).length,thumbnailJob:CH.thumbJob&&{id:CH.thumbJob.id,body:CH.thumbJob.body,tab:CH.thumbJob.tab,filter:CH.thumbJob.filter,cancelled:CH.thumbJob.cancelled},thumbnailScheduled:!!CH.thumbTimer,pendingShaderCompiles:CH.renderer?thumbRendererState(CH.renderer).compiles:0})};
+ G.wardrobe={applyLocal,addClothes,WARDROBE,OUTFITS,HAIRSTYLES,EYES,ACCESSORIES:RIDER_ACCESSORIES,SEASON_OUTFITS,PRESTIGE_SET,RIDER_NAMES,applyRiderLook,prestigeOwned,fitOf,missions:[M1,M2],openChar,closeChar,stageRig:()=>CH.R?.rig||null,charState:()=>({open:CH.open,tab:CH.tab,draft:CH.draft&&Object.assign({},CH.draft),rider:!!CH.R,thumbs:Object.keys(CH.thumbs).length,outfitThumbs:Object.keys(CH.outfitThumbs[CH.draft&&CH.draft.body||'f']||{}).length,thumbnailJob:CH.thumbJob&&{id:CH.thumbJob.id,body:CH.thumbJob.body,tab:CH.thumbJob.tab,filter:CH.thumbJob.filter,cancelled:CH.thumbJob.cancelled},thumbnailScheduled:!!CH.thumbTimer,pendingShaderCompiles:CH.renderer?thumbRendererState(CH.renderer).compiles:0})};
 }
