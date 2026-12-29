@@ -13,7 +13,9 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),wrap=a=>Math.atan2(Math.sin(a),Ma
 const LEAD={side:2.05,back:1.5,behind:4.6,wide:1.35},HOLD=.75,FACES=new URL('./faces.webp?v=1',import.meta.url).href;
 export async function createSteadyRide({G,onDone,onCard,random=Math.random}){
  const T=G.THREE,W=G.world,P=G.horse.player,H=G.horse,ground=W.groundH,way=measure(RING),touch=()=>document.body.classList.contains('touch');
- const ui=createUI({G,onStop:()=>stop(),onCard}),air=createSteadyUI({G,onChoose:id=>choose(id),faces:FACES}),rope=createRope({THREE:T,scene:G.scene}),look=createLook({G}),free=(x,z)=>!G.worldPkg?.open||G.worldPkg.open(x,z),guide=createGuide(free);
+ const ui=createUI({G,onStop:()=>stop(),onCard}),air=createSteadyUI({G,onChoose:id=>choose(id),faces:FACES}),rope=createRope({THREE:T,scene:G.scene}),look=createLook({G}),spot=new T.Vector3(),
+  /* room for a horse: no wall and no tree, and nothing else that would hold it, a flower bed or a well */
+  free=(x,z)=>{if(G.worldPkg?.open&&!G.worldPkg.open(x,z))return false;const S=G.world?.solidWorld;if(!S)return true;const y=G.world.groundH(x,z);spot.set(x,0,z);S.resolve(spot,{bottom:y+.38,top:y+2.65,radius:.55,previous:{x,z}});return Math.hypot(spot.x-x,spot.z-z)<.02;},guide=createGuide(free);
  let S=null,clock=0,had=[];const hand=new T.Vector3(),head=new T.Vector3(),one=l=>l[Math.floor(random()*l.length)%l.length];new Image().src=FACES;
  /* ---- sounds: only air ---- */
  let noise=null;function breathe(inn,sec,loud=1){const A=G.audio,ac=A?.ctx?.(),v=A?.muted?.()?0:A?.vol?.()??1;if(!ac||!v||ac.state!=='running')return;try{if(!noise){noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}

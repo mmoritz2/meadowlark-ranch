@@ -22,7 +22,7 @@ async function open(small='',view={width:1180,height:738}){
     if(to){const d=W(Math.atan2(to[0]-P.pos.x,to[1]-P.pos.z)-P.heading);turn=Math.max(-.05,Math.min(.05,d*.12));if(Math.abs(d)>.8)want=Math.min(want,3);if(P.speed<.4)want=Math.max(want,5);}hold(h);advanceTime(16.67);}hold(false);want=0;turn=0;on=false;return G.rideDays.state;};
   window.__begin=async(mode='shy')=>{G.hidePanels();await G.rideDays.start(mode);for(let i=0;i<700&&G.rideDays.state?.phase==='wait';i++){advanceTime(33);await new Promise(r=>setTimeout(r,20));}return G.rideDays.state;};
   /** the walk home without the way there: she and the horse stand near that person */
-  window.__near=id=>{const q=G.world.npcList.find(n=>n.def.id===id).g.position,open=G.worldPkg.open;for(let k=0;k<32;k++){const a=Math.atan2(-q.x,-q.z)+(k%2?1:-1)*Math.ceil(k/2)*.2,at=d=>[q.x+Math.sin(a)*d,q.z+Math.cos(a)*d];let ok=true;for(let d=2.6;d<=9.4;d+=.4)ok&&=open(...at(d));if(!ok)continue;const p=at(9);P.pos.set(p[0],0,p[1]);P.heading=a+Math.PI;P.speed=0;return true;}return false;};
+  window.__near=id=>{const q=G.world.npcList.find(n=>n.def.id===id).g.position,S=G.world.solidWorld,open=(x,z)=>{if(!G.worldPkg.open(x,z))return false;const y=G.world.groundH(x,z),v=P.pos.clone().set(x,0,z);S.resolve(v,{bottom:y+.38,top:y+2.65,radius:.55,previous:{x,z}});return Math.hypot(v.x-x,v.z-z)<.02;};for(let k=0;k<32;k++){const a=Math.atan2(-q.x,-q.z)+(k%2?1:-1)*Math.ceil(k/2)*.2,at=d=>[q.x+Math.sin(a)*d,q.z+Math.cos(a)*d];let ok=true;for(let d=2.6;d<=9.4;d+=.4)ok&&=open(...at(d));if(!ok)continue;const p=at(9);P.pos.set(p[0],0,p[1]);P.heading=a+Math.PI;P.speed=0;return true;}return false;};
  });return p;
 }
 (async()=>{
