@@ -964,7 +964,7 @@ float rwSkinZ,rwBoot,rwSole,rwMetal,rwRough;`)
    if(helm){helmMat.color.set(helm);if(helmet.parent!==hb)hb.add(helmet);}else if(helmet.parent)helmet.parent.remove(helmet);
    const key=style+'|'+(helm?1:0);   // the colour is a uniform: only the style and the helmet rebuild her hair
    if(rig.look!==key){rig.setHair(style,f.hair||'#4a2e1c',!!helm);rig.look=key;}
-   rig.accessoryConfig={...accessoryFit(f),outfit:f.outfit||'riding'};
+   const {freckles,paint,legs,feet,hands,...pieces}=accessoryFit(f);rig.accessoryConfig={...pieces,outfit:f.outfit||'riding'};   // only what is a thing of its own is built anew
    rig.setOutfit(f.outfit||'riding');rig.refreshAccessories();
   };
   rig.dispose=()=>{

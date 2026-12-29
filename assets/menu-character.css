@@ -31,6 +31,7 @@
 #seChar .ch-outfits .ch-card .lb{background:rgba(255,250,239,.94);padding:5px 2px;font-size:14px}
 #seChar .ch-kept{position:relative;min-width:0}#seChar .ch-kept .ch-card{width:100%}
 #seChar .ch-away{position:absolute;right:5px;top:5px;z-index:3;width:44px;height:44px;border-radius:50%;background:rgba(67,47,31,.72);color:#fff;font-size:15px;line-height:1}
+#seChar .ch-get{position:absolute;right:0;top:0;z-index:3;min-width:56px;min-height:44px;padding:6px 6px 0 0;background:none;display:flex;align-items:flex-start;justify-content:flex-end}#seChar .ch-get>span{display:block;padding:5px 9px;border-radius:14px;background:#432f1f;color:#fff6e2;font-size:14px;font-weight:800;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.3)}#seChar .ch-get:hover>span{background:#6a4c33}#seChar .ch-get:focus-visible{outline:none}#seChar .ch-get:focus-visible>span{outline:3px solid #b98c45;outline-offset:2px}
 #seChar .ch-asks{aspect-ratio:.74;border-radius:10px;padding:10px;display:flex;flex-direction:column;justify-content:center;gap:9px;background:#efe8da;color:#432e1e;text-align:center;font-size:14px;line-height:1.35}
 #seChar .ch-asks .ch-filter{background:#fffaf0}#seChar .ch-asks .ch-filter.on{background:#dfc27f}
 #seChar .ch-outfits .ch-keep{background:transparent;border:2px dashed #b39a76!important;justify-content:center}#seChar .ch-keep .ic{flex:none;width:52px;color:#806c58}#seChar .ch-outfits .ch-keep .lb{background:none;flex:none}
@@ -55,7 +56,7 @@
 #seChar .ch-group.on{background:#f5f0e4;color:#432e1e}
 #seChar .ch-group:focus-visible{outline:3px solid #b98c45;outline-offset:1px}
 #seChar .ch-strip{flex:none;min-width:0;display:flex;gap:4px;padding:6px;background:#efe8da;overflow-x:auto;overscroll-behavior:contain}
-#seChar .ch-cat{flex:1 0 56px;min-width:0;min-height:66px;padding:8px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:6px;color:#432e1e;background:transparent;font-size:14px;font-weight:800;line-height:1.2;text-align:center}
+#seChar .ch-cat{flex:1 0 62px;min-width:0;min-height:66px;padding:8px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:6px;color:#432e1e;background:transparent;font-size:14px;font-weight:800;line-height:1.2;text-align:center}
 #seChar .ch-cat svg{width:22px;height:22px;flex:none}
 #seChar .ch-cat[hidden]{display:none!important}
 #seChar .ch-cat.on{background:#dfc27f;color:#432e1e;box-shadow:inset 0 -3px #fff3cf!important}

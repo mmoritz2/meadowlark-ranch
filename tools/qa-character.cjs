@@ -164,7 +164,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
  check('the new outfit and colour survive a page reload',persisted.outfit==='flannel'&&persisted.shirt==='#a5b7a1',{outfit:persisted.outfit,shirt:persisted.shirt});
  check('the Character screen is installed',r.installed);
  check('Character starts with labelled Appearance categories and three clear groups',JSON.stringify(r.categories.groups)===JSON.stringify(['Appearance','Clothes','Accessories'])&&r.categories.visible.join()==='Hair style,Hair colour,Eyes,Skin colour,Freckles'&&r.categories.visible.every(Boolean)&&r.categories.selected==='true',r.categories);
- check('it opens with her standing on her own stage and a rendered preview for every style',r.open.on&&r.open.rider&&r.open.canvas&&r.open.notBackdrop>0.03&&r.open.cards===r.open.want&&r.open.imgs===r.open.want&&r.open.want===18&&r.open.cats===15&&/hair style/i.test(r.open.head||''),r.open);
+ check('it opens with her standing on her own stage and a rendered preview for every style',r.open.on&&r.open.rider&&r.open.canvas&&r.open.notBackdrop>0.03&&r.open.cards===r.open.want&&r.open.imgs===r.open.want&&r.open.want===18&&r.open.cats===18&&/hair style/i.test(r.open.head||''),r.open);
  check('the rider is the character (not the old sculpt)',r.open.ubc===true,{ubc:r.open.ubc});
  check('the Outfit and Eyes categories offer 48 outfits and ten eye colours',r.kitCards&&r.kitCards.outfits===48&&r.kitCards.eyes===10,r.kitCards);
  check('picks show on the draft and are not saved until SAVE',r.picks.draft.hairStyle==='curls'&&r.picks.draft.helmet==='none'&&(!r.picks.hairCol||r.picks.draft.hair===r.picks.hairCol)&&r.picks.savedStyle!=='curls'&&r.picks.savedHelmet!=='none'&&r.picks.preview,r.picks);

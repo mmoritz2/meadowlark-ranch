@@ -68,9 +68,9 @@ export const KINDS={
  emote:G=>keys(G.horse.RIDER_EMOTES),
  season:G=>Array.from({length:G.time.seasonNow().row.n+1},(_,i)=>'S'+i),seasonId:G=>ids(G.tables.SEASONS),
  challenge:G=>ids(flat(G.seasons.CHALLENGES)),storeItem:G=>ids(flat(G.seasons.STORE)),seasonTack:G=>[...ids(G.tables.SEASONS),...ids(G.account.PRESTIGE_SHOP).map(k=>'prestige-'+k)],
- wear:G=>[...ids(G.wardrobe.WARDROBE),...ids(flat(G.wardrobe.SEASON_OUTFITS)),...flat(G.seasons.STORE).filter(x=>x.kind==='outfit').map(x=>'sn:'+x.id),'prestige'],
+ wear:G=>[...ids(G.wardrobe.WARDROBE),...G.wardrobe.GEAR,...ids(flat(G.wardrobe.SEASON_OUTFITS)),...flat(G.seasons.STORE).filter(x=>x.kind==='outfit').map(x=>'sn:'+x.id),'prestige'],
  outfit:G=>ids(G.wardrobe.OUTFITS),hairStyle:G=>ids(G.wardrobe.HAIRSTYLES),eyes:G=>ids(G.wardrobe.EYES),
- eyewear:G=>ids(G.wardrobe.ACCESSORIES.eyewear),earrings:G=>ids(G.wardrobe.ACCESSORIES.earrings),neckwear:G=>ids(G.wardrobe.ACCESSORIES.neckwear),freckles:G=>ids(G.wardrobe.ACCESSORIES.freckles),facePaint:G=>ids(G.wardrobe.ACCESSORIES.paint),
+ eyewear:G=>ids(G.wardrobe.ACCESSORIES.eyewear),earrings:G=>ids(G.wardrobe.ACCESSORIES.earrings),neckwear:G=>ids(G.wardrobe.ACCESSORIES.neckwear),freckles:G=>ids(G.wardrobe.ACCESSORIES.freckles),facePaint:G=>ids(G.wardrobe.ACCESSORIES.paint),riderLegs:G=>ids(G.wardrobe.ACCESSORIES.legs),riderFeet:G=>ids(G.wardrobe.ACCESSORIES.feet),riderHands:G=>ids(G.wardrobe.ACCESSORIES.hands),
  perk:G=>ids(G.account.PRESTIGE_SHOP),perkTint:G=>ids(G.account.PRESTIGE_SHOP.filter(x=>x.kind==='tint'),'val'),title:G=>G.account.TITLES,code:G=>keys(G.account.GIFT_CODES),build:G=>ids(G.account.NEWS,'v'),
  call:G=>[...ids(G.tables.SUMMON_TIERS),...ids(G.market.BANNERS),'pets'],door:G=>[...ids(G.market.KEY_DOORS),'starter'],loot:G=>keys(G.market.LOOT),
  hunt:G=>G.hunts.HUNTS.map(h=>h.def.id),house:G=>ids(G.houses.HOUSES),
@@ -202,7 +202,7 @@ const KEPT=both({dq:map(day,DQ,8),shoes:map(day,SHOES,8),bounty:map(day,obj({key
  keyWeek:map(week,yes,14),brw:map(week,BRW,8),cal:map(month,obj({m:month,i:int(31),day,c:taken(31)}),14)},either(form(/^doors\.(.+)$/,one('door')),form(/^side\.done\.(.+)$/,one('sideQuest'))),map(week,yes,6));
 const HOUSE=obj({id:one('house'),key:one('season'),pts:count,seen:count,posts:map(one('house'),day)}),BOOK=obj({key:SEASON,sid:one('seasonId'),idx:int(20),prog:num(999),claimed:steps(20),unlocked:yes,met:yes});
 const FOUND=map(one('hunt'),set(int(30))),CHALLENGE=map(one('challenge'),num(999)),CPAID=map(either(one('challenge'),form(/^week:(.+)$/,week)),yes);
-const RIDER={shirt:hex,pants:hex,helmet:either(hex,one(['none'])),skin:hex,hair:hex,boots:either(hex,one(['none'])),body:one(['f','m']),hairStyle:one('hairStyle'),outfit:one('outfit'),eyes:one('eyes'),eyewear:one('eyewear'),earrings:one('earrings'),neckwear:one('neckwear'),freckles:one('freckles'),paint:one('facePaint')};
+const RIDER={shirt:hex,pants:hex,helmet:either(hex,one(['none'])),skin:hex,hair:hex,boots:either(hex,one(['none'])),body:one(['f','m']),hairStyle:one('hairStyle'),outfit:one('outfit'),eyes:one('eyes'),eyewear:one('eyewear'),earrings:one('earrings'),neckwear:one('neckwear'),freckles:one('freckles'),paint:one('facePaint'),legs:one('riderLegs'),feet:one('riderFeet'),hands:one('riderHands')};
 export const RANCH=obj({
  v:int(9),ranchName:name('ranch'),founded:time,started:yes,lastSeen:time,lastDaily:day,seenBuild:one('build'),nextId:number,
  coins:MONEY,gems:MONEY,keys:count,dust:count,btok:count,parts:count,tickets:count,items:tally('item'),tokens:obj({key:one('season'),n:count}),

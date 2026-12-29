@@ -15,7 +15,7 @@ test('six kinds of freckles and seventeen paints, each with its own name, and no
  for(const [list,n] of [[FRECKLES,6],[FACE_PAINT,17]]){assert.equal(list.length,n);assert.equal(list[0].id,'none');assert.equal(new Set(list.map(x=>x.id)).size,n);assert.equal(new Set(list.map(x=>x.label)).size,n);for(const x of list){assert(/^#[0-9a-f]{6}$/.test(x.col),x.id);assert(x.label.length<22,x.label);}}
  assert.equal(RIDER_ACCESSORIES.freckles,FRECKLES);assert.equal(RIDER_ACCESSORIES.paint,FACE_PAINT);
  const known=new Set(Object.values(RIDER_ACCESSORIES).flat().map(a=>a.id));assert(known.size>35);
- assert.deepEqual(accessoryFit({paint:'tiger',freckles:'nope'}),{eyewear:'none',earrings:'none',neckwear:'none',freckles:'none',paint:'tiger'});
+ assert.deepEqual(accessoryFit({paint:'tiger',freckles:'nope'}),{eyewear:'none',earrings:'none',neckwear:'none',freckles:'none',paint:'tiger',legs:'none',feet:'none',hands:'none'});
 });
 
 test('every look is drawn, always the same way, and leaves the sheet as it was',()=>{
@@ -39,11 +39,11 @@ test('freckles are always deeper than the skin they are on',()=>{
 test('both riders read the picture on their skin, fitted by eyes and mouth, and a bare face costs one question',()=>{
  const g=faceGLSL({where:'vRainBind',zc:-.02,chin:1.615,lip:'rnLip'});assert(g.startsWith('if(uFaceOn>.5){'));assert(!/undefined|NaN/.test(g));assert(g.includes('*0.40000')&&SHEET.wide===225);
  const girl=src('assets/rider-rain-finish112.mjs'),boy=src('assets/rider-portrait99.mjs');assert(girl.includes("faceGLSL({where:'vRainBind'"));assert(boy.includes('faceGLSL({where:'));assert(boy.includes("'rider-portrait99-head-face1-'"));
- assert(src('assets/rider-rain109.mjs').includes("kind==='head'?'-face1':''"),'the painted head is another program than the old one');assert(src('assets/rider-model.js').includes("if(rig.kit.body==='m')paintable(options.THREE,rig);"));
+ assert(src('assets/rider-rain109.mjs').includes("kind==='head'?'-face1':''"),'the painted head is another program than the old one');assert(src('assets/rider-model.js').includes("if(rig.kit.body==='m'){paintable(options.THREE,rig);"));
 });
 
 test('it is saved, checked, and sent to friends as known words only',()=>{
  const w=src('assets/features/tack-wardrobe.js'),shape=src('assets/ranch-shape.mjs'),wire=src('assets/safe-wire.mjs');
  assert(shape.includes("freckles:one('freckles'),paint:one('facePaint')"));assert(wire.includes("id('fk','riderWear');id('fp','riderWear')"));
- assert(w.includes("payload.fk=accessoryId('freckles',r.freckles)")&&w.includes("payload.fp=accessoryId('paint',r.paint)"));assert(w.includes('freckles:m.fk,paint:m.fp'));assert(w.includes('f.freckles,f.paint].join'),'a new face alone is a new look');
+ assert(w.includes("payload.fk=accessoryId('freckles',r.freckles)")&&w.includes("payload.fp=accessoryId('paint',r.paint)"));assert(w.includes('freckles:m.fk,paint:m.fp'));assert(w.includes('f.freckles,f.paint,'),'a new face alone is a new look');
 });

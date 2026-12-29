@@ -8,6 +8,7 @@ import {installRainHelmet109} from './rider-rain-helmet109.mjs?v=rain-finish112-
 import {trousersInBoots,dropFeet} from './rider-rain-boots.mjs?v=riding-boots-1';
 import {LOCK_STYLES,isLockStyle,createLocks} from './rider-locks.mjs?v=1';
 import {createFaceLook} from './rider-face-look.mjs?v=1';
+import {createMix} from './rider-mix.mjs?v=1';
 
 // These are variations of Rain's authored hair pieces, with their fitted crown
 // retained. Unsupported old saved styles fall back to the complete ponytail.
@@ -76,7 +77,8 @@ function sourceDye(T,material,kind,uniforms,state,strands=true){
     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uRainHelmet;uniform mat4 uRainHeadInverse,uRainHelmetInverse;uniform vec3 uRainHelmetCenter;\n'+RAIN_HELMET_RIM_GLSL);
     shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(uRainHelmet>.5){vec3 hp=(uRainHelmetInverse*uRainHeadInverse*vec4(vRainBind,1.0)).xyz;float rim=rainHelmetRim(atan(hp.x-uRainHelmetCenter.x,hp.z-uRainHelmetCenter.z),uRainHelmetCenter.y);if(hp.y>rim-.002)discard;}');
    }
-   if(kind==='body')shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(uRainSourceOutfit<.5){vec2 neckUV=vec2((vRainBind.x-uRainNeckFit.x)/uRainNeckFit.z,(vRainBind.z-uRainNeckFit.y)/uRainNeckFit.w);bool neckSkin=vRainBind.y>uRainNeckMinY+.060*smoothstep(-.050,-.080,vRainBind.z) && dot(neckUV,neckUV)<1.0;vec4 cuff=vRainBind.x>=0.0?uRainSleeveL:uRainSleeveR;bool exposedArm=max(vRainArm.x,vRainArm.y)>=.025 && dot(cuff.xyz,vRainPosedWorld)+cuff.w>=0.0;if(!neckSkin && !exposedArm)discard;}');
+   // Skin inside a sleeve is not drawn: what lies behind the plane of its cuff. With a bent elbow the forearm can come behind that plane too, and stays.
+   if(kind==='body')shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(uRainSourceOutfit<.5){vec2 neckUV=vec2((vRainBind.x-uRainNeckFit.x)/uRainNeckFit.z,(vRainBind.z-uRainNeckFit.y)/uRainNeckFit.w);bool neckSkin=vRainBind.y>uRainNeckMinY+.060*smoothstep(-.050,-.080,vRainBind.z) && dot(neckUV,neckUV)<1.0;vec4 cuff=vRainBind.x>=0.0?uRainSleeveL:uRainSleeveR;bool exposedArm=max(vRainArm.x,vRainArm.y)>=.025 && (dot(cuff.xyz,vRainPosedWorld)+cuff.w>=0.0 || abs(vRainBind.x)>uRainArmCuff+.075);if(!neckSkin && !exposedArm)discard;}');
    if(kind==='head'||kind==='body')finishSkin(shader,state,kind,RAIN_HELMET_RIM_GLSL);
    else if(kind==='eyes')finishEyes(T,m,shader,state,RAIN_HELMET_RIM_GLSL);
    else if(kind==='hair'){if(strands)finishHair(shader,state);}   // the tie round the ponytail has no strands to follow
@@ -152,6 +154,7 @@ export function installRain109(T,rig,initialLook={},lifecycle){
  const uniforms={hair:color(),shirt:color(),pants:color(),skin:color(),eyes:color(),hairOn:toggle(),shirtOn:toggle(),pantsOn:toggle(),skinOn:toggle(),eyesOn:toggle()};
  const state=rig.rain109={source:'Rain Rig (CC) Blender Foundation | studio.blender.org',imported,eyeColors:rig.rainEyeColors109||[],sourceOutfit:true,sourceUniform:{value:1},armCuff:{value:rig.kit.zones.cuffX-.012},neckCut:rig.kit.zones.neckY+.055};
  state.face=createFaceLook(T);
+ state.mix=createMix(T);   // trousers, boots and gloves of any kind with any top
  state.neckFit=measureNeckMask110(T,rig.kit.rain109,state.neckCut);
  state.sleeveMask=createRainSleeveMask111(T,rig);
  const headIndex=rig.body.skeleton.bones.indexOf(rig.bones.Head),helmetGeo=rig.kit.helmetGeo;
@@ -163,6 +166,7 @@ export function installRain109(T,rig,initialLook={},lifecycle){
   if(name==='shoes')return;   // she rides in tall boots (rider-rain-boots.mjs)
   const material=Array.isArray(src.material)?src.material.map(m=>sourceDye(T,m,kind,uniforms,state,name!=='hairband')):sourceDye(T,src.material,kind,uniforms,state,name!=='hairband');
   materials.push(...(Array.isArray(material)?material:[material]));
+  if(name==='jeans'||name==='body')for(const m of Array.isArray(material)?material:[material])state.mix[name==='body'?'hands':'legs'](m);
   let geometry=name==='jeans'?trousersInBoots(src.geometry,rig.boots[0].geometry):src.geometry;
   if(name==='body'){
    geometry=src.geometry.clone();privateGeometry.add(geometry);dropFeet(geometry);
@@ -190,7 +194,7 @@ export function installRain109(T,rig,initialLook={},lifecycle){
  function updateColors(){
   for(const key of['hair','shirt','pants','skin']){if(look[key]){uniforms[key].value.set(look[key]);uniforms[key+'On'].value=1;}else uniforms[key+'On'].value=0;}
   const e=rig.rain109.eyeColors?.find(e=>e.id===look.eyes);if(e){uniforms.eyes.value.set(e.col);uniforms.eyesOn.value=1;}else uniforms.eyesOn.value=0;
-  state.face.wear(look);
+  state.face.wear(look);state.mix.wear(look);
  }
  function refresh(){
   if(dead||rig.disposed)return;
@@ -203,6 +207,7 @@ export function installRain109(T,rig,initialLook={},lifecycle){
   for(const m of rig.boots||[])m.visible=true;
   for(const name of['top','jeans','scarf'])if(parts.has(name))parts.get(name).visible=state.sourceOutfit;
   for(const m of rig.outfit?.meshes||[])finishGarment(m,false,!!rig.connectedWardrobe?.polo99Selected);for(const m of rig.boots||[])finishGarment(m,true);
+  for(const m of rig.outfit?.meshes||[])if(m.name==='Tailored_Legs')state.mix.legs(m.material);for(const m of rig.boots||[])if(m.name==='Modern_Riding_Feet')state.mix.feet(m.material);
   // Her mouth never opens, so nothing behind her lips needs drawing.
   for(const name of['gums_lower','gums_upper','tongue'])if(parts.has(name))parts.get(name).visible=false;
   hair.apply(look.hairStyle,rig.u.uHelmet.value>.5);

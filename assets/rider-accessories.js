@@ -4,6 +4,7 @@ import {scalpPoint} from './rider-hairstyles.js?v=quick-load-1';
 import {surfaceSampler} from './rider-fit.js?v=tailored-coats69-20261010';
 import {createTriangleSurface} from './rider-head-surface.js?v=character-polish-20261009';
 import {FRECKLES,FACE_PAINT} from './rider-face-paint.mjs?v=1';
+import {RIDER_LEGS,RIDER_FEET,RIDER_HANDS} from './rider-mix.mjs?v=1';
 const item=(id,label,col)=>({id,label,col});
 export const RIDER_ACCESSORIES={
  eyewear:[item('none','No glasses','#b8b1a5'),item('round','Round gold','#c9aa65'),item('square','Black frames','#262b34'),item('cateye','Rose cat-eye','#ae596e'),item('tortoise','Tortoiseshell','#815438'),item('aviator','Aviator shades','#b9c4c7'),item('sport','Sport sunglasses','#355f69')],
@@ -11,6 +12,8 @@ export const RIDER_ACCESSORIES={
  neckwear:[item('none','No necklace or scarf','#b8b1a5'),item('pendant','Gold pendant','#d1af62'),item('pearls','Pearl necklace','#f4e8d5'),item('layered','Layered chains','#d1af62'),item('choker','Velvet choker','#543945'),item('bandana','Red bandana','#b34a4a'),item('silkscarf','Sage neck scarf','#93a893')],
  // these two lie on the skin itself: rider-face-look.mjs
  freckles:FRECKLES,paint:FACE_PAINT,
+ // and these three are worked into trousers, boots and hands: rider-mix.mjs
+ legs:RIDER_LEGS,feet:RIDER_FEET,hands:RIDER_HANDS,
 };
 export const accessoryId=(slot,id)=>RIDER_ACCESSORIES[slot]?.some(a=>a.id===id)?id:'none';
 export const accessoryFit=fit=>Object.fromEntries(Object.keys(RIDER_ACCESSORIES).map(slot=>[slot,accessoryId(slot,fit?.[slot])]));
