@@ -75,7 +75,7 @@ function natural(THREE,v,grown=false){
 }
 
 const NOISE=FANTASY_PAINT_GLSL.replace(/\bfc(?=[A-Z])/g,'ak');
-const PARS=`uniform vec3 akDye,akTint,akMarkColor;uniform vec3 akPointColor;uniform float akDyed,akMark,akMark2,akSeed,akPoints;varying vec3 akPlace;
+const PARS=`uniform vec3 akDye,akTint,akMarkColor;uniform vec3 akPointColor;uniform float akDyed,akMark,akMark2,akSeed,akPoints,akSheer;varying vec3 akPlace;
 ${NOISE}
 float akSpots(vec3 p,float n,float size,float soft){return 1.0-smoothstep(size-soft,size+soft,akDap(p,n)+.10*(akN(p*n*2.7)-.5));}
 `;
@@ -86,7 +86,8 @@ const PAINT=`
   // Bare skin and horn are dark in the picture and stay as they are.
   float akHair=smoothstep(.05,.17,akL);
   if(akDyed>.5){akHair=smoothstep(.05,.17,akL)*smoothstep(.045,.085,akP.y);diffuseColor.rgb=mix(diffuseColor.rgb*.55,akDye*min(akL*1.04,1.0),akHair);}else akHair=1.0-smoothstep(.04,.0,akP.y-.05);
-  diffuseColor.rgb*=akTint;
+  // Every horse has a shade of its own, but white hair is white: there it only gets lighter or darker.
+  diffuseColor.rgb*=mix(akTint,vec3(dot(akTint,vec3(.2126,.7152,.0722))),akSheer*smoothstep(.28,.44,min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b))));
   float akTrunk=smoothstep(.80,1.12,akP.y)*(1.0-smoothstep(.62,.98,akP.z)),akHead=smoothstep(1.48,1.62,akP.y)*smoothstep(.94,1.06,akP.z);
   float akFront=akP.z-(1.194+(2.074-akP.y)*.43);vec3 akBase=diffuseColor.rgb;
   // A bay by his colours: legs, muzzle and the tips of his ears are black.
@@ -123,11 +124,11 @@ const hairy=c=>{
 /** Lays colour, shade and markings over `base` in a material of this horse alone. `scale`: metres in the game per metre of the model. */
 export function markedCoat(THREE,base,look,scale,shared=false){
  const m=base.clone(),before=base.onBeforeCompile,key=base.customProgramCacheKey(),c=v=>new THREE.Color(v||'#ffffff');
- const u={akDye:{value:hairy(c(look.dye))},akTint:{value:new THREE.Vector3(...look.tint)},akMarkColor:{value:c(look.markColor)},akDyed:{value:look.dye?1:look.grown||look.paint.startsWith('breed:')?-1:0},akMark:{value:look.mark},akMark2:{value:look.mark2},akSeed:{value:look.seed},akPoints:{value:look.points||0},akPointColor:{value:c(look.pointColor||'#1b1410')}};
+ const u={akDye:{value:hairy(c(look.dye))},akTint:{value:new THREE.Vector3(...look.tint)},akMarkColor:{value:c(look.markColor)},akDyed:{value:look.dye?1:look.grown||look.paint.startsWith('breed:')?-1:0},akMark:{value:look.mark},akMark2:{value:look.mark2},akSeed:{value:look.seed},akPoints:{value:look.points||0},akSheer:{value:look.keep?0:1},akPointColor:{value:c(look.pointColor||'#1b1410')}};
  m.onBeforeCompile=function(shader,...rest){before?.call(m,shader,...rest);Object.assign(shader.uniforms,u);
   shader.vertexShader=(shared?'attribute vec3 akAt;\n':'')+'varying vec3 akPlace;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nakPlace=${shared?'akAt':'position'}*${scale.toFixed(5)};`);
   shader.fragmentShader=PARS+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+PAINT);};
- m.customProgramCacheKey=()=>key+'|akhal-marks-5'+(shared?'b':'');m.userData=base.userData;m.needsUpdate=true;
+ m.customProgramCacheKey=()=>key+'|akhal-marks-6'+(shared?'b':'');m.userData=base.userData;m.needsUpdate=true;
  // On a dyed coat the sun shines in the colour of the coat, and softer than on deep black.
  if(look.dye){const d=c(look.dye),top=Math.max(d.r,d.g,d.b,.02);m.roughness=Math.max(m.roughness,.60);m.specularIntensity*=.62;m.specularColor.multiply(new THREE.Color(.45+.55*d.r/top,.45+.55*d.g/top,.45+.55*d.b/top));}
  return m;
