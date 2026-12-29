@@ -7,7 +7,7 @@ import {createTackCollection} from './tack-collection-models.js?v=horse-surface-
 import {TACK_COLLECTIONS,TACK_PIECES,TACK_SLOTS,getTackPiece} from './tack-collection.mjs?v=native-tack-optional-20261007';
 import {premiumTackSet} from './premium-tack.mjs';
 import {registerRosterPreviews} from './features/horse-roster.js?v=own-magic-1';
-import {registerClubHorsePreviews} from './features/clubs-boards.js?v=own-names-1';
+import {registerClubHorsePreviews} from './features/clubs-boards.js?v=photo-studio-1';
 import {registerMarketHorsePreviews} from './features/market-summon-keys-pets.js?v=pet-pals-1';
 import {registerNewBreedPreviews} from './features/new-breeds.js?v=native-tack-fit-1';
 import {configureNativeCustomization} from './native-horse-customization.js?v=horse-surface-1';
