@@ -757,6 +757,8 @@ export function install(G){
   {id:'islanders',region:'islanders',x:287,z:283,r:17,n:4,label:'Island pony herd',own:[['Island Gold','#d9a662','#f5ead2'],['Island Copper','#a85a2a','#e6cfa6'],['Island Storm','#2a2a30','#2a2a30'],['Island Gold','#d9a662','#f5ead2']].map(([variant,body,mane])=>({breed:'chincoteague',variant,body,mane,base:6}))},
   /* The horses of the long winter, between the firs on the way from Hollowpeak to Frostpine. */
   {id:'snowwood',region:'snowwood',x:-236,z:-251,r:18,n:4,label:'Yakutian herd',own:[['Smoke Grey','#968f84','#dfd9cd'],['Winter Bay','#7a5236','#2a1f18'],['Snow White','#c6c1b4','#f0ebdf'],['Mouse Dun','#6f6a62','#2e2a27']].map(([variant,body,mane])=>({breed:'yakut',variant,body,mane,base:6}))},
+  /* The wild horses of the hot red country, on the open ground east of the great arch. */
+  {id:'brumbies',region:'brumbies',x:-256,z:306,r:19,n:4,label:'Brumby herd',own:[['Sun Copper','#3a261c','#1e1512'],['Red Freckles','#c9c3b9','#8a8078'],['Dust Gold','#c49a58','#241a14'],['Ochre Red','#a9532a','#c07a48']].map(([variant,body,mane])=>({breed:'brumby',variant,body,mane,base:6}))},
  ];
  G.net?.words?.add('herd',WILD_HERDS.map(h=>h.id));P.WILD_HERDS=WILD_HERDS;P.herds=[];let wildSerial=0,wildFeedSerial=0;
  const NAMES=['Comet','Misty','River','Blaze','Willow','Storm','Maple','Echo','Sage','Juniper','Ember','Sorrel','Dune','Frost','Reed'];

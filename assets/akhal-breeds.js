@@ -57,11 +57,16 @@ export const BREED_KINDS=Object.freeze({
  boulonnais:kind(['#c9cacd','#f3f2ee'],[.64,.63,.61],{tall:1.66,tip:[.74,.73,.71]}),
  pasofino:kind(['#c99a52','#1c1613'],black,{tall:1.46,eye:'#d79a32'}),
  caspian:kind(['#9a5a2c','#1d1613'],[.021,.017,.0155],{tall:1.17}),
+ spanishmustang:kind(['#d1cdc7','#f0e8d8'],[.70,.645,.555],{tall:1.45,tip:[.78,.73,.64],eye:'#94c6e6'}),
+ breton:kind(['#c08a72','#efe0c2'],[.68,.59,.44],{mark:'roan',tall:1.56,tip:[.77,.70,.56],feather:[.88,.78,.62]}),
+ brumby:kind(['#3a261c','#1e1512'],[.0165,.0120,.0100],{tall:1.47,tip:[.30,.120,.043]}),
+ finnhorse:kind(['#b06a34','#f1e2c0'],[.70,.61,.455],{tall:1.55,tip:[.79,.715,.57],eye:'#94c6e6',feather:[.92,.87,.78]}),
+ camarillo:kind(['#d3d0c9','#f6f1e6'],[.74,.715,.67],{tall:1.58,tip:[.80,.78,.735]}),
  zorse:kind(['#a47d58','#3a2a20'],[.050,.0283,.0137],{tall:1.46,keep:true,up:true,core:[.030,.017,.0082],tip:[.30,.170,.081]}),
 });
 /** The young ones: light foals of riding horses and winged horses, sturdy ones of ponies and heavy horses. A foal has a shape of its own
  * (tools/akhal/breeds.py, FOAL) and the coat of his breed. His body is as tall as his breed's: whoever sets him down makes him smaller. */
-const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski','americancream','ardennes','chincoteague','yakut','boulonnais']);
+const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski','americancream','ardennes','chincoteague','yakut','boulonnais','breton','finnhorse']);
 export const foalShapeOf=shape=>STURDY.has(shape)?'foal-sturdy':'foal';
 /** Which of these bodies a row of the catalogue stands on: its own breed, or the one it borrows. */
 export const breedShapeOf=(key,row)=>BREED_KINDS[key]?key:BREED_KINDS[row?.foundation]?row.foundation:null;

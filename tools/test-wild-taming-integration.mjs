@@ -252,6 +252,10 @@ test('the Yakutian herd in the snow is one breed only and trusts a rider alone',
  const f=fixture({herdId:'snowwood'});assert.equal(f.member.wb.breed,'yakut');assert.equal(f.member.coop,false);
  f.member.trust=100;f.api.checkTame(f.member);assert(f.member.taming);
 });
+test('the Brumby herd of the red country is one breed only and trusts a rider alone',()=>{
+ const f=fixture({herdId:'brumbies'});assert.equal(f.member.wb.breed,'brumby');assert.equal(f.member.coop,false);
+ f.member.trust=100;f.api.checkTame(f.member);assert(f.member.taming);
+});
 test('the takhi herd is one breed only and trusts a rider alone',()=>{
  const f=fixture({herdId:'takhi'});assert.equal(f.member.wb.breed,'przewalski');assert.equal(f.member.coop,false);
  f.member.trust=100;f.api.checkTame(f.member);assert(f.member.taming);
