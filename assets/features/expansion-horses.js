@@ -28,6 +28,7 @@ export function install(G){
   }
  }
  registerExpansionHorseCoats(G);
+ if(R?.SRC_LABEL&&!R.SRC_LABEL.secret)R.SRC_LABEL.secret='🌟 A secret of the valley';
  // Shop rows otherwise enter the generic summon pool too. These newcomers
  // have a direct earned-coin price, with no random draw or rotating listing.
  H.sourceRule((ctx,row)=>byKey.has(row?.[0])&&(ctx==='summon'||ctx==='market')?false:undefined);

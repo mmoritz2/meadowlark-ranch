@@ -84,6 +84,6 @@ test('a round is written down, the best time only for the whole tower',()=>{
 test('the same file under one address only, and the feature in its place',()=>{
  const files=['assets/features/ride-days.js','assets/ride-days/tall-ride.js','assets/ride-days/tower.js','assets/ride-days/ui.js','assets/ride-days/parcels.js','assets/features/race-wishes.js','ranch3d.html'],seen={};
  for(const f of files)for(const m of src(f).matchAll(/(?:from |import\()'([^']*?)([\w-]+\.m?js)\?v=([\w-]+)'/g))if(/tall-post|rounds|rules|tower|parcels|saddle-ribbons|\/ui|^ui/.test(m[2])&&!/ui-kit/.test(m[2])&&!/shadow-clock/.test(m[1]))(seen[m[2]]||=new Set()).add(m[3]);
- for(const [f,v] of Object.entries(seen))assert.equal(v.size,1,f+' '+[...v]);assert.match(src('assets/features/index.js'),/raceWishes,rideDays,(showDay,)?(photoStudio,)?(shadowClock,)?menuPolish/);
+ for(const [f,v] of Object.entries(seen))assert.equal(v.size,1,f+' '+[...v]);assert.match(src('assets/features/index.js'),/raceWishes,rideDays,(showDay,)?(photoStudio,)?(shadowClock,)?(oldMine,)?menuPolish/);
  const feature=src('assets/features/ride-days.js');assert.doesNotMatch(feature,/^import .*tall-ride/m,'the game itself is fetched only when somebody rides it');
 });

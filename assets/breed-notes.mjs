@@ -69,6 +69,7 @@ export const BREED_NOTES=Object.freeze({
  snowlark:'A small snow-white horse with the marks of a bird: every feather has a dark tip.',
  rimewalker:'A dark winter horse, white with frost wherever the sky could see it.',
  polarisdrake:'A night-blue dragon, named after the star that never moves.',
+ cavelight:'It was born under the hill, among glow-worms, and saw its first shadow on the day it came home with you.',
  lumen:'A pale mare with a small blue lamp inside her, good to have beside you in the dark.',
  larksong:'A green unicorn with a rose mane. It listens when birds sing.',
  'bay-sporthorse-native':'A brown sport horse, free for every ranch.',

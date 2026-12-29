@@ -64,6 +64,9 @@ export const EXPANSION_HORSE_BREEDS = [
  ['starweave','Starweave Unicorn','Legendary',1200,0,'#30233f','#f0c2ad',
   {body:'lipiz',src:'shop',family:'fantasy',coat:'starweave',horn:true,glow:true,mark:'none',maneCol:'#f0c2ad',coatLabel:'Deep plum with a rose-gold star lattice',
    description:'A deep-plum unicorn with rose-gold hair and tiny luminous stars woven across its coat.'}],
+ ['cavelight','Cavelight Pony','Mythic',0,0,'#2c3842','#bfeadf',
+  {body:'fjord',shape:'przewalski',src:'secret',exclusive:'It lives where no shadow ever falls. The old stones of the valley know the way.',family:'fantasy',coat:'moonlit',glow:true,mark:'none',maneCol:'#bfeadf',coatLabel:'Dark as rock, with the lights of the cave',
+   description:'A small, strong pony that has never seen the sun. The lights of the cave go on and off in its coat, and its mane glimmers in the dark.'}],
 ];
 
 // Ceilings use the same five attributes and mastery system as the existing
@@ -130,6 +133,8 @@ export const EXPANSION_HORSE_DETAILS = {
   perks:{5:{label:'Rolling tide',stam:.88},10:{label:'Pearl step',ag:.05}}},
  starweave:{strength:'Jumping and agility',stats:{speed:8,stamina:8,jump:10,accel:8,agility:10},
   perks:{5:{label:'Starlit balance',ag:.05},10:{label:'Woven leap',jp:.05}}},
+ cavelight:{strength:'Sure feet in the dark',stats:{speed:8,stamina:10,jump:9,accel:9,agility:10},
+  perks:{5:{label:'Never stumbles',ag:.06},10:{label:'Breath of the hill',stam:.84}}},
 };
 for (const row of EXPANSION_HORSE_BREEDS) {
  EXPANSION_HORSE_DETAILS[row[0]].description = row[7].description;

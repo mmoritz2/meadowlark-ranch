@@ -138,6 +138,23 @@ export const OWN_COATS={
   coat+=vec3(.36,.62,.72)*a.x*where*.75;
   glow=vec3(.12,.58,.95)*(flame*.300+(a.x*1.10+b.x*b.x*.20)*where*pulse);`},
 
+ /* A pony that has never seen the sun: dark as wet slate, with a pale nose, and the glow-worms of the cave's roof all over it,
+    thick in some places and none in others. */
+ cavelight:{of:'moonlit',gain:.60,rough:.56,metal:.02,sheen:['#9fd8e0',.12],skin:'#1b2126',eye:'#6fdcc6',hair:[.5,1.1,.04],legs:[.012,.016,.020],strands:{root:[.060,.110,.115],tip:[.46,.86,.78],glow:.09},paint:`
+  float grain=fcF(P*vec3(3.4,4.6,2.9)+5.0);
+  coat=mix(vec3(.150,.172,.176),vec3(.040,.054,.066),smoothstep(.62,1.28,q.y+(grain-.5)*.10));
+  coat=mix(coat,vec3(.014,.019,.025),points*.88);
+  coat*=.74+.52*grain;
+  coat=mix(coat,vec3(.010,.014,.019),smoothstep(.030,.010,abs(P.x))*smoothstep(1.20,1.34,q.y)*trunk*.75);
+  coat=mix(coat,vec3(.34,.38,.37),muzzle*.72);
+  // the roof of the cave on his back: thick along the topline and down the shoulder, thinner to the belly, none on the face
+  float way=fcF(P*vec3(1.6,2.6,1.5)+vec3(3.0,1.0,7.0)),thick=smoothstep(.40,.60,way+.26*smoothstep(.72,1.22,q.y)-.10)*smoothstep(.52,1.02,q.y)*(1.0-muzzle)*(1.0-.75*head);
+  vec2 a=fcStar(P,13.0,.76,.055,.135,px),b=fcStar(P+4.7,24.0,.58,.060,.145,px),c=fcStar(P+9.1,41.0,.46,.070,.180,px),h=fcStar(P,13.0,.80,.20,.34,px);
+  float pulse=.62+.38*sin(uTime*(.45+a.y*.6)+a.y*44.0),lit=(a.x*1.05+b.x*.80+c.x*.42)*thick;
+  vec3 worm=mix(vec3(.16,.72,.95),vec3(.30,.95,.62),a.x>.02?a.y:b.y);
+  coat+=worm*(lit*.55+h.x*thick*.09)+vec3(.001,.007,.010)*thick;
+  glow=worm*(lit*.95+h.x*h.x*thick*.16)*pulse+vec3(.001,.005,.007)*thick;`},
+
  /* The sun has just gone: black hills about his knees, the last fire above them, the first stars on his back. */
  duskmustang:{of:'moonlit',gain:.52,rough:.46,metal:.03,sheen:['#c8b0ff',.13],skin:'#120d18',eye:'#d89a5a',hair:[.4,1.0,.03],legs:[.010,.008,.017],strands:{root:[.014,.013,.040],tip:[.150,.120,.330],glow:.012},paint:`
   float along=P.z*1.0+P.x*.6;

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import {OWN_COATS,OWN_COAT_GLSL} from '../assets/own-magic-coats.js';
 
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
-const paint=read('assets/fantasy-coat-paint.js'),rows=read('ranch3d.html')+read('assets/features/horse-roster.js')+read('assets/features/market-summon-keys-pets.js');
+const paint=read('assets/fantasy-coat-paint.js'),rows=read('ranch3d.html')+read('assets/features/horse-roster.js')+read('assets/features/market-summon-keys-pets.js')+read('assets/expansion-horses.js');
 
 test('each own coat stands for the element of its breed',()=>{
  for(const [key,p] of Object.entries(OWN_COATS)){

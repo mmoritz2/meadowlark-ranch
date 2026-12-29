@@ -1,4 +1,6 @@
-/* What the Shadow Clock writes on the screen: one card like a piece of the slab, and a small line while the day goes by. */
+/* What the Shadow Clock writes on the screen: one card like a piece of the slab, and a small line while the day goes by.
+   The old mine writes on the same card: whoever showed it last hears the buttons. */
+let owner=null;
 export const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const CSS=`
 #scCard{position:fixed;left:50%;bottom:calc(5vh + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;padding:18px 22px;border-radius:22px;background:#fffbf0;box-shadow:0 12px 48px rgba(31,42,30,.34);color:#2f261b;font-family:Nunito,system-ui,sans-serif;display:none;gap:20px;align-items:center}#scCard.on{display:flex}
@@ -13,13 +15,13 @@ body:is(.se-ov-open,.se-screen-open,.se-frame-open,.dialogue-open,.freecam,.posi
 @media(max-height:500px){#scCard{bottom:calc(8px + env(safe-area-inset-bottom));padding:12px 18px;gap:16px}#scCard .scStone{width:118px;height:118px}#scCard .scCut{width:100px;height:100px}#scCard h2{font-size:21px}#scCard p{font-size:15px;margin:3px 0}#scCard p.scRiddle{font-size:16.5px}#scCard .scDo{margin-top:8px}#scCard button{min-height:44px;padding:8px 15px}}
 `;
 export function createCard({G,onAct,onStop}){
- const d=document,add=(tag,id)=>{const e=d.createElement(tag);e.id=id;d.body.appendChild(e);return e;};if(!d.getElementById('shadowClockCss')){const s=d.createElement('style');s.id='shadowClockCss';s.textContent=CSS;d.head.appendChild(s);}
- const card=add('section','scCard'),rest=add('div','scRest');card.setAttribute('role','dialog');card.setAttribute('aria-label','The Shadow Clock');rest.setAttribute('role','status');rest.innerHTML='<span></span><button type="button">Ride on</button>';
- card.addEventListener('pointerdown',e=>e.stopPropagation());card.addEventListener('click',e=>{const b=e.target.closest('[data-sc]');if(b){e.stopPropagation();const op=b.dataset.sc;api.hide();if(op!=='on')onAct?.(op);}});card.addEventListener('keydown',e=>{if(e.target.closest('button')&&['Space','Enter'].includes(e.code))e.stopPropagation();});
+ const d=document,me={},add=(tag,id)=>{const was=d.getElementById(id);if(was)return was;const e=d.createElement(tag);e.id=id;d.body.appendChild(e);return e;};if(!d.getElementById('shadowClockCss')){const s=d.createElement('style');s.id='shadowClockCss';s.textContent=CSS;d.head.appendChild(s);}
+ const card=add('section','scCard'),rest=add('div','scRest');card.setAttribute('role','dialog');card.setAttribute('aria-label','The Shadow Clock');rest.setAttribute('role','status');if(!rest.firstChild)rest.innerHTML='<span></span><button type="button">Ride on</button>';
+ card.addEventListener('pointerdown',e=>e.stopPropagation());card.addEventListener('click',e=>{if(owner!==me)return;const b=e.target.closest('[data-sc]');if(b){e.stopPropagation();const op=b.dataset.sc;api.hide();if(op!=='on')onAct?.(op);}});card.addEventListener('keydown',e=>{if(e.target.closest('button')&&['Space','Enter'].includes(e.code))e.stopPropagation();});
  rest.addEventListener('pointerdown',e=>e.stopPropagation());rest.lastChild.addEventListener('click',e=>{e.stopPropagation();rest.lastChild.blur();onStop?.();});
  const api={
-  show({pic='',awake=false,title,riddle='',lines=[],small='',buttons=[]}){card.innerHTML=(pic?'<div class="scStone'+(awake?' awake':'')+'">'+pic+'</div>':'')+'<div class="scWords"><h2>'+esc(title)+'</h2>'+lines.map(l=>'<p>'+esc(l)+'</p>').join('')+(riddle?'<p class="scRiddle">“'+esc(riddle)+'”</p>':'')+(small?'<small>'+esc(small)+'</small>':'')+'<div class="scDo">'+buttons.map(([op,t],i)=>'<button type="button" data-sc="'+op+'"'+(i?'':' class="first"')+'>'+esc(t)+'</button>').join('')+'</div></div>';
+  show({pic='',awake=false,title,riddle='',lines=[],small='',buttons=[]}){owner=me;card.innerHTML=(pic?'<div class="scStone'+(awake?' awake':'')+'">'+pic+'</div>':'')+'<div class="scWords"><h2>'+esc(title)+'</h2>'+lines.map(l=>'<p>'+esc(l)+'</p>').join('')+(riddle?'<p class="scRiddle">“'+esc(riddle)+'”</p>':'')+(small?'<small>'+esc(small)+'</small>':'')+'<div class="scDo">'+buttons.map(([op,t],i)=>'<button type="button" data-sc="'+op+'"'+(i?'':' class="first"')+'>'+esc(t)+'</button>').join('')+'</div></div>';
    card.classList.add('on');d.body.classList.add('sc-card');setTimeout(()=>card.querySelector('.first')?.focus({preventScroll:true}),30);},
-  hide(){card.classList.remove('on');card.innerHTML='';d.body.classList.remove('sc-card');},get on(){return card.classList.contains('on');},card,
+  hide(){card.classList.remove('on');card.innerHTML='';d.body.classList.remove('sc-card');},get on(){return card.classList.contains('on');},get mine(){return owner===me&&api.on;},card,
   rest(words){rest.classList.toggle('on',!!words);d.body.classList.toggle('sc-rest',!!words);if(words)rest.firstChild.textContent=words;},get resting(){return rest.classList.contains('on');}};
  return api;}

@@ -54,12 +54,12 @@ function client(seed={}){
  const boot=()=>G.run('boot');boot();
  return {G,hooks,ensures,horseEnsures,aliases,sources,sections,geneticCalls,boot,get save(){return save;},migrate(){ensures.forEach(f=>f(save));},grant:(id,opts)=>G.horse.grantHorse(save,id,opts),foal:(a,b,opts)=>G.horse.makeFoal(save,a,b,opts)};
 }
-test('twenty-one catalog entries have complete native shape, coin-shop and stat definitions',()=>{
- assert.equal(ROWS.length,21);assert.equal(new Set(KEYS).size,21);
- assert.deepEqual(KEYS,['dutchwarmblood','tennesseewalker','dales','belgian','highland','exmoor','blackforest','noriker','przewalski','curly','americancream','ardennes','nokota','chincoteague','criollo','yakut','boulonnais','pasofino','zorse','seaglass','starweave']);
+test('twenty-two catalog entries have complete native shape, coin-shop and stat definitions',()=>{
+ assert.equal(ROWS.length,22);assert.equal(new Set(KEYS).size,22);
+ assert.deepEqual(KEYS,['dutchwarmblood','tennesseewalker','dales','belgian','highland','exmoor','blackforest','noriker','przewalski','curly','americancream','ardennes','nokota','chincoteague','criollo','yakut','boulonnais','pasofino','zorse','seaglass','starweave','cavelight']);
  for(const row of ROWS){
   const [id,name,rarity,coins,gems,body,mane,flags]=row,detail=DETAILS[id];
-  assert(name&&rarity&&flags.description&&flags.coatLabel&&detail.strength);assert(Number.isInteger(coins));assert.equal(coins>0,flags.src==='shop');assert.equal(gems,0);assert.equal(flags.src,WILD.includes(id)?'wild':'shop');
+  assert(name&&rarity&&flags.description&&flags.coatLabel&&detail.strength);assert(Number.isInteger(coins));assert.equal(coins>0,flags.src==='shop');assert.equal(gems,0);assert.equal(flags.src,WILD.includes(id)?'wild':id==='cavelight'?'secret':'shop');
   assert(['thoro','morgan','iceland','percheron','palomino','lipiz','fjord','welsh','haflinger'].includes(flags.body));assert.match(body,/^#[a-f0-9]{6}$/i);assert.match(mane,/^#[a-f0-9]{6}$/i);
   assert.deepEqual(Object.keys(detail.stats).sort(),STATS.slice().sort());for(const n of Object.values(detail.stats))assert(Number.isInteger(n)&&n>=1&&n<=10);
   assert.equal(detail.description,flags.description);
@@ -89,7 +89,7 @@ test('new horses remain direct coin purchases and do not leak into randomized ac
  const c=client();assert.equal(c.sources.length,1);
  for(const row of ROWS){
   assert.equal(c.sources[0]('market',row),false);assert.equal(c.sources[0]('summon',row),false);assert.equal(c.sources[0]('shop',row),undefined);
-  assert.equal(c.G.tables.BREEDS3.find(b=>b[0]===row[0])[7].src,WILD.includes(row[0])?'wild':'shop');
+  assert.equal(c.G.tables.BREEDS3.find(b=>b[0]===row[0])[7].src,WILD.includes(row[0])?'wild':row[0]==='cavelight'?'secret':'shop');
  }
  assert.equal(c.sources[0]('market',c.G.tables.BREEDS3[0]),undefined);assert.equal(c.sources[0]('summon',null),undefined);
 });

@@ -20,7 +20,7 @@ RIDE
 Walk, trot, canter and gallop through meadows, woods, snowy hills and canyon country. Manes and tails move with every stride, hooves leave prints, and the tall grass parts in front of you. A shower comes over the hills, and when the sun is back a rainbow stands over the valley.
 
 FIND YOUR HORSE
-109 breeds to discover. Friesians with feathered hooves, tall Shires, spotted Appaloosas and small, shaggy ponies. Then the magic ones: unicorns, winged pegasi, horses with starlight in their coats, and dragons you can saddle. Some you buy with coins you earned, some you raise as foals, and some run wild until they trust you.
+110 breeds to discover. Friesians with feathered hooves, tall Shires, spotted Appaloosas and small, shaggy ponies. Then the magic ones: unicorns, winged pegasi, horses with starlight in their coats, and dragons you can saddle. Some you buy with coins you earned, some you raise as foals, and some run wild until they trust you.
 
 FLY
 Pegasi and dragons really take off. Climb, glide, roll, flip, and land in a field you have never seen.
@@ -33,7 +33,7 @@ COMPETE
 
 Take your horse's picture in the photo studio: the valley holds still while you choose the pose, the light and the lens. Sixty pictures wait to be found for your six albums.
 
-Somewhere in the valley five old stones wait for the evening. Follow the light, wake the lost hours, and bring them home to the Shadow Clock.
+Somewhere in the valley five old stones wait for the evening. Follow the light, wake the lost hours, and bring them home to the Shadow Clock. And when the clock is whole, a round stone in the side of a hill begins to move…
 
 MAKE IT YOURS
 Choose your rider's face, hair and clothes. Give your horses 19 mane styles, 12 tail styles, and more than 100 things to wear. Build up your ranch and let 20 kinds of pets come along, from a fluffy chick to a small dragon.
@@ -52,11 +52,12 @@ No ads. No chat with strangers. No real-money purchases. You can play without th
 
 | Sentence | Where it comes from |
 | --- | --- |
-| 109 breeds | `BREEDS3` of the app edition: 53 natural, 30 magic, 6 unicorns, 5 winged, 15 dragons |
+| 110 breeds | `BREEDS3` of the app edition: 53 natural, 31 magic, 6 unicorns, 5 winged, 15 dragons |
 | 17 events | `EVENTS3`: jumping, races, dressage and more |
 | the show day with music | `assets/features/show-day.js`: three rides, all tunes our own |
 | the shower and the rainbow | `assets/features/weather.js`, `assets/weather/sky-plan.mjs`: breeze, clouds, showers, storms, mist, snow in the mountains, a rainbow after rain; can be set to always fair |
 | the old stones and the Shadow Clock | `assets/features/shadow-clock.js`, `assets/shadow-clock/rules.mjs`: five stones, five slabs, each shows a stone that still sleeps; the finished clock turns the day |
+| the round stone | `assets/features/old-mine.js`, `assets/mine/`: opens when the clock is whole; a painted hall, a lake under glow-worms, five stones that sing, a horse that lives nowhere else |
 | the photo studio | `assets/features/photo-studio.js`: poses, hour and weather, lens, looks, frames, stickers, six albums with ten pictures each; pictures stay on the device |
 | the three ride days | `assets/features/ride-days.js`: The Tall Post, The Mill Run, Steady Now |
 | more than 100 things to wear, 19 mane and 12 tail styles | the Market and Horse Style of the app edition (118 things) |
@@ -80,7 +81,7 @@ Capture these from the actual iOS build on supported device classes, with readab
 4. A jump in a competition. “Clear every fence”
 5. A dragon with its wings spread. “Ride a dragon”
 6. The stall menu with the player's own horse. “Your horse is waiting”
-7. My Horses. “109 breeds to discover”
+7. My Horses. “110 breeds to discover”
 8. Horse Style with a unicorn. “Make them yours”
 9. The Market. “Always something new”
 10. A magic horse at night. “Meet the magic ones”

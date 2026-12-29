@@ -38,7 +38,7 @@ export function createBreedLibrary({THREE, GLTFLoader, clone}) {
     // A borrowed body stays the plain one: a hand-shaped look belongs to its own breed.
     if(!existed&&original.nativeLook)original=plainBodies.get(original.id);
     const flags=row?.[7]||{};manifest.breeds[key]={...original,id:key,name:row?.[1]||original.name,label:row?.[1]||original.label,
-      family:flags.family||original.family,coat:flags.coatLabel||original.coat,description:flags.description||original.description,
+      family:flags.family||original.family,foundation:flags.shape||original.foundation,coat:flags.coatLabel||original.coat,description:flags.description||original.description,
       nativeRosterAlias:original.nativeRosterAlias||!existed,nativeRosterAppearance:{...original.nativeRosterAppearance,...flags,body:row?.[5],mane:row?.[6]},
       nativeRosterColors:row?{body:row[5],mane:row[6]}:original.nativeRosterColors};
     // A natural breed that has its own look wears its own coat, not a dyed grey one.

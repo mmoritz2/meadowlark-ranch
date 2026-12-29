@@ -5,6 +5,7 @@ import {buildClock} from './stones.js?v=1';
 import {svgOf} from './pictures.mjs?v=1';
 import {createCard} from './card.js?v=1';
 import {createSounds,TONE} from './sounds.mjs?v=1';
+import {starMark} from '../mine/star.js?v=1';
 const DAY=480,mix=(a,b,k)=>a+(b-a)*k,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),soft=k=>k*k*(3-2*k);
 export async function createValley({G,home,kept,onWake,onWhole,onPage}){
  const T=G.THREE,W=G.world,P=G.horse.player,ground=W.groundH;let rec=kept();
@@ -50,15 +51,20 @@ export async function createValley({G,home,kept,onWake,onWhole,onPage}){
  function celebrate(){if(feast||rest||busy())return;feast={rung:new Set(),run:false};const go=()=>{feast.run=true;startRest(R.toHour(day(),.80),'Listen: the shadow rings the hours',()=>{feast=null;const g=onWhole();if(g?.rec)rec=g.rec;art.table.u.scGlow.value=1.6;for(const [i,h]of R.HOURS.entries())sound.bell(TONE[h.id],.7,.16*i);
    setTimeout(()=>ui.show({pic:svgOf('home','scCut'),awake:true,title:'The old clock goes again',lines:['Five hours, five stones, and the sun does the rest. From now on you can turn the day here, to any of its hours.','Only the sixth hollow stays dark. No shadow ever falls on it.'],small:g?.fresh?reward(R.LAST):'',buttons:[['on','Ride on'],['page','Turn the day']]}),900);});};
   const d=R.toHour(day(),.185);if(d>0)startRest(d,'The five hours are home',()=>{feast&&go();});else go();}
+ /* ---- the sixth hour ---- comes from the old mine, and belongs into the dark hollow */
+ const SIX=[R.HOLLOWS[5][0],.838,R.HOLLOWS[5][1]];let six=null,sixFly=0;
+ function sixth(d){const m=G.oldMine?.kept?.();if(!m?.star)return;if(!six){six=starMark(T);six.visible=false;art.table.g.add(six);}if(m.night){if(!sixFly){six.position.set(...SIX);six.scale.setScalar(1);six.visible=d<70;}}else if(rec.whole&&d<9&&!sixFly&&!ui.on&&!rest&&!feast&&!wakes)sixFly=1e-4;}
+ function sixTick(dt){if(!sixFly)return;sixFly+=dt;const k=clamp(sixFly/1.6,0,1),e=soft(k);v.set(P.pos.x-home.x,1.7+ground(P.pos.x,P.pos.z)+(P.y||0)-art.table.g.position.y,P.pos.z-home.z);w.set(...SIX);six.visible=true;six.position.lerpVectors(v,w,e);six.position.y+=Math.sin(k*Math.PI)*1.3;six.rotation.set(0,(1-e)*11,0);six.scale.setScalar(mix(.7,1,e));
+  if(k>=1){sixFly=0;sound.bell(293.66,1);sound.bell(587.33,.4,.3);G.oldMine.placed();ui.show({pic:svgOf('home','scCut'),awake:true,title:'All six hours are home',lines:['The dark hollow is not dark any more. Turn the day here to the Hour of Stars, and the whole sky will come out for you.'],buttons:[['on','Ride on'],['page','Turn the day']]});}}
  /* ---- every moment ---- */
  function lookRound(){
   near=null;let best=1e9;for(const q of art.sets){const d=dist(q.s.x,q.s.z),b=dist(q.at.x,q.at.z),n=Math.min(d,b);q.near.visible=d<48;q.far.visible=!q.near.visible&&d<430;q.slab.visible=b<150;if(n<95&&!q.dressed)art.dress(q,rec.found[q.s.id]===1?'home':rec.found[q.s.id]||null);if(n<best){best=n;near=q;}}
   if(best>95)near=null;const d=dist(home.x,home.z);home_=d;art.table.near.visible=d<42;art.table.far.visible=!art.table.near.visible&&d<300;if(d<70&&!art.table.dressed)art.dressTable();
   for(const q of art.sets)if(placed.has(q.s.id)&&!flights.some(f=>f.q===q)&&wakes?.q!==q){if(d<70)seat(q);else q.mark.visible=false;}
-  if(d<9&&!wakes&&!rest&&!ui.on)bringHome();if(d<9&&placed.size===5&&!rec.whole&&!flights.length&&!ui.on)celebrate();}
+  if(d<9&&!wakes&&!rest&&!ui.on)bringHome();if(d<9&&placed.size===5&&!rec.whole&&!flights.length&&!ui.on)celebrate();sixth(d);}
  const lightNow=()=>1-.92*clamp((globalThis._weather?.grey||0)*1.1+(globalThis._weather?.rain||0),0,1);
  function tick(dt){
-  t+=dt;look-=dt;if(look<=0){look=.3;lookRound();}let d=day();
+  t+=dt;look-=dt;if(look<=0){look=.3;lookRound();}sixTick(dt);let d=day();
   if(rest){const s=R.restStep(rest.left,rest.all-rest.left,dt);rest.left-=s;d=((d+s-dt/DAY)%1+1)%1;put(d);if(feast?.run)for(const h of R.HOURS)if(!feast.rung.has(h.id)&&d>=h.day&&d<h.day+.1){feast.rung.add(h.id);sound.bell(TONE[h.id],1);const q=art.sets.find(q=>q.s.hour===h.id);art.table.u.scGlow.value=1.2;if(q)q.pulse=1;}if(busy())stopRest(true);else if(rest.left<=1e-5)stopRest(false);}
   way=-99;
   if(near){way=R.wayOf(near.s,near.at,ground,d);
@@ -81,7 +87,7 @@ export async function createValley({G,home,kept,onWake,onWhole,onPage}){
  lookRound();
  return {art,ui,sound,tick,wake:id=>{const q=art.sets.find(q=>q.s.id===id);return q?wake(q):false;},
   /** turn the day at the clock: only for somebody who stands beside it */
-  turn(id){const h=R.hourOf(id);if(!h||!rec.whole||home_>14)return false;const d=R.toHour(day(),h.day);return d>0?startRest(d,h.name,()=>sound.bell(TONE[id],1)):(sound.bell(TONE[id],1),true);},
+  turn(id){const h=id==='stars'?G.oldMine?.kept?.().night&&G.oldMine.NIGHT:R.hourOf(id);if(!h||!rec.whole||home_>14)return false;const d=R.toHour(day(),h.day);return d>0?startRest(d,h.name,()=>sound.bell(TONE[id]||293.66,1)):(sound.bell(TONE[id]||293.66,1),true);},
   rest:id=>{const q=art.sets.find(q=>q.s.id===id)||near;if(!q)return false;return startRest(R.toEvening(day(),q.rested),'You rest, and the day goes by');},stopRest:()=>stopRest(true),refresh(){rec=kept();},
   key(){if(ui.on){ui.hide();return true;}if(rest){stopRest(true);return true;}return false;},hush(){sound.stop();},
   get beside(){return home_<14;},get resting(){return !!rest;},get state(){return {near:near?.s.id||null,way:+way.toFixed(2),lit:R.lit(way),found:Object.keys(rec.found).length,whole:!!rec.whole,resting:!!rest,waking:!!wakes,card:ui.on,home:+home_.toFixed(1),placed:placed.size,beam:art.beam.mesh.visible};}};

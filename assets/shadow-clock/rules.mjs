@@ -37,7 +37,7 @@ export const SHADOW_TRACKS=STONES.map(s=>{const f=s.id==='arch'?6:20,d=s.far+3.5
 export const HOME=Object.freeze([[66,14],[72,11],[67,21],[76,17],[63,8]]);
 /** Glades: no tree and no boulder stands between the evening sun and an eye, nor in the shadow. Grass and flowers stay.
     Round places in a row, for assets/make-room.mjs: `trees` = only trees and rocks step aside there. */
-export const GLADES=Object.freeze([...STONES.flatMap(s=>{const l=[];for(let a=s.id==='arch'?-8:-28;a<s.far+3;a+=5)l.push({x:+(s.x-Math.sin(FACE)*a).toFixed(1),z:+(s.z-Math.cos(FACE)*a).toFixed(1),r:a>s.far-8?4.6:6,trees:true});return l;}),{x:69,z:14,r:13,trees:true}].map(Object.freeze));
+export const GLADES=Object.freeze([...STONES.flatMap(s=>{const l=[];for(let a=s.id==='arch'?-8:-28;a<s.far+3;a+=5)l.push({x:+(s.x-Math.sin(FACE)*a).toFixed(1),z:+(s.z-Math.cos(FACE)*a).toFixed(1),r:a>s.far-8?4.6:6,trees:true});return l;}),{x:69,z:14,r:13,trees:true},/* the hill with the round stone (features/old-mine.js) */{x:-104,z:-363,r:15,trees:true},{x:-88,z:-361,r:8,trees:true}].map(Object.freeze));
 export const inGlade=(x,z)=>GLADES.some(g=>Math.hypot(x-g.x,z-g.z)<g.r);
 
 /* ---- the evening ---- */

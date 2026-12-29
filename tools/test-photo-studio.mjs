@@ -45,4 +45,4 @@ test('everybody asks for a file under the same address, and the page brings in a
  for(const f of files)assert.equal(seen[f]?.size,1,f);
 });
 test('the pictures stay on the device: nothing in the studio talks to a server',()=>{for(const f of fs.readdirSync(new URL('../'+DIR,import.meta.url)))assert.ok(!/\bfetch\(|XMLHttpRequest|WebSocket|https?:\/\/|G\.net\.(send|say|publish)/.test(read(DIR+f)),f);});
-test('the save knows the book, and the old pose bar is gone',()=>{assert.match(read('assets/ranch-shape.mjs'),/photoBook:obj\(\{n:int\(99900\)/);const page=read('ranch3d.html');assert.ok(!/id="poseBar"|setPosing\(/.test(page));assert.match(page,/G\.photoPause/);assert.match(read('assets/features/index.js'),/showDay,photoStudio,menuPolish/);});
+test('the save knows the book, and the old pose bar is gone',()=>{assert.match(read('assets/ranch-shape.mjs'),/photoBook:obj\(\{n:int\(99900\)/);const page=read('ranch3d.html');assert.ok(!/id="poseBar"|setPosing\(/.test(page));assert.match(page,/G\.photoPause/);assert.match(read('assets/features/index.js'),/showDay,photoStudio,(?:shadowClock,)?(?:oldMine,)?menuPolish/);});
