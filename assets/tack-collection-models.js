@@ -1,7 +1,7 @@
 import {isBasicRidingTack,withBasicTackConstruction} from './basic-riding-tack.mjs?v=starter-tack-2';
 import {longManeOf,headstallLine,restingReinLine,skinFinder} from './tack-long-mane.mjs?v=hands-on-1';
 import {applyTackSurface} from './tack-surface.js?v=tack-surface-1';
-import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=light-step-1';
+import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=gestures-1';
 import {createSkinCells} from './skin-cells.mjs?v=skin-cells-1';
 import {smallMemory} from './small-memory.mjs?v=hair-cuts-1';
 /* Fitted collection tack. Every design is geometry, cloth and hardware; the
