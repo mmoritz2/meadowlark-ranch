@@ -19,7 +19,7 @@ test('a picture is judged by what is in it',()=>{
  yes('horse_jump',{},{air:.6});no('horse_jump',{},{air:.6,fly:12});yes('light_dawn',{elev:4,day:.2});no('light_dawn',{elev:4,day:.8});yes('light_golden',{elev:4,day:.8});no('light_golden',{elev:40,day:.7});
  yes('light_moon',{elev:-9,stars:true});no('light_moon',{elev:-9,stars:false});yes('light_against',{elev:4,day:.8,sun:{x:.1,y:.3}});no('light_against',{elev:4,day:.8,sun:{x:.9,y:.9}});
  yes('art_third',{},{x:.4,goes:-.3});no('art_third',{},{x:.4,goes:.3});no('art_third',{},{x:0});yes('art_tall',{shape:'tall'});yes('places_mill',{places:['mill'],see:[]});no('places_mill',{see:[]});
- const n=k=>Array.from({length:k},(_,i)=>({...horse,mine:!i,x:-.8+i*.4,tall:.15}));yes('friends_five',{see:n(5)});no('friends_five',{see:n(4)});yes('art_together',{see:n(4)});no('art_together',{see:n(4).map(h=>({...h,x:0}))});
+ const n=k=>Array.from({length:k},(_,i)=>({...horse,mine:!i,x:-.8+i*.4,tall:.15}));yes('friends_five',{see:n(5)});no('friends_five',{see:n(4)});yes('art_together',{see:n(4)});no('art_together',{see:n(4).map(h=>({...h,x:0}))});yes('art_together',{see:[...n(4),{...horse,mine:false,x:-.38,tall:.12}]});
  yes('small_bunny',{see:[{kind:'animal',id:'bunny',tall:.1,x:0,y:0}]});no('small_bunny',{see:[{kind:'animal',id:'bunny',tall:.01,x:0,y:0}]});
  assert.ok(finds({...empty,elev:4,day:.8,look:'noir',frame:'white',shape:'tall',soft:.8,see:[horse]}).length<=3,'three at once at most');
 });

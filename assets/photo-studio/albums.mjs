@@ -78,7 +78,7 @@ export const ALBUMS=Object.freeze([
   ['tall','A tall picture','Upright, for the wall beside the door.',o=>o.shape==='tall'&&my(o,h=>h.whole,.3)],
   ['wings','Wings','Open, from tip to tip.',o=>horses(o).some(h=>h.wings&&h.fly>1&&h.tall>=.12)],
   ['glow','Magic by night','A horse from a fairy tale, long after bedtime.',o=>night(o)&&horses(o).some(h=>h.magic&&h.tall>=.25)],
-  ['together','Four in one line','Four horses, none hiding behind another.',o=>{const h=horses(o).filter(h=>h.tall>=.1).sort((a,b)=>a.x-b.x);return h.length>=4&&h.every((q,i)=>!i||q.x-h[i-1].x>.12);}],
+  ['together','Four in one line','Four horses, none hiding behind another.',o=>{let n=0,last=-9;for(const h of horses(o).filter(h=>h.tall>=.1).sort((a,b)=>a.x-b.x))if(h.x-last>.12){n++;last=h.x;}return n>=4;}],
  ]},
 ].map(a=>Object.freeze({...a,tasks:Object.freeze(a.tasks.map(([id,name,hint,look])=>Object.freeze({id:a.id+'_'+id,name,hint,look})))})));
 export const TASKS=ALBUMS.flatMap(a=>a.tasks.map(t=>({...t,album:a.id})));
