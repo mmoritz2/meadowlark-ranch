@@ -125,7 +125,6 @@ export async function openFeast({G,lights,gifts,season}){
  let clock=0,signIn=0;
  function tick(dt,t){
   if(!(dt>0))dt=.016;dt=Math.min(dt,.1);clock+=dt;mats.uTime.value=clock%3600;
-  const w=window._weather;if(w){if(w.mode==='rain')w.timer=0;else if(w.mode==='clear'&&w.timer<20)w.timer=90;}   // it is too cold for rain
   const dark=darkness();glow.uDark.value=.10+.90*dark;mats.uDark.value=.16+.84*dark;
   evening(dt);film?.tick?.(dt,clock);self.hint?.(dt);
   /* hanging */

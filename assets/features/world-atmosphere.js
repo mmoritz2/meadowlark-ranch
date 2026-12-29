@@ -401,8 +401,10 @@ export function install(G){
   REG.badland=Math.max(near(px,pz,-330,300,125),near(px,pz,-220,130,120));
   REG.amber=near(px,pz,300,-300,130);
   A.reg=REG;
-  const rain=(window._weather&&window._weather.mode==='rain')?1:0;
-  A.rain=rain;
+  /* How far the sky is shut, how dark it is under it, what falls and how thick the mist lies: slow numbers of the weather
+     package. "rain" is the old name for the first of them; the light and the colours below all go by it. */
+  const air=window._weather||{},rain=air.grey||0;
+  A.rain=rain;A.dark=air.dark||0;A.falls=air.rain||0;A.flurry=air.snow||0;A.mist=air.mist||0;
 
   /* -- cloud shadows drift downwind, and stop existing when there is no sun to cast them -- */
   CLOUD_U.uCloudOff.value.x+=dt*3.1;CLOUD_U.uCloudOff.value.y+=dt*1.15;
@@ -413,7 +415,7 @@ export function install(G){
   /* -- ground mist -- */
   const mistOp=cl((0.30*K.dawn+0.13*K.dusk+0.05*K.night)*(1-rain*0.5)
    +REG.marsh*(0.16+0.34*K.dawn+0.14*K.dusk)*(1-K.day*0.45)
-   +REG.snow*0.10*(1-K.day*0.4),0,0.52);
+   +REG.snow*0.10*(1-K.day*0.4)+A.mist*.44,0,0.62);
   mistM.visible=mistOp>0.012;
   mistMat.opacity=mistOp*0.62*(1-.6*sstep(K.night,0,.55)); // moonlit turf is brighter than unlit fog: thin it, or it lies there as dark puddles
   if(mistM.visible){
@@ -436,7 +438,7 @@ export function install(G){
    mistM.instanceMatrix.needsUpdate=true;
   }
   /* -- snow -- */
-  const snowAmt=REG.snow*(1-rain*0.6);
+  const snowAmt=G.weather?0:REG.snow*(1-rain*0.6);   // the weather package lets it snow there
   snowM.visible=snowAmt>0.03;
   snowM.material.opacity=snowAmt*(0.55+0.35*K.day);
   if(snowM.visible){
@@ -458,7 +460,7 @@ export function install(G){
   }
 
   /* -- the skein -- */
-  const birdAmt=cl(1-K.night*1.6,0,1);
+  const birdAmt=cl(1-K.night*1.6,0,1)*(1-(A.dark||0))*(1-.8*(A.falls||0));   // before a storm the sky is empty
   birdM.visible=birdAmt>0.08;
   birdM.material.opacity=0.85*birdAmt;
   if(birdM.visible){
@@ -547,7 +549,7 @@ export function install(G){
   const reset=previousDay===null||Math.min(delta,1-delta)>.02;
   previousDay=day;
   const blend=rate=>reset?1:1-Math.exp(-Math.max(0,Math.min(.1,elapsed))*rate);
-  const e=K.elev,rain=A.rain||0;
+  const e=K.elev,rain=A.rain||0,dark=A.dark||0,mist=A.mist||0;
   const pasturePaletteDay=sstep(e,16,32)*(1-rain);
   if(ground?.material?.userData.pasturePaletteDay)ground.material.userData.pasturePaletteDay.value=pasturePaletteDay;
   // Fade in below the horizon only; the daylight and golden-hour palettes remain exact.
@@ -566,7 +568,7 @@ export function install(G){
   const up=e>-3?lerp(.05,1,sstep(e,-1.2,8.5)):lerp(.05,1,sstep(-e,3,7));
   const low=K.horizon*(1-K.night),mixed=name=>lerp(lerp(lerp(LIGHT.noon[name],LIGHT.low[name],low),LIGHT.rain[name],rain),LIGHT.night[name],nightReadability);
   if(sun){
-   SM.key+=(mixed('key')*up-SM.key)*blend(3.5);
+   SM.key+=(mixed('key')*up*(1-.42*dark)*(1-.40*mist)-SM.key)*blend(3.5);
    sun.intensity=SM.key*(0.74+0.26*(A.cloud||1));   // a cloud passing over dims the world, not only the turf
    sun.color.copy(_sun).lerp(WHITE,rain*.6).lerp(C_RIDE_MOON,nightReadability);
    // Shadow coverage is owned by the terrain-following quality controller.
@@ -578,7 +580,7 @@ export function install(G){
    hemi.color.copy(C_HEMI_NIGHT).lerp(_tmp,K.day).lerp(C_RIDE_SKY,nightReadability);
    _tmp.copy(C_GRND_NOON).lerp(C_GRND_GOLD,h*pm).lerp(C_GRND_DAWN,h*K.morning).lerp(C_GRND_RAIN,rain);
    hemi.groundColor.copy(C_GRND_NIGHT).lerp(_tmp,K.day).lerp(C_RIDE_BOUNCE,nightReadability);
-   SM.fill+=(mixed('fill')+(1-up)*(1-rain)*1.25-SM.fill)*blend(3.5);
+   SM.fill+=((mixed('fill')+(1-up)*(1-rain)*1.25)*(1-.34*dark)-SM.fill)*blend(3.5);
    hemi.intensity=SM.fill;
   }
   SM.eye+=(mixed('eye')-SM.eye)*blend(1.6);
@@ -616,7 +618,7 @@ export function install(G){
    _fog.copy(_hor).lerp(_zen,0.24+0.06*pasturePaletteDay*(1-Math.max(REG.marsh,REG.snow,REG.badland,REG.amber)));
    if(K.horizon>0.02)_fog.lerp(_glow,K.horizon*0.30);
    const lum=lerp(0.13,1.0,sstep(e,-6,8));
-   _fog.lerp(C_FOG_RAIN,rain*.8).multiplyScalar(lum/SM.eye);
+   _fog.lerp(C_FOG_RAIN,Math.max(rain*.8,mist*.55)).multiplyScalar(lum/SM.eye*(1-.36*dark)*(1+.10*mist));
    _fog.lerp(C_FOG_NIGHT,nightReadability);
    A.desertHaze=REG.badland*sstep(e,22,44)*(1-rain);
    _fog.lerp(_tmp.setHex(0xd6ba93).multiplyScalar(lum),A.desertHaze*.16);
@@ -625,7 +627,7 @@ export function install(G){
    scene.fog.color.copy(_fogSm);
    /* Clear air keeps nearby subjects crisp and softens the distant ridges.
       Smaller dusk/dawn additions retain the horizon through warm light. */
-   let d=rain?0.0042:0.00145+0.00035*K.horizon+0.00040*K.dawn+0.00018*K.night;
+   let d=0.00145+0.00035*K.horizon+0.00040*K.dawn+0.00018*K.night+.00045*rain+.0025*(A.falls||0)+.0062*(A.flurry||0)+.0078*mist*mist;
    d+=REG.marsh*0.00110*(1-K.day*0.4)+REG.snow*0.00075+REG.amber*0.00030-REG.badland*0.00022+A.desertHaze*0.00050;
    SM.fogD+=(Math.max(0.0006,d)-SM.fogD)*blend(1.1);
    /* Not in VR. ranch3d pulls the fog right in to 0.0075 on entering VR (ranch3d.html:2359) so
@@ -645,7 +647,7 @@ export function install(G){
    w.ground.copy(hemi?hemi.groundColor:C_GRND_NOON).multiplyScalar(.42);
    w.glow.copy(_glow).lerp(C_RIDE_MOON,nightReadability);
    w.glowAmount=lerp(.35,1.1,low)*(1-rain)*(1-nightReadability*.7);
-   w.level=lerp(lerp(.95,1.0,rain),1.0,nightReadability);
+   w.level=lerp(lerp(.95,1.0,rain)*(1-.30*dark),1.0,nightReadability);
    w.sun.copy(sun.position).sub(sun.target.position).normalize();
    G.ambient.update(elapsed,reset);
   }

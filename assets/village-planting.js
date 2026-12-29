@@ -1,6 +1,7 @@
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {enableOpaqueFoliageCoverage,patchFoliageCoverage} from './tree-impostors.js?v=opaque-foliage-1';
 import {patchSeeThrough} from './see-through.mjs?v=see-through-2';
+import {bend} from './weather/wind.mjs?v=1';
 
 const random=initial=>{let seed=initial;return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};};
 
@@ -74,7 +75,7 @@ export async function installVillageEvergreens(G,trees,wind){
   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    float crownBend=pow(max(position.y,0.0)/7.2,2.0);
    transformed.x+=sin(cypressWind*.65+position.y*.7)*crownBend*.045;
-   transformed.z+=sin(cypressWind*.51+position.y)*crownBend*.035;`);
+   transformed.z+=sin(cypressWind*.51+position.y)*crownBend*.035;`);bend(shader);
  };
  foliage.onBeforeCompile=(shader,renderer)=>{deform(shader);patchSeeThrough(shader,{corners:9,grain:8});patchFoliageCoverage(shader,renderer);
   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>

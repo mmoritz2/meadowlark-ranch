@@ -2,6 +2,7 @@
  * Locks are skinned to the neck like the skin, so a mane would point backwards when the head goes down to graze. Here
  * every lock of the mane is turned about its own root until it hangs down again. Metres, +Z forward, +Y up. */
 import {applyHorseHairSurface} from './horse-hair-surface.js?v=hair-surface-1';
+import {WIND} from './weather/wind.mjs?v=1';
 
 /** All numbers of an attribute as they are meant, quickly: the ones that are kept small in the file are shares of their greatest number. */
 function numbers(q){
@@ -268,8 +269,10 @@ function swing(THREE,inst,mesh,material,{sun=0,long=1,even=1,tail=[1,1,1],feathe
   // High over a fence nothing presses the hair down any more: the mane floats up from the neck and settles again after the landing.
   leap=Math.max(leap*Math.exp(-dt*2.6),Math.min(1,Math.max(0,(Math.abs(rise)-1.5)/1.5)));
   pull.set(-lim(ax)*.5,-lim(ay)*.8,-lim(az)*.8);pull.addScaledVector(s,-k).addScaledVector(ds,-c);pull.z-=k*(.20*fast+.05*leap);pull.y+=k*(.085*fast+.17*leap);
+  // A strong wind takes the hair with it, whichever way he stands, and lets go between two gusts.
+  {const blow=Math.max(0,WIND.blow.value-.26);if(blow>.01)pull.addScaledVector(p2.set(.94,.10,.34).applyQuaternion(turn),k*blow*(.13+.11*Math.sin(now*2.3)+.06*Math.sin(now*5.1+1)));}
   ds.addScaledVector(pull,step);s.addScaledVector(ds,step);if(s.length()>.26)s.setLength(.26);if(!Number.isFinite(s.x+s.y+s.z)){s.set(0,0,0);ds.set(0,0,0);}
-  u.phSway.value.copy(s);u.phWind.value=.22+.78*fast;
+  u.phSway.value.copy(s);u.phWind.value=Math.max(.22+.78*fast,WIND.blow.value);
  };
  shade(THREE,mesh,u);
  // One and the same object as long as he lives: every copy of the horse holds on to it, and what he has on stays on when his coat changes.

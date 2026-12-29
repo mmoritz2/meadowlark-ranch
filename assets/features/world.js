@@ -1187,8 +1187,8 @@ export function install(G){
     worth drawing inside arm's reach of the camera. */
  function tickFlutters(){
   const F=(window._life&&window._life.flutters)||[];if(!F.length)return;
-  const c=G.camera.position;
-  for(const f of F){if(!f.g.visible)continue;const p=f.g.position;if(Math.hypot(p.x-c.x,p.y-c.y,p.z-c.z)<1.5)f.g.visible=false;}
+  const c=G.camera.position,air=window._weather||{},hide=air.rain>.08||air.snow>.08||air.wind>.70;   // in rain and in a strong wind they sit under a leaf
+  for(const f of F){if(!f.g.visible)continue;if(hide){f.g.visible=false;continue;}const p=f.g.position;if(Math.hypot(p.x-c.x,p.y-c.y,p.z-c.z)<1.5)f.g.visible=false;}
  }
  /* The pennant bunting is 36 unlit triangles floating at 1.12 m with nothing holding them up
     and nothing between them — they read as coloured scraps hanging in the air over the rails.

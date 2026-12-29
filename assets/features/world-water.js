@@ -1071,9 +1071,7 @@ export function install(G){
    s.t.offset.x+=dt*s.sx;
    s.t.offset.y+=dt*s.sy;
   }
-  const raining=(window._weather&&window._weather.mode==='rain')?1:0;
-  const k=raining?0.25:0.055;
-  wet+=(raining-wet)*Math.min(1,dt*k);
+  wet+=((window._weather?.wet||0)-wet)*Math.min(1,dt*.6);
   if(puddleMesh){
    const vis=wet>0.02;
    if(puddleMesh.visible!==vis)puddleMesh.visible=vis;

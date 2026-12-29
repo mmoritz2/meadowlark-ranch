@@ -2,6 +2,7 @@ import {gazaniaCushions} from './gazania-cushion.mjs?v=gazania-cushion-1';
 import {installFloweringBorders} from './village-planting.js?v=village-gardens-1';
 import {cottonwoodReserved} from './cottonwood-layout.js?v=village-gardens-1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {bend} from './weather/wind.mjs?v=1';
 
 // Authored yard clusters using the already licensed CC0 Poly Haven scans.
 // Metre scale, all submeshes and the original PBR channels are retained.
@@ -110,7 +111,7 @@ export function installRanchWorldDetails(G,{shrubs=[]}={}) {
               float phase=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;
               transformed.x+=sin(yardWind*1.2+phase)*anchor*anchor*.025;
               transformed.z+=sin(yardWind*.8+phase*1.3)*anchor*.016;
-            #endif`);
+            #endif`);bend(sh);
         };
         mat.onBeforeCompile=deform;mat.customProgramCacheKey=()=>name+'-wind-1';
         const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:mat.map,alphaTest:mat.alphaTest,side:THREE.DoubleSide});

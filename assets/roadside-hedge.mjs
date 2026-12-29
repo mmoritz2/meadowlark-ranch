@@ -4,6 +4,7 @@
 import {enableOpaqueFoliageCoverage,patchFoliageCoverage,patchSeasonalFoliage} from './tree-impostors.js?v=canopy-lighting-1';
 import {patchSeeThrough} from './see-through.mjs?v=see-through-2';
 import {patchLeafThrough} from './leaf-through.mjs?v=leaf-through-1';
+import {bend} from './weather/wind.mjs?v=1';
 export const HEDGE=Object.freeze({profile:'roadside-hedge-1',near:46,slack:6,stretch:14,corners:9,
  files:Object.freeze(['./models/world/hedge/hedge_shoots_diff.webp','./models/world/hedge/hedge_shoots_light.webp'])});
 const mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
@@ -91,7 +92,7 @@ export function createHedgeMaterial(T,{map,light,daylight=null,sway={value:0},an
   sh.vertexShader='uniform float hedgeSway;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    vec3 hedgeAt=(modelMatrix*vec4(position,1.0)).xyz;float hedgeTip=color.r*uv.y;
    transformed.x+=sin(hedgeSway*1.05+hedgeAt.x*.55+hedgeAt.z*.35)*.012*hedgeTip;
-   transformed.z+=sin(hedgeSway*1.35+hedgeAt.x*.30-hedgeAt.z*.62)*.010*hedgeTip;`);
+   transformed.z+=sin(hedgeSway*1.35+hedgeAt.x*.30-hedgeAt.z*.62)*.010*hedgeTip;`);bend(sh);
   patchSeasonalFoliage(sh,true,daylight);
   // Red and green: how each leaf lies. Blue: how much of the sky it sees between its neighbours.
   // The rest of that step stays as it is: in winter the snow is laid on there.

@@ -2878,16 +2878,14 @@ G.drawView=view=>{
 };
 /* day cycle & weather state */
 let dayT=0.34;
-const weather={mode:'clear',timer:90+Math.random()*120};
+/* mode is the old word for it ('clear', 'rain', 'rainbow'). The numbers, 0..1, walk slowly and belong to assets/features/weather.js:
+   rain is what falls where the rider is, grey how far the sky is closed, dark a storm, wet what the ground still holds. */
+const weather={mode:'clear',timer:90+Math.random()*120,rain:0,snow:0,grey:0,dark:0,mist:0,bow:0,wind:.22,wet:0,flash:new THREE.Vector4(0,.12,1,0)};
 window._weather=weather;
 window._setDay=v=>{dayT=((v%1)+1)%1;};   // debug/photo helper: 0=midnight 0.5=noon
 const rainStreaks=createRainStreaks({THREE,scene}),rain=rainStreaks.mesh;
 const rainbow=new THREE.Group();
-['#ff5d5d','#ffa94d','#ffe066','#69db7c','#4dabf7'].forEach((c,i)=>{
- const tor=new THREE.Mesh(new THREE.TorusGeometry(34-i*0.9,0.45,6,40,Math.PI),
-  new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.3}));
- rainbow.add(tor);
-});
+// The bow itself is painted in the sky, opposite the sun (assets/pastoral-sky.js). This only says whether it is there.
 rainbow.position.set(-40,0,70);
 rainbow.rotation.y=0.9;
 rainbow.visible=false;
@@ -3477,15 +3475,15 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
   g.computeVertexNormals();g.computeBoundingBox(); return g;
  })();
  const nearMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:1});
- nearMat.envMapIntensity=0.5;nearMat.alphaToCoverage=true; windy(nearMat,0.24,true);installPastureLighting(nearMat,{daylight:terrainSurface.material.userData.pasturePaletteDay});
+ nearMat.envMapIntensity=0.5;nearMat.alphaToCoverage=true; windy(nearMat,0.24,true);breezy(nearMat);installPastureLighting(nearMat,{daylight:terrainSurface.material.userData.pasturePaletteDay});
  const flMat=new THREE.MeshStandardMaterial({map:flowerTex,alphaTest:0.5,side:THREE.DoubleSide,roughness:1});
- flMat.envMapIntensity=0.6; windy(flMat,0.18);
+ flMat.envMapIntensity=0.6; windy(flMat,0.18);breezy(flMat);
  const fernMat=new THREE.MeshStandardMaterial({map:texLoad('assets/textures/realism/foliage_branch_rgba.webp',1),alphaTest:0.42,side:THREE.DoubleSide,roughness:0.94});
- fernMat.envMapIntensity=0.55; windy(fernMat,0.13);
+ fernMat.envMapIntensity=0.55; windy(fernMat,0.13);breezy(fernMat);
  // Preserve the legacy canvas's random draws so other world placements stay stable.
  reedTex.dispose();
  const reedMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:1});
- reedMat.envMapIntensity=0.5; windy(reedMat,0.26);
+ reedMat.envMapIntensity=0.5; windy(reedMat,0.26);breezy(reedMat);
  const rockMat=new THREE.MeshStandardMaterial({roughness:0.95,metalness:0});
  const NG_FR=quality==='low'?2:4, NG_RK=quality==='low'?2:3, NG_RD=2, NG_LU=quality==='low'?16:44;
  const near=new THREE.InstancedMesh(createGrassTuftGeometry(THREE,{profile:'near-folded-v1'}),nearMat,NG_W*NG_W*NG_K);
@@ -3498,7 +3496,7 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
  const reedCells=Array.from({length:NG_W*NG_W},()=>({count:0,matrices:new Float32Array(NG_RD*16),colors:new Float32Array(NG_RD*3)}));
  const rock=new THREE.InstancedMesh(rockGeo,rockMat,NG_W*NG_W*NG_RK);
  const luMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.86});
- luMat.envMapIntensity=0.6; windy(luMat,0.14);
+ luMat.envMapIntensity=0.6; windy(luMat,0.14);breezy(luMat);
  const lupin=new THREE.InstancedMesh(createLupinGeometry(THREE),luMat,NG_W*NG_W*NG_LU);
  near.name='Living pasture grass';lupin.name='Modelled meadow lupins';
  // Keep only visible flower instances in the GPU draw. Sparse meadow cells
@@ -3563,7 +3561,7 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
   if(G.makeRoom?.covers(x,z))return false;                 // nor through something bought
   if(window.__onCourse&&window.__onCourse(x,z,3.8))return false;   // nor on a course
   return true;};
- const meadowDistance=createMeadowDistance({THREE,scene,canGrow:(x,z)=>okGrass(x,z,true),heightAt:groundH,managedAt:managedGrass,low:quality==='low',getQuality:()=>quality,terrainHeightAt:terrainH,pointRowView:true});
+ const meadowDistance=createMeadowDistance({THREE,scene,canGrow:(x,z)=>okGrass(x,z,true),heightAt:groundH,managedAt:managedGrass,low:quality==='low',getQuality:()=>quality,terrainHeightAt:terrainH,pointRowView:true});breezy(meadowDistance.mesh.material);
  const CLUT={
   meadow:{fern:'#8a9d71',rock:'#a39784',p:0.38,sz:0.70},
   desert:{fern:'#d8bb72',rock:'#a8794a',p:0.80,sz:1.35},   // dry scrub, and plenty of it
@@ -8271,7 +8269,7 @@ const _am=new THREE.Matrix4(),_av=new THREE.Vector3(),_as=new THREE.Vector3(),_a
 function tickAir(dt,t,golden,dayF,night){
  if(!AIRFX.mist)return;
  const px=player.pos.x, pz=player.pos.z;
- const mistAmt=Math.max(0,Math.min(1,golden*1.15))*(1-night*0.55)*(weather.mode==='rain'?0.35:1);
+ const mistAmt=Math.max(0,Math.min(1,golden*1.15))*(1-night*0.55)*(1-.65*weather.grey);
  AIRFX.mist.material.opacity=mistAmt*0.30;
  AIRFX.mist.visible=mistAmt>0.02;
  if(AIRFX.mist.visible){
@@ -8298,7 +8296,7 @@ function tickAir(dt,t,golden,dayF,night){
   }
   AIRFX.mist.instanceMatrix.needsUpdate=true;
  }
- const moteAmt=Math.max(0,Math.min(1,golden*1.3))*(1-night)*(weather.mode==='rain'?0.2:1);
+ const moteAmt=Math.max(0,Math.min(1,golden*1.3))*(1-night)*(1-.8*weather.grey);
  AIRFX.mote.visible=moteAmt>0.03;
  AIRFX.mote.material.opacity=moteAmt*0.5;
  if(AIRFX.mote.visible){
@@ -14863,7 +14861,7 @@ function tickWorld(stepSeconds){
  for(const tw of treeWinds)tw.uniforms.uTime.value=t;
  for(const r of ripples)r.m.rotation.z+=dt*0.13*r.dir;
  if(waterMat?.userData.waterTime)waterMat.userData.waterTime.value=t;
- if(groundMat?.userData.wetWeather){const w=groundMat.userData.wetWeather;w.value+=((weather.mode==='rain'?1:0)-w.value)*Math.min(1,dt*.18);}
+ if(groundMat?.userData.wetWeather){groundMat.userData.wetWeather.value=weather.wet;}
  waterfallArt.update(t);
  for(const wa of waterAnims){wa.tex.offset.x+=dt*wa.sx;wa.tex.offset.y+=dt*(wa.sy<-0.5?wa.sy:wa.sy*Math.sin(t*0.5));}
  tickSummon(dt);
@@ -15105,14 +15103,14 @@ function tickWorld(stepSeconds){
  sky.material.uniforms.day.value=dayF;
  sky.material.uniforms.golden.value=golden;
  sky.material.uniforms.night.value=nightNow;
- sky.material.uniforms.rain.value=weather.mode==='rain'?1:0;
+ sky.material.uniforms.rain.value=weather.grey;sky.material.uniforms.dark.value=weather.dark;sky.material.uniforms.bow.value=weather.bow;sky.material.uniforms.flash.value.copy(weather.flash);
  tickAir(dt,t,golden,dayF,nightNow);
  _moonDir.copy(sunDir).negate();
  // one key light: warm sun by day, ember at the horizon, cool moonlight after dark
  sunOff.copy(elev>-3?sunDir:_moonDir).multiplyScalar(95);
  if(elev>-3)sun.color.copy(C_SUN_HIGH).lerp(C_SUN_LOW,lowSun);
  else sun.color.copy(C_MOON);
- stars.material.opacity=nightNow*(weather.mode==='rain'?0.25:0.92);
+ stars.material.opacity=nightNow*(.92-.80*weather.grey);
  stars.visible=stars.material.opacity>0.02;
  if(stars.visible)stars.rotation.y+=dt*0.004;
  moonS.material.opacity=Math.min(1,nightNow*1.4);
@@ -15121,30 +15119,16 @@ function tickWorld(stepSeconds){
  // windows & lamps come on just before sunset
  const glowF=THREE.MathUtils.clamp((7-elev)/9,0,1);
  for(const p of glowPanes)p.mat.color.copy(p.day).lerp(p.night,glowF);
- weather.timer-=dt;
- if(weather.mode==='clear'&&weather.timer<=0){
-  if(nightNow>0.4){weather.timer=30;}   // showers wait for daylight (rainbows need sun)
-  else{
-   weather.mode='rain';weather.timer=26+Math.random()*22;
-   rain.visible=true;
-   toast('🌧️ A shower rolls in over Kestrel Basin…');
-  }
- }else if(weather.mode==='rain'&&weather.timer<=0){
-  weather.mode='rainbow';weather.timer=20;
-  rain.visible=false;rainbow.visible=true;
-  toast('🌈 A rainbow over the valley!');
- }else if(weather.mode==='rainbow'&&weather.timer<=0){
-  weather.mode='clear';weather.timer=140+Math.random()*160;
-  rainbow.visible=false;
- }
- const keyT=(weather.mode==='rain'?1.3:2.65)*dayF+0.88*nightNow
-  +(weather.mode==='rain'?0.15:0.55)*golden;   // ember punch at the horizon hours
+ G.run('sky',dt,t,{sun:elev,morning:dayT<.5,night:nightNow});   // clouds, wind, rain and bow: assets/features/weather.js
+ rainStreaks.fall(weather.rain,weather.wind);rainbow.visible=weather.mode==='rainbow';
+ const keyT=(2.65-1.35*weather.grey)*dayF+0.88*nightNow
+  +(.55-.40*weather.grey)*golden;   // ember punch at the horizon hours
  sun.intensity+=(keyT-sun.intensity)*Math.min(1,dt*1.5);
  /* Daytime sky fill 1.24 -> 1.62. Measured against the riding game this is modelled on, our meadow
     sat ~20% darker (luminance .33 vs .43) and its shade fell off deeper. Exposure would lift the
     highlights as much as the shadows; fill lifts the shade most, which is the soft, low-contrast
     light that look is made of. Night keeps its 0.82. */
- const hemiT=THREE.MathUtils.lerp(0.82,weather.mode==='rain'?1.30:1.62,dayF);
+ const hemiT=THREE.MathUtils.lerp(0.82,1.62-.32*weather.grey,dayF);
  hemi.intensity+=(hemiT-hemi.intensity)*Math.min(1,dt*1.5);
  hemi.color.copy(C_HEMI_NIGHT).lerp(C_HEMI_DAY,dayF);
  hemi.groundColor.copy(C_GROUND_NIGHT).lerp(C_GROUND_DAY,dayF);
@@ -15159,7 +15143,7 @@ function tickWorld(stepSeconds){
     is still dark. Distant mountains are ~90% fog at that range, so they flared white. */
  _fogCol.multiplyScalar(0.16+0.84*THREE.MathUtils.smoothstep(dayF,0.0,0.5));
  scene.fog.color.lerp(_fogCol,Math.min(1,dt*1.5));
- const fogD=(weather.mode==='rain'?0.0052:0.00165);   // layered haze separates woodland and distant ridges
+ const fogD=.00165+.00355*weather.rain;   // layered haze separates woodland and distant ridges
  scene.fog.density+=(fogD-scene.fog.density)*Math.min(1,dt*0.8);
  if(rain.visible)rainStreaks.update(t,.12+.88*dayF);
  // One final lighting state is shared by the main and water reflection cameras.
@@ -15486,7 +15470,7 @@ function installFeatures(){
       ride through them — so this is the only list that says where they are. */
    forestPoints},
   net:{SOCIAL,net,remotes,lbData,myName,isFriend,publish:netPublish,subscribe:netSubscribe,sendChat:netSendChat,onMessage:netOnMessage,publishMyBoards,openProfile,chatMsg,feedLine:addFeedLine,showBubble,netConnect,topic:netTopic,subs:NET_SUBS,publicName,isPublicName,suggestName,nameForOthers,words:SAFE_WORDS,refreshBlocked:()=>blockedBook.read(),riderNames:RIDER_NAMES},
-  time:{seasonNow,passSeason,seasonByNumber:n=>seasonByNumber(n,SOUTH),south:()=>SOUTH,setSouth(on){SOUTH=!!on;},turnRow:seasonRoll,payPassRows,weekKey,isoWeekKey,dateKey,marketDay,calMonth,dayT:()=>dayT,setDay:v=>window._setDay(v),setSky:(mode,sec)=>{weather.mode=mode;weather.timer=sec;rain.visible=mode==='rain';rainbow.visible=mode==='rainbow';},skyNow:()=>weather.mode},
+  time:{seasonNow,passSeason,seasonByNumber:n=>seasonByNumber(n,SOUTH),south:()=>SOUTH,setSouth(on){SOUTH=!!on;},turnRow:seasonRoll,payPassRows,weekKey,isoWeekKey,dateKey,marketDay,calMonth,dayT:()=>dayT,setDay:v=>window._setDay(v),setSky:(mode,sec)=>{weather.mode=mode;weather.timer=sec;G.weather?.hold(mode,sec);},skyNow:()=>weather.mode},
   roundup:{isActive:()=>ROUND.on,start:startRoundup,cancel:()=>endRoundup(true),retrySave:retryRoundupSave,pending:()=>ROUND.pending?.proof||null,state:roundupState,shared:{start:startSharedRoundup,state:sharedRoundupState,setStartupWaiting:setSharedRoundupStartupWaiting,setRiders:setSharedRoundupRiders,applySnapshot:applySharedRoundupSnapshot,stop:stopSharedRoundup}},
   course:{get:()=>course,practiceJumps:jumps,drillActive:()=>DRILL.on||!!DRILL.pending,drillState,cancelDrill,riddenGait:()=>gaitName(Math.abs(player.speed)),arrow,startCourse,cancelCourse,finishCourse,finishDressage,awardRibbons,judgeJump,weeklyFeatured,startDressage,startDrill,retryDrillSave,startRoundup,ARENA_LETTERS,DRESSAGE_TESTS,eventPar,kinds:COURSE_KINDS,styleGates,ROUTE_REV,routeRev:routeRevOf,boardKey},
   ui:{canAnnounce(){const s=freshSave();return s?.story?.era===2&&(s.racing?.races>0||s.totalRaces>0)&&!$('load')&&!document.body.classList.contains('se-screen-open')&&!G.dialogue?.active&&!course;},panel:uiPanel,open:uiOpen,toggle:uiToggle,rerender:uiRender,panels:PANEL_IDS,defs:PANEL_DEFS,

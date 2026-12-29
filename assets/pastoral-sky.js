@@ -17,7 +17,7 @@ export function createPastoralSky(THREE) {
     uniforms: {
       cloudField:{value:cloudNoiseTexture},cloudSteps:{value:12},
       sunPosition: {value: new THREE.Vector3(0.4, 0.7, 0.3)},
-      day: {value: 1}, golden: {value: 0}, night: {value: 0}, rain: {value: 0}, time: {value: 0}, gain: {value: 1},
+      day: {value: 1}, golden: {value: 0}, night: {value: 0}, rain: {value: 0}, dark: {value: 0}, bow: {value: 0}, flash: {value: new THREE.Vector4(0,.12,1,0)}, time: {value: 0}, gain: {value: 1},
       zenith: {value: color('#347fae')}, horizon: {value: color('#afd0e1')},
       dusk: {value: color('#edb18a')}, darkTop: {value: color('#09162e')},
       darkHorizon: {value: color('#253857')}
@@ -28,7 +28,7 @@ export function createPastoralSky(THREE) {
         gl_Position=p.xyww;}`,
     fragmentShader: `varying vec3 vDirection;
       uniform vec3 sunPosition,zenith,horizon,dusk,darkTop,darkHorizon;
-      uniform float day,golden,night,rain,time;uniform float gain;uniform sampler2D cloudField;uniform int cloudSteps;
+      uniform float day,golden,night,rain,dark,bow,time;uniform vec4 flash;uniform float gain;uniform sampler2D cloudField;uniform int cloudSteps;
       // The cloud field is world-anchored, so the main and reflected camera see
       // the same sky. Smooth deterministic samples replace per-pixel ray jitter.
       vec2 fieldNoiseChannels(vec2 p){
@@ -88,6 +88,8 @@ export function createPastoralSky(THREE) {
         lit=mix(lit,lit*mix(vec3(.86,.72,.84),vec3(1.30,.80,.48),facing*facing),golden*.85);
         lit=mix(vec3(.008,.014,.027),lit,daylight);
         lit*=1.-rain*.28;
+        // A storm: the bellies of the clouds go to slate, in broad uneven patches.
+        lit*=1.-dark*(.30+.34*smoothstep(.40,.86,shape));
         return vec4(lit*alpha,alpha);
       }
       void main(){
@@ -116,6 +118,24 @@ export function createPastoralSky(THREE) {
         float blue=smoothstep(.10,.45,(sky.b-max(sky.r,sky.g))/max(sky.b,.001))*daylight*(1.-golden)*(1.-rain);
         sky=max(mix(vec3(l),sky,1.+.20*blue),0.)*(1.-.12*blue);
         sky=mix(sky,vec3(l)*0.80,rain*0.82);
+        // Under heavy cloud the light is left at the edge of the land, and the top goes dark.
+        sky*=1.-dark*mix(.10,.44,smoothstep(.02,.62,h));
+        // Lightning far behind the hills: one soft glow inside the clouds, never a white screen.
+        if(flash.w>.001){float near=max(dot(normalize(vec3(d.x,d.y*1.6,d.z)),normalize(flash.xyz)),0.);
+          sky+=vec3(.62,.68,.92)*flash.w*(pow(near,26.)*.75+pow(near,5.)*.16)*smoothstep(-.02,.05,d.y)*(.45+.9*low.a);}
+        // The rainbow stands where it really stands: 42 degrees round the point opposite the sun,
+        // red outside, and the pale second one at 51 degrees the other way about.
+        if(bow>.002&&d.y>-.02){
+          float from=degrees(acos(clamp(dot(d,-sd),-1.,1.)));
+          float one=(from-40.3)/2.5,two=(53.6-from)/3.4;
+          float a1=smoothstep(-.12,.18,one)*smoothstep(1.16,.86,one),a2=smoothstep(-.12,.18,two)*smoothstep(1.16,.86,two);
+          vec3 c1=clamp(vec3(1.35-abs(one-1.02)*3.1,1.18-abs(one-.56)*2.9,1.20-abs(one-.20)*3.4),0.,1.);
+          vec3 c2=clamp(vec3(1.35-abs(two-1.02)*3.1,1.18-abs(two-.56)*2.9,1.20-abs(two-.20)*3.4),0.,1.);
+          c1.r=max(c1.r,.42*smoothstep(.14,-.05,one));c2.r=max(c2.r,.42*smoothstep(.14,-.05,two));
+          float stand=bow*smoothstep(-.02,.06,d.y)*(1.-.35*smoothstep(.10,.75,d.y));
+          sky*=1.+.10*stand*(1.-smoothstep(39.,40.6,from))-.07*stand*smoothstep(42.4,43.4,from)*smoothstep(50.8,49.6,from);
+          sky+=(c1*a1*.34+c2*a2*.085)*stand*mix(vec3(1.),vec3(1.15,.82,.62),golden);
+        }
         gl_FragColor=vec4(sky*gain,1.0);
         #include <colorspace_fragment>
       }`

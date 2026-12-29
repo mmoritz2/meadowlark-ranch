@@ -41,6 +41,7 @@ import {oasisContainsWater} from '../oasis-art.js?v=living-oasis-1';
 import {createDesertArt} from '../desert-art.js?v=botanical-desert-1';
 import {getFoliageTexture} from '../world-art.js?v=world-cinematic-1';
 import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from '../see-through.mjs?v=see-through-2';
+import {breezy} from '../weather/wind.mjs?v=1';
 export const id='world-flora';
 export function install(G){
  const {THREE,scene}=G, W=G.world, T=G.tables;
@@ -266,7 +267,7 @@ export function install(G){
 ${duck?' transformed*=max(smoothstep(4.0,9.0,uCam.y-ip.y),smoothstep(0.7,3.1,distance(ip.xz,uCam.xz)));':''}
 #endif`);};
   mat.customProgramCacheKey=()=>'flora:'+tag;
-  return mat;};
+  return breezy(mat);};
  /* Ground cover ducks out of the camera's way by collapsing; a tree cannot, because collapsing a
     whole oak as you ride under it is far more noticeable than the leaves it was hiding. Nineteen
     hundred new trees means the chase camera now sometimes settles inside a crown — one screenshot

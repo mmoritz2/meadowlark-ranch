@@ -1,5 +1,6 @@
 import {mergeGeometries} from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from './see-through.mjs?v=see-through-2';
+import {bend} from './weather/wind.mjs?v=1';
 
 const random=initial=>{let seed=initial;return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};};
 
@@ -69,7 +70,7 @@ export async function installWillowArt(G,roots,wind){
   sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    float phase=position.x*.65+position.z*.41;
    transformed.x+=sin(willowWind*.67+phase)*willowFlex*.07;
-   transformed.z+=sin(willowWind*.53+phase*.7)*willowFlex*.05;`);
+   transformed.z+=sin(willowWind*.53+phase*.7)*willowFlex*.05;`);bend(sh);
  };
  bark.onBeforeCompile=deform;bark.customProgramCacheKey=()=> 'willow-bark-1';seeThroughMaterial(bark,patchSeeThroughWood);
  leaf.onBeforeCompile=sh=>{deform(sh);

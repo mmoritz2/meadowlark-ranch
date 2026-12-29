@@ -47,6 +47,7 @@ import {treeImpostor,patchFoliageCoverage,patchSeasonalFoliage,enableOpaqueFolia
 import {applyPineSprayCutout} from './pine-spray-surfaces.mjs?v=pine-spray-surfaces-1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries,deinterleaveGeometry} from 'three/addons/utils/BufferGeometryUtils.js';
+import {bend} from './weather/wind.mjs?v=1';
 
 // One authored mixed-age edge frames the Clover approach. Existing scatter stays intact.
 const WOODLAND_EDGE_TREES=[
@@ -181,7 +182,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
           float scanTip=max(0.0,position.y);
           transformed.x+=sin(scanWind*.85+scanPhase+position.y*.4)*scanTip*.006;
           transformed.z+=sin(scanWind*1.1+scanPhase)*scanTip*.004;
-        #endif`);
+        #endif`);bend(sh);
     };
     mat.onBeforeCompile=(sh,activeRenderer)=>{
       deform(sh);patchSummerLeafPigment(sh,mat.name);patchSeasonalFoliage(sh,false,isSummerLeafMaterial(mat.name)?pasturePaletteDay:null);if(mat.userData.hasCanopyShade)patchCanopyShade(sh);

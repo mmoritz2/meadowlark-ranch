@@ -1,4 +1,5 @@
 import {enableOpaqueFoliageCoverage,patchFoliageCoverage} from './tree-impostors.js?v=canopy-lighting-1';
+import {bend} from './weather/wind.mjs?v=1';
 
 // Original bulrush geometry. Curved leaves, round stems and brown seed heads
 // occupy the same one-metre envelope as the old settlement reed cards.
@@ -52,7 +53,7 @@ export function createReedBeds({THREE:T,scene,sources,player,getQuality=()=> 'hi
     vec2 reedSite=instanceMatrix[3].xz;reedDistance=distance(reedSite,reedEye);
     float reedPhase=reedSite.x*.19+reedSite.y*.13;
     transformed.x+=sin(reedTime*1.15+reedPhase)*position.y*position.y*.045;
-    transformed.z+=cos(reedTime*.92+reedPhase)*position.y*position.y*.027;`);
+    transformed.z+=cos(reedTime*.92+reedPhase)*position.y*position.y*.027;`);bend(sh);
    sh.fragmentShader='uniform float reedLimit;varying float reedDistance;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     float reedBlend=smoothstep(reedLimit-4.0,reedLimit,reedDistance);
     float reedPixel=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));

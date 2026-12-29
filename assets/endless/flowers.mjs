@@ -4,6 +4,7 @@
 import {hash,bloomAt,onLand,inset,biomeWeights} from './land.mjs?v=larkgate-1';
 import {BLOOMS,bloomKind} from './tile.mjs?v=larkgate-1';
 import {veil} from './opening.mjs?v=larkgate-1';
+import {bend} from '../weather/wind.mjs?v=1';
 const quiet=(seed,build)=>{const r=Math.random;let s=seed|0;Math.random=()=>{s=(Math.imul(s,1664525)+1013904223)|0;return (s>>>0)/4294967296;};try{return build();}finally{Math.random=r;}};
 // One handful of open flowers: seven blooms of uneven height, some leaves at the foot.
 function handful(T){
@@ -88,7 +89,7 @@ export function createFlowers({THREE:T,parent,groundAt,shown}){
     sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
     if(mat.map)sh.fragmentShader='varying float vPetal;varying float vDrift;varying vec3 vBloomColor;\n'+sh.fragmentShader.replace('#include <map_fragment>',`vec4 fInk=texture2D(map,vMapUv,-1.1);diffuseColor.a*=fInk.a;
      float fPetal=smoothstep(.30,.60,fInk.r);diffuseColor.rgb=mix(vec3(.13,.22,.055),vBloomColor*(.55+.5*fInk.r),fPetal*(1.0-.62*vDrift));`).replace('#include <color_fragment>','');
-    veil(sh,shown);
+    veil(sh,shown);bend(sh);
    };
    mat.customProgramCacheKey=()=>'larkgate-flowers-5-'+inner+'-'+start+'-'+!!mat.map;return mat;
   };
