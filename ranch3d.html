@@ -7658,7 +7658,7 @@ const FLOODLIGHTS=[[-25.9,-20.9],[25.9,-20.9],[-25.9,20.9],[25.9,20.9]];   // on
  LETTERS.forEach((L,i)=>{
   const th=Math.PI/2+i/8*Math.PI*2;
   const x=Math.cos(th)*21.2,z=Math.sin(th)*16.4;
-  tube(0.04,0.05,0.9,whitePaintMat,x,0.45,z,scene);
+  tube(0.04,0.05,0.9,whitePaintMat,x,0.45,z,scene).name='Arena | letter post';   // a show day brings letters of its own (show-day/stage.js)
   const sp=nameSprite(L);
   sp.scale.set(1.0,0.5,1);
   sp.position.set(x,1.15,z);

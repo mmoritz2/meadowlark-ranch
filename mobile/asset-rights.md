@@ -17,6 +17,7 @@ it before a release. The gate `runtimeAssetRightsCleared` stays false until then
 | Letterboxes, signs and bench of Letter Day | shapes and pictures ours; four scans (Wood Peeling Paint Weathered, Green Metal Rust, Rusty Metal 04, Weathered Planks) from Poly Haven | CC0 | `tools/bake-letter-day.py` |
 | Parcels, board and page pictures of The Tall Post and The Mill Run; sacks, mill, buckets, barrel, gate, bales and ropes of The Mill Run | shapes and pictures ours; two scans (Paper005, Wicker010A) from ambientCG | CC0 | `tools/bake-ride-days.py` |
 | Page picture, nine portraits, ring and rope of Steady Now | drawn and photographed in our own game (people Microsoft Rocketbox MIT, horse body Akhal-Teke CC BY 4.0) | see the rows of the people and the horses | `assets/ride-days/faces.webp`, `steady-now.webp`, `steady-rope.js` |
+| Tunes, instruments, ribbon, flower boxes and page pictures of the show day | tunes written and instruments computed by our own code (no recordings, no samples); boxes ours on the two ambientCG scans above; pictures taken in our own game | ours, CC0 | `assets/show-day/tunes.mjs`, `band.mjs`, `stage.js` |
 | Saddles, clothes, wings, scales, coats, manes, movements, buildings | ours | - | - |
 
 ## Not in a game that earns money

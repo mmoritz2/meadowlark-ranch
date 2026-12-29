@@ -182,7 +182,7 @@ export function install(G){
   riderPanel:['character','Your Rider'],stylePanel:['style','Horse Style'],treePanel:['studio','Bloodlines'],sheetPanel:['collection','Horse Sheet'],resultPanel:['podium','Event Card'],
   ev2CardPanel:['events','Class'],ev2ResultPanel:['podium','Results'],ev2SheetPanel:['events','Score Sheet'],
   /* More care… and Settings opened the old centred cream card with the whole live HUD still round it */
-  carePanel:['care','Horse Care'],settingsPanel:['gear','Settings'],giftsPanel:['season','Level Gifts'],petPanel:['paw','Pets'],storyHelpPanel:['journey','A Helping Hand'],shedPanel:['build','The Shed'],feastPanel:['season','Feast days'],rideDaysPanel:['calendar','Ride days']
+  carePanel:['care','Horse Care'],settingsPanel:['gear','Settings'],giftsPanel:['season','Level Gifts'],petPanel:['paw','Pets'],storyHelpPanel:['journey','A Helping Hand'],shedPanel:['build','The Shed'],feastPanel:['season','Feast days'],rideDaysPanel:['calendar','Ride days'],showDayPanel:['podium','Show day']
  };
  let current=null; const backTo={};
  const top=bar({icon:'journey',title:'',close:()=>closePanel(current),back:()=>goBack()}); top.id='seFrameTop'; document.body.appendChild(top);
@@ -296,6 +296,7 @@ export function install(G){
    {k:'events',t:'Riding events',s:'Courses, races and challenges',g:1,source:'eventsBtn',go:clickId('eventsBtn')},
    {k:'feasts',icon:'special',t:'Feast days',s:'Letter Day, the Wreath Road and more',g:1,need:()=>!!G.openFeasts,go:()=>G.openFeasts()},
    {k:'ridedays',icon:'emotes',t:'Ride days',s:'The Tall Post and a row of forty gifts',g:1,need:()=>!!G.rideDays,go:()=>G.rideDays.open()},
+   {k:'showday',icon:'podium',t:'Show day',s:'Ride to music, and a board with a new week every Monday',g:1,need:()=>!!G.showDay,go:()=>G.showDay.open()},
    {k:'market',t:'Market',s:'Horses, tack and supplies',g:1,big:true,source:'shopBtn',go:clickId('shopBtn')},
    {k:'ranch',t:'Build your ranch',s:'Buildings, furniture and land',g:1,source:'buildBtn',go:clickId('buildBtn')},
    {k:'character',t:'Your rider',s:'Clothes, hair and accessories',g:3,source:'charBtn',go:clickId('charBtn')},

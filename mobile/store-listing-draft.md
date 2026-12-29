@@ -29,7 +29,7 @@ LOOK AFTER THEM YOURSELF
 Get down from the saddle. Hold out an apple and your horse takes it from your hand. Brush until the coat shines, lead your horse on a rope, or just stand together for a while. No horse here ever starves or gets ill because you were away.
 
 COMPETE
-17 events: show jumping, dressage, races and more. Practise your jumps first, then ride for a ribbon.
+17 events: show jumping, dressage, races and more. Practise your jumps first, then ride for a ribbon. On a show day your horse dances to music while you give the signs in step with the tune. On a ride day you bring the post round, carry sacks to the mill, or catch a runaway and find out who is missing it.
 
 MAKE IT YOURS
 Choose your rider's face, hair and clothes. Give your horses 19 mane styles, 12 tail styles, and more than 100 things to wear. Build up your ranch and let 20 kinds of pets come along, from a fluffy chick to a small dragon.
@@ -50,6 +50,8 @@ No ads. No chat with strangers. No real-money purchases. You can play without th
 | --- | --- |
 | 104 breeds | `BREEDS3` of the app edition: 48 natural, 30 magic, 6 unicorns, 5 winged, 15 dragons |
 | 17 events | `EVENTS3`: jumping, races, dressage and more |
+| the show day with music | `assets/features/show-day.js`: three rides, all tunes our own |
+| the three ride days | `assets/features/ride-days.js`: The Tall Post, The Mill Run, Steady Now |
 | more than 100 things to wear, 19 mane and 12 tail styles | the Market and Horse Style of the app edition (118 things) |
 | 20 kinds of pets | `PETS3` |
 | roll and flip | `assets/air-tricks.mjs` |

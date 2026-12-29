@@ -8,11 +8,11 @@ export function install(G){
  const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),kept=()=>K.clean(S.fresh()?.rideDays),ver='?v=1';
  const GAME={tall:{fetch:()=>import('../ride-days/tall-ride.js?v=steady-now-1').then(m=>m.createTallRide),say:'📦 Wren is fetching the parcels.',busy:'Bring the post round first, or press the cross.',fly:'Not with a tower on your back! Bring the post round first.'},
   mill:{fetch:()=>import('../ride-days/mill-ride.js?v=steady-now-1').then(m=>m.createMillRide),say:'The mill run is being set up.',busy:'Ride the mill run to its end first, or press the cross.',fly:'Not between the ropes! Ride the mill run to its end first.'},
-  steady:{fetch:()=>import('../ride-days/steady-ride.js?v=1').then(m=>m.createSteadyRide),say:'Somebody has lost a horse.',busy:'Bring the runaway home first, or press the cross.',fly:'Wings would frighten it even more! Bring the runaway home first.'}};
+  steady:{fetch:()=>import('../ride-days/steady-ride.js?v=show-day-1').then(m=>m.createSteadyRide),say:'Somebody has lost a horse.',busy:'Bring the runaway home first, or press the cross.',fly:'Wings would frighten it even more! Bring the runaway home first.'}};
  const load=(k='tall')=>made[k]?Promise.resolve(made[k]):loading[k]||=Promise.all([GAME[k].fetch(),import('../ride-days/ui.js?v=steady-now-1'),k==='steady'?import('../ride-days/steady-ui.js?v=1'):null]).then(async([make,u,v])=>{UI=u;if(v)SUI=v;return made[k]=await make({G,onDone:done,onCard:card});}).catch(e=>{console.error('ride days',e);G.toast('This ride could not be fetched. Please try again in a little while.');return null;}).finally(()=>{loading[k]=null;});
  /** '' when she may start now, or one short reason */
  function why(){
-  if(P.onFoot||G.onFoot?.on)return 'Sit on your horse first.';if(P.flying)return 'Land first.';
+  if(G.showDay?.state)return 'Ride to the last bow first.';  if(P.onFoot||G.onFoot?.on)return 'Sit on your horse first.';if(P.flying)return 'Land first.';
   if(G.course?.get?.())return 'Finish your event first.';if(G.course?.drillActive?.())return 'Finish your lesson first.';if(G.trail?.ride)return 'Finish your trail ride first.';
   if(G.airSchool?.active?.())return 'Land first.';if(G.rescueRide?.snapshot?.().active)return 'Bring the horse home first.';if(G.roundup?.state?.().active)return 'Finish the roundup first.';
   if(G.valleyTales?.busy)return 'Finish your tale first.';if(G.wreathRoad?.feast?.ride?.on||G.letterDay?.feast?.ride?.on)return 'Finish your ride first.';if(G.worldPkg?.vehicle?.())return 'Finish your balloon or ferry ride first.';
@@ -129,5 +129,5 @@ export function install(G){
  S.ensure?.(s=>{if(s.rideDays!==undefined)s.rideDays=K.clean(s.rideDays);});
  G.rideDays={open,start,why,openGift,load,kept,row:()=>K.row(kept()),stop:()=>game?.stop(),get game(){return game;},get state(){return game?.state||null;},
   /** the place where companions wait while a ride is ridden alone, or null */
-  get alone(){return game?.on&&game.alone||null;}};
+  get alone(){return game?.on&&game.alone||G.showDay?.alone||null;}};
 }

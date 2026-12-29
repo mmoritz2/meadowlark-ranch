@@ -289,6 +289,7 @@ export function tickNativeHorse(rig,speed,dt,turn=0){
  if(turningInPlace)rate=.40+.30*Math.min(1,Math.abs(turn));
  if(gait==='fly')rate=cap.dragonTravel?(rig.profile.nativeFlightRate||1)*(1+.12*actual/Math.max(1,cap.flightMaxSpeedMps)):Math.max(.1,Math.min(1,rate||1));else rate=Math.min(cap.cadenceLimit,Math.max(0,rate));
  if(motion.own)rate=motion.own.pace({gait,lead,speed:actual/cap.worldScale/(rig.profile.akhalStride||1),turn,inPlace:turningInPlace,reversing,dt,frame:rig.nativeRoot,lengthS:record?.durationS||1});
+ if(rig.beatRate)rate*=rig.beatRate;   // a ride to music: the legs fall in with the tune (show-day/show-ride.js)
  // In the air a horse-shaped dragon does not gallop on nothing: its wings carry it and its legs trail (dragon-horse.js).
  if(rig.nativeFlying&&!gaits.fly&&rig.profile.dragonLook){gait='stand';rate=1;}
  motion.set(gait,{lead,speedMps:actual});motion.setTurn(turn);motion.update(dt,{rate,direction:reversing?-1:1});

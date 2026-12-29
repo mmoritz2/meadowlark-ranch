@@ -7,13 +7,13 @@ import {createUI} from './ui.js?v=steady-now-1';
 import {createSteadyUI,signHearts} from './steady-ui.js?v=1';
 import {createRope} from './steady-rope.js?v=1';
 import {createLook} from './steady-look.js?v=1';
-import {createGuide} from './way-finder.mjs?v=1';
+import {createGuide,clearLine} from './way-finder.mjs?v=1';
 import {runAlong} from '../side-by-side.mjs?v=side-by-side-1';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),ease=(dt,k)=>1-Math.exp(-dt*k);
 const LEAD={side:2.05,back:1.5,behind:4.6,wide:1.35},HOLD=.75,FACES=new URL('./faces.webp?v=1',import.meta.url).href;
 export async function createSteadyRide({G,onDone,onCard,random=Math.random}){
  const T=G.THREE,W=G.world,P=G.horse.player,H=G.horse,ground=W.groundH,way=measure(RING),touch=()=>document.body.classList.contains('touch');
- const ui=createUI({G,onStop:()=>stop(),onCard}),air=createSteadyUI({G,onChoose:id=>choose(id),faces:FACES}),rope=createRope({THREE:T,scene:G.scene}),look=createLook({G}),guide=createGuide((x,z)=>!G.worldPkg?.open||G.worldPkg.open(x,z));
+ const ui=createUI({G,onStop:()=>stop(),onCard}),air=createSteadyUI({G,onChoose:id=>choose(id),faces:FACES}),rope=createRope({THREE:T,scene:G.scene}),look=createLook({G}),free=(x,z)=>!G.worldPkg?.open||G.worldPkg.open(x,z),guide=createGuide(free);
  let S=null,clock=0,had=[];const hand=new T.Vector3(),head=new T.Vector3(),one=l=>l[Math.floor(random()*l.length)%l.length];new Image().src=FACES;
  /* ---- sounds: only air ---- */
  let noise=null;function breathe(inn,sec,loud=1){const A=G.audio,ac=A?.ctx?.(),v=A?.muted?.()?0:A?.vol?.()??1;if(!ac||!v||ac.state!=='running')return;try{if(!noise){noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
@@ -95,7 +95,7 @@ export async function createSteadyRide({G,onDone,onCard,random=Math.random}){
   e.sp=d>3.9?W.steer(e,P.pos.x,P.pos.z,dt,2.2,{stop:3.2,base:.6,gain:.5,turn:3,pad:.6}):Math.max(0,e.sp-dt*3);e.wsp=e.sp;
  }
  function lead(dt){
-  follow(dt);const g=person(S.goal),d=Math.hypot(g.x-P.pos.x,g.z-P.pos.z),q=d<9?{x:g.x,z:g.z,left:d}:guide.tick(P.pos.x,P.pos.z,dt)||{x:g.x,z:g.z,left:d};ui.picture('h'+S.steady.state.hearts,signHearts(S.steady.state.hearts));
+  follow(dt);const g=person(S.goal),d=Math.hypot(g.x-P.pos.x,g.z-P.pos.z),q=d<4||d<9&&clearLine(free,P.pos.x,P.pos.z,g.x+(P.pos.x-g.x)/d*3.4,g.z+(P.pos.z-g.z)/d*3.4)?{x:g.x,z:g.z,left:d}:guide.tick(P.pos.x,P.pos.z,dt)||{x:g.x,z:g.z,left:d};ui.picture('h'+S.steady.state.hearts,signHearts(S.steady.state.hearts));
   ui.sign({name:'To '+PEOPLE[S.goal][0],how:d<11?WORDS.there:Math.round(q.left)+' m',here:d<4.6,turn:wrap(Math.atan2(q.x-P.pos.x,q.z-P.pos.z)-P.heading)});
   if(d>4.9||Math.abs(P.speed)>1.5)return;const say=(words,sec)=>ui.say({x:g.x,y:g.y+2.05,z:g.z},PEOPLE[S.goal][0],words,sec);
   if(S.goal!==S.owner){S.asked++;S.no.push(S.goal);if(!S.clues.includes(S.h.tip))S.clues.push(S.h.tip);say(one(WORDS.notMine)+' '+S.h.tip,5);S.phase='look';S.wait=3.6;return;}
