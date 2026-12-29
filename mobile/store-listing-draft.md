@@ -17,7 +17,7 @@ Apple's limits: name 30 characters, subtitle 30, promotional text 170, keywords 
 Your horse is waiting in the stall. Open the door and the whole valley is yours.
 
 RIDE
-Walk, trot, canter and gallop through meadows, woods, snowy hills and canyon country. Manes and tails move with every stride, hooves leave prints, and the tall grass parts in front of you.
+Walk, trot, canter and gallop through meadows, woods, snowy hills and canyon country. Manes and tails move with every stride, hooves leave prints, and the tall grass parts in front of you. A shower comes over the hills, and when the sun is back a rainbow stands over the valley.
 
 FIND YOUR HORSE
 109 breeds to discover. Friesians with feathered hooves, tall Shires, spotted Appaloosas and small, shaggy ponies. Then the magic ones: unicorns, winged pegasi, horses with starlight in their coats, and dragons you can saddle. Some you buy with coins you earned, some you raise as foals, and some run wild until they trust you.
@@ -53,6 +53,7 @@ No ads. No chat with strangers. No real-money purchases. You can play without th
 | 109 breeds | `BREEDS3` of the app edition: 53 natural, 30 magic, 6 unicorns, 5 winged, 15 dragons |
 | 17 events | `EVENTS3`: jumping, races, dressage and more |
 | the show day with music | `assets/features/show-day.js`: three rides, all tunes our own |
+| the shower and the rainbow | `assets/features/weather.js`, `assets/weather/sky-plan.mjs`: breeze, clouds, showers, storms, mist, snow in the mountains, a rainbow after rain; can be set to always fair |
 | the photo studio | `assets/features/photo-studio.js`: poses, hour and weather, lens, looks, frames, stickers, six albums with ten pictures each; pictures stay on the device |
 | the three ride days | `assets/features/ride-days.js`: The Tall Post, The Mill Run, Steady Now |
 | more than 100 things to wear, 19 mane and 12 tail styles | the Market and Horse Style of the app edition (118 things) |
