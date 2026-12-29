@@ -806,9 +806,7 @@ export function install(G){
    old._dead=true;try{old._dispose&&old._dispose();}catch(e){}
    r.rider=nr; applyRiderLook(nr,fit);
   }
-  const badge=!!m.bd; if(badge!==!!r.badge){r.badge=badge;
-   try{const grp=r.parts&&r.parts.group;const old=grp&&grp.children.find(o=>o.isSprite&&Math.abs(o.position.y-3.15)<1e-3);if(old){grp.remove(old);}
-    const tag=G.nameSprite((badge?'👑':'')+(G.net.isFriend(r.name)?'💚':'🌐')+r.name);tag.position.y=3.15;grp.add(tag);}catch(e){}}
+  const badge=!!m.bd; if(badge!==!!r.badge){r.badge=badge;try{G.net.retag(r);}catch(e){}}
  });
  G.ui.profileSection((name,r)=>r&&r.badge?'<div style="font-size:12px"><span style="background:#d4af37;color:#3a2a10;border-radius:8px;padding:1px 8px;font-weight:800">👑 PRESTIGE</span></div>':'');
  G.on('wallet',s=>{G.ui.hud.stat('dustEl','✨ '+(s.dust||0));});

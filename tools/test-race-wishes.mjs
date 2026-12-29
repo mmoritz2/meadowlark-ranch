@@ -41,7 +41,7 @@ test('the page of the save begins anew with the week and believes no nonsense',(
 test('what the help touches is really read in the race',()=>{
  assert.match(src('assets/features/course-engine.js'),/2\.2\+\(player\.padMore\|\|0\)/);assert.match(src('assets/features/course-engine.js'),/<4\.6\+\(c\.gateMore\|\|0\)/);
  assert.match(src('assets/features/race-cuts.js'),/KNOCK\*\(c\.railShare\?\?1\)/);assert.match(src('assets/features/events-pvp.js'),/c\.calm>0\)\{c\.calm--/);
- assert.match(src('assets/features/index.js'),/raceTogether,raceWishes,(rideDays,)?(showDay,)?(photoStudio,)?(shadowClock,)?(oldMine,)?(oldMaps,)?menuPolish/);
+ assert.match(src('assets/features/index.js'),/raceTogether,raceWishes,(rideDays,)?(showDay,)?(photoStudio,)?(shadowClock,)?(oldMine,)?(oldMaps,)?(riderRoad,)?menuPolish/);
 });
 test('no emoji and no web of brackets reaches the page from a horse name',()=>{
  const f=src('assets/features/race-wishes.js');assert.match(f,/esc\(r\.say\)/);assert.match(f,/esc\(o\.name\)/);

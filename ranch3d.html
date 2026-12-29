@@ -8506,7 +8506,7 @@ function makeHorse(cfg){
  const shadowM=contactShadow(g);
  return {group:g,legs,neck,tail,head,ears:[earL,earR],bitL,bitR,shadowM,wings,horn,crest};
 }
-function nameSprite(text){
+function nameSprite(text,ink=null){
  /* Was 256x64 with mipmaps on: past ~20px on screen the glyphs mipped away and the sign
     became a blank white pill, which is why distant signage read as floating paper. Four
     times the resolution, and no mipmaps so the text stays text. slice(0,12) was also
@@ -8523,7 +8523,7 @@ function nameSprite(text){
  let fs=56;
  c.font='700 '+fs+'px "Trebuchet MS",sans-serif';
  while(c.measureText(label).width>384&&fs>22){fs-=2;c.font='700 '+fs+'px "Trebuchet MS",sans-serif';}
- paintNamePlate(c,label,{x:56,width:400,size:fs,centre:256,baseline:68+fs*0.34});
+ paintNamePlate(c,label,{x:56,width:400,size:fs,centre:256,baseline:68+fs*0.34,ink});
  const tx=new THREE.CanvasTexture(cv);tx.userData.paintedOnce=true;
  tx.colorSpace=THREE.SRGBColorSpace;
  tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false;
@@ -10642,7 +10642,7 @@ function removeDecor(o){
  const c=DECOR_CAT[o.d.t]; liftDecor(o);
  const gems=decorGems(c,o.d.pay),back=Math.floor((gems||c.price)/2);   // half of what was paid, in what it was paid with
  syncSave(sv=>{ sv.decor=(sv.decor||[]).filter(d=>d.id!==o.d.id); if(gems)sv.gems=(sv.gems||0)+back; else sv.coins+=back; for(const h of sv.horses)if(h.hitch===o.d.id)h.hitch=null; });
- refreshWallet(); _ranchLvlCache=ranchLevel(freshSave()); toast('🧹 Removed · +'+back+(gems?'💎':'🪙')+' back'); G.run('decorRemoved',o.d,c);
+ refreshWallet(); _ranchLvlCache=ranchLevel(freshSave()); if(!c.gift)toast('🧹 Removed · +'+back+(gems?'💎':'🪙')+' back'); G.run('decorRemoved',o.d,c);
 }
 function openBuild(){
  const p=$('buildPanel'); if(p.style.display==='flex'){p.style.display='none';return;}
@@ -11858,7 +11858,10 @@ function makeRemoteRig(breed){
  const rig={...inst,phase:Math.random(),collectionDefaultTack:true,restQ:inst.bones.map(b=>b.quaternion.clone())};rigCalibrate(rig);initGameHero(THREE,rig);return rig;
 }
 const remoteBreedPending=new Map();
-function remoteTag(nm){const tag=nameSprite((isFriend(nm)?'💚':'🌐')+nm);tag.position.y=3.15;return tag;}
+function remoteTag(nm,ink){const tag=nameSprite((isFriend(nm)?'💚':'🌐')+nm,ink);tag.position.y=3.15;return tag;}
+/* the plate over a friend, made anew: another name, another colour (features/rider-road.js), or the crown (features/tack-wardrobe.js) */
+function retag(r){const g=r.parts.group,old=r.tag;for(const o of g.children.filter(o=>o.isSprite&&Math.abs(o.position.y-3.15)<1e-3))g.remove(o);if(old){const i=nameSprites.indexOf(old);if(i>=0)nameSprites.splice(i,1);old.material.map?.dispose();old.material.dispose();}
+ g.add(r.tag=r.badge?nameSprite('👑'+(isFriend(r.name)?'💚':'🌐')+r.name,r.ink):remoteTag(r.name,r.ink));r.tag.position.y=3.15;}
 function remoteUpdate(m){
  if(typeof m.x!=='number'||typeof m.z!=='number')return;
  let r=remotes[m.id];
@@ -11918,7 +11921,7 @@ function remoteUpdate(m){
   r=remotes[m.id]={parts,rider,breed,rig:rrig,bridle:r_bridle,name:nm,tag,x:m.x,z:m.z,tx:m.x,tz:m.z,heading:m.h||0,sp:0,phase:Math.random()*6,lastSeen:0};
   chatMsg('🌐',nm+' is riding nearby!');
  }
- {const nm=String(m.n||'Rider').slice(0,14);if(r.name!==nm){r.name=nm;r.parts.group.remove(r.tag);r.parts.group.add(r.tag=remoteTag(nm));}}      // she picked another name, or another number
+ {const nm=String(m.n||'Rider').slice(0,14);if(r.name!==nm){r.name=nm;retag(r);}}      // she picked another name, or another number
  r.tx=m.x;r.tz=m.z;
  r.theading=m.h||0;
  r.sp=m.sp||0;r.reverse=m.rev===1;
@@ -15473,7 +15476,7 @@ function installFeatures(){
       inside a canopy with the horse behind a wall of leaves. Trees are not colliders — you
       ride through them — so this is the only list that says where they are. */
    forestPoints},
-  net:{SOCIAL,net,remotes,lbData,myName,isFriend,publish:netPublish,subscribe:netSubscribe,sendChat:netSendChat,onMessage:netOnMessage,publishMyBoards,openProfile,chatMsg,feedLine:addFeedLine,showBubble,netConnect,topic:netTopic,subs:NET_SUBS,publicName,isPublicName,suggestName,nameForOthers,words:SAFE_WORDS,refreshBlocked:()=>blockedBook.read(),riderNames:RIDER_NAMES},
+  net:{SOCIAL,net,remotes,retag,lbData,myName,isFriend,publish:netPublish,subscribe:netSubscribe,sendChat:netSendChat,onMessage:netOnMessage,publishMyBoards,openProfile,chatMsg,feedLine:addFeedLine,showBubble,netConnect,topic:netTopic,subs:NET_SUBS,publicName,isPublicName,suggestName,nameForOthers,words:SAFE_WORDS,refreshBlocked:()=>blockedBook.read(),riderNames:RIDER_NAMES},
   time:{seasonNow,passSeason,seasonByNumber:n=>seasonByNumber(n,SOUTH),south:()=>SOUTH,setSouth(on){SOUTH=!!on;},turnRow:seasonRoll,payPassRows,weekKey,isoWeekKey,dateKey,marketDay,calMonth,dayT:()=>dayT,setDay:v=>window._setDay(v),setSky:(mode,sec)=>{weather.mode=mode;weather.timer=sec;G.weather?.hold(mode,sec);},skyNow:()=>weather.mode},
   roundup:{isActive:()=>ROUND.on,start:startRoundup,cancel:()=>endRoundup(true),retrySave:retryRoundupSave,pending:()=>ROUND.pending?.proof||null,state:roundupState,shared:{start:startSharedRoundup,state:sharedRoundupState,setStartupWaiting:setSharedRoundupStartupWaiting,setRiders:setSharedRoundupRiders,applySnapshot:applySharedRoundupSnapshot,stop:stopSharedRoundup}},
   course:{get:()=>course,practiceJumps:jumps,drillActive:()=>DRILL.on||!!DRILL.pending,drillState,cancelDrill,riddenGait:()=>gaitName(Math.abs(player.speed)),arrow,startCourse,cancelCourse,finishCourse,finishDressage,awardRibbons,judgeJump,weeklyFeatured,startDressage,startDrill,retryDrillSave,startRoundup,ARENA_LETTERS,DRESSAGE_TESTS,eventPar,kinds:COURSE_KINDS,styleGates,ROUTE_REV,routeRev:routeRevOf,boardKey},

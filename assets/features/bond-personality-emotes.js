@@ -608,5 +608,5 @@ export function install(G){
  G.on('boot',()=>{refreshRecov();syncLiveBond();});
 
  /* ---- exports for the other packages ---------------------------------------------------------- */
- Object.assign(G.horse,{burst,flushBondToasts:flushToasts,bondLevel,persOf,addBond,drink,persWhistleOk,persExhaust,persFearless,persRecover,persTraits,horseEmotes,riderEmote,emoteOwned,emoteUnlocked,endGesture,gestures,doWhistle,petNearby,RIDER_EMOTES,PET_ANIMS,BOND_LEVELS,BOND_NAMES,BOND_UNLOCKS,PERS_DEFAULT,spook,whistle,applyDirt,flushBondToasts:flushToasts,syncLiveBond,log:LOG});
+ Object.assign(G.horse,{burst,flushBondToasts:flushToasts,bondLevel,persOf,addBond,drink,persWhistleOk,persExhaust,persFearless,persRecover,persTraits,horseEmotes,riderEmote,emoteOwned,gesturePictures:GESTURE_PICTURES,emoteUnlocked,endGesture,gestures,doWhistle,petNearby,RIDER_EMOTES,PET_ANIMS,BOND_LEVELS,BOND_NAMES,BOND_UNLOCKS,PERS_DEFAULT,spook,whistle,applyDirt,flushBondToasts:flushToasts,syncLiveBond,log:LOG});
 }

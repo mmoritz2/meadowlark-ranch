@@ -1009,8 +1009,8 @@ b.c3-sec,div.c3-sec{display:flex!important;align-items:center;gap:var(--sp-2,8px
   strip.dataset.c3='shelf';
   const counts={};
   try{
-   Object.keys(DC).forEach(k=>{const c=DC[k]||{};const cat=c.cat||'yard';counts[cat]=(counts[cat]||0)+1;});
-   counts.all=Object.keys(DC).length;
+   Object.keys(DC).forEach(k=>{const c=DC[k]||{};if(c.gift)return;const cat=c.cat||'yard';counts[cat]=(counts[cat]||0)+1;});
+   counts.all=Object.keys(DC).filter(k=>!DC[k].gift).length;
   }catch(e){}
   strip.querySelectorAll('[data-fx^="ranch:cat:"]').forEach(b=>{
    try{

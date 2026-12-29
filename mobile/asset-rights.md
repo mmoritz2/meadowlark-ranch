@@ -27,6 +27,7 @@ it before a release. The gate `runtimeAssetRightsCleared` stays false until then
 | The rider’s freckles, sixteen face paints and plasters | drawn stroke by stroke by our own code (`assets/rider-face-paint.mjs`), nothing taken from elsewhere | ours | `assets/rider-face-look.mjs` |
 | The rider’s trousers, boots and gloves: cloth patterns, seams, fringes | drawn by our own code (`assets/rider-mix.mjs`), nothing taken from elsewhere | ours | on the rider’s existing clothes meshes |
 | The rider’s twenty-eight gestures, the little guitar and the telephone; pictures of the gestures and of the horse’s tricks | poses, models and pictures made by our own code (`assets/rider-gestures.mjs`, `assets/rider-gesture-play.js`, `tools/rider-gestures`) | ours | pictures show the game’s own rider and horse (their rows above) |
+| `assets/rider-road/*`, `assets/features/rider-road.js` | The rider's level: page, drawings, weathervane, flag, statues | Our own code and drawings. The outline of the galloping horse (`runner.mjs`, made by `tools/rider-road/runner.py`) and the statues are shapes of the game's horse, which is based on the CC BY 4.0 Akhal-Teke named above; its credit covers them. |
 | Saddles, clothes, wings, scales, coats, manes, movements, buildings | ours | - | - |
 
 ## Not in a game that earns money

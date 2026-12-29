@@ -317,10 +317,10 @@ export function install(G){
    +'<div style="color:#8c7a63">Points follow the price: 1 per 10🪙, 3 per 💎. Half of them are Merit Stars for the club board, and every 10💎 spent on decor is 1 more ⭐.</div></details>';
   html+=G.ranchShed?.buttons(sv)||'';                              // in the list, not in the bar at the foot: that bar stays in view and has to stay small
   html+='<div class="crow" style="gap:4px;flex-wrap:wrap">'+CATS.map(([k,l])=>'<button class="tabbtn '+(buildCat===k?'on':'')+'" style="font-size:11px;padding:4px 9px" data-fx="ranch:cat:'+k+'">'+l+'</button>').join('')+'</div>';
-  const keys=Object.keys(DC).filter(k=>{const c=DC[k];const ct=c.cat||'yard';if(buildCat==='all')return ct!=='seasonal'||c.season===sid||sv.decor.some(d=>d.t===k);if(buildCat==='seasonal')return ct==='seasonal'&&(c.season===sid||sv.decor.some(d=>d.t===k));return ct===buildCat;});
+  const keys=Object.keys(DC).filter(k=>{const c=DC[k];const ct=c.cat||'yard';if(c.gift&&!G.ranchShed.count(k)&&!sv.decor.some(d=>d.t===k))return false;if(buildCat==='all')return ct!=='seasonal'||c.season===sid||sv.decor.some(d=>d.t===k);if(buildCat==='seasonal')return ct==='seasonal'&&(c.season===sid||sv.decor.some(d=>d.t===k));return ct===buildCat;});
   if(buildCat==='seasonal'){const sn=G.time.seasonNow().def;html+='<div style="font-size:12px;color:#8c7a63">'+sn.emoji+' '+sn.name+' pieces are in the catalogue now; pieces you already own stay placed when the season turns.</div>';}
   if(buildCat==='indoor')html+='<div style="font-size:12px;color:#8c7a63">Indoor pieces go inside a 🏡 Ranch house — build one on a plot in the 📍 Land tab.</div>';
-  html+=keys.map(t=>{const c=DC[t];const have=sv.decor.filter(d=>d.t===t).length;const st=c.set&&DECOR_SETS[c.set];return '<div class="evrow">'+c.emoji+' <b>'+c.label+'</b><span style="font-size:11px">'+priceTxt(c)+' · '+R.decorPts(c)+' pts'+(st?' · '+st.label:'')+(c.season?' · '+({bloom:'🌸',sun:'☀️',ember:'🍂',frost:'❄️'}[c.season]||'')+' '+c.season:'')+(have?' · placed ×'+have:'')+'</span><button data-fx="ranch:place:'+t+'">Place</button></div>';}).join('');
+  html+=keys.map(t=>{const c=DC[t];const have=sv.decor.filter(d=>d.t===t).length;const st=c.set&&DECOR_SETS[c.set];return '<div class="evrow">'+c.emoji+' <b>'+c.label+'</b><span style="font-size:11px">'+(c.gift?'A present':priceTxt(c))+' · '+R.decorPts(c)+' pts'+(st?' · '+st.label:'')+(c.season?' · '+({bloom:'🌸',sun:'☀️',ember:'🍂',frost:'❄️'}[c.season]||'')+' '+c.season:'')+(have?' · placed ×'+have:'')+'</span>'+(c.gift&&!G.ranchShed.count(t)?'':'<button data-fx="ranch:place:'+t+'">Place</button>')+'</div>';}).join('');
   if(!keys.length)html+='<div style="font-size:12px;color:#b8a888">Nothing in this shelf right now.</div>';
   if(buildCat==='all'||buildCat==='sets'||buildCat==='seasonal'){ html+='<div style="font-size:12px;color:#8c7a63;margin-top:4px">🧩 Sets — place every piece for the bonus</div>'+Object.keys(DECOR_SETS).map(k=>{const d=DECOR_SETS[k],n=setProgress(sv,k),done=n>=d.pieces.length;return '<div class="evrow'+(done?' done':'')+'"><b>'+d.label+'</b><span>'+n+'/'+d.pieces.length+' · '+d.text+'</span>'+(done?'<span style="flex:none">✅</span>':'')+'</div>';}).join(''); }
   html+='<div class="crow" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button data-fx="ranch:move">✋ Move a piece</button><button data-fx="ranch:remove">🧹 Remove a piece</button><span style="font-size:11px;color:#8c7a63">'+sv.decor.length+' pieces · '+(document.body.classList.contains('touch')?'Turn / Fine rotate':'R/Q turn, Shift for fine turns')+' · walls snap end to end</span></div>';
@@ -346,7 +346,7 @@ export function install(G){
  G.ui.buildTab({id:'land',label:'📍 Land',render:landTab});
  G.ui.buildTab({id:'ranches',label:'🏡 Ranches',render:ranchesTab});
  G.ui.shopTab({id:'ranches',label:'🏡 Ranches',render:s=>ranchesTab(s)});
- G.ui.shopTab({id:'furniture',label:'🪑 Furniture',render:s=>'<div style="font-size:12px;color:#8c7a63">Furniture and decor live in the Build panel — '+Object.keys(DC).length+' pieces across '+(CATS.length-1)+' shelves, priced in coins and earned gems.</div><button data-fx="ranch:build" class="claimBtn">🏗️ Open the Build panel</button>'});
+ G.ui.shopTab({id:'furniture',label:'🪑 Furniture',render:s=>'<div style="font-size:12px;color:#8c7a63">Furniture and decor live in the Build panel — '+Object.keys(DC).filter(k=>!DC[k].gift).length+' pieces across '+(CATS.length-1)+' shelves, priced in coins and earned gems.</div><button data-fx="ranch:build" class="claimBtn">🏗️ Open the Build panel</button>'});
  function reopenBuild(){const p=$('buildPanel');if(p)p.style.display='none';G.ui.openBuild();}
  /* the stable: header, per-horse tack / hitch buttons */
  G.ui.stableHeader(s=>{const inside=barnList(s),cap=barnCap(s),hit=s.horses.filter(h=>h.hitch).length;const stars=ranchStars(s);return '<div style="font-size:11.5px;color:#8c7a63;padding:0 2px">🏠 <b>'+inside.length+' in the barn</b> ('+cap+' stalls at '+homeRanch(s).label+')'+(hit?' · ⛓️ '+hit+' hitched':'')+' · ✨ stalled horses gain <b>'+API.stallRate().toFixed(1)+' XP/h</b> at Lv '+R.level()+' '+'⭐'.repeat(stars)+(inside.length>cap?' · <span style="color:#b0552f">'+(inside.length-cap)+' waiting for a stall — build a Stable block</span>':'')+'</div>';});
@@ -366,6 +366,7 @@ export function install(G){
  G.ui.action('ranch',(a,el)=>{
   const op=a[0];
   if(op==='cat'){buildCat=a[1]||'all';reopenBuild();}
+  else if(op==='place'&&DC[a[1]]?.gift&&!G.ranchShed.count(a[1]))toast('That one is a present from your rider’s road.');
   else if(op==='place'){const c=DC[a[1]];if(c)G.askGems(G.ranchShed.count(a[1])||c.price?0:c.gems||0,'The '+c.label.toLowerCase(),()=>R.startPlace(a[1]));}
   else if(op==='move'){R.startMoveMode();}
   else if(op==='remove'){R.startRemove();}

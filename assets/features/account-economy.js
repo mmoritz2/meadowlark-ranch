@@ -315,7 +315,7 @@ export function install(G){
   const ge=$('gemEl'); if(ge&&ge.parentElement){let pill=ge.parentElement.querySelector('.gemx2');if(gemMul()>1){if(!pill){pill=document.createElement('em');pill.className='gemx2';pill.textContent='×2';pill.title='Double-gem weekend';ge.parentElement.appendChild(pill);}}else if(pill)pill.remove();}
   const wr=welcomeReady(w); if(wr)U.hud.badge('questBtn',wr);
   const L=prestigeLevel(w);
-  if(L!==PL){const up=L>PL;PL=L;S.sync(sv=>{sv.prestige.lvl=L;});if(up&&w.prestige.lvl<L){G.sGem();try{toast('🎖️ Prestige '+L+' — '+P_TITLES[L-1]+'!'+(P_PERKS[L]?' '+P_PERKS[L][1]:''));}catch(e){}}}
+  if(L!==PL){const up=L>PL;PL=L;S.sync(sv=>{sv.prestige.lvl=L;});if(up&&w.prestige.lvl<L){G.sGem();try{toast('🎖️ You have a new title: '+P_TITLES[L-1]+'.'+(P_PERKS[L]?' '+P_PERKS[L][1]+'.':''));}catch(e){}}}
  });
  G.on('state',o=>{
   const s=S.fresh()||{};

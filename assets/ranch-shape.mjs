@@ -65,7 +65,7 @@ export const KINDS={
  mission:G=>G.quest.STORY.map(m=>m.ch+'|'+m.label),missionLabel:G=>ids(G.quest.STORY,'label'),
  daily:G=>ids(G.quest.DAILYQ,'type'),achievement:G=>ids(G.quest.ACHS),npc:G=>ids(G.quest.NPC_DEFS),sideQuest:G=>ids(G.storyQuests.SIDEQ),starterCoat:G=>ids(G.storyQuests.STARTER_COATS,0),
  collection5:G=>[...keys(G.tables.COLL_SETS),'vistas','bottles'],chest:G=>ids(G.tables.CHESTS),region:G=>ids(G.tables.REGIONS).filter(Boolean),fishSpot:G=>ids(G.tables.FISH_SPOTS),trader:G=>ids(G.tables.TRADERS),
- emote:G=>keys(G.horse.RIDER_EMOTES),
+ emote:G=>keys(G.horse.RIDER_EMOTES),nameColour:G=>ids(G.riderRoad.NAME_COLOURS),roadDeed:G=>keys(G.riderRoad.DEEDS),
  season:G=>Array.from({length:G.time.seasonNow().row.n+1},(_,i)=>'S'+i),seasonId:G=>ids(G.tables.SEASONS),
  challenge:G=>ids(flat(G.seasons.CHALLENGES)),storeItem:G=>ids(flat(G.seasons.STORE)),seasonTack:G=>[...ids(G.tables.SEASONS),...ids(G.account.PRESTIGE_SHOP).map(k=>'prestige-'+k)],
  wear:G=>[...ids(G.wardrobe.WARDROBE),...G.wardrobe.GEAR,...ids(flat(G.wardrobe.SEASON_OUTFITS)),...flat(G.seasons.STORE).filter(x=>x.kind==='outfit').map(x=>'sn:'+x.id),'prestige'],
@@ -259,6 +259,7 @@ export const RANCH=obj({
  rideDays:obj({stamps:int(99900),opened:int(99900),calm:obj({rounds:int(99900),most:int(9),fast:int(9990)}),windy:obj({rounds:int(99900),most:int(9),fast:int(9990)}),slow:obj({rounds:int(99900),most:int(9),fast:int(9990)}),quick:obj({rounds:int(99900),most:int(9),fast:int(9990)}),shy:obj({rounds:int(99900),most:int(9),fast:int(9990)}),wild:obj({rounds:int(99900),most:int(9),fast:int(9990)})}),        // the ride days (ride-days/rules.mjs)
  photoBook:obj({n:int(99900),done:map(one(PHOTOS),yes),paid:map(one(ALBUM_PRIZES),yes)}),        // the photo albums: what was found, never a picture (photo-studio/keep.mjs)
  shadow:obj({found:map(one(['west','tower','ring','arch','snow']),one(['west','tower','ring','arch','snow','home'])),ask:map(one(['west','tower','ring','arch','snow']),yes),seen:yes,whole:yes}),        // the Shadow Clock: which slab woke and what it showed (shadow-clock/rules.mjs)
+ road:obj({p:int(99900),got:set(int(60)),name:one('nameColour'),day,by:map(one('roadDeed'),int(999)),st:obj({b:horse,g:horse})}),   // the rider's level (rider-road/rules.mjs)
  hob:obj({n:int(8),seen:yes,held:yes,help:yes}),        // Hob's old maps: how many are found (old-maps/plan.mjs)
  cave:obj({seen:yes,ask:yes,been:yes,sung:yes,pony:yes,star:yes,night:yes}),        // the old mine: what was found, sung and brought home (mine/song.mjs)
  showDay:obj({first:obj({rides:int(99900),best:int(1000)}),open:obj({rides:int(99900),best:int(1000)}),grand:obj({rides:int(99900),best:int(1000)}),week,top:obj({first:int(1000),open:int(1000),grand:int(1000)})}),        // the rides to music (show-day/keep.mjs)

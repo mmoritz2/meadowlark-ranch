@@ -41,6 +41,8 @@ const FINISH={
   hair:{color:[1.12,1.07,.98],roughness:.42,env:.34,specularColor:[1,.97,.92],sun:.16,pale:{calm:.85,tip:[.76,.745,.72],bounce:[1.42,1.28,1.12]}},eye:'#543f2c'},
  // Every other breed in his own colours: hair that gleams softly, never lacquer.
  breed:{coat:{color:[1,1,1],metalness:0,roughness:.50,envMapIntensity:.75,specularIntensity:.62,specularColor:[1,.96,.90],sheen:.16,sheenRoughness:.5,sheenColor:'#e6cfa8',normalScale:.9,look:{painted:true,muscle:0,dust:.05,soft:0,dapple:0,fiber:.50,bounce:[1.24,1.15,1.05]}},eye:'#543f2c'},
+ // The silver Orlov's: the same gleam, cool as moonlight.
+ silver:{coat:{color:[1,1,1],metalness:.34,roughness:.44,envMapIntensity:1.0,specularIntensity:.62,specularColor:[.93,.96,1],sheen:.24,sheenRoughness:.42,sheenColor:'#dbe6f6',normalScale:.75,look:{painted:true,muscle:0,dust:.03,soft:0,dapple:.02,fiber:.36,bounce:[1.16,1.14,1.12]}},eye:'#4a3524'},
  // The Akhal-Teke's: like polished metal under hair, and the gleam comes in the colour of the coat.
  metal:{coat:{color:[1,1,1],metalness:.30,roughness:.50,envMapIntensity:1.05,specularIntensity:.60,specularColor:[1,.95,.86],sheen:.28,sheenRoughness:.45,sheenColor:'#ffdca0',normalScale:.75,look:{painted:true,muscle:0,dust:.04,soft:0,dapple:.02,fiber:.36,bounce:[1.30,1.10,.98]}},eye:'#66482b'},
  // Ground for dark dyes and for magic coats, which bring their own colour, gleam and roughness.

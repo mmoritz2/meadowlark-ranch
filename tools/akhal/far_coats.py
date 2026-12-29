@@ -2,7 +2,7 @@
 list assets/akhal-far-coats.js. Run it after painting a coat (breed.py, breed_coat.py)."""
 import pathlib
 import cv2, numpy as np
-ROOT = pathlib.Path(__file__).resolve().parents[2]; OUT = ROOT / 'assets/models/akhal'; SIDE, ACROSS = 128, 9
+ROOT = pathlib.Path(__file__).resolve().parents[2]; OUT = ROOT / 'assets/models/akhal'; SIDE, ACROSS = 128, 10
 files = {'black': OUT / 'proud-black.webp', 'white': OUT / 'proud-white.webp'}
 for f in sorted((OUT / 'breeds').glob('*.webp')): files['coat:' + f.stem[5:] if f.stem.startswith('coat-') else 'breed:' + f.stem] = f
 assert len(files) <= ACROSS ** 2, 'the picture is full: make it larger'
