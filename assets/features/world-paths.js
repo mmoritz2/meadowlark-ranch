@@ -2,7 +2,7 @@ import {hollowpeakSourceDecisionGround} from '../hollowpeak-tree-cohort.mjs?v=qu
 import {installCoursedFieldWalls} from '../coursed-field-wall.mjs?v=coursed-field-wall-4';
 import {createPathStoneRenderView} from '../path-stone-render-view.mjs?v=path-stone-render-view-2';
 import {patchSeeThrough,seeThroughMaterial} from '../see-through.mjs?v=see-through-2';
-import {hedgeRecord,installRoadsideHedges} from '../roadside-hedge.mjs?v=roadside-hedge-1';
+import {hedgeRecord,installRoadsideHedges} from '../roadside-hedge.mjs?v=living-sky-1';
 /* Feature package 'world-paths' — the ground between places.
 
    The basin already had six worn tracks baked into ranch3d.html, and every one of them stops at

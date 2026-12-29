@@ -2,7 +2,7 @@
    drawer (store.js). An empty place says what belongs there. */
 import {ALBUMS,TASKS} from './albums.mjs?v=1';
 import * as store from './store.js?v=1';
-import {icon} from './look.js?v=1';
+import {icon} from './look.js?v=living-sky-1';
 import {asFile,canShare,handOver} from './hand.js?v=1';
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const CSS=`

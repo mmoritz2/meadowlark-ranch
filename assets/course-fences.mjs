@@ -6,7 +6,7 @@
 // fence of one kind, height and colour is built once and then shared by every course (geometry.userData.kept: do not dispose).
 import {mergeGeometries} from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import {setTimberBoxUV} from './timber-cladding.mjs?v=timber-cladding-1';
-import {hedgeArrays} from './roadside-hedge.mjs?v=roadside-hedge-1';
+import {hedgeArrays} from './roadside-hedge.mjs?v=living-sky-1';
 
 export const COURSE_COLOURS=Object.freeze({
  sky:['#3a6c95','#eeeade'],berry:['#93383c','#eeeade'],leaf:['#3b6f52','#eeeade'],sun:['#c9973a','#eeeade'],

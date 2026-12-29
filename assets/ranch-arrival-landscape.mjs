@@ -1,5 +1,5 @@
 import {nearThings} from './near-things.mjs?v=quick-colours-1';
-import {hedgeBush} from './roadside-hedge.mjs?v=roadside-hedge-1';
+import {hedgeBush} from './roadside-hedge.mjs?v=living-sky-1';
 // Original, metre-scale arrival landscape. A designed court, short lawn and
 // layered woody borders share the existing ground surface and never own physics.
 export const ARRIVAL_LANDSCAPE_PROFILE='ranch-estate-arrival-1';

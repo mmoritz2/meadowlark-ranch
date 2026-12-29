@@ -2,11 +2,11 @@
    the studio itself (assets/photo-studio/) is fetched when somebody wants to take a picture. */
 import * as K from '../photo-studio/keep.mjs?v=1';
 import * as store from '../photo-studio/store.js?v=1';
-import {createAlbumPage} from '../photo-studio/page.js?v=1';
+import {createAlbumPage} from '../photo-studio/page.js?v=living-sky-1';
 export const id='photo-studio';
 export function install(G){
  const S=G.save,P=G.horse?.player;if(!P)return;let studio=null,coming=null,asked=false,back=false;const kept=()=>K.clean(S.fresh()?.photoBook);
- const load=()=>studio?Promise.resolve(studio):coming||=import('../photo-studio/studio.js?v=1').then(m=>studio=m.createStudio({G,kept,onPicture,onAlbum:()=>{setTimeout(()=>page.open(),30);}})).catch(e=>{console.error('photo studio',e);G.toast('The camera would not open. Please try again in a little while.');return null;}).finally(()=>{coming=null;});
+ const load=()=>studio?Promise.resolve(studio):coming||=import('../photo-studio/studio.js?v=living-sky-1').then(m=>studio=m.createStudio({G,kept,onPicture,onAlbum:()=>{setTimeout(()=>page.open(),30);}})).catch(e=>{console.error('photo studio',e);G.toast('The camera would not open. Please try again in a little while.');return null;}).finally(()=>{coming=null;});
  /** what is in the way, or nothing */
  function why(){
   if(document.getElementById('load'))return 'A moment, the ranch is not ready yet.';if(G.renderer?.xr?.isPresenting)return 'Take the headset off for a picture.';

@@ -4,7 +4,7 @@ import {createStage} from './stage.js?v=kip-1';
 import {ABOUT,NAMES,UI,GATE,LETTER,KIP} from './words.mjs?v=kip-1';
 import * as gate from './gate.js?v=kip-1';
 import * as letter from './letter.js?v=kip-1';
-import * as kip from './kip.js?v=short-cuts-1';
+import * as kip from './kip.js?v=living-sky-1';
 import {holesOf} from './rules.mjs?v=kip-1';
 const PARTS={gate:{open:gate.createGate,ask:gate.ask,after:gate.after,ready:G=>!!G.worldPkg?.townDress?.timber&&!!G.lampLight},letter:{open:letter.createLetter,ask:letter.ask,after:letter.after,ready:G=>!!G.waterPkg?.jetty},kip:{open:kip.createKip,ask:kip.ask,after:kip.after,ready:G=>!!G.courseFences?.()&&!!G.anim?.carry}};
 const LINES={gate:GATE.idle,letter:LETTER.idle,kip:KIP.idle};
