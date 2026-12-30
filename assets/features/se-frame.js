@@ -295,7 +295,7 @@ export function install(G){
    {k:'journey',t:'Journey',s:'Story, quests and daily goals',g:3,big:true,source:'questBtn',go:clickId('questBtn')},
    {k:'events',t:'Riding events',s:'Courses, races and challenges',g:1,source:'eventsBtn',go:clickId('eventsBtn')},
    {k:'feasts',icon:'special',t:'Feast days',s:'Letter Day, the Wreath Road and more',g:1,need:()=>!!G.openFeasts,go:()=>G.openFeasts()},
-   {k:'ridedays',icon:'emotes',t:'Ride days',s:'The Tall Post and a row of forty gifts',g:1,need:()=>!!G.rideDays,go:()=>G.rideDays.open()},
+   {k:'ridedays',icon:'emotes',t:'Ride days',s:'Four games and a row of forty gifts',g:1,need:()=>!!G.rideDays,go:()=>G.rideDays.open()},
    {k:'showday',icon:'podium',t:'Show day',s:'Ride to music, and a board with a new week every Monday',g:1,need:()=>!!G.showDay,go:()=>G.showDay.open()},
    {k:'market',t:'Market',s:'Horses, tack and supplies',g:1,big:true,source:'shopBtn',go:clickId('shopBtn')},
    {k:'ranch',t:'Build your ranch',s:'Buildings, furniture and land',g:1,source:'buildBtn',go:clickId('buildBtn')},

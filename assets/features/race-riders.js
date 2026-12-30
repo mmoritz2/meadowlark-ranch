@@ -22,9 +22,9 @@ export function install(G){
 
  /* ---- before the race ---- Whoever opens a race's card will probably ride it: their people and horses are fetched then. */
  function expect(names){if(!company_())return;const come=new Set((names||[]).map(n=>riderOf(n)?.id));
-  for(const [id,e] of people)if(!come.has(id)&&!field?.list.some(g=>g.entry===e))dismiss(e);      // the small company has room for one race: who was only expected before stays at home
+  for(const [id,e] of people)if(!come.has(id)&&!field?.list.some(g=>g.entry===e)&&!guests.has(id))dismiss(e);      // the small company has room for one race: who was only expected before stays at home
   for(const n of names||[]){const w=riderOf(n);if(!w)continue;call(person(w));H.breedModels?.load?.(w.breed)?.catch?.(()=>{});}waiting=30;}
- let waiting=0;
+ let waiting=0;const guests=new Set();
 
  function lineUp(GH,c,by){
   put(out);out=[];const L=GH.fin+GH.run,gates=GH.cum.slice(0,GH.pts.length),raw=s=>{if(s<0)return [GH.g0[0]+GH.dir[0]*s,GH.g0[1]+GH.dir[1]*s];return by.loop(s);};
@@ -146,17 +146,26 @@ body.se-ov-open #rrSay,body.se-frame-open #rrSay,body.se-screen-open #rrSay,body
   if(out.left<=0||quiet&&out.left<9){put(out);out=[];field=null;}
  }
  G.on('tick',(dt,t)=>{
-  clock+=dt;if(waiting>0){waiting-=dt;if(waiting<=0&&!field)for(const e of people.values())dismiss(e);}
-  const live=field||waiting>0;if(crew&&(live||clock<idle)){if(live)idle=clock+6;crew.update(dt,{entries:[...people.values()],player:P.pos,ready:true});}
+  clock+=dt;if(waiting>0){waiting-=dt;if(waiting<=0&&!field)for(const e of people.values())if(!guests.has(e.def.id))dismiss(e);}
+  const live=field||waiting>0||guests.size>0;if(crew&&(live||clock<idle)){if(live)idle=clock+6;crew.update(dt,{entries:[...people.values()],player:P.pos,ready:true});}
   if(out.length&&field)rideOut(dt,t);speak(dt);
  });
  let idle=0;
+ /* ---- for another game ---- One of them on the own horse, to be ridden about by that game (ride-days/firefly-ride.js). `move`
+    puts horse and rider where they are now; `free` sends both home. */
+ function lend(nm,seed=1){
+  const w=riderOf(nm);if(!w||!H.makeHorse||!company_())return null;let parts=null;try{parts=H.makeHorse({colors:{body:w.body,mane:w.mane},seed,tack:'#5a3a24',bridle:true});}catch(e){}if(!parts?.group)return null;
+  const g={nm,who:w,parts,col:[w.body,w.mane,w.breed],entry:person(w),rider:{g:new T.Object3D()},hoofs:createHoofContacts(),sp:0};parts.group.name='Guest | '+w.name;parts.group.add(g.rider.g);parts.group.visible=false;G.scene.add(parts.group);guests.add(w.id);call(g.entry);H.breedModels?.load?.(w.breed)?.catch?.(()=>{});
+  g.dress=()=>{if(!g.rig)try{H.dressWithRig(g,parts,{body:w.body,mane:w.mane},{breed:w.breed,seed,...dress(g)});}catch(e){}return !!g.rig?.skin&&!!crew?.get?.(w.id);};
+  g.move=(x,y,z,h,sp,dt,t)=>{parts.group.position.set(x,y,z);parts.group.rotation.y=h;g.dress();if(!g.rig)return;G.anim.tickRig(g,sp||.001,dt,t,0);sit(g,sp,dt,t);};
+  g.hide=()=>{parts.group.visible=false;g.entry.g.visible=false;};g.free=()=>{guests.delete(w.id);put([g]);};return g;
+ }
  /* one of them is not needed: a friend has taken the place */
  const away=g=>{if(g.entry)dismiss(g.entry);G.anim.dropReins?.(g);if(talk.who===g)talk.left=0;};
  /* a race that was given up: nobody rides on */
  const over=()=>{if(!out.length){field=null;talk.left=0;}};
 
- G.raceRiders={who:riderOf,name:n=>riderOf(n)?.name||n,tag:n=>{const w=riderOf(n);return w?w.name+' · '+n:n;},expect,lineUp,pace,speed,coolDown,where,dress,sit,watch,leave,over,away,say,
+ G.raceRiders={who:riderOf,name:n=>riderOf(n)?.name||n,tag:n=>{const w=riderOf(n);return w?w.name+' · '+n:n;},expect,lend,lineUp,pace,speed,coolDown,where,dress,sit,watch,leave,over,away,say,
   way:()=>field?.way||null,lies:()=>field?(field.c.hazards||[]).map(h=>({x:h.x,z:h.z,...lying(h)})):[],
   state:()=>({field:!!field,bold:field?field.list.filter(g=>g.cut).map(g=>[g.nm,g.cut.jumped]):[],out:out.length,people:[...people.values()].map(e=>({id:e.def.id,there:!!crew?.get?.(e.def.id),shown:e.g.visible})),talk:talk.left>0?wordEl.textContent:null})};
 }

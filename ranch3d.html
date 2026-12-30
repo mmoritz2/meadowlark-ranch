@@ -780,6 +780,7 @@ import {ridingTravelCredit} from './assets/riding-distance.mjs?v=physical-ride-1
 import {createStardust} from './assets/stardust-trail.mjs?v=stardust-1';
 import {createRibbonAward,recordRibbonAward,verifiedRibbonAward} from './assets/ribbon-awards.mjs?v=final-ribbon-1';
 import {createTravelMap} from './assets/travel-map.js?v=valley-tales-1';
+import {createTravelMist} from './assets/travel-mist.js?v=1';
 import {createNPCCharacters} from './assets/npc-characters.js?v=gestures-1';
 import {createNPCImpostors} from './assets/npc-impostors.js?v=residents-4';
 import {createResidentLibrary} from './assets/resident-library.js?v=mill-run-1';
@@ -13300,6 +13301,7 @@ const FT=[['🏠 Ranch',0,5],['🐴 Pasture',-70,-10],['🏘️ Cottonwood',47,-
  /* The four new quarters. Each arrival point was checked for flat ground, no collider
     within two and a half metres, and no river — you land standing, not inside a rock. */
  ['🍂 Amberwood',300,-300],['🪻 Willowmere',310,300],['❄️ Frostpine',-300,-320],['🏜️ Ochre Reach',-330,300]];
+const TRAVEL_MIST=G.travelMist=createTravelMist({clear:()=>manualStepping||renderer.xr.isPresenting||!!$('load')});
 function fastTravelTo(index){
  const f=FT[index];if(!f||!Number.isFinite(f[1])||!Number.isFinite(f[2]))return false;
  if(G.run('travelGate',index))return false;
@@ -13307,9 +13309,10 @@ function fastTravelTo(index){
  if(G.worldPkg?.vehicle()){toast('Finish your balloon or ferry ride before traveling.');return false;}
  const region=G.worldPkg?.ftRegion(f);
  if(region&&!G.worldPkg.regionUnlocked(region)){G.worldPkg.lastLock=region.id;toast(G.worldPkg.lockText(region));return false;}
+ const place=f[0].replace(/^[^\p{L}\p{N}]+/u,''),dayT=G.time?.dayT?.()??.5,misty=TRAVEL_MIST.cover(place,dayT<.13||dayT>.87);   // the first picture of a new place takes its time: behind a little mist, which also says the name
  G.riding.releaseAll();player.pos.set(f[1],0,f[2]);player.speed=0;
  if(typeof f[3]==='number')player.heading=f[3];
- G.followCam?.reset();toast(f[0].replace(/^[^\p{L}\p{N}]+/u,'')+', here we come!');
+ G.followCam?.reset();if(!misty)toast(place+', here we come!');
  dailyEvt('ft',1);return true;
 }
 function buildFtBar(){
@@ -14114,6 +14117,7 @@ function startHints(){
 let stallTurn=0;
 const stallCovers=()=>!!G.stallCover&&!renderer.xr.isPresenting&&!$('load')&&(G.stallCover==='menu'?!!$('seMenu')?.classList.contains('on'):document.body.classList.contains('stall-ground')&&!$('seOv')?.classList.contains('on'));
 function tick(stepSeconds){
+ if(TRAVEL_MIST.on&&!manualStepping){if(TRAVEL_MIST.holds)return;TRAVEL_MIST.drawn();}
  if(G.stallCover==='menu'&&!manualStepping&&stallCovers()&&(stallTurn=(stallTurn+1)%10))return;
  const hidden=!manualStepping&&!renderer.xr.isPresenting&&!!$('load');
  if(quietStart.resting(hidden,hollowpeakStartupReady)){if(SLICES.busy&&!HORSE_ARRIVAL.settled)SLICES.run(()=>dressing()?28:200);else if(dressing())programWarmup.ask(20);return;}
