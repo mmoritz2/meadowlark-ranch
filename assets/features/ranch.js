@@ -10,6 +10,7 @@
    the chat party payload, all exposed to this file through G.ranchSys. Nothing runs at
    import time. */
 import {marked,stillLooks} from '../keep-horses.mjs?v=keep-horses-1';
+import {pieceCard,CSS as PIECE_CSS} from '../ranch-pieces.mjs?v=1';
 export const id='ranch';
 export function install(G){
  const {THREE,scene,$,toast}=G; const T=G.tables, R=G.ranchSys, W=G.world, S=G.save, H=G.horse;
@@ -51,7 +52,7 @@ export function install(G){
   dragon:{label:'🐉 Dragon set',pieces:['dragon_statue','dragon_banner','ember_brazier','scale_arch'],bonus:'xp',mul:1.05,text:'horses earn 5% more XP'},
   cozy:{label:'🛋️ Cosy home set',pieces:['bed','rug','lamp','fireplace'],bonus:'stall',mul:1.10,text:'stalled horses gain 10% more'},
  };
- const CATS=[['all','🧺 All'],['yard','🪵 Yard'],['garden','🌷 Garden'],['stable','🏠 Stable'],['indoor','🛋️ Indoor'],['build','🧱 Walls & floors'],['seasonal','🍂 Seasonal'],['sets','🐉 Sets']];
+ const CATS=[['all','🧺 All'],['yard','🪵 Yard'],['animals','🐔 Animals & beds'],['garden','🌷 Garden'],['stable','🏠 Stable'],['indoor','🛋️ Indoor'],['build','🧱 Walls & floors'],['seasonal','🍂 Seasonal'],['sets','🐉 Sets']];
  const STALL_BONUS={xpPerH:4,happyPerH:6,stamSxpPerH:2};
  const PARTY_PTS=LV[3];                                  // 320 — the free equivalent of the 4,000-point gate, a real build goal on this ladder
  const PARTY_LEN={short:90,long:180,epic:300};
@@ -302,7 +303,7 @@ export function install(G){
  API.stallTick=stallTick; API.barnList=barnList; API.stallRate=()=>STALL_BONUS.xpPerH*R.ranchMul('stall');
 
  /* ================= 8. panels ================= */
- let buildCat='all';
+ let buildCat='all',shelfCss=null;
  const meter=(pts,L)=>{const lo=LV[L-1]||0,hi=LV[L];const f=hi?Math.max(0,Math.min(1,(pts-lo)/(hi-lo))):1;return '<div class="crow" style="gap:8px;align-items:center"><span style="font-size:12px;font-weight:700;flex:none">🧱 '+pts+' pts</span><div class="cbar"><div style="width:'+Math.round(f*100)+'%;height:100%;background:linear-gradient(90deg,#a9d67f,#5f9d3e)"></div></div><span style="font-size:11px;color:#8c7a63;flex:none">'+(hi?'Lv '+(L+1)+' at '+hi:'max level')+'</span></div>';};
  const priceTxt=c=>c.gems&&!c.price?c.gems+'💎':(c.price||0)+'🪙';   // a piece with both prices is placed for coins from here
  function seasonId(){try{return G.time.seasonNow().def.id;}catch(e){return 'bloom';}}
@@ -320,7 +321,8 @@ export function install(G){
   const keys=Object.keys(DC).filter(k=>{const c=DC[k];const ct=c.cat||'yard';if(c.gift&&!G.ranchShed.count(k)&&!sv.decor.some(d=>d.t===k))return false;if(buildCat==='all')return ct!=='seasonal'||c.season===sid||sv.decor.some(d=>d.t===k);if(buildCat==='seasonal')return ct==='seasonal'&&(c.season===sid||sv.decor.some(d=>d.t===k));return ct===buildCat;});
   if(buildCat==='seasonal'){const sn=G.time.seasonNow().def;html+='<div style="font-size:12px;color:#8c7a63">'+sn.emoji+' '+sn.name+' pieces are in the catalogue now; pieces you already own stay placed when the season turns.</div>';}
   if(buildCat==='indoor')html+='<div style="font-size:12px;color:#8c7a63">Indoor pieces go inside a 🏡 Ranch house — build one on a plot in the 📍 Land tab.</div>';
-  html+=keys.map(t=>{const c=DC[t];const have=sv.decor.filter(d=>d.t===t).length;const st=c.set&&DECOR_SETS[c.set];return '<div class="evrow">'+c.emoji+' <b>'+c.label+'</b><span style="font-size:11px">'+(c.gift?'A present':priceTxt(c))+' · '+R.decorPts(c)+' pts'+(st?' · '+st.label:'')+(c.season?' · '+({bloom:'🌸',sun:'☀️',ember:'🍂',frost:'❄️'}[c.season]||'')+' '+c.season:'')+(have?' · placed ×'+have:'')+'</span>'+(c.gift&&!G.ranchShed.count(t)?'':'<button data-fx="ranch:place:'+t+'">Place</button>')+'</div>';}).join('');
+  if(!shelfCss){shelfCss=document.createElement('style');shelfCss.textContent=PIECE_CSS;document.head.appendChild(shelfCss);}
+  html+='<div class="rbShelf">'+keys.map(t=>{const c=DC[t],have=sv.decor.filter(d=>d.t===t).length,st=c.set&&DECOR_SETS[c.set];return pieceCard(t,c,{price:(c.gift?'A present':priceTxt(c))+' · '+R.decorPts(c)+' pts',more:[st?.label,c.season&&({bloom:'🌸 ',sun:'☀️ ',ember:'🍂 ',frost:'❄️ '}[c.season]||'')+c.season].filter(Boolean).join(' · '),placed:have,place:!c.gift||!!G.ranchShed.count(t)});}).join('')+'</div>';
   if(!keys.length)html+='<div style="font-size:12px;color:#b8a888">Nothing in this shelf right now.</div>';
   if(buildCat==='all'||buildCat==='sets'||buildCat==='seasonal'){ html+='<div style="font-size:12px;color:#8c7a63;margin-top:4px">🧩 Sets — place every piece for the bonus</div>'+Object.keys(DECOR_SETS).map(k=>{const d=DECOR_SETS[k],n=setProgress(sv,k),done=n>=d.pieces.length;return '<div class="evrow'+(done?' done':'')+'"><b>'+d.label+'</b><span>'+n+'/'+d.pieces.length+' · '+d.text+'</span>'+(done?'<span style="flex:none">✅</span>':'')+'</div>';}).join(''); }
   html+='<div class="crow" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button data-fx="ranch:move">✋ Move a piece</button><button data-fx="ranch:remove">🧹 Remove a piece</button><span style="font-size:11px;color:#8c7a63">'+sv.decor.length+' pieces · '+(document.body.classList.contains('touch')?'Turn / Fine rotate':'R/Q turn, Shift for fine turns')+' · walls snap end to end</span></div>';

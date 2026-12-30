@@ -35,8 +35,8 @@ export function install(G){
  G.on('interval30',()=>setTimeout(flush,0));
 
  /* ---- their voices: small synthetic calls, no recordings ---------------------------------- */
- const FAM={dog:'dog',corgi:'dog',fox:'yip',fennec:'yip',glimmerfox:'yip',cat:'cat',gryphling:'screech',piglet:'pig',goat:'bleat',lamb:'bleat',raccoon:'trill',owl:'owl',duck:'duck',chick:'chick',cinderchick:'chick',emberling:'growl',wyvern:'growl',mossfawn:'fawn'};
- function voice(k){const b=G.beep,f=FAM[k],hi=.5/Math.max(.3,tall(k));if(!b)return;
+ const FAM={dog:'dog',corgi:'dog',fox:'yip',fennec:'yip',glimmerfox:'yip',cat:'cat',gryphling:'screech',piglet:'pig',goat:'bleat',lamb:'bleat',raccoon:'trill',owl:'owl',duck:'duck',redhead:'duck',motherduck:'duck',hen:'hen',sussex:'hen',chick:'chick',cinderchick:'chick',emberling:'growl',wyvern:'growl',mossfawn:'fawn'};
+ function voice(k){const b=G.beep,f=FAM[k],hi=.5/Math.max(.3,f==='hen'||k==='redhead'||k==='motherduck'?.5:tall(k));if(!b)return;
   if(f==='dog')for(const d of [0,.42]){b(420*hi,170*hi,.13,'sawtooth',.05,d);b(260*hi,120*hi,.12,'square',.03,d+.01);}
   else if(f==='yip')for(const d of [0,.2,.44])b(760*hi,1150*hi,.09,'triangle',.07,d);
   else if(f==='cat'){b(560,840,.16,'triangle',.07);b(840,470,.34,'triangle',.06,.15);}
@@ -48,8 +48,11 @@ export function install(G){
   else if(f==='duck')for(const d of [0,.19,.38])b(430,290,.12,'sawtooth',.05,d);
   else if(f==='chick')for(const d of [0,.13,.26,.45])b(2500,3300,.06,'sine',.05,d);
   else if(f==='growl'){b(150,75,.55,'sawtooth',.07);b(230,95,.5,'square',.03,.05);}
+  else if(f==='hen')for(const [d,h]of [[0,1],[.17,1],[.36,1.5]])b(430*h,300*h,.08*h,'triangle',.07,d);
   else if(f==='fawn'){b(1050,820,.18,'sine',.07);b(980,760,.22,'sine',.06,.24);}
   else b(130,70,.1,'square',.09);}
+
+ G.petVoice=voice;
 
  /* ---- the pet on the screen ----------------------------------------------------------------- */
  const ui_={open:false,key:null,riding:null,note:''},panel=()=>document.getElementById('petPanel');

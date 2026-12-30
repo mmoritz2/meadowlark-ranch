@@ -1,0 +1,27 @@
+/* The birds of the ranch yard (assets/models/pets, made by tools/yard-birds): bones, movements and size, read from the files themselves. */
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
+const M=JSON.parse(readFileSync(new URL('../assets/models/pets/manifest.json',import.meta.url))).pets;
+function open(key){
+ const b=readFileSync(new URL('../assets/models/pets/'+M[key].file,import.meta.url)),n=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+n)),B=b.subarray(28+n);
+ const num=i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],c={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[a.type],o=(v.byteOffset||0),w={5126:4,5123:2,5121:1}[a.componentType],get=k=>w===4?B.readFloatLE(o+k*4):w===2?B.readUInt16LE(o+k*2):B[o+k];return Array.from({length:a.count},(_,i)=>Array.from({length:c},(_,q)=>get(i*c+q)));};
+ return {b,j,num};}
+const mul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+const turn=(q,v)=>{const [x,y,z,w]=q,t=[2*(y*v[2]-z*v[1]),2*(z*v[0]-x*v[2]),2*(x*v[1]-y*v[0])];return [v[0]+w*t[0]+y*t[2]-z*t[1],v[1]+w*t[1]+z*t[0]-x*t[2],v[2]+w*t[2]+x*t[1]-y*t[0]];};
+/** Every joint in every frame of one movement: name -> [{p,q}] */
+function frames({j,num},name){const A=j.animations.find(a=>a.name===name),n=num(A.samplers[0].input).length,T={};for(const c of A.channels)(T[c.target.node]??={})[c.target.path]=num(A.samplers[c.sampler].output);
+ const par={};j.nodes.forEach((d,i)=>(d.children||[]).forEach(c=>{par[c]=i;}));const out={};for(let f=0;f<n;f++){const got={},at=i=>got[i]??=(()=>{const d=j.nodes[i],t=T[i]?.translation?.[f]||d.translation||[0,0,0],q=T[i]?.rotation?.[f]||[0,0,0,1];if(par[i]===undefined)return {p:t,q};const P=at(par[i]),v=turn(P.q,t);return {p:P.p.map((x,k)=>x+v[k]),q:mul(P.q,q)};})();j.nodes.forEach((d,i)=>{if(i)(out[d.name]??=[]).push(at(i));});}return out;}
+const near=(a,b,e,m)=>assert.ok(Math.abs(a-b)<=e,m+': '+a+' and '+b);
+const HENS=['hen','sussex'],DUCKS=['redhead','motherduck'],ALL=[...HENS,...DUCKS];
+const JOINT={hen:{body:1.55,belly:.66,foot:.13,step:.50,duty:.62,beak:[0,.075,.71]},duck:{body:1.55,belly:.52,foot:.14,step:.34,duty:.62,beak:[0,-.19,1.14]}},of=k=>JOINT[HENS.includes(k)?'hen':'duck'];
+test('Every bird in the list is the bird in the file, is light enough for a yard, and says where it comes from',()=>{for(const k of ALL){const {b,j}=open(k),e=M[k];assert.equal(b.length,e.bytes,k);assert.equal(createHash('sha256').update(b).digest('hex'),e.sha256,k);
+ assert.ok(j.accessors[j.meshes[0].primitives[0].indices].count/3<=20000,k);assert.ok(b.length<1.6e6,k);assert.ok(e.credit.length>40,k);if(HENS.includes(k))assert.equal(e.license,'Meadowlark Ranch');else{assert.equal(e.license,'CC-BY-4.0');assert.match(e.credit,/Carnegie Museum/);assert.match(e.sourceUrl,/sketchfab/);}
+ for(const c of Object.values(e.clips))assert.ok(j.animations.some(a=>a.name===(c.name||c)),k+JSON.stringify(c));assert.equal(!!e.clips.swim,DUCKS.includes(k));}});
+test('Every point hangs on bones with shares that make one whole',()=>{for(const k of ALL){const {j,num}=open(k),a=j.meshes[0].primitives[0].attributes,W=num(a.WEIGHTS_0),J=num(a.JOINTS_0);for(let i=0;i<W.length;i++){near(W[i].reduce((x,y)=>x+y),1,1e-4,k+' point '+i);assert.ok(J[i].every(q=>q<j.skins[0].joints.length));}}});
+test('Every movement ends where it began',()=>{for(const k of ALL){const O=open(k);for(const a of O.j.animations){const F=frames(O,a.name);for(const [n,row] of Object.entries(F))row[0].p.forEach((v,q)=>near(v,row.at(-1).p[q],1e-3,a.name+' '+n));}}});
+test('Walking: the foot on the ground goes back evenly under the bird, never two feet in the air',()=>{for(const k of ALL){const c=of(k),O=open(k),F=frames(O,k+'.walk'),n=F.footL.length-1,go=2*c.step/c.duty/n;let both=0;
+ for(const s of['footL','footR']){let down=0;for(let i=0;i<n;i++){const a=F[s][i].p,b=F[s][i+1].p;assert.ok(a[1]>c.foot-.05,k+' '+s+' '+i+' '+a[1]);if(a[1]<c.foot+.01&&b[1]<c.foot+.01&&b[2]<a[2]){down++;near(a[2]-b[2],go,.02,k+' '+s+' step '+i);}}assert.ok(down>=n*.38,k+' '+s+' stands '+down+' of '+n);}
+ for(let i=0;i<n;i++)if(F.footL[i].p[1]>c.foot+.11&&F.footR[i].p[1]>c.foot+.11)both++;assert.equal(both,0,k);
+ if(HENS.includes(k)){let still=0;for(let i=0;i<n;i++)if(Math.abs(F.head[i+1].p[2]-F.head[i].p[2]+go)<go*.75)still++;assert.ok(still>=n*.4,'a hen keeps her head still in the air and then darts: '+still+' of '+n);}}});
+test('Feeding: the bill comes down to the ground and not into it; sitting: they sit on the ground',()=>{for(const k of ALL){const c=of(k),O=open(k),tip=frames(O,k+'.eat').head.map(h=>h.p[1]+turn(h.q,c.beak)[1]),lo=Math.min(...tip);assert.ok(lo<.24,k+' lowest '+lo);assert.ok(lo>-.06,k+' lowest '+lo);assert.ok(Math.max(...tip)>2.6,k);
+ const S=frames(O,k+'.sit');for(const f of S.body)near(f.p[1],c.body-c.belly,.03,k+' body');for(const s of['shankL','shankR'])for(const f of S[s])assert.ok(f.p[1]>.02,k+' '+s+' '+f.p[1]);}});
+test('Swimming: the feet stay under the duck and paddle one after the other',()=>{for(const k of DUCKS){const F=frames(open(k),k+'.swim'),n=F.footL.length;let apart=0;for(let i=0;i<n;i++){assert.ok(F.footL[i].p[1]<.6,k);if(Math.abs(F.footL[i].p[2]-F.footR[i].p[2])>.15)apart++;}assert.ok(apart>n*.4,k+' '+apart+' of '+n);}});

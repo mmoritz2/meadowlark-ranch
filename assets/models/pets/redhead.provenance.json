@@ -1,0 +1,51 @@
+{
+ "schemaVersion": 1,
+ "pets": [
+  "redhead",
+  "motherduck"
+ ],
+ "title": "Redhead Duck",
+ "creator": "Carnegie Museum of Natural History, Innovation Studio (CMP Innovation Studio)",
+ "creatorUrl": "https://sketchfab.com/cmp_innovation_studio",
+ "sourceUrl": "https://sketchfab.com/3d-models/14f196c232d14b4d819c9377463169ff",
+ "license": "CC-BY-4.0",
+ "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+ "credit": "\"Redhead Duck\" by the Innovation Studio of the Carnegie Museums of Pittsburgh (https://sketchfab.com/cmp_innovation_studio), CC BY 4.0, adapted (taken off its stand, light evened out, own webbed feet, thinned out to 14,000 triangles, given a skeleton and movements by tools/yard-birds, scaled) for Meadowlark Ranch.",
+ "notes": "A photogrammetry scan of a bird from the museum's own educational collection; the museum's page asks people to download it and share what they make. The file and its licence record came from the public Objaverse collection (Allen Institute for AI), where the licence is noted as 'by'.",
+ "approvedBy": "owner (free, safe models may be used)",
+ "downloaded": "2026-12-30",
+ "download": {
+  "file": "14f196c232d14b4d819c9377463169ff.glb (Objaverse)",
+  "format": "GLB",
+  "bytes": 1993968,
+  "sha256": "c32065dbac88a1b615e0290d5445f62ad71cfb61a3f4ab8b7c4f8a74f53cad0a"
+ },
+ "contents": {
+  "meshes": 1,
+  "triangles": 47280,
+  "textures": [
+   "1024x1024 colour (JPEG)"
+  ],
+  "skeleton": false,
+  "clips": [],
+  "pose": "standing upright on a wooden stand"
+ },
+ "prepared": [
+  {
+   "file": "redhead.glb",
+   "bytes": 1157944,
+   "sha256": "06368f03fdc0747bb12239e0627a5a5896a191ebcde14967ac28eade8c442157"
+  },
+  {
+   "file": "motherduck.glb",
+   "bytes": 1201648,
+   "sha256": "58208add93588bc63918fa5f6796e402f90702ab08069a3a1f0c475e8b26b6c2"
+  }
+ ],
+ "changes": [
+  "the stand and the feet glued to it cut away, own webbed feet and shins added (tools/yard-birds/unmount.py)",
+  "the body laid level, the light of the room evened out between the two sides",
+  "thinned out to 14,000 triangles, 13 bones, movements idle, walk, run, eat, wash, sit and swim (tools/yard-birds/rig.py)",
+  "the mother duck: the same body in a brown coat painted by tools/yard-birds/motherduck.py"
+ ]
+}

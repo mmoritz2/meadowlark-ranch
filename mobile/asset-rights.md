@@ -28,6 +28,9 @@ it before a release. The gate `runtimeAssetRightsCleared` stays false until then
 | The rider’s trousers, boots and gloves: cloth patterns, seams, fringes | drawn by our own code (`assets/rider-mix.mjs`), nothing taken from elsewhere | ours | on the rider’s existing clothes meshes |
 | The rider’s twenty-eight gestures, the little guitar and the telephone; pictures of the gestures and of the horse’s tricks | poses, models and pictures made by our own code (`assets/rider-gestures.mjs`, `assets/rider-gesture-play.js`, `tools/rider-gestures`) | ours | pictures show the game’s own rider and horse (their rows above) |
 | `assets/rider-road/*`, `assets/features/rider-road.js` | The rider's level: page, drawings, weathervane, flag, statues | Our own code and drawings. The outline of the galloping horse (`runner.mjs`, made by `tools/rider-road/runner.py`) and the statues are shapes of the game's horse, which is based on the CC BY 4.0 Akhal-Teke named above; its credit covers them. |
+| The birds of the ranch yard: red hen, Light Sussex hen | modelled, painted feather by feather and animated by our own code (`tools/yard-birds/hen.py`, `rig.py`), nothing taken from elsewhere | ours | `assets/models/pets/ATTRIBUTION.md` |
+| The drake and the mother duck of the ranch yard | scan “Redhead Duck” of the Carnegie Museum of Natural History (Innovation Studio), changed by us | CC BY 4.0 | `assets/models/pets/redhead.provenance.json` |
+| Animal homes, garden beds and their pictures | shapes ours, photographed in our own game | ours | `assets/yard/`, `assets/ranch-pieces.webp` |
 | Saddles, clothes, wings, scales, coats, manes, movements, buildings | ours | - | - |
 
 ## Not in a game that earns money
