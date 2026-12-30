@@ -38,18 +38,18 @@ export const stillLooks=(ent,horse)=>!!ent&&horse?.id!=null&&ent.of===horse.id&&
 
 /* Who stands where, and in which body: the field (with the horse taken along) and the row of stalls.
      horses, ride      the stable and the place in it of the ridden horse
-     companion         id of the horse taken along, or null
+     companion, along  ids of the horses taken along: the first one (or null), and the others
      pasture, stalls   how many fit
      field, row        the horses standing there now
      all               true: keep none of them
    Each place in the answer has `ent`, the standing horse that stays, or null when one has to be made;
    `came` when it only changes over from the other place. `gone` are the ones to take away. */
-export function planHorses({horses,ride,companion=null,pasture,stalls,field=[],row=[],all=false}){
+export function planHorses({horses,ride,companion=null,along:mates=[],pasture,stalls,field=[],row=[],all=false}){
  const wantField=[],wantRow=[];let n=0;
  for(let i=0;i<horses.length;i++){
   if(i===ride)continue;
-  const h=horses[i],along=companion!=null&&h.id===companion&&!h.egg;
-  if(!h.out&&!h.hitch&&wantRow.length<stalls)wantRow.push({i,slot:wantRow.length});
+  const h=horses[i],along=(companion!=null&&h.id===companion||mates.includes(h.id))&&!h.egg;
+  if(!along&&!h.out&&!h.hitch&&wantRow.length<stalls)wantRow.push({i,slot:wantRow.length});
   if(!along&&(!h.out||n>=pasture))continue;
   wantField.push({i,along});if(!along)n++;
  }

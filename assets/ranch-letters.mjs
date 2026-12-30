@@ -5,6 +5,7 @@
 
    A new letter in the game gets a line here; tools/test-safe-chat-import.mjs reads the sources and fails without it.
    Pure text in, text out. Runs in node. */
+import {letterName} from './families/plan.mjs?v=1';
 const GIFT='(?:a running braid|a title|a new way of standing|a golden name plate)',GIFTS=GIFT+'(?:(?:, '+GIFT+')* and '+GIFT+')?',FIND=' You find them under 🐎 My Horses, or in Care under 🎁 Level gifts\\.';
 const WHY='An exclusive horse|🎟️ (?<season>[^:]{1,40}) (?:pass|deluxe|banner) horse|🏅 A champion week on the weekly board|📷 First place in the weekly photo gallery|🏰 Top of the club\'s weekly (?:Merit Stars|Star Points) board|Five days of riding in one week';
 const RANCH='Meadowlark Ranch',WREN='Grandpa Wren',re=t=>new RegExp('^'+t+'$','u');
@@ -22,6 +23,7 @@ const PARTS={name:(v,may)=>may.name(v),names:(v,may)=>v.split(/, | and /).every(
  each:(v,may)=>[...v.matchAll(new RegExp('(.{1,40}?): '+GIFTS+'\\. ?','gu'))].every(m=>may.name(m[1]))};
 export function toldLetter(l,may){
  if(typeof l?.title!=='string'||typeof l.body!=='string'||l.body.length>2000)return null;
+ if(/^home-/.test(l.id)){const n=letterName(l);return n&&may.name(n)?{from:l.from,title:l.title,body:l.body}:null;}   // a family writes about a horse that lives with them
  for(const [id,from,title,body] of FORMS){
   const t=id.test(l.id)&&l.from===from&&title.exec(l.title),b=t&&body.exec(l.body);
   if(b&&[t.groups,b.groups].every(g=>Object.entries(g||{}).every(([k,v])=>v===undefined||PARTS[k](v,may))))return {from,title:l.title,body:l.body};

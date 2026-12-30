@@ -29,6 +29,7 @@ import {TALE_IDS,STEPS} from './valley-tales/rules.mjs?v=valley-tales-2';
 import {THINGS} from './hobs-round/houses.mjs?v=1';
 import {CHESTS,RESTS} from './hobs-round/rules.mjs?v=1';
 import {FAMILIES as YARD,CROPS} from './yard/plan.mjs?v=1';
+import {FAMILIES} from './families/plan.mjs?v=1';
 import {ALBUMS as PHOTO_ALBUMS,TASKS as PHOTO_TASKS} from './photo-studio/albums.mjs?v=1';
 
 const PHOTOS=PHOTO_TASKS.map(t=>t.id),ALBUM_PRIZES=PHOTO_ALBUMS.flatMap(a=>[a.id+'_half',a.id+'_all']);
@@ -152,7 +153,7 @@ const WILD=obj({since:time,breed:one('breed'),coat:one('wildCoat'),bred:yes});
 const SOURCE=one(['shop','market','summon','season','weekly','club','photo','breed','story','exclusive','wild','door','leaderboard','bundle','bounty','rescue','loyal','native-models','pass','qa','tale']);
 export const HORSE=obj({
  id:number,name:name('horse'),breed:one('breed'),colors:obj({body:hex,mane:hex}),coat:one('coat'),ability:one('ability'),
- horn:yes,rainbow:yes,wings:yes,dragon:yes,glow:yes,foal:yes,out:yes,painted:yes,bareback:yes,mutant:yes,egg:yes,newCoat:yes,variantFound:yes,fav:yes,stray:yes,rescueClover:yes,noName:yes,taleFoal:yes,scarf:one(SCARVES),
+ horn:yes,rainbow:yes,wings:yes,dragon:yes,glow:yes,foal:yes,out:yes,painted:yes,bareback:yes,mutant:yes,egg:yes,newCoat:yes,variantFound:yes,fav:yes,stray:yes,rescueClover:yes,noName:yes,taleFoal:yes,little:yes,scarf:one(SCARVES),
  stats:map(one('stat'),num(10)),sxp:map(one('stat'),num(99900)),level:int(50),xp:num(99900),bond:pct,bondDay:obj({date:day,n:num(1000)}),needs:obj({hunger:pct,thirst:pct,clean:pct,happy:pct}),
  born:time,hatched:either(yes,time),eggLaid:time,eggWarm:int(99),eggWarmAt:time,stars:int(6),src:SOURCE,pers:one('pers'),sex:one(['m','f']),
  traits:set(one('trait'),5),trait:need(['id'],obj({id:one('classTrait'),lvl:int(3)})),prestige:need(['id'],obj({id:one('prestigeTrait'),lvl:int(3)})),traitHow:one(['fresh','levelled','mutated','inherited']),
@@ -192,7 +193,7 @@ const nil=v=>v===null?null:undefined,EVENTS=map(one('event'),num(9990)),steps=ma
 /* Counters the game keeps in s.stats, one name each. */
 const COUNTED=['earned','dist','jumps','carrots','built','shoesFound','grown','foals','skyHigh','summons','slides','helped','wildPhotos','chests','tackBought','tackUps','merges','strips','tack','rounded','trails','side','named','cases','builderQ','drills',
  'balloons','ferry','tamedWild','released','stallXp','expeditions','tours','parties','partied','privParties','spectated','synced','coopTames','clubChests','clubChamp','clubBreeds','posts','petcalls','doors','combos','draws','hatched','recipes','wildFoals',
- 'pairings','foalPlays','xc','gauntlet','buildings','ranchSpend','landSpend','decorGems','decorSpend','shoots','arenas','awards','strays','tackSummons'];
+ 'pairings','foalPlays','xc','gauntlet','buildings','ranchSpend','landSpend','decorGems','decorSpend','shoots','arenas','awards','strays','tackSummons','homes'];
 const ROADS=['home','barley','pines','peak','falls'],GIFTS=['wreath','lantern','bell'],POST=['home','barley','peak','pines'],RUSHES=['rush-pasture','rush-river','rush-trail'],FLIGHTS=['meadow','reed','mill','river','mare','canyon','falls','herd'];
 export const DEVICE_KEYS=['muted','sfxVol','quality','qualityLocked','gfxStart','lookGrade','skyWish','keymap','a11y','south'];
 /* What belongs to one day, one week or one row waits on a shelf under its date (kept-dates.mjs), and is there what it is on its place. */
@@ -209,7 +210,7 @@ const RIDER={shirt:hex,pants:hex,helmet:either(hex,one(['none'])),skin:hex,hair:
 export const RANCH=obj({
  v:int(9),ranchName:name('ranch'),founded:time,started:yes,lastSeen:time,lastDaily:day,seenBuild:one('build'),nextId:number,
  coins:MONEY,gems:MONEY,keys:count,dust:count,btok:count,parts:count,tickets:count,items:tally('item'),tokens:obj({key:one('season'),n:count}),
- horses:list(HORSE,999),ridingHorseId:horse,companion:horse,whistleHorse:horse,tack:list(piece,3000),
+ horses:list(HORSE,999),ridingHorseId:horse,companion:horse,along:list(horse,2),homes:list(need(['h','fam'],obj({h:HORSE,fam:one(FAMILIES.map(f=>f.id)),t:time,n:int(999)})),99),whistleHorse:horse,tack:list(piece,3000),
  decor:list(need(['id','t','x','z'],obj(PIECE)),2000),decorShed:list(need(['id','t','x','z'],obj({...PIECE,tight:yes})),2000),ranches:obj({owned:set(one('ranch')),home:one('ranch')}),land:obj({owned:set(one('plot')),b:map(one('plot'),need(['t'],obj({t:one('building'),at:time})))}),
  rider:obj({...RIDER,made:yes}),looks:list(obj(RIDER),8),   // looks: what is kept on the Character screen under "My looks"
  wardrobe:obj({owned:map(one('wear'),yes),worn:gone}),accInv:marks('accessory'),boutique:obj({own:marks('shelf'),wear:worn('shelfWorn'),before:obj({outfit:one('outfit'),shirt:hex,pants:hex,helmet:either(hex,one(['none'])),boots:either(hex,one(['none']))})}),emotes:marks('emote'),petList:set(one('pet')),activePet:one('pet'),petMates:set(one('pet'),2),petPals:map(one('pet'),obj({x:num(9990),d:day,t:int(9),p:int(99)})),
@@ -286,11 +287,12 @@ function context(from,kinds){
 export function shapeRanch(from,kinds){
  const c=context(from,kinds),{k,of}=c;
  const o=RANCH({...from,horses:of('horses').filter(h=>typeof h.name==='string')},c),seen=new Set();
- o.horses.forEach((h,i)=>{
+ const away=(o.homes||[]).map(x=>x.h);
+ [...o.horses,...away].forEach((h,i)=>{
   h.name=h.name||publicName('horse '+i,'horse');h.breed=h.breed||[...k.breed][0]||'bay-sporthorse';h.colors={body:h.colors?.body||'#765035',mane:h.colors?.mane||'#221b16'};   // the game paints with these while it starts
  });
- let next=Math.max(0,...o.horses.flatMap(h=>[h.id||0,h.lineage?.sire||0,h.lineage?.dam||0]))+1;
- for(const h of o.horses){if(!h.id||seen.has(h.id))h.id=next++;seen.add(h.id);}
+ let next=Math.max(0,...[...o.horses,...away].flatMap(h=>[h.id||0,h.lineage?.sire||0,h.lineage?.dam||0]))+1;
+ for(const h of [...o.horses,...away]){if(!h.id||seen.has(h.id))h.id=next++;seen.add(h.id);}
  o.nextId=Math.max(o.nextId||0,next);
  if(o.breeding&&(!o.breeding.a||!o.breeding.b))o.breeding=null;
  if(o.foalq&&!o.foalq.active)o.foalq=null;

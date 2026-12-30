@@ -42,7 +42,7 @@ export function tidySocialSave(s,myId='',knowsStop=()=>false,mine=true){
  if(!isMap(s))return s;
  leavePublicRoom(s);
  for(const k of ['playerName','ranchName'])if(typeof s[k]==='string')s[k]=plain(s[k]);
- for(const h of Array.isArray(s.horses)?s.horses:[])if(h&&typeof h.name==='string'&&/[<>]/.test(h.name))h.name=plain(h.name);
+ for(const h of [...Array.isArray(s.horses)?s.horses:[],...Array.isArray(s.homes)?s.homes.map(o=>o?.h):[]])if(h&&typeof h.name==='string'&&/[<>]/.test(h.name))h.name=plain(h.name);
  s.blockedIds=isMap(s.blockedIds)?s.blockedIds:{};
  if(s.safeNames===1)return s;
  s.riderNames=tidyRiderNames(s.riderNames);
