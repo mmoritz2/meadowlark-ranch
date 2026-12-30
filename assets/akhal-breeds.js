@@ -64,6 +64,12 @@ export const BREED_KINDS=Object.freeze({
  camarillo:kind(['#d3d0c9','#f6f1e6'],[.74,.715,.67],{tall:1.58,tip:[.80,.78,.735]}),
  orlov:kind(['#a7adb6','#f1f2f3'],[.62,.625,.63],{tall:1.62,tip:[.76,.765,.775],finish:'silver'}),
  karabakh:kind(['#c08a3e','#3a241a'],[.052,.026,.015],{tall:1.47,tip:[.120,.060,.030],finish:'metal'}),
+ // The five with the wings of real birds: what their feathers wear stays under every colour, like a zorse's stripes (keep), and what is white stays white (whites).
+ barnowl:kind(['#c69a62','#efe5cd'],[.72,.665,.55],{tall:1.58,keep:true,whites:true,tip:[.80,.755,.65],feather:[.86,.82,.73]}),
+ kingfisher:kind(['#1f5a72','#143a4c'],[.0095,.034,.056],{tall:1.46,keep:true,whites:true,tip:[.030,.165,.235],finish:'silver'}),
+ jaywing:kind(['#a67d6d','#241f20'],[.0165,.0145,.0150],{tall:1.55,keep:true,whites:true,tip:[.060,.050,.050]}),
+ goldfinch:kind(['#a07650','#221e1b'],[.0170,.0140,.0125],{tall:1.42,keep:true,whites:true,tip:[.50,.29,.045]}),
+ swallow:kind(['#1f2a48','#161b2c'],[.0100,.0135,.0290],{tall:1.61,keep:true,whites:true,tip:[.020,.030,.066],finish:'silver'}),
  zorse:kind(['#a47d58','#3a2a20'],[.050,.0283,.0137],{tall:1.46,keep:true,up:true,core:[.030,.017,.0082],tip:[.30,.170,.081]}),
 });
 /** The young ones: light foals of riding horses and winged horses, sturdy ones of ponies and heavy horses. A foal has a shape of its own

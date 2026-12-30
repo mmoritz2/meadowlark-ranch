@@ -10,7 +10,7 @@ import {EXPANSION_HORSE_BREEDS as EXPANSION_HORSES,EXPANSION_HORSE_DETAILS} from
 const look=(key,horse)=>proudLook({THREE,key,profile:{proud:{shape:key,...BREED_KINDS[key]}},row:EXPANSION_HORSES.find(r=>r[0]===key),horse:horse&&{id:1,...horse}});
 const KEPT=Object.keys(BREED_KINDS).filter(k=>BREED_KINDS[k].keep);
 
-test('the zorse and the Yakutian horse keep what makes them what they are',()=>assert.deepEqual(KEPT.sort(),['yakut','zorse']));
+test("the zorse, the Yakutian horse and the five with birds' plumage keep what makes them what they are",()=>assert.deepEqual(KEPT.sort(),['barnowl','goldfinch','jaywing','kingfisher','swallow','yakut','zorse']));
 
 test('every coat of theirs, every dye and every foal colour is laid over their own picture',()=>{
  for(const key of KEPT){

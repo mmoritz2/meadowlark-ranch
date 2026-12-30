@@ -27,7 +27,7 @@ export function equineAppearance(profile,key,overrides={}){
  if(!registered&&!flags.horn&&!flags.wings&&!flags.dragon&&!theme){delete config.body;delete config.mane;}
  return config;
 }
-const appearanceSignature=(key,c)=>JSON.stringify([key,c.theme||null,!!c.horn,!!c.wings,!!c.dragon,c.body||null,c.mane||null,!!c.ember,c.clubPrize||null]);
+const appearanceSignature=(key,c)=>JSON.stringify([key,c.theme||null,!!c.horn,!!c.wings,!!c.dragon,c.body||null,c.mane||null,!!c.ember,c.clubPrize||null,...(c.bird?[c.bird]:[])]);
 const sharedWingLibraries=new WeakMap();
 function defaultWings(THREE){
  let library=sharedWingLibraries.get(THREE);
@@ -124,7 +124,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
    pair=wingLibrary.buildPegasusWings({shoulder:true,coat:ownCoat&&inst.profile.nativeLook.finish?.tone||config.body||null});
    for(const wing of pair)wing.position.set(wing.userData.sgn*out,0,0);
   }
-  for(const wing of pair){wingMount.add(wing);wingLibrary.tintWingMats(wing,config.theme);}
+  for(const wing of pair){wingMount.add(wing);wingLibrary.tintWingMats(wing,config.bird||config.theme);}
   scene.add(wingMount);scene.updateWorldMatrix(true,true);spine.attach(wingMount);
  }
  if(config.horn&&!config.dragon&&head){

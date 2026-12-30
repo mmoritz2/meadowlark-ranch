@@ -68,6 +68,12 @@ COATS = {
  'finnhorse': dict(coat=(.262, .110, .041), light=(.40, .200, .088), dapple=.34, size=.068, belly=.1, sooty=.10, dipped=.985, socks=(.9, .9, .9, .9), face=('blaze', 2.3), bed=(.64, .555, .42), seed=55),
  'orlov': dict(coat=(.470, .486, .505), net=(.078, .092, .120), dapple=1., size=.064, tight=.55, points=.92, high=.86, pointcol=(.036, .041, .052), mask=.28, back=.05, belly=0., mealy=0., bed=(.60, .605, .61), seed=58),
  'karabakh': dict(coat=(.385, .205, .066), light=(.590, .385, .170), dapple=.20, size=.066, belly=.40, mealy=.40, sooty=.30, back=.24, points=.60, high=.52, pointcol=(.090, .044, .021), bed=(.050, .025, .014), face=('star',), socks=(0, 0, .22, 0), seed=59),
+ # `bird`: whose colours he has (plumage, below); the numbers before it are the ground they lie on.
+ 'barnowl': dict(coat=(.470, .300, .138), light=(.640, .575, .470), dapple=.20, size=.056, back=.10, belly=.40, mealy=.30, bed=(.66, .60, .485), skin=(.30, .185, .150), horn=(.20, .155, .110), bird='barnowl', seed=61),
+ 'kingfisher': dict(coat=(.0125, .058, .098), light=(.022, .135, .190), dapple=.55, size=.052, back=.10, belly=0., points=.92, high=.60, pointcol=(.0080, .0165, .0290), bed=(.0095, .034, .056), bird='kingfisher', seed=62),
+ 'jaywing': dict(coat=(.262, .160, .116), light=(.400, .275, .215), dapple=.22, size=.060, back=.06, belly=.26, mealy=.30, points=.95, high=.62, pointcol=(.030, .023, .022), bed=(.0165, .0145, .0150), bird='jaywing', seed=63),
+ 'goldfinch': dict(coat=(.225, .115, .052), light=(.370, .225, .115), dapple=.28, size=.054, back=.16, belly=.0, points=.85, high=.50, pointcol=(.052, .032, .022), bed=(.0170, .0140, .0125), bird='goldfinch', seed=64),
+ 'swallow': dict(coat=(.0110, .0155, .0350), light=(.022, .035, .085), dapple=.50, size=.062, back=.05, belly=0., points=.6, high=.70, pointcol=(.0085, .0105, .0190), bed=(.0100, .0135, .0290), bird='swallow', seed=65),
  'camarillo': dict(coat=(.615, .598, .565), light=(.64, .62, .59), back=0., belly=0., mealy=0., skin=(.50, .285, .235), horn=PALEHORN, points=0., bed=(.63, .610, .575), grain=.4, seed=56),
  # The winged foal of the tale, three times on her way to her own colour: mouse grey, dove grey, silver. Dark legs, pale round the nose and below.
  'foal': dict(coat=(.205, .180, .168), light=(.375, .338, .312), belly=.26, mealy=.62, back=.16, points=.72, high=.60, pointcol=(.066, .054, .053), dapple=0., bed=(.120, .102, .094), skin=(.044, .034, .037), grain=.6, seed=5),
@@ -153,6 +159,44 @@ def shag(X, f, seed):
     return (.11 * r + .17 * (tip - .5)) * (1 - f['muzzle']) * (1 - .75 * f['head']) * (1 - np.clip(f['horn'] + f['ear_edge'] + f['lid'] * 2, 0, 1))
 
 
+def round_head(p, X, down):
+    """How far round the head a place lies, from the head's own cross section and not from its bumps: 1 on the brow, 0 at the side, -1 under the jaw."""
+    ahead = lambda P: (np.stack([P[:, 2], P[:, 1]], 1) - np.array(ps.CREST[-1])) @ np.array([.714, .70]); q = p.P[p.headshare > .5]; along = (np.stack([q[:, 2], q[:, 1]], 1) - np.array(ps.CREST[-1])) @ np.array([.70, -.714]); up = ahead(q); at = np.linspace(.03, .58, 23)
+    rows = [q_ for q_ in ((v, np.abs(along - v) < .022) for v in at) if q_[1].sum() > 20]; at = [v for v, _ in rows]; top, low, wide = (np.array([f(m) for _, m in rows]) for f in (lambda m: np.percentile(up[m], 97), lambda m: np.percentile(up[m], 3), lambda m: np.percentile(np.abs(q[m, 0]), 97)))
+    from scipy.ndimage import gaussian_filter1d as calm; top, low, wide = (np.interp(down, at, calm(v, 1.2)) for v in (top, low, wide)); return np.cos(np.arctan2(np.abs(X[:, 0]) / wide, (ahead(X) - (top + low) / 2) / ((top - low) / 2)))
+
+
+def plumage(p, kind, c, X, f, down, trunk, low, n0, wob, fray, dots):
+    """The colours of a bird on a horse. `out` runs round the head (1 between the eyes, 0 at its side, less below), `down` along it from the poll."""
+    x, y, z = X.T; a = np.abs(x); out = round_head(p, X, down); head = f['head']; near = ease((head - .25) / .2); mix = lambda c, col, m: c * (1 - np.clip(m, 0, 1)[..., None]) + np.asarray(col) * np.clip(m, 0, 1)[..., None]; keep = 1 - np.clip(f['ear'] + f['ear_edge'], 0, 1)
+    edge = .05 * fray + .05 * wob(.05, 81); on = lambda lo, hi, s=.03: ease((down - lo) / s) * (1 - ease((down - hi) / s)); body = trunk * (1 - ease((head - .1) / .3))
+    # what lies below is pale: the line follows the roundness of the trunk, rises to the chest and is lost on the thigh
+    below = lambda line, soft, w=.03: 1 - ease((y + .13 * n0[:, 1] - line - w * wob(.13, 82) - .022 * fray - .12 * ease((z - .30) / .32) + .05 * ease((-z - .30) / .25)) / soft + .5)
+    if kind == 'barnowl':                         # white below, gold above with a grey veil and pearls strung along it; the white heart of his face with its brown rim
+        veil = trunk * ease((y - 1.18 + .07 * wob(.10, 83)) / .22) * np.clip(.62 + 1.0 * wob(.05, 84) + .5 * wob(.018, 87), 0, 1); c = mix(c, (.175, .165, .165), .66 * veil)
+        high = trunk * ease((y - 1.04) / .20); d = dots(.036, .0062, 85, .70); c = mix(c, (.050, .042, .038), .80 * high * (1 - ease((d - 1.05) / .45))); c = mix(c, (.76, .73, .66), .95 * high * (1 - ease((d - .55) / .30)))
+        c = mix(c, (.70, .665, .585), below(1.04, .20) * (1 - .9 * head)); fleck = dots(.050, .0042, 86, .34); c = mix(c, (.12, .085, .055), .55 * (1 - ease((fleck - .7) / .5)) * below(1.10, .18) * trunk)
+        cleft = .050 + .070 * np.exp(-(a / .018) ** 2); T = np.interp(down, [.05, .10, .17, .24, .32, .41, .50, .60], [.60, .10, -.30, -.22, .10, .42, .62, .72]); m = ease((out - T + .10 * fray) / .13) * ease((down - cleft + .006 * fray) / .012) * near * keep
+        c = mix(c, (.105, .055, .028), .85 * np.clip(4 * m * (1 - m), 0, 1)); c = mix(c, (.76, .735, .68), m ** 1.8)
+    if kind == 'kingfisher':                      # orange below, a streak of brightest blue down the back, blue pearls on neck and brow; orange cheek and white throat
+        c = mix(c, (.030, .285, .395), .80 * (1 - ease((a - .055 - .02 * wob(.06, 83)) / .05)) * ease((n0[:, 1] - .1) / .3) * (1 - head) * ease((y - 1.22) / .08))
+        d = dots(.032, .0052, 85, .72); up = np.clip(trunk * ease((y - 1.16) / .16) + near * ease((out - .15) / .3), 0, 1) * keep; c = mix(c, (.052, .390, .500), .85 * up * (1 - ease((d - .70) / .40)))
+        c = mix(c, (.520, .205, .045), .97 * below(1.00, .17, .045) * trunk * (1 - .92 * head)); lore = np.interp(down, [.16, .24, .34, .46], [.05, .22, .34, .42]); c = mix(c, (.520, .205, .045), .95 * near * keep * on(.17, .47, .04) * ease((lore - out + edge) / .10) * ease((out + .52 - edge) / .12))
+        c = mix(c, (.62, .59, .54), .95 * near * ease((-.44 - out + edge) / .12) * on(.05, .42, .05)); c = mix(c, (.0085, .030, .050), .92 * near * ease((lore + .16 - out) / .05) * ease((out - lore) / .05) * on(.19, .48, .03))
+    if kind == 'jaywing':                         # a streaked pale brow, a black moustache, a white throat and a white rump
+        brow = near * keep * ease((out - .45) / .2) * on(.02, .23, .04); c = mix(c, (.60, .56, .52), .78 * brow); st = ease((np.sin(x * 2 * np.pi / .0135 + 1.4 * wob(.03, 83)) - .10) / .3) * ease((.6 + wob(.022, 84)) / .4); c = mix(c, (.022, .018, .018), .88 * brow * st)
+        c = mix(c, (.62, .59, .545), .92 * near * ease((-.50 - out + edge) / .14) * on(.03, .40, .05)); line = np.interp(down, [.24, .34, .46], [-.36, -.12, .02]); c = mix(c, (.020, .016, .017), .95 * near * on(.25, .49, .025) * ease((.21 - np.abs(out - line) + edge) / .07))
+        c = mix(c, (.68, .655, .61), .96 * (1 - head) * (1 - ease((np.hypot(a / .25, (y - 1.25) / .29) - 1 + .07 * wob(.09, 85) + .06 * fray) / .10)) * ease((-z - .42) / .05) * (1 - low))
+    if kind == 'goldfinch':                       # cream below, a scarlet face, white cheeks, a black cap that comes down behind them
+        c = mix(c, (.64, .575, .465), .92 * below(.99, .20, .05) * trunk * (1 - head)); black = (.0170, .0140, .0125); c = mix(c, (.66, .62, .55), .96 * near * keep * on(.10, .60, .02) * ease((.42 - out) / .12))
+        T = np.interp(down, [.10, .16, .24, .34, .46, .60], [.70, .20, .02, .14, .10, -.6]); c = mix(c, (.255, .024, .009), .97 * near * keep * ease((out - T + edge) / .10) * ease((down - .115 + .01 * fray) / .014))
+        back = np.interp(out, [-.8, -.2, .3, .8], [.150, .125, .108, .088]); c = mix(c, black, .97 * near * (1 - ease((down - back - .010 * fray) / .014)) * ease((out + .95) / .15)); c = mix(c, black, .7 * keep * ease((.16 - out) / .1) * near * np.exp(-((down - back - .012) / .012) ** 2))
+    if kind == 'swallow':                         # rust brow and throat, a dark collar, cream below
+        c = mix(c, (.66, .555, .415), .96 * below(.97, .10, .03) * trunk * (1 - head)); rust = (.265, .062, .023)
+        c = mix(c, rust, .96 * near * keep * ease((out - .40 + edge) / .12) * on(.035, .165, .02)); c = mix(c, rust, .96 * near * ease((-.30 - out + edge) / .12) * ease((down - .0) / .03))
+    return c
+
+
 def paint(p, path, size=2048):
     k = {**BASE, **COATS[p.key]}; b = p.parts['AkhalBody']; t, bary = texels(b['T'], b['uv'][b['T']], size); on = t >= 0; V = p.inv[b['T']][t[on]]; B = bary[on]; take = lambda a: np.einsum('nj,nj...->n...', B, a[V]); F = fields(p); f = {n: take(a) for n, a in F.items()}; S = p.P + 0.; X = take(S); x, y, z = X.T; n0 = unit(take(p.N)); wob = lambda s, q: noise(X, s, q + k['seed'])
     mix = lambda a, col, m: a * (1 - m[..., None]) + np.asarray(col) * m[..., None]; cloud = wob(.17, 3) * .6 + wob(.06, 5) * .4; head = f['head']; trunk = (1 - head) * ease((y - .82) / .22); low = take(p.low)
@@ -199,8 +243,9 @@ def paint(p, path, size=2048):
         cover = np.maximum(1 - ease((down - k['cap'] - .03 * fray - .012 * wob(.03, 74)) / .010), np.clip(f['ear'] + f['ear_edge'], 0, 1)); cover = np.maximum(cover, .9 * ease((np.clip(f['lid'], 0, 1) - .15) / .3)); paint_white(ease((head - .22) / .16) * (1 - np.clip(cover, 0, 1)))
     if k.get('dipped'): line = k['dipped'] + .055 * wob(.26, 75) + .030 * wob(.07, 76) + .022 * fray + .05 * ease((z - .45) / .3); paint_white((1 - ease((y - line) / .011 + .5)) * (1 - ease((head - .1) / .2)))
     if k.get('splash'): m = ease((.955 + .05 * fray + .05 * wob(.2, 54) - y) / .014) * (1 - np.clip(low * 1.5, 0, 1)) * (1 - head); paint_white(m * (wob(.24, 55) > -.35))
-    if k['spots']:
+    if k['spots'] or k.get('bird'):
         def dots(s, r, q, keep): from scipy.spatial import cKDTree; g = np.random.default_rng(q); lo, hi = X.min(0) - s, X.max(0) + s; n = np.ceil((hi - lo) / s).astype(int); m = np.stack(np.meshgrid(*[np.arange(v) for v in n], indexing='ij'), -1).reshape(-1, 3); at = lo + (m + g.uniform(.1, .9, m.shape)) * s; rad = r * g.uniform(.55, 1.25, len(at)) * (g.uniform(size=len(at)) < keep); shape = 1 + .16 * wob(.035, q); d, i = cKDTree(at).query(X * [1, 1, 1], 3); return ((d * shape[:, None]) / np.maximum(rad[i], 1e-4)).min(1)
+    if k['spots']:
         if k['spots'] == 'blanket': area = ease((-.10 + .10 * wob(.12, 45) + .05 * fray - z) / .04) * ease((y - .84 - .10 * wob(.10, 46)) / .05) * (1 - head); d = np.minimum(dots(.105, .030, 61, .85), dots(.075, .016, 62, .5)); paint_white(area * ease((d - 1.) / .10)); halo = area * ease((d - .9) / .2) * (1 - ease((d - 1.25) / .35)); rosy = np.maximum(rosy, halo)
         elif k['spots'] == 'few': d = np.minimum(dots(.150, .0230, 63, .42), dots(.090, .0110, 64, .30)); paint_white(ease((d - 1.) / .10) * (1 - .9 * ease(edge)) * (1 - .55 * ease((.42 - y) / .12) * (z < .2)))
         elif k['spots'] == 'snow': d = np.minimum(dots(.066, .0150, 63, .72), dots(.036, .0072, 64, .60)); paint_white((1 - ease((d - .70) / .45)) * trunk * np.clip(.75 + 1.1 * cloud + .5 * ease((-z) / .4), 0, 1))
@@ -209,6 +254,7 @@ def paint(p, path, size=2048):
         else: d = np.minimum(dots(.100, .0285, 63, .92), dots(.070, .0150, 64, .55)); less = 1 - .55 * ease((.50 - y) / .2); paint_white(ease((d / less - 1.) / .10) * (1 - .9 * ease(edge)))
     hair_white = np.array(WHITE) * (1 + .05 * cloud)[:, None]; pink = white * ease(edge) * .8; hair_white = mix(hair_white, PINK, pink); hair_white = mix(hair_white, np.array(WHITE) * .55, .5 * rosy); line = 4 * white * (1 - white); c = mix(c, hair_white, white); c = c * (1 - .10 * line)[:, None]
     if k['spots'] in ('leopard', 'few'): c = mix(c, np.array(k['skin']), .55 * f['lid'])
+    if k.get('bird'): c = plumage(p, k['bird'], c, X, f, down, trunk, low, n0, wob, fray, dots); c = mix(c, k['skin'], ease(edge) * .93); c = mix(c, np.array(k['skin']) * .7, .62 * f['lid'])
     c = mix(c, (.052, .045, .042), .80 * f['rim']); c = mix(c, np.minimum(c * .55 + .01, .4), .55 * f['ear']); c = c * grains(p, on, size, f, k['grain'])[:, None]
     ring = 1 + .045 * np.sin(take(p.R)[:, 1] * 2 * np.pi / .0085 + 5 * wob(.05, 4)) + .10 * noise(X * [1, .15, 1], .010, 6); c = c * (1 - f['horn'][:, None]) + horn * (ring * (.8 + .25 * ease(y / .07)))[:, None] * f['horn'][:, None]; c = mix(c, np.array(SKIN) * .30, .7 * f['lips']); c = mix(c, (.0058, .0046, .0044), .97 * f['hole'])
     im = spread(c, on, size, coat); path.write_bytes(webp(im, 86)); print(path.name, round(path.stat().st_size / 1e3), 'KB', flush=True); return im

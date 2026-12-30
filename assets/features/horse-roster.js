@@ -654,6 +654,7 @@ export function install(G){
   const k=Math.min(4.2,lo>0.0005?HAIR_FLOOR/lo:1);
   let did=false;
   for(const m of mats){
+   if(m.userData?.feather?.fwBird?.value.x>0)continue;                // a real bird's wing brings its own dull gloss: hair silk turns dark feathers white
    if(finished.has(m))continue; finished.add(m); did=true;
    if(k>1&&m.color)m.color.multiplyScalar(k);
    if(m.sheenColor)m.sheenColor.copy(m.color||new THREE.Color('#5a4636')).lerp(new THREE.Color('#fff0d4'),0.14);

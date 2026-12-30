@@ -760,7 +760,8 @@ export function install(G){
   /* The wild horses of the hot red country, on the open ground east of the great arch. */
   {id:'brumbies',region:'brumbies',x:-256,z:306,r:19,n:4,label:'Brumby herd',own:[['Sun Copper','#3a261c','#1e1512'],['Red Freckles','#c9c3b9','#8a8078'],['Dust Gold','#c49a58','#241a14'],['Ochre Red','#a9532a','#c07a48']].map(([variant,body,mane])=>({breed:'brumby',variant,body,mane,base:6}))},
  ];
- G.net?.words?.add('herd',WILD_HERDS.map(h=>h.id));P.WILD_HERDS=WILD_HERDS;P.herds=[];let wildSerial=0,wildFeedSerial=0;
+ /* Two more come and go: Hob's little herd (old-maps.js) and the horses of the night (night-herd.js). */
+ P.HERD_KINDS=[...WILD_HERDS,{id:'hob'},{id:'owls'}];G.net?.words?.add('herd',P.HERD_KINDS.map(h=>h.id));P.WILD_HERDS=WILD_HERDS;P.herds=[];let wildSerial=0,wildFeedSerial=0;
  const NAMES=['Comet','Misty','River','Blaze','Willow','Storm','Maple','Echo','Sage','Juniper','Ember','Sorrel','Dune','Frost','Reed'];
  function pickWb(herd,i=0){if(herd.own)return Array.isArray(herd.own)?herd.own[i%herd.own.length]:herd.own;const pool=T.WILD_BREEDS.filter(w=>!w.region||w.region===herd.region);const ex=pool.filter(w=>w.region===herd.region);const src=(herd.exclusive&&ex.length&&Math.random()<0.6)?ex:pool;return src[Math.floor(Math.random()*src.length)];}
  /* A place for one horse of a herd: open ground, no tree in it, and not where another of them stands or is going. */
@@ -779,11 +780,15 @@ export function install(G){
   parts.group.position.set(x,groundH(x,z),z);scene.add(parts.group);
   const m={runId:`wild-${Date.now().toString(36)}-${++wildSerial}-${Math.random().toString(36).slice(2,8)}`,herd,i,wb,parts,tag,pos:new THREE.Vector3(x,0,z),heading:Math.random()*6,tx:x,tz:z,rest:rnd(1,4),phase:Math.random()*6,flee:0,trust:0,follow:false,remote:{},walked:0,name:NAMES[Math.floor(Math.random()*NAMES.length)],lastPub:0,coop:!!herd.coop,shown:false};
   m.thing=W.addThing({kind:'wild',id:herd.id+':'+i,x,z,g:null,reach:5.5,member:m,
-   label:()=>m.flee>0?'':m.taming?(m.pending?'Retry saving '+m.name+'’s choice (E)':'Befriend '+m.name+' (E)'):(m.follow?m.name+' is following · trust '+Math.round(effTrust(m))+'%':'Offer '+m.name+' a carrot (E) · trust '+Math.round(effTrust(m))+'%'),
+   label:()=>m.flee>0||m.fly?'':m.taming?(m.pending?'Retry saving '+m.name+'’s choice (E)':'Befriend '+m.name+' (E)'):(m.follow?m.name+' is following · trust '+Math.round(effTrust(m))+'%':'Offer '+m.name+' a carrot (E) · trust '+Math.round(effTrust(m))+'%'),
    use:()=>useWildMember(m),tick:(dt,t)=>{t.x=m.pos.x;t.z=m.pos.z;}});
   return m;
  }
  P.addHerd=herd=>{const was=P.herds.find(h=>h.def.id===herd.id);if(was)return was;const list=[];for(let i=0;i<herd.n;i++)list.push(spawnMember(herd,i));P.herds.push({def:herd,members:list,respawn:[]});return P.herds.at(-1);};P.trusts=m=>checkTame(m);
+ /* A herd that comes and goes: one more of it, and all of it away again. While m.fly is set the horse is in the air, and that function moves it. */
+ P.addMember=(id,i)=>{const hd=P.herds.find(h=>h.def.id===id);if(!hd)return null;const m=spawnMember(hd.def,i);hd.members.push(m);return m;};
+ P.herdSpot=(herd,me,mates)=>herdSpot(herd,me,mates);P.sendAway=m=>{removeMember(m);};
+ P.dropHerd=id=>{const hd=P.herds.find(h=>h.def.id===id);if(!hd)return;for(const m of [...hd.members])removeMember(m);P.herds.splice(P.herds.indexOf(hd),1);};
  for(const herd of WILD_HERDS)P.addHerd(herd);
  function wildBlocked(){return !!G.input?.blocked?.()||!!G.valleyTales?.hush||document.hidden||!!G.cam?.isFree?.()||document.body.classList.contains('posing')||!!G.course.get()||!!G.course.drillActive?.()||!!G.trail?.ride||!!G.rescueRide?.snapshot?.().active||!!(G.roundup?.isActive?G.roundup.isActive():G.roundup?.state?.().active)||!!P.veh||!!player.flying||(player.y||0)>.2;}
  function wildInteraction(m){return wildTamingInteraction({trust:m?.taming?100:effTrust(m),distance:hyp(player.pos.x,player.pos.z,m.pos.x,m.pos.z),speed:player.speed,blocked:wildBlocked(),flee:m.flee>0});}
@@ -826,7 +831,7 @@ export function install(G){
   m.taming=true;m.trust=100;m.follow=true;m.helperNames=helpers(m);m.flee=0;
   toast(m.name+' trusts you. Stop nearby to choose a home.');return true;
  }
- function removeMember(m){if(G.ranchSys?.disposeHorseEnt)G.ranchSys.disposeHorseEnt(m);else scene.remove(m.parts.group);const H2=P.herds.find(h=>h.def===m.herd);if(H2){H2.members=H2.members.filter(x=>x!==m);H2.respawn.push({at:performance.now()+180000,i:m.i});}const k=W.things.indexOf(m.thing);if(k>=0)W.things.splice(k,1);if(P.trustFocus===m)P.trustFocus=null;}
+ function removeMember(m){if(G.ranchSys?.disposeHorseEnt)G.ranchSys.disposeHorseEnt(m);else scene.remove(m.parts.group);const H2=P.herds.find(h=>h.def===m.herd);if(H2){H2.members=H2.members.filter(x=>x!==m);if(!m.herd.night)H2.respawn.push({at:performance.now()+180000,i:m.i});}const k=W.things.indexOf(m.thing);if(k>=0)W.things.splice(k,1);if(P.trustFocus===m)P.trustFocus=null;}
  function nearestSanctuary(x,z){let best=null,bd=1e9;for(const sc of SANCTUARIES){const d=hyp(x,z,sc.x,sc.z);if(d<bd){bd=d;best=sc;}}return best;}
  const tameEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const pendingWild=new Set();
@@ -924,17 +929,17 @@ export function install(G){
   for(const hd of P.herds){
    const far=hyp(player.pos.x,player.pos.z,hd.def.x,hd.def.z);
    if(hd.respawn.length&&hd.respawn[0].at<now){const r=hd.respawn.shift();hd.members.push(spawnMember(hd.def,r.i));}
-   if(far>260&&!hd.members.some(m=>m.follow||m.pending)){for(const m of hd.members)m.parts.group.visible=false;continue;}
-   if(!hd.seen&&far<hd.def.r+40){hd.seen=true;S.sync(s=>{s.wildSeen=s.wildSeen||{};s.wildSeen[hd.def.id]=s.wildSeen[hd.def.id]||0;});toast('✨ Wild horses — the '+hd.def.label+'. Walk up slowly, no galloping.');}
+   if(far>(hd.def.sight||260)&&!hd.members.some(m=>m.follow||m.pending||m.fly)){for(const m of hd.members)m.parts.group.visible=false;continue;}
+   if(!hd.seen&&far<hd.def.r+40&&hd.members.some(m=>!m.fly)){hd.seen=true;S.sync(s=>{s.wildSeen=s.wildSeen||{};s.wildSeen[hd.def.id]=s.wildSeen[hd.def.id]||0;});toast(hd.def.hello||'✨ Wild horses — the '+hd.def.label+'. Walk up slowly, no galloping.');}
    for(const m of hd.members){
     const previousX=m.pos.x,previousZ=m.pos.z;
-    m.parts.group.visible=true;
+    m.parts.group.visible=true;if(m.fly){m.fly(dt,t);continue;}
     // The woods are planted after the herds. Before anybody is near, each of them gets a place of its own.
     if(!m.set){m.set=true;if(!m.follow&&!m.taming&&hyp(player.pos.x,player.pos.z,m.pos.x,m.pos.z)>30&&(P.open&&!P.open(m.pos.x,m.pos.z)||hd.members.some(o=>o!==m&&hyp(o.pos.x,o.pos.z,m.pos.x,m.pos.z)<3))){const at=herdSpot(m.herd,m,hd.members);m.pos.x=m.tx=at[0];m.pos.z=m.tz=at[1];}}
     const wd=hyp(player.pos.x,player.pos.z,m.pos.x,m.pos.z);
     if(m.fedT>0)m.fedT-=dt;
-    const tolerant=G.storyHelp?.calmWild?.()?99:m.follow?9:4.5;
-    if(!paused&&!m.taming&&wd<14&&sp>tolerant&&!P.veh){if(!(m.flee>0))G.run('wildSpooked',m);m.flee=2.5;}
+    const tolerant=G.storyHelp?.calmWild?.()?99:m.follow?9:m.herd.calm||4.5;
+    if(!paused&&!m.taming&&wd<(m.herd.hears||14)&&sp>tolerant&&!P.veh){if(!(m.flee>0))G.run('wildSpooked',m);m.flee=2.5;}
     let gait='walk',amp=0.4,mv=0;
     if((m.follow||m.taming)&&paused){m.phase+=dt*1.2;amp=.05;
     }else if(m.flee>0){
@@ -978,7 +983,7 @@ export function install(G){
     /* draw */
     const A=G.anim;
     if(A){const gt=gait==='gallop'?A.GAITS.gallop:A.GAITS.walk;A.animateHorse(m.parts,m.phase,amp,gt,true,t,m.rest>0&&!m.follow&&m.flee<=0?1:0,dt);
-     if(H.worldLOD?.supportsBreed?.(m.wb.breed))H.worldLOD.update(m,m.parts,{body:m.wb.body,mane:m.wb.mane},{breed:m.wb.breed,interacting:!!(m.follow||m.taming||m.pending||m.flee>0)},mv,dt,t,m.rest>0&&!m.follow&&m.flee<=0?1:0);else{if(wd<60)H.dressWithRig(m,m.parts,{body:m.wb.body,mane:m.wb.mane},{breed:m.wb.breed});A.tickRig(m,mv,dt,t,m.rest>0&&!m.follow&&m.flee<=0?1:0);}}
+     if(H.worldLOD?.supportsBreed?.(m.wb.breed))H.worldLOD.update(m,m.parts,{body:m.wb.body,mane:m.wb.mane},{breed:m.wb.breed,interacting:!!(m.follow||m.taming||m.pending||m.flee>0||m.herd.night)},mv,dt,t,m.rest>0&&!m.follow&&m.flee<=0?1:0);else{if(wd<60)H.dressWithRig(m,m.parts,{body:m.wb.body,mane:m.wb.mane},{breed:m.wb.breed});A.tickRig(m,mv,dt,t,m.rest>0&&!m.follow&&m.flee<=0?1:0);}}
     m.parts.group.position.set(m.pos.x,groundH(m.pos.x,m.pos.z),m.pos.z);m.parts.group.rotation.y=m.heading;
     if(wd<20){const sc=effTrust(m)*10-wd+(m.follow?200:0);if(sc>focusScore){focusScore=sc;P.trustFocus=m;}}
    }

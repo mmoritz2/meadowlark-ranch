@@ -1,0 +1,43 @@
+/* The horses of the night in the running game: nothing but feathers by day, three of them over the wall in the dark, a soft jump when
+   somebody is loud, one that comes home with you, and the others gone at first light. */
+const QA=require('./qa-platform.cjs'),fs=require('node:fs'),path=require('node:path');
+const out=process.env.QA_OUT||path.join(require('node:os').tmpdir(),'meadowlark-night');fs.mkdirSync(out,{recursive:true});
+const report={checks:[],errors:[]};let browser;
+const check=(ok,label,detail)=>{report.checks.push(label);if(!ok)report.errors.push(label);console.log((ok?'PASS ':'FAIL ')+label+(ok&&!process.env.QA_LOUD?'':' '+JSON.stringify(detail??null).slice(0,900)));};
+const HELP=()=>{const G=__features;G.save.sync(s=>{s.builderBonus=999;s.rider={...(s.rider||{}),made:true};s.items={...(s.items||{}),carrot:9};s.story=s.story||{};s.story.era=2;s.story.idx=Math.max(3,s.story.idx||0);for(const r of G.tables.REGIONS)(s.unlocked=s.unlocked||{})[r.id]=1;});
+  G.wardrobe?.closeChar?.();G.hidePanels();document.getElementById('dlg').style.display='none';document.body.classList.remove('se-screen-open');G.time.setDay(.5);G.weather?.go?.('clear',900);G.weather?.snap?.();
+  window.__told=[];new MutationObserver(l=>{for(const m of l)__told.push(m.target.textContent);}).observe(document.getElementById('toasts'),{childList:true,subtree:true,characterData:true});
+  window.__say=async(re,ms=16000)=>{const end=performance.now()+ms;while(performance.now()<end){if(__told.some(t=>re.test(t)))return true;await new Promise(f=>setTimeout(f,150));}return false;};
+  window.__run=async(sec,step=33)=>{for(let i=0;i<sec*1000/step;i++){advanceTime(step);if(i%30===29)await new Promise(f=>setTimeout(f,0));}};
+  window.__put=(x,z,h=0)=>{const P=G.horse.player;P.pos.set(x,0,z);P.heading=h;P.speed=0;P.y=0;P.vy=0;P.stam=1;G.followCam?.reset?.();for(let i=0;i<8;i++)advanceTime(33);};
+  window.__herd=()=>(G.nightHerd.herd?.members||[]).map(m=>({v:m.wb.variant,fly:!!m.fly,x:m.pos.x,z:m.pos.z,up:m.parts.group.position.y-G.world.groundH(m.pos.x,m.pos.z),trust:Math.round(m.trust),follow:m.follow,mode:m.worldHorseLOD?.mode,wings:!!m.rig?.nativeFantasy,tilt:Math.abs(m.parts.group.rotation.x)+Math.abs(m.parts.group.rotation.z)}));};
+(async()=>{
+ browser=await QA.chromium.launch({headless:true,args:[...QA.gpuArgs(),'--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows']});
+ const c=await browser.newContext({viewport:{width:1180,height:738},serviceWorkers:'block'}),p=await c.newPage();await p.routeWebSocket(/.*/,()=>{});
+ p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&report.errors.push(m.text().slice(0,300)));p.on('pageerror',e=>report.errors.push(e.message));
+ await p.goto(QA.BASE+'/ranch3d.html?qa&adopt=bay&season=sun&emoji=0&feast=off',{waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.__features?.nightHerd&&!document.getElementById('load')&&__features.horse.RIG?.()?.ready,null,{timeout:300000});await p.evaluate(HELP);let v;
+ /* ---- by day ---- */
+ v=await p.evaluate(async()=>{const G=__features,{FEATHERS}=await import('./assets/night-herd/plan.mjs?v=1'),r=[];__put(-272,-60,3.4);await __run(1.5);for(const f of FEATHERS){__put(f.x+.5,f.z+.6,3.5);await __run(.3);const t=G.world.things.find(q=>q.kind==='nightfeather'&&Math.hypot(q.x-f.x,q.z-f.z)<.1);r.push([t.label(),document.getElementById('ctx')?.textContent||'']);t.use();}return {r,herd:!!G.nightHerd.herd,told:[await __say(/long as your arm/),await __say(/No owl is that big/),await __say(/comes at night/)]};});
+ check(!v.herd&&v.r.every(q=>/long feather/.test(q[0]))&&/long feather/.test(v.r[2][1])&&v.told.every(Boolean),'by day nobody is there, and three long feathers lie at the ruin',v);
+ /* ---- night falls ---- */
+ v=await p.evaluate(async()=>{const G=__features;__put(20,40,0);G.time.setDay(.90);await __run(2);const away=!!G.nightHerd.herd;__put(-271,-46,3.4);const r=[];for(let i=0;i<30&&!G.nightHerd.herd?.members.length;i++)await __run(.5);const first=__herd();await __run(5);r.push(__herd());await __run(1);return {away,first,mid:r[0]};});
+ check(!v.away&&v.first.length>=1&&v.first[0].fly&&v.first[0].up>30,'in the dark the first one comes out of the sky, and only for somebody who is there',v);await p.screenshot({path:out+'/coming.png'});
+ check(v.mid.length>=2&&v.mid.every(m=>m.fly&&m.mode==='full'&&m.wings),'more follow, each on its own wings',v.mid);
+ v=await p.evaluate(async()=>{for(let i=0;i<60&&(__herd().length<3||__herd().some(m=>m.fly));i++)await __run(.5);await __run(1);return {h:__herd(),told:await __say(/horses of the night/),seen:__features.save.fresh().wildSeen?.owls};});await p.screenshot({path:out+'/landed.png'});
+ check(v.h.length===3&&v.h.every(m=>!m.fly&&Math.abs(m.up)<.02&&m.tilt<.01),'all three stand on the grass',v);check(new Set(v.h.map(m=>m.v)).size===3&&v.told&&v.seen===0,'three coats, one word about them, and the save has seen them',v);
+ /* ---- too loud ---- */
+ v=await p.evaluate(async()=>{const G=__features,P=G.horse.player,h=G.nightHerd.herd.members,m=h[0];m.trust=60;const at=[m.pos.x,m.pos.z];__put(m.pos.x+9,m.pos.z+9,2);P.speed=7;advanceTime(33);P.speed=7;advanceTime(33);const up=[];P.speed=0;for(let i=0;i<16;i++){await __run(.5);up.push(m.parts.group.position.y-G.world.groundH(m.pos.x,m.pos.z));}return {top:Math.max(...up),end:up.at(-1),trust:m.trust,moved:Math.hypot(m.pos.x-at[0],m.pos.z-at[1]),fly:!!m.fly};});
+ check(v.top>1.5&&v.end<.02&&!v.fly&&v.trust<45,'a trot makes one jump into the air; it lands again and trusts less',v);
+ v=await p.evaluate(async()=>{const G=__features,P=G.horse.player,m=G.nightHerd.herd.members[1];__put(m.pos.x+8,m.pos.z+3,2);for(let i=0;i<20;i++){P.speed=2;advanceTime(33);}P.speed=0;return {fly:!!m.fly};});check(!v.fly,'a walk does not',v);
+ /* ---- friends ---- */
+ v=await p.evaluate(async()=>{const G=__features,P=G.horse.player,m=G.nightHerd.herd.members[1],n0=G.save.fresh().horses.length;for(let i=0;i<60&&!m.taming;i++){if(Math.hypot(P.pos.x-m.pos.x,P.pos.z-m.pos.z)>4.6)__put(m.pos.x+2.4,m.pos.z+1.6,2);P.speed=0;await __run(.5);}
+  const tame=m.taming;__put(m.pos.x+2.4,m.pos.z+1.6,2);m.thing.use();const card=document.getElementById('dlg').textContent;document.getElementById('wTameHome')?.click();await __run(.3);const s=G.save.fresh(),h=s.horses.at(-1);document.getElementById('dlg').style.display='none';return {tame,card:card.slice(0,160),n:s.horses.length-n0,breed:h.breed,variant:h.variant,colors:h.colors,seen:s.wildSeen.owls,left:G.nightHerd.herd.members.length,respawn:G.nightHerd.herd.respawn.length};});
+ check(v.tame&&/horses of the night/.test(v.card),'standing quietly beside one is enough',v);check(v.n===1&&v.breed==='barnowl'&&v.variant==='Moonlight'&&v.seen===1&&v.left===2&&v.respawn===0,'it comes home, in its own coat, and no other appears in its place',v);
+ /* ---- the morning ---- */
+ v=await p.evaluate(async()=>{const G=__features,h=G.nightHerd.herd.members;__put(-271,-46,3.4);h[0].trust=60;h[1].trust=0;const [a,b]=h;G.time.setDay(.155);await __run(3);const r={a:!!a.fly,b:!!b.fly};await __run(9);r.up=b.parts.group.position.y;return r;});await p.screenshot({path:out+'/leaving.png'});
+ check(v.b&&!v.a&&v.up>25,'at first light one flies away, and the one that likes you waits',v);
+ v=await p.evaluate(async()=>{const G=__features;for(const m of G.nightHerd.herd.members){m.trust=0;m.follow=false;}__put(-271,-46,3.4);for(let i=0;i<60&&G.nightHerd.herd;i++)await __run(.5);const f=G.world.things.filter(t=>t.kind==='wild'&&/^owls/.test(t.id)).length;return {herd:!!G.nightHerd.herd,called:G.nightHerd.called,left:f};});check(!v.herd&&!v.called&&!v.left,'later nobody is there any more, and nothing of them is left behind',v);
+ v=await p.evaluate(async()=>{const G=__features;__put(-271,-46,3.4);G.time.setDay(.92);for(let i=0;i<40&&!G.nightHerd.herd?.members.length;i++)await __run(.5);const n=!!G.nightHerd.herd;for(const m of G.nightHerd.herd?.members||[])m.trust=60;__put(60,60,0);G.time.setDay(.4);await __run(2);return {n,herd:!!G.nightHerd.herd};});check(v.n&&!v.herd,'the next night they come again, and nobody has to watch them go',v);
+ v=await p.evaluate(()=>{const G=__features,a=G.save.fresh();return {ach:(G.quest.ACHS||G.tables.ACHS||[]).some?.(q=>q.id==='nightwings'&&q.v(a)===1)};});check(v.ach!==false,'the achievement counts it',v);
+ console.log((report.errors.length?'FAILED '+report.errors.length+' ':'ALL ')+report.checks.length+' checks'+(report.errors.length?'\n'+report.errors.join('\n'):' passed'));await browser.close();process.exit(report.errors.length?1:0);
+})().catch(e=>{console.error(e);browser?.close();process.exit(1);});

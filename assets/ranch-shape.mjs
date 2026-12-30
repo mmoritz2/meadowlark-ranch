@@ -76,7 +76,7 @@ export const KINDS={
  perk:G=>ids(G.account.PRESTIGE_SHOP),perkTint:G=>ids(G.account.PRESTIGE_SHOP.filter(x=>x.kind==='tint'),'val'),title:G=>G.account.TITLES,code:G=>keys(G.account.GIFT_CODES),build:G=>ids(G.account.NEWS,'v'),
  call:G=>[...ids(G.tables.SUMMON_TIERS),...ids(G.market.BANNERS),'pets'],door:G=>[...ids(G.market.KEY_DOORS),'starter'],loot:G=>keys(G.market.LOOT),
  hunt:G=>G.hunts.HUNTS.map(h=>h.def.id),house:G=>ids(G.houses.HOUSES),
- bottle:G=>ids(G.worldPkg.BOTTLES),sanctuary:G=>ids(G.worldPkg.SANCTUARIES),herd:G=>ids(G.worldPkg.WILD_HERDS),vista:G=>ids(G.vistas.LAND),expedition:G=>ids(G.social.EXPEDITIONS),
+ bottle:G=>ids(G.worldPkg.BOTTLES),sanctuary:G=>ids(G.worldPkg.SANCTUARIES),herd:G=>ids(G.worldPkg.HERD_KINDS),vista:G=>ids(G.vistas.LAND),expedition:G=>ids(G.social.EXPEDITIONS),
  contest:G=>[...ids(G.clubs.PHOTO_CONTESTS,'name'),'Weekly theme'],photoPrize:G=>ids(G.clubs.PHOTO_PRIZES),
  milestone:G=>Object.entries(G.tables.MILES).flatMap(([k,m])=>m.tiers.map((t,i)=>k+'_'+i)),
 };

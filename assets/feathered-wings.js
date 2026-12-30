@@ -243,6 +243,14 @@ export const WING_PALETTES={
  ice:{pearl:.7,cov:'#7d95a6',sec:'#b4c8d4',prim:'#cddce4',tip:'#f2f9fc',glow:'#9fd8f0',g:.035,sheen:'#e8f8ff'},
  eclipse:{cov:'#0d0a09',sec:'#191210',prim:'#2a1c12',tip:'#b0762c',glow:'#e08a2a',g:.07,flow:[4,.3,.5],ember:1,sheen:'#ffc070'},
  gloom:{cov:'#1b1822',sec:'#292434',prim:'#393249',tip:'#6c6188',glow:'#6a50b0',g:.025,sheen:'#a090d0'},
+ /* Real birds. `lin` is the lining, `arm` the small feathers along the shoulder, `flight`/`covert` the drawing on the long and on
+    the small feathers: [which, how many, how broad, how strong] in two inks (see fwBird in the shader). `wrist` is a patch of its own
+    on the small feathers there: [from, to] along the wing. */
+ owl:{cov:'#b98a52',arm:'#a87a48',sec:'#d3a765',prim:'#c99a5c',tip:'#b08a5e',lin:'#ece4d4',sheen:'#ffeccc',flight:[1,4.6,.20,.62],covert:[2,.86,.0105,.95],ink:'#57483c',ink2:'#f7f1e4'},
+ kingfisher:{cov:'#13627c',arm:'#0d4a63',sec:'#1f8fb4',prim:'#164a66',tip:'#0f2230',lin:'#d68a3e',sheen:'#9ff0ff',flight:[3,0,.80,.55],covert:[2,.86,.0100,1],ink:'#0c3f55',ink2:'#86e6f2'},
+ jay:{cov:'#a98068',arm:'#9c735c',sec:'#d9d6d2',prim:'#2a2624',tip:'#161413',lin:'#c7b3a4',sheen:'#ffe8da',flight:[5,.34,.10,1],covert:[4,5.2,.42,1],ink:'#17181d',ink2:'#3f86c8',wrist:[.30,.62]},
+ goldfinch:{cov:'#1b1917',arm:'#3a2a20',sec:'#1a1816',prim:'#171514',tip:'#121010',lin:'#cdbf8e',sheen:'#ffe9a0',flight:[6,.56,.05,1],covert:[7,.42,.10,1],ink:'#f0bb1a',ink2:'#f6f1e4',wrist:[.18,1.2]},
+ swallow:{cov:'#1b2a52',arm:'#1a2546',sec:'#151c30',prim:'#11151f',tip:'#0c0e15',lin:'#e0ccaa',sheen:'#7f9cff',flight:[3,0,.86,.40],covert:[3,0,.62,.70],ink:'#2c437c',ink2:'#2c437c'},
  moonlit:{pearl:.8,cov:'#5f6875',sec:'#98a0ac',prim:'#b9c0ca',tip:'#eef1f6',glow:'#c0d0f0',g:.020,sheen:'#eef4ff'},
 };
 
@@ -430,15 +438,15 @@ export function createFeatheredWings(THREE){
  const HEAD='attribute vec4 fwFlex,fwFixed;attribute vec2 fwEdge;\n';
  function material(kind){
   const a=assets(),mat=new THREE.MeshPhysicalMaterial({name:kind?'Feathers_coverts':'Feathers_flight',map:a.map,normalMap:a.normal,normalScale:new THREE.Vector2(.8,.8),side:THREE.DoubleSide,roughness:.78,metalness:0,envMapIntensity:.85,sheen:.10,sheenRoughness:.5,emissive:0x000000});
-  const col=()=>({value:new THREE.Color('#fff')}),u=mat.userData.feather={fwTip:col(),fwTip2:col(),fwGlow:{value:new THREE.Color(0)},fwGlow2:{value:new THREE.Color(0)},fwFlow:{value:new THREE.Vector4(0,0,0,0)},fwKind:{value:kind},fwPearl:{value:0},fwShade:{value:new THREE.Vector3()},fwShut:{value:0},fwTime:{value:0}};
+  const col=()=>({value:new THREE.Color('#fff')}),u=mat.userData.feather={fwTip:col(),fwTip2:col(),fwGlow:{value:new THREE.Color(0)},fwGlow2:{value:new THREE.Color(0)},fwFlow:{value:new THREE.Vector4(0,0,0,0)},fwKind:{value:kind},fwPearl:{value:0},fwShade:{value:new THREE.Vector3()},fwBird:{value:new THREE.Vector4()},fwInk:col(),fwInk2:col(),fwWrist:{value:new THREE.Vector2(-9,9)},fwShut:{value:0},fwTime:{value:0}};
   mat.onBeforeCompile=sh=>{
    Object.assign(sh.uniforms,u);
-   sh.vertexShader=HEAD+'varying vec4 vFw;\n'+sh.vertexShader
+   sh.vertexShader=HEAD+'varying vec4 vFw;varying float vFwLong;\n'+sh.vertexShader
     .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
  {float fa=fwFlex.z*position.x,fc=cos(fa),fs=sin(fa);objectNormal.x-=fwFlex.z*(objectNormal.z*position.y-objectNormal.y*position.z);objectNormal.yz=vec2(fc*objectNormal.y-fs*objectNormal.z,fs*objectNormal.y+fc*objectNormal.z);
- objectNormal.x-=2.0*position.x*(fwFlex.x*objectNormal.y+(fwFixed.x+fwFlex.y)*objectNormal.z);}vFw=vec4(fwFixed.z,fwFixed.w,position.z,fwEdge.x);`)
+ objectNormal.x-=2.0*position.x*(fwFlex.x*objectNormal.y+(fwFixed.x+fwFlex.y)*objectNormal.z);}vFw=vec4(fwFixed.z,fwFixed.w,position.z,fwEdge.x);vFwLong=length(instanceMatrix[0].xyz);`)
     .replace('#include <begin_vertex>',BEND);
-   sh.fragmentShader='uniform vec3 fwTip,fwTip2,fwGlow,fwGlow2;uniform vec4 fwFlow;uniform vec3 fwShade;uniform float fwKind,fwTime,fwPearl,fwShut;varying vec4 vFw;\n'+sh.fragmentShader
+   sh.fragmentShader='uniform vec3 fwTip,fwTip2,fwGlow,fwGlow2;uniform vec4 fwFlow;uniform vec4 fwBird;uniform vec3 fwInk,fwInk2;uniform vec2 fwWrist;uniform vec3 fwShade;uniform float fwKind,fwTime,fwPearl,fwShut;varying vec4 vFw;varying float vFwLong;\n'+sh.fragmentShader
     .replace('#include <color_fragment>',`#include <color_fragment>
  float fwT=vMapUv.y,fwA=abs(vFw.z),fwL=dot(texture2D(map,vMapUv).rgb,vec3(.333));
  float fwUnder=step(1.75,vFw.x);                    // the lining under the wing
@@ -446,6 +454,18 @@ export function createFeatheredWings(THREE){
  vec3 fwEnd=mix(fwTip,fwTip2,smoothstep(.55,1.0,vFw.y));
  // The long feathers run to their own colour at the tip, the small ones only toward it.
  diffuseColor.rgb=mix(diffuseColor.rgb,fwEnd*fwL,mix(smoothstep(.30,1.0,fwT)*mix(.30,1.0,smoothstep(.12,.55,vFw.y)),smoothstep(.35,1.0,fwT)*.22,fwKind));
+ // The drawing of a real bird: bars, eyes, hems, bands. It follows the barbs, frays where they do, and is not on the lining.
+ if(fwBird.x>.5&&fwUnder<.5){
+  float e=fwA/(vFw.z>0.0?.36:mix(.64,.52,fwKind)),on=smoothstep(-.60,-.30,vFw.y)*smoothstep(fwWrist.x-.05,fwWrist.x+.05,vFw.y)*(1.0-smoothstep(fwWrist.y-.05,fwWrist.y+.05,vFw.y)),b=fwT+.17*fwA+.018*sin(fwA*61.0+vFw.x*19.0)+.010*sin(fwA*143.0+vFw.x*47.0),w=fwidth(fwT)+.004,k=0.0;vec3 ink=fwInk;
+  if(fwBird.x<1.5){float x=fract(b*fwBird.y+vFw.x*.21),f=w*fwBird.y;k=smoothstep(.5-fwBird.z-f,.5-fwBird.z+.10+f,x)*(1.0-smoothstep(.5+fwBird.z-.10-f,.5+fwBird.z+f,x));k=mix(k,fwBird.z*1.7,smoothstep(.35,1.1,f))*smoothstep(.16,.34,fwT);}   // soft bars
+  else if(fwBird.x<2.5){vec2 q=vec2(fwT-fwBird.y,vFw.z*.42);float z=min(fwBird.z/max(vFwLong,.01),.13),d=length(q)/z,s0=w/z;ink=mix(fwInk2,fwInk,smoothstep(.52-s0,.62+s0,d));k=1.0-smoothstep(1.0-s0,1.25+s0,d);}   // a pale eye in a dark ring, close to the tip
+  else if(fwBird.x<3.5)k=smoothstep(fwBird.z,1.0,max(fwT,e*.97));   // a hem of another colour
+  else if(fwBird.x<4.5){float x=fract(b*fwBird.y),f=w*fwBird.y;ink=mix(mix(vec3(.80,.90,.97),fwInk2,smoothstep(.02,.34,x)),fwInk,smoothstep(.52-f,.64+f,x)*(1.0-smoothstep(.93,1.0,x)));k=1.0;ink=mix(ink,fwInk2*.72,smoothstep(.45,1.3,f));}   // white, blue and black, again and again
+  else if(fwBird.x<5.5){float o=smoothstep(.30,.42,vFw.y);k=mix(smoothstep(fwBird.y+.26,fwBird.y+.36,b),0.0,o);ink=mix(ink,vec3(.80),0.0);float edge=o*smoothstep(.45,.75,e)*step(0.0,vFw.z)*smoothstep(.2,.4,fwT);ink=mix(ink,vec3(.74,.73,.71),edge);k=max(k,edge*.85);}   // a white field that ends in black; the outer ones only have a pale edge
+  else if(fwBird.x<6.5){float t=smoothstep(fwBird.y-fwBird.z,fwBird.y+fwBird.z,b),dot0=1.0-smoothstep(.040,.075,length(vec2(fwT-.955,vFw.z*.55)));k=1.0-t;ink=mix(fwInk,fwInk2,step(.5,fwT)*dot0);k=max(k*smoothstep(.02,.10,fwT),dot0);}   // a broad band at the root, a pale drop at the tip
+  else k=smoothstep(fwBird.y,fwBird.y+fwBird.z,b);   // the outer half
+  diffuseColor.rgb=mix(diffuseColor.rgb,ink*fwL,clamp(k,0.0,1.0)*fwBird.w*on);
+ }
  // Barbs, fine enough to need no picture: they fade out before they could shimmer.
  float fwQ=fwT-mix(.165,.30,fwKind)*pow(fwA+1e-4,1.18),fwW=fwidth(fwQ),fwN=mix(330.0,150.0,fwKind);
  diffuseColor.rgb*=1.0-.09*(.5+.5*sin(fwQ*fwN*6.283+3.0*sin(fwQ*41.0+vFw.x*9.0)))*(1.0-smoothstep(.12,.34,fwW*fwN))*smoothstep(.012,.05,fwA);
@@ -518,7 +538,7 @@ export function createFeatheredWings(THREE){
   outgoingLight+=mix(fwGlow,fwGlow2,smoothstep(.55,1.0,vFw.y))*(w*r*mix(1.0,.30,fwKind));}
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey=()=>'feathered-wing-27';live.add(mat);return mat;
+  mat.customProgramCacheKey=()=>'feathered-wing-30';live.add(mat);return mat;
  }
  /* The shadow bends as the feather does. */
  let depth=null;
@@ -564,7 +584,7 @@ export function createFeatheredWings(THREE){
   const u=pivot?.userData;if(u?.kind!=='feather'||u.sgn>0)return;                 // the pair shares its colours: the left wing tints both
   let P=WING_PALETTES[type||'white'];
   if(!P){const c=(ramp||['#444','#999','#eee']).map(v=>new THREE.Color(v)),mx=(a,b,t)=>'#'+a.clone().lerp(b,t).getHexString();P={cov:mx(c[0],c[1],.35),sec:mx(c[0],c[1],.75),prim:mx(c[1],c[2],.25),tip:mx(c[1],c[2],.75),glow:'#'+c[1].getHexString(),g:.03,sheen:'#'+c[2].getHexString()};}
-  const cov=new THREE.Color(P.cov),sec=new THREE.Color(P.sec),prim=new THREE.Color(P.prim),coat=new THREE.Color(P.coat||u.coat||P.cov),pale=new THREE.Color('#d6d6d9'),c=new THREE.Color();
+  const cov=new THREE.Color(P.cov),sec=new THREE.Color(P.sec),prim=new THREE.Color(P.prim),coat=new THREE.Color(P.coat||u.coat||P.cov),pale=new THREE.Color(P.lin||'#d6d6d9'),arm=P.arm?new THREE.Color(P.arm):null,c=new THREE.Color();
   // White is never only white: scales, down and lining take the cast of the coat they grow out of, cool or warm.
   if(P.pearl&&u.coat){const h=new THREE.Color(u.coat),l=3/(h.r+h.g+h.b);for(const x of [cov,coat,pale]){x.r*=h.r*l;x.g*=h.g*l;x.b*=h.b*l;}}
   kinds.forEach((rows,kind)=>{rows.forEach((r,i)=>{
@@ -574,11 +594,13 @@ export function createFeatheredWings(THREE){
    // The first scales of the arm still have something of the coat.
    if(kind&&!r.body&&!r.under){const q=1-smooth(.10,1.15,r.s+r.j2*.30);c.lerp(coat,.55*q*(1-.8*r.c)).multiplyScalar(1+.20*q*(1-r.c));}
    if(P.pearl&&(r.under||r.row===7))c.lerp(pale,(r.under?.30+.52*r.c:.34)*P.pearl);
+   // A real bird: the lining has its own colour, and the shoulder is a shade deeper.
+   if(P.lin){if(r.under)c.lerp(pale,.90);else if(r.body)c.lerp(pale,.8*r.v*smooth(.2,-.6,Math.sin(r.th)));else if(kind&&arm)c.lerp(arm,.75*(1-smooth(.05,.55,r.c)));}
    // The down below the shoulder passes over into the lining.
    if(P.pearl&&r.body)c.lerp(pale,.7*r.v*smooth(.2,-.6,Math.sin(r.th))*P.pearl);
    c.multiplyScalar(r.shade*(1+r.j*(kind?.13:.05)));c.toArray(u.colors[kind].array,3*i);
   });u.colors[kind].needsUpdate=true;});
-  u.mats.forEach((mat,i)=>{const f=mat.userData.feather,g=P.glow?P.g:0,w=P.flow||[0,0,0];f.fwTip.value.set(P.tip);f.fwTip2.value.set(P.tip2||P.tip);f.fwGlow.value.set(P.glow||'#000').multiplyScalar(g);f.fwGlow2.value.set(P.glow2||P.glow||'#000').multiplyScalar(g);f.fwFlow.value.set(w[0],w[1],w[2],P.ember?1:0);f.fwPearl.value=P.pearl||0;f.fwShade.value.fromArray(P.shade||[0,0,0]);mat.sheenColor.set(P.sheen||'#fff');});
+  u.mats.forEach((mat,i)=>{const f=mat.userData.feather,g=P.glow?P.g:0,w=P.flow||[0,0,0];f.fwTip.value.set(P.tip);f.fwTip2.value.set(P.tip2||P.tip);f.fwGlow.value.set(P.glow||'#000').multiplyScalar(g);f.fwGlow2.value.set(P.glow2||P.glow||'#000').multiplyScalar(g);f.fwFlow.value.set(w[0],w[1],w[2],P.ember?1:0);f.fwPearl.value=P.pearl||0;{const d=(i?P.covert:P.flight)||[0,0,0,0];f.fwBird.value.fromArray(d);f.fwInk.value.set(P.ink||'#000');f.fwInk2.value.set(P.ink2||'#fff');f.fwWrist.value.fromArray(i&&P.wrist||[-9,9]);}f.fwShade.value.fromArray(P.shade||[0,0,0]);mat.sheenColor.set(P.sheen||'#fff');mat.specularIntensity=P.lin?.22:1;});
  }
  function disposePair(pair){const u=pair?.[0]?.userData;for(const pivot of pair||[]){pivot.removeFromParent();for(const o of pivot.children)o.dispose?.();}for(const level of u?.geos||[])for(const g of level)g.dispose();for(const mat of u?.mats||[]){live.delete(mat);mat.dispose();}}
  return {build,pose:(pair,open,beat,t,m)=>{level(pair);pose(pair,open,beat,t,m);},tint,disposePair,count:flight.length+covert.length,rows:{flight,covert},get ready(){return assets().ready||Promise.resolve();},

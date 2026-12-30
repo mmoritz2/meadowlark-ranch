@@ -29,7 +29,7 @@ export function proudLook({THREE,key,profile,horse=null,row=null}){
  const want={body:hex(horse?.colors?.body),mane:hex(horse?.colors?.mane),tail:hex(horse?.tailCol)},color=v=>new THREE.Color(v);
  const mark=horse?.mark!=null&&horse.mark!==(flags.mark||'none')?horse.mark:null,markColor=hex(horse?.markCol),recolored=!!markColor&&!same(markColor,hex(flags.markCol)||'#f2ece0');
  const dyed=!same(want.body,own.body),marked=!!(MARKS[mark??(recolored?flags.mark:'')]);
- const out={theme:null,ember:false,horn:!!magic.horn,wings:!!magic.wings,dragon:!!magic.dragon,paint:kind.coat,tint:[1,1,1],dye:null,mark:0,markColor:markColor||(mark&&!['points','sooty','dun'].includes(mark)&&flags.mark!==mark?null:hex(flags.markCol))||'#f2ece0',mark2:MARKS2[horse?.mark2]||0,seed:Array.from(String(horse?.id||1)).reduce((n,c)=>(n*31+c.charCodeAt(0))%97,0),over};
+ const out={theme:null,ember:false,horn:!!magic.horn,wings:!!magic.wings,dragon:!!magic.dragon,...(magic.wings&&!magic.dragon&&flags.bird?{bird:flags.bird}:{}),paint:kind.coat,tint:[1,1,1],dye:null,mark:0,markColor:markColor||(mark&&!['points','sooty','dun'].includes(mark)&&flags.mark!==mark?null:hex(flags.markCol))||'#f2ece0',mark2:MARKS2[horse?.mark2]||0,seed:Array.from(String(horse?.id||1)).reduce((n,c)=>(n*31+c.charCodeAt(0))%97,0),over};
  // A chosen colour or marking goes over the plain horse, as on every other horse; without one the magic coat stays.
  if((magic.theme||magic.ember)&&!dyed&&mark===null&&!recolored){out.theme=magic.ember?null:magic.theme;out.ember=!!magic.ember;out.paint='white';const name=magic.ember?null:paintName(magic.theme,key);if(FANTASY_PAINT[name]?.of)out.own=name;out.gain=out.own?1:GAIN[key]??(magic.theme==='fire'?.6:1);}
  else{
@@ -40,7 +40,7 @@ export function proudLook({THREE,key,profile,horse=null,row=null}){
   const near=kind.plain&&kind.breed?ownShade(kind.colors[0],body,kind.colors[1],mane):null,shows=near&&(sign===kind.mark&&!recolored||!kind.mark&&mild||sign===(flags.mark||'none')&&!recolored)&&!(other&&other.far+.35<near.far),plain=kind.breed?!!near&&(shows||!patterned&&!other):kind.plain&&!dyed;
   const pearl=!plain&&!(other&&sign==='dapple')&&kind.coat==='white'&&kind.plain&&!kind.breed?pearlShade(THREE,{finish:{tone:true}},body,own.body):null,grown=plain||pearl?null:other;
   // What makes the breed what it is stays under every colour and every marking.
-  if(kind.keep){out.paint='breed:'+kind.shape;out.tint=near?.far===0?near.shade:laidOver(kind.colors[0],body);out.keep=true;if(mild||sign===flags.mark)out.mark=0;}
+  if(kind.keep){out.paint='breed:'+kind.shape;out.tint=near?.far===0?near.shade:laidOver(kind.colors[0],body);out.keep=true;out.whites=!!kind.whites;if(mild||sign===flags.mark)out.mark=0;}
   else if(plain&&kind.breed){out.paint='breed:'+kind.shape;out.tint=near.shade;if(shows)out.mark=0;}
   if(!plain&&!kind.keep){
    if(pearl)out.tint=[pearl,pearl,pearl];
@@ -87,7 +87,10 @@ const PAINT=`
   float akHair=smoothstep(.05,.17,akL);
   if(akDyed>.5){akHair=smoothstep(.05,.17,akL)*smoothstep(.045,.085,akP.y);diffuseColor.rgb=mix(diffuseColor.rgb*.55,akDye*min(akL*1.04,1.0),akHair);}else akHair=1.0-smoothstep(.04,.0,akP.y-.05);
   // Every horse has a shade of its own, but white hair is white: there it only gets lighter or darker.
-  diffuseColor.rgb*=mix(akTint,vec3(dot(akTint,vec3(.2126,.7152,.0722))),akSheer*smoothstep(.28,.44,min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b))));
+  float akLo=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)),akHi=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));vec3 akGrey=vec3(dot(akTint,vec3(.2126,.7152,.0722)));
+  // A bird's plumage: only what has a colour takes another one; grey gets lighter or darker, and white stays white.
+  if(akSheer>1.5)diffuseColor.rgb=min(diffuseColor.rgb*mix(mix(akGrey,akTint,smoothstep(.30,.72,1.0-akLo/max(akHi,.0001))),vec3(1.0),smoothstep(.28,.44,akLo)),vec3(max(.74,akHi)));
+  else diffuseColor.rgb*=mix(akTint,akGrey,akSheer*smoothstep(.28,.44,akLo));
   float akTrunk=smoothstep(.80,1.12,akP.y)*(1.0-smoothstep(.62,.98,akP.z)),akHead=smoothstep(1.48,1.62,akP.y)*smoothstep(.94,1.06,akP.z);
   float akFront=akP.z-(1.194+(2.074-akP.y)*.43);vec3 akBase=diffuseColor.rgb;
   // A bay by his colours: legs, muzzle and the tips of his ears are black.
@@ -124,11 +127,11 @@ const hairy=c=>{
 /** Lays colour, shade and markings over `base` in a material of this horse alone. `scale`: metres in the game per metre of the model. */
 export function markedCoat(THREE,base,look,scale,shared=false){
  const m=base.clone(),before=base.onBeforeCompile,key=base.customProgramCacheKey(),c=v=>new THREE.Color(v||'#ffffff');
- const u={akDye:{value:hairy(c(look.dye))},akTint:{value:new THREE.Vector3(...look.tint)},akMarkColor:{value:c(look.markColor)},akDyed:{value:look.dye?1:look.grown||look.paint.startsWith('breed:')?-1:0},akMark:{value:look.mark},akMark2:{value:look.mark2},akSeed:{value:look.seed},akPoints:{value:look.points||0},akSheer:{value:look.keep?0:1},akPointColor:{value:c(look.pointColor||'#1b1410')}};
+ const u={akDye:{value:hairy(c(look.dye))},akTint:{value:new THREE.Vector3(...look.tint)},akMarkColor:{value:c(look.markColor)},akDyed:{value:look.dye?1:look.grown||look.paint.startsWith('breed:')?-1:0},akMark:{value:look.mark},akMark2:{value:look.mark2},akSeed:{value:look.seed},akPoints:{value:look.points||0},akSheer:{value:look.keep?look.whites?2:0:1},akPointColor:{value:c(look.pointColor||'#1b1410')}};
  m.onBeforeCompile=function(shader,...rest){before?.call(m,shader,...rest);Object.assign(shader.uniforms,u);
   shader.vertexShader=(shared?'attribute vec3 akAt;\n':'')+'varying vec3 akPlace;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nakPlace=${shared?'akAt':'position'}*${scale.toFixed(5)};`);
   shader.fragmentShader=PARS+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+PAINT);};
- m.customProgramCacheKey=()=>key+'|akhal-marks-6'+(shared?'b':'');m.userData=base.userData;m.needsUpdate=true;
+ m.customProgramCacheKey=()=>key+'|akhal-marks-8'+(shared?'b':'');m.userData=base.userData;m.needsUpdate=true;
  // On a dyed coat the sun shines in the colour of the coat, and softer than on deep black.
  if(look.dye){const d=c(look.dye),top=Math.max(d.r,d.g,d.b,.02);m.roughness=Math.max(m.roughness,.60);m.specularIntensity*=.62;m.specularColor.multiply(new THREE.Color(.45+.55*d.r/top,.45+.55*d.g/top,.45+.55*d.b/top));}
  return m;
