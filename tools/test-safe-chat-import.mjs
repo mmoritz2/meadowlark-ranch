@@ -321,7 +321,11 @@ assert.equal(readSaveCode(' '+code(ranch())+' \n').coins,4321);
 
 /* 5. The ranch that was here. */
 /* The page that is left while the next one loads may not take the offer: both ways out say so, and the clock asks. */
-{const src=readFileSync(new URL('../assets/features/account-economy.js',import.meta.url),'utf8');assert.equal(src.split('leaving=true;location.replace(location.pathname)').length,3);assert.ok(src.includes('if(leaving)return;keeper.settle();'));}
+{const src=readFileSync(new URL('../assets/features/account-economy.js',import.meta.url),'utf8');assert.equal(src.split('  return leave();').length,3);
+ /* And the page that is left writes nothing more into the ranch that was just loaded; everything else on the device it may still write. */
+ {const cut=src.slice(src.indexOf(' function leave(){'));const put=[];class Storage{setItem(k,v){put.push([k,v]);}}let to='';const leave=new Function('Storage','S','location','let leaving=false;'+cut.slice(0,cut.indexOf('\n'))+';return ()=>[leave(),leaving];')(Storage,{KEY:'save'},{pathname:'/x',replace(u){to=u;}});
+  const box=new Storage();box.setItem('save','a');assert.deepEqual(leave(),[true,true]);box.setItem('save','b');box.setItem('sound','c');assert.deepEqual(put,[['save','a'],['sound','c']]);assert.equal(to,'/x');}
+ assert.ok(src.includes('if(leaving)return;keeper.settle();'));}
 function shelf(room=1e9){const m=new Map();return {m,getItem:k=>m.has(k)?m.get(k):null,setItem(k,v){let n=v.length;for(const [q,w] of m)if(q!==k)n+=w.length;if(n>room)throw Error('full');m.set(k,v);},removeItem:k=>m.delete(k)};}
 const KEY='save',text=s=>JSON.stringify(s),A=text(here),L=cleanImport(ranch(),{here,game});
 {
