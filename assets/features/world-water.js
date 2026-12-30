@@ -1,7 +1,9 @@
 import {riverStone} from '../river-stone.mjs?v=river-stone-1';
 import {lilyPadGeometry} from '../pond-lilies.mjs?v=pond-lilies-2';
 import {buildLoonLakeLandscape,replaceLoonLakeGeometry,retargetLoonLakeScatter,reconcileLoonLakeDecor,seatLoonLakePunt} from '../loon-lake-art.mjs?v=loon-lake-4';
-import {remodelRibbonFallsCliff} from '../ribbon-falls-landform.mjs?v=ribbon-falls-2';
+import {createRibbonFalls} from '../ribbon-falls/falls.js?v=1';
+import {covers as coversRibbonFalls} from '../ribbon-falls/plan.mjs?v=1';
+import {createWaterSound} from '../water-sound.mjs?v=1';
 import {installFerryBankApproach} from '../ferry-bank-approach.mjs?v=ferry-bank-approach-2';
 import {createBankRushGeometry} from '../bank-rushes.mjs?v=bank-rushes-1';
 import {conformRiverBankGeometry,dressRiverBankMaterial} from '../riverbank-surface.mjs?v=quick-build-1';
@@ -694,74 +696,20 @@ export function install(G){
  /* ================= 6. Ribbon Falls =================
     At x=342 the gorge wall has a real break in it. The ground sits on a plateau at y≈5.2 all the
     way from z=54 to z=64, then falls off a cliff edge: 4.55 at z=66, 3.12 at z=68, 1.30 at z=70,
-    and into the river by z=76. Eight metres of drop in ten metres of ground, with flat standing
-    room along the top of it — which is as close to a waterfall as terrain this package may not
-    touch is ever going to offer.
+    and into the river by z=79.
 
-    So the water comes over a rock lip built three metres proud of that edge (the cliff is built
-    rather than carved, the same trick Hollowpeak Falls uses at ranch3d.html:4310), free-falls onto
-    a shelf, and then runs the rest of the natural face as a cascade into the river. Two earlier
-    attempts failed here and both are worth naming: the first put the lip at the top of the hill
-    where the crest hid it completely, and the second put it in a lane with a mature oak standing
-    squarely in front of the drop. */
+    On that edge stands a crag that was grown for the place (assets/ribbon-falls/, baked by
+    tools/ribbon-falls/bake.mjs). A spring on top of it falls seven metres free into a pool, runs down
+    three steps into a second one, and over a last sill into the river. Behind the sheet a way leads
+    through the rock from the west meadow to the east one, high enough for a horse and its rider. */
  const FALL_X=342;
  {
-  const zc=riverZ(FALL_X), lvl=riverLevel(FALL_X);
-  const LIP_Z=65.5, SHELF_Z=67.9, TOE_Z=76.0;
-  const lipBase=groundH(FALL_X,LIP_Z);
-  const lipY=lipBase+2.95;                            // the top of the built rock
-  const shelfY=groundH(FALL_X,SHELF_Z)+0.35;
-  P.falls={x:FALL_X,z:zc,lipY:+lipY.toFixed(2),shelfY:+shelfY.toFixed(2),toeY:+lvl.toFixed(2),
-           free:+(lipY-shelfY).toFixed(2),total:+(lipY-lvl).toFixed(2)};
-  /* A continuous eroded buttress carries the source and the waterfall notch. */
-  {
-   const cliff=W.geology.makeWaterfallCliff({width:17.5,lip:lipY,foot:shelfY-1.1,seed:8723,notchWidth:3.5});
-   cliff.position.set(FALL_X,shelfY-1.1,LIP_Z);cliff.name='Geology | Ribbon Falls buttress';scene.add(cliff);P.cliff=cliff;
-    P.ribbonRocks=remodelRibbonFallsCliff({THREE,cliff,heightAt:groundH,x:FALL_X,lipZ:LIP_Z,shelfZ:SHELF_Z,toeZ:TOE_Z,lipY,shelfY});
-   for(const side of[-1,1])for(let i=0;i<4;i++){const bx=FALL_X+side*(2.8+i*1.5),bz=LIP_Z+i*.24;if(claim(bx,bz,1.4,'falls-rock'))W.colliders.push({x:bx,z:bz,r:1.4});}
-   const fall=W.waterfallArt.fall({x:FALL_X,z:LIP_Z+.55,top:lipY-.30,bottom:groundH(FALL_X,SHELF_Z)+.075,width:1.35,run:SHELF_Z-LIP_Z-.55,name:'Ribbon Falls',footHeightAt:groundH,footWidth:1.35});scene.add(fall);P.fallSheet=fall;
-  }
-  /* below the shelf the water stops falling and starts running: a cascade down the rest of the
-     natural face into the river. Tinted toward water rather than left pure white — the first
-     version of this ran as a ribbon of snow down a green hillside. */
-  {
-   const rows=[];
-   for(let i=0;i<=24;i++){
-    const t=i/24, z=SHELF_Z+(TOE_Z-SHELF_Z)*t;
-    const gy=groundH(FALL_X,z)+0.22;
-    const w=1.35+t*2.5;
-    const a=0.55+0.34*Math.sin(t*13);                 // steps: white where it breaks, glassy between
-    const e=[a*0.5,a*0.56,a*0.6];
-    const points=[];for(let j=0;j<9;j++){const xx=FALL_X+(j/8*2-1)*w;points.push([xx,groundH(xx,z)+.075,z]);}
-    rows.push({u:t,p:points,c:points.map(()=>[1,1,1])});
-   }
-   P.chute=band(rows,9,W.waterfallArt.material,'Water | falls chute');
-   const uv=P.chute.geometry.attributes.uv;
-   for(let i=0;i<uv.count;i++)uv.setXY(i,(i%9)/8,Math.floor(i/9)/24);
-   // Grounded flow owns its vertex values; cached GL generic defaults may belong to another draw.
-   for(const[name,value]of [['cascadePhase',0],['cascadeSpeed',.6],['cascadeAcross',-1],['cascadeMotion',0]])P.chute.geometry.setAttribute(name,new THREE.Float32BufferAttribute(new Float32Array(uv.count).fill(value),1));
-   uv.needsUpdate=true;P.chute.renderOrder=2;
-   const oldRockStarts=boulderRows.map(rows=>rows.length);
-   for(let i=0;i<20;i++){                             // retain original layout draws, replace only these detached blocks
-    const t=rnd(), z=SHELF_Z+1+(TOE_Z-SHELF_Z-1)*t;
-    const side=rnd()<0.5?-1:1, bx=FALL_X+side*rr(2.2,5.2)*(1+t*0.5);
-    boulder(bx,groundH(bx,z)-0.08,z,rr(0.35,0.95),rr(0.6,1.05));
-   }
-   P.ribbonRocks.replacedLooseStones=boulderRows.reduce((n,rows,k)=>n+rows.length-oldRockStarts[k],0);
-   boulderRows.forEach((rows,k)=>{rows.length=oldRockStarts[k];});
-  }
-  // Churn at both landings uses the same lit foam and sky-tinted spray as
-  // Hollowpeak. No additive streaks remain lit after the surrounding world dims.
-  {
-   const foam=W.waterfallArt.impact({x:FALL_X,y:lvl+.09,z:TOE_Z-.6,radius:2.4});scene.add(foam);P.plunge=foam;
-   const shelf=groundH(FALL_X,SHELF_Z)+.09;
-   const upperFoam=W.waterfallArt.impact({x:FALL_X,y:shelf+.025,z:SHELF_Z,radius:1.7,heightAt:groundH,surfaceOffset:.10});scene.add(upperFoam);
-   P.fallEffects=W.waterfallArt.effects({x:FALL_X,z:LIP_Z+.55,top:lipY-.30,bottom:shelf,width:1.35,run:SHELF_Z-LIP_Z-.55,name:'Ribbon upper',counts:{falling:40,spray:64,mist:18}});scene.add(P.fallEffects.group);
-   P.toeEffects=W.waterfallArt.effects({x:FALL_X,z:TOE_Z-.6,top:lvl+.5,bottom:lvl+.09,width:1.7,run:0,name:'Ribbon toe',counts:{falling:0,spray:64,mist:18}});scene.add(P.toeEffects.group);
-   // Retain the old package-local layout sequence (drops, mist sites, phases).
-   for(let i=0;i<373;i++)rnd();
-  }
-  P.excludesPlants=(x,z)=>Number.isFinite(P.ribbonRocks.supportAt(x,z))||z>64.5&&z<78&&Math.abs(x-FALL_X)<1.9+Math.max(0,(z-SHELF_Z)/(TOE_Z-SHELF_Z))*2.5;
+  const zc=riverZ(FALL_X), lvl=riverLevel(FALL_X), LIP_Z=67.5;
+  P.falls={x:FALL_X,z:zc,lipY:9.9,shelfY:3,toeY:+lvl.toFixed(2),free:6.9,total:+(9.9-lvl).toFixed(2)};
+  P.ribbonFalls=createRibbonFalls(G);
+  // Every later stone and reed of this package keeps the place it always had: the first falls drew this many numbers here.
+  for(let i=0;i<573;i++)rnd();
+  P.excludesPlants=(x,z)=>coversRibbonFalls(x,z);
   const clearMatrix=new THREE.Matrix4(),hiddenMatrix=new THREE.Matrix4().makeScale(0,0,0);P.clearedCover=0;
   scene.traverse(o=>{if(!o.isInstancedMesh||!['flora_tuft','flora_petal','flora_brack'].includes(o.name))return;let changed=false;
    for(let i=0;i<o.count;i++){o.getMatrixAt(i,clearMatrix);if(P.excludesPlants(clearMatrix.elements[12],clearMatrix.elements[14])){o.setMatrixAt(i,hiddenMatrix);P.clearedCover++;changed=true;}}
@@ -769,14 +717,14 @@ export function install(G){
   });
   /* A waterfall nobody can get to is scenery. This one goes on the map and on the fast-travel bar,
      and the arrival point is on the flat bank below it rather than halfway up the wall. */
-  const ftAt=[FALL_X-7,zc-9.5];
-  W.addFT(['💧 Ribbon Falls',ftAt[0],ftAt[1]]);
+  const ftAt=[331.5,80,2.3];                      // on the bank, looking up at all of it
+  W.addFT(['💧 Ribbon Falls',...ftAt]);
   /* world.js walks T.FT once at its own install and pushes one compass marker per stop
      (world.js:369). This package installs eleven entries later, so a stop added here would have
      no marker on the map and would quietly break the invariant that every fast-travel stop is
      findable — which is exactly what tools/qa-world-features.cjs asserts with kinds.ft===FT.length.
      Same shape, same offset, added by hand. */
-  W.mapMarkers.push({x:ftAt[0],z:ftAt[1]-7,glyph:'🧭',alpha:0.85,kind:'ft'});
+  W.mapMarkers.push({x:FALL_X-7,z:zc-16.5,glyph:'🧭',alpha:0.85,kind:'ft'});
   W.mapMarkers.push({x:FALL_X,z:LIP_Z,glyph:'💧',label:'Ribbon Falls',kind:'water'});
   W.miniMarkers.push({x:FALL_X,z:LIP_Z,col:'#bfe6ff'});
   W.addRegion({name:'💧 Ribbon Falls',x:FALL_X,z:zc-10,r:22,id:'ribbonfalls',biome:'river'});
@@ -1065,6 +1013,7 @@ export function install(G){
     shared with six other headless browsers the wall clock is quantised to dropped vsync intervals
     and says nothing; calling this a few thousand times and taking the floor does. */
  function waterTick(dt,t){
+  P.ribbonFalls.tick(dt);P.sound.tick(dt);
   uT.value=t;
   for(let i=0;i<scrolls.length;i++){
    const s=scrolls[i];
@@ -1085,14 +1034,14 @@ export function install(G){
   if(P.punt){P.punt.position.y=P.puntY+Math.sin(t*1.1)*0.012;P.punt.rotation.z=Math.sin(t*0.83)*0.017;}
   P.wet=wet;
  }
+ // both waterfalls and the river are heard before they are seen
+ P.sound=createWaterSound(G,{falls:[{x:342,y:3.4,z:70.5,size:1.5,loud:.30,inside:()=>P.ribbonFalls.built?.behind},{x:-150,y:1,z:-235,size:2.3,loud:.36}],river:{z:riverZ,level:riverLevel,from:-440,to:440}});
  P.tick=waterTick;
  G.on('tick',waterTick);
 
  // Register the new bank approach only after every original layout/course capture.
  installFerryBankApproach(G);
- // Register frozen faces after all original water, layout and approach captures.
- // Cliff faces block bodies; only the continuous low bed carries ground support.
- W.solidWorld.registerSurface(P.ribbonRocks.mesh,P.ribbonRocks.bodyGeometry);
- W.groundSurfaces.push(P.ribbonRocks.supportAt);
+ // The floor of the way behind the falling water; the walls register themselves once the rock has come (assets/ribbon-falls/build.js).
+ W.groundSurfaces.push(P.ribbonFalls.floor);
  P.ok=true;
 }

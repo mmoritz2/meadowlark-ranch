@@ -1045,7 +1045,7 @@ export function install(G){
  G.on('camera',c=>{
   if(F.broke>2||!player.mesh)return false;
   try{
-   if(foreignCam()||!G.camera.position.equals(_seen)){mountedCamera.reset();followInput.suspend();F.own=false;clearPeople();return false;}
+   if(foreignCam()||G.waterPkg?.ribbonFalls?.view?.on||!G.camera.position.equals(_seen)){mountedCamera.reset();followInput.suspend();F.own=false;clearPeople();return false;}
    const cam=G.camera, dt=Math.min(c.dt,0.1), sp=Math.abs(player.speed)||0;
    const head=player.heading;
    if(F.head===null){F.head=head;}

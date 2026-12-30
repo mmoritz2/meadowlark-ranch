@@ -40,7 +40,9 @@ const make=change=>controlled(()=>{
 const baseline=make(false),candidate=make(true),rock=candidate.value.result,geometry=rock.mesh.geometry;
 const point=i=>[geometry.attributes.position.getX(i)+342,geometry.attributes.position.getY(i)+options.shelfY-1.1,geometry.attributes.position.getZ(i)+65.5];
 
-test('six scoped edits invert exact b3 parent and all original water/layout calls precede new contact registration',()=>{
+// The first Ribbon Falls stood in the game until 29 December 2026. What stands there now is tested in test-ribbon-falls.mjs; the rest of this file still tests the old module by itself.
+const REPLACED='the falls themselves were replaced';
+test('six scoped edits invert exact b3 parent and all original water/layout calls precede new contact registration',{skip:REPLACED},()=>{
  const contract=edits['assets/features/world-water.js'];assert.equal(sha(current),contract.afterSHA256);assert.equal(sha(previous),contract.beforeSHA256);assert.equal(contract.changes.length,6);
  let s=current;for(const e of contract.changes.slice().reverse()){assert.equal(s.split(e.after).length-1,e.occurrences);s=s.replace(e.after,e.before);}assert.equal(s,previous);
  const hook=current.indexOf('W.solidWorld.registerSurface(P.ribbonRocks.mesh,P.ribbonRocks.bodyGeometry)');assert.ok(hook>current.indexOf('installFerryBankApproach(G);'));assert.ok(hook>current.indexOf('P.boulderMeshes='));assert.ok(hook>current.indexOf('for(let i=0;i<373;i++)rnd()'));
@@ -87,7 +89,7 @@ test('actual vertical end-wall UVs span metre-scaled Z depth instead of a collap
  summary.endWallUV={vertices:endVertices,minMetreDepthRepeats:minDepthSpan,projection:'Z/Y',patchMetres:3.2};
 });
 
-test('original local20 boulder calls consume identical private RNG and only those rows disappear',()=>{
+test('original local20 boulder calls consume identical private RNG and only those rows disappear',{skip:REPLACED},()=>{
  const drawSource=previous.slice(previous.indexOf(' let _s='),previous.indexOf(' const clamp='));
  const boulderSource=fn(previous,'const boulder=(x,y,z,s,squat)=>')+';';
  const segment=source=>{const a=source.indexOf('const oldRockStarts='),b=source.indexOf('for(let i=0;i<20;i++){');if(a>=0&&a<b)return source.slice(a,source.indexOf('\n  }',b));return source.slice(b,source.indexOf('\n  }',b));};
@@ -113,7 +115,7 @@ test('packed low banks clear every intersected canonical terrain face and suppor
  summary.bank={minCompleteFaceTerrainClearanceM:min,maxReliefM:max,projectedAreaM2:area,intersections,arrivalSupportDeltaM:0};
 });
 
-test('actual baseline fall and chute buffers reconstruct byte-exact, and their complete swept footprints clear all new stone faces',()=>{
+test('actual baseline fall and chute buffers reconstruct byte-exact, and their complete swept footprints clear all new stone faces',{skip:REPLACED},()=>{
  const art=createWaterfallArt({THREE:T});const fall=art.fall({x:342,z:66.05,top:options.lipY-.30,bottom:terrain(342,67.9)+.075,width:1.35,run:1.85,name:'Ribbon Falls',footHeightAt:terrain,footWidth:1.35});
  const fg=fall.children[0].geometry,record=owners.waterRows.find(r=>r.role==='fallSheet');
  for(const [name,a]of Object.entries(fg.attributes))assert.equal(sha(bytes(a.array)),record.attributes[name].sha256,name);assert.equal(sha(bytes(fg.index.array)),record.index.sha256);
@@ -133,7 +135,7 @@ test('actual baseline fall and chute buffers reconstruct byte-exact, and their c
  assert.ok(minFallGap>.15);assert.ok(minChuteGap>.7499);summary.water={fallFaces:fg.index.count/3,chuteFaces:cg.index.count/3,allFallAttributesActualNativeExact:true,allChuteAttributesActualNativeExact:true,minAllPhaseFallRectangleGapM:minFallGap,minWholeChuteLateralGapM:minChuteGap};
 });
 
-test('fresh actual tree centers and outside cover exclusions keep original ground/placement authority',()=>{
+test('fresh actual tree centers and outside cover exclusions keep original ground/placement authority',{skip:REPLACED},()=>{
  assert.equal(owners.nearbyTrees.length,0);const at=current.indexOf('P.excludesPlants=(x,z)=>'),end=current.indexOf(';',at),body=current.slice(at,end).replace('P.excludesPlants=','');
  const predicate=new Function('P','FALL_X','SHELF_Z','TOE_Z','return '+body)({ribbonRocks:rock},342,67.9,76);
  let changed=0;for(let z=52;z<=84;z+=.35)for(let x=327;x<=357;x+=.35){const old=z>64.5&&z<78&&Math.abs(x-342)<1.9+Math.max(0,(z-67.9)/8.1)*2.5,now=predicate(x,z),support=rock.supportAt(x,z);if(now!==old){changed++;assert.equal(now,true);assert.ok(Number.isFinite(support));}}
