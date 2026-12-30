@@ -18,7 +18,7 @@ const again=async(p,extra='')=>{await p.evaluate(()=>{__features.save.flush?.();
  browser=await QA.chromium.launch({headless:true,args:[...QA.gpuArgs(),'--mute-audio','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows']});
  let p=await open(),v,w;p=await again(p);
  /* ---- every place: dry, free, reachable on a horse, not on top of something else ---- */
- v=await p.evaluate(()=>{const G=__features,W=G.world,S=W.solidWorld,q=new G.THREE.Vector3(),bad=[],H=G.hobsRound,all=[...H.spots.map(o=>[o.t.id,o.x,o.z]),...H.homes.map(o=>[o.h.id+' bench',o.bx+Math.sin(o.face)*.9,o.bz+Math.cos(o.face)*.9]),...H.chests.map(o=>[o.c.id+' chest',o.x+Math.sin(o.turn)*1.2,o.z+Math.cos(o.turn)*1.2])];
+ v=await p.evaluate(()=>{const G=__features,W=G.world,S=W.solidWorld,q=new G.THREE.Vector3(),bad=[],H=G.hobsRound,all=[...H.spots.map(H.settle).map(o=>[o.t.id,o.x,o.z]),...H.homes.map(o=>[o.h.id+' bench',o.bx+Math.sin(o.face)*.9,o.bz+Math.cos(o.face)*.9]),...H.chests.map(o=>[o.c.id+' chest',o.x+Math.sin(o.turn)*1.2,o.z+Math.cos(o.turn)*1.2])];
   for(const [id,x,z]of all){const y=W.groundH(x,z);q.set(x,0,z);S.resolve(q,{bottom:y+.38,top:y+2.65,radius:.55,previous:{x,z}});if(!G.worldPkg.open(x,z)||Math.hypot(q.x-x,q.z-z)>.02)bad.push([id,'body']);if(G.onFoot.waterAt(x,z)?.depth>.02)bad.push([id,'water']);}
   return {n:[H.spots.length,H.homes.length,H.chests.length],bad};});check(v.n.join()==='60,10,24'&&!v.bad.length,'sixty things, ten houses, twenty-four chests, and a horse can stand at each',v);
  /* ---- the first thing ---- */
