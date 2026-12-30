@@ -1,7 +1,7 @@
 /* Feature package 'lake-birds': two swans and a few geese on Loon Lake. They are there when somebody is near the lake and cost nothing
    from further away. What they decide: assets/lake-birds/plan.mjs; their bodies and how they move: valley-tales/critter.js. */
 import * as L from '../lake-birds/plan.mjs?v=1';
-import {smallMemory} from '../small-memory.mjs?v=hair-cuts-1';
+import {smallMemory} from '../small-memory.mjs?v=yard-1';
 export const id='lake-birds';
 export function install(G){
  const W=G.world,P=G.horse?.player,T=G.THREE,lake=W?.loonLake;if(!P||!lake?.waterAt||!T||!G.petModels?.realInstance)return;
@@ -16,7 +16,7 @@ export function install(G){
   g.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
  function wake(size){tex??=wakeTexture();const g=new T.PlaneGeometry(size*1.5,size*3);g.rotateX(-Math.PI/2);g.rotateY(Math.PI);g.translate(0,0,-size*1.30);const m=new T.Mesh(g,new T.MeshBasicMaterial({map:tex,transparent:true,opacity:0,depthWrite:false,toneMapped:true}));m.name='Loon Lake | wake';m.renderOrder=3;m.visible=false;m.raycast=()=>{};G.scene.add(m);return m;}
 
- async function make(){if(busy||failed>2)return;busy=true;try{kit??=await import('../valley-tales/critter.js?v=1');flocks??=L.FLOCKS.map(f=>({f,birds:[],task:'',left:0,ashore:false,turn:rnd()*6.28,call:12+rnd()*20,shy:0,at:null}));
+ async function make(){if(busy||failed>2)return;busy=true;try{kit??=await import('../valley-tales/critter.js?v=yard-1');flocks??=L.FLOCKS.map(f=>({f,birds:[],task:'',left:0,ashore:false,turn:rnd()*6.28,call:12+rnd()*20,shy:0,at:null}));
    for(const F of flocks)for(let i=F.birds.length;i<(few?F.f.small:F.f.n);i++){const c=await kit.createCritter(G,F.f.key,{seed:rnd()*20,kind:'bird'});if(!flocks){c.dispose();return;}
      const h=c.I.dims.h,deep=h*(L.DEEP[F.f.key]||.3),b={c,i,h,deep,clock:rnd()*9,wake:wake(h*.62),pace:F.f.pace*(.95+.1*rnd()),busy:0};
      c.floor=(x,z)=>{const bed=W.groundH(x,z),w=lake.waterAt(x,z);if(!w){c.afloat=false;return bed;}const y=w.surface-deep+.010*Math.sin(b.clock*1.9+i);c.afloat=y>bed+.01;return Math.max(y,bed);};

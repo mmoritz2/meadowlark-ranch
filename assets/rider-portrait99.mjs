@@ -1,4 +1,4 @@
-import {FACE_GLSL_HEAD,faceGLSL} from './rider-face-look.mjs?v=1';
+import {FACE_GLSL_HEAD,faceGLSL} from './rider-face-look.mjs?v=yard-1';
 import {PORTRAIT99} from './rider-portrait99-data.mjs?v=character-foundation99-20261021';
 import {createTriangleSurface} from './rider-head-surface.js?v=character-polish-20261009';
 import {installRiderDiffuseResponse98} from './rider-skin-lighting98.js?v=character-redesign98-20261020';

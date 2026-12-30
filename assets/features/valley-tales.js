@@ -17,7 +17,7 @@ export function install(G){
   begin:t=>change(r=>R.begin(r,t)),advance:(t,from)=>change(r=>R.advance(r,t,from,today())),follow:t=>change(r=>R.follow(r,t)),
   /** The end of a tale, and what it brings: once. */
   finish(t,from){let gift='';change((r,s)=>{if(R.advance(r,t,from,today())!=='done')return;const w=R.taleOf(t).reward;if(s)G.money?.payReward?.(s,w);gift=G.money?.rewardLabel?.(w)||'';});G.money?.refreshWallet?.();G.sGem?.();return gift;}};
- const load=()=>book?Promise.resolve(book):loading||=import('../valley-tales/book.js?v=valley-tales-2').then(m=>book=m.openBook(G,store)).catch(e=>{console.warn('valley tales',e);loading=null;failed++;return null;});
+ const load=()=>book?Promise.resolve(book):loading||=import('../valley-tales/book.js?v=yard-1').then(m=>book=m.openBook(G,store)).catch(e=>{console.warn('valley tales',e);loading=null;failed++;return null;});
 
  /* ---- who has something to tell ---- */
  const speaker=t=>{const s=step(t);return s===''?(may(t)?R.taleOf(t).teller:''):SPEAKS[t]?.[s]||'';};

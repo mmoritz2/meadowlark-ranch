@@ -1,6 +1,6 @@
 /* One home with the animals that live there: they walk about, nibble, rest, play, swim, climb, go in at night and in the rain,
    step aside for a horse and come running for grain. What they decide stands in plan.mjs; their bodies are the pets' (valley-tales/critter.js). */
-import {createCritter} from '../valley-tales/critter.js?v=1';
+import {createCritter} from '../valley-tales/critter.js?v=yard-1';
 import {FAMILIES,next,around} from './plan.mjs?v=1';
 import {DOOR,STONES,POND} from './homes.js?v=1';
 const KIND={hen:'bird',chick:'bird',duck:'bird',redhead:'bird',motherduck:'bird',sussex:'bird',bunny:'bunny'},PLAY={fold:'jump',hutch:'twirl',sty:'jump',coop:'flap',pond:'flap',rocks:'jump'},SIZE={coop:.95,pond:0,fold:1.25,rocks:1.35,hutch:.85,sty:1.0};
