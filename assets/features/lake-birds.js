@@ -7,7 +7,7 @@ export function install(G){
  const W=G.world,P=G.horse?.player,T=G.THREE,lake=W?.loonLake;if(!P||!lake?.waterAt||!T||!G.petModels?.realInstance)return;
  const few=smallMemory(),rnd=Math.random,box=lake.bounds,mid=[(box.minX+box.maxX)/2,(box.minZ+box.maxZ)/2];let flocks=null,kit=null,busy=false,failed=0,slow=6,tex=null;
  const blocked=(x,z,r)=>(W.colliders||[]).some(c=>Math.hypot(c.x-x,c.z-z)<(c.r||.3)+r),bridge=(x,z)=>W.groundH(x,z)>W.terrainH(x,z)+.25;
- const wet=(x,z)=>lake.containsWater(x,z,-1.0)&&!bridge(x,z)&&!blocked(x,z,.7)&&Math.hypot(x-L.BOAT.x,z-L.BOAT.z)>L.BOAT.r;
+ const wet=(x,z)=>lake.containsWater(x,z,-1.6)&&!bridge(x,z)&&!blocked(x,z,.7)&&Math.hypot(x-L.BOAT.x,z-L.BOAT.z)>L.BOAT.r;
  const dry=(x,z)=>!lake.containsWater(x,z,.25)&&!bridge(x,z)&&!blocked(x,z,.6)&&Math.abs(W.groundH(x+.5,z)-W.groundH(x-.5,z))<.42&&Math.abs(W.groundH(x,z+.5)-W.groundH(x,z-.5))<.42;
 
  /* the two soft lines a swimming bird draws behind it */

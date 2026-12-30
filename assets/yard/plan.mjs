@@ -20,7 +20,7 @@ export const FAMILIES=Object.freeze({
  sty:{word:'the piglets',who:[{key:'piglet',n:3,small:2,scale:1,pace:.55}],room:4.8,rest:.24,play:.16,thanks:{item:'truffle',n:1,say:'They dug up a truffle'}},
 });
 /** What grows in a bed: minutes until it is ripe, and what is picked then. */
-export const CROPS=Object.freeze({carrot:{label:'Carrots',min:10,n:5},lettuce:{label:'Lettuce',min:25,n:5},pumpkin:{label:'Pumpkins',min:60,n:4}});
+export const CROPS=Object.freeze({carrot:{label:'Carrots',sown:'The carrots are',min:10,n:5},lettuce:{label:'Lettuce',sown:'The lettuce is',min:25,n:5},pumpkin:{label:'Pumpkins',sown:'The pumpkins are',min:60,n:4}});
 export const NEXT=c=>{const k=Object.keys(CROPS);return k[(k.indexOf(c)+1)%k.length];};
 export const WATERED=.66,FRIENDS=3,NEAR=42,MANY={big:16,small:6};
 /** Who is awake: `homes` are the sizes of the families, the nearest first. Every home gets one animal, then the nearest are filled up. */
