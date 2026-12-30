@@ -21,8 +21,8 @@ function resolver(map){
 // The imports whose address is put together while the game runs. Any other one stops the tool.
 // Two of them ask for a lost module under a new address, because a browser may remember that it was lost:
 // packed, the first try asks for the part and every later one for the same part with ?again=.
-const PUT_TOGETHER=[["import('./pet-autorig.js?v=pet-pals-1'+(revision?'&build='+revision:'')+(autorigTry?'&again='+autorigTry:''))","__again(autorigTry,()=>import('./pet-autorig.js?v=pet-pals-1'))"],
- ["import('../pet-library.js?v=pl4'+(REAL.again?'&again='+REAL.again:''))","__again(REAL.again,()=>import('../pet-library.js?v=pl4'))"],["import('./pet-bird-rig.js'+new URL(import.meta.url).search)","import('./pet-bird-rig.js?v=pet-pals-1')"]];
+const PUT_TOGETHER=[["import('./pet-autorig.js?v=yard-1'+(revision?'&build='+revision:'')+(autorigTry?'&again='+autorigTry:''))","__again(autorigTry,()=>import('./pet-autorig.js?v=yard-1'))"],
+ ["import('../pet-library.js?v=pl4'+(REAL.again?'&again='+REAL.again:''))","__again(REAL.again,()=>import('../pet-library.js?v=pl4'))"],["import('./pet-bird-rig.js'+new URL(import.meta.url).search)","import('./pet-bird-rig.js?v=yard-1')"]];
 export function prepareSource(code,home){
  for(const [a,b] of PUT_TOGETHER)code=code.replaceAll(a,()=>b);
  return code.replaceAll('import.meta.url','__home('+JSON.stringify(home)+')');

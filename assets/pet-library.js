@@ -275,13 +275,16 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
     nothing, having changed the copy it was given in place). It works on its own copy of the file, so a
     variant without "autorig" that shares the file is untouched; it runs once per file and options. If the
     module is missing or throws, the load fails and the drawn pet stays. */
+ /* A few milliseconds of work, then a picture: long reckoning asks for a rest between its steps and is not felt in the saddle.
+    Where no pictures are drawn (another window lies on top) a clock takes their place. */
+ const createRest=(ms=6)=>{let since=performance.now();return ()=>performance.now()-since<ms?undefined:new Promise(ok=>{let over=false;const go=()=>{if(over)return;over=true;clearTimeout(late);since=performance.now();ok();},late=setTimeout(go,120);requestAnimationFrame(()=>setTimeout(go,0));});};
  const rigged=new Map();let autorigMod=null,autorigTry=0;   // autorigTry: a browser may remember a module that was lost, so each new try asks under a new address
  function autorig(g,key,e,href){
   const rk=href+'|'+JSON.stringify(e.autorig);if(rigged.has(rk))return rigged.get(rk);
-  if(!autorigMod)autorigMod=import('./pet-autorig.js?v=pet-pals-1'+(revision?'&build='+revision:'')+(autorigTry?'&again='+autorigTry:'')).catch(err=>{autorigMod=null;autorigTry++;throw new Error('autorig module did not load ('+err.message+')');});
+  if(!autorigMod)autorigMod=import('./pet-autorig.js?v=yard-1'+(revision?'&build='+revision:'')+(autorigTry?'&again='+autorigTry:'')).catch(err=>{autorigMod=null;autorigTry++;throw new Error('autorig module did not load ('+err.message+')');});
   const p=autorigMod.then(M=>{const fn=typeof M.autorig==='function'?M.autorig:typeof M.default==='function'?M.default:null;if(!fn)throw new Error('pet-autorig.js exports no autorig function');
    const copy={scene:clone(g.scene),animations:(g.animations||[]).map(c=>c.clone()),parser:g.parser,userData:Object.assign({},g.userData)};
-   return Promise.resolve(fn({THREE,clone,gltf:copy,scene:copy.scene,animations:copy.animations,entry:e,key,options:e.autorig===true?{}:e.autorig})).then(r=>{
+   return Promise.resolve(fn({THREE,clone,gltf:copy,scene:copy.scene,animations:copy.animations,entry:e,key,options:e.autorig===true?{}:e.autorig,rest:createRest()})).then(r=>{
     const out=r&&r.scene?{scene:r.scene,animations:r.animations||copy.animations,parser:g.parser,userData:copy.userData}:copy;
     let meshes=0;out.scene.traverse(o=>{if(o.isMesh)meshes++;});if(!meshes)throw new Error('autorig returned no mesh');return out;});})
    .catch(err=>{rigged.delete(rk);throw new Error('autorig failed for '+key+': '+(err&&err.message||err));});

@@ -18,11 +18,12 @@ export function install(G){
 
  async function make(){if(busy||failed>2)return;busy=true;try{kit??=await import('../valley-tales/critter.js?v=yard-1');flocks??=L.FLOCKS.map(f=>({f,birds:[],task:'',left:0,ashore:false,turn:rnd()*6.28,call:12+rnd()*20,shy:0,at:null}));
    for(const F of flocks)for(let i=F.birds.length;i<(few?F.f.small:F.f.n);i++){const c=await kit.createCritter(G,F.f.key,{seed:rnd()*20,kind:'bird'});if(!flocks){c.dispose();return;}
+     c.g.name='Loon Lake | '+F.f.key;c.g.visible=false;G.scene.add(c.g);await G.programWarmup?.soon?.(c.g,5000,{files:true});if(!flocks){c.dispose();G.scene.remove(c.g);return;}
      const h=c.I.dims.h,deep=h*(L.DEEP[F.f.key]||.3),b={c,i,h,deep,clock:rnd()*9,wake:wake(h*.62),pace:F.f.pace*(.95+.1*rnd()),busy:0};
      c.floor=(x,z)=>{const bed=W.groundH(x,z),w=lake.waterAt(x,z);if(!w){c.afloat=false;return bed;}const y=w.surface-deep+.010*Math.sin(b.clock*1.9+i);c.afloat=y>bed+.01;return Math.max(y,bed);};
      if(!F.at){for(let k=0;k<200&&!F.at;k++){const p=[box.minX+(box.maxX-box.minX)*rnd(),box.minZ+(box.maxZ-box.minZ)*rnd()];if(wet(...p)&&!flocks.some(o=>o!==F&&o.at&&Math.hypot(o.at[0]-p[0],o.at[1]-p[1])<6))F.at=p;}F.at||=mid.slice();}
      if(i){const a=F.birds[0].c;F.at=[a.x,a.z];}let p=F.at;if(i){const [ox,oz]=L.beside(i,F.f.gap,F.turn);if(wet(p[0]+ox,p[1]+oz))p=[p[0]+ox,p[1]+oz];}
-     c.g.name='Loon Lake | '+F.f.key;c.put(...p,F.turn);G.scene.add(c.g);F.birds.push(b);G.programWarmup?.soon?.(c.g,4000,{files:true});await new Promise(r=>setTimeout(r,120));}
+     c.put(...p,F.turn);c.g.visible=true;F.birds.push(b);await new Promise(r=>setTimeout(r,120));}
   }catch(e){failed++;console.warn('lake birds',e);}finally{busy=false;}}
  function gone(){if(!flocks)return;for(const F of flocks)for(const b of F.birds){b.c.dispose();G.scene.remove(b.wake);b.wake.geometry.dispose();b.wake.material.dispose();}flocks=null;}
 
