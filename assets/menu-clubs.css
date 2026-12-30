@@ -187,3 +187,6 @@
 #clubHubPanel.club-menu .cr-jacket b{font:20px "Stix",Georgia,serif;color:var(--ch-ink)}
 #clubHubPanel.club-menu .cr-jacket p{margin:2px 0 9px;font-size:14px;line-height:1.4;color:var(--ch-muted)}
 @media(min-width:851px) and (max-width:1500px){#clubHubPanel.club-menu .cr-jacket{flex-direction:column;align-items:flex-start;gap:8px}}
+/* The leaderboard has three short columns: on a phone they fit, so nothing hangs over the edge. */
+#clubHubPanel.club-menu .ch-leaderboard-layout>*{min-width:0}
+@media(max-width:600px){:root:root #clubHubPanel.club-menu .ch-leaderboard-layout{grid-template-columns:minmax(0,1fr)}:root:root #clubHubPanel.club-menu .ch-rank-board .ch-table{min-width:0;width:100%}#clubHubPanel.club-menu .ch-rank-board .ch-table :is(th,td){padding-left:6px;padding-right:6px}}
