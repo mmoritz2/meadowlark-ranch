@@ -26,7 +26,7 @@
    <button> nodes are MOVED, never rebuilt, so every onclick the game bound still fires and
    every data- attribute, element id and QA selector (including .evrow, which buyHorse3 uses
    for its flash) survives.  Reduced motion is honoured throughout. */
-import {breedNote} from '../breed-notes.mjs?v=bird-wings-1';
+import {breedNote} from '../breed-notes.mjs?v=two-skies-1';
 export const id='ui2-shop';
 export function install(G){
  const T=G.tables||{}, K=(G.ui&&G.ui.k)||{};

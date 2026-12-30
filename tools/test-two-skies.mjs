@@ -34,6 +34,6 @@ test('the three are horses of the game, and only these two have this foal, every
  const src=readFileSync(new URL('../assets/features/horse-roster.js',import.meta.url),'utf8');assert.match(src,/\{a:'eventide',b:\{breed:'daystar'\},child:'twosky',hint:/);assert.equal(src.split("child:'twosky'").length,2);});
 
 test('when a ranch comes back, the two letters keep their words, and a changed one does not',async()=>{
- const {toldLetter}=await import('../assets/ranch-letters.mjs?v=yard-1');
+ const {toldLetter}=await import('../assets/ranch-letters.mjs');
  for(const l of K.LETTERS){assert.deepEqual(toldLetter({...l},{}),{from:l.from,title:l.title,body:l.body});assert.ok(!toldLetter({...l,body:l.body+' Write to me.'},{}));}
 });
