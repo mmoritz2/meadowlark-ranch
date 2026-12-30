@@ -26,7 +26,8 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
  function tex(path,color=false){if(textures.has(path))return textures.get(path);let t=null,plain=false;want(path,n=>new Promise((yes,no)=>{const more=loader.load(again(path,n),got=>{if(plain)t.dispose();if(n>1){t.image=got.image;t.needsUpdate=true;}yes(t);},undefined,()=>{if(!plain){plain=true;t.image=plainly(path);t.needsUpdate=true;}no(new Error('did not arrive'));});if(n===1)t=more;}));t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,anisotropy);textures.set(path,t);return t;}
  function material(name,color,roughness=0.8,metalness=0,scan=null,scale=1){
   const p={name:'Builder | '+name,color,roughness,metalness};
-  if(scan){const root=scan.startsWith('scanned/')?'assets/textures/':'assets/textures/builder/';p.map=tex(root+scan+'_diff.webp',true);p.normalMap=tex(root+scan+'_nor_gl.webp');p.normalScale=new T.Vector2(.55,.55);p.roughnessMap=tex(root+scan+'_arm.webp');p.aoMap=p.roughnessMap;p.aoMapIntensity=.55;}
+  if(scan){const root=scan.startsWith('scanned/')?'assets/textures/':'assets/textures/builder/';p.map=tex(root+(scan==='rough_linen'?'plain_linen':scan)+'_diff.webp',true);   // the scanned linen is a blue cloth: plain_linen has the same threads without the blue, so cream stays cream and red stays red
+   p.normalMap=tex(root+scan+'_nor_gl.webp');p.normalScale=new T.Vector2(.55,.55);p.roughnessMap=tex(root+scan+'_arm.webp');p.aoMap=p.roughnessMap;p.aoMapIntensity=.55;}
   const m=new T.MeshStandardMaterial(p);m.userData.metres=scale;state.materialNames.push(m.name);return m;
  }
  const oak=material('oiled oak','#f1ece0',.88,0,'coated_pine',.74);
@@ -44,7 +45,7 @@ export function createRanchBuilderArt({THREE,GLTFLoader,architecture,anisotropy=
  const soil=material('potting soil','#7c7263',1,0,'scanned/forest_ground_04',1.5);
  const leather=material('saddle leather','#b4a599',.82,0,'brown_leather',.4);
  const cloth=material('linen weave','#e8dfcb',.98,0,'rough_linen',.27);cloth.normalScale.set(.32,.32);
- const red=cloth.clone();red.name='Builder | oxblood woven cloth';red.color.set('#884b40');
+ const red=cloth.clone();red.name='Builder | oxblood woven cloth';red.color.set('#a2483b');
  const blue=cloth.clone();blue.name='Builder | washed indigo cloth';blue.color.set('#566e7e');
  const leaf=material('living foliage','#47633d',.92),petal=material('rose petals','#ac737b',.86),yellow=material('warm ochre','#bf9855',.92),straw=material('dry hay','#eee1ba',1,0,'riet_01',1.15),snow=material('granular snow','#eef0e8',1);
  // The reed photograph supplies fine fibres; warm dry-hay albedo and softer normals keep bales from reading as stone.
@@ -129,7 +130,8 @@ function basin(b,r=.6,h=.35,x=0,y=0,z=0,m=stone){const wall=Math.min(.11,r*.18),
  }
  function stoneCourses(b,r,h,x=0,z=0){for(let row=0;row<4;row++)for(let i=0;i<14;i++){const a=(i+(row%2)*.5)*Math.PI/7;b.box(r*.40,h/4-.008,.21,stone,x+Math.sin(a)*r,row*h/4+h/8,z+Math.cos(a)*r,[0,a,0],.025);}}
  function wheel(b,x,y,z,r=.3){b.torus(r,.025,iron,x,y,z);b.torus(r-.04,.032,aged,x,y,z);for(let i=0;i<10;i++){const a=i*Math.PI/5;b.beam([x,y,z],[x+Math.sin(a)*(r-.05),y+Math.cos(a)*(r-.05),z],.026,.027,oak);}b.cylinder(.06,.06,.16,iron,x,y,z,[Math.PI/2,0,0]);}
- function pumpkin(b,x,y,z,r){const geo=new T.SphereGeometry(1,40,20),p=geo.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),rr=1+.065*Math.cos(a*10);p.setXYZ(i,p.getX(i)*rr,p.getY(i),p.getZ(i)*rr);}geo.computeVertexNormals();b.mesh(geo,yellow,x,y,z,null,[r,r*.8,r],false);b.tube([[x,y+r*.73,z],[x+.015,y+r*1.02,z],[x+.055,y+r*1.06,z+.014]],r*.10,aged);}
+ const ripe=material('ripe pumpkin','#c8661f',.66);
+ function pumpkin(b,x,y,z,r){const geo=new T.SphereGeometry(1,40,20),p=geo.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),rr=1+.065*Math.cos(a*10);p.setXYZ(i,p.getX(i)*rr,p.getY(i),p.getZ(i)*rr);}geo.computeVertexNormals();b.mesh(geo,ripe,x,y,z,null,[r,r*.8,r],false);b.tube([[x,y+r*.73,z],[x+.015,y+r*1.02,z],[x+.055,y+r*1.06,z+.014]],r*.10,aged);}
  function fabric(b,w,h,x,y,z,m=red){const geo=new T.PlaneGeometry(w,h,16,14),p=geo.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.025*Math.sin(p.getX(i)*23)+.012*Math.sin(p.getY(i)*11));geo.computeVertexNormals();const mat=m.clone();mat.side=T.DoubleSide;b.mesh(geo,mat,x,y,z);}
  function shelter(b,stall=false){const w=4,d=3.25,h=3.25;
   b.box(w,.10,d,stone,0,.015,0);
