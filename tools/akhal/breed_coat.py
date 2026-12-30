@@ -68,6 +68,11 @@ COATS = {
  'finnhorse': dict(coat=(.262, .110, .041), light=(.40, .200, .088), dapple=.34, size=.068, belly=.1, sooty=.10, dipped=.985, socks=(.9, .9, .9, .9), face=('blaze', 2.3), bed=(.64, .555, .42), seed=55),
  'orlov': dict(coat=(.470, .486, .505), net=(.078, .092, .120), dapple=1., size=.064, tight=.55, points=.92, high=.86, pointcol=(.036, .041, .052), mask=.28, back=.05, belly=0., mealy=0., bed=(.60, .605, .61), seed=58),
  'karabakh': dict(coat=(.385, .205, .066), light=(.590, .385, .170), dapple=.20, size=.066, belly=.40, mealy=.40, sooty=.30, back=.24, points=.60, high=.52, pointcol=(.090, .044, .021), bed=(.050, .025, .014), face=('star',), socks=(0, 0, .22, 0), seed=59),
+ 'murgese': dict(coat=(.0175, .0185, .0225), points=1., high=.86, roan=.52, even=.86, frost=(.42, .475, .575), mask=1., bed=BLACK, dapple=.18, size=.070, back=0., belly=.06, seed=66),
+ 'welshcob': dict(coat=(.064, .0270, .0150), light=(.128, .058, .030), dapple=.48, size=.066, belly=.20, mealy=.16, bed=(.62, .54, .41), face=('blaze', .95), socks=(.44, .40, .52, .50), ragged=.03, seed=67),
+ 'gotland': dict(coat=(.138, .105, .076), light=(.330, .262, .188), belly=.34, dapple=.16, size=.060, points=1., high=.56, pointcol=(.030, .026, .024), stripe=1., bars=.75, mask=.26, mealy=.80, pale=.34, back=.12, sooty=.10, bed=(.028, .0245, .0230), seed=68),
+ 'kladruber': dict(coat=(.585, .575, .550), net=(.40, .397, .395), dapple=.12, size=.070, back=0., belly=0., mealy=0., points=.10, high=.62, pointcol=(.34, .335, .33), mask=.05, bed=(.64, .63, .60), seed=69),
+ 'hackney': dict(coat=(.0420, .0195, .0128), light=(.110, .0480, .0245), points=.9, high=.70, dapple=.26, size=.064, belly=.18, mealy=.22, bed=(.020, .0160, .0148), face=('blaze', .8), socks=(.40, .43, .52, .50), ragged=.02, seed=70),
  # `bird`: whose colours he has (plumage, below); the numbers before it are the ground they lie on.
  'barnowl': dict(coat=(.470, .300, .138), light=(.640, .575, .470), dapple=.20, size=.056, back=.10, belly=.40, mealy=.30, bed=(.66, .60, .485), skin=(.30, .185, .150), horn=(.20, .155, .110), bird='barnowl', seed=61),
  'kingfisher': dict(coat=(.0125, .058, .098), light=(.022, .135, .190), dapple=.55, size=.052, back=.10, belly=0., points=.92, high=.60, pointcol=(.0080, .0165, .0290), bed=(.0095, .034, .056), bird='kingfisher', seed=62),

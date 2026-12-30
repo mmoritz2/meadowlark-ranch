@@ -64,6 +64,11 @@ export const BREED_KINDS=Object.freeze({
  camarillo:kind(['#d3d0c9','#f6f1e6'],[.74,.715,.67],{tall:1.58,tip:[.80,.78,.735]}),
  orlov:kind(['#a7adb6','#f1f2f3'],[.62,.625,.63],{tall:1.62,tip:[.76,.765,.775],finish:'silver'}),
  karabakh:kind(['#c08a3e','#3a241a'],[.052,.026,.015],{tall:1.47,tip:[.120,.060,.030],finish:'metal'}),
+ murgese:kind(['#5d6674','#17181c'],[.0135,.0130,.0145],{mark:'roan',tall:1.57}),
+ welshcob:kind(['#4a2a1c','#ecdab6'],[.68,.585,.44],{tall:1.48,tip:[.77,.70,.56],feather:[.92,.86,.76]}),
+ gotland:kind(['#7d6c56','#221d1a'],[.028,.0245,.0230],{tall:1.26}),
+ kladruber:kind(['#dedbd3','#f2efe8'],[.73,.715,.68],{tall:1.70,tip:[.80,.785,.75]}),
+ hackney:kind(['#3c241a','#1a1513'],[.0205,.0165,.0155],{tall:1.50}),
  // The five with the wings of real birds: what their feathers wear stays under every colour, like a zorse's stripes (keep), and what is white stays white (whites).
  barnowl:kind(['#c69a62','#efe5cd'],[.72,.665,.55],{tall:1.58,keep:true,whites:true,tip:[.80,.755,.65],feather:[.86,.82,.73]}),
  kingfisher:kind(['#1f5a72','#143a4c'],[.0095,.034,.056],{tall:1.46,keep:true,whites:true,tip:[.030,.165,.235],finish:'silver'}),
