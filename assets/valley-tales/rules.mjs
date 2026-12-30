@@ -3,7 +3,10 @@
 export const TALES=Object.freeze([
  {id:'gate',teller:'bf_lotte',people:['bf_lotte','otto','almanac'],steps:['shut','hook','glass','lantern','hang'],reward:{c:400,g:5}},
  {id:'letter',teller:'june',people:['june','rook'],steps:['rook','tell','walk'],reward:{c:300,g:5}},
- {id:'kip',teller:'bf_kip',people:['bf_kip','theo'],steps:['theo','pole','first','second','third','big'],reward:{c:400,g:5}}
+ {id:'kip',teller:'bf_kip',people:['bf_kip','theo'],steps:['theo','pole','first','second','third','big'],reward:{c:400,g:5}},
+ {id:'tracks',teller:'ilse',people:['ilse','tomas'],steps:['trail','back','path'],reward:{c:350,g:5}},
+ {id:'bridge',teller:'cw_ned',people:['cw_ned'],steps:['ride','bump','name'],reward:{c:350,g:5}},
+ {id:'thief',teller:'bea',people:['bea','rosa'],steps:['prints','wait','follow','den'],reward:{c:400,g:5}}
 ]);
 export const TALE_IDS=TALES.map(t=>t.id),STEPS=[...new Set(TALES.flatMap(t=>t.steps))];
 export const taleOf=id=>TALES.find(t=>t.id===id)||null;
@@ -32,5 +35,6 @@ export const share=(r,id)=>{const t=taleOf(id),s=stepOf(r,id);return !t||!s?0:s=
 export const finished=r=>TALES.filter(t=>r.done[t.id]).length;
 /** Kip puts the pole one hole higher every day: 0 on the day the tale ended, 10 at the most. */
 export const holesOf=(r,today,id='kip')=>{const d=r.done[id]?Math.round((new Date(today)-new Date(r.done[id]))/864e5):0;return d>0?Math.min(10,d):0;};
-/* The Barleyfold tale needs the village to be open, the letter only that the rider has met the two. */
-export const mayStart=(id,{story=0,open=()=>true}={})=>id==='gate'||id==='kip'?open('barleyfold'):id==='letter'?story>=3:false;
+/** Which part of the valley a tale lives in; two of them only want that the rider is no stranger any more. */
+export const PLACE=Object.freeze({gate:'barleyfold',kip:'barleyfold',tracks:'hollowpeak',thief:'coyote'});
+export const mayStart=(id,{story=0,open=()=>true}={})=>Object.hasOwn(PLACE,id)?!!open(PLACE[id]):id==='letter'||id==='bridge'?story>=3:false;

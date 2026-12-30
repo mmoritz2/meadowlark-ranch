@@ -4,7 +4,7 @@
 import * as R from '../valley-tales/rules.mjs?v=kip-1';
 import {ABOUT,NAMES,UI,TITLE} from '../valley-tales/words.mjs?v=kip-1';
 export const id='valley-tales';
-const PICTURES='1',NEAR={gate:[223,-146,230],letter:[18,17,130],kip:[233,-87,170]},SPEAKS={letter:{rook:'rook',tell:'june'},kip:{theo:'theo'}};
+const PICTURES='1',NEAR={gate:[223,-146,230],letter:[18,17,130],kip:[233,-87,170],tracks:[-152,-195,120],bridge:[0,118,70],thief:[-208,122,110]},SPEAKS={letter:{rook:'rook',tell:'june'},kip:{theo:'theo'},tracks:{back:'tomas'}};
 export function install(G){
  const S=G.save,W=G.world,T=G.THREE,P=G.horse?.player;if(!T||!W||!S||!P)return;
  S.ensure?.(s=>{if(!s.tales||typeof s.tales!=='object')s.tales=R.sanitize(null);});
@@ -58,7 +58,7 @@ export function install(G){
  const css=document.createElement('style');css.textContent='.vtTales{display:grid;gap:12px;margin-top:8px}.vtTale{display:flex;gap:14px;align-items:stretch;background:#fffaf0;border:1px solid #e2d3ae;border-radius:14px;overflow:hidden;color:#3b2c1a}.vtPic{width:min(38%,250px);flex:none;overflow:hidden;background:#d9cdb2}.vtPic img{display:block;width:100%;height:100%;min-height:118px;object-fit:cover}.vtTale.shut .vtPic img{filter:blur(9px) saturate(.45) brightness(.95);transform:scale(1.12)}.vtTale>div:last-child{flex:1;min-width:0;padding:11px 14px 12px 0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}.vtTale b{font-size:17px}.vtTale small{font-weight:800;color:#8a6a3a}.vtTale p{margin:0 0 6px;font-size:14px;line-height:1.38}.vtTale button{margin-top:auto;min-height:42px}@media(max-width:600px){.vtTale{flex-direction:column;gap:0}.vtPic{width:100%;height:150px}.vtTale>div:last-child{padding:11px 14px 14px}.vtTale button{width:100%;min-height:48px}}';document.head.append(css);
  function render(){
   const all=R.finished(rec)===R.TALES.length;
-  return '<div class="vtPanel"><p style="margin:4px 0">'+esc(all?UI.all:UI.intro)+'</p><div class="vtTales">'+R.TALES.map(t=>{const s=step(t.id),A=ABOUT[t.id],done=s==='done',on=s&&!done,open=may(t.id),line=done?A.page:on?A.steps[s]:open?A.little:t.id==='letter'?'Somebody at the ranch has a tale, but does not know you well enough yet.':'Somebody in Barleyfold has a tale. The road there is still closed.';
+  return '<div class="vtPanel"><p style="margin:4px 0">'+esc(all?UI.all:UI.intro)+'</p><div class="vtTales">'+R.TALES.map(t=>{const s=step(t.id),A=ABOUT[t.id],done=s==='done',on=s&&!done,open=may(t.id),line=done?A.page:on?A.steps[s]:open?A.little:R.PLACE[t.id]?'Somebody in '+A.where+' has a tale. The road there is still closed.':'Somebody '+(t.id==='letter'?'at the ranch':'in Cottonwood')+' has a tale, but does not know you well enough yet.';
    return '<div class="vtTale '+(done||on?'':'shut')+'"><div class="vtPic"><img alt="" loading="lazy" src="'+store.picture(t.id)+'"></div><div><small>'+esc(A.where)+' · '+(done?UI.done:on?UI.on:open?UI.waits:'')+'</small><b>'+esc(done||on?A.title:open?A.title:'\u2026')+'</b><p>'+esc(line)+'</p>'+(done?'<button data-fx="tales:page:'+t.id+'">'+esc(UI.again)+'</button>':on||open?'<button class="claimBtn" data-fx="tales:show:'+t.id+'">'+esc(UI.show)+'</button>':'')+'</div></div>';}).join('')+'</div></div>';
  }
  G.ui?.questTab?.({id:'tales',label:TITLE,pos:2,render});

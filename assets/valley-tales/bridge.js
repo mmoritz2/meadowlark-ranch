@@ -1,0 +1,88 @@
+/* The name that is missing: Old Ned, who built one half of the river bridge, rides there behind you. */
+import {plain} from './props.js?v=valley-tales-1';
+import {createPillion} from './pillion.js?v=1';
+import {BRIDGE as SAY} from './words.mjs?v=kip-1';
+const WHO='cw_ned',SIDE=1,SLOW=3.4,DIP={every:9};
+let asked=false;
+/* ---- letters cut with a chisel: straight strokes only, in a box one wide and one high ---- */
+const CUT={W:[[0,0,.26,1],[.26,1,.5,.35],[.5,.35,.74,1],[.74,1,1,0]],I:[[.5,0,.5,1]],L:[[0,0,0,1],[0,1,.8,1]],N:[[0,1,0,0],[0,0,.85,1],[.85,1,.85,0]],E:[[0,0,0,1],[0,0,.75,0],[0,.5,.6,.48],[0,1,.78,1]],D:[[0,0,0,1],[0,0,.55,.12],[.55,.12,.82,.5],[.82,.5,.55,.9],[.55,.9,0,1]]};
+const WIDE={W:1.15,I:.5,L:.9,N:1,E:.95,D:1};
+function carving(T){
+ const c=document.createElement('canvas');c.width=1024;c.height=128;const x=c.getContext('2d'),tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+ const line=(a,b,w,style,dx=0,dy=0)=>{x.strokeStyle=style;x.lineWidth=w;x.beginPath();x.moveTo(a[0]+dx,a[1]+dy);x.lineTo(b[0]+dx,b[1]+dy);x.stroke();};
+ /** `fresh` 1 = pale new wood, 0 = sixty years of weather */
+ function word(text,left,fresh){
+  let at=left;const H=74,top=27;x.lineCap='butt';x.lineJoin='miter';
+  for(let i=0;i<text.length;i++){const w=WIDE[text[i]]*58;let k=i*7+text.charCodeAt(i);const shake=()=>((k=(k*37+11)%97)/97-.5)*4.5;
+   for(const [a,b,p,q]of CUT[text[i]]){const A=[at+a*w+shake(),top+b*H+shake()],B=[at+p*w+shake(),top+q*H+shake()],d=Math.hypot(B[0]-A[0],B[1]-A[1])||1,u=[(B[0]-A[0])/d*5,(B[1]-A[1])/d*5],a2=[A[0]-u[0],A[1]-u[1]],b2=[B[0]+u[0],B[1]+u[1]];
+    line(a2,b2,15,fresh?'rgba(96,62,32,.95)':'rgba(24,17,11,.92)');line(a2,b2,8.5,fresh?'rgba(222,182,126,1)':'rgba(46,33,22,1)',1.6,1.8);line(a2,b2,2.2,fresh?'rgba(250,226,184,.95)':'rgba(120,98,74,.7)',5.6,6.2);}
+   at+=w+34;}return at;}
+ let shown=-1;return {tex,/** how many letters of the missing name are there: 0 to 3 */show(n){if(n===shown)return;shown=n;x.clearRect(0,0,1024,128);const next=word('WILL',70,0);if(n)word('NED'.slice(0,n),next+64,1);tex.needsUpdate=true;},get shown(){return shown;}};
+}
+export async function createBridge(G,S,store){
+ const {T,W,P}=S,scene=G.scene,ground=W.groundH,group=new T.Group();group.name='Valley tale | the bridge';group.userData.collisionIgnore=true;
+ /* The deck is where the ground is higher than the land under it. */
+ let A=null,B=null;for(let z=95;z<145;z+=.05)if(ground(0,z)-W.terrainH(0,z)>.12){A??=z;B=z;}if(A===null)throw Error('There is no bridge');
+ const MID=(A+B)/2,deck=z=>ground(0,z),carve=carving(T),pillion=createPillion(G);
+ /* the bump: the two halves met a finger apart, and one board had to make up for it */
+ const wood=W.mats?.plankBrownMat||new T.MeshStandardMaterial({color:'#7a5a3a',roughness:.95}),bump=plain(new T.Mesh(new T.BoxGeometry(4.36,.07,.30),wood));bump.name='The bump in the bridge';bump.position.set(0,deck(MID)-.012,MID);bump.rotation.z=.004;group.add(bump);
+ /* the names, on the lower rail: the beam next to the post in the middle */
+ const z0=MID,z1=MID+2.5,y0=deck(z0),y1=deck(Math.min(z1,B-.1)),beam=new T.Group();beam.position.set(SIDE*2.18,(y0+y1)/2+.50,(z0+z1)/2);beam.rotation.x=-Math.atan((y1-y0)/2.5);
+ const face=plain(new T.Mesh(new T.PlaneGeometry(.94,.1175),new T.MeshStandardMaterial({name:'Valley tale | names in the rail',map:carve.tex,transparent:true,alphaTest:.02,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})),false);face.position.set(-SIDE*.0525,0,-.28);face.rotation.y=-SIDE*Math.PI/2;face.name='WILL and NED';beam.add(face);group.add(beam);
+ group.updateMatrixWorld(true);const plate=new T.Vector3().setFromMatrixPosition(face.matrixWorld);
+ let whole=false;Promise.resolve(G.programWarmup?.soon?.(group,6000,{files:true})).catch(()=>{}).then(()=>{whole=true;});const allHere=()=>S.until(()=>whole||S.run?.fast,6);scene.add(group);
+
+ const step=()=>store.step('bridge'),ned=()=>S.person(WHO),end=()=>Math.abs(P.pos.z-A)<Math.abs(P.pos.z-B)?A-1:B+1;
+ let told=0,said=0,fast=0,fasts=0,all=0,was=null,lastBump=0,jumped=0,high=0;
+ const speak=(words,gap=3.8)=>{if(S.clock<said)return false;store.note(WHO,words);said=S.clock+gap;return true;};
+
+ /* ---- up behind the rider, and down again ---- */
+ async function getOn(S){
+  if(P.onFoot){await S.talk(WHO,SAY.noHorse,['\u2026']);return;}
+  if(step()==='ride'&&!asked)await S.talk(WHO,SAY.again,[SAY.hold]);asked=false;S.endTalk();const p=ned();if(!p)return;
+  await S.veil(1,.35);pillion.up(p);await S.wait(.2);await S.veil(0,.45);all=Math.hypot(P.pos.x,P.pos.z-A);told=0;said=S.clock+1;
+ }
+ function letDown(){const p=pillion.down();p?.release();}
+ function show(){const s=step();carve.show(s==='done'?3:0);if((s==='ride'||s==='bump')&&asked&&!pillion.on&&!S.busy)S.play('bridge:up',getOn,{film:false});if(pillion.on&&(store.apart||!(s==='ride'||s==='bump'||s==='name')))letDown();}
+
+ /* ---- under the rail ---- */
+ async function nameScene(S){
+  const p=ned();if(!p)return;await S.veil(1,.5);await allHere();if(pillion.on)pillion.down();carve.show(0);
+  const X=SIDE*2.13,Z=plate.z,at=(x,y,z)=>[x,y,z];p.put(X-.62,Z+.10,SIDE*Math.PI/2);p.seat(false,true);S.stand(-SIDE*.55,Z-2.6,.05,[-SIDE*1.0,A-4,0]);p.see([plate.x,plate.z]);
+  S.sky.hold(.745,.05);S.cut(at(X-.80,.74,Z-.55),at(X,.50,Z-.02),{fov:36,to:at(X-.72,.70,Z-.40),sec:9});await S.wait(.3);await S.veil(0,.6);await S.wait(.4);await S.say(...SAY.rail);
+  S.cut(at(-SIDE*1.15,1.45,Z+1.75),at(X-.55,1.18,Z-.05),{fov:36,to:at(-SIDE*.95,1.42,Z+1.55),sec:12});p.see('rider');await S.say(...SAY.three[0]);await S.say(...SAY.three[1]);
+  // down at the rail, and one letter after another
+  p.see([plate.x,plate.z]);p.face(plate.x,plate.z);p.seat(true);await S.wait(1.2);p.e.reach=plate.clone();p.e.reachK=0;let k=0;await S.until(dt=>{k=Math.min(1,k+dt/.7);p.e.reachK=S.ease(k);return k>=1||S.run?.fast;});
+  S.cut(at(X-.86,.80,Z+.62),at(X-.02,.50,Z+.14),{fov:34,to:at(X-.76,.74,Z+.50),sec:10});
+  for(let n=1;n<=3;n++){for(let i=0;i<4;i++){S.beep(380+i*14,150,.05,'square',.035);await S.wait(.24);}carve.show(n);await S.wait(.35);}
+  await S.until(dt=>{k=Math.max(0,k-dt/.6);p.e.reachK=S.ease(k);return k<=0||S.run?.fast;});p.e.reach=null;p.e.reachK=0;p.seat(false);p.see('rider');await S.wait(.9);
+  const no=await S.talk(WHO,SAY.straight,[SAY.yes,SAY.no]);await S.talk(WHO,no?SAY.suits:SAY.laugh,['\u2026']);S.endTalk();
+  // from the bank: the bridge, the two of them and the water
+  p.see([X+30,Z]);p.face(X+30,Z);S.sky.hold(.785,7);S.cut(at(-SIDE*.75,1.62,Z-1.5),at(X+3,1.25,Z+.6),{fov:38,to:at(-SIDE*1.0,1.68,Z-1.8),sec:11});await S.wait(1);await S.say(...SAY.hello);await S.wait(.9);
+  const far=[SIDE*13,1.9,A-7];S.cut(far,[0,1.3,MID,deck(MID)],{fov:34,to:[SIDE*15,2.3,A-8.5],sec:12});await S.wait(1.4);await S.say(...SAY.end);await S.wait(1);
+  const won=store.finish('bridge','name');await S.veil(1,.9);p.release();show();S.film(false);await store.page('bridge',won);await S.veil(0,.8);
+ }
+
+ G.on('lighting',dt=>{if(pillion.on)pillion.sit(Math.min(dt||0,.05));});
+ function tick(dt){
+  const z=P.pos.z,on=Math.abs(P.pos.x)<2.2&&z>A&&z<B,v=Math.abs(P.speed||0),s=step(),up=pillion.on;
+  /* the bump is there for everybody, always */
+  if(was!==null&&on&&(was<MID)!==(z<MID)&&Math.abs(z-was)<2&&S.clock>lastBump){lastBump=S.clock+.8;S.beep(118,58,.12,'square',.07);S.beep(74,40,.2,'triangle',.16,.015);
+   if(s==='bump'&&up&&!S.busy){if(v>SLOW)speak(SAY.tooFast,2.5);else{const t0=store.advance('bridge','bump');if(t0)S.play('bridge:name',async S=>{await S.say(...SAY.bump);await S.veil(1,.4);S.film(true);await nameScene(S);},{film:false});}}}
+  was=z;if(!up||S.busy)return;
+  if(store.apart){letDown();return;}
+  if(P.flying&&P.y>1){if(!high){high=1;speak(SAY.fly,3);}}else high=0;if(!P.flying&&P.y>.35){if(!jumped){jumped=1;said=0;speak(SAY.jump,3);}}else jumped=0;
+  if(v>6.2&&S.clock>fast){if(speak(SAY.fast[fasts%SAY.fast.length],4)){fasts++;fast=S.clock+11;}}
+  if(s==='ride'){const left=Math.hypot(P.pos.x,z-end()),q=1-left/Math.max(40,all);if(told<SAY.way.length&&q>[.02,.22,.44,.66,.86][told]&&speak(SAY.way[told],4.4))told++;if(left<5.5||on)store.advance('bridge','ride');}
+ }
+ show();
+ return {id:'bridge',group,show,tick,nameScene,getOn,pillion,carve,A,B,MID,
+  target(s){const p=ned();if((s==='ride'||s==='bump')&&!pillion.on)return p&&{x:p.x,z:p.z};if(s==='ride')return {x:0,z:end()};if(s==='bump')return {x:0,z:MID};if(s==='name')return {x:plate.x,z:plate.z};return null;},
+  talk(id,s){if(id!==WHO||!(s==='ride'||s==='bump')||pillion.on)return false;S.play('bridge:up',getOn,{film:false});return true;},
+  get state(){return {up:pillion.on,told,letters:carve.shown,mid:+MID.toFixed(2)};},
+  dispose(){if(pillion.on)letDown();group.removeFromParent();}};
+}
+export async function ask(S){
+ await S.talk(WHO,SAY.ask,[SAY.course,SAY.today]);await S.talk(WHO,SAY.built,[SAY.meet]);await S.talk(WHO,SAY.almost,[SAY.whose]);await S.talk(WHO,SAY.his,[SAY.holds]);await S.talk(WHO,SAY.years,[SAY.let]);await S.talk(WHO,SAY.far,[SAY.sit]);await S.talk(WHO,SAY.me,[SAY.hold]);asked=true;return true;
+}
+export const after=async()=>{};

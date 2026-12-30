@@ -772,6 +772,7 @@ import {HOB_TRACKS} from './assets/old-maps/plan.mjs?v=1';
 import {SHADOW_TRACKS,GLADES} from './assets/shadow-clock/rules.mjs?v=ribbon-new-1';
 import {BACK_TRACKS} from './assets/race-together.mjs?v=1';
 import {plantTaleTree,gateGlade,TRACK as KIP_TRACK} from './assets/valley-tales/places.mjs?v=kip-1';
+import {plantRidgeTree} from './assets/valley-tales/places2.mjs?v=1';
 import {seasonAt,seasonByNumber,rowAt,rowTier,turnRow,payOldRows,firstToday,ROW_DAYS} from './assets/season-calendar.mjs?v=real-seasons-1';
 import {keepDates,streakToday,oldSquares,turnWeek,nextWage,wageLeft,takeWage} from './assets/kept-dates.mjs?v=own-names-1';
 import {createRidingInput} from './assets/riding-input.js?v=lead-1';
@@ -4771,6 +4772,7 @@ for(const name of ['oak','birch','blossom','pine','snowpine','bush','flowerbush'
 const PROP_SRC={};
 clearTaleGlades(FOLIAGE,colliders);   // the glades of the foal's tale stay open
 plantTaleTree(FOLIAGE,colliders);     // and one tree always stands behind Barleyfold's north gate
+plantRidgeTree(FOLIAGE,colliders);    // and one on Hollowpeak's ridge, where somebody waited behind it
 const desertArt=createDesertArt({THREE});
 function placeDesertCacti(name,list){
  const kind=name==='cactus'?'saguaro':'barrel';

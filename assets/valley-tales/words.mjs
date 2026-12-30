@@ -1,6 +1,6 @@
 /* Every word of the valley tales. Short sentences that a child can read alone and that sound like the person who
    says them. A talk is a card: what is said, and what may be answered. A line in a scene is [who, words]. */
-export const NAMES={bf_lotte:'Lotte',otto:'Farmer Otto',almanac:'Wick',june:'Auntie June',rook:'Old Rook',bf_kip:'Kip',theo:'Theo'};
+export const NAMES={bf_lotte:'Lotte',otto:'Farmer Otto',almanac:'Wick',june:'Auntie June',rook:'Old Rook',bf_kip:'Kip',theo:'Theo',snow:'In the snow',ilse:'Ilse',tomas:'Tomas',cw_ned:'Old Ned',cw_pim:'Pim',bea:'Sheriff Bea',rosa:'Rosa'};
 export const TITLE='Valley Tales';
 export const ABOUT={
  gate:{title:'The gate that stays open',little:'Lotte in Barleyfold has a question about a gate.',where:'Barleyfold',
@@ -14,11 +14,23 @@ export const ABOUT={
  kip:{title:'The wall that looks back',little:'Kip in Barleyfold could jump the big wall any day. Only not today.',where:'Barleyfold',
   steps:{'':'Talk to Kip in Barleyfold.',theo:'Ask Theo in the ranch arena how Pepper got over the buckets.',pole:'Lay the pole on the grass, behind the breeding barn.',first:'Ride over the pole, but slowly. Kip comes after you.',second:'Once more, at a trot. Now it is a real little jump.',third:'And once more. Now it is as high as a knee.',big:'Kip wants to try the wall. Stay with him.'},
   sign:{'':'Kip',theo:'Theo and Pepper',pole:'The small fence',first:'Over the pole',second:'Over the small jump',third:'Over the small jump',big:'Kip at the wall'},
-  page:'The pole goes up one hole every day. The wall can wait. It is good at waiting.'}
+  page:'The pole goes up one hole every day. The wall can wait. It is good at waiting.'},
+ tracks:{title:'The long way next door',little:'Somebody comes to Ilse\u2019s door every morning and does not knock.',where:'Hollowpeak',
+  steps:{'':'Talk to Ilse in Hollowpeak.',trail:'Follow the footprints over the ridge.',back:'Ask Tomas what he does on the ridge.',path:'Ride from door to door, there and back, until there is a path.'},
+  sign:{'':'Ilse',trail:'The footprints',back:'Tomas',path:'From door to door'},
+  page:'Nobody walks over the ridge any more. The path next door never snows over.'},
+ bridge:{title:'The name that is missing',little:'Old Ned wants to know whether the bridge still stands.',where:'Cottonwood',
+  steps:{'':'Talk to Old Ned in Cottonwood.',ride:'Take Old Ned to the bridge. He sits behind you, so ride gently.',bump:'Ride over the middle of the bridge, slowly.',name:'Look under the rail.'},
+  sign:{'':'Old Ned',ride:'The bridge',bump:'The middle of the bridge',name:'Under the rail'},
+  page:'Two names under the rail, and a bump in the middle. Ride slowly, then you feel it.'},
+ thief:{title:'The thief with clean hands',little:'Sheriff Bea has a case. It is her first.',where:'Coyote Canyon',
+  steps:{'':'Talk to Sheriff Bea in Coyote Canyon.',prints:'Look at the water trough.',wait:'Wait behind the rock, and do not move.',follow:'Follow the thief, but not too near.',den:'Look into the old wagon.'},
+  sign:{'':'Sheriff Bea',prints:'The water trough',wait:'Behind the rock',follow:'The thief',den:'The old wagon'},
+  page:'Rosa puts her spoon outside the door in the evening. In the morning it is there again, and it has been washed.'}
 };
 export const UI={go:'Go on',later:'Later',show:'Show me the way',rest:'Not now',again:'See it again',near:'Look around here',done:'told',reward:'For your ranch',keep:'Close',on:'under way',waits:'waits for you',
  metres:n=>n+' m',tab:'Valley Tales',intro:'Small stories about the people who live here. Every one of them changes something in the valley, and it stays that way.',
- all:'You know all the tales that have been told so far. More people are thinking about whether to tell you theirs.',ask:{gate:'What is the matter with the gate?',letter:'What have you got there?',kip:'What are you looking at?'}};
+ all:'You know all the tales that have been told so far. More people are thinking about whether to tell you theirs.',ask:{gate:'What is the matter with the gate?',letter:'What have you got there?',kip:'What are you looking at?',tracks:'What are you looking at?',bridge:'What do you want to know?',thief:'Is something wrong?'}};
 
 export const GATE={
  ask:['The north gate is open again. I shut it every evening, and every morning it is open.','Will you shut it for me? The bolt is so stiff.'],
@@ -130,3 +142,72 @@ export const KIP={
 };
 /** How long a line stays when nobody touches anything: long enough to be read aloud. */
 export const readTime=s=>Math.max(2.8,1.7+String(s).length*.078);
+
+export const TRACKS={
+ ask:['Somebody comes to my door every morning, before it is light. I never hear a knock.','I can read every track on this mountain. Hare, fox, marten. This one I cannot read.'],
+ what:'What does it say?',
+ ridge:['It comes down from the ridge. It stands at my door for a long time. Then it goes up the ridge again.','And every time there is a chestnut on the step.'],
+ warm:'A chestnut?',
+ seven:['Still warm. I have seven of them now. I have not eaten one. One does not eat what one cannot read.','I know somebody who roasts chestnuts. But he would only have to come across the yard. Nobody walks over a mountain for that.'],
+ nobody:'Nobody?',
+ flint:['I would go and look. But Flint always went in front, and I only read what he had found. Fourteen winters.','Then he was very old, and then it was autumn. … I do not like the ridge without a dog.'],
+ go:'I will go and look',
+ marks:['Big boots. And a hop every few steps. Somebody has cold toes.','Here somebody stood behind the tree, until there was smoke from a chimney.','A hare ran across. The boots waited for it.','Here somebody slipped and sat down. The snow has kept it very exactly.','The tracks go down again. And there are two roofs that you know.'],
+ door:['','Tomas\u2019 back door. From here it is ten steps to Ilse\u2019s. The boots have walked three hundred.'],
+ over:'Ah. … You came over the ridge.',soDid:'So did you',
+ straight:'If I go straight across, she sees the tracks and knows that it is me. She reads everything.',why:'Why must she not know?',
+ came:['Flint came here every morning. He got a chestnut and carried it home. In autumn he stopped coming. Nobody told me. I saw it by the snow.','I do not know what one says then. So I bring the chestnut.'],
+ say:'Say just that',knock:'You could knock',
+ little:'Just that? … It is not much.',coward:'I have stood there every morning. My hand is a coward.',
+ not:'Do not tell her! … Or do. No. Do not.',think:'I will think of something',
+ paths:['A line in the snow.','Now it is a track.','Now it is a path.'],pathAsk:['','The snow between the two doors is quite untouched. A horse could change that.'],
+ morning:['','The next morning.'],
+ short:[['ilse','That is the shortest track I have ever read.'],['tomas','I can explain the ridge.']],
+ sat:[['ilse','So it was you who sat down up there.'],['tomas','You saw that?'],['ilse','The whole mountain saw that.']],
+ seven2:[['tomas','Flint always came at seven.'],['ilse','He always smelled of chestnuts. I thought he had found a tree.']],
+ come:[['ilse','Come in. I have eight of them, and they are all cold.'],['tomas','I have a stove.']],
+ end:['','It is eleven steps from door to door. They have counted.'],
+ idle:{ilse:'He knocks now. Every morning at seven. One chestnut, two halves.',tomas:'Eleven steps! And I know every hare on that ridge by name, all for nothing.'}
+};
+export const BRIDGE={
+ ask:'You have a horse. Good. Then you can tell me something. Does the bridge still stand?',course:'Of course',today:'I was there today',
+ built:['I built that bridge. Well, half of it. Will built the other half.','He began over there and I began over here, and we wanted to meet in the middle.'],meet:'Did you meet?',
+ almost:'Almost. By a finger. There is a bump, right in the middle. He always said that it was my half.',whose:'And whose was it?',
+ his:['His. … Mine. I do not know any more.','He cut his name under the rail and left a space beside it. I said: mine comes when I am sure that it holds. And then he went to sea.'],holds:'Does it hold?',
+ years:'Fifty-two years now. I think that one could slowly be sure.',let:'Then let us go there',
+ far:'It is too far for these legs. They are older than the bridge.',sit:'Sit behind me',
+ me:'On the horse? Me? … The last time, horses were lower.',hold:'Hold on tight',
+ way:['Oh. It is high up here.','We were three cottages and a well. I fell into the well. Twice.','Will could whistle so loud that the cows came. Not our cows.','Your horse has nice ears. One sees a lot of them from here.','I can hear the water.'],
+ fast:['Whoa! This hat is older than the bridge, too.','Slower. I would like to arrive with all my teeth.','My back says hello. It says it with every step.'],
+ noHorse:'And where is the horse?',again:'I am ready. I have been ready for fifty-two years.',tooFast:'Too fast! One has to ride over it slowly, or one does not feel it.',fly:'Down! I said on a horse, not on a bird!',jump:'That was a fence! Nobody said anything about a fence.',
+ bump:['cw_ned','There! Did you feel it? That is where we met.'],
+ rail:['','Under the rail, quite dark with age: WILL. And beside it a space for three letters.'],
+ three:[['cw_ned','Three letters. He measured it.'],['cw_ned','I have carried this chisel in my pocket for fifty-two years. It has worn out nine coats.']],
+ straight:'Is it straight?',yes:'Quite straight',no:'Not quite',laugh:'Then he would laugh.',suits:'Then it goes well with his half.',
+ hello:['cw_ned','Hello, Will. It holds.'],
+ end:['','He hummed all the way home. The horse walked very carefully.'],
+ look:'Two names under the rail',
+ idle:{cw_ned:'I was at the bridge on Sunday. Yes, on foot. It is not so far when somebody is waiting.',cw_pim:'Old Ned has walked to the bridge and back! He needs new boots, and he tells everybody.'}
+};
+export const THIEF={
+ ask:['Shh. Get down. … All right, stay up there. But quietly.','There is a thief in the canyon.'],what:'What has been stolen?',
+ list:['Monday, Rosa\u2019s spoon. Tuesday, the bell from the shop door. Wednesday, a button from my coat.','I was wearing the coat, partner.'],who:'Do you know who it was?',
+ first:'I have been sheriff here for twenty-two years. This is my first thief.',glad:'Are you glad?',
+ polished:'A sheriff is never glad about a thief. … I have polished my star. Twice.',help:'I will help you',peek:'Look into the old wagon (E)',
+ look:'Look at the trough (E)',
+ hands:['','Small wet hands, all along the trough. Before it stole anything, somebody has washed.'],
+ clean:'Five fingers. Very small. Very clean. A professional.',next:'What do we do now?',
+ bait:'It likes things that shine. We need something that shines.',star:'Your star',
+ myStar:'My star?! … It would have to be the star. All right. But I want it back.',
+ still:['Quite still now.','Do not move. That is only the wind.','There!'],moved:'Shh! Now we have to begin again.',
+ wash:['','It washed the star. From both sides.'],
+ near:['Not so near! It is looking round.','Stop. Look at the sky. Whistle something.'],walks:'It walks as if it had paid.',
+ den:['','Three little ones. And over them hang a spoon, a bell, a button and a star. When the wind blows, it rings, and nobody cries.'],
+ cradle:[['bea','That is a cradle.']],
+ crime:'Is that a crime?',no:'No',small:'A very small one',
+ go:'Twenty-two years. And then I let the first one go.',back:'Take the star back',leave:'Leave the star there',
+ asleep:'It is asleep. It is holding on to it.',
+ without:[['bea','One is a sheriff without it, too.'],['bea','Partner, write it down. Nothing was stolen. It was borrowed.']],
+ end:['','The bell rang once. Nobody was arrested.'],
+ idle:{bea:'Quiet out here. … Just quiet enough. If you hear a bell at night, that was nobody.',rosa:'I put my spoon out in the evening. In the morning it is back, and it has been washed. I should put out the plates.'}
+};
