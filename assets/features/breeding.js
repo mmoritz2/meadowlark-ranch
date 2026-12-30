@@ -9,7 +9,7 @@
    Owned by this package: this file, the breed3 delegation, the foal ride gate in renderStable
    and horseSel, and the companion sync in reloadHorses. Nothing runs at import time. */
 import {verifiedRibbonAward} from '../ribbon-awards.mjs?v=final-ribbon-1';
-import {BARN_CSS,page as barnPage,parentCard,foalCard,coatChips,potionTile,trustCard,recipeCard,stockRow,kidsRow} from '../foaling-barn.mjs?v=stall-photos-1';
+import {BARN_CSS,page as barnPage,parentCard,foalCard,coatChips,potionTile,trustCard,recipeCard,stockRow,kidsRow} from '../foaling-barn.mjs?v=kettle-1';
 import {POTIONS,POT_KEYS,PAIRINGS,COATS as COAT_POTS,tick as tickPot,whyNot,tint} from '../kettle/potions.mjs?v=1';
 export const id='breeding';
 
