@@ -185,7 +185,7 @@ export function createSafeWire(ctx){
   // the horse
   o.hn=m.hn?publicName(m.hn,'horse'):null;o.b=W.has('breed',m.b)?m.b:null;o.ct=W.has('coat',m.ct)?m.ct:null;
   put(o,'hl',typeof m.hl==='number'?whole(m.hl,1,50):undefined);                                                 // the level is printed, so it is a level or nothing
-  o.c=isObject(m.c)&&colour(m.c.body)?put({body:m.c.body},'mane',colour(m.c.mane)):null;
+  o.c=isObject(m.c)&&colour(m.c.body)?put(put({body:m.c.body},'mane',colour(m.c.mane)),'page',typeof m.c.page==='string'&&/^[0-6]{3}$/.test(m.c.page)?m.c.page:undefined):null;
   o.ma=isObject(m.ma)&&pick(m.ma.source,'natural','dyed')?put({source:m.ma.source},'color',colour(m.ma.color)):null;
   for(const k of ['k','tailCol','markCol'])o[k]=colour(m[k])||null;
   o.mark=W.has('mark',m.mark)?m.mark:null;

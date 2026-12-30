@@ -25,6 +25,7 @@ import {TACK_PIECES} from './tack-collection.mjs?v=tack-summon-20261007';
 import {JOURNEY_CHAPTERS,journeyGearId} from './features/rider-journey-rules.mjs?v=rider-journey-1';
 import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=tall-post-1';
 import {TALE,SCARVES,COATS,FEARS} from './foal-tale-rules.mjs?v=foal-tale-1';
+import {IDS as LAND_IDS} from './keepsake/plan.mjs?v=1';
 import {TALE_IDS,STEPS} from './valley-tales/rules.mjs?v=valley-tales-2';
 import {THINGS} from './hobs-round/houses.mjs?v=1';
 import {CHESTS,RESTS} from './hobs-round/rules.mjs?v=1';
@@ -152,7 +153,7 @@ const turn=form(/^([a-z]+)-(\d{4})$/,one('seasonId'),v=>year(v)?v:undefined),SEA
 const WILD=obj({since:time,breed:one('breed'),coat:one('wildCoat'),bred:yes});
 const SOURCE=one(['shop','market','summon','season','weekly','club','photo','breed','story','exclusive','wild','door','leaderboard','bundle','bounty','rescue','loyal','native-models','pass','qa','tale']);
 export const HORSE=obj({
- id:number,name:name('horse'),breed:one('breed'),colors:obj({body:hex,mane:hex}),coat:one('coat'),ability:one('ability'),
+ id:number,name:name('horse'),breed:one('breed'),colors:obj({body:hex,mane:hex,page:form(/^[0-6]{3}$/)}),lands:map(one(LAND_IDS),int(210)),coat:one('coat'),ability:one('ability'),
  horn:yes,rainbow:yes,wings:yes,dragon:yes,glow:yes,foal:yes,out:yes,painted:yes,bareback:yes,mutant:yes,egg:yes,newCoat:yes,variantFound:yes,fav:yes,stray:yes,rescueClover:yes,noName:yes,taleFoal:yes,little:yes,scarf:one(SCARVES),
  stats:map(one('stat'),num(10)),sxp:map(one('stat'),num(99900)),level:int(50),xp:num(99900),bond:pct,bondDay:obj({date:day,n:num(1000)}),needs:obj({hunger:pct,thirst:pct,clean:pct,happy:pct}),
  born:time,hatched:either(yes,time),eggLaid:time,eggWarm:int(99),eggWarmAt:time,stars:int(6),src:SOURCE,pers:one('pers'),sex:one(['m','f']),
@@ -267,6 +268,7 @@ export const RANCH=obj({
  hob:obj({n:int(8),seen:yes,held:yes,help:yes}),        // Hob's old maps: how many are found (old-maps/plan.mjs)
  yard:obj({fed:map(one(Object.keys(YARD)),day),days:map(one(Object.keys(YARD)),int(999)),beds:map(no('decor'),need(['c','at'],obj({c:one(Object.keys(CROPS)),at:time,w:either(digit(v=>v===0?0:undefined),time)})))}),        // the animals' homes and what grows in which bed (yard/plan.mjs)
  hobRound:obj({f:map(one(THINGS.map(t=>t.id)),yes),c:map(one(CHESTS.map(c=>c.id)),yes),p:map(one(RESTS.map(r=>r.id)),yes),all:yes}),        // Hob's round: small things found, chests opened, places rested at (hobs-round/rules.mjs)
+ keepsake:obj({seen:map(one(LAND_IDS),yes),mine:yes}),        // the lands somebody has been in, and whether the white horse came along (keepsake/plan.mjs)
  skies:obj({mare:yes,stallion:yes,dusk:yes,dawn:yes,met:yes}),        // the mare of the evening and the stallion of the morning (two-skies/plan.mjs)
  cave:obj({seen:yes,ask:yes,been:yes,sung:yes,pony:yes,star:yes,night:yes}),        // the old mine: what was found, sung and brought home (mine/song.mjs)
  showDay:obj({first:obj({rides:int(99900),best:int(1000)}),open:obj({rides:int(99900),best:int(1000)}),grand:obj({rides:int(99900),best:int(1000)}),week,top:obj({first:int(1000),open:int(1000),grand:int(1000)})}),        // the rides to music (show-day/keep.mjs)
@@ -290,7 +292,7 @@ export function shapeRanch(from,kinds){
  const o=RANCH({...from,horses:of('horses').filter(h=>typeof h.name==='string')},c),seen=new Set();
  const away=(o.homes||[]).map(x=>x.h);
  [...o.horses,...away].forEach((h,i)=>{
-  h.name=h.name||publicName('horse '+i,'horse');h.breed=h.breed||[...k.breed][0]||'bay-sporthorse';h.colors={body:h.colors?.body||'#765035',mane:h.colors?.mane||'#221b16'};   // the game paints with these while it starts
+  h.name=h.name||publicName('horse '+i,'horse');h.breed=h.breed||[...k.breed][0]||'bay-sporthorse';h.colors={...h.colors,body:h.colors?.body||'#765035',mane:h.colors?.mane||'#221b16'};   // the game paints with these while it starts
  });
  let next=Math.max(0,...[...o.horses,...away].flatMap(h=>[h.id||0,h.lineage?.sire||0,h.lineage?.dam||0]))+1;
  for(const h of [...o.horses,...away]){if(!h.id||seen.has(h.id))h.id=next++;seen.add(h.id);}

@@ -130,6 +130,9 @@ export const EXPANSION_HORSE_BREEDS = [
  ['twosky','Twosky','Mythic',0,0,'#7a5a7c','#ffd49a',
   {body:'lipiz',shape:'orlov',src:'breed',family:'fantasy',coat:'galaxy',glow:true,ability:'leap',mark:'none',maneCol:'#ffd49a',coatLabel:'Evening behind, morning before, and one band of rose between them',
    description:'Eventide and Daystar could never meet, until somebody brought both of them home. Their foal carries both skies.'}],
+ ['keepsake','Keepsake','Mythic',0,0,'#e6e2de','#f1efec',
+  {body:'thoro',shape:'marwari',src:'secret',exclusive:'It stands where the ways part, and nearly everybody rides past.',family:'fantasy',coat:'pearl',glow:true,ability:'glow',mark:'none',maneCol:'#f1efec',coatLabel:'White as an empty page, until you ride somewhere together',
+   description:'Where this horse has been with you stays on it: snow in the mane, red rock on the shoulder, stars down the legs. No two are alike.'}],
 ];
 
 // Ceilings use the same five attributes and mastery system as the existing
@@ -256,6 +259,8 @@ export const EXPANSION_HORSE_DETAILS = {
   perks:{5:{label:'Soft as evening',ag:.06},10:{label:'The long way home',stam:.84}}},
  daystar:{strength:'Fast from the first step',stats:{speed:10,stamina:9,jump:9,accel:10,agility:8},
   perks:{5:{label:'First ray',ac:.06},10:{label:'Ahead of the sun',sp:.05}}},
+ keepsake:{strength:'At home on every kind of ground',stats:{speed:9,stamina:10,jump:9,accel:9,agility:9},
+  perks:{5:{label:'One more hill',stam:.86},10:{label:'Knows every way',ag:.07}}},
  twosky:{strength:'Good at everything, all day long',stats:{speed:10,stamina:10,jump:9,accel:9,agility:9},
   perks:{5:{label:'From dusk to dawn',stam:.86},10:{label:'Both skies',sp:.04,ag:.04}}},
 };

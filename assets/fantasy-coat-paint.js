@@ -295,13 +295,13 @@ export function paintFantasyCoat(THREE,material,base,type,{withers=1.6,tint,time
  const P=FANTASY_PAINT[type];if(!P)return null;
  const previous=base.onBeforeCompile,previousKey=base.customProgramCacheKey.call(base);
  const color=(v,d)=>({value:new THREE.Color(v||d)});
- const uniforms={uFcSkin:color(P.skin,'#222'),uFcTint:color(tint,'#fff'),uTime:time,uGlow:{value:1},uFcScale:{value:1.6/Math.max(.4,withers)},uFcGain:{value:P.gain||.5}};
+ const uniforms={uFcSkin:color(P.skin,'#222'),uFcTint:color(tint,'#fff'),uTime:time,uGlow:{value:1},uFcScale:{value:1.6/Math.max(.4,withers)},uFcGain:{value:P.gain||.5},...(P.page?{uFcPage:{value:new THREE.Vector3()}}:{})};
  material.color.set(0xffffff);material.roughness=P.rough;material.metalness=P.metal||0;
  if(material.isMeshPhysicalMaterial){material.sheen=P.sheen[1];material.sheenColor.set(P.sheen[0]);material.sheenRoughness=.42;material.envMapIntensity=Math.max(material.envMapIntensity||0,.85);}
  material.userData.fantasyPaint=type;material.userData.fantasyUniforms=uniforms;
  material.onBeforeCompile=function(shader,renderer){
   previous?.call(this,shader,renderer);Object.assign(shader.uniforms,uniforms);
-  let head=HEAD+FANTASY_PAINT_GLSL+(P.of?OWN_COAT_GLSL:'');
+  let head=HEAD+(P.page?'uniform vec3 uFcPage;\n':'')+FANTASY_PAINT_GLSL+(P.of?OWN_COAT_GLSL:'');
   if(!/varying vec3 ncCoatRest;/.test(shader.fragmentShader)){
    // An older or simplified body without the rest attribute: its bind pose is the same standing horse.
    shader.vertexShader='varying vec3 ncCoatRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nncCoatRest=position;');

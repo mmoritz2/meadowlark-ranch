@@ -78,6 +78,7 @@ export const BREED_NOTES=Object.freeze({
  eventide:'She stands still when the first star comes out, every evening. You may stand beside her.',
  daystar:'He is awake before the birds. If you hear hooves at dawn, it is only him, looking for somebody to run with.',
  twosky:'Night behind and morning in front. Look closely: in between there is a little bit of rose.',
+ keepsake:'It stops wherever something is new, looks at it for a long time, and takes a little of it along.',
  lumen:'A pale mare with a small blue lamp inside her, good to have beside you in the dark.',
  larksong:'A green unicorn with a rose mane. It listens when birds sing.',
  'bay-sporthorse-native':'A brown sport horse, free for every ranch.',

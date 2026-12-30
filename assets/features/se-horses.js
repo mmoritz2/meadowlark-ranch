@@ -405,7 +405,7 @@ export function install(G){
     const t=nx(b.title||b.textContent).replace(/\s+/g,' ').trim();
     c.push({k:'gen:'+N,on:b.classList.contains('claimBtn'),l:t.slice(0,18)||'More',t:t||'More',i:'sparkle'});});
   }
-  c.push(...G.families?.chips(h,s)||[]);
+  c.push(...G.keepsake?.chips(h)||[],...G.families?.chips(h,s)||[]);
   return {chips:c,hint:/turn out to take along/i.test(rowTxt)};
  }
  function paintDrawer(){
@@ -489,6 +489,7 @@ export function install(G){
   else if(key==='tree'){K.setBack('treePanel',()=>reopen(id));if(!via('[data-fx="breed:tree:'+i+'"]'))G.ui.dispatch('breed:tree:'+i);}
   else if(key==='hitch'){if(!via('[data-fx="ranch:unhitch:'+i+'"]'))via('[data-fx="ranch:hitch:'+i+'"]');}
   else if(/^fam:/.test(key))G.families.chip(key.slice(4),id);
+  else if(/^kp:/.test(key)){if(G.keepsake.chip(key.slice(3),id))return;}
   else if(/^gen:\d+$/.test(key)){const row=rowOf(i),b=row&&row.querySelectorAll('button')[+key.slice(4)];if(b)b.click();}
   setTimeout(()=>{if(st.on)paint();},120);
  }

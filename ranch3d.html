@@ -1543,7 +1543,7 @@ setInterval(()=>{
   s.stats.dist=(s.stats.dist||0)+Math.round(distAcc);
   distAcc=0;
   s.lastSeen=Date.now();
-  runEnsures(s); G.run('interval30',s,Date.now());
+  runEnsures(s); syncSave.open=s;try{G.run('interval30',s,Date.now());}finally{syncSave.open=null;}
   localStorage.setItem(SAVE_KEY,JSON.stringify(s));
  }catch(e){}
  if(grewName){
@@ -1559,9 +1559,11 @@ const say=(el,text)=>{text=String(text);if(el&&el.textContent!==text)el.textCont
 $('coinEl').textContent=coins;
 $('gemEl').textContent=gems;
 $('muteBtn').textContent=muted?'🔇':'🔊';
+// While the half-minute save above is open, everybody writes into that one; else it would write over what they kept.
 function syncSave(fn){
  if(!save)return;
  try{
+  if(syncSave.open){fn(syncSave.open);localStorage.setItem(SAVE_KEY,JSON.stringify(syncSave.open));return;}
   const s=JSON.parse(localStorage.getItem(SAVE_KEY));
   runEnsures(s);
   fn(s);
@@ -14597,7 +14599,7 @@ function tickWorld(stepSeconds){
   a.phase+=resting?dt*1.2:((a.wsp||1.2)*dt/((a.wsp||1.2)<2.8?1.7:(a.wsp||1.2)<7?2.7:5.8))*Math.PI*2;
   if(resting){
    a.rest-=dt;
-   a.graze=Math.min(1,a.graze+dt);
+   a.graze=a.still?0:Math.min(1,a.graze+dt);   // still: somebody is looking at it (features/keepsake.js)
   }else{
    a.graze=Math.max(0,a.graze-dt*2);
    const ddx=a.tx-a.pos.x,ddz=a.tz-a.pos.z,d=Math.hypot(ddx,ddz);
