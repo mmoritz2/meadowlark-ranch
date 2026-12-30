@@ -341,7 +341,7 @@ export function install(G){
   clampStats(foal);
   s.stats=s.stats||{};s.stats.foals=(s.stats.foals||0)+1;
   if(!s.foalq&&!foal.egg)s.foalq={idx:0,prog:0,active:foal.id,started:Date.now()};
-  if(!s.companion&&!foal.egg)s.companion=foal.id;
+  if(!foal.egg&&(s.along?.length||0)+(s.companion?1:0)<(G.horse.alongRoom?.()||1)){if(!s.companion)s.companion=foal.id;else (s.along||=[]).push(foal.id);}
   G.save.flag(s,'bredOnce');
  });
 
@@ -439,7 +439,7 @@ export function install(G){
  G.on('breed3',()=>{ const A=$('mateA3'),B=$('mateB3'); if(A&&B){const s=fresh();const a=s.horses[+A.value],b=s.horses[+B.value];if(a&&b){ui.a=a.id;ui.b=b.id;ui.confirm='c';startPairing('c');return true;}} G.ui.open('breedPanel'); return true; });
 
  /* ---- 10. foal stage: companion play, walk, growth ---------------------------------- */
- function companionFoal(s){const c=s.companion&&byId(s,s.companion);if(c&&c.foal&&!c.egg)return c;return s.horses.filter(h=>h.foal&&!h.egg).sort((x,y)=>(y.born||0)-(x.born||0))[0]||null;}
+ function companionFoal(s){for(const id of [s.companion,...s.along||[]]){const c=id&&byId(s,id);if(c&&c.foal&&!c.egg)return c;}return s.horses.filter(h=>h.foal&&!h.egg).sort((x,y)=>(y.born||0)-(x.born||0))[0]||null;}
  function foalEntity(id){for(const e of G.horse.herd()){const h=G.horse.myHorses[e.idx];if(h&&h.id===id)return e;}return null;}
  const gambol={id:null,t:0,ang:0};
  const callFoal={id:null,t:0};                             // 📣 Call: the foal comes at a canter (a.called in the herd loop)
@@ -667,7 +667,7 @@ export function install(G){
   const h=s.horses[i]; if(!h)return '<span>No such horse.</span>'; G.xp.ensureStats(h);
   const P=T.PERS[h.pers]||T.PERS.relaxed, hearts=Math.max(0,Math.min(5,Math.round((h.bond||0)/20))), M=G.xp.masteryOf(s,h.breed), mx=(R()?R().mxOf(h.breed):10);
   const rt=R()?R().traitsOf(h):[]; const inv=s.tack||[]; const riding=i===G.horse.rideIdx();
-  const age=h.foal?(h.egg?'🥚 an egg · warmed '+(h.eggWarm||0)+'/'+EGG_WARMS:'🍼 foal · grows up in '+mins(86400000-(Date.now()-(h.born||Date.now()))))+' or at Lv 3':'grown';
+  const age=h.foal?(h.egg?'🥚 an egg · warmed '+(h.eggWarm||0)+'/'+EGG_WARMS:h.little?'🍼 foal · stays little for as long as you like':'🍼 foal · grows up in '+mins(86400000-(Date.now()-(h.born||Date.now())))+' or at Lv 3'):'grown';
   const ln=h.lineage||{}; const sire=ln.sire!=null&&byId(s,ln.sire), dam=ln.dam!=null&&byId(s,ln.dam);
   const ph=(!isFantasy(h)&&h.genes)?phenotype(h.genes,h.id):null;
   let html='<div class="ph">📋 '+esc(h.name)+' '+starsOf(h)+'<span style="color:#8c7a63;font-size:12px;font-weight:600">'+esc(lbl(h.breed))+' · '+sexGlyph(h)+' · '+rarityOf(h)+'</span><button data-fx="close:sheetPanel" style="margin-left:auto">✖</button></div>'

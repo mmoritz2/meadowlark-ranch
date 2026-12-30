@@ -260,9 +260,10 @@ export function install(G){
  function studioHref(){ const p=P(), a=p&&p.querySelector('a[href*="breeds.html"]'); return (a&&a.getAttribute('href'))||'breeds.html?v=artist-study-1'; }
 
  /* ---------------------------------------------------------------- the list --------------- */
+ const along=(s,h)=>s.companion===h.id||!!s.along?.includes(h.id);   // up to three come along (features/families.js)
  function locOf(h,i,s,ri){
   if(i===ri||isEgg(h))return null;
-  if(s.companion===h.id)return ['follow','Following you'];
+  if(along(s,h))return ['follow','Following you'];
   if(h.hitch)return ['hitch','Hitched at a post'];
   if(h.out)return ['leaf','Out in the pasture'];
   return ['horses','In the barn'];
@@ -307,6 +308,7 @@ export function install(G){
    o+='<section class="shs-sec shs-breed" data-breed="'+esc(b)+'" aria-label="'+esc(label(b))+'"><div class="shs-grid">'+L.map(x=>card(x[0],x[1],s,ri)).join('')+'</div></section>';
   }
   o+='</div></section>';
+  if(!q)o+=G.families?.row()||'';   // those that live with friends
   if(q&&!matched.length)o+='<p class="shs-hint">No horse matches “'+esc(st.q.trim())+'”.</p>';
   if(!q&&order.length)o+='<details class="shs-mastery" data-shs-details="mastery"><summary><span>Breed mastery</span><small>'+order.length+' breeds · progress and rewards</small></summary><div class="shs-mastery-list">'+order.map(b=>{
    const N=maxOf(b),M=masteryM(s,b);
@@ -329,7 +331,7 @@ export function install(G){
   if($('shsCnt').dataset.h!==cnt){$('shsCnt').dataset.h=cnt;$('shsCnt').innerHTML=cnt;}
   if($('shsOut').dataset.h!==out){$('shsOut').dataset.h=out;$('shsOut').innerHTML=out;}
   const coat=coatInfo();
-  const sig=JSON.stringify([phone,st.q,ri,s.companion||null,s.whistleHorse||null,coat,noteText(),H.map(h=>[h.id,h.name,h.breed,h.level||1,h.xp||0,!!h.fav,!!h.out,h.hitch||null,!!h.foal,!!h.egg,h.eggWarm||0,h.bond||0,lookKey(h),lowNeeds(h),starsOf(h)]),
+  const sig=JSON.stringify([phone,st.q,ri,s.companion||null,s.along||null,(s.homes||[]).map(o=>[o.h.id,o.fam,o.h.name]),H.map(h=>!!h.little),s.whistleHorse||null,coat,noteText(),H.map(h=>[h.id,h.name,h.breed,h.level||1,h.xp||0,!!h.fav,!!h.out,h.hitch||null,!!h.foal,!!h.egg,h.eggWarm||0,h.bond||0,lookKey(h),lowNeeds(h),starsOf(h)]),
    [...new Set(H.map(h=>h.breed))].map(b=>masteryM(s,b))]);
   if(sig!==st.sig){ st.sig=sig; const top=main.scrollTop; hidePop(); const masteryOpen=col.querySelector('.shs-mastery')?.open; col.innerHTML=listHtml(s,ri); if(masteryOpen&&col.querySelector('.shs-mastery'))col.querySelector('.shs-mastery').open=true; fitNames(); main.scrollTop=top; observeCards(); }
   paintFoot(s,pas);
@@ -389,7 +391,7 @@ export function install(G){
   const row=rowOf(i), c=[], rowTxt=row?row.textContent:'', egg=isEgg(h);   // an egg has no pasture, tack, whistle or hitching post; the Full list keeps its old buttons
   c.push({k:'fav',on:!!h.fav,l:'Favourite',t:'Keep at the top of My Horses',svg:on=>on?HEART_F('#b3334f'):K.line('heart','#fff',2.1)});
   if(!egg&&has('[data-st="out:'+i+'"]'))c.push({k:'out',on:!!h.out,l:'Pasture',t:'Out to pasture or back to the barn',i:'leaf'});
-  if(!h.foal&&!egg&&has('[data-st="eq:'+i+'"]'))c.push({k:'eq',on:s.companion===h.id,l:'Take along',t:'Walks along behind you on the trails',i:'follow'});
+  if(!h.foal&&!egg&&has('[data-st="eq:'+i+'"]'))c.push({k:'eq',on:along(s,h),l:'Take along',t:'Walks along behind you on the trails',i:'follow'});
   if(!egg&&has('[data-fx="ranch:tack:'+i+'"]'))c.push({k:'tack',on:false,l:'Tack',t:'Tack and un-tack',i:'saddle'});
   if(!egg&&has('[data-fx="bpe:whistleHorse:'+h.id+'"]'))c.push({k:'whistle',on:s.whistleHorse===h.id,l:'Whistle',t:'The horse your whistle calls',i:'whistle'});
   const brd=!!G.breeding;   // ui2-horse flattens the breeding line into text and drops its two buttons with it, so the package being there is the test
@@ -403,6 +405,7 @@ export function install(G){
     const t=nx(b.title||b.textContent).replace(/\s+/g,' ').trim();
     c.push({k:'gen:'+N,on:b.classList.contains('claimBtn'),l:t.slice(0,18)||'More',t:t||'More',i:'sparkle'});});
   }
+  c.push(...G.families?.chips(h,s)||[]);
   return {chips:c,hint:/turn out to take along/i.test(rowTxt)};
  }
  function paintDrawer(){
@@ -420,16 +423,16 @@ export function install(G){
   lines+='<div class="shs-line">'+esc([v,sexOf(h)].filter(Boolean).join(' · '))+'</div>';
   if(egg){const left=EGGMS()-(Date.now()-(h.eggLaid||h.born||Date.now()));lines+='<div class="shs-line">'+K.line('egg','#cfe9b3',2.2)+'<span class="t">Warmed '+(h.eggWarm||0)+'/'+EGGW()+' · hatches in '+hrs(left)+'h</span></div>';}
   else{
-   lines+='<div class="shs-line">'+ic(ride?'horses':(loc?loc[0]:'horses'),'#cfe9b3',2.2)+'<span class="t">'+where+(s.companion===h.id?' · following you':'')+(hint&&!foal?' · turn out to take along':'')+'</span></div>';
+   lines+='<div class="shs-line">'+ic(ride?'horses':(loc?loc[0]:'horses'),'#cfe9b3',2.2)+'<span class="t">'+where+(along(s,h)?' · following you':'')+(hint&&!foal?' · turn out to take along':'')+'</span></div>';
    if(foal)lines+='<div class="shs-line">'+K.line('clock','#cfe9b3',2.2)+'<span class="t">Grows up in '+hrs(86400000-(Date.now()-(h.born||Date.now())))+'h, or at level 3</span></div>';
    lines+=G.run('horseLines',h)||'';
    if(lowNeeds(h))lines+='<div class="shs-line warn">'+K.line('care','#ffc4b8',2.2)+'<span class="t">Needs care</span>'+(foal?'':' <button class="se-cream" data-shs="care">Care</button>')+'</div>';
   }
   const chipHtml=c=>'<button class="shs-chip'+(c.on?' on':'')+'" data-shs="act:'+c.k+'" aria-pressed="'+(c.on?'true':'false')+'" title="'+esc(c.t)+'">'
    +(c.svg?c.svg(c.on):ic(c.i,c.on?'#4a3519':'#fff',2.1))+'<span>'+esc(c.l)+'</span></button>';
-  const primary=chips.filter(c=>['tack','out','fav'].includes(c.k)),secondary=chips.filter(c=>!['tack','out','fav'].includes(c.k));
+  const primary=chips.filter(c=>c.main||['tack','out','fav'].includes(c.k)),secondary=chips.filter(c=>!c.main&&!['tack','out','fav'].includes(c.k));
   const acts=primary.map(chipHtml).join('');
-  const [sec,pri]=state==='ridden'?['Care','Details']:state==='adult'?['Details','Ride']:state==='foal'?['Details',s.companion===h.id?'Following':'Follow me']:['Details','Warm egg'];
+  const [sec,pri]=state==='ridden'?['Care','Details']:state==='adult'?['Details','Ride']:state==='foal'?['Details',along(s,h)?'Following':'Follow me']:['Details','Warm egg'];
   const html='<div class="shs-dr-body">'
    +'<div class="shs-dr-h"><b>'+esc(nm)+'</b><button class="se-circ shs-mini" data-shs="rename" title="Rename" aria-label="Rename">'+ic('pen','#fff',2.3)+'</button>'
    +'<button class="se-circ shs-mini" data-shs="drclose" title="Close" aria-label="Close">'+K.line('close','#fff',2.8)+'</button></div>'
@@ -485,6 +488,7 @@ export function install(G){
   else if(key==='sheet'){K.setBack('sheetPanel',()=>reopen(id));if(!via('[data-fx="breed:sheet:'+i+'"]'))G.ui.dispatch('breed:sheet:'+i);}
   else if(key==='tree'){K.setBack('treePanel',()=>reopen(id));if(!via('[data-fx="breed:tree:'+i+'"]'))G.ui.dispatch('breed:tree:'+i);}
   else if(key==='hitch'){if(!via('[data-fx="ranch:unhitch:'+i+'"]'))via('[data-fx="ranch:hitch:'+i+'"]');}
+  else if(/^fam:/.test(key))G.families.chip(key.slice(4),id);
   else if(/^gen:\d+$/.test(key)){const row=rowOf(i),b=row&&row.querySelectorAll('button')[+key.slice(4)];if(b)b.click();}
   setTimeout(()=>{if(st.on)paint();},120);
  }
@@ -678,7 +682,7 @@ export function install(G){
   const tier=((T.BREEDS3.find(b=>b[0]===h.breed)||[])[2])||'', {chips,hint}=chipsOf(h,i,s,ri);
   return {id:h.id,index:i,horse:h,state,name:nx(h.name).trim()||'Horse',breed:label(h.breed),variant:v,sex:sexOf(h),tier,stars:starsOf(h),level:h.level||1,
    hearts:clamp(Math.round((h.bond||0)/20),0,5),bond:BOND[Math.min(5,Math.floor((h.bond||0)/20))],
-   where:state==='ridden'?'With you':h.hitch?'At a post':h.out?'In the pasture':'In the barn',along:s.companion===h.id,needsCare:!egg&&lowNeeds(h),
+   where:state==='ridden'?'With you':h.hitch?'At a post':h.out?'In the pasture':'In the barn',along:along(s,h),needsCare:!egg&&lowNeeds(h),
    note:egg?'Warmed '+(h.eggWarm||0)+' of '+EGGW()+', hatches in '+hrs(EGGMS()-(Date.now()-(h.eggLaid||h.born||Date.now())))+' hours'
     :foal?'Grows up in '+hrs(864e5-(Date.now()-(h.born||Date.now())))+' hours, or at level 3':'',
    can:Object.fromEntries(chips.map(c=>[c.k,{on:!!c.on,label:c.l,title:c.t}])),hint,picture:()=>egg?EGG(h):breedPicture(h)}; }
@@ -701,5 +705,5 @@ export function install(G){
  }
  function pets(){ if(!K.isOpen(P())){K.setBack('stablePanel',null);G.ui.openStable();} setTimeout(()=>{st.petsOnly=true;petsModal();},0); }   // who follows you, and nothing else: closing it closes this screen
  G.seHorses={row,act,pets,refresh:()=>{try{G.ui.renderStable();}catch(e){}},open(){if(st.on)return;if(K.isOpen(P()))G.hidePanels();G.ui.openStable();},close(){if(st.on)G.hidePanels();},
-  select:id=>select(id,{scroll:true}),paint,portrait:id=>{const h=(S().horses||[]).find(x=>x.id===id);return h?(PORT.cache.get(lookKey(h))||null):null;},state:st};
+  select:id=>select(id,{scroll:true}),paint,repaint:()=>{if(st.on)paint();},portrait:id=>{const h=(S().horses||[]).find(x=>x.id===id);return h?(PORT.cache.get(lookKey(h))||null):null;},state:st};
 }

@@ -720,6 +720,7 @@ export function install(G){
  let lookT=0;
  function lookPass(){
   const R=G.horse.RIG(); if(R&&R.scene){finishHair(R);finishTail(R,G.horse.ridden());}
+  G.horse.finishLook||=(rig,h)=>{finishHair(rig);finishTail(rig,h);};   // for a horse of yours that stands somewhere else (features/families.js)
   for(const ent of G.horse.herd())if(ent.rig&&ent.rig.scene){finishHair(ent.rig);finishTail(ent.rig,G.horse.myHorses[ent.idx]);}
  }
  G.on('tick',(dt,t)=>{

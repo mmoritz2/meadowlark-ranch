@@ -1,6 +1,7 @@
 // node tools/test-keep-horses.mjs
 // A horse that looks the same is not built again, and one that looks different is. Runs the ranch's own functions
 // (cut out of ranch3d.html and assets/features/ranch.js) with a workshop that only counts what it is asked to build.
+import {together} from '../assets/families/plan.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
@@ -38,9 +39,9 @@ function ranchOf(save){
   player:{mesh:null,parts:null,rider:null,pos:new THREE.Vector3(5,0,5),heading:0},RIG:{},makeRider:()=>{riders++;return {g:new THREE.Group()};},
   attachRig(){},applyCoat(){events.push('coat');},attachTack(){events.push('attachTack');},$:id=>els[id]||=({style:{}}),BREED_MODELS:{profile:()=>null},dragonElement:()=>null,toast(){},window:{},setTimeout(){},
   freshSave:()=>clone(saved),syncSave:f=>{const s=clone(saved);f(s);saved=s;events.push('save');},ensureTurnout:()=>false,ranchArchitecture:{buildOpenStall:()=>new THREE.Group()},followCamera:{register(){}},
-  undressRig(){},retireWorldHorse(b){gone.push(b.of);},RUNAWAY_LOD:null,WORLD_HORSE_LOD:null,document:{createElement:()=>({})},console};
+  together,undressRig(){},retireWorldHorse(b){gone.push(b.of);},RUNAWAY_LOD:null,WORLD_HORSE_LOD:null,document:{createElement:()=>({})},console};
  const src=cut(page,'let barnHorses=[], barnBuilt=null, barnPlates=[];','function tickBarn(dt,t){')+cut(page,"/* The rider of the horse that stays.","const sel=$('horseSel');")+cut(page,'function reloadHorses(','/* ===== Panels, dock');
- const f=new Function(...Object.keys(env),'let myHorses=freshSave().horses,rideIdx=0,herd=[],companionId=null;const sel={appendChild(){},options:[]};'+src
+ const f=new Function(...Object.keys(env),'let myHorses=freshSave().horses,rideIdx=0,herd=[],companionId=null,alongIds=[];const sel={appendChild(){},options:[]};'+src
   +'return {rebuildAll,reloadHorses,refreshBarn,resetBarn,takeAway,plateFor,herd:()=>herd,barn:()=>barnHorses,plates:()=>barnPlates,horses:()=>myHorses,ride:i=>{rideIdx=i;},rideIdx:()=>rideIdx};');
  const api=f(...Object.values(env));
  return Object.assign(api,{env,built,gone,events,scene,nameSprites,riders:()=>riders,saved:()=>saved,edit:g=>{const s=clone(saved);g(s);saved=s;},setWardrobe:w=>{wardrobe=w;},
@@ -83,6 +84,8 @@ R.step(s=>{s.horses.find(h=>h.id===9).out=false;});assert.equal(R.barn()[0].part
 R.edit(s=>{s.horses.push(H(50,{foal:true,out:false}));});R.step();
 assert.deepEqual(R.step(s=>{s.companion=50;}),[50]);{const f=R.herd().find(a=>a.of===50);assert.ok(Math.hypot(f.pos.x-5,f.pos.z-5)<5);f.pos.set(60,0,60);assert.deepEqual(R.step(s=>{s.coins=1;}),[]);assert.equal(R.herd().find(a=>a.of===50),f);assert.equal(f.pos.x,60,'a purchase does not call the foal');}
 assert.deepEqual(R.step(s=>{s.companion=null;}),[]);assert.deepEqual(R.gone,[50]);
+// three at her side, one of them from the row of stalls and two that stood nowhere; the ones that stay behind again are not made anew
+assert.deepEqual(R.step(s=>{s.horses.push(H(51,{out:false}),H(52,{out:false}));s.companion=51;s.along=[52,R.barn()[0].of];}).sort((a,b)=>a-b),[15,51,52],'and the stall that has become free is given to the next horse');assert.equal(R.herd().filter(a=>a.along).length,3);assert.deepEqual(R.step(s=>{s.companion=52;delete s.along;}),[]);assert.equal(R.herd().filter(a=>a.along).length,1);R.step(s=>{s.companion=null;s.horses=s.horses.filter(h=>h.id<51);});
 {const a=R.herd()[0];assert.deepEqual(R.step(s=>{s.companion=a.of;}),[]);assert.ok(Math.hypot(a.pos.x-5,a.pos.z-5)<5,'a horse from the field walks at her side');R.step(s=>{s.companion=null;});assert.equal(R.herd()[0],a);assert.ok(a.pos.x<=-37&&a.pos.x>=-106,'and is back in the field');}
 // a new name: a new plate, the same horse
 {const a=R.herd()[1],p=a.plate,n=R.nameSprites.length;assert.deepEqual(R.step(s=>{s.horses.find(h=>h.id===a.of).name='Clover';}),[]);assert.notEqual(a.plate,p);assert.equal(a.plate.text,'Clover');assert.equal(p.parent,null);assert.equal(R.nameSprites.length,n,'the old plate is forgotten');

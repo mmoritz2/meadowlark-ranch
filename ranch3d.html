@@ -927,7 +927,8 @@ import {createChatFeed} from './assets/chat-feed.mjs?v=safe-chat-3';
 import {createRanchKeeper} from './assets/ranch-keeper.mjs?v=safe-chat-5';
 import {installAskFirst,waitFor} from './assets/ask-first.mjs?v=safe-chat-3';
 import {phraseText} from './assets/phrases.mjs?v=safe-chat-2';
-import {runAlong,flyAlong,PLACE as FLANK} from './assets/side-by-side.mjs?v=side-by-side-1';
+import {runAlong,flyAlong,sides,PLACE as FLANK,waitAt,giveRoom} from './assets/side-by-side.mjs?v=side-by-side-1';
+import {together,takeAlong} from './assets/families/plan.mjs?v=1';
 import {sharedHerdRiders,sharedHerdPressure,validateSharedHerdSnapshot} from './assets/shared-herd-physics.mjs?v=shared-herd-2';
 fetchAhead();   // a first visit: the big files come while the world is being built
 const HORSE_ARRIVAL=createHorseArrival();
@@ -1529,7 +1530,7 @@ setInterval(()=>{
   const s=JSON.parse(localStorage.getItem(SAVE_KEY));
   // foals grow up: 24 real hours, or sooner if trained to level 3
   for(const h of s.horses){
-   if(!h.foal)continue;
+   if(!h.foal||h.little)continue;   // little: it stays a foal for as long as its rider likes (features/families.js)
    if(!h.born){h.born=Date.now();continue;}
    if(Date.now()-h.born>86400000||(h.level||1)>=3){
     h.foal=false;
@@ -1636,7 +1637,7 @@ function applyXp(s,h,n){
   if(room.length){const st=room[Math.floor(Math.random()*room.length)];h.stats[st]=Math.min(10,h.stats[st]+1);}
  }
  if(h.level>=MAX_LEVEL)h.xp=0;
- if(h.foal&&h.level>=3){h.foal=false;r.grew=true;s.stats=s.stats||{};s.stats.grown=(s.stats.grown||0)+1;}
+ if(h.foal&&!h.little&&h.level>=3){h.foal=false;r.grew=true;s.stats=s.stats||{};s.stats.grown=(s.stats.grown||0)+1;}
  r.xp=h.xp;
  return r;
 }
@@ -6499,7 +6500,7 @@ async function requestPlayerBreed(breed){
 function preloadBreeds(){
  try{ const s=freshSave()||{}, want=[], add=b=>{if(b&&!want.includes(b))want.push(b);};
   const body=h=>h.foal?BREED_MODELS.foal(h.breed):h.breed;
-  const c=s.companion!=null&&myHorses.find(h=>h.id===s.companion); if(c)add(body(c));
+  for(const id of together(s)){const c=myHorses.find(h=>h.id===id);if(c)add(body(c));}
   if(!s.story||(s.story.era||1)===1)add('grey');
   for(const h of myHorses)if(h.foal||h.out)add(body(h));
   let k=0; const next=()=>{if(k>=want.length)return;BREED_MODELS.load(want[k++]).catch(()=>{}).finally(next);}; next();
@@ -9107,7 +9108,7 @@ function rebuildAll(fresh=false){
  /* The horse you are taking along comes with you from wherever it is kept. It used to be built only if it
     was out in the field and the field was not already full, so a foal born into a full pasture, or kept in
     the barn, said "Following" in the stable and was nowhere to be seen. */
- const plan=planHorses({horses:myHorses,ride:rideIdx,companion:saved?.companion??null,pasture:saved?pastureMax(saved):PASTURE_BASE,
+ const plan=planHorses({horses:myHorses,ride:rideIdx,companion:saved?.companion??null,along:saved?.along||[],pasture:saved?pastureMax(saved):PASTURE_BASE,
   stalls:BARN_ROW.n,field:herd,row:barnHorses,all:fresh===true});   // read from the save: this runs at boot, before companionId is declared further down
  for(const ent of plan.gone)takeAway(ent);
  const fieldNow=[PAST.x1,PAST.x2,PAST.z1,PAST.z2].join(),moved=fieldNow!==pastureAt;pastureAt=fieldNow;
@@ -10455,7 +10456,7 @@ function reloadHorses(fresh=false){
  if(ensureTurnout(s))syncSave(sv=>{ensureTurnout(sv);});   // a new arrival gets a stall and a field
  myHorses.length=0;
  for(const h of s.horses)myHorses.push(h);
- try{if(s.companion!==undefined)companionId=s.companion||null;}catch(e){}   // a newborn foal is equipped on disk by the breeding package (try: companionId is declared further down)
+ try{if(s.companion!==undefined){alongIds=together(s);companionId=alongIds[0]??null;}}catch(e){}   // a newborn foal is equipped on disk by the breeding package (try: companionId is declared further down)
  if(rideIdx>=myHorses.length)rideIdx=0;
  sel.innerHTML='';
  myHorses.forEach((h,i)=>{
@@ -12806,7 +12807,8 @@ $('lbBtn').onclick=openLB;
 ['coinEl','gemEl','keyEl'].forEach(id=>{const e=$(id);if(e&&e.parentElement){e.parentElement.style.cursor='pointer';e.parentElement.title='Money';e.parentElement.onclick=openMoney;}});
 
 /* ================= UI 2.0 — stable, daily quests, achievements, streak, fast travel ================= */
-let companionId=(freshSave()||{}).companion||null;
+let alongIds=together(freshSave()),companionId=alongIds[0]??null;   // who comes along with you: up to three, the first one is the one the old rules know
+const alongRoom=()=>SMALL?(SMALL.light>0?1:2):3;
 function breedLabel(key){const b=BREEDS3.find(b=>b[0]===key);return b?b[1]:'Ranch Horse';}
 
 /* ================= pets — companions that trot alongside you ================= */
@@ -12969,7 +12971,7 @@ function renderStable(){
   +'<span style="width:30px;height:30px;border-radius:50%;background:'+(h.colors&&h.colors.body||'#8a5a2b')+';display:inline-flex;align-items:center;justify-content:center;font-size:16px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);flex:none">'+(h.horn?'🦄':h.wings?'🪽':h.coat?'✨':h.foal?'🐎':'🐴')+'</span>'
   +'<b>'+h.name+'</b>'+(h.pers&&PERS[h.pers]?' '+PERS[h.pers].emoji:'')+(masteryOf(s,h.breed)>=8?' 🎖️':'')+(low?' ⚠️':'')+(i===rideIdx?' <span class="badge">RIDING</span>':'')
   +'<span>'+breedLabel(h.breed)+(h.foal?' foal 🌱 grows up in '+Math.max(1,Math.ceil((86400000-(Date.now()-(h.born||Date.now())))/3600000))+'h':'')+' · Lv '+(h.level||1)+' · '+'❤️'.repeat(hearts)+'</span>'
-  +(h.foal?'<button data-st="eq:'+i+'" '+(h.id===companionId?'class="claimBtn"':'')+' title="A foal companion trots along behind you">'+(h.id===companionId?'🍼 Following ✓':'🍼 Equip')+'</button>':'')
+  +(h.foal?'<button data-st="eq:'+i+'" '+(alongIds.includes(h.id)?'class="claimBtn"':'')+' title="A foal companion trots along with you">'+(alongIds.includes(h.id)?'🍼 Following ✓':'🍼 Equip')+'</button>':'')
   +(i===rideIdx?'':'<button data-st="out:'+i+'"'+(h.out?' class="claimBtn"':'')+' title="'+(h.out?'Out in the pasture':'Waiting in the barn')+'">'+(h.out?'🌿 Pasture':'🏠 Barn')+'</button>')
   +(i===rideIdx||h.foal?'':'<button data-st="ride:'+i+'">🏇 Ride</button>')   // a foal is not ridden until it grows up
   +sect('stableRow',h,i)
@@ -12993,10 +12995,10 @@ function renderStable(){
   if(act==='ride'){if(myHorses[i]&&myHorses[i].foal&&G.run('rideFoal',myHorses[i]))return;rideIdx=i;sel.value=String(i);rebuildAll();sNeigh();renderStable();toast('🏇 Now riding '+myHorses[i].name+'!');}
   if(act==='eq'){
    const h=myHorses[i];
-   companionId=(companionId===h.id)?null:h.id;
-   syncSave(s=>{s.companion=companionId;});
+   const had=alongIds;syncSave(s=>{alongIds=takeAlong(s,h.id,alongRoom());});companionId=alongIds[0]??null;
+   const on=alongIds.includes(h.id),home=on&&had.find(id=>!alongIds.includes(id)),left=home&&myHorses.find(x=>x.id===home);
    rebuildAll();   // build the foal beside her now (a foal in the barn is not in the world until it is taken along), and put a barn foal back when it is left home
-   toast(companionId?'🍼 '+h.name+' is following you now!':'🍼 '+h.name+' stays in the pasture.');
+   toast(on?'🍼 '+h.name+' is following you now!'+(left?' '+left.name+' goes home for a rest.':alongIds.length>1?' That makes '+(alongIds.length===2?'two':'three')+' at your side.':''):'🍼 '+h.name+' stays in the pasture.');
    renderStable();
   }
   if(act==='out'){
@@ -14551,26 +14553,31 @@ function tickWorld(stepSeconds){
   updateRein(reinL,hL,bL);
   updateRein(reinR,hR,bR);
  }
+ const mates=alongIds.length?alongIds.map(id=>herd.find(a=>myHorses[a.idx]?.id===id)).filter(Boolean):[],flank=sides(mates,player);
  for(const a of herd){
   const hh=myHorses[a.idx];
-  const fl=hh&&hh.id===companionId;   // any horse you take along, not only a foal (world package)
+  const nth=mates.indexOf(a),fl=nth>=0;   // any horse you take along, not only a foal (world package); up to three: left, right, and one further out
   let along=false;                    // it runs at your side (assets/side-by-side.mjs); on a course and with a horse in hand it keeps the old way, behind you
   const winged=fl&&(hh.wings||hh.dragon)&&!!a.rig&&!!getNativeHorseCapabilities(a.rig)?.canFly,aloft=winged&&player.flying&&!player.onFoot;
-  const wait=fl&&G.rideDays?.alone;   // the mill run is ridden alone: whoever comes along waits at the finish
+  const alone=fl&&G.rideDays?.alone,wait=alone&&(nth?{x:alone.x+Math.cos(nth*2.1)*2.4,z:alone.z+Math.sin(nth*2.1)*2.4}:alone);   // the mill run is ridden alone: whoever comes along waits at the finish
   if(wait){if(Math.hypot(wait.x-a.pos.x,wait.z-a.pos.z)>7){a.pos.x=wait.x;a.pos.z=wait.z;}a.tx=wait.x;a.tz=wait.z;a.rest=.5;}
   else if(fl){
    const fdx=player.pos.x-a.pos.x,fdz=player.pos.z-a.pos.z;
    const fd=Math.hypot(fdx,fdz);
    if(fd>60){ // left far behind (fast travel) — come bounding in from just out of view
-    a.pos.x=player.pos.x-fdx/fd*18;
-    a.pos.z=player.pos.z-fdz/fd*18;
+    a.pos.x=player.pos.x-fdx/fd*18+fdz/fd*nth*2.4;
+    a.pos.z=player.pos.z-fdz/fd*18-fdx/fd*nth*2.4;
    }
-   if(fd<=60&&!G.leading?.on&&!G.course?.get?.())along=runAlong(a,player,dt,{place:aloft?hh.foal?FLANK.airFoal:FLANK.air:player.onFoot?FLANK.foot:hh.foal?FLANK.foal:FLANK.grown,pet:petComp?.pos,free:a.air>2.5?null:G.worldPkg?.open,hover:aloft||a.sky!=null});
-   if(along){}
+   if(fd<=60&&!G.leading?.on&&!G.course?.get?.())along=runAlong(a,player,dt,{place:nth===2?aloft?FLANK.airThird:player.onFoot?FLANK.thirdFoot:FLANK.third:aloft?hh.foal?FLANK.airFoal:FLANK.air:player.onFoot?FLANK.foot:hh.foal?FLANK.foal:FLANK.grown,dir:flank[nth],nth,pet:petComp?.pos,free:a.air>2.5?null:G.worldPkg?.open,hover:aloft||a.sky!=null});
+   if(fd<30&&!aloft&&a.sky==null&&!a.play)giveRoom(a,player,mates.slice(0,nth),dt);
+   if(along)a.play=null;
+   else if(a.play&&fd<26){}             // two foals are playing with each other (features/families.js)
    else if(G.onFoot?.sitting&&fd<=60){   // while she sits, washes or feeds her own horse: behind her, out of the way
-    const sn=Math.sin(player.heading),cs=Math.cos(player.heading),side=fdz*sn-fdx*cs<0?-1:1;
-    a.tx=player.pos.x-sn*4.2+cs*side*2.2; a.tz=player.pos.z-cs*4.2-sn*side*2.2;
+    const sn=Math.sin(player.heading),cs=Math.cos(player.heading),side=flank[nth]||(fdz*sn-fdx*cs<0?-1:1),out=nth===2?4.6:2.2;
+    a.tx=player.pos.x-sn*4.2+cs*side*out; a.tz=player.pos.z-cs*4.2-sn*side*out;
     a.rest=Math.hypot(a.tx-a.pos.x,a.tz-a.pos.z)<1.1?Math.max(a.rest,.5):0;
+   }else if(mates.length>1){            // several: each on its own side of you
+    const to=waitAt(a,player,flank[nth]||1,nth,mates.slice(0,nth));if(to){a.rest=0;a.tx=to.x;a.tz=to.z;}else if(a.rest<=0)a.rest=.5;
    }else if(fd>3.4){
     a.rest=0;
     a.tx=player.pos.x-fdx/fd*2.5;
@@ -14595,7 +14602,7 @@ function tickWorld(stepSeconds){
    a.graze=Math.max(0,a.graze-dt*2);
    const ddx=a.tx-a.pos.x,ddz=a.tz-a.pos.z,d=Math.hypot(ddx,ddz);
    if(along){}
-   else if(d<0.5){a.rest=3+Math.random()*6;a.tx=PAST.x1+4+Math.random()*(PAST.x2-PAST.x1-8);a.tz=PAST.z1+4+Math.random()*(PAST.z2-PAST.z1-8);}
+   else if(d<0.5&&!a.play){a.rest=3+Math.random()*6;a.tx=PAST.x1+4+Math.random()*(PAST.x2-PAST.x1-8);a.tz=PAST.z1+4+Math.random()*(PAST.z2-PAST.z1-8);}
    else{
     const want=Math.atan2(ddx,ddz);
     let dh=want-a.heading;
@@ -14604,7 +14611,7 @@ function tickWorld(stepSeconds){
     a.heading+=dh*Math.min(1,dt*3);
     const pastureHorse=myHorses[a.idx],nativeProfile=BREED_MODELS.profile(pastureHorse?.breed);
     const nativeLimit=nativeProfile?.nativeBreed?(a.rig?.profile?.nativeBreed?getNativeHorseCapabilities(a.rig).maxSpeedMps:nativeProfile.nativeMaxSpeedMps*(nativeProfile.fitScale||1)*(pastureHorse?.foal ? .65 : 1)):Infinity;
-    const wsp=Math.min((fl||a.called)?Math.min(9.5,1.6+d*0.55):1.2,nativeLimit);
+    const wsp=Math.min(a.play?a.play.speed:(fl||a.called)?Math.min(9.5,1.6+d*0.55):1.2,nativeLimit);
     a.wsp=wsp;
     a.pos.x+=Math.sin(a.heading)*wsp*dt;
     a.pos.z+=Math.cos(a.heading)*wsp*dt;
@@ -15458,7 +15465,7 @@ function installFeatures(){
   tackCollectionModels:{refresh:refreshCollectionTack,pieces:collectionPieces,sync:syncCollectionTack,update:updateCollectionTack,pending:rig=>!!rig?._tackWork,
    // a piece by itself, for a rack: 'basic' is the everyday saddle. Cut for a horse that is near, between the pictures.
    alone(id,done){const piece=id==='basic'?withBasicRidingTack({},{}).saddle:getTackPiece(id),fits=r=>r?.collectionTack&&r.profile?.nativeKind==='horse'&&r.skin,own=fits(RIG)?{rig:RIG,mount:player.mesh}:[...herd,...barnHorses].filter(e=>fits(e.rig)).map(e=>({rig:e.rig,mount:e.parts.group}))[0];if(!piece||!own||SLICES.busy)return null;return SLICES.add(pieceAlone({THREE,...own,piece}),{rank:()=>40,alive:()=>!own.rig.collectionTack?.disposed,done,failed:()=>done(null)});}},
-  horse:{arrivalReady:HORSE_ARRIVAL.ready,myHorses,rideIdx:()=>rideIdx,ridden:()=>myHorses[rideIdx],RIG:()=>RIG,TACK:()=>TACK,player,herd:()=>herd,remotes,
+  horse:{alongIds:()=>alongIds,alongRoom,busyIds:()=>[trainingHorseId(),G.rescueRide?.pendingHorseId?.()].filter(v=>v!=null),standing:{make:h=>standingHorse(null,h,0),away:takeAway,plate:plateFor},arrivalReady:HORSE_ARRIVAL.ready,myHorses,rideIdx:()=>rideIdx,ridden:()=>myHorses[rideIdx],RIG:()=>RIG,TACK:()=>TACK,player,herd:()=>herd,remotes,
    registerBreed(row){if(!Array.isArray(row)||typeof row[0]!=='string'||row.length<8)throw Error('Invalid breed row');const found=BREEDS3.find(b=>b[0]===row[0]);if(found)return found;BREEDS3.push(row);BREED_MODELS.register(row);return row;},
    nativeRiderInspect(){return nativeRiderBridge?.inspect()||null;},
    setNativeRidingMode,applyNativeRemoteMode,setFlying,
