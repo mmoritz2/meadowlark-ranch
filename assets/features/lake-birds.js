@@ -46,7 +46,8 @@ export function install(G){
   if(slow<=0&&!document.hidden){slow=.5;if(d<L.NEAR&&!G.photoStudio?.on&&(!flocks||flocks.some(F=>F.birds.length<(few?F.f.small:F.f.n))))make();else if(d>L.FAR&&flocks&&!busy)gone();}
   if(!flocks)return;const t=G.time?.dayT?.()??.5,night=t<.17||t>.87;
   {const all=flocks.flatMap(F=>F.birds);for(let i=0;i<all.length;i++)for(let k=0;k<i;k++){const a=all[i].c,b=all[k].c,o=L.apart(a.x-b.x,a.z-b.z,(all[i].h+all[k].h)*.47,dt);if(o){a.g.position.x+=o[0];a.g.position.z+=o[1];b.g.position.x-=o[0];b.g.position.z-=o[1];}}}
-  for(const F of flocks){if(!F.birds.length)continue;F.left-=dt;F.shy=Math.max(0,F.shy-dt);F.call-=dt;const all=F.birds.length>=(few?F.f.small:F.f.n);if(all){frightened(F);if(F.left<=0)decide(F,night);}
+  for(const F of flocks){if(!F.birds.length)continue;F.left-=dt;F.shy=Math.max(0,F.shy-dt);F.call-=dt;const all=F.birds.length>=(few?F.f.small:F.f.n);if(!night||!F.ashore)F.home=false;else if(!F.home){F.home=true;F.left=Math.min(F.left,1+3*rnd());}   // at nightfall they go back to the water, wherever they are
+   if(all){frightened(F);if(F.left<=0)decide(F,night);}
    if(F.call<=0){F.call=F.f.calls[0]+rnd()*(F.f.calls[1]-F.f.calls[0]);if(d<34&&!night)G.petVoice?.(F.f.key);}
    for(const b of F.birds){b.clock+=dt;b.busy-=dt;
     if(b.busy<=0&&!b.c.walking){b.busy=3+rnd()*6;if(F.task==='graze')b.c.do(rnd()<.8?'nibble':rnd()<.5?'wash':'');else if(!b.c.afloat)b.c.do(rnd()<.3?'wash':'');b.c.see((rnd()-.5)*.8,0);}
