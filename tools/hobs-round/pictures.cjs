@@ -1,0 +1,4 @@
+/* The sheet of the sixty small things for the notebook: ten across, six down, 192 px each, on nothing.
+   QA_URL=http://127.0.0.1:PORT node tools/hobs-round/pictures.cjs OUT.png   → then: cwebp -q 86 -alpha_q 90 OUT.png -o assets/textures/hobs-round/things.webp */
+const QA=require('../qa-platform.cjs'),fs=require('fs');(async()=>{const b=await QA.chromium.launch({args:QA.gpuArgs()}),p=await b.newPage({viewport:{width:1000,height:700}});p.on('pageerror',e=>console.log('ERR',e.message));
+ await p.goto((process.env.QA_URL||'http://127.0.0.1:8538')+'/tools/hobs-round/look.html?sheet');await p.waitForFunction(()=>window.SHEET,null,{timeout:120000});const u=await p.evaluate(()=>window.SHEET);fs.writeFileSync(process.argv[2],Buffer.from(u.split(',')[1],'base64'));console.log('written',process.argv[2]);await b.close();})();

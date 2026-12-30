@@ -67,7 +67,7 @@ test('the way back to the first gate is kept free for a second round',()=>{
 });
 test('it is wired in: one address for the rules, its place among the features, the start, the lines and the page',()=>{
  const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8'),own=read('assets/features/race-together.js'),pvp=read('assets/features/events-pvp.js'),adr=/race-together\.mjs\?v=([\w-]+)/;
- assert.equal(own.match(adr)[1],read('ranch3d.html').match(adr)[1]);assert.match(read('assets/features/index.js'),/raceRiders,raceTogether,(raceWishes,)?(rideDays,)?(showDay,)?(photoStudio,)?(shadowClock,)?(oldMine,)?(oldMaps,)?(riderRoad,)?menuPolish/);
+ assert.equal(own.match(adr)[1],read('ranch3d.html').match(adr)[1]);assert.match(read('assets/features/index.js'),/raceRiders,raceTogether,(raceWishes,)?(rideDays,)?(showDay,)?(photoStudio,)?(shadowClock,)?(oldMine,)?(oldMaps,)?(riderRoad,)?(hobsRound,)?menuPolish/);
  assert.ok(pvp.includes('G.raceTogether?.page(s)'));assert.ok(read('ranch3d.html').includes('!G.raceTogether?.calling)netSendChat('));
  assert.ok(!/\bs\.[a-zA-Z]+\s*=[^=]/.test(own),'it keeps nothing in the save');
 });

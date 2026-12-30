@@ -26,6 +26,8 @@ import {JOURNEY_CHAPTERS,journeyGearId} from './features/rider-journey-rules.mjs
 import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=tall-post-1';
 import {TALE,SCARVES,COATS,FEARS} from './foal-tale-rules.mjs?v=foal-tale-1';
 import {TALE_IDS,STEPS} from './valley-tales/rules.mjs?v=kip-1';
+import {THINGS} from './hobs-round/houses.mjs?v=1';
+import {CHESTS,RESTS} from './hobs-round/rules.mjs?v=1';
 import {ALBUMS as PHOTO_ALBUMS,TASKS as PHOTO_TASKS} from './photo-studio/albums.mjs?v=1';
 
 const PHOTOS=PHOTO_TASKS.map(t=>t.id),ALBUM_PRIZES=PHOTO_ALBUMS.flatMap(a=>[a.id+'_half',a.id+'_all']);
@@ -261,6 +263,7 @@ export const RANCH=obj({
  shadow:obj({found:map(one(['west','tower','ring','arch','snow']),one(['west','tower','ring','arch','snow','home'])),ask:map(one(['west','tower','ring','arch','snow']),yes),seen:yes,whole:yes}),        // the Shadow Clock: which slab woke and what it showed (shadow-clock/rules.mjs)
  road:obj({p:int(99900),got:set(int(60)),name:one('nameColour'),day,by:map(one('roadDeed'),int(999)),st:obj({b:horse,g:horse})}),   // the rider's level (rider-road/rules.mjs)
  hob:obj({n:int(8),seen:yes,held:yes,help:yes}),        // Hob's old maps: how many are found (old-maps/plan.mjs)
+ hobRound:obj({f:map(one(THINGS.map(t=>t.id)),yes),c:map(one(CHESTS.map(c=>c.id)),yes),p:map(one(RESTS.map(r=>r.id)),yes),all:yes}),        // Hob's round: small things found, chests opened, places rested at (hobs-round/rules.mjs)
  cave:obj({seen:yes,ask:yes,been:yes,sung:yes,pony:yes,star:yes,night:yes}),        // the old mine: what was found, sung and brought home (mine/song.mjs)
  showDay:obj({first:obj({rides:int(99900),best:int(1000)}),open:obj({rides:int(99900),best:int(1000)}),grand:obj({rides:int(99900),best:int(1000)}),week,top:obj({first:int(1000),open:int(1000),grand:int(1000)})}),        // the rides to music (show-day/keep.mjs)
  vip:obj({until,bought:either(yes,time,count)}),
