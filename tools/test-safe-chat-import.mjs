@@ -137,7 +137,7 @@ const rich=copy(richRanch());
  }
  assert.ok(spots.length>900&&planted>150000,spots.length+' places, '+planted+' planted');tried+=planted;
  /* No text that is only digits stands anywhere, except where the game counts a list off. */
- for(const [at,v,key] of leaves(shapeRanch(rich,TABLES).ranch))if(typeof v==='string'&&!key&&/^\d+$/.test(v))assert.fail(at+' '+v);
+ for(const [at,v,key] of leaves(shapeRanch(rich,TABLES).ranch))if(typeof v==='string'&&!key&&/^\d+$/.test(v)&&!(/^\.horses\.\d+\.colors\.page$/.test(at)&&/^[0-6]{3}$/.test(v)))assert.fail(at+' '+v);   // Keepsake's look: three figures from 0 to 6, no more than any number may keep
 }
 /* The three that reached the screen of a child, and what is drawn from them. */
 {

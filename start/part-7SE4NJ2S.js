@@ -394,6 +394,24 @@ float fcSpear(vec2 at,vec2 cell,float density,float wide,float px){
  float from=.04+.22*fcH(vec3(col,row,21.0)),to=.72+.25*fcH(vec3(col,row,33.0)),u=clamp((f.x-from)/(to-from),0.0,1.0);
  float lies=.34+.32*fcH(vec3(col,row,47.0)),w=wide*(.45+.55*fcH(vec3(col,row,59.0)))*smoothstep(0.0,.16,u)*pow(1.0-u,.75),e=px/cell.y+.03;
  return (1.0-smoothstep(w-e,w+e,abs(f.y-lies)))*smoothstep(0.0,.06,w);}
+
+/* six-armed flakes of snow, one in each cell of a grid: 1 on the ice, 0 beside it */
+float fcFlake(vec2 p,float n,float density,float px){
+ vec2 g=p*n,c=floor(g),f=g-c;if(fcH(vec3(c,6.1))>density)return 0.0;
+ vec2 d=f-(.36+.28*vec2(fcH(vec3(c,14.3)),fcH(vec3(c,31.9))));float s=.20+.14*fcH(vec3(c,47.3)),r=length(d)/s,a=atan(d.y,d.x)+6.28*fcH(vec3(c,58.7)),e=px*n/s*.9;if(r>1.1)return 0.0;
+ a=abs(mod(a,1.0472)-.5236);vec2 k=vec2(cos(a),sin(a))*r;float barb=fcH(vec3(c,71.1))*.16;
+ float arm=1.0-smoothstep(.045,.045+e+.03,k.y),one=1.0-smoothstep(.030,.030+e+.03,abs(k.y-(k.x-.42-barb)*.85)),two=1.0-smoothstep(.026,.026+e+.03,abs(k.y-(k.x-.68)*.85));
+ float in1=step(k.y,.26)*step(.40+barb,k.x),in2=step(k.y,.17)*step(.66,k.x),core=1.0-smoothstep(.16,.16+e+.04,r);
+ return max(max(arm*(1.0-smoothstep(.92,1.0+e,r)),core),max(one*in1,two*in2))*min(1.0,.10/max(e,.0001));}
+/* fallen leaves: x the leaf, y its rib, z its own number */
+vec3 fcLeaf(vec2 p,float n,float density,float px){
+ vec2 g=p*n,c=floor(g),f=g-c;float r=fcH(vec3(c,2.9));if(r>density)return vec3(0.0,0.0,r);
+ vec2 d=f-(.38+.24*vec2(fcH(vec3(c,17.7)),fcH(vec3(c,29.3))));float s=.26+.13*fcH(vec3(c,43.1)),a=6.28*fcH(vec3(c,61.3)),e=px*n/s*.8+.03;
+ vec2 k=vec2(cos(a)*d.x+sin(a)*d.y,cos(a)*d.y-sin(a)*d.x)/s;k.y+=.16*k.x*k.x-.05;if(abs(k.x)>1.2)return vec3(0.0,0.0,r);
+ float u=clamp(k.x*.5+.5,0.0,1.0),teeth=.035*abs(fract(u*9.0)-.5)*2.0,w=.46*pow(sin(3.1416*pow(u,.80)),.86)-teeth;
+ float leaf=1.0-smoothstep(w-e,w+e,abs(k.y)),stalk=(1.0-smoothstep(.022,.022+e,abs(k.y)))*step(-1.18,k.x)*step(k.x,-.88);
+ float rib=(1.0-smoothstep(.014,.014+e,abs(k.y)))+.55*(1.0-smoothstep(.05,.05+e*3.0,abs(fract((u-abs(k.y)*.55)*7.0)-.5)));
+ return vec3(max(leaf*step(abs(k.x),1.0),stalk),clamp(rib,0.0,1.0)*leaf,fcH(vec3(c,83.9)));}
 `,OWN_COATS={sunspear:{of:"fire",gain:.5,rough:.34,metal:.3,sheen:["#ffd08a",.2],skin:"#24120c",eye:"#d08a2c",hair:[.6,1.12,.05],legs:[.03,.014,.008],strands:{root:[.34,.125,.02],tip:[1,.62,.17],glow:.05},paint:`
   coat=mix(vec3(.170,.034,.010),vec3(.43,.110,.023),smoothstep(.62,1.50,q.y));
   coat=mix(coat,vec3(.62,.215,.045),smoothstep(.42,.72,fcF(P*vec3(1.8,3.2,1.5)))*trunk*.40);
@@ -545,7 +563,60 @@ float fcSpear(vec2 at,vec2 cell,float density,float wide,float px){
   vec2 m=vec2(q.z+.560,q.y-1.235);float hair=.0050*(fcN(P*vec3(150.0,190.0,190.0))-.5),moon=(1.0-smoothstep(-.004,.004+px,length(m)-.074+hair))*smoothstep(-.004,.004+px,length(m-vec2(.029,.021))-.066-hair)*smoothstep(.10,.16,abs(q.x));
   coat=mix(coat,vec3(.94,.92,1.0),clamp(moon*.92+st*.9,0.0,1.0));
   coat*=.90+.20*fcN(P*vec3(64.0,34.0,34.0));
-  glow=vec3(.84,.86,1.0)*(moon*.07+st*(.55+.35*sin(uTime*(.6+a.y)+a.y*40.0)))+vec3(1.0,.36,.30)*rose*.035*(1.0-points)+vec3(1.0,.62,.24)*near*day*.030;`},duskmustang:{of:"moonlit",gain:.52,rough:.46,metal:.03,sheen:["#c8b0ff",.13],skin:"#120d18",eye:"#d89a5a",hair:[.4,1,.03],legs:[.01,.008,.017],strands:{root:[.014,.013,.04],tip:[.15,.12,.33],glow:.012},paint:`
+  glow=vec3(.84,.86,1.0)*(moon*.07+st*(.55+.35*sin(uTime*(.6+a.y)+a.y*40.0)))+vec3(1.0,.36,.30)*rose*.035*(1.0-points)+vec3(1.0,.62,.24)*near*day*.030;`},keepsake:{of:"pearl",page:!0,gain:.8,rough:.52,metal:0,sheen:["#f4f1ff",.16],skin:"#4a4045",eye:"#6f86a8",hair:[.7,1.08,.01],legs:[.6,.59,.58],strands:{root:[.56,.56,.59],tip:[.86,.85,.84],glow:0},hairs:[null,{root:[.27,.42,.6],tip:[.93,.97,1],glow:.012},{root:[.125,.026,.012],tip:[.86,.36,.115],glow:0},{root:[.01,.115,.15],tip:[.6,.93,.88],glow:.014},{root:[.15,.024,.018],tip:[1,.52,.07],glow:.01},{root:[.6,.155,.25],tip:[1,.83,.5],glow:0},{root:[.014,.018,.08],tip:[.56,.62,.98],glow:.05}],feet:[null,[.42,.58,.7],[.12,.036,.02],[.6,.78,.78],[.58,.55,.5],[.11,.2,.04],[.012,.015,.05]],paint:`
+  float land=floor(uFcPage.y+.5),low=floor(uFcPage.z+.5);vec3 bend=fcV(P*3.1+2.0)-.5;vec2 roll=fcSkin(P);float even=1.0-smoothstep(1.9,3.0,length(fwidth(roll))/(px+.00001));
+  vec3 page=mix(vec3(.70,.69,.70),vec3(.86,.85,.83),smoothstep(.55,1.50,q.y));
+  page*=1.0-.075*smoothstep(.30,.72,fcDap(P+.03*bend,11.0))*trunk;page=mix(page,vec3(.62,.585,.58),muzzle*.55);
+  coat=page;
+  if(land==1.0){ // ice below, and on her back the snow lies as it fell
+   coat=mix(vec3(.175,.315,.470),vec3(.47,.61,.74),smoothstep(.72,1.42,q.y+.16*bend.x));
+   coat=mix(coat,vec3(.60,.74,.84),smoothstep(.46,.70,fcF(P*vec3(2.0,5.2,2.4)+3.0))*.55);
+   float seam=fcLine(fcStone(P+.05*bend,4.6).y,.010,.030+px*5.0);coat=mix(coat,vec3(.80,.90,.96),seam*.42);
+   float flakes=max(fcFlake(roll,8.5,.74,px),fcFlake(roll+3.3,15.0,.55,px)*.85)*smoothstep(.60,.82,q.y)*(1.0-head*.65)*even;
+   float lies=smoothstep(1.395,1.450,q.y+.085*(fcF(P*vec3(6.0,2.0,6.0))-.5)*2.0+.030*(fcN(P*23.0)-.5)-.30*head-.12*smoothstep(.35,.90,q.z));
+   coat=mix(coat,vec3(.95,.98,1.0),max(flakes*.92,lies));vec2 g=fcStar(P,60.0,.30,.09,.12,px);coat+=vec3(.9,.97,1.0)*g.x*.35*(lies+.25);
+   glow=vec3(.55,.80,1.0)*(flakes*.020+g.x*.10*lies);}
+  else if(land==2.0){ // the canyon wall: one layer for every thousand years
+   float h=q.y+.075*bend.y+.050*sin(q.z*2.6+.6)+.012*(fcN(P*vec3(9.0,30.0,9.0))-.5),n=h*19.0+2.6*(fcN(vec3(0.0,h*5.0,2.0))-.5)*2.0,i=floor(n),f=n-i,a=fcH(vec3(i,3.0,1.0)),b=fcH(vec3(i+1.0,3.0,1.0)),k=smoothstep(.80,1.0,f);
+   float t=mix(a,b,k);vec3 warm=mix(vec3(.300,.066,.026),vec3(.60,.220,.085),t);warm=mix(warm,vec3(.74,.45,.245),smoothstep(.78,.95,t));warm*=.80+.34*fcN(vec3(P.x*1.5,h*150.0,P.z*1.5));warm=mix(warm,vec3(.105,.030,.022),smoothstep(.17,.06,t));
+   coat=warm*(.84+.32*fcN(P*vec3(26.0,120.0,26.0)))*(1.0-.30*smoothstep(.82,.97,f)*(1.0-smoothstep(.97,1.0,f)));
+   coat=mix(coat,coat*vec3(.40,.34,.36),smoothstep(.56,.76,fcF(vec3(P.x*5.0,P.y*1.1,P.z*6.5)+8.0))*smoothstep(1.0,1.45,q.y)*.75);
+   coat=mix(coat,vec3(.36,.105,.045),head*.45);}
+  else if(land==3.0){ // the net the sun throws on the sand under clear water
+   coat=mix(vec3(.010,.080,.115),vec3(.070,.330,.360),smoothstep(.70,1.56,q.y+.12*bend.x));
+   vec3 w=P*vec3(1.0,1.25,.80)+.13*(fcV(P*3.4+vec3(0.0,uTime*.08,uTime*.05))-.5),drift=vec3(0.0,uTime*.10,uTime*.07);
+   float one=1.0-abs(fcN(w*8.2+drift)-fcN(w*8.2+19.0-drift)),two=1.0-abs(fcN(w*17.0-drift)-fcN(w*17.0+31.0+drift));
+   float light=(.80*pow(one,19.0)+.42*pow(two,15.0)*(.35+one*one))*(.45+.9*fcN(P*2.3+4.0))*smoothstep(.62,1.34,q.y)*(1.0-head*.55);
+   coat+=vec3(.40,.66,.60)*light;glow=vec3(.30,.85,.78)*light*.045;coat=mix(coat,vec3(.020,.120,.150),muzzle*.6);}
+  else if(land==4.0){ // the floor of the wood in October
+   coat=mix(vec3(.045,.022,.016),vec3(.150,.066,.034),smoothstep(.70,1.55,q.y+.2*bend.x))*(.80+.4*fcN(P*vec3(50.0,30.0,30.0)));
+   for(float o=0.0;o<3.0;o+=1.0){vec3 l=fcLeaf(roll+vec2(o*2.7,o*1.9)+.012*bend.xy,8.6+2.3*o,.86,px);
+    vec3 c=mix(vec3(.36,.040,.022),vec3(.80,.205,.030),smoothstep(.10,.50,l.z));c=mix(c,vec3(.98,.56,.080),smoothstep(.52,.86,l.z));c*=.78+.40*fcN(P*vec3(44.0,44.0,44.0));
+    float on=l.x*smoothstep(.62,.80,q.y)*(1.0-muzzle)*even;coat=mix(coat*(1.0-.35*on),mix(c,c*.52,l.y*.60),on);}}
+  else if(land==5.0){ // the meadow in June, up to her back
+   coat=mix(vec3(.50,.56,.30),vec3(.86,.82,.70),smoothstep(.72,1.20,q.y+.16*bend.x));
+   vec2 up=vec2(roll.y+.02*sin(roll.x*30.0),roll.x);float high=q.y+.34*(fcN(P*vec3(9.0,2.0,9.0))-.5);
+   float back=fcSpear(up+vec2(.23,.007),vec2(.34,.015),.80,.32,px),grass=max(fcSpear(up,vec2(.40,.019),.80,.30,px),fcSpear(up+vec2(.17,.013),vec2(.30,.014),.78,.28,px));
+   float reach=1.0-smoothstep(.98,1.32,high);coat=mix(coat,vec3(.36,.45,.17),back*reach*.65*even);coat=mix(coat,mix(vec3(.060,.125,.022),vec3(.235,.345,.070),fcN(P*27.0)),grass*reach*.92*even);
+   for(float o=0.0;o<3.0;o+=1.0){vec3 b=fcBloom(roll+vec2(o*3.1,o*2.3)+.010*bend.xy,10.5+5.5*o,.62,.36,px);
+    vec3 c=b.z<.26?vec3(.70,.040,.022):b.z<.40?vec3(.105,.150,.60):b.z<.54?vec3(.90,.89,.85):vec3(.76,.30,.44);c*=.66+.55*fcN(P*vec3(90.0,120.0,120.0));
+    float on=smoothstep(.62,.80,q.y)*smoothstep(.0,.10,smoothstep(1.60,1.14,q.y+.22*(fcN(P*2.4+5.0)-.5))*(1.0-head*.9)-fract(b.z*17.0)*.96)*even;coat*=1.0-.30*b.x*on;coat=mix(coat,c,b.x*on);coat=mix(coat,b.z<.26?vec3(.030,.020,.018):vec3(.80,.50,.060),b.y*on);}}
+  else if(land==6.0){ // far from every lamp
+   coat=mix(vec3(.026,.022,.080),vec3(.006,.009,.036),smoothstep(.75,1.50,q.y));
+   float way=q.y-1.22-.42*q.z+.10*bend.x,band=exp(-way*way*26.0),dust=fcF(P*vec3(4.4,5.6,4.4)+5.0),milk=band*smoothstep(.28,.78,dust+.12*(fcN(P*21.0)-.5));
+   coat+=mix(vec3(.120,.085,.260),vec3(.52,.46,.62),milk)*milk*.80;coat*=1.0-.7*band*smoothstep(.56,.72,fcF(P*vec3(7.0,9.0,6.0)+2.0));
+   vec2 a=fcStar(P,12.0,.66,.055,.120,px),b=fcStar(P+3.0,25.0,.60,.060,.130,px),c=fcStar(P+7.0,48.0,.55,.080,.140,px);float st=a.x+b.x*.65+c.x*(.20+.65*band);
+   coat+=vec3(.86,.90,1.0)*st*.75;glow=vec3(.72,.80,1.0)*st*(.42+.26*sin(uTime*(.6+a.y)+a.y*40.0))+vec3(.34,.28,.62)*milk*.060;}
+  float y=q.y+.10*bend.y+.045*(fcN(P*13.0)-.5),leg=1.0-smoothstep(.64,.86,y);vec3 foot=mix(vec3(.72,.71,.71),page,smoothstep(.45,.86,y));
+  if(low==1.0){foot=mix(vec3(.090,.230,.370),vec3(.66,.80,.88),smoothstep(.12,.74,y));float c=fcLine(fcStone(P*vec3(1.0,.62,1.0)+.04*bend,10.0).y,.012,.035+px*8.0);foot=mix(foot,vec3(.90,.96,1.0),c*.62);}
+  else if(low==2.0){float n=(y+.02*bend.x)*30.0,t=fcH(vec3(floor(n),9.0,4.0));foot=mix(vec3(.085,.026,.018),vec3(.44,.140,.055),smoothstep(.10,.80,y))*(.72+.60*mix(t,fcH(vec3(floor(n)+1.0,9.0,4.0)),smoothstep(.75,1.0,fract(n))));}
+  else if(low==3.0){foot=mix(vec3(.008,.075,.100),vec3(.055,.300,.320),smoothstep(.10,.78,y));float big=fcStone(P+.03*bend,30.0).y,small=fcStone(P+4.0,62.0).y,edge=smoothstep(.40,.80,y+.05*sin(uTime*.7+P.z*4.0)+.16*(fcF(P*vec3(9.0,4.0,9.0))-.5)),lace=max(pow(1.0-smoothstep(0.0,.20,big),1.6),.75*pow(1.0-smoothstep(0.0,.24,small),1.6));foot=mix(foot,vec3(.84,.93,.92),clamp(lace*edge*1.1+edge*edge*edge*.75,0.0,1.0));}
+  else if(low==4.0){foot=vec3(.74,.70,.64)*(.90+.2*fcN(P*vec3(30.0,160.0,30.0)));float row=fcN(vec3(P.x*9.0+P.z*9.0,floor(P.y*74.0)*3.7,2.0)),in1=smoothstep(.30,.50,abs(fract(P.y*74.0)-.5)*-1.0+.80);foot=mix(foot,vec3(.050,.040,.036),smoothstep(.66,.74,row)*in1*.92);foot=mix(foot,vec3(.080,.055,.045),smoothstep(.60,.74,fcF(P*vec3(9.0,7.0,9.0)+4.0))*.75);foot=mix(foot,vec3(.070,.046,.036),1.0-smoothstep(.10,.26,y));}
+  else if(low==5.0){vec2 up=vec2(q.y+.02*sin(q.z*34.0),q.z+q.x*.8);float g=max(fcSpear(up,vec2(.36,.013),.90,.40,px),fcSpear(up+vec2(.14,.007),vec2(.27,.010),.88,.38,px));foot=mix(vec3(.034,.066,.016),vec3(.120,.185,.045),smoothstep(.12,.80,y));foot=mix(foot,mix(vec3(.075,.150,.026),vec3(.330,.430,.120),smoothstep(.15,.85,y))*(.75+.5*fcN(P*31.0)),g*.85);}
+  else if(low==6.0){foot=mix(vec3(.006,.007,.022),vec3(.022,.024,.075),smoothstep(.20,.80,y));vec2 a=fcStar(P+1.0,21.0,.55,.060,.130,px);foot+=vec3(.80,.86,1.0)*a.x*.7;glow+=vec3(.72,.80,1.0)*a.x*.35*leg;}
+  if(low>.5)leg=max(leg,(1.0-smoothstep(.72,.98,y+.10*(fcF(P*8.0)-.5)))*.85);
+  glow*=1.0-leg*(low==6.0?0.0:1.0);coat=mix(coat,foot,leg);
+  coat*=.93+.14*fcN(P*vec3(64.0,34.0,34.0));`},duskmustang:{of:"moonlit",gain:.52,rough:.46,metal:.03,sheen:["#c8b0ff",.13],skin:"#120d18",eye:"#d89a5a",hair:[.4,1,.03],legs:[.01,.008,.017],strands:{root:[.014,.013,.04],tip:[.15,.12,.33],glow:.012},paint:`
   float along=P.z*1.0+P.x*.6;
   float far=.86+.105*(fcN(vec3(along*3.4,1.0,0.0))-.5)*2.0+.040*(fcN(vec3(along*11.0,4.0,0.0))-.5)*2.0;
   float near=.70+.120*(fcN(vec3(along*4.6,7.0,2.0))-.5)*2.0+.045*(fcN(vec3(along*17.0,9.0,2.0))-.5)*2.0;
@@ -882,7 +953,8 @@ vec3 fcFilm(float t){return .5+.5*cos(6.2832*(vec3(0.0,.33,.67)+t));}
   float turn=pow(1.0-ndv,1.7);
   coat*=mix(vec3(1.0),.80+.42*fcFilm(ndv*.9+q.y*.35+q.z*.12),turn*.34);
   glow=vec3(.78,.74,.92)*fres*.026;`}};for(let[key,paint]of Object.entries(OWN_COATS))FANTASY_PAINT[paint.of+"/"+key]=paint;function paintName(theme,key){return key&&OWN_COATS[key]?.of===theme?theme+"/"+key:theme}function fantasyPaint(type){return FANTASY_PAINT[type]||null}var HEAD=`uniform vec3 uFcSkin,uFcTint;uniform float uTime,uGlow,uFcScale,uFcGain;
-`;function paintFantasyCoat(THREE,material,base,type,{withers=1.6,tint,time={value:0},after=""}={}){let P=FANTASY_PAINT[type];if(!P)return null;let previous=base.onBeforeCompile,previousKey=base.customProgramCacheKey.call(base),color=(v,d)=>({value:new THREE.Color(v||d)}),uniforms2={uFcSkin:color(P.skin,"#222"),uFcTint:color(tint,"#fff"),uTime:time,uGlow:{value:1},uFcScale:{value:1.6/Math.max(.4,withers)},uFcGain:{value:P.gain||.5}};return material.color.set(16777215),material.roughness=P.rough,material.metalness=P.metal||0,material.isMeshPhysicalMaterial&&(material.sheen=P.sheen[1],material.sheenColor.set(P.sheen[0]),material.sheenRoughness=.42,material.envMapIntensity=Math.max(material.envMapIntensity||0,.85)),material.userData.fantasyPaint=type,material.userData.fantasyUniforms=uniforms2,material.onBeforeCompile=function(shader,renderer){previous?.call(this,shader,renderer),Object.assign(shader.uniforms,uniforms2);let head=HEAD+FANTASY_PAINT_GLSL+(P.of?OWN_COAT_GLSL:"");/varying vec3 ncCoatRest;/.test(shader.fragmentShader)||(shader.vertexShader=`varying vec3 ncCoatRest;
+`;function paintFantasyCoat(THREE,material,base,type,{withers=1.6,tint,time={value:0},after=""}={}){let P=FANTASY_PAINT[type];if(!P)return null;let previous=base.onBeforeCompile,previousKey=base.customProgramCacheKey.call(base),color=(v,d)=>({value:new THREE.Color(v||d)}),uniforms2={uFcSkin:color(P.skin,"#222"),uFcTint:color(tint,"#fff"),uTime:time,uGlow:{value:1},uFcScale:{value:1.6/Math.max(.4,withers)},uFcGain:{value:P.gain||.5},...P.page?{uFcPage:{value:new THREE.Vector3}}:{}};return material.color.set(16777215),material.roughness=P.rough,material.metalness=P.metal||0,material.isMeshPhysicalMaterial&&(material.sheen=P.sheen[1],material.sheenColor.set(P.sheen[0]),material.sheenRoughness=.42,material.envMapIntensity=Math.max(material.envMapIntensity||0,.85)),material.userData.fantasyPaint=type,material.userData.fantasyUniforms=uniforms2,material.onBeforeCompile=function(shader,renderer){previous?.call(this,shader,renderer),Object.assign(shader.uniforms,uniforms2);let head=HEAD+(P.page?`uniform vec3 uFcPage;
+`:"")+FANTASY_PAINT_GLSL+(P.of?OWN_COAT_GLSL:"");/varying vec3 ncCoatRest;/.test(shader.fragmentShader)||(shader.vertexShader=`varying vec3 ncCoatRest;
 `+shader.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>
 ncCoatRest=position;`),head=`varying vec3 ncCoatRest;
 `+head),shader.fragmentShader=head+shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
