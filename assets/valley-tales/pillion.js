@@ -20,9 +20,11 @@ export function createPillion(G){
   at.setFromMatrixPosition(mount.matrixWorld);who.g.position.copy(at);who.g.updateMatrixWorld(true);
   return !!W.npcCharacters?.ride?.(who.e,S);
  }
+ /* While they ride nobody can ask them anything from the saddle, and their name does not hang in the rider's neck. */
+ const hush=(p,on)=>{p.e.quiet=on;p.g.traverse(o=>{if(o.isSprite)o.layers.mask=on?0:1;});};
  return {sit,S,
-  up(p){if(who&&who!==p)this.down();who=p;y=null;p.hold();p.stop();p.seat(false,true);p.e.ride=true;},
+  up(p){if(who&&who!==p)this.down();who=p;y=null;p.hold();p.stop();p.seat(false,true);p.e.ride=true;hush(p,true);},
   /** Down again, beside the horse (or where the caller puts them). */
-  down(x=null,z=null,h=undefined){const p=who;if(!p)return null;who=null;p.e.ride=false;const a=P.heading;p.put(x??P.pos.x+Math.cos(a)*1.2,z??P.pos.z-Math.sin(a)*1.2,h);return p;},
+  down(x=null,z=null,h=undefined){const p=who;if(!p)return null;who=null;p.e.ride=false;hush(p,false);const a=P.heading;p.put(x??P.pos.x+Math.cos(a)*1.2,z??P.pos.z-Math.sin(a)*1.2,h);return p;},
   get who(){return who;},get on(){return !!who;}};
 }

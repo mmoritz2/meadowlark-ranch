@@ -19,7 +19,7 @@ export function openBook(G,store){
   if(open[id])return Promise.resolve(open[id]);if(opening[id])return opening[id];const p=PARTS[id];if(!p?.ready(G))return Promise.resolve(null);
   return opening[id]=p.open(G,S,stage).then(o=>open[id]=o).catch(e=>{console.error('valley tale '+id,e);return null;}).finally(()=>{if(!open[id])setTimeout(()=>delete opening[id],20000);else delete opening[id];});
  }
- const stage={step:store.step,holes:()=>holesOf(store.rec,new Date().toDateString()),get apart(){return other;},advance(id,from){const to=store.advance(id,from);if(to){refresh();}return to;},
+ const stage={step:store.step,holes:()=>holesOf(store.rec,new Date().toDateString()),get apart(){return other;},get following(){return store.following;},follow:id=>store.follow(id),advance(id,from){const to=store.advance(id,from);if(to){refresh();}return to;},
   /** The last step. Returns what was earned: nothing the second time. */
   finish(id,from){const won=store.finish(id,from);refresh();return won;},
   page(id,won){return new Promise(done=>S.ui.page({title:ABOUT[id].title,line:ABOUT[id].page,picture:store.picture(id),gift:won?UI.reward+': '+won:''},done));},

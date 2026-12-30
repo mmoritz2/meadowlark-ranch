@@ -3,7 +3,7 @@ import {plain} from './props.js?v=valley-tales-1';
 import {createCritter} from './critter.js?v=1';
 import {CANYON} from './places2.mjs?v=1';
 import {THIEF as SAY} from './words.mjs?v=kip-1';
-const WHO='bea',HOUR={wait:.795,follow:.815,den:.84},EVENING=d=>d>.72&&d<.98,far=(p,q)=>Math.hypot(p.x-q[0],p.z-q[1]);
+const WHO='bea',HOUR={wait:.765,follow:.787,den:.803},EVENING=d=>d>.72&&d<.98,far=(p,q)=>Math.hypot(p.x-q[0],p.z-q[1]);
 export async function createThief(G,S,store){
  const {T,W,P}=S,scene=G.scene,K=W.ranchBuilderArt.kit,M=K.mats,group=new T.Group();group.name='Valley tale | the old wagon';group.userData.collisionIgnore=true;
  const {basin:BASIN,rock:ROCK,bea:BEA,bush:BUSH,way:WAY,wagon:WAGON}=CANYON,ground=W.groundH;
@@ -35,8 +35,13 @@ export async function createThief(G,S,store){
  {const u=.9,v=WIDE/2+1.05,q=by(WAGON,u,v);wheel.position.set(q[0],ground(q[0],q[2])+.07,q[2]);wheel.rotation.set(-Math.PI/2+.12,0,WAGON[2]+.4);}
 
  /* ---- what hangs from the hoop ---- */
- const badge=()=>{let m=null;S.person(WHO)?.g.traverse(o=>{if(o.isMesh&&o.name==='Resident badge')m=o;});return m;};
- function star(size=1.35){const m=badge(),g=new T.Group(),c=m?new T.Mesh(m.geometry,m.material):new T.Mesh(new T.OctahedronGeometry(.03),M.brass);c.name='The star';c.castShadow=true;c.raycast=()=>{};c.scale.setScalar(size);g.add(c);g.name='The star';return g;}
+ let gold=null;const badge=()=>{let m=null;S.person(WHO)?.g.traverse(o=>{if(o.isMesh&&o.parent?.name==='Resident badge')m=o;});if(m){if(!gold){gold=m.material.clone();gold.name='Valley tale | polished star';gold.color.set('#ffe2a0');gold.metalness=.42;gold.roughness=.30;gold.emissive.set('#5a3a08');gold.emissiveIntensity=.55;}m.material=gold;}return m;};
+ /* a sheriff's star: ten facets on each side, and a little ball on every point */
+ const shine=new T.MeshStandardMaterial({name:'Valley tale | the star',color:'#e9c268',metalness:.55,roughness:.28,emissive:'#4a3008',emissiveIntensity:.5}),starShape=(()=>{const R=.031,p=[],pt=(i,r)=>[Math.sin(i*Math.PI/5)*r,Math.cos(i*Math.PI/5)*r,0];
+  for(const [z,back]of[[.0085,false],[-.004,true]])for(let i=0;i<10;i++){const a=pt(i,i%2?R*.45:R),b=pt(i+1,i%2?R:R*.45);p.push(0,0,z,...(back?a:b),...(back?b:a));}
+  for(let i=0;i<10;i+=2){const s=new T.SphereGeometry(.0042,8,6).toNonIndexed().translate(...pt(i,R));p.push(...s.attributes.position.array);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();return g;})();
+ function star(size=1.35){const g=new T.Group(),c=new T.Mesh(starShape,shine);c.name='The star';c.castShadow=true;c.raycast=()=>{};c.scale.setScalar(size);g.add(c);g.name='The star';return g;}
  const HANG=[['spoon',()=>small('mill1','spoon'),-.33,.34,[Math.PI/2,0,0]],['bell',()=>small('smithy3','bell'),-.11,.27,[0,0,0]],['button',()=>small('ferry5','button'),.11,.38,[Math.PI/2,0,0]],['star',()=>star(1.5),.33,.30,[0,Math.PI/2,0]]],mobile=[];
  for(const [id,make,v,long,turn]of HANG){const y=arch(Math.acos(Math.max(-1,Math.min(1,v/(WIDE/2-.02)))))[1]-.01,p=new T.Group();p.position.set(HOOPS[2],y,v);const string=plain(new T.Mesh(new T.CylinderGeometry(.0022,.0022,long,5),M.cloth),false);string.position.y=-long/2;p.add(string);const o=make();o.rotation.set(...turn);o.position.y=-long-(id==='star'?.03:.045);if(id==='spoon')o.position.y=-long-.09;p.add(o);p.name='On a string: '+id;shell.add(p);mobile.push({id,p,a:0,w:1.1+v});}
  let whole=false;Promise.resolve(G.programWarmup?.soon?.(group,6000,{files:true})).catch(()=>{}).then(()=>{whole=true;});scene.add(group);
@@ -48,19 +53,19 @@ export async function createThief(G,S,store){
  const floor=(x,z)=>{const dx=x-WAGON[0],dz=z-WAGON[1],c=Math.cos(WAGON[2]),s=Math.sin(WAGON[2]),u=dx*c-dz*s,v=dx*s+dz*c,g=ground(x,z);if(Math.abs(v)>WIDE/2||u<-LEN/2||u>LEN/2+1.42)return g;return u<LEN/2?wy+BED+.03:Math.max(g,wy+BED*(1-(u-LEN/2)/1.42)+.03);};
  function actors(){return cast?Promise.resolve(cast):making||=Promise.all([createCritter(G,'raccoon'),...[0,1,2].map(i=>createCritter(G,'raccoon',{scale:.46,seed:1+i*2.7}))]).then(([big,...little])=>{
    for(const c of[big,...little]){c.floor=floor;c.g.visible=false;group.add(c.g);}const at=[[-.62,.16,.5],[-.40,-.13,-.35],[-.70,-.15,1.5]];little.forEach((c,i)=>{const [x,z]=inBed(at[i][0],at[i][1]);c.put(x,z,WAGON[2]+Math.PI/2+at[i][2]);c.do('sleep');});
-   return cast={big,little,star:star(1.5)};}).catch(e=>{console.warn('valley tale thief',e);making=null;return null;});}
- const step=()=>store.step('thief'),bea=()=>S.person(WHO);let place='',mode='',wt=0,said=0,alarm=0,nears=0,walked=false,dusk=false,ring=3,wind=0;const lure=star(1.5);lure.visible=false;group.add(lure);
+   return cast={big,little,star:star(1.25),kept:star(1.05)};}).catch(e=>{console.warn('valley tale thief',e);making=null;return null;});}
+ const step=()=>store.step('thief'),bea=()=>S.person(WHO);let place='',mode='',wt=0,said=0,alarm=0,nears=0,walked=false,dusk=false,ring=3,wind=0;const lure=star(1.25);lure.visible=false;group.add(lure);
  const evening=()=>EVENING(S.sky.now);
 
  /* ---- who is where ---- */
  function places(){
   if(S.busy)return;const s=step(),p=bea();if(!p)return;const want=s==='prints'?'tub':s==='wait'||s==='follow'?'rock':s==='den'?'wagon':'';if(want!==place){
    const q=want==='tub'?by(BASIN,.2,1.15):want==='rock'?[BEA[0],0,BEA[1]]:want==='wagon'?by(WAGON,LEN/2+1.0,-1.35):null,unseen=far(P.pos,[p.x,p.z])>40;
-   if(!want){if(unseen||place===''){p.release();place='';}}else{const near=Math.hypot(q[0]-p.x,q[2]-p.z);if(near<30&&!unseen)p.walk([[q[0],q[2]]],{speed:1.55}).catch(()=>{});else p.put(q[0],q[2]);place=want;}}
+   if(!want){if(unseen||place===''){p.release();p.e.quiet=false;place='';}}else{const near=Math.hypot(q[0]-p.x,q[2]-p.z);if(near<30&&!unseen)p.walk([[q[0],q[2]]],{speed:1.55}).catch(()=>{});else p.put(q[0],q[2]);place=want;p.e.quiet=want==='rock';}}
   else if(want&&!p.goal)p.face(P.pos.x,P.pos.z);
  }
  function show(){
-  const s=step(),d=s==='done';group.visible=true;for(const m of mobile)m.p.visible=d;const m=badge();if(m)m.layers.mask=s==='wait'||s==='follow'||s==='den'||d?0:1;
+  const s=step(),d=s==='done';group.visible=true;for(const m of mobile)m.p.visible=d&&m.id!=='star';if(cast)cast.kept.visible=d;const m=badge();if(m)m.layers.mask=s==='wait'||s==='follow'||s==='den'||d?0:1;
   if(s==='wait'||s==='follow'||s==='den')actors();thing(s==='prints'&&!store.apart,look);thing(s==='den'&&!store.apart,peek);if(cast&&!S.busy){if(!(s==='wait'||s==='follow'))cast.big.g.visible=false;if(s!=='den'&&!d)for(const c of cast.little)c.g.visible=false;}places();
  }
  const thing=(on,o)=>{const i=W.things.indexOf(o);if(on&&i<0)W.things.push(o);else if(!on&&i>=0)W.things.splice(i,1);};
@@ -82,8 +87,8 @@ export async function createThief(G,S,store){
   if(mode==='there')S.play('thief:wash',washScene);
  }
  async function washScene(S){
-  const big=cast.big,q=by(BASIN,.12,.36),h=BASIN[2]+Math.PI,at=(u,v,y)=>{const o=by(BASIN,u,v);return [o[0],y,o[2]];};mode='there';big.put(q[0],q[2],h);big.do('wash');const hand=by(BASIN,.12,.05),y0=ground(BASIN[0],BASIN[1]);
-  S.cut(at(1.35,-1.0,.62),at(.10,.18,.30),{fov:30,to:at(.95,-1.15,.55),sec:10});let t=0;washing=dt=>{t+=dt;lure.visible=true;const up=S.cl((t-5.2)/.9);lure.position.set(S.mix(hand[0],q[0],up*.35),y0+S.mix(.225,.36,S.ease(up)),S.mix(hand[2],q[2],up*.35));lure.rotation.set(Math.sin(t*4.5)*(1-up)*1.2+up*.2,h+Math.sin(t*2.2)*.8*(1-up)+t*up*.0,Math.sin(t*3.1)*.6);};
+  const big=cast.big,q=by(BASIN,.12,.36),h=BASIN[2]+Math.PI,at=(u,v,y)=>{const o=by(BASIN,u,v);return [o[0],y,o[2]];};mode='there';big.put(q[0],q[2],h);big.g.visible=true;big.do('wash');const hand=by(BASIN,.185,-.02),y0=ground(BASIN[0],BASIN[1]);
+  S.cut(at(1.35,-1.0,.62),at(.10,.18,.30),{fov:30,to:at(.95,-1.15,.55),sec:10});let t=0;washing=dt=>{t+=dt;lure.visible=true;const up=S.cl((t-5.2)/.9);lure.position.set(S.mix(hand[0],q[0],up*.06),y0+S.mix(.206+.010*Math.sin(t*9),.252,S.ease(up)),S.mix(hand[2],q[2],up*.06));lure.rotation.set(Math.sin(t*4.5)*(1-up)*1.2+up*.2,h+Math.sin(t*2.2)*.8*(1-up)+t*up*.0,Math.sin(t*3.1)*.6);};
   for(let i=0;i<4;i++){S.beep(720+i*90,430,.10,'sine',.018);await S.wait(.55);}await S.say(...SAY.wash,{sec:3.2});big.do('turn');S.cut(at(.75,-.85,.50),at(.12,.24,.36),{fov:26,to:at(.62,-.80,.50),sec:7});await S.wait(3.4);washing=null;big.do('');await S.wait(.4);big.carry(cast.star);lure.visible=false;mode='has';store.advance('thief','wait');leave();await S.wait(1.1);
  }
  let washing=null;
@@ -100,16 +105,18 @@ export async function createThief(G,S,store){
  let strolled=false;
  /* ---- the wagon ---- */
  async function denScene(S){
-  const p=bea(),c=await actors(),at=(u,v,y)=>{const o=by(WAGON,u,v);return [o[0],y,o[2],wy];};await S.veil(1,.5);await S.until(()=>whole||S.run?.fast,6);S.sky.hold(.848,.05);
+  const p=bea(),c=await actors(),at=(u,v,y)=>{const o=by(WAGON,u,v);return [o[0],y,o[2],wy];};await S.veil(1,.5);await S.until(()=>whole||S.run?.fast,6);S.sky.hold(.806,.05);
   if(c){c.big.stop();const [x,z]=inBed(-.98,.02);c.big.put(x,z,WAGON[2]+Math.PI/2);c.big.do('sleep');c.big.carry(null);c.big.g.visible=true;for(const o of c.little)o.g.visible=true;}for(const m of mobile)m.p.visible=true;lure.visible=false;
-  const s0=by(WAGON,LEN/2+3.4,1.7),s1=by(WAGON,LEN/2+1.05,-.62);S.stand(s0[0],s0[2],Math.atan2(WAGON[0]-s0[0],WAGON[1]-s0[2]),[...(()=>{const q=by(WAGON,LEN/2+6,3);return [q[0],q[2]];})(),0]);p.put(s1[0],s1[2],Math.atan2(WAGON[0]-s1[0],WAGON[1]-s1[2]));place='wagon';p.see([WAGON[0],WAGON[1]]);
+  const s0=by(WAGON,LEN/2+4.3,2.5),s1=by(WAGON,LEN/2+1.05,-.62);S.stand(s0[0],s0[2],Math.atan2(WAGON[0]-s0[0],WAGON[1]-s0[2]),[...(()=>{const q=by(WAGON,LEN/2+6,3);return [q[0],q[2]];})(),0]);p.put(s1[0],s1[2],Math.atan2(WAGON[0]-s1[0],WAGON[1]-s1[2]));place='wagon';p.see([WAGON[0],WAGON[1]]);
   S.cut(at(LEN/2+1.7,.75,1.35),at(-.35,0,.78),{fov:36,to:at(LEN/2+.55,.42,1.20),sec:11});await S.veil(0,.8);await S.wait(1.2);await S.say(...SAY.den);
   S.cut(at(1.25,-.30,1.02),at(HOOPS[2],.02,1.36),{fov:34,to:at(1.12,.25,1.04),sec:9});gust=1;chime(1);await S.wait(2.6);
   S.cut(at(-.25,.30,1.02),at(LEN/2+1.05,-.60,1.58),{fov:30,to:at(-.18,.22,1.05),sec:12});await S.wait(.5);await S.say(...SAY.cradle[0]);
-  const no=await S.talk(WHO,SAY.crime,[SAY.no,SAY.small]);await S.talk(WHO,SAY.go,[SAY.back,SAY.leave]);S.endTalk();void no;
-  S.cut(at(.30,.42,.98),at(-.55,-.02,.66),{fov:30,to:at(.18,.30,.94),sec:9});await S.wait(.4);await S.say('',SAY.asleep);
-  S.cut(at(LEN/2+2.5,1.9,1.62),at(LEN/2+.7,-.55,1.42),{fov:32,to:at(LEN/2+2.3,1.6,1.58),sec:12});p.see('rider');for(const l of SAY.without)await S.say(...l);
-  S.sky.hold(.875,8);S.cut(at(LEN/2+5.2,3.4,1.5),at(-.1,0,1.1),{fov:32,to:at(LEN/2+7.2,4.6,2.0),sec:13});p.see([WAGON[0],WAGON[1]]);gust=1;await S.wait(1.2);chime(1);await S.wait(.8);await S.say(...SAY.end);await S.wait(1.4);
+  p.face(s0[0],s0[2]);p.see('rider');const no=await S.talk(WHO,SAY.crime,[SAY.no,SAY.small]);await S.talk(WHO,SAY.go,[SAY.back,SAY.leave]);S.endTalk();void no;
+  // one of the small ones has pulled it down to itself
+  if(c){const o=c.little[1];o.carry(c.kept);c.kept.visible=true;for(const m of mobile)if(m.id==='star')m.p.visible=false;}
+  S.cut(at(.34,.44,1.00),at(-.50,-.06,.64),{fov:29,to:at(.16,.26,.92),sec:9});await S.wait(.4);await S.say('',SAY.asleep);
+  S.cut(at(LEN/2+2.55,.75,1.62),at(LEN/2+1.0,-.62,1.46),{fov:34,to:at(LEN/2+2.35,.62,1.60),sec:12});p.see('rider');for(const l of SAY.without)await S.say(...l);
+  S.sky.hold(.838,9);S.cut(at(LEN/2+5.4,-2.7,1.45),at(.35,.55,1.0),{fov:36,to:at(LEN/2+7.4,-3.8,1.95),sec:13});p.see([WAGON[0],WAGON[1]]);gust=1;await S.wait(1.2);chime(1);await S.wait(.8);await S.say(...SAY.end);await S.wait(1.4);
   const won=store.finish('thief','den');await S.veil(1,.9);show();S.film(false);await store.page('thief',won);await S.veil(0,.8);
  }
  let gust=0;function chime(vol=1){const k=.03*vol;for(const [f,at]of[[2093,0],[2637,.16],[1760,.42],[3136,.60]])S.beep(f,f*.995,.9,'sine',k,at);}
@@ -130,6 +137,8 @@ export async function createThief(G,S,store){
  return {id:'thief',group,show,tick,prints,washScene,denScene,actors,shell,trough,mobile,
   target(s){if(s==='prints')return {x:BASIN[0],z:BASIN[1]};if(s==='wait')return {x:ROCK[0],z:ROCK[1],r:2.6};if(s==='follow')return cast?{x:cast.big.x,z:cast.big.z}:{x:BASIN[0],z:BASIN[1]};if(s==='den')return {x:door[0],z:door[2]};return null;},
   talk(id,s){if(id!==WHO)return false;if(s==='prints'&&far(P.pos,BASIN)<9){S.play('thief:prints',prints,{film:false});return true;}return s==='wait'||s==='follow';},
+  /** The rider sits quite still behind the rock, or walks behind the thief: nobody talks to them now. */
+  get hush(){const s=step();return !store.apart&&(s==='wait'&&far(P.pos,ROCK)<6||s==='follow'&&far(P.pos,BASIN)<90);},
   get state(){return {mode,wt:+wt.toFixed(1),place,alarm:+alarm.toFixed(1),left:cast?+cast.big.left.toFixed(1):null,held:!!cast?.big.held};},
   dispose(){thing(false,look);thing(false,peek);if(cast)for(const c of[cast.big,...cast.little])c.dispose();group.removeFromParent();}};
 }

@@ -65,6 +65,6 @@ export function install(G){
  G.ui?.action?.('tales',a=>{const [op,t]=a||[];if(!R.taleOf(t))return;G.hidePanels?.();if(op==='show'){store.follow(t);load();}else if(op==='page')load().then(k=>k?.again(t));});
  /** For the card in the Journey. */
  function card(){const n=R.finished(rec),on=rec.follow&&step(rec.follow),wait=R.TALES.filter(t=>may(t.id)).length;return {pct:Math.round(100*R.TALES.reduce((a,t)=>a+R.share(rec,t.id),0)/R.TALES.length),sub:on?ABOUT[rec.follow].title:n+' of '+R.TALES.length+' told',status:on?ABOUT[rec.follow].steps[step(rec.follow)]:wait?ABOUT[R.TALES.find(t=>may(t.id)).id].little:'',art:store.picture(rec.follow||(rec.done.gate?'gate':'letter')),isNew:wait>0&&!n,sig:'tales'+n+wait};}
- G.valleyTales={get busy(){return !!book?.S.busy;},get filming(){return !!book?.S.run?.film;},get rec(){return rec;},step,may,begin,card,follow:store.follow,open:load,change,get book(){return book;}};
+ G.valleyTales={get busy(){return !!book?.S.busy;},get hush(){return !!book?.open.thief?.hush;},get filming(){return !!book?.S.run?.film;},get rec(){return rec;},step,may,begin,card,follow:store.follow,open:load,change,get book(){return book;}};
  G.on('state',o=>{o.valleyTales={...rec,...(book?.state||{})};});
 }

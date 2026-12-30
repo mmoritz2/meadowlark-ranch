@@ -785,7 +785,7 @@ export function install(G){
  }
  P.addHerd=herd=>{const was=P.herds.find(h=>h.def.id===herd.id);if(was)return was;const list=[];for(let i=0;i<herd.n;i++)list.push(spawnMember(herd,i));P.herds.push({def:herd,members:list,respawn:[]});return P.herds.at(-1);};P.trusts=m=>checkTame(m);
  for(const herd of WILD_HERDS)P.addHerd(herd);
- function wildBlocked(){return !!G.input?.blocked?.()||document.hidden||!!G.cam?.isFree?.()||document.body.classList.contains('posing')||!!G.course.get()||!!G.course.drillActive?.()||!!G.trail?.ride||!!G.rescueRide?.snapshot?.().active||!!(G.roundup?.isActive?G.roundup.isActive():G.roundup?.state?.().active)||!!P.veh||!!player.flying||(player.y||0)>.2;}
+ function wildBlocked(){return !!G.input?.blocked?.()||!!G.valleyTales?.hush||document.hidden||!!G.cam?.isFree?.()||document.body.classList.contains('posing')||!!G.course.get()||!!G.course.drillActive?.()||!!G.trail?.ride||!!G.rescueRide?.snapshot?.().active||!!(G.roundup?.isActive?G.roundup.isActive():G.roundup?.state?.().active)||!!P.veh||!!player.flying||(player.y||0)>.2;}
  function wildInteraction(m){return wildTamingInteraction({trust:m?.taming?100:effTrust(m),distance:hyp(player.pos.x,player.pos.z,m.pos.x,m.pos.z),speed:player.speed,blocked:wildBlocked(),flee:m.flee>0});}
  function useWildMember(m){
   if(!P.herds.some(h=>h.members.includes(m)))return false;
@@ -1005,7 +1005,7 @@ export function install(G){
  }
  ensureTrustHud();
  function tickTrustHud(){
-  if(!hud)return;ensureTrustHud();
+  if(!hud)return;ensureTrustHud();if(G.valleyTales?.hush){hud.style.display='none';return;}   // somebody is being waited for, and nobody may talk
   const sp=Math.abs(player.speed),button=$('wildTameAction'),say=(el,text)=>{if(el.textContent!==text)el.textContent=text;};let act=false;
   let tr=null,txt='',sub='',bad=false;
   const k=G.wild&&G.wild.get&&G.wild.get();

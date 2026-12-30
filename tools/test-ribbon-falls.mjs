@@ -29,7 +29,7 @@ test('the view behind the water stays in the open and turns with the rider',asyn
 test('ferns stand on the rock, off the way and out of the water; trees and strewn rocks keep off',()=>{
  assert(F.ferns.length>=70);for(const [x,y,z,,,h,,k]of F.ferns){assert(k>=0&&k<4&&h>.2&&h<.8);assert(y>land(x,z)-.1);assert(covers(x+AT.x,z+AT.z,.6),'outside '+x+','+z);assert(Math.hypot((x-POOL.x)/POOL.rx,(z-POOL.z)/POOL.rz)>1);}
  assert(covers(AT.x,AT.z)&&!covers(AT.x-21,AT.z-7)&&!covers(327,78));for(const [x,z]of WAY)assert(FALLS_GLADES.some(g=>Math.hypot(g.x-AT.x-x,g.z-AT.z-z)<g.r),'a tree could stand in the way at '+x);
- assert.match(read('assets/shadow-clock/rules.mjs'),/\.\.\.FALLS_GLADES\]/);});
+ assert.match(read('assets/shadow-clock/rules.mjs'),/\.\.\.FALLS_GLADES[\],]/);});
 test('it is heard: louder close by, only its deep voice from afar, and nothing at all across the valley',async()=>{
  const {createWaterSound}=await import('../assets/water-sound.mjs'),s=createWaterSound({}),at=d=>s.near(d,1.5);let last=9;for(const d of[0,5,15,40,90]){const k=at(d);assert(k.all<last&&k.all>=0);last=k.all;}assert(at(4).hiss>.8&&at(70).hiss<.12);assert.equal(at(400).all,0);
  const w=read('assets/features/world-water.js');assert.match(w,/P\.sound=createWaterSound\(G,\{falls:\[\{x:342/);assert.match(w,/for\(let i=0;i<573;i\+\+\)rnd\(\);/,'every later stone keeps its place');});

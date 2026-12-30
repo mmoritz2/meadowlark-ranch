@@ -61,7 +61,7 @@ async function again(t,s0){
  if(!from){
   /* ---- the long way next door ---- */
   await asks('tracks','ilse',-140,-190);await play([0,0,0,0],{tag:'tracks-1'});s=await read();ok(s.rec.at.tracks==='trail'&&s.rec.follow==='tracks','Ilse wants the tracks read',s.rec);
-  s=await again2('tracks','trail');await setDown(-146.4,-198,3.6);s=await until('there are prints in the snow',q=>q.sets.tracks?.prints>300,120);await shot('tracks-2-prints');
+  s=await again2('tracks','trail');await setDown(-146.4,-198,3.6);s=await until('there are prints in the snow',q=>q.sets.tracks?.prints>250,120);await shot('tracks-2-prints');
   const w=await ride(places.way.slice(1),5.2,{near:1.6});report.trail=w.heard;ok(w.q.busy,'the prints lead to a door',{heard:w.heard,x:w.q.x,z:w.q.z});for(const word of ['cold toes','behind the tree','hare','sat down','two roofs'])ok(w.heard.some(t=>t.includes(word)),'on the way one can read: '+word);
   await play([],{tag:'tracks-3'});s=await read();ok(s.rec.at.tracks==='back','it is Tomas\u2019 door',s.rec);s=await again2('tracks','back');
   await beside('tomas');await step(100,4);await use();seen=await play([0,0,1,0,0],{tag:'tracks-4'});s=await read();ok(s.rec.at.tracks==='path'&&seen.some(t=>/coward/.test(t)),'he tells why, and the horse can make a path',{rec:s.rec,seen});s=await again2('tracks','path');

@@ -14,17 +14,18 @@ export const RIDGE=F({
  marks:F([.075,.212,.47,.60,.875]),tree:F({x:-179.8,z:-201.1,s:1.32,r:2.1})});
 /* ---- the thief with clean hands ---- */
 export const CANYON=F({
- basin:F([-224,140,.5]),rock:F([-233.2,140.6]),bea:F([-235.4,142.4]),bush:F([-229.4,149.4]),
+ basin:F([-224,140,.5]),rock:F([-222.6,152.7]),bea:F([-219.9,152.3]),stone:F({x:-223.4,z:149.6,s:1.62,r:.7}),bush:F([-229.4,149.4]),
  way:all([[-229,146.5],[-238,151.5],[-245.5,157],[-248.5,168],[-248.8,180],[-244.5,187.5]]),wagon:F([-236,189.5,Math.PI])});
 
 /** Ground that trees and loose rocks keep off (make-room.mjs): the two ways and the places at their ends. */
 export const TALE_GLADES=F([
  ...along(RIDGE.trail,3.2).map(o=>({x:o.x,z:o.z,r:Math.min(2.4,Math.hypot(o.x-RIDGE.tree.x,o.z-RIDGE.tree.z)-1.6)})),{x:-150.6,z:-193.2,r:4.6},
- ...along([CANYON.basin,...CANYON.way,CANYON.wagon],3.2).map(o=>({x:o.x,z:o.z,r:1.9})),{x:CANYON.basin[0],z:CANYON.basin[1],r:3},{x:CANYON.wagon[0],z:CANYON.wagon[1],r:4.2}
+ ...along([CANYON.basin,...CANYON.way,CANYON.wagon],3.2).map(o=>({x:o.x,z:o.z,r:1.9})),{x:CANYON.basin[0],z:CANYON.basin[1],r:3},{x:CANYON.rock[0],z:CANYON.rock[1],r:1},{x:CANYON.bea[0],z:CANYON.bea[1],r:.8},{x:CANYON.wagon[0],z:CANYON.wagon[1],r:4.2}
 ].map(o=>F({x:+o.x.toFixed(2),z:+o.z.toFixed(2),r:+o.r.toFixed(2),trees:true})));
 
-/** The woods are drawn by lot at every start. One tree always stands where somebody hid behind it. */
+/** The woods are drawn by lot at every start. One tree always stands where somebody hid behind it, and one rock in the canyon. */
 export function plantRidgeTree(plants,colliders){
  const o=RIDGE.tree;let gone=0;for(const name of ['oak','birch','blossom','pine','snowpine','bush','flowerbush','boulder','stump']){const list=plants[name]||[];for(let i=list.length-1;i>=0;i--){const p=list[i];if(Math.hypot(p.x-o.x,p.z-o.z)>5)continue;const c=colliders.findIndex(c=>c===p.col||c.x===p.x&&c.z===p.z);if(c>=0)colliders.splice(c,1);list.splice(i,1);gone++;}}
- const col={x:o.x,z:o.z,r:.8,height:o.s*7.2};colliders.push(col);plants.snowpine.push({...o,col});return gone;
+ const col={x:o.x,z:o.z,r:.8,height:o.s*7.2};colliders.push(col);plants.snowpine.push({...o,col});
+ const b=CANYON.stone,bc={x:b.x,z:b.z,r:.8*b.s};colliders.push(bc);plants.boulder?.push({...b,col:bc});return gone;
 }

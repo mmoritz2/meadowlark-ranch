@@ -30,6 +30,8 @@ export async function createBridge(G,S,store){
  const z0=MID,z1=MID+2.5,y0=deck(z0),y1=deck(Math.min(z1,B-.1)),beam=new T.Group();beam.position.set(SIDE*2.18,(y0+y1)/2+.50,(z0+z1)/2);beam.rotation.x=-Math.atan((y1-y0)/2.5);
  const face=plain(new T.Mesh(new T.PlaneGeometry(.94,.1175),new T.MeshStandardMaterial({name:'Valley tale | names in the rail',map:carve.tex,transparent:true,alphaTest:.02,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})),false);face.position.set(-SIDE*.0525,0,-.28);face.rotation.y=-SIDE*Math.PI/2;face.name='WILL and NED';beam.add(face);group.add(beam);
  group.updateMatrixWorld(true);const plate=new T.Vector3().setFromMatrixPosition(face.matrixWorld);
+ /* a chisel, worn thin: its edge stands where the letter is being cut */
+ const chisel=new T.Group();chisel.name='A chisel';{const steel=new T.MeshStandardMaterial({name:'Valley tale | chisel steel',color:'#8d9298',roughness:.38,metalness:.85}),grip=new T.MeshStandardMaterial({name:'Valley tale | chisel grip',color:'#7a4c28',roughness:.7}),a=new T.Mesh(new T.BoxGeometry(.014,.10,.005),steel),b=new T.Mesh(new T.CylinderGeometry(.011,.008,.085,12),grip),c=new T.Mesh(new T.CylinderGeometry(.0125,.0125,.010,12),steel);a.position.y=.05;b.position.y=.14;c.position.y=.183;chisel.add(plain(a),plain(b),plain(c));}chisel.rotation.set(.55,0,SIDE*.95);chisel.visible=false;group.add(chisel);
  let whole=false;Promise.resolve(G.programWarmup?.soon?.(group,6000,{files:true})).catch(()=>{}).then(()=>{whole=true;});const allHere=()=>S.until(()=>whole||S.run?.fast,6);scene.add(group);
 
  const step=()=>store.step('bridge'),ned=()=>S.person(WHO),end=()=>Math.abs(P.pos.z-A)<Math.abs(P.pos.z-B)?A-1:B+1;
@@ -40,31 +42,36 @@ export async function createBridge(G,S,store){
  async function getOn(S){
   if(P.onFoot){await S.talk(WHO,SAY.noHorse,['\u2026']);return;}
   if(step()==='ride'&&!asked)await S.talk(WHO,SAY.again,[SAY.hold]);asked=false;S.endTalk();const p=ned();if(!p)return;
-  await S.veil(1,.35);pillion.up(p);await S.wait(.2);await S.veil(0,.45);all=Math.hypot(P.pos.x,P.pos.z-A);told=0;said=S.clock+1;
+  await S.veil(1,.35);if(store.following!=='bridge')store.follow('bridge');pillion.up(p);await S.wait(.2);await S.veil(0,.45);all=Math.hypot(P.pos.x,P.pos.z-A);told=0;said=S.clock+1;
  }
  function letDown(){const p=pillion.down();p?.release();}
  function show(){const s=step();carve.show(s==='done'?3:0);if((s==='ride'||s==='bump')&&asked&&!pillion.on&&!S.busy)S.play('bridge:up',getOn,{film:false});if(pillion.on&&(store.apart||!(s==='ride'||s==='bump'||s==='name')))letDown();}
+ /* Whoever turns to another tale does not take him along: he goes home, and waits there. */
+ const alone=()=>{if(pillion.on&&!S.busy&&store.following!=='bridge')letDown();};
 
  /* ---- under the rail ---- */
  async function nameScene(S){
   const p=ned();if(!p)return;await S.veil(1,.5);await allHere();if(pillion.on)pillion.down();carve.show(0);
-  const X=SIDE*2.13,Z=plate.z,at=(x,y,z)=>[x,y,z];p.put(X-.62,Z+.10,SIDE*Math.PI/2);p.seat(false,true);S.stand(-SIDE*.55,Z-2.6,.05,[-SIDE*1.0,A-4,0]);p.see([plate.x,plate.z]);
-  S.sky.hold(.745,.05);S.cut(at(X-.80,.74,Z-.55),at(X,.50,Z-.02),{fov:36,to:at(X-.72,.70,Z-.40),sec:9});await S.wait(.3);await S.veil(0,.6);await S.wait(.4);await S.say(...SAY.rail);
-  S.cut(at(-SIDE*1.15,1.45,Z+1.75),at(X-.55,1.18,Z-.05),{fov:36,to:at(-SIDE*.95,1.42,Z+1.55),sec:12});p.see('rider');await S.say(...SAY.three[0]);await S.say(...SAY.three[1]);
+  const X=SIDE*2.13,Z=plate.z,at=(x,y,z)=>[x,y,z],back=[-SIDE*.95,Z-4.4],me=[X-SIDE*.62,Z-.72];p.put(X-SIDE*1.5,Z-2.6,SIDE*Math.PI/2);p.seat(false,true);S.stand(back[0],back[1],.05,[-SIDE*1.0,A-4,0]);p.see([plate.x,plate.z]);
+  S.sky.hold(.745,.05);S.cut(at(X-SIDE*.80,.74,Z-.55),at(X,.50,Z-.02),{fov:36,to:at(X-SIDE*.72,.70,Z-.40),sec:9});await S.wait(.3);await S.veil(0,.6);await S.wait(.4);await S.say(...SAY.rail);p.put(...me,SIDE*Math.PI/2);
+  // he turns to the rider: seen from where the rider sits
+  p.face(X-SIDE*1.7,Z-2.6);p.see([X-SIDE*1.5,Z-2.4]);S.cut(at(X-SIDE*1.75,1.62,Z-2.35),at(me[0]+SIDE*.10,1.30,me[1]),{fov:34,to:at(X-SIDE*1.62,1.58,Z-2.15),sec:12});await S.wait(.5);await S.say(...SAY.three[0]);await S.say(...SAY.three[1]);
   // down at the rail, and one letter after another
-  p.see([plate.x,plate.z]);p.face(plate.x,plate.z);p.seat(true);await S.wait(1.2);p.e.reach=plate.clone();p.e.reachK=0;let k=0;await S.until(dt=>{k=Math.min(1,k+dt/.7);p.e.reachK=S.ease(k);return k>=1||S.run?.fast;});
-  S.cut(at(X-.86,.80,Z+.62),at(X-.02,.50,Z+.14),{fov:34,to:at(X-.76,.74,Z+.50),sec:10});
-  for(let n=1;n<=3;n++){for(let i=0;i<4;i++){S.beep(380+i*14,150,.05,'square',.035);await S.wait(.24);}carve.show(n);await S.wait(.35);}
-  await S.until(dt=>{k=Math.max(0,k-dt/.6);p.e.reachK=S.ease(k);return k<=0||S.run?.fast;});p.e.reach=null;p.e.reachK=0;p.seat(false);p.see('rider');await S.wait(.9);
+  p.see([plate.x,plate.z]);S.cut(at(X-SIDE*.98,.92,Z+.92),at(X-SIDE*.06,.56,Z-.02),{fov:36,to:at(X-SIDE*.82,.84,Z+.78),sec:13});p.put(X-SIDE*.60,Z-.36,SIDE*Math.PI/2);p.seat(true,true);await S.wait(.8);const tip=k=>[plate.x-SIDE*.012,plate.y+.02,plate.z+[-.045,.045,.125][k]],grip=new T.Vector3();
+  const hold=k=>{const [x,y,z]=tip(k);chisel.position.set(x,y,z);grip.set(0,.145,0).applyEuler(chisel.rotation).add(chisel.position);p.e.reach=grip;};hold(0);p.e.reachK=0;let k=0;
+  await S.until(dt=>{k=Math.min(1,k+dt/.7);p.e.reachK=S.ease(k);return k>=1||S.run?.fast;});chisel.visible=true;
+  for(let n=1;n<=3;n++){hold(n-1);await S.wait(.25);for(let i=0;i<4;i++){S.beep(380+i*14,150,.05,'square',.035);chisel.position.x+=SIDE*.006;await S.wait(.12);chisel.position.x-=SIDE*.006;await S.wait(.12);}carve.show(n);await S.wait(.3);}
+  chisel.visible=false;await S.until(dt=>{k=Math.max(0,k-dt/.6);p.e.reachK=S.ease(k);return k<=0||S.run?.fast;});p.e.reach=null;p.e.reachK=0;S.cut(at(X-SIDE*.62,.70,Z+.42),at(X,.50,Z-.03),{fov:38,to:at(X-SIDE*.70,.72,Z+.30),sec:7});await S.wait(2.2);p.seat(false,true);p.put(...me,SIDE*Math.PI/2);p.face(X-SIDE*1.7,Z-2.6);p.see('rider');await S.wait(.9);
   const no=await S.talk(WHO,SAY.straight,[SAY.yes,SAY.no]);await S.talk(WHO,no?SAY.suits:SAY.laugh,['\u2026']);S.endTalk();
-  // from the bank: the bridge, the two of them and the water
-  p.see([X+30,Z]);p.face(X+30,Z);S.sky.hold(.785,7);S.cut(at(-SIDE*.75,1.62,Z-1.5),at(X+3,1.25,Z+.6),{fov:38,to:at(-SIDE*1.0,1.68,Z-1.8),sec:11});await S.wait(1);await S.say(...SAY.hello);await S.wait(.9);
-  const far=[SIDE*13,1.9,A-7];S.cut(far,[0,1.3,MID,deck(MID)],{fov:34,to:[SIDE*15,2.3,A-8.5],sec:12});await S.wait(1.4);await S.say(...SAY.end);await S.wait(1);
+  // over his shoulder down the river, and then from the water: the bridge and the two of them
+  p.see([X+30,Z+4]);p.face(X+30,Z+4);S.sky.hold(.785,7);S.cut([X-SIDE*2.3,1.75,Z-1.9,deck(Z)],[X+SIDE*2,1.32,Z-.1,deck(Z)],{fov:40,to:[X-SIDE*2.6,1.80,Z-2.1,deck(Z)],sec:11});await S.wait(1);await S.say(...SAY.hello);await S.wait(.9);
+  const wet=x=>W.riverLevel?.(x)??.4,far=[SIDE*8.6,1.15,MID+3.2,wet(8)];S.cut(far,[SIDE*.4,1.05,MID-1.4,deck(MID)],{fov:40,to:[SIDE*10.4,1.55,MID+3.9,wet(10)],sec:12});await S.wait(1.4);await S.say(...SAY.end);await S.wait(1);
   const won=store.finish('bridge','name');await S.veil(1,.9);p.release();show();S.film(false);await store.page('bridge',won);await S.veil(0,.8);
  }
 
  G.on('lighting',dt=>{if(pillion.on)pillion.sit(Math.min(dt||0,.05));});
  function tick(dt){
+  alone();
   const z=P.pos.z,on=Math.abs(P.pos.x)<2.2&&z>A&&z<B,v=Math.abs(P.speed||0),s=step(),up=pillion.on;
   /* the bump is there for everybody, always */
   if(was!==null&&on&&(was<MID)!==(z<MID)&&Math.abs(z-was)<2&&S.clock>lastBump){lastBump=S.clock+.8;S.beep(118,58,.12,'square',.07);S.beep(74,40,.2,'triangle',.16,.015);
