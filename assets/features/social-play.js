@@ -21,7 +21,7 @@ import {RANCH_GRANDSTAND} from '../ranch-pasture-route.mjs?v=ranch-pasture-route
 import {EXPEDITIONS} from '../expeditions.mjs?v=offline-expeditions-1';
 
 import {phraseText,RIDE_NAMES} from '../phrases.mjs?v=safe-chat-2';
-import {tidySocialSave} from '../safe-save.mjs?v=safe-chat-4';
+import {tidySocialSave} from '../safe-save.mjs?v=families-1';
 import {validFriendName,friendInteractionCheck,friendJoinPlan,socialActivityReason} from './club-friends.js?v=club-rally-1';
 export const id='social-play';
 

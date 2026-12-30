@@ -9,7 +9,7 @@
    ranchPts/ranchMul, BARN_ROW/refreshBarn, tackLockerHtml/tackAct (tackIdx), startParty and
    the chat party payload, all exposed to this file through G.ranchSys. Nothing runs at
    import time. */
-import {marked,stillLooks} from '../keep-horses.mjs?v=keep-horses-1';
+import {marked,stillLooks} from '../keep-horses.mjs?v=families-1';
 import {pieceCard,CSS as PIECE_CSS} from '../ranch-pieces.mjs?v=1';
 export const id='ranch';
 export function install(G){

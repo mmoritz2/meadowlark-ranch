@@ -8,7 +8,7 @@ import {createSteadyUI,signHearts} from './steady-ui.js?v=1';
 import {createRope} from './steady-rope.js?v=1';
 import {createLook} from './steady-look.js?v=1';
 import {createGuide,clearLine} from './way-finder.mjs?v=1';
-import {runAlong} from '../side-by-side.mjs?v=side-by-side-1';
+import {runAlong} from '../side-by-side.mjs?v=families-1';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),ease=(dt,k)=>1-Math.exp(-dt*k);
 const LEAD={side:2.05,back:1.5,behind:4.6,wide:1.35},HOLD=.75,FACES=new URL('./faces.webp?v=1',import.meta.url).href;
 export async function createSteadyRide({G,onDone,onCard,random=Math.random}){

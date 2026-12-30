@@ -18,10 +18,10 @@
    Pure: a save object in, a save object out. No page, no storage. Runs in node. */
 import {publicName} from './safe-names.mjs?v=safe-chat-2';
 import {FIRST_WORDS,SECOND_WORDS,SINGLE_WORDS,RANCH_WORDS} from './name-words.mjs?v=safe-chat-2';
-import {tidySocialSave} from './safe-save.mjs?v=safe-chat-4';
+import {tidySocialSave} from './safe-save.mjs?v=families-1';
 import {isShownName,tidyRiderNames} from './rider-names.mjs?v=safe-chat-4';
-import {shapeRanch,placesOf,time,DEVICE_KEYS} from './ranch-shape.mjs?v=yard-1';
-import {toldLetter} from './ranch-letters.mjs?v=own-names-1';
+import {shapeRanch,placesOf,time,DEVICE_KEYS} from './ranch-shape.mjs?v=families-1';
+import {toldLetter} from './ranch-letters.mjs?v=families-1';
 import {phraseNumber,noticeNumber,mottoNumber,RIDE_NAMES,RIDE_NOTES} from './phrases.mjs?v=safe-chat-2';
 
 const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
