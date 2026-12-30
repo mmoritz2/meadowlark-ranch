@@ -121,6 +121,15 @@ export const EXPANSION_HORSE_BREEDS = [
  ['cavelight','Cavelight Pony','Mythic',0,0,'#2c3842','#bfeadf',
   {body:'fjord',shape:'przewalski',src:'secret',exclusive:'It lives where no shadow ever falls. The old stones of the valley know the way.',family:'fantasy',coat:'moonlit',glow:true,mark:'none',maneCol:'#bfeadf',coatLabel:'Dark as rock, with the lights of the cave',
    description:'A small, strong pony that has never seen the sun. The lights of the cave go on and off in its coat, and its mane glimmers in the dark.'}],
+ ['eventide','Eventide','Mythic',0,0,'#4a4270','#a99ad8',
+  {body:'morgan',shape:'karabakh',src:'secret',exclusive:'She walks over the hills in the west, and only when the sun has just gone.',family:'fantasy',coat:'moonlit',glow:true,ability:'glow',mark:'none',maneCol:'#a99ad8',coatLabel:'The blue hour, with the new moon on her hip',
+   description:'The mare of the evening. She has the first star on her brow, and she trusts only those who can be quiet.'}],
+ ['daystar','Daystar','Mythic',0,0,'#d9b48c','#ffe9b8',
+  {body:'lipiz',shape:'camarillo',src:'secret',exclusive:'He runs along the water when the sun comes up. By breakfast time he is gone.',family:'fantasy',coat:'dawn',glow:true,ability:'swift',mark:'none',maneCol:'#ffe9b8',coatLabel:'Small golden clouds in a clear morning sky',
+   description:'The stallion of the morning. He is glad about every single day, and he wants somebody who can keep up with him.'}],
+ ['twosky','Twosky','Mythic',0,0,'#7a5a7c','#ffd49a',
+  {body:'lipiz',shape:'orlov',src:'breed',family:'fantasy',coat:'galaxy',glow:true,ability:'leap',mark:'none',maneCol:'#ffd49a',coatLabel:'Evening behind, morning before, and one band of rose between them',
+   description:'Eventide and Daystar could never meet, until somebody brought both of them home. Their foal carries both skies.'}],
 ];
 
 // Ceilings use the same five attributes and mastery system as the existing
@@ -243,6 +252,12 @@ export const EXPANSION_HORSE_DETAILS = {
   perks:{5:{label:'Starlit balance',ag:.05},10:{label:'Woven leap',jp:.05}}},
  cavelight:{strength:'Sure feet in the dark',stats:{speed:8,stamina:10,jump:9,accel:9,agility:10},
   perks:{5:{label:'Never stumbles',ag:.06},10:{label:'Breath of the hill',stam:.84}}},
+ eventide:{strength:'Quiet feet and long ways',stats:{speed:9,stamina:10,jump:9,accel:8,agility:10},
+  perks:{5:{label:'Soft as evening',ag:.06},10:{label:'The long way home',stam:.84}}},
+ daystar:{strength:'Fast from the first step',stats:{speed:10,stamina:9,jump:9,accel:10,agility:8},
+  perks:{5:{label:'First ray',ac:.06},10:{label:'Ahead of the sun',sp:.05}}},
+ twosky:{strength:'Good at everything, all day long',stats:{speed:10,stamina:10,jump:9,accel:9,agility:9},
+  perks:{5:{label:'From dusk to dawn',stam:.86},10:{label:'Both skies',sp:.04,ag:.04}}},
 };
 for (const row of EXPANSION_HORSE_BREEDS) {
  EXPANSION_HORSE_DETAILS[row[0]].description = row[7].description;

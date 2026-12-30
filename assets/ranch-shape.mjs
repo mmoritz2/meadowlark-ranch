@@ -267,6 +267,7 @@ export const RANCH=obj({
  hob:obj({n:int(8),seen:yes,held:yes,help:yes}),        // Hob's old maps: how many are found (old-maps/plan.mjs)
  yard:obj({fed:map(one(Object.keys(YARD)),day),days:map(one(Object.keys(YARD)),int(999)),beds:map(no('decor'),need(['c','at'],obj({c:one(Object.keys(CROPS)),at:time,w:either(digit(v=>v===0?0:undefined),time)})))}),        // the animals' homes and what grows in which bed (yard/plan.mjs)
  hobRound:obj({f:map(one(THINGS.map(t=>t.id)),yes),c:map(one(CHESTS.map(c=>c.id)),yes),p:map(one(RESTS.map(r=>r.id)),yes),all:yes}),        // Hob's round: small things found, chests opened, places rested at (hobs-round/rules.mjs)
+ skies:obj({mare:yes,stallion:yes,dusk:yes,dawn:yes,met:yes}),        // the mare of the evening and the stallion of the morning (two-skies/plan.mjs)
  cave:obj({seen:yes,ask:yes,been:yes,sung:yes,pony:yes,star:yes,night:yes}),        // the old mine: what was found, sung and brought home (mine/song.mjs)
  showDay:obj({first:obj({rides:int(99900),best:int(1000)}),open:obj({rides:int(99900),best:int(1000)}),grand:obj({rides:int(99900),best:int(1000)}),week,top:obj({first:int(1000),open:int(1000),grand:int(1000)})}),        // the rides to music (show-day/keep.mjs)
  vip:obj({until,bought:either(yes,time,count)}),

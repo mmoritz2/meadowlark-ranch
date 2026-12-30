@@ -158,6 +158,7 @@ const VARIANT_RECIPES=[
  {a:'emberdrake',b:{breed:'tidewalker'},child:'tidedrake',hint:'a Tidewalker Arabian'},
  {a:'stormdrake',b:{coat:'eclipse'},child:'gloomdrake',hint:'an eclipse coat'},
  {a:'unicorn',b:{breed:'pegasus'},child:'alicorn',hint:'a Unicorn and a Pegasus'},
+ {a:'eventide',b:{breed:'daystar'},child:'twosky',hint:'the mare of the evening and the stallion of the morning'},
  {a:'gloomdrake',b:{breed:'glimmerdrake'},child:'ancientdrake',hint:'a Duskscale with a Gildwing'},
  {a:'ancientdrake',b:{coat:'fire'},child:'emberdrake',egg:true,hint:'the Elder Dragon and a fire coat — hatches from an egg'},
  {a:'ancientdrake',b:{coat:'ice'},child:'frostdrake',egg:true,hint:'the Elder Dragon and an ice coat — hatches from an egg'},

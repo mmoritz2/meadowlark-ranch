@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {EXPANSION_HORSE_BREEDS as ROWS,EXPANSION_HORSE_DETAILS as DETAILS} from '../assets/expansion-horses.js';
 import {install} from '../assets/features/expansion-horses.js';
-const copy=v=>JSON.parse(JSON.stringify(v)),KEYS=ROWS.map(b=>b[0]),STATS=['speed','stamina','jump','accel','agility'],WILD=['przewalski','chincoteague','yakut','caspian','brumby','gotland','barnowl'],SECRET=['cavelight','orlov','karabakh'];
+const copy=v=>JSON.parse(JSON.stringify(v)),KEYS=ROWS.map(b=>b[0]),STATS=['speed','stamina','jump','accel','agility'],WILD=['przewalski','chincoteague','yakut','caspian','brumby','gotland','barnowl'],SECRET=['cavelight','orlov','karabakh','eventide','daystar'],BRED=['twosky'],srcOf=id=>WILD.includes(id)?'wild':SECRET.includes(id)?'secret':BRED.includes(id)?'breed':'shop';
 const game=fs.readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8');
 const extract=(a,b)=>{const from=game.indexOf(a),to=game.indexOf(b,from+a.length);assert(from>=0&&to>from,'production helper boundaries exist');return game.slice(from,to);};
 const grantSource=extract('function grantHorse(s,breedKey,opts){','function makeFoal(s,a,b,opts){');
@@ -54,12 +54,12 @@ function client(seed={}){
  const boot=()=>G.run('boot');boot();
  return {G,hooks,ensures,horseEnsures,aliases,sources,sections,geneticCalls,boot,get save(){return save;},migrate(){ensures.forEach(f=>f(save));},grant:(id,opts)=>G.horse.grantHorse(save,id,opts),foal:(a,b,opts)=>G.horse.makeFoal(save,a,b,opts)};
 }
-test('forty catalog entries have complete native shape, coin-shop and stat definitions',()=>{
- assert.equal(ROWS.length,40);assert.equal(new Set(KEYS).size,40);
- assert.deepEqual(KEYS,['dutchwarmblood','tennesseewalker','dales','belgian','highland','exmoor','blackforest','noriker','przewalski','curly','americancream','ardennes','nokota','chincoteague','criollo','yakut','boulonnais','pasofino','caspian','spanishmustang','breton','brumby','finnhorse','camarillo','murgese','welshcob','gotland','kladruber','hackney','orlov','karabakh','zorse','goldfinch','swallow','jaywing','kingfisher','barnowl','seaglass','starweave','cavelight']);
+test('forty-three catalog entries have complete native shape, coin-shop and stat definitions',()=>{
+ assert.equal(ROWS.length,43);assert.equal(new Set(KEYS).size,43);
+ assert.deepEqual(KEYS,['dutchwarmblood','tennesseewalker','dales','belgian','highland','exmoor','blackforest','noriker','przewalski','curly','americancream','ardennes','nokota','chincoteague','criollo','yakut','boulonnais','pasofino','caspian','spanishmustang','breton','brumby','finnhorse','camarillo','murgese','welshcob','gotland','kladruber','hackney','orlov','karabakh','zorse','goldfinch','swallow','jaywing','kingfisher','barnowl','seaglass','starweave','cavelight','eventide','daystar','twosky']);
  for(const row of ROWS){
   const [id,name,rarity,coins,gems,body,mane,flags]=row,detail=DETAILS[id];
-  assert(name&&rarity&&flags.description&&flags.coatLabel&&detail.strength);assert(Number.isInteger(coins));assert.equal(coins>0,flags.src==='shop');assert.equal(gems,0);assert.equal(flags.src,WILD.includes(id)?'wild':SECRET.includes(id)?'secret':'shop');
+  assert(name&&rarity&&flags.description&&flags.coatLabel&&detail.strength);assert(Number.isInteger(coins));assert.equal(coins>0,flags.src==='shop');assert.equal(gems,0);assert.equal(flags.src,srcOf(id));
   assert(['thoro','morgan','iceland','percheron','palomino','lipiz','fjord','welsh','haflinger'].includes(flags.body));assert.match(body,/^#[a-f0-9]{6}$/i);assert.match(mane,/^#[a-f0-9]{6}$/i);
   assert.deepEqual(Object.keys(detail.stats).sort(),STATS.slice().sort());for(const n of Object.values(detail.stats))assert(Number.isInteger(n)&&n>=1&&n<=10);
   assert.equal(detail.description,flags.description);
@@ -89,7 +89,7 @@ test('new horses remain direct coin purchases and do not leak into randomized ac
  const c=client();assert.equal(c.sources.length,1);
  for(const row of ROWS){
   assert.equal(c.sources[0]('market',row),false);assert.equal(c.sources[0]('summon',row),false);assert.equal(c.sources[0]('shop',row),undefined);
-  assert.equal(c.G.tables.BREEDS3.find(b=>b[0]===row[0])[7].src,WILD.includes(row[0])?'wild':SECRET.includes(row[0])?'secret':'shop');
+  assert.equal(c.G.tables.BREEDS3.find(b=>b[0]===row[0])[7].src,srcOf(row[0]));
  }
  assert.equal(c.sources[0]('market',c.G.tables.BREEDS3[0]),undefined);assert.equal(c.sources[0]('summon',null),undefined);
 });
