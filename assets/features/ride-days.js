@@ -1,6 +1,6 @@
 /* Feature package 'ride-days': one page with the games of the ride days and one long row of forty gifts. This file only
    holds the door, the page and what is remembered; a game (assets/ride-days/) is fetched when somebody wants to ride it. */
-import * as K from '../ride-days/rules.mjs?v=steady-now-1';
+import * as K from '../ride-days/rules.mjs?v=firefly-1';
 export const id='ride-days';
 export function install(G){
  const S=G.save,P=G.horse?.player,T=G.tables;if(!P)return;
