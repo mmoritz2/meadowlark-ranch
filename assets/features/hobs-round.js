@@ -2,7 +2,7 @@
    What there is and what it brings: assets/hobs-round/{houses,rules}.mjs, where: places.mjs, the little models: things.js. Save: s.hobRound. */
 import * as R from '../hobs-round/rules.mjs?v=1';
 import {THINGS,HOUSES} from '../hobs-round/houses.mjs?v=1';
-import {PLACES} from '../hobs-round/places.mjs?v=1';
+import {PLACES} from '../hobs-round/places.mjs?v=ribbon-new-1';
 import {createCard,page,words} from '../hobs-round/page.js?v=1';
 import {createStops} from '../hobs-round/stops.js?v=1';
 export const id='hobs-round';

@@ -2,7 +2,7 @@
    the shadow, and where it lies a slab sleeps in the grass. Here is only what can be reckoned: the sun, the spot, the pace of
    the evening, what has been found. Nothing here knows the page. */
 import {HOB_GLADES} from '../old-maps/plan.mjs?v=1';
-import {ROUND_GLADES} from '../hobs-round/places.mjs?v=1';
+import {ROUND_GLADES} from '../hobs-round/places.mjs?v=ribbon-new-1';
 import {FALLS_GLADES} from '../ribbon-falls/plan.mjs?v=1';
 const R=Math.PI/180,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 /** the eye's height, its radius, and the slant it was bored on: the height of the sun when the light finds the slab */
