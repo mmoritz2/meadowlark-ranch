@@ -21,6 +21,9 @@ export function createGround({G}){
  const SEAT=.46;
  function bench(x,z,turn){let m=cache.get('bench');if(!m){const b=new K.Model('Hob’s round | bench');const g=new T.CylinderGeometry(.215,.235,1.72,22,1,false,0,Math.PI);g.rotateX(Math.PI/2);g.rotateZ(-Math.PI/2);b.mesh(g,aged,0,SEAT-.012,0,[0,Math.PI/2,0]);b.box(1.70,.026,.43,oak,0,SEAT-.013,0,null,.010);for(const q of[-.55,.55])b.mesh(block(.30,.34,.38,q*3),stone,q,.10,0,[0,q*.4,0]);cache.set('bench',m=b.finish());}
   const g=m.clone(true);g.name='Hob’s round | bench';g.position.set(x,W.groundH(x,z),z);g.rotation.y=turn;return g;}
+ /** one of the old house's stones with a level top: here a small thing waits, clear of the grass and the snow */
+ const TOP=.25;
+ function plinth(x,z,i){const k='plinth'+i%4;let m=cache.get(k);if(!m){const b=new K.Model('Hob’s round | stone');b.mesh(block(.46+.05*(i%2),.40,.40+.04*(i%3),i*2.3+1),stone,0,TOP-.196,0,[0,0,0]);cache.set(k,m=b.finish());}const g=m.clone(true);g.name='Hob’s round | stone';g.position.set(x,W.groundH(x,z),z);g.rotation.y=i*1.7;g.traverse(o=>{o.userData.collisionIgnore=true;});return g;}
  /** the cloth beside the bench, with bread, apples, a jug and a basket. It grows out of its own fold: k 0…1 */
  function picnic(){const g=new T.Group(),b=new K.Model('Hob’s round | picnic');
   for(let i=0;i<6;i++)for(let j=0;j<5;j++)b.box(.232,.007,.232,(i+j)%2?red:linen,-.575+i*.23,.012+.004*Math.sin(i*1.7+j*2.3),-.46+j*.23,[0,0,0],.001);
@@ -39,5 +42,5 @@ export function createGround({G}){
   barley:[['hr_stone',-1.5,-.5,.4,1],['hr_stone',1.45,-.7,2.6,.86],['hr_stone',.1,-1.5,4.4,1.15],['hr_stone',-2.5,.9,1.2,.62],['hr_stone',2.3,.8,5.2,.55],['hr_stone',-.9,-2.6,3.3,.7]]};
  function scenery(id,x,z,turn){const set=SETS[id];if(!set)return null;const g=new T.Group(),c=Math.cos(turn),s=Math.sin(turn);g.name='Hob’s round | scenery '+id;
   for(const [type,u,v,ry,k]of set){const m=art.create(type);if(!m)continue;const px=x+u*c+v*s,pz=z-u*s+v*c;m.position.set(px,W.groundH(px,pz)-.04,pz);m.rotation.y=turn+ry;m.scale.setScalar(k);g.add(m);}return g;}
- return {house,bench,picnic,scenery,SETS,SEAT};
+ return {house,bench,plinth,picnic,scenery,SETS,SEAT,TOP};
 }

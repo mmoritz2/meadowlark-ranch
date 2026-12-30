@@ -35,6 +35,7 @@ import {buildWillowmereArt} from '../willowmere-art.js?v=phone-memory-1';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {plantNaturalPines,plantScannedSaplings} from '../vegetation.js?v=ranch-life-snow-1';
 import {createFrostpineSaplingCohort} from '../hollowpeak-frostpine-saplings.mjs?v=hollowpeak-owned-ecology-1';
+import {createDryWash} from '../dry-wash.mjs?v=1';
 import {createQuarterSignJoinery} from '../quarter-sign-joinery.mjs?v=quarter-sign-final-support-4';
 export const id='world-quarters';
 export function install(G){
@@ -982,17 +983,14 @@ vQMistUV=uv;
   for(const s of [-1,1]){const lg=world(arc[0],arc[1],ARCYAW,s*8.7,0);collide(lg[0],lg[1],3.4);ochreCircles.push(W.colliders[W.colliders.length-1]);}
   P.ochreArch={root:ag,ring:ag.children.find(o=>o.isMesh&&o.name==='Geology | eroded sandstone arch'),circles:ochreCircles};
 
-  /* The dry wash: a pale ribbon of scoured sand with the cobbles the last flood left in it. The
-     ribbon sits a hundred millimetres up because the ground is not perfectly level and a decal
-     flush with it half disappears. */
-  const wash=[],cobbles=[];
+  /* The dry wash: a pale ribbon of scoured sand with the cobbles the last flood left in it. */
+  const wash=[],cobbles=[],widths=[];
   for(let k=0;k<26;k++)wash.push(F.at(34+Math.sin(k/25*4.2)*6,-42+(k/25)*84));
   for(let k=1;k<wash.length;k++){
-   const [x0,z0]=wash[k-1],[x1,z1]=wash[k],mx=(x0+x1)/2,mz=(z0+z1)/2;
-   const m=bx(flat,'#cfae7c',mx,groundH(mx,mz)+0.1,mz,rr(5.5,8),0.14,Math.hypot(x1-x0,z1-z0)+0.6);
-   m.rotation.y=Math.atan2(x1-x0,z1-z0);m.castShadow=false;
+   const [x0,z0]=wash[k-1],[x1,z1]=wash[k];widths.push(rr(5.5,8));
    for(let i=0;i<6;i++){const f=rnd(),x=x0+(x1-x0)*f+rr(-3.4,3.4),z=z0+(z1-z0)*f+rr(-3.4,3.4);
-    cobbles.push({x,y:groundH(x,z)+0.14,z,sx:rr(0.22,0.66),sy:rr(0.16,0.4),sz:rr(0.22,0.66),ry:rr(0,6.28),c:i%2?'#b09776':'#93765a'});}}
+    cobbles.push({x,y:groundH(x,z)+0.06,z,sx:rr(0.22,0.66),sy:rr(0.16,0.4),sz:rr(0.22,0.66),ry:rr(0,6.28),c:i%2?'#b09776':'#93765a'});}}
+  {const sand=scene.getObjectByName('Meadowlark | groomed riding footing')?.material;P.dryWash=createDryWash({THREE,points:wash,widths,ground:groundH,map:sand?.map||null,normalMap:sand?.normalMap||null});scene.add(own(P.dryWash));P.draws++;}
   P.loose=[{kind:'stone',items:cobbles,mesh:scatter(G_LUMP,WHITE,cobbles,false,170),far:170}];
 
   /* The post and the barn: the two doors on the reach. */
