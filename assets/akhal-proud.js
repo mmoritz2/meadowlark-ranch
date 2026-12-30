@@ -8,11 +8,11 @@ import {loadAkhalMoves} from './akhal-motion.js?v=treat-1';
 import {akhalEye} from './akhal-eye.js?v=akhal-eye-1';
 import {dressHair,hairLevels} from './akhal-hair.js?v=living-sky-1';
 import {prepareHorseHairSurface} from './horse-hair-surface.js?v=hair-surface-1';
-import {bakeAkhalFar} from './akhal-far.js?v=rider-level-1';
-import {proudLook,markedCoat} from './akhal-looks.js?v=brumby-1';
+import {bakeAkhalFar} from './akhal-far.js?v=bird-wings-1';
+import {proudLook,markedCoat} from './akhal-looks.js?v=bird-wings-1';
 import {AKHAL_BREEDS_ON} from './akhal-switch.js?v=iphone-1';
 import {beforeDrawn} from './pictures-ahead.mjs?v=mill-run-1';
-import {BREED_KINDS,foalShapeOf,breedShapeOf,breedCoatFile,readBreed,wearBreed} from './akhal-breeds.js?v=rider-level-1';
+import {BREED_KINDS,foalShapeOf,breedShapeOf,breedCoatFile,readBreed,wearBreed} from './akhal-breeds.js?v=bird-wings-1';
 
 export const PROUD_FILE='./models/akhal/akhal-proud.glb',PROUD_BUILD='7';
 /** The proud breeds. `coat`: the picture under everything he wears; `plain`: that picture is his own coat, not only the ground for a

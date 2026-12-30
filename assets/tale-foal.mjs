@@ -6,7 +6,7 @@
  *
  * She is the good horses' body and bones made small (tale-foal-body, -rig, -steps), with a pair of growing wings
  * (tale-foal-wings), and does what is written in tale-foal-acts and tale-foal-flight. Step 4 is the game's own pegasus. */
-import {loadTaleBody,loadTaleGrown,dressTaleFoal,dressGrownFoal,paintWool} from './tale-foal-body.mjs?v=tale-akhal-1';
+import {loadTaleBody,loadTaleGrown,dressTaleFoal,dressGrownFoal,paintWool} from './tale-foal-body.mjs?v=bird-wings-1';
 import {foalJoint} from './tale-foal-rig.mjs?v=tale-akhal-1';
 import {createFoalFigure} from './tale-foal-figure.mjs?v=tale-akhal-2';
 import {createAct,ACTS,ACT_NAMES,LYING} from './tale-foal-acts.mjs?v=tale-akhal-2';
