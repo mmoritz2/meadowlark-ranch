@@ -487,7 +487,65 @@ float fcSpear(vec2 at,vec2 cell,float density,float wide,float px){
   float pulse=.62+.38*sin(uTime*(.45+a.y*.6)+a.y*44.0),lit=(a.x*1.05+b.x*.80+c.x*.42)*thick;
   vec3 worm=mix(vec3(.16,.72,.95),vec3(.30,.95,.62),a.x>.02?a.y:b.y);
   coat+=worm*(lit*.55+h.x*thick*.09)+vec3(.001,.007,.010)*thick;
-  glow=worm*(lit*.95+h.x*h.x*thick*.16)*pulse+vec3(.001,.005,.007)*thick;`},duskmustang:{of:"moonlit",gain:.52,rough:.46,metal:.03,sheen:["#c8b0ff",.13],skin:"#120d18",eye:"#d89a5a",hair:[.4,1,.03],legs:[.01,.008,.017],strands:{root:[.014,.013,.04],tip:[.15,.12,.33],glow:.012},paint:`
+  glow=worm*(lit*.95+h.x*h.x*thick*.16)*pulse+vec3(.001,.005,.007)*thick;`},eventide:{of:"moonlit",gain:.58,rough:.5,metal:.02,sheen:["#c3b4e6",.15],skin:"#231d2b",eye:"#8f86d8",hair:[.45,1.1,.02],legs:[.022,.018,.04],strands:{root:[.05,.042,.1],tip:[.5,.44,.66],glow:.01},paint:`
+  vec3 bend=fcV(P*vec3(2.4,3.0,2.0)+3.0)-.5;float y=q.y+.10*bend.x;
+  vec3 sky=mix(vec3(.330,.215,.245),vec3(.235,.185,.285),smoothstep(.80,1.04,y));
+  sky=mix(sky,vec3(.118,.112,.225),smoothstep(1.02,1.30,y));
+  sky=mix(sky,vec3(.036,.041,.105),smoothstep(1.26,1.58,y));
+  // long clouds: torn at the ends, thick here and thin there; rose where the light still comes from below
+  vec3 lane=vec3(P.x*1.2,P.y*5.2,P.z*2.1)+vec3(0.0,2.1*bend.y+1.1*bend.z,1.1*bend.x);
+  float here=fcF(lane*1.35+4.0),under=fcF((lane-vec3(0.0,.42,0.0))*1.35+4.0),wisp=fcF(vec3(P.x*4.0,P.y*22.0,P.z*4.6)+9.0*bend);
+  float cloud=smoothstep(.47,.74,here+.16*(wisp-.5))*smoothstep(.70,1.00,q.y)*(1.0-head)*smoothstep(.24,.56,fcN(P*vec3(1.5,2.6,3.6)+17.0));
+  float lit=clamp((here-under)*3.0+.10,0.0,1.0)*(1.0-smoothstep(1.06,1.50,q.y));
+  coat=mix(sky,mix(vec3(.088,.078,.165),vec3(.62,.300,.290),lit),cloud*.66);
+  coat=mix(coat,vec3(.082,.076,.170),head*.80);
+  coat=mix(coat,vec3(.017,.014,.032),points*.93);
+  coat=mix(coat,vec3(.040,.033,.056),muzzle*.80);
+  coat*=.86+.28*fcN(P*vec3(60.0,34.0,34.0));
+  // the new moon on her hip, on both sides: white hair, soft at the edge
+  float hair=.0050*(fcN(P*vec3(150.0,190.0,190.0))-.5);
+  vec2 m=vec2(q.z+.560,q.y-1.235);float ring=length(m)-.074+hair,bite=length(m-vec2(.029,.021))-.066-hair;
+  float moon=(1.0-smoothstep(-.004,.004+px,ring))*smoothstep(-.004,.004+px,bite)*smoothstep(.10,.16,abs(q.x));
+  // the evening star on her brow, and three or four small ones above her back
+  vec2 at=vec2(q.z-1.352,q.y-1.876),st=vec2(q.x,dot(at,vec2(-.49,.87)));
+  float four=pow(abs(st.x)/.036+.0001,.62)+pow(abs(st.y)/.056+.0001,.62)+hair*9.0;
+  float star=(1.0-smoothstep(.86,1.10+px*30.0,four))*smoothstep(.105,.080,length(at))*smoothstep(-.060,-.035,dot(at,vec2(.87,.49)));
+  vec2 a=fcStar(P+2.0,9.0,.34,.050,.095,px);float small=a.x*smoothstep(1.30,1.48,q.y)*(1.0-head);
+  coat=mix(coat,vec3(.80,.78,.86)*(.82+.30*fcN(P*vec3(60.0,90.0,90.0))),clamp(moon*.95+star,0.0,1.0));coat+=vec3(.70,.72,1.0)*small*.7;
+  glow=vec3(.80,.78,1.0)*(moon*.15+star*(.50+.16*sin(uTime*1.1))+small*(.40+.28*sin(uTime*(.7+a.y)+a.y*40.0)))+vec3(.90,.30,.22)*lit*cloud*.018+vec3(.012,.010,.026)*(1.0-points)*smoothstep(1.62,1.10,q.y);`},daystar:{of:"dawn",gain:.7,rough:.46,metal:.05,sheen:["#fff0c8",.19],skin:"#4a3430",eye:"#b8842c",hair:[.65,1.1,.02],legs:[.6,.58,.56],strands:{root:[.74,.47,.21],tip:[1,.91,.7],glow:.012},paint:`
+  float near=1.0-smoothstep(.0,1.60,length(vec2(q.z-.74,(q.y-1.05)*1.2)));
+  vec3 bend=fcV(P*4.2+1.0)-.5,fine=fcV(P*17.0)-.5;
+  vec3 clear=mix(vec3(.405,.420,.470),vec3(.70,.55,.42),smoothstep(.12,.80,near));
+  clear=mix(clear,vec3(.285,.305,.380),smoothstep(1.34,1.66,q.y)*(1.0-near));
+  // small clouds in rows that bend: every one of another size, torn at the edge, packed close on the flank and thin on the back
+  vec3 w=P+.075*bend+.016*fine;float cells=fcDap(vec3(w.x*.80,w.y*1.42+w.z*.30,w.z*.92),12.5),bands=.5+.5*sin((w.y+w.z*.32)*21.0+2.0*bend.x);
+  float full=.36+.17*bands+.16*(fcN(P*3.1)-.5),cloud=1.0-smoothstep(full-.17,full+.17,cells+.10*(fcN(P*vec3(38.0,46.0,32.0))-.5));
+  float field=smoothstep(.26,.58,fcF(P*vec3(1.4,1.9,1.2)+6.0)+.16*near);
+  vec3 gold=mix(vec3(.90,.70,.50),vec3(1.0,.76,.40),near);
+  coat=mix(clear,gold,clamp(cloud*(.45+.55*field),0.0,1.0));
+  coat=mix(coat,vec3(.98,.66,.29),smoothstep(.40,1.0,near)*.70);
+  coat=mix(coat,vec3(.93,.74,.48),head*.80);
+  coat=mix(coat,vec3(.76,.74,.72),points*.84);
+  coat=mix(coat,vec3(.46,.30,.26),muzzle*.62);
+  coat*=.90+.20*fcN(P*vec3(64.0,34.0,34.0));
+  glow=vec3(1.0,.62,.22)*near*near*.040*(.85+.15*sin(uTime*.8));`},twosky:{of:"galaxy",gain:.64,rough:.48,metal:.02,sheen:["#ffe0d8",.17],skin:"#32242e",eye:"#c08a5a",hair:[.55,1.1,.03],legs:[.06,.048,.11],strands:{root:[.11,.07,.23],tip:[1,.76,.46],glow:.03},paint:`
+  float way=q.z+.16*(q.y-1.05)+.16*(fcF(P*vec3(2.2,2.6,2.0))-.5)+.05*(fcF(P*vec3(7.0,9.0,6.0))-.5),day=smoothstep(-.06,.62,way),rose=exp(-pow((way-.16)/.20,2.0));
+  vec3 night=mix(vec3(.120,.085,.260),vec3(.022,.030,.115),smoothstep(.86,1.50,q.y));
+  night=mix(night,vec3(.200,.120,.360),smoothstep(.50,.72,fcF(vec3(P.x*1.6,P.y*8.0,P.z*1.4)))*.55);
+  float near=smoothstep(.10,.95,q.z);
+  vec3 clear=mix(vec3(.47,.45,.52),vec3(.74,.57,.44),near);
+  vec3 w=P+.075*(fcV(P*4.2+1.0)-.5);float full=.40+.18*(fcN(P*3.1)-.5),cloud=1.0-smoothstep(full-.17,full+.17,fcDap(vec3(w.x*.80,w.y*1.42+w.z*.30,w.z*.92),12.5)+.10*(fcN(P*vec3(38.0,46.0,32.0))-.5));
+  vec3 morning=mix(clear,vec3(1.0,.78,.46),cloud*(.55+.45*near));
+  morning=mix(morning,vec3(.97,.80,.55),head*.75);
+  coat=mix(night,morning,day);
+  coat=mix(coat,vec3(.80,.285,.290),rose*.76);
+  coat=mix(coat,mix(vec3(.024,.020,.060),vec3(.80,.80,.84),smoothstep(.0,.30,q.z)),points*.88);
+  coat=mix(coat,vec3(.44,.28,.26),muzzle*.62);
+  vec2 a=fcStar(P,13.0,.62,.055,.120,px),b=fcStar(P+3.0,27.0,.50,.060,.130,px);float dark=(1.0-smoothstep(-.10,.12,way))*smoothstep(.62,.92,q.y),st=(a.x+b.x*.6)*dark;
+  vec2 m=vec2(q.z+.560,q.y-1.235);float hair=.0050*(fcN(P*vec3(150.0,190.0,190.0))-.5),moon=(1.0-smoothstep(-.004,.004+px,length(m)-.074+hair))*smoothstep(-.004,.004+px,length(m-vec2(.029,.021))-.066-hair)*smoothstep(.10,.16,abs(q.x));
+  coat=mix(coat,vec3(.94,.92,1.0),clamp(moon*.92+st*.9,0.0,1.0));
+  coat*=.90+.20*fcN(P*vec3(64.0,34.0,34.0));
+  glow=vec3(.84,.86,1.0)*(moon*.07+st*(.55+.35*sin(uTime*(.6+a.y)+a.y*40.0)))+vec3(1.0,.36,.30)*rose*.035*(1.0-points)+vec3(1.0,.62,.24)*near*day*.030;`},duskmustang:{of:"moonlit",gain:.52,rough:.46,metal:.03,sheen:["#c8b0ff",.13],skin:"#120d18",eye:"#d89a5a",hair:[.4,1,.03],legs:[.01,.008,.017],strands:{root:[.014,.013,.04],tip:[.15,.12,.33],glow:.012},paint:`
   float along=P.z*1.0+P.x*.6;
   float far=.86+.105*(fcN(vec3(along*3.4,1.0,0.0))-.5)*2.0+.040*(fcN(vec3(along*11.0,4.0,0.0))-.5)*2.0;
   float near=.70+.120*(fcN(vec3(along*4.6,7.0,2.0))-.5)*2.0+.045*(fcN(vec3(along*17.0,9.0,2.0))-.5)*2.0;
