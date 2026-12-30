@@ -100,7 +100,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
   const R2=G.horse.player.rider; out.helmet={hair:hairOf(R2),cap:capOf(R2),bare:bareOf(R2),ubc:!!R2.rig};
   /* 7. The expanded wardrobe: real previews, collections, draft colours and a saved new garment. */
   W.openChar('outfit');
-  for(let i=0;i<150&&W.charState().outfitThumbs!==48;i++)await wait(100);
+  for(let i=0;i<150&&W.charState().outfitThumbs!==49;i++)await wait(100);
   out.expanded={thumbs:W.charState().outfitThumbs,all:document.querySelectorAll('#seChar [data-ch^="outfit:"]').length};
   out.expanded.collections={};
   for(const category of ['Riding','Ranch','Everyday','Adventure']){
@@ -136,7 +136,7 @@ setTimeout(async()=>{console.error('WATCHDOG: no result after 300 s');try{if(bro
   W.openChar('eyewear');q('[data-ch="accessory:eyewear:none"]').click();out.accessories.removeDraft=W.charState().draft.eyewear==='none'&&saved().eyewear==='round';
   q('[data-ch="undo"]').click();out.accessories.undo=W.charState().draft.eyewear==='round';W.closeChar();
   W.openChar('outfit');q('[data-ch="filter:All"]').click();
-  for(let i=0;i<100&&W.charState().outfitThumbs!==48;i++)await wait(100);
+  for(let i=0;i<100&&W.charState().outfitThumbs!==49;i++)await wait(100);
   return out;
  });
  const layout=await page.evaluate(()=>{const cards=[...document.querySelectorAll('#chGrid .ch-card')].map(c=>c.getBoundingClientRect());return {separated:cards[2].top>=cards[0].bottom,cardHeight:cards[0].height};});
