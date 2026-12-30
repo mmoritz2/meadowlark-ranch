@@ -10,6 +10,7 @@
    and horseSel, and the companion sync in reloadHorses. Nothing runs at import time. */
 import {verifiedRibbonAward} from '../ribbon-awards.mjs?v=final-ribbon-1';
 import {BARN_CSS,page as barnPage,parentCard,foalCard,coatChips,potionTile,trustCard,recipeCard,stockRow,kidsRow} from '../foaling-barn.mjs?v=stall-photos-1';
+import {POTIONS,POT_KEYS,PAIRINGS,COATS as COAT_POTS,tick as tickPot,whyNot,tint} from '../kettle/potions.mjs?v=1';
 export const id='breeding';
 
 /* ---------------------------------------------------------------------------------------
@@ -56,15 +57,8 @@ const TRAIT_COMBOS={'ironheart+quickstart':'steadyburst','catfoot+highstep':'spr
  'extraagility+quicklearner':'brightfoot','longwind+secondwind':'deepbreath','hardy+quicklearner':'keenstudent','extraagility+hardy':'keenstudent'};
 const TRAIT_MAX_LVL=3, PRESTIGE_CHANCE=0.06;
 
-/* Breeding potions. Consumed on one breeding; they drop from events, the week and the foal
-   questline, and Marta sells them for coins — never gems. */
-const POTIONS={
- mirror:{emoji:'🧪',label:'Mirror Draught',desc:'The foal copies one parent\'s coat, colours and markings exactly',price:600},
- hornbud:{emoji:'🦄',label:'Hornbud Tonic',desc:'The foal is born with a horn',price:900},
- starlight:{emoji:'✨',label:'Starlight Elixir',desc:'A glow and a rainbow flourish',price:750},
- prestige:{emoji:'👑',label:'Prestige Essence',desc:'Guarantees a Prestige trait, or raises the inherited one a level',price:1500},
-};
-const POT_KEYS=Object.keys(POTIONS);
+/* Breeding potions. Consumed on one breeding; they drop from events, the week and the foal questline, Marta sells four of them for
+   coins (never gems), and all of them can be cooked at her kettle: what each does is written in assets/kettle/potions.mjs. */
 
 /* Coat genetics for real breeds. Nine loci: extension and agouti make chestnut, bay or
    black; cream, dun and silver dilute; grey, roan, tobiano and leopard pattern. One allele
@@ -106,16 +100,7 @@ const WILD_COAT_CHANCE=0.6;
 
 /* Fantasy recipes with a chance: the five-star pairings. The dragon line and the six-star
    pairings are the roster's (deterministic) and are listed in the same catalogue. */
-const FANTASY_RECIPES=[
- {child:'celestial',parents:['unicorn','aether'],chance:0.5},
- {child:'aurora',parents:['pegasus','meadowlight'],chance:0.5},
- {child:'phoenix',parents:['pegasus','sunspear'],chance:0.5},
- {child:'ember',parents:['sunspear','thoro'],chance:0.45},
- {child:'frost',parents:['glacier','iceland'],chance:0.45},
- {child:'shadowmare',parents:['tempest','black'],chance:0.45},
- {child:'emberdrake',parents:['phoenix','tempest'],chance:0.3},
- {child:'verdant',parents:['meadowlight','aurora'],chance:0.3},
-];
+const FANTASY_RECIPES=PAIRINGS;
 
 /* The foal questline: six steps, unlocked for everyone the day their first foal is born. */
 const FOAL_STORY=[
@@ -271,8 +256,8 @@ export function install(G){
  function genotypeStr(g){if(!g)return '';return LOCI.map(L=>g[L]?g[L].join('/'):'').filter(Boolean).join(' ');}
  /* The odds of the coats for one pair, rolled once: drawn afresh with every click, the numbers would jump about */
  const odds={key:'',list:[]};
- function coatOdds(a,b){const key=a.id+'|'+b.id+'|'+JSON.stringify(genesOf(a))+JSON.stringify(genesOf(b));if(odds.key===key)return odds.list;const tally={},N=400;
-  for(let i=0;i<N;i++){const p=phenotype(mixGenes(genesOf(a),genesOf(b)),1),c=tally[p.label]||(tally[p.label]={label:p.label,body:p.body,mane:p.mane,n:0});c.n++;}
+ function coatOdds(a,b,pots=[]){const key=a.id+'|'+b.id+'|'+pots.join()+JSON.stringify(genesOf(a))+JSON.stringify(genesOf(b));if(odds.key===key)return odds.list;const tally={},N=400;
+  for(let i=0;i<N;i++){const p=phenotype(tint(mixGenes(genesOf(a),genesOf(b)),pots,genesOf(a),genesOf(b),(i+.5)/N),1),c=tally[p.label]||(tally[p.label]={label:p.label,body:p.body,mane:p.mane,n:0});c.n++;}
   odds.key=key;return odds.list=Object.values(tally).sort((x,y)=>y.n-x.n).map(c=>({...c,pct:Math.max(1,Math.round(100*c.n/N))}));}
  function likelyCoats(a,b,n){return coatOdds(a,b).slice(0,n||3).map(c=>c.label+' '+c.pct+'%');}
  const isFantasy=h=>!!(h&&(h.coat||h.wings||h.dragon||h.horn||(byKey(h.breed)||[])[7]&&(byKey(h.breed)[7].coat||byKey(h.breed)[7].wings||byKey(h.breed)[7].horn)));
@@ -304,7 +289,7 @@ export function install(G){
   if(rosterHit||foal.breed!==A.breed&&foal.breed!==B.breed)foal.blood={[foal.breed]:100};   // a new line starts pure
   else{
    const rc=recipeFor(A,B);
-   if(!opts.noRecipe&&rc&&byKey(rc.child)&&Math.random()<rc.chance){rebuildAs(foal,rc.child);foal.blood={[rc.child]:100};foal.recipeHit=rc.child;
+   if(!opts.noRecipe&&rc&&byKey(rc.child)&&(pots.includes('leaf')||Math.random()<rc.chance)){rebuildAs(foal,rc.child);foal.blood={[rc.child]:100};foal.recipeHit=rc.child;
     s.stats=s.stats||{};s.stats.recipes=(s.stats.recipes||0)+1;
     setTimeout(()=>{try{toast('🦄 The pairing took: '+lbl(rc.child)+'!');}catch(e){}},700);}
    else if(!foal.wings&&!foal.dragon&&!foal.coat){const dom=dominantBreed(foal.blood);if(byKey(dom))foal.breed=dom;}
@@ -317,17 +302,18 @@ export function install(G){
   /* coat */
   const wildP=[A,B].find(p=>wildWindow(p));
   if(pots.includes('mirror')){const src=opts.mirror==='b'?B:A;copyLook(foal,src);foal.coatHow='mirror';}
-  else if(wildP&&!isFantasy(foal)&&Math.random()<0.7){copyLook(foal,wildP);foal.coatHow='wild';wildP.wild.bred=true;s.stats=s.stats||{};s.stats.wildFoals=(s.stats.wildFoals||0)+1;}
+  else if(wildP&&!isFantasy(foal)&&!COAT_POTS.some(k=>pots.includes(k))&&Math.random()<0.7){copyLook(foal,wildP);foal.coatHow='wild';wildP.wild.bred=true;s.stats=s.stats||{};s.stats.wildFoals=(s.stats.wildFoals||0)+1;}
   else if(!isFantasy(foal)&&!foal.recipeHit&&!rosterHit){
    /* A real-breed foal always wears what its genes say. The roster's rare mutation is not a
       separate coat but a layer on top of that: the genetic base, hue-shifted, keeping the
       odd pattern the mutation rolled — so the genotype on the sheet still explains the horse. */
-   const mut=!!foal.mutant, mutMark=mut?{mark:foal.mark,markCol:foal.markCol}:null;
-   foal.genes=mixGenes(genesOf(A),genesOf(B));
+   const painted=COAT_POTS.some(k=>pots.includes(k)),mix=()=>{const ga=genesOf(A),gb=genesOf(B);return tint(mixGenes(ga,gb),pots,ga,gb,Math.random());};   // a coat potion says what the genes may show
+   const mut=!!foal.mutant&&!painted, mutMark=mut?{mark:foal.mark,markCol:foal.markCol}:null;
+   foal.genes=mix();
    let ph=phenotype(foal.genes,foal.id);
    /* duplicate protection: a full sibling born within a day with the same coat is re-mixed once */
    const twin=s.horses.some(h=>h!==foal&&h.lineage&&h.lineage.sire===foal.lineage.sire&&h.lineage.dam===foal.lineage.dam&&Date.now()-(h.born||0)<864e5&&h.coatLabel===ph.label);
-   if(twin){foal.genes=mixGenes(genesOf(A),genesOf(B));ph=phenotype(foal.genes,foal.id+1);}
+   if(twin){foal.genes=mix();ph=phenotype(foal.genes,foal.id+1);}
    foal.colors={body:ph.body,mane:ph.mane};if(ph.mark&&ph.mark!=='none'){foal.mark=ph.mark;if(ph.markCol)foal.markCol=ph.markCol;else delete foal.markCol;}else{delete foal.mark;delete foal.markCol;}
    if(mut){const rnd=lcg((foal.id||0)*13+1);foal.colors.body=jitterHex(ph.body,rnd,18,0.2);
     if(mutMark.mark){foal.mark=mutMark.mark;if(mutMark.markCol)foal.markCol=mutMark.markCol;else delete foal.markCol;}}
@@ -335,6 +321,8 @@ export function install(G){
    foal.variant=null;foal.coatLabel=label;foal.coatHow=mut?'mutation':'genes';
    if(noteCoat(s,label)){foal.newCoat=true;setTimeout(()=>{try{toast('🎨 New coat discovered: '+label+'!');}catch(e){}},1100);}
   }else if(!foal.genes)foal.genes=mixGenes(genesOf(A),genesOf(B));
+  if(pots.includes('lady'))foal.sex='f';else if(pots.includes('lord'))foal.sex='m';
+  if(pots.includes('best'))for(const k of STAT_KEYS)foal.stats[k]=Math.max(foal.stats[k]||1,(A.stats||{})[k]||0,(B.stats||{})[k]||0);
   if(pots.includes('hornbud'))foal.horn=true;
   if(pots.includes('starlight')){foal.glow=true;foal.rainbow=true;}
   if(foal.egg){foal.eggLaid=Date.now();foal.eggWarm=0;}
@@ -390,6 +378,9 @@ export function install(G){
 
  /* ---- 9. the pairing: start, hurry, birth --------------------------------------------- */
  const ui={a:null,b:null,pot:{},mirror:'a',confirm:null,rec:'all',tab:'breed'};
+ /* what is true of a pair, for the question whether a bottle is of any use to it */
+ function pairIs(s,a,b){const sure=!!(R()&&R().resolveVariant(a,b)),rc=recipeFor(a,b);return {magic:isFantasy(a)||isFantasy(b),sure,luck:!sure&&!!rc&&rc.child!==dominantBreed(mixBlood(a,b)),first:!(s.stats&&s.stats.foals)};}
+ function usable(s,a,b){const w=pairIs(s,a,b);return POT_KEYS.filter(k=>ui.pot[k]&&potCount(s,k)>0&&!whyNot(k,w));}
  function potCount(s,k){return (s.items&&s.items['pot_'+k])||0;}
  function startPairing(mode){
   let msg='',ok=false;
@@ -401,9 +392,9 @@ export function install(G){
    if(mode==='t'){if((s.btok||0)<cost.t){msg='You need '+cost.t+' 💞 breeding token'+(cost.t>1?'s':'')+'.';return;}s.btok-=cost.t;}
    else if(mode==='g'){if((s.gems||0)<cost.g){msg='You need '+cost.g+' 💎.';return;}s.gems-=cost.g;}
    else{if((s.coins||0)<cost.c){msg='Breeding these two costs '+cost.c+' 🪙.';return;}s.coins-=cost.c;}
-   const pots=POT_KEYS.filter(k=>ui.pot[k]&&potCount(s,k)>0); for(const k of pots)s.items['pot_'+k]--;
+   const pots=usable(s,a,b); for(const k of pots)s.items['pot_'+k]--;
    const firstEver=!(s.stats&&s.stats.foals);
-   s.breeding={a:a.id,b:b.id,since:Date.now(),ms:firstEver?TUTORIAL_MS:cost.gestMs,pot:pots,mirror:ui.mirror,mode,cost:cost[mode==='t'?'t':mode==='g'?'g':'c'],names:[a.name,b.name]};
+   s.breeding={a:a.id,b:b.id,since:Date.now(),ms:firstEver?TUTORIAL_MS:Math.round(cost.gestMs*(pots.includes('early')?.5:1)),pot:pots,mirror:ui.mirror,mode,cost:cost[mode==='t'?'t':mode==='g'?'g':'c'],names:[a.name,b.name]};
    s.stats=s.stats||{};s.stats.pairings=(s.stats.pairings||0)+1;
    msg='💞 '+a.name+' and '+b.name+' — a foal is due in '+mins(s.breeding.ms)+'. Marta will keep watch.'; ok=true;
   });
@@ -543,7 +534,7 @@ export function install(G){
   role:{open:'breed',label:'💞 Breeding'}});
  G.on('dlg',(def,s)=>{ if(!def||def.id!=='marta')return; const br=s&&s.breeding; const q=s&&s.foalq;
   return '<div style="font-size:12px;color:#5a4a3a;margin:4px 0">'+(br?'🍼 '+esc(br.names[0])+' × '+esc(br.names[1])+' — due in '+mins(br.ms-(Date.now()-br.since)):'💞 Tokens: '+(s.btok||0)+' · potions: '+POT_KEYS.reduce((n,k)=>n+potCount(s,k),0))+(q&&q.idx<FOAL_STORY.length?' · 🍼 '+esc(FOAL_STORY[q.idx].label):'')+'</div>'
-   +'<button data-fx="breed:open" style="margin-right:6px">🍼 Foaling barn</button><button data-fx="breed:recipes" style="margin-right:6px">📖 Recipes</button>'; });
+   +'<button data-fx="breed:open" style="margin-right:6px">🍼 Foaling barn</button><button data-fx="breed:recipes" style="margin-right:6px">📖 Recipes</button>'+(G.kettle?.barnButton?.('margin-right:6px')||''); });
  G.world.addBuilding({x:-31,z:-38,rot:0.55,r:2.6,label:'🍼 Marta\'s Foaling Barn',build:()=>G.world.ranchArchitecture.buildOutbuilding({width:4.2,depth:3.2,height:2.9,animatedDoorOpening:{width:1.3,height:2.0}})});
  G.world.addThing({kind:'foalbarn',id:'foalbarn',x:-29,z:-35,g:null,reach:5.5,label(){const s=fresh();const br=s&&s.breeding;return br?(Date.now()-br.since>=br.ms?'🍼 A foal is here! (E)':'🍼 Foaling barn — due in '+mins(br.ms-(Date.now()-br.since))+' (E)'):'🍼 Foaling barn — breed (E)';},use(){checkBirth();G.ui.open('breedPanel');}});
  G.world.mapMarkers.push({x:-31,z:-38,glyph:'🍼',label:'Foaling barn'}); G.world.miniMarkers.push({x:-31,z:-38,col:'#e8a0c8'});
@@ -561,14 +552,14 @@ export function install(G){
  function optRow(s,e){const h=e.h;return '<option value="'+h.id+'">'+esc(h.name)+' · '+esc(lbl(h.breed))+' · ❤️'+Math.round(h.bond||0)+(wildWindow(h)?' · 🌿 wild '+mins(wildLeft(h)):'')+'</option>';}
  const pic=breed=>{try{return G.ui.k.thumb(breed,{size:160,alt:lbl(breed)});}catch(e){return '';}};
  /* what the foal of two horses can grow into, with the chances */
- function kidsOf(a,b){const grown=dominantBreed(mixBlood(a,b)),rc=recipeFor(a,b),rr=R()&&R().resolveVariant(a,b);
-  return (rr?[{breed:rr.child,pct:100,egg:rr.egg}]:rc&&rc.child!==grown?[{breed:rc.child,pct:Math.round(rc.chance*100)},{breed:grown,pct:100-Math.round(rc.chance*100)}]:[{breed:grown,pct:100}]).map(k=>({...k,name:lbl(k.breed),thumb:pic(k.breed)}));}
+ function kidsOf(a,b,sure=false){const grown=dominantBreed(mixBlood(a,b)),rc=recipeFor(a,b),rr=R()&&R().resolveVariant(a,b);
+  return (rr?[{breed:rr.child,pct:100,egg:rr.egg}]:rc&&rc.child!==grown?sure?[{breed:rc.child,pct:100}]:[{breed:rc.child,pct:Math.round(rc.chance*100)},{breed:grown,pct:100-Math.round(rc.chance*100)}]:[{breed:grown,pct:100}]).map(k=>({...k,name:lbl(k.breed),thumb:pic(k.breed)}));}
  const own=h=>STAT_KEYS.map(k=>[statShort(k),Math.max(1,Math.min(10,Math.round((h.stats&&h.stats[k])||3)))]);
  function previewHtml(s,a,b){
-  const pure=isPurePair(a,b), cost=breedCost(a,b), blood=mixBlood(a,b), rc=recipeFor(a,b), rr=R()&&R().resolveVariant(a,b), wildP=[a,b].find(p=>wildWindow(p));
-  const stats=STAT_KEYS.map(k=>[statShort(k),Math.max(1,Math.min(10,Math.round((((a.stats&&a.stats[k])||3)+((b.stats&&b.stats[k])||3))/2)))]);
+  const pure=isPurePair(a,b), cost=breedCost(a,b), blood=mixBlood(a,b), rc=recipeFor(a,b), rr=R()&&R().resolveVariant(a,b), pots=usable(s,a,b), has=k=>pots.includes(k), painted=COAT_POTS.some(has), wildP=painted?null:[a,b].find(p=>wildWindow(p));
+  const stats=STAT_KEYS.map(k=>[statShort(k),Math.max(1,Math.min(10,has('best')?Math.max((a.stats&&a.stats[k])||3,(b.stats&&b.stats[k])||3):Math.round((((a.stats&&a.stats[k])||3)+((b.stats&&b.stats[k])||3))/2)))]);
   const fant=isFantasy(a)||isFantasy(b);
-  const coats=fant?'<span>'+((a.coat||b.coat)?'a themed coat':'a blended coat')+'</span>':coatChips(coatOdds(a,b).slice(0,3));
+  const coats=fant?'<span>'+((a.coat||b.coat)?'a themed coat':'a blended coat')+'</span>':coatChips(coatOdds(a,b,pots).slice(0,3));
   const tcand=[a.trait,b.trait].filter(t=>t&&CLASS_TRAITS[t.id]);
   const twant=pure?'pure':'cross';
   let tline='';
@@ -577,20 +568,20 @@ export function install(G){
   else if(tcand.length===1)tline=chip(tcand[0])+' (50%) or a fresh '+CLS_LABEL[twant]+' trait';
   else tline='a fresh '+CLS_LABEL[twant]+' trait';
   if(a.prestige||b.prestige)tline+=' · 👑 30% to pass the Prestige trait'; else tline+=' · 👑 '+Math.round(PRESTIGE_CHANCE*100)+'% Prestige';
-  const grown=dominantBreed(blood),kids=kidsOf(a,b);
-  const extra=[a.wings||b.wings?'🪽 Wings pass every generation':'',ui.pot.hornbud?'🦄 Horn guaranteed':a.horn||b.horn?'🦄 Horn 60%':'',ui.pot.starlight?'✨ Glow + rainbow guaranteed':''].filter(Boolean).join(' · ');
+  const grown=dominantBreed(blood),kids=kidsOf(a,b,has('leaf'));
+  const extra=[a.wings||b.wings?'🪽 Wings pass every generation':'',has('hornbud')?'🦄 Horn guaranteed':a.horn||b.horn?'🦄 Horn 60%':'',has('starlight')?'✨ Glow + rainbow guaranteed':''].filter(Boolean).join(' · ');
   return foalCard({title:(pure?'Purebred':'Crossbreed')+' '+esc(lbl(rr?rr.child:rc?rc.child:grown)),
-   note:rr?'This pairing always gives this one'+(rr.egg?', as an egg':''):rc&&rc.child!==grown?'With luck. Or else: '+esc(lbl(grown)):'What your foal can grow into',
+   note:rr?'This pairing always gives this one'+(rr.egg?', as an egg':''):rc&&rc.child!==grown?has('leaf')?'The Lucky Leaf makes it certain':'With luck. Or else: '+esc(lbl(grown)):'What your foal can grow into',
    kids,stats,
    lines:[['Purity',Object.entries(blood).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([k,v])=>'<span>'+esc(lbl(k))+' '+Math.round(v)+'%</span>').join(' · ')],
-    ['Likely coat',coats+(wildP?'<span>🌿 70% copies '+esc(wildP.name)+'\'s wild coat</span>':'')+(ui.pot.mirror?'<span>🧪 Mirror: copies '+esc((ui.mirror==='b'?b:a).name)+'</span>':'')],
-    ['Trait','<span>'+tline+'</span>'],...(extra?[['Magic','<span>'+extra+'</span>']]:[]),
-    ['Foal is due in','<span>'+((s.stats&&s.stats.foals)?mins(cost.gestMs):'90 s, as it is your first')+'</span>']]});
+    ['Likely coat',coats+(wildP?'<span>🌿 70% copies '+esc(wildP.name)+'\'s wild coat</span>':'')+(has('mirror')?'<span>🧪 Mirror: copies '+esc((ui.mirror==='b'?b:a).name)+'</span>':'')],
+    ['Trait','<span>'+tline+'</span>'],...(has('lady')||has('lord')?[['Filly or colt','<span>'+(has('lady')?'♀ A filly':'♂ A colt')+'</span>']]:[]),...(extra?[['Magic','<span>'+extra+'</span>']]:[]),
+    ['Foal is due in','<span>'+((s.stats&&s.stats.foals)?mins(cost.gestMs*(has('early')?.5:1)):'90 s, as it is your first')+'</span>']]});
  }
  function gestationHtml(s){
   const br=s.breeding,gone=Date.now()-br.since,due=gone>=br.ms,parent=(id,k)=>{const h=byId(s,id);return h?parentCard({side:k?'b':'a',role:k?'♀ Mother':'♂ Father',name:h.name,breed:lbl(h.breed),bond:h.bond,thumb:pic(h.breed)}):'';};
   const A=byId(s,br.a),B=byId(s,br.b);
-  return parent(br.a,0)+parent(br.b,1)+'<section class="fb-card fb-foal"><h4>'+(due?'The foal is here!':'A foal on the way')+'<small>'+esc(br.names[0])+' × '+esc(br.names[1])+(br.pot&&br.pot.length?' · potions: '+br.pot.map(k=>POTIONS[k]?POTIONS[k].emoji:'').join(''):'')+'</small></h4>'+(A&&B?kidsRow([{...kidsOf(A,B)[0],name:due?'Come and see':'Who will it be?',pct:100,egg:false,veiled:true}]):'')
+  return parent(br.a,0)+parent(br.b,1)+'<section class="fb-card fb-foal"><h4>'+(due?'The foal is here!':'A foal on the way')+'<small>'+esc(br.names[0])+' × '+esc(br.names[1])+(br.pot&&br.pot.length?' · with '+br.pot.map(k=>POTIONS[k]?POTIONS[k].label:'').filter(Boolean).join(', '):'')+'</small></h4>'+(A&&B?kidsRow([{...kidsOf(A,B,(br.pot||[]).includes('leaf'))[0],name:due?'Come and see':'Who will it be?',pct:100,egg:false,veiled:true}]):'')
    +'<div><div class="fb-bar"><u style="width:'+Math.max(2,Math.min(100,Math.round(100*gone/br.ms)))+'%"></u></div><span class="fb-breed">'+(due?'Come and meet it':'Due in '+mins(br.ms-gone)+'. Marta keeps watch, go for a ride meanwhile.')+'</span></div>'
    +'<div class="fb-pay" style="padding:0">'+(due?'<button data-fx="breed:collect" class="claimBtn fb-yes">🍼 Meet the foal</button>':'<button data-fx="breed:hurry" title="Play-earned gems only">⏩ Hurry · '+hurryCost(br)+' 💎</button>')+'</div></section>'
    +'<div class="fb-top fb-wide">One foal at a time: Marta\'s rule.</div>';
@@ -611,16 +602,17 @@ export function install(G){
   const only=swap?'<div class="fb-top fb-wide">Only one sex is ready today, so Marta will pair any two grown horses.</div>':'';
   if(!a||!b||a===b)return html+only+'<div class="fb-card fb-tell">Pick two different horses.</div>';
   html+=previewHtml(s,a,b)+only;
-  html+='<div class="fb-pots">'+POT_KEYS.map(k=>potionTile({k,label:POTIONS[k].label,desc:POTIONS[k].desc,n:potCount(s,k),on:!!ui.pot[k]})).join('')
+  const pairing=pairIs(s,a,b),shelf=POT_KEYS.filter(k=>potCount(s,k)>0||POTIONS[k].price);
+  html+='<div class="fb-pots">'+shelf.map(k=>{const no=potCount(s,k)>0?whyNot(k,pairing):'';return potionTile({k,label:POTIONS[k].label,desc:no||POTIONS[k].desc,n:potCount(s,k),on:!no&&!!ui.pot[k],no:!!no});}).join('')
    +(ui.pot.mirror?'<select data-fxin="breed:mirror" aria-label="Which parent the draught copies"><option value="a"'+(ui.mirror==='a'?' selected':'')+'>copy '+esc(a.name)+'</option><option value="b"'+(ui.mirror==='b'?' selected':'')+'>copy '+esc(b.name)+'</option></select>':'')+'</div>';
   const cost=breedCost(a,b);
   if(ui.confirm){const m=ui.confirm;const price=m==='t'?cost.t+' 💞 token'+(cost.t>1?'s':''):m==='g'?cost.g+' 💎':cost.c+' 🪙';
-   html+='<div class="fb-card fb-pay done"><span><b>'+esc(a.name)+' and '+esc(b.name)+'</b>A foal for '+price+(POT_KEYS.some(k=>ui.pot[k])?' · potions used up: '+POT_KEYS.filter(k=>ui.pot[k]).map(k=>POTIONS[k].emoji).join(''):'')+'</span><button data-fx="breed:back">Back</button><button data-fx="breed:confirm" class="claimBtn fb-yes">💞 Breed</button></div>';}
+   html+='<div class="fb-card fb-pay done"><span><b>'+esc(a.name)+' and '+esc(b.name)+'</b>A foal for '+price+(usable(s,a,b).length?' · potions used up: '+usable(s,a,b).map(k=>POTIONS[k].label).join(', '):'')+'</span><button data-fx="breed:back">Back</button><button data-fx="breed:confirm" class="claimBtn fb-yes">💞 Breed</button></div>';}
   else html+='<div class="fb-card fb-pay"><span><b>Shall Marta pair them?</b>The price rises with the parents\' rarity ('+cost.rarity+').</span><button data-fx="breed:go:c" '+((s.coins||0)>=cost.c?'':'disabled')+'>'+cost.c+' 🪙</button><button data-fx="breed:go:t" '+((s.btok||0)>=cost.t?'':'disabled')+' title="Breeding tokens">'+cost.t+' 💞</button><button data-fx="breed:go:g" '+((s.gems||0)>=cost.g?'':'disabled')+' title="Play-earned gems">'+cost.g+' 💎</button></div>';
   return html;
  }
- function potsHtml(s){return barnPage('<div class="fb-top"><span>🧪 Potions also drop from clean rounds, a ribbon-rich week and the foal questline. Coins only, never gems.</span><button data-fx="breed:tab:breed">← Back to the barn</button></div>'
-  +POT_KEYS.map(k=>stockRow({k,label:POTIONS[k].label,desc:POTIONS[k].desc,n:potCount(s,k),button:'<button data-fx="breed:buypot:'+k+'" '+((s.coins||0)>=POTIONS[k].price?'':'disabled')+'>'+POTIONS[k].price+' 🪙</button>'})).join(''));}
+ function potsHtml(s){return barnPage('<div class="fb-top"><span>🧪 You can cook every one of these at Marta\'s kettle beside the barn. They also come from clean rounds and a ribbon-rich week.</span>'+(G.kettle?.barnButton?.()||'')+'<button data-fx="breed:tab:breed">← Back to the barn</button></div>'
+  +POT_KEYS.map(k=>stockRow({k,label:POTIONS[k].label,desc:POTIONS[k].desc,n:potCount(s,k),button:POTIONS[k].price?'<button data-fx="breed:buypot:'+k+'" '+((s.coins||0)>=POTIONS[k].price?'':'disabled')+'>'+POTIONS[k].price+' 🪙</button>':'<span class="fb-cook">From the kettle</span>'})).join(''));}
  function allRecipes(){const out=FANTASY_RECIPES.map(r=>({child:r.child,a:r.parents[0],b:r.parents[1],chance:r.chance,egg:false}));const rr=R();if(rr)for(const r of rr.VARIANT_RECIPES){out.push({child:r.child,a:r.a,b:r.b.breed?r.b.breed:null,bHint:r.hint,chance:1,egg:!!r.egg});}return out;}
  function recipesHtml(s){
   const rows=allRecipes().map(r=>{const cb=byKey(r.child);if(!cb)return null;const stars=starsOfBreed(cb);const have=s.horses.some(h=>h.breed===r.child)||(s.roster&&s.roster.variantsFound&&s.roster.variantsFound[r.child]);const ownA=s.horses.some(h=>!h.foal&&h.breed===r.a),ownB=r.b?s.horses.some(h=>!h.foal&&h.breed===r.b):false;return {r,cb,stars,have,ownA,ownB};}).filter(Boolean).filter(x=>ui.rec==='all'||x.stars===+ui.rec);
@@ -636,7 +628,7 @@ export function install(G){
  G.ui.action('breed',(args,el)=>{
   const what=args[0], val=args[1];
   if(what==='pick'){ui[val]=+el.value;ui.confirm=null;refreshUI();return;}
-  if(what==='pot'){ui.pot[val]=!!el.checked;ui.confirm=null;refreshUI();return;}
+  if(what==='pot'){ui.pot=tickPot(ui.pot,val,!!el.checked);ui.confirm=null;refreshUI();return;}
   if(what==='mirror'){ui.mirror=el.value;refreshUI();return;}
   if(what==='go'){ui.confirm=val||'c';refreshUI();return;}
   if(what==='back'){ui.confirm=null;refreshUI();return;}
@@ -648,7 +640,7 @@ export function install(G){
   if(what==='pots'){ui.tab='pots';if($('shopPanel').style.display==='flex'){G.ui.open('breedPanel');}else refreshUI();return;}
   if(what==='recipes'){const d=$('dlg');if(d)d.style.display='none';if($('shopPanel').style.display==='flex'){G.ui.openShop('recipes');}else{ui.tab='recipes';G.ui.open('breedPanel');}return;}
   if(what==='recfilter'){ui.rec=val;refreshUI();if($('shopPanel').style.display==='flex')G.ui.openShop('recipes');return;}
-  if(what==='buypot'){let ok=false;sync(s=>{const P=POTIONS[val];if(!P||(s.coins||0)<P.price)return;s.coins-=P.price;s.items['pot_'+val]=(s.items['pot_'+val]||0)+1;ok=true;});toast(ok?POTIONS[val].emoji+' '+POTIONS[val].label+' bought!':'Not enough coins.');if(ok){G.money.refreshWallet();try{G.sCoin();}catch(e){}}refreshUI();return;}
+  if(what==='buypot'){let ok=false;sync(s=>{const P=POTIONS[val];if(!P||!P.price||(s.coins||0)<P.price)return;s.coins-=P.price;s.items['pot_'+val]=(s.items['pot_'+val]||0)+1;ok=true;});toast(ok?POTIONS[val].emoji+' '+POTIONS[val].label+' bought!':'Not enough coins.');if(ok){G.money.refreshWallet();try{G.sCoin();}catch(e){}}refreshUI();return;}
   if(what==='warm'){warmEgg();G.ui.renderStable();return;}
   if(what==='sheet'){openSheet(+val);return;}
   if(what==='tree'){openTree(+val);return;}

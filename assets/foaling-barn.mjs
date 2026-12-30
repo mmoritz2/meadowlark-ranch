@@ -1,5 +1,6 @@
 /* The page of Marta's foaling barn: father and mother with their pictures, what their foal can grow into, and what it costs.
  * Only the look lives here; the rules, the prices and every button's work are in assets/features/breeding.js. */
+import {picture} from './kettle/plan.mjs?v=1';
 const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const hex=c=>/^#[\da-f]{3,8}$/i.test(c||'')?c:'#8a5a2b';
 
@@ -33,15 +34,14 @@ export const BARN_CSS=`
 .fb-tell{grid-column:1/-1;padding:14px 16px;font-size:14px;line-height:1.5}.fb-tell b.fb-name{white-space:normal;display:block;margin-bottom:3px}
 .fb-list{grid-column:1/-1;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(clamp(150px,22cqw,240px),1fr))}.fb-recipe{display:flex;flex-direction:column}.fb-recipe .fb-pic{aspect-ratio:16/10}.fb-recipe .fb-say{flex:1;align-content:start}.fb-recipe .fb-name{font-size:19px;white-space:normal}.fb-recipe .fb-role{background:#2f5d46}
 .fb-from{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px;align-items:center}.fb-from .fb-pic{width:58px;flex:none;aspect-ratio:4/3;border-radius:9px;overflow:hidden}.fb-from .fb-pic.no{filter:grayscale(1) opacity(.5)}.fb-from>span{flex:1 1 90px;font-size:12px;line-height:1.35;font-weight:700;color:#5a4636}
-.fb-stock{display:grid;grid-template-columns:auto 1fr auto;gap:2px 14px;align-items:center;padding:13px 16px}.fb-stock>svg{grid-row:1/3;width:34px;height:34px}.fb-pot b svg{width:20px;height:20px;vertical-align:-4px;margin-right:3px}.fb-stock b{font:400 20px/1.2 "Stix",Georgia,serif}.fb-stock small{grid-column:2;font-size:12.5px;line-height:1.4;color:#6d5844}.fb .fb-stock button{grid-column:3;grid-row:1/3;min-height:46px;padding:0 17px;border-radius:13px;font-weight:800}
+.fb-stock{display:grid;grid-template-columns:auto 1fr auto;gap:2px 14px;align-items:center;padding:13px 16px}.fb-bottle{display:inline-block;flex:none}.fb-stock>.fb-bottle{grid-row:1/3;width:58px;height:58px}.fb-pot b .fb-bottle{width:34px;height:34px;vertical-align:-11px;margin:-5px 2px -4px -5px}.fb-stock b{font:400 20px/1.2 "Stix",Georgia,serif}.fb-stock small{grid-column:2;font-size:12.5px;line-height:1.4;color:#6d5844}.fb-stock .fb-cook{grid-column:3;grid-row:1/3;font-weight:800;font-size:13px;color:#5a7a4a;text-align:right;max-width:92px}.fb .fb-stock button{grid-column:3;grid-row:1/3;min-height:46px;padding:0 17px;border-radius:13px;font-weight:800}
 @container fb (min-width:600px){.fb-in{grid-template-columns:1fr 1fr 1.35fr}.fb-foal{grid-column:auto}.fb-heart{top:calc((100cqw - 24px)*.112)}}
 @container fb (min-width:600px) and (max-width:819px){.fb-foal{padding:11px 13px 12px;gap:8px}.fb-foal h4{font-size:20px}.fb-lines{gap:4px;font-size:12.5px}.fb-kid .fb-pic{aspect-ratio:2/1}.fb-heart{width:38px;height:38px}}
 @container fb (min-width:820px){.fb-horse .fb-stats{display:grid}}
 @container fb (max-width:460px){.fb-in{gap:9px}.fb-say{padding:8px 10px 10px}.fb-name{font-size:19px}.fb .fb-say select{padding-left:9px;font-size:12px}.fb-heart{width:38px;height:38px}.fb-kid b{font-size:12px}}
 `;
-/* a potion in its bottle, each in a colour of its own */
-const JUICE={mirror:'#7fa9c9',hornbud:'#c79bd6',starlight:'#e6b84a',prestige:'#b5473f'};
-export const bottle=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2.5h6v2h-1v4.4l4.9 8.3A2.9 2.9 0 0 1 16.4 21.5H7.6a2.9 2.9 0 0 1-2.5-4.3L10 8.9V4.5H9z" fill="#f4f7f5" stroke="#5a4636" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.6 13.2h6.8l2.4 4.2a1.7 1.7 0 0 1-1.5 2.6H7.7a1.7 1.7 0 0 1-1.5-2.6z" fill="'+(JUICE[k]||'#7f9f6d')+'"/></svg>';
+/* a potion in its bottle, as in Marta's kitchen book */
+export const bottle=k=>'<i class="fb-bottle" aria-hidden="true" style="'+picture('pot_'+k)+'"></i>';
 const HEART='<span class="fb-heart" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20.5C5.6 15.9 2.6 12.4 2.6 8.7 2.6 5.9 4.8 3.8 7.4 3.8c1.8 0 3.5 1 4.6 2.7 1.1-1.7 2.8-2.7 4.6-2.7 2.6 0 4.8 2.1 4.8 4.9 0 3.7-3 7.2-9.4 11.8z"/></svg></span>';
 export const page=inner=>'<div class="fb"><div class="fb-in">'+inner+'</div></div>';
 
@@ -60,7 +60,7 @@ export const foalCard=f=>'<section class="fb-card fb-foal" id="breedPreview"><h4
 export const coatChips=list=>list.map(c=>'<span class="fb-coat"><u style="background:linear-gradient(115deg,'+hex(c.body)+' 58%,'+hex(c.mane)+' 59%)"></u>'+esc(c.label)+' '+c.pct+'%</span>').join('');
 
 /* a potion: {k,label,desc,n,on} */
-export const potionTile=p=>'<label class="fb-pot'+(p.n?'':' none')+(p.on?' on':'')+'"><input type="checkbox" data-fxin="breed:pot:'+p.k+'" '+(p.on?'checked':'')+(p.n?'':' disabled')+'><b>'+bottle(p.k)+esc(p.label)+' ×'+p.n+'</b><small>'+esc(p.desc)+'</small></label>';
+export const potionTile=p=>'<label class="fb-pot'+(p.n&&!p.no?'':' none')+(p.on?' on':'')+'"><input type="checkbox" data-fxin="breed:pot:'+p.k+'" '+(p.on?'checked':'')+(p.n&&!p.no?'':' disabled')+'><b>'+bottle(p.k)+esc(p.label)+' ×'+p.n+'</b><small>'+esc(p.desc)+'</small></label>';
 
 /* a horse that does not trust you enough yet: {name,breed,bond,need,thumb} */
 export const trustCard=h=>{const part=Math.max(0,Math.min(100,Math.round(100*(h.bond||0)/h.need)));

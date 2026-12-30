@@ -32,6 +32,8 @@ it before a release. The gate `runtimeAssetRightsCleared` stays false until then
 | The drake and the mother duck of the ranch yard | scan “Redhead Duck” of the Carnegie Museum of Natural History (Innovation Studio), changed by us | CC BY 4.0 | `assets/models/pets/redhead.provenance.json` |
 | The swans and geese of Loon Lake | scans “Tundra Swan” and “Canada Goose” of the Carnegie Museum of Natural History (Innovation Studio), changed by us | CC BY 4.0 | `assets/models/pets/ATTRIBUTION.md`, `manifest.json` |
 | Animal homes, garden beds and their pictures | shapes ours, photographed in our own game | ours | `assets/yard/`, `assets/ranch-pieces.webp` |
+| Marta’s kettle and the nine herbs: pot, spoon, board, leaves | scans Brass Pot 02, Wooden Spoon, Wooden Cutting Board, Sorrel, Nettle Plant, Periwinkle Plant, Wild Rooibos Bush, Celandine 01 and Shrub 02 from Poly Haven, cut, recoloured and put together by our own code (`tools/kettle`) | CC0 | `assets/models/kettle/kettle.glb`, `assets/textures/kettle/leaves.webp` |
+| The kitchen book, the bottles, the honey jar, the brew, steam and every sound of the kettle | drawn, photographed in our own game and computed by our own code (`assets/kettle`, `tools/kettle/pictures.cjs`) | ours | - |
 | Saddles, clothes, wings, scales, coats, manes, movements, buildings | ours | - | - |
 
 ## Not in a game that earns money

@@ -15514,6 +15514,7 @@ function installFeatures(){
  for(const [name,fn] of [['care',openCare],['shop',()=>openShop()],['events',openEvents],['stable',openStable],['quests',openQuests],['club',openOnline],['boards',openLB]]){
   const code=keyOf(name); if(code&&!PANEL_HOTKEYS[code])PANEL_HOTKEYS[code]=fn;
  }
+ G.lookOnMap=(title,marks)=>{if(!travelMap)travelMap=createTravelMap({G,paths:PATHS,travel:fastTravelTo});travelMap.look(title,marks);};   // open the map and show where something is
  G.makeRoom=createMakeRoom({G,rocks:looseRocks,groves:groveTrees,glades:GLADES});
  for(const f of FEATURES){
   try{ if(typeof f.install==='function')f.install(G); G.installed.push(f.id||'?'); }
