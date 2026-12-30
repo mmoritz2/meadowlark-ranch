@@ -1,7 +1,7 @@
 /* The name that is missing: Old Ned, who built one half of the river bridge, rides there behind you. */
 import {plain} from './props.js?v=valley-tales-1';
 import {createPillion} from './pillion.js?v=1';
-import {BRIDGE as SAY} from './words.mjs?v=kip-1';
+import {BRIDGE as SAY} from './words.mjs?v=valley-tales-2';
 const WHO='cw_ned',SIDE=1,SLOW=3.4,DIP={every:9};
 let asked=false;
 /* ---- letters cut with a chisel: straight strokes only, in a box one wide and one high ---- */

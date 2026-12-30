@@ -1,14 +1,14 @@
 /* The book of the valley tales: opens a tale when somebody asks for it or comes near its place, keeps the way sign,
    and turns the page when it has ended. */
-import {createStage} from './stage.js?v=kip-1';
-import {ABOUT,NAMES,UI,GATE,LETTER,KIP,TRACKS,BRIDGE,THIEF} from './words.mjs?v=kip-1';
-import * as gate from './gate.js?v=kip-1';
-import * as letter from './letter.js?v=kip-1';
-import * as kip from './kip.js?v=living-sky-1';
+import {createStage} from './stage.js?v=valley-tales-2';
+import {ABOUT,NAMES,UI,GATE,LETTER,KIP,TRACKS,BRIDGE,THIEF} from './words.mjs?v=valley-tales-2';
+import * as gate from './gate.js?v=valley-tales-2';
+import * as letter from './letter.js?v=valley-tales-2';
+import * as kip from './kip.js?v=valley-tales-2';
 import * as tracks from './tracks.js?v=1';
 import * as bridge from './bridge.js?v=1';
 import * as thief from './thief.js?v=1';
-import {holesOf} from './rules.mjs?v=kip-1';
+import {holesOf} from './rules.mjs?v=valley-tales-2';
 const PARTS={gate:{open:gate.createGate,ask:gate.ask,after:gate.after,ready:G=>!!G.worldPkg?.townDress?.timber&&!!G.lampLight},letter:{open:letter.createLetter,ask:letter.ask,after:letter.after,ready:G=>!!G.waterPkg?.jetty},kip:{open:kip.createKip,ask:kip.ask,after:kip.after,ready:G=>!!G.courseFences?.()&&!!G.anim?.carry},
  tracks:{open:tracks.createTracks,ask:tracks.ask,after:tracks.after,ready:G=>!!G.hoofPrints?.kindAt&&!!G.hobsRound&&!!G.world.ranchBuilderArt?.kit},bridge:{open:bridge.createBridge,ask:bridge.ask,after:bridge.after,ready:G=>!!G.world.npcCharacters?.ride},thief:{open:thief.createThief,ask:thief.ask,after:thief.after,ready:G=>!!G.petModels?.realInstance&&!!G.hobsRound&&!!G.world.ranchBuilderArt?.kit}};
 const LINES={gate:GATE.idle,letter:LETTER.idle,kip:KIP.idle,tracks:TRACKS.idle,bridge:BRIDGE.idle,thief:THIEF.idle};

@@ -2,7 +2,7 @@
 import {plain} from './props.js?v=valley-tales-1';
 import {createCritter} from './critter.js?v=1';
 import {CANYON} from './places2.mjs?v=1';
-import {THIEF as SAY} from './words.mjs?v=kip-1';
+import {THIEF as SAY} from './words.mjs?v=valley-tales-2';
 const WHO='bea',HOUR={wait:.765,follow:.787,den:.803},EVENING=d=>d>.72&&d<.98,far=(p,q)=>Math.hypot(p.x-q[0],p.z-q[1]);
 export async function createThief(G,S,store){
  const {T,W,P}=S,scene=G.scene,K=W.ranchBuilderArt.kit,M=K.mats,group=new T.Group();group.name='Valley tale | the old wagon';group.userData.collisionIgnore=true;

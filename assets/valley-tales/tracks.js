@@ -2,7 +2,7 @@
 import {plain} from './props.js?v=valley-tales-1';
 import {createHoofPrints} from '../hoof-prints.mjs?v=snow-light-1';
 import {RIDGE,along} from './places2.mjs?v=1';
-import {TRACKS as SAY} from './words.mjs?v=kip-1';
+import {TRACKS as SAY} from './words.mjs?v=valley-tales-2';
 const STEP=.72,BOOTS=1.72,MORNING=d=>d>.27&&d<.46;
 export async function createTracks(G,S,store){
  const {T,W,P}=S,scene=G.scene,group=new T.Group(),ground=W.groundH;group.name='Valley tale | the long way next door';group.userData.collisionIgnore=true;
