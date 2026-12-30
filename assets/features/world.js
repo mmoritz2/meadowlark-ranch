@@ -759,6 +759,8 @@ export function install(G){
   {id:'snowwood',region:'snowwood',x:-236,z:-251,r:18,n:4,label:'Yakutian herd',own:[['Smoke Grey','#968f84','#dfd9cd'],['Winter Bay','#7a5236','#2a1f18'],['Snow White','#c6c1b4','#f0ebdf'],['Mouse Dun','#6f6a62','#2e2a27']].map(([variant,body,mane])=>({breed:'yakut',variant,body,mane,base:6}))},
   /* The wild horses of the hot red country, on the open ground east of the great arch. */
   {id:'brumbies',region:'brumbies',x:-256,z:306,r:19,n:4,label:'Brumby herd',own:[['Sun Copper','#3a261c','#1e1512'],['Red Freckles','#c9c3b9','#8a8078'],['Dust Gold','#c49a58','#241a14'],['Ochre Red','#a9532a','#c07a48']].map(([variant,body,mane])=>({breed:'brumby',variant,body,mane,base:6}))},
+  /* The ponies of the old northern woods, between the golden trees of Amberwood. */
+  {id:'gotlanders',region:'gotlanders',x:252,z:-290,r:17,n:4,label:'Forest pony herd',own:[['Forest Brown','#7d6c56','#221d1a'],['Bark Bay','#70452b','#1f1712'],['Amber Gold','#c49a58','#241a14'],['Night Black','#2a2a2e','#141317']].map(([variant,body,mane])=>({breed:'gotland',variant,body,mane,base:6}))},
  ];
  /* Two more come and go: Hob's little herd (old-maps.js) and the horses of the night (night-herd.js). */
  P.HERD_KINDS=[...WILD_HERDS,{id:'hob'},{id:'owls'}];G.net?.words?.add('herd',P.HERD_KINDS.map(h=>h.id));P.WILD_HERDS=WILD_HERDS;P.herds=[];let wildSerial=0,wildFeedSerial=0;
