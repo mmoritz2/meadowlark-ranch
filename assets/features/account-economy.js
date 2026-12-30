@@ -6,8 +6,8 @@
    free version of a paid membership) with its shop and event bonus, and every Merit Star source
    the club ladder promises. Everything runs inside install(G); nothing at import time.
    See assets/features/index.js for the contract this file is written against. */
-import {cleanImport,readSaveCode,ranchFacts,codeFacts,wordBook} from '../safe-import.mjs?v=bird-wings-1';
-import {kindsOf} from '../ranch-shape.mjs?v=bird-wings-1';
+import {cleanImport,readSaveCode,ranchFacts,codeFacts,wordBook} from '../safe-import.mjs?v=firefly-1';
+import {kindsOf} from '../ranch-shape.mjs?v=firefly-1';
 import {createRanchKeeper} from '../ranch-keeper.mjs?v=safe-chat-5';
 import {waitFor} from '../ask-first.mjs?v=safe-chat-3';
 import {wantsTurn} from '../first-person-turn.mjs?v=first-person-turn-1';
@@ -230,16 +230,18 @@ export function install(G){
   return true;
  }
  /* From the moment another ranch is written until the new page is here, this page is only in the way: it must not take the
-    offer to bring the old one back, nor say that the new one runs. */
+    offer to bring the old one back, nor say that the new one runs, nor write anything into it: a timer or the last points
+    of a ride would end up in a ranch they do not belong to. */
  let leaving=false;
+ function leave(){leaving=true;const put=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k!==S.KEY)put.call(this,k,v);};location.replace(location.pathname);return true;}
  function loadRanch(o,own){
   let ok=false;try{ok=keeper.load(cleanImport(o,{here:S.fresh(),own,game:outside(),knowsStop:p=>!!G.net.words?.has('stop',p)}));}catch(e){console.error('import',e);}
   if(!ok){toast('That ranch could not be loaded. Nothing has changed.');return false;}
-  leaving=true;location.replace(location.pathname);return true;
+  return leave();
  }
  function bringBack(i){
   if(!keeper.bringBack(i)){toast('That ranch could not be brought back. Nothing has changed.');return false;}
-  leaving=true;location.replace(location.pathname);return true;
+  return leave();
  }
  function keptHtml(){
   const list=keeper.kept();if(!list.length)return '';

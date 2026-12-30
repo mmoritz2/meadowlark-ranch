@@ -30,7 +30,7 @@ async function open(small='',view={width:1180,height:738}){
  let p=await open(),s,t,v;const st=()=>p.evaluate(()=>__features.rideDays.state);
  /* ---- the page ---- */
  await p.evaluate(()=>__features.rideDays.open());await p.waitForSelector('#rideDaysPanel .rpGame');await p.waitForTimeout(900);t=await p.locator('#rideDaysPanel').innerText();
- check(await p.locator('#rideDaysPanel .rpGame').count()===3&&/Steady Now/.test(t)&&/Wild one/.test(t)&&!/undefined|NaN|\[object/.test(t),'the page shows three games',t.slice(0,500));
+ check(await p.locator('#rideDaysPanel .rpGame').count()===4&&/Steady Now/.test(t)&&/Wild one/.test(t)&&!/undefined|NaN|\[object/.test(t),'the page shows three games',t.slice(0,500));
  check(await p.evaluate(()=>[...document.querySelectorAll('#rideDaysPanel .rpPic img')].every(i=>i.complete&&i.naturalWidth>600)),'with their pictures');await p.screenshot({path:out+'/page.png'});
  /* ---- it begins ---- */
  const before=await p.evaluate(()=>({kids:__features.scene.children.length,npc:__features.world.npcList.length}));
