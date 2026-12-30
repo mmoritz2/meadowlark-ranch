@@ -7,7 +7,7 @@ import {RAIN_PAINT,RAIN_SKIN_TINT,rainSurfaceLoader,attachRainSurface,finishSkin
 import {installRainHelmet109} from './rider-rain-helmet109.mjs?v=rain-finish112-1';
 import {trousersInBoots,dropFeet} from './rider-rain-boots.mjs?v=riding-boots-1';
 import {LOCK_STYLES,isLockStyle,createLocks} from './rider-locks.mjs?v=1';
-import {createFaceLook} from './rider-face-look.mjs?v=1';
+import {createFaceLook} from './rider-face-look.mjs?v=yard-1';
 import {createMix} from './rider-mix.mjs?v=1';
 
 // These are variations of Rain's authored hair pieces, with their fitted crown

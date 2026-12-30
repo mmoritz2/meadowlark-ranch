@@ -58,12 +58,14 @@ const GAITS={
   walk:{T:0.72,off:{hL:0,fL:0.22,hR:0.5,fR:0.72},duty:0.66,stride:0.78,lift:0.11,bob:0.012,sway:0.014,pitch:0.01,flex:0.025,tailSwing:0.12,neckBob:0.035,crouch:0.045},
   trot:{T:0.4,off:{hL:0,fR:0,hR:0.5,fL:0.5},duty:0.46,stride:1.7,lift:0.16,bob:0.02,sway:0.008,pitch:0,flex:0.03,tailSwing:0.08,neckBob:0.04,crouch:0.02,backF:0.05},
   run:{T:0.32,off:{hL:0,hR:0.06,fL:0.48,fR:0.56},duty:0.3,stride:3.0,lift:0.22,bob:0.035,sway:0,pitch:0.03,flex:0.07,tailSwing:0.06,neckBob:0.05,crouch:0.015,backF:0.1}}};
-export function autorig({THREE,scene,animations,entry,key,options}){
+/* A skeleton is a third of a second of reckoning. `rest` (assets/pet-library.js) is asked again and again on the way and lets the
+   picture move on whenever a few milliseconds are used up; what comes out is the same to the last number. */
+export async function autorig({THREE,scene,animations,entry,key,options,rest:pause=()=>{}}){
  if(options&&options.template==='fox')return import('./pet-fox.js?v=creatures-1').then(M=>M.foxBody({THREE,scene,animations,options}));
  if(options&&options.template==='doe')return import('./wild-doe.js?v=creatures-1').then(M=>M.doeBody({THREE,scene,animations,options}));
  if(options&&options.template==='gryphling')return import('./pet-gryphling.js?v=creatures-1').then(M=>M.gryphlingBody({THREE,scene,animations,options}));
  /* ---- bird template (owl lane): a bird is rigged, winged and given its flight clips by assets/pet-bird-rig.js ---- */
- if(options&&options.template==='bird')return import('./pet-bird-rig.js'+new URL(import.meta.url).search).then(M=>(M.birdRig||M.default)({THREE,scene,animations,entry,key,options}));
+ if(options&&options.template==='bird')return import('./pet-bird-rig.js'+new URL(import.meta.url).search).then(M=>(M.birdRig||M.default)({THREE,scene,animations,entry,key,options,rest:pause}));
  /* ---- end bird template ---- */
  const O=options||{},tpl=O.template==='hare'?'hare':'quadruped',kind=O.template==='raccoon'?'raccoon':tpl;   // a raccoon is a quadruped with its own proportions, gaits and sit
  const V=(x,y,z)=>new THREE.Vector3(x,y,z),arr=a=>V(+a[0]||0,+a[1]||0,+a[2]||0);
@@ -86,18 +88,18 @@ export function autorig({THREE,scene,animations,entry,key,options}){
    if(img&&uv&&typeof document!=='undefined'){try{const cv=document.createElement('canvas');cv.width=cv.height=PW;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,PW,PW);px=cx.getImageData(0,0,PW,PW).data;}catch(e){px=null;}}
    const rock=(u,v)=>{if(!px)return false;const x=Math.min(PW-1,Math.max(0,Math.floor((((u%1)+1)%1)*PW))),y=Math.min(PW-1,Math.max(0,Math.floor((((v%1)+1)%1)*PW))),o=4*(y*PW+x),r=px[o]/255,g=px[o+1]/255,b=px[o+2]/255,l=0.299*r+0.587*g+0.114*b;
     return (l<(C.maxLum!=null?C.maxLum:0.5)&&r-b>(C.minWarm!=null?C.minWarm:0.06))||l<(+C.darkLum||0);};
-   for(let t=0;t<idx.length;t+=3){let cy=0,cx=0,cz=0,cu=0,cv=0;for(let k=0;k<3;k++){cx+=pos.getX(idx[t+k]);cy+=pos.getY(idx[t+k]);cz+=pos.getZ(idx[t+k]);if(uv){cu+=uv.getX(idx[t+k]);cv+=uv.getY(idx[t+k]);}}cx/=3;cy/=3;cz/=3;cu/=3;cv/=3;
+   for(let t=0;t<idx.length;t+=3){if(!(t%1536))await pause();let cy=0,cx=0,cz=0,cu=0,cv=0;for(let k=0;k<3;k++){cx+=pos.getX(idx[t+k]);cy+=pos.getY(idx[t+k]);cz+=pos.getZ(idx[t+k]);if(uv){cu+=uv.getX(idx[t+k]);cv+=uv.getY(idx[t+k]);}}cx/=3;cy/=3;cz/=3;cu/=3;cv/=3;
     let drop=bl!=null&&cy<bl;if(bx&&cx>bx[0].x&&cx<bx[1].x&&cy>bx[0].y&&cy<bx[1].y&&cz>bx[0].z&&cz<bx[1].z)drop=true;
     if(!drop&&C&&cy<C.belowY&&rock(cu,cv))drop=true;if(!drop)keep.push(idx[t],idx[t+1],idx[t+2]);}
    /* what is left of the pedestal: small islands not joined to the animal (the biggest piece) are dropped too */
    if(C){const n=pos.count,par=new Int32Array(n).map((_,i)=>i),f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;},un=(a,b)=>{a=f(a);b=f(b);if(a!==b)par[a]=b;};
-    const q=1e4/Math.max(1e-9,Hs0),key=new Map(),wd=new Int32Array(n);for(let i=0;i<n;i++){const k=Math.round(pos.getX(i)*q)+'_'+Math.round(pos.getY(i)*q)+'_'+Math.round(pos.getZ(i)*q);if(key.has(k)){wd[i]=key.get(k);un(i,wd[i]);}else{key.set(k,i);wd[i]=i;}}
-    for(let t=0;t<keep.length;t+=3){un(keep[t],keep[t+1]);un(keep[t+1],keep[t+2]);}const cnt=new Map();for(let t=0;t<keep.length;t+=3){const r=f(keep[t]);cnt.set(r,(cnt.get(r)||0)+1);}
+    const q=1e4/Math.max(1e-9,Hs0),key=new Map(),wd=new Int32Array(n);for(let i=0;i<n;i++){if(!(i%512))await pause();const k=Math.round(pos.getX(i)*q)+'_'+Math.round(pos.getY(i)*q)+'_'+Math.round(pos.getZ(i)*q);if(key.has(k)){wd[i]=key.get(k);un(i,wd[i]);}else{key.set(k,i);wd[i]=i;}}
+    await pause();for(let t=0;t<keep.length;t+=3){un(keep[t],keep[t+1]);un(keep[t+1],keep[t+2]);}await pause();const cnt=new Map();for(let t=0;t<keep.length;t+=3){const r=f(keep[t]);cnt.set(r,(cnt.get(r)||0)+1);}
     let big=-1,bc=-1;for(const [r,c] of cnt)if(c>bc){bc=c;big=r;}const k2=[];for(let t=0;t<keep.length;t+=3)if(f(keep[t])===big||cnt.get(f(keep[t]))>bc*0.05)k2.push(keep[t],keep[t+1],keep[t+2]);keep.length=0;for(let i=0;i<k2.length;i++)keep.push(k2[i]);}
    p.g.setIndex(keep);p.g.clearGroups();}
   /* the cut-away vertices are dropped from the buffers too, so nothing measures the pedestal's bounds (the
      library fits the model to its bounding box: the pedestal's stray vertices once left the hare floating) */
-  for(const p of parts)compact(p.g);}
+  for(const p of parts){await pause();compact(p.g);}await pause();}
  function compact(g){const ix=g.index?g.index.array:null;if(!ix)return;const n=g.attributes.position.count,map=new Int32Array(n).fill(-1);let m=0;
   for(let i=0;i<ix.length;i++)if(map[ix[i]]<0)map[ix[i]]=m++;if(m===n)return;
   for(const nm in g.attributes){const a=g.attributes[nm],k=a.itemSize,f=new Float32Array(m*k);for(let i=0;i<n;i++){const j=map[i];if(j<0)continue;for(let c=0;c<k;c++)f[j*k+c]=a.array[i*k+c];}g.setAttribute(nm,new THREE.BufferAttribute(f,k,a.normalized));}
@@ -126,9 +128,9 @@ export function autorig({THREE,scene,animations,entry,key,options}){
     a few millimetres into the paw (a shallow dome, dome in the scan's units), are added before the skin weights,
     so it bends with the leg like skin instead of stretching into a sheet */
  if(O.soles&&O.soles.y!=null){const yc=+O.soles.y;
-  for(const p of parts){cutAt(p.g,yc);const pos=p.g.attributes.position;
-   p.g.setIndex(dropIslands(pos,Array.from(p.g.index.array),0.02));compact(p.g);
-   capOpenings(p,yc,O.soles);}}
+  for(const p of parts){await pause();cutAt(p.g,yc);await pause();const pos=p.g.attributes.position;
+   p.g.setIndex(await dropIslands(pos,Array.from(p.g.index.array),0.02));await pause();compact(p.g);await pause();
+   await capOpenings(p,yc,O.soles);await pause();}}
  /* faceZ: the scan turned about the vertical so the animal faces +Z (listed joints turn with it), so the library measures its
     length and width on a box that lies along the body, not one drawn round a diagonal box */
  let TURN=null;
@@ -151,20 +153,20 @@ export function autorig({THREE,scene,animations,entry,key,options}){
    else{const pAB=cross(A,B),pCA=cross(C,A);out.push(pAB,B,C,pAB,C,pCA);}}   // two above: the quad that is left, in two
   if(n>n0)for(const nm of names){const at=g.attributes[nm],s=at.itemSize,f=new Float32Array(n*s);f.set(at.array.subarray(0,n0*s));f.set(extra[nm],n0*s);g.setAttribute(nm,new THREE.BufferAttribute(f,s));}
   g.setIndex(out);g.clearGroups();}
- function dropIslands(pos,keep,frac){const n=pos.count,par=new Int32Array(n).map((_,i)=>i),f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;},un=(a,b)=>{a=f(a);b=f(b);if(a!==b)par[a]=b;};
-  const q=1e4/Math.max(1e-9,Hs0),places=createPlaces(n),first=[];for(let i=0;i<n;i++){const k=places.of(Math.round(pos.getX(i)*q),Math.round(pos.getY(i)*q),Math.round(pos.getZ(i)*q));if(k<first.length)un(i,first[k]);else first.push(i);}
-  for(let t=0;t<keep.length;t+=3){un(keep[t],keep[t+1]);un(keep[t+1],keep[t+2]);}const cnt=new Map();for(let t=0;t<keep.length;t+=3){const r=f(keep[t]);cnt.set(r,(cnt.get(r)||0)+1);}
+ async function dropIslands(pos,keep,frac){const n=pos.count,par=new Int32Array(n).map((_,i)=>i),f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;},un=(a,b)=>{a=f(a);b=f(b);if(a!==b)par[a]=b;};
+  const q=1e4/Math.max(1e-9,Hs0),places=createPlaces(n),first=[];for(let i=0;i<n;i++){if(!(i%1024))await pause();const k=places.of(Math.round(pos.getX(i)*q),Math.round(pos.getY(i)*q),Math.round(pos.getZ(i)*q));if(k<first.length)un(i,first[k]);else first.push(i);}
+  await pause();for(let t=0;t<keep.length;t+=3){un(keep[t],keep[t+1]);un(keep[t+1],keep[t+2]);}await pause();const cnt=new Map();for(let t=0;t<keep.length;t+=3){const r=f(keep[t]);cnt.set(r,(cnt.get(r)||0)+1);}
   let bc=0;for(const c of cnt.values())bc=Math.max(bc,c);const out=[];for(let t=0;t<keep.length;t+=3)if(cnt.get(f(keep[t]))>=bc*frac)out.push(keep[t],keep[t+1],keep[t+2]);return out;}
  function texel(m){const img=m&&m.map&&m.map.image;if(!img||typeof document==='undefined')return null;try{const PW=256,cv=document.createElement('canvas');cv.width=cv.height=PW;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,PW,PW);const px=cx.getImageData(0,0,PW,PW).data;
   return (u,v)=>{const x=Math.min(PW-1,Math.max(0,Math.floor((((u%1)+1)%1)*PW))),y=Math.min(PW-1,Math.max(0,Math.floor((((v%1)+1)%1)*PW))),o=4*(y*PW+x);return [px[o]/255,px[o+1]/255,px[o+2]/255];};}catch(e){return null;}}
- function capOpenings({m,g},yc,SO){SO=SO||{};const pos=g.attributes.position,uv=g.attributes.uv,ix=g.index.array,n=pos.count,eps=1e-6*Hs0+1e-7;
-  const q=1e5/Math.max(1e-9,Hs0),places=createPlaces(n),wid=new Int32Array(n);for(let i=0;i<n;i++)wid[i]=places.of(Math.round(pos.getX(i)*q),Math.round(pos.getY(i)*q),Math.round(pos.getZ(i)*q));const nw=places.count;
+ async function capOpenings({m,g},yc,SO){SO=SO||{};const pos=g.attributes.position,uv=g.attributes.uv,ix=g.index.array,n=pos.count,eps=1e-6*Hs0+1e-7;
+  const q=1e5/Math.max(1e-9,Hs0),places=createPlaces(n),wid=new Int32Array(n);for(let i=0;i<n;i++){if(!(i%1024))await pause();wid[i]=places.of(Math.round(pos.getX(i)*q),Math.round(pos.getY(i)*q),Math.round(pos.getZ(i)*q));}const nw=places.count;
   const rep=new Int32Array(nw);for(let i=n-1;i>=0;i--)rep[wid[i]]=i;
   const on=w=>Math.abs(pos.getY(rep[w])-yc)<=eps,cnt=new Map(),ek=(a,b)=>a<b?a*nw+b:b*nw+a;
-  for(let t=0;t<ix.length;t+=3)for(let k=0;k<3;k++){const a=wid[ix[t+k]],b=wid[ix[t+(k+1)%3]];if(a===b)continue;const e=ek(a,b);cnt.set(e,(cnt.get(e)||0)+1);}
+  for(let t=0;t<ix.length;t+=3){if(!(t%3072))await pause();for(let k=0;k<3;k++){const a=wid[ix[t+k]],b=wid[ix[t+(k+1)%3]];if(a===b)continue;const e=ek(a,b);cnt.set(e,(cnt.get(e)||0)+1);}}
   /* the openings: edges on the cut used by one triangle, followed against the triangles' own winding */
-  const nxt=new Map();for(let t=0;t<ix.length;t+=3)for(let k=0;k<3;k++){const a=wid[ix[t+k]],b=wid[ix[t+(k+1)%3]];if(a===b||cnt.get(ek(a,b))!==1||!on(a)||!on(b))continue;if(!nxt.has(b))nxt.set(b,a);}
-  const tex=texel(m),loops=[],seen=new Set();
+  await pause();const nxt=new Map();for(let t=0;t<ix.length;t+=3){if(!(t%3072))await pause();for(let k=0;k<3;k++){const a=wid[ix[t+k]],b=wid[ix[t+(k+1)%3]];if(a===b||cnt.get(ek(a,b))!==1||!on(a)||!on(b))continue;if(!nxt.has(b))nxt.set(b,a);}}
+  await pause();const tex=texel(m),loops=[],seen=new Set();
   for(const s of nxt.keys()){if(seen.has(s))continue;const L=[];let c=s,guard=0;while(c!==undefined&&!seen.has(c)&&guard++<20000){seen.add(c);L.push(c);c=nxt.get(c);}if(c===s&&L.length>=3)loops.push(L);}
   if(!loops.length)return;
   /* the rim smoothed along itself on the ground plane (the cut through a scan's nearly flat underside wanders in and out;
@@ -180,7 +182,7 @@ export function autorig({THREE,scene,animations,entry,key,options}){
   /* a triangle of the sole, turned to face down (clockwise seen from above) */
   const tri=(a,b,c)=>{const ax=P[3*(a-n)],az=P[3*(a-n)+2],cr=(P[3*(b-n)]-ax)*(P[3*(c-n)+2]-az)-(P[3*(b-n)+2]-az)*(P[3*(c-n)]-ax);if(cr>=0)I.push(a,b,c);else I.push(a,c,b);};
   const addP=(x,y,z,bu)=>{P.push(x,y,z);N.push(0,1,0);U.push(bu[0],bu[1]);return base++;};
-  for(const L of loops){let best=rep[L[0]];
+  for(const L of loops){await pause();let best=rep[L[0]];
    /* the sole's colour: the fur just above the opening (within 3 cm of the cut, over the opening's own footprint), a light
       texel (the 85th brightest in a hundred) rather than the rim's own, which the scan shades dark */
    if(tex&&uv){let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(const w of L){const x=pos.getX(rep[w]),z=pos.getZ(rep[w]);x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);}
@@ -204,14 +206,14 @@ export function autorig({THREE,scene,animations,entry,key,options}){
     const Lt=Math.max(3*rimL/m0,Math.sqrt(Math.abs(A2)/2)/5),el=(a,b)=>Math.hypot(Vt[a][0]-Vt[b][0],Vt[a][1]-Vt[b][1]);
     /* how long each side of each piece is (a rim edge never counts); only the pieces that change are measured again */
     const Ls=[],gauge=t=>{for(let k=0;k<3;k++){const a=T[t][k],b=T[t][(k+1)%3];Ls[t*3+k]=isRimE(a,b)?-1:el(a,b);}};for(let t=0;t<T.length;t++)gauge(t);
-    for(let guard=0;guard<6000;guard++){let bi=-1,bk=0,bL=Lt;for(let i=0;i<Ls.length;i++)if(Ls[i]>bL){bL=Ls[i];bi=(i/3)|0;bk=i%3;}
+    for(let guard=0;guard<6000;guard++){if(!(guard%32))await pause();let bi=-1,bk=0,bL=Lt;for(let i=0;i<Ls.length;i++)if(Ls[i]>bL){bL=Ls[i];bi=(i/3)|0;bk=i%3;}
      if(bi<0)break;const a=T[bi][bk],b=T[bi][(bk+1)%3],mi=Vt.length;Vt.push([(Vt[a][0]+Vt[b][0])/2,(Vt[a][1]+Vt[b][1])/2]);
      for(let t=T.length-1;t>=0;t--){const tr=T[t],ka=tr.indexOf(a),kb=tr.indexOf(b);if(ka<0||kb<0)continue;const c=tr[3-ka-kb];
       if((ka+1)%3===kb){T[t]=[a,mi,c];T.push([mi,b,c]);}else{T[t]=[b,mi,c];T.push([mi,a,c]);}gauge(t);gauge(T.length-1);}}
     const nb2=Vt.map(()=>new Set());for(const [a,b,c] of T){nb2[a].add(b).add(c);nb2[b].add(a).add(c);nb2[c].add(a).add(b);}
     for(let it=0;it<3;it++)for(let i=m0;i<Vt.length;i++){let sx=0,sz=0;for(const o of nb2[i]){sx+=Vt[o][0];sz+=Vt[o][1];}const k=nb2[i].size||1;Vt[i][0]=0.5*Vt[i][0]+0.5*sx/k;Vt[i][1]=0.5*Vt[i][1]+0.5*sz/k;}
     const dR=p=>{let d=Infinity;for(let i=0;i<m0;i++){const a=pts[i],b=pts[(i+1)%m0],ex=b[0]-a[0],ez=b[1]-a[1],t=Math.min(1,Math.max(0,((p[0]-a[0])*ex+(p[1]-a[1])*ez)/Math.max(1e-18,ex*ex+ez*ez)));d=Math.min(d,Math.hypot(a[0]+ex*t-p[0],a[1]+ez*t-p[1]));}return d;};
-    const dI=Vt.map((p,i)=>i<m0?0:dR(p)),dMax=Math.max(1e-9,...dI),ids=Vt.map((p,i)=>i<m0?rim[i]:addP(p[0],yc+h*ss0(0,dMax,dI[i]),p[1],bu));
+    await pause();const dI=Vt.map((p,i)=>i<m0?0:dR(p)),dMax=Math.max(1e-9,...dI),ids=Vt.map((p,i)=>i<m0?rim[i]:addP(p[0],yc+h*ss0(0,dMax,dI[i]),p[1],bu));
     for(const [a,b,c] of T)tri(ids[a],ids[b],ids[c]);}
    info.push({points:m0,star,area:+(Math.abs(A2)/2).toExponential(2),at:[+cx.toFixed(4),+cz.toFixed(4)]});}
   const add=P.length/3,grow=(nm,vals,k)=>{const a=g.attributes[nm];if(!a)return;const f=new Float32Array((n+add)*a.itemSize);f.set(a.array.subarray(0,n*a.itemSize));
@@ -228,10 +230,10 @@ export function autorig({THREE,scene,animations,entry,key,options}){
   for(let i=1;i+1<Vx.length;i++)out.push([Vx[0],Vx[i],Vx[i+1]]);return out;}
  /* the points to analyse and weight: the vertices still used by a triangle */
  const used=parts.map(p=>{const u=new Uint8Array(p.g.attributes.position.count);const ix=p.g.index?p.g.index.array:null;if(ix)for(let i=0;i<ix.length;i++)u[ix[i]]=1;else u.fill(1);return u;});
- const box=new THREE.Box3();parts.forEach((p,j)=>{const pos=p.g.attributes.position;for(let i=0;i<pos.count;i++)if(used[j][i])box.expandByPoint(V(pos.getX(i),pos.getY(i),pos.getZ(i)));});
+ await pause();const box=new THREE.Box3();parts.forEach((p,j)=>{const pos=p.g.attributes.position;for(let i=0;i<pos.count;i++)if(used[j][i])box.expandByPoint(V(pos.getX(i),pos.getY(i),pos.getZ(i)));});
  const up=V(0,1,0),ground=box.min.y,Hs=box.max.y-box.min.y;
  /* ---------------------------------------------------------------- 2. the joints ---------------------- */
- const sample=[];{let tot=0;parts.forEach((p,j)=>{tot+=p.g.attributes.position.count;});const step=Math.max(1,Math.floor(tot/9000));parts.forEach((p,j)=>{const pos=p.g.attributes.position;for(let i=0;i<pos.count;i+=step)if(used[j][i])sample.push(V(pos.getX(i),pos.getY(i),pos.getZ(i)));});}
+ await pause();const sample=[];{let tot=0;parts.forEach((p,j)=>{tot+=p.g.attributes.position.count;});const step=Math.max(1,Math.floor(tot/9000));parts.forEach((p,j)=>{const pos=p.g.attributes.position;for(let i=0;i<pos.count;i+=step)if(used[j][i])sample.push(V(pos.getX(i),pos.getY(i),pos.getZ(i)));});}
  let fwd;
  if(O.forward)fwd=TURN?V(0,0,1):arr(O.forward).setY(0).normalize();
  else{/* the body axis: the long way of the points seen from above; the head is the end that stands higher */
@@ -290,6 +292,7 @@ export function autorig({THREE,scene,animations,entry,key,options}){
   J2.tail1=rump;J2.tailTip=V(cx,tip.y,tip.z);J2.tail2=rump.clone().lerp(J2.tailTip,0.34);J2.tail3=rump.clone().lerp(J2.tailTip,0.68);
   const R={};for(const k in J2)R[k]=fromB(J2[k].x,J2[k].y,J2[k].z);return R;}
  /* ---------------------------------------------------------------- 3. bones and skin weights --------- */
+ await pause();
  const bones={},list=[];
  for(const [n,par] of BONES){const b=new THREE.Bone();b.name='ar_'+n;const p=J[n];if(par){b.position.copy(p).sub(J[par]);bones[par].add(b);}else b.position.copy(p);bones[n]=b;list.push(b);}
  const segs=BONES.filter(b=>b[2]).map(([n,par,ch])=>({n,i:list.indexOf(bones[n]),pi:par?list.indexOf(bones[par]):-1,a:J[n],b:J[ch],end:!BONES.some(x=>x[0]===ch)}));
@@ -307,10 +310,10 @@ export function autorig({THREE,scene,animations,entry,key,options}){
  for(let j=0;j<parts.length;j++){const {m,g}=parts[j],pos=g.attributes.position,n=pos.count;
   /* weld coincident vertices (texture seams) so smoothing never opens a crack */
   const key=new Map(),wid=new Int32Array(n);let nw=0;const q=1e5/Math.max(1e-9,Hs);
-  for(let i=0;i<n;i++){const k=Math.round(pos.getX(i)*q)+'_'+Math.round(pos.getY(i)*q)+'_'+Math.round(pos.getZ(i)*q);let w=key.get(k);if(w===undefined){w=nw++;key.set(k,w);}wid[i]=w;}
+  for(let i=0;i<n;i++){if(!(i%512))await pause();const k=Math.round(pos.getX(i)*q)+'_'+Math.round(pos.getY(i)*q)+'_'+Math.round(pos.getZ(i)*q);let w=key.get(k);if(w===undefined){w=nw++;key.set(k,w);}wid[i]=w;}
   const rep=new Int32Array(nw).fill(-1);for(let i=0;i<n;i++)if(rep[wid[i]]<0)rep[wid[i]]=i;
   const W=new Float32Array(nw*nb);
-  for(let w=0;w<nw;w++){const i=rep[w];tmp.fromBufferAttribute(pos,i);const b=toB(tmp),sx=b.x-cB;
+  for(let w=0;w<nw;w++){if(!(w%128))await pause();const i=rep[w];tmp.fromBufferAttribute(pos,i);const b=toB(tmp),sx=b.x-cB;
    let tot=0;for(const s of segs){const sd=side(s.n);if(sd&&sd*sx<-0.04*torsoL)continue;if(GROUP[s.n]==='tail'&&b.z>hipZ+0.02*torsoL)continue;
     ab.copy(s.b).sub(s.a);ap.copy(tmp).sub(s.a);const tr=ap.dot(ab)/Math.max(1e-12,ab.lengthSq()),t=Math.min(1,Math.max(0,tr));const d=ap.addScaledVector(ab,-t).length()/s.r;
     /* past its far joint a bone gives way to the next one (the head beyond the neck), and before its own joint to its parent */
@@ -319,9 +322,9 @@ export function autorig({THREE,scene,animations,entry,key,options}){
    if(tot>0)for(let k=0;k<nb;k++)W[w*nb+k]/=tot;else W[w*nb+list.indexOf(bones.hips)]=1;}
   /* smoothed over the surface: each welded vertex moves towards the mean of its neighbours */
   const idx=g.index?g.index.array:null;if(idx&&idx.length){const adj=new Map();const addE=(a,b)=>{if(a===b)return;let s=adj.get(a);if(!s){s=new Set();adj.set(a,s);}s.add(b);};
-   for(let t=0;t<idx.length;t+=3){const a=wid[idx[t]],b=wid[idx[t+1]],c=wid[idx[t+2]];addE(a,b);addE(b,a);addE(b,c);addE(c,b);addE(a,c);addE(c,a);}
-   const nbr=[];for(let w=0;w<nw;w++)nbr.push(adj.has(w)?[...adj.get(w)]:[]);let A=W,B=new Float32Array(W.length);
-   for(let it=0;it<(O.smooth!=null?O.smooth:4);it++){for(let w=0;w<nw;w++){const L=nbr[w];if(!L.length){for(let k=0;k<nb;k++)B[w*nb+k]=A[w*nb+k];continue;}for(let k=0;k<nb;k++){let s=0;for(const o of L)s+=A[o*nb+k];B[w*nb+k]=0.5*A[w*nb+k]+0.5*s/L.length;}}const T=A;A=B;B=T;}
+   for(let t=0;t<idx.length;t+=3){if(!(t%768))await pause();const a=wid[idx[t]],b=wid[idx[t+1]],c=wid[idx[t+2]];addE(a,b);addE(b,a);addE(b,c);addE(c,b);addE(a,c);addE(c,a);}
+   const nbr=[];for(let w=0;w<nw;w++){if(!(w%1024))await pause();nbr.push(adj.has(w)?[...adj.get(w)]:[]);}let A=W,B=new Float32Array(W.length);
+   for(let it=0;it<(O.smooth!=null?O.smooth:4);it++){for(let w=0;w<nw;w++){if(!(w%512))await pause();const L=nbr[w];if(!L.length){for(let k=0;k<nb;k++)B[w*nb+k]=A[w*nb+k];continue;}for(let k=0;k<nb;k++){let s=0;for(const o of L)s+=A[o*nb+k];B[w*nb+k]=0.5*A[w*nb+k]+0.5*s/L.length;}}const T=A;A=B;B=T;}
    if(A!==W)W.set(A);}
   /* tailChain (the raccoon's default): the tail is its own chain, so the thick tail never drags the haunch and a stepping hind leg
      never pulls the tail: each vertex is held by the tail bones or by the hind leg bones, whichever holds more of it, never both */
@@ -329,7 +332,7 @@ export function autorig({THREE,scene,animations,entry,key,options}){
    for(let w=0;w<nw;w++){let ts=0,ls=0;for(const k of tb)ts+=W[w*nb+k];for(const k of lb)ls+=W[w*nb+k];if(ts<=0||ls<=0)continue;const drop=ts>ls?lb:tb;let s2=0;for(const k of drop){s2+=W[w*nb+k];W[w*nb+k]=0;}
     const left=1-s2;if(left>1e-6)for(let k=0;k<nb;k++)W[w*nb+k]/=left;}}
   const si=new Uint16Array(n*4),sw=new Float32Array(n*4);
-  for(let i=0;i<n;i++){const w=wid[i],row=[];for(let k=0;k<nb;k++){const v=W[w*nb+k];if(v>0.004)row.push([k,v]);}row.sort((a,b)=>b[1]-a[1]);const top=row.slice(0,4);let s=0;for(const r of top)s+=r[1];
+  for(let i=0;i<n;i++){if(!(i%512))await pause();const w=wid[i],row=[];for(let k=0;k<nb;k++){const v=W[w*nb+k];if(v>0.004)row.push([k,v]);}row.sort((a,b)=>b[1]-a[1]);const top=row.slice(0,4);let s=0;for(const r of top)s+=r[1];
    if(!top.length){top.push([list.indexOf(bones.hips),1]);s=1;}for(let k=0;k<top.length;k++){si[4*i+k]=top[k][0];sw[4*i+k]=top[k][1]/s;}}
   g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));
   const sm=new THREE.SkinnedMesh(g,m.material);sm.name=(m.name||'body')+'_autorig';sm.castShadow=m.castShadow;sm.receiveShadow=m.receiveShadow;out.add(sm);meshes.push(sm);}
@@ -338,11 +341,11 @@ export function autorig({THREE,scene,animations,entry,key,options}){
     scaled about its joint, by their weight */
  if(O.grow){for(const nm in O.grow){const b=bones[nm];if(!b)continue;const f=+O.grow[nm]||1,bi=list.indexOf(b),c=J[nm];
   for(const sm of meshes){const pos=sm.geometry.attributes.position,si=sm.geometry.attributes.skinIndex,sw=sm.geometry.attributes.skinWeight;
-   for(let i=0;i<pos.count;i++){let w=0;for(let k=0;k<4;k++)if(si.getComponent(i,k)===bi)w+=sw.getComponent(i,k);
+   for(let i=0;i<pos.count;i++){if(!(i%512))await pause();let w=0;for(let k=0;k<4;k++)if(si.getComponent(i,k)===bi)w+=sw.getComponent(i,k);
     /* the bone's children ride along, so the weight of everything below it counts too */
     for(let k=0;k<4;k++){let o=list[si.getComponent(i,k)];if(o===b)continue;for(let p=o.parent;p&&p.isBone;p=p.parent)if(p===b){w+=sw.getComponent(i,k);break;}}
     if(w<=0)continue;tmp.fromBufferAttribute(pos,i).sub(c).multiplyScalar(1+(f-1)*Math.min(1,w)).add(c);pos.setXYZ(i,tmp.x,tmp.y,tmp.z);}
-   sm.geometry.computeVertexNormals();}}}
+   await pause();sm.geometry.computeVertexNormals();await pause();}}}
  /* ---------------------------------------------------------------- 4. the clips ---------------------- */
  const rest={};for(const k in J)rest[k]=J[k].clone();
  const child={};for(const [n,,c] of BONES)child[n]=c;
@@ -499,18 +502,18 @@ export function autorig({THREE,scene,animations,entry,key,options}){
   let mn=Infinity;const J=names.length,at=new Float64Array(J*8);for(let j=0;j<J;j++){const n=names[j],r=rest[n],q=s.Rw[n],P=s.P[n];if(!r||!q||!P)continue;at[j*8]=r.x;at[j*8+1]=r.y;at[j*8+2]=r.z;at[j*8+3]=q.x;at[j*8+4]=q.y;at[j*8+5]=q.z;at[j*8+6]=q.w;at[j*8+7]=P.y;}
   for(const e of lowV){let y=0;for(let k=3;k<e.length;k+=2){const o=e[k]*8,vx=e[0]-at[o],vy=e[1]-at[o+1],vz=e[2]-at[o+2],qx=at[o+3],qy=at[o+4],qz=at[o+5],qw=at[o+6],tx=2*(qy*vz-qz*vy),ty=2*(qz*vx-qx*vz),tz=2*(qx*vy-qy*vx);y+=e[k+1]*(at[o+7]+(vy+qw*ty+qz*tx-qx*tz));}if(y<mn)mn=y;}
   return mn<ground?ground-mn:0;}
- function bake(name,T,N,poseAt,travel,floor){const times=new Float32Array(N+1),qv={},pv=new Float32Array((N+1)*3);for(const n of names)qv[n]=new Float32Array((N+1)*4);
-  for(let i=0;i<=N;i++){const ph=i/N;times[i]=ph*T;const pz=poseAt(ph%1,(travel||0)*ph);let s=solve(pz);
+ async function bake(name,T,N,poseAt,travel,floor){const times=new Float32Array(N+1),qv={},pv=new Float32Array((N+1)*3);for(const n of names)qv[n]=new Float32Array((N+1)*4);
+  for(let i=0;i<=N;i++){await pause();const ph=i/N;times[i]=ph*T;const pz=poseAt(ph%1,(travel||0)*ph);let s=solve(pz);
    if(floor){const l0=lift(s);if(l0>0){pz.root.addScaledVector(U,l0);s=solve(pz);}}   // the body raised over the paws, which stay where they are
    for(const n of names){const q=s.loc[n];if(i>0){const o=qv[n];const j=4*(i-1);if(o[j]*q.x+o[j+1]*q.y+o[j+2]*q.z+o[j+3]*q.w<0){q.x=-q.x;q.y=-q.y;q.z=-q.z;q.w=-q.w;}}qv[n].set([q.x,q.y,q.z,q.w],4*i);}
    const lf=floor?lift(s):0;if(floor)(lifts[name]=lifts[name]||[]).push(+lf.toFixed(4));pv.set([s.P.root.x,s.P.root.y+lf,s.P.root.z],3*i);}
   const tracks=[new THREE.VectorKeyframeTrack('ar_root.position',times,pv)];for(const n of names)if(n!=='root')tracks.push(new THREE.QuaternionKeyframeTrack('ar_'+n+'.quaternion',times,qv[n]));
   return new THREE.AnimationClip(name,T,tracks);}
  const clips=[];const GS=Object.assign({},GAITS[kind==='raccoon'?'raccoon':'quadruped']);if(O.gait)for(const g in O.gait)GS[g]=Object.assign({},GS[g]||GAITS.quadruped.walk,O.gait[g]);
- if(tpl==='hare'){clips.push(bake('autorig.idle',3.2,48,idlePose,0));clips.push(bake('autorig.hop',0.5,30,ph=>hopPose(ph,HOP),0,true));clips.push(bake('autorig.bound',0.3,30,ph=>hopPose(ph,BOUND),0,true));if(!standing)clips.push(bake('autorig.sit',4,32,bindPose,0));}
- else{clips.push(bake('autorig.idle',3.2,48,idlePose,0));
-  for(const g of ['walk','trot','run']){const G=GS[g];if(!G)continue;clips.push(bake('autorig.'+g,G.T,g==='walk'?32:24,(ph,tr)=>gaitPose(G,ph,tr),G.stride*Lleg));}
-  if(!standing)clips.push(bake('autorig.sit',4,32,bindPose,0));else if(sitCfg)clips.push(bake('autorig.sit',4,32,sitPose,0,true));}
+ if(tpl==='hare'){clips.push(await bake('autorig.idle',3.2,48,idlePose,0));clips.push(await bake('autorig.hop',0.5,30,ph=>hopPose(ph,HOP),0,true));clips.push(await bake('autorig.bound',0.3,30,ph=>hopPose(ph,BOUND),0,true));if(!standing)clips.push(await bake('autorig.sit',4,32,bindPose,0));}
+ else{clips.push(await bake('autorig.idle',3.2,48,idlePose,0));
+  for(const g of ['walk','trot','run']){const G=GS[g];if(!G)continue;clips.push(await bake('autorig.'+g,G.T,g==='walk'?32:24,(ph,tr)=>gaitPose(G,ph,tr),G.stride*Lleg));}
+  if(!standing)clips.push(await bake('autorig.sit',4,32,bindPose,0));else if(sitCfg)clips.push(await bake('autorig.sit',4,32,sitPose,0,true));}
  out.userData.autorig={template:kind,bones:list.length,joints:Object.fromEntries(Object.entries(J).map(([k,v])=>[k,v.toArray().map(x=>+x.toFixed(4))])),standingBind:standing,
   ground:+ground.toFixed(4),hopSweep:tpl==='hare'?+(HOP.R*HOP.S).toFixed(5):undefined,boundSweep:tpl==='hare'?+(BOUND.R*BOUND.S).toFixed(5):undefined,hopGround:[0.86,0.16],lifts,toesAboveGround:['toeL','toeR','toeHL','toeHR'].map(n=>+(J[n].y-ground).toFixed(4)),legLength:+Lleg.toFixed(4),torsoLength:+torsoL.toFixed(4),pitchDeg:+(pitch0*180/Math.PI).toFixed(1),sitPitchDeg:sitCfg?+(sitCfg.th*180/Math.PI).toFixed(1):undefined,clips:clips.map(c=>c.name),vertices:meshes.reduce((a,m)=>a+m.geometry.attributes.position.count,0),
   soles:meshes.reduce((a,m)=>a.concat(m.geometry.userData.soleLoops||[]),[])};

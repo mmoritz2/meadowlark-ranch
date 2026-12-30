@@ -36,12 +36,12 @@ export const plant=(c,now)=>({c:CROPS[c]?c:'carrot',at:now,w:0});
 /** what the save may hold; a bed whose piece is gone falls away when somebody looks after it (`alive`: piece ids) */
 export function clean(y,alive=null){
  const n=(v,a,b)=>Math.min(b,Math.max(a,Math.round(+v)||0)),o={fed:{},days:{},beds:{}};
- for(const k in FAMILIES){if(typeof y?.fed?.[k]==='string'&&y.fed[k])o.fed[k]=y.fed[k].slice(0,24);const d=n(y?.days?.[k],0,9999);if(d)o.days[k]=d;}
+ for(const k in FAMILIES){if(typeof y?.fed?.[k]==='string'&&y.fed[k])o.fed[k]=y.fed[k].slice(0,24);const d=n(y?.days?.[k],0,999);if(d)o.days[k]=d;}
  for(const [id,b]of Object.entries(y?.beds||{}))if(CROPS[b?.c]&&b.at>0&&(!alive||alive.has(id)))o.beds[id]={c:b.c,at:b.at,w:b.w>0?b.w:0};return o;
 }
 /** One handful of grain: the first of a day counts, brings a thank-you, and is remembered. */
 export function feed(y,family,today){const o=clean(y);if(!FAMILIES[family]||o.fed[family]===today)return {rec:o,thanks:null,friends:(o.days[family]||0)>=FRIENDS,now:false};
- o.fed[family]=today;o.days[family]=(o.days[family]||0)+1;return {rec:o,thanks:FAMILIES[family].thanks,friends:o.days[family]>=FRIENDS,now:o.days[family]===FRIENDS};}
+ o.fed[family]=today;o.days[family]=Math.min(999,(o.days[family]||0)+1);return {rec:o,thanks:FAMILIES[family].thanks,friends:o.days[family]>=FRIENDS,now:o.days[family]===FRIENDS};}
 /* ---- the day of an animal ---- */
 /** Do they go in? With the dark, and in heavy rain. */
 export const homeTime=(dayT,rain=0)=>dayT<.15||dayT>.86||rain>.55;

@@ -5,7 +5,7 @@
 import {riderOf,layWay,paceTable,meanSpeed,company,lane,startLane,funnel,holding,ROOM,GATE} from '../race-riders.mjs?v=short-cuts-1';
 import {cutLine,daring} from '../race-cuts.mjs?v=1';
 import {createHoofContacts,playHoofImpact} from '../riding-feedback.js?v=snow-light-1';
-import {smallMemory} from '../small-memory.mjs?v=hair-cuts-1';
+import {smallMemory} from '../small-memory.mjs?v=yard-1';
 export function install(G){
  const T=G.THREE,W=G.world,H=G.horse,P=H.player,small=smallMemory(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  let crew=null,field=null,out=[],finished=null,clock=0;

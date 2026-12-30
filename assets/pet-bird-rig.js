@@ -43,9 +43,9 @@ const DEF_J={
  tail1:[0,0.07,-0.072],tail2:[0,0.036,-0.118],tailTip:[0,0.006,-0.158],
  thighL:[0.026,0.098,0.004],shankL:[0.027,0.054,-0.002],footL:[0.022,0.01,0.012],toeL:[0.02,0.002,0.04],
  wingL:[0.052,0.19,-0.012]};
-export async function birdRig({THREE,scene,animations,entry,key,options}){
+export async function birdRig({THREE,scene,animations,entry,key,options,rest:pause=()=>{}}){   // `rest`: see assets/pet-autorig.js
  const O=options||{};
- if(O.rigged)return rigSkinned({THREE,scene,animations,O});   // (small birds) a model that came rigged (the chick): its own skeleton and idle, the rest baked on its bones
+ if(O.rigged)return rigSkinned({THREE,scene,animations,O,pause});   // (small birds) a model that came rigged (the chick): its own skeleton and idle, the rest baked on its bones
  const V=(x,y,z)=>new THREE.Vector3(x,y,z),A=a=>V(+a[0]||0,+a[1]||0,+a[2]||0);
  scene.updateMatrixWorld(true);
  /* ------------------------------------------------ 1. the scan, baked into the bird's frame ---------- */
@@ -57,39 +57,39 @@ export async function birdRig({THREE,scene,animations,entry,key,options}){
  const g0=scan.geometry,M=new THREE.Matrix4().multiplyMatrices(toBird,scan.matrixWorld),NM=new THREE.Matrix3().getNormalMatrix(M);
  const pos0=g0.attributes.position,n0=g0.attributes.normal,uv0=g0.attributes.uv,col0=g0.attributes.color;
  let N=pos0.count,P=new Float32Array(N*3),Nn=new Float32Array(N*3),UV=null,COL=null;const v=V(),nv=V();
- for(let i=0;i<N;i++){v.fromBufferAttribute(pos0,i).applyMatrix4(M);P[3*i]=v.x;P[3*i+1]=v.y;P[3*i+2]=v.z;if(n0){nv.fromBufferAttribute(n0,i).applyMatrix3(NM).normalize();Nn[3*i]=nv.x;Nn[3*i+1]=nv.y;Nn[3*i+2]=nv.z;}}
+ for(let i=0;i<N;i++){if(!(i%1024))await pause();v.fromBufferAttribute(pos0,i).applyMatrix4(M);P[3*i]=v.x;P[3*i+1]=v.y;P[3*i+2]=v.z;if(n0){nv.fromBufferAttribute(n0,i).applyMatrix3(NM).normalize();Nn[3*i]=nv.x;Nn[3*i+1]=nv.y;Nn[3*i+2]=nv.z;}}
  /* the stump: every triangle with a corner below the cut goes, then any scrap left floating on its own */
  const idx0=g0.index?Array.from(g0.index.array):[...Array(N).keys()];
  const cutY=O.crop&&O.crop.belowY!=null?+O.crop.belowY:-1e9;
  let tri=[];for(let t=0;t<idx0.length;t+=3){const a=idx0[t],b=idx0[t+1],c=idx0[t+2];if(P[3*a+1]<cutY||P[3*b+1]<cutY||P[3*c+1]<cutY)continue;tri.push(a,b,c);}
  {/* keep the pieces that matter: union by shared (welded) positions, drop pieces under 1.5% of the triangles */
   const par=new Int32Array(N).map((_,i)=>i),f=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x];}return x;},un=(a,b)=>{a=f(a);b=f(b);if(a!==b)par[a]=b;};
-  const weld=new Map();for(let i=0;i<N;i++){const k=Math.round(P[3*i]*2e4)+','+Math.round(P[3*i+1]*2e4)+','+Math.round(P[3*i+2]*2e4);const w=weld.get(k);if(w==null)weld.set(k,i);else un(i,w);}
+  await pause();const weld=new Map();for(let i=0;i<N;i++){if(!(i%512))await pause();const k=Math.round(P[3*i]*2e4)+','+Math.round(P[3*i+1]*2e4)+','+Math.round(P[3*i+2]*2e4);const w=weld.get(k);if(w==null)weld.set(k,i);else un(i,w);}
   for(let t=0;t<tri.length;t+=3){un(tri[t],tri[t+1]);un(tri[t],tri[t+2]);}
-  const cnt=new Map();for(let t=0;t<tri.length;t+=3){const r=f(tri[t]);cnt.set(r,(cnt.get(r)||0)+1);}
+  await pause();const cnt=new Map();for(let t=0;t<tri.length;t+=3){const r=f(tri[t]);cnt.set(r,(cnt.get(r)||0)+1);}
   const keep=tri.length/3*0.015,out=[];for(let t=0;t<tri.length;t+=3)if(cnt.get(f(tri[t]))>=keep)out.push(tri[t],tri[t+1],tri[t+2]);tri=out;}
  /* the head turned back to face forward: a twist about the neck, all of it above the neck's top, none
     below its base, and fading out to the side (the shoulders stay where they are) */
  /* only the vertices still used (the stump's would otherwise count in the bounds the game fits to) */
- {const map=new Int32Array(N).fill(-1);let m=0;for(const i of tri)if(map[i]<0)map[i]=m++;
+ {await pause();const map=new Int32Array(N).fill(-1);let m=0;for(const i of tri)if(map[i]<0)map[i]=m++;
   const P2=new Float32Array(m*3),N2=new Float32Array(m*3),U2=uv0?new Float32Array(m*2):null,C2=col0?new Float32Array(m*3):null;
   for(let i=0;i<N;i++){const j=map[i];if(j<0)continue;for(let k=0;k<3;k++){P2[3*j+k]=P[3*i+k];N2[3*j+k]=Nn[3*i+k];}if(U2){U2[2*j]=uv0.getX(i);U2[2*j+1]=uv0.getY(i);}if(C2){C2[3*j]=col0.getX(i);C2[3*j+1]=col0.getY(i);C2[3*j+2]=col0.getZ(i);}}
   tri=tri.map(i=>map[i]);P=P2;Nn=N2;N=m;UV=U2;COL=C2;}
  /* the cut leaves openings on its plane (under the tail's tip, the soles of the toes), and the scan is drawn from
     the front only: each is closed with a cap, so the sky never shows through the bird */
  const scanMat0=Array.isArray(scan.material)?scan.material[0]:scan.material,TX=texSampler(scanMat0&&scanMat0.map);
- let WELD=null;{const c=capCut(THREE,P,Nn,UV,COL,tri,cutY,TX);if(c){P=c.P;Nn=c.Nn;UV=c.UV;COL=c.COL;tri=c.tri;N=P.length/3;WELD=c.weld;}}
+ await pause();let WELD=null;{const c=await capCut(pause,THREE,P,Nn,UV,COL,tri,cutY,TX);if(c){P=c.P;Nn=c.Nn;UV=c.UV;COL=c.COL;tri=c.tri;N=P.length/3;WELD=c.weld;}}
  /* (small birds) a scan lying on its belly stood up: the cut bottom rounded off (each vertex near the cut drawn in towards the
     cut's middle, more the nearer it is, so the cap shrinks and the belly is round), then the whole scan lifted onto the legs
     the rig draws (stand: {lift, round}; the joints are given in the lifted frame, the ground at the cut) */
- const ST=O.stand||null;
+ await pause();const ST=O.stand||null;
  if(ST&&cutY>-1e8){const R0=+ST.round||0.012,lift=+ST.lift||0;let cx=0,cz=0,cn=0;for(let i=0;i<N;i++)if(P[3*i+1]<cutY+0.002){cx+=P[3*i];cz+=P[3*i+2];cn++;}if(cn){cx/=cn;cz/=cn;}
   for(let i=0;i<N;i++){const y=P[3*i+1];if(y<cutY+R0&&R0>0){const t=clamp((y-cutY)/R0,0,1),k=0.3+0.7*Math.sqrt(Math.max(0,1-(1-t)*(1-t)));P[3*i]=cx+(P[3*i]-cx)*k;P[3*i+2]=cz+(P[3*i+2]-cz)*k;P[3*i+1]=y-R0*0.35*(1-t)*(1-t);}
    P[3*i+1]+=lift;}
   if(R0>0){/* the rounded part's normals again, from its faces */const acc=new Float32Array(3*N);for(let t=0;t<tri.length;t+=3){const a=tri[t],b=tri[t+1],c=tri[t+2];if(Math.min(P[3*a+1],P[3*b+1],P[3*c+1])>cutY+lift+R0)continue;const ux=P[3*b]-P[3*a],uy=P[3*b+1]-P[3*a+1],uz=P[3*b+2]-P[3*a+2],vx=P[3*c]-P[3*a],vy=P[3*c+1]-P[3*a+1],vz=P[3*c+2]-P[3*a+2];const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const r of [a,b,c]){acc[3*r]+=nx;acc[3*r+1]+=ny;acc[3*r+2]+=nz;}}
    const W0=WELD||weldOf(P),A2=new Float32Array(3*N);for(let i=0;i<N;i++){const r=W0[i];A2[3*r]+=acc[3*i];A2[3*r+1]+=acc[3*i+1];A2[3*r+2]+=acc[3*i+2];}
    for(let i=0;i<N;i++){if(P[3*i+1]>cutY+lift+R0)continue;const r=W0[i],l=Math.hypot(A2[3*r],A2[3*r+1],A2[3*r+2]);if(l>0){const w=1-clamp((P[3*i+1]-cutY-lift)/R0,0,1);Nn[3*i]=lerp(Nn[3*i],A2[3*r]/l,w);Nn[3*i+1]=lerp(Nn[3*i+1],A2[3*r+1]/l,w);Nn[3*i+2]=lerp(Nn[3*i+2],A2[3*r+2]/l,w);}}}}
- if(!WELD)WELD=weldOf(P);const ADJ=adjOf(WELD,tri);
+ await pause();if(!WELD)WELD=weldOf(P);await pause();const ADJ=adjOf(WELD,tri);await pause();
  /* (small birds) headRound: {c:[x,y,z], r, k, front}: a scan whose head came out boxy (the AI duckling's, flat-backed and
     flat-topped seen from behind) rounded off: an ellipsoid fitted to the head's points (their extents about c, within r,
     above the neck) and every point of the back of the head outside it drawn in towards it by k (the face, the eyes and the
@@ -113,7 +113,7 @@ export async function birdRig({THREE,scene,animations,entry,key,options}){
    for(let i=0;i<N;i++){if(WELD[i]!==i)continue;const x=P[3*i]-c.x,y=P[3*i+1]-c.y,z=P[3*i+2]-c.z,d=Math.hypot(x,y,z);
     const wn=NP?sstep(+NP[0]-0.004,+NP[0],y)*(1-sstep(+NP[1],+NP[1]+0.004,y))*(1-sstep(-0.012,-0.004,z))*(1-sstep(R2*0.8,R2*1.1,Math.hypot(x,z))):0;if(d>R2&&wn<=0)continue;
     wS[i]=Math.max(d>R2?0:sstep(-0.45*r,-0.15*r,y)*(1-sstep(-fr,fr,z)*(1-cw(y)))*(1-sstep(R2*0.75,R2,d)),wn);}
-   for(let it=0;it<2*SMH;it++){const lam=it%2?-0.53:0.5;
+   for(let it=0;it<2*SMH;it++){await pause();const lam=it%2?-0.53:0.5;
     for(let i=0;i<N;i++){if(WELD[i]!==i||wS[i]<=0)continue;const d0=deg[i],d1=deg[i+1];if(d1===d0)continue;let x=0,y=0,z=0;for(let j=d0;j<d1;j++){const q=3*nb[j];x+=P[q];y+=P[q+1];z+=P[q+2];}const n=d1-d0,kk=lam*wS[i];
      Q2[3*i]=P[3*i]+(x/n-P[3*i])*kk;Q2[3*i+1]=P[3*i+1]+(y/n-P[3*i+1])*kk;Q2[3*i+2]=P[3*i+2]+(z/n-P[3*i+2])*kk;}
     for(let i=0;i<N;i++){if(WELD[i]!==i||wS[i]<=0)continue;P[3*i]=Q2[3*i];P[3*i+1]=Q2[3*i+1];P[3*i+2]=Q2[3*i+2];}}
@@ -125,7 +125,7 @@ export async function birdRig({THREE,scene,animations,entry,key,options}){
     seen head on) filled out: between y0 and y1 every slice of the scan ahead of z is widened (x only, never narrowed) to a width
     running from w0 (half-width at y0, the breast) to w1 (at y1, under the head), so the head sits on a short thick neck as a
     duckling's does, then (smooth: passes) the chin's ledge eased; the moved normals taken again from the faces */
- if(O.neckFill&&O.neckFill.y){const NF=O.neckFill,y0=+NF.y[0],y1=+NF.y[1],w0=+NF.w[0],w1=+NF.w[1],zm=NF.z!=null?+NF.z:-1,ed=+NF.edge||0.004,bin=0.001;
+ await pause();if(O.neckFill&&O.neckFill.y){const NF=O.neckFill,y0=+NF.y[0],y1=+NF.y[1],w0=+NF.w[0],w1=+NF.w[1],zm=NF.z!=null?+NF.z:-1,ed=+NF.edge||0.004,bin=0.001;
   const nb0=Math.floor((y0-ed)/bin),nb1=Math.ceil((y1+ed)/bin),cur=new Float32Array(nb1-nb0+1);
   for(let i=0;i<N;i++){const y=P[3*i+1],z=P[3*i+2];if(z<zm||y<y0-ed||y>y1+ed)continue;const b=Math.round(y/bin)-nb0;if(b>=0&&b<cur.length)cur[b]=Math.max(cur[b],Math.abs(P[3*i]));}
   const kOf=new Float32Array(cur.length);for(let b=0;b<cur.length;b++){const y=(b+nb0)*bin,t=clamp((y-y0)/Math.max(1e-6,y1-y0),0,1),tw=lerp(w0,w1,t);kOf[b]=cur[b]>1e-4?Math.max(1,tw/cur[b]):1;}
@@ -134,26 +134,26 @@ export async function birdRig({THREE,scene,animations,entry,key,options}){
   for(let i=0;i<N;i++){const y=P[3*i+1],z=P[3*i+2];if(y<y0-ed||y>y1+ed)continue;const b=clamp(Math.round(y/bin)-nb0,0,cur.length-1);const tp=sstep(y0-ed,y0,y)*(1-sstep(y1,y1+ed,y))*sstep(zm-0.006,zm,z);const k=1+(ks[b]-1)*tp;if(k<=1.0001)continue;P[3*i]*=k;moved[i]=1;nm++;}
   /* (smooth: the ledge where the chin overhangs the neck eased by a few passes of neighbour averaging, across the top of the band) */
   const SMN=+NF.smooth||0;if(SMN>0){const {deg,nb}=ADJ,wS=new Float32Array(N);for(let i=0;i<N;i++){if(WELD[i]!==i)continue;const y=P[3*i+1],z=P[3*i+2];wS[i]=sstep(y1-0.006,y1,y)*(1-sstep(y1+ed,y1+ed+0.006,y))*sstep(zm,zm+0.01,z);}
-   const Q2=new Float32Array(3*N);for(let it=0;it<SMN;it++){for(let i=0;i<N;i++){if(WELD[i]!==i||wS[i]<=0)continue;const d0=deg[i],d1=deg[i+1];if(d1===d0)continue;let x=0,y=0,z=0;for(let j=d0;j<d1;j++){const q=3*nb[j];x+=P[q];y+=P[q+1];z+=P[q+2];}Q2[3*i]=P[3*i]+(x/(d1-d0)-P[3*i])*0.5*wS[i];Q2[3*i+1]=P[3*i+1]+(y/(d1-d0)-P[3*i+1])*0.5*wS[i];Q2[3*i+2]=P[3*i+2]+(z/(d1-d0)-P[3*i+2])*0.5*wS[i];}
+   const Q2=new Float32Array(3*N);for(let it=0;it<SMN;it++){await pause();for(let i=0;i<N;i++){if(WELD[i]!==i||wS[i]<=0)continue;const d0=deg[i],d1=deg[i+1];if(d1===d0)continue;let x=0,y=0,z=0;for(let j=d0;j<d1;j++){const q=3*nb[j];x+=P[q];y+=P[q+1];z+=P[q+2];}Q2[3*i]=P[3*i]+(x/(d1-d0)-P[3*i])*0.5*wS[i];Q2[3*i+1]=P[3*i+1]+(y/(d1-d0)-P[3*i+1])*0.5*wS[i];Q2[3*i+2]=P[3*i+2]+(z/(d1-d0)-P[3*i+2])*0.5*wS[i];}
     for(let i=0;i<N;i++){if(WELD[i]!==i||wS[i]<=0)continue;P[3*i]=Q2[3*i];P[3*i+1]=Q2[3*i+1];P[3*i+2]=Q2[3*i+2];if(!moved[i]){moved[i]=1;nm++;}}}
    for(let i=0;i<N;i++){const r=WELD[i];if(r!==i&&wS[r]>0){P[3*i]=P[3*r];P[3*i+1]=P[3*r+1];P[3*i+2]=P[3*r+2];if(!moved[i]){moved[i]=1;nm++;}}}}
   if(nm){const acc=new Float32Array(3*N);for(let t=0;t<tri.length;t+=3){const a=tri[t],b=tri[t+1],cc=tri[t+2];if(!moved[a]&&!moved[b]&&!moved[cc])continue;const ux=P[3*b]-P[3*a],uy=P[3*b+1]-P[3*a+1],uz=P[3*b+2]-P[3*a+2],vx=P[3*cc]-P[3*a],vy=P[3*cc+1]-P[3*a+1],vz=P[3*cc+2]-P[3*a+2];const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const q of [a,b,cc]){const rq=WELD[q];acc[3*rq]+=nx;acc[3*rq+1]+=ny;acc[3*rq+2]+=nz;}}
    for(let i=0;i<N;i++){if(!moved[i])continue;const rq=WELD[i],l=Math.hypot(acc[3*rq],acc[3*rq+1],acc[3*rq+2]);if(l>0){Nn[3*i]=acc[3*rq]/l;Nn[3*i+1]=acc[3*rq+1]/l;Nn[3*i+2]=acc[3*rq+2]/l;}}}}
  /* the pocket under the folded wing's edge on the rump (a gap the scan caught as a deep, black hollow, which faces up
     and back in flight and looked like a hole from the rider's seat): smoothed shut, its hollow drawn as plumage */
- const PK=O.pocket?fillPocket(P,Nn,UV,tri,TX,O.pocket,WELD,ADJ):null;
+ await pause();const PK=O.pocket?await fillPocket(pause,P,Nn,UV,tri,TX,O.pocket,WELD,ADJ):null;
  const NK=O.neck||{},nb=A(NK.base||[0,0.19,0.025]),nh=A(NK.head||[0,0.245,0.045]),nAx=nh.clone().sub(nb),nLen=nAx.length();nAx.normalize();
  const twist=(+O.headTwistDeg||0)*Math.PI/180,nR=+NK.radius||0.065;
- if(twist){const q=new THREE.Quaternion(),d=V(),along=V();
-  for(let i=0;i<N;i++){v.set(P[3*i],P[3*i+1],P[3*i+2]);d.copy(v).sub(nb);const t=d.dot(nAx)/nLen;if(t<=-0.1)continue;
+ await pause();if(twist){const q=new THREE.Quaternion(),d=V(),along=V();
+  for(let i=0;i<N;i++){if(!(i%1024))await pause();v.set(P[3*i],P[3*i+1],P[3*i+2]);d.copy(v).sub(nb);const t=d.dot(nAx)/nLen;if(t<=-0.1)continue;
    along.copy(nAx).multiplyScalar(d.dot(nAx));const rr=d.distanceTo(along);
    const w=sstep(-0.1,0.9,t)*(1-sstep(nR*0.8,nR*1.25,rr)*(1-sstep(0.9,1.4,t)));if(w<=0)continue;
    q.setFromAxisAngle(nAx,twist*w);d.applyQuaternion(q).add(nb);P[3*i]=d.x;P[3*i+1]=d.y;P[3*i+2]=d.z;
    nv.set(Nn[3*i],Nn[3*i+1],Nn[3*i+2]).applyQuaternion(q);Nn[3*i]=nv.x;Nn[3*i+1]=nv.y;Nn[3*i+2]=nv.z;}}
  const body=new THREE.BufferGeometry();
- const EXP=exposure(THREE,P,Nn,UV,tri,TX,O.exposure||{},PK&&PK.fill,WELD,ADJ);
+ await pause();const EXP=await exposure(pause,THREE,P,Nn,UV,tri,TX,O.exposure||{},PK&&PK.fill,WELD,ADJ);
  if(EXP)body.setAttribute('owlLift',new THREE.BufferAttribute(EXP.lift,3));
- const TNT=O.tint?recolor(THREE,P,Nn,UV,tri,TX,O.tint,WELD,ADJ):null;if(TNT){body.setAttribute('birdTint',new THREE.BufferAttribute(TNT,4));body.setAttribute('birdTintK',new THREE.BufferAttribute(TNT.amount,1));body.setAttribute('birdTintD',new THREE.BufferAttribute(TNT.detail,1));}
+ await pause();const TNT=O.tint?await recolor(pause,THREE,P,Nn,UV,tri,TX,O.tint,WELD,ADJ):null;if(TNT){body.setAttribute('birdTint',new THREE.BufferAttribute(TNT,4));body.setAttribute('birdTintK',new THREE.BufferAttribute(TNT.amount,1));body.setAttribute('birdTintD',new THREE.BufferAttribute(TNT.detail,1));}
  body.setAttribute('position',new THREE.BufferAttribute(P,3));body.setAttribute('normal',new THREE.BufferAttribute(Nn,3));
  if(UV)body.setAttribute('uv',new THREE.BufferAttribute(UV,2));
  if(COL)body.setAttribute('color',new THREE.BufferAttribute(COL,3));
@@ -183,7 +183,7 @@ export async function birdRig({THREE,scene,animations,entry,key,options}){
  /* ------------------------------------------------ skin weights of the scan ------------------------- */
  const SI=new Uint16Array(N*4),SW=new Float32Array(N*4),p=V();
  const legTop=Math.max(J.shankL.y,J.shankR.y)+0.012,LEGD=!!(O.legs&&O.legs.drawn);   // (drawn legs: the scan has none of its own, it is all body)
- for(let i=0;i<N;i++){p.set(P[3*i],P[3*i+1],P[3*i+2]);const w={};
+ for(let i=0;i<N;i++){if(!(i%128))await pause();p.set(P[3*i],P[3*i+1],P[3*i+2]);const w={};
   /* the neck and head by height along the neck, shared over four joints so a big turn never pinches */
   const d=p.clone().sub(nb),t=d.dot(nAx)/nLen,rr=d.clone().addScaledVector(nAx,-d.dot(nAx)).length();
   const headW=clamp(sstep(-0.15,0.05,t)*(1-sstep(nR*0.85,nR*1.3,rr)*(1-sstep(0.9,1.3,t))),0,1);
@@ -208,7 +208,7 @@ export async function birdRig({THREE,scene,animations,entry,key,options}){
   const top=Object.entries(w).sort((a,b)=>b[1]-a[1]).slice(0,4),tot=top.reduce((x,y)=>x+y[1],0)||1;
   for(let k=0;k<4;k++){SI[4*i+k]=top[k]?BI[top[k][0]]:0;SW[4*i+k]=top[k]?top[k][1]/tot:0;}}
  /* smoothed over the welded surface, a few passes, so no seam shows between the bands */
- smoothWeights(THREE,body,SI,SW,names.length,3);
+ await smoothWeights(pause,body,SI,SW,names.length,3);await pause();
  body.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(SI,4));body.setAttribute('skinWeight',new THREE.Float32BufferAttribute(SW,4));
  const scanMat=Array.isArray(scan.material)?scan.material[0]:scan.material;scanMat.side=THREE.FrontSide;
  /* ------------------------------------------------ 2. the wings --------------------------------------- */
@@ -216,8 +216,8 @@ export async function birdRig({THREE,scene,animations,entry,key,options}){
     scan's texture): no second model to load */
  const STUB=WG.style==='stub';   // (small birds) a duckling's wing: a short downy paddle, not a flight-feathered wing
  const wingGeo=STUB?buildStubWing(THREE,WG,J,wLen,WJ,BI):buildWing(THREE,WG,J,wLen,WJ,BI);
- const wingTex=STUB?paintStubWing(THREE,WG):paintWing(THREE,scanMat&&scanMat.map?scanMat.map.image:null,WG);
- const MN=O.meshName||'owl';   // (the owl's meshes keep their names: owl-body, owl-wings)
+ await pause();const wingTex=STUB?await paintStubWing(pause,THREE,WG):await paintWing(pause,THREE,scanMat&&scanMat.map?scanMat.map.image:null,WG);
+ await pause();const MN=O.meshName||'owl';   // (the owl's meshes keep their names: owl-body, owl-wings)
  const group=new THREE.Group();group.name=MN+'-rig';group.add(bones.root);group.updateMatrixWorld(true);
  const skel=new THREE.Skeleton(list);   // bone inverses from the bind pose, now that the bones are placed
  /* the scan's own material, as the owl's (its exposure lift, and the underparts lit a little by the sky, as the underwing is) */
@@ -246,7 +246,7 @@ export async function birdRig({THREE,scene,animations,entry,key,options}){
  for(const m of meshes){group.add(m);m.bind(skel,new THREE.Matrix4());m.frustumCulled=false;}
  group.updateMatrixWorld(true);
  /* ------------------------------------------------ 4. the clips --------------------------------------- */
- const clips=bakeClips(THREE,bones,names,J,O);
+ await pause();const clips=await bakeClips(pause,THREE,bones,names,J,O);
  group.userData.birdRig={bones:list.length,clips:clips.map(c=>c.name),joints:Object.fromEntries(Object.entries(J).map(([k,v])=>[k,v.toArray().map(x=>+x.toFixed(4))])),
   triangles:tri.length/3,wingTriangles:wingGeo.index?wingGeo.index.count/3:wingGeo.attributes.position.count/3,twistDeg:+O.headTwistDeg||0};
  return {scene:group,animations:clips};
@@ -269,7 +269,7 @@ export default birdRig;
    fly:{hz, amp, raise, scap, pitch (+ forward), wingScale}, reweight:[{from, to, above, xBelow}],
    down:{yellow, sheen, sheenColor, fuzz, keep:{belowY, beak:[x,y,z,r]}, shells:{n, len, density, droop, far}}}
    -> clips bird.idle, bird.scurry, bird.run, bird.takeoff, bird.fly, bird.land */
-async function rigSkinned({THREE,scene,animations,O}){
+async function rigSkinned({THREE,scene,animations,O,pause}){
  const V=(x,y,z)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion();
  scene.updateMatrixWorld(true);
  let mesh=null;scene.traverse(o=>{if(o.isSkinnedMesh&&(!mesh||o.geometry.attributes.position.count>mesh.geometry.attributes.position.count))mesh=o;});
@@ -360,9 +360,9 @@ async function rigSkinned({THREE,scene,animations,O}){
  const landAt=u=>{toRest();const k=1-sstep(0.55,0.95,u);flyPose((u*0.6*fHz)%1,k);
   if(u>0.35&&u<0.9){const r=Math.sin(Math.PI*(u-0.35)/0.55);pitchAt(-0.15*r);}};
  /* bake: read every bone back, each frame */
- const tracksOf=(name,T,n,poseAt,scaleW,travel)=>{const times=new Float32Array(n+1),qv=new Map(),pv=new Float32Array((n+1)*3),sv={L:new Float32Array((n+1)*3),R:new Float32Array((n+1)*3)},pb=new Float32Array((n+1)*3);
+ const tracksOf=async(name,T,n,poseAt,scaleW,travel)=>{const times=new Float32Array(n+1),qv=new Map(),pv=new Float32Array((n+1)*3),sv={L:new Float32Array((n+1)*3),R:new Float32Array((n+1)*3)},pb=new Float32Array((n+1)*3);
   for(const bn of allB)qv.set(bn,new Float32Array((n+1)*4));
-  for(let i=0;i<=n;i++){const u=i/n;times[i]=u*T;poseAt(i===n&&name!=='bird.land'&&name!=='bird.takeoff'?0:u);
+  for(let i=0;i<=n;i++){await pause();const u=i/n;times[i]=u*T;poseAt(i===n&&name!=='bird.land'&&name!=='bird.takeoff'?0:u);
    for(const bn of allB)bn.quaternion.toArray(qv.get(bn),4*i);b.hips.position.toArray(pv,3*i);PB.position.toArray(pb,3*i);
    const ws=scaleW?scaleW(u):1;sv.L.fill(ws,3*i,3*i+3);sv.R.fill(ws,3*i,3*i+3);}
   if(travel){/* the root's travel: one stride, as measured at the end (the last frame is the first, moved on) */const d=V().addScaledVector(F,travel),pm=new THREE.Matrix4().copy(b.hips.parent.matrixWorld).invert(),o=V().applyMatrix4(pm),t=d.applyMatrix4(pm).sub(o);pv[3*n]+=t.x;pv[3*n+1]+=t.y;pv[3*n+2]+=t.z;}
@@ -371,7 +371,7 @@ async function rigSkinned({THREE,scene,animations,O}){
   if(scaleW){tr.push(new THREE.VectorKeyframeTrack(b.shoulderL.name+'.scale',times,sv.L),new THREE.VectorKeyframeTrack(b.shoulderR.name+'.scale',times,sv.R));}
   return new THREE.AnimationClip(name,T,tr);};
  const one=()=>1;
- const clips=[idle,tracksOf('bird.scurry',SCP.T,24,u=>scurryAt(SCP,u),one,SCP.S),...(O.run===false?[]:[tracksOf('bird.run',RUNP.T,20,u=>scurryAt(RUNP,u),one,RUNP.S)]),tracksOf('bird.fly',1/fHz,12,flyAt,()=>wS),tracksOf('bird.takeoff',0.6,36,takeoffAt,u=>lerp(1,wS,sstep(0,0.2,u))),tracksOf('bird.land',0.6,36,landAt,u=>lerp(wS,1,sstep(0.55,0.95,u)))];
+ const clips=[idle,await tracksOf('bird.scurry',SCP.T,24,u=>scurryAt(SCP,u),one,SCP.S),...(O.run===false?[]:[await tracksOf('bird.run',RUNP.T,20,u=>scurryAt(RUNP,u),one,RUNP.S)]),await tracksOf('bird.fly',1/fHz,12,flyAt,()=>wS),await tracksOf('bird.takeoff',0.6,36,takeoffAt,u=>lerp(1,wS,sstep(0,0.2,u))),await tracksOf('bird.land',0.6,36,landAt,u=>lerp(wS,1,sstep(0.55,0.95,u)))];
  toRest();
  /* the down: the texture's detail laid over a chick's yellow, legs, beak and eyes kept as they are */
  const D=O.down||{};
@@ -385,12 +385,12 @@ async function rigSkinned({THREE,scene,animations,O}){
   const vtx=V(),keep=D.keep||{},legY=keep.belowY!=null?+keep.belowY:0.3,bk=keep.beak||null;
   const lums=new Float32Array(N);for(let i=0;i<N;i++)lums[i]=TX&&uv?TX.lum(uv.getX(i),uv.getY(i)):0.6;
   /* the neighbourhood's brightness: the texel's, averaged over the welded surface */
-  const P=new Float32Array(N*3);for(let i=0;i<N;i++){mesh.getVertexPosition(i,vtx).applyMatrix4(mesh.matrixWorld);P[3*i]=vtx.x;P[3*i+1]=vtx.y;P[3*i+2]=vtx.z;}
-  const W=weldOf(P),idx=g.index?Array.from(g.index.array):[...Array(N).keys()],AD=adjOf(W,idx);let L=new Float32Array(N),L2=new Float32Array(N);
+  const P=new Float32Array(N*3);for(let i=0;i<N;i++){if(!(i%256))await pause();mesh.getVertexPosition(i,vtx).applyMatrix4(mesh.matrixWorld);P[3*i]=vtx.x;P[3*i+1]=vtx.y;P[3*i+2]=vtx.z;}
+  await pause();const W=weldOf(P);await pause();const idx=g.index?Array.from(g.index.array):[...Array(N).keys()],AD=adjOf(W,idx);let L=new Float32Array(N),L2=new Float32Array(N);
   for(let i=0;i<N;i++)L[W[i]]=lums[i];
-  for(let p=0;p<20;p++){for(let i=0;i<N;i++){if(W[i]!==i)continue;const d0=AD.deg[i],d1=AD.deg[i+1];if(d1===d0){L2[i]=L[i];continue;}let s=0;for(let j=d0;j<d1;j++)s+=L[AD.nb[j]];L2[i]=0.5*L[i]+0.5*s/(d1-d0);}const t=L;L=L2;L2=t;}
+  for(let p=0;p<20;p++){await pause();for(let i=0;i<N;i++){if(W[i]!==i)continue;const d0=AD.deg[i],d1=AD.deg[i+1];if(d1===d0){L2[i]=L[i];continue;}let s=0;for(let j=d0;j<d1;j++)s+=L[AD.nb[j]];L2[i]=0.5*L[i]+0.5*s/(d1-d0);}const t=L;L=L2;L2=t;}
   const hy=Math.min(wpos(b.toesL).y,wpos(b.toesR).y);
-  for(let i=0;i<N;i++){const y=(P[3*i+1]-hy)/H;let a=sstep(legY-0.02,legY+0.03,y);
+  for(let i=0;i<N;i++){if(!(i%1024))await pause();const y=(P[3*i+1]-hy)/H;let a=sstep(legY-0.02,legY+0.03,y);
    if(bk){const c=V(bk[0],bk[1],bk[2]);const d=Math.hypot(P[3*i]-c.x,P[3*i+1]-c.y,P[3*i+2]-c.z)/H;a*=sstep(bk[3]*0.8,bk[3]*1.2,d);}
    a*=sstep(0.1,0.22,lums[i]);   // (the eyes and their dark rims kept)
    tint[4*i]=yc.r;tint[4*i+1]=yc.g;tint[4*i+2]=yc.b;tint[4*i+3]=Math.pow(clamp(L[W[i]],0.03,1),2.2);amt[i]=a*(D.amount!=null?+D.amount:1);}
@@ -447,13 +447,13 @@ function shellMaterialClass(THREE,Down){
    lighting and the texture never pull at the scan's edge) that all take one texel from inside the face next to the
    opening (a texel from the edge itself can be the dark fill round the texture's islands): the palest of the faces round
    it, as the underside of a tail and the sole of a foot are. */
-function capCut(THREE,P,Nn,UV,COL,tri,cutY,TX){
+async function capCut(pause,THREE,P,Nn,UV,COL,tri,cutY,TX){
  if(!(cutY>-1e8))return null;
- const N=P.length/3,weld=weldOf(P);
+ const N=P.length/3,weld=weldOf(P);await pause();
  const he=new Set();for(let t=0;t<tri.length;t+=3)for(let k=0;k<3;k++)he.add(weld[tri[t+k]]*4194304+weld[tri[t+(k+1)%3]]);
- const nxt=new Map(),face=new Map();
+ await pause();const nxt=new Map(),face=new Map();
  for(let t=0;t<tri.length;t+=3)for(let k=0;k<3;k++){const a=weld[tri[t+k]],b=weld[tri[t+(k+1)%3]];if(!he.has(b*4194304+a)){nxt.set(a,b);face.set(a,t);}}
- const seen=new Set(),caps=[];
+ await pause();const seen=new Set(),caps=[];
  for(const s of nxt.keys()){if(seen.has(s))continue;const L=[];let c=s,ok=false;
   for(let g=0;g<20000;g++){if(seen.has(c)){ok=c===s;break;}seen.add(c);L.push(c);const n=nxt.get(c);if(n==null)break;c=n;}
   if(ok&&L.length>=3&&L.every(i=>Math.abs(P[3*i+1]-cutY)<0.012))caps.push(L);}
@@ -461,7 +461,7 @@ function capCut(THREE,P,Nn,UV,COL,tri,cutY,TX){
  const add=caps.reduce((a,L)=>a+L.length,0),P2=new Float32Array((N+add)*3),N2=new Float32Array((N+add)*3),U2=UV?new Float32Array((N+add)*2):null,C2=COL?new Float32Array((N+add)*3):null;
  P2.set(P);N2.set(Nn);if(U2)U2.set(UV);if(C2)C2.set(COL);const W2=new Int32Array(N+add);W2.set(weld);
  let m=N;const out=tri.slice();
- for(const L of caps){
+ for(const L of caps){await pause();
   let t0=face.get(L[0]);
   if(TX&&UV){let best=-1;for(const i of L){const t=face.get(i);const l=TX.lum((UV[2*tri[t]]+UV[2*tri[t+1]]+UV[2*tri[t+2]])/3,(UV[2*tri[t]+1]+UV[2*tri[t+1]+1]+UV[2*tri[t+2]+1])/3);if(l>best){best=l;t0=t;}}}
   const uv=U2?[(UV[2*tri[t0]]+UV[2*tri[t0+1]]+UV[2*tri[t0+2]])/3,(UV[2*tri[t0]+1]+UV[2*tri[t0+1]+1]+UV[2*tri[t0+2]+1])/3]:null,src=tri[t0];
@@ -486,7 +486,7 @@ function adjOf(weld,tri){const N=weld.length,deg=new Int32Array(N+1);
    membrane over the opening, so the hollow is gone and the rump is smooth), and the faces round it get new normals.
    X: {box:[[x,y,z],[x,y,z]] (the bird's frame), dark (texel brightness, 0.1), grow (rings, 3)}.
    -> {fill: Float32Array(N): 1 on the smoothed patch, fading over two rings round it; moved: how many vertices} */
-function fillPocket(P,Nn,UV,tri,TX,X,weld,adj){
+async function fillPocket(pause,P,Nn,UV,tri,TX,X,weld,adj){
  const B=X&&X.box;if(!B||!UV||!TX)return null;
  const N=P.length/3,{deg,nb}=adj,S=new Float32Array(N),C=new Float32Array(N);
  for(let t=0;t<tri.length;t+=3){const a=tri[t],b=tri[t+1],c=tri[t+2],l=TX.lum((UV[2*a]+UV[2*b]+UV[2*c])/3,(UV[2*a+1]+UV[2*b+1]+UV[2*c+1])/3);for(let k=0;k<3;k++){const r=weld[tri[t+k]];S[r]+=l;C[r]++;}}
@@ -500,7 +500,7 @@ function fillPocket(P,Nn,UV,tri,TX,X,weld,adj){
  const grow=X.grow!=null?+X.grow:3,ring=new Int16Array(N).fill(-1);for(const r of best)ring[r]=0;let front=best,free=best.slice();
  for(let g=1;g<=grow+2;g++){const nx=[];for(const r of front)for(let j=deg[r];j<deg[r+1];j++){const n=nb[j];if(ring[n]<0){ring[n]=g;nx.push(n);if(g<=grow)free.push(n);}}front=nx;}
  /* drawn tight: a membrane over the patch's edge */
- for(let it=0;it<400;it++){let mv=0;for(const r of free){const d0=deg[r],d1=deg[r+1];if(d1===d0)continue;let x=0,y=0,z=0;for(let j=d0;j<d1;j++){const n=3*nb[j];x+=P[n];y+=P[n+1];z+=P[n+2];}const k=1/(d1-d0);x*=k;y*=k;z*=k;
+ for(let it=0;it<400;it++){await pause();let mv=0;for(const r of free){const d0=deg[r],d1=deg[r+1];if(d1===d0)continue;let x=0,y=0,z=0;for(let j=d0;j<d1;j++){const n=3*nb[j];x+=P[n];y+=P[n+1];z+=P[n+2];}const k=1/(d1-d0);x*=k;y*=k;z*=k;
   mv=Math.max(mv,Math.abs(x-P[3*r])+Math.abs(y-P[3*r+1])+Math.abs(z-P[3*r+2]));P[3*r]=x;P[3*r+1]=y;P[3*r+2]=z;}if(mv<2e-6)break;}   // (until it has settled: under 2 microns a pass)
  /* new normals over the patch and a ring round it (area-weighted face normals, on the welded surface) */
  const acc=new Float32Array(3*N),near=r=>ring[r]>=0&&ring[r]<=grow+1;
@@ -526,7 +526,7 @@ function texSampler(tex){
    by its neighbourhood's lift), and a part already as bright (the face, the left wing) is left as it is.
    -> {lift: Float32Array(N*3): the lift (on the sRGB texel), how far the vertex faces down, and how much of it is the
    smoothed-over pocket (fill, from fillPocket)} */
-function exposure(THREE,P,Nn,UV,tri,TX,X,fill,weld,adj){
+async function exposure(pause,THREE,P,Nn,UV,tri,TX,X,fill,weld,adj){
  if(!UV||!TX||X.off)return null;
  const N=P.length/3;
  const S=new Float64Array(N),A=new Float64Array(N);
@@ -539,7 +539,7 @@ function exposure(THREE,P,Nn,UV,tri,TX,X,fill,weld,adj){
  const {deg,nb}=adj;
  let L=new Float32Array(N),L2=new Float32Array(N);const roots=[];for(let i=0;i<N;i++)if(weld[i]===i){L[i]=A[i]>0?S[i]/A[i]:0.5;roots.push(i);}const RT=Int32Array.from(roots);
  const passes=+X.passes||45;   // (each pass the plain mean of the neighbours: about 4 cm of the scan spread in 45)
- for(let p=0;p<passes;p++){for(let q=0;q<RT.length;q++){const i=RT[q];const d0=deg[i],d1=deg[i+1];if(d1===d0){L2[i]=L[i];continue;}let s=0;for(let j=d0;j<d1;j++)s+=L[nb[j]];L2[i]=s/(d1-d0);}const t=L;L=L2;L2=t;}
+ for(let p=0;p<passes;p++){await pause();for(let q=0;q<RT.length;q++){const i=RT[q];const d0=deg[i],d1=deg[i+1];if(d1===d0){L2[i]=L[i];continue;}let s=0;for(let j=d0;j<d1;j++)s+=L[nb[j]];L2[i]=s/(d1-d0);}const t=L;L=L2;L2=t;}
  const top=+X.top||0.62,under=+X.under||0.72,gMax=+X.max||3.8,lift=new Float32Array(N*3);
  /* the underparts: what faces down as it stands, and what faces down once it leans into its flight (the breast, the
     belly, the lower flanks where the folded wing's edge lies: a flying barn owl is white below), never the head */
@@ -556,7 +556,7 @@ function exposure(THREE,P,Nn,UV,tri,TX,X,fill,weld,adj){
    T: {yellow, olive, stripe, bill, under, head:{c:[x,y,z], r}, eye:[x,y,z] (left), eyeR, bill:{z, y}, stripeW, crown, back:[y, tilt],
    soft, spots:[[x,y,z,r],...] (left side, mirrored), amount, passes}
    -> Float32Array(N*4): the target colour (linear) and the neighbourhood's brightness (linear); .amount: Float32Array(N) */
-function recolor(THREE,P,Nn,UV,tri,TX,T,weld,adj){
+async function recolor(pause,THREE,P,Nn,UV,tri,TX,T,weld,adj){
  if(!UV||!TX)return null;
  const N=P.length/3,S=new Float64Array(N),A=new Float64Array(N);
  for(let t=0;t<tri.length;t+=3){const a=tri[t],b=tri[t+1],c=tri[t+2];
@@ -565,7 +565,7 @@ function recolor(THREE,P,Nn,UV,tri,TX,T,weld,adj){
   const l=TX.lum((UV[2*a]+UV[2*b]+UV[2*c])/3,(UV[2*a+1]+UV[2*b+1]+UV[2*c+1])/3);
   for(const r of [weld[a],weld[b],weld[c]]){S[r]+=l*ar;A[r]+=ar;}}
  const {deg,nb}=adj;let L=new Float32Array(N),L2=new Float32Array(N);const roots=[];for(let i=0;i<N;i++)if(weld[i]===i){L[i]=A[i]>0?S[i]/A[i]:0.5;roots.push(i);}
- for(let pz=0,np=+T.passes||30;pz<np;pz++){for(const i of roots){const d0=deg[i],d1=deg[i+1];if(d1===d0){L2[i]=L[i];continue;}let s=0;for(let j=d0;j<d1;j++)s+=L[nb[j]];L2[i]=0.5*L[i]+0.5*s/(d1-d0);}const t=L;L=L2;L2=t;}
+ for(let pz=0,np=+T.passes||30;pz<np;pz++){await pause();for(const i of roots){const d0=deg[i],d1=deg[i+1];if(d1===d0){L2[i]=L[i];continue;}let s=0;for(let j=d0;j<d1;j++)s+=L[nb[j]];L2[i]=0.5*L[i]+0.5*s/(d1-d0);}const t=L;L=L2;L2=t;}
  const C=h=>{const c=new THREE.Color(h);return [c.r,c.g,c.b];},Y=C(T.yellow||'#f0c445'),O=C(T.olive||'#5a4920'),SK=C(T.stripe||'#3b2d14'),BL=C(T.billColor||'#4a463d'),UN=C(T.under||T.yellow||'#f4cf5a');
  const H=T.head||{c:[0,0.06,0.045],r:0.03},hc=H.c,hr=H.r,E=T.eye||[0.02,0.065,0.06],ER=+T.eyeR||0.005,Bk=T.bill||{z:0.078,y:0.058},sw=+T.stripeW||0.0035,crown=+T.crown||0.004,soft=+T.soft||0.004;
  const back=T.back||[0.03,0],spots=T.spots||[],slope=(Bk.y-E[1])/Math.max(1e-6,Bk.z-E[2]);
@@ -574,8 +574,8 @@ function recolor(THREE,P,Nn,UV,tri,TX,T,weld,adj){
     which left yellow flecks all over the dark back) */
  let NYs=new Float32Array(N),NY2=new Float32Array(N);for(const i of roots)NYs[i]=0;for(let i=0;i<N;i++)NYs[weld[i]]+=Nn[3*i+1];
  {const cnt=new Float32Array(N);for(let i=0;i<N;i++)cnt[weld[i]]++;for(const i of roots)NYs[i]/=cnt[i]||1;}
- for(let pz=0,np=T.normalPasses!=null?+T.normalPasses:6;pz<np;pz++){for(const i of roots){const d0=deg[i],d1=deg[i+1];if(d1===d0){NY2[i]=NYs[i];continue;}let s=0;for(let j=d0;j<d1;j++)s+=NYs[nb[j]];NY2[i]=0.5*NYs[i]+0.5*s/(d1-d0);}const t=NYs;NYs=NY2;NY2=t;}
- for(let i=0;i<N;i++){const x=P[3*i],y=P[3*i+1],z=P[3*i+2],ax=Math.abs(x),ny=Nn[3*i+1],nys=NYs[weld[i]];
+ for(let pz=0,np=T.normalPasses!=null?+T.normalPasses:6;pz<np;pz++){await pause();for(const i of roots){const d0=deg[i],d1=deg[i+1];if(d1===d0){NY2[i]=NYs[i];continue;}let s=0;for(let j=d0;j<d1;j++)s+=NYs[nb[j]];NY2[i]=0.5*NYs[i]+0.5*s/(d1-d0);}const t=NYs;NYs=NY2;NY2=t;}
+ for(let i=0;i<N;i++){if(!(i%512))await pause();const x=P[3*i],y=P[3*i+1],z=P[3*i+2],ax=Math.abs(x),ny=Nn[3*i+1],nys=NYs[weld[i]];
   const dh=Math.hypot(x-hc[0],y-hc[1],z-hc[2]),inHead=1-sstep(hr*0.95,hr*1.2,dh);
   /* the body: olive above a line along the flank (higher towards the breast), yellow below; the underparts paler */
   const yb=back[0]+back[1]*z,nz=Nn[3*i+2];let wO=sstep(yb-soft,yb+soft,y)*sstep(-0.6,-0.1,nys);
@@ -660,7 +660,7 @@ function buildStubWing(THREE,WG,J,wLen,WJ,BI){
  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));
  g.setIndex(idx);g.computeVertexNormals();return g;}
 let STUBTEX=null;
-function paintStubWing(THREE,WG){
+async function paintStubWing(pause,THREE,WG){
  if(typeof document==='undefined')return null;
  const WK=JSON.stringify([WG.colors||null,WG.chord||null]);if(STUBTEX&&STUBTEX.T===THREE&&STUBTEX.k===WK)return STUBTEX.tex;
  const hex=(h,d)=>{const m=/^#?([0-9a-f]{6})$/i.exec(String(h||''))||/^#?([0-9a-f]{6})$/i.exec(d),v=parseInt(m[1],16);return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255];};
@@ -668,7 +668,7 @@ function paintStubWing(THREE,WG){
  const W=512,H=256,cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d'),ID=ctx.createImageData(W,H),px=ID.data;
  const h2=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s);};
  const vnz=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);return lerp(lerp(h2(xi,yi),h2(xi+1,yi),u),lerp(h2(xi,yi+1),h2(xi+1,yi+1),u),v);};
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const under=x>=W/2,lx=(x%(W/2))/(W/2),t=clamp((lx-0.04)/0.92,0,1),k=y/(H-1),kk=clamp((k-0.04)/0.92,0,1);
+ for(let y=0;y<H;y++){if(!(y%8))await pause();for(let x=0;x<W;x++){const under=x>=W/2,lx=(x%(W/2))/(W/2),t=clamp((lx-0.04)/0.92,0,1),k=y/(H-1),kk=clamp((k-0.04)/0.92,0,1);
   /* down: fine filaments running back along the chord (streaks across t), soft clumps, a fringe of filaments at every edge */
   const fil=vnz(t*90,kk*7)*0.6+vnz(t*190,kk*15)*0.4,clump=vnz(t*12,kk*5);
   const edge=Math.min(kk,1-kk,(1-t)*1.6,t*6+0.4),fr=0.05+0.06*vnz(t*70,kk*30)+0.04*fil;let a=sstep(fr-0.03,fr+0.01,edge);
@@ -677,17 +677,17 @@ function paintStubWing(THREE,WG){
    const pt=sstep(0.55,0.75,kk)*(1-sstep(0.45,0.7,t))*sstep(0.05,0.2,t);for(let q=0;q<3;q++)c[q]=lerp(c[q],PA[q],pt*(0.75+0.25*fil));
    const lead=1-sstep(0.0,0.18,kk);for(let q=0;q<3;q++)c[q]=lerp(c[q],RM[q],lead*0.5);}
   else{c=UN.slice();const sh=0.82+0.18*clump;for(let q=0;q<3;q++)c[q]*=sh;}
-  const b=0.78+0.32*fil;const i=4*(y*W+x);px[i]=Math.round(clamp(c[0]*b,0,1)*255);px[i+1]=Math.round(clamp(c[1]*b,0,1)*255);px[i+2]=Math.round(clamp(c[2]*b,0,1)*255);px[i+3]=Math.round(a*255);}
+  const b=0.78+0.32*fil;const i=4*(y*W+x);px[i]=Math.round(clamp(c[0]*b,0,1)*255);px[i+1]=Math.round(clamp(c[1]*b,0,1)*255);px[i+2]=Math.round(clamp(c[2]*b,0,1)*255);px[i+3]=Math.round(a*255);}}
  ctx.putImageData(ID,0,0);const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;tex.name='stub-wing-down';
  STUBTEX={T:THREE,tex,k:WK};return tex;}
 /* a few passes of neighbour averaging over the welded surface (the scan's seams are split vertices) */
-function smoothWeights(THREE,geo,SI,SW,nb,passes){
+async function smoothWeights(pause,geo,SI,SW,nb,passes){
  const pos=geo.attributes.position,N=pos.count,idx=geo.index.array;
- const weld=new Int32Array(N),map=new Map();for(let i=0;i<N;i++){const k=Math.round(pos.getX(i)*2e4)+','+Math.round(pos.getY(i)*2e4)+','+Math.round(pos.getZ(i)*2e4);const w=map.get(k);if(w==null){map.set(k,i);weld[i]=i;}else weld[i]=w;}
- const nbr=Array.from({length:N},()=>new Set());for(let t=0;t<idx.length;t+=3){for(let a=0;a<3;a++){const x=weld[idx[t+a]],y=weld[idx[t+(a+1)%3]];nbr[x].add(y);nbr[y].add(x);}}
+ const weld=new Int32Array(N),map=new Map();for(let i=0;i<N;i++){if(!(i%512))await pause();const k=Math.round(pos.getX(i)*2e4)+','+Math.round(pos.getY(i)*2e4)+','+Math.round(pos.getZ(i)*2e4);const w=map.get(k);if(w==null){map.set(k,i);weld[i]=i;}else weld[i]=w;}
+ const nbr=Array.from({length:N},()=>new Set());for(let t=0;t<idx.length;t+=3){if(!(t%1536))await pause();for(let a=0;a<3;a++){const x=weld[idx[t+a]],y=weld[idx[t+(a+1)%3]];nbr[x].add(y);nbr[y].add(x);}}
  let W=new Float32Array(N*nb);for(let i=0;i<N;i++)for(let k=0;k<4;k++)W[i*nb+SI[4*i+k]]+=SW[4*i+k];
- for(let pz=0;pz<passes;pz++){const W2=new Float32Array(W);for(let i=0;i<N;i++){if(weld[i]!==i)continue;const s=nbr[i];if(!s.size)continue;for(let b=0;b<nb;b++){let a=0;for(const j of s)a+=W[j*nb+b];W2[i*nb+b]=W[i*nb+b]*0.5+0.5*a/s.size;}}W=W2;}
- for(let i=0;i<N;i++){const r=weld[i];const arr=[];for(let b=0;b<nb;b++){const x=W[r*nb+b];if(x>1e-4)arr.push([b,x]);}arr.sort((a,b)=>b[1]-a[1]);const top=arr.slice(0,4),s=top.reduce((x,y)=>x+y[1],0)||1;
+ for(let pz=0;pz<passes;pz++){const W2=new Float32Array(W);for(let i=0;i<N;i++){if(!(i%512))await pause();if(weld[i]!==i)continue;const s=nbr[i];if(!s.size)continue;for(let b=0;b<nb;b++){let a=0;for(const j of s)a+=W[j*nb+b];W2[i*nb+b]=W[i*nb+b]*0.5+0.5*a/s.size;}}W=W2;}
+ for(let i=0;i<N;i++){if(!(i%512))await pause();const r=weld[i];const arr=[];for(let b=0;b<nb;b++){const x=W[r*nb+b];if(x>1e-4)arr.push([b,x]);}arr.sort((a,b)=>b[1]-a[1]);const top=arr.slice(0,4),s=top.reduce((x,y)=>x+y[1],0)||1;
   for(let k=0;k<4;k++){SI[4*i+k]=top[k]?top[k][0]:0;SW[4*i+k]=top[k]?top[k][1]/s:0;}}}
 
 /* ------------------------------------------------ the wings, drawn feather by feather -----------------
@@ -764,7 +764,7 @@ function buildWing(THREE,WG,J,wLen,WJ,BI){
    (texture pixels "patch": [x,y,w,h]), matched to the palette's brightness. Under surfaces white, the flight
    feathers faintly barred near the tip, the coverts with a few dark specks. Palette: "colors" in the wing's options. */
 let WINGTEX=null;
-function paintWing(THREE,img,WG){
+async function paintWing(pause,THREE,img,WG){
  if(typeof document==='undefined')return null;
  const WK=JSON.stringify([WG.colors||null,WG.patch,WG.texScale||null]);
  if(WINGTEX&&WINGTEX.T===THREE&&WINGTEX.img===img&&WINGTEX.k===WK)return WINGTEX.tex;
@@ -836,7 +836,7 @@ function paintWing(THREE,img,WG){
  for(const kind in CELLS){const C=CELLS[kind];
   const cx0=Math.round((C[0])*DS),cy0=Math.round(C[1]*DS),cw=Math.round(C[2]*DS),ch=Math.round(C[3]*DS);
   for(const under of [0,1]){const ox=cx0+(under?CW/2:0);
-   for(let py=0;py<ch;py++){const s=((py+0.5)/ch-0.5)/SM;
+   for(let py=0;py<ch;py++){if(!(py%4))await pause();const s=((py+0.5)/ch-0.5)/SM;
     for(let pxx=0;pxx<cw;pxx++){const t=((pxx+0.5)/cw-TM)/(1-2*TM);
      const r=kind==='les'?panel(t,s,(pxx+0.5)/DS,(py+0.5)/DS,under):feather(kind,t,s,C[4],under);const i=4*((cy0+py)*CW+ox+pxx);
      if(!r){px[i]=px[i+1]=px[i+2]=0;px[i+3]=0;continue;}
@@ -898,7 +898,7 @@ function wingMaterialClass(THREE){
    are identity, so these compose simply), a scale for the wing roots (folded away) and the root's offset. The root
    is never turned: its entry is its offset only (it was once read as a rotation too, which rolled a hopping or
    waddling bird a little further each step and snapped it back at the loop). */
-function bakeClips(THREE,bones,names,J,O){
+async function bakeClips(pause,THREE,bones,names,J,O){
  const Q=()=>new THREE.Quaternion(),E=(x,y,z,o)=>new THREE.Euler(x||0,y||0,z||0,o||'XYZ');
  const qOf=(x,y,z,o)=>Q().setFromEuler(E(x,y,z,o));
  const leg=(J.thighL.y-J.footL.y);
@@ -1007,9 +1007,9 @@ function bakeClips(THREE,bones,names,J,O){
   if(f1>0){const sc=u<0.82?lerp(WSC,0.62,f1):lerp(0.62,FOLDS,f2);p.wingScale=[sc,sc];}
   return p;};
  /* bake: quaternion tracks for every bone, scale for the wing roots and the tail's root, position for the root */
- const bake=(name,T,n,poseAt)=>{const times=new Float32Array(n+1);const qv={},sv={L:new Float32Array((n+1)*3),R:new Float32Array((n+1)*3)},ts=new Float32Array((n+1)*3),rp=new Float32Array((n+1)*3);for(const nm of names)qv[nm]=new Float32Array((n+1)*4);
+ const bake=async(name,T,n,poseAt)=>{const times=new Float32Array(n+1);const qv={},sv={L:new Float32Array((n+1)*3),R:new Float32Array((n+1)*3)},ts=new Float32Array((n+1)*3),rp=new Float32Array((n+1)*3);for(const nm of names)qv[nm]=new Float32Array((n+1)*4);
   const q=Q();
-  for(let i=0;i<=n;i++){const u=i/n;times[i]=u*T;const pz=poseAt(u%1===0&&i===n?1:u);
+  for(let i=0;i<=n;i++){if(!(i%8))await pause();const u=i/n;times[i]=u*T;const pz=poseAt(u%1===0&&i===n?1:u);
    for(const nm of names){const e=pz[nm]||[0,0,0];if(nm==='root')q.identity();else if(e.q)q.fromArray(e.q);else q.setFromEuler(E(e[0],e[1],e[2],e[3]||(nm.startsWith('wing')?'XZY':'YXZ')));q.toArray(qv[nm],4*i);}   // (small birds: a pose may give a bone its own Euler order, or a quaternion)
    sv.L.fill(pz.wingScale[0],3*i,3*i+3);sv.R.fill(pz.wingScale[1],3*i,3*i+3);ts.set(pz.tailScale||[1,1,1],3*i);
    rp[3*i]=J.root.x+pz.root[0];rp[3*i+1]=J.root.y+pz.root[1];rp[3*i+2]=J.root.z+pz.root[2];}
@@ -1048,7 +1048,7 @@ function bakeClips(THREE,bones,names,J,O){
    const T=new THREE.Vector3(J['foot'+s].x,J['foot'+s].y+dy,J['foot'+s].z+cz+G.S*u+dz);
    const droop=Math.asin(clamp(0.3*dy/toeL,0,0.3));leg3(p,s,qB,ro,T,droop>0?qOf(droop,0,0):null);}
   return p;};
- const out=[bake('bird.idle',12,240,idleAt),bake('bird.hop',hopT,24,hopAt),bake('bird.fly',1/(+FL.hz||3.2),24,flyAt),bake('bird.glide',2,24,glideAt),bake('bird.takeoff',0.7,42,takeoffAt),bake('bird.land',0.6,36,landAt)];
- if(O.walk==='waddle'){out.push(bake('bird.waddle',WK.T,32,u=>gaitAt(WK,u)));if(O.run!==false)out.push(bake('bird.run',WR.T,24,u=>gaitAt(WR,u)));}
+ const out=[await bake('bird.idle',12,240,idleAt),await bake('bird.hop',hopT,24,hopAt),await bake('bird.fly',1/(+FL.hz||3.2),24,flyAt),await bake('bird.glide',2,24,glideAt),await bake('bird.takeoff',0.7,42,takeoffAt),await bake('bird.land',0.6,36,landAt)];
+ if(O.walk==='waddle'){out.push(await bake('bird.waddle',WK.T,32,u=>gaitAt(WK,u)));if(O.run!==false)out.push(await bake('bird.run',WR.T,24,u=>gaitAt(WR,u)));}
  /* the hop moves its root one stride, which the library measures and strips; the other clips stay put */
  return out;}

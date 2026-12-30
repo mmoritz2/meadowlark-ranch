@@ -1,6 +1,6 @@
 /* One home with the animals that live there: they walk about, nibble, rest, play, swim, climb, go in at night and in the rain,
    step aside for a horse and come running for grain. What they decide stands in plan.mjs; their bodies are the pets' (valley-tales/critter.js). */
-import {createCritter} from '../valley-tales/critter.js?v=1';
+import {createCritter} from '../valley-tales/critter.js?v=yard-1';
 import {FAMILIES,next,around} from './plan.mjs?v=1';
 import {DOOR,STONES,POND} from './homes.js?v=1';
 const KIND={hen:'bird',chick:'bird',duck:'bird',redhead:'bird',motherduck:'bird',sussex:'bird',bunny:'bunny'},PLAY={fold:'jump',hutch:'twirl',sty:'jump',coop:'flap',pond:'flap',rocks:'jump'},SIZE={coop:.95,pond:0,fold:1.25,rocks:1.35,hutch:.85,sty:1.0};
@@ -21,10 +21,12 @@ export function createFamily({G,o,family,few=false,rnd=Math.random}){
  let making=null,limit=wants.length;const most=()=>Math.min(limit,wants.length);
  /* somebody nearer needs the place: the last one goes, but never before the player's eyes */
  function fewer(){const b=list.at(-1),d=Math.hypot(b.c.x-P.pos.x,b.c.z-P.pos.z);if(!b.inn&&d<16)return;list.pop();b.c.dispose();G.scene.remove(b.c.g);}
- async function more(){if(making||list.length>=most())return;const {w,i}=wants[list.length];making=createCritter(G,w.key,{scale:w.scale,seed:rnd()*20,kind:KIND[w.key]||'quad'}).then(C=>{if(!alive)return C.dispose();
+ async function more(){if(making||list.length>=most())return;const {w,i}=wants[list.length];making=createCritter(G,w.key,{scale:w.scale,seed:rnd()*20,kind:KIND[w.key]||'quad'}).then(async C=>{if(!alive)return C.dispose();C.g.visible=false;G.scene.add(C.g);
+   /* its surfaces are made ready out of sight; whoever stands before the rider at once makes the picture wait for them */
+   await G.programWarmup?.soon?.(C.g,5000,{files:true});if(!alive){C.dispose();G.scene.remove(C.g);return;}
    const b={c:C,w,i:list.length,pace:w.pace*(.9+.2*rnd()),deep:C.I.dims.h*w.scale*(w.key==='duck'?.22:.27),clock:rnd()*9,dt:0,low:0,hop:null,task:null,left:rnd()*2,shy:0,inn:true};C.floor=floorOf(b);C.g.name='Yard | '+w.key;C.g.visible=false;
    if(!inside){let x=0,z=0;for(let n=0;n<20;n++){const a=rnd()*6.283,d=size+.4+rnd()*(f.room-size-.6);x=Math.cos(a)*d;z=Math.sin(a)*d;if(fine(x,z)&&!inPond(x,z)&&!stone(x,z))break;}b.inn=false;C.put(...out(x,z),rnd()*6.28);C.g.visible=true;}
-   b.low=C.g.position.y;G.scene.add(C.g);list.push(b);G.programWarmup?.soon?.(C.g,4000,{files:true});}).catch(e=>{console.warn('yard',w.key,e);wants.splice(list.length,1);}).finally(()=>{making=null;});}
+   b.low=C.g.position.y;list.push(b);}).catch(e=>{console.warn('yard',w.key,e);wants.splice(list.length,1);}).finally(()=>{making=null;});}
  function fine(x,z){const [wx,wz]=out(x,z);if(G.onFoot?.waterAt?.(wx,wz)?.depth>.05)return false;for(const q of W.colliders||[])if(!(q.x===g.x&&q.z===g.z)&&Math.hypot(q.x-wx,q.z-wz)<(q.r||.3)+.25)return false;return true;}
  const path=(b,x,z)=>{const [ax,az]=home(b.c.x,b.c.z);return (size?around(ax,az,x,z,size):[[x,z]]).map(p=>out(p[0],p[1]));};
  function act(b,name,sec){b.task=name;b.left=sec;const bird=KIND[b.w.key]==='bird',bun=b.w.key==='bunny';b.c.do(name==='nibble'?(bun?'sniff':'nibble'):name==='rest'?(bird||bun?'nap':'sleep'):name==='wash'&&bird?'wash':'');if(name==='look')b.c.see((rnd()-.5)*1.3,-.05-.1*rnd());else b.c.see(0,0);}
