@@ -15,11 +15,13 @@ export function createFamily({G,o,family,few=false,rnd=Math.random}){
  const stone=(x,z)=>{let y=0;if(family==='rocks')for(const [sx,sz,r,top]of STONES)if(Math.hypot((x-sx)/1.08,z-sz)<r*.80)y=Math.max(y,top);return y;};
  function floorOf(b){return (wx,wz)=>{const [x,z]=home(wx,wz),land=W.terrainH?W.terrainH(wx,wz):W.groundH(wx,wz);let y=land;
   if(inPond(x,z)){b.c.afloat=true;const deep=Math.min(1,(POND.r-Math.hypot(x-POND.x,z-POND.z))/.35);y=g.y+POND.y-b.deep*deep+.008*Math.sin(b.clock*2.3+b.i);if(deep<.5)b.c.afloat=false;}else{b.c.afloat=false;const q=stone(x,z);if(q)y=g.y+q;else if(Math.hypot(x-door[0],z-door[1])<.35)y=Math.max(land,g.y+door[2]*Math.max(0,1-Math.max(0,z-door[1])/.9));}
-  if(b.hop){b.hop.t+=b.dt/.40;const k=Math.min(1,b.hop.t);if(k>=1){b.hop=null;return y;}return b.hop.y0+(y-b.hop.y0)*k+.20*Math.sin(Math.PI*k);}
+  if(b.hop){b.hop.t+=b.dt/.40;const k=Math.min(1,b.hop.t);if(k>=1){b.hop=null;b.low=y;return y;}return b.hop.y0+(y-b.hop.y0)*k+.20*Math.sin(Math.PI*k);}
   if(Math.abs(y-b.low)>.16&&family==='rocks')b.hop={t:0,y0:b.low};b.low=b.hop?b.hop.y0:y;return b.low;};}
  /* ---- one after the other they are made, and come out of the door ---- */
- let making=null;
- async function more(){if(making||list.length>=wants.length)return;const {w,i}=wants[list.length];making=createCritter(G,w.key,{scale:w.scale,seed:rnd()*20,kind:KIND[w.key]||'quad'}).then(C=>{if(!alive)return C.dispose();
+ let making=null,limit=wants.length;const most=()=>Math.min(limit,wants.length);
+ /* somebody nearer needs the place: the last one goes, but never before the player's eyes */
+ function fewer(){const b=list.at(-1),d=Math.hypot(b.c.x-P.pos.x,b.c.z-P.pos.z);if(!b.inn&&d<16)return;list.pop();b.c.dispose();G.scene.remove(b.c.g);}
+ async function more(){if(making||list.length>=most())return;const {w,i}=wants[list.length];making=createCritter(G,w.key,{scale:w.scale,seed:rnd()*20,kind:KIND[w.key]||'quad'}).then(C=>{if(!alive)return C.dispose();
    const b={c:C,w,i:list.length,pace:w.pace*(.9+.2*rnd()),deep:C.I.dims.h*w.scale*(w.key==='duck'?.22:.27),clock:rnd()*9,dt:0,low:0,hop:null,task:null,left:rnd()*2,shy:0,inn:true};C.floor=floorOf(b);C.g.name='Yard | '+w.key;C.g.visible=false;
    if(!inside){let x=0,z=0;for(let n=0;n<20;n++){const a=rnd()*6.283,d=size+.4+rnd()*(f.room-size-.6);x=Math.cos(a)*d;z=Math.sin(a)*d;if(fine(x,z)&&!inPond(x,z)&&!stone(x,z))break;}b.inn=false;C.put(...out(x,z),rnd()*6.28);C.g.visible=true;}
    b.low=C.g.position.y;G.scene.add(C.g);list.push(b);G.programWarmup?.soon?.(C.g,4000,{files:true});}).catch(e=>{console.warn('yard',w.key,e);wants.splice(list.length,1);}).finally(()=>{making=null;});}
@@ -39,7 +41,7 @@ export function createFamily({G,o,family,few=false,rnd=Math.random}){
  function feed(x,z){const [lx,lz]=home(x,z);grain={x:lx,z:lz,t:9};list.forEach((b,i)=>{if(b.inn)return;const a=i*2.4+rnd(),d=.22+.14*i;b.up=false;walk(b,lx+Math.cos(a)*d,lz+Math.sin(a)*d,'nibble',6+rnd()*2.5,Math.max(1.25,b.pace*2.2));});}
  function goIn(b){b.task='in';b.left=60;b.up=false;b.c.see(0,0);const fx=door[0],fz=door[1]+.75;b.c.go([...path(b,fx,fz),out(door[0],door[1])],b.pace*1.5,()=>{b.inn=true;b.c.g.visible=false;b.task=null;});}
  function comeOut(b,i){b.inn=false;b.task='wait';b.left=.4+i*1.3;b.c.put(...out(door[0],door[1]),o.g.rotation.y);b.low=b.c.g.position.y=g.y+door[2];b.c.g.visible=true;}
- return {o,family,list,get wants(){return wants.length;},get full(){return list.length>=wants.length;},get inside(){return inside;},more,feed,get eating(){return !!grain;},
+ return {o,family,list,get wants(){return wants.length;},get full(){return list.length>=most();},set limit(n){limit=n;if(!making&&list.length>most())fewer();},get limit(){return limit;},get inside(){return inside;},more,feed,get eating(){return !!grain;},
   get out(){return list.filter(b=>!b.inn).length;},
   tick(dt,{night,friends}){
    if(night!==inside){inside=night;}if(grain){grain.t-=dt;if(grain.t<=0)grain=null;}

@@ -36,6 +36,12 @@ BIRDS={
   neck=[(0,2.36,2.28),(0,2.80,2.42),(0,3.20,2.30),(0,3.66,2.18)],beak=(0,3.64,3.26),tail=(0,2.35,-1.60),body=(0,2.20,.20),
   shank=(.90,1.14),thigh=(1.30,1.72),leg=(.17,.42),toe=.17,headz=(2.52,2.68),headfrom=3.52,headsoft=.16,smooth=7,tailz=(-1.55,-2.30),tailfrom=(1.5,1.7),
   stand=.42,belly=1.12,step=.52,run=.66,roll=.06,graze=3.30,dip=(1.55,3.20),lift=.24,front=(1.70,2.12),fronty=(2.35,2.95)),
+ # a tundra swan, only for the water (the lake keeps it there): long neck, feet far back
+ 'swan':dict(tris=15000,rough=.80,duck=True,
+  hip=[(-.50,.95,-.55),(.50,.95,-.55)],hock=[(-.50,.62,-.75),(.50,.62,-.75)],foot=[(-.50,.16,-.60),(.50,.16,-.60)],
+  neck=[(0,2.0,.35),(0,2.5,.20),(0,3.1,.12),(0,3.72,.15)],beak=(0,3.93,1.10),tail=(0,1.05,-2.05),body=(0,1.35,-.30),
+  shank=(.50,.68),thigh=(.72,1.0),leg=(.17,.36),toe=.18,headz=(.42,.58),headfrom=3.62,headsoft=.16,smooth=7,tailz=(-1.80,-2.25),tailfrom=(-3,-2),
+  stand=-.40,belly=.45,step=.34,run=.44,roll=.05,graze=2.2,dip=(.75,2.05),lift=.20,front=(-.45,-.05),fronty=(1.75,2.25),tailup=.95),
 }
 BIRDS['motherduck']=dict(BIRDS['redhead']);BIRDS['sussex']=dict(BIRDS['hen'])
 FPS=24;TAU=2*np.pi
@@ -88,7 +94,7 @@ class Bird:
         """p: body (dx,dy,dz,pitch,yaw,roll), neck (three pitches, three yaws), head (pitch,yaw,roll), tail, feet [(x,y,z,pitch) in the world] -> turns of the bones."""
         c=S.c;R={};b=p.get('body',(0,)*6);M=ry(b[4])@rx(b[3])@rz(b[5]);at=S.at[1]+np.array(b[:3]);R['body']=M;T=at-S.at[1]
         for i in range(3):R[f'neck{i+1}']=ry(p['ny'][i])@rx(p['np'][i])
-        h=p['head'];R['head']=ry(h[1])@rx(h[0])@rz(h[2]);R['tail']=ry(p.get('tail',(0,0))[1])@rx(p.get('tail',(0,0))[0])
+        h=p['head'];R['head']=ry(h[1])@rx(h[0])@rz(h[2]);R['tail']=ry(p.get('tail',(0,0))[1])@rx(p.get('tail',(0,0))[0]+c.get('tailup',0))
         for k,s in enumerate('RL'):
             hip,hock,foot=(np.array(c[q][k],float) for q in('hip','hock','foot'));H=at+M@(hip-S.at[1]);F=np.array(p['feet'][k][:3],float);l1=np.linalg.norm(hock-hip);l2=np.linalg.norm(foot-hock);v=F-H;d=np.linalg.norm(v);dm=(l1+l2)*.995
             if d>dm:F=H+v*dm/d;v=F-H;d=dm

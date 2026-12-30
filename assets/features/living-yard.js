@@ -38,8 +38,8 @@ export function install(G){
   live.set(o,e);return e;}
  function leave(o,e){e.home?.dispose();e.bed?.dispose();for(const k of e.things){const i=W.things.indexOf(k);if(i>=0)W.things.splice(i,1);}live.delete(o);if(asked===o)hide();}
  function look(){const near=[];for(const o of RS.decorObjs){if(!Y.HOMES[o.d.t])continue;const d=Math.hypot(o.g.position.x-P.pos.x,o.g.position.z-P.pos.z),e=live.get(o);if(d<(e?Y.NEAR+10:Y.NEAR))near.push([d,o]);}
-  if(near.length&&!kit){if(failed<3)load();return;}near.sort((a,b)=>a[0]-b[0]);let room=MOST;const keep=new Set();
-  for(const [,o]of near){const fam=Y.HOMES[o.d.t].family,n=fam?Y.FAMILIES[fam].who.reduce((a,w)=>a+(few?w.small:w.n),0):0;if(n>room)continue;room-=n;keep.add(o);const e=live.get(o)||enter(o);for(const k of e.things){k.x=o.g.position.x;k.z=o.g.position.z;}}
+  if(near.length&&!kit){if(failed<3)load();return;}near.sort((a,b)=>a[0]-b[0]);const keep=new Set(),size=near.map(([,o])=>{const f=Y.HOMES[o.d.t].family;return f?Y.FAMILIES[f].who.reduce((a,w)=>a+(few?w.small:w.n),0):0;}),gets=Y.share(size,MOST);
+  for(let i=0;i<near.length;i++){const o=near[i][1];if(size[i]&&!gets[i])continue;keep.add(o);const e=live.get(o)||enter(o);if(e.home)e.home.limit=gets[i];for(const k of e.things){k.x=o.g.position.x;k.z=o.g.position.z;}}
   for(const [o,e]of live)if(!keep.has(o)||!RS.decorObjs.includes(o))leave(o,e);
   if(!keep.size)return;const now=Date.now();for(const [o,e]of live)if(e.home&&!e.home.full){e.home.more();break;}
   let wet=null;for(const [o,e]of live)if(e.bed){const b=bedOf(o);e.bed.set(b?.c||null,b?Y.growth(b,now):0);if(b&&!b.w&&rain>.35&&Y.growth(b,now)<1)(wet||=[]).push(o.d.id);}

@@ -22,7 +22,9 @@ export const FAMILIES=Object.freeze({
 /** What grows in a bed: minutes until it is ripe, and what is picked then. */
 export const CROPS=Object.freeze({carrot:{label:'Carrots',min:10,n:5},lettuce:{label:'Lettuce',min:25,n:5},pumpkin:{label:'Pumpkins',min:60,n:4}});
 export const NEXT=c=>{const k=Object.keys(CROPS);return k[(k.indexOf(c)+1)%k.length];};
-export const WATERED=.66,FRIENDS=3,NEAR=42,MANY={big:12,small:6};
+export const WATERED=.66,FRIENDS=3,NEAR=42,MANY={big:16,small:6};
+/** Who is awake: `homes` are the sizes of the families, the nearest first. Every home gets one animal, then the nearest are filled up. */
+export function share(homes,room){const out=homes.map(()=>0);for(let i=0;i<homes.length&&room>0;i++)if(homes[i]>0){out[i]=1;room--;}for(let i=0;i<homes.length&&room>0;i++){const k=Math.min(room,Math.max(0,homes[i]-out[i]));out[i]+=k;room-=k;}return out;}
 /** 0…1: how far the bed has grown. Water once, and the rest goes a third quicker. A clock put back never makes a plant smaller than a seed. */
 export function growth(b,now){
  if(!b||!CROPS[b.c])return 0;const all=CROPS[b.c].min*MIN,w=b.w||0;let t=now-b.at;if(!(t>0))return 0;

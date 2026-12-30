@@ -7,7 +7,7 @@ export const POND={x:.12,z:.06,r:1.42,y:.055};
 export function createHomes(art){
  const K=art.kit,T=K.T,{oak,aged,iron,steel,stone,soil,straw,leaf,roof,water,glass,cloth}=K.mats,M=K.material;
  const red=M('barn red boards','#b0503c',.90,0,'coated_pine',.74),cream=M('cream boards','#efe3c8',.88,0,'coated_pine',.74),sage=M('sage boards','#a9b697',.90,0,'coated_pine',.74),dark=M('inside of a house','#1c1713',1),tin=M('old corrugated tin','#a7a9a3',.52,.62),
-  mud=M('wet mud','#4a3a2c',.38,0,'scanned/forest_ground_04',1.2),rock=M('goat rock','#b4ab9c',.95,0,'scanned/rock_boulder_cracked',1.3),reed=M('reed','#7f8f4a',.9),cat=M('cattail','#5b3b22',.95),lily=M('lily pad','#4d7a42',.62),bloom=M('lily flower','#f6dfe6',.7),wire=M('hutch wire','#8d918f',.5,.75);
+  mud=M('wet mud','#93765a',.70,0,'scanned/forest_ground_04',1.2),rock=M('goat rock','#b4ab9c',.95,0,'scanned/rock_boulder_cracked',1.3),reed=M('reed','#7f8f4a',.9),cat=M('cattail','#5b3b22',.95),lily=M('lily pad','#4d7a42',.62),bloom=M('lily flower','#f6dfe6',.7),wire=M('hutch wire','#8d918f',.5,.75);
  for(const m of[reed,lily,bloom])m.side=T.DoubleSide;
  let k=1;const rnd=()=>(k=(k*16807)%2147483647)/2147483647,seed=n=>{k=n;};
  /** a stone that has lain outside: a ball pushed about by a slow noise, with a flatter top if it should be stood on */
@@ -39,7 +39,7 @@ export function createHomes(art){
   for(const [x,z,s]of[[-.52,.62,.15],[-.72,.40,.12],[-.30,.80,.11],[.62,-.74,.14],[.84,-.52,.11]]){const g=new T.CircleGeometry(s,20,.35,5.6);b.mesh(g,lily,cx+x,POND.y+.008,cz+z,[-Math.PI/2,0,rnd()*6],null,false);}
   for(const [x,z]of[[-.52,.62],[.70,-.66]])for(let q=0;q<2;q++)for(let i=0;i<8;i++){const a=i/8*6.283+q*.39,l=.052-.014*q;b.sphere(.016,.007,l,bloom,cx+x+Math.sin(a)*l*.72,POND.y+.024+.014*q,cz+z+Math.cos(a)*l*.72,[-(.5+.45*q),a,0]);}
   /* the little house on the bank */
-  const hx=-1.72,hz=-.86;b.box(.74,.05,.62,aged,hx,.07,hz);b.box(.60,.40,.46,dark,hx,.29,hz-.02);for(let i=0;i<5;i++)b.box(.036,.42,.094,sage,hx-.31,.30,hz-.19+i*.10);for(let i=0;i<5;i++)b.box(.036,.42,.094,sage,hx+.31,.30,hz-.19+i*.10);K.boards(b,.62,.42,.036,sage,hx,.30,hz-.25,true);for(const s of[-1,1])b.box(.17,.42,.036,sage,hx+s*.215,.30,hz+.23);b.box(.27,.12,.036,sage,hx,.45,hz+.23);for(const s of[-1,1])shingles(b,.84,.46,hx,.62,hz+s*.19,s*.66);b.box(.86,.035,.08,aged,hx,.755,hz);
+  const hx=-1.72,hz=-.86;b.box(.74,.05,.62,aged,hx,.07,hz);b.box(.60,.40,.46,dark,hx,.29,hz-.02);for(let i=0;i<5;i++)b.box(.036,.42,.094,sage,hx-.31,.30,hz-.19+i*.10);for(let i=0;i<5;i++)b.box(.036,.42,.094,sage,hx+.31,.30,hz-.19+i*.10);K.boards(b,.62,.42,.036,sage,hx,.30,hz-.25,true);for(const s of[-1,1])b.box(.17,.42,.036,sage,hx+s*.215,.30,hz+.23);b.box(.27,.12,.036,sage,hx,.45,hz+.23);for(const s of[-1,1])shingles(b,.84,.46,hx,.62,hz+s*.19,s*.66);b.box(.86,.035,.08,aged,hx,.755,hz);for(const s of[-1,1]){const g=new T.Shape();g.moveTo(-.25,0);g.lineTo(.25,0);g.lineTo(0,.215);g.closePath();b.mesh(new T.ExtrudeGeometry(g,{depth:.036,bevelEnabled:false}),sage,hx+s*.31-.018,.505,hz,[0,Math.PI/2,0]);}
  });
 
  art.extend('yd_fold',b=>{seed(37);const w=2.3,d=1.5;
@@ -71,9 +71,9 @@ export function createHomes(art){
  art.extend('yd_sty',b=>{seed(83);const r=.84,l=1.36;
   /* the ark: one sheet of corrugated tin, bent into a half round */
   {const n=88,s=new T.Shape(),pt=(i,o)=>{const a=Math.PI*i/n,q=r+o+.014*Math.sin(i*1.43);return [Math.cos(a)*q,Math.sin(a)*q*1.02];};for(let i=0;i<=n;i++){const [x,y]=pt(i,.012);i?s.lineTo(x,y):s.moveTo(x,y);}for(let i=n;i>=0;i--){const [x,y]=pt(i,-.004);s.lineTo(x,y);}s.closePath();b.mesh(new T.ExtrudeGeometry(s,{depth:l,bevelEnabled:false,curveSegments:1}),tin,0,.02,-l/2-.12);}
-  const wall=(z,door)=>{const n=11;for(let i=0;i<n;i++){const x=-r+.06+(i+.5)*(2*r-.12)/n,h=Math.sqrt(Math.max(0,(r-.03)**2-x*x)),low=door&&Math.abs(x)<.30?.56:0;if(h-low>.05)b.box((2*r-.12)/n-.006,h-low,.04,aged,x,low+(h-low)/2+.02,z);}};wall(-l/2-.02-.06,false);wall(l/2-.20,true);b.box(.66,.05,.055,oak,0,.575,l/2-.19);for(const s of[-1,1])b.box(.05,.57,.055,oak,s*.31,.30,l/2-.19);b.box(1.2,.9,.02,dark,0,.45,-l/2+.02);b.box(1.40,.05,l-.2,straw,0,.012,-.1,null,.02);litter(b,190,0,.5,.7,.55,.02);
+  const wall=(z,door)=>{const n=11;for(let i=0;i<n;i++){const x=-r+.06+(i+.5)*(2*r-.12)/n,h=Math.sqrt(Math.max(0,(r-.03)**2-x*x)),low=door&&Math.abs(x)<.30?.56:0;if(h-low>.05)b.box((2*r-.12)/n-.006,h-low,.04,aged,x,low+(h-low)/2+.02,z);}};wall(-l/2-.02-.06,false);wall(l/2-.20,true);b.box(.66,.05,.055,oak,0,.575,l/2-.19);for(const s of[-1,1])b.box(.05,.57,.055,oak,s*.31,.30,l/2-.19);{const g=new T.CircleGeometry(r-.05,36,0,Math.PI);b.mesh(g,dark,0,.02,-l/2+.02);}b.box(1.40,.05,l-.2,straw,0,.012,-.1,null,.02);litter(b,190,0,.5,.7,.55,.02);
   /* where they lie on warm days */
-  {const g=new T.CircleGeometry(1,40),p=g.attributes.position;for(let i=1;i<p.count;i++){const a=Math.atan2(p.getY(i),p.getX(i)),q=1+.10*Math.sin(a*3+1)+.06*Math.sin(a*5);p.setXY(i,p.getX(i)*q*.84,p.getY(i)*q*.56);}b.mesh(g,mud,1.02,.022,1.18,[-Math.PI/2,0,.4]);const w=water.clone();w.name='Yard | puddle';w.color.set('#4b3c2c');w.opacity=.62;b.mesh(new T.CircleGeometry(.36,28),w,1.06,.030,1.2,[-Math.PI/2,0,0],[1.3,.8,1]);}
+  {const g=new T.CircleGeometry(1,40),p=g.attributes.position;for(let i=1;i<p.count;i++){const a=Math.atan2(p.getY(i),p.getX(i)),q=1+.10*Math.sin(a*3+1)+.06*Math.sin(a*5);p.setXY(i,p.getX(i)*q*.84,p.getY(i)*q*.56);}b.mesh(g,mud,1.02,.022,1.18,[-Math.PI/2,0,.4]);const w=water.clone();w.name='Yard | puddle';w.color.set('#2c2118');w.opacity=.80;b.mesh(new T.CircleGeometry(.36,28),w,1.06,.030,1.2,[-Math.PI/2,0,0],[1.3,.8,1]);}
   b.box(.78,.05,.26,oak,-.98,.05,1.02,[0,.3,0]);for(const s of[-1,1])b.box(.78,.16,.03,oak,-.98+s*.035,.11,1.02+s*.125,[s*.25,.3,0]);for(const s of[-1,1])b.box(.03,.17,.30,oak,-.98+s*.37,.11,1.02-s*.115,[0,.3,0]);
  });
 
