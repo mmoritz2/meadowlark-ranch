@@ -2,7 +2,7 @@
    that never throws a shadow. What is right and what is wrong is decided in song.mjs; the save belongs to features/old-mine.js. */
 import {SINGERS,LAKE,ROOMS} from './plan.mjs?v=1';
 import {createSong,ORDER,PONY} from './song.mjs?v=1';
-import {hourMarks} from '../shadow-clock/stones.js?v=old-maps-1';
+import {hourMarks} from '../shadow-clock/stones.js?v=hobs-round-1';
 import {starMark,starGlow} from './star.js?v=1';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),soft=k=>k*k*(3-2*k);
 /** the way the shy one comes: out of the dark behind the last pillar, through the shallow water, up on to the island */
