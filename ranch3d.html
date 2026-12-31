@@ -3751,7 +3751,7 @@ transformed.z+=cos(uTime*1.2+wph)*transformed.y*0.2;
  // Real wildflowers (assets/wild-flowers.mjs) stand where the painted cards of `flow` stood; those are kept as rows only.
  const wildflowers=createWildflowers({THREE,scene,heightAt:groundH,low:quality==='low'||smallMemory(),seat:m=>respondChalkFlowerMatrix(m.elements,0),grassAt:(x,z)=>meadowGrowthAt(x,z)*(.98-.64*managedGrass(x,z)),
   allowed:(x,z)=>{
-   if(endless?.grassAt(x,z)!==undefined)return 0;   // Larkgate Valley sows its own
+   const own=endless?.grassAt(x,z);if(own!==undefined)return own&&endless.wildAt?.(x,z)||0;   // Larkgate Valley sows its own; the sky islands do not
    const b=biomeAt(x,z);if(b!=='meadow'&&b!=='marsh'&&b!=='water')return 0;
    if(managedGrass(x,z)>.58||coldWoodlandWeights(x,z).weight>.08||!okGrass(x,z))return 0;
    return (1-.95*coyoteCoverDryWeight(x,z))*(1-.85*THREE.MathUtils.smoothstep(meadowGrazingAt(x,z),.35,.85))*(b==='meadow'?1:.5);}});
@@ -14331,7 +14331,7 @@ function tickWorld(stepSeconds){
   const climb=player.landing?-1:ridingIntent.locked?0:((keys.Space||touch.jump)?1:0)-((keys.ShiftLeft||keys.ShiftRight||touch.gal)?1:0);
   player.climbInput=climb;
   const faPrev=(typeof player.flyAlt==='number')?player.flyAlt:6;
-  player.flyAlt=player.landing?0:THREE.MathUtils.clamp(faPrev+climb*16*dt,0,42);
+  player.flyAlt=player.landing?0:THREE.MathUtils.clamp(faPrev+climb*16*dt,0,G.skyIsles?.ceiling?.()??42);   // higher only in a warm wind and above the clouds
   const oldAltitude=player.y;
   // Ease the last Black Dragon descent while the wings gather for contact.
   const altitudeFollow=RIG.nativeLandingPose&&player.flyAlt<=.001?1.2:2.4;
@@ -14561,7 +14561,7 @@ function tickWorld(stepSeconds){
   const nth=mates.indexOf(a),fl=nth>=0;   // any horse you take along, not only a foal (world package); up to three: left, right, and one further out
   let along=false;                    // it runs at your side (assets/side-by-side.mjs); on a course and with a horse in hand it keeps the old way, behind you
   const winged=fl&&(hh.wings||hh.dragon)&&!!a.rig&&!!getNativeHorseCapabilities(a.rig)?.canFly,aloft=winged&&player.flying&&!player.onFoot;
-  const alone=fl&&G.rideDays?.alone,wait=alone&&(nth?{x:alone.x+Math.cos(nth*2.1)*2.4,z:alone.z+Math.sin(nth*2.1)*2.4}:alone);   // the mill run is ridden alone: whoever comes along waits at the finish
+  const alone=fl&&(G.rideDays?.alone||!winged&&G.skyIsles?.below),wait=alone&&(nth?{x:alone.x+Math.cos(nth*2.1)*2.4,z:alone.z+Math.sin(nth*2.1)*2.4}:alone);   // the mill run is ridden alone: whoever comes along waits at the finish
   if(wait){if(Math.hypot(wait.x-a.pos.x,wait.z-a.pos.z)>7){a.pos.x=wait.x;a.pos.z=wait.z;}a.tx=wait.x;a.tz=wait.z;a.rest=.5;}
   else if(fl){
    const fdx=player.pos.x-a.pos.x,fdz=player.pos.z-a.pos.z;
