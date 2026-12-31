@@ -53,5 +53,5 @@ test('on a computer with too much to do it says so and does not ask to start aga
 });
 test('a browser that gives no 3D pictures is named as the reason, with what helps',()=>{
  const f=fixture();f.window.GameLoading.noPictures();f.advance(120000);
- assert(f.nodes.load.classList.has('load-failed'));assert.match(f.nodes.loadpct.textContent,/3D/);assert.match(f.nodes.loadHelp.textContent,/another one/);assert(!f.nodes.loadRetry.hidden);
+ assert(f.nodes.load.classList.has('load-failed'));assert.match(f.nodes.loadpct.textContent,/3D/);assert.match(f.nodes.loadHelp.textContent,/restart the device.*new ranch/);assert(!f.nodes.loadRetry.hidden);
 });

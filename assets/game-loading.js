@@ -31,7 +31,7 @@
  function offerRetry(message){if(help){help.textContent=message;help.hidden=false;}if(retry)retry.hidden=false;}
  window.GameLoading={
   /** the browser gives no 3D pictures, to this page or to any other: waiting does not help, another browser or a fresh start of the device does */
-  noPictures(){this.fail('This browser cannot show 3D pictures right now.');if(help&&failed)help.textContent='Your saved ranch is safe. Close the browser completely and open it again, or try another one, such as Chrome. If that does not help, restart the device.';},
+  noPictures(){this.fail('This browser cannot show 3D pictures right now.');if(help&&failed)help.textContent='Your saved ranch is safe in this browser. Close the browser completely and open it again. If that does not help, restart the device. Another browser may work too, but it starts with a new ranch.';},
   stage(label){if(failed||finished)return;const text=get('loadpct');if(text)text.textContent=label;},
   fail(message){if(finished)return;failed=true;get('load')?.classList.add('load-failed');get('load')?.classList.remove('behind');const title=get('loadTitle');if(title)title.textContent='Let’s try that again';const text=get('loadpct');if(text)text.textContent=message;offerRetry('Your saved ranch is safe. Check your connection, then retry.');},
   ready(){if(failed)return;finished=true;if(watched)try{localStorage.setItem('meadowlarkStartTook',Math.round(performance.now()-began));}catch{}if(retry)retry.hidden=true;if(help){help.hidden=true;help.textContent='';}get('load')?.classList.add('load-ready');const text=get('loadpct');if(text)text.textContent='Your horse is ready';},
