@@ -33,7 +33,7 @@ export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
  function begin(spec){
   if(f)stop('new');
   const list=(spec.lifts||[]).map(l=>({x:l.x,z:l.z,r:l.r??6,h:l.h??40,power:l.power??5,y:l.y??surface(l.x,l.z)}));
-  const calm=!!calmMotion(),art=createAirArt(G,{calm,ground:W.groundH,surface});
+  const calm=!!calmMotion(),art=createAirArt(G,{calm,ground:W.groundH,surface,gold:!!above()});
   const rings=(spec.rings||[]).map(r=>({x:r.x,z:r.z,r:r.r??4,yaw:r.yaw??0,y:r.y??surface(r.x,r.z)+(r.h??8)}));
   f={spec,kind:spec.kind,mode:spec.mode||'fly',id:spec.id,grade:spec.grade||'easy',phase:'ready',t:0,art,calm,lifts:list,land:spec.land||null,leash:spec.leash||null,help:spec.help??0,run:createRun({rings,land:spec.land||null}),
    air:null,turn:createTurn(),aim:{beat:false,dive:false,back:false,down:false},downOn:false,rideDt:0,last:null,horse:G.horse.ridden()?.id,lift:0,inLift:-1,high:0,touch:null,trot:0,herd:null,sinkNow:0,warned:{},stats:spec.stats,seenDown:0};

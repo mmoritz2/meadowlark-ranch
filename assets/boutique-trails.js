@@ -19,7 +19,7 @@ export function createBoutiqueTrails({THREE:T,scene,kit:Q,groundH}){
   leaves:{size:[.13,.21],life:[3.0,4.8],rate:36,fall:-.75,rise:1.7,spin:4.5,cols:['#a8582a','#c98a34','#8a3f24','#b8722c','#7d6a2e'],mat:()=>lit(art('leaves'),{n:'leaves'})},
   fluff:{size:[.12,.19],life:[4.5,7],rate:24,fall:.10,rise:.75,spin:.8,upright:true,cols:['#f7f4ea','#efe9da'],mat:()=>lit(art('fluff'),{n:'seed heads',m:{alphaTest:.12}})},
   snow:{size:[.075,.14],life:[3.0,4.8],rate:44,fall:-.38,rise:1.3,spin:1.6,cols:['#ffffff','#e8f0f6'],mat:()=>lit(art('snow'),{n:'snowflakes',m:{emissive:'#93a6b4',emissiveIntensity:.18,alphaTest:.22}})},
-  cloud:{size:[.55,1.15],life:[1.7,3.0],rate:30,fall:.10,rise:.42,spin:0,face:true,puff:true,cols:['#ffffff','#f4f7fc','#e9eff8'],mat:()=>lit(art('cloud'),{n:'cloud puffs',m:{alphaTest:0,transparent:true,depthWrite:false,opacity:.62,roughness:1,emissive:'#9fb0c4',emissiveIntensity:.16}})},
+  cloud:{size:[.75,1.45],life:[1.5,2.7],rate:42,fall:.12,rise:.46,spin:0,face:true,puff:true,cols:['#ffffff','#f4f7fc','#e9eff8'],mat:()=>lit(art('cloud'),{n:'cloud puffs',m:{alphaTest:0,transparent:true,depthWrite:false,opacity:.70,roughness:1,emissive:'#9fb0c4',emissiveIntensity:.22}})},
   fireflies:{size:[.17,.27],life:[3.6,6],rate:16,fall:.02,rise:.35,spin:0,face:true,blink:true,wander:.9,cols:['#ffd27a','#ffe3a0','#e9d27a'],mat:soft},
   gold:{size:[.05,.12],life:[1.8,3.2],rate:66,fall:-.30,rise:.9,spin:0,face:true,twinkle:true,cols:['#e9b95a','#ffdd9a','#c98f3a'],mat:soft},
   moon:{size:[.055,.14],life:[2.8,4.8],rate:44,fall:-.05,rise:.45,spin:0,face:true,twinkle:true,cols:['#cfdcf0','#eef3fb','#aebfdc'],mat:soft},
@@ -30,7 +30,7 @@ export function createBoutiqueTrails({THREE:T,scene,kit:Q,groundH}){
   const P=Array.from({length:d.max||N},()=>({t:0,life:0}));scene.add(mesh);const rec={d,mesh,P,next:0};built.set(k,rec);return rec;}
  const rnd=(a,b)=>a+Math.random()*(b-a);
  function emit(rec,o){const d=rec.d,k=rec.next=(rec.next+1)%rec.P.length,p=rec.P[k];if(d.max&&p.t<p.life)return;const back=rnd(.2,1.5),side=rnd(-.55,.55),sn=Math.sin(o.heading),cs=Math.cos(o.heading);
-  p.t=0;p.life=rnd(...d.life);p.size=rnd(...d.size);p.x=o.x-sn*back+cs*side;p.z=o.z-cs*back-sn*side;p.y=o.y+rnd(.10,d.wings?2.0:1.35);p.vx=sn*o.speed*rnd(.10,.28)+cs*side*1.1;p.vz=cs*o.speed*rnd(.10,.28)-sn*side*1.1;p.vy=rnd(.5,1)*d.rise;p.ph=Math.random()*6.28;p.rx=rnd(-1,1);p.ry=rnd(-1,1);p.c=d.cols[(Math.random()*d.cols.length)|0];const c=col.set(p.c);if(d.wings){rec.mesh.setColorAt(k*2,c);rec.mesh.setColorAt(k*2+1,c);}else rec.mesh.setColorAt(k,c);rec.mesh.instanceColor.needsUpdate=true;}
+  p.t=0;p.life=rnd(...d.life);p.size=rnd(...d.size);p.x=o.x-sn*back+cs*side;p.z=o.z-cs*back-sn*side;p.y=o.y+(d.puff?rnd(.08,.70):rnd(.10,d.wings?2.0:1.35));p.vx=sn*o.speed*rnd(.10,.28)+cs*side*1.1;p.vz=cs*o.speed*rnd(.10,.28)-sn*side*1.1;p.vy=rnd(.5,1)*d.rise;p.ph=Math.random()*6.28;p.rx=rnd(-1,1);p.ry=rnd(-1,1);p.c=d.cols[(Math.random()*d.cols.length)|0];const c=col.set(p.c);if(d.wings){rec.mesh.setColorAt(k*2,c);rec.mesh.setColorAt(k*2+1,c);}else rec.mesh.setColorAt(k,c);rec.mesh.instanceColor.needsUpdate=true;}
  /* o: {x,y,z,heading,speed} of the ridden horse, the camera, and a calm flag for reduced motion */
  function tick(dt,time,o,camera,calm){
   if(!kind){if(on){for(const r of built.values())r.mesh.visible=false;on=false;}return;}
@@ -42,7 +42,7 @@ export function createBoutiqueTrails({THREE:T,scene,kit:Q,groundH}){
      if(d.wander){p.vx+=Math.sin(time*2.1+p.ph)*d.wander*dt*2.2;p.vz+=Math.cos(time*1.7+p.ph*1.7)*d.wander*dt*2.2;p.vy+=Math.sin(time*2.9+p.ph*2.3)*d.wander*dt*1.5;}
      if(d.follow&&o.riding){const dx=o.x-p.x,dz=o.z-p.z,q2=Math.hypot(dx,dz);if(q2>1.6){const k=d.follow*Math.min(4,q2)*dt*1.8;p.vx+=dx/q2*k*Math.max(1,sp*.6);p.vz+=dz/q2*k*Math.max(1,sp*.6);}}
      p.x+=(p.vx+(d.spin?Math.sin(time*2.4+p.ph)*.32:0))*dt;p.z+=(p.vz+(d.spin?Math.cos(time*2.0+p.ph)*.32:0))*dt;p.y+=p.vy*dt;const g=groundH(p.x,p.z)+.02;if(p.y<g){p.y=g;p.vx*=.8;p.vz*=.8;}
-     let s=p.size*Math.min(1,f*9)*Math.min(1,(1-f)*4);if(d.blink)s*=.35+.65*Math.max(0,Math.sin(time*2.2+p.ph));if(d.twinkle)s*=.55+.45*Math.sin(time*9+p.ph*3);if(d.puff)s*=.45+.75*f;p3.set(p.x,p.y,p.z);s3.setScalar(Math.max(.0001,s));
+     let s=p.size*Math.min(1,f*9)*Math.min(1,(1-f)*4);if(d.blink)s*=.35+.65*Math.max(0,Math.sin(time*2.2+p.ph));if(d.twinkle)s*=.55+.45*Math.sin(time*9+p.ph*3);if(d.puff){const w=Math.hypot(p.x-camera.position.x,p.y-camera.position.y,p.z-camera.position.z);s*=(.45+.75*f)*Math.min(1,Math.max(0,(w-3)/3.5));}   p3.set(p.x,p.y,p.z);s3.setScalar(Math.max(.0001,s));
      if(d.wings){const flap=.25+1.05*Math.abs(Math.sin(time*(calm?5:11)+p.ph)),hd=Math.atan2(p.vx,p.vz);for(const w of[0,1]){e.set(-Math.PI/2+.35,hd,0,'YXZ');q.setFromEuler(e);const r=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),w?Math.PI+flap:-flap);q.multiply(r);m4.compose(p3,q,s3);rec.mesh.setMatrixAt(i*2+w,m4);}continue;}
      if(d.face)q.copy(camera.quaternion);else if(d.upright){e.set(.18*Math.sin(time+p.ph),p.ph+time*.25,.22*Math.sin(time*.8+p.ph));q.setFromEuler(e);}else{e.set(p.rx*d.spin*p.t+p.ph,p.ry*d.spin*p.t*.7,p.ph+p.t);q.setFromEuler(e);}m4.compose(p3,q,s3);
     }else m4.makeScale(0,0,0);

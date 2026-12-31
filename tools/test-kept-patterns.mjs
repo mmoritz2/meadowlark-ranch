@@ -37,3 +37,8 @@ test('breeds without such a pattern still share the painted natural coats',()=>{
  assert.equal(look('criollo',{colors:{body:'#7d7a70',mane:'#23201e'},mark:'dun',markCol:'#23201e'}).paint,'coat:grulla');
  assert.equal(look('boulonnais',null).paint,'breed:boulonnais');
 });
+test('a breed that is redder than a brown horse stays red in every horse that is born or bought',()=>{
+ for(const [own,rolled] of [['#a24d1f','#9f461d'],['#a24d1f','#a5522a'],['#853021','#7f2f22'],['#a07650','#9b6d4f'],['#cda95f','#cba55b']])
+  for(const v of laidOver(own,rolled))assert.ok(v>.72&&v<1.7,`${own} rolled as ${rolled}: ${laidOver(own,rolled)}`);
+ assert.deepEqual(laidOver('#a24d1f','#a24d1f'),[1,1,1]);
+});

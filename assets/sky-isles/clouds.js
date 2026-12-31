@@ -5,10 +5,11 @@
    the eye the cloud thins out: nobody ever looks at its surface as at a wall. Two draw calls. */
 export const TILE=640,HIGH=46,LIFT=10;
 export const BILLOW=new URL('../textures/sky-isles/billow.webp?v=1',import.meta.url).href;
-const FIELD=`uniform sampler2D uB;uniform vec2 uDrift;uniform float uFlat;
+/* uUp: the whole sea comes up to meet whoever goes down to it */
+const FIELD=`uniform sampler2D uB;uniform vec2 uDrift;uniform float uFlat,uUp;
  const mat2 TURN=mat2(.8,.6,-.6,.8);
  vec2 at1(vec2 p){return (p+uDrift)/${TILE}.;}vec2 at2(vec2 p){return TURN*(p+uDrift*1.6)/${(TILE*3.1).toFixed(1)}+.37;}
- float highL(vec2 p,float l){return (textureLod(uB,at1(p),l).b*.80+textureLod(uB,at2(p),max(0.,l-1.6)).b*.62-.98)*${HIGH}.*uFlat;}`;
+ float highL(vec2 p,float l){return (textureLod(uB,at1(p),l).b*.80+textureLod(uB,at2(p),max(0.,l-1.6)).b*.62-.98)*${HIGH}.*uFlat+uUp;}`;
 const LIGHT=`uniform vec3 uSunDir,uSun,uSky,uShade,uHaze;uniform float uFar,uGlow;uniform vec4 uIsle[3];varying vec3 vP;varying float vD;
  vec3 lightAt(vec3 q,vec3 V,float thick,float near,float far){vec2 p=q.xz;vec3 a=texture2D(uB,at1(p)).rgb,b=texture2D(uB,at2(p)).rgb;
   // on a steep side the picture, laid on from above, would be drawn out into stripes: there it is taken softer, and the small heads lean over
@@ -33,7 +34,7 @@ function net(T,n,first,fine,edge,grow,reach){const rings=[0],P=[],I=[];for(let r
  for(let k=0;k<rings.length-1;k++)for(let i=0;i<n;i++){const j=(i+1)%n,a=k*n+i,b=k*n+j,c=a+n,d=b+n;I.push(a,b,c,b,d,c);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.boundingSphere=new T.Sphere(new T.Vector3(),reach*1.1);return g;}
 export function createCloudSea(T,{map,small=false,reach=9000,isles=[]}){
- const u={uB:{value:map},uDrift:{value:new T.Vector2()},uSunDir:{value:new T.Vector3(.4,.7,.3).normalize()},uSun:{value:new T.Color(1,.96,.9)},uSky:{value:new T.Color(.42,.6,.86)},uShade:{value:new T.Color(.5,.62,.8)},uHaze:{value:new T.Color(.75,.85,.94)},uFar:{value:1/2300},uGlow:{value:.5},uFlat:{value:1},uTime:{value:0},
+ const u={uB:{value:map},uDrift:{value:new T.Vector2()},uSunDir:{value:new T.Vector3(.4,.7,.3).normalize()},uSun:{value:new T.Color(1,.96,.9)},uSky:{value:new T.Color(.42,.6,.86)},uShade:{value:new T.Color(.5,.62,.8)},uHaze:{value:new T.Color(.75,.85,.94)},uFar:{value:1/2300},uGlow:{value:.5},uFlat:{value:1},uUp:{value:0},uTime:{value:0},
   uIsle:{value:[0,1,2].map(i=>isles[i]?new T.Vector4(isles[i].x,isles[i].z,isles[i].r,isles[i].base-8):new T.Vector4(0,0,.001,0))}};
  const VERT=lift=>FIELD+`varying vec3 vP;varying float vD;void main(){vec3 p=position;float r=length(p.xz),far=smoothstep(700.,5200.,r);p.y=highL(p.xz,${small?'3.6':'3.0'})*(1.-far*.75)${lift?`+${LIFT}.*(1.-smoothstep(500.,1300.,r))`:`-1.5*(1.-smoothstep(500.,1300.,r))`};vP=p;vec4 v=viewMatrix*modelMatrix*vec4(p,1.);vD=length(v.xyz);gl_Position=projectionMatrix*v;}`;
  const common={uniforms:u,transparent:true,fog:false};u.uEye={value:new T.Vector3()};

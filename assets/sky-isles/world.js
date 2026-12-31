@@ -12,6 +12,8 @@ import {createTowers} from './towers.js?v=1';
 import {createNineStones} from './nine-stones.js?v=1';
 import {createFoam} from './foam.js?v=1';
 import {copyMaterial} from '../endless/ground.mjs?v=larkgate-1';
+/** so many metres the clouds rise toward whoever flies low over them: then hooves and wings are among their heads */
+const SWELL=13;
 export const FILES=Object.fromEntries([...ISLES,...SHAPES].map(i=>[i.id,new URL('../models/sky-isles/'+i.id+'.bin?v=1',import.meta.url).href]));
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,soft=(a,b,x)=>{const k=clamp((x-a)/(b-a),0,1);return k*k*(3-2*k);};
 const hash=(x,z,s)=>{let h=Math.imul(x,374761393)+Math.imul(z,668265263)+Math.imul(s,2147483647)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296;};
@@ -105,6 +107,7 @@ export async function createSky({G,small=!!G.small,onIn,onOut}){
   // the height over the clouds, for the next step
   state.abs=(state.base||0)+P.y;if(!P.flying&&state.isle){state.base=feel.top(state.isle,P.pos.x-X,P.pos.z-Z);state.abs=state.base+P.y;}
   U.uTime.value=seconds;U.uDrift.value.set(seconds*1.15,seconds*.42);U.uEye.value.set(G.camera.position.x-X,G.camera.position.y,G.camera.position.z-Z);
+  {const want=P.flying&&!state.isle?SWELL*Math.max(0,Math.min(1,(30-state.abs)/21)):0;U.uUp.value+=(want-U.uUp.value)*(1-Math.exp(-dt*1.1));}
   clearView();light(dt);foam.tick(dt,{on:P.flying&&!P.onFoot&&!state.isle,x:P.pos.x,y:state.abs,z:P.pos.z,heading:P.heading,speed:Math.abs(P.speed)});
   const c=G.camera.position;for(const i of isles){const d=Math.hypot(c.x-X-i.I.x,c.y-i.I.base,c.z-Z-i.I.z)-i.I.r,close=d<(i.near.visible?150:128)*(small?.6:1)*(i.I.islet?.5:1);if(close!==i.near.visible){i.near.visible=close;i.far.visible=!close;i.far.castShadow=false;}}
   water.time.value=seconds;ring.tick(dt,seconds);{const q=ISLES[1],e=P.mesh.position;towers.tick(dt,e,Math.hypot(P.pos.x-X-q.x,P.pos.z-Z-q.z)-q.r,small);}grown.tick(performance.now());}

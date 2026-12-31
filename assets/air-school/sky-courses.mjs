@@ -12,7 +12,7 @@ export const FOAM=3.2;
 export const SKY_COURSES=Object.freeze([
  {id:'skymeadow',name:'Round the High Meadow',place:'The High Meadow',idea:'Over the edge with the brook, and home again.',tip:'Do not be afraid of the edge. The air carries her.',
   start:{x:60,z:106,heading:42*deg},land:{x:34,z:58,r:8},lifts:[],path:[[80,124,66],[106,139,65],[126,118,63],[123,88,63],[107,60,64],[82,36,65],[50,22,65]]},
- {id:'skyfoam',name:'Hooves in the Clouds',place:'The white sea',idea:'Far down, until the clouds splash round her legs.',tip:'The clouds are soft. She can run on them with open wings.',
+ {id:'skyfoam',name:'Hooves in the Clouds',place:'The white sea',idea:'Far down, until the clouds splash round the hooves.',tip:'The clouds are soft. She can run on them with open wings.',
   start:{x:-12,z:160,heading:-90*deg},land:{x:34,z:58,r:8},lifts:[{x:137,z:128,r:9,h:56,power:5},{x:112,z:76,r:9,h:64,power:5}],path:[[-46,160,57],[-68,190,49],[-58,226,40],[-20,246,30],[24,242,20],[66,228,10],[102,212,7],[130,184,7],[138,146,14],[128,106,34],[108,68,54],[76,38,64]]},
  {id:'skystones',name:'Stepping Stones',place:'From the meadow to the towers',idea:'Over one little island, under the next.',tip:'Look up when you fly under a rock. Roots!',
   start:{x:-6,z:88,heading:-92*deg},land:{x:-232,z:-90,r:7.4},lifts:[{x:-134,z:-52,r:9,h:80,power:5.5}],path:[[-38,86,62],[-68,90,60],[-104,58,50],[-124,24,41],[-132,-6,41],[-132,-42,54],[-142,-78,68],[-156,-112,80],[-186,-130,84],[-222,-124,80]]},

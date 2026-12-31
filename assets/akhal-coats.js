@@ -53,8 +53,9 @@ export function ownShade(own,body,ownMane=null,mane=null){
  const a=bytes(own),b=bytes(body),p=ownMane&&mane?maneOf(ownMane):'',q=p?maneOf(mane):'',far=(apart(a,b)+(p===q?0:p==='light'||q==='light'?30:9))/FAR;return far<=1?{shade:shade(a,b),far}:null;
 }
 /** A pattern that belongs to the breed itself, the stripes of a zorse or a coat as thick as a bear's: it stays under every colour. */
-export const laidOver=(own,body)=>{const a=bytes(own).map(linear),[r,g,b]=bytes(body).map(linear),brown=r>g&&g>b&&r<g*5;   // a brown in nature is less red than its swatch
- return [r,brown?Math.max(g,r*.47):g,brown?Math.max(b,r*.19):b].map((v,i)=>+Math.min(6,Math.max(.03,(v+.001)/(a[i]+.001))).toFixed(3));};
+export const laidOver=(own,body)=>{const a=bytes(own).map(linear),[r,g,b]=bytes(body).map(linear),brown=r>g&&g>b&&r<g*5,   // a brown in nature is less red than its swatch,
+  green=Math.min(.47,a[1]/a[0]),blue=Math.min(.19,a[2]/a[0]);   // but a breed that is redder than that itself stays as red as it is
+ return [r,brown?Math.max(g,r*green):g,brown?Math.max(b,r*blue):b].map((v,i)=>+Math.min(6,Math.max(.03,(v+.001)/(a[i]+.001))).toFixed(3));};
 /** The painted coat for these colours (#rrggbb) and this marking: {paint, tint, leg, far}, or null. */
 export function naturalCoat({body,mane,mark='none',markColor=null}){
  const group=PLAIN.has(mark||'none')?'plain':mark,b=bytes(body),hue=maneOf(mane);let best=null,far=1;

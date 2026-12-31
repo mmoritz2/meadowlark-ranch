@@ -6,7 +6,7 @@
  * exists before a flight begins. All pictures are drawn here. */
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,MAX=16;
 const OUT='\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n';
-const LIT='uniform vec3 uSunDir,uSun,uSky,uGround,uHaze;uniform float uFog,uTime,uNight;';
+const LIT='uniform vec3 uSunDir,uSun,uSky,uGround,uHaze;uniform float uFog,uTime,uNight,uGold;';
 const FOG='float hazeAt(float d){return 1.-exp(-uFog*uFog*d*d);}vec3 soft(vec3 c){return mix(vec3(dot(c,vec3(.30,.59,.11))),c,.38);}';
 
 /* ---- small pictures --------------------------------------------------------------------------------------- */
@@ -39,7 +39,7 @@ void main(){int i=int(aP.x+.5);vec4 c=uC[i],s=uS[i];float r=uR[i].x,gone=s.z,a=a
 const CLOUD_F=LIT+FOG+`uniform sampler2D uMap;varying vec2 vU,vL;varying float vA,vD,vS,vG;
 void main(){float d=texture2D(uMap,vU).r;if(d*vA<.004)discard;float e=texture2D(uMap,vU+vL*.10).r;float lit=clamp(.52+(d-e)*1.3,0.,1.);
  vec3 sun=soft(uSun),c=mix(uSky*.95+uGround*.12,sun*.78+uSky*.62,lit)+sun*vG*.30*(1.-d);
- c+=vec3(1.,.93,.80)*(.05+.07*uNight)*vS*d;                                    // its own light on its own cloud
+ c=mix(c,c*vec3(1.08,.80,.46),uGold*.8);c+=vec3(1.,.93,.80)*(.05+.07*uNight)*vS*d;                                    // its own light on its own cloud
  c/=1.+max(max(c.r,max(c.g,c.b))-.75,0.)*.8;                                   // cloud, never a flame
  c=mix(c,uHaze,hazeAt(vD)*.45);float g=texture2D(uMap,fract(vU*vec2(1.9,1.3)+.23)).r,near=1.-smoothstep(5.,26.,vD);d*=mix(1.,.30+1.1*g,near*.75);gl_FragColor=vec4(c,clamp(d*vA,0.,1.)*mix(.40,.68,vS)*mix(1.,.72,near));`+OUT+'}';
 const LINE_V=LIT+RINGV+`uniform vec2 uView;varying float vC,vA,vD,vT,vB,vW;
@@ -54,10 +54,10 @@ void main(){float x=abs(vC),q=vC*max(4.6,min(vW*.16,13.)),core=exp(-q*q);
  // like the ring round the sun: a breath of red inside, a breath of blue outside, and the darker air within it
  vec3 tint=1.+(at(-.17,.12)*vec3(.10,-.10,-.26)+at(.05,.13)*vec3(.04,.05,-.10)+at(.26,.17)*vec3(-.20,-.03,.12))*(1.-.4*uNight);
  vec3 lamp=(soft(uSun)*.42+uSky*.70)*(1.-uNight)+vec3(.92,.88,.78)*(.42+.03*uNight);
- vec3 c=lamp*tint*(1.+.45*vB*core+glint*vB*.7);float o=(vC-.08);
+ vec3 c=lamp*tint*(1.+.45*vB*core+glint*vB*.7);c=mix(c,mix(vec3(.90,.27,.01),vec3(1.,.56,.07),core)*(.86+.34*vB+glint*vB*.5)*(1.-.35*uNight),uGold);float o=(vC-.08);
  float far=smoothstep(6.,34.,vD),light=clamp(core*(.22+.36*vB+.16*vB*far)*run+exp(-o*o*mix(16.,9.,far))*(1.-x)*(.09+.17*vB+.18*vB*far)+glint*vB*.25*core,0.,1.);
  float dark=at(-.46,.25)*(1.-x)*(.40+.45*vB)*(1.-.7*uNight)*(1.-light)*(.12+.88*far),a=light+dark;
- c=(c*light+(uSky*.24+uGround*.08)*dark)/max(a,.0001);
+ c=(c*light+(uSky*.24+uGround*.08)*dark)/max(a,.0001);a=mix(a,min(1.,a*1.7+core*.25),uGold);
  a*=vA*(1.-hazeAt(vD)*.30)*(1.-.14*uNight);gl_FragColor=vec4(c,clamp(a,0.,1.));`+OUT+'}';
 const DRIFT_V=LIT+`uniform vec2 uView;uniform vec3 uP[4];uniform float uWay;attribute vec4 aL;attribute vec4 aS;attribute vec4 aM;varying vec2 vU;varying float vA,vD,vF;
 vec3 bez(float t){float u=1.-t;return uP[0]*u*u*u+uP[1]*3.*u*u*t+uP[2]*3.*u*t*t+uP[3]*t*t*t;}
@@ -91,10 +91,10 @@ void main(){float r=length(vF.xy),a=atan(vF.x,vF.y);if(r>1.)discard;float edge=s
  gl_FragColor=vec4(mix(c,uHaze,hazeAt(vD)),al);`+OUT+'}';
 
 /* ---- everything together ---------------------------------------------------------------------------------- */
-export function createAirArt(G,{calm=false,ground,surface}={}){
+export function createAirArt(G,{calm=false,ground,surface,gold=false}={}){   // gold: over white clouds a white ring would be lost
  const THREE=G.THREE,scene=G.scene,group=new THREE.Group();group.name='Flying school';group.userData.sky=true;scene.add(group);   // `sky`: it is also shown above the clouds, where the valley is put away
  const trash=[],keep=o=>{trash.push(o);return o;},V3=THREE.Vector3;
- const U={uSunDir:{value:new V3(.4,.7,.5)},uSun:{value:new THREE.Color(.9,.85,.75)},uSky:{value:new THREE.Color(.35,.42,.52)},uGround:{value:new THREE.Color(.2,.2,.16)},uHaze:{value:new THREE.Color(.7,.8,.9)},uFog:{value:.00125},uTime:{value:0},uNight:{value:0},uView:{value:new THREE.Vector2(.001,0)}};
+ const U={uSunDir:{value:new V3(.4,.7,.5)},uSun:{value:new THREE.Color(.9,.85,.75)},uSky:{value:new THREE.Color(.35,.42,.52)},uGround:{value:new THREE.Color(.2,.2,.16)},uHaze:{value:new THREE.Color(.7,.8,.9)},uFog:{value:.00125},uTime:{value:0},uNight:{value:0},uGold:{value:gold?1:0},uView:{value:new THREE.Vector2(.001,0)}};
  const uC={value:Array.from({length:MAX},()=>new THREE.Vector4(0,-900,0,0))},uR={value:Array.from({length:MAX},()=>new THREE.Vector4(3,0,0,0))},uS={value:Array.from({length:MAX},()=>new THREE.Vector4())};
  const mat=(vertexShader,fragmentShader,extra={},more={})=>keep(new THREE.ShaderMaterial({vertexShader,fragmentShader,uniforms:{...U,...extra},transparent:true,depthWrite:false,side:THREE.DoubleSide,...more}));
  const mesh=(name,geometry,material,order)=>{keep(geometry);const m=new THREE.Mesh(geometry,material);m.name='Flying school | '+name;m.frustumCulled=false;m.castShadow=m.receiveShadow=false;m.renderOrder=order;m.visible=false;group.add(m);return m;};

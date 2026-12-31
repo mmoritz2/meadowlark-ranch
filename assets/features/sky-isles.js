@@ -92,7 +92,7 @@ export function install(G){
 
  /* ---- a ring of light in the grass of the High Meadow: here the flights above the clouds begin ---- */
  const RING={x:54,z:137,yaw:.9,r:2.5},flown=s=>Object.keys(s.airSchool?.best||{}).filter(k=>/^sky/.test(k)).length;let ring=null,asked=0;
- async function hang(){if(ring||asked)return;asked=1;try{const m=await import('../air-school-art.mjs?v=air-school-1'),y=sky.floor(X+RING.x,Z+RING.z);ring=m.createAirArt(G,{calm:calm(),ground:W.groundH,surface:W.groundH});ring.setRings([{x:X+RING.x,y:y+RING.r+.35,z:Z+RING.z,yaw:RING.yaw,r:RING.r}]);}catch(e){console.warn('sky ring',e);}}
+ async function hang(){if(ring||asked)return;asked=1;try{const m=await import('../air-school-art.mjs?v=air-school-1'),y=sky.floor(X+RING.x,Z+RING.z);ring=m.createAirArt(G,{calm:calm(),ground:W.groundH,surface:W.groundH,gold:true});ring.setRings([{x:X+RING.x,y:y+RING.r+.35,z:Z+RING.z,yaw:RING.yaw,r:RING.r}]);}catch(e){console.warn('sky ring',e);}}
  W.addThing?.({kind:'skyring',id:'skyring',x:X+RING.x,z:Z+RING.z,g:null,reach:5,label:()=>!sky?.on||P.flying||ride||taken()?'':'The flights above the clouds (E)',use:()=>{if(!winged())return G.toast?.('Come back on a horse with wings, and you can fly from island to island.');G.airSchool?.open?.('sky');}});
  G.on('tick',(dt,t)=>{if(!sky?.on){if(ring)ring.group.visible=false;return;}if(!ring)return void hang();const busyAir=!!G.airSchool?.active?.();ring.group.visible=!busyAir;if(!busyAir)ring.update(Math.min(dt||0,.1),t??seconds,{});});
  G.quest?.addAch?.({id:'cloudrings',icon:'☁️',label:'From island to island',desc:'Fly all six flights above the clouds',v:s=>flown(s),goal:6,r:{g:6,c:600}});
