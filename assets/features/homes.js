@@ -1,8 +1,8 @@
 /* Feature package 'homes': the three ranches in the orchard, the red land and the snow (assets/homes/plan.mjs). They stand in the world
    from the first day. Each is put together, a slice at a time, when somebody comes near it or lives there; far away it rests unseen.
    Buying and moving in: features/ranch.js. */
-import * as K from '../homes/plan.mjs?v=1';
-import {picture} from '../homes/page.js?v=1';
+import * as K from '../homes/plan.mjs?v=2';
+import {picture} from '../homes/page.js?v=2';
 import {inSteps} from '../in-steps.mjs?v=1';
 export const id='homes';
 const NEAR=330,REST=460;
@@ -33,7 +33,7 @@ export function install(G){
  /* ---- at the gate: look, buy, move in ---- */
  let card=null,asked=null,learning=null;const getCard=()=>card?Promise.resolve(card):learning||=import('../shadow-clock/card.js?v=old-mine-1').then(c=>card=c.createCard({G,onAct:act})).catch(()=>{learning=null;return null;});
  const coins=n=>n.toLocaleString('en-US'),pic=id=>'<span style="display:block;width:100%;height:100%;border-radius:inherit;background:url('+picture(id)+') center/cover"></span>';
- async function gate(id){const row=G.ranch?.RANCHES.find(r=>r.id===id);if(!row||!await getCard())return;asked=id;const mine=owned(id),have=S.fresh()?.coins||0,near=row.barn.n+' stalls, '+row.pasture+' horses out to grass, six plots to build on. '+(row.perkText?row.perkText[0].toUpperCase()+row.perkText.slice(1)+'.':'');
+ async function gate(id){const row=G.ranch?.RANCHES.find(r=>r.id===id);if(!row||!await getCard())return;asked=id;const mine=owned(id),have=S.fresh()?.coins||0,near=row.barn.n+' stalls, '+row.pasture+' horses out to grass, '+(row.slots.length>6?'eight':'six')+' plots to build on. '+(row.perkText?row.perkText[0].toUpperCase()+row.perkText.slice(1)+'.':'');
   if(mine)card.show({pic:pic(id),title:row.label,lines:['This ranch is yours. Do you want to live here? Your horses come along.'],small:near,buttons:[['move','Move in'],['on','Ride on']]});
   else card.show({pic:pic(id),title:row.label+' is for sale',lines:[row.blurb,near],small:coins(row.price)+' coins'+(have<row.price?' · you have '+coins(have):''),buttons:have>=row.price?[['buy','Buy it'],['on','Ride on']]:[['on','Ride on']]});}
  function act(op){const id=asked;if(!id)return;if(op==='buy'){if(G.ranch.buyRanch(id)){shine();setTimeout(()=>gate(id),60);}}else if(op==='move')G.ranch.setHome(id);}

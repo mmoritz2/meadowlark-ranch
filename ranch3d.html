@@ -766,12 +766,12 @@ import {RANCH_PASTURE_ROUTE,RANCH_PASTURE_ROAD,RANCH_PASTURE_GATE,RANCH_GRANDSTA
 import {clone as skeletonClone} from 'three/addons/utils/SkeletonUtils.js';
 import {clearTaleGlades,taleGlade} from './assets/foal-tale-places.mjs?v=foal-tale-1';
 import {CUT_TRACKS} from './assets/race-cuts.mjs?v=1';
-import {POST_TRACKS} from './assets/ride-days/rounds.mjs?v=1';
+import {POST_TRACKS} from './assets/ride-days/rounds.mjs?v=2';
 import {MILL_TRACKS} from './assets/ride-days/mill-course.mjs?v=1';
 import {STEADY_TRACKS} from './assets/ride-days/steady-way.mjs?v=1';
 import {HOB_TRACKS} from './assets/old-maps/plan.mjs?v=1';
 import {SHADOW_TRACKS,GLADES} from './assets/shadow-clock/rules.mjs?v=goldseam-1';
-import {levelHomes,HOME_GLADES} from './assets/homes/plan.mjs?v=1';
+import {levelHomes,HOME_GLADES} from './assets/homes/plan.mjs?v=2';
 import {BACK_TRACKS} from './assets/race-together.mjs?v=1';
 import {plantTaleTree,gateGlade,TRACK as KIP_TRACK} from './assets/valley-tales/places.mjs?v=kip-1';
 import {plantRidgeTree} from './assets/valley-tales/places2.mjs?v=1';
@@ -5257,7 +5257,7 @@ function placeRanchProp(type,x,z,ry=0,scale=1){
  const prop=ranchBuilderArt.create(type);prop.name='Ranch prop | '+type;
  prop.position.set(x,groundH(x,z),z);prop.rotation.y=ry;prop.scale.setScalar(scale);scene.add(prop);return prop;
 }
-for(const [x,z,ry]of[[81,-37,.15],[80,-35.5,-.3],[210,-103,.3],[212.5,-101,-.4]])placeRanchProp('haybale',x,z,ry,1.15);
+for(const [x,z,ry]of[[81,-37,.15],[80,-35.5,-.3],[209.95,-101.25,.05],[208.5,-101.3,-.09]])placeRanchProp('haybale',x,z,ry,1.15);
 /* hidden golden horseshoes — now a daily hunt; see the 'golden horseshoe hunt' section */
 /* lush dressing: distant forest ring, tree groves & meadow bushes */
 const groveTrees=[];

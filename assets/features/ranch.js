@@ -11,8 +11,8 @@
    import time. */
 import {marked,stillLooks} from '../keep-horses.mjs?v=families-1';
 import {pieceCard,CSS as PIECE_CSS} from '../ranch-pieces.mjs?v=1';
-import {HOME_RANCHES} from '../homes/plan.mjs?v=1';
-import {cards} from '../homes/page.js?v=1';
+import {HOME_RANCHES,OLD_HOMES} from '../homes/plan.mjs?v=2';
+import {cards} from '../homes/page.js?v=2';
 export const id='ranch';
 export function install(G){
  const {THREE,scene,$,toast}=G; const T=G.tables, R=G.ranchSys, W=G.world, S=G.save, H=G.horse;
@@ -27,11 +27,11 @@ export function install(G){
   {id:'meadowlark',label:'Meadowlark Ranch',emoji:'🏡',x:0,z:5,price:0,pasture:8,barn:{x:-30.5,z0:-31.5,step:3.3,n:6},past:{x1:-110,x2:-33,z1:-45,z2:25},perk:null,
    blurb:'The family place. Grandpa Wren raised the barn; the rest is yours to build.',
    slots:[['l1',-40,56,0],['l2',-40,68,1500],['l3',-52,56,2500],['l4',-52,68,3500],['l5',-34,80,2000],['l6',-22,80,3000],['l7',-82,44,4000],['l8',-82,56,5000]]},
-  {id:'loon',label:'Loon Lake Shore',emoji:'🌊',x:72,z:37,price:6000,pasture:10,barn:{x:82,z0:2,step:3.3,n:8},past:{x1:66,x2:80,z1:0,z2:32},perk:'xp',perkMul:1.10,perkText:'Horses earn 10% more XP by the water',
-   blurb:'A quiet shore east of the lake: eight stalls, a bigger string, and loons at dusk.',
+  {id:'loon',label:'Loon Lake Shore',emoji:'🌊',...OLD_HOMES.loon,price:6000,pasture:10,perk:'xp',perkMul:1.10,perkText:'Horses earn 10% more XP by the water',
+   blurb:'A lake house with a porch and a white stable of eight stalls, right on the east shore. Loons call at dusk.',
    slots:[['k1',76,42,2000],['k2',76,54,2500],['k3',76,66,3000],['k4',90,6,3500],['k5',31,36,2500],['k6',46,45,3000]]},
-  {id:'barleyfold',label:'Barleyfold Homestead',emoji:'🌾',x:224,z:-100,price:15000,pasture:12,barn:{x:218,z0:-96,step:3.3,n:10},past:{x1:202,x2:216,z1:-92,z2:-72},perk:'care',care:{feed:1},perkText:'Farm grain: every feeding gives +1 bond',
-   blurb:'The big farm on the east road: ten stalls, the widest pasture in the Basin, and grain by the sack.',
+  {id:'barleyfold',label:'Barleyfold Homestead',emoji:'🌾',...OLD_HOMES.barleyfold,price:15000,pasture:12,perk:'care',care:{feed:1},perkText:'Farm grain: every feeding gives +1 bond',
+   blurb:'The great red barn on the east road: ten stalls, a silo full of grain, a butter-yellow farmhouse and a meadow inside the wall.',
    slots:[['b1',230,-106,2500],['b2',230,-94,3000],['b3',230,-82,3500],['b4',230,-70,4000],['b5',242,-106,4500],['b6',242,-94,5000],['b7',242,-82,5500],['b8',242,-70,6000]]},
   ...HOME_RANCHES,                                     // an orchard, a clay house, a log lodge: they stand in the world with their own buildings (features/homes.js)
  ];

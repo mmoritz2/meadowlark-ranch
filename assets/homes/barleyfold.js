@@ -30,7 +30,7 @@ export function* stable(X,{n,st,x,y,z,ry,name}){
   for(const [i,k]of[[1,1],[4,1],[7.02,1]].filter(q=>q[0]<=n))b.lathe([[0,.02],[.13,.02],[.165,.30],[.15,.30],[.12,.05]],'iron',(i-n/2)*st+.02,0,F+.55,14);
   b.solid(L,R*.8,2.4,0,E,zc);return yield* b.finish();}
 export function* build(X,h){
- const {T,Part,wall,planks,door,halfDoor,lantern,chimney,fence,ground,words,turned,H,hash,soft,PI,TAU}=X,TB=createTimber(X),{mat,boards,upright,clad,casing,gable,shingles,cupola,post,rail}=TB,groups=[],smoke=[];
+ const {T,Part,wall,planks,door,halfDoor,lantern,chimney,fence,ground,words,turned,H,hash,soft,PI,TAU}=X,TB=createTimber(X),{mat,boards,upright,clad,casing,gable,shingles,cupola,post,rail,deck}=TB,groups=[],smoke=[];
  const WHITE=mat('white'),RED=mat('barn'),LEAF=mat('leaf');
  /* ================= the barn ================= */
  groups.push(yield* stable(X,row(h,H,'Barleyfold | barn')));
@@ -45,7 +45,7 @@ export function* build(X,h){
   turned(b,0,0,0,1.5,()=>{b.beam([0,1.95,r-.1],[0,1.15,r+.62],.30,.22,'iron');b.box(.42,.34,.10,WHITE,0,2.05,r+.03,null,.01);});b.solid(r*1.9,tall,r*1.9,0,0,0);groups.push(yield* b.finish());}
  /* ================= the farmhouse ================= */
  {const b=new Part('Barleyfold | house'),y0=H(h.house.x,h.house.z)+.30,L=10.2,D=6.4,E=5.15,R=2.7,PO=2.0;b.at(h.house.x,y0,h.house.z,h.house.turn);
-  b.put(new T.BoxGeometry(L+.04,1.0,D+.04),'stone',0,-.52,0,null,'level');b.box(L+.1,.14,PO+.05,WHITE,0,-.09,D/2+PO/2,null,.01);planks(b,L+.14,PO+.08,.035,'oak',0,0,0,{pitch:.14});yield;
+  b.put(new T.BoxGeometry(L+.04,1.0,D+.04),'stone',0,-.52,0,null,'level');b.box(L+.1,.14,PO+.05,WHITE,0,-.09,D/2+PO/2,null,.01);deck(b,{w:L+.14,d:PO+.08,y:.012,z:D/2+PO/2+.02});yield;
   const low=[-3.7,-2.0,2.0,3.7].map(x=>({x,y:.70,w:1.0,h:1.46})),up=[-3.7,-1.85,0,1.85,3.7].map(x=>({x,y:3.30,w:.94,h:1.24})),front=[...low,...up,{x:0,y:0,w:1.14,h:2.18}],rear=[-3.4,0,3.4].flatMap(x=>[{x,y:.85,w:1,h:1.26},{x,y:3.3,w:.94,h:1.24}]);
   clad(b,{w:L,h:E,t:.2,z:D/2-.1,color:'butter',holes:front});yield;clad(b,{w:L,h:E,t:.2,z:-D/2+.1,ry:PI,color:'butter',holes:rear,seed:4});yield;
   for(const s of[-1,1]){const side=[-1.5,1.5].flatMap(x=>[{x,y:.85,w:1,h:1.26},{x,y:3.3,w:.94,h:1.24}]),g=R-.08,w=D/2;clad(b,{w:D-.02,h:E,t:.2,x:s*(L/2-.1),ry:s*PI/2,color:'butter',holes:side,seed:7+s});
@@ -64,7 +64,7 @@ export function* build(X,h){
    for(let i=0;i<2;i++)b.box(1.86,.10,.34,'oak',0,-.13-i*.14,D/2+PO+.16+i*.30,null,.012);b.solid(1.9,.18,.7,0,-.30,D/2+PO+.3);b.solid(L,.34,PO,0,-.34,D/2+PO/2);}yield;
   lantern(b,0,2.05,D/2+1.1,.95);b.box(.014,.40,.014,'iron',0,2.68,D/2+1.1,null,0);b.prop('bench',-3.3,.02,D/2+.52,0,.92);
   /* a swing for two hangs from the porch beam */
-  {const x=3.1,z=D/2+.95,y=.55;planks(b,1.3,.46,.03,'oak',x,y,z,{lie:false,pitch:.16});b.box(1.34,.035,.50,'oak',x,y,z,null,.008);for(let i=0;i<9;i++)b.box(.035,.50,.03,WHITE,x-.6+i*.15,y+.28,z-.24,[-.14,0,0],0);b.box(1.34,.07,.04,WHITE,x,y+.55,z-.28,null,.008);for(const q of[-1,1])for(const f of[-.2,.2])b.tube([[x+q*.64,y,z+f],[x+q*.64,1.5,z+f*.6],[x+q*.64,2.62,z+f*.3]],.010,'iron',5);}
+  {const x=3.1,z=D/2+.95,y=.55;b.box(1.34,.035,.50,'oak',x,y,z,null,.008);for(let i=0;i<9;i++)b.box(.035,.50,.03,WHITE,x-.6+i*.15,y+.28,z-.24,[-.14,0,0],0);b.box(1.34,.07,.04,WHITE,x,y+.55,z-.28,null,.008);for(const q of[-1,1])for(const f of[-.2,.2])b.tube([[x+q*.64,y,z+f],[x+q*.64,1.5,z+f*.6],[x+q*.64,2.62,z+f*.3]],.010,'iron',5);}
   for(const s of[-1,1]){b.scan('planter_box_01',{width:.95,x:s*1.85,y:-.28,z:D/2+PO+.42});for(const q of[-.24,.05,.28])b.scan('flower_gazania',{height:.42+.06*q,x:s*1.85+q,y:.0,z:D/2+PO+.42,ry:q*9+s});}
   for(const [q,k,e]of[[.62,.21,.15],[.98,.15,.11],[1.24,.18,.13]])b.ball(k,e,k,'terra',q+.28,.02+e,D/2+PO-.42,null,14);
   smoke.push(place(h.house,y0,chimney(b,L/2-1.6,-.9,E+.5,E+R+1.25,{w:.95,d:.80,pots:2,mat:'stone'})));smoke.push(place(h.house,y0,chimney(b,-L/2+1.6,-.9,E+.5,E+R+1.25,{w:.95,d:.80,pots:2,mat:'stone'})));
@@ -77,10 +77,10 @@ export function* build(X,h){
    for(let i=0;i<26;i++){const a=(i/25-.5)*1.5,l=.44+.10*hash(i,3);b.beam([a*.06,4.95,0],[Math.sin(a)*l,4.95+Math.cos(a)*l,(hash(i,5)-.5)*.10],.012,.012,'straw');b.ball(.021,.062,.021,'straw',Math.sin(a)*(l+.05),4.95+Math.cos(a)*(l+.05),(hash(i,5)-.5)*.11,[0,0,-a],6);}b.put(new T.TorusGeometry(.055,.016,6,14),'red',0,5.05,0,[PI/2,0,0]);
    lantern(b,-1.72,4.25,0,.85);lantern(b,1.72,4.25,0,.85);
    for(const q of[-1,1])turned(b,q*1.80,0,.05,q<0?-1.95:-(PI-1.95),()=>{for(const v of[.30,.60,.90,1.20])b.box(1.70,.09,.045,WHITE,.88,v,0,null,.01);for(const v of[.06,.88,1.70])b.box(.10,1.14,.06,WHITE,v,.73,0,null,.012);b.beam([.06,.30,.035],[1.68,1.18,.035],.08,.03,WHITE);});}b.at();yield;
-  for(const run of h.fences)fence(b,run,white);yield;
+  fence(b,h.fences,white);yield;for(const run of h.more){fence(b,run,white);yield;}
   const at=(x,z)=>[x,H(x,z),z];for(const [t,x,z,ry,k]of h.props){const [a,y,c]=at(x,z);b.prop(t,a,y,c,ry,k);}
   /* sacks of grain by the silo, some of them open */
-  for(const [i,[x,z,ry,open]]of h.sacks.entries()){const [a,y,c]=at(x,z);b.at(a,y,c,ry);b.lathe([[0,0],[.20,.0],[.25,.10],[.245,.32],[.21,.50],open?[.20,.58]:[.09,.60],open?[.23,.61]:[.07,.66],open?[.20,.60]:[.12,.72],open?[.17,.52]:[.0,.71]],'cloth',0,0,0,16);if(open)b.ball(.19,.06,.19,'straw',0,.53,0,null,12);b.solid(.45,.65,.45,0,0,0);}
+  for(const [i,[x,z,ry,open]]of h.sacks.entries()){const [a,y,c]=at(x,z);b.at(a,y,c,ry);sack(b,X,mat('jute'),i,open);if(open)b.ball(.185,.07,.15,'straw',0,.50,0,null,14);else b.put(new T.TorusGeometry(.062,.012,6,14),'cloth',0,.645,0,[PI/2,0,0]);b.solid(.45,.65,.45,0,0,0);}
   {const [x,z]=h.step,[a,y,c]=at(x,z);b.at(a,y,c);b.box(.62,.24,.95,'trim',0,.10,0,null,.04);b.box(.32,.24,.95,'trim',.16,.33,0,null,.04);b.solid(.6,.4,.95,0,0,0);}
   b.at();groups.push(yield* b.finish());}
  /* ================= gravel ================= */
@@ -91,6 +91,10 @@ export function* build(X,h){
 }
 /* a point of a building, told in the land's own places */
 const place=(at,y0,[x,y,z])=>{const c=Math.cos(at.turn),s=Math.sin(at.turn);return[at.x+x*c+z*s,y0+y,at.z-x*s+z*c];};
+/* a sack stands a little crooked, full below and tied (or rolled open) at the top */
+function sack(b,{T,hash},m,i,open){const g=new T.LatheGeometry((open?[[0,.02],[.20,0],[.265,.05],[.285,.17],[.275,.32],[.25,.44],[.225,.52],[.25,.55],[.245,.58],[.21,.57],[.20,.50],[0,.46]]:[[0,.02],[.20,0],[.265,.05],[.29,.17],[.275,.32],[.22,.46],[.13,.57],[.058,.64],[.07,.68],[.125,.75],[.115,.77],[.03,.70]]).map(p=>new T.Vector2(...p)),26),p=g.attributes.position;
+ for(let k=0;k<p.count;k++){const x=p.getX(k),y=p.getY(k),z=p.getZ(k),a=Math.atan2(x,z),t=y/.75,f=1+.05*Math.sin(3*a+i*2+t*3)+(open?.02:.03+.16*Math.max(0,t-.55))*Math.sin(9*a+i)+.03*Math.sin(5*a-t*9);p.setXYZ(k,x*f+.05*t*t*Math.sin(i*2.1),y-.02*Math.cos(2*a)*t,z*f*.80+.04*t*t*Math.cos(i*1.7));}
+ g.computeVertexNormals();b.put(g,m,0,0,0,null,null);}
 /* the rooster on the roof */
 function rooster(b,x,y,z,{T}){const s=new T.Shape(),p=[[-.06,-.30],[.02,-.30],[.03,-.12],[.16,-.04],[.24,.10],[.26,.24],[.33,.22],[.30,.28],[.35,.30],[.28,.34],[.29,.42],[.23,.38],[.20,.45],[.16,.38],[.12,.40],[.12,.30],[.08,.18],[-.06,.12],[-.16,.20],[-.22,.36],[-.36,.44],[-.48,.36],[-.52,.20],[-.44,.26],[-.38,.24],[-.42,.10],[-.34,.14],[-.28,.02],[-.16,-.08],[-.06,-.13]];p.forEach((q,i)=>i?s.lineTo(...q):s.moveTo(...q));const g=new T.ExtrudeGeometry(s,{depth:.02,bevelEnabled:false});b.put(g,'iron',x,y+.34,z);b.box(.92,.022,.022,'iron',x,y+.02,z,null,0);for(const q of[-.46,.46])b.ball(.04,.04,.04,'brass',x+q,y+.02,z,null,8);}
 const row=(h,H,name)=>{const {x,z0,step,n}=h.barn,z=z0+step*(n-1)/2;return{n,st:step,x,z,y:H(x,z),ry:-Math.PI/2,name};};

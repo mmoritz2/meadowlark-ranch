@@ -14,7 +14,7 @@ async function open(small='',view={width:1180,height:738}){
   const P=G.horse.player,W=a=>Math.atan2(Math.sin(a),Math.cos(a));let want=0,turn=0;window.__on=false;
   G.on('ride',R=>{if(!__on)return;R.target=want;P.heading+=turn;});
   window.__step=(sec,until)=>{__on=true;for(let i=0;i<sec*60;i++){const s=G.rideDays.state;if(until&&until(s))break;want=0;turn=0;if(s?.phase==='ride'&&s.aim){const a=W(Math.atan2(s.aim[0]-P.pos.x,s.aim[1]-P.pos.z)-P.heading),d=Math.hypot(s.aim[0]-P.pos.x,s.aim[1]-P.pos.z);turn=Math.max(-.022,Math.min(.022,a*.06));want=Math.abs(a)>.5?2.8:4.8;if(s.goal==='parcel')want=d<9?3:4.8;else if(d<8)want=1.8;if(s.wind)want=2.1;
-    for(const l of [[16.5,28.2],[58.1,-6],[14,-31.2]]){const x=l[0]-P.pos.x,z=l[1]-P.pos.z,f=x*Math.sin(P.heading)+z*Math.cos(P.heading);if(Math.hypot(x,z)<3.4&&f>2&&!P.jumped){dispatchEvent(new KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true}));advanceTime(33);dispatchEvent(new KeyboardEvent('keyup',{code:'Space',key:' ',bubbles:true}));}}}
+    for(const l of [[16.5,28.2],[55.6,-6],[14,-31.2]]){const x=l[0]-P.pos.x,z=l[1]-P.pos.z,f=x*Math.sin(P.heading)+z*Math.cos(P.heading);if(Math.hypot(x,z)<3.4&&f>2&&!P.jumped){dispatchEvent(new KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true}));advanceTime(33);dispatchEvent(new KeyboardEvent('keyup',{code:'Space',key:' ',bubbles:true}));}}}
    advanceTime(16.67);}want=0;turn=0;__on=false;return G.rideDays.state;};
  });return p;
 }

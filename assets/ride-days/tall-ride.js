@@ -2,7 +2,7 @@
    horse turns, starts and stops; whatever slides off lies in the grass until somebody rides over it. No clock that
    ends anything, and nobody is cross about a parcel that is lost. */
 import * as R from './tall-post.mjs?v=1';
-import {START,LOGS,WORDS,THANKS,NONE,HOMECOMING,legsOf,along} from './rounds.mjs?v=1';
+import {START,LOGS,WORDS,THANKS,NONE,HOMECOMING,legsOf,along} from './rounds.mjs?v=2';
 import {createTowerArt} from './tower.js?v=mill-run-1';
 import {createUI,esc} from './ui.js?v=steady-now-1';
 import {clears} from '../race-cuts.mjs?v=1';

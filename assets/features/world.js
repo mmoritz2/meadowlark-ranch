@@ -244,7 +244,7 @@ export function install(G){
    ],
    walls:{x1:180,z1:-146,x2:256,z2:-64,gaps:[[180,-96,180,-82],[214,-146,232,-146],[256,-112,256,-98]]},
    folk:[
-    {id:'bf_hanne',name:'Hanne',icon:'👩‍🌾',hat:'#d9c47f',shirt:'#c46a3a',idle:'Mind the wheat rows! The harvest cart comes through at noon.',path:[[205,-112],[217,-101],[216,-88],[207,-92]]},
+    {id:'bf_hanne',name:'Hanne',icon:'👩‍🌾',hat:'#d9c47f',shirt:'#c46a3a',idle:'Mind the wheat rows! The harvest cart comes through at noon.',path:[[205,-112],[209.5,-115],[206,-121],[200.5,-118]]},
     {id:'bf_kip',name:'Kip',icon:'🧑‍🌾',hat:'#7a5a3a',shirt:'#5a7a3a',idle:'I feed the stud horses at the breeding barn. Some of them are faster than yours, no offence.',path:[[228,-112],[240,-108],[242,-126],[226,-128]]},
     {id:'bf_lotte',name:'Lotte',icon:'👧',hat:'#f2c1d1',shirt:'#8ab0e0',idle:'Did you come in the gate? Uncle Otto says the walls kept the coyotes out for a hundred years.',path:[[192,-90],[188,-78],[200,-76],[204,-90]]},
    ]},

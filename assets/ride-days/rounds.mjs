@@ -1,13 +1,13 @@
 /* The round of The Tall Post through the home valley: who waits for a parcel, the way from one to the next, and the logs
    that lie across it. Plain numbers, so that the woods can keep the way free (W.riddenTracks in ranch3d.html). */
 /* a name is somebody of the valley (world npc), a pair is a point of the way */
-export const LOOP=[[-7,-12],[2,-9.5],'june',[5.5,-5],[5,6],[0,15],[0,22],[9,27],[24,29.5],'nell',[44,28],[56,17],[58.5,0],[57.5,-14],[59,-27],[62,-37],[61,-41.3],'posy',[59.9,-45.3],[57,-47.2],[53.5,-45.6],
+export const LOOP=[[-7,-12],[2,-9.5],'june',[5.5,-5],[5,6],[0,15],[0,22],[9,27],[24,29.5],'nell',[44,28],[52.6,20.4],[53,5],[57.5,-14],[59,-27],[62,-37],[61,-41.3],'posy',[59.9,-45.3],[57,-47.2],[53.5,-45.6],
  'saddler',[50.5,-43.8],[45.5,-42.5],'bram',[41,-38],'ada',[36,-34.5],[27,-31],[2,-31.5],[-12,-32],[-22,-33.5],'marta',[-14,-29],[-7,-23.6],[-3,-21],[-3,-15.5],[-8,-6],[-16,1.5],[-23,3],[-27,2],'stallkeep',[-22,3],[-14,-2],[-8,-10],'wren'];
 /* where they stand when the world has not said otherwise */
 export const HOME={june:[9,-9],nell:[30,28],posy:[58,-44],saddler:[56,-42],bram:[44,-46],ada:[39,-39],marta:[-27,-33],stallkeep:[-30,-2],wren:[-11,-15.8]};
 export const START={x:-7,z:-12.4,heading:1.35};
 /* fallen trunks across the way; rotY is the way one rides over them */
-export const LOGS=[{x:16.5,z:28.2,rotY:1.41},{x:58.1,z:-6,rotY:3.21},{x:14,z:-31.2,rotY:4.69}];
+export const LOGS=[{x:16.5,z:28.2,rotY:1.41},{x:55.6,z:-6,rotY:2.91},{x:14,z:-31.2,rotY:4.69}];
 /** the way as metres in a row, for the woods: the parts that lead through open land */
 export const POST_TRACKS=[LOOP.slice(4,17).filter(Array.isArray),LOOP.slice(26,40).filter(Array.isArray)];
 /** the stops of a round in their order, each with the way that leads to it. back: the other way round */

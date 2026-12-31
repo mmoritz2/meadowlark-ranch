@@ -1,7 +1,7 @@
 /* What the ranch promises for care is what care gives: the number in the text is the number used. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {HOMES,HOME_RANCHES} from '../assets/homes/plan.mjs';
+import {HOMES,HOME_RANCHES,OLD_HOMES} from '../assets/homes/plan.mjs';
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const core=read('ranch3d.html'),land=read('assets/features/ranch.js');
 const part=(src,a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>=0&&j>i,a);return src.slice(i,j);};
@@ -9,9 +9,9 @@ const line=(src,re)=>{const m=src.match(re);assert.ok(m,String(re));return m[0];
 const G={ranch:null};
 const C=new Function('G',line(core,/^const RANCH_PERKS=.*$/m)+'\nlet _ranchLvlCache=1;\n'+part(core,'const PERS={','const PERS_KEYS')+part(core,'const CARE_BOND=','/* ---- the ranch as a business')
  +line(core,/^function bondGain\(.*$/m)+'\nreturn {RANCH_PERKS,PERS,bondGain,CARE_BOND,level:n=>{_ranchLvlCache=n;}};')(G);
-const L=new Function('HOMES','HOME_RANCHES','S','R','DC','PARTY','G','ranchStars',part(land,' const RANCHES=[',' const CATS=[')+line(land,/^ const mine=.*$/m)+'\n'+line(land,/^ function setsDone\(.*$/m)
+const L=new Function('HOMES','HOME_RANCHES','OLD_HOMES','S','R','DC','PARTY','G','ranchStars',part(land,' const RANCHES=[',' const CATS=[')+line(land,/^ const mine=.*$/m)+'\n'+line(land,/^ function setsDone\(.*$/m)
  +' function homeId(s){return s.ranches.home;}\n'+line(land,/^ function ranchOf\(.*$/m)+'\n'+line(land,/^ function buildingsOf\(.*$/m)+'\n'
- +part(land," const C={stars:1",' const API={')+'return {RANCHES,BUILDINGS,DECOR_SETS,refreshCaches,careBond:kind=>C.care[kind]||0};')(HOMES,HOME_RANCHES,{fresh:()=>null},{refreshLevel(){}},{},0,{},()=>1);
+ +part(land," const C={stars:1",' const API={')+'return {RANCHES,BUILDINGS,DECOR_SETS,refreshCaches,careBond:kind=>C.care[kind]||0};')(HOMES,HOME_RANCHES,OLD_HOMES,{fresh:()=>null},{refreshLevel(){}},{},0,{},()=>1);
 const horse=pers=>({pers,bond:80});
 const said=t=>+String(t).match(/\+(\d+) bond/)[1];
 const KINDS=[['feed',2],['groom',3],['pet',2],['water',1]];

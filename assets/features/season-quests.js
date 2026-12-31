@@ -37,7 +37,7 @@ const HOUSES=[
   x:44,z:-36,motto:'Gardeners and ribbon-winners.',
   blurb:'Ada keeps the village books and expects them balanced. Cottonwood wins seasons by turning up to everything and losing nothing.'},
  {id:'barleyfold',name:'House Barleyfold',emoji:'🌾',col:'#d9a441',npc:'otto',town:'Barleyfold Farms',
-  x:214,z:-94,motto:'Farmers. They count a season in hay bales.',
+  x:220.6,z:-112.8,motto:'Farmers. They count a season in hay bales.',
   blurb:'Otto has never once been early and has never once been short. Barleyfold starts every season last and is usually there at the end of it.'},
  {id:'coyote',name:'House Coyote',emoji:'🌵',col:'#c96a3a',npc:'bea',town:'Coyote Canyon',
   x:-204,z:126,motto:'Riders who like the far end of the map.',

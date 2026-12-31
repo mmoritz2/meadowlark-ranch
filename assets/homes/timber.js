@@ -3,26 +3,31 @@
 const STRIP=[.924,.770,.616,.462,.308,.155],WIDE=.040;
 export function createTimber(X){
  const {T,Part,PI,hash,wall}=X,made=new Map();
- const COLORS={white:['white paint','#f1ede2'],navy:['harbour blue paint','#3f5870'],mist:['lake mist paint','#a9bcc0'],barn:['barn red paint','#8f3327'],butter:['butter paint','#ecd9a4'],leaf:['bottle green paint','#4c6350']};
+ const COLORS={white:['white paint','#f1ede2'],navy:['harbour blue paint','#42505d'],mist:['lake mist paint','#b1b2a8'],barn:['barn red paint','#8f3327'],butter:['butter paint','#e5c987'],leaf:['bottle green paint','#4c6350'],jute:['jute cloth','#b59b6e']};
  const mat=name=>{let m=made.get(name);if(!m)made.set(name,m=name==='cedar'||name==='slate'?shake(name):X.paint(...COLORS[name]));return m;};
+ /* lapped boards are darker where the next one lies over them */
+ const lapped=name=>{let m=made.get(name+' lapped');if(!m){m=X.paint(COLORS[name][0]+' lapped',COLORS[name][1]);m.vertexColors=true;made.set(name+' lapped',m);}return m;};
  /* the split wood takes its colour from every single shingle */
  function shake(name){const m=X.wood(name+' shingle','#ffffff',9.5,.62);m.vertexColors=true;m.userData.wood=false;m.userData.k=1;return m;}
- const TONES={cedar:['#8d7560','#7c6a59','#9a8067','#6f6257','#857464','#a08a72','#746a62'],slate:['#6e7074','#5f6266','#7b7c7e','#585b61','#686a6d','#757069','#62666c']},tone={};for(const k in TONES)tone[k]=TONES[k].map(c=>new T.Color(c));
+ const TONES={cedar:['#8d7560','#7c6a59','#9a8067','#6f6257','#857464','#a08a72','#746a62'],slate:['#6f6d68','#5f5e5b','#7b7873','#5a5855','#69665f','#76695c','#636260']},tone={};for(const k in TONES)tone[k]=TONES[k].map(c=>new T.Color(c));
  const geo=(P,U,I,C)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));if(C)g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);const q=g.toNonIndexed();g.dispose();q.computeVertexNormals();return q;};
  /** Lapped boards on the face of a wall that stands in the frame's x-y plane, looking along +z turned by ry. holes {x,y,w,h} as in wall();
      wide(y) = half the width at that height (a gable), or left out for a plain wall of h. */
- function boards(b,{w,h,x=0,y=0,z=0,ry=0,color='white',holes=[],wide=null,pitch=.145,lap=.020,seed=1}){
-  const n=Math.max(1,Math.round(h/pitch)),p=h/n,P=[],U=[],I=[];
+ function boards(b,{w,h,x=0,y=0,z=0,ry=0,color='white',holes=[],wide=null,pitch=.145,lap=.026,seed=1}){
+  const n=Math.max(1,Math.round(h/pitch)),p=h/n,P=[],U=[],I=[],C=[];
   for(let i=0;i<n;i++){const y0=i*p,y1=y0+p,mid=y0+p/2,half=wide?Math.min(wide(y0),w/2):w/2,up=wide?Math.min(wide(y1),w/2):w/2;if(half<.06)continue;let runs=[[-half,half]];
    for(const o of holes){const lo=o.y||0;if(mid<lo||mid>lo+o.h)continue;const l=o.x-o.w/2,r=o.x+o.w/2;runs=runs.flatMap(([a,e])=>r<=a||l>=e?[[a,e]]:[[a,l],[r,e]].filter(([f,t])=>t-f>.03));}
    for(const [a,e]of runs){
     /* a board is 3 to 4.5 m long, the joints lie apart from row to row */
     const cuts=[a];let c=a+1.2+3*hash(i,seed);while(c<e-.8){cuts.push(c);c+=3+1.5*hash(i+cuts.length*7,seed+2);}cuts.push(e);
-    for(let k=0;k<cuts.length-1;k++){const l=cuts[k]+(k?.002:0),r=cuts[k+1]-(k<cuts.length-2?.002:0),s=STRIP[hash(i*13+k,seed+5)*6|0],u=hash(i+k*31,seed+6)*6,lt=Math.max(l,-up),rt=Math.min(r,up),o=P.length/3;
-     P.push(l,y0,lap, r,y0,lap, rt,y1,.003, lt,y1,.003, l,y0,lap, r,y0,lap, r,y0,0, l,y0,0);
-     U.push(l/1.8+u,s-WIDE/2, r/1.8+u,s-WIDE/2, rt/1.8+u,s+WIDE/2, lt/1.8+u,s+WIDE/2, l/1.8+u,s, r/1.8+u,s, r/1.8+u,s+.004, l/1.8+u,s+.004);
-     I.push(o,o+1,o+2,o,o+2,o+3,o+4,o+6,o+5,o+4,o+7,o+6);}}}
-  if(P.length)b.put(geo(P,U,I),mat(color),x,y,z,[0,ry,0],null);return b;}
+    for(let k=0;k<cuts.length-1;k++){const l=cuts[k]+(k?.002:0),r=cuts[k+1]-(k<cuts.length-2?.002:0),s=STRIP[hash(i*13+k,seed+5)*6|0],u=hash(i+k*31,seed+6)*6,lt=Math.max(l,-up),rt=Math.min(r,up),o=P.length/3,f=.78,ym=y0+p*f,zm=lap*(1-f)+.003*f,lm=l+(lt-l)*f,rm=r+(rt-r)*f,g=.90+.16*hash(i*17+k,seed+8);
+     P.push(l,y0,lap, r,y0,lap, rm,ym,zm, lm,ym,zm, rt,y1,.003, lt,y1,.003, l,y0,lap, r,y0,lap, r,y0,0, l,y0,0);
+     U.push(l/1.8+u,s-WIDE/2, r/1.8+u,s-WIDE/2, rm/1.8+u,s+WIDE*(f-.5), lm/1.8+u,s+WIDE*(f-.5), rt/1.8+u,s+WIDE/2, lt/1.8+u,s+WIDE/2, l/1.8+u,s, r/1.8+u,s, r/1.8+u,s+.004, l/1.8+u,s+.004);
+     for(const c of[1.04,1.04,.97,.97,.40,.40,.34,.34,.26,.26])C.push(c*g,c*g,c*g);
+     I.push(o,o+1,o+2,o,o+2,o+3,o+3,o+2,o+4,o+3,o+4,o+5,o+6,o+8,o+7,o+6,o+9,o+8);}}}
+  if(P.length)b.put(geo(P,U,I,C),lapped(color),x,y,z,[0,ry,0],null);return b;}
+ /** a floor of boards that run along z, w wide and d deep; its top lies at y */
+ function deck(b,{w,d,x=0,y=0,z=0,kind='oak',pitch=.135}){const n=Math.round(w/pitch);for(let i=0;i<n;i++)b.box(w/n-.007,.036,d+.03*hash(i,3),kind,x-w/2+(i+.5)*w/n,y-.018-.004*hash(i,5),z,null,.006);return b;}
  /** Upright boards with a batten over every joint. high(x) = how tall the wall is there (a gable), or left out for a plain wall of h. */
  function upright(b,{w,h,x=0,y=0,z=0,ry=0,color='barn',holes=[],high=null,pitch=.27,seed=1}){
   const n=Math.max(1,Math.round(w/pitch)),p=w/n,P=[],U=[],I=[],top=q=>high?high(q):h;
@@ -69,5 +74,5 @@ export function createTimber(X){
  function post(b,x,y,z,h,{color='white',r=.075}={}){const M=mat(color);b.box(r*2.7,.34,r*2.7,M,x,y+.17,z,null,.015);b.lathe([[r*1.05,.34],[r*1.25,.38],[r*.95,.44],[r*.82,.60],[r*1.02,h*.42],[r*.86,h*.78],[r*1.12,h-.36],[r*1.35,h-.33],[r*.95,h-.28],[r*1.02,h-.18]],M,x,y,z,14);b.box(r*2.7,.18,r*2.7,M,x,y+h-.09,z,null,.012);}
  /** a rail with thin staves between two points at the same height */
  function rail(b,x0,z0,x1,z1,y,{color='white',h=.86}={}){const M=mat(color),L=Math.hypot(x1-x0,z1-z0),ry=Math.atan2(-(z1-z0),x1-x0),cx=(x0+x1)/2,cz=(z0+z1)/2;b.box(L,.06,.09,M,cx,y+h,cz,[0,ry,0],.012);b.box(L,.05,.06,M,cx,y+.12,cz,[0,ry,0],.008);const n=Math.round(L/.135);for(let i=1;i<n;i++){const t=i/n;b.box(.032,h-.15,.032,M,x0+(x1-x0)*t,y+.12+(h-.12)/2,z0+(z1-z0)*t,[0,ry,0],0);}b.solid(L,h,.12,cx,y,cz,ry);}
- return{mat,boards,upright,clad,casing,shingles,gable,cupola,post,rail,COLORS};
+ return{deck,mat,boards,upright,clad,casing,shingles,gable,cupola,post,rail,COLORS};
 }

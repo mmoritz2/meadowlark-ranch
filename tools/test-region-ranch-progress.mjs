@@ -35,7 +35,7 @@ function catalogue(){
  vm.runInContext(section(ranch,' const NEW={','\n /* ================= 4.'),ctx);
  return {catalog:ctx.DC,levels:vm.runInContext('RANCH_LEVELS',ctx)};
 }
-const landCtx=vm.createContext(await import('../assets/homes/plan.mjs').then(({HOMES,HOME_RANCHES})=>({HOMES,HOME_RANCHES})));
+const landCtx=vm.createContext(await import('../assets/homes/plan.mjs').then(({HOMES,HOME_RANCHES,OLD_HOMES})=>({HOMES,HOME_RANCHES,OLD_HOMES})));
 vm.runInContext(section(ranch,' const RANCHES=[',' /* Matching pieces pay a bonus'),landCtx);
 vm.runInContext(actualFunction(ranch,'buildingsOf')+actualFunction(ranch,'extraPts'),landCtx);
 const actualLandPoints=landCtx.extraPts;
