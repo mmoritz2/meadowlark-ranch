@@ -91,6 +91,7 @@ export function install(G){
   if(rare&&!rare.chincoteague)rare.chincoteague={label:'Sea Silver',body:'#8a8e96',mane:'#e4e6ea',mark:'pinto',markCol:'#f7f1e4'};
   if(rare&&!rare.brumby)rare.brumby={label:'Red Freckles',body:'#dcd6cb',mane:'#8a8078',mark:'none'};
   if(rare&&!rare.gotland)rare.gotland={label:'Birch Silver',body:'#a9a497',mane:'#efe6d2',mark:'none'};
+  if(rare&&!rare.konik)rare.konik={label:'Foggy Silver',body:'#c9c6be',mane:'#6b6762',mark:'dun',markCol:'#4a4642'};
   if(rare&&!rare.caspian)rare.caspian={label:'Pearl',body:'#cfc3ad',mane:'#efe8d8',mark:'none'};
   if(rare&&!rare.barnowl)rare.barnowl={label:'Moonlight',body:'#ddcaa2',mane:'#f3ecdb',mark:'none'};
   if(rare&&!rare.yakut)rare.yakut={label:'Mouse of the North',body:'#6f6a62',mane:'#2e2a27',mark:'dun',markCol:'#2e2a27'};

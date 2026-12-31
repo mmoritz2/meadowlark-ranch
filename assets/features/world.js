@@ -761,6 +761,8 @@ export function install(G){
   {id:'brumbies',region:'brumbies',x:-256,z:306,r:19,n:4,label:'Brumby herd',own:[['Sun Copper','#3a261c','#1e1512'],['Red Freckles','#c9c3b9','#8a8078'],['Dust Gold','#c49a58','#241a14'],['Ochre Red','#a9532a','#c07a48']].map(([variant,body,mane])=>({breed:'brumby',variant,body,mane,base:6}))},
   /* The ponies of the old northern woods, between the golden trees of Amberwood. */
   {id:'gotlanders',region:'gotlanders',x:252,z:-290,r:17,n:4,label:'Forest pony herd',own:[['Forest Brown','#7d6c56','#221d1a'],['Bark Bay','#70452b','#1f1712'],['Amber Gold','#c49a58','#241a14'],['Night Black','#2a2a2e','#141317']].map(([variant,body,mane])=>({breed:'gotland',variant,body,mane,base:6}))},
+  /* The little grey horses of the wet meadows, on the far bank of the river where the ferry lands. */
+  {id:'koniks',region:'koniks',x:154,z:188,r:17,n:4,label:'River horse herd',own:[['River Mouse','#8f8b84','#1f1c1b'],['Morning Mist','#b3aea5','#3a3633'],['Reed Gold','#c49a58','#2a1d14'],['Otter Brown','#5c4028','#1d1714']].map(([variant,body,mane])=>({breed:'konik',variant,body,mane,base:6}))},
  ];
  /* Two more come and go: Hob's little herd (old-maps.js) and the horses of the night (night-herd.js). */
  P.HERD_KINDS=[...WILD_HERDS,{id:'hob'},{id:'owls'}];G.net?.words?.add('herd',P.HERD_KINDS.map(h=>h.id));P.WILD_HERDS=WILD_HERDS;P.herds=[];let wildSerial=0,wildFeedSerial=0;

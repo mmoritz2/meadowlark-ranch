@@ -69,6 +69,12 @@ export const BREED_KINDS=Object.freeze({
  gotland:kind(['#7d6c56','#221d1a'],[.028,.0245,.0230],{tall:1.26}),
  kladruber:kind(['#dedbd3','#f2efe8'],[.73,.715,.68],{tall:1.70,tip:[.80,.785,.75]}),
  hackney:kind(['#3c241a','#1a1513'],[.0205,.0165,.0155],{tall:1.50}),
+ warlander:kind(['#646a74','#17171b'],[.0130,.0127,.0140],{mark:'dapple',tall:1.59,feather:[.024,.023,.024]}),
+ pintabian:kind(['#c4c0b8','#1b1817'],[.0150,.0132,.0128],{mark:'pinto',tall:1.53}),
+ drumhorse:kind(['#8a4a2a','#efe3cc'],[.68,.62,.52],{mark:'pinto',tall:1.77,tip:[.77,.72,.63],feather:[.97,.92,.83]}),
+ saddlebred:kind(['#d39c4c','#f6ead0'],[.74,.67,.54],{tall:1.60,tip:[.82,.765,.65]}),
+ poa:kind(['#cec6bd','#cdb196'],[.60,.475,.345],{mark:'leopard',tall:1.33,tip:[.76,.67,.55]}),
+ konik:kind(['#8f8b84','#1f1c1b'],[.0215,.0198,.0195],{mark:'dun',tall:1.36,tip:[.100,.095,.090]}),
  // The five with the wings of real birds: what their feathers wear stays under every colour, like a zorse's stripes (keep), and what is white stays white (whites).
  barnowl:kind(['#c69a62','#efe5cd'],[.72,.665,.55],{tall:1.58,keep:true,whites:true,tip:[.80,.755,.65],feather:[.86,.82,.73]}),
  kingfisher:kind(['#1f5a72','#143a4c'],[.0095,.034,.056],{tall:1.46,keep:true,whites:true,tip:[.030,.165,.235],finish:'silver'}),
@@ -79,7 +85,7 @@ export const BREED_KINDS=Object.freeze({
 });
 /** The young ones: light foals of riding horses and winged horses, sturdy ones of ponies and heavy horses. A foal has a shape of its own
  * (tools/akhal/breeds.py, FOAL) and the coat of his breed. His body is as tall as his breed's: whoever sets him down makes him smaller. */
-const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski','americancream','ardennes','chincoteague','yakut','boulonnais','breton','finnhorse']);
+const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski','americancream','ardennes','chincoteague','yakut','boulonnais','breton','finnhorse','drumhorse','poa','konik']);
 export const foalShapeOf=shape=>STURDY.has(shape)?'foal-sturdy':'foal';
 /** Which of these bodies a row of the catalogue stands on: its own breed, or the one it borrows. */
 export const breedShapeOf=(key,row)=>BREED_KINDS[key]?key:BREED_KINDS[row?.foundation]?row.foundation:null;
