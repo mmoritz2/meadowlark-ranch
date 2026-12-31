@@ -1,4 +1,4 @@
-import {EXPANSION_HORSE_BREEDS,EXPANSION_HORSE_DETAILS} from '../expansion-horses.js?v=keepsake-1';
+import {EXPANSION_HORSE_BREEDS,EXPANSION_HORSE_DETAILS} from '../expansion-horses.js?v=sky-isles-1';
 import {registerExpansionHorseCoats} from '../expansion-horse-coats.js?v=horses-expansion-1';
 
 export const id='expansion-horses';

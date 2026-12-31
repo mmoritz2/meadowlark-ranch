@@ -1,7 +1,7 @@
 /* The way into the old mine: a knoll of rock under the north hills, and in its side a round stone like the old clock itself, with
    five hollows and a sixth. Every hour that wakes lights one of them; when the clock goes again the stone rolls aside, for good.
    The shapes come from tools/mine/bake-door.mjs, the stone surface is the one of the standing stones. */
-import {loadShapes,createStones,hourMarks} from '../shadow-clock/stones.js?v=in-slices-1';
+import {loadShapes,createStones,hourMarks} from '../shadow-clock/stones.js?v=sky-isles-1';
 import {TONE} from '../shadow-clock/sounds.mjs?v=1';
 const FILE=new URL('../models/mine/door.bin?v=1',import.meta.url).href;
 /** how far the stone rolls, how it stands, and how long it takes */
