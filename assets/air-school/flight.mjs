@@ -22,7 +22,8 @@ export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
   const own=readOwnedHollowpeakWater(W,x,z);if(own)y=Math.max(y??-1e9,own.surface);return y!=null&&y>g?y:null;}
  /* Above the clouds the turf of an island carries her when she is over it; everywhere else, also under an island, there is only the white sea. */
  const above=()=>G.skyIsles?.on?G.skyIsles.sky:null,turf=(S,x,z,y)=>{const p=S.local(x,z),q=S.feel.at(p.x,p.z);if(!q)return null;const t=S.feel.top(q,p.x,p.z);return y<t-1.4?null:t;};
- const surface=(x,z,y=f?.air?.y??1e9)=>{const S=above();return S?turf(S,x,z,y)??0:waterAt(x,z)??W.groundH(x,z);},baseAt=(x,z,y)=>{const S=above();return S?turf(S,x,z,y)??0:W.groundH(x,z);};
+ const surface=(x,z,y=f?.air?.y??1e9)=>{const S=above();return S?turf(S,x,z,y)??0:waterAt(x,z)??W.groundH(x,z);},/* What P.y is measured from. Above the clouds that is the island one is over NOW: the islands themselves carry the height across a rim, after the move. */
+ baseAt=(x,z)=>{const S=above();if(!S)return W.groundH(x,z);const p=S.local(x,z),q=S.state.isle;return q&&S.feel.at(p.x,p.z)===q?S.feel.top(q,p.x,p.z):S.state.base||0;};
  const floorAt=(x,z)=>{const S=above();if(S){const t=turf(S,x,z,f.air.y);return t==null?{y:FOAM,wet:true}:{y:t,wet:false};}const w=waterAt(x,z);return w==null?{y:W.groundH(x,z),wet:false}:{y:w+.35,wet:true};};
  const paused=()=>!!(G.input?.blocked()||G.photoPause||G.cam?.isFree?.());
  const beep=(...a)=>{try{G.beep(...a);}catch(e){}};

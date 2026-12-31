@@ -13,13 +13,13 @@ const HELP=()=>{const G=__features,P=G.horse.player,I=G.skyIsles;
  const down={},key=(code,on)=>{if(!!down[code]===!!on)return;down[code]=on;dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,key:code,bubbles:true}));};
  window.__hands=q=>{key('KeyA',q.turn>0);key('KeyD',q.turn<0);key('Space',!!q.beat);key('ShiftLeft',!q.beat&&(!!q.dive||!!q.down));key('KeyS',!!q.back);};
  /* flies like a player with keys: sees everything a fifth of a second late. Stops at ring n, or when the flight is over. */
- window.__fly=async(n=99,limit=240)=>{const {decide}=await import('/tools/air-school/pilot.mjs'),A=G.airSchool,q=[];let low=99,foam=0,k=0,t=0;
+ window.__fly=async(n=99,limit=240)=>{const {decide}=await import('/tools/air-school/pilot.mjs'),A=G.airSchool,q=[];let low=99,foam=0,k=0,t=0;const near=window.__near=n===99&&window.__near||[];
   for(;t<limit;t+=1/30){const F=A.flights,f=F?.flight,v=F?.view();if(!v||!A.active())break;if(v.phase==='air'&&v.ring>=n)break;
-   if(f.phase==='ready')__hands({beat:true});else if(f.phase==='air'){const to=v.next,L=f.land,gy=f.air.ground,aim=to?{x:to.x,y:to.y-1.2,z:to.z}:{x:L.x,z:L.z,y:G.world.groundH(L.x,L.z),land:true,r:L.r};
+   if(f.phase==='ready')__hands({beat:true});else if(f.phase==='air'){const to=v.next,L=f.land,_=to&&(near[to.i??v.ring]=Math.min(near[to.i??v.ring]??99,Math.hypot(to.x-P.pos.x,to.z-P.pos.z,to.y-1.2-f.air.y))),gy=f.air.ground,aim=to?{x:to.x,y:to.y-1.2,z:to.z}:{x:L.x,z:L.z,y:G.world.groundH(L.x,L.z),land:true,r:L.r};
     q.push(decide({x:P.pos.x,z:P.pos.z,y:f.air.y,heading:P.heading,ground:gy,aim,kind:'fly',speed:P.speed,vy:f.air.vy},{keys:true}));const c=q.length>6?q.shift():q[0];__hands({...c,beat:c.beat||f.air.time<.8});if(f.air.time>3)low=Math.min(low,I.sky.state.abs);if(I.sky.foam?.mesh.visible)foam++;}
    else __hands({});
-   advanceTime(1000/30);if(++k%6===0)await new Promise(r=>setTimeout(r,0));}
-  if(n===99||!A.active())__hands({});const v=A.flights?.view();return {t:+t.toFixed(0),low:+low.toFixed(1),foam,ring:v?.ring,rings:v?.rings,phase:v?.phase,score:v?.score};};
+   const h0=f.phase==='air'&&I.on?I.sky.state.abs:null;advanceTime(1000/30);if(h0!=null&&A.active()&&A.flights.flight?.phase==='air')window.__hop=Math.max(window.__hop||0,Math.abs(I.sky.state.abs-h0));if(++k%6===0)await new Promise(r=>setTimeout(r,0));}
+  if(n===99||!A.active())__hands({});const v=A.flights?.view();return {t:+t.toFixed(0),low:+low.toFixed(1),foam,ring:v?.ring,rings:v?.rings,phase:v?.phase,score:v?.score,hop:+(window.__hop||0).toFixed(2),near:near.map(d=>+(d??-1).toFixed(1)),missed:A.flights?.flight?.run?.rings.filter(r=>r.past&&!r.hit).map(r=>r.i)};};
  window.__said=[];new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>__said.push(n.textContent)))).observe(document.getElementById('toasts'),{childList:true});};
 (async()=>{
  const b=await QA.chromium.launch({headless:true,args:[...QA.gpuArgs(),'--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows']}),bad=[],errors=[];let n=0,v;
@@ -43,6 +43,7 @@ const HELP=()=>{const G=__features,P=G.horse.player,I=G.skyIsles;
    check(id+': one stands at the start, on an island',v.ok&&v.there&&v.isle&&!v.fly&&(id!=='skymeadow'||v.from===false),v);await shot(p,'3-'+id+'-start');
    const half=await p.evaluate(()=>__fly(3));await shot(p,'3-'+id+'-half');const day=await p.evaluate(()=>+__features.time.dayT().toFixed(2)),c0=await p.evaluate(()=>__features.save.fresh().coins),end=await p.evaluate(()=>__fly());await p.waitForTimeout(700);await shot(p,'3-'+id+'-end');
    const e=await p.evaluate(()=>{const G=__features;return {best:G.save.fresh().airSchool.best,coins:G.save.fresh().coins,card:document.querySelector('.air-card')?.innerText||'',...__here()};});
+   check(id+': no jump in height from one picture to the next, over rims and roots too',end.hop>0&&end.hop<.5,end);await p.evaluate(()=>{window.__hop=0;});
    check(id+': every ring with keys, and down softly on the grass',end.score?.rings===end.score?.of&&end.score?.of>=7-(id==='skyherd'?7:0)&&e.best[id]?.feathers>=2&&!e.fly&&!!e.isle&&e.coins>c0,{half,end,e});
    if(id==='skyfoam')check('the hooves touch the clouds, and the clouds fly up',Math.min(half.low,end.low)<8&&half.foam+end.foam>60,{half,end});
    if(id==='skyevening')check('the long glide is flown in evening light',Math.abs(day-.812)<.05,{day});
