@@ -23,7 +23,8 @@ export function install(G){
   root.visible=false;G.scene.add(root);root.updateMatrixWorld(true);await G.programWarmup?.soon?.(root,6000,{files:true});root.visible=true;
   for(const g of got.groups)W.followCamera.register(g);
   const lamps=(got.lamps||[]).map(([x,y,z,power,fire])=>{const l=G.lampLight.lamp(fire?'#ff9a4c':'#ffb765',0,14,1.7);l.name='Homes | lamp';l.userData={power,fire};l.position.set(x,y,z);G.scene.add(l);return l;});
-  homes[id]={id,h,root,sale,lamps,smoke:got.smoke||[],puffs:null};look(true);shine();return homes[id];}
+  const full=got.groups.flatMap(g=>(g.userData.solidParts||[]).map(q=>{const m=q.matrix;return[m[12],m[14],Math.atan2(-m[2],m[0]),(q.max[0]-q.min[0])/2,(q.max[2]-q.min[2])/2];}));
+  homes[id]={id,h,root,sale,lamps,full,smoke:got.smoke||[],puffs:null};look(true);shine();return homes[id];}
  /* the board beside the gate, as long as nobody lives there */
  function* saleBoard(h){const row=G.ranch?.RANCHES.find(r=>r.id===h.id),[x,z,turn]=h.sign,b=new parts.Part('for sale');b.at(x,W.groundH(x,z),z,turn);b.box(.11,2.05,.11,'oak',-.62,.85,0);b.box(1.62,.09,.09,'oak',.12,1.72,0);b.beam([-.62,1.35,0],[-.25,1.70,0],.06,.06,'oak');for(const at of[-.22,.62])b.box(.016,.16,.016,'iron',at,1.62,0,null,0);
   b.box(1.12,.68,.05,'cream',.20,1.22,0,null,.012);for(const s of[1,-1]){parts.words(b,'For sale',.92,.26,.20,1.36,s*.029,s>0?0:Math.PI);parts.words(b,(row?.price||0).toLocaleString('en-US')+' coins',.98,.20,.20,1.08,s*.029,s>0?0:Math.PI,'#7a2f1c');}b.solid(.14,2,.14,-.62,0,0);return yield* b.finish();}
@@ -46,6 +47,11 @@ export function install(G){
  /** somebody is on the way to `to` ('ranch:windfall'): the travel mist stays closed until the house stands there */
  const arriving=to=>{const id=typeof to==='string'&&to.startsWith('ranch:')?to.slice(6):'';if(!K.HOMES[id]||homes[id])return undefined;let done=false;load(id).then(()=>{done=true;});return{ready:()=>done,most:9000};};
 
+ /* ---- pieces of one's own in the yard: `ground` = this far land is the player's to build on, `blocks` = a wall, a well, a fence post stands there ---- */
+ const at=(x,z,far)=>{for(const id in K.HOMES)if(Math.hypot(x-K.HOMES[id].at[0],z-K.HOMES[id].at[1])<far)return id;return null;};
+ const ground=(x,z)=>{const id=at(x,z,75);return !!id&&owned(id);};
+ const blocks=(x,z,r=.3)=>{const id=at(x,z,75),o=homes[id],B=id&&K.HOMES[id].barn;if(B&&Math.abs(x-B.x)<2.2+r*.6&&z>B.z0-B.step/2&&z<B.z0+B.step*(B.n-.5))return true;return !!o&&o.full.some(([a,b,ry,w,d])=>{const c=Math.cos(ry),s=Math.sin(ry),q=x-a,e=z-b;return Math.abs(q*c-e*s)<w+r*.6&&Math.abs(q*s+e*c)<d+r*.6;});};
+
  /* ---- smoke from the chimneys: twelve soft puffs each ---- */
  let puffMat=null;const haze=new T.Color('#dfe2e4');
  function puffs(o){if(!puffMat){const c=document.createElement('canvas');c.width=c.height=64;const pen=c.getContext('2d'),g=pen.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'rgba(255,255,255,.62)');g.addColorStop(.45,'rgba(255,255,255,.26)');g.addColorStop(1,'rgba(255,255,255,0)');pen.fillStyle=g;pen.fillRect(0,0,64,64);pen.globalCompositeOperation='destination-out';for(let i=0;i<16;i++){const a=i*2.4,r=9+15*((i*.618)%1),x=32+Math.cos(a)*r,y=32+Math.sin(a)*r,h=pen.createRadialGradient(x,y,0,x,y,8);h.addColorStop(0,'rgba(0,0,0,.42)');h.addColorStop(1,'rgba(0,0,0,0)');pen.fillStyle=h;pen.fillRect(0,0,64,64);}puffMat=new T.CanvasTexture(c);}
@@ -60,5 +66,5 @@ export function install(G){
   for(const id in homes)if(homes[id].d<150){drift(homes[id],dt);if(dark>.02)for(const l of homes[id].lamps)if(l.userData.fire)l.intensity=dark*l.userData.power*(.86+.09*Math.sin(clock*9.1)+.06*Math.sin(clock*17.3));}clock+=dt;
   slow-=dt;if(slow>0)return;slow=.5;look();shine();
   if(document.hidden||failed>4||document.getElementById('load'))return;for(const id in K.HOMES)if(!homes[id]&&!coming[id]&&far(id)<NEAR&&G.horse.RIG?.()?.ready){load(id);break;}});
- G.homes={K,load,gate,arriving,get card(){return card;},get dark(){return dark;},get all(){return homes;},get parts(){return parts;},own:id=>!!K.HOMES[id]};
+ G.homes={K,load,gate,arriving,ground,blocks,get card(){return card;},get dark(){return dark;},get all(){return homes;},get parts(){return parts;},own:id=>!!K.HOMES[id]};
 }

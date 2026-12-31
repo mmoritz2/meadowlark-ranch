@@ -38,12 +38,18 @@ function shaped(x,z,old){
  if(d<7&&!(x<-271&&z<-317)){const h=4.45+.082*(Math.min(x,-253)+255.4),h1=h+(old-h)*.12;return old+(h1-old)*(1-soft(0,x>-252.5?4.5:7,d))*(1-soft(-272.5,-277,-Math.min(0,z+314)>0?x:-272)*soft(-314,-318,z));}
  return old;
 }
+/** a plot is nearly level, so that a building stands on it with both feet: `mid` = the height in its middle, d = metres outside it */
+export const padded=(old,mid,d)=>d>=5?old:old+(mid+(old-mid)*.14-old)*(1-soft(0,5,d));
 /** heights: the grid of the whole land, (segments+1) squared, from -500,-500 on */
 export function levelHomes(heights,segments,step){
  let changed=0;
  for(const [x0,z0,x1,z1]of[[156,29,233,83],[-288,-329,-247,-277]])
   for(let iz=Math.floor((z0+500)/step);iz<=Math.ceil((z1+500)/step);iz++)for(let ix=Math.floor((x0+500)/step);ix<=Math.ceil((x1+500)/step);ix++){
    const i=iz*(segments+1)+ix,h=levelled(ix*step-500,iz*step-500,heights[i]);if(h!==heights[i]){heights[i]=h;changed++;}}
+ for(const id in HOMES)for(const [,px,pz]of HOMES[id].plots){const n=segments+1,at=(x,z)=>{const gx=(x+500)/step,gz=(z+500)/step,i=Math.floor(gx),j=Math.floor(gz),u=gx-i,v=gz-j,h=(a,b)=>heights[(j+b)*n+i+a];return (h(0,0)*(1-u)+h(1,0)*u)*(1-v)+(h(0,1)*(1-u)+h(1,1)*u)*v;},mid=at(px,pz),R=11;
+  for(let iz=Math.floor((pz-R+500)/step);iz<=Math.ceil((pz+R+500)/step);iz++)for(let ix=Math.floor((px-R+500)/step);ix<=Math.ceil((px+R+500)/step);ix++){
+   const x=ix*step-500,z=iz*step-500;if(HOMES[id].plots.some(([,a,b])=>(a!==px||b!==pz)&&Math.max(Math.abs(x-a),Math.abs(z-b))<5.6))continue;   // the neighbour looks after its own ground
+   const i=iz*n+ix,h=padded(heights[i],mid,off(x,z,[px-5.6,pz-5.6,px+5.6,pz+5.6]));if(h!==heights[i]){heights[i]=h;changed++;}}}
  return changed;
 }
 

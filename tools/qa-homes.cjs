@@ -41,7 +41,9 @@ const HELP=()=>{const G=__features,P=G.horse.player;
     /* the plots: dry, not steep, nothing on them */
     for(const [sid,x,z]of G.ranch.RANCHES.find(r=>r.id===id).slots){let lo=1e9,hi=-1e9;for(const [i,j]of[[-4,-4],[4,-4],[-4,4],[4,4],[0,0]]){const y=W.groundH(x+i,z+j);lo=Math.min(lo,y);hi=Math.max(hi,y);if(G.onFoot.waterAt(x+i,z+j))o.wet++;}o.steep=Math.max(o.steep,hi-lo);}
     return o;},id);
-   check(id+': the way through the gate to the stable is free, and the plots are dry',!v.push.length&&!v.wet&&!v.trunks.length&&v.steep<3.2,v);
+   check(id+': the way through the gate to the stable is free, and the plots are dry',!v.push.length&&!v.wet&&!v.trunks.length&&v.steep<.75,v);
+   v=await p.evaluate(id=>{const h=__features.homes.K.HOMES[id],t=(x,z)=>__features.ranchSys.decorOk('barrel',x,z);return{yard:t(h.spot[0]+(id==='firelight'?-2:4),h.spot[1]+2),house:t(h.house.x,h.house.z),stable:t(h.barn.x,h.barn.z0+h.barn.step),far:t(-430,60)};},id);
+   check(id+': own pieces may stand in the yard, but not in the house or in a stall',v.yard===null&&v.house&&v.stable&&/edge/.test(v.far),v);
    v=await p.evaluate(async id=>{const G=__features,row=G.ranch.RANCHES.find(r=>r.id===id),[sid]=row.slots[0];G.save.sync(s=>{s.coins=20000;});const land=G.ranch.buyLand(sid),put=G.ranch.placeBuilding(sid,'stable');await __run(2);const o=G.ranch.built[sid]||(G.ranch.built.get&&G.ranch.built.get(sid));const cap=G.ranch.barnCap(G.save.fresh());G.ranch.demolish(sid);return {land,put,there:!!o,cap};},id);
    check(id+': a stable block on the first plot gives two more stalls',v.cap===10&&v.there,v);
    v=await p.evaluate(async id=>{const G=__features,h=G.homes.K.HOMES[id];G.time.setDay(.93);__put(h.spot[0],h.spot[1],h.spot[2]);await __run(2);const o={lamps:G.homes.all[id].lamps.map(l=>l.intensity),dark:G.homes.dark};G.time.setDay(.42);await __run(1);o.day=G.homes.all[id].lamps.map(l=>l.intensity);return o;},id);
