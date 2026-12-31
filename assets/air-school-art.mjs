@@ -92,7 +92,7 @@ void main(){float r=length(vF.xy),a=atan(vF.x,vF.y);if(r>1.)discard;float edge=s
 
 /* ---- everything together ---------------------------------------------------------------------------------- */
 export function createAirArt(G,{calm=false,ground,surface}={}){
- const THREE=G.THREE,scene=G.scene,group=new THREE.Group();group.name='Flying school';scene.add(group);
+ const THREE=G.THREE,scene=G.scene,group=new THREE.Group();group.name='Flying school';group.userData.sky=true;scene.add(group);   // `sky`: it is also shown above the clouds, where the valley is put away
  const trash=[],keep=o=>{trash.push(o);return o;},V3=THREE.Vector3;
  const U={uSunDir:{value:new V3(.4,.7,.5)},uSun:{value:new THREE.Color(.9,.85,.75)},uSky:{value:new THREE.Color(.35,.42,.52)},uGround:{value:new THREE.Color(.2,.2,.16)},uHaze:{value:new THREE.Color(.7,.8,.9)},uFog:{value:.00125},uTime:{value:0},uNight:{value:0},uView:{value:new THREE.Vector2(.001,0)}};
  const uC={value:Array.from({length:MAX},()=>new THREE.Vector4(0,-900,0,0))},uR={value:Array.from({length:MAX},()=>new THREE.Vector4(3,0,0,0))},uS={value:Array.from({length:MAX},()=>new THREE.Vector4())};

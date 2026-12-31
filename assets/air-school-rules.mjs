@@ -56,7 +56,7 @@ function airStep(a,q,e,dt){
  const rise=num(e.ahead,e.ground)-e.ground,need=num(e.ahead,e.ground)+1.6-a.y;
  if(rise>2.2&&need>0&&!q.down){want=Math.max(want,Math.min(AIR.LIFT_MAX,need*1.6));rate=4;}
  want=Math.min(want,beating&&!glide&&lift<.3&&!(rise>2.2&&need>0)?AIR.CLIMB:AIR.LIFT_MAX);
- if(h>AIR.CEIL-5)want=Math.min(want,(AIR.CEIL-h)*.7);
+ const ceil=num(e.ceil,AIR.CEIL);if(h>ceil-5)want=Math.min(want,(ceil-h)*.7);      // over the clouds the sky is higher
  a.vy+=(want-a.vy)*(1-Math.exp(-rate*dt));
  a.vy=clamp(a.vy,-AIR.DIVE,AIR.LIFT_MAX);
  a.y+=a.vy*dt;a.time+=dt;a.beating=beating;a.gliding=!beating;

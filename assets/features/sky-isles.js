@@ -8,7 +8,7 @@ export function install(G){
  const kept=()=>K.clean(S.fresh()?.skyIsles),write=fn=>{let r=null;S.sync(s=>{const k=K.clean(s.skyIsles);if(fn(k,s)===false)return;s.skyIsles=k;r=k;});return r;};
  const [X,,Z]=K.OFFSET,local=()=>({x:P.pos.x-X,z:P.pos.z-Z}),winged=()=>{const h=G.horse.ridden?.();return !!(h?.wings||h?.dragon||G.horse.RIG?.()?.profile?.nativeDragon);},calm=()=>!!(S.fresh()?.a11y?.motion)||matchMedia('(prefers-reduced-motion: reduce)').matches;
  const night=()=>{const t=G.time?.dayT?.()??.5;return t<.13||t>.87;},pause=ms=>new Promise(r=>setTimeout(r,ms));
- const taken=()=>!!(G.course?.get?.()||G.course?.drillActive?.()||G.raceTogether?.busy||G.rideDays?.state||G.showDay?.state||G.photoStudio?.on||G.valleyTales?.busy||G.valleyTales?.filming||G.foalTale?.busy||G.worldPkg?.vehicle?.()||G.oldMine?.mine?.on||G.airSchool?.flight);
+ const taken=()=>!!(G.course?.get?.()||G.course?.drillActive?.()||G.raceTogether?.busy||G.rideDays?.state||G.showDay?.state||G.photoStudio?.on||G.valleyTales?.busy||G.valleyTales?.filming||G.foalTale?.busy||G.worldPkg?.vehicle?.()||G.oldMine?.mine?.on||G.airSchool?.active?.());
 
  /* ---- fetched when needed ---- */
  const load=()=>sky?Promise.resolve(sky):coming||=Promise.all([import('../sky-isles/world.js?v=1'),import('../sky-isles/nine.js?v=1'),wind()]).then(async([m,n])=>{const s=await m.createSky({G,onIn,onOut});nine=n.createNine({G,sky:s,feel:s.feel,kept});return sky=s;}).catch(e=>{console.warn('sky islands',e);failed++;return null;}).finally(()=>{coming=null;});
@@ -18,11 +18,13 @@ export function install(G){
  async function through(label,small,fn){if(busy)return false;busy=true;const misty=G.travelMist?.cover?.(label,night(),{small,ready:()=>!busy,most:9000});if(misty)await pause(230);try{await fn();}catch(e){console.warn('sky islands',e);}busy=false;return true;}
  function up(w){if(busy||sky?.on)return;const I=K.isle(w.to);return through('Above the clouds','Up and up',async()=>{const s=await load();if(!s){P.flyAlt=Math.min(P.flyAlt,30);P.y=Math.min(P.y,30);return;}
    s.put(w.x,3,w.z,Math.atan2(I.x-w.x,I.z-w.z));P.flyAlt=9;rise=I.base+13;P.speed=Math.max(6,Math.min(9,P.speed));age=0;high=false;});}
+ /** straight to a place on an island, for the flying school: from the valley up through the mist, up here only a short veil */
+ async function visit(p){if(busy||ride||swap)return false;const on=!!sky?.on,from={x:P.pos.x,z:P.pos.z};let there=false;if(P.onFoot)G.onFoot?.mount?.();await through('Above the clouds',on?'':'Up and up',async()=>{const s=await load();if(!s)return;if(!on)below=from;rise=0;high=false;age=0;s.put(p.x,null,p.z,p.heading);there=true;});return there;}
  /** down through the clouds to the same place of the valley; where the valley is still closed, to the wind one came by */
  function down(){if(busy||!sky?.on)return;return through('Back to the valley','Down and down',()=>{const p=local(),r=Math.hypot(p.x,p.z);if(r>440){p.x*=440/r;p.z*=440/r;}const shut=G.worldPkg?.lockedRegionsAt?.(p.x,p.z)?.length;if(shut){const w=K.nearestWind(p.x,p.z);p.x=w.x+12;p.z=w.z;}
    P.pos.set(p.x,0,p.z);P.y=P.flyAlt=K.FALL_TO;P.flyAlt-=9;P.vy=0;if(!P.flying){P.flyAlt=P.y=0;}G.followCam?.reset?.();sky.tick(1/60);});}
  function onIn(){clear=0;nine?.look();below??={x:K.nearestWind(...Object.values(local())).x,z:K.nearestWind(...Object.values(local())).z};if(art)art.group.visible=bands.mesh.visible=false;write(k=>{k.up=Math.min(999,k.up+1);});G.run('skyIsles',{up:true});}
- function onOut(){below=null;nine?.rest();G.weather?.hold?.('clear',40);clockHome();}
+ function onOut(){below=null;nine?.rest();G.weather?.hold?.('clear',40);late=false;clockHome();}
 
  /* ---- the balloon: for everybody, with wings or without ---- */
  function moor(){if(basket)return basket;const g=W.sceneryArt.balloon(['#4f86a8','#f3ead6']),b=new T.Mesh(new T.SphereGeometry(.16,12,8),new T.MeshStandardMaterial({color:0xffc779,emissive:0xff891d,emissiveIntensity:1.2,transparent:true,opacity:.8}));b.scale.y=2.7;b.position.set(0,4.3,0);g.add(b);g.name='Sky balloon';g.userData.sky=true;const alone=()=>{};g.traverse(o=>{if(o.isMesh||o.isLine)o.onBeforeRender=alone;});   // kept out of the valley's nets, see world.js
@@ -58,9 +60,9 @@ export function install(G){
  {const L=K.LANDING,I=K.isle(L.isle);W.addThing?.({kind:'skyballoon',id:'balloon_sky',x:X+I.x+L.x,z:Z+I.z+L.z,g:null,reach:5,label:()=>ride||!sky?.on||P.flying?'':'Fly home with the balloon (E)',use:()=>board('down')});}
 
  /* ---- on Evening Island the sun never quite goes down: the day waits for whoever comes near, and goes on where it was ---- */
- const LATE=.812;
+ const LATE=.812;let late=false;
  function evening(dt){const I=K.isle('evening'),p=local(),d=Math.hypot(p.x-I.x,p.z-I.z)-I.r,t=G.time?.dayT?.();if(t===undefined)return;
-  if(d<34){clock??={home:t};let e=LATE-t;if(e<-.5)e+=1;if(e>.5)e-=1;const v=Math.sign(e)*Math.min(Math.abs(e),dt*Math.min(.16,.02+Math.abs(e)*.5));G.time.setDay((t+v+1)%1);}
+  if(d<34||late){clock??={home:t};let e=LATE-t;if(e<-.5)e+=1;if(e>.5)e-=1;const v=Math.sign(e)*Math.min(Math.abs(e),dt*Math.min(.16,.02+Math.abs(e)*.5));G.time.setDay((t+v+1)%1);}
   else if(clock&&d>46){let e=clock.home-t;if(e<-.5)e+=1;if(e>.5)e-=1;if(Math.abs(e)<.004){clock=null;return;}G.time.setDay((t+Math.sign(e)*Math.min(Math.abs(e),dt*Math.min(.16,.02+Math.abs(e)*.5))+1)%1);}}
  function clockHome(){if(clock){G.time?.setDay?.(clock.home);clock=null;}}
 
@@ -70,7 +72,7 @@ export function install(G){
    // still carried by the wind for a while, up to the height of the island
    if(rise&&!busy){if(!P.flying||(P.climbInput||0)<0||sky.state.isle||P.flyAlt>=rise)rise=0;else P.flyAlt=Math.min(rise,P.flyAlt+Math.min(11,4+age*3)*dt);}
    if(clear<=0){clear=25;G.weather?.hold?.('clear',60);}
-   const h=sky.state.abs;if(h>K.THROUGH+7)high=true;if(!busy&&!ride&&P.flying&&high&&h<K.THROUGH&&!sky.state.isle)down();
+   const h=sky.state.abs;if(h>K.THROUGH+7)high=true;if(!busy&&!ride&&P.flying&&high&&h<K.THROUGH&&!sky.state.isle&&!G.airSchool?.active?.())down();
    if(nine){nine.tick(dt,!!G.small);if(!busy&&!ride){const o=nine.reach(P.pos.x-X,h+1.2,P.pos.z-Z,K.REACH);if(o)pick(o);}if(swap)swapped(dt);else if(nine.ent&&kept().mare&&!card?.on&&Math.hypot(P.pos.x-nine.spot.x,P.pos.z-nine.spot.z)>45)nine.away();}
    evening(dt);slow-=dt;if(slow<=0){slow=.4;const L=K.LANDING,I=K.isle(L.isle);if(!ride)stand(X+I.x+L.x,Z+I.z+L.z,'sky');const q=sky.state.isle;if(q&&!q.I.islet&&!P.flying&&!kept().seen[q.I.id])first(q.I);}return;}
   slow-=dt;if(slow<=0){slow=.4;near=K.nearestWind(P.pos.x,P.pos.z);nearD=Math.hypot(P.pos.x-near.x,P.pos.z-near.z);if(!document.hidden&&!document.getElementById('load')&&failed<4){if(nearD<400&&!art)wind();if(nearD<(winged()?120:46)&&!sky&&!taken())load();}
@@ -95,6 +97,6 @@ export function install(G){
  G.on('netPos',p=>{if(!sky?.on)return;const q=local();p.x=+q.x.toFixed(1);p.z=+q.z.toFixed(1);});
  G.on('state',o=>{if(sky?.on)o.skyIsles={isle:sky.state.isle?.I.id||null,abs:+sky.state.abs.toFixed(1)};});
  S.ensure?.(s=>{if(s.skyIsles!==undefined)s.skyIsles=K.clean(s.skyIsles);});
- G.skyIsles={load,wind,K,kept,up,down,board,ceiling:()=>sky?.on?sky.ceiling():inWind()?K.WIND_TOP:42,
+ G.skyIsles={load,wind,K,kept,up,down,board,visit,/** the last sun for the long glide, wherever it begins */late(on){late=!!on;},ceiling:()=>sky?.on?sky.ceiling():inWind()?K.WIND_TOP:42,
   /** whoever comes along without wings waits in the valley */get below(){return sky?.on||ride?below:null;},get on(){return !!sky?.on;},get busy(){return busy||!!ride;},get sky(){return sky;},get ride(){return ride;},get near(){return near;},get nine(){return nine;},get card(){return card;},pick,join,post,get art(){return art;}};
 }

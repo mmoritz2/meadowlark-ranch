@@ -198,7 +198,7 @@ const nil=v=>v===null?null:undefined,EVENTS=map(one('event'),num(9990)),steps=ma
 const COUNTED=['earned','dist','jumps','carrots','built','shoesFound','grown','foals','skyHigh','summons','slides','helped','wildPhotos','chests','tackBought','tackUps','merges','strips','tack','rounded','trails','side','named','cases','builderQ','drills',
  'balloons','ferry','tamedWild','released','stallXp','expeditions','tours','parties','partied','privParties','spectated','synced','coopTames','clubChests','clubChamp','clubBreeds','posts','petcalls','doors','combos','draws','hatched','recipes','wildFoals',
  'pairings','foalPlays','xc','gauntlet','buildings','ranchSpend','landSpend','decorGems','decorSpend','shoots','arenas','awards','strays','tackSummons','homes'];
-const ROADS=['home','barley','pines','peak','falls'],GIFTS=['wreath','lantern','bell'],POST=['home','barley','peak','pines'],RUSHES=['rush-pasture','rush-river','rush-trail'],FLIGHTS=['meadow','reed','mill','river','mare','canyon','falls','herd'];
+const ROADS=['home','barley','pines','peak','falls'],GIFTS=['wreath','lantern','bell'],POST=['home','barley','peak','pines'],RUSHES=['rush-pasture','rush-river','rush-trail'],FLIGHTS=['meadow','reed','mill','river','mare','canyon','falls','herd','skymeadow','skyfoam','skystones','skytowers','skyevening','skyherd'];
 export const DEVICE_KEYS=['muted','sfxVol','quality','qualityLocked','gfxStart','lookGrade','skyWish','keymap','a11y','south'];
 /* What belongs to one day, one week or one row waits on a shelf under its date (kept-dates.mjs), and is there what it is on its place. */
 /* off: a lamp that is put out; tack: the saddle that hangs on a rack */

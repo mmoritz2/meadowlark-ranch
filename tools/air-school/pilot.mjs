@@ -29,10 +29,10 @@ export function decide(s,{keys=true}={}){
 }
 /* flight: {start:{x,z,heading}, rings, lifts, land, kind, help}. land: {ground(x,z)}. Gives back the whole story. */
 export function fly(flight,{ground,dt=1/60,keys=true,pace=1,agility=1,late=.2,limit=240,trace=false,onStep=null}={}){
- const {start,rings=[],lifts=[],land=null,kind='fly',help=0}=flight,run=createRun({rings,land}),turn=createTurn();
+ const {start,rings=[],lifts=[],land=null,kind='fly',help=0,ceil}=flight,run=createRun({rings,land}),turn=createTurn();
  const p={x:start.x,z:start.z,heading:start.heading},a=createAir(ground(p.x,p.z),ground(p.x,p.z));let speed=6,t=0,q={kind},seen=[],line=[],lowest=99,rate=0;
  while(t<limit){
-  const next=run.next(),aim=next?{x:next.x,y:next.y-1.2,z:next.z}:{x:land.x,z:land.z,y:ground(land.x,land.z),land:true,r:land.r},g=ground(p.x,p.z);
+  const next=run.next(),aim=next?{x:next.x,y:next.y-1.2,z:next.z}:{x:land.x,z:land.z,y:ground(land.x,land.z),land:true,r:land.r},g=ground(p.x,p.z,a.y);
   seen.push({t,q:decide({x:p.x,z:p.z,y:a.y,heading:p.heading,ground:g,aim,kind,speed,vy:a.vy},{keys})});
   while(seen.length>1&&seen[1].t<=t-late)seen.shift();q=seen[0].q;
   if(a.time<.8)q={...q,beat:true,dive:false,down:false};
@@ -41,9 +41,9 @@ export function fly(flight,{ground,dt=1/60,keys=true,pace=1,agility=1,late=.2,li
   const base=1.7+Math.min(1.5,speed*.1),want=q.turn*base*(AIR.TURN/2.6)*agility*turnGain(q)*turn.update(q.turn,dt);rate=keys?want:rate+(want-rate)*(1-Math.exp(-11*dt));
   const from={x:p.x,y:a.y+1.2,z:p.z},steps=Math.max(1,Math.ceil(speed*dt/.3));
   for(let i=0;i<steps;i++){p.heading+=rate*dt/steps;p.x+=Math.sin(p.heading)*speed*dt/steps;p.z+=Math.cos(p.heading)*speed*dt/steps;}
-  const g1=ground(p.x,p.z),ax=p.x+Math.sin(p.heading)*speed*.9,az=p.z+Math.cos(p.heading)*speed*.9;
+  const g1=ground(p.x,p.z,a.y),ax=p.x+Math.sin(p.heading)*speed*.9,az=p.z+Math.cos(p.heading)*speed*.9;
   const guide=next&&help?clamp((next.y-1.2-a.y)*.35,-1,1)*help*(Math.hypot(next.x-p.x,next.z-p.z)<16?1:0):0;
-  stepAir(a,{...q,kind},{ground:g1,ahead:ground(ax,az),lift:liftAt(lifts,p.x,p.z,a.y),guide,settle:settleAt(land,p.x,p.z,!next)},dt);t+=dt;
+  stepAir(a,{...q,kind},{ground:g1,ahead:ground(ax,az,a.y),ceil,lift:liftAt(lifts,p.x,p.z,a.y),guide,settle:settleAt(land,p.x,p.z,!next)},dt);t+=dt;
   run.move(from,{x:p.x,y:a.y+1.2,z:p.z},dt);if(a.time>2)lowest=Math.min(lowest,a.y-g1);
   if(trace)line.push([+t.toFixed(2),+p.x.toFixed(1),+a.y.toFixed(1),+p.z.toFixed(1)]);
   onStep?.({t,x:p.x,y:a.y,z:p.z,ground:g1,q,air:a,run});

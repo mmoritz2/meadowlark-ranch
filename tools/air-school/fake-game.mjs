@@ -18,7 +18,7 @@ export async function fakeGame({dt=1/60,horse={id:1,wings:true},speedStat=5,agil
    P.turnSm=keys.turn;run('ride',R,d);
    const accel=R.target>P.speed?1.7*R.acMul:2.8;P.speed+=(Math.min(R.target,P.flying?maxFlight:12)-P.speed)*(1-Math.exp(-d*accel));
    const yaw=P.turnSm*(1.7+Math.min(1.5,Math.abs(P.speed)*.1))*R.agMul,n=Math.max(1,Math.ceil(Math.abs(P.speed)*d/.3)),q=d/n;for(let i=0;i<n;i++){P.heading+=q*yaw;P.pos.x+=Math.sin(P.heading)*P.speed*q;P.pos.z+=Math.cos(P.heading)*P.speed*q;}
-   if(P.flying){const climb=P.landing?-1:(keys.wings?1:0)-(keys.down?1:0);P.climbInput=climb;P.flyAlt=P.landing?0:Math.max(0,Math.min(42,P.flyAlt+climb*16*d));let s=(P.flyAlt-P.y)*(dragon?1-Math.exp(-d*2.4):Math.min(1,d*2.4));if(dragon)s=Math.max(-5*d,Math.min(7*d,s));P.y+=s;
+   if(P.flying){const climb=P.landing?-1:(keys.wings?1:0)-(keys.down?1:0);P.climbInput=climb;P.flyAlt=P.landing?0:Math.max(0,Math.min(G.skyIsles?.ceiling?.()??42,P.flyAlt+climb*16*d));let s=(P.flyAlt-P.y)*(dragon?1-Math.exp(-d*2.4):Math.min(1,d*2.4));if(dragon)s=Math.max(-5*d,Math.min(7*d,s));P.y+=s;
     if(P.flyAlt<.35&&P.y<(dragon?.08:.5)){P.flying=false;P.landing=false;P.y=0;P.vy=0;}}
    else if(keys.wings&&!R.noJump&&horse.wings)setFlying(true);
    camera.position.set(P.pos.x-Math.sin(P.heading)*7,G.world.groundH(P.pos.x,P.pos.z)+P.y+3,P.pos.z-Math.cos(P.heading)*7);camera.lookAt(P.pos.x,G.world.groundH(P.pos.x,P.pos.z)+P.y+1.5,P.pos.z);camera.updateMatrixWorld();

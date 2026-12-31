@@ -5,6 +5,7 @@
  * Nothing here can be lost: no clock runs out, a ring that was missed waits, and every landing is a good end. */
 import {AIR,createAir,stepAir,airSpeed,createTurn,turnGain,settleAt,leashTurn,liftAt,createRun,score} from '../air-school-rules.mjs?v=air-school-1';
 import {createAirArt} from '../air-school-art.mjs?v=air-school-1';
+import {FOAM} from './sky-courses.mjs?v=1';
 import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=hollowpeak-owned-water-1';
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const TUNE=[523.3,587.3,659.3,784,880,1046.5,1174.7,1318.5];
@@ -19,8 +20,10 @@ export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
  function waterAt(x,z){const g=W.groundH(x,z);let y=null;const lake=W.loonLake?.waterAt(x,z);if(lake&&lake.depth>.05)y=lake.surface??g+lake.depth;
   if(Math.abs(z-W.riverZ(x))<10){const l=W.riverLevel(x);if(l>g&&!(W.groundH(x,z)>W.terrainH(x,z)+.3))y=Math.max(y??-1e9,l);}
   const own=readOwnedHollowpeakWater(W,x,z);if(own)y=Math.max(y??-1e9,own.surface);return y!=null&&y>g?y:null;}
- const surface=(x,z)=>waterAt(x,z)??W.groundH(x,z);
- const floorAt=(x,z)=>{const w=waterAt(x,z);return w==null?{y:W.groundH(x,z),wet:false}:{y:w+.35,wet:true};};
+ /* Above the clouds the turf of an island carries her when she is over it; everywhere else, also under an island, there is only the white sea. */
+ const above=()=>G.skyIsles?.on?G.skyIsles.sky:null,turf=(S,x,z,y)=>{const p=S.local(x,z),q=S.feel.at(p.x,p.z);if(!q)return null;const t=S.feel.top(q,p.x,p.z);return y<t-1.4?null:t;};
+ const surface=(x,z,y=f?.air?.y??1e9)=>{const S=above();return S?turf(S,x,z,y)??0:waterAt(x,z)??W.groundH(x,z);},baseAt=(x,z,y)=>{const S=above();return S?turf(S,x,z,y)??0:W.groundH(x,z);};
+ const floorAt=(x,z)=>{const S=above();if(S){const t=turf(S,x,z,f.air.y);return t==null?{y:FOAM,wet:true}:{y:t,wet:false};}const w=waterAt(x,z);return w==null?{y:W.groundH(x,z),wet:false}:{y:w+.35,wet:true};};
  const paused=()=>!!(G.input?.blocked()||G.photoPause||G.cam?.isFree?.());
  const beep=(...a)=>{try{G.beep(...a);}catch(e){}};
  const chime=i=>{const n=TUNE[Math.min(TUNE.length-1,i)];beep(n,n,.5,'sine',.07);beep(n*1.5,n*1.5,.6,'sine',.035,.07);beep(n*2,n*2,.9,'sine',.018,.13);};
@@ -65,15 +68,15 @@ export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
   const v=Math.max(0,P.speed||0),sx=Math.sin(P.heading),sz=Math.cos(P.heading),x=P.pos.x+sx*v*dt,z=P.pos.z+sz*v*dt,here=floorAt(x,z),far=Math.max(5,v*.9),ahead=floorAt(x+sx*far,z+sz*far);
   f.lift=Math.max(liftAt(f.lifts,x,z,a.y),liftAt(loose,x,z,a.y));f.wet=here.wet;
   const ringsDone=!next&&(!f.herd||f.herd.n>=HERD.need),guide=next&&f.help&&near(P.pos,next)<16?clamp((next.y-1.2-a.y)*.35,-1,1)*f.help:0;
-  stepAir(a,q,{ground:here.y,ahead:ahead.y,lift:f.lift,guide,settle:here.wet?0:settleAt(f.land,x,z,ringsDone)},dt);
+  stepAir(a,q,{ground:here.y,ahead:ahead.y,ceil:above()?110:undefined,lift:f.lift,guide,settle:here.wet?0:settleAt(f.land,x,z,ringsDone)},dt);
   f.sinkNow=Math.max(0,-a.vy);place(a.y,dt,c,x,z);
   if(a.time>1.3&&a.y-here.y<.3&&a.vy<=0&&!here.wet){f.touch={sink:-a.vy,speed:v,straight:Math.abs(turnIn)<.35};P.landing=true;P.flyAlt=0;P.y=.02;}
  }
  /* Hands the height to the game: its own climbing then has nothing left to add. */
  function place(y,dt,climb,x=P.pos.x,z=P.pos.z){
-  const g=W.groundH(x,z),from=W.groundH(P.pos.x,P.pos.z)+(P.y||0),S=solid();let to=y;
+  const g=baseAt(x,z,y),from=baseAt(P.pos.x,P.pos.z,y)+(P.y||0),S=above()?null:solid();let to=y;
   if(S?.limitVertical){const lim=S.limitVertical(x,z,from+.38,y+.38,2.3,.55)-.38;if(Math.abs(lim-y)>.02){to=lim;f.air.y=lim;f.air.vy=lim>y?Math.max(0,f.air.vy):Math.min(0,f.air.vy);}}
-  const h=Math.max(f.air.time<1.4?.56:.02,to-g);P.y=h;P.flyAlt=clamp(h-climb*16*dt,f.air.time<1.4?.5:0,42);P.landing=false;
+  const h=Math.max(f.air.time<1.4?.56:.02,to-g);P.y=h;P.flyAlt=clamp(h-climb*16*dt,f.air.time<1.4?.5:0,above()?124:42);P.landing=false;
  }
 
  function tick(dt,t){
@@ -105,7 +108,7 @@ export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
   try{m.move?.({x:b.x,y:b.y,z:b.z,heading:b.h,pitch:clamp(-Math.atan2(b.vy,Math.max(4,v))*.8,-.5,.45),bank:b.bank,speed:v,vy:b.vy,flying:air,beating:air&&(b.vy>.2||f.air.beating),gliding:air&&!f.air.beating&&b.vy<=.2},dt);}catch(e){console.error('air school mate',e);}
  }
  function fly(dt){
-  const now=me(),was=f.last||now;f.last=now;
+  const now=me(),was=f.last||now;f.last=now;if(above()&&Math.abs(now.y-1.2-f.air.y)>.3)f.air.y=now.y-1.2;          // a rock has pushed her aside
   for(const e of f.run.move(was,now,dt)){
    if(e.type==='ring'){chime(f.run.hits-1);call('onRing',e.ring.i,f.run.rings.length);if(!f.run.next())hud?.say(f.run.left()?'Now land where the ribbon flies.':'Every ring! Now land where the ribbon flies.');}
    else{beep(392,349,.25,'sine',.03);if(!f.warned.past){f.warned.past=1;hud?.say('Never mind. Fly on to the next one.');}}
@@ -139,7 +142,7 @@ export function createFlights(G,{hud,calmMotion=()=>false,taught=()=>{}}={}){
  /* Stop flying: she comes down where she is, gently, by the game's own way. */
  function stop(reason='stopped'){
   if(!f)return false;const g=f,was=g.ended;const up=P.flying&&g.phase==='air';
-  close();if(up){P.landing=false;P.flyAlt=Math.max(0,P.y||0);if(reason!=='keep')gentle=true;}
+  close();if(up){P.landing=false;P.flyAlt=Math.max(0,P.y||0);if(reason!=='keep'&&!above())gentle=true;}
   if(!was){g.ended=true;try{g.spec.onEnd?.({done:false,reason,score:g.result||null});}catch(e){console.error('air school onEnd',e);}}
   return true;
  }

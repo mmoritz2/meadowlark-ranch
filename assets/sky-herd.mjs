@@ -121,7 +121,7 @@ export function createSkyHerd(G,{count=7,seed=3,nearBody=null,places=HERD_PLACES
   const geo=(d,extra)=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(d.position,3));for(const [k,v] of Object.entries(extra))g.setAttribute(k,new THREE.BufferAttribute(v,1));g.setAttribute('iA',iA);g.setAttribute('iB',iB);g.setAttribute('iBody',iBody);g.setAttribute('iHair',iHair);g.instanceCount=N;if(d.normal)g.setAttribute('normal',new THREE.BufferAttribute(d.normal,3));return g;};
   const b=buildHerdBody(),w=buildHerdWings(),mat=(v,f,side)=>new THREE.ShaderMaterial({vertexShader:v,fragmentShader:f,uniforms,side,toneMapped:true});
   const body=new THREE.Mesh(geo(b,{kind:b.kind,along:b.along}),mat(BODY_V,BODY_F,THREE.DoubleSide)),wing=new THREE.Mesh(geo(w,{side:w.side,along:w.along,back:w.back}),mat(WING_V,WING_F,THREE.DoubleSide));
-  body.name='Sky herd | bodies';wing.name='Sky herd | wings';const group=new THREE.Group();group.name='Sky herd';
+  body.name='Sky herd | bodies';wing.name='Sky herd | wings';const group=new THREE.Group();group.name='Sky herd';group.userData.sky=true;
   for(const m of[body,wing]){m.frustumCulled=false;m.castShadow=m.receiveShadow=false;group.add(m);}
   G.scene.add(group);made={group,body,wing,iA,iB,uniforms,triangles:(b.triangles+w.triangles)*N,lights:null};
  }
