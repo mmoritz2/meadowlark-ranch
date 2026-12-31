@@ -6,7 +6,7 @@
  * no spot is cut by a seam of the picture. Metres, +Z forward, +Y up. */
 import {equineAppearance} from './native-horse-fantasy.js?v=equestrian-style-20261012';
 import {pearlShade} from './native-horse-customization.js?v=horse-surface-1';
-import {FANTASY_PAINT,FANTASY_PAINT_GLSL,paintName} from './fantasy-coat-paint.js?v=sky-isles-1';
+import {FANTASY_PAINT,FANTASY_PAINT_GLSL,paintName} from './fantasy-coat-paint.js?v=goldseam-1';
 import {naturalPointStrength} from './horse-coat-surface.js?v=coat-surface-1';
 import {naturalCoat,ownShade,laidOver,grownHair} from './akhal-coats.js?v=sky-flights-1';
 

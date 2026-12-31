@@ -1,5 +1,5 @@
 // Shared fantasy horse artwork, extracted from the ranch renderer.
-import {fantasyPaint,paintFantasyCoat,paintName} from './fantasy-coat-paint.js?v=sky-isles-1';
+import {fantasyPaint,paintFantasyCoat,paintName} from './fantasy-coat-paint.js?v=goldseam-1';
 import {createFeatheredWings} from './feathered-wings.js?v=sky-isles-1';
 import {createButterflyWings} from './butterfly-wings.js?v=1';
 import {smallMemory} from './small-memory.mjs?v=yard-1';
