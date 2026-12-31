@@ -35,6 +35,7 @@ import {buildMarshDressing,installChimneySmoke} from '../marsh-dressing.js?v=mar
 import {buildWillowmereArt} from '../willowmere-art.js?v=phone-memory-1';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {plantNaturalPines,plantScannedSaplings} from '../vegetation.js?v=ranch-life-snow-1';
+import {homeGround} from '../homes/plan.mjs?v=1';
 import {createFrostpineSaplingCohort} from '../hollowpeak-frostpine-saplings.mjs?v=hollowpeak-owned-ecology-1';
 import {createDryWash} from '../dry-wash.mjs?v=1';
 import {createQuarterSignJoinery} from '../quarter-sign-joinery.mjs?v=quarter-sign-final-support-4';
@@ -899,7 +900,7 @@ vQMistUV=uv;
   for(let i=0;i<96;i++){
    const a=rr(0,6.28),d=rr(14,70),x=F.cx+Math.cos(a)*d,z=F.cz+Math.sin(a)*d;
    if(Math.hypot(x,z)>450||hyp(x,z,tat[0],tat[1])<11||W.colliders.some(c=>hyp(x,z,c.x,c.z)<(c.r||0)+1.25))continue;
-   const s=rr(.27,.57),ry=rr(0,6.28);sap.push({x,z,s,r:ry});}
+   const s=rr(.27,.57),ry=rr(0,6.28);if(!homeGround(x,z))sap.push({x,z,s,r:ry});}
   P.saplings=plantNaturalPines({THREE,scene,placements:sap,groundH,species:'snowpine'});
   // Metadata-only controller; original 96 attempts, draws and allocations above
   // finish unchanged. The main ecology owner applies it after all layout settles.

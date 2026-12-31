@@ -11,6 +11,8 @@
    import time. */
 import {marked,stillLooks} from '../keep-horses.mjs?v=families-1';
 import {pieceCard,CSS as PIECE_CSS} from '../ranch-pieces.mjs?v=1';
+import {HOME_RANCHES} from '../homes/plan.mjs?v=1';
+import {cards} from '../homes/page.js?v=1';
 export const id='ranch';
 export function install(G){
  const {THREE,scene,$,toast}=G; const T=G.tables, R=G.ranchSys, W=G.world, S=G.save, H=G.horse;
@@ -19,7 +21,7 @@ export function install(G){
  const num=(v,d)=>{v=+v;return isFinite(v)?v:d;};
 
  /* ================= 1. data ================= */
- /* Two purchasable ranches beyond the family place. Each brings its own barn row (the open
+ /* The ranches one can buy beyond the family place. Each brings its own barn row (the open
     stalls), a pasture rectangle the herd grazes in, a pasture cap and a perk. */
  const RANCHES=[
   {id:'meadowlark',label:'Meadowlark Ranch',emoji:'🏡',x:0,z:5,price:0,pasture:8,barn:{x:-30.5,z0:-31.5,step:3.3,n:6},past:{x1:-110,x2:-33,z1:-45,z2:25},perk:null,
@@ -31,6 +33,7 @@ export function install(G){
   {id:'barleyfold',label:'Barleyfold Homestead',emoji:'🌾',x:224,z:-100,price:15000,pasture:12,barn:{x:218,z0:-96,step:3.3,n:10},past:{x1:202,x2:216,z1:-92,z2:-72},perk:'care',care:{feed:1},perkText:'Farm grain: every feeding gives +1 bond',
    blurb:'The big farm on the east road: ten stalls, the widest pasture in the Basin, and grain by the sack.',
    slots:[['b1',230,-106,2500],['b2',230,-94,3000],['b3',230,-82,3500],['b4',230,-70,4000],['b5',242,-106,4500],['b6',242,-94,5000],['b7',242,-82,5500],['b8',242,-70,6000]]},
+  ...HOME_RANCHES,                                     // an orchard, a clay house, a log lodge: they stand in the world with their own buildings (features/homes.js)
  ];
  const SLOT_HALF=6;                                    // every plot is 12 m square
  const SLOTS={}; for(const r of RANCHES)for(const [sid,x,z,price] of r.slots)SLOTS[sid]={id:sid,ranch:r.id,x,z,price};
@@ -232,21 +235,22 @@ export function install(G){
  function applyHome(s){
   s=s||S.fresh(); const r=homeRanch(s);
   const changed=R.BARN_ROW.x!==r.barn.x||R.BARN_ROW.z0!==r.barn.z0||R.BARN_ROW.n!==r.barn.n;
-  Object.assign(R.BARN_ROW,r.barn); Object.assign(R.PAST,r.past);
+  Object.assign(R.BARN_ROW,r.barn,{own:!!r.own}); Object.assign(R.PAST,r.past);
   if(yard){scene.remove(yard);yard=null;}
-  if(r.id!=='meadowlark'){ yard=new THREE.Group(); fenceRing(yard,r.past.x1,r.past.z1,r.past.x2,r.past.z2,2.5); yard.position.y=0; yard.children.forEach(m=>{m.position.y+=W.groundH(m.position.x,m.position.z);m.castShadow=true;}); const sp=G.nameSprite(r.emoji+' '+r.label); sp.position.set(r.barn.x,W.groundH(r.barn.x,r.barn.z0)+4.2,r.barn.z0+r.barn.step*r.barn.n/2); sp.scale.set(4.4,1.1,1); yard.add(sp); scene.add(yard); }
+  if(r.own)G.homes?.load?.(r.id);
+  else if(r.id!=='meadowlark'){ yard=new THREE.Group(); fenceRing(yard,r.past.x1,r.past.z1,r.past.x2,r.past.z2,2.5); yard.position.y=0; yard.children.forEach(m=>{m.position.y+=W.groundH(m.position.x,m.position.z);m.castShadow=true;}); const sp=G.nameSprite(r.emoji+' '+r.label); sp.position.set(r.barn.x,W.groundH(r.barn.x,r.barn.z0)+4.2,r.barn.z0+r.barn.step*r.barn.n/2); sp.scale.set(4.4,1.1,1); yard.add(sp); scene.add(yard); }
   if(changed)R.resetBarn();                         // the row is rebuilt at the new spot by the next rebuildAll
   syncFT(s); return changed;
  }
- function syncFT(s){ for(const r of RANCHES){ if(r.id==='meadowlark')continue; const has=T.FT.find(f=>f[3]==='ranch:'+r.id); if(s.ranches.owned.includes(r.id)){ if(!has)W.addFT([r.emoji+' '+r.label.split(' ')[0],r.x,r.z,'ranch:'+r.id]); } } }
+ function syncFT(s){ for(const r of RANCHES){ if(r.id==='meadowlark')continue; const has=T.FT.find(f=>f[3]==='ranch:'+r.id); if(s.ranches.owned.includes(r.id)){ const [x,z]=r.spot||[r.x,r.z];if(!has)W.addFT([r.emoji+' '+r.label.split(' ')[0],x,z,'ranch:'+r.id]); } } }
  function buyRanch(idv){ const r=ranchOf(idv); if(!r||r.id==='meadowlark')return false; let ok=false,msg='';
   S.sync(s=>{ if(s.ranches.owned.includes(r.id)){msg='You already own '+r.label+'.';return;} if((s.coins||0)<r.price){msg='Not enough coins — '+r.label+' is '+r.price+'🪙';return;} s.coins-=r.price; s.ranches.owned.push(r.id); s.stats.ranchSpend=(s.stats.ranchSpend||0)+r.price; ok=true; msg='🏡 '+r.label+' is yours! Make it home from the Build panel.'; });
-  G.money.refreshWallet(); if(ok){G.sGem();W.addRegion({name:r.emoji+' '+r.label,x:r.x,z:r.z,r:34});W.mapMarkers.push({x:r.x,z:r.z,glyph:r.emoji,label:r.label});syncFT(S.fresh());syncMarkers();G.quest.dailyEvt('ranchbuy',1);} toast(msg); return ok; }
+  G.money.refreshWallet(); if(ok){G.sGem();W.addRegion({name:r.emoji+' '+r.label,x:r.x,z:r.z,r:34});if(!r.own)W.mapMarkers.push({x:r.x,z:r.z,glyph:r.emoji,label:r.label});syncFT(S.fresh());syncMarkers();G.quest.dailyEvt('ranchbuy',1);} toast(msg); return ok; }
  function setHome(idv){ const r=ranchOf(idv); let ok=false,msg='';
   S.sync(s=>{ if(!s.ranches.owned.includes(r.id)){msg='You do not own '+r.label+' yet.';return;} if(s.ranches.home===r.id){msg='You already live at '+r.label+'.';return;} s.ranches.home=r.id; ok=true;
    const cap=API.pastureBase(s)+(0); let out=0; for(const h of s.horses){ if(h.out){ if(out<cap)out++; else h.out=false; } }   // a smaller pasture brings the extras in
    msg='🏡 Home is '+r.label+' now — '+r.barn.n+' stalls, '+r.pasture+' out to grass'+(r.perkText?' · '+r.perkText:'')+'.'; });
-  if(ok){ refreshCaches(); applyHome(S.fresh()); H.reloadHorses(); G.horse.player.pos.set(r.x,0,r.z); G.horse.player.speed=0; G.sChime(); } toast(msg); return ok; }
+  if(ok){ refreshCaches(); applyHome(S.fresh()); H.reloadHorses(); const P=G.horse.player,[x,z,way]=r.spot||[r.x,r.z];P.pos.set(x,0,z);P.speed=0;if(way!==undefined){P.heading=way;G.followCam?.reset?.();} G.sChime(); } toast(msg); return ok; }
  function buyLand(sid){ const sl=SLOTS[sid]; if(!sl)return false; let ok=false,msg='';
   S.sync(s=>{ if(!s.ranches.owned.includes(sl.ranch)){msg='That plot belongs to '+ranchOf(sl.ranch).label+' — buy the ranch first.';return;} if(s.land.owned.includes(sid)){msg='You already own plot '+sid+'.';return;} if((s.coins||0)<sl.price){msg='Not enough coins — plot '+sid+' is '+sl.price+'🪙';return;} s.coins-=sl.price; s.land.owned.push(sid); s.stats.landSpend=(s.stats.landSpend||0)+sl.price; ok=true; msg='📍 Plot '+sid+' is yours — put a building on it.'; });
   G.money.refreshWallet(); if(ok){G.sCoin();syncMarkers();G.quest.dailyEvt('land',1);} toast(msg); return ok; }
@@ -340,9 +344,8 @@ export function install(G){
   return html;
  }
  function ranchesTab(sv){
-  const home=homeId(sv); let html='<div style="font-size:12px;color:#8c7a63">Every ranch you own keeps its plots and buildings. The one you call home is where the barn row, the pasture and the stall bonuses live.</div>';
-  for(const r of RANCHES){const own=sv.ranches.owned.includes(r.id);html+='<div class="evrow'+(r.id===home?' done':'')+'">'+r.emoji+' <b>'+r.label+'</b><span>'+r.blurb+'<br>'+r.barn.n+' stalls · '+r.pasture+' out to grass'+(r.perkText?' · '+r.perkText:'')+(own?'':' · '+r.price+'🪙')+'</span>'+(r.id===home?'<span style="flex:none">🏡 home</span>':own?'<button data-fx="ranch:home:'+r.id+'">Make home</button>':'<button data-fx="ranch:buy:'+r.id+'" '+((sv.coins||0)>=r.price?'class="claimBtn"':'')+'>Buy</button>')+'</div>';}
-  return html;
+  return '<div style="font-size:14px;color:#6f5d47">Every ranch you own keeps its plots and buildings. The one you live on is where your horses stand and graze.</div>'
+   +cards({rows:RANCHES,owned:sv.ranches.owned,home:homeId(sv),coins:sv.coins||0,price:n=>n.toLocaleString('en-US')+'🪙'});
  }
  G.ui.buildTab({id:'pieces',label:'🪵 Pieces',pos:0,render:piecesTab});
  G.ui.buildTab({id:'land',label:'📍 Land',render:landTab});
@@ -376,6 +379,7 @@ export function install(G){
   else if(op==='land'){ if(a[1]==='buy')buyLand(a[2]); else if(a[1]==='build')placeBuilding(a[2],a[3]); else if(a[1]==='demolish')demolish(a[2]); reopenBuild(); }
   else if(op==='buy'){buyRanch(a[1]);const p=$('shopPanel');if(p&&p.style.display==='flex')G.ui.openShop('ranches');else reopenBuild();}
   else if(op==='home'){setHome(a[1]);const p=$('shopPanel');if(p&&p.style.display==='flex')G.ui.openShop('ranches');else reopenBuild();}
+  else if(op==='show'){const r=ranchOf(a[1]),[x,z]=r.spot||[r.x,r.z];G.hidePanels();G.lookOnMap?.(r.label,[{x,z,label:r.label}]);}
   else if(op==='tack'){API.tackFor=+a[1];G.ui.openShop('tack');}
   else if(op==='tackfor'){API.tackFor=+el.value;G.ui.openShop('tack');}
   else if(op==='hitch'){const s=S.fresh();const posts=freePosts(s);if(!posts.length){toast('No free hitching post — place one from 🏗️ Build (Stable shelf).');return;}hitch(+a[1],posts[0].id);}
@@ -393,7 +397,7 @@ export function install(G){
   if(!opts.priv&&ranchPts(s)<PARTY_PTS){toast('🏗️ Public parties need '+PARTY_PTS+' builder points — you have '+ranchPts(s)+'. Build more, or throw a private one for your friends.');return true;} });
  G.on('chat',(m,nm)=>{ if(!m.party||typeof m.party!=='object')return; const p=m.party;
   if(p.priv){ const to=Array.isArray(p.to)?p.to.map(x=>String(x).slice(0,14)):[]; if(!to.includes(G.net.myName())){m.party=null;return;} }
-  m.party={priv:!!p.priv,x:Math.max(-290,Math.min(290,num(p.x,0))),z:Math.max(-290,Math.min(290,num(p.z,5))),len:Math.max(30,Math.min(600,num(p.len,90))),game:p.game?String(p.game).slice(0,24):null}; });
+  m.party={priv:!!p.priv,x:Math.max(-450,Math.min(450,num(p.x,0))),z:Math.max(-450,Math.min(450,num(p.z,5))),len:Math.max(30,Math.min(600,num(p.len,90))),game:p.game?String(p.game).slice(0,24):null}; });
  let partyHint=null, markersOn=false;
  G.on('tick',(dt,t)=>{
   if(standing.length)tickStanding(dt,t);
@@ -432,7 +436,7 @@ export function install(G){
   S.sync(sv=>{ got=stallTick(sv,(Date.now()-(sv.stallLast||Date.now()))/1000); });
   const moved=applyHome(S.fresh());
   syncBuildings(); syncMarkers();
-  for(const r of RANCHES){ if(r.id==='meadowlark')continue; if((s.ranches.owned||[]).includes(r.id)){W.addRegion({name:r.emoji+' '+r.label,x:r.x,z:r.z,r:34});W.mapMarkers.push({x:r.x,z:r.z,glyph:r.emoji,label:r.label});} }
+  for(const r of RANCHES){ if(r.id==='meadowlark')continue; if((s.ranches.owned||[]).includes(r.id)){W.addRegion({name:r.emoji+' '+r.label,x:r.x,z:r.z,r:34});if(!r.own)W.mapMarkers.push({x:r.x,z:r.z,glyph:r.emoji,label:r.label});} }
   setTimeout(()=>{ try{ if(moved)H.rebuildAll(); else rebuildStanding(); if(got>=3)toast('✨ Your stalled horses gained '+got+' XP while you were away.'); }catch(e){} },4500);   // after rebuildDecor's own 4 s timer, so posts and buildings exist; a moved home re-seats the herd and the barn row
  });
  /* fast travel to an owned ranch (FT rows carry a 4th tag; buildFtBar ignores it) */

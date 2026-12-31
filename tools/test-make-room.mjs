@@ -6,7 +6,8 @@ import {BUILDING_PLOTS,LANDMARK_SITES,PLOT_HALF,inTheWay,groundPlan,thingsOf,fol
 /* the plots are the ones the ranch package really builds on */
 const ranch=fs.readFileSync(new URL('../assets/features/ranch.js',import.meta.url),'utf8');
 const slots=[...ranch.slice(ranch.indexOf('const RANCHES='),ranch.indexOf('const SLOT_HALF')).matchAll(/\['([lkb]\d)',(-?\d+),(-?\d+),\d+\]/g)].map(m=>[+m[2],+m[3]]);
-assert.equal(slots.length,22);assert.deepEqual(BUILDING_PLOTS,slots);
+assert.equal(slots.length,22);
+const {HOME_RANCHES}=await import('../assets/homes/plan.mjs');assert.match(ranch,/\.\.\.HOME_RANCHES,/);assert.deepEqual(BUILDING_PLOTS,[...slots,...HOME_RANCHES.flatMap(r=>r.slots.map(q=>[q[1],q[2]]))]);
 assert.equal(+ranch.match(/const SLOT_HALF=(\d+)/)[1],PLOT_HALF);
 
 /* 200 forests: no trunk is left in a building, or in or against a piece (r + 0.4 m) */
@@ -62,7 +63,7 @@ assert.deepEqual(new Set(colliders),before.c);assert.equal(colliders.length,befo
  assert(ms<60,'putting one piece down took '+ms.toFixed(1)+' ms');assert(asked(300,301)&&!asked(-600,-600)&&!asked(5,5));asked=null;room.refresh();assert.equal(asked,null,'nothing changed, nothing planted again');decorObjs.length=0;hooks.decorRemoved[0]();}
 /* rock heaps keep off plots and saved pieces from the start */
 assert.equal(room.keep(-40,56,1),true);assert.equal(room.keep(0,-200,3),false);
-console.log('make room: 22 plots, 200 forests, and a small world there and back');
+console.log('make room: 40 plots, 200 forests, and a small world there and back');
 
 /* a landmark stands where it is written down: the strewn trees on its ground step aside, not the landmark */
 {

@@ -1,0 +1,84 @@
+/* Three more ranches to live on, each in its own land: where they lie and what belongs to them. Numbers only, no pictures
+   (the buildings: assets/homes/{windfall,sundown,firelight}.js).
+     windfall   an orchard on the round hill between Loon Lake and Barleyfold: stone, dark timber and thatch
+     sundown    a clay house with an arcade in the flat red land behind Dry Gulch
+     firelight  a log lodge under the rock wall of Frostpine, beside the frozen pond
+   They stand in the world from the first day, with a board at the gate. features/ranch.js reads the rows (HOME_RANCHES), the land is
+   made level before anything grows on it (levelHomes), and trees, rocks and bushes step aside (HOME_GLADES, assets/make-room.mjs).
+   A stable is a row along z whose horses look towards -x; the place of each stall is barn.z0 + k * barn.step. */
+const f=Object.freeze,row=(...l)=>f(l.map(f));
+export const HOMES=f({
+ windfall:f({id:'windfall',at:f([190,52]),
+  barn:f({x:205.2,z0:41.6,step:3.3,n:8}),pasture:f({x1:209.6,x2:222.4,z1:39,z2:66}),
+  house:f({x:172.4,z:54,turn:Math.PI/2}),spot:f([190,47.5,0]),sign:f([193.6,34.2,Math.PI]),gate:f({x:190,z:37.6,turn:Math.PI}),
+  plots:row(['o1',176,0],['o2',163,0],['o3',150,-1],['o4',204,0],['o5',217,1],['o6',206,13])}),
+ sundown:f({id:'sundown',at:f([-349,212]),
+  barn:f({x:-333.4,z0:196.6,step:3.3,n:8}),pasture:f({x1:-391,x2:-368,z1:197,z2:221}),
+  house:f({x:-351,z:188.6,turn:0}),spot:f([-347,219.5,Math.PI]),sign:f([-342.6,229.6,0]),gate:f({x:-347,z:225.5,turn:0}),
+  plots:row(['s1',-318,192],['s2',-318,205],['s3',-318,218],['s4',-384,231.5],['s5',-370,231.5],['s6',-384,187])}),
+ firelight:f({id:'firelight',at:f([-269,-300]),
+  barn:f({x:-255.4,z0:-311.4,step:3.3,n:8}),pasture:f({x1:-285,x2:-263.4,z1:-283,z2:-267}),
+  house:f({x:-266.6,z:-317.6,turn:0}),spot:f([-277,-299,Math.PI/2]),sign:f([-284.4,-303.8,-Math.PI/2]),gate:f({x:-281,z:-299,turn:-Math.PI/2}),
+  plots:row(['f1',-257,-259],['f2',-243.5,-256],['f3',-246,-243.8],['f4',-292,-264],['f5',-306,-264],['f6',-318,-262])})});
+
+/* ---- the lie of the land ---- */
+const clamp=v=>Math.max(0,Math.min(1,v)),soft=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
+/* metres outside a rectangle, nothing inside it */
+const off=(x,z,r)=>Math.hypot(Math.max(r[0]-x,0,x-r[2]),Math.max(r[1]-z,0,z-r[3]));
+/* under a stable the floor is as flat as a table: [ground it covers, how high] */
+const FLOORS=[[[201.2,37.6,209.4,68.4],12.95],[[-259.8,-315.6,-251.6,-284.8],4.45]];
+/** the height the ground gets, told from the one it had */
+export function levelled(x,z,old){const h=shaped(x,z,old);if(h===old)return h;for(const [r,y]of FLOORS){const d=off(x,z,r);if(d<3)return h+(y-h)*(1-soft(.6,3,d));}return h;}
+function shaped(x,z,old){
+ /* the hill keeps a quarter of its roundness where the yard is, and most of it where the horses graze */
+ let d=off(x,z,[167,40,222,67]);
+ if(d<(z>67?15:10)){const keep=.25+.45*soft(206,222,x),h=12.9+(old-12.9)*keep;return old+(h-old)*(1-soft(0,z>67?15:10,d));}
+ /* under the rock wall: level along the stable, falling gently towards the station */
+ d=off(x,z,[-280,-321,-252.5,-285]);
+ if(d<7&&!(x<-271&&z<-317)){const h=4.45+.082*(Math.min(x,-253)+255.4),h1=h+(old-h)*.12;return old+(h1-old)*(1-soft(0,x>-252.5?4.5:7,d))*(1-soft(-272.5,-277,-Math.min(0,z+314)>0?x:-272)*soft(-314,-318,z));}
+ return old;
+}
+/** heights: the grid of the whole land, (segments+1) squared, from -500,-500 on */
+export function levelHomes(heights,segments,step){
+ let changed=0;
+ for(const [x0,z0,x1,z1]of[[156,29,233,83],[-288,-329,-247,-277]])
+  for(let iz=Math.floor((z0+500)/step);iz<=Math.ceil((z1+500)/step);iz++)for(let ix=Math.floor((x0+500)/step);ix<=Math.ceil((x1+500)/step);ix++){
+   const i=iz*(segments+1)+ix,h=levelled(ix*step-500,iz*step-500,heights[i]);if(h!==heights[i]){heights[i]=h;changed++;}}
+ return changed;
+}
+
+/* ---- what steps aside: rings that lie over yard, buildings and pasture ---- */
+const rings=(r,list)=>list.map(([x,z])=>f({x,z,r}));
+/* a rectangle covered with rings */
+const cover=(x0,z0,x1,z1,r)=>{const out=[],s=r*1.35,nx=Math.max(1,Math.ceil((x1-x0)/s)),nz=Math.max(1,Math.ceil((z1-z0)/s));for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)out.push([x0+(i+.5)*(x1-x0)/nx,z0+(j+.5)*(z1-z0)/nz]);return rings(r,out);};
+export const HOME_GLADES=f([
+ ...cover(167,37,224,68,6),...cover(185,6,195,37,5),...cover(176,69,214,87,6),
+ ...cover(-393,181,-364,222,6),...cover(-366,181,-329,229,6),...cover(-353,229,-341,240,5),
+ ...cover(-281,-322,-250,-285,6),...cover(-286,-284,-262,-266,5),...cover(-296,-303,-283,-295,4)]);
+/** ground that belongs to one of the three yards: no sapling is set there */
+export const homeGround=(x,z)=>HOME_GLADES.some(g=>Math.hypot(x-g.x,z-g.z)<g.r+.8);
+
+/* ---- the apple trees: x, z, height, turned by ---- */
+const tree=(x,z,i)=>f([x+Math.sin(i*2.7)*.5,z+Math.cos(i*4.1)*.5,3.9+.9*(.5+.5*Math.sin(i*5.3)),i*2.4%6.28]);
+export const APPLE_TREES=f([
+ ...[10,17,24,31].flatMap((z,i)=>[tree(184.8,z,i*2),tree(195.2,z,i*2+1)]),
+ ...[73,79.5,86].flatMap((z,j)=>[177,184.5,192,199.5,207].map((x,i)=>tree(x+(j%2)*3.4,z,j*5+i+11)))]);
+
+/* ---- no grass where people and horses walk every day, nor inside a building ---- */
+const inside=(x,z,x0,z0,x1,z1)=>x>x0&&x<x1&&z>z0&&z<z1;
+export function bare(x,z){
+ if(x>150&&z>4&&z<90&&x<230)return inside(x,z,176.5,40,208.4,66.5)&&!(x<199&&x>181&&z>47&&z<62&&Math.hypot(x-190,(z-54)*1.1)<6)||inside(x,z,168,47.5,177,60.5)||Math.abs(x-190)<1.7&&z<41&&z>6;
+ if(x<-325&&z>178&&z<240)return inside(x,z,-366,183,-330,226)||Math.abs(x+347)<2.4&&z<236;
+ if(x<-248&&z<-284&&z>-325&&x>-284)return inside(x,z,-279,-314,-251.6,-287)||inside(x,z,-273,-323,-260,-312);
+ return false;
+}
+
+/* ---- the rows for features/ranch.js ---- */
+const rowOf=(h,more)=>({...more,id:h.id,own:true,x:h.at[0],z:h.at[1],spot:h.spot,barn:{...h.barn},past:{...h.pasture},slots:h.plots.map(([id,x,z],i)=>[id,x,z,more.land+i*50])});
+export const HOME_RANCHES=[
+ rowOf(HOMES.windfall,{label:'Windfall Orchard',emoji:'🌳',price:9000,land:900,pasture:9,perk:'forage',perkMul:.85,perkText:'What grows wild comes back 15% sooner',
+  blurb:'A thatched farm on top of the round hill, with apple trees up both sides of the drive. From the bench by the wall you can see half the valley.'}),
+ rowOf(HOMES.sundown,{label:'Sundown Hacienda',emoji:'🏠',price:12000,land:1000,pasture:10,perk:'board',perkMul:1.15,perkText:'Guest horses pay 15% more',
+  blurb:'A clay house with a cool arcade round a courtyard, a fountain in the middle and red land on every side. It is loveliest when the sun goes down.'}),
+ rowOf(HOMES.firelight,{label:'Firelight Lodge',emoji:'🏔️',price:16000,land:1100,pasture:8,perk:'stall',perkMul:1.15,perkText:'Horses in their stalls learn 15% faster',
+  blurb:'A house of whole logs under the rock wall of Frostpine. There is always a fire in the hearth, and the frozen pond is right behind it.'})];

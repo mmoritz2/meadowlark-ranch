@@ -36,7 +36,7 @@ Take your horse's picture in the photo studio: the valley holds still while you 
 Somewhere in the valley five old stones wait for the evening. Follow the light, wake the lost hours, and bring them home to the Shadow Clock. And when the clock is whole, a round stone in the side of a hill begins to move…
 
 MAKE IT YOURS
-Choose your rider's face, hair and clothes. Give your horses 19 mane styles, 12 tail styles, and more than 100 things to wear. Build up your ranch and let 20 kinds of pets come along, from a fluffy chick to a small dragon.
+Choose your rider's face, hair and clothes. Give your horses 19 mane styles, 12 tail styles, and more than 100 things to wear. Six ranches are waiting, from a thatched farm between apple trees to a log lodge in the snow. Build up yours, and let 20 kinds of pets come along, from a fluffy chick to a small dragon.
 
 FOLLOW A STORY
 A small foal is born with wings too weak to fly. She needs somebody. Around the year the ranch has its own feast days, with letters to deliver and gifts to find. On your rides you can pick wild herbs, and in Marta's copper kettle they turn into potions for your foals.

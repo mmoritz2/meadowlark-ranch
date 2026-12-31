@@ -14,10 +14,12 @@
    keep()    for what is placed while the world is made and cannot step aside later (the rock heaps):
              every building plot, and every piece in the save */
 export const PLOT_HALF=6;
-/* the 22 building plots, as assets/features/ranch.js lays them out (tools/test-make-room.mjs compares the two) */
+/* the 40 building plots, as assets/features/ranch.js lays them out (tools/test-make-room.mjs compares the two) */
 export const BUILDING_PLOTS=[[-40,56],[-40,68],[-52,56],[-52,68],[-34,80],[-22,80],[-82,44],[-82,56],
  [76,42],[76,54],[76,66],[90,6],[31,36],[46,45],
- [230,-106],[230,-94],[230,-82],[230,-70],[242,-106],[242,-94],[242,-82],[242,-70]];
+ [230,-106],[230,-94],[230,-82],[230,-70],[242,-106],[242,-94],[242,-82],[242,-70],
+ [176,0],[163,0],[150,-1],[204,0],[217,1],[206,13],[-318,192],[-318,205],[-318,218],[-384,231.5],[-370,231.5],[-384,187],
+ [-257,-259],[-243.5,-256],[-246,-243.8],[-292,-264],[-306,-264],[-318,-262]];
 
 /* The landmarks of features/world-vistas.js: where each is meant to stand and how much room it asks for. They step aside when a
    strewn tree is in the way, so the ring of nine stones stood somewhere else at every start, and no drawing could say where. Now the

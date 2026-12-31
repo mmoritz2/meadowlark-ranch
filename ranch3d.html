@@ -771,6 +771,7 @@ import {MILL_TRACKS} from './assets/ride-days/mill-course.mjs?v=1';
 import {STEADY_TRACKS} from './assets/ride-days/steady-way.mjs?v=1';
 import {HOB_TRACKS} from './assets/old-maps/plan.mjs?v=1';
 import {SHADOW_TRACKS,GLADES} from './assets/shadow-clock/rules.mjs?v=goldseam-1';
+import {levelHomes,HOME_GLADES} from './assets/homes/plan.mjs?v=1';
 import {BACK_TRACKS} from './assets/race-together.mjs?v=1';
 import {plantTaleTree,gateGlade,TRACK as KIP_TRACK} from './assets/valley-tales/places.mjs?v=kip-1';
 import {plantRidgeTree} from './assets/valley-tales/places2.mjs?v=1';
@@ -1783,6 +1784,7 @@ const TERRAIN_HEIGHTS=new Float32Array((TERRAIN_SEGMENTS+1)**2);
 for(let iz=0;iz<=TERRAIN_SEGMENTS;iz++)for(let ix=0;ix<=TERRAIN_SEGMENTS;ix++)
  TERRAIN_HEIGHTS[iz*(TERRAIN_SEGMENTS+1)+ix]=rawH(ix*TERRAIN_STEP-500,iz*TERRAIN_STEP-500);
 const hollowpeakRuntime=await prepareHollowpeakRuntime({heights:TERRAIN_HEIGHTS,outsideHeightAt:(x,z)=>rawH(x,z)});
+levelHomes(TERRAIN_HEIGHTS,TERRAIN_SEGMENTS,TERRAIN_STEP);   // level ground for the yards of the three far ranches, before anything grows there
 let hollowpeakStartupReady=false; // Loading handoff includes the late same-owner anchor finalizer.
 let loadingCurtainReleaseRequested=false,loadingCurtainNextWarmDraw=0,loadingBatchDeadline=0,loadingBatchLimit=0;
 // Async readiness requests a handoff; only the normal frame loop uncovers its draw.
@@ -9001,8 +9003,8 @@ function buildBarnRow(){
  const g=new THREE.Group();
  for(let k=0;k<BARN_ROW.n;k++){
   const z=BARN_ROW.z0+k*BARN_ROW.step;
-  const stall=ranchArchitecture.buildOpenStall();
-  stall.position.set(0,groundH(BARN_ROW.x,z)-groundH(BARN_ROW.x,BARN_ROW.z0),z);g.add(stall);
+  if(!BARN_ROW.own){const stall=ranchArchitecture.buildOpenStall();   // the three far ranches bring their own stable (assets/features/homes.js)
+  stall.position.set(0,groundH(BARN_ROW.x,z)-groundH(BARN_ROW.x,BARN_ROW.z0),z);g.add(stall);}
   barnBuilt=barnBuilt||{g,plates:[]};
  }
  g.position.set(BARN_ROW.x,groundH(BARN_ROW.x,BARN_ROW.z0),0);
@@ -9010,7 +9012,7 @@ function buildBarnRow(){
  scene.add(g);
  barnBuilt.g=g;
  followCamera.register(g);
- const sign=nameSprite('🏠 The barn'); sign.position.set(0,3.4,BARN_ROW.z0+BARN_ROW.step*2.5); g.add(sign);
+ if(!BARN_ROW.own){const sign=nameSprite('🏠 The barn'); sign.position.set(0,3.4,BARN_ROW.z0+BARN_ROW.step*2.5); g.add(sign);}
  return barnBuilt;
 }
 function disposeHorseEnt(b){
@@ -9048,9 +9050,9 @@ function refreshBarn(row=planHorses({horses:myHorses,ride:rideIdx,pasture:0,stal
  for(const {i,slot,ent:kept} of row){
   const hh=myHorses[i],z=BARN_ROW.z0+slot*BARN_ROW.step,ent=standingHorse(kept,hh,i),g=ent.parts.group;
   const plate=plateFor(ent,hh.name);
-  plate.position.set(-0.2,2.05+groundH(BARN_ROW.x,z)-groundH(BARN_ROW.x,BARN_ROW.z0),z); plate.scale.set(1.6,0.45,1);
+  plate.position.set(BARN_ROW.own?-1.8:-0.2,(BARN_ROW.own?2.5:2.05)+groundH(BARN_ROW.x,z)-groundH(BARN_ROW.x,BARN_ROW.z0),z); plate.scale.set(1.6,0.45,1);
   barnBuilt.g.add(plate); barnPlates.push(plate);
-  g.position.set(BARN_ROW.x-(hh.wings&&!hh.dragon?0.9:0.1),groundH(BARN_ROW.x,z),z);   // wings need the depth of the stall
+  g.position.set(BARN_ROW.x+(BARN_ROW.own?0.15:hh.wings&&!hh.dragon?-0.9:-0.1),groundH(BARN_ROW.x,z),z);   // wings need the depth of the stall
   g.rotation.y=-Math.PI/2;                        // looking out of the stall
   ent.z=z;barnHorses.push(ent);
  }
@@ -15518,7 +15520,7 @@ function installFeatures(){
   const code=keyOf(name); if(code&&!PANEL_HOTKEYS[code])PANEL_HOTKEYS[code]=fn;
  }
  G.lookOnMap=(title,marks)=>{if(!travelMap)travelMap=createTravelMap({G,paths:PATHS,travel:fastTravelTo});travelMap.look(title,marks);};   // open the map and show where something is
- G.makeRoom=createMakeRoom({G,rocks:looseRocks,groves:groveTrees,glades:GLADES});
+ G.makeRoom=createMakeRoom({G,rocks:looseRocks,groves:groveTrees,glades:[...GLADES,...HOME_GLADES]});
  for(const f of FEATURES){
   try{ if(typeof f.install==='function')f.install(G); G.installed.push(f.id||'?'); }
   catch(e){ console.error('feature '+(f&&f.id),e); G.errors.push({id:f&&f.id,error:String(e&&e.message||e)}); }
