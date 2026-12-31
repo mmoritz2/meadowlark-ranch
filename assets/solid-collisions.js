@@ -118,9 +118,11 @@ export function createSolidWorld({THREE:T,cellSize=12}){
  // Optional owner restricts this to one registered mesh. -Infinity means no hit.
  const surfaceHeight=packedStatic.surfaceHeight;
  function surfaceContacts(position,{bottom,top,radius=.55,previous=null}={}){
-  const hits=[],triangle=[[0,0,0],[0,0,0],[0,0,0]];
+  const hits=[],triangle=[[0,0,0],[0,0,0],[0,0,0]],reach2=(radius+1e-4)**2;
   visitNearbySurfaces(position.x,position.z,radius,(packet,face)=>{
-   const b=face*6;if(!activeSurface(packet)||bottom>=packet.bounds[b+5]-.001||top<=packet.bounds[b+4]+.001)return;
+   const b=face*6,B=packet.bounds;if(bottom>=B[b+5]-.001||top<=B[b+4]+.001||!activeSurface(packet))return;
+   // A triangle whose own rectangle lies out of reach cannot touch: most of a rock's cell ends here, before any clipping.
+   const ox=position.x<B[b]?B[b]-position.x:position.x>B[b+1]?position.x-B[b+1]:0,oz=position.z<B[b+2]?B[b+2]-position.z:position.z>B[b+3]?position.z-B[b+3]:0;if(ox*ox+oz*oz>reach2)return;
    const hit=triangleSlabContact(copySurfaceTriangle(packet,face,triangle),position.x,position.z,radius,bottom,top,circleContact,previous);
    if(hit)hits.push(hit);
   });return hits;

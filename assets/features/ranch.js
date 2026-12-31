@@ -242,7 +242,7 @@ export function install(G){
   if(changed)R.resetBarn();                         // the row is rebuilt at the new spot by the next rebuildAll
   syncFT(s); return changed;
  }
- function syncFT(s){ for(const r of RANCHES){ if(r.id==='meadowlark')continue; const has=T.FT.find(f=>f[3]==='ranch:'+r.id); if(s.ranches.owned.includes(r.id)){ const [x,z]=r.spot||[r.x,r.z];if(!has)W.addFT([r.emoji+' '+r.label.split(' ')[0],x,z,'ranch:'+r.id]); } } }
+ function syncFT(s){ for(const r of RANCHES){ if(r.id==='meadowlark')continue; const has=T.FT.find(f=>f[3]==='ranch:'+r.id); if(s.ranches.owned.includes(r.id)){ const [x,z,way]=r.spot||[r.x,r.z];if(!has)W.addFT([r.emoji+' '+r.label.split(' ')[0],x,z,'ranch:'+r.id,way]); } } }
  function buyRanch(idv){ const r=ranchOf(idv); if(!r||r.id==='meadowlark')return false; let ok=false,msg='';
   S.sync(s=>{ if(s.ranches.owned.includes(r.id)){msg='You already own '+r.label+'.';return;} if((s.coins||0)<r.price){msg='Not enough coins — '+r.label+' is '+r.price+'🪙';return;} s.coins-=r.price; s.ranches.owned.push(r.id); s.stats.ranchSpend=(s.stats.ranchSpend||0)+r.price; ok=true; msg='🏡 '+r.label+' is yours! Make it home from the Build panel.'; });
   G.money.refreshWallet(); if(ok){G.sGem();W.addRegion({name:r.emoji+' '+r.label,x:r.x,z:r.z,r:34});if(!r.own)W.mapMarkers.push({x:r.x,z:r.z,glyph:r.emoji,label:r.label});syncFT(S.fresh());syncMarkers();G.quest.dailyEvt('ranchbuy',1);} toast(msg); return ok; }
@@ -250,7 +250,8 @@ export function install(G){
   S.sync(s=>{ if(!s.ranches.owned.includes(r.id)){msg='You do not own '+r.label+' yet.';return;} if(s.ranches.home===r.id){msg='You already live at '+r.label+'.';return;} s.ranches.home=r.id; ok=true;
    const cap=API.pastureBase(s)+(0); let out=0; for(const h of s.horses){ if(h.out){ if(out<cap)out++; else h.out=false; } }   // a smaller pasture brings the extras in
    msg='🏡 Home is '+r.label+' now — '+r.barn.n+' stalls, '+r.pasture+' out to grass'+(r.perkText?' · '+r.perkText:'')+'.'; });
-  if(ok){ refreshCaches(); applyHome(S.fresh()); H.reloadHorses(); const P=G.horse.player,[x,z,way]=r.spot||[r.x,r.z];P.pos.set(x,0,z);P.speed=0;if(way!==undefined){P.heading=way;G.followCam?.reset?.();} G.sChime(); } toast(msg); return ok; }
+  if(ok){ refreshCaches(); const P=G.horse.player,[x,z,way]=r.spot||[r.x,r.z],t=G.time?.dayT?.()??.5; if(Math.hypot(P.pos.x-x,P.pos.z-z)>30)G.travelMist?.cover?.(r.label,t<.13||t>.87,{small:'Moving to',...G.homes?.arriving?.('ranch:'+r.id)});   // the far move behind a little mist, like every journey
+   applyHome(S.fresh()); H.reloadHorses(); P.pos.set(x,0,z);P.speed=0;if(way!==undefined){P.heading=way;G.followCam?.reset?.();} G.sChime(); } toast(msg); return ok; }
  function buyLand(sid){ const sl=SLOTS[sid]; if(!sl)return false; let ok=false,msg='';
   S.sync(s=>{ if(!s.ranches.owned.includes(sl.ranch)){msg='That plot belongs to '+ranchOf(sl.ranch).label+' — buy the ranch first.';return;} if(s.land.owned.includes(sid)){msg='You already own plot '+sid+'.';return;} if((s.coins||0)<sl.price){msg='Not enough coins — plot '+sid+' is '+sl.price+'🪙';return;} s.coins-=sl.price; s.land.owned.push(sid); s.stats.landSpend=(s.stats.landSpend||0)+sl.price; ok=true; msg='📍 Plot '+sid+' is yours — put a building on it.'; });
   G.money.refreshWallet(); if(ok){G.sCoin();syncMarkers();G.quest.dailyEvt('land',1);} toast(msg); return ok; }

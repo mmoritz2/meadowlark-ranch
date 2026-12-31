@@ -13318,9 +13318,9 @@ function fastTravelTo(index){
  if(G.worldPkg?.vehicle()){toast('Finish your balloon or ferry ride before traveling.');return false;}
  const region=G.worldPkg?.ftRegion(f);
  if(region&&!G.worldPkg.regionUnlocked(region)){G.worldPkg.lastLock=region.id;toast(G.worldPkg.lockText(region));return false;}
- const place=f[0].replace(/^[^\p{L}\p{N}]+/u,''),dayT=G.time?.dayT?.()??.5,misty=TRAVEL_MIST.cover(place,dayT<.13||dayT>.87);   // the first picture of a new place takes its time: behind a little mist, which also says the name
+ const place=f[0].replace(/^[^\p{L}\p{N}]+/u,''),dayT=G.time?.dayT?.()??.5,misty=TRAVEL_MIST.cover(place,dayT<.13||dayT>.87,G.homes?.arriving?.(f[3]));   // the first picture of a new place takes its time: behind a little mist, which also says the name
  G.riding.releaseAll();player.pos.set(f[1],0,f[2]);player.speed=0;
- if(typeof f[3]==='number')player.heading=f[3];
+ const way=typeof f[3]==='number'?f[3]:f[4];if(typeof way==='number')player.heading=way;
  G.followCam?.reset();if(!misty)toast(place+', here we come!');
  dailyEvt('ft',1);return true;
 }

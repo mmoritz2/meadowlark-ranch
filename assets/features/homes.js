@@ -43,6 +43,9 @@ export function install(G){
  let dark=0,clock=0;function shine(){const t=G.time?.dayT?.()??.5;dark=Math.max(soft(.835,.885,t),1-soft(.115,.165,t));parts?.night(dark);for(const id in homes){const o=homes[id];o.sale.visible=!owned(id);for(const l of o.lamps)l.intensity=o.root.visible&&o.d<140?dark*l.userData.power:0;}}
  const coming={},load=id=>homes[id]?Promise.resolve(homes[id]):coming[id]||=make(id).catch(e=>{console.warn('home',id,e);failed++;return null;}).finally(()=>{delete coming[id];});
 
+ /** somebody is on the way to `to` ('ranch:windfall'): the travel mist stays closed until the house stands there */
+ const arriving=to=>{const id=typeof to==='string'&&to.startsWith('ranch:')?to.slice(6):'';if(!K.HOMES[id]||homes[id])return undefined;let done=false;load(id).then(()=>{done=true;});return{ready:()=>done,most:9000};};
+
  /* ---- smoke from the chimneys: twelve soft puffs each ---- */
  let puffMat=null;const haze=new T.Color('#dfe2e4');
  function puffs(o){if(!puffMat){const c=document.createElement('canvas');c.width=c.height=64;const pen=c.getContext('2d'),g=pen.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'rgba(255,255,255,.62)');g.addColorStop(.45,'rgba(255,255,255,.26)');g.addColorStop(1,'rgba(255,255,255,0)');pen.fillStyle=g;pen.fillRect(0,0,64,64);pen.globalCompositeOperation='destination-out';for(let i=0;i<16;i++){const a=i*2.4,r=9+15*((i*.618)%1),x=32+Math.cos(a)*r,y=32+Math.sin(a)*r,h=pen.createRadialGradient(x,y,0,x,y,8);h.addColorStop(0,'rgba(0,0,0,.42)');h.addColorStop(1,'rgba(0,0,0,0)');pen.fillStyle=h;pen.fillRect(0,0,64,64);}puffMat=new T.CanvasTexture(c);}
@@ -57,5 +60,5 @@ export function install(G){
   for(const id in homes)if(homes[id].d<150){drift(homes[id],dt);if(dark>.02)for(const l of homes[id].lamps)if(l.userData.fire)l.intensity=dark*l.userData.power*(.86+.09*Math.sin(clock*9.1)+.06*Math.sin(clock*17.3));}clock+=dt;
   slow-=dt;if(slow>0)return;slow=.5;look();shine();
   if(document.hidden||failed>4||document.getElementById('load'))return;for(const id in K.HOMES)if(!homes[id]&&!coming[id]&&far(id)<NEAR&&G.horse.RIG?.()?.ready){load(id);break;}});
- G.homes={K,load,gate,get card(){return card;},get dark(){return dark;},get all(){return homes;},get parts(){return parts;},own:id=>!!K.HOMES[id]};
+ G.homes={K,load,gate,arriving,get card(){return card;},get dark(){return dark;},get all(){return homes;},get parts(){return parts;},own:id=>!!K.HOMES[id]};
 }
