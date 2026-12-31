@@ -5,7 +5,7 @@
  * waist, and the curled tail let down and grown into a brush. One mesh, one material, no new files.
  * options: {ear: size, earW: width, muzzle: length, slim: legs, brush: tail thickness, tailLen: tail length} */
 const clamp01=v=>v<0?0:v>1?1:v,ss=(a,b,x)=>{const t=clamp01((x-a)/(b-a));return t*t*(3-2*t);},mix=(a,b,k)=>a+(b-a)*k;
-export function foxBody({THREE,scene,animations,options}){
+export async function foxBody({THREE,scene,animations,options,rest=()=>{}}){   // `rest`: see pet-autorig.js
  const O=options||{},V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);let sm=null;scene.traverse(o=>{if(o.isSkinnedMesh&&(!sm||o.geometry.attributes.position.count>sm.geometry.attributes.position.count))sm=o;});if(!sm)throw new Error('fox body missing');
  const sk=sm.skeleton,bones=sk.bones,find=s=>{const i=bones.findIndex(b=>b.name.startsWith(s)&&!/end/.test(b.name));if(i<0)throw new Error('fox bone '+s);return i;};
  const bind=sk.boneInverses.map(m=>m.clone().invert()),at=s=>V().setFromMatrixPosition(bind[find(s)]);
@@ -21,7 +21,7 @@ export function foxBody({THREE,scene,animations,options}){
  /* the tail: straight out behind in the rest pose. longer, then filled to a brush */
  const t0=at('tail_1_jnt'),tE=at('tail_7_jnt'),len=O.tailLen??1.62,brush=O.brush??1,zEnd=t0.z+(tE.z-3-t0.z)*len,R=[5.4,6.4,7.8,8.9,9.3,8.6,6.2,.6].map(r=>r*brush),axisY=q=>mix(t0.y-1.5,tE.y-2.5,clamp01((q-t0.z)/(zEnd-t0.z)));
  const p=V(),q=V(),part=new Float32Array(n*2);   // part: how much of a place is ear, and how far up it
- for(let i=0;i<n;i++){p.fromBufferAttribute(P,i);const wt=w(i,S.tail),wh=w(i,S.head),wn=w(i,S.neck);let wl=0;
+ for(let i=0;i<n;i++){if(!(i&255)){const r=rest();if(r)await r;}p.fromBufferAttribute(P,i);const wt=w(i,S.tail),wh=w(i,S.head),wn=w(i,S.neck);let wl=0;
   for(const k of ['fl','fr','hl','hr']){const a=w(i,S[k]);if(a>.01){L[k](p,a);wl+=a;}}
   const trunk=clamp01(1-wl*.75-wt-wn);
   if(trunk>.01||wn>.01&&wh<.99){const k=Math.max(trunk,wn-wh);p.x*=mix(1,.86,k);const tuck=mix(.74,.90,ss(-6,18,p.z));if(p.y<59)p.y=mix(p.y,59+(p.y-59)*tuck,trunk);}
@@ -33,19 +33,23 @@ export function foxBody({THREE,scene,animations,options}){
    const nx=p.x*r/old,ny=axisY(nz)+(p.y-cy)*r/old*.96,k=ss(.02,.6,wt)*ss(0,.06,u0+.02);if(p.z<t0.z)p.z=mix(p.z,nz,wt);p.x=mix(p.x,nx,k);p.y=mix(p.y,ny,k);}
   P.setXYZ(i,p.x,p.y,p.z);}
  /* normals: one per place in space, so the texture's seams stay invisible */
+ await rest();
  {const src=sm.geometry.attributes.position,key=new Map(),id=new Int32Array(n);let m=0;for(let i=0;i<n;i++){const k=Math.round(src.getX(i)*400)+'_'+Math.round(src.getY(i)*400)+'_'+Math.round(src.getZ(i)*400);let a=key.get(k);if(a===undefined)key.set(k,a=m++);id[i]=a;}
   const N=new Float32Array(m*3),ix=g.index.array,a=V(),b=V(),c=V();for(let t=0;t<ix.length;t+=3){a.fromBufferAttribute(P,ix[t]);b.fromBufferAttribute(P,ix[t+1]).sub(a);c.fromBufferAttribute(P,ix[t+2]).sub(a);b.cross(c);for(let k=0;k<3;k++){const o=3*id[ix[t+k]];N[o]+=b.x;N[o+1]+=b.y;N[o+2]+=b.z;}}
   const no=new Float32Array(n*3);for(let i=0;i<n;i++){a.fromArray(N,3*id[i]).normalize();a.toArray(no,3*i);}g.setAttribute('normal',new THREE.BufferAttribute(no,3));}
  /* the scan's long eyelashes are loose hairs of their own; a fox has none */
+ await rest();
  {const src=sm.geometry.attributes.position,key=new Map(),id=new Int32Array(n),up=[];const root=a=>{while(up[a]!==a)a=up[a]=up[up[a]];return a;};
   for(let i=0;i<n;i++){const k=Math.round(src.getX(i)*400)+'_'+Math.round(src.getY(i)*400)+'_'+Math.round(src.getZ(i)*400);let a=key.get(k);if(a===undefined){a=up.length;up.push(a);key.set(k,a);}id[i]=a;}
   const ix=g.index.array;for(let t=0;t<ix.length;t+=3){const a=root(id[ix[t]]);for(const k of [1,2])up[root(id[ix[t+k]])]=a;}
   const C=new Map();for(let i=0;i<n;i++){const r=root(id[i]);let c=C.get(r);if(!c)C.set(r,c={n:0,y:0,z:0});c.n++;c.y+=src.getY(i);c.z+=src.getZ(i);}
   const eye=at('L_eye_jnt'),lash=new Set();for(const [r,c] of C)if(c.n<120&&c.y/c.n>eye.y+1.2&&Math.abs(c.z/c.n-eye.z)<8)lash.add(r);
   const keep=[];for(let t=0;t<ix.length;t+=3)if(!lash.has(root(id[ix[t]])))keep.push(ix[t],ix[t+1],ix[t+2]);scene.userData.foxLash=[C.size,lash.size,ix.length/3,keep.length/3];g.setIndex(keep);}
+ await rest();
  /* the eyeballs are marked, so that only they are painted as eyes, inside the scan's own lids */
  for(const s of ['L','R']){const set=new Set([find(s+'_eye_jnt')]),lo=V(1e9,1e9,1e9),hi=V(-1e9,-1e9,-1e9);for(let i=0;i<n;i++)if(w(i,set)>.6){part[2*i]=-1;p.fromBufferAttribute(P,i);lo.min(p);hi.max(p);}(scene.userData.foxEyes||(scene.userData.foxEyes=[])).push(lo.toArray(),hi.toArray());}
  g.setAttribute('position',P);g.setAttribute('aPk',new THREE.BufferAttribute(part,2));g.deleteAttribute('tangent');g.boundingBox=null;g.boundingSphere=null;
+ await rest();
  /* the tail's own bones follow it out, and get their own quiet motion: the dog's clips curl them over the back */
  const T=[];for(let k=1;k<=7;k++)T.push(find('tail_'+k+'_jnt'));
  const inv=sk.boneInverses.map(m=>m.clone());for(const i of T){const m=bind[i];m.elements[14]=t0.z+(m.elements[14]-t0.z)*len;inv[i]=m.clone().invert();}

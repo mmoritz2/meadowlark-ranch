@@ -76,11 +76,14 @@ export function createStones({THREE:T,map,normal}){
  return {material,picture,face,eye,blank,dispose(){for(const t of kept.values())t.dispose();blank.dispose();}};}
 
 /* ---- the bronze hours ---- */
-export function hourMarks(T){
+let hourArt=null;
+/** the pictures of the five signs, drawn once for the clock, the round door and the cave */
+function drawHours(T){if(hourArt)return hourArt;
  const N=256,cv=document.createElement('canvas');cv.width=N*5;cv.height=N;const c=cv.getContext('2d',{willReadFrequently:true}),col=document.createElement('canvas');col.width=N*5;col.height=N;const p=col.getContext('2d');
  HOURS.forEach((h,i)=>{c.save();c.beginPath();c.rect(i*N,0,N,N);c.clip();c.translate(i*N,0);grooves(c,N,(x,k)=>{x.save();x.scale(N/24,N/24);x.translate(12,12);x.scale(.62,.62);x.translate(-12,-12);x.lineWidth=2.1*k;for(const d of SIGNS[h.id])x.stroke(new Path2D(d));x.restore();x.lineWidth=7*k;x.beginPath();x.arc(N/2,N/2,N*.44,0,7);x.stroke();});c.restore();});
- const im=c.getImageData(0,0,N*5,N).data;p.fillStyle='#b98a45';p.fillRect(0,0,N*5,N);const q=p.getImageData(0,0,N*5,N);for(let i=0;i<q.data.length;i+=4){const d=im[i]/255,n=.86+.28*Math.abs(Math.sin(i*12.9898)*43758.5453%1);q.data[i]=q.data[i]*(1-.62*d)*n+30*d;q.data[i+1]=q.data[i+1]*(1-.45*d)*n+42*d;q.data[i+2]=q.data[i+2]*(1-.35*d)*n+34*d;}p.putImageData(q,0,0);
- const map=new T.CanvasTexture(col),bump=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=bump.anisotropy=4;
+ const im=c.getImageData(0,0,N*5,N).data;const q=p.createImageData(N*5,N),o=q.data;let k=9301;for(let i=0;i<o.length;i+=4){k=Math.imul(k^k>>>15,0x2c1b3c6d)+i|0;const d=im[i]/255,n=.86+.28*((k>>>8&1023)/1023);o[i]=185*(1-.62*d)*n+30*d;o[i+1]=138*(1-.45*d)*n+42*d;o[i+2]=69*(1-.35*d)*n+34*d;o[i+3]=255;}p.putImageData(q,0,0);
+ const map=new T.CanvasTexture(col),bump=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=bump.anisotropy=4;return hourArt={map,bump};}
+export function hourMarks(T){const {map,bump}=drawHours(T);
  const mat=new T.MeshStandardMaterial({name:'Shadow Clock | bronze hours',map,bumpMap:bump,bumpScale:-3.2,metalness:.82,roughness:.40,envMapIntensity:1.15,emissive:'#ff9a2e',emissiveIntensity:0});
  return HOURS.map((h,i)=>{const g=new T.CylinderGeometry(.158,.162,.034,44,1),uv=g.attributes.uv,po=g.attributes.position,no=g.attributes.normal;for(let k=0;k<uv.count;k++){const top=no.getY(k)>.5;uv.setXY(k,(i+(top?.5+po.getX(k)/.162*.488:.035))/5,top?.5-po.getZ(k)/.162*.488:.5);}
   const m=new T.Mesh(g,mat);m.name='Shadow Clock | '+h.name;m.castShadow=m.receiveShadow=true;m.userData.hour=h.id;return m;});}

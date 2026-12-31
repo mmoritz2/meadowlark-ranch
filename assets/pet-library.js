@@ -43,6 +43,7 @@ const GAIT_OFF={walk:[0.25,0.75,0,0.5],trot:[0,0.5,0.5,0],run:[0,0.06,0.5,0.56]}
 function boneFinder(obj){const bones=[];obj.traverse(o=>{if(o.isBone)bones.push(o);});
  return n=>{if(!n)return null;const k=norm(n);let best=null,bl=1e9;for(const b of bones){if(b.name===n)return b;const m=norm(b.name);if(m===k)return b;if(k&&m.startsWith(k)&&m.length<bl){best=b;bl=m.length;}}return best;};}
 import {petFinish} from './pet-skin.js?v=creatures-1';
+import {inSteps} from './in-steps.mjs?v=1';
 export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestURL=new URL('./models/pets/manifest.json',import.meta.url),patch=null,warn=(...a)=>console.warn(...a),construct=null}){
  manifestURL=new URL(manifestURL,import.meta.url);
  const base=new URL('./',manifestURL),files=new Map(),assets=new Map();
@@ -201,7 +202,8 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
   /* how far each foot is from where the gait put it (metres, pet frame): QA's sliding and reach check */
   function feet(){inv.copy(root.matrixWorld).invert();return legs.map(l=>{l.E.getWorldPosition(c).applyMatrix4(inv);const w=l.E.getWorldPosition(new THREE.Vector3());return {leg:LEG_IDS[l.i],stance:!!l.stance&&amount>0.004,world:w.toArray(),at:c.toArray().map(v=>+v.toFixed(3)),target:l.t.toArray().map(v=>+v.toFixed(3)),miss:+c.distanceTo(l.t).toFixed(4)};});}
   return {restore,apply,feet,info:()=>Object.assign({amount:+amount.toFixed(2),body:body?body.name:null},last),get phase(){return phase;},get Lt(){return Lt;}};}
- function prepare(gltf,key,e,opts){
+ /* In steps (in-steps.mjs): the feet are looked for in seventeen moments of every gait, and that is thirty milliseconds for a deer. */
+ function* prepare(gltf,key,e,opts){
   const scene=gltf.scene,skins=[],plain=[];let tris=0,meshes=0;
   scene.updateMatrixWorld(true);
   scene.traverse(o=>{if(!o.isMesh)return;meshes++;o.castShadow=e.castShadow!==false;o.receiveShadow=true;o.frustumCulled=false;(o.isSkinnedMesh?skins:plain).push(o);const g=o.geometry;tris+=(g.index?g.index.count:g.attributes.position.count)/3;});
@@ -209,14 +211,14 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
   /* some files weave the skin weights in with the positions (the chick); the renderer reads them bone by bone, so they get arrays of their own */
   for(const s of skins)for(const n of ['skinIndex','skinWeight']){const a=s.geometry.attributes[n];if(!a||!a.isInterleavedBufferAttribute)continue;
    const v=new a.data.array.constructor(a.count*a.itemSize);for(let i=0;i<a.count;i++)for(let k=0;k<a.itemSize;k++)v[i*a.itemSize+k]=a.data.array[i*a.data.stride+a.offset+k];s.geometry.setAttribute(n,new THREE.BufferAttribute(v,a.itemSize,a.normalized));}
-  const all=gltf.animations||[],clips={},meta={},nodes=motionNodes(scene,skins),src={};
+  yield;const all=gltf.animations||[],clips={},meta={},nodes=motionNodes(scene,skins),src={};
   for(const s of STATES.concat(Object.keys(e.clips||{}).filter(k=>!STATES.includes(k)))){
    let c0=e.clips&&e.clips[s];if(c0==null)continue;const c=typeof c0==='string'?{name:c0}:c0;
    let clip=c.name==='@rest'?new THREE.AnimationClip(s,1,[]):findClip(all,c.name);if(!clip){warn('pet models: '+key+' has no clip "'+c.name+'" for '+s);continue;}   // "@rest": the model's own bind pose
    clip=clip.clone();
    if(c.from!=null||c.to!=null){const fps=c.fps||30;clip=THREE.AnimationUtils.subclip(clip,s,Math.round((c.from||0)*fps),Math.round((c.to!=null?c.to:clip.duration)*fps),fps);}
    clip.name=s;const stride=c.rootMotion==='keep'?0:stripRoot(clip,scene,nodes);
-   clips[s]=clip;src[s]=c.name;meta[s]={speed:c.speed||1,stride,strideM:c.strideM,hz:c.hz,hold:null};}
+   clips[s]=clip;src[s]=c.name;meta[s]={speed:c.speed||1,stride,strideM:c.strideM,hz:c.hz,hold:null};yield;}
   /* what a pet cannot be without: something to stand in, and for the flyers something to fly with */
   if(!clips.idle&&!clips.walk)throw new Error('pet model has neither an idle nor a walk clip: '+key);
   /* the gait states a bone-driven gait walks (the ones with no clip of their own, and any listed in "over") */
@@ -245,19 +247,19 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
   const morphed=o=>!!(o.geometry&&o.geometry.morphAttributes&&o.geometry.morphAttributes.position&&o.geometry.morphAttributes.position.length);
   const pSkins=[],pPlain=[];let hasMorph=false;probe.traverse(o=>{if(o.isSkinnedMesh){o.computeBoundingBox();pSkins.push(o);}else if(o.isMesh){if(morphed(o)){hasMorph=true;pSkins.push(o);}else pPlain.push(o);}});
   /* a vertex cache's bounds cover every frame at once: measure the shape it has now, vertex by vertex */
-  const box=new THREE.Box3().setFromObject(turn,hasMorph),H=Math.max(1e-6,box.max.y-box.min.y);
+  yield;const box=new THREE.Box3().setFromObject(turn,hasMorph),H=Math.max(1e-6,box.max.y-box.min.y);
   const target=+fit.height||+opts.height||0.5,scale=Number.isFinite(+fit.scale)&&+fit.scale>0?+fit.scale:target/H;
   const c=box.getCenter(new THREE.Vector3()),off=fit.offset||[0,0,0];
   const offset=[-c.x*scale+(+off[0]||0),-box.min.y*scale+(+fit.groundOffset||0)+(+off[1]||0),-c.z*scale+(+off[2]||0)];
   const dims={h:+(H*scale).toFixed(3),len:+((box.max.z-box.min.z)*scale).toFixed(3),w:+((box.max.x-box.min.x)*scale).toFixed(3)};
-  const ears=e.ears&&Array.isArray(e.ears.sides)&&e.ears.sides.length?earSetup(scene,e.ears):null;
+  const ears=e.ears&&Array.isArray(e.ears.sides)&&e.ears.sides.length?earSetup(scene,e.ears):null;yield;
   /* feet on the grass through every ground clip: the lowest point of the body sampled over each cycle,
      so a clip authored on another floor is corrected as it plays: a clip that floats all the way
      through comes down by its constant float, frames that sink are lifted, and a hop or a gallop's
      moment in the air is left alone */
   const verts=skinVerts(pSkins,1200),curves={},N=16,ref=lowest(verts,pPlain);
   if(fit.groundCurves!==false)for(const s in clips){if(!GROUND.has(s)||meta[s].hold!=null)continue;const cv=new Float32Array(N+1);mixer.stopAllAction();const a=mixer.clipAction(clips[s]);a.reset().play();
-   for(let i=0;i<=N;i++){a.time=clips[s].duration*i/N;if(PS)PS.restore();mixer.update(0);if(PS)PS.apply();turn.updateMatrixWorld(true);cv[i]=(lowest(verts,pPlain)-ref)*scale;}
+   for(let i=0;i<=N;i++){a.time=clips[s].duration*i/N;if(PS)PS.restore();mixer.update(0);if(PS)PS.apply();turn.updateMatrixWorld(true);cv[i]=(lowest(verts,pPlain)-ref)*scale;yield;}
    let mn=Infinity;for(const v of cv)mn=Math.min(mn,v);for(let i=0;i<=N;i++)cv[i]=mn>0?mn:Math.min(cv[i],0);
    let mx=0;for(const v of cv)mx=Math.max(mx,Math.abs(v));if(mx>0.003)curves[s]=cv;}
   mixer.stopAllAction();mixer.uncacheRoot(probe);
@@ -296,7 +298,7 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
   const ck=key+'|'+(opts.height||0);if(assets.has(ck))return assets.get(ck);
   const url=new URL(e.file,base);if(e.sha256)url.searchParams.set('build',e.sha256.slice(0,16));
   if(!files.has(url.href))files.set(url.href,loader.loadAsync(url.href).catch(err=>{files.delete(url.href);throw err;}));
-  const p=files.get(url.href).then(g=>e.autorig?autorig(g,key,e,url.href):g).then(g=>construct?construct(()=>prepare(g,key,e,opts)):prepare(g,key,e,opts)).catch(err=>{assets.delete(ck);throw err;});
+  const p=files.get(url.href).then(g=>e.autorig?autorig(g,key,e,url.href):g).then(g=>inSteps(prepare(g,key,e,opts),construct||undefined)).catch(err=>{assets.delete(ck);throw err;});
   assets.set(ck,p);return p;
  }
  /* ---------------------------------------------------------------- one pet on screen ------------ */

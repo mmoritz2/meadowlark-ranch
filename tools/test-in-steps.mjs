@@ -35,3 +35,11 @@ test('a mane worked out in slices is the same as in one go',async()=>{
  assert.deepEqual(two,one);assert.ok(slices>3);assert.ok(one.cards===90);const A=a.hair.geometry,B=b.hair.geometry;
  for(const k of ['hairMass','hairLay','akRoot','skinIndex','skinWeight'])assert.deepEqual(B.attributes[k].array,A.attributes[k].array,k);assert.deepEqual(B.userData.akLines,A.userData.akLines);assert.equal(B.userData.akPoll,A.userData.akPoll);assert.equal(B.userData.hairLevels.length,3);
 });
+test('the far bodies of an animal come out the same in slices and at once',async()=>{
+ const T=await import('../assets/vendor/three/build/three.module.js'),L=await import('../assets/animal-lod.mjs');
+ const make=()=>{const g=new T.TorusKnotGeometry(1,.3,120,24),N=g.attributes.normal,n=N.count,si=new Uint16Array(n*4),sw=new Float32Array(n*4);for(let i=0;i<n;i++){si[4*i]=i%7;si[4*i+1]=i*3%11;sw[4*i]=.7;sw[4*i+1]=.3;if(i%5===0)N.setXYZ(i,-N.getX(i),-N.getY(i),-N.getZ(i));}g.setAttribute('skinIndex',new T.BufferAttribute(si,4));g.setAttribute('skinWeight',new T.BufferAttribute(sw,4));return g;};
+ const a=make(),b=make(),P=[.022,.06],once=L.bodySteps(T,a,P),[one,two]=await Promise.all([inSteps(L.bodyWork(T,b,P)),inSteps(L.bodyWork(T,b,P))]);
+ assert.equal(one,two);assert.equal(L.bodySteps(T,b,P),one);assert.equal(one.length,3);
+ for(let i=0;i<3;i++){for(const k in once[i].attributes)assert.deepEqual(once[i].attributes[k].array,one[i].attributes[k].array,i+' '+k);assert.deepEqual(once[i].index.array,one[i].index.array);}
+ assert.ok(one[2].index.count<one[1].index.count&&one[1].index.count<one[0].index.count);
+});
