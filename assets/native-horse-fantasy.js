@@ -14,7 +14,7 @@ export const NATIVE_HORSE_FANTASY=EQUINE_FANTASY_APPEARANCE;
 /** What a horse of this breed wears, with what his save says instead (`overrides`). */
 export function equineAppearance(profile,key,overrides={}){
  const flags=profile.nativeRosterAppearance||{},registered=NATIVE_HORSE_FANTASY[key];
- const theme=flags.theme||(fantasyThemes().includes(flags.coat)?flags.coat:undefined);
+ const theme=flags.theme||(fantasyThemes().includes(flags.coat)||flags.coat==='pearl'?flags.coat:undefined);   // pearl is only a painting (own-magic-coats.js), it has no old theme of its own
  const config={...registered,...flags,...(theme?{theme}:{}),mane:flags.maneCol||flags.mane||registered?.mane,...overrides};
  // Existing club prizes were saved with coat:"fire". Their breed identity now
  // supplies the signature artwork; an explicitly selected different coat still
