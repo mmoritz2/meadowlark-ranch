@@ -12,7 +12,7 @@ import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=hollo
    lightness the coat palette is allowed to reach, the moonlit coat's one true silver, and the
    finish on the mane and tail. Nothing here runs at import time — everything happens in install(G). */
 import {registerFantasyTheme,registerFantasyAppearance} from '../equine-fantasy.js?v=artist-breeds-1';
-import {breedNote} from '../breed-notes.mjs?v=sky-isles-1';
+import {breedNote} from '../breed-notes.mjs?v=butterfly-1';
 export const id='horse-roster';
 
 /* ---------------------------------------------------------------------------------------

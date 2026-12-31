@@ -4,12 +4,14 @@
    too loud sees her go up for a round and land again. Pure numbers and words, runs in node. What is seen: stage.js. */
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,k)=>a+(b-a)*k,TAU=Math.PI*2;
 export const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
-export const LAMP=Object.freeze({x:262,z:-190,turn:.6});
+export const LAMP=Object.freeze({x:324,z:-166,turn:.6});
 export const KEY='lunamoth',NAME='Moonsail';
 /** the hours in which it is dark enough: from the end of the evening until the first grey */
 export const NIGHT=Object.freeze({from:.905,to:.105,rest:.918});
 export const isNight=t=>t>=NIGHT.from||t<NIGHT.to;
 export const LAMP_GLADES=Object.freeze([Object.freeze({x:LAMP.x,z:LAMP.z,r:15,trees:true})]);
+/** the tall grass is trodden down round the lamp, so that one sees hooves: all of it near by, less and less towards the edge */
+export const trodden=(x,z)=>{const a=x-LAMP.x,b=z-LAMP.z,r=Math.hypot(a,b);if(r>8.4)return false;const w=r+.7*Math.sin(Math.atan2(a,b)*3+1.2)+.4*Math.sin(Math.atan2(a,b)*7),h=Math.sin(x*12.9898+z*78.233)*43758.5453;return w<5.4||(h-Math.floor(h))>(w-5.4)/2.4;};
 /** how fast is loud, how near is too near, how far is gone */
 export const LOUD=3.3,CALM=1.9,CLOSE=3.1,WELL=15,FAR=62;
 const GATHER=15;

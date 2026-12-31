@@ -3,14 +3,14 @@
  * leaves room for knees and elbows; in the air the whole wing beats, and its tip follows a moment later.
  * The pictures and the outlines are our own drawing (tools/butterfly-wings). What the wings are doing comes from wing-motion.mjs. */
 const TAU=Math.PI*2,mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
-/** plain: a middle colour until the picture is there. under: what the lower side makes of it. shine: colour seen from the side and from straight ahead,
- * and how much of it (only where the relief picture says so). glow: a light of its own, for the dark. through: how much sun comes through. */
+/** plain: a middle colour until the picture is there. under: what the lower side makes of it. tone: laid over the
+ * picture, for skins so pale that the sun would bleach them. shine: colour seen from the side and from straight ahead, and how much of it (only where the relief picture says so). glow: a light of its own, for the dark. through: how much sun comes through. */
 export const FLUTTERS=Object.freeze({
  monarch:{plain:'#a85a22',under:[1.10,.98,.84],through:.36},
- swallowtail:{plain:'#b89a4a',under:[1.02,1.0,.92],through:.34},
+ swallowtail:{plain:'#b89a4a',under:[1.02,1.0,.92],through:.40,tone:[.88,.76,.55]},
  peacock:{plain:'#7c2f1c',under:[.80,.74,.78],through:.34},
  morpho:{plain:'#1a5cb4',under:[.62,.74,.98],through:.22,shine:['#5a2fd8','#19b4ff',.85]},
- luna:{plain:'#a9cf9a',under:[.96,1.0,.98],through:.44,glow:.10},
+ luna:{plain:'#a9cf9a',under:[.96,1.0,.98],through:.50,glow:.10,tone:[.58,.66,.42]},
 });
 export const isFlutter=key=>Object.prototype.hasOwnProperty.call(FLUTTERS,key);
 /** How far the skin starts from its joint in the drawing: it is moved in by this, so that it grows out of the coat. */
@@ -46,7 +46,7 @@ export function createButterflyWings(THREE,{small=false}={}){
   if(typeof createImageBitmap==='function'&&typeof fetch==='function')s.ready=Promise.all([picture(kind,true),picture(kind+'-relief',false)]).then(([map,relief])=>{s.map.dispose();s.relief.dispose();s.map=map;s.relief=relief;for(const m of live)if(m.userData.kind===kind){m.map=map;m.normalMap=relief;}}).catch(e=>console.warn('Butterfly sheets unavailable',e));
   return s;}
  function material(kind,uniforms){
-  const F=FLUTTERS[kind],s=sheet(kind),m=new THREE.MeshStandardMaterial({name:'Butterfly wing '+kind,map:s.map,normalMap:s.relief,normalScale:new THREE.Vector2(.9,.9),roughness:.58,metalness:0,side:THREE.DoubleSide,envMapIntensity:.8});m.userData.kind=kind;m.userData.fine=true;
+  const F=FLUTTERS[kind],s=sheet(kind),m=new THREE.MeshStandardMaterial({name:'Butterfly wing '+kind,color:new THREE.Color(...(F.tone||[1,1,1])),map:s.map,normalMap:s.relief,normalScale:new THREE.Vector2(.9,.9),roughness:.58,metalness:0,side:THREE.DoubleSide,envMapIntensity:.8});m.userData.kind=kind;m.userData.fine=true;
   const u={...uniforms,fbUnder:{value:new THREE.Vector3(...F.under)},fbThrough:{value:F.through},fbGlow:{value:F.glow||0},fbSide:{value:new THREE.Color(F.shine?.[0]||'#000')},fbFace:{value:new THREE.Color(F.shine?.[1]||'#000')},fbShine:{value:F.shine?.[2]||0}};m.userData.uniforms=u;
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
    sh.vertexShader=HEAD+sh.vertexShader.replace('#include <beginnormal_vertex>',NORMAL).replace('#include <begin_vertex>',PLACE);
@@ -83,7 +83,7 @@ export function createButterflyWings(THREE,{small=false}={}){
  function build(kind){
   if(!isFlutter(kind))kind='monarch';
   const uniforms=[0,1].map(()=>({fbBend:{value:new THREE.Vector4()},fbTime:{value:0}})),mats=uniforms.map(u=>material(kind,u)),dark=uniforms.map(shade),empty=new THREE.BufferGeometry();empty.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,0,0,0,0],3));
-  const data={kind:'scale',flutter:kind,mats,dark,uniforms,seed:Math.random()*TAU,empty,gone:false};
+  const data={kind:'scale',flutter:kind,mats,dark,uniforms,seed:Math.random()*TAU,empty,gone:false,ready:Promise.all([outlines(),sheet(kind).ready]).catch(()=>{})};
   const pair=[-1,1].map(sgn=>{const pivot=new THREE.Group();pivot.name='ButterflyWing';pivot.scale.set(sgn,1,1);pivot.userData={...data,sgn};
    for(const i of[0,1]){const mesh=new THREE.Mesh(empty,mats[i]);mesh.name=i?'WingHind':'WingFore';mesh.castShadow=mesh.receiveShadow=true;mesh.userData.actorPart=true;mesh.customDepthMaterial=dark[i];mesh.rotation.order='ZYX';mesh.position.y=i?-.012:.012;mesh.visible=false;pivot.add(mesh);}
    return pivot;});

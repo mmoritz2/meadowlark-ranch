@@ -39,6 +39,7 @@ window.nativeRosterThumbnail=async key=>{
 
  accessories?.update(accessories.signature==='dragon-horse'?.1:0);   // a dragon's leather wings are laid out when a moment passes, not before
  if(big){draw();await new Promise(done=>setTimeout(done,1500));}   // the pattern of the scales comes as a picture of its own
+ {const wings=[];horse.traverse(o=>{if(o.userData.flutter&&o.userData.ready)wings.push(o.userData.ready);});if(wings.length){await Promise.all(wings);accessories?.update(.1);}}   // the pattern of a butterfly's wings is a picture of its own
  ring.visible=false;scene.fog=null;renderer.setPixelRatio(1);renderer.setSize(640,480);
  camera.clearViewOffset();camera.aspect=640/480;camera.updateProjectionMatrix();headView=false;draw();
  // Every point that is drawn. A feather is one shape used many times, so each is measured where it stands.
