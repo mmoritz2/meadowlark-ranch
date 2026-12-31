@@ -13,7 +13,7 @@ export function install(G){
  // Never a light of its own: one more in the scene makes every material compile again (lamp-light.mjs).
  function lamp(){const l=G.lampLight.lamp(0xffb468,0,15,1.9);l.name='Wreath Road lantern light';l.position.set(0,-50,0);G.scene.add(l);lights.push(l);return l;}
  if(runs()){lamp();lamp();}else if(worn(kept(),'lantern'))lamp();
- async function openGifts(){if(gifts)return gifts;const m=await import('../wreath-road/gifts.js?v=new-homes-1');gifts=m.createGifts({G,lamp:()=>lights[lights.length-1]||lamp(),shared:()=>feast});return gifts;}
+ async function openGifts(){if(gifts)return gifts;const m=await import('../wreath-road/gifts.js?v=home-ranch-1');gifts=m.createGifts({G,lamp:()=>lights[lights.length-1]||lamp(),shared:()=>feast});return gifts;}
  async function open(){
   if(feast||opening||!runs())return opening;while(lights.length<2)lamp();
   opening=(async()=>{const [m,g]=await Promise.all([import('../wreath-road/feast.js?v=living-sky-1'),openGifts()]);feast=await m.openFeast({G,lights,gifts:g,season:()=>feastYear(new Date())});g.refresh(feast.rec);
