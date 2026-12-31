@@ -210,14 +210,18 @@ export function install(G){
  });
 
  /* ---- shared prototype geometries ---- */
- const pebbleGeo=(()=>{                                // 20 triangles, squashed and irregular
-  const g=new THREE.IcosahedronGeometry(1,0), p=g.getAttribute('position');
-  for(let i=0;i<p.count;i++){
-   const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-   const k=1+Math.sin(x*4.1+z*2.7+y*3.3)*0.22;
-   p.setXYZ(i,x*k,(y*0.5+0.5)*k*0.72,z*k*0.88);
+ const pebbleGeo=(()=>{                                // river-worn: 180 triangles, squashed, uneven, no hard edges
+  const raw=new THREE.IcosahedronGeometry(1,2).getAttribute('position'),at=[],uv=[],index=[],seen=new Map();
+  for(let i=0;i<raw.count;i++){
+   const x=raw.getX(i),y=raw.getY(i),z=raw.getZ(i),key=[x,y,z].map(v=>Math.round(v*1e4)).join();
+   if(!seen.has(key)){
+    const k=(1+Math.sin(x*4.1+z*2.7+y*3.3)*0.13+Math.sin(x*2.3-z*5.2+1.4)*0.06)*(1-0.10*Math.max(0,-x*0.6-z*0.5));
+    seen.set(key,at.length/3);at.push(x*k,(y*0.5+0.5)*k*0.72,z*k*0.88);uv.push(x*0.42+y*0.21,z*0.42-y*0.17);
+   }
+   index.push(seen.get(key));
   }
-  g.computeVertexNormals();return g;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(at,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(index);g.computeVertexNormals();return g;
  })();
  // One physical prototype replaces the old six-triangle crossed reed cards.
  // Its conservative original source sphere preserves course-clear ownership.

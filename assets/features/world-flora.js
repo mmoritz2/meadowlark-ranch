@@ -42,6 +42,7 @@ import {createDesertArt} from '../desert-art.js?v=botanical-desert-1';
 import {getFoliageTexture} from '../world-art.js?v=world-cinematic-1';
 import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from '../see-through.mjs?v=see-through-2';
 import {breezy} from '../weather/wind.mjs?v=1';
+import {createNearReeds} from '../reed-near.js?v=1';
 export const id='world-flora';
 export function install(G){
  const {THREE,scene}=G, W=G.world, T=G.tables;
@@ -189,10 +190,10 @@ export function install(G){
  /* Rush and sedge: straight strokes with a bulrush head on some of them. The card is taller than
     it is wide, so a reedbed reads as vertical from across the water. */
  const reedTex=cvt(128,256,(c,w,h)=>{c.clearRect(0,0,w,h);
-  for(let i=0;i<20;i++){const x=10+Math.random()*108,lean=(Math.random()-0.5)*26,top=10+Math.random()*96;
-   c.strokeStyle=['#7f9a55','#9db068','#67853f','#b4bb72'][i%4];c.lineWidth=4.6;c.lineCap='round';
-   c.beginPath();c.moveTo(x,h);c.quadraticCurveTo(x+lean*0.35,(h+top)/2,x+lean,top);c.stroke();
-   if(i%4===1){c.fillStyle='#6b4a2e';c.beginPath();c.ellipse(x+lean,top+20,4.4,15,lean*0.012,0,7);c.fill();}}
+  for(let i=0;i<22;i++){const x=14+Math.random()*100,lean=(Math.random()-0.5)*(i%5?62:12),top=(i%5?46:8)+Math.random()*96,my=(h+top)/2,mx=x+lean*0.22,w2=i%5?3.4:1.7;
+   const g=c.createLinearGradient(0,h,0,top);g.addColorStop(0,'#5d6b41');g.addColorStop(0.5,['#7d8f55','#8b9a60','#6f8549','#98a06b','#84945a'][i%5]);g.addColorStop(1,i%3?'#a3a873':'#b8ad7c');
+   c.fillStyle=g;c.beginPath();c.moveTo(x-w2,h);c.quadraticCurveTo(mx-w2,my,x+lean,top);c.quadraticCurveTo(mx+w2,my,x+w2,h);c.closePath();c.fill();
+   if(i%5===0){c.fillStyle='#6b4f38';c.beginPath();c.ellipse(x+lean*0.96,top+22,3.7,14,lean*0.012,0,7);c.fill();}}
  },'#8aa35e');
  /* A fan of blades for the tussocks that fill the band between the near-field grass and the trees.
     Bigger and coarser than a near-field blade on purpose: at eighty metres a half-metre blade is
@@ -1076,8 +1077,8 @@ vFloraD=distance((modelMatrix*_fp).xyz,uCam);
  // Keep unknown templates/materials uncullable rather than trusting stale bounds.
  {
   const b=BANK.oco,im=b.im,g=im.geometry,m=im.material,s=im.boundingSphere,d=g.userData?.desertArt;
-  im.frustumCulled=!!(g===ocoGeo&&d?.kind==='ocotillo'&&d.variant===0&&d.detail===true&&d.triangles===1476&&
-   g.attributes.position?.count===1854&&g.index?.count===4428&&!im.morphTexture&&
+  im.frustumCulled=!!(g===ocoGeo&&d?.kind==='ocotillo'&&d.variant===0&&d.detail===true&&d.triangles===1534&&
+   g.attributes.position?.count===2278&&g.index?.count===4602&&!im.morphTexture&&
    m===desertArt.material&&m.isMeshStandardMaterial&&m.name==='Desert | botanical surfaces'&&
    !m.displacementMap&&m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile&&
    im.count===b.n&&b.n>0&&s?.radius>0&&
@@ -1129,8 +1130,10 @@ vFloraD=distance((modelMatrix*_fp).xyz,uCam);
  applyTier(qual);
  // Optional views allocate only after the existing layout/clearing handoff.
  dryPlantRendering.ready=W.partitionDryPlantRendering===true?Promise.resolve().then(()=>Promise.all([G.courseClear?.ready,W.daylightSkyReady,G.photoscans?.ferryLandingReservationReady,G.worldPaths?.roadsideReady])).then(()=>dryPlantRendering.install()).catch(error=>dryPlantRendering.retain(error)):Promise.resolve(dryPlantRendering);
+ // Reeds close to the eye are leaves and stems, not cards.
+ const nearReeds=F.nearReeds=createNearReeds({THREE,scene,bank:BANK.reed,windy});
  G.on('tick',(dt,t)=>{
-  uT.value=t; uCam.value.copy(G.camera.position);
+  uT.value=t; uCam.value.copy(G.camera.position);nearReeds.update(G.camera.position,qual);
   if(G.gfx&&G.gfx.get){const q=G.gfx.get();if(q!==qual){qual=q;applyTier(q);}}
  });
  /* Everything this package knows, for the headless checks. */

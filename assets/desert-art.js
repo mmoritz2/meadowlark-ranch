@@ -45,21 +45,23 @@ export function createDesertArt({THREE:T}) {
    }
    this.leaves++;
   }
+  /* One long grey cane: grooved bark, wavy, its small leaves close along it like a bottle brush, some with a red flame of flowers. */
   cane(points,radius,seed,detail){
-   const curve=new T.CatmullRomCurve3(points.map(p=>V(...p))),segments=detail?10:6,sides=5,offset=this.p.length/3;
+   const curve=new T.CatmullRomCurve3(points.map(p=>V(...p))),segments=detail?9:6,sides=detail?4:3,offset=this.p.length/3;
    for(let j=0;j<=segments;j++)for(let k=0;k<=sides;k++){
-    const t=j/segments,a=k/sides*TAU,p=curve.getPoint(t),r=radius*(1-t*.82);p.x+=Math.cos(a)*r;p.z+=Math.sin(a)*r;
-    this.vertex(p.toArray(),'#756e50',.85+hash(k,seed)*.2,k/sides,t);
+    const t=j/segments,a=k/sides*TAU+seed,p=curve.getPoint(t),r=radius*(1-t*.74);p.x+=Math.cos(a)*r;p.z+=Math.sin(a)*r;
+    this.vertex(p.toArray(),t<.12?'#a08d80':'#94796a',(k%2?1.06:.70)*(.90+hash(j,seed)*.2),k/sides,t);
     if(j<segments&&k<sides){const i=offset+j*(sides+1)+k;this.i.push(i,i+sides+1,i+1,i+1,i+sides+1,i+sides+2);}
    }
-   if(detail)for(let j=2;j<10;j++){
-    const t=j/11,p=curve.getPoint(t),a=j*2.399+seed;
-    for(const side of[-1,1]){
-     const q=p.clone().add(V(Math.sin(a)*.021*side,.007,Math.cos(a)*.021*side)),tip=q.clone().add(V(Math.sin(a)*.012*side,.020,Math.cos(a)*.012*side)),w=V(Math.cos(a)*.008,0,-Math.sin(a)*.008);
-     this.triangle(p.toArray(),q.clone().add(w).toArray(),tip.toArray(),'#71835a');this.triangle(p.toArray(),tip.toArray(),q.clone().sub(w).toArray(),'#66774e');
+   const tufts=detail?17:7,big=detail?.72:1.5;
+   for(let j=0;j<tufts;j++){
+    const t=.24+.72*(j+.7*hash(j,seed+3))/tufts,p=curve.getPoint(t),a=j*2.39996+seed*1.7;
+    for(const side of detail?[-1,1]:[1]){
+     const b=a+(side>0?0:2.3),l=(.026+.014*hash(j,side+seed))*big,out=V(Math.sin(b),0,Math.cos(b)),w=V(Math.cos(b)*.0075*big,0,-Math.sin(b)*.0075*big),tip=p.clone().addScaledVector(out,l*.95);tip.y+=l*.62;
+     const mid=p.clone().addScaledVector(out,l*.30);mid.y+=l*.10;this.triangle(mid.clone().add(w).toArray(),tip.toArray(),mid.clone().sub(w).toArray(),hash(j+side,seed)>.35?'#99a06c':'#b0a472');this.leaves++;
     }
    }
-   if(seed%3===0){const p=curve.getPoint(.98);for(let j=0;j<3;j++)this.needle(p.clone().add(V((j-1)*.005,0,0)).toArray(),p.clone().add(V((j-1)*.013,.025,0)).toArray(),.004,'#a44f30');}
+   if(seed%3===0){const p=curve.getPoint(.985);for(let j=0;j<5;j++){const a=j*2.39996,q=p.clone().add(V(Math.sin(a)*.012,.030+.014*(j%3),Math.cos(a)*.012));this.needle(p.clone().add(V(Math.sin(a)*.004,j*.004,Math.cos(a)*.004)).toArray(),q.toArray(),.0062,j%2?'#c8452a':'#a8321f');}}
    this.canes++;
   }
   geometry(){const g=new T.BufferGeometry();for(const [name,array,size]of[['position',this.p,3],['color',this.c,3],['uv',this.u,2]])g.setAttribute(name,new T.Float32BufferAttribute(array,size));g.setIndex(this.i);g.computeVertexNormals();
@@ -85,14 +87,15 @@ export function createDesertArt({THREE:T}) {
    const n=detail?25:15;
    for(let j=0;j<n;j++){
     const t=j/(n-1),length=.95*(1-t*.60),height=.29+t*.51;
-    w.blade({yaw:j*2.39996+variant*.6,length:length*(.86+hash(j,5)*.2),width:.25*(1-t*.4),height,base:.015+t*.025,seed:j,rows:detail?7:4,color:j%4?'#6b816e':'#83907c'});
+    w.blade({yaw:j*2.39996+variant*.6,length:length*(.86+hash(j,5)*.2),width:.25*(1-t*.4),height,base:.015+t*.025,seed:j,rows:detail?7:4,color:j%4?'#8f9a80':'#a3a78c'});
    }
   }else if(kind==='rush'){
    for(let j=0;j<19;j++)w.blade({yaw:j*2.39996+variant*.43,length:.20+hash(j,8)*.46,width:.024+hash(j,6)*.032,height:.55+hash(j,7)*.35,base:0,seed:j,rows:5,color:j%6?'#667245':'#a08c60'});
   }else if(kind==='ocotillo'){
-   const n=detail?11:8;
-   for(let j=0;j<n;j++){const a=j*2.39996,h=.65+hash(j,9)*.35,spread=.20+hash(j,4)*.16;
-    w.cane([[Math.sin(a)*.012,0,Math.cos(a)*.012],[Math.sin(a)*spread*.28,h*.36,Math.cos(a)*spread*.28],[Math.sin(a)*spread*.75,h*.73,Math.cos(a)*spread*.75],[Math.sin(a)*spread,h,Math.cos(a)*spread]],.007,j,detail);}
+   // Many thin canes rise from one foot and lean out like a vase; young ones stay in the middle.
+   const n=detail?14:9;
+   for(let j=0;j<n;j++){const a=j*2.39996+hash(j,2)*.5,h=j===1?1:.62+hash(j,9)*.36,spread=(.22+hash(j,4)*.38)*(j%4===3?.45:1),bow=(hash(j,6)-.5)*.10,sx=Math.sin(a),sz=Math.cos(a);
+    w.cane([[sx*.018,-.01,sz*.018],[sx*spread*.30+sz*bow,h*.34,sz*spread*.30-sx*bow],[sx*spread*.68-sz*bow*.6,h*.70,sz*spread*.68+sx*bow*.6],[sx*spread*1.02,h,sz*spread*1.02]],.0068,j,detail);}
   }else throw Error('Unknown desert plant '+kind);
   const g=w.geometry();g.userData.desertArt={...g.userData.desertArt,kind,variant,detail};templates.set(key,g);return g;
  }

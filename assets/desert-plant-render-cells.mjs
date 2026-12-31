@@ -5,7 +5,7 @@ export function createDesertPlantRenderCells({THREE:T,owners,enabled=false}){
  let closed=false;
  if(!enabled)return state;
  const hooks=['onBeforeRender','onAfterRender','onBeforeShadow','onAfterShadow'];
- const shapes={oco:{kind:'ocotillo',high:[1854,1476],low:[390,498]},succ:{kind:'agave',high:[600,700],low:[225,240]}};
+ const shapes={oco:{kind:'ocotillo',high:[2278,1534],low:[531,417]},succ:{kind:'agave',high:[600,700],low:[225,240]}};
  const point=(a,o)=>[0,1,2,4,5,6,8,9,10].every(i=>a[o+i]===0);
  const finiteSphere=s=>s&&s.radius>0&&[s.radius,s.center.x,s.center.y,s.center.z].every(Number.isFinite);
  const defaults=m=>hooks.every(k=>m[k]===T.Object3D.prototype[k]);
