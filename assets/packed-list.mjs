@@ -34,7 +34,7 @@ export const PACKED={
  "world/realism/rock_face_02.glb": "42e64182c807",
  "world/realism/rock_moss_set_01.glb": "3d1b28644eb5",
  "world/realism/tree_small_02.glb": "0e3828c7e1f7",
- "world/realism/upright_broadleaf_01.glb": "aab83d67bcbc",
+ "world/realism/upright_broadleaf_01.glb": "97a5b1b43502",
  "world/shrub_03.glb": "d22be1344176",
  "world/shrub_04.glb": "3c45dd1493d8",
  "world/undergrowth/fern_02.glb": "55de4cc5b9ee",

@@ -26,6 +26,7 @@
    tokens are only ever minted through payReward, so the carry-over rule stays in one place.
    Nothing runs at import time. */
 import {swapShelf,oldSeasonOfRow,firstToday} from '../season-calendar.mjs?v=real-seasons-1';
+import {buildHousePost} from '../house-post.js?v=1';
 export const id='season-quests';
 
 /* The four houses. Each is a place that already exists in the valley with somebody already
@@ -273,8 +274,10 @@ export function install(G){
   }
   return [x,z];
  }
+ const signs=[];
  function postMesh(h){
-  const g=new THREE.Group();
+  const made=buildHousePost(G,h);if(made){const tag=G.nameSprite(h.emoji+' '+h.name);tag.position.y=3.55;made.group.add(tag);signs.push({...made,h});return made.group;}
+  const g=new THREE.Group();   // without the timber kit: a plain board
   W.tube(0.12,0.14,2.6,'#7a6650',0,1.3,0,g);
   W.box(1.5,0.9,0.12,h.col,0,2.25,0,g);
   W.box(1.62,0.14,0.16,'#5a4a38',0,2.76,0,g);
@@ -283,6 +286,7 @@ export function install(G){
   return g;
  }
  const POSTS=[];
+ G.on('tick',dt=>{const p=G.horse.player.pos;for(const s of signs)if(Math.hypot(s.group.position.x-p.x,s.group.position.z-p.z)<70)s.stir(dt,G.weather?.now?.wind??1);});
  for(const h of HOUSES){
   try{
    const [px,pz]=clearOf(h.x,h.z,2.2,POST_NPC_CLEAR);

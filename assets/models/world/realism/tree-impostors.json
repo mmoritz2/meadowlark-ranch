@@ -188,7 +188,7 @@
     {
       "id": "upright_broadleaf_01",
       "variant": -1,
-      "width": 6.485731554031372,
+      "width": 7.715730800105168,
       "height": 9.990701275467874,
       "bottom": -0.5255277094244957,
       "sourceHeight": 9.425189882516861,
@@ -204,13 +204,13 @@
       },
       "views": {
         "file": "upright_broadleaf_01_crown.webp",
-        "bytes": 1077182,
-        "sha256": "f7faec5af5b396260be8705dc8a4578f6eced309127d033c26d8e4bcfd80cf35"
+        "bytes": 1233758,
+        "sha256": "3497cc951a490518b1ec81a9cc821604a5b11e4248ea2623cc399376fe26ece0"
       },
       "normals": {
         "file": "upright_broadleaf_01_light.webp",
-        "bytes": 518320,
-        "sha256": "9c34888f3144a6f1490b510f370ee91fd4939533d84e1fb695ac24707ef7cc01"
+        "bytes": 592580,
+        "sha256": "7fa6cc91ffe89b1c1d35801a86ce7e634b1afb71f17822a5506aeb3fe0d584f4"
       },
       "source": "upright_broadleaf_01.glb",
       "sourcePage": "https://quaternius.com/packs/stylizednaturemegakit.html",

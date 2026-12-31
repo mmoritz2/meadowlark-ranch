@@ -149,12 +149,18 @@ export function treeImpostor({THREE,albedo,normals,width,height,bottom,normalPro
         ${crownLeaf?`// Seen against the sun a leaf shows the light that comes through it (leaf-through.mjs), seen with the sun the light it throws back.
         float crownAgainst=.5-.5*dot(normalize(vViewPosition),directionalLights[0].direction);
         crownSun=smoothstep(-.02,.82,dot(crownWay,directionalLights[0].direction)-(1.0-crownOpen));
-        vec3 crownThrough=1.1*mix(vec3(.35),leafThrough(material.diffuseColor),crownLeafy);
-        reflectedLight.directDiffuse=crownLamps*crownOpen+crownBeam*(crownSun+.45*crownOpen)*mix(vec3(mix(crownFacing,.5,.6)*.6),crownThrough,crownAgainst);`
+        // Measured again beside the full trees behind the ranch, at four times of the day: half the glow and less of its yellow.
+        vec3 crownGlow=leafThrough(material.diffuseColor);crownGlow=mix(vec3(dot(crownGlow,vec3(.3333))),crownGlow,.5);
+        vec3 crownThrough=.45*mix(vec3(.35),crownGlow,crownLeafy);
+        reflectedLight.directDiffuse=crownLamps*crownOpen+crownBeam*(crownSun+.40*crownOpen)*mix(vec3(mix(crownFacing,.5,.6)*.66),crownThrough,crownAgainst);`
         :'reflectedLight.directDiffuse=crownLamps*crownOpen+crownBeam*(mix(crownFacing,.5,.6)*crownSun*.8+.2*crownOpen);'}
         reflectedLight.directSpecular*=crownSun;
       #endif
-      reflectedLight.indirectDiffuse*=${crownLeaf?`(.25+.75*crownOpen)*1.1*mix(vec3(1.5),leafSky(material.diffuseColor),crownLeafy)`:"(.10+.90*crownOpen)*1.1"};reflectedLight.indirectSpecular*=crownOpen;`);
+      reflectedLight.indirectDiffuse*=${crownLeaf?`(.25+.75*crownOpen)*1.32*mix(vec3(1.5),leafSky(material.diffuseColor),crownLeafy)`:"(.10+.90*crownOpen)*1.1"};reflectedLight.indirectSpecular*=crownOpen;${crownLeaf?`
+      // Thousands of small glints lie over a whole crown and take some of its colour away.
+      const vec3 crownGrey=vec3(.2126,.7152,.0722);
+      reflectedLight.directDiffuse=mix(vec3(dot(reflectedLight.directDiffuse,crownGrey)),reflectedLight.directDiffuse,.77);
+      reflectedLight.indirectDiffuse=mix(vec3(dot(reflectedLight.indirectDiffuse,crownGrey)),reflectedLight.indirectDiffuse,.77);`:''}`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
       #if NUM_DIR_LIGHTS > 0
         float backlit=pow(max(dot(normalize(vViewPosition),-directionalLights[0].direction),0.0),4.0);
@@ -164,7 +170,7 @@ export function treeImpostor({THREE,albedo,normals,width,height,bottom,normalPro
     patchSeeThrough(sh,{corners:0,grain:[108,60]});
     patchFoliageCoverage(sh,renderer);
   };
-  mat.customProgramCacheKey=()=> 'scan-tree-canopy-lighting-v7-see-through-1-'+(crownLeaf?'crown-leaf-1':crownLight?'crown-1':matchedNormals)+'-living-day-leaf-2-'+!!(daylightLeaf&&pasturePaletteDay);
+  mat.customProgramCacheKey=()=> 'scan-tree-canopy-lighting-v7-see-through-1-'+(crownLeaf?'crown-leaf-2':crownLight?'crown-1':matchedNormals)+'-living-day-leaf-2-'+!!(daylightLeaf&&pasturePaletteDay);
   const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:albedo,alphaTest:.22,side:THREE.DoubleSide});
   depth.onBeforeCompile=vertex;depth.customProgramCacheKey=()=> 'scan-tree-normal-depth-v2';mat.userData.scanDepth=depth;
   return {geo,mat};

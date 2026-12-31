@@ -24,7 +24,7 @@ import {patchLeafThrough} from './leaf-through.mjs?v=leaf-through-1';
 import {SETTLEMENT_WOODLAND_BELTS,SETTLEMENT_WOODLAND_MAX,terrainAwareWoodEnvelope,settlementWoodlandCandidates,settlementWoodlandPlants} from './settlement-woodland.mjs?v=settlement-woodland-1';
 import {coyoteCoverDryWeight} from './biome-weights.mjs?v=dry-foothills-1';
 import {selectPastoralWoodland,isOrdinaryTrunkCircle} from './pastoral-woodland.mjs?v=pastoral-woodland-1';
-import {UPRIGHT_HYBRID_WOOD_SOURCE_SHA,UPRIGHT_HYBRID_WOOD_BOXES} from './upright-broadleaf-wood-proxies.mjs?v=full-crown-2';
+import {UPRIGHT_HYBRID_WOOD_SOURCE_SHA,UPRIGHT_HYBRID_WOOD_BOXES} from './upright-broadleaf-wood-proxies.mjs?v=full-crown-3';
 import {WOODLAND_WOOD_SOURCE_SHA,WOODLAND_WOOD_BOXES} from './woodland-edge-wood-proxies.mjs?v=clover-woodland-edge-1';
 import {dressLandscape} from './landscape-surface.js?v=regional-relief-1';
 import {replaceSnowpeakBoulderContact} from './snowpeak-boulder-contact.mjs?v=snowpeak-boulder-contact-1';
@@ -208,7 +208,7 @@ export function installWorldPhotoscans(G,{seedTrees=[],rocks=[],pinePoints=[]}={
   // Files are asked for together and used one after the other in the same order as ever.
   const asked=new Map();
   function ask(id){
-    if(!asked.has(id)){const file=loader.loadAsync('./assets/models/world/realism/'+id+'.glb'+(id==='upright_broadleaf_01'?'?v=full-crown-2':''));file.catch(()=>asked.delete(id));asked.set(id,file);}
+    if(!asked.has(id)){const file=loader.loadAsync('./assets/models/world/realism/'+id+'.glb'+(id==='upright_broadleaf_01'?'?v=full-crown-3':''));file.catch(()=>asked.delete(id));asked.set(id,file);}
     return asked.get(id);
   }
   const thinWood=/branches|^pine_tree_01_bark$/; // the limbs of the tall pine are called bark

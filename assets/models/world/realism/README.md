@@ -238,7 +238,15 @@ node tools/build-upright-broadleaf-proxies.mjs
 node tools/asset-gen/bake-world-tree.cjs upright_broadleaf_01
 ```
 
-The committed model SHA-256 is `5393f0c370b385920b840850881d4fbb25afc965f3e1dc24bda596572476b538`. The generators validate source geometry, indices, normals, leaf bounds and output reproducibility. The upright tree remains at the three Clover edge positions and replaces a bounded selection of existing warm-climate tree sites. The seven grove caps total 54; the verified seeded world selects 46 trees in six groves after route and ownership checks. Spreading trees remain at grove edges. Positions, heights, terrain, routes, and forest-camera points stay fixed; each replaced tree gains 1,060 wood contact boxes and updates its existing trunk circle in place. Detail triangle budgets stay unchanged. This adds contact-storage and draw overhead; mobile FPS has not been certified.
+`build-upright-broadleaf.py` makes the first form of the tree (SHA-256 `5393f0c370b385920b840850881d4fbb25afc965f3e1dc24bda596572476b538`, a tall ball of leaves). The tree in the game is that model after `reshape-upright-broadleaf.py`: the same trunk, the same 900 leaf clusters (turned, shifted, a fifth larger) gathered in 34 leaf masses, and own thin branches that carry them.
+
+```sh
+python3 -I tools/asset-gen/reshape-upright-broadleaf.py FIRST_FORM.glb assets/models/world/realism/upright_broadleaf_01.glb
+node tools/build-upright-broadleaf-proxies.mjs && node tools/pack-models.mjs
+QA_PORT=8463 node tools/asset-gen/bake-crown-views.cjs OUTDIR upright   # then the new width, sizes and hashes in tree-impostors.json
+```
+
+The committed model SHA-256 is `34c72028d2eeb2329d632814508025ad580c3ad51e4cd4ce07894b69d6bbe808`. The generators validate source geometry, indices, normals, leaf bounds and output reproducibility. The upright tree remains at the three Clover edge positions and replaces a bounded selection of existing warm-climate tree sites. The seven grove caps total 54; the verified seeded world selects 46 trees in six groves after route and ownership checks. Spreading trees remain at grove edges. Positions, heights, terrain, routes, and forest-camera points stay fixed; each replaced tree gains 1,060 wood contact boxes and updates its existing trunk circle in place. Detail triangle budgets stay unchanged. This adds contact-storage and draw overhead; mobile FPS has not been certified.
 
 The upright normal atlas uses `view-facing-material-v1`: the same sided leaf normal map and canopy blend as the detailed model. Accepted normal samples are opaque before MSAA resolution, preventing canvas unpremultiplication from corrupting partial-alpha normal directions. Only flagged atlases bypass the legacy second canopy blend. Existing foliage coverage and finite-normal guards remain in place. Dynamic self-shadows and silhouette filtering still differ between detailed geometry and distant cards.
 

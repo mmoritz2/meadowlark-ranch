@@ -50,7 +50,7 @@ export const AHEAD_FILES=[
  ...each(T+'realism/','siding_albedo.jpg siding_normal.jpg foliage_branch_rgba.webp foliage_needle_rgba.webp'),
  ...EARLY_FILES,
  // the trees and stones, the sky
- ...each(W,'tree_small_02 pine_tree_01 island_tree_01 fir_sapling_medium jacaranda_tree','.glb'),W+'upright_broadleaf_01.glb?v=full-crown-2',T+'sky/kloofendal48d_2k.hdr',
+ ...each(W,'tree_small_02 pine_tree_01 island_tree_01 fir_sapling_medium jacaranda_tree','.glb'),W+'upright_broadleaf_01.glb?v=full-crown-3',T+'sky/kloofendal48d_2k.hdr',
  ...each(W,'pine_sapling_small rock_moss_set_01 dead_tree_trunk_02 rock_face_02 namaqualand_cliff_02','.glb'),...each(M+'world/undergrowth/','fern_02 shrub_03','.glb'),...each(M+'world/hedge/','hedge_shoots_diff hedge_shoots_light','.webp'),M+'world/builder/wild_rooibos_bush.glb',M+'oasis/next_spring_palm.glb',
 ];
 function runner(){

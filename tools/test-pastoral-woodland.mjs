@@ -11,7 +11,7 @@ import path from 'node:path';
 // Intended tracked location: tools/test-pastoral-woodland.mjs.
 // PASTORAL_REPO overrides repository inference; candidate paths are optional.
 // PASTORAL_CORE_ONLY=1 runs only pure selector and ownership-policy tests.
-const MODEL_SHA='5393f0c370b385920b840850881d4fbb25afc965f3e1dc24bda596572476b538';
+const MODEL_SHA='34c72028d2eeb2329d632814508025ad580c3ad51e4cd4ce07894b69d6bbe808';
 const CORE_ONLY=process.env.PASTORAL_CORE_ONLY==='1';
 function inferRoot(){
  let dir=path.dirname(fileURLToPath(import.meta.url));
