@@ -1,8 +1,6 @@
 /* Sundown Hacienda: whitewashed clay under clay tiles, an arcade in front of the house, a stable with eight round arches, a fountain in
    the middle of the court and a wall round it all. The house looks along +z of its own frame; so does the stable. */
-export function* build(X,h){
- const {T,Part,wall,planks,tiles,ridgeTiles,door,halfDoor,lantern,chimney,fence,lowWall,ground,words,turned,H,hash,soft,PI}=X,groups=[],smoke=[];
- const put=(b,at,y0,[x,y,z])=>{const c=Math.cos(at.turn),s=Math.sin(at.turn);return[at.x+x*c+z*s,y0+y,at.z-x*s+z*c];};
+function helpers(X){const {T,turned,tiles,hash,PI}=X;
  /* one slope with the boards and the rafter ends that carry it */
  const slope=(b,{len,run,drop,x=0,y,z,ry=0,seed=1,ends=.62})=>turned(b,x,y,z,ry,()=>{const L=Math.hypot(run,drop),a=Math.atan2(drop,run);b.box(len-.06,.055,L-.03,'beam',0,-drop/2-.075,run/2-.01,[a,0,0],0);tiles(b,{len,run,drop,seed});
    if(ends){const n=Math.round(len/ends);for(let i=0;i<=n;i++){const q=-len/2+.14+i*(len-.28)/n;b.box(.085,.12,.75,'beam',q,-drop+.375*Math.sin(a)-.155,run-.375*Math.cos(a)-.06,[a,0,0],.01);}}});
@@ -11,6 +9,27 @@ export function* build(X,h){
  const agave=(b,x,y,z,k=1,s=0)=>{for(let i=0;i<22;i++){const t=i/22,a=i*2.39996+s,L=(.34+.40*t)*k,up=1.25-1.02*t,w=.052*k*(.8+.4*t),P=[],I=[],n=5;for(let j=0;j<=n;j++){const q=j/n,r=L*q,wd=w*(q<.35?.55+q*1.3:1-((q-.35)/.65)**1.7)+.001,lift=Math.sin(up)*r-.10*k*q*q*t*1.4,out=Math.cos(up)*r+.03*k,c=Math.cos(a),e=Math.sin(a);for(const [v,d]of[[-1,.35],[0,-.35],[1,.35]])P.push(out*c-v*wd*e,lift+d*wd,out*e+v*wd*c);}
    for(let j=0;j<n;j++)for(let v=0;v<2;v++){const p=j*3+v;I.push(p,p+3,p+1,p+1,p+3,p+4,p+1,p+3,p,p+4,p+3,p+1);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);const flat=g.toNonIndexed();flat.computeVertexNormals();b.put(flat,'agave',x,y,z);}};
  const pot=(b,x,y,z,k=1,mat='terra')=>{b.lathe([[0,.01],[.20*k,.01],[.30*k,.28*k],[.31*k,.42*k],[.27*k,.52*k],[.32*k,.56*k],[.32*k,.60*k],[.27*k,.60*k],[.25*k,.50*k],[0,.50*k]],mat,x,y,z,22);b.cyl(.245*k,.245*k,.02,'soil',x,y+.52*k,z,null,16);b.solid(.55*k,.6*k,.55*k,x,y,z);};
+ return{slope,vigas,agave,pot};}
+/** the stable: n stalls in a row along x, the middle of the row at (x,y,z), its doors looking along +z turned by ry */
+export function* stable(X,{n,st,x,y,z,ry,name}){
+ const {T,Part,wall,ridgeTiles,halfDoor,lantern,hash,soft,PI}=X,{slope,vigas,agave,pot}=helpers(X);
+ const L=n*st+.6,b=new Part(name),E=3.35,F=1.42,B=-2.15,zc=(F+B)/2,half=(F-B)/2,R=1.0;b.at(x,y,z,ry);
+  const mid=[];for(let i=0;i<=36;i++){const s=3.1-6.2*i/36,a=Math.abs(s);mid.push([s,E+(a<.95?1.95+.22*Math.sqrt(Math.max(0,1-(s/.95)**2)):a<2.05?1.95-.95*Math.sin((a-.95)/1.1*PI/2)**1.6:1.0*(1-soft(2.05,3.1,a)))]);}
+  wall(b,{w:L,h:E,t:.46,mat:'pale',z:F,edge:.03,top:[[L/2,E],...mid,[-L/2,E]],holes:[...Array.from({length:n},(_,i)=>({x:(i-(n-1)/2)*st,y:0,w:st-.60,h:2.85,arch:.92})),{x:0,y:E+.52,w:.80,h:1.05,arch:.40}]});yield;
+  wall(b,{w:L,h:E,t:.4,mat:'pale',z:B,ry:PI,holes:[],edge:.03});for(const s of[-1,1])wall(b,{w:F-B,h:E,t:.4,mat:'pale',x:s*(L/2-.2),z:zc,ry:s*PI/2,edge:.03,top:[[half,E],[0,E+R-.1],[-half,E]]});b.box(L+.12,.20,F-B+.55,'terra',0,-.07,zc,null,.03);yield;
+  for(let i=0;i<=n;i++){const x=(i-n/2)*st;b.box(.72,.62,.58,'terra',x,.27,F,null,.03);b.box(.68,.10,.56,'trim',x,1.90,F,null,.02);}for(let i=0;i<n;i++)halfDoor(b,{x:(i-(n-1)/2)*st,z:F-.02,w:st-.62,mat:'blue',trim:'cream'});yield;
+  for(let i=1;i<n;i++){const x=(i-n/2)*st;b.put(new T.BoxGeometry(.18,1.55,F-B-.6),'pale',x,.78,zc-.1,null,'level');b.box(.24,.08,F-B-.6,'terra',x,1.58,zc-.1,null,.02);b.solid(.2,1.6,F-B-.6,x,0,zc);}
+  for(let i=0;i<n;i++){const x=(i-(n-1)/2)*st;b.box(st-.2,.10,F-B-.3,'straw',x,.05,zc,null,.03);for(let k=0;k<7;k++)b.ball(.34+.2*hash(k,i),.07,.28+.14*hash(k,i+3),'straw',x+(hash(k,i+7)-.5)*2.3,.10,zc+(hash(k,i+9)-.5)*2.6,[0,k,0],9);b.put(new T.BoxGeometry(.9,.75,.42),'adobe',x-.8,.38,B+.42,null,'level');b.box(.94,.07,.46,'terra',x-.8,.78,B+.42,null,.02);b.ball(.30,.20,.13,'straw',x+.7,1.6,B+.36,null,9);for(let k=0;k<6;k++)b.box(.028,.56,.028,'iron',x+.4+k*.12,1.62,B+.44,[.22,0,0],0);}yield;
+  {const run=half+.55,drop=R*run/half;for(const s of[-1,1]){const w=L/2-3.0+.2;slope(b,{len:w,run,drop,x:s*(3.0+w/2),y:E+R+.12,z:zc,seed:11+s});}yield;slope(b,{len:6.0,run:half-.24,drop:R*(half-.24)/half,x:0,y:E+R+.12,z:zc,seed:15,ends:0});slope(b,{len:L+.4,run,drop,y:E+R+.12,z:zc,ry:PI,seed:17});yield;ridgeTiles(b,[-L/2-.2,E+R+.14,zc],[L/2+.2,E+R+.14,zc],.14,9);for(const s of[-1,1])for(const q of[-1,1])ridgeTiles(b,[s*(L/2+.16),E+R+.10,zc],[s*(L/2+.16),E+.12-drop+R,zc+q*run],.10,6);}
+  for(let i=0;i<mid.length-1;i++){const [a,c]=[mid[i],mid[i+1]];b.box(Math.hypot(c[0]-a[0],c[1]-a[1])+.05,.08,.60,'terra',(a[0]+c[0])/2,(a[1]+c[1])/2+.03,F,[0,0,Math.atan2(a[1]-c[1],a[0]-c[0])],.01);}
+  /* the bell in the middle, with its rope */
+  b.beam([-.42,E+1.36,F],[.42,E+1.36,F],.09,.09,'beam');b.lathe([[0,.36],[.06,.36],[.115,.30],[.135,.16],[.175,.05],[.215,.0],[.20,-.01],[.15,.05],[.0,.28]],'brass',0,E+.93,F,24);b.ball(.04,.05,.04,'iron',0,E+.94,F,null,8);b.tube([[0,E+.9,F+.02],[.05,E+.2,F+.30],[.06,2.95,F+.32]],.012,'cloth');
+  if(n>4){vigas(b,-L/2+.6,-3.6,E-.28,F+.18,7,.08);vigas(b,3.6,L/2-.6,E-.28,F+.18,7,.08);}for(const i of n>4?[1,3,5,7]:[0,2])lantern(b,(i-n/2)*st,2.05,F+.50,1.05,[0,.25]);for(const i of n>4?[0,2,6,8]:[1]){pot(b,(i-n/2)*st,0,F+.62,.72);agave(b,(i-n/2)*st,.39,F+.62,.72,i);}
+  return yield* b.finish();}
+export function* build(X,h){
+ const {T,Part,wall,planks,tiles,ridgeTiles,door,halfDoor,lantern,chimney,fence,lowWall,ground,words,turned,H,hash,soft,PI}=X,groups=[],smoke=[];
+ const put=(b,at,y0,[x,y,z])=>{const c=Math.cos(at.turn),s=Math.sin(at.turn);return[at.x+x*c+z*s,y0+y,at.z-x*s+z*c];};
+ const {slope,vigas,agave,pot}=helpers(X);
  const ristra=(b,x,y,z,n=34)=>{b.box(.012,.10,.012,'iron',x,y+.05,z,null,0);for(let i=0;i<n;i++){const a=i*2.4,q=i/n,r=.075*(1-.45*q);b.put(new T.ConeGeometry(.021,.115,6),'apple',x+Math.cos(a)*r,y-.05-q*.72,z+Math.sin(a)*r*.7+.02,[PI-.35*Math.sin(a),0,.45*Math.cos(a)]);}};
  /* ================= the house ================= */
  {const b=new Part('Sundown Hacienda | house'),y0=H(h.house.x,h.house.z)+.02,L=14.4,E=3.55,B=-4.2,F=1.8,zc=(B+F)/2,half=(F-B)/2,R=1.45;b.at(h.house.x,y0,h.house.z,h.house.turn);
@@ -46,19 +65,7 @@ export function* build(X,h){
    const ox=x1-.2,oz=3.6;b.lathe([[0,.0],[.95,0],[1.0,.10],[.98,.62],[.92,.70],[0,.70]],'adobe',ox,0,oz,26);{const g=new T.SphereGeometry(.80,26,14,0,PI*2,0,PI/2);b.put(g,'adobe',ox,.68,oz,null,'plan',[1,1.16,1]);}b.put(new T.CircleGeometry(.27,18),'soot',ox-.50,1.02,oz+.60,[-.12,-.70,0]);b.put(new T.TorusGeometry(.29,.055,8,20),'adobe',ox-.485,1.02,oz+.585,[-.12,-.70,0]);b.cyl(.09,.10,.16,'soot',ox+.05,1.62,oz-.05,null,10);b.solid(1.8,1.5,1.8,ox,0,oz);smoke.push(put(b,h.house,y0,[ox,1.75,oz]));for(let i=0;i<14;i++)b.log([ox+1.25,.09+(i/5|0)*.16,oz-.5+(i%5)*.2],[ox+2.05,.09+(i/5|0)*.16,oz-.5+(i%5)*.2],.075,'dark');}
   groups.push(yield* b.finish());}
  /* ================= the stable ================= */
- {const n=h.barn.n,st=h.barn.step,L=n*st+.6,zm=h.barn.z0+st*(n-1)/2,y0=H(h.barn.x,zm),b=new Part('Sundown Hacienda | stable'),E=3.35,F=1.42,B=-2.15,zc=(F+B)/2,half=(F-B)/2,R=1.0;b.at(h.barn.x,y0,zm,-PI/2);
-  const mid=[];for(let i=0;i<=36;i++){const s=3.1-6.2*i/36,a=Math.abs(s);mid.push([s,E+(a<.95?1.95+.22*Math.sqrt(Math.max(0,1-(s/.95)**2)):a<2.05?1.95-.95*Math.sin((a-.95)/1.1*PI/2)**1.6:1.0*(1-soft(2.05,3.1,a)))]);}
-  wall(b,{w:L,h:E,t:.46,mat:'pale',z:F,edge:.03,top:[[L/2,E],...mid,[-L/2,E]],holes:[...Array.from({length:n},(_,i)=>({x:(i-(n-1)/2)*st,y:0,w:st-.60,h:2.85,arch:.92})),{x:0,y:E+.52,w:.80,h:1.05,arch:.40}]});yield;
-  wall(b,{w:L,h:E,t:.4,mat:'pale',z:B,ry:PI,holes:[],edge:.03});for(const s of[-1,1])wall(b,{w:F-B,h:E,t:.4,mat:'pale',x:s*(L/2-.2),z:zc,ry:s*PI/2,edge:.03,top:[[half,E],[0,E+R-.1],[-half,E]]});b.box(L+.12,.20,F-B+.55,'terra',0,-.07,zc,null,.03);yield;
-  for(let i=0;i<=n;i++){const x=(i-n/2)*st;b.box(.72,.62,.58,'terra',x,.27,F,null,.03);b.box(.68,.10,.56,'trim',x,1.90,F,null,.02);}for(let i=0;i<n;i++)halfDoor(b,{x:(i-(n-1)/2)*st,z:F-.02,w:st-.62,mat:'blue',trim:'cream'});yield;
-  for(let i=1;i<n;i++){const x=(i-n/2)*st;b.put(new T.BoxGeometry(.18,1.55,F-B-.6),'pale',x,.78,zc-.1,null,'level');b.box(.24,.08,F-B-.6,'terra',x,1.58,zc-.1,null,.02);b.solid(.2,1.6,F-B-.6,x,0,zc);}
-  for(let i=0;i<n;i++){const x=(i-(n-1)/2)*st;b.box(st-.2,.10,F-B-.3,'straw',x,.05,zc,null,.03);for(let k=0;k<7;k++)b.ball(.34+.2*hash(k,i),.07,.28+.14*hash(k,i+3),'straw',x+(hash(k,i+7)-.5)*2.3,.10,zc+(hash(k,i+9)-.5)*2.6,[0,k,0],9);b.put(new T.BoxGeometry(.9,.75,.42),'adobe',x-.8,.38,B+.42,null,'level');b.box(.94,.07,.46,'terra',x-.8,.78,B+.42,null,.02);b.ball(.30,.20,.13,'straw',x+.7,1.6,B+.36,null,9);for(let k=0;k<6;k++)b.box(.028,.56,.028,'iron',x+.4+k*.12,1.62,B+.44,[.22,0,0],0);}yield;
-  {const run=half+.55,drop=R*run/half;for(const s of[-1,1]){const w=L/2-3.0+.2;slope(b,{len:w,run,drop,x:s*(3.0+w/2),y:E+R+.12,z:zc,seed:11+s});}yield;slope(b,{len:6.0,run:half-.24,drop:R*(half-.24)/half,x:0,y:E+R+.12,z:zc,seed:15,ends:0});slope(b,{len:L+.4,run,drop,y:E+R+.12,z:zc,ry:PI,seed:17});yield;ridgeTiles(b,[-L/2-.2,E+R+.14,zc],[L/2+.2,E+R+.14,zc],.14,9);for(const s of[-1,1])for(const q of[-1,1])ridgeTiles(b,[s*(L/2+.16),E+R+.10,zc],[s*(L/2+.16),E+.12-drop+R,zc+q*run],.10,6);}
-  for(let i=0;i<mid.length-1;i++){const [a,c]=[mid[i],mid[i+1]];b.box(Math.hypot(c[0]-a[0],c[1]-a[1])+.05,.08,.60,'terra',(a[0]+c[0])/2,(a[1]+c[1])/2+.03,F,[0,0,Math.atan2(a[1]-c[1],a[0]-c[0])],.01);}
-  /* the bell in the middle, with its rope */
-  b.beam([-.42,E+1.36,F],[.42,E+1.36,F],.09,.09,'beam');b.lathe([[0,.36],[.06,.36],[.115,.30],[.135,.16],[.175,.05],[.215,.0],[.20,-.01],[.15,.05],[.0,.28]],'brass',0,E+.93,F,24);b.ball(.04,.05,.04,'iron',0,E+.94,F,null,8);b.tube([[0,E+.9,F+.02],[.05,E+.2,F+.30],[.06,2.95,F+.32]],.012,'cloth');
-  vigas(b,-L/2+.6,-3.6,E-.28,F+.18,7,.08);vigas(b,3.6,L/2-.6,E-.28,F+.18,7,.08);for(const i of[1,3,5,7])lantern(b,(i-n/2)*st,2.05,F+.50,1.05,[0,.25]);for(const i of[0,2,6,8]){pot(b,(i-n/2)*st,0,F+.62,.72);agave(b,(i-n/2)*st,.39,F+.62,.72,i);}
-  groups.push(yield* b.finish());}
+ groups.push(yield* stable(X,row(h,H,'Sundown Hacienda | stable')));
  /* ================= the court ================= */
  {const b=new Part('Sundown Hacienda | court'),g=h.gate,p=h.pasture,at=(x,z)=>[x,H(x,z),z];
   /* a thick arch to ride through, with the name over it */
@@ -87,3 +94,4 @@ export function* build(X,h){
  const paving=ground({x0:-355.6,z0:192.6,x1:-342.4,z1:216,step:.5,up:.05,order:2,name:'paved court',map:'village-paving/patterned_cobblestone_diff.webp',nor:'village-paving/patterned_cobblestone_nor_gl.webp',k:2.2,color:'#ecd0ae',gain:2.5,own:.2,shape:(x,z)=>Math.max(1-soft(5.2,5.8,ring(x,z)+worn(x,z)*.3),(1-soft(1.2,1.6,Math.abs(x+350.6)+worn(x,z)*.3))*(z<206?1:0))});
  return{groups,ground:[earth,paving],smoke,lamps:[[h.house.x,H(h.house.x,h.house.z)+2.2,h.house.z+5.2,9],[h.barn.x-2.7,H(h.barn.x,h.barn.z0)+2.2,h.barn.z0+h.barn.step*(h.barn.n-1)/2,9],[h.gate.x,H(h.gate.x,h.gate.z)+2.7,h.gate.z-1.4,7]]};
 }
+const row=(h,H,name)=>{const {x,z0,step,n}=h.barn,z=z0+step*(n-1)/2;return{n,st:step,x,z,y:H(x,z),ry:-Math.PI/2,name};};

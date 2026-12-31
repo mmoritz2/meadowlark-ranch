@@ -15,9 +15,9 @@ export function install(G){
  G.scene.add(trees);
 
  /* ---- putting one together ---- */
- const MAKER={windfall:()=>import('../homes/windfall.js?v=1'),sundown:()=>import('../homes/sundown.js?v=1'),firelight:()=>import('../homes/firelight.js?v=1')};
+ const MAKER={windfall:()=>import('../homes/windfall.js?v=2'),sundown:()=>import('../homes/sundown.js?v=2'),firelight:()=>import('../homes/firelight.js?v=2'),loon:()=>import('../homes/loon.js?v=1'),barleyfold:()=>import('../homes/barleyfold.js?v=1')};
  async function make(id){
-  const h=K.HOMES[id],[lib,me]=await Promise.all([import('../homes/parts.js?v=1'),MAKER[id]()]);await W.ranchBuilderArt.ready;parts||=lib.createParts({G});
+  const h=K.HOMES[id],[lib,me]=await Promise.all([import('../homes/parts.js?v=2'),MAKER[id]()]);await W.ranchBuilderArt.ready;parts||=lib.createParts({G});
   const got=await inSteps(me.build(parts,h)),root=new T.Group();root.name='Homes | '+id;root.onBeforeRender=()=>{};for(const g of[...got.groups,...got.ground])root.add(g);
   const sale=await inSteps(saleBoard(h));root.add(sale);sale.visible=!owned(id);
   root.visible=false;G.scene.add(root);root.updateMatrixWorld(true);await G.programWarmup?.soon?.(root,6000,{files:true});root.visible=true;
@@ -52,6 +52,13 @@ export function install(G){
  const ground=(x,z)=>{const id=at(x,z,75);return !!id&&owned(id);};
  const blocks=(x,z,r=.3)=>{const id=at(x,z,75),o=homes[id],B=id&&K.HOMES[id].barn;if(B&&Math.abs(x-B.x)<2.2+r*.6&&z>B.z0-B.step/2&&z<B.z0+B.step*(B.n-.5))return true;return !!o&&o.full.some(([a,b,ry,w,d])=>{const c=Math.cos(ry),s=Math.sin(ry),q=x-a,e=z-b;return Math.abs(q*c-e*s)<w+r*.6&&Math.abs(q*s+e*c)<d+r*.6;});};
 
+ /* ---- a stable for two on a plot, built like the big one of its ranch: put together when somebody is near, taken away with the plot ---- */
+ const STYLE={windfall:['windfall'],sundown:['sundown'],firelight:['firelight'],loon:['loon'],barleyfold:['barleyfold'],meadowlark:['loon',{paint:['butter','leaf'],vane:false}]},sheds=new Set();
+ function block({ranch,x,z,ry,into}){const o={ranch,x,z,ry,into,root:null,busy:false,gone:false};sheds.add(o);slow=0;return()=>{o.gone=true;sheds.delete(o);if(o.root)W.solidWorld.unregister(o.root);};}
+ async function raise(o){o.busy=true;try{const [file,more]=STYLE[o.ranch]||STYLE.meadowlark,[lib,me]=await Promise.all([import('../homes/parts.js?v=2'),MAKER[file]()]);await W.ranchBuilderArt.ready;parts||=lib.createParts({G});
+   const y=Math.max(...[[0,0],[3,1.4],[-3,1.4],[3,-2],[-3,-2]].map(([a,b])=>W.groundH(o.x+a*Math.cos(o.ry)+b*Math.sin(o.ry),o.z-a*Math.sin(o.ry)+b*Math.cos(o.ry))))-.04,root=await inSteps(me.stable(parts,{n:2,st:3.3,x:o.x,y,z:o.z,ry:o.ry,name:'plot stable',...more}));if(o.gone)return;
+   root.visible=false;root.onBeforeRender=()=>{};o.into.add(root);root.updateMatrixWorld(true);await G.programWarmup?.soon?.(root,6000,{files:true});if(o.gone)return;root.visible=true;o.root=root;W.followCamera.register(root);shine();}catch(e){console.warn('plot stable',e);failed++;}finally{o.busy=false;}}
+
  /* ---- smoke from the chimneys: twelve soft puffs each ---- */
  let puffMat=null;const haze=new T.Color('#dfe2e4');
  function puffs(o){if(!puffMat){const c=document.createElement('canvas');c.width=c.height=64;const pen=c.getContext('2d'),g=pen.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'rgba(255,255,255,.62)');g.addColorStop(.45,'rgba(255,255,255,.26)');g.addColorStop(1,'rgba(255,255,255,0)');pen.fillStyle=g;pen.fillRect(0,0,64,64);pen.globalCompositeOperation='destination-out';for(let i=0;i<16;i++){const a=i*2.4,r=9+15*((i*.618)%1),x=32+Math.cos(a)*r,y=32+Math.sin(a)*r,h=pen.createRadialGradient(x,y,0,x,y,8);h.addColorStop(0,'rgba(0,0,0,.42)');h.addColorStop(1,'rgba(0,0,0,0)');pen.fillStyle=h;pen.fillRect(0,0,64,64);}puffMat=new T.CanvasTexture(c);}
@@ -65,6 +72,7 @@ export function install(G){
  G.on('tick',(dt0)=>{const dt=Math.min(typeof dt0==='number'?dt0:dt0?.dt||.016,.1);if(!(dt>0))return;if(!bare)sweep();
   for(const id in homes)if(homes[id].d<150){drift(homes[id],dt);if(dark>.02)for(const l of homes[id].lamps)if(l.userData.fire)l.intensity=dark*l.userData.power*(.86+.09*Math.sin(clock*9.1)+.06*Math.sin(clock*17.3));}clock+=dt;
   slow-=dt;if(slow>0)return;slow=.5;look();shine();
-  if(document.hidden||failed>4||document.getElementById('load'))return;for(const id in K.HOMES)if(!homes[id]&&!coming[id]&&far(id)<NEAR&&G.horse.RIG?.()?.ready){load(id);break;}});
- G.homes={K,load,gate,arriving,ground,blocks,get card(){return card;},get dark(){return dark;},get all(){return homes;},get parts(){return parts;},own:id=>!!K.HOMES[id]};
+  if(document.hidden||failed>4||document.getElementById('load'))return;for(const id in K.HOMES)if(!homes[id]&&!coming[id]&&far(id)<NEAR&&G.horse.RIG?.()?.ready){load(id);break;}
+  if(!Object.keys(coming).length&&![...sheds].some(o=>o.busy)){let best=null,least=170;for(const o of sheds)if(!o.root){const d=Math.hypot(P.pos.x-o.x,P.pos.z-o.z);if(d<least){least=d;best=o;}}if(best)raise(best);}});
+ G.homes={K,load,gate,arriving,ground,blocks,get card(){return card;},get dark(){return dark;},get all(){return homes;},get parts(){return parts;},own:id=>!!K.HOMES[id],block,get plots(){return sheds;}};
 }

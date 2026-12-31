@@ -1,10 +1,28 @@
 /* Firelight Lodge: whole logs on a stone foot, a steep roof that carries a winter of snow, a hearth that never goes out. The gable of the
    house looks along +z of its frame over the yard; the stable stands with its back to the rock wall. */
+function helpers(X){const {T,hash,PI}=X;
+ /* ice along an eave from a to b */
+ const icicles=(b,a,c,n,s=0)=>{for(let i=0;i<n;i++){const t=(i+hash(i,s+2)*.8)/n,q=hash(i,s+5),l=.07+.34*q*q*q;b.put(new T.ConeGeometry(.012+.030*q,l,5,1,true),'ice',a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t-l/2,a[2]+(c[2]-a[2])*t,[PI,0,0],null);}};
+ return{icicles};}
+/** the stable: n stalls in a row along x, the middle of the row at (x,y,z), its doors looking along +z turned by ry */
+export function* stable(X,{n,st,x,y,z,ry,name}){
+ const {T,Part,wall,planks,logs,sheet,halfDoor,lantern,hash,soft,wave,PI}=X,{icicles}=helpers(X);
+ const L=n*st+.4,b=new Part(name),F=1.42,B=-2.15,zc=(F+B)/2,half=(F-B)/2+.85,E=2.95,R=2.55;b.at(x,y,z,ry);
+  b.box(L+.3,.46,F-B+.55,'darkstone',0,-.19,zc,null,.03);for(let i=0;i<4;i++){logs(b,{w:L/4-.05,n:11,r:.165,x:(i-1.5)*L/4,z:B,ry:PI,over:.0});yield;}for(const s of[-1,1]){logs(b,{w:F-B,n:17,r:.165,x:s*(L/2-.12),z:zc,ry:s*PI/2,half:.5,over:.30,upto:y=>Math.max(0,Math.min((F-B)/2+.30,half*(1-(y+.34-E)/R)))});yield;}
+  for(let i=0;i<=n;i++){const x=(i-n/2)*st;b.log([x,0,F],[x,2.72,F],.20,'honey');b.solid(.4,2.7,.4,x,0,F);for(const q of[-1,1])if(i+q>=0&&i+q<=n)b.log([x+q*.12,1.98,F],[x+q*.80,2.66,F],.085,'honey',null);}
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++)b.log([(i-2)*L/4-(i?0:.35),2.86+j*.31,F-(j?.10:0)],[(i-1)*L/4+(i===3?.35:0),2.86+j*.31,F-(j?.10:0)],j?.165:.185,'honey');for(let i=0;i<n;i++)halfDoor(b,{x:(i-(n-1)/2)*st,z:F-.02,w:st-.42,mat:'red_',trim:'cream'});yield;
+  for(let i=1;i<n;i++){const x=(i-n/2)*st;planks(b,F-B-.5,1.55,.07,'honey',x,.80,zc,{lie:true,pitch:.2,ry:PI/2});b.solid(.1,1.6,F-B-.5,x,0,zc);}
+  for(let i=0;i<n;i++){const x=(i-(n-1)/2)*st;b.box(st-.2,.10,F-B-.3,'straw',x,.06,zc,null,.03);for(let k=0;k<8;k++)b.ball(.36+.2*hash(k,i),.08,.30+.14*hash(k,i+3),'straw',x+(hash(k,i+7)-.5)*2.3,.11,zc+(hash(k,i+9)-.5)*2.6,[0,k,0],9);b.box(.9,.42,.36,'honey',x-.8,1.1,B+.42,null,.02);for(let k=0;k<6;k++)b.box(.028,.56,.028,'iron',x+.45+k*.12,1.62,B+.44,[.22,0,0],0);b.ball(.34,.24,.13,'straw',x+.75,1.66,B+.36,null,9);}yield;
+  /* the roof, and a gable in the middle with the door to the hayloft */
+  const brow=s=>Math.max(0,1-Math.abs(s)/2.35)*2.15,top=E+.02;sheet(b,{len:L+1.1,half,rise:R,y:top,z:zc,thick:.16,mat:'shingle',ns:60,nu:18,round:.015,droop:0,ends:0,k:1.1,lift:(s,u)=>u>0?brow(s)*soft(0,.62,u):0});
+  sheet(b,{len:L+1.0,half:half-.02,rise:R+.05,y:top+.32,z:zc,thick:.33,mat:'snow',ns:110,nu:24,round:.09,droop:.09,ends:.45,k:.5,lift:(s,u)=>(u>0?brow(s)*soft(0,.62,u):0)+.05*wave(s*.8,u*3)+.028*wave(s*2.3+4,u*7),edge:(s,q)=>.08*wave(s*.9+q*3,q)});yield;
+  wall(b,{w:4.5,h:.05,t:.12,mat:'shingle',y:E-.02,z:F+.02,top:[[2.25,.02],[0,2.02],[-2.25,.02]],holes:[{x:0,y:.12,w:1.3,h:1.12}],solid:false});planks(b,1.3,1.12,.05,'red_',0,E+.66,F+.05,{pitch:.17});for(const q of[-1,1]){b.box(.12,1.26,.16,'cream',q*.69,E+.66,F+.10);b.beam([q*2.35,E-.02,F+.62],[0,E+2.13,F+.62],.20,.08,'dark');}b.box(1.5,.12,.16,'cream',0,E+1.27,F+.10);b.box(1.5,.12,.18,'cream',0,E+.06,F+.10);b.log([0,E+1.60,F-.3],[0,E+1.60,F+1.15],.10,'honey');b.tube([[0,E+1.5,F+1.0],[0,E+.9,F+1.0]],.016,'cloth');
+  for(const q of[-1,1])icicles(b,[q*2.6,E-.12,F+.80],[q*(L/2+.4),E-.12,F+.80],Math.round((L/2-2.2)*5.4),q+3);for(const i of[0,2,6,8].filter(i=>i<=n))lantern(b,(i-n/2)*st,2.0,F+.48,1.05,[0,.26]);{for(const [i,k]of[[1,1],[5,1]].filter(q=>q[0]<=n))b.lathe([[0,.02],[.13,.02],[.165,.30],[.15,.30],[.12,.05]],'iron',(i-n/2)*st,0,F+.50,14);}
+  b.solid(L,R*.7,2,0,E,zc);return yield* b.finish();}
 export function* build(X,h){
  const {T,Part,wall,planks,logs,sheet,door,halfDoor,lantern,chimney,fence,ground,words,turned,H,hash,soft,wave,PI}=X,groups=[],smoke=[],fires=[],r=.18,step=r*1.82;
  const put=(at,y0,[x,y,z])=>{const c=Math.cos(at.turn),s=Math.sin(at.turn);return[at.x+x*c+z*s,y0+y,at.z-x*s+z*c];};
- /* ice along an eave from a to b */
- const icicles=(b,a,c,n,s=0)=>{for(let i=0;i<n;i++){const t=(i+hash(i,s+2)*.8)/n,q=hash(i,s+5),l=.07+.34*q*q*q;b.put(new T.ConeGeometry(.012+.030*q,l,5,1,true),'ice',a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t-l/2,a[2]+(c[2]-a[2])*t,[PI,0,0],null);}};
+ const {icicles}=helpers(X);
  const heap=(b,x,y,z,w,d,k)=>b.ball(w,k,d,'snow',x,y,z,[0,hash(x,z)*3,0],14);
  const stack=(b,x,y,z,ry,w,rows,L=.62)=>turned(b,x,y,z,ry,()=>{for(let j=0;j<rows;j++)for(let i=0,n=Math.floor(w/.19)-(j%2);i<n;i++)b.log([-w/2+.10+(i+(j%2)*.5)*.19,.10+j*.165,-L/2+.03*hash(i,j)],[-w/2+.10+(i+(j%2)*.5)*.19,.10+j*.165,L/2-.03*hash(j,i)],.088,'dark');b.solid(w,rows*.17,L,0,0,0);});
  /* ================= the lodge ================= */
@@ -43,18 +61,7 @@ export function* build(X,h){
   stack(b,-W/2-.62,-1.05,-.1,PI/2,2.1,9);stack(b,-W/2-.62,-1.05,2.9,PI/2,1.8,7);for(let i=0;i<9;i++){const x=-hw-.35+.3*hash(i,2),z=-3.6+i*.95;heap(b,x,H(h.house.x+x,h.house.z+z)-y0,z,.75,.75,.26+.12*hash(i,3));}for(let i=0;i<9;i++){const x=hw+.65+.3*hash(i,4),z=-3.6+i*.95;heap(b,x,H(h.house.x+x,h.house.z+z)-y0,z,.7,.75,.24+.12*hash(i,5));}
   b.solid(W,RISE*.55,D,0,E+.2,0);groups.push(yield* b.finish());}
  /* ================= the stable ================= */
- {const n=h.barn.n,st=h.barn.step,L=n*st+.4,zm=h.barn.z0+st*(n-1)/2,y0=H(h.barn.x,zm),b=new Part('Firelight Lodge | stable'),F=1.42,B=-2.15,zc=(F+B)/2,half=(F-B)/2+.85,E=2.95,R=2.55;b.at(h.barn.x,y0,zm,-PI/2);
-  b.box(L+.3,.46,F-B+.55,'darkstone',0,-.19,zc,null,.03);for(let i=0;i<4;i++){logs(b,{w:L/4-.05,n:11,r:.165,x:(i-1.5)*L/4,z:B,ry:PI,over:.0});yield;}for(const s of[-1,1]){logs(b,{w:F-B,n:17,r:.165,x:s*(L/2-.12),z:zc,ry:s*PI/2,half:.5,over:.30,upto:y=>Math.max(0,Math.min((F-B)/2+.30,half*(1-(y+.34-E)/R)))});yield;}
-  for(let i=0;i<=n;i++){const x=(i-n/2)*st;b.log([x,0,F],[x,2.72,F],.20,'honey');b.solid(.4,2.7,.4,x,0,F);for(const q of[-1,1])if(i+q>=0&&i+q<=n)b.log([x+q*.12,1.98,F],[x+q*.80,2.66,F],.085,'honey',null);}
-  for(let i=0;i<4;i++)for(let j=0;j<3;j++)b.log([(i-2)*L/4-(i?0:.35),2.86+j*.31,F-(j?.10:0)],[(i-1)*L/4+(i===3?.35:0),2.86+j*.31,F-(j?.10:0)],j?.165:.185,'honey');for(let i=0;i<n;i++)halfDoor(b,{x:(i-(n-1)/2)*st,z:F-.02,w:st-.42,mat:'red_',trim:'cream'});yield;
-  for(let i=1;i<n;i++){const x=(i-n/2)*st;planks(b,F-B-.5,1.55,.07,'honey',x,.80,zc,{lie:true,pitch:.2,ry:PI/2});b.solid(.1,1.6,F-B-.5,x,0,zc);}
-  for(let i=0;i<n;i++){const x=(i-(n-1)/2)*st;b.box(st-.2,.10,F-B-.3,'straw',x,.06,zc,null,.03);for(let k=0;k<8;k++)b.ball(.36+.2*hash(k,i),.08,.30+.14*hash(k,i+3),'straw',x+(hash(k,i+7)-.5)*2.3,.11,zc+(hash(k,i+9)-.5)*2.6,[0,k,0],9);b.box(.9,.42,.36,'honey',x-.8,1.1,B+.42,null,.02);for(let k=0;k<6;k++)b.box(.028,.56,.028,'iron',x+.45+k*.12,1.62,B+.44,[.22,0,0],0);b.ball(.34,.24,.13,'straw',x+.75,1.66,B+.36,null,9);}yield;
-  /* the roof, and a gable in the middle with the door to the hayloft */
-  const brow=s=>Math.max(0,1-Math.abs(s)/2.35)*2.15,y=E+.02;sheet(b,{len:L+1.1,half,rise:R,y,z:zc,thick:.16,mat:'shingle',ns:60,nu:18,round:.015,droop:0,ends:0,k:1.1,lift:(s,u)=>u>0?brow(s)*soft(0,.62,u):0});
-  sheet(b,{len:L+1.0,half:half-.02,rise:R+.05,y:y+.32,z:zc,thick:.33,mat:'snow',ns:110,nu:24,round:.09,droop:.09,ends:.45,k:.5,lift:(s,u)=>(u>0?brow(s)*soft(0,.62,u):0)+.05*wave(s*.8,u*3)+.028*wave(s*2.3+4,u*7),edge:(s,q)=>.08*wave(s*.9+q*3,q)});yield;
-  wall(b,{w:4.5,h:.05,t:.12,mat:'shingle',y:E-.02,z:F+.02,top:[[2.25,.02],[0,2.02],[-2.25,.02]],holes:[{x:0,y:.12,w:1.3,h:1.12}],solid:false});planks(b,1.3,1.12,.05,'red_',0,E+.66,F+.05,{pitch:.17});for(const q of[-1,1]){b.box(.12,1.26,.16,'cream',q*.69,E+.66,F+.10);b.beam([q*2.35,E-.02,F+.62],[0,E+2.13,F+.62],.20,.08,'dark');}b.box(1.5,.12,.16,'cream',0,E+1.27,F+.10);b.box(1.5,.12,.18,'cream',0,E+.06,F+.10);b.log([0,E+1.60,F-.3],[0,E+1.60,F+1.15],.10,'honey');b.tube([[0,E+1.5,F+1.0],[0,E+.9,F+1.0]],.016,'cloth');
-  for(const q of[-1,1])icicles(b,[q*2.6,E-.12,F+.80],[q*(L/2+.4),E-.12,F+.80],62,q+3);for(const i of[0,2,6,8])lantern(b,(i-n/2)*st,2.0,F+.48,1.05,[0,.26]);{b.at(h.barn.x,y0,zm,-PI/2);for(const [i,k]of[[1,1],[5,1]])b.lathe([[0,.02],[.13,.02],[.165,.30],[.15,.30],[.12,.05]],'iron',(i-n/2)*st,0,F+.50,14);}
-  b.solid(L,R*.7,2,0,E,zc);groups.push(yield* b.finish());}
+ groups.push(yield* stable(X,row(h,H,'Firelight Lodge | stable')));
  /* ================= the yard ================= */
  {const b=new Part('Firelight Lodge | yard'),g=h.gate,p=h.pasture,at=(x,z)=>[x,H(x,z),z],prop=(t,x,z,ry,k=1)=>{const [a,y,c]=at(x,z);return b.prop(t,a,y,c,ry,k);};
   /* the gate: two trunks, one across, and the name on a board that hangs from chains */
@@ -74,3 +81,4 @@ export function* build(X,h){
  const snow=ground({x0:-296,z0:-318,x1:-252,z1:-276,step:.8,name:'trodden snow',map:'ground/snow_diff.webp',k:1.6,color:'#cdd6df',gain:1.35,own:.3,shape:(x,z)=>Math.max(1-soft(.6,3.2,d(x,z,-278.8,-309.8,-257.4,-287.2)+worn(x,z)*.9),(1-soft(1.2,2.7,Math.abs(z+299)+worn(x,z)))*(1-soft(285,294,-x)),(1-soft(1.6,3.2,Math.abs((x+266)*.77-(z+286)*.64)+worn(x,z)))*(1-soft(-281,-277,z))*soft(-292,-288,z))*.97});
  return{groups,ground:[snow,...fires],smoke,lamps:[[-267.5,H(-267.5,-298.6)+1.0,-298.6,12,1],[h.barn.x-2.7,H(h.barn.x,h.barn.z0)+2.2,h.barn.z0+h.barn.step*(h.barn.n-1)/2,9],[h.house.x,H(h.house.x,h.house.z)+2.9,h.house.z+6.2,9]]};
 }
+const row=(h,H,name)=>{const {x,z0,step,n}=h.barn,z=z0+step*(n-1)/2;return{n,st:step,x,z,y:H(x,z),ry:-Math.PI/2,name};};

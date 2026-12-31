@@ -208,5 +208,5 @@ export function createParts({G}){
  /** words cut into a board, w metres wide */
  function words(b,text,w,h,x,y,z,ry=0,ink='#2b1c10',font=600){const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);const q=c.getContext('2d');let size=c.height*.72;do{q.font=font+' '+size+'px Georgia, serif';size*=.95;}while(q.measureText(text).width>960);q.textAlign='center';q.textBaseline='middle';q.fillStyle='rgba(255,240,205,.55)';q.fillText(text,512,c.height*.52+3);q.fillStyle=ink;q.fillText(text,512,c.height*.52);
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const m=new T.MeshStandardMaterial({name:'Homes | carved words',map:t,transparent:true,roughness:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});b.put(new T.PlaneGeometry(w,h),m,x,y,z,[0,ry,0],null);}
- return{flames:()=>G.boutique?.decor?.materials?.flame,T,K,art,W,M,Part,wall,quoins,planks,logs,sheet,tiles,ridgeTiles,window:window_,door,halfDoor,lantern,flowerBox,chimney,fence,lowWall,ground,words,turned,night,H,hash,soft,wave,PI,TAU};
+ return{flames:()=>G.boutique?.decor?.materials?.flame,T,K,art,W,M,wood,paint,surface,Part,wall,quoins,planks,logs,sheet,tiles,ridgeTiles,window:window_,door,halfDoor,lantern,flowerBox,chimney,fence,lowWall,ground,words,turned,night,H,hash,soft,wave,PI,TAU};
 }

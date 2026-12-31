@@ -204,6 +204,9 @@ export function install(G){
   const def=BUILDINGS[t], sl=SLOTS[sid]; if(!def||!sl)return null;
   const g=new THREE.Group(); g.name='Building '+sid; const A=W.ranchArchitecture; const rec={g,coll:null,stalls:[]};
   const ry=Math.atan2(-sl.x+ranchOf(sl.ranch).x,-sl.z+ranchOf(sl.ranch).z);   // the door faces the ranch
+  if(t==='stable'&&G.homes?.block){   // two stalls in the way of building of the ranch they belong to (assets/homes); the doors face the ranch, square to the plot
+   const q=Math.round(ry/(Math.PI/2))*Math.PI/2; for(const lx of[-1.65,1.65]){const [wx,wz]=rotXZ(lx,-0.15,q);rec.stalls.push({x:sl.x+wx,z:sl.z+wz,ry:q});}
+   g.position.set(0,0,0); scene.add(g); rec.lift=G.homes.block({ranch:sl.ranch,x:sl.x,z:sl.z,ry:q,into:g}); return rec; }
   if(t==='stable'){ for(const lz of[-1.65,1.65]){const st=A.buildOpenStall();st.position.set(0,0,lz);g.add(st);const [wx,wz]=rotXZ(-0.1,lz,ry);rec.stalls.push({x:sl.x+wx,z:sl.z+wz,ry:ry-Math.PI/2});} }
   else if(t==='house'){ g.add(A.buildCottage({variant:Math.abs(Math.round(sl.x+sl.z))%4})); }
   else if(t==='shed'){ g.add(A.buildOutbuilding({width:3.2,depth:2.6,height:2.4,animatedDoorOpening:{width:.9,height:1.7}})); }
@@ -217,7 +220,7 @@ export function install(G){
   if(def.precise&&W.solidWorld){rec.solid=true;W.solidWorld.register(g,{primitives:true});}
   return rec;
  }
- function disposeBuilding(sid){const b=built[sid];if(!b)return;scene.remove(b.g);if(b.solid)W.solidWorld.unregister(b.g);if(b.coll){const i=W.colliders.indexOf(b.coll);if(i>=0)W.colliders.splice(i,1);}delete built[sid];}
+ function disposeBuilding(sid){const b=built[sid];if(!b)return;b.lift?.();scene.remove(b.g);if(b.solid)W.solidWorld.unregister(b.g);if(b.coll){const i=W.colliders.indexOf(b.coll);if(i>=0)W.colliders.splice(i,1);}delete built[sid];}
  function syncBuildings(){const s=S.fresh();if(!s)return;const want=(s.land&&s.land.b)||{};
   for(const sid in built)if(!want[sid]||want[sid].t!==built[sid].t)disposeBuilding(sid);
   for(const sid in want){if(built[sid]||!SLOTS[sid]||!BUILDINGS[want[sid].t])continue;const rec=buildMesh(sid,want[sid].t);if(rec){rec.t=want[sid].t;built[sid]=rec;}}
