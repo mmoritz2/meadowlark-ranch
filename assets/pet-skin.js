@@ -11,7 +11,7 @@
  * material: no extra meshes, textures or draw calls. */
 import {dressEuropeanDragon,dressDragonEyes} from './dragon-skin.js?v=creatures-1';
 import {gryphlingWings,gryphlingPaint} from './pet-gryphling.js?v=creatures-1';
-import {FOX_COATS} from './pet-fox.js?v=creatures-1';
+import {FOX_COATS} from './pet-fox.js?v=in-slices-1';
 const AXIS={'+x':[1,0,0],'-x':[-1,0,0],'+y':[0,1,0],'-y':[0,-1,0],'+z':[0,0,1],'-z':[0,0,-1]};
 const HELPERS=`
 float pkH(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}

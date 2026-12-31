@@ -13,7 +13,7 @@ import {createPetLibrary} from './pet-library.js?v=creatures-1';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 import {createWildBird} from './wild-birds.mjs?v=creatures-1';
-import {bodySteps,bodyWork,boundAnimal} from './animal-lod.mjs?v=creatures-1';
+import {bodySteps,bodyWork,boundAnimal} from './animal-lod.mjs?v=in-slices-1';
 import {inSteps} from './in-steps.mjs?v=1';
 
 const plain={sheen:null,sheenRoughness:null,sheenColor:null,clearcoat:null};   // a plainer, cheaper coat than a pet's

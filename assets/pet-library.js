@@ -42,7 +42,7 @@ const GAIT_OFF={walk:[0.25,0.75,0,0.5],trot:[0,0.5,0.5,0],run:[0,0.06,0.5,0.56]}
    case and punctuation are dropped ("R_hip_jnt" finds "R_hip_jnt.14_012") */
 function boneFinder(obj){const bones=[];obj.traverse(o=>{if(o.isBone)bones.push(o);});
  return n=>{if(!n)return null;const k=norm(n);let best=null,bl=1e9;for(const b of bones){if(b.name===n)return b;const m=norm(b.name);if(m===k)return b;if(k&&m.startsWith(k)&&m.length<bl){best=b;bl=m.length;}}return best;};}
-import {petFinish} from './pet-skin.js?v=creatures-1';
+import {petFinish} from './pet-skin.js?v=in-slices-1';
 import {inSteps} from './in-steps.mjs?v=1';
 export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestURL=new URL('./models/pets/manifest.json',import.meta.url),patch=null,warn=(...a)=>console.warn(...a),construct=null}){
  manifestURL=new URL(manifestURL,import.meta.url);
@@ -283,7 +283,7 @@ export function createPetLibrary({THREE,GLTFLoader,clone,manifest=null,manifestU
  const rigged=new Map();let autorigMod=null,autorigTry=0;   // autorigTry: a browser may remember a module that was lost, so each new try asks under a new address
  function autorig(g,key,e,href){
   const rk=href+'|'+JSON.stringify(e.autorig);if(rigged.has(rk))return rigged.get(rk);
-  if(!autorigMod)autorigMod=import('./pet-autorig.js?v=yard-1'+(revision?'&build='+revision:'')+(autorigTry?'&again='+autorigTry:'')).catch(err=>{autorigMod=null;autorigTry++;throw new Error('autorig module did not load ('+err.message+')');});
+  if(!autorigMod)autorigMod=import('./pet-autorig.js?v=in-slices-1'+(revision?'&build='+revision:'')+(autorigTry?'&again='+autorigTry:'')).catch(err=>{autorigMod=null;autorigTry++;throw new Error('autorig module did not load ('+err.message+')');});
   const p=autorigMod.then(M=>{const fn=typeof M.autorig==='function'?M.autorig:typeof M.default==='function'?M.default:null;if(!fn)throw new Error('pet-autorig.js exports no autorig function');
    const copy={scene:clone(g.scene),animations:(g.animations||[]).map(c=>c.clone()),parser:g.parser,userData:Object.assign({},g.userData)};
    return Promise.resolve(fn({THREE,clone,gltf:copy,scene:copy.scene,animations:copy.animations,entry:e,key,options:e.autorig===true?{}:e.autorig,rest:createRest()})).then(r=>{

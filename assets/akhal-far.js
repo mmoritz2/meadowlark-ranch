@@ -2,7 +2,7 @@
  * grazing), so that a herd on the next hill costs next to nothing. world-horse-lod.mjs decides who is shown so and moves them.
  *
  * Every breed is baked once, in small steps between two pictures; what colour a horse has is said by his own materials. */
-import {hangingPoint} from './akhal-hair.js?v=living-sky-1';
+import {hangingPoint} from './akhal-hair.js?v=in-slices-1';
 import {FAR_COATS} from './akhal-far-coats.js?v=murgese-1';
 /** Triangles of mane and tail that are left; the hairs lie in the file so that the first ones cover him best. */
 const HAIR=7200;
