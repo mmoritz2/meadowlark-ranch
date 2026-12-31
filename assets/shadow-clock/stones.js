@@ -1,6 +1,6 @@
 /* What the Shadow Clock looks like: the tall stones, the slabs, the old clock table, the light through an eye. The shapes come
    from tools/shadow-clock/bake.mjs, the rock pictures are the ones the waterfall already uses. No lights are added to the scene. */
-import {EYE,EYE_R,FACE,STONES,HOURS,HOLLOWS,sunAt,spotOf} from './rules.mjs?v=sky-isles-1';
+import {EYE,EYE_R,FACE,STONES,HOURS,HOLLOWS,sunAt,spotOf} from './rules.mjs?v=butterfly-1';
 import {PICTURES,SIGNS,carve,grooves} from './pictures.mjs?v=1';
 const FILE=new URL('../models/shadow-clock/stones.bin?v=1',import.meta.url).href;
 /** the rocks: colour, how much moss, lichen and snow, and what lies on it */

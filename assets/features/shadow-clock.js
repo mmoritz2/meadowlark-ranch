@@ -1,6 +1,6 @@
 /* Feature package 'shadow-clock': five tall stones with an eye, five sleeping slabs, and an old clock in the meadow
    behind Loon Lake. This file holds the door, the page and what is remembered; what happens in the valley is in assets/shadow-clock/. */
-import * as R from '../shadow-clock/rules.mjs?v=sky-isles-1';
+import * as R from '../shadow-clock/rules.mjs?v=butterfly-1';
 import {svgOf,signOf} from '../shadow-clock/pictures.mjs?v=1';
 export const id='shadow-clock';
 export function install(G){
@@ -8,7 +8,7 @@ export function install(G){
  const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),kept=()=>R.clean(S.fresh()?.shadow);
  /* ---- where the old clock stands: in the meadow behind Loon Lake, and beside whatever the player has built there ---- */
  function home(){const own=G.ranchSys?.decorObjs||[];for(const [x,z]of R.HOME)if(!own.some(o=>Math.hypot((o.d?.x??999)-x,(o.d?.z??999)-z)<6))return {x,z};return {x:R.HOME[0][0],z:R.HOME[0][1]};}
- const load=()=>valley?Promise.resolve(valley):coming||=import('../shadow-clock/valley.js?v=sky-isles-1').then(m=>{const at=home();for(const m of [rows[0].map,rows[0].mini])Object.assign(m,at);return m.createValley({G,home:at,kept,onWake,onWhole,onPage:open});}).then(v=>valley=v).catch(e=>{console.warn('shadow clock',e);failed++;wait=30;return null;}).finally(()=>{coming=null;});
+ const load=()=>valley?Promise.resolve(valley):coming||=import('../shadow-clock/valley.js?v=butterfly-1').then(m=>{const at=home();for(const m of [rows[0].map,rows[0].mini])Object.assign(m,at);return m.createValley({G,home:at,kept,onWake,onWhole,onPage:open});}).then(v=>valley=v).catch(e=>{console.warn('shadow clock',e);failed++;wait=30;return null;}).finally(()=>{coming=null;});
 
  /* ---- what is remembered and given ---- */
  function onWake(id){let r=null;S.sync(s=>{r=R.wake(s.shadow,id);if(!r.fresh)return;s.shadow=r.rec;G.money.payReward(s,R.GIFT);});if(r.fresh){G.money.refreshWallet?.();G.run('shadowClock',{woke:id,found:R.count(r.rec)});G.ui?.rerender?.('shadowPanel');}return r;}
