@@ -1,9 +1,9 @@
-/* Boards that lap over one another and roofs of split shingles, for the ranches built of timber (assets/homes/{loon,barleyfold}.js).
+/* Boards that lap over one another and roofs of split shingles, for the ranches built of timber (assets/homes/{loon,barleyfold,meadowlark}.js).
    Everything is laid into a Part of assets/homes/parts.js. */
 const STRIP=[.924,.770,.616,.462,.308,.155],WIDE=.040;
 export function createTimber(X){
  const {T,Part,PI,hash,wall}=X,made=new Map();
- const COLORS={white:['white paint','#f1ede2'],navy:['harbour blue paint','#42505d'],mist:['lake mist paint','#b1b2a8'],barn:['barn red paint','#8f3327'],butter:['butter paint','#e5c987'],leaf:['bottle green paint','#4c6350'],jute:['jute cloth','#b59b6e']};
+ const COLORS={white:['white paint','#f1ede2'],navy:['harbour blue paint','#42505d'],mist:['lake mist paint','#b1b2a8'],barn:['barn red paint','#8f3327'],butter:['butter paint','#e5c987'],leaf:['bottle green paint','#4c6350'],jute:['jute cloth','#b59b6e'],oat:['oat paint','#ecd8ae'],sage:['sage paint','#a0a68a'],moss:['meadow green paint','#5b7355']};
  const mat=name=>{let m=made.get(name);if(!m)made.set(name,m=name==='cedar'||name==='slate'?shake(name):X.paint(...COLORS[name]));return m;};
  /* lapped boards are darker where the next one lies over them */
  const lapped=name=>{let m=made.get(name+' lapped');if(!m){m=X.paint(COLORS[name][0]+' lapped',COLORS[name][1]);m.vertexColors=true;made.set(name+' lapped',m);}return m;};
@@ -67,7 +67,7 @@ export function createTimber(X){
  /** a little house on the ridge that lets the warm air out: four posts, slats, its own roof; the top of its spike is given back */
  function cupola(b,x,y,z,{w=1.1,h=1.0,trim='white',kind='cedar',slats='white'}={}){const M=mat(trim),S=mat(slats);b.box(w+.16,.5,w+.16,M,x,y+.05,z,null,.012);b.box(w+.30,.07,w+.30,M,x,y+.33,z,null,.015);
   for(const p of[-1,1])for(const q of[-1,1])b.box(.13,h,.13,M,x+p*(w/2-.065),y+.36+h/2,z+q*(w/2-.065),null,.01);b.box(w-.2,h,w-.2,'soot',x,y+.36+h/2,z,null,0);
-  const n=Math.round(h/.115);for(let i=0;i<n;i++)for(const [dx,dz,r]of[[0,1,0],[0,-1,PI],[1,0,PI/2],[-1,0,-PI/2]])b.box(w-.27,.012,.10,S,x+dx*(w/2-.07),y+.42+(i+.5)*(h-.1)/n,z+dz*(w/2-.07),[dz*.62,r&&dz===0?0:0,dx*-.62].map((v,k)=>k===1?(dx?PI/2:0):k===0?(dx?.62*dx:.62*dz):0),0);
+  const n=Math.round(h/.115);for(let f=0;f<4;f++)X.turned(b,x,y,z,f*PI/2,()=>{for(let i=0;i<n;i++)b.box(w-.27,.012,.10,S,0,.42+(i+.5)*(h-.1)/n,w/2-.07,[.62,0,0],0);});
   b.box(w+.24,.10,w+.24,M,x,y+.36+h+.04,z,null,.015);const Y=y+.36+h+.08,R=(w+.44)/2,H=.72;for(let i=0;i<4;i++)X.turned(b,x,Y+H,z,i*PI/2,()=>shingles(b,{len:R*2,run:R,drop:H,kind,row:.15,pitch:.14,seed:i+3,cutL:t=>R*(1-t),cutR:t=>R*(1-t)}));
   b.ball(.07,.10,.07,'brass',x,Y+H+.05,z,null,10);b.box(.03,.9,.03,'iron',x,Y+H+.45,z,null,0);return[x,Y+H+.9,z];}
  /** a turned post with a foot and a collar, as porches have them */

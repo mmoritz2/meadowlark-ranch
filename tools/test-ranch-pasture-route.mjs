@@ -21,26 +21,23 @@ const {createRanchBuilderArt}=await import(asset('assets/ranch-builder-art.js'))
 const {installTackSummonStall,TACK_SUMMON_STALL:TACK}=await import(asset('assets/features/tack-summon-stall.js'));
 const {createArrivalArt}=await import(asset('assets/ranch-arrival-art.js'));
 const {installEstateOutbuildings}=await import(asset('assets/estate-outbuildings.mjs'));
-const {installEstateOpenStalls}=await import(asset('assets/estate-open-stalls.mjs'));
-const {buildArrivalStable}=await import(asset('assets/arrival-stable.mjs'));
+const {createMeadowlark}=await import(asset('assets/homes/meadowlark.js'));
 const textureThree={...T,TextureLoader:class{load(){return new T.Texture();}}};
 // Canvas lettering / texture IO only. All measured building geometry is real.
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(t,p)=>p in t?t[p]:(()=>{})})})};
+globalThis.document={createElement:()=>({getContext:()=>new Proxy({measureText:()=>({width:100})},{get:(t,p)=>p in t?t[p]:(()=>{})})})};
 function literal(s,name){const m=s.match(new RegExp('(?:const|export const) '+name+'=(?:Object.freeze\\()?((?:\\{)[^;]+?\\})(?:\\))?;'));assert(m,`${name} actual literal`);return Function(`return (${m[1]});`)();}
 const pasture=literal(core,'PAST'),horse=literal(core,'SUMMON_STALL'),barn=literal(core,'BARN_ROW');
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function segDist(p,w){const dx=w.x2-w.x1,dz=w.z2-w.z1,t=Math.max(0,Math.min(1,((p.x-w.x1)*dx+(p.z-w.z1)*dz)/(dx*dx+dz*dz)));return Math.hypot(p.x-w.x1-t*dx,p.z-w.z1-t*dz);}
 function geometry(){
  const scene=new T.Scene(),solid=createSolidWorld({THREE:T}),architecture=createRanchArchitecture({THREE:T,loadTextures:false});
- assert(core.includes('installEstateOutbuildings({THREE,architecture:ranchArchitecture})'));assert(core.includes('installEstateOpenStalls({THREE,architecture:ranchArchitecture})'));
- installEstateOutbuildings({THREE:T,architecture});installEstateOpenStalls({THREE:T,architecture});
+ assert(core.includes('installEstateOutbuildings({THREE,architecture:ranchArchitecture})'));assert(core.includes('meadow.dress(ranchArchitecture);'));assert(core.includes('for(const g of[meadow.hall(),meadow.row(),meadow.house()]){scene.add(g);followCamera.register(g);}'));
+ installEstateOutbuildings({THREE:T,architecture});
  const art=createRanchBuilderArt({THREE:textureThree,GLTFLoader:class{},architecture,deferModels:true});
  const arrival=createArrivalArt({THREE:textureThree});
  const add=(g,x,z,ry=0,scale=1)=>{g.position.set(x,0,z);g.rotation.y=ry;g.scale.setScalar(scale);scene.add(g);solid.register(g,{primitives:true});return g;};
- const row=new T.Group();for(let i=0;i<barn.n;i++){const stall=architecture.buildOpenStall();stall.position.set(barn.x,0,barn.z0+i*barn.step);row.add(stall);}add(row,0,0);
- const placement=core.match(/b\.position\.set\((-16),0,(-14)\);/);assert(placement,'unchanged real main barn placement');
- const barnA=core.indexOf(' const b=ranchArchitecture.buildBarn();'),barnB=core.indexOf(' b.position.set(-16,0,-14);',barnA);assert(barnA>=0&&barnB>barnA);
- const mainBarn=Function('ranchArchitecture','buildArrivalStable','THREE',core.slice(barnA,barnB)+'return b;')(architecture,buildArrivalStable,T);add(mainBarn,+placement[1],+placement[2]);
+ const meadow=createMeadowlark({G:{world:{ranchBuilderArt:art,arrivalArt:arrival,groundH:()=>0},THREE:textureThree}});meadow.dress(architecture);
+ const [mainBarn,row,house]=[meadow.hall(),meadow.row(),meadow.house()];for(const g of[mainBarn,row,house]){scene.add(g);g.updateMatrixWorld(true);solid.register(g,{primitives:true});}
  const shellMatch=core.match(/const shell=ranchArchitecture\.buildOutbuilding\((\{width:4\.6[^;]+\})\);/);assert(shellMatch);
  const shell=add(architecture.buildOutbuilding(Function(`return (${shellMatch[1]});`)()),horse.x,horse.z,Math.PI);
  const stand=add(art.create('grandstand'),STAND.x,STAND.z,STAND.rotation);
@@ -61,7 +58,7 @@ function geometry(){
  const a=core.indexOf('function addBuilding(o){'),b=core.indexOf('function mkChest(',a);assert(a>=0&&b>a);
  W.addBuilding=Function('scene','groundH','followCamera','solidWorld','colliders','nameSprite',core.slice(a,b)+'return addBuilding;')(scene,W.groundH,{register:g=>solid.register(g,{primitives:true})},solid,circles,()=>null);W.addThing=t=>{W.things.push(t);return t;};const tack=installTackSummonStall({THREE:T,world:W},()=>true);
  function reason(p,r=.75){const q={...p};if(solid.resolve(q,{bottom:-100,top:100,radius:r})||q.x!==p.x||q.z!==p.z)return 'real solid';if(circles.some(c=>!c.precise&&distance(p,c)<c.r+r))return 'circle';if(walls.some(w=>segDist(p,w)<Math.max(.08,r)))return 'rail';if(posts.some(c=>distance(p,c)<c.r+r))return 'post';if(obstacles.some(b=>p.x>b.min.x-r&&p.x<b.max.x+r&&p.z>b.min.z-r&&p.z<b.max.z+r))return 'practice fence/planter';return null;}
- return {scene,solid,stand,shell,tack,row,mainBarn,shelter,walls,circles,posts,reason};
+ return {scene,solid,stand,shell,tack,row,mainBarn,house,shelter,walls,circles,posts,reason};
 }
 const world=geometry();
 function roadMesh(paths=[ROUTE]){
@@ -129,10 +126,10 @@ test('random scenery reservation protects the curved route and moved pavilion wi
 
 
 test('current estate model dressers and upstream east/south arena openings survive the west-route repair',()=>{
- assert(world.mainBarn.userData.arrivalStable);assert(world.shell.userData.estateOutbuilding);assert(world.stand.userData.estateGrandstand);assert(world.shelter.userData.estateShelter);assert.equal(world.row.children.length,barn.n);assert(world.row.children.every(g=>g.userData.estateOpenStall));
+ assert(world.shell.userData.architecture);assert(core.includes('const BARN_ROW='));assert(world.stand.userData.estateGrandstand);assert(world.shelter.userData.estateShelter);for(const g of[world.mainBarn,world.row,world.house])assert(world.solid.hasParts(g),g.name);
  assert(core.includes('rail(3,Z,15,Z,y);'));assert(core.includes('rail(X,-Z,X,7.5,y);'));assert(core.includes('if((p[0]===X&&p[1]>7.5)||(p[1]===Z&&p[0]>15))m4.makeScale(0,0,0);'));assert(world.walls.some(w=>w.x1===25&&w.z1===-20&&w.z2===7.5));assert(world.walls.some(w=>w.z1===20&&w.x1===3&&w.x2===15));
  // Current visible replacements may not widen beyond the inherited proxies into
  // the new road. A whole-model XZ box is deliberately stricter than the mesh.
- const boxes=[world.mainBarn,world.row,world.shell,world.stand,world.shelter,world.tack.root].map(g=>new T.Box3().setFromObject(g));
+ const boxes=[world.mainBarn,world.row,world.house,world.shell,world.stand,world.shelter,world.tack.root].map(g=>new T.Box3().setFromObject(g));
  for(let i=0;i<mesh.rp.length;i+=3){const x=mesh.rp[i],z=mesh.rp[i+2];for(const b of boxes)assert(!(x>b.min.x&&x<b.max.x&&z>b.min.z&&z<b.max.z),`new visible estate model overlaps road at ${x},${z}`);}
 });

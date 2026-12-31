@@ -1,5 +1,5 @@
 /* The page of ranches in the Build panel and in the shop: a picture of each, what it brings, its price. Rows: features/ranch.js. */
-const PICS='2',esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PICS='3',esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export const picture=id=>'assets/textures/homes/'+id+'.webp?v='+PICS;
 const CSS=`
 .hmCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:14px;margin-top:8px}

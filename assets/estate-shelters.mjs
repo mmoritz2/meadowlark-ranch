@@ -60,16 +60,17 @@ function build(T,architecture,type,strawMaterial){
   oak.userData.timber=true;applyTimberGrain(oak,T);
   const sage=make('sage vertical stable boards',source('Ranch | weathered timber siding'),{color:'#d4d1be',normalScale:new T.Vector2(.24,.24)});
   sage.userData.timber=true;sage.userData.siding=true;applyTimberGrain(sage,T);
-  const prior=sage.onBeforeCompile,pigment=new T.Color('#5b7060').toArray().map(v=>v.toFixed(8)).join(',');
-  sage.onBeforeCompile=function(shader,renderer){
-    prior.call(this,shader,renderer);
-    shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',
-      '#include <alphatest_fragment>\nfloat estateShelterGrain=clamp(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*2.0,0.0,1.0);\n'+
-      'diffuseColor.rgb=mix(diffuseColor.rgb,vec3('+pigment+')*(.82+.18*estateShelterGrain),.94);');
-  };
-  sage.customProgramCacheKey=()=> 'estate-shelter-sage-v1';
+  // Paint over the grain, in the colours of Meadowlark's own yard (assets/homes/meadowlark.js).
+  const painted=(m,color,name)=>{const prior=m.onBeforeCompile,pigment=new T.Color(color).toArray().map(v=>v.toFixed(8)).join(',');
+    m.onBeforeCompile=function(shader,renderer){
+      prior.call(this,shader,renderer);
+      shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',
+        '#include <alphatest_fragment>\nfloat estateShelterGrain=clamp(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*2.0,0.0,1.0);\n'+
+        'diffuseColor.rgb=mix(diffuseColor.rgb,vec3('+pigment+')*(.82+.18*estateShelterGrain),.94);');
+    };m.customProgramCacheKey=()=>'estate-shelter-paint-v2-'+name;};
+  painted(sage,'#e2d0a6','boards');painted(oak,'#dcd8cc','frame');
   const stone=make('warm fitted limestone',source('Ranch | dressed limestone'),{color:'#c3baa2',normalScale:new T.Vector2(.28,.28)});
-  const slate=make('blue grey coursed slate',source('Village | blue grey slate'),{color:'#9da7aa',normalScale:new T.Vector2(.46,.46)});
+  const slate=make('weathered coursed slate',source('Village | blue grey slate'),{color:'#c2a88c',normalScale:new T.Vector2(.46,.46)});
   const iron=make('forged dark iron',null,{color:'#333d37',metalness:.64,roughness:.63});
   const shadow=make('recessed joints',null,{color:'#3f4438',roughness:1});
   const straw=make('dry oat fibres',strawMaterial,{color:strawMaterial?.color?.clone()||'#c4ae73',roughness:1,normalScale:new T.Vector2(.22,.22)});

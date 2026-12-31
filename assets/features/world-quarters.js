@@ -35,7 +35,7 @@ import {buildMarshDressing,installChimneySmoke} from '../marsh-dressing.js?v=mar
 import {buildWillowmereArt} from '../willowmere-art.js?v=phone-memory-1';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {plantNaturalPines,plantScannedSaplings} from '../vegetation.js?v=ranch-life-snow-1';
-import {homeGround} from '../homes/plan.mjs?v=2';
+import {homeGround} from '../homes/plan.mjs?v=3';
 import {createFrostpineSaplingCohort} from '../hollowpeak-frostpine-saplings.mjs?v=hollowpeak-owned-ecology-1';
 import {createDryWash} from '../dry-wash.mjs?v=1';
 import {createQuarterSignJoinery} from '../quarter-sign-joinery.mjs?v=quarter-sign-final-support-4';

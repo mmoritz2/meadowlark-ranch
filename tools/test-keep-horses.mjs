@@ -35,7 +35,7 @@ function ranchOf(save){
  const G={run:n=>events.push(n),nameSprite,get wardrobe(){return wardrobe;}};
  const nameSprites=[],els={};
  const env={THREE,scene,G,nameSprite:t=>{const s=nameSprite(t);nameSprites.push(s);return s;},nameSprites,makeHorse,horseScale:h=>h.foal?.65:1,groundH:()=>0,
-  horseLook,marked,stillLooks,planHorses,PAST:{x1:-110,x2:-33,z1:-45,z2:25},BARN_ROW:{x:-30.5,z0:-31.5,step:3.3,n:6},PASTURE_BASE:8,pastureMax:()=>8,
+  horseLook,marked,stillLooks,planHorses,PAST:{x1:-110,x2:-33,z1:-45,z2:25},BARN_ROW:{x:-30.5,z0:-31.5,step:3.3,n:6,face:1},PASTURE_BASE:8,pastureMax:()=>8,
   player:{mesh:null,parts:null,rider:null,pos:new THREE.Vector3(5,0,5),heading:0},RIG:{},makeRider:()=>{riders++;return {g:new THREE.Group()};},
   attachRig(){},applyCoat(){events.push('coat');},attachTack(){events.push('attachTack');},$:id=>els[id]||=({style:{}}),BREED_MODELS:{profile:()=>null},dragonElement:()=>null,toast(){},window:{},setTimeout(){},
   freshSave:()=>clone(saved),syncSave:f=>{const s=clone(saved);f(s);saved=s;events.push('save');},ensureTurnout:()=>false,ranchArchitecture:{buildOpenStall:()=>new THREE.Group()},followCamera:{register(){}},
@@ -103,7 +103,7 @@ assert.deepEqual(R.step(s=>{s.horses.push(H(51,{out:false}),H(52,{out:false}));s
 // the old way is still there
 {const n=R.herd().length+R.barn().length;assert.equal(R.step(null,()=>R.reloadHorses(true)).length,n+1);}
 // another home: the same horses in the other field and the other row
-{Object.assign(R.env.PAST,{x1:66,x2:80,z1:0,z2:32});Object.assign(R.env.BARN_ROW,{x:82,z0:2,n:8});R.resetBarn();const made=R.step(null,()=>R.reloadHorses());
+{Object.assign(R.env.PAST,{x1:66,x2:80,z1:0,z2:32});Object.assign(R.env.BARN_ROW,{x:82,z0:2,n:8,face:-1});R.resetBarn();const made=R.step(null,()=>R.reloadHorses());
  assert.equal(made.length,2,'two more stalls, two more horses');for(const a of R.herd())assert.ok(a.pos.x>=70&&a.pos.x<=76);for(const b of R.barn())assert.ok(Math.abs(b.parts.group.position.x-82)<1);for(const p of R.plates())assert.ok(p.parent.parent===R.scene);}
 // nothing is left behind in the world
 {const groups=R.scene.children.length,plates=R.nameSprites.length;for(let i=0;i<5;i++)R.reloadHorses(true);assert.equal(R.scene.children.length,groups);assert.equal(R.nameSprites.length,plates);}

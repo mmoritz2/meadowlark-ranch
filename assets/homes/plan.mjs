@@ -39,12 +39,15 @@ export const HOMES=f({
   sacks:row([216.7,-104.6,.3,1],[217.2,-105.0,1.2,0],[216.5,-105.3,2,0]),step:f([215.4,-66.6]),
   ground:f([f({box:f([203,-109,221,-63]),on:row([212.6,-104.5,215.6,-66],[211.2,-75.6,213,-73.4],[212,-108,215,-103])})])})});
 
+/** Meadowlark itself (assets/homes/meadowlark.js). Its stable row looks the other way, into the yard: face 1. */
+export const MEADOW=f({barn:f({x:-29.9,z0:-31.5,step:3.3,n:6,face:1}),hall:f({x:-16.6,z:-15.9,turn:0}),house:f({x:10.6,z:-26.6,turn:0})});
+
 /* ---- the lie of the land ---- */
 const clamp=v=>Math.max(0,Math.min(1,v)),soft=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
 /* metres outside a rectangle, nothing inside it */
 const off=(x,z,r)=>Math.hypot(Math.max(r[0]-x,0,x-r[2]),Math.max(r[1]-z,0,z-r[3]));
 /* under a stable the floor is as flat as a table: [ground it covers, how high] */
-const FLOORS=[[[201.2,37.6,209.4,68.4],12.95],[[-259.8,-315.6,-251.6,-284.8],4.45],[[80.0,-.6,84.6,27.8],-1.18],[[56.4,9,64.6,21],.44],[[215.2,-99.6,221,-64.6],1.12],[[201.7,-80.2,211.7,-68.8],1.48]];
+const FLOORS=[[[201.2,37.6,209.4,68.4],12.95],[[-259.8,-315.6,-251.6,-284.8],4.45],[[80.0,-.6,84.6,27.8],-1.18],[[56.4,9,64.6,21],.44],[[215.2,-99.6,221,-64.6],1.12],[[201.7,-80.2,211.7,-68.8],1.48],[[-32.5,-34,-27.6,-12.6],.9]];
 /** the height the ground gets, told from the one it had */
 export function levelled(x,z,old){const h=shaped(x,z,old);for(const [r,y]of FLOORS){const d=off(x,z,r);if(d<3)return h+(y-h)*(1-soft(.6,3,d));}return h;}
 function shaped(x,z,old){
@@ -63,7 +66,7 @@ export const padded=(old,mid,d)=>d>=5?old:old+(mid+(old-mid)*.14-old)*(1-soft(0,
 /** heights: the grid of the whole land, (segments+1) squared, from -500,-500 on */
 export function levelHomes(heights,segments,step){
  let changed=0;
- for(const [x0,z0,x1,z1]of[[156,29,233,83],[-288,-329,-247,-277],[52,-5,89,33],[197,-104,225,-60]])
+ for(const [x0,z0,x1,z1]of[[156,29,233,83],[-288,-329,-247,-277],[52,-5,89,33],[197,-104,225,-60],[-37,-38,-23,-8]])
   for(let iz=Math.floor((z0+500)/step);iz<=Math.ceil((z1+500)/step);iz++)for(let ix=Math.floor((x0+500)/step);ix<=Math.ceil((x1+500)/step);ix++){
    const i=iz*(segments+1)+ix,h=levelled(ix*step-500,iz*step-500,heights[i]);if(h!==heights[i]){heights[i]=h;changed++;}}
  for(const plots of[...Object.values(HOMES).map(h=>h.plots),HOME_PLOTS])for(const [,px,pz]of plots){const n=segments+1,at=(x,z)=>{const gx=(x+500)/step,gz=(z+500)/step,i=Math.floor(gx),j=Math.floor(gz),u=gx-i,v=gz-j,h=(a,b)=>heights[(j+b)*n+i+a];return (h(0,0)*(1-u)+h(1,0)*u)*(1-v)+(h(0,1)*(1-u)+h(1,1)*u)*v;},mid=at(px,pz),R=11;
@@ -82,7 +85,8 @@ export const HOME_GLADES=f([
  ...cover(-393,181,-364,222,6),...cover(-366,181,-329,229,6),...cover(-353,229,-341,240,5),
  ...cover(-281,-322,-250,-285,6),...cover(-286,-284,-262,-266,5),...cover(-296,-303,-283,-295,4),
  ...cover(56,8,85,34,6),...cover(65,-4,85,8,5),...cover(50,28,58,36,4),
- ...cover(202,-101,221,-65,5),...cover(184,-144,213,-126,5),f({x:209.8,z:-104.6,r:4})]);
+ ...cover(202,-101,221,-65,5),...cover(184,-144,213,-126,5),f({x:209.8,z:-104.6,r:4}),
+ ...cover(4,-31,19,-20,4),...cover(-33,-34,-26,-12,4),...cover(-21.5,-20,-12,-11,4)]);
 /** ground that belongs to one of the yards: no sapling is set there */
 export const homeGround=(x,z)=>HOME_GLADES.some(g=>Math.hypot(x-g.x,z-g.z)<g.r+.8);
 
@@ -99,6 +103,7 @@ export function bare(x,z){
  if(x<-325&&z>178&&z<240)return inside(x,z,-366,183,-330,226)||Math.abs(x+347)<2.4&&z<236;
  if(x<-248&&z<-284&&z>-325&&x>-284)return inside(x,z,-279,-314,-251.6,-287)||inside(x,z,-273,-323,-260,-312);
  if(x>50&&x<86&&z>-6&&z<37)return inside(x,z,76.9,-2.2,84.4,33)||inside(x,z,58.6,31.4,80,33.8)||inside(x,z,55.4,10,64.3,20);
+ if(x>-34&&x<18&&z>-35&&z<-9)return inside(x,z,-32.4,-33.6,-27.2,-12.8)||inside(x,z,-20.8,-19.8,-12.4,-10.6)||inside(x,z,5.4,-29.6,16.4,-20.9);
  if(x>200&&x<222&&z>-109&&z<-62)return inside(x,z,212.4,-104,220.9,-65.2)||inside(x,z,202,-79.8,211.2,-69.2);
  return false;
 }
