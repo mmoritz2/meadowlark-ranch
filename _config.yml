@@ -61,5 +61,11 @@ exclude:
   - "assets/textures/pastoral/meadow_*.jpg"
   - "assets/textures/pastoral/bridleway_*.jpg"
   - "assets/textures/horse_fur.jpg"
+  # The biggest trees: the game loads their packed copies (assets/packed/)
+  - "assets/models/world/realism/fir_sapling_medium.glb"
+  - "assets/models/world/realism/jacaranda_tree.glb"
+  - "assets/models/world/realism/island_tree_01.glb"
+  - "assets/models/world/realism/tree_small_02.glb"
+  - "assets/models/world/realism/upright_broadleaf_01.glb"
   # The plants' views as PNG; the game loads the WebP beside them
   - "assets/models/world/undergrowth/*.png"
