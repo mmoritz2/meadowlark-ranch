@@ -4,7 +4,7 @@
      node tools/sky-isles/bake.mjs [OUTDIR] [only this one]                                                                     */
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {ISLES,POND,BROOK,BROOK_HALF,brookLevel} from '../../assets/sky-isles/plan.mjs';
+import {ISLES,SHAPES,POND,BROOK,BROOK_HALF,brookLevel} from '../../assets/sky-isles/plan.mjs';
 const OUT=process.argv[2]||fileURLToPath(new URL('../../assets/models/sky-isles/',import.meta.url)),ONLY=process.argv[3];mkdirSync(OUT,{recursive:true});
 const {hypot,abs,max,min,sin,cos,floor,PI,sqrt,pow,round,atan2,ceil,exp}=Math,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,k)=>a+(b-a)*k,soft=(a,b,x)=>{const k=clamp((x-a)/(b-a));return k*k*(3-2*k);};
 const t0=Date.now(),say=s=>console.log(((Date.now()-t0)/1000).toFixed(1)+' s',s);
@@ -36,6 +36,8 @@ export function shape(I){
   }else if(I.id==='towers'){ // a rocky head
    h=1.2+7.6*exp(-(((x+4)/19)**2+((z+6)/17)**2))+2.6*exp(-(((x-24)/9)**2+((z-20)/10)**2))+1.5*fbm(x*.045,5,z*.045,S+21,2)*2+.35*fbm(x*.13,6,z*.13,S+22,2)*2;
    h=mix(h,8.1,soft(8.6,6.4,hypot(x+4,z+6)));h=mix(h,3.6,soft(7.0,5.0,hypot(x-24,z-20)));
+  }else if(I.islet){ // a hump, a little to one side
+   h=.8+3.4*exp(-(((x-r*.12)/(r*.44))**2+((z+r*.1)/(r*.36))**2))+1.2*fbm(x*.07,5,z*.07,S+21,2)*2+.4*fbm(x*.2,6,z*.2,S+22,2)*2;
   }else{ // a half round of slopes that look into the setting sun (west is -x)
    const c=hypot(x+16,z);h=.9+6.0*soft(12,44,c)*soft(-40,8,x)+.9*fbm(x*.036,5,z*.036,S+21,2)*2+.30*fbm(x*.12,6,z*.12,S+22,2)*2;h=mix(h,.95,soft(13,8.5,c));
   }
@@ -100,11 +102,11 @@ class File{constructor(){this.head={parts:[]};this.blobs=[];this.bytes=0;}put(a)
  mesh(name,m,lo,span){const n=m.P.length/3,pos=new Uint16Array(n*3);for(let i=0;i<n*3;i++)pos[i]=clamp(round((m.P[i]-lo[i%3])/span*65535),0,65535);const q=new Int8Array(n*4);for(let i=0;i<n;i++)for(let j=0;j<3;j++)q[i*4+j]=round(m.N[i*3+j]*127);const wide=n>65535;this.head.parts.push({name,n,t:m.I.length/3,wide,pos:this.put(pos),nor:this.put(q),say:this.put(m.S),ix:this.put(wide?new Uint32Array(m.I):new Uint16Array(m.I))});}
  write(file){const text=Buffer.from(JSON.stringify(this.head)),pad=Buffer.alloc((4-(text.length+4)%4)%4,32),len=Buffer.alloc(4);len.writeUInt32LE(text.length+pad.length);writeFileSync(file,Buffer.concat([len,text,pad,...this.blobs]));say(file.split('/').pop()+' '+((this.bytes+text.length)/1e6).toFixed(2)+' MB');}}
 const main=process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1];
-if(main)for(const I of ISLES){if(ONLY&&I.id!==ONLY)continue;const F=shape(I),w=I.r*1.36+3;let low=1e9,high=-1e9;for(let z=-w;z<w;z+=4)for(let x=-w;x<w;x+=4){const c=F.column(x,z);if(c.e<0)continue;low=min(low,c.t-c.u);high=max(high,c.t);}say(I.id+' from '+low.toFixed(1)+' to '+high.toFixed(1));
+if(main)for(const I of [...ISLES,...SHAPES]){if(ONLY&&I.id!==ONLY)continue;const F=shape(I),w=I.r*1.36+3;let low=1e9,high=-1e9;for(let z=-w;z<w;z+=4)for(let x=-w;x<w;x+=4){const c=F.column(x,z);if(c.e<0)continue;low=min(low,c.t-c.u);high=max(high,c.t);}say(I.id+' from '+low.toFixed(1)+' to '+high.toFixed(1));
  const LO=[-w,low-5,-w],HI=[w,high+2,w],hid=(x,y,z)=>{const e=F.edge(x,z);return e>2.4&&y>F.top(x,z,e)-1.6;};
  const wetAt=(x,y,z,ny,c)=>{if(I.id!=='meadow')return [0,.55*soft(9,0,c.t-y)*soft(-.4,.4,ny)];const [d,t,l]=along(BROOK,x,z),n=BROOK.at(-1),m=BROOK.at(-2),q=soft(5.5,1.6,d)*soft(l-34,l-22,t)*soft(26,3,c.t-y);return [q-.2*noise(x*.7,y*.7,z*.7,91),max(.62*soft(10,0,c.t-y)*soft(-.4,.4,ny),q)];};
- const near=grid(F,LO,HI,I.r>70?1.0:.8,true);say('grid '+[near.A,near.B,near.C].join('x'));const M=finish(F,keep(nets(near),hid,160),near,true,wetAt);say('near '+M.P.length/3+' points '+M.I.length/3+' triangles');
- const wide=grid(F,LO,HI,2.7,false),D=finish(F,keep(nets(wide),hid,60),wide,false,wetAt);say('far '+D.I.length/3);
+ const near=grid(F,LO,HI,I.r>70?1.0:I.islet?.95:.8,true);say('grid '+[near.A,near.B,near.C].join('x'));const M=finish(F,keep(nets(near),hid,160),near,true,wetAt);say('near '+M.P.length/3+' points '+M.I.length/3+' triangles');
+ const wide=grid(F,LO,HI,I.islet?3.4:2.7,false),D=finish(F,keep(nets(wide),hid,60),wide,false,wetAt);say('far '+D.I.length/3);
  const T=turf(F,I,1.6);say('turf '+T.P.length/3+' points '+T.I.length/3+' triangles, rims '+T.loops.join(' '));
  T.S=new Uint8Array(T.P.length/3*4);for(let i=0;i<T.P.length/3;i++){const x=T.P[i*3],z=T.P[i*3+2],e=F.edge(x,z);T.S[i*4]=round(T.kind[i]*255);T.S[i*4+1]=round(clamp(e/20)*255);const [d]=I.id==='meadow'?along(BROOK,x,z):[99];T.S[i*4+2]=round(clamp(d/12)*255);T.S[i*4+3]=0;}
  const file=new File(),lo=LO.map(v=>v-3),span=max(...HI.map((v,i)=>v-lo[i]))+3;file.head.id=I.id;file.head.lo=lo;file.head.span=span;file.mesh('near',M,lo,span);file.mesh('far',D,lo,span);file.mesh('turf',T,lo,span);

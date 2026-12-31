@@ -4,7 +4,7 @@ import * as K from '../sky-isles/plan.mjs?v=1';
 export const id='sky-isles';
 export function install(G){
  const S=G.save,W=G.world,P=G.horse?.player,T=G.THREE;if(!P||!W||!T)return;
- let sky=null,coming=null,failed=0,art=null,making=null,card=null,busy=false,seconds=0,slow=0,near=null,nearD=1e9,clear=0,below=null,age=0,high=false,ride=null,basket=null,told=0,clock=null;
+ let sky=null,coming=null,failed=0,art=null,making=null,card=null,busy=false,seconds=0,slow=0,near=null,nearD=1e9,clear=0,below=null,age=0,high=false,ride=null,basket=null,told=0,clock=null,bands=null,rise=0;
  const kept=()=>K.clean(S.fresh()?.skyIsles),write=fn=>{let r=null;S.sync(s=>{const k=K.clean(s.skyIsles);if(fn(k,s)===false)return;s.skyIsles=k;r=k;});return r;};
  const [X,,Z]=K.OFFSET,local=()=>({x:P.pos.x-X,z:P.pos.z-Z}),winged=()=>{const h=G.horse.ridden?.();return !!(h?.wings||h?.dragon||G.horse.RIG?.()?.profile?.nativeDragon);},calm=()=>!!(S.fresh()?.a11y?.motion)||matchMedia('(prefers-reduced-motion: reduce)').matches;
  const night=()=>{const t=G.time?.dayT?.()??.5;return t<.13||t>.87;},pause=ms=>new Promise(r=>setTimeout(r,ms));
@@ -12,16 +12,16 @@ export function install(G){
 
  /* ---- fetched when needed ---- */
  const load=()=>sky?Promise.resolve(sky):coming||=import('../sky-isles/world.js?v=1').then(m=>m.createSky({G,onIn,onOut})).then(s=>sky=s).catch(e=>{console.warn('sky islands',e);failed++;return null;}).finally(()=>{coming=null;});
- const wind=()=>art?Promise.resolve(art):making||=Promise.all([import('../air-school-art.mjs?v=air-school-1'),import('../shadow-clock/card.js?v=old-mine-1')]).then(([m,c])=>{card||=c.createCard({G,onAct:act});art=m.createAirArt(G,{calm:calm(),ground:W.groundH,surface:W.groundH});art.setRings([]);art.setLifts(K.WINDS.map(w=>({x:w.x,z:w.z,r:K.WIND_R,h:66,power:9,y:W.groundH(w.x,w.z)})));return art;}).catch(e=>{console.warn('warm wind',e);failed++;return null;}).finally(()=>{making=null;});
+ const wind=()=>art?Promise.resolve(art):making||=Promise.all([import('../air-school-art.mjs?v=air-school-1'),import('../shadow-clock/card.js?v=old-mine-1'),import('../sky-isles/wind.js?v=1')]).then(([m,c,b])=>{card||=c.createCard({G,onAct:act});art=m.createAirArt(G,{calm:calm(),ground:W.groundH,surface:W.groundH});art.setRings([]);art.setLifts(K.WINDS.map(w=>({x:w.x,z:w.z,r:K.WIND_R,h:66,power:9,y:W.groundH(w.x,w.z)})));bands=b.createWindBands(T,G);G.scene.add(bands.mesh);return art;}).catch(e=>{console.warn('warm wind',e);failed++;return null;}).finally(()=>{making=null;});
 
  /* ---- through the clouds: mist closes, the place changes, mist opens again when everything runs ---- */
  async function through(label,small,fn){if(busy)return false;busy=true;const misty=G.travelMist?.cover?.(label,night(),{small,ready:()=>!busy,most:9000});if(misty)await pause(230);try{await fn();}catch(e){console.warn('sky islands',e);}busy=false;return true;}
  function up(w){if(busy||sky?.on)return;const I=K.isle(w.to);return through('Above the clouds','Up and up',async()=>{const s=await load();if(!s){P.flyAlt=Math.min(P.flyAlt,30);P.y=Math.min(P.y,30);return;}
-   s.put(w.x,3,w.z,Math.atan2(I.x-w.x,I.z-w.z));P.flyAlt=I.base+13;P.speed=Math.max(6,Math.min(9,P.speed));age=0;high=false;});}
+   s.put(w.x,3,w.z,Math.atan2(I.x-w.x,I.z-w.z));P.flyAlt=9;rise=I.base+13;P.speed=Math.max(6,Math.min(9,P.speed));age=0;high=false;});}
  /** down through the clouds to the same place of the valley; where the valley is still closed, to the wind one came by */
  function down(){if(busy||!sky?.on)return;return through('Back to the valley','Down and down',()=>{const p=local(),r=Math.hypot(p.x,p.z);if(r>440){p.x*=440/r;p.z*=440/r;}const shut=G.worldPkg?.lockedRegionsAt?.(p.x,p.z)?.length;if(shut){const w=K.nearestWind(p.x,p.z);p.x=w.x+12;p.z=w.z;}
    P.pos.set(p.x,0,p.z);P.y=P.flyAlt=K.FALL_TO;P.flyAlt-=9;P.vy=0;if(!P.flying){P.flyAlt=P.y=0;}G.followCam?.reset?.();sky.tick(1/60);});}
- function onIn(){clear=0;below??={x:K.nearestWind(...Object.values(local())).x,z:K.nearestWind(...Object.values(local())).z};if(art)art.group.visible=false;write(k=>{k.up=Math.min(999,k.up+1);});G.run('skyIsles',{up:true});}
+ function onIn(){clear=0;below??={x:K.nearestWind(...Object.values(local())).x,z:K.nearestWind(...Object.values(local())).z};if(art)art.group.visible=bands.mesh.visible=false;write(k=>{k.up=Math.min(999,k.up+1);});G.run('skyIsles',{up:true});}
  function onOut(){below=null;G.weather?.hold?.('clear',40);clockHome();}
 
  /* ---- the balloon: for everybody, with wings or without ---- */
@@ -51,16 +51,21 @@ export function install(G){
 
  /* ---- every moment ---- */
  G.on('lighting',(dt,t)=>{dt=Math.min(dt||0,.1);if(!(dt>0))return;seconds+=dt;if(sky)sky.tick(dt);
-  if(sky?.on){age+=dt;clear-=dt;if(clear<=0){clear=25;G.weather?.hold?.('clear',60);}
+  if(sky?.on){age+=dt;clear-=dt;
+   // still carried by the wind for a while, up to the height of the island
+   if(rise&&!busy){if(!P.flying||(P.climbInput||0)<0||sky.state.isle||P.flyAlt>=rise)rise=0;else P.flyAlt=Math.min(rise,P.flyAlt+Math.min(11,4+age*3)*dt);}
+   if(clear<=0){clear=25;G.weather?.hold?.('clear',60);}
    const h=sky.state.abs;if(h>K.THROUGH+7)high=true;if(!busy&&!ride&&P.flying&&high&&h<K.THROUGH&&!sky.state.isle)down();
-   evening(dt);slow-=dt;if(slow<=0){slow=.4;const L=K.LANDING,I=K.isle(L.isle);if(!ride)stand(X+I.x+L.x,Z+I.z+L.z,'sky');const q=sky.state.isle;if(q&&!P.flying&&!kept().seen[q.I.id])first(q.I);}return;}
-  slow-=dt;if(slow<=0){slow=.4;near=K.nearestWind(P.pos.x,P.pos.z);nearD=Math.hypot(P.pos.x-near.x,P.pos.z-near.z);if(!document.hidden&&!document.getElementById('load')&&failed<4){if(nearD<190&&!art)wind();if(nearD<(winged()?120:46)&&!sky&&!taken())load();}
-   if(art)art.group.visible=nearD<330;if(!ride){if(nearD<170)stand(...near.balloon,near.id);else if(basket)basket.g.visible=false;}
+   evening(dt);slow-=dt;if(slow<=0){slow=.4;const L=K.LANDING,I=K.isle(L.isle);if(!ride)stand(X+I.x+L.x,Z+I.z+L.z,'sky');const q=sky.state.isle;if(q&&!q.I.islet&&!P.flying&&!kept().seen[q.I.id])first(q.I);}return;}
+  slow-=dt;if(slow<=0){slow=.4;near=K.nearestWind(P.pos.x,P.pos.z);nearD=Math.hypot(P.pos.x-near.x,P.pos.z-near.z);if(!document.hidden&&!document.getElementById('load')&&failed<4){if(nearD<400&&!art)wind();if(nearD<(winged()?120:46)&&!sky&&!taken())load();}
+   if(art)art.group.visible=nearD<150,bands.mesh.visible=nearD<420;if(!ride){if(nearD<170)stand(...near.balloon,near.id);else if(basket)basket.g.visible=false;}
    if(nearD<60&&winged()&&!told&&!taken()){told=1;if(!kept().up)G.toast?.(P.flying?'A warm wind! Fly into it and let it carry you.':'Leaves are flying straight up over there. A warm wind!');}}
-  if(art?.group.visible)art.update(dt,t??seconds,{});
+  if(art?.group.visible)art.update(dt,t??seconds,{});if(bands?.mesh.visible)bands.tick(seconds);
   if(near&&P.flying&&nearD<30&&!busy&&!taken()){const x=P.pos.x-near.x,z=P.pos.z-near.z,l=K.lift(x,z,P.y);if(l>0&&!P.landing){if((P.climbInput||0)>=0)P.flyAlt=Math.min(K.WIND_TOP,(P.flyAlt||0)+l*dt);if(Math.abs(P.speed)<7){const k=1-Math.exp(-dt*.5);P.pos.x-=x*k;P.pos.z-=z*k;}if(P.y>K.WAY_UP)up(near);}}});
  function first(I){write(k=>{k.seen[I.id]=1;});G.sChime?.();}
  const inWind=()=>near&&P.flying&&Math.hypot(P.pos.x-near.x,P.pos.z-near.z)<K.WIND_R+3;
+
+ {const s=document.createElement('style');s.textContent='body.in-sky :is(#mini,#seNorth,#seWay,#rushQuick,#ftWay){display:none!important}';document.head.append(s);}
 
  /* ---- on the maps, for the others, and for everything that must not happen up there ---- */
  for(const w of K.WINDS){W.mapMarkers?.push({x:w.x,z:w.z,glyph:'🎈',label:w.name,kind:'warmwind'});}

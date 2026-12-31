@@ -9,7 +9,7 @@ export const ISLES=Object.freeze([
  {id:'meadow',name:'High Meadow',x:30,z:112,r:84,base:54,deep:64,hue:0},
  {id:'towers',name:'The Nest Towers',x:-206,z:-66,r:54,base:68,deep:66,hue:1},
  {id:'evening',name:'Evening Island',x:132,z:-196,r:60,base:46,deep:52,hue:2}].map(Object.freeze));
-export const isle=id=>ISLES.find(i=>i.id===id);
+export const isle=id=>ISLES.find(i=>i.id===id)||ISLETS.find(i=>i.id===id);
 /** The water of High Meadow, counted from the middle of the island: a spring pond, a brook, and the notch in the rim it leaves by. */
 export const POND=Object.freeze({x:-14,z:-22,rx:13,rz:9.5,level:1.15,deep:1.15});
 export const BROOK=Object.freeze([[-4,-14],[5,-7],[9,3],[18,9],[31,10],[41,17],[52,19],[63,25],[84,31]].map(Object.freeze));
@@ -23,9 +23,13 @@ const slope=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-
 export const brookLevel=t=>POND.level-.02*t-.55*slope(30,44,t)-.35*slope(60,66,t);
 /** level ground made for something to stand on: the old tree's hill, the two towers, the fire place of Evening Island */
 export const SPOTS=Object.freeze({tree:{isle:'meadow',x:-30,z:26,r:3.2},tall:{isle:'towers',x:-4,z:-6,r:6.6},small:{isle:'towers',x:24,z:20,r:5.2},ring:{isle:'evening',x:-16,z:0,r:8}});
-/** small pieces of land that float between the three: which of the baked shapes, where, how large, how it is turned */
-export const ISLETS=Object.freeze([[0,-62,50,76,1,.4],[1,-84,62,58,.8,2.1],[2,-100,57,30,.62,4.0],[1,-132,70,6,1.05,1.2],[0,-146,76,-28,.8,5.2],
- [2,122,50,40,1.0,.9],[0,138,59,-2,.75,3.3],[1,120,48,-52,.9,2.6],[2,150,43,-96,.7,1.7],[1,34,62,-176,.8,.3],[0,-22,70,-150,1.05,2.2],[2,-76,76,-134,.75,4.4],[1,-128,68,-120,.6,.8],[2,96,68,176,.6,5.5],[0,-30,44,206,.7,1.1]].map(Object.freeze));
+/** the small pieces of land that float between the three: which of the three baked shapes (each about ISLET_R wide), where, how much
+    smaller, how it is turned. One can land on every one of them. */
+export const ISLET_R=26;
+export const SHAPES=Object.freeze([0,1,2].map(i=>Object.freeze({id:'islet'+i,islet:true,r:ISLET_R,base:0,deep:[34,46,28][i],hue:i,x:0,z:0})));
+export const ISLETS=Object.freeze([[0,-62,50,76,.46,.4],[1,-84,62,64,.36,2.1],[2,-124,57,24,.30,4.0],[1,-132,70,-4,.44,1.2],[0,-146,76,-28,.34,5.2],
+ [2,124,50,40,.42,.9],[0,140,59,-2,.33,3.3],[1,120,48,-52,.38,2.6],[2,158,43,-92,.30,1.7],[1,34,62,-176,.36,.3],[0,-22,70,-150,.44,2.2],[2,-76,76,-134,.33,4.4],[1,-130,68,-120,.29,.8],[2,96,68,176,.27,5.5],[0,-34,44,212,.30,1.1]]
+ .map(([shape,x,y,z,scale,turn],i)=>Object.freeze({id:'small'+(i+1),name:'Above the clouds',islet:true,shape:'islet'+shape,x,z,base:y,scale,turn,r:ISLET_R*scale})));
 
 /* ---- the ways up and down ----
    Three warm winds rise out of the valley, each a stone's throw outside the rim of an island as seen from above, so that nobody comes
