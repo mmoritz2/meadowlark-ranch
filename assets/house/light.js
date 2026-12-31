@@ -10,10 +10,10 @@ export function createLight({T,at}){
  const HEAD=`
 uniform vec3 hsAt,hsRoom,hsSky;uniform vec4 hsWin[${WINDOWS}],hsLamp[${LAMPS}],hsPatch[2];uniform vec3 hsWinN[${WINDOWS}],hsLampC[${LAMPS}],hsPatchC[2];uniform float hsBack;varying vec3 vHs;
 /* the sky in the windows, and the sunny patch on the floor that shines back */
-vec3 hsDay(vec3 p,vec3 n){float w=0.;for(int i=0;i<${WINDOWS};i++){vec3 d=hsWin[i].xyz-p;float r=dot(d,d);d*=inversesqrt(r+1e-4);float a=hsWin[i].w;w+=a*max(0.,dot(n,d)*.88+.12)*max(0.,-dot(d,hsWinN[i])*.92+.08)/(3.1416*r+a*.9);}
+vec3 hsDay(vec3 p,vec3 n){float w=0.;for(int i=0;i<${WINDOWS};i++){vec3 d=hsWin[i].xyz-p;float r=dot(d,d);d*=inversesqrt(r+1e-4);float a=hsWin[i].w;w+=a*max(0.,dot(n,d)*.78+.22)*max(0.,-dot(d,hsWinN[i])*.92+.08)/(3.1416*r+a*.9);}
  vec3 c=hsSky*w;for(int i=0;i<2;i++){vec3 d=hsPatch[i].xyz-p;float r=dot(d,d);d*=inversesqrt(r+1e-4);c+=hsPatchC[i]*max(0.,dot(n,d)*.8+.2)*hsPatch[i].w/(3.1416*r+hsPatch[i].w*1.6);}return c;}
 /* corners see less of the room */
-float hsCorner(vec3 p,vec3 n){float k=1.;vec3 a=hsRoom-abs(p-vec3(0.,hsRoom.y*.5,0.))*vec3(1.,1.,1.);a.y=min(p.y,hsRoom.y-p.y);vec3 s=1.-abs(n);k*=1.-.30*s.x*exp(-max(a.x,0.)*3.6);k*=1.-.30*s.z*exp(-max(a.z,0.)*3.6);k*=1.-.34*s.y*exp(-max(a.y,0.)*3.2);return k;}
+float hsCorner(vec3 p,vec3 n){float k=1.;vec3 a=hsRoom-abs(p-vec3(0.,hsRoom.y*.5,0.))*vec3(1.,1.,1.);a.y=min(p.y,hsRoom.y-p.y);vec3 s=1.-abs(n),e=mix(vec3(1.),smoothstep(vec3(.03),vec3(.10),a),abs(n.y));s*=vec3(e.x,1.,e.z);k*=1.-.30*s.x*exp(-max(a.x,0.)*3.6);k*=1.-.30*s.z*exp(-max(a.z,0.)*3.6);k*=1.-.34*s.y*exp(-max(a.y,0.)*3.6);return k;}
 `;
  const LAMP=`
 #if defined( RE_Direct )
@@ -29,10 +29,10 @@ float hsCorner(vec3 p,vec3 n){float k=1.;vec3 a=hsRoom-abs(p-vec3(0.,hsRoom.y*.5
 #if defined( RE_IndirectDiffuse )
 {vec3 hsN=inverseTransformDirection(normal,viewMatrix);float hsK=hsCorner(vHs,hsN);irradiance*=hsK;
 #if defined( USE_ENVMAP ) && defined( STANDARD )
-iblIrradiance*=hsK*hsBack;radiance*=mix(1.,hsK,.7);
+iblIrradiance=mix(vec3(dot(iblIrradiance,vec3(.33))),iblIrradiance,.5)*hsK*hsBack;radiance*=mix(1.,hsK,.7);
 #endif
 irradiance+=(hsDay(vHs,hsN)${thin?`+hsDay(vHs,-hsN)*${thin.toFixed(2)}`:''})*3.1416*mix(1.,hsK,.6);}
 #endif`);};
-  m.customProgramCacheKey=function(){return (key?key.call(this):'')+'|hs-light-1'+thin;};return m;}
+  m.customProgramCacheKey=function(){return (key?key.call(this):'')+'|hs-light-2'+thin;};return m;}
  return {U,lit};
 }

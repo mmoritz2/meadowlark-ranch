@@ -7,7 +7,7 @@ import {createLight} from './light.js?v=1';
 import {createParts} from '../homes/parts.js?v=2';
 const W=ROOM.w/2,D=ROOM.d/2,H=ROOM.h,THICK=ROOM.wall,LOW=.86;
 const FRAMES={back:[0,-D,0,ROOM.w],front:[0,D,Math.PI,ROOM.w],left:[-W,0,Math.PI/2,ROOM.d],right:[W,0,-Math.PI/2,ROOM.d]},SIGN={back:1,front:-1,left:-1,right:1};
-const CURTAIN={cream:'#d9c7a2',sage:'#8b9a7a',sprig:'#c69a8c',swallow:'#f0ebdf',butter:'#f2ead6',night:'#b9a06b',shiplap:'#6f8aa0',logs:'#9a4433',clay:'#f0e2c6',rose:'#efe6d8'};
+const CURTAIN={cream:'#d9c7a2',sage:'#8b9a7a',sprig:'#c69a8c',swallow:'#f0ebdf',butter:'#f2ead6',night:'#b9a06b',shiplap:'#6f8aa0',logs:'#8e5145',clay:'#f0e2c6',rose:'#efe6d8'};
 export function* buildRoom({G,view}){
  const X=createParts({G}),{T,Part,PI}=X,light=createLight({T,at:OFFSET}),{lit}=light,root=new T.Group(),loader=new T.TextureLoader();root.name='House | room';
  const quiet=()=>{},own=o=>{o.traverse(m=>{if(m.isMesh){m.onBeforeRender=quiet;m.receiveShadow=true;}});return o;};
@@ -16,10 +16,10 @@ export function* buildRoom({G,view}){
  function pic(name,{k=1,srgb=false,turn=0,dir='house/'}={}){const id=dir+name+'|'+k+'|'+turn;let t=pics.get(id);if(!t){t=loader.load(new URL('../textures/'+dir+name+'.webp?v=1',import.meta.url).href,x=>{if(srgb)average(dir+name,x.image);});t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1/k,1/k);t.rotation=turn;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;pics.set(id,t);}return t;}
  const waiting=[];function average(id,img){if(mean.has(id))return;const c=document.createElement('canvas');c.width=c.height=8;const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(img,0,0,8,8);const d=q.getImageData(0,0,8,8).data,s=[0,0,0],l=v=>Math.pow(v/255,2.2);for(let i=0;i<256;i+=4)for(let j=0;j<3;j++)s[j]+=l(d[i+j])/64;mean.set(id,s);for(const f of waiting)f();}
  /** colour a picture so that on the whole it is `color` */
- function dyed(m,id,color){const s=mean.get(id);m.color.set(color);if(s)m.color.setRGB(...['r','g','b'].map((c,i)=>Math.min(4,m.color[c]/Math.max(.02,(s[i]+s[0]*.25+s[1]*.25+s[2]*.25)/1.75))));}
+ function dyed(m,id,color){const s=mean.get(id);m.color.set(color);if(s)m.color.setRGB(...['r','g','b'].map((c,i)=>Math.min(9,m.color[c]/Math.max(.02,(s[i]+s[0]*.25+s[1]*.25+s[2]*.25)/1.75))));}
  /* ---- the paints ---- */
  const std=(name,o)=>lit(new T.MeshStandardMaterial({name:'House | '+name,...o})),scale=(m,v)=>{m.normalScale=new T.Vector2(v,v);return m;};
- const wallM=std('wall',{roughness:.94}),lowM=std('panelling',{roughness:.55}),floorM=std('floor',{roughness:1}),ceilM=std('ceiling',{color:'#efe9dc',roughness:.96}),paintM=lit(X.paint('house trim','#f1ede2')),beamM=lit(X.wood('house beam','#8d6a47',9.5,.7)),doorM=lit(X.paint('house door','#f1ede2')),
+ const wallM=std('wall',{roughness:.94}),lowM=std('panelling',{roughness:.55}),floorM=std('floor',{roughness:1}),ceilM=std('ceiling',{color:'#efe9dc',roughness:.96}),paintM=std('trim',{color:'#e9e3d6',roughness:.42}),beamM=lit(X.wood('house beam','#94806a',11.5,.62)),doorM=std('door',{color:'#e6dfd0',roughness:.40}),
   brassM=std('brass',{color:'#b8923f',roughness:.32,metalness:1}),ironM=std('iron',{color:'#2a2826',roughness:.62,metalness:.7}),sootM=std('soot',{color:'#17130f',roughness:1}),stoneM=lit(X.surface('chimney stone','#e6dac4',{map:'towns/drystone_diff.webp',nor:'towns/drystone_nor.webp',k:1.75,gain:2.4,own:.45,bump:1.1})),slabM=lit(X.surface('hearth slab','#b9aea0',{map:'landmarks/limestone_diff.webp',k:1.3,gain:2.7,own:.3,deep:.8})),
   clothM=lit(new T.MeshStandardMaterial({name:'House | curtain',roughness:.96,side:T.DoubleSide}),{thin:.62}),barkM=lit(X.wood('fire wood','#4b3524',9.5,.9)),emberM=new T.MeshStandardMaterial({name:'House | embers',color:'#1a0d07',emissive:'#ff5a1c',emissiveIntensity:2.4,roughness:1});
  for(const m of[beamM,barkM])m.userData.wood=true;scale(wallM,.5);scale(floorM,.7);clothM.normalMap=pic('linen_nor',{k:.32});scale(clothM,.5);wallM.userData.k=lowM.userData.k=floorM.userData.k=1;
@@ -51,11 +51,11 @@ export function* buildRoom({G,view}){
   b.put(new T.TorusGeometry(.012,.004,5,10),brassM,cx,cy+.086,z+.034);
   const pane=new T.PlaneGeometry(o.w,o.h);pane.translate(cx,cy,z-.012);(b.panes||=[]).push(pane);
   /* rod, rings and two curtains drawn aside */
-  const y=o.y+o.h+.20,half=o.w/2+.27;b.put(new T.CylinderGeometry(.0115,.0115,half*2,10),ironM,cx,y,.085,[0,0,PI/2]);for(const s of[-1,1]){b.ball(.022,.022,.022,ironM,cx+s*(half+.01),y,.085,null,10);b.box(.016,.05,.09,ironM,cx+s*(half-.07),y,.045,null,0);curtain(b,cx+s*(o.w/2+.075),y-.028,s,hashOf(side,o.at,s));}}
- const hashOf=(a,b,c)=>X.hash(a.length*7+b*13,c+3);
- function curtain(b,x,top,s,seed){const nx=30,ny=9,w0=.36,foot=.74,P=[],U=[],I=[];for(let j=0;j<=ny;j++){const v=j/ny,y=top-(top-foot)*v,tie=1-.10*Math.sin(PI*Math.min(1,v*1.1));for(let i=0;i<=nx;i++){const u=i/nx-.5,ph=u*PI*2*5+seed*6,fold=(.030-.006*v)*Math.sin(ph)+.012*Math.sin(ph*.47+v*2+seed*9);P.push(x+u*w0*tie+s*.018*v,y+.006*Math.sin(ph)*(j===ny?1:0),.088+fold*(.72+.45*v));U.push(u*.62,y);}}
+  const y=o.y+o.h+.20,half=o.w/2+.27;b.put(new T.CylinderGeometry(.0115,.0115,half*2,10),ironM,cx,y,.180,[0,0,PI/2]);for(const s of[-1,1]){b.ball(.022,.022,.022,ironM,cx+s*(half+.01),y,.180,null,10);b.box(.016,.016,.18,ironM,cx+s*(half-.07),y-.012,.09,null,0);b.box(.03,.09,.010,ironM,cx+s*(half-.07),y-.012,.006,null,0);curtain(b,cx+s*(o.w/2+.075),y-.028,s,hashOf(side,o.at,s));}}
+ function hashOf(a,b,c){return X.hash(a.length*7+b*13,c+3);}
+ function curtain(b,x,top,s,seed){const nx=80,ny=12,w0=.36,foot=.74,P=[],U=[],I=[];for(let j=0;j<=ny;j++){const v=j/ny,y=top-(top-foot)*v,tie=1-.10*Math.sin(PI*Math.min(1,v*1.1));for(let i=0;i<=nx;i++){const u=i/nx-.5,ph=u*PI*2*5+seed*6,q=Math.sin(ph),fold=(.030-.006*v)*q*(1.25-.25*q*q)+.011*Math.sin(ph*.47+v*2+seed*9)+.006*v*Math.sin(ph*2.1+seed*4);P.push(x+u*w0*tie+s*.018*v,y,.184+fold*(.72+.45*v));U.push(u*.62,y);}}
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i;I.push(a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();b.put(g,clothM,0,0,0,null,null);
-  for(let k=0;k<6;k++)b.put(new T.TorusGeometry(.019,.0028,5,12),ironM,x+(k/5-.5)*w0*.94,top+.024,.085,[0,PI/2,0]);}
+  for(let k=0;k<6;k++)b.put(new T.TorusGeometry(.019,.0028,5,12),ironM,x+(k/5-.5)*w0*.94,top+.024,.180,[0,PI/2,0]);}
  function doorway(b,o){casing(b,o,false);const z=-.115,w=o.w,h=o.h,x=o.x;b.box(w,.02,THICK,slabM,x,.008,-THICK/2,null,.004);b.box(w-.006,h-.012,.046,doorM,x,h/2+.004,z,null,.004);
   const st=.115,cols=[-1,1],rows=[[.17,.58],[.84,.74],[1.67,.30]];for(const c of cols)for(const [y,k]of rows){const pw=(w-st*3)/2,px=x+c*(pw/2+st/2);for(const s of[-1,1]){b.box(pw+.03,.018,.016,doorM,px,y+(s<0?0:k),z+.028,null,.005);b.box(.018,k,.016,doorM,px+s*(pw/2+.006),y+k/2,z+.028,null,.005);}b.box(pw-.07,k-.07,.014,doorM,px,y+k/2,z+.026,null,.006);}
   b.box(.055,.20,.010,brassM,x+w/2-.075,1.03,z+.026,null,.003);b.put(new T.CylinderGeometry(.009,.009,.045,8),brassM,x+w/2-.075,1.06,z+.048,[PI/2,0,0]);b.ball(.029,.029,.024,brassM,x+w/2-.075,1.06,z+.078,null,14);for(const y of[.28,1.05,1.84])b.box(.016,.10,.02,brassM,x-w/2+.010,y,z+.026,null,0);}
@@ -94,9 +94,9 @@ export function* buildRoom({G,view}){
   else if(s.kind==='boards'){wallM.map=pic('white_planks_clean_diff',{k:1.5,srgb:true,turn:PI/2});wallM.normalMap=pic('white_planks_clean_nor',{k:1.5,turn:PI/2});scale(wallM,1.2);dyed(wallM,'house/white_planks_clean_diff',s.color);wallM.roughness=.6;}
   else if(s.kind==='logs'){wallM.map=pic('wood_plank_wall_diff',{k:2.0,srgb:true});wallM.normalMap=pic('wood_plank_wall_nor',{k:2.0});scale(wallM,1.5);dyed(wallM,'house/wood_plank_wall_diff',s.color);wallM.roughness=.72;}
   else{wallM.map=pic('painted_plaster_wall_diff',{k:2.4,srgb:true,dir:'village/'});wallM.normalMap=pic('painted_plaster_wall_nor_gl',{k:2.4,dir:'village/'});scale(wallM,.45);dyed(wallM,'village/painted_plaster_wall_diff',s.color);}
-  const low=s.low||null;lowM.visible=!!low;if(low)dyed(lowM,'house/white_planks_clean_diff',low);const trim=low||(s.kind==='logs'?'#b98a58':s.kind==='boards'?'#f1ede4':'#efe2c8');paintM.color.set(trim);doorM.color.set(s.kind==='logs'?'#a87749':low||'#f1ede2');dyed(ceilM,'village/painted_plaster_wall_diff',s.id==='night'?'#e4e2da':'#efe9dc');clothM.color.set(CURTAIN[s.id]||'#efe6d2');wallM.needsUpdate=true;}
- waiting.push(()=>{if(style.w)paper();});
- function boards(){const f=floorOf(style.f);floorM.map=pic(f.tex+'_diff',{k:f.size,srgb:true});floorM.normalMap=pic(f.tex+'_nor',{k:f.size});floorM.roughnessMap=pic(f.tex+'_rough',{k:f.size});floorM.roughness=1;floorM.color.set(f.color||'#ffffff').multiplyScalar(1.25);floorM.needsUpdate=true;}
+  const low=s.low||null;lowM.visible=!!low;if(low)dyed(lowM,'house/white_planks_clean_diff',low);const trim=low||(s.kind==='logs'?'#9c8263':s.kind==='boards'?'#f1ede4':'#efe2c8');paintM.color.set(trim);doorM.color.set(s.kind==='logs'?'#8f7556':low||'#f1ede2');dyed(ceilM,'village/painted_plaster_wall_diff',s.id==='night'?'#e4e2da':'#efe9dc');clothM.color.set(CURTAIN[s.id]||'#efe6d2');wallM.needsUpdate=true;}
+ waiting.push(()=>{if(style.w)paper();if(style.f)boards();});
+ function boards(){const f=floorOf(style.f);floorM.map=pic(f.tex+'_diff',{k:f.size,srgb:true});floorM.normalMap=pic(f.tex+'_nor',{k:f.size});floorM.roughnessMap=pic(f.tex+'_rough',{k:f.size});floorM.roughness=1;dyed(floorM,'house/'+f.tex+'_diff',f.color);floorM.needsUpdate=true;}
  function setStyle(w,f){if(w&&w!==style.w){style.w=w;paper();}if(f&&f!==style.f){style.f=f;boards();}}
  return {root,X,light,lit,parts,windows,fire,ember:emberM,setStyle,style,pic,own,loaded:()=>Promise.all([...pics.values()].map(t=>t.image?1:new Promise(r=>{let n=0;const q=()=>t.image||n++>160?r():setTimeout(q,50);q();}))),std,scale,quiet};
 }

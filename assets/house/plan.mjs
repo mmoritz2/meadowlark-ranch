@@ -23,19 +23,19 @@ export const WALLS=Object.freeze([
  {id:'butter',name:'Butter stripes',price:260,kind:'paper',paper:'stripe',color:'#f3e2b0',ink:'#ecd08a',ink2:'#fbf3d8',low:'#f4eedd'},
  {id:'night',name:'Night sky paper',price:520,kind:'paper',paper:'star',color:'#2b3a55',ink:'#e4c987',ink2:'#8fa3c4',low:'#3a4b66'},
  {id:'shiplap',name:'White boards',price:300,kind:'boards',color:'#f1ede4'},
- {id:'logs',name:'Log wall',price:420,kind:'logs',color:'#c99762'},
- {id:'clay',name:'Warm clay',price:240,kind:'plaster',color:'#dda77c',low:null},
- {id:'rose',name:'Dusty rose',price:240,kind:'plaster',color:'#e0b7ab',low:'#f1ede2'},
+ {id:'logs',name:'Log wall',price:420,kind:'logs',color:'#b8936a'},
+ {id:'clay',name:'Warm clay',price:240,kind:'plaster',color:'#d6b8a2',low:null},
+ {id:'rose',name:'Dusty rose',price:240,kind:'plaster',color:'#dcbcb0',low:'#f1ede2'},
 ]);
 export const FLOORS=Object.freeze([
- {id:'oak',name:'Oak boards',price:0,tex:'wood_floor',size:2.2,rough:.62},
- {id:'pale',name:'Pale boards',price:220,tex:'laminate_floor_02',size:2.4,rough:.6},
- {id:'honey',name:'Honey boards',price:260,tex:'wooden_floor_02',size:2.2,rough:.55},
- {id:'zigzag',name:'Herringbone oak',price:480,tex:'herringbone_parquet',size:2.0,rough:.5},
- {id:'dark',name:'Old dark boards',price:320,tex:'dark_wooden_planks',size:2.2,rough:.7,color:'#d8c4b0'},
- {id:'clay',name:'Clay tiles',price:360,tex:'terracotta_floor_tiles',size:2.4,rough:.7,color:'#ffd9c0'},
- {id:'sand',name:'Sand tiles',price:360,tex:'interior_tiles',size:2.0,rough:.45},
- {id:'stone',name:'Field stone',price:420,tex:'stone_tiles_02',size:2.4,rough:.8,color:'#e6ded0'},
+ {id:'oak',name:'Oak boards',price:0,tex:'wood_floor',size:2.2,rough:.62,color:'#988270'},
+ {id:'pale',name:'Pale boards',price:220,tex:'laminate_floor_02',size:2.4,rough:.6,color:'#c4b6a0'},
+ {id:'honey',name:'Honey boards',price:260,tex:'wooden_floor_02',size:2.2,rough:.55,color:'#ab9175'},
+ {id:'zigzag',name:'Herringbone oak',price:480,tex:'herringbone_parquet',size:2.0,rough:.5,color:'#947e69'},
+ {id:'dark',name:'Old dark boards',price:320,tex:'dark_wooden_planks',size:2.2,rough:.7,color:'#746455'},
+ {id:'clay',name:'Clay tiles',price:360,tex:'terracotta_floor_tiles',size:2.4,rough:.7,color:'#aa8a75'},
+ {id:'sand',name:'Sand tiles',price:360,tex:'interior_tiles',size:2.0,rough:.45,color:'#c4b59e'},
+ {id:'stone',name:'Field stone',price:420,tex:'stone_tiles_02',size:2.4,rough:.8,color:'#a59d90'},
 ]);
 export const CATS=Object.freeze([['seat','Seats'],['bed','Beds'],['table','Tables'],['store','Cupboards'],['light','Light & warmth'],['rug','Rugs'],['green','Plants'],['wall','On the wall'],['small','Little things']]);
 

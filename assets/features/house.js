@@ -6,7 +6,7 @@ import {HOMES,MEADOW} from '../homes/plan.mjs?v=3';
 export const id='house';
 /** the front door of each house in the valley: from the middle of the house, before it is turned, and how far the step or the porch goes out */
 const FRONT={meadowlark:[.35,2.7,1.9],windfall:[0,3.2,1.7],sundown:[0,1.8,3.3],firelight:[0,4.25,4.2],loon:[0,3.0,2.4],barleyfold:[0,3.2,2.1]};
-export const DOORS=Object.entries(FRONT).map(([ranch,[u,v,out]])=>{const h=ranch==='meadowlark'?MEADOW.house:HOMES[ranch].house,c=Math.cos(h.turn),q=Math.sin(h.turn),at=(a,b)=>[h.x+a*c+b*q,h.z-a*q+b*c],[x,z]=at(u,v+.15),[ox,oz]=at(u,v+out+1.1);return {ranch,x,z,ox,oz,turn:h.turn,view:{x:h.x,z:h.z}};});
+export const DOORS=Object.entries(FRONT).map(([ranch,[u,v,out]])=>{const h=ranch==='meadowlark'?MEADOW.house:HOMES[ranch].house,c=Math.cos(h.turn),q=Math.sin(h.turn),at=(a,b)=>[h.x+a*c+b*q,h.z-a*q+b*c],[x,z]=at(u,v+.15),[ox,oz]=at(u,v+out+1.1);return {ranch,x,z,ox,oz,turn:h.turn,view:{x:h.x,z:h.z,up:ranch==='sundown'?4.4:2.1}};});   // a hill stands right behind the hacienda: look out over it
 export function install(G){
  const T=G.THREE,S=G.save,W=G.world,H=G.horse,P=H?.player,F=()=>G.onFoot;if(!P||!W?.addThing)return;
  let house=null,page=null,coming=null,failed=0,rec=null,busy=false,ranch=null,slow=0,back=null,veil=null;
@@ -68,7 +68,7 @@ export function install(G){
   const spot={x,z,h:a,seat:high,floor:q[1],view:2.55,piece:o};if(o.q.rock)spot.move=(t,k)=>rocking(t,k);return F()?.sit?.(spot);}
  const rocking=(t,k=0)=>({pitch:Math.sin(t*2.2)*.085*k,y:0,z:Math.sin(t*2.2)*.03*k,feet:0});let rock=null;
  async function sleep(o){if(busy)return;busy=true;G.riding?.lock?.('house',true);const day=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4-Date.UTC(2026,11,1))/864e5),c=K.comfort(roomOf(ranch).p),first=kept().slept!==day;
-  try{if(o.q.seat)sitOn(o);await wait(o.q.seat?1500:300);await cover(1);F()?.standUp?.(true);G.time?.setDay?.(.215);G.weather?.snap?.('clear');house.tick(1/60);house.environment(0,true);if(first){const gift=K.MORNING[c.hearts]||0;write((k,s)=>{k.slept=day;if(gift)s.coins=(s.coins||0)+gift;});G.money?.refreshWallet?.();}await wait(700);await cover(0);
+  try{if(o.q.seat)sitOn(o);await wait(o.q.seat?1500:300);await cover(1);F()?.standUp?.(true);G.time?.setDay?.(.215);G.weather?.snap?.('clear');await wait(260);house.again([0,1,2,3]);house.tick(1/60);house.environment(0,true);if(first){const gift=K.MORNING[c.hearts]||0;write((k,s)=>{k.slept=day;if(gift)s.coins=(s.coins||0)+gift;});G.money?.refreshWallet?.();}await wait(700);await cover(0);
    const g=first?K.MORNING[c.hearts]||0:0;say('Good morning! The sun is up, and you slept '+(c.hearts>3?'like a foal in the hay':c.hearts>1?'well':'quite well')+'.'+(g?' +'+g+' 🪙':''));G.run('houseSlept',{ranch,first,hearts:c.hearts});}
   finally{busy=false;G.riding?.lock?.('house',false);if(veil)veil.style.opacity=0;}}
  /** everything within reach: [how far, what the button says, what it does] */

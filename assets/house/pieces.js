@@ -7,7 +7,7 @@ const DIR=new URL('../models/house/',import.meta.url).href,VER='?v=1';
 export function createPieces({G,room}){
  const T=G.THREE,{lit,pic,quiet}=room,loader=new GLTFLoader(),models=new Map(),root=new T.Group();root.name='House | furniture';room.root.add(root);
  /* ---- the scans ---- */
- function model(id){let p=models.get(id);if(!p){p=loader.loadAsync(DIR+id+'.glb'+VER).then(g=>{const o=g.scene;o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;for(const k of Array.isArray(m.material)?m.material:[m.material]){m.userData.kind||=k.name;lit(k);k.name='House | '+id;if(k.map)k.map.anisotropy=8;if(k.transparent)m.castShadow=false;}}});return o;});p.catch(()=>models.delete(id));models.set(id,p);}return p;}
+ function model(id){let p=models.get(id);if(!p){p=loader.loadAsync(DIR+id+'.glb'+VER).then(g=>{const o=g.scene;o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;for(const k of Array.isArray(m.material)?m.material:[m.material]){m.userData.kind||=k.name;lit(k);k.color.setRGB(k.color.r*1.05,k.color.g*1.13,k.color.b*1.2);k.name='House | '+id;if(k.map)k.map.anisotropy=8;if(k.transparent)m.castShadow=false;}}});return o;});p.catch(()=>models.delete(id));models.set(id,p);}return p;}
  /* ---- rugs ---- */
  const rugs=new Map();function rug(q){let r=rugs.get(q.id);if(r)return r;const [w,,d]=q.size,wool=q.rug==='wool';let shape;
   if(q.round){shape=new T.Shape();shape.absellipse(0,0,w/2,d/2,0,Math.PI*2);}
