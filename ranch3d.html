@@ -8987,7 +8987,7 @@ let herd=[];
    pasture already draws eight, and this game runs on a machine watching over Remote
    Desktop, so sixteen animated horses is not a trade worth making. Anything past six is
    listed in the Stable panel and is genuinely just out of sight down the row. */
-const BARN_ROW={x:-29.9,z0:-31.5,step:3.3,n:6,face:1};   // face: 1 = the horses look towards +x, -1 = towards -x (the far ranches); the stables themselves: assets/homes
+const BARN_ROW={x:-29.9,z0:-31.5,step:3.3,n:6,face:1,post:1.57};   // face: 1 = the horses look towards +x, -1 = towards -x (the far ranches), post: how far the front of the end post stands out; the stables themselves: assets/homes
 let barnHorses=[], barnBuilt=null, barnPlates=[];
 function buildBarnRow(){
  if(barnBuilt)return barnBuilt;
