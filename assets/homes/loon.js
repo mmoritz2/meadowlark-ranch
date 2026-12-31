@@ -1,6 +1,6 @@
 /* Loon Lake Shore: a lake house of lapped boards the colour of mist, with a deep porch that looks over the water, and a white stable for
    eight under split shingles. The house looks along +z of its own frame; so does the stable. Every step is a slice of work (assets/in-steps.mjs). */
-import {createTimber} from './timber.js?v=1';
+import {createTimber} from './timber.js?v=2';
 /** the stable: n stalls in a row along x, the middle of the row at (x,y,z), its doors looking along +z turned by ry */
 export function* stable(X,{n,st,x,y,z,ry,name,paint=['white','navy'],vane=true}){
  const {T,Part,wall,planks,halfDoor,lantern,turned,hash,PI}=X,TB=createTimber(X),{mat,boards,clad,casing,gable,shingles,cupola}=TB,WHITE=mat('white'),NAVY=mat(paint[1]);
@@ -23,7 +23,7 @@ export function* stable(X,{n,st,x,y,z,ry,name,paint=['white','navy'],vane=true})
    planks(b,1.5,1.12,.05,NAVY,0,y+.78,z+.10,{pitch:.19});casing(b,{x:0,y:y+.22,z:z+.085,w:1.5,h:1.12});b.box(.05,1.08,.03,WHITE,0,y+.78,z+.14,null,0);for(const q of[-1,1]){b.beam([q*.05,y+.31,z+.14],[q*.70,y+1.26,z+.14],.07,.025,WHITE);for(const v of[.46,1.12])b.box(.40,.045,.014,'iron',q*.50,y+v,z+.15,null,0);}
    b.beam([0,y+1.70,z-.3],[0,y+1.70,z+.62],.12,.14,WHITE);b.tube([[0,y+1.63,z+.54],[0,y+1.3,z+.54],[0,y+.98,z+.54]],.015,'cloth');b.put(new T.TorusGeometry(.07,.016,6,14,4.6),'iron',0,y+.90,z+.54);}yield;
   {const top=cupola(b,0,E+R-.05,zc-.45,{w:1.12,h:.86});if(vane)loon(b,top[0],top[1]-.08,top[2],X);}
-  for(const i of n>4?[1,3,5,7]:[0,2])lantern(b,(i-n/2)*st,1.98,F+.44,1.0,[0,.27]);
+  for(const i of(n>4?[1,3,5,7]:[0,2]).filter(i=>i<=n))lantern(b,(i-n/2)*st,1.98,F+.44,1.0,[0,.27]);
   for(const [i,k]of[[1,.9],[5,1],[6.02,.9]].filter(q=>q[0]<=n))b.lathe([[0,.02],[.13,.02],[.165,.30],[.15,.30],[.12,.05]],'iron',(i-n/2)*st+.02,0,F+.52,14);
   b.solid(L,R*.7,2.0,0,E,zc);return yield* b.finish();}
 export function* build(X,h){

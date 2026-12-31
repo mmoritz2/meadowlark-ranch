@@ -122,7 +122,7 @@ export function createGifts({G,lamp,shared}){
   things=G.world.addThing({kind:'wreath-bell',id:'wreathBell',x:site.x,z:site.z,g:null,reach:2.6,label:()=>'Ring the little bell (E)',use:()=>{ring=1;for(const [f,d,v] of [[2093,0,.07],[3136,0,.035],[4186,.01,.018],[2093,.42,.045],[3136,.42,.02]])G.beep?.(f,f*.998,1.1,'sine',v,d);}});
  }
  // on the front post of the first stall, where the row meets the yard; it moves when the ranch does
- function bellSite(){const B=G.ranchSys?.BARN_ROW;if(!B)return null;const k=B.n-1,z=B.z0+k*B.step;return {x:B.x-(B.own?1.72:.9)-.0735,z:z+1.6,y:G.world.groundH(B.x,z)+1.98,rot:Math.PI,key:B.x+'|'+B.z0+'|'+B.n};}
+ function bellSite(){const B=G.ranchSys?.BARN_ROW;if(!B)return null;const k=B.n-1,z=B.z0+k*B.step;return {x:B.x+B.face*(B.post||1.57),z:z+B.step/2,y:G.world.groundH(B.x,z)+1.98,rot:B.face>0?0:Math.PI,key:B.x+'|'+B.z0+'|'+B.n};}
  function takeBell(){if(!bell)return;bell.g.traverse(m=>m.geometry?.dispose?.());bell.g.removeFromParent();bell=null;const i=G.world.things.indexOf(things);if(i>=0)G.world.things.splice(i,1);}
  return {
   async refresh(r){rec=r||rec;if(!rec)return;if(!['wreath','lantern','bell'].some(has)){clear();takeBell();return;}await ready();if(has('bell'))hangBell();else takeBell();},

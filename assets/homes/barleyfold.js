@@ -1,7 +1,7 @@
 /* Barleyfold Homestead: the big red barn of the valley, ten stalls under a roof with a knee, a silo full of grain beside it, and a
    butter-coloured farmhouse with a porch round the corner. The house looks along +z of its own frame; so does the barn.
    Every step is a slice of work (assets/in-steps.mjs). */
-import {createTimber} from './timber.js?v=1';
+import {createTimber} from './timber.js?v=2';
 /** the barn: n stalls in a row along x, the middle of the row at (x,y,z), its doors looking along +z turned by ry */
 export function* stable(X,{n,st,x,y,z,ry,name}){
  const {T,Part,wall,planks,halfDoor,lantern,turned,hash,PI}=X,TB=createTimber(X),{mat,upright,casing,gable,cupola}=TB,WHITE=mat('white'),RED=mat('barn');

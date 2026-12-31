@@ -10,9 +10,9 @@
    the chat party payload, all exposed to this file through G.ranchSys. Nothing runs at
    import time. */
 import {marked,stillLooks} from '../keep-horses.mjs?v=families-1';
-import {pieceCard,CSS as PIECE_CSS} from '../ranch-pieces.mjs?v=1';
-import {HOME_RANCHES,OLD_HOMES} from '../homes/plan.mjs?v=2';
-import {cards} from '../homes/page.js?v=2';
+import {pieceCard,CSS as PIECE_CSS} from '../ranch-pieces.mjs?v=2';
+import {HOME_RANCHES,OLD_HOMES,MEADOW} from '../homes/plan.mjs?v=3';
+import {cards} from '../homes/page.js?v=3';
 export const id='ranch';
 export function install(G){
  const {THREE,scene,$,toast}=G; const T=G.tables, R=G.ranchSys, W=G.world, S=G.save, H=G.horse;
@@ -24,7 +24,7 @@ export function install(G){
  /* The ranches one can buy beyond the family place. Each brings its own barn row (the open
     stalls), a pasture rectangle the herd grazes in, a pasture cap and a perk. */
  const RANCHES=[
-  {id:'meadowlark',label:'Meadowlark Ranch',emoji:'🏡',x:0,z:5,price:0,pasture:8,barn:{x:-30.5,z0:-31.5,step:3.3,n:6},past:{x1:-110,x2:-33,z1:-45,z2:25},perk:null,
+  {id:'meadowlark',label:'Meadowlark Ranch',emoji:'🏡',x:0,z:5,price:0,pasture:8,barn:{...MEADOW.barn},past:{x1:-110,x2:-33,z1:-45,z2:25},perk:null,
    blurb:'The family place. Grandpa Wren raised the barn; the rest is yours to build.',
    slots:[['l1',-40,56,0],['l2',-40,68,1500],['l3',-52,56,2500],['l4',-52,68,3500],['l5',-34,80,2000],['l6',-22,80,3000],['l7',-82,44,4000],['l8',-82,56,5000]]},
   {id:'loon',label:'Loon Lake Shore',emoji:'🌊',...OLD_HOMES.loon,price:6000,pasture:10,perk:'xp',perkMul:1.10,perkText:'Horses earn 10% more XP by the water',
@@ -238,7 +238,7 @@ export function install(G){
  function applyHome(s){
   s=s||S.fresh(); const r=homeRanch(s);
   const changed=R.BARN_ROW.x!==r.barn.x||R.BARN_ROW.z0!==r.barn.z0||R.BARN_ROW.n!==r.barn.n;
-  Object.assign(R.BARN_ROW,r.barn,{own:!!r.own}); Object.assign(R.PAST,r.past);
+  Object.assign(R.BARN_ROW,{face:-1},r.barn); Object.assign(R.PAST,r.past);
   if(yard){scene.remove(yard);yard=null;}
   if(r.own)G.homes?.load?.(r.id);
   else if(r.id!=='meadowlark'){ yard=new THREE.Group(); fenceRing(yard,r.past.x1,r.past.z1,r.past.x2,r.past.z2,2.5); yard.position.y=0; yard.children.forEach(m=>{m.position.y+=W.groundH(m.position.x,m.position.z);m.castShadow=true;}); const sp=G.nameSprite(r.emoji+' '+r.label); sp.position.set(r.barn.x,W.groundH(r.barn.x,r.barn.z0)+4.2,r.barn.z0+r.barn.step*r.barn.n/2); sp.scale.set(4.4,1.1,1); yard.add(sp); scene.add(yard); }

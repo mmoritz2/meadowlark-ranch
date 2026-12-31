@@ -132,7 +132,7 @@ export function install(G){
   const barn=spots.length?R.buildBarnRow():null,key=spots.length?barn.g.uuid+JSON.stringify(spots.map(([k,h])=>[k,h.id,h.name,titleOf(h)])):'';
   if(key===plateKey)return;plateKey=key;clearPlates();if(!spots.length)return;
   plates=new THREE.Group();plates.name='Golden name plates';
-  for(const [k,h] of spots){const z=R.BARN_ROW.z0+k*R.BARN_ROW.step,m=goldPlate(h.name,titleOf(h));m.position.set(R.BARN_ROW.own?-1.8:-1.075,(R.BARN_ROW.own?2.5:2.33)+G.world.groundH(R.BARN_ROW.x,z)-G.world.groundH(R.BARN_ROW.x,R.BARN_ROW.z0),z);m.rotation.y=-Math.PI/2;plates.add(m);}
+  for(const [k,h] of spots){const z=R.BARN_ROW.z0+k*R.BARN_ROW.step,m=goldPlate(h.name,titleOf(h));m.position.set(1.8*R.BARN_ROW.face,2.5+G.world.groundH(R.BARN_ROW.x,z)-G.world.groundH(R.BARN_ROW.x,R.BARN_ROW.z0),z);m.rotation.y=R.BARN_ROW.face*Math.PI/2;plates.add(m);}
   barn.g.add(plates);
   // the wooden sign of the same horse steps aside for the golden one
   for(const o of barn.g.children)if(o.isSprite&&o.position.y<3)o.visible=!spots.some(([k])=>Math.abs(o.position.z-(R.BARN_ROW.z0+k*R.BARN_ROW.step))<.5);

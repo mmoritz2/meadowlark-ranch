@@ -535,9 +535,9 @@ export function install(G){
  G.on('dlg',(def,s)=>{ if(!def||def.id!=='marta')return; const br=s&&s.breeding; const q=s&&s.foalq;
   return '<div style="font-size:12px;color:#5a4a3a;margin:4px 0">'+(br?'🍼 '+esc(br.names[0])+' × '+esc(br.names[1])+' — due in '+mins(br.ms-(Date.now()-br.since)):'💞 Tokens: '+(s.btok||0)+' · potions: '+POT_KEYS.reduce((n,k)=>n+potCount(s,k),0))+(q&&q.idx<FOAL_STORY.length?' · 🍼 '+esc(FOAL_STORY[q.idx].label):'')+'</div>'
    +'<button data-fx="breed:open" style="margin-right:6px">🍼 Foaling barn</button><button data-fx="breed:recipes" style="margin-right:6px">📖 Recipes</button>'+(G.kettle?.barnButton?.('margin-right:6px')||''); });
- G.world.addBuilding({x:-31,z:-38,rot:0.55,r:2.6,label:'🍼 Marta\'s Foaling Barn',build:()=>G.world.ranchArchitecture.buildOutbuilding({width:4.2,depth:3.2,height:2.9,animatedDoorOpening:{width:1.3,height:2.0}})});
+ G.world.addBuilding({x:-29.9,z:-38.2,rot:0.55,r:2.6,label:'🍼 Marta\'s Foaling Barn',build:()=>G.world.ranchArchitecture.buildOutbuilding({width:4.2,depth:3.2,height:2.9,stall:true,animatedDoorOpening:{width:1.3,height:2.0}})});
  G.world.addThing({kind:'foalbarn',id:'foalbarn',x:-29,z:-35,g:null,reach:5.5,label(){const s=fresh();const br=s&&s.breeding;return br?(Date.now()-br.since>=br.ms?'🍼 A foal is here! (E)':'🍼 Foaling barn — due in '+mins(br.ms-(Date.now()-br.since))+' (E)'):'🍼 Foaling barn — breed (E)';},use(){checkBirth();G.ui.open('breedPanel');}});
- G.world.mapMarkers.push({x:-31,z:-38,glyph:'🍼',label:'Foaling barn'}); G.world.miniMarkers.push({x:-31,z:-38,col:'#e8a0c8'});
+ G.world.mapMarkers.push({x:-29.9,z:-38.2,glyph:'🍼',label:'Foaling barn'}); G.world.miniMarkers.push({x:-29.9,z:-38.2,col:'#e8a0c8'});
  /* The tutorial belongs immediately after 'Tame a wild horse' — Marta's line opens with "you've
     tamed a wild one", and you need a second horse before a pairing means anything. A bare index
     only pointed there while nothing else spliced chapters in ahead of it; tack-wardrobe and

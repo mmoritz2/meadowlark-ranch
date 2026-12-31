@@ -65,17 +65,18 @@ function build(T,architecture){
   oak.userData.timber=true;applyTimberGrain(oak,T);
   const sage=make('sage boarded aprons',source('Ranch | weathered timber siding'),{color:'#d4d1be',normalScale:new T.Vector2(.24,.24)});
   sage.userData.timber=true;applyTimberGrain(sage,T);
-  const prior=sage.onBeforeCompile,pigment=new T.Color('#536d60').toArray().map(v=>v.toFixed(8)).join(',');
-  sage.onBeforeCompile=function(shader,renderer){
-    prior.call(this,shader,renderer);
-    shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',
-      '#include <alphatest_fragment>\nfloat estateGrain=clamp(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*2.0,0.0,1.0);\n'+
-      'diffuseColor.rgb=mix(diffuseColor.rgb,vec3('+pigment+')*(.83+.17*estateGrain),.94);');
-  };
-  sage.customProgramCacheKey=()=> 'estate-grandstand-sage-v1';
+  // Paint over the grain, in the colours of Meadowlark's own yard (assets/homes/meadowlark.js).
+  const painted=(m,color,name)=>{const prior=m.onBeforeCompile,pigment=new T.Color(color).toArray().map(v=>v.toFixed(8)).join(',');
+    m.onBeforeCompile=function(shader,renderer){
+      prior.call(this,shader,renderer);
+      shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',
+        '#include <alphatest_fragment>\nfloat estateGrain=clamp(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))*2.0,0.0,1.0);\n'+
+        'diffuseColor.rgb=mix(diffuseColor.rgb,vec3('+pigment+')*(.83+.17*estateGrain),.94);');
+    };m.customProgramCacheKey=()=>'estate-grandstand-paint-v2-'+name;};
+  painted(sage,'#e2d0a6','boards');painted(oak,'#dcd8cc','frame');
   const stone=make('warm limestone piers',source('Ranch | foundation stone'),{color:'#c7bea6',normalScale:new T.Vector2(.34,.34)});
   const cream=make('cream cornice',source('Village | limewashed plaster 0'),{color:'#e9e0c9',normalScale:new T.Vector2(.12,.12)});
-  const slate=make('blue grey coursed slate',source('Village | blue grey slate'),{color:'#929da2',normalScale:new T.Vector2(.50,.50)});
+  const slate=make('weathered coursed slate',source('Village | blue grey slate'),{color:'#c2a88c',normalScale:new T.Vector2(.50,.50)});
   const iron=make('forged iron',null,{color:'#303a35',roughness:.65,metalness:.7});
   const shadow=make('open joint shadows',null,{color:'#41473c',roughness:1});
   const lamp=make('warm lantern panes',null,{color:'#dcc795',roughness:.5,emissive:'#d5aa62',emissiveIntensity:.27});

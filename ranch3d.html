@@ -616,7 +616,7 @@ body.touch #stickZone{display:block}
   "./assets/solid-collisions.js?v=packed-static-backend-1": "./assets/solid-collisions.js?v=new-homes-1",
   "./assets/packed-static-surfaces.mjs?v=packed-static-backend-1": "./assets/packed-static-surfaces.mjs?v=ochre-static-arch-1",
   "./assets/follow-camera.js?v=camera-terrain-clearance-1": "./assets/follow-camera.js?v=ochre-static-arch-1",
-  "./assets/features/world-quarters.js?v=ochre-windmill-camera-1": "./assets/features/world-quarters.js?v=old-homes-1",
+  "./assets/features/world-quarters.js?v=ochre-windmill-camera-1": "./assets/features/world-quarters.js?v=home-ranch-1",
   "./assets/solid-collisions.js?v=solid-world-1": "./assets/solid-collisions.js?v=new-homes-1",
   "./assets/solid-collisions.js?v=snowpeak-boulder-contact-1": "./assets/solid-collisions.js?v=new-homes-1",
   "./assets/features/on-foot.js?v=starter-tack-2-loon-lake-4": "./assets/features/on-foot.js?v=fair-view-1",
@@ -632,8 +632,8 @@ body.touch #stickZone{display:block}
   "./assets/features/world-flora.js?v=hollowpeak-connected-runtime-1-ocotillo-bank-culling-1": "./assets/features/world-flora.js?v=fair-view-1",
   "./assets/features/world-flora.js?v=hollowpeak-connected-runtime-1-agave-bank-culling-1": "./assets/features/world-flora.js?v=fair-view-1",
   "./assets/features/world-flora.js": "./assets/features/world-flora.js?v=fair-view-1",
-  "./assets/features/world-quarters.js?v=regional-landmarks-1-mill-pond-2-frostpine-village-4-final-environment-1": "./assets/features/world-quarters.js?v=old-homes-1",
-  "./assets/features/world-quarters.js?v=hollowpeak-connected-runtime-1": "./assets/features/world-quarters.js?v=old-homes-1",
+  "./assets/features/world-quarters.js?v=regional-landmarks-1-mill-pond-2-frostpine-village-4-final-environment-1": "./assets/features/world-quarters.js?v=home-ranch-1",
+  "./assets/features/world-quarters.js?v=hollowpeak-connected-runtime-1": "./assets/features/world-quarters.js?v=home-ranch-1",
   "./assets/regional-cover-composition.mjs?v=regional-cover-2": "./assets/regional-cover-composition.mjs?v=amberwood-worked-clearing-1",
   "./assets/ranch-pasture-route.mjs?v=ranch-pasture-route-1": "./assets/ranch-pasture-route.mjs?v=ranch-pasture-route-2",
   "./assets/features/world.js?v=earned-region-1-coyote-macroform-5-barleyfold-farm-wall-1-connected-landforms-1-loon-lake-4": "./assets/features/world.js?v=old-homes-1",
@@ -771,7 +771,8 @@ import {MILL_TRACKS} from './assets/ride-days/mill-course.mjs?v=1';
 import {STEADY_TRACKS} from './assets/ride-days/steady-way.mjs?v=1';
 import {HOB_TRACKS} from './assets/old-maps/plan.mjs?v=1';
 import {SHADOW_TRACKS,GLADES} from './assets/shadow-clock/rules.mjs?v=old-homes-1';
-import {levelHomes,HOME_GLADES} from './assets/homes/plan.mjs?v=2';
+import {levelHomes,HOME_GLADES,MEADOW} from './assets/homes/plan.mjs?v=3';
+import {createMeadowlark} from './assets/homes/meadowlark.js?v=1';
 import {BACK_TRACKS} from './assets/race-together.mjs?v=1';
 import {plantTaleTree,gateGlade,TRACK as KIP_TRACK} from './assets/valley-tales/places.mjs?v=kip-1';
 import {plantRidgeTree} from './assets/valley-tales/places2.mjs?v=1';
@@ -859,12 +860,10 @@ import {createEndless} from './assets/endless/world.mjs?v=living-sky-1';
 import {createJumpBuffer,createHoofContacts,ridingSurface,playHoofImpact} from './assets/riding-feedback.js?v=snow-light-1';
 import {syncNativeActionEmote,nativeActionSeatRotation,transformNativeActionReference} from './assets/native-action-runtime.mjs?v=horse-actions-20261009';
 import {createArrivalArt} from './assets/ranch-arrival-art.js?v=phone-memory-1';
-import {buildArrivalStable} from './assets/arrival-stable.mjs?v=phone-memory-1';
 import {installEstateOutbuildings} from './assets/estate-outbuildings.mjs?v=phone-memory-1';
-import {installEstateOpenStalls} from './assets/estate-open-stalls.mjs?v=phone-memory-1';
 import {buildArrivalGateway} from './assets/arrival-gateway.mjs?v=estate-arrival-1';
 import {installRanchArrivalLandscape,arrivalGroundRoutes} from './assets/ranch-arrival-landscape.mjs?v=living-sky-1';
-import {createRanchBuilderArt} from './assets/ranch-builder-art.js?v=yard-1';
+import {createRanchBuilderArt} from './assets/ranch-builder-art.js?v=home-ranch-1';
 import {createRanchPaintedTimber} from './assets/ranch-painted-timber.mjs?v=fixed-painted-boards-1';
 import {createWorldFinish} from './assets/world-rendering.js?v=sun-and-air-4';
 import {createWorldShadows} from './assets/world-shadows.js?v=hair-cuts-1';
@@ -909,7 +908,7 @@ import {createTackCollection,cutTackAhead,pieceAlone} from './assets/tack-collec
 import {createSlices} from './assets/work-slices.mjs?v=1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
-import {FEATURES} from './assets/features/index.js?v=old-homes-1';
+import {FEATURES} from './assets/features/index.js?v=home-ranch-1';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -2951,7 +2950,6 @@ const moonS=(()=>{
 const glowPanes=[];
 const ranchArchitecture=createRanchArchitecture({THREE,glowPanes});
 installEstateOutbuildings({THREE,architecture:ranchArchitecture});
-installEstateOpenStalls({THREE,architecture:ranchArchitecture});
 const ranchBuilderArt=createRanchBuilderArt({THREE,GLTFLoader,architecture:ranchArchitecture,deferModels:true,
  anisotropy:renderer.capabilities.getMaxAnisotropy(),getRanchName:()=>freshSave()?.ranchName||'Meadowlark Ranch'});
 const waterfallFlowTexture=await loadCascadeFoamTexture({THREE,url:new URL('./assets/textures/waterfall/cascade-foam-v1.webp',import.meta.url)});
@@ -4879,7 +4877,7 @@ function lavender(x,z){
  b.position.set(x,groundH(x,z),z);scene.add(b);STATIC_MERGE.push(b);
 }
 for(let i=0;i<6;i++)lavender(-19+i*7.5,21.4);
-lavender(-12,-17.5);lavender(-20.5,-17.5);
+lavender(-11.2,-19.1);lavender(-22.6,-19);
 // procedurally jittered boulders
 const rockTex=canvasTex(128,128,(c,w,h)=>{
  c.fillStyle='#8d8d86';c.fillRect(0,0,w,h);
@@ -7575,18 +7573,11 @@ function updateTrail(dt){
 }
 
 /* ================= ranch buildings & paddock ================= */
+/* The hall barn, the stable row that looks into the yard, the farmhouse and every little service house: assets/homes/meadowlark.js. */
+const meadow=createMeadowlark({G:{world:{ranchBuilderArt,arrivalArt,groundH},get boutique(){return G.boutique;}},name:()=>freshSave()?.ranchName});
+meadow.dress(ranchArchitecture);
 {
- const b=ranchArchitecture.buildBarn();
- // Keep the original part proxies and seeded construction; replace only visible batches.
- for(const child of b.children)if(child.isMesh)child.visible=false;
- const stable=buildArrivalStable({THREE,architecture:ranchArchitecture});
- b.userData.arrivalStable=stable.userData.arrivalStable;
- b.userData.disposeArrivalStable=stable.userData.dispose;
- // Direct batches retain authored opening proxies; nested material AABBs would close the apron.
- b.add(...stable.children.slice());
- b.position.set(-16,0,-14);
- scene.add(b);
- followCamera.register(b);
+ for(const g of[meadow.hall(),meadow.row(),meadow.house()]){scene.add(g);followCamera.register(g);}
  // Keep Wren's conversation exit clear; store the hay along the barn's west side.
  for(const [x,z,angle]of[[-21.8,-13,.13],[-21.8,-11.5,-.18]]){
   const hay=arrivalArt.buildHayStack();hay.position.set(x,0,z);hay.rotation.y=angle;scene.add(hay);
@@ -7807,7 +7798,7 @@ const PAST={x1:-110,x2:-33,z1:-45,z2:25};
 }
 /* static building & prop colliders + jumpable fence walls */
 colliders.push(
- {x:-16,z:-14,r:4.4,precise:true},          // barn
+ {x:MEADOW.hall.x,z:MEADOW.hall.z,r:5.4,precise:true},{x:MEADOW.house.x-2.4,z:MEADOW.house.z+.6,r:4.6,precise:true},{x:MEADOW.house.x+2.6,z:MEADOW.house.z,r:4.2,precise:true},          // the hall barn and the farmhouse
  ...COTTONWOOD_COTTAGES.map(p=>({x:p.x,z:p.z,r:2.7,precise:true})), // authored village plots
  {x:-59,z:-19,r:3.4,precise:true},          // run-in shelter
  ...[-4.3,0,4.3].map(dz=>({x:RANCH_GRANDSTAND.x-1.5,z:RANCH_GRANDSTAND.z+dz,r:2.6,precise:true})), // pavilion at the same shared visual/seat anchor
@@ -8991,29 +8982,17 @@ let herd=[];
    vanish. "In the barn" was a word in a panel and nothing else, which is a poor answer to
    "I want to see each horse".
 
-   So there is a barn row along the east fence: open stalls with a nameplate over each, and
+   So there is a barn row along the pasture fence: stalls with a nameplate over each, and
    the horses that are not out to grass are standing in them. Six of them are drawn — the
    pasture already draws eight, and this game runs on a machine watching over Remote
    Desktop, so sixteen animated horses is not a trade worth making. Anything past six is
    listed in the Stable panel and is genuinely just out of sight down the row. */
-const BARN_ROW={x:-30.5,z0:-31.5,step:3.3,n:6};
+const BARN_ROW={x:-29.9,z0:-31.5,step:3.3,n:6,face:1,post:1.57};   // face: 1 = the horses look towards +x, -1 = towards -x (the far ranches), post: how far the front of the end post stands out; the stables themselves: assets/homes
 let barnHorses=[], barnBuilt=null, barnPlates=[];
 function buildBarnRow(){
  if(barnBuilt)return barnBuilt;
- const g=new THREE.Group();
- for(let k=0;k<BARN_ROW.n;k++){
-  const z=BARN_ROW.z0+k*BARN_ROW.step;
-  if(!BARN_ROW.own){const stall=ranchArchitecture.buildOpenStall();   // the three far ranches bring their own stable (assets/features/homes.js)
-  stall.position.set(0,groundH(BARN_ROW.x,z)-groundH(BARN_ROW.x,BARN_ROW.z0),z);g.add(stall);}
-  barnBuilt=barnBuilt||{g,plates:[]};
- }
- g.position.set(BARN_ROW.x,groundH(BARN_ROW.x,BARN_ROW.z0),0);
- g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
- scene.add(g);
- barnBuilt.g=g;
- followCamera.register(g);
- if(!BARN_ROW.own){const sign=nameSprite('🏠 The barn'); sign.position.set(0,3.4,BARN_ROW.z0+BARN_ROW.step*2.5); g.add(sign);}
- return barnBuilt;
+ const g=new THREE.Group();g.position.set(BARN_ROW.x,groundH(BARN_ROW.x,BARN_ROW.z0),0);scene.add(g);
+ return barnBuilt={g,plates:[]};   // the stable stands in the world already; this carries the plates over the doors
 }
 function disposeHorseEnt(b){
  if(!b)return;
@@ -9050,10 +9029,10 @@ function refreshBarn(row=planHorses({horses:myHorses,ride:rideIdx,pasture:0,stal
  for(const {i,slot,ent:kept} of row){
   const hh=myHorses[i],z=BARN_ROW.z0+slot*BARN_ROW.step,ent=standingHorse(kept,hh,i),g=ent.parts.group;
   const plate=plateFor(ent,hh.name);
-  plate.position.set(BARN_ROW.own?-1.8:-0.2,(BARN_ROW.own?2.5:2.05)+groundH(BARN_ROW.x,z)-groundH(BARN_ROW.x,BARN_ROW.z0),z); plate.scale.set(1.6,0.45,1);
+  plate.position.set(1.8*BARN_ROW.face,2.5+groundH(BARN_ROW.x,z)-groundH(BARN_ROW.x,BARN_ROW.z0),z); plate.scale.set(1.6,0.45,1);
   barnBuilt.g.add(plate); barnPlates.push(plate);
-  g.position.set(BARN_ROW.x+(BARN_ROW.own?0.15:hh.wings&&!hh.dragon?-0.9:-0.1),groundH(BARN_ROW.x,z),z);   // wings need the depth of the stall
-  g.rotation.y=-Math.PI/2;                        // looking out of the stall
+  g.position.set(BARN_ROW.x-0.15*BARN_ROW.face,groundH(BARN_ROW.x,z),z);
+  g.rotation.y=BARN_ROW.face*Math.PI/2;           // looking out of the stall
   ent.z=z;barnHorses.push(ent);
  }
  for(const ent of had)if(!barnHorses.includes(ent)&&!herd.includes(ent))takeAway(ent);
@@ -15480,7 +15459,7 @@ function installFeatures(){
    breathInspect(){const origin=new THREE.Vector3(),direction=new THREE.Vector3(),anchored=dragonBreathPose(RIG,origin,direction);return {element:dragonElement(myHorses[rideIdx]),active:!!player.breathing,particles:DRAGON_BREATH.live,light:DRAGON_BREATH.light,anchored,origin:anchored?origin.toArray():null,direction:anchored?direction.toArray():null};},
    grantHorse,makeFoal,breedSrc,breedAvailable,makeRider,riderLib:RIDER_LIB,sourceRule(fn){SOURCE_RULES.push(fn);return fn;},breedModels:BREED_MODELS,
    reloadHorses,rebuildAll,attachTack,dressWithRig,worldLOD:WORLD_HORSE_LOD,makeHorse,finishGrooms:finishNativeHorseGrooms,applyCoat,hairColour,horseEmote,bondGain,persMul,gearBonus,genGear,gearSet,setBonus,refreshTack,dressSaddle,breedLabel,horseValue},
-  world:{batchDistantTreeRendering:true,partitionDryPlantRendering:true,instanceFixedWorldFences:true,compactPathStoneRendering:true,compactGroundStoneRendering:true,hollowpeakDecisionHeightAt:hollowpeakRuntime.construction.heightAt,hollowpeakDecisionAffectsCell:hollowpeakRuntime.construction.affectsCell,loonLake,loonLakeMesh:pond,groundPaths:groundMaskRoutes,travelTo:fastTravelTo,patchTerrain,terrainStep:TERRAIN_STEP,waterMaterial:waterMat,fallsLandscape:FALLS.landscape,hollowpeakPlacement,canyonPlacement,riverBankPlacement,canyonLandscape,desertArt,solidWorld,groundSurfaces,seedGrass:grassInst,nearGroundCover:nearGrass,things,colliders,walls,groundH,terrainH,riverZ,riverLevel,streamX,pathDist,followCamera,puffDust,ranchArchitecture,ranchBuilderArt,arrivalArt,sceneryArt,waterfallArt,discoveryArt,geology,box,tube,blob,
+  world:{batchDistantTreeRendering:true,partitionDryPlantRendering:true,instanceFixedWorldFences:true,compactPathStoneRendering:true,compactGroundStoneRendering:true,hollowpeakDecisionHeightAt:hollowpeakRuntime.construction.heightAt,hollowpeakDecisionAffectsCell:hollowpeakRuntime.construction.affectsCell,loonLake,loonLakeMesh:pond,groundPaths:groundMaskRoutes,travelTo:fastTravelTo,patchTerrain,terrainStep:TERRAIN_STEP,waterMaterial:waterMat,fallsLandscape:FALLS.landscape,hollowpeakPlacement,canyonPlacement,riverBankPlacement,canyonLandscape,desertArt,solidWorld,groundSurfaces,seedGrass:grassInst,nearGroundCover:nearGrass,things,colliders,walls,groundH,terrainH,riverZ,riverLevel,streamX,pathDist,followCamera,puffDust,ranchArchitecture,meadow,ranchBuilderArt,arrivalArt,sceneryArt,waterfallArt,discoveryArt,geology,box,tube,blob,
    /* the player's own orbit of the riding camera (drag to turn it, the wheel to zoom), for a package camera
       that should answer the same hands: on-foot's */
    camOrbit:{get yaw(){return camYaw;},set yaw(v){camYaw=v;},get pitch(){return camPitch;},get dist(){return camDistSm;},get dragging(){return !!camDrag;}},
