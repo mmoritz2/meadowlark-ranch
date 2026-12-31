@@ -21,7 +21,7 @@ export function createPage(G,{why,start,sky=[],ready=()=>true}){
   return '<div class="as-shell"><div class="as-top"><div><h1>Flying school</h1><p>Rings of light over our own valley. Fly slowly, look around, and land softly. There is no clock.</p></div><button data-fx="airschool:close">Back to riding</button></div>'
    +'<div class="as-grades" role="group" aria-label="How hard">'+GRADES.map(g=>'<button data-fx="airschool:grade:'+g.id+'" aria-pressed="'+(g.id===grade)+'"><i style="background:'+ribbonColour(g.ribbon)+'"></i>'+g.label+'</button>').join('')+'</div>'
    +cards(COURSES,'air-school-2')
-   +(sky.length?'<h2>Above the clouds</h2><p>Six flights from island to island. The clouds carry you like water.</p>'+cards(sky,1):'')+'</div>';
+   +(sky.length?'<h2 id="asSky">Above the clouds</h2><p>Six flights from island to island. The clouds carry you like water.</p>'+cards(sky,1):'')+'</div>';
   function cards(list,v){return '<div class="as-grid">'+list.map(c=>{const n=feathersOf(s,c.id,grade),no=why(c.id);return '<article class="as-card"><div class="as-pic"><img src="'+new URL('./pictures/'+c.id+'.webp?v='+v,import.meta.url).href+'" alt="" onerror="this.remove()" loading="lazy" decoding="async"></div><div class="as-copy"><h2>'+esc(c.name)+'</h2><small>'+esc(c.place)+'</small><p>'+esc(c.idea)+'</p>'+(no?'<p class="as-why">'+esc(no)+'</p>':'')+'<div class="as-row"><span role="img" aria-label="'+n+' of 3 feathers">'+[0,1,2].map(i=>featherSvg(i<n)).join('')+'</span><button data-fx="airschool:fly:'+c.id+'"'+(no?' disabled':'')+' aria-label="Fly '+esc(c.name)+'">Fly</button></div></div></article>';}).join('')+'</div>';}
  }
  G.ui.panel({id:'airSchoolPanel',title:'Flying school',render});
@@ -29,5 +29,5 @@ export function createPage(G,{why,start,sky=[],ready=()=>true}){
  const isOpen=()=>panel.style.display!=='none'&&panel.style.display!=='';G.seFrame?.screens.add(isOpen);new MutationObserver(()=>G.seFrame?.settle()).observe(panel,{attributes:true,attributeFilter:['style']});
  const shut=()=>{G.hidePanels();G.seFrame?.settle();};
  G.ui.action('airschool',([a,b])=>{if(a==='close')shut();else if(a==='grade'){grade=b;G.ui.rerender('airSchoolPanel');}else if(a==='fly'){if(start(b,grade))shut();}});
- return{open(){if(!ready())return false;G.hidePanels();G.ui.open('airSchoolPanel');G.seFrame?.settle();return true;},isOpen,get grade(){return grade;},set grade(g){grade=g;}};
+ return{open(part){if(!ready())return false;G.hidePanels();G.ui.open('airSchoolPanel');G.seFrame?.settle();panel.scrollTop=0;if(part==='sky')requestAnimationFrame(()=>{const h=panel.querySelector('#asSky');if(h)panel.scrollTop+=h.getBoundingClientRect().top-24;});return true;},isOpen,get grade(){return grade;},set grade(g){grade=g;}};
 }

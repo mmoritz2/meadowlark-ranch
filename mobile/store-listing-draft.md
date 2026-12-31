@@ -60,7 +60,7 @@ No ads. No chat with strangers. No real-money purchases. You can play without th
 | the round stone | `assets/features/old-mine.js`, `assets/mine/`: opens when the clock is whole; a painted hall, a lake under glow-worms, five stones that sing, a horse that lives nowhere else |
 | the photo studio | `assets/features/photo-studio.js`: poses, hour and weather, lens, looks, frames, stickers, six albums with ten pictures each; pictures stay on the device |
 | the three ride days | `assets/features/ride-days.js`: The Tall Post, The Mill Run, Steady Now |
-| more than 100 things to wear, 19 mane and 12 tail styles | the Market and Horse Style of the app edition (118 things) |
+| more than 100 things to wear, 19 mane and 12 tail styles | the Market and Horse Style of the app edition (119 things) |
 | 20 kinds of pets | `PETS3` |
 | roll and flip | `assets/air-tricks.mjs` |
 | hand feeding, brushing, leading | `assets/features/hands-on.js`, `assets/features/leading.js` |

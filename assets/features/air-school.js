@@ -48,10 +48,10 @@ export function install(G){
  }
  const again=()=>{const c=current;F.close();if(c)start(c.id,c.grade);};
  function finish(){
-  const f=F.flight,r=f.result,{rules}=kit;r.feathers=rules.flightFeathers({rings:r.rings,of:r.of,landing:r});if(r.rings===r.of&&r.feathers===3)r.line=(f.herd?'You flew with the herd, and ':'Every ring, and ')+(r.sink<1?'soft as a feather.':'a lovely landing.');let res=null;
-  G.save.sync(s=>{res=rules.recordFlight(s,{id:f.id,grade:f.grade,feathers:r.feathers,rings:r.rings,of:r.of,soft:r.soft});if(res.pay)G.money.payReward(s,res.pay);});
-  G.money.refreshWallet?.();if(res.ribbon)G.sChime?.();
-  f.paid={coins:res.pay?.c||0,ribbon:res.ribbon?rules.gradeOf(f.grade).ribbon:'',next:nextOf(f.id)?.name||''};
+  const f=F.flight,r=f.result,{rules}=kit;r.feathers=rules.flightFeathers({rings:r.rings,of:r.of,landing:r});if(r.rings===r.of&&r.feathers===3)r.line=(f.herd?'You flew with the herd, and ':'Every ring, and ')+(r.sink<1?'soft as a feather.':'a lovely landing.');let res=null,gift='';
+  G.save.sync(s=>{res=rules.recordFlight(s,{id:f.id,grade:f.grade,feathers:r.feathers,rings:r.rings,of:r.of,soft:r.soft});if(res.pay)G.money.payReward(s,res.pay);if(kit.high.courseOf(f.id))gift=kit.high.gift(s);});
+  G.money.refreshWallet?.();if(res.ribbon||gift)G.sChime?.();
+  f.paid={coins:res.pay?.c||0,ribbon:res.ribbon?rules.gradeOf(f.grade).ribbon:'',next:nextOf(f.id)?.name||'',gift};
  }
  function stop(reason='stopped'){return !!F?.stop(reason);}
 
@@ -65,7 +65,7 @@ export function install(G){
  }
  const active=()=>{const v=F?.view();if(!v||v.phase==='down'&&F.flight?.ended)return null;const{kind,ring,rings,t,alt,gliding,landed}=v;return{kind,id:v.id,ring,rings,t,alt,gliding,landed};};
 
- const api=G.airSchool={COURSES:[],open(){load().then(async k=>{if(!page)page=(await import('../air-school/page.mjs?v=stall-photos-1')).createPage(G,{why,start,sky:kit.high.COURSES,ready:()=>!active()});page.open();}).catch(()=>{});return true;},
+ const api=G.airSchool={COURSES:[],open(part){load().then(async k=>{if(!page)page=(await import('../air-school/page.mjs?v=stall-photos-1')).createPage(G,{why,start,sky:kit.high.COURSES,ready:()=>!active()});page.open(part);}).catch(()=>{});return true;},
   ready:()=>load().then(()=>true),why,start,lesson,active,stop,
   lifts:{add(l){let r=null,gone=false;const go=()=>{if(!gone)r=F.lifts.add(l);};if(kit)go();else load().then(go).catch(()=>{});return{remove(){gone=true;r?.remove();}};},at:(x,z,y)=>F?F.lifts.at(x,z,y):0},
   shadow:{show(on){if(kit)F.shadow(on);else if(on)load().then(()=>F.shadow(true)).catch(()=>{});}},score:l=>kit?kit.rules.score(l):null,inspect:()=>F?{...F.view(),art:F.art(),press:F.press}:null,get kit(){return kit;},get flights(){return F;}};

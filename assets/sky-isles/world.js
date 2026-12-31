@@ -9,6 +9,7 @@ import {createFeel} from './feel.mjs?v=1';
 import {createWater} from './water.js?v=1';
 import {createGrown} from './grow.js?v=1';
 import {createTowers} from './towers.js?v=1';
+import {createFoam} from './foam.js?v=1';
 import {copyMaterial} from '../endless/ground.mjs?v=larkgate-1';
 export const FILES=Object.fromEntries([...ISLES,...SHAPES].map(i=>[i.id,new URL('../models/sky-isles/'+i.id+'.bin?v=1',import.meta.url).href]));
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,soft=(a,b,x)=>{const k=clamp((x-a)/(b-a),0,1);return k*k*(3-2*k);};
@@ -21,7 +22,7 @@ export async function createSky({G,small=!!G.small,onIn,onOut}){
  const texture=url=>new T.TextureLoader().loadAsync(url).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4;return t;});
  const [billow,...baked]=await Promise.all([texture(BILLOW),...[...ISLES,...SHAPES].map(i=>loadIsle(T,FILES[i.id]))]),data=Object.fromEntries(baked.map(d=>[d.id,d])),shells=TOWERS.map(t=>({x:t.x,y:0,z:t.z,r:t.R+4,air:(x,y,z)=>towerAir(t,x,y,z)})),feel=createFeel(ISLES,data,ISLETS,shells);for(const s of shells)s.y=feel.top(feel.list.find(q=>q.I.id==='towers'),s.x,s.z);
  const root=new T.Group();root.name='Sky islands';root.position.set(X,0,Z);root.visible=false;root.userData.sky=true;
- const clouds=createCloudSea(T,{map:billow,small,isles:ISLES}),haze={value:new T.Color(.8,.86,.94)},U=clouds.u;root.add(clouds.sea);
+ const clouds=createCloudSea(T,{map:billow,small,isles:ISLES}),haze={value:new T.Color(.8,.86,.94)},U=clouds.u;root.add(clouds.sea);const foam=createFoam(T,{clouds,small});root.add(foam.mesh);
 
  /* ---- the three islands ---- */
  const ground=turfMaterial(T,E.ground),isles=ISLES.map(I=>{const d=data[I.id],g=new T.Group(),m=rockMaterial(T,{map:stone.map,normal:stone.normalMap,stone:I.hue,haze}),near=new T.Mesh(d.near,m),far=new T.Mesh(d.far,m),turf=new T.Mesh(dress(T,d.turf,I),ground);g.position.set(I.x,0,I.z);g.name='Sky islands | '+I.id;
@@ -103,12 +104,12 @@ export async function createSky({G,small=!!G.small,onIn,onOut}){
   // the height over the clouds, for the next step
   state.abs=(state.base||0)+P.y;if(!P.flying&&state.isle){state.base=feel.top(state.isle,P.pos.x-X,P.pos.z-Z);state.abs=state.base+P.y;}
   U.uTime.value=seconds;U.uDrift.value.set(seconds*1.15,seconds*.42);U.uEye.value.set(G.camera.position.x-X,G.camera.position.y,G.camera.position.z-Z);
-  clearView();light(dt);
+  clearView();light(dt);foam.tick(dt,{on:P.flying&&!P.onFoot&&!state.isle,x:P.pos.x,y:state.abs,z:P.pos.z,heading:P.heading,speed:Math.abs(P.speed)});
   const c=G.camera.position;for(const i of isles){const d=Math.hypot(c.x-X-i.I.x,c.y-i.I.base,c.z-Z-i.I.z)-i.I.r,close=d<(i.near.visible?150:128)*(small?.6:1)*(i.I.islet?.5:1);if(close!==i.near.visible){i.near.visible=close;i.far.visible=!close;i.far.castShadow=false;}}
   water.time.value=seconds;{const q=ISLES[1],e=P.mesh.position;towers.tick(dt,e,Math.hypot(P.pos.x-X-q.x,P.pos.z-Z-q.z)-q.r,small);}grown.tick(performance.now());}
  /** straight to a place in the sky: x and z of the valley below it, y over the clouds */
  function put(x,y,z,heading=P.heading){P.pos.set(X+x,0,Z+z);P.heading=heading;P.vy=0;P.landing=false;const q=feel.at(x,z),t=q?feel.top(q,x,z):0;const air=y==null?0:Math.max(0,y-t);if(air>.4){if(!P.flying)G.horse.setFlying(true);P.flying=true;P.y=P.flyAlt=air;}else{P.flying=false;P.y=0;P.speed=0;}if(!state.on)show();state.isle=q;state.base=t;state.under=null;state.abs=t+P.y;clearView();G.followCam?.reset?.();}
- return {root,isles,water,grown,towers,clouds,data,feel,state,tick,put,up,here,ceiling,floor,replant,haze,ground,get on(){return state.on;},local:(x,z)=>({x:x-X,z:z-Z}),dispose(){if(state.on)hide();for(const k in old)E[k]=old[k];if(lake)W.loonLake=lake;G.scene.remove(root,grown.root);}};}
+ return {root,isles,water,grown,towers,clouds,foam,data,feel,state,tick,put,up,here,ceiling,floor,replant,haze,ground,get on(){return state.on;},local:(x,z)=>({x:x-X,z:z-Z}),dispose(){if(state.on)hide();for(const k in old)E[k]=old[k];if(lake)W.loonLake=lake;G.scene.remove(root,grown.root);}};}
 export const REGIONS={clouds:{name:'☁️ Above the clouds',id:'skyclouds',biome:'meadow',x:OFFSET[0],z:OFFSET[2],r:RADIUS},...Object.fromEntries(ISLES.map(i=>[i.id,{name:'☁️ '+i.name,id:'sky'+i.id,biome:'meadow',x:OFFSET[0]+i.x,z:OFFSET[2]+i.z,r:i.r}]))};
 /** the valley's own ground picture, told that all of this is new land with no old ways in it */
 function turfMaterial(T,base){const m=copyMaterial(base),made=base.onBeforeCompile,key=base.customProgramCacheKey;m.name='Sky islands | turf';m.side=T.DoubleSide;m.shadowSide=T.BackSide;m.defines={...base.defines};m.userData={larkgate:true};m.defaultAttributeValues={...base.defaultAttributeValues};

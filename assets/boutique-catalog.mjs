@@ -212,6 +212,7 @@ export const BOUTIQUE=Object.freeze([
  C('bq_trail_gold','trail','magic','Gold dust trail','Fine golden dust that catches the sun.','Epic',2400,{make:'gold'}),
  C('bq_trail_butterfly','trail','magic','Butterfly trail','Small meadow butterflies flutter along beside you.','Epic',[3600,14],{make:'butterflies'}),
  C('bq_trail_moon','trail','magic','Moonlight trail','Cool silver sparkles that linger like moonlight on water.','Legendary',[6200,24],{make:'moon'}),
+ C('bq_trail_cloud','trail','magic','Cloud trail','A little of the high white sky that comes along with you, over the grass and through the air.','Legendary',0,{make:'cloud',gift:'for all six flights above the clouds'}),
  C('bq_trail_snow','trail','magic','Snowfall trail','Big soft flakes swirl up from every stride.','Rare',1200,{make:'snow',...H}),
  /* ---- photo frames ---- */
  C('bq_frame_instant','frame','photo','Instant photo','A plain white print with room for the date.','Common',60,{make:'instant'}),
