@@ -90,7 +90,7 @@ export const PRESENT=Object.freeze({c:2000,g:5});
 export function progress(rec,s,o){const w=wish(rec?.wish);if(!w)return null;const have=Math.max(0,Math.min(w.by,w.of(s,o)-n(rec.at)));return {id:w.id,have:Math.floor(have),by:w.by,done:have>=w.by};}
 
 /* ---- what is kept: s.newYear ---------------------------------------------------------------------------------------------------- */
-export function clean(r){const o={};if(!r||typeof r!=='object')return o;const y=n(r.y);if(y>=2026&&y<2100)o.y=y;if(wish(r.wish)){o.wish=r.wish;o.at=Math.min(99900000,n(r.at));}const d=n(r.done);if(d)o.done=Math.min(99,d);return o;}
+export function clean(r){const o={};if(!r||typeof r!=='object')return o;const y=n(r.y);if(y>=26&&y<100)o.y=y;/* 27 for 2027: a ranch that is carried over keeps three figures of a number */if(wish(r.wish)){o.wish=r.wish;o.at=Math.min(99900000,n(r.at));}const d=n(r.done);if(d)o.done=Math.min(99,d);return o;}
 /* ---- letters from the Almanac-Keeper ---------------------------------------------------------------------------------------------- */
 export const WICK='Wick, Almanac-Keeper';
 export const evening=year=>({id:'year-'+year,from:WICK,title:'Quiet fire tonight',body:'The old almanac is full, and a new one lies on my table: '+year+'. As soon as it is dark I send my fires up, tonight and tomorrow night. They are quiet ones, I mix them myself: no bang, only light, so no horse has to be afraid. Stand still for a moment and look up. And I have written down your year. You will find it under Feast days, with room for a wish.',r:{c:300}});
