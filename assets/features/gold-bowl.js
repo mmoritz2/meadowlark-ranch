@@ -59,6 +59,7 @@ export function install(G){
  G.on('tick',dt0=>{const dt=Math.min(typeof dt0==='number'?dt0:dt0?.dt||.016,.1);if(!(dt>0)||document.getElementById('load'))return;if(!bare)sweep();
   if(stage)stage.tick(dt,{busy:busy()||!!page?.on,kept:kept()});if(working&&busy())closePage();
   slow-=dt;if(slow>0)return;slow=.5;if(document.hidden||failed>3)return;if(near()<210&&!stage?.ready&&H.RIG?.()?.ready)load();if(kept().whole&&!kept().mare&&far()<90)model();});
+ G.on('camera',c=>stage?.view?.(c)||false);
  G.on('interval30',()=>post());G.on('boot',()=>setTimeout(()=>{rec=null;post();look();},13500));G.on('rebuild',()=>{rec=null;});
  G.on('ride',r=>{if(working){r.target=0;r.noJump=true;}});G.on('escape',()=>{if(working){closePage();return true;}if(card?.mine){card.hide();return true;}});
  G.on('travelGate',()=>{closePage();stage?.leave?.();return undefined;});

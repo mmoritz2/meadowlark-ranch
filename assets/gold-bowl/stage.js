@@ -9,7 +9,8 @@ const CSS=`#gbLine{position:fixed;left:50%;top:calc(20px + env(safe-area-inset-t
 body:is(.se-ov-open,.se-screen-open,.se-frame-open,.dialogue-open,.freecam,.posing,.photo-studio,.sc-card,.sc-rest,.gb-page) #gbLine{display:none!important}
 @media(max-height:500px){#gbLine{left:calc(50% + 47px);top:calc(8px + env(safe-area-inset-top));font-size:15.5px;padding:7px 16px 8px;max-width:min(376px,calc(100vw - 474px))}}
 @media(max-width:600px){#gbLine{top:calc(188px + env(safe-area-inset-top));font-size:16px}}
-body.gb-guest :is(#rushQuick,#seWay,#ftWay){display:none!important}`;
+body.gb-guest :is(#rushQuick,#seWay,#ftWay){display:none!important}
+body.gb-film :is(#seRidePace,#seGoal,#statusCard,#leadBtn,#flyBtn,#rrChip,#rrBadge,#seNorth,#ctx,#questTrack){display:none!important}`;
 
 /* ---- the kiln: a beehive of brick, course by course ---- */
 const R0=1.02,WALL=.56,FOOT=.26,H=.105,GAP=.010;
@@ -69,7 +70,7 @@ const canvasMap=(T,e,color=true)=>{const t=new T.CanvasTexture(e);if(color)t.col
 export function createStage({G,onTouch}){
  const T=G.THREE,W=G.world,H=G.horse,P=H.player,A=G.anim,ground=W.groundH,own=o=>{o.onBeforeRender=()=>{};o.raycast=()=>{};return o;};
  const root=new T.Group(),at=K.KILN,stoneAt=K.spot(K.STONE.x,K.STONE.z);root.name='The old kiln';G.scene.add(root);
- let built=null,solid=false,clock=0,line=null,said='',until=0,base=null,shard=null,mats={},lying={},onBench={},bowl=null,water=null,glint=null,S=null,rings=[],marked=false;
+ let built=null,solid=false,clock=0,line=null,said='',until=0,base=null,shard=null,mats={},lying={},onBench={},bowl=null,water=null,glint=null,S=null,rings=[],marked=false,film=null;
  const tone=(f,sec,v,late=0,kind='sine')=>G.beep?.(f,f*1.002,sec,kind,v,late),SCALE=[293.66,349.23,392,440,523.25,587.33,698.46,783.99,880];
  /** a part of the place stands on the ground where it is, not where the kiln is */
  const stand=(name,fn,x,z,turn=0)=>{const art=W.ranchBuilderArt;art.extend(name,b=>fn(b,art));const g=art.create(name),p=K.spot(x,z);g.name='Old kiln | '+name.slice(3);g.position.set(p.x,ground(p.x,p.z)-.015,p.z);g.rotation.y=at.turn+turn;root.add(g);return g;};
@@ -111,8 +112,8 @@ export function createStage({G,onTouch}){
  function pose(e,v,dt){const g=e.parts.group,quiet=v<.08,G0=A.gaitFor(v);e.phase+=quiet?dt*1.2:v*dt/G0.len*TAU;A.animateHorse(e.parts,e.phase,quiet?.05:G0.amp,G0,true,clock,0,dt);H.dressWithRig(e,e.parts,e.h.colors,{inTurn:true,breed:e.h.breed,coat:e.h.coat,seed:e.h.id});A.tickRig(e,quiet?0:v,dt,clock,0);g.position.set(e.pos.x,ground(e.pos.x,e.pos.z),e.pos.z);g.rotation.y=e.heading;g.visible=!!e.rig&&!e.rigStandIn;}
  /** how far its feet stand from the bowl when it drinks */
  const REACH=1.68;
- function fill(){if(S||!bowl)return false;const way=wayIn();if(!way)return false;const e=make(way);if(!e)return false;water.visible=true;[587.33,523.25,659.25,440].forEach((f,i)=>tone(f,.5,.03,i*.09,'triangle'));S={e,m:{step:'come',t:0},notes:0,wait:0};return true;}
- function leave(){hush();if(S?.e)H.standing.away(S.e);S=null;}
+ function fill(){if(S||!bowl)return false;const way=wayIn();if(!way)return false;const e=make(way);if(!e)return false;water.visible=true;[587.33,523.25,659.25,440].forEach((f,i)=>tone(f,.5,.03,i*.09,'triangle'));S={e,m:{step:'come',t:0},notes:0,wait:0,left:99};return true;}
+ function leave(){hush();if(film){film=null;document.body.classList.remove('gb-film');}if(S?.e)H.standing.away(S.e);S=null;}
  function tick(dt,{busy=false,kept={}}={}){
   clock+=dt;if(!solid)return;const far=hyp(P.pos.x-at.x,P.pos.z-at.z);root.visible=far<260;if(far<60){bench2(kept);if(kept.whole)mended().visible=true;else if(bowl)bowl.visible=false;}
   if(water?.visible&&bowl){water.position.y=rise(.83)+.0006*Math.sin(clock*2.1);}
@@ -121,7 +122,7 @@ export function createStage({G,onTouch}){
   glint.visible=!!near&&least<75&&!busy;if(glint.visible){const t=(clock%2.6)/2.6,k=Math.max(0,Math.sin(Math.min(1,t*2.4)*PI)),s=clamp(.10+least*.021,.16,1.05);glint.position.set(near.x,lying[near.id].position.y+.09+s*.16,near.z);glint.material.opacity=k*(least<1.6?.35:.95);glint.material.rotation=t*.5;glint.scale.setScalar(s*(.5+.5*k));}
   if(marked!==!!S){marked=!!S;document.body.classList.toggle('gb-guest',marked);}
   if(!S)return;const e=S.e,m=S.m;if(busy||far>K.FAR){leave();return;}
-  const dx=P.pos.x-e.pos.x,dz=P.pos.z-e.pos.z,d=hyp(dx,dz),you=Math.atan2(dx,dz),v=Math.abs(P.speed||0),sx=stoneAt.x-e.pos.x,sz=stoneAt.z-e.pos.z,left=hyp(sx,sz)-REACH;
+  const dx=P.pos.x-e.pos.x,dz=P.pos.z-e.pos.z,d=hyp(dx,dz),you=Math.atan2(dx,dz),v=Math.abs(P.speed||0),sx=stoneAt.x-e.pos.x,sz=stoneAt.z-e.pos.z,left=S.left=hyp(sx,sz)-REACH;
   if(e.rigStandIn||!e.rig){S.wait+=dt;pose(e,0,dt);gilt(e,0);if(S.wait>25)leave();return;}
   if(m.step==='touch'){m.t+=dt;e.heading+=wrap(you-e.heading)*Math.min(1,dt*2.2);if(!S.nuzzled&&m.t>.15){S.nuzzled=true;e.v=0;act(e,'nuzzle');G.petVoice?.('horse');SCALE.slice(4).forEach((f,i)=>tone(f,1.1,.034,i*.13,'triangle'));}begin(e);pose(e,0,dt);gilt(e,1);if(m.t>2.8){const to={x:e.pos.x,z:e.pos.z,h:e.heading};leave();onTouch(to);}return;}
   const o=K.moment(m,{d,v,there:left<.04&&e.v<.07},dt);let w=0;
@@ -131,4 +132,27 @@ export function createStage({G,onTouch}){
    if(o.walk>.02){const side=S.side||=(-dx*Math.cos(P.heading)+dz*Math.sin(P.heading))<0?-1:1,b=G.onFoot?.on?.5:1.7,sn=Math.sin(P.heading),cs=Math.cos(P.heading),tx=P.pos.x+sn*1.7+cs*side*b,tz=P.pos.z+cs*1.7-sn*side*b,q=hyp(tx-e.pos.x,tz-e.pos.z);if(q>.4&&d>1.8){let a=Math.atan2(tx-e.pos.x,tz-e.pos.z);const ks=hyp(sx,sz);if(ks<1.5&&Math.abs(wrap(Math.atan2(sx,sz)-a))<1.1)a+=wrap(a-Math.atan2(sx,sz))<0?-1.1:1.1;const turn=wrap(a-e.heading);e.heading+=turn*Math.min(1,dt*2.2);if(Math.abs(turn)<1.0){w=o.walk;const nx=e.pos.x+Math.sin(e.heading)*w*dt,nz=e.pos.z+Math.cos(e.heading)*w*dt;if(free(nx+Math.sin(e.heading)*.6,nz+Math.cos(e.heading)*.6)){e.pos.x=nx;e.pos.z=nz;}else w=0;}}else e.heading+=wrap(you-e.heading)*Math.min(1,dt*1.8);}
    else if(m.t>1.6)e.heading+=wrap(you-e.heading)*Math.min(1,dt*1.2);}
   e.v+=(w-e.v)*Math.min(1,dt*5);begin(e);pose(e,e.v,dt);if(!S.shone)gilt(e,o.mend);say(o.say);}
- return {root,build,tick,fill,leave,mended,get ready(){return solid;},SIP,get guest(){return S;},get bowl(){return bowl;},lying,onBench,glint:()=>glint};}
+ /** While it drinks, the picture goes over to the stone; whoever rides on has the old picture back at once.
+  * The side is the one with the freest view: not through the kiln, not through you. */
+ const aim=new T.Vector3(),eye=new T.Vector3(),safe=new T.Vector3();
+ function side(e,reach){const h=e.heading,cam=G.camera,near=(W.colliders||[]).filter(c=>(c.height??2)>.9&&hyp(c.x-aim.x,c.z-aim.z)<reach+3);let best=null;
+  /* how much of a thing at (x,z), so wide, stands between the eye and the horse, or right before the eye */
+  const stands=(x,z,wide,sn,cs)=>{const dx=x-aim.x,dz=z-aim.z,along=dx*sn+dz*cs,off=Math.abs(dx*cs-dz*sn);return along>.4&&along<reach+wide+.7&&off<wide?1:0;};
+  for(const s of [-1,1])for(const lean of [0,-.25,.25,-.5,.5,.75]){const a=h+s*(PI/2+lean),sn=Math.sin(a),cs=Math.cos(a),x=aim.x+sn*reach,z=aim.z+cs*reach;eye.set(x,Math.max(W.groundH(x,z)+.9,aim.y+reach*.13),z);
+   const open=W.followCamera?W.followCamera.resolve(aim,eye,safe):1;let cost=(1-(typeof open==='number'?Math.min(1,open):1))*6+Math.abs(lean)*.6+hyp(x-cam.position.x,z-cam.position.z)*.03+stands(P.pos.x,P.pos.z,1.5,sn,cs)*4;
+   for(const o of H.herd?.()||[])if(o.parts?.group?.visible&&hyp(o.pos.x-aim.x,o.pos.z-aim.z)<reach+3)cost+=stands(o.pos.x,o.pos.z,1.3,sn,cs)*3;let solid=0;for(const c of near)if(stands(c.x,c.z,(c.r||.3)+.5,sn,cs))solid=1;cost+=solid*7;
+   if(!best||cost<best.cost)best={a,cost};}return best.a;}
+ const from=new T.Vector3(),turned=new T.Quaternion();
+ function cut(c){const f=film;if(f){film=null;document.body.classList.remove('gb-film');}if(!f?.hard||!c)return false;G.camera.position.copy(f.home);G.camera.quaternion.copy(f.homeTurn);c.camLook.copy(f.homeLook);return true;}
+ function view(c){const dt=Math.min(.1,Math.max(0,c?.dt||0)),m=S?.m,e=S?.e,cam=G.camera;
+  if(!e||e.rigStandIn||G.photoStudio?.state||document.body.classList.contains('freecam'))return cut();
+  const go=S.film!==false&&(m.step==='come'&&S.left<2.4||m.step==='drink'||m.step==='look'&&m.t<2.4);
+  if(go&&(Math.abs(P.speed||0)>.6||P.flying))S.film=false;
+  if(!film){if(!go||S.film===false)return false;}
+  if(!film||film.k<=0||go){const h=e.heading;if(m.step!=='look')aim.set(stoneAt.x-Math.sin(h)*1.35,W.groundH(stoneAt.x,stoneAt.z)+1.02,stoneAt.z-Math.cos(h)*1.35);}
+  if(!film){const reach=clamp(2.15/(Math.tan(cam.fov*PI/360)*cam.aspect),4.3,9);const a=side(e,reach);cam.getWorldDirection(from);/* from behind the horse's back to its other side is no way to fly: there the picture simply changes */film={t:0,k:0,reach,a,home:cam.position.clone(),homeTurn:cam.quaternion.clone(),homeLook:c.camLook.clone(),hard:Math.abs(wrap(Math.atan2(from.x,from.z)-(a+PI)))>1.45};document.body.classList.add('gb-film');}
+  film.t+=dt;film.k=clamp(film.k+(go&&S.film!==false?dt/(film.hard?.001:1.9):-dt/(film.hard?.001:S.film===false?.7:1.5)),0,1);if(film.k<=0)return cut(c);
+  const r=film.reach*(1-.07*(1-Math.exp(-film.t/6))),a=film.a+Math.sin(film.t*.21)*.03,x=aim.x+Math.sin(a)*r,z=aim.z+Math.cos(a)*r;eye.set(x,Math.max(W.groundH(x,z)+.9,aim.y+r*.13),z);if(W.followCamera)W.followCamera.resolve(aim,eye,safe);else safe.copy(eye);
+  /* the rider's own picture has just been made; this one is laid over it, so that nothing jumps when it comes or goes */
+  const k=film.k*film.k*(3-2*film.k);from.copy(cam.position);turned.copy(cam.quaternion);cam.position.copy(safe);cam.lookAt(aim);cam.position.copy(from).lerp(safe,k);const g=W.groundH(cam.position.x,cam.position.z)+.6;if(cam.position.y<g)cam.position.y=g;cam.quaternion.copy(turned.slerp(cam.quaternion,k));c.camLook.copy(aim);return true;}
+ return {root,build,tick,fill,leave,view,get film(){return film;},mended,get ready(){return solid;},SIP,get guest(){return S;},get bowl(){return bowl;},lying,onBench,glint:()=>glint};}
