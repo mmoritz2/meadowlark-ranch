@@ -34,6 +34,7 @@ import {THINGS} from './hobs-round/houses.mjs?v=1';
 import {CHESTS,RESTS} from './hobs-round/rules.mjs?v=1';
 import {FAMILIES as YARD,CROPS} from './yard/plan.mjs?v=1';
 import {FAMILIES} from './families/plan.mjs?v=1';
+import {PIECES as ROOM_PIECES,WALLS as ROOM_WALLS,FLOORS as ROOM_FLOORS} from './house/plan.mjs?v=1';
 import {ALBUMS as PHOTO_ALBUMS,TASKS as PHOTO_TASKS} from './photo-studio/albums.mjs?v=1';
 
 const PHOTOS=PHOTO_TASKS.map(t=>t.id),ALBUM_PRIZES=PHOTO_ALBUMS.flatMap(a=>[a.id+'_half',a.id+'_all']);
@@ -280,6 +281,7 @@ export const RANCH=obj({
  skies:obj({mare:yes,stallion:yes,dusk:yes,dawn:yes,met:yes}),        // the mare of the evening and the stallion of the morning (two-skies/plan.mjs)
  cave:obj({seen:yes,ask:yes,been:yes,sung:yes,pony:yes,star:yes,night:yes}),        // the old mine: what was found, sung and brought home (mine/song.mjs)
  showDay:obj({first:obj({rides:int(99900),best:int(1000)}),open:obj({rides:int(99900),best:int(1000)}),grand:obj({rides:int(99900),best:int(1000)}),week,top:obj({first:int(1000),open:int(1000),grand:int(1000)})}),        // the rides to music (show-day/keep.mjs)
+ rooms:obj({r:map(one('ranch'),obj({w:one(ROOM_WALLS.map(q=>q.id)),f:one(ROOM_FLOORS.map(q=>q.id)),p:list(need(['i'],obj({i:one(ROOM_PIECES.map(q=>q.id)),x:at(480),z:at(320),y:int(280),t:int(23),p:horse,off:yes})),70)})),shed:map(one(ROOM_PIECES.map(q=>q.id)),int(99)),walls:set(one(ROOM_WALLS.map(q=>q.id))),floors:set(one(ROOM_FLOORS.map(q=>q.id))),slept:int(99999),seen:yes}),        // the house from inside, for each ranch: walls, floor, what stands where and what was put away (house/plan.mjs)
  vip:obj({until,bought:either(yes,time,count)}),
  /* how the game is set on this device stays as it is here (safe-import.mjs) */
  ...Object.fromEntries(DEVICE_KEYS.map(k=>[k,gone])),stake:yes,wildMode:yes,

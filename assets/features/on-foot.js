@@ -309,6 +309,7 @@ export function install(G){
  /* E at the horse or the saddle button from close by gets her up; from further off the saddle
     button whistles first and puts her up when the horse arrives. */
  function callHorse(andMount){
+  if(G.house?.on){toast('🐴 '+name()+' waits outside the door.');return false;}
   const e=ST.horse; if(!ST.on||!e)return;
   if(horseActions.deferDeparture('call',!!andMount))return;
   const d=Math.hypot(e.x-player.pos.x,e.z-player.pos.z);
