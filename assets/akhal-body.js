@@ -7,7 +7,7 @@
  * Metres, +Z forward, +Y up; the left of the horse is +X and its bones end in L. */
 import {applyHorseCoatSurface} from './horse-coat-surface.js?v=coat-surface-1';
 import {applyHorseEyeSurface} from './horse-eye-surface.js?v=eye-surface-1';
-import {createAkhalTackModes,createAkhalRiderBridge} from './akhal-rider.js?v=in-slices-1';
+import {createAkhalTackModes,createAkhalRiderBridge,ridingAhead} from './akhal-rider.js?v=in-slices-1';
 import {asMade,createAkhalWings} from './akhal-wings.js?v=butterfly-1';
 import {AKHAL_GAITS,AKHAL_STEPS,akhalClipNames,createAkhalMotion,loadAkhalMoves} from './akhal-motion.js?v=treat-1';
 
@@ -128,7 +128,7 @@ export function dressAkhalBody({THREE,inst,places=[],bare=false}){
  const c=contactMesh(THREE,inst);
  inst.nativeContacts={...inst.nativeContacts,tack:c.mesh,tackVertexCount:c.mesh.geometry.attributes.position.count,treadRanges:c.treadRanges,bitRanges:c.bitRanges};
  // The bridge between horse and rider, asked for by native-rider.js.
- inst.ownRider={modes:options=>createAkhalTackModes(options),bridge:options=>createAkhalRiderBridge(options)};
+ inst.ownRider={modes:options=>createAkhalTackModes(options),bridge:options=>createAkhalRiderBridge(options),ahead:options=>ridingAhead(options)};
  watchDistance(THREE,inst);
  inst.animations=createAkhalMotion({THREE,bones:inst.skin.skeleton.bones,root:inst.scene,soles:inst.profile.akhalSoles,lidsMore:inst.profile.akhalLidsMore});
  if(bare){asMade(inst);return inst;}

@@ -19,7 +19,8 @@ export function mason(){const pos=[],nor=[],say=[],shift=[],ix=[];let n=0;
   for(let c=0;c<8;c++)tri(V(c,0),V(c,1),V(c,2));}
  return {stone,build(T){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('say',new T.BufferAttribute(new Uint8Array(say),4,true));g.setAttribute('shift',new T.Float32BufferAttribute(shift,3));g.setIndex(n>65535?new T.Uint32BufferAttribute(ix,1):new T.Uint16BufferAttribute(ix,1));g.computeBoundingSphere();return g;}};}
 
-function lay(t,y0,M,R){
+/* In steps, course by course: whoever flies toward a warm wind is riding while this is built. */
+function* lay(t,y0,M,R){
  const {R:Ro,wall}=t,Ri=Ro-wall,round=(a0,a1,b0,b1,r0,r1)=>(s,v,u)=>{const a=(a0+a1)/2+(a1-a0)/2*s,y=(b0+b1)/2+(b1-b0)/2*v,r=(r0+r1)/2+(r1-r0)/2*u;return [t.x0+sin(a)*r,y0+y,t.z0+cos(a)*r];};
  const byte=v=>max(0,min(255,Math.round(v*255)));
  const tell=(p,ny)=>{const x=p[0]-t.x0,z=p[2]-t.z0,y=p[1]-y0,d=hypot(x,z),a=Math.atan2(x,z),inside=d<Ro-wall*.55,top=wallTop(t,a),deep=max(0,top-y);
@@ -34,25 +35,28 @@ function lay(t,y0,M,R){
   const E=C.map(([a,b])=>[wrap(a),b-a]).sort((a,b)=>a[0]-b[0]);if(!E.length)free.push([from,from+TAU]);else E.forEach(([a,w],i)=>{const nx=E[(i+1)%E.length][0]+(i===E.length-1?TAU:0);free.push([a+w,nx]);});
   for(const [a0,a1]of free){const n=max(1,Math.round((a1-a0)*Ro/(foot?1.35:1.12)));let a=a0;const W=Array.from({length:n},()=>.65+.7*R()),sum=W.reduce((p,q)=>p+q,0);for(const w of W){const b=a+(a1-a0)*w/sum,m=(a+b)/2,top=wallTop(t,m);if(y+h*.6<top&&(y<t.low-.6||over(a,b).filter(i=>held[i]>y-.08).length>=over(a,b).length*.62)&&!(y+h>top-.75&&R()<.22)&&!(y+h>top-1.6&&R()<.04)){const j=(R()-.5)*.09;for(const i of over(a,b))held[i]=y+h;
      M.stone(round(a,b,y,y+h,Ri-(foot?.05:0)-R()*.05,Ro+out+j),R,[.05/((b-a)*Ro/2+.01),.05/(h/2),.09],.035,tell);}a=b;}}
-  y+=h;k++;}
+  y+=h;k++;yield;}
  // the arch over the door
  const r0=t.half,r1=t.half+.50,n=t.half>1.2?11:9;for(let i=0;i<n;i++){const p0=PI*i/n,p1=PI*(i+1)/n,at=(s,v,u)=>{const p=(p0+p1)/2+(p1-p0)/2*s*.985,r=(r0+r1)/2+(r1-r0)/2*v,q=(Ri-.07+Ro+.12)/2+(Ro+.12-Ri+.07)/2*u,x=cos(p)*r,a=t.door+x/Ro;return [t.x0+sin(a)*q,y0+t.spring+sin(p)*r,t.z0+cos(a)*q];};M.stone(at,R,[.10,.08,.06],.03,tell);}
+ yield;
  // sills and lintels of the slits
  for(const w of t.slits||[])for(const [a,b,o]of[[w.y-.22,w.y+.02,.10],[w.y+w.h-.02,w.y+w.h+.30,.06]])if(b<wallTop(t,w.a)-.3)M.stone(round(w.a-(w.half+.26)/Ro,w.a+(w.half+.26)/Ro,a,b,Ri-.03,Ro+o),R,[.06,.16,.07],.02,tell);
 }
 
-export function createTowers({G,feel,rock,haze}){
+export function* createTowers({G,feel,rock,haze}){
  const T=G.THREE,art=G.world.ranchBuilderArt.kit,I=isle('towers'),q=feel.list.find(o=>o.I===I),root=new T.Group();root.name='Sky islands | towers';
  const M=mason(),R=die(41),out=[],say=(d,w)=>[255*d,255*w,0,90],wood=new art.Model('Sky islands | beams'),pieces=[];
  for(const t0 of TOWERS){const y0=feel.top(q,t0.x,t0.z),t={...t0,x0:t0.x,z0:t0.z,slits:t0.id==='tall'?[{a:t0.gap+PI,y:5.2,h:1.7,half:.30},{a:t0.gap+2.2,y:7.4,h:1.7,half:.30},{a:t0.gap-2.1,y:3.0,h:1.6,half:.30},{a:t0.gap+PI+.35,y:10.6,h:1.6,half:.30}]:[{a:t0.gap+PI,y:3.4,h:1.4,half:.26}]};
-  lay(t,y0,M,R);out.push({t,y0});
+  yield* lay(t,y0,M,R);out.push({t,y0});
   // what fell lies in the grass on the broken side
   for(let i=0,n=t0.id==='tall'?30:18;i<n;i++){const a=t0.gap+(R()-.5)*1.7,d=t0.R+.7+R()*R()*7.5,x=t0.x+sin(a)*d,z=t0.z+cos(a)*d;if(feel.rim(q,x,z)<1.2)continue;const g=feel.top(q,x,z),s=[.30+.32*R(),.20+.10*R(),.26+.20*R()],e=new T.Euler((R()-.5)*1.1,R()*6.283,(R()-.5)*1.1),v=new T.Vector3();
    M.stone((p,r,u)=>{v.set(p*s[0],r*s[1],u*s[2]).applyEuler(e);return [x+v.x,g+s[1]*.35+v.y,z+v.z];},R,[.12,.16,.13],.05,(p,ny)=>[255*(.62+.38*soft(0,.4,p[1]-g)),200,0,255*(.62*soft(.35,-.1,p[1]-g)+.35*max(0,ny))]);}
   // beams that once carried a floor, and still carry the nest
   const r=t0.R-t0.wall+.35,y=t0.nest-.42;for(const [i,o]of[-1.55,-.55,.5,1.5].entries()){const s=o*t0.R/4.6,l=sqrt(max(.1,r*r-s*s)),a=t0.gap+.3,c=cos(a),n=sin(a);wood.beam([t0.x+c*s-n*l,y0+y+.04*i,t0.z-n*s-c*l],[t0.x+c*s+n*l*(i===3?.86:1),y0+y-.03*i,t0.z-n*s+c*l*(i===3?.86:1)],.26,.30,art.mats.aged);}
+  yield;
  }
  const stones=new T.Mesh(M.build(T),rockMaterial(T,{map:rock.map,normal:rock.normalMap,stone:0,haze,blocks:true}));stones.name='Sky islands | hewn stones';stones.castShadow=stones.receiveShadow=true;const beams=wood.finish();root.add(stones);if(beams?.isObject3D)root.add(beams);else root.add(wood.root);
+ yield;
 
  /* the nests: branches laid round and round, thicker below, and dry grass in the hollow */
  const twig=new T.CylinderGeometry(.6,1,1,5,4,true);{const p=twig.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setX(i,p.getX(i)+1.3*(1-4*y*y));p.setZ(i,p.getZ(i)+.5*sin(y*5));}twig.computeVertexNormals();}
@@ -65,7 +69,7 @@ export function createTowers({G,feel,rock,haze}){
   for(let i=0;i<70;i++){const a=r()*TAU,s=(r()*2-1)*B*.8,l=2*sqrt(max(.2,B*B*.9-s*s));dir.set(sin(a),(r()-.5)*.06,cos(a)).normalize();at.set(t.x+cos(a)*s,y0+t.nest-.36+.12*r(),t.z-sin(a)*s);const k=.022+.03*r();twigs.push([mx.compose(at,qa.setFromUnitVectors(up,dir),sc.set(k,l,k)).clone(),.18+.25*r(),r()]);}
   for(let i=0,m=t.id==='tall'?1100:760;i<m;i++){const a=r()*TAU,w=B*.90*sqrt(r()),b=r()*TAU,y=-.16+.50*(w/B)**3+.05*r();dir.set(cos(b),(r()-.4)*.5,sin(b)).normalize();at.set(t.x+sin(a)*w,y0+t.nest+y,t.z+cos(a)*w);const k=.0045+.005*r();straws.push([mx.compose(at,qa.setFromUnitVectors(up,dir),sc.set(k,.35+.45*r(),k)).clone(),.55+.40*r(),r()]);}
   // the floor of the nest, so that no daylight comes through
-  const bowl=new T.Mesh(new T.LatheGeometry([[.001,-.20],[B*.45,-.17],[B*.75,-.02],[B*.90,.26]].map(p=>new T.Vector2(...p)),28),litter);{const p=bowl.geometry.attributes.position,u=bowl.geometry.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)/.9+.1,p.getZ(i)/.9+.3);}bowl.position.set(t.x,y0+t.nest,t.z);bowl.receiveShadow=true;bowl.name='Sky islands | bowl of a nest';root.add(bowl);}
+  const bowl=new T.Mesh(new T.LatheGeometry([[.001,-.20],[B*.45,-.17],[B*.75,-.02],[B*.90,.26]].map(p=>new T.Vector2(...p)),28),litter);{const p=bowl.geometry.attributes.position,u=bowl.geometry.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)/.9+.1,p.getZ(i)/.9+.3);}bowl.position.set(t.x,y0+t.nest,t.z);bowl.receiveShadow=true;bowl.name='Sky islands | bowl of a nest';root.add(bowl);yield;}
  const many=(g,m,L,name,tint)=>{const o=new T.InstancedMesh(g,m,L.length);L.forEach(([x,b,c],i)=>{o.setMatrixAt(i,x);o.setColorAt(i,tint(b,c));});o.name=name;o.castShadow=true;o.receiveShadow=true;o.computeBoundingSphere();root.add(o);return o;};
  many(twig,bark,twigs,'Sky islands | branches',(b,c)=>col.setRGB(b*.80,b*(.60+.05*c),b*(.40+.10*c)));const fine=many(twig,stalk,straws,'Sky islands | dry grass',(b,c)=>col.setRGB(b*2.0,b*(1.60+.15*c),b*.86));fine.castShadow=false;
  /* who lives there: two in the tall tower, one in the small one. They sleep, and lift their heads when wings come near */

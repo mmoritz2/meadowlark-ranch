@@ -1,5 +1,5 @@
 import {isBasicRidingTack,withBasicTackConstruction} from './basic-riding-tack.mjs?v=starter-tack-2';
-import {longManeOf,headstallLine,restingReinLine,skinFinder} from './tack-long-mane.mjs?v=hands-on-1';
+import {longManeOf,headstallLine,restingReinSteps,skinFinderSteps} from './tack-long-mane.mjs?v=hands-on-1';
 import {applyTackSurface} from './tack-surface.js?v=tack-surface-1';
 import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=gestures-1';
 import {createSkinCells} from './skin-cells.mjs?v=skin-cells-1';
@@ -138,8 +138,8 @@ function* tailorSteps({THREE,rig,mount,tack={}}){
  const nativeBone=name=>rig.boneMap?.[name]||source.skeleton.bones.find(b=>b.name===name),mountBone=bone=>{if(!bone)return null;const known=places.get(bone);return known?known.clone():mount.worldToLocal(bone.getWorldPosition(V()));};
  const nativePoint=(mesh,range,top=false)=>{if(!mesh||!range)return null;mesh.updateMatrixWorld(true);const box=new THREE.Box3();for(let i=range[0];i<=range[1];i++){mesh.getVertexPosition(i,tmp);box.expandByPoint(mount.worldToLocal(mesh.localToWorld(tmp.clone())));}const point=box.getCenter(V());if(top)point.y=box.max.y;return point;};
  const mane=nativeHorse?longManeOf(rig.scene):null,longMane=!!mane,manePoint=mane&&frozen(mane,true),maneCount=mane?Math.min(mane.geometry.attributes.position.count,mane.geometry.userData.nativeReinHairPoints||Infinity):0,maneWorld=mane?.matrixWorld.clone();
- let hair=null;const hairPoints=()=>{if(!hair){hair=[];for(let i=0;i<maneCount;i++)hair.push(manePoint(i,V()).applyMatrix4(maneWorld).applyMatrix4(mountInverse));}return hair;};   // nativeReinHairPoints: the first locks alone cover the neck
- let skinFound=null;const skinOf=()=>skinFound||=skinFinder(THREE,points,tri,()=>true);
+ let hair=null;function* hairPoints(){if(!hair){const all=[];for(let i=0;i<maneCount;i++){all.push(manePoint(i,V()).applyMatrix4(maneWorld).applyMatrix4(mountInverse));if(i%1500===1499)yield;}hair=all;}return hair;}   // nativeReinHairPoints: the first locks alone cover the neck
+ let skinFound=null;function* skinOf(){return skinFound||=yield* skinFinderSteps(THREE,points,tri,()=>true);}
  // Shared joint indices let generated hardware follow the same authored
  // tread/bit skin as the invisible source contacts used by the rider.
  function contactWeights(range){const mesh=rig.nativeContacts?.tack;if(!mesh||!range)return null;const scores=new Map(),g=mesh.geometry;for(let i=range[0];i<=range[1];i++)for(let k=0;k<4;k++){const joint=g.attributes.skinIndex.getComponent(i,k),weight=g.attributes.skinWeight.getComponent(i,k);scores.set(joint,(scores.get(joint)||0)+weight);}return compactWeights(scores);}
@@ -535,16 +535,17 @@ function* tailorSteps({THREE,rig,mount,tack={}}){
  // Basic resting reins are original rounded ribbons around actual coat
  // sections. Only bit/contact weights come from the hidden native guide;
  // no source tack positions, indices, UVs, maps or display mesh are copied.
- function makeBasicRestingReins(material){
+ // Side by side, and laid on the horse some hundred points at a time: in one go it would hold up the picture.
+ function* basicRestingReinSteps(material){
   let restingReins=null;const vertices=[],uv=[],indices=[],paths=[],loose=[],count=48,width=.015;
   for(let sideIndex=0;sideIndex<2;sideIndex++){
    const bit=nativeBits[sideIndex],bitWeight=nativeBitWeights[sideIndex];if(!bit||!bitWeight)throw Error('Basic bridle lacks native bit contact');
    if(longMane){
     // Its own soft loop, from the bit to the crest in front of the withers.
-    const side=Math.sign(bit.x-headMuzzle.x)||(sideIndex===0?-1:1),r=restingReinLine({THREE,points,triangles:tri,skin:skinOf(),hair:hairPoints(),bit,side,crestZ:seat.z+.56*fitLength,count:count+1,lift:.010+sideIndex*.004}),offset=vertices.length/3;paths.push(r.path.map(p=>p.toArray()));loose.push({side,bit,weight:bitWeight,land:r.path[Math.round(r.land*count)].clone(),landWeight:null,length:r.land});
+    const side=Math.sign(bit.x-headMuzzle.x)||(sideIndex===0?-1:1),r=yield* restingReinSteps({THREE,points,triangles:tri,skin:yield* skinOf(),hair:yield* hairPoints(),bit,side,crestZ:seat.z+.56*fitLength,count:count+1,lift:.010+sideIndex*.004}),offset=vertices.length/3;paths.push(r.path.map(p=>p.toArray()));loose.push({side,bit,weight:bitWeight,land:r.path[Math.round(r.land*count)].clone(),landWeight:null,length:r.land});
     for(let i=0;i<=count;i++){const tangent=r.path[Math.min(count,i+1)].clone().sub(r.path[Math.max(0,i-1)]).normalize(),across=V().crossVectors(tangent,r.outward[i]).normalize(),t=i/count,v=t<r.under?t/r.under*.40:.40+(t-r.under)/Math.max(.001,1-r.under)*.60;if(side<0)across.negate();
      vertices.push(...r.path[i].clone().addScaledVector(across,-width/2).toArray(),...r.path[i].clone().addScaledVector(across,width/2).toArray());uv.push(0,v,1,v);if(i<count){const a=offset+i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}}
-    continue;
+    yield;continue;
    }
    const side=Math.sign(bit.x)|| (sideIndex===0?-1:1),shoulder=back(seat.z+.60*fitLength,side*.62,.030),path=[bit.clone()];
    for(let j=1;j<=3;j++){
@@ -562,12 +563,13 @@ function* tailorSteps({THREE,rig,mount,tack={}}){
     vertices.push(...centers[i].clone().addScaledVector(across,-width/2).toArray(),...centers[i].clone().addScaledVector(across,width/2).toArray());uv.push(0,i/count,1,i/count);
     if(i<count){const a=offset+i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
    }
+   yield;
   }
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);
   // Between the bit and the neck a loose rein takes a share of each end's movement, not that of the jaw beside it.
   for(const l of loose)l.landWeight=easedWeight(nearest(l.land),'saddle');
   const swinging=p=>{for(const l of loose){const axis=l.land.clone().sub(l.bit),t=p.clone().sub(l.bit).dot(axis)/axis.lengthSq();if((p.x-headMuzzle.x)*l.side>0&&t<1&&p.z>l.land.z)return mixWeights(l.weight,l.landWeight,clamp(t,0,1));}return null;};
-  withWeights(p=>{for(let i=0;i<nativeBits.length;i++)if(p.distanceTo(nativeBits[i])<.018)return nativeBitWeights[i];return swinging(p);},()=>{restingReins=skinGeo(geo,underLongMane(material),'bridle','Basic draped leather reins');});
+  yield;restingReins=yield* skinSteps(geo,underLongMane(material),'bridle','Basic draped leather reins',p=>{for(let i=0;i<nativeBits.length;i++)if(p.distanceTo(nativeBits[i])<.018)return nativeBitWeights[i];return swinging(p);});
   restingReins.userData.originalBasicReins={widthM:width,segments:count,paths};return restingReins;
  }
  function* cutSteps(slot,piece){
@@ -579,7 +581,7 @@ function* tailorSteps({THREE,rig,mount,tack={}}){
   }else{mat=materials(d);make(d,mat);}
   yield* mergeSteps(slot);
   // A basic bridle brings its own resting reins. They are drawn apart from it: a rider takes them up.
-  const reins=slot==='bridle'&&nativeHorse&&isBasicRidingTack(piece)?makeBasicRestingReins(mat.leather):null,meshes=slotGroups[slot].children.filter(m=>m!==reins),geometries=[...meshes,...reins?[reins]:[]].map(m=>m.geometry),cloth=[...textures];
+  const reins=slot==='bridle'&&nativeHorse&&isBasicRidingTack(piece)?yield* basicRestingReinSteps(mat.leather):null,meshes=slotGroups[slot].children.filter(m=>m!==reins),geometries=[...meshes,...reins?[reins]:[]].map(m=>m.geometry),cloth=[...textures];
   return {slot,meshes,reins,geometries,materials:[...resources].filter(r=>r.isMaterial),cloths:cloth,textures:cloth.flatMap(c=>[c.look.map,c.look.bumpMap]),worn:0,forget(){},
    bytes:geometries.reduce((n,g)=>n+Object.values(g.attributes).reduce((m,a)=>m+a.array.byteLength,g.index?.array.byteLength||0),0)+cloth.length*524288};
  }

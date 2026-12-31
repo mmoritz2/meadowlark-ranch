@@ -12,6 +12,7 @@ import {createTowers} from './towers.js?v=sky-flights-1';
 import {createNineStones} from './nine-stones.js?v=1';
 import {createFoam} from './foam.js?v=1';
 import {copyMaterial} from '../endless/ground.mjs?v=larkgate-1';
+import {inSteps,nextPicture} from '../in-steps.mjs?v=1';
 /** so many metres the clouds rise toward whoever flies low over them: then hooves and wings are among their heads */
 const SWELL=13;
 export const FILES=Object.fromEntries([...ISLES,...SHAPES].map(i=>[i.id,new URL('../models/sky-isles/'+i.id+'.bin?v=1',import.meta.url).href]));
@@ -27,13 +28,13 @@ export async function createSky({G,small=!!G.small,onIn,onOut}){
  const root=new T.Group();root.name='Sky islands';root.position.set(X,0,Z);root.visible=false;root.userData.sky=true;
  const clouds=createCloudSea(T,{map:billow,small,isles:ISLES}),haze={value:new T.Color(.8,.86,.94)},U=clouds.u;root.add(clouds.sea);const foam=createFoam(T,{clouds,small});root.add(foam.mesh);
 
- /* ---- the three islands ---- */
- const ground=turfMaterial(T,E.ground),isles=ISLES.map(I=>{const d=data[I.id],g=new T.Group(),m=rockMaterial(T,{map:stone.map,normal:stone.normalMap,stone:I.hue,haze}),near=new T.Mesh(d.near,m),far=new T.Mesh(d.far,m),turf=new T.Mesh(dress(T,d.turf,I),ground);g.position.set(I.x,0,I.z);g.name='Sky islands | '+I.id;
-  near.name=g.name+' rock';far.name=g.name+' rock from afar';turf.name=g.name+' turf';near.castShadow=near.receiveShadow=far.receiveShadow=turf.receiveShadow=turf.castShadow=true;near.visible=false;g.add(near,far,turf);root.add(g);return {I,g,near,far,turf,d};});
+ /* ---- the three islands ---- one a picture, and the rest in steps too: somebody is riding while they are built */
+ const ground=turfMaterial(T,E.ground),isles=[];for(const I of ISLES){await nextPicture();const d=data[I.id],g=new T.Group(),m=rockMaterial(T,{map:stone.map,normal:stone.normalMap,stone:I.hue,haze}),near=new T.Mesh(d.near,m),far=new T.Mesh(d.far,m),turf=new T.Mesh(dress(T,d.turf,I),ground);g.position.set(I.x,0,I.z);g.name='Sky islands | '+I.id;
+  near.name=g.name+' rock';far.name=g.name+' rock from afar';turf.name=g.name+' turf';near.castShadow=near.receiveShadow=far.receiveShadow=turf.receiveShadow=turf.castShadow=true;near.visible=false;g.add(near,far,turf);root.add(g);isles.push({I,g,near,far,turf,d});}
  /* ---- the islets: three shapes, each moved, turned and made smaller ---- */
- for(const S of SHAPES){const d=data[S.id],m=rockMaterial(T,{map:stone.map,normal:stone.normalMap,stone:S.hue,haze,free:[X,0,Z]}),grass=dress(T,d.turf,S);
+ for(const S of SHAPES){await nextPicture();const d=data[S.id],m=rockMaterial(T,{map:stone.map,normal:stone.normalMap,stone:S.hue,haze,free:[X,0,Z]}),grass=dress(T,d.turf,S);
   for(const I of ISLETS)if(I.shape===S.id){const g=new T.Group(),near=new T.Mesh(d.near,m),far=new T.Mesh(d.far,m),turf=new T.Mesh(grass,ground);g.name='Sky islands | '+I.id;g.position.set(I.x,I.base,I.z);g.rotation.y=I.turn;g.scale.setScalar(I.scale);near.castShadow=near.receiveShadow=far.receiveShadow=turf.receiveShadow=turf.castShadow=true;near.visible=false;g.add(near,far,turf);root.add(g);isles.push({I,g,near,far,turf,d});}}
- const water=createWater(T,feel),grown=createGrown({G,feel,small}),towers=createTowers({G,feel,rock:stone,haze}),ring=createNineStones({G,feel,rock:stone,haze});root.add(water.root,towers.root,ring.root);await grown.finish();grown.root.visible=false;
+ await nextPicture();const water=createWater(T,feel);await nextPicture();const grown=createGrown({G,feel,small}),towers=await inSteps(createTowers({G,feel,rock:stone,haze}));await nextPicture();const ring=createNineStones({G,feel,rock:stone,haze});root.add(water.root,towers.root,ring.root);await grown.finish();grown.root.visible=false;
  /* The valley draws its standing things in a few large nets (world-render-batches.mjs), and those are put away up here. So nothing of the
     islands may join them: a hook of its own keeps a mesh out. */
  const alone=()=>{};for(const r of[root,grown.root])r.traverse(o=>{if(o.isMesh)o.onBeforeRender=alone;});

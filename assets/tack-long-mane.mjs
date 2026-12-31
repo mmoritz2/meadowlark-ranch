@@ -10,10 +10,12 @@ const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,smooth=(a,b,x)=>{c
 export function longManeOf(scene){let found=null;scene?.traverse(o=>{if(!found&&Number(o.geometry?.userData?.nativeReinOverMane)>0)found=o;});return found;}
 
 /** Finds the skin under a point: where, and which way it looks there, averaged over a finger's width. */
-export function skinFinder(THREE,points,triangles,wanted){
- const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),face=new THREE.Triangle(),at=V(),size=.05,cells=new Map(),key=(x,y,z)=>x+','+y+','+z,cell=v=>Math.floor(v/size);
- for(let n=0;n<triangles.length;n++){const ids=triangles[n];if(!ids.every(wanted))continue;const p=ids.map(i=>points[i]),lo=p[0].clone().min(p[1]).min(p[2]),hi=p[0].clone().max(p[1]).max(p[2]);
-  for(let x=cell(lo.x);x<=cell(hi.x);x++)for(let y=cell(lo.y);y<=cell(hi.y);y++)for(let z=cell(lo.z);z<=cell(hi.z);z++){const k=key(x,y,z);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(n);}}
+export function skinFinder(...args){return toTheEnd(skinFinderSteps(...args));}
+export function* skinFinderSteps(THREE,points,triangles,wanted){
+ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),face=new THREE.Triangle(),at=V(),size=.05,cells=new Map(),key=(x,y,z)=>((x+4096)*8192+y+4096)*8192+z+4096,cell=v=>Math.floor(v/size),{min,max}=Math;
+ for(let n=0;n<triangles.length;n++){if(n%2500===2499)yield;const ids=triangles[n];if(!ids.every(wanted))continue;const a=points[ids[0]],b=points[ids[1]],c=points[ids[2]],
+   x1=cell(max(a.x,b.x,c.x)),y0=cell(min(a.y,b.y,c.y)),y1=cell(max(a.y,b.y,c.y)),z0=cell(min(a.z,b.z,c.z)),z1=cell(max(a.z,b.z,c.z));
+  for(let x=cell(min(a.x,b.x,c.x));x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++){const k=key(x,y,z),had=cells.get(k);if(had)had.push(n);else cells.set(k,[n]);}}
  return (p,reach=.10)=>{
   const seen=new Set(),r=Math.ceil(reach/size),cx=cell(p.x),cy=cell(p.y),cz=cell(p.z),normal=V(),best={distance:Infinity,point:V()};
   for(let x=-r;x<=r;x++)for(let y=-r;y<=r;y++)for(let z=-r;z<=r;z++)for(const n of cells.get(key(cx+x,cy+y,cz+z))||[]){
@@ -25,6 +27,7 @@ export function skinFinder(THREE,points,triangles,wanted){
   if(!normal.lengthSq())return null;best.normal=normal.normalize();return best;
  };
 }
+const toTheEnd=steps=>{let at;do at=steps.next();while(!at.done);return at.value;};
 const soften=(line,times,from=1)=>{for(let k=0;k<times;k++){const old=line.map(p=>p.clone());for(let i=from;i<line.length-1;i++)line[i].copy(old[i]).multiplyScalar(.5).addScaledVector(old[i-1],.25).addScaledVector(old[i+1],.25);}return line;};
 function even(THREE,line,count){return new THREE.CatmullRomCurve3(line,false,'centripetal').getSpacedPoints(count-1);}
 
@@ -36,8 +39,9 @@ function even(THREE,line,count){return new THREE.CatmullRomCurve3(line,false,'ce
 export function headstallLine({THREE,points,triangles,isEar,ears,cheek,lift=.0085,behind=.042,count=61}){
  const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),middle=ears[0].clone().add(ears[1]).multiplyScalar(.5),ends=[cheek(-1),cheek(1)];
  const across=ends[1].clone().sub(ends[0]).normalize(),poll=V(middle.x,middle.y+.04,middle.z-behind),up=poll.clone().sub(ends[0]);up.addScaledVector(across,-up.dot(across)).normalize();const normal=V().crossVectors(across,up);
- const flat=p=>{const q=p.clone().sub(ends[0]);return [q.dot(across),q.dot(up)];},cut=[[0,0],flat(ends[1])],width=cut[1][0],off=points.map(p=>p.clone().sub(ends[0]).dot(normal));
- for(const ids of triangles){if(ids.some(isEar))continue;for(let k=0;k<3;k++){const i=ids[k],j=ids[(k+1)%3];if((off[i]<0)===(off[j]<0))continue;const p=flat(points[i].clone().lerp(points[j],off[i]/(off[i]-off[j])));if(p[1]>.01&&p[1]<.45&&p[0]>-.08&&p[0]<width+.08)cut.push(p);}}
+ const flat=p=>{const q=p.clone().sub(ends[0]);return [q.dot(across),q.dot(up)];},cut=[[0,0],flat(ends[1])],width=cut[1][0],e0=ends[0],off=points.map(p=>(p.x-e0.x)*normal.x+(p.y-e0.y)*normal.y+(p.z-e0.z)*normal.z);
+ // First whether the cut goes through it at all: hardly any does, and asking about the ears takes longer.
+ for(const ids of triangles){const s=off[ids[0]]<0;if(s===(off[ids[1]]<0)&&s===(off[ids[2]]<0)||ids.some(isEar))continue;for(let k=0;k<3;k++){const i=ids[k],j=ids[(k+1)%3];if((off[i]<0)===(off[j]<0))continue;const p=flat(points[i].clone().lerp(points[j],off[i]/(off[i]-off[j])));if(p[1]>.01&&p[1]<.45&&p[0]>-.08&&p[0]<width+.08)cut.push(p);}}
  // Upper half of the convex outline, from the left cheek to the right one.
  cut.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const turn=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),hull=[];for(const p of cut){while(hull.length>1&&turn(hull.at(-2),hull.at(-1),p)>=0)hull.pop();hull.push(p);}
  const left=cut.filter(p=>p[0]<0&&p[1]>0),right=cut.filter(p=>p[0]>width&&p[1]>0);if(left.length)hull.unshift([0,0]);if(right.length)hull.push(flat(ends[1]));
@@ -54,24 +58,25 @@ export function headstallLine({THREE,points,triangles,isEar,ears,cheek,lift=.008
  * and climbs unseen. Returns the middle line, the outward side at each point, and `under`: how far
  * along (0..1) the hair begins to cover it, or 1.
  */
-export function restingReinLine({THREE,points,triangles,skin=skinFinder(THREE,points,triangles,()=>true),hair=[],bit,side,crestZ,sag=.21,lift=.010,count=49}){
+export function restingReinLine(o){return toTheEnd(restingReinSteps(o));}
+export function* restingReinSteps({THREE,points,triangles,skin=skinFinder(THREE,points,triangles,()=>true),hair=[],bit,side,crestZ,sag=.21,lift=.010,count=49}){
  const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
  // The top of the neck there, found from above. Under a thick mane the loop ends a hand's breadth below it.
  let top=V(0,-9,crestZ);for(const p of points)if(Math.abs(p.z-crestZ)<.035&&Math.abs(p.x)<.06&&p.y>top.y)top=V(p.x,p.y,crestZ);
  // Only what lies beside the way of the strap is looked through again and again.
- const from=Math.min(bit.z,top.z)-.04,to=Math.max(bit.z,top.z)+.04,beside=points.filter(p=>p.x*side>0&&p.z>from&&p.z<to),loose=hair.filter(h=>h.z>from&&h.z<to);
+ const from=Math.min(bit.z,top.z)-.04,to=Math.max(bit.z,top.z)+.04,beside=points.filter(p=>p.x*side>0&&p.z>from&&p.z<to),loose=hair.filter(h=>h.z>from&&h.z<to);yield;
  const width=(y,z)=>{let w=null;for(const p of beside){const d=((p.y-y)**2+(p.z-z)**2)/(.036**2);if(d<1&&p.x*side>0)w=Math.max(w??0,p.x*side);}return w;};
  const n=count*2,rough=[],wide=[],end=top.y-.055;
- for(let i=0;i<=n;i++){const t=i/n,y=mix(bit.y,end,t)-sag*4*t*(1-t)*(1-.80*(1-2*t)),z=mix(bit.z,top.z,t);wide.push(width(y,z));rough.push(V(0,y,z));}
+ for(let i=0;i<=n;i++){const t=i/n,y=mix(bit.y,end,t)-sag*4*t*(1-t)*(1-.80*(1-2*t)),z=mix(bit.z,top.z,t);wide.push(width(y,z));rough.push(V(0,y,z));if(i%24===23)yield;}
  // It passes beside the neck and lands on its side, not on the windpipe in front.
  let first=n;for(let i=n;i>0&&wide[i]!==null;i--)first=i;const broad=Math.max(...wide.slice(first,Math.min(n,first+Math.round(n*.3))));let land=first;while(land<n&&wide[land]<broad*.80)land++;
  const x=rough.map((p,i)=>i>=land?wide[i]+lift:mix(bit.x*side,wide[land]+lift*1.5,smooth(0,.8,i/land)));
  for(let i=0;i<land;i++)if(wide[i]!==null)x[i]=Math.max(x[i],wide[i]+lift*1.6);
  for(let k=0;k<14;k++){const o=x.slice();for(let i=1;i<n;i++)x[i]=Math.max((o[i-1]+2*o[i]+o[i+1])/4,i>=land?wide[i]+lift*.6:-9);}
  for(let i=0;i<=n;i++)rough[i].x=side*x[i];rough[0].copy(bit);
- for(let i=land+2;i<=n;i++){const s=skin(rough[i]);if(s)rough[i].copy(s.point).addScaledVector(s.normal,lift);}
+ for(let i=land+2;i<=n;i++){const s=skin(rough[i]);if(s)rough[i].copy(s.point).addScaledVector(s.normal,lift);if(i%12===11)yield;}
  soften(rough,11);let path=even(THREE,rough,count);path[0].copy(bit);
- const outward=path.map(p=>{const s=skin(p,.05),free=V(side,.15,0).normalize();return s?free.lerp(s.normal,smooth(.05,.015,s.distance)).normalize():free;});
+ const outward=[];for(const p of path){const s=skin(p,.05),free=V(side,.15,0).normalize();outward.push(s?free.lerp(s.normal,smooth(.05,.015,s.distance)).normalize():free);if(outward.length%16===0)yield;}
  // Under the mane it is gone, from where the hair closes over it for good: looked for from the crest downwards, so that a
  // parting between two locks lower down does not cut it off. Hair counts within three centimetres outside it.
  let under=1;const near=i=>{let c=0;for(const h of loose)if(Math.abs(h.y-path[i].y)<.03&&Math.abs(h.z-path[i].z)<.022&&(h.x-path[i].x)*side>-.02)c++;return c>2;};

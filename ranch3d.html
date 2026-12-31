@@ -6424,18 +6424,19 @@ function riderSeat(){const bareback=RIG.profile?.nativeKind==='horse'&&(myHorses
  return o;}
 /* The next horse is put together out of sight, a few milliseconds between two pictures at a time: its movement, its hair,
    and the tack it will wear (`wears` says what). Then the graphics driver gets its programs, before it is seen. Null when it is not wanted any more: she chose yet another one meanwhile. */
-function newBody(asset,wears,{here=true,...options}){
+function newBody(asset,wears,{here=true,scale=0,...options}){
  let inst=null;const drop=()=>{if(inst)disposeMountedRig(inst);};
- return new Promise((done,fail)=>SLICES.add(function*(){inst=instantiateArtistBreed(asset);yield;yield* readyHorse(inst,wears);}(),
+ return new Promise((done,fail)=>SLICES.add(function*(){inst=instantiateArtistBreed(asset);yield;yield* readyHorse(inst,wears,scale);}(),
   {...options,done:()=>done(!here||manualStepping||!G.programWarmup?.soon?inst:G.programWarmup.soon(inst.scene).then(()=>inst)),dropped:()=>{drop();done(null);},failed:e=>{drop();fail(e);}}));
 }
-function* readyHorse(inst,wears){
+function* readyHorse(inst,wears,scale){
  const later=[],place=new THREE.Group();place.add(inst.scene);
  try{
   inst.restQ=inst.bones.map(b=>b.quaternion.clone());rigCalibrate(inst);yield;
   initGameHero(THREE,inst,later);yield;while(later.length){later.shift()();yield;}
   const designs=inst.profile.nativeKind==='horse'&&wears?.(inst);
   if(designs)try{yield* cutTackAhead({THREE,rig:inst,mount:place,designs});}catch(e){console.warn('Tack could not be cut ahead',e);}
+  if(scale&&inst.ownRider?.ahead){yield;yield* inst.ownRider.ahead({THREE,rig:inst,mount:place,scale});}   // she will sit on this one: seat and reins
  }finally{inst.scene.removeFromParent();}
 }
 /* The horse she will be shown on in a moment, the one behind the doors of the summoning stall, is put together already.
@@ -6447,7 +6448,7 @@ function readyNextRide(h,rank){
  me.body=(async()=>{
   try{
    me.asset=await BREED_MODELS.load(h.breed||'bay');
-   return me.wanted&&me.asset.profile.nativeBreed?await newBody(me.asset,b=>withBasicRidingTack(h,collectionPieces(h)),{rank,alive:()=>me.wanted}):null;
+   return me.wanted&&me.asset.profile.nativeBreed?await newBody(me.asset,b=>withBasicRidingTack(h,collectionPieces(h)),{rank,scale:horseScale(h),alive:()=>me.wanted}):null;
   }catch(e){console.warn('The next horse is not ready ahead',e);return null;}finally{me.ready=true;}
  })();
  return me;
@@ -6468,7 +6469,7 @@ async function requestPlayerBreed(breed){
  // The same while a new player dresses her rider in front of the loading picture: there a pause would be felt.
  const ahead=(HORSE_ARRIVAL.settled||dressing())&&!!asset.profile.nativeBreed,waits=nextRide?.asset===asset?nextRide:null;let inst=null;
  if(waits){nextRide=null;inst=await waits.body;}
- if(!inst)inst=ahead?await newBody(asset,b=>myHorses[rideIdx]&&ridingVisualPieces(myHorses[rideIdx],b),{here:HORSE_ARRIVAL.settled,rank:()=>0,alive:()=>ticket===breedRequest}):instantiateArtistBreed(asset);
+ if(!inst)inst=ahead?await newBody(asset,b=>myHorses[rideIdx]&&ridingVisualPieces(myHorses[rideIdx],b),{here:HORSE_ARRIVAL.settled,rank:()=>0,scale:horseScale(myHorses[rideIdx]),alive:()=>ticket===breedRequest}):instantiateArtistBreed(asset);
  if(!inst)return;
  if(ahead&&ticket!==breedRequest){disposeMountedRig(inst);return;}
  disposeCollectionTack(RIG);
@@ -6573,10 +6574,11 @@ function cutTackForNextRide(now){
  next.rig._tackAhead=true;
  SLICES.add(cutTackAhead({THREE,rig:next.rig,mount:next.parts.group,designs:withBasicRidingTack(h,collectionPieces(h))}),{rank:()=>1e6,alive:()=>!!next.rig.collectionTack&&!next.rig.collectionTack.disposed});
 }
-// Once for every picture. The horse she sits on, or is about to, may hold it up for a moment, a horse in the field hardly.
+// Once for every picture. The horse she sits on, or is about to, may take a little more of it than a horse in the field. She
+// rides the old one and it keeps what it wears until the next is whole, so nothing waits for this and no picture is held up.
 function workBetweenPictures(){
  cutTackForNextRide(performance.now());
- if(SLICES.busy)SLICES.run(rank=>manualStepping?Infinity:rank<1?55:rank<1e6?10:5);
+ if(SLICES.busy)SLICES.run(rank=>manualStepping?Infinity:rank<1?(HORSE_ARRIVAL.settled?12:55):rank<1e6?10:5);
 }
 function disposeCollectionTack(rig){
  rig._tackWork?.stop();rig._tackWork=null;rig.collectionTack?.dispose();rig.collectionTack=null;rig._collectionKey=null;rig._collectionMount=null;rig._collectionBase=null;rig._collectionPending=false;

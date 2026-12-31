@@ -2,6 +2,34 @@
  * bit along the neck to her fists. The same names as native-rider.js, for a horse without hidden source tack. */
 import {ribbon} from './native-rider.js?v=mount-frame-reins-20261008';
 import {hangingPoint,underHand,swappedLock} from './akhal-hair.js?v=in-slices-1';
+import {atOnce} from './in-steps.mjs?v=1';
+
+/* Which points of the skin make the seat without a saddle, and which points of neck and mane the reins lie on. To find them
+ * every point of the horse is looked at, some 30 ms of standing still, and she is put on her horse again and again: so they are
+ * found once for each breed and kept with its points; `ridingAhead` does it in small steps before anybody sits there. Always on the
+ * horse as it was made: whoever is asked first may be grazing, and what is found on him holds for all the others. */
+const standing=(rig,make)=>rig.asMade?rig.asMade(make):make(),found=(rig,work)=>{const r=work.next();return r.done?r.value:standing(rig,()=>atOnce(work));};   // what is known already comes with the first step
+const FOUND=new WeakMap(),keep=(points,key,value)=>{let m=FOUND.get(points);if(!m)FOUND.set(points,m=new Map());if(m.size>7)m.delete(m.keys().next().value);m.set(key,value);return value;};
+const bitOf=(THREE,rig,side,out=new THREE.Vector3(),v=new THREE.Vector3())=>{const {tack,bitRanges}=rig.nativeContacts,[a,b]=bitRanges[side];out.set(0,0,0);for(let i=a;i<=b;i++){tack.getVertexPosition(i,v);out.add(v.applyMatrix4(tack.matrixWorld));}return out.multiplyScalar(1/(b-a+1));};
+function* skinSteps({THREE,rig,mount,scale}){
+ const skin=rig.skin,points=skin.geometry.attributes.position,key='skin '+Math.round(scale*20),known=FOUND.get(points)?.get(key);if(known)return known;yield;
+ rig.scene.updateWorldMatrix(true,true);const to=mount.matrixWorld.clone().invert(),p=new THREE.Vector3(),own=q=>q.applyMatrix4(to),seat=own(rig.nativeSeatFollower.getWorldPosition(new THREE.Vector3())),near=[],sides=[];to.multiply(skin.matrixWorld);
+ const toOwn=mount.matrixWorld.clone().invert();for(const [name,sign]of [['left',-1],['right',1]])sides.push({name,sign,bit:bitOf(THREE,rig,name).applyMatrix4(toOwn),cells:new Map(),far:new Map()});
+ for(let i=0;i<points.count;i++){
+  if(i%2500===2499)yield;skin.getVertexPosition(i,p);p.applyMatrix4(to);
+  if(Math.abs(p.x-seat.x)<.075/scale&&Math.abs(p.z-seat.z)<.10/scale&&p.y>seat.y-.30/scale&&p.y<seat.y+.08/scale)near.push([p.y,i]);
+  for(const {sign,bit,cells,far}of sides){const x=p.x*sign;if(x<.045||p.y<bit.y-.62||p.z>bit.z-.06||p.z<seat.z+.17)continue;const cell=Math.round(p.y/.045)+','+Math.round(p.z/.045);if(!far.has(cell)||x>far.get(cell)){far.set(cell,x);cells.set(cell,i);}}
+ }
+ return keep(points,key,{bare:near.sort((a,b)=>b[0]-a[0]).slice(0,8).map(n=>n[1]),neck:Object.fromEntries(sides.map(s=>[s.name,[...s.cells.values()]])),bits:Object.fromEntries(sides.map(s=>[s.name,s.bit])),seat});
+}
+/* The locks beside the neck, as they hang from the standing horse: number and place. */
+function* hairSteps({THREE,rig,mount}){
+ const mesh=rig.proudHair?.mesh;if(!mesh)return null;const points=mesh.geometry.attributes.position,known=FOUND.get(points)?.get('hair');if(known)return known;yield;
+ rig.scene.updateWorldMatrix(true,true);const back=mount.matrixWorld.clone().invert(),to=back.clone().multiply(mesh.matrixWorld),p=new THREE.Vector3(),seat=rig.nativeSeatFollower.getWorldPosition(new THREE.Vector3()).applyMatrix4(back),bits=['left','right'].map(side=>bitOf(THREE,rig,side).applyMatrix4(back)),low=Math.min(bits[0].y,bits[1].y)-.62,front=Math.max(bits[0].z,bits[1].z)-.06,ids=[],at=[];
+ for(let i=0;i<points.count;i++){if(i%2500===2499)yield;mesh.getVertexPosition(i,p);p.applyMatrix4(to);if(Math.abs(p.x)<.03||p.y<low||p.z>front||p.z<seat.z+.10)continue;ids.push(i);at.push(p.x,p.y,p.z);}
+ return keep(points,'hair',{ids:Uint32Array.from(ids),at:Float32Array.from(at)});
+}
+export function* ridingAhead({THREE,rig,mount,scale=1}){for(const work of [skinSteps({THREE,rig,mount,scale}),hairSteps({THREE,rig,mount})])while(!standing(rig,()=>work.next()).done)yield;}
 
 /** Saddled, bareback or wild, and where she sits without a saddle. */
 export function createAkhalTackModes({THREE,rig,mount=rig.scene.parent,collectionOwned=false}={}){
@@ -9,10 +37,7 @@ export function createAkhalTackModes({THREE,rig,mount=rig.scene.parent,collectio
  let mode='saddled',disposed=false;
  if(mount){
   rig.scene.updateWorldMatrix(true,true);follower.getWorldPosition(seat);mount.worldToLocal(seat);
-  const scale=Math.max(.01,mount.getWorldScale(new THREE.Vector3()).y),near=[];
-  for(let i=0;i<skin.geometry.attributes.position.count;i++){skin.getVertexPosition(i,point);point.applyMatrix4(skin.matrixWorld);mount.worldToLocal(point);
-   if(Math.abs(point.x-seat.x)<.075/scale&&Math.abs(point.z-seat.z)<.10/scale&&point.y>seat.y-.30/scale&&point.y<seat.y+.08/scale)near.push([point.y,i]);}
-  near.sort((a,b)=>b[0]-a[0]);for(const [,i]of near.slice(0,8))bareIds.push(i);
+  bareIds.push(...found(rig,skinSteps({THREE,rig,mount,scale:Math.max(.01,mount.getWorldScale(new THREE.Vector3()).y)})).bare);
  }
  function barebackSeatLocal(){
   if(!mount)return null;rig.scene.updateWorldMatrix(true,false);rig.scene.updateMatrixWorld(true);seat.set(0,0,0);
@@ -34,14 +59,11 @@ function createReins({THREE,scene,rig,mount,rider,contact}){
  const strap=leather.clone();strap.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{float akT=float(gl_VertexID/8)/42.0,akB=.080*smoothstep(0.0,.14,akT)*(1.0-smoothstep(.86,.97,akT));vec4 akQ=projectionMatrix*vec4(mvPosition.xyz*(1.0-akB/max(length(mvPosition.xyz),.4)),1.0);gl_Position.z=akQ.z/akQ.w*gl_Position.w;}');};strap.customProgramCacheKey=()=>'akhal-rein-1';
  // The outside of the neck as some eighty points a side, found once on the standing horse. The strap runs straight from
  // the bit to the hand, whether the neck is high or stretched, and bows out only where the neck is in its way.
- rig.scene.updateWorldMatrix(true,true);const local=[];for(let i=0;i<skin.geometry.attributes.position.count;i++){skin.getVertexPosition(i,p);local.push(mount.worldToLocal(p.clone().applyMatrix4(skin.matrixWorld)));}
- let hair=null;if(rig.proudHair){const mesh=rig.proudHair.mesh,at=[];for(let i=0;i<mesh.geometry.attributes.position.count;i++){mesh.getVertexPosition(i,p);at.push(mount.worldToLocal(p.clone().applyMatrix4(mesh.matrixWorld)));}hair={mesh,at};}
- const seat=mount.worldToLocal(rig.nativeSeatFollower.getWorldPosition(new THREE.Vector3()));
+ rig.scene.updateWorldMatrix(true,true);const {neck,bits,seat}=found(rig,skinSteps({THREE,rig,mount,scale:Math.max(.01,mount.getWorldScale(new THREE.Vector3()).y)})),locks=found(rig,hairSteps({THREE,rig,mount})),hair=locks?{mesh:rig.proudHair.mesh,...locks}:null;
  for(const side of ['left','right']){
-  const sign=side==='left'?-1:1,bit=mount.worldToLocal(contact(side)),cells=new Map();
-  for(let i=0;i<local.length;i++){const q=local[i],x=q.x*sign;if(x<.045||q.y<bit.y-.62||q.z>bit.z-.06||q.z<seat.z+.17)continue;const cell=Math.round(q.y/.045)+','+Math.round(q.z/.045),old=cells.get(cell);if(old===undefined||x>local[old].x*sign)cells.set(cell,i);}
+  const sign=side==='left'?-1:1,bit=bits[side];
   // Over a long mane the strap lies on the hair: the same grid once more, from the locks that hang farthest out.
-  const own=[...cells.values()].map(i=>[skin,i]),pick=()=>{const ids=own.slice();if(hair){const heap=new Map();for(let i=0;i<hair.at.length;i++){const q=hair.at[i],x=q.x*(swappedLock(hair.mesh,i)?-sign:sign);if(x<.03||q.y<bit.y-.62||q.z>bit.z-.06||q.z<seat.z+.10)continue;const cell=Math.round(q.y/.045)+','+Math.round(q.z/.045);if(!heap.has(cell))heap.set(cell,[]);heap.get(cell).push([x,i]);}for(const list of heap.values())if(list.length>7)ids.push([hair.mesh,list.sort((a,b)=>a[0]-b[0])[Math.floor(list.length*.95)][1]]);}return ids;};
+  const own=neck[side].map(i=>[skin,i]),pick=()=>{const ids=own.slice();if(hair){const heap=new Map();for(let n=0;n<hair.ids.length;n++){const i=hair.ids[n],qx=hair.at[n*3],qy=hair.at[n*3+1],qz=hair.at[n*3+2],x=qx*(swappedLock(hair.mesh,i)?-sign:sign);if(x<.03||qy<bit.y-.62||qz>bit.z-.06||qz<seat.z+.10)continue;const cell=Math.round(qy/.045)+','+Math.round(qz/.045);if(!heap.has(cell))heap.set(cell,[]);heap.get(cell).push([x,i]);}for(const list of heap.values())if(list.length>7)ids.push([hair.mesh,list.sort((a,b)=>a[0]-b[0])[Math.floor(list.length*.95)][1]]);}return ids;};
   const ids=pick();
   const skinAt=ids.map(()=>new THREE.Vector3());
   sides[side]={sign,ids,skinAt,pick,parting:hair?.mesh.userData.akShape?.phBunch.w||0,main:ribbon(THREE,group,strap,side+' bit-to-fist rein',.019),loose:ribbon(THREE,group,leather,side+' loose rein end',.019,20,.16),bit:null,hand:null};
