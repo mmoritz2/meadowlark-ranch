@@ -33,7 +33,7 @@ export const FLOORS=Object.freeze([
  {id:'honey',name:'Honey boards',price:260,tex:'wooden_floor_02',size:2.2,rough:.55,color:'#ab9175'},
  {id:'zigzag',name:'Herringbone oak',price:480,tex:'herringbone_parquet',size:2.0,rough:.5,color:'#947e69'},
  {id:'dark',name:'Old dark boards',price:320,tex:'dark_wooden_planks',size:2.2,rough:.7,color:'#746455'},
- {id:'clay',name:'Clay tiles',price:360,tex:'terracotta_floor_tiles',size:2.4,rough:.7,color:'#aa8a75'},
+ {id:'clay',name:'Clay tiles',price:360,tex:'terracotta_floor_tiles',size:2.4,rough:.7,color:'#aa9880'},
  {id:'sand',name:'Sand tiles',price:360,tex:'interior_tiles',size:2.0,rough:.45,color:'#c4b59e'},
  {id:'stone',name:'Field stone',price:420,tex:'stone_tiles_02',size:2.4,rough:.8,color:'#a59d90'},
 ]);
