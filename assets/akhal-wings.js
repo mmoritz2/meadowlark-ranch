@@ -42,7 +42,7 @@ export function createAkhalWings({THREE,inst,at,tone=null,born=false,places=[]})
  // Horn and wings are measured on the standing horse, whatever he is doing when he gets them.
  const standing=asMade(inst);
  let on=null,key=null;
- const drawIn=pair=>{for(const wing of pair||[]){const open=Math.min(1,Math.max(0,(wing.userData.last?.[0]??0)/.55)),k=open*open*(3-2*open);const short=inst.profile.foal?.56:SHUT.short;wing.scale.z=short+(1-short)*k;}};
+ const drawIn=pair=>{if(pair?.[0].userData.kind==='scale')return;for(const wing of pair||[]){const open=Math.min(1,Math.max(0,(wing.userData.last?.[0]??0)/.55)),k=open*open*(3-2*open);const short=inst.profile.foal?.56:SHUT.short;wing.scale.z=short+(1-short)*k;}};
  /** `want`: null, or {over:{wings,horn,dragon,theme}, flags, name, tone, neutral, ember}: what of the game's magic he wears. */
  function set(want){
   const next=want?JSON.stringify([want.over,want.flags||0,want.name||0,want.tone||0,want.ember||0]):null;if(next===key)return on;key=next;
@@ -55,7 +55,7 @@ export function createAkhalWings({THREE,inst,at,tone=null,born=false,places=[]})
   on=standing(()=>createNativeHorseFantasy({THREE,inst:view,key:name,appearanceOverride:over}));if(!on){return null;}
   // A foal's wings and horn have still to grow.
   if(inst.profile.foal){on.wingMount?.scale.multiplyScalar(.56);for(const w of on.pair||[])w.position.x=w.position.x/.56+w.userData.sgn*.05;on.horn?.scale.multiplyScalar(.45);}
-  if(on.pair&&!over.dragon){roundEnds(THREE,on.pair);if(!inst.profile.foal)for(const w of on.pair)w.userData.lean=LEAN;}
+  if(on.pair&&!over.dragon&&on.pair[0].userData.kind==='feather'){roundEnds(THREE,on.pair);if(!inst.profile.foal)for(const w of on.pair)w.userData.lean=LEAN;}
   /** For whoever moves these wings himself, or more like them (tale-foal-wings.mjs): as they lie on this body. */
   on.lay=(pair=on.pair,fresh=false)=>{if(fresh&&!over.dragon){roundEnds(THREE,pair);pair[0].userData.lean=pair[1].userData.lean=LEAN;}drawIn(pair);};const life=on.life,seen={};if(life){const move=life.update;life.update=(dt,s)=>{const m=move(dt,s),open=Math.min(1,m.open*2);Object.assign(seen,m);seen.ride=m.ride*(SHUT.under+(1-SHUT.under)*open);return seen;};
    const update=on.update;on.update=function(...now){const out=update.apply(this,now);drawIn(on.pair);return out;};drawIn(on.pair);}

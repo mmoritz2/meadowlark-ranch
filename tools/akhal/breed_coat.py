@@ -85,6 +85,12 @@ COATS = {
  'jaywing': dict(coat=(.262, .160, .116), light=(.400, .275, .215), dapple=.22, size=.060, back=.06, belly=.26, mealy=.30, points=.95, high=.62, pointcol=(.030, .023, .022), bed=(.0165, .0145, .0150), bird='jaywing', seed=63),
  'goldfinch': dict(coat=(.225, .115, .052), light=(.370, .225, .115), dapple=.28, size=.054, back=.16, belly=.0, points=.85, high=.50, pointcol=(.052, .032, .022), bed=(.0170, .0140, .0125), bird='goldfinch', seed=64),
  'swallow': dict(coat=(.0110, .0155, .0350), light=(.022, .035, .085), dapple=.50, size=.062, back=.05, belly=0., points=.6, high=.70, pointcol=(.0085, .0105, .0190), bed=(.0100, .0135, .0290), bird='swallow', seed=65),
+ # The five with butterfly wings; what else they wear of their butterfly is in `plumage`.
+ 'monarch': dict(coat=(.265, .082, .0215), light=(.400, .160, .045), dapple=.34, size=.056, back=.10, belly=.0, points=1., high=.70, pointcol=(.0135, .0105, .0095), bed=(.0150, .0115, .0100), bird='monarch', seed=71),
+ 'swallowtail': dict(coat=(.520, .385, .175), light=(.640, .535, .320), dapple=.26, size=.056, back=.0, belly=.30, points=1., high=.62, pointcol=(.0135, .0115, .0105), bed=(.0150, .0125, .0110), bird='swallowtail', seed=72),
+ 'peacockeye': dict(coat=(.125, .0270, .0135), light=(.225, .062, .030), dapple=.30, size=.056, back=.20, belly=.0, points=.94, high=.66, pointcol=(.030, .016, .015), bed=(.030, .012, .013), bird='peacockeye', seed=73),
+ 'morpho': dict(coat=(.0110, .034, .125), light=(.020, .095, .330), dapple=.62, size=.058, back=.0, belly=0., points=.96, high=.72, pointcol=(.0085, .0095, .0190), bed=(.010, .060, .260), bird='morpho', seed=74),
+ 'lunamoth': dict(coat=(.575, .620, .490), light=(.680, .690, .610), net=(.450, .530, .370), dapple=.34, size=.060, back=0., belly=.20, points=.80, high=.46, pointcol=(.245, .105, .135), bed=(.62, .72, .50), skin=(.300, .165, .175), horn=(.230, .150, .165), bird='lunamoth', seed=75),
  'camarillo': dict(coat=(.615, .598, .565), light=(.64, .62, .59), back=0., belly=0., mealy=0., skin=(.50, .285, .235), horn=PALEHORN, points=0., bed=(.63, .610, .575), grain=.4, seed=56),
  # The winged foal of the tale, three times on her way to her own colour: mouse grey, dove grey, silver. Dark legs, pale round the nose and below.
  'foal': dict(coat=(.205, .180, .168), light=(.375, .338, .312), belly=.26, mealy=.62, back=.16, points=.72, high=.60, pointcol=(.066, .054, .053), dapple=0., bed=(.120, .102, .094), skin=(.044, .034, .037), grain=.6, seed=5),
@@ -202,6 +208,35 @@ def plumage(p, kind, c, X, f, down, trunk, low, n0, wob, fray, dots):
         c = mix(c, (.64, .575, .465), .92 * below(.99, .20, .05) * trunk * (1 - head)); black = (.0170, .0140, .0125); c = mix(c, (.66, .62, .55), .96 * near * keep * on(.10, .60, .02) * ease((.42 - out) / .12))
         T = np.interp(down, [.10, .16, .24, .34, .46, .60], [.70, .20, .02, .14, .10, -.6]); c = mix(c, (.255, .024, .009), .97 * near * keep * ease((out - T + edge) / .10) * ease((down - .115 + .01 * fray) / .014))
         back = np.interp(out, [-.8, -.2, .3, .8], [.150, .125, .108, .088]); c = mix(c, black, .97 * near * (1 - ease((down - back - .010 * fray) / .014)) * ease((out + .95) / .15)); c = mix(c, black, .7 * keep * ease((.16 - out) / .1) * near * np.exp(-((down - back - .012) / .012) ** 2))
+    ink = (.0135, .0105, .0095); side = np.abs(n0[:, 0]); pearls = lambda s, r, q, keep, m, col=(.74, .71, .65): mix(c, col, .96 * m * (1 - ease((dots(s, r, q, keep) - .70) / .30)))
+    def ring(z0, y0, rows, w=1., soft=.006):       # the eye of a wing on his quarter: [radius, colour] from outside to inside, on both sides
+        nonlocal c; r = np.hypot((z - z0) / w, y - y0) + .0016 * noise(X * [1, .25, 1], .005, 43); on_ = (1 - head) * ease((side - .10) / .15) * (1 - low * .6)
+        for radius, col in rows: c = mix(c, col, .97 * on_ * (1 - ease((r - radius) / soft)))
+    if kind == 'monarch':                         # black legs, chest, mask and back line, all of it strung with white pearls like the edge of the wing
+        chest = (1 - head) * ease((z - .47 + .07 * wob(.10, 83) + .02 * fray) / .035) * (1 - ease((y - 1.33 + .05 * wob(.09, 84)) / .04)) * (1 - low); c = mix(c, ink, .97 * chest)
+        mask = near * keep * np.clip(ease((down - .300 + .03 * wob(.05, 86) + .02 * fray) / .025) + ease((.03 - out) / .10) * ease((down - .16) / .04), 0, 1); c = mix(c, ink, .96 * mask)
+        spine = (1 - ease((a - .034 - .012 * wob(.06, 33) - .006 * fray) / .010)) * ease((n0[:, 1] - .3) / .25) * (1 - head) * ease((y - 1.18) / .06); c = mix(c, ink, .97 * spine)
+        dark = np.clip(chest + ease((.84 - y + .03 * wob(.07, 31)) / .05) * ease((y - .30) / .08) * (1 - trunk * ease((y - .9) / .05)), 0, 1); c = pearls(.046, .0105, 85, .92, dark); c = pearls(.030, .0062, 87, .75, mask * ease((.52 - down) / .05) * (1 - ease((f['muzzle'] - .05) / .1)))
+    if kind == 'swallowtail':                     # wedges of black down his sides, a black back line, and blue dust over the knees
+        m = np.zeros(len(X))
+        for z0, long, lean in ((.47, .26, -.12), (.31, .36, -.08), (.13, .30, -.03), (-.05, .33, .02), (-.23, .40, .06), (-.40, .36, .12), (-.55, .22, .16)):
+            t = (1.50 - y) / long; m = np.maximum(m, (1 - ease((np.abs(z - z0 - lean * t - .012 * wob(.08, 83)) + .006 * fray - .030 * np.clip(1 - t, 0, 1) ** .65) / .007)) * (t < 1))
+        c = mix(c, ink, .97 * m * (1 - head) * (1 - low * .4)); spine = (1 - ease((a - .045 - .010 * wob(.06, 33) - .006 * fray) / .010)) * ease((n0[:, 1] - .3) / .25) * (1 - head) * ease((y - 1.18) / .06); c = mix(c, ink, .97 * spine)
+        leg = (1 - trunk * ease((y - .9) / .05)); band = np.exp(-((y - np.where(z < 0, .66, .56) + .03 * wob(.06, 84)) / .055) ** 2) * leg; c = mix(c, (.040, .150, .560), .92 * band * np.clip(.62 + 1.1 * wob(.012, 87), 0, 1))
+        c = mix(c, ink, .95 * near * keep * (1 - ease((np.abs(out - np.interp(down, [.16, .30, .50], [.18, .30, .52])) + edge - .07) / .05)) * on(.20, .56, .03))
+    if kind == 'peacockeye':                      # one great eye on each quarter, blue in black in gold, and dark and gold by turns under the mane
+        ring(-.40, 1.20, ((.176, (.700, .500, .215)), (.150, (.0150, .0100, .0110)), (.112, (.034, .046, .220)), (.078, (.120, .190, .560))), .96)
+        cut = on_ = (1 - head) * ease((side - .10) / .15); c = mix(c, (.0150, .0100, .0110), .95 * on_ * (1 - ease((np.abs(z + .40 + .10 * (y - 1.20)) - .020 + .006 * fray) / .008)) * (1 - ease((np.abs(y - 1.20) - .085) / .02)))
+        for z0, y0, r in ((-.345, 1.268, .012), (-.318, 1.232, .009)): c = mix(c, (.80, .83, .92), .97 * on_ * (1 - ease((np.hypot(z - z0, y - y0) - r) / .004)))
+        c = mix(c, (.0190, .0110, .0110), .80 * near * keep * ease((down - .34 + .03 * fray) / .06)); neck = (1 - head) * ease((z - .42) / .1) * ease((n0[:, 1] + .15) / .5) * ease((y - 1.42) / .08); w = np.sin((z - .4) * 2 * np.pi / .165 + 1.0 * wob(.06, 83)); c = mix(c, ink, .85 * neck * ease((w - .25) / .3)); c = mix(c, (.66, .47, .20), .85 * neck * ease((-w - .55) / .25))
+    if kind == 'morpho':                          # bright blue over shoulder, back and quarters, night blue below, and pearls where the two meet
+        line = y + .10 * n0[:, 1] - 1.05 - .05 * wob(.14, 82) - .015 * fray - .10 * ease((z - .30) / .32); up = ease(line / .16) * (1 - .55 * head); c = mix(c, (.0100, .012, .030), .92 * (1 - ease((line + .05) / .10)) * (1 - head)); c = mix(c, (.0165, .150, .520), .55 * up * np.clip(.70 + .6 * wob(.09, 83), 0, 1))
+        c = pearls(.052, .0100, 85, .85, (1 - head) * np.exp(-((line + .055) / .050) ** 2) * (1 - low * .5), (.70, .80, .92)); c = mix(c, (.0100, .012, .030), .90 * near * keep * ease((down - .32 + .03 * fray) / .06)); c = pearls(.030, .0055, 87, .60, near * keep * on(.26, .46, .04), (.70, .80, .92))
+    if kind == 'lunamoth':                        # moon white with a breath of green, rose legs, and a small moon in a golden ring on brow and quarter
+        c = mix(c, (.245, .105, .135), .70 * np.clip(f['ear_edge'], 0, 1)); ring(-.38, 1.25, ((.066, (.100, .035, .055)), (.057, (.700, .520, .120)), (.043, (.360, .110, .180)), (.031, (.730, .740, .680))), 1.18, .005)
+        q = np.hypot(a / .85, (down - .185)) + .0010 * fray; b_ = near * keep * ease((out - .2) / .2)
+        for radius, col in ((.036, (.100, .035, .055)), (.031, (.700, .520, .120)), (.024, (.360, .110, .180)), (.0175, (.73, .74, .68))): c = mix(c, col, .97 * b_ * (1 - ease((q - radius) / .004)))
+        c = mix(c, (.300, .080, .150), .5 * near * ease((down - .40) / .10))
     if kind == 'swallow':                         # rust brow and throat, a dark collar, cream below
         c = mix(c, (.66, .555, .415), .96 * below(.97, .10, .03) * trunk * (1 - head)); rust = (.265, .062, .023)
         c = mix(c, rust, .96 * near * keep * ease((out - .40 + edge) / .12) * on(.035, .165, .02)); c = mix(c, rust, .96 * near * ease((-.30 - out + edge) / .12) * ease((down - .0) / .03))

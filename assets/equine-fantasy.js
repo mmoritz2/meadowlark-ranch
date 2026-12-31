@@ -1,6 +1,8 @@
 // Shared fantasy horse artwork, extracted from the ranch renderer.
 import {fantasyPaint,paintFantasyCoat,paintName} from './fantasy-coat-paint.js?v=sky-isles-1';
 import {createFeatheredWings} from './feathered-wings.js?v=sky-isles-1';
+import {createButterflyWings} from './butterfly-wings.js?v=1';
+import {smallMemory} from './small-memory.mjs?v=yard-1';
 const FANTASY_CFG={
  fire:  {ramp:['#2a0c04','#d23a10','#ffd24a'], glow:0.85, rough:0.82},
  galaxy:{ramp:['#0a0818','#3a2a72','#caa8ff'], glow:0.8,  rough:0.78},
@@ -116,7 +118,7 @@ export function createEquineFantasyCoat(THREE, baseMat, type, scaly=false, optio
 }
 
 export function createEquineWingLibrary(THREE, {camera, sun}) {
- const feathers=createFeatheredWings(THREE);
+ const feathers=createFeatheredWings(THREE);let flutter=null;
  let seed=19088743;
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const WING={S:{arm:0.50,fore:0.55,hand:0.38}};
@@ -146,6 +148,7 @@ const _sunW=new THREE.Vector3(),_sunV=new THREE.Vector3();
 function poseWings(pair,open,beat,t,motion){
  if(!pair||!pair.length)return;
  if(pair[0].userData.kind==='feather'){feathers.pose(pair,open,beat,t,motion);return;}
+ if(pair[0].userData.kind==='scale'){flutter.pose(pair,open,beat,t,motion);return;}
  if(!pair[0].userData.mem)return;
  const S=WING.S, o=Math.max(0,Math.min(1,open)), L=(a,b)=>a+(b-a)*o;
  const ph=(beat||0)*Math.PI*2;
@@ -333,7 +336,7 @@ function dragonWingGeo(pair,mA,mB,mC,f,up,t,open){
  for(let i=0;i<F;i++)rib(_dwri,_dtip[i],0.024,0.005);
  bp.needsUpdate=true; bg.computeVertexNormals();
 }
-const buildPegasusWings=options=>feathers.build(options);
+const buildPegasusWings=options=>options?.flutter?(flutter||=createButterflyWings(THREE,{small:!!smallMemory()})).build(options.flutter):feathers.build(options);
 const DRAGON_TINT={
  ice:   {web:'#8fe4ff',root:'#1d4f6e',bone:'#183848',glow:'#bff0ff',head:'#3f86ad',ridge:'#cdeeff'},
  fire:  {web:'#ff8a3a',root:'#5e1a06',bone:'#2a0e05',glow:'#ffb04a',head:'#8e2a08',ridge:'#ffd24a'},
@@ -349,12 +352,14 @@ function tintDragonWing(piv,type){
  mt[1].color.set(th.bone); mt[1].emissive.set(th.glow); mt[1].emissiveIntensity=0.06;
 }
 function tintWingMats(piv,type){   // dress one wing of a pair to a mythic theme
+ if(piv?.userData.kind==='scale')return;                      // a butterfly's wing brings its own colours
  if(piv&&piv.userData.kind==='dragon'){ tintDragonWing(piv,type); return; }
  feathers.tint(piv,type,FANTASY_CFG[type]?.ramp);
 }
 
  function disposePair(pair) {
   if(pair?.[0]?.userData.kind==='feather'){feathers.disposePair(pair);return;}
+  if(pair?.[0]?.userData.kind==='scale'){flutter.disposePair(pair);return;}
   const geos=new Set(), mats=new Set();
   for(const wing of pair||[]) {
    wing.removeFromParent();
@@ -363,7 +368,7 @@ function tintWingMats(piv,type){   // dress one wing of a pair to a mythic theme
   for(const g of geos)g.dispose();for(const m of mats)m.dispose();
  }
  return {buildPegasusWings,buildDragonWings,poseWings,tintWingMats,disposePair,
-   dispose(){feathers.dispose();dragonWebTex.dispose();}};
+   dispose(){feathers.dispose();flutter?.dispose();dragonWebTex.dispose();}};
 }
 
 // The roster's fantasy colours are applied after cloning a physical breed.

@@ -81,6 +81,12 @@ export const BREED_KINDS=Object.freeze({
  jaywing:kind(['#a67d6d','#241f20'],[.0165,.0145,.0150],{tall:1.55,keep:true,whites:true,tip:[.060,.050,.050]}),
  goldfinch:kind(['#a07650','#221e1b'],[.0170,.0140,.0125],{tall:1.42,keep:true,whites:true,tip:[.50,.29,.045]}),
  swallow:kind(['#1f2a48','#161b2c'],[.0100,.0135,.0290],{tall:1.61,keep:true,whites:true,tip:[.020,.030,.066],finish:'silver'}),
+ // The five with butterfly wings (butterfly-wings.js), kept in the same way.
+ monarch:kind(['#a24d1f','#1b1512'],[.0150,.0115,.0100],{tall:1.56,keep:true,whites:true,tip:[.50,.150,.020]}),
+ swallowtail:kind(['#cda95f','#1c1714'],[.0150,.0125,.0110],{tall:1.58,keep:true,whites:true,tip:[.60,.42,.105]}),
+ peacockeye:kind(['#853021','#2a1518'],[.030,.012,.013],{tall:1.52,keep:true,whites:true,tip:[.095,.120,.420]}),
+ morpho:kind(['#1a3f86','#1d5fc0'],[.0095,.055,.240],{tall:1.60,keep:true,whites:true,tip:[.045,.300,.760],finish:'silver'}),
+ lunamoth:kind(['#b8c1a6','#dbe6c6'],[.60,.70,.48],{tall:1.54,keep:true,whites:true,tip:[.80,.86,.66],feather:[.52,.33,.35]}),
  zorse:kind(['#a47d58','#3a2a20'],[.050,.0283,.0137],{tall:1.46,keep:true,up:true,core:[.030,.017,.0082],tip:[.30,.170,.081]}),
 });
 /** The young ones: light foals of riding horses and winged horses, sturdy ones of ponies and heavy horses. A foal has a shape of its own

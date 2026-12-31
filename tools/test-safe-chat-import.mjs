@@ -85,7 +85,7 @@ const rich=copy(richRanch());
 {
  const {ranch:got,left}=shapeRanch(rich,TABLES);assert.deepEqual(left,[]);assert.deepEqual(got,rich);assert.deepEqual(shapeRanch(got,TABLES).ranch,rich,'and once more');
  const said=cleanImport(rich,{here:null,game});for(const k of Object.keys(rich))assert.deepEqual(said[k],rich[k],k);
- assert.equal(new Set(got.horses.map(h=>h.breed)).size,139);assert.ok(got.horses.length>480&&got.tack.length>340&&got.decor.length>=60);
+ assert.equal(new Set(got.horses.map(h=>h.breed)).size,144);assert.ok(got.horses.length>480&&got.tack.length>340&&got.decor.length>=60);
  const missing=[];(function walk(r,vals,at){vals=vals.filter(v=>v!=null);if(r.places)for(const [k,x] of Object.entries(r.places)){if(x.gone)continue;const v=vals.map(o=>o[k]).filter(o=>o!=null);if(!v.length)missing.push(at+k);else walk(x,at+k==='homes.h'?[...v,...rich.horses]:v,at+k+'.');}   // a horse that lives with friends is a horse like any other
   else for(const x of r.of||[])if(x.places||x.of)walk(x,x.places&&vals.some(o=>Object.keys(x.places).some(k=>typeof o==='object'&&k in o))?vals:vals.flatMap(o=>typeof o==='object'?Object.values(o):[]),at);})(RANCH,[rich],'');
  assert.deepEqual(missing,[],'the rich ranch has every place that has a rule');
