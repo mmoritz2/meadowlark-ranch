@@ -9,7 +9,7 @@ function fixture({arriving}={}){
  const document={visibilityState:'visible',getElementById:id=>nodes[id],addEventListener(){}};
  const heard={},window={addEventListener:(kind,fn)=>{(heard[kind]??=[]).push(fn);}};
  vm.runInNewContext(source,{window,document,performance:{now:()=>now,...(arriving?{getEntriesByType:()=>({length:flow.arriving?++files:files})}:{})},location:{reload:()=>reloads++},setTimeout:fn=>{next=fn;}});
- return {window,document,nodes,set arriving(v){flow.arriving=v;},advance(ms){for(let n=0;n<ms;n+=500){now+=500;const tick=next;next=null;tick?.();}},get reloads(){return reloads;},hear(kind){for(const fn of heard[kind]||[])fn({});}};
+ return {window,document,nodes,set arriving(v){flow.arriving=v;},advance(ms,every=500){for(let n=0;n<ms;n+=every){now+=every;const tick=next;next=null;tick?.();}},get reloads(){return reloads;},hear(kind){for(const fn of heard[kind]||[])fn({});}};
 }
 test('slow imports remain loading, preserve their stage, and offer retry without claiming failure',()=>{
  const f=fixture();f.window.GameLoading.stage('Loading your horse…');f.advance(10000);
@@ -45,4 +45,9 @@ test('retry is not offered while files are still arriving, but it is when nothin
  const f=fixture({arriving:true});f.advance(60000);assert(f.nodes.loadRetry.hidden,'files arrive: starting again would throw them away');
  f.arriving=false;f.advance(14500);assert(f.nodes.loadRetry.hidden);f.advance(1000);assert(!f.nodes.loadRetry.hidden);
  const g=fixture({arriving:true});g.advance(90500);assert(!g.nodes.loadRetry.hidden);
+});
+test('on a computer with too much to do it says so and does not ask to start again, until nothing has moved for a long time',()=>{
+ const f=fixture({arriving:true});f.advance(120000,4000);assert.match(f.nodes.loadHelp.textContent,/very busy/);assert.equal(f.nodes.loadHelp.hidden,false);assert(f.nodes.loadRetry.hidden,'starting again would only take longer');
+ f.arriving=false;f.advance(400000,4000);assert(!f.nodes.loadRetry.hidden);
+ const g=fixture({arriving:true});g.advance(12000,700);assert(g.nodes.loadHelp.hidden,'a few late calls are nothing to speak of');
 });

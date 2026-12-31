@@ -12,7 +12,7 @@
 (()=>{
  performance.setResourceTimingBufferSize?.(5000); // the browser remembers 250 files by itself; assets/kept-files.js needs all their names
  const get=id=>document.getElementById(id);
- let failed=false,finished=false,broken=false,seen=0,still=0,sign='',last=performance.now();
+ let failed=false,finished=false,broken=false,seen=0,still=0,late=0,sign='',last=performance.now();
  const retry=get('loadRetry'),help=get('loadHelp');
  // How long the last start took here: the bar takes the same time (ranch-intro.css). Only a start that was watched counts.
  const began=performance.now();let watched=document.visibilityState==='visible';
@@ -27,6 +27,7 @@
   if(e.key!=='Tab'||!get('load')||get('load').classList.contains('behind'))return;
   e.preventDefault();if(retry&&!retry.hidden)retry.focus();
  });
+ const BUSY='Still loading. This device is very busy, so it can take a few minutes. Closing other games and tabs helps.';
  function offerRetry(message){if(help){help.textContent=message;help.hidden=false;}if(retry)retry.hidden=false;}
  window.GameLoading={
   stage(label){if(failed||finished)return;const text=get('loadpct');if(text)text.textContent=label;},
@@ -35,10 +36,13 @@
  };
  function tick(){
   if(finished||failed||window.__gameModuleBlocked||!get('load'))return;
-  const now=performance.now();if(document.visibilityState==='visible'){const step=Math.min(1000,now-last);seen+=step;still+=step;}last=now;
+  const now=performance.now();if(document.visibilityState==='visible'){const step=Math.min(1000,now-last);seen+=step;still+=step;late+=Math.max(0,now-last-900);}last=now;
   // Starting again throws away everything that is already here, so it is offered only when nothing has moved for a while.
   const moved=(performance.getEntriesByType?.('resource').length||0)+'|'+(get('loadpct')?.textContent||'');if(moved!==sign){sign=moved;if(seen>500)still=0;}
-  if(still>=15000||seen>=90000)offerRetry('The first visit can take a little longer while your horse and world load. You can wait here or retry.');
+  /* This clock is called twice a second. Where it is called many seconds late, again and again, the computer has too much to do beside
+     the game: then the start is only slow, and starting again would make it slower still. */
+  if(late>=12000&&still<60000){if(help){help.textContent=BUSY;help.hidden=false;}if(retry)retry.hidden=true;}
+  else if(still>=15000||seen>=90000)offerRetry('The first visit can take a little longer while your horse and world load. You can wait here or retry.');
   setTimeout(tick,500);
  }
  setTimeout(tick,500);

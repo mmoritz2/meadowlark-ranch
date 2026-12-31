@@ -7,7 +7,9 @@ const DIR=new URL('../models/house/',import.meta.url).href,VER='?v=1';
 export function createPieces({G,room}){
  const T=G.THREE,{lit,pic,quiet}=room,loader=new GLTFLoader(),models=new Map(),root=new T.Group();root.name='House | furniture';room.root.add(root);
  /* ---- the scans ---- */
- function model(id){let p=models.get(id);if(!p){p=loader.loadAsync(DIR+id+'.glb'+VER).then(g=>{const o=g.scene;o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;for(const k of Array.isArray(m.material)?m.material:[m.material]){m.userData.kind||=k.name;lit(k);k.color.setRGB(k.color.r*1.05,k.color.g*1.13,k.color.b*1.2);k.name='House | '+id;if(k.map)k.map.anisotropy=8;if(k.transparent)m.castShadow=false;}}});return o;});p.catch(()=>models.delete(id));models.set(id,p);}return p;}
+ /* glass and flames come without their clear parts: glass is made here, and a flame only adds its light */
+ const pane=(name,color,opacity)=>lit(new T.MeshStandardMaterial({name:'House | '+name,color,roughness:.07,metalness:0,transparent:true,opacity,depthWrite:false})),GLASS={thin:pane('glass','#e4ecea',.10),cooker:pane('oven glass','#0c0c0d',.72)};
+ function model(id){let p=models.get(id);if(!p){p=loader.loadAsync(DIR+id+'.glb'+VER).then(g=>{const o=g.scene;o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;for(const k of Array.isArray(m.material)?m.material:[m.material]){m.userData.kind||=k.name;if(/_glass$/.test(k.name)){m.material=GLASS[id]||GLASS.thin;m.castShadow=false;m.renderOrder=4;continue;}if(/_flame$/.test(k.name)){m.material=new T.MeshBasicMaterial({name:'House | flame',map:k.map,color:'#ffd9a0',blending:T.AdditiveBlending,transparent:true,depthWrite:false,side:T.DoubleSide,fog:false});m.castShadow=false;m.renderOrder=3;continue;}if(/_fringe$/.test(k.name))k.transparent=false;lit(k);k.color.setRGB(k.color.r*1.05,k.color.g*1.13,k.color.b*1.2);k.name='House | '+id;if(k.map)k.map.anisotropy=8;if(k.transparent)m.castShadow=false;}}});return o;});p.catch(()=>models.delete(id));models.set(id,p);}return p;}
  /* ---- rugs ---- */
  const rugs=new Map();function rug(q){let r=rugs.get(q.id);if(r)return r;const [w,,d]=q.size,wool=q.rug==='wool';let shape;
   if(q.round){shape=new T.Shape();shape.absellipse(0,0,w/2,d/2,0,Math.PI*2);}
@@ -32,7 +34,7 @@ export function createPieces({G,room}){
  const all=[];
  function pose(o){const {r,q}=o;o.g.position.set(r.x/100,r.y/100+(q.place==='c'?ROOM.h-.002:0)+(q.place==='r'?.0:0),r.z/100);o.g.rotation.set(0,angle(r.t),0);if(q.place==='w'){const t=angle(r.t);o.g.position.x+=Math.sin(t)*.003;o.g.position.z+=Math.cos(t)*.003;}}
  function put(r){const q=pieceOf(r.i);if(!q)return null;const o={r,q,g:new T.Group(),held:false,ready:null};o.g.name='House piece | '+q.id;o.g.userData.house=o;pose(o);root.add(o.g);all.push(o);
-  if(q.model)o.ready=model(q.id).then(m=>{if(o.gone)return;const c=m.clone();c.traverse(k=>{if(k.isMesh)k.onBeforeRender=quiet;});o.g.add(c);if(q.pic)picture(o);onChange();}).catch(e=>console.warn('house piece '+q.id,e));else{const c=rug(q).clone();c.traverse(k=>{if(k.isMesh)k.onBeforeRender=quiet;});c.position.y=.0012*(all.filter(a=>a.q.place==='r').length%5);o.g.add(c);o.ready=Promise.resolve();}
+  if(q.model)o.ready=model(q.id).then(m=>{if(o.gone)return;const c=m.clone();c.traverse(k=>{if(k.isMesh)k.onBeforeRender=quiet;if(/_flame$/.test(k.userData.kind||''))o.flame=k;});o.g.add(c);if(q.pic)picture(o);onChange();}).catch(e=>console.warn('house piece '+q.id,e));else{const c=rug(q).clone();c.traverse(k=>{if(k.isMesh)k.onBeforeRender=quiet;});c.position.y=.0012*(all.filter(a=>a.q.place==='r').length%5);o.g.add(c);o.ready=Promise.resolve();}
   shades();return o;}
  function take(o){const i=all.indexOf(o);if(i<0)return;all.splice(i,1);o.gone=true;o.g.removeFromParent();shades();}
  function clear(){while(all.length)take(all[all.length-1]);}

@@ -21,7 +21,7 @@ test('nothing stands in the fire, in the doorway, in a wall or in something else
  assert.equal(K.wrong(sofa,at('sofa',150,20),[at('armchair',150,110)]),'');
 });
 test('pictures hang on walls, not over a window, the door or each other',()=>{
- const f=K.pieceOf('frame_white');assert.match(K.wrong(f,at('frame_white',-300,-320,0,155),[]),/window/);assert.match(K.wrong(f,at('frame_white',-300,320,12,155),[]),/door/);assert.equal(K.wrong(f,at('frame_white',150,-320,0,170),[]),'');assert.match(K.wrong(f,at('frame_white',150,-320,0,170),[at('mirror',160,-320,0,150)]),/hangs there/);assert.match(K.wrong(f,at('frame_white',150,-320,3,170),[]),/flat on a wall/);
+ const f=K.pieceOf('frame_white');assert.match(K.wrong(f,at('frame_white',-300,-320,0,155),[]),/window/);assert.match(K.wrong(f,at('frame_white',-300,320,12,155),[]),/door/);assert.equal(K.wrong(f,at('frame_white',150,-320,0,170),[]),'');assert.match(K.wrong(f,at('frame_white',150,-320,0,170),[at('mirror_gold',160,-320,0,150)]),/hangs there/);assert.match(K.wrong(f,at('frame_white',150,-320,3,170),[]),/flat on a wall/);
  assert.equal(K.wrong(f,at('frame_white',0,-320,0,190),[]),'','over the shelf of the fire there is room');
 });
 test('little things stand on the highest top under them, and on the shelf over the fire',()=>{
@@ -36,4 +36,8 @@ test('what is kept is clean whatever stood there before',()=>{
  const c=K.clean({r:{loon:{w:'nothing',f:'stone',p:[{i:'sofa',x:99999,z:'12',t:25},{i:'dragon'},null,{i:'lamp_oil',x:1,z:2,y:86,t:3,off:1}]},'BAD KEY':{}},shed:{sofa:3,dragon:2,rocker:0},walls:['sage','sage','x'],floors:['clay'],slept:31,seen:1,more:1});
  assert.deepEqual(c,{r:{loon:{w:'cream',f:'stone',p:[{i:'sofa',x:480,z:12,y:0,t:23},{i:'lamp_oil',x:1,z:2,y:86,t:3,off:1}]}},shed:{sofa:3},walls:['sage'],floors:['clay'],slept:31,seen:1});assert.deepEqual(K.clean(c),c);
  assert.equal(K.cleanRoom({p:Array.from({length:200},()=>at('stool_round',0,0))}).p.length,K.MOST);
+});
+test('the letter with the key comes until somebody has been inside, and only word for word',()=>{
+ assert.equal(K.letterDue({}),K.LETTER);assert.equal(K.letterDue({rooms:{seen:1}}),null);assert.equal(K.houseLetter({...K.LETTER,r:{}}),K.LETTER);assert.equal(K.houseLetter({...K.LETTER,title:'x'}),null);assert.ok(K.LETTER.body.length<1200);
+ assert.equal(K.bestHearts(null),0);const r={meadowlark:K.startRoom('meadowlark'),loon:K.startRoom('loon')};assert.equal(K.bestHearts({r}),Math.max(K.comfort(r.meadowlark.p).hearts,K.comfort(r.loon.p).hearts));
 });

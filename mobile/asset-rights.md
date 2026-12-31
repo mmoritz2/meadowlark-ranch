@@ -42,6 +42,7 @@ it before a release. The gate `runtimeAssetRightsCleared` stays false until then
 | --- | --- | --- |
 | Black Dragon by 3DHaupt (Black, Storm, Duskscale, Elder, Polaris) | CC BY-NC, NoAI | still in the free web game; **not in the app**: its copy is made with `USE_RESTRICTED_BLACK_DRAGON=false`, and the files stay out |
 | Horse by WildMesh 3D and everything made from it: `horse-imports/wildmesh-*`, `native-roster`, `horse-motions`, `horse-look` | CC BY-NC | **out of the game since 25 December**: no page loads a file or a line of its code any more, only tests do (`tools/old-horse.mjs`); **not in the app** |
+| The rooms inside the ranch houses: furniture, lamps, frames and small things; walls, floors, fabrics | about 70 scans of furniture and 20 surfaces from Poly Haven, made smaller by our own scripts; the rugs, the papered walls, the curtains, the fireplace and the soft shadows on the floor are drawn or worked out by our own code; the photographs in the frames are of our own horses; sounds are computed | CC0 / ours | `tools/house/pack.py`, `tools/house/surfaces.py`, `tools/house/papers.py`, `tools/house/contact.py` |
 
 The app copy is checked while it is packed: `mobile/runtime-assets.json` names what stays out ("MAY NOT BE SOLD",
 "NOT ALLOWED IN EVERY COUNTRY"), and `scripts/stage.mjs` stops if the app's code still names one of these makers. A new file by somebody else is not recognised: check its licence by hand.

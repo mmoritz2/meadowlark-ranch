@@ -9,6 +9,7 @@ import {letterName} from './families/plan.mjs?v=1';
 import {skyLetter} from './two-skies/plan.mjs?v=1';
 import {lampLetter} from './moon-lamp/plan.mjs?v=1';
 import {bowlLetter} from './gold-bowl/plan.mjs?v=1';
+import {houseLetter} from './house/plan.mjs?v=1';
 import {pageLetter} from './keepsake/plan.mjs?v=1';
 import {brewLetter} from './kettle/plan.mjs?v=1';
 import {windLetter} from './sky-isles/plan.mjs?v=sky-flights-1';
@@ -37,6 +38,7 @@ export function toldLetter(l,may){
  {const q=/^wind-/.test(l.id)&&windLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                     // a wind that blows upward
  {const q=/^lamp-/.test(l.id)&&lampLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                     // Hesper and the lamp nobody lights
  {const q=/^bowl-/.test(l.id)&&bowlLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                     // Marta and the bowl that fell
+ {const q=/^house-/.test(l.id)&&houseLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                   // Wren has found the key of the farmhouse
  {const q=/^sky-/.test(l.id)&&skyLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                       // the two letters of the almanac-keeper
  for(const [id,from,title,body] of FORMS){
   const t=id.test(l.id)&&l.from===from&&title.exec(l.title),b=t&&body.exec(l.body);

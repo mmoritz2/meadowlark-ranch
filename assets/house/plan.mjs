@@ -12,7 +12,7 @@ export const OPEN=Object.freeze({
 });
 /** the chimney at the back wall: breast, hearth and the shelf over the fire */
 export const HEARTH=Object.freeze({x:0,w:1.90,deep:.46,open:.96,high:.86,shelf:1.28,lip:.60,apron:.42});
-export const DOOR=Object.freeze({x:-3.0,z:ROOM.d/2,in:{x:-3.0,z:ROOM.d/2-1.0,h:Math.PI}});
+export const DOOR=Object.freeze({x:-3.0,z:ROOM.d/2,in:{x:-3.0,z:ROOM.d/2-1.9,h:Math.PI}});
 export const MOST=70,STEP=Math.PI/12,TURNS=24;
 
 export const WALLS=Object.freeze([
@@ -25,7 +25,7 @@ export const WALLS=Object.freeze([
  {id:'shiplap',name:'White boards',price:300,kind:'boards',color:'#f1ede4'},
  {id:'logs',name:'Log wall',price:420,kind:'logs',color:'#b8936a'},
  {id:'clay',name:'Warm clay',price:240,kind:'plaster',color:'#d6b8a2',low:null},
- {id:'rose',name:'Dusty rose',price:240,kind:'plaster',color:'#dcbcb0',low:'#f1ede2'},
+ {id:'dusty',name:'Dusty rose',price:240,kind:'plaster',color:'#dcbcb0',low:'#f1ede2'},
 ]);
 export const FLOORS=Object.freeze([
  {id:'oak',name:'Oak boards',price:0,tex:'wood_floor',size:2.2,rough:.62,color:'#988270'},
@@ -107,7 +107,7 @@ export const PIECES=Object.freeze([
  p('pillows','Zigzag pillows','small','t',90,[.94,.45,.452],2),
  p('clock_tall','Grandfather clock','store','f',1200,[.626,2.191,.427],7,{does:'clock',wallish:true}),
  p('spinning','Spinning wheel','small','f',540,[.489,.966,1.025],4),
- p('mirror','Gold mirror','wall','w',420,[.73,1.116,.039],4,{at:1.35,does:'look'}),
+ p('mirror_gold','Gold mirror','wall','w',420,[.73,1.116,.039],4,{at:1.35,does:'look'}),
  p('shelf_wall','Red wall shelf','wall','w',150,[.511,1.125,.367],2,{at:1.45,top:[[-.06,-.2,.06,.2,.3],[.21,-.2,.05,.2,.26],[-.48,-.2,.08,.2,.33]]}),
  p('ukulele','Ukulele','wall','w',210,[.178,.527,.051],2,{at:1.45,does:'tune'}),
  p('darts','Dart board','wall','w',110,[.451,.451,.04],1,{at:1.62}),
@@ -174,7 +174,7 @@ export function cleanRow(o){const q=pieceOf(o?.i);if(!q)return null;const r={i:q
 export function cleanRoom(o){const r={w:wallOf(o?.w).id,f:floorOf(o?.f).id,p:[]};for(const q of Array.isArray(o?.p)?o.p:[]){const k=cleanRow(q);if(k&&r.p.length<MOST)r.p.push(k);}return r;}
 /** the whole of it: rooms by ranch, what was taken down again, papers and floors already bought, the last night slept through */
 const ids=l=>Array.isArray(l)?l:[];
-export function clean(o){const r={r:{},shed:{},walls:[],floors:[],slept:num(o?.slept,0,99999)};for(const k of Object.keys(o?.r||{}))if(/^[a-z]{2,16}$/.test(k))r.r[k]=cleanRoom(o.r[k]);for(const k of Object.keys(o?.shed||{}))if(BY.has(k)){const n=num(o.shed[k],0,99);if(n)r.shed[k]=n;}
+export function clean(o){const r={r:{},shed:{},walls:[],floors:[],slept:num(o?.slept,0,999)};for(const k of Object.keys(o?.r||{}))if(/^[a-z]{2,16}$/.test(k))r.r[k]=cleanRoom(o.r[k]);for(const k of Object.keys(o?.shed||{}))if(BY.has(k)){const n=num(o.shed[k],0,99);if(n)r.shed[k]=n;}
  r.walls=[...new Set(ids(o?.walls).filter(k=>WALLS.some(q=>q.id===k)))];r.floors=[...new Set(ids(o?.floors).filter(k=>FLOORS.some(q=>q.id===k)))];if(o?.seen)r.seen=1;return r;}
 
 /* ---- how comfortable it is ---- */
@@ -187,11 +187,19 @@ export const MORNING=Object.freeze([0,20,40,70,100,150]);
 /* ---- how the rooms look when somebody moves in ---- */
 const row=(i,x,z,t=0,y=0,p=0)=>({i,x,z,y,t,...(p?{p}:{})});
 export const STARTS=Object.freeze({
- meadowlark:{w:'cream',f:'oak',p:[row('bed_day',-355,60,6),row('table_round',215,45),row('chair_white',215,-40,0),row('chair_white',305,45,18),row('rug_braid',0,-60),row('rocker',115,-165,20),row('night_blue',-445,-75,6)]},
- loon:{w:'shiplap',f:'pale',p:[row('bed_day',-355,60,6),row('table_marble',0,20),row('chair_white',95,30,18),row('rug_blue',0,-20),row('shelf_light',230,-300)]},
- barleyfold:{w:'butter',f:'honey',p:[row('bed_day',-355,60,6),row('table_blue',235,60),row('chair_white',195,-20,0),row('chair_white',275,-20,0),row('rug_stripe',0,-80),row('cupboard_white',-200,-285)]},
- windfall:{w:'sprig',f:'oak',p:[row('bed_day',-355,60,6),row('table_round',215,45),row('chair_white',215,-40,0),row('bowl',215,45,0,86),row('rug_meadow',0,-20),row('basket_lid',-160,-290)]},
- sundown:{w:'clay',f:'clay',p:[row('bed_day',-355,60,6),row('table_low',0,-20),row('bench_low',-80,40,18),row('rug_star',0,-10),row('drawers',215,-275)]},
- firelight:{w:'logs',f:'dark',p:[row('bed_day',-355,60,6),row('table_side',110,-190),row('armchair',150,-70,20),row('rug_wool',0,-140),row('chest',-200,-290)]},
+ meadowlark:{w:'cream',f:'oak',p:[row('bed_day',-355,-95,6),row('table_round',215,45),row('chair_white',215,-40,0),row('chair_white',305,45,18),row('rug_braid',0,-60),row('rocker',115,-165,20),row('night_blue',-445,42,6)]},
+ loon:{w:'shiplap',f:'pale',p:[row('bed_day',-355,-95,6),row('table_marble',0,20),row('chair_white',95,30,18),row('rug_blue',0,-20),row('shelf_light',230,-300)]},
+ barleyfold:{w:'butter',f:'honey',p:[row('bed_day',-355,-95,6),row('table_blue',235,60),row('chair_white',195,-20,0),row('chair_white',275,-20,0),row('rug_stripe',0,-80),row('cupboard_white',-200,-285)]},
+ windfall:{w:'sprig',f:'oak',p:[row('bed_day',-355,-95,6),row('table_round',215,45),row('chair_white',215,-40,0),row('bowl',215,45,0,86),row('rug_meadow',0,-20),row('basket_lid',-160,-290)]},
+ sundown:{w:'clay',f:'clay',p:[row('bed_day',-355,-95,6),row('table_low',0,-20),row('bench_low',-80,40,18),row('rug_star',0,-10),row('drawers',215,-275)]},
+ firelight:{w:'logs',f:'dark',p:[row('bed_day',-355,-95,6),row('table_side',110,-190),row('armchair',150,-70,20),row('rug_wool',0,-140),row('chest',-200,-290)]},
 });
 export const startRoom=id=>cleanRoom(STARTS[id]||STARTS.meadowlark);
+
+/* ---- the key ---- */
+export const LETTER=Object.freeze({id:'house-key',from:'Wren',title:'The key to your house',body:'I have found the key to the farmhouse! It was under the third flower pot, where nobody ever looks. I have swept the floor and lit the fire, and I put in a bed, a table and a rug so that you do not have to sit on the boards. The rest is up to you. Go up the steps of the porch and open the front door. Inside, press Furnish, and make it yours. And wipe your boots.'});
+/** once somebody has been inside, nobody needs to be told where the key is */
+export const letterDue=(s,k=clean(s?.rooms))=>k.seen?null:LETTER;
+export const houseLetter=l=>l?.id===LETTER.id&&l.from===LETTER.from&&l.title===LETTER.title&&l.body===LETTER.body?LETTER:null;
+/** the most hearts any of somebody's rooms has */
+export const bestHearts=o=>Math.max(0,...Object.values(clean(o).r).map(r=>comfort(r.p).hearts));
