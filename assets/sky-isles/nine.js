@@ -38,7 +38,7 @@ export function createNine({G,sky,feel,kept}){
  const top=(I,x,z)=>{const q=feel.list.find(o=>o.I===I);return q?feel.top(q,x,z):0;};
  const list=FEATHERS.map((f,i)=>{const I=isle(f.isle),x=I.x+f.x,z=I.z+f.z,y=top(I,x,z)+(f.up||0)+1.25,m=new T.Mesh(geo,mat);m.name='Feather '+(i+1);m.position.set(x,y,z);m.castShadow=true;m.onBeforeRender=()=>{};m.raycast=()=>{};root.add(m);return {f,m,x,y,z,off:i*.7};});
  const light=shafts(T,list.length);root.add(light.o);
- function look(){const k=kept();list.forEach((o,i)=>{o.m.visible=!k.feathers[o.f.id];light.at.setXYZW(i,o.x,o.y-1.1,o.z,o.m.visible?1:0);});light.at.needsUpdate=true;}look();
+ function look(){const k=kept();sky.ring?.show(i=>!!k.feathers[FEATHERS[i].id],!sky.on);list.forEach((o,i)=>{o.m.visible=!k.feathers[o.f.id];light.at.setXYZW(i,o.x,o.y-1.1,o.z,o.m.visible?1:0);});light.at.needsUpdate=true;}look();
  /** the feather somebody has just reached, or null */
  const reach=(x,y,z,r)=>list.find(o=>o.m.visible&&hypot(o.x-x,o.y-y,o.z-z)<r)||null;
 

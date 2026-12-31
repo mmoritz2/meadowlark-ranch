@@ -3,10 +3,10 @@
 import {TOWERS,SPOTS,isle,wallTop,doorHalf} from './plan.mjs?v=1';
 import {rockMaterial} from './rock.js?v=1';
 const {sin,cos,abs,max,min,floor,PI,hypot,sqrt}=Math,TAU=PI*2,wrap=a=>Math.atan2(sin(a),cos(a)),soft=(a,b,x)=>{const k=max(0,min(1,(x-a)/(b-a)));return k*k*(3-2*k);};
-const die=s=>{let a=s;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};
+export const die=s=>{let a=s;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};
 
 /** hewn stones, one after the other into one net. `at(s,t,u)` puts the corners -1..1 of a stone into the world */
-function mason(){const pos=[],nor=[],say=[],shift=[],ix=[];let n=0;
+export function mason(){const pos=[],nor=[],say=[],shift=[],ix=[];let n=0;
  const F=[[0,1,2],[1,2,0],[2,0,1]];
  function stone(at,R,cut,rough,tell){const base=n,j=[];for(let c=0;c<8;c++)j.push([(R()-.5)*rough,(R()-.5)*rough,(R()-.5)*rough]);const mid=at(0,0,0),own=[(R()-.5)*16,(R()-.5)*10,(R()-.5)*16];
   // three points at every corner, one for each face that meets there

@@ -15,6 +15,10 @@ test('nine feathers: every one on something that carries it, each with its own w
  for(const f of K.FEATHERS){const I=K.isle(f.isle);assert.ok(I,f.id);assert.ok(hyp(f.x,f.z)<I.r*.8,f.id+' lies well inside its island');assert.ok(f.say.length>20&&f.hint.length>10&&/^[^.]*$/.test(f.hint),f.id);}
  assert.equal(new Set(K.FEATHERS.map(f=>f.say)).size,9);assert.ok(K.FEATHERS.filter(f=>K.isle(f.isle).islet).length>=3);
  for(const f of K.FEATHERS.filter(f=>f.isle==='towers')){const t=K.TOWERS.find(t=>hyp(t.x-K.isle('towers').x-f.x,t.z-K.isle('towers').z-f.z)<.1);assert.ok(t,f.id+' lies in a nest');assert.equal(f.up,t.nest);}});
+test('nine stones on Evening Island, one for every feather: a way in, room for a horse, and nobody walks through them',()=>{const S=K.STANDING,c=K.SPOTS.ring;assert.equal(S.length,K.FEATHERS.length);
+ for(const [i,a] of S.entries()){assert.ok(hyp(a.x-c.x,a.z-c.z)<c.r-1,'inside what is kept free of trees');for(const b of S.slice(i+1))assert.ok(hyp(a.x-b.x,a.z-b.z)>2.6,'a horse fits between them');assert.ok(Math.sin(a.turn)*(c.x-a.x)+Math.cos(a.turn)*(c.z-a.z)>6,'the feather looks into the ring');}
+ assert.ok(S.every(a=>Math.abs(Math.atan2(a.x-c.x,a.z-c.z)-Math.PI/2)>.6),'open toward the middle of the island');
+ for(const f of K.FEATHERS.filter(f=>f.isle==='evening'))assert.ok(S.every(a=>hyp(a.x-f.x,a.z-f.z)>4));});
 test('what the mare says: at the first meeting, on the way, for the last one, and at the end',()=>{const k=n=>K.clean({feathers:Object.fromEntries(K.FEATHERS.slice(0,n).map(f=>[f.id,1]))});
  assert.match(K.meeting(k(0)).lines.join(' '),/nine of them/);assert.ok(!K.meeting(k(0)).done);assert.equal(K.meeting(k(1)).title,'One feather of nine');assert.equal(K.meeting(k(4)).title,'Four feathers of nine');assert.match(K.meeting(k(4)).lines.join(' '),/Five are still missing/);
  assert.match(K.meeting(k(8)).lines.join(' '),/Only one is missing/);assert.ok(K.meeting(k(8)).lines[1].includes(K.FEATHERS[8].hint),'she looks toward the one that is missing');assert.ok(K.meeting(k(9)).done);

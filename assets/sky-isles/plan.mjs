@@ -65,6 +65,9 @@ export const ISLE_GLADES=F(WINDS.flatMap(w=>[F({x:w.x,z:w.z,r:8,trees:true}),F({
 /** where the balloon stands on High Meadow, and where one steps out of it (island-local) */
 export const LANDING=F({isle:'meadow',x:34,z:48,out:F([37.5,42.6]),turn:-1.87});
 
+/** the ring on Evening Island: nine stones, one for each feather, open where one rides in (island-local; `turn` is where the cut face looks) */
+export const STANDING=F([1.15,1.55,1.30,1.85,2.25,1.70,1.40,1.60,1.10].map((high,i)=>{const a=Math.PI/2+.62+i*(2*Math.PI-1.24)/8;return F({x:+(SPOTS.ring.x+Math.sin(a)*6.4).toFixed(2),z:+(SPOTS.ring.z+Math.cos(a)*6.4).toFixed(2),turn:+(a+Math.PI).toFixed(3),high,wide:+(.78+.16*((i*5)%3)).toFixed(2)});}));
+
 /* ---- what is remembered: s.skyIsles={up,seen:{meadow,towers,evening},feathers:{id:1},mare} ---- */
 export const FEATHERS=F([
  ['meadow',-24,31,0,'It lay in the grass under the old tree, as if somebody had tucked it in.','under the old tree on the High Meadow'],
