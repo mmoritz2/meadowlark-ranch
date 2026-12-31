@@ -1,7 +1,7 @@
 /* Focus ownership for full-screen game menus. Rendering and Back/Escape actions stay
    with each screen; no game/save state is changed here. */
 const CONTROLS='button,input,select,textarea,summary,a[href],[tabindex]';
-const CUSTOM=['seHs','seEv','seJy','seOv','seChar','nbConfirm','fmPage','kpPage','ktPage'];   // nbConfirm: the question before a camouflage horse is bought; fmPage: a good home for a horse; kpPage: what the lands have left on Keepsake; ktPage: Marta's kitchen book
+const CUSTOM=['seHs','seEv','seJy','seOv','seChar','nbConfirm','fmPage','kpPage','ktPage','gbPage'];   // nbConfirm: the question before a camouflage horse is bought; fmPage: a good home for a horse; kpPage: what the lands have left on Keepsake; ktPage: Marta's kitchen book
 export function installMenuDialogFocus(G){
  if(G.menuDialogFocus)return G.menuDialogFocus;
  const doc=document,win=window,$=id=>doc.getElementById(id);

@@ -516,7 +516,8 @@ export const OWN_COATS={
 
  /* A bowl that fell and was mended with gold, and is worth more than before: ink-black, jade and night-blue pieces, a few of them the
     colour of bone, and gold in every seam. */
- goldseam:{of:'glimmer',gain:.62,rough:.27,metal:.16,sheen:['#ffd890',.10],skin:'#14110f',eye:'#c8902c',hair:[.45,1.1,.02],legs:[.016,.018,.022],strands:{root:[.012,.013,.017],tip:[.62,.400,.120],glow:.012},paint:`
+ goldseam:{of:'glimmer',page:true,gain:.62,rough:.27,metal:.16,sheen:['#ffd890',.10],skin:'#14110f',eye:'#c8902c',hair:[.45,1.1,.02],legs:[.016,.018,.022],strands:{root:[.012,.013,.017],tip:[.62,.400,.120],glow:.012},
+  hairs:[null,{root:[.020,.020,.022],tip:[.105,.100,.096],glow:0}],paint:`
   vec3 w=P+.060*(fcV(P*3.0+1.0)-.5)+.012*(fcV(P*13.0)-.5);
   vec3 s=fcShard(w*vec3(1.0,1.0,.86),3.0);float run=fcN(P*vec3(5.0,7.0,5.0));
   coat=mix(vec3(.013,.017,.024),vec3(.026,.032,.042),run);
@@ -531,9 +532,11 @@ export const OWN_COATS={
   float leg=1.0-smoothstep(.50,.72,q.y);coat=mix(coat,vec3(.012,.013,.016),max(leg*.80,muzzle*.70));
   seam*=1.0-.55*muzzle;seam=max(seam,fcLine(abs(q.y-.114),.0110,e));
   vec3 gold=mix(vec3(.62,.330,.070),vec3(1.0,.70,.260),fcN(P*vec3(36.0,44.0,36.0)));
-  coat=mix(coat,gold,seam);
+  // uFcPage.x: zero when mended, one when not yet: the cracks are open and grey, and the gold comes from the nose backwards (gold-bowl/stage.js)
+  float run2=P.z+.10*(fcN(P*7.0)-.5)-mix(-1.35,1.62,uFcPage.x),has=smoothstep(-.02,.05,run2),edge=exp(-pow((run2-.03)/.09,2.0))*step(.002,uFcPage.x)*step(uFcPage.x,.998);
+  coat=mix(coat,mix(vec3(.115,.105,.095),gold,has),seam*mix(.80,1.0,has));
   float light=pow(.5+.5*sin(P.z*2.6+P.y*1.7-uTime*.75),10.0);
-  glow=vec3(1.0,.60,.170)*seam*(.030+.230*light);`},
+  glow=vec3(1.0,.60,.170)*seam*(has*(.030+.230*light)+edge*1.6)+vec3(1.0,.55,.14)*edge*.05;`},
 
  /* A koi in a clear pond: white, with clouds of red and a few drops of ink on the back, and scales with a rim like mother-of-pearl. */
  koi:{of:'tide',gain:.80,rough:.30,metal:.04,sheen:['#fff0ea',.17],skin:'#6a4640',eye:'#3a3230',hair:[.75,1.06,.01],legs:[.80,.77,.73],strands:{root:[.80,.200,.050],tip:[.95,.88,.81],glow:.0},paint:`
