@@ -61,8 +61,8 @@ const GAITS={
 /* A skeleton is a third of a second of reckoning. `rest` (assets/pet-library.js) is asked again and again on the way and lets the
    picture move on whenever a few milliseconds are used up; what comes out is the same to the last number. */
 export async function autorig({THREE,scene,animations,entry,key,options,rest:pause=()=>{}}){
- if(options&&options.template==='fox')return import('./pet-fox.js?v=creatures-1').then(M=>M.foxBody({THREE,scene,animations,options}));
- if(options&&options.template==='doe')return import('./wild-doe.js?v=creatures-1').then(M=>M.doeBody({THREE,scene,animations,options}));
+ if(options&&options.template==='fox')return import('./pet-fox.js?v=in-slices-1').then(M=>M.foxBody({THREE,scene,animations,options,rest:pause}));
+ if(options&&options.template==='doe')return import('./wild-doe.js?v=in-slices-1').then(M=>M.doeBody({THREE,scene,animations,options,rest:pause}));
  if(options&&options.template==='gryphling')return import('./pet-gryphling.js?v=creatures-1').then(M=>M.gryphlingBody({THREE,scene,animations,options}));
  /* ---- bird template (owl lane): a bird is rigged, winged and given its flight clips by assets/pet-bird-rig.js ---- */
  if(options&&options.template==='bird')return import('./pet-bird-rig.js'+new URL(import.meta.url).search).then(M=>(M.birdRig||M.default)({THREE,scene,animations,entry,key,options,rest:pause}));

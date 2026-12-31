@@ -2,7 +2,8 @@
  * Licensed source and existing skeletal gait: models/pets/manifest.json + pet-library.js. */
 import {patientFetch} from './patient-fetch.mjs?v=1';
 import {createPetLibrary} from './pet-library.js?v=creatures-1';
-import {bodySteps,boundAnimal} from './animal-lod.mjs?v=creatures-1';
+import {bodySteps,bodyWork,boundAnimal} from './animal-lod.mjs?v=in-slices-1';
+import {inSteps} from './in-steps.mjs?v=1';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 
@@ -93,7 +94,7 @@ export function installHollowpeakGoats({THREE:T,W,camera,getQuality=()=> 'high',
  owners.set(W,handle);
  function beginLoad(){
   if(disposed||cache)return;status='loading';cache=acquire(T,loadOptions);
-  cache.promise.then(({library,asset})=>{
+  cache.promise.then(async got=>{const skins=[];got.asset.scene?.traverse?.(o=>{if(o.isMesh)skins.push(o.geometry);});for(const g of skins)await inSteps(bodyWork(T,g,[.022,.06]),construct);return got;}).then(({library,asset})=>{
   if(disposed)return handle;
   try{construct(()=>{for(const e of entries){
    const p=e.record.p,s=p.group.scale;

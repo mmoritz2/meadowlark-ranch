@@ -13,7 +13,8 @@ import {createPetLibrary} from './pet-library.js?v=creatures-1';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 import {createWildBird} from './wild-birds.mjs?v=creatures-1';
-import {bodySteps,boundAnimal} from './animal-lod.mjs?v=creatures-1';
+import {bodySteps,bodyWork,boundAnimal} from './animal-lod.mjs?v=in-slices-1';
+import {inSteps} from './in-steps.mjs?v=1';
 
 const plain={sheen:null,sheenRoughness:null,sheenColor:null,clearcoat:null};   // a plainer, cheaper coat than a pet's
 /* laid over the shipped manifest, never written to it */
@@ -40,7 +41,7 @@ let seed=0x51ab7e3;
 function apart(run){const was=Math.random;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};try{return run();}finally{Math.random=was;}}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
-export function installWildAnimals({THREE:T,W,camera,getQuality=()=>'high',library=null,paved=null}={}){
+export function installWildAnimals({THREE:T,W,camera,getQuality=()=>'high',library=null,paved=null,warm=null}={}){
  if(!T||!W||!camera||!Array.isArray(W.critters))throw Error('Missing wild animal context');
  const counts={},entries=[],eyeAt=new T.Vector3(),frustum=new T.Frustum(),M=new T.Matrix4(),ball=new T.Sphere(),errors=[];let disposed=false,status='loading',clock=0;
  for(const c of W.critters){const K=KINDS[c.key];if(!K)continue;const n=counts[c.key]=(counts[c.key]||0)+1;
@@ -49,7 +50,8 @@ export function installWildAnimals({THREE:T,W,camera,getQuality=()=>'high',libra
  function add(e,root,meshes,height,length,drive){
   const a=e.anchor=new T.Group();a.name='Wild '+e.c.key+' '+(e.index+1);a.add(root);a.scale.setScalar(1/e.c.p.group.scale.x);e.height=height;e.length=length;e.drive=drive;
   boundAnimal(T,root,meshes.map(m=>m.mesh),height,length);e.meshes=meshes;for(const m of meshes)m.mesh.castShadow=false;e.cast=false;
-  a.visible=false;e.born=clock;e.c.p.group.add(a);   // hidden at first: its shader programs are started before anyone sees it
+  a.visible=false;e.born=clock;e.c.p.group.add(a);   // hidden at first: its shader programs are ready before anyone sees it
+  const go=()=>{e.ready=true;},w=warm?.(a);if(w?.then)w.then(go,go);else go();
  }
  function bird(e){
   const b=createWildBird(T,e.K.bird,e.form,e.index*1.7+1);b.mesh.geometry.computeBoundingBox();const z=b.mesh.geometry.boundingBox;
@@ -82,7 +84,7 @@ export function installWildAnimals({THREE:T,W,camera,getQuality=()=>'high',libra
    for(const k in WILD_VARIANTS){const v=WILD_VARIANTS[k],own=v.skin?.eyes;if(!own)continue;let b=pets[v.base];while(b&&!b.skin?.eyes)b=pets[b.base];pets[k]={...v,skin:{...v.skin,eyes:{...b?.skin.eyes,...own}}};}   // where the eyes sit is the base model's
    lib=apart(()=>createPetLibrary({THREE:T,GLTFLoader,clone,manifest:{pets},manifestURL,construct:apart}));}
   for(const form of [...new Set(entries.filter(e=>!e.K.bird).map(e=>e.form))]){
-   try{const asset=await lib.load(form,{height:WILD_VARIANTS[form].fit.height});if(disposed)return;for(const e of entries)if(e.form===form&&!e.K.bird){await pause();if(disposed)return;apart(()=>beast(e,lib,asset));}}
+   try{const asset=await lib.load(form,{height:WILD_VARIANTS[form].fit.height}),skins=[];asset.scene.traverse(o=>{if(o.isMesh)skins.push(o.geometry);});for(const g of skins)await inSteps(bodyWork(T,g,[MIDDLE,FAR]),apart);if(disposed)return;for(const e of entries)if(e.form===form&&!e.K.bird){await pause();if(disposed)return;apart(()=>beast(e,lib,asset));}}
    catch(x){errors.push(form+': '+(x?.message||x));}
   }
  })().catch(x=>errors.push(String(x?.message||x))).then(()=>{if(!disposed){status=errors.length?'partial':'ready';if(errors.length)console.warn('Wild animals: '+errors.join('; '));}return handle;});
@@ -93,7 +95,7 @@ export function installWildAnimals({THREE:T,W,camera,getQuality=()=>'high',libra
    const q=getQuality(),least=q==='low'?.0145:q==='medium'?.0105:.0080,near=q==='low'?.10:q==='medium'?.075:.055;   // how tall it is over how far away: .01 is about ten pixels
    apart(()=>{for(const e of entries){
     const a=e.anchor,c=e.c,g=c.p.group,s=c.p.shadow;if(!a)continue;
-    const d=Math.max(.1,eyeAt.distanceTo(g.position)),size=e.height*(e.K.seen||1)/d,show=g.visible&&size>(e.shown?least*.94:least);
+    const d=Math.max(.1,eyeAt.distanceTo(g.position)),size=e.height*(e.K.seen||1)/d,show=!!e.ready&&g.visible&&size>(e.shown?least*.94:least);
     if(show!==e.shown){e.shown=show;a.visible=show;if(show&&!a.parent)g.add(a);e.wait=1;}
     if(!show){if(s)s.visible=false;if(a.parent&&clock-e.born>30&&size<least*.8)a.removeFromParent();e.heading=c.heading;continue;}   // far off its bones are not even in the scene
     const big=Math.max(size,e.length*.8/d)*(e.K.bird?1.5:1),level=big>near?0:big>near*.36?1:2;if(level!==e.level){e.level=level;for(const m of e.meshes)m.mesh.geometry=m.steps[level];}
