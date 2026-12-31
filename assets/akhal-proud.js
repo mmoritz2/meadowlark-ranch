@@ -6,8 +6,9 @@
 import * as lean from './akhal-body.js?v=gestures-1';
 import {loadAkhalMoves} from './akhal-motion.js?v=treat-1';
 import {akhalEye} from './akhal-eye.js?v=akhal-eye-1';
-import {dressHair,hairLevels} from './akhal-hair.js?v=living-sky-1';
-import {prepareHorseHairSurface} from './horse-hair-surface.js?v=hair-surface-1';
+import {inSteps} from './in-steps.mjs?v=1';
+import {dressHair,levelSteps} from './akhal-hair.js?v=living-sky-1';
+import {hairSurfaceSteps} from './horse-hair-surface.js?v=hair-surface-1';
 import {bakeAkhalFar} from './akhal-far.js?v=murgese-1';
 import {proudLook,markedCoat} from './akhal-looks.js?v=keepsake-1';
 import {AKHAL_BREEDS_ON} from './akhal-switch.js?v=iphone-1';
@@ -80,24 +81,22 @@ const FILES={black:'proud-black',white:'proud-white'};
 const pictures=new Map(),coatOf=(THREE,name)=>{let u;if(name.includes(':'))u=new URL(breedCoatFile(name.replace('breed:','').replace(':','-')));else{u=new URL(`./models/akhal/${FILES[name]}.webp`,import.meta.url);u.searchParams.set('build',PROUD_BUILD);}
  if(!pictures.has(u.href))pictures.set(u.href,new THREE.TextureLoader().loadAsync(u.href).then(t=>{t.name='Akhal coat '+name;t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=4;return beforeDrawn(t);}).catch(e=>{pictures.delete(u.href);throw e;}));return pictures.get(u.href);};
 const painted=new Map(),paintNow=(THREE,name)=>coatOf(THREE,name).then(t=>{painted.set(name,t);return t;});
-/* The proud breeds differ in what they wear, not in shape: the file is read and measured once for all of them. */
+/* The proud breeds differ in what they wear, not in shape: the file is read and measured once for all of them, a few milliseconds in each picture (in-steps.mjs). */
 const bodies=new Map(),shared=new Map(),MEASURED=['akhalFit','akhalPlaces','akhalStride','bodyVertexCount','jointCount','akhalSoles','fitScale','nativeTranslation','nativeSourceSeat','akhalContacts'];
 export async function loadAkhalBody({THREE,loader,spec,clone,construct=fn=>fn()}){
  const url=new URL(spec.file,import.meta.url);url.searchParams.set('build',spec.sha256);
  const shape=spec.breedShape,id=url.href+(shape?'#'+shape+'@'+spec.withersM:'');
  // The file is read once; each breed gets a copy of its bones, and points of his own.
  if(!shared.has(url.href))shared.set(url.href,loader.loadAsync(url.href).then(gltf=>({gltf,plain:clone(gltf.scene)})).catch(e=>{shared.delete(url.href);throw e;}));
- if(!bodies.has(id))bodies.set(id,Promise.all([shared.get(url.href),shape?readBreed(shape):null,loadAkhalMoves()]).then(([{gltf:first,plain},breed])=>construct(()=>{const own={...spec};let gltf=first;
+ if(!bodies.has(id))bodies.set(id,Promise.all([shared.get(url.href),shape?readBreed(shape):null,loadAkhalMoves()]).then(([{gltf:first,plain},breed])=>inSteps((function*(){const own={...spec};let gltf=first;
   if(breed){plain.updateMatrixWorld(true);const was=new Map();plain.traverse(o=>{if(o.isBone)was.set(o.name,o.matrixWorld.clone());});const scene=wearBreed(THREE,clone(plain),breed),h=breed.head,s=own.withersM/h.tall*(h.tall/1.60);gltf={...first,scene};
    own.akhalFit={...own.akhalFit,withersZ:h.withersZ,seatZ:h.seatZ*s};own.akhalStride=h.leg;
    // Horns and dragon crests stand on the same spot of the head as on the horse they were made for.
-   own.akhalPlaces=PLACES.map(([name,by,[y,z]])=>{const bone=scene.getObjectByName(by.replace(/[.\s]/g,'')),k=FIT.withersM/PROUD_WITHERS,p=new THREE.Vector3(0,y/k,z/k).applyMatrix4(was.get(bone.name).clone().invert()).applyMatrix4(bone.matrixWorld);return [name,by,[p.y*s,p.z*s]];});}
+   own.akhalPlaces=PLACES.map(([name,by,[y,z]])=>{const bone=scene.getObjectByName(by.replace(/[.\s]/g,'')),k=FIT.withersM/PROUD_WITHERS,p=new THREE.Vector3(0,y/k,z/k).applyMatrix4(was.get(bone.name).clone().invert()).applyMatrix4(bone.matrixWorld);return [name,by,[p.y*s,p.z*s]];});yield;}
   const out=lean.prepareAkhalBody({THREE,gltf,spec:own});
   let hair=null;out.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name==='ProudHair')hair=o;});const g=hair.geometry;g.userData.nativeLookHair=true;const flat=!!spec.proud.short;g.userData.akShort=flat;g.userData.nativeReinOverMane=flat?.02:.06;   // the empty saddle's rein and the headstall go under the mane (tack-long-mane.mjs)
-  return {gltf:out,own,hair};}))
-  // on a picture of its own, and not on the one where the first horse of this breed is dressed
-  .then(made=>construct(()=>{const {gltf:{scene},own,hair}=made;let body=null;scene.updateMatrixWorld(true);scene.traverse(o=>{if(o.isSkinnedMesh&&o.geometry.attributes.position.count===own.bodyVertexCount)body=o;});if(body)prepareHorseHairSurface({THREE,mesh:hair,body,frame:scene});return made;}))
-  .then(made=>construct(()=>{hairLevels(THREE,made.hair);return made;})).catch(e=>{bodies.delete(id);throw e;}));
+  yield;const {scene}=out;let body=null;scene.updateMatrixWorld(true);scene.traverse(o=>{if(o.isSkinnedMesh&&o.geometry.attributes.position.count===own.bodyVertexCount)body=o;});if(body)yield* hairSurfaceSteps({THREE,mesh:hair,body,frame:scene});
+  yield;yield* levelSteps(THREE,hair);return {gltf:out,own,hair};})(),construct)).catch(e=>{bodies.delete(id);throw e;}));
  const [{gltf,own}]=await Promise.all([bodies.get(id),paintNow(THREE,spec.proud.breed&&spec.proud.plain?'breed:'+spec.proud.shape:spec.proud.coat)]);
  for(const k of MEASURED)spec[k]=own[k];return {...gltf,scene:clone(gltf.scene)};
 }

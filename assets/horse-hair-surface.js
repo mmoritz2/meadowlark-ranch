@@ -6,18 +6,19 @@
  * edges, and keeps cut-out strands from thinning away far off. Every dye that
  * ran earlier keeps its hue. */
 import {horseCoatPictures,horseCoatDetail} from './horse-coat-surface.js?v=coat-surface-1';
+import {atOnce,each} from './in-steps.mjs?v=1';
 export const HORSE_HAIR_SURFACE_VERSION='hair-surface-1';
 const prepared=new WeakMap(),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 /* A horse that comes near is dressed between two pictures, and its mane has tens of thousands of points: everything here goes
    through plain rows of numbers, or the ranch stands still for a quarter of a second. */
-function restOf(THREE,mesh,frame){
+function* restOf(THREE,mesh,frame){
  const m=new THREE.Matrix4().copy(frame.matrixWorld).invert().multiply(mesh.matrixWorld),{position:a,skinIndex:si,skinWeight:sw}=mesh.geometry.attributes,n=a.count,out=new Float32Array(n*3),p=new THREE.Vector3(),bones=mesh.isSkinnedMesh&&si&&sw&&!mesh.geometry.morphAttributes?.position?.length&&mesh.skeleton?.bones;
  if(!bones){for(let i=0;i<n;i++){if(mesh.isSkinnedMesh)mesh.getVertexPosition(i,p);else p.fromBufferAttribute(a,i);p.applyMatrix4(m).toArray(out,i*3);}return out;}
  // the whole way of a point, once for each joint
  const way=new Float64Array(bones.length*16),w=new THREE.Matrix4();m.multiply(mesh.bindMatrixInverse);bones.forEach((b,k)=>w.multiplyMatrices(m,b.matrixWorld).multiply(mesh.skeleton.boneInverses[k]).multiply(mesh.bindMatrix).toArray(way,k*16));
- for(let i=0,o=0;i<n;i++,o+=3){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);let X=0,Y=0,Z=0;
+ yield* each(n,2048,(i0,i1)=>{for(let i=i0,o=i0*3;i<i1;i++,o+=3){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);let X=0,Y=0,Z=0;
   for(let c=0;c<4;c++){const t=sw.getComponent(i,c);if(!t)continue;const k=si.getComponent(i,c)*16;X+=t*(way[k]*x+way[k+4]*y+way[k+8]*z+way[k+12]);Y+=t*(way[k+1]*x+way[k+5]*y+way[k+9]*z+way[k+13]);Z+=t*(way[k+2]*x+way[k+6]*y+way[k+10]*z+way[k+14]);}
-  out[o]=X;out[o+1]=Y;out[o+2]=Z;}
+  out[o]=X;out[o+1]=Y;out[o+2]=Z;}});
  return out;
 }
 /* The points of the body in little boxes of `cell` metres, as far as the hair reaches: find(x,y,z) -> the nearest one in the boxes round about, within `reach`. */
@@ -31,37 +32,40 @@ function nearestOn(B,P,cell,reach){
   found.i=b<0?-1:row[b];found.d=d;return found;};
 }
 const median=list=>list.length?Float64Array.from(list).sort()[list.length>>1]:1;
-export function prepareHorseHairSurface({THREE,mesh,body,frame,bodyRest,eyes=[],along='v'}={}){
+export const prepareHorseHairSurface=o=>atOnce(hairSurfaceSteps(o));
+/** The same as work for in-steps.mjs. */
+export function* hairSurfaceSteps({THREE,mesh,body,frame,bodyRest,eyes=[],along='v'}={}){
  const geometry=mesh?.geometry,a=geometry?.attributes;if(!THREE||!a?.uv||!a.normal||!geometry.index||!frame)return null;if(prepared.has(geometry))return prepared.get(geometry);
- const V=along==='u'?'getX':'getY',U=along==='u'?'getY':'getX',n=a.position.count,P=restOf(THREE,mesh,frame),B=bodyRest?.array||(body?restOf(THREE,body,frame):new Float32Array(0)),BN=body?.geometry.attributes.normal.array,ix=geometry.index.array,nearest=nearestOn(B,P,.04,.06);
+ const V=along==='u'?'getX':'getY',U=along==='u'?'getY':'getX',n=a.position.count,P=yield* restOf(THREE,mesh,frame),B=bodyRest?.array||(body?yield* restOf(THREE,body,frame):new Float32Array(0)),BN=body?.geometry.attributes.normal.array,ix=geometry.index.array,nearest=nearestOn(B,P,.04,.06);
+ yield;
  // Away from the body hair is a hanging column (a tail): use its own axis.
  let low=1e9,high=-1e9;for(let i=1;i<P.length;i+=3){const s=Math.floor(P[i]/.05);if(s<low)low=s;if(s>high)high=s;}
  const tall=n?high-low+1:0,slice=new Int32Array(n),sum=new Float64Array(tall*6);for(let i=0;i<n;i++){const s=slice[i]=((P[i*3+2]<0?tall:0)+Math.floor(P[i*3+1]/.05)-low)*3;sum[s]+=P[i*3];sum[s+1]+=P[i*3+2];sum[s+2]++;}
  const gap=new Float32Array(n).fill(.08),deep=new Float32Array(n),outward=new Float32Array(n*3);
- for(let i=0;i<n;i++){
+ yield* each(n,1024,(i0,i1)=>{for(let i=i0;i<i1;i++){
   const j=i*3,x=P[j],y=P[j+1],z=P[j+2],{i:b,d}=nearest(x,y,z),s=slice[i],ox=x-sum[s]/sum[s+2],oz=z-sum[s+1]/sum[s+2],l=Math.sqrt(ox*ox+oz*oz)||1e-6;let nx=ox/l,ny=.12,nz=oz/l;deep[i]=clamp(l/.05,0,1);
   if(b>=0){const m=Math.sqrt(d),w=clamp((.055-m)/.03,0,1);gap[i]=m;deep[i]=deep[i]*(1-w)+clamp(m/.030,0,1)*w;nx=nx*(1-w)+BN[b]*w;ny=ny*(1-w)+BN[b+1]*w;nz=nz*(1-w)+BN[b+2]*w;}
   outward[j]=nx;outward[j+1]=ny;outward[j+2]=nz;
- }
+ }});
  if(!mesh.isSkinnedMesh){
   // Rigid locks keep their normals in their own bone's frame.
   const turn=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(new THREE.Matrix4().copy(frame.matrixWorld).invert().multiply(mesh.matrixWorld))).invert(),v=new THREE.Vector3();
   for(let i=0;i<n;i++)v.fromArray(outward,i*3).applyQuaternion(turn).toArray(outward,i*3);
  }
- const uvU=new Float64Array(n),uvV=new Float64Array(n);for(let i=0;i<n;i++){uvU[i]=a.uv[U](i);uvV[i]=a.uv[V](i);}
+ const uvU=new Float64Array(n),uvV=new Float64Array(n);for(let i=0;i<n;i++){uvU[i]=a.uv[U](i);uvV[i]=a.uv[V](i);}yield;
  const parent=new Int32Array(n);for(let i=0;i<n;i++)parent[i]=i;const find=i=>{while(parent[i]!==i)i=parent[i]=parent[parent[i]];return i;},perU=[],perV=[];
- for(let i=0;i<ix.length;i+=3){
+ yield* each(ix.length,12288,(i0,i1)=>{for(let i=i0;i<i1;i+=3){
   const p=ix[i],q=ix[i+1],r=ix[i+2],root=find(p);parent[find(q)]=root;parent[find(r)]=root;if(i%21)continue;
   const u1=uvU[q]-uvU[p],v1=uvV[q]-uvV[p],u2=uvU[r]-uvU[p],v2=uvV[r]-uvV[p],det=u1*v2-u2*v1;if(Math.abs(det)<1e-12)continue;
   let du=0,dv=0;for(let k=0;k<3;k++){const e1=P[q*3+k]-P[p*3+k],e2=P[r*3+k]-P[p*3+k];du+=((e1*v2-e2*v1)/det)**2;dv+=((e2*u1-e1*u2)/det)**2;}perU.push(Math.sqrt(du));perV.push(Math.sqrt(dv));
- }
+ }});
  // Hand-laid locks lie flush in layers: keep them one mass, not a pile of tiles.
  const drawn=!!geometry.userData.nativeLookHair,tilt=drawn?.22:.45,spread=drawn?.45:1;
  // the cards in the order of their first points, and in each its points in order
  const card=new Int32Array(n).fill(-1),of=new Int32Array(n),many=[];for(let i=0;i<n;i++){const k=find(i);if(card[k]<0){card[k]=many.length;many.push(0);}many[of[i]=card[k]]++;}
- const from=new Int32Array(many.length+1);for(let c=0;c<many.length;c++)from[c+1]=from[c]+many[c];const put=from.slice(),row=new Int32Array(n);for(let i=0;i<n;i++)row[put[of[i]]++]=i;
+ const from=new Int32Array(many.length+1);for(let c=0;c<many.length;c++)from[c+1]=from[c]+many[c];const put=from.slice(),row=new Int32Array(n);for(let i=0;i<n;i++)row[put[of[i]]++]=i;yield;
  const mass=new Int8Array(n*4),lay=new Uint8Array(n*4),ends=new Float64Array(6);
- for(let c=0;c<many.length;c++){
+ let left=2048;for(let c=0;c<many.length;c++){if(left<0){yield;left=2048;}left-=many[c];
   const s0=from[c],s1=from[c+1];let lo=9,hi=-9;for(let s=s0;s<s1;s++){const v=uvV[row[s]];if(v<lo)lo=v;if(v>hi)hi=v;}
   const range=hi-lo||1e-6;ends.fill(0);for(let s=s0;s<s1;s++){const i=row[s],t=(uvV[i]-lo)/range,e=t<.12?0:t>.88?3:-1;if(e>=0){ends[e]+=P[i*3+1];ends[e+1]+=gap[i];ends[e+2]++;}}
   for(const e of[0,3])if(ends[e+2]){ends[e]/=ends[e+2];ends[e+1]/=ends[e+2];}

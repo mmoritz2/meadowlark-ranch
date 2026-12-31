@@ -3,6 +3,7 @@
  * every lock of the mane is turned about its own root until it hangs down again. Metres, +Z forward, +Y up. */
 import {applyHorseHairSurface} from './horse-hair-surface.js?v=hair-surface-1';
 import {WIND} from './weather/wind.mjs?v=1';
+import {atOnce,each} from './in-steps.mjs?v=1';
 
 /** All numbers of an attribute as they are meant, quickly: the ones that are kept small in the file are shares of their greatest number. */
 function numbers(q){
@@ -12,25 +13,26 @@ function numbers(q){
 /** Where each lock begins, for every point of it: locks follow each other in the file, each from its root to its end. The fourth number is
  * the side of the neck the whole lock belongs to (1 left, -1 right). A lock whose points crossed the middle under the throat was once
  * pushed to both sides at the same time, and bent at a right angle there. */
-export function hairRoots(THREE,geometry,skeleton){
- const p=geometry.attributes.position,n=p.count,out=new Float32Array(n*4),V=numbers(geometry.attributes.uv),X=numbers(p),locks=[];
- for(let i=0;i<n;){const v0=V[i*2+1];let row=i;while(row<n&&Math.abs(V[row*2+1]-v0)<1e-4)row++;let x=0,y=0,z=0;for(let k=i;k<row;k++){x+=X[k*3];y+=X[k*3+1];z+=X[k*3+2];}
+export const hairRoots=(THREE,geometry,skeleton)=>atOnce(rootSteps(THREE,geometry,skeleton));
+function* rootSteps(THREE,geometry,skeleton){
+ const p=geometry.attributes.position,n=p.count,out=new Float32Array(n*4),V=numbers(geometry.attributes.uv),X=numbers(p),locks=[];yield;
+ for(let i=0,next=4096;i<n;){if(i>next){yield;next=i+4096;}const v0=V[i*2+1];let row=i;while(row<n&&Math.abs(V[row*2+1]-v0)<1e-4)row++;let x=0,y=0,z=0;for(let k=i;k<row;k++){x+=X[k*3];y+=X[k*3+1];z+=X[k*3+2];}
   const wide=row-i;x/=wide;y/=wide;z/=wide;let end=row,last=v0,lean=0;for(let v;end<n&&(v=V[end*2+1])>last-1e-4&&v>v0+1e-4;end++)last=v;
   for(let k=i;k<end;k++)lean+=X[k*3]-x;const side=lean<0?-1:1;for(let k=i*4;k<end*4;k+=4){out[k]=x;out[k+1]=y;out[k+2]=z;out[k+3]=side;}locks.push(i,wide,end);i=end;}
- easeStrands(THREE,geometry,skeleton,locks);geometry.setAttribute('akRoot',new THREE.BufferAttribute(out,4));const hang=geometry.attributes._hang;let poll=0;for(let i=0;i<n;i++)if(hang.getY(i)<.5)poll=Math.max(poll,out[i*4+2]);geometry.userData.akPoll=poll;geometry.userData.akLines=hairLines(geometry);
+ yield* easeStrands(THREE,geometry,skeleton,locks);geometry.setAttribute('akRoot',new THREE.BufferAttribute(out,4));const hang=geometry.attributes._hang;let poll=0;for(let i=0;i<n;i++)if(hang.getY(i)<.5)poll=Math.max(poll,out[i*4+2]);geometry.userData.akPoll=poll;yield;geometry.userData.akLines=yield* hairLines(geometry);
 }
 /** Every point of a lock was given the four bones of the skin nearest to it. Along a long lock these change: from the poll over the neck to
  * the shoulder there are seven, and wherever the fifth took the place of the fourth the lock jumped, up to eight centimetres at a gallop, when
  * the neck goes far down and forward; it broke there at a sharp corner. So every lock of the mane keeps four bones for its whole length. The
  * share of any other goes to its neighbours along the neck, and the shares change by and by: not at the root, which stays in the skin, and
  * the more the farther from it. */
-function easeStrands(THREE,geometry,skeleton,locks){
+function* easeStrands(THREE,geometry,skeleton,locks){
  const a=geometry.attributes,S=a.skinIndex,W=a.skinWeight,hang=a._hang,n=hang.count;if(!S||!W||!skeleton||geometry.userData.akEased)return;geometry.userData.akEased=true;
  // Places along the neck: 0 the shoulders, 1 to 5 the neck, 6 the head, -1 anything else. Numbers of their own: the ones in the file stay as they are.
  const chain=skeleton.bones.map(b=>{const m=/neck_0?(\d)/.exec(b.name);return m?+m[1]:/head|jaw|ear|eye/i.test(b.name)?6:/spine_03/.test(b.name)?0:-1;});
  const J=new Uint16Array(n*4),G=new Uint16Array(n*4),R=64,K=24,all=new Float32Array(R*K),slot=new Int16Array(chain.length).fill(-1),total=new Float32Array(K);
- J.set(numbers(S));{const w=numbers(W);for(let i=0;i<n*4;i++)G[i]=w[i]*65535+.5;}
- for(let o=0;o<locks.length;o+=3){const i=locks[o],wide=locks[o+1],rows=Math.floor((locks[o+2]-i)/wide);
+ J.set(numbers(S));{const w=numbers(W);for(let i=0;i<n*4;i++)G[i]=w[i]*65535+.5;}yield;
+ for(let o=0,next=4096;o<locks.length;o+=3){const i=locks[o];if(i>next){yield;next=i+4096;}const wide=locks[o+1],rows=Math.floor((locks[o+2]-i)/wide);
   if(hang.getY(i)<.5&&rows>4&&rows<=R){
    const met=[];all.fill(0,0,rows*K);total.fill(0);
    for(let r=0;r<rows;r++)for(let c=0;c<4;c++){const p=(i+r*wide)*4+c,w=G[p];if(!w)continue;const b=J[p];let k=slot[b];if(k<0){if(met.length>=K)continue;k=slot[b]=met.length;met.push(b);}all[r*K+k]+=w;total[k]+=r<8?w*8:w;}   // the first part lies on the crest and must stay with the skin
@@ -56,10 +58,10 @@ function arch(list){
  return a.map((l,i)=>l[3]/l[i]);
 }
 /** The line of the crest (height over z, from the roots of the mane) and the middle of the tail (z over height), with the height of the dock. */
-function hairLines(geometry){
+function* hairLines(geometry){
  const p=geometry.attributes.position,h=geometry.attributes._hang,r=geometry.attributes.akRoot,crest=[],sum=new Map();let dock=0;
- for(let i=0;i<p.count;i++){const part=h.getY(i);if(part<.5)crest.push([r.getZ(i),r.getY(i)]);else if(part>1.5&&part<2.5){dock=Math.max(dock,r.getY(i));const k=Math.round(p.getY(i)/.05),q=sum.get(k)||[0,0,0];q[0]+=p.getY(i);q[1]+=p.getZ(i);q[2]++;sum.set(k,q);}}
- const reach=[],uv=geometry.attributes.uv;let tips=0,rise=0,end=0;for(let i=0;i<uv.count;i++)if(h.getY(i)<.5)end=Math.max(end,uv.getY(i));for(let i=0;i<p.count;i++)if(h.getY(i)<.5&&Math.abs(uv.getY(i)-end)<.03){tips++;rise+=p.getY(i)-r.getY(i);reach.push(Math.hypot(p.getX(i)-r.getX(i),p.getY(i)-r.getY(i),p.getZ(i)-r.getZ(i)));}reach.sort((a,b)=>a-b);
+ yield* each(p.count,4096,(i0,i1)=>{for(let i=i0;i<i1;i++){const part=h.getY(i);if(part<.5)crest.push([r.getZ(i),r.getY(i)]);else if(part>1.5&&part<2.5){dock=Math.max(dock,r.getY(i));const k=Math.round(p.getY(i)/.05),q=sum.get(k)||[0,0,0];q[0]+=p.getY(i);q[1]+=p.getZ(i);q[2]++;sum.set(k,q);}}});
+ const reach=[],uv=geometry.attributes.uv;let tips=0,rise=0,end=0;for(let i=0;i<uv.count;i++)if(h.getY(i)<.5)end=Math.max(end,uv.getY(i));yield* each(p.count,4096,(i0,i1)=>{for(let i=i0;i<i1;i++)if(h.getY(i)<.5&&Math.abs(uv.getY(i)-end)<.03){tips++;rise+=p.getY(i)-r.getY(i);reach.push(Math.hypot(p.getX(i)-r.getX(i),p.getY(i)-r.getY(i),p.getZ(i)-r.getZ(i)));}});reach.sort((a,b)=>a-b);
  return{long:reach[Math.floor(reach.length*.7)]||.5,up:rise/Math.max(1,tips)>0,crest:arch(crest),tail:arch([...sum.values()].filter(q=>q[2]>12).map(q=>[q[0]/q[2],q[1]/q[2]])),dock};
 }
 /** A living neck is not the same left and right: under the mane this one is up to four centimetres thicker on the right. For every
@@ -91,8 +93,8 @@ function layShape(u,mesh,shape){
 }
 /** Fewer locks farther away: the most needed ones come first in the file. All levels share what is noted about the hair:
  * a horse may get his other coat while he is far off. */
-export function hairLevels(THREE,mesh){
- const g=mesh.geometry;hairRoots(THREE,g,mesh.skeleton);
+export function* levelSteps(THREE,mesh){
+ const g=mesh.geometry;yield* rootSteps(THREE,g,mesh.skeleton);
  g.userData.hairLevels=[g,...[mesh.userData.middle,mesh.userData.far].map(n=>{const c=new THREE.BufferGeometry();for(const [k,a]of Object.entries(g.attributes))c.setAttribute(k,a);c.setIndex(g.index);c.setDrawRange(0,n*3);c.boundingSphere=g.boundingSphere;c.boundingBox=g.boundingBox;c.userData=g.userData;return c;})];
 }
 /** How the mane hangs when the neck goes down: by which share of its length, more or less, a lock has turned downward (`bend`) and has slid
