@@ -1,5 +1,5 @@
 const __home=p=>new URL(p,document.baseURI).href;
-import{COLOURS,HANG,RISE,lights,shape}from"./part-OZBEC7RY.js";import"./part-JHOVJJN5.js";var REACH=40,TALL=72,SPARKS=230,TRAIL=8,FIGURE=420,TAIL=5,EXTRA=8,HEAD=`uniform float uAge,uHang,uR,uScale,uKind,uOn,uGo,uSeed;uniform vec3 uAt,uFrom,uRight,uA,uB;uniform vec2 uView;attribute vec3 aDir;attribute vec4 aSeed;varying vec3 vCol;varying float vA,vSoft;varying vec4 vLine;
+import{COLOURS,HANG,RISE,lights,shape}from"./part-W5FWDW3H.js";import"./part-JHOVJJN5.js";var REACH=40,TALL=72,SPARKS=230,TRAIL=8,FIGURE=420,TAIL=5,EXTRA=8,HEAD=`uniform float uAge,uHang,uR,uScale,uKind,uOn,uGo,uSeed;uniform vec3 uAt,uFrom,uRight,uA,uB;uniform vec2 uView;attribute vec3 aDir;attribute vec4 aSeed;varying vec3 vCol;varying float vA,vSoft;varying vec4 vLine;
 float h(float n){return fract(sin(n*127.1+uSeed*3.7)*43758.5453);}
 void out4(vec3 p,float size,float a,vec3 c){vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float px=size*uScale/max(1.,-mv.z);vA=a*uOn*min(1.,px/1.8);gl_PointSize=clamp(px,1.8,420.);vCol=c;vLine=vec4(0.);}
 /* a spark draws a line from where it is to where it was a moment ago: the point is as big as the line is long, and the fragment draws only the line */
