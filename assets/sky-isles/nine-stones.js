@@ -1,7 +1,7 @@
 /* Nine stones in a ring on Evening Island, one for each feather of Cirrus. In every stone a feather is cut, and when its own is found
    the cut begins to shine. Laid with the same hands as the towers (towers.js), so they are hewn and weathered like them. */
 import {STANDING,isle} from './plan.mjs?v=sky-flights-1';
-import {mason,die} from './towers.js?v=sky-flights-1';
+import {mason,die} from './towers.js?v=quick-change-1';
 import {rockMaterial} from './rock.js?v=1';
 const {sin,cos,PI,max,min}=Math;
 

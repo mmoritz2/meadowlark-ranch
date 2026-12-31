@@ -1,5 +1,5 @@
 import {isBasicRidingTack,withBasicTackConstruction} from './basic-riding-tack.mjs?v=starter-tack-2';
-import {longManeOf,headstallLine,restingReinSteps,skinFinderSteps} from './tack-long-mane.mjs?v=hands-on-1';
+import {longManeOf,headstallLine,restingReinSteps,skinFinderSteps} from './tack-long-mane.mjs?v=quick-change-1';
 import {applyTackSurface} from './tack-surface.js?v=tack-surface-1';
 import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=gestures-1';
 import {createSkinCells} from './skin-cells.mjs?v=skin-cells-1';
