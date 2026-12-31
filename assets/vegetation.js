@@ -19,7 +19,7 @@ function barkMaterial(THREE, birch) {
   if (materials.has(key)) return materials.get(key);
   if(!birch){
     const loader=new THREE.TextureLoader(),load=(kind,color=false)=>{const t=loader.load('assets/textures/scanned/pine_sapling_small_bark_'+kind+'.webp');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(color)t.colorSpace=THREE.SRGBColorSpace;return t;};
-    const m=new THREE.MeshStandardMaterial({name:key,map:load('diff',true),normalMap:load('nor_gl'),roughnessMap:load('rough'),normalScale:new THREE.Vector2(.65,.65),roughness:1,vertexColors:true,color:'#d8d1bf'});seeThroughMaterial(m,patchSeeThroughWood);materials.set(key,m);return m;
+    const m=new THREE.MeshStandardMaterial({name:key,map:load('diff',true),normalMap:load('nor_gl'),roughnessMap:load('rough'),normalScale:new THREE.Vector2(.65,.65),roughness:1,vertexColors:true,color:new THREE.Color(2.9,2.6,2.15)});   // the scan is the bark of a wet sapling: as it came, every trunk in the shade was blackseeThroughMaterial(m,patchSeeThroughWood);materials.set(key,m);return m;
   }
   const canvas = document.createElement('canvas'); canvas.width=256;canvas.height=512;
   const c=canvas.getContext('2d'), r=random(birch?1463:824);

@@ -7,8 +7,8 @@ export const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 export const KEY='goldseam',NAME='Goldseam';
 /** The kiln; `turn` = where its mouth looks. The bench, the wheel and the flat stone stand round it (metres in the kiln's own frame: x to
  * the left of somebody who looks out of its mouth, z out of the mouth). */
-export const KILN=Object.freeze({x:-112,z:60,turn:.9});
-export const STONE=Object.freeze({x:-2.55,z:3.1,top:.42}),BENCH=Object.freeze({x:2.35,z:1.35,turn:-.42,top:.80});
+export const KILN=Object.freeze({x:-96,z:103,turn:.55});
+export const STONE=Object.freeze({x:-2.55,z:3.1,top:.30}),BENCH=Object.freeze({x:2.35,z:1.35,turn:-.42,top:.80});
 export const spot=(x,z)=>{const s=Math.sin(KILN.turn),c=Math.cos(KILN.turn);return {x:KILN.x+c*x+s*z,z:KILN.z-s*x+c*z};};
 export const KILN_GLADES=Object.freeze([Object.freeze({x:KILN.x,z:KILN.z,r:12,trees:true})]);
 /** the ground is bare where people walked between kiln, bench and stone: clay and old ash */
@@ -70,12 +70,12 @@ export function help(w){if(w.step==='fit'){const id=IDS.find(i=>!w.placed.includ
 
 /* ---- who comes to drink ---- */
 export const SAY=Object.freeze({come:'Somebody is thirsty.',drink:'Look! The gold runs into the cracks.',shine:'All of it is gold now.',you:'It is looking at you. Come a little closer.',slow:'Slowly. It has only just been mended.',far:'It is waiting by the stone.'});
-export const DRINK=6.4,FAR=70,NEAR=3.0;
+export const DRINK=7.4,FAR=70,NEAR=3.0;
 /** One moment. d: metres between you and it, v: how fast you are, there: it has reached the stone. step: come, drink, look, touch. Gives:
  * say, walk (metres a second it may go towards you), mend 0..1 (how far the gold has run from its nose to its tail). */
 export function moment(m,{d,v,there=false},dt){const o={say:'',walk:0,mend:0};m.t+=dt;
  if(m.step==='come'){o.say='come';if(there){m.step='drink';m.t=0;}return o;}
- if(m.step==='drink'){o.mend=smooth(1.1,DRINK-.3,m.t);o.say=m.t>1?'drink':'come';if(m.t>DRINK){m.step='look';m.t=0;}return o;}
+ if(m.step==='drink'){o.mend=smooth(1.5,DRINK-.9,m.t);o.say=m.t>1?'drink':'come';if(m.t>DRINK){m.step='look';m.t=0;}return o;}
  o.mend=1;if(m.step==='look'){o.say=m.t<2.6?'shine':d>26?'far':v>3.4&&d<12?'slow':'you';if(m.t>2.6&&d<11&&v<3.4)o.walk=clamp(.4+(d-NEAR)*.35,.4,1.3);if(m.t>1.2&&d<NEAR&&v<2){m.step='touch';m.t=0;}return o;}
  return o;}
 
@@ -83,7 +83,7 @@ export function moment(m,{d,v,there=false},dt){const o={say:'',walk:0,mend:0};m.
 /** read: you know the note; the six ids: found; whole: mended; mare: it lives with you */
 export function clean(v){const o={};for(const k of ['read',...IDS,'whole','mare'])if(v?.[k])o[k]=1;return o;}
 export const count=k=>IDS.filter(i=>k?.[i]).length;
-export const LETTER=Object.freeze({id:'bowl-kiln',from:'Marta',title:'The bowl that fell',body:'When I was as small as you, a potter lived by the river. The best bowl that ever came out of that kiln was as black as a night with no moon. One day it fell. We were six friends, and each of us took one piece home, so that we would always find each other again. Then we hid them, because that was more fun. The kiln is still standing, west of the ranch. Go and look at the bench, there is a note. I have made a mark on your map.'});
+export const LETTER=Object.freeze({id:'bowl-kiln',from:'Marta',title:'The bowl that fell',body:'When I was as small as you, a potter lived by the river. The best bowl that ever came out of that kiln was as black as a night with no moon. One day it fell. We were six friends, and each of us took one piece home, so that we would always find each other again. Then we hid them, because that was more fun. The kiln is still standing: over the bridge, and then west along the river. Go and look at the bench, there is a note. I have made a mark on your map.'});
 export const letterDue=(s,k=clean(s?.goldBowl))=>{const n=(s?.horses||[]).filter(h=>!h.foal&&!h.egg).length;return !k.mare&&n>=3?LETTER:null;};
 /** is it this one, word for word? (assets/ranch-letters.mjs) */
 export const bowlLetter=l=>l?.id===LETTER.id&&l.from===LETTER.from&&l.title===LETTER.title&&l.body===LETTER.body?LETTER:null;

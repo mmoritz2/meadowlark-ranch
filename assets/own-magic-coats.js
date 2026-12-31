@@ -20,11 +20,15 @@ vec2 fcStone(vec3 p,float n){vec3 g=p*n,b=floor(g-.5);float a=9.0,c2=9.0;
  for(int i=0;i<8;i++){vec3 c=b+vec3(float(i&1),float((i>>1)&1),float((i>>2)&1)),o=c+.22+.56*fcH3(c)-g;
   float d=dot(o,o);if(d<a){c2=a;a=d;}else c2=min(c2,d);}
  a=sqrt(a);return vec2(a,sqrt(c2)-a);}
-/* pieces that fit together like those of a broken bowl: x how far to the middle of the piece, y how far to its seam (metres), z the piece's own number */
-vec3 fcShard(vec3 p,float n){vec3 g=p*n,b=floor(g-.5),mine=b;float a=9.0,c2=9.0;
+/* pieces that fit together like those of a broken bowl: x how far to the middle of the piece, y how far to its seam along the skin (metres), z the
+   piece's own number. N is the way the skin faces: where a seam runs almost along the skin it would else be a hand wide. */
+vec3 fcShard(vec3 p,float n,vec3 N){vec3 g=p*n,b=floor(g-.5),mine=b,o1=vec3(9.0),o2=o1;float a=99.0,c2=99.0;
  for(int i=0;i<8;i++){vec3 c=b+vec3(float(i&1),float((i>>1)&1),float((i>>2)&1)),o=c+.22+.56*fcH3(c)-g;
-  float d=dot(o,o);if(d<a){c2=a;a=d;mine=c;}else c2=min(c2,d);}
- a=sqrt(a);return vec3(a,(sqrt(c2)-a)*.5/n,fcH(mine+7.7));}
+  float d=dot(o,o);if(d<a){c2=a;o2=o1;a=d;o1=o;mine=c;}else if(d<c2){c2=d;o2=o;}}
+ a=sqrt(a);c2=sqrt(c2);vec3 way=o1/a-o2/c2;way-=N*dot(N,way);
+ return vec3(a,(c2-a)/n/max(length(way),.30),fcH(mine+7.7));}
+/* the way the skin faces, on the standing horse */
+vec3 fcFace(vec3 p){vec3 n=cross(dFdx(p)*1000.0,dFdy(p)*1000.0);return n/max(length(n),.000001);}
 /* the scales of a fish, each one lying over the next towards the tail: 1 in the middle of a scale, 0 at its rim */
 float fcScale(vec2 p){float k=floor(p.x*2.0+1.16);
  for(int i=0;i<3;i++){float r=k-float(i);vec2 o=vec2(p.x-r*.5,fract(p.y+.5*mod(r,2.0))-.5);float d=length(o)/.58;if(d<1.0)return 1.0-d;}
@@ -519,19 +523,18 @@ export const OWN_COATS={
  goldseam:{of:'glimmer',page:true,gain:.62,rough:.27,metal:.16,sheen:['#ffd890',.10],skin:'#14110f',eye:'#c8902c',hair:[.45,1.1,.02],legs:[.016,.018,.022],strands:{root:[.012,.013,.017],tip:[.62,.400,.120],glow:.012},
   hairs:[null,{root:[.020,.020,.022],tip:[.105,.100,.096],glow:0}],paint:`
   vec3 w=P+.060*(fcV(P*3.0+1.0)-.5)+.012*(fcV(P*13.0)-.5);
-  vec3 s=fcShard(w*vec3(1.0,1.0,.86),3.0);float run=fcN(P*vec3(5.0,7.0,5.0));
+  vec3 N=fcFace(P),s=fcShard(w,2.6,N),t=fcShard(w+5.0,6.4,N);float run=fcN(P*vec3(5.0,7.0,5.0));
   coat=mix(vec3(.013,.017,.024),vec3(.026,.032,.042),run);
-  coat=mix(coat,mix(vec3(.026,.082,.068),vec3(.070,.180,.140),run),step(.50,s.z));
-  coat=mix(coat,mix(vec3(.014,.034,.095),vec3(.034,.080,.200),run),step(.72,s.z));
-  coat=mix(coat,mix(vec3(.56,.52,.44),vec3(.74,.70,.61),run),step(.90,s.z));
+  coat=mix(coat,mix(vec3(.016,.044,.040),vec3(.040,.100,.084),run),step(.56,s.z));
+  coat=mix(coat,mix(vec3(.012,.024,.062),vec3(.026,.052,.125),run),step(.80,s.z));
   coat*=.80+.30*smoothstep(.0,.050,s.y);
-  float thick=.0042+.0062*fcN(P*8.0),e=.0022+px,seam=(1.0-smoothstep(thick,thick+e,s.y))*min(1.0,.0110/e);
+  float thick=.0030+.0046*fcN(P*8.0),e=.0014+px*.8,seam=(1.0-smoothstep(thick,thick+e,s.y))*min(1.0,.0095/e),high=1.0-clamp(s.y/thick,0.0,1.0);
   // some pieces broke once more, into splinters
-  float again=step(.26,fract(s.z*7.3))*smoothstep(.36,.60,fcN(P*2.6+9.0));
-  if(again>.01){vec3 t=fcShard(w+5.0,7.2);seam=max(seam,(1.0-smoothstep(.0022,.0022+e,t.y))*min(1.0,.0060/e)*again);}
+  float again=step(.44,fract(s.z*7.3))*smoothstep(.40,.60,fcN(P*2.6+9.0)),fine=(1.0-smoothstep(.0018,.0018+e,t.y))*min(1.0,.0056/e)*again;
+  high=mix(1.0-clamp(t.y/.0024,0.0,1.0),high,step(fine,seam));seam=max(seam,fine);
   float leg=1.0-smoothstep(.50,.72,q.y);coat=mix(coat,vec3(.012,.013,.016),max(leg*.80,muzzle*.70));
   seam*=1.0-.55*muzzle;seam=max(seam,fcLine(abs(q.y-.114),.0110,e));
-  vec3 gold=mix(vec3(.62,.330,.070),vec3(1.0,.70,.260),fcN(P*vec3(36.0,44.0,36.0)));
+  vec3 gold=mix(vec3(.46,.210,.035),vec3(1.0,.72,.300),high*(.55+.60*fcN(P*vec3(36.0,44.0,36.0))));   // the gold stands up a little from the glaze: bright on its ridge
   // uFcPage.x: zero when mended, one when not yet: the cracks are open and grey, and the gold comes from the nose backwards (gold-bowl/stage.js)
   float run2=P.z+.10*(fcN(P*7.0)-.5)-mix(-1.35,1.62,uFcPage.x),has=smoothstep(-.02,.05,run2),edge=exp(-pow((run2-.03)/.09,2.0))*step(.002,uFcPage.x)*step(uFcPage.x,.998);
   coat=mix(coat,mix(vec3(.115,.105,.095),gold,has),seam*mix(.80,1.0,has));
@@ -546,7 +549,7 @@ export const OWN_COATS={
   float r=fcF(at*vec3(2.1,1.7,1.75)+vec3(2.0,4.0,9.0))+.085*up-.045*(1.0-smoothstep(.72,1.02,q.y));
   float red=smoothstep(.540-e,.540+e,r),k=fcF(at*vec3(3.0,2.6,2.9)+vec3(11.0,1.0,3.0))+.050*up-.10*(1.0-smoothstep(.80,1.10,q.y));
   float ink=smoothstep(.640-e,.640+e,k)*(1.0-head*.6);
-  vec3 fire=mix(vec3(.86,.215,.040),vec3(.72,.060,.016),smoothstep(.55,.68,r));
+  vec3 fire=mix(vec3(.92,.300,.055),vec3(.84,.175,.030),smoothstep(.55,.70,r));
   coat=mix(coat,fire,red);coat=mix(coat,vec3(.017,.019,.026),ink);
   // the scales: largest on the back, none on legs and face
   float n=19.0,see=smoothstep(.36,.10,px*n),where=smoothstep(.78,1.02,q.y)*(1.0-smoothstep(.70,1.00,q.z+.55*(q.y-1.35)));
@@ -558,7 +561,7 @@ export const OWN_COATS={
 
  /* A window in an old wall: panes of coloured glass in dark lead, a great rose on each hip, and somewhere behind it the sun going round. */
  rosewindow:{of:'aurora',gain:.70,rough:.20,metal:.05,sheen:['#ffe6c8',.10],skin:'#17161b',eye:'#c86a4a',hair:[.45,1.1,.04],legs:[.020,.021,.027],strands:{root:[.070,.012,.110],tip:[.74,.200,.330],glow:.030},paint:`
-  vec3 w=P+.026*(fcV(P*3.4+3.0)-.5);vec3 s=fcShard(w,5.0);
+  vec3 w=P+.026*(fcV(P*3.4+3.0)-.5);vec3 s=fcShard(w,5.0,fcFace(P));
   float id=s.z,far=s.y;
   // the rose: a gold heart, eight petals, sixteen round arches
   vec2 m=vec2(q.z+.555,q.y-1.195);float d=length(m),ring=smoothstep(.215,.210,d)*smoothstep(.080,.120,abs(q.x));
@@ -581,18 +584,21 @@ export const OWN_COATS={
  /* Tall grass with the evening sun in it, and something striped that stands very still. */
  tigerlily:{of:'fire',gain:.72,rough:.50,metal:.02,sheen:['#ffd09a',.14],skin:'#2a1a14',eye:'#c89a2c',hair:[.5,1.1,.02],legs:[.62,.54,.42],strands:{root:[.018,.013,.011],tip:[.50,.190,.040],glow:.004},paint:`
   vec3 bend=fcV(P*vec3(2.6,2.2,2.6)+4.0)-.5,fine=fcV(P*17.0)-.5;float belly=smoothstep(1.04,.80,q.y+.05*bend.x);
-  coat=mix(vec3(.74,.285,.050),vec3(.52,.135,.018),smoothstep(1.00,1.60,q.y));
-  coat=mix(coat,vec3(.86,.77,.62),max(belly*(1.0-points*.55),muzzle*.75));
+  coat=mix(vec3(.76,.310,.058),vec3(.62,.215,.032),smoothstep(1.00,1.60,q.y));vec3 N=fcFace(P);
+  // down the face from the poll: orange to below the eyes, then white; white above each eye and on the cheeks
+  float down=(q.z-1.09)*.55+(2.09-q.y)*.835,side=smoothstep(.035,.075,abs(q.x)),mask=max(smoothstep(.40,.54,down+.03*bend.x),max(1.0-smoothstep(.022,.046,length(vec2(q.z-1.285,(q.y-1.962)*1.5))),side*smoothstep(.075,.13,1.16+.10*bend.y-q.z+.40*(1.90-q.y))*smoothstep(1.92,1.80,q.y)))*smoothstep(1.02,1.10,q.z);
+  coat=mix(coat,vec3(.86,.77,.62),max(belly*(1.0-points*.55),mask*head*.92));
   coat=mix(coat,vec3(.70,.300,.080),points*.60*smoothstep(.12,.30,q.y));
   float n=P.z*6.4+1.5*bend.z+.9*bend.x+.55*sin(q.y*6.5+P.z*2.0),cell=floor(n),u=abs(fract(n)-.5)*2.0,h1=fcH(vec3(cell,4.0,step(0.0,P.x))),h2=fcH(vec3(cell,9.0,step(0.0,P.x)));
   // each stripe hangs from the back like a flame, some of them split, some come up from the belly
   float tall=(q.y-.90-.26*h1)/.34,thick=.40*smoothstep(0.0,1.0,tall)*(.62+.50*h2),up=(1.10+.16*h2-q.y)/.30,thin=.26*smoothstep(0.0,1.0,up)*step(.45,h1)*smoothstep(.72,.86,q.y);
   float e=.05+px*7.0+.03*fine.x,body=1.0-smoothstep(max(thick,thin)-e,max(thick,thin)+e,u+.16*fine.y);
-  body*=step(.02,max(thick,thin))*(1.0-smoothstep(.10,.0,abs(u-.02)-.02)*step(.62,h2)*smoothstep(1.52,1.30,q.y));
+  body*=(1.0-smoothstep(.62,.88,abs(N.z)))*step(.02,max(thick,thin))*(1.0-smoothstep(.10,.0,abs(u-.02)-.02)*step(.62,h2)*smoothstep(1.52,1.30,q.y));
   // rings about the legs, and finer lines on neck and cheeks
   float l=q.y*11.5+1.7*bend.y+.5*sin(atan(P.z,P.x)*2.0),lu=abs(fract(l)-.5)*2.0,lh=fcH(vec3(floor(l),2.0,step(0.0,P.x)+2.0*step(0.0,P.z)));
   float rings=(1.0-smoothstep(.24*lh+.06-e,.24*lh+.06+e,lu+.12*fine.z))*smoothstep(.90,.74,q.y)*smoothstep(.16,.26,q.y)*(1.0-smoothstep(.62,1.0,fract(atan(P.z,abs(P.x))*.7+lh))*.9);
-  float c=(q.z*.55+q.y*.90)*13.0+1.6*bend.x,cu=abs(fract(c)-.5)*2.0,lines=(1.0-smoothstep(.20-e,.20+e,cu+.10*fine.y))*head*(1.0-muzzle)*smoothstep(.02,.05,abs(P.x))*.9;
+  // on the face: arches across the forehead, one over the other, and strokes on the cheeks
+  float c=down*17.0-42.0*abs(P.x)*step(down,.36)+.9*bend.x+.4,cu=abs(fract(c)-.5)*2.0,wide=(.30-.30*smoothstep(.34,.52,down))*(.75+.5*fcH(vec3(floor(c),5.0,1.0))),lines=(1.0-smoothstep(wide-e*.6,wide+e*.6,cu+.10*fine.y))*head*step(.02,wide);
   float black=clamp(mix(body*(1.0-head)*(1.0-points*.9),1.0,rings)+lines,0.0,1.0);
   coat=mix(coat,vec3(.013,.010,.010),black*.96);
   coat*=.88+.24*fcN(P*vec3(60.0,34.0,34.0));
