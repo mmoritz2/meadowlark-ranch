@@ -14,15 +14,18 @@ float siF(vec3 p){return siN(p)*.56+siN(p*2.3+3.7)*.29+siN(p*5.6+9.1)*.15;}
 float siD(vec3 p){return siN(p)*.62+siN(p*2.7+3.7)*.38;}`;
 /** three stones: warm limestone, grey slate, red sandstone */
 export const STONES=[{a:[.33,.285,.225],b:[.58,.52,.42],c:[.46,.44,.40]},{a:[.20,.205,.215],b:[.42,.42,.41],c:[.33,.33,.30]},{a:[.34,.205,.135],b:[.62,.44,.30],c:[.46,.34,.26]}];
-export function rockMaterial(T,{map,normal,stone=0,haze={value:new T.Color(.8,.88,.95)},base=0,free=null}){
- const S=STONES[stone],m=new T.MeshStandardMaterial({name:'Sky islands | rock',map,side:T.DoubleSide,shadowSide:T.BackSide,roughness:.94,metalness:0,envMapIntensity:.8}),u={siNor:{value:normal},siHaze:haze,siA:{value:new T.Vector3(...S.a)},siB:{value:new T.Vector3(...S.b)},siC:{value:new T.Vector3(...S.c)},siBase:{value:base}};m.userData.u=u;if(free)m.defines={...m.defines,SI_FREE:''};
+export function rockMaterial(T,{map,normal,stone=0,haze={value:new T.Color(.8,.88,.95)},base=0,free=null,blocks=false}){
+ const S=STONES[stone],m=new T.MeshStandardMaterial({name:'Sky islands | rock',map,side:T.DoubleSide,shadowSide:T.BackSide,roughness:.94,metalness:0,envMapIntensity:.8}),u={siNor:{value:normal},siHaze:haze,siA:{value:new T.Vector3(...S.a)},siB:{value:new T.Vector3(...S.b)},siC:{value:new T.Vector3(...S.c)},siBase:{value:base}};m.userData.u=u;if(free)m.defines={...m.defines,SI_FREE:''};if(blocks)m.defines={...m.defines,SI_BLOCKS:''};
  const F=free?free.map(v=>v.toFixed(1)).join(','):'0.,0.,0.';
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
-  sh.vertexShader='attribute vec4 say;varying vec3 siP;varying vec3 siO;varying vec4 siS;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  sh.vertexShader='#ifdef SI_BLOCKS\nattribute vec3 shift;\n#endif\nattribute vec4 say;varying vec3 siP;varying vec3 siO;varying vec4 siS;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   #ifdef SI_FREE
    siP=(modelMatrix*vec4(position,1.)).xyz-vec3(${F});siO=normalize(mat3(modelMatrix)*normal);siS=say;
   #else
    siP=position;siO=normal;siS=say;
+   #ifdef SI_BLOCKS
+    siP+=shift;   // every hewn stone has its own piece of the picture
+   #endif
   #endif`);
   sh.fragmentShader='uniform mat3 normalMatrix;uniform sampler2D siNor;uniform vec3 siHaze,siA,siB,siC;varying vec3 siP;varying vec3 siO;varying vec4 siS;vec3 siNn;float siWet,siMoss;\n'+NOISE+'\n'+sh.fragmentShader
    .replace('#include <map_fragment>',`
@@ -63,4 +66,4 @@ export function rockMaterial(T,{map,normal,stone=0,haze={value:new T.Color(.8,.8
    // the lowest roots stand in the clouds
    .replace('#include <fog_fragment>',`{float low=smoothstep(26.,3.,siP.y+(siN(vec3(siP.xz*.06,2.))-.5)*14.)*.9;gl_FragColor.rgb=mix(gl_FragColor.rgb,siHaze,low);}
    #include <fog_fragment>`);};
- m.customProgramCacheKey=()=>'sky-isles-rock-2'+F;return m;}
+ m.customProgramCacheKey=()=>'sky-isles-rock-2'+F+blocks;return m;}

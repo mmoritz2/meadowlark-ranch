@@ -9,6 +9,7 @@ import {letterName} from './families/plan.mjs?v=1';
 import {skyLetter} from './two-skies/plan.mjs?v=1';
 import {pageLetter} from './keepsake/plan.mjs?v=1';
 import {brewLetter} from './kettle/plan.mjs?v=1';
+import {windLetter} from './sky-isles/plan.mjs?v=1';
 import {yearLetter} from './new-year/plan.mjs?v=1';
 const GIFT='(?:a running braid|a title|a new way of standing|a golden name plate)',GIFTS=GIFT+'(?:(?:, '+GIFT+')* and '+GIFT+')?',FIND=' You find them under 🐎 My Horses, or in Care under 🎁 Level gifts\\.';
 const WHY='An exclusive horse|🎟️ (?<season>[^:]{1,40}) (?:pass|deluxe|banner) horse|🏅 A champion week on the weekly board|📷 First place in the weekly photo gallery|🏰 Top of the club\'s weekly (?:Merit Stars|Star Points) board|Five days of riding in one week';
@@ -31,6 +32,7 @@ export function toldLetter(l,may){
  {const q=/^page-/.test(l.id)&&pageLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                     // somebody is reading the signpost
  {const q=/^brew-/.test(l.id)&&brewLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                     // Marta has hung up her kettle
  {const q=/^(?:year|wish)-/.test(l.id)&&yearLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                             // Wick at the turn of the year, and a wish that came true
+ {const q=/^wind-/.test(l.id)&&windLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                     // a wind that blows upward
  {const q=/^sky-/.test(l.id)&&skyLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                       // the two letters of the almanac-keeper
  for(const [id,from,title,body] of FORMS){
   const t=id.test(l.id)&&l.from===from&&title.exec(l.title),b=t&&body.exec(l.body);

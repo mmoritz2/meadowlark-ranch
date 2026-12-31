@@ -26,6 +26,7 @@ import {JOURNEY_CHAPTERS,journeyGearId} from './features/rider-journey-rules.mjs
 import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=tall-post-1';
 import {TALE,SCARVES,COATS,FEARS} from './foal-tale-rules.mjs?v=foal-tale-1';
 import {IDS as LAND_IDS} from './keepsake/plan.mjs?v=1';
+import {ISLES as SKY_ISLES,FEATHERS as SKY_FEATHERS} from './sky-isles/plan.mjs?v=1';
 import {HERBS,HERB_IDS} from './kettle/plan.mjs?v=1';
 import {WISHES} from './new-year/plan.mjs?v=1';
 import {TALE_IDS,STEPS} from './valley-tales/rules.mjs?v=valley-tales-2';
@@ -273,6 +274,7 @@ export const RANCH=obj({
  keepsake:obj({seen:map(one(LAND_IDS),yes),mine:yes}),        // the lands somebody has been in, and whether the white horse came along (keepsake/plan.mjs)
  brew:obj({seen:map(one(HERBS.map(h=>h.id)),yes),made:map(one('potion'),int(999)),want:one('potion')}),        // Marta's kettle: herbs known, pages cooked, the page somebody is picking for (kettle/plan.mjs)
  newYear:obj({y:int(99),wish:one(WISHES.map(w=>w.id)),at:num(99900000),done:int(99)}),        // the year Wick has written for, the wish and where it began (new-year/plan.mjs)
+ skyIsles:obj({up:int(999),seen:map(one(SKY_ISLES.map(i=>i.id)),yes),feathers:map(one(SKY_FEATHERS.map(f=>f.id)),yes),mare:yes}),        // the islands above the clouds: how often, which ones, which feathers (sky-isles/plan.mjs)
  skies:obj({mare:yes,stallion:yes,dusk:yes,dawn:yes,met:yes}),        // the mare of the evening and the stallion of the morning (two-skies/plan.mjs)
  cave:obj({seen:yes,ask:yes,been:yes,sung:yes,pony:yes,star:yes,night:yes}),        // the old mine: what was found, sung and brought home (mine/song.mjs)
  showDay:obj({first:obj({rides:int(99900),best:int(1000)}),open:obj({rides:int(99900),best:int(1000)}),grand:obj({rides:int(99900),best:int(1000)}),week,top:obj({first:int(1000),open:int(1000),grand:int(1000)})}),        // the rides to music (show-day/keep.mjs)

@@ -243,6 +243,29 @@ export const OWN_COATS={
   coat*=.90+.20*fcN(P*vec3(64.0,34.0,34.0));
   glow=vec3(.84,.86,1.0)*(moon*.07+st*(.55+.35*sin(uTime*(.6+a.y)+a.y*40.0)))+vec3(1.0,.36,.30)*rose*.035*(1.0-points)+vec3(1.0,.62,.24)*near*day*.030;`},
 
+ /* Cirrus. Sailors call the thin clouds that are drawn out over a blue sky mares' tails; these are hers. On her back the sky is deep, toward
+    the ground it is pale as it is over the hills. The long white hairs of cloud run from the chest to the hip and rise behind; over the croup
+    they break up into the small ripples of a mackerel sky. */
+ cirrus:{of:'moonlit',gain:.80,rough:.50,metal:.02,sheen:['#eef6ff',.17],skin:'#3a4250',eye:'#4f7fb8',hair:[.70,1.08,.01],legs:[.74,.78,.83],strands:{root:[.62,.68,.76],tip:[.97,.98,.99],glow:.0},paint:`
+  vec3 bend=fcV(P*1.7+3.0)-.5,fine=fcV(P*9.0)-.5;
+  float back=smoothstep(.92,1.56,q.y+.05*bend.y);
+  vec3 sky=mix(vec3(.265,.385,.540),vec3(.092,.168,.310),back);
+  sky=mix(sky,vec3(.075,.140,.270),smoothstep(1.46,1.70,q.y)*(1.0-smoothstep(.55,.95,q.z))*.55);
+  float along=q.z+.10*bend.x,rise=q.y-.10*along-.20*along*along+.10*bend.z+.012*fine.y;
+  float veil=fcF(vec3(P.x*1.6,rise*8.5,along*.90+3.0)),thin=fcF(vec3(P.x*3.0+9.0,rise*23.0,along*1.7));
+  float hairs=fcN(vec3(P.x*24.0,rise*120.0+5.0*fine.x,along*6.0));
+  float tails=smoothstep(.47,.74,veil*.72+thin*.34+.20*(hairs-.5));
+  tails*=.42+.58*smoothstep(.28,.62,fcF(vec3(P.x*1.2,rise*2.6,along*1.3+11.0))+.12);
+  float hip=1.0-smoothstep(.18,.62,length(vec2(q.z+.60,(q.y-1.22)*1.15))+.16*(fcF(P*4.0)-.5));
+  vec3 w=P+.050*bend+.012*fine;float cells=fcDap(vec3(w.x*.70,w.y*1.05+w.z*.30,w.z*1.05),17.0),puffs=1.0-smoothstep(.20,.52,cells+.12*(hairs-.5));
+  float cloud=clamp(max(tails*(1.0-hip*.75),puffs*hip*.88),0.0,1.0);
+  coat=mix(sky,vec3(.80,.845,.900),cloud*(.66+.20*back));
+  coat=mix(coat,vec3(.62,.70,.80),head*(.34+.30*thin));
+  coat=mix(coat,vec3(.80,.835,.875),points*.90);
+  coat=mix(coat,vec3(.120,.155,.225),muzzle*.62);
+  coat*=.89+.22*fcN(P*vec3(64.0,34.0,34.0));
+  glow=vec3(.55,.75,1.0)*tails*back*.010;`},
+
  /* The empty page. She is white, and that is all, until somebody rides with her: then the lands stay on her. uFcPage: what her mane, her
     coat and her legs remember (x is painted into the strands): 0 nothing yet, 1 snow, 2 red rock, 3 water, 4 autumn wood, 5 flowers, 6 night.
     One program for all of it, so no choice ever has to be built first. */

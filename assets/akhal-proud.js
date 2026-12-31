@@ -22,7 +22,7 @@ export const PROUD_KINDS=Object.freeze({
  black:{coat:'black',plain:true,colors:['#26262e','#101015']},sport:{coat:'black',plain:true,tint:[2.3,2.3,2.55],colors:['#2a2a30','#14141a']},
  aether:{coat:'white',colors:['#1a1a2e','#b79dff']},kilnfriesian:{coat:'white',colors:['#3a1410','#ff8a3a']},emberfriesian:{coat:'white',colors:['#1a1412','#ff7a2a']},
  pegasus:{coat:'white',plain:true,colors:['#f2f5fb','#dfe7f4']},aurora:{coat:'white',colors:['#143038','#7df0c4']},phoenix:{coat:'white',colors:['#3a1208','#ff9a4a']},
- ashwing:{coat:'white',colors:['#1c1030','#a070ff']},shadowmare:{coat:'white',colors:['#241830','#a07ce0']},dryadwalker:{coat:'white',colors:['#2f6a1a','#d8ff7a']},alicorn:{coat:'white',plain:true,colors:['#f8f4ff','#e0c8ff']},
+ ashwing:{coat:'white',colors:['#1c1030','#a070ff']},shadowmare:{coat:'white',colors:['#241830','#a07ce0']},dryadwalker:{coat:'white',colors:['#2f6a1a','#d8ff7a']},cirrus:{coat:'white',colors:['#6f8fb4','#f4f7fb']},alicorn:{coat:'white',plain:true,colors:['#f8f4ff','#e0c8ff']},
 });
 /** Does this row of the catalogue stand on the new body? A breed that borrows another's shape does as that one. */
 export const wearsAkhal=(key,row)=>!!PROUD_KINDS[key]||AKHAL_BREEDS_ON&&!!row?.nativeRoster&&row.nativeKind==='horse'&&!!breedShapeOf(key,row);

@@ -250,6 +250,8 @@ export const WING_PALETTES={
  kingfisher:{cov:'#13627c',arm:'#0d4a63',sec:'#1f8fb4',prim:'#164a66',tip:'#0f2230',lin:'#d68a3e',sheen:'#9ff0ff',flight:[3,0,.80,.55],covert:[2,.86,.0100,1],ink:'#0c3f55',ink2:'#86e6f2'},
  jay:{cov:'#a98068',arm:'#9c735c',sec:'#d9d6d2',prim:'#2a2624',tip:'#161413',lin:'#c7b3a4',sheen:'#ffe8da',flight:[5,.34,.10,1],covert:[4,5.2,.42,1],ink:'#17181d',ink2:'#3f86c8',wrist:[.30,.62]},
  goldfinch:{cov:'#1b1917',arm:'#3a2a20',sec:'#1a1816',prim:'#171514',tip:'#121010',lin:'#cdbf8e',sheen:'#ffe9a0',flight:[6,.56,.05,1],covert:[7,.42,.10,1],ink:'#f0bb1a',ink2:'#f6f1e4',wrist:[.18,1.2]},
+ /* the mare of the high clouds: blue at the shoulder like the sky over her back, and drawn out to white; every long feather has a white hem */
+ cirrus:{pearl:.75,cov:'#a3adb6',arm:'#8b98a4',sec:'#bcc6ce',prim:'#d0d7dc',tip:'#ffffff',lin:'#dbe6f0',sheen:'#eef6ff',flight:[3,0,.62,.80],covert:[3,0,.50,.70],ink:'#f3f7fb',ink2:'#f3f7fb'},
  swallow:{cov:'#1b2a52',arm:'#1a2546',sec:'#151c30',prim:'#11151f',tip:'#0c0e15',lin:'#e0ccaa',sheen:'#7f9cff',flight:[3,0,.86,.40],covert:[3,0,.62,.70],ink:'#2c437c',ink2:'#2c437c'},
  moonlit:{pearl:.8,cov:'#5f6875',sec:'#98a0ac',prim:'#b9c0ca',tip:'#eef1f6',glow:'#c0d0f0',g:.020,sheen:'#eef4ff'},
 };
