@@ -46,11 +46,11 @@ const HELPERS=()=>{
 };
 
 (async()=>{
- const {BOUTIQUE:ALL}=await import('../assets/boutique-catalog.mjs'),only=(process.env.QA_KINDS||'').split(',').filter(Boolean),BOUTIQUE=only.length?ALL.filter(i=>only.includes(i.kind)):ALL;
+ const {BOUTIQUE:ALL}=await import('../assets/boutique-catalog.mjs'),only=(process.env.QA_KINDS||'').split(',').filter(Boolean),BOUTIQUE=only.length?ALL.filter(i=>only.includes(i.kind)):ALL,SHOP=BOUTIQUE.filter(i=>!i.gift),GIFTS=BOUTIQUE.filter(i=>i.gift);
  /* ---- the shared data file ---- */
  const noPic=BOUTIQUE.filter(i=>{try{return fs.statSync(path.join(ROOT,i.pic.split('?')[0])).size<900;}catch(e){return true;}}).map(i=>i.id);
  check('at least 60 new items, every id once',BOUTIQUE.length>=60&&new Set(BOUTIQUE.map(i=>i.id)).size===BOUTIQUE.length,BOUTIQUE.length);
- check('each has a name, a one-line description, a rarity, a category and a price in coins, so nothing needs gems',BOUTIQUE.every(i=>i.name&&i.desc&&i.desc.length<=140&&/^(Common|Uncommon|Rare|Epic|Legendary)$/.test(i.rarity)&&i.cat&&i.coins>0&&(i.gems===undefined||i.gems>0)),BOUTIQUE.filter(i=>!i.desc||i.desc.length>140||!(i.coins>0)).map(i=>i.id));
+ check('each has a name, a one-line description, a rarity, a category and a price in coins, so nothing needs gems',BOUTIQUE.every(i=>i.name&&i.desc&&i.desc.length<=140&&/^(Common|Uncommon|Rare|Epic|Legendary)$/.test(i.rarity)&&i.cat&&(i.gift?i.coins===0:i.coins>0)&&(i.gems===undefined||i.gems>0)),BOUTIQUE.filter(i=>!i.desc||i.desc.length>140||!(i.gift||i.coins>0)).map(i=>i.id));
  check('each has its own picture file',noPic.length===0,noPic);
  check('something for the first ten minutes and a few big dreams',BOUTIQUE.filter(i=>i.coins&&i.coins<=150).length>=10&&BOUTIQUE.filter(i=>i.coins>=7000).length>=3,{under150:BOUTIQUE.filter(i=>i.coins&&i.coins<=150).length,over7000:BOUTIQUE.filter(i=>i.coins>=7000).length});
 
@@ -77,7 +77,7 @@ const HELPERS=()=>{
   check('a statue whose file is lost is not sold, and nothing is paid',!lost.first&&!lost.second&&lost.state==='lost'&&!lost.paid&&!lost.stands&&tries>1,{...lost,tries});check('and the file is fetched again by itself, without a reload',back.state==='ready',back);}
  const plots=await page.evaluate(()=>__bq.G.save.fresh().land),bad={price:[],save:[],seen:[]},px={};
  let plot=0;const slots=['l1','l2','l3','l4','l5'];
- for(const i of BOUTIQUE){
+ for(const i of SHOP){
   const r=await page.evaluate(async({i,sid})=>{const {G,B,R,seen,step,wearSlots,riderShot,p1,p2,diff}=__bq,money=()=>{const s=G.save.fresh();return[s.coins,s.gems];};
    if(['horse','gear','trail','jumps','frame','collar'].includes(i.kind))wearSlots();
    const m0=money();B.open('all');const btn=document.querySelector('[data-bq="'+i.id+'"] button');if(!btn)return{why:'no button'};const label=btn.getAttribute('aria-label');
@@ -91,9 +91,13 @@ const HELPERS=()=>{
   if(!r.paid||r.paid[0]!==want[0]||r.paid[1]!==want[1]||!r.label.includes(i.coins+' coins'))bad.price.push([i.id,r]);
   if(!r.have||!r.on)bad.save.push([i.id,r]);if(!(r.v>=25))bad.seen.push([i.id,r]);
  }
- check('all '+BOUTIQUE.length+' are bought from their own button for exactly the price shown',bad.price.length===0,bad.price);
+ check('all '+SHOP.length+' are bought from their own button for exactly the price shown',bad.price.length===0,bad.price);
  check('all of them are in the save and in use straight away',bad.save.length===0,bad.save);
  check('all of them can be seen (changed pixels, smallest first)',bad.seen.length===0,bad.seen.length?bad.seen:Object.entries(px).sort((a,b)=>a[1]-b[1]).slice(0,6));
+
+ if(GIFTS.length){const wrong=await page.evaluate(async list=>{const {G,B,seen,wearSlots}=__bq,out=[];for(const i of list){wearSlots();B.open('all');const row=document.querySelector('[data-bq="'+i.id+'"]');if(!row||row.querySelector('button')||!row.textContent.includes(i.gift))out.push([i.id,'its row',row?.textContent]);G.hidePanels();const c=G.save.fresh().coins;if(B.buy(i.id,true)||B.owned(i.id)||G.save.fresh().coins!==c)out.push([i.id,'was sold']);
+   G.save.sync(s=>{s.boutique.own[i.id]=Date.now();});B.open('all');const btn=document.querySelector('[data-bq="'+i.id+'"] button');btn?.click();G.hidePanels();if(!B.worn(i.id))out.push([i.id,'cannot be put on']);const v=await seen(i.id);if(!(v>=25))out.push([i.id,'not seen',v]);}return out;},GIFTS.map(i=>({id:i.id,gift:i.gift,kind:i.kind})));
+  check('what is a gift stands on the shelf, says how one gets it, and is never sold',wrong.length===0,wrong);}
 
  /* ---- the few that also have a price in gems: the second button takes gems and no coins ---- */
  const dual=BOUTIQUE.filter(i=>i.gems);if(dual.length){const wrong=await page.evaluate(async list=>{const {G,B,R}=__bq,m=()=>{const s=G.save.fresh();return[s.coins,s.gems];},wrong=[];
