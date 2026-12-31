@@ -39,7 +39,7 @@ MAKE IT YOURS
 Choose your rider's face, hair and clothes. Give your horses 19 mane styles, 12 tail styles, and more than 100 things to wear. Build up your ranch and let 20 kinds of pets come along, from a fluffy chick to a small dragon.
 
 FOLLOW A STORY
-A small foal is born with wings too weak to fly. She needs somebody. Around the year the ranch has its own feast days, with letters to deliver and gifts to find.
+A small foal is born with wings too weak to fly. She needs somebody. Around the year the ranch has its own feast days, with letters to deliver and gifts to find. On your rides you can pick wild herbs, and in Marta's copper kettle they turn into potions for your foals.
 
 MADE TO BE CALM
 No ads. No chat with strangers. No real-money purchases. You can play without the internet, and your ranch is saved on your own device.
@@ -66,6 +66,7 @@ No ads. No chat with strangers. No real-money purchases. You can play without th
 | hand feeding, brushing, leading | `assets/features/hands-on.js`, `assets/features/leading.js` |
 | no horse starves or gets ill | horses have no hunger, thirst or grooming needs |
 | the foal with weak wings | `assets/features/foal-tale.js` |
+| wild herbs and Marta's kettle | `assets/features/kettle.js`, checked by `tools/qa-kettle.cjs` |
 | feast days with letters | `assets/feasts-page.mjs`, `assets/features/letter-day.js` |
 | no ads, chat or purchases, offline | `mobile/scripts/native-edition.mjs`: check again on a phone in flight mode |
 

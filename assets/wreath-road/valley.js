@@ -54,7 +54,7 @@ export async function dressValley({G,feast,open}){
  let wait=7,told=false;
  const calm=()=>!document.getElementById('load')&&!G.input?.blocked?.()&&!G.dialogue?.active&&!G.course?.get?.()&&!G.rideDays?.state&&!G.showDay?.state&&!G.trail?.ride&&!G.roundup?.isActive?.()&&!G.foalTale?.busy&&!G.foalTale?.asking&&!G.valleyTales?.busy&&!ui.cardOpen&&!P.flying&&!document.body.classList.contains('freecam');
  const early=()=>{const s=G.save.fresh();return !s||s.story&&s.story.era!=null&&s.story.era<1;};
- feast.hint=dt=>{if(told)return;if(feast.ride.on||feast.film?.running){told=true;return;}if(!calm()||G.letterDay?.feast?.ride.on){wait=Math.max(wait,3);return;}wait-=dt;if(wait>0)return;const year=R.feastYear(new Date()),rec=feast.rec,next=R.welcome(rec,stretches,year),q=feast.now(),b=words.back;
+ feast.hint=dt=>{if(told)return;if(feast.ride.on||feast.film?.running){told=true;return;}if(!calm()||G.letterDay?.feast?.ride.on||G.newYear?.show||G.newYear?.mid){wait=Math.max(wait,3);return;}wait-=dt;if(wait>0)return;const year=R.feastYear(new Date()),rec=feast.rec,next=R.welcome(rec,stretches,year),q=feast.now(),b=words.back;
   if(next==='hint'&&early()){wait=20;return;}told=true;if(!next)return;
   // once in every visit the feast says where it stands, so nobody has to look for it
   if(rec.told!==year)feast.change(r=>{r.told=year;});

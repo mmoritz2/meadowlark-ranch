@@ -15156,7 +15156,7 @@ function tickWorld(stepSeconds){
  hemi.groundColor.copy(C_GROUND_NIGHT).lerp(C_GROUND_DAY,dayF);
  // sprites ignore lighting entirely; dim them by hand or they glow like UI after dark
  for(const s of nameSprites)s.material.color.setScalar(0.30+0.70*dayF);
- const filming=document.body.matches('.wr-film,.ld-film');if(filming!==namesAway){namesAway=filming;for(const plate of nameSprites)plate.layers.mask=filming?0:1;}   // no name plates in the little films of the feasts
+ const filming=document.body.matches('.wr-film,.ld-film,.ny-sky');if(filming!==namesAway){namesAway=filming;for(const plate of nameSprites)plate.layers.mask=filming?0:1;}   // no name plates in the little films of the feasts
  // fog matches the sky: powder blue -> warm gold at the horizon hours -> deep night blue
  _fogCol.copy(C_FOG_DAY).lerp(C_FOG_GOLD,golden);
  _fogCol.lerp(C_FOG_NIGHT,nightNow);
