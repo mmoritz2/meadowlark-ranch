@@ -11,19 +11,19 @@
 const f=Object.freeze,row=(...l)=>f(l.map(f));
 export const HOMES=f({
  windfall:f({id:'windfall',at:f([190,52]),
-  barn:f({x:205.2,z0:41.6,step:3.3,n:8}),pasture:f({x1:209.6,x2:222.4,z1:39,z2:66}),
+  barn:f({x:205.2,z0:41.6,step:3.3,n:8,post:1.68}),pasture:f({x1:209.6,x2:222.4,z1:39,z2:66}),
   house:f({x:172.4,z:54,turn:Math.PI/2}),spot:f([190,47.5,0]),sign:f([193.6,34.2,Math.PI]),gate:f({x:190,z:37.6,turn:Math.PI}),
   plots:row(['o1',176,0],['o2',163,0],['o3',150,-1],['o4',204,0],['o5',217,1],['o6',206,13])}),
  sundown:f({id:'sundown',at:f([-349,212]),
-  barn:f({x:-333.4,z0:196.6,step:3.3,n:8}),pasture:f({x1:-391,x2:-368,z1:197,z2:221}),
+  barn:f({x:-333.4,z0:196.6,step:3.3,n:8,post:1.66}),pasture:f({x1:-391,x2:-368,z1:197,z2:221}),
   house:f({x:-351,z:188.6,turn:0}),spot:f([-347,219.5,Math.PI]),sign:f([-342.6,229.6,0]),gate:f({x:-347,z:225.5,turn:0}),
   plots:row(['s1',-318,192],['s2',-318,205],['s3',-318,218],['s4',-384,231.5],['s5',-370,231.5],['s6',-384,187])}),
  firelight:f({id:'firelight',at:f([-269,-300]),
-  barn:f({x:-255.4,z0:-311.4,step:3.3,n:8}),pasture:f({x1:-285,x2:-263.4,z1:-283,z2:-267}),
+  barn:f({x:-255.4,z0:-311.4,step:3.3,n:8,post:1.62}),pasture:f({x1:-285,x2:-263.4,z1:-283,z2:-267}),
   house:f({x:-266.6,z:-317.6,turn:0}),spot:f([-277,-299,Math.PI/2]),sign:f([-284.4,-303.8,-Math.PI/2]),gate:f({x:-281,z:-299,turn:-Math.PI/2}),
   plots:row(['f1',-257,-259],['f2',-243.5,-256],['f3',-246,-243.8],['f4',-292,-264],['f5',-306,-264],['f6',-318,-262])}),
  loon:f({id:'loon',name:'Loon Lake Shore',at:f([68,20]),
-  barn:f({x:82,z0:2,step:3.3,n:8}),pasture:f({x1:67,x2:76,z1:1,z2:30}),
+  barn:f({x:82,z0:2,step:3.3,n:8,post:1.57}),pasture:f({x1:67,x2:76,z1:1,z2:30}),
   house:f({x:61,z:15,turn:-Math.PI/2}),spot:f([61.6,32.6,2.7]),sign:f([54.6,29.6,-Math.PI/2]),gate:f({x:57.6,z:32.6,turn:-Math.PI/2}),
   plots:row(['k1',76,42],['k2',76,54],['k3',76,66],['k4',90,6],['k5',31,36],['k6',46,45]),
   fences:row([76,17.4],[76,30],[67,30],[67,1],[76,1],[76,13.6]),more:f([row([57.6,30.0],[57.6,24.4],[60.2,22.2]),row([57.6,35.2],[69.4,35.4]),row([84.6,28.2],[84.6,35.4],[82.6,35.4]),row([84.6,-1.2],[84.6,-4.4],[67,-4.4],[63.2,-1.6],[62.6,6.6])]),
@@ -31,7 +31,7 @@ export const HOMES=f({
   boat:f([53.6,27.4,.75]),bell:f([64.6,24.6,-.6]),step:f([79.4,28.2]),
   ground:f([f({box:f([51,-5,85,37]),on:row([59,31.6,79.6,33.6],[77.4,-2.6,79.9,33.2],[65.2,-2.4,78,-1.7],[65.1,-1.8,65.6,31.8],[54.3,13.9,55.2,32.2],[52.6,31.8,60,33.4])})])}),
  barleyfold:f({id:'barleyfold',name:'Barleyfold Homestead',at:f([212,-90]),
-  barn:f({x:218,z0:-97,step:3.3,n:10}),pasture:f({x1:184.5,x2:212.5,z1:-143.6,z2:-126.4}),
+  barn:f({x:218,z0:-97,step:3.3,n:10,post:1.60}),pasture:f({x1:184.5,x2:212.5,z1:-143.6,z2:-126.4}),
   house:f({x:205.4,z:-74.5,turn:Math.PI/2}),spot:f([213.8,-91.5,0]),sign:f([209.4,-105.4,-2.5]),gate:f({x:213.6,z:-100.2,turn:Math.PI}),silo:f([218.7,-102.5,1.5,7.4]),
   plots:row(['b1',230,-106],['b2',230,-94],['b3',230,-82],['b4',230,-70],['b5',242,-106],['b6',242,-94],['b7',242,-82],['b8',242,-70]),
   fences:row([200.4,-126.4],[212.5,-126.4],[212.5,-143.6],[184.5,-143.6],[184.5,-126.4],[196.6,-126.4]),more:f([row([211.2,-100.2],[208.2,-100.2]),row([212.0,-82.6],[212.0,-77.0]),row([212.0,-72.0],[212.0,-66.2],[201.4,-66.2],[200.6,-80.6])]),
@@ -40,7 +40,7 @@ export const HOMES=f({
   ground:f([f({box:f([203,-109,221,-63]),on:row([212.6,-104.5,215.6,-66],[211.2,-75.6,213,-73.4],[212,-108,215,-103])})])})});
 
 /** Meadowlark itself (assets/homes/meadowlark.js). Its stable row looks the other way, into the yard: face 1. */
-export const MEADOW=f({barn:f({x:-29.9,z0:-31.5,step:3.3,n:6,face:1}),hall:f({x:-16.6,z:-15.9,turn:0}),house:f({x:10.6,z:-26.6,turn:0})});
+export const MEADOW=f({barn:f({x:-29.9,z0:-31.5,step:3.3,n:6,face:1,post:1.57}),hall:f({x:-16.6,z:-15.9,turn:0}),house:f({x:10.6,z:-26.6,turn:0})});
 
 /* ---- the lie of the land ---- */
 const clamp=v=>Math.max(0,Math.min(1,v)),soft=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
