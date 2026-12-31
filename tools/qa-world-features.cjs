@@ -183,7 +183,7 @@ const ready=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   out.kinds=P.markerKinds();
   window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyM'})); out.map=document.getElementById('bigmapWrap').style.display;
   window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyM'}));
-  out.forageN=Object.keys(G.world.FORAGE_SPOTS).length; out.ftN=G.tables.FT.length;
+  out.forageN=Object.keys(G.world.FORAGE_SPOTS).length+(G.kettle?.K.PLANTS.length||0); out.ftN=G.tables.FT.length;
   out.npcN=G.quest.NPC_DEFS.filter(d=>!d.folk).length; out.venueN=G.tables.EVENTS3.filter(e=>e.at||e.race||e.dressage).length;
   return out;
  });
