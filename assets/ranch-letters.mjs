@@ -10,7 +10,7 @@ import {skyLetter} from './two-skies/plan.mjs?v=1';
 import {lampLetter} from './moon-lamp/plan.mjs?v=1';
 import {pageLetter} from './keepsake/plan.mjs?v=1';
 import {brewLetter} from './kettle/plan.mjs?v=1';
-import {windLetter} from './sky-isles/plan.mjs?v=1';
+import {windLetter} from './sky-isles/plan.mjs?v=sky-flights-1';
 import {yearLetter} from './new-year/plan.mjs?v=1';
 const GIFT='(?:a running braid|a title|a new way of standing|a golden name plate)',GIFTS=GIFT+'(?:(?:, '+GIFT+')* and '+GIFT+')?',FIND=' You find them under 🐎 My Horses, or in Care under 🎁 Level gifts\\.';
 const WHY='An exclusive horse|🎟️ (?<season>[^:]{1,40}) (?:pass|deluxe|banner) horse|🏅 A champion week on the weekly board|📷 First place in the weekly photo gallery|🏰 Top of the club\'s weekly (?:Merit Stars|Star Points) board|Five days of riding in one week';

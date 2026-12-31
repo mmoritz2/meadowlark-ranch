@@ -2,13 +2,13 @@
    winged horse near one of the warm winds. While a rider is above the clouds the valley is not drawn; grass, flowers, hoof prints and the
    sky are the valley's own and simply go on up here. Everything is asked from where the rider is, nothing is remembered: whoever leaves
    by any way at all, by diving, by the map, by a race, gets the valley back at once. */
-import {OFFSET,RADIUS,CEILING,THROUGH,ISLES,ISLETS,SHAPES,TOWERS,POND,BROOK_HALF,along,towerAir,towerStop} from './plan.mjs?v=1';
+import {OFFSET,RADIUS,CEILING,THROUGH,ISLES,ISLETS,SHAPES,TOWERS,POND,BROOK_HALF,along,towerAir,towerStop} from './plan.mjs?v=sky-flights-1';
 import {loadIsle,rockMaterial} from './rock.js?v=1';
-import {createCloudSea,BILLOW} from './clouds.js?v=1';
+import {createCloudSea,BILLOW} from './clouds.js?v=sky-flights-1';
 import {createFeel} from './feel.mjs?v=1';
-import {createWater} from './water.js?v=1';
-import {createGrown} from './grow.js?v=1';
-import {createTowers} from './towers.js?v=1';
+import {createWater} from './water.js?v=sky-flights-1';
+import {createGrown} from './grow.js?v=sky-flights-1';
+import {createTowers} from './towers.js?v=sky-flights-1';
 import {createNineStones} from './nine-stones.js?v=1';
 import {createFoam} from './foam.js?v=1';
 import {copyMaterial} from '../endless/ground.mjs?v=larkgate-1';

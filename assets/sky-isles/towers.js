@@ -1,6 +1,6 @@
 /* The Nest Towers: two round towers of hewn stone, broken long ago, and in each a nest of branches where gryphlings sleep. Every stone
    is laid by the numbers in plan.mjs, so what one sees and what one bumps into are the same. The stone itself is the rock of the islands. */
-import {TOWERS,SPOTS,isle,wallTop,doorHalf} from './plan.mjs?v=1';
+import {TOWERS,SPOTS,isle,wallTop,doorHalf} from './plan.mjs?v=sky-flights-1';
 import {rockMaterial} from './rock.js?v=1';
 const {sin,cos,abs,max,min,floor,PI,hypot,sqrt}=Math,TAU=PI*2,wrap=a=>Math.atan2(sin(a),cos(a)),soft=(a,b,x)=>{const k=max(0,min(1,(x-a)/(b-a)));return k*k*(3-2*k);};
 export const die=s=>{let a=s;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};

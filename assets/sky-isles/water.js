@@ -1,6 +1,6 @@
 /* The water of High Meadow: the spring pond, the brook, and the long fall over the rim. One program for all three. The fall never reaches
    anything: on the way down it frays into strands, the strands into drops, and the last of it drifts away as mist over the clouds. */
-import {isle,POND,BROOK_HALF,brookAt,brookLevel,along,BROOK} from './plan.mjs?v=1';
+import {isle,POND,BROOK_HALF,brookAt,brookLevel,along,BROOK} from './plan.mjs?v=sky-flights-1';
 const I=isle('meadow'),G=9.8,V=12.5;
 /** metres fallen after t seconds, with the air pushing back */
 export const fallen=t=>V*(t-V/G*(1-Math.exp(-G*t/V)));

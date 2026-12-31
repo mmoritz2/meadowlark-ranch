@@ -1,6 +1,6 @@
 /* Feature package 'sky-isles': three islands above the clouds. This file holds the ways up and down, what is remembered and what is
    given; the islands themselves are in assets/sky-isles/ and are only fetched when somebody comes near a warm wind. */
-import * as K from '../sky-isles/plan.mjs?v=1';
+import * as K from '../sky-isles/plan.mjs?v=sky-flights-1';
 export const id='sky-isles';
 export function install(G){
  const S=G.save,W=G.world,P=G.horse?.player,T=G.THREE;if(!P||!W||!T)return;
@@ -11,8 +11,8 @@ export function install(G){
  const taken=()=>!!(G.course?.get?.()||G.course?.drillActive?.()||G.raceTogether?.busy||G.rideDays?.state||G.showDay?.state||G.photoStudio?.on||G.valleyTales?.busy||G.valleyTales?.filming||G.foalTale?.busy||G.worldPkg?.vehicle?.()||G.oldMine?.mine?.on||G.airSchool?.active?.());
 
  /* ---- fetched when needed ---- */
- const load=()=>sky?Promise.resolve(sky):coming||=Promise.all([import('../sky-isles/world.js?v=1'),import('../sky-isles/nine.js?v=1'),wind()]).then(async([m,n])=>{const s=await m.createSky({G,onIn,onOut});nine=n.createNine({G,sky:s,feel:s.feel,kept});return sky=s;}).catch(e=>{console.warn('sky islands',e);failed++;return null;}).finally(()=>{coming=null;});
- const wind=()=>art?Promise.resolve(art):making||=Promise.all([import('../air-school-art.mjs?v=air-school-1'),import('../shadow-clock/card.js?v=old-mine-1'),import('../sky-isles/wind.js?v=1')]).then(([m,c,b])=>{card||=c.createCard({G,onAct:act});art=m.createAirArt(G,{calm:calm(),ground:W.groundH,surface:W.groundH});art.setRings([]);art.setLifts(K.WINDS.map(w=>({x:w.x,z:w.z,r:K.WIND_R,h:66,power:9,y:W.groundH(w.x,w.z)})));bands=b.createWindBands(T,G);G.scene.add(bands.mesh);return art;}).catch(e=>{console.warn('warm wind',e);failed++;return null;}).finally(()=>{making=null;});
+ const load=()=>sky?Promise.resolve(sky):coming||=Promise.all([import('../sky-isles/world.js?v=sky-flights-1'),import('../sky-isles/nine.js?v=sky-flights-1'),wind()]).then(async([m,n])=>{const s=await m.createSky({G,onIn,onOut});nine=n.createNine({G,sky:s,feel:s.feel,kept});return sky=s;}).catch(e=>{console.warn('sky islands',e);failed++;return null;}).finally(()=>{coming=null;});
+ const wind=()=>art?Promise.resolve(art):making||=Promise.all([import('../air-school-art.mjs?v=sky-flights-1'),import('../shadow-clock/card.js?v=old-mine-1'),import('../sky-isles/wind.js?v=sky-flights-1')]).then(([m,c,b])=>{card||=c.createCard({G,onAct:act});art=m.createAirArt(G,{calm:calm(),ground:W.groundH,surface:W.groundH});art.setRings([]);art.setLifts(K.WINDS.map(w=>({x:w.x,z:w.z,r:K.WIND_R,h:66,power:9,y:W.groundH(w.x,w.z)})));bands=b.createWindBands(T,G);G.scene.add(bands.mesh);return art;}).catch(e=>{console.warn('warm wind',e);failed++;return null;}).finally(()=>{making=null;});
 
  /* ---- through the clouds: mist closes, the place changes, mist opens again when everything runs ---- */
  async function through(label,small,fn){if(busy)return false;busy=true;const misty=G.travelMist?.cover?.(label,night(),{small,ready:()=>!busy,most:9000});if(misty)await pause(230);try{await fn();}catch(e){console.warn('sky islands',e);}busy=false;return true;}
@@ -92,7 +92,7 @@ export function install(G){
 
  /* ---- a ring of light in the grass of the High Meadow: here the flights above the clouds begin ---- */
  const RING={x:54,z:137,yaw:.9,r:2.5},flown=s=>Object.keys(s.airSchool?.best||{}).filter(k=>/^sky/.test(k)).length;let ring=null,asked=0;
- async function hang(){if(ring||asked)return;asked=1;try{const m=await import('../air-school-art.mjs?v=air-school-1'),y=sky.floor(X+RING.x,Z+RING.z);ring=m.createAirArt(G,{calm:calm(),ground:W.groundH,surface:W.groundH,gold:true});ring.setRings([{x:X+RING.x,y:y+RING.r+.35,z:Z+RING.z,yaw:RING.yaw,r:RING.r}]);}catch(e){console.warn('sky ring',e);}}
+ async function hang(){if(ring||asked)return;asked=1;try{const m=await import('../air-school-art.mjs?v=sky-flights-1'),y=sky.floor(X+RING.x,Z+RING.z);ring=m.createAirArt(G,{calm:calm(),ground:W.groundH,surface:W.groundH,gold:true});ring.setRings([{x:X+RING.x,y:y+RING.r+.35,z:Z+RING.z,yaw:RING.yaw,r:RING.r}]);}catch(e){console.warn('sky ring',e);}}
  W.addThing?.({kind:'skyring',id:'skyring',x:X+RING.x,z:Z+RING.z,g:null,reach:5,label:()=>!sky?.on||P.flying||ride||taken()?'':'The flights above the clouds (E)',use:()=>{if(!winged())return G.toast?.('Come back on a horse with wings, and you can fly from island to island.');G.airSchool?.open?.('sky');}});
  G.on('tick',(dt,t)=>{if(!sky?.on){if(ring)ring.group.visible=false;return;}if(!ring)return void hang();const busyAir=!!G.airSchool?.active?.();ring.group.visible=!busyAir;if(!busyAir)ring.update(Math.min(dt||0,.1),t??seconds,{});});
  G.quest?.addAch?.({id:'cloudrings',icon:'☁️',label:'From island to island',desc:'Fly all six flights above the clouds',v:s=>flown(s),goal:6,r:{g:6,c:600}});

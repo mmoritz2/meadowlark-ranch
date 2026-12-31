@@ -4,7 +4,7 @@
  * water]. tools/air-school/plan.mjs lays the rings on that line for the three grades, lifts each one clear of every
  * tree, roof, rock and wall, and writes the finished places to assets/air-school/rings.mjs. */
 import {RINGS} from './air-school/rings.mjs?v=air-school-1';
-import {GRADES,gradeOf} from './air-school-rules.mjs?v=air-school-1';
+import {GRADES,gradeOf} from './air-school-rules.mjs?v=sky-flights-1';
 const deg=Math.PI/180;
 export const COURSES=Object.freeze([
  {id:'meadow',name:'Low Meadow',place:'The pasture',idea:'Five wide rings and one landing.',tip:'Hold Wings to climb. Let go and she glides.',

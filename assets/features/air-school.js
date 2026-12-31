@@ -3,7 +3,7 @@
 export const id='air-school';
 export function install(G){
  const $=G.$,P=G.horse.player;let kit=null,loading=null,page=null,hud=null,F=null,current=null,ours=false;
- const load=()=>kit?Promise.resolve(kit):loading||(loading=Promise.all([import('../air-school-rules.mjs?v=air-school-1'),import('../air-school-courses.mjs?v=air-school-1'),import('../air-school/flight.mjs?v=air-school-1'),import('../air-school/hud.mjs?v=air-school-1'),import('../sky-herd.mjs?v=air-school-1'),import('../air-school/bodies.mjs?v=air-school-1'),import('../air-school/sky.mjs?v=1')]).then(([rules,valley,flight,h,sky,bodies,up])=>{
+ const load=()=>kit?Promise.resolve(kit):loading||(loading=Promise.all([import('../air-school-rules.mjs?v=sky-flights-1'),import('../air-school-courses.mjs?v=sky-flights-1'),import('../air-school/flight.mjs?v=sky-flights-1'),import('../air-school/hud.mjs?v=sky-flights-1'),import('../sky-herd.mjs?v=sky-flights-1'),import('../air-school/bodies.mjs?v=sky-flights-1'),import('../air-school/sky.mjs?v=1')]).then(([rules,valley,flight,h,sky,bodies,up])=>{
   const high=up.createSkySchool(G,{herd:(plan,breeds)=>flight.createHerdFlight(G,sky,plan,{nearBody:bodies.nearBodies(G,{breeds})})}),courses={COURSES:[...valley.COURSES,...high.COURSES],courseOf:id=>valley.courseOf(id)||high.courseOf(id),flightOf:(id,g)=>valley.flightOf(id,g)||high.flightOf(id,g)};
   F=flight.createFlights(G,{calmMotion:calm,taught,hud:{begin:f=>hud.begin(f),phase:(p,f)=>hud.phase(p,f),say:t=>hud.say(t),update:(...a)=>hud.update(...a),result:f=>hud.result(f),end:()=>hud.end()}});
   hud=h.createHud(G,{flights:()=>F,onStop:()=>stop('stopped'),onAgain:()=>again(),onNext:()=>{const n=nextOf(current?.id);F.close();if(n)start(n.id,current.grade);},onDone:()=>F.close(),
@@ -65,7 +65,7 @@ export function install(G){
  }
  const active=()=>{const v=F?.view();if(!v||v.phase==='down'&&F.flight?.ended)return null;const{kind,ring,rings,t,alt,gliding,landed}=v;return{kind,id:v.id,ring,rings,t,alt,gliding,landed};};
 
- const api=G.airSchool={COURSES:[],open(part){load().then(async k=>{if(!page)page=(await import('../air-school/page.mjs?v=stall-photos-1')).createPage(G,{why,start,sky:kit.high.COURSES,ready:()=>!active()});page.open(part);}).catch(()=>{});return true;},
+ const api=G.airSchool={COURSES:[],open(part){load().then(async k=>{if(!page)page=(await import('../air-school/page.mjs?v=sky-flights-1')).createPage(G,{why,start,sky:kit.high.COURSES,ready:()=>!active()});page.open(part);}).catch(()=>{});return true;},
   ready:()=>load().then(()=>true),why,start,lesson,active,stop,
   lifts:{add(l){let r=null,gone=false;const go=()=>{if(!gone)r=F.lifts.add(l);};if(kit)go();else load().then(go).catch(()=>{});return{remove(){gone=true;r?.remove();}};},at:(x,z,y)=>F?F.lifts.at(x,z,y):0},
   shadow:{show(on){if(kit)F.shadow(on);else if(on)load().then(()=>F.shadow(true)).catch(()=>{});}},score:l=>kit?kit.rules.score(l):null,inspect:()=>F?{...F.view(),art:F.art(),press:F.press}:null,get kit(){return kit;},get flights(){return F;}};

@@ -3,8 +3,8 @@
  * she goes and how tight she turns, a moment before the game moves her.
  *
  * Nothing here can be lost: no clock runs out, a ring that was missed waits, and every landing is a good end. */
-import {AIR,createAir,stepAir,airSpeed,createTurn,turnGain,settleAt,leashTurn,liftAt,createRun,score} from '../air-school-rules.mjs?v=air-school-1';
-import {createAirArt} from '../air-school-art.mjs?v=air-school-1';
+import {AIR,createAir,stepAir,airSpeed,createTurn,turnGain,settleAt,leashTurn,liftAt,createRun,score} from '../air-school-rules.mjs?v=sky-flights-1';
+import {createAirArt} from '../air-school-art.mjs?v=sky-flights-1';
 import {FOAM} from './sky-courses.mjs?v=1';
 import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=hollowpeak-owned-water-1';
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);

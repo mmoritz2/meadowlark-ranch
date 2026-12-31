@@ -10,7 +10,7 @@ import {FAMILY_GLADES} from '../families/plan.mjs?v=1';
 import {SKY_GLADES} from '../two-skies/plan.mjs?v=1';
 import {PAGE_GLADES} from '../keepsake/plan.mjs?v=1';
 import {KETTLE_GLADES} from '../kettle/plan.mjs?v=1';
-import {ISLE_GLADES} from '../sky-isles/plan.mjs?v=1';
+import {ISLE_GLADES} from '../sky-isles/plan.mjs?v=sky-flights-1';
 import {LAMP_GLADES} from '../moon-lamp/plan.mjs?v=1';
 const R=Math.PI/180,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 /** the eye's height, its radius, and the slant it was bored on: the height of the sun when the light finds the slab */

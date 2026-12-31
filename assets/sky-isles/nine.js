@@ -1,7 +1,7 @@
 /* What there is to find above the clouds: nine long feathers of the mare Cirrus, the mare herself on the High Meadow, and her herd that goes
    round the islands. Where they lie and what is said: plan.mjs. What is remembered and given: features/sky-isles.js. */
-import {FEATHERS,MARE,OFFSET,isle} from './plan.mjs?v=1';
-import {createSkyHerd} from '../sky-herd.mjs?v=air-school-1';
+import {FEATHERS,MARE,OFFSET,isle} from './plan.mjs?v=sky-flights-1';
+import {createSkyHerd} from '../sky-herd.mjs?v=sky-flights-1';
 const {sin,cos,PI,hypot,max,min}=Math,wrap=a=>Math.atan2(sin(a),cos(a));
 
 /** one long feather, painted barb by barb: blue at the root like the sky over her back, white where the wind gets hold of it */

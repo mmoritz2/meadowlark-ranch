@@ -1,6 +1,6 @@
 /* What grows on the islands: the ranch's own photographed trees and mossy stones, set by hand in groups, the rest thrown by a fixed die.
    All of it is one parent in world places, because the trees think in world places. */
-import {OFFSET,ISLES,ISLETS,isle,POND,BROOK_HALF,along,SPOTS} from './plan.mjs?v=1';
+import {OFFSET,ISLES,ISLETS,isle,POND,BROOK_HALF,along,SPOTS} from './plan.mjs?v=sky-flights-1';
 import {die,taken,treeRows} from './planting.mjs?v=1';
 import {createValleyTrees} from '../endless/trees.mjs?v=larkgate-1';
 import {copyMaterial} from '../endless/ground.mjs?v=larkgate-1';

@@ -1,6 +1,6 @@
 /* A warm wind as one sees it from far away: bands of light air with golden dust in them, wound round and round, wider toward the top,
    until they are lost in the sky. The leaves, the seeds and the circling birds in it are those of the flying school. One draw call. */
-import {WINDS,WIND_R} from './plan.mjs?v=1';
+import {WINDS,WIND_R} from './plan.mjs?v=sky-flights-1';
 const TALL=72,BANDS=4;
 export function createWindBands(T,G){
  const P=[],A=[],ix=[],n=150;for(const w of WINDS){const y=G.world.groundH(w.x,w.z);for(let b=0;b<BANDS;b++)for(let i=0;i<=n;i++){const u=i/n;for(const s of [-1,1]){P.push(w.x,y,w.z);A.push(u,s,b/BANDS*6.2832+w.x,.6+.4*Math.sin(b*2.3+w.z));}if(i<n){const o=P.length/3-2;ix.push(o,o+1,o+2,o+1,o+3,o+2);}}}

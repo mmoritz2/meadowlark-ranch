@@ -1,6 +1,6 @@
 /* The page of the flying school: eight pictures from our own valley, six from above the clouds, the feathers you have beside each. */
-import {COURSES} from '../air-school-courses.mjs?v=air-school-1';
-import {GRADES,feathersOf} from '../air-school-rules.mjs?v=air-school-1';
+import {COURSES} from '../air-school-courses.mjs?v=sky-flights-1';
+import {GRADES,feathersOf} from '../air-school-rules.mjs?v=sky-flights-1';
 import {ribbonColour,featherSvg} from './feathers.mjs?v=air-school-1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function createPage(G,{why,start,sky=[],ready=()=>true}){

@@ -4,8 +4,8 @@
  * `path` is the line as somebody who has flown there would draw it: [x, z, metres over the clouds]. tools/air-school/plan-sky.mjs lays
  * the rings on it, clear of every rock, tower and tree, and writes them to sky-rings.mjs. */
 import {SKY_RINGS} from './sky-rings.mjs?v=1';
-import {gradeOf} from '../air-school-rules.mjs?v=air-school-1';
-import {OFFSET} from '../sky-isles/plan.mjs?v=1';
+import {gradeOf} from '../air-school-rules.mjs?v=sky-flights-1';
+import {OFFSET} from '../sky-isles/plan.mjs?v=sky-flights-1';
 const deg=Math.PI/180;
 /** how deep a flight goes into the clouds at the most: they carry her there like water */
 export const FOAM=3.2;

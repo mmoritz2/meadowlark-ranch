@@ -8,7 +8,7 @@ import {equineAppearance} from './native-horse-fantasy.js?v=equestrian-style-202
 import {pearlShade} from './native-horse-customization.js?v=horse-surface-1';
 import {FANTASY_PAINT,FANTASY_PAINT_GLSL,paintName} from './fantasy-coat-paint.js?v=sky-isles-1';
 import {naturalPointStrength} from './horse-coat-surface.js?v=coat-surface-1';
-import {naturalCoat,ownShade,laidOver,grownHair} from './akhal-coats.js?v=zorse-1';
+import {naturalCoat,ownShade,laidOver,grownHair} from './akhal-coats.js?v=sky-flights-1';
 
 /** Markings that a breed's own picture already shows. */
 const PATTERNED=new Set(['pinto','appaloosa','leopard','dapple']);

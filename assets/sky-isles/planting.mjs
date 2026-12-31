@@ -1,6 +1,6 @@
 /* Where the trees of the islands stand: set by hand in groups, thrown by a fixed die, so the same in every game. No browser and no THREE,
    because the rings of the flights above the clouds are laid round these trees (tools/air-school/sky.mjs). */
-import {OFFSET,ISLES,ISLETS,isle,POND,BROOK_HALF,along,SPOTS} from './plan.mjs?v=1';
+import {OFFSET,ISLES,ISLETS,isle,POND,BROOK_HALF,along,SPOTS} from './plan.mjs?v=sky-flights-1';
 const [X,,Z]=OFFSET;
 export const die=s=>{let a=s;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};
 /** is a place on an island taken: by water, by a tower, by the fire place? `e` more metres are kept free */

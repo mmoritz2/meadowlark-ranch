@@ -23,10 +23,10 @@
 import {publicName} from './safe-names.mjs?v=safe-chat-2';
 import {TACK_PIECES} from './tack-collection.mjs?v=tack-summon-20261007';
 import {JOURNEY_CHAPTERS,journeyGearId} from './features/rider-journey-rules.mjs?v=rider-journey-1';
-import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=tall-post-1';
+import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=sky-flights-1';
 import {TALE,SCARVES,COATS,FEARS} from './foal-tale-rules.mjs?v=foal-tale-1';
 import {IDS as LAND_IDS} from './keepsake/plan.mjs?v=1';
-import {ISLES as SKY_ISLES,FEATHERS as SKY_FEATHERS} from './sky-isles/plan.mjs?v=1';
+import {ISLES as SKY_ISLES,FEATHERS as SKY_FEATHERS} from './sky-isles/plan.mjs?v=sky-flights-1';
 import {HERBS,HERB_IDS} from './kettle/plan.mjs?v=1';
 import {WISHES} from './new-year/plan.mjs?v=1';
 import {TALE_IDS,STEPS} from './valley-tales/rules.mjs?v=valley-tales-2';
