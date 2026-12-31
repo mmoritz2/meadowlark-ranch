@@ -10,7 +10,8 @@ const CSS=`#mlLine{position:fixed;left:50%;top:calc(20px + env(safe-area-inset-t
 body:is(.se-ov-open,.se-screen-open,.se-frame-open,.dialogue-open,.freecam,.posing,.photo-studio,.sc-card,.sc-rest) #mlLine{display:none!important}
 @media(max-height:500px){#mlLine{left:calc(50% + 47px);top:calc(8px + env(safe-area-inset-top));font-size:15.5px;padding:7px 16px 8px;max-width:min(376px,calc(100vw - 474px));gap:5px}#mlLine i{width:150px;height:4px}}
 @media(max-width:600px){#mlLine{top:calc(188px + env(safe-area-inset-top));font-size:16px}}
-@media(prefers-reduced-motion:reduce){#mlLine i b{transition:none}}`;
+@media(prefers-reduced-motion:reduce){#mlLine i b{transition:none}}
+body.ml-lamp :is(#rushQuick,#seWay,#ftWay){display:none!important}`;
 
 /* ---- the lamp ---- */
 function moth(T){   // the smith's own moth on the roof of the lamp: one wing drawn, the other its mirror
@@ -81,14 +82,14 @@ void main(){float sz=.052+.050*at.w*at.w,t=uTime;vec3 c=way(t),f=way(t+.05)-c;f.
 export function createStage({G,onTouch}){
  const T=G.THREE,W=G.world,H=G.horse,P=H.player,A=G.anim,few=smallMemory(),ground=W.groundH,V=new T.Vector3(),D=new T.Vector3(),own=o=>{o.onBeforeRender=()=>{};o.raycast=()=>{};return o;};
  const root=new T.Group();root.name='The old lamp';root.position.set(K.LAMP.x,ground(K.LAMP.x,K.LAMP.z),K.LAMP.z);root.rotation.y=K.LAMP.turn;G.scene.add(root);root.updateMatrixWorld(true);
- let fire=null,glow=null,small=null,light=null,clock=0,on=0,want=0,S=null,line=null,said='',until=0,built=null,solid=false,feet=0;
+ let fire=null,glow=null,small=null,light=null,clock=0,on=0,want=0,S=null,line=null,said='',until=0,built=null,solid=false,feet=0,still=false;
  const tone=(f,sec,v,late=0,kind='sine')=>G.beep?.(f,f*1.002,sec,kind,v,late),RISE=[261.63,329.63,392,440,523.25,659.25,783.99,880];
  function build(){return built||=(async()=>{const art=W.ranchBuilderArt;if(!art?.kit)throw Error('builder not ready');forge(T,art,root);fire=own(flame(T));glow=own(halo(T));small=own(swarm(T,few));fire.visible=glow.visible=false;root.add(fire,glow,small);
   light=G.lampLight?.lamp?.('#ffc987',0,20,1.45)||null;if(light){light.name='Old lamp | light';light.position.y=FLAME+.02;root.add(light);}
   root.updateMatrixWorld(true);W.colliders?.push({x:K.LAMP.x,z:K.LAMP.z,r:.34,height:2.9});solid=true;small.visible=fire.visible=glow.visible=true;root.visible=false;await G.programWarmup?.soon?.(root,6000,{files:true});small.visible=fire.visible=glow.visible=false;root.visible=true;return true;})().catch(e=>{built=null;root.clear();throw e;});}
  /* ---- the line ---- */
  function say(key,part){if(!line){const s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);line=document.createElement('div');line.id='mlLine';line.setAttribute('role','status');line.innerHTML='<span></span><i aria-hidden="true"><b></b></i>';document.body.appendChild(line);}
-  const text=K.SAY[key]||'';if(text&&text!==said&&clock>until-1.4){said=text;until=clock+3;line.firstChild.textContent=text;line.classList.add('on');}else if(text&&text===said)until=Math.max(until,clock+1);if(clock>until&&said){said='';line.classList.remove('on');}
+  const text=K.SAY[key]||'';if(text&&text!==said&&(clock>until-1.4||key==='loud')){said=text;until=clock+3;line.firstChild.textContent=text;line.classList.add('on');}else if(text&&text===said)until=Math.max(until,clock+1);if(clock>until&&said){said='';line.classList.remove('on');}
   line.classList.toggle('near',part>=0);if(part>=0)line.lastChild.firstChild.style.width=Math.round(part*100)+'%';}
  const hush=()=>{said='';until=0;line?.classList.remove('on','near');};
  /* ---- she ---- */
@@ -113,7 +114,7 @@ export function createStage({G,onTouch}){
  function lightUp(alone){want=1;S={m:K.begin(),e:null,alone:!!alone,notes:0,burn:0};[392,523.25,659.25].forEach((f,i)=>tone(f,1.2,.035,i*.16));return S;}
  function putOut(){want=0;hush();if(S?.e){H.standing.away(S.e);}S=null;if(green)green.visible=false;}
  function tick(dt,{busy=false,night=true}={}){
-  clock+=dt;if(!solid)return;const far=hyp(P.pos.x-K.LAMP.x,P.pos.z-K.LAMP.z);root.visible=far<240;if(S&&busy){putOut();}
+  clock+=dt;if(!solid)return;const far=hyp(P.pos.x-K.LAMP.x,P.pos.z-K.LAMP.z);root.visible=far<240;if(still!==(!!S&&!S.alone&&far<45)){still=!still;document.body.classList.toggle('ml-lamp',still);}if(S&&busy){putOut();}
   on+=((want?1:0)-on)*Math.min(1,dt*(want?1.7:1.1));const lit=on>.01,flick=.94+.04*Math.sin(clock*9.7)+.02*Math.sin(clock*23.1);fire.visible=glow.visible=lit;fire.material.uniforms.uTime.value=clock%600;fire.material.uniforms.uOn.value=on;glow.material.opacity=on*flick*.85;if(light)light.intensity=on*flick*7.5;
   const moths=S?S.m.step==='out'?0:S.alone?K.smooth(0,16,S.burn):S.m.moths:0,u=small.material.uniforms;u.uMany.value+=clamp(moths-u.uMany.value,-dt*.5,dt*.5);u.uTime.value=clock%3600;u.uOn.value=on;small.visible=u.uMany.value>.003&&far<70;
   if(!S)return;S.burn+=dt;

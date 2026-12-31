@@ -210,7 +210,7 @@ def plumage(p, kind, c, X, f, down, trunk, low, n0, wob, fray, dots):
         back = np.interp(out, [-.8, -.2, .3, .8], [.150, .125, .108, .088]); c = mix(c, black, .97 * near * (1 - ease((down - back - .010 * fray) / .014)) * ease((out + .95) / .15)); c = mix(c, black, .7 * keep * ease((.16 - out) / .1) * near * np.exp(-((down - back - .012) / .012) ** 2))
     ink = (.0135, .0105, .0095); side = np.abs(n0[:, 0]); pearls = lambda s, r, q, keep, m, col=(.74, .71, .65): mix(c, col, .96 * m * (1 - ease((dots(s, r, q, keep) - .70) / .30)))
     def ring(z0, y0, rows, w=1., soft=.006):       # the eye of a wing on his quarter: [radius, colour] from outside to inside, on both sides
-        nonlocal c; r = np.hypot((z - z0) / w, y - y0) + .0016 * noise(X * [1, .25, 1], .005, 43); on_ = (1 - head) * ease((side - .10) / .15) * (1 - low * .6)
+        nonlocal c; r = np.hypot((z - z0) / w, y - y0) + .0006 * noise(X * [1, .25, 1], .006, 43); on_ = (1 - head) * ease((side - .10) / .15) * (1 - low * .6)
         for radius, col in rows: c = mix(c, col, .97 * on_ * (1 - ease((r - radius) / soft)))
     if kind == 'monarch':                         # black legs, chest, mask and back line, all of it strung with white pearls like the edge of the wing
         chest = (1 - head) * ease((z - .47 + .07 * wob(.10, 83) + .02 * fray) / .035) * (1 - ease((y - 1.33 + .05 * wob(.09, 84)) / .04)) * (1 - low); c = mix(c, ink, .97 * chest)
@@ -222,7 +222,7 @@ def plumage(p, kind, c, X, f, down, trunk, low, n0, wob, fray, dots):
         for z0, long, lean in ((.47, .26, -.12), (.31, .36, -.08), (.13, .30, -.03), (-.05, .33, .02), (-.23, .40, .06), (-.40, .36, .12), (-.55, .22, .16)):
             t = (1.50 - y) / long; m = np.maximum(m, (1 - ease((np.abs(z - z0 - lean * t - .012 * wob(.08, 83)) + .006 * fray - .030 * np.clip(1 - t, 0, 1) ** .65) / .007)) * (t < 1))
         c = mix(c, ink, .97 * m * (1 - head) * (1 - low * .4)); spine = (1 - ease((a - .045 - .010 * wob(.06, 33) - .006 * fray) / .010)) * ease((n0[:, 1] - .3) / .25) * (1 - head) * ease((y - 1.18) / .06); c = mix(c, ink, .97 * spine)
-        leg = (1 - trunk * ease((y - .9) / .05)); band = np.exp(-((y - np.where(z < 0, .66, .56) + .03 * wob(.06, 84)) / .055) ** 2) * leg; c = mix(c, (.040, .150, .560), .92 * band * np.clip(.62 + 1.1 * wob(.012, 87), 0, 1))
+        leg = (1 - trunk * ease((y - .9) / .05)); band = np.exp(-((y - np.where(z < 0, .60, .50) + .02 * wob(.09, 84)) / .085) ** 2) * leg; c = mix(c, ink, .85 * band); c = mix(c, (.013, .036, .125), .75 * band * band * np.clip(.80 + .5 * wob(.030, 87), 0, 1))
         c = mix(c, ink, .95 * near * keep * (1 - ease((np.abs(out - np.interp(down, [.16, .30, .50], [.18, .30, .52])) + edge - .07) / .05)) * on(.20, .56, .03))
     if kind == 'peacockeye':                      # one great eye on each quarter, blue in black in gold, and dark and gold by turns under the mane
         ring(-.40, 1.20, ((.176, (.700, .500, .215)), (.150, (.0150, .0100, .0110)), (.112, (.034, .046, .220)), (.078, (.120, .190, .560))), .96)
@@ -232,8 +232,8 @@ def plumage(p, kind, c, X, f, down, trunk, low, n0, wob, fray, dots):
     if kind == 'morpho':                          # bright blue over shoulder, back and quarters, night blue below, and pearls where the two meet
         line = y + .10 * n0[:, 1] - 1.05 - .05 * wob(.14, 82) - .015 * fray - .10 * ease((z - .30) / .32); up = ease(line / .16) * (1 - .55 * head); c = mix(c, (.0100, .012, .030), .92 * (1 - ease((line + .05) / .10)) * (1 - head)); c = mix(c, (.0165, .150, .520), .55 * up * np.clip(.70 + .6 * wob(.09, 83), 0, 1))
         c = pearls(.052, .0100, 85, .85, (1 - head) * np.exp(-((line + .055) / .050) ** 2) * (1 - low * .5), (.70, .80, .92)); c = mix(c, (.0100, .012, .030), .90 * near * keep * ease((down - .32 + .03 * fray) / .06)); c = pearls(.030, .0055, 87, .60, near * keep * on(.26, .46, .04), (.70, .80, .92))
-    if kind == 'lunamoth':                        # moon white with a breath of green, rose legs, and a small moon in a golden ring on brow and quarter
-        c = mix(c, (.245, .105, .135), .70 * np.clip(f['ear_edge'], 0, 1)); ring(-.38, 1.25, ((.066, (.100, .035, .055)), (.057, (.700, .520, .120)), (.043, (.360, .110, .180)), (.031, (.730, .740, .680))), 1.18, .005)
+    if kind == 'lunamoth':                        # moon white with a breath of green, rose legs, and a small moon in a golden ring on his brow
+        c = mix(c, (.245, .105, .135), .70 * np.clip(f['ear_edge'], 0, 1)); leg = 1 - trunk * ease((y - .9) / .05); c = mix(c, (.440, .270, .285), .75 * leg * ease((.80 - y + .05 * wob(.07, 84)) / .34) * ease((y - .30) / .12))
         q = np.hypot(a / .85, (down - .185)) + .0010 * fray; b_ = near * keep * ease((out - .2) / .2)
         for radius, col in ((.036, (.100, .035, .055)), (.031, (.700, .520, .120)), (.024, (.360, .110, .180)), (.0175, (.73, .74, .68))): c = mix(c, col, .97 * b_ * (1 - ease((q - radius) / .004)))
         c = mix(c, (.300, .080, .150), .5 * near * ease((down - .40) / .10))

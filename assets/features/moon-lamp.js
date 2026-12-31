@@ -41,8 +41,10 @@ export function install(G){
  function look(){shown=!kept().mare&&(!!kept().seen||!!(S.fresh()?.inbox||[]).some(q=>q.id===K.LETTER.id));}
  W.mapMarkers?.push({x:K.LAMP.x,z:K.LAMP.z,glyph:'🌙',label:'The old lamp',hidden:()=>!shown});W.miniMarkers?.push({x:K.LAMP.x,z:K.LAMP.z,col:'#c9e4a8',r:4,hidden:()=>!shown});
 
+ let bare=false;const sweep=()=>{const p=G.photoscans,was=p?.excludesGroundCover;if(!was)return;p.excludesGroundCover=(x,z)=>K.trodden(x,z)||was(x,z);bare=true;};
+
  /* ---- every moment ---- */
- G.on('tick',(dt0,t0)=>{const dt=Math.min(typeof dt0==='number'?dt0:dt0?.dt||.016,.1);if(!(dt>0)||document.getElementById('load'))return;
+ G.on('tick',(dt0,t0)=>{const dt=Math.min(typeof dt0==='number'?dt0:dt0?.dt||.016,.1);if(!(dt>0)||document.getElementById('load'))return;if(!bare)sweep();
   if(rest)restTick(dt);const t=day();if(stage){stage.tick(dt,{busy:busy(),night:K.isNight(t)});if(stage.on&&!stage.on.alone){if(t>.075&&t<K.NIGHT.to)G.time.setDay(t-dt/480*.96);}}   // the night waits for her
   slow-=dt;if(slow>0)return;slow=.5;if(document.hidden||failed>3)return;const d=far();if(d<210&&!stage?.ready&&H.RIG?.()?.ready)load();if(d<120&&!kept().mare&&K.isNight(t))model();});
  G.on('interval30',()=>post());G.on('boot',()=>setTimeout(()=>{rec=null;post();look();},12500));G.on('rebuild',()=>{rec=null;});
