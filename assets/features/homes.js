@@ -1,4 +1,4 @@
-/* Feature package 'homes': the three ranches in the orchard, the red land and the snow (assets/homes/plan.mjs). They stand in the world
+/* Feature package 'homes': the five ranches besides Meadowlark (assets/homes/plan.mjs). They stand in the world
    from the first day. Each is put together, a slice at a time, when somebody comes near it or lives there; far away it rests unseen.
    Buying and moving in: features/ranch.js. */
 import * as K from '../homes/plan.mjs?v=2';

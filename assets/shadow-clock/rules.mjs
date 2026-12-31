@@ -2,7 +2,7 @@
    the shadow, and where it lies a slab sleeps in the grass. Here is only what can be reckoned: the sun, the spot, the pace of
    the evening, what has been found. Nothing here knows the page. */
 import {HOB_GLADES} from '../old-maps/plan.mjs?v=1';
-import {ROUND_GLADES} from '../hobs-round/places.mjs?v=ribbon-new-1';
+import {ROUND_GLADES} from '../hobs-round/places.mjs?v=old-homes-1';
 import {FALLS_GLADES} from '../ribbon-falls/plan.mjs?v=1';
 import {TALE_GLADES} from '../valley-tales/places2.mjs?v=1';
 import {FIREFLY_GLADES} from '../ride-days/firefly-place.mjs?v=1';

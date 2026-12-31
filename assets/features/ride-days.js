@@ -6,7 +6,7 @@ export function install(G){
  const S=G.save,P=G.horse?.player,T=G.tables;if(!P)return;
  let game=null,UI=null,SUI=null,FUI=null,last=null;const made={},loading={};   // `game` is the one that is being ridden
  const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),kept=()=>K.clean(S.fresh()?.rideDays),ver='?v=1';
- const GAME={tall:{fetch:()=>import('../ride-days/tall-ride.js?v=steady-now-1').then(m=>m.createTallRide),say:'📦 Wren is fetching the parcels.',busy:'Bring the post round first, or press the cross.',fly:'Not with a tower on your back! Bring the post round first.'},
+ const GAME={tall:{fetch:()=>import('../ride-days/tall-ride.js?v=old-homes-1').then(m=>m.createTallRide),say:'📦 Wren is fetching the parcels.',busy:'Bring the post round first, or press the cross.',fly:'Not with a tower on your back! Bring the post round first.'},
   mill:{fetch:()=>import('../ride-days/mill-ride.js?v=steady-now-1').then(m=>m.createMillRide),say:'The mill run is being set up.',busy:'Ride the mill run to its end first, or press the cross.',fly:'Not between the ropes! Ride the mill run to its end first.'},
   steady:{fetch:()=>import('../ride-days/steady-ride.js?v=families-1').then(m=>m.createSteadyRide),say:'Somebody has lost a horse.',busy:'Bring the runaway home first, or press the cross.',fly:'Wings would frighten it even more! Bring the runaway home first.'},
   firefly:{fetch:()=>import('../ride-days/firefly-ride.js?v=1').then(m=>{FUI=m;return m.createFireflyRide;}),say:'The fireflies are waking up.',busy:'Ride until the light is out, or press the cross.',fly:'No wings tonight! The fireflies stay low.'}};
