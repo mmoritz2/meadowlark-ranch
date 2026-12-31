@@ -1,4 +1,4 @@
-import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=hollowpeak-owned-water-1';
+import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=fair-view-1';
 /* Feature package 'course-guide'. Owned by that package: edit only this file and the inline hot
    spots assigned to it. See index.js for the contract. Nothing runs at import time.
 

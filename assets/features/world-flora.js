@@ -1,4 +1,4 @@
-import {createDesertPlantRenderCells} from '../desert-plant-render-cells.mjs?v=desert-plant-cells-1';
+import {createDesertPlantRenderCells} from '../desert-plant-render-cells.mjs?v=fair-view-1';
 import {dressBotanicalPetals} from '../botanical-petals.mjs?v=botanical-petals-1';
 import {grazedTuftScale} from '../meadow-tufts.mjs?v=hollowpeak-cascades-1-commons-landscape-1-connected-landforms-1';
 import {applyChalkGrassMesh,applyChalkFlowerMesh} from '../chalk-grazing.mjs?v=chalk-grazing-1';
@@ -38,7 +38,7 @@ import {respondHollowpeakThawMatrix} from '../hollowpeak-thaw-floor.mjs?v=hollow
 import {coldCoverProfile} from '../cold-woodland.mjs?v=cold-woodland-1-final-environment-1';
 import {applyPastoralGrassMesh} from '../pastoral-cover.mjs?v=pastoral-cover-1-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-final-environment-1';
 import {oasisContainsWater} from '../oasis-art.js?v=living-oasis-1';
-import {createDesertArt} from '../desert-art.js?v=botanical-desert-1';
+import {createDesertArt} from '../desert-art.js?v=fair-view-1';
 import {getFoliageTexture} from '../world-art.js?v=world-cinematic-1';
 import {patchSeeThrough,patchSeeThroughWood,seeThroughMaterial} from '../see-through.mjs?v=see-through-2';
 import {breezy} from '../weather/wind.mjs?v=1';
