@@ -29,7 +29,7 @@ export const LANDMARK_SITES=Object.freeze([['larkspur',-172,-4,9],['watertower',
    goes when its trunk is in the way: a bench put under it on purpose keeps its shade. Round a building there is room for
    the crown of either. */
 export function inTheWay(thing,kind,x,z,own=0,strewn=false){
- if(thing.trees&&kind==='bush')return false;   // a glade: the grass and the flowers stay
+ if(thing.trees&&kind==='bush')return false;   // a glade: the grass and the flowers stay, a cactus as tall as a house does not
  const dx=Math.abs(x-thing.x),dz=Math.abs(z-thing.z),tree=kind==='tree';
  if(thing.half)return Math.max(dx,dz)<thing.half+(tree?2:0);
  const r=thing.r||.3,near=tree?Math.max(r+.5,own+r*.6)+(strewn?.3+Math.min(1.6,r*.5):0):kind==='rock'?r+Math.max(.5,own*.9+.1):r+.5;
@@ -103,9 +103,9 @@ export function createMakeRoom({G,rocks=[],groves=[],glades:asked=[],sites=LANDM
  function gatherFields(at,trunk){
   const have=new Set(fields.map(f=>f.mesh));
   G.scene.traverse(o=>{const n=o.isInstancedMesh&&(o.instanceMatrix.count||o.count);if(!n||!o.visible||have.has(o)||!(GROWS.test(o.name)||o.userData.treePoints))return;
-   o.updateWorldMatrix(true,false);const f={mesh:o,kind:TRUNK.test(o.name)||o.userData.treePoints?'tree':'bush',strewn:!!o.userData.treePoints,x:new Float32Array(n),z:new Float32Array(n),away:new Map(),bodies:new Map()};
+   o.updateWorldMatrix(true,false);const f={mesh:o,kind:TRUNK.test(o.name)||o.userData.treePoints?'tree':/cactus/.test(o.name)?'cactus':'bush',strewn:!!o.userData.treePoints,x:new Float32Array(n),z:new Float32Array(n),away:new Map(),bodies:new Map()};
    for(let i=0;i<n;i++){o.getMatrixAt(i,m);if(Math.abs(m.determinant())<1e-9||i>=o.count&&!m.elements[12]&&!m.elements[14]){f.x[i]=NaN;continue;}m.premultiply(o.matrixWorld);f.x[i]=m.elements[12];f.z[i]=m.elements[14];
-    if(at&&(f.kind==='tree'||/cactus/.test(o.name))){const l=at('c',f.x[i],f.z[i],trunk);if(l.length){f.bodies.set(i,l);for(const c of l)bodies.add(c);}}}
+    if(at&&(f.kind==='tree'||f.kind==='cactus')){const l=at('c',f.x[i],f.z[i],trunk);if(l.length){f.bodies.set(i,l);for(const c of l)bodies.add(c);}}}
    fields.push(f);});
  }
 
