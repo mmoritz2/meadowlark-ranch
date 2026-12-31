@@ -8,6 +8,7 @@ export const HOLLOWPEAK_WATER_BEHAVIOR_PROFILE='hollowpeak-owned-water-1';
  * This adapter does not certify terrain admission, actor shape, or transitions.
  */
 export function readOwnedHollowpeakWater(world,x,z){
+ const pond=world?.millPond?.waterAt?.(x,z);if(pond)return pond; // Amberwood's mill pond (assets/amber-pond-art.js)
  const queries=world?.fallsLandscape?.ownedQueries;
  if(typeof queries?.waterAt!=='function'||typeof world.groundH!=='function')return null;
  const water=queries.waterAt(x,z,{groundAt:world.groundH});

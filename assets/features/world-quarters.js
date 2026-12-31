@@ -1,5 +1,6 @@
 import {createAmberwoodLeafGeometry,seatAmberwoodLeafLitter} from '../amberwood-leaf-litter.mjs?v=amberwood-worked-clearing-1';
-import {installMillPond,waitForMillPondImages} from '../mill-pond.mjs?v=mill-pond-2-final-environment-1';
+import {LEVEL as POND_LEVEL,MILL,MIDDLE,WHEEL,RAFT,BOOM,out as fromMill,edge as pondEdge,shore as pondShore} from '../amber-pond.mjs?v=1';
+import {digPond,buildPond} from '../amber-pond-art.js?v=1';
 import {createSnowDrifts} from '../snow-drifts.mjs?v=snow-drifts-3';
 import {createFrostpineVillageArt,frostpineBakeBudget,frostpinePrivateResources} from '../frostpine-village.mjs?v=natural-ground-3';
 import {createRegionalWorkshopArt} from '../regional-workshops.mjs?v=ochre-windmill-camera-1';
@@ -44,7 +45,7 @@ export function install(G){
  const player=H.player,groundH=W.groundH;
  const P={sites:{},draws:0,mergedFrom:0,inst:0,instItems:0,buildings:0,npcs:0,things:0,colliders:0,anim:[],objs:[],scanTrees:[],willowTrees:[],reedSources:[],ponds:[]};
  G.quartersPkg=P;
- P.pondContains=(x,z)=>P.ponds.some(p=>(x-p.x)**2+(z-p.z)**2<(p.r+.12)**2)||!!P.frostpineArt?.iceContains(x,z);
+ P.pondContains=(x,z)=>P.ponds.some(p=>p.contains(x,z))||!!P.frostpineArt?.iceContains(x,z);
  /* Every object this package puts in the scene, kept in one list. It is what lets a QA run
     measure what the four settlements cost by switching them off and on again inside one
     browser session — the only way to get a draw-call delta that is not swamped by the
@@ -173,7 +174,6 @@ export function install(G){
    const mesh=own(new THREE.Mesh(merged,m));mesh.name='quarter_baked';
    mesh.castShadow=shadow!==false&&e.cast;mesh.receiveShadow=true;
    scene.add(mesh);out.push(mesh);
-   if(P.millPondSource){if(m===P.millPondSource.waterMaterial)P.millPondSource.water=mesh;if(m===P.millPondSource.bankMaterial)P.millPondSource.bank=mesh;}
   }
   if(g.parent)g.parent.remove(g);
   P.mergedFrom+=n;P.draws+=out.length;
@@ -255,22 +255,10 @@ export function install(G){
     allowed to jump and a corral rail is exactly that. */
  function fence(pts){for(let i=1;i<pts.length;i++)W.walls.push({x1:pts[i-1][0],z1:pts[i-1][1],x2:pts[i][0],z2:pts[i][1]});}
 
- /* ================= 4. water, in a valley whose ground cannot be dug ================= */
- /* The terrain is an analytic height field and nothing in a feature package can cut a hole in
-    it, so a pool takes its level from the highest ground inside it and then wears a skirt: a
-    bevelled collar from the waterline out and down to meet the ground, which is mud at a mill
-    pond, silt at a mere and drifted snow at a tarn. The shallow side then reads as a reedy edge
-    and the deep side as water, which is what standing water looks like anyway. */
+ /* ================= 4. water =================
+    Each marsh pool takes its level from the highest ground inside it (assets/willowmere-landscape.js then digs their beds);
+    the mill pond has a bed and a level of its own in assets/amber-pond.mjs. */
  function waterLevel(x,z,r){let hi=groundH(x,z);for(let k=0;k<20;k++){const a=k/20*Math.PI*2;for(const f of [0.5,0.8,1]){const y=groundH(x+Math.cos(a)*r*f,z+Math.sin(a)*r*f);if(y>hi)hi=y;}}return hi;}
- const WATER_OPT={roughness:0.14,metalness:0.3,transparent:true,opacity:0.88};
- function pool(g,x,z,r,col,bank){
-  const y=waterLevel(x,z,r)+0.06;
-  const w=put(G_DISC,col,r,r,1,x,y,z,g,WATER_OPT);
-  w.rotation.x=-Math.PI/2;w.castShadow=false;
-  const drop=Math.max(0.4,y-groundH(x+r*1.15,z)+0.3);
-  const sk=put(G_SKIRT,bank,r,drop,r,x,y-drop/2,z,g);sk.castShadow=false;
-  const site={x,z,r,y};P.ponds.push(site);P.millPondSource={site,waterMaterial:w.material,bankMaterial:sk.material,water:null,bank:null};return site;
- }
 
  /* ================= 5. things to do when you get there ================= */
  /* A door: stand near a building and press E for the panel it houses. Same shape as world.js's,
@@ -382,33 +370,46 @@ export function install(G){
   const F=frame(300,-300),solid=new THREE.Group(),flat=new THREE.Group();
   const T_DARK='#4e3a26',T_MID='#7a5a3a',T_PALE='#a8834e',T_BONE='#c6ab7c',IRON='#3a3d40',STONE='#7d7468',MOSS='#4f5c34',SOOT='#31281f',RUST='#8e4a2a';
 
-  /* The hollow inward of the stop is the only dip out here, which is why the mill is on it and
-     not anywhere else. */
-  const pnd=F.at(30,-20),pat=pad(pnd[0],pnd[1],12,1.1);
-  const POND=pool(solid,pat[0],pat[1],12.5,'#41564a',MOSS);
+  /* The mill stands on the north-east bank of its pond, always at the same place; strewn trees keep off (assets/make-room.mjs).
+     The height of its floor is taken before the bed is dug, because the front of the house hangs over the water. */
+  const millGround=groundH(MILL.x,MILL.z);digPond(W);P.millGround=millGround;
+  const middle=fromMill(...MIDDLE),POND={x:middle[0],z:middle[1],r:10.4,y:POND_LEVEL,contains:(x,z)=>pondShore(x,z)<.42};P.ponds.push(POND);
   /* Logs floated in the pond waiting for the saw, and a boom of chained trunks holding them in. */
   const floats=[];
-  for(let i=0;i<9;i++){const a=rr(0,6.28),d=rr(2,8.5);floats.push({x:POND.x+Math.cos(a)*d,y:POND.y-0.05,z:POND.z+Math.sin(a)*d,sx:rr(3.4,6.2),sy:0.26,sz:0.26,ry:rr(0,6.28),c:i%3?'#6b5336':'#7d6340'});}
-  for(let i=0;i<11;i++){const a=i/11*2.1-0.4;floats.push({x:POND.x+Math.cos(a)*11.5,y:POND.y-0.02,z:POND.z+Math.sin(a)*11.5,sx:3.6,sy:0.3,sz:0.3,ry:a+Math.PI/2,c:'#5d4830'});}
-  workshopLogs(floats,false,190,'Amberwood | floating barked logs');
+  const afloat=([x,z,long,thick,turn,low],c)=>{const p=fromMill(x,z);floats.push({x:p[0],y:POND.y-(low??.05),z:p[1],sx:long,sy:thick,sz:thick,ry:MILL.yaw+turn,c});};
+  for(let i=0;i<9;i++){for(let k=0;k<4;k++)rr(0,1);afloat(RAFT[i],i%3?'#6b5336':'#7d6340');}   // the four draws keep every later seeded place where it was
+  for(const b of BOOM)afloat(b,'#5d4830');
+  workshopLogs(floats,true,190,'Amberwood | raft and boom among the lilies');   // course-clear.js clears what lies beside a race, except lilies
+  /* a swimming horse goes round the raft and round the loose trunks */
+  {const w=fromMill(-1.9,8.25);collide(w[0],w[1],2.3);for(const[x,z,long,,turn]of RAFT.slice(6))for(const k of[-.36,0,.36]){const p=fromMill(x+Math.cos(turn)*long*k,z-Math.sin(turn)*long*k);collide(p[0],p[1],.55);}}
   /* Sedge round the waterline, which is what turns a disc of water into a pond. */
   const sedge=[];
-  for(let i=0;i<220;i++){const a=rr(0,6.28),d=POND.r*rr(0.9,1.4),x=POND.x+Math.cos(a)*d,z=POND.z+Math.sin(a)*d;
-   sedge.push({x,y:Math.min(groundH(x,z),POND.y)-0.08,z,sx:rr(0.34,0.58),sy:rr(0.7,1.4),sz:rr(0.34,0.58),ry:rr(0,6.28),c:rnd()<0.4?'#b5a25e':'#ffffff'});}
+  for(let i=0;i<220;i++){const a=rr(0,6.28),u=rr(0,1),w=rr(0.34,0.58),h=rr(0.7,1.4),w2=rr(0.34,0.58),ry=rr(0,6.28),c=rnd()<0.4?'#b5a25e':'#ffffff';
+   /* in clumps, half of them with their feet in the water, none before the mill and the wheel, and gaps where one can walk in */
+   const at=pondEdge(a/6.28+.012*Math.sin(a*19),-.5+1.4*u*u+.3*Math.sin(i*2.4)),[x,z]=fromMill(...at),free=at[1]<5.4&&at[0]>-10.4&&at[0]<6.4||Math.sin(a*4+.9)+.6*Math.sin(a*9)<-.25?0:1;
+   sedge.push({x,y:groundH(x,z)-0.06,z,sx:w*1.75*free,sy:(h+Math.max(0,POND.y-groundH(x,z)))*free,sz:w2*1.75*free,ry,c});}
   P.reedSources.push(scatter(G_TUFT,reedTexture(),sedge,false,170));
 
   /* The sawmill: stone footings out of the bank, a plank shed, a loading apron, and a launder
      carrying pond water across to the wheel. The wheel is the one thing in Amberwood that
      moves, so it is built outside the bake and hung on the gable afterwards. */
-  const mil=pad(F.at(17,-16)[0],F.at(17,-16)[1],6,0.7),mg=new THREE.Group(),MYAW=F.yaw+0.15;
+  const mil=[MILL.x,MILL.z],mg=new THREE.Group(),MYAW=MILL.yaw;
   bx(mg,STONE,0,0.55,0,7.6,1.1,5.6); bx(mg,STONE,0,1.4,-2.6,7.6,0.8,0.5);
   shack(mg,T_PALE,6.8,4.8,3.6,1.6,2.3,1.1); roof(mg,T_DARK,6.8,4.8,1.5,4.7);
   bx(mg,T_MID,0,1.16,3.2,6.8,0.14,1.6);
   for(const s of [-1,1])beam(mg,T_MID,s*3.1,1.2,3.0,s*3.1,4.5,-1.0,0.09);
   bx(mg,T_DARK,-4.3,2.3,0,0.9,0.5,4.4);                              // the launder, running in off the pond
   bx(mg,'#2f4c46',-4.3,2.46,0,0.72,0.06,4.2);                        // and the water standing in it
-  for(let i=0;i<4;i++)beam(mg,T_MID,-4.3,0.2,-1.9+i*1.3,-4.3,2.1,-1.9+i*1.3,0.07);
-  workshop.queue(mg,'mill');place(solid,mg,mil[0],mil[1],MYAW);
+  for(let i=0;i<4;i++)beam(mg,T_MID,-4.3,-1.6,-1.9+i*1.3,-4.3,2.1,-1.9+i*1.3,0.07);
+  /* what stands in the water: the quay under the house, the legs of the loading deck, and two trestles that carry the wheel's axle */
+  const axle=POND.y+WHEEL.top-millGround;
+  bx(mg,STONE,0,-0.94,0,7.7,1.9,5.7);
+  for(const x of [-3.2,-1.1,1.1,3.2])cy(mg,T_DARK,x,-0.45,3.86,0.11,3.1);
+  bx(mg,T_DARK,0,1.0,3.86,6.7,0.16,0.14);
+  for(const z of [WHEEL.z-1.08,WHEEL.z+1.08]){for(const s of [-1,1])beam(mg,T_DARK,WHEEL.x+s*1.05,-2.0,z,WHEEL.x+s*0.1,axle+0.12,z,0.1);bx(mg,T_MID,WHEEL.x,axle-0.2,z,0.62,0.18,0.2);bx(mg,T_MID,WHEEL.x,axle-1.25,z,1.3,0.12,0.1);}
+  cy(mg,IRON,WHEEL.x,axle,WHEEL.z,0.1,2.5).rotation.x=Math.PI/2;
+  cy(mg,T_DARK,-6.05,-0.55,7.35,0.13,2.6);cy(mg,T_DARK,5.2,-0.3,5.75,0.13,1.6);
+  workshop.queue(mg,'mill');place(solid,mg,mil[0],mil[1],MYAW,millGround-groundH(mil[0],mil[1]));
   collide(mil[0],mil[1],4.7);
   const wh=new THREE.Group();
   for(const s of [-1,1])for(let k=0;k<16;k++){
@@ -418,8 +419,8 @@ export function install(G){
    const m=bx(wh,T_PALE,Math.cos(a)*2.15,Math.sin(a)*2.15,0,0.34,0.95,1.5);m.rotation.z=a;
    beam(wh,T_MID,0,0,0,Math.cos(a)*2.4,Math.sin(a)*2.4,0,0.06);}
   cy(wh,IRON,0,0,0,0.16,1.7).rotation.x=Math.PI/2;
-  const wpt=world(mil[0],mil[1],MYAW,-4.3,-2.9);
-  wh.position.set(wpt[0],groundH(mil[0],mil[1])+2.5,wpt[1]);wh.rotation.y=MYAW;
+  const wpt=fromMill(WHEEL.x,WHEEL.z);collide(wpt[0],wpt[1],1.9);
+  wh.position.set(wpt[0],POND.y+WHEEL.top,wpt[1]);wh.rotation.y=MYAW;
   wh.name='quarter_wheel';workshop.upgradeDynamic(wh,'wheel');scene.add(own(wh));P.draws+=3;P.anim.push('mill wheel');
   G.on('tick',dt=>{if(hyp(player.pos.x,player.pos.z,wpt[0],wpt[1])<220)wh.rotation.z-=dt*0.35;});
 
@@ -479,13 +480,14 @@ export function install(G){
      of what has already been through. */
   /* The log deck: six courses of small stuff stacked square on bearers, not a heap. Thin logs —
      the first pass had them at nearly a metre through and the deck read as a cairn of boulders. */
-  const deck=F.at(12,-3),dy=groundH(deck[0],deck[1]),logs=[],BARK=['#6b5336','#7b6340','#5f4a2e','#83694a'];
+  const deck=F.at(4.2,-16.3),dy=groundH(deck[0],deck[1]),logs=[],BARK=['#6b5336','#7b6340','#5f4a2e','#83694a'];
   for(let row=0;row<6;row++)for(let i=0;i<7-row;i++){
    const off=(i-(6-row)/2+0.5)*0.64,w2=world(deck[0],deck[1],F.yaw,off,row*0.05);
    logs.push({x:w2[0],y:dy+0.42+row*0.58,z:w2[1],sx:rr(4.4,6.2),sy:0.29,sz:0.29,ry:F.yaw+Math.PI/2+rr(-0.02,0.02),c:BARK[(row+i)%4]});}
   for(const s of [-1,1]){const w2=world(deck[0],deck[1],F.yaw,s*2.3,0.7);logs.push({x:w2[0],y:dy+0.16,z:w2[1],sx:0.3,sy:0.3,sz:4.6,ry:F.yaw,c:'#4e3a26'});}
   const deck2=F.at(-4,21),d2y=groundH(deck2[0],deck2[1]);
   for(let row=0;row<4;row++)for(let i=0;i<5-row;i++)logs.push({x:deck2[0]+(i-(4-row)/2+0.5)*0.56,y:d2y+0.34+row*0.5,z:deck2[1]+row*0.05,sx:rr(2.0,2.7),sy:0.25,sz:0.25,ry:0.2,c:BARK[(row+i)%4]});
+  collide(deck[0],deck[1],2.4);collide(deck2[0],deck2[1],1.5);
   workshopLogs(logs,true,260,'Amberwood | stacked sawn timber');
   const yard=F.at(6,2),yg=new THREE.Group();
   for(const s of [-1,1]){bx(yg,T_MID,s*1.5,0.5,0,0.24,1.0,0.24);bx(yg,T_MID,s*1.5,0.5,1.4,0.24,1.0,0.24);}
@@ -495,12 +497,12 @@ export function install(G){
   const stumps=[];
   for(let i=0;i<38;i++){const a=rr(0,6.28),d=rr(14,64),x=F.cx+Math.cos(a)*d,z=F.cz+Math.sin(a)*d;
    if(Math.hypot(x,z)>448)continue;
-   stumps.push({x,y:groundH(x,z)+0.02,z,sx:rr(0.34,0.62),sy:rr(0.4,0.9),sz:rr(0.34,0.62),ry:rr(0,6.28),c:i%2?'#6b5336':'#7a6142'});}
+   stumps.push({x,y:groundH(x,z)+0.02,z,sx:rr(0.34,0.62),sy:rr(0.4,0.9),sz:rr(0.34,0.62),ry:rr(0,6.28),c:i%2?'#6b5336':'#7a6142'});if(pondShore(x,z)<1.5)stumps.pop();}
   scatter(G_TAP,WHITE,stumps,true,260);
   const fallen=[];
   for(let i=0;i<24;i++){const a=rr(0,6.28),d=rr(12,50),x=F.cx+Math.cos(a)*d,z=F.cz+Math.sin(a)*d;
    if(Math.hypot(x,z)>448)continue;
-   fallen.push({x,y:groundH(x,z)+0.2,z,sx:rr(2.4,5.2),sy:0.33,sz:0.33,ry:rr(0,6.28),rz:rr(-0.05,0.05),c:i%3?'#6b5336':'#7d6340'});}
+   fallen.push({x,y:groundH(x,z)+0.2,z,sx:rr(2.4,5.2),sy:0.33,sz:0.33,ry:rr(0,6.28),rz:rr(-0.05,0.05),c:i%3?'#6b5336':'#7d6340'});if(pondShore(x,z)<3.6)fallen.pop();}
   workshopLogs(fallen,true,240,'Amberwood | fallen barked timber');
 
   /* Keep these placed maples as replaceable fallbacks. The photoscan installer
@@ -538,7 +540,8 @@ export function install(G){
    if(Math.hypot(x,z)>452)continue;
    leaves.push({x,y:groundH(x,z)+0.07+rnd()*0.03,z,sx:rr(0.3,0.55),sy:1,sz:rr(0.24,0.42),ry:rr(0,6.28),c:AMBER[(rnd()*AMBER.length)|0]});}
   const amberLeaves=scatter(createAmberwoodLeafGeometry(THREE),WHITE,leaves,false,150);
-  P.amberwoodLeaves=seatAmberwoodLeafLitter({mesh:amberLeaves,items:leaves,groundH});
+  /* what fell on the pond drifts on it */
+  P.amberwoodLeaves=seatAmberwoodLeafLitter({mesh:amberLeaves,items:leaves,groundH:(x,z)=>{const g=groundH(x,z);return g<POND.y&&pondShore(x,z)<1.8?POND.y+.002:g;}});
 
   /* A hitching rail, a sign to arrive under, and three people. */
   const rail=F.at(3,-6),rg=new THREE.Group();
@@ -548,7 +551,7 @@ export function install(G){
   const sgn=F.at(-9,2),sg=new THREE.Group();signboard(sg,'AMBERWOOD MILL',3.6);place(solid,sg,sgn[0],sgn[1],F.yaw+Math.PI);
   bake(solid,true);bake(flat,false);
 
-  trough('amber:pond',POND.x,POND.z,POND.r+3.4,'🪣 Let your horse drink at the mill pond','🪣 % drinks deep at the mill pond.');
+  trough('amber:pond',POND.x,POND.z,12.6,'🪣 Let your horse drink at the mill pond','🪣 % drinks deep at the mill pond.');
   P.things++;
   W.addThing({kind:'qlook',id:'q:amber:tower',x:twr[0],z:twr[1],g:null,reach:6.6,label:()=>'🔭 The Amberwood fire lookout (E)',
    use:()=>toast('🔭 The ladder is padlocked at the second lift. Sten has the key, and Sten is out raking leaves.')});
@@ -565,7 +568,7 @@ export function install(G){
   for(const p of [lodge,office,cott,kil])W.miniMarkers.push({x:p[0],z:p[1],col:'#d98f3a',r:2.4});
   // Full precision, already placed owners for presentation-only ground cover.
   // Rounded P.sites remain map/telemetry only; no siting or interaction changes.
-  P.amberwoodClearing={arrival:[F.cx,F.cz],arrivalBack:F.at(9,0),mill:[...mil],millFront:world(mil[0],mil[1],MYAW,0,4.8),lodge:[...lodge],lodgeFront:world(lodge[0],lodge[1],F.yaw+.5,0,6.4),office:[...office],officeFront:world(office[0],office[1],F.yaw-.55,0,3.6),workyard:[...yard],logDeck:[...deck]};
+  P.amberwoodClearing={arrival:[F.cx,F.cz],arrivalBack:F.at(9,0),mill:[...mil],millFront:fromMill(6.2,2.0),lodge:[...lodge],lodgeFront:world(lodge[0],lodge[1],F.yaw+.5,0,6.4),office:[...office],officeFront:world(office[0],office[1],F.yaw-.55,0,3.6),workyard:[...yard],logDeck:[...deck]};
   P.sites.amberwood={mill:[mil[0]|0,mil[1]|0],lodge:[lodge[0]|0,lodge[1]|0],tower:[twr[0]|0,twr[1]|0],pond:[POND.x|0,POND.z|0],level:+POND.y.toFixed(2)};
  }
 
@@ -1121,10 +1124,8 @@ vQMistUV=uv;
     other animated landmarks install their own handlers beside their geometry. */
  G.on('tick',dt=>{try{tickSmoke(dt);tickFade(dt);}catch(e){}});
 
- P.millPondArtReady=Promise.resolve().then(()=>Promise.all([W.countrysideFieldsReady,G.photoscans?.countrysideVistaReady,G.vistas?.landmarkStoneworkReady,W.ranchBuilderArt?.ready,G.worldPkg?.barleyfoldWallArtReady])).then(async()=>{
-  await waitForMillPondImages(W.ranchBuilderArt.materials.stone);
-  P.millPondArt=installMillPond(G,P.millPondSource);G.on('tick',(dt,t)=>P.millPondArt?.update(t));return P.millPondArt;
- }).catch(error=>{P.millPondArtError=error.message;console.warn('Amberwood keeps original mill pond',error);return null;});
+ try{P.millPondArt=buildPond(G,{floor:P.millGround,soil:P.willowmereArt?.landscape.group.getObjectByName('Willowmere | soil shore')?.material});own(P.millPondArt.group);W.millPond=P.millPondArt;}catch(e){G.errors.push('Mill pond: '+e.message);console.error(e);}
+ P.millPondArtReady=Promise.resolve(P.millPondArt||null);
  if(P.frostpineArt){
   W.groundSurfaces.push(P.frostpineArt.supportAt);
   P.frostpineArt.stats.groundedActors=[];

@@ -15559,6 +15559,7 @@ const waterReflections=createWaterReflections({scene,renderer,camera,material:wa
   const planes=[...(G.world.hollowpeakHydrology?.reflectionPlanes(x,z)??(['pool','tarn'].map(k=>({distance:Math.max(0,Math.hypot(x-HOLLOWPEAK[k].x,z-HOLLOWPEAK[k].z)-HOLLOWPEAK[k].r),level:HOLLOWPEAK[k].level,refreshIntervalMs:100})))),{distance:Math.abs(z-riverZ(x)),level:riverLevel(x)},
    {distance:loonLake.distanceToWater(x,z),level:loonLake.level}];
   const marsh=G.quartersPkg?.willowmereArt?.landscape;if(marsh)planes.push({distance:Math.max(0,marsh.shore(x,z)),level:marsh.level,refreshIntervalMs:100});
+  const mill=G.world.millPond;if(mill)planes.push({distance:Math.max(0,mill.shore(x,z)),level:mill.level,refreshIntervalMs:100});
   const oasis=G.worldPkg?.oasis;if(oasis)planes.push({distance:Math.max(0,Math.hypot(x-oasis.x,z-oasis.z)-oasis.r),level:oasis.y,refreshIntervalMs:100});
   if(z<STREAM_JOIN)planes.push({distance:Math.abs(x-streamX(z)),level:streamLevel(z)});
   return planes.sort((a,b)=>a.distance-b.distance)[0];
