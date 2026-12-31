@@ -1836,7 +1836,7 @@ followCamera.register=root=>{registerCamera(root);solidWorld.register(root,{prim
 
 /* ================= renderer / scene / sky / light ================= */
 // The canvas itself is multisampled only in a headset, which draws straight into it.
-const renderer=new THREE.WebGLRenderer({antialias:/OculusBrowser|Quest|Pico/i.test(navigator.userAgent),preserveDrawingBuffer:true});
+let renderer;try{renderer=new THREE.WebGLRenderer({antialias:/OculusBrowser|Quest|Pico/i.test(navigator.userAgent),preserveDrawingBuffer:true});}catch(e){window.GameLoading?.noPictures?.();throw e;}   // a browser may refuse to draw in three dimensions at all: say so
 // An iPhone closes an app that takes too much memory: there the numbers of the shapes lie on the graphics card only. Should it
 // ever be taken away, they are gone, and the ranch opens anew where the player was.
 const SMALL=smallMemory();G.small=SMALL;THREE.ImageBitmapLoader.late=renderer.shadowMap.slight=!!SMALL;const arrayRest=SMALL?createArrayRest({renderer}):null,slimBuffers=SMALL?createSlimBuffers({renderer}):null,shapeFolds=SMALL?createShapeFolds({scene:()=>scene,onCard:arrayRest.onCard}):null,pictureSleep=SMALL&&!/[?&]whole\b/.test(location.search)?createPictureSleep({renderer,scene:()=>scene,busy:image=>pictureKeeper.busy(image)}):null;let shapesFolded=0;
