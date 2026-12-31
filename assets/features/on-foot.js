@@ -1,4 +1,4 @@
-import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=hollowpeak-owned-water-1';
+import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=fair-view-1';
 import {wayTo} from '../ranch-things.mjs?v=ranch-alive-1';
 /* Feature package 'on-foot' — getting off the horse and walking about.
 

@@ -6,7 +6,7 @@
 import {AIR,createAir,stepAir,airSpeed,createTurn,turnGain,settleAt,leashTurn,liftAt,createRun,score} from '../air-school-rules.mjs?v=sky-flights-1';
 import {createAirArt} from '../air-school-art.mjs?v=sky-flights-1';
 import {FOAM} from './sky-courses.mjs?v=1';
-import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=hollowpeak-owned-water-1';
+import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=fair-view-1';
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const TUNE=[523.3,587.3,659.3,784,880,1046.5,1174.7,1318.5];
 /* Keeping a place in the herd: how close is "in place", how many beats make the flight, how long one beat of it is. */

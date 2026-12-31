@@ -1,4 +1,4 @@
-import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=hollowpeak-owned-water-1';
+import {readOwnedHollowpeakWater} from '../hollowpeak-water-behavior.mjs?v=fair-view-1';
 /* Feature package 'horse-roster' — the roster itself.
    Star rarity on every horse; named coats and procedural coats; per-fantasy stat ceilings and
    mastery perks; the fantasy catalogue with its sources (shop, Starfall call, season track,

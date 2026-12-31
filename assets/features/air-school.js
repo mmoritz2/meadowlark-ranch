@@ -3,7 +3,7 @@
 export const id='air-school';
 export function install(G){
  const $=G.$,P=G.horse.player;let kit=null,loading=null,page=null,hud=null,F=null,current=null,ours=false;
- const load=()=>kit?Promise.resolve(kit):loading||(loading=Promise.all([import('../air-school-rules.mjs?v=sky-flights-1'),import('../air-school-courses.mjs?v=sky-flights-1'),import('../air-school/flight.mjs?v=sky-flights-1'),import('../air-school/hud.mjs?v=sky-flights-1'),import('../sky-herd.mjs?v=sky-flights-1'),import('../air-school/bodies.mjs?v=sky-flights-1'),import('../air-school/sky.mjs?v=1')]).then(([rules,valley,flight,h,sky,bodies,up])=>{
+ const load=()=>kit?Promise.resolve(kit):loading||(loading=Promise.all([import('../air-school-rules.mjs?v=sky-flights-1'),import('../air-school-courses.mjs?v=sky-flights-1'),import('../air-school/flight.mjs?v=fair-view-1'),import('../air-school/hud.mjs?v=sky-flights-1'),import('../sky-herd.mjs?v=sky-flights-1'),import('../air-school/bodies.mjs?v=sky-flights-1'),import('../air-school/sky.mjs?v=1')]).then(([rules,valley,flight,h,sky,bodies,up])=>{
   const high=up.createSkySchool(G,{herd:(plan,breeds)=>flight.createHerdFlight(G,sky,plan,{nearBody:bodies.nearBodies(G,{breeds})})}),courses={COURSES:[...valley.COURSES,...high.COURSES],courseOf:id=>valley.courseOf(id)||high.courseOf(id),flightOf:(id,g)=>valley.flightOf(id,g)||high.flightOf(id,g)};
   F=flight.createFlights(G,{calmMotion:calm,taught,hud:{begin:f=>hud.begin(f),phase:(p,f)=>hud.phase(p,f),say:t=>hud.say(t),update:(...a)=>hud.update(...a),result:f=>hud.result(f),end:()=>hud.end()}});
   hud=h.createHud(G,{flights:()=>F,onStop:()=>stop('stopped'),onAgain:()=>again(),onNext:()=>{const n=nextOf(current?.id);F.close();if(n)start(n.id,current.grade);},onDone:()=>F.close(),
