@@ -106,7 +106,7 @@ test('fantasy arrivals retain their full signature after a preceding random appe
  const c=client();
  for(const row of ROWS.filter(r=>r[7].family==='fantasy')){
   const h=c.grant(row[0]);assert.deepEqual(h.colors,{body:row[5],mane:row[6]});assert.equal(h.coat,row[7].coat);assert.equal(h.mark,'none');assert.equal(h.mark2,null);assert.equal(h.variant??null,null);
-  assert.equal(h.glow,true);assert.equal(h.horn,!!row[7].horn);assert.equal(h.wings,false);
+  assert.equal(h.glow,true);assert.equal(h.horn,!!row[7].horn);assert.equal(h.wings,!!row[7].wings);
  }
 });
 test('explicit colors and extra appearance fields win over arrival defaults and roster rolls',()=>{
