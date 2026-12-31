@@ -68,7 +68,7 @@ export async function createSky({G,small=!!G.small,onIn,onOut}){
    state.abs=(q?feel.top(q,v.x-X,v.z-Z):0)+P.y;grown.solid(v,P.y);return;}
   // in the air
   let abs=state.abs;state.under=q&&abs<top-1.4?q:null;
-  p.x=x;p.y=abs+1.3;p.z=z;if(!(q&&!state.under)&&feel.clear(p,1.9)){   // over the turf the turf itself is the floor
+  p.x=x;p.y=abs+1.3;p.z=z;if(q&&!state.under?feel.clear(p,1.5,feel.built):feel.clear(p,1.9)){   // over the turf the turf itself is the floor, and only walls are in the way
    v.x=X+p.x;v.z=Z+p.z;abs=p.y-1.3;q=feel.at(p.x,p.z);top=q?feel.top(q,p.x,p.z):0;state.under=q&&abs<top-1.4?q:null;}
   const now=q&&!state.under?q:null,base=now?top:0;
   if(now!==state.isle||was!==state.under||Math.abs(abs-state.abs)>1e-6){const d=state.base-base;if(Math.abs(d)>1e-6||abs!==state.abs){P.y=Math.max(0,abs-base);P.flyAlt=clamp((P.flyAlt??P.y)+d,Math.min(P.y,1.2),CEILING);}if(!!was!==!!state.under)replant();}

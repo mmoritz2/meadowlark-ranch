@@ -25,7 +25,8 @@ export function install(G){
  function onOut(){below=null;nine?.rest();G.weather?.hold?.('clear',40);clockHome();}
 
  /* ---- the balloon: for everybody, with wings or without ---- */
- function moor(){if(basket)return basket;const g=W.sceneryArt.balloon(['#4f86a8','#f3ead6']),b=new T.Mesh(new T.SphereGeometry(.16,12,8),new T.MeshStandardMaterial({color:0xffc779,emissive:0xff891d,emissiveIntensity:1.2,transparent:true,opacity:.8}));b.scale.y=2.7;b.position.set(0,4.3,0);g.add(b);g.name='Sky balloon';g.userData.sky=true;g.visible=false;G.scene.add(g);W.followCamera?.register?.(g);return basket={g,burner:b,at:null};}
+ function moor(){if(basket)return basket;const g=W.sceneryArt.balloon(['#4f86a8','#f3ead6']),b=new T.Mesh(new T.SphereGeometry(.16,12,8),new T.MeshStandardMaterial({color:0xffc779,emissive:0xff891d,emissiveIntensity:1.2,transparent:true,opacity:.8}));b.scale.y=2.7;b.position.set(0,4.3,0);g.add(b);g.name='Sky balloon';g.userData.sky=true;const alone=()=>{};g.traverse(o=>{if(o.isMesh||o.isLine)o.onBeforeRender=alone;});   // kept out of the valley's nets, see world.js
+  g.visible=false;G.scene.add(g);W.followCamera?.register?.(g);return basket={g,burner:b,at:null};}
  function stand(x,z,key){const b=moor();if(b.at!==key){b.at=key;b.g.position.set(x,W.groundH(x,z),z);b.g.rotation.set(0,.6,0);}b.g.visible=true;}
  function board(go){if(ride||busy||taken()||G.run('travelGate','balloon'))return;const g=moor().g;if(P.onFoot)G.onFoot?.mount?.();ride={t:0,go,x:g.position.x,z:g.position.z,y:g.position.y,h:P.heading};P.speed=0;P.flying=false;P.y=0;load();G.sChime?.();}
  function carry(dt){const r=ride,g=basket.g;r.t+=dt;const u=r.t/6.5,y=r.y+34*u*u*(u<1?1:0)+(u>=1?34:0);g.position.set(r.x+Math.sin(r.t*.6)*.5*u,y,r.z);g.rotation.y+=dt*.05;basket.burner.material.emissiveIntensity=.6+.9*Math.abs(Math.sin(r.t*9));P.pos.set(g.position.x,0,g.position.z);P.speed=0;P.mesh.position.set(g.position.x,y+.2,g.position.z);P.mesh.rotation.x=0;
@@ -41,12 +42,15 @@ export function install(G){
  function pick(o){const k=write(r=>{if(r.feathers[o.f.id])return false;r.feathers[o.f.id]=1;});if(!k)return;const n=K.found(k);nine.look();[587.33,739.99,880,1174.66].slice(0,2+Math.ceil(n/3)-1).forEach((f,i)=>note(f*(1+(n-1)*.03),1.1,.04,i*.12));G.horse.burst?.(X+o.x,sky.state.abs+1.2,Z+o.z,'star',14);
   G.toast?.((n<9?'Feather '+n+' of 9. ':'The ninth feather! ')+o.f.say+(n===9?' Now back to Cirrus.':''));G.run('skyIsles',{feather:o.f.id,n});}
  const row=()=>G.tables.BREEDS3.find(b=>b[0]===K.MARE.key),face=()=>G.ui?.k?.thumb?.(K.MARE.key,{size:158,alt:''})||'';
- W.addThing?.({kind:'cirrus',id:'cirrus',x:X+K.isle(K.MARE.isle).x+K.MARE.x,z:Z+K.isle(K.MARE.isle).z+K.MARE.z,g:null,reach:5.5,first:()=>!!nine?.ent,label:()=>sky?.on&&nine?.ent?.parts.group.visible&&!P.flying&&!card?.on?(K.found(kept())===9?'Give Cirrus her feathers (E)':'Say hello to Cirrus (E)'):'',use:()=>{const m=nine.ent?.rig?.heroMotion;if(m?.supportsAction?.('nuzzle'))m.startAction('nuzzle');G.petVoice?.('horse');wind().then(()=>{const w=K.meeting(kept());card?.show({pic:face(),title:w.title,lines:w.lines,small:w.small,buttons:w.done?[['sky-mare','Come home with me'],['on','Not yet']]:[['on',K.found(kept())?'I will find them':'I will look for them']]});});}});
+ W.addThing?.({kind:'cirrus',id:'cirrus',x:X+K.isle(K.MARE.isle).x+K.MARE.x,z:Z+K.isle(K.MARE.isle).z+K.MARE.z,g:null,reach:5.5,first:()=>!!nine?.ent,label:()=>sky?.on&&nine?.ent?.parts.group.visible&&!P.flying&&!card?.on&&!kept().mare?(K.found(kept())===9?'Give Cirrus her feathers (E)':'Say hello to Cirrus (E)'):'',use:()=>{const m=nine.ent?.rig?.heroMotion;if(m?.supportsAction?.('nuzzle'))m.startAction('nuzzle');G.petVoice?.('horse');wind().then(()=>{const w=K.meeting(kept());card?.show({pic:face(),title:w.title,lines:w.lines,small:w.small,buttons:w.done?[['sky-mare','Come home with me'],['on','Not yet']]:[['on',K.found(kept())?'I will find them':'I will look for them']]});});}});
  let mine=null;
- function join(){let h=null;write((k,s)=>{if(k.mare||K.found(k)<9)return false;h=G.horse.grantHorse(s,K.MARE.key,{name:'Cirrus',src:'exclusive',bond:45,extra:{exclusive:'You brought her nine feathers back to the islands above the clouds',sex:'f'}});if(!h)return false;k.mare=1;G.money?.payReward?.(s,K.MARE.gift);});if(!h)return;mine=h.id;G.horse.reloadHorses?.();G.money?.refreshWallet?.();
+ function join(){let h=null;write((k,s)=>{if(k.mare||K.found(k)<9)return false;h=G.horse.grantHorse(s,K.MARE.key,{name:'Cirrus',noName:true,src:'exclusive',bond:45,extra:{exclusive:'You brought her nine feathers back to the islands above the clouds',sex:'f'}});if(!h)return false;k.mare=1;G.money?.payReward?.(s,K.MARE.gift);});if(!h)return;mine=h.id;G.horse.reloadHorses?.();G.money?.refreshWallet?.();
   G.horse.burst?.(nine.spot.x,nine.spot.y+1.4,nine.spot.z,'heart',18);[523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>note(f,1.4,.035,i*.15));G.run('skyIsles',{mare:true,id:h.id});
   card.show({pic:face(),title:'Cirrus belongs to your ranch now',lines:['She opens both wings, and the whole meadow bends in the wind.','Up here she is at home, and she will show you every cloud.'],small:'+'+K.MARE.gift.c+' coins · +'+K.MARE.gift.g+' gems',buttons:[['sky-ride','Ride her now'],['on','Later']]});}
- function mount(){const at=S.fresh().horses.findIndex(h=>h.id===mine),box=document.getElementById('horseSel');nine.away();if(at<0||!box?.onchange)return;box.value=String(at);box.onchange();}
+ /* The horse one came on stays under the saddle until Cirrus is really there; only then does the mare on the meadow make room for her. */
+ let swap=null;
+ function mount(){const at=S.fresh().horses.findIndex(h=>h.id===mine),box=document.getElementById('horseSel');if(at<0||!box?.onchange)return;if(P.onFoot)G.onFoot?.mount?.();swap={skin:G.horse.RIG?.()?.skin,t:0};box.value=String(at);box.onchange();}
+ function swapped(dt){const r=G.horse.RIG?.(),e=nine.ent;swap.t+=dt;P.speed=0;if(swap.t<12&&!(r?.ready&&r.skin!==swap.skin))return;swap=null;if(e&&!P.flying){P.pos.set(e.pos.x,0,e.pos.z);P.heading=e.heading;G.followCam?.reset?.();}nine.away();}
  for(const w of K.WINDS){
   W.addThing?.({kind:'warmwind',id:'wind_'+w.id,x:w.x,z:w.z,g:null,reach:7,label:()=>sky?.on||P.flying||taken()?'':winged()?'Let the warm wind lift you (E)':'A warm wind (E)',use:()=>{if(winged()){if(P.onFoot)return G.toast?.('Get on your horse, and the wind will carry you both.');G.horse.setFlying(true);load();}else ask(w);}});
   W.addThing?.({kind:'skyballoon',id:'balloon_'+w.id,x:w.balloon[0],z:w.balloon[1],g:null,reach:5,label:()=>ride||sky?.on||P.flying||taken()?'':'Fly above the clouds with the balloon (E)',use:()=>board('up')});}
@@ -67,7 +71,7 @@ export function install(G){
    if(rise&&!busy){if(!P.flying||(P.climbInput||0)<0||sky.state.isle||P.flyAlt>=rise)rise=0;else P.flyAlt=Math.min(rise,P.flyAlt+Math.min(11,4+age*3)*dt);}
    if(clear<=0){clear=25;G.weather?.hold?.('clear',60);}
    const h=sky.state.abs;if(h>K.THROUGH+7)high=true;if(!busy&&!ride&&P.flying&&high&&h<K.THROUGH&&!sky.state.isle)down();
-   if(nine){nine.tick(dt,!!G.small);if(!busy&&!ride){const o=nine.reach(P.pos.x-X,h+1.2,P.pos.z-Z,K.REACH);if(o)pick(o);}if(nine.ent&&kept().mare&&!card?.on)nine.away();}
+   if(nine){nine.tick(dt,!!G.small);if(!busy&&!ride){const o=nine.reach(P.pos.x-X,h+1.2,P.pos.z-Z,K.REACH);if(o)pick(o);}if(swap)swapped(dt);else if(nine.ent&&kept().mare&&!card?.on&&Math.hypot(P.pos.x-nine.spot.x,P.pos.z-nine.spot.z)>45)nine.away();}
    evening(dt);slow-=dt;if(slow<=0){slow=.4;const L=K.LANDING,I=K.isle(L.isle);if(!ride)stand(X+I.x+L.x,Z+I.z+L.z,'sky');const q=sky.state.isle;if(q&&!q.I.islet&&!P.flying&&!kept().seen[q.I.id])first(q.I);}return;}
   slow-=dt;if(slow<=0){slow=.4;near=K.nearestWind(P.pos.x,P.pos.z);nearD=Math.hypot(P.pos.x-near.x,P.pos.z-near.z);if(!document.hidden&&!document.getElementById('load')&&failed<4){if(nearD<400&&!art)wind();if(nearD<(winged()?120:46)&&!sky&&!taken())load();}
    if(art)art.group.visible=nearD<150,bands.mesh.visible=nearD<420;if(!ride){if(nearD<170)stand(...near.balloon,near.id);else if(basket)basket.g.visible=false;}
@@ -77,7 +81,7 @@ export function install(G){
  function first(I){write(k=>{k.seen[I.id]=1;});G.sChime?.();}
  const inWind=()=>near&&P.flying&&Math.hypot(P.pos.x-near.x,P.pos.z-near.z)<K.WIND_R+3;
 
- {const css=document.createElement('style');css.append('body.in-sky :is(#mini,#seNorth,#seWay,#rushQuick,#ftWay){display:none!important}');document.head.append(css);}
+ {const css=document.createElement('style');css.append('#scCard .scStone .mk-thumb{width:100%!important;height:100%!important;min-width:0!important;min-height:0!important}body.in-sky :is(#mini,#seNorth,#seWay,#rushQuick,#ftWay){display:none!important}');document.head.append(css);}
 
  /* ---- a letter, once somebody knows the valley ---- */
  function post(){const s=S.fresh();if(!s||letter)return;if((s.inbox||[]).some(q=>q.id===K.LETTER.id)){letter=true;return;}if(kept().up||s.story?.era===2&&(s.story.idx||0)<3||(s.horses||[]).filter(h=>!h.foal&&!h.egg).length<2)return;letter=true;S.sync(q=>{G.inbox?.push(q,{id:K.LETTER.id,from:K.LETTER.from,title:K.LETTER.title,body:K.LETTER.body});});G.toast?.('A letter from Wick is in your inbox.');}
@@ -87,7 +91,7 @@ export function install(G){
  /* ---- on the maps, for the others, and for everything that must not happen up there ---- */
  for(const w of K.WINDS){W.mapMarkers?.push({x:w.x,z:w.z,glyph:'🎈',label:w.name,kind:'warmwind'});}
  const gate=kind=>{if(!sky?.on&&!ride&&!busy||kind==='flight')return;G.toast?.('First fly back down to the valley.');return true;};G.on('activityGate',gate);G.on('courseGate',()=>gate('course'));G.on('travelGate',()=>busy||ride?true:undefined);
- G.on('ride',r=>{if(ride||busy&&!sky?.on){r.target=0;r.noJump=true;}});
+ G.on('ride',r=>{if(ride||swap||busy&&!sky?.on){r.target=0;r.noJump=true;}});
  G.on('netPos',p=>{if(!sky?.on)return;const q=local();p.x=+q.x.toFixed(1);p.z=+q.z.toFixed(1);});
  G.on('state',o=>{if(sky?.on)o.skyIsles={isle:sky.state.isle?.I.id||null,abs:+sky.state.abs.toFixed(1)};});
  S.ensure?.(s=>{if(s.skyIsles!==undefined)s.skyIsles=K.clean(s.skyIsles);});

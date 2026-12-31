@@ -15,11 +15,12 @@ export function createFeel(ISLES,data,small=[],shells=[]){
  /** metres of air between a point and the rock; far away simply far */
  function rock(q,x,y,z){const b=q.b,[X,Z]=own(q,x,z),u=(X-b.lo[0])/b.step,v=((y-q.y)/q.k-b.lo[1])/b.step,w=(Z-b.lo[2])/b.step,[A,B,C]=b.n;if(u<0||v<0||w<0||u>=A-1||v>=B-1||w>=C-1)return 9;const i=u|0,j=v|0,k=w|0,a=u-i,c=v-j,d=w-k,o=(k*B+j)*A+i,K=A*B,V=b.v,l=(p,s,t)=>p+(s-p)*t;
   return l(l(l(V[o],V[o+1],a),l(V[o+A],V[o+A+1],a),c),l(l(V[o+K],V[o+K+1],a),l(V[o+K+A],V[o+K+A+1],a),c),d)/8*q.k;}
- const air=(x,y,z)=>{let m=9;for(const q of list)if(Math.abs(x-q.I.x)<q.r&&Math.abs(z-q.I.z)<q.r)m=Math.min(m,rock(q,x,y,z));for(const s of shells)if(Math.abs(x-s.x)<s.r&&Math.abs(z-s.z)<s.r)m=Math.min(m,s.air(x-s.x,y-s.y,z-s.z));return m;};
- /** pushes a round body out of the rock; true when it had to */
- function clear(p,r){let hit=false;for(let n=0;n<4;n++){const d=air(p.x,p.y,p.z);if(d>=r)return hit;const e=1.2,gx=air(p.x+e,p.y,p.z)-air(p.x-e,p.y,p.z),gy=air(p.x,p.y+e,p.z)-air(p.x,p.y-e,p.z),gz=air(p.x,p.y,p.z+e)-air(p.x,p.y,p.z-e),l=Math.hypot(gx,gy,gz);if(l<1e-4)return hit;const m=Math.min(1.6,r-d);p.x+=gx/l*m;p.y+=gy/l*m;p.z+=gz/l*m;hit=true;}return hit;}
+ const built=(x,y,z,m=9)=>{for(const s of shells)if(Math.abs(x-s.x)<s.r&&Math.abs(z-s.z)<s.r)m=Math.min(m,s.air(x-s.x,y-s.y,z-s.z));return m;};
+ const air=(x,y,z)=>{let m=9;for(const q of list)if(Math.abs(x-q.I.x)<q.r&&Math.abs(z-q.I.z)<q.r)m=Math.min(m,rock(q,x,y,z));return built(x,y,z,m);};
+ /** pushes a round body out of the rock (or, with `of` built, out of walls only); true when it had to */
+ function clear(p,r,of=air){const air=of;let hit=false;for(let n=0;n<4;n++){const d=air(p.x,p.y,p.z);if(d>=r)return hit;const e=1.2,gx=air(p.x+e,p.y,p.z)-air(p.x-e,p.y,p.z),gy=air(p.x,p.y+e,p.z)-air(p.x,p.y-e,p.z),gz=air(p.x,p.y,p.z+e)-air(p.x,p.y,p.z-e),l=Math.hypot(gx,gy,gz);if(l<1e-4)return hit;const m=Math.min(1.6,r-d);p.x+=gx/l*m;p.y+=gy/l*m;p.z+=gz/l*m;hit=true;}return hit;}
  /** how much of the way from a to b a camera of radius r may go, or null when nothing is in between */
  function look(a,b,r){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=Math.hypot(dx,dy,dz);if(l<.01)return null;let t=0;for(let n=0;n<40&&t<l;n++){const d=air(a.x+dx*t/l,a.y+dy*t/l,a.z+dz*t/l)-r;if(d<.05)return Math.max(.02,t/l);t+=Math.max(.35,d*.7);}return null;}
  /** back on to the turf, `e` metres from the rim: for whoever has no wings */
  function stay(q,p,e){let moved=false;for(let n=0;n<8;n++){const d=rim(q,p.x,p.z);if(d>=e)break;const s=1.3,gx=rim(q,p.x+s,p.z)-rim(q,p.x-s,p.z),gz=rim(q,p.x,p.z+s)-rim(q,p.x,p.z-s),l=Math.hypot(gx,gz);if(l<1e-4)break;const m=Math.min(1.2,e-d+.02);p.x+=gx/l*m;p.z+=gz/l*m;moved=true;}return moved;}
- return {list,shells,at,rim,top,rock,air,clear,look,stay};}
+ return {list,shells,at,rim,top,rock,air,built,clear,look,stay};}

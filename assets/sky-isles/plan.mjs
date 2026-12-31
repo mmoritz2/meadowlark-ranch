@@ -63,7 +63,7 @@ export const nearestWind=(x,z)=>WINDS.reduce((a,w)=>Math.hypot(x-w.x,z-w.z)<Math
 /** no tree of the random woods stands in a warm wind or under a balloon */
 export const ISLE_GLADES=F(WINDS.flatMap(w=>[F({x:w.x,z:w.z,r:8,trees:true}),F({x:w.balloon[0],z:w.balloon[1],r:5,trees:true})]));
 /** where the balloon stands on High Meadow, and where one steps out of it (island-local) */
-export const LANDING=F({isle:'meadow',x:34,z:48,out:F([29.5,45.5]),turn:-2.2});
+export const LANDING=F({isle:'meadow',x:34,z:48,out:F([37.5,42.6]),turn:-1.87});
 
 /* ---- what is remembered: s.skyIsles={up,seen:{meadow,towers,evening},feathers:{id:1},mare} ---- */
 export const FEATHERS=F([
