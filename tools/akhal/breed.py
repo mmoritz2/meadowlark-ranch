@@ -92,6 +92,11 @@ class Breed(lean.Lean):
         Q = ps.smooth(P, T, keep * b['round'] * (.88 * body + .30 * low * (1 - head)), .036) if b['round'] > 0 else P; Q = ps.smooth(Q, T, b['calm'] * head * keep * (1 - np.clip(s('lip', 'nostril') * 1.5, 0, 1)), .022) if b['calm'] else Q; m = self.map = self.space(P, low, head); Q = bone(Q, low, mid, b) if isinstance(m, BreedMap) else Q; R, self.station = m.points(Q, low, mid)
         if b['ears'] != 1:
             for q in 'LR': e = self.share(f'ear_01.{q}', f'ear_02.{q}', f'ear_03.{q}'); root = m.head(at0[[self.index[f'DEF-ear_01.{q}']]])[0]; R = R + (R - root) * ((b['ears'] - 1) * ease(e))[:, None]
+        if b['ear_long'] != 1:                       # the long ears of a mule: drawn out from the root to the tip, so the skin of the poll stays where it is
+            tips = {}
+            for q in 'LR':
+                e = self.share(f'ear_01.{q}', f'ear_02.{q}', f'ear_03.{q}'); r, t = (m.head(at0[[self.index[f'DEF-ear_0{i}.{q}']]])[0] for i in (1, 3)); way = unit((t - r)[None])[0]; far = (R - r) @ way; full = far[e > .5].max(); tips[q] = (r, way, full)
+                R = R + (way * (np.clip(far, 0, None) * (b['ear_long'] - 1))[:, None] + (R - r - far[:, None] * way) * (.16 * (b['ear_long'] - 1) * ease(np.clip(far / full * 1.6 - .2, 0, 1)))[:, None]) * ease(e)[:, None]
         if not isinstance(m, BreedMap): R = m.even(R, P, (1 - low) * (1 - np.clip(s('ear_', 'eye', 'lid'), 0, 1))); R = m.flesh(R, P, T, keep, body)
         R = ps.smooth(R, T, keep * body * (.25 + .5 * b['round']), .020); o = at0; lowb = np.array([float(any(w + '.' in n for w in ps.LOW)) for n in self.names]); side = np.sign(o[:, 0]); legx = np.stack([np.where(side == 0, 1, side) * .16, o[:, 2]], 1); at, _ = m.points(o, lowb, legx); at[self.onhead] = m.head(o[self.onhead])
         if not isinstance(m, BreedMap):              # the haunch reaches farther back, yet the hip he swings his leg from stays nearly over the stifle: else he throws up his hind feet
@@ -101,6 +106,11 @@ class Breed(lean.Lean):
                 r = at[self.index[f'DEF-ear_01.{q}']].copy()
                 for k, n in enumerate(self.names):
                     if n.startswith('DEF-ear_') and n.endswith('.' + q): at[k] = r + (at[k] - r) * b['ears']
+        if b['ear_long'] != 1:
+            for q in 'LR':
+                r, way, full = tips[q]
+                for k, n in enumerate(self.names):
+                    if n.startswith('DEF-ear_') and n.endswith('.' + q): at[k] = at[k] + way * max(0., (at[k] - r) @ way) * (b['ear_long'] - 1)
         self.chain = [m.points(np.array([c], float), np.zeros(1), np.array([[.16, c[2]]]))[0][0] for c in self.chain]
         if b['dock'] != 1:
             r0 = self.chain[0].copy(); k = b['dock']; self.chain = [r0 + (c - r0) * k for c in self.chain]; e = np.clip(self.share('tail') * 1.4, 0, 1)[:, None]; R = R + (R - r0) * (k - 1) * e * np.array([.45, 1, 1])
@@ -154,6 +164,9 @@ def pack(p, path):
     skin('AkhalBody', p.R[p.inv], p.n[p.inv]); ball = p.small('AkhalEyes'); mid = np.array([p.o[p.index['DEF-eye.' + ('L' if x > 0 else 'R')]] for x in ball['P'][:, 0]]); skin('AkhalEyes', mid + (ball['P'] - mid) * 1.035, ball['N']); lash = p.lashes(); skin('AkhalLashes', lash['P'], lash['N']); tongue = p.small('AkhalTongue'); skin('AkhalTongue', tongue['P'], tongue['N'])
     h = p.hair; W = h['W'] / h['W'].sum(1, keepdims=True); q = np.round(W * 255).astype(int); q[np.arange(len(q)), q.argmax(1)] += 255 - q.sum(1); steps = [int(np.searchsorted(h['rank'], v, 'right')) for v in (.62, .34)]; T = np.asarray(h['T']).reshape(-1); four = lambda a, w: np.c_[a, np.full(len(a), w)]
     parts['ProudHair'] = dict(count=len(h['P']), position=places(h['P']), normal=put(np.round(four(unit(h['N']), 0) * 127).astype(np.int8)), tangent=put(np.round(four(h['X'], 1) * 127).astype(np.int8)), uv=put(np.round(np.clip(h['uv'], 0, 1) * 65535).astype(np.uint16)), joints=put(h['J'].astype(np.uint8)), weights=put(q.astype(np.uint8)), hang=put(np.dstack([np.round(h['hang'] * 255), h['role']])[0].astype(np.uint8)), index=put(T.astype(np.uint16 if len(h['P']) < 65536 else np.uint32)), wide=len(h['P']) >= 65536, corners=len(T), middle=steps[0], far=steps[1])
+    import breed_coat
+    if breed_coat.COATS.get(p.key, {}).get('zebra'):      # the stripes of the neck go on into the mane: how dark each lock is, read where it grows out of the skin
+        from scipy.spatial import cKDTree; d, i = cKDTree(p.R).query(h['root'], 4); w = 1 / (d + .002); at = (p.P[i] * (w / w.sum(1, keepdims=True))[..., None]).sum(1); parts['ProudHair']['band'] = put(np.round(np.where(h['role'] < .5, breed_coat.stripe(p, at), 0) * 255).astype(np.uint8))
     bones = []
     for k in range(len(p.joints)): t, r = p.local(p.W1, k); bones.append([round(float(x), 6) for x in (*t, *r)])
     m = p.map; on = lambda z: round(float(m.along(np.array([z]))[0] * p.size + p.slide), 4); leg = float((p.o[p.index['DEF-radius.L']][1]) / p.leg0)

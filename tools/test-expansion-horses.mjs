@@ -54,9 +54,9 @@ function client(seed={}){
  const boot=()=>G.run('boot');boot();
  return {G,hooks,ensures,horseEnsures,aliases,sources,sections,geneticCalls,boot,get save(){return save;},migrate(){ensures.forEach(f=>f(save));},grant:(id,opts)=>G.horse.grantHorse(save,id,opts),foal:(a,b,opts)=>G.horse.makeFoal(save,a,b,opts)};
 }
-test('sixty-six catalog entries have complete native shape, coin-shop and stat definitions',()=>{
- assert.equal(ROWS.length,66);assert.equal(new Set(KEYS).size,66);
- assert.deepEqual(KEYS,['dutchwarmblood','tennesseewalker','dales','belgian','highland','exmoor','blackforest','noriker','przewalski','curly','americancream','ardennes','nokota','chincoteague','criollo','yakut','boulonnais','pasofino','caspian','spanishmustang','breton','brumby','finnhorse','camarillo','murgese','welshcob','gotland','kladruber','hackney','warlander','pintabian','drumhorse','saddlebred','poa','konik','orlov','karabakh','zorse','goldfinch','swallow','jaywing','kingfisher','barnowl','swallowtail','monarch','peacockeye','morpho','lunamoth','seaglass','starweave','porcelain','koi','tigerlily','rosewindow','mossantler','coralhorn','amberhorn','moonhorn','kirin','goldseam','cavelight','eventide','daystar','twosky','keepsake','cirrus']);
+test('all catalog entries have complete native shape, coin-shop and stat definitions',()=>{
+ assert.equal(ROWS.length,72);assert.equal(new Set(KEYS).size,72);
+ assert.deepEqual(KEYS,['dutchwarmblood','tennesseewalker','dales','belgian','highland','exmoor','blackforest','noriker','przewalski','curly','americancream','ardennes','nokota','chincoteague','criollo','yakut','boulonnais','pasofino','caspian','spanishmustang','breton','brumby','finnhorse','camarillo','murgese','welshcob','gotland','kladruber','hackney','warlander','pintabian','drumhorse','saddlebred','poa','konik','orlov','karabakh','zebra','donkey','poitou','mule','nezperce','sorraia','zorse','goldfinch','swallow','jaywing','kingfisher','barnowl','swallowtail','monarch','peacockeye','morpho','lunamoth','seaglass','starweave','porcelain','koi','tigerlily','rosewindow','mossantler','coralhorn','amberhorn','moonhorn','kirin','goldseam','cavelight','eventide','daystar','twosky','keepsake','cirrus']);
  for(const row of ROWS){
   const [id,name,rarity,coins,gems,body,mane,flags]=row,detail=DETAILS[id];
   assert(name&&rarity&&flags.description&&flags.coatLabel&&detail.strength);assert(Number.isInteger(coins));assert.equal(coins>0,flags.src==='shop');assert.equal(gems,0);assert.equal(flags.src,srcOf(id));
@@ -100,7 +100,7 @@ test('natural grants preserve the named coat chosen by the preceding roster hook
   assert.equal(h.breed,row[0]);assert.equal(h.variant,coat[0]);assert.deepEqual(h.colors,{body:coat[2],mane:coat[3]});assert.equal(h.mark,coat[4]||'none');
   assert.equal(h.foal,false);assert.equal(h.level,1);assert.equal(h.bond,10);
  }
- assert.equal(c.save.horses.length,48);
+ assert.equal(c.save.horses.length,54);
 });
 test('fantasy arrivals retain their full signature after a preceding random appearance roll',()=>{
  const c=client();
@@ -154,4 +154,10 @@ test('repeated install and boot do not add duplicate rows, source rules or acqui
  const c=client(),snapshot=()=>({rows:c.G.tables.BREEDS3.length,aliases:c.aliases.length,rules:c.sources.length,ensures:c.ensures.length,horseEnsures:c.horseEnsures.length,hooks:Object.fromEntries(Object.entries(c.hooks).map(([k,v])=>[k,v.length]))}),before=snapshot();
  install(c.G);c.boot();c.boot();assert.deepEqual(snapshot(),before);
  c.grant('starweave');assert.equal(c.save.horses.length,1);assert.equal(c.save.nextId,2);
+});
+test('a donkey and a horse have a mule, a zebra and a horse a zorse, and two donkeys simply a donkey',async()=>{
+ const src=await (await import('node:fs/promises')).readFile(new URL('../assets/features/horse-roster.js',import.meta.url),'utf8'),cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>=0&&j>i,a);return src.slice(i,j);};
+ const row=k=>ROWS.find(r=>r[0]===k)||[k,k,'',1,0,'','',{}],make=new Function('row',cut('const VARIANT_RECIPES=[','const DRAGON_FAMILY=')+'const flagsOf=h=>row(h.breed)[7]||{};'+cut(' function matchesPartner(',' function howToGet(')+'return (a,b)=>resolveVariant({breed:a},{breed:b})?.child||null;'),child=make(row);
+ assert.equal(child('donkey','bay'),'mule');assert.equal(child('sorraia','donkey'),'mule');assert.equal(child('poitou','shire'),'mule');assert.equal(child('thoro','zebra'),'zorse');
+ for(const [a,b]of [['donkey','donkey'],['donkey','poitou'],['zebra','zebra'],['zebra','donkey'],['mule','donkey'],['donkey','kirin'],['zebra','monarch'],['bay','thoro']])assert.equal(child(a,b),null,a+' '+b);
 });

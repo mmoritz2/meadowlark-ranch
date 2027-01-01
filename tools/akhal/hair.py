@@ -66,13 +66,13 @@ def even(n, r, jitter=.4): return (np.arange(n) + .5 + r.uniform(-jitter, jitter
 
 class Locks:
     """ribbons with two or three points across; every point knows how freely it hangs and to which lock it belongs"""
-    def __init__(self): self.P, self.N, self.X, self.uv, self.W, self.hang, self.T, self.count, self.rank, self.role = [], [], [], [], [], [], [], 0, [], []
+    def __init__(self): self.P, self.N, self.X, self.uv, self.W, self.hang, self.T, self.count, self.rank, self.role, self.root = [], [], [], [], [], [], [], 0, [], [], []
     def add(self, line, normal, width, strip, W, hang, role, rank, cols=2, bow=0., v=(0., 1.), flip=False, shade=None):
         m = len(line); along = unit(np.gradient(line, axis=0)); side = unit(np.cross(along, normal)); up = unit(np.cross(side, along)); up *= np.sign((up * normal).sum(1, keepdims=True) + 1e-9); s = np.linspace(-1, 1, cols); u0, u1 = (strip + .02) / STRIPS, (strip + .98) / STRIPS
         if flip: u0, u1 = u1, u0
         P = line[:, None] + side[:, None] * (s[None, :, None] * width[:, None, None] / 2) + up[:, None] * ((1 - s ** 2)[None, :, None] * bow * width[:, None, None]); N = unit(up[:, None] + side[:, None] * s[None, :, None] * .45); N = N if shade is None else unit(N * .45 + shade[None, None] * .55); uv = np.stack(np.broadcast_arrays((u0 + (u1 - u0) * (s + 1) / 2)[None], np.linspace(*v, m)[:, None]), 2)
         i = (np.arange(m - 1)[:, None] * cols + np.arange(cols - 1)[None]).reshape(-1) + self.count; T = np.concatenate([np.stack([i, i + cols, i + 1], 1), np.stack([i + 1, i + cols, i + cols + 1], 1)])
-        x = unit(side[:, None] - N * (N * side[:, None]).sum(2, keepdims=True)) * (-1 if flip else 1); self.P.append(P.reshape(-1, 3)); self.N.append(N.reshape(-1, 3)); self.X.append(x.reshape(-1, 3)); self.uv.append(uv.reshape(-1, 2)); self.W.append(np.repeat(W, cols, 0)); self.hang.append(np.repeat(hang, cols)); self.T.append(T); self.rank.append(np.full(len(T), rank)); self.role.append(np.full(m * cols, role)); self.count += m * cols
+        x = unit(side[:, None] - N * (N * side[:, None]).sum(2, keepdims=True)) * (-1 if flip else 1); self.P.append(P.reshape(-1, 3)); self.N.append(N.reshape(-1, 3)); self.X.append(x.reshape(-1, 3)); self.uv.append(uv.reshape(-1, 2)); self.W.append(np.repeat(W, cols, 0)); self.hang.append(np.repeat(hang, cols)); self.T.append(T); self.rank.append(np.full(len(T), rank)); self.role.append(np.full(m * cols, role)); self.root.append(np.repeat(line[:1], m * cols, 0)); self.count += m * cols
     def one_shine(self):
         """where locks lie over each other they share the direction of the hair and of the surface, or each would catch the light for itself and look like a tile"""
         P, N, X, role = (np.concatenate(a) for a in (self.P, self.N, self.X, self.role)); down = np.cross(N, X); turn = np.where(down[:, 1] > 0, -1., 1.); down = down * turn[:, None]
@@ -83,7 +83,7 @@ class Locks:
         return N, X
     def done(self):
         N, X = self.one_shine(); W = np.concatenate(self.W); J = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, J, 1); rank = np.concatenate(self.rank); T = np.concatenate(self.T); o = np.argsort(rank, kind='stable')      # the most needed locks first: fewer of them are drawn far away
-        return dict(P=np.concatenate(self.P), N=N, X=X, uv=np.concatenate(self.uv), J=J, W=w / w.sum(1, keepdims=True), hang=np.concatenate(self.hang), role=np.concatenate(self.role), T=T[o], rank=rank[o])
+        return dict(P=np.concatenate(self.P), N=N, X=X, uv=np.concatenate(self.uv), J=J, W=w / w.sum(1, keepdims=True), hang=np.concatenate(self.hang), role=np.concatenate(self.role), root=np.concatenate(self.root), T=T[o], rank=rank[o])
 
 
 ROOTED = lambda t: np.interp(t, [0, .05, .16, .40, .70, .90, 1], [.55, .74, .92, 1, .95, .74, .42])

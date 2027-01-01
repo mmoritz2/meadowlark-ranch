@@ -158,6 +158,9 @@ const VARIANT_RECIPES=[
  {a:'emberdrake',b:{breed:'tidewalker'},child:'tidedrake',hint:'a Tidewalker Arabian'},
  {a:'stormdrake',b:{coat:'eclipse'},child:'gloomdrake',hint:'an eclipse coat'},
  {a:'unicorn',b:{breed:'pegasus'},child:'alicorn',hint:'a Unicorn and a Pegasus'},
+ {a:'donkey',b:{horse:true},child:'mule',hint:'any real horse'},
+ {a:'poitou',b:{horse:true},child:'mule',hint:'any real horse'},
+ {a:'zebra',b:{horse:true},child:'zorse',hint:'any real horse'},
  {a:'eventide',b:{breed:'daystar'},child:'twosky',hint:'the mare of the evening and the stallion of the morning'},
  {a:'gloomdrake',b:{breed:'glimmerdrake'},child:'ancientdrake',hint:'a Duskscale with a Gildwing'},
  {a:'ancientdrake',b:{coat:'fire'},child:'emberdrake',egg:true,hint:'the Elder Dragon and a fire coat — hatches from an egg'},
@@ -167,6 +170,8 @@ const VARIANT_RECIPES=[
  {a:'ancientdrake',b:{coat:'thorn'},child:'thorndrake',egg:true,hint:'the Elder Dragon and a thorn coat — hatches from an egg'},
  {a:'ancientdrake',b:{coat:'gloom'},child:'gloomdrake',egg:true,hint:'the Elder Dragon and a gloom coat — hatches from an egg'},
 ];
+/* Long ears and stripes are family, but not horses: what they have together with a horse is a mule or a zorse. */
+const NOT_A_HORSE=new Set(['donkey','poitou','mule','zebra','zorse']);
 const DRAGON_FAMILY=['emberdrake','frostdrake','amethyst','stormdrake','verdant','glimmerdrake','thorndrake','tidedrake','gloomdrake','ancientdrake'];
 
 /* New fantasy coat themes: shader config + effect for the rigged mount, plus flat mirrors for
@@ -380,7 +385,7 @@ export function install(G){
  function perkFor(breed,M){const P=BREED_PERKS[breed];if(!P)return null;const out={sp:0,ac:0,ag:0,jp:0,stam:1,labels:[]};for(const r of [5,10]){if(M>=rungOf(breed,r)&&P[r]){const q=P[r];out.sp+=q.sp||0;out.ac+=q.ac||0;out.ag+=q.ag||0;out.jp+=q.jp||0;out.stam*=q.stam||1;out.labels.push(q.label);}}return out;}
  function perkLine(breed,M){const P=BREED_PERKS[breed];if(!P)return '';return [5,10].map(r=>(M>=rungOf(breed,r)?'✅ ':'🔒 ')+rungOf(breed,r)+' · <b>'+esc(P[r].label)+'</b> '+perkDesc(P[r])).join(' &nbsp; ');}
  function perkDesc(q){const a=[];if(q.sp)a.push('+'+Math.round(q.sp*100)+'% speed');if(q.ac)a.push('+'+Math.round(q.ac*100)+'% acceleration');if(q.ag)a.push('+'+Math.round(q.ag*100)+'% agility');if(q.jp)a.push('+'+Math.round(q.jp*100)+'% jump');if(q.stam)a.push('-'+Math.round((1-q.stam)*100)+'% gallop drain');return '<span style="color:#8c7a63">('+a.join(', ')+')</span>';}
- function matchesPartner(x,spec){if(!x||!spec)return false;if(spec.breed)return x.breed===spec.breed;if(spec.coat)return (x.coat||flagsOf(x).coat)===spec.coat;return false;}
+ function matchesPartner(x,spec){if(!x||!spec)return false;if(spec.breed)return x.breed===spec.breed;if(spec.coat)return (x.coat||flagsOf(x).coat)===spec.coat;if(spec.horse){const o=flagsOf(x);return !NOT_A_HORSE.has(x.breed)&&!o.coat&&!o.horn&&!o.wings&&!o.dragon;}return false;}
  function resolveVariant(a,b){
   for(const r of VARIANT_RECIPES){
    if((a.breed===r.a&&matchesPartner(b,r.b))||(b.breed===r.a&&matchesPartner(a,r.b)))return r;

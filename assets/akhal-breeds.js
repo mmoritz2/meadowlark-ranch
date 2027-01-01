@@ -3,7 +3,7 @@
  * triangle, where they lie in the picture and which bones move them is the same for all and stays in akhal-proud.glb.
  *
  * `BREED_KINDS`: hair = colour of the roots in linear light, tip = lighter points, feather = colour of the long hair over the
- * hooves, core = of the hair in the middle of a mane that stands up, short = the mane lies flat to one side, colors = body and mane for the lists, eye = colour of the iris (else nearly black), mark = the marking that his own picture shows
+ * hooves, core = of the hair in the middle of a mane that stands up, bars = of the pale locks in a striped one, short = the mane lies flat to one side, colors = body and mane for the lists, eye = colour of the iris (else nearly black), mark = the marking that his own picture shows
  * and that a horse of his own colour may name. Metres, +Z forward, +Y up. */
 export const BREEDS_BUILD='1';
 const black=[.0125,.0112,.0106],kind=(colors,hair,more={})=>Object.freeze({breed:true,coat:'white',plain:true,colors,hair,...more});
@@ -75,6 +75,13 @@ export const BREED_KINDS=Object.freeze({
  saddlebred:kind(['#d39c4c','#f6ead0'],[.74,.67,.54],{tall:1.60,tip:[.82,.765,.65]}),
  poa:kind(['#cec6bd','#cdb196'],[.60,.475,.345],{mark:'leopard',tall:1.33,tip:[.76,.67,.55]}),
  konik:kind(['#8f8b84','#1f1c1b'],[.0215,.0198,.0195],{mark:'dun',tall:1.36,tip:[.100,.095,.090]}),
+ // Long ears and stripes, and two rare horses. What a zebra or a donkey wears stays under every colour.
+ zebra:kind(['#e6e1d6','#1f1b1a'],[.045,.040,.037],{tall:1.36,keep:true,up:true,core:[.020,.0175,.0165],bars:[.58,.54,.47],tip:[.16,.145,.130]}),
+ donkey:kind(['#8f8a82','#2b2522'],[.050,.043,.039],{tall:1.20,keep:true,up:true,core:[.030,.026,.024],tip:[.15,.135,.120]}),
+ poitou:kind(['#5b3f30','#4a3226'],[.040,.022,.0140],{tall:1.45,keep:true,tip:[.13,.078,.050],feather:[.070,.041,.027]}),
+ mule:kind(['#8b5d3c','#241b17'],[.022,.0175,.0155],{tall:1.56,up:true,core:[.020,.016,.0145]}),
+ nezperce:kind(['#d3a75e','#c6a678'],[.50,.39,.23],{tall:1.57,short:true,mark:'appaloosa',tip:[.66,.55,.37]}),
+ sorraia:kind(['#9a948b','#1f1b1a'],[.022,.0195,.0185],{tall:1.46,mark:'dun',tip:[.11,.100,.092]}),
  // The five with the wings of real birds: what their feathers wear stays under every colour, like a zorse's stripes (keep), and what is white stays white (whites).
  barnowl:kind(['#c69a62','#efe5cd'],[.72,.665,.55],{tall:1.58,keep:true,whites:true,tip:[.80,.755,.65],feather:[.86,.82,.73]}),
  kingfisher:kind(['#1f5a72','#143a4c'],[.0095,.034,.056],{tall:1.46,keep:true,whites:true,tip:[.030,.165,.235],finish:'silver'}),
@@ -91,7 +98,7 @@ export const BREED_KINDS=Object.freeze({
 });
 /** The young ones: light foals of riding horses and winged horses, sturdy ones of ponies and heavy horses. A foal has a shape of its own
  * (tools/akhal/breeds.py, FOAL) and the coat of his breed. His body is as tall as his breed's: whoever sets him down makes him smaller. */
-const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski','americancream','ardennes','chincoteague','yakut','boulonnais','breton','finnhorse','drumhorse','poa','konik']);
+const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski','americancream','ardennes','chincoteague','yakut','boulonnais','breton','finnhorse','drumhorse','poa','konik','donkey','poitou']);
 export const foalShapeOf=shape=>STURDY.has(shape)?'foal-sturdy':'foal';
 /** Which of these bodies a row of the catalogue stands on: its own breed, or the one it borrows. */
 export const breedShapeOf=(key,row)=>BREED_KINDS[key]?key:BREED_KINDS[row?.foundation]?row.foundation:null;
@@ -118,7 +125,7 @@ export function wearBreed(THREE,scene,{head,bytes,from}){
   const old=o.geometry,g=new THREE.BufferGeometry();g.name=o.name+' '+head.name;
   if(o.name==='ProudHair'){
    const p=head.parts.ProudHair,n=p.count,put=(name,Type,at,size,norm=false)=>g.setAttribute(name,new THREE.BufferAttribute(numbers(Type,at,n*size),size,norm));
-   g.setAttribute('position',places(p));put('normal',Int8Array,p.normal,4,true);put('tangent',Int8Array,p.tangent,4,true);put('uv',Uint16Array,p.uv,2,true);put('skinIndex',Uint8Array,p.joints,4);put('skinWeight',Uint8Array,p.weights,4,true);put('_hang',Uint8Array,p.hang,2);
+   g.setAttribute('position',places(p));put('normal',Int8Array,p.normal,4,true);put('tangent',Int8Array,p.tangent,4,true);put('uv',Uint16Array,p.uv,2,true);put('skinIndex',Uint8Array,p.joints,4);put('skinWeight',Uint8Array,p.weights,4,true);put('_hang',Uint8Array,p.hang,2);if(p.band!==undefined)put('akBand',Uint8Array,p.band,1,true);
    g.setIndex(new THREE.BufferAttribute(numbers(p.wide?Uint32Array:Uint16Array,p.index,p.corners),1));o.userData={...o.userData,middle:p.middle,far:p.far};
   }else{
    const skin=o.name.startsWith('AkhalBody'),p=head.parts[skin?'AkhalBody':o.name];if(old.attributes.position.count!==p.count)throw Error('Breed shape does not fit: '+head.name+' '+o.name);

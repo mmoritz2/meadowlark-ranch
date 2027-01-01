@@ -105,7 +105,7 @@ function hairFinish(h){
  const own=h.own&&FINISH[h.own].hair,share=c=>c.map((v,i)=>v/Math.max(.002,(own?own.color:h.root)[i]));let out=own;
  if(!own){const [r,g,b]=h.root,top=Math.max(r,g,b,.01),soft=[r,g,b].map(v=>.62+.38*v/top);
   out=h.pale?{color:h.root,roughness:.42,env:.36,specularColor:soft,sun:.10,glow:h.glow,pale:{calm:.40,tip:h.tip.map((v,i)=>v/Math.max(.002,h.root[i])),bounce:[1.26,1.18,1.10]}}:{...FINISH.black.hair,color:h.root};}
- return {...out,...(h.tail?{tail:share(h.tail)}:{}),...(h.feather?{feather:share(h.feather)}:{}),...(h.leg&&!h.feather?{leg:h.leg}:{}),...(h.core?{core:share(h.core)}:{})};
+ return {...out,...(h.tail?{tail:share(h.tail)}:{}),...(h.feather?{feather:share(h.feather)}:{}),...(h.leg&&!h.feather?{leg:h.leg}:{}),...(h.core?{core:share(h.core)}:{}),...(h.bars?{bars:share(h.bars)}:{})};
 }
 const finishOf=(name,own)=>name.includes(':')?own||'breed':name;
 /** The base material of the coat, set for the picture `name`. The three proud finishes share one program. */

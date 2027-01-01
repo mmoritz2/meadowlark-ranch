@@ -158,7 +158,7 @@ const SWAY=`
  * tightly, how far below the root; w: 1 on the other side of the neck, 2 parted down the middle. `phPinch`: the tail tied every x metres from y below
  * the dock on, down to the share z; w: how full it is between. `phAxisZ`: middle of the tail (z = a + b y + c y*y) and how freely it swings. */
 const SHAPES='uniform vec3 phTie;uniform vec4 phWaveM,phWaveT,phHemM,phHemT,phBunch,phPinch,phAxisZ;uniform vec4 phCrest;varying vec4 phLie;\n';
-const PARS=SHAPES+'varying float phPart,phMid;uniform float phEven;attribute vec2 _hang;attribute vec4 akRoot;attribute float akMiddle;uniform vec3 phSway;uniform float phTime,phWind,phLong,phPoll;uniform vec4 phHands[2],phHang;uniform vec4 phEars;uniform vec3 phCut;\nfloat phCutOf(float r){return r>2.5?1.0-smoothstep(phCut.z-.012,phCut.z+.012,akRoot.y):r>1.5?phCut.y:r>.5?(phCut.x<.01?1.0:mix(1.0,min(phCut.x,1.35),.55)):phCut.x>1.0?1.0+(phCut.x-1.0)*mix(.30,1.0,smoothstep(phPoll-.60,phPoll-.30,akRoot.z)):phCut.x;}\n';
+const PARS=SHAPES+'varying float phPart,phMid,phBand;uniform float phEven;attribute vec2 _hang;attribute float akBand;attribute vec4 akRoot;attribute float akMiddle;uniform vec3 phSway;uniform float phTime,phWind,phLong,phPoll;uniform vec4 phHands[2],phHang;uniform vec4 phEars;uniform vec3 phCut;\nfloat phCutOf(float r){return r>2.5?1.0-smoothstep(phCut.z-.012,phCut.z+.012,akRoot.y):r>1.5?phCut.y:r>.5?(phCut.x<.01?1.0:mix(1.0,min(phCut.x,1.35),.55)):phCut.x>1.0?1.0+(phCut.x-1.0)*mix(.30,1.0,smoothstep(phPoll-.60,phPoll-.30,akRoot.z)):phCut.x;}\n';
 /** A lock that is cut shorter, or grown longer, ends sooner or later on its own line; the tail never drags over the ground. */
 const LENGTH=`#include <begin_vertex>
  {float phK0=phCutOf(_hang.y);transformed=akRoot.xyz+(position-akRoot.xyz)*phK0;if(_hang.y<.5&&phK0>1.0)transformed.z=akRoot.z+(position.z-akRoot.z)*(1.0+(phK0-1.0)*.25);}if(_hang.y>1.5&&_hang.y<2.5&&phCut.y>1.0&&transformed.y<.30)transformed.y=.05+.25*exp((transformed.y-.30)/.25);
@@ -211,13 +211,13 @@ function shade(THREE,mesh,uniforms){
  mesh.customDepthMaterial?.dispose();mesh.customDepthMaterial=m;let count=0;
  if(fewer){mesh.onBeforeShadow=(r,o,c,s,geometry)=>{count=geometry.drawRange.count;geometry.drawRange.count=Math.min(count,fewer);};mesh.onAfterShadow=(r,o,c,s,geometry)=>{geometry.drawRange.count=count;};}
 }
-function swing(THREE,inst,mesh,material,{sun=0,long=1,even=1,tail=[1,1,1],feather=[1,1,1],leg=null,core=null,glow=0}){
- const H=hangOf(mesh.geometry),u={phSway:{value:new THREE.Vector3()},phTime:{value:0},phWind:{value:0},phLong:{value:long},phSun:{value:sun},phEven:{value:even},phTail:{value:new THREE.Vector3(...tail)},phFeather:{value:new THREE.Vector3(...feather)},phGlow:{value:glow},phLeg:{value:new THREE.Vector4(...leg||[0,0,0],leg?1:0)},phCore:{value:new THREE.Vector4(...core||[0,0,0],core?1:0)},phPoll:{value:mesh.geometry.userData.akPoll},phHang:{value:new THREE.Vector4(H.bend,H.over,H.low,H.high)},phEars:{value:new THREE.Vector4(H.ears,H.draw,H.lift,0)},phHands:{value:[new THREE.Vector4(),new THREE.Vector4()]},phCut:{value:new THREE.Vector3(1,1,9)},phFx:{value:new THREE.Vector4()},phFxA:{value:new THREE.Color()},phFxB:{value:new THREE.Color()}},shapes={},previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+function swing(THREE,inst,mesh,material,{sun=0,long=1,even=1,tail=[1,1,1],feather=[1,1,1],leg=null,core=null,bars=null,glow=0}){
+ const H=hangOf(mesh.geometry),u={phSway:{value:new THREE.Vector3()},phTime:{value:0},phWind:{value:0},phLong:{value:long},phSun:{value:sun},phEven:{value:even},phTail:{value:new THREE.Vector3(...tail)},phFeather:{value:new THREE.Vector3(...feather)},phGlow:{value:glow},phLeg:{value:new THREE.Vector4(...leg||[0,0,0],leg?1:0)},phCore:{value:new THREE.Vector4(...core||[0,0,0],core?1:0)},phBars:{value:new THREE.Vector4(...bars||[0,0,0],bars?1:0)},phPoll:{value:mesh.geometry.userData.akPoll},phHang:{value:new THREE.Vector4(H.bend,H.over,H.low,H.high)},phEars:{value:new THREE.Vector4(H.ears,H.draw,H.lift,0)},phHands:{value:[new THREE.Vector4(),new THREE.Vector4()]},phCut:{value:new THREE.Vector3(1,1,9)},phFx:{value:new THREE.Vector4()},phFxA:{value:new THREE.Color()},phFxB:{value:new THREE.Color()}},shapes={},previous=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.onBeforeCompile=function(shader,...rest){previous?.call(this,shader,...rest);Object.assign(shader.uniforms,u);shader.vertexShader=PARS+shader.vertexShader.replace('#include <begin_vertex>',LENGTH).replace('#include <skinning_vertex>','#include <skinning_vertex>'+SWAY);
   // Pale hair takes the colour of the sun as the coat does: warm in the evening.
-  shader.vertexShader=shader.vertexShader.replace('hhMass=hairMass;','hhMass=hairMass;hhMass.w*=phEven;phPart=_hang.y;phMid=abs(akRoot.x);').replace('objectNormal=hairMass.xyz;','objectNormal=hairMass.xyz;if('+SWAPPED+')objectNormal.x=-objectNormal.x;');
+  shader.vertexShader=shader.vertexShader.replace('hhMass=hairMass;','hhMass=hairMass;hhMass.w*=phEven;phPart=_hang.y;phMid=abs(akRoot.x);phBand=akBand;').replace('objectNormal=hairMass.xyz;','objectNormal=hairMass.xyz;if('+SWAPPED+')objectNormal.x=-objectNormal.x;');
   // The tail and the hair over the hooves may have a colour of their own; magic hair glows a little towards its points.
-  shader.fragmentShader=SHAPES+'varying float phPart,phMid;uniform vec3 phTail,phFeather,phFxA,phFxB;uniform vec4 phLeg,phCore,phFx;uniform float phGlow,phTime,phPoll;vec3 phLit=vec3(0.0);float phTieHere=0.0;\nvec3 phHue(float h){return clamp(abs(fract(vec3(h)+vec3(0.0,2.0/3.0,1.0/3.0))*6.0-3.0)-1.0,0.0,1.0);}\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.fragmentShader=SHAPES+'varying float phPart,phMid,phBand;uniform vec3 phTail,phFeather,phFxA,phFxB;uniform vec4 phLeg,phCore,phBars,phFx;uniform float phGlow,phTime,phPoll;vec3 phLit=vec3(0.0);float phTieHere=0.0;\nvec3 phHue(float h){return clamp(abs(fract(vec3(h)+vec3(0.0,2.0/3.0,1.0/3.0))*6.0-3.0)-1.0,0.0,1.0);}\n'+shader.fragmentShader.replace('#include <map_fragment>',`
  vec4 phW=phPart>1.5?phWaveT:phWaveM,phH=phPart>1.5?phHemT:phHemM;float phCr=0.0;
 #ifdef USE_MAP
  {
@@ -232,6 +232,7 @@ function swing(THREE,inst,mesh,material,{sun=0,long=1,even=1,tail=[1,1,1],feathe
  }
 #endif
  diffuseColor.rgb*=phPart>2.5?phFeather:phPart>1.5?phTail:mix(vec3(1.0),phCore.rgb,phCore.a*(1.0-smoothstep(.0068,.0092,phMid)));   // a Fjord horse: dark down the middle of a pale mane
+ if(phPart<.5&&phBars.a>.5)diffuseColor.rgb*=mix(mix(vec3(1.0),phBars.rgb,1.0-smoothstep(.62,.98,hhLay.x)*.75),vec3(1.0),smoothstep(.25,.75,phBand));   // a zebra: the stripes of its neck go on into its mane, and the points are dark
  phTieHere=phPart>1.5?(phPinch.x>0.0&&phLie.w>1.5&&phPart<2.5?abs(fract(phLie.w+.5)-.5)*phPinch.x:9.0):(phBunch.x>0.0&&phLie.w>.5?abs(phLie.x-phBunch.z):9.0);phTieHere=1.0-smoothstep(.0085,.0105,phTieHere);diffuseColor.rgb=mix(diffuseColor.rgb,phTie*(.86+.14*sin(vMapUv.y*900.0)),phTieHere);   // the ribbon round every bunch
  if(phPart>2.5)diffuseColor.rgb=mix(diffuseColor.rgb,phLeg.rgb*texture2D(map,vMapUv).g*2.5,phLeg.a*(1.0-smoothstep(.10,.72,hhLay.x)));   // on the leg it still has the colour of the leg
 // Magic manes from the shop: the colour runs along every lock, the hairs keep their own light and dark.
@@ -294,7 +295,7 @@ function swing(THREE,inst,mesh,material,{sun=0,long=1,even=1,tail=[1,1,1],feathe
  Object.assign(P,{mesh,uniforms:u,levels,hand(side,world){held=performance.now()/1000;const q=mesh.worldToLocal(p2.copy(world));u.phHands.value[side==='left'?0:1].set(q.x,q.y,q.z,1);}});P.lay();
 }
 
-/** Lays the finish `h` ({color,roughness,env,specularColor,sun,pale,even,long,tail,feather,leg,core,glow}) on the hair; again when he gets
+/** Lays the finish `h` ({color,roughness,env,specularColor,sun,pale,even,long,tail,feather,leg,core,bars,glow}) on the hair; again when he gets
  * another coat. `tail` and `feather` are given as shares of `color`; `core`: the hair that grows in the very middle of the mane, a share too; `leg`: the coat that the hair over the hooves grows out of. `even`: how much the locks differ in tone; in deep black that would read
  * as tiles on a roof. */
 export function dressHair(THREE,inst,mesh,h){

@@ -11,7 +11,7 @@ import proud_shape as ps
 BLACK, WHITE = (.0125, .0112, .0106), (.60, .575, .53)
 SKIN, PINK, HORN, PALEHORN = (.030, .026, .025), (.42, .235, .19), (.045, .038, .033), (.30, .235, .16)
 # back = darker over the topline, belly = lighter below; pale = how much of `mealy` lies under the belly; points = strength of black legs and how high (m); mealy = pale nose and flanks
-BASE = dict(back=.22, belly=.16, light=None, points=0., high=.62, pointcol=BLACK, mealy=0., pale=.6, dapple=0., net=None, size=.060, tight=0., steel=0., tobiano=None, curls=0., tiger=0., shag=0., even=0., frost=WHITE, sooty=0., grain=.50, face=None, socks=(0, 0, 0, 0), patches=None, spots=None, stripe=0., bars=0., mask=0., bed=None, skin=SKIN, horn=HORN, roan=0., ragged=.012, seed=3)
+BASE = dict(back=.22, belly=.16, light=None, points=0., high=.62, pointcol=BLACK, mealy=0., pale=.6, dapple=0., net=None, size=.060, tight=0., steel=0., tobiano=None, curls=0., tiger=0., zebra=0., shag=0., even=0., frost=WHITE, sooty=0., grain=.50, face=None, socks=(0, 0, 0, 0), patches=None, spots=None, stripe=0., cross=0., bars=0., mask=0., bed=None, skin=SKIN, horn=HORN, roan=0., ragged=.012, seed=3)
 COATS = {
  'bay-sporthorse': dict(coat=(.118, .051, .0245), points=1., face=('star',), socks=(0, 0, .20, 0)),
  'bay': dict(coat=(.172, .083, .036), points=1., high=.58, sooty=.25, face=('star',), mealy=.2),
@@ -60,6 +60,12 @@ COATS = {
  'boulonnais': dict(coat=(.560, .562, .568), net=(.120, .138, .182), dapple=.88, size=.084, tight=.92, back=0., belly=0., points=.30, high=.70, pointcol=(.27, .285, .32), mask=.10, bed=(.60, .592, .575), seed=45),
  'caspian': dict(coat=(.262, .103, .034), light=(.415, .195, .072), points=1., high=.50, dapple=.46, size=.058, belly=.28, mealy=.38, sooty=.22, back=.12, bed=(.019, .0155, .0145), face=('star',), seed=47),
  'pasofino': dict(coat=(.352, .176, .066), light=(.485, .282, .124), points=1., high=.62, sooty=.42, dapple=.42, size=.060, belly=.22, mealy=.30, bed=BLACK, face=('star',), seed=46),
+ 'donkey': dict(coat=(.118,.106,.094), light=(.50,.465,.405), belly=.22, mealy=1.0, pale=.42, back=.14, cross=1., points=.30, high=.5, pointcol=(.062,.054,.048), stripe=1., bars=.35, bed=(.030,.026,.024), seed=101),
+ 'mule': dict(coat=(.120,.060,.0330), light=(.47,.36,.24), belly=.10, mealy=.9, pale=.30, back=.20, points=.8, high=.62, bed=(.022,.0175,.0155), seed=102),
+ 'zebra': dict(coat=(.560,.525,.465), light=(.60,.575,.53), belly=.2, zebra=1., pointcol=(.0150,.0130,.0125), back=.03, bed=(.0150,.0130,.0125), stripe=.9, skin=(.022,.019,.018), seed=103),
+ 'poitou': dict(coat=(.046,.0245,.0150), light=(.42,.37,.31), belly=.10, mealy=1.0, pale=.34, back=.14, shag=2.6, grain=1.1, bed=(.030,.017,.0115), seed=104),
+ 'nezperce': dict(coat=(.415,.235,.085), light=(.58,.38,.17), belly=.2, spots='blanket', mealy=.2, bed=(.44,.33,.18), points=.0, face=('blaze',.5), socks=(.20,0,.24,.22), seed=105),
+ 'sorraia': dict(coat=(.150,.141,.131), light=(.300,.285,.262), belly=.16, points=1., high=.66, pointcol=(.0170,.0150,.0145), stripe=1., bars=1., mask=.62, mealy=.15, back=.10, bed=(.0170,.0150,.0145), seed=106),
  'zorse': dict(coat=(.365, .205, .098), light=(.56, .415, .270), belly=.34, mealy=.10, tiger=1., pointcol=(.0310, .0172, .0084), stripe=1., back=.10, bed=(.031, .0172, .0084), skin=(.036, .0205, .0100), horn=(.052, .0294, .0142), seed=47),
  # `cap`: a white head that keeps its colour over ears and poll, and round the eyes; `dipped`: white from below, as if he had walked through milk up to that height (m).
  'spanishmustang': dict(coat=(.128, .050, .0225), light=(.24, .105, .046), sooty=.20, dapple=.15, cap=.135, tobiano=((0, .62, 1.06, .17, .23), (1, -.70, 1.26, .17, .19), (-1, -.80, 1.36, .12, .14), (1, -.24, 1.00, .15, .10), (-1, -.26, 1.02, .19, .13), (-1, .20, 1.30, .055, .045), (1, .12, 1.34, .040, .035), (0, .90, 1.74, .20, .11)), ragged=.03, socks=(.9, .9, .9, .9), bed=(.62, .58, .50), back=0., belly=.1, seed=57),
@@ -170,6 +176,14 @@ def bands(X, f, low, seed, wide=.060):
     much = 1 - .30 * np.exp(-((z + .05) / .30) ** 2) * (1 - low) * (1 - head); return np.clip(m * much * (1 - .75 * ease(f['under'] * 1.4) * (1 - low)) * (.86 + .34 * noise(X, .10, seed + 3)), 0, 1) * (1 - f['ear'])
 
 
+striped = lambda m: ease((m - .30) / .26)
+
+
+def stripe(p, at):
+    """how dark the stripes of a zebra are at places on the crest, so that the mane can carry them on"""
+    k = {**BASE, **COATS[p.key]}; none = np.zeros(len(at)); return striped(bands(at, dict(head=none, under=none, ear=none), none, 70 + k['seed'], .104))
+
+
 def shag(X, f, seed):
     """winter hair as long as a finger: it hangs in tips, each a little lighter at its end and with a shadow under it"""
     r = noise(X * [1, .20, 1], .0105, seed) + .6 * noise(X * [1, .24, 1], .0052, seed + 1); row = X[:, 1] / .052 + .55 * noise(X * [1, .3, 1], .016, seed + 2); t = row - np.floor(row); tip = np.where(t < .2, t / .2, 1 - (t - .2) / .8)
@@ -264,7 +278,9 @@ def paint(p, path, size=2048):
         rise = np.where(z < 0, k['high'] + .10, k['high']); leg = 1 - ease((y - rise + .16 + .07 * wob(.07, 31) + .03 * wob(.02, 32)) / .30); c = mix(c, k['pointcol'], np.clip(k['points'] * leg * (1 - trunk * ease((y - .95) / .1)), 0, .97)); c = mix(c, k['pointcol'], k['points'] * np.clip(.92 * f['ear_edge'] * .8, 0, 1))
     if k['roan']: tick = noise(X * [1, .5, 1], .0024, 40); c = mix(c, k['frost'], np.clip(k['roan'] * trunk * (.55 + .8 * (1 - k['even']) * cloud) * (.75 + .6 * tick), 0, .7))
     if k['stripe']: line = (1 - ease((np.abs(x) - .017 - .006 * wob(.05, 33)) / .012)) * ease((n0[:, 1] - .35) / .2) * (1 - head) * ease((y - 1.28) / .06); c = mix(c, k['bed'], .92 * k['stripe'] * line)
+    if k['cross']: arm = np.exp(-((z - .50 - .10 * (1.5 - y) - .012 * wob(.05, 36)) / (.020 * (.6 + .6 * ease((y - 1.0) / .5)))) ** 2) * ease((y - 1.06 - .05 * wob(.03, 37)) / .14) * (1 - low) * (1 - head); c = mix(c, k['bed'], .86 * k['cross'] * arm)
     if k['bars']: bar = ease((np.sin(y * 2 * np.pi / .064 + 2.6 * wob(.09, 34)) - .25) / .5) * np.clip(low * 1.3, 0, 1) * np.exp(-((y - np.where(z < 0, .66, .60)) / .11) ** 2); c = mix(c, k['pointcol'], .62 * k['bars'] * bar)
+    if k['zebra']: c = mix(c, k['pointcol'], .97 * k['zebra'] * striped(bands(X, f, low, 70 + k['seed'], .104)))
     if k['tiger']: c = mix(c, k['pointcol'], .93 * k['tiger'] * bands(X, f, low, 70 + k['seed']))
     bed = k['bed'] if k['bed'] is not None else (np.array(BLACK) if k['points'] >= .5 else coat * .55); c = mix(c, bed, .92 * f['bed'])
     # bare skin round nose, lips and eyes
