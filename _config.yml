@@ -15,9 +15,8 @@ exclude:
   - vendor/gems
   - vendor/ruby
   # Studies and tools
-  - review/native-
-  - review/target-native-
-  - review/dragon-
+  - review/
+  - "assets/models/*.blend"
   - tools
   - docs
   - README.md
