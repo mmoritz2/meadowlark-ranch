@@ -15552,15 +15552,19 @@ ranchBuilderArt.ready.then(()=>queueMicrotask(()=>{
  for(const o of decorObjs){if(!DECOR_CAT[o.d.t].flat){const n=solidWorld.register(o.g,{primitives:true});o.coll.precise=n>0;}}
  solidWorld.refresh();solidWorld.registerParts(scene);
 }));
-G.world.hollowpeakRuntimeReady=finishHollowpeakRuntime({G,FALLS,runtime:hollowpeakRuntime}).then(async value=>{finalizeHollowpeakAnchorGrounding({G,runtime:value});G.photoscans?.installSnowpeakBoulderContact?.({source:snowpeakBoulderSource,runtime:value});await installOchreArch(G);try{await installGrandFalls({G});}catch(e){console.error('grand falls',e);}if(G.world.ochreArch?.status==='applied'&&configureOchreCoverFrame(G.world.ochreArch.root?.matrixWorld?.elements))nearGrass?.invalidate();try{G.makeRoom.begin();}catch(e){console.error('make room',e);}hollowpeakStartupReady=true;if(!USE_GEN_HORSE||(RIG.ready&&!RIG.loadingBreed&&RIG.attachedTo===player.mesh)){window.__setLoad?.(1,'ready!');requestLoadingCurtainRelease();}return value;}).catch(error=>{G.world.hollowpeakRuntimeError=error.message;console.error('Hollowpeak landscape could not finish',error);window.GameLoading?.fail('The mountain landscape could not finish loading.');return null;});
+G.world.hollowpeakRuntimeReady=finishHollowpeakRuntime({G,FALLS,runtime:hollowpeakRuntime}).then(value=>{finalizeHollowpeakAnchorGrounding({G,runtime:value});G.photoscans?.installSnowpeakBoulderContact?.({source:snowpeakBoulderSource,runtime:value});return value;})
+ // One unfinished far mountain keeps nobody out of the ranch: it is written down, and the game opens all the same.
+ .catch(error=>{G.world.hollowpeakRuntimeError=error.message;console.error('Hollowpeak landscape could not finish',error);return null;})
+ .then(async value=>{
+  for(const [name,part] of [['ochre arch',()=>installOchreArch(G)],['grand falls',()=>value&&installGrandFalls({G})],['ochre cover',()=>{if(G.world.ochreArch?.status==='applied'&&configureOchreCoverFrame(G.world.ochreArch.root?.matrixWorld?.elements))nearGrass?.invalidate();}],['make room',()=>G.makeRoom.begin()]])try{await part();}catch(e){console.error(name,e);}
+  hollowpeakStartupReady=true;if(!USE_GEN_HORSE||(RIG.ready&&!RIG.loadingBreed&&RIG.attachedTo===player.mesh)){window.__setLoad?.(1,'ready!');requestLoadingCurtainRelease();}return value;});
 // The visible sky is asked for at once, so that it is there when the loading picture goes; the existing PMREM maps
 // still light the ranch. Whatever waits for daylightSkyReady still comes after the whole ranch, as before.
 const skyPicture=Promise.resolve().then(async()=>{
  const {enablePastoralDaylightDisplay}=await import('./assets/enable-daylight-sky.mjs?v=hair-cuts-1');
  return enablePastoralDaylightDisplay({THREE,material:sky.material,url:new URL('./assets/textures/sky/kloofendal48d_2k.hdr',location.href).href,initialStrength:1,shrink:SMALL?.sky});
 }).then(display=>{G.world.daylightSky=display;arrayRest?.picture(sky.material.uniforms.daylightPhoto?.value);return display;}).catch(error=>{console.warn('Daylight sky image could not load',error);G.world.daylightSky=null;return null;});
-G.world.daylightSkyReady=G.world.hollowpeakRuntimeReady.then(async runtime=>{
- if(!runtime)return null;
+G.world.daylightSkyReady=G.world.hollowpeakRuntimeReady.then(async()=>{
  await Promise.allSettled([G.photoscans?.ready,G.worldDetails?.ready,G.undergrowth?.ready,G.quartersPkg?.saplingsReady,G.world.ranchArrivalLandscapeReady]);
  return skyPicture;
 });

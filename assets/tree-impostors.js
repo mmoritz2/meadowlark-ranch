@@ -46,7 +46,7 @@ export function patchFoliageCoverage(shader,renderer) {
 // The same palette is used on full geometry and distant views to avoid LOD colour pops.
 export function patchSeasonalFoliage(shader,atlas=false,daylight=null) {
   const turns=!!daylight;if(turns)shader.uniforms.landYear=LAND;   // summer leaves go with the year, needles do not
-  shader.vertexShader=(turns?'uniform vec2 landYear;\n'+LEAF_PARS:'')+'varying vec3 seasonalTint;\n'+shader.vertexShader;
+  shader.vertexShader=(turns?LEAF_PARS:'')+'varying vec3 seasonalTint;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
     seasonalTint=vec3(1.0);
     #ifdef USE_INSTANCING_COLOR
