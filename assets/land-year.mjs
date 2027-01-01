@@ -11,7 +11,7 @@ export function landOf(choice,season){
  return {snow:id==='frost',x:id==='ember'?.30+.70*ramp(day,1,32):0,y:id==='bloom'?Math.min(.45+.55*ramp(day,1,22),1-.75*ramp(day,days-30,days)):0};
 }
 /* Gold, orange, red and yellow crowns; pink and white blossom. Plain numbers, because the falling leaves ask for them too. */
-const TONES=[[.80,.43,.045],[.76,.25,.030],[.58,.125,.012],[.70,.50,.045]],PETALS=[[.99,.58,.53],[.99,.93,.72]],vec=a=>'vec3('+a.map(v=>v.toFixed(3)).join()+')';
+const TONES=[[.80,.43,.045],[.76,.25,.030],[.58,.125,.012],[.70,.50,.045]],PETALS=[[.99,.57,.47],[.99,.93,.72]],vec=a=>'vec3('+a.map(v=>v.toFixed(3)).join()+')';
 const GOLD=TONES.map(vec),PETAL=PETALS.map(vec);
 const mod=(v,n)=>v-n*Math.floor(v/n),fract=v=>v-Math.floor(v);
 /** What the crown of the tree at this place looks like: the same sum as in the shader below. `bloom`: does it flower in spring? */

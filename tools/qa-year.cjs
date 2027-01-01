@@ -1,0 +1,46 @@
+/* The land through the year, in the real game: gold and falling leaves, blossom and petals, a chosen season in the settings, and snow on
+   everything, also on what is built later, but never indoors. */
+const fs=require('node:fs'),path=require('node:path'),QA=require('./qa-platform.cjs');
+const out=process.env.QA_OUT||path.join(require('node:os').tmpdir(),'meadowlark-year');fs.mkdirSync(out,{recursive:true});
+const HELP=()=>{const G=__features,P=G.horse.player;
+ window.__run=async(sec,step=.05)=>{for(let t=0;t<sec-1e-6;t+=step)advanceTime(step*1000);await new Promise(f=>setTimeout(f,0));};
+ window.__put=(x,z,h=0)=>{P.pos.set(x,0,z);P.heading=h;P.speed=0;P.y=0;P.vy=0;P.stam=1;G.followCam?.reset?.();};
+ window.__see=async(f,n=160)=>{for(let i=0;i<n;i++){if(f())return true;await __run(.12);await new Promise(r=>setTimeout(r,140));}return false;};
+ window.__fresh=()=>{G.save.sync(s=>{s.story=s.story||{};s.story.era=2;s.story.idx=Math.max(3,s.story.idx||0);s.builderBonus=999;for(const r of G.tables.REGIONS)s.unlocked[r.id]=1;});G.wardrobe?.closeChar?.();G.hidePanels();document.getElementById('dlg').style.display='none';G.weather?.hold?.('clear',9999);G.time.setDay(.42);};
+ /* how green, red and blue the middle of a picture is */
+ window.__mean=(x0=0,y0=0,x1=1,y1=1)=>{G.composer.render();const gl=G.renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,X=Math.floor(w*x0),Y=Math.floor(h*(1-y1)),W=Math.floor(w*(x1-x0)),H=Math.floor(h*(y1-y0)),a=new Uint8Array(W*H*4);gl.readPixels(X,Y,W,H,gl.RGBA,gl.UNSIGNED_BYTE,a);const s=[0,0,0];for(let i=0;i<a.length;i+=4)for(let k=0;k<3;k++)s[k]+=a[i+k];return s.map(v=>Math.round(v/(W*H)));};};
+(async()=>{
+ const b=await QA.chromium.launch({headless:true,args:[...QA.gpuArgs(),'--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows']}),bad=[],errors=[];let n=0,v;
+ const check=(name,ok,seen)=>{n++;console.log((ok?'ok   ':'FAIL ')+name+(ok?'':'   '+JSON.stringify(seen)));if(!ok)bad.push(name);};
+ const open=async(o={},extra='')=>{const c=await b.newContext({viewport:{width:1280,height:800},...o}),p=await c.newPage();p.on('pageerror',e=>errors.push(String(e).slice(0,240)));p.on('console',m=>{if(m.type()==='error'&&!/404|Failed to load resource|AudioContext/.test(m.text()))errors.push(m.text().slice(0,240));});
+  await p.goto(QA.BASE+'/ranch3d.html?qa&adopt=bay&emoji=0&feast=off'+extra,{waitUntil:'domcontentloaded',timeout:120000});await ready(p);return p;};
+ const ready=async p=>{await p.waitForFunction(()=>window.__features?.land&&!document.getElementById('load'),null,{timeout:180000,polling:500});await p.waitForFunction(()=>__features.horse.RIG()?.ready,null,{timeout:120000,polling:500});await p.evaluate(HELP);await p.evaluate(()=>__fresh());};
+ const shot=async(p,name)=>{await p.waitForTimeout(500);await p.screenshot({path:path.join(out,name+'.jpg'),type:'jpeg',quality:88});};
+ try{
+  const p=await open({},'&season=sun');
+  v=await p.evaluate(async()=>{const G=__features,u=(await import('./assets/land-year.mjs?v=1')).LAND.value;__put(60,96,.9);await __run(2);return {x:u.x,y:u.y,white:!!G.wreathRoad.white,falling:!!G.land.falling,chosen:G.land.chosen,grass:__mean(.05,.6,.35,.95)};});await shot(p,'1-summer');
+  check('summer is as it was: nothing turns, nothing falls, no snow',v.x===0&&v.y===0&&!v.white&&!v.falling&&v.chosen==='auto'&&v.grass[1]>v.grass[0],v);const sun=v.grass;
+  v=await p.evaluate(async()=>{const G=__features;G.ui.open?.('settingsPanel');const P=document.getElementById('settingsPanel');P.style.display='flex';G.ui.rerender?.('settingsPanel');return {has:!!P};});
+  v=await p.evaluate(async()=>{const G=__features,P=document.getElementById('settingsPanel'),tab=[...P.querySelectorAll('button')].find(q=>/graphics/i.test(q.innerText));tab?.click();await new Promise(r=>setTimeout(r,200));const row=[...P.querySelectorAll('[data-fx^="acct:land"]')].map(q=>q.innerText.trim());P.querySelector('[data-fx="acct:land:ember"]')?.click();await new Promise(r=>setTimeout(r,200));const now=!!P.querySelector('[data-fx="acct:landnow"]');P.scrollTop=1e4;return {row,kept:G.save.fresh().landLook,now};});await shot(p,'2-settings');
+  check('the settings offer five ways, and autumn needs no new start',v.row.length===5&&v.kept==='ember'&&!v.now,v);
+  v=await p.evaluate(async()=>{const G=__features,u=(await import('./assets/land-year.mjs?v=1')).LAND.value;G.hidePanels();await __run(12);__put(60,96,.9);await __run(2);const grass=__mean(.05,.6,.35,.95),t=G.photoscans.allTrees.find(t=>/broadleaf/.test(t.source.key)&&!t.madeRoom&&!t.retiredFallsFlora&&!t.retiredCountrysideVista&&Math.hypot(t.x-60,t.z-96)<90);__put(t.x+5,t.z+8,3.6);const up=await __see(()=>G.land.falling?.mesh.visible,60);await __run(5);const f=G.land.falling;return {x:u.x,grass,up,own:f?.held.filter(h=>h.tree).length,show:f?.uniforms.leafSlope.value.filter(s=>s.z>.8).length};});await shot(p,'3-autumn');
+  check('autumn: the grass is golden and the leaves fall',v.x===1&&v.grass[0]/v.grass[1]>sun[0]/sun[1]+.08&&v.up&&v.own>0&&v.show>0,{v,sun});
+  v=await p.evaluate(async()=>{const G=__features,u=(await import('./assets/land-year.mjs?v=1')).LAND.value;G.land.choose('bloom');await __run(14);return {x:u.x,y:u.y,size:G.land.falling.uniforms.leafSize.value.x};});await shot(p,'4-spring');
+  check('spring: the gold is gone, petals are small',v.x===0&&v.y===1&&v.size<.1,v);
+  v=await p.evaluate(async()=>{const G=__features;G.land.choose('sun');await __run(14);const still=G.land.falling.mesh.visible;G.land.choose('frost');await __run(.5);const waits=G.land.waits,P=document.getElementById('settingsPanel');P.style.display='flex';G.ui.rerender?.('settingsPanel');await new Promise(r=>setTimeout(r,200));const q=P.querySelector('[data-fx="acct:landnow"]');return {still,waits,say:q?.innerText};});
+  check('back in summer nothing falls; winter asks for a new start',!v.still&&v.waits&&/start again/i.test(v.say||''),v);
+  await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded',timeout:120000}),p.evaluate(()=>{document.querySelector('[data-fx="acct:landnow"]').click();}).catch(()=>{})]);await ready(p);
+  v=await p.evaluate(async()=>{const G=__features;__put(60,96,.9);await __run(2);const w=G.wreathRoad.white;return {white:!!w,missed:w?.missed||0,waits:G.land.waits,feast:!!G.wreathRoad.runs?.(),grass:__mean(.05,.6,.35,.95)};});await shot(p,'5-winter');
+  check('after it the valley is white, without any feast',v.white&&!v.missed&&!v.waits&&Math.min(...v.grass)>sun[1]*.95&&Math.max(...v.grass)-Math.min(...v.grass)<45,{v,sun});
+  v=await p.evaluate(async()=>{const G=__features;__put(-262,186,2.2);await __run(2);const sand=__mean(.03,.82,.2,.97);__put(306,-318,-2.2);await __run(2);const amber=__mean(.1,.75,.3,.95);return {sand,amber};});await shot(p,'6-amberwood');
+  check('also in the canyon and in Amberwood',[v.sand,v.amber].every(c=>Math.max(...c)-Math.min(...c)<50&&Math.min(...c)>90),v);
+  v=await p.evaluate(async()=>{const G=__features;__put(12,22,1.9);await G.homes.load('loon').catch(()=>{});await __see(()=>G.wreathRoad.white.after.some(n=>/Homes \| loon/.test(n)),90);await __run(3);const miss=[],people=[];for(const g of G.scene.children){if(/^Homes \| loon/.test(g.name))g.traverse(o=>{if(o.isMesh&&/shingle|white paint/.test(o.material.name)&&!o.material.defines?.FEAST_SNOW)miss.push(o.material.name);});}G.scene.traverse(o=>{if(o.isSkinnedMesh&&[].concat(o.material).some(m=>m.defines?.FEAST_SNOW))people.push(o.name);});return {after:G.wreathRoad.white.after.length,miss,people};});await shot(p,'7-lake-house');
+  check('what is built later has snow too, people and animals have none',v.after>10&&!v.miss.length&&!v.people.length,v);
+  v=await p.evaluate(async()=>{const G=__features;await G.house.load();G.house.enter('meadowlark');const up=await __see(()=>G.house.on&&!G.house.busy,120);await __run(4);return {up,floor:__mean(.6,.85,.95,.98)};});await shot(p,'8-indoors');
+  check('indoors it does not snow',v.up&&v.floor[0]>v.floor[2]*1.35,v);await p.context().close();
+  for(const [name,w,h] of [['quer',844,390],['hoch',390,844]]){const q=await open({viewport:{width:w,height:h},hasTouch:true,isMobile:true,deviceScaleFactor:2},'&small&land='+(name==='quer'?'ember':'frost'));await q.evaluate(()=>document.body.classList.add('touch'));
+   v=await q.evaluate(async()=>{const G=__features,P=document.getElementById('settingsPanel');G.ui.open?.('settingsPanel');P.style.display='flex';G.ui.rerender?.('settingsPanel');[...P.querySelectorAll('button')].find(q=>/graphics/i.test(q.innerText))?.click();await new Promise(r=>setTimeout(r,300));const r=[...P.querySelectorAll('[data-fx^="acct:land"]')];r[0]?.scrollIntoView({block:'center'});await new Promise(r=>setTimeout(r,200));const box=r.map(q=>q.getBoundingClientRect());return {n:r.length,wide:box.every(b=>b.left>=0&&b.right<=innerWidth+1),high:Math.min(...box.map(b=>b.height))};});
+   await shot(q,'9-'+name);check('telephone '+name+': the five buttons are on the screen and big enough',v.n>=5&&v.wide&&v.high>=32,v);await q.context().close();}
+ }catch(e){bad.push('stopped');console.log('STOPPED '+(e.stack||e));}
+ check('no errors',!errors.length,errors.slice(0,4));console.log(n-bad.length+' of '+n+' good, errors '+errors.length);await b.close();process.exit(bad.length?1:0);
+})();
