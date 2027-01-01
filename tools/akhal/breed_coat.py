@@ -105,6 +105,7 @@ COATS = {
 }
 
 
+COATS['foal-donkey'] = COATS['donkey']; COATS['foal-zebra'] = COATS['zebra']      # the young ones wear the coat of their breed: only their shape and hair are files of their own
 # Natural coats that any breed may wear (a foal has those of the parents, a horse from the shop one of his breed's list): no star, no blaze, no sock,
 # those are laid over it in the game. All breeds share one layout of the picture. Names: assets/akhal-coats.js.
 CREAM, FLAX = (.60, .55, .45), (.56, .47, .32)

@@ -43,6 +43,10 @@ export function install(G){
   if(h.mark==null&&!h.coat)h.mark=flags.mark||'none';
   if(h.mark2===undefined)h.mark2=null;
  }
+ /** No gene of a horse paints a zebra or a donkey: their young ones, and the mules and zorses, wear a coat of their own kind, most often one of the
+  * parents'. Gives the coats with their share (n), or null for everybody else. */
+ const KIN=new Set(['zebra','donkey','poitou','mule','zorse']);
+ H.kinCoats=(breed,a,b)=>KIN.has(breed)?(R?.coatsFor?.(breed)||[]).map(v=>({id:v[0],label:v[1],body:v[2],mane:v[3],n:1+[a,b].reduce((n,p)=>n+(p&&p.breed===breed&&p.variant===v[0]?3:0),0)})):null;
  G.save.ensure(s=>{for(const h of s?.horses||[])ensureHorse(h);});
  G.save.ensureHorse(ensureHorse);
 

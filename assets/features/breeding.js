@@ -256,7 +256,10 @@ export function install(G){
  function genotypeStr(g){if(!g)return '';return LOCI.map(L=>g[L]?g[L].join('/'):'').filter(Boolean).join(' ');}
  /* The odds of the coats for one pair, rolled once: drawn afresh with every click, the numbers would jump about */
  const odds={key:'',list:[]};
- function coatOdds(a,b,pots=[]){const key=a.id+'|'+b.id+'|'+pots.join()+JSON.stringify(genesOf(a))+JSON.stringify(genesOf(b));if(odds.key===key)return odds.list;const tally={},N=400;
+ function kinOf(a,b){return G.horse.kinCoats?.((R()&&R().resolveVariant(a,b)||{}).child||dominantBreed(mixBlood(a,b)),a,b)||null;}   // zebras, donkeys, mules
+ function coatOdds(a,b,pots=[]){const key=a.id+'|'+b.id+'|'+pots.join()+JSON.stringify(genesOf(a))+JSON.stringify(genesOf(b));if(odds.key===key)return odds.list;
+  const kin=kinOf(a,b);if(kin){const all=kin.reduce((n,c)=>n+c.n,0);odds.key=key;return odds.list=kin.slice().sort((x,y)=>y.n-x.n).map(c=>({...c,pct:Math.max(1,Math.round(100*c.n/all))}));}
+  const tally={},N=400;
   for(let i=0;i<N;i++){const p=phenotype(tint(mixGenes(genesOf(a),genesOf(b)),pots,genesOf(a),genesOf(b),(i+.5)/N),1),c=tally[p.label]||(tally[p.label]={label:p.label,body:p.body,mane:p.mane,n:0});c.n++;}
   odds.key=key;return odds.list=Object.values(tally).sort((x,y)=>y.n-x.n).map(c=>({...c,pct:Math.max(1,Math.round(100*c.n/N))}));}
  function likelyCoats(a,b,n){return coatOdds(a,b).slice(0,n||3).map(c=>c.label+' '+c.pct+'%');}
@@ -301,7 +304,10 @@ export function install(G){
   foal.prestige=inheritPrestige(A,B,pots.includes('prestige'));
   /* coat */
   const wildP=[A,B].find(p=>wildWindow(p));
-  if(pots.includes('mirror')){const src=opts.mirror==='b'?B:A;copyLook(foal,src);foal.coatHow='mirror';}
+  const kin=isFantasy(foal)?null:G.horse.kinCoats?.(foal.breed,A,B),like=opts.mirror==='b'?B:A;
+  if(pots.includes('mirror')&&(!kin||like.breed===foal.breed)){copyLook(foal,like);foal.coatHow='mirror';}
+  else if(kin?.length){let n=Math.random()*kin.reduce((t,c)=>t+c.n,0);const c=kin.find(c=>(n-=c.n)<0)||kin[0];
+   foal.colors={body:c.body,mane:c.mane};foal.variant=c.id;foal.mark='none';delete foal.markCol;foal.mark2=null;foal.genes=mixGenes(genesOf(A),genesOf(B));foal.coatHow='genes';delete foal.mutant;}
   else if(wildP&&!isFantasy(foal)&&!COAT_POTS.some(k=>pots.includes(k))&&Math.random()<0.7){copyLook(foal,wildP);foal.coatHow='wild';wildP.wild.bred=true;s.stats=s.stats||{};s.stats.wildFoals=(s.stats.wildFoals||0)+1;}
   else if(!isFantasy(foal)&&!foal.recipeHit&&!rosterHit){
    /* A real-breed foal always wears what its genes say. The roster's rare mutation is not a
@@ -379,7 +385,7 @@ export function install(G){
  /* ---- 9. the pairing: start, hurry, birth --------------------------------------------- */
  const ui={a:null,b:null,pot:{},mirror:'a',confirm:null,rec:'all',tab:'breed'};
  /* what is true of a pair, for the question whether a bottle is of any use to it */
- function pairIs(s,a,b){const sure=!!(R()&&R().resolveVariant(a,b)),rc=recipeFor(a,b);return {magic:isFantasy(a)||isFantasy(b),sure,luck:!sure&&!!rc&&rc.child!==dominantBreed(mixBlood(a,b)),first:!(s.stats&&s.stats.foals)};}
+ function pairIs(s,a,b){const sure=!!(R()&&R().resolveVariant(a,b)),rc=recipeFor(a,b);return {magic:isFantasy(a)||isFantasy(b),kin:!!kinOf(a,b),sure,luck:!sure&&!!rc&&rc.child!==dominantBreed(mixBlood(a,b)),first:!(s.stats&&s.stats.foals)};}
  function usable(s,a,b){const w=pairIs(s,a,b);return POT_KEYS.filter(k=>ui.pot[k]&&potCount(s,k)>0&&!whyNot(k,w));}
  function potCount(s,k){return (s.items&&s.items['pot_'+k])||0;}
  function startPairing(mode){
@@ -661,7 +667,7 @@ export function install(G){
   const rt=R()?R().traitsOf(h):[]; const inv=s.tack||[]; const riding=i===G.horse.rideIdx();
   const age=h.foal?(h.egg?'🥚 an egg · warmed '+(h.eggWarm||0)+'/'+EGG_WARMS:h.little?'🍼 foal · stays little for as long as you like':'🍼 foal · grows up in '+mins(86400000-(Date.now()-(h.born||Date.now())))+' or at Lv 3'):'grown';
   const ln=h.lineage||{}; const sire=ln.sire!=null&&byId(s,ln.sire), dam=ln.dam!=null&&byId(s,ln.dam);
-  const ph=(!isFantasy(h)&&h.genes)?phenotype(h.genes,h.id):null;
+  const ph=(!isFantasy(h)&&h.genes&&!G.horse.kinCoats?.(h.breed))?phenotype(h.genes,h.id):null;
   let html='<div class="ph">📋 '+esc(h.name)+' '+starsOf(h)+'<span style="color:#8c7a63;font-size:12px;font-weight:600">'+esc(lbl(h.breed))+' · '+sexGlyph(h)+' · '+rarityOf(h)+'</span><button data-fx="close:sheetPanel" style="margin-left:auto">✖</button></div>'
    +'<div style="font-size:13px"><b>Lv '+(h.level||1)+'</b> · '+'❤️'.repeat(hearts)+'🤍'.repeat(5-hearts)+' bond '+Math.round(h.bond||0)+' · '+age+(riding?' · <span class="badge">RIDING</span>':'')+'</div>'
    +'<div class="crow"><span class="lbl">✨ XP</span><div class="cbar"><div class="cfill" style="width:'+Math.round(100*(h.xp||0)/(50+(h.level||1)*50))+'%;background:#f3b73d"></div></div></div>'

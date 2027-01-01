@@ -161,3 +161,13 @@ test('a donkey and a horse have a mule, a zebra and a horse a zorse, and two don
  assert.equal(child('donkey','bay'),'mule');assert.equal(child('sorraia','donkey'),'mule');assert.equal(child('poitou','shire'),'mule');assert.equal(child('thoro','zebra'),'zorse');
  for(const [a,b]of [['donkey','donkey'],['donkey','poitou'],['zebra','zebra'],['zebra','donkey'],['mule','donkey'],['donkey','kirin'],['zebra','monarch'],['bay','thoro']])assert.equal(child(a,b),null,a+' '+b);
 });
+test('the young of zebras, donkeys, mules and zorses wear a coat of their own kind, mostly one of the parents',async()=>{
+ const c=client(),R=c.G.horse.roster;R.coatsFor||=k=>R.COATS3[k]||[];
+ for(const k of ['zebra','donkey','poitou','mule']){
+  const all=c.G.horse.kinCoats(k,{breed:'bay'},{breed:k}),want=DETAILS[k].coats;assert.deepEqual(all.map(v=>[v.id,v.label,v.mane,v.n]),want.map(v=>[v[0],v[1],v[3],1]),k);
+  const mine=c.G.horse.kinCoats(k,{breed:k,variant:want[1][0]},{breed:k,variant:want[1][0]});assert.deepEqual(mine.map(v=>v.n),want.map((v,i)=>i===1?7:1));
+ }
+ for(const k of ['bay','nezperce','sorraia','kirin','moonhorn'])assert.equal(c.G.horse.kinCoats(k,{breed:k},{breed:k}),null);
+ const src=await (await import('node:fs/promises')).readFile(new URL('../assets/features/breeding.js',import.meta.url),'utf8');
+ assert.match(src,/else if\(kin\?\.length\)/);assert.match(src,/if\(pots\.includes\('mirror'\)&&\(!kin\|\|like\.breed===foal\.breed\)\)/);
+});

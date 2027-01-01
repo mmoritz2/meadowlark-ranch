@@ -29,6 +29,7 @@ export function tick(on,k,yes){const o={...on};if(!yes){delete o[k];return o;}o[
 /** Why a bottle is of no use for this pair; '' = it works.
     w: {magic: one of them is a magic horse, sure: the pair always gives the same foal, luck: a pairing with a chance, first: the very first foal} */
 export function whyNot(k,w){
+ if(COATS.includes(k)&&w.kin)return 'Stripes and long ears keep their own colours';
  if(COATS.includes(k)&&(w.magic||w.sure))return 'Magic coats do as they like';
  if(k==='leaf'&&w.sure)return 'These two need no luck';
  if(k==='leaf'&&!w.luck)return 'For a pairing with a chance, see the recipes';

@@ -98,8 +98,9 @@ export const BREED_KINDS=Object.freeze({
 });
 /** The young ones: light foals of riding horses and winged horses, sturdy ones of ponies and heavy horses. A foal has a shape of its own
  * (tools/akhal/breeds.py, FOAL) and the coat of his breed. His body is as tall as his breed's: whoever sets him down makes him smaller. */
-const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski','americancream','ardennes','chincoteague','yakut','boulonnais','breton','finnhorse','drumhorse','poa','konik','donkey','poitou']);
-export const foalShapeOf=shape=>STURDY.has(shape)?'foal-sturdy':'foal';
+const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski','americancream','ardennes','chincoteague','yakut','boulonnais','breton','finnhorse','drumhorse','poa','konik']);
+const LIKE_NO_HORSE={donkey:'foal-donkey',poitou:'foal-donkey',mule:'foal-donkey',zebra:'foal-zebra'};
+export const foalShapeOf=shape=>LIKE_NO_HORSE[shape]||(STURDY.has(shape)?'foal-sturdy':'foal');
 /** Which of these bodies a row of the catalogue stands on: its own breed, or the one it borrows. */
 export const breedShapeOf=(key,row)=>BREED_KINDS[key]?key:BREED_KINDS[row?.foundation]?row.foundation:null;
 /** Coats painted anew since: only these are fetched again by whoever has been here before. */
