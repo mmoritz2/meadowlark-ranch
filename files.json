@@ -1,6 +1,6 @@
 {"note":"made by tools/make-file-list.mjs; make it again before every ship",
 "pages":{
-"ranch3d.html":"05ad1b0962f24649"},"files":{
+"ranch3d.html":"0a05cb28dfb2047a"},"files":{
 "assets/air-school-art.mjs":"a1e5ab4a59352676",
 "assets/air-school-courses.mjs":"5489c532756dbabd",
 "assets/air-school-rules.mjs":"72a394c912c7ccde",
@@ -3397,7 +3397,7 @@
 "assets/world-horse-lod.mjs":"151f99d0c2195a28",
 "assets/world-instance-pools.mjs":"5e65149c62335031",
 "assets/world-photoscans.js":"9723fd6c4615217f",
-"assets/world-render-batches.mjs":"9b044fd9d471d523",
+"assets/world-render-batches.mjs":"7474a546e505bc27",
 "assets/world-render-views.mjs":"8a9b820935893ce2",
 "assets/world-rendering.js":"6dd33db1ccf128e7",
 "assets/world-riders.mjs":"9065840e0d16a7bb",
@@ -3538,8 +3538,8 @@
 "review/native-trot-reference-kit/white/trot-pilot-side.png":"699f6999b7067716",
 "review/native-trot-reference-kit/white/trot-shipped-hoof.png":"80d11a331f4139d9",
 "review/native-trot-reference-kit/white/trot-shipped-side.png":"eabcdd76a331d993",
-"start/b27116f98fd72311.js":"2d1375d5d4965882",
-"start/pack.json":"79e8eba4ddfed5f1",
+"start/cff88c60906319a1.js":"e5433eed472050e3",
+"start/pack.json":"f8ff3493e7d79a29",
 "start/part-22R7EA6L.js":"f478bdb94f047faf",
 "start/part-27ENNLB7.js":"1993ddf5e84b4553",
 "start/part-2DXAC46P.js":"d9938ab58576b7c5",
