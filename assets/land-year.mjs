@@ -48,4 +48,4 @@ export const LEAF_FRAGMENT=`
       diffuseColor.rgb=mix(diffuseColor.rgb,min(landFlower,vec3(.95)),abs(landBloom)*leafMask*0.90);
     }`;
 /* Grass: straw gold in autumn, fresh in spring. */
-export const GRASS='mix(mix(vec3(1.0),vec3(1.62,1.06,.62),landYear.x),vec3(.96,1.08,.84),landYear.y)';
+export const GRASS='mix(mix(vec3(1.0),vec3(1.40,1.00,.64),landYear.x),vec3(.96,1.08,.84),landYear.y)';
