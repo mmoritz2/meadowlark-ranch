@@ -9,11 +9,11 @@ import {akhalEye} from './akhal-eye.js?v=akhal-eye-1';
 import {inSteps} from './in-steps.mjs?v=1';
 import {dressHair,levelSteps} from './akhal-hair.js?v=crowns-1';
 import {hairSurfaceSteps} from './horse-hair-surface.js?v=hair-surface-1';
-import {bakeAkhalFar} from './akhal-far.js?v=crowns-1';
+import {bakeAkhalFar} from './akhal-far.js?v=merens-1';
 import {proudLook,markedCoat} from './akhal-looks.js?v=crowns-1';
 import {AKHAL_BREEDS_ON} from './akhal-switch.js?v=iphone-1';
 import {beforeDrawn} from './pictures-ahead.mjs?v=mill-run-1';
-import {BREED_KINDS,foalShapeOf,breedShapeOf,breedCoatFile,readBreed,wearBreed} from './akhal-breeds.js?v=crowns-1';
+import {BREED_KINDS,foalShapeOf,breedShapeOf,breedCoatFile,readBreed,wearBreed} from './akhal-breeds.js?v=merens-1';
 
 export const PROUD_FILE='./models/akhal/akhal-proud.glb',PROUD_BUILD='7';
 /** The proud breeds. `coat`: the picture under everything he wears; `plain`: that picture is his own coat, not only the ground for a

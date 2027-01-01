@@ -15,7 +15,7 @@ export function install(G){
  const engaged=()=>!!(G.course?.get?.()||G.course?.drillActive?.()||G.raceTogether?.busy||G.rideDays?.state||G.showDay?.state||G.photoStudio?.on||G.valleyTales?.busy||G.valleyTales?.filming||G.foalTale?.busy||G.tackSummon?.ceremony?.active||G.worldPkg?.vehicle?.()||G.roundup?.isActive?.()||G.oldMine?.mine?.on||P.flying);
 
  /* ---- fetched when needed ---- */
- const load=()=>house?Promise.resolve(house):coming||=import('../house/world.js?v=light-1').then(m=>m.createHouse({G,onIn(){look();},onOut(){page?.close?.();back=null;}})).then(made=>house=made).catch(e=>{console.warn('house',e);failed++;return null;}).finally(()=>{coming=null;});
+ const load=()=>house?Promise.resolve(house):coming||=import('../house/world.js?v=merens-1').then(m=>m.createHouse({G,onIn(){look();},onOut(){page?.close?.();back=null;}})).then(made=>house=made).catch(e=>{console.warn('house',e);failed++;return null;}).finally(()=>{coming=null;});
  /** the room of a ranch: its walls, its floor and everything in it */
  function furnish(id){const r=roomOf(id);ranch=id;house.room.setStyle(r.w,r.f);house.pieces.clear();for(const q of r.p)house.pieces.put({...q});}
 

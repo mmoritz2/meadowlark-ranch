@@ -1,7 +1,7 @@
 /* Feature package 'horse-voices': horses that sound like horses. Nobody recorded one; assets/horse-voice.mjs works the calls out.
    G.sNeigh() is the horse she rides; G.petVoice('horse') a soft hello close by. On its own account a horse blows through its nose
    after a gallop, nickers when she comes back to it on foot, and somewhere in the valley one calls now and then. */
-import {createHorseVoice} from '../horse-voice.mjs?v=1';
+import {createHorseVoice} from '../horse-voice.mjs?v=merens-1';
 import {inSteps} from '../in-steps.mjs?v=1';
 export const id='horse-voices';
 export function install(G){
