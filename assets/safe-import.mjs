@@ -20,7 +20,7 @@ import {publicName} from './safe-names.mjs?v=safe-chat-2';
 import {FIRST_WORDS,SECOND_WORDS,SINGLE_WORDS,RANCH_WORDS} from './name-words.mjs?v=safe-chat-2';
 import {tidySocialSave} from './safe-save.mjs?v=families-1';
 import {isShownName,tidyRiderNames} from './rider-names.mjs?v=safe-chat-4';
-import {shapeRanch,placesOf,time,DEVICE_KEYS} from './ranch-shape.mjs?v=bench-1';
+import {shapeRanch,placesOf,time,DEVICE_KEYS} from './ranch-shape.mjs?v=comtois-1';
 import {toldLetter} from './ranch-letters.mjs?v=bench-1';
 import {phraseNumber,noticeNumber,mottoNumber,RIDE_NAMES,RIDE_NOTES} from './phrases.mjs?v=safe-chat-2';
 
