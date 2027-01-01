@@ -71,6 +71,13 @@ test('own colours may be bundled, own corners never',()=>{
  assert(cls(a)&&cls(a)===cls(b),'the same material');assert(cls(c)&&cls(c)===cls(d),'two materials that look the same');assert.notEqual(cls(c),cls(e),'another colour');assert.notEqual(cls(a),cls(c));
  assert.equal(cls(moved),null,'a text that moves corners');assert.equal(cls(unseen),null,'nobody has read its text yet');
 });
+test('patches whose text only paints are drawn by one mesh, as soon as their program is known',()=>{
+ const w=world(),make=()=>{const m=solid();m.onBeforeCompile=s=>s;m.customProgramCacheKey=()=>'petals';return m;},paint=make(),bend=make(),g=new T.SphereGeometry(.1,8,6),at=new T.Matrix4();
+ const patch=(m,x)=>{const o=new T.InstancedMesh(g,m,5);for(let i=0;i<5;i++)o.setMatrixAt(i,at.makeTranslation(i,0,0));o.position.set(x,0,-20);w.scene.add(o);return o;};
+ for(let i=0;i<4;i++){patch(paint,i*3);patch(bend,i*3);}settle(w);const shared=()=>w.batches.group.children.filter(o=>o.name.startsWith('Shared patches'));assert.equal(shared().length,0);
+ w.notes.set(paint,{vertexAsMade:true,uniforms:{}});w.notes.set(bend,{vertexAsMade:false,uniforms:{}});settle(w);
+ assert.equal(shared().length,1);assert.equal(shared()[0].material,paint);
+});
 test('a bundle far away takes simpler shapes, near it is whole, its shadow always',()=>{
  const w=world(),m=solid(),g=new T.SphereGeometry(1,50,40);for(const z of [-300,-303,-306]){const o=new T.Mesh(g.clone(),m);o.castShadow=true;o.position.set(0,2,z);w.scene.add(o);}settle(w);settle(w);
  const mesh=w.batches.group.children.find(o=>o.multiRange);assert(mesh);const count=pass=>{mesh.multiRange.select(pass,w.frustum(),w.camera);const p=mesh.multiRange.passes[pass];let n=0;for(let i=0;i<p.count;i++)n+=p.counts[i]/3;return n;},all=3*tris(g);

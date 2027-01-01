@@ -206,7 +206,7 @@ export function installRanchWorldDetails(G,{shrubs=[]}={}) {
       for(const {variant,points}of beds.values()){
         const {geo,mat}=variants[variant],mesh=new THREE.InstancedMesh(geo,mat,points.length);
         const cx=points.reduce((sum,p)=>sum+p.x,0)/points.length,cz=points.reduce((sum,p)=>sum+p.z,0)/points.length;
-        mesh.name='Trail garden | gazania';mesh.position.set(cx,0,cz);mesh.receiveShadow=true;mesh.castShadow=false;
+        mesh.name='Trail garden | gazania';mat.userData.rowsAnywhere=true;mesh.position.set(cx,0,cz);mesh.receiveShadow=true;mesh.castShadow=false;
         points.forEach((p,i)=>{v.set(p.x-cx,p.y-.015,p.z-cz);sc.setScalar(p.height);q.setFromAxisAngle(up,p.yaw);matrix.compose(v,q,sc);mesh.setMatrixAt(i,matrix);});
         mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);patches.push(mesh);state.flowers+=points.length;
       }
@@ -226,7 +226,7 @@ export function installRanchWorldDetails(G,{shrubs=[]}={}) {
             float phase=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;
             transformed.x+=sin(yardWind*1.1+phase)*position.y*position.y*.08;
             transformed.z+=cos(yardWind*.8+phase)*position.y*.025;
-          #endif`);};mat.customProgramCacheKey=()=> 'scanned-trail-grass-1';
+          #endif`);};mat.customProgramCacheKey=()=> 'scanned-trail-grass-1';mat.userData.rowsAnywhere=true;
       const cells=new Map();
       for(let i=0;i<state.flowerPositions.length;i+=3){const p=state.flowerPositions[i],x=p.x+.38,z=p.z-.32;if(!available(x,z,.35))continue;
         const key=Math.floor(x/30)+','+Math.floor(z/30);if(!cells.has(key))cells.set(key,[]);cells.get(key).push({x,z,i});}

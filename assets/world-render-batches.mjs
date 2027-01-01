@@ -400,7 +400,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
    }
    // An animal that grazes, walks on and grazes again is asked to rest longer each time.
    if(casts&&r.still>=STILL_CYCLES<<(r.wander||0)){bits|=STILL;}
-   if(o.isInstancedMesh&&!r.pool&&!r.moves&&!r.unpooled&&r.pooledAs!==o.geometry&&o.count&&state.enabled){r.pooledAs=o.geometry;pools.consider(o,r);}
+   if(o.isInstancedMesh&&!r.pool&&!r.moves&&!r.unpooled&&r.pooledAs!==o.geometry&&o.count&&state.enabled){if(pools.consider(o,r))r.pooledAs=o.geometry;}
    if(r.pooled)bits|=SELF|MIRROR;
   }
   if(visible&&!r.moves&&!o.renderView&&!r.entry&&!r.pooled&&r.viewed!==o.geometry&&viewBudget>0){

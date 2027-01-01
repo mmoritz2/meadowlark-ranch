@@ -14,12 +14,16 @@ export function createWorldInstancePools({THREE:T,group,camera,renderer,views,fa
  const MAX_TRIANGLES=7000,MAX_ROWS=6000,pools=new Map(),state={pools:0,members:0,refills:0,rows:0};
  const plainCompile=T.Material.prototype.onBeforeCompile,stock=T.Object3D.prototype,wedge=views.wedge;
  const hooks=['onBeforeRender','onAfterRender'];
+ // The renderer notes, once it has made the program, that a material's own text leaves the corners alone. Where it does not, its maker
+ // may say that it reads the place of a row only as modelMatrix * instanceMatrix, or for the beat of the wind (userData.rowsAnywhere).
+ const plainCorners=m=>m.userData.rowsAnywhere===true||renderer.properties?.get(m)?.vertexAsMade===true;
  const identity=e=>e[0]===1&&e[5]===1&&e[10]===1&&e[1]===0&&e[2]===0&&e[4]===0&&e[6]===0&&e[8]===0&&e[9]===0&&e[12]===0&&e[13]===0&&e[14]===0;
  // Rows take over the cell's own transform, which is only exact without a skewing scale.
  function evenScale(e){
   const a=e[0]*e[0]+e[1]*e[1]+e[2]*e[2],b=e[4]*e[4]+e[5]*e[5]+e[6]*e[6],c=e[8]*e[8]+e[9]*e[9]+e[10]*e[10],n=a*1e-3;
   return a>0&&Math.abs(a-b)<n&&Math.abs(a-c)<n&&Math.abs(e[0]*e[4]+e[1]*e[5]+e[2]*e[6])<n&&Math.abs(e[0]*e[8]+e[1]*e[9]+e[2]*e[10])<n&&Math.abs(e[4]*e[8]+e[5]*e[9]+e[6]*e[10])<n;
  }
+ const LATER=Symbol('not drawn yet');
  function keyOf(o){
   const g=o.geometry,m=o.material,a=o.instanceMatrix;
   if(o.constructor!==T.InstancedMesh||!m||Array.isArray(m)||m.transparent||!m.depthWrite||!m.depthTest||m.transmission>0||o.layers.mask!==1||o.children.length||o.morphTexture||o.userData.fineGroundCover)return null;
@@ -28,7 +32,8 @@ export function createWorldInstancePools({THREE:T,group,camera,renderer,views,fa
   if((g.index?g.index.count:g.attributes.position.count)/3>MAX_TRIANGLES)return null;
   for(const k of hooks)if(o[k]!==stock[k])return null;
   for(let p=o;p;p=p.parent)if(p.renderOrder!==0||p.isLOD)return null;
-  const e=o.matrixWorld.elements;if(o.matrixWorld.determinant()<=0||!identity(e)&&(m.onBeforeCompile!==plainCompile||!m.isMeshStandardMaterial||!evenScale(e)))return null;
+  const e=o.matrixWorld.elements;if(o.matrixWorld.determinant()<=0||!identity(e)&&(!m.isMeshStandardMaterial||!evenScale(e)))return null;
+  if(!identity(e)&&m.onBeforeCompile!==plainCompile&&!plainCorners(m))return renderer.properties?.get(m)?.vertexAsMade===undefined?LATER:null;
   return g.uuid+'|'+m.uuid+'|'+o.receiveShadow+'|'+!!o.instanceColor;
  }
  const shownNow=o=>{if(o.layers.mask!==1)return false;for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;};
@@ -107,12 +112,12 @@ export function createWorldInstancePools({THREE:T,group,camera,renderer,views,fa
    if(tint){const b=mesh.instanceColor;b.clearUpdateRanges();b.addUpdateRange(0,count*3);b.needsUpdate=true;}
   }
  }
- // A cell joins its kind; the kind is drawn together from the second cell on.
+ // A cell joins its kind; the kind is drawn together from the second cell on. False: ask again, its program is not made yet.
  function consider(o,record){
-  const key=keyOf(o);if(!key)return;
+  const key=keyOf(o);if(!key||key===LATER)return key!==LATER;
   let pool=pools.get(key);if(!pool)pools.set(key,pool={key,mesh:null,members:new Map(),capacity:0,serial:-1,color:!!o.instanceColor,dirty:false,far:null,hadFar:false});
   pool.members.set(o,{mesh:o,record,geometry:o.geometry,material:o.material,parent:o.parent,shown:false,rows:-1,version:-1,colors:-1,world:-1,moved:o.worldVersion,size:1,radius:1,churn:0});
-  record.pool=pool;pool.dirty=true;
+  record.pool=pool;pool.dirty=true;return true;
  }
  // Called once per walk over the scene, when every cell has been seen.
  function settle(){
