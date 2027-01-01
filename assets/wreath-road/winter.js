@@ -74,7 +74,7 @@ const GROUND='float amber  = 1.0-smoothstep(86.0,132.0,',COVER=`
         #else
           float wrDry=mix(smoothstep(-.35,.8,gShoreD),1.0,smoothstep(.2,.7,canyon)); /* the wash in the canyon is a river without water */
         #endif
-        snow=max(snow,.97*smoothstep(.12,.52,wrLie)*wrDry);thawLitter*=1.0-snow;
+        snow=max(snow,.97*smoothstep(.12,.52,wrLie)*wrDry*step(-2000.0,p.x));thawLitter*=1.0-snow; /* not on the islands above the clouds */
       }
       `;
 // The leaf floor of Amberwood, the marsh and the red earth are laid on after the snow: they make room for it.
