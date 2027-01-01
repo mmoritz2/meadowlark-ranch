@@ -346,8 +346,9 @@ export function install(G){
   msgs.forEach((m,i)=>setTimeout(()=>{try{if(U.canAnnounce())toast(m);}catch(e){}},5200+i*2200));
   const s=S.fresh(); PL=s?prestigeLevel(s):1; if(s){applyA11y(s.a11y);try{if(G.audio)G.audio.setVol(s.sfxVol==null?1:s.sfxVol);}catch(e){}}
   M.refreshWallet();
-  /* phone → laptop hand-off: ?import=<blob> */
-  try{const imp=new URLSearchParams(location.search).get('import');if(imp){history.replaceState(null,'',location.pathname);waitFor(()=>!$('load'),()=>importBlob(imp));}}catch(e){}
+  /* From another browser or another device: #import=<code>, as the button above and the loading picture (assets/game-loading.js) write it, or ?import= from before. */
+  const arrive=()=>{try{const imp=/^#import=(.+)$/.exec(location.hash)?.[1],old=new URLSearchParams(location.search).get('import');if(!imp&&!old)return;history.replaceState(null,'',location.pathname);const code=imp?decodeURIComponent(imp):old;waitFor(()=>!$('load'),()=>importBlob(code));}catch(e){}};
+  arrive();addEventListener('hashchange',arrive);
   /* A ranch was just loaded: it runs, and the one from before is one tap away. */
   waitFor(()=>!$('load'),()=>setTimeout(()=>{
    if(leaving)return;keeper.settle();const was=keeper.offer();if(!was)return;
@@ -477,7 +478,7 @@ export function install(G){
   else if(op==='redeem'){const i=$('codeIn');if(!i)return;const ok=redeemCode(i.value);if(ok){i.value='';rr();}}
   else if(op==='copyPid'){const s=S.fresh();copyText(s.pid,()=>toast('🪪 Player ID copied: '+s.pid));}
   else if(op==='export'){const b=exportBlob();const ta=$('saveBlob');if(ta)ta.value=b;copyText(b,()=>toast('⬆️ Save code copied — paste it into Import on the other device.'));}
-  else if(op==='exportLink'){const url=location.origin+location.pathname+'?import='+encodeURIComponent(exportBlob());copyText(url,()=>toast('🔗 Hand-off link copied — open it on the other device.'));}
+  else if(op==='exportLink'){const url=location.origin+location.pathname+'#import='+encodeURIComponent(exportBlob());   /* behind the #: it never goes to the server, which refuses an address as long as a ranch */copyText(url,()=>toast('🔗 Hand-off link copied — open it on the other device.'));}
   else if(op==='import'){const ta=$('saveImport');if(ta)importBlob(ta.value);}
   else if(op==='bringBack'){const r=keeper.kept().find(x=>x.i===+arg);if(r)U.ask({title:'Bring this ranch back?',lines:['It has '+has(r)+'.','The ranch you ride now is put away in its place, so you can change your mind.'],no:'No, stay here',yes:'Bring my ranch back',onYes:()=>bringBack(r.i)});}
   else if(op==='reset'){U.confirm({title:'Start a brand-new ranch?',body:'This erases the ranch saved in THIS browser. Export it first if you want it back.',onYes(){try{localStorage.removeItem(S.KEY);}catch(e){}location.replace(location.pathname);}});}

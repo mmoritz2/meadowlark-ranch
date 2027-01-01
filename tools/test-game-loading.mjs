@@ -4,13 +4,13 @@ import {readFile} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=await readFile(new URL('../assets/game-loading.js',import.meta.url),'utf8');
-function fixture({arriving}={}){
+function fixture({arriving,ranch}={}){
  let now=0,next,reloads=0,files=0;const flow={arriving};
- const nodes=Object.fromEntries(['load','loadTitle','loadpct','loadRetry','loadHelp'].map(id=>[id,{hidden:true,textContent:'',classList:Object.assign(new Set(),{remove(c){this.delete(c);},contains(c){return this.has(c);}})}]));
+ const nodes=Object.fromEntries(['load','loadTitle','loadpct','loadRetry','loadHelp','loadTake'].map(id=>[id,{hidden:true,textContent:'',classList:Object.assign(new Set(),{remove(c){this.delete(c);},contains(c){return this.has(c);}})}]));
  const document={visibilityState:'visible',getElementById:id=>nodes[id],addEventListener(){}};
- const heard={},window={addEventListener:(kind,fn)=>{(heard[kind]??=[]).push(fn);}};
- vm.runInNewContext(source,{window,document,performance:{now:()=>now,...(arriving?{getEntriesByType:()=>({length:flow.arriving?++files:files})}:{})},location:{reload:()=>reloads++},setTimeout:fn=>{next=fn;}});
- return {window,document,nodes,set arriving(v){flow.arriving=v;},advance(ms,every=500){for(let n=0;n<ms;n+=every){now+=every;const tick=next;next=null;tick?.();}},get reloads(){return reloads;},hear(kind){for(const fn of heard[kind]||[])fn({});}};
+ const copied=[],heard={},window={addEventListener:(kind,fn)=>{(heard[kind]??=[]).push(fn);}};
+ vm.runInNewContext(source,{window,document,performance:{now:()=>now,...(arriving?{getEntriesByType:()=>({length:flow.arriving?++files:files})}:{})},location:{reload:()=>reloads++,origin:'https://ranch.test',pathname:'/ranch3d.html'},...(ranch?{localStorage:{getItem:k=>k==='starRanchFable_v1'?JSON.stringify(ranch):null},navigator:{clipboard:{writeText:async t=>{copied.push(t);}}},btoa,unescape}:{}),setTimeout:fn=>{next=fn;}});
+ return {window,document,nodes,copied,set arriving(v){flow.arriving=v;},advance(ms,every=500){for(let n=0;n<ms;n+=every){now+=every;const tick=next;next=null;tick?.();}},get reloads(){return reloads;},hear(kind){for(const fn of heard[kind]||[])fn({});}};
 }
 test('slow imports remain loading, preserve their stage, and offer retry without claiming failure',()=>{
  const f=fixture();f.window.GameLoading.stage('Loading your horse…');f.advance(10000);
@@ -60,4 +60,13 @@ test('a page script that ended half way is told apart from a slow one, soon',()=
 test('a browser that gives no 3D pictures is named as the reason, with what helps',()=>{
  const f=fixture();f.window.GameLoading.noPictures();f.advance(120000);
  assert(f.nodes.load.classList.has('load-failed'));assert.match(f.nodes.loadpct.textContent,/3D/);assert.match(f.nodes.loadHelp.textContent,/restart the device.*new ranch/);assert(!f.nodes.loadRetry.hidden);
+});
+test('a browser without 3D pictures gives the ranch along to another one, as a link the game understands',async()=>{
+ const {readSaveCode}=await import('../assets/safe-import.mjs'),ranch={v:3,coins:21644,ww:[1,2],horses:[{id:1,name:'Gänseblümchen'}]};
+ const f=fixture({ranch});assert(f.nodes.loadTake.hidden);f.window.GameLoading.noPictures();assert(!f.nodes.loadTake.hidden);assert.match(f.nodes.loadHelp.textContent,/Restarting the device.*take your ranch along/);
+ f.nodes.loadTake.onclick();await new Promise(r=>setTimeout(r,5));assert.equal(f.copied.length,1);assert.match(f.nodes.loadHelp.textContent,/copied.*another browser/);
+ const [page,code]=f.copied[0].split('#import=');assert.equal(page,'https://ranch.test/ranch3d.html');
+ const got=readSaveCode(decodeURIComponent(code));assert.equal(got.horses[0].name,'Gänseblümchen');assert.equal(got.coins,21644);assert.equal(got.ww,undefined);
+ const empty=fixture();empty.window.GameLoading.noPictures();assert(empty.nodes.loadTake.hidden,'no ranch here, nothing to take along');
+ const other=fixture({ranch});other.window.GameLoading.fail('No connection');assert(other.nodes.loadTake.hidden);
 });

@@ -38,13 +38,22 @@
  window.addEventListener?.('pagehide',()=>{if(!failed&&!broken)window.GameLoading.slow?.();});
  document.addEventListener('keydown',e=>{
   if(e.key!=='Tab'||!get('load')||get('load').classList.contains('behind'))return;
-  e.preventDefault();if(retry&&!retry.hidden)retry.focus();
+  const take=get('loadTake');e.preventDefault();if(take&&!take.hidden&&document.activeElement===retry)take.focus();else if(retry&&!retry.hidden)retry.focus();
  });
  const BUSY='Still loading. This device is very busy, so it can take a few minutes. Closing other games and tabs helps.';
  function offerRetry(message){if(help){help.textContent=message;help.hidden=false;}if(retry)retry.hidden=false;}
+ /* The ranch lies in this browser, and this browser cannot open it: the button gives it along to another one, as a link that
+    features/account-economy.js understands. What stands behind the # stays on the device and is never sent to the server. */
+ function offerRanch(){
+  const take=get('loadTake');let link='';
+  try{const ranch=JSON.parse(localStorage.getItem('starRanchFable_v1'));if(!take||!ranch?.horses?.length)return;delete ranch.ww;link=location.origin+location.pathname+'#import='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(ranch)))));}catch{return;}
+  take.hidden=false;if(help)help.textContent='Your saved ranch is safe in this browser. Restarting the device usually helps. Or play in another browser, for example Chrome, and take your ranch along with the button.';
+  const told=()=>{if(help)help.textContent='Your ranch is copied! Now open another browser, for example Chrome. Paste it at the top, where the web address goes, and press Enter.';take.textContent='Copy it once more';};
+  take.onclick=()=>{const byHand=()=>{try{prompt('Copy all of this:',link);}catch{}};try{navigator.clipboard.writeText(link).then(told,byHand);}catch{byHand();}};
+ }
  window.GameLoading={
   /** the browser gives no 3D pictures, to this page or to any other: waiting does not help, another browser or a fresh start of the device does */
-  noPictures(){this.fail('This browser cannot show 3D pictures right now.');if(help&&failed)help.textContent='Your saved ranch is safe in this browser. Close the browser completely and open it again. If that does not help, restart the device. Another browser may work too, but it starts with a new ranch.';},
+  noPictures(){this.fail('This browser cannot show 3D pictures right now.');if(!failed)return;if(help)help.textContent='Your saved ranch is safe in this browser. Close the browser completely and open it again. If that does not help, restart the device. Another browser may work too, but it starts with a new ranch.';offerRanch();},
   /** one quiet line under the bar */
   note(text){if(finished||failed||!help)return;help.textContent=text;help.hidden=false;},
   stage(label){if(failed||finished)return;const text=get('loadpct');if(text)text.textContent=label;},
