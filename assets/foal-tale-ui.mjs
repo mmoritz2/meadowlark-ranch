@@ -85,7 +85,7 @@ export function createTaleUI(G,{hands,art}={}){
   veil(css=null,o=0){veil.style.background=css||'none';veil.style.opacity=o;},
   scene(on,quiet=false){cls('ft-scene',on);cls('ft-quiet',on&&quiet);},
   clear(){ui.flying(false);ui.say('');ui.ask(null);ui.ring(null);ui.choose(null);ui.veil(null,0);onLater=null;later.hidden=true;fadeTo=0;ui.page(null);},
-  update(dt){if(lineT>0){lineT-=dt;if(lineT<=0){line.classList.remove('on');said='';}}if(fadeV!==fadeTo){fadeV=fadeTo>fadeV?Math.min(fadeTo,fadeV+dt*fadeK):Math.max(fadeTo,fadeV-dt*fadeK);fade.style.opacity=fadeV.toFixed(3);}},
+  update(dt){if(lineT>0&&!(lineT<=dt&&G?.readAloud?.holds?.())){lineT-=dt;if(lineT<=0){line.classList.remove('on');said='';}}if(fadeV!==fadeTo){fadeV=fadeTo>fadeV?Math.min(fadeTo,fadeV+dt*fadeK):Math.max(fadeTo,fadeV-dt*fadeK);fade.style.opacity=fadeV.toFixed(3);}},
   dispose(){ui.scene(false);root.remove();css.remove();}
  };
  return ui;

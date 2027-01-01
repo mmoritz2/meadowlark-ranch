@@ -96,7 +96,7 @@ export function install(G){
   if(!s.welcome){const vet=(Date.now()-(s.founded||Date.now()))>7*864e5;s.welcome=vet?{day:7,last:'',claimed:{0:1,1:1,2:1,3:1,4:1,5:1,6:1},vet:true}:{day:0,last:'',claimed:{}};}
   s.newsRead=s.newsRead||{};
   s.ww=s.ww||{g:s.gems||0,k:s.keys||0,gacc:0,d:'',gt:0,kt:0,hist:[],tk:null,it:null,dqd:'',dqn:0,umb:false,wk:'',tkd:''};
-  const a=s.a11y; if(a.contrast==null)a.contrast=false; if(a.motion==null)a.motion=false; if(a.textScale==null)a.textScale=1; if(!a.cb)a.cb='none';
+  const a=s.a11y; if(a.contrast==null)a.contrast=false; if(a.motion==null)a.motion=false; if(a.textScale==null)a.textScale=1; if(!a.cb)a.cb='none';if(!['off','tap','all'].includes(a.read))a.read='tap';if(a.readSlow==null)a.readSlow=false;
  });
 
  /* =============================== 3. Helpers =============================== */
@@ -362,7 +362,7 @@ export function install(G){
   '.gemx2{font-style:normal;font-size:10px;font-weight:800;background:#e05a3c;color:#fff;border-radius:8px;padding:1px 5px;margin-left:3px;vertical-align:top}',
   '.setTabs{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 4px}.setTabs button{font-size:12px;padding:5px 9px}.setTabs button.on{background:linear-gradient(#ffe7a6,#e9bb52);border-color:var(--gold-2)}',
   '@media (max-width:600px){#settingsPanel .setRow{flex-wrap:wrap}#settingsPanel .setRow .lbl{flex:1 1 100%}}'+
-  '.setRow{display:flex;align-items:center;gap:8px;font-size:13px;border:1px solid var(--line);border-radius:12px;padding:8px 11px;background:#fff}.setRow .lbl{flex:1;font-weight:700}.setRow .sub{display:block;font-size:11px;color:var(--ink-2);font-weight:600}.setRow input[type=range]{width:120px}.setRow kbd{font-family:var(--font);font-size:11px;font-weight:800;background:#f7f2e6;border:1px solid var(--line-2);border-radius:6px;padding:2px 7px;min-width:22px;text-align:center}',
+  ':root:root #settingsPanel .setRow button.claimBtn{background:#3d5a45!important;color:#fffbe9!important;border-color:#3d5a45!important}.setRow{display:flex;align-items:center;gap:8px;font-size:13px;border:1px solid var(--line);border-radius:12px;padding:8px 11px;background:#fff}.setRow .lbl{flex:1;font-weight:700}.setRow .sub{display:block;font-size:11px;color:var(--ink-2);font-weight:600}.setRow input[type=range]{width:120px}.setRow kbd{font-family:var(--font);font-size:11px;font-weight:800;background:#f7f2e6;border:1px solid var(--line-2);border-radius:6px;padding:2px 7px;min-width:22px;text-align:center}',
   '.curGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.curRow{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:11px;padding:6px 9px;background:#fff;font-size:12px}.curRow i{font-style:normal;font-size:18px}.curRow b{font-size:14px}.curRow small{display:block;color:var(--ink-2);font-weight:600;font-size:10.5px}',
   '.inboxRow{align-items:flex-start}.inboxRow .qmain span{font-weight:600;font-size:12px;color:var(--ink-2);white-space:normal}.inboxRow .meta{font-size:10.5px;color:var(--ink-3)}.newsDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e05a3c;margin-right:5px}',
   '#saveBlob,#saveImport{width:100%;box-sizing:border-box;font-size:10px;font-family:monospace;height:64px;border:1px solid var(--line-2);border-radius:9px;padding:6px}',
@@ -431,6 +431,8 @@ export function install(G){
     h+='<b style="font-size:13px;margin-top:4px">Mouse & touch</b><span style="font-size:11.5px;color:#8c7a63">Drag to look around, wheel to zoom. On a touch screen: drag bottom-left to ride, drag the right side to look, 💨 gallop, ⤴ jump, 🌀 trick, 🦄 emotes.</span>';
    }else if(setTab==='access'){
     const a=s.a11y||{};
+    h+='<div class="setRow"><span class="lbl">Read to me<span class="sub">'+({off:'Nothing is read aloud.',tap:'A small button in every talk and tale reads it to you, and each word lights up.',all:'Talks and tales are read by themselves. In the menus, point at something for a moment, or hold a finger on it.'}[a.read||'tap'])+'</span></span>'+[['off','Off'],['tap','When I ask'],['all','Everything']].map(([v,l])=>'<button data-fx="acct:read:'+v+'" class="'+((a.read||'tap')===v?'claimBtn':'')+'">'+l+'</button>').join('')+'</div>'
+     +((a.read||'tap')==='off'?'':'<div class="setRow"><span class="lbl">How fast it reads<span class="sub" data-read-try>Hello! This is how I read to you. Shall we go for a ride?</span></span>'+[[1,'Slowly'],[0,'Normal']].map(([v,l])=>'<button data-fx="acct:readSlow:'+v+'" class="'+(!!a.readSlow===!!v?'claimBtn':'')+'">'+l+'</button>').join('')+'<button data-fx="acct:readTry">Try it</button></div>');
     h+='<div class="setRow"><span class="lbl">Text size<span class="sub">Scales the panels and the HUD</span></span>'+[[0.9,'S'],[1,'M'],[1.15,'L'],[1.3,'XL']].map(([v,l])=>'<button data-fx="acct:textScale:'+v+'" class="'+((a.textScale||1)===v?'claimBtn':'')+'">'+l+'</button>').join('')+'</div>'
      +'<div class="setRow"><span class="lbl">Colour vision<span class="sub">Swaps the reds, greens and golds</span></span>'+[['none','Off'],['deutan','Deutan'],['protan','Protan'],['tritan','Tritan']].map(([v,l])=>'<button data-fx="acct:cb:'+v+'" class="'+((a.cb||'none')===v?'claimBtn':'')+'">'+l+'</button>').join('')+'</div>'
      +'<div class="setRow"><span class="lbl">High contrast<span class="sub">Black text on white panels</span></span><button data-fx="acct:contrast">'+(a.contrast?'✅ On — turn off':'Off — turn on')+'</button></div>'
@@ -470,6 +472,8 @@ export function install(G){
   else if(op==='unmap'){remapKey(arg,T.KEYMAP[arg]);rr();}
   else if(op==='resetKeys'){for(const k of Object.keys(KEY_LABELS)){const old=liveMap[k];if(old!==T.KEYMAP[k]){liveMap[k]=T.KEYMAP[k];if(PANEL_KEYS[k])rebindPanel(k,old,T.KEYMAP[k]);else if(k==='chat')bindChat(old,T.KEYMAP[k]);}}S.sync(s=>{s.keymap={};});rr();toast('⌨️ Keys back to default.');}
   else if(op==='textScale'||op==='cb'||op==='contrast'||op==='motion'||op==='spin'){let a=null;S.sync(s=>{if(op==='textScale')s.a11y.textScale=+arg;else if(op==='cb')s.a11y.cb=arg;else if(op==='spin')s.a11y.spin=!wantsTurn(s.a11y,asksCalm());else s.a11y[op]=!s.a11y[op];a=s.a11y;});if(a)applyA11y(a);rr();}
+  else if(op==='read'||op==='readSlow'){let a=null;S.sync(s=>{if(op==='read')s.a11y.read=arg;else s.a11y.readSlow=arg==='1';a=s.a11y;});if(a)applyA11y(a);rr();if(op==='readSlow'||arg==='all')setTimeout(()=>G.readAloud?.try(),60);}
+  else if(op==='readTry')G.readAloud?.try();
   else if(op==='redeem'){const i=$('codeIn');if(!i)return;const ok=redeemCode(i.value);if(ok){i.value='';rr();}}
   else if(op==='copyPid'){const s=S.fresh();copyText(s.pid,()=>toast('🪪 Player ID copied: '+s.pid));}
   else if(op==='export'){const b=exportBlob();const ta=$('saveBlob');if(ta)ta.value=b;copyText(b,()=>toast('⬆️ Save code copied — paste it into Import on the other device.'));}

@@ -89,7 +89,7 @@ export function createStage(G,{onStop}={}){
   get run(){return run;},get clock(){return clock;},get busy(){return !!run;},
   film(on){if(!run||run.film===!!on)return;run.film=!!on;if(on){was.fov=camera.fov;if(document.body.classList.contains('fpv')){run.fpv=true;G.course?.setFP?.(false);}hush(true);ui.film(true);ui.onTap(()=>{if(run)run.tap=true;});}else{ui.film(false);ui.onTap(null);hush(false);release();if(run.fpv){run.fpv=false;G.course?.setFP?.(true);}}},
   /** One line in a scene. It goes on when somebody taps, or by itself after there was time to read it aloud. */
-  async say(who,words,{sec=null,hold=false}={}){endTalk();if(run.fast)return;run.tap=false;ui.line(who,words);const n=sec??readTime(words);let t=0;await until(dt=>{t+=dt;if(t>.7)ui.more(true);return run.fast||t>.25&&run.tap||t>=n;});run.tap=false;if(!hold){ui.line(null);await wait(.22);}},
+  async say(who,words,{sec=null,hold=false}={}){endTalk();if(run.fast)return;run.tap=false;ui.line(who,words);const n=sec??readTime(words);let t=0;await until(dt=>{t+=dt;if(t>.7)ui.more(true);return run.fast||t>.25&&run.tap||t>=n&&!G.readAloud?.holds();});run.tap=false;if(!hold){ui.line(null);await wait(.22);}},
   async says(list){for(const [w,t] of list)await S.say(w,t);},
   async veil(to,sec=.6){if(run?.fast&&to===0)sec=.2;ui.veil(to,run?.fast?.05:sec);await until(()=>ui.dark===to);},
   /** A talk card. Resolves with the number of the answer; closing the card any other way leaves the tale where it was. */

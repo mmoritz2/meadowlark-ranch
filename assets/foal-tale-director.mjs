@@ -147,7 +147,7 @@ export function createDirector(G,{store,art=ch=>'assets/foal-tale/'+ch+'.jpg'}={
   join:(p,max=30)=>{let done=false,v,err=null,n=max;Promise.resolve(p).then(x=>{v=x;done=true;},e=>{err=e;done=true;});return wait(token(),dt=>done||(n-=dt)<=0).then(()=>{if(err)throw err;return v;});},
   act:(name,opt)=>C.join(C.foal.act(name,opt),opt?.max||9),
   say:(l,s)=>l?ui.say(l[1],l[0],s):ui.say(''),
-  async tell(...ls){for(const l of ls){const s=C.say(l);await C.wait(Math.max(1.6,s-.5));}},
+  async tell(...ls){for(const l of ls){const s=C.say(l);await C.wait(Math.max(1.6,s-.5));if(G.readAloud?.holds?.())await C.until(()=>!G.readAloud.holds(),40);}},
   hush(){ui.say('');},
   lock:on=>lock(on),
   /** The big button, touched once. */
