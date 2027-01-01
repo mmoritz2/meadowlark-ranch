@@ -6,12 +6,12 @@ import {initGameHero,tickGameHero,startGameHeroJump,disposeMountedRig,getNativeH
 import {createTackCollection} from './tack-collection-models.js?v=horse-surface-1';
 import {TACK_COLLECTIONS,TACK_PIECES,TACK_SLOTS,getTackPiece} from './tack-collection.mjs?v=bench-1';
 import {premiumTackSet} from './premium-tack.mjs';
-import {registerRosterPreviews} from './features/horse-roster.js?v=crowns-1';
+import {registerRosterPreviews} from './features/horse-roster.js?v=month-1';
 import {registerClubHorsePreviews} from './features/clubs-boards.js?v=photo-studio-1';
 import {registerMarketHorsePreviews} from './features/market-summon-keys-pets.js?v=pet-pals-1';
 import {registerNewBreedPreviews} from './features/new-breeds.js?v=comtois-1';
 import {configureNativeCustomization} from './native-horse-customization.js?v=horse-surface-1';
-import {EXPANSION_HORSE_BREEDS} from './expansion-horses.js?v=comtois-1';
+import {EXPANSION_HORSE_BREEDS} from './expansion-horses.js?v=month-1';
 import {registerExpansionHorseCoats} from './expansion-horse-coats.js?v=horses-expansion-1';
 
 // Use exact public game profiles: the loader's permissive fallback is not a fitting-room option.

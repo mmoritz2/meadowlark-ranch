@@ -2,7 +2,7 @@
    dark under and behind everything, which was worked out beforehand from the shape of each piece (contact.webp). */
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OFFSET,ROOM,pieceOf,angle} from './plan.mjs?v=1';
-import {photoFor} from '../menu-stall/photos.mjs?v=comtois-1';
+import {photoFor} from '../menu-stall/photos.mjs?v=month-1';
 const DIR=new URL('../models/house/',import.meta.url).href,VER='?v=1';
 export function createPieces({G,room}){
  const T=G.THREE,{lit,pic,quiet}=room,loader=new GLTFLoader(),models=new Map(),root=new T.Group();root.name='House | furniture';room.root.add(root);
