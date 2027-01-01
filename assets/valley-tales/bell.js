@@ -69,7 +69,7 @@ export async function createBell(G,S,store){
  let cyc=-1,heard={still:0,moving:0,clinks:0},noted=0,hoof=0,hare=null,hareAt='',evenings='';const quietNow=()=>Math.abs(P.speed||0)<.35&&!(P.flying&&P.y>1),speak=(who,words,gap=5)=>{if(S.clock<noted)return false;store.note(who,words);noted=S.clock+gap;return true;};
  function onBell(n,d){
   if(step()!=='far'||S.busy||store.apart)return;if(quietNow())heard.still++;else heard.moving++;if(n<3)return;
-  if(heard.still<2){if(heard.moving>1&&d>34&&d<170&&(hoof++%2===0))speak('snow',SAY.hooves);return;}
+  if(heard.still<2){if(heard.moving>1&&d>34&&d<170&&(hoof%2||speak('snow',SAY.hooves)))hoof++;return;}
   if(d<BELL.loud)speak('snow',SAY.loud);else if(d<BELL.thread){if(!hareAt)callHare();else if(hareAt==='sits')speak('snow',SAY.hare);}else if(far(P.pos,FORGE)>78)speak('snow',SAY.astray);
  }
  function onClink(n,d){if(step()!=='far'||S.busy||store.apart||far(P.pos,TOWER)<BELL.thread||d>78||!quietNow()||heard.still<2)return;heard.clinks++;if(heard.clinks===1){noted=0;speak('snow',SAY.thread,6);G.horse.RIG?.()?.heroMotion?.startAction?.('look');}if(n>=3&&heard.clinks>=2)store.advance('bell','far');}
