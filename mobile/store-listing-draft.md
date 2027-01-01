@@ -17,7 +17,7 @@ Apple's limits: name 30 characters, subtitle 30, promotional text 170, keywords 
 Your horse is waiting in the stall. Open the door and the whole valley is yours.
 
 RIDE
-Walk, trot, canter and gallop through meadows, woods, snowy hills and canyon country. Manes and tails move with every stride, hooves leave prints, and the tall grass parts in front of you. A shower comes over the hills, and when the sun is back a rainbow stands over the valley.
+Walk, trot, canter and gallop through meadows, woods, snowy hills and canyon country. Manes and tails move with every stride, hooves leave prints, and the tall grass parts in front of you. A shower comes over the hills, and when the sun is back a rainbow stands over the valley. The land goes with the year: blossom in spring, golden woods in autumn, deep snow in winter.
 
 FIND YOUR HORSE
 160 breeds to discover. Friesians with feathered hooves, tall Shires, spotted Appaloosas and small, shaggy ponies. Then the magic ones: unicorns, winged pegasi, horses with starlight in their coats, and dragons you can saddle. Some you buy with coins you earned, some you raise as foals, and some run wild until they trust you.
@@ -59,6 +59,7 @@ No ads. No chat with strangers. No real-money purchases. You can play without th
 | the old stones and the Shadow Clock | `assets/features/shadow-clock.js`, `assets/shadow-clock/rules.mjs`: five stones, five slabs, each shows a stone that still sleeps; the finished clock turns the day |
 | the round stone | `assets/features/old-mine.js`, `assets/mine/`: opens when the clock is whole; a painted hall, a lake under glow-worms, five stones that sing, a horse that lives nowhere else |
 | the photo studio | `assets/features/photo-studio.js`: poses, hour and weather, lens, looks, frames, stickers, six albums with ten pictures each; pictures stay on the device |
+| the land through the year | `assets/land-year.mjs`, `assets/features/land-year.js`, `assets/falling-leaves.mjs`, `assets/wreath-road/winter.js`: follows the calendar, or stays at the season chosen in the settings |
 | the little fair | `assets/features/fair.js`, `assets/fair/`: four games of skill at Cottonwood, free, no chance in them, rosettes paid once |
 | the three ride days | `assets/features/ride-days.js`: The Tall Post, The Mill Run, Steady Now |
 | more than 100 things to wear, 19 mane and 12 tail styles | the Market and Horse Style of the app edition (119 things) |
