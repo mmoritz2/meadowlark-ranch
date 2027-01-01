@@ -417,8 +417,8 @@ export function install(G){
    }else if(setTab==='gfx'){
     const q=Q?Q.get():(s.quality||'high');
     h+='<div class="setRow"><span class="lbl">Quality<span class="sub">Low is smoothest, High is prettiest</span></span>'+['low','medium','high'].map(k=>'<button data-fx="acct:quality:'+k+'" class="'+(q===k?'claimBtn':'')+'">'+(q===k?'✅ ':'')+k[0].toUpperCase()+k.slice(1)+'</button>').join('')+'</div>'
-     +(G.small?'<div class="setRow"><span class="lbl">World on this phone<span class="sub">'+(G.small.life.next!==G.small.light?'Counts from the next start':'Lighter is safer if the game closes by itself')+'</span></span>'+['Full','Light','Lightest'].map((l,n)=>'<button data-fx="acct:light:'+n+'" class="'+(G.small.life.next===n?'claimBtn':'')+'">'+(G.small.life.next===n?'✅ ':'')+l+'</button>').join('')+(G.small.life.next!==G.small.light?'<button data-fx="acct:lightnow">Start again now</button>':'')+'</div>'
-      +(G.small.life.last?'<div class="setRow"><span class="lbl">Last time it closed by itself<span class="sub">'+(l=>(l.riding?'While riding':'While loading')+', after '+l.seconds+' seconds, with the '+['full','light','lightest'][l.light]+' world ('+G.small.life.falls+' in all)')(G.small.life.last)+'</span></span></div>':''):'')
+     +(L=>L?'<div class="setRow"><span class="lbl">World on this '+(L.computer?'computer':'phone')+'<span class="sub">'+(L.next!==L.light?'Counts from the next start':L.computer?'Lighter loads on older and busy computers':'Lighter is safer if the game closes by itself')+'</span></span>'+(L.computer?['Full','Light','Lighter','Lightest']:['Full','Light','Lightest']).map((l,n)=>'<button data-fx="acct:light:'+n+'" class="'+(L.next===n?'claimBtn':'')+'">'+(L.next===n?'✅ ':'')+l+'</button>').join('')+(L.next!==L.light?'<button data-fx="acct:lightnow">Start again now</button>':'')+'</div>'
+      +(L.last?'<div class="setRow"><span class="lbl">'+(L.last.gave?'Last time it did not open':'Last time it closed by itself')+'<span class="sub">'+(l=>(l.riding?'While riding':'While loading')+', after '+l.seconds+' seconds, with the '+(L.computer?['full','light','lighter','lightest']:['full','light','lightest'])[l.light]+' world ('+L.falls+' in all)')(L.last)+'</span></span></div>':''):'')(G.life)
      +'<div class="setRow"><span class="lbl">Glow (bloom)<span class="sub">Sunlight through the dust; off on Low</span></span><button data-fx="acct:bloom">'+(Q&&Q.bloom()?'✨ On — turn off':'Off — turn on')+'</button></div>'
      +'<div class="setRow"><span class="lbl">Auto-adjust<span class="sub">Step down a tier when the frame rate drops</span></span><button data-fx="acct:autoq">'+(s.qualityLocked?'Off — turn on':'✅ On — keep my choice')+'</button></div>'
      +'<div class="setRow"><span class="lbl">Seasons<span class="sub">The same as outside your window. Which half of the world do you live in?</span></span>'+[[0,'Northern half'],[1,'Southern half']].map(([v,l])=>'<button data-fx="sn:south:'+v+'" class="'+(!!s.south===!!v?'claimBtn':'')+'">'+(!!s.south===!!v?'✅ ':'')+l+'</button>').join('')+'</div>'
@@ -461,7 +461,7 @@ export function install(G){
   else if(op==='vol'){const v=Math.max(0,Math.min(1,(+el.value||0)/100));S.sync(s=>{s.sfxVol=v;});if(G.audio)G.audio.setVol(v);rr();if(G.audio&&v>0)G.sChime();}
   else if(op==='testSound'){G.sChime();G.sCoin();}
   else if(op==='quality'){if(G.gfx)G.gfx.apply(arg);S.sync(s=>{s.quality=arg;s.qualityLocked=true;});rr();toast((G.gfx&&G.gfx.labels[arg])||('🎚️ Graphics: '+arg));}
-  else if(op==='light'&&G.small){G.small.life.choose(+arg);rr();}
+  else if(op==='light'&&G.life){G.life.choose(+arg);rr();}
   else if(op==='lightnow'||op==='landnow')location.reload();
   else if(op==='bloom'){if(G.gfx)G.gfx.setBloom(!G.gfx.bloom());rr();}
   else if(op==='land'){G.land?.choose(arg);rr();}

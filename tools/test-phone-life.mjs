@@ -2,11 +2,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {phoneLife,LIGHT,clearUp,smallMemory} from '../assets/small-memory.mjs';import {halfSky} from '../assets/half-sky.mjs';import {renderPixelRatio} from '../assets/render-budget.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'),IPHONE='Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X)';
-function phone({side=393,agent=IPHONE,memory}={}){
+function phone({side=393,agent=IPHONE,memory,computer=false}={}){
  const kept=new Map(),store={getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v)};let t=1e9;
  return {kept,wait(s){t+=s*1000;},start(search=''){
   const on={},doc={visibilityState:'visible',addEventListener:(k,f)=>{on['doc '+k]=f;}},page={document:doc,addEventListener:(k,f)=>{on[k]=f;}};let beat=()=>{};
-  const life=phoneLife({store,page,search,side,agent,memory,now:()=>t,every:f=>{beat=f;}});
+  const life=phoneLife({store,page,search,side,agent,memory,computer,now:()=>t,every:f=>{beat=f;}});
   return {life,ride(s){for(let k=0;k<s;k+=5){t+=5000;beat();}},leave(){on.pagehide?.();},hide(){doc.visibilityState='hidden';on['doc visibilitychange']?.();},show(){doc.visibilityState='visible';on['doc visibilitychange']?.();}};
  }};
 }
@@ -35,6 +35,29 @@ test('the player can choose, and ?light= tries a step without leaving a trace',(
  const p=phone();let v=p.start();v.life.choose(2);assert.equal(v.life.light,0);assert.equal(v.life.next,2);v.leave();assert.equal(p.start().life.light,2);
  const q=phone(),w=q.start('?qa&light=1');assert.equal(w.life.light,1);w.ride(20);w.life.riding();assert.equal(q.kept.size,0);
 });
+const MAC='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',desk=o=>phone({agent:MAC,computer:true,...o});
+test('a computer starts with the whole ranch, one with little memory lighter',()=>{
+ assert.equal(desk().start().life.light,0);assert.equal(desk({memory:8}).start().life.light,0);assert.equal(desk({memory:4}).start().life.light,1);
+});
+test('quitting the browser while riding never makes a computer lighter',()=>{
+ const p=desk();for(let k=0;k<6;k++){const v=p.start();assert.equal(v.life.light,0);assert.equal(v.life.fell,false);v.ride(30);v.life.riding();v.ride(600);p.wait(k%2?40:7200);}
+});
+test('whoever gives up after a minute and a half finds a lighter ranch the next time',()=>{
+ for(const quit of [false,true]){const p=desk();let v=p.start();v.ride(95);if(!quit)v.leave();p.wait(900);v=p.start();assert.equal(v.life.light,1);assert.equal(v.life.gave,true);assert.equal(v.life.last.gave,1);assert.equal(v.life.last.riding,0);}
+ const q=desk();let v=q.start();v.ride(30);v.leave();q.wait(5);assert.equal(q.start().life.light,0,'closed after half a minute says nothing');
+ const r=desk();v=r.start();v.ride(20);v.hide();r.wait(4000);v.show();v.ride(20);v.leave();assert.equal(r.start().life.light,0,'time in another tab is not waiting');
+});
+test('closed by the system and opened again at once: lighter, down to the third step',()=>{
+ const p=desk();for(let want=1;want<=4;want++){let v=p.start();v.ride(20);p.wait(3);v=p.start();assert.equal(v.life.light,Math.min(3,want));assert.equal(v.life.fell,true);v.leave();p.wait(60);}
+});
+test('three quick starts give a computer one step back, once; a choice of the player stays',()=>{
+ const p=desk();let v=p.start();v.ride(95);v.leave();p.wait(60);const quick=()=>{const w=p.start();w.ride(25);w.life.riding();w.ride(300);w.leave();p.wait(60);return w.life;};
+ assert.deepEqual([quick(),quick(),quick()].map(l=>l.light),[1,1,1]);assert.equal(quick().light,0);v=p.start();v.ride(95);v.leave();p.wait(60);for(let k=0;k<5;k++)assert.equal(quick().light,1,'not up and down for ever');
+ const q=desk();v=q.start();v.life.choose(2);v.life.riding();v.leave();for(let k=0;k<5;k++){const w=q.start();assert.equal(w.life.light,2);w.ride(10);w.life.riding();w.leave();}
+});
+test('a graphics card that blinks once (a computer waking up) is no reason, twice is',()=>{
+ const p=desk();let v=p.start();v.life.riding();assert.equal(v.life.tooMuch(),0);v.leave();p.wait(60);v=p.start();assert.equal(v.life.light,0);v.life.riding();assert.equal(v.life.tooMuch(),1);v.leave();assert.equal(p.start().life.light,1);
+});
 test('a browser without a store, or with nonsense in it, still starts',()=>{
  assert.equal(phoneLife({store:null,page:{},search:'',side:393,agent:IPHONE,every(){}}).light,0);
  for(const bad of ['nonsense','null','[]','{"light":99}','{"light":"x"}']){const l=phoneLife({store:{getItem:()=>bad,setItem(){throw Error('full');}},page:{},search:'',side:393,agent:IPHONE,every(){}}).light;assert.ok([0,1,2].includes(l),bad);}
@@ -49,6 +72,6 @@ test('the sky at half its size keeps its light, row by row',()=>{
 });
 test('clearing up asks Safari only, and gives everything back',async()=>{assert.equal(await clearUp({webkit:false}),0);assert.equal(await clearUp({webkit:true,block:64,wait:async()=>{}}),13);});
 test('the page uses it',()=>{
- const page=read('ranch3d.html');for(const s of ["'webglcontextlost',()=>{if(document.visibilityState!=='hidden')SMALL.life.tooMuch()","SMALL.life.riding()",'most:SMALL?.cell','layer:SMALL?.ground','shrink:SMALL?.sky'])assert.ok(page.includes(s),s);
+ const page=read('ranch3d.html');for(const s of ["'webglcontextlost',()=>{if(document.visibilityState!=='hidden')G.life.tooMuch()","G.life.riding()",'most:SMALL?.cell','layer:SMALL?.ground','shrink:SMALL?.sky'])assert.ok(page.includes(s),s);
  assert.match(read('assets/world-photoscans.js'),/G\.small\?750000\*light/);assert.match(read('assets/endless/world.mjs'),/!G\.small&&/);assert.match(read('assets/features/account-economy.js'),/acct:light:/);
 });

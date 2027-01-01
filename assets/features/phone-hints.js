@@ -3,7 +3,7 @@
    most, never over a screen or a question, and never on a computer. */
 const KEY='mlrTurn',TIMES=2,SHOWN=9000,WAIT=6000;
 export function install(G){
- if(!G.small||typeof document==='undefined')return;
+ if(!G.small||G.small.computer||typeof document==='undefined')return;
  const upright=()=>innerHeight>innerWidth*1.2,count=()=>{try{return +localStorage.getItem(KEY)||0;}catch{return TIMES;}},note=n=>{try{localStorage.setItem(KEY,String(n));}catch{}};
  if(count()>=TIMES)return;
  let card=null,free=0,done=false;
