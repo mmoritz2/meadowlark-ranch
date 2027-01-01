@@ -2,7 +2,7 @@
    the big wheel stands still then, and somebody has to pump. */
 import {REACH} from './places3.mjs?v=1';
 import {along} from './places2.mjs?v=1';
-import {buildPump,WALK} from './pump.js?v=1';
+import {buildPump,WALK} from './pump.js?v=light-1';
 import {STILL as SAY} from './words.mjs?v=valley-tales-3';
 const J='qo_juno',B='qo_perrin',BREED='criollo',COLORS={body:'#a9793f',mane:'#1e1815'},HOUR={wait:.555,run:.57,pump:.585,turn:.60},NEED=36,GIN=REACH.pump,ROUND=Math.PI*2;
 const WAY=along(REACH.way,.5),LONG=(WAY.length-1)*.5,near=(x,z)=>{let b=0,d=1e9;WAY.forEach((o,i)=>{const e=Math.hypot(o.x-x,o.z-z);if(e<d){d=e;b=i;}});return {u:b*.5,d};},ARCH=near(-331.3,266).u,PAST=near(-334.6,281).u,HILL=near(REACH.wait[0],REACH.wait[1]).u;

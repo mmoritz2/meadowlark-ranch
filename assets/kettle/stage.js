@@ -3,7 +3,7 @@
    Pot, spoon, board, stones: scans by Poly Haven (CC0). What is cooked and kept: features/kettle.js; how it is stirred: plan.mjs. */
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {KETTLE,ROUNDS} from './plan.mjs?v=1';
-import {smallMemory} from '../small-memory.mjs?v=yard-1';
+import {smallMemory} from '../small-memory.mjs?v=light-1';
 import {inSteps} from '../in-steps.mjs?v=1';
 const POT={base:.565,wide:1.75,high:2.3},LEVEL=.738,ROUND=.250,PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 /** where the one who stirs stands, and where the picture is taken from: the kettle's own measures, +z is where they stand */

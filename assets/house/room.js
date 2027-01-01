@@ -4,7 +4,7 @@
    where a window is. Told in the room's own places: the middle of the floor is 0, 0, 0. */
 import {OFFSET,ROOM,OPEN,HEARTH,wallOf,floorOf} from './plan.mjs?v=1';
 import {createLight} from './light.js?v=1';
-import {createParts} from '../homes/parts.js?v=2';
+import {createParts} from '../homes/parts.js?v=light-1';
 const W=ROOM.w/2,D=ROOM.d/2,H=ROOM.h,THICK=ROOM.wall,LOW=.86;
 const FRAMES={back:[0,-D,0,ROOM.w],front:[0,D,Math.PI,ROOM.w],left:[-W,0,Math.PI/2,ROOM.d],right:[W,0,-Math.PI/2,ROOM.d]},SIGN={back:1,front:-1,left:-1,right:1};
 const CURTAIN={cream:'#d9c7a2',sage:'#8b9a7a',sprig:'#c69a8c',swallow:'#f0ebdf',butter:'#f2ead6',night:'#b9a06b',shiplap:'#6f8aa0',logs:'#8e5145',clay:'#f0e2c6',dusty:'#efe6d8'};

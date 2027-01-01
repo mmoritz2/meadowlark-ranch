@@ -1,8 +1,8 @@
 /* It floats, it sinks: Bram patches the old punt every morning, and every evening it lies on the bottom. Nel, who is nine, cannot listen to
    the two of them any longer. So it comes ashore on a rope, and in the rain it turns out what it has always been good for. */
 import {MERE} from './places3.mjs?v=1';
-import {buildPunt,buildPosts,createCord,HULL,FRAME} from './punt-things.js?v=1';
-import {workshop} from './smithy.js?v=1';
+import {buildPunt,buildPosts,createCord,HULL,FRAME} from './punt-things.js?v=light-1';
+import {workshop} from './smithy.js?v=light-1';
 import {plain} from './props.js?v=valley-tales-1';
 import {PUNT as SAY} from './words.mjs?v=valley-tales-3';
 const N='qw_nel',B='qw_bram',K='qw_teiko',HOUR={rope:.70,pull:.72,lift:.79},ROPE=5.4,NOSE=HULL.ring[2],OUT=[MERE.punt[0]-MERE.shore[0],MERE.punt[1]-MERE.shore[1]],FAR=Math.hypot(...OUT),U=[-OUT[0]/FAR,-OUT[1]/FAR],AXIS=Math.atan2(U[0],U[1]),FACE=AXIS+Math.PI/2;

@@ -1,6 +1,6 @@
 /* The old punt of Willowmere with its sixty-four patches, the four posts it ends up on, a rope, and Margaret, who is an eel. */
 import {inSteps} from '../in-steps.mjs?v=1';
-import {workshop} from './smithy.js?v=1';
+import {workshop} from './smithy.js?v=light-1';
 import {plain} from './props.js?v=valley-tales-1';
 /** Half a length, half a width, how deep it is. Bow towards +z, its bottom on the ground. */
 export const HULL={end:2.42,wide:.76,deep:.47,ring:[0,.40,2.50]},FRAME={x:1.02,z:1.66,top:2.68,peg:2.02,bench:.45};

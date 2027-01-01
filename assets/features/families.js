@@ -6,7 +6,7 @@ import * as F from '../families/plan.mjs?v=1';
 import {begin,play,pair,apart} from '../families/play.mjs?v=1';
 import {createView} from '../families/page.js?v=1';
 import {createHay,HAY,HALF} from '../families/hay.js?v=1';
-import {smallMemory} from '../small-memory.mjs?v=yard-1';
+import {smallMemory} from '../small-memory.mjs?v=light-1';
 export const id='families';
 export function install(G){
  const S=G.save,W=G.world,H=G.horse,P=H?.player,A=G.anim,T=G.THREE;if(!P||!W?.things||!H?.standing||!T)return;

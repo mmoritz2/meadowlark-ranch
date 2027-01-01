@@ -2,7 +2,7 @@
    can be seen in this tale: a golden ring runs over the snow from the tower, and out there a blue one comes to meet it. */
 import {BELL} from './places3.mjs?v=1';
 import {createRings,createVoices} from './rings.js?v=1';
-import {workshop,buildSmithy,buildEar,buildBell,ANVIL,SMITH} from './smithy.js?v=1';
+import {workshop,buildSmithy,buildEar,buildBell,ANVIL,SMITH} from './smithy.js?v=light-1';
 import {createCritter} from './critter.js?v=yard-1';
 import {plain} from './props.js?v=valley-tales-1';
 import {BELL as SAY} from './words.mjs?v=valley-tales-3';

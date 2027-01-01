@@ -1,7 +1,7 @@
 /* What is seen at the old lamp: the lamp itself, its flame and its light, the small moths that fly round it, and the large one that comes
    down out of the night. What each of them does is in plan.mjs; what is kept and given belongs to features/moon-lamp.js. */
 import * as K from './plan.mjs?v=1';
-import {smallMemory} from '../small-memory.mjs?v=yard-1';
+import {smallMemory} from '../small-memory.mjs?v=light-1';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),hyp=Math.hypot,PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 /** how high the flame stands over the ground */
 export const FLAME=2.36;

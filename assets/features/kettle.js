@@ -25,8 +25,8 @@ export function install(G){
  {const c=document.createElement('style');c.id='kettleStyle';c.textContent=CSS;document.head.appendChild(c);}
 
  /* ---- the plants, the place, the book: each is fetched when it is wanted ---- */
- const plants=()=>herbs?Promise.resolve(herbs):coming||=import('../kettle/herbs.js?v=1').then(h=>{herbs=h;patches=h.createPatches({G,onPick});return h;}).catch(e=>{failed++;console.warn('herbs',e);return null;}).finally(()=>{coming=null;});
- const place=()=>stage?.done?Promise.resolve(stage):placing||=Promise.all([plants(),import('../kettle/stage.js?v=in-slices-1')]).then(async([h,m])=>{if(!h)return null;where=m;still||=h.createLeafMaterial(T,await h.picture(T),{still:true});stage||=m.createStage({G});bits||=h.createPlants(T);await stage.load({herbs:bits,leaves:still});return stage;}).catch(e=>{failed++;console.warn('kettle',e);return null;}).finally(()=>{placing=null;});
+ const plants=()=>herbs?Promise.resolve(herbs):coming||=import('../kettle/herbs.js?v=light-1').then(h=>{herbs=h;patches=h.createPatches({G,onPick});return h;}).catch(e=>{failed++;console.warn('herbs',e);return null;}).finally(()=>{coming=null;});
+ const place=()=>stage?.done?Promise.resolve(stage):placing||=Promise.all([plants(),import('../kettle/stage.js?v=light-1')]).then(async([h,m])=>{if(!h)return null;where=m;still||=h.createLeafMaterial(T,await h.picture(T),{still:true});stage||=m.createStage({G});bits||=h.createPlants(T);await stage.load({herbs:bits,leaves:still});return stage;}).catch(e=>{failed++;console.warn('kettle',e);return null;}).finally(()=>{placing=null;});
  const book=()=>page?Promise.resolve(page):Promise.all([import('../kettle/page.js?v=crowns-1'),import('../shadow-clock/card.js?v=old-mine-1')]).then(([p,c])=>{card||=c.createCard({G,onAct});return page||=p.createPage({act});}).catch(e=>{console.warn('kettle book',e);return null;});
  let bits=null;
  // no grass grows through the fire and under the table, and the barley at the edge of the fields can be seen

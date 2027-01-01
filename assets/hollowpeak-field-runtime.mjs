@@ -1,6 +1,6 @@
 // The canonical field is installed before derived world construction. Existing
 // source layout decisions finish before this cohort replaces support and solids.
-import {loadHollowpeakCohortPayload} from './hollowpeak-cohort-payload.mjs';
+import {loadHollowpeakCohortPayload} from './hollowpeak-cohort-payload.mjs?v=light-1';
 import {applyHollowpeakCanonicalField,decodeHollowpeakCanonicalField} from './hollowpeak-canonical-field.mjs';
 import {createHollowpeakConstructionReference} from './hollowpeak-construction-reference.mjs';
 import {createOwnedHollowpeakQueries} from './owned-hollowpeak-queries.mjs';

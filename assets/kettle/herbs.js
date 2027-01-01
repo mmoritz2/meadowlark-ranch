@@ -1,7 +1,7 @@
 /* Marta's herbs, leaf by leaf: every plant is put together from photographs of real leaves and petals (assets/textures/kettle/leaves.webp,
    made by tools/kettle/leaves.py from CC0 plants) on small bent cards, with stems, berries and ears of real shape. One material for all. */
 import {WIND,HEADING} from '../weather/wind.mjs?v=1';
-import {smallMemory} from '../small-memory.mjs?v=yard-1';
+import {smallMemory} from '../small-memory.mjs?v=light-1';
 import {HERBS,PLANTS,clumps,herb,open,isNight,REACH,GROW} from './plan.mjs?v=1';
 const PIC='assets/textures/kettle/leaves.webp?v=1',C=1/4,E=.0035;
 /* cells of the picture: [u, v from above, width, height], and where the leaf is held: [across, up] */

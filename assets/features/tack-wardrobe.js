@@ -14,9 +14,9 @@
 import {createPictureKeeper} from '../picture-press.mjs?v=hair-cuts-1';
 import {paintPictures} from '../picture-painter.mjs?v=quick-colours-1';
 import {ownsItsObjects} from '../drawn-once.mjs?v=phone-memory-1';
-import {smallMemory} from '../small-memory.mjs?v=yard-1';
+import {smallMemory} from '../small-memory.mjs?v=light-1';
 import {buildHair} from '../rider-hair.js?v=character-polish-20261009';   // the old sculpt's hair, for the fallback rider only
-import {RIDER_HAIR,RIDER_OUTFITS,RIDER_EYES,riderHairId} from '../rider-model.js?v=yard-1';
+import {RIDER_HAIR,RIDER_OUTFITS,RIDER_EYES,riderHairId} from '../rider-model.js?v=light-1';
 import {isLockStyle,lockFile,moveHair} from '../rider-locks.mjs?v=1';
 import {WIND,HEADING} from '../weather/wind.mjs?v=1';
 import {outfitPalette} from '../rider-clothes.js?v=rider-level-1';

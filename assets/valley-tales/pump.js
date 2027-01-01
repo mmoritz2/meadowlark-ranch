@@ -1,7 +1,7 @@
 /* The old horse pump of the Ochre Reach: a post with two long arms, and whoever walks round it lifts water. It is from the time before
    the wind wheel, and it still works. Beside it, in the end, stands a sign. */
 import {inSteps} from '../in-steps.mjs?v=1';
-import {workshop} from './smithy.js?v=1';
+import {workshop} from './smithy.js?v=light-1';
 import {plain} from './props.js?v=valley-tales-1';
 /** Where a horse walks (metres from the post), how far ahead of its middle the arm lies, and how high. */
 export const WALK={ring:3.7,lead:.257,high:1.10,arm:4.5};

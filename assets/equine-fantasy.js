@@ -2,7 +2,7 @@
 import {fantasyPaint,paintFantasyCoat,paintName} from './fantasy-coat-paint.js?v=crowns-1';
 import {createFeatheredWings} from './feathered-wings.js?v=sky-isles-1';
 import {createButterflyWings} from './butterfly-wings.js?v=1';
-import {smallMemory} from './small-memory.mjs?v=yard-1';
+import {smallMemory} from './small-memory.mjs?v=light-1';
 const FANTASY_CFG={
  fire:  {ramp:['#2a0c04','#d23a10','#ffd24a'], glow:0.85, rough:0.82},
  galaxy:{ramp:['#0a0818','#3a2a72','#caa8ff'], glow:0.8,  rough:0.78},

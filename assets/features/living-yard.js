@@ -1,7 +1,7 @@
 /* Feature package 'living-yard': homes for animals and garden beds, placed like every other piece of the ranch.
    What there is and how it goes: assets/yard/plan.mjs; the houses: homes.js; the animals: family.js; what grows: beds.js. Save: s.yard. */
 import * as Y from '../yard/plan.mjs?v=1';
-import {smallMemory} from '../small-memory.mjs?v=yard-1';
+import {smallMemory} from '../small-memory.mjs?v=light-1';
 export const id='living-yard';
 export function install(G){
  const S=G.save,W=G.world,DC=G.tables.DECOR_CAT,P=G.horse?.player,RS=G.ranchSys,T=G.THREE;for(const k in Y.HOMES)DC[k]={...Y.HOMES[k],mk(){}};if(!P||!W?.things||!RS?.decorObjs)return;

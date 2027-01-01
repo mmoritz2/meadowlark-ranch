@@ -3,7 +3,7 @@
    Field stone below, oat-coloured boards above, meadow green doors, cedar on every roof, and a lark of iron over the barn.
    The walls are there from the first picture (atOnce, while the ranch still loads); flowers, benches and barrels wait for their
    scans (garden). Places: MEADOW in assets/homes/plan.mjs. */
-import {createParts} from './parts.js?v=2';
+import {createParts} from './parts.js?v=light-1';
 import {createTimber} from './timber.js?v=2';
 import {stable} from './loon.js?v=2';
 import {MEADOW} from './plan.mjs?v=3';

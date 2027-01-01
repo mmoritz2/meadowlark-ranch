@@ -3,7 +3,7 @@
    (tools/asset-gen/bake-rain-surface.mjs, -strands and -layers); without them she still draws, plainer.
    Nothing here adds a draw call, a light or a texture. Every colour is a mix of the source paint and the
    wardrobe's chosen colour, measured against the paint's own average, so a swatch looks like its swatch. */
-import {FACE_GLSL_HEAD,faceGLSL} from './rider-face-look.mjs?v=yard-1';
+import {FACE_GLSL_HEAD,faceGLSL} from './rider-face-look.mjs?v=light-1';
 import {askAgain,again} from './keep-asking.mjs?v=kept-1';
 
 /* Linear averages of the source paint, measured from rain-f.glb's own images. */

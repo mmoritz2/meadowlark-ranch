@@ -5,7 +5,7 @@ import {plain,spark} from './props.js?v=valley-tales-1';
 export const ANVIL={x:.62,z:.42,top:.835},SMITH={x:.62,z:-.28};
 /** The workshop of the houses, for whatever a tale builds of wood and stone. One for all tales. */
 let shop=null;
-export const workshop=G=>shop||=Promise.all([import('../homes/parts.js?v=2'),import('../homes/timber.js?v=2'),G.world.ranchBuilderArt.ready]).then(([p,t])=>{const X=p.createParts({G});return {X,tb:t.createTimber(X)};}).catch(e=>{shop=null;throw e;});
+export const workshop=G=>shop||=Promise.all([import('../homes/parts.js?v=light-1'),import('../homes/timber.js?v=2'),G.world.ranchBuilderArt.ready]).then(([p,t])=>{const X=p.createParts({G});return {X,tb:t.createTimber(X)};}).catch(e=>{shop=null;throw e;});
 
 /** how high its floor lies: nowhere does the snow come through the slabs */
 const level=(W,[x,z,ry])=>{const c=Math.cos(ry),s=Math.sin(ry);return Math.max(...[[2.1,1.5],[-2.1,1.5],[2.1,-1.5],[-2.1,-1.5]].map(([u,v])=>W.groundH(x+u*c+v*s,z-u*s+v*c)))-.015;};

@@ -8,9 +8,9 @@ import * as kip from './kip.js?v=valley-tales-3';
 import * as tracks from './tracks.js?v=valley-tales-3';
 import * as bridge from './bridge.js?v=valley-tales-3';
 import * as thief from './thief.js?v=valley-tales-3';
-import * as bell from './bell.js?v=1';
-import * as still from './still.js?v=1';
-import * as punt from './punt.js?v=1';
+import * as bell from './bell.js?v=light-1';
+import * as still from './still.js?v=light-1';
+import * as punt from './punt.js?v=light-1';
 import {holesOf} from './rules.mjs?v=valley-tales-3';
 const PARTS={gate:{open:gate.createGate,ask:gate.ask,after:gate.after,ready:G=>!!G.worldPkg?.townDress?.timber&&!!G.lampLight},letter:{open:letter.createLetter,ask:letter.ask,after:letter.after,ready:G=>!!G.waterPkg?.jetty},kip:{open:kip.createKip,ask:kip.ask,after:kip.after,ready:G=>!!G.courseFences?.()&&!!G.anim?.carry},
  tracks:{open:tracks.createTracks,ask:tracks.ask,after:tracks.after,ready:G=>!!G.hoofPrints?.kindAt&&!!G.hobsRound&&!!G.world.ranchBuilderArt?.kit},bridge:{open:bridge.createBridge,ask:bridge.ask,after:bridge.after,ready:G=>!!G.world.npcCharacters?.ride},thief:{open:thief.createThief,ask:thief.ask,after:thief.after,ready:G=>!!G.petModels?.realInstance&&!!G.hobsRound&&!!G.world.ranchBuilderArt?.kit},

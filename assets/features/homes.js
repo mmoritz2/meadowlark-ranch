@@ -17,7 +17,7 @@ export function install(G){
  /* ---- putting one together ---- */
  const MAKER={windfall:()=>import('../homes/windfall.js?v=2'),sundown:()=>import('../homes/sundown.js?v=2'),firelight:()=>import('../homes/firelight.js?v=2'),loon:()=>import('../homes/loon.js?v=2'),barleyfold:()=>import('../homes/barleyfold.js?v=2')};
  async function make(id){
-  const h=K.HOMES[id],[lib,me]=await Promise.all([import('../homes/parts.js?v=2'),MAKER[id]()]);await W.ranchBuilderArt.ready;parts||=lib.createParts({G});
+  const h=K.HOMES[id],[lib,me]=await Promise.all([import('../homes/parts.js?v=light-1'),MAKER[id]()]);await W.ranchBuilderArt.ready;parts||=lib.createParts({G});
   const got=await inSteps(me.build(parts,h)),root=new T.Group();root.name='Homes | '+id;root.onBeforeRender=()=>{};for(const g of[...got.groups,...got.ground])root.add(g);
   const sale=await inSteps(saleBoard(h));root.add(sale);sale.visible=!owned(id);
   root.visible=false;G.scene.add(root);root.updateMatrixWorld(true);await G.programWarmup?.soon?.(root,6000,{files:true});root.visible=true;
@@ -70,7 +70,7 @@ export function install(G){
  /* ---- a stable for two on a plot, built like the big one of its ranch: put together when somebody is near, taken away with the plot ---- */
  const STYLE={windfall:['windfall'],sundown:['sundown'],firelight:['firelight'],loon:['loon'],barleyfold:['barleyfold'],meadowlark:['loon',{paint:['oat','moss'],vane:false}]},sheds=new Set();
  function block({ranch,x,z,ry,into}){const o={ranch,x,z,ry,into,root:null,busy:false,gone:false};sheds.add(o);slow=0;return()=>{o.gone=true;sheds.delete(o);if(o.root)W.solidWorld.unregister(o.root);};}
- async function raise(o){o.busy=true;try{const [file,more]=STYLE[o.ranch]||STYLE.meadowlark,[lib,me]=await Promise.all([import('../homes/parts.js?v=2'),MAKER[file]()]);await W.ranchBuilderArt.ready;parts||=lib.createParts({G});
+ async function raise(o){o.busy=true;try{const [file,more]=STYLE[o.ranch]||STYLE.meadowlark,[lib,me]=await Promise.all([import('../homes/parts.js?v=light-1'),MAKER[file]()]);await W.ranchBuilderArt.ready;parts||=lib.createParts({G});
    const y=Math.max(...[[0,0],[3,1.4],[-3,1.4],[3,-2],[-3,-2]].map(([a,b])=>W.groundH(o.x+a*Math.cos(o.ry)+b*Math.sin(o.ry),o.z-a*Math.sin(o.ry)+b*Math.cos(o.ry))))-.04,root=await inSteps(me.stable(parts,{n:2,st:3.3,x:o.x,y,z:o.z,ry:o.ry,name:'plot stable',...more}));if(o.gone)return;
    root.visible=false;root.onBeforeRender=()=>{};o.into.add(root);root.updateMatrixWorld(true);await G.programWarmup?.soon?.(root,6000,{files:true});if(o.gone)return;root.visible=true;o.root=root;W.followCamera.register(root);shine();}catch(e){console.warn('plot stable',e);failed++;}finally{o.busy=false;}}
 

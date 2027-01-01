@@ -3,10 +3,10 @@
    land round the house, taken at the moment one comes in. Everything is asked from where the rider is: whoever leaves by any way at
    all (a race, the map) gets the valley back at once. */
 import {OFFSET,ROOM,DOOR,HEARTH,KEEP,pieceOf,angle} from './plan.mjs?v=1';
-import {buildRoom} from './room.js?v=1';
+import {buildRoom} from './room.js?v=light-1';
 import {createPieces} from './pieces.js?v=crowns-1';
 import {inSteps} from '../in-steps.mjs?v=1';
-import {smallMemory} from '../small-memory.mjs?v=yard-1';
+import {smallMemory} from '../small-memory.mjs?v=light-1';
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,soft=(a,b,x)=>{const k=clamp((x-a)/(b-a),0,1);return k*k*(3-2*k);};
 const VIEW=smallMemory()?512:1024,ENV=64;
 export async function createHouse({G,onIn,onOut}){

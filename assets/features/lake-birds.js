@@ -1,7 +1,7 @@
 /* Feature package 'lake-birds': two swans and a few geese on Loon Lake. They are there when somebody is near the lake and cost nothing
    from further away. What they decide: assets/lake-birds/plan.mjs; their bodies and how they move: valley-tales/critter.js. */
 import * as L from '../lake-birds/plan.mjs?v=1';
-import {smallMemory} from '../small-memory.mjs?v=yard-1';
+import {smallMemory} from '../small-memory.mjs?v=light-1';
 export const id='lake-birds';
 export function install(G){
  const W=G.world,P=G.horse?.player,T=G.THREE,lake=W?.loonLake;if(!P||!lake?.waterAt||!T||!G.petModels?.realInstance)return;

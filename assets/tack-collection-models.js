@@ -3,7 +3,7 @@ import {longManeOf,headstallLine,restingReinSteps,skinFinderSteps} from './tack-
 import {applyTackSurface} from './tack-surface.js?v=tack-surface-1';
 import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=gestures-1';
 import {createSkinCells} from './skin-cells.mjs?v=skin-cells-1';
-import {smallMemory} from './small-memory.mjs?v=yard-1';
+import {smallMemory} from './small-memory.mjs?v=light-1';
 /* Fitted collection tack. Every design is geometry, cloth and hardware; the
  * horse's hidden native rig keeps its seat/IK contacts. Equipped pieces
  * share the existing skin, weights and animations without altering any bones.

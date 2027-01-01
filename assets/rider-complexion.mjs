@@ -1,4 +1,4 @@
-import {patchPortraitHead99,patchPortraitEyes99} from './rider-portrait99.mjs?v=yard-1';
+import {patchPortraitHead99,patchPortraitEyes99} from './rider-portrait99.mjs?v=light-1';
 import {installRiderDiffuseResponse98} from './rider-skin-lighting98.js?v=character-redesign98-20261020';
 // Material-only finish for the existing authored rider head and eyes. Geometry,
 // skin weights, saved appearance and the shared material lifecycle stay intact.

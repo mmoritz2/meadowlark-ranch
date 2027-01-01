@@ -19,7 +19,7 @@
 import {makeNaturalTree} from '../vegetation.js?v=ranch-life-1';
 import {installHollowpeakGoats} from '../hollowpeak-wildlife.mjs?v=year-1';
 import {installWildAnimals} from '../wild-animals.mjs?v=year-1';
-import {smallMemory} from '../small-memory.mjs?v=yard-1';
+import {smallMemory} from '../small-memory.mjs?v=light-1';
 
 export const id='stats-progression';
 

@@ -1,4 +1,4 @@
-import {smallMemory} from './small-memory.mjs?v=yard-1';
+import {smallMemory} from './small-memory.mjs?v=light-1';
 import {SHEET,FRECKLES,FACE_PAINT,drawPaint,drawFreckles} from './rider-face-paint.mjs?v=1';
 /* Freckles, face paint and plasters on a rider's face.
    What somebody chose is drawn once on a picture (rider-face-paint.mjs) that lies round the face like a mask: from side to side by the angle round

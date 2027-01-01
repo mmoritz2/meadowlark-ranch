@@ -1,4 +1,4 @@
-import {portraitLashes99} from './rider-portrait99.mjs?v=yard-1';
+import {portraitLashes99} from './rider-portrait99.mjs?v=light-1';
 import {createTriangleSurface} from './rider-head-surface.js?v=character-polish-20261009';
 /* Bind-pose facial refinements. Joint locations, weights and the scalp stay fixed,
    so the existing animations, helmet and saved appearances continue to fit. */
