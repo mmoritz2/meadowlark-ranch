@@ -1625,7 +1625,7 @@ const sHoof=(alt,surface='soil',strength=1,delay=0)=>{
  if(muted||SFX_VOL<=0)return;
  try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();playHoofImpact(AC,{surface,strength,volume:SFX_VOL,alternate:alt,delay});}catch(e){}
 };
-const sNeigh=()=>{beep(700,250,0.35,'sawtooth',0.05);beep(900,300,0.3,'sawtooth',0.035,0.05);};
+const sNeigh=()=>{if(G.horseVoice)G.sNeigh();};   // the horse under you calls (features/horse-voices.js)
 $('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';syncSave(s=>{s.muted=muted;});};
 G.audio={ctx:()=>AC,vol:()=>SFX_VOL,setVol(v){SFX_VOL=Math.max(0,Math.min(1,+v||0));},muted:()=>muted,setMuted(m){muted=!!m;$('muteBtn').textContent=muted?'🔇':'🔊';syncSave(s=>{s.muted=muted;});}};   // the settings screen (account-economy) drives sound through this
 /* The level loop, on its own so rewards and packages can level any horse in a save. */
@@ -14825,7 +14825,6 @@ function tickWorld(stepSeconds){
   j.prevSide=Math.abs(across)>0.05?side:j.prevSide;
  }
  for(const wm of windmills)wm.rotation.z+=dt*0.7;
- if(Math.random()<dt*0.02)sNeigh();
  for(const tu of turtles){
   tu.a+=dt*0.15;
   const tpx=tu.x+Math.cos(tu.a)*1.6,tpz=tu.z+Math.sin(tu.a)*1.2;
