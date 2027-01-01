@@ -675,7 +675,7 @@ export function install(G){
    cn(hg,'#e0b050',0,1.52,0.26,0.045,0.34).rotation.x=Math.PI/2+0.2;
    lp(hg,'#7d8a90',0,0.92,-0.25,0.13,0.2,0.3);
    hg.position.set(hx,Math.max(groundH(hx,hz),p.y)-0.07,hz);hg.rotation.y=rr(0,6.28);hg.name='Willowmere | legacy heron';scene.add(own(hg));P.willowSettlement.herons.push(hg);}
-  const nets=F.at(10,-4),ny=groundH(nets[0],nets[1]);P.willowSettlement.nets={x:nets[0],y:ny,z:nets[1],legacy:bg};
+  const nets=F.at(3.05,4),ny=groundH(nets[0],nets[1]);P.willowSettlement.nets={x:nets[0],y:ny,z:nets[1],legacy:bg};
   for(const s of [-1,1])cy(bg,T_MID,nets[0]+s*1.6,ny+1.1,nets[1],0.08,2.2);
   {const m=bx(bg,'#a8a482',nets[0],ny+1.5,nets[1],3.2,1.4,0.05);m.material=mt('#a8a482',{transparent:true,opacity:0.55,side:THREE.DoubleSide,roughness:1});m.castShadow=false;}
   bg.name='Willowmere | legacy net frame';scene.add(own(bg));
@@ -1032,8 +1032,9 @@ vQMistUV=uv;
   cy(kg,'#6f5f44',0,6.95,0,2.16,0.18);
   put(G_DISC,'#3f6f78',1.9,1.9,1,0,6.88,0,kg,{roughness:0.15,metalness:0.3,transparent:true,opacity:0.9}).rotation.x=-Math.PI/2;
   beam(kg,IRON,1.9,3.4,0,3.3,1.05,0,0.06);
-  bx(kg,T_DARK,3.7,0.45,0,1.1,0.9,3.0);bx(kg,T_MID,3.7,0.94,0,0.96,0.12,2.86);
-  put(G_DISC,'#3f6f78',1.4,1.4,1,3.7,0.9,0,kg,{roughness:0.15,metalness:0.3,transparent:true,opacity:0.9}).rotation.x=-Math.PI/2;
+  /* the trough: four boards round the water, and a cap on the rim */
+  for(const s of [-1,1]){bx(kg,T_MID,3.7+s*0.5,0.43,0,0.1,0.86,3.0);bx(kg,T_MID,3.7,0.43,s*1.45,0.9,0.86,0.1);bx(kg,T_DARK,3.7+s*0.52,0.88,0,0.16,0.05,3.12);bx(kg,T_DARK,3.7,0.88,s*1.48,0.9,0.05,0.16);}
+  put(G_BOX,'#3f6f78',0.9,0.02,2.8,3.7,0.7,0,kg,{roughness:0.15,metalness:0.3,transparent:true,opacity:0.9});
   workshop.queue(kg,'tank');place(solid,kg,tank[0],tank[1],TYAW);
   collide(tank[0],tank[1],2.7);
   const tro=world(tank[0],tank[1],TYAW,3.7,0);

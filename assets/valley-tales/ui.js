@@ -20,7 +20,8 @@ const CSS=`
 #vtPage img{display:block;width:100%;aspect-ratio:16/9;max-height:56vh;object-fit:cover;border-radius:3px;background:#d9cdb2}#vtPage img[src*="/kip."]{object-position:50% 28%}#vtPage figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:14px 6px 0}#vtPage figcaption div{flex:1 1 300px;font-size:clamp(17px,2vw,21px);font-weight:700;line-height:1.35}#vtPage small{display:block;font-size:14px;font-weight:800;color:#8a6a3a;margin-bottom:2px}
 #vtPage .vtGift{display:inline-block;margin-top:8px;padding:5px 12px;border-radius:10px;background:#f1dfb8;font-size:15px;font-weight:800;color:#5a3f16}#vtPage button{min-height:52px;padding:0 26px;border:0;border-radius:26px;background:#3b4a34;color:#fff8e6;font:800 17px/1 Nunito,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 body.vt-film :is(${HUD}){opacity:0!important;pointer-events:none!important}
-body.dialogue-open #vtPane{display:none!important}   /* a talk card in the middle of a scene: the answers must be reached */
+body.dialogue-open #vtPane{display:none!important}
+body.vt-rope #tameHud{display:none!important}   /* a talk card in the middle of a scene: the answers must be reached */
 body.vt-way :is(#seWay,#sgFocus){display:none!important}
 body:is(.se-screen-open,.se-ov-open,.freecam,.posing,.summoning,.dialogue-open,.vt-film,.ld-ride,.wr-ride,.se-course) :is(#vtSign,#vtNote){display:none!important}
 #dlg .vtChoices{display:flex;flex-wrap:wrap;gap:10px}#dlg .vtChoices button{flex:1 1 180px}
