@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=await readFile(new URL('../assets/game-loading.js',import.meta.url),'utf8');
 function fixture({arriving}={}){
@@ -50,6 +51,11 @@ test('on a computer with too much to do it says so and does not ask to start aga
  const f=fixture({arriving:true});f.advance(120000,4000);assert.match(f.nodes.loadHelp.textContent,/very busy/);assert.equal(f.nodes.loadHelp.hidden,false);assert(f.nodes.loadRetry.hidden,'starting again would only take longer');
  f.arriving=false;f.advance(400000,4000);assert(!f.nodes.loadRetry.hidden);
  const g=fixture({arriving:true});g.advance(12000,700);assert(g.nodes.loadHelp.hidden,'a few late calls are nothing to speak of');
+});
+test('a page script that ended half way is told apart from a slow one, soon',()=>{
+ const f=fixture();f.window.__gameModuleRan=true;f.hear('error');f.advance(4500);assert(f.nodes.loadRetry.hidden);f.advance(1000);assert(!f.nodes.loadRetry.hidden);assert.match(f.nodes.loadHelp.textContent,/did not arrive/);assert(!f.nodes.load.classList.has('load-failed'));
+ const g=fixture();g.window.__gameModuleRan=g.window.__gameModuleDone=true;g.hear('error');g.advance(10000);assert(g.nodes.loadRetry.hidden,'an error in one corner of a ranch that is all there');
+ const page=readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8');assert.match(page,/\nwindow\.__gameModuleDone=true;[^\n]*\n<\/script>\n<script>\n\(\(\)=>\{\n const src=/,'the last line of the page script');
 });
 test('a browser that gives no 3D pictures is named as the reason, with what helps',()=>{
  const f=fixture();f.window.GameLoading.noPictures();f.advance(120000);

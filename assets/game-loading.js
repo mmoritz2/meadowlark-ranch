@@ -46,6 +46,8 @@
   /* This clock is called twice a second. Where it is called many seconds late, again and again, the computer has too much to do beside
      the game: then the start is only slow, and starting again would make it slower still. */
   if(late>=12000&&still<60000){if(help){help.textContent=BUSY;help.hidden=false;}if(retry)retry.hidden=true;}
+  // The page script ended half way: waiting does not help any more, fetching once more does.
+  else if(broken&&still>=5000&&window.__gameModuleRan&&!window.__gameModuleDone)offerRetry('A part of the ranch did not arrive. Press the button to fetch it again. Your saved ranch is safe.');
   else if(still>=15000||seen>=90000)offerRetry('The first visit can take a little longer while your horse and world load. You can wait here or retry.');
   setTimeout(tick,500);
  }

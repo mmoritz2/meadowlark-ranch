@@ -38,7 +38,9 @@ test('corrupt, truncated, failed and unauthenticated downloads cannot be install
   assert.deepEqual(heights,before);
  }
  await assert.rejects(loadHollowpeakCohortPayload({fetchImpl:fetchBytes(bytes),cryptoImpl:{}}),/requires WebCrypto/);
- await assert.rejects(loadHollowpeakCohortPayload({fetchImpl:async()=>({ok:false})}),/could not load/);
+ await assert.rejects(loadHollowpeakCohortPayload({fetchImpl:async()=>({ok:false}),wait:async()=>{}}),/could not load/);
+ let asked=0;const late=await loadHollowpeakCohortPayload({cryptoImpl:webcrypto,wait:async()=>{},fetchImpl:async(...a)=>{asked++;if(asked===1)throw Error('lost');if(asked===2)return {ok:true,arrayBuffer:async()=>new ArrayBuffer(99)};return fetchBytes(bytes)(...a);}});
+ assert.equal(asked,3,'lost once, cut short once, then whole');assert.equal(late.authenticated,true);
 });
 
 test('one complete field changes only the owned rectangle; construction reference retains its historical nodes',async()=>{

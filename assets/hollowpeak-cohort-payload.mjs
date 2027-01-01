@@ -37,13 +37,20 @@ export function decodeHollowpeakCohortPayload(bytes){
  const field=blocks.get('canonical-patch'),reference=blocks.get('construction-patch');need(field instanceof Uint8Array&&field.length===50656&&reference instanceof Uint8Array&&reference.length===50656,'Incomplete Hollowpeak canonical data');
  return{authenticated:false,profile:manifest.profile,finalFieldSHA256:manifest.canonicalSHA256,constructionReferenceSHA256:manifest.constructionReferenceSHA256,fieldBytes:field.buffer,constructionBytes:reference.buffer,waters,waterTriangles,shoreGeometry};
 }
-export async function loadHollowpeakCohortPayload({fetchImpl=globalThis.fetch,signal,cryptoImpl=globalThis.crypto}={}){
+/* The whole ranch stands on this one file. A request that got lost, or a file that came only in part, is asked for again, up to four times. */
+export async function loadHollowpeakCohortPayload({tries=4,wait=n=>new Promise(done=>setTimeout(done,350*n)),...rest}={}){
+ need(typeof (rest.cryptoImpl||globalThis.crypto)?.subtle?.digest==='function','Hollowpeak landscape authentication requires WebCrypto');
+ for(let attempt=1;;attempt++){
+  try{return await loadOnce(rest,attempt);}
+  catch(error){if(attempt>=tries||rest.signal?.aborted)throw error;console.warn('The mountain landscape did not arrive, trying again',attempt,String(error));await wait(attempt);}
+ }
+}
+async function loadOnce({fetchImpl=globalThis.fetch,signal,cryptoImpl=globalThis.crypto},attempt){
  const url=new URL('./hollowpeak-cohort-1.bin',import.meta.url);url.searchParams.set('v',HOLLOWPEAK_COHORT_PAYLOAD_SHA256);
- const response=await fetchImpl(url,{signal});
+ const response=await fetchImpl(url,attempt>1?{signal,cache:'reload'}:{signal});
  if(!response.ok)throw Error('Hollowpeak landscape could not load');
  const bytes=await response.arrayBuffer();
  need(bytes instanceof ArrayBuffer&&bytes.byteLength>=16&&bytes.byteLength<2_000_000,'Invalid Hollowpeak landscape payload size');
- need(typeof cryptoImpl?.subtle?.digest==='function','Hollowpeak landscape authentication requires WebCrypto');
  const digest=await cryptoImpl.subtle.digest('SHA-256',bytes);
  const actual=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
  need(actual===HOLLOWPEAK_COHORT_PAYLOAD_SHA256,'Hollowpeak landscape payload integrity mismatch');
