@@ -48,7 +48,7 @@ export function install(G){
  const speaker=p=>p.id==='dlg'?person(G.dialogue?.speaker?.def):p.who?named($(p.id).querySelector(p.who)?.hidden?'':$(p.id).querySelector(p.who)?.textContent):null;
  const loud=()=>{const v=G.audio?.vol?.()??1;return Math.max(.35,Math.min(1,v||1));};
  const mark=()=>{const on=reader.reading;for(const b of d.querySelectorAll('.raBtn')){if(b.classList.contains('on')!==on)b.classList.toggle('on',on);const t=on?'Stop':'Read to me';if(b.lastElementChild.textContent!==t){b.lastElementChild.textContent=t;b.setAttribute('aria-label',on?'Stop reading':'Read to me');}}};
- function after(how){mark();rest=performance.now()+350;if(how==='no voice')G.toast?.(reader.can()?'This device has no English voice of its own yet. You can add one in its settings, under speech.':'This browser cannot read aloud. Another browser can.');else if(how==='silent')G.toast?.('The voice of this device does not answer right now.');}
+ function after(how){mark();rest=performance.now()+350;if(how==='no voice')G.toast?.(reader.can()?'This device has no English voice of its own yet. You can add one in its settings, under speech.':'This browser cannot read aloud. Another browser can.',true);else if(how==='silent')G.toast?.('The voice of this device does not answer right now.',true);}
  function begin(list,who,p){if(!list.length)return;at=p;asked=p?text(p):'';const run=reader.read(list,{person:who,me:me(),slow,volume:loud(),onWord:light,onEnd:after});mark();return run;}
  const stop=()=>{reader.stop();mark();};
  function press(letter){if(reader.reading){const same=!letter||at===letter;stop();if(same)return;}
