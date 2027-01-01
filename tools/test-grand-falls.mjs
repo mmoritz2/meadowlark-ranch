@@ -44,6 +44,10 @@ test('the old stream is cut only where the new water takes over',()=>{
  const g=new THREE.PlaneGeometry(6,24,6,48);g.rotateX(-Math.PI/2);g.translate(-151,14.3,-255);const n=g.index.count,cut=trimOldStream(g,()=>14);
  assert.ok(cut.removed>0&&g.index.count<n&&g.index.count>n*.3);cut.restore();assert.equal(g.index.count,n);
 });
-test('the game puts it in after the mountain, and keeps going without it',()=>{
- const html=readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8');assert.match(html,/await installOchreArch\(G\);try\{await installGrandFalls\(\{G\}\);\}catch/);
+test('the game puts it in after the mountain, and keeps going without it',async()=>{
+ const html=readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8'),line=html.split('\n').find(l=>l.includes('installGrandFalls({G})'));assert.ok(line,'the game asks for the falls');
+ const run=async(value,broken)=>{const seen=[],step=name=>()=>{seen.push(name);if(name===broken)throw Error(name);};
+  await new (async()=>{}).constructor('value','G','installOchreArch','installGrandFalls','configureOchreCoverFrame','nearGrass','console',line)(value,{world:{ochreArch:null},makeRoom:{begin:step('room')}},step('arch'),step('falls'),()=>false,null,{error(){}});return seen.join();};
+ assert.equal(await run(true),'arch,falls,room');assert.equal(await run(true,'falls'),'arch,falls,room','a falls that cannot be built stops nothing');assert.equal(await run(true,'arch'),'arch,falls,room');
+ assert.equal(await run(null),'arch,room','no mountain, no falls');
 });
