@@ -42,3 +42,11 @@ test('a breed that is redder than a brown horse stays red in every horse that is
   for(const v of laidOver(own,rolled))assert.ok(v>.72&&v<1.7,`${own} rolled as ${rolled}: ${laidOver(own,rolled)}`);
  assert.deepEqual(laidOver('#a24d1f','#a24d1f'),[1,1,1]);
 });
+
+test('the stripes of the zebra go on into its mane: about half of it dark, half pale, and nobody else has such hair',async()=>{
+ const fs=await import('node:fs'),dir=new URL('../assets/models/akhal/breeds/',import.meta.url),open=k=>{const b=fs.readFileSync(new URL(k+'.bin',dir)),n=b.readUInt32LE(0);return {head:JSON.parse(b.subarray(4,4+n)),body:b.subarray(4+n)};};
+ const {head,body}=open('zebra'),p=head.parts.ProudHair;assert.ok(Number.isInteger(p.band));let dark=0,pale=0,mane=0;
+ for(let i=0;i<p.count;i++){if(body[p.hang+i*2+1]!==0){assert.equal(body[p.band+i],0);continue;}mane++;const v=body[p.band+i];if(v>191)dark++;else if(v<64)pale++;}
+ assert.ok(mane>2000&&dark>mane*.2&&pale>mane*.2,[mane,dark,pale].join());assert.ok(BREED_KINDS.zebra.bars);
+ for(const k of ['zorse','fjord','donkey'])assert.equal(open(k).head.parts.ProudHair.band,undefined);
+});
