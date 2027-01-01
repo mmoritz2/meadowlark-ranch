@@ -69,7 +69,7 @@ COATS = {
  'comtois': dict(coat=(.088,.0305,.0125),light=(.190,.080,.032),dapple=.34,size=.068,belly=.22,mealy=.28,sooty=.12,points=.35,high=.62,pointcol=(.050,.0195,.0105),bed=(.60,.50,.345),face=('star',),seed=131),
  'frederiksborg': dict(coat=(.235,.078,.0245),light=(.375,.165,.062),dapple=.16,size=.062,belly=.24,mealy=.24,bed=(.62,.52,.36),face=('blaze',.95),socks=(.24,.20,.34,.32),seed=132),
  'mangalarga': dict(coat=(.385,.205,.075),light=(.52,.325,.150),dapple=.10,belly=.2,cap=.12,tobiano=((0,.60,1.10,.22,.28),(1,-.34,1.20,.30,.30),(-1,-.46,1.16,.32,.27),(1,.26,1.26,.17,.20),(-1,.18,1.30,.19,.18),(0,.96,1.66,.24,.28)),ragged=.03,socks=(.66,.62,.74,.72),face=('blaze',1.0),bed=(.62,.575,.50),back=0.,seed=133),
- 'irishdraught': dict(coat=(.335,.342,.358),net=(.040,.043,.051),dapple=.92,size=.054,tight=.78,steel=.88,points=.95,high=1.02,pointcol=(.022,.0235,.028),mask=.55,bed=(.034,.036,.042),back=.10,belly=.08,seed=134),
+ 'irishdraught': dict(coat=(.325,.332,.348),net=(.052,.056,.066),dapple=.84,size=.050,tight=.38,steel=.88,points=.95,high=1.02,pointcol=(.022,.0235,.028),mask=.55,bed=(.034,.036,.042),back=.10,belly=.08,seed=134),
  'newfoundland': dict(coat=(.200,.071,.0300),points=.95,high=.70,pointcol=(.088,.034,.0165),roan=.44,even=.60,frost=(.70,.555,.490),mask=.85,bed=(.100,.040,.019),back=0.,belly=.06,seed=135),
  'mongolian': dict(coat=(.330,.196,.082),light=(.500,.345,.180),belly=.30,points=1.,high=.60,pointcol=(.021,.017,.0155),stripe=1.,bars=.8,mealy=.55,mask=.28,sooty=.10,back=.12,shag=.5,bed=(.0200,.0165,.0150),seed=136),
  'namib': dict(coat=(.205,.100,.044),light=(.345,.205,.108),belly=.30,points=.95,high=.60,pointcol=(.028,.0215,.0185),mealy=.55,sooty=.16,back=.20,dapple=.06,bed=(.030,.0225,.0180),face=('star',),seed=137),
