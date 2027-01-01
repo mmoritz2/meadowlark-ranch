@@ -1,4 +1,4 @@
-import {LAND,LEAF_VERTEX,LEAF_FRAGMENT} from './land-year.mjs?v=1';
+import {LAND,LEAF_PARS,LEAF_VERTEX,LEAF_FRAGMENT} from './land-year.mjs?v=1';
 import {LEAF_THROUGH_GLSL} from './leaf-through.mjs?v=leaf-through-1';
 import {patchSeeThrough} from './see-through.mjs?v=see-through-2';
 // Alpha-to-coverage consumes fragment alpha to select MSAA samples. It must
@@ -46,13 +46,13 @@ export function patchFoliageCoverage(shader,renderer) {
 // The same palette is used on full geometry and distant views to avoid LOD colour pops.
 export function patchSeasonalFoliage(shader,atlas=false,daylight=null) {
   const turns=!!daylight;if(turns)shader.uniforms.landYear=LAND;   // summer leaves go with the year, needles do not
-  shader.vertexShader=(turns?'uniform vec2 landYear;varying float landBloom;\n':'')+'varying vec3 seasonalTint;\n'+shader.vertexShader;
+  shader.vertexShader=(turns?'uniform vec2 landYear;\n'+LEAF_PARS:'')+'varying vec3 seasonalTint;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
     seasonalTint=vec3(1.0);
     #ifdef USE_INSTANCING_COLOR
       seasonalTint=instanceColor;
     #endif${turns?LEAF_VERTEX:''}`);
-  shader.fragmentShader=(turns?'varying float landBloom;\n':'')+'varying vec3 seasonalTint;\n'+shader.fragmentShader;
+  shader.fragmentShader=(turns?LEAF_PARS:'')+'varying vec3 seasonalTint;\n'+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
     vec3 originalLeaf=diffuseColor.rgb;
     #include <color_fragment>

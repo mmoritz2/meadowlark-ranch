@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {LAND,CHOICES,landOf,LEAF_VERTEX,LEAF_FRAGMENT,GRASS} from '../assets/land-year.mjs';
 import {seasonAt} from '../assets/season-calendar.mjs';
+import {nearCrowns} from '../assets/falling-leaves.mjs';
+import {crownAt} from '../assets/land-year.mjs';
 import {whenNear} from '../assets/when-near.mjs';
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8'),on=(m,d,south)=>landOf('auto',seasonAt(new Date(2027,m-1,d,12).getTime(),south));
 
@@ -24,8 +26,14 @@ test('leaves and grass: one shared number, decimals only, brackets closed, needl
 });
 test('the choice: kept on this device, offered in the settings, and the snow of the feast listens to it',()=>{
  const menu=read('assets/features/account-economy.js'),wreath=read('assets/features/wreath-road.js'),index=read('assets/features/index.js');
- assert.match(read('assets/ranch-shape.mjs'),/DEVICE_KEYS=\[[^\]]*'land'\]/);for(const k of CHOICES)assert(menu.includes("['"+k+"','"),k);
+ assert.match(read('assets/ranch-shape.mjs'),/DEVICE_KEYS=\[[^\]]*'landLook'\]/);for(const k of CHOICES)assert(menu.includes("['"+k+"','"),k);
  assert.match(menu,/op==='land'\)\{G\.land\?\.choose\(arg\)/);assert.match(wreath,/G\.land\?G\.land\.snow\(runs\(\)\):runs\(\)/);assert(index.indexOf('house,landYear,')<index.indexOf('foalTale,wreathRoad'));
+});
+test('leaves fall from real crowns near the rider, never from a pine, and petals only from trees in blossom',()=>{
+ const trees=[];for(let i=0;i<400;i++)trees.push({x:(i%20)*9-90,z:Math.floor(i/20)*9-90,height:8,source:{key:i%5?'broadleaf':'mature-pine'}});trees[210].madeRoom=true;
+ const near=nearCrowns(trees,0,0,6);assert.equal(near.length,6);assert(near.every(t=>t.source.key==='broadleaf'&&!t.madeRoom&&Math.hypot(t.x,t.z)<46));assert.deepEqual(near,[...near].sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)));
+ const petals=nearCrowns(trees,0,0,6,{spring:true});assert(petals.length>2&&petals.every(t=>crownAt(t.x,t.z).bloom));
+ const all=trees.map(t=>crownAt(t.x,t.z)),share=all.filter(c=>c.bloom).length/all.length;assert(share>.18&&share<.36,'about a quarter flowers: '+share);assert.equal(new Set(all.map(c=>c.leaf.join())).size,4);assert.equal(nearCrowns(trees,900,0,6).length,0);
 });
 test('animals that live far away wait until somebody comes, or for a quiet moment',async()=>{
  const body={getElementById:()=>null},eye={x:500,z:0};let t=1;const set={reach:190,every:5,page:body,later:f=>setTimeout(f,1),clock:()=>t};

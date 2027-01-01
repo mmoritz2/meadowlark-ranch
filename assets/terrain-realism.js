@@ -457,6 +457,11 @@ export function createTerrainSurface({THREE, renderer, grass, bump, managedAt=()
       // Rock, snow and litter must suppress its microdetail as well as its color.
       float soilWeight=0.0;
       if(canopy>0.003) surface = mix(turf, earth*(0.78+0.26*stand), canopy*0.60);
+      // In autumn the leaves lie under the trees they fell from.
+      if(canopy*landYear.x>0.01){
+        vec3 fallen=texture2D(terrainForest,amberUV).rgb*mix(vec3(1.34,1.12,.46),vec3(1.30,.92,.40),stand)*(0.95+macro*0.25);
+        surface=mix(surface,fallen,smoothstep(.10,.70,canopy)*landYear.x*(0.30+0.40*edgeHi));
+      }
       /* The margin in three parts rather than one painted stripe: wet silt at the waterline,
          pale shingle above it with a coarse speckle of stones, and a ragged line where the grass
          gives up. The jitter is already in riverDistance, so the line wanders. */
