@@ -9,6 +9,8 @@
  * nose),  D  the sculpted detail,  px  the size of a screen pixel; colours are linear. `of`: the theme it stands for;
  * `legs`: the colour of the long hair over the hooves; `strands`: roots and points of mane and tail, and their own light. */
 
+import {MONTH_COATS} from './month-coats.js?v=1';
+
 export const OWN_COAT_GLSL=`
 /* three random numbers for the price of one, and a noise that gives three at once: to bend a place without asking three times */
 vec3 fcH3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
@@ -705,4 +707,6 @@ export const OWN_COATS={
   coat=mix(coat,vec3(.98,.470,.060),head*smoothstep(1.00,1.18,q.z)*(.50+.36*muzzle));
   float walk=pow(.5+.5*sin(k.x*2.4+q.y*1.4-uTime*.8),12.0);
   glow=vec3(1.0,.62,.16)*(rim*back*(.05+.30*walk)+(1.0-back)*mid*walk*.085*(1.0-leg)+cloud*leg*(.06+.22*walk)+fres*.05);`},
+ /* the twelve guests of the year */
+ ...MONTH_COATS,
 };

@@ -25,7 +25,7 @@ test('each own coat is complete',()=>{
  }
 });
 test('the paints call only what is there, and every number is a float',()=>{
- const known=new Set([...(paint+OWN_COAT_GLSL).matchAll(/\b(fc[A-Z]\w*)\(/g)].map(m=>m[1]));
+ const known=new Set([...(paint+OWN_COAT_GLSL+Object.values(OWN_COATS).map(p=>p.more||'').join('')).matchAll(/\b(fc[A-Z]\w*)\(/g)].map(m=>m[1]));
  for(const [key,p] of Object.entries(OWN_COATS)){
   for(const [,name] of p.paint.matchAll(/\b(fc[A-Z]\w*)\(/g))assert.ok(known.has(name),key+' calls '+name);
   const bare=p.paint.match(/(?<![\w.])\d+(?![\w.])/g);assert.equal(bare,null,key+' has whole numbers: '+bare);

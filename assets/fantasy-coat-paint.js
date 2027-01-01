@@ -301,7 +301,7 @@ export function paintFantasyCoat(THREE,material,base,type,{withers=1.6,tint,time
  material.userData.fantasyPaint=type;material.userData.fantasyUniforms=uniforms;
  material.onBeforeCompile=function(shader,renderer){
   previous?.call(this,shader,renderer);Object.assign(shader.uniforms,uniforms);
-  let head=HEAD+(P.page?'uniform vec3 uFcPage;\n':'')+FANTASY_PAINT_GLSL+(P.of?OWN_COAT_GLSL:'');
+  let head=HEAD+(P.page?'uniform vec3 uFcPage;\n':'')+FANTASY_PAINT_GLSL+(P.of?OWN_COAT_GLSL:'')+(P.more||'');
   if(!/varying vec3 ncCoatRest;/.test(shader.fragmentShader)){
    // An older or simplified body without the rest attribute: its bind pose is the same standing horse.
    shader.vertexShader='varying vec3 ncCoatRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nncCoatRest=position;');
