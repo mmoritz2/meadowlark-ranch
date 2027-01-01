@@ -4,7 +4,7 @@
 import * as R from '../valley-tales/rules.mjs?v=valley-tales-2';
 import {ABOUT,NAMES,UI,TITLE} from '../valley-tales/words.mjs?v=valley-tales-2';
 export const id='valley-tales';
-const PICTURES='1',NEAR={gate:[223,-146,230],letter:[18,17,130],kip:[233,-87,170],tracks:[-152,-195,120],bridge:[0,118,70],thief:[-208,122,110]},SPEAKS={letter:{rook:'rook',tell:'june'},kip:{theo:'theo'},tracks:{back:'tomas'}};
+const PICTURES='1',NEAR={gate:[223,-146,230],letter:[18,17,130],kip:[233,-87,170],tracks:[-152,-195,120],bridge:[0,118,70],thief:[-208,122,110],bell:[-232,-262,150],still:[-240,286,215],punt:[305,300,120]},SPEAKS={letter:{rook:'rook',tell:'june'},kip:{theo:'theo'},tracks:{back:'tomas'},bell:{back:'qf_ebbe'}};
 export function install(G){
  const S=G.save,W=G.world,T=G.THREE,P=G.horse?.player;if(!T||!W||!S||!P)return;
  S.ensure?.(s=>{if(!s.tales||typeof s.tales!=='object')s.tales=R.sanitize(null);});

@@ -6,7 +6,10 @@ export const TALES=Object.freeze([
  {id:'kip',teller:'bf_kip',people:['bf_kip','theo'],steps:['theo','pole','first','second','third','big'],reward:{c:400,g:5}},
  {id:'tracks',teller:'ilse',people:['ilse','tomas'],steps:['trail','back','path'],reward:{c:350,g:5}},
  {id:'bridge',teller:'cw_ned',people:['cw_ned'],steps:['ride','bump','name'],reward:{c:350,g:5}},
- {id:'thief',teller:'bea',people:['bea','rosa'],steps:['prints','wait','follow','den'],reward:{c:400,g:5}}
+ {id:'thief',teller:'bea',people:['bea','rosa'],steps:['prints','wait','follow','den'],reward:{c:400,g:5}},
+ {id:'bell',teller:'qf_ebbe',people:['qf_ebbe','hp_bjorn','qf_sanna'],steps:['far','clink','back'],reward:{c:350,g:5}},
+ {id:'still',teller:'qo_juno',people:['qo_juno','qo_perrin','qo_hollis'],steps:['wait','run','pump','turn'],reward:{c:400,g:5}},
+ {id:'punt',teller:'qw_nel',people:['qw_nel','qw_bram','qw_teiko'],steps:['rope','pull','lift'],reward:{c:400,g:5}}
 ]);
 export const TALE_IDS=TALES.map(t=>t.id),STEPS=[...new Set(TALES.flatMap(t=>t.steps))];
 export const taleOf=id=>TALES.find(t=>t.id===id)||null;
@@ -36,5 +39,5 @@ export const finished=r=>TALES.filter(t=>r.done[t.id]).length;
 /** Kip puts the pole one hole higher every day: 0 on the day the tale ended, 10 at the most. */
 export const holesOf=(r,today,id='kip')=>{const d=r.done[id]?Math.round((new Date(today)-new Date(r.done[id]))/864e5):0;return d>0?Math.min(10,d):0;};
 /** Which part of the valley a tale lives in; two of them only want that the rider is no stranger any more. */
-export const PLACE=Object.freeze({gate:'barleyfold',kip:'barleyfold',tracks:'hollowpeak',thief:'coyote'});
+export const PLACE=Object.freeze({gate:'barleyfold',kip:'barleyfold',tracks:'hollowpeak',thief:'coyote',bell:'hollowpeak',still:'ochre',punt:'willowmere'});
 export const mayStart=(id,{story=0,open=()=>true}={})=>Object.hasOwn(PLACE,id)?!!open(PLACE[id]):id==='letter'||id==='bridge'?story>=3:false;

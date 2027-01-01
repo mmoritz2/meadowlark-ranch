@@ -1,6 +1,6 @@
 /* Every word of the valley tales. Short sentences that a child can read alone and that sound like the person who
    says them. A talk is a card: what is said, and what may be answered. A line in a scene is [who, words]. */
-export const NAMES={bf_lotte:'Lotte',otto:'Farmer Otto',almanac:'Wick',june:'Auntie June',rook:'Old Rook',bf_kip:'Kip',theo:'Theo',snow:'In the snow',ilse:'Ilse',tomas:'Tomas',cw_ned:'Old Ned',cw_pim:'Pim',bea:'Sheriff Bea',rosa:'Rosa'};
+export const NAMES={bf_lotte:'Lotte',otto:'Farmer Otto',almanac:'Wick',june:'Auntie June',rook:'Old Rook',bf_kip:'Kip',theo:'Theo',snow:'In the snow',ilse:'Ilse',tomas:'Tomas',cw_ned:'Old Ned',cw_pim:'Pim',bea:'Sheriff Bea',rosa:'Rosa',qf_ebbe:'Ebbe',hp_bjorn:'Bj\u00f8rn',qf_sanna:'Sanna',qo_juno:'Juno',qo_perrin:'Perrin',qo_hollis:'Hollis',qw_nel:'Nel',qw_bram:'Bram',qw_teiko:'Teiko',sand:'On the Reach'};
 export const TITLE='Valley Tales';
 export const ABOUT={
  gate:{title:'The gate that stays open',little:'Lotte in Barleyfold has a question about a gate.',where:'Barleyfold',
@@ -26,11 +26,23 @@ export const ABOUT={
  thief:{title:'The thief with clean hands',little:'Sheriff Bea has a case. It is her first.',where:'Coyote Canyon',
   steps:{'':'Talk to Sheriff Bea in Coyote Canyon.',prints:'Look at the water trough.',wait:'Wait behind the rock, and do not move.',follow:'Follow the thief, but not too near.',den:'Look into the old wagon.'},
   sign:{'':'Sheriff Bea',prints:'The water trough',wait:'Behind the rock',follow:'The thief',den:'The old wagon'},
-  page:'Rosa puts her spoon outside the door in the evening. In the morning it is there again, and it has been washed.'}
+  page:'Rosa puts her spoon outside the door in the evening. In the morning it is there again, and it has been washed.'},
+ bell:{title:'Somebody must hear it',little:'Ebbe rings the bell every evening. Nobody has ever said that they heard it.',where:'Frostpine',
+  steps:{'':'Talk to Ebbe at the bell tower in Frostpine.',far:'Ride along the track towards Hollowpeak. Stand still now and then, and listen.',clink:'Somebody hammers over there. Follow the sound.',back:'Take the big ear to Ebbe in Frostpine.'},
+  sign:{'':'Ebbe',far:'As far as the bell goes',clink:'Clink. Clink. Clink.',back:'Ebbe'},
+  page:'At dusk the bell rings three times. Then it is quiet in Frostpine, because now comes the answer.'},
+ still:{title:'Sold nine times',little:'Juno sells good horses. One of them she has sold nine times.',where:'Ochre Reach',
+  steps:{'':'Talk to Juno in Ochre Reach.',wait:'Ride out to the long hill and look to the east.',run:'Ride with it!',pump:'Ride to the free arm of the pump.',turn:'Walk on, round and round, until the trough is full.'},
+  sign:{'':'Juno',wait:'The long hill',run:'The horse that always comes back',pump:'The old pump',turn:'The old pump'},
+  page:'When the big wheel stands still, somebody comes to work. Nobody has sold it since.'},
+ punt:{title:'It floats, it sinks',little:'Nel cannot listen to it any more. It floats. It sinks. It floats.',where:'Willowmere',
+  steps:{'':'Talk to Nel in Willowmere.',rope:'Take the rope. The old punt is tied to the other end.',pull:'Pull the punt ashore. Slowly!',lift:'Take the rope once more, and lift the punt up. Then stand quite still.'},
+  sign:{'':'Nel',rope:'The end of the rope',pull:'To the shore, slowly',lift:'The end of the rope'},
+  page:'A boat that keeps the water out at last. And a thirteenth lamp, for whoever is still sitting there.'}
 };
 export const UI={go:'Go on',later:'Later',show:'Show me the way',rest:'Not now',again:'See it again',near:'Look around here',done:'told',reward:'For your ranch',keep:'Close',on:'under way',waits:'waits for you',
  metres:n=>n+' m',tab:'Valley Tales',intro:'Small stories about the people who live here. Every one of them changes something in the valley, and it stays that way.',
- all:'You know all the tales that have been told so far. More people are thinking about whether to tell you theirs.',ask:{gate:'What is the matter with the gate?',letter:'What have you got there?',kip:'What are you looking at?',tracks:'What are you looking at?',bridge:'What do you want to know?',thief:'Is something wrong?'}};
+ all:'You know all the tales that have been told so far. More people are thinking about whether to tell you theirs.',ask:{gate:'What is the matter with the gate?',letter:'What have you got there?',kip:'What are you looking at?',tracks:'What are you looking at?',bridge:'What do you want to know?',thief:'Is something wrong?',bell:'Who do you ring for?',still:'Which horse is the best?',punt:'What is the matter?'}};
 
 export const GATE={
  ask:['The north gate is open again. I shut it every evening, and every morning it is open.','Will you shut it for me? The bolt is so stiff.'],
@@ -210,4 +222,95 @@ export const THIEF={
  without:[['bea','One is a sheriff without it, too.'],['bea','Partner, write it down. Nothing was stolen. It was borrowed.']],
  end:['','The bell rang once. Nobody was arrested.'],
  idle:{bea:'Quiet out here. … Just quiet enough. If you hear a bell at night, that was nobody.',rosa:'I put my spoon out in the evening. In the morning it is back, and it has been washed. I should put out the plates.'}
+};
+export const BELL={
+ ask:['I ring this bell every evening. So that whoever is still out in the trees knows which way is home.','Forty-one winters. And do you know what?'],what:'What?',
+ never:'Nobody has ever said that they heard it.',nobody:'Nobody?',
+ sanna:['Sanna says: yes, yes, Ebbe. But Sanna lives next door.','Perhaps it only goes as far as the first trees. Then I have rung for the trees, forty-one winters.'],must:'Somebody must hear it',
+ ride:['You have a horse. Ride along the track to Hollowpeak, and stand still now and then. Where you can only just hear it, that is how far it goes.','I will go on ringing until you are back. My arms are old, but nobody has told them.'],will:'I will listen',
+ hooves:'The hooves are louder than the bell. Stand still for a moment.',
+ loud:'Loud and clear. Even the snow on the roof trembles a little.',
+ hare:'A hare has come out of the trees. It is sitting quite still, with both ears up.',
+ thread:'Now the bell is only as thin as a thread. \u2026 And there is something else. Clink. Clink. Clink.',
+ astray:'Here it is as thin as a thread. And nothing else. Try it on the way to Hollowpeak.',
+ near:'Clink. Clink. Clink. Now it is louder than the bell.',
+ turn:'Wait. \u2026 Now it is my turn.',greet:'Good evening. That was for over there, not for you.',doing:'What are you doing?',
+ answer:['Answering. Somebody over there says good evening, every evening. One cannot just say nothing.','Three from him, and then three from me. That is how we do it.'],who:'Do you know who it is?',
+ somebody:'No. But it is somebody punctual.',why:'Why do you answer?',
+ snow:['There was a big snow once, twenty-six years ago. I was out there in it, and there was no up and no down any more. There was only that bell. It rang all night.','I walked until it was loud. Then I saw a light, and then I knew where I was, and I went home. And I never went in and said thank you.'],whyNot:'Why not?',
+ hat:['I had no hat on. One does not go visiting without a hat.','The next evening I thought: then tell him with the hammer. I have been telling him for twenty-six years.'],deaf:'He does not hear it',
+ notHear:'He does not hear it? \u2026 Twenty-six years?',hum:'His own bell is too loud',thinks:'He thinks that nobody hears him',
+ under:'Of course. Whoever stands under a bell hears nothing but bell.',missed:'Nobody? I have not missed one evening!',
+ wait:'Wait here. It will not take long. I think that he needs an ear.',ear:'An ear?',
+ hammer:['','He hammered until the stars came out. For once it was not three.'],
+ big:[['hp_bjorn','An ear. A big one. One puts it up so that it looks over here.'],['hp_bjorn','And tell him \u2026 No. He will hear it.']],
+ well:'Well? How far does it go? To the first trees, or to the second?',peak:'To Hollowpeak',
+ out:'To Hollowpeak! But nobody is out there at dusk.',is:'Somebody is. And he answers',
+ answers:'He answers? \u2026 In forty-one winters nobody has ever answered.',put:'We have to put this up',
+ rang:['','He rang three times. Then he did something that he had never done before. He listened.'],
+ that:'There is somebody! \u2026 What does he say?',evening:'He says good evening',thanks:'He says thank you',
+ goodEvening:'Good evening? And I went in to supper every time, right in the middle of it!',thankYou:'Thank you? What for?',bigSnow:'For the night in the big snow',
+ rangAll:['The big snow. I rang until it was light. They all said: Ebbe, go to bed. There is nobody out there.'],
+ there:[['qf_ebbe','There was somebody.']],
+ end:['','Then he rang once more. Not because it was evening.'],
+ listen:'Listen to Hollowpeak (E)',
+ hears:['Clink. That is Bj\u00f8rn. He is shoeing a horse.','The waterfall. It never stops talking.','Somebody laughs. That is Ilse. Tomas never laughs so high.','Snow slides off a roof. And then somebody says something that one does not say to snow.','Somebody knocks on a door. Ten steps, and a chestnut.','Nothing at all. That is the best one.'],
+ idle:{qf_ebbe:'Yesterday he was late, by two breaths. I was worried. \u2026 He had only dropped the hammer.',hp_bjorn:'He can hear me now. So one has to think about what one says!',qf_sanna:'At dusk we all have to be quiet now. I do not mind. But try telling the fish.'}
+};
+export const STILL={
+ ask:'Are you looking for a horse? Sound, friendly, good feet. I have sold it nine times already.',nine:'Nine times?',
+ back:['On Monday I sell it, and by Thursday it is here again. Over the hills, through the river, and once through a wedding.','And every time I give the money back. I am a horse dealer, not a thief.'],why:'Why does it come back?',
+ me:['I used to think, because of me. But it does not even look at me. It runs past, as if it were late for something.','Tuesday. Friday. Then not for a week, and then three days in a row. Explain that to me!'],where:'Where does it run to?',
+ dust:['If I knew that! Nobody has ever kept up with it. I only ever see the dust.','Yesterday I sold it again, to a nice family beyond the river. With an apple tree. You could wait for it out on the long hill.'],will:'I will ride with it',
+ apple:'And if you catch up with it, ask it what was wrong with the apple tree!',
+ nothing:'Nothing yet. It is so still that you can hear your horse breathe.',
+ comes:'There is dust, far out. And there is no wind at all.',
+ side:'Side by side. It looks over at your horse, and puts its ears forward.',
+ waits:'It has stopped and is looking round. Is it waiting for you?',
+ arch:'Straight through the old arch. It knows the way.',
+ past:['There it goes! Not even good evening!'],
+ to:'It is not running away from anything. It is running to something.',
+ stands:['','The big wheel stood still. There was not a breath of wind. And the horse went to its place, all by itself.'],
+ shh:'Shh. It does not like it when somebody talks during work.',what:'What is it doing?',
+ pumping:['Pumping. No wind, no wheel. No wheel, no water. And when there is no water, it comes.','I put the kettle on, and by the time the tea is ready, it is here.'],always:'Every time?',
+ years:['This was its work, before we had the wheel. Eleven years, round and round. Then the wheel came, and I opened the gate and said: now you are free.','It thought about that. And since then it only comes when we need it.'],then:'And then?',
+ thanks:'Then I say thank you, and open the gate again.',sells:'And then Juno sells it',
+ juno:'Juno does what?',times:'She has sold it nine times',
+ belongs:['Sold it? One cannot sell it. It does not belong to anybody!','\u2026 For how much?'],talk:'You two have to talk',
+ after:'After work. Half the trough is still empty, and it has run all the way from the river. \u2026 The pump has a second arm, you know.',help:'My horse can help',
+ arm:'Go to the free arm (E)',
+ go:'Walk on. It waits until you are both ready.',colleague:'Look at that. Now it has a colleague.',half:'That is half. It has never gone so quickly.',stop:'It has stopped, too. It does not pull alone when there are two of you.',leave:'Let go of the arm (E)',
+ mine:[['qo_juno','There it is! That is my horse!'],['qo_perrin','That is not your horse. That is the pump.']],
+ work:[['qo_juno','I have sold it nine times!'],['qo_perrin','And nine times it came back to work.']],
+ up:[['qo_juno','But why does nobody tell me?'],['qo_perrin','It does tell you. You only have to look up.']],
+ days:[['qo_juno','Tuesday. Friday. Three days in a row. \u2026 There was never any wind.']],
+ wind:['','Then the air moved. Only a little. And high up, the wheel began to turn.'],
+ done:[['qo_perrin','That is enough for today. Thank you.']],
+ stays:[['qo_juno','It is not going away.'],['qo_perrin','No. It has never had help before.']],
+ end:['','That evening Juno painted a sign. She has painted many signs, but never one like this.'],
+ sign:['NOT FOR SALE','Ask the wind'],look:'Read the sign (E)',read:'NOT FOR SALE. Ask the wind.',
+ idle:{qo_juno:'Somebody wanted to buy it again yesterday. I said: you will have to ask the wind.',qo_perrin:'No wind today? Then I will put the kettle on. \u2026 Oh. It is here already.',qo_hollis:'They pay it in apples, and the apples they buy from me. Best horse in the whole Reach.'}
+};
+export const PUNT={
+ ask:['Shh. Listen. \u2026 It floats. It sinks. It floats. It sinks.','Every evening! Since I was three!'],who:'Who says that?',
+ two:['Bram and Teiko. Because of the old punt. Bram says that it floats, and Teiko says that it sinks.','Every morning Bram patches it, and then it floats. And every evening it is lying on the bottom.'],right:'And who is right?',
+ both:'Both of them! That is the bad thing about it. Each of them is right once a day.',now:'And what now?',
+ land:['If it was on land, it could not float and it could not sink. And then it would be quiet at last.','But it is heavy. And I am nine. And you have a horse!'],horse:'I have a horse',
+ knot:['I have tied a rope to it already. It is a good knot. I think.','Quick, while they are still having tea!'],quick:'Quick!',
+ take:'Take the rope (E)',foot:'That needs a horse. Get into the saddle first.',
+ pulls:['It moves! It moves!','Slowly. The knot is thinking about it.','Nearly! I can see its name!'],fast:'Too fast! \u2026 I did say: a good knot, I think.',again:'I have tied it again. Now it is two knots.',wrong:'The other way! Out of the water!',
+ out:['qw_nel','It is out! It is out, and it is making a puddle!'],
+ eel:['','Something long looked over the edge, thought about it, and went home.'],margaret:['qw_teiko','Evening, Margaret.'],
+ mine:[['qw_bram','What is my punt doing on land?'],['qw_teiko','Well, it cannot sink there.'],['qw_bram','It cannot float there, either.'],['qw_nel','Yes!']],
+ patches:[['qw_bram','Sixty-three patches. There is more patch than punt.'],['qw_teiko','Sixty-four. I have counted them, every evening.']],
+ quiet:['','Then it was quiet, for the first time in six years. Nobody knew what to do with it.'],
+ rain:[['qw_teiko','It is raining.'],['qw_bram','It is not.'],['qw_teiko','It is.'],['qw_nel','Oh no.']],
+ under:['qw_nel','It is dry under here! Not one drop!'],
+ above:[['qw_bram','You see? It keeps the water out.'],['qw_teiko','From above.'],['qw_bram','I never said from which side!']],
+ higher:'If it was higher, we would all fit under it. We have four posts! \u2026 Has your horse got one more pull left?',one:'One more',
+ lifts:['Up! Up! Up!','Higher! Bram has a hat on!'],hold:'Stop! Now stand still! \u2026 The pegs!',pegs:['One.','Two.','Three. That one is crooked.','Four! Let go!'],slip:'Down, down, down! \u2026 Again. Nobody saw that.',
+ roof:[['qw_bram','That is a good roof.'],['qw_teiko','That is a boat.'],['qw_bram','It is a roof!'],['qw_teiko','It is a boat with the wrong side up.']],
+ every:['qw_nel','\u2026 Every evening.'],
+ end:['','It rained until midnight. Nobody got wet, and nobody was right.'],
+ idle:{qw_nel:'Thirteen lamps now. And they have started again! It is a roof. It is a boat. It is a roof. \u2026 Every evening!',qw_bram:'Not one drop, in all this time. I have always said that it was tight.',qw_teiko:'It has sunk upwards. So I was right, too.'}
 };
