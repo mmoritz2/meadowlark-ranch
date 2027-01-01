@@ -702,7 +702,7 @@ export const OWN_COATS={
   vec2 cg=c*vec2(1.6,1.0),cc=floor(cg),cf=fract(cg)-.5;cf.x*=(fcH(vec3(cc,2.0))<.5?1.0:-1.0);float cr=length(cf),ca=atan(cf.y,cf.x)/6.2832,curl=abs(fract(cr*3.4-ca)-.5)*2.0;
   float cloud=smoothstep(.55,.80,curl)*smoothstep(.50,.42,cr);
   coat=mix(coat,mix(vec3(.014,.150,.105),vec3(.050,.330,.230),fcN(P*9.0)),leg);coat=mix(coat,vec3(1.0,.540,.110),max(cloud*leg,exp(-pow((leg-.5)/.28,2.0))*step(.02,leg)*step(leg,.98)));
-  coat=mix(coat,vec3(.98,.470,.060),head*smoothstep(1.00,1.18,q.z)*.85);
+  coat=mix(coat,vec3(.98,.470,.060),head*smoothstep(1.00,1.18,q.z)*(.50+.36*muzzle));
   float walk=pow(.5+.5*sin(k.x*2.4+q.y*1.4-uTime*.8),12.0);
   glow=vec3(1.0,.62,.16)*(rim*back*(.05+.30*walk)+(1.0-back)*mid*walk*.085*(1.0-leg)+cloud*leg*(.06+.22*walk)+fres*.05);`},
 };
