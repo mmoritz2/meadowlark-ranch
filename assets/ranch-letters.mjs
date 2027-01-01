@@ -12,6 +12,7 @@ import {bowlLetter} from './gold-bowl/plan.mjs?v=1';
 import {houseLetter} from './house/plan.mjs?v=1';
 import {pageLetter} from './keepsake/plan.mjs?v=1';
 import {brewLetter} from './kettle/plan.mjs?v=1';
+import {benchLetter} from './bench/plan.mjs?v=1';
 import {windLetter} from './sky-isles/plan.mjs?v=sky-flights-1';
 import {fairLetter} from './fair/plan.mjs?v=1';
 import {yearLetter} from './new-year/plan.mjs?v=1';
@@ -35,6 +36,7 @@ export function toldLetter(l,may){
  if(/^home-/.test(l.id)){const n=letterName(l);return n&&may.name(n)?{from:l.from,title:l.title,body:l.body}:null;}   // a family writes about a horse that lives with them
  {const q=/^page-/.test(l.id)&&pageLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                     // somebody is reading the signpost
  {const q=/^brew-/.test(l.id)&&brewLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                     // Marta has hung up her kettle
+ {const q=/^bench-/.test(l.id)&&benchLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                   // Bo has cleared half of the workbench
  {const q=/^(?:year|wish)-/.test(l.id)&&yearLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                             // Wick at the turn of the year, and a wish that came true
  {const q=/^wind-/.test(l.id)&&windLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                     // a wind that blows upward
  {const q=/^lamp-/.test(l.id)&&lampLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                     // Hesper and the lamp nobody lights

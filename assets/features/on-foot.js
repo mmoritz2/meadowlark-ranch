@@ -279,7 +279,7 @@ export function install(G){
   Wd.things.push(ST.thing);
   try{if(Wd.miniMarkers){ST.mini={x:ST.horse.x,z:ST.horse.z,col:'#f5d63d',r:3};Wd.miniMarkers.push(ST.mini);}}catch(e){}
   syncButton();
-  toast('🚶 On foot — walk with W A S D, hold Shift to jog. Press E at '+name()+' to ride again.');
+  if(!ST.calm)toast('🚶 On foot — walk with W A S D, hold Shift to jog. Press E at '+name()+' to ride again.');
   return true;
  }
  function mount(opt){
@@ -387,7 +387,7 @@ export function install(G){
  const SIT_BACK=.285, sitRot=new THREE.Vector3();   // her hips end this far behind where her feet stood
  function sit(spot){
   if(!spot)return false;
-  if(!ST.on&&!dismount())return false;
+  ST.calm=true;const down=ST.on||dismount();ST.calm=false;if(!down)return false;   // who is to sit or stand somewhere needs no lesson in walking
   if(ST.sit||ST.air||ST.climbing||!ST.R?.locomote)return false;
   ST.sit={spot,way:spot.stand?[...(spot.way||[]),{x:spot.x,z:spot.z}]:wayTo(spot,player.pos,SIT_BACK),t:0,turn:0,w:0,up:false,held:true,h0:player.heading,ph:0,amt:0,x:player.pos.x,z:player.pos.z,sp:0};
   player.speed=0;ST.call=null;document.body.classList.add('sitting');

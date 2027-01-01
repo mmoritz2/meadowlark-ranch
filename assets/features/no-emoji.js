@@ -146,6 +146,8 @@ export function install(G){
   /* a die, for the random-name button in the naming dialogs: it fell back to the dot, which says nothing about rolling */
   dice:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="8.6" cy="8.6" r=".6"/><circle cx="15.4" cy="8.6" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="8.6" cy="15.4" r=".6"/><circle cx="15.4" cy="15.4" r=".6"/>',
   cloud:'<path d="M7 18.5a4 4 0 0 1-.6-7.9 5.6 5.6 0 0 1 10.8-1.3A4.7 4.7 0 0 1 17 18.5z"/>',balloon:'<path d="M12 2.8a6.4 6.4 0 0 1 6.4 6.4c0 3.2-2.5 5.3-4.3 7.2H9.9C8.100 14.5 5.600 12.4 5.600 9.200A6.400 6.400 0 0 1 12 2.800zM10 16.400v1.600M14 16.400v1.600M9.600 18h4.800v3.200H9.600zM12 2.800c-2.600 3-2.600 10 0 13.600 2.600-3.600 2.600-10.600 0-13.600z"/>',
+  /* a spool with its needle: everything that is sewn */
+  thread:'<path d="M5 4h9v2.5H5zM5 17.500h9V20H5zM6.500 6.500v11M12.500 6.500v11M6.500 9.500l6-1M6.500 12.500l6-1M6.500 15.500l6-1"/><path d="M12.500 15c3.500 1.500 3-4 5-6.500M17 21l2.500-15.500"/><circle cx="19.700" cy="4.200" r="1.200"/>',
   dot:'<circle cx="12" cy="12" r="4.5"/>'
  };
  const LINE_OF={
@@ -169,7 +171,7 @@ export function install(G){
   '\u{1F455}':'shirt','\u{1F97C}':'shirt','\u{1F3BD}':'shirt','\u{1F454}':'shirt','\u{1F9E2}':'shirt','\u{1F4EC}':'inbox','\u{1F4EE}':'inbox','\u{1F4E9}':'inbox','✉':'inbox','\u{1F4E5}':'tray','\u{1F4E6}':'tray',
   '\u{1F4A8}':'wind','☁':'cloud','\u{1F388}':'balloon','\u{1FAC0}':'heart','\u{1F300}':'swirl','⤴':'jump','⤵':'jump','\u{1FA9C}':'jump','\u{1F680}':'rocket','⏩':'fast','⏭':'fast','\u{1F3C5}':'medal','\u{1F396}':'medal','✂':'scissors',
   '\u{1FAA8}':'rock','\u{1FAB5}':'log','\u{1F6A7}':'fence','\u{1F9F1}':'fence','\u{1F3EE}':'lantern','\u{1F56F}':'lantern','\u{1FA91}':'bench','\u{1FAA7}':'sign','\u{1F337}':'flower','\u{1F33B}':'flower','\u{1F33C}':'flower','\u{1F338}':'flower','\u{1F339}':'flower','\u{1F490}':'flower','\u{1F3F5}':'flower','\u{1F6E2}':'barrel','\u{1FAA3}':'bucket','\u26FA':'tent',
-  '\u{1F3B2}':'dice','\u{1F302}':'umbrella','☂':'umbrella','☔':'umbrella','\u{1F514}':'bell','\u{1F4A1}':'lightbulb','\u{1F6E1}':'shield','\u{1F9F0}':'tools','\u{1F9F4}':'bottle','\u{1F9C3}':'bottle'
+  '\u{1F3B2}':'dice','\u{1F302}':'umbrella','☂':'umbrella','☔':'umbrella','\u{1F514}':'bell','\u{1F4A1}':'lightbulb','\u{1F6E1}':'shield','\u{1F9F5}':'thread','\u{1FAA1}':'thread','\u{1F9F0}':'tools','\u{1F9F4}':'bottle','\u{1F9C3}':'bottle'
  };
  const uri=svg=>'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'")';
  const colorUri={}, lineUri={};

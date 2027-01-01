@@ -909,6 +909,7 @@ import {createTackCollection,cutTackAhead,pieceAlone} from './assets/tack-collec
 import {createSlices} from './assets/work-slices.mjs?v=1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
 import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
+import {ownTackPiece} from './assets/own-tack.mjs?v=1';
 import {FEATURES} from './assets/features/index.js?v=read-aloud-1';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
@@ -6537,8 +6538,10 @@ function collectionPieces(h,remoteIds=null){
 // Only the current local native-horse hero gets the original basic visual kit.
 // Store, herd, remote packets and inventory resolution retain their old policy.
 function ridingVisualPieces(h,rig=RIG){
- const equipped=collectionPieces(h);
- return h===myHorses[rideIdx]&&rig.profile?.nativeKind==='horse'?withBasicRidingTack(h,equipped):equipped;
+ const ridden=h===myHorses[rideIdx],tried=ridden&&G.bench?.trying||null,equipped=tried?{...collectionPieces(h),...tried}:collectionPieces(h);   // what is being made at Bo's bench is tried on the horse that stands there
+ const out=ridden&&rig.profile?.nativeKind==='horse'?withBasicRidingTack(h,equipped):equipped;
+ if(tried)for(const slot of Object.keys(tried))if(!tried[slot])delete out[slot];   // and the saddle hangs on its stand while the pad is made
+ return out;
 }
 function basicRidingSlotActive(h,slot){
  const live=myHorses[rideIdx],rig=player.onFoot?G.onFoot?.horseActionTarget?.():RIG;
@@ -6619,7 +6622,7 @@ function syncCollectionTack(rig,mount,h,remoteIds=null){
  const localBasic=!remoteIds&&(rig===RIG||rig.collectionBasicLocal===true);
  // The body of the horse she is getting on is still on its way: the one she sits on keeps the tack it has.
  const between=rig===RIG&&HORSE_ARRIVAL.settled&&RIG.loadingBreed&&RIG.modelKey!==BREED_MODELS.resolve(h?.breed||'bay');
- const pieces=between?rig._tackWorn||{}:localBasic?ridingVisualPieces(h,rig):collectionPieces(h,remoteIds),key=['saddle','pad','bridle','shoes'].map(slot=>pieces[slot]?.id||pieces[slot]?.catalogId||'').join('|');
+ const pieces=between?rig._tackWorn||{}:localBasic?ridingVisualPieces(h,rig):collectionPieces(h,remoteIds),key=['saddle','pad','bridle','shoes'].map(slot=>pieces[slot]?.id||pieces[slot]?.catalogId||'').join('|')+(pieces.pad?.design?.named&&!remoteIds?'~'+(h?.name||''):'');
  rig.collectionHorse=h||{};rig.collectionPieces=pieces;
  const playerRig=rig===RIG;
  if(!playerRig&&!rig.profile?.nativeBreed){
@@ -6635,7 +6638,7 @@ function syncCollectionTack(rig,mount,h,remoteIds=null){
  if(!keepController){updateCollectionTack(rig);return;}
  if(playerRig&&nativeHorse&&nativeRiderBridge&&!nativeRiderBridge.prepareReins()){rig._collectionPending=true;updateCollectionTack(rig);return;}
  rig._collectionPending=false;
- if(!rig.collectionTack){const kit={THREE,rig,mount,equippedDesigns:pieces,tack:{saddle:base.saddle,bridle:base.bridle}},put=made=>{rig.collectionTack=made;rig._collectionMount=mount;rig._collectionBase=baseKey;};
+ if(!rig.collectionTack){const kit={THREE,rig,mount,equippedDesigns:pieces,sewnFor:remoteIds?null:()=>rig.collectionHorse?.name,tack:{saddle:base.saddle,bridle:base.bridle}},put=made=>{rig.collectionTack=made;rig._collectionMount=mount;rig._collectionBase=baseKey;};
   if(rig.collectionLater){rig.collectionLater(kit,made=>{put(made);rig._collectionKey=key;rig._tackWorn=pieces;updateCollectionTack(rig);});return;}   // the stall menu fits its copies a little at a time
   put(createTackCollection({...kit,ifCut:true}));
   const whole=rig.collectionTack.equipped===pieces;rig._collectionKey=whole?key:'|||';if(whole)rig._tackWorn=pieces;
@@ -6651,6 +6654,8 @@ function playerSaddleNeedsRefit(){
 }
 function refreshCollectionTack(){
  if(RIG.ready&&RIG.attachedTo===player.mesh){if(playerSaddleNeedsRefit())attachTack();else syncCollectionTack(RIG,player.mesh,myHorses[rideIdx]);}
+ // and the horse that waits while its rider is on foot
+ const waits=player.onFoot&&G.onFoot?.parked;if(waits?.rig&&waits.parts?.group&&myHorses[rideIdx])syncCollectionTack(waits.rig,waits.parts.group,myHorses[rideIdx]);
  for(const ent of [...herd,...barnHorses])if(ent.rig){const h=myHorses.find(h=>h.id===ent.rig.collectionHorse?.id)||myHorses[ent.idx];if(h)syncCollectionTack(ent.rig,ent.parts.group,h);}
 }
 // --- tunables (adjust to fit) ---
@@ -11402,7 +11407,7 @@ function buyBundle3(k){
 function weekKey(){const d=new Date();const o=new Date(d.getFullYear(),0,1);return d.getFullYear()+'-'+Math.floor((d-o)/864e5/7);}
 function gearRow(it,h,equippedHere){
  const b=gearBonus(it), bt=Object.keys(b).map(k=>'+'+formatTackStat(b[k])+' '+STAT_OF[k]).join(', ');
- const _set=gearSet(it), lvl=it.lvl||1, definition=getTackPiece(it.catalogId),cosmetic=!!definition?.design?.nativeOriginal,locked=!!definition?.premiumProduct||cosmetic;
+ const _set=gearSet(it), lvl=it.lvl||1, definition=getTackPiece(it.catalogId),cosmetic=!!definition?.design?.nativeOriginal,locked=!!definition?.premiumProduct||cosmetic,ownWork=!!definition?.own;
  const dot='<span style="flex:none;width:14px;height:14px;border-radius:50%;background:'+RAR_COL[it.rarity]+'"></span>';
  const worn=h&&h.gear&&h.gear[it.slot]===it.id;
  const next=!cosmetic&&lvl<TACK_MAX_LVL?gearBonus({...it,lvl:lvl+1}):null;
@@ -11418,8 +11423,8 @@ function gearRow(it,h,equippedHere){
  else btns+='<button data-tk="on:'+it.id+'">Put on</button>';
  if(!locked&&lvl<TACK_MAX_LVL){const uc=gearUpgradeCost(it);btns+='<button data-tk="up:'+it.id+'" title="Upgrade to Lv '+(lvl+1)+': '+gain+'; coins plus a '+TOOLKITS[uc.kit].label+'">⬆ '+uc.c+'🪙 + 🧰'+TOOLKITS[uc.kit].tier+'</button>';}
  if(!locked&&(it.merged||0)<3)btns+='<button data-tk="merge:'+it.id+'" title="Merge a spare of the same slot (or '+RAR_PARTS[it.rarity]+' parts) into this piece: +1 to its main stat for '+gearMergeCost(it)+' coins">🔀 '+gearMergeCost(it)+'🪙</button>';
- if(!locked&&!worn)btns+='<button data-tk="strip:'+it.id+'" title="Strip for parts">🔧 '+RAR_PARTS[it.rarity]+' parts</button>';
- if(!locked&&!worn)btns+='<button data-tk="sell:'+it.id+'" title="Sell">'+RAR_SELL[it.rarity]+'🪙</button>';
+ if(!locked&&!ownWork&&!worn)btns+='<button data-tk="strip:'+it.id+'" title="Strip for parts">🔧 '+RAR_PARTS[it.rarity]+' parts</button>';
+ if(!locked&&!ownWork&&!worn)btns+='<button data-tk="sell:'+it.id+'" title="Sell">'+RAR_SELL[it.rarity]+'🪙</button>';
  return '<div class="evrow">'+dot+' <b>'+(it.style==='western'?'🤠 ':'')+it.name+'</b><span style="font-size:11px">'+(cosmetic?'Free cosmetic · no stat bonus':it.rarity+' · Lv '+lvl+'/'+TACK_MAX_LVL+' · '+bt)+(_set?' · '+_set+' set':'')+((it.merged||0)?' · merged ×'+it.merged:'')+(worn?' · <b>worn</b>':'')+(gain?'<br><span data-tack-upgrade>Next level: '+gain+'</span>':'')+comparison+'</span><span style="flex:none;display:flex;gap:4px;flex-wrap:wrap">'+btns+'</span></div>';
 }
 /* Three pieces on the Cottonwood market stall each day, the same three for everyone: the
@@ -11442,6 +11447,7 @@ function tackLockerHtml(s){
  html+=sect('tackHeader',s,ti);   // the horse picker (ranch package)
  html+='<div class="evrow">🧰 <b>Bo\'s Saddlery</b><span style="font-size:11px">Toolkits I·II·III: '+(items.kit1||0)+' · '+(items.kit2||0)+' · '+(items.kit3||0)+' — an upgrade needs one (I up to Lv 3, II to Lv 6, III to Lv 8). 🔧 Parts: <b>'+(s.parts||0)+'</b> from stripped spares. Bigger kits drop from chests and quests.</span>'
   +'<span style="flex:none;display:flex;gap:4px;flex-wrap:wrap">'+Object.keys(TOOLKITS).map(k=>{const K=TOOLKITS[k];return '<button data-tk="buykit:'+k+'" '+(s.coins>=K.price&&(s.parts||0)>=K.parts?'':'disabled')+'>Kit '+'I'.repeat(K.tier).replace('III','III')+' · '+K.price+'🪙'+(K.parts?' + '+K.parts+' parts':'')+'</button>';}).join('')+(freeKit?'<button data-tk="freekit">🎁 Weekly kit</button>':'')+'</span></div>';
+ if(G.bench)html+='<div class="evrow">🧵 <b>Half of Bo’s bench is yours</b><span style="font-size:11px">Make a saddle, a pad, a bridle or leg wraps just the way you want them. Your horse wears every choice at once.</span><span style="flex:none">'+G.bench.door()+'</span></div>';
  {const stock=marketTackStock(), sold=(tw.market&&tw.market.day===marketDay()&&tw.market.sold)||[];
   html+='<div style="font-size:12px;color:#8c7a63;margin:8px 0 2px">🤝 Cottonwood market · today\'s tack</div>'
    +stock.map((it,i)=>{const b=Object.keys(it.bonus).map(k=>'+'+it.bonus[k]+' '+STAT_LBL[k].slice(STAT_LBL[k].indexOf(' ')+1)).join(', ');
@@ -11483,6 +11489,7 @@ function tackAct(cmd){
   s.tack=s.tack||[]; s.items=s.items||{}; s.tw=s.tw||{}; if(s.parts==null)s.parts=0; const ti=tackIdx(s), h=s.horses[ti]; if(h)ensureStats(h);
   const selected=s.tack.find(t=>t.id===arg);
   if(getTackPiece(selected?.catalogId)?.design?.nativeOriginal&&['sell','strip','merge','up'].includes(op)){msg='Classic Western is a free cosmetic set. Equip or take it off; it cannot be sold, stripped, merged or upgraded.';return;}
+  if(getTackPiece(selected?.catalogId)?.own&&['sell','strip'].includes(op)){msg='You made this one yourself. Bo unpicks it at the bench and gives you half of the wool back.';return;}
   if(selected&&(G.paidTack?.isPaid(selected)||getTackPiece(selected.catalogId)?.premiumProduct)){
    if(['sell','strip','merge','up'].includes(op)){msg='Purchased tack stays in your account. It cannot be sold, stripped or upgraded.';return;}
    if(op==='on'&&!G.paidTack?.authorized(selected)){msg='Sign in to verify this purchased tack.';return;}
@@ -11509,7 +11516,7 @@ function tackAct(cmd){
   else if(op==='merge'){ const it=s.tack.find(t=>t.id===arg); if(!it)return; if((it.merged||0)>=3){msg='That piece has taken all the merges it can (3).';return;}
    const cost=gearMergeCost(it); if(s.coins<cost){msg='Merging costs '+cost+' coins.';return;}
    const worn=new Set(s.horses.flatMap(x=>Object.values(x.gear||{})));
-   const fodder=s.tack.filter(t=>!getTackPiece(t.catalogId)?.design?.nativeOriginal&&!getTackPiece(t.catalogId)?.premiumProduct&&!G.paidTack?.isPaid(t)&&t.id!==it.id&&t.slot===it.slot&&!worn.has(t.id)&&RARITIES.indexOf(t.rarity)<=RARITIES.indexOf(it.rarity)).sort((a,b)=>RARITIES.indexOf(a.rarity)-RARITIES.indexOf(b.rarity))[0];
+   const fodder=s.tack.filter(t=>!getTackPiece(t.catalogId)?.design?.nativeOriginal&&!getTackPiece(t.catalogId)?.premiumProduct&&!getTackPiece(t.catalogId)?.own&&!G.paidTack?.isPaid(t)&&t.id!==it.id&&t.slot===it.slot&&!worn.has(t.id)&&RARITIES.indexOf(t.rarity)<=RARITIES.indexOf(it.rarity)).sort((a,b)=>RARITIES.indexOf(a.rarity)-RARITIES.indexOf(b.rarity))[0];
    const need=RAR_PARTS[it.rarity];
    if(fodder){s.tack=s.tack.filter(t=>t.id!==fodder.id);}
    else if((s.parts||0)>=need){s.parts-=need;}
@@ -11616,7 +11623,7 @@ SAFE_WORDS.add('event',()=>EVENTS3.map(e=>[e.id,e.name]));SAFE_WORDS.add('eventN
 SAFE_WORDS.add('stop',()=>TRAIL_STOPS.map(p=>p[0]));SAFE_WORDS.add('stop',()=>[...REGIONS.map(r=>noFace(r.name)),'Kestrel Basin'].flatMap(n=>[n,'📍 '+n]));
 SAFE_WORDS.add('photo',()=>PHOTO_THEMES.map(t=>[t.id,t.label]));SAFE_WORDS.add('emote',()=>Object.keys(EMOTES).map(k=>[k,EMOTES[k].label]));
 SAFE_WORDS.add('breed',()=>BREEDS3.map(b=>b[0]));SAFE_WORDS.add('coat',()=>[...Object.keys(COAT_BASE),...BREEDS3.map(b=>b[7]?.coat)]);SAFE_WORDS.add('mark',Object.keys(MARKS));
-SAFE_WORDS.add('tack',TACK_PIECES.map(p=>p.id));SAFE_WORDS.add('decor',()=>Object.keys(DECOR_CAT));SAFE_WORDS.add('route',()=>Object.keys(RACE_ROUTES));
+SAFE_WORDS.add('tack',TACK_PIECES.map(p=>p.id));SAFE_WORDS.also('tack',id=>ownTackPiece(id)?.name);SAFE_WORDS.add('decor',()=>Object.keys(DECOR_CAT));SAFE_WORDS.add('route',()=>Object.keys(RACE_ROUTES));
 const blockedBook={names:new Set(),ids:new Set(),read(){const s=freshSave()||{};this.names=new Set(Object.keys(s.blocked||{}));this.ids=new Set(Object.keys(s.blockedIds||{}));}};
 /* Two riders with the same name are two riders: the second one is "Luna 2" here (assets/rider-names.mjs). */
 let riderNamesDue=0;

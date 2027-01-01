@@ -7,6 +7,7 @@ import {FALLS_GLADES} from '../ribbon-falls/plan.mjs?v=1';
 import {TALE_GLADES} from '../valley-tales/places2.mjs?v=1';
 import {TALE_GLADES3} from '../valley-tales/places3.mjs?v=1';
 import {GLADES as FAIR_GLADES} from '../fair/place.mjs?v=1';
+import {BENCH_GLADES} from '../bench/plan.mjs?v=1';
 import {FIREFLY_GLADES} from '../ride-days/firefly-place.mjs?v=1';
 import {FAMILY_GLADES} from '../families/plan.mjs?v=1';
 import {SKY_GLADES} from '../two-skies/plan.mjs?v=1';
@@ -52,7 +53,7 @@ export const SHADOW_TRACKS=STONES.map(s=>{const f=s.id==='arch'?6:20,d=s.far+3.5
 export const HOME=Object.freeze([[66,14],[72,11],[67,21],[76,17],[63,8]]);
 /** Glades: no tree and no boulder stands between the evening sun and an eye, nor in the shadow. Grass and flowers stay.
     Round places in a row, for assets/make-room.mjs: `trees` = only trees and rocks step aside there. */
-export const GLADES=Object.freeze([...STONES.flatMap(s=>{const l=[];for(let a=s.id==='arch'?-8:-28;a<s.far+3;a+=5)l.push({x:+(s.x-Math.sin(FACE)*a).toFixed(1),z:+(s.z-Math.cos(FACE)*a).toFixed(1),r:a>s.far-8?4.6:6,trees:true});return l;}),{x:69,z:14,r:13,trees:true},/* the hill with the round stone (features/old-mine.js) */{x:-104,z:-363,r:15,trees:true},{x:-88,z:-361,r:8,trees:true},...HOB_GLADES,...ROUND_GLADES,...FALLS_GLADES,...TALE_GLADES,...FAIR_GLADES,...TALE_GLADES3,...FIREFLY_GLADES,...FAMILY_GLADES,...SKY_GLADES,...PAGE_GLADES,...KETTLE_GLADES,...ISLE_GLADES,...LAMP_GLADES,...POND_GLADES,...KILN_GLADES].map(Object.freeze));
+export const GLADES=Object.freeze([...STONES.flatMap(s=>{const l=[];for(let a=s.id==='arch'?-8:-28;a<s.far+3;a+=5)l.push({x:+(s.x-Math.sin(FACE)*a).toFixed(1),z:+(s.z-Math.cos(FACE)*a).toFixed(1),r:a>s.far-8?4.6:6,trees:true});return l;}),{x:69,z:14,r:13,trees:true},/* the hill with the round stone (features/old-mine.js) */{x:-104,z:-363,r:15,trees:true},{x:-88,z:-361,r:8,trees:true},...HOB_GLADES,...ROUND_GLADES,...FALLS_GLADES,...TALE_GLADES,...FAIR_GLADES,...TALE_GLADES3,...FIREFLY_GLADES,...FAMILY_GLADES,...SKY_GLADES,...PAGE_GLADES,...KETTLE_GLADES,...ISLE_GLADES,...LAMP_GLADES,...POND_GLADES,...KILN_GLADES,...BENCH_GLADES].map(Object.freeze));
 export const inGlade=(x,z)=>GLADES.some(g=>Math.hypot(x-g.x,z-g.z)<g.r);
 
 /* ---- the evening ---- */

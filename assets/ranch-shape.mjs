@@ -22,12 +22,14 @@
    Pure: no page, no storage. Runs in node. */
 import {publicName} from './safe-names.mjs?v=safe-chat-2';
 import {TACK_PIECES} from './tack-collection.mjs?v=tack-summon-20261007';
+import {ownTackPiece} from './own-tack.mjs?v=1';
 import {JOURNEY_CHAPTERS,journeyGearId} from './features/rider-journey-rules.mjs?v=rider-journey-1';
 import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=fair-1';
 import {TALE,SCARVES,COATS,FEARS} from './foal-tale-rules.mjs?v=foal-tale-1';
 import {IDS as LAND_IDS} from './keepsake/plan.mjs?v=1';
 import {ISLES as SKY_ISLES,FEATHERS as SKY_FEATHERS} from './sky-isles/plan.mjs?v=sky-flights-1';
 import {HERBS,HERB_IDS} from './kettle/plan.mjs?v=1';
+import {TUFTS} from './bench/plan.mjs?v=1';
 import {WISHES} from './new-year/plan.mjs?v=1';
 import {TALE_IDS,STEPS} from './valley-tales/rules.mjs?v=valley-tales-3';
 import {THINGS} from './hobs-round/houses.mjs?v=1';
@@ -59,7 +61,7 @@ export const KINDS={
  fantasy:G=>flat(G.mastery.FANTASY_ACC).map(a=>a.fx+':'+a.id),
  slot:G=>G.tables.GEAR_SLOTS,noun:G=>Object.entries(G.tables.GEAR_NOUN),rarity:G=>G.tables.RARITIES,tackSet:G=>keys(G.tables.TACK_SETS),
  tackStyle:G=>G.tables.TACK_STYLES,statAdj:G=>Object.entries(G.tables.STAT_ADJ),statOf:G=>Object.entries(G.tables.STAT_OF),
- catalog:()=>TACK_PIECES.filter(p=>!p.premiumProduct).map(p=>[p.id,p.name]),collection:()=>ids(TACK_PIECES,'collectionId'),
+ catalog:()=>TACK_PIECES.filter(p=>!p.premiumProduct).map(p=>[p.id,p.name]),collection:()=>[...ids(TACK_PIECES,'collectionId'),'own'],
  chapter:()=>JOURNEY_CHAPTERS.map(c=>[c.id,c.reward.gear.name]),journeyGear:()=>JOURNEY_CHAPTERS.map(c=>journeyGearId(c.id)),
  taleStep:()=>TALE.flatMap(c=>c.steps),
  shelf:()=>ids(BOUTIQUE.filter(i=>!['horse','decor','building'].includes(i.kind))),shelfWorn:()=>BOUTIQUE.filter(wearSlot).map(i=>wearSlot(i)+':'+i.id),                 // the New arrivals: "trail:petals"
@@ -88,7 +90,9 @@ export const KINDS={
  milestone:G=>Object.entries(G.tables.MILES).flatMap(([k,m])=>m.tiers.map((t,i)=>k+'_'+i)),
 };
 /* A table that is not there gives an empty kind, and its places stay empty: never an error, never everything. */
-export const kindsOf=G=>Object.fromEntries(Object.entries(KINDS).map(([k,f])=>{let l=[];try{l=f(G)||[];}catch(e){}return [k,Array.isArray(l[0])?new Map(l):new Set(l)];}));
+/* The designs of the shops, and every piece somebody can make at Bo's bench: those are on no list, the id says what it is. */
+class Catalog extends Map{has(id){return super.has(id)||!!ownTackPiece(id);}get(id){return super.get(id)??ownTackPiece(id)?.name;}}
+export const kindsOf=G=>Object.fromEntries(Object.entries(KINDS).map(([k,f])=>{let l=[];try{l=f(G)||[];}catch(e){}return [k,k==='catalog'?new Catalog(l):Array.isArray(l[0])?new Map(l):new Set(l)];}));
 
 /* ------------------------------------------------------------------ the rules: (value, c, the thing it stands in, its key) ---------- */
 const digit=f=>Object.assign(f,{number:true});                                                                               // a place that never holds a text
@@ -203,7 +207,7 @@ const ROADS=['home','barley','pines','peak','falls'],GIFTS=['wreath','lantern','
 export const DEVICE_KEYS=['muted','sfxVol','quality','qualityLocked','gfxStart','lookGrade','skyWish','keymap','a11y','south','landLook'];
 /* What belongs to one day, one week or one row waits on a shelf under its date (kept-dates.mjs), and is there what it is on its place. */
 /* off: a lamp that is put out; tack: the saddle that hangs on a rack */
-const PIECE={id:no('decor'),t:one('decor'),x:at(2000),z:at(2000),ry:at(1000),off:yes,tack:either(one(['none','basic']),one(TACK_PIECES.filter(p=>p.slot==='saddle').map(p=>p.id)))},BOARD=marks('event');
+const PIECE={id:no('decor'),t:one('decor'),x:at(2000),z:at(2000),ry:at(1000),off:yes,tack:either(one(['none','basic']),one(TACK_PIECES.filter(p=>p.slot==='saddle').map(p=>p.id)),Object.assign(v=>ownTackPiece(v)?.slot==='saddle'?v:undefined,{kinds:[]}))},BOARD=marks('event');
 const DQ=obj({date:day,prog:map(one('daily'),num(9990)),claimed:map(one('daily'),yes),roll:set(one('daily'),12),umbrella:yes,paid:int(99),umbPaid:yes}),SHOES=obj({date:day,got:set(int(40))}),GEMX=obj({d:day,n:int(9)});
 const BOUNTY=set(form(/^(.+)#(\d)$/,day,digits(9))),WEEKLY=obj({week,rib:EVENTS,claimed:steps(20),times:EVENTS,gold:BOARD}),LADWK=obj({week,times:EVENTS,gold:BOARD,score:EVENTS}),ROUNDUP=obj({week,delivered:int(9)}),BRW=obj({wk:week,n:num(999),awards:gone});
 const KEPT=both({dq:map(day,DQ,8),shoes:map(day,SHOES,8),bounty:map(day,obj({key:day,done:BOUNTY}),8),'mk.gemx':map(day,GEMX,14),photoComp:map(day,yes,14),turtleDate:map(day,yes,14),pkgDate:map(day,yes,14),
@@ -274,6 +278,7 @@ export const RANCH=obj({
  hobRound:obj({f:map(one(THINGS.map(t=>t.id)),yes),c:map(one(CHESTS.map(c=>c.id)),yes),p:map(one(RESTS.map(r=>r.id)),yes),all:yes}),        // Hob's round: small things found, chests opened, places rested at (hobs-round/rules.mjs)
  keepsake:obj({seen:map(one(LAND_IDS),yes),mine:yes}),        // the lands somebody has been in, and whether the white horse came along (keepsake/plan.mjs)
  brew:obj({seen:map(one(HERBS.map(h=>h.id)),yes),made:map(one('potion'),int(999)),want:one('potion')}),        // Marta's kettle: herbs known, pages cooked, the page somebody is picking for (kettle/plan.mjs)
+ bench:obj({wool:int(99),made:int(999),day,got:list(int(TUFTS.length-1),TUFTS.length),gift:yes}),        // Bo's workbench: wool in the basket, pieces made, what was picked from the rails today (bench/plan.mjs)
  newYear:obj({y:int(99),wish:one(WISHES.map(w=>w.id)),at:num(99900000),done:int(99)}),        // the year Wick has written for, the wish and where it began (new-year/plan.mjs)
  skyIsles:obj({up:int(999),seen:map(one(SKY_ISLES.map(i=>i.id)),yes),feathers:map(one(SKY_FEATHERS.map(f=>f.id)),yes),mare:yes}),        // the islands above the clouds: how often, which ones, which feathers (sky-isles/plan.mjs)
  moonLamp:obj({seen:yes,lit:yes,mare:yes}),        // the old lamp on the meadow: read, lit, and whether she came (moon-lamp/plan.mjs)

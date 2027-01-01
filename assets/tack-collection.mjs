@@ -1,6 +1,7 @@
 // Authored cosmetic designs. Paid ownership is verified separately from local saves.
 import {PREMIUM_TACK_SETS} from './premium-tack.mjs';
 import {authorizedPaidTack} from './paid-tack-access.mjs';
+import {ownTackPiece} from './own-tack.mjs?v=1';
 // This module is shared by the boutique, illustrated item cards and fitted 3D tack.
 const freeze=value=>{if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value;};
 export const TACK_SLOTS=freeze(['saddle','pad','bridle','shoes']);
@@ -46,7 +47,8 @@ export const TACK_PIECES=freeze(TACK_COLLECTIONS.flatMap((theme,index)=>(theme.s
   design:{...(theme.nativeOriginal?{nativeOriginal:true}:{}),leather:theme.leather,metal:theme.metal,cloth:theme.cloth,accent:theme.accent,lining:theme.lining,pattern:theme.pattern,profile:profiles[slot][shape],trim:theme.trim,ornament:theme.ornament,variant:index*4+slotIndex,...(theme.premiumTheme?{premiumTheme:theme.premiumTheme}:{}),...(theme.rainbow?{rainbow:true,palette:theme.palette}:{})}};
 })));
 const byId=new Map(TACK_PIECES.map(piece=>[piece.id,piece]));
-export const getTackPiece=id=>byId.get(id)||null;
+/* A piece somebody made at Bo's bench is not on any list: its id says what it is (own-tack.mjs). */
+export const getTackPiece=id=>byId.get(id)||ownTackPiece(id);
 export function ownedTackPiece(save,catalogId){
  const def=getTackPiece(catalogId);if(!def)return null;
  return (Array.isArray(save?.tack)?save.tack:[]).find(item=>item?.catalogId===catalogId&&item.slot===def.slot&&typeof item.id==='string'&&item.id.length>0&&(!def.premiumProduct||authorizedPaidTack(item)))||null;
@@ -67,7 +69,7 @@ function createInventoryItem(inventory,def,inventoryId){
 }
 export function buyTackPiece(save,catalogId,{inventoryId}={}){
  const def=getTackPiece(catalogId);if(!def)return {ok:false,code:'unknown-item'};
- if(def.premiumProduct)return {ok:false,code:'paid-purchase-required'};
+ if(def.premiumProduct)return {ok:false,code:'paid-purchase-required'};if(def.own)return {ok:false,code:'made-at-the-bench'};
  if(!validInventorySave(save))return {ok:false,code:'invalid-save'};
  const owned=ownedTackPiece(save,catalogId);if(owned)return {ok:true,changed:false,code:'already-owned',item:owned};
  if(def.priceCoins>0&&(!Number.isFinite(save.coins)||save.coins<def.priceCoins))return {ok:false,code:'insufficient-coins',needed:def.priceCoins};

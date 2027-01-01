@@ -52,19 +52,21 @@ export function wordless(v,deep=0){
    as a plain id. A list may still grow while the game loads, so a word that is not found is looked up afresh,
    though not more than once in two seconds. */
 export function createWords(now=Date.now){
- const from={},books={};
+ const from={},books={},rules={};
  const add=(kind,list)=>{(from[kind]=from[kind]||[]).push(typeof list==='function'?list:()=>list);delete books[kind];};
+ const also=(kind,f)=>{(rules[kind]=rules[kind]||[]).push(f);};                                   // ids that are on no list: f(id) gives the label, or nothing if it is not one
+ const ruled=(kind,v)=>{for(const f of own(rules,kind)?rules[kind]:[]){let l;try{l=f(v);}catch(e){}if(typeof l==='string')return l;}return undefined;};
  function* rows(kind){for(const f of own(from,kind)?from[kind]:[]){let l=null;try{l=f();}catch(e){}if(l)yield* l;}}
  function find(kind,v){
   if(typeof v!=='string'||!v||!own(from,kind))return undefined;
-  let b=books[kind];if(b?.words.has(v))return b.words.get(v);
+  let b=books[kind];if(b?.words.has(v))return b.words.get(v);const r=ruled(kind,v);if(r!==undefined)return r;
   const t=now();if(b&&t>=b.at&&t-b.at<2000)return undefined;
   b=books[kind]={at:t,words:new Map()};for(const x of rows(kind)){const [k,l]=Array.isArray(x)?x:[x,''];if(!b.words.has(k)||!b.words.get(k))b.words.set(k,String(l??''));}
   return b.words.get(v);
  }
  const has=(kind,v)=>find(kind,v)!==undefined,label=(kind,k)=>find(kind,k)||'';
  add('ride',RIDE_NAMES);add('note',RIDE_NOTES);
- return {add,has,label,list:kind=>[...rows(kind)],all:()=>Object.keys(from).flatMap(kind=>[...rows(kind)])};
+ return {add,also,has,label,list:kind=>[...rows(kind)],all:()=>Object.keys(from).flatMap(kind=>[...rows(kind)])};
 }
 
 const SIGN_OUT={'joined the club! 🐴':{k:'join'}};    // the one fixed sentence an older game says by itself

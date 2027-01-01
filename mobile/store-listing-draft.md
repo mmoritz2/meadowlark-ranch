@@ -36,13 +36,13 @@ Take your horse's picture in the photo studio: the valley holds still while you 
 Somewhere in the valley five old stones wait for the evening. Follow the light, wake the lost hours, and bring them home to the Shadow Clock. And when the clock is whole, a round stone in the side of a hill begins to move…
 
 MAKE IT YOURS
-Choose your rider's face, hair and clothes. Give your horses 19 mane styles, 12 tail styles, and more than 100 things to wear. Six ranches are waiting, from a thatched farm between apple trees to a log lodge in the snow. Walk into your own house at every one of them, choose the walls and the floor, and furnish it as you like, with a bed to sleep in and pictures of your horses on the wall. Build up yours, and let 20 kinds of pets come along, from a fluffy chick to a small dragon.
+Choose your rider's face, hair and clothes. Give your horses 19 mane styles, 12 tail styles, and more than 100 things to wear. Or sit down at the saddler's bench and make your own saddle, pad, bridle and leg wraps, with your horse's name sewn on. Six ranches are waiting, from a thatched farm between apple trees to a log lodge in the snow. Walk into your own house at every one of them, choose the walls and the floor, and furnish it as you like, with a bed to sleep in and pictures of your horses on the wall. Build up yours, and let 20 kinds of pets come along, from a fluffy chick to a small dragon.
 
 FOLLOW A STORY
 A small foal is born with wings too weak to fly. She needs somebody. Around the year the ranch has its own feast days, with letters to deliver and gifts to find. On your rides you can pick wild herbs, and in Marta's copper kettle they turn into potions for your foals.
 
 MADE TO BE CALM
-No ads. No chat with strangers. No real-money purchases. You can play without the internet, and your ranch is saved on your own device.
+No ads. No chat with strangers. No real-money purchases. Stories and letters can be read to you. You can play without the internet, and your ranch is saved on your own device.
 
 **Keywords:** `horse,riding,pony,unicorn,pegasus,dragon,ranch,stable,foal,jumping,dressage,breeding,equestrian,pets`
 
@@ -63,6 +63,8 @@ No ads. No chat with strangers. No real-money purchases. You can play without th
 | the little fair | `assets/features/fair.js`, `assets/fair/`: four games of skill at Cottonwood, free, no chance in them, rosettes paid once |
 | the three ride days | `assets/features/ride-days.js`: The Tall Post, The Mill Run, Steady Now |
 | more than 100 things to wear, 19 mane and 12 tail styles | the Market and Horse Style of the app edition (119 things) |
+| the saddler's bench | `assets/features/bench.js`, `assets/own-tack.mjs`, checked by `tools/qa-bench.cjs`: paid with wool from the pasture rails and coins earned by playing |
+| stories and letters read aloud | `assets/features/read-aloud.js`: the device's own voice; listen to it on a real phone first |
 | 20 kinds of pets | `PETS3` |
 | roll and flip | `assets/air-tricks.mjs` |
 | hand feeding, brushing, leading | `assets/features/hands-on.js`, `assets/features/leading.js` |

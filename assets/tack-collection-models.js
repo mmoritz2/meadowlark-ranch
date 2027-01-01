@@ -4,6 +4,8 @@ import {applyTackSurface} from './tack-surface.js?v=tack-surface-1';
 import {DISPLAY_REIN_COMPONENTS} from './native-rider.js?v=gestures-1';
 import {createSkinCells} from './skin-cells.mjs?v=skin-cells-1';
 import {smallMemory} from './small-memory.mjs?v=light-1';
+import {PRINTS,WIDE,dye,sewnName} from './cloth-prints.mjs?v=1';
+import {dyed} from './own-tack.mjs?v=1';
 /* Fitted collection tack. Every design is geometry, cloth and hardware; the
  * horse's hidden native rig keeps its seat/IK contacts. Equipped pieces
  * share the existing skin, weights and animations without altering any bones.
@@ -269,13 +271,35 @@ function* tailorSteps({THREE,rig,mount,tack={}}){
   const make=(bytes,srgb)=>{const tex=new THREE.DataTexture(bytes,size,size,THREE.RGBAFormat);if(srgb)tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=rainbowAxis?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;return tex;};
   cloth.look={map:make(color,true),bumpMap:make(height,false),bumpScale:kind==='cloth'?.007:.0023};weave(cloth);return cloth.look;
  }
- function materials(d){
+ /* Printed cloth of somebody's own (cloth-prints.mjs). On a pad the print stands upright on both sides and meets on the
+  * spine; round a leg it closes without a seam. The quilting of the plain cloth lies over it. */
+ function printed(d,slot){
+  const leg=slot==='shoes',same=JSON.stringify(['print',d.print,d.cloth,d.second,d.pattern,leg]),known=cloths.get(same);if(known){weave(known);return known.look;}
+  const plain=textile({...d,print:'none'},'cloth'),W=leg?384:512,H=leg?256:512,wide=WIDE[d.print],motifs=leg?6:0,metres=leg?[wide*6,wide*6*.9]:[.76,.56],rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),color=new Uint8Array(W*H*4);
+  const base=rgb(d.cloth),second=rgb(d.second),pale=rgb('#f6f0e2'),dark=rgb('#3a2d26'),far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),thread=Math.min(far(pale,base),far(pale,second)*1.3)>.30?pale:dark,f=v=>v*v*(3-2*v);
+  // Yarn and quilting as light and shade: the print takes them over from the plain cloth of this design.
+  const seamAt=(u,v)=>{const line=t=>{const q=Math.abs(t-Math.round(t));return Math.exp(-q*q/.0022);};return d.pattern==='quilt'?Math.max(line((u+v)*5),line((u-v)*5)):d.pattern==='chevron'?line((v+Math.abs(u*4%1-.5)*.44)*10):d.pattern==='lattice'?Math.max(line(u*8),line(v*8)):d.pattern==='herringbone'?line(u*8+(Math.floor(v*12)%2?1:-1)*v*6):Math.pow(Math.abs(Math.sin(u*25+Math.sin(v*20)*1.8)),18);};
+  const lit=function*(){for(let y=0;y<H;y++){for(let x=0;x<W;x++){const u=leg?x/W:y/H/2,v=leg?y/H:x/W,n=((Math.imul(x+7,374761393)^Math.imul(y+3,668265263))>>>0)%1000/1000-.5;color[(y*W+x)*4+3]=clamp((.955+n*.05+((x%3===0||y%3===0)?-.022:.008)-seamAt(u,v)*.15)*255,0,255);}if(y%16===15)yield;}};
+  const cloth={key:same,used:0,look:null,bytes:W*H*4},ready=()=>{if(!cloths.has(same))cloths.set(same,cloth);};
+  const all=function*(){yield* lit();yield* dye({kind:d.print,size:[W,H],metres,base,second,thread,out:color,rows:12,around:motifs});ready();};
+  if(queue)queue.push(all);else{for(const _ of all());}
+  const tex=new THREE.DataTexture(color,W,H,THREE.RGBAFormat);tex.colorSpace=THREE.SRGBColorSpace;tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=8;
+  // A pad: along the horse = across the print, and from the lower edge up to the spine = up. Both halves are the same cloth, mirrored.
+  if(leg){tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.ClampToEdgeWrapping;}else{tex.wrapS=THREE.ClampToEdgeWrapping;tex.wrapT=THREE.MirroredRepeatWrapping;tex.matrixAutoUpdate=false;tex.matrix.set(0,1,0,2,0,0,0,0,1);}
+  tex.needsUpdate=true;cloth.look={map:tex,bumpMap:plain.bumpMap,bumpScale:plain.bumpScale};weave(cloth);return cloth.look;
+ }
+ // What somebody made at Bo's bench is to look like the swatch it was picked from (own-tack.mjs `dyed`).
+ const toned=new WeakMap(),inSun=d=>{if(!d.own)return d;let t=toned.get(d);if(!t)toned.set(d,t={...d,leather:dyed(d.leather,'leather'),cloth:dyed(d.cloth,'cloth'),second:dyed(d.second,'cloth'),accent:dyed(d.accent,'edge')});return t;};
+ function materials(d,slot){
+  d=inSun(d);
   const make=(color,opts={})=>{const m=new THREE.MeshStandardMaterial({color,roughness:.67,...opts});resources.add(m);return m;};
-  const mat={leather:make('#ffffff',{...textile(d,'leather'),roughness:.49}),cloth:make('#ffffff',{...textile(d,'cloth'),roughness:.89}),lining:make(d.lining,{roughness:.95}),edge:make(d.accent,{roughness:.49}),metal:make(d.metal,{metalness:.8,roughness:.27}),gem:make(d.accent,{metalness:.35,roughness:.18})};
+  const mat={leather:make('#ffffff',{...textile(d,'leather'),roughness:.49}),cloth:make('#ffffff',{...PRINTS[d.print]?printed(d,slot):textile(d,'cloth'),roughness:.89}),lining:make(d.lining,{roughness:.95}),edge:make(d.accent,{roughness:.49}),metal:make(d.metal,{metalness:.8,roughness:.27}),gem:make(d.accent,{metalness:.35,roughness:.18})};
+  if(d.named&&slot==='pad'){mat.sewn=make('#ffffff',{roughness:.62,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});mat.sewn.name='sewn name';}
+  if(PRINTS[d.print]&&slot==='shoes')mat.band=make('#ffffff',{...textile({...d,print:'none',cloth:d.accent},'cloth'),roughness:.89});   // the bandage over printed legwear is plain
   if(d.rainbow===true){mat.rainbowCloth=make('#ffffff',{...textile(d,'cloth','v'),roughness:.84});mat.rainbowLeather=make('#ffffff',{...textile(d,'leather','u'),roughness:.57});for(const name of ['rainbowCloth','rainbowLeather']){mat[name].name=name;mat[name].userData.collectionRainbow=true;}}
   // Thread that shows on both dark hide and pale cloth of the same set.
   const pick=(on,...from)=>{const base=new THREE.Color(on),l=c=>c.r*.2126+c.g*.7152+c.b*.0722;return from.map(c=>new THREE.Color(c)).sort((a,b)=>Math.abs(l(b)-l(base))-Math.abs(l(a)-l(base)))[0];};
-  for(const [name,kind,on]of[['leather','leather',d.leather],['edge','leather',d.accent],['cloth','cloth',d.cloth],['rainbowCloth','cloth',d.cloth],['rainbowLeather','leather',d.leather]])if(mat[name])applyTackSurface({THREE,material:mat[name],kind,thread:pick(on,d.lining,d.accent,d.metal)});
+  for(const [name,kind,on]of[['leather','leather',d.leather],['edge','leather',d.accent],['cloth','cloth',d.cloth],['band','cloth',d.accent],['rainbowCloth','cloth',d.cloth],['rainbowLeather','leather',d.leather]])if(mat[name])applyTackSurface({THREE,material:mat[name],kind,thread:pick(on,d.lining,d.accent,d.metal)});
   return mat;
  }
  // Layers a centimetre apart used to copy whichever single skin vertex was
@@ -402,7 +426,7 @@ function* tailorSteps({THREE,rig,mount,tack={}}){
   if(d.trim==='braid')for(const phase of[0,Math.PI])tube(slot,'Braided border strand',points.map((p,i)=>p.clone().add(V(Math.sin(i*2.4+phase)*r*.54,Math.cos(i*2.4+phase)*r*.54,0))),r*.30,mat.leather,true);
   if(d.trim==='scallop')tube(slot,'Scalloped stitched binding',points.map((p,i)=>p.clone().lerp(seat,.012+.008*(1+Math.cos(i*Math.PI/2)))),r*.35,mat.metal,true);
  }
- function pad(d,mat){const profile=d.profile,half=(profile==='round'?.32:profile==='swallowtail'?.40:.365)*fitLength,spread=profile==='shield'?1.36:1.28;
+ function pad(d,mat){const profile=d.profile,roomy=d.own?1.10:1,half=(profile==='round'?.32:profile==='swallowtail'?.40:.365)*roomy*fitLength,spread=(profile==='shield'?1.36:1.28)*(d.own?1.07:1);   // what one made oneself is to show round the saddle
   const sample=(u,v,lift=.039)=>{const a=(u*2-1)*spread,s=Math.abs(u*2-1);let front=half,backHalf=half;
    if(profile==='round'){front*=Math.sqrt(Math.max(.12,1-.56*s*s));backHalf=front;}
    if(profile==='swallowtail')backHalf*=1+.23*s-.16*(1-s);if(profile==='shield')backHalf*=1.1-.36*s;if(profile==='scallop')backHalf+=.025*Math.cos(u*Math.PI*8);
@@ -410,10 +434,14 @@ function* tailorSteps({THREE,rig,mount,tack={}}){
   patch('pad','Thick quilted '+profile+' pad',mat.cloth,24,20,(u,v)=>sample(u,v),.017);
   if(mat.rainbowCloth)for(const side of[0,1])patch('pad','Dyed rainbow quilted side panel',mat.rainbowCloth,8,24,(u,v)=>sample(side?1-(.075+u*.23):.075+u*.23,.065+v*.86,.047),.005);
   // Broad contrast binding is a cut fabric band, with a rolled outer finish.
-  for(const side of[0,1])patch('pad','Tailored side binding',mat.edge,3,20,(u,v)=>sample(side?1-u*.065:u*.065,v,.044),.006);
+  const hem=d.named?.105:.065;   // a name needs room
+  for(const side of[0,1])patch('pad','Tailored side binding',mat.edge,3,20,(u,v)=>sample(side?1-u*hem:u*hem,v,.044),.006);
   for(const end of[0,1])patch('pad','Tailored end binding',mat.edge,24,2,(u,v)=>sample(u,end?1-v*.046:v*.046,.044),.006);
   const outline=[];for(let i=0;i<=24;i++)outline.push(sample(i/24,0,.047));for(let i=1;i<=20;i++)outline.push(sample(1,i/20,.047));for(let i=23;i>=0;i--)outline.push(sample(i/24,1,.047));for(let i=19;i>=1;i--)outline.push(sample(0,i/20,.047));rim('pad',d,mat,outline,.007);
-  for(const side of[0,1]){const p=sample(side,.21,.052);ornament('pad',d,mat,p,V(side?1:-1,.15,0),.049+(d.variant%3)*.003);}
+  for(const side of[0,1]){const p=sample(d.own?side?1-.055:.055:side,d.named?.88:.21,.052);ornament('pad',d,mat,p,V(side?1:-1,.15,0),d.own?.040:.049+(d.variant%3)*.003);}
+  // The horse's name in thread on the broad lower band, behind the rider's leg and below the saddle, read from the side one stands on.
+  // What it says each horse brings itself (hang).
+  if(d.named){const long=Math.min(.44,.27/Math.max(.3,sample(0,1).distanceTo(sample(0,0))));for(const side of[0,1])patch('pad','Sewn name',mat.sewn,20,3,(u,v)=>sample(side?1-.019-v*.070:.019+v*.070,side?.055+long-u*long:.055+u*long,.0525));}
   if(profile==='swallowtail')for(const side of[0,1]){const p=sample(side,0,.045);tube('pad','Short woven corner tassel',[p,p.clone().add(V(0,-.033,0))],.006,mat.edge);}
  }
  function nativeSaddleSupports(d,mat){
@@ -514,7 +542,7 @@ function* tailorSteps({THREE,rig,mount,tack={}}){
    for(const v of[.015,.985])tube('shoes','Soft rolled leg opening',Array.from({length:25},(_,i)=>sample(i/24,v,.019)),.0038,mat.edge,true);
    if(profile==='wraps'||profile==='ribbon'){
     // Flat overlapping cloth bands, not rigid spiral ropes.
-    patch('shoes','Overlapping woven wrap',mat.rainbowCloth?mat.leather:(profile==='ribbon'?mat.edge:mat.cloth),54,2,(u,v)=>sample((u*3.15)%1,.075+u*.81+(v-.5)*.065,.020),.003,true);
+    patch('shoes','Overlapping woven wrap',mat.rainbowCloth?mat.leather:mat.band||(profile==='ribbon'?mat.edge:mat.cloth),54,2,(u,v)=>sample((u*3.15)%1,.075+u*.81+(v-.5)*.065,.020),.003,true);
     tube('shoes','Fine wrap seam',Array.from({length:76},(_,i)=>sample((i/75*3.15)%1,.075+i/75*.81+.032,.021)),.0016,mat.leather);
    }else{
     patch('shoes','Sculpted front protection panel',profile==='plated'?mat.metal:mat.edge,10,7,(u,v)=>sample((u-.5)*.33,.15+v*.68,.028),.007,true);
@@ -577,13 +605,13 @@ function* tailorSteps({THREE,rig,mount,tack={}}){
   if(queue){
    if(nativeHorse&&(slot==='saddle'||slot==='pad'))yield* backSurface.ahead(seat.z-.44*L,seat.z+.42*L);
    if(slot==='bridle')yield* headSurface.ahead(.35,.995);
-   queue.push(()=>{mat=materials(d);},()=>{make(d,mat);});while(queue.length){const part=queue.shift()();if(part?.next)while(!part.next().done)yield;yield;}queue=null;
-  }else{mat=materials(d);make(d,mat);}
+   queue.push(()=>{mat=materials(d,slot);},()=>{make(d,mat);});while(queue.length){const part=queue.shift()();if(part?.next)while(!part.next().done)yield;yield;}queue=null;
+  }else{mat=materials(d,slot);make(d,mat);}
   yield* mergeSteps(slot);
   // A basic bridle brings its own resting reins. They are drawn apart from it: a rider takes them up.
   const reins=slot==='bridle'&&nativeHorse&&isBasicRidingTack(piece)?yield* basicRestingReinSteps(mat.leather):null,meshes=slotGroups[slot].children.filter(m=>m!==reins),geometries=[...meshes,...reins?[reins]:[]].map(m=>m.geometry),cloth=[...textures];
-  return {slot,meshes,reins,geometries,materials:[...resources].filter(r=>r.isMaterial),cloths:cloth,textures:cloth.flatMap(c=>[c.look.map,c.look.bumpMap]),worn:0,forget(){},
-   bytes:geometries.reduce((n,g)=>n+Object.values(g.attributes).reduce((m,a)=>m+a.array.byteLength,g.index?.array.byteLength||0),0)+cloth.length*524288};
+  return {slot,meshes,reins,geometries,materials:[...resources].filter(r=>r.isMaterial),cloths:cloth,textures:[...new Set(cloth.flatMap(c=>[c.look.map,c.look.bumpMap]))],worn:0,forget(){},
+   bytes:geometries.reduce((n,g)=>n+Object.values(g.attributes).reduce((m,a)=>m+a.array.byteLength,g.index?.array.byteLength||0),0)+cloth.reduce((n,c)=>n+(c.bytes||524288),0)};
  }
  // One piece, in steps. Between two steps another piece may be cut: each has a table of its own.
  function* cut(slot,piece,patient=false){
@@ -600,7 +628,10 @@ function* tailorSteps({THREE,rig,mount,tack={}}){
  * somebody is riding: call next() whenever there is a moment to spare, until it is done; its value is the collection.
  * The horse may move meanwhile. `patient` also cuts the pieces themselves in steps of a few milliseconds each. With
  * `ifCut` the horse puts the tack on only if every piece of it is lying ready, and nothing at all otherwise. */
-export function* tackCollectionSteps({THREE,rig,mount,equippedDesigns={},tack={},nativeVisibility,patient=false,ifCut=false}={}){
+/* Light thread on dark cloth and dark thread on light cloth, with the edge in the other. */
+const threadOn=d=>{const n=parseInt(d.accent.slice(1),16),l=((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)/255;return l>.56?{thread:'#4a2f22',edge:'#f3ead6'}:{thread:'#f6ecd2',edge:'#33251d'};};
+/* sewnFor: the name for a pad that carries one; nobody gives it for a rider from elsewhere, and then none is sewn. */
+export function* tackCollectionSteps({THREE,rig,mount,equippedDesigns={},tack={},nativeVisibility,patient=false,ifCut=false,sewnFor=null}={}){
  if(!THREE||!rig?.skin?.isSkinnedMesh||!mount)throw new Error('Collection tack needs THREE, a skinned horse rig and its mount');
  const M=()=>new THREE.Matrix4(),group=new THREE.Group();group.name='FittedTackCollection';group.userData.collectionTack=true;mount.add(group);
  const nativeHorse=!!(rig.profile?.nativeBreed&&rig.profile.nativeKind==='horse'),authored=nativeHorse&&!rig.ownRider,nativeFoundations=[];   // authored: its own file holds a saddle; a body with a seat of its own wears cut leather only
@@ -620,7 +651,7 @@ export function* tackCollectionSteps({THREE,rig,mount,equippedDesigns={},tack={}
  const source=rig.skin,options={THREE,rig,mount,tack},body=bodyOf(options,nativeHorse),nativeBatchSources=new WeakMap();
  const resources=new Set(),batches=[],overrides=[],hiddenOriginals=new Map(),slotGroups={},worn=[],stats={pieces:{},vertices:0,triangles:0,meshes:0,fit:'native-weight-transfer',sourceJoints:source.skeleton.bones.length,get fitProfile(){return body.fitProfile;},get legFit(){return body.legFit;}};
  let restingReins=null,disposed=false,key='',current={},state={bareback:false,wild:false,reinsMode:'resting'};
- function styledMaterial(mat,d){const copy=mat.clone(),metal=mat.metalness>.5;copy.color.set(metal?d.metal:d.leather);copy.roughness=metal?.27:.49;
+ function styledMaterial(mat,d){const copy=mat.clone(),metal=mat.metalness>.5;copy.color.set(metal?d.metal:d.own?dyed(d.leather,'leather'):d.leather);copy.roughness=metal?.27:.49;
    // Preserve the artist's authored wrinkles, UV detail and normal map while
    // removing baked brown pigment. Multiplying another brown tint cannot make
    // the native foundation match an ivory, lilac or teal collection.
@@ -671,13 +702,13 @@ export function* tackCollectionSteps({THREE,rig,mount,equippedDesigns={},tack={}
   }
  }
  function clear(){restingReins=null;delete stats.restingReins;for(const e of nativeFoundations){e.object.geometry=e.geometry;e.object.material=e.material;e.object.visible=e.visible;}nativeFoundations.length=0;for(const o of overrides){o.object.material=o.original;}overrides.length=0;for(const [obj,visible]of hiddenOriginals)obj.visible=visible;hiddenOriginals.clear();for(const mesh of batches)mesh.removeFromParent();batches.length=0;for(const r of resources)r.dispose?.();resources.clear();for(const cut of worn)dropPiece(cut);worn.length=0;group.clear();for(const slot of SLOTS)delete slotGroups[slot];stats.vertices=stats.triangles=stats.meshes=0;stats.pieces={};}
- const designsKey=designs=>JSON.stringify(SLOTS.map(slot=>designs[slot]?[slot,designs[slot].catalogId||designs[slot].id,designs[slot].design||designs[slot]]:null));
+ const nameFor=designs=>designs.pad?.design?.named?String(sewnFor?.()||''):'',designsKey=designs=>JSON.stringify([SLOTS.map(slot=>designs[slot]?[slot,designs[slot].catalogId||designs[slot].id,designs[slot].design||designs[slot]]:null),nameFor(designs)]);let names='';
  // The horse keeps what it wears until all of the new tack is ready; then everything changes at once.
  function* applySteps(designs={},patient=true){
   const nextKey=designsKey(designs);if(disposed||nextKey===key)return api;const cuts={};
   try{for(const slot of SLOTS)if(isCut(designs[slot],authored)){cuts[slot]=wearPiece(yield* pieceFor(body,slot,designs[slot],options,patient));if(patient)yield;}
    if(disposed)return api;
-   clear();key=nextKey;current=designs;
+   clear();key=nextKey;current=designs;names=nameFor(designs);
    for(const slot of SLOTS){const piece=designs[slot];if(!piece)continue;const d=piece.design||piece;if(!d.profile)continue;withBasicTackConstruction(piece,()=>hang(slot,piece,d,cuts[slot]));delete cuts[slot];
     if(!nativeHorse&&slot==='saddle')overrideMaterial(rig.henryRoot?.getObjectByName('Object_115')||tack.saddle,d,slot);
     if(!nativeHorse&&slot==='bridle')overrideMaterial(rig.henryRoot?.getObjectByName('Object_12')||tack.bridle,d,slot);
@@ -695,7 +726,8 @@ export function* tackCollectionSteps({THREE,rig,mount,equippedDesigns={},tack={}
   // Shapes and cloth are shared with every horse that wears the same; the materials are this horse's own.
   const own=m=>{if(!copies.has(m)){const c=m.clone();if(Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'))c.onBeforeCompile=m.onBeforeCompile;if(Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey'))c.customProgramCacheKey=m.customProgramCacheKey;copies.set(m,c);resources.add(c);}return copies.get(m);};
   const wear=m=>{const mesh=new THREE.SkinnedMesh(m.geometry,own(m.material));mesh.name=m.name;if(m.userData.parts){mesh.userData.parts=[...m.userData.parts];mesh.userData.partRanges=m.userData.partRanges.map(r=>({...r}));}mesh.bind(source.skeleton,source.bindMatrix);mesh.bindMode=source.bindMode;mesh.matrixAutoUpdate=false;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;node.add(mesh);batches.push(mesh);stats.vertices+=m.geometry.attributes.position.count;stats.triangles+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3;stats.meshes++;return mesh;};
-  for(const m of cut.meshes)wear(m);
+  for(const m of cut.meshes){const mesh=wear(m);if(m.material.name!=='sewn name')continue;
+   const sewn=names?sewnName(THREE,names,threadOn(d)):null;mesh.castShadow=false;mesh.visible=!!sewn;if(sewn){Object.assign(mesh.material,{map:sewn.map,bumpMap:sewn.bumpMap,bumpScale:1.6});resources.add(sewn.map);resources.add(sewn.bumpMap);}}
   if(cut.reins){restingReins=wear(cut.reins);const g=cut.reins.geometry,basic=cut.reins.userData.originalBasicReins;restingReins.userData.originalBasicReins=basic;stats.restingReins={triangles:g.index.count/3,vertices:g.attributes.position.count,mode:state.reinsMode,originalBasic:true};}
   stats.pieces[slot]={id,profile:d.profile,ornament:d.ornament,fingerprint:tackDesignFingerprint({slot,design:d}),vertices:stats.vertices-before.v,triangles:stats.triangles-before.t};
  }

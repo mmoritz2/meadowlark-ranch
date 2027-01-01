@@ -147,7 +147,7 @@ export function install(G){
      G.save.sync(s=>{if(!s.treasure.climbed[key]){s.treasure.climbed[key]=1;first=true;}});
      if(first){const n=Object.keys((G.save.fresh().treasure||{}).climbed||{}).length;toast('🧗 On top of the rock! ('+n+' climbed)');}}}
    /* the first time she is on her feet, say what there is to find */
-   if(!hinted){hintT+=dt;if(hintT>4){hinted=true;const s=G.save.fresh();
+   if(!hinted&&!F.sitting){hintT+=dt;if(hintT>4){hinted=true;const s=G.save.fresh();
     if(s&&s.treasure&&!s.treasure.hinted){G.save.sync(x=>{x.treasure.hinted=1;});
      toast('✨ '+TOTAL+' golden horseshoes are hidden round the valley — high on rocks and out in the water. Walk into a rock and keep going to climb it; wade in deep to swim.');}}}
   }
