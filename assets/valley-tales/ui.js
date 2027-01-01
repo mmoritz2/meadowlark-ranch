@@ -1,6 +1,6 @@
 /* What a valley tale writes on the screen: the way sign at the top, one line at a time at the bottom of a scene,
    and the page of the tale when it has ended. The talks themselves are the game's own talk cards. */
-import {UI} from './words.mjs?v=valley-tales-2';
+import {UI} from './words.mjs?v=valley-tales-3';
 export const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const HUD='#seHudRoot,#seNavPlate,#seMenuBtn,#seMarketLbl,#seGoal,#seWay,#seRidePace,#touch,#stickZone,#stickBase,#stickKnob,#seJump,#seNorth,#ctx,#questTrack,#sgFocus,#toasts,#tameHud,#seQuickToggle,#seQuickPanel,#hud,#hint,#dock,#mini,#mkMiniPlate,#chatFeed,#statusCard,#stamWrap,#seMount,#seWhistle,#seCare,#rushQuick,#storyMode,#lifeProgress,#leadBtn,#flyBtn,#wallet,#seWallet,#sysBtns,#topbar,#photoBtn,#chatBar,#turnHint,#wrCard,#wrSign,#wrHang,#ldCard';
 const CSS=`
@@ -20,7 +20,8 @@ const CSS=`
 #vtPage img{display:block;width:100%;aspect-ratio:16/9;max-height:56vh;object-fit:cover;border-radius:3px;background:#d9cdb2}#vtPage img[src*="/kip."]{object-position:50% 28%}#vtPage figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:14px 6px 0}#vtPage figcaption div{flex:1 1 300px;font-size:clamp(17px,2vw,21px);font-weight:700;line-height:1.35}#vtPage small{display:block;font-size:14px;font-weight:800;color:#8a6a3a;margin-bottom:2px}
 #vtPage .vtGift{display:inline-block;margin-top:8px;padding:5px 12px;border-radius:10px;background:#f1dfb8;font-size:15px;font-weight:800;color:#5a3f16}#vtPage button{min-height:52px;padding:0 26px;border:0;border-radius:26px;background:#3b4a34;color:#fff8e6;font:800 17px/1 Nunito,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 body.vt-film :is(${HUD}){opacity:0!important;pointer-events:none!important}
-body.dialogue-open #vtPane{display:none!important}   /* a talk card in the middle of a scene: the answers must be reached */
+body.dialogue-open #vtPane{display:none!important}
+body.vt-rope #tameHud,body.vt-note #ktPick{display:none!important}   /* a talk card in the middle of a scene: the answers must be reached */
 body.vt-way :is(#seWay,#sgFocus){display:none!important}
 body:is(.se-screen-open,.se-ov-open,.freecam,.posing,.summoning,.dialogue-open,.vt-film,.ld-ride,.wr-ride,.se-course) :is(#vtSign,#vtNote){display:none!important}
 #dlg .vtChoices{display:flex;flex-wrap:wrap;gap:10px}#dlg .vtChoices button{flex:1 1 180px}
@@ -44,12 +45,12 @@ export function createUI({names,onStop,document:d=document}){
   line(who,words){if(who===null){line.classList.remove('on');onward.classList.remove('on');api.said=null;return;}api.said=[who,words];line.firstChild.textContent=names[who]||'';line.firstChild.hidden=!who;line.classList.toggle('tells',!who);line.lastChild.textContent=words;line.classList.add('on');onward.classList.remove('on');},said:null,
   more(on){if(on)text(onward,d.body.classList.contains('touch')?'\u25b8':'E \u25b8');onward.classList.toggle('on',!!on);},
   /** Said in passing, while you ride: nothing stops for it. */
-  note(who,words,sec=4){text(note.firstChild,who);text(note.lastChild,words);note.classList.add('on');noteT=sec;api.noted=words;},noted:null,
+  note(who,words,sec=4){text(note.firstChild,who);text(note.lastChild,words);note.classList.add('on');document.body.classList.add('vt-note');noteT=sec;api.noted=words;},noted:null,
   onTap(f){tap=f;},press(){tap?.();},
   veil(to,sec=.6){goal=to;rate=1/Math.max(.02,sec);},get dark(){return dark;},
   page(o,done){if(!o){page.classList.remove('on');page.innerHTML='';closed=null;return;}page.innerHTML='<figure><img alt="" src="'+esc(o.picture)+'"><figcaption><div><small>'+esc(o.title)+'</small>'+esc(o.line)+(o.gift?'<br><span class="vtGift">'+esc(o.gift)+'</span>':'')+'</div><button type="button">'+esc(UI.keep)+'</button></figcaption></figure>';page.classList.add('on');closed=()=>{api.page(null);done?.();};const b=page.querySelector('button');b.onclick=e=>{e.stopPropagation();closed?.();};b.focus({preventScroll:true});},
   get paged(){return page.classList.contains('on');},closePage(){const f=closed;f?.();return !!f;},
-  update(dt){if(noteT>0&&(noteT-=dt)<=0)note.classList.remove('on');if(dark!==goal){dark=goal>dark?Math.min(goal,dark+dt*rate):Math.max(goal,dark-dt*rate);veil.style.opacity=(dark*dark*(3-2*dark)).toFixed(3);}},
+  update(dt){if(noteT>0&&(noteT-=dt)<=0){note.classList.remove('on');document.body.classList.remove('vt-note');}if(dark!==goal){dark=goal>dark?Math.min(goal,dark+dt*rate):Math.max(goal,dark-dt*rate);veil.style.opacity=(dark*dark*(3-2*dark)).toFixed(3);}},
   clear(){api.film(false);api.veil(0,.5);api.onTap(null);}
  };return api;
 }

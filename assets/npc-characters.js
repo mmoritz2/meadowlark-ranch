@@ -249,7 +249,7 @@ export function createNPCCharacters({THREE,riderLibrary,residents=null,limit=12,
      pose(r,Math.min(r.elapsed,.25),talking,player,gaze);r.elapsed=0;
     }
    }else if(ready&&!r.failed&&r!==pending&&r.distance<buildRadius&&(!best||r.distance<best.distance))best=r;
-   const nativeVisible=!!r.rig&&r.rig.root.visible;if(r.distant)r.distant.root.position.y=r.entry.ride?.55:0;   // from far away: up on their horse
+   const nativeVisible=!!r.rig&&r.rig.root.visible;if(r.distant)r.distant.root.position.y=r.entry.ride?.55:-.44*(r.entry.sit||0);   // from far away: up on their horse, or down on a bench
    r.distant?.update(dt,{distance:ready?r.distance:Infinity,show:!nativeVisible,speed:r.speed});
    const missing=!nativeVisible&&!r.entry.ride&&!r.distant?.ready&&(!r.distant||r.distance<r.distant.range);
    // After a warp a person needs a moment to load. Nobody is better than a toy in their place: the

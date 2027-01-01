@@ -32,7 +32,7 @@ import {applyQuarterSurface,setQuarterPrimitiveUV} from '../quarter-surfaces.mjs
    world's quality budget. The four settlements are widely separated. */
 import {createReedBeds} from '../reed-beds.js?v=living-sky-1';
 import {buildMarshDressing,installChimneySmoke} from '../marsh-dressing.js?v=marsh-dressing-1';
-import {buildWillowmereArt} from '../willowmere-art.js?v=phone-memory-1';
+import {buildWillowmereArt} from '../willowmere-art.js?v=valley-tales-3';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {plantNaturalPines,plantScannedSaplings} from '../vegetation.js?v=ranch-life-snow-1';
 import {homeGround} from '../homes/plan.mjs?v=3';
@@ -675,7 +675,7 @@ export function install(G){
    cn(hg,'#e0b050',0,1.52,0.26,0.045,0.34).rotation.x=Math.PI/2+0.2;
    lp(hg,'#7d8a90',0,0.92,-0.25,0.13,0.2,0.3);
    hg.position.set(hx,Math.max(groundH(hx,hz),p.y)-0.07,hz);hg.rotation.y=rr(0,6.28);hg.name='Willowmere | legacy heron';scene.add(own(hg));P.willowSettlement.herons.push(hg);}
-  const nets=F.at(10,-4),ny=groundH(nets[0],nets[1]);P.willowSettlement.nets={x:nets[0],y:ny,z:nets[1],legacy:bg};
+  const nets=F.at(3.05,4),ny=groundH(nets[0],nets[1]);P.willowSettlement.nets={x:nets[0],y:ny,z:nets[1],legacy:bg};
   for(const s of [-1,1])cy(bg,T_MID,nets[0]+s*1.6,ny+1.1,nets[1],0.08,2.2);
   {const m=bx(bg,'#a8a482',nets[0],ny+1.5,nets[1],3.2,1.4,0.05);m.material=mt('#a8a482',{transparent:true,opacity:0.55,side:THREE.DoubleSide,roughness:1});m.castShadow=false;}
   bg.name='Willowmere | legacy net frame';scene.add(own(bg));
@@ -717,7 +717,10 @@ export function install(G){
      make one work — out as the eye comes into its own plane, where a flat sheet would otherwise
      collapse its whole gradient into one bright row of pixels, and out with distance, because a
      sheet far off can never read correctly and the fog should carry the distance instead. */
+  /* A level sheet meets rising ground in a hard line. It belongs to the water, so it thins out with the way from the pools. */
+  const mistPools=POOLS.slice(0,8).map(p=>new THREE.Vector3(p.x,p.z,p.r));while(mistPools.length<8)mistPools.push(mistPools[0]);
   mistMat.onBeforeCompile=sh=>{
+   sh.uniforms.qMistPools={value:mistPools};
    sh.vertexShader='varying vec3 vQMistW;varying vec2 vQMistUV;\n'+sh.vertexShader.replace('#include <project_vertex>',
 `#include <project_vertex>
 vQMistUV=uv;
@@ -726,14 +729,16 @@ vQMistUV=uv;
 #else
  vQMistW=(modelMatrix*vec4(transformed,1.0)).xyz;
 #endif`);
-   sh.fragmentShader='varying vec3 vQMistW;varying vec2 vQMistUV;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',
+   sh.fragmentShader='varying vec3 vQMistW;varying vec2 vQMistUV;uniform vec3 qMistPools[8];\n'+sh.fragmentShader.replace('#include <opaque_fragment>',
 `#include <opaque_fragment>
  gl_FragColor.a*=smoothstep(0.0,.20,vQMistUV.x)*smoothstep(0.0,.20,vQMistUV.y)*smoothstep(0.0,.20,1.0-vQMistUV.x)*smoothstep(0.0,.20,1.0-vQMistUV.y);
+ float qmShore=99.0;for(int i=0;i<8;i++)qmShore=min(qmShore,distance(vQMistW.xz,qMistPools[i].xy)-qMistPools[i].z);
+ gl_FragColor.a*=1.0-smoothstep(-2.2,1.5,qmShore);
  vec3 qmV=vQMistW-cameraPosition;
  gl_FragColor.a*=smoothstep(0.04,0.40,abs(normalize(qmV).y));
  gl_FragColor.a*=1.0-smoothstep(46.0,96.0,length(qmV));`);
   };
-  mistMat.customProgramCacheKey=()=>'quarters-meremist-v3';
+  mistMat.customProgramCacheKey=()=>'quarters-meremist-v4';
   const G_MIST=G_PLANE.clone(); G_MIST.rotateX(-Math.PI/2);   // lying on the water, not standing in it
   const mistItems=[];
   for(let i=0;i<6;i++){const p=POOLS[i%POOLS.length];mistItems.push({x:p.x+rr(-6,6),y:p.y+0.55,z:p.z+rr(-6,6),sx:rr(15,24),sy:1,sz:rr(15,24),ry:rr(0,6.28)});}
@@ -1032,8 +1037,9 @@ vQMistUV=uv;
   cy(kg,'#6f5f44',0,6.95,0,2.16,0.18);
   put(G_DISC,'#3f6f78',1.9,1.9,1,0,6.88,0,kg,{roughness:0.15,metalness:0.3,transparent:true,opacity:0.9}).rotation.x=-Math.PI/2;
   beam(kg,IRON,1.9,3.4,0,3.3,1.05,0,0.06);
-  bx(kg,T_DARK,3.7,0.45,0,1.1,0.9,3.0);bx(kg,T_MID,3.7,0.94,0,0.96,0.12,2.86);
-  put(G_DISC,'#3f6f78',1.4,1.4,1,3.7,0.9,0,kg,{roughness:0.15,metalness:0.3,transparent:true,opacity:0.9}).rotation.x=-Math.PI/2;
+  /* the trough: four boards round the water, and a cap on the rim */
+  for(const s of [-1,1]){bx(kg,T_MID,3.7+s*0.5,0.43,0,0.1,0.86,3.0);bx(kg,T_MID,3.7,0.43,s*1.45,0.9,0.86,0.1);bx(kg,T_DARK,3.7+s*0.52,0.88,0,0.16,0.05,3.12);bx(kg,T_DARK,3.7,0.88,s*1.48,0.9,0.05,0.16);}
+  put(G_BOX,'#3f6f78',0.9,0.02,2.8,3.7,0.7,0,kg,{roughness:0.15,metalness:0.3,transparent:true,opacity:0.9});
   workshop.queue(kg,'tank');place(solid,kg,tank[0],tank[1],TYAW);
   collide(tank[0],tank[1],2.7);
   const tro=world(tank[0],tank[1],TYAW,3.7,0);

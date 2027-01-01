@@ -1,5 +1,5 @@
 import {hollowpeakThawFloorAt} from './hollowpeak-thaw-floor.mjs?v=hollowpeak-thaw-floor-1';
-import {frostpineTransitionAt} from './frostpine-transition.mjs?v=frostpine-transition-1-final-environment-1';
+import {frostpineTransitionAt} from './frostpine-transition.mjs?v=valley-tales-3';
 // The existing Hollowpeak and Frostpine climate envelopes, sampled without RNG.
 // Site coordinates and collision records belong to the original world planting.
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));

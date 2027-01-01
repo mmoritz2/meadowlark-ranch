@@ -1,10 +1,10 @@
 /* Valley Tales: the small part that is always there. It keeps how far each tale has come, puts the question into the
    talk of whoever has a tale to tell, a painted bubble over their head, and the page in the Journey. The tales
    themselves (assets/valley-tales/) are fetched when one of them is begun, or when you ride past what one has changed. */
-import * as R from '../valley-tales/rules.mjs?v=valley-tales-2';
-import {ABOUT,NAMES,UI,TITLE} from '../valley-tales/words.mjs?v=valley-tales-2';
+import * as R from '../valley-tales/rules.mjs?v=valley-tales-3';
+import {ABOUT,NAMES,UI,TITLE} from '../valley-tales/words.mjs?v=valley-tales-3';
 export const id='valley-tales';
-const PICTURES='1',NEAR={gate:[223,-146,230],letter:[18,17,130],kip:[233,-87,170],tracks:[-152,-195,120],bridge:[0,118,70],thief:[-208,122,110]},SPEAKS={letter:{rook:'rook',tell:'june'},kip:{theo:'theo'},tracks:{back:'tomas'}};
+const PICTURES='1',NEAR={gate:[223,-146,230],letter:[18,17,130],kip:[233,-87,170],tracks:[-152,-195,120],bridge:[0,118,70],thief:[-208,122,110],bell:[-232,-262,150],still:[-240,286,215],punt:[305,300,120]},SPEAKS={letter:{rook:'rook',tell:'june'},kip:{theo:'theo'},tracks:{back:'tomas'},bell:{back:'qf_ebbe'},still:{wait:'qo_juno'},punt:{rope:'qw_nel'}};
 export function install(G){
  const S=G.save,W=G.world,T=G.THREE,P=G.horse?.player;if(!T||!W||!S||!P)return;
  S.ensure?.(s=>{if(!s.tales||typeof s.tales!=='object')s.tales=R.sanitize(null);});
@@ -17,7 +17,7 @@ export function install(G){
   begin:t=>change(r=>R.begin(r,t)),advance:(t,from)=>change(r=>R.advance(r,t,from,today())),follow:t=>change(r=>R.follow(r,t)),
   /** The end of a tale, and what it brings: once. */
   finish(t,from){let gift='';change((r,s)=>{if(R.advance(r,t,from,today())!=='done')return;const w=R.taleOf(t).reward;if(s)G.money?.payReward?.(s,w);gift=G.money?.rewardLabel?.(w)||'';});G.money?.refreshWallet?.();G.sGem?.();return gift;}};
- const load=()=>book?Promise.resolve(book):loading||=import('../valley-tales/book.js?v=yard-1').then(m=>book=m.openBook(G,store)).catch(e=>{console.warn('valley tales',e);loading=null;failed++;return null;});
+ const load=()=>book?Promise.resolve(book):loading||=import('../valley-tales/book.js?v=valley-tales-3').then(m=>book=m.openBook(G,store)).catch(e=>{console.warn('valley tales',e);loading=null;failed++;return null;});
 
  /* ---- who has something to tell ---- */
  const speaker=t=>{const s=step(t);return s===''?(may(t)?R.taleOf(t).teller:''):SPEAKS[t]?.[s]||'';};

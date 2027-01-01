@@ -1,8 +1,8 @@
 /* The stage of the valley tales: people who walk where a tale needs them, talks, a camera that cuts, the hour of the
    day. A scene is an async function that waits in game time, so it stands still when the game does. It can always be
    left: Escape runs it quickly to its end, and whatever it changes has then happened. */
-import {createUI,esc} from './ui.js?v=valley-tales-2';
-import {NAMES,readTime} from './words.mjs?v=valley-tales-2';
+import {createUI,esc} from './ui.js?v=valley-tales-3';
+import {NAMES,readTime} from './words.mjs?v=valley-tales-3';
 export class Left extends Error{}
 const cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,ease=k=>k*k*(3-2*k),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),mix=(a,b,k)=>a+(b-a)*k;
 export function createStage(G,{onStop}={}){
@@ -13,7 +13,8 @@ export function createStage(G,{onStop}={}){
  const onDeck=(x,z,m=0)=>{if(!deck)return false;const dx=x-deck.x,dz=z-deck.z,out=dx*deck.s+dz*deck.c,side=dx*deck.c-dz*deck.s;return Math.abs(out)<2.5+m&&Math.abs(side)<.8+m;};
  /** along the jetty: 0 at the shore, 5 at its end; side is to the left hand of somebody walking out */
  const jetty=(out,side=0)=>deck?{x:deck.x+deck.s*(out-2.5)+deck.c*side,z:deck.z+deck.c*(out-2.5)-deck.s*side,y:deck.y,h:J.rotation.y}:null;
- const floor=(x,z)=>onDeck(x,z)?deck.y+.005:W.groundH(x,z);
+ /** floors that tales have laid somewhere: (x,z) → height, or null beside them */
+ const floors=[],floor=(x,z)=>{for(const f of floors){const y=f(x,z);if(y!==null)return y;}return onDeck(x,z)?deck.y+.005:W.groundH(x,z);};
 
  /* ---- waiting ---- */
  const until=(check,max=Infinity)=>new Promise((res,rej)=>waits.add({check,max,res,rej,run}));
@@ -84,7 +85,7 @@ export function createStage(G,{onStop}={}){
  }
  const dlg=document.getElementById('dlg');let card=null;
  function endTalk(){if(card){card=null;dlg.style.display='none';G.dialogue?.settle?.();}}
- const S={G,T,W,P,ui,V,until,wait,person,floor,jetty,deck,sky,cut,play,put,cl,ease,mix,wrap,lock,
+ const S={G,T,W,P,ui,V,until,wait,person,floor,floors,jetty,deck,sky,cut,play,put,cl,ease,mix,wrap,lock,
   get run(){return run;},get clock(){return clock;},get busy(){return !!run;},
   film(on){if(!run||run.film===!!on)return;run.film=!!on;if(on){was.fov=camera.fov;if(document.body.classList.contains('fpv')){run.fpv=true;G.course?.setFP?.(false);}hush(true);ui.film(true);ui.onTap(()=>{if(run)run.tap=true;});}else{ui.film(false);ui.onTap(null);hush(false);release();if(run.fpv){run.fpv=false;G.course?.setFP?.(true);}}},
   /** One line in a scene. It goes on when somebody taps, or by itself after there was time to read it aloud. */

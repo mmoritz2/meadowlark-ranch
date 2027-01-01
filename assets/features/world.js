@@ -754,7 +754,7 @@ export function install(G){
   /* The last wild horses keep to themselves: one breed, no mixing, and calm enough for a rider alone. */
   {id:'takhi',region:'takhi',x:-262,z:-178,r:20,n:4,label:'Takhi herd',own:{breed:'przewalski',variant:'Przewalski’s Horse',body:'#a4774c',mane:'#2a211c',base:6}},
   /* The island ponies of the salt marsh, on the dry grass beside the first pool. */
-  {id:'islanders',region:'islanders',x:287,z:283,r:17,n:4,label:'Island pony herd',own:[['Island Gold','#d9a662','#f5ead2'],['Island Copper','#a85a2a','#e6cfa6'],['Island Storm','#2a2a30','#2a2a30'],['Island Gold','#d9a662','#f5ead2']].map(([variant,body,mane])=>({breed:'chincoteague',variant,body,mane,base:6}))},
+  {id:'islanders',region:'islanders',x:286,z:283,r:12.5,n:4,label:'Island pony herd',own:[['Island Gold','#d9a662','#f5ead2'],['Island Copper','#a85a2a','#e6cfa6'],['Island Storm','#2a2a30','#2a2a30'],['Island Gold','#d9a662','#f5ead2']].map(([variant,body,mane])=>({breed:'chincoteague',variant,body,mane,base:6}))},
   /* The horses of the long winter, between the firs on the way from Hollowpeak to Frostpine. */
   {id:'snowwood',region:'snowwood',x:-236,z:-251,r:18,n:4,label:'Yakutian herd',own:[['Smoke Grey','#968f84','#dfd9cd'],['Winter Bay','#7a5236','#2a1f18'],['Snow White','#c6c1b4','#f0ebdf'],['Mouse Dun','#6f6a62','#2e2a27']].map(([variant,body,mane])=>({breed:'yakut',variant,body,mane,base:6}))},
   /* The wild horses of the hot red country, on the open ground east of the great arch. */
