@@ -897,7 +897,7 @@ vFloraD=distance((modelMatrix*_fp).xyz,uCam);
  const managedAt=(x,z)=>{
   // Grazed paddock, yard approaches and occupied town clearings blend into longer field margins.
   let m=1-smooth(0.82,1.18,Math.hypot((x+5)/61,z/48));
-  for(const [cx,cz,r] of KEEP)m=Math.max(m,1-smooth(r*0.80,r+9,Math.hypot(x-cx,z-cz)));
+  for(const [cx,cz,r] of KEEP){const dx=x-cx,dz=z-cz,far=r+9;if(dx<far&&dx>-far&&dz<far&&dz>-far)m=Math.max(m,1-smooth(r*0.80,far,Math.hypot(dx,dz)));}
   if(inFarm(x,z))m=1;
   m=Math.max(m,1-smooth(3.4,7.5,pathDist(x,z)));
   if(onRace(x,z))m=1;

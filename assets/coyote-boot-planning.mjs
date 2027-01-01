@@ -17,12 +17,16 @@ export function createCoyoteBootPlanning(world){
    }
   }
  }
- const originals=new Set(owned);
+ const originals=new Set(owned);let asked=[],answer=null;
  const collidersForPlanning=rows=>{
   // Preserve the original contour position in the list and every unrelated
   // object identity. A missing/removed owned group cannot add phantom circles.
+  // A search for a free place asks a thousand times about the same list: as long as every row is still the same, so is the answer.
+  let same=asked.length===rows.length;for(let i=0;same&&i<rows.length;i++)same=asked[i]===rows[i];
+  if(same)return answer??rows;
   const out=[];let inserted=false;
   for(const row of rows){if(originals.has(row)){if(!inserted){out.push(...barriers);inserted=true;}}else out.push(row);}
+  asked=rows.slice();answer=inserted?out:null;
   return inserted?out:rows;
  };
  return {profile:'coyote-boot-8042555',barriers,collidersForPlanning};

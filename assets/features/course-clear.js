@@ -71,7 +71,7 @@ export function install(G){
  const KEEP_NAME=/course|guide|chevron|marker|gate|jump|fence|rail|arena|stand|sign|horse|rider|bridle|saddle|npc|folk|house|barn|cottage|stable|build|bridge|treasure|shoe|glint|door|shop|store|inn|lodge|cabin|farm|mill|well|tent/i;
  const nameChain=o=>{let s='';for(let e=o;e&&e!==G.scene;e=e.parent)s+=(e.name||'')+'|';return s;};
  const onCharacter=o=>{for(let e=o;e&&e!==G.scene;e=e.parent){if(e.isBone||e.isSkinnedMesh)return true;if(/rider|hair|horse|mane|tail|pet|foal/i.test(e.name||''))return true;}return false;};
- const _m=new THREE.Matrix4(), _p=new THREE.Vector3(), _q=new THREE.Quaternion(), _s=new THREE.Vector3(), _z=new THREE.Matrix4().makeScale(0,0,0);
+ const _m=new THREE.Matrix4(), _p=new THREE.Vector3(), _z=new THREE.Matrix4().makeScale(0,0,0);
  // Soft cover can be mown but cannot identify the solid owner of a collider.
  // Its render radius changes with leaf art and scaling, never physical ownership.
  const SOLID_PLANT=/pine|tree|birch|oak|willow|stump|log|bush|shrub|hedge|boulder|geology|rock|stone|scrub|juniper|cactus|palm|copse|trunk|canopy|foliage|leaf/i;
@@ -79,6 +79,13 @@ export function install(G){
  const SOFT_COVER=/grass|flower|lupin|turf|reed|bulrush|fern|petal|tuft|brack|flora_(?:sage|scrub|mush|moss)/i;
  const fineCover=o=>{for(let e=o;e&&e!==G.scene;e=e.parent)if(e.userData?.fineGroundCover)return true;return false;};
  const instances=[];   // [{o,i,x,z,R,canOwnCollider}] for everything instanced, gathered once
+ const PLOT=4,rooted=new Map();   // those that can own a collider, by where they stand: a collider asks its own corner of the valley, not every plant there is
+ const plantsAt=(x,z,r,least)=>{
+  if(!rooted.size)for(const it of instances)if(it.canOwnCollider){const q=key(Math.floor(it.x/PLOT),Math.floor(it.z/PLOT)),a=rooted.get(q);if(a)a.push(it);else rooted.set(q,[it]);}
+  const far=Math.max(0.9,r+0.4),out=[],i1=Math.floor((x+far)/PLOT),j1=Math.floor((z+far)/PLOT);
+  for(let i=Math.floor((x-far)/PLOT);i<=i1;i++)for(let j=Math.floor((z-far)/PLOT);j<=j1;j++){const a=rooted.get(key(i,j));if(a)for(const it of a)if(it.R>=least&&Math.hypot(it.x-x,it.z-z)<far)out.push(it);}
+  return out;
+ };
  function gatherInstances(){
   instances.length=0; G.scene.updateMatrixWorld(true);
   G.scene.traverse(o=>{
@@ -94,8 +101,8 @@ export function install(G){
    const seedWood=o.userData.treeLayer==='wood'&&Array.isArray(o.userData.treePoints)&&SEED_WOOD_SPECIES.has(o.userData.treeSpecies);
    const canOwnCollider=(seedWood||SOLID_PLANT.test(nm))&&!SOFT_COVER.test(nm)&&!fineCover(o);
    for(let i=0;i<o.count;i++){
-    o.getMatrixAt(i,_m); _m.decompose(_p,_q,_s); const sc=Math.max(_s.x,_s.y,_s.z); if(sc<1e-4)continue;
-    _p.applyMatrix4(o.matrixWorld); instances.push({o,i,x:_p.x,z:_p.z,R:gr*sc*ws,canOwnCollider});
+    o.getMatrixAt(i,_m); const e=_m.elements,sx=Math.hypot(e[0],e[1],e[2]),sc=Math.max(_m.determinant()<0?-sx:sx,Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10])); if(sc<1e-4)continue;
+    _p.set(e[12],e[13],e[14]).applyMatrix4(o.matrixWorld); instances.push({o,i,x:_p.x,z:_p.z,R:gr*sc*ws,canOwnCollider});
    }
   });
  }
@@ -108,48 +115,50 @@ export function install(G){
  /* the way in, under the sign on the ring's north side: a tree there would shut the gate, even one that leans on a post */
  const inApproach=(x,z,r)=>ARENA.some(a=>a.town&&Math.abs(x-a.x)<4.2+r&&z<a.z-10&&z>a.z-28);
  let treasureSpots=[]; try{treasureSpots=(G.treasures&&G.treasures.spots&&G.treasures.spots())||[];}catch(e){}
- const box=new THREE.Box3(), ctr=new THREE.Vector3(), size=new THREE.Vector3(), wp=new THREE.Vector3();
+ const box=new THREE.Box3(), ctr=new THREE.Vector3(), size=new THREE.Vector3();
+ /* The ranch as one list, in the order a walk through the scene meets it: how deep a thing hangs, where it stands, what it
+    is called, and where its own parts end (so that a hidden thing is passed over with all that belongs to it). Written
+    once for each clearing: nothing moves while it is going on. Four questions are asked of it for every collider, and a walk
+    through the whole scene for each of them took a second of every start. */
+ let standing=null;
+ const OUT_ALL=1,OUT_INST=2,OUT_SOFT=4,BODY=8;   // why a walk does not go on into a thing; whether it has a body of its own to ask about
+ function theList(){
+  if(standing)return standing;standing=[];
+  const write=(o,depth,nm)=>{
+   if(depth>5)return;const M=o.matrixWorld.elements;
+   const e={o,depth,x:M[12],z:M[14],nm,end:0,is:(o.isSprite||o.isLight||o.isCamera||o.isBone?OUT_ALL:0)|(o.isInstancedMesh?OUT_INST:0)|(o.isInstancedMesh||o.isSkinnedMesh||fineCover(o)||SOFT_COVER.test(nm)?OUT_SOFT:0)|(depth>0&&(o.isMesh||o.isGroup)?BODY:0)};
+   standing.push(e);if(o.children)for(const ch of o.children)write(ch,depth+1,(ch.name||'')+'|'+nm);e.end=standing.length;
+  };
+  write(G.scene,0,'');return standing;
+ }
+ /* goes through all that stands within `reach` of a spot; `not`: what it does not go into; `see` ends the walk with true */
+ function among(x,z,reach,deep,not,see){
+  const L=theList();
+  for(let i=0;i<L.length;){const e=L[i];if(e.depth>deep||e.is&not||!e.o.visible){i=e.end;continue;}
+   if(e.is&BODY){const dx=e.x-x,dz=e.z-z;if(dx<reach&&dx>-reach&&dz<reach&&dz>-reach&&Math.hypot(dx,dz)<reach&&see(e))return true;}
+   i++;}
+  return false;
+ }
  function objectsNear(x,z,rad){
   const out=[];
-  const visit=(o,depth)=>{
-   if(depth>4||!o.visible||o.isInstancedMesh||o.isSprite||o.isLight||o.isCamera||o.isSkinnedMesh||o.isBone||fineCover(o)||SOFT_COVER.test(nameChain(o)))return;
-   if(depth>0&&(o.isMesh||o.isGroup)){
-    o.getWorldPosition(wp);
-    if(Math.hypot(wp.x-x,wp.z-z)<rad+14){
-     box.setFromObject(o); if(!box.isEmpty()){box.getCenter(ctr);box.getSize(size);
-      if(Math.hypot(ctr.x-x,ctr.z-z)<Math.max(0.9,rad)&&size.y>0.3&&Math.max(size.x,size.z)<Math.max(9,rad*5))out.push({o,w:Math.max(size.x,size.z),h:size.y,nm:nameChain(o)});}
-    }
-   }
-   if(o.children)for(const ch of o.children)visit(ch,depth+1);
-  };
-  visit(G.scene,0);
+  among(x,z,rad+14,4,OUT_ALL|OUT_SOFT,({o,nm})=>{
+   box.setFromObject(o); if(!box.isEmpty()){box.getCenter(ctr);box.getSize(size);
+    if(Math.hypot(ctr.x-x,ctr.z-z)<Math.max(0.9,rad)&&size.y>0.3&&Math.max(size.x,size.z)<Math.max(9,rad*5))out.push({o,w:Math.max(size.x,size.z),h:size.y,nm});}
+  });
   return out;
  }
  /* is something built (a barn, a stall, a stand, a fence, a house...) standing on this spot? */
  function builtNear(x,z,r){
-  let hit=false;
-  const visit=(o,depth)=>{
-   if(hit||depth>5||!o.visible||o.isInstancedMesh||o.isSprite||o.isLight||o.isCamera||o.isBone)return;
-   if(depth>0&&(o.isMesh||o.isGroup)&&o.name&&KEEP_NAME.test(o.name)&&!/fence|rail|sign|gate|jump/i.test(o.name)){
-    o.getWorldPosition(wp);
-    if(Math.hypot(wp.x-x,wp.z-z)<r+14){box.setFromObject(o);if(!box.isEmpty()){box.getCenter(ctr);box.getSize(size);
-     const hx=size.x/2+r+0.6, hz=size.z/2+r+0.6; if(Math.abs(ctr.x-x)<hx&&Math.abs(ctr.z-z)<hz)hit=true;}}
-    if(hit)return;
-   }
-   if(o.children)for(const ch of o.children)visit(ch,depth+1);
-  };
-  visit(G.scene,0);
-  return hit;
+  return among(x,z,r+14,5,OUT_ALL|OUT_INST,({o})=>{
+   if(!o.name||!KEEP_NAME.test(o.name)||/fence|rail|sign|gate|jump/i.test(o.name))return false;
+   box.setFromObject(o);if(box.isEmpty())return false;box.getCenter(ctr);box.getSize(size);
+   const hx=size.x/2+r+0.6, hz=size.z/2+r+0.6; return Math.abs(ctr.x-x)<hx&&Math.abs(ctr.z-z)<hz;
+  });
  }
  /* a run of wall is a segment and the cap laid on it: both go, or neither */
  function wallPieces(x,z){
   const out=[];
-  const visit=(o,depth)=>{
-   if(depth>4||!o.visible||o.isInstancedMesh)return;
-   if(o.isMesh&&depth>0){o.getWorldPosition(wp);if(Math.hypot(wp.x-x,wp.z-z)<0.6&&!KEEP_NAME.test(nameChain(o))){box.setFromObject(o);box.getSize(size);const w=Math.max(size.x,size.z);if(w>3&&w<8)out.push({o,nm:nameChain(o)});}}
-   if(o.children)for(const ch of o.children)visit(ch,depth+1);
-  };
-  visit(G.scene,0);
+  among(x,z,0.6,4,OUT_INST,({o,nm})=>{if(!o.isMesh||KEEP_NAME.test(nm))return;box.setFromObject(o);box.getSize(size);const w=Math.max(size.x,size.z);if(w>3&&w<8)out.push({o,nm});});
   return out;
  }
  /* is a piece of something bigger standing on this spot, too big for objectsNear to list: a landmark's merged mesh (the
@@ -157,18 +166,11 @@ export function install(G){
     not count. */
  const FLAT_NAME=/terrain|ground|water|road|river|grass|sky|path|track|surface|mist|cloud|course|guide|chevron/i;
  function solidOver(x,z){
-  let hit=false;
-  const visit=(o,depth)=>{
-   if(hit||depth>5||!o.visible||o.isSprite||o.isLight||o.isCamera||o.isBone)return;
-   if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&depth>0&&!FLAT_NAME.test(nameChain(o))){
-    o.getWorldPosition(wp);
-    if(Math.hypot(wp.x-x,wp.z-z)<40){box.setFromObject(o);if(!box.isEmpty()){box.getSize(size);
-     if(Math.max(size.x,size.z)<60&&size.y>0.4&&x>box.min.x&&x<box.max.x&&z>box.min.z&&z<box.max.z)hit=true;}}
-   }
-   if(o.children)for(const ch of o.children)visit(ch,depth+1);
-  };
-  visit(G.scene,0);
-  return hit;
+  return among(x,z,40,5,OUT_ALL,({o,nm})=>{
+   if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||FLAT_NAME.test(nm))return false;
+   box.setFromObject(o);if(box.isEmpty())return false;box.getSize(size);
+   return Math.max(size.x,size.z)<60&&size.y>0.4&&x>box.min.x&&x<box.max.x&&z>box.min.z&&z<box.max.z;
+  });
  }
  const blockers=[];   // what stays and is ridden round
  /* Ground another package has asked to be kept clear of trees (world-vistas' Chalk Mare mound and its viewing stone, which
@@ -179,17 +181,17 @@ export function install(G){
  function clearColliders(){
   for(let i=W.colliders.length-1;i>=0;i--){
    const c=W.colliders[i]; if(!c||c.keep||c.landform||c.r>=40)continue;   // landform: a mesa or the falls' rock face, never cleared (reroute rides round those)
-   if(c.r<=1.0&&(inZone(c.x,c.z)||inApproach(c.x,c.z,c.r))){const pl=instances.filter(it=>it.canOwnCollider&&it.R>=0.9&&Math.hypot(it.x-c.x,it.z-c.z)<Math.max(0.9,c.r+0.4));if(pl.length){pl.forEach(hideInst);W.colliders.splice(i,1);stats.collidersCleared++;stats.zoneCleared=(stats.zoneCleared||0)+1;continue;}}   // only with its tree: a visible bush keeps its body
+   if(c.r<=1.0&&(inZone(c.x,c.z)||inApproach(c.x,c.z,c.r))){const pl=plantsAt(c.x,c.z,c.r,0.9);if(pl.length){pl.forEach(hideInst);W.colliders.splice(i,1);stats.collidersCleared++;stats.zoneCleared=(stats.zoneCleared||0)+1;continue;}}   // only with its tree: a visible bush keeps its body
    let d=lineDist(c.x,c.z);
    /* a desert cactus from ranch3d.html's own planting says so on its collider; its model loads later, so it is taken
       here by the tag, and the model is laid without it when it arrives (or hidden now if it already has) */
-   if(c.plant&&(d<c.r+2.4||inTownArena(c.x,c.z,c.r))){instances.filter(it=>it.canOwnCollider&&it.R>=0.45&&Math.hypot(it.x-c.x,it.z-c.z)<Math.max(0.9,c.r+0.4)).forEach(hideInst);W.colliders.splice(i,1);stats.collidersCleared++;if(d>=c.r+2.4)stats.arenaCleared=(stats.arenaCleared||0)+1;continue;}
+   if(c.plant&&(d<c.r+2.4||inTownArena(c.x,c.z,c.r))){plantsAt(c.x,c.z,c.r,0.45).forEach(hideInst);W.colliders.splice(i,1);stats.collidersCleared++;if(d>=c.r+2.4)stats.arenaCleared=(stats.arenaCleared||0)+1;continue;}
    /* off the lines, a town arena's ring: only what grows or lies there (a plant, a tree or bush, a cactus, a loose
       rock) goes; anything built, or anything in a ring that is somebody's, stays */
    if(d>=c.r+2.4){
     if(c.r>=BIG||!inTownArena(c.x,c.z,c.r)||builtNear(c.x,c.z,c.r))continue;
     const took=()=>{W.colliders.splice(i,1);stats.collidersCleared++;stats.arenaCleared=(stats.arenaCleared||0)+1;};
-    const plants=instances.filter(it=>it.canOwnCollider&&it.R>=0.9&&Math.hypot(it.x-c.x,it.z-c.z)<Math.max(0.9,c.r+0.4));
+    const plants=plantsAt(c.x,c.z,c.r,0.9);
     if(plants.length){plants.forEach(hideInst);took();continue;}
     if(c.climb&&treasureSpots.some(t=>Math.hypot(t.x-c.x,t.z-c.z)<c.r+1))continue;
     const objs=objectsNear(c.x,c.z,c.r), keep=objs.some(k=>KEEP_NAME.test(k.nm)), veg=objs.filter(k=>VEG.test(k.nm)&&!KEEP_NAME.test(k.nm));
@@ -203,7 +205,7 @@ export function install(G){
    /* anything built standing here keeps its collider, whatever grows round it */
    if(builtNear(c.x,c.z,c.r)){if(d<c.r+0.9){blockers.push(c);(stats.blockers=stats.blockers||[]).push({x:+c.x.toFixed(1),z:+c.z.toFixed(1),r:+c.r.toFixed(2),names:['(built)']});}continue;}
    /* a plant with a trunk, instanced (grass and flowers round a collider do not make it a plant) */
-   const plants=instances.filter(it=>it.canOwnCollider&&it.R>=0.9&&Math.hypot(it.x-c.x,it.z-c.z)<Math.max(0.9,c.r+0.4));
+   const plants=plantsAt(c.x,c.z,c.r,0.9);
    if(plants.length){plants.forEach(hideInst);W.colliders.splice(i,1);stats.collidersCleared++;continue;}
    /* a rock: cleared unless a golden horseshoe sits on it (then it is ridden round) */
    if(c.climb){
@@ -276,6 +278,7 @@ export function install(G){
    else if(zs&&it.R>=0.9&&inZone(it.x,it.z))hideInst(it);
   }
   for(const o of dirty)o.instanceMatrix.needsUpdate=true; dirty.clear();
+  instances.length=0; rooted.clear(); standing=null;   // asked anew for the next clearing
  }
  function clear(routes){
   const boulderContact=G.photoscans?.snowpeakBoulderContact;
@@ -285,6 +288,7 @@ export function install(G){
   submission?.restoreAll();
   // Detailed field walls keep legacy proxies for this pass's established clearing rules.
   const fieldWalls=G.worldPaths?.fieldWallArt;fieldWalls?.beforeCourseClear?.();
+  rooted.clear(); standing=null;
   try{gatherInstances();}catch(e){console.error('course-clear gather',e);}
   try{clearColliders();}catch(e){console.error('course-clear colliders',e);}
   /* routes are only bent at install: by boot other packages have measured them (events2-ladder sets each race's time allowed

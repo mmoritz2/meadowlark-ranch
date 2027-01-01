@@ -112,7 +112,11 @@ export function createMakeRoom({G,rocks=[],groves=[],glades:asked=[],sites=LANDM
  }
 
  /* ---- stepping aside, and back ---- */
- const take=(list,these)=>{for(const o of these){const i=list.indexOf(o);if(i>=0)list.splice(i,1);}},give=(list,these)=>{for(const o of these)if(!list.includes(o))list.push(o);};
+ /* Who goes and who comes is noted for each list and written into it once, at the end: looking every single trunk up in a
+    list of thousands, a few hundred times, held the start up for a third of a second. The order stays as it would be. */
+ const books=new Map(),book=list=>{let b=books.get(list);if(!b)books.set(list,b={in:new Set(list),changed:false});return b;};
+ const take=(list,these)=>{const b=book(list);for(const o of these)if(b.in.delete(o))b.changed=true;},give=(list,these)=>{const b=book(list);for(const o of these)if(!b.in.has(o)){b.in.add(o);b.changed=true;}};
+ const writeDown=()=>{for(const [list,b]of books)if(b.changed){let k=0;for(const o of b.in)list[k++]=o;list.length=k;}books.clear();};
  function refresh(){
   if(!stats.begun)return 0;
   const t0=performance.now(),before=plan;plan=groundPlan(live());key=sign();
@@ -121,12 +125,14 @@ export function createMakeRoom({G,rocks=[],groves=[],glades:asked=[],sites=LANDM
    (away?take:give)(W.colliders,o.bodies);if(o.points.length){(away?take:give)(W.forestPoints,o.points);points++;}
    if(o.mesh)o.mesh.visible=!away;else if(o.grove){foldGrove(o.grove,away);if(away)W.solidWorld.unregister(o.grove.root);else W.solidWorld.register(o.grove.root,{primitives:true});}else o.t.madeRoom=away;
    for(const {owner,part}of o.t?.hollowpeakSolidParts||[]){(away?take:give)(owner.userData.solidParts,[part]);wood.add(owner);}}
+  writeDown();
   for(const root of wood){W.solidWorld.unregister(root);W.solidWorld.register(root);}
   for(const f of fields){let touched=false;
    for(let i=0;i<f.x.length;i++){if(f.x[i]!==f.x[i])continue;const away=plan.at(f.kind,f.x[i],f.z[i],.55,f.strewn),was=f.away.has(i);if(away===was)continue;
     if(away){f.mesh.getMatrixAt(i,m);f.away.set(i,m.clone());f.mesh.setMatrixAt(i,zero);}else{f.mesh.setMatrixAt(i,f.away.get(i));f.away.delete(i);}
     const l=f.bodies.get(i);if(l)(away?take:give)(W.colliders,l);touched=true;changed.rows++;}
    if(touched)f.mesh.instanceMatrix.needsUpdate=true;}
+  writeDown();
   const cover=bushes(),S=G.photoscans||{};
   if(changed.trees||points){G.followCam?.invalidateTrees?.();G.scene.getObjectByName('Pasture terrain')?.material.userData.setTrees?.(W.forestPoints);}
   if(changed.trees)S.redrawTrees?.();if(changed.dead)S.deadwood?.update(true);if(changed.floor)S.forestFloor?.redraw?.();

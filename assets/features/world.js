@@ -335,8 +335,11 @@ export function install(G){
  /* Arenas: a fenced ring round each town's jumping ellipse, a grandstand and a sign. Venue coords
     are what startCourse now reads from ev.at. */
  const ARENAS=[];
- // (asked for every blade of grass and every hoof print: plain loops, and most places are too far away to need the sums)
- const inRing=(x,z,more)=>{for(let i=0;i<arenaRings.length;i++){const a=arenaRings[i],A=a.A+more,B=a.B+more,u=x-a.x,v=z-a.z;if(u<A&&u>-A&&v<B&&v>-B&&(u/A)*(u/A)+(v/B)*(v/B)<1)return true;}return false;};
+ // (asked for every blade of grass and every hoof print: plain loops, most places are too far away to need the sums, and a
+ // coarse map of the valley, a square for every eight metres, knows at once where there is no ring at all)
+ const NEAR=new Uint8Array(128*128);let drawn=0;
+ const drawRings=()=>{drawn=arenaRings.length;for(const a of arenaRings){const A=a.A+4,B=a.B+4;for(let j=Math.max(0,(a.z-B+512)>>3),j1=Math.min(127,(a.z+B+512)>>3);j<=j1;j++)for(let i=Math.max(0,(a.x-A+512)>>3),i1=Math.min(127,(a.x+A+512)>>3);i<=i1;i++)NEAR[j*128+i]=1;}};
+ const inRing=(x,z,more)=>{if(drawn!==arenaRings.length)drawRings();if(!(x>-512&&x<512&&z>-512&&z<512)||!NEAR[((z+512)>>3)*128+((x+512)>>3)])return false;for(let i=0;i<arenaRings.length;i++){const a=arenaRings[i],A=a.A+more,B=a.B+more,u=x-a.x,v=z-a.z;if(u<A&&u>-A&&v<B&&v>-B&&(u/A)*(u/A)+(v/B)*(v/B)<1)return true;}return false;};
  G.arenaWay=(x,z)=>inRing(x,z,3)||arenaRings.some(a=>Math.abs(x-a.x)<6&&z<a.z&&z>a.z-a.B-15);G.arenaSand=(x,z)=>inRing(x,z,-.4);
  for(const rg of T.REGIONS){
   if(!rg.venue||rg.id==='ranch')continue;
