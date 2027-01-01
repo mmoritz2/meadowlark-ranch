@@ -17,8 +17,8 @@
     10. Golden horseshoes pay XP (inline).
     11. Fishing at four waters with species by spot, a rod and bobber, fish to sell or barter. */
 import {makeNaturalTree} from '../vegetation.js?v=ranch-life-1';
-import {installHollowpeakGoats} from '../hollowpeak-wildlife.mjs?v=in-slices-1';
-import {installWildAnimals} from '../wild-animals.mjs?v=in-slices-1';
+import {installHollowpeakGoats} from '../hollowpeak-wildlife.mjs?v=year-1';
+import {installWildAnimals} from '../wild-animals.mjs?v=year-1';
 import {smallMemory} from '../small-memory.mjs?v=yard-1';
 
 export const id='stats-progression';

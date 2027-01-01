@@ -20,7 +20,7 @@ export function install(G){
  }
  // Snow on the ground, on roofs and trees: decided while the game is still loading.
  // The days of the feast are white, and so is the whole winter, unless somebody has chosen another season for the land (land-year.js).
- const winter=(G.land?G.land.snow(runs()):runs())?import('../wreath-road/winter.js?v=wild-flowers-1').catch(()=>null):null;
+ const winter=(G.land?G.land.snow(runs()):runs())?import('../wreath-road/winter.js?v=year-1').catch(()=>null):null;
  let whiter=null;const whiten=()=>{if(!winter)return;winter.then(w=>{if(!w)return;whiter||=w.letItSnow(G);whiter?.pass?.();if(document.getElementById('load'))setTimeout(whiten,400);});};
  G.on('boot',()=>{booted=true;whiten();setTimeout(()=>{if(runs())open();else if(GIFTS.some(g=>worn(kept(),g)))openGifts().then(g=>g.refresh(kept()));},60);});
  G.on('tick',(dt,t)=>{feast?.tick(dt,t);gifts?.tick(dt,t);});
