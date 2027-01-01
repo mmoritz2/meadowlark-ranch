@@ -13,6 +13,7 @@ export function pastureDiffuseResponse(normalDotLight){
  const n=clamp(normalDotLight,-1,1),q=PASTURE_LIGHT_VISIBILITY;
  return q.front*Math.max(n,0)+q.back*Math.max(-n,0)+q.edge*(1-Math.abs(n));
 }
+import {LAND,GRASS} from './land-year.mjs?v=1';
 export function installPastureLighting(material,{seed=false,daylight=null}={}){
  if(material.userData.pastureLighting)return material;
  const before=material.onBeforeCompile,cache=material.customProgramCacheKey.bind(material);
@@ -21,7 +22,9 @@ export function installPastureLighting(material,{seed=false,daylight=null}={}){
   if(!shader.vertexShader.includes('#include <begin_vertex>')||!shader.fragmentShader.includes('#include <aomap_fragment>')||!shader.fragmentShader.includes('#include <lights_physical_pars_fragment>'))throw Error('Pasture shading requires standard surface hooks');
   shader.vertexShader='varying float pastureLeafHeight;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    pastureLeafHeight=clamp(${seed?'position.y / .24':'uv.y'},0.0,1.0);`);
-  shader.fragmentShader='varying float pastureLeafHeight;\n'+shader.fragmentShader;
+  shader.uniforms.landYear=LAND;
+  shader.fragmentShader='uniform vec2 landYear;varying float pastureLeafHeight;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    diffuseColor.rgb*=${GRASS};`);
   if(daylight){
    shader.uniforms.pasturePigmentDay=daylight;
    shader.vertexShader='varying float pastureLivingPigment;\n'+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>

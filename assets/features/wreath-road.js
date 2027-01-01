@@ -4,7 +4,6 @@
    A gift that is worn (neck wreath, saddle lantern, stall bell) stays all year. */
 import {feastRuns,feastYear,feastOn,daysLeft,GIFTS} from '../wreath-road/rules.mjs?v=letters-1';
 import {WORDS,giftRows} from '../wreath-road/words.mjs?v=feasts-1';
-const winter=feastRuns(typeof location==='undefined'?'':location.search,new Date())?import('../wreath-road/winter.js?v=wild-flowers-1').catch(()=>null):null;
 export const id='wreath-road';
 export function install(G){
  const T=G.THREE,S=G.save,search=typeof location==='undefined'?'':location.search,runs=()=>feastRuns(search,new Date());
@@ -20,6 +19,8 @@ export function install(G){
    const v=await import('../wreath-road/valley.js?v=new-year-1');await v.dressValley({G,feast,kept,open:openPanel});})().catch(e=>{console.error('wreath road',e);}).finally(()=>{opening=null;});return opening;
  }
  // Snow on the ground, on roofs and trees: decided while the game is still loading.
+ // The days of the feast are white, and so is the whole winter, unless somebody has chosen another season for the land (land-year.js).
+ const winter=(G.land?G.land.snow(runs()):runs())?import('../wreath-road/winter.js?v=wild-flowers-1').catch(()=>null):null;
  let whiter=null;const whiten=()=>{if(!winter)return;winter.then(w=>{if(!w)return;whiter||=w.letItSnow(G);whiter?.pass?.();if(document.getElementById('load'))setTimeout(whiten,400);});};
  G.on('boot',()=>{booted=true;whiten();setTimeout(()=>{if(runs())open();else if(GIFTS.some(g=>worn(kept(),g)))openGifts().then(g=>g.refresh(kept()));},60);});
  G.on('tick',(dt,t)=>{feast?.tick(dt,t);gifts?.tick(dt,t);});

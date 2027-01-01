@@ -420,7 +420,8 @@ export function install(G){
       +(G.small.life.last?'<div class="setRow"><span class="lbl">Last time it closed by itself<span class="sub">'+(l=>(l.riding?'While riding':'While loading')+', after '+l.seconds+' seconds, with the '+['full','light','lightest'][l.light]+' world ('+G.small.life.falls+' in all)')(G.small.life.last)+'</span></span></div>':''):'')
      +'<div class="setRow"><span class="lbl">Glow (bloom)<span class="sub">Sunlight through the dust; off on Low</span></span><button data-fx="acct:bloom">'+(Q&&Q.bloom()?'✨ On — turn off':'Off — turn on')+'</button></div>'
      +'<div class="setRow"><span class="lbl">Auto-adjust<span class="sub">Step down a tier when the frame rate drops</span></span><button data-fx="acct:autoq">'+(s.qualityLocked?'Off — turn on':'✅ On — keep my choice')+'</button></div>'
-     +'<div class="setRow"><span class="lbl">Seasons<span class="sub">The same as outside your window. Which half of the world do you live in?</span></span>'+[[0,'Northern half'],[1,'Southern half']].map(([v,l])=>'<button data-fx="sn:south:'+v+'" class="'+(!!s.south===!!v?'claimBtn':'')+'">'+(!!s.south===!!v?'✅ ':'')+l+'</button>').join('')+'</div>';
+     +'<div class="setRow"><span class="lbl">Seasons<span class="sub">The same as outside your window. Which half of the world do you live in?</span></span>'+[[0,'Northern half'],[1,'Southern half']].map(([v,l])=>'<button data-fx="sn:south:'+v+'" class="'+(!!s.south===!!v?'claimBtn':'')+'">'+(!!s.south===!!v?'✅ ':'')+l+'</button>').join('')+'</div>'
+     +'<div class="setRow"><span class="lbl">How the land looks<span class="sub">Snow in winter, blossom in spring, gold in autumn. Or the season you like best, all year'+(G.land?.waits?'. The snow counts from the next start':'')+'</span></span>'+[['auto','With the year'],['bloom','Spring'],['sun','Summer'],['ember','Autumn'],['frost','Winter']].map(([v,l])=>'<button data-fx="acct:land:'+v+'" class="'+((s.land||'auto')===v?'claimBtn':'')+'">'+((s.land||'auto')===v?'✅ ':'')+l+'</button>').join('')+(G.land?.waits?'<button data-fx="acct:landnow">Start again now</button>':'')+'</div>';
    }else if(setTab==='controls'){
     h+='<span style="font-size:11px;color:#8c7a63">Tap Remap, then press the key you want. Panel keys change at once; the rest apply on your next visit. Riding keys are fixed.</span>';
     h+=Object.keys(KEY_LABELS).map(k=>{const code=liveMap[k]||'';const def=code===T.KEYMAP[k];return '<div class="setRow"><span class="lbl">'+KEY_LABELS[k]+'</span><kbd>'+esc(String(code).replace(/^Key|^Digit/,'').replace('ShiftLeft','Shift').replace('Enter','↵'))+'</kbd><button data-fx="acct:remap:'+k+'" '+(pendingRemap===k?'class="claimBtn"':'')+'>'+(pendingRemap===k?'Press a key…':'Remap')+'</button>'+(def?'':'<button data-fx="acct:unmap:'+k+'" title="Back to default">↺</button>')+'</div>';}).join('');
@@ -460,8 +461,9 @@ export function install(G){
   else if(op==='testSound'){G.sChime();G.sCoin();}
   else if(op==='quality'){if(G.gfx)G.gfx.apply(arg);S.sync(s=>{s.quality=arg;s.qualityLocked=true;});rr();toast((G.gfx&&G.gfx.labels[arg])||('🎚️ Graphics: '+arg));}
   else if(op==='light'&&G.small){G.small.life.choose(+arg);rr();}
-  else if(op==='lightnow')location.reload();
+  else if(op==='lightnow'||op==='landnow')location.reload();
   else if(op==='bloom'){if(G.gfx)G.gfx.setBloom(!G.gfx.bloom());rr();}
+  else if(op==='land'){G.land?.choose(arg);rr();}
   else if(op==='autoq'){S.sync(s=>{s.qualityLocked=!s.qualityLocked;});rr();}
   else if(op==='remap'){pendingRemap=arg;rr();toast('⌨️ Press the key for '+(KEY_LABELS[arg]||arg)+' — Esc to cancel');}
   else if(op==='unmap'){remapKey(arg,T.KEYMAP[arg]);rr();}

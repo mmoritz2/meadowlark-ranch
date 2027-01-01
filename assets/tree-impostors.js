@@ -1,3 +1,4 @@
+import {LAND,LEAF_VERTEX,LEAF_FRAGMENT} from './land-year.mjs?v=1';
 import {LEAF_THROUGH_GLSL} from './leaf-through.mjs?v=leaf-through-1';
 import {patchSeeThrough} from './see-through.mjs?v=see-through-2';
 // Alpha-to-coverage consumes fragment alpha to select MSAA samples. It must
@@ -44,13 +45,14 @@ export function patchFoliageCoverage(shader,renderer) {
 // The atlas includes bark, so its green-leaf mask leaves woody pixels untouched.
 // The same palette is used on full geometry and distant views to avoid LOD colour pops.
 export function patchSeasonalFoliage(shader,atlas=false,daylight=null) {
-  shader.vertexShader='varying vec3 seasonalTint;\n'+shader.vertexShader;
+  const turns=!!daylight;if(turns)shader.uniforms.landYear=LAND;   // summer leaves go with the year, needles do not
+  shader.vertexShader=(turns?'uniform vec2 landYear;varying float landBloom;\n':'')+'varying vec3 seasonalTint;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
     seasonalTint=vec3(1.0);
     #ifdef USE_INSTANCING_COLOR
       seasonalTint=instanceColor;
-    #endif`);
-  shader.fragmentShader='varying vec3 seasonalTint;\n'+shader.fragmentShader;
+    #endif${turns?LEAF_VERTEX:''}`);
+  shader.fragmentShader=(turns?'varying float landBloom;\n':'')+'varying vec3 seasonalTint;\n'+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
     vec3 originalLeaf=diffuseColor.rgb;
     #include <color_fragment>
@@ -61,7 +63,7 @@ export function patchSeasonalFoliage(shader,atlas=false,daylight=null) {
     float leafMask=${atlas ? `smoothstep(.88,1.12,originalLeaf.g/max(originalLeaf.r,.0001))*
       smoothstep(1.05,1.32,originalLeaf.g/max(originalLeaf.b,.0001))` : '1.0'};
     vec3 baseLeaf=mix(diffuseColor.rgb,originalLeaf,season);
-    diffuseColor.rgb=mix(baseLeaf,leafLuma*pigment*1.25,season*leafMask);`);
+    diffuseColor.rgb=mix(baseLeaf,leafLuma*pigment*1.25,season*leafMask);${turns?LEAF_FRAGMENT:''}`);
   if(daylight){
     // One existing daylight uniform, shared with the turf. The compact home
     // support ends before the northern cold floor; dry foothills stay exact.

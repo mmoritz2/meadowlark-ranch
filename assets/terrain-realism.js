@@ -1,3 +1,4 @@
+import {LAND,GRASS} from './land-year.mjs?v=1';
 import {FROSTPINE_TRANSITION_GLSL,FROSTPINE_TRANSITION_PROFILE} from './frostpine-transition.mjs?v=valley-tales-3';
 import {normalizeGroundRouteEntries} from './ground-route-entries.mjs?v=route-ground-2';
 import {applyChalkGrazingPixels} from './chalk-grazing.mjs?v=chalk-grazing-1';
@@ -155,7 +156,7 @@ export function createTerrainSurface({THREE, renderer, grass, bump, managedAt=()
   material.userData.riverSoil={color:uniforms.terrainSoil,properties:uniforms.soilDetail,ready:soilReady};
   material.userData.snowSurface={color:uniforms.terrainSnow};
   material.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, uniforms);
+    Object.assign(sh.uniforms, uniforms);sh.uniforms.landYear=LAND;
     sh.vertexShader = 'attribute float hollowSnow; varying float terrainHollowSnow; attribute float chalkRelief; varying float terrainChalkRelief; varying vec3 terrainPosition; varying vec3 terrainNormal;\n' + sh.vertexShader;
     sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       terrainHollowSnow = hollowSnow;
@@ -168,7 +169,7 @@ export function createTerrainSurface({THREE, renderer, grass, bump, managedAt=()
       uniform sampler2D meadowDetail, stoneDetail, litterDetail;
       uniform sampler2D meadowARM, stoneARM, litterARM;
       uniform sampler2D soilDetail;
-      uniform float wetWeather,soilReady;
+      uniform float wetWeather,soilReady;uniform vec2 landYear;
       /* A multiply-and-fract hash rather than fract(sin(dot(...))). It is a handful of cheap
          arithmetic ops instead of a transcendental, which matters once the ground asks for eight
          noise lookups a pixel and the ground is most of the screen; it is also better behaved
@@ -278,6 +279,7 @@ export function createTerrainSurface({THREE, renderer, grass, bump, managedAt=()
       tint=mix(tint,tint*vec3(1.22,1.07,.74),foothillDry*.70);
       turf *= tint;
       turf=mix(vec3(dot(turf,vec3(.2126,.7152,.0722))),turf,.93);
+      turf*=${GRASS};
 
       /* One fetch, two fields — see the mask canvas above. The canopy edge is pushed around by
          stand so the treeline on the ground is ragged rather than a set of soft circles. */

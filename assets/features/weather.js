@@ -25,7 +25,7 @@ export function install(G){
  /* ---- the sky's numbers, for the place the rider is in ---- */
  function read(dt,f){
   const n=sky.now,reg=G.atmos?.reg||{};
-  const want=S.snowing&&sky.held?1:winter()?1:smooth(reg.snow||0,.12,.55);cold+=(want-cold)*(dt?1-Math.exp(-dt*.8):1);dry=reg.badland||0;
+  const want=S.snowing&&sky.held?1:G.wreathRoad?.white?1:smooth(reg.snow||0,.12,.55);cold+=(want-cold)*(dt?1-Math.exp(-dt*.8):1);dry=reg.badland||0;
   const shut=smooth(n.cloud*.55+n.dark*.5,.24,.98);
   air.rain=n.rain*(1-cold)*(1-.6*dry);air.snow=n.rain*cold;air.grey=shut;air.dark=n.dark*n.dark*(1-.35*(f.night||0));air.mist=n.mist*(1-.7*dry);air.bow=n.bow*smooth(f.sun??30,.5,4)*(1-air.rain);
   WIND.wet.value=air.wet;WIND.blow.value=air.wind=cl(gust(t,n.wind)*(1+.25*dry));WIND.clock.value+=dt*(.55+1.1*n.wind);
