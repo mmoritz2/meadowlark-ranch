@@ -258,7 +258,7 @@ test('the Brumby herd of the red country is one breed only and trusts a rider al
 });
 test('the forest pony herd of Amberwood is one breed only and trusts a rider alone',()=>{
  const f=fixture({herdId:'gotlanders'});assert.equal(f.member.wb.breed,'gotland');assert.equal(f.member.coop,false);
- const k=fixture({herdId:'koniks'});assert.equal(k.member.wb.breed,'konik');assert.equal(k.member.coop,false);
+ const d=fixture({herdId:'namibs'});assert.equal(d.member.wb.breed,'namib');assert.equal(d.member.coop,false);const k=fixture({herdId:'koniks'});assert.equal(k.member.wb.breed,'konik');assert.equal(k.member.coop,false);
  f.member.trust=100;f.api.checkTame(f.member);assert(f.member.taming);
 });
 test('the takhi herd is one breed only and trusts a rider alone',()=>{

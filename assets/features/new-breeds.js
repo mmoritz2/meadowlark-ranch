@@ -114,7 +114,7 @@ const LOYAL_DAYS=5;
 /* Coat genetics for the breeding package's foal colours (its loci: E A Cr D G Rn To Lp Z). The Connemara
    carries roan, dun and grey, the Rocky Mountain Horse silver, the Camargue is always grey, the Suffolk
    always chestnut. */
-const GENES={connemara:{E:'Ee',A:'Aa',G:'nG',D:'nD',Rn:'nRn'},suffolk:{E:'ee',A:'AA'},rockymtn:{E:'EE',A:'Aa',Z:'nZ'},hanover:{E:'Ee',A:'Aa'},
+const GENES={connemara:{E:'Ee',A:'Aa',G:'nG',D:'nD',Rn:'nRn'},suffolk:{E:'ee',A:'AA',Fl:'nFl'},rockymtn:{E:'EE',A:'Aa',Z:'nZ'},hanover:{E:'Ee',A:'Aa'},
  camargue:{E:'Ee',A:'Aa',G:'GG'},lusitano:{E:'Ee',A:'Aa',G:'nG'}};
 
 /* The ground palettes: [what the player reads, dark blotch, base, light blotch] (sRGB). */

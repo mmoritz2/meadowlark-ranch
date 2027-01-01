@@ -767,6 +767,8 @@ export function install(G){
   {id:'gotlanders',region:'gotlanders',x:252,z:-290,r:17,n:4,label:'Forest pony herd',own:[['Forest Brown','#7d6c56','#221d1a'],['Bark Bay','#70452b','#1f1712'],['Amber Gold','#c49a58','#241a14'],['Night Black','#2a2a2e','#141317']].map(([variant,body,mane])=>({breed:'gotland',variant,body,mane,base:6}))},
   /* The little grey horses of the wet meadows, on the far bank of the river where the ferry lands. */
   {id:'koniks',region:'koniks',x:154,z:188,r:17,n:4,label:'River horse herd',own:[['River Mouse','#8f8b84','#1f1c1b'],['Morning Mist','#b3aea5','#3a3633'],['Reed Gold','#c49a58','#2a1d14'],['Otter Brown','#5c4028','#1d1714']].map(([variant,body,mane])=>({breed:'konik',variant,body,mane,base:6}))},
+  /* The desert horses, on the open sand north of the old station. */
+  {id:'namibs',region:'namibs',x:-301,z:231,r:17,n:4,label:'Desert herd',own:[['Desert Sun','#b07a46','#2a1f18'],['Dusk Brown','#6b4630','#1e1713'],['Red Dune','#a65a31','#8a4a28'],['Pale Sand','#c9a877','#3a2c20']].map(([variant,body,mane])=>({breed:'namib',variant,body,mane,base:6}))},
  ];
  /* Two more come and go: Hob's little herd (old-maps.js) and the horses of the night (night-herd.js). */
  P.HERD_KINDS=[...WILD_HERDS,{id:'hob'},{id:'owls'}];G.net?.words?.add('herd',P.HERD_KINDS.map(h=>h.id));P.WILD_HERDS=WILD_HERDS;P.herds=[];let wildSerial=0,wildFeedSerial=0;

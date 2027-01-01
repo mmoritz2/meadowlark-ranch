@@ -60,28 +60,28 @@ const TRAIT_MAX_LVL=3, PRESTIGE_CHANCE=0.06;
 /* Breeding potions. Consumed on one breeding; they drop from events, the week and the foal questline, Marta sells four of them for
    coins (never gems), and all of them can be cooked at her kettle: what each does is written in assets/kettle/potions.mjs. */
 
-/* Coat genetics for real breeds. Nine loci: extension and agouti make chestnut, bay or
-   black; cream, dun and silver dilute; grey, roan, tobiano and leopard pattern. One allele
+/* Coat genetics for real breeds. Ten loci: extension and agouti make chestnut, bay or
+   black; cream, dun and silver dilute; grey, roan, tobiano and leopard pattern; flaxen gives a chestnut its blond mane. One allele
    from each parent per locus, so a foal can wear a coat neither parent showed. */
-const LOCI=['E','A','Cr','D','G','Rn','To','Lp','Z'];
-const DOM={E:'E',A:'A',Cr:'Cr',D:'D',G:'G',Rn:'Rn',To:'To',Lp:'Lp',Z:'Z'};
-const REC={E:'e',A:'a',Cr:'n',D:'n',G:'n',Rn:'n',To:'n',Lp:'n',Z:'n'};
+const LOCI=['E','A','Cr','D','G','Rn','To','Lp','Z','Fl'];
+const DOM={E:'E',A:'A',Cr:'Cr',D:'D',G:'G',Rn:'Rn',To:'To',Lp:'Lp',Z:'Z',Fl:'Fl'};
+const REC={E:'e',A:'a',Cr:'n',D:'n',G:'n',Rn:'n',To:'n',Lp:'n',Z:'n',Fl:'n'};
 const BREED_GENES={
- 'bay-sporthorse':{E:'Ee',A:'Aa'},bay:{E:'Ee',A:'Aa'},chestnut:{E:'ee',A:'AA'},palomino:{E:'ee',A:'Aa',Cr:'nCr'},haflinger:{E:'ee',A:'AA'},
+ 'bay-sporthorse':{E:'Ee',A:'Aa'},bay:{E:'Ee',A:'Aa'},chestnut:{E:'ee',A:'AA',Fl:'nFl'},palomino:{E:'ee',A:'Aa',Cr:'nCr'},haflinger:{E:'ee',A:'AA',Fl:'FlFl'},
  grey:{E:'Ee',A:'Aa',G:'nG'},black:{E:'EE',A:'aa'},pinto:{E:'Ee',A:'Aa',To:'nTo'},appaloosa:{E:'Ee',A:'Aa',Lp:'nLp'},sunset:{E:'ee',A:'Aa'},
- iceland:{E:'Ee',A:'Aa',Rn:'nRn'},welsh:{E:'Ee',A:'Aa'},stock:{E:'Ee',A:'Aa',Rn:'nRn'},fjord:{E:'Ee',A:'AA',D:'DD'},morgan:{E:'Ee',A:'Aa'},
+ iceland:{E:'Ee',A:'Aa',Rn:'nRn',Fl:'nFl'},welsh:{E:'Ee',A:'Aa',Fl:'nFl'},stock:{E:'Ee',A:'Aa',Rn:'nRn'},fjord:{E:'Ee',A:'AA',D:'DD'},morgan:{E:'Ee',A:'Aa'},
  thoro:{E:'Ee',A:'Aa'},knab:{E:'Ee',A:'Aa',Lp:'nLp'},vanner:{E:'EE',A:'aa',To:'nTo'},marwari:{E:'Ee',A:'Aa',To:'nTo'},lipiz:{E:'Ee',A:'Aa',G:'GG'},
  sport:{E:'EE',A:'aa'},akhal:{E:'ee',A:'Aa',Cr:'nCr'},percheron:{E:'Ee',A:'aa',G:'nG'},shire:{E:'EE',A:'aa',Rn:'nRn'},clyde:{E:'Ee',A:'Aa',To:'nTo'},
 };
 const BASE_HEX={
- chestnut:['#9c4f23','#6e3617','none'],bay:['#8a5a2b','#332214','points','#241a12'],black:['#26262e','#101015','sooty'],
+ chestnut:['#9c4f23','#6e3617','none'],flaxen:['#a8602c','#e8d6ae','none'],bay:['#8a5a2b','#332214','points','#241a12'],black:['#26262e','#101015','sooty'],
  palomino:['#d9a85c','#f4e6c5','none'],buckskin:['#c2a06a','#2a1f16','points','#241a12'],smokyblack:['#2e2a2a','#171515','sooty'],
  cremello:['#f2e8d0','#fbf5e6','none'],perlino:['#efe0c8','#e8d8b8','none'],smokycream:['#e8e0d8','#d8d0c8','none'],
  reddun:['#c48a5a','#8a5230','dun','#6a3a1e'],baydun:['#c2a06a','#3a3428','dun','#3a3024'],grulla:['#7d7a70','#2a2622','dun','#3a3024'],
  silverbay:['#7a5a3a','#d8d0c8','points','#4a3a2a'],silverblack:['#5a4a48','#d8d0c8','dapple'],
  grey:['#b9bec6','#787f8a','dapple'],
 };
-const BASE_LABEL={chestnut:'Chestnut',bay:'Bay',black:'Black',palomino:'Palomino',buckskin:'Buckskin',smokyblack:'Smoky Black',cremello:'Cremello',perlino:'Perlino',smokycream:'Smoky Cream',
+const BASE_LABEL={chestnut:'Chestnut',flaxen:'Flaxen Chestnut',bay:'Bay',black:'Black',palomino:'Palomino',buckskin:'Buckskin',smokyblack:'Smoky Black',cremello:'Cremello',perlino:'Perlino',smokycream:'Smoky Cream',
  reddun:'Red Dun',baydun:'Bay Dun',grulla:'Grulla',silverbay:'Silver Bay',silverblack:'Silver Dapple',grey:'Grey'};
 /* Every coat name phenotype() and the foal hook below can write: a ranch from outside may hold these and no others (assets/ranch-shape.mjs). */
 const COAT_LABELS=Object.values(BASE_LABEL).flatMap(l=>['',' Tobiano',' Leopard',' Blanket',' Roan'].flatMap(p=>[l+p,l+p+' (mutation)']));
@@ -208,7 +208,7 @@ export function install(G){
  G.on('rebuild',()=>{rideCache.h=null;});
 
  /* ---- 4. coat genetics ---------------------------------------------------------------- */
- function pair(str){if(Array.isArray(str))return str.slice(0,2);if(!str)return null;const m=str.match(/Cr|Rn|To|Lp|[EAeaDGZn]/g);return m&&m.length===2?m:null;}
+ function pair(str){if(Array.isArray(str))return str.slice(0,2);if(!str)return null;const m=str.match(/Cr|Rn|To|Lp|Fl|[EAeaDGZn]/g);return m&&m.length===2?m:null;}
  function normLocus(L,arr){const d=DOM[L];return arr.slice().sort((x,y)=>(x===d?0:1)-(y===d?0:1));}
  function deriveGenes(h){
   const base=Object.assign({},BREED_GENES[h.breed]||{E:'Ee',A:'Aa'});
@@ -216,6 +216,7 @@ export function install(G){
   if(vl){
    if(/black|raven|jet|mohawk|braided/.test(vl)){base.E='EE';base.A='aa';}
    if(/chestnut|sorrel|flaxen|liver|red /.test(vl)||vl==='red'){base.E='ee';}
+   if(/flaxen/.test(vl))base.Fl='FlFl';
    if(/palomino|golden|gold|cream|champagne/.test(vl)){base.E='ee';base.Cr='nCr';}
    if(/buckskin/.test(vl)){base.E='Ee';base.A='Aa';base.Cr='nCr';}
    if(/cremello/.test(vl)){base.E='ee';base.Cr='CrCr';}
@@ -233,7 +234,7 @@ export function install(G){
    g[L]=normLocus(L,p);}
   return g;
  }
- function genesOf(h){if(!h)return null;if(!h.genes)h.genes=deriveGenes(h);return h.genes;}
+ function genesOf(h){if(!h)return null;if(!h.genes)h.genes=deriveGenes(h);else if(!h.genes.Fl&&!h.coatHow)h.genes.Fl=deriveGenes(h).Fl;return h.genes;}   // flaxen came later: a horse that was not born here learns it from its breed
  function mixGenes(ga,gb){const g={};for(const L of LOCI){const a=ga[L]||[REC[L],REC[L]],b=gb[L]||[REC[L],REC[L]];g[L]=normLocus(L,[a[Math.floor(Math.random()*2)],b[Math.floor(Math.random()*2)]]);}return g;}
  function phenotype(genes,seed){
   const has=L=>genes[L]&&genes[L].some(x=>x===DOM[L]), cnt=L=>genes[L]?genes[L].filter(x=>x===DOM[L]).length:0;
@@ -243,6 +244,7 @@ export function install(G){
   else if(cr===1)base={chestnut:'palomino',bay:'buckskin',black:'smokyblack'}[base];
   else if(has('D'))base={chestnut:'reddun',bay:'baydun',black:'grulla'}[base];
   else if(has('Z')&&base!=='chestnut')base=base==='bay'?'silverbay':'silverblack';
+  else if(has('Fl')&&base==='chestnut')base='flaxen';
   const grey=has('G'), hx=grey?BASE_HEX.grey:BASE_HEX[base];
   let mark=hx[2]||'none', markCol=hx[3]||null;
   const parts=[grey?'Grey':BASE_LABEL[base]];

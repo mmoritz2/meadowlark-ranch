@@ -82,6 +82,14 @@ export const BREED_KINDS=Object.freeze({
  foxtrotter:kind(['#c68c48','#e8d9b4'],[.62,.50,.33],{tall:1.52,core:[.40,.29,.16]}),
  tersk:kind(['#d3d2d1','#c9c8c8'],[.46,.455,.45],{mark:'dapple',tall:1.53,finish:'silver',core:[.20,.195,.20]}),
  clevelandbay:kind(['#8f4a26','#1e1816'],[.0165,.0145,.0140],{tall:1.66}),
+ // Seven more from all over the world, one of them wild.
+ comtois:kind(['#7d3f22','#e6d6b2'],[.60,.49,.325],{tall:1.57,tip:[.70,.62,.47],feather:[.36,.215,.105]}),
+ frederiksborg:kind(['#b06532','#ead9b4'],[.62,.51,.345],{tall:1.60,core:[.42,.31,.18]}),
+ mangalarga:kind(['#d9c9a4','#efe6d4'],[.66,.60,.50],{mark:'pinto',tall:1.50,tip:[.76,.71,.62]}),
+ irishdraught:kind(['#a9adb3','#5a5d64'],[.060,.062,.070],{mark:'dapple',tall:1.66,tip:[.20,.205,.22]}),
+ newfoundland:kind(['#b98472','#5c2c1a'],[.080,.031,.0150],{mark:'roan',tall:1.32,tip:[.26,.125,.066],feather:[.105,.042,.0200]}),
+ mongolian:kind(['#c9a566','#241c17'],[.0200,.0165,.0150],{mark:'dun',tall:1.30,tip:[.120,.082,.050]}),
+ namib:kind(['#b07a46','#2a1f18'],[.0290,.0210,.0165],{tall:1.47,tip:[.125,.072,.040]}),
  // Long ears and stripes, and two rare horses. What a zebra or a donkey wears stays under every colour.
  zebra:kind(['#e6e1d6','#1f1b1a'],[.045,.040,.037],{tall:1.36,keep:true,up:true,core:[.020,.0175,.0165],bars:[.58,.54,.47],tip:[.16,.145,.130]}),
  donkey:kind(['#8f8a82','#2b2522'],[.050,.043,.039],{tall:1.20,keep:true,up:true,core:[.030,.026,.024],tip:[.15,.135,.120]}),
@@ -105,7 +113,7 @@ export const BREED_KINDS=Object.freeze({
 });
 /** The young ones: light foals of riding horses and winged horses, sturdy ones of ponies and heavy horses. A foal has a shape of its own
  * (tools/akhal/breeds.py, FOAL) and the coat of his breed. His body is as tall as his breed's: whoever sets him down makes him smaller. */
-const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski','americancream','ardennes','chincoteague','yakut','boulonnais','breton','finnhorse','drumhorse','poa','konik','merens','hucul']);
+const STURDY=new Set(['chestnut','haflinger','iceland','welsh','fjord','connemara','dales','vanner','percheron','shire','clyde','suffolk','belgian','highland','exmoor','blackforest','noriker','przewalski','americancream','ardennes','chincoteague','yakut','boulonnais','breton','finnhorse','drumhorse','poa','konik','merens','hucul','comtois','newfoundland','mongolian']);
 const LIKE_NO_HORSE={donkey:'foal-donkey',poitou:'foal-donkey',mule:'foal-donkey',zebra:'foal-zebra'};
 export const foalShapeOf=shape=>LIKE_NO_HORSE[shape]||(STURDY.has(shape)?'foal-sturdy':'foal');
 /** Which of these bodies a row of the catalogue stands on: its own breed, or the one it borrows. */

@@ -263,7 +263,7 @@ const ready=()=>window.render_game_to_text&&(()=>{try{const s=JSON.parse(render_
   pl.speed=0;
   return out;
  });
- check('every herd spawns 3-4 members inside its range',r8.herds.length===10&&r8.herds.every(h=>h.n>=3&&h.within),r8.herds);
+ check('every herd spawns 3-4 members inside its range',r8.herds.length===11&&r8.herds.every(h=>h.n>=3&&h.within),r8.herds);
  check('region-exclusive coats stay in their region; the single stray is retired',r8.exclusiveOk&&r8.anyExclusive&&r8.strays,{ok:r8.exclusiveOk,any:r8.anyExclusive,strays:r8.strays});
  check('trust HUD: bar shown, >20% after 3 s halted',r8.hud.display==='block'&&r8.hud.fill>20&&/%/.test(r8.hud.txt)&&!r8.hud.fled,r8.hud);
  check('E offers a carrot: +25 trust, carrot spent',r8.nearKind==='wild'&&/carrot/i.test(r8.ctx)&&r8.carrot.dTrust>=24&&r8.carrot.carrots===4,{near:r8.nearKind,ctx:r8.ctx,c:r8.carrot});

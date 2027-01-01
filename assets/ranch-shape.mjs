@@ -172,7 +172,7 @@ export const HORSE=obj({
  hair:obj({mane:one('mane'),tail:one('tail')}),
  acc:worn('worn'),accGear:map(one(['pad','bridle']),either(v=>v===''?v:undefined,no('tack'))),fx:worn('fantasy'),   // accGear: the piece a pad or bridle from the shop was put over
  gear:map(one('slot'),no('tack')),saddleStyle:one(['english','western']),
- blood:map(one('breed'),pct),genes:obj(Object.fromEntries(['E','A','Cr','D','G','Rn','To','Lp','Z'].map(k=>[k,gene(k)]))),
+ blood:map(one('breed'),pct),genes:obj(Object.fromEntries(['E','A','Cr','D','G','Rn','To','Lp','Z','Fl'].map(k=>[k,gene(k)]))),
  lineage:obj({sire:number,dam:number,gen:int(99),sireName:name('horse'),damName:name('horse'),sireBreed:one('breed'),damBreed:one('breed'),purity:pct,cls:one(['pure','cross'])}),
  wild:either(one('breed'),WILD),seasonKey:SEASON,hitch:no('decor'),stallAcc:num(999),stamAcc:num(999),
  lvGift:map(one(['35','40','45','50']),time),title:one(['speed','stamina','jump','accel','agility','none']),stand:one(['plain']),collar:yes,        // the gifts of the high levels (features/level-gifts.js)

@@ -7,7 +7,7 @@ import * as P from '../assets/kettle/potions.mjs';
 
 const src=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 /* the coat rules of the barn itself, cut out of its source */
-const barn=src('assets/features/breeding.js'),LOCI=['E','A','Cr','D','G','Rn','To','Lp','Z'],DOM=Object.fromEntries(LOCI.map(l=>[l,l]));
+const barn=src('assets/features/breeding.js'),LOCI=['E','A','Cr','D','G','Rn','To','Lp','Z','Fl'],DOM=Object.fromEntries(LOCI.map(l=>[l,l]));
 const look=g=>{const has=L=>g[L]?.includes(DOM[L]),n=L=>g[L]?.filter(x=>x===DOM[L]).length||0;return {cream:n('Cr'),grey:!!has('G'),patch:!!(has('To')||has('Lp')||has('Rn')),black:has('E')&&!has('A')};};
 const pick=(r,a)=>a[Math.floor(r()*a.length)],rng=n=>()=>((n=Math.imul(n^n>>>15,2246822519)+1|0)>>>0)/4294967296;
 const parent=r=>Object.fromEntries(LOCI.map(L=>{const o=L==='E'?'e':L==='A'?'a':'n';return [L,[r()<.4?L:o,r()<.4?L:o]];})),mix=(r,a,b)=>Object.fromEntries(LOCI.map(L=>[L,[pick(r,a[L]),pick(r,b[L])]]));
