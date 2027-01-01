@@ -23,7 +23,7 @@ export function install(G){
 
  /* ---- the workshop: built when somebody comes near ---- */
  let bare=false;const sweep=()=>{const p=G.photoscans,was=p?.excludesGroundCover;if(!was)return;p.excludesGroundCover=(x,z)=>B.trodden(x,z)||was(x,z);bare=true;};
- const place=()=>shed?Promise.resolve(shed):coming||=import('../bench/shed.js?v=1').then(async m=>{const made=await m.buildShed(G),root=made.root;root.visible=false;G.scene.add(root);W.followCamera?.register?.(root);await Promise.resolve(G.programWarmup?.soon?.(root,6000,{files:true})).catch(()=>{});root.visible=true;shed=made;return made;}).catch(e=>{failed++;console.warn('bench',e);return null;}).finally(()=>{coming=null;});
+ const place=()=>shed?Promise.resolve(shed):coming||=import('../bench/shed.js?v=1').then(async m=>{const made=await m.buildShed(G),root=made.root;root.visible=false;G.scene.add(root);await Promise.resolve(G.programWarmup?.soon?.(root,6000,{files:true})).catch(()=>{});root.visible=true;W.followCamera?.register?.(root);shed=made;return made;}).catch(e=>{failed++;console.warn('bench',e);return null;}).finally(()=>{coming=null;});
  /* a saddle on the stand: the last one somebody made, or a plain one */
  let stood=null,cutting=false;const STAND={x:1.10,y:.925,z:-.02};
  const showing=()=>{const l=(S.fresh()?.tack||[]).filter(t=>O.read(t?.catalogId)?.slot==='saddle');return l.at(-1)?.catalogId||O.idOf({...O.FIRST.saddle,leather:3,edge:8,emblem:3});};

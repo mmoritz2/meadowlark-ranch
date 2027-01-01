@@ -15,6 +15,7 @@ import {brewLetter} from './kettle/plan.mjs?v=1';
 import {benchLetter} from './bench/plan.mjs?v=1';
 import {windLetter} from './sky-isles/plan.mjs?v=sky-flights-1';
 import {fairLetter} from './fair/plan.mjs?v=1';
+import {guestLetter} from './guests/plan.mjs?v=1';
 import {yearLetter} from './new-year/plan.mjs?v=1';
 const GIFT='(?:a running braid|a title|a new way of standing|a golden name plate)',GIFTS=GIFT+'(?:(?:, '+GIFT+')* and '+GIFT+')?',FIND=' You find them under 🐎 My Horses, or in Care under 🎁 Level gifts\\.';
 const WHY='An exclusive horse|🎟️ (?<season>[^:]{1,40}) (?:pass|deluxe|banner) horse|🏅 A champion week on the weekly board|📷 First place in the weekly photo gallery|🏰 Top of the club\'s weekly (?:Merit Stars|Star Points) board|Five days of riding in one week';
@@ -42,6 +43,7 @@ export function toldLetter(l,may){
  {const q=/^lamp-/.test(l.id)&&lampLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                     // Hesper and the lamp nobody lights
  {const q=/^bowl-/.test(l.id)&&bowlLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                     // Marta and the bowl that fell
  {const q=/^fair-/.test(l.id)&&fairLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                     // Tilda and the stalls behind the inn
+ {const q=/^guest-/.test(l.id)&&guestLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                   // the Blossom Inn and the horse of the month
  {const q=/^house-/.test(l.id)&&houseLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                   // Wren has found the key of the farmhouse
  {const q=/^sky-/.test(l.id)&&skyLetter(l);if(q)return {from:q.from,title:q.title,body:q.body};}                                       // the two letters of the almanac-keeper
  for(const [id,from,title,body] of FORMS){

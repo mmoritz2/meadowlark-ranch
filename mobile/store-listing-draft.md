@@ -20,7 +20,7 @@ RIDE
 Walk, trot, canter and gallop through meadows, woods, snowy hills and canyon country. Manes and tails move with every stride, hooves leave prints, and the tall grass parts in front of you. A shower comes over the hills, and when the sun is back a rainbow stands over the valley. The land goes with the year: blossom in spring, golden woods in autumn, deep snow in winter.
 
 FIND YOUR HORSE
-185 breeds to discover. Friesians with feathered hooves, tall Shires, spotted Appaloosas and small, shaggy ponies. Then the magic ones: unicorns, winged pegasi, horses with starlight in their coats, and dragons you can saddle. Some you buy with coins you earned, some you raise as foals, and some run wild until they trust you.
+185 breeds to discover. Friesians with feathered hooves, tall Shires, spotted Appaloosas and small, shaggy ponies. Then the magic ones: unicorns, winged pegasi, horses with starlight in their coats, and dragons you can saddle. Some you buy with coins you earned, some you raise as foals, and some run wild until they trust you. Every month another horse is a guest at the inn: ride a little on ten days, and it goes home with you.
 
 FLY
 Pegasi and dragons really take off. Climb, glide, roll, flip, and land in a field you have never seen.

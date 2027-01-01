@@ -25,7 +25,7 @@ const CSS=`
 ::highlight(ra-line){background-color:rgba(255,206,92,.24)}::highlight(ra-word){background-color:#ffd563;color:#2b2013}
 @media(prefers-reduced-motion:reduce){.raBtn.on .w{animation:none;opacity:1}}`;
 const SPEAKER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path class="w" d="M15.300 9.200a4 4 0 0 1 0 5.600"/><path class="w" d="M17.900 6.600a7.600 7.600 0 0 1 0 10.800"/></svg><span></span>';
-const MENUS='.se-fr,.fpanel,.panel,#seHs,#seEv,#seJy,#seOv,#seChar,#seMenu,#dlg,#fmPage,#kpPage,#ktPage,#gbPage,#hsPage,#bnPage,[role="dialog"]',POINTED='button,[role="button"],[role="tab"],summary,label,h1,h2,h3,h4,p,li,td,.lbl,.sub,.qmain,small';
+const MENUS='.se-fr,.fpanel,.panel,#seHs,#seEv,#seJy,#seOv,#seChar,#seMenu,#dlg,#fmPage,#kpPage,#ktPage,#gbPage,#hsPage,#bnPage,#gsPage,[role="dialog"]',POINTED='button,[role="button"],[role="tab"],summary,label,h1,h2,h3,h4,p,li,td,.lbl,.sub,.qmain,small';
 export function install(G){
  const d=document,$=i=>d.getElementById(i),reader=createReader(),style=d.createElement('style');style.textContent=CSS;d.head.append(style);
  let mode='tap',slow=false,timer=0,at=null,asked='',told=0,rest=0;
