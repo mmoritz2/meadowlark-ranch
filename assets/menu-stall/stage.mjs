@@ -234,7 +234,9 @@ export async function createStage(canvas,env){
   if(S.lit&&things[S.lit]&&S.view==='stall'){const a=things[S.lit].at,big=S.lit==='ride'||S.lit==='horses';tmp.copy(camera.position).sub(a).setLength(1.15);glow.position.copy(a).add(tmp);glow.position.y+=.55;glow.position.x-=.15;glow.target.position.copy(a);glow.target.updateMatrixWorld();glow.intensity=big?0:7.5*S.hl;view.material.uniforms.g.value=1.6*(1+.22*(S.lit==='ride'?S.hl:0));lamp.intensity=lamp.userData.k*(1+1.6*(S.lit==='horses'?S.hl:0));}else glow.intensity=0;
   place();
   {const k=n++%4;if(k===0)sun.shadow.needsUpdate=true;else if(k===2)key.shadow.needsUpdate=true;}          // the horses only breathe here: the two shadows take turns
-  renderer.info.reset();post.render(scene,camera,{time:S.time,focus:S.focus,lens:S.lens,exposure:1.2,dust:S.dust,fade:S.fade,shade:S.shade,dim:S.hl});}
+  renderer.info.reset();post.render(scene,camera,{time:S.time,focus:S.focus,lens:S.lens,exposure:1.2,dust:S.dust,fade:S.fade,shade:S.shade,dim:S.hl});
+  /* somebody would like a copy of the picture: of the horse alone, not while something is pointed at or on its way */
+  if(S.copy&&S.view==='stall'&&!S.flying&&!S.nuzzle&&S.hl<.02&&S.fade>.98&&me?.holder.visible){const copy=S.copy;S.copy=null;copy(canvas);}}
  const LOW={ride:.5,horses:-.9,journey:-1.7,shop:-2.0,pets:-1.9,me:.9,tack:.95,map:.85,club:.35,breeding:.75};
  function place(){const tag=env.tag;if(!tag||!S.hover||S.view!=='stall')return;const w=S.hover==='me'?headAt().add(V(.62,-.10,.1)):things[S.hover]?.at;if(!w)return;tmp.copy(w).project(camera);const tw=tag.offsetWidth,th=tag.offsetHeight;const x=clamp((tmp.x*.5+.5)*innerWidth,tw/2+16,innerWidth-tw/2-16),y=clamp((.5-tmp.y*.5)*innerHeight+th*(LOW[S.hover]??.55),10,innerHeight-th-10);tag.style.transform=`translate(${(x-tw/2).toFixed(1)}px,${y.toFixed(1)}px)`;}
  /* a slower computer gets a slightly softer picture before it gets a jerky one; if even that crawls, the still picture takes over */
@@ -247,7 +249,7 @@ export async function createStage(canvas,env){
  /* go() after start(): the first picture is drawn at once, so that nothing blinks */
  function go(){step(.016,true);cancelAnimationFrame(raf);raf=requestAnimationFrame(t=>{last=t;frame(t);});}
  /* keep: only a screen has opened over the menu and the same horses will be wanted again in a moment */
- function stop(keep){S.running=false;cancelAnimationFrame(raf);loading++;if(S.flying)S.flying=null;setHover(null);S.hl=0;S.keep=null;post.free();renderer.setSize(2,2,false);if(keep===true)return;for(const a of [...actors.values()])if(a!==me){actors.delete(a.id);a.free();}for(const m of[plates,nests]){for(const q of m.values()){q.removeFromParent();q.userData.free();}m.clear();}}
+ function stop(keep){S.running=false;S.copy=null;cancelAnimationFrame(raf);loading++;if(S.flying)S.flying=null;setHover(null);S.hl=0;S.keep=null;post.free();renderer.setSize(2,2,false);if(keep===true)return;for(const a of [...actors.values()])if(a!==me){actors.delete(a.id);a.free();}for(const m of[plates,nests]){for(const q of m.values()){q.removeFromParent();q.userData.free();}m.clear();}}
  /* everything drawn once out of sight, small, a piece at a time, so that the first opening is as quick as the tenth */
  async function warmUp(){row.visible=end.visible=true;scene.updateMatrixWorld(true);
   const seen=new Set(),meshes=[];scene.traverse(o=>{if(!o.isMesh&&!o.isPoints)return;for(const m of[].concat(o.material)){const id=m.uuid+(o.isSkinnedMesh?'s':'')+(o.isInstancedMesh?'i':'');if(!seen.has(id)){seen.add(id);meshes.push(o);break;}}});
@@ -277,7 +279,7 @@ export async function createStage(canvas,env){
   for(const [o,c,l] of all){o.layers.mask=l;o.frustumCulled=c;}sun.shadow.needsUpdate=key.shadow.needsUpdate=true;S.dirty=true;if(!S.running){post.free();renderer.setSize(2,2,false);arrange();}else resize();}
  const api={THREE,scene,camera,renderer,M,S,post,things,stable,actors,pose,HOME,AISLE,step,start,go,stop,resize,arrange,fill,setRidden,setPet,toStall,toAisle,walkToAisle,walkToStall,select,approach,setHover,warmUp,rebase,
   get me(){return me;},get pet(){return pet;},get view(){return S.view;},get flying(){return !!S.flying;},hurry(){S.flying?.done();},
-  setHerd(list){S.herd=list;S.dirty=true;},pat(){S.nuzzle=2.6;},
+  setHerd(list){S.herd=list;S.dirty=true;},pat(){S.nuzzle=2.6;},copyNext(fn){S.copy=fn;},
   /* everything back, the pictures and shapes it borrowed from the ranch as well; the canvas cannot be used again */
   dispose(){if(gone.signal.aborted)return;stop();gone.abort();for(const a of actors.values())a.free();actors.clear();try{pet?.free?.();}catch(e){}giveBack();renderer.dispose();renderer.forceContextLoss();}};
  return api;

@@ -40,3 +40,11 @@
 /* A new player dresses the rider in front of this picture while the ranch is still being built (tack-wardrobe.js).
    Hidden, not taken out: else the bar would start from nothing when she is dressed before the ranch is ready. */
 #load.behind{visibility:hidden;pointer-events:none}
+/* Her own horse, the last picture the stall menu took of it, instead of the show of the ranch (game-loading.js). Transform and opacity alone here too. */
+#load.own .intro-landscape{background:#241b14}#load.own .intro-landscape img:not(.intro-own),#load.own .intro-location b:not(:last-child){animation:none;opacity:0}
+#load .intro-landscape img.intro-own{object-position:82% center;transform-origin:78% 34%;transition:opacity .7s ease;animation:own-near 46s ease-in-out infinite alternate}#load .intro-location b{transition:opacity .7s ease}
+#load.own.met .intro-landscape img.intro-own,#load.own.met .intro-location b:last-child{opacity:1}@keyframes own-near{from{transform:scale(1)}to{transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){#load .intro-landscape img.intro-own{animation:none}}
+
+/* upright, the ears belong into the picture, and the name of the valley steps back from them */
+@media(max-width:650px){#load .intro-landscape img.intro-own{object-position:50% 0;transform-origin:45% 22%}#load.own .intro-top>span:last-child{visibility:hidden}}

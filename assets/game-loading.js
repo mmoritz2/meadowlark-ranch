@@ -18,6 +18,19 @@
  const began=performance.now();let watched=document.visibilityState==='visible';
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')watched=false;});
  try{const ms=+localStorage.getItem('meadowlarkStartTook');if(ms>=6000&&ms<=120000)get('load').style.setProperty('--start-takes',ms/1000+'s');}catch{}
+ /* Somebody who comes back is met by her own horse: the picture the stall menu has laid by (assets/welcome-picture.mjs). The name must
+    still stand in her ranch, so that a new ranch, or one brought from elsewhere, does not begin with a horse that is not there. */
+ try{
+  const own=JSON.parse(localStorage.getItem('mlrWelcome')||'null'),h=own?.now,shape=(w,h)=>h<=500&&w>h?'phone':w>=h?'wide':'tall',key=h&&h.id+'|'+shape(innerWidth,innerHeight);
+  if(h&&own.have?.[key]&&(localStorage.getItem('starRanchFable_v1')||'').includes('"name":'+JSON.stringify(h.name))){
+   const load=get('load'),back=()=>load.classList.remove('own'),late=setTimeout(back,2500),door=indexedDB.open('meadowlark-welcome',1);load.classList.add('own');
+   door.onupgradeneeded=()=>door.transaction.abort();door.onerror=()=>{clearTimeout(late);back();};
+   door.onsuccess=()=>{const ask=door.result.transaction('pictures').objectStore('pictures').get(key);ask.onerror=door.onerror;
+    ask.onsuccess=()=>{if(!ask.result)return door.onerror();const i=new Image(),at=URL.createObjectURL(ask.result);i.className='intro-own';i.alt='';i.onerror=door.onerror;
+     i.onload=()=>{clearTimeout(late);URL.revokeObjectURL(at);door.result.close();if(!load.classList.contains('own'))return;load.querySelector('.intro-landscape').append(i);const line=document.createElement('b');line.textContent=h.name+' is waiting for you';load.querySelector('.intro-location span').append(line);get('loadTitle').textContent='Saddling up '+h.name;requestAnimationFrame(()=>requestAnimationFrame(()=>load.classList.add('met')));};
+     i.src=at;};};
+  }
+ }catch{}
  if(retry)retry.onclick=()=>location.reload();
  /* Left before the end, by "Retry loading" or by closing the page. Only a real error counts against a ranch that was just
     loaded (assets/ranch-keeper.mjs): a slow connection does not. */

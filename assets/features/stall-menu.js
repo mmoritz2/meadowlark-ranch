@@ -15,6 +15,7 @@
 import {icon} from '../menu-stall/icons.mjs?v=stall-menu-3';
 import {smallMemory} from '../small-memory.mjs?v=light-1';
 import {photoFor} from '../menu-stall/photos.mjs?v=merens-1';
+import {createWelcome} from '../welcome-picture.mjs?v=1';
 /* what the player last pressed, heard before any screen can keep the key to itself (the wardrobe and Horse Overview do) */
 let ears=null;for(const k of['pointerdown','click','keydown'])addEventListener(k,e=>ears?.(e),true);
 export const id='stall-menu';
@@ -163,7 +164,10 @@ export function install(G){
   s.setPet(G.pets?.active?.()||null).catch(()=>{});
   if(st.view==='aisle')s.toAisle(st.sel);else s.toStall();s.go();requestAnimationFrame(()=>{if(st.on&&turn===st.opened)alive(true);});
   setTimeout(()=>{if(st.on&&turn===st.opened&&st.view==='stall'&&!st.busy)s.fill();},1400);
+  /* while she looks at her horse a copy of the picture is laid by: next time it stands behind the loading bar (assets/welcome-picture.mjs) */
+  setTimeout(()=>{if(!st.on||turn!==st.opened||performance.now()<again)return;const h=ridden();if(h&&!h.egg)s.copyNext(view=>{again=performance.now()+20000;welcome.keep(h,view).catch(e=>console.info('welcome picture',e));});},2600);
  }
+ let again=0;const welcome=createWelcome();
 
  /* ---------------------------------------------------------------- pointing ------------------ */
  function hoverWord(id){const words=id==='me'?[$('stWho').textContent,'Give a pat']:(p=>p?[p.t,p.id==='journey'?($('semGoal')?.textContent||p.tag):p.tag]:null)(PLACES.find(p=>p.id===id));
@@ -278,7 +282,7 @@ export function install(G){
  (async()=>{while($('load'))await wait(400);await wait(2600);
   try{if(sessionStorage.getItem('mlrStall')){sessionStorage.removeItem('mlrStall');if(!anyOpen())HUD.open();}}catch(e){}
   while(!st.on&&(document.hidden||elsewhere()||!G.horse.RIG?.()?.ready))await wait(700);
-  warmStill();G.on?.('interval30',()=>{if(!st.on)warmStill();});{const i=new Image();i.src=url('img/still-aisle.webp');}
+  warmStill();welcome.follow(ridden());G.on?.('interval30',()=>{if(!st.on)warmStill();welcome.follow(ridden());});addEventListener('pagehide',()=>welcome.follow(ridden()));{const i=new Image();i.src=url('img/still-aisle.webp');}
   if(!st.on&&!SMALL)await prepare();})();
  G.stallMenu={tooSlow,leaving,back,go,state:()=>({on:st.on,view:st.view,sel:st.list[st.sel]?.id??null,live:st.live,broken,resting:resting(),preparing:!!making,ready:!!stage,trip:trip&&{k:trip.k,seen:!!trip.seen,last:trip.last},times:stage?.times||null}),
   get stage(){return stage;},prepare,force(v){st.force=v;broken=null;if(st.on)wake();}};
